@@ -18,6 +18,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/resource.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // Transmute defines to enumerations.  The macro re-definitions are
 // necessary because some programs want to test for operating system
 // features with #ifdef RUSAGE_SELF.  In ISO C the reflexive

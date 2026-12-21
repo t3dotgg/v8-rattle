@@ -14,25 +14,22 @@ use crate::lib::string::string;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::branch_elimination::{BranchElimination, BranchEliminationPhase};
-use crate::src::compiler::common_operator::{BranchSemantics, CommonOperatorBuilder};
+use crate::src::compiler::common_operator::BranchSemantics;
 use crate::src::compiler::feedback_source::FeedbackSource;
-use crate::src::compiler::graph_reducer::{AdvancedReducerEditor, GraphReducer, Reducer};
+use crate::src::compiler::graph_reducer::GraphReducer;
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_operator::JSOperatorBuilder;
-use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::machine_operator::{AlignmentRequirements, MachineOperatorBuilder};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
-use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{
     is_branch, is_dead, is_int32_constant, is_merge, is_phi, is_return,
 };
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::make_predicate_formatter_from_matcher;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_branch_elimination_test;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    MatcherCastImplMatcher, PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
-};
+use crate::test_::unittests::test_utils::TestWithNativeContext;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
@@ -41,9 +38,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,17 +50,18 @@ pub struct BranchEliminationTest {
     pub machine: MachineOperatorBuilder,
 }
 
+rt::derives!(BranchEliminationTest, base: GraphTest);
+
 impl BranchEliminationTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphTest::destroy(this as *mut GraphTest); }
+    pub unsafe fn destroy(&self) { GraphTest::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphTest::construct(this as *mut GraphTest, 1);
-        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_VTABLE);
-        MachineOperatorBuilder::construct(
-            &raw mut (*this).machine,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+    pub unsafe fn construct(&self) {
+        GraphTest::construct(self, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BRANCH_ELIMINATION_TEST_VTABLE));
+        self.machine.construct(
+            self.zone(),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::NO_FLAGS,
             AlignmentRequirements::full_unaligned_access_support(),
@@ -70,45 +69,37 @@ impl BranchEliminationTest {
     }
 
     #[inline]
-    pub unsafe fn machine(this: *mut Self) -> *mut MachineOperatorBuilder { &raw mut (*this).machine }
+    pub unsafe fn machine(&self) -> Ptr<MachineOperatorBuilder> { self.machine.p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self) {
-        rt::local!(
-            javascript = JSOperatorBuilder::construct(TestWithNativeContextAndZone::zone(
-                this as *mut TestWithNativeContextAndZone
-            ))
-        );
+    pub unsafe fn reduce(&self) {
+        rt::local!(javascript = JSOperatorBuilder::construct(self.zone()));
         rt::object!(
             jsgraph = JSGraph::construct(
-                TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-                GraphTest::graph(this as *mut GraphTest),
-                GraphTest::common(this as *mut GraphTest),
+                TestWithNativeContext::isolate(self),
+                self.graph(),
+                self.common(),
                 javascript,
-                ptr::null_mut(),
-                Self::machine(this)
+                Ptr::null(),
+                self.machine()
             )
         );
         rt::object!(
             graph_reducer = GraphReducer::construct(
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                GraphTest::graph(this as *mut GraphTest),
-                GraphTest::tick_counter(this as *mut GraphTest),
-                GraphTest::broker(this as *mut GraphTest),
-                MachineGraph::dead(jsgraph as *mut MachineGraph),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                self.broker(),
+                jsgraph.dead(),
+                Ptr::null()
             )
         );
         rt::object!(
-            branch_condition_elimination = BranchElimination::construct(
-                graph_reducer as *mut AdvancedReducerEditor,
-                jsgraph,
-                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-                BranchEliminationPhase::LATE
-            )
+            branch_condition_elimination =
+                BranchElimination::construct(graph_reducer.cast(), jsgraph, self.zone(), BranchEliminationPhase::LATE)
         );
-        GraphReducer::add_reducer(graph_reducer, branch_condition_elimination as *mut Reducer);
-        GraphReducer::reduce_graph(graph_reducer);
+        graph_reducer.add_reducer(branch_condition_elimination.cast());
+        graph_reducer.reduce_graph();
     }
 }
 
@@ -128,15 +119,18 @@ pub static BRANCH_ELIMINATION_TEST_VTABLE: rt::Const<(rt::VTable<BranchEliminati
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BranchEliminationTestVtable {
-            destroy: BranchEliminationTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BranchEliminationTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -146,250 +140,133 @@ pub struct BranchEliminationTestNestedBranchSameTrueTest {
     pub base: BranchEliminationTest,
 }
 
+rt::derives!(BranchEliminationTestNestedBranchSameTrueTest, base: BranchEliminationTest);
+
 impl BranchEliminationTestNestedBranchSameTrueTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // { return (x ? (x ? 1 : 2) : 3; }
         // should be reduced to
         // { return (x ? 1 : 3; }
-        let condition = GraphTest::parameter(this as *mut GraphTest, 0);
-        let outer_branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let condition = self.parameter(0);
+        let outer_branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+            self.graph().start(),
         );
-        let outer_if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            outer_branch,
-        );
-        let inner_branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let outer_if_true = self.graph().new_node_with_node(self.common().if_true(), outer_branch);
+        let inner_branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
             outer_if_true,
         );
-        let inner_if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            inner_branch,
-        );
-        let inner_if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            inner_branch,
-        );
-        let inner_merge = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            inner_if_true,
-            inner_if_false,
-        );
-        let inner_phi = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Word32, 2),
-            GraphTest::int32_constant(this as *mut GraphTest, 1),
-            GraphTest::int32_constant(this as *mut GraphTest, 2),
+        let inner_if_true = self.graph().new_node_with_node(self.common().if_true(), inner_branch);
+        let inner_if_false = self.graph().new_node_with_node(self.common().if_false(), inner_branch);
+        let inner_merge = self.graph().new_node_with_2_nodes(self.common().merge(2), inner_if_true, inner_if_false);
+        let inner_phi = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Word32, 2),
+            self.int32_constant(1),
+            self.int32_constant(2),
             inner_merge,
         );
-        let outer_if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            outer_branch,
-        );
-        let outer_merge = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            inner_merge,
-            outer_if_false,
-        );
-        let outer_phi = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Word32, 2),
+        let outer_if_false = self.graph().new_node_with_node(self.common().if_false(), outer_branch);
+        let outer_merge = self.graph().new_node_with_2_nodes(self.common().merge(2), inner_merge, outer_if_false);
+        let outer_phi = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Word32, 2),
             inner_phi,
-            GraphTest::int32_constant(this as *mut GraphTest, 3),
+            self.int32_constant(3),
             outer_merge,
         );
-        let zero = TFGraph::new_node_2(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
-        );
-        let ret_ = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
+        let zero = self.graph().new_node_2(self.common().int32_constant(0));
+        let ret_ = self.graph().new_node_with_4_nodes(
+            self.common().return_(1),
             zero,
             outer_phi,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+            self.graph().start(),
             outer_merge,
         );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_node(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-                ret_,
-            ),
-        );
-        BranchEliminationTest::reduce(this as *mut BranchEliminationTest);
+        self.graph().set_end(self.graph().new_node_with_node(self.common().end(1), ret_));
+        self.reduce();
         // Outer branch should not be rewritten, the inner branch should be discarded.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), condition);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(condition));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(self.graph().start()));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_branch(t, t_3));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_4.call(gtest_ar.p(), c"outer_branch".p(), outer_branch.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
                         75,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<i32>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<i32>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_8, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_8.p(), {
-                    is_phi(
-                        t_9.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Word32,
-                            );
-                            t.live()
-                        },
-                        {
-                            is_int32_constant(t_3.p(), {
-                                <Matcher<i32>>::construct_from_value(t_2.p(), 1);
-                                t_2.live()
-                            });
-                            t_3.live()
-                        },
-                        {
-                            is_int32_constant(t_5.p(), {
-                                <Matcher<i32>>::construct_from_value(t_4.p(), 2);
-                                t_4.live()
-                            });
-                            t_5.live()
-                        },
-                        {
-                            is_merge(
-                                t_10.p(),
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_6.p(), outer_if_true);
-                                    t_6.live()
-                                },
-                                {
-                                    is_dead(t_7.p());
-                                    t_7.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                    );
-                    t_9.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_8.live(), c"inner_phi".as_ptr(), &raw const inner_phi);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                        78,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                Matcher<MachineRepresentation>,
+                t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Word32)
+            );
+            rt::object!(Matcher<i32>, t_2 = <Matcher<i32>>::construct_from_value(1));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_constant(t_2));
+            rt::object!(Matcher<i32>, t_4 = <Matcher<i32>>::construct_from_value(2));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_int32_constant(t_4));
+            rt::object!(Matcher<Ptr<Node>>, t_6 = <Matcher<Ptr<Node>>>::construct_from_value(outer_if_true));
+            rt::object!(Matcher<Ptr<Node>>, t_7 = is_dead());
+            rt::object!(Matcher<Ptr<Node>>, t_10 = is_merge(t_6, t_7));
+            rt::object!(Matcher<Ptr<Node>>, t_9 = is_phi(t, t_3, t_5, t_10));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_8 = make_predicate_formatter_from_matcher(t_9)
+            );
+            t_8.call(gtest_ar.p(), c"inner_phi".p(), inner_phi.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
+                    78,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedBranchSameTrue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 41), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 41), UniquePtrBranchEliminationTestNestedBranchSameTrueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestNestedBranchSameTrueTest>(TestFactoryImpl::<BranchEliminationTestNestedBranchSameTrueTest>::new_branch_elimination_test_nested_branch_same_true_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BranchEliminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"NestedBranchSameTrue".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 41)).0), get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 41), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 41), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestNestedBranchSameTrueTest>(TestFactoryImpl::<BranchEliminationTestNestedBranchSameTrueTest>::new_branch_elimination_test_nested_branch_same_true_test())).0).release().cast())
     };
 }
 
 impl BranchEliminationTestNestedBranchSameTrueTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_TRUE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BranchEliminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_TRUE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BranchEliminationTest::destroy(this as *mut BranchEliminationTest); }
+    pub unsafe fn destroy(&self) { BranchEliminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -409,15 +286,18 @@ pub static BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_TRUE_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchEliminationTestNestedBranchSameTrueTestVtable {
-        destroy: BranchEliminationTestNestedBranchSameTrueTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchEliminationTestNestedBranchSameTrueTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BranchEliminationTestNestedBranchSameTrueTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -427,251 +307,134 @@ pub struct BranchEliminationTestNestedBranchSameFalseTest {
     pub base: BranchEliminationTest,
 }
 
+rt::derives!(BranchEliminationTestNestedBranchSameFalseTest, base: BranchEliminationTest);
+
 impl BranchEliminationTestNestedBranchSameFalseTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // { return (x ? 1 : (x ? 2 : 3); }
         // should be reduced to
         // { return (x ? 1 : 3; }
-        let condition = GraphTest::parameter(this as *mut GraphTest, 0);
-        let outer_branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let condition = self.parameter(0);
+        let outer_branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+            self.graph().start(),
         );
-        let outer_if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            outer_branch,
-        );
-        let outer_if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            outer_branch,
-        );
-        let inner_branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let outer_if_true = self.graph().new_node_with_node(self.common().if_true(), outer_branch);
+        let outer_if_false = self.graph().new_node_with_node(self.common().if_false(), outer_branch);
+        let inner_branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
             outer_if_false,
         );
-        let inner_if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            inner_branch,
-        );
-        let inner_if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            inner_branch,
-        );
-        let inner_merge = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            inner_if_true,
-            inner_if_false,
-        );
-        let inner_phi = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Word32, 2),
-            GraphTest::int32_constant(this as *mut GraphTest, 2),
-            GraphTest::int32_constant(this as *mut GraphTest, 3),
+        let inner_if_true = self.graph().new_node_with_node(self.common().if_true(), inner_branch);
+        let inner_if_false = self.graph().new_node_with_node(self.common().if_false(), inner_branch);
+        let inner_merge = self.graph().new_node_with_2_nodes(self.common().merge(2), inner_if_true, inner_if_false);
+        let inner_phi = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Word32, 2),
+            self.int32_constant(2),
+            self.int32_constant(3),
             inner_merge,
         );
-        let outer_merge = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            outer_if_true,
-            inner_merge,
-        );
-        let outer_phi = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Word32, 2),
-            GraphTest::int32_constant(this as *mut GraphTest, 1),
+        let outer_merge = self.graph().new_node_with_2_nodes(self.common().merge(2), outer_if_true, inner_merge);
+        let outer_phi = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Word32, 2),
+            self.int32_constant(1),
             inner_phi,
             outer_merge,
         );
-        let zero = TFGraph::new_node_2(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
-        );
-        let ret_ = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
+        let zero = self.graph().new_node_2(self.common().int32_constant(0));
+        let ret_ = self.graph().new_node_with_4_nodes(
+            self.common().return_(1),
             zero,
             outer_phi,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+            self.graph().start(),
             outer_merge,
         );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_node(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-                ret_,
-            ),
-        );
-        BranchEliminationTest::reduce(this as *mut BranchEliminationTest);
+        self.graph().set_end(self.graph().new_node_with_node(self.common().end(1), ret_));
+        self.reduce();
         // Outer branch should not be rewritten, the inner branch should be discarded.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), condition);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(condition));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(self.graph().start()));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_branch(t, t_3));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_4.call(gtest_ar.p(), c"outer_branch".p(), outer_branch.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
                         116,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_2, Matcher<i32>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<i32>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_10, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_8, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_8.p(), {
-                    is_phi(
-                        t_9.p(),
-                        {
-                            <Matcher<MachineRepresentation>>::construct_from_value(
-                                t.p(),
-                                MachineRepresentation::Word32,
-                            );
-                            t.live()
-                        },
-                        {
-                            is_int32_constant(t_3.p(), {
-                                <Matcher<i32>>::construct_from_value(t_2.p(), 2);
-                                t_2.live()
-                            });
-                            t_3.live()
-                        },
-                        {
-                            is_int32_constant(t_5.p(), {
-                                <Matcher<i32>>::construct_from_value(t_4.p(), 3);
-                                t_4.live()
-                            });
-                            t_5.live()
-                        },
-                        {
-                            is_merge(
-                                t_10.p(),
-                                {
-                                    is_dead(t_6.p());
-                                    t_6.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_7.p(), outer_if_false);
-                                    t_7.live()
-                                },
-                            );
-                            t_10.live()
-                        },
-                    );
-                    t_9.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_8.live(), c"inner_phi".as_ptr(), &raw const inner_phi);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                Matcher<MachineRepresentation>,
+                t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Word32)
+            );
+            rt::object!(Matcher<i32>, t_2 = <Matcher<i32>>::construct_from_value(2));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = is_int32_constant(t_2));
+            rt::object!(Matcher<i32>, t_4 = <Matcher<i32>>::construct_from_value(3));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_int32_constant(t_4));
+            rt::object!(Matcher<Ptr<Node>>, t_6 = is_dead());
+            rt::object!(Matcher<Ptr<Node>>, t_7 = <Matcher<Ptr<Node>>>::construct_from_value(outer_if_false));
+            rt::object!(Matcher<Ptr<Node>>, t_10 = is_merge(t_6, t_7));
+            rt::object!(Matcher<Ptr<Node>>, t_9 = is_phi(t, t_3, t_5, t_10));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_8 = make_predicate_formatter_from_matcher(t_9)
+            );
+            t_8.call(gtest_ar.p(), c"inner_phi".p(), inner_phi.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
+                    119,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_branch_elimination_test_nested_branch_same_false_test_test_info() {
-    *BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NestedBranchSameFalse".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 81), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 81), UniquePtrBranchEliminationTestNestedBranchSameFalseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestNestedBranchSameFalseTest>(TestFactoryImpl::<BranchEliminationTestNestedBranchSameFalseTest>::new_branch_elimination_test_nested_branch_same_false_test())).0) as *mut TestFactoryBase)
+    *BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BranchEliminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"NestedBranchSameFalse".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 81)).0), get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 81), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 81), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestNestedBranchSameFalseTest>(TestFactoryImpl::<BranchEliminationTestNestedBranchSameFalseTest>::new_branch_elimination_test_nested_branch_same_false_test())).0).release().cast())
     };
 }
 
 impl BranchEliminationTestNestedBranchSameFalseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BranchEliminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BranchEliminationTest::destroy(this as *mut BranchEliminationTest); }
+    pub unsafe fn destroy(&self) { BranchEliminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -691,15 +454,18 @@ pub static BRANCH_ELIMINATION_TEST_NESTED_BRANCH_SAME_FALSE_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchEliminationTestNestedBranchSameFalseTestVtable {
-        destroy: BranchEliminationTestNestedBranchSameFalseTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchEliminationTestNestedBranchSameFalseTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BranchEliminationTestNestedBranchSameFalseTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -709,206 +475,103 @@ pub struct BranchEliminationTestBranchAfterDiamondTest {
     pub base: BranchEliminationTest,
 }
 
+rt::derives!(BranchEliminationTestBranchAfterDiamondTest, base: BranchEliminationTest);
+
 impl BranchEliminationTestBranchAfterDiamondTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // { var y = x ? 1 : 2; return y + x ? 3 : 4; }
         // second branch's condition should be replaced with a phi.
-        let condition = GraphTest::parameter(this as *mut GraphTest, 0);
-        let branch1 = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let condition = self.parameter(0);
+        let branch1 = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+            self.graph().start(),
         );
-        let if_true1 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            branch1,
-        );
-        let if_false1 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            branch1,
-        );
-        let merge1 = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            if_true1,
-            if_false1,
-        );
-        let phi1 = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Word32, 2),
-            GraphTest::int32_constant(this as *mut GraphTest, 1),
-            GraphTest::int32_constant(this as *mut GraphTest, 2),
+        let if_true1 = self.graph().new_node_with_node(self.common().if_true(), branch1);
+        let if_false1 = self.graph().new_node_with_node(self.common().if_false(), branch1);
+        let merge1 = self.graph().new_node_with_2_nodes(self.common().merge(2), if_true1, if_false1);
+        let phi1 = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Word32, 2),
+            self.int32_constant(1),
+            self.int32_constant(2),
             merge1,
         );
         // Second branch use the same condition.
-        let branch2 = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let branch2 = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
             merge1,
         );
-        let if_true2 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            branch2,
-        );
-        let if_false2 = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            branch2,
-        );
-        let merge2 = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            if_true2,
-            if_false2,
-        );
-        let phi2 = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::phi(GraphTest::common(this as *mut GraphTest), MachineRepresentation::Word32, 2),
-            GraphTest::int32_constant(this as *mut GraphTest, 3),
-            GraphTest::int32_constant(this as *mut GraphTest, 4),
+        let if_true2 = self.graph().new_node_with_node(self.common().if_true(), branch2);
+        let if_false2 = self.graph().new_node_with_node(self.common().if_false(), branch2);
+        let merge2 = self.graph().new_node_with_2_nodes(self.common().merge(2), if_true2, if_false2);
+        let phi2 = self.graph().new_node_with_3_nodes(
+            self.common().phi(MachineRepresentation::Word32, 2),
+            self.int32_constant(3),
+            self.int32_constant(4),
             merge1,
         );
-        let add = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            MachineOperatorBuilder::int32_add(BranchEliminationTest::machine(this as *mut BranchEliminationTest)),
-            phi1,
-            phi2,
-        );
-        let zero = TFGraph::new_node_2(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
-        );
-        let ret_ = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
-            zero,
-            add,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            merge2,
-        );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_node(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 1),
-                ret_,
-            ),
-        );
-        BranchEliminationTest::reduce(this as *mut BranchEliminationTest);
+        let add = self.graph().new_node_with_2_nodes(self.machine().int32_add(), phi1, phi2);
+        let zero = self.graph().new_node_2(self.common().int32_constant(0));
+        let ret_ =
+            self.graph().new_node_with_4_nodes(self.common().return_(1), zero, add, self.graph().start(), merge2);
+        self.graph().set_end(self.graph().new_node_with_node(self.common().end(1), ret_));
+        self.reduce();
         // The branch condition for branch2 should be a phi with constants.
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<MachineRepresentation>);
-                rt::temp!(t_4, Matcher<i32>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, Matcher<i32>);
-                rt::temp!(t_7, Matcher<*mut Node>);
-                rt::temp!(t_8, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_10, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_10.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            is_phi(
-                                t_3.p(),
-                                {
-                                    <Matcher<MachineRepresentation>>::construct_from_value(
-                                        t.p(),
-                                        MachineRepresentation::Word32,
-                                    );
-                                    t.live()
-                                },
-                                {
-                                    is_int32_constant(t_5.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_4.p(), 1);
-                                        t_4.live()
-                                    });
-                                    t_5.live()
-                                },
-                                {
-                                    is_int32_constant(t_7.p(), {
-                                        <Matcher<i32>>::construct_from_value(t_6.p(), 0);
-                                        t_6.live()
-                                    });
-                                    t_7.live()
-                                },
-                                {
-                                    <Matcher<*mut Node>>::construct_from_value(t_8.p(), merge1);
-                                    t_8.live()
-                                },
-                            );
-                            t_3.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_9.p(), merge1);
-                            t_9.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_10.live(), c"branch2".as_ptr(), &raw const branch2);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                Matcher<MachineRepresentation>,
+                t = <Matcher<MachineRepresentation>>::construct_from_value(MachineRepresentation::Word32)
+            );
+            rt::object!(Matcher<i32>, t_4 = <Matcher<i32>>::construct_from_value(1));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_int32_constant(t_4));
+            rt::object!(Matcher<i32>, t_6 = <Matcher<i32>>::construct_from_value(0));
+            rt::object!(Matcher<Ptr<Node>>, t_7 = is_int32_constant(t_6));
+            rt::object!(Matcher<Ptr<Node>>, t_8 = <Matcher<Ptr<Node>>>::construct_from_value(merge1));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = is_phi(t, t_5, t_7, t_8));
+            rt::object!(Matcher<Ptr<Node>>, t_9 = <Matcher<Ptr<Node>>>::construct_from_value(merge1));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = is_branch(t_3, t_9));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_10 = make_predicate_formatter_from_matcher(t_2)
+            );
+            t_10.call(gtest_ar.p(), c"branch2".p(), branch2.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
+                    156,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_branch_elimination_test_branch_after_diamond_test_test_info() {
-    *BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchAfterDiamond".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 122)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 122), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 122), UniquePtrBranchEliminationTestBranchAfterDiamondTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestBranchAfterDiamondTest>(TestFactoryImpl::<BranchEliminationTestBranchAfterDiamondTest>::new_branch_elimination_test_branch_after_diamond_test())).0) as *mut TestFactoryBase)
+    *BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BranchEliminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"BranchAfterDiamond".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 122)).0), get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 122), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 122), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestBranchAfterDiamondTest>(TestFactoryImpl::<BranchEliminationTestBranchAfterDiamondTest>::new_branch_elimination_test_branch_after_diamond_test())).0).release().cast())
     };
 }
 
 impl BranchEliminationTestBranchAfterDiamondTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BranchEliminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BranchEliminationTest::destroy(this as *mut BranchEliminationTest); }
+    pub unsafe fn destroy(&self) { BranchEliminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -928,15 +591,18 @@ pub static BRANCH_ELIMINATION_TEST_BRANCH_AFTER_DIAMOND_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchEliminationTestBranchAfterDiamondTestVtable {
-        destroy: BranchEliminationTestBranchAfterDiamondTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchEliminationTestBranchAfterDiamondTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BranchEliminationTestBranchAfterDiamondTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -946,260 +612,131 @@ pub struct BranchEliminationTestBranchInsideLoopSameTest {
     pub base: BranchEliminationTest,
 }
 
+rt::derives!(BranchEliminationTestBranchInsideLoopSameTest, base: BranchEliminationTest);
+
 impl BranchEliminationTestBranchInsideLoopSameTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // if (x) while (x) { return 2; } else { return 1; }
         // should be rewritten to
         // if (x) while (true) { return 2; } else { return 1; }
 
-        let condition = GraphTest::parameter(this as *mut GraphTest, 0);
-        let outer_branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let condition = self.parameter(0);
+        let outer_branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
+            self.graph().start(),
         );
-        let outer_if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            outer_branch,
-        );
-        let loop_ = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 1, &FeedbackSource::new()),
-            outer_if_true,
-        );
-        let effect = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 1),
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            loop_,
-        );
-        let inner_branch = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::branch(
-                GraphTest::common(this as *mut GraphTest),
-                BranchHint::None,
-                BranchSemantics::Unspecified,
-            ),
+        let outer_if_true = self.graph().new_node_with_node(self.common().if_true(), outer_branch);
+        let loop_ =
+            self.graph().new_node_with_node(self.common().loop_(1, Ptr::to(&mut FeedbackSource::new())), outer_if_true);
+        let effect = self.graph().new_node_with_2_nodes(self.common().effect_phi(1), self.graph().start(), loop_);
+        let inner_branch = self.graph().new_node_with_2_nodes(
+            self.common().branch(BranchHint::None, BranchSemantics::Unspecified),
             condition,
             loop_,
         );
-        let inner_if_true = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_true(GraphTest::common(this as *mut GraphTest)),
-            inner_branch,
-        );
-        let zero = TFGraph::new_node_2(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::int32_constant(GraphTest::common(this as *mut GraphTest), 0),
-        );
-        let ret1 = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
+        let inner_if_true = self.graph().new_node_with_node(self.common().if_true(), inner_branch);
+        let zero = self.graph().new_node_2(self.common().int32_constant(0));
+        let ret1 = self.graph().new_node_with_4_nodes(
+            self.common().return_(1),
             zero,
-            GraphTest::int32_constant(this as *mut GraphTest, 2),
+            self.int32_constant(2),
             effect,
             inner_if_true,
         );
-        let inner_if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            inner_branch,
-        );
-        Node::append_input(
-            loop_,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            inner_if_false,
-        );
-        NodeProperties::change_op(
-            loop_,
-            CommonOperatorBuilder::loop_(GraphTest::common(this as *mut GraphTest), 2, &FeedbackSource::new()),
-        );
-        Node::insert_input(
-            effect,
-            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
-            1,
-            effect,
-        );
-        NodeProperties::change_op(
-            effect,
-            CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
-        );
-        let outer_if_false = TFGraph::new_node_with_node(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::if_false(GraphTest::common(this as *mut GraphTest)),
-            outer_branch,
-        );
-        let outer_merge = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::merge(GraphTest::common(this as *mut GraphTest), 2),
-            loop_,
-            outer_if_false,
-        );
-        let outer_ephi = TFGraph::new_node_with_3_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::effect_phi(GraphTest::common(this as *mut GraphTest), 2),
-            effect,
-            TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-            outer_merge,
-        );
-        let ret2 = TFGraph::new_node_with_4_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::return_(GraphTest::common(this as *mut GraphTest), 1),
+        let inner_if_false = self.graph().new_node_with_node(self.common().if_false(), inner_branch);
+        loop_.append_input(self.zone(), inner_if_false);
+        NodeProperties::change_op(loop_, self.common().loop_(2, Ptr::to(&mut FeedbackSource::new())));
+        effect.insert_input(self.zone(), 1, effect);
+        NodeProperties::change_op(effect, self.common().effect_phi(2));
+        let outer_if_false = self.graph().new_node_with_node(self.common().if_false(), outer_branch);
+        let outer_merge = self.graph().new_node_with_2_nodes(self.common().merge(2), loop_, outer_if_false);
+        let outer_ephi =
+            self.graph().new_node_with_3_nodes(self.common().effect_phi(2), effect, self.graph().start(), outer_merge);
+        let ret2 = self.graph().new_node_with_4_nodes(
+            self.common().return_(1),
             zero,
-            GraphTest::int32_constant(this as *mut GraphTest, 1),
+            self.int32_constant(1),
             outer_ephi,
             outer_merge,
         );
-        let terminate = TFGraph::new_node_with_2_nodes(
-            GraphTest::graph(this as *mut GraphTest),
-            CommonOperatorBuilder::terminate(GraphTest::common(this as *mut GraphTest)),
-            effect,
-            loop_,
-        );
-        TFGraph::set_end(
-            GraphTest::graph(this as *mut GraphTest),
-            TFGraph::new_node_with_3_nodes(
-                GraphTest::graph(this as *mut GraphTest),
-                CommonOperatorBuilder::end(GraphTest::common(this as *mut GraphTest), 3),
-                ret1,
-                ret2,
-                terminate,
-            ),
-        );
-        BranchEliminationTest::reduce(this as *mut BranchEliminationTest);
+        let terminate = self.graph().new_node_with_2_nodes(self.common().terminate(), effect, loop_);
+        self.graph().set_end(self.graph().new_node_with_3_nodes(self.common().end(3), ret1, ret2, terminate));
+        self.reduce();
         // Outer branch should not be rewritten, the inner branch should be discarded.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_4.p(), {
-                    is_branch(
-                        t_2.p(),
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t.p(), condition);
-                            t.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(
-                                t_3.p(),
-                                TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
-                            );
-                            t_3.live()
-                        },
-                    );
-                    t_2.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_4.live(), c"outer_branch".as_ptr(), &raw const outer_branch);
+                rt::object!(Matcher<Ptr<Node>>, t = <Matcher<Ptr<Node>>>::construct_from_value(condition));
+                rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(self.graph().start()));
+                rt::object!(Matcher<Ptr<Node>>, t_2 = is_branch(t, t_3));
+                rt::object!(
+                    PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                    t_4 = make_predicate_formatter_from_matcher(t_2)
+                );
+                t_4.call(gtest_ar.p(), c"outer_branch".p(), outer_branch.p());
             }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
                         202,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, Matcher<i32>);
-                rt::temp!(t_2, Matcher<*mut Node>);
-                rt::temp!(t_3, Matcher<*mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
-                make_predicate_formatter_from_matcher::<Matcher<*mut Node>>(t_6.p(), {
-                    is_return(
-                        t_5.p(),
-                        {
-                            is_int32_constant(t_2.p(), {
-                                <Matcher<i32>>::construct_from_value(t.p(), 2);
-                                t.live()
-                            });
-                            t_2.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_3.p(), effect);
-                            t_3.live()
-                        },
-                        {
-                            <Matcher<*mut Node>>::construct_from_value(t_4.p(), loop_);
-                            t_4.live()
-                        },
-                    );
-                    t_5.live()
-                });
-                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::call::<
-                    *mut Node,
-                    *mut Node,
-                    MatcherCastImplMatcher<*const *mut Node, Matcher<*mut Node>>,
-                    0,
-                    (),
-                >(&raw mut gtest_ar, t_6.live(), c"ret1".as_ptr(), &raw const ret1);
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(),
-                        203,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(Matcher<i32>, t = <Matcher<i32>>::construct_from_value(2));
+            rt::object!(Matcher<Ptr<Node>>, t_2 = is_int32_constant(t));
+            rt::object!(Matcher<Ptr<Node>>, t_3 = <Matcher<Ptr<Node>>>::construct_from_value(effect));
+            rt::object!(Matcher<Ptr<Node>>, t_4 = <Matcher<Ptr<Node>>>::construct_from_value(loop_));
+            rt::object!(Matcher<Ptr<Node>>, t_5 = is_return(t_2, t_3, t_4));
+            rt::object!(
+                PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>,
+                t_6 = make_predicate_formatter_from_matcher(t_5)
+            );
+            t_6.call(gtest_ar.p(), c"ret1".p(), ret1.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(),
+                    203,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_branch_elimination_test_branch_inside_loop_same_test_test_info() {
-    *BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BranchEliminationTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BranchInsideLoopSame".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 159)).0, get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 159), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".as_ptr(), 159), UniquePtrBranchEliminationTestBranchInsideLoopSameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestBranchInsideLoopSameTest>(TestFactoryImpl::<BranchEliminationTestBranchInsideLoopSameTest>::new_branch_elimination_test_branch_inside_loop_same_test())).0) as *mut TestFactoryBase)
+    *BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BranchEliminationTest".p(), rt::zeroed!(allocator<i8>))).0), c"BranchInsideLoopSame".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 159)).0), get_type_id_branch_elimination_test(), SuiteApiResolver::<BranchEliminationTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 159), SuiteApiResolver::<BranchEliminationTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/branch-elimination-unittest.cc".p(), 159), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBranchEliminationTestBranchInsideLoopSameTest>(TestFactoryImpl::<BranchEliminationTestBranchInsideLoopSameTest>::new_branch_elimination_test_branch_inside_loop_same_test())).0).release().cast())
     };
 }
 
 impl BranchEliminationTestBranchInsideLoopSameTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BranchEliminationTest::construct(this as *mut BranchEliminationTest);
-        *(this as *mut *const rt::Table) = rt::table!(BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BranchEliminationTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BranchEliminationTest::destroy(this as *mut BranchEliminationTest); }
+    pub unsafe fn destroy(&self) { BranchEliminationTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1219,14 +756,17 @@ pub static BRANCH_ELIMINATION_TEST_BRANCH_INSIDE_LOOP_SAME_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BranchEliminationTestBranchInsideLoopSameTestVtable {
-        destroy: BranchEliminationTestBranchInsideLoopSameTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BranchEliminationTestBranchInsideLoopSameTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BranchEliminationTestBranchInsideLoopSameTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

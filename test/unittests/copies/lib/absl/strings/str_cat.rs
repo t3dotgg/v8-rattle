@@ -99,10 +99,11 @@ use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::time::time::Duration;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 impl AlphaNum {
     #[inline]
-    pub unsafe fn with_value(v: Duration, sink: *mut StringifySink) -> Self {
+    pub unsafe fn with_value(v: Duration, sink: Ptr<StringifySink>) -> Self {
         Self { piece: extract_stringification(sink, v), digits: rt::room!([i8; 32]) }
     }
 }
@@ -110,68 +111,62 @@ impl AlphaNum {
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn str_cat_alpha_num(
-    ret: *mut string,
-    a: *const AlphaNum,
-    b: *const AlphaNum,
-    c: *const AlphaNum,
-    d: *const AlphaNum,
-    e: *const AlphaNum,
+    ret: Ptr<string>,
+    a: Ptr<AlphaNum>,
+    b: Ptr<AlphaNum>,
+    c: Ptr<AlphaNum>,
+    d: Ptr<AlphaNum>,
+    e: Ptr<AlphaNum>,
 ) {
     cat_pieces(
-        ret,
-        initializer_list::of(&[
-            AlphaNum::piece(a),
-            AlphaNum::piece(b),
-            AlphaNum::piece(c),
-            AlphaNum::piece(d),
-            AlphaNum::piece(e),
-        ]),
+        ret.raw(),
+        rt::same_bytes(initializer_list::of(&[a.piece(), b.piece(), c.piece(), d.piece(), e.piece()])),
     );
 }
 
 #[inline]
 pub unsafe fn str_cat_string(
-    ret: *mut string,
-    a: *const AlphaNum,
-    b: *const AlphaNum,
-    c: *const AlphaNum,
-    d: *const AlphaNum,
-    e: *const AlphaNum,
-    args: *const string,
+    ret: Ptr<string>,
+    a: Ptr<AlphaNum>,
+    b: Ptr<AlphaNum>,
+    c: Ptr<AlphaNum>,
+    d: Ptr<AlphaNum>,
+    e: Ptr<AlphaNum>,
+    args: Ptr<string>,
 ) {
     cat_pieces(
-        ret,
-        initializer_list::of(&[
-            AlphaNum::piece(a),
-            AlphaNum::piece(b),
-            AlphaNum::piece(c),
-            AlphaNum::piece(d),
-            AlphaNum::piece(e),
-            AlphaNum::piece(&AlphaNum::from_string(args)),
-        ]),
+        ret.raw(),
+        rt::same_bytes(initializer_list::of(&[
+            a.piece(),
+            b.piece(),
+            c.piece(),
+            d.piece(),
+            e.piece(),
+            AlphaNum::from_string(args).piece(),
+        ])),
     );
 }
 
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn str_append(
-    dest: *mut string,
-    a: *const AlphaNum,
-    b: *const AlphaNum,
-    c: *const AlphaNum,
-    d: *const AlphaNum,
-    e: *const AlphaNum,
-    args: *const [i8; 3],
+    dest: Ptr<string>,
+    a: Ptr<AlphaNum>,
+    b: Ptr<AlphaNum>,
+    c: Ptr<AlphaNum>,
+    d: Ptr<AlphaNum>,
+    e: Ptr<AlphaNum>,
+    args: Ptr<[i8; 3]>,
 ) {
     append_pieces(
-        dest,
-        initializer_list::of(&[
-            AlphaNum::piece(a),
-            AlphaNum::piece(b),
-            AlphaNum::piece(c),
-            AlphaNum::piece(d),
-            AlphaNum::piece(e),
-            AlphaNum::piece(&AlphaNum::new(args as *const i8)),
-        ]),
+        dest.raw(),
+        rt::same_bytes(initializer_list::of(&[
+            a.piece(),
+            b.piece(),
+            c.piece(),
+            d.piece(),
+            e.piece(),
+            AlphaNum::new(args.cast()).piece(),
+        ])),
     );
 }

@@ -6,13 +6,10 @@
 
 use std::ptr;
 use crate::include::v8_array_buffer::{
-    ArrayBuffer, ArrayBufferBase, BackingStore, BackingStoreInitializationMode, BackingStoreOnFailureMode,
+    ArrayBuffer, BackingStore, BackingStoreInitializationMode, BackingStoreOnFailureMode,
 };
-use crate::include::v8_context::Context;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::Object;
 use crate::include::v8_primitive::{NewStringType, String, Symbol, undefined};
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::fill;
@@ -30,15 +27,16 @@ use crate::src::utils::allocation::allocate_page_size;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,121 +44,73 @@ pub struct ArrayBufferTestTransferWithDetachKeyTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ArrayBufferTestTransferWithDetachKeyTest, base: TestWithContext);
+
 impl ArrayBufferTestTransferWithDetachKeyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let ab = ArrayBuffer::make_usize(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            1,
-            BackingStoreInitializationMode::ZeroInitialized,
-        );
-        let key = Local::<Value>::from_local_symbol(Symbol::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            Local::new(),
-        ));
-        ArrayBuffer::set_detach_key(Local::arrow(&raw const ab), key);
-        let global = Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let property_name = String::new_from_utf8_literal_with_type::<8, _>(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            rt::literal(b"test_ab\0"),
+    pub unsafe fn test_body(&self) {
+        let ab =
+            ArrayBuffer::make_usize(TestWithIsolate::isolate(self), 1, BackingStoreInitializationMode::ZeroInitialized);
+        let key = Local::<Value>::from_local_symbol(Symbol::make(TestWithIsolate::isolate(self), Local::new()));
+        ab.set_detach_key(key);
+        let global = self.context().global();
+        let property_name = String::new_from_utf8_literal_with_type::<8, 8>(
+            TestWithIsolate::isolate(self),
+            Ptr::new(rt::literal(b"test_ab\0")),
             NewStringType::Normal,
         );
-        Maybe::to_checked(&Object::set(
-            Local::arrow(&raw const global),
-            TestWithContext::context(this as *const TestWithContext),
-            Local::from_local(property_name),
-            Local::from_local_array_buffer(ab),
-        ));
+        global.set(self.context(), Local::from_local(property_name), Local::from_local_array_buffer(ab)).to_checked();
         {
-            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            rt::object!(try_catch = TryCatch::construct(TestWithIsolate::isolate(self)));
             check!(
-                TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"globalThis.test_ab.transfer()".as_ptr())
-                    .is_empty(),
+                TestWithIsolate::try_run_js(self, c"globalThis.test_ab.transfer()".p()).is_empty(),
                 c"TryRunJS(\"globalThis.test_ab.transfer()\").IsEmpty()"
             );
         }
         // Didnot transfer.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"ab->ByteLength()".as_ptr(),
-                c"1u".as_ptr(),
-                &ArrayBufferBase::byte_length(Local::arrow(&raw const ab) as *const ArrayBufferBase),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        ArrayBuffer::set_detach_key(
-            Local::arrow(&raw const ab),
-            Local::from_local_primitive(undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
+        expect_eq!(
+            Ptr::to(&mut ab.byte_length()),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"ab->ByteLength()",
+            c"1u",
+            c"../../test/unittests/api/v8-array-buffer-unittest.cc",
+            38
         );
-        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"globalThis.test_ab.transfer()".as_ptr());
+        ab.set_detach_key(Local::from_local_primitive(undefined(TestWithIsolate::isolate(self))));
+        TestWithIsolate::run_js(self, c"globalThis.test_ab.transfer()".p());
         // Transferred.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"ab->ByteLength()".as_ptr(),
-                c"0u".as_ptr(),
-                &ArrayBufferBase::byte_length(Local::arrow(&raw const ab) as *const ArrayBufferBase),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            Ptr::to(&mut ab.byte_length()),
+            Ptr::to(&mut 0),
+            usize,
+            u32,
+            c"ab->ByteLength()",
+            c"0u",
+            c"../../test/unittests/api/v8-array-buffer-unittest.cc",
+            44
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransferWithDetachKey".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), 23), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), 23), UniquePtrArrayBufferTestTransferWithDetachKeyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferTestTransferWithDetachKeyTest>(TestFactoryImpl::<ArrayBufferTestTransferWithDetachKeyTest>::new_array_buffer_test_transfer_with_detach_key_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ArrayBufferTest".p(), rt::zeroed!(allocator<i8>))).0), c"TransferWithDetachKey".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 23)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), 23), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), 23), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferTestTransferWithDetachKeyTest>(TestFactoryImpl::<ArrayBufferTestTransferWithDetachKeyTest>::new_array_buffer_test_transfer_with_detach_key_test())).0).release().cast())
     };
 }
 
 impl ArrayBufferTestTransferWithDetachKeyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ARRAY_BUFFER_TEST_TRANSFER_WITH_DETACH_KEY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ARRAY_BUFFER_TEST_TRANSFER_WITH_DETACH_KEY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -180,15 +130,18 @@ pub static ARRAY_BUFFER_TEST_TRANSFER_WITH_DETACH_KEY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ArrayBufferTestTransferWithDetachKeyTestVtable {
-        destroy: ArrayBufferTestTransferWithDetachKeyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ArrayBufferTestTransferWithDetachKeyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ArrayBufferTestTransferWithDetachKeyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -198,118 +151,73 @@ pub struct ArrayBufferTestBackingStoreByteSpanTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ArrayBufferTestBackingStoreByteSpanTest, base: TestWithContext);
+
 impl ArrayBufferTestBackingStoreByteSpanTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let byte_length: usize = 8;
-        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store(TestWithIsolate::isolate(this as *const TestWithIsolate), byte_length, BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::OutOfMemory));
-        let span = BackingStore::byte_span(backing_store.arrow());
+        rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = ArrayBuffer::new_backing_store(TestWithIsolate::isolate(self), byte_length, BackingStoreInitializationMode::ZeroInitialized, BackingStoreOnFailureMode::OutOfMemory));
+        let span = backing_store.byte_span();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"span.data()".as_ptr(),
-                c"static_cast<uint8_t*>(backing_store->Data())".as_ptr(),
-                &span.data(),
-                &(BackingStore::data(backing_store.arrow()) as *mut u8),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"span.data()".p(), c"static_cast<uint8_t*>(backing_store->Data())".p(), Ptr::to(&mut span.data()), Ptr::to(&mut backing_store.data().cast())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(),
                         55,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"span.size()".as_ptr(),
-                c"backing_store->ByteLength()".as_ptr(),
-                &span.size(),
-                &BackingStore::byte_length(backing_store.arrow()),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        fill(span.begin(), span.end(), &0xAB);
-        let data = BackingStore::data(backing_store.arrow()) as *const u8;
-        for i in 0..byte_length {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u8, _>(
-                    &raw mut gtest_ar,
-                    c"uint8_t{0xAB}".as_ptr(),
-                    c"data[i]".as_ptr(),
-                    &0xAB,
-                    data.add(i),
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(),
-                            62,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
+        }
+        expect_eq!(
+            Ptr::to(&mut span.size()),
+            Ptr::to(&mut backing_store.byte_length()),
+            usize,
+            usize,
+            c"span.size()",
+            c"backing_store->ByteLength()",
+            c"../../test/unittests/api/v8-array-buffer-unittest.cc",
+            56
+        );
+        fill::<_, u8, _>(span.begin(), span.end(), Ptr::to(&mut 0xAB));
+        let data = backing_store.data().cast::<u8>();
+        for i in 0..byte_length {
+            expect_eq_2!(
+                Ptr::to(&mut 0xAB),
+                data.add(i),
+                u8,
+                u8,
+                c"uint8_t{0xAB}",
+                c"data[i]",
+                c"../../test/unittests/api/v8-array-buffer-unittest.cc",
+                62
+            );
         }
     }
 }
 
-pub static ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_array_buffer_test_backing_store_byte_span_test_test_info() {
-    *ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BackingStoreByteSpan".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), 47), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), 47), UniquePtrArrayBufferTestBackingStoreByteSpanTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferTestBackingStoreByteSpanTest>(TestFactoryImpl::<ArrayBufferTestBackingStoreByteSpanTest>::new_array_buffer_test_backing_store_byte_span_test())).0) as *mut TestFactoryBase)
+    *ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ArrayBufferTest".p(), rt::zeroed!(allocator<i8>))).0), c"BackingStoreByteSpan".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 47)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), 47), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), 47), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferTestBackingStoreByteSpanTest>(TestFactoryImpl::<ArrayBufferTestBackingStoreByteSpanTest>::new_array_buffer_test_backing_store_byte_span_test())).0).release().cast())
     };
 }
 
 impl ArrayBufferTestBackingStoreByteSpanTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -329,15 +237,18 @@ pub static ARRAY_BUFFER_TEST_BACKING_STORE_BYTE_SPAN_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ArrayBufferTestBackingStoreByteSpanTestVtable {
-        destroy: ArrayBufferTestBackingStoreByteSpanTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ArrayBufferTestBackingStoreByteSpanTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ArrayBufferTestBackingStoreByteSpanTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -347,64 +258,50 @@ pub struct ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest, base: TestWithContext);
+
 impl ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let page_size = allocate_page_size();
         let max_pages: usize = rt::div(usize::MAX, page_size);
         let max_byte_length = max_pages.wrapping_mul(page_size);
-        rt::scoped!(unique_ptr<backing_store::BackingStore, default_delete<backing_store::BackingStore>>, backing_store = backing_store::BackingStore::try_allocate_and_partially_commit_memory(ptr::null_mut(), 0, max_byte_length, page_size, 0, max_pages, WasmMemoryFlag::NotWasm, SharedFlag::new(false), HasGuardRegions::new(false)));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, *mut rt::c_void>(
-                &raw mut gtest_ar,
-                c"backing_store".as_ptr(),
-                c"nullptr".as_ptr(),
-                &raw const backing_store,
-                &ptr::null_mut::<rt::c_void>(),
+        rt::scoped!(unique_ptr<backing_store::BackingStore, default_delete<backing_store::BackingStore>>, backing_store = backing_store::BackingStore::try_allocate_and_partially_commit_memory(Ptr::null(), 0, max_byte_length, page_size, 0, max_pages, WasmMemoryFlag::NotWasm, SharedFlag::new(false), HasGuardRegions::new(false)));
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<unique_ptr<backing_store::BackingStore, default_delete<backing_store::BackingStore>>, Ptr<rt::c_void>, ()>(c"backing_store".p(), c"nullptr".p(), backing_store.p(), Ptr::to(&mut Ptr::null())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(),
+                    74,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(),
-                        74,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
 pub static ARRAY_BUFFER_TEST_TRY_ALLOCATE_AND_PARTIALLY_COMMIT_MEMORY_NULL_ISOLATE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_array_buffer_test_try_allocate_and_partially_commit_memory_null_isolate_test_test_info() {
-    *ARRAY_BUFFER_TEST_TRY_ALLOCATE_AND_PARTIALLY_COMMIT_MEMORY_NULL_ISOLATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ArrayBufferTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TryAllocateAndPartiallyCommitMemoryNullIsolate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), 66), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".as_ptr(), 66), UniquePtrArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest>(TestFactoryImpl::<ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest>::new_array_buffer_test_try_allocate_and_partially_commit_memory_null_isolate_test())).0) as *mut TestFactoryBase)
+    *ARRAY_BUFFER_TEST_TRY_ALLOCATE_AND_PARTIALLY_COMMIT_MEMORY_NULL_ISOLATE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ArrayBufferTest".p(), rt::zeroed!(allocator<i8>))).0), c"TryAllocateAndPartiallyCommitMemoryNullIsolate".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 66)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), 66), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/api/v8-array-buffer-unittest.cc".p(), 66), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest>(TestFactoryImpl::<ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest>::new_array_buffer_test_try_allocate_and_partially_commit_memory_null_isolate_test())).0).release().cast())
     };
 }
 
 impl ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ARRAY_BUFFER_TEST_TRY_ALLOCATE_AND_PARTIALLY_COMMIT_MEMORY_NULL_ISOLATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ARRAY_BUFFER_TEST_TRY_ALLOCATE_AND_PARTIALLY_COMMIT_MEMORY_NULL_ISOLATE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -426,14 +323,17 @@ pub static ARRAY_BUFFER_TEST_TRY_ALLOCATE_AND_PARTIALLY_COMMIT_MEMORY_NULL_ISOLA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTestVtable {
-        destroy: ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ArrayBufferTestTryAllocateAndPartiallyCommitMemoryNullIsolateTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

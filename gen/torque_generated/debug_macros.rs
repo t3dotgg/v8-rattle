@@ -13,6 +13,7 @@ use crate::tools::debug_helper::debug_macro_shims::{
     constexpr_integer_literal_to_intptr, int_ptr_mul, read_field_or_fail, read_field_or_fail_2,
     read_tagged_field_or_fail, signed, smi_untag,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 // The following includes are here to provide some constants definitions.
 
@@ -33,7 +34,7 @@ pub unsafe fn tq_debug_field_slice_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -67,7 +68,7 @@ pub unsafe fn tq_debug_field_slice_context_elements(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -101,7 +102,7 @@ pub unsafe fn tq_debug_field_slice_weak_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -135,7 +136,7 @@ pub unsafe fn tq_debug_field_slice_sloppy_arguments_elements_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -172,7 +173,7 @@ pub unsafe fn tq_debug_field_slice_weak_array_list_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -206,7 +207,7 @@ pub unsafe fn tq_debug_field_slice_bytecode_array_bytes(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).value;
@@ -243,7 +244,7 @@ pub unsafe fn tq_debug_field_slice_script_context_table_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -280,7 +281,7 @@ pub unsafe fn tq_debug_field_slice_fixed_double_array_values(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -319,7 +320,7 @@ pub unsafe fn tq_debug_field_slice_byte_array_values(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -353,7 +354,7 @@ pub unsafe fn tq_debug_field_slice_regexp_match_info_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -390,7 +391,7 @@ pub unsafe fn tq_debug_field_slice_coverage_info_slots(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -424,21 +425,18 @@ pub unsafe fn tq_debug_field_slice_descriptor_array_entries(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
     let mut value: u16 = 0;
     let validity = MemoryAccessResult::from_raw(rt::known(accessor)(
         p_o.wrapping_sub(HEAP_OBJECT_TAG as usize).wrapping_add(tmp0 as usize),
-        &raw mut value as *mut rt::c_void,
+        value.p().raw() as *mut rt::c_void,
         size_of::<u16>(),
     ));
     if !matches!(validity, MemoryAccessResult::Ok) {
-        return Value::<tuple<usize, isize, isize>> {
-            validity: validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
-        };
+        return Value::<tuple<usize, isize, isize>> { validity: validity, value: tuple::<usize, isize, isize>::new() };
     }
     tmp1 = value;
     assign_or_return!(tmp2, tq_debug_convert_intptr_uint16_0(accessor, tmp1));
@@ -473,7 +471,7 @@ pub unsafe fn tq_debug_field_slice_closure_feedback_cell_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -490,7 +488,7 @@ pub unsafe fn tq_debug_field_slice_closure_feedback_cell_array_objects(
     }
 }
 
-/// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=45&c=36
+/// https://crsrc.org/c/v8/src/objects/feedback-vector.tq?l=46&c=36
 pub unsafe fn tq_debug_field_slice_feedback_vector_raw_feedback_slots(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     p_o: usize,
@@ -507,7 +505,7 @@ pub unsafe fn tq_debug_field_slice_feedback_vector_raw_feedback_slots(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -544,7 +542,7 @@ pub unsafe fn tq_debug_field_slice_trusted_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -578,7 +576,7 @@ pub unsafe fn tq_debug_field_slice_protected_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -617,7 +615,7 @@ pub unsafe fn tq_debug_field_slice_weak_homomorphic_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -651,7 +649,7 @@ pub unsafe fn tq_debug_field_slice_trusted_weak_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -685,7 +683,7 @@ pub unsafe fn tq_debug_field_slice_protected_weak_fixed_array_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -726,7 +724,7 @@ pub unsafe fn tq_debug_field_slice_array_list_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -760,7 +758,7 @@ pub unsafe fn tq_debug_field_slice_trusted_byte_array_values(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -796,7 +794,7 @@ pub unsafe fn tq_debug_field_slice_js_interceptor_map_extended_padding(
                 IntegerLiteral::with_negative(false, 2),
             )
             .validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 =
@@ -815,7 +813,7 @@ pub unsafe fn tq_debug_field_slice_js_interceptor_map_extended_padding(
     }
 }
 
-/// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
+/// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=29&c=3
 pub unsafe fn tq_debug_field_slice_regexp_data_quick_check_reject_bitset(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     p_o: usize,
@@ -834,7 +832,7 @@ pub unsafe fn tq_debug_field_slice_regexp_data_quick_check_reject_bitset(
                 IntegerLiteral::with_negative(false, 8),
             )
             .validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 =
@@ -843,7 +841,7 @@ pub unsafe fn tq_debug_field_slice_regexp_data_quick_check_reject_bitset(
         tmp1,
         tq_debug_from_constexpr_intptr_constexpr_integer_literal_0(
             accessor,
-            IntegerLiteral::with_negative(false, 0x24)
+            IntegerLiteral::with_negative(false, 0x28)
         )
     );
     assign_or_return_2!(tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp1, tmp0), tmp2, tmp3, tmp4);
@@ -870,7 +868,7 @@ pub unsafe fn tq_debug_field_slice_object_boilerplate_description_objects(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -909,7 +907,7 @@ pub unsafe fn tq_debug_field_slice_small_ordered_hash_set_padding(
                 IntegerLiteral::with_negative(false, 1),
             )
             .validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 =
@@ -944,7 +942,7 @@ pub unsafe fn tq_debug_field_slice_small_ordered_hash_map_padding(
                 IntegerLiteral::with_negative(false, 1),
             )
             .validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 =
@@ -979,7 +977,7 @@ pub unsafe fn tq_debug_field_slice_small_ordered_name_dictionary_padding1(
                 IntegerLiteral::with_negative(false, 1),
             )
             .validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 =
@@ -1018,7 +1016,7 @@ pub unsafe fn tq_debug_field_slice_prototype_info_cached_handler(
                 int31_t::new(CachedHandlerIndex::CachedHandlerCount as i32),
             )
             .validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_convert_intptr_constexpr_int31_0(
@@ -1057,7 +1055,7 @@ pub unsafe fn tq_debug_field_slice_seq_one_byte_string_chars(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).value;
@@ -1091,7 +1089,7 @@ pub unsafe fn tq_debug_field_slice_seq_two_byte_string_chars(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).value;
@@ -1125,7 +1123,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_word32_set_type_elements(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -1162,7 +1160,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_word64_set_type_elements(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(4)).value;
@@ -1181,7 +1179,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_word64_set_type_elements(
     if !matches!(tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp6, tmp5).validity, MemoryAccessResult::Ok) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp6, tmp5).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     (tmp7, tmp8, tmp9) = tq_debug_new_mutable_slice_uint32_0(accessor, p_o, tmp6, tmp5).value.parts();
@@ -1208,7 +1206,7 @@ pub unsafe fn tq_debug_field_slice_turboshaft_float64_set_type_elements(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(8)).value;
@@ -1242,7 +1240,7 @@ pub unsafe fn tq_debug_field_slice_wasm_type_info_supertypes(
     ) {
         return Value::<tuple<usize, isize, isize>> {
             validity: tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(12)).validity,
-            value: tuple::<usize, isize, isize>::new_usize(),
+            value: tuple::<usize, isize, isize>::new(),
         };
     }
     let tmp0 = tq_debug_from_constexpr_intptr_constexpr_int31_0(accessor, int31_t::new(12)).value;
@@ -1540,7 +1538,7 @@ pub unsafe fn tq_debug_convert_intptr_constexpr_integer_literal_0(
     Value::<isize> { validity: MemoryAccessResult::Ok, value: tmp0 }
 }
 
-/// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=28&c=3
+/// https://crsrc.org/c/v8/src/objects/js-regexp.tq?l=29&c=3
 pub unsafe fn tq_debug_new_mutable_slice_uint32_0(
     accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     p_object: usize,

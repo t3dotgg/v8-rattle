@@ -11,26 +11,23 @@ use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleFormattedStringPart, TupleI8Array, TupleI8ArrayI8, TupleI8ArrayI8Usize_2, TupleI8ArrayI8Usize_3,
-    TupleI8ArrayI8Usize_8, TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2,
+    TupleFormattedStringPart, TupleI8ArrayI8, TupleI8ArrayI8Usize_2, TupleI8ArrayI8Usize_3, TupleI8ArrayI8Usize_8,
+    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_2,
     TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_3,
-    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4, make_tuple_with_arg, tuple, tuple_0, tuple_2_3,
-    tuple_4, tuple_5, tuple_cat, tuple_cat_tuple_tuple,
+    TupleI8ArrayUsizeFormattedStringPartI8FormattedStringPart_4, make_tuple_with_arg, tuple, tuple_0, tuple_5,
+    tuple_cat,
 };
-use crate::lib::utility::{__integer_sequence, __integer_sequence_2};
+use crate::lib::utility::__integer_sequence;
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::OS;
-#[cfg(feature = "v8")]
-use crate::lib::tuple::{tuple_cat_tuple, tuple_cat_tuple_tuple_2, tuple_cat_tuple_tuple_3};
 #[cfg(feature = "v8")]
 use crate::src::copies::base::string_format::{
     FORMATTED_STRING_FORMAT_USIZE_I8, FORMATTED_STRING_FORMAT_USIZE_I8_2, FORMATTED_STRING_FORMAT_USIZE_I8_3,
     FORMATTED_STRING_FORMAT_USIZE_I8_4, FORMATTED_STRING_FORMAT_USIZE_I8_5, FORMATTED_STRING_FORMAT_USIZE_I8_6,
 };
 #[cfg(feature = "v8")]
-use crate::src::copies::lib::utility::{__integer_sequence_3, __integer_sequence_4};
-#[cfg(feature = "v8")]
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Use a single implementation for all integral types; this avoids hassle with
 /// int32_t, int64_t, long, long long sometimes being the same types and
@@ -44,7 +41,7 @@ pub struct FormattedStringPart<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormattedStringPartI8<T> {
-    pub value: *const i8,
+    pub value: Ptr<i8>,
     pub _of: PhantomData<T>,
 }
 
@@ -61,12 +58,12 @@ where
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::snprintf(
-        array::data_mut(message),
+        message.data_mut(),
         K,
-        (*<FormattedString<
+        <FormattedString<
             tuple<FormattedStringPartI8<[i8; N]>, FormattedStringPart<usize>, FormattedStringPartI8<[i8; M]>>,
         > as Format>::value()
-        .p())
+        .p()
         .data(),
         rt::va!(parts.value, parts_2.value, parts_3.value),
     );
@@ -102,9 +99,9 @@ where
     // Add a special case for empty strings, because compilers complain about
     // empty format strings.
     let characters = OS::snprintf(
-        array::data_mut(message),
+        message.data_mut(),
         K,
-        (*<FormattedString<
+        <FormattedString<
             tuple_5<
                 FormattedStringPartI8<[i8; N]>,
                 FormattedStringPart<usize>,
@@ -113,7 +110,7 @@ where
                 FormattedStringPartI8<[i8; 2]>,
             >,
         > as Format_2>::value()
-        .p())
+        .p()
         .data(),
         rt::va!(parts.value, parts_2.value, parts_3.value, parts_4.value, parts_5.value),
     );
@@ -159,207 +156,111 @@ impl FormattedString<tuple_0> {
     /// Add one more part to the FormattedString. Only allowed on r-value ref (i.e.
     /// temporary object) to avoid misuse like `FormattedString<> str; str << 3;`
     /// instead of `auto str = FormattedString{} << 3;`.
-    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn shl_i8<const N: usize>(
-        this: *const Self,
-        t: *const [i8; N],
+    pub unsafe fn shl_i8_2<const N: usize>(
+        &self,
+        t: Ptr<[i8; N]>,
     ) -> FormattedString<TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>> {
         FormattedString::with_parts(tuple_cat::<
-            *const tuple_0,
+            Ptr<tuple_0>,
             TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
             _,
-            *mut TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+            Ptr<TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>>,
             TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
             _,
             __integer_sequence,
             _,
-            _,
         >(
-            (*this).parts,
-            &mut make_tuple_with_arg::<FormattedStringPartI8<[i8; N]>, _, TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>>(
-                FormattedStringPartI8::<[i8; N]> { value: t as *const i8, _of: PhantomData },
-            ),
-        ))
-    }
-
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn shl<T: Copy>(
-        this: *const Self,
-        t: T,
-    ) -> FormattedString<TupleFormattedStringPart<FormattedStringPart<T>>> {
-        FormattedString::with_parts(tuple_cat::<
-            *const tuple_0,
-            TupleFormattedStringPart<FormattedStringPart<T>>,
-            _,
-            *mut TupleFormattedStringPart<FormattedStringPart<T>>,
-            TupleFormattedStringPart<FormattedStringPart<T>>,
-            _,
-            __integer_sequence,
-            _,
-            _,
-        >(
-            (*this).parts,
-            &mut make_tuple_with_arg::<FormattedStringPart<T>, _, TupleFormattedStringPart<FormattedStringPart<T>>>(
-                FormattedStringPart::<T> { value: t },
-            ),
-        ))
-    }
-}
-
-impl<const N: usize, Ts1: Copy, const M: usize>
-    FormattedString<
-        tuple_4<
-            FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<Ts1>,
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<usize>,
-        >,
-    >
-{
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn shl(
-        this: *const Self,
-        t: *const [i8; 2],
-    ) -> FormattedString<
-        tuple_5<
-            FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<Ts1>,
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-        >,
-    > {
-        FormattedString::with_parts(tuple_cat_tuple_tuple_2::<
-            *const tuple_4<
+            self.parts,
+            Ptr::to(&mut make_tuple_with_arg::<
                 FormattedStringPartI8<[i8; N]>,
-                FormattedStringPart<Ts1>,
-                FormattedStringPartI8<[i8; M]>,
-                FormattedStringPart<usize>,
-            >,
-            _,
-            _,
-            FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<Ts1>,
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<usize>,
-            FormattedStringPartI8<[i8; 2]>,
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<Ts1>,
-            *const FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPart<usize>,
-            __integer_sequence_4,
-            _,
-            _,
-        >(
-            &raw const (*this).parts,
-            &mut make_tuple_with_arg::<FormattedStringPartI8<[i8; 2]>, _, TupleI8ArrayI8<FormattedStringPartI8<[i8; 2]>>>(
-                FormattedStringPartI8::<[i8; 2]> { value: t as *const i8, _of: PhantomData },
-            ),
+                _,
+                TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+            >(FormattedStringPartI8::<[i8; N]> { value: t.cast(), _of: PhantomData })),
         ))
     }
-}
 
-impl<const N: usize, Ts1: Copy, const M: usize>
-    FormattedString<tuple<FormattedStringPartI8<[i8; N]>, FormattedStringPart<Ts1>, FormattedStringPartI8<[i8; M]>>>
-{
-    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn shl<T: Copy>(
-        this: *const Self,
-        t: T,
-    ) -> FormattedString<
-        tuple_4<
-            FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<Ts1>,
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<T>,
-        >,
-    > {
-        FormattedString::with_parts(tuple_cat_tuple::<
-            *const tuple<FormattedStringPartI8<[i8; N]>, FormattedStringPart<Ts1>, FormattedStringPartI8<[i8; M]>>,
+    pub unsafe fn shl_move<T: Copy>(&self, t: T) -> FormattedString<TupleFormattedStringPart<FormattedStringPart<T>>> {
+        FormattedString::with_parts(tuple_cat::<
+            Ptr<tuple_0>,
             TupleFormattedStringPart<FormattedStringPart<T>>,
             _,
+            Ptr<TupleFormattedStringPart<FormattedStringPart<T>>>,
+            TupleFormattedStringPart<FormattedStringPart<T>>,
             _,
-            FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<Ts1>,
-            FormattedStringPartI8<[i8; M]>,
-            FormattedStringPart<T>,
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<Ts1>,
-            *const FormattedStringPartI8<[i8; M]>,
-            __integer_sequence_3,
-            _,
+            __integer_sequence,
             _,
         >(
-            &raw const (*this).parts,
-            &mut make_tuple_with_arg::<FormattedStringPart<T>, _, TupleFormattedStringPart<FormattedStringPart<T>>>(
-                FormattedStringPart::<T> { value: t },
-            ),
-        ))
-    }
-}
-
-impl<const N: usize, Ts1: Copy>
-    FormattedString<TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<Ts1>>>
-{
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn shl<const M: usize>(
-        this: *const Self,
-        t: *const [i8; M],
-    ) -> FormattedString<tuple<FormattedStringPartI8<[i8; N]>, FormattedStringPart<Ts1>, FormattedStringPartI8<[i8; M]>>>
-    {
-        FormattedString::with_parts(tuple_cat_tuple_tuple_3::<
-            *const TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<Ts1>>,
-            _,
-            _,
-            FormattedStringPartI8<[i8; N]>,
-            FormattedStringPart<Ts1>,
-            FormattedStringPartI8<[i8; M]>,
-            *const FormattedStringPartI8<[i8; N]>,
-            *const FormattedStringPart<Ts1>,
-            __integer_sequence_2,
-            _,
-            _,
-        >(
-            &raw const (*this).parts,
-            &mut make_tuple_with_arg::<FormattedStringPartI8<[i8; M]>, _, TupleI8ArrayI8<FormattedStringPartI8<[i8; M]>>>(
-                FormattedStringPartI8::<[i8; M]> { value: t as *const i8, _of: PhantomData },
-            ),
-        ))
-    }
-}
-
-impl<const N: usize> FormattedString<TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn shl<T: Copy>(
-        this: *const Self,
-        t: T,
-    ) -> FormattedString<TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>> {
-        FormattedString::with_parts(tuple_cat_tuple_tuple::<
-            _,
-            _,
-            _,
-            TupleI8Array<FormattedStringPartI8<[i8; N]>, FormattedStringPart<T>>,
-            tuple_2_3<*const FormattedStringPartI8<[i8; N]>, *mut FormattedStringPart<T>>,
-            _,
-            _,
-            _,
-            _,
-        >(
-            &raw const (*this).parts,
-            &mut make_tuple_with_arg::<FormattedStringPart<T>, _, TupleFormattedStringPart<FormattedStringPart<T>>>(
-                FormattedStringPart::<T> { value: t },
-            ),
+            self.parts,
+            Ptr::to(&mut make_tuple_with_arg::<
+                FormattedStringPart<T>,
+                _,
+                TupleFormattedStringPart<FormattedStringPart<T>>,
+            >(FormattedStringPart::<T> { value: t })),
         ))
     }
 }
 
 impl<T: Copy> FormattedString<T> {
+    #[inline]
+    pub unsafe fn shl_i8<const N: usize, U: Copy, V: Copy>(&self, t: Ptr<[i8; N]>) -> FormattedString<U>
+    where
+        Ptr<T>: TupleCat<
+                TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+                U,
+                Ptr<T>,
+                TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+                V,
+                (),
+            >,
+    {
+        FormattedString::with_parts(<Ptr<T> as TupleCat<
+            TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+            U,
+            Ptr<T>,
+            TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+            V,
+            (),
+        >>::tuple_cat(
+            self.parts.p(),
+            Ptr::to(&mut make_tuple_with_arg::<
+                FormattedStringPartI8<[i8; N]>,
+                _,
+                TupleI8ArrayI8<FormattedStringPartI8<[i8; N]>>,
+            >(FormattedStringPartI8::<[i8; N]> { value: t.cast(), _of: PhantomData })),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn shl<U: Copy, V: Copy, W: Copy>(&self, t: U) -> FormattedString<V>
+    where
+        Ptr<T>: TupleCat<
+                TupleFormattedStringPart<FormattedStringPart<U>>,
+                V,
+                Ptr<T>,
+                TupleFormattedStringPart<FormattedStringPart<U>>,
+                W,
+                (),
+            >,
+    {
+        FormattedString::with_parts(<Ptr<T> as TupleCat<
+            TupleFormattedStringPart<FormattedStringPart<U>>,
+            V,
+            Ptr<T>,
+            TupleFormattedStringPart<FormattedStringPart<U>>,
+            W,
+            (),
+        >>::tuple_cat(
+            self.parts.p(),
+            Ptr::to(&mut make_tuple_with_arg::<
+                FormattedStringPart<U>,
+                _,
+                TupleFormattedStringPart<FormattedStringPart<U>>,
+            >(FormattedStringPart::<U> { value: t })),
+        ))
+    }
+
     #[inline]
     pub unsafe fn with_parts(parts: T) -> Self { Self { parts } }
 }
@@ -377,6 +278,10 @@ rt::forward!(FormattedString<TupleI8ArrayUsizeFormattedStringPartI8FormattedStri
 #[cfg(feature = "v8")]
 rt::forward!(FormattedString<TupleI8ArrayI8Usize_8> as Format: value() -> &'static rt::Const<string_view> = &FORMATTED_STRING_FORMAT_USIZE_I8_3);
 
+pub trait TupleCat<T, U, _Tuple0, _Tuples0, V, W>: Sized {
+    unsafe fn tuple_cat(__t0: Self, __tpls: Ptr<T>) -> U;
+}
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSONEscaped {
@@ -385,39 +290,38 @@ pub struct JSONEscaped {
 
 impl JSONEscaped {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).str_); }
+    pub unsafe fn destroy(&self) { self.str_.destroy(); }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new<T: Copy>(value: *const Handle<T>) -> Self
+    pub unsafe fn new<T: Copy>(value: Ptr<Handle_2<T>>) -> Self
     where
-        *mut ostream: OpShl<Handle<T>, T>,
+        Ptr<ostream>: OpShl<Handle_2<T>, T>,
     {
-        let mut this = Self { str_: string::new() };
+        let this = Self { str_: string::new() };
         rt::object!(s = ostringstream::construct());
-        <*mut ostream as OpShl<Handle<T>, T>>::op_shl(s as *mut ostream, *value);
+        <Ptr<ostream> as OpShl<Handle_2<T>, T>>::op_shl(s.cast(), *value);
         {
-            rt::temp!(t, string);
-            ostringstream::str(t.p(), s);
-            string::assign_move(&raw mut this.str_, t.live());
+            rt::object!(string, t = s.str());
+            this.str_.assign_move(t);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn from_string(str_: *mut string) -> Self { Self { str_: string::new_move(str_) } }
+    pub unsafe fn from_string(str_: Ptr<string>) -> Self { Self { str_: string::new_move(str_) } }
 
     #[inline]
-    pub unsafe fn from_ostringstream(os: *const ostringstream) -> Self {
+    pub unsafe fn from_ostringstream(os: Ptr<ostringstream>) -> Self {
         let mut this = Self { str_: rt::room!(string) };
-        ostringstream::str(&raw mut this.str_, os);
+        os.str(this.str_.p());
         this
     }
 }
 
 #[inline]
-pub unsafe fn print_json_escaped(os: *mut ostream, e: *const JSONEscaped) -> *mut ostream {
-    for c in rt::values(string::begin(&raw const (*e).str_).__i, string::end(&raw const (*e).str_).__i) {
+pub unsafe fn print_json_escaped(os: Ptr<ostream>, e: Ptr<JSONEscaped>) -> Ptr<ostream> {
+    for c in rt::values(e.str_.begin().__i, e.str_.end().__i) {
         JSONEscaped::pipe_character(os, c);
     }
     os
@@ -425,27 +329,27 @@ pub unsafe fn print_json_escaped(os: *mut ostream, e: *const JSONEscaped) -> *mu
 
 impl JSONEscaped {
     #[inline]
-    pub unsafe fn pipe_character(os: *mut ostream, c: i8) -> *mut ostream {
+    pub unsafe fn pipe_character(os: Ptr<ostream>, c: i8) -> Ptr<ostream> {
         if c as u8 == b'"' {
-            return print_str(os, c"\\\"".as_ptr());
+            return print_str(os, c"\\\"".p());
         }
         if c == 92 {
-            return print_str(os, c"\\\\".as_ptr());
+            return print_str(os, c"\\\\".p());
         }
         if c == 8 {
-            return print_str(os, c"\\b".as_ptr());
+            return print_str(os, c"\\b".p());
         }
         if c == 12 {
-            return print_str(os, c"\\f".as_ptr());
+            return print_str(os, c"\\f".p());
         }
         if c as u8 == b'\n' {
-            return print_str(os, c"\\n".as_ptr());
+            return print_str(os, c"\\n".p());
         }
         if c == 13 {
-            return print_str(os, c"\\r".as_ptr());
+            return print_str(os, c"\\r".p());
         }
         if c == 9 {
-            return print_str(os, c"\\t".as_ptr());
+            return print_str(os, c"\\t".p());
         }
         print_i8(os, c)
     }
@@ -453,9 +357,9 @@ impl JSONEscaped {
 
 impl rt::Destroy for JSONEscaped {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JSONEscaped) { JSONEscaped::destroy(this) }
+    unsafe fn destroy(this: *mut JSONEscaped) { JSONEscaped::destroy(&*this) }
 }
 
 pub trait OpShl<T, T_2>: Sized {
-    unsafe fn op_shl(os: *mut ostream, handle: T) -> *mut ostream;
+    unsafe fn op_shl(os: Ptr<ostream>, handle: T) -> Ptr<ostream>;
 }

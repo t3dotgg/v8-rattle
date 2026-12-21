@@ -6,68 +6,60 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::ostream::print_str;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::lib::vector::{eq, vector};
-use crate::src::base::macros::{Use, use_};
-use crate::src::torque::utils::{BottomOffset, MessageBuilder, Stack, StackRange, TorqueMessageKind};
+use crate::src::base::macros::{Use, use_2};
+use crate::src::torque::utils::{MessageBuilder, Stack, StackRange, TorqueMessageKind};
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn to_string(ret: *mut string, args: *const [i8; 13]) {
+pub unsafe fn to_string(ret: Ptr<string>, args: Ptr<[i8; 13]>) {
     rt::object!(stream = stringstream::construct());
-    use_!(Use::new(print_str(
-        (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        args as *const i8
-    )));
-    stringstream::str(ret, stream);
+    use_2!(Use::new(print_str(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), args.cast())));
+    stream.str(ret);
 }
 
-pub unsafe fn message(ret: *mut MessageBuilder, kind: TorqueMessageKind, args: *const [i8; 13]) {
-    {
-        rt::temp!(t, string);
-        to_string(t.p(), args);
-        MessageBuilder::construct(ret, t.live(), kind);
-    }
+pub unsafe fn message(ret: Ptr<MessageBuilder>, kind: TorqueMessageKind, args: Ptr<[i8; 13]>) {
+    rt::object!(string, t = to_string(args));
+    ret.construct(t, kind);
 }
 
-pub unsafe fn lint(ret: *mut MessageBuilder, args: *const [i8; 13]) { message(ret, TorqueMessageKind::Lint, args); }
+pub unsafe fn lint(ret: Ptr<MessageBuilder>, args: Ptr<[i8; 13]>) { message(ret, TorqueMessageKind::Lint, args); }
 
 impl Stack<i32> {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) { vector::destroy(&raw mut (*this).elements); }
+    pub unsafe fn destroy_i32(&self) { self.elements.destroy(); }
 
     #[inline]
     pub unsafe fn from_i32(initializer: initializer_list<i32>) -> Self {
-        Self::with_i32(&mut rt::scoped(vector::from_initializer_list(initializer)).0)
+        Self::with_i32(Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer)).0))
     }
 
     #[inline]
-    pub unsafe fn with_i32(v: *mut vector<i32, allocator<i32>>) -> Self { Self { elements: vector::new_move(v) } }
+    pub unsafe fn with_i32(v: Ptr<vector<i32, allocator<i32>>>) -> Self { Self { elements: vector::new_move(v) } }
 
     /// Delete the slots in {range}, moving higher slots to fill the gap.
     #[inline]
-    pub unsafe fn delete_range_i32(this: *mut Self, range: StackRange) {
+    pub unsafe fn delete_range_i32(&self, range: StackRange) {
         // DCHECK_LE(range.end(), above_top());
         if range.size() == 0 {
             return;
         }
-        let mut i = range.end();
-        while i.lt(Self::above_top(this)) {
-            *vector::index_mut(&raw mut (*this).elements, i.offset.wrapping_sub(range.size())) =
-                *vector::index_mut(&raw mut (*this).elements, i.offset);
-            BottomOffset::inc(&raw mut i);
+        let i = range.end();
+        while i.lt(self.above_top()) {
+            *self.elements.index_mut(i.offset.wrapping_sub(range.size())).m() = *self.elements.index_mut(i.offset);
+            i.inc();
         }
-        vector::resize(&raw mut (*this).elements, vector::size(&raw const (*this).elements).wrapping_sub(range.size()));
+        self.elements.resize(self.elements.size().wrapping_sub(range.size()));
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        eq(&raw const (*this).elements, &raw const (*other).elements)
-    }
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool { eq(self.elements.p(), other.elements.p()) }
 }
 
 impl rt::Destroy for Stack<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Stack<i32>) { Stack::<i32>::destroy_i32(this) }
+    unsafe fn destroy(this: *mut Stack<i32>) { Stack::<i32>::destroy_i32(&*this) }
 }

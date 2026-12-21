@@ -15,6 +15,7 @@
 
 use crate::src::bigint::bigint::{Digits, Processor, RWDigits, digit_add2, digit_add3, digit_div, digit_mul};
 use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
+use rt::{Place as _, Ptr, Text as _};
 
 // "Schoolbook" division. This is loosely based on Go's implementation
 // found at https://golang.org/src/math/big/nat.go, licensed as follows:
@@ -28,7 +29,7 @@ use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
 /// Returns whether (factor1 * factor2) > (high << DIGIT_BITS) + low.
 pub unsafe fn product_greater_than(factor1: usize, factor2: usize, high: usize, low: usize) -> bool {
     let mut result_high: usize = 0;
-    let result_low = digit_mul(factor1, factor2, &raw mut result_high);
+    let result_low = digit_mul(factor1, factor2, result_high.p());
     result_high > high || (result_high == high && result_low > low)
 }
 
@@ -55,37 +56,41 @@ impl MultiplicativeDigitDiv {
     /// Reference:
     /// https://gmplib.org/~tege/division-paper.pdf, "Algorithm 4".
     #[inline]
-    pub unsafe fn div(this: *mut Self, high: usize, low: usize, remainder: *mut usize) -> usize {
+    pub unsafe fn div(&self, high: usize, low: usize, remainder: Ptr<usize>) -> usize {
         // Paper: u1 = high, u0 = low, d = divisor, v = inverse,
         // "mod β" means "truncate to digit_t width".
         // 1. <q1, q0> ← v*u1
         let mut q1: usize = 0;
-        let mut q0 = digit_mul(high, (*this).inverse, &raw mut q1);
+        let mut q0 = digit_mul(high, self.inverse, q1.p());
         // 2. <q1, q0> ← <q1, q0> + <u1, u0>
         let mut carry: usize = 0;
-        q0 = digit_add2(q0, low, &raw mut carry);
-        q1 = digit_add3(q1, high, carry, &raw mut carry);
+        q0 = digit_add2(q0, low, carry.p());
+        q1 = digit_add3(q1, high, carry, carry.p());
         // 3. q1 ← (q1 + 1) mod β
         q1 = q1.wrapping_add(1);
         // 4. r ← (u0 − q1*d) mod β
-        let mut r = low.wrapping_sub(q1.wrapping_mul((*this).divisor));
+        let mut r = low.wrapping_sub(q1.wrapping_mul(self.divisor));
         // 5. if r > q0:  // Unpredictable condition
         if r > q0 {
             // 6. q1 ← (q1 − 1) mod β
             q1 = q1.wrapping_sub(1);
             // 7. r ← (r + d) mod β
-            r = r.wrapping_add((*this).divisor);
+            r = r.wrapping_add(self.divisor);
         }
         // 8 if r >= d:  // Unlikely condition
-        if r >= (*this).divisor {
+        if r >= self.divisor {
             // 9. q1 ← q1 + 1
             q1 = q1.wrapping_add(1);
             // 10. r ← r − d
-            r = r.wrapping_sub((*this).divisor);
+            r = r.wrapping_sub(self.divisor);
         }
         // 11. return q1, r
-        *remainder = r;
+        *remainder.m() = r;
         q1
+    }
+
+    pub unsafe fn div_raw(p0: *mut Self, p1: usize, p2: usize, p3: *mut usize) -> usize {
+        (*p0).div(p1, p2, Ptr::new(p3))
     }
 
     #[inline]
@@ -94,7 +99,7 @@ impl MultiplicativeDigitDiv {
         let low: usize = !0;
         // Single {div} machine instruction via inline assembly.
         let mut remainder: usize = 0;
-        digit_div(high, low, divisor, &raw mut remainder)
+        digit_div(high, low, divisor, remainder.p().raw())
     }
 }
 
@@ -117,9 +122,9 @@ impl ProcessorImpl {
         let needed_scratch_space = (*A).len.wrapping_add((*B).len).wrapping_add(1);
         // Try to avoid allocations by caching some scratch memory on the processor.
         if needed_scratch_space <= Processor::SMALL_SCRATCH_SIZE {
-            divide(this, *Q, *R, *A, *B, at(Processor::get_small_scratch(processor).base.digits));
+            divide(this, *Q, *R, *A, *B, at(Processor::get_small_scratch_raw(processor).base.digits));
         } else {
-            let scratch = rt::scoped(ScratchDigits::new(needed_scratch_space, Processor::platform(processor)));
+            let scratch = rt::scoped(ScratchDigits::new_raw(needed_scratch_space, Processor::platform_raw(processor)));
             divide(this, *Q, *R, *A, *B, at(scratch.0.base.base.digits));
         }
     }
@@ -242,7 +247,8 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
             // Estimate the current quotient digit by dividing the most significant
             // digits of dividend and divisor. The result will not be too small,
             // but could be a bit too large.
-            qhat = MultiplicativeDigitDiv::div(&raw mut vn1_divisor, ujn, get(uj, n.wrapping_sub(1)), &raw mut rhat);
+            qhat =
+                MultiplicativeDigitDiv::div_raw(&raw mut vn1_divisor, ujn, get(uj, n.wrapping_sub(1)), &raw mut rhat);
 
             // Decrement the quotient estimate as needed by looking at the next
             // digit, i.e. by testing whether
@@ -265,7 +271,7 @@ unsafe fn divide(processor: *mut ProcessorImpl, Q: RWDigits, R: RWDigits, A: Dig
         // was one too high, so we must correct it and undo one subtraction of
         // the (shifted) divisor.
         if qhat != 0 {
-            ProcessorImpl::add_work_estimate(processor, n);
+            ProcessorImpl::add_work_estimate_raw(processor, n);
             if subtract_product(uj, b, n, qhat) {
                 add_back(uj, b, n);
                 qhat = qhat.wrapping_sub(1);

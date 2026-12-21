@@ -31,6 +31,7 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::i18n::unicode::numsys::INTERNAL_NUM_SYS_NAME_CAPACITY;
 use crate::lib::third_party::icu::source::i18n::unicode::unum::UNUM_CURRENCY_SPACING_COUNT;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class represents the set of symbols needed by DecimalFormat
 /// to format numbers. DecimalFormat creates for itself an instance of
@@ -99,13 +100,15 @@ pub struct DecimalFormatSymbols {
     pub locale: Locale,
     pub actual_locale: Locale,
     pub valid_locale: Locale,
-    pub curr_pattern: *const u16,
+    pub curr_pattern: Ptr<u16>,
     pub currency_spc_before_sym: [UnicodeString; UNUM_CURRENCY_SPACING_COUNT as usize],
     pub currency_spc_after_sym: [UnicodeString; UNUM_CURRENCY_SPACING_COUNT as usize],
     pub f_is_custom_currency_symbol: i8,
     pub f_is_custom_intl_currency_symbol: i8,
     pub ns_name: [i8; INTERNAL_NUM_SYS_NAME_CAPACITY + 1],
 }
+
+rt::derives!(DecimalFormatSymbols, base: UObject);
 
 /// Constants for specifying a number format symbol.
 /// @stable ICU 2.0

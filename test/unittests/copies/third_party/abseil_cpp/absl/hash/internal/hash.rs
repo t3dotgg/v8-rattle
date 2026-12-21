@@ -21,51 +21,29 @@
 use std::marker::PhantomData;
 use crate::lib::absl::types::span::Span;
 use crate::lib::memory::allocator;
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::src::copies::third_party::abseil_cpp::absl::hash::internal::hash::absl_hash_value_string_view;
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{
-    Hash, HashImpl, HashImplU8, HashSelectHashValueProbe, HashSelectHashValueProbeU8, HashStateBase, HashU8,
-    HashWithSeed, MixingHashState, UniquelyRepresentedProbe, combine_raw_impl,
+    Hash, HashImpl, HashSelectHashValueProbe, HashSelectHashValueProbeU8, HashStateBase, HashWithSeed, MixingHashState,
+    UniquelyRepresentedProbe, combine_raw_impl,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+use rt::{Place as _, Ptr, Text as _};
 
 impl HashWithSeed {
     #[inline]
-    pub unsafe fn hash_u8_vector(
-        self,
-        hasher: HashU8,
-        value: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-        seed: usize,
-    ) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImplU8 { _empty: 0, _of: PhantomData }.hash_with_seed_u8_vector(value, seed)
-    }
-
-    #[inline]
     pub unsafe fn hash_i8(self, hasher: Hash<u8>, value: i8, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<u8> { _empty: 0, _of: PhantomData }.hash_with_seed_u8(value as u8, seed)
+        HashImpl::<u8> { _empty: 0, _of: PhantomData }.hash_with_seed(value as u8, seed)
     }
 
     #[inline]
-    pub unsafe fn hash_u8(self, hasher: Hash<u8>, value: u8, seed: usize) -> usize {
+    pub unsafe fn hash_i32(self, hasher: Hash<u32>, value: i32, seed: usize) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<u8> { _empty: 0, _of: PhantomData }.hash_with_seed_u8(value, seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_i32_u32(self, hasher: Hash<u32>, value: i32, seed: usize) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<u32> { _empty: 0, _of: PhantomData }.hash_with_seed_u32(value as u32, seed)
-    }
-
-    #[inline]
-    pub unsafe fn hash_u16(self, hasher: Hash<u16>, value: u16, seed: usize) -> usize {
-        // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashImpl::<u16> { _empty: 0, _of: PhantomData }.hash_with_seed_u16(value, seed)
+        HashImpl::<u32> { _empty: 0, _of: PhantomData }.hash_with_seed(value as u32, seed)
     }
 }
 
@@ -85,7 +63,7 @@ impl HashWithSeed {
 pub unsafe fn absl_hash_value(hash_state: MixingHashState, value: bool) -> MixingHashState {
     // We use ~size_t{} instead of 1 so that all bits are different between
     // true/false instead of only 1.
-    HashStateBase::combine_with_value_usize(hash_state, &if value { !0 } else { 0 })
+    HashStateBase::combine_with_value_usize(hash_state, Ptr::to(&mut if value { !0 } else { 0 }))
 }
 
 /// AbslHashValue for hashing std::vector
@@ -95,17 +73,17 @@ pub unsafe fn absl_hash_value(hash_state: MixingHashState, value: bool) -> Mixin
 /// std::hash<> is most likely faster.
 pub unsafe fn absl_hash_value_u8(
     hash_state: MixingHashState,
-    vector: *const vector<u8, allocator<u8>>,
+    vector: Ptr<vector<u8, allocator<u8>>>,
 ) -> MixingHashState {
-    MixingHashState::combine_contiguous(hash_state, vector::data(vector), vector::size(vector))
+    MixingHashState::combine_contiguous(hash_state, vector.data(), vector.size())
 }
 
 /// AbslHashValue for hashing std::optional
-pub unsafe fn absl_hash_value_usize(mut hash_state: MixingHashState, opt: *const optional<usize>) -> MixingHashState {
-    if (*opt).to_bool() {
-        hash_state = HashStateBase::combine_with_value_usize(hash_state, optional::deref(opt));
+pub unsafe fn absl_hash_value_usize(mut hash_state: MixingHashState, opt: Ptr<optional_2<usize>>) -> MixingHashState {
+    if opt.to_bool() {
+        hash_state = HashStateBase::combine_with_value_usize(hash_state, (*opt).deref());
     }
-    HashStateBase::combine_with_value_2(hash_state, (*opt).base.base.base.base.base.has_value())
+    HashStateBase::combine_with_value_2(hash_state, opt.has_value())
 }
 
 impl HashSelectHashValueProbeU8 {
@@ -114,7 +92,7 @@ impl HashSelectHashValueProbeU8 {
     #[inline]
     pub unsafe fn invoke_u8_vector(
         state: MixingHashState,
-        value: *const DictionaryEntry<vector<u8, allocator<u8>>>,
+        value: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
     ) -> MixingHashState {
         table_of_recent_compares::absl_hash_value_u8(state, value)
     }
@@ -122,14 +100,14 @@ impl HashSelectHashValueProbeU8 {
 
 impl HashSelectHashValueProbe<string> {
     #[inline]
-    pub unsafe fn invoke_i8(state: MixingHashState, value: *const string) -> MixingHashState {
-        absl_hash_value_string_view(state, string::to_basic_string_view(value))
+    pub unsafe fn invoke_i8(state: MixingHashState, value: Ptr<string>) -> MixingHashState {
+        absl_hash_value_string_view(state, value.to_basic_string_view())
     }
 }
 
 impl HashSelectHashValueProbe<vector<u8, allocator<u8>>> {
     #[inline]
-    pub unsafe fn invoke_u8(state: MixingHashState, value: *const vector<u8, allocator<u8>>) -> MixingHashState {
+    pub unsafe fn invoke_u8(state: MixingHashState, value: Ptr<vector<u8, allocator<u8>>>) -> MixingHashState {
         absl_hash_value_u8(state, value)
     }
 }
@@ -153,33 +131,8 @@ impl MixingHashState {
     }
 
     #[inline]
-    pub unsafe fn hash_with_seed_u8_2(value: *const DictionaryEntry<vector<u8, allocator<u8>>>, seed: usize) -> usize {
+    pub unsafe fn hash_with_seed_u8_2(value: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>, seed: usize) -> usize {
         HashStateBase::combine_with_value_u8_dictionary_entry(Self::new(seed), value).state
-    }
-}
-
-impl HashImplU8 {
-    #[inline]
-    pub unsafe fn hash_with_seed_u8_vector(
-        self,
-        value: *const DictionaryEntry<vector<u8, allocator<u8>>>,
-        seed: usize,
-    ) -> usize {
-        MixingHashState::hash_with_seed_u8_2(value, seed)
-    }
-}
-
-impl HashImpl<u8> {
-    #[inline]
-    pub unsafe fn hash_with_seed_u8(self, value: u8, seed: usize) -> usize {
-        MixingHashState::hash_with_seed_u8(value, seed)
-    }
-}
-
-impl HashImpl<u16> {
-    #[inline]
-    pub unsafe fn hash_with_seed_u16(self, value: u16, seed: usize) -> usize {
-        MixingHashState::hash_with_seed_u16(value, seed)
     }
 }
 
@@ -201,43 +154,51 @@ impl HashStateBase {
     ///   state = H::combine(std::move(state), value3);
     pub unsafe fn combine_with_value_u8_dictionary_entry(
         state: MixingHashState,
-        value: *const DictionaryEntry<vector<u8, allocator<u8>>>,
+        value: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
     ) -> MixingHashState {
         Self::combine(HashSelectHashValueProbeU8::invoke_u8_vector(state, value))
     }
 
     pub unsafe fn combine_with_value_i32_i32(
         state: MixingHashState,
-        value: *const i32,
-        values: *const i32,
+        value: Ptr<i32>,
+        values: Ptr<i32>,
     ) -> MixingHashState {
         Self::combine_with_value(UniquelyRepresentedProbe::invoke(state, value), values)
     }
 
+    pub unsafe fn combine_with_value_usize_optional_string(
+        state: MixingHashState,
+        value: optional_2<usize>,
+        values: Ptr<string>,
+    ) -> MixingHashState {
+        Self::combine_with_value_string(HashSelectHashValueProbe::invoke_2::<usize>(state, value), values)
+    }
+
     pub unsafe fn combine_with_value_usize_optional_u8(
         state: MixingHashState,
-        value: optional<usize>,
-        values: *const vector<u8, allocator<u8>>,
+        value: optional_2<usize>,
+        values: Ptr<vector<u8, allocator<u8>>>,
     ) -> MixingHashState {
         Self::combine_with_value_u8_vector(HashSelectHashValueProbe::invoke_2::<usize>(state, value), values)
     }
 
-    pub unsafe fn combine_with_value_string(state: MixingHashState, value: *const string) -> MixingHashState {
+    pub unsafe fn combine_with_value_string(state: MixingHashState, value: Ptr<string>) -> MixingHashState {
         Self::combine(HashSelectHashValueProbe::<string>::invoke_i8(state, value))
     }
 
     pub unsafe fn combine_with_value_u8_vector(
         state: MixingHashState,
-        value: *const vector<u8, allocator<u8>>,
+        value: Ptr<vector<u8, allocator<u8>>>,
     ) -> MixingHashState {
         Self::combine(HashSelectHashValueProbe::<vector<u8, allocator<u8>>>::invoke_u8(state, value))
     }
 
     pub unsafe fn combine_with_value_u32(
         state: MixingHashState,
-        value: *const u32,
+        value: Ptr<u32>,
         values: Span<i32>,
     ) -> MixingHashState {
-        Self::combine_with_value_2::<_, i32, MixingHashState>(UniquelyRepresentedProbe::invoke(state, value), values)
+        Self::combine_with_value_2(UniquelyRepresentedProbe::invoke(state, value), values)
     }
 }

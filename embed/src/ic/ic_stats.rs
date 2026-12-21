@@ -9,29 +9,30 @@ use super::*;
 use crate::include::v8_platform::TracingControllerVtable;
 
 impl ICStats {
-    pub unsafe fn dump(this: *mut Self) {
+    pub unsafe fn dump(&self) {
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::begin_array_with_name(value.arrow(), c"data".as_ptr());
+        value.begin_array_with_name(c"data".p());
         let mut i: i32 = 0;
-        while i < (*this).pos {
-            ICInfo::append_to_traced_value(vector::index_mut(&raw mut (*this).ic_infos, i as usize), value.get());
+        while i < self.pos {
+            self.ic_infos.index_mut(i as usize).append_to_traced_value(value.get());
             i += 1;
         }
-        TracedValue::end_array(value.arrow());
+        value.end_array();
         let mut trace_event_unique_category_group_enabled =
-            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC54.p()) as usize as *const u8;
+            Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC54.p().raw()) as usize as *mut u8);
         if trace_event_unique_category_group_enabled.is_null() {
             let object = TraceEventHelper::get_tracing_controller();
-            trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
+            trace_event_unique_category_group_enabled = Ptr::new(((*object.cast::<Ptr<TracingControllerVtable>>())
                 .get_category_group_enabled)(
-                object, c"disabled-by-default-v8.ic_stats".as_ptr()
-            );
+                object.raw(),
+                c"disabled-by-default-v8.ic_stats".as_ptr(),
+            ));
             release_store_isize(
-                TRACE_EVENT_UNIQUE_ATOMIC54.p(),
-                trace_event_unique_category_group_enabled as usize as isize,
+                TRACE_EVENT_UNIQUE_ATOMIC54.p().raw(),
+                trace_event_unique_category_group_enabled.raw() as usize as isize,
             );
         }
-        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
             & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                 | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
@@ -39,15 +40,15 @@ impl ICStats {
             add_trace_event_with_arg1_name_traced_value(
                 b'I' as i8,
                 trace_event_unique_category_group_enabled,
-                c"V8.ICStats".as_ptr(),
-                ptr::null(),
+                c"V8.ICStats".p(),
+                Ptr::null(),
                 NO_ID,
                 NO_ID,
                 0 | (2 << 2),
-                c"ic-stats".as_ptr(),
-                &raw mut value,
+                c"ic-stats".p(),
+                value.p(),
             );
         }
-        Self::reset(this);
+        self.reset();
     }
 }

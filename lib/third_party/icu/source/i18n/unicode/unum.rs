@@ -13,6 +13,10 @@
 //
 // From third_party/icu/source/i18n/unicode/unum.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UNumberFormatStyle = u32;
 /// Decimal format defined by a pattern string.
 /// @stable ICU 3.0

@@ -9,26 +9,24 @@ use super::*;
 use crate::include::v8_platform::PlatformVtable;
 
 impl GraphC1Visualizer {
-    pub unsafe fn print_compilation(this: *mut Self, info: *const OptimizedCompilationInfo) {
-        let _tag = rt::scoped(GraphC1VisualizerTag::new(this, c"compilation".as_ptr()));
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, name = OptimizedCompilationInfo::get_debug_name(info));
-        if OptimizedCompilationInfo::is_optimizing(info) {
-            Self::print_string_property(this, c"name".as_ptr(), name.get());
-            Self::print_indent(this);
+    pub unsafe fn print_compilation(&self, info: Ptr<OptimizedCompilationInfo>) {
+        let _tag = rt::scoped(GraphC1VisualizerTag::new(self.p(), c"compilation".p()));
+        rt::scoped!(UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>, name = info.get_debug_name());
+        if info.is_optimizing() {
+            self.print_string_property(c"name".p(), name.get());
+            self.print_indent();
             print_str(
-                ostream::shl_i32(
-                    print_str(print_str(print_str((*this).os, c"method \"".as_ptr()), name.get()), c":".as_ptr()),
-                    OptimizedCompilationInfo::optimization_id(info),
-                ),
-                c"\"\n".as_ptr(),
+                print_str(print_str(print_str(self.os, c"method \"".p()), name.get()), c":".p())
+                    .shl_i32(info.optimization_id()),
+                c"\"\n".p(),
             );
         } else {
-            Self::print_string_property(this, c"name".as_ptr(), name.get());
-            Self::print_string_property(this, c"method".as_ptr(), c"stub".as_ptr());
+            self.print_string_property(c"name".p(), name.get());
+            self.print_string_property(c"method".p(), c"stub".p());
         }
-        Self::print_long_property(this, c"date".as_ptr(), {
+        self.print_long_property(c"date".p(), {
             let object = V8::get_current_platform();
-            ((**(object as *const *const PlatformVtable)).current_clock_time_milliseconds)(object)
+            ((*object.cast::<Ptr<PlatformVtable>>()).current_clock_time_milliseconds)(object.raw())
         });
     }
 }

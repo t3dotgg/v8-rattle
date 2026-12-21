@@ -35,17 +35,17 @@ use crate::lib::memory::{
     allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::src::base::logging::{check, check_eq, check_gt_3, cmp_eq_impl_i32_usize, v8_fatal};
+use crate::src::base::logging::{check, check_eq, check_eq_2, check_gt, v8_fatal};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::src::base::numbers::double::Double;
-use crate::test_::common::copies::src::base::logging::cmp_eq_impl_f64;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -53,67 +53,77 @@ pub struct DoubleTestUint64ConversionsTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestUint64ConversionsTest, base: Test);
+
 impl DoubleTestUint64ConversionsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Start by checking the byte-order.
         let ordered: usize = 0x0123_4567_89AB_CDEF;
-        let _cmp = cmp_eq_impl_f64(3512700564088504e-318, Double::from_usize(ordered).value());
-        rt::check!(_cmp, v8_fatal, c"3512700564088504e-318 == Double(ordered).value()");
+        check_eq!(
+            3512700564088504e-318,
+            Double::from_usize(ordered).value(),
+            c"3512700564088504e-318 == Double(ordered).value()"
+        );
         let min_double64: usize = 1;
-        let _cmp = cmp_eq_impl_f64(5e-324, Double::from_usize(min_double64).value());
-        rt::check!(_cmp, v8_fatal, c"5e-324 == Double(min_double64).value()");
+        check_eq!(5e-324, Double::from_usize(min_double64).value(), c"5e-324 == Double(min_double64).value()");
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
-        let _cmp = cmp_eq_impl_f64(f64::MAX, Double::from_usize(max_double64).value());
-        rt::check!(_cmp, v8_fatal, c"1.7976931348623157e308 == Double(max_double64).value()");
+        check_eq!(
+            f64::MAX,
+            Double::from_usize(max_double64).value(),
+            c"1.7976931348623157e308 == Double(max_double64).value()"
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Uint64Conversions".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Uint64Conversions".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    42,
                 ))
                 .0,
-                42,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                42,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/double-unittest.cc".p(), 42),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 42,
             ),
-            UniquePtrDoubleTestUint64ConversionsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestUint64ConversionsTest>(
                     TestFactoryImpl::<DoubleTestUint64ConversionsTest>::new_double_test_uint64_conversions_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestUint64ConversionsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_UINT64_CONVERSIONS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_UINT64_CONVERSIONS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -132,15 +142,18 @@ pub static DOUBLE_TEST_UINT64_CONVERSIONS_TEST_VTABLE: rt::Const<(rt::VTable<Dou
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestUint64ConversionsTestVtable {
-            destroy: DoubleTestUint64ConversionsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestUint64ConversionsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestUint64ConversionsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -150,8 +163,10 @@ pub struct DoubleTestAsDiyFpTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestAsDiyFpTest, base: Test);
+
 impl DoubleTestAsDiyFpTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let ordered: usize = 0x0123_4567_89AB_CDEF;
         let mut diy_fp = Double::from_usize(ordered).as_diy_fp();
         check_eq!(0x12 - 0x3FF - 52, diy_fp.e(), c"0x12 - 0x3FF - 52 == diy_fp.e()");
@@ -162,8 +177,7 @@ impl DoubleTestAsDiyFpTest {
         diy_fp = Double::from_usize(min_double64).as_diy_fp();
         check_eq!(-0x3FF - 52 + 1, diy_fp.e(), c"-0x3FF - 52 + 1 == diy_fp.e()");
         // This is a denormal; so no hidden bit.
-        let _cmp = cmp_eq_impl_i32_usize(1, diy_fp.f());
-        rt::check!(_cmp, v8_fatal, c"1 == diy_fp.f()");
+        check_eq_2!(1, diy_fp.f(), c"1 == diy_fp.f()");
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::from_usize(max_double64).as_diy_fp();
         check_eq!(0x7FE - 0x3FF - 52, diy_fp.e(), c"0x7FE - 0x3FF - 52 == diy_fp.e()");
@@ -172,53 +186,56 @@ impl DoubleTestAsDiyFpTest {
     }
 }
 
-pub static DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_as_diy_fp_test_test_info() {
-    *DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_AS_DIY_FP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AsDiyFp".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AsDiyFp".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    54,
                 ))
                 .0,
-                54,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                54,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/double-unittest.cc".p(), 54),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 54,
             ),
-            UniquePtrDoubleTestAsDiyFpTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestAsDiyFpTest>(TestFactoryImpl::<
                     DoubleTestAsDiyFpTest,
                 >::new_double_test_as_diy_fp_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestAsDiyFpTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_AS_DIY_FP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_AS_DIY_FP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -237,15 +254,18 @@ pub static DOUBLE_TEST_AS_DIY_FP_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestAs
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestAsDiyFpTestVtable {
-            destroy: DoubleTestAsDiyFpTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestAsDiyFpTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestAsDiyFpTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -255,8 +275,10 @@ pub struct DoubleTestAsNormalizedDiyFpTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestAsNormalizedDiyFpTest, base: Test);
+
 impl DoubleTestAsNormalizedDiyFpTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let ordered: usize = 0x0123_4567_89AB_CDEF;
         let mut diy_fp = Double::from_usize(ordered).as_normalized_diy_fp();
         check_eq!(0x12 - 0x3FF - 52 - 11, diy_fp.e(), c"0x12 - 0x3FF - 52 - 11 == diy_fp.e()");
@@ -279,52 +301,55 @@ impl DoubleTestAsNormalizedDiyFpTest {
     }
 }
 
-pub static DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_as_normalized_diy_fp_test_test_info() {
-    *DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AsNormalizedDiyFp".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AsNormalizedDiyFp".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    73,
                 ))
                 .0,
-                73,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                73,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/double-unittest.cc".p(), 73),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 73,
             ),
-            UniquePtrDoubleTestAsNormalizedDiyFpTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestAsNormalizedDiyFpTest>(
                     TestFactoryImpl::<DoubleTestAsNormalizedDiyFpTest>::new_double_test_as_normalized_diy_fp_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestAsNormalizedDiyFpTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -344,15 +369,18 @@ pub static DOUBLE_TEST_AS_NORMALIZED_DIY_FP_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DoubleTestAsNormalizedDiyFpTestVtable {
-        destroy: DoubleTestAsNormalizedDiyFpTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DoubleTestAsNormalizedDiyFpTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DoubleTestAsNormalizedDiyFpTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -362,8 +390,10 @@ pub struct DoubleTestIsDenormalTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestIsDenormalTest, base: Test);
+
 impl DoubleTestIsDenormalTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let min_double64: usize = 1;
         check!(Double::from_usize(min_double64).is_denormal(), c"Double(min_double64).IsDenormal()");
         let mut bits: usize = 0x000F_FFFF_FFFF_FFFF;
@@ -373,53 +403,56 @@ impl DoubleTestIsDenormalTest {
     }
 }
 
-pub static DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_is_denormal_test_test_info() {
-    *DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_IS_DENORMAL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsDenormal".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsDenormal".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    91,
                 ))
                 .0,
-                91,
-            ))
-            .0,
+            ),
             get_type_id_test(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                91,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/double-unittest.cc".p(), 91),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 91,
             ),
-            UniquePtrDoubleTestIsDenormalTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestIsDenormalTest>(TestFactoryImpl::<
                     DoubleTestIsDenormalTest,
                 >::new_double_test_is_denormal_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestIsDenormalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_IS_DENORMAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_IS_DENORMAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -438,15 +471,18 @@ pub static DOUBLE_TEST_IS_DENORMAL_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestIsDenormalTestVtable {
-            destroy: DoubleTestIsDenormalTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestIsDenormalTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestIsDenormalTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -456,8 +492,10 @@ pub struct DoubleTestIsSpecialTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestIsSpecialTest, base: Test);
+
 impl DoubleTestIsSpecialTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         check!(Double::new(f64::INFINITY).is_special(), c"Double(V8_INFINITY).IsSpecial()");
         check!(Double::new(-f64::INFINITY).is_special(), c"Double(-V8_INFINITY).IsSpecial()");
         check!(Double::new(f64::NAN).is_special(), c"Double(std::numeric_limits<double>::quiet_NaN()).IsSpecial()");
@@ -480,53 +518,59 @@ impl DoubleTestIsSpecialTest {
     }
 }
 
-pub static DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_is_special_test_test_info() {
-    *DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_IS_SPECIAL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsSpecial".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsSpecial".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    100,
                 ))
                 .0,
-                100,
-            ))
-            .0,
+            ),
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 100,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 100,
             ),
-            UniquePtrDoubleTestIsSpecialTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestIsSpecialTest>(TestFactoryImpl::<
                     DoubleTestIsSpecialTest,
                 >::new_double_test_is_special_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestIsSpecialTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_IS_SPECIAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_IS_SPECIAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -545,15 +589,18 @@ pub static DOUBLE_TEST_IS_SPECIAL_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestI
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestIsSpecialTestVtable {
-            destroy: DoubleTestIsSpecialTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestIsSpecialTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestIsSpecialTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -563,8 +610,10 @@ pub struct DoubleTestIsInfiniteTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestIsInfiniteTest, base: Test);
+
 impl DoubleTestIsInfiniteTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         check!(Double::new(f64::INFINITY).is_infinite(), c"Double(V8_INFINITY).IsInfinite()");
         check!(Double::new(-f64::INFINITY).is_infinite(), c"Double(-V8_INFINITY).IsInfinite()");
         check!(!Double::new(f64::NAN).is_infinite(), c"!Double(std::numeric_limits<double>::quiet_NaN()).IsInfinite()");
@@ -577,53 +626,59 @@ impl DoubleTestIsInfiniteTest {
     }
 }
 
-pub static DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_is_infinite_test_test_info() {
-    *DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_IS_INFINITE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsInfinite".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsInfinite".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    122,
                 ))
                 .0,
-                122,
-            ))
-            .0,
+            ),
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 122,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 122,
             ),
-            UniquePtrDoubleTestIsInfiniteTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestIsInfiniteTest>(TestFactoryImpl::<
                     DoubleTestIsInfiniteTest,
                 >::new_double_test_is_infinite_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestIsInfiniteTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_IS_INFINITE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_IS_INFINITE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -642,15 +697,18 @@ pub static DOUBLE_TEST_IS_INFINITE_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestIsInfiniteTestVtable {
-            destroy: DoubleTestIsInfiniteTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestIsInfiniteTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestIsInfiniteTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -660,8 +718,10 @@ pub struct DoubleTestSignTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestSignTest, base: Test);
+
 impl DoubleTestSignTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         check_eq!(1, Double::new(1.0).sign(), c"1 == Double(1.0).Sign()");
         check_eq!(1, Double::new(f64::INFINITY).sign(), c"1 == Double(std::numeric_limits<double>::infinity()).Sign()");
         check_eq!(
@@ -676,52 +736,58 @@ impl DoubleTestSignTest {
     }
 }
 
-pub static DOUBLE_TEST_SIGN_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_SIGN_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_sign_test_test_info() {
-    *DOUBLE_TEST_SIGN_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_SIGN_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Sign".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Sign".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    134,
                 ))
                 .0,
-                134,
-            ))
-            .0,
+            ),
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 134,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 134,
             ),
-            UniquePtrDoubleTestSignTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestSignTest>(
                     TestFactoryImpl::<DoubleTestSignTest>::new_double_test_sign_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestSignTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_SIGN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_SIGN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -740,15 +806,18 @@ pub static DOUBLE_TEST_SIGN_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTestSignTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestSignTestVtable {
-            destroy: DoubleTestSignTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestSignTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestSignTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -758,12 +827,14 @@ pub struct DoubleTestNormalizedBoundariesTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestNormalizedBoundariesTest, base: Test);
+
 impl DoubleTestNormalizedBoundariesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut boundary_plus = DiyFp::new();
         let mut boundary_minus = DiyFp::new();
         let mut diy_fp = Double::new(1.5).as_normalized_diy_fp();
-        Double::new(1.5).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+        Double::new(1.5).normalized_boundaries(boundary_minus.p(), boundary_plus.p());
         check_eq!(diy_fp.e(), boundary_minus.e(), c"diy_fp.e() == boundary_minus.e()");
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         // 1.5 does not have a significand of the form 2^p (for some p).
@@ -777,12 +848,12 @@ impl DoubleTestNormalizedBoundariesTest {
             c"(1 << 10) == diy_fp.f() - boundary_minus.f()"
         );
         diy_fp = Double::new(1.0).as_normalized_diy_fp();
-        Double::new(1.0).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+        Double::new(1.0).normalized_boundaries(boundary_minus.p(), boundary_plus.p());
         check_eq!(diy_fp.e(), boundary_minus.e(), c"diy_fp.e() == boundary_minus.e()");
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         // 1.0 does have a significand of the form 2^p (for some p).
         // Therefore its lower boundary is twice as close as the upper boundary.
-        check_gt_3!(
+        check_gt!(
             boundary_plus.f().wrapping_sub(diy_fp.f()),
             diy_fp.f().wrapping_sub(boundary_minus.f()),
             c"boundary_plus.f() - diy_fp.f() > diy_fp.f() - boundary_minus.f()"
@@ -797,7 +868,7 @@ impl DoubleTestNormalizedBoundariesTest {
         );
         let min_double64: usize = 1;
         diy_fp = Double::from_usize(min_double64).as_normalized_diy_fp();
-        Double::from_usize(min_double64).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+        Double::from_usize(min_double64).normalized_boundaries(boundary_minus.p(), boundary_plus.p());
         check_eq!(diy_fp.e(), boundary_minus.e(), c"diy_fp.e() == boundary_minus.e()");
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         // min-value does not have a significand of the form 2^p (for some p).
@@ -813,7 +884,7 @@ impl DoubleTestNormalizedBoundariesTest {
         );
         let smallest_normal64: usize = 0x0010_0000_0000_0000;
         diy_fp = Double::from_usize(smallest_normal64).as_normalized_diy_fp();
-        Double::from_usize(smallest_normal64).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+        Double::from_usize(smallest_normal64).normalized_boundaries(boundary_minus.p(), boundary_plus.p());
         check_eq!(diy_fp.e(), boundary_minus.e(), c"diy_fp.e() == boundary_minus.e()");
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         // Even though the significand is of the form 2^p (for some p), its boundaries
@@ -828,7 +899,7 @@ impl DoubleTestNormalizedBoundariesTest {
         );
         let largest_denormal64: usize = 0x000F_FFFF_FFFF_FFFF;
         diy_fp = Double::from_usize(largest_denormal64).as_normalized_diy_fp();
-        Double::from_usize(largest_denormal64).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+        Double::from_usize(largest_denormal64).normalized_boundaries(boundary_minus.p(), boundary_plus.p());
         check_eq!(diy_fp.e(), boundary_minus.e(), c"diy_fp.e() == boundary_minus.e()");
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         check!(
@@ -841,7 +912,7 @@ impl DoubleTestNormalizedBoundariesTest {
         );
         let max_double64: usize = 0x7FEF_FFFF_FFFF_FFFF;
         diy_fp = Double::from_usize(max_double64).as_normalized_diy_fp();
-        Double::from_usize(max_double64).normalized_boundaries(&raw mut boundary_minus, &raw mut boundary_plus);
+        Double::from_usize(max_double64).normalized_boundaries(boundary_minus.p(), boundary_plus.p());
         check_eq!(diy_fp.e(), boundary_minus.e(), c"diy_fp.e() == boundary_minus.e()");
         check_eq!(diy_fp.e(), boundary_plus.e(), c"diy_fp.e() == boundary_plus.e()");
         // max-value does not have a significand of the form 2^p (for some p).
@@ -857,52 +928,58 @@ impl DoubleTestNormalizedBoundariesTest {
     }
 }
 
-pub static DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_normalized_boundaries_test_test_info() {
-    *DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NormalizedBoundaries".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"NormalizedBoundaries".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    144,
                 ))
                 .0,
-                144,
-            ))
-            .0,
+            ),
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 144,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 144,
             ),
-            UniquePtrDoubleTestNormalizedBoundariesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestNormalizedBoundariesTest>(
                     TestFactoryImpl::<DoubleTestNormalizedBoundariesTest>::new_double_test_normalized_boundaries_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestNormalizedBoundariesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -922,15 +999,18 @@ pub static DOUBLE_TEST_NORMALIZED_BOUNDARIES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DoubleTestNormalizedBoundariesTestVtable {
-        destroy: DoubleTestNormalizedBoundariesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DoubleTestNormalizedBoundariesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DoubleTestNormalizedBoundariesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -940,85 +1020,85 @@ pub struct DoubleTestNextDoubleTest {
     pub base: Test,
 }
 
+rt::derives!(DoubleTestNextDoubleTest, base: Test);
+
 impl DoubleTestNextDoubleTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _cmp = cmp_eq_impl_f64(4e-324, Double::new(0.0).next_double());
-        rt::check!(_cmp, v8_fatal, c"4e-324 == Double(0.0).NextDouble()");
-        let _cmp = cmp_eq_impl_f64(0.0, Double::new(-0.0).next_double());
-        rt::check!(_cmp, v8_fatal, c"0.0 == Double(-0.0).NextDouble()");
-        let _cmp = cmp_eq_impl_f64(-0.0, Double::new(-4e-324).next_double());
-        rt::check!(_cmp, v8_fatal, c"-0.0 == Double(-4e-324).NextDouble()");
+    pub unsafe fn test_body(&self) {
+        check_eq!(4e-324, Double::new(0.0).next_double(), c"4e-324 == Double(0.0).NextDouble()");
+        check_eq!(0.0, Double::new(-0.0).next_double(), c"0.0 == Double(-0.0).NextDouble()");
+        check_eq!(-0.0, Double::new(-4e-324).next_double(), c"-0.0 == Double(-4e-324).NextDouble()");
         let d0 = Double::new(-4e-324);
         let d1 = Double::new(d0.next_double());
         let d2 = Double::new(d1.next_double());
-        let _cmp = cmp_eq_impl_f64(-0.0, d1.value());
-        rt::check!(_cmp, v8_fatal, c"-0.0 == d1.value()");
-        let _cmp = cmp_eq_impl_f64(0.0, d2.value());
-        rt::check!(_cmp, v8_fatal, c"0.0 == d2.value()");
-        let _cmp = cmp_eq_impl_f64(4e-324, d2.next_double());
-        rt::check!(_cmp, v8_fatal, c"4e-324 == d2.NextDouble()");
-        let _cmp = cmp_eq_impl_f64(-f64::MAX, Double::new(-f64::INFINITY).next_double());
-        rt::check!(
-            _cmp,
-            v8_fatal,
+        check_eq!(-0.0, d1.value(), c"-0.0 == d1.value()");
+        check_eq!(0.0, d2.value(), c"0.0 == d2.value()");
+        check_eq!(4e-324, d2.next_double(), c"4e-324 == d2.NextDouble()");
+        check_eq!(
+            -f64::MAX,
+            Double::new(-f64::INFINITY).next_double(),
             c"-1.7976931348623157e308 == Double(-std::numeric_limits<double>::infinity()).NextDouble()"
         );
-        let _cmp = cmp_eq_impl_f64(f64::INFINITY, Double::from_usize(0x7FEF_FFFF_FFFF_FFFF).next_double());
-        rt::check!(
-            _cmp,
-            v8_fatal,
+        check_eq!(
+            f64::INFINITY,
+            Double::from_usize(0x7FEF_FFFF_FFFF_FFFF).next_double(),
             c"std::numeric_limits<double>::infinity() == Double(uint64_t{0x7FEF'FFFF'FFFF'FFFF}).NextDouble()"
         );
     }
 }
 
-pub static DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_double_test_next_double_test_test_info() {
-    *DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO.start() = {
+    *DOUBLE_TEST_NEXT_DOUBLE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"NextDouble".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/double-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"DoubleTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"NextDouble".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/double-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    208,
                 ))
                 .0,
-                208,
-            ))
-            .0,
+            ),
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 208,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/double-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/double-unittest.cc".p(),
                 208,
             ),
-            UniquePtrDoubleTestNextDoubleTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrDoubleTestNextDoubleTest>(TestFactoryImpl::<
                     DoubleTestNextDoubleTest,
                 >::new_double_test_next_double_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl DoubleTestNextDoubleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(DOUBLE_TEST_NEXT_DOUBLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(DOUBLE_TEST_NEXT_DOUBLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1037,14 +1117,17 @@ pub static DOUBLE_TEST_NEXT_DOUBLE_TEST_VTABLE: rt::Const<(rt::VTable<DoubleTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DoubleTestNextDoubleTestVtable {
-            destroy: DoubleTestNextDoubleTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DoubleTestNextDoubleTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: DoubleTestNextDoubleTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

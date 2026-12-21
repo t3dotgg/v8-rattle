@@ -5,7 +5,7 @@
 //! written, and is gone after `free`.
 
 use super::{FILE, VaList, errno, stderr, stdin, stdout};
-use crate::{Global, c_void};
+use crate::{Global, Pointer, c_void};
 use core::mem::MaybeUninit;
 use std::io::Write;
 
@@ -103,7 +103,7 @@ pub unsafe fn malloc_usable_size(object: *mut c_void) -> usize {
 
 pub unsafe fn __errno_location() -> *mut i32 {
     static ERRNO: Global<i32> = Global::new(0);
-    ERRNO.p()
+    ERRNO.p().address()
 }
 
 enum AtExit {
@@ -443,33 +443,33 @@ pub unsafe fn tolower(c: i32) -> i32 {
 static FILES: Global<[u64; 3]> = Global::new([0; 3]);
 
 pub unsafe fn rt_stdin() -> *mut FILE {
-    FILES.p().cast()
+    FILES.p().address().cast()
 }
 
 pub unsafe fn rt_stdout() -> *mut FILE {
-    FILES.p().cast::<u64>().add(1).cast()
+    FILES.p().address().cast::<u64>().add(1).cast()
 }
 
 pub unsafe fn rt_stderr() -> *mut FILE {
-    FILES.p().cast::<u64>().add(2).cast()
+    FILES.p().address().cast::<u64>().add(2).cast()
 }
 
 pub unsafe fn rt_environ() -> *mut *mut *mut i8 {
     static ENVIRON: Global<*mut *mut i8> = Global::zeroed();
-    ENVIRON.p()
+    ENVIRON.p().address()
 }
 
 /// A program's `stdout`, which is a variable of C's.
 pub unsafe fn address_of_stdout() -> *mut c_void {
     static PLACE: Global<*mut FILE> = Global::new(core::ptr::null_mut());
     *PLACE.p() = stdout();
-    PLACE.p().cast()
+    PLACE.p().address().cast()
 }
 
 pub unsafe fn address_of_stderr() -> *mut c_void {
     static PLACE: Global<*mut FILE> = Global::new(core::ptr::null_mut());
     *PLACE.p() = stderr();
-    PLACE.p().cast()
+    PLACE.p().address().cast()
 }
 
 fn put(bytes: &[u8], file: *mut FILE) {

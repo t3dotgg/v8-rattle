@@ -7,6 +7,7 @@
 use crate::lib::math::{isnan, isnan_f64};
 use crate::src::copies::lib::math::{signbit, signbit_f64};
 use crate::test_::common::value_helper::FloatCompareWrapper;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FloatCompareWrapper<f64> {
     #[inline]

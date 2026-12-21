@@ -23,6 +23,7 @@ use crate::imports::dispose_15;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Ptr, Text as _};
 
 /// DateFormatSymbols is a public class for encapsulating localizable date-time
 /// formatting data -- including timezone data. DateFormatSymbols is used by
@@ -64,100 +65,100 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 pub struct DateFormatSymbols {
     pub base: UObject,
     /// Abbreviated era strings. For example: "AD" and "BC".
-    pub f_eras: *mut UnicodeString,
+    pub f_eras: Ptr<UnicodeString>,
     pub f_eras_count: i32,
     /// Era name strings. For example: "Anno Domini" and "Before Christ".
-    pub f_era_names: *mut UnicodeString,
+    pub f_era_names: Ptr<UnicodeString>,
     pub f_era_names_count: i32,
     /// Narrow era strings. For example: "A" and "B".
-    pub f_narrow_eras: *mut UnicodeString,
+    pub f_narrow_eras: Ptr<UnicodeString>,
     pub f_narrow_eras_count: i32,
     /// Month strings. For example: "January", "February", etc.
-    pub f_months: *mut UnicodeString,
+    pub f_months: Ptr<UnicodeString>,
     pub f_months_count: i32,
     /// Short month strings. For example: "Jan", "Feb", etc.
-    pub f_short_months: *mut UnicodeString,
+    pub f_short_months: Ptr<UnicodeString>,
     pub f_short_months_count: i32,
     /// Narrow month strings. For example: "J", "F", etc.
-    pub f_narrow_months: *mut UnicodeString,
+    pub f_narrow_months: Ptr<UnicodeString>,
     pub f_narrow_months_count: i32,
     /// Standalone Month strings. For example: "January", "February", etc.
-    pub f_standalone_months: *mut UnicodeString,
+    pub f_standalone_months: Ptr<UnicodeString>,
     pub f_standalone_months_count: i32,
     /// Standalone Short month strings. For example: "Jan", "Feb", etc.
-    pub f_standalone_short_months: *mut UnicodeString,
+    pub f_standalone_short_months: Ptr<UnicodeString>,
     pub f_standalone_short_months_count: i32,
     /// Standalone Narrow month strings. For example: "J", "F", etc.
-    pub f_standalone_narrow_months: *mut UnicodeString,
+    pub f_standalone_narrow_months: Ptr<UnicodeString>,
     pub f_standalone_narrow_months_count: i32,
     /// CLDR-style format wide weekday strings. For example: "Sunday", "Monday", etc.
-    pub f_weekdays: *mut UnicodeString,
+    pub f_weekdays: Ptr<UnicodeString>,
     pub f_weekdays_count: i32,
     /// CLDR-style format abbreviated (not short) weekday strings. For example: "Sun", "Mon", etc.
-    pub f_short_weekdays: *mut UnicodeString,
+    pub f_short_weekdays: Ptr<UnicodeString>,
     pub f_short_weekdays_count: i32,
     /// CLDR-style format short weekday strings. For example: "Su", "Mo", etc.
-    pub f_shorter_weekdays: *mut UnicodeString,
+    pub f_shorter_weekdays: Ptr<UnicodeString>,
     pub f_shorter_weekdays_count: i32,
     /// CLDR-style format narrow weekday strings. For example: "S", "M", etc.
-    pub f_narrow_weekdays: *mut UnicodeString,
+    pub f_narrow_weekdays: Ptr<UnicodeString>,
     pub f_narrow_weekdays_count: i32,
     /// CLDR-style standalone wide weekday strings. For example: "Sunday", "Monday", etc.
-    pub f_standalone_weekdays: *mut UnicodeString,
+    pub f_standalone_weekdays: Ptr<UnicodeString>,
     pub f_standalone_weekdays_count: i32,
     /// CLDR-style standalone abbreviated (not short) weekday strings. For example: "Sun", "Mon", etc.
-    pub f_standalone_short_weekdays: *mut UnicodeString,
+    pub f_standalone_short_weekdays: Ptr<UnicodeString>,
     pub f_standalone_short_weekdays_count: i32,
     /// CLDR-style standalone short weekday strings. For example: "Su", "Mo", etc.
-    pub f_standalone_shorter_weekdays: *mut UnicodeString,
+    pub f_standalone_shorter_weekdays: Ptr<UnicodeString>,
     pub f_standalone_shorter_weekdays_count: i32,
     /// Standalone Narrow weekday strings. For example: "Sun", "Mon", etc.
-    pub f_standalone_narrow_weekdays: *mut UnicodeString,
+    pub f_standalone_narrow_weekdays: Ptr<UnicodeString>,
     pub f_standalone_narrow_weekdays_count: i32,
     /// Ampm strings. For example: "AM" and "PM".
-    pub f_am_pms: *mut UnicodeString,
+    pub f_am_pms: Ptr<UnicodeString>,
     pub f_am_pms_count: i32,
     /// Wide Ampm strings. For example: "ante meridiem" and "post meridiem".
     /// These strings are uncommon but exist in a handful of locales.
-    pub f_wide_am_pms: *mut UnicodeString,
+    pub f_wide_am_pms: Ptr<UnicodeString>,
     pub f_wide_am_pms_count: i32,
     /// Narrow Ampm strings. For example: "a" and "p".
-    pub f_narrow_am_pms: *mut UnicodeString,
+    pub f_narrow_am_pms: Ptr<UnicodeString>,
     pub f_narrow_am_pms_count: i32,
     /// Time separator string. For example: ":".
     pub f_time_separator: UnicodeString,
     /// Quarter strings. For example: "1st quarter", "2nd quarter", etc.
-    pub f_quarters: *mut UnicodeString,
+    pub f_quarters: Ptr<UnicodeString>,
     pub f_quarters_count: i32,
     /// Short quarters. For example: "Q1", "Q2", etc.
-    pub f_short_quarters: *mut UnicodeString,
+    pub f_short_quarters: Ptr<UnicodeString>,
     pub f_short_quarters_count: i32,
     /// Narrow quarters. For example: "1", "2", etc.
     /// (In many, but not all, locales, this is the same as "Q", but there are locales for which this isn't true.)
-    pub f_narrow_quarters: *mut UnicodeString,
+    pub f_narrow_quarters: Ptr<UnicodeString>,
     pub f_narrow_quarters_count: i32,
     /// Standalone quarter strings. For example: "1st quarter", "2nd quarter", etc.
-    pub f_standalone_quarters: *mut UnicodeString,
+    pub f_standalone_quarters: Ptr<UnicodeString>,
     pub f_standalone_quarters_count: i32,
     /// Standalone short quarter strings. For example: "Q1", "Q2", etc.
-    pub f_standalone_short_quarters: *mut UnicodeString,
+    pub f_standalone_short_quarters: Ptr<UnicodeString>,
     pub f_standalone_short_quarters_count: i32,
     /// Standalone narrow quarter strings. For example: "1", "2", etc.
     /// (In many, but not all, locales, this is the same as "q", but there are locales for which this isn't true.)
-    pub f_standalone_narrow_quarters: *mut UnicodeString,
+    pub f_standalone_narrow_quarters: Ptr<UnicodeString>,
     pub f_standalone_narrow_quarters_count: i32,
     /// All leap month patterns, for example "{0}bis".
-    pub f_leap_month_patterns: *mut UnicodeString,
+    pub f_leap_month_patterns: Ptr<UnicodeString>,
     pub f_leap_month_patterns_count: i32,
     /// Cyclic year names, for example: "jia-zi", "yi-chou", ... "gui-hai";
     /// currently we only have data for format/abbreviated.
     /// For the others, just get from format/abbreviated, ignore set.
-    pub f_short_year_names: *mut UnicodeString,
+    pub f_short_year_names: Ptr<UnicodeString>,
     pub f_short_year_names_count: i32,
     /// Cyclic zodiac names, for example "Rat", "Ox", "Tiger", etc.;
     /// currently we only have data for format/abbreviated.
     /// For the others, just get from format/abbreviated, ignore set.
-    pub f_short_zodiac_names: *mut UnicodeString,
+    pub f_short_zodiac_names: Ptr<UnicodeString>,
     pub f_short_zodiac_names_count: i32,
     /// Localized names of time zones in this locale.  This is a
     /// two-dimensional array of strings of size n by m,
@@ -195,9 +196,9 @@ pub struct DateFormatSymbols {
     /// instance.  But we still need to support the old way of customizing
     /// localized zone names, so we keep this field for the purpose.
     /// Zone string array set by setZoneStrings
-    pub f_zone_strings: *mut *mut UnicodeString,
+    pub f_zone_strings: Ptr<Ptr<UnicodeString>>,
     /// Zone string array created by the locale
-    pub f_locale_zone_strings: *mut *mut UnicodeString,
+    pub f_locale_zone_strings: Ptr<Ptr<UnicodeString>>,
     pub f_zone_strings_row_count: i32,
     pub f_zone_strings_col_count: i32,
     /// Locale used for getting ZoneStringFormat
@@ -209,28 +210,30 @@ pub struct DateFormatSymbols {
     /// titlecase for stand-alone context.
     pub f_capitalization: [[i8; 2]; DateFormatSymbols::CAP_CONTEXT_USAGE_TYPE_COUNT as usize],
     /// Abbreviated (== short) day period strings.
-    pub f_abbreviated_day_periods: *mut UnicodeString,
+    pub f_abbreviated_day_periods: Ptr<UnicodeString>,
     pub f_abbreviated_day_periods_count: i32,
     /// Wide day period strings.
-    pub f_wide_day_periods: *mut UnicodeString,
+    pub f_wide_day_periods: Ptr<UnicodeString>,
     pub f_wide_day_periods_count: i32,
     /// Narrow day period strings.
-    pub f_narrow_day_periods: *mut UnicodeString,
+    pub f_narrow_day_periods: Ptr<UnicodeString>,
     pub f_narrow_day_periods_count: i32,
     /// Stand-alone abbreviated (== short) day period strings.
-    pub f_standalone_abbreviated_day_periods: *mut UnicodeString,
+    pub f_standalone_abbreviated_day_periods: Ptr<UnicodeString>,
     pub f_standalone_abbreviated_day_periods_count: i32,
     /// Stand-alone wide day period strings.
-    pub f_standalone_wide_day_periods: *mut UnicodeString,
+    pub f_standalone_wide_day_periods: Ptr<UnicodeString>,
     pub f_standalone_wide_day_periods_count: i32,
     /// Stand-alone narrow day period strings.
-    pub f_standalone_narrow_day_periods: *mut UnicodeString,
+    pub f_standalone_narrow_day_periods: Ptr<UnicodeString>,
     pub f_standalone_narrow_day_periods_count: i32,
     /// valid/actual locale information
     /// these are always ICU locales, so the length should not be a problem
     pub valid_locale: Locale,
     pub actual_locale: Locale,
 }
+
+rt::derives!(DateFormatSymbols, base: UObject);
 
 /// The following type and CAP_CONTEXT_USAGE_TYPE_COUNT cannot be #ifndef U_HIDE_INTERNAL_API,
 /// they are needed for .h file declarations. */

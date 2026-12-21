@@ -6,9 +6,9 @@
 
 use std::ptr;
 use crate::include::v8_platform::Task;
-use crate::lib::atomic::{AtomicBaseTrue, AtomicBool, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{AtomicBaseFalse, AtomicBool, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic};
 use crate::lib::memory::{
-    Delete, UniquePtrCancelableTaskManagerTestEmptyCancelableTaskManagerTest,
+    UniquePtrCancelableTaskManagerTestEmptyCancelableTaskManagerTest,
     UniquePtrCancelableTaskManagerTestEmptyTryAbortAllTest,
     UniquePtrCancelableTaskManagerTestRemoveAfterCancelAndWaitTest,
     UniquePtrCancelableTaskManagerTestRemoveBeforeCancelAndWaitTest,
@@ -22,55 +22,46 @@ use crate::lib::memory::{
     make_unique, unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::tasks::cancelable_task::{Cancelable, CancelableTaskManager, CancelableVtable, TryAbortResult};
-use crate::test_::unittests::copies::lib::memory::make_unique_0_test_task;
+use crate::test_::unittests::copies::lib::memory::make_unique_test_task;
 use crate::test_::unittests::copies::lib::tuple::TupleTryAbortResultEqMatcher;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_cancelable_task_manager_test;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, VariadicMatcher, any_of, make_predicate_formatter_from_matcher_2,
-};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{any_of, expect_that_2};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_true_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::eq;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestTask {
     pub base_task: Task,
     pub base_cancelable: Cancelable,
-    pub result: *mut atomic<usize, AtomicBaseTrue<usize>>,
+    pub result: Ptr<atomic<usize, __atomic_base<usize>>>,
     pub mode: TestTaskMode,
-    pub test: *mut CancelableTaskManagerTest,
+    pub test: Ptr<CancelableTaskManagerTest>,
 }
+
+rt::derives!(TestTask, base_task: Task);
 
 impl TestTask {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TestTaskVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TestTaskVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Cancelable::destroy(&raw mut (*this).base_cancelable);
-        Task::destroy(this as *mut Task);
+    pub unsafe fn destroy(&self) {
+        self.base_cancelable.destroy();
+        Task::destroy(self);
     }
 }
-
-rt::forward!(TestTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -93,12 +84,12 @@ pub static TEST_TASK_VTABLE: rt::Const<(rt::VTable<TestTaskVtable>, rt::VTable<C
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestTaskVtable {
-            destroy: TestTask::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestTask::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: TestTask::run,
+            run: |p0| unsafe { (*p0).run() },
         },
     },
     rt::VTable {
@@ -106,11 +97,13 @@ pub static TEST_TASK_VTABLE: rt::Const<(rt::VTable<TestTaskVtable>, rt::VTable<C
         type_info: ptr::null(),
         slots: CancelableVtable {
             destroy: |p0| unsafe {
-                TestTask::destroy((p0 as *mut u8).sub(offset_of!(TestTask, base_cancelable)) as *mut TestTask)
+                Ptr::new(p0 as *mut u8).sub(offset_of!(TestTask, base_cancelable)).cast::<TestTask>().destroy()
             },
             delete: |p0| unsafe {
-                TestTask::destroy((p0 as *mut u8).sub(offset_of!(TestTask, base_cancelable)) as *mut TestTask);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(TestTask, base_cancelable)) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8).sub(offset_of!(TestTask, base_cancelable)).cast::<TestTask>().destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8).sub(offset_of!(TestTask, base_cancelable)).cast::<rt::c_void>(),
+                );
             },
         },
     },
@@ -125,23 +118,20 @@ pub struct SequentialRunner {
 
 impl SequentialRunner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task); }
+    pub unsafe fn destroy(&self) { self.task.destroy::<(), (), (), ()>(); }
 
     #[inline]
     pub unsafe fn new(mut task: unique_ptr<TestTask, default_delete<TestTask>>) -> Self {
-        let _task = rt::guard(&raw mut task);
-        let mut this = Self { task: unique_ptr::new_move(&raw mut task), task_id: 0 };
-        this.task_id = Cancelable::id(&raw mut (*this.task.arrow()).base_cancelable);
+        let _task = rt::guard(task.p());
+        let mut this = Self { task: unique_ptr::new_move(task.p()), task_id: 0 };
+        this.task_id = this.task.base_cancelable.id();
         this
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        TestTask::run((*this).task.arrow());
-        unique_ptr::<TestTask, default_delete<TestTask>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).task,
-            ptr::null_mut(),
-        );
+    pub unsafe fn run(&self) {
+        self.task.run();
+        self.task.reset::<(), (), (), ()>(Ptr::null());
     }
 
     #[inline]
@@ -150,7 +140,7 @@ impl SequentialRunner {
 
 impl rt::Destroy for SequentialRunner {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SequentialRunner) { SequentialRunner::destroy(this) }
+    unsafe fn destroy(this: *mut SequentialRunner) { SequentialRunner::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -161,33 +151,32 @@ pub struct ThreadedRunner {
     pub task_id: usize,
 }
 
+rt::derives!(ThreadedRunner, base: Thread);
+
 impl ThreadedRunner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).task);
-        Thread::destroy(this as *mut Thread);
+    pub unsafe fn destroy(&self) {
+        self.task.destroy::<(), (), (), ()>();
+        Thread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut task: unique_ptr<TestTask, default_delete<TestTask>>) {
-        let _task = rt::guard(&raw mut task);
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"runner thread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(THREADED_RUNNER_VTABLE);
-        (*this).task = unique_ptr::new_move(&raw mut task);
-        (*this).task_id = Cancelable::id(&raw mut (*(*this).task.arrow()).base_cancelable);
+    pub unsafe fn construct(&self, mut task: unique_ptr<TestTask, default_delete<TestTask>>) {
+        let _task = rt::guard(task.p());
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"runner thread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(THREADED_RUNNER_VTABLE));
+        self.m().task = unique_ptr::new_move(task.p());
+        self.m().task_id = self.task.base_cancelable.id();
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        TestTask::run((*this).task.arrow());
-        unique_ptr::<TestTask, default_delete<TestTask>>::reset_ptr::<(), (), ()>(
-            &raw mut (*this).task,
-            ptr::null_mut(),
-        );
+    pub unsafe fn run(&self) {
+        self.task.run();
+        self.task.reset::<(), (), (), ()>(Ptr::null());
     }
 
     #[inline]
-    pub unsafe fn task_id(this: *const Self) -> usize { (*this).task_id }
+    pub unsafe fn task_id(&self) -> usize { self.task_id }
 }
 
 #[repr(C)]
@@ -202,21 +191,21 @@ pub struct ThreadedRunnerVtable {
 
 impl rt::Destroy for ThreadedRunner {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ThreadedRunner) { ThreadedRunner::destroy(this) }
+    unsafe fn destroy(this: *mut ThreadedRunner) { ThreadedRunner::destroy(&*this) }
 }
 
 pub static THREADED_RUNNER_VTABLE: rt::Const<(rt::VTable<ThreadedRunnerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadedRunnerVtable {
-        destroy: ThreadedRunner::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ThreadedRunner::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: ThreadedRunner::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
@@ -228,49 +217,59 @@ pub struct CancelableTaskManagerTest {
     pub cancel_triggered: AtomicBool,
 }
 
+rt::derives!(CancelableTaskManagerTest, base: Test);
+
 impl CancelableTaskManagerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_VTABLE);
-        CancelableTaskManager::construct(&raw mut (*this).manager);
-        (*this).cancel_triggered = AtomicBool::from_value(false);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_VTABLE));
+        self.manager.construct();
+        self.m().cancel_triggered = AtomicBool::from_value(false);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_VTABLE);
-        CancelableTaskManager::destroy(&raw mut (*this).manager);
-        Test::destroy(this as *mut Test);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_VTABLE));
+        self.manager.destroy();
+        Test::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn manager(this: *mut Self) -> *mut CancelableTaskManager { &raw mut (*this).manager }
+    pub unsafe fn manager(&self) -> Ptr<CancelableTaskManager> { self.manager.p() }
 
     #[inline]
     pub unsafe fn new_task(
-        this: *mut Self,
-        result: *mut atomic<usize, AtomicBaseTrue<usize>>,
+        &self,
+        result: Ptr<atomic<usize, __atomic_base<usize>>>,
         mode: TestTaskMode,
     ) -> unique_ptr<TestTask, default_delete<TestTask>> {
-        make_unique_0_test_task(this, result, mode)
+        make_unique_test_task(self.p(), result, mode)
     }
 
     #[inline]
-    pub unsafe fn cancel_and_wait(this: *mut Self) {
-        __atomic_base::store(&raw mut (*this).cancel_triggered.base, true, MEMORY_ORDER_SEQ_CST);
-        CancelableTaskManager::cancel_and_wait(&raw mut (*this).manager);
+    pub unsafe fn cancel_and_wait(&self) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &self.cancel_triggered,
+            true,
+            MEMORY_ORDER_SEQ_CST,
+        );
+        self.manager.cancel_and_wait();
     }
 
     #[inline]
-    pub unsafe fn try_abort_all(this: *mut Self) -> TryAbortResult {
-        __atomic_base::store(&raw mut (*this).cancel_triggered.base, true, MEMORY_ORDER_SEQ_CST);
-        CancelableTaskManager::try_abort_all(&raw mut (*this).manager)
+    pub unsafe fn try_abort_all(&self) -> TryAbortResult {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &self.cancel_triggered,
+            true,
+            MEMORY_ORDER_SEQ_CST,
+        );
+        self.manager.try_abort_all()
     }
 
     #[inline]
-    pub unsafe fn cancel_triggered(this: *const Self) -> bool {
-        __atomic_base::load(&raw const (*this).cancel_triggered.base, MEMORY_ORDER_SEQ_CST)
+    pub unsafe fn cancel_triggered(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.cancel_triggered, MEMORY_ORDER_SEQ_CST)
     }
 }
 
@@ -290,86 +289,51 @@ pub static CANCELABLE_TASK_MANAGER_TEST_VTABLE: rt::Const<(rt::VTable<Cancelable
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CancelableTaskManagerTestVtable {
-            destroy: CancelableTaskManagerTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CancelableTaskManagerTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
 impl TestTask {
     pub unsafe fn construct(
-        this: *mut Self,
-        test: *mut CancelableTaskManagerTest,
-        result: *mut atomic<usize, AtomicBaseTrue<usize>>,
+        &self,
+        test: Ptr<CancelableTaskManagerTest>,
+        result: Ptr<atomic<usize, __atomic_base<usize>>>,
         mode: TestTaskMode,
     ) {
-        *(this as *mut Task) = Task::new();
-        Cancelable::construct(&raw mut (*this).base_cancelable, CancelableTaskManagerTest::manager(test));
-        (*this).base_task.vptr = rt::table!(TEST_TASK_VTABLE);
-        (*this).base_cancelable.vptr = rt::table!(TEST_TASK_VTABLE, 1);
-        (*this).result = result;
-        (*this).mode = mode;
-        (*this).test = test;
+        *self.p().cast::<Task>().m() = Task::new();
+        self.base_cancelable.construct(test.manager());
+        self.m().vptr = Ptr::new(rt::table!(TEST_TASK_VTABLE));
+        self.m().base_cancelable.vptr = Ptr::new(rt::table!(TEST_TASK_VTABLE, 1));
+        self.m().result = result;
+        self.m().mode = mode;
+        self.m().test = test;
     }
 
     /// Task override.
-    pub unsafe fn run(this: *mut Self) {
-        if !Cancelable::try_run(&raw mut (*this).base_cancelable, ptr::null_mut()) {
+    pub unsafe fn run(&self) {
+        if !self.base_cancelable.try_run(Ptr::null()) {
             return;
         }
-        __atomic_base::store(
-            &raw mut (*(*this).result).base.base,
-            Cancelable::id(&raw mut (*this).base_cancelable),
-            MEMORY_ORDER_SEQ_CST,
-        );
-        match (*this).mode {
+        self.result.store(self.base_cancelable.id(), MEMORY_ORDER_SEQ_CST);
+        match self.mode {
             TestTaskMode::WaitTillCancelTriggered => {
                 // Simple busy wait until the main thread tried to cancel.
-                while !CancelableTaskManagerTest::cancel_triggered((*this).test) {}
+                while !self.test.cancel_triggered() {}
             }
             TestTaskMode::CheckNotRun => {
                 // Check that we never execute {run_internal}.
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(false),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc"),
-                                114,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"false".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_true_2!(false, c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", c"false", 114);
             }
             _ => {}
         }
@@ -382,31 +346,29 @@ pub struct CancelableTaskManagerTestEmptyCancelableTaskManagerTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestEmptyCancelableTaskManagerTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestEmptyCancelableTaskManagerTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn test_body(&self) { self.cancel_and_wait(); }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyCancelableTaskManager".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 123)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 123), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 123), UniquePtrCancelableTaskManagerTestEmptyCancelableTaskManagerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestEmptyCancelableTaskManagerTest>(TestFactoryImpl::<CancelableTaskManagerTestEmptyCancelableTaskManagerTest>::new_cancelable_task_manager_test_empty_cancelable_task_manager_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"EmptyCancelableTaskManager".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 123)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 123), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 123), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestEmptyCancelableTaskManagerTest>(TestFactoryImpl::<CancelableTaskManagerTestEmptyCancelableTaskManagerTest>::new_cancelable_task_manager_test_empty_cancelable_task_manager_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestEmptyCancelableTaskManagerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_EMPTY_CANCELABLE_TASK_MANAGER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_EMPTY_CANCELABLE_TASK_MANAGER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -427,15 +389,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_EMPTY_CANCELABLE_TASK_MANAGER_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestEmptyCancelableTaskManagerTestVtable {
-        destroy: CancelableTaskManagerTestEmptyCancelableTaskManagerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestEmptyCancelableTaskManagerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestEmptyCancelableTaskManagerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -445,105 +410,41 @@ pub struct CancelableTaskManagerTestSequentialCancelAndWaitTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestSequentialCancelAndWaitTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestSequentialCancelAndWaitTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
         rt::scoped!(
             SequentialRunner,
-            runner1 = SequentialRunner::new(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::CheckNotRun
-            ))
+            runner1 = SequentialRunner::new(self.new_task(result1.p(), TestTaskMode::CheckNotRun))
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        130,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SequentialRunner::run(&raw mut runner1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 130);
+        self.cancel_and_wait();
+        expect_eq!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 132);
+        runner1.run();
+        expect_eq_2!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 134);
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_sequential_cancel_and_wait_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SequentialCancelAndWait".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 127), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 127), UniquePtrCancelableTaskManagerTestSequentialCancelAndWaitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestSequentialCancelAndWaitTest>(TestFactoryImpl::<CancelableTaskManagerTestSequentialCancelAndWaitTest>::new_cancelable_task_manager_test_sequential_cancel_and_wait_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"SequentialCancelAndWait".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 127)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 127), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 127), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestSequentialCancelAndWaitTest>(TestFactoryImpl::<CancelableTaskManagerTestSequentialCancelAndWaitTest>::new_cancelable_task_manager_test_sequential_cancel_and_wait_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestSequentialCancelAndWaitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -564,15 +465,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_CANCEL_AND_WAIT_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestSequentialCancelAndWaitTestVtable {
-        destroy: CancelableTaskManagerTestSequentialCancelAndWaitTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestSequentialCancelAndWaitTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestSequentialCancelAndWaitTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -582,250 +486,88 @@ pub struct CancelableTaskManagerTestSequentialMultipleTasksTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestSequentialMultipleTasksTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestSequentialMultipleTasksTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        let mut result2 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        let mut result2 = atomic::<usize, __atomic_base<usize>>::from_value(0);
         rt::scoped!(
             SequentialRunner,
-            runner1 = SequentialRunner::new(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::DoNothing
-            ))
+            runner1 = SequentialRunner::new(self.new_task(result1.p(), TestTaskMode::DoNothing))
         );
         rt::scoped!(
             SequentialRunner,
-            runner2 = SequentialRunner::new(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result2,
-                TestTaskMode::DoNothing
-            ))
+            runner2 = SequentialRunner::new(self.new_task(result2.p(), TestTaskMode::DoNothing))
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"runner1.task_id()".as_ptr(),
-                &1,
-                &runner1.task_id(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        142,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"runner2.task_id()".as_ptr(),
-                &2,
-                &runner2.task_id(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        143,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SequentialRunner::run(&raw mut runner1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"1u".as_ptr(), c"result1".as_ptr(), &1, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result2".as_ptr(), &0, &raw const result2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        SequentialRunner::run(&raw mut runner2);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"2u".as_ptr(), c"result2".as_ptr(), &2, &raw const result2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        151,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(1)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        154,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(2)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    2,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        155,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut runner1.task_id()),
+            u32,
+            usize,
+            c"1u",
+            c"runner1.task_id()",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            142
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut runner2.task_id()),
+            u32,
+            usize,
+            c"2u",
+            c"runner2.task_id()",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            143
+        );
+        expect_eq!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 145);
+        runner1.run();
+        expect_eq!(Ptr::to(&mut 1), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"1u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 147);
+        expect_eq!(Ptr::to(&mut 0), result2.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result2", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 149);
+        runner2.run();
+        expect_eq!(Ptr::to(&mut 2), result2.p(), u32, atomic<usize, __atomic_base<usize>>, c"2u", c"result2", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 151);
+        self.cancel_and_wait();
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(1)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(1)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            154
+        );
+        expect_eq_2!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(2)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(2)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            155
+        );
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_sequential_multiple_tasks_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SequentialMultipleTasks".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 137)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 137), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 137), UniquePtrCancelableTaskManagerTestSequentialMultipleTasksTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestSequentialMultipleTasksTest>(TestFactoryImpl::<CancelableTaskManagerTestSequentialMultipleTasksTest>::new_cancelable_task_manager_test_sequential_multiple_tasks_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"SequentialMultipleTasks".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 137)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 137), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 137), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestSequentialMultipleTasksTest>(TestFactoryImpl::<CancelableTaskManagerTestSequentialMultipleTasksTest>::new_cancelable_task_manager_test_sequential_multiple_tasks_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestSequentialMultipleTasksTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -846,15 +588,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_SEQUENTIAL_MULTIPLE_TASKS_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestSequentialMultipleTasksTestVtable {
-        destroy: CancelableTaskManagerTestSequentialMultipleTasksTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestSequentialMultipleTasksTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestSequentialMultipleTasksTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -864,104 +609,48 @@ pub struct CancelableTaskManagerTestThreadedMultipleTasksStartedTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestThreadedMultipleTasksStartedTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestThreadedMultipleTasksStartedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        let mut result2 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        let mut result2 = atomic::<usize, __atomic_base<usize>>::from_value(0);
         rt::object!(
-            runner1 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::WaitTillCancelTriggered
-            ))
+            runner1 = ThreadedRunner::construct(self.new_task(result1.p(), TestTaskMode::WaitTillCancelTriggered))
         );
         rt::object!(
-            runner2 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result2,
-                TestTaskMode::WaitTillCancelTriggered
-            ))
+            runner2 = ThreadedRunner::construct(self.new_task(result2.p(), TestTaskMode::WaitTillCancelTriggered))
         );
-        check!(Thread::start(runner1 as *mut Thread), c"runner1.Start()");
-        check!(Thread::start(runner2 as *mut Thread), c"runner2.Start()");
+        check!(runner1.start(), c"runner1.Start()");
+        check!(runner2.start(), c"runner2.Start()");
         // Busy wait on result to make sure both tasks are done.
-        while __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const result1.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        ) == 0
-            || __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const result2.base.base,
-                MEMORY_ORDER_SEQ_CST,
-            ) == 0
-        {}
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-        Thread::join(runner1 as *mut Thread);
-        Thread::join(runner2 as *mut Thread);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"1u".as_ptr(), c"result1".as_ptr(), &1, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        171,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"2u".as_ptr(), c"result2".as_ptr(), &2, &raw const result2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        172,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        while result1.load(MEMORY_ORDER_SEQ_CST) == 0 || result2.load(MEMORY_ORDER_SEQ_CST) == 0 {}
+        self.cancel_and_wait();
+        runner1.join();
+        runner2.join();
+        expect_eq!(Ptr::to(&mut 1), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"1u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 171);
+        expect_eq_2!(Ptr::to(&mut 2), result2.p(), u32, atomic<usize, __atomic_base<usize>>, c"2u", c"result2", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 172);
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_threaded_multiple_tasks_started_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThreadedMultipleTasksStarted".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 158)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 158), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 158), UniquePtrCancelableTaskManagerTestThreadedMultipleTasksStartedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksStartedTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksStartedTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_started_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ThreadedMultipleTasksStarted".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 158)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 158), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 158), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksStartedTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksStartedTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_started_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestThreadedMultipleTasksStartedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -982,15 +671,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestThreadedMultipleTasksStartedTestVtable {
-        destroy: CancelableTaskManagerTestThreadedMultipleTasksStartedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestThreadedMultipleTasksStartedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestThreadedMultipleTasksStartedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1000,95 +692,43 @@ pub struct CancelableTaskManagerTestThreadedMultipleTasksNotRunTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestThreadedMultipleTasksNotRunTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestThreadedMultipleTasksNotRunTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        let mut result2 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        rt::object!(
-            runner1 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::CheckNotRun
-            ))
-        );
-        rt::object!(
-            runner2 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result2,
-                TestTaskMode::CheckNotRun
-            ))
-        );
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        let mut result2 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        rt::object!(runner1 = ThreadedRunner::construct(self.new_task(result1.p(), TestTaskMode::CheckNotRun)));
+        rt::object!(runner2 = ThreadedRunner::construct(self.new_task(result2.p(), TestTaskMode::CheckNotRun)));
+        self.cancel_and_wait();
         // Tasks are canceled, hence the runner will bail out and not update result.
-        check!(Thread::start(runner1 as *mut Thread), c"runner1.Start()");
-        check!(Thread::start(runner2 as *mut Thread), c"runner2.Start()");
-        Thread::join(runner1 as *mut Thread);
-        Thread::join(runner2 as *mut Thread);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        186,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result2".as_ptr(), &0, &raw const result2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        187,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        check!(runner1.start(), c"runner1.Start()");
+        check!(runner2.start(), c"runner2.Start()");
+        runner1.join();
+        runner2.join();
+        expect_eq!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 186);
+        expect_eq_2!(Ptr::to(&mut 0), result2.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result2", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 187);
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_threaded_multiple_tasks_not_run_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThreadedMultipleTasksNotRun".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 175)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 175), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 175), UniquePtrCancelableTaskManagerTestThreadedMultipleTasksNotRunTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksNotRunTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksNotRunTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_not_run_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ThreadedMultipleTasksNotRun".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 175)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 175), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 175), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksNotRunTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksNotRunTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_not_run_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestThreadedMultipleTasksNotRunTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1109,15 +749,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestThreadedMultipleTasksNotRunTestVtable {
-        destroy: CancelableTaskManagerTestThreadedMultipleTasksNotRunTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestThreadedMultipleTasksNotRunTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestThreadedMultipleTasksNotRunTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1127,115 +770,58 @@ pub struct CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        rt::object!(
-            runner1 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::CheckNotRun
-            ))
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        rt::object!(runner1 = ThreadedRunner::construct(self.new_task(result1.p(), TestTaskMode::CheckNotRun)));
+        let id = runner1.task_id();
+        expect_eq!(
+            Ptr::to(&mut 1),
+            id.p(),
+            u32,
+            usize,
+            c"1u",
+            c"id",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            194
         );
-        let id = ThreadedRunner::task_id(runner1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"1u".as_ptr(), c"id".as_ptr(), &1, &raw const id);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        194,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskAborted".as_ptr(),
-                c"manager()->TryAbort(id)".as_ptr(),
-                &TryAbortResult::TaskAborted,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    id,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        195,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(Thread::start(runner1 as *mut Thread), c"runner1.Start()");
-        Thread::join(runner1 as *mut Thread);
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        199,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskAborted),
+            Ptr::to(&mut self.manager().try_abort(id)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskAborted",
+            c"manager()->TryAbort(id)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            195
+        );
+        check!(runner1.start(), c"runner1.Start()");
+        runner1.join();
+        self.cancel_and_wait();
+        expect_eq_2!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 199);
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_remove_before_cancel_and_wait_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RemoveBeforeCancelAndWait".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 190), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 190), UniquePtrCancelableTaskManagerTestRemoveBeforeCancelAndWaitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestRemoveBeforeCancelAndWaitTest>(TestFactoryImpl::<CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest>::new_cancelable_task_manager_test_remove_before_cancel_and_wait_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"RemoveBeforeCancelAndWait".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 190)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 190), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 190), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestRemoveBeforeCancelAndWaitTest>(TestFactoryImpl::<CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest>::new_cancelable_task_manager_test_remove_before_cancel_and_wait_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1256,15 +842,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_BEFORE_CANCEL_AND_WAIT_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestRemoveBeforeCancelAndWaitTestVtable {
-        destroy: CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestRemoveBeforeCancelAndWaitTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1274,115 +863,58 @@ pub struct CancelableTaskManagerTestRemoveAfterCancelAndWaitTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestRemoveAfterCancelAndWaitTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestRemoveAfterCancelAndWaitTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        rt::object!(
-            runner1 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::DoNothing
-            ))
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        rt::object!(runner1 = ThreadedRunner::construct(self.new_task(result1.p(), TestTaskMode::DoNothing)));
+        let id = runner1.task_id();
+        expect_eq!(
+            Ptr::to(&mut 1),
+            id.p(),
+            u32,
+            usize,
+            c"1u",
+            c"id",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            206
         );
-        let id = ThreadedRunner::task_id(runner1);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"1u".as_ptr(), c"id".as_ptr(), &1, &raw const id);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(Thread::start(runner1 as *mut Thread), c"runner1.Start()");
-        Thread::join(runner1 as *mut Thread);
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(id)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    id,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        210,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"1u".as_ptr(), c"result1".as_ptr(), &1, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        211,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        check!(runner1.start(), c"runner1.Start()");
+        runner1.join();
+        self.cancel_and_wait();
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(id)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(id)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            210
+        );
+        expect_eq_2!(Ptr::to(&mut 1), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"1u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 211);
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_remove_after_cancel_and_wait_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RemoveAfterCancelAndWait".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 202), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 202), UniquePtrCancelableTaskManagerTestRemoveAfterCancelAndWaitTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestRemoveAfterCancelAndWaitTest>(TestFactoryImpl::<CancelableTaskManagerTestRemoveAfterCancelAndWaitTest>::new_cancelable_task_manager_test_remove_after_cancel_and_wait_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"RemoveAfterCancelAndWait".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 202)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 202), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 202), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestRemoveAfterCancelAndWaitTest>(TestFactoryImpl::<CancelableTaskManagerTestRemoveAfterCancelAndWaitTest>::new_cancelable_task_manager_test_remove_after_cancel_and_wait_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestRemoveAfterCancelAndWaitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1403,15 +935,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_AFTER_CANCEL_AND_WAIT_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestRemoveAfterCancelAndWaitTestVtable {
-        destroy: CancelableTaskManagerTestRemoveAfterCancelAndWaitTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestRemoveAfterCancelAndWaitTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestRemoveAfterCancelAndWaitTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1421,152 +956,72 @@ pub struct CancelableTaskManagerTestRemoveUnmanagedIdTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestRemoveUnmanagedIdTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestRemoveUnmanagedIdTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(1)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        215,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(2)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    2,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        216,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(1)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        218,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"manager()->TryAbort(3)".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManager::try_abort(
-                    CancelableTaskManagerTest::manager(this as *mut CancelableTaskManagerTest),
-                    3,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        219,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(1)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(1)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            215
+        );
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(2)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(2)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            216
+        );
+        self.cancel_and_wait();
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(1)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(1)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            218
+        );
+        expect_eq_2!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.manager().try_abort(3)),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"manager()->TryAbort(3)",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            219
+        );
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_remove_unmanaged_id_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RemoveUnmanagedId".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 214)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 214), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 214), UniquePtrCancelableTaskManagerTestRemoveUnmanagedIdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestRemoveUnmanagedIdTest>(TestFactoryImpl::<CancelableTaskManagerTestRemoveUnmanagedIdTest>::new_cancelable_task_manager_test_remove_unmanaged_id_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"RemoveUnmanagedId".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 214)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 214), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 214), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestRemoveUnmanagedIdTest>(TestFactoryImpl::<CancelableTaskManagerTestRemoveUnmanagedIdTest>::new_cancelable_task_manager_test_remove_unmanaged_id_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestRemoveUnmanagedIdTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1586,15 +1041,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_REMOVE_UNMANAGED_ID_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestRemoveUnmanagedIdTestVtable {
-        destroy: CancelableTaskManagerTestRemoveUnmanagedIdTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestRemoveUnmanagedIdTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestRemoveUnmanagedIdTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1604,59 +1062,42 @@ pub struct CancelableTaskManagerTestEmptyTryAbortAllTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestEmptyTryAbortAllTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestEmptyTryAbortAllTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskRemoved".as_ptr(),
-                c"TryAbortAll()".as_ptr(),
-                &TryAbortResult::TaskRemoved,
-                &CancelableTaskManagerTest::try_abort_all(this as *mut CancelableTaskManagerTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        223,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
+    pub unsafe fn test_body(&self) {
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskRemoved),
+            Ptr::to(&mut self.try_abort_all()),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskRemoved",
+            c"TryAbortAll()",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            223
+        );
+        self.cancel_and_wait();
     }
 }
 
-pub static CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_empty_try_abort_all_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyTryAbortAll".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 222), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 222), UniquePtrCancelableTaskManagerTestEmptyTryAbortAllTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestEmptyTryAbortAllTest>(TestFactoryImpl::<CancelableTaskManagerTestEmptyTryAbortAllTest>::new_cancelable_task_manager_test_empty_try_abort_all_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"EmptyTryAbortAll".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 222)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 222), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 222), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestEmptyTryAbortAllTest>(TestFactoryImpl::<CancelableTaskManagerTestEmptyTryAbortAllTest>::new_cancelable_task_manager_test_empty_try_abort_all_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestEmptyTryAbortAllTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr = rt::table!(CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1676,15 +1117,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_EMPTY_TRY_ABORT_ALL_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestEmptyTryAbortAllTestVtable {
-        destroy: CancelableTaskManagerTestEmptyTryAbortAllTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestEmptyTryAbortAllTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestEmptyTryAbortAllTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1694,124 +1138,56 @@ pub struct CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest {
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        let mut result2 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        rt::object!(
-            runner1 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::CheckNotRun
-            ))
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        let mut result2 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        rt::object!(runner1 = ThreadedRunner::construct(self.new_task(result1.p(), TestTaskMode::CheckNotRun)));
+        rt::object!(runner2 = ThreadedRunner::construct(self.new_task(result2.p(), TestTaskMode::CheckNotRun)));
+        expect_eq!(
+            Ptr::to(&mut TryAbortResult::TaskAborted),
+            Ptr::to(&mut self.try_abort_all()),
+            TryAbortResult,
+            TryAbortResult,
+            c"TryAbortResult::kTaskAborted",
+            c"TryAbortAll()",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            232
         );
-        rt::object!(
-            runner2 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result2,
-                TestTaskMode::CheckNotRun
-            ))
-        );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"TryAbortResult::kTaskAborted".as_ptr(),
-                c"TryAbortAll()".as_ptr(),
-                &TryAbortResult::TaskAborted,
-                &CancelableTaskManagerTest::try_abort_all(this as *mut CancelableTaskManagerTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        232,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
         // Tasks are canceled, hence the runner will bail out and not update result.
-        check!(Thread::start(runner1 as *mut Thread), c"runner1.Start()");
-        check!(Thread::start(runner2 as *mut Thread), c"runner2.Start()");
-        Thread::join(runner1 as *mut Thread);
-        Thread::join(runner2 as *mut Thread);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result1".as_ptr(), &0, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        238,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result2".as_ptr(), &0, &raw const result2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        239,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
+        check!(runner1.start(), c"runner1.Start()");
+        check!(runner2.start(), c"runner2.Start()");
+        runner1.join();
+        runner2.join();
+        expect_eq!(Ptr::to(&mut 0), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 238);
+        expect_eq!(Ptr::to(&mut 0), result2.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result2", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 239);
+        self.cancel_and_wait();
     }
 }
 
 pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TRY_ABORT_ALL_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_threaded_multiple_tasks_not_run_try_abort_all_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TRY_ABORT_ALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThreadedMultipleTasksNotRunTryAbortAll".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 227)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 227), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 227), UniquePtrCancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_not_run_try_abort_all_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TRY_ABORT_ALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ThreadedMultipleTasksNotRunTryAbortAll".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 227)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 227), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 227), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_not_run_try_abort_all_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr =
-            rt::table!(CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TRY_ABORT_ALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(
+            CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TRY_ABORT_ALL_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1833,15 +1209,18 @@ pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_NOT_RUN_TRY_ABOR
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTestVtable {
-        destroy: CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestThreadedMultipleTasksNotRunTryAbortAllTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1851,140 +1230,62 @@ pub struct CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest 
     pub base: CancelableTaskManagerTest,
 }
 
+rt::derives!(CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest, base: CancelableTaskManagerTest);
+
 impl CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result1 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
-        let mut result2 = atomic::<usize, AtomicBaseTrue<usize>>::from_value(0);
+    pub unsafe fn test_body(&self) {
+        let mut result1 = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        let mut result2 = atomic::<usize, __atomic_base<usize>>::from_value(0);
         rt::object!(
-            runner1 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result1,
-                TestTaskMode::WaitTillCancelTriggered
-            ))
+            runner1 = ThreadedRunner::construct(self.new_task(result1.p(), TestTaskMode::WaitTillCancelTriggered))
         );
         rt::object!(
-            runner2 = ThreadedRunner::construct(CancelableTaskManagerTest::new_task(
-                this as *mut CancelableTaskManagerTest,
-                &raw mut result2,
-                TestTaskMode::WaitTillCancelTriggered
-            ))
+            runner2 = ThreadedRunner::construct(self.new_task(result2.p(), TestTaskMode::WaitTillCancelTriggered))
         );
-        check!(Thread::start(runner1 as *mut Thread), c"runner1.Start()");
+        check!(runner1.start(), c"runner1.Start()");
         // Busy wait on result to make sure task1 is done.
-        while __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const result1.base.base,
-            MEMORY_ORDER_SEQ_CST,
-        ) == 0
-        {}
+        while result1.load(MEMORY_ORDER_SEQ_CST) == 0 {}
         // If the task saw that we triggered the cancel and finished *before* the
         // actual cancel happened, we get {TaskAborted}. Otherwise, we get
         // {TaskRunning}.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<VariadicMatcher<TupleTryAbortResultEqMatcher>>::call::<
-                TryAbortResult,
-                VariadicMatcher<TupleTryAbortResultEqMatcher>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(any_of::<_, TupleTryAbortResultEqMatcher>(
-                    eq(TryAbortResult::TaskAborted),
-                    eq(TryAbortResult::TaskRunning),
-                )),
-                c"TryAbortAll()".as_ptr(),
-                &CancelableTaskManagerTest::try_abort_all(this as *mut CancelableTaskManagerTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        257,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(Thread::start(runner2 as *mut Thread), c"runner2.Start()");
-        Thread::join(runner1 as *mut Thread);
-        Thread::join(runner2 as *mut Thread);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"1u".as_ptr(), c"result1".as_ptr(), &1, &raw const result1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        261,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(&raw mut gtest_ar, c"0u".as_ptr(), c"result2".as_ptr(), &0, &raw const result2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(),
-                        262,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        CancelableTaskManagerTest::cancel_and_wait(this as *mut CancelableTaskManagerTest);
+        expect_that_2!(
+            Ptr::to(&mut self.try_abort_all()),
+            any_of::<_, TupleTryAbortResultEqMatcher>(eq(TryAbortResult::TaskAborted), eq(TryAbortResult::TaskRunning)),
+            TryAbortResult,
+            c"TryAbortAll()",
+            c"../../test/unittests/tasks/cancelable-tasks-unittest.cc",
+            257
+        );
+        check!(runner2.start(), c"runner2.Start()");
+        runner1.join();
+        runner2.join();
+        expect_eq!(Ptr::to(&mut 1), result1.p(), u32, atomic<usize, __atomic_base<usize>>, c"1u", c"result1", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 261);
+        expect_eq!(Ptr::to(&mut 0), result2.p(), u32, atomic<usize, __atomic_base<usize>>, c"0u", c"result2", c"../../test/unittests/tasks/cancelable-tasks-unittest.cc", 262);
+        self.cancel_and_wait();
     }
 }
 
 pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TRY_ABORT_ALL_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_cancelable_task_manager_test_threaded_multiple_tasks_started_try_abort_all_test_test_info() {
-    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TRY_ABORT_ALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThreadedMultipleTasksStartedTryAbortAll".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 243)).0, get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 243), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".as_ptr(), 243), UniquePtrCancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_started_try_abort_all_test())).0) as *mut TestFactoryBase)
+    *CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TRY_ABORT_ALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CancelableTaskManagerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ThreadedMultipleTasksStartedTryAbortAll".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 243)).0), get_type_id_cancelable_task_manager_test(), SuiteApiResolver::<CancelableTaskManagerTest>::get_set_up_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 243), SuiteApiResolver::<CancelableTaskManagerTest>::get_tear_down_case_or_suite(c"../../test/unittests/tasks/cancelable-tasks-unittest.cc".p(), 243), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest>(TestFactoryImpl::<CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest>::new_cancelable_task_manager_test_threaded_multiple_tasks_started_try_abort_all_test())).0).release().cast())
     };
 }
 
 impl CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CancelableTaskManagerTest::construct(this as *mut CancelableTaskManagerTest);
-        (*this).base.base.vptr =
-            rt::table!(CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TRY_ABORT_ALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CancelableTaskManagerTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(
+            CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TRY_ABORT_ALL_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CancelableTaskManagerTest::destroy(this as *mut CancelableTaskManagerTest);
-    }
+    pub unsafe fn destroy(&self) { CancelableTaskManagerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2006,14 +1307,17 @@ pub static CANCELABLE_TASK_MANAGER_TEST_THREADED_MULTIPLE_TASKS_STARTED_TRY_ABOR
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTestVtable {
-        destroy: CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CancelableTaskManagerTestThreadedMultipleTasksStartedTryAbortAllTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

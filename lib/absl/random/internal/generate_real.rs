@@ -15,6 +15,7 @@
 // From third_party/abseil-cpp/absl/random/internal/generate_real.h
 
 use crate::lib::bit::countl_zero;
+use rt::{Place as _, Ptr, Text as _};
 
 /// generate_real_from_bits generates a single real value from a single 64-bit
 /// `bits` with template fields controlling the output.

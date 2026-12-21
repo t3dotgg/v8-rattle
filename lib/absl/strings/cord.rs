@@ -59,14 +59,12 @@
 //
 // From third_party/abseil-cpp/absl/strings/cord.h
 
-use std::ptr;
 use crate::imports::{destroy_cord_slow, equals_impl, unref_tree};
-use crate::include::v8_maybe::Dtor;
 use crate::lib::absl::strings::internal::cord_internal;
 use crate::lib::absl::strings::internal::cord_internal::{CordRep, InlineData};
 use crate::lib::absl::strings::internal::cordz_info::CordzInfo;
 use crate::lib::absl::strings::internal::cordz_update_tracker::{CordzUpdateTracker, MethodIdentifier};
-use crate::src::heap::memory_pool::Ctor;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Cord
 ///
@@ -114,18 +112,16 @@ pub struct InlineRep {
 
 impl InlineRep {
     #[inline]
-    pub unsafe fn is_same(this: *const Self, other: *const Self) -> bool {
-        cord_internal::eq(&raw const (*this).data, &raw const (*other).data)
-    }
+    pub unsafe fn is_same(&self, other: Ptr<Self>) -> bool { cord_internal::eq(self.data.p(), other.data.p()) }
 
     #[inline]
-    pub unsafe fn is_tree(this: *const Self) -> bool { InlineData::is_tree(&raw const (*this).data) }
+    pub unsafe fn is_tree(&self) -> bool { self.data.is_tree() }
 
     #[inline]
-    pub unsafe fn reset_to_empty(this: *mut Self) { (*this).data = rt::zeroed!(InlineData); }
+    pub unsafe fn reset_to_empty(&self) { self.m().data = rt::zeroed!(InlineData); }
 
     #[inline]
-    pub unsafe fn inline_size(this: *const Self) -> usize { InlineData::inline_size(&raw const (*this).data) }
+    pub unsafe fn inline_size(&self) -> usize { self.data.inline_size() }
 }
 
 impl Cord {
@@ -134,93 +130,77 @@ impl Cord {
     /// Moves need to be declared since they are otherwise inhibited via the
     /// declaration of the destructor.
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        InlineRep::construct_copy(&raw mut (*this).contents, &raw const (*other).contents);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.contents.construct_copy(other.contents.p()); }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { contents: InlineRep::new_move(&raw mut (*other).contents) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { contents: InlineRep::new_move(other.contents.p()) } }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        InlineRep::assign_move(&raw mut (*this).contents, &raw mut (*other).contents);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.contents.assign_move(other.contents.p());
+        self.p()
     }
 
     /// Cord::~Cord()
     ///
     /// Destructs the Cord.
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if InlineRep::is_tree(&raw const (*this).contents) {
-            destroy_cord_slow(this);
+    pub unsafe fn destroy(&self) {
+        if self.contents.is_tree() {
+            destroy_cord_slow(self.p().raw());
         }
     }
 }
 
 impl rt::Destroy for Cord {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Cord) { Cord::destroy(this) }
+    unsafe fn destroy(this: *mut Cord) { Cord::destroy(&*this) }
 }
-
-rt::forward!(Cord as Ctor<*const Cord, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(Cord as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl InlineRep {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, src: *const Self) {
-        let tree = Self::tree(src);
+    pub unsafe fn construct_copy(&self, src: Ptr<Self>) {
+        let tree = src.tree();
         if !tree.is_null() {
-            Self::emplace_tree(this, CordRep::ref_(tree), &raw const (*src).data, CordzUpdateTracker::CONSTRUCTOR_CORD);
+            self.emplace_tree(CordRep::ref_(tree), src.data.p(), CordzUpdateTracker::CONSTRUCTOR_CORD);
         } else {
-            (*this).data = (*src).data;
+            self.m().data = src.data;
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(src: *mut Self) -> Self {
-        let this = Self { data: (*src).data };
-        Self::reset_to_empty(src);
+    pub unsafe fn new_move(src: Ptr<Self>) -> Self {
+        let this = Self { data: src.data };
+        src.reset_to_empty();
         this
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, src: *mut Self) -> *mut Self {
-        if Self::is_tree(this) {
-            unref_tree(this);
+    pub unsafe fn assign_move(&self, src: Ptr<Self>) -> Ptr<Self> {
+        if self.is_tree() {
+            unref_tree(self.p().raw());
         }
-        (*this).data = (*src).data;
-        Self::reset_to_empty(src);
-        this
+        self.m().data = src.data;
+        src.reset_to_empty();
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn as_tree(this: *const Self) -> *mut CordRep { (*this).data.as_tree() }
+    pub unsafe fn as_tree(&self) -> Ptr<CordRep> { self.data.as_tree() }
 
     /// Returns nullptr if holding bytes
     #[inline]
-    pub unsafe fn tree(this: *const Self) -> *mut CordRep {
-        if Self::is_tree(this) { Self::as_tree(this) } else { ptr::null_mut() }
-    }
+    pub unsafe fn tree(&self) -> Ptr<CordRep> { if self.is_tree() { self.as_tree() } else { Ptr::null() } }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
-        if Self::is_tree(this) { (*Self::as_tree(this)).length } else { Self::inline_size(this) }
-    }
+    pub unsafe fn size(&self) -> usize { if self.is_tree() { self.as_tree().length } else { self.inline_size() } }
 
     /// Identical to emplace_tree, except that it copies the parent stack from
     /// the provided `parent` data if the parent is sampled.
     #[inline]
-    pub unsafe fn emplace_tree(
-        this: *mut Self,
-        rep: *mut CordRep,
-        parent: *const InlineData,
-        method: MethodIdentifier,
-    ) {
-        InlineData::make_tree(&raw mut (*this).data, rep);
-        CordzInfo::maybe_track_cord(&raw mut (*this).data, parent, method);
+    pub unsafe fn emplace_tree(&self, rep: Ptr<CordRep>, parent: Ptr<InlineData>, method: MethodIdentifier) {
+        self.data.make_tree(rep);
+        CordzInfo::maybe_track_cord(self.data.p(), parent, method);
     }
 }
 
@@ -229,24 +209,24 @@ impl Cord {
     ///
     /// Returns the size of the Cord.
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize {
+    pub unsafe fn size(&self) -> usize {
         // Length is 1st field in str.rep
-        InlineRep::size(&raw const (*this).contents)
+        self.contents.size()
     }
 }
 
 /// Nonmember Cord-to-Cord relational operators.
 #[inline]
-pub unsafe fn eq(lhs: *const Cord, rhs: *const Cord) -> bool {
-    if InlineRep::is_same(&raw const (*lhs).contents, &raw const (*rhs).contents) {
+pub unsafe fn eq(lhs: Ptr<Cord>, rhs: Ptr<Cord>) -> bool {
+    if lhs.contents.is_same(rhs.contents.p()) {
         return true;
     }
-    let rhs_size = Cord::size(rhs);
-    if Cord::size(lhs) != rhs_size {
+    let rhs_size = rhs.size();
+    if lhs.size() != rhs_size {
         return false;
     }
-    equals_impl(lhs, rhs, rhs_size)
+    equals_impl(lhs.raw(), rhs.raw(), rhs_size)
 }
 
 #[inline]
-pub unsafe fn ne(x: *const Cord, y: *const Cord) -> bool { !eq(x, y) }
+pub unsafe fn ne(x: Ptr<Cord>, y: Ptr<Cord>) -> bool { !eq(x, y) }

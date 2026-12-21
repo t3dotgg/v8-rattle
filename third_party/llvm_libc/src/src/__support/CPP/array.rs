@@ -8,6 +8,8 @@
 //
 // From third_party/llvm-libc/src/src/__support/CPP/array.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct array<const N: usize> {
@@ -16,32 +18,28 @@ pub struct array<const N: usize> {
 
 impl array<2> {
     #[inline]
-    pub unsafe fn front_mut(this: *mut Self) -> *mut usize { &raw mut (*this).data[0] }
+    pub unsafe fn front_mut(&self) -> Ptr<usize> { self.data[0].p() }
 
     #[inline]
-    pub unsafe fn front(this: *const Self) -> *const usize { &raw const (*this).data[0] }
+    pub unsafe fn front(&self) -> Ptr<usize> { self.data[0].p() }
 
     #[inline]
-    pub unsafe fn back(this: *const Self) -> *const usize { &raw const (*this).data[2 - 1] }
+    pub unsafe fn back(&self) -> Ptr<usize> { self.data[2 - 1].p() }
 }
 
 impl<const N: usize> array<N> {
     #[inline]
-    pub unsafe fn back_mut(this: *mut Self) -> *mut usize { &raw mut (*this).data[N - 1] }
+    pub unsafe fn back_mut(&self) -> Ptr<usize> { self.data[N - 1].p() }
 
     #[inline]
-    pub unsafe fn index_mut(this: *mut Self, index: usize) -> *mut usize {
-        (&raw mut (*this).data as *mut usize).add(index)
-    }
+    pub unsafe fn index_mut(&self, index: usize) -> Ptr<usize> { self.data.p().cast::<usize>().add(index) }
 
     #[inline]
-    pub unsafe fn index(this: *const Self, index: usize) -> *const usize {
-        (&raw const (*this).data as *const usize).add(index)
-    }
+    pub unsafe fn index(&self, index: usize) -> Ptr<usize> { self.data.p().cast::<usize>().add(index) }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const usize { &raw const (*this).data as *const usize }
+    pub unsafe fn begin(&self) -> Ptr<usize> { self.data.p().cast() }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const usize { (&raw const (*this).data as *const usize).add(N) }
+    pub unsafe fn end(&self) -> Ptr<usize> { self.data.p().cast::<usize>().add(N) }
 }

@@ -6,20 +6,20 @@
 
 use std::ptr;
 use crate::include::v8_internal::{KB, MB};
-use crate::include::v8_platform::{Task, TaskPriority, TaskRunner, TaskVtable};
+use crate::include::v8_platform::{Task, TaskPriority, TaskVtable};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{Delete, default_delete, unique_ptr};
-use crate::lib::optional::{__optional_storage_base, optional};
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_540_VALUE, source_location};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::optional::optional_3;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_596_VALUE, source_location};
 use crate::src::base::logging::check;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::copies::lib::memory::make_unique_heartbeat_task;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::heap::Heap;
-use crate::src::heap::heap_controller::HeapLimits;
 use crate::src::tasks::cancelable_task::CancelableTask;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The class that implements memory balancing.
 /// Listen to allocation/garbage collection events
@@ -29,7 +29,7 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryBalancer {
-    pub heap: *mut Heap,
+    pub heap: Ptr<Heap>,
     /// Live memory estimate of the heap, obtained at the last major garbage
     /// collection.
     pub live_memory_after_gc: usize,
@@ -44,8 +44,8 @@ pub struct MemoryBalancer {
     /// via old_generation_allocation_limit + external_allocation_limit.
     pub embedder_allocation_limit: usize,
     /// Our estimate of major allocation rate and major GC speed.
-    pub major_allocation_rate: optional<MemoryBalancerSmoothedBytesAndDuration>,
-    pub major_gc_speed: optional<MemoryBalancerSmoothedBytesAndDuration>,
+    pub major_allocation_rate: optional_3<MemoryBalancerSmoothedBytesAndDuration>,
+    pub major_gc_speed: optional_3<MemoryBalancerSmoothedBytesAndDuration>,
     /// HeartbeatTask uses the diff between last observed time/memory and
     /// current time/memory to calculate the allocation rate.
     pub last_measured_memory: usize,
@@ -65,9 +65,9 @@ impl MemoryBalancerSmoothedBytesAndDuration {
     pub unsafe fn new(bytes: usize, duration: f64) -> Self { Self { bytes: bytes as f64, duration } }
 
     #[inline]
-    pub unsafe fn update(this: *mut Self, bytes: usize, duration: f64, decay_rate: f64) {
-        (*this).bytes = (*this).bytes * decay_rate + bytes as f64 * (1.0 - decay_rate);
-        (*this).duration = (*this).duration * decay_rate + duration * (1.0 - decay_rate);
+    pub unsafe fn update(&self, bytes: usize, duration: f64, decay_rate: f64) {
+        self.m().bytes = self.bytes * decay_rate + bytes as f64 * (1.0 - decay_rate);
+        self.m().duration = self.duration * decay_rate + duration * (1.0 - decay_rate);
     }
 
     /// Return memory (in bytes) over time (in millis).
@@ -85,15 +85,17 @@ impl MemoryBalancer {
 #[derive(Clone, Copy)]
 pub struct HeartbeatTask {
     pub base: CancelableTask,
-    pub mb: *mut MemoryBalancer,
+    pub mb: Ptr<MemoryBalancer>,
 }
+
+rt::derives!(HeartbeatTask, base: CancelableTask);
 
 impl HeartbeatTask {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const HeartbeatTaskVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<HeartbeatTaskVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CancelableTask::destroy(this as *mut CancelableTask); }
+    pub unsafe fn destroy(&self) { CancelableTask::destroy(self); }
 }
 
 #[repr(C)]
@@ -112,13 +114,13 @@ pub static HEARTBEAT_TASK_VTABLE: rt::Const<(rt::VTable<HeartbeatTaskVtable>, rt
             offset_to_top: 0,
             type_info: ptr::null(),
             slots: HeartbeatTaskVtable {
-                destroy: HeartbeatTask::destroy,
+                destroy: |p0| unsafe { (*p0).destroy() },
                 delete: |p0| unsafe {
-                    HeartbeatTask::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
                 },
-                run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-                run_internal: HeartbeatTask::run_internal,
+                run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+                run_internal: |p0| unsafe { (*p0).run_internal() },
             },
         },
         rt::VTable {
@@ -126,65 +128,56 @@ pub static HEARTBEAT_TASK_VTABLE: rt::Const<(rt::VTable<HeartbeatTaskVtable>, rt
             type_info: ptr::null(),
             slots: TaskVtable {
                 destroy: |p0| unsafe {
-                    HeartbeatTask::destroy(
-                        (p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)) as *mut HeartbeatTask
-                    )
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(HeartbeatTask, base.base_task))
+                        .cast::<HeartbeatTask>()
+                        .destroy()
                 },
                 delete: |p0| unsafe {
-                    HeartbeatTask::destroy(
-                        (p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)) as *mut HeartbeatTask
-                    );
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(HeartbeatTask, base.base_task))
+                        .cast::<HeartbeatTask>()
+                        .destroy();
                     rt::operator_delete(
-                        (p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)) as *mut rt::c_void
+                        Ptr::new(p0 as *mut u8).sub(offset_of!(HeartbeatTask, base.base_task)).cast::<rt::c_void>(),
                     );
                 },
                 run: |p0| unsafe {
-                    CancelableTask::run(
-                        (p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask
-                    )
+                    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
                 },
             },
         },
     ));
 
-rt::forward!(HeartbeatTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 impl MemoryBalancer {
-    pub unsafe fn construct(this: *mut Self, heap: *mut Heap, startup_time: TimeTicks) {
-        (*this).heap = heap;
-        (*this).live_memory_after_gc = 0;
-        (*this).embedder_allocation_limit = 0;
-        (*this).major_allocation_rate = optional::new();
-        (*this).major_gc_speed = optional::new();
-        (*this).last_measured_memory = 0;
-        (*this).last_measured_at = startup_time;
-        (*this).heartbeat_task_started = false;
+    pub unsafe fn construct(&self, heap: Ptr<Heap>, startup_time: TimeTicks) {
+        self.m().heap = heap;
+        self.m().live_memory_after_gc = 0;
+        self.m().embedder_allocation_limit = 0;
+        self.m().major_allocation_rate = optional_3::<MemoryBalancerSmoothedBytesAndDuration>::new();
+        self.m().major_gc_speed = optional_3::<MemoryBalancerSmoothedBytesAndDuration>::new();
+        self.m().last_measured_memory = 0;
+        self.m().last_measured_at = startup_time;
+        self.m().heartbeat_task_started = false;
     }
 
-    pub unsafe fn recompute_limits(this: *mut Self, embedder_allocation_limit: usize, time: TimeTicks) {
-        (*this).embedder_allocation_limit = embedder_allocation_limit;
-        (*this).live_memory_after_gc = Heap::old_generation_size_of_objects((*this).heap);
-        (*this).last_measured_memory = (*this).live_memory_after_gc;
-        (*this).last_measured_at = time;
-        Self::refresh_limit(this);
-        Self::post_heartbeat_task(this);
+    pub unsafe fn recompute_limits(&self, embedder_allocation_limit: usize, time: TimeTicks) {
+        self.m().embedder_allocation_limit = embedder_allocation_limit;
+        self.m().live_memory_after_gc = self.heap.old_generation_size_of_objects();
+        self.m().last_measured_memory = self.live_memory_after_gc;
+        self.m().last_measured_at = time;
+        self.refresh_limit();
+        self.post_heartbeat_task();
     }
 
-    pub unsafe fn refresh_limit(this: *mut Self) {
-        check!(
-            __optional_storage_base::has_value_2(&raw const (*this).major_allocation_rate.base.base.base.base.base),
-            c"major_allocation_rate_.has_value()"
-        );
-        check!(
-            __optional_storage_base::has_value_2(&raw const (*this).major_gc_speed.base.base.base.base.base),
-            c"major_gc_speed_.has_value()"
-        );
+    pub unsafe fn refresh_limit(&self) {
+        check!(self.major_allocation_rate.base.has_value_2(), c"major_allocation_rate_.has_value()");
+        check!(self.major_gc_speed.base.has_value_2(), c"major_gc_speed_.has_value()");
         let computed_limit: usize = rt::f64_to_usize(
-            (*this).live_memory_after_gc as f64
+            self.live_memory_after_gc as f64
                 + rt::math::sqrt(
-                    (*this).live_memory_after_gc as f64
-                        * (*optional::value_mut_2(&raw mut (*this).major_allocation_rate)).rate()
-                        / (*optional::value_mut_2(&raw mut (*this).major_gc_speed)).rate()
+                    self.live_memory_after_gc as f64 * self.major_allocation_rate.value_mut_2().rate()
+                        / self.major_gc_speed.value_mut_2().rate()
                         / V8_FLAGS.memory_balancer_c_value.to_value(),
                 ),
         );
@@ -193,103 +186,90 @@ impl MemoryBalancer {
         // and prevents GC from triggering if, after a long period of idleness,
         // a small allocation appears.
         let min_heap_extra_space = (2 * MB) as usize;
-        let minimum_limit = (*this).live_memory_after_gc.wrapping_add(min_heap_extra_space);
+        let minimum_limit = self.live_memory_after_gc.wrapping_add(min_heap_extra_space);
         let mut new_limit = minimum_limit.max(computed_limit);
-        new_limit = new_limit.min(HeapLimits::max_old_generation_size(Heap::limits((*this).heap)));
-        new_limit = new_limit.max(HeapLimits::min_old_generation_size(Heap::limits((*this).heap)));
+        new_limit = new_limit.min(self.heap.limits().max_old_generation_size());
+        new_limit = new_limit.max(self.heap.limits().min_old_generation_size());
         if V8_FLAGS.trace_memory_balancer.to_value() {
-            Isolate::print_with_timestamp(Heap::isolate((*this).heap), c"MemoryBalancer: allocation-rate=%.1lfKB/ms gc-speed=%.1lfKB/ms minium-limit=%.1lfM computed-limit=%.1lfM new-limit=%.1lfM\n".as_ptr(), rt::va!((*optional::value_mut_2(&raw mut (*this).major_allocation_rate)).rate() / KB as f64, (*optional::value_mut_2(&raw mut (*this).major_gc_speed)).rate() / KB as f64, minimum_limit as f64 / MB as f64, computed_limit as f64 / MB as f64, new_limit as f64 / MB as f64));
+            self.heap.isolate().print_with_timestamp(c"MemoryBalancer: allocation-rate=%.1lfKB/ms gc-speed=%.1lfKB/ms minium-limit=%.1lfM computed-limit=%.1lfM new-limit=%.1lfM\n".p(), rt::va!(self.major_allocation_rate.value_mut_2().rate() / KB as f64, self.major_gc_speed.value_mut_2().rate() / KB as f64, minimum_limit as f64 / MB as f64, computed_limit as f64 / MB as f64, new_limit as f64 / MB as f64));
         }
-        HeapLimits::set_allocation_limit(
-            Heap::limits((*this).heap),
+        self.heap.limits().set_allocation_limit(
             new_limit,
-            new_limit.wrapping_add((*this).embedder_allocation_limit),
-            c"MemoryBalancer".as_ptr(),
+            new_limit.wrapping_add(self.embedder_allocation_limit),
+            c"MemoryBalancer".p(),
         );
     }
 
-    pub unsafe fn update_gc_speed(this: *mut Self, major_gc_bytes: usize, major_gc_duration: TimeDelta) {
-        if !optional::to_bool_2(&raw const (*this).major_gc_speed) {
-            optional::assign_value_2(
-                &raw mut (*this).major_gc_speed,
-                MemoryBalancerSmoothedBytesAndDuration::new(
-                    major_gc_bytes,
-                    TimeDelta::in_milliseconds_f(&raw const major_gc_duration),
-                ),
+    pub unsafe fn update_gc_speed(&self, major_gc_bytes: usize, major_gc_duration: TimeDelta) {
+        if !self.major_gc_speed.to_bool_2() {
+            self.major_gc_speed.assign_value_2::<MemoryBalancerSmoothedBytesAndDuration>(
+                MemoryBalancerSmoothedBytesAndDuration::new(major_gc_bytes, major_gc_duration.in_milliseconds_f()),
             );
         } else {
-            MemoryBalancerSmoothedBytesAndDuration::update(
-                optional::arrow_mut(&raw mut (*this).major_gc_speed),
+            self.major_gc_speed.arrow_mut_2().update(
                 major_gc_bytes,
-                TimeDelta::in_milliseconds_f(&raw const major_gc_duration),
+                major_gc_duration.in_milliseconds_f(),
                 Self::MAJOR_GC_DECAY_RATE,
             );
         }
     }
 
-    pub unsafe fn update_allocation_rate(
-        this: *mut Self,
-        major_allocation_bytes: usize,
-        major_allocation_duration: TimeDelta,
-    ) {
-        if !optional::to_bool_2(&raw const (*this).major_allocation_rate) {
-            optional::assign_value_2(
-                &raw mut (*this).major_allocation_rate,
+    pub unsafe fn update_allocation_rate(&self, major_allocation_bytes: usize, major_allocation_duration: TimeDelta) {
+        if !self.major_allocation_rate.to_bool_2() {
+            self.major_allocation_rate.assign_value_2::<MemoryBalancerSmoothedBytesAndDuration>(
                 MemoryBalancerSmoothedBytesAndDuration::new(
                     major_allocation_bytes,
-                    TimeDelta::in_milliseconds_f(&raw const major_allocation_duration),
+                    major_allocation_duration.in_milliseconds_f(),
                 ),
             );
         } else {
-            MemoryBalancerSmoothedBytesAndDuration::update(
-                optional::arrow_mut(&raw mut (*this).major_allocation_rate),
+            self.major_allocation_rate.arrow_mut_2().update(
                 major_allocation_bytes,
-                TimeDelta::in_milliseconds_f(&raw const major_allocation_duration),
+                major_allocation_duration.in_milliseconds_f(),
                 Self::MAJOR_ALLOCATION_DECAY_RATE,
             );
         }
     }
 
-    pub unsafe fn heartbeat_update(this: *mut Self) {
-        (*this).heartbeat_task_started = false;
+    pub unsafe fn heartbeat_update(&self) {
+        self.m().heartbeat_task_started = false;
         let time = TimeTicks::now();
-        let memory = Heap::old_generation_size_of_objects((*this).heap);
-        let duration = time.base.sub((*this).last_measured_at);
+        let memory = self.heap.old_generation_size_of_objects();
+        let duration = time.sub(self.last_measured_at);
         let allocated_bytes: usize =
-            if memory > (*this).last_measured_memory { memory.wrapping_sub((*this).last_measured_memory) } else { 0 };
-        Self::update_allocation_rate(this, allocated_bytes, duration);
-        (*this).last_measured_memory = memory;
-        (*this).last_measured_at = time;
-        Self::refresh_limit(this);
-        Self::post_heartbeat_task(this);
+            if memory > self.last_measured_memory { memory.wrapping_sub(self.last_measured_memory) } else { 0 };
+        self.update_allocation_rate(allocated_bytes, duration);
+        self.m().last_measured_memory = memory;
+        self.m().last_measured_at = time;
+        self.refresh_limit();
+        self.post_heartbeat_task();
     }
 
-    pub unsafe fn post_heartbeat_task(this: *mut Self) {
-        if (*this).heartbeat_task_started {
+    pub unsafe fn post_heartbeat_task(&self) {
+        if self.heartbeat_task_started {
             return;
         }
-        (*this).heartbeat_task_started = true;
-        TaskRunner::post_delayed_task(
-            rt::scoped(Heap::get_foreground_task_runner((*this).heap, TaskPriority::UserBlocking)).0.arrow(),
-            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_heartbeat_task(
-                &mut rt::scoped(make_unique_heartbeat_task(Heap::isolate((*this).heap), this)).0,
-            ),
+        self.m().heartbeat_task_started = true;
+        rt::scoped(self.heap.get_foreground_task_runner(TaskPriority::UserBlocking)).0.post_delayed_task(
+            unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_heartbeat_task(Ptr::to(
+                &mut rt::scoped(make_unique_heartbeat_task(self.heap.isolate(), self.p())).0,
+            )),
             1.0,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_540_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_596_VALUE.p() }),
         );
     }
 }
 
 impl HeartbeatTask {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, mb: *mut MemoryBalancer) {
-        CancelableTask::construct(this as *mut CancelableTask, isolate);
-        (*this).base.base_cancelable.vptr = rt::table!(HEARTBEAT_TASK_VTABLE);
-        (*this).base.base_task.vptr = rt::table!(HEARTBEAT_TASK_VTABLE, 1);
-        (*this).mb = mb;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, mb: Ptr<MemoryBalancer>) {
+        CancelableTask::construct(self, isolate);
+        self.m().vptr = Ptr::new(rt::table!(HEARTBEAT_TASK_VTABLE));
+        self.m().base_task.vptr = Ptr::new(rt::table!(HEARTBEAT_TASK_VTABLE, 1));
+        self.m().mb = mb;
     }
 
     /// v8::internal::CancelableTask overrides.
-    pub unsafe fn run_internal(this: *mut Self) { MemoryBalancer::heartbeat_update((*this).mb); }
+    pub unsafe fn run_internal(&self) { self.mb.heartbeat_update(); }
 }
 
 #[cfg(feature = "libv8.so")]

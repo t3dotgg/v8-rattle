@@ -4,8 +4,8 @@
 //
 // From src/codegen/tick-counter.cc, src/codegen/tick-counter.h
 
-use std::ptr;
 use crate::src::heap::local_heap::LocalHeap;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This method generates a tick. Also makes the current thread to enter a
 /// safepoint iff it was required to do so. The tick is used as a deterministic
@@ -16,32 +16,32 @@ use crate::src::heap::local_heap::LocalHeap;
 #[derive(Clone, Copy)]
 pub struct TickCounter {
     pub ticks: usize,
-    pub local_heap: *mut LocalHeap,
+    pub local_heap: Ptr<LocalHeap>,
 }
 
 impl TickCounter {
     #[inline]
-    pub unsafe fn new() -> Self { Self { ticks: 0, local_heap: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { ticks: 0, local_heap: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn tick_and_maybe_enter_safepoint(this: *mut Self) {
-        (*this).ticks = (*this).ticks.wrapping_add(1);
+    pub unsafe fn tick_and_maybe_enter_safepoint(&self) {
+        self.m().ticks = self.ticks.wrapping_add(1);
         // Magical number to detect performance bugs or compiler divergence.
         // Selected as being roughly 10x of what's needed frequently.
         // DCHECK_LT(ticks, kMaxTicks);
-        if !(*this).local_heap.is_null() {
-            LocalHeap::safepoint((*this).local_heap);
+        if !self.local_heap.is_null() {
+            self.local_heap.safepoint();
         }
     }
 
     #[inline]
     pub unsafe fn current_ticks(self) -> usize { self.ticks }
 
-    pub unsafe fn attach_local_heap(this: *mut Self, local_heap: *mut LocalHeap) {
-        rt::dcheck!((*this).local_heap.is_null());
-        (*this).local_heap = local_heap;
-        rt::dcheck!(!(*this).local_heap.is_null());
+    pub unsafe fn attach_local_heap(&self, local_heap: Ptr<LocalHeap>) {
+        rt::dcheck!(self.local_heap.is_null());
+        self.m().local_heap = local_heap;
+        rt::dcheck!(!self.local_heap.is_null());
     }
 
-    pub unsafe fn detach_local_heap(this: *mut Self) { (*this).local_heap = ptr::null_mut(); }
+    pub unsafe fn detach_local_heap(&self) { self.m().local_heap = Ptr::null(); }
 }

@@ -15,35 +15,26 @@ use crate::lib::memory::{
     UniquePtrCppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest, allocator, default_delete,
     make_unique, unique_ptr,
 };
-use crate::lib::optional::optional;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::vector::VectorCustomSpaceBase;
-use crate::src::base::platform::platform;
-use crate::src::execution::isolate::Isolate;
-use crate::src::heap::base::stack::Stack;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase;
+use crate::src::base::platform::platform::{Stack, StackSlot};
 use crate::src::heap::cppgc_js::cpp_heap;
-use crate::src::heap::heap::Heap;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     cmp_helper_lt_stack_slot, cmp_helper_lt_void,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_cpp_heap_stack_start_marker_test;
 use crate::test_::unittests::test_utils::{CountersMode, IsolateWrapper, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_3,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_false_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,15 +42,17 @@ pub struct CppHeapStackStartMarkerTest {
     pub base: TestWithPlatform,
 }
 
+rt::derives!(CppHeapStackStartMarkerTest, base: TestWithPlatform);
+
 impl CppHeapStackStartMarkerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithPlatform::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
+    pub unsafe fn destroy(&self) { TestWithPlatform::destroy(self); }
 }
 
 #[repr(C)]
@@ -78,15 +71,18 @@ pub static CPP_HEAP_STACK_START_MARKER_TEST_VTABLE: rt::Const<(rt::VTable<CppHea
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CppHeapStackStartMarkerTestVtable {
-            destroy: CppHeapStackStartMarkerTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CppHeapStackStartMarkerTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -96,100 +92,82 @@ pub struct CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest {
     pub base: CppHeapStackStartMarkerTest,
 }
 
+rt::derives!(CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest, base: CppHeapStackStartMarkerTest);
+
 impl CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let marker = StackStartMarker::new();
         rt::scoped!(
             CppHeapCreateParams,
-            params = CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)
+            params = CppHeapCreateParams::new(Ptr::to(&mut rt::scoped(VectorCustomSpaceBase::new()).0))
         );
-        optional::assign_value(&raw mut params.stack_start_marker, marker);
-        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params));
+        params.stack_start_marker.assign_value_3(marker);
+        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(self.platform(), params.p()));
         let internal_heap = cpp_heap::CppHeap::from(cpp_heap.get());
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"marker.stack_start()".as_ptr(),
-                c"internal_heap->stack()->stack_start()".as_ptr(),
-                &marker.stack_start(),
-                &Stack::stack_start(cpp_heap::CppHeap::stack(internal_heap)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"marker.stack_start()".p(), c"internal_heap->stack()->stack_start()".p(), Ptr::to(&mut marker.stack_start()), Ptr::to(&mut internal_heap.stack().stack_start())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
                         34,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        expect_eq_3!(
-            &marker.stack_start(),
-            &(*optional::arrow_mut_2(&mut HeapBase::stack_start_marker(internal_heap as *mut HeapBase))).stack_start(),
-            c"marker.stack_start()",
-            c"internal_heap->stack_start_marker()->stack_start()",
-            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc"
-        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_lt_stack_slot(
-                &raw mut gtest_ar,
-                c"internal_heap->stack()->stack_start()".as_ptr(),
-                c"v8::base::Stack::GetStackStart()".as_ptr(),
-                &Stack::stack_start(cpp_heap::CppHeap::stack(internal_heap)),
-                &platform::Stack::get_stack_start(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"marker.stack_start()".p(), c"internal_heap->stack_start_marker()->stack_start()".p(), Ptr::to(&mut marker.stack_start()), Ptr::to(&mut Ptr::to(&mut internal_heap.stack_start_marker()).arrow_mut().stack_start())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
+                        36,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
+        }
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_lt_stack_slot(c"internal_heap->stack()->stack_start()".p(), c"v8::base::Stack::GetStackStart()".p(), Ptr::to(&mut internal_heap.stack().stack_start()), Ptr::to(&mut Stack::get_stack_start())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
+                    38,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStartMarkerIsUsed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 26), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 26), UniquePtrCppHeapStackStartMarkerTestStackStartMarkerIsUsedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestStackStartMarkerIsUsedTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest>::new_cpp_heap_stack_start_marker_test_stack_start_marker_is_used_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".p(), rt::zeroed!(allocator<i8>))).0), c"StackStartMarkerIsUsed".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 26)).0), get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 26), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 26), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestStackStartMarkerIsUsedTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest>::new_cpp_heap_stack_start_marker_test_stack_start_marker_is_used_test())).0).release().cast())
     };
 }
 
 impl CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CppHeapStackStartMarkerTest::construct(this as *mut CppHeapStackStartMarkerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_MARKER_IS_USED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CppHeapStackStartMarkerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_MARKER_IS_USED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CppHeapStackStartMarkerTest::destroy(this as *mut CppHeapStackStartMarkerTest);
-    }
+    pub unsafe fn destroy(&self) { CppHeapStackStartMarkerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -210,15 +188,18 @@ pub static CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_MARKER_IS_USED_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CppHeapStackStartMarkerTestStackStartMarkerIsUsedTestVtable {
-        destroy: CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CppHeapStackStartMarkerTestStackStartMarkerIsUsedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -228,146 +209,66 @@ pub struct CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest {
     pub base: CppHeapStackStartMarkerTest,
 }
 
+rt::derives!(CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest, base: CppHeapStackStartMarkerTest);
+
 impl CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             CppHeapCreateParams,
-            params = CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)
+            params = CppHeapCreateParams::new(Ptr::to(&mut rt::scoped(VectorCustomSpaceBase::new()).0))
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        params.stack_start_marker.base.base.base.base.base.has_value()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc"),
-                        43,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"params.stack_start_marker.has_value()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params));
+        expect_false!(
+            params.stack_start_marker.base.has_value(),
+            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc",
+            c"params.stack_start_marker.has_value()",
+            43
+        );
+        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(self.platform(), params.p()));
         let internal_heap = cpp_heap::CppHeap::from(cpp_heap.get());
         // Without a marker, it should use the default stack start.
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"v8::base::Stack::GetStackStart()".as_ptr(),
-                c"internal_heap->stack()->stack_start()".as_ptr(),
-                &platform::Stack::get_stack_start(),
-                &Stack::stack_start(cpp_heap::CppHeap::stack(internal_heap)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<StackSlot, Ptr<rt::c_void>, ()>(c"v8::base::Stack::GetStackStart()".p(), c"internal_heap->stack()->stack_start()".p(), Ptr::to(&mut Stack::get_stack_start()), Ptr::to(&mut internal_heap.stack().stack_start())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
                         50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        HeapBase::stack_start_marker(internal_heap as *mut HeapBase)
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .has_value()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc"),
-                        51,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internal_heap->stack_start_marker().has_value()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            internal_heap.stack_start_marker().base.has_value(),
+            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc",
+            c"internal_heap->stack_start_marker().has_value()",
+            51
+        );
     }
 }
 
-pub static CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cpp_heap_stack_start_marker_test_default_without_stack_start_marker_test_test_info() {
-    *CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DefaultWithoutStackStartMarker".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 41), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 41), UniquePtrCppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest>::new_cpp_heap_stack_start_marker_test_default_without_stack_start_marker_test())).0) as *mut TestFactoryBase)
+    *CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".p(), rt::zeroed!(allocator<i8>))).0), c"DefaultWithoutStackStartMarker".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 41)).0), get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 41), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 41), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest>::new_cpp_heap_stack_start_marker_test_default_without_stack_start_marker_test())).0).release().cast())
     };
 }
 
 impl CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CppHeapStackStartMarkerTest::construct(this as *mut CppHeapStackStartMarkerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CppHeapStackStartMarkerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CppHeapStackStartMarkerTest::destroy(this as *mut CppHeapStackStartMarkerTest);
-    }
+    pub unsafe fn destroy(&self) { CppHeapStackStartMarkerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -389,15 +290,18 @@ pub static CPP_HEAP_STACK_START_MARKER_TEST_DEFAULT_WITHOUT_STACK_START_MARKER_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTestVtable {
-        destroy: CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CppHeapStackStartMarkerTestDefaultWithoutStackStartMarkerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -407,70 +311,56 @@ pub struct CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest {
     pub base: CppHeapStackStartMarkerTest,
 }
 
+rt::derives!(CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest, base: CppHeapStackStartMarkerTest);
+
 impl CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let marker = StackStartMarker::new();
         rt::scoped!(
             CppHeapCreateParams,
-            params = CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)
+            params = CppHeapCreateParams::new(Ptr::to(&mut rt::scoped(VectorCustomSpaceBase::new()).0))
         );
-        optional::assign_value(&raw mut params.stack_start_marker, marker);
-        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params));
-        let expected_stack_start = marker.stack_start() as *const rt::c_void;
-        IsolateWrapper::set_cpp_heap_for_next_isolate(unique_ptr::new_move(&raw mut cpp_heap));
+        params.stack_start_marker.assign_value_3(marker);
+        rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(self.platform(), params.p()));
+        let expected_stack_start = marker.stack_start();
+        IsolateWrapper::set_cpp_heap_for_next_isolate(unique_ptr::new_move(cpp_heap.p()));
         rt::object!(isolate_wrapper = IsolateWrapper::construct(CountersMode::NoCounters, true));
-        let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"expected_stack_start".as_ptr(),
-                c"i_isolate->heap()->stack().stack_start()".as_ptr(),
-                &raw const expected_stack_start,
-                &Stack::stack_start(Heap::stack_mut(Isolate::heap_mut(i_isolate))),
+        let i_isolate = isolate_wrapper.i_isolate();
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"expected_stack_start".p(), c"i_isolate->heap()->stack().stack_start()".p(), expected_stack_start.p(), Ptr::to(&mut i_isolate.heap_mut().stack_mut().stack_start())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
+                    66,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                        66,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_cpp_heap_stack_start_marker_test_isolate_uses_stack_start_marker_test_test_info() {
-    *CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IsolateUsesStackStartMarker".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 54)).0, get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 54), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 54), UniquePtrCppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest>::new_cpp_heap_stack_start_marker_test_isolate_uses_stack_start_marker_test())).0) as *mut TestFactoryBase)
+    *CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".p(), rt::zeroed!(allocator<i8>))).0), c"IsolateUsesStackStartMarker".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 54)).0), get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 54), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 54), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest>::new_cpp_heap_stack_start_marker_test_isolate_uses_stack_start_marker_test())).0).release().cast())
     };
 }
 
 impl CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CppHeapStackStartMarkerTest::construct(this as *mut CppHeapStackStartMarkerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CppHeapStackStartMarkerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CppHeapStackStartMarkerTest::destroy(this as *mut CppHeapStackStartMarkerTest);
-    }
+    pub unsafe fn destroy(&self) { CppHeapStackStartMarkerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -492,15 +382,18 @@ pub static CPP_HEAP_STACK_START_MARKER_TEST_ISOLATE_USES_STACK_START_MARKER_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTestVtable {
-        destroy: CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CppHeapStackStartMarkerTestIsolateUsesStackStartMarkerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -510,156 +403,105 @@ pub struct CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTe
     pub base: CppHeapStackStartMarkerTest,
 }
 
+rt::derives!(CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest, base: CppHeapStackStartMarkerTest);
+
 impl CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let original_stack_start = platform::Stack::get_effective_stack_start().to_void_ptr() as *const rt::c_void;
+    pub unsafe fn test_body(&self) {
+        let original_stack_start = Stack::get_effective_stack_start().to_void_ptr();
         {
-            rt::object!(scope = StackStartScope::construct(rt::frame_address()));
-            let scoped_stack_start = platform::Stack::get_effective_stack_start().to_void_ptr() as *const rt::c_void;
+            rt::object!(scope = StackStartScope::construct(Ptr::new(rt::frame_address())));
+            let scoped_stack_start = Stack::get_effective_stack_start().to_void_ptr();
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_lt_void(
-                    &raw mut gtest_ar,
-                    c"scoped_stack_start".as_ptr(),
-                    c"original_stack_start".as_ptr(),
-                    &raw const scoped_stack_start,
-                    &raw const original_stack_start,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = cmp_helper_lt_void(c"scoped_stack_start".p(), c"original_stack_start".p(), scoped_stack_start.p(), original_stack_start.p()));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
+                            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
                             76,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             rt::scoped!(
                 CppHeapCreateParams,
-                params = CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)
+                params = CppHeapCreateParams::new(Ptr::to(&mut rt::scoped(VectorCustomSpaceBase::new()).0))
             );
-            rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(TestWithPlatform::platform(&raw const (*this).base.base), &raw const params));
+            rt::scoped!(unique_ptr<CppHeap, default_delete<CppHeap>>, cpp_heap = CppHeap::create(self.platform(), params.p()));
             let internal_heap = cpp_heap::CppHeap::from(cpp_heap.get());
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"scoped_stack_start".as_ptr(),
-                    c"internal_heap->stack()->stack_start()".as_ptr(),
-                    &raw const scoped_stack_start,
-                    &Stack::stack_start(cpp_heap::CppHeap::stack(internal_heap)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"scoped_stack_start".p(), c"internal_heap->stack()->stack_start()".p(), scoped_stack_start.p(), Ptr::to(&mut internal_heap.stack().stack_start())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
+                            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
                             81,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            IsolateWrapper::set_cpp_heap_for_next_isolate(unique_ptr::new_move(&raw mut cpp_heap));
+            IsolateWrapper::set_cpp_heap_for_next_isolate(unique_ptr::new_move(cpp_heap.p()));
             rt::object!(isolate_wrapper = IsolateWrapper::construct(CountersMode::NoCounters, true));
-            let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"scoped_stack_start".as_ptr(),
-                    c"i_isolate->heap()->stack().stack_start()".as_ptr(),
-                    &raw const scoped_stack_start,
-                    &Stack::stack_start(Heap::stack_mut(Isolate::heap_mut(i_isolate))),
+            let i_isolate = isolate_wrapper.i_isolate();
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"scoped_stack_start".p(), c"i_isolate->heap()->stack().stack_start()".p(), scoped_stack_start.p(), Ptr::to(&mut i_isolate.heap_mut().stack_mut().stack_start())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
+                        87,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                            87,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"original_stack_start".as_ptr(),
-                c"v8::base::Stack::GetEffectiveStackStart()".as_ptr(),
-                &raw const original_stack_start,
-                &platform::Stack::get_effective_stack_start(),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<rt::c_void>, StackSlot, ()>(c"original_stack_start".p(), c"v8::base::Stack::GetEffectiveStackStart()".p(), original_stack_start.p(), Ptr::to(&mut Stack::get_effective_stack_start())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(),
+                    89,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
 pub static CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_BY_CPP_HEAP_AND_ISOLATE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_cpp_heap_stack_start_marker_test_stack_start_scope_is_used_by_cpp_heap_and_isolate_test_test_info()
 {
-    *CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_BY_CPP_HEAP_AND_ISOLATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StackStartScopeIsUsedByCppHeapAndIsolate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 71), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".as_ptr(), 71), UniquePtrCppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest>::new_cpp_heap_stack_start_marker_test_stack_start_scope_is_used_by_cpp_heap_and_isolate_test())).0) as *mut TestFactoryBase)
+    *CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_BY_CPP_HEAP_AND_ISOLATE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"CppHeapStackStartMarkerTest".p(), rt::zeroed!(allocator<i8>))).0), c"StackStartScopeIsUsedByCppHeapAndIsolate".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 71)).0), get_type_id_cpp_heap_stack_start_marker_test(), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 71), SuiteApiResolver::<CppHeapStackStartMarkerTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc-js/cpp-heap-stack-start-marker-unittest.cc".p(), 71), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrCppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest>(TestFactoryImpl::<CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest>::new_cpp_heap_stack_start_marker_test_stack_start_scope_is_used_by_cpp_heap_and_isolate_test())).0).release().cast())
     };
 }
 
 impl CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        CppHeapStackStartMarkerTest::construct(this as *mut CppHeapStackStartMarkerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_BY_CPP_HEAP_AND_ISOLATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        CppHeapStackStartMarkerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_BY_CPP_HEAP_AND_ISOLATE_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CppHeapStackStartMarkerTest::destroy(this as *mut CppHeapStackStartMarkerTest);
-    }
+    pub unsafe fn destroy(&self) { CppHeapStackStartMarkerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -681,14 +523,17 @@ pub static CPP_HEAP_STACK_START_MARKER_TEST_STACK_START_SCOPE_IS_USED_BY_CPP_HEA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTestVtable {
-        destroy: CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: CppHeapStackStartMarkerTestStackStartScopeIsUsedByCppHeapAndIsolateTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -1,5 +1,7 @@
 // From third_party/google_benchmark_chrome/src/src/cycleclock.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // NOTE: only i386 and x86_64 have been well tested.
 // PPC, sparc, alpha, and ia64 are based on
 //    http://peter.kuscsik.com/wordpress/?p=14

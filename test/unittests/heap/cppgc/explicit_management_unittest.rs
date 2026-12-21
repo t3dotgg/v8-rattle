@@ -5,10 +5,8 @@
 // From test/unittests/heap/cppgc/explicit-management-unittest.cc
 
 use std::ptr;
-use crate::include::cppgc::heap;
 use crate::include::cppgc::allocation::{
-    AdditionalBytes, AllocationDispatcher, CanContainMixins, make_garbage_collected_allocation_handle,
-    make_garbage_collected_with_additional_bytes,
+    AdditionalBytes, make_garbage_collected, make_garbage_collected_with_additional_bytes,
 };
 use crate::include::cppgc::explicit_management::{free_unreferenced_object, resize};
 use crate::lib::memory::{
@@ -21,34 +19,28 @@ use crate::lib::memory::{
     UniquePtrExplicitManagementTestShrinkFreeListTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::base::macros::round_up;
-use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeListBlock};
+use crate::src::heap::cppgc_internal::free_list::FreeListBlock;
 use crate::src::heap::cppgc_internal::globals::{AccessMode, LARGE_OBJECT_SIZE_THRESHOLD};
 use crate::src::heap::cppgc_internal::heap::Heap;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage};
 use crate::src::heap::cppgc_internal::heap_space::NormalPageSpace;
 use crate::src::heap::cppgc_internal::object_allocator::ObjectAllocator;
-use crate::src::heap::cppgc_internal::page_memory::PageBackend;
-use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_explicit_management_test;
 use crate::test_::unittests::heap::cppgc::tests::TestWithHeap;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq_4, assert_true, expect_eq,
+    expect_eq_2, expect_false, expect_false_2, expect_false_4, expect_true, expect_true_2, expect_true_3,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -56,34 +48,34 @@ pub struct ExplicitManagementTest {
     pub base: TestWithHeap,
 }
 
+rt::derives!(ExplicitManagementTest, base: TestWithHeap);
+
 impl ExplicitManagementTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeap::construct(this as *mut TestWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeap::destroy(this as *mut TestWithHeap); }
+    pub unsafe fn destroy(&self) { TestWithHeap::destroy(self); }
 
     #[inline]
-    pub unsafe fn allocated_object_size(this: *const Self) -> usize {
-        let heap = Heap::from_mut(TestWithHeap::get_heap(this as *const TestWithHeap));
-        StatsCollector::notify_safe_point_for_testing(HeapBase::stats_collector(heap as *mut HeapBase));
-        StatsCollector::allocated_object_size(HeapBase::stats_collector(heap as *mut HeapBase))
+    pub unsafe fn allocated_object_size(&self) -> usize {
+        let heap = Heap::from_mut(self.get_heap());
+        heap.stats_collector().notify_safe_point_for_testing();
+        heap.stats_collector().allocated_object_size()
     }
 
     #[inline]
-    pub unsafe fn reset_linear_allocation_buffers(this: *const Self) {
-        ObjectAllocator::reset_linear_allocation_buffers(HeapBase::object_allocator(Heap::from_mut(
-            TestWithHeap::get_heap(this as *const TestWithHeap),
-        ) as *mut HeapBase));
+    pub unsafe fn reset_linear_allocation_buffers(&self) {
+        Heap::from_mut(self.get_heap()).object_allocator().reset_linear_allocation_buffers();
     }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) {
-        TestWithHeap::precise_gc(this as *mut TestWithHeap);
-        Test::tear_down(&raw mut (*(this as *mut TestWithHeap)).base.base);
+    pub unsafe fn tear_down(&self) {
+        self.precise_gc();
+        Test::tear_down(self);
     }
 }
 
@@ -103,15 +95,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_VTABLE: rt::Const<(rt::VTable<ExplicitManage
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ExplicitManagementTestVtable {
-            destroy: ExplicitManagementTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ExplicitManagementTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: ExplicitManagementTest::tear_down,
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -127,192 +122,91 @@ pub struct ExplicitManagementTestFreeRegularObjectToLABTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestFreeRegularObjectToLABTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestFreeRegularObjectToLABTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let o = make_garbage_collected_allocation_handle::<
-            DynamicallySized,
-            AllocationDispatcher<DynamicallySized, { CanContainMixins::No as i32 }>,
-            0,
-        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        let space = NormalPageSpace::from_mut(BasePage::space(BasePage::from_payload_mut(o as *mut rt::c_void)))
-            as *const NormalPageSpace;
-        let lab = NormalPageSpace::linear_allocation_buffer(space);
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header);
-        let needle = header as *mut u8;
+    pub unsafe fn test_body(&self) {
+        let o = make_garbage_collected::<DynamicallySized>(self.get_heap().get_allocation_handle());
+        let space = NormalPageSpace::from_mut(BasePage::from_payload_mut(o.cast()).space());
+        let lab = space.linear_allocation_buffer();
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        let size = header.allocated_size::<{ AccessMode::NonAtomic as u8 }>();
+        let needle = header.cast::<u8>();
         // Test checks freeing to LAB.
+        assert_eq_4!(
+            Ptr::to(&mut lab.start()),
+            Ptr::to(&mut header.object_end()),
+            c"lab.start()",
+            c"header.ObjectEnd()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            58
+        );
+        let lab_size_before_free = lab.size();
+        let allocated_size_before = self.allocated_object_size();
+        free_unreferenced_object(self.get_heap_handle(), o);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"lab.start()".as_ptr(),
-                c"header.ObjectEnd()".as_ptr(),
-                &(*lab).start(),
-                &HeapObjectHeader::object_end(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        let lab_size_before_free = (*lab).size();
-        let allocated_size_before =
-            ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, *mut u8>(
-                &raw mut gtest_ar,
-                c"lab.start()".as_ptr(),
-                c"reinterpret_cast<Address>(needle)".as_ptr(),
-                &(*lab).start(),
-                &{ needle },
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"lab.start()".p(), c"reinterpret_cast<Address>(needle)".p(), Ptr::to(&mut lab.start()), Ptr::to(&mut { needle })));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(),
                         62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"lab_size_before_free + size".as_ptr(),
-                c"lab.size()".as_ptr(),
-                &lab_size_before_free.wrapping_add(size),
-                &(*lab).size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        63,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut lab_size_before_free.wrapping_add(size)),
+            Ptr::to(&mut lab.size()),
+            usize,
+            usize,
+            c"lab_size_before_free + size",
+            c"lab.size()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            63
+        );
         // LAB is included in allocated object size, so no change is expected.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"allocated_size_before".as_ptr(),
-                c"AllocatedObjectSize()".as_ptr(),
-                &raw const allocated_size_before,
-                &ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        65,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
-                        NormalPageSpace::free_list(space),
-                        FreeListBlock { address: needle as *mut rt::c_void, size }
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        66,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"space.free_list().ContainsForTesting({needle, size})".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            allocated_size_before.p(),
+            Ptr::to(&mut self.allocated_object_size()),
+            usize,
+            usize,
+            c"allocated_size_before",
+            c"AllocatedObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            65
+        );
+        expect_false_2!(
+            space.free_list().contains_for_testing(FreeListBlock { address: needle.cast(), size }),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"space.free_list().ContainsForTesting({needle, size})",
+            66
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeRegularObjectToLAB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 49), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 49), UniquePtrExplicitManagementTestFreeRegularObjectToLABTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeRegularObjectToLABTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToLABTest>::new_explicit_management_test_free_regular_object_to_lab_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"FreeRegularObjectToLAB".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 49)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 49), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 49), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeRegularObjectToLABTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToLABTest>::new_explicit_management_test_free_regular_object_to_lab_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestFreeRegularObjectToLABTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_LAB_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_LAB_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -332,15 +226,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_LAB_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestFreeRegularObjectToLABTestVtable {
-        destroy: ExplicitManagementTestFreeRegularObjectToLABTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestFreeRegularObjectToLABTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestFreeRegularObjectToLABTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -350,166 +247,91 @@ pub struct ExplicitManagementTestFreeRegularObjectToFreeListTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestFreeRegularObjectToFreeListTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let o = make_garbage_collected_allocation_handle::<
-            DynamicallySized,
-            AllocationDispatcher<DynamicallySized, { CanContainMixins::No as i32 }>,
-            0,
-        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        let space = NormalPageSpace::from_mut(BasePage::space(BasePage::from_payload_mut(o as *mut rt::c_void)))
-            as *const NormalPageSpace;
-        let lab = NormalPageSpace::linear_allocation_buffer(space);
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header);
-        let needle = header as *mut u8;
+    pub unsafe fn test_body(&self) {
+        let o = make_garbage_collected::<DynamicallySized>(self.get_heap().get_allocation_handle());
+        let space = NormalPageSpace::from_mut(BasePage::from_payload_mut(o.cast()).space());
+        let lab = space.linear_allocation_buffer();
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        let size = header.allocated_size::<{ AccessMode::NonAtomic as u8 }>();
+        let needle = header.cast::<u8>();
         // Test checks freeing to free list.
-        ExplicitManagementTest::reset_linear_allocation_buffers(this as *const ExplicitManagementTest);
+        self.reset_linear_allocation_buffers();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"lab.start()".as_ptr(),
-                c"nullptr".as_ptr(),
-                &(*lab).start(),
-                &ptr::null_mut::<rt::c_void>(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_ptrrtcvoid(c"lab.start()".p(), c"nullptr".p(), Ptr::to(&mut lab.start()), Ptr::to(&mut Ptr::null())));
+            if !gtest_ar.to_bool() {
                 {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        79,
-                        AssertionResult::failure_message(&raw const gtest_ar),
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::FatalFailure,
+                            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(),
+                            79,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    AssertHelper::assign(t_2.live(), a);
+                    t_2.assign(t);
                 }
                 return;
             }
         }
-        let allocated_size_before =
-            ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
+        let allocated_size_before = self.allocated_object_size();
+        free_unreferenced_object(self.get_heap_handle(), o);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_ptr_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"lab.start()".as_ptr(),
-                c"nullptr".as_ptr(),
-                &(*lab).start(),
-                &ptr::null_mut::<rt::c_void>(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_ptrrtcvoid(c"lab.start()".p(), c"nullptr".p(), Ptr::to(&mut lab.start()), Ptr::to(&mut Ptr::null())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(),
                         82,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"allocated_size_before - size".as_ptr(),
-                c"AllocatedObjectSize()".as_ptr(),
-                &allocated_size_before.wrapping_sub(size),
-                &ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        83,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
-                        NormalPageSpace::free_list(space),
-                        FreeListBlock { address: needle as *mut rt::c_void, size }
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        84,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"space.free_list().ContainsForTesting({needle, size})".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut allocated_size_before.wrapping_sub(size)),
+            Ptr::to(&mut self.allocated_object_size()),
+            usize,
+            usize,
+            c"allocated_size_before - size",
+            c"AllocatedObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            83
+        );
+        expect_true_2!(
+            space.free_list().contains_for_testing(FreeListBlock { address: needle.cast(), size }),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"space.free_list().ContainsForTesting({needle, size})",
+            84
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_free_regular_object_to_free_list_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeRegularObjectToFreeList".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 69)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 69), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 69), UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToFreeListTest>::new_explicit_management_test_free_regular_object_to_free_list_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"FreeRegularObjectToFreeList".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 69)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 69), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 69), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeRegularObjectToFreeListTest>(TestFactoryImpl::<ExplicitManagementTestFreeRegularObjectToFreeListTest>::new_explicit_management_test_free_regular_object_to_free_list_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestFreeRegularObjectToFreeListTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -530,15 +352,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_REGULAR_OBJECT_TO_FREE_LIST_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestFreeRegularObjectToFreeListTestVtable {
-        destroy: ExplicitManagementTestFreeRegularObjectToFreeListTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestFreeRegularObjectToFreeListTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestFreeRegularObjectToFreeListTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -548,178 +373,69 @@ pub struct ExplicitManagementTestFreeLargeObjectTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestFreeLargeObjectTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestFreeLargeObjectTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let o = make_garbage_collected_with_additional_bytes::<DynamicallySized>(
-            heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            self.get_heap().get_allocation_handle(),
             AdditionalBytes::new(LARGE_OBJECT_SIZE_THRESHOLD as u32),
         );
-        let page = BasePage::from_payload_mut(o as *mut rt::c_void) as *const BasePage;
-        let heap = BasePage::heap(page);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BasePage::is_large(page)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        93,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"page->is_large()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let needle = o as *const u8;
-        let size = LargePage::payload_size(LargePage::from(page));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(PageBackend::lookup(
-                        HeapBase::page_backend_mut(heap),
-                        needle
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        96,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"heap.page_backend()->Lookup(needle)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let allocated_size_before =
-            ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(PageBackend::lookup(
-                        HeapBase::page_backend_mut(heap),
-                        needle
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        99,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"heap.page_backend()->Lookup(needle)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"allocated_size_before - size".as_ptr(),
-                c"AllocatedObjectSize()".as_ptr(),
-                &allocated_size_before.wrapping_sub(size),
-                &ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        100,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let page = BasePage::from_payload_mut(o.cast());
+        let heap = page.heap();
+        assert_true!(
+            page.is_large(),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"page->is_large()",
+            93
+        );
+        let needle = o.cast::<u8>();
+        let size = LargePage::from(page).payload_size();
+        expect_true_3!(
+            heap.page_backend_mut().lookup(needle),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"heap.page_backend()->Lookup(needle)",
+            96
+        );
+        let allocated_size_before = self.allocated_object_size();
+        free_unreferenced_object(self.get_heap_handle(), o);
+        expect_false_4!(
+            heap.page_backend_mut().lookup(needle),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"heap.page_backend()->Lookup(needle)",
+            99
+        );
+        expect_eq_2!(
+            Ptr::to(&mut allocated_size_before.wrapping_sub(size)),
+            Ptr::to(&mut self.allocated_object_size()),
+            usize,
+            usize,
+            c"allocated_size_before - size",
+            c"AllocatedObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            100
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_free_large_object_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeLargeObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 87)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 87), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 87), UniquePtrExplicitManagementTestFreeLargeObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeLargeObjectTest>(TestFactoryImpl::<ExplicitManagementTestFreeLargeObjectTest>::new_explicit_management_test_free_large_object_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"FreeLargeObject".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 87)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 87), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 87), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeLargeObjectTest>(TestFactoryImpl::<ExplicitManagementTestFreeLargeObjectTest>::new_explicit_management_test_free_large_object_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestFreeLargeObjectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -739,15 +455,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_LARGE_OBJECT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestFreeLargeObjectTestVtable {
-        destroy: ExplicitManagementTestFreeLargeObjectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestFreeLargeObjectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestFreeLargeObjectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -757,97 +476,61 @@ pub struct ExplicitManagementTestFreeBailsOutDuringGCTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestFreeBailsOutDuringGCTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestFreeBailsOutDuringGCTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let snapshot_before = ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        let o = make_garbage_collected_allocation_handle::<
-            DynamicallySized,
-            AllocationDispatcher<DynamicallySized, { CanContainMixins::No as i32 }>,
-            0,
-        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        let heap = BasePage::heap(BasePage::from_payload_mut(o as *mut rt::c_void));
-        HeapBase::set_in_atomic_pause_for_testing(heap, true);
-        let allocated_size_before =
-            ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
-        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"allocated_size_before".as_ptr(),
-                c"AllocatedObjectSize()".as_ptr(),
-                &raw const allocated_size_before,
-                &ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        111,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        HeapBase::set_in_atomic_pause_for_testing(heap, false);
-        ExplicitManagementTest::reset_linear_allocation_buffers(this as *const ExplicitManagementTest);
-        free_unreferenced_object(TestWithHeap::get_heap_handle(&raw const (*this).base.base), o);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"snapshot_before".as_ptr(),
-                c"AllocatedObjectSize()".as_ptr(),
-                &raw const snapshot_before,
-                &ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        115,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let snapshot_before = self.allocated_object_size();
+        let o = make_garbage_collected::<DynamicallySized>(self.get_heap().get_allocation_handle());
+        let heap = BasePage::from_payload_mut(o.cast()).heap();
+        heap.set_in_atomic_pause_for_testing(true);
+        let allocated_size_before = self.allocated_object_size();
+        free_unreferenced_object(self.get_heap_handle(), o);
+        expect_eq!(
+            allocated_size_before.p(),
+            Ptr::to(&mut self.allocated_object_size()),
+            usize,
+            usize,
+            c"allocated_size_before",
+            c"AllocatedObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            111
+        );
+        heap.set_in_atomic_pause_for_testing(false);
+        self.reset_linear_allocation_buffers();
+        free_unreferenced_object(self.get_heap_handle(), o);
+        expect_eq_2!(
+            snapshot_before.p(),
+            Ptr::to(&mut self.allocated_object_size()),
+            usize,
+            usize,
+            c"snapshot_before",
+            c"AllocatedObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            115
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_free_bails_out_during_gc_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreeBailsOutDuringGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 103), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 103), UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestFreeBailsOutDuringGCTest>::new_explicit_management_test_free_bails_out_during_gc_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"FreeBailsOutDuringGC".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 103)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 103), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 103), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestFreeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestFreeBailsOutDuringGCTest>::new_explicit_management_test_free_bails_out_during_gc_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestFreeBailsOutDuringGCTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -867,15 +550,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_FREE_BAILS_OUT_DURING_GC_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestFreeBailsOutDuringGCTestVtable {
-        destroy: ExplicitManagementTestFreeBailsOutDuringGCTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestFreeBailsOutDuringGCTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestFreeBailsOutDuringGCTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -885,293 +571,101 @@ pub struct ExplicitManagementTestGrowAtLABTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestGrowAtLABTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestGrowAtLABTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let o = make_garbage_collected_allocation_handle::<
-            DynamicallySized,
-            AllocationDispatcher<DynamicallySized, { CanContainMixins::No as i32 }>,
-            0,
-        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        122,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"!header.IsLargeObject()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let o = make_garbage_collected::<DynamicallySized>(self.get_heap().get_allocation_handle());
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        assert_true!(
+            !header.is_large_object::<{ AccessMode::NonAtomic as u8 }>(),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"!header.IsLargeObject()",
+            122
+        );
         let first_delta: usize = 8;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(first_delta as u32))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        125,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(kFirstDelta))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of::<DynamicallySized>() + 8),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        127,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            resize(o, AdditionalBytes::new(first_delta as u32)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(kFirstDelta))",
+            125
+        );
+        expect_eq!(
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + 8)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            127
+        );
         let second_delta: usize = 9;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(
-                        o,
-                        AdditionalBytes::new(second_delta as u32)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        129,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(kSecondDelta))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of::<DynamicallySized>() + 9),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        131,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            resize(o, AdditionalBytes::new(second_delta as u32)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(kSecondDelta))",
+            129
+        );
+        expect_eq!(
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + 9)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            131
+        );
         // Second round didn't actually grow object because alignment restrictions
         // already forced it to be large enough on the first Grow().
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)".as_ptr(),
-                c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)".as_ptr(),
-                &round_up::<8>(size_of::<DynamicallySized>() + 8),
-                &round_up::<8>(size_of::<DynamicallySized>() + 9),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        135,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + 8)),
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + 9)),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o + kFirstDelta)",
+            c"RoundUp<kAllocationGranularity>(size_of_o + kSecondDelta)",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            135
+        );
         let third_delta: usize = 16;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(third_delta as u32))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        137,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(kThirdDelta))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o + kThirdDelta)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of::<DynamicallySized>() + 16),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            resize(o, AdditionalBytes::new(third_delta as u32)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(kThirdDelta))",
+            137
+        );
+        expect_eq_2!(
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + 16)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o + kThirdDelta)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            139
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_grow_at_lab_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowAtLAB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 118)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 118), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 118), UniquePtrExplicitManagementTestGrowAtLABTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowAtLABTest>::new_explicit_management_test_grow_at_lab_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"GrowAtLAB".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 118)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 118), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 118), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowAtLABTest>::new_explicit_management_test_grow_at_lab_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestGrowAtLABTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1191,15 +685,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_AT_LAB_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestGrowAtLABTestVtable {
-        destroy: ExplicitManagementTestGrowAtLABTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestGrowAtLABTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestGrowAtLABTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1209,112 +706,46 @@ pub struct ExplicitManagementTestGrowPastLargeObjectThresholdTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestGrowPastLargeObjectThresholdTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestGrowPastLargeObjectThresholdTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let o = make_garbage_collected_allocation_handle::<
-            DynamicallySized,
-            AllocationDispatcher<DynamicallySized, { CanContainMixins::No as i32 }>,
-            0,
-        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        146,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"!header.IsLargeObject()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(
-                        o,
-                        AdditionalBytes::new(LARGE_OBJECT_SIZE_THRESHOLD as u32)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        147,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(kLargeObjectSizeThreshold))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let o = make_garbage_collected::<DynamicallySized>(self.get_heap().get_allocation_handle());
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        assert_true!(
+            !header.is_large_object::<{ AccessMode::NonAtomic as u8 }>(),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"!header.IsLargeObject()",
+            146
+        );
+        expect_false_2!(
+            resize(o, AdditionalBytes::new(LARGE_OBJECT_SIZE_THRESHOLD as u32)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(kLargeObjectSizeThreshold))",
+            147
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_grow_past_large_object_threshold_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowPastLargeObjectThreshold".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 142)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 142), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 142), UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest>(TestFactoryImpl::<ExplicitManagementTestGrowPastLargeObjectThresholdTest>::new_explicit_management_test_grow_past_large_object_threshold_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"GrowPastLargeObjectThreshold".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 142)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 142), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 142), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowPastLargeObjectThresholdTest>(TestFactoryImpl::<ExplicitManagementTestGrowPastLargeObjectThresholdTest>::new_explicit_management_test_grow_past_large_object_threshold_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestGrowPastLargeObjectThresholdTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1335,15 +766,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_PAST_LARGE_OBJECT_THRESHOLD_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestGrowPastLargeObjectThresholdTestVtable {
-        destroy: ExplicitManagementTestGrowPastLargeObjectThresholdTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestGrowPastLargeObjectThresholdTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestGrowPastLargeObjectThresholdTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1353,198 +787,73 @@ pub struct ExplicitManagementTestGrowShrinkAtLABTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestGrowShrinkAtLABTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestGrowShrinkAtLABTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let o = make_garbage_collected_allocation_handle::<
-            DynamicallySized,
-            AllocationDispatcher<DynamicallySized, { CanContainMixins::No as i32 }>,
-            0,
-        >(heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)));
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        154,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"!header.IsLargeObject()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let o = make_garbage_collected::<DynamicallySized>(self.get_heap().get_allocation_handle());
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        assert_true!(
+            !header.is_large_object::<{ AccessMode::NonAtomic as u8 }>(),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"!header.IsLargeObject()",
+            154
+        );
         let size_of_o: usize = size_of::<DynamicallySized>();
         let delta: usize = 27;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(delta as u32))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        157,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(kDelta))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o + kDelta)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of::<DynamicallySized>() + 27),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        160,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(0))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of_o),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            resize(o, AdditionalBytes::new(delta as u32)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(kDelta))",
+            157
+        );
+        expect_eq!(
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + 27)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o + kDelta)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            159
+        );
+        expect_true!(
+            resize(o, AdditionalBytes::new(0)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(0))",
+            160
+        );
+        expect_eq_2!(
+            Ptr::to(&mut round_up::<8>(size_of_o)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            161
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_grow_shrink_at_lab_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GrowShrinkAtLAB".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 150), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 150), UniquePtrExplicitManagementTestGrowShrinkAtLABTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowShrinkAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowShrinkAtLABTest>::new_explicit_management_test_grow_shrink_at_lab_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"GrowShrinkAtLAB".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 150)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 150), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 150), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestGrowShrinkAtLABTest>(TestFactoryImpl::<ExplicitManagementTestGrowShrinkAtLABTest>::new_explicit_management_test_grow_shrink_at_lab_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestGrowShrinkAtLABTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1564,15 +873,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_GROW_SHRINK_AT_LAB_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestGrowShrinkAtLABTestVtable {
-        destroy: ExplicitManagementTestGrowShrinkAtLABTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestGrowShrinkAtLABTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestGrowShrinkAtLABTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1582,173 +894,71 @@ pub struct ExplicitManagementTestShrinkFreeListTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestShrinkFreeListTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestShrinkFreeListTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let o = make_garbage_collected_with_additional_bytes::<DynamicallySized>(
-            heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            self.get_heap().get_allocation_handle(),
             AdditionalBytes::new(ObjectAllocator::SMALLEST_SPACE_SIZE as u32),
         );
-        let space = NormalPageSpace::from_mut(BasePage::space(BasePage::from_payload_mut(o as *mut rt::c_void)))
-            as *const NormalPageSpace;
+        let space = NormalPageSpace::from_mut(BasePage::from_payload_mut(o.cast()).space());
         // Force returning to free list by removing the LAB.
-        ExplicitManagementTest::reset_linear_allocation_buffers(this as *const ExplicitManagementTest);
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        172,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"!header.IsLargeObject()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        self.reset_linear_allocation_buffers();
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        assert_true!(
+            !header.is_large_object::<{ AccessMode::NonAtomic as u8 }>(),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"!header.IsLargeObject()",
+            172
+        );
         let size_of_o: usize = size_of::<DynamicallySized>();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        174,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(0))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>(size_of_o)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of_o),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        175,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
-                        NormalPageSpace::free_list(space),
-                        FreeListBlock {
-                            address: HeapObjectHeader::object_end(header) as *mut rt::c_void,
-                            size: ObjectAllocator::SMALLEST_SPACE_SIZE
-                        }
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        177,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"space.free_list().ContainsForTesting( {header.ObjectEnd(), ObjectAllocator::kSmallestSpaceSize})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            resize(o, AdditionalBytes::new(0)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(0))",
+            174
+        );
+        expect_eq!(
+            Ptr::to(&mut round_up::<8>(size_of_o)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>(size_of_o)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            175
+        );
+        expect_true_2!(
+            space.free_list().contains_for_testing(FreeListBlock {
+                address: header.object_end().cast(),
+                size: ObjectAllocator::SMALLEST_SPACE_SIZE
+            }),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"space.free_list().ContainsForTesting( {header.ObjectEnd(), ObjectAllocator::kSmallestSpaceSize})",
+            177
+        );
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_shrink_free_list_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkFreeList".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 164)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 164), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 164), UniquePtrExplicitManagementTestShrinkFreeListTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestShrinkFreeListTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListTest>::new_explicit_management_test_shrink_free_list_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"ShrinkFreeList".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 164)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 164), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 164), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestShrinkFreeListTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListTest>::new_explicit_management_test_shrink_free_list_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestShrinkFreeListTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1768,15 +978,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestShrinkFreeListTestVtable {
-        destroy: ExplicitManagementTestShrinkFreeListTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestShrinkFreeListTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestShrinkFreeListTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1786,177 +999,65 @@ pub struct ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let o = make_garbage_collected_with_additional_bytes::<DynamicallySized>(
-            heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            self.get_heap().get_allocation_handle(),
             AdditionalBytes::new((ObjectAllocator::SMALLEST_SPACE_SIZE - 1) as u32),
         );
-        let space = NormalPageSpace::from_mut(BasePage::space(BasePage::from_payload_mut(o as *mut rt::c_void)))
-            as *const NormalPageSpace;
+        let space = NormalPageSpace::from_mut(BasePage::from_payload_mut(o.cast()).space());
         // Force returning to free list by removing the LAB.
-        ExplicitManagementTest::reset_linear_allocation_buffers(this as *const ExplicitManagementTest);
-        let header = HeapObjectHeader::from_object_mut(o as *mut rt::c_void);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!HeapObjectHeader::is_large_object::<
-                        { AccessMode::NonAtomic as u8 },
-                    >(header)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        188,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"!header.IsLargeObject()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        self.reset_linear_allocation_buffers();
+        let header = HeapObjectHeader::from_object_mut(o.cast());
+        assert_true!(
+            !header.is_large_object::<{ AccessMode::NonAtomic as u8 }>(),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"!header.IsLargeObject()",
+            188
+        );
         let size_of_o: usize = size_of::<DynamicallySized>();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        190,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(0))".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RoundUp<kAllocationGranularity>( size_of_o + ObjectAllocator::kSmallestSpaceSize - 1)".as_ptr(),
-                c"header.ObjectSize()".as_ptr(),
-                &round_up::<8>(size_of::<DynamicallySized>() + ObjectAllocator::SMALLEST_SPACE_SIZE - 1),
-                &HeapObjectHeader::object_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        193,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(FreeList::contains_for_testing(
-                        NormalPageSpace::free_list(space),
-                        FreeListBlock {
-                            address: HeapObjectHeader::object_start(header).add(round_up::<8>(size_of_o))
-                                as *mut rt::c_void,
-                            size: ObjectAllocator::SMALLEST_SPACE_SIZE - 1
-                        }
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        196,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"space.free_list().ContainsForTesting( {header.ObjectStart() + RoundUp<kAllocationGranularity>(size_of_o), ObjectAllocator::kSmallestSpaceSize - 1})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            resize(o, AdditionalBytes::new(0)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(0))",
+            190
+        );
+        expect_eq!(
+            Ptr::to(&mut round_up::<8>(size_of::<DynamicallySized>() + ObjectAllocator::SMALLEST_SPACE_SIZE - 1)),
+            Ptr::to(&mut header.object_size::<{ AccessMode::NonAtomic as u8 }>()),
+            usize,
+            usize,
+            c"RoundUp<kAllocationGranularity>( size_of_o + ObjectAllocator::kSmallestSpaceSize - 1)",
+            c"header.ObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            193
+        );
+        expect_false_2!(space.free_list().contains_for_testing(FreeListBlock { address: header.object_start().add(round_up::<8>(size_of_o)).cast(), size: ObjectAllocator::SMALLEST_SPACE_SIZE - 1 }), c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc", c"space.free_list().ContainsForTesting( {header.ObjectStart() + RoundUp<kAllocationGranularity>(size_of_o), ObjectAllocator::kSmallestSpaceSize - 1})", 196);
     }
 }
 
 pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_shrink_free_list_bailout_avoid_fragmentation_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ShrinkFreeListBailoutAvoidFragmentation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 180)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 180), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 180), UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>::new_explicit_management_test_shrink_free_list_bailout_avoid_fragmentation_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"ShrinkFreeListBailoutAvoidFragmentation".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 180)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 180), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 180), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>(TestFactoryImpl::<ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest>::new_explicit_management_test_shrink_free_list_bailout_avoid_fragmentation_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1978,15 +1079,18 @@ pub static EXPLICIT_MANAGEMENT_TEST_SHRINK_FREE_LIST_BAILOUT_AVOID_FRAGMENTATION
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTestVtable {
-        destroy: ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestShrinkFreeListBailoutAvoidFragmentationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1996,140 +1100,64 @@ pub struct ExplicitManagementTestResizeBailsOutDuringGCTest {
     pub base: ExplicitManagementTest,
 }
 
+rt::derives!(ExplicitManagementTestResizeBailsOutDuringGCTest, base: ExplicitManagementTest);
+
 impl ExplicitManagementTestResizeBailsOutDuringGCTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let o = make_garbage_collected_with_additional_bytes::<DynamicallySized>(
-            heap::Heap::get_allocation_handle(TestWithHeap::get_heap(&raw const (*this).base.base)),
+            self.get_heap().get_allocation_handle(),
             AdditionalBytes::new((ObjectAllocator::SMALLEST_SPACE_SIZE - 1) as u32),
         );
-        let heap = BasePage::heap(BasePage::from_payload_mut(o as *mut rt::c_void));
-        HeapBase::set_in_atomic_pause_for_testing(heap, true);
-        let allocated_size_before =
-            ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest);
+        let heap = BasePage::from_payload_mut(o.cast()).heap();
+        heap.set_in_atomic_pause_for_testing(true);
+        let allocated_size_before = self.allocated_object_size();
         // Grow:
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(
-                        o,
-                        AdditionalBytes::new(ObjectAllocator::SMALLEST_SPACE_SIZE as u32)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        208,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(ObjectAllocator::kSmallestSpaceSize))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            resize(o, AdditionalBytes::new(ObjectAllocator::SMALLEST_SPACE_SIZE as u32)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(ObjectAllocator::kSmallestSpaceSize))",
+            208
+        );
         // Shrink:
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(resize(o, AdditionalBytes::new(0))),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc"),
-                        210,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"subtle::Resize(*o, AdditionalBytes(0))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"allocated_size_before".as_ptr(),
-                c"AllocatedObjectSize()".as_ptr(),
-                &raw const allocated_size_before,
-                &ExplicitManagementTest::allocated_object_size(this as *const ExplicitManagementTest),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
-                        211,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        HeapBase::set_in_atomic_pause_for_testing(heap, false);
+        expect_false!(
+            resize(o, AdditionalBytes::new(0)),
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            c"subtle::Resize(*o, AdditionalBytes(0))",
+            210
+        );
+        expect_eq!(
+            allocated_size_before.p(),
+            Ptr::to(&mut self.allocated_object_size()),
+            usize,
+            usize,
+            c"allocated_size_before",
+            c"AllocatedObjectSize()",
+            c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc",
+            211
+        );
+        heap.set_in_atomic_pause_for_testing(false);
     }
 }
 
-pub static EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_explicit_management_test_resize_bails_out_during_gc_test_test_info() {
-    *EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ResizeBailsOutDuringGC".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 199)).0, get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 199), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(), 199), UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest::release(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestResizeBailsOutDuringGCTest>::new_explicit_management_test_resize_bails_out_during_gc_test())).0) as *mut TestFactoryBase)
+    *EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ExplicitManagementTest".p(), rt::zeroed!(allocator<i8>))).0), c"ResizeBailsOutDuringGC".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 199)).0), get_type_id_explicit_management_test(), SuiteApiResolver::<ExplicitManagementTest>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 199), SuiteApiResolver::<ExplicitManagementTest>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".p(), 199), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrExplicitManagementTestResizeBailsOutDuringGCTest>(TestFactoryImpl::<ExplicitManagementTestResizeBailsOutDuringGCTest>::new_explicit_management_test_resize_bails_out_during_gc_test())).0).release().cast())
     };
 }
 
 impl ExplicitManagementTestResizeBailsOutDuringGCTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ExplicitManagementTest::construct(this as *mut ExplicitManagementTest);
-        *(this as *mut *const rt::Table) = rt::table!(EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ExplicitManagementTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ExplicitManagementTest::destroy(this as *mut ExplicitManagementTest); }
+    pub unsafe fn destroy(&self) { ExplicitManagementTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2149,14 +1177,17 @@ pub static EXPLICIT_MANAGEMENT_TEST_RESIZE_BAILS_OUT_DURING_GC_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ExplicitManagementTestResizeBailsOutDuringGCTestVtable {
-        destroy: ExplicitManagementTestResizeBailsOutDuringGCTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ExplicitManagementTestResizeBailsOutDuringGCTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { ExplicitManagementTest::tear_down(p0 as *mut ExplicitManagementTest) },
-        test_body: ExplicitManagementTestResizeBailsOutDuringGCTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut ExplicitManagementTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -9,9 +9,15 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::lib::unordered_set::UnorderedSetIsize;
+use crate::lib::unordered_set::{UnorderedSetIsize, UnorderedSetU32};
+use rt::{Place as _, Ptr, Text as _};
 
 impl rt::Destroy for UnorderedSetIsize {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetIsize) { UnorderedSetIsize::destroy(this) }
+    unsafe fn destroy(this: *mut UnorderedSetIsize) { UnorderedSetIsize::destroy(&*this) }
+}
+
+impl rt::Destroy for UnorderedSetU32 {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut UnorderedSetU32) { UnorderedSetU32::destroy(&*this) }
 }

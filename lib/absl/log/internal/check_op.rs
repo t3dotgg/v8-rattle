@@ -21,18 +21,18 @@
 //
 // From third_party/abseil-cpp/absl/log/internal/check_op.h
 
-use std::ptr;
 use crate::imports::{construct_with_exprtext, for_var2, new_string};
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::ostringstream;
 use crate::src::base::logging::Shl;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Convert a Status or a StatusOr to its underlying status value.
 ///
 /// (This implementation does not require a dep on absl::Status to work.)
 #[inline]
-pub unsafe fn as_status(s: *const Status) -> *const Status { s }
+pub unsafe fn as_status(s: Ptr<Status>) -> Ptr<Status> { s }
 
 /// A helper class for formatting `expr (V1 vs. V2)` in a `CHECK_XX` statement.
 /// See `make_check_op_string` for sample usage.
@@ -44,71 +44,73 @@ pub struct CheckOpMessageBuilder {
 
 impl CheckOpMessageBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ostringstream::destroy(&raw mut (*this).stream); }
+    pub unsafe fn destroy(&self) { self.stream.destroy(); }
 
     /// For inserting the first variable.
     #[inline]
-    pub unsafe fn for_var1(this: *mut Self) -> *mut ostream { &raw mut (*this).stream as *mut ostream }
+    pub unsafe fn for_var1(&self) -> Ptr<ostream> { self.stream.p().cast() }
 }
 
 impl rt::Destroy for CheckOpMessageBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CheckOpMessageBuilder) { CheckOpMessageBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut CheckOpMessageBuilder) { CheckOpMessageBuilder::destroy(&*this) }
 }
 
 /// This formats a value for a failing `CHECK_XX` statement.  Ordinarily, it uses
 /// the definition for `operator<<`, with a few special cases below.
 #[inline]
-pub unsafe fn make_check_op_value_string<T: Copy>(os: *mut ostream, v: T)
+pub unsafe fn make_check_op_value_string<T: Copy>(os: Ptr<ostream>, v: T)
 where
     ostream: Shl<T>,
 {
-    <ostream as Shl<T>>::shl(os, v);
+    <ostream as Shl<T>>::shl(&os, v);
 }
 
 /// Build the error message string.  Specify no inlining for code size.
 #[inline(never)]
-pub unsafe fn make_check_op_string<T1: Copy, T2: Copy>(v1: T1, v2: T2, exprtext: *const i8) -> *const i8
+pub unsafe fn make_check_op_string<T1: Copy, T2: Copy>(v1: T1, v2: T2, exprtext: Ptr<i8>) -> Ptr<i8>
 where
     ostream: Shl<T1> + Shl<T2>,
 {
-    rt::object!(CheckOpMessageBuilder, comb = construct_with_exprtext(exprtext));
-    make_check_op_value_string(CheckOpMessageBuilder::for_var1(comb), v1);
-    make_check_op_value_string(for_var2(comb), v2);
-    new_string(comb)
+    rt::local!(comb, CheckOpMessageBuilder);
+    construct_with_exprtext(comb.raw(), exprtext.raw());
+    let _comb = rt::guard(comb);
+    make_check_op_value_string(comb.for_var1(), v1);
+    make_check_op_value_string(Ptr::new(for_var2(comb.raw())), v2);
+    Ptr::new(new_string(comb.raw()))
 }
 
 #[inline(always)]
-pub unsafe fn check_eq_impl(v1: i32, v2: i32, exprtext: *const i8) -> *const i8 {
-    check_eq_impl_v1_i32(&raw const v1, &raw const v2, exprtext)
+pub unsafe fn check_eq_impl(v1: i32, v2: i32, exprtext: Ptr<i8>) -> Ptr<i8> {
+    check_eq_impl_v1_i32(v1.p(), v2.p(), exprtext)
 }
 
 #[inline(always)]
-pub unsafe fn check_eq_impl_v1_i32(v1: *const i32, v2: *const i32, exprtext: *const i8) -> *const i8 {
-    if *v1 == *v2 { ptr::null() } else { make_check_op_string(*v1 as isize, *v2 as isize, exprtext) }
+pub unsafe fn check_eq_impl_v1_i32(v1: Ptr<i32>, v2: Ptr<i32>, exprtext: Ptr<i8>) -> Ptr<i8> {
+    if *v1 == *v2 { Ptr::null() } else { make_check_op_string(*v1 as isize, *v2 as isize, exprtext) }
 }
 
 #[inline(always)]
-pub unsafe fn check_eq_impl_v1_usize(v1: *const usize, v2: *const i32, exprtext: *const i8) -> *const i8 {
-    if *v1 == *v2 as usize { ptr::null() } else { make_check_op_string(*v1, *v2 as isize, exprtext) }
+pub unsafe fn check_eq_impl_v1_usize(v1: Ptr<usize>, v2: Ptr<i32>, exprtext: Ptr<i8>) -> Ptr<i8> {
+    if *v1 == *v2 as usize { Ptr::null() } else { make_check_op_string(*v1, *v2 as isize, exprtext) }
 }
 
 #[inline(always)]
-pub unsafe fn check_eq_impl_usize(v1: *const usize, v2: *const usize, exprtext: *const i8) -> *const i8 {
-    if *v1 == *v2 { ptr::null() } else { make_check_op_string(*v1, *v2, exprtext) }
+pub unsafe fn check_eq_impl_usize(v1: Ptr<usize>, v2: Ptr<usize>, exprtext: Ptr<i8>) -> Ptr<i8> {
+    if *v1 == *v2 { Ptr::null() } else { make_check_op_string(*v1, *v2, exprtext) }
 }
 
 #[inline(always)]
-pub unsafe fn check_ge_impl(v1: *const usize, v2: *const usize, exprtext: *const i8) -> *const i8 {
-    if *v1 >= *v2 { ptr::null() } else { make_check_op_string(*v1, *v2, exprtext) }
+pub unsafe fn check_ge_impl(v1: Ptr<usize>, v2: Ptr<usize>, exprtext: Ptr<i8>) -> Ptr<i8> {
+    if *v1 >= *v2 { Ptr::null() } else { make_check_op_string(*v1, *v2, exprtext) }
 }
 
 #[inline(always)]
-pub unsafe fn check_gt_impl(v1: i32, v2: i32, exprtext: *const i8) -> *const i8 {
-    check_gt_impl_i32(&raw const v1, &raw const v2, exprtext)
+pub unsafe fn check_gt_impl(v1: i32, v2: i32, exprtext: Ptr<i8>) -> Ptr<i8> {
+    check_gt_impl_i32(v1.p(), v2.p(), exprtext)
 }
 
 #[inline(always)]
-pub unsafe fn check_gt_impl_i32(v1: *const i32, v2: *const i32, exprtext: *const i8) -> *const i8 {
-    if *v1 > *v2 { ptr::null() } else { make_check_op_string(*v1 as isize, *v2 as isize, exprtext) }
+pub unsafe fn check_gt_impl_i32(v1: Ptr<i32>, v2: Ptr<i32>, exprtext: Ptr<i8>) -> Ptr<i8> {
+    if *v1 > *v2 { Ptr::null() } else { make_check_op_string(*v1 as isize, *v2 as isize, exprtext) }
 }

@@ -5,50 +5,40 @@
 //
 // From src/objects/call-site-info-inl.h, src/objects/call-site-info.cc, src/objects/call-site-info.h
 
-use std::ptr;
 use crate::include::v8_message::Message;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::span::span;
 use crate::lib::string_view::string_view;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_5, BitField};
-use crate::src::base::logging::{check, unreachable};
+use crate::src::base::logging::{check, cmp_lt_impl, unreachable, v8_fatal};
 use crate::src::base::strings::snprintf;
-use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
+use crate::src::base::strong_alias::AllowAllocation;
 use crate::src::base::vector::array_vector;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::common::globals::{ACQUIRE_LOAD, AllocationType, ShouldThrow, WhereToStart};
 use crate::src::debug::debug_wasm_objects::get_wasm_function_debug_name;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::messages::MessageLocation;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
+use crate::src::handles::handles::{DirectHandle, DirectHandleCode, Handle, Handle_2, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::bytecode_array::{BytecodeArray, BytecodeWrapper};
-use crate::src::objects::casting::{CastTraitsImpl, cast, checked_cast};
+use crate::src::objects::casting::{CastTraitsImpl, CastTraitsImplUnion, cast, checked_cast};
 use crate::src::objects::code::{Code, CodeWrapper};
-use crate::src::objects::contexts::Context;
-use crate::src::objects::descriptor_array::DescriptorArray;
-use crate::src::objects::dictionary::{
-    Dictionary, GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape,
-};
+use crate::src::objects::dictionary::{GlobalDictionary, GlobalDictionaryShape, NameDictionary, NameDictionaryShape};
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray};
 use crate::src::objects::function_kind::is_class_initializer_function;
-use crate::src::objects::hash_table::{BaseShape, HashTable, HashTableBase};
+use crate::src::objects::hash_table::{BaseShape, HashTable};
 use crate::src::objects::heap_object::{
     AllocationWitness, HeapObject, is_accessor_pair, is_bytecode_wrapper, is_code_wrapper, is_js_function_heap_object,
     is_js_global_object_heap_object, is_js_global_proxy, is_js_object_heap_object, is_js_proxy_heap_object, is_script,
     is_script_heap_object, is_string, is_symbol, is_symbol_heap_object, is_wasm_object_heap_object,
 };
-use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalObject, JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, LookupIteratorState, PropertyKey};
-use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{
     CastTraitsBytecodeArray, CastTraitsCode, Object, WriteBarrierMode, is_access_check_needed_heap_object,
@@ -61,18 +51,18 @@ use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
 use crate::src::objects::script::{OffsetFlag, Script, ScriptPositionInfo, ScriptType};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{ConsString, FlatStringReader, String};
+use crate::src::objects::string::{FlatStringReader, String};
 use crate::src::objects::struct_::{AccessorPair, Struct};
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::src::objects::union::{JSAny, JSPrototype, Union, Union3};
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::src::sandbox::check::sbxcheck_lt;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::trusted_pointer::TrustedPointerMember;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::wasm::wasm_module::{get_source_position, get_wasm_function_offset};
-use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject, WasmTrustedInstanceData};
+use crate::src::wasm::wasm_objects::{WasmInstanceObject, WasmModuleObject};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_bytecode_array_heap_object, src::objects::heap_object::is_code_heap_object};
 
@@ -87,46 +77,40 @@ pub struct CallSiteInfo {
     pub flags: SmiBitFieldMember<CallSiteInfoFlags>,
 }
 
+rt::derives!(CallSiteInfo, base: Struct);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallSiteInfoFlags {
     pub base: BitFieldGroup<CallSiteInfoFlags, u32>,
 }
 
+rt::derives!(CallSiteInfoFlags, base: BitFieldGroup<CallSiteInfoFlags, u32>);
+
 impl CallSiteInfoFlags {
     #[inline]
-    pub unsafe fn is_wasm(self) -> bool {
-        self.base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_wasm(self) -> bool { self.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
-    pub unsafe fn is_strict(self) -> bool {
-        self.base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_strict(self) -> bool { self.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
-    pub unsafe fn is_constructor(self) -> bool {
-        self.base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_constructor(self) -> bool { self.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
-    pub unsafe fn is_async(self) -> bool {
-        self.base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_async(self) -> bool { self.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
-    pub unsafe fn is_builtin(self) -> bool {
-        self.base.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_builtin(self) -> bool { self.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
     pub unsafe fn is_source_position_computed(self) -> bool {
-        self.base.get::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, 0, 0>()
+        self.get::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_is_source_position_computed(self, value: bool) -> Self {
-        self.base.with::<_, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value)
+        self.with::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_5 }, 0, 0>(value)
     }
 }
 
@@ -175,171 +159,124 @@ impl CallSiteInfo {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn is_wasm(this: *const Self) -> bool { Self::flags(this).is_wasm() }
+    pub unsafe fn is_wasm(&self) -> bool { self.flags().is_wasm() }
 
     #[inline]
-    pub unsafe fn is_builtin(this: *const Self) -> bool { Self::flags(this).is_builtin() }
+    pub unsafe fn is_builtin(&self) -> bool { self.flags().is_builtin() }
 
     #[inline]
-    pub unsafe fn is_strict(this: *const Self) -> bool { Self::flags(this).is_strict() }
+    pub unsafe fn is_strict(&self) -> bool { self.flags().is_strict() }
 
     #[inline]
-    pub unsafe fn is_constructor(this: *const Self) -> bool { Self::flags(this).is_constructor() }
+    pub unsafe fn is_constructor(&self) -> bool { self.flags().is_constructor() }
 
     #[inline]
-    pub unsafe fn is_async(this: *const Self) -> bool { Self::flags(this).is_async() }
+    pub unsafe fn is_async(&self) -> bool { self.flags().is_async() }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         receiver_or_instance: TaggedUnion<JSAny, TaggedObject>,
         function: TaggedUnion<Union<JSFunction, Smi>, TaggedObject>,
         code_object: TaggedUnion<Union3<Code, BytecodeArray, Undefined>>,
         code_offset_or_source_position: i32,
         flags: i32,
     ) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).call_site_info_map());
-        TrustedPointerMember::<Union<Code, BytecodeArray>>::construct_with_maybe_value(
-            &raw mut (*this).code_object,
-            witness,
-            code_object,
-        );
-        TaggedMember::construct_with_witness(&raw mut (*this).receiver_or_instance, witness, receiver_or_instance);
-        TaggedMember::construct_with_witness(&raw mut (*this).function, witness, function);
-        <TaggedMember<Smi>>::construct_from_smi(
-            &raw mut (*this).code_offset_or_source_position,
-            Smi::from_int(code_offset_or_source_position),
-        );
-        SmiBitFieldMember::construct(&raw mut (*this).flags, CallSiteInfoFlags::new(flags as u32));
+        Struct::construct(self, witness.roots().call_site_info_map());
+        self.code_object.construct_with_maybe_value(witness, code_object);
+        self.receiver_or_instance.construct_with_witness(witness, receiver_or_instance);
+        self.function.construct_with_witness(witness, function);
+        self.code_offset_or_source_position.construct_from_smi(Smi::from_int(code_offset_or_source_position));
+        self.flags.construct(CallSiteInfoFlags::new(flags as u32));
     }
 
     #[inline]
-    pub unsafe fn code_object(this: *const Self, isolate: IsolateForSandbox) -> TaggedHeapObject {
+    pub unsafe fn code_object(&self, isolate: IsolateForSandbox) -> TaggedHeapObject {
         // The field can contain either a Code or a BytecodeArray, so we need to use
         // the kUnknownTrustedPointerTag. Since we can then no longer rely on the
         // type-checking mechanism of trusted pointers we need to perform manual type
         // checks afterwards.
-        let object = TrustedPointerMember::<Union<Code, BytecodeArray>>::acquire_load_maybe_empty(
-            &raw const (*this).code_object,
-            isolate,
-        );
+        let object = self.code_object.acquire_load_maybe_empty(isolate);
         checked_cast::<
             Union<Code, BytecodeArray>,
-            _,
+            Object,
             _,
             TaggedUnion<Union<Code, BytecodeArray>>,
+            CastTraitsImplUnion<Union<Code, BytecodeArray>>,
+            (),
+            (),
+            _,
             CastTraitsImpl<Code>,
             CastTraitsCode,
             (),
             CastTraitsImpl<BytecodeArray>,
             CastTraitsBytecodeArray,
             (),
-            _,
         >(object)
         .base
     }
 
     #[inline]
-    pub unsafe fn receiver_or_instance(this: *const Self) -> TaggedUnion<JSAny, TaggedObject> {
-        (*this).receiver_or_instance.load_3()
+    pub unsafe fn receiver_or_instance(&self) -> TaggedUnion<JSAny, TaggedObject> { self.receiver_or_instance.load_3() }
+
+    #[inline]
+    pub unsafe fn function(&self) -> TaggedUnion<Union<JSFunction, Smi>, TaggedObject> { self.function.load_3() }
+
+    #[inline]
+    pub unsafe fn code_offset_or_source_position(&self) -> i32 {
+        self.code_offset_or_source_position.load_smi().value()
     }
 
     #[inline]
-    pub unsafe fn function(this: *const Self) -> TaggedUnion<Union<JSFunction, Smi>, TaggedObject> {
-        (*this).function.load_3()
+    pub unsafe fn set_code_offset_or_source_position(&self, value: i32, mode: WriteBarrierMode) {
+        self.code_offset_or_source_position.store_smi(self.base.base.p(), Smi::from_int(value), mode);
     }
 
     #[inline]
-    pub unsafe fn code_offset_or_source_position(this: *const Self) -> i32 {
-        (*this).code_offset_or_source_position.load_smi().value()
-    }
+    pub unsafe fn flags(&self) -> CallSiteInfoFlags { self.flags.load() }
 
     #[inline]
-    pub unsafe fn set_code_offset_or_source_position(this: *mut Self, value: i32, mode: WriteBarrierMode) {
-        <TaggedMember<Smi>>::store_smi(
-            &raw mut (*this).code_offset_or_source_position,
-            &raw mut (*this).base.base,
-            Smi::from_int(value),
-            mode,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> CallSiteInfoFlags { (*this).flags.load() }
-
-    #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: CallSiteInfoFlags) {
-        SmiBitFieldMember::<CallSiteInfoFlags>::store(&raw mut (*this).flags, value);
-    }
+    pub unsafe fn set_flags(&self, value: CallSiteInfoFlags) { self.flags.store(value); }
 
     pub unsafe fn construct_from_raw_data(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         frames: DirectHandle<FixedArray>,
         index: i32,
     ) -> DirectHandle<Self> {
         let base_index = index.wrapping_mul(CallSiteInfoFields::Count as i32);
-        let receiver = DirectHandle::<Object>::with_object_object(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                base_index.wrapping_add(CallSiteInfoFields::Receiver as i32) as u32,
-            ),
+        let receiver = DirectHandle::<Object, Handle<Object>>::with_object_object(
+            frames.get(base_index.wrapping_add(CallSiteInfoFields::Receiver as i32) as u32),
             isolate,
         );
-        let function = DirectHandle::<Object>::with_object_object(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                base_index.wrapping_add(CallSiteInfoFields::Function as i32) as u32,
-            ),
+        let function = DirectHandle::<Object, Handle<Object>>::with_object_object(
+            frames.get(base_index.wrapping_add(CallSiteInfoFields::Function as i32) as u32),
             isolate,
         );
-        let code_obj = DirectHandle::<Object>::with_object_object(
-            <TaggedArrayBase<FixedArray, Object>>::get(
-                frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                (base_index + CallSiteInfoFields::Code as i32) as u32,
-            ),
+        let code_obj = DirectHandle::<Object, Handle<Object>>::with_object_object(
+            frames.get((base_index + CallSiteInfoFields::Code as i32) as u32),
             isolate,
         );
-        let resolved_code: DirectHandle<Union3<Code, BytecodeArray, Undefined>> =
-            if is_code_wrapper(code_obj.deref_object()) {
-                DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_code(handle::<Code, Tagged<Code>>(
-                    CodeWrapper::code(
-                        cast::<CodeWrapper, Object, _, DirectHandle<CodeWrapper>>(code_obj).arrow().arrow().arrow(),
-                        IsolateForSandbox::new(isolate),
-                    ),
-                    isolate,
-                ))
-            } else if is_bytecode_wrapper(code_obj.deref_object()) {
-                DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_bytecode_array(handle::<
-                    BytecodeArray,
-                    Tagged<BytecodeArray>,
-                >(
-                    BytecodeWrapper::bytecode(
-                        cast::<BytecodeWrapper, Object, _, DirectHandle<BytecodeWrapper>>(code_obj)
-                            .arrow()
-                            .arrow()
-                            .arrow(),
-                        IsolateForSandbox::new(isolate),
-                    ),
-                    isolate,
-                ))
-            } else if is_undefined_object(code_obj.deref_object()) {
-                DirectHandle::<Union3<Code, BytecodeArray, Undefined>>::from_handle_undefined(
-                    FactoryBase::<Factory>::undefined_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>),
-                )
-            } else {
-                unreachable!()
-            };
-        let offset = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-            frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            base_index.wrapping_add(CallSiteInfoFields::Offset as i32) as u32,
-        ));
-        let flags = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-            frames.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            base_index.wrapping_add(CallSiteInfoFields::Flags as i32) as u32,
-        ));
-        DirectHandle::from_handle(Factory::new_call_site_info(
-            Isolate::factory(isolate),
+        let resolved_code: DirectHandleCode = if is_code_wrapper(code_obj.deref_object()) {
+            DirectHandleCode::from_handle_code(handle(
+                cast::<CodeWrapper, Object, _, DirectHandle<CodeWrapper>>(code_obj)
+                    .code(IsolateForSandbox::from_isolate(isolate)),
+                isolate,
+            ))
+        } else if is_bytecode_wrapper(code_obj.deref_object()) {
+            DirectHandleCode::from_handle_bytecode_array(handle(
+                cast::<BytecodeWrapper, Object, _, DirectHandle<BytecodeWrapper>>(code_obj)
+                    .bytecode(IsolateForSandbox::from_isolate(isolate)),
+                isolate,
+            ))
+        } else if is_undefined_object(code_obj.deref_object()) {
+            DirectHandleCode::from_handle_undefined(isolate.factory().undefined_value())
+        } else {
+            unreachable!()
+        };
+        let offset = Smi::to_int(frames.get(base_index.wrapping_add(CallSiteInfoFields::Offset as i32) as u32));
+        let flags = Smi::to_int(frames.get(base_index.wrapping_add(CallSiteInfoFields::Flags as i32) as u32));
+        DirectHandle::from_handle(isolate.factory().new_call_site_info(
             cast::<JSAny, Object, _, _>(receiver),
             cast::<Union<Smi, JSFunction>, Object, _, _>(function),
             resolved_code,
@@ -352,148 +289,123 @@ impl CallSiteInfo {
     /// (optimized/baseline frames that were not Summarize'd at capture time)
     /// into a fully-resolved raw array where every entry corresponds to one
     /// logical JS frame.  Non-deferred entries are copied as-is.
-    pub unsafe fn expand_deferred_frames(isolate: *mut Isolate, raw_data: Handle<FixedArray>) -> Handle<FixedArray> {
-        let entry_count = (*SafeHeapObjectSize::value_move(&mut FixedArrayBase::length(
-            raw_data.arrow().arrow() as *const FixedArrayBase
-        )) / CallSiteInfoFields::Count as u32) as i32;
+    pub unsafe fn expand_deferred_frames(
+        isolate: Ptr<Isolate>,
+        raw_data: Handle_2<FixedArray>,
+    ) -> Handle_2<FixedArray> {
+        let entry_count = (*Ptr::to(&mut raw_data.length()).value_move() / CallSiteInfoFields::Count as u32) as i32;
         // Resolve deferred baseline frames in-place (PC offset → bytecode offset).
         for i in 0..entry_count {
             let base = i.wrapping_mul(CallSiteInfoFields::Count as i32);
-            let flags = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                raw_data.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                base.wrapping_add(CallSiteInfoFields::Flags as i32) as u32,
-            ));
+            let flags = Smi::to_int(raw_data.get(base.wrapping_add(CallSiteInfoFields::Flags as i32) as u32));
             if (flags & CallSiteInfoFlag::IsDeferredBaselineFrame as i32) as u32 != 0 {
                 // Resolve the bytecode offset from the raw PC offset.
-                let code_obj = <TaggedArrayBase<FixedArray, Object>>::get(
-                    raw_data.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    (base + CallSiteInfoFields::Code as i32) as u32,
-                );
+                let code_obj = raw_data.get((base + CallSiteInfoFields::Code as i32) as u32);
                 check!(is_code_wrapper(code_obj), c"IsCodeWrapper(code_obj)");
-                let code = CodeWrapper::code(
-                    cast::<CodeWrapper, Object, _, Tagged<CodeWrapper>>(code_obj).arrow(),
-                    IsolateForSandbox::new(isolate),
-                );
-                let pc_offset = Smi::to_uint(<TaggedArrayBase<FixedArray, Object>>::get(
-                    raw_data.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    base.wrapping_add(CallSiteInfoFields::Offset as i32) as u32,
-                ));
+                let code = cast::<CodeWrapper, Object, _, Tagged<CodeWrapper>>(code_obj)
+                    .code(IsolateForSandbox::from_isolate(isolate));
+                let pc_offset = Smi::to_uint(raw_data.get(base.wrapping_add(CallSiteInfoFields::Offset as i32) as u32));
                 // pc_offset is not trusted, make sure it matches the code.
-                sbxcheck_lt!(pc_offset, Code::instruction_size(code.arrow()), c"pc_offset < code->instruction_size()");
-                let bytecode_array = Code::get_baseline_bytecode_array(code.arrow());
-                let bytecode_offset = Code::get_bytecode_offset_for_baseline_pc(
-                    code.arrow(),
-                    Code::instruction_start(code.arrow()).wrapping_add(pc_offset as usize),
+                let _cmp = cmp_lt_impl(pc_offset, code.instruction_size());
+                rt::check!(_cmp, v8_fatal, c"pc_offset < code->instruction_size()");
+                let bytecode_array = code.get_baseline_bytecode_array();
+                let bytecode_offset = code.get_bytecode_offset_for_baseline_pc(
+                    code.instruction_start().wrapping_add(pc_offset as usize),
                     bytecode_array,
                 );
-                <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    raw_data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                raw_data.set_value(
                     (base + CallSiteInfoFields::Code as i32) as u32,
-                    TaggedObject::from_tagged_impl(BytecodeArray::wrapper(bytecode_array.arrow()).base.base),
+                    TaggedObject::from_tagged_impl(bytecode_array.wrapper().base.base),
                     DEFAULT_MODE,
                 );
-                <TaggedArrayBase<FixedArray, Object>>::set(
-                    raw_data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                    base.wrapping_add(CallSiteInfoFields::Offset as i32) as u32,
-                    Smi::from_int(bytecode_offset),
-                );
+                raw_data
+                    .set(base.wrapping_add(CallSiteInfoFields::Offset as i32) as u32, Smi::from_int(bytecode_offset));
                 // Strip deferred flags.
                 let clean_flags = flags & !Self::DEFERRED_FLAGS_MASK;
-                <TaggedArrayBase<FixedArray, Object>>::set(
-                    raw_data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                    base.wrapping_add(CallSiteInfoFields::Flags as i32) as u32,
-                    Smi::from_int(clean_flags),
-                );
+                raw_data.set(base.wrapping_add(CallSiteInfoFields::Flags as i32) as u32, Smi::from_int(clean_flags));
             }
         }
         raw_data
     }
 
-    pub unsafe fn is_promise_all(this: *const Self) -> bool {
-        if !Self::is_async(this) {
+    pub unsafe fn is_promise_all(&self) -> bool {
+        if !self.is_async() {
             return false;
         }
-        let fun = cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(this));
-        fun.base
-            .base
-            .eq(Context::promise_all(JSFunction::native_context(fun.arrow()).arrow() as *const Context).base.base)
+        let fun = cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(self.function());
+        fun.base.base.eq(fun.native_context().promise_all().base.base)
     }
 
-    pub unsafe fn is_promise_all_settled(this: *const Self) -> bool {
-        if !Self::is_async(this) {
+    pub unsafe fn is_promise_all_settled(&self) -> bool {
+        if !self.is_async() {
             return false;
         }
-        let fun = cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(this));
-        fun.base.base.eq(
-            Context::promise_all_settled(JSFunction::native_context(fun.arrow()).arrow() as *const Context).base.base,
-        )
+        let fun = cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(self.function());
+        fun.base.base.eq(fun.native_context().promise_all_settled().base.base)
     }
 
-    pub unsafe fn is_promise_any(this: *const Self) -> bool {
-        if !Self::is_async(this) {
+    pub unsafe fn is_promise_any(&self) -> bool {
+        if !self.is_async() {
             return false;
         }
-        let fun = cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(this));
-        fun.base
-            .base
-            .eq(Context::promise_any(JSFunction::native_context(fun.arrow()).arrow() as *const Context).base.base)
+        let fun = cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(self.function());
+        fun.base.base.eq(fun.native_context().promise_any().base.base)
     }
 
-    pub unsafe fn is_native(this: *const Self) -> bool {
-        if Self::is_builtin(this) {
+    pub unsafe fn is_native(&self) -> bool {
+        if self.is_builtin() {
             return true;
         }
-        let mut script = Self::get_script(this);
+        let script = self.get_script();
         if script.to_bool() {
-            return matches!(Script::type_((*optional::value_mut(&raw mut script)).arrow()), ScriptType::Native);
+            return matches!(script.value_mut().type_(), ScriptType::Native);
         }
         false
     }
 
-    pub unsafe fn is_eval(this: *const Self) -> bool {
-        let mut script = Self::get_script(this);
+    pub unsafe fn is_eval(&self) -> bool {
+        let script = self.get_script();
         if script.to_bool() {
-            return Script::has_eval_origin((*optional::value_mut(&raw mut script)).arrow());
+            return script.value_mut().has_eval_origin();
         }
         false
     }
 
-    pub unsafe fn is_user_java_script(this: *const Self) -> bool {
-        if Self::is_wasm(this) {
+    pub unsafe fn is_user_java_script(&self) -> bool {
+        if self.is_wasm() {
             return false;
         }
-        if Self::is_builtin(this) {
+        if self.is_builtin() {
             return false;
         }
-        SharedFunctionInfo::is_user_java_script(Self::get_shared_function_info(this).arrow())
+        self.get_shared_function_info().is_user_java_script()
     }
 
-    pub unsafe fn is_method_call(this: *const Self) -> bool {
-        if Self::is_wasm(this) {
+    pub unsafe fn is_method_call(&self) -> bool {
+        if self.is_wasm() {
             return false;
         }
-        if Self::is_builtin(this) {
+        if self.is_builtin() {
             return false;
         }
-        !Self::is_toplevel(this) && !Self::is_constructor(this)
+        !self.is_toplevel() && !self.is_constructor()
     }
 
-    pub unsafe fn is_toplevel(this: *const Self) -> bool {
-        is_js_global_proxy(Self::receiver_or_instance(this).base)
-            || is_null_or_undefined(Self::receiver_or_instance(this).base)
+    pub unsafe fn is_toplevel(&self) -> bool {
+        is_js_global_proxy(self.receiver_or_instance().base) || is_null_or_undefined(self.receiver_or_instance().base)
     }
 
     pub unsafe fn get_line_number(info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
+        if info.is_wasm() {
             return 1;
         }
-        let mut script = DirectHandle::<Script>::new();
-        if Self::get_script_with_isolate(isolate, info).to_handle(&raw mut script) {
+        let mut script = <DirectHandle<Script>>::new();
+        if Self::get_script_with_isolate(isolate, info).to_handle(script.p()) {
             let position = Self::get_source_position(info);
             let mut line_number = Script::get_line_number_script(script, position).wrapping_add(1);
-            if Script::has_source_url_comment(script.arrow().arrow().arrow()) {
-                line_number = line_number.wrapping_sub(Script::line_offset(script.arrow().arrow().arrow()));
+            if script.has_source_url_comment() {
+                line_number = line_number.wrapping_sub(script.line_offset());
             }
             return line_number;
         }
@@ -503,18 +415,16 @@ impl CallSiteInfo {
     pub unsafe fn get_column_number(callsite_info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
         let position = Self::get_source_position(callsite_info);
-        if Self::is_wasm(callsite_info.arrow().arrow().arrow()) {
+        if callsite_info.is_wasm() {
             return position.wrapping_add(1);
         }
-        let mut script = DirectHandle::<Script>::new();
-        if Self::get_script_with_isolate(isolate, callsite_info).to_handle(&raw mut script) {
+        let mut script = <DirectHandle<Script>>::new();
+        if Self::get_script_with_isolate(isolate, callsite_info).to_handle(script.p()) {
             let mut position_info = ScriptPositionInfo::new();
-            Script::get_position_info_script(script, position, &raw mut position_info, OffsetFlag::WithOffset);
+            Script::get_position_info_script(script, position, position_info.p(), OffsetFlag::WithOffset);
             let mut column_number = position_info.column.wrapping_add(1);
-            if Script::has_source_url_comment(script.arrow().arrow().arrow())
-                && position_info.line == Script::line_offset(script.arrow().arrow().arrow())
-            {
-                column_number = column_number.wrapping_sub(Script::column_offset(script.arrow().arrow().arrow()));
+            if script.has_source_url_comment() && position_info.line == script.line_offset() {
+                column_number = column_number.wrapping_sub(script.column_offset());
             }
             return column_number;
         }
@@ -523,183 +433,164 @@ impl CallSiteInfo {
 
     pub unsafe fn get_enclosing_line_number(info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
+        if info.is_wasm() {
             return 1;
         }
-        let mut script = DirectHandle::<Script>::new();
-        if !Self::get_script_with_isolate(isolate, info).to_handle(&raw mut script) {
+        let mut script = <DirectHandle<Script>>::new();
+        if !Self::get_script_with_isolate(isolate, info).to_handle(script.p()) {
             return Message::NO_LINE_NUMBER_INFO;
         }
-        let position = SharedFunctionInfo::function_token_position(
-            Self::get_shared_function_info(info.arrow().arrow().arrow()).arrow(),
-        );
+        let position = info.get_shared_function_info().function_token_position();
         Script::get_line_number_script(script, position).wrapping_add(1)
     }
 
     pub unsafe fn get_enclosing_column_number(info: DirectHandle<Self>) -> i32 {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
+        if info.is_wasm() {
             // TODO(clemensb): This can load the wrong module via in-sandbox corruption.
-            let module = WasmTrustedInstanceData::module(
-                WasmInstanceObject::trusted_data(
-                    Self::get_wasm_instance(info.arrow().arrow().arrow()).arrow(),
-                    IsolateForSandbox::new(isolate),
-                )
-                .arrow(),
-            );
-            let func_index = Self::get_wasm_function_index(info.arrow().arrow().arrow());
+            let module = info.get_wasm_instance().trusted_data(IsolateForSandbox::from_isolate(isolate)).module();
+            let func_index = info.get_wasm_function_index();
             return get_wasm_function_offset(module, func_index);
         }
-        let mut script = DirectHandle::<Script>::new();
-        if !Self::get_script_with_isolate(isolate, info).to_handle(&raw mut script) {
+        let mut script = <DirectHandle<Script>>::new();
+        if !Self::get_script_with_isolate(isolate, info).to_handle(script.p()) {
             return Message::NO_COLUMN_INFO;
         }
-        let position = SharedFunctionInfo::function_token_position(
-            Self::get_shared_function_info(info.arrow().arrow().arrow()).arrow(),
-        );
+        let position = info.get_shared_function_info().function_token_position();
         Script::get_column_number_script(script, position).wrapping_add(1)
     }
 
-    pub unsafe fn get_script_id(this: *const Self) -> i32 {
-        let mut script = Self::get_script(this);
+    pub unsafe fn get_script_id(&self) -> i32 {
+        let script = self.get_script();
         if script.to_bool() {
-            return Script::id((*optional::value_mut(&raw mut script)).arrow());
+            return script.value_mut().id();
         }
         Message::NO_SCRIPT_ID_INFO
     }
 
-    pub unsafe fn get_script_name(this: *const Self) -> TaggedObject {
-        let mut script = Self::get_script(this);
+    pub unsafe fn get_script_name(&self) -> TaggedObject {
+        let script = self.get_script();
         if script.to_bool() {
-            return Script::name((*optional::value_mut(&raw mut script)).arrow());
+            return script.value_mut().name();
         }
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(Isolate::Current()).null_value().base.base.base)
     }
 
-    pub unsafe fn get_script_name_or_source_url(this: *const Self) -> TaggedObject {
-        let mut script = Self::get_script(this);
+    pub unsafe fn get_script_name_or_source_url(&self) -> TaggedObject {
+        let script = self.get_script();
         if script.to_bool() {
-            return Script::get_name_or_source_url((*optional::value_mut(&raw mut script)).arrow());
+            return script.value_mut().get_name_or_source_url();
         }
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(Isolate::Current()).null_value().base.base.base)
     }
 
-    pub unsafe fn get_script_source(this: *const Self) -> TaggedObject {
-        let mut script = Self::get_script(this);
+    pub unsafe fn get_script_source(&self) -> TaggedObject {
+        let script = self.get_script();
         if script.to_bool() {
-            if Script::has_valid_source((*optional::value_mut(&raw mut script)).arrow()) {
-                return TaggedObject::from_tagged_impl(
-                    Script::source((*optional::value_mut(&raw mut script)).arrow()).base.base,
-                );
+            if script.value_mut().has_valid_source() {
+                return TaggedObject::from_tagged_impl(script.value_mut().source().base.base);
             }
         }
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(Isolate::Current()).null_value().base.base.base)
     }
 
-    pub unsafe fn get_script_source_mapping_url(this: *const Self) -> TaggedObject {
-        let mut script = Self::get_script(this);
+    pub unsafe fn get_script_source_mapping_url(&self) -> TaggedObject {
+        let script = self.get_script();
         if script.to_bool() {
-            return Script::source_mapping_url((*optional::value_mut(&raw mut script)).arrow());
+            return script.value_mut().source_mapping_url();
         }
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(Isolate::Current()).null_value().base.base.base)
     }
 
     pub unsafe fn get_script_hash(info: DirectHandle<Self>) -> DirectHandle<String> {
-        let mut script = DirectHandle::<Script>::new();
+        let mut script = <DirectHandle<Script>>::new();
         let isolate = Isolate::Current();
-        if !Self::get_script_with_isolate(isolate, info).to_handle(&raw mut script) {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+        if !Self::get_script_with_isolate(isolate, info).to_handle(script.p()) {
+            return DirectHandle::from_handle_internalized_string(isolate.factory().empty_string());
         }
-        if Script::has_valid_source(script.arrow().arrow().arrow()) {
+        if script.has_valid_source() {
             return Script::get_script_hash(isolate, script, /* forceForInspector: */ false);
         }
-        DirectHandle::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ))
+        DirectHandle::from_handle_internalized_string(isolate.factory().empty_string())
     }
 }
 
 pub unsafe fn append_eval_origin(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     script: DirectHandle<Script>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
-    let source_url = DirectHandle::<Object>::with_object_object(
-        Script::get_name_or_source_url(script.arrow().arrow().arrow()),
-        isolate,
-    );
+    let source_url =
+        DirectHandle::<Object, Handle<Object>>::with_object_object(script.get_name_or_source_url(), isolate);
     if is_string(source_url.deref_object()) {
-        IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(source_url));
+        builder.append_string_string(cast::<String, Object, _, _>(source_url));
         return;
     }
     let mut current_script = script;
     let mut nesting: i32 = 0;
-    while !IncrementalStringBuilder::has_overflowed(builder) {
-        IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b"eval at \0"));
-        if !Script::has_eval_from_shared(current_script.arrow().arrow().arrow()) {
-            IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+    while !builder.has_overflowed() {
+        builder.append_c_string_literal::<9, 9>(Ptr::new(rt::literal(b"eval at \0")));
+        if !current_script.has_eval_from_shared() {
+            builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
             break;
         }
-        let eval_shared =
-            DirectHandle::with_object(Script::eval_from_shared(current_script.arrow().arrow().arrow()), isolate);
-        let eval_name =
-            DirectHandle::from_handle(SharedFunctionInfo::debug_name(isolate, eval_shared, AllowAllocation::new(true)));
-        if String::length(eval_name.arrow().arrow().arrow()) != 0 {
-            IncrementalStringBuilder::append_string_string(builder, eval_name);
+        let eval_shared = <DirectHandle<SharedFunctionInfo>>::with_object(current_script.eval_from_shared(), isolate);
+        let eval_name = <DirectHandle<String>>::from_handle(SharedFunctionInfo::debug_name(
+            isolate,
+            eval_shared,
+            AllowAllocation::new(true),
+        ));
+        if eval_name.length() != 0 {
+            builder.append_string_string(eval_name);
         } else {
-            IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+            builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
         }
-        if !is_script_heap_object(SharedFunctionInfo::script(eval_shared.arrow().arrow().arrow())) {
+        if !is_script_heap_object(eval_shared.script()) {
             break;
         }
-        let eval_script = DirectHandle::with_object(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                eval_shared.arrow().arrow().arrow(),
-            )),
+        let eval_script = <DirectHandle<Script>>::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(eval_shared.script()),
             isolate,
         );
-        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b" (\0"));
+        builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b" (\0")));
         nesting = nesting.wrapping_add(1);
-        if Script::has_eval_origin(eval_script.arrow().arrow().arrow()) {
+        if eval_script.has_eval_origin() {
             // Eval script originated from another eval.
-            let eval_source_url = DirectHandle::<Object>::with_object_object(
-                Script::get_name_or_source_url(eval_script.arrow().arrow().arrow()),
+            let eval_source_url = DirectHandle::<Object, Handle<Object>>::with_object_object(
+                eval_script.get_name_or_source_url(),
                 isolate,
             );
             if is_string(eval_source_url.deref_object()) {
-                IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(eval_source_url));
+                builder.append_string_string(cast::<String, Object, _, _>(eval_source_url));
                 break;
             }
             current_script = eval_script;
             continue;
         }
         // eval script originated from "real" source.
-        let eval_script_name =
-            DirectHandle::<Object>::with_object_object(Script::name(eval_script.arrow().arrow().arrow()), isolate);
+        let eval_script_name = DirectHandle::<Object, Handle<Object>>::with_object_object(eval_script.name(), isolate);
         if is_string(eval_script_name.deref_object()) {
-            IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(eval_script_name));
+            builder.append_string_string(cast::<String, Object, _, _>(eval_script_name));
             let mut info = ScriptPositionInfo::new();
             if Script::get_position_info_script(
                 eval_script,
                 Script::get_eval_position(isolate, current_script),
-                &raw mut info,
+                info.p(),
                 OffsetFlag::NoOffset,
             ) {
-                IncrementalStringBuilder::append_character(builder, b':');
-                IncrementalStringBuilder::append_int(builder, info.line.wrapping_add(1));
-                IncrementalStringBuilder::append_character(builder, b':');
-                IncrementalStringBuilder::append_int(builder, info.column.wrapping_add(1));
+                builder.append_character(b':');
+                builder.append_int(info.line.wrapping_add(1));
+                builder.append_character(b':');
+                builder.append_int(info.column.wrapping_add(1));
             }
         } else {
-            IncrementalStringBuilder::append_c_string_literal::<15, _>(builder, rt::literal(b"unknown source\0"));
+            builder.append_c_string_literal::<15, 15>(Ptr::new(rt::literal(b"unknown source\0")));
         }
         break;
     }
     let mut i: i32 = 0;
-    while i < nesting && !IncrementalStringBuilder::has_overflowed(builder) {
-        IncrementalStringBuilder::append_character(builder, b')');
+    while i < nesting && !builder.has_overflowed() {
+        builder.append_character(b')');
         i += 1;
     }
 }
@@ -707,144 +598,114 @@ pub unsafe fn append_eval_origin(
 impl CallSiteInfo {
     pub unsafe fn get_eval_origin(info: DirectHandle<Self>) -> MaybeDirectHandle<PrimitiveHeapObject> {
         let isolate = Isolate::Current();
-        let mut script = DirectHandle::<Script>::new();
-        if !Self::get_script_with_isolate(isolate, info).to_handle(&raw mut script)
-            || !Script::has_eval_origin(script.arrow().arrow().arrow())
-        {
-            return MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ));
+        let mut script = <DirectHandle<Script>>::new();
+        if !Self::get_script_with_isolate(isolate, info).to_handle(script.p()) || !script.has_eval_origin() {
+            return MaybeDirectHandle::from_handle::<Undefined, _>(isolate.factory().undefined_value());
         }
-        let source_url = DirectHandle::<Object>::with_object_object(
-            Script::get_name_or_source_url(script.arrow().arrow().arrow()),
-            isolate,
-        );
+        let source_url =
+            DirectHandle::<Object, Handle<Object>>::with_object_object(script.get_name_or_source_url(), isolate);
         if is_string(source_url.deref_object()) {
             return MaybeDirectHandle::from_direct_handle_string(cast::<String, Object, _, _>(source_url));
         }
         rt::local!(builder = IncrementalStringBuilder::construct(isolate));
         append_eval_origin(isolate, script, builder);
-        MaybeDirectHandle::from_maybe_direct_handle(IncrementalStringBuilder::finish(
-            builder,
-            ShouldThrow::ThrowOnError,
-        ))
+        MaybeDirectHandle::from_maybe_direct_handle(builder.finish(ShouldThrow::ThrowOnError))
     }
 
     pub unsafe fn get_function_name(info: DirectHandle<Self>) -> DirectHandle<PrimitiveHeapObject> {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
-            let module_object = DirectHandle::with_object(
-                WasmInstanceObject::module_object(Self::get_wasm_instance(info.arrow().arrow().arrow()).arrow()),
-                isolate,
-            );
-            let func_index = Self::get_wasm_function_index(info.arrow().arrow().arrow());
-            let mut name = DirectHandle::<String>::new();
-            if WasmModuleObject::get_function_name_or_null(isolate, module_object, func_index).to_handle(&raw mut name)
-            {
+        if info.is_wasm() {
+            let module_object =
+                <DirectHandle<WasmModuleObject>>::with_object(info.get_wasm_instance().module_object(), isolate);
+            let func_index = info.get_wasm_function_index();
+            let mut name = <DirectHandle<String>>::new();
+            if WasmModuleObject::get_function_name_or_null(isolate, module_object, func_index).to_handle(name.p()) {
                 return DirectHandle::from_direct_handle(name);
             }
-            return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ));
+            return DirectHandle::from_handle_null(isolate.factory().null_value());
         }
-        if Self::is_builtin(info.arrow().arrow().arrow()) {
-            let builtin = Builtins::FromInt(
-                cast::<Smi, Union<JSFunction, Smi>, _, TaggedSmi>(Self::function(info.arrow().arrow().arrow())).value(),
+        if info.is_builtin() {
+            let builtin = Builtins::FromInt(cast::<Smi, Union<JSFunction, Smi>, _, TaggedSmi>(info.function()).value());
+            return DirectHandle::from_handle_string(
+                isolate.factory().new_string_from_ascii_checked(
+                    Builtins::NameForStackTrace(isolate, builtin),
+                    AllocationType::Young,
+                ),
             );
-            return DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                Builtins::NameForStackTrace(isolate, builtin),
-                AllocationType::Young,
-            ));
         }
-        let function = DirectHandle::with_object(
-            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(
-                info.arrow().arrow().arrow(),
-            )),
+        let function = <DirectHandle<JSFunction>>::with_object(
+            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(info.function()),
             isolate,
         );
-        if SharedFunctionInfo::has_builtin_id(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
-            let builtin = SharedFunctionInfo::builtin_id(JSFunction::shared(function.arrow().arrow().arrow()).arrow());
+        if function.shared().has_builtin_id() {
+            let builtin = function.shared().builtin_id();
             let maybe_known_name = Builtins::NameForStackTrace(isolate, builtin);
             if !maybe_known_name.is_null() {
                 // This is for cases where using the builtin's name allows us to print
                 // e.g. "String.indexOf", instead of just "indexOf" which is what we
                 // would infer below.
-                return DirectHandle::from_handle_string(FactoryBase::new_string_from_ascii_checked(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    maybe_known_name,
-                    AllocationType::Young,
-                ));
+                return DirectHandle::from_handle_string(
+                    isolate.factory().new_string_from_ascii_checked(maybe_known_name, AllocationType::Young),
+                );
             }
         }
         let mut name = JSFunction::get_debug_name(isolate, function, AllowAllocation::new(true));
-        if String::length(name.arrow().arrow().arrow()) != 0 {
+        if name.length() != 0 {
             return DirectHandle::from_direct_handle(name);
         }
-        if Self::is_eval(info.arrow().arrow().arrow()) {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::eval_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+        if info.is_eval() {
+            return DirectHandle::from_handle_internalized_string(isolate.factory().eval_string());
         }
-        DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ))
+        DirectHandle::from_handle_null(isolate.factory().null_value())
     }
 
     pub unsafe fn get_function_debug_name(info: DirectHandle<Self>) -> DirectHandle<String> {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
+        if info.is_wasm() {
             return get_wasm_function_debug_name(
                 isolate,
-                direct_handle_tagged::<WasmTrustedInstanceData, Tagged<WasmTrustedInstanceData>>(
-                    WasmInstanceObject::trusted_data(
-                        Self::get_wasm_instance(info.arrow().arrow().arrow()).arrow(),
-                        IsolateForSandbox::new(isolate),
-                    ),
+                direct_handle_tagged(
+                    info.get_wasm_instance().trusted_data(IsolateForSandbox::from_isolate(isolate)),
                     isolate,
                 ),
-                Self::get_wasm_function_index(info.arrow().arrow().arrow()),
+                info.get_wasm_function_index(),
             );
         }
-        if Self::is_builtin(info.arrow().arrow().arrow()) {
+        if info.is_builtin() {
             return cast::<String, PrimitiveHeapObject, _, _>(Self::get_function_name(info));
         }
-        let function = DirectHandle::with_object(
-            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(
-                info.arrow().arrow().arrow(),
-            )),
+        let function = <DirectHandle<JSFunction>>::with_object(
+            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(info.function()),
             isolate,
         );
         let mut name = JSFunction::get_debug_name(isolate, function, AllowAllocation::new(true));
-        if String::length(name.arrow().arrow().arrow()) == 0 && Self::is_eval(info.arrow().arrow().arrow()) {
-            name = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::eval_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+        if name.length() == 0 && info.is_eval() {
+            name = <DirectHandle<String>>::from_handle_internalized_string(isolate.factory().eval_string());
         }
         name
     }
 }
 
 pub unsafe fn infer_method_name_from_fast_object(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     receiver: Tagged<JSObject>,
     fun: Tagged<JSFunction>,
     mut name: Tagged<PrimitiveHeapObject>,
 ) -> Tagged<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::from_isolate(isolate);
-    let map = HeapObject::map(receiver.arrow() as *const HeapObject);
-    let descriptors = Map::instance_descriptors(map.arrow());
-    let mut range = Map::iterate_own_descriptors(map.arrow());
-    let mut begin = InternalIndexRange::begin(&raw mut range);
-    let end = InternalIndexRange::end(&raw mut range);
+    let map = receiver.map();
+    let descriptors = map.instance_descriptors();
+    let range = map.iterate_own_descriptors();
+    let begin = range.begin();
+    let end = range.end();
     while begin.ne(end) {
         'next: {
-            let i = InternalIndex::deref(&raw mut begin);
-            let key = <Tagged<PrimitiveHeapObject>>::from_tagged(DescriptorArray::get_key(descriptors.arrow(), i));
+            let i = begin.deref();
+            let key = <Tagged<PrimitiveHeapObject>>::from_tagged(descriptors.get_key(i));
             if is_symbol_heap_object(key.base) {
                 break 'next;
             }
-            let details = DescriptorArray::get_details(descriptors.arrow(), i);
+            let details = descriptors.get_details(i);
             if details.is_dont_enum() {
                 break 'next;
             }
@@ -853,18 +714,16 @@ pub unsafe fn infer_method_name_from_fast_object(
                 if field_index.is_double() {
                     break 'next;
                 }
-                JSObject::raw_fast_property_at(receiver.arrow(), field_index).base
+                receiver.raw_fast_property_at(field_index).base
             } else {
-                DescriptorArray::get_strong_value(descriptors.arrow(), i)
+                descriptors.get_strong_value(i)
             };
-            if value.base.ne(fun.base.base) {
+            if value.ne(fun.base.base) {
                 if !is_accessor_pair(value) {
                     break 'next;
                 }
                 let pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(value);
-                if AccessorPair::getter(pair.arrow()).base.ne(fun.base.base)
-                    && AccessorPair::setter(pair.arrow()).base.ne(fun.base.base)
-                {
+                if pair.getter().ne(fun.base.base) && pair.setter().ne(fun.base.base) {
                     break 'next;
                 }
             }
@@ -876,53 +735,42 @@ pub unsafe fn infer_method_name_from_fast_object(
                 };
             }
         }
-        InternalIndex::inc(&raw mut begin);
+        begin.inc();
     }
     name
 }
 
 pub unsafe fn infer_method_name_from_dictionary_global_dictionary(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     dictionary: Tagged<GlobalDictionary>,
     fun: Tagged<JSFunction>,
     mut name: Tagged<PrimitiveHeapObject>,
 ) -> Tagged<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::from_isolate(isolate);
-    let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
-    let mut begin = InternalIndexRange::begin(&raw mut range);
-    let end = InternalIndexRange::end(&raw mut range);
+    let range = dictionary.iterate_entries();
+    let begin = range.begin();
+    let end = range.end();
     while begin.ne(end) {
         'next: {
-            let i = InternalIndex::deref(&raw mut begin);
+            let i = begin.deref();
             let mut key = TaggedObject::new();
-            if !HashTable::to_key_read_only_roots::<
-                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE },
-                { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX },
-                GlobalDictionaryShape,
-            >(
-                dictionary.arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, i, &raw mut key
-            ) {
+            if !dictionary.to_key_read_only_roots::<{ HashTable::<GlobalDictionary, GlobalDictionaryShape>::ENTRY_SIZE }, { HashTable::<GlobalDictionary, GlobalDictionaryShape>::ELEMENTS_START_INDEX }, GlobalDictionaryShape>(roots, i, key.p()) {
                 break 'next;
             }
             if is_symbol(key) {
                 break 'next;
             }
-            let details = Dictionary::details_at(
-                dictionary.arrow() as *mut Dictionary<GlobalDictionary, GlobalDictionaryShape>,
-                i,
-            );
+            let details = dictionary.details_at(i);
             if details.is_dont_enum() {
                 break 'next;
             }
-            let value = GlobalDictionary::value_at(dictionary.arrow(), i);
-            if value.base.ne(fun.base.base) {
+            let value = dictionary.value_at(i);
+            if value.ne(fun.base.base) {
                 if !is_accessor_pair(value) {
                     break 'next;
                 }
                 let pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(value);
-                if AccessorPair::getter(pair.arrow()).base.ne(fun.base.base)
-                    && AccessorPair::setter(pair.arrow()).base.ne(fun.base.base)
-                {
+                if pair.getter().ne(fun.base.base) && pair.setter().ne(fun.base.base) {
                     break 'next;
                 }
             }
@@ -934,57 +782,42 @@ pub unsafe fn infer_method_name_from_dictionary_global_dictionary(
                 };
             }
         }
-        InternalIndex::inc(&raw mut begin);
+        begin.inc();
     }
     name
 }
 
 pub unsafe fn infer_method_name_from_dictionary_name_dictionary(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     dictionary: Tagged<NameDictionary>,
     fun: Tagged<JSFunction>,
     mut name: Tagged<PrimitiveHeapObject>,
 ) -> Tagged<PrimitiveHeapObject> {
     let roots = ReadOnlyRoots::from_isolate(isolate);
-    let mut range = HashTableBase::iterate_entries(dictionary.arrow() as *const HashTableBase);
-    let mut begin = InternalIndexRange::begin(&raw mut range);
-    let end = InternalIndexRange::end(&raw mut range);
+    let range = dictionary.iterate_entries();
+    let begin = range.begin();
+    let end = range.end();
     while begin.ne(end) {
         'next: {
-            let i = InternalIndex::deref(&raw mut begin);
+            let i = begin.deref();
             let mut key = TaggedObject::new();
-            if !HashTable::to_key_read_only_roots::<
-                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
-                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
-                BaseShape<DirectHandle<Name>>,
-            >(
-                dictionary.arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>, roots, i, &raw mut key
-            ) {
+            if !dictionary.to_key_read_only_roots::<{ HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE }, { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX }, BaseShape<DirectHandle<Name>>>(roots, i, key.p()) {
                 break 'next;
             }
             if is_symbol(key) {
                 break 'next;
             }
-            let details = Dictionary::<NameDictionary, NameDictionaryShape>::details_at_name_dictionary(
-                dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>,
-                i,
-            );
+            let details = dictionary.details_at_name_dictionary(i);
             if details.is_dont_enum() {
                 break 'next;
             }
-            let value = Dictionary::value_at::<
-                { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
-                { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
-                { NameDictionary::ENTRY_VALUE_INDEX },
-            >(dictionary.arrow() as *mut Dictionary<NameDictionary, NameDictionaryShape>, i);
-            if value.base.ne(fun.base.base) {
+            let value = dictionary.value_at(i);
+            if value.ne(fun.base.base) {
                 if !is_accessor_pair(value) {
                     break 'next;
                 }
                 let pair = cast::<AccessorPair, Object, _, Tagged<AccessorPair>>(value);
-                if AccessorPair::getter(pair.arrow()).base.ne(fun.base.base)
-                    && AccessorPair::setter(pair.arrow()).base.ne(fun.base.base)
-                {
+                if pair.getter().ne(fun.base.base) && pair.setter().ne(fun.base.base) {
                     break 'next;
                 }
             }
@@ -996,13 +829,13 @@ pub unsafe fn infer_method_name_from_dictionary_name_dictionary(
                 };
             }
         }
-        InternalIndex::inc(&raw mut begin);
+        begin.inc();
     }
     name
 }
 
 pub unsafe fn infer_method_name(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     receiver: Tagged<JSReceiver>,
     fun: Tagged<JSFunction>,
 ) -> Tagged<PrimitiveHeapObject> {
@@ -1017,9 +850,9 @@ pub unsafe fn infer_method_name(
                 WhereToEnd::END_AT_NULL
             )
         );
-        'outer: while !PrototypeIterator::is_at_end(it) {
+        'outer: while !it.is_at_end() {
             'next: {
-                let current = PrototypeIterator::get_current::<JSPrototype, TaggedUnion<JSPrototype>>(it);
+                let current = it.get_current::<JSPrototype, TaggedUnion<JSPrototype>>();
                 if is_wasm_object_heap_object(current.base) {
                     break 'next;
                 }
@@ -1030,28 +863,26 @@ pub unsafe fn infer_method_name(
                 if is_access_check_needed_heap_object(object.base) {
                     break 'outer;
                 }
-                if JSReceiver::has_fast_properties(object.arrow() as *const JSReceiver) {
+                if object.has_fast_properties() {
                     name = infer_method_name_from_fast_object(isolate, object, fun, name);
                 } else if is_js_global_object_heap_object(object.base) {
                     name = infer_method_name_from_dictionary_global_dictionary(
                         isolate,
-                        JSGlobalObject::global_dictionary(
-                            cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(object).arrow(),
-                            ACQUIRE_LOAD,
-                        ),
+                        cast::<JSGlobalObject, JSObject, _, Tagged<JSGlobalObject>>(object)
+                            .global_dictionary(ACQUIRE_LOAD),
                         fun,
                         name,
                     );
                 } else {
                     name = infer_method_name_from_dictionary_name_dictionary(
                         isolate,
-                        JSReceiver::property_dictionary(object.arrow() as *const JSReceiver),
+                        object.property_dictionary(),
                         fun,
                         name,
                     );
                 }
             }
-            PrototypeIterator::advance(it);
+            it.advance();
         }
     }
     if is_undefined(name.base) {
@@ -1061,140 +892,104 @@ pub unsafe fn infer_method_name(
 }
 
 impl CallSiteInfo {
-    pub unsafe fn get_method_name(info: DirectHandle<Self>) -> DirectHandle<Object> {
+    pub unsafe fn get_method_name(info: DirectHandle<Self>) -> DirectHandle<Object, Handle<Object>> {
         let isolate = Isolate::Current();
-        let receiver_or_instance = DirectHandle::<Object>::with_object_object(
-            Self::receiver_or_instance(info.arrow().arrow().arrow()).base,
-            isolate,
-        );
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
-            return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ));
+        let receiver_or_instance =
+            DirectHandle::<Object, Handle<Object>>::with_object_object(info.receiver_or_instance().base, isolate);
+        if info.is_wasm() {
+            return DirectHandle::from_handle_null(isolate.factory().null_value());
         }
         if is_null_or_undefined(receiver_or_instance.deref_object()) {
-            return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ));
+            return DirectHandle::from_handle_null(isolate.factory().null_value());
         }
-        let function = DirectHandle::with_object(
-            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(
-                info.arrow().arrow().arrow(),
-            )),
+        let function = <DirectHandle<JSFunction>>::with_object(
+            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(info.function()),
             isolate,
         );
         // Class members initializer function is not a method.
-        if is_class_initializer_function(SharedFunctionInfo::kind(
-            JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
-        )) {
-            return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ));
+        if is_class_initializer_function(function.shared().kind()) {
+            return DirectHandle::from_handle_null(isolate.factory().null_value());
         }
         let receiver =
-            Object::to_object_object_direct_handle(isolate, receiver_or_instance, ptr::null()).to_handle_checked();
-        let mut name = Handle::with_object(
-            SharedFunctionInfo::name(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
-            isolate,
-        );
-        name = String::flatten_isolate::<_, Handle<ConsString>>(isolate, name, AllocationType::Young);
+            Object::to_object_object_direct_handle(isolate, receiver_or_instance, Ptr::null()).to_handle_checked();
+        let mut name = Handle_2::with_object(function.shared().name(), isolate);
+        name = String::flatten_isolate_string_handle(isolate, name, AllocationType::Young);
         // ES2015 gives getters and setters name prefixes which must
         // be stripped to find the property name.
-        if String::has_one_byte_prefix(name.arrow().arrow(), string_view::of(c"get "))
-            || String::has_one_byte_prefix(name.arrow().arrow(), string_view::of(c"set "))
-        {
-            name = Factory::new_proper_sub_string(
-                Isolate::factory(isolate),
-                DirectHandle::from_handle(name),
-                4,
-                String::length(name.arrow().arrow()),
-            );
-        } else if String::length(name.arrow().arrow()) == 0 {
+        if name.has_one_byte_prefix(string_view::of(c"get ")) || name.has_one_byte_prefix(string_view::of(c"set ")) {
+            name = isolate.factory().new_proper_sub_string(DirectHandle::from_handle(name), 4, name.length());
+        } else if name.length() == 0 {
             // The function doesn't have a meaningful "name" property, however
             // the parser does store an inferred name "o.foo" for the common
             // case of `o.foo = function() {...}`, so see if we can derive a
             // property name to guess from that.
-            name = handle::<String, Tagged<String>>(
-                SharedFunctionInfo::inferred_name(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
-                isolate,
-            );
-            let mut index = String::length(name.arrow().arrow()) as i32;
+            name = handle::<_, Handle_2<String>>(function.shared().inferred_name(), isolate);
+            let mut index = name.length() as i32;
             while {
                 index = index.wrapping_sub(1);
                 index
             } >= 0
             {
-                if String::get_with_isolate(name.arrow().arrow(), index as u32, isolate) == b'.' as u16 {
-                    name = Factory::new_proper_sub_string(
-                        Isolate::factory(isolate),
+                if name.get_with_isolate(index as u32, isolate) == b'.' as u16 {
+                    name = isolate.factory().new_proper_sub_string(
                         DirectHandle::from_handle(name),
                         index.wrapping_add(1) as u32,
-                        String::length(name.arrow().arrow()),
+                        name.length(),
                     );
                     break;
                 }
             }
         }
-        if String::length(name.arrow().arrow()) != 0 {
-            rt::local!(key = PropertyKey::construct_handle(isolate, cast::<Name, String, _, Handle<Name>>(name)));
+        if name.length() != 0 {
+            rt::local!(key = PropertyKey::construct_handle(isolate, cast::<Name, String, _, _>(name)));
             rt::local!(
                 it = LookupIterator::construct_with_key(
                     isolate,
-                    DirectHandle::<JSAny>::from_direct_handle_js_receiver(receiver),
+                    DirectHandle::from_direct_handle_js_receiver(receiver),
                     *key,
                     LookupIteratorConfiguration::PROTOTYPE_CHAIN_SKIP_INTERCEPTOR
                 )
             );
-            if matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
-                if LookupIterator::get_data_value(it, AllowAllocation::new(true)).base.is_identical_to(function) {
+            if matches!(it.state(), LookupIteratorState::DATA) {
+                if LookupIterator::get_data_value(it.raw(), AllowAllocation::new(true))
+                    .is_identical_to::<JSFunction>(function)
+                {
                     return DirectHandle::from_handle_string(name);
                 }
-            } else if matches!(LookupIterator::state(it), LookupIteratorState::ACCESSOR) {
-                let accessors = LookupIterator::get_accessors(it);
+            } else if matches!(it.state(), LookupIteratorState::ACCESSOR) {
+                let accessors = LookupIterator::get_accessors(it.raw());
                 if is_accessor_pair(accessors.deref_object()) {
                     let pair = cast::<AccessorPair, Object, _, DirectHandle<AccessorPair>>(accessors);
-                    if AccessorPair::getter(pair.arrow().arrow().arrow()).base.eq(function.deref().base.base)
-                        || AccessorPair::setter(pair.arrow().arrow().arrow()).base.eq(function.deref().base.base)
-                    {
+                    if pair.getter().eq(function.deref().base.base) || pair.setter().eq(function.deref().base.base) {
                         return DirectHandle::from_handle_string(name);
                     }
                 }
             }
         }
-        DirectHandle::<Object>::from_direct_handle_primitive_heap_object(direct_handle_tagged::<
-            PrimitiveHeapObject,
-            Tagged<PrimitiveHeapObject>,
-        >(
+        DirectHandle::<Object, Handle<Object>>::from_direct_handle_primitive_heap_object(direct_handle_tagged(
             infer_method_name(isolate, receiver.deref(), function.deref()),
             isolate,
         ))
     }
 
-    pub unsafe fn get_type_name(info: DirectHandle<Self>) -> DirectHandle<Object> {
+    pub unsafe fn get_type_name(info: DirectHandle<Self>) -> DirectHandle<Object, Handle<Object>> {
         let isolate = Isolate::Current();
-        if !Self::is_method_call(info.arrow().arrow().arrow()) {
-            return DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ));
+        if !info.is_method_call() {
+            return DirectHandle::from_handle_null(isolate.factory().null_value());
         }
         let receiver = Object::to_object_js_any_direct_handle(
             isolate,
-            direct_handle_tagged::<JSAny, TaggedUnion<JSAny, TaggedObject>>(
-                Self::receiver_or_instance(info.arrow().arrow().arrow()),
-                isolate,
-            ),
-            ptr::null(),
+            direct_handle_tagged(info.receiver_or_instance(), isolate),
+            Ptr::null(),
         )
         .to_handle_checked();
         if is_js_proxy_heap_object(receiver.deref().base) {
-            return DirectHandle::from_handle_internalized_string(FactoryBase::proxy_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+            return DirectHandle::from_handle_internalized_string(isolate.factory().proxy_string());
         }
         if is_js_function_heap_object(receiver.deref().base) {
             let function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(receiver);
             let class_name = JSFunction::get_debug_name(isolate, function, AllowAllocation::new(true));
-            if String::length(class_name.arrow().arrow().arrow()) != 0 {
+            if class_name.length() != 0 {
                 return DirectHandle::from_direct_handle(class_name);
             }
         }
@@ -1203,32 +998,30 @@ impl CallSiteInfo {
 
     /// These methods are only valid for Wasm frames.
     // DCHECK(is_wasm());
-    pub unsafe fn get_wasm_function_index(this: *const Self) -> u32 {
+    pub unsafe fn get_wasm_function_index(&self) -> u32 {
         Smi::to_int(TaggedObject::from_tagged_impl(
-            cast::<Smi, Union<JSFunction, Smi>, _, TaggedSmi>(Self::function(this)).base,
+            cast::<Smi, Union<JSFunction, Smi>, _, TaggedSmi>(self.function()).base,
         )) as u32
     }
 
     // DCHECK(is_wasm());
-    pub unsafe fn get_wasm_instance(this: *const Self) -> Tagged<WasmInstanceObject> {
-        cast::<WasmInstanceObject, JSAny, _, _>(Self::receiver_or_instance(this))
+    pub unsafe fn get_wasm_instance(&self) -> Tagged<WasmInstanceObject> {
+        cast::<WasmInstanceObject, JSAny, _, _>(self.receiver_or_instance())
     }
 
-    pub unsafe fn get_wasm_module_name(info: DirectHandle<Self>) -> DirectHandle<Object> {
+    pub unsafe fn get_wasm_module_name(info: DirectHandle<Self>) -> DirectHandle<Object, Handle<Object>> {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
-            let mut name = DirectHandle::<String>::new();
-            let module_object = direct_handle_tagged::<WasmModuleObject, Tagged<WasmModuleObject>>(
-                WasmInstanceObject::module_object(Self::get_wasm_instance(info.arrow().arrow().arrow()).arrow()),
+        if info.is_wasm() {
+            let mut name = <DirectHandle<String>>::new();
+            let module_object = direct_handle_tagged::<WasmModuleObject, _, Handle_2<WasmModuleObject>>(
+                info.get_wasm_instance().module_object(),
                 isolate,
             );
-            if WasmModuleObject::get_module_name_or_null(isolate, module_object).to_handle(&raw mut name) {
+            if WasmModuleObject::get_module_name_or_null(isolate, module_object).to_handle(name.p()) {
                 return DirectHandle::from_direct_handle(name);
             }
         }
-        DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ))
+        DirectHandle::from_handle_null(isolate.factory().null_value())
     }
 
     /// Returns the 0-based source position, which is the offset into the Script in
@@ -1236,155 +1029,116 @@ impl CallSiteInfo {
     /// In case of async promise combinator frames, this returns the index of the
     /// promise.
     pub unsafe fn get_source_position(info: DirectHandle<Self>) -> i32 {
-        let flags = Self::flags(info.arrow().arrow().arrow());
+        let flags = info.flags();
         if flags.is_source_position_computed() {
-            return Self::code_offset_or_source_position(info.arrow().arrow().arrow());
+            return info.code_offset_or_source_position();
         }
         // DCHECK(!info->is_promise_all());
         // DCHECK(!info->is_promise_all_settled());
         // DCHECK(!info->is_promise_any());
-        let source_position =
-            Self::compute_source_position(info, Self::code_offset_or_source_position(info.arrow().arrow().arrow()));
-        Self::set_code_offset_or_source_position(
-            info.arrow().arrow().arrow(),
-            source_position,
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
-        Self::set_flags(info.arrow().arrow().arrow(), flags.with_is_source_position_computed(true));
+        let source_position = Self::compute_source_position(info, info.code_offset_or_source_position());
+        info.set_code_offset_or_source_position(source_position, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        info.set_flags(flags.with_is_source_position_computed(true));
         source_position
     }
 
     /// Attempts to fill the |location| based on the |info|, and avoids
     /// triggering source position table building for JavaScript frames.
-    pub unsafe fn compute_location(info: DirectHandle<Self>, location: *mut MessageLocation) -> bool {
+    pub unsafe fn compute_location(info: DirectHandle<Self>, location: Ptr<MessageLocation>) -> bool {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
+        if info.is_wasm() {
             let pos = Self::get_source_position(info);
-            let script = Handle::with_object(
-                WasmModuleObject::script(
-                    WasmInstanceObject::module_object(Self::get_wasm_instance(info.arrow().arrow().arrow()).arrow())
-                        .arrow(),
-                ),
-                isolate,
-            );
+            let script = Handle_2::with_object(info.get_wasm_instance().module_object().script(), isolate);
             {
                 rt::local!(t = MessageLocation::construct_with_script(script, pos, pos.wrapping_add(1)));
-                *location = *t;
+                *location.m() = *t;
             }
             return true;
         }
-        if Self::is_builtin(info.arrow().arrow().arrow()) {
+        if info.is_builtin() {
             return false;
         }
-        let shared = Handle::with_object(Self::get_shared_function_info(info.arrow().arrow().arrow()), isolate);
-        if !SharedFunctionInfo::is_subject_to_debugging(shared.arrow().arrow()) {
+        let shared = Handle_2::with_object(info.get_shared_function_info(), isolate);
+        if !shared.is_subject_to_debugging() {
             return false;
         }
-        let script = Handle::with_object(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow().arrow())),
-            isolate,
-        );
-        if is_undefined(Script::source(script.arrow().arrow()).base) {
+        let script = Handle_2::with_object(cast::<Script, HeapObject, _, Tagged<Script>>(shared.script()), isolate);
+        if is_undefined(script.source().base) {
             return false;
         }
-        if Self::flags(info.arrow().arrow().arrow()).is_source_position_computed()
-            || (SharedFunctionInfo::has_bytecode_array(shared.arrow().arrow())
-                && BytecodeArray::has_source_position_table(
-                    SharedFunctionInfo::get_bytecode_array_isolate(shared.arrow().arrow(), isolate).arrow(),
-                ))
+        if info.flags().is_source_position_computed()
+            || (shared.has_bytecode_array() && shared.get_bytecode_array_isolate(isolate).has_source_position_table())
         {
             let pos = Self::get_source_position(info);
-            {
-                rt::local!(
-                    t = MessageLocation::construct_with_script_and_shared_and_start_pos(
-                        script,
-                        pos,
-                        pos.wrapping_add(1),
-                        shared
-                    )
-                );
-                *location = *t;
-            }
+            rt::local!(
+                t = MessageLocation::construct_with_script_and_shared_and_start_pos(
+                    script,
+                    pos,
+                    pos.wrapping_add(1),
+                    shared
+                )
+            );
+            *location.m() = *t;
         } else {
-            let code_offset = Self::code_offset_or_source_position(info.arrow().arrow().arrow());
-            {
-                rt::local!(t = MessageLocation::construct_with_script_and_shared(script, shared, code_offset));
-                *location = *t;
-            }
+            let code_offset = info.code_offset_or_source_position();
+            rt::local!(t = MessageLocation::construct_with_script_and_shared(script, shared, code_offset));
+            *location.m() = *t;
         }
         true
     }
 
     pub unsafe fn compute_source_position(info: DirectHandle<Self>, offset: i32) -> i32 {
         let isolate = Isolate::Current();
-        if Self::is_wasm(info.arrow().arrow().arrow()) {
-            let module = WasmTrustedInstanceData::module(
-                WasmInstanceObject::trusted_data(
-                    Self::get_wasm_instance(info.arrow().arrow().arrow()).arrow(),
-                    IsolateForSandbox::new(isolate),
-                )
-                .arrow(),
-            );
-            let func_index = Self::get_wasm_function_index(info.arrow().arrow().arrow());
+        if info.is_wasm() {
+            let module = info.get_wasm_instance().trusted_data(IsolateForSandbox::from_isolate(isolate)).module();
+            let func_index = info.get_wasm_function_index();
             return get_source_position(module, func_index, offset as u32);
         }
-        if Self::is_builtin(info.arrow().arrow().arrow()) {
+        if info.is_builtin() {
             return 0;
         }
-        let shared = DirectHandle::with_object(Self::get_shared_function_info(info.arrow().arrow().arrow()), isolate);
+        let shared = <DirectHandle<SharedFunctionInfo>>::with_object(info.get_shared_function_info(), isolate);
         SharedFunctionInfo::ensure_source_positions_available(isolate, shared);
-        let code = Self::code_object(info.arrow().arrow().arrow(), IsolateForSandbox::new(isolate));
+        let code = info.code_object(IsolateForSandbox::from_isolate(isolate));
         rt::dcheck!(is_code_heap_object(code) || is_bytecode_array_heap_object(code));
-        AbstractCode::source_position(
-            cast::<AbstractCode, HeapObject, _, Tagged<AbstractCode>>(code).arrow(),
-            isolate,
-            offset,
-        )
+        cast::<AbstractCode, HeapObject, _, Tagged<AbstractCode>>(code).source_position(isolate, offset)
     }
 
-    pub unsafe fn get_script(this: *const Self) -> optional<Tagged<Script>> {
-        if Self::is_wasm(this) {
-            return optional::from_value(WasmModuleObject::script(
-                WasmTrustedInstanceData::module_object(
-                    WasmInstanceObject::trusted_data(
-                        Self::get_wasm_instance(this).arrow(),
-                        IsolateForSandbox::new(Isolate::Current()),
-                    )
-                    .arrow(),
-                )
-                .arrow(),
-            ));
+    pub unsafe fn get_script(&self) -> optional_3<Tagged<Script>> {
+        if self.is_wasm() {
+            return optional_3::from_value(
+                self.get_wasm_instance()
+                    .trusted_data(IsolateForSandbox::from_isolate(Isolate::Current()))
+                    .module_object()
+                    .script(),
+            );
         }
-        if Self::is_builtin(this) {
-            return optional::from_nullopt_t(NULLOPT);
+        if self.is_builtin() {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        let script = TaggedObject::from_tagged_impl(
-            SharedFunctionInfo::script(Self::get_shared_function_info(this).arrow()).base,
-        );
+        let script = TaggedObject::from_tagged_impl(self.get_shared_function_info().script().base);
         if is_script(script) {
-            return optional::from_value(cast::<Script, Object, _, Tagged<Script>>(script));
+            return optional_3::from_value(cast::<Script, Object, _, Tagged<Script>>(script));
         }
-        optional::from_nullopt_t(NULLOPT)
+        optional_3::from_nullopt_t(NULLOPT)
     }
 
     // DCHECK(!is_wasm());
     // DCHECK(!is_builtin());
-    pub unsafe fn get_shared_function_info(this: *const Self) -> Tagged<SharedFunctionInfo> {
-        JSFunction::shared(
-            cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(Self::function(this)).arrow(),
-        )
+    pub unsafe fn get_shared_function_info(&self) -> Tagged<SharedFunctionInfo> {
+        cast::<JSFunction, Union<JSFunction, Smi>, _, Tagged<JSFunction>>(self.function()).shared()
     }
 
     /// Returns the script ID if one is attached,
     /// Message::NO_SCRIPT_ID_INFO otherwise.
     pub unsafe fn get_script_with_isolate(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         info: DirectHandle<Self>,
     ) -> MaybeDirectHandle<Script> {
-        let mut script = Self::get_script(info.arrow().arrow().arrow());
+        let script = info.get_script();
         if script.to_bool() {
-            return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Script, Tagged<Script>>(
-                *optional::deref_mut(&raw mut script),
+            return MaybeDirectHandle::from_direct_handle(direct_handle_tagged::<Script, _, Handle_2<Script>>(
+                *script.deref_mut_2(),
                 isolate,
             ));
         }
@@ -1392,46 +1146,40 @@ impl CallSiteInfo {
     }
 }
 
-pub unsafe fn is_non_empty_string(object: DirectHandle<Object>) -> bool {
-    is_string(object.deref_object())
-        && String::length(cast::<String, Object, _, Tagged<String>>(object.deref_object()).arrow()) > 0
+pub unsafe fn is_non_empty_string(object: DirectHandle<Object, Handle<Object>>) -> bool {
+    is_string(object.deref_object()) && cast::<String, Object, _, Tagged<String>>(object.deref_object()).length() > 0
 }
 
 pub unsafe fn append_file_location(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
-    let script_name_or_source_url = DirectHandle::<Object>::with_object_object(
-        CallSiteInfo::get_script_name_or_source_url(frame.arrow().arrow().arrow()),
-        isolate,
-    );
-    if !is_string(script_name_or_source_url.deref_object()) && CallSiteInfo::is_eval(frame.arrow().arrow().arrow()) {
+    let script_name_or_source_url =
+        DirectHandle::<Object, Handle<Object>>::with_object_object(frame.get_script_name_or_source_url(), isolate);
+    if !is_string(script_name_or_source_url.deref_object()) && frame.is_eval() {
         let script = CallSiteInfo::get_script_with_isolate(isolate, frame).to_handle_checked();
         // DCHECK(script->has_eval_origin());
         append_eval_origin(isolate, script, builder);
         // Expecting source position to follow.
-        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b", \0"));
+        builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b", \0")));
     }
     if is_non_empty_string(script_name_or_source_url) {
-        IncrementalStringBuilder::append_string_string(
-            builder,
-            cast::<String, Object, _, _>(script_name_or_source_url),
-        );
+        builder.append_string_string(cast::<String, Object, _, _>(script_name_or_source_url));
     } else {
         // Source code does not originate from a file and is not native, but we
         // can still get the source position inside the source string, e.g. in
         // an eval string.
-        IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+        builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
     }
     let line_number = CallSiteInfo::get_line_number(frame);
     if line_number != Message::NO_LINE_NUMBER_INFO {
-        IncrementalStringBuilder::append_character(builder, b':');
-        IncrementalStringBuilder::append_int(builder, line_number);
+        builder.append_character(b':');
+        builder.append_int(line_number);
         let column_number = CallSiteInfo::get_column_number(frame);
         if column_number != Message::NO_COLUMN_INFO {
-            IncrementalStringBuilder::append_character(builder, b':');
-            IncrementalStringBuilder::append_int(builder, column_number);
+            builder.append_character(b':');
+            builder.append_int(column_number);
         }
     }
 }
@@ -1440,7 +1188,7 @@ pub unsafe fn append_file_location(
 /// 1. the subject ends with '.' + pattern or ' ' + pattern, or
 /// 2. subject == pattern.
 pub unsafe fn string_ends_with_method_name(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     subject: DirectHandle<String>,
     pattern: DirectHandle<String>,
 ) -> bool {
@@ -1450,29 +1198,29 @@ pub unsafe fn string_ends_with_method_name(
     rt::object!(
         subject_reader = FlatStringReader::construct(
             isolate,
-            String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, subject, AllocationType::Young)
+            String::flatten_isolate_string_direct_handle(isolate, subject, AllocationType::Young)
         )
     );
     rt::object!(
         pattern_reader = FlatStringReader::construct(
             isolate,
-            String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, pattern, AllocationType::Young)
+            String::flatten_isolate_string_direct_handle(isolate, pattern, AllocationType::Young)
         )
     );
-    let mut pattern_index = FlatStringReader::length(pattern_reader).wrapping_sub(1) as i32;
-    let mut subject_index = FlatStringReader::length(subject_reader).wrapping_sub(1) as i32;
+    let mut pattern_index = pattern_reader.length().wrapping_sub(1) as i32;
+    let mut subject_index = subject_reader.length().wrapping_sub(1) as i32;
     // Iterate over len + 1.
     let mut i: u32 = 0;
-    while i <= FlatStringReader::length(pattern_reader) {
+    while i <= pattern_reader.length() {
         if subject_index < 0 {
             return false;
         }
-        let subject_char = FlatStringReader::get(subject_reader, subject_index as u32);
-        if i == FlatStringReader::length(pattern_reader) {
+        let subject_char = subject_reader.get(subject_index as u32);
+        if i == pattern_reader.length() {
             if subject_char != b'.' as u32 && subject_char != b' ' as u32 {
                 return false;
             }
-        } else if subject_char != FlatStringReader::get(pattern_reader, pattern_index as u32) {
+        } else if subject_char != pattern_reader.get(pattern_index as u32) {
             return false;
         }
         pattern_index = pattern_index.wrapping_sub(1);
@@ -1483,14 +1231,15 @@ pub unsafe fn string_ends_with_method_name(
 }
 
 pub unsafe fn append_method_call(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
     let type_name = CallSiteInfo::get_type_name(frame);
     let method_name = CallSiteInfo::get_method_name(frame);
-    let function_name =
-        DirectHandle::<Object>::from_direct_handle_primitive_heap_object(CallSiteInfo::get_function_name(frame));
+    let function_name = DirectHandle::<Object, Handle<Object>>::from_direct_handle_primitive_heap_object(
+        CallSiteInfo::get_function_name(frame),
+    );
     if is_non_empty_string(function_name) {
         let function_string = cast::<String, Object, _, DirectHandle<String>>(function_name);
         if is_non_empty_string(type_name) {
@@ -1498,146 +1247,140 @@ pub unsafe fn append_method_call(
             if String::is_identifier(isolate, function_string)
                 && !String::equals_isolate(isolate, function_string, type_string)
             {
-                IncrementalStringBuilder::append_string_string(builder, type_string);
-                IncrementalStringBuilder::append_character(builder, b'.');
+                builder.append_string_string(type_string);
+                builder.append_character(b'.');
             }
         }
-        IncrementalStringBuilder::append_string_string(builder, function_string);
+        builder.append_string_string(function_string);
         if is_non_empty_string(method_name) {
             let method_string = cast::<String, Object, _, DirectHandle<String>>(method_name);
             if !string_ends_with_method_name(isolate, function_string, method_string) {
-                IncrementalStringBuilder::append_c_string_literal::<6, _>(builder, rt::literal(b" [as \0"));
-                IncrementalStringBuilder::append_string_string(builder, method_string);
-                IncrementalStringBuilder::append_character(builder, b']');
+                builder.append_c_string_literal::<6, 6>(Ptr::new(rt::literal(b" [as \0")));
+                builder.append_string_string(method_string);
+                builder.append_character(b']');
             }
         }
     } else {
         if is_non_empty_string(type_name) {
-            IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(type_name));
-            IncrementalStringBuilder::append_character(builder, b'.');
+            builder.append_string_string(cast::<String, Object, _, _>(type_name));
+            builder.append_character(b'.');
         }
         if is_non_empty_string(method_name) {
-            IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(method_name));
+            builder.append_string_string(cast::<String, Object, _, _>(method_name));
         } else {
-            IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+            builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
         }
     }
 }
 
 pub unsafe fn serialize_js_stack_frame(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
-    let function_name =
-        DirectHandle::<Object>::from_direct_handle_primitive_heap_object(CallSiteInfo::get_function_name(frame));
-    if CallSiteInfo::is_async(frame.arrow().arrow().arrow()) {
-        IncrementalStringBuilder::append_c_string_literal::<7, _>(builder, rt::literal(b"async \0"));
-        if CallSiteInfo::is_promise_all(frame.arrow().arrow().arrow())
-            || CallSiteInfo::is_promise_any(frame.arrow().arrow().arrow())
-            || CallSiteInfo::is_promise_all_settled(frame.arrow().arrow().arrow())
-        {
+    let function_name = DirectHandle::<Object, Handle<Object>>::from_direct_handle_primitive_heap_object(
+        CallSiteInfo::get_function_name(frame),
+    );
+    if frame.is_async() {
+        builder.append_c_string_literal::<7, 7>(Ptr::new(rt::literal(b"async \0")));
+        if frame.is_promise_all() || frame.is_promise_any() || frame.is_promise_all_settled() {
             if is_non_empty_string(function_name) {
-                IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b"Promise.\0"));
-                IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(function_name));
+                builder.append_c_string_literal::<9, 9>(Ptr::new(rt::literal(b"Promise.\0")));
+                builder.append_string_string(cast::<String, Object, _, _>(function_name));
             } else {
-                IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+                builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
             }
-            IncrementalStringBuilder::append_c_string_literal::<9, _>(builder, rt::literal(b" (index \0"));
-            IncrementalStringBuilder::append_int(builder, CallSiteInfo::get_source_position(frame));
-            IncrementalStringBuilder::append_character(builder, b')');
+            builder.append_c_string_literal::<9, 9>(Ptr::new(rt::literal(b" (index \0")));
+            builder.append_int(CallSiteInfo::get_source_position(frame));
+            builder.append_character(b')');
             return;
         }
     }
-    if CallSiteInfo::is_method_call(frame.arrow().arrow().arrow()) {
+    if frame.is_method_call() {
         append_method_call(isolate, frame, builder);
-    } else if CallSiteInfo::is_constructor(frame.arrow().arrow().arrow()) {
-        IncrementalStringBuilder::append_c_string_literal::<5, _>(builder, rt::literal(b"new \0"));
+    } else if frame.is_constructor() {
+        builder.append_c_string_literal::<5, 5>(Ptr::new(rt::literal(b"new \0")));
         if is_non_empty_string(function_name) {
-            IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(function_name));
+            builder.append_string_string(cast::<String, Object, _, _>(function_name));
         } else {
-            IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+            builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
         }
     } else if is_non_empty_string(function_name) {
-        IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(function_name));
+        builder.append_string_string(cast::<String, Object, _, _>(function_name));
     } else {
         append_file_location(isolate, frame, builder);
         return;
     }
-    IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b" (\0"));
+    builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b" (\0")));
     append_file_location(isolate, frame, builder);
-    IncrementalStringBuilder::append_character(builder, b')');
+    builder.append_character(b')');
 }
 
 pub unsafe fn serialize_wasm_stack_frame(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
     let module_name = CallSiteInfo::get_wasm_module_name(frame);
-    let function_name =
-        DirectHandle::<Object>::from_direct_handle_primitive_heap_object(CallSiteInfo::get_function_name(frame));
+    let function_name = DirectHandle::<Object, Handle<Object>>::from_direct_handle_primitive_heap_object(
+        CallSiteInfo::get_function_name(frame),
+    );
     let has_name = !is_null_object(module_name.deref_object()) || !is_null_object(function_name.deref_object());
     if has_name {
         if is_null_object(module_name.deref_object()) {
-            IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(function_name));
+            builder.append_string_string(cast::<String, Object, _, _>(function_name));
         } else {
-            IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(module_name));
+            builder.append_string_string(cast::<String, Object, _, _>(module_name));
             if !is_null_object(function_name.deref_object()) {
-                IncrementalStringBuilder::append_character(builder, b'.');
-                IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(function_name));
+                builder.append_character(b'.');
+                builder.append_string_string(cast::<String, Object, _, _>(function_name));
             }
         }
-        IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b" (\0"));
+        builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b" (\0")));
     }
-    let url = DirectHandle::<Object>::with_object_object(
-        CallSiteInfo::get_script_name_or_source_url(frame.arrow().arrow().arrow()),
-        isolate,
-    );
+    let url =
+        DirectHandle::<Object, Handle<Object>>::with_object_object(frame.get_script_name_or_source_url(), isolate);
     if is_non_empty_string(url) {
-        IncrementalStringBuilder::append_string_string(builder, cast::<String, Object, _, _>(url));
+        builder.append_string_string(cast::<String, Object, _, _>(url));
     } else {
-        IncrementalStringBuilder::append_c_string_literal::<12, _>(builder, rt::literal(b"<anonymous>\0"));
+        builder.append_c_string_literal::<12, 12>(Ptr::new(rt::literal(b"<anonymous>\0")));
     }
-    IncrementalStringBuilder::append_character(builder, b':');
-    let wasm_func_index = CallSiteInfo::get_wasm_function_index(frame.arrow().arrow().arrow()) as i32;
-    IncrementalStringBuilder::append_c_string_literal::<15, _>(builder, rt::literal(b"wasm-function[\0"));
-    IncrementalStringBuilder::append_int(builder, wasm_func_index);
-    IncrementalStringBuilder::append_c_string_literal::<3, _>(builder, rt::literal(b"]:\0"));
+    builder.append_character(b':');
+    let wasm_func_index = frame.get_wasm_function_index() as i32;
+    builder.append_c_string_literal::<15, 15>(Ptr::new(rt::literal(b"wasm-function[\0")));
+    builder.append_int(wasm_func_index);
+    builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b"]:\0")));
     rt::local!(buffer, [i8; 16]);
     snprintf(
-        <span<i8>>::from_value(array_vector(buffer)),
-        c"0x%x".as_ptr(),
+        span::from_value(array_vector(buffer)),
+        c"0x%x".p(),
         rt::va!(CallSiteInfo::get_column_number(frame).wrapping_sub(1)),
     );
-    IncrementalStringBuilder::append_c_string(builder, buffer as *const i8);
+    builder.append_c_string(buffer.cast());
     if has_name {
-        IncrementalStringBuilder::append_character(builder, b')');
+        builder.append_character(b')');
     }
 }
 
 pub unsafe fn serialize_builtin_stack_frame(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
-    IncrementalStringBuilder::append_string_string(
-        builder,
-        cast::<String, PrimitiveHeapObject, _, _>(CallSiteInfo::get_function_name(frame)),
-    );
-    IncrementalStringBuilder::append_c_string_literal::<15, _>(builder, rt::literal(b" (<anonymous>)\0"));
+    builder.append_string_string(cast::<String, PrimitiveHeapObject, _, _>(CallSiteInfo::get_function_name(frame)));
+    builder.append_c_string_literal::<15, 15>(Ptr::new(rt::literal(b" (<anonymous>)\0")));
 }
 
 pub unsafe fn serialize_call_site_info(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
-    builder: *mut IncrementalStringBuilder,
+    builder: Ptr<IncrementalStringBuilder>,
 ) {
-    if CallSiteInfo::is_wasm(frame.arrow().arrow().arrow()) {
+    if frame.is_wasm() {
         serialize_wasm_stack_frame(isolate, frame, builder);
         return;
     }
-    if CallSiteInfo::is_builtin(frame.arrow().arrow().arrow()) {
+    if frame.is_builtin() {
         serialize_builtin_stack_frame(isolate, frame, builder);
         return;
     }
@@ -1645,11 +1388,11 @@ pub unsafe fn serialize_call_site_info(
 }
 
 pub unsafe fn serialize_call_site_info_should_throw(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     frame: DirectHandle<CallSiteInfo>,
     should_throw: ShouldThrow,
 ) -> MaybeDirectHandle<String> {
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
     serialize_call_site_info(isolate, frame, builder);
-    IncrementalStringBuilder::finish(builder, should_throw)
+    builder.finish(should_throw)
 }

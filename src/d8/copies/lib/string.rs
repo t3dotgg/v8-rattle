@@ -11,11 +11,12 @@
 
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, string};
+use rt::{Place as _, Ptr, Text as _};
 
 impl string {
     #[inline]
-    pub unsafe fn find_last_of(this: *const Self, __s: *const i8, __pos: usize) -> usize {
-        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1859: libc++ Hardening assertion __s != nullptr failed: string::find_last_of(): received nullptr\n".as_ptr()));
-        Self::find_last_of_value(this, __s, __pos, CharTraitsI8::length_2(__s))
+    pub unsafe fn find_last_of(&self, __s: Ptr<i8>, __pos: usize) -> usize {
+        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string:1859: libc++ Hardening assertion __s != nullptr failed: string::find_last_of(): received nullptr\n".as_ptr() as *mut i8));
+        self.find_last_of_value(__s, __pos, CharTraitsI8::length_2(__s))
     }
 }

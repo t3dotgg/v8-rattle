@@ -17,6 +17,10 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/scheduling_mode.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Used to describe how a thread may be scheduled.  Typically associated with
 /// the declaration of a resource supporting synchronized access.
 ///

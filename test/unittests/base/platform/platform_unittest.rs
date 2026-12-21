@@ -10,17 +10,15 @@ use crate::include::v8_platform;
 use crate::include::v8_context::{Context, ContextScope};
 use crate::include::v8_data::Data;
 use crate::include::v8_function::Function;
-use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
-use crate::include::v8_isolate::Isolate;
+use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{NONE, Object, SideEffectType};
+use crate::include::v8_object::{NONE, SideEffectType};
 use crate::include::v8_platform::{PageAllocatorPermission, PagePermissions};
 use crate::include::v8_primitive::Integer;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrOSGetCurrentProcessIdTest, UniquePtrOSGetRandomMmapAddrTest, UniquePtrOSGetSharedLibraryAddressesTest,
@@ -31,50 +29,47 @@ use crate::lib::memory::{
     UniquePtrStackTestStackVariableInBoundsTest, UniquePtrThreadLocalStorageTestDoTestTest, allocator, default_delete,
     make_unique, unique_ptr,
 };
-use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional};
+use crate::lib::optional::{NULLOPT, PlatformSharedMemoryHandle, optional_2};
 use crate::lib::string::{string, strstr};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::sys::sysmacros::gnu_dev_makedev;
 use crate::src::api::api::validate_callback_info_value;
-use crate::src::base::logging::{check, check_eq, check_eq_2, cmp_eq_impl_void, v8_fatal};
+use crate::src::base::logging::{check, check_eq};
 use crate::src::base::macros::arraysize;
 use crate::src::base::page_allocator::PageAllocator;
 use crate::src::base::platform::platform::{
     MemoryPermission, OS, SharedLibraryAddress, Stack, StackSlot, Thread, ThreadOptions,
 };
-use crate::src::base::platform::platform_linux::{MemoryRegion, SignalSafeMapsParser, get_shared_library_addresses};
+use crate::src::base::platform::platform_linux::{SignalSafeMapsParser, get_shared_library_addresses};
 use crate::src::base::virtual_address_space::VirtualAddressSpace;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_ge_void, cmp_helper_le_usize, cmp_helper_le_void, cmp_helper_lt_usize_usize, cmp_helper_ne_stack_slot,
+    cmp_helper_ge_void, cmp_helper_le_void, cmp_helper_ne_stack_slot, cmp_helper_ne_void_ptrrtcvoid,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_test_with_isolate_with_isolate_scope_mixin, get_type_id_thread_local_storage_test,
 };
 use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, TestVtable, assert_true_4,
-    cmp_helper_ne_mutrtcvoid,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, TestVtable, assert_eq, assert_true,
+    assert_true_4, expect_eq, expect_eq_2, expect_le, expect_lt, expect_streq, expect_true, expect_true_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::{
+    assert_death_if_supported, assert_death_if_supported_2,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
-};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    always_true, cmp_helper_streq, get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
-use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
+    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const MAX_PAGE_SIZE: usize = 16384;
 
@@ -84,84 +79,75 @@ pub struct OSGetCurrentProcessIdTest {
     pub base: Test,
 }
 
+rt::derives!(OSGetCurrentProcessIdTest, base: Test);
+
 impl OSGetCurrentProcessIdTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"static_cast<int>(getpid())".as_ptr(),
-                c"OS::GetCurrentProcessId()".as_ptr(),
-                &getpid(),
-                &OS::get_current_process_id(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_2!(
+            Ptr::to(&mut getpid()),
+            Ptr::to(&mut OS::get_current_process_id()),
+            i32,
+            i32,
+            c"static_cast<int>(getpid())",
+            c"OS::GetCurrentProcessId()",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            53
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetCurrentProcessId".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GetCurrentProcessId".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    51,
                 ))
                 .0,
-                51,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 51,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 51,
             ),
-            UniquePtrOSGetCurrentProcessIdTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrOSGetCurrentProcessIdTest>(
                     TestFactoryImpl::<OSGetCurrentProcessIdTest>::new_os_get_current_process_id_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl OSGetCurrentProcessIdTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_GET_CURRENT_PROCESS_ID_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_GET_CURRENT_PROCESS_ID_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -180,15 +166,18 @@ pub static OS_GET_CURRENT_PROCESS_ID_TEST_VTABLE: rt::Const<(rt::VTable<OSGetCur
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OSGetCurrentProcessIdTestVtable {
-            destroy: OSGetCurrentProcessIdTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OSGetCurrentProcessIdTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: OSGetCurrentProcessIdTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -198,208 +187,99 @@ pub struct OSRemapPagesTest {
     pub base: Test,
 }
 
+rt::derives!(OSRemapPagesTest, base: Test);
+
 impl OSRemapPagesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let size = OS::allocate_page_size();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(size <= MAX_PAGE_SIZE),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        65,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"size <= kMaxPageSize".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let data = k_array.p() as *const rt::c_void;
+        assert_true!(
+            size <= MAX_PAGE_SIZE,
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            c"size <= kMaxPageSize",
+            65
+        );
+        let data = k_array.p().cast::<rt::c_void>();
         // Target mapping.
         let remapped_data = OS::allocate(
-            ptr::null_mut(),
+            Ptr::null(),
             size,
             OS::allocate_page_size(),
             MemoryPermission::ReadWrite,
             PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(remapped_data),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        72,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"remapped_data".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(OS::remap_pages(
-                        data,
-                        size,
-                        remapped_data,
-                        MemoryPermission::ReadExecute
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        75,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"OS::RemapPages(data, size, remapped_data, OS::MemoryPermission::kReadExecute)"
-                                    .as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, i32>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"memcmp(remapped_data, data, size)".as_ptr(),
-                &0,
-                &rt::memcmp(remapped_data, data, size),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        76,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_true_4!(remapped_data, c"../../test/unittests/base/platform/platform-unittest.cc", c"remapped_data", 72);
+        expect_true!(
+            OS::remap_pages(data, size, remapped_data, MemoryPermission::ReadExecute),
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            c"OS::RemapPages(data, size, remapped_data, OS::MemoryPermission::kReadExecute)",
+            75
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut rt::memcmp(remapped_data, data, size)),
+            i32,
+            i32,
+            c"0",
+            c"memcmp(remapped_data, data, size)",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            76
+        );
         OS::free(remapped_data, size);
     }
 }
 
-pub static OS_REMAP_PAGES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OS_REMAP_PAGES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_os_remap_pages_test_test_info() {
-    *OS_REMAP_PAGES_TEST_TEST_INFO.start() = {
+    *OS_REMAP_PAGES_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RemapPages".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0),
+            c"RemapPages".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    62,
                 ))
                 .0,
-                62,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 62,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 62,
             ),
-            UniquePtrOSRemapPagesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrOSRemapPagesTest>(
                     TestFactoryImpl::<OSRemapPagesTest>::new_os_remap_pages_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl OSRemapPagesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_REMAP_PAGES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_REMAP_PAGES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -418,15 +298,18 @@ pub static OS_REMAP_PAGES_TEST_VTABLE: rt::Const<(rt::VTable<OSRemapPagesTestVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OSRemapPagesTestVtable {
-            destroy: OSRemapPagesTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OSRemapPagesTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: OSRemapPagesTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -436,224 +319,130 @@ pub struct OSGetRandomMmapAddrTest {
     pub base: Test,
 }
 
+rt::derives!(OSGetRandomMmapAddrTest, base: Test);
+
 impl OSGetRandomMmapAddrTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        let commit_page_size = PageAllocator::commit_page_size(allocator);
-        let alloc_page_size = PageAllocator::allocate_page_size(allocator);
+        let commit_page_size = allocator.commit_page_size();
+        let alloc_page_size = allocator.allocate_page_size();
         // Large enough (> 10 MB icudtl.dat) that a hint near UINTPTR_MAX on 32-bit
         // builds would overflow TASK_SIZE and cause mmap() to fail with EINVAL.
         let large_alloc_size: usize = 64 * 1024 * 1024;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"kLargeAllocSize % alloc_page_size".as_ptr(),
-                &0,
-                &rt::rem(large_alloc_size, alloc_page_size),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        90,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut rt::rem(large_alloc_size, alloc_page_size)),
+            u32,
+            usize,
+            c"0u",
+            c"kLargeAllocSize % alloc_page_size",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            90
+        );
         for _ in 0..256i32 {
-            let hint = PageAllocator::get_random_mmap_addr(allocator);
-            let addr = hint as usize;
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<u32, usize>(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"addr % commit_page_size".as_ptr(),
-                    &0,
-                    &rt::rem(addr, commit_page_size),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            95,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_le_usize(
-                    &raw mut gtest_ar,
-                    c"addr".as_ptr(),
-                    c"std::numeric_limits<uintptr_t>::max() - kMinHeadroom".as_ptr(),
-                    &raw const addr,
-                    &(usize::MAX - 256 * 1024 * 1024),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            96,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            let pages = PageAllocator::allocate_pages(
-                allocator,
-                hint,
-                large_alloc_size,
-                alloc_page_size,
-                PageAllocatorPermission::NoAccess,
+            let hint = allocator.get_random_mmap_addr();
+            let addr = hint.raw() as usize;
+            expect_eq!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut rt::rem(addr, commit_page_size)),
+                u32,
+                usize,
+                c"0u",
+                c"addr % commit_page_size",
+                c"../../test/unittests/base/platform/platform-unittest.cc",
+                95
             );
+            expect_le!(
+                addr.p(),
+                Ptr::to(&mut (usize::MAX - 256 * 1024 * 1024)),
+                c"addr",
+                c"std::numeric_limits<uintptr_t>::max() - kMinHeadroom",
+                c"../../test/unittests/base/platform/platform-unittest.cc",
+                96
+            );
+            let pages =
+                allocator.allocate_pages(hint, large_alloc_size, alloc_page_size, PageAllocatorPermission::NoAccess);
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_mutrtcvoid(
-                    &raw mut gtest_ar,
-                    c"nullptr".as_ptr(),
-                    c"pages".as_ptr(),
-                    &ptr::null_mut::<rt::c_void>(),
-                    &raw const pages,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
+                rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_void_ptrrtcvoid(c"nullptr".p(), c"pages".p(), Ptr::to(&mut Ptr::null()), pages.p()));
+                if !gtest_ar.to_bool() {
                     {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::FatalFailure,
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            100,
-                            AssertionResult::failure_message(&raw const gtest_ar),
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
+                                TestPartResultType::FatalFailure,
+                                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                                100,
+                                gtest_ar.failure_message()
+                            )
                         );
-                        AssertHelper::assign(t_2.live(), a);
+                        t_2.assign(t);
                     }
                     return;
                 }
             }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(PageAllocator::free_pages(
-                            allocator,
-                            pages,
-                            large_alloc_size
-                        )),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                            101,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"allocator.FreePages(pages, kLargeAllocSize)".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true_2!(
+                allocator.free_pages(pages, large_alloc_size),
+                c"../../test/unittests/base/platform/platform-unittest.cc",
+                c"allocator.FreePages(pages, kLargeAllocSize)",
+                101
+            );
         }
     }
 }
 
-pub static OS_GET_RANDOM_MMAP_ADDR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OS_GET_RANDOM_MMAP_ADDR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_os_get_random_mmap_addr_test_test_info() {
-    *OS_GET_RANDOM_MMAP_ADDR_TEST_TEST_INFO.start() = {
+    *OS_GET_RANDOM_MMAP_ADDR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetRandomMmapAddr".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GetRandomMmapAddr".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    82,
                 ))
                 .0,
-                82,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 82,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 82,
             ),
-            UniquePtrOSGetRandomMmapAddrTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrOSGetRandomMmapAddrTest>(TestFactoryImpl::<
                     OSGetRandomMmapAddrTest,
                 >::new_os_get_random_mmap_addr_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl OSGetRandomMmapAddrTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_GET_RANDOM_MMAP_ADDR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_GET_RANDOM_MMAP_ADDR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -672,15 +461,18 @@ pub static OS_GET_RANDOM_MMAP_ADDR_TEST_VTABLE: rt::Const<(rt::VTable<OSGetRando
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OSGetRandomMmapAddrTestVtable {
-            destroy: OSGetRandomMmapAddrTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OSGetRandomMmapAddrTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: OSGetRandomMmapAddrTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -690,259 +482,141 @@ pub struct OSGetSharedLibraryAddressesTest {
     pub base: Test,
 }
 
+rt::derives!(OSGetSharedLibraryAddressesTest, base: Test);
+
 impl OSGetSharedLibraryAddressesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let fp = tmpfile();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation { assertion_result: AssertionResult::new_3(fp), expected_result: true }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        109,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"fp".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let contents: *const i8 = c"12340000-12345000 r-xp 00026000 fe:01 12583839                   /lib/x86_64-linux-gnu/libc-2.33.so\n12365000-12376000 rw-p 00000000 00:00 0    [heap]\n12430000-12435000 r-xp 00062000 fe:01 12583839 /path/to/SomeApplication.apk\n".as_ptr();
+    pub unsafe fn test_body(&self) {
+        let fp = Ptr::new(tmpfile());
+        assert_true_4!(fp, c"../../test/unittests/base/platform/platform-unittest.cc", c"fp", 109);
+        let contents = c"12340000-12345000 r-xp 00026000 fe:01 12583839                   /lib/x86_64-linux-gnu/libc-2.33.so\n12365000-12376000 rw-p 00000000 00:00 0    [heap]\n12430000-12435000 r-xp 00062000 fe:01 12583839 /path/to/SomeApplication.apk\n".p();
         let length: usize = rt::strlen(contents);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"fwrite(contents, 1, length, fp)".as_ptr(),
-                c"length".as_ptr(),
-                &fwrite(contents as *const rt::c_void, 1, length, fp),
-                &raw const length,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        116,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        rewind(fp);
+        assert_eq!(
+            Ptr::to(&mut fwrite(contents.raw() as *const rt::c_void, 1, length, fp.raw())),
+            length.p(),
+            usize,
+            usize,
+            c"fwrite(contents, 1, length, fp)",
+            c"length",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            116
+        );
+        rewind(fp.raw());
         rt::object!(vector<SharedLibraryAddress, allocator<SharedLibraryAddress>>, shared_library_addresses = get_shared_library_addresses(fp));
+        expect_eq!(
+            Ptr::to(&mut shared_library_addresses.size()),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"shared_library_addresses.size()",
+            c"2u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            120
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"shared_library_addresses.size()".as_ptr(),
-                c"2u".as_ptr(),
-                &vector::size(shared_library_addresses),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 35], ()>(c"shared_library_addresses[0].library_path".p(), c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".p(), shared_library_addresses.index_mut(0).library_path.p(), Ptr::new(rt::literal(b"/lib/x86_64-linux-gnu/libc-2.33.so\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        120,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"shared_library_addresses[0].library_path".as_ptr(),
-                c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".as_ptr(),
-                &raw const (*vector::index_mut(shared_library_addresses, 0)).library_path,
-                rt::literal(b"/lib/x86_64-linux-gnu/libc-2.33.so\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                         123,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            shared_library_addresses.index_mut(0).start.p(),
+            Ptr::to(&mut (0x12340000 - 0x26000)),
+            usize,
+            u32,
+            c"shared_library_addresses[0].start",
+            c"0x12340000u - 0x26000",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            124
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"shared_library_addresses[0].start".as_ptr(),
-                c"0x12340000u - 0x26000".as_ptr(),
-                &raw const (*vector::index_mut(shared_library_addresses, 0)).start,
-                &(0x12340000 - 0x26000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 29], ()>(c"shared_library_addresses[1].library_path".p(), c"\"/path/to/SomeApplication.apk\"".p(), shared_library_addresses.index_mut(1).library_path.p(), Ptr::new(rt::literal(b"/path/to/SomeApplication.apk\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        124,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"shared_library_addresses[1].library_path".as_ptr(),
-                c"\"/path/to/SomeApplication.apk\"".as_ptr(),
-                &raw const (*vector::index_mut(shared_library_addresses, 1)).library_path,
-                rt::literal(b"/path/to/SomeApplication.apk\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                         127,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"shared_library_addresses[1].start".as_ptr(),
-                c"0x12430000u - 0x62000".as_ptr(),
-                &raw const (*vector::index_mut(shared_library_addresses, 1)).start,
-                &(0x12430000 - 0x62000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        131,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            shared_library_addresses.index_mut(1).start.p(),
+            Ptr::to(&mut (0x12430000 - 0x62000)),
+            usize,
+            u32,
+            c"shared_library_addresses[1].start",
+            c"0x12430000u - 0x62000",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            131
+        );
     }
 }
 
-pub static OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_os_get_shared_library_addresses_test_test_info() {
-    *OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_TEST_INFO.start() = {
+    *OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetSharedLibraryAddresses".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GetSharedLibraryAddresses".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    107,
                 ))
                 .0,
-                107,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 107,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 107,
             ),
-            UniquePtrOSGetSharedLibraryAddressesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrOSGetSharedLibraryAddressesTest>(
                     TestFactoryImpl::<OSGetSharedLibraryAddressesTest>::new_os_get_shared_library_addresses_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl OSGetSharedLibraryAddressesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -962,15 +636,18 @@ pub static OS_GET_SHARED_LIBRARY_ADDRESSES_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OSGetSharedLibraryAddressesTestVtable {
-        destroy: OSGetSharedLibraryAddressesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OSGetSharedLibraryAddressesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: OSGetSharedLibraryAddressesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -980,266 +657,80 @@ pub struct OSSignalSafeMapsParserForCurrentProcessTest {
     pub base: Test,
 }
 
+rt::derives!(OSSignalSafeMapsParserForCurrentProcessTest, base: Test);
+
 impl OSSignalSafeMapsParserForCurrentProcessTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(parser = SignalSafeMapsParser::construct(-1, true));
-        assert_true_4!(
-            SignalSafeMapsParser::is_valid(parser),
+        assert_true!(
+            parser.is_valid(),
             c"../../test/unittests/base/platform/platform-unittest.cc",
-            c"parser.IsValid()"
+            c"parser.IsValid()",
+            137
         );
         let mut stack_var: i32 = 42;
         rt::scoped!(unique_ptr<i32, default_delete<i32>>, heap_var = make_unique::<_, unique_ptr<i32, default_delete<i32>>>(42));
-        let stack_addr = &raw mut stack_var as usize;
-        let heap_addr = heap_var.get() as usize;
+        let stack_addr = stack_var.p().raw() as usize;
+        let heap_addr = heap_var.get().raw() as usize;
         let mut found_stack = false;
         let mut found_heap = false;
         let mut found_entry = false;
         loop {
-            let mut entry = SignalSafeMapsParser::next(parser);
-            if !optional::to_bool_3(&raw const entry) {
+            let entry = parser.next();
+            if !entry.to_bool_3() {
                 break;
             }
             found_entry = true;
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_lt_usize_usize(
-                    &raw mut gtest_ar,
-                    c"entry->start".as_ptr(),
-                    c"entry->end".as_ptr(),
-                    &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start,
-                    &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).end,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                            150,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            if stack_addr >= (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start
-                && stack_addr < (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).end
-            {
+            expect_lt!(
+                entry.arrow_mut_memory_region().start.p(),
+                entry.arrow_mut_memory_region().end.p(),
+                c"entry->start",
+                c"entry->end",
+                c"../../test/unittests/base/platform/platform-unittest.cc",
+                150
+            );
+            if stack_addr >= entry.arrow_mut_memory_region().start && stack_addr < entry.arrow_mut_memory_region().end {
                 found_stack = true;
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(matches!(
-                                (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).permissions,
-                                PagePermissions::ReadWrite
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                                154,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"entry->permissions == PagePermissions::kReadWrite".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_true_2!(
+                    matches!(entry.arrow_mut_memory_region().permissions, PagePermissions::ReadWrite),
+                    c"../../test/unittests/base/platform/platform-unittest.cc",
+                    c"entry->permissions == PagePermissions::kReadWrite",
+                    154
+                );
             }
-            if heap_addr >= (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start
-                && heap_addr < (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).end
-            {
+            if heap_addr >= entry.arrow_mut_memory_region().start && heap_addr < entry.arrow_mut_memory_region().end {
                 found_heap = true;
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(matches!(
-                                (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).permissions,
-                                PagePermissions::ReadWrite
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, string);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                                158,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_2.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"entry->permissions == PagePermissions::kReadWrite".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_2.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
+                expect_true_2!(
+                    matches!(entry.arrow_mut_memory_region().permissions, PagePermissions::ReadWrite),
+                    c"../../test/unittests/base/platform/platform-unittest.cc",
+                    c"entry->permissions == PagePermissions::kReadWrite",
+                    158
+                );
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(found_entry),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        161,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"found_entry".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(found_stack),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        162,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"found_stack".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(found_heap),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        163,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"found_heap".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(found_entry, c"../../test/unittests/base/platform/platform-unittest.cc", c"found_entry", 161);
+        expect_true!(found_stack, c"../../test/unittests/base/platform/platform-unittest.cc", c"found_stack", 162);
+        expect_true_2!(found_heap, c"../../test/unittests/base/platform/platform-unittest.cc", c"found_heap", 163);
     }
 }
 
-pub static OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_os_signal_safe_maps_parser_for_current_process_test_test_info() {
-    *OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignalSafeMapsParserForCurrentProcess".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 135)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 135), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 135), UniquePtrOSSignalSafeMapsParserForCurrentProcessTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOSSignalSafeMapsParserForCurrentProcessTest>(TestFactoryImpl::<OSSignalSafeMapsParserForCurrentProcessTest>::new_os_signal_safe_maps_parser_for_current_process_test())).0) as *mut TestFactoryBase)
+    *OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0), c"SignalSafeMapsParserForCurrentProcess".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 135)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 135), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 135), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrOSSignalSafeMapsParserForCurrentProcessTest>(TestFactoryImpl::<OSSignalSafeMapsParserForCurrentProcessTest>::new_os_signal_safe_maps_parser_for_current_process_test())).0).release().cast())
     };
 }
 
 impl OSSignalSafeMapsParserForCurrentProcessTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1259,15 +750,18 @@ pub static OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CURRENT_PROCESS_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OSSignalSafeMapsParserForCurrentProcessTestVtable {
-        destroy: OSSignalSafeMapsParserForCurrentProcessTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OSSignalSafeMapsParserForCurrentProcessTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: OSSignalSafeMapsParserForCurrentProcessTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1278,1367 +772,449 @@ pub struct OSSignalSafeMapsParserForCustomMapsFileTest {
     pub base: Test,
 }
 
+rt::derives!(OSSignalSafeMapsParserForCustomMapsFileTest, base: Test);
+
 impl OSSignalSafeMapsParserForCustomMapsFileTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let fp = tmpfile();
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ =
-                    AssertionResultExpectation { assertion_result: AssertionResult::new_3(fp), expected_result: true }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        170,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"fp".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let valid_content: *const i8 = c"123456000000-123456001000 r-xp 00026000 fe:01 12583839                   /lib/x86_64-linux-gnu/libc-2.33.so\n123456100000-123456200000 r--p 00000000 103:104 22                       /usr/local/bin/node\n123456300000-123456302000 rw-p 00000000 00:00 0                          [heap]\n123456400000-123458400000 rw-p 00000000 00:00 0\n123458500000-123458501000 -w-- 00000000 00:00 0\n123458600000-123458610000 --x- 00000000 00:00 0\n123458700000-123458703000 -wx- 00000000 00:00 0\n123458800000-123458900000 ---p 00000000 00:00 0\n".as_ptr();
-        rt::fprintf(fp, c"%s".as_ptr(), rt::va!(valid_content));
+    pub unsafe fn test_body(&self) {
+        let fp = Ptr::new(tmpfile());
+        assert_true_4!(fp, c"../../test/unittests/base/platform/platform-unittest.cc", c"fp", 170);
+        let valid_content = c"123456000000-123456001000 r-xp 00026000 fe:01 12583839                   /lib/x86_64-linux-gnu/libc-2.33.so\n123456100000-123456200000 r--p 00000000 103:104 22                       /usr/local/bin/node\n123456300000-123456302000 rw-p 00000000 00:00 0                          [heap]\n123456400000-123458400000 rw-p 00000000 00:00 0\n123458500000-123458501000 -w-- 00000000 00:00 0\n123458600000-123458610000 --x- 00000000 00:00 0\n123458700000-123458703000 -wx- 00000000 00:00 0\n123458800000-123458900000 ---p 00000000 00:00 0\n".p();
+        rt::fprintf(fp, c"%s".p(), rt::va!(valid_content));
         // Add a truncated line at the end.
-        rt::fprintf(fp, c"00000000-12345678 r--p".as_ptr(), rt::va!());
-        rewind(fp);
-        rt::object!(parser = SignalSafeMapsParser::construct(fileno(fp), false));
+        rt::fprintf(fp, c"00000000-12345678 r--p".p(), rt::va!());
+        rewind(fp.raw());
+        rt::object!(parser = SignalSafeMapsParser::construct(fileno(fp.raw()), false));
         // 1. File backed (4KB)
-        let mut region = SignalSafeMapsParser::next(parser);
+        let mut region = parser.next();
+        assert_true!(region.p(), 194);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123456000000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123456000000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            195
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123456001000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123456001000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            196
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        194,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123456000000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123456000000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 5], ()>(c"std::string(region->raw_permissions)".p(), c"\"r-xp\"".p(), Ptr::to(&mut rt::scoped(string::with_value(region.arrow_mut_memory_region().raw_permissions.p().cast(), rt::zeroed!(allocator<i8>))).0), Ptr::new(rt::literal(b"r-xp\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        195,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123456001000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123456001000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        196,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"std::string(region->raw_permissions)".as_ptr(),
-                c"\"r-xp\"".as_ptr(),
-                &rt::scoped(string::with_value(
-                    &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).raw_permissions
-                        as *const i8,
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                rt::literal(b"r-xp\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                         197,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kReadExecute".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::ReadExecute,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        198,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"region->offset".as_ptr(),
-                c"0x00026000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).offset,
-                &0x00026000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        199,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->dev".as_ptr(),
-                c"gnu_dev_makedev (0xfe, 0x01)".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).dev,
-                &gnu_dev_makedev(0xfe, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        200,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"region->inode".as_ptr(),
-                c"12583839u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).inode,
-                &12583839,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        201,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_streq(
-                &raw mut gtest_ar,
-                c"region->pathname".as_ptr(),
-                c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"".as_ptr(),
-                &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).pathname as *const i8,
-                c"/lib/x86_64-linux-gnu/libc-2.33.so".as_ptr(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        202,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::ReadExecute),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kReadExecute",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            198
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().offset.p(),
+            Ptr::to(&mut 0x00026000),
+            usize,
+            u32,
+            c"region->offset",
+            c"0x00026000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            199
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().dev.p(),
+            Ptr::to(&mut gnu_dev_makedev(0xfe, 1)),
+            usize,
+            usize,
+            c"region->dev",
+            c"gnu_dev_makedev (0xfe, 0x01)",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            200
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().inode.p(),
+            Ptr::to(&mut 12583839),
+            usize,
+            u32,
+            c"region->inode",
+            c"12583839u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            201
+        );
+        expect_streq!(
+            region.arrow_mut_memory_region().pathname.p().cast(),
+            c"/lib/x86_64-linux-gnu/libc-2.33.so".p(),
+            c"region->pathname",
+            c"\"/lib/x86_64-linux-gnu/libc-2.33.so\"",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            202
+        );
         // 2. Large dev (1MB)
-        region = SignalSafeMapsParser::next(parser);
+        region = parser.next();
+        assert_true!(region.p(), 206);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123456100000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123456100000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            207
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123456200000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123456200000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            208
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        206,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123456100000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123456100000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 5], ()>(c"std::string(region->raw_permissions)".p(), c"\"r--p\"".p(), Ptr::to(&mut rt::scoped(string::with_value(region.arrow_mut_memory_region().raw_permissions.p().cast(), rt::zeroed!(allocator<i8>))).0), Ptr::new(rt::literal(b"r--p\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        207,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123456200000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123456200000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        208,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"std::string(region->raw_permissions)".as_ptr(),
-                c"\"r--p\"".as_ptr(),
-                &rt::scoped(string::with_value(
-                    &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).raw_permissions
-                        as *const i8,
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                rt::literal(b"r--p\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                         209,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kRead".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::Read,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        210,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->dev".as_ptr(),
-                c"gnu_dev_makedev (0x103, 0x104)".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).dev,
-                &gnu_dev_makedev(0x103, 0x104),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        211,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"region->inode".as_ptr(),
-                c"22u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).inode,
-                &22,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        212,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_streq(
-                &raw mut gtest_ar,
-                c"region->pathname".as_ptr(),
-                c"\"/usr/local/bin/node\"".as_ptr(),
-                &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).pathname as *const i8,
-                c"/usr/local/bin/node".as_ptr(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        213,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::Read),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kRead",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            210
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().dev.p(),
+            Ptr::to(&mut gnu_dev_makedev(0x103, 0x104)),
+            usize,
+            usize,
+            c"region->dev",
+            c"gnu_dev_makedev (0x103, 0x104)",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            211
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().inode.p(),
+            Ptr::to(&mut 22),
+            usize,
+            u32,
+            c"region->inode",
+            c"22u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            212
+        );
+        expect_streq!(
+            region.arrow_mut_memory_region().pathname.p().cast(),
+            c"/usr/local/bin/node".p(),
+            c"region->pathname",
+            c"\"/usr/local/bin/node\"",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            213
+        );
         // 3. Heap (8KB)
-        region = SignalSafeMapsParser::next(parser);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        217,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123456300000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123456300000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        218,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123456302000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123456302000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        219,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kReadWrite".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::ReadWrite,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        220,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_streq(
-                &raw mut gtest_ar,
-                c"region->pathname".as_ptr(),
-                c"\"[heap]\"".as_ptr(),
-                &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).pathname as *const i8,
-                c"[heap]".as_ptr(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        221,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        region = parser.next();
+        assert_true!(region.p(), 217);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123456300000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123456300000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            218
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123456302000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123456302000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            219
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::ReadWrite),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kReadWrite",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            220
+        );
+        expect_streq!(
+            region.arrow_mut_memory_region().pathname.p().cast(),
+            c"[heap]".p(),
+            c"region->pathname",
+            c"\"[heap]\"",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            221
+        );
         // 4. Anonymous (32MB)
-        region = SignalSafeMapsParser::next(parser);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        225,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123456400000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123456400000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        226,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123458400000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123458400000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        227,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kReadWrite".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::ReadWrite,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        228,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_streq(
-                &raw mut gtest_ar,
-                c"region->pathname".as_ptr(),
-                c"\"\"".as_ptr(),
-                &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).pathname as *const i8,
-                rt::EMPTY.as_ptr(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        229,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        region = parser.next();
+        assert_true!(region.p(), 225);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123456400000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123456400000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            226
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123458400000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123458400000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            227
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::ReadWrite),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kReadWrite",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            228
+        );
+        expect_streq!(
+            region.arrow_mut_memory_region().pathname.p().cast(),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            c"region->pathname",
+            c"\"\"",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            229
+        );
         // 5. Write only (4KB)
-        region = SignalSafeMapsParser::next(parser);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        233,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123458500000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123458500000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        234,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123458501000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123458501000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        235,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kWrite".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::Write,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        236,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        region = parser.next();
+        assert_true!(region.p(), 233);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123458500000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123458500000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            234
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123458501000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123458501000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            235
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::Write),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kWrite",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            236
+        );
         // 6. Execute only (64KB)
-        region = SignalSafeMapsParser::next(parser);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        240,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123458600000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123458600000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        241,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123458610000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123458610000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        242,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kExecute".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::Execute,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        243,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        region = parser.next();
+        assert_true!(region.p(), 240);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123458600000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123458600000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            241
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123458610000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123458610000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            242
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::Execute),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kExecute",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            243
+        );
         // 7. WriteExecute (12KB)
-        region = SignalSafeMapsParser::next(parser);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        247,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123458700000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123458700000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        248,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123458703000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123458703000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        249,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kWriteExecute".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::WriteExecute,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        250,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        region = parser.next();
+        assert_true!(region.p(), 247);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123458700000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123458700000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            248
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123458703000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123458703000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            249
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::WriteExecute),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kWriteExecute",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            250
+        );
         // 8. No access (PROT_NONE) (1MB)
-        region = SignalSafeMapsParser::next(parser);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        254,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->start".as_ptr(),
-                c"0x123458800000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).start,
-                &0x123458800000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        255,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"region->end".as_ptr(),
-                c"0x123458900000u".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).end,
-                &0x123458900000,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        256,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"region->permissions".as_ptr(),
-                c"PagePermissions::kNoAccess".as_ptr(),
-                &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut region)).permissions,
-                &PagePermissions::NoAccess,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        257,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        region = parser.next();
+        assert_true!(region.p(), 254);
+        expect_eq!(
+            region.arrow_mut_memory_region().start.p(),
+            Ptr::to(&mut 0x123458800000),
+            usize,
+            usize,
+            c"region->start",
+            c"0x123458800000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            255
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().end.p(),
+            Ptr::to(&mut 0x123458900000),
+            usize,
+            usize,
+            c"region->end",
+            c"0x123458900000u",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            256
+        );
+        expect_eq!(
+            region.arrow_mut_memory_region().permissions.p(),
+            Ptr::to(&mut PagePermissions::NoAccess),
+            PagePermissions,
+            PagePermissions,
+            c"region->permissions",
+            c"PagePermissions::kNoAccess",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            257
+        );
         // 9. Truncated
-        region = SignalSafeMapsParser::next(parser);
+        region = parser.next();
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_memory_region(&raw mut region),
+                    assertion_result: AssertionResult::from_memory_region(region.p()),
                     expected_result: false
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"region".p(),
+                        c"true".p(),
+                        c"false".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
+                        a,
                         261,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        fclose(fp);
+        fclose(fp.raw());
     }
 }
 
-pub static OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_os_signal_safe_maps_parser_for_custom_maps_file_test_test_info() {
-    *OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignalSafeMapsParserForCustomMapsFile".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 168)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 168), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 168), UniquePtrOSSignalSafeMapsParserForCustomMapsFileTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOSSignalSafeMapsParserForCustomMapsFileTest>(TestFactoryImpl::<OSSignalSafeMapsParserForCustomMapsFileTest>::new_os_signal_safe_maps_parser_for_custom_maps_file_test())).0) as *mut TestFactoryBase)
+    *OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0), c"SignalSafeMapsParserForCustomMapsFile".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 168)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 168), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 168), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrOSSignalSafeMapsParserForCustomMapsFileTest>(TestFactoryImpl::<OSSignalSafeMapsParserForCustomMapsFileTest>::new_os_signal_safe_maps_parser_for_custom_maps_file_test())).0).release().cast())
     };
 }
 
 impl OSSignalSafeMapsParserForCustomMapsFileTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_VTABLE));
         // This test assumes a 64-bit architecture due to the 64-bit addresses.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2658,15 +1234,18 @@ pub static OS_SIGNAL_SAFE_MAPS_PARSER_FOR_CUSTOM_MAPS_FILE_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OSSignalSafeMapsParserForCustomMapsFileTestVtable {
-        destroy: OSSignalSafeMapsParserForCustomMapsFileTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OSSignalSafeMapsParserForCustomMapsFileTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: OSSignalSafeMapsParserForCustomMapsFileTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2676,162 +1255,75 @@ pub struct OSSignalSafeMapsParserCustomNameTest {
     pub base: Test,
 }
 
+rt::derives!(OSSignalSafeMapsParserCustomNameTest, base: Test);
+
 impl OSSignalSafeMapsParserCustomNameTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(vas = VirtualAddressSpace::construct());
         // This test only works if virtual memory subspaces can be allocated.
-        if !VirtualAddressSpace::can_allocate_subspaces(vas) {
+        if !vas.can_allocate_subspaces() {
             return;
         }
-        let name: *const i8 = c"v8-test-name".as_ptr();
-        rt::scoped!(unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>, subspace = VirtualAddressSpace::allocate_subspace(vas, 0, v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base), v8_platform::VirtualAddressSpace::allocation_granularity(&raw const (*vas).base.base), PagePermissions::ReadWrite, optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT), PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)));
+        let name = c"v8-test-name".p();
+        rt::scoped!(unique_ptr<v8_platform::VirtualAddressSpace, default_delete<v8_platform::VirtualAddressSpace>>, subspace = vas.allocate_subspace(0, vas.allocation_granularity(), vas.allocation_granularity(), PagePermissions::ReadWrite, optional_2::from_nullopt_t(NULLOPT), PlatformSharedMemoryHandle::from_nullopt_t(NULLOPT)));
         // If we can't allocate a subspace, we can't run this test.
         if !subspace.to_bool() {
             return;
         }
         // If setting the name fails (e.g. due to missing kernel support for custom
         // names), we can't run this test.
-        if !v8_platform::VirtualAddressSpace::dyn_set_name(
-            subspace.arrow(),
-            &rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0,
-        ) {
+        if !subspace.dyn_set_name(Ptr::to(&mut rt::scoped(string::with_value(name, rt::zeroed!(allocator<i8>))).0)) {
             return;
         }
         rt::object!(parser = SignalSafeMapsParser::construct(-1, true));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(SignalSafeMapsParser::is_valid(parser)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        285,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"parser.IsValid()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
+        assert_true!(
+            parser.is_valid(),
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            c"parser.IsValid()",
+            285
+        );
         let mut found = false;
         loop {
-            let mut entry = SignalSafeMapsParser::next(parser);
-            if !optional::to_bool_3(&raw const entry) {
+            let entry = parser.next();
+            if !entry.to_bool_3() {
                 break;
             }
-            if !strstr(
-                &raw mut (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).pathname as *mut i8,
-                name,
-            )
-            .is_null()
-            {
+            if !strstr(entry.arrow_mut_memory_region().pathname.p().cast(), name).is_null() {
                 found = true;
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"entry->start".as_ptr(),
-                        c"subspace->base()".as_ptr(),
-                        &raw const (*optional::<MemoryRegion>::arrow_mut_memory_region(&raw mut entry)).start,
-                        &v8_platform::VirtualAddressSpace::base(subspace.arrow()),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                                291,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_eq!(
+                    entry.arrow_mut_memory_region().start.p(),
+                    Ptr::to(&mut subspace.base()),
+                    usize,
+                    usize,
+                    c"entry->start",
+                    c"subspace->base()",
+                    c"../../test/unittests/base/platform/platform-unittest.cc",
+                    291
+                );
                 break;
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(found),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/platform/platform-unittest.cc"),
-                        295,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"found".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(found, c"../../test/unittests/base/platform/platform-unittest.cc", c"found", 295);
     }
 }
 
-pub static OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_os_signal_safe_maps_parser_custom_name_test_test_info() {
-    *OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OS".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SignalSafeMapsParserCustomName".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 267)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 267), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 267), UniquePtrOSSignalSafeMapsParserCustomNameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOSSignalSafeMapsParserCustomNameTest>(TestFactoryImpl::<OSSignalSafeMapsParserCustomNameTest>::new_os_signal_safe_maps_parser_custom_name_test())).0) as *mut TestFactoryBase)
+    *OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"OS".p(), rt::zeroed!(allocator<i8>))).0), c"SignalSafeMapsParserCustomName".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 267)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 267), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 267), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrOSSignalSafeMapsParserCustomNameTest>(TestFactoryImpl::<OSSignalSafeMapsParserCustomNameTest>::new_os_signal_safe_maps_parser_custom_name_test())).0).release().cast())
     };
 }
 
 impl OSSignalSafeMapsParserCustomNameTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2851,15 +1343,18 @@ pub static OS_SIGNAL_SAFE_MAPS_PARSER_CUSTOM_NAME_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OSSignalSafeMapsParserCustomNameTestVtable {
-        destroy: OSSignalSafeMapsParserCustomNameTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OSSignalSafeMapsParserCustomNameTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: OSSignalSafeMapsParserCustomNameTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2873,104 +1368,92 @@ pub struct ThreadLocalStorageTest {
     pub keys: [i32; 32],
 }
 
+rt::derives!(ThreadLocalStorageTest, base_thread: Thread);
+
 impl ThreadLocalStorageTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"ThreadLocalStorageTest".as_ptr(), 0));
-        Test::construct(rt::base_after::<Thread, _, _>(this));
-        (*this).base_thread.vptr = rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE);
-        (*this).base_test.vptr = rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"ThreadLocalStorageTest".p(), 0)));
+        rt::base_after!(self.p(), Thread, Test).construct();
+        self.m().vptr = Ptr::new(rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE));
+        self.m().base_test.vptr = Ptr::new(rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE, 1));
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            *(&raw mut (*this).keys as *mut i32).add(i) = Thread::create_thread_local_key();
+        while i < arraysize!(self.keys) {
+            *self.keys.p().cast::<i32>().add(i).m() = Thread::create_thread_local_key();
             i += 1;
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_thread.vptr = rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE);
-        (*this).base_test.vptr = rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE, 1);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE));
+        self.m().base_test.vptr = Ptr::new(rt::table!(THREAD_LOCAL_STORAGE_TEST_VTABLE, 1));
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            Thread::delete_thread_local_key(*(&raw mut (*this).keys as *mut i32).add(i));
+        while i < arraysize!(self.keys) {
+            Thread::delete_thread_local_key(*self.keys.p().cast::<i32>().add(i));
             i += 1;
         }
-        Test::destroy(rt::base_after::<Thread, _, _>(this));
-        Thread::destroy(this as *mut Thread);
+        rt::base_after!(self.p(), Thread, Test).destroy();
+        Thread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
+        while i < arraysize!(self.keys) {
             check!(
-                !Thread::has_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
+                !Thread::has_thread_local(*self.keys.p().cast::<i32>().add(i)),
                 c"!Thread::HasThreadLocal(keys_[i])"
             );
             i += 1;
         }
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            Thread::set_thread_local(*(&raw mut (*this).keys as *mut i32).add(i), Self::get_value(i));
+        while i < arraysize!(self.keys) {
+            Thread::set_thread_local(*self.keys.p().cast::<i32>().add(i), Self::get_value(i));
             i += 1;
         }
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            check!(
-                Thread::has_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
-                c"Thread::HasThreadLocal(keys_[i])"
-            );
+        while i < arraysize!(self.keys) {
+            check!(Thread::has_thread_local(*self.keys.p().cast::<i32>().add(i)), c"Thread::HasThreadLocal(keys_[i])");
             i += 1;
         }
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            let _cmp = cmp_eq_impl_void(
+        while i < arraysize!(self.keys) {
+            check_eq!(
                 Self::get_value(i),
-                Thread::get_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
+                Thread::get_thread_local(*self.keys.p().cast::<i32>().add(i)),
+                c"GetValue(i) == Thread::GetThreadLocal(keys_[i])"
             );
-            rt::check!(_cmp, v8_fatal, c"GetValue(i) == Thread::GetThreadLocal(keys_[i])");
-            let _cmp = cmp_eq_impl_void(
+            check_eq!(
                 Self::get_value(i),
-                Thread::get_existing_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
+                Thread::get_existing_thread_local(*self.keys.p().cast::<i32>().add(i)),
+                c"GetValue(i) == Thread::GetExistingThreadLocal(keys_[i])"
             );
-            rt::check!(_cmp, v8_fatal, c"GetValue(i) == Thread::GetExistingThreadLocal(keys_[i])");
             i += 1;
         }
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
+        while i < arraysize!(self.keys) {
             Thread::set_thread_local(
-                *(&raw mut (*this).keys as *mut i32).add(i),
-                Self::get_value(arraysize!((*this).keys) - i - 1),
+                *self.keys.p().cast::<i32>().add(i),
+                Self::get_value(arraysize!(self.keys) - i - 1),
             );
             i += 1;
         }
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            check!(
-                Thread::has_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
-                c"Thread::HasThreadLocal(keys_[i])"
-            );
+        while i < arraysize!(self.keys) {
+            check!(Thread::has_thread_local(*self.keys.p().cast::<i32>().add(i)), c"Thread::HasThreadLocal(keys_[i])");
             i += 1;
         }
         let mut i: usize = 0;
-        while i < arraysize!((*this).keys) {
-            let _cmp = cmp_eq_impl_void(
-                Self::get_value(arraysize!((*this).keys) - i - 1),
-                Thread::get_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
-            );
-            rt::check!(
-                _cmp,
-                v8_fatal,
+        while i < arraysize!(self.keys) {
+            check_eq!(
+                Self::get_value(arraysize!(self.keys) - i - 1),
+                Thread::get_thread_local(*self.keys.p().cast::<i32>().add(i)),
                 c"GetValue((sizeof(ArraySizeHelper(keys_))) - i - 1) == Thread::GetThreadLocal(keys_[i])"
             );
-            let _cmp = cmp_eq_impl_void(
-                Self::get_value(arraysize!((*this).keys) - i - 1),
-                Thread::get_existing_thread_local(*(&raw mut (*this).keys as *mut i32).add(i)),
-            );
-            rt::check!(
-                _cmp,
-                v8_fatal,
+            check_eq!(
+                Self::get_value(arraysize!(self.keys) - i - 1),
+                Thread::get_existing_thread_local(*self.keys.p().cast::<i32>().add(i)),
                 c"GetValue((sizeof(ArraySizeHelper(keys_))) - i - 1) == Thread::GetExistingThreadLocal(keys_[i])"
             );
             i += 1;
@@ -2978,7 +1461,7 @@ impl ThreadLocalStorageTest {
     }
 
     #[inline]
-    pub unsafe fn get_value(x: usize) -> *mut rt::c_void { x.wrapping_add(1) as *mut rt::c_void }
+    pub unsafe fn get_value(x: usize) -> Ptr<rt::c_void> { Ptr::new(x.wrapping_add(1) as *mut rt::c_void) }
 }
 
 #[repr(C)]
@@ -2994,44 +1477,50 @@ pub struct ThreadLocalStorageTestVtable {
 pub static THREAD_LOCAL_STORAGE_TEST_VTABLE: rt::Const<(
     rt::VTable<ThreadLocalStorageTestVtable>,
     rt::VTable<TestVtable>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: ThreadLocalStorageTestVtable {
-                destroy: ThreadLocalStorageTest::destroy,
-                delete: |p0| unsafe {
-                    ThreadLocalStorageTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                run: ThreadLocalStorageTest::run,
-                notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-                dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: ThreadLocalStorageTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
+        },
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(ThreadLocalStorageTest, base_test) as isize),
+        type_info: ptr::null(),
+        slots: TestVtable {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ThreadLocalStorageTest, base_test))
+                    .cast::<ThreadLocalStorageTest>()
+                    .destroy()
+            },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ThreadLocalStorageTest, base_test))
+                    .cast::<ThreadLocalStorageTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_test)).cast::<rt::c_void>(),
+                );
+            },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe {
+                let p_ = (*p0).setup();
+                p_.raw()
             },
         },
-        rt::VTable {
-            offset_to_top: -(offset_of!(ThreadLocalStorageTest, base_test) as isize),
-            type_info: ptr::null(),
-            slots: TestVtable {
-                destroy: |p0| unsafe {
-                    ThreadLocalStorageTest::destroy((p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_test))
-                        as *mut ThreadLocalStorageTest)
-                },
-                delete: |p0| unsafe {
-                    ThreadLocalStorageTest::destroy((p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_test))
-                        as *mut ThreadLocalStorageTest);
-                    rt::operator_delete(
-                        (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTest, base_test)) as *mut rt::c_void
-                    );
-                },
-                set_up: |p0| unsafe { Test::set_up(p0) },
-                tear_down: |p0| unsafe { Test::tear_down(p0) },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0) },
-            },
-        },
-    ));
+    },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3039,61 +1528,69 @@ pub struct ThreadLocalStorageTestDoTestTest {
     pub base: ThreadLocalStorageTest,
 }
 
+rt::derives!(ThreadLocalStorageTestDoTestTest, base: ThreadLocalStorageTest);
+
 impl ThreadLocalStorageTestDoTestTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        ThreadLocalStorageTest::run(this as *mut ThreadLocalStorageTest);
-        check!(Thread::start(this as *mut Thread), c"Start()");
-        Thread::join(this as *mut Thread);
+    pub unsafe fn test_body(&self) {
+        self.run();
+        check!(self.start(), c"Start()");
+        self.join();
     }
 }
 
-pub static THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_thread_local_storage_test_do_test_test_test_info() {
-    *THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_TEST_INFO.start() = {
+    *THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ThreadLocalStorageTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DoTest".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ThreadLocalStorageTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DoTest".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    352,
                 ))
                 .0,
-                352,
-            ))
-            .0,
+            ),
             get_type_id_thread_local_storage_test(),
             SuiteApiResolver::<ThreadLocalStorageTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 352,
             ),
             SuiteApiResolver::<ThreadLocalStorageTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 352,
             ),
-            UniquePtrThreadLocalStorageTestDoTestTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrThreadLocalStorageTestDoTestTest>(
                     TestFactoryImpl::<ThreadLocalStorageTestDoTestTest>::new_thread_local_storage_test_do_test_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ThreadLocalStorageTestDoTestTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ThreadLocalStorageTest::construct(this as *mut ThreadLocalStorageTest);
-        (*this).base.base_thread.vptr = rt::table!(THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_VTABLE);
-        (*this).base.base_test.vptr = rt::table!(THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        ThreadLocalStorageTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_VTABLE));
+        self.m().base_test.vptr = Ptr::new(rt::table!(THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_VTABLE, 1));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ThreadLocalStorageTest::destroy(this as *mut ThreadLocalStorageTest); }
+    pub unsafe fn destroy(&self) { ThreadLocalStorageTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3115,15 +1612,15 @@ pub static THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ThreadLocalStorageTestDoTestTestVtable {
-            destroy: ThreadLocalStorageTestDoTestTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ThreadLocalStorageTestDoTestTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { ThreadLocalStorageTest::run(p0 as *mut ThreadLocalStorageTest) },
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
-            test_body: ThreadLocalStorageTestDoTestTest::test_body,
+            run: |p0| unsafe { Ptr::new(p0 as *mut ThreadLocalStorageTest).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
+            test_body: |p0| unsafe { (*p0).test_body() },
         },
     },
     rt::VTable {
@@ -3131,28 +1628,34 @@ pub static THREAD_LOCAL_STORAGE_TEST_DO_TEST_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: TestVtable {
             destroy: |p0| unsafe {
-                ThreadLocalStorageTestDoTestTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
-                        as *mut ThreadLocalStorageTestDoTestTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
+                    .cast::<ThreadLocalStorageTestDoTestTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                ThreadLocalStorageTestDoTestTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
-                        as *mut ThreadLocalStorageTestDoTestTest,
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
+                    .cast::<ThreadLocalStorageTestDoTestTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
+                        .cast::<rt::c_void>(),
                 );
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
-                    as *mut rt::c_void);
             },
-            set_up: |p0| unsafe { Test::set_up(p0) },
-            tear_down: |p0| unsafe { Test::tear_down(p0) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
             test_body: |p0| unsafe {
-                ThreadLocalStorageTestDoTestTest::test_body(
-                    (p0 as *mut u8).sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
-                        as *mut ThreadLocalStorageTestDoTestTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(ThreadLocalStorageTestDoTestTest, base.base_test))
+                    .cast::<ThreadLocalStorageTestDoTestTest>()
+                    .test_body()
             },
-            setup: |p0| unsafe { Test::setup(p0) },
+            setup: |p0| unsafe {
+                let p_ = (*p0).setup();
+                p_.raw()
+            },
         },
     },
 ));
@@ -3163,84 +1666,78 @@ pub struct StackTestGetStackStartTest {
     pub base: Test,
 }
 
+rt::derives!(StackTestGetStackStartTest, base: Test);
+
 impl StackTestGetStackStartTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_stack_slot(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"Stack::GetStackStart()".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &Stack::get_stack_start(),
+    pub unsafe fn test_body(&self) {
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_stack_slot(c"nullptr".p(), c"Stack::GetStackStart()".p(), Ptr::to(&mut Ptr::null()), Ptr::to(&mut Stack::get_stack_start())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                    358,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        358,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static STACK_TEST_GET_STACK_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STACK_TEST_GET_STACK_START_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_stack_test_get_stack_start_test_test_info() {
-    *STACK_TEST_GET_STACK_START_TEST_TEST_INFO.start() = {
+    *STACK_TEST_GET_STACK_START_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetStackStart".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StackTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GetStackStart".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    358,
                 ))
                 .0,
-                358,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 358,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 358,
             ),
-            UniquePtrStackTestGetStackStartTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStackTestGetStackStartTest>(
                     TestFactoryImpl::<StackTestGetStackStartTest>::new_stack_test_get_stack_start_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StackTestGetStackStartTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(STACK_TEST_GET_STACK_START_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(STACK_TEST_GET_STACK_START_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3259,15 +1756,18 @@ pub static STACK_TEST_GET_STACK_START_TEST_VTABLE: rt::Const<(rt::VTable<StackTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StackTestGetStackStartTestVtable {
-            destroy: StackTestGetStackStartTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StackTestGetStackStartTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: StackTestGetStackStartTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3277,55 +1777,43 @@ pub struct StackTestGetCurrentStackPositionTest {
     pub base: Test,
 }
 
+rt::derives!(StackTestGetCurrentStackPositionTest, base: Test);
+
 impl StackTestGetCurrentStackPositionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_stack_slot(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"Stack::GetCurrentStackPosition()".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &Stack::get_current_stack_position(),
+    pub unsafe fn test_body(&self) {
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_stack_slot(c"nullptr".p(), c"Stack::GetCurrentStackPosition()".p(), Ptr::to(&mut Ptr::null()), Ptr::to(&mut Stack::get_current_stack_position())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                    361,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        361,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_stack_test_get_current_stack_position_test_test_info() {
-    *STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GetCurrentStackPosition".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 360)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 360), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 360), UniquePtrStackTestGetCurrentStackPositionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStackTestGetCurrentStackPositionTest>(TestFactoryImpl::<StackTestGetCurrentStackPositionTest>::new_stack_test_get_current_stack_position_test())).0) as *mut TestFactoryBase)
+    *STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StackTest".p(), rt::zeroed!(allocator<i8>))).0), c"GetCurrentStackPosition".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 360)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 360), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 360), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStackTestGetCurrentStackPositionTest>(TestFactoryImpl::<StackTestGetCurrentStackPositionTest>::new_stack_test_get_current_stack_position_test())).0).release().cast())
     };
 }
 
 impl StackTestGetCurrentStackPositionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3345,15 +1833,18 @@ pub static STACK_TEST_GET_CURRENT_STACK_POSITION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StackTestGetCurrentStackPositionTestVtable {
-        destroy: StackTestGetCurrentStackPositionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StackTestGetCurrentStackPositionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StackTestGetCurrentStackPositionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3363,141 +1854,113 @@ pub struct StackTestStackVariableInBoundsTest {
     pub base: Test,
 }
 
+rt::derives!(StackTestStackVariableInBoundsTest, base: Test);
+
 impl StackTestStackVariableInBoundsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut dummy = ptr::null_mut::<rt::c_void>();
+    pub unsafe fn test_body(&self) {
+        let mut dummy = Ptr::<rt::c_void>::null();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ge_void(
-                &raw mut gtest_ar,
-                c"static_cast<void*>(Stack::GetStackStart())".as_ptr(),
-                c"Stack::GetCurrentStackPosition()".as_ptr(),
-                &Stack::get_stack_start().to_void_ptr(),
-                &Stack::get_current_stack_position(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ge_void(c"static_cast<void*>(Stack::GetStackStart())".p(), c"Stack::GetCurrentStackPosition()".p(), Ptr::to(&mut Stack::get_stack_start().to_void_ptr()), Ptr::to(&mut Stack::get_current_stack_position())));
+            if !gtest_ar.to_bool() {
                 {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        368,
-                        AssertionResult::failure_message(&raw const gtest_ar),
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
+                            TestPartResultType::FatalFailure,
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            368,
+                            gtest_ar.failure_message()
+                        )
                     );
-                    AssertHelper::assign(t_2.live(), a);
+                    t_2.assign(t);
                 }
                 return;
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ge_void(
-                &raw mut gtest_ar,
-                c"static_cast<void*>(Stack::GetStackStart())".as_ptr(),
-                c"Stack::GetRealStackAddressForSlot(&dummy)".as_ptr(),
-                &Stack::get_stack_start().to_void_ptr(),
-                &Stack::get_real_stack_address_for_slot(StackSlot::new(&raw mut dummy as *mut rt::c_void)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ge_void(c"static_cast<void*>(Stack::GetStackStart())".p(), c"Stack::GetRealStackAddressForSlot(&dummy)".p(), Ptr::to(&mut Stack::get_stack_start().to_void_ptr()), Ptr::to(&mut Stack::get_real_stack_address_for_slot(StackSlot::new(dummy.p().cast())))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                         370,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_le_void(
-                &raw mut gtest_ar,
-                c"static_cast<void*>(Stack::GetCurrentStackPosition())".as_ptr(),
-                c"Stack::GetRealStackAddressForSlot(&dummy)".as_ptr(),
-                &Stack::get_current_stack_position().to_void_ptr(),
-                &Stack::get_real_stack_address_for_slot(StackSlot::new(&raw mut dummy as *mut rt::c_void)),
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_le_void(c"static_cast<void*>(Stack::GetCurrentStackPosition())".p(), c"Stack::GetRealStackAddressForSlot(&dummy)".p(), Ptr::to(&mut Stack::get_current_stack_position().to_void_ptr()), Ptr::to(&mut Stack::get_real_stack_address_for_slot(StackSlot::new(dummy.p().cast())))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                    372,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        372,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_stack_test_stack_variable_in_bounds_test_test_info() {
-    *STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_TEST_INFO.start() = {
+    *STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"StackVariableInBounds".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StackTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"StackVariableInBounds".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    365,
                 ))
                 .0,
-                365,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 365,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 365,
             ),
-            UniquePtrStackTestStackVariableInBoundsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStackTestStackVariableInBoundsTest>(
                     TestFactoryImpl::<StackTestStackVariableInBoundsTest>::new_stack_test_stack_variable_in_bounds_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StackTestStackVariableInBoundsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3517,15 +1980,18 @@ pub static STACK_TEST_STACK_VARIABLE_IN_BOUNDS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StackTestStackVariableInBoundsTestVtable {
-        destroy: StackTestStackVariableInBoundsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StackTestStackVariableInBoundsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StackTestStackVariableInBoundsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3535,151 +2001,41 @@ pub struct SetDataReadOnlyTestSetDataReadOnlyTest {
     pub base: Test,
 }
 
+rt::derives!(SetDataReadOnlyTestSetDataReadOnlyTest, base: Test);
+
 impl SetDataReadOnlyTestSetDataReadOnlyTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
         const { assert!(size_of::<TestData>() == MAX_PAGE_SIZE) };
-        (*test_data.p()).x = 25;
-        (*test_data.p()).y = 41;
-        OS::set_data_read_only(test_data.p() as *mut rt::c_void, size_of::<TestData>());
+        test_data.p().m().x = 25;
+        test_data.p().m().y = 41;
+        OS::set_data_read_only(test_data.p().cast(), size_of::<TestData>());
         check_eq!(25, test_data.x, c"25 == test_data.x");
         check_eq!(41, test_data.y, c"41 == test_data.y");
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"test_data.x = 1".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        393,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                (*test_data.p()).x = 1;
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        393,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-            break;
-        }
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"test_data.y = 0".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        394,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 2;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 2;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                (*test_data.p()).y = 0;
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                        394,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-            break;
-        }
+        assert_death_if_supported!(
+            test_data.p().m().x = 1,
+            Ptr::new(rt::EMPTY.as_ptr()),
+            jump,
+            c"test_data.x = 1",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            393
+        );
+        assert_death_if_supported_2!(
+            test_data.p().m().y = 0,
+            Ptr::new(rt::EMPTY.as_ptr()),
+            jump,
+            c"test_data.y = 0",
+            c"../../test/unittests/base/platform/platform-unittest.cc",
+            394
+        );
     }
 }
 
-pub static SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_set_data_read_only_test_set_data_read_only_test_test_info() {
-    *SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SetDataReadOnlyTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetDataReadOnly".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 378), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 378), UniquePtrSetDataReadOnlyTestSetDataReadOnlyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSetDataReadOnlyTestSetDataReadOnlyTest>(TestFactoryImpl::<SetDataReadOnlyTestSetDataReadOnlyTest>::new_set_data_read_only_test_set_data_read_only_test())).0) as *mut TestFactoryBase)
+    *SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SetDataReadOnlyTest".p(), rt::zeroed!(allocator<i8>))).0), c"SetDataReadOnly".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/platform/platform-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 378)).0), get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 378), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/platform/platform-unittest.cc".p(), 378), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSetDataReadOnlyTestSetDataReadOnlyTest>(TestFactoryImpl::<SetDataReadOnlyTestSetDataReadOnlyTest>::new_set_data_read_only_test_set_data_read_only_test())).0).release().cast())
     };
 }
 
@@ -3693,13 +2049,13 @@ pub struct TestData {
 
 impl SetDataReadOnlyTestSetDataReadOnlyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3719,27 +2075,32 @@ pub static SET_DATA_READ_ONLY_TEST_SET_DATA_READ_ONLY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SetDataReadOnlyTestSetDataReadOnlyTestVtable {
-        destroy: SetDataReadOnlyTestSetDataReadOnlyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SetDataReadOnlyTestSetDataReadOnlyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SetDataReadOnlyTestSetDataReadOnlyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub static SP_ADDR: rt::Global<usize> = rt::Global::new(0);
 
-pub unsafe fn get_stack_pointer_callback(info: *const FunctionCallbackInfo<Value>) {
-    *SP_ADDR.p() = rt::stack_pointer();
+pub unsafe fn get_stack_pointer_callback(info: Ptr<FunctionCallbackInfo<Value>>) {
+    *SP_ADDR.p().m() = rt::stack_pointer();
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    ReturnValue::set_local(
-        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-        Integer::new_from_unsigned(FunctionCallbackInfo::<Value>::get_isolate(info), *SP_ADDR.p() as u32),
-    );
+    Ptr::to(&mut info.get_return_value())
+        .set_local(Integer::new_from_unsigned(info.get_isolate(), *SP_ADDR.p() as u32));
+}
+
+pub unsafe fn get_stack_pointer_callback_plain(p0: *const FunctionCallbackInfo<Value>) {
+    get_stack_pointer_callback(Ptr::new(p0))
 }
 
 #[repr(C)]
@@ -3748,23 +2109,23 @@ pub struct PlatformTestStackAlignmentTest {
     pub base: TestWithIsolate,
 }
 
+rt::derives!(PlatformTestStackAlignmentTest, base: TestWithIsolate);
+
 impl PlatformTestStackAlignmentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let global_template =
-            ObjectTemplate::make(TestWithIsolate::isolate(this as *const TestWithIsolate), Local::new());
-        Template::set_isolate(
-            Local::arrow(&raw const global_template) as *mut Template,
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            c"get_stack_pointer".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        let global_template = ObjectTemplate::make(self.isolate(), Local::new());
+        global_template.set_isolate(
+            self.isolate(),
+            c"get_stack_pointer".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                TestWithIsolate::isolate(this as *const TestWithIsolate),
-                Some(get_stack_pointer_callback),
+                self.isolate(),
+                Some(get_stack_pointer_callback_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
@@ -3772,85 +2133,88 @@ impl PlatformTestStackAlignmentTest {
             NONE,
         );
         let context = Context::make(
-            TestWithIsolate::isolate(this as *const TestWithIsolate),
-            ptr::null_mut(),
+            self.isolate(),
+            Ptr::null(),
             MaybeLocal::from_local(global_template),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function foo() {  return get_stack_pointer();}".as_ptr(),
+        self.try_run_js(c"function foo() {  return get_stack_pointer();}".p());
+        let global_object = context.global();
+        let foo = Local::<Function>::cast(
+            Ptr::to(
+                &mut global_object
+                    .get(self.isolate().get_current_context(), Local::from_local(self.new_string(c"foo".p()))),
+            )
+            .to_local_checked(),
         );
-        let global_object = Context::global(Local::arrow(&raw const context));
-        let foo = Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
-            Local::arrow(&raw const global_object),
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
-            Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"foo".as_ptr())),
-        )));
-        let result = MaybeLocal::<Value>::to_local_checked_value(&mut Function::call(
-            Local::arrow(&raw const foo),
-            Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+        let result = Ptr::to(&mut foo.call(
+            self.isolate().get_current_context(),
             Local::from_local_object(global_object),
             0,
-            ptr::null_mut(),
-        ));
-        check_eq_2!(0, rt::rem(Maybe::from_just_move(&mut Value::uint32_value(Local::arrow(&raw const result), Isolate::get_current_context(TestWithIsolate::isolate(this as *const TestWithIsolate)))), OS::activation_frame_alignment() as u32), c"0u == result->Uint32Value(isolate()->GetCurrentContext()).FromJust() % base::OS::ActivationFrameAlignment()");
+            Ptr::null(),
+        ))
+        .to_local_checked();
+        check_eq!(0, rt::rem(Ptr::to(&mut result.uint32_value(self.isolate().get_current_context())).from_just_move(), OS::activation_frame_alignment() as u32), c"0u == result->Uint32Value(isolate()->GetCurrentContext()).FromJust() % base::OS::ActivationFrameAlignment()");
     }
 }
 
-pub static PLATFORM_TEST_STACK_ALIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PLATFORM_TEST_STACK_ALIGNMENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_platform_test_stack_alignment_test_test_info() {
-    *PLATFORM_TEST_STACK_ALIGNMENT_TEST_TEST_INFO.start() = {
+    *PLATFORM_TEST_STACK_ALIGNMENT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"PlatformTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"StackAlignment".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"PlatformTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"StackAlignment".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/platform/platform-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    413,
                 ))
                 .0,
-                413,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_isolate_scope_mixin(),
             SuiteApiResolver::<TestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 413,
             ),
             SuiteApiResolver::<TestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/platform/platform-unittest.cc".p(),
                 413,
             ),
-            UniquePtrPlatformTestStackAlignmentTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrPlatformTestStackAlignmentTest>(
                     TestFactoryImpl::<PlatformTestStackAlignmentTest>::new_platform_test_stack_alignment_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl PlatformTestStackAlignmentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-        *(this as *mut *const rt::Table) = rt::table!(PLATFORM_TEST_STACK_ALIGNMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolate::construct_test_with_platform_with_isolate_mixin_no_counters(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(PLATFORM_TEST_STACK_ALIGNMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(this as *mut TestWithIsolate);
-    }
+    pub unsafe fn destroy(&self) { TestWithIsolate::destroy_test_with_platform_with_isolate_mixin_no_counters(self); }
 }
 
 #[repr(C)]
@@ -3869,14 +2233,17 @@ pub static PLATFORM_TEST_STACK_ALIGNMENT_TEST_VTABLE: rt::Const<(rt::VTable<Plat
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PlatformTestStackAlignmentTestVtable {
-            destroy: PlatformTestStackAlignmentTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PlatformTestStackAlignmentTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: PlatformTestStackAlignmentTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

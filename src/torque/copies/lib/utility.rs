@@ -6,37 +6,35 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/default_three_way_comparator.h, third_party/libc++/src/include/__utility/exception_guard.h, third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h, third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/default_three_way_comparator.h, third_party/libc++/src/include/__utility/exception_guard.h, third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h, third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/swap.h, third_party/libc++/src/include/__utility/try_key_extraction.h
 
-use std::ptr;
 use crate::lib::compare::{
-    Closure, CmpUnspecifiedParam, SYNTH_THREE_WAY_STATIC, eq_strong_ordering, gt, gt_strong_ordering,
-    lt_strong_ordering, lt_weak_ordering, strong_ordering, weak_ordering,
+    CmpUnspecifiedParam, SYNTH_THREE_WAY_STATIC, eq_strong_ordering, gt, gt_strong_ordering, lt_strong_ordering,
+    lt_weak_ordering, strong_ordering, weak_ordering,
 };
-use crate::lib::hash_table::{
-    HashNodeIdentifier, HashNodeStringBasicStringString, HashTableEmplaceUniqueClosureExpressionMove,
-    HashTableEmplaceUniqueClosureExpressionMove_2, HashTableEmplaceUniqueClosureStringHashValueTypeString,
-    HashTableEmplaceUniqueClosureStringHashValueTypeString_2, __hash_iterator,
-};
+use crate::lib::functional::less;
 use crate::lib::map::MapSourcePosition;
 use crate::lib::memory::{
     AllocatorDestroyRangeReverse, AllocatorDestroyRangeReverseGenericCallable,
     AllocatorDestroyRangeReverseStringPairJsonValue_2, AllocatorDestroyRangeReverseStringPairString, allocator,
 };
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::set::{SetItem, SetSourceId};
 use crate::lib::string::string;
 use crate::lib::tree::{
-    TreeEmplaceUniqueClosureCppInclude, TreeEmplaceUniqueClosureCppInclude_2, TreeEmplaceUniqueClosureStringMap,
-    TreeEmplaceUniqueClosureStringMap_2,
+    TreeEmplaceUniqueClosureCppInclude, TreeEmplaceUniqueClosureCppInclude_2, TreeEmplaceUniqueClosureJsonValue,
+    TreeEmplaceUniqueClosureJsonValue_2, TreeEmplaceUniqueClosureStringBasicStringStringBasicString,
+    TreeEmplaceUniqueClosureStringBasicStringStringBasicString_2,
+    TreeEmplaceUniqueClosureStringBasicStringStringPairMove, TreeEmplaceUniqueClosureStringBasicStringStringPairTuple,
+    TreeEmplaceUniqueClosureStringPairString, TreeEmplaceUniqueClosureStringPairString_2,
 };
-use crate::lib::tuple::{get_mut_tuple_ref_2, get_mut_tuple_ref_3, tuple_0, tuple_1, tuple_1_2};
+use crate::lib::tuple::{get_mut_tuple_ref_2, tuple_0, tuple_1};
 use crate::lib::utility::{
-    DefaultThreeWayComparatorTorqueMacro, ExceptionGuardExceptionsDestroyVector,
-    ExceptionGuardExceptionsDestroyVector_2, ExceptionGuardExceptionsDestroyVector_3,
-    ExceptionGuardExceptionsDestroyVector_4, LazySynthThreeWayComparatorTorqueMacro, PairCppIncludeTreeIterator,
-    PairI32ConstInstanceTypeTree, PairInstanceTypeTree, PairSourceIdConst, PairStringBasicStringDeclarable,
-    PairStringBasicStringExternMacro, PairStringValueTypeStringMapSourcePosition, __default_three_way_comparator_2,
+    DefaultThreeWayComparatorSourceId, ExceptionGuardExceptionsDestroyVector, ExceptionGuardExceptionsDestroyVector_2,
+    ExceptionGuardExceptionsDestroyVector_3, ExceptionGuardExceptionsDestroyVector_4,
+    LazySynthThreeWayComparatorTorqueMacro, PairCppIncludeTreeIterator, PairI32ConstInstanceTypeTree,
+    PairInstanceTypeTree, PairSourceIdConst, PairStringBasicStringDeclarable, PairStringBasicStringExternMacro,
+    PairStringValueTypeJsonValue, PairStringValueTypeStringBasicString, __default_three_way_comparator_2,
     __eager_compare_result, __exception_guard_exceptions, __integer_sequence, __integer_sequence_0,
     __lazy_compare_result, __priority_tag_1, pair, piecewise_construct_t,
 };
@@ -52,7 +50,7 @@ use crate::lib::vector::{
 };
 use crate::src::torque::ast::{
     Annotation, AnnotationParameter, ClassFieldExpression, ConditionalAnnotation, EnumDescription,
-    EnumDescriptionEntry, Expression, LabelAndTypes,
+    EnumDescriptionEntry, LabelAndTypes,
 };
 use crate::src::torque::cpp_builder::{FunctionParameter, TemplateParameter};
 use crate::src::torque::declarable::{Callable, ExternMacro, GenericCallable, TorqueMacro};
@@ -66,13 +64,17 @@ use crate::src::torque::ls::message::PublishDiagnosticsNotification;
 use crate::src::torque::source_positions::{SourceId, SourcePosition};
 use crate::src::torque::torque_parser::EnumEntry;
 use crate::src::torque::types::{
-    AggregateType, BitField, ClassType, Field, LabelDeclaration, Signature, Type, TypeChecker, VisitResult,
+    AggregateType, BitField, ClassType, Field, LabelDeclaration, Signature, Type, TypeChecker, TypeLess, VisitResult,
 };
-use crate::src::torque::utils::TorqueMessage;
+use crate::src::torque::utils::{Stack, TorqueMessage};
+use rt::{Place as _, Ptr, Text as _};
 
-impl DefaultThreeWayComparatorTorqueMacro {
+impl DefaultThreeWayComparatorSourceId {
     #[inline]
-    pub unsafe fn call(__lhs: pair<*mut TorqueMacro, SourceId>, __rhs: pair<*mut TorqueMacro, SourceId>) -> i32 {
+    pub unsafe fn call_torque_macro(
+        __lhs: pair<Ptr<TorqueMacro>, SourceId>,
+        __rhs: pair<Ptr<TorqueMacro>, SourceId>,
+    ) -> i32 {
         let res: weak_ordering = cmp(__lhs, __rhs);
         if lt_weak_ordering(res, CmpUnspecifiedParam { _empty: 0 }) {
             return -1;
@@ -86,7 +88,7 @@ impl DefaultThreeWayComparatorTorqueMacro {
 
 impl __default_three_way_comparator_2<string, string> {
     #[inline]
-    pub unsafe fn call_string(__lhs: *const string, __rhs: *const string) -> i32 {
+    pub unsafe fn call_string_basic_string(__lhs: Ptr<string>, __rhs: Ptr<string>) -> i32 {
         let res: strong_ordering = crate::lib::string::cmp(__lhs, __rhs);
         if lt_strong_ordering(res, CmpUnspecifiedParam { _empty: 0 }) {
             return -1;
@@ -95,15 +97,6 @@ impl __default_three_way_comparator_2<string, string> {
             return 1;
         }
         0
-    }
-}
-
-impl __exception_guard_exceptions<VectorDestroyVectorStringPairPairString> {
-    #[inline]
-    pub unsafe fn destroy_destroy_vector(this: *mut Self) {
-        if !(*this).__completed {
-            VectorDestroyVectorStringPairPairString::call_3(&raw mut (*this).__rollback);
-        }
     }
 }
 
@@ -146,442 +139,496 @@ impl __exception_guard_exceptions<VectorDestroyVectorStringPairPairString> {
 impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairString> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairString>) {
-        __exception_guard_exceptions::<AllocatorDestroyRangeReverseStringPairString>::destroy_2(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverseStringPairString>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairJsonValue_2> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverseStringPairJsonValue_2>) {
-        __exception_guard_exceptions::<AllocatorDestroyRangeReverseStringPairJsonValue_2>::destroy_2(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverseStringPairJsonValue_2>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverseGenericCallable> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverseGenericCallable>) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverseGenericCallable>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<string>, *mut string>> {
+impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<string>, Ptr<string>>> {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<string>, *mut string>>,
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<string>, Ptr<string>>>,
     ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Annotation>, *mut Annotation>>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Annotation>, *mut Annotation>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<BitField>, *mut BitField>> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<BitField>, *mut BitField>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<string>, Ptr<string>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<
-        AllocatorDestroyRangeReverse<allocator<ClassFieldExpression>, *mut ClassFieldExpression>,
-    >
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Annotation>, Ptr<Annotation>>>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<ClassFieldExpression>, *mut ClassFieldExpression>,
-        >,
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Annotation>, Ptr<Annotation>>>,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<Annotation>, Ptr<Annotation>>>::destroy(
+            &*this,
+        )
+    }
+}
+
+impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<BitField>, Ptr<BitField>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<BitField>, Ptr<BitField>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<BitField>, Ptr<BitField>>>::destroy(
+            &*this,
+        )
     }
 }
 
 impl rt::Destroy
     for __exception_guard_exceptions<
-        AllocatorDestroyRangeReverse<allocator<ConditionalAnnotation>, *mut ConditionalAnnotation>,
+        AllocatorDestroyRangeReverse<allocator<ClassFieldExpression>, Ptr<ClassFieldExpression>>,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<ConditionalAnnotation>, *mut ConditionalAnnotation>,
+            AllocatorDestroyRangeReverse<allocator<ClassFieldExpression>, Ptr<ClassFieldExpression>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<
+            AllocatorDestroyRangeReverse<allocator<ClassFieldExpression>, Ptr<ClassFieldExpression>>,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
     for __exception_guard_exceptions<
-        AllocatorDestroyRangeReverse<allocator<EnumDescriptionEntry>, *mut EnumDescriptionEntry>,
+        AllocatorDestroyRangeReverse<allocator<ConditionalAnnotation>, Ptr<ConditionalAnnotation>>,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<EnumDescriptionEntry>, *mut EnumDescriptionEntry>,
+            AllocatorDestroyRangeReverse<allocator<ConditionalAnnotation>, Ptr<ConditionalAnnotation>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<EnumDescription>, *mut EnumDescription>>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<EnumDescription>, *mut EnumDescription>,
-        >,
-    ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<EnumEntry>, *mut EnumEntry>> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<EnumEntry>, *mut EnumEntry>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Field>, *mut Field>> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Field>, *mut Field>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<
+            AllocatorDestroyRangeReverse<allocator<ConditionalAnnotation>, Ptr<ConditionalAnnotation>>,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
     for __exception_guard_exceptions<
-        AllocatorDestroyRangeReverse<allocator<KytheInlineMetadata>, *mut KytheInlineMetadata>,
+        AllocatorDestroyRangeReverse<allocator<EnumDescriptionEntry>, Ptr<EnumDescriptionEntry>>,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<KytheInlineMetadata>, *mut KytheInlineMetadata>,
+            AllocatorDestroyRangeReverse<allocator<EnumDescriptionEntry>, Ptr<EnumDescriptionEntry>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<
+            AllocatorDestroyRangeReverse<allocator<EnumDescriptionEntry>, Ptr<EnumDescriptionEntry>>,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Instruction>, *mut Instruction>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<LabelAndTypes>, *mut LabelAndTypes>>
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<EnumDescription>, Ptr<EnumDescription>>>
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<LabelAndTypes>, *mut LabelAndTypes>,
+            AllocatorDestroyRangeReverse<allocator<EnumDescription>, Ptr<EnumDescription>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<EnumDescription>, Ptr<EnumDescription>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<EnumEntry>, Ptr<EnumEntry>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<EnumEntry>, Ptr<EnumEntry>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<EnumEntry>, Ptr<EnumEntry>>>::destroy(
+            &*this,
+        )
+    }
+}
+
+impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Field>, Ptr<Field>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Field>, Ptr<Field>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<Field>, Ptr<Field>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<LabelDeclaration>, *mut LabelDeclaration>>
+    for __exception_guard_exceptions<
+        AllocatorDestroyRangeReverse<allocator<KytheInlineMetadata>, Ptr<KytheInlineMetadata>>,
+    >
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<LabelDeclaration>, *mut LabelDeclaration>,
+            AllocatorDestroyRangeReverse<allocator<KytheInlineMetadata>, Ptr<KytheInlineMetadata>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<
+            AllocatorDestroyRangeReverse<allocator<KytheInlineMetadata>, Ptr<KytheInlineMetadata>>,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<ParseResult>, *mut ParseResult>>
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Instruction>, Ptr<Instruction>>>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<ParseResult>, *mut ParseResult>>,
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Instruction>, Ptr<Instruction>>>,
     ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Signature>, *mut Signature>> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Signature>, *mut Signature>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<Instruction>, Ptr<Instruction>>>::destroy(
+            &*this,
+        )
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TorqueMessage>, *mut TorqueMessage>>
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<LabelAndTypes>, Ptr<LabelAndTypes>>>
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<TorqueMessage>, *mut TorqueMessage>,
+            AllocatorDestroyRangeReverse<allocator<LabelAndTypes>, Ptr<LabelAndTypes>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<LabelAndTypes>, Ptr<LabelAndTypes>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TypeChecker>, *mut TypeChecker>>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TypeChecker>, *mut TypeChecker>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, *mut VisitResult>>,
-    ) {
-        __exception_guard_exceptions::destroy(this)
-    }
-}
-
-impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<FunctionParameter>, *mut FunctionParameter>>
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<LabelDeclaration>, Ptr<LabelDeclaration>>>
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<FunctionParameter>, *mut FunctionParameter>,
+            AllocatorDestroyRangeReverse<allocator<LabelDeclaration>, Ptr<LabelDeclaration>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<LabelDeclaration>, Ptr<LabelDeclaration>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TemplateParameter>, *mut TemplateParameter>>
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<ParseResult>, Ptr<ParseResult>>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<ParseResult>, Ptr<ParseResult>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<ParseResult>, Ptr<ParseResult>>>::destroy(
+            &*this,
+        )
+    }
+}
+
+impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Signature>, Ptr<Signature>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<Signature>, Ptr<Signature>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<Signature>, Ptr<Signature>>>::destroy(
+            &*this,
+        )
+    }
+}
+
+impl rt::Destroy
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TorqueMessage>, Ptr<TorqueMessage>>>
 {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut __exception_guard_exceptions<
-            AllocatorDestroyRangeReverse<allocator<TemplateParameter>, *mut TemplateParameter>,
+            AllocatorDestroyRangeReverse<allocator<TorqueMessage>, Ptr<TorqueMessage>>,
         >,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<TorqueMessage>, Ptr<TorqueMessage>>>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<JsonValue>, *mut JsonValue>> {
+impl rt::Destroy
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TypeChecker>, Ptr<TypeChecker>>>
+{
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<JsonValue>, *mut JsonValue>>,
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TypeChecker>, Ptr<TypeChecker>>>,
     ) {
-        __exception_guard_exceptions::destroy(this)
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<TypeChecker>, Ptr<TypeChecker>>>::destroy(
+            &*this,
+        )
+    }
+}
+
+impl rt::Destroy
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, Ptr<VisitResult>>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<VisitResult>, Ptr<VisitResult>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<VisitResult>, Ptr<VisitResult>>>::destroy(
+            &*this,
+        )
+    }
+}
+
+impl rt::Destroy
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<FunctionParameter>, Ptr<FunctionParameter>>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<
+            AllocatorDestroyRangeReverse<allocator<FunctionParameter>, Ptr<FunctionParameter>>,
+        >,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<FunctionParameter>, Ptr<FunctionParameter>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy
+    for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<TemplateParameter>, Ptr<TemplateParameter>>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<
+            AllocatorDestroyRangeReverse<allocator<TemplateParameter>, Ptr<TemplateParameter>>,
+        >,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<TemplateParameter>, Ptr<TemplateParameter>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<JsonValue>, Ptr<JsonValue>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut __exception_guard_exceptions<AllocatorDestroyRangeReverse<allocator<JsonValue>, Ptr<JsonValue>>>,
+    ) {
+        __exception_guard_exceptions::<AllocatorDestroyRangeReverse<allocator<JsonValue>, Ptr<JsonValue>>>::destroy(
+            &*this,
+        )
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorJsonObject> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorJsonObject>) {
-        __exception_guard_exceptions::<VectorDestroyVectorJsonObject>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorJsonObject>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for ExceptionGuardExceptionsDestroyVector {
     #[inline(always)]
     unsafe fn destroy(this: *mut ExceptionGuardExceptionsDestroyVector) {
-        ExceptionGuardExceptionsDestroyVector::destroy_2(this)
+        ExceptionGuardExceptionsDestroyVector::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorTypePtr> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorTypePtr>) {
-        __exception_guard_exceptions::<VectorDestroyVectorTypePtr>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorTypePtr>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorStringPairPairString> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorStringPairPairString>) {
-        __exception_guard_exceptions::<VectorDestroyVectorStringPairPairString>::destroy_destroy_vector(this)
+        __exception_guard_exceptions::<VectorDestroyVectorStringPairPairString>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorGenericCallablePair> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorGenericCallablePair>) {
-        __exception_guard_exceptions::destroy_3(this)
+        __exception_guard_exceptions::<VectorDestroyVectorGenericCallablePair>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorString> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorString>) {
-        __exception_guard_exceptions::destroy_3(this)
+        __exception_guard_exceptions::<VectorDestroyVectorString>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorElementOfImplCorpusType> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorElementOfImplCorpusType>) {
-        __exception_guard_exceptions::<VectorDestroyVectorElementOfImplCorpusType>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorElementOfImplCorpusType>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorLocalLabelPtr> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorLocalLabelPtr>) {
-        __exception_guard_exceptions::<VectorDestroyVectorLocalLabelPtr>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorLocalLabelPtr>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorBlockPtr_2> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorBlockPtr_2>) {
-        __exception_guard_exceptions::<VectorDestroyVectorBlockPtr_2>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorBlockPtr_2>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorConditionalAnnotation> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorConditionalAnnotation>) {
-        __exception_guard_exceptions::destroy_3(this)
+        __exception_guard_exceptions::<VectorDestroyVectorConditionalAnnotation>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorDeclarablePtr> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorDeclarablePtr>) {
-        __exception_guard_exceptions::<VectorDestroyVectorDeclarablePtr>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorDeclarablePtr>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorDeclarationAllocator> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorDeclarationAllocator>) {
-        __exception_guard_exceptions::<VectorDestroyVectorDeclarationAllocator>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorDeclarationAllocator>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorDefinitionLocation> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorDefinitionLocation>) {
-        __exception_guard_exceptions::<VectorDestroyVectorDefinitionLocation>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorDefinitionLocation>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorExpressionAllocator_2> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorExpressionAllocator_2>) {
-        __exception_guard_exceptions::<VectorDestroyVectorExpressionAllocator_2>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorExpressionAllocator_2>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for ExceptionGuardExceptionsDestroyVector_2 {
     #[inline(always)]
     unsafe fn destroy(this: *mut ExceptionGuardExceptionsDestroyVector_2) {
-        ExceptionGuardExceptionsDestroyVector_2::destroy_2(this)
+        ExceptionGuardExceptionsDestroyVector_2::destroy(&*this)
     }
 }
 
 impl rt::Destroy for ExceptionGuardExceptionsDestroyVector_3 {
     #[inline(always)]
     unsafe fn destroy(this: *mut ExceptionGuardExceptionsDestroyVector_3) {
-        ExceptionGuardExceptionsDestroyVector_3::destroy_2(this)
+        ExceptionGuardExceptionsDestroyVector_3::destroy(&*this)
     }
 }
 
 impl rt::Destroy for ExceptionGuardExceptionsDestroyVector_4 {
     #[inline(always)]
     unsafe fn destroy(this: *mut ExceptionGuardExceptionsDestroyVector_4) {
-        ExceptionGuardExceptionsDestroyVector_4::destroy_3(this)
+        ExceptionGuardExceptionsDestroyVector_4::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorStatement_2> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorStatement_2>) {
-        __exception_guard_exceptions::<VectorDestroyVectorStatement_2>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorStatement_2>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorSymbolPtr> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorSymbolPtr>) {
-        __exception_guard_exceptions::<VectorDestroyVectorSymbolPtr>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorSymbolPtr>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorTypeChecker> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorTypeChecker>) {
-        __exception_guard_exceptions::destroy_3(this)
+        __exception_guard_exceptions::<VectorDestroyVectorTypeChecker>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorTypeExpression> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorTypeExpression>) {
-        __exception_guard_exceptions::<VectorDestroyVectorTypeExpression>::destroy_2(this)
+        __exception_guard_exceptions::<VectorDestroyVectorTypeExpression>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorVisitResult> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorVisitResult>) {
-        __exception_guard_exceptions::destroy_3(this)
+        __exception_guard_exceptions::<VectorDestroyVectorVisitResult>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for __exception_guard_exceptions<VectorDestroyVectorTemplateParameter> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __exception_guard_exceptions<VectorDestroyVectorTemplateParameter>) {
-        __exception_guard_exceptions::destroy_3(this)
+        __exception_guard_exceptions::<VectorDestroyVectorTemplateParameter>::destroy_2(&*this)
     }
 }
 
-impl __lazy_compare_result<CompareUnconstrainedTypes, *mut InstanceTypeTree> {
+impl __lazy_compare_result<less<SourceId>, SourceId> {
     #[inline]
-    pub unsafe fn __less_compare_unconstrained_types(this: *const Self) -> bool {
-        let result: bool = (*(*this).__comp).call(*(*this).__lhs, *(*this).__rhs);
+    pub unsafe fn __less_source_id(&self) -> bool {
+        let result: bool = self.__comp.call(*self.__lhs, *self.__rhs);
         result
     }
 
     #[inline]
-    pub unsafe fn __greater_compare_unconstrained_types(this: *const Self) -> bool {
-        let result: bool = (*(*this).__comp).call(*(*this).__rhs, *(*this).__lhs);
+    pub unsafe fn __greater_source_id(&self) -> bool {
+        let result: bool = self.__comp.call(*self.__rhs, *self.__lhs);
+        result
+    }
+}
+
+impl __lazy_compare_result<CompareUnconstrainedTypes, Ptr<InstanceTypeTree>> {
+    #[inline]
+    pub unsafe fn __less(&self) -> bool {
+        let result: bool = self.__comp.call(*self.__lhs, *self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result: bool = self.__comp.call(*self.__rhs, *self.__lhs);
+        result
+    }
+}
+
+impl __lazy_compare_result<TypeLess, Ptr<Type>> {
+    #[inline]
+    pub unsafe fn __less(&self) -> bool {
+        let result: bool = self.__comp.call(*self.__lhs, *self.__rhs);
+        result
+    }
+
+    #[inline]
+    pub unsafe fn __greater(&self) -> bool {
+        let result: bool = self.__comp.call(*self.__rhs, *self.__lhs);
         result
     }
 }
@@ -590,127 +637,178 @@ impl LazySynthThreeWayComparatorTorqueMacro {
     /// Same comment as above.
     #[inline]
     pub unsafe fn call_void(
-        __lhs: pair<*mut TorqueMacro, SourceId>,
-        __rhs: pair<*mut TorqueMacro, SourceId>,
+        __lhs: pair<Ptr<TorqueMacro>, SourceId>,
+        __rhs: pair<Ptr<TorqueMacro>, SourceId>,
     ) -> __eager_compare_result {
-        __eager_compare_result::new(DefaultThreeWayComparatorTorqueMacro::call(__lhs, __rhs))
+        __eager_compare_result::new(DefaultThreeWayComparatorSourceId::call_torque_macro(__lhs, __rhs))
     }
 }
 
-impl pair<pair<usize, *mut Symbol>, SetItem> {
+impl pair<Option<unsafe fn(*mut Ptr<i8>) -> bool>, Symbol> {
     #[inline]
-    pub unsafe fn destroy_item(this: *mut Self) { SetItem::destroy_5(&raw mut (*this).second); }
+    pub unsafe fn destroy(&self) { self.second.destroy(); }
+}
+
+impl pair<pair<usize, Ptr<Symbol>>, SetItem> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.second.destroy_5(); }
 }
 
 impl pair<string, MapSourcePosition> {
     #[inline]
-    pub unsafe fn destroy_string_map(this: *mut Self) {
-        MapSourcePosition::destroy_4(&raw mut (*this).second);
-        string::destroy(&raw mut (*this).first);
+    pub unsafe fn destroy_string(&self) {
+        self.second.destroy_2();
+        self.first.destroy();
     }
 
     #[inline]
-    pub unsafe fn construct_with_pc_string_map(
-        this: *mut Self,
-        __pc: piecewise_construct_t,
-        mut __first_args: tuple_1<*const string>,
-        __second_args: tuple_0,
-    ) {
-        Self::construct_with_piecewise_construct_t_string_map(
-            this,
-            __pc,
-            &raw mut __first_args,
-            __second_args,
-            rt::zeroed!(__integer_sequence_0),
-            rt::zeroed!(__integer_sequence),
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_piecewise_construct_t_string_map(
-        this: *mut Self,
+    pub unsafe fn construct_with_piecewise_construct_t(
+        &self,
         p1: piecewise_construct_t,
-        __first_args: *mut tuple_1<*const string>,
+        __first_args: Ptr<tuple_1<Ptr<string>>>,
         __second_args: tuple_0,
         p4: __integer_sequence_0,
         p5: __integer_sequence,
     ) {
-        (*this).first = string::new_copy(get_mut_tuple_ref_2(__first_args));
+        self.m().first = string::new_copy(get_mut_tuple_ref_2(__first_args));
 
-        MapSourcePosition::construct(&raw mut (*this).second);
+        self.second.construct();
     }
 }
 
 impl pair<string, pair<AnnotationParameter, SourcePosition>> {
     #[inline]
-    pub unsafe fn destroy_annotation_parameter(this: *mut Self) {
-        pair::destroy_2(&raw mut (*this).second);
-        string::destroy(&raw mut (*this).first);
-    }
-
-    #[inline]
-    pub unsafe fn new_move_string_basic_string(other: *mut Self) -> Self {
-        Self { first: string::new_copy(&raw const (*other).first), second: pair::new_move(&raw mut (*other).second) }
+    pub unsafe fn destroy_annotation_parameter(&self) {
+        self.second.destroy();
+        self.first.destroy();
     }
 
     #[inline]
     pub unsafe fn with_t1_string_basic_string(
-        __t1: *const string,
-        __t2: *const pair<AnnotationParameter, SourcePosition>,
+        __t1: Ptr<string>,
+        __t2: Ptr<pair<AnnotationParameter, SourcePosition>>,
     ) -> Self {
-        Self { first: string::new_copy(__t1), second: pair::new_copy_pair_2(__t2) }
-    }
-}
-
-impl pair<string, string> {
-    #[inline]
-    pub unsafe fn new_move_string_basic_string(other: *mut Self) -> Self {
-        Self { first: string::new_copy(&raw const (*other).first), second: string::new_move(&raw mut (*other).second) }
-    }
-
-    #[inline]
-    pub unsafe fn with_u1_string_ref_string(__u1: *mut string, __u2: *const string) -> Self {
-        Self { first: string::new_copy(__u1), second: string::new_copy(__u2) }
-    }
-
-    #[inline]
-    pub unsafe fn with_u1_string_ref_string_ref(__u1: *mut string, __u2: *mut string) -> Self {
-        Self { first: string::new_copy(__u1), second: string::new_copy(__u2) }
-    }
-
-    #[inline]
-    pub unsafe fn assign_move_string(this: *mut Self, __p: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).first, &raw mut (*__p).first);
-        string::assign_move(&raw mut (*this).second, &raw mut (*__p).second);
-        this
+        Self { first: string::new_copy(__t1), second: pair::<AnnotationParameter, SourcePosition>::new_copy(__t2) }
     }
 }
 
 impl pair<string, LocalValue> {
     #[inline]
-    pub unsafe fn construct_move_string_const(this: *mut Self, other: *mut Self) {
-        (*this).first = string::new_copy(&raw const (*other).first);
-
-        LocalValue::construct_move(&raw mut (*this).second, &raw mut (*other).second);
+    pub unsafe fn destroy_local_value(&self) {
+        self.second.destroy();
+        self.first.destroy();
     }
 
     #[inline]
-    pub unsafe fn construct_with_u1_string(this: *mut Self, __u1: *const string, __u2: *mut LocalValue) {
-        (*this).first = string::new_copy(__u1);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().first = string::new_copy(other.first.p());
 
-        LocalValue::construct_move(&raw mut (*this).second, __u2);
+        self.second.construct_move(other.second.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_u1(&self, __u1: Ptr<string>, __u2: Ptr<LocalValue>) {
+        self.m().first = string::new_copy(__u1);
+
+        self.second.construct_move(__u2);
+    }
+}
+
+impl pair<string, Symbol> {
+    #[inline]
+    pub unsafe fn destroy_symbol(&self) {
+        self.second.destroy();
+        self.first.destroy();
+    }
+}
+
+impl pair<string, VisitResult> {
+    #[inline]
+    pub unsafe fn destroy_visit_result(&self) {
+        self.second.destroy();
+        self.first.destroy();
+    }
+}
+
+impl pair<SourceId, PerFileStreams> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.second.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_piecewise_construct_t(
+        &self,
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<SourceId>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) {
+        self.m().first = *get_mut_tuple_ref_2(__first_args);
+        self.second.construct();
+    }
+}
+
+impl pair<SourceId, PublishDiagnosticsNotification> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.second.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_piecewise_construct_t(
+        &self,
+        p1: piecewise_construct_t,
+        __first_args: Ptr<tuple_1<Ptr<SourceId>>>,
+        __second_args: tuple_0,
+        p4: __integer_sequence_0,
+        p5: __integer_sequence,
+    ) {
+        self.m().first = *get_mut_tuple_ref_2(__first_args);
+        self.second.construct();
+    }
+}
+
+impl pair<AnnotationParameter, SourcePosition> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.first.destroy(); }
+
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { first: AnnotationParameter::new_copy(other.first.p()), second: other.second }
+    }
+
+    #[inline]
+    pub unsafe fn with_u1_annotation_parameter(__u1: Ptr<AnnotationParameter>, __u2: Ptr<SourcePosition>) -> Self {
+        Self { first: AnnotationParameter::new_copy(__u1), second: *__u2 }
     }
 }
 
 impl pair<DefinitionLocation, string> {
     #[inline]
-    pub unsafe fn with_t1_definition_location(__t1: *const DefinitionLocation, __t2: *const string) -> Self {
+    pub unsafe fn with_t1_definition_location(__t1: Ptr<DefinitionLocation>, __t2: Ptr<string>) -> Self {
         Self { first: *__t1, second: string::new_copy(__t2) }
     }
 
     #[inline]
-    pub unsafe fn with_u1_definition_location(__u1: *const DefinitionLocation, __u2: *mut string) -> Self {
+    pub unsafe fn with_u1_definition_location(__u1: Ptr<DefinitionLocation>, __u2: Ptr<string>) -> Self {
         Self { first: *__u1, second: string::new_move(__u2) }
+    }
+}
+
+impl pair<string, string> {
+    #[inline]
+    pub unsafe fn with_u1_string_basic_string_i8(__u1: Ptr<string>, __u2: Ptr<[i8; 24]>) -> Self {
+        Self { first: string::new_copy(__u1), second: string::with_value(__u2.cast(), rt::zeroed!(allocator<i8>)) }
+    }
+
+    #[inline]
+    pub unsafe fn with_u1_string_basic_string_i8_basic_string(__u1: Ptr<string>, __u2: Ptr<[i8; 27]>) -> Self {
+        Self { first: string::new_move(__u1), second: string::with_value(__u2.cast(), rt::zeroed!(allocator<i8>)) }
+    }
+
+    #[inline]
+    pub unsafe fn assign_move_string_basic_string(&self, __p: Ptr<Self>) -> Ptr<Self> {
+        self.first.assign_move(__p.first.p());
+        self.second.assign_move(__p.second.p());
+        self.p()
     }
 }
 
@@ -718,12 +816,12 @@ impl pair<string, bool> {
     #[inline]
     pub unsafe fn with_pc_bool(
         __pc: piecewise_construct_t,
-        mut __first_args: tuple_1_2<*mut string>,
+        mut __first_args: tuple_1<Ptr<string>>,
         __second_args: tuple_0,
     ) -> Self {
         Self::with_piecewise_construct_t_bool(
             __pc,
-            &raw mut __first_args,
+            __first_args.p(),
             __second_args,
             rt::zeroed!(__integer_sequence_0),
             rt::zeroed!(__integer_sequence),
@@ -733,314 +831,275 @@ impl pair<string, bool> {
     #[inline]
     pub unsafe fn with_piecewise_construct_t_bool(
         p1: piecewise_construct_t,
-        __first_args: *mut tuple_1_2<*mut string>,
+        __first_args: Ptr<tuple_1<Ptr<string>>>,
         __second_args: tuple_0,
         p4: __integer_sequence_0,
         p5: __integer_sequence,
     ) -> Self {
-        Self { first: string::new_move(get_mut_tuple_ref_3(__first_args)), second: false }
+        Self { first: string::new_move(get_mut_tuple_ref_2(__first_args)), second: false }
     }
 }
 
-impl pair<TypeVector, *const Type> {
-    #[inline]
-    pub unsafe fn with_pc_type(
-        __pc: piecewise_construct_t,
-        mut __first_args: tuple_1<*const TypeVector>,
-        __second_args: tuple_0,
-    ) -> Self {
-        Self::with_piecewise_construct_t_type(
-            __pc,
-            &raw mut __first_args,
-            __second_args,
-            rt::zeroed!(__integer_sequence_0),
-            rt::zeroed!(__integer_sequence),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn with_piecewise_construct_t_type(
-        p1: piecewise_construct_t,
-        __first_args: *mut tuple_1<*const TypeVector>,
-        __second_args: tuple_0,
-        p4: __integer_sequence_0,
-        p5: __integer_sequence,
-    ) -> Self {
-        Self { first: TypeVector::new_copy_2(get_mut_tuple_ref_2(__first_args)), second: ptr::null() }
-    }
-}
-
-impl pair<TypeVector, *mut Callable> {
-    #[inline]
-    pub unsafe fn with_pc_callable(
-        __pc: piecewise_construct_t,
-        mut __first_args: tuple_1<*const TypeVector>,
-        __second_args: tuple_0,
-    ) -> Self {
-        Self::with_piecewise_construct_t_callable(
-            __pc,
-            &raw mut __first_args,
-            __second_args,
-            rt::zeroed!(__integer_sequence_0),
-            rt::zeroed!(__integer_sequence),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn with_piecewise_construct_t_callable(
-        p1: piecewise_construct_t,
-        __first_args: *mut tuple_1<*const TypeVector>,
-        __second_args: tuple_0,
-        p4: __integer_sequence_0,
-        p5: __integer_sequence,
-    ) -> Self {
-        Self { first: TypeVector::new_copy_2(get_mut_tuple_ref_2(__first_args)), second: ptr::null_mut() }
-    }
-}
-
-impl rt::Destroy for pair<Option<unsafe fn(*mut *const i8) -> bool>, Symbol> {
+impl rt::Destroy for pair<Option<unsafe fn(*mut Ptr<i8>) -> bool>, Symbol> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<Option<unsafe fn(*mut *const i8) -> bool>, Symbol>) {
-        pair::destroy::<(), 0>(this)
+    unsafe fn destroy(this: *mut pair<Option<unsafe fn(*mut Ptr<i8>) -> bool>, Symbol>) {
+        pair::<Option<unsafe fn(*mut Ptr<i8>) -> bool>, Symbol>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for pair<pair<usize, *mut Symbol>, SetItem> {
+impl rt::Destroy for pair<pair<usize, Ptr<Symbol>>, SetItem> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<pair<usize, *mut Symbol>, SetItem>) {
-        pair::<pair<usize, *mut Symbol>, SetItem>::destroy_item(this)
+    unsafe fn destroy(this: *mut pair<pair<usize, Ptr<Symbol>>, SetItem>) {
+        pair::<pair<usize, Ptr<Symbol>>, SetItem>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for pair<string, bool> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, bool>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, bool>) { pair::<string, bool>::destroy(&*this) }
 }
 
-impl rt::Destroy for pair<string, *const AggregateType> {
+impl rt::Destroy for pair<string, Ptr<AggregateType>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, *const AggregateType>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, Ptr<AggregateType>>) {
+        pair::<string, Ptr<AggregateType>>::destroy(&*this)
+    }
 }
 
-impl rt::Destroy for pair<string, *const ClassType> {
+impl rt::Destroy for pair<string, Ptr<ClassType>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, *const ClassType>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, Ptr<ClassType>>) { pair::<string, Ptr<ClassType>>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, MapSourcePosition> {
     #[inline(always)]
     unsafe fn destroy(this: *mut pair<string, MapSourcePosition>) {
-        pair::<string, MapSourcePosition>::destroy_string_map(this)
+        pair::<string, MapSourcePosition>::destroy_string(&*this)
     }
 }
 
-impl rt::Destroy for pair<string, optional<*mut Binding<LocalLabel>>> {
+impl rt::Destroy for pair<string, optional_2<Ptr<Binding<LocalLabel>>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, optional<*mut Binding<LocalLabel>>>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, optional_2<Ptr<Binding<LocalLabel>>>>) {
+        pair::<string, optional_2<Ptr<Binding<LocalLabel>>>>::destroy(&*this)
+    }
 }
 
-impl rt::Destroy for pair<string, optional<*mut Binding<LocalValue>>> {
+impl rt::Destroy for pair<string, optional_2<Ptr<Binding<LocalValue>>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, optional<*mut Binding<LocalValue>>>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, optional_2<Ptr<Binding<LocalValue>>>>) {
+        pair::<string, optional_2<Ptr<Binding<LocalValue>>>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for pair<string, pair<AnnotationParameter, SourcePosition>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut pair<string, pair<AnnotationParameter, SourcePosition>>) {
-        pair::<string, pair<AnnotationParameter, SourcePosition>>::destroy_annotation_parameter(this)
+        pair::<string, pair<AnnotationParameter, SourcePosition>>::destroy_annotation_parameter(&*this)
     }
 }
 
 impl rt::Destroy for PairStringBasicStringExternMacro {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairStringBasicStringExternMacro) { PairStringBasicStringExternMacro::destroy_4(this) }
+    unsafe fn destroy(this: *mut PairStringBasicStringExternMacro) {
+        PairStringBasicStringExternMacro::destroy_4(&*this)
+    }
 }
 
 impl rt::Destroy for PairStringBasicStringDeclarable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairStringBasicStringDeclarable) { PairStringBasicStringDeclarable::destroy_4(this) }
+    unsafe fn destroy(this: *mut PairStringBasicStringDeclarable) { PairStringBasicStringDeclarable::destroy_4(&*this) }
 }
 
 impl rt::Destroy for pair<string, usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, usize>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<string, usize>) { pair::<string, usize>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<string, LocalValue> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, LocalValue>) { pair::destroy_3(this) }
+    unsafe fn destroy(this: *mut pair<string, LocalValue>) { pair::<string, LocalValue>::destroy_local_value(&*this) }
 }
 
 impl rt::Destroy for pair<string, Symbol> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, Symbol>) { pair::destroy_3(this) }
+    unsafe fn destroy(this: *mut pair<string, Symbol>) { pair::<string, Symbol>::destroy_symbol(&*this) }
 }
 
 impl rt::Destroy for pair<string, VisitResult> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, VisitResult>) { pair::destroy_3(this) }
+    unsafe fn destroy(this: *mut pair<string, VisitResult>) {
+        pair::<string, VisitResult>::destroy_visit_result(&*this)
+    }
 }
 
 impl rt::Destroy for pair<string, JsonValue> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, JsonValue>) { pair::destroy_3(this) }
+    unsafe fn destroy(this: *mut pair<string, JsonValue>) { pair::<string, JsonValue>::destroy_2(&*this) }
 }
 
-impl rt::Destroy for pair<TypeVector, *const Type> {
+impl rt::Destroy for pair<TypeVector, Ptr<Type>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<TypeVector, *const Type>) { pair::<TypeVector, *const Type>::destroy_5(this) }
+    unsafe fn destroy(this: *mut pair<TypeVector, Ptr<Type>>) { pair::<TypeVector, Ptr<Type>>::destroy(&*this) }
 }
 
-impl rt::Destroy for pair<TypeVector, *mut Callable> {
+impl rt::Destroy for pair<TypeVector, Ptr<Callable>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<TypeVector, *mut Callable>) { pair::<TypeVector, *mut Callable>::destroy_5(this) }
+    unsafe fn destroy(this: *mut pair<TypeVector, Ptr<Callable>>) { pair::<TypeVector, Ptr<Callable>>::destroy(&*this) }
 }
 
-impl rt::Destroy for pair<*const ExternMacro, string> {
+impl rt::Destroy for pair<Ptr<ExternMacro>, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<*const ExternMacro, string>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<Ptr<ExternMacro>, string>) { pair::<Ptr<ExternMacro>, string>::destroy_2(&*this) }
 }
 
 impl rt::Destroy for pair<SourceId, SetSourceId> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<SourceId, SetSourceId>) { pair::<SourceId, SetSourceId>::destroy_4(this) }
+    unsafe fn destroy(this: *mut pair<SourceId, SetSourceId>) { pair::<SourceId, SetSourceId>::destroy_2(&*this) }
 }
 
 impl rt::Destroy for pair<SourceId, VectorSourcePosition> {
     #[inline(always)]
     unsafe fn destroy(this: *mut pair<SourceId, VectorSourcePosition>) {
-        pair::<SourceId, VectorSourcePosition>::destroy_4(this)
+        pair::<SourceId, VectorSourcePosition>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PairSourceIdConst {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairSourceIdConst) { PairSourceIdConst::destroy_4(this) }
+    unsafe fn destroy(this: *mut PairSourceIdConst) { PairSourceIdConst::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<SourceId, PerFileStreams> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<SourceId, PerFileStreams>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<SourceId, PerFileStreams>) { pair::<SourceId, PerFileStreams>::destroy(&*this) }
 }
 
 impl rt::Destroy for pair<SourceId, PublishDiagnosticsNotification> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<SourceId, PublishDiagnosticsNotification>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<SourceId, PublishDiagnosticsNotification>) {
+        pair::<SourceId, PublishDiagnosticsNotification>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for PairI32ConstInstanceTypeTree {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairI32ConstInstanceTypeTree) { PairI32ConstInstanceTypeTree::destroy_4(this) }
+    unsafe fn destroy(this: *mut PairI32ConstInstanceTypeTree) { PairI32ConstInstanceTypeTree::destroy_2(&*this) }
 }
 
 impl rt::Destroy for PairInstanceTypeTree {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PairInstanceTypeTree) { PairInstanceTypeTree::destroy_4(this) }
+    unsafe fn destroy(this: *mut PairInstanceTypeTree) { PairInstanceTypeTree::destroy_2(&*this) }
 }
 
 impl rt::Destroy for pair<AnnotationParameter, SourcePosition> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<AnnotationParameter, SourcePosition>) { pair::destroy_2(this) }
+    unsafe fn destroy(this: *mut pair<AnnotationParameter, SourcePosition>) {
+        pair::<AnnotationParameter, SourcePosition>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for pair<DefinitionLocation, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<DefinitionLocation, string>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<DefinitionLocation, string>) {
+        pair::<DefinitionLocation, string>::destroy_2(&*this)
+    }
 }
 
-impl rt::Destroy for pair<*mut GenericCallable, string> {
+impl rt::Destroy for pair<Ptr<GenericCallable>, string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<*mut GenericCallable, string>) { pair::destroy::<(), 0>(this) }
+    unsafe fn destroy(this: *mut pair<Ptr<GenericCallable>, string>) {
+        pair::<Ptr<GenericCallable>, string>::destroy_2(&*this)
+    }
 }
 
 // [pairs.spec], specialized algorithms
 
 #[inline]
-pub unsafe fn eq(__x: pair<usize, *mut Symbol>, __y: pair<usize, *mut Symbol>) -> bool {
+pub unsafe fn eq(__x: pair<usize, Ptr<Symbol>>, __y: pair<usize, Ptr<Symbol>>) -> bool {
     __x.first == __y.first && __x.second == __y.second
 }
 
 #[inline]
-pub unsafe fn cmp(__x: pair<*mut TorqueMacro, SourceId>, __y: pair<*mut TorqueMacro, SourceId>) -> weak_ordering {
-    let c: strong_ordering = Closure::call_ptr(SYNTH_THREE_WAY_STATIC.p(), __x.first, __y.first);
+pub unsafe fn cmp(__x: pair<Ptr<TorqueMacro>, SourceId>, __y: pair<Ptr<TorqueMacro>, SourceId>) -> weak_ordering {
+    let c: strong_ordering = SYNTH_THREE_WAY_STATIC.p().call(__x.first, __y.first);
     if !eq_strong_ordering(c, CmpUnspecifiedParam { _empty: 0 }) {
         return c.to_weak_ordering();
     }
-    Closure::call(SYNTH_THREE_WAY_STATIC.p(), __x.second, __y.second)
+    SYNTH_THREE_WAY_STATIC.p().call_source_id(__x.second, __y.second)
 }
 
 #[inline]
-pub unsafe fn make_pair(
-    ret: *mut pair<DefinitionLocation, string>,
-    __t1: *const DefinitionLocation,
-    __t2: *const string,
-) {
-    *ret = pair::<DefinitionLocation, string>::with_t1_definition_location(__t1, __t2);
+pub unsafe fn make_pair(ret: Ptr<pair<DefinitionLocation, string>>, __t1: Ptr<DefinitionLocation>, __t2: Ptr<string>) {
+    *ret.m() = pair::<DefinitionLocation, string>::with_t1_definition_location(__t1, __t2);
 }
 
 #[inline]
-pub unsafe fn make_pair_basic_string(
-    ret: *mut pair<DefinitionLocation, string>,
-    __t1: *const DefinitionLocation,
-    __t2: *mut string,
-) {
-    *ret = pair::<DefinitionLocation, string>::with_u1_definition_location(__t1, __t2);
+pub unsafe fn swap(__x: Ptr<Stack<Ptr<Type>>>, __y: Ptr<Stack<Ptr<Type>>>) {
+    rt::scoped!(Stack<Ptr<Type>>, t = Stack::new_move(__x));
+    __x.assign_move(__y);
+    __y.assign_move(t.p());
 }
 
 pub unsafe fn __try_key_extraction_impl(
     p1: __priority_tag_1,
     __with_key: TreeEmplaceUniqueClosureCppInclude,
     p3: TreeEmplaceUniqueClosureCppInclude_2,
-    __arg: *mut CppInclude,
+    __arg: Ptr<CppInclude>,
 ) -> PairCppIncludeTreeIterator {
-    TreeEmplaceUniqueClosureCppInclude::call::<CppInclude>(&raw const __with_key, __arg, __arg)
+    __with_key.call(__arg, __arg)
 }
 
 pub unsafe fn __try_key_extraction_impl_string(
     p1: __priority_tag_1,
-    __with_key: HashTableEmplaceUniqueClosureStringHashValueTypeString,
-    p3: HashTableEmplaceUniqueClosureStringHashValueTypeString_2,
-    __arg: *const pair<string, string>,
-) -> pair<__hash_iterator<*mut HashNodeStringBasicStringString>, bool> {
-    HashTableEmplaceUniqueClosureStringHashValueTypeString::call_3(
-        &raw const __with_key,
-        &raw const (*__arg).first,
-        __arg,
-    )
+    __with_key: TreeEmplaceUniqueClosureStringBasicStringStringBasicString,
+    p3: TreeEmplaceUniqueClosureStringBasicStringStringBasicString_2,
+    __arg: Ptr<pair<string, string>>,
+) -> PairStringValueTypeStringBasicString {
+    __with_key.call_string_value_type(__arg.first.p(), __arg)
 }
 
-pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_expression(
+pub unsafe fn __try_key_extraction_impl_string_mut(
     p1: __priority_tag_1,
-    __with_key: HashTableEmplaceUniqueClosureExpressionMove,
-    p3: HashTableEmplaceUniqueClosureExpressionMove_2,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1_2<*mut *const Expression>,
-    __tuple2: *mut tuple_0,
-) -> pair<__hash_iterator<*mut HashNodeIdentifier>, bool> {
-    HashTableEmplaceUniqueClosureExpressionMove::call_tuple_ptr(
-        &raw const __with_key,
-        get_mut_tuple_ref_3(__tuple1),
-        __pc,
-        __tuple1,
-        __tuple2,
-    )
+    __with_key: TreeEmplaceUniqueClosureStringPairString,
+    p3: TreeEmplaceUniqueClosureStringPairString_2,
+    __arg1: Ptr<string>,
+    __arg2: Ptr<string>,
+) -> PairStringValueTypeStringBasicString {
+    __with_key.call_string(__arg1, __arg1, __arg2)
 }
 
-pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string(
+pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_tuple(
     p1: __priority_tag_1,
-    __with_key: TreeEmplaceUniqueClosureStringMap,
-    p3: TreeEmplaceUniqueClosureStringMap_2,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeStringMapSourcePosition {
-    TreeEmplaceUniqueClosureStringMap::call_piecewise_construct_t(
-        &raw const __with_key,
-        get_mut_tuple_ref_2(__tuple1),
-        __pc,
-        __tuple1,
-        __tuple2,
-    )
+    __with_key: TreeEmplaceUniqueClosureStringBasicStringStringPairMove,
+    p3: TreeEmplaceUniqueClosureStringBasicStringStringPairTuple,
+    __pc: Ptr<piecewise_construct_t>,
+    __tuple1: Ptr<tuple_1<Ptr<string>>>,
+    __tuple2: Ptr<tuple_0>,
+) -> PairStringValueTypeStringBasicString {
+    __with_key.call_piecewise_construct_t_string_tuple(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
+}
+
+pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_move(
+    p1: __priority_tag_1,
+    __with_key: TreeEmplaceUniqueClosureStringBasicStringStringPairMove,
+    p3: TreeEmplaceUniqueClosureStringBasicStringStringPairTuple,
+    __pc: Ptr<piecewise_construct_t>,
+    __tuple1: Ptr<tuple_1<Ptr<string>>>,
+    __tuple2: Ptr<tuple_0>,
+) -> PairStringValueTypeStringBasicString {
+    __with_key.call_piecewise_construct_t_string_move(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
+}
+
+pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_move_2(
+    p1: __priority_tag_1,
+    __with_key: TreeEmplaceUniqueClosureJsonValue,
+    p3: TreeEmplaceUniqueClosureJsonValue_2,
+    __pc: Ptr<piecewise_construct_t>,
+    __tuple1: Ptr<tuple_1<Ptr<string>>>,
+    __tuple2: Ptr<tuple_0>,
+) -> PairStringValueTypeJsonValue {
+    __with_key.call_piecewise_construct_t(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }
 
 /// This function tries extracting the given _KeyT from _Args...
@@ -1048,22 +1107,14 @@ pub unsafe fn __try_key_extraction_impl_piecewise_construct_t_string(
 /// arguments. Otherwise it calls the `__without_key` function with all of the arguments.
 ///
 /// Both `__with_key` and `__without_key` must take all arguments by reference.
-pub unsafe fn __try_key_extraction_string(
-    __with_key: HashTableEmplaceUniqueClosureStringHashValueTypeString,
-    __without_key: HashTableEmplaceUniqueClosureStringHashValueTypeString_2,
-    __args: *const pair<string, string>,
-) -> pair<__hash_iterator<*mut HashNodeStringBasicStringString>, bool> {
-    __try_key_extraction_impl_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
-}
-
-pub unsafe fn __try_key_extraction_piecewise_construct_t(
-    __with_key: TreeEmplaceUniqueClosureStringMap,
-    __without_key: TreeEmplaceUniqueClosureStringMap_2,
-    __args: *const piecewise_construct_t,
-    __args_2: *mut tuple_1<*const string>,
-    __args_3: *mut tuple_0,
-) -> PairStringValueTypeStringMapSourcePosition {
-    __try_key_extraction_impl_piecewise_construct_t_string(
+pub unsafe fn __try_key_extraction_piecewise_construct_t_tuple(
+    __with_key: TreeEmplaceUniqueClosureStringBasicStringStringPairMove,
+    __without_key: TreeEmplaceUniqueClosureStringBasicStringStringPairTuple,
+    __args: Ptr<piecewise_construct_t>,
+    __args_2: Ptr<tuple_1<Ptr<string>>>,
+    __args_3: Ptr<tuple_0>,
+) -> PairStringValueTypeStringBasicString {
+    __try_key_extraction_impl_piecewise_construct_t_tuple(
         rt::zeroed!(__priority_tag_1),
         __with_key,
         __without_key,
@@ -1073,10 +1124,61 @@ pub unsafe fn __try_key_extraction_piecewise_construct_t(
     )
 }
 
+pub unsafe fn __try_key_extraction_piecewise_construct_t_move_2(
+    __with_key: TreeEmplaceUniqueClosureJsonValue,
+    __without_key: TreeEmplaceUniqueClosureJsonValue_2,
+    __args: Ptr<piecewise_construct_t>,
+    __args_2: Ptr<tuple_1<Ptr<string>>>,
+    __args_3: Ptr<tuple_0>,
+) -> PairStringValueTypeJsonValue {
+    __try_key_extraction_impl_piecewise_construct_t_move_2(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_2,
+        __args_3,
+    )
+}
+
+pub unsafe fn __try_key_extraction_piecewise_construct_t_move(
+    __with_key: TreeEmplaceUniqueClosureStringBasicStringStringPairMove,
+    __without_key: TreeEmplaceUniqueClosureStringBasicStringStringPairTuple,
+    __args: Ptr<piecewise_construct_t>,
+    __args_2: Ptr<tuple_1<Ptr<string>>>,
+    __args_3: Ptr<tuple_0>,
+) -> PairStringValueTypeStringBasicString {
+    __try_key_extraction_impl_piecewise_construct_t_move(
+        rt::zeroed!(__priority_tag_1),
+        __with_key,
+        __without_key,
+        __args,
+        __args_2,
+        __args_3,
+    )
+}
+
+pub unsafe fn __try_key_extraction_string_pair(
+    __with_key: TreeEmplaceUniqueClosureStringBasicStringStringBasicString,
+    __without_key: TreeEmplaceUniqueClosureStringBasicStringStringBasicString_2,
+    __args: Ptr<pair<string, string>>,
+) -> PairStringValueTypeStringBasicString {
+    __try_key_extraction_impl_string(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
+}
+
+pub unsafe fn __try_key_extraction_string_ref(
+    __with_key: TreeEmplaceUniqueClosureStringPairString,
+    __without_key: TreeEmplaceUniqueClosureStringPairString_2,
+    __args: Ptr<string>,
+    __args_2: Ptr<string>,
+) -> PairStringValueTypeStringBasicString {
+    __try_key_extraction_impl_string_mut(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_2)
+}
+
 pub unsafe fn __try_key_extraction_cpp_include(
     __with_key: TreeEmplaceUniqueClosureCppInclude,
     __without_key: TreeEmplaceUniqueClosureCppInclude_2,
-    __args: *mut CppInclude,
+    __args: Ptr<CppInclude>,
 ) -> PairCppIncludeTreeIterator {
     __try_key_extraction_impl(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }

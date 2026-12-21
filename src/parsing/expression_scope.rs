@@ -5,10 +5,8 @@
 // From src/parsing/expression-scope.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::lib::utility::pair;
-use crate::src::ast::ast;
-use crate::src::ast::ast::{BindingMode, BreakableStatement, Expression, VariableProxy};
+use crate::src::ast::ast::{AstNodeFactory, BindingMode, BreakableStatement, Expression, VariableProxy};
 use crate::src::ast::ast_function_literal_id_reindexer::AllowReindexScope;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::{DeclarationScope, Scope};
@@ -19,16 +17,15 @@ use crate::src::common::message_template::MessageTemplate;
 use crate::src::objects::function_kind::FunctionKind;
 use crate::src::parsing::func_name_inferrer::FuncNameInferrer;
 use crate::src::parsing::parser::{Parser, ParserFormalParameters, ParserTypesParser};
-use crate::src::parsing::parser_base::{
-    AstNodeFactory, NextArrowFunctionInfo, ParserBase, ParserBaseParser, RecordStrictModeParameterError,
-};
+use crate::src::parsing::parser_base::ParserBase;
 use crate::src::parsing::preparser::{
     ParserTypesPreParser, PreParser, PreParserExpression, PreParserFactory, PreParserFormalParameters,
-    PreParserFuncNameInferrer, PreParserIdentifier, PreParserStatement,
+    PreParserFuncNameInferrer, PreParserStatement,
 };
 use crate::src::parsing::scanner::ScannerLocation;
 use crate::src::utils::scoped_list::ScopedListVariableProxy;
 use crate::src::zone::zone_list::ZoneList;
+use rt::{Place as _, Ptr, Text as _};
 
 /// ExpressionScope is used in a stack fashion, and is used to specialize
 /// expression parsing for the task at hand. It allows the parser to reuse the
@@ -45,8 +42,8 @@ use crate::src::zone::zone_list::ZoneList;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExpressionScope<Types, T = PreParser> {
-    pub parser: *mut T,
-    pub parent: *mut ExpressionScope<Types, T>,
+    pub parser: Ptr<T>,
+    pub parent: Ptr<ExpressionScope<Types, T>>,
     pub type_: ExpressionScopeScopeType,
     pub has_possible_parameter_in_scope_chain: bool,
     pub has_possible_arrow_parameter_in_scope_chain: bool,
@@ -70,55 +67,52 @@ pub enum ExpressionScopeScopeType {
 impl<Types: Copy, T: Copy> ExpressionScope<Types, T> {
     #[inline]
     pub unsafe fn new_variable<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        name: *const AstRawString,
+        &self,
+        name: Ptr<AstRawString>,
         pos: i32,
-    ) -> *mut VariableProxy
+    ) -> Ptr<VariableProxy>
     where
-        V: AstNodeFactory,
+        ParserBase<T, U, V, Types, W, X>: NewRawVariable,
         ParameterDeclarationParsingScope<Types, T>: Declare,
         VariableDeclarationParsingScope<Types, T>: Declare_2,
     {
-        let result = ParserBase::<T, U, V, Types, W, X>::new_raw_variable(
-            (*this).parser as *mut ParserBase<T, U, V, Types, W, X>,
+        let result = <ParserBase<T, U, V, Types, W, X> as NewRawVariable>::new_raw_variable(
+            &self.parser.cast::<ParserBase<T, U, V, Types, W, X>>(),
             name,
             pos,
         );
-        if Self::can_be_expression(this) {
-            ExpressionParsingScope::track_variable::<U, V, W, X>(Self::as_expression_parsing_scope(this), result);
+        if self.can_be_expression() {
+            self.as_expression_parsing_scope().track_variable::<U, V, W, X>(result);
         } else {
-            let var = Self::declare(this, name, pos);
-            if Self::is_var_declaration(this) {
+            let var = self.declare(name, pos);
+            if self.is_var_declaration() {
                 let mut passed_through_with = false;
-                let mut scope = ParserBase::scope(Self::parser(this) as *const ParserBase<T, U, V, Types, W, X>);
-                while !Scope::is_declaration_scope(scope) {
-                    if Scope::is_with_scope(scope) {
+                let mut scope = self.parser().cast::<ParserBase<T, U, V, Types, W, X>>().scope();
+                while !scope.is_declaration_scope() {
+                    if scope.is_with_scope() {
                         passed_through_with = true;
-                    } else if Scope::is_catch_scope(scope) {
-                        let masking_var = Scope::lookup_local(scope, name);
+                    } else if scope.is_catch_scope() {
+                        let masking_var = scope.lookup_local(name);
                         // If a variable is declared in a catch scope with a masking
                         // catch-declared variable, the initializing assignment is an
                         // assignment to the catch-declared variable instead.
                         // https://tc39.es/ecma262/#sec-variablestatements-in-catch-blocks
                         if !masking_var.is_null() {
-                            VariableProxy::set_is_assigned(result);
+                            result.set_is_assigned();
                             if passed_through_with {
                                 break;
                             }
-                            VariableProxy::bind_to(result, masking_var, BindingMode::MarkUse);
-                            Variable::set_maybe_assigned_2(masking_var);
+                            result.bind_to(masking_var, BindingMode::MarkUse);
+                            masking_var.set_maybe_assigned_2();
                             return result;
                         }
                     }
-                    scope = Scope::outer_scope(scope);
+                    scope = scope.outer_scope();
                 }
                 if passed_through_with {
                     // If a variable is declared in a with scope, the initializing
                     // assignment might target a with-declared variable instead.
-                    Scope::add_unresolved(
-                        ParserBase::scope(Self::parser(this) as *const ParserBase<T, U, V, Types, W, X>),
-                        result,
-                    );
+                    self.parser().cast::<ParserBase<T, U, V, Types, W, X>>().scope().add_unresolved(result);
                     return result;
                 }
             }
@@ -127,22 +121,22 @@ impl<Types: Copy, T: Copy> ExpressionScope<Types, T> {
             // cases that this is not true, we need the use marked to ensure variable
             // allocation, whereas parameters are always allocated.
             // TODO(dcarney): expand the scope of the marking.
-            let binding_mode: BindingMode = if matches!((*this).type_, ExpressionScopeScopeType::ParameterDeclaration) {
+            let binding_mode: BindingMode = if matches!(self.type_, ExpressionScopeScopeType::ParameterDeclaration) {
                 BindingMode::NoMarkUse
             } else {
                 BindingMode::MarkUse
             };
-            VariableProxy::bind_to(result, var, binding_mode);
+            result.bind_to(var, binding_mode);
         }
         result
     }
 
     #[inline]
     pub unsafe fn merge_variable_list<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        variable_list: *mut ScopedListVariableProxy,
+        &self,
+        variable_list: Ptr<ScopedListVariableProxy>,
     ) {
-        if !Self::can_be_expression(this) {
+        if !self.can_be_expression() {
             return;
         }
         // Merged variables come from a can_be_declaration expression scope, and
@@ -151,168 +145,146 @@ impl<Types: Copy, T: Copy> ExpressionScope<Types, T> {
         // aren't declarations. We explicitly delay declaring the variables up to
         // that point to avoid trying to add them to the unresolved list multiple
         // times, e.g., for (((a))).
-        if !Self::can_be_declaration(this) {
-            for proxy_initializer_pair in
-                rt::each(ScopedListVariableProxy::begin(variable_list), ScopedListVariableProxy::end(variable_list))
-            {
-                let proxy = (*proxy_initializer_pair).first;
-                Scope::add_unresolved(
-                    ParserBase::scope(Self::parser(this) as *const ParserBase<T, U, V, Types, W, X>),
-                    proxy,
-                );
+        if !self.can_be_declaration() {
+            for proxy_initializer_pair in rt::each(variable_list.begin(), variable_list.end()) {
+                let proxy = proxy_initializer_pair.first;
+                self.parser().cast::<ParserBase<T, U, V, Types, W, X>>().scope().add_unresolved(proxy);
             }
         }
-        ScopedListVariableProxy::merge_into(
-            variable_list,
-            ExpressionParsingScope::variable_list(Self::as_expression_parsing_scope(this)),
-        );
+        variable_list.merge_into(self.as_expression_parsing_scope().variable_list());
     }
 
     #[inline]
-    pub unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable
+    pub unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable>
     where
         ParameterDeclarationParsingScope<Types, T>: Declare,
         VariableDeclarationParsingScope<Types, T>: Declare_2,
     {
-        if matches!((*this).type_, ExpressionScopeScopeType::ParameterDeclaration) {
+        if matches!(self.type_, ExpressionScopeScopeType::ParameterDeclaration) {
             return <ParameterDeclarationParsingScope<Types, T> as Declare>::declare(
-                Self::as_parameter_declaration_parsing_scope(this),
+                &self.as_parameter_declaration_parsing_scope(),
                 name,
                 pos,
             );
         }
         <VariableDeclarationParsingScope<Types, T> as Declare_2>::declare(
-            Self::as_variable_declaration_parsing_scope(this),
+            &self.as_variable_declaration_parsing_scope(),
             name,
             pos,
         )
     }
 
     #[inline]
-    pub unsafe fn mark_identifier_as_assigned(this: *mut Self) {
-        if !Self::can_be_expression(this) {
+    pub unsafe fn mark_identifier_as_assigned(&self) {
+        if !self.can_be_expression() {
             return;
         }
-        ExpressionParsingScope::mark_identifier_as_assigned(Self::as_expression_parsing_scope(this));
+        self.as_expression_parsing_scope().mark_identifier_as_assigned();
     }
 
     #[inline]
-    pub unsafe fn remove_async_keyword<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
-        if !Self::can_be_expression(this) {
+    pub unsafe fn remove_async_keyword<U: Copy, V: Copy, W: Copy, X: Copy>(&self) {
+        if !self.can_be_expression() {
             return;
         }
-        ExpressionParsingScope::remove_async_keyword::<U, V, W, X>(Self::as_expression_parsing_scope(this));
+        self.as_expression_parsing_scope().remove_async_keyword::<U, V, W, X>();
     }
 
     #[inline]
-    pub unsafe fn validate_as_pattern<U: Copy>(
-        this: *mut Self,
-        expression: U,
-        begin: i32,
-        end: i32,
-        variable_index: i32,
-    ) where
+    pub unsafe fn validate_as_pattern<U: Copy>(&self, expression: U, begin: i32, end: i32, variable_index: i32)
+    where
         ExpressionParsingScope<Types, T>: ValidatePattern<U>,
     {
-        if !Self::can_be_expression(this) {
+        if !self.can_be_expression() {
             return;
         }
         <ExpressionParsingScope<Types, T> as ValidatePattern<U>>::validate_pattern(
-            Self::as_expression_parsing_scope(this),
+            &self.as_expression_parsing_scope(),
             expression,
             begin,
             end,
             variable_index,
         );
-        ExpressionParsingScope::clear_expression_error(Self::as_expression_parsing_scope(this));
+        self.as_expression_parsing_scope().clear_expression_error();
     }
 
     #[inline]
-    pub unsafe fn variable_list_length(this: *mut Self) -> i32 {
-        if !Self::can_be_expression(this) {
+    pub unsafe fn variable_list_length(&self) -> i32 {
+        if !self.can_be_expression() {
             return 0;
         }
-        ScopedListVariableProxy::length(ExpressionParsingScope::variable_list(Self::as_expression_parsing_scope(this)))
+        self.as_expression_parsing_scope().variable_list().length()
     }
 
     #[inline]
-    pub unsafe fn discard_variables_since<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self, variable_index: i32) {
-        if !Self::can_be_expression(this) {
+    pub unsafe fn discard_variables_since<U: Copy, V: Copy, W: Copy, X: Copy>(&self, variable_index: i32) {
+        if !self.can_be_expression() {
             return;
         }
-        ExpressionParsingScope::discard_variables_since::<U, V, W, X>(
-            Self::as_expression_parsing_scope(this),
-            variable_index,
-        );
+        self.as_expression_parsing_scope().discard_variables_since::<U, V, W, X>(variable_index);
     }
 
     #[inline]
-    pub unsafe fn validate_as_expression<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn validate_as_expression(&self)
     where
-        ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
+        ExpressionParsingScope<Types, T>: ValidateExpression,
     {
-        if !Self::can_be_expression(this) {
+        if !self.can_be_expression() {
             return;
         }
-        ExpressionParsingScope::<Types, T>::validate_expression::<U, V, W, X>(Self::as_expression_parsing_scope(this));
-        ExpressionParsingScope::clear_pattern_error(Self::as_expression_parsing_scope(this));
+        <ExpressionParsingScope<Types, T> as ValidateExpression>::validate_expression(
+            &self.as_expression_parsing_scope(),
+        );
+        self.as_expression_parsing_scope().clear_pattern_error();
     }
 
     /// Record async arrow parameters errors in all ambiguous async arrow scopes in
     /// the chain up to the first unambiguous scope.
     #[inline]
-    pub unsafe fn record_async_arrow_parameters_error(
-        this: *mut Self,
-        loc: *const ScannerLocation,
-        message: MessageTemplate,
-    ) {
+    pub unsafe fn record_async_arrow_parameters_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
         // Only ambiguous scopes (ExpressionParsingScope, *ArrowHeadParsingScope)
         // need to propagate errors to a possible kAsyncArrowHeadParsingScope, so
         // immediately return if the current scope is not ambiguous.
-        if !Self::can_be_expression(this) {
+        if !self.can_be_expression() {
             return;
         }
-        ExpressionParsingScope::record_async_arrow_parameters_error(
-            Self::as_expression_parsing_scope(this),
-            loc,
-            message,
-        );
+        self.as_expression_parsing_scope().record_async_arrow_parameters_error(loc, message);
     }
 
     /// Record initializer errors in all scopes that can turn into parameter scopes
     /// (ArrowHeadParsingScopes) up to the first known unambiguous parameter scope.
     #[inline]
     pub unsafe fn record_parameter_initializer_error<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        loc: *const ScannerLocation,
+        &self,
+        loc: Ptr<ScannerLocation>,
         message: MessageTemplate,
     ) where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
-        let mut scope = this;
-        while !Self::is_certainly_parameter_declaration(scope) {
-            if !(*scope).has_possible_parameter_in_scope_chain {
+        let mut scope = self.p();
+        while !scope.is_certainly_parameter_declaration() {
+            if !scope.has_possible_parameter_in_scope_chain {
                 return;
             }
-            if Self::can_be_parameter_declaration(scope) {
-                ArrowHeadParsingScope::record_declaration_error(Self::as_arrow_head_parsing_scope(scope), loc, message);
+            if scope.can_be_parameter_declaration() {
+                scope.as_arrow_head_parsing_scope().record_declaration_error(loc, message);
             }
-            scope = Self::parent(scope);
+            scope = scope.parent();
             if scope.is_null() {
                 return;
             }
         }
-        Self::report::<U, V, W, X>(this, *loc, message);
+        self.report::<U, V, W, X>(*loc, message);
     }
 
     #[inline]
-    pub unsafe fn record_this_use(this: *mut Self) {
-        let mut scope = this;
+    pub unsafe fn record_this_use(&self) {
+        let mut scope = self.p();
         loop {
-            if Self::is_arrow_head_parsing_scope(scope) {
-                ArrowHeadParsingScope::record_this_use(Self::as_arrow_head_parsing_scope(scope));
+            if scope.is_arrow_head_parsing_scope() {
+                scope.as_arrow_head_parsing_scope().record_this_use();
             }
-            scope = Self::parent(scope);
+            scope = scope.parent();
             if scope.is_null() {
                 break;
             }
@@ -321,373 +293,338 @@ impl<Types: Copy, T: Copy> ExpressionScope<Types, T> {
 
     #[inline]
     pub unsafe fn record_pattern_error<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        loc: *const ScannerLocation,
+        &self,
+        loc: Ptr<ScannerLocation>,
         message: MessageTemplate,
     ) where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
         // TODO(verwaest): Non-assigning expression?
-        if Self::is_certainly_pattern(this) {
-            Self::report::<U, V, W, X>(this, *loc, message);
+        if self.is_certainly_pattern() {
+            self.report::<U, V, W, X>(*loc, message);
         } else {
-            ExpressionParsingScope::record_pattern_error(Self::as_expression_parsing_scope(this), loc, message);
+            self.as_expression_parsing_scope().record_pattern_error(loc, message);
         }
     }
 
     #[inline]
     pub unsafe fn record_declaration_error<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        loc: *const ScannerLocation,
+        &self,
+        loc: Ptr<ScannerLocation>,
         message: MessageTemplate,
     ) where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
-        if !Self::can_be_declaration(this) {
+        if !self.can_be_declaration() {
             return;
         }
-        if Self::is_certainly_declaration(this) {
-            Self::report::<U, V, W, X>(this, *loc, message);
+        if self.is_certainly_declaration() {
+            self.report::<U, V, W, X>(*loc, message);
         } else {
-            ArrowHeadParsingScope::record_declaration_error(Self::as_arrow_head_parsing_scope(this), loc, message);
+            self.as_arrow_head_parsing_scope().record_declaration_error(loc, message);
         }
     }
 
     #[inline]
-    pub unsafe fn record_expression_error(this: *mut Self, loc: *const ScannerLocation, message: MessageTemplate) {
-        if !Self::can_be_expression(this) {
+    pub unsafe fn record_expression_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
+        if !self.can_be_expression() {
             return;
         }
         // TODO(verwaest): Non-assigning expression?
         // if (IsCertainlyExpression()) report(loc, message);
-        ExpressionParsingScope::record_expression_error(Self::as_expression_parsing_scope(this), loc, message);
+        self.as_expression_parsing_scope().record_expression_error(loc, message);
     }
 
     #[inline]
-    pub unsafe fn record_non_simple_parameter(this: *mut Self) {
-        if !Self::is_arrow_head_parsing_scope(this) {
+    pub unsafe fn record_non_simple_parameter(&self) {
+        if !self.is_arrow_head_parsing_scope() {
             return;
         }
-        ArrowHeadParsingScope::record_non_simple_parameter(Self::as_arrow_head_parsing_scope(this));
+        self.as_arrow_head_parsing_scope().record_non_simple_parameter();
     }
 
     #[inline]
-    pub unsafe fn is_certainly_declaration(this: *const Self) -> bool {
+    pub unsafe fn is_certainly_declaration(&self) -> bool {
         is_in_range_scope_type(
-            (*this).type_,
+            self.type_,
             ExpressionScopeScopeType::ParameterDeclaration,
             ExpressionScopeScopeType::LexicalDeclaration,
         )
     }
 
     #[inline]
-    pub unsafe fn set_initializers(this: *mut Self, variable_index: i32, peek_position: i32) -> i32 {
-        if Self::can_be_arrow_parameter_declaration(this) {
-            return ExpressionParsingScope::set_initializers(
-                Self::as_expression_parsing_scope(this),
-                variable_index,
-                peek_position,
-            );
+    pub unsafe fn set_initializers(&self, variable_index: i32, peek_position: i32) -> i32 {
+        if self.can_be_arrow_parameter_declaration() {
+            return self.as_expression_parsing_scope().set_initializers(variable_index, peek_position);
         }
         variable_index
     }
 
     #[inline]
-    pub unsafe fn can_be_arrow_parameter_declaration(this: *const Self) -> bool {
+    pub unsafe fn has_possible_arrow_parameter_in_scope_chain(&self) -> bool {
+        self.has_possible_arrow_parameter_in_scope_chain
+    }
+
+    #[inline]
+    pub unsafe fn can_be_arrow_parameter_declaration(&self) -> bool {
         is_in_range_scope_type(
-            (*this).type_,
+            self.type_,
             ExpressionScopeScopeType::MaybeArrowParameterDeclaration,
             ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration,
         )
     }
 
     #[inline]
-    pub unsafe fn parser(this: *const Self) -> *mut T { (*this).parser }
+    pub unsafe fn parser(&self) -> Ptr<T> { self.parser }
 
     #[inline]
-    pub unsafe fn parent(this: *const Self) -> *mut Self { (*this).parent }
+    pub unsafe fn parent(&self) -> Ptr<Self> { self.parent }
 
     #[inline]
-    pub unsafe fn report<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *const Self,
-        loc: ScannerLocation,
-        message: MessageTemplate,
-    ) where
+    pub unsafe fn report<U: Copy, V: Copy, W: Copy, X: Copy>(&self, loc: ScannerLocation, message: MessageTemplate)
+    where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
         <ParserBase<T, U, V, Types, W, X> as ReportMessageAt>::report_message_at(
-            (*this).parser as *mut ParserBase<T, U, V, Types, W, X>,
+            &self.parser.cast::<ParserBase<T, U, V, Types, W, X>>(),
             loc,
             message,
         );
     }
 
     #[inline]
-    pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        parser: *mut T,
-        type_: ExpressionScopeScopeType,
-    ) {
-        (*this).parser = parser;
-        (*this).parent = (*(parser as *mut ParserBase<T, U, V, Types, W, X>)).expression_scope;
-        (*this).type_ = type_;
-        (*this).has_possible_parameter_in_scope_chain = Self::can_be_parameter_declaration(this)
-            || (!(*this).parent.is_null() && (*(*this).parent).has_possible_parameter_in_scope_chain);
-        (*this).has_possible_arrow_parameter_in_scope_chain = Self::can_be_arrow_parameter_declaration(this)
-            || (!(*this).parent.is_null() && (*(*this).parent).has_possible_arrow_parameter_in_scope_chain);
-        (*(parser as *mut ParserBase<T, U, V, Types, W, X>)).expression_scope = this;
-    }
-
-    #[inline]
-    pub unsafe fn destroy<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
-        // DCHECK(parser->expression_scope == this || parser->expression_scope == parent);
-        (*((*this).parser as *mut ParserBase<T, U, V, Types, W, X>)).expression_scope = (*this).parent;
-    }
-
-    #[inline]
     // DCHECK(can_be_expression());
-    pub unsafe fn as_expression_parsing_scope(this: *mut Self) -> *mut ExpressionParsingScope<Types, T> {
-        this as *mut ExpressionParsingScope<Types, T>
+    pub unsafe fn as_expression_parsing_scope(&self) -> Ptr<ExpressionParsingScope<Types, T>> { self.p().cast() }
+
+    #[inline]
+    pub unsafe fn has_error<U: Copy, V: Copy, W: Copy, X: Copy>(&self) -> bool {
+        self.parser.cast::<ParserBase<T, U, V, Types, W, X>>().has_error()
     }
 
     #[inline]
-    pub unsafe fn has_error<U: Copy, V: Copy, W: Copy, X: Copy>(this: *const Self) -> bool {
-        ParserBase::has_error((*this).parser as *const ParserBase<T, U, V, Types, W, X>)
-    }
-
-    #[inline]
-    pub unsafe fn can_be_expression(this: *const Self) -> bool {
+    pub unsafe fn can_be_expression(&self) -> bool {
         is_in_range_scope_type(
-            (*this).type_,
+            self.type_,
             ExpressionScopeScopeType::Expression,
             ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration,
         )
     }
 
     #[inline]
-    pub unsafe fn can_be_declaration(this: *const Self) -> bool {
+    pub unsafe fn can_be_declaration(&self) -> bool {
         is_in_range_scope_type(
-            (*this).type_,
+            self.type_,
             ExpressionScopeScopeType::MaybeArrowParameterDeclaration,
             ExpressionScopeScopeType::LexicalDeclaration,
         )
     }
 
     #[inline]
-    pub unsafe fn is_lexical_declaration(this: *const Self) -> bool {
-        matches!((*this).type_, ExpressionScopeScopeType::LexicalDeclaration)
+    pub unsafe fn is_lexical_declaration(&self) -> bool {
+        matches!(self.type_, ExpressionScopeScopeType::LexicalDeclaration)
     }
 
     #[inline]
-    pub unsafe fn is_async_arrow_head_parsing_scope(this: *const Self) -> bool {
-        matches!((*this).type_, ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration)
+    pub unsafe fn is_async_arrow_head_parsing_scope(&self) -> bool {
+        matches!(self.type_, ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration)
     }
 
     #[inline]
-    pub unsafe fn is_var_declaration(this: *const Self) -> bool {
-        matches!((*this).type_, ExpressionScopeScopeType::VarDeclaration)
-    }
+    pub unsafe fn is_var_declaration(&self) -> bool { matches!(self.type_, ExpressionScopeScopeType::VarDeclaration) }
 
     #[inline]
     // DCHECK(is_arrow_head_parsing_scope());
-    pub unsafe fn as_arrow_head_parsing_scope(this: *mut Self) -> *mut ArrowHeadParsingScope<Types, T> {
-        this as *mut ArrowHeadParsingScope<Types, T>
-    }
+    pub unsafe fn as_arrow_head_parsing_scope(&self) -> Ptr<ArrowHeadParsingScope<Types, T>> { self.p().cast() }
 
     #[inline]
     // DCHECK(is_certainly_parameter_declaration());
-    pub unsafe fn as_parameter_declaration_parsing_scope(
-        this: *mut Self,
-    ) -> *mut ParameterDeclarationParsingScope<Types, T> {
-        this as *mut ParameterDeclarationParsingScope<Types, T>
+    pub unsafe fn as_parameter_declaration_parsing_scope(&self) -> Ptr<ParameterDeclarationParsingScope<Types, T>> {
+        self.p().cast()
     }
 
     #[inline]
     // DCHECK(is_variable_declaration());
-    pub unsafe fn as_variable_declaration_parsing_scope(
-        this: *mut Self,
-    ) -> *mut VariableDeclarationParsingScope<Types, T> {
-        this as *mut VariableDeclarationParsingScope<Types, T>
+    pub unsafe fn as_variable_declaration_parsing_scope(&self) -> Ptr<VariableDeclarationParsingScope<Types, T>> {
+        self.p().cast()
     }
 
     #[inline]
-    pub unsafe fn is_arrow_head_parsing_scope(this: *const Self) -> bool {
+    pub unsafe fn is_arrow_head_parsing_scope(&self) -> bool {
         is_in_range_scope_type(
-            (*this).type_,
+            self.type_,
             ExpressionScopeScopeType::MaybeArrowParameterDeclaration,
             ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration,
         )
     }
 
     #[inline]
-    pub unsafe fn is_certainly_pattern(this: *const Self) -> bool { Self::is_certainly_declaration(this) }
+    pub unsafe fn is_certainly_pattern(&self) -> bool { self.is_certainly_declaration() }
 
     #[inline]
-    pub unsafe fn can_be_parameter_declaration(this: *const Self) -> bool {
+    pub unsafe fn can_be_parameter_declaration(&self) -> bool {
         is_in_range_scope_type(
-            (*this).type_,
+            self.type_,
             ExpressionScopeScopeType::MaybeArrowParameterDeclaration,
             ExpressionScopeScopeType::ParameterDeclaration,
         )
     }
 
     #[inline]
-    pub unsafe fn is_certainly_parameter_declaration(this: *const Self) -> bool {
-        matches!((*this).type_, ExpressionScopeScopeType::ParameterDeclaration)
+    pub unsafe fn is_certainly_parameter_declaration(&self) -> bool {
+        matches!(self.type_, ExpressionScopeScopeType::ParameterDeclaration)
     }
 }
 
 impl ExpressionScope<ParserTypesParser, Parser> {
     #[inline]
-    pub unsafe fn record_strict_mode_parameter_error(
-        this: *mut Self,
-        loc: *const ScannerLocation,
-        message: MessageTemplate,
-    ) {
+    pub unsafe fn record_strict_mode_parameter_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
         // DCHECK_IMPLIES(!has_error(), loc.is_valid());
-        if !Self::can_be_parameter_declaration(this) {
+        if !self.can_be_parameter_declaration() {
             return;
         }
-        if Self::is_certainly_parameter_declaration(this) {
-            if is_strict(ParserBaseParser::language_mode((*this).parser as *mut ParserBaseParser)) {
-                Self::report::<FuncNameInferrer, ast::AstNodeFactory, ParserFormalParameters, *mut BreakableStatement>(
-                    this, *loc, message,
+        if self.is_certainly_parameter_declaration() {
+            if is_strict(self.parser.language_mode()) {
+                self.report::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
+                    *loc, message,
                 );
             } else {
-                ParserFormalParameters::set_strict_parameter_error(
-                    (*((*this).parser as *mut ParserBaseParser)).parameters,
-                    loc,
-                    message,
-                );
+                self.parser.parameters.set_strict_parameter_error(loc, message);
             }
-        } else if is_strict(ParserBaseParser::language_mode((*this).parser as *mut ParserBaseParser)) {
-            ArrowHeadParsingScope::record_declaration_error(Self::as_arrow_head_parsing_scope(this), loc, message);
-        } else if !(*((*this).parser as *mut ParserBaseParser))
-            .next_arrow_function_info
-            .strict_parameter_error_location
-            .is_valid()
-        {
-            (*((*this).parser as *mut ParserBaseParser)).next_arrow_function_info.strict_parameter_error_location =
-                *loc;
-            (*((*this).parser as *mut ParserBaseParser)).next_arrow_function_info.strict_parameter_error_message =
-                message;
+        } else if is_strict(self.parser.language_mode()) {
+            self.as_arrow_head_parsing_scope().record_declaration_error(loc, message);
+        } else if !self.parser.next_arrow_function_info.strict_parameter_error_location.is_valid() {
+            self.parser.m().next_arrow_function_info.strict_parameter_error_location = *loc;
+            self.parser.m().next_arrow_function_info.strict_parameter_error_message = message;
         }
     }
 
     #[inline]
-    pub unsafe fn has_possible_arrow_parameter_in_scope_chain(this: *const Self) -> bool {
-        (*this).has_possible_arrow_parameter_in_scope_chain
+    pub unsafe fn construct(&self, parser: Ptr<Parser>, type_: ExpressionScopeScopeType) {
+        self.m().parser = parser;
+        self.m().parent = parser.expression_scope;
+        self.m().type_ = type_;
+        self.m().has_possible_parameter_in_scope_chain = self.can_be_parameter_declaration()
+            || (!self.parent.is_null() && self.parent.has_possible_parameter_in_scope_chain);
+        self.m().has_possible_arrow_parameter_in_scope_chain = self.can_be_arrow_parameter_declaration()
+            || (!self.parent.is_null() && self.parent.has_possible_arrow_parameter_in_scope_chain);
+        parser.m().expression_scope = self.p();
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        // DCHECK(parser->expression_scope == this || parser->expression_scope == parent);
+        self.parser.m().expression_scope = self.parent;
     }
 }
 
 impl ExpressionScope<ParserTypesPreParser> {
     #[inline]
-    pub unsafe fn record_strict_mode_parameter_error(
-        this: *mut Self,
-        loc: *const ScannerLocation,
-        message: MessageTemplate,
-    ) {
+    pub unsafe fn record_strict_mode_parameter_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
         // DCHECK_IMPLIES(!has_error(), loc.is_valid());
-        if !Self::can_be_parameter_declaration(this) {
+        if !self.can_be_parameter_declaration() {
             return;
         }
-        if Self::is_certainly_parameter_declaration(this) {
-            if is_strict(ParserBase::language_mode(
-                (*this).parser
-                    as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-            )) {
-                Self::report::<
-                    PreParserFuncNameInferrer,
-                    PreParserFactory,
-                    PreParserFormalParameters,
-                    PreParserStatement,
-                >(this, *loc, message);
+        if self.is_certainly_parameter_declaration() {
+            if is_strict(self.parser.language_mode()) {
+                self.report::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(*loc, message);
             } else {
-                PreParserFormalParameters::set_strict_parameter_error(
-                    (*((*this).parser
-                        as *mut ParserBase<
-                            PreParser,
-                            PreParserFuncNameInferrer,
-                            PreParserFactory,
-                            ParserTypesPreParser,
-                        >))
-                        .parameters,
-                    *loc,
-                    message,
-                );
+                self.parser.parameters.set_strict_parameter_error(*loc, message);
             }
-        } else if is_strict(ParserBase::language_mode(
-            (*this).parser
-                as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-        )) {
-            ArrowHeadParsingScope::record_declaration_error(Self::as_arrow_head_parsing_scope(this), loc, message);
-        } else if !(*((*this).parser
-            as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>))
-            .next_arrow_function_info
-            .strict_parameter_error_location
-            .is_valid()
-        {
-            (*((*this).parser
-                as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>))
-                .next_arrow_function_info
-                .strict_parameter_error_location = *loc;
-            (*((*this).parser
-                as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>))
-                .next_arrow_function_info
-                .strict_parameter_error_message = message;
+        } else if is_strict(self.parser.language_mode()) {
+            self.as_arrow_head_parsing_scope().record_declaration_error(loc, message);
+        } else if !self.parser.next_arrow_function_info.strict_parameter_error_location.is_valid() {
+            self.parser.m().next_arrow_function_info.strict_parameter_error_location = *loc;
+            self.parser.m().next_arrow_function_info.strict_parameter_error_message = message;
         }
+    }
+
+    #[inline]
+    pub unsafe fn construct(&self, parser: Ptr<PreParser>, type_: ExpressionScopeScopeType) {
+        self.m().parser = parser;
+        self.m().parent = parser.expression_scope;
+        self.m().type_ = type_;
+        self.m().has_possible_parameter_in_scope_chain = self.can_be_parameter_declaration()
+            || (!self.parent.is_null() && self.parent.has_possible_parameter_in_scope_chain);
+        self.m().has_possible_arrow_parameter_in_scope_chain = self.can_be_arrow_parameter_declaration()
+            || (!self.parent.is_null() && self.parent.has_possible_arrow_parameter_in_scope_chain);
+        parser.m().expression_scope = self.p();
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        // DCHECK(parser->expression_scope == this || parser->expression_scope == parent);
+        self.parser.m().expression_scope = self.parent;
     }
 }
 
+pub trait NewRawVariable: Sized {
+    unsafe fn new_raw_variable(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<VariableProxy>;
+}
+
 pub trait Declare_2: Sized {
-    unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable;
+    unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable>;
 }
 
 pub trait Declare: Sized {
-    unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable;
+    unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable>;
 }
 
 pub trait ValidatePattern<T>: Sized {
-    unsafe fn validate_pattern(this: *mut Self, expression: T, begin: i32, end: i32, variable_index: i32);
+    unsafe fn validate_pattern(&self, expression: T, begin: i32, end: i32, variable_index: i32);
 }
 
-rt::forward!(ExpressionScope<ParserTypesParser, Parser> as RecordStrictModeParameterError: record_strict_mode_parameter_error(this: *mut Self, loc: *const ScannerLocation, message: MessageTemplate) = Self::record_strict_mode_parameter_error);
-rt::forward!(ExpressionScope<ParserTypesPreParser> as RecordStrictModeParameterError: record_strict_mode_parameter_error(this: *mut Self, loc: *const ScannerLocation, message: MessageTemplate) = Self::record_strict_mode_parameter_error);
+pub trait ValidateExpression: Sized {
+    unsafe fn validate_expression(&self);
+}
 
 pub trait ReportMessageAt: Sized {
-    unsafe fn report_message_at(this: *mut Self, source_location: ScannerLocation, message: MessageTemplate);
+    unsafe fn report_message_at(&self, source_location: ScannerLocation, message: MessageTemplate);
+}
+
+rt::forward!(ExpressionScope<ParserTypesParser, Parser> as Construct<Parser>: construct(&self, parser: Ptr<Parser>, type_: ExpressionScopeScopeType) = Self::construct);
+rt::forward!(ExpressionScope<ParserTypesPreParser> as Construct<PreParser>: construct(&self, parser: Ptr<PreParser>, type_: ExpressionScopeScopeType) = Self::construct);
+rt::forward!(ExpressionScope<ParserTypesParser, Parser> as Destroy: destroy(&self) = Self::destroy);
+rt::forward!(ExpressionScope<ParserTypesPreParser> as Destroy: destroy(&self) = Self::destroy);
+
+pub trait Destroy: Sized {
+    unsafe fn destroy(&self);
 }
 
 /// Used to unambiguously parse var, let, const declarations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VariableDeclarationParsingScope<Types, T = PreParser> {
-    pub parser: *mut T,
-    pub parent: *mut ExpressionScope<Types, T>,
+    pub parser: Ptr<T>,
+    pub parent: Ptr<ExpressionScope<Types, T>>,
     pub type_: ExpressionScopeScopeType,
     pub has_possible_parameter_in_scope_chain: bool,
     pub has_possible_arrow_parameter_in_scope_chain: bool,
     pub mode: VariableMode,
-    pub names: *mut ZoneList<*const AstRawString>,
-    pub scope: *mut Scope,
+    pub names: Ptr<ZoneList<Ptr<AstRawString>>>,
+    pub scope: Ptr<Scope>,
     pub _of: PhantomData<Types>,
 }
 
 impl<Types: Copy, T: Copy> VariableDeclarationParsingScope<Types, T> {
     #[inline]
-    pub unsafe fn destroy<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
-        ExpressionScope::destroy::<U, V, W, X>(this as *mut ExpressionScope<Types, T>);
+    pub unsafe fn destroy(&self)
+    where
+        ExpressionScope<Types, T>: Destroy,
+    {
+        <ExpressionScope<Types, T> as Destroy>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        parser: *mut T,
+        &self,
+        parser: Ptr<T>,
         mode: VariableMode,
-        names: *mut ZoneList<*const AstRawString>,
-    ) {
-        ExpressionScope::construct::<U, V, W, X>(
-            this as *mut ExpressionScope<Types, T>,
+        names: Ptr<ZoneList<Ptr<AstRawString>>>,
+    ) where
+        ExpressionScope<Types, T>: Construct<T>,
+    {
+        <ExpressionScope<Types, T> as Construct<T>>::construct(
+            self,
             parser,
             if is_lexical_variable_mode(mode) {
                 ExpressionScopeScopeType::LexicalDeclaration
@@ -695,62 +632,41 @@ impl<Types: Copy, T: Copy> VariableDeclarationParsingScope<Types, T> {
                 ExpressionScopeScopeType::VarDeclaration
             },
         );
-        (*this).mode = mode;
-        (*this).names = names;
-        (*this).scope = ParserBase::scope(parser as *const ParserBase<T, U, V, Types, W, X>);
+        self.m().mode = mode;
+        self.m().names = names;
+        self.m().scope = parser.cast::<ParserBase<T, U, V, Types, W, X>>().scope();
     }
 }
 
 impl VariableDeclarationParsingScope<ParserTypesParser, Parser> {
     #[inline]
-    pub unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable {
+    pub unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> {
         let kind = VariableKind::NORMAL_VARIABLE;
         let mut was_added = false;
-        let var = Parser::declare_variable(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>),
+        let var = self.parser().declare_variable(
             name,
             kind,
-            (*this).mode,
-            Variable::default_initialization_flag((*this).mode),
-            (*this).scope,
-            &raw mut was_added,
+            self.mode,
+            Variable::default_initialization_flag(self.mode),
+            self.scope,
+            was_added.p(),
             pos,
             NO_SOURCE_POSITION,
         );
-        if was_added && Scope::num_var((*this).scope) > MAX_NUM_FUNCTION_LOCALS {
-            ParserBaseParser::report_message(
-                ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>)
-                    as *mut ParserBaseParser,
-                MessageTemplate::TooManyVariables,
-            );
+        if was_added && self.scope.num_var() > MAX_NUM_FUNCTION_LOCALS {
+            self.parser().report_message(MessageTemplate::TooManyVariables);
         }
-        if !(*this).names.is_null() {
-            ZoneList::add_2(
-                (*this).names,
-                name,
-                ParserBaseParser::zone(ExpressionScope::parser(
-                    this as *const ExpressionScope<ParserTypesParser, Parser>,
-                ) as *const ParserBaseParser),
-            );
+        if !self.names.is_null() {
+            (*self.names).add_2(name, self.parser().zone());
         }
-        if ExpressionScope::is_lexical_declaration(this as *const ExpressionScope<ParserTypesParser, Parser>) {
-            if ParserBaseParser::is_let(
-                ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>)
-                    as *const ParserBaseParser,
-                name,
-            ) {
-                ParserBaseParser::report_message_at_parser(
-                    ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>)
-                        as *mut ParserBaseParser,
-                    ScannerLocation::with_beg_pos(pos, pos.wrapping_add(AstRawString::length(name))),
+        if self.is_lexical_declaration() {
+            if self.parser().is_let(name) {
+                self.parser().report_message_at_parser(
+                    ScannerLocation::with_beg_pos(pos, pos.wrapping_add(name.length())),
                     MessageTemplate::LetInLexicalBinding,
                 );
             }
-        } else if ParserBaseParser::loop_nesting_depth(ExpressionScope::parser(
-            this as *const ExpressionScope<ParserTypesParser, Parser>,
-        ) as *const ParserBaseParser)
-            > 0
-        {
+        } else if self.parser().loop_nesting_depth() > 0 {
             // Due to hoisting, the value of a 'var'-declared variable may actually
             // change even if the code contains only the "initial" assignment,
             // namely when that assignment occurs inside a loop.  For example:
@@ -769,7 +685,7 @@ impl VariableDeclarationParsingScope<ParserTypesParser, Parser> {
             // This also handles marking of loop variables in for-in and for-of
             // loops, as determined by loop-nesting-depth.
             // DCHECK_NOT_NULL(var);
-            Variable::set_maybe_assigned_2(var);
+            var.set_maybe_assigned_2();
         }
         var
     }
@@ -777,48 +693,32 @@ impl VariableDeclarationParsingScope<ParserTypesParser, Parser> {
 
 impl VariableDeclarationParsingScope<ParserTypesPreParser> {
     #[inline]
-    pub unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable {
+    pub unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> {
         let kind = VariableKind::NORMAL_VARIABLE;
         let mut was_added = false;
-        let var = PreParser::declare_variable(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>),
+        let var = self.parser().declare_variable(
             name,
             kind,
-            (*this).mode,
-            Variable::default_initialization_flag((*this).mode),
-            (*this).scope,
-            &raw mut was_added,
+            self.mode,
+            Variable::default_initialization_flag(self.mode),
+            self.scope,
+            was_added.p(),
             pos,
         );
-        if was_added && Scope::num_var((*this).scope) > MAX_NUM_FUNCTION_LOCALS {
-            ParserBase::report_message(
-                ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>)
-                    as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-                MessageTemplate::TooManyVariables,
-            );
+        if was_added && self.scope.num_var() > MAX_NUM_FUNCTION_LOCALS {
+            self.parser().report_message(MessageTemplate::TooManyVariables);
         }
-        if !(*this).names.is_null() {
-            ZoneList::add_2(
-                (*this).names,
-                name,
-                ParserBase::zone(ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>)
-                    as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>),
-            );
+        if !self.names.is_null() {
+            (*self.names).add_2(name, self.parser().zone());
         }
-        if ExpressionScope::is_lexical_declaration(this as *const ExpressionScope<ParserTypesPreParser>) {
-            if ParserBase::is_let(
-                ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>)
-                    as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-                name,
-            ) {
-                <ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>>::report_message_at_pre_parser(ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>) as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>, ScannerLocation::with_beg_pos(pos, pos.wrapping_add(AstRawString::length(name))), MessageTemplate::LetInLexicalBinding);
+        if self.is_lexical_declaration() {
+            if self.parser().is_let(name) {
+                self.parser().report_message_at_pre_parser(
+                    ScannerLocation::with_beg_pos(pos, pos.wrapping_add(name.length())),
+                    MessageTemplate::LetInLexicalBinding,
+                );
             }
-        } else if ParserBase::loop_nesting_depth(ExpressionScope::parser(
-            this as *const ExpressionScope<ParserTypesPreParser>,
-        )
-            as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>)
-            > 0
-        {
+        } else if self.parser().loop_nesting_depth() > 0 {
             // Due to hoisting, the value of a 'var'-declared variable may actually
             // change even if the code contains only the "initial" assignment,
             // namely when that assignment occurs inside a loop.  For example:
@@ -837,7 +737,7 @@ impl VariableDeclarationParsingScope<ParserTypesPreParser> {
             // This also handles marking of loop variables in for-in and for-of
             // loops, as determined by loop-nesting-depth.
             // DCHECK_NOT_NULL(var);
-            Variable::set_maybe_assigned_2(var);
+            var.set_maybe_assigned_2();
         }
         var
     }
@@ -848,38 +748,30 @@ impl VariableDeclarationParsingScope<ParserTypesPreParser> {
 /// a more reasonable lower up-limit.
 pub const MAX_NUM_FUNCTION_LOCALS: i32 = (1 << 23) - 1;
 
-impl rt::Destroy for VariableDeclarationParsingScope<ParserTypesParser, Parser> {
+impl<Types: Copy, T: Copy> rt::Destroy for VariableDeclarationParsingScope<Types, T>
+where
+    ExpressionScope<Types, T>: Destroy,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut VariableDeclarationParsingScope<ParserTypesParser, Parser>) {
-        VariableDeclarationParsingScope::destroy::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this)
+    unsafe fn destroy(this: *mut VariableDeclarationParsingScope<Types, T>) {
+        VariableDeclarationParsingScope::<Types, T>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for VariableDeclarationParsingScope<ParserTypesPreParser> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut VariableDeclarationParsingScope<ParserTypesPreParser>) {
-        VariableDeclarationParsingScope::destroy::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this)
-    }
+rt::derives!([Types: Copy, T: Copy] VariableDeclarationParsingScope<Types, T> as ExpressionScope<Types, T>);
+
+pub trait Construct<T>: Sized {
+    unsafe fn construct(&self, parser: Ptr<T>, type_: ExpressionScopeScopeType);
 }
 
-rt::forward!(VariableDeclarationParsingScope<ParserTypesParser, Parser> as Declare_2: declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable = Self::declare);
-rt::forward!(VariableDeclarationParsingScope<ParserTypesPreParser> as Declare_2: declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable = Self::declare);
+rt::forward!(VariableDeclarationParsingScope<ParserTypesParser, Parser> as Declare_2: declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> = Self::declare);
+rt::forward!(VariableDeclarationParsingScope<ParserTypesPreParser> as Declare_2: declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> = Self::declare);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterDeclarationParsingScope<Types, T = PreParser> {
-    pub parser: *mut T,
-    pub parent: *mut ExpressionScope<Types, T>,
+    pub parser: Ptr<T>,
+    pub parent: Ptr<ExpressionScope<Types, T>>,
     pub type_: ExpressionScopeScopeType,
     pub has_possible_parameter_in_scope_chain: bool,
     pub has_possible_arrow_parameter_in_scope_chain: bool,
@@ -889,102 +781,92 @@ pub struct ParameterDeclarationParsingScope<Types, T = PreParser> {
 
 impl<Types: Copy, T: Copy> ParameterDeclarationParsingScope<Types, T> {
     #[inline]
-    pub unsafe fn destroy<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
-        ExpressionScope::destroy::<U, V, W, X>(this as *mut ExpressionScope<Types, T>);
+    pub unsafe fn destroy(&self)
+    where
+        ExpressionScope<Types, T>: Destroy,
+    {
+        <ExpressionScope<Types, T> as Destroy>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self, parser: *mut T) {
-        ExpressionScope::construct::<U, V, W, X>(
-            this as *mut ExpressionScope<Types, T>,
+    pub unsafe fn construct(&self, parser: Ptr<T>)
+    where
+        ExpressionScope<Types, T>: Construct<T>,
+    {
+        <ExpressionScope<Types, T> as Construct<T>>::construct(
+            self,
             parser,
             ExpressionScopeScopeType::ParameterDeclaration,
         );
-        (*this).duplicate_loc = ScannerLocation::invalid();
+        self.m().duplicate_loc = ScannerLocation::invalid();
     }
 
     #[inline]
-    pub unsafe fn has_duplicate(this: *const Self) -> bool { (*this).duplicate_loc.is_valid() }
+    pub unsafe fn has_duplicate(&self) -> bool { self.duplicate_loc.is_valid() }
 }
 
 impl ParameterDeclarationParsingScope<ParserTypesParser, Parser> {
     #[inline]
-    pub unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable {
+    pub unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> {
         let kind = VariableKind::PARAMETER_VARIABLE;
         let mode = VariableMode::Var;
         let mut was_added = false;
-        let var = Parser::declare_variable(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>),
+        let var = self.parser().declare_variable(
             name,
             kind,
             mode,
             Variable::default_initialization_flag(mode),
-            ParserBaseParser::scope(ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>)
-                as *const ParserBaseParser),
-            &raw mut was_added,
+            self.parser().scope(),
+            was_added.p(),
             pos,
             NO_SOURCE_POSITION,
         );
-        if !Self::has_duplicate(this) && !was_added {
-            (*this).duplicate_loc = ScannerLocation::with_beg_pos(pos, pos.wrapping_add(AstRawString::length(name)));
+        if !self.has_duplicate() && !was_added {
+            self.m().duplicate_loc = ScannerLocation::with_beg_pos(pos, pos.wrapping_add(name.length()));
         }
         var
     }
 
     #[inline]
-    pub unsafe fn duplicate_location(this: *const Self) -> *const ScannerLocation { &raw const (*this).duplicate_loc }
+    pub unsafe fn duplicate_location(&self) -> Ptr<ScannerLocation> { self.duplicate_loc.p() }
 }
 
 impl ParameterDeclarationParsingScope<ParserTypesPreParser> {
     #[inline]
-    pub unsafe fn declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable {
+    pub unsafe fn declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> {
         let kind = VariableKind::PARAMETER_VARIABLE;
         let mode = VariableMode::Var;
         let mut was_added = false;
-        let var = PreParser::declare_variable(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>),
+        let var = self.parser().declare_variable(
             name,
             kind,
             mode,
             Variable::default_initialization_flag(mode),
-            ParserBase::scope(ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>)
-                as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>),
-            &raw mut was_added,
+            self.parser().scope(),
+            was_added.p(),
             pos,
         );
-        if !Self::has_duplicate(this) && !was_added {
-            (*this).duplicate_loc = ScannerLocation::with_beg_pos(pos, pos.wrapping_add(AstRawString::length(name)));
+        if !self.has_duplicate() && !was_added {
+            self.m().duplicate_loc = ScannerLocation::with_beg_pos(pos, pos.wrapping_add(name.length()));
         }
         var
     }
 }
 
-impl rt::Destroy for ParameterDeclarationParsingScope<ParserTypesParser, Parser> {
+impl<Types: Copy, T: Copy> rt::Destroy for ParameterDeclarationParsingScope<Types, T>
+where
+    ExpressionScope<Types, T>: Destroy,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParameterDeclarationParsingScope<ParserTypesParser, Parser>) {
-        ParameterDeclarationParsingScope::destroy::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this)
+    unsafe fn destroy(this: *mut ParameterDeclarationParsingScope<Types, T>) {
+        ParameterDeclarationParsingScope::<Types, T>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for ParameterDeclarationParsingScope<ParserTypesPreParser> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ParameterDeclarationParsingScope<ParserTypesPreParser>) {
-        ParameterDeclarationParsingScope::destroy::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this)
-    }
-}
+rt::derives!([Types: Copy, T: Copy] ParameterDeclarationParsingScope<Types, T> as ExpressionScope<Types, T>);
 
-rt::forward!(ParameterDeclarationParsingScope<ParserTypesParser, Parser> as Declare: declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable = Self::declare);
-rt::forward!(ParameterDeclarationParsingScope<ParserTypesPreParser> as Declare: declare(this: *mut Self, name: *const AstRawString, pos: i32) -> *mut Variable = Self::declare);
+rt::forward!(ParameterDeclarationParsingScope<ParserTypesParser, Parser> as Declare: declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> = Self::declare);
+rt::forward!(ParameterDeclarationParsingScope<ParserTypesPreParser> as Declare: declare(&self, name: Ptr<AstRawString>, pos: i32) -> Ptr<Variable> = Self::declare);
 
 /// Parsing expressions is always ambiguous between at least left-hand-side and
 /// right-hand-side of assignments. This class is used to keep track of errors
@@ -1005,6 +887,8 @@ pub struct ExpressionParsingScope<Types, T = PreParser> {
     pub _of: PhantomData<Types>,
 }
 
+rt::derives!([Types: Copy, T: Copy] ExpressionParsingScope<Types, T>, base: ExpressionScope<Types, T>);
+
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ErrorNumber {
@@ -1015,227 +899,183 @@ pub enum ErrorNumber {
 
 impl<Types: Copy, T: Copy> ExpressionParsingScope<Types, T> {
     #[inline]
-    pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        parser: *mut T,
-        type_: ExpressionScopeScopeType,
-    ) {
-        ExpressionScope::construct::<U, V, W, X>(this as *mut ExpressionScope<Types, T>, parser, type_);
-        (*this).variable_list =
-            ScopedListVariableProxy::new(ParserBase::variable_buffer(parser as *mut ParserBase<T, U, V, Types, W, X>));
-        rt::construct_array(
-            &raw mut (*this).locations as *mut ScannerLocation,
-            rt::len(&raw const (*this).locations),
-            |e_1| *e_1 = ScannerLocation::new(),
-        );
-        (*this).has_async_arrow_in_scope_chain =
+    pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy>(&self, parser: Ptr<T>, type_: ExpressionScopeScopeType)
+    where
+        ExpressionScope<Types, T>: Construct<T>,
+    {
+        <ExpressionScope<Types, T> as Construct<T>>::construct(self, parser, type_);
+        self.m().variable_list =
+            ScopedListVariableProxy::new(parser.cast::<ParserBase<T, U, V, Types, W, X>>().variable_buffer());
+        rt::construct_array(self.locations.p().cast::<ScannerLocation>(), rt::len(self.locations.p()), |e_1| {
+            *e_1.m() = ScannerLocation::new()
+        });
+        self.m().has_async_arrow_in_scope_chain =
             matches!(type_, ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration)
-                || (!ExpressionScope::parent(this as *const ExpressionScope<Types, T>).is_null()
-                    && ExpressionScope::can_be_expression(ExpressionScope::parent(
-                        this as *const ExpressionScope<Types, T>,
-                    ))
-                    && (*ExpressionScope::as_expression_parsing_scope(ExpressionScope::parent(
-                        this as *const ExpressionScope<Types, T>,
-                    )))
-                    .has_async_arrow_in_scope_chain);
+                || (!self.parent().is_null()
+                    && self.parent().can_be_expression()
+                    && self.parent().as_expression_parsing_scope().has_async_arrow_in_scope_chain);
         // DCHECK(this->can_be_expression());
-        Self::clear(this, ErrorNumber::ExpressionIndex as i32);
-        Self::clear(this, ErrorNumber::PatternIndex as i32);
+        self.clear(ErrorNumber::ExpressionIndex as i32);
+        self.clear(ErrorNumber::PatternIndex as i32);
     }
 
     #[inline]
-    pub unsafe fn record_async_arrow_parameters_error(
-        this: *mut Self,
-        loc: *const ScannerLocation,
-        message: MessageTemplate,
-    ) {
-        let mut scope = this as *mut ExpressionScope<Types, T>;
+    pub unsafe fn record_async_arrow_parameters_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
+        let mut scope = self.p().cast::<ExpressionScope<Types, T>>();
         while !scope.is_null() {
-            if !ExpressionScope::can_be_expression(scope)
-                || !(*ExpressionScope::as_expression_parsing_scope(scope)).has_async_arrow_in_scope_chain
-            {
+            if !scope.can_be_expression() || !scope.as_expression_parsing_scope().has_async_arrow_in_scope_chain {
                 break;
             }
-            if matches!((*scope).type_, ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration) {
-                ArrowHeadParsingScope::record_declaration_error(
-                    ExpressionScope::as_arrow_head_parsing_scope(scope),
-                    loc,
-                    message,
-                );
+            if matches!(scope.type_, ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration) {
+                scope.as_arrow_head_parsing_scope().record_declaration_error(loc, message);
             }
-            scope = ExpressionScope::parent(scope);
+            scope = scope.parent();
         }
     }
 
     #[inline]
-    pub unsafe fn destroy<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
-        // DCHECK(this->has_error() || verified);
-        ScopedListVariableProxy::destroy(&raw mut (*this).variable_list);
-        ExpressionScope::destroy::<U, V, W, X>(this as *mut ExpressionScope<Types, T>);
-    }
-
-    #[inline]
-    pub unsafe fn record_expression_error(this: *mut Self, loc: *const ScannerLocation, message: MessageTemplate) {
-        Self::record(this, ErrorNumber::ExpressionIndex as i32, loc, message);
-    }
-
-    #[inline]
-    pub unsafe fn record_pattern_error(this: *mut Self, loc: *const ScannerLocation, message: MessageTemplate) {
-        Self::record(this, ErrorNumber::PatternIndex as i32, loc, message);
-    }
-
-    #[inline]
-    pub unsafe fn validate_expression<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
+        ExpressionScope<Types, T>: Destroy,
     {
-        Self::validate::<U, V, W, X>(this, ErrorNumber::ExpressionIndex as i32);
+        // DCHECK(this->has_error() || verified);
+        self.variable_list.destroy();
+        <ExpressionScope<Types, T> as Destroy>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn discard_variables_since<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self, variable_index: i32) {
-        if ExpressionScope::can_be_declaration(this as *const ExpressionScope<Types, T>) {
+    pub unsafe fn record_expression_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
+        self.record(ErrorNumber::ExpressionIndex as i32, loc, message);
+    }
+
+    #[inline]
+    pub unsafe fn record_pattern_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
+        self.record(ErrorNumber::PatternIndex as i32, loc, message);
+    }
+
+    #[inline]
+    pub unsafe fn discard_variables_since<U: Copy, V: Copy, W: Copy, X: Copy>(&self, variable_index: i32) {
+        if self.can_be_declaration() {
             let mut i = variable_index;
-            while i < ScopedListVariableProxy::length(&raw const (*this).variable_list) {
-                Scope::add_unresolved(
-                    ParserBase::scope(ExpressionScope::parser(this as *const ExpressionScope<Types, T>)
-                        as *const ParserBase<T, U, V, Types, W, X>),
-                    (*ScopedListVariableProxy::at_mut(&raw mut (*this).variable_list, i)).first,
-                );
+            while i < self.variable_list.length() {
+                self.parser()
+                    .cast::<ParserBase<T, U, V, Types, W, X>>()
+                    .scope()
+                    .add_unresolved(self.variable_list.at_mut(i).first);
                 i += 1;
             }
         }
-        ScopedListVariableProxy::rewind(&raw mut (*this).variable_list, variable_index);
+        self.variable_list.rewind(variable_index);
     }
 
     #[inline]
-    pub unsafe fn clear_expression_error(this: *mut Self) {
+    pub unsafe fn clear_expression_error(&self) {
         // DCHECK(verified);
-        Self::clear(this, ErrorNumber::ExpressionIndex as i32);
+        self.clear(ErrorNumber::ExpressionIndex as i32);
     }
 
     #[inline]
-    pub unsafe fn clear_pattern_error(this: *mut Self) {
+    pub unsafe fn clear_pattern_error(&self) {
         // DCHECK(verified);
-        Self::clear(this, ErrorNumber::PatternIndex as i32);
+        self.clear(ErrorNumber::PatternIndex as i32);
     }
 
     #[inline]
-    pub unsafe fn track_variable<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self, variable: *mut VariableProxy) {
-        if !ExpressionScope::can_be_declaration(this as *const ExpressionScope<Types, T>) {
-            Scope::add_unresolved(
-                ParserBase::scope(ExpressionScope::parser(this as *const ExpressionScope<Types, T>)
-                    as *const ParserBase<T, U, V, Types, W, X>),
-                variable,
-            );
+    pub unsafe fn track_variable<U: Copy, V: Copy, W: Copy, X: Copy>(&self, variable: Ptr<VariableProxy>) {
+        if !self.can_be_declaration() {
+            self.parser().cast::<ParserBase<T, U, V, Types, W, X>>().scope().add_unresolved(variable);
         }
-        ScopedListVariableProxy::add(&raw mut (*this).variable_list, pair::with_u1(variable, NO_SOURCE_POSITION));
+        self.variable_list.add(pair::with_u1(variable, NO_SOURCE_POSITION));
     }
 
     #[inline]
-    pub unsafe fn remove_async_keyword<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
+    pub unsafe fn remove_async_keyword<U: Copy, V: Copy, W: Copy, X: Copy>(&self) {
         // DCHECK_GT(variable_list.length(), 0);
-        let proxy = (*ScopedListVariableProxy::at_mut(
-            &raw mut (*this).variable_list,
-            ScopedListVariableProxy::length(&raw const (*this).variable_list).wrapping_sub(1),
-        ))
-        .first;
+        let proxy = self.variable_list.at_mut(self.variable_list.length().wrapping_sub(1)).first;
         // DCHECK_EQ(proxy->raw_name(), this->parser()->ast_value_factory()->async_string());
-        if !ExpressionScope::can_be_declaration(this as *const ExpressionScope<Types, T>) {
-            Scope::delete_unresolved(
-                ParserBase::scope(ExpressionScope::parser(this as *const ExpressionScope<Types, T>)
-                    as *const ParserBase<T, U, V, Types, W, X>),
-                proxy,
-            );
+        if !self.can_be_declaration() {
+            self.parser().cast::<ParserBase<T, U, V, Types, W, X>>().scope().delete_unresolved(proxy);
         }
-        ScopedListVariableProxy::drop_last(&raw mut (*this).variable_list);
+        self.variable_list.drop_last();
     }
 
     #[inline]
-    pub unsafe fn mark_identifier_as_assigned(this: *mut Self) {
+    pub unsafe fn mark_identifier_as_assigned(&self) {
         // It's possible we're parsing a syntax error. In that case it's not
         // guaranteed that there's a variable in the list.
-        if ScopedListVariableProxy::length(&raw const (*this).variable_list) == 0 {
+        if self.variable_list.length() == 0 {
             return;
         }
-        VariableProxy::set_is_assigned(
-            (*ScopedListVariableProxy::at_mut(
-                &raw mut (*this).variable_list,
-                ScopedListVariableProxy::length(&raw const (*this).variable_list).wrapping_sub(1),
-            ))
-            .first,
-        );
+        self.variable_list.at_mut(self.variable_list.length().wrapping_sub(1)).first.set_is_assigned();
     }
 
     #[inline]
-    pub unsafe fn set_initializers(this: *mut Self, first_variable_index: i32, position: i32) -> i32 {
-        let len = ScopedListVariableProxy::length(&raw const (*this).variable_list);
+    pub unsafe fn set_initializers(&self, first_variable_index: i32, position: i32) -> i32 {
+        let len = self.variable_list.length();
         if len == 0 {
             return 0;
         }
         let end = len.wrapping_sub(1);
         let mut i = end;
-        while i >= first_variable_index
-            && (*ScopedListVariableProxy::at_mut(&raw mut (*this).variable_list, i)).second == NO_SOURCE_POSITION
-        {
-            (*ScopedListVariableProxy::at_mut(&raw mut (*this).variable_list, i)).second = position;
+        while i >= first_variable_index && self.variable_list.at_mut(i).second == NO_SOURCE_POSITION {
+            self.variable_list.at_mut(i).m().second = position;
             i = i.wrapping_sub(1);
         }
         len
     }
 
     #[inline]
-    pub unsafe fn variable_list(this: *mut Self) -> *mut ScopedListVariableProxy { &raw mut (*this).variable_list }
+    pub unsafe fn variable_list(&self) -> Ptr<ScopedListVariableProxy> { self.variable_list.p() }
 
     #[inline]
-    pub unsafe fn validate_pattern<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn validate_pattern<U: Copy, V: Copy, W: Copy, X: Copy>(&self)
     where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
-        Self::validate::<U, V, W, X>(this, ErrorNumber::PatternIndex as i32);
+        self.validate::<U, V, W, X>(ErrorNumber::PatternIndex as i32);
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, index: i32) {
-        *(&raw mut (*this).messages as *mut MessageTemplate).offset(index as isize) = MessageTemplate::None;
-        *(&raw mut (*this).locations as *mut ScannerLocation).offset(index as isize) = ScannerLocation::invalid();
+    pub unsafe fn clear(&self, index: i32) {
+        *self.messages.p().cast::<MessageTemplate>().offset(index as isize).m() = MessageTemplate::None;
+        *self.locations.p().cast::<ScannerLocation>().offset(index as isize).m() = ScannerLocation::invalid();
     }
 
     #[inline]
-    pub unsafe fn is_valid(this: *const Self, index: i32) -> bool {
-        !(*(&raw const (*this).locations as *const ScannerLocation).offset(index as isize)).is_valid()
+    pub unsafe fn is_valid(&self, index: i32) -> bool {
+        !self.locations.p().cast::<ScannerLocation>().offset(index as isize).is_valid()
     }
 
     #[inline]
-    pub unsafe fn record(this: *mut Self, index: i32, loc: *const ScannerLocation, message: MessageTemplate) {
+    pub unsafe fn record(&self, index: i32, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
         // DCHECK_IMPLIES(!this->has_error(), loc.is_valid());
-        if !Self::is_valid(this, index) {
+        if !self.is_valid(index) {
             return;
         }
-        *(&raw mut (*this).messages as *mut MessageTemplate).offset(index as isize) = message;
-        *(&raw mut (*this).locations as *mut ScannerLocation).offset(index as isize) = *loc;
+        *self.messages.p().cast::<MessageTemplate>().offset(index as isize).m() = message;
+        *self.locations.p().cast::<ScannerLocation>().offset(index as isize).m() = *loc;
     }
 
     #[inline]
-    pub unsafe fn validate<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self, index: i32)
+    pub unsafe fn validate<U: Copy, V: Copy, W: Copy, X: Copy>(&self, index: i32)
     where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
         // DCHECK(!this->is_verified());
-        if !Self::is_valid(this, index) {
-            Self::report::<U, V, W, X>(this, index);
+        if !self.is_valid(index) {
+            self.report::<U, V, W, X>(index);
         }
     }
 
     #[inline]
-    pub unsafe fn report<U: Copy, V: Copy, W: Copy, X: Copy>(this: *const Self, index: i32)
+    pub unsafe fn report<U: Copy, V: Copy, W: Copy, X: Copy>(&self, index: i32)
     where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
         ExpressionScope::<Types, T>::report::<U, V, W, X>(
-            this as *const ExpressionScope<Types, T>,
-            *(&raw const (*this).locations as *const ScannerLocation).offset(index as isize),
-            *(&raw const (*this).messages as *const MessageTemplate).offset(index as isize),
+            self,
+            *self.locations.p().cast::<ScannerLocation>().offset(index as isize),
+            *self.messages.p().cast::<MessageTemplate>().offset(index as isize),
         );
     }
 }
@@ -1243,35 +1083,21 @@ impl<Types: Copy, T: Copy> ExpressionParsingScope<Types, T> {
 impl ExpressionParsingScope<ParserTypesParser, Parser> {
     #[inline]
     pub unsafe fn validate_and_rewrite_reference(
-        this: *mut Self,
-        expression: *mut Expression,
+        &self,
+        expression: Ptr<Expression>,
         beg_pos: i32,
         end_pos: i32,
-    ) -> *mut Expression {
-        if ParserBaseParser::is_assignable_identifier::<_, *const AstRawString>(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>) as *mut ParserBaseParser,
-            expression,
-        ) {
-            Self::mark_identifier_as_assigned(this);
+    ) -> Ptr<Expression> {
+        if self.parser().is_assignable_identifier(expression) {
+            self.mark_identifier_as_assigned();
             return expression;
-        } else if (*expression).base.is_property() {
-            Self::validate_expression::<
-                FuncNameInferrer,
-                ast::AstNodeFactory,
-                ParserFormalParameters,
-                *mut BreakableStatement,
-            >(this);
+        } else if expression.is_property() {
+            self.validate_expression();
             return expression;
         }
-        Self::validate_expression::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this);
+        self.validate_expression();
         let early_error = false;
-        ParserBaseParser::rewrite_invalid_reference_expression(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>) as *mut ParserBaseParser,
+        self.parser().rewrite_invalid_reference_expression(
             expression,
             beg_pos,
             end_pos,
@@ -1281,32 +1107,34 @@ impl ExpressionParsingScope<ParserTypesParser, Parser> {
     }
 
     #[inline]
+    pub unsafe fn validate_expression(&self) {
+        self.validate::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
+            ErrorNumber::ExpressionIndex as i32,
+        );
+    }
+
+    #[inline]
     pub unsafe fn validate_pattern_with_expression(
-        this: *mut Self,
-        expression: *mut Expression,
+        &self,
+        expression: Ptr<Expression>,
         begin: i32,
         end: i32,
         variable_index: i32,
     ) {
-        Self::validate::<FuncNameInferrer, ast::AstNodeFactory, ParserFormalParameters, *mut BreakableStatement>(
-            this,
+        self.validate::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
             ErrorNumber::PatternIndex as i32,
         );
-        if (*expression).is_parenthesized() {
-            ExpressionScope::report::<
+        if expression.is_parenthesized() {
+            ExpressionScope::<ParserTypesParser, Parser>::report::<
                 FuncNameInferrer,
-                ast::AstNodeFactory,
+                AstNodeFactory,
                 ParserFormalParameters,
-                *mut BreakableStatement,
-            >(
-                this as *const ExpressionScope<ParserTypesParser, Parser>,
-                ScannerLocation::with_beg_pos(begin, end),
-                MessageTemplate::InvalidDestructuringTarget,
-            );
+                Ptr<BreakableStatement>,
+            >(self, ScannerLocation::with_beg_pos(begin, end), MessageTemplate::InvalidDestructuringTarget);
         }
         let mut i = variable_index;
-        while i < ScopedListVariableProxy::length(&raw const (*this).variable_list) {
-            VariableProxy::set_is_assigned((*ScopedListVariableProxy::at_mut(&raw mut (*this).variable_list, i)).first);
+        while i < self.variable_list.length() {
+            self.variable_list.at_mut(i).first.set_is_assigned();
             i += 1;
         }
     }
@@ -1315,95 +1143,77 @@ impl ExpressionParsingScope<ParserTypesParser, Parser> {
 impl ExpressionParsingScope<ParserTypesPreParser> {
     #[inline]
     pub unsafe fn validate_and_rewrite_reference(
-        this: *mut Self,
-        mut expression: PreParserExpression,
+        &self,
+        expression: PreParserExpression,
         beg_pos: i32,
         end_pos: i32,
     ) -> PreParserExpression {
-        if ParserBase::is_assignable_identifier::<_, PreParserIdentifier>(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>)
-                as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-            expression,
-        ) {
-            Self::mark_identifier_as_assigned(this);
+        if self.parser().is_assignable_identifier(expression) {
+            self.mark_identifier_as_assigned();
             return expression;
-        } else if (*PreParserExpression::arrow(&raw mut expression)).is_property() {
-            Self::validate_expression::<
-                PreParserFuncNameInferrer,
-                PreParserFactory,
-                PreParserFormalParameters,
-                PreParserStatement,
-            >(this);
+        } else if expression.arrow().is_property() {
+            self.validate_expression();
             return expression;
         }
-        Self::validate_expression::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this);
+        self.validate_expression();
         let early_error = false;
-        <ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>>::rewrite_invalid_reference_expression(ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>) as *mut ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>, expression, beg_pos, end_pos, MessageTemplate::InvalidLhsInFor, early_error)
+        self.parser().rewrite_invalid_reference_expression(
+            expression,
+            beg_pos,
+            end_pos,
+            MessageTemplate::InvalidLhsInFor,
+            early_error,
+        )
+    }
+
+    #[inline]
+    pub unsafe fn validate_expression(&self) {
+        self.validate::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(
+            ErrorNumber::ExpressionIndex as i32,
+        );
     }
 
     #[inline]
     pub unsafe fn validate_pattern_with_expression(
-        this: *mut Self,
-        mut expression: PreParserExpression,
+        &self,
+        expression: PreParserExpression,
         begin: i32,
         end: i32,
         variable_index: i32,
     ) {
-        Self::validate::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(
-            this,
+        self.validate::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(
             ErrorNumber::PatternIndex as i32,
         );
-        if (*PreParserExpression::arrow(&raw mut expression)).is_parenthesized() {
-            ExpressionScope::report::<
+        if expression.arrow().is_parenthesized() {
+            <ExpressionScope<ParserTypesPreParser>>::report::<
                 PreParserFuncNameInferrer,
                 PreParserFactory,
                 PreParserFormalParameters,
                 PreParserStatement,
-            >(
-                this as *const ExpressionScope<ParserTypesPreParser>,
-                ScannerLocation::with_beg_pos(begin, end),
-                MessageTemplate::InvalidDestructuringTarget,
-            );
+            >(self, ScannerLocation::with_beg_pos(begin, end), MessageTemplate::InvalidDestructuringTarget);
         }
         let mut i = variable_index;
-        while i < ScopedListVariableProxy::length(&raw const (*this).variable_list) {
-            VariableProxy::set_is_assigned((*ScopedListVariableProxy::at_mut(&raw mut (*this).variable_list, i)).first);
+        while i < self.variable_list.length() {
+            self.variable_list.at_mut(i).first.set_is_assigned();
             i += 1;
         }
     }
 }
 
-impl rt::Destroy for ExpressionParsingScope<ParserTypesParser, Parser> {
+impl<Types: Copy, T: Copy> rt::Destroy for ExpressionParsingScope<Types, T>
+where
+    ExpressionScope<Types, T>: Destroy,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExpressionParsingScope<ParserTypesParser, Parser>) {
-        ExpressionParsingScope::destroy::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this)
+    unsafe fn destroy(this: *mut ExpressionParsingScope<Types, T>) {
+        ExpressionParsingScope::<Types, T>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for ExpressionParsingScope<ParserTypesPreParser> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ExpressionParsingScope<ParserTypesPreParser>) {
-        ExpressionParsingScope::destroy::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this)
-    }
-}
-
-rt::forward!(ExpressionParsingScope<ParserTypesParser, Parser> as ValidatePattern<*mut Expression>: validate_pattern(this: *mut Self, expression: *mut Expression, begin: i32, end: i32, variable_index: i32) = Self::validate_pattern_with_expression);
-rt::forward!(ExpressionParsingScope<ParserTypesPreParser> as ValidatePattern<PreParserExpression>: validate_pattern(this: *mut Self, expression: PreParserExpression, begin: i32, end: i32, variable_index: i32) = Self::validate_pattern_with_expression);
+rt::forward!(ExpressionParsingScope<ParserTypesParser, Parser> as ValidateExpression: validate_expression(&self) = Self::validate_expression);
+rt::forward!(ExpressionParsingScope<ParserTypesPreParser> as ValidateExpression: validate_expression(&self) = Self::validate_expression);
+rt::forward!(ExpressionParsingScope<ParserTypesParser, Parser> as ValidatePattern<Ptr<Expression>>: validate_pattern(&self, expression: Ptr<Expression>, begin: i32, end: i32, variable_index: i32) = Self::validate_pattern_with_expression);
+rt::forward!(ExpressionParsingScope<ParserTypesPreParser> as ValidatePattern<PreParserExpression>: validate_pattern(&self, expression: PreParserExpression, begin: i32, end: i32, variable_index: i32) = Self::validate_pattern_with_expression);
 
 /// This class is used to parse multiple ambiguous expressions and declarations
 /// in the same scope. E.g., in async(X,Y,Z) or [X,Y,Z], X and Y and Z will all
@@ -1417,7 +1227,7 @@ rt::forward!(ExpressionParsingScope<ParserTypesPreParser> as ValidatePattern<Pre
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccumulationScope<Types, T = PreParser> {
-    pub scope: *mut ExpressionParsingScope<Types, T>,
+    pub scope: Ptr<ExpressionParsingScope<Types, T>>,
     pub messages: [MessageTemplate; 2],
     pub locations: [ScannerLocation; 2],
     pub _of: PhantomData<Types>,
@@ -1427,26 +1237,26 @@ pub const NUMBER_OF_ERRORS: i32 = ErrorNumber::NumberOfErrors as i32;
 
 impl<Types: Copy, T: Copy> AccumulationScope<Types, T> {
     #[inline]
-    pub unsafe fn new(scope: *mut ExpressionScope<Types, T>) -> Self {
+    pub unsafe fn new(scope: Ptr<ExpressionScope<Types, T>>) -> Self {
         let mut this = Self {
-            scope: ptr::null_mut(),
+            scope: Ptr::null(),
             messages: rt::room!([MessageTemplate; 2]),
             locations: {
                 let mut v = rt::room!([ScannerLocation; 2]);
-                rt::construct_array(&raw mut v as *mut ScannerLocation, rt::len(&raw const v), |e_2| {
-                    *e_2 = ScannerLocation::new()
+                rt::construct_array(v.p().cast::<ScannerLocation>(), rt::len(v.p()), |e_2| {
+                    *e_2.m() = ScannerLocation::new()
                 });
                 v
             },
             _of: PhantomData,
         };
-        if !ExpressionScope::can_be_expression(scope) {
+        if !scope.can_be_expression() {
             return this;
         }
-        this.scope = ExpressionScope::as_expression_parsing_scope(scope);
+        this.scope = scope.as_expression_parsing_scope();
         for i in 0..NUMBER_OF_ERRORS {
-            Self::copy(&raw mut this, i);
-            ExpressionParsingScope::clear(this.scope, i);
+            this.copy(i);
+            this.scope.clear(i);
         }
         this
     }
@@ -1455,16 +1265,16 @@ impl<Types: Copy, T: Copy> AccumulationScope<Types, T> {
     /// Only keeps the first error across all accumulate calls, and removes the
     /// error from the underlying scope.
     #[inline]
-    pub unsafe fn accumulate(this: *mut Self) {
-        if (*this).scope.is_null() {
+    pub unsafe fn accumulate(&self) {
+        if self.scope.is_null() {
             return;
         }
         // DCHECK(!scope->is_verified());
         for i in 0..NUMBER_OF_ERRORS {
-            if !(*(&raw mut (*this).locations as *mut ScannerLocation).offset(i as isize)).is_valid() {
-                Self::copy(this, i);
+            if !self.locations.p().cast::<ScannerLocation>().offset(i as isize).is_valid() {
+                self.copy(i);
             }
-            ExpressionParsingScope::clear((*this).scope, i);
+            self.scope.clear(i);
         }
     }
 
@@ -1476,82 +1286,81 @@ impl<Types: Copy, T: Copy> AccumulationScope<Types, T> {
     /// record a pattern error, but "{x:1}.y" is actually a valid as part of an
     /// assignment pattern since it's a property access.
     #[inline]
-    pub unsafe fn validate_expression<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn validate_expression(&self)
     where
-        ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
+        ExpressionParsingScope<Types, T>: ValidateExpression,
     {
-        if (*this).scope.is_null() {
+        if self.scope.is_null() {
             return;
         }
         // DCHECK(!scope->is_verified());
-        ExpressionParsingScope::<Types, T>::validate_expression::<U, V, W, X>((*this).scope);
+        <ExpressionParsingScope<Types, T> as ValidateExpression>::validate_expression(&self.scope);
         // DCHECK(scope->is_verified());
-        ExpressionParsingScope::clear((*this).scope, ErrorNumber::PatternIndex as i32);
+        self.scope.clear(ErrorNumber::PatternIndex as i32);
     }
 
     #[inline]
-    pub unsafe fn validate_declaration<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn validate_declaration<U: Copy, V: Copy, W: Copy, X: Copy>(&self)
     where
+        ExpressionParsingScope<Types, T>: ValidateExpression,
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
-        if (*this).scope.is_null() {
+        if self.scope.is_null() {
             return;
         }
-        if !ExpressionScope::is_arrow_head_parsing_scope((*this).scope as *const ExpressionScope<Types, T>) {
-            Self::validate_expression::<U, V, W, X>(this);
+        if !self.scope.is_arrow_head_parsing_scope() {
+            self.validate_expression();
             return;
         }
         // DCHECK(!scope->is_verified());
-        Self::accumulate(this);
-        Self::copy_back(this, ErrorNumber::PatternIndex as i32);
-        ArrowHeadParsingScope::<Types, T>::validate_declaration::<U, V, W, X>(
-            ExpressionScope::as_arrow_head_parsing_scope((*this).scope as *mut ExpressionScope<Types, T>),
-        );
-        ExpressionParsingScope::clear((*this).scope, ErrorNumber::PatternIndex as i32);
-        Self::clear(this, ErrorNumber::ExpressionIndex as i32);
-        Self::clear(this, ErrorNumber::PatternIndex as i32);
+        self.accumulate();
+        self.copy_back(ErrorNumber::PatternIndex as i32);
+        self.scope.as_arrow_head_parsing_scope().validate_declaration::<U, V, W, X>();
+        self.scope.clear(ErrorNumber::PatternIndex as i32);
+        self.clear(ErrorNumber::ExpressionIndex as i32);
+        self.clear(ErrorNumber::PatternIndex as i32);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).scope.is_null() {
+    pub unsafe fn destroy(&self) {
+        if self.scope.is_null() {
             return;
         }
-        Self::accumulate(this);
+        self.accumulate();
         for i in 0..NUMBER_OF_ERRORS {
-            Self::copy_back(this, i);
+            self.copy_back(i);
         }
     }
 
     #[inline]
-    pub unsafe fn copy(this: *mut Self, entry: i32) {
-        *(&raw mut (*this).messages as *mut MessageTemplate).offset(entry as isize) =
-            *(&raw mut (*(*this).scope).messages as *mut MessageTemplate).offset(entry as isize);
-        *(&raw mut (*this).locations as *mut ScannerLocation).offset(entry as isize) =
-            *(&raw mut (*(*this).scope).locations as *mut ScannerLocation).offset(entry as isize);
+    pub unsafe fn copy(&self, entry: i32) {
+        *self.messages.p().cast::<MessageTemplate>().offset(entry as isize).m() =
+            *self.scope.messages.p().cast::<MessageTemplate>().offset(entry as isize);
+        *self.locations.p().cast::<ScannerLocation>().offset(entry as isize).m() =
+            *self.scope.locations.p().cast::<ScannerLocation>().offset(entry as isize);
     }
 
     #[inline]
-    pub unsafe fn copy_back(this: *mut Self, entry: i32) {
-        if !(*(&raw mut (*this).locations as *mut ScannerLocation).offset(entry as isize)).is_valid() {
+    pub unsafe fn copy_back(&self, entry: i32) {
+        if !self.locations.p().cast::<ScannerLocation>().offset(entry as isize).is_valid() {
             return;
         }
-        *(&raw mut (*(*this).scope).messages as *mut MessageTemplate).offset(entry as isize) =
-            *(&raw mut (*this).messages as *mut MessageTemplate).offset(entry as isize);
-        *(&raw mut (*(*this).scope).locations as *mut ScannerLocation).offset(entry as isize) =
-            *(&raw mut (*this).locations as *mut ScannerLocation).offset(entry as isize);
+        *self.scope.messages.p().cast::<MessageTemplate>().offset(entry as isize).m() =
+            *self.messages.p().cast::<MessageTemplate>().offset(entry as isize);
+        *self.scope.locations.p().cast::<ScannerLocation>().offset(entry as isize).m() =
+            *self.locations.p().cast::<ScannerLocation>().offset(entry as isize);
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, entry: i32) {
-        *(&raw mut (*this).messages as *mut MessageTemplate).offset(entry as isize) = MessageTemplate::None;
-        *(&raw mut (*this).locations as *mut ScannerLocation).offset(entry as isize) = ScannerLocation::invalid();
+    pub unsafe fn clear(&self, entry: i32) {
+        *self.messages.p().cast::<MessageTemplate>().offset(entry as isize).m() = MessageTemplate::None;
+        *self.locations.p().cast::<ScannerLocation>().offset(entry as isize).m() = ScannerLocation::invalid();
     }
 }
 
 impl<Types: Copy, T: Copy> rt::Destroy for AccumulationScope<Types, T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AccumulationScope<Types, T>) { AccumulationScope::destroy(this) }
+    unsafe fn destroy(this: *mut AccumulationScope<Types, T>) { AccumulationScope::<Types, T>::destroy(&*this) }
 }
 
 /// The head of an arrow function is ambiguous between expression, assignment
@@ -1575,107 +1384,52 @@ pub struct ArrowHeadParsingScope<Types, T = PreParser> {
     pub _of: PhantomData<Types>,
 }
 
+rt::derives!([Types: Copy, T: Copy] ArrowHeadParsingScope<Types, T>, base: ExpressionScope<Types, T>);
+
 impl<Types: Copy, T: Copy> ArrowHeadParsingScope<Types, T> {
     #[inline]
-    pub unsafe fn destroy<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self) {
-        AllowReindexScope::destroy(&raw mut (*this).allow_reindex_scope);
-        ExpressionParsingScope::destroy::<U, V, W, X>(this as *mut ExpressionParsingScope<Types, T>);
-    }
-
-    #[inline]
-    pub unsafe fn construct<U: Copy, V: Copy, W: Copy, X: Copy>(
-        this: *mut Self,
-        parser: *mut T,
-        kind: FunctionKind,
-        function_literal_id: i32,
-    ) {
-        ExpressionParsingScope::construct::<U, V, W, X>(
-            this as *mut ExpressionParsingScope<Types, T>,
-            parser,
-            if matches!(kind, FunctionKind::ArrowFunction) {
-                ExpressionScopeScopeType::MaybeArrowParameterDeclaration
-            } else {
-                ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration
-            },
-        );
-        (*this).declaration_error_location = ScannerLocation::invalid();
-        (*this).declaration_error_message = MessageTemplate::None;
-        (*this).function_literal_id = function_literal_id;
-        (*this).has_simple_parameter_list = true;
-        (*this).uses_this = false;
-        (*this).allow_reindex_scope =
-            AllowReindexScope::new(&raw mut (*(parser as *mut ParserBase<T, U, V, Types, W, X>)).max_drift);
-        // DCHECK(kind == FunctionKind::AsyncArrowFunction || kind == FunctionKind::ArrowFunction);
-        // DCHECK(this->can_be_declaration());
-        // DCHECK(!this->is_certainly_declaration());
-        // clear last next_arrow_function_info tracked strict parameters error.
-        NextArrowFunctionInfo::clear_strict_parameter_error(
-            &raw mut (*(parser as *mut ParserBase<T, U, V, Types, W, X>)).next_arrow_function_info,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn validate_expression<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
+        ExpressionScope<Types, T>: Destroy,
     {
-        // Turns out this is not an arrow head. Clear any possible tracked strict
-        // parameter errors, and reinterpret tracked variables as unresolved
-        // references.
-        NextArrowFunctionInfo::clear_strict_parameter_error(
-            &raw mut (*(ExpressionScope::parser(this as *const ExpressionScope<Types, T>)
-                as *mut ParserBase<T, U, V, Types, W, X>))
-                .next_arrow_function_info,
-        );
-        ExpressionParsingScope::<Types, T>::validate_expression::<U, V, W, X>(
-            this as *mut ExpressionParsingScope<Types, T>,
-        );
-        ExpressionScope::merge_variable_list::<U, V, W, X>(
-            ExpressionScope::parent(this as *const ExpressionScope<Types, T>),
-            ExpressionParsingScope::variable_list(this as *mut ExpressionParsingScope<Types, T>),
-        );
+        self.allow_reindex_scope.destroy();
+        self.p().cast::<ExpressionParsingScope<Types, T>>().destroy();
     }
 
     #[inline]
-    pub unsafe fn validate_declaration<U: Copy, V: Copy, W: Copy, X: Copy>(this: *mut Self)
+    pub unsafe fn validate_declaration<U: Copy, V: Copy, W: Copy, X: Copy>(&self)
     where
         ParserBase<T, U, V, Types, W, X>: ReportMessageAt,
     {
         // DCHECK(!this->is_verified());
-        if (*this).declaration_error_location.is_valid() {
-            ExpressionScope::<Types, T>::report::<U, V, W, X>(
-                this as *const ExpressionScope<Types, T>,
-                (*this).declaration_error_location,
-                (*this).declaration_error_message,
-            );
+        if self.declaration_error_location.is_valid() {
+            self.report::<U, V, W, X>(self.declaration_error_location, self.declaration_error_message);
         }
-        ExpressionParsingScope::<Types, T>::validate_pattern::<U, V, W, X>(
-            this as *mut ExpressionParsingScope<Types, T>,
-        );
+        self.p().cast::<ExpressionParsingScope<Types, T>>().validate_pattern::<U, V, W, X>();
     }
 
     #[inline]
-    pub unsafe fn record_declaration_error(this: *mut Self, loc: *const ScannerLocation, message: MessageTemplate) {
+    pub unsafe fn record_declaration_error(&self, loc: Ptr<ScannerLocation>, message: MessageTemplate) {
         // DCHECK_IMPLIES(!this->has_error(), loc.is_valid());
-        if (*this).declaration_error_location.is_valid() {
+        if self.declaration_error_location.is_valid() {
             return;
         }
-        (*this).declaration_error_location = *loc;
-        (*this).declaration_error_message = message;
+        self.m().declaration_error_location = *loc;
+        self.m().declaration_error_message = message;
     }
 
     #[inline]
-    pub unsafe fn record_non_simple_parameter(this: *mut Self) { (*this).has_simple_parameter_list = false; }
+    pub unsafe fn record_non_simple_parameter(&self) { self.m().has_simple_parameter_list = false; }
 
     #[inline]
-    pub unsafe fn record_this_use(this: *mut Self) { (*this).uses_this = true; }
+    pub unsafe fn record_this_use(&self) { self.m().uses_this = true; }
 
     #[inline]
-    pub unsafe fn function_literal_id(this: *const Self) -> i32 { (*this).function_literal_id }
+    pub unsafe fn function_literal_id(&self) -> i32 { self.function_literal_id }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> FunctionKind {
-        if ExpressionScope::is_async_arrow_head_parsing_scope(this as *const ExpressionScope<Types, T>) {
+    pub unsafe fn kind(&self) -> FunctionKind {
+        if self.is_async_arrow_head_parsing_scope() {
             FunctionKind::AsyncArrowFunction
         } else {
             FunctionKind::ArrowFunction
@@ -1685,72 +1439,85 @@ impl<Types: Copy, T: Copy> ArrowHeadParsingScope<Types, T> {
 
 impl ArrowHeadParsingScope<ParserTypesParser, Parser> {
     #[inline]
-    pub unsafe fn validate_and_create_scope(this: *mut Self) -> *mut DeclarationScope {
-        let result = ParserBaseParser::new_function_scope(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>)
-                as *const ParserBaseParser,
-            Self::kind(this),
-            ptr::null_mut(),
+    pub unsafe fn construct(&self, parser: Ptr<Parser>, kind: FunctionKind, function_literal_id: i32) {
+        self.p()
+            .cast::<ExpressionParsingScope<ParserTypesParser, Parser>>()
+            .construct::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
+                parser,
+                if matches!(kind, FunctionKind::ArrowFunction) {
+                    ExpressionScopeScopeType::MaybeArrowParameterDeclaration
+                } else {
+                    ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration
+                },
+            );
+        self.m().declaration_error_location = ScannerLocation::invalid();
+        self.m().declaration_error_message = MessageTemplate::None;
+        self.m().function_literal_id = function_literal_id;
+        self.m().has_simple_parameter_list = true;
+        self.m().uses_this = false;
+        self.m().allow_reindex_scope = AllowReindexScope::new(parser.max_drift.p());
+        // DCHECK(kind == FunctionKind::AsyncArrowFunction || kind == FunctionKind::ArrowFunction);
+        // DCHECK(this->can_be_declaration());
+        // DCHECK(!this->is_certainly_declaration());
+        // clear last next_arrow_function_info tracked strict parameters error.
+        parser.next_arrow_function_info.clear_strict_parameter_error();
+    }
+
+    #[inline]
+    pub unsafe fn validate_expression(&self) {
+        // Turns out this is not an arrow head. Clear any possible tracked strict
+        // parameter errors, and reinterpret tracked variables as unresolved
+        // references.
+        self.parser().next_arrow_function_info.clear_strict_parameter_error();
+        self.p().cast::<ExpressionParsingScope<ParserTypesParser, Parser>>().validate_expression();
+        self.parent()
+            .merge_variable_list::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
+                self.p().cast::<ExpressionParsingScope<ParserTypesParser, Parser>>().variable_list(),
+            );
+    }
+
+    #[inline]
+    pub unsafe fn validate_and_create_scope(&self) -> Ptr<DeclarationScope> {
+        let result = self.parser().new_function_scope(self.kind(), Ptr::null());
+        self.validate_declaration::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
         );
-        Self::validate_declaration::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this);
-        if ExpressionScope::has_error::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this as *const ExpressionScope<ParserTypesParser, Parser>)
-        {
+        if self.has_error::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>() {
             return result;
         }
-        if !(*this).has_simple_parameter_list {
-            DeclarationScope::set_has_non_simple_parameters(result);
+        if !self.has_simple_parameter_list {
+            result.set_has_non_simple_parameters();
         }
         let kind = VariableKind::PARAMETER_VARIABLE;
-        let mode: VariableMode = if (*this).has_simple_parameter_list { VariableMode::Var } else { VariableMode::Let };
-        let range =
-            ExpressionParsingScope::variable_list(this as *mut ExpressionParsingScope<ParserTypesParser, Parser>);
-        for proxy_initializer_pair in
-            rt::each(ScopedListVariableProxy::begin(range), ScopedListVariableProxy::end(range))
-        {
-            let proxy = (*proxy_initializer_pair).first;
-            let initializer_position = (*proxy_initializer_pair).second;
+        let mode: VariableMode = if self.has_simple_parameter_list { VariableMode::Var } else { VariableMode::Let };
+        let range = self.p().cast::<ExpressionParsingScope<ParserTypesParser, Parser>>().variable_list();
+        for proxy_initializer_pair in rt::each(range.begin(), range.end()) {
+            let proxy = proxy_initializer_pair.first;
+            let initializer_position = proxy_initializer_pair.second;
             // Default values for parameters will have been parsed as assignments so
             // clear the is_assigned bit as they are not actually assignments.
-            VariableProxy::clear_is_assigned(proxy);
+            proxy.clear_is_assigned();
             let mut was_added = false;
             // Simple parameters will not have a use on bind.
             let binding_mode: BindingMode =
-                if (*this).has_simple_parameter_list { BindingMode::NoMarkUse } else { BindingMode::MarkUse };
-            Parser::declare_and_bind_variable(
-                ExpressionScope::parser(this as *const ExpressionScope<ParserTypesParser, Parser>),
+                if self.has_simple_parameter_list { BindingMode::NoMarkUse } else { BindingMode::MarkUse };
+            self.parser().declare_and_bind_variable(
                 proxy,
                 kind,
                 mode,
-                result as *mut Scope,
-                &raw mut was_added,
+                result.cast(),
+                was_added.p(),
                 initializer_position,
                 binding_mode,
             );
             if !was_added {
-                ExpressionScope::report::<
-                    FuncNameInferrer,
-                    ast::AstNodeFactory,
-                    ParserFormalParameters,
-                    *mut BreakableStatement,
-                >(
-                    this as *const ExpressionScope<ParserTypesParser, Parser>,
-                    VariableProxy::location(proxy),
+                self.report::<FuncNameInferrer, AstNodeFactory, ParserFormalParameters, Ptr<BreakableStatement>>(
+                    proxy.location(),
                     MessageTemplate::ParamDupe,
                 );
             }
         }
-        if (*this).uses_this {
-            DeclarationScope::uses_this(result);
+        if self.uses_this {
+            result.uses_this();
         }
         result
     }
@@ -1758,96 +1525,89 @@ impl ArrowHeadParsingScope<ParserTypesParser, Parser> {
 
 impl ArrowHeadParsingScope<ParserTypesPreParser> {
     #[inline]
-    pub unsafe fn validate_and_create_scope(this: *mut Self) -> *mut DeclarationScope {
-        let result = ParserBase::new_function_scope(
-            ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>)
-                as *const ParserBase<PreParser, PreParserFuncNameInferrer, PreParserFactory, ParserTypesPreParser>,
-            Self::kind(this),
-            ptr::null_mut(),
-        );
-        Self::validate_declaration::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this);
-        if ExpressionScope::has_error::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this as *const ExpressionScope<ParserTypesPreParser>)
+    pub unsafe fn construct(&self, parser: Ptr<PreParser>, kind: FunctionKind, function_literal_id: i32) {
+        self.p()
+            .cast::<ExpressionParsingScope<ParserTypesPreParser>>()
+            .construct::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(
+                parser,
+                if matches!(kind, FunctionKind::ArrowFunction) {
+                    ExpressionScopeScopeType::MaybeArrowParameterDeclaration
+                } else {
+                    ExpressionScopeScopeType::MaybeAsyncArrowParameterDeclaration
+                },
+            );
+        self.m().declaration_error_location = ScannerLocation::invalid();
+        self.m().declaration_error_message = MessageTemplate::None;
+        self.m().function_literal_id = function_literal_id;
+        self.m().has_simple_parameter_list = true;
+        self.m().uses_this = false;
+        self.m().allow_reindex_scope = AllowReindexScope::new(parser.max_drift.p());
+        // DCHECK(kind == FunctionKind::AsyncArrowFunction || kind == FunctionKind::ArrowFunction);
+        // DCHECK(this->can_be_declaration());
+        // DCHECK(!this->is_certainly_declaration());
+        // clear last next_arrow_function_info tracked strict parameters error.
+        parser.next_arrow_function_info.clear_strict_parameter_error();
+    }
+
+    #[inline]
+    pub unsafe fn validate_expression(&self) {
+        // Turns out this is not an arrow head. Clear any possible tracked strict
+        // parameter errors, and reinterpret tracked variables as unresolved
+        // references.
+        self.parser().next_arrow_function_info.clear_strict_parameter_error();
+        self.p().cast::<ExpressionParsingScope<ParserTypesPreParser>>().validate_expression();
+        self.parent().merge_variable_list::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(self.p().cast::<ExpressionParsingScope<ParserTypesPreParser>>().variable_list());
+    }
+
+    #[inline]
+    pub unsafe fn validate_and_create_scope(&self) -> Ptr<DeclarationScope> {
+        let result = self.parser().new_function_scope(self.kind(), Ptr::null());
+        self.validate_declaration::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>();
+        if self
+            .has_error::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>()
         {
             return result;
         }
-        if !(*this).has_simple_parameter_list {
-            DeclarationScope::set_has_non_simple_parameters(result);
+        if !self.has_simple_parameter_list {
+            result.set_has_non_simple_parameters();
         }
         let kind = VariableKind::PARAMETER_VARIABLE;
-        let mode: VariableMode = if (*this).has_simple_parameter_list { VariableMode::Var } else { VariableMode::Let };
-        let range = ExpressionParsingScope::variable_list(this as *mut ExpressionParsingScope<ParserTypesPreParser>);
-        for proxy_initializer_pair in
-            rt::each(ScopedListVariableProxy::begin(range), ScopedListVariableProxy::end(range))
-        {
-            let proxy = (*proxy_initializer_pair).first;
-            let initializer_position = (*proxy_initializer_pair).second;
+        let mode: VariableMode = if self.has_simple_parameter_list { VariableMode::Var } else { VariableMode::Let };
+        let range = self.p().cast::<ExpressionParsingScope<ParserTypesPreParser>>().variable_list();
+        for proxy_initializer_pair in rt::each(range.begin(), range.end()) {
+            let proxy = proxy_initializer_pair.first;
+            let initializer_position = proxy_initializer_pair.second;
             // Default values for parameters will have been parsed as assignments so
             // clear the is_assigned bit as they are not actually assignments.
-            VariableProxy::clear_is_assigned(proxy);
+            proxy.clear_is_assigned();
             let mut was_added = false;
             // Simple parameters will not have a use on bind.
             let binding_mode: BindingMode =
-                if (*this).has_simple_parameter_list { BindingMode::NoMarkUse } else { BindingMode::MarkUse };
-            PreParser::declare_and_bind_variable(
-                ExpressionScope::parser(this as *const ExpressionScope<ParserTypesPreParser>),
+                if self.has_simple_parameter_list { BindingMode::NoMarkUse } else { BindingMode::MarkUse };
+            self.parser().declare_and_bind_variable(
                 proxy,
                 kind,
                 mode,
-                result as *mut Scope,
-                &raw mut was_added,
+                result.cast(),
+                was_added.p(),
                 initializer_position,
                 binding_mode,
             );
             if !was_added {
-                ExpressionScope::report::<
-                    PreParserFuncNameInferrer,
-                    PreParserFactory,
-                    PreParserFormalParameters,
-                    PreParserStatement,
-                >(
-                    this as *const ExpressionScope<ParserTypesPreParser>,
-                    VariableProxy::location(proxy),
-                    MessageTemplate::ParamDupe,
-                );
+                self.report::<PreParserFuncNameInferrer, PreParserFactory, PreParserFormalParameters, PreParserStatement>(proxy.location(), MessageTemplate::ParamDupe);
             }
         }
-        if (*this).uses_this {
-            DeclarationScope::uses_this(result);
+        if self.uses_this {
+            result.uses_this();
         }
         result
     }
 }
 
-impl rt::Destroy for ArrowHeadParsingScope<ParserTypesParser, Parser> {
+impl<Types: Copy, T: Copy> rt::Destroy for ArrowHeadParsingScope<Types, T>
+where
+    ExpressionScope<Types, T>: Destroy,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrowHeadParsingScope<ParserTypesParser, Parser>) {
-        ArrowHeadParsingScope::destroy::<
-            FuncNameInferrer,
-            ast::AstNodeFactory,
-            ParserFormalParameters,
-            *mut BreakableStatement,
-        >(this)
-    }
-}
-
-impl rt::Destroy for ArrowHeadParsingScope<ParserTypesPreParser> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut ArrowHeadParsingScope<ParserTypesPreParser>) {
-        ArrowHeadParsingScope::destroy::<
-            PreParserFuncNameInferrer,
-            PreParserFactory,
-            PreParserFormalParameters,
-            PreParserStatement,
-        >(this)
-    }
+    unsafe fn destroy(this: *mut ArrowHeadParsingScope<Types, T>) { ArrowHeadParsingScope::<Types, T>::destroy(&*this) }
 }

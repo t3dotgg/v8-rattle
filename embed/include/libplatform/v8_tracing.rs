@@ -16,11 +16,11 @@ pub struct TraceWriterVtable {
     pub flush: unsafe extern "C" fn(*mut TraceWriter),
 }
 
-unsafe extern "C" fn trace_writer_vtable_destroy(p0: *mut TraceWriter) { TraceWriter::destroy(p0) }
+unsafe extern "C" fn trace_writer_vtable_destroy(p0: *mut TraceWriter) { (*p0).destroy() }
 
 unsafe extern "C" fn trace_writer_vtable_delete(p0: *mut TraceWriter) {
-    TraceWriter::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn trace_writer_vtable_append_trace_event(p0: *mut TraceWriter, p1: *mut TraceObject) {
@@ -50,11 +50,11 @@ pub struct TraceBufferVtable {
     pub flush: unsafe extern "C" fn(*mut TraceBuffer) -> bool,
 }
 
-unsafe extern "C" fn trace_buffer_vtable_destroy(p0: *mut TraceBuffer) { TraceBuffer::destroy(p0) }
+unsafe extern "C" fn trace_buffer_vtable_destroy(p0: *mut TraceBuffer) { (*p0).destroy() }
 
 unsafe extern "C" fn trace_buffer_vtable_delete(p0: *mut TraceBuffer) {
-    TraceBuffer::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn trace_buffer_vtable_add_trace_event(p0: *mut TraceBuffer, p1: *mut usize) -> *mut TraceObject {
@@ -94,7 +94,7 @@ pub struct TracingControllerVtable {
         usize,
         usize,
         i32,
-        *mut *const i8,
+        *mut Ptr<i8>,
         *const u8,
         *const usize,
         *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
@@ -109,7 +109,7 @@ pub struct TracingControllerVtable {
         usize,
         usize,
         i32,
-        *mut *const i8,
+        *mut Ptr<i8>,
         *const u8,
         *const usize,
         *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
@@ -123,18 +123,18 @@ pub struct TracingControllerVtable {
     pub current_cpu_timestamp_microseconds: unsafe extern "C" fn(*mut TracingController) -> isize,
 }
 
-unsafe extern "C" fn tracing_controller_vtable_destroy(p0: *mut TracingController) { TracingController::destroy(p0) }
+unsafe extern "C" fn tracing_controller_vtable_destroy(p0: *mut TracingController) { (*p0).destroy() }
 
 unsafe extern "C" fn tracing_controller_vtable_delete(p0: *mut TracingController) {
-    TracingController::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn tracing_controller_vtable_get_category_group_enabled(
     p0: *mut TracingController,
     p1: *const i8,
 ) -> *const u8 {
-    TracingController::get_category_group_enabled(p0, p1)
+    (*p0).get_category_group_enabled(Ptr::new(p1)).raw()
 }
 
 unsafe extern "C" fn tracing_controller_vtable_add_trace_event(
@@ -146,13 +146,26 @@ unsafe extern "C" fn tracing_controller_vtable_add_trace_event(
     p5: usize,
     p6: usize,
     p7: i32,
-    p8: *mut *const i8,
+    p8: *mut Ptr<i8>,
     p9: *const u8,
     p10: *const usize,
     p11: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
     p12: u32,
 ) -> usize {
-    TracingController::add_trace_event(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12)
+    (*p0).add_trace_event(
+        p1,
+        Ptr::new(p2),
+        Ptr::new(p3),
+        Ptr::new(p4),
+        p5,
+        p6,
+        p7,
+        Ptr::new(p8),
+        Ptr::new(p9),
+        Ptr::new(p10),
+        Ptr::new(p11),
+        p12,
+    )
 }
 
 unsafe extern "C" fn tracing_controller_vtable_add_trace_event_with_timestamp(
@@ -164,14 +177,28 @@ unsafe extern "C" fn tracing_controller_vtable_add_trace_event_with_timestamp(
     p5: usize,
     p6: usize,
     p7: i32,
-    p8: *mut *const i8,
+    p8: *mut Ptr<i8>,
     p9: *const u8,
     p10: *const usize,
     p11: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
     p12: u32,
     p13: isize,
 ) -> usize {
-    TracingController::add_trace_event_with_timestamp(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13)
+    (*p0).add_trace_event_with_timestamp(
+        p1,
+        Ptr::new(p2),
+        Ptr::new(p3),
+        Ptr::new(p4),
+        p5,
+        p6,
+        p7,
+        Ptr::new(p8),
+        Ptr::new(p9),
+        Ptr::new(p10),
+        Ptr::new(p11),
+        p12,
+        p13,
+    )
 }
 
 unsafe extern "C" fn tracing_controller_vtable_update_trace_event_duration(
@@ -180,29 +207,29 @@ unsafe extern "C" fn tracing_controller_vtable_update_trace_event_duration(
     p2: *const i8,
     p3: usize,
 ) {
-    TracingController::update_trace_event_duration(p0, p1, p2, p3)
+    (*p0).update_trace_event_duration(Ptr::new(p1), Ptr::new(p2), p3)
 }
 
 unsafe extern "C" fn tracing_controller_vtable_add_trace_state_observer(
     p0: *mut TracingController,
     p1: *mut TraceStateObserver,
 ) {
-    TracingController::add_trace_state_observer(p0, p1)
+    (*p0).add_trace_state_observer(Ptr::new(p1))
 }
 
 unsafe extern "C" fn tracing_controller_vtable_remove_trace_state_observer(
     p0: *mut TracingController,
     p1: *mut TraceStateObserver,
 ) {
-    TracingController::remove_trace_state_observer(p0, p1)
+    (*p0).remove_trace_state_observer(Ptr::new(p1))
 }
 
 unsafe extern "C" fn tracing_controller_vtable_current_timestamp_microseconds(p0: *mut TracingController) -> isize {
-    TracingController::current_timestamp_microseconds(p0)
+    (*p0).current_timestamp_microseconds()
 }
 
 unsafe extern "C" fn tracing_controller_vtable_current_cpu_timestamp_microseconds(p0: *mut TracingController) -> isize {
-    TracingController::current_cpu_timestamp_microseconds(p0)
+    (*p0).current_cpu_timestamp_microseconds()
 }
 
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =

@@ -11,11 +11,7 @@ use crate::lib::memory::{
 };
 use crate::lib::string::string;
 use crate::src::base::logging::{check, v8_fatal};
-use crate::src::copies::base::logging::cmp_eq_impl_f64;
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{is_js_array, is_js_object};
 use crate::src::objects::js_objects::JSObject;
@@ -30,9 +26,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,66 +37,61 @@ pub struct RunJSObjectsTestArgumentsMappedTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSObjectsTestArgumentsMappedTest, base: TestWithContext);
+
 impl RunJSObjectsTestArgumentsMappedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a) { return arguments; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a) { return arguments; })".p(),
                 0
             )
         );
-        let arguments = DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
-            FunctionTester::call_with_arg1_object_handle(
-                t,
-                FunctionTester::new_number(t, 19.0),
-                FunctionTester::new_number(t, 23.0),
-                FunctionTester::new_number(t, 42.0),
-                FunctionTester::new_number(t, 65.0),
+        let arguments = DirectHandle::<JSAny, Handle<JSAny>>::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
+            t.call_with_arg1_object_handle_object_object(
+                t.new_number(19.0),
+                t.new_number(23.0),
+                t.new_number(42.0),
+                t.new_number(65.0),
             )
-            .to_handle_checked(),
+            .to_handle_checked_2(),
         ));
         check!(
-            is_js_object(arguments.deref_2().base) && !is_js_array(arguments.deref_2().base),
+            is_js_object(arguments.deref().base) && !is_js_array(arguments.deref().base),
             c"IsJSObject(*arguments) && !IsJSArray(*arguments)"
         );
         check!(
-            JSObject::has_sloppy_arguments_elements(
-                cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref_2()).arrow()
-            ),
+            cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref()).has_sloppy_arguments_elements(),
             c"Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
-        let l = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-            Isolate::factory((*t).isolate) as *mut FactoryBase<Factory>,
-        ));
-        let length = DirectHandle::from_handle(
-            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::from_direct_handle(l))
-                .to_handle_checked(),
+        let l = <DirectHandle<String>>::from_handle_internalized_string(t.isolate.factory().length_string());
+        let length = DirectHandle::<Object, Handle<Object>>::from_handle(
+            Object::get_property_isolate(t.isolate, arguments, DirectHandle::from_direct_handle(l))
+                .to_handle_checked_2(),
         );
-        let _cmp = cmp_eq_impl_f64(4, Object::number_value_object(length.deref_object()));
+        let _cmp = 4.0 == Object::number_value_object(length.deref_object());
         rt::check!(_cmp, v8_fatal, c"4 == Object::NumberValue(*length)");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsMapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 18), UniquePtrRunJSObjectsTestArgumentsMappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsMappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsMappedTest>::new_run_js_objects_test_arguments_mapped_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".p(), rt::zeroed!(allocator<i8>))).0), c"ArgumentsMapped".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 18)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(), 18), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(), 18), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsMappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsMappedTest>::new_run_js_objects_test_arguments_mapped_test())).0).release().cast())
     };
 }
 
 impl RunJSObjectsTestArgumentsMappedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -119,15 +111,18 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_MAPPED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSObjectsTestArgumentsMappedTestVtable {
-        destroy: RunJSObjectsTestArgumentsMappedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSObjectsTestArgumentsMappedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSObjectsTestArgumentsMappedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -137,66 +132,62 @@ pub struct RunJSObjectsTestArgumentsUnmappedTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSObjectsTestArgumentsUnmappedTest, base: TestWithContext);
+
 impl RunJSObjectsTestArgumentsUnmappedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a) { 'use strict'; return arguments; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a) { 'use strict'; return arguments; })".p(),
                 0
             )
         );
-        let arguments = DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
-            FunctionTester::call_with_arg1_object_handle(
-                t,
-                FunctionTester::new_number(t, 19.0),
-                FunctionTester::new_number(t, 23.0),
-                FunctionTester::new_number(t, 42.0),
-                FunctionTester::new_number(t, 65.0),
+        let arguments = DirectHandle::<JSAny, Handle<JSAny>>::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
+            t.call_with_arg1_object_handle_object_object(
+                t.new_number(19.0),
+                t.new_number(23.0),
+                t.new_number(42.0),
+                t.new_number(65.0),
             )
-            .to_handle_checked(),
+            .to_handle_checked_2(),
         ));
         check!(
-            is_js_object(arguments.deref_2().base) && !is_js_array(arguments.deref_2().base),
+            is_js_object(arguments.deref().base) && !is_js_array(arguments.deref().base),
             c"IsJSObject(*arguments) && !IsJSArray(*arguments)"
         );
         check!(
-            !JSObject::has_sloppy_arguments_elements(
-                cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref_2()).arrow()
-            ),
+            !cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref()).has_sloppy_arguments_elements(),
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
-        let l = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-            Isolate::factory((*t).isolate) as *mut FactoryBase<Factory>,
-        ));
-        let length = DirectHandle::from_handle(
-            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::from_direct_handle(l))
-                .to_handle_checked(),
+        let l = <DirectHandle<String>>::from_handle_internalized_string(t.isolate.factory().length_string());
+        let length = DirectHandle::<Object, Handle<Object>>::from_handle(
+            Object::get_property_isolate(t.isolate, arguments, DirectHandle::from_direct_handle(l))
+                .to_handle_checked_2(),
         );
-        let _cmp = cmp_eq_impl_f64(4, Object::number_value_object(length.deref_object()));
+        let _cmp = 4.0 == Object::number_value_object(length.deref_object());
         rt::check!(_cmp, v8_fatal, c"4 == Object::NumberValue(*length)");
     }
 }
 
-pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_objects_test_arguments_unmapped_test_test_info() {
-    *RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsUnmapped".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 32)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(), 32), UniquePtrRunJSObjectsTestArgumentsUnmappedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsUnmappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsUnmappedTest>::new_run_js_objects_test_arguments_unmapped_test())).0) as *mut TestFactoryBase)
+    *RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".p(), rt::zeroed!(allocator<i8>))).0), c"ArgumentsUnmapped".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 32)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(), 32), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(), 32), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsUnmappedTest>(TestFactoryImpl::<RunJSObjectsTestArgumentsUnmappedTest>::new_run_js_objects_test_arguments_unmapped_test())).0).release().cast())
     };
 }
 
 impl RunJSObjectsTestArgumentsUnmappedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -216,15 +207,18 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_UNMAPPED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSObjectsTestArgumentsUnmappedTestVtable {
-        destroy: RunJSObjectsTestArgumentsUnmappedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSObjectsTestArgumentsUnmappedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSObjectsTestArgumentsUnmappedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -234,95 +228,96 @@ pub struct RunJSObjectsTestArgumentsRestTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSObjectsTestArgumentsRestTest, base: TestWithContext);
+
 impl RunJSObjectsTestArgumentsRestTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a, ...args) { return args; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a, ...args) { return args; })".p(),
                 0
             )
         );
-        let arguments = DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
-            FunctionTester::call_with_arg1_object_handle(
-                t,
-                FunctionTester::new_number(t, 19.0),
-                FunctionTester::new_number(t, 23.0),
-                FunctionTester::new_number(t, 42.0),
-                FunctionTester::new_number(t, 65.0),
+        let arguments = DirectHandle::<JSAny, Handle<JSAny>>::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(
+            t.call_with_arg1_object_handle_object_object(
+                t.new_number(19.0),
+                t.new_number(23.0),
+                t.new_number(42.0),
+                t.new_number(65.0),
             )
-            .to_handle_checked(),
+            .to_handle_checked_2(),
         ));
         check!(
-            is_js_object(arguments.deref_2().base) && is_js_array(arguments.deref_2().base),
+            is_js_object(arguments.deref().base) && is_js_array(arguments.deref().base),
             c"IsJSObject(*arguments) && IsJSArray(*arguments)"
         );
         check!(
-            !JSObject::has_sloppy_arguments_elements(
-                cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref_2()).arrow()
-            ),
+            !cast::<JSObject, JSAny, _, Tagged<JSObject>>(arguments.deref()).has_sloppy_arguments_elements(),
             c"!Cast<JSObject>(*arguments)->HasSloppyArgumentsElements()"
         );
-        let l = DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::length_string(
-            Isolate::factory((*t).isolate) as *mut FactoryBase<Factory>,
-        ));
-        let length = DirectHandle::from_handle(
-            Object::get_property_isolate((*t).isolate, arguments, DirectHandle::from_direct_handle(l))
-                .to_handle_checked(),
+        let l = <DirectHandle<String>>::from_handle_internalized_string(t.isolate.factory().length_string());
+        let length = DirectHandle::<Object, Handle<Object>>::from_handle(
+            Object::get_property_isolate(t.isolate, arguments, DirectHandle::from_direct_handle(l))
+                .to_handle_checked_2(),
         );
-        let _cmp = cmp_eq_impl_f64(3, Object::number_value_object(length.deref_object()));
+        let _cmp = 3.0 == Object::number_value_object(length.deref_object());
         rt::check!(_cmp, v8_fatal, c"3 == Object::NumberValue(*length)");
     }
 }
 
-pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_objects_test_arguments_rest_test_test_info() {
-    *RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO.start() = {
+    *RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSObjectsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ArgumentsRest".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSObjectsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ArgumentsRest".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    47,
                 ))
                 .0,
-                47,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(),
                 47,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jsobjects-unittest.cc".p(),
                 47,
             ),
-            UniquePtrRunJSObjectsTestArgumentsRestTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSObjectsTestArgumentsRestTest>(
                     TestFactoryImpl::<RunJSObjectsTestArgumentsRestTest>::new_run_js_objects_test_arguments_rest_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSObjectsTestArgumentsRestTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -342,14 +337,17 @@ pub static RUN_JS_OBJECTS_TEST_ARGUMENTS_REST_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSObjectsTestArgumentsRestTestVtable {
-        destroy: RunJSObjectsTestArgumentsRestTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSObjectsTestArgumentsRestTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSObjectsTestArgumentsRestTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

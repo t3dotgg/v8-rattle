@@ -8,13 +8,10 @@
 use super::*;
 
 #[inline]
-pub unsafe fn call_once_u8(once: *mut atomic<u8, AtomicBaseTrue<u8>>, init_func: Option<unsafe extern "C" fn()>) {
-    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
-        {
-            rt::temp!(t, function_6);
-            function_6::construct(t.p(), CallOnceClosure { init_func });
-            call_once_impl(once, t.live());
-        }
+pub unsafe fn call_once_u8(once: Ptr<atomic<u8, __atomic_base<u8>>>, init_func: Option<unsafe extern "C" fn()>) {
+    if once.load(MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
+        rt::object!(function_6, t = function_6::construct::<CallOnceClosure>(CallOnceClosure { init_func }));
+        call_once_impl(once, t);
     }
 }
 

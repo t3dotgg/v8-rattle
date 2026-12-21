@@ -6,55 +6,53 @@
 
 use std::ptr;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_maybe::{Maybe, just, just_4, nothing, nothing_2};
+use crate::include::v8_maybe::{Maybe, just, just_4, nothing};
+use crate::include::v8_object::PropertyAttribute;
 use crate::include::v8_primitive::Name;
 use crate::include::v8_value::Value;
-use crate::lib::memory::{Delete, default_delete, unique_ptr};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::api::api::Utils;
 use crate::src::base::flags::Flags;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::WhereToStart;
 use crate::src::debug::debug_interface::{NativeAccessorType, PropertyDescriptor, PropertyIterator};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, direct_handle_tagged};
 use crate::src::objects::{name, property_descriptor};
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::casting::cast;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{
     is_accessor_info, is_js_deferred_module_namespace_heap_object, is_js_proxy_heap_object,
     is_js_typed_array_heap_object,
 };
-use crate::src::objects::js_array_buffer::{JSArrayBufferView, JSTypedArray};
+use crate::src::objects::js_array_buffer::JSTypedArray;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::keys::{GetKeysConversion, KeyAccumulator, KeyCollectionMode};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, LookupIteratorState, PropertyKey};
-use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, Module, ModuleStatus};
+use crate::src::objects::module::{JSDeferredModuleNamespace, ModuleStatus};
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::{ALL_PROPERTIES, ENUMERABLE_STRINGS, PropertyFilter};
 use crate::src::objects::prototype::{PrototypeIterator, WhereToEnd};
-use crate::src::objects::tagged::TaggedObject;
-use crate::src::objects::union::JSAny;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugPropertyIterator {
     pub base: PropertyIterator,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub prototype_iterator: PrototypeIterator,
     pub stage: DebugPropertyIteratorEnum,
     pub skip_indices: bool,
     pub current_key_index: usize,
-    pub current_keys: Handle<FixedArray>,
+    pub current_keys: Handle_2<FixedArray>,
     pub current_keys_length: usize,
     pub calculated_native_accessor_flags: bool,
     pub native_accessor_flags: i32,
     pub is_own: bool,
     pub is_done: bool,
 }
+
+rt::derives!(DebugPropertyIterator, base: PropertyIterator);
 
 pub type DebugPropertyIteratorEnum = u32;
 impl DebugPropertyIterator {
@@ -63,10 +61,10 @@ impl DebugPropertyIterator {
     pub const ALL_PROPERTIES: DebugPropertyIteratorEnum = 2;
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DebugPropertyIteratorVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DebugPropertyIteratorVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PropertyIterator::destroy(this as *mut PropertyIterator); }
+    pub unsafe fn destroy(&self) { PropertyIterator::destroy(self); }
 }
 
 #[repr(C)]
@@ -91,300 +89,259 @@ pub static DEBUG_PROPERTY_ITERATOR_VTABLE: rt::Const<(rt::VTable<DebugPropertyIt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DebugPropertyIteratorVtable {
-            destroy: DebugPropertyIterator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DebugPropertyIterator::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            done: DebugPropertyIterator::done,
-            advance: DebugPropertyIterator::advance,
-            name: DebugPropertyIterator::name,
-            is_native_accessor: DebugPropertyIterator::is_native_accessor,
-            has_native_getter: DebugPropertyIterator::has_native_getter,
-            has_native_setter: DebugPropertyIterator::has_native_setter,
-            attributes: DebugPropertyIterator::attributes,
-            descriptor: DebugPropertyIterator::descriptor,
-            is_own: DebugPropertyIterator::is_own,
-            is_array_index: DebugPropertyIterator::is_array_index,
+            done: |p0| unsafe { (*p0).done() },
+            advance: |p0| unsafe { (*p0).advance() },
+            name: |p0| unsafe { (*p0).name() },
+            is_native_accessor: |p0| unsafe { (*p0).is_native_accessor() },
+            has_native_getter: |p0| unsafe { (*p0).has_native_getter() },
+            has_native_setter: |p0| unsafe { (*p0).has_native_setter() },
+            attributes: |p0| unsafe { (*p0).attributes() },
+            descriptor: |p0| unsafe { (*p0).descriptor() },
+            is_own: |p0| unsafe { (*p0).is_own() },
+            is_array_index: |p0| unsafe { (*p0).is_array_index() },
         },
     },));
 
-rt::forward!(DebugPropertyIterator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 impl DebugPropertyIterator {
     pub unsafe fn create(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         receiver: DirectHandle<JSReceiver>,
         skip_indices: bool,
     ) -> unique_ptr<Self, default_delete<Self>> {
         // Can't use std::make_unique as Ctor is private.
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, isolate, receiver, skip_indices);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(isolate, receiver, skip_indices);
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, iterator = unique_ptr::<Self, default_delete<Self>>::with_ptr(p));
         if is_js_proxy_heap_object(receiver.deref().base) {
-            Self::advance_to_prototype(iterator.arrow());
+            iterator.advance_to_prototype();
         }
-        if !Self::fill_keys_for_current_prototype_and_stage(iterator.arrow()) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !iterator.fill_keys_for_current_prototype_and_stage() {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        if Self::should_move_to_next_stage(iterator.arrow()) && !Self::advance_internal(iterator.arrow()) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if iterator.should_move_to_next_stage() && !iterator.advance_internal() {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        unique_ptr::new_move(&raw mut iterator)
+        unique_ptr::new_move(iterator.p())
     }
 
-    pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        receiver: DirectHandle<JSReceiver>,
-        skip_indices: bool,
-    ) {
-        *(this as *mut PropertyIterator) = PropertyIterator::new();
-        (*this).base.vptr = rt::table!(DEBUG_PROPERTY_ITERATOR_VTABLE);
-        (*this).isolate = isolate;
-        PrototypeIterator::construct(
-            &raw mut (*this).prototype_iterator,
-            isolate,
-            receiver,
-            WhereToStart::StartAtReceiver,
-            WhereToEnd::END_AT_NULL,
-        );
-        (*this).stage = Self::EXOTIC_INDICES;
-        (*this).skip_indices = skip_indices;
-        (*this).current_key_index = 0;
-        (*this).current_keys =
-            FactoryBase::<Factory>::empty_fixed_array(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>);
-        (*this).current_keys_length = 0;
-        (*this).calculated_native_accessor_flags = false;
-        (*this).native_accessor_flags = 0;
-        (*this).is_own = true;
-        (*this).is_done = false;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, receiver: DirectHandle<JSReceiver>, skip_indices: bool) {
+        *self.p().cast::<PropertyIterator>().m() = PropertyIterator::new();
+        self.m().vptr = Ptr::new(rt::table!(DEBUG_PROPERTY_ITERATOR_VTABLE));
+        self.m().isolate = isolate;
+        self.prototype_iterator.construct(isolate, receiver, WhereToStart::StartAtReceiver, WhereToEnd::END_AT_NULL);
+        self.m().stage = Self::EXOTIC_INDICES;
+        self.m().skip_indices = skip_indices;
+        self.m().current_key_index = 0;
+        self.m().current_keys = self.isolate.factory().empty_fixed_array();
+        self.m().current_keys_length = 0;
+        self.m().calculated_native_accessor_flags = false;
+        self.m().native_accessor_flags = 0;
+        self.m().is_own = true;
+        self.m().is_done = false;
     }
 
-    pub unsafe fn done(this: *const Self) -> bool { (*this).is_done }
+    pub unsafe fn done(&self) -> bool { self.is_done }
 
-    pub unsafe fn advance_to_prototype(this: *mut Self) {
-        (*this).stage = Self::EXOTIC_INDICES;
-        (*this).is_own = false;
-        if !PrototypeIterator::has_access(&raw const (*this).prototype_iterator) {
-            (*this).is_done = true;
+    pub unsafe fn advance_to_prototype(&self) {
+        self.m().stage = Self::EXOTIC_INDICES;
+        self.m().is_own = false;
+        if !self.prototype_iterator.has_access() {
+            self.m().is_done = true;
         }
-        PrototypeIterator::advance_ignoring_proxies(&raw mut (*this).prototype_iterator);
-        while !PrototypeIterator::is_at_end(&raw const (*this).prototype_iterator)
+        self.prototype_iterator.advance_ignoring_proxies();
+        while !self.prototype_iterator.is_at_end()
             && is_js_proxy_heap_object(
-                PrototypeIterator::get_current_with_iterator::<JSReceiver>(&raw const (*this).prototype_iterator)
-                    .deref()
-                    .base,
+                PrototypeIterator::get_current_with_iterator::<JSReceiver, Handle_2<JSReceiver>>(
+                    self.prototype_iterator.p(),
+                )
+                .deref()
+                .base,
             )
         {
-            PrototypeIterator::advance_ignoring_proxies(&raw mut (*this).prototype_iterator);
+            self.prototype_iterator.advance_ignoring_proxies();
         }
-        if PrototypeIterator::is_at_end(&raw const (*this).prototype_iterator) {
-            (*this).is_done = true;
+        if self.prototype_iterator.is_at_end() {
+            self.m().is_done = true;
         }
     }
 
-    pub unsafe fn advance_internal(this: *mut Self) -> bool {
-        (*this).current_key_index = (*this).current_key_index.wrapping_add(1);
-        (*this).calculated_native_accessor_flags = false;
-        while Self::should_move_to_next_stage(this) {
-            match (*this).stage {
+    pub unsafe fn advance_internal(&self) -> bool {
+        self.m().current_key_index = self.current_key_index.wrapping_add(1);
+        self.m().calculated_native_accessor_flags = false;
+        while self.should_move_to_next_stage() {
+            match self.stage {
                 Self::EXOTIC_INDICES => {
-                    (*this).stage = Self::ENUMERABLE_STRINGS;
+                    self.m().stage = Self::ENUMERABLE_STRINGS;
                 }
                 Self::ENUMERABLE_STRINGS => {
-                    (*this).stage = Self::ALL_PROPERTIES;
+                    self.m().stage = Self::ALL_PROPERTIES;
                 }
                 Self::ALL_PROPERTIES => {
-                    Self::advance_to_prototype(this);
+                    self.advance_to_prototype();
                 }
                 _ => {}
             }
-            if !Self::fill_keys_for_current_prototype_and_stage(this) {
+            if !self.fill_keys_for_current_prototype_and_stage() {
                 return false;
             }
         }
         true
     }
 
-    pub unsafe fn is_native_accessor(this: *mut Self) -> bool {
-        Self::calculate_native_accessor_flags(this);
-        (*this).native_accessor_flags != 0
+    pub unsafe fn is_native_accessor(&self) -> bool {
+        self.calculate_native_accessor_flags();
+        self.native_accessor_flags != 0
     }
 
-    pub unsafe fn has_native_getter(this: *mut Self) -> bool {
-        Self::calculate_native_accessor_flags(this);
-        ((*this).native_accessor_flags & NativeAccessorType::HasGetter as i32) != 0
+    pub unsafe fn has_native_getter(&self) -> bool {
+        self.calculate_native_accessor_flags();
+        (self.native_accessor_flags & NativeAccessorType::HasGetter as i32) != 0
     }
 
-    pub unsafe fn has_native_setter(this: *mut Self) -> bool {
-        Self::calculate_native_accessor_flags(this);
-        ((*this).native_accessor_flags & NativeAccessorType::HasSetter as i32) != 0
+    pub unsafe fn has_native_setter(&self) -> bool {
+        self.calculate_native_accessor_flags();
+        (self.native_accessor_flags & NativeAccessorType::HasSetter as i32) != 0
     }
 
-    pub unsafe fn raw_name(this: *const Self) -> DirectHandle<name::Name> {
-        rt::dcheck!(!Self::done(this));
-        if (*this).stage == Self::EXOTIC_INDICES {
-            DirectHandle::<name::Name>::from_handle_string(Factory::size_to_string(
-                Isolate::factory((*this).isolate),
-                (*this).current_key_index,
-                true,
-            ))
+    pub unsafe fn raw_name(&self) -> DirectHandle<name::Name> {
+        rt::dcheck!(!self.done());
+        if self.stage == Self::EXOTIC_INDICES {
+            <DirectHandle<name::Name>>::from_handle_string(
+                self.isolate.factory().size_to_string(self.current_key_index, true),
+            )
         } else {
-            cast::<name::Name, Object, _, DirectHandle<name::Name>>(direct_handle_tagged::<Object, TaggedObject>(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    (*this).current_keys.arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    (*this).current_key_index as u32,
-                ),
-                (*this).isolate,
+            cast::<name::Name, Object, _, DirectHandle<name::Name>>(direct_handle_tagged::<Object, _, Handle<Object>>(
+                self.current_keys.get(self.current_key_index as u32),
+                self.isolate,
             ))
         }
     }
 
-    pub unsafe fn name(this: *const Self) -> Local<Name> { Utils::to_local_name(Self::raw_name(this)) }
+    pub unsafe fn name(&self) -> Local<Name> { Utils::to_local_name(self.raw_name()) }
 
-    pub unsafe fn attributes(this: *mut Self) -> Maybe<u32> {
-        let receiver =
-            PrototypeIterator::get_current_with_iterator::<JSReceiver>(&raw const (*this).prototype_iterator);
-        let result = JSReceiver::get_property_attributes_isolate((*this).isolate, receiver, Self::raw_name(this));
+    pub unsafe fn attributes(&self) -> Maybe<u32> {
+        let receiver = PrototypeIterator::get_current_with_iterator::<JSReceiver, Handle_2<JSReceiver>>(
+            self.prototype_iterator.p(),
+        );
+        let result = JSReceiver::get_property_attributes_isolate(self.isolate, receiver, self.raw_name());
         if result.is_nothing() {
-            return nothing_2();
+            return nothing::<PropertyAttribute>();
         }
-        just(Maybe::from_just(&raw const result))
+        just(result.from_just())
     }
 
-    pub unsafe fn descriptor(this: *mut Self) -> Maybe<PropertyDescriptor> {
-        let receiver =
-            PrototypeIterator::get_current_with_iterator::<JSReceiver>(&raw const (*this).prototype_iterator);
+    pub unsafe fn descriptor(&self) -> Maybe<PropertyDescriptor> {
+        let receiver = PrototypeIterator::get_current_with_iterator::<JSReceiver, Handle_2<JSReceiver>>(
+            self.prototype_iterator.p(),
+        );
         let mut descriptor = property_descriptor::PropertyDescriptor::new();
         let did_get_descriptor = JSReceiver::get_own_property_descriptor_isolate(
-            (*this).isolate,
+            self.isolate,
             receiver,
-            DirectHandle::from_direct_handle_name(Self::raw_name(this)),
-            &raw mut descriptor,
+            DirectHandle::from_direct_handle_name(self.raw_name()),
+            descriptor.p(),
         );
         if did_get_descriptor.is_nothing() {
-            return nothing();
+            return nothing::<PropertyDescriptor>();
         }
-        if !Maybe::from_just(&raw const did_get_descriptor) {
+        if !did_get_descriptor.from_just() {
             // enumerable
             // configurable
             // writable
             // value
             // get
             // set
-            return just_4(&mut {
+            return just_4(Ptr::to(&mut {
                 let mut v = rt::room!(PropertyDescriptor);
                 v.bits = 0;
                 v.value = Local::<Value>::new();
                 v.get = Local::<Value>::new();
                 v.set = Local::<Value>::new();
                 v
-            });
+            }));
         }
         // DCHECK(did_get_descriptor.from_just());
-        just_4::<PropertyDescriptor>(&mut {
+        just_4::<PropertyDescriptor>(Ptr::to(&mut {
             let mut v = rt::room!(PropertyDescriptor);
             v.bits = 0;
-            v.set_enumerable(property_descriptor::PropertyDescriptor::enumerable(&raw const descriptor));
-            v.set_has_enumerable(property_descriptor::PropertyDescriptor::has_enumerable(&raw const descriptor));
-            v.set_configurable(property_descriptor::PropertyDescriptor::configurable(&raw const descriptor));
-            v.set_has_configurable(property_descriptor::PropertyDescriptor::has_configurable(&raw const descriptor));
-            v.set_writable(property_descriptor::PropertyDescriptor::writable(&raw const descriptor));
-            v.set_has_writable(property_descriptor::PropertyDescriptor::has_writable(&raw const descriptor));
-            v.value = if property_descriptor::PropertyDescriptor::has_value(&raw const descriptor) {
-                Utils::to_local_2(property_descriptor::PropertyDescriptor::value(&raw const descriptor))
-            } else {
-                Local::<Value>::new()
-            };
-            v.get = if property_descriptor::PropertyDescriptor::has_get(&raw const descriptor) {
-                Utils::to_local_2(property_descriptor::PropertyDescriptor::get(&raw const descriptor))
-            } else {
-                Local::<Value>::new()
-            };
-            v.set = if property_descriptor::PropertyDescriptor::has_set(&raw const descriptor) {
-                Utils::to_local_2(property_descriptor::PropertyDescriptor::set(&raw const descriptor))
-            } else {
-                Local::<Value>::new()
-            };
+            v.set_enumerable(descriptor.enumerable());
+            v.set_has_enumerable(descriptor.has_enumerable());
+            v.set_configurable(descriptor.configurable());
+            v.set_has_configurable(descriptor.has_configurable());
+            v.set_writable(descriptor.writable());
+            v.set_has_writable(descriptor.has_writable());
+            v.value =
+                if descriptor.has_value() { Utils::to_local_js_any(descriptor.value()) } else { Local::<Value>::new() };
+            v.get = if descriptor.has_get() { Utils::to_local_smi(descriptor.get()) } else { Local::<Value>::new() };
+            v.set = if descriptor.has_set() { Utils::to_local_smi(descriptor.set()) } else { Local::<Value>::new() };
             v
-        })
+        }))
     }
 
-    pub unsafe fn is_own(this: *mut Self) -> bool { (*this).is_own }
+    pub unsafe fn is_own(&self) -> bool { self.is_own }
 
-    pub unsafe fn is_array_index(this: *mut Self) -> bool {
-        if (*this).stage == Self::EXOTIC_INDICES {
+    pub unsafe fn is_array_index(&self) -> bool {
+        if self.stage == Self::EXOTIC_INDICES {
             return true;
         }
-        rt::local!(key = PropertyKey::construct_direct_handle((*this).isolate, Self::raw_name(this)));
-        (*key).is_element()
+        rt::local!(key = PropertyKey::construct_direct_handle(self.isolate, self.raw_name()));
+        key.is_element()
     }
 
-    pub unsafe fn fill_keys_for_current_prototype_and_stage(this: *mut Self) -> bool {
-        (*this).current_key_index = 0;
-        (*this).current_keys =
-            FactoryBase::<Factory>::empty_fixed_array(Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>);
-        (*this).current_keys_length = 0;
-        if (*this).is_done {
+    pub unsafe fn fill_keys_for_current_prototype_and_stage(&self) -> bool {
+        self.m().current_key_index = 0;
+        self.m().current_keys = self.isolate.factory().empty_fixed_array();
+        self.m().current_keys_length = 0;
+        if self.is_done {
             return true;
         }
-        let receiver =
-            PrototypeIterator::get_current_with_iterator::<JSReceiver>(&raw const (*this).prototype_iterator);
-        if (*this).stage == Self::EXOTIC_INDICES {
-            if (*this).skip_indices || !is_js_typed_array_heap_object(receiver.deref().base) {
+        let receiver = PrototypeIterator::get_current_with_iterator::<JSReceiver, Handle_2<JSReceiver>>(
+            self.prototype_iterator.p(),
+        );
+        if self.stage == Self::EXOTIC_INDICES {
+            if self.skip_indices || !is_js_typed_array_heap_object(receiver.deref().base) {
                 return true;
             }
             let typed_array = cast::<JSTypedArray, JSReceiver, _, DirectHandle<JSTypedArray>>(receiver);
-            (*this).current_keys_length =
-                if JSArrayBufferView::was_detached(typed_array.arrow().arrow().arrow() as *const JSArrayBufferView) {
-                    0
-                } else {
-                    JSTypedArray::get_length(typed_array.arrow().arrow().arrow())
-                };
+            self.m().current_keys_length = if typed_array.was_detached() { 0 } else { typed_array.get_length() };
             return true;
         }
         if is_js_deferred_module_namespace_heap_object(receiver.deref().base)
             && !matches!(
-                Module::status(
-                    JSModuleNamespace::module(
-                        cast::<JSDeferredModuleNamespace, JSReceiver, _, DirectHandle<JSDeferredModuleNamespace>>(
-                            receiver
-                        )
-                        .arrow()
-                        .arrow()
-                        .arrow() as *const JSModuleNamespace
-                    )
-                    .arrow()
-                ),
+                cast::<JSDeferredModuleNamespace, JSReceiver, _, DirectHandle<JSDeferredModuleNamespace>>(receiver)
+                    .module()
+                    .status(),
                 ModuleStatus::Evaluated
             )
         {
             return true;
         }
         let filter: PropertyFilter =
-            if (*this).stage == Self::ENUMERABLE_STRINGS { ENUMERABLE_STRINGS } else { ALL_PROPERTIES };
+            if self.stage == Self::ENUMERABLE_STRINGS { ENUMERABLE_STRINGS } else { ALL_PROPERTIES };
         if KeyAccumulator::get_keys_isolate(
-            (*this).isolate,
+            self.isolate,
             receiver,
             KeyCollectionMode::OwnOnly,
             filter,
             GetKeysConversion::ConvertToString,
             false,
-            (*this).skip_indices || is_js_typed_array_heap_object(receiver.deref().base),
+            self.skip_indices || is_js_typed_array_heap_object(receiver.deref().base),
         )
-        .to_handle(&raw mut (*this).current_keys)
+        .to_handle(self.current_keys.p())
         {
-            (*this).current_keys_length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                (*this).current_keys.arrow().arrow() as *const FixedArrayBase,
-            )) as usize;
+            self.m().current_keys_length = *Ptr::to(&mut self.current_keys.ulength()).value_move() as usize;
             return true;
         }
         false
     }
 
-    pub unsafe fn should_move_to_next_stage(this: *const Self) -> bool {
-        !(*this).is_done && (*this).current_key_index >= (*this).current_keys_length
+    pub unsafe fn should_move_to_next_stage(&self) -> bool {
+        !self.is_done && self.current_key_index >= self.current_keys_length
     }
 }
 
@@ -394,133 +351,97 @@ pub unsafe fn get_native_accessor_descriptor_internal(
 ) -> Flags<NativeAccessorType, i32> {
     let isolate = Isolate::Current();
     rt::local!(key = PropertyKey::construct_direct_handle(isolate, name));
-    if (*key).is_element() {
+    if key.is_element() {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
     rt::local!(
         it = LookupIterator::construct_with_key(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_receiver(object),
+            DirectHandle::from_direct_handle_js_receiver(object),
             *key,
             LookupIteratorConfiguration::OWN
         )
     );
-    if !LookupIterator::is_found(it) {
+    if !it.is_found() {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if !matches!(LookupIterator::state(it), LookupIteratorState::ACCESSOR) {
+    if !matches!(it.state(), LookupIteratorState::ACCESSOR) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    let structure = LookupIterator::get_accessors(it);
+    let structure = LookupIterator::get_accessors(it.raw());
     if !is_accessor_info(structure.deref_object()) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    let mut result = <Flags<NativeAccessorType, i32>>::new();
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::value_unavailable_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    let result = <Flags<NativeAccessorType, i32>>::new();
+    if structure.deref_object().eq(isolate.factory().value_unavailable_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(
             NativeAccessorType::IsValueUnavailable,
         );
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::arguments_iterator_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().arguments_iterator_accessor().deref().base.base) {
         // not used
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure.deref_object().base.eq(Factory::array_length_accessor(Isolate::factory(isolate)).deref().base.base) {
+    if structure.deref_object().eq(isolate.factory().array_length_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::bound_function_length_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().bound_function_length_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::bound_function_name_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().bound_function_name_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure.deref_object().base.eq(Factory::function_name_accessor(Isolate::factory(isolate)).deref().base.base) {
+    if structure.deref_object().eq(isolate.factory().function_name_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure.deref_object().base.eq(Factory::function_length_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().function_length_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::function_prototype_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().function_prototype_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::module_namespace_property_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().module_namespace_property_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure.deref_object().base.eq(Factory::string_length_accessor(Isolate::factory(isolate)).deref().base.base) {
+    if structure.deref_object().eq(isolate.factory().string_length_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::value_unavailable_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().value_unavailable_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::wrapped_function_length_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().wrapped_function_length_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure
-        .deref_object()
-        .base
-        .eq(Factory::wrapped_function_name_accessor(Isolate::factory(isolate)).deref().base.base)
-    {
+    if structure.deref_object().eq(isolate.factory().wrapped_function_name_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
-    if structure.deref_object().base.eq(Factory::lazy_closure_accessor(Isolate::factory(isolate)).deref().base.base) {
+    if structure.deref_object().eq(isolate.factory().lazy_closure_accessor().deref().base.base) {
         return <Flags<NativeAccessorType, i32>>::from_flag_native_accessor_type(NativeAccessorType::None_);
     }
     let accessor_info = cast::<AccessorInfo, Object, _, DirectHandle<AccessorInfo>>(structure);
-    if AccessorInfo::has_getter(accessor_info.arrow().arrow().arrow(), isolate) {
-        Flags::bitor_assign(&raw mut result, NativeAccessorType::HasGetter);
+    if accessor_info.has_getter(isolate) {
+        result.bitor_assign(NativeAccessorType::HasGetter);
     }
-    if AccessorInfo::has_setter(accessor_info.arrow().arrow().arrow(), isolate) {
-        Flags::bitor_assign(&raw mut result, NativeAccessorType::HasSetter);
+    if accessor_info.has_setter(isolate) {
+        result.bitor_assign(NativeAccessorType::HasSetter);
     }
     result
 }
 
 impl DebugPropertyIterator {
-    pub unsafe fn calculate_native_accessor_flags(this: *mut Self) {
-        if (*this).calculated_native_accessor_flags {
+    pub unsafe fn calculate_native_accessor_flags(&self) {
+        if self.calculated_native_accessor_flags {
             return;
         }
-        if (*this).stage == Self::EXOTIC_INDICES {
-            (*this).native_accessor_flags = 0;
+        if self.stage == Self::EXOTIC_INDICES {
+            self.m().native_accessor_flags = 0;
         } else {
-            let receiver =
-                PrototypeIterator::get_current_with_iterator::<JSReceiver>(&raw const (*this).prototype_iterator);
-            (*this).native_accessor_flags =
-                get_native_accessor_descriptor_internal(receiver, Self::raw_name(this)).to_mask_type();
+            let receiver = PrototypeIterator::get_current_with_iterator::<JSReceiver, Handle_2<JSReceiver>>(
+                self.prototype_iterator.p(),
+            );
+            self.m().native_accessor_flags =
+                get_native_accessor_descriptor_internal(receiver, self.raw_name()).to_mask_type();
         }
-        (*this).calculated_native_accessor_flags = true;
+        self.m().calculated_native_accessor_flags = true;
     }
 }

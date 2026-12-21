@@ -9,6 +9,7 @@
 // From third_party/llvm-libc/src/src/__support/CPP/optional.h
 
 use crate::third_party::llvm_libc::src::src::__support::CPP::utility::in_place::{IN_PLACE, in_place_t};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Trivial nullopt_t struct.
 #[repr(C)]
@@ -40,7 +41,7 @@ pub struct OptionalStorage {
 
 impl OptionalStorage {
     #[inline(always)]
-    pub unsafe fn empty(&self) -> *mut i8 { &raw const self.stored_value as *mut i8 }
+    pub unsafe fn empty(&self) -> Ptr<i8> { Ptr::new(&raw const self.stored_value as *mut i8) }
 }
 
 impl OptionalStorage {
@@ -70,11 +71,11 @@ impl optional {
     }
 
     #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut f64 {
-        if !(*this).storage.in_use {
+    pub unsafe fn value(&self) -> Ptr<f64> {
+        if !self.storage.in_use {
             rt::trap();
         }
-        &raw mut (*this).storage.stored_value
+        self.storage.stored_value.p()
     }
 
     #[inline]

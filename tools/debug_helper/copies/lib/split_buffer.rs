@@ -14,6 +14,7 @@ use crate::lib::split_buffer::__split_buffer;
 use crate::tools::debug_helper::debug_helper;
 use crate::tools::debug_helper::debug_helper_internal::{ObjectProperty, StructProperty};
 use crate::tools::debug_helper::get_object_properties::TypedObject;
+use rt::{Place as _, Ptr, Text as _};
 
 /// `__split_buffer` is a contiguous array data structure. It may hold spare capacity at both ends of
 /// the sequence. This allows for a `__split_buffer` to grow from both the front and the back without
@@ -100,28 +101,32 @@ use crate::tools::debug_helper::get_object_properties::TypedObject;
 impl rt::Destroy for __split_buffer<unique_ptr<ObjectProperty, default_delete<ObjectProperty>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<ObjectProperty, default_delete<ObjectProperty>>>) {
-        __split_buffer::<unique_ptr<ObjectProperty, default_delete<ObjectProperty>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<ObjectProperty, default_delete<ObjectProperty>>>::destroy_2::<()>(&*this)
     }
 }
 
 impl rt::Destroy for __split_buffer<unique_ptr<StructProperty, default_delete<StructProperty>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut __split_buffer<unique_ptr<StructProperty, default_delete<StructProperty>>>) {
-        __split_buffer::<unique_ptr<StructProperty, default_delete<StructProperty>>>::destroy_5(this)
+        __split_buffer::<unique_ptr<StructProperty, default_delete<StructProperty>>>::destroy_2::<()>(&*this)
     }
 }
 
-impl rt::Destroy for __split_buffer<*mut debug_helper::ObjectProperty> {
+impl rt::Destroy for __split_buffer<Ptr<debug_helper::ObjectProperty>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut debug_helper::ObjectProperty>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Ptr<debug_helper::ObjectProperty>>) {
+        __split_buffer::<Ptr<debug_helper::ObjectProperty>>::destroy(&*this)
+    }
 }
 
-impl rt::Destroy for __split_buffer<*mut debug_helper::StructProperty> {
+impl rt::Destroy for __split_buffer<Ptr<debug_helper::StructProperty>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<*mut debug_helper::StructProperty>) { __split_buffer::destroy(this) }
+    unsafe fn destroy(this: *mut __split_buffer<Ptr<debug_helper::StructProperty>>) {
+        __split_buffer::<Ptr<debug_helper::StructProperty>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for __split_buffer<TypedObject> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer<TypedObject>) { __split_buffer::destroy_2::<()>(this) }
+    unsafe fn destroy(this: *mut __split_buffer<TypedObject>) { __split_buffer::<TypedObject>::destroy_2::<()>(&*this) }
 }

@@ -4,9 +4,12 @@ use crate::imports::{
     abort, temporal_rs_any_calendar_kind_get_for_str, temporal_rs_any_calendar_kind_parse_temporal_calendar_string,
 };
 use crate::include::v8_maybe::New;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::string_view::string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::DiplomatStringView;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type CapiAnyCalendarKind = u32;
 pub const ANY_CALENDAR_KIND_ISO: CapiAnyCalendarKind = 0;
@@ -109,30 +112,29 @@ impl AnyCalendarKind {
     }
 
     #[inline]
-    pub unsafe fn get_for_str(s: string_view) -> optional<Self> {
+    pub unsafe fn get_for_str(s: string_view) -> optional_3<Self> {
         let result: TemporalRsAnyCalendarKindGetForStrResult =
-            rt::same_bytes(temporal_rs_any_calendar_kind_get_for_str(DiplomatStringView {
+            rt::same_bytes(temporal_rs_any_calendar_kind_get_for_str(rt::same_bytes(DiplomatStringView {
                 data: s.data(),
                 len: s.size(),
-            }));
+            })));
         if result.is_ok {
-            optional::from_value(Self::from_ffi(result.ok))
+            optional_3::from_value(Self::from_ffi(result.ok))
         } else {
-            optional::<Self>::from_nullopt_t(NULLOPT)
+            optional_3::<Self>::from_nullopt_t(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn parse_temporal_calendar_string(s: string_view) -> optional<Self> {
+    pub unsafe fn parse_temporal_calendar_string(s: string_view) -> optional_3<Self> {
         let result: TemporalRsAnyCalendarKindParseTemporalCalendarStringResult =
-            rt::same_bytes(temporal_rs_any_calendar_kind_parse_temporal_calendar_string(DiplomatStringView {
-                data: s.data(),
-                len: s.size(),
-            }));
+            rt::same_bytes(temporal_rs_any_calendar_kind_parse_temporal_calendar_string(rt::same_bytes(
+                DiplomatStringView { data: s.data(), len: s.size() },
+            )));
         if result.is_ok {
-            optional::from_value(Self::from_ffi(result.ok))
+            optional_3::from_value(Self::from_ffi(result.ok))
         } else {
-            optional::<Self>::from_nullopt_t(NULLOPT)
+            optional_3::<Self>::from_nullopt_t(NULLOPT)
         }
     }
 }

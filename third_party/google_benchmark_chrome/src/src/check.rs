@@ -5,8 +5,9 @@ use crate::lib::ostream::flush;
 use crate::lib::stdlib::abort_plain;
 use crate::lib::string_view::string_view;
 use crate::third_party::google_benchmark_chrome::src::src::log::{
-    LogType, get_error_log_instance, shl, shl_i8, shl_i8_array, shl_string_view,
+    LogType, get_error_log_instance, shl, shl_2, shl_i8, shl_string_view,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn call_abort_handler() -> ! {
@@ -23,50 +24,50 @@ pub unsafe fn call_abort_handler() -> ! {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckHandler {
-    pub log: *mut LogType,
+    pub log: Ptr<LogType>,
 }
 
 impl CheckHandler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, check: string_view, file: string_view, func: string_view, line: i32) {
-        (*this).log = get_error_log_instance();
-        shl_i8_array(
+    pub unsafe fn construct(&self, check: string_view, file: string_view, func: string_view, line: i32) {
+        self.m().log = get_error_log_instance();
+        shl_i8::<11>(
             shl_string_view(
-                shl_i8_array(
+                shl_i8::<10>(
                     shl_string_view(
-                        shl_i8_array(
+                        shl_i8::<3>(
                             shl(
-                                shl_i8_array(shl_string_view((*this).log, &raw const file), rt::literal(b":\0")),
-                                &raw const line,
+                                shl_i8::<2>(shl_string_view(self.log, file.p()), Ptr::new(rt::literal(b":\0"))),
+                                line.p(),
                             ),
-                            rt::literal(b": \0"),
+                            Ptr::new(rt::literal(b": \0")),
                         ),
-                        &raw const func,
+                        func.p(),
                     ),
-                    rt::literal(b": Check `\0"),
+                    Ptr::new(rt::literal(b": Check `\0")),
                 ),
-                &raw const check,
+                check.p(),
             ),
-            rt::literal(b"' failed. \0"),
+            Ptr::new(rt::literal(b"' failed. \0")),
         );
     }
 
     #[inline]
-    pub unsafe fn get_log(this: *mut Self) -> *mut LogType { (*this).log }
+    pub unsafe fn get_log(&self) -> Ptr<LogType> { self.log }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) -> ! {
-        shl_i8((*this).log, &(b'\n' as i8));
+    pub unsafe fn destroy(&self) -> ! {
+        shl_2(self.log, Ptr::to(&mut (b'\n' as i8)));
         call_abort_handler()
     }
 }
 
 impl rt::Destroy for CheckHandler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CheckHandler) { CheckHandler::destroy(this) }
+    unsafe fn destroy(this: *mut CheckHandler) { CheckHandler::destroy(&*this) }
 }
 
 /// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables)
 pub static HANDLER: rt::Global<Option<unsafe fn()>> = rt::Global::new(Some(abort_plain));
 
-pub unsafe fn get_abort_handler() -> *mut Option<unsafe fn()> { HANDLER.p() }
+pub unsafe fn get_abort_handler() -> Ptr<Option<unsafe fn()>> { HANDLER.p() }

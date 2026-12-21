@@ -6,7 +6,6 @@
 
 use crate::lib::array::array;
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::base::flags::Eq;
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::register_base::{RegisterBase, print_register, print_xmm_register};
 use crate::src::codegen::reglist_base::RegListBase;
@@ -15,6 +14,7 @@ use crate::src::common::globals::{AliasingKind, SYSTEM_POINTER_SIZE};
 use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::{count_leading_zeros_u32, count_population_u32, count_trailing_zeros_u32};
 use crate::src::wasm::value_type::ValueKind;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const NEED_I64_REG_PAIR: bool = SYSTEM_POINTER_SIZE == 4;
 
@@ -87,7 +87,7 @@ pub unsafe fn needs_fp_reg_pair(kind: ValueKind) -> bool { NEED_S128_REG_PAIR &&
 #[inline]
 pub unsafe fn reg_class_for(kind: ValueKind) -> RegClass {
     // Statically generate an array that we use for lookup at runtime.
-    let rc = *array::<RegClass, 11>::index(REG_CLASSES.p(), kind as usize);
+    let rc = *REG_CLASSES.p().index(kind as usize);
     rc
 }
 
@@ -175,13 +175,13 @@ impl LiftoffRegister {
     #[inline]
     // DCHECK(kLiftoffAssemblerGpCacheRegs.has(reg));
     // DCHECK_EQ(reg, gp());
-    pub unsafe fn new(reg: Register) -> Self { Self::from_u8(reg.base.code() as u8) }
+    pub unsafe fn new(reg: Register) -> Self { Self::from_u8(reg.code() as u8) }
 
     #[inline]
     // DCHECK(kLiftoffAssemblerFpCacheRegs.has(reg));
     // DCHECK_EQ(reg, fp());
     pub unsafe fn from_xmm_register(reg: XMMRegister) -> Self {
-        Self::from_u8((AFTER_MAX_LIFTOFF_GP_REG_CODE + reg.base.code() as i32) as u8)
+        Self::from_u8((AFTER_MAX_LIFTOFF_GP_REG_CODE + reg.code() as i32) as u8)
     }
 
     #[inline]
@@ -232,8 +232,8 @@ impl LiftoffRegister {
     pub unsafe fn for_pair(low: Register, high: Register) -> Self {
         rt::dcheck!(NEED_I64_REG_PAIR);
         // DCHECK_NE(low, high);
-        let combined_code = (low.base.code() as i32
-            | ((high.base.code() as i32) << BITS_PER_GP_REG_CODE)
+        let combined_code = (low.code() as i32
+            | ((high.code() as i32) << BITS_PER_GP_REG_CODE)
             | (1 << (2 * BITS_PER_GP_REG_CODE))) as u8;
         Self::from_u8(combined_code)
     }
@@ -242,7 +242,7 @@ impl LiftoffRegister {
     pub unsafe fn for_fp_pair(low: XMMRegister) -> Self {
         rt::dcheck!(NEED_S128_REG_PAIR);
         // DCHECK_EQ(0, low.code() % 2);
-        let combined_code = (low.base.code() as i32 | (2 << (2 * BITS_PER_GP_REG_CODE))) as u8;
+        let combined_code = (low.code() as i32 | (2 << (2 * BITS_PER_GP_REG_CODE))) as u8;
         Self::from_u8(combined_code)
     }
 
@@ -375,14 +375,14 @@ impl LiftoffRegister {
     pub unsafe fn eq(self, other: Self) -> bool { self.code == other.code }
 
     #[inline]
-    pub unsafe fn overlaps(this: *const Self, other: Self) -> bool {
-        if (*this).is_pair() {
-            return Self::overlaps(&(*this).low(), other) || Self::overlaps(&(*this).high(), other);
+    pub unsafe fn overlaps(&self, other: Self) -> bool {
+        if self.is_pair() {
+            return self.low().overlaps(other) || self.high().overlaps(other);
         }
         if other.is_pair() {
-            return (*this).eq(other.low()) || (*this).eq(other.high());
+            return (*self).eq(other.low()) || (*self).eq(other.high());
         }
-        (*this).eq(other)
+        (*self).eq(other)
     }
 
     #[inline]
@@ -390,22 +390,19 @@ impl LiftoffRegister {
 }
 
 #[inline]
-pub unsafe fn print_liftoff_register(os: *mut ostream, reg: LiftoffRegister) -> *mut ostream {
+pub unsafe fn print_liftoff_register(os: Ptr<ostream>, reg: LiftoffRegister) -> Ptr<ostream> {
     if reg.is_gp_pair() {
         print_str(
-            print_register(
-                print_str(print_register(print_str(os, c"<".as_ptr()), reg.low_gp()), c"+".as_ptr()),
-                reg.high_gp(),
-            ),
-            c">".as_ptr(),
+            print_register(print_str(print_register(print_str(os, c"<".p()), reg.low_gp()), c"+".p()), reg.high_gp()),
+            c">".p(),
         )
     } else if reg.is_fp_pair() {
         print_str(
             print_xmm_register(
-                print_str(print_xmm_register(print_str(os, c"<".as_ptr()), reg.low_fp()), c"+".as_ptr()),
+                print_str(print_xmm_register(print_str(os, c"<".p()), reg.low_fp()), c"+".p()),
                 reg.high_fp(),
             ),
-            c">".as_ptr(),
+            c">".p(),
         )
     } else if reg.is_gp() {
         print_register(os, reg.gp())
@@ -453,9 +450,9 @@ impl LiftoffRegList {
     where
         Self: Set<Regs0>,
     {
-        let mut this = Self { regs: 0 };
-        <Self as Set<Regs0>>::set(&raw mut this, regs);
-        <Self as Set<Regs0>>::set(&raw mut this, regs_2);
+        let this = Self { regs: 0 };
+        <Self as Set<Regs0>>::set(&this, regs);
+        <Self as Set<Regs0>>::set(&this, regs_2);
         this
     }
 
@@ -464,10 +461,10 @@ impl LiftoffRegList {
     where
         Self: Set<Regs0>,
     {
-        let mut this = Self { regs: 0 };
-        <Self as Set<Regs0>>::set(&raw mut this, regs);
-        Self::set_liftoff_register(&raw mut this, regs_2);
-        <Self as Set<Regs0>>::set(&raw mut this, regs_3);
+        let this = Self { regs: 0 };
+        <Self as Set<Regs0>>::set(&this, regs);
+        this.set_liftoff_register(regs_2);
+        <Self as Set<Regs0>>::set(&this, regs_3);
         this
     }
 
@@ -476,8 +473,8 @@ impl LiftoffRegList {
     where
         Self: Set<Regs0>,
     {
-        let mut this = Self { regs: 0 };
-        <Self as Set<Regs0>>::set(&raw mut this, regs);
+        let this = Self { regs: 0 };
+        <Self as Set<Regs0>>::set(&this, regs);
         this
     }
 
@@ -489,12 +486,12 @@ impl LiftoffRegList {
         regs_4: LiftoffRegister,
         regs_5: LiftoffRegister,
     ) -> Self {
-        let mut this = Self { regs: 0 };
-        Self::set_liftoff_register(&raw mut this, regs);
-        Self::set_liftoff_register(&raw mut this, regs_2);
-        Self::set_liftoff_register(&raw mut this, regs_3);
-        Self::set_liftoff_register(&raw mut this, regs_4);
-        Self::set_liftoff_register(&raw mut this, regs_5);
+        let this = Self { regs: 0 };
+        this.set_liftoff_register(regs);
+        this.set_liftoff_register(regs_2);
+        this.set_liftoff_register(regs_3);
+        this.set_liftoff_register(regs_4);
+        this.set_liftoff_register(regs_5);
         this
     }
 
@@ -505,50 +502,46 @@ impl LiftoffRegList {
         regs_3: LiftoffRegister,
         regs_4: LiftoffRegister,
     ) -> Self {
-        let mut this = Self { regs: 0 };
-        Self::set_liftoff_register(&raw mut this, regs);
-        Self::set_liftoff_register(&raw mut this, regs_2);
-        Self::set_liftoff_register(&raw mut this, regs_3);
-        Self::set_liftoff_register(&raw mut this, regs_4);
+        let this = Self { regs: 0 };
+        this.set_liftoff_register(regs);
+        this.set_liftoff_register(regs_2);
+        this.set_liftoff_register(regs_3);
+        this.set_liftoff_register(regs_4);
         this
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, reg: Register) -> Register {
-        Self::set_liftoff_register(this, LiftoffRegister::new(reg)).gp()
+    pub unsafe fn set(&self, reg: Register) -> Register { self.set_liftoff_register(LiftoffRegister::new(reg)).gp() }
+
+    #[inline]
+    pub unsafe fn set_xmm_register(&self, reg: XMMRegister) -> XMMRegister {
+        self.set_liftoff_register(LiftoffRegister::from_xmm_register(reg)).fp()
     }
 
     #[inline]
-    pub unsafe fn set_xmm_register(this: *mut Self, reg: XMMRegister) -> XMMRegister {
-        Self::set_liftoff_register(this, LiftoffRegister::from_xmm_register(reg)).fp()
-    }
-
-    #[inline]
-    pub unsafe fn set_liftoff_register(this: *mut Self, reg: LiftoffRegister) -> LiftoffRegister {
+    pub unsafe fn set_liftoff_register(&self, reg: LiftoffRegister) -> LiftoffRegister {
         if reg.is_pair() {
-            (*this).regs |= 1u32.wrapping_shl(reg.low().liftoff_code() as u32);
-            (*this).regs |= 1u32.wrapping_shl(reg.high().liftoff_code() as u32);
+            self.m().regs |= 1u32.wrapping_shl(reg.low().liftoff_code() as u32);
+            self.m().regs |= 1u32.wrapping_shl(reg.high().liftoff_code() as u32);
         } else {
-            (*this).regs |= 1u32.wrapping_shl(reg.liftoff_code() as u32);
+            self.m().regs |= 1u32.wrapping_shl(reg.liftoff_code() as u32);
         }
         reg
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self, reg: LiftoffRegister) -> LiftoffRegister {
+    pub unsafe fn clear(&self, reg: LiftoffRegister) -> LiftoffRegister {
         if reg.is_pair() {
-            (*this).regs &= !1u32.wrapping_shl(reg.low().liftoff_code() as u32);
-            (*this).regs &= !1u32.wrapping_shl(reg.high().liftoff_code() as u32);
+            self.m().regs &= !1u32.wrapping_shl(reg.low().liftoff_code() as u32);
+            self.m().regs &= !1u32.wrapping_shl(reg.high().liftoff_code() as u32);
         } else {
-            (*this).regs &= !1u32.wrapping_shl(reg.liftoff_code() as u32);
+            self.m().regs &= !1u32.wrapping_shl(reg.liftoff_code() as u32);
         }
         reg
     }
 
     #[inline]
-    pub unsafe fn clear_register(this: *mut Self, reg: Register) -> Register {
-        Self::clear(this, LiftoffRegister::new(reg)).gp()
-    }
+    pub unsafe fn clear_register(&self, reg: Register) -> Register { self.clear(LiftoffRegister::new(reg)).gp() }
 
     #[inline]
     pub unsafe fn has(self, mut reg: LiftoffRegister) -> bool {
@@ -575,9 +568,9 @@ impl LiftoffRegList {
     pub unsafe fn bitor(self, other: Self) -> Self { Self::with_bits(self.regs | other.regs) }
 
     #[inline]
-    pub unsafe fn bitor_assign(this: *mut Self, other: Self) -> *mut Self {
-        (*this).regs |= other.regs;
-        this
+    pub unsafe fn bitor_assign(&self, other: Self) -> Ptr<Self> {
+        self.m().regs |= other.regs;
+        self.p()
     }
 
     #[inline]
@@ -624,8 +617,8 @@ impl LiftoffRegList {
     }
 
     #[inline]
-    pub unsafe fn get_gp_list(this: *mut Self) -> RegListBase<Register> {
-        Self::get_reg_list((*this).regs as usize, Self::GP_MASK as usize, 0)
+    pub unsafe fn get_gp_list(&self) -> RegListBase<Register> {
+        Self::get_reg_list(self.regs as usize, Self::GP_MASK as usize, 0)
     }
 
     #[inline]
@@ -644,12 +637,11 @@ impl LiftoffRegList {
 }
 
 pub trait Set<T>: Sized {
-    unsafe fn set(this: *mut LiftoffRegList, reg: T) -> T;
+    unsafe fn set(&self, reg: T) -> T;
 }
 
-rt::forward!(LiftoffRegList as Set<Register>: set(this: *mut Self, reg: Register) -> Register = Self::set);
-rt::forward!(LiftoffRegList as Set<LiftoffRegister>: set(this: *mut Self, reg: LiftoffRegister) -> LiftoffRegister = Self::set_liftoff_register);
-rt::forward!(LiftoffRegList as Eq<LiftoffRegList>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(LiftoffRegList as Set<Register>: set(&self, reg: Register) -> Register = Self::set);
+rt::forward!(LiftoffRegList as Set<LiftoffRegister>: set(&self, reg: LiftoffRegister) -> LiftoffRegister = Self::set_liftoff_register);
 
 pub const GP_CACHE_REG_LIST: LiftoffRegList = LiftoffRegList { regs: 37839 };
 
@@ -665,12 +657,12 @@ pub struct LiftoffRegListIterator {
 
 impl LiftoffRegListIterator {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> LiftoffRegister { (*this).remaining.get_first_reg_set() }
+    pub unsafe fn deref(&self) -> LiftoffRegister { self.remaining.get_first_reg_set() }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        LiftoffRegList::clear(&raw mut (*this).remaining, (*this).remaining.get_first_reg_set());
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.remaining.clear(self.remaining.get_first_reg_set());
+        self.p()
     }
 
     #[inline]
@@ -694,22 +686,22 @@ pub unsafe fn get_cache_reg_list(rc: RegClass) -> LiftoffRegList {
         return SIMD128_CACHE_REG_LIST;
     }
     const { assert!(RegClass::GpReg as i32 == 0 && RegClass::FpReg as i32 == 1) };
-    *(REG_LISTS.p() as *const LiftoffRegList).offset(rc as isize)
+    *REG_LISTS.p().cast::<LiftoffRegList>().offset(rc as isize)
 }
 
 pub static REG_LISTS: rt::Const<[LiftoffRegList; 2]> = rt::Const::new([GP_CACHE_REG_LIST, FP_CACHE_REG_LIST]);
 
 #[inline]
-pub unsafe fn print_liftoff_reg_list(os: *mut ostream, mut reglist: LiftoffRegList) -> *mut ostream {
-    print_str(os, c"{".as_ptr());
+pub unsafe fn print_liftoff_reg_list(os: Ptr<ostream>, reglist: LiftoffRegList) -> Ptr<ostream> {
+    print_str(os, c"{".p());
     let mut first = true;
     while !reglist.is_empty() {
         let reg = reglist.get_first_reg_set();
-        LiftoffRegList::clear(&raw mut reglist, reg);
-        print_liftoff_register(print_str(os, if first { rt::EMPTY.as_ptr() } else { c", ".as_ptr() }), reg);
+        reglist.clear(reg);
+        print_liftoff_register(print_str(os, if first { Ptr::new(rt::EMPTY.as_ptr()) } else { c", ".p() }), reg);
         first = false;
     }
-    print_str(os, c"}".as_ptr())
+    print_str(os, c"}".p())
 }
 
-rt::forward!(*mut ostream as OpShl<LiftoffRegList>: op_shl(os: Self, reglist: LiftoffRegList) -> Self = print_liftoff_reg_list);
+rt::forward!(Ptr<ostream> as OpShl<LiftoffRegList>: op_shl(os: Self, reglist: LiftoffRegList) -> Self = print_liftoff_reg_list);

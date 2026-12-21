@@ -4,12 +4,15 @@
 //
 // From src/snapshot/snapshot-utils.cc
 
-use std::ptr;
 use crate::imports::cr_z_adler32;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
+use rt::{Place as _, Text as _};
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
-pub unsafe fn checksum(payload: ConstVector<u8>) -> u32 {
+pub unsafe fn checksum(payload: Vector<u8>) -> u32 {
     // Priming the adler32 call so it can see what CPU features are available.
     cr_z_adler32(0, ptr::null(), 0);
-    cr_z_adler32(0, payload.begin(), payload.length() as u32) as u32
+    cr_z_adler32(0, payload.begin().raw(), payload.length() as u32) as u32
 }

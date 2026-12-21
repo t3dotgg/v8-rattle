@@ -22,6 +22,10 @@ pub const DESCRIPTOR: u8 = 7;
 /// all seven of a `lea`.
 pub const NEAR: u8 = 0;
 
+/// What a definition of data begins with, after its name.
+pub const CONSTANT: u8 = 1;
+pub const VARIABLE: u8 = 2;
+
 /// Bytes that the linker fills in. `more` is what some kinds of fields have beside.
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Relocation {
@@ -42,6 +46,10 @@ pub struct Definition<'a> {
     pub data_at: usize,
     /// Where its data has an address, and of what.
     pub pointers: Vec<(usize, Symbol)>,
+    /// Data that the program may write to, for the compiler, and that doesn't start as zeros.
+    pub is_variable: bool,
+    /// Where in `whole` that is said.
+    pub contents_at: usize,
     /// All of it as it is in the file.
     pub whole: &'a [u8],
 }
@@ -134,7 +142,9 @@ impl<'a> Reader<'a> {
         let count = self.u32() as usize;
         let interface = self.take(count);
         let (mut code, mut data, mut data_at, mut pointers) = (None, &[][..], 0, Vec::new());
-        match self.u8() {
+        let contents_at = self.at - start;
+        let contents = self.u8();
+        match contents {
             0 => {
                 let count = self.u32() as usize;
                 let bytes = self.take(count);
@@ -161,7 +171,7 @@ impl<'a> Reader<'a> {
                 self.take(16);
             }
         }
-        Definition { symbol, name, interface, code, data, data_at, pointers, whole: &self.bytes[start..self.at] }
+        Definition { symbol, name, interface, code, data, data_at, pointers, is_variable: contents == VARIABLE, contents_at, whole: &self.bytes[start..self.at] }
     }
 }
 
@@ -347,6 +357,19 @@ pub fn write_zeros(symbol: Symbol, name: &[u8], interface: &[u8], size: u64, out
     out.push(3);
     out.extend_from_slice(&size.to_le_bytes());
     out.extend_from_slice(&1u64.to_le_bytes());
+}
+
+/// Writes a definition of a variable that has a word at the start of a page.
+pub fn write_page(symbol: Symbol, name: &[u8], interface: &[u8], out: &mut Vec<u8>) {
+    write_declaration(symbol, name, interface, out);
+    out.push(VARIABLE);
+    // One run of eight bytes without zeros behind it, and no addresses.
+    out.push(1);
+    out.extend_from_slice(&8u64.to_le_bytes());
+    out.extend_from_slice(&1u64.to_le_bytes());
+    out.extend_from_slice(&0u64.to_le_bytes());
+    out.push(0);
+    out.extend_from_slice(&4096u64.to_le_bytes());
 }
 
 /// A block with these definitions, each as it is in a file.

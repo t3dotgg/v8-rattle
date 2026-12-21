@@ -8,16 +8,16 @@
 use super::*;
 
 unsafe extern "C" fn cancelable_task_vtable_destroy(p0: *mut Task) {
-    CancelableTask::destroy((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().destroy()
 }
 
 unsafe extern "C" fn cancelable_task_vtable_delete(p0: *mut Task) {
-    CancelableTask::destroy((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<rt::c_void>());
 }
 
 unsafe extern "C" fn cancelable_task_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static CANCELABLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableTaskVtable>, rt::VTable<TaskVtable>)> =
@@ -26,12 +26,12 @@ pub static CANCELABLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableTaskVtable>, 
             offset_to_top: 0,
             type_info: ptr::null(),
             slots: CancelableTaskVtable {
-                destroy: CancelableTask::destroy,
+                destroy: |p0| unsafe { (*p0).destroy() },
                 delete: |p0| unsafe {
-                    CancelableTask::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
                 },
-                run: CancelableTask::run,
+                run: |p0| unsafe { (*p0).run() },
                 run_internal: |p0| rt::pure_virtual(),
             },
         },
@@ -47,23 +47,18 @@ pub static CANCELABLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableTaskVtable>, 
     ));
 
 unsafe extern "C" fn cancelable_idle_task_vtable_destroy(p0: *mut IdleTask) {
-    CancelableIdleTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)) as *mut CancelableIdleTask
-    )
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)).cast::<CancelableIdleTask>().destroy()
 }
 
 unsafe extern "C" fn cancelable_idle_task_vtable_delete(p0: *mut IdleTask) {
-    CancelableIdleTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)) as *mut CancelableIdleTask
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)).cast::<CancelableIdleTask>().destroy();
+    rt::operator_delete(
+        Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)).cast::<rt::c_void>(),
     );
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)) as *mut rt::c_void);
 }
 
 unsafe extern "C" fn cancelable_idle_task_vtable_run(p0: *mut IdleTask, p1: f64) {
-    CancelableIdleTask::run(
-        (p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)) as *mut CancelableIdleTask,
-        p1,
-    )
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableIdleTask, base_idle_task)).cast::<CancelableIdleTask>().run(p1)
 }
 
 pub static CANCELABLE_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableIdleTaskVtable>, rt::VTable<IdleTaskVtable>)> =
@@ -72,12 +67,12 @@ pub static CANCELABLE_IDLE_TASK_VTABLE: rt::Const<(rt::VTable<CancelableIdleTask
             offset_to_top: 0,
             type_info: ptr::null(),
             slots: CancelableIdleTaskVtable {
-                destroy: CancelableIdleTask::destroy,
+                destroy: |p0| unsafe { (*p0).destroy() },
                 delete: |p0| unsafe {
-                    CancelableIdleTask::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
                 },
-                run: CancelableIdleTask::run,
+                run: |p0, p1| unsafe { (*p0).run(p1) },
                 run_internal: |p0, p1| rt::pure_virtual(),
             },
         },

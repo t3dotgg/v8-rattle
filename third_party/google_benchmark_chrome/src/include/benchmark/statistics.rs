@@ -14,10 +14,11 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/statistics.h
 
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::memory::{NewWith3Values, allocator};
 use crate::lib::string::string;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -50,21 +51,20 @@ pub struct Statistics {
 
 impl Statistics {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { name: string::new_move(&raw mut (*other).name), compute: (*other).compute, unit: (*other).unit }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { name: string::new_move(other.name.p()), compute: other.compute, unit: other.unit }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).name); }
+    pub unsafe fn destroy(&self) { self.name.destroy(); }
 }
 
-rt::forward!(Statistics as NewWithZone<*mut Statistics, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Statistics as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(Statistics as NewWithZone<Ptr<Statistics>, false, (), (), (), false>: new(other: Ptr<Statistics>) -> Self = Self::new_move);
 
 impl Statistics {
     #[inline]
     pub unsafe fn new(
-        name: *const string,
+        name: Ptr<string>,
         compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>,
         unit: StatisticUnit,
     ) -> Self {
@@ -72,7 +72,7 @@ impl Statistics {
     }
 }
 
-rt::forward!(Statistics as NewWith3Values<*const string, Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, StatisticUnit, (), ()>: new(name: *const string, compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, unit: StatisticUnit) -> Self = Self::new);
+rt::forward!(Statistics as NewWith3Values<Ptr<string>, Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, StatisticUnit>: new(name: Ptr<string>, compute: Option<unsafe fn(*const vector<f64, allocator<f64>>) -> f64>, unit: StatisticUnit) -> Self = Self::new);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]

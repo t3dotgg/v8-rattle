@@ -22,6 +22,9 @@ use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP_MASK, EXP_N_BITS, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT, exp2_eval, set_exceptional,
 };
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// log(10) = 0x1.26bb1bbb55516p+1 - 0x1.f48ad494ea3e9p-53
 pub const LOG_10: NumberPair = NumberPair { lo: -2.1707562233822494e-16, hi: 2.302585092994046 };
@@ -38,8 +41,8 @@ pub static EXP10_EXACT: rt::Const<[f64; 22]> = rt::Const::new([
 #[inline(always)]
 pub unsafe fn exp10(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_u = xbits.base.uintval();
-    let x_abs = xbits.base.abs().base.uintval();
+    let x_u = xbits.uintval();
+    let x_abs = xbits.abs().uintval();
     // Bound constants (with biased exponent and mantissa bits):
     // - Tiny bound: 10^x ~ 1 when |x| <= 2^-54 / log(10)
     //   > round(2^-54 / log(10), D, RD) = 0x1.bcb7b1526e50ep-56
@@ -68,7 +71,7 @@ pub unsafe fn exp10(x: f64) -> f64 {
         if d <= 0x46 {
             let scaled: u32 = (16 | (d & 0xf)) << (d >> 4);
             if (scaled & 0xf) == 0 {
-                return *(EXP10_EXACT.p() as *const f64).offset(((scaled >> 4) - 1) as isize);
+                return *EXP10_EXACT.p().cast::<f64>().offset(((scaled >> 4) - 1) as isize);
             }
         }
     }
@@ -92,7 +95,7 @@ pub unsafe fn exp10(x: f64) -> f64 {
     let log2_10_scale: f64 = 425.20679614558236;
     let k_biased = multiply_add(x, log2_10_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_bits = bit_cast::<usize, _>(&raw const k_biased);
+    let k_bits = bit_cast::<usize, _>(k_biased.p());
     let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
     let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
     // With FMA, we use the full 53-bit:

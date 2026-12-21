@@ -5,15 +5,13 @@
 // From src/compiler/code-assembler.h
 
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::include::v8_source_location::SourceLocation;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::ostream::{ostream, print_str, print_string};
+use crate::lib::optional::{NULLOPT, optional_3};
+use crate::lib::ostream::{print_str, print_string};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::utility::pair;
-use crate::src::base::macros::{Use, implicit_cast, use_};
-use crate::src::base::strong_alias::JSDispatchHandle;
+use crate::src::base::macros::{Use, implicit_cast, use_, use_2};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -30,10 +28,7 @@ use crate::src::common::globals::{
 };
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::common::operation::Operation;
-use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerVariable, MessageWithSourceLocation,
-    TypedCodeAssemblerVariable, cast_3,
-};
+use crate::src::compiler::code_assembler::{CodeAssembler, MessageWithSourceLocation, TypedCodeAssemblerVariable, cast};
 use crate::src::compiler::node::Node;
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
@@ -45,166 +40,149 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_generator::ResumeMode;
 use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::js_proxy::{AccessKind, JSProxy};
-use crate::src::objects::js_regexp::{IrRegExpData, JSRegExpFlag, RegExpDataType};
+use crate::src::objects::js_regexp::{IrRegExpData, RegExpDataType};
 use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
+use crate::src::objects::map::Map;
 use crate::src::objects::microtask::AsyncResumeTaskKind;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, OnNonExistent};
-use crate::src::objects::oddball::Undefined;
+use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::tagged_index::TaggedIndex;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::union::{JSAny, JSAnyNotSmi};
 use crate::src::roots::roots::RootIndex;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
+use rt::{Place as _, Ptr, Text as _};
 
 impl CodeAssembler {
     #[inline]
-    pub unsafe fn smi_constant_operation(this: *mut Self, value: Operation) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_operation(&self, value: Operation) -> TNode<Smi> { self.smi_constant_i32(value as i32) }
+
+    #[inline]
+    pub unsafe fn smi_constant_use_counter_feature(&self, value: UseCounterFeature) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_use_counter_feature(this: *mut Self, value: UseCounterFeature) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_abort_reason(&self, value: AbortReason) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_abort_reason(this: *mut Self, value: AbortReason) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_allocation_alignment(&self, value: AllocationAlignment) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_allocation_alignment(this: *mut Self, value: AllocationAlignment) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_async_resume_task_kind(&self, value: AsyncResumeTaskKind) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_async_resume_task_kind(this: *mut Self, value: AsyncResumeTaskKind) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_binary_operation_feedback_type(&self, value: BinaryOperationFeedbackType) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_binary_operation_feedback_type(
-        this: *mut Self,
-        value: BinaryOperationFeedbackType,
-    ) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
-    }
-
-    #[inline]
-    pub unsafe fn smi_constant_builtin(this: *mut Self, value: Builtin) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value)
-    }
+    pub unsafe fn smi_constant_builtin(&self, value: Builtin) -> TNode<Smi> { self.smi_constant_i32(value) }
 
     #[inline]
     pub unsafe fn smi_constant_compare_operation_feedback_type(
-        this: *mut Self,
+        &self,
         value: CompareOperationFeedbackType,
     ) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_context_field(this: *mut Self, value: ContextField) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_context_field(&self, value: ContextField) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
     pub unsafe fn smi_constant_define_keyed_own_property_in_literal_flag(
-        this: *mut Self,
+        &self,
         value: DefineKeyedOwnPropertyInLiteralFlag,
     ) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_feedback_slot_kind(this: *mut Self, value: FeedbackSlotKind) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_feedback_slot_kind(&self, value: FeedbackSlotKind) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_for_in_feedback(this: *mut Self, value: ForInFeedback) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_for_in_feedback(&self, value: ForInFeedback) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_iteration_kind(this: *mut Self, value: IterationKind) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_iteration_kind(&self, value: IterationKind) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_resume_mode(this: *mut Self, value: ResumeMode) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_resume_mode(&self, value: ResumeMode) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_access_kind(this: *mut Self, value: AccessKind) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_access_kind(&self, value: AccessKind) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_js_regexp_flag(this: *mut Self, value: JSRegExpFlag) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_language_mode(&self, value: LanguageMode) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_language_mode(this: *mut Self, value: LanguageMode) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_message_template(&self, value: MessageTemplate) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_message_template(this: *mut Self, value: MessageTemplate) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_on_non_existent(&self, value: OnNonExistent) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_on_non_existent(this: *mut Self, value: OnNonExistent) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_regexp_data_type(&self, value: RegExpDataType) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_regexp_data_type(this: *mut Self, value: RegExpDataType) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
+    pub unsafe fn smi_constant_typeof_mode(&self, value: TypeofMode) -> TNode<Smi> {
+        self.smi_constant_i32(value as i32)
     }
 
     #[inline]
-    pub unsafe fn smi_constant_typeof_mode(this: *mut Self, value: TypeofMode) -> TNode<Smi> {
-        Self::smi_constant_i32(this, value as i32)
-    }
-
-    #[inline]
-    pub unsafe fn comment_message_with_source_location(this: *mut Self, message: MessageWithSourceLocation) {
+    pub unsafe fn comment_message_with_source_location(&self, message: MessageWithSourceLocation) {
         if !FlagValues::CODE_COMMENTS.to_value() {
             return;
         }
         rt::object!(s = ostringstream::construct());
-        use_!(Use::new(print_str(s as *mut ostream, message.message)));
+        use_2!(Use::new(print_str(s.cast(), message.message)));
         if message.loc.to_bool() {
-            {
-                rt::temp!(t, string);
-                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
-                    SourceLocation::to_string(t.p(), &raw const message.loc);
-                    t.live()
-                });
-            }
+            let a = print_str(s.cast(), c" - ".p());
+            rt::object!(string, t = message.loc.to_string());
+            print_string(a, t);
         }
-        {
-            rt::temp!(t, string);
-            ostringstream::str_move(t.p(), s);
-            Self::emit_comment(this, t.live());
-        }
+        rt::object!(string, t = s.str_move());
+        self.emit_comment(t);
     }
 
     #[inline]
     pub unsafe fn comment_i8(
-        this: *mut Self,
+        &self,
         message: MessageWithSourceLocation,
-        args: *const [i8; 18],
-        args_2: *const [i8; 5],
-        args_3: *const [i8; 18],
+        args: Ptr<[i8; 18]>,
+        args_2: Ptr<[i8; 5]>,
+        args_3: Ptr<[i8; 18]>,
     ) {
         if !FlagValues::CODE_COMMENTS.to_value() {
             return;
@@ -212,35 +190,28 @@ impl CodeAssembler {
         rt::object!(s = ostringstream::construct());
         {
             let unused_tmp_array_for_use_macro: [Use; 4] = [
-                Use::new(print_str(s as *mut ostream, message.message)),
-                Use::new(print_str(s as *mut ostream, args as *const i8)),
-                Use::new(print_str(s as *mut ostream, args_2 as *const i8)),
-                Use::new(print_str(s as *mut ostream, args_3 as *const i8)),
+                Use::new(print_str(s.cast(), message.message)),
+                Use::new(print_str(s.cast(), args.cast())),
+                Use::new(print_str(s.cast(), args_2.cast())),
+                Use::new(print_str(s.cast(), args_3.cast())),
             ];
         }
         if message.loc.to_bool() {
-            {
-                rt::temp!(t, string);
-                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
-                    SourceLocation::to_string(t.p(), &raw const message.loc);
-                    t.live()
-                });
-            }
+            let a = print_str(s.cast(), c" - ".p());
+            rt::object!(string, t = message.loc.to_string());
+            print_string(a, t);
         }
-        {
-            rt::temp!(t, string);
-            ostringstream::str_move(t.p(), s);
-            Self::emit_comment(this, t.live());
-        }
+        rt::object!(string, t = s.str_move());
+        self.emit_comment(t);
     }
 
     #[inline]
     pub unsafe fn comment_elements_kind(
-        this: *mut Self,
+        &self,
         message: MessageWithSourceLocation,
-        args: *mut ElementsKind,
-        args_2: *const [i8; 5],
-        args_3: *mut ElementsKind,
+        args: Ptr<ElementsKind>,
+        args_2: Ptr<[i8; 5]>,
+        args_3: Ptr<ElementsKind>,
     ) {
         if !FlagValues::CODE_COMMENTS.to_value() {
             return;
@@ -248,78 +219,54 @@ impl CodeAssembler {
         rt::object!(s = ostringstream::construct());
         {
             let unused_tmp_array_for_use_macro: [Use; 4] = [
-                Use::new(print_str(s as *mut ostream, message.message)),
-                Use::new(print_elements_kind(s as *mut ostream, *args)),
-                Use::new(print_str(s as *mut ostream, args_2 as *const i8)),
-                Use::new(print_elements_kind(s as *mut ostream, *args_3)),
+                Use::new(print_str(s.cast(), message.message)),
+                Use::new(print_elements_kind(s.cast(), *args)),
+                Use::new(print_str(s.cast(), args_2.cast())),
+                Use::new(print_elements_kind(s.cast(), *args_3)),
             ];
         }
         if message.loc.to_bool() {
-            {
-                rt::temp!(t, string);
-                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
-                    SourceLocation::to_string(t.p(), &raw const message.loc);
-                    t.live()
-                });
-            }
+            let a = print_str(s.cast(), c" - ".p());
+            rt::object!(string, t = message.loc.to_string());
+            print_string(a, t);
         }
-        {
-            rt::temp!(t, string);
-            ostringstream::str_move(t.p(), s);
-            Self::emit_comment(this, t.live());
-        }
+        rt::object!(string, t = s.str_move());
+        self.emit_comment(t);
     }
 
     #[inline]
     pub unsafe fn comment_keyed_access_store_mode(
-        this: *mut Self,
+        &self,
         message: MessageWithSourceLocation,
-        args: *mut KeyedAccessStoreMode,
+        args: Ptr<KeyedAccessStoreMode>,
     ) {
         if !FlagValues::CODE_COMMENTS.to_value() {
             return;
         }
         rt::object!(s = ostringstream::construct());
-        use_!(
-            Use::new(print_str(s as *mut ostream, message.message)),
-            Use::new(print_keyed_access_store_mode(s as *mut ostream, *args))
-        );
+        use_!(Use::new(print_str(s.cast(), message.message)), Use::new(print_keyed_access_store_mode(s.cast(), *args)));
         if message.loc.to_bool() {
-            {
-                rt::temp!(t, string);
-                print_string(print_str(s as *mut ostream, c" - ".as_ptr()), {
-                    SourceLocation::to_string(t.p(), &raw const message.loc);
-                    t.live()
-                });
-            }
+            let a = print_str(s.cast(), c" - ".p());
+            rt::object!(string, t = message.loc.to_string());
+            print_string(a, t);
         }
-        {
-            rt::temp!(t, string);
-            ostringstream::str_move(t.p(), s);
-            Self::emit_comment(this, t.live());
-        }
+        rt::object!(string, t = s.str_move());
+        self.emit_comment(t);
     }
 
     #[inline]
-    pub unsafe fn load_immutable(this: *mut Self, base: *mut Node, offset: TNode<WordT>) -> TNode<RawPtrT> {
-        Self::unchecked_cast::<RawPtrT>(
-            this,
-            Self::load_immutable_machine_type_with_offset(
-                this,
-                MachineTypeOf::<RawPtrT>::VALUE,
-                base,
-                offset.to_node_ptr(),
-            ),
-        )
+    pub unsafe fn load_immutable(&self, base: Ptr<Node>, offset: TNode<WordT>) -> TNode<RawPtrT> {
+        self.unchecked_cast::<RawPtrT>(self.load_immutable_machine_type_with_offset(
+            MachineTypeOf::<RawPtrT>::VALUE,
+            base,
+            offset.to_node_ptr(),
+        ))
     }
 
     #[inline]
-    pub unsafe fn unaligned_load(this: *mut Self, base: TNode<RawPtrT>, offset: TNode<IntPtrT>) -> TNode<Uint64T> {
+    pub unsafe fn unaligned_load(&self, base: TNode<RawPtrT>, offset: TNode<IntPtrT>) -> TNode<Uint64T> {
         let mt = MachineTypeOf::<Uint64T>::VALUE;
-        Self::unchecked_cast::<Uint64T>(
-            this,
-            Self::unaligned_load_machine_type(this, mt, base, TNode::from_t_node_int_ptr_t(offset)),
-        )
+        self.unchecked_cast::<Uint64T>(self.unaligned_load_machine_type(mt, base, TNode::from_t_node_int_ptr_t(offset)))
     }
 
     pub unsafe fn atomic_add64_plain_int_ptr_t(
@@ -329,13 +276,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<IntPtrT> {
-        Self::atomic_add64::<IntPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_add64::<IntPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_add64_plain_uint_ptr_t(
@@ -345,13 +286,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<UintPtrT> {
-        Self::atomic_add64::<UintPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_add64::<UintPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_sub64_plain_int_ptr_t(
@@ -361,13 +296,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<IntPtrT> {
-        Self::atomic_sub64::<IntPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_sub64::<IntPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_sub64_plain_uint_ptr_t(
@@ -377,13 +306,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<UintPtrT> {
-        Self::atomic_sub64::<UintPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_sub64::<UintPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_and64_plain_int_ptr_t(
@@ -393,13 +316,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<IntPtrT> {
-        Self::atomic_and64::<IntPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_and64::<IntPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_and64_plain_uint_ptr_t(
@@ -409,13 +326,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<UintPtrT> {
-        Self::atomic_and64::<UintPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_and64::<UintPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_or64_plain_int_ptr_t(
@@ -425,7 +336,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<IntPtrT> {
-        Self::atomic_or64::<IntPtrT>(p0, rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
+        (*p0).atomic_or64::<IntPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_or64_plain_uint_ptr_t(
@@ -435,13 +346,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<UintPtrT> {
-        Self::atomic_or64::<UintPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_or64::<UintPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_xor64_plain_int_ptr_t(
@@ -451,13 +356,7 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<IntPtrT> {
-        Self::atomic_xor64::<IntPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_xor64::<IntPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     pub unsafe fn atomic_xor64_plain_uint_ptr_t(
@@ -467,19 +366,31 @@ impl CodeAssembler {
         p3: usize,
         p4: usize,
     ) -> TNode<UintPtrT> {
-        Self::atomic_xor64::<UintPtrT>(
-            p0,
-            rt::same_bytes(p1),
-            rt::same_bytes(p2),
-            rt::same_bytes(p3),
-            rt::same_bytes(p4),
-        )
+        (*p0).atomic_xor64::<UintPtrT>(rt::same_bytes(p1), rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4))
     }
 
     /// Calls
     #[inline]
-    pub unsafe fn call_runtime_smi_name(
-        this: *mut Self,
+    pub unsafe fn call_runtime_null(
+        &self,
+        function: FunctionId,
+        context: TNode<Object>,
+        args: TNode<JSObject>,
+        args_2: TNode<ReadOnly<Null>>,
+    ) -> TNode<Object> {
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_js_object(args)),
+                implicit_cast(TNode::<Object>::from_t_node_null_read_only(args_2)),
+            ]),
+        ))
+    }
+
+    #[inline]
+    pub unsafe fn call_runtime_name(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSReceiver>,
@@ -489,27 +400,23 @@ impl CodeAssembler {
         args_5: TNode<HeapObject>,
         args_6: TNode<TaggedIndex>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(TNode::<Object>::from_t_node_js_receiver(args)),
-                    implicit_cast(TNode::<Object>::from_t_node_name(args_2)),
-                    implicit_cast(args_3),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
-                    implicit_cast(TNode::<Object>::from_t_node_heap_object(args_5)),
-                    implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_6)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_js_receiver(args)),
+                implicit_cast(TNode::<Object>::from_t_node_name(args_2)),
+                implicit_cast(args_3),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_heap_object(args_5)),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_6)),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_10_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -523,31 +430,27 @@ impl CodeAssembler {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                    implicit_cast(args_7),
-                    implicit_cast(args_8),
-                    implicit_cast(args_9),
-                    implicit_cast(args_10),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+                implicit_cast(args_7),
+                implicit_cast(args_8),
+                implicit_cast(args_9),
+                implicit_cast(args_10),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_9_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -560,30 +463,26 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                    implicit_cast(args_7),
-                    implicit_cast(args_8),
-                    implicit_cast(args_9),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+                implicit_cast(args_7),
+                implicit_cast(args_8),
+                implicit_cast(args_9),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_8_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -595,29 +494,25 @@ impl CodeAssembler {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                    implicit_cast(args_7),
-                    implicit_cast(args_8),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+                implicit_cast(args_7),
+                implicit_cast(args_8),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_7_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -628,28 +523,24 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                    implicit_cast(args_7),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+                implicit_cast(args_7),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_6_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -659,27 +550,23 @@ impl CodeAssembler {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_5_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -688,26 +575,22 @@ impl CodeAssembler {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_object_object_object(
-        this: *mut Self,
+    pub unsafe fn call_runtime_object_smi(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -716,26 +599,22 @@ impl CodeAssembler {
         args_4: TNode<Object>,
         args_5: TNode<Smi>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_4_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -743,25 +622,21 @@ impl CodeAssembler {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_smi_object(
-        this: *mut Self,
+    pub unsafe fn call_runtime_object_heap_object(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -771,47 +646,39 @@ impl CodeAssembler {
         args_5: TNode<HeapObject>,
         args_6: TNode<TaggedIndex>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
-                    implicit_cast(TNode::<Object>::from_t_node_heap_object(args_5)),
-                    implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_6)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_heap_object(args_5)),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_6)),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_with_3_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[implicit_cast(args), implicit_cast(args_2), implicit_cast(args_3)]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[implicit_cast(args), implicit_cast(args_2), implicit_cast(args_3)]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_smi_object_boilerplate_description(
-        this: *mut Self,
+    pub unsafe fn call_runtime_object_boilerplate_description(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -819,25 +686,21 @@ impl CodeAssembler {
         args_3: TNode<ClosureFeedbackCellArray>,
         args_4: TNode<Smi>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_object_boilerplate_description(args_2)),
-                    implicit_cast(TNode::<Object>::from_t_node_closure_feedback_cell_array(args_3)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_object_boilerplate_description(args_2)),
+                implicit_cast(TNode::<Object>::from_t_node_closure_feedback_cell_array(args_3)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_object_object_smi(
-        this: *mut Self,
+    pub unsafe fn call_runtime_smi_object(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -848,28 +711,24 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Smi>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_2)),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_7)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_2)),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_7)),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_string(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -878,78 +737,42 @@ impl CodeAssembler {
         args_4: TNode<String>,
         args_5: TNode<Smi>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_string(args_2)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_3)),
-                    implicit_cast(TNode::<Object>::from_t_node_string(args_4)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_string(args_2)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_3)),
+                implicit_cast(TNode::<Object>::from_t_node_string(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_js_any(
-        this: *mut Self,
-        function: FunctionId,
-        context: TNode<Object>,
-        args: TNode<Object>,
-        args_2: TNode<TaggedIndex>,
-        args_3: TNode<HeapObject>,
-        args_4: TNode<JSAny>,
-        args_5: TNode<Object>,
-    ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_2)),
-                    implicit_cast(TNode::<Object>::from_t_node_heap_object(args_3)),
-                    implicit_cast(TNode::<Object>::from_t_node_js_any(args_4)),
-                    implicit_cast(args_5),
-                ]),
-            ),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_runtime_function_id_tagged_index(
-        this: *mut Self,
+    pub unsafe fn call_runtime_tagged_index(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<TaggedIndex>,
         args_3: TNode<HeapObject>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_2)),
-                    implicit_cast(TNode::<Object>::from_t_node_heap_object(args_3)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_2)),
+                implicit_cast(TNode::<Object>::from_t_node_heap_object(args_3)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_interceptor_info(
-        this: *mut Self,
+    pub unsafe fn call_runtime_js_any_interceptor_info(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -959,27 +782,23 @@ impl CodeAssembler {
         args_5: TNode<TaggedIndex>,
         args_6: TNode<HeapObject>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_js_any(args_2)),
-                    implicit_cast(args_3),
-                    implicit_cast(TNode::<Object>::from_t_node_interceptor_info(args_4)),
-                    implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_5)),
-                    implicit_cast(TNode::<Object>::from_t_node_heap_object(args_6)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast(args_3),
+                implicit_cast(TNode::<Object>::from_t_node_interceptor_info(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_5)),
+                implicit_cast(TNode::<Object>::from_t_node_heap_object(args_6)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_object_object_js_any(
-        this: *mut Self,
+    pub unsafe fn call_runtime_js_any_object(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -987,25 +806,21 @@ impl CodeAssembler {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(args),
-                    implicit_cast(TNode::<Object>::from_t_node_js_any(args_2)),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_object_smi(
-        this: *mut Self,
+    pub unsafe fn call_runtime_object_function_id_smi(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Smi>,
@@ -1013,25 +828,21 @@ impl CodeAssembler {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args)),
-                    implicit_cast(args_2),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_smi(args)),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+            ]),
+        ))
     }
 
     #[inline]
     pub unsafe fn call_runtime_smi_smi(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Smi>,
@@ -1040,26 +851,22 @@ impl CodeAssembler {
         args_4: TNode<Smi>,
         args_5: TNode<Smi>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_2)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_3)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_smi(args)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_2)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_3)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_object_string(
-        this: *mut Self,
+    pub unsafe fn call_runtime_smi_string(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<String>,
@@ -1070,28 +877,24 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Smi>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(TNode::<Object>::from_t_node_string(args)),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_2)),
-                    implicit_cast(args_3),
-                    implicit_cast(args_4),
-                    implicit_cast(args_5),
-                    implicit_cast(args_6),
-                    implicit_cast(TNode::<Object>::from_t_node_smi(args_7)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_string(args)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_2)),
+                implicit_cast(args_3),
+                implicit_cast(args_4),
+                implicit_cast(args_5),
+                implicit_cast(args_6),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_7)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn call_runtime_tagged_index(
-        this: *mut Self,
+    pub unsafe fn call_runtime_js_any_tagged_index(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSAny>,
@@ -1100,33 +903,58 @@ impl CodeAssembler {
         args_4: TNode<TaggedIndex>,
         args_5: TNode<HeapObject>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_runtime_impl(
-                this,
-                function,
-                context,
-                initializer_list::of(&[
-                    implicit_cast(TNode::<Object>::from_t_node_js_any(args)),
-                    implicit_cast(TNode::<Object>::from_t_node_js_any(args_2)),
-                    implicit_cast(args_3),
-                    implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_4)),
-                    implicit_cast(TNode::<Object>::from_t_node_heap_object(args_5)),
-                ]),
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_runtime_impl(
+            function,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_js_any(args)),
+                implicit_cast(TNode::<Object>::from_t_node_js_any(args_2)),
+                implicit_cast(args_3),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_heap_object(args_5)),
+            ]),
+        ))
     }
 
     #[inline]
-    pub unsafe fn tail_call_runtime_2(this: *mut Self, function: FunctionId, context: TNode<Object>) {
+    pub unsafe fn tail_call_runtime_2(&self, function: FunctionId, context: TNode<Object>) {
         let argc: i32 = 0;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(this, function, arity, context, initializer_list::new());
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(function, arity, context, initializer_list::new());
+    }
+
+    #[inline]
+    pub unsafe fn tail_call_runtime_object_map(
+        &self,
+        function: FunctionId,
+        context: TNode<Object>,
+        args: TNode<JSObject>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Map>,
+        args_5: TNode<Smi>,
+        args_6: TNode<FeedbackVector>,
+    ) {
+        let argc: i32 = 6;
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
+            function,
+            arity,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_js_object(args)),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(TNode::<Object>::from_t_node_map(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_5)),
+                implicit_cast(TNode::<Object>::from_t_node_feedback_vector(args_6)),
+            ]),
+        );
     }
 
     #[inline]
     pub unsafe fn tail_call_runtime_object_js_any(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSProxy>,
@@ -1135,9 +963,8 @@ impl CodeAssembler {
         args_4: TNode<JSAny>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1152,7 +979,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_object_interceptor_info_js_object(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1161,9 +988,8 @@ impl CodeAssembler {
         args_4: TNode<InterceptorInfo>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1178,7 +1004,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_10_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1193,9 +1019,8 @@ impl CodeAssembler {
         args_10: TNode<Object>,
     ) {
         let argc: i32 = 10;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1216,7 +1041,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_9_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1230,9 +1055,8 @@ impl CodeAssembler {
         args_9: TNode<Object>,
     ) {
         let argc: i32 = 9;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1252,7 +1076,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_8_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1265,9 +1089,8 @@ impl CodeAssembler {
         args_8: TNode<Object>,
     ) {
         let argc: i32 = 8;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1286,7 +1109,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_7_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1298,9 +1121,8 @@ impl CodeAssembler {
         args_7: TNode<Object>,
     ) {
         let argc: i32 = 7;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1318,7 +1140,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_6_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1329,9 +1151,8 @@ impl CodeAssembler {
         args_6: TNode<Object>,
     ) {
         let argc: i32 = 6;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1348,7 +1169,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_5_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1358,9 +1179,8 @@ impl CodeAssembler {
         args_5: TNode<Object>,
     ) {
         let argc: i32 = 5;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1376,7 +1196,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_4_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1385,9 +1205,8 @@ impl CodeAssembler {
         args_4: TNode<Object>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1402,7 +1221,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_3_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1410,9 +1229,8 @@ impl CodeAssembler {
         args_3: TNode<Object>,
     ) {
         let argc: i32 = 3;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1422,7 +1240,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_smi(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1430,9 +1248,8 @@ impl CodeAssembler {
         args_3: TNode<Smi>,
     ) {
         let argc: i32 = 3;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1446,7 +1263,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_js_any_object(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1455,9 +1272,8 @@ impl CodeAssembler {
         args_4: TNode<Smi>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1472,16 +1288,15 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_with_2_args(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<Object>,
     ) {
         let argc: i32 = 2;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1491,7 +1306,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_feedback_vector(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1501,9 +1316,8 @@ impl CodeAssembler {
         args_5: TNode<Name>,
     ) {
         let argc: i32 = 5;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1519,7 +1333,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_heap_object_object(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1528,9 +1342,8 @@ impl CodeAssembler {
         args_4: TNode<Object>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1545,7 +1358,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_heap_object_js_any(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1555,9 +1368,8 @@ impl CodeAssembler {
         args_5: TNode<Name>,
     ) {
         let argc: i32 = 5;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1572,8 +1384,35 @@ impl CodeAssembler {
     }
 
     #[inline]
+    pub unsafe fn tail_call_runtime_undefined(
+        &self,
+        function: FunctionId,
+        context: TNode<Object>,
+        args: TNode<Object>,
+        args_2: TNode<TaggedIndex>,
+        args_3: TNode<ReadOnly<Undefined>>,
+        args_4: TNode<JSAny>,
+        args_5: TNode<Object>,
+    ) {
+        let argc: i32 = 5;
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
+            function,
+            arity,
+            context,
+            initializer_list::of(&[
+                implicit_cast(args),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_2)),
+                implicit_cast(TNode::<Object>::from_t_node_undefined_read_only(args_3)),
+                implicit_cast(TNode::<Object>::from_t_node_js_any(args_4)),
+                implicit_cast(args_5),
+            ]),
+        );
+    }
+
+    #[inline]
     pub unsafe fn tail_call_runtime_object_interceptor_info_js_any(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1584,9 +1423,8 @@ impl CodeAssembler {
         args_6: TNode<HeapObject>,
     ) {
         let argc: i32 = 6;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1603,7 +1441,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_object_object(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1612,9 +1450,8 @@ impl CodeAssembler {
         args_4: TNode<Object>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1629,7 +1466,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_object_function_id_object(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1637,9 +1474,8 @@ impl CodeAssembler {
         args_3: TNode<Object>,
     ) {
         let argc: i32 = 3;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1652,20 +1488,44 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn tail_call_runtime_with_arg(
-        this: *mut Self,
+    pub unsafe fn tail_call_runtime_with_arg(&self, function: FunctionId, context: TNode<Object>, args: TNode<Object>) {
+        let argc: i32 = 1;
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(function, arity, context, initializer_list::of(&[implicit_cast(args)]));
+    }
+
+    #[inline]
+    pub unsafe fn tail_call_runtime_object_smi(
+        &self,
         function: FunctionId,
         context: TNode<Object>,
-        args: TNode<Object>,
+        args: TNode<JSAnyNotSmi>,
+        args_2: TNode<Object>,
+        args_3: TNode<Object>,
+        args_4: TNode<Smi>,
+        args_5: TNode<ReadOnly<Undefined>>,
+        args_6: TNode<TaggedIndex>,
     ) {
-        let argc: i32 = 1;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(this, function, arity, context, initializer_list::of(&[implicit_cast(args)]));
+        let argc: i32 = 6;
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
+            function,
+            arity,
+            context,
+            initializer_list::of(&[
+                implicit_cast(TNode::<Object>::from_t_node_js_any_not_smi(args)),
+                implicit_cast(args_2),
+                implicit_cast(args_3),
+                implicit_cast(TNode::<Object>::from_t_node_smi(args_4)),
+                implicit_cast(TNode::<Object>::from_t_node_undefined_read_only(args_5)),
+                implicit_cast(TNode::<Object>::from_t_node_tagged_index(args_6)),
+            ]),
+        );
     }
 
     #[inline]
     pub unsafe fn tail_call_runtime_accessor_info(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSAny>,
@@ -1675,9 +1535,8 @@ impl CodeAssembler {
         args_5: TNode<Object>,
     ) {
         let argc: i32 = 5;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1693,7 +1552,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_js_any_js_any(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSAny>,
@@ -1702,9 +1561,8 @@ impl CodeAssembler {
         args_4: TNode<Object>,
     ) {
         let argc: i32 = 4;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1719,7 +1577,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_heap_object_js_object(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSAny>,
@@ -1729,9 +1587,8 @@ impl CodeAssembler {
         args_5: TNode<Object>,
     ) {
         let argc: i32 = 5;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1747,7 +1604,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_object_tagged_index(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         context: TNode<Object>,
         args: TNode<JSAny>,
@@ -1757,9 +1614,8 @@ impl CodeAssembler {
         args_5: TNode<HeapObject>,
     ) {
         let argc: i32 = 5;
-        let arity = Self::int32_constant(this, argc);
-        Self::tail_call_runtime_impl(
-            this,
+        let arity = self.int32_constant(argc);
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1775,15 +1631,14 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_runtime_int32_t(
-        this: *mut Self,
+        &self,
         function: FunctionId,
         arity: TNode<Int32T>,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<HeapObject>,
     ) {
-        Self::tail_call_runtime_impl(
-            this,
+        self.tail_call_runtime_impl(
             function,
             arity,
             context,
@@ -1795,11 +1650,11 @@ impl CodeAssembler {
     }
 
     ///
-    /// If context passed to call_builtin is nullptr, it won't be passed to the
+    /// If context passed to CallBuiltin is nullptr, it won't be passed to the
     /// builtin.
     #[inline]
     pub unsafe fn call_builtin_with_10_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1816,15 +1671,14 @@ impl CodeAssembler {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
-            BuiltinLookup::is_wasm_builtin_id(Self::builtin(this)) && !BuiltinLookup::is_wasm_builtin_id(id);
+            BuiltinLookup::is_wasm_builtin_id(self.builtin()) && !BuiltinLookup::is_wasm_builtin_id(id);
         if maybe_needs_switch {
-            old_sp = Self::switch_to_the_central_stack_if_needed(this);
+            old_sp = self.switch_to_the_central_stack_if_needed();
         }
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        let call = Self::call_stub_with_10_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        let call = self.call_stub_with_10_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -1839,14 +1693,14 @@ impl CodeAssembler {
             args_10,
         );
         if maybe_needs_switch {
-            Self::switch_from_the_central_stack(this, old_sp);
+            self.switch_from_the_central_stack(old_sp);
         }
         call
     }
 
     #[inline]
     pub unsafe fn call_builtin_with_9_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1862,15 +1716,14 @@ impl CodeAssembler {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
-            BuiltinLookup::is_wasm_builtin_id(Self::builtin(this)) && !BuiltinLookup::is_wasm_builtin_id(id);
+            BuiltinLookup::is_wasm_builtin_id(self.builtin()) && !BuiltinLookup::is_wasm_builtin_id(id);
         if maybe_needs_switch {
-            old_sp = Self::switch_to_the_central_stack_if_needed(this);
+            old_sp = self.switch_to_the_central_stack_if_needed();
         }
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        let call = Self::call_stub_with_9_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        let call = self.call_stub_with_9_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -1884,14 +1737,14 @@ impl CodeAssembler {
             args_9,
         );
         if maybe_needs_switch {
-            Self::switch_from_the_central_stack(this, old_sp);
+            self.switch_from_the_central_stack(old_sp);
         }
         call
     }
 
     #[inline]
     pub unsafe fn call_builtin_with_8_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1906,15 +1759,14 @@ impl CodeAssembler {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
-            BuiltinLookup::is_wasm_builtin_id(Self::builtin(this)) && !BuiltinLookup::is_wasm_builtin_id(id);
+            BuiltinLookup::is_wasm_builtin_id(self.builtin()) && !BuiltinLookup::is_wasm_builtin_id(id);
         if maybe_needs_switch {
-            old_sp = Self::switch_to_the_central_stack_if_needed(this);
+            old_sp = self.switch_to_the_central_stack_if_needed();
         }
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        let call = Self::call_stub_with_8_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        let call = self.call_stub_with_8_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -1927,14 +1779,14 @@ impl CodeAssembler {
             args_8,
         );
         if maybe_needs_switch {
-            Self::switch_from_the_central_stack(this, old_sp);
+            self.switch_from_the_central_stack(old_sp);
         }
         call
     }
 
     #[inline]
     pub unsafe fn call_builtin_with_7_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -1948,15 +1800,14 @@ impl CodeAssembler {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
-            BuiltinLookup::is_wasm_builtin_id(Self::builtin(this)) && !BuiltinLookup::is_wasm_builtin_id(id);
+            BuiltinLookup::is_wasm_builtin_id(self.builtin()) && !BuiltinLookup::is_wasm_builtin_id(id);
         if maybe_needs_switch {
-            old_sp = Self::switch_to_the_central_stack_if_needed(this);
+            old_sp = self.switch_to_the_central_stack_if_needed();
         }
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        let call = Self::call_stub_with_7_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        let call = self.call_stub_with_7_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -1968,38 +1819,37 @@ impl CodeAssembler {
             args_7,
         );
         if maybe_needs_switch {
-            Self::switch_from_the_central_stack(this, old_sp);
+            self.switch_from_the_central_stack(old_sp);
         }
         call
     }
 
     #[inline]
-    pub unsafe fn call_builtin_builtin(this: *mut Self, id: Builtin, context: TNode<Object>) -> TNode<Object> {
+    pub unsafe fn call_builtin_builtin(&self, id: Builtin, context: TNode<Object>) -> TNode<Object> {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
         let mut old_sp = TNode::<RawPtrT>::new();
         let maybe_needs_switch =
-            BuiltinLookup::is_wasm_builtin_id(Self::builtin(this)) && !BuiltinLookup::is_wasm_builtin_id(id);
+            BuiltinLookup::is_wasm_builtin_id(self.builtin()) && !BuiltinLookup::is_wasm_builtin_id(id);
         if maybe_needs_switch {
-            old_sp = Self::switch_to_the_central_stack_if_needed(this);
+            old_sp = self.switch_to_the_central_stack_if_needed();
         }
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        let call = Self::call_stub_call_interface_descriptor(this, &callable.descriptor(), target, context);
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        let call = self.call_stub_call_interface_descriptor(Ptr::to(&mut callable.descriptor()), target, context);
         if maybe_needs_switch {
-            Self::switch_from_the_central_stack(this, old_sp);
+            self.switch_from_the_central_stack(old_sp);
         }
         call
     }
 
     #[inline]
-    pub unsafe fn call_builtin_void(this: *mut Self, id: Builtin, context: TNode<Object>) {
+    pub unsafe fn call_builtin_void(&self, id: Builtin, context: TNode<Object>) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_stub_call_mode(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_stub_call_mode(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
         );
@@ -2007,7 +1857,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_10_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2022,12 +1872,11 @@ impl CodeAssembler {
         args_10: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_10_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_10_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2045,7 +1894,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_9_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2059,12 +1908,11 @@ impl CodeAssembler {
         args_9: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_9_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_9_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2081,7 +1929,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_8_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2094,12 +1942,11 @@ impl CodeAssembler {
         args_8: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_8_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_8_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2115,7 +1962,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_7_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2127,12 +1974,11 @@ impl CodeAssembler {
         args_7: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_7_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_7_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2147,7 +1993,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_6_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2158,12 +2004,11 @@ impl CodeAssembler {
         args_6: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2177,7 +2022,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_5_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2187,12 +2032,11 @@ impl CodeAssembler {
         args_5: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_5_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_5_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2205,7 +2049,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_4_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2214,12 +2058,11 @@ impl CodeAssembler {
         args_4: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_4_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_4_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2231,7 +2074,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_3_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2239,12 +2082,11 @@ impl CodeAssembler {
         args_3: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_3_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_3_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2255,19 +2097,18 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_builtin_void_with_2_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<Object>,
     ) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_2_args(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_2_args(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2276,19 +2117,13 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn call_builtin_void_with_arg(
-        this: *mut Self,
-        id: Builtin,
-        context: TNode<Object>,
-        args: TNode<Object>,
-    ) {
+    pub unsafe fn call_builtin_void_with_arg(&self, id: Builtin, context: TNode<Object>, args: TNode<Object>) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use call_js_builtin instead");
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::call_stub_r_with_arg(
-            this,
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.call_stub_r_with_arg(
             StubCallMode::CallCodeObject,
-            &callable.descriptor(),
+            Ptr::to(&mut callable.descriptor()),
             TNode::from_t_node_code(target),
             context,
             args,
@@ -2296,20 +2131,20 @@ impl CodeAssembler {
     }
 
     #[inline]
-    pub unsafe fn tail_call_builtin_builtin(this: *mut Self, id: Builtin, context: TNode<Object>) {
+    pub unsafe fn tail_call_builtin_builtin(&self, id: Builtin, context: TNode<Object>) {
         // DCHECK_WITH_MSG(!Builtins::has_js_linkage(id), "Use tail_call_js_builtin instead");
         // Tail calling from a wasm builtin to a non-wasm builtin is not supported
         // because of stack switching. Use a call instead so that we switch to the
         // central stack and back if needed.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(builtin()) || wasm::BuiltinLookup::is_wasm_builtin_id(id));
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_call_interface_descriptor(this, &callable.descriptor(), target, context);
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_call_interface_descriptor(Ptr::to(&mut callable.descriptor()), target, context);
     }
 
     #[inline]
     pub unsafe fn tail_call_builtin_with_10_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2328,11 +2163,10 @@ impl CodeAssembler {
         // because of stack switching. Use a call instead so that we switch to the
         // central stack and back if needed.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(builtin()) || wasm::BuiltinLookup::is_wasm_builtin_id(id));
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_with_10_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_with_10_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -2350,7 +2184,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_builtin_with_9_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2368,11 +2202,10 @@ impl CodeAssembler {
         // because of stack switching. Use a call instead so that we switch to the
         // central stack and back if needed.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(builtin()) || wasm::BuiltinLookup::is_wasm_builtin_id(id));
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_with_9_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_with_9_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -2389,7 +2222,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_builtin_with_8_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2406,11 +2239,10 @@ impl CodeAssembler {
         // because of stack switching. Use a call instead so that we switch to the
         // central stack and back if needed.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(builtin()) || wasm::BuiltinLookup::is_wasm_builtin_id(id));
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_with_8_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_with_8_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -2426,7 +2258,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_builtin_with_7_args(
-        this: *mut Self,
+        &self,
         id: Builtin,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2442,11 +2274,10 @@ impl CodeAssembler {
         // because of stack switching. Use a call instead so that we switch to the
         // central stack and back if needed.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(builtin()) || wasm::BuiltinLookup::is_wasm_builtin_id(id));
-        let callable = Builtins::CallableFor(Self::isolate(this), id);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_with_7_args(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), id);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_with_7_args(
+            Ptr::to(&mut callable.descriptor()),
             target,
             context,
             args,
@@ -2464,8 +2295,8 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_stub_with_10_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2479,32 +2310,28 @@ impl CodeAssembler {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_10_args(
-                this,
-                StubCallMode::CallCodeObject,
-                descriptor,
-                TNode::from_t_node_code(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-                args_9,
-                args_10,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_10_args(
+            StubCallMode::CallCodeObject,
+            descriptor,
+            TNode::from_t_node_code(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+            args_10,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_stub_with_9_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2517,31 +2344,27 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_9_args(
-                this,
-                StubCallMode::CallCodeObject,
-                descriptor,
-                TNode::from_t_node_code(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-                args_9,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_9_args(
+            StubCallMode::CallCodeObject,
+            descriptor,
+            TNode::from_t_node_code(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_stub_with_8_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2553,30 +2376,26 @@ impl CodeAssembler {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_8_args(
-                this,
-                StubCallMode::CallCodeObject,
-                descriptor,
-                TNode::from_t_node_code(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_8_args(
+            StubCallMode::CallCodeObject,
+            descriptor,
+            TNode::from_t_node_code(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_stub_with_7_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2587,48 +2406,40 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_7_args(
-                this,
-                StubCallMode::CallCodeObject,
-                descriptor,
-                TNode::from_t_node_code(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_7_args(
+            StubCallMode::CallCodeObject,
+            descriptor,
+            TNode::from_t_node_code(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_stub_call_interface_descriptor(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_stub_call_mode(
-                this,
-                StubCallMode::CallCodeObject,
-                descriptor,
-                TNode::from_t_node_code(target),
-                context,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_stub_call_mode(
+            StubCallMode::CallCodeObject,
+            descriptor,
+            TNode::from_t_node_code(target),
+            context,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_10_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2642,32 +2453,28 @@ impl CodeAssembler {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_10_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-                args_9,
-                args_10,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_10_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+            args_10,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_9_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2680,31 +2487,27 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_9_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-                args_9,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_9_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+            args_9,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_8_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2716,30 +2519,26 @@ impl CodeAssembler {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_8_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-                args_8,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_8_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+            args_8,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_7_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2750,29 +2549,25 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_7_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-                args_7,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_7_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+            args_7,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_6_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2782,28 +2577,24 @@ impl CodeAssembler {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-                args_6,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+            args_6,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_5_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2812,27 +2603,23 @@ impl CodeAssembler {
         args_4: TNode<Object>,
         args_5: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_5_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-                args_5,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_5_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+            args_5,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_4_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2840,124 +2627,104 @@ impl CodeAssembler {
         args_3: TNode<Object>,
         args_4: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_4_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-                args_4,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_4_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+            args_4,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_3_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<Object>,
         args_3: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_3_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-                args_3,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_3_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+            args_3,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_2_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
         args_2: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_2_args(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-                args_2,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_2_args(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+            args_2,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer_with_arg(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
         args: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_with_arg(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-                args,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_with_arg(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+            args,
+        ))
     }
 
     #[inline]
     pub unsafe fn call_builtin_pointer(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Smi>,
         context: TNode<Object>,
     ) -> TNode<Object> {
-        Self::unchecked_cast::<Object>(
-            this,
-            Self::call_stub_r_stub_call_mode(
-                this,
-                StubCallMode::CallBuiltinPointer,
-                descriptor,
-                TNode::from_t_node_smi(target),
-                context,
-            ),
-        )
+        self.unchecked_cast::<Object>(self.call_stub_r_stub_call_mode(
+            StubCallMode::CallBuiltinPointer,
+            descriptor,
+            TNode::from_t_node_smi(target),
+            context,
+        ))
     }
 
     #[inline]
     pub unsafe fn tail_call_stub_call_interface_descriptor(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
     ) {
-        Self::tail_call_stub_impl(this, descriptor, target, context, initializer_list::new());
+        self.tail_call_stub_impl(descriptor, target, context, initializer_list::new());
     }
 
     #[inline]
     pub unsafe fn tail_call_stub_with_10_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -2971,8 +2738,7 @@ impl CodeAssembler {
         args_9: TNode<Object>,
         args_10: TNode<Object>,
     ) {
-        Self::tail_call_stub_impl(
-            this,
+        self.tail_call_stub_impl(
             descriptor,
             target,
             context,
@@ -2993,8 +2759,8 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_stub_with_9_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3007,8 +2773,7 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
     ) {
-        Self::tail_call_stub_impl(
-            this,
+        self.tail_call_stub_impl(
             descriptor,
             target,
             context,
@@ -3028,8 +2793,8 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_stub_with_8_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3041,8 +2806,7 @@ impl CodeAssembler {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
     ) {
-        Self::tail_call_stub_impl(
-            this,
+        self.tail_call_stub_impl(
             descriptor,
             target,
             context,
@@ -3061,8 +2825,8 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_stub_with_7_args(
-        this: *mut Self,
-        descriptor: *const CallInterfaceDescriptor,
+        &self,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Code>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3073,8 +2837,7 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
     ) {
-        Self::tail_call_stub_impl(
-            this,
+        self.tail_call_stub_impl(
             descriptor,
             target,
             context,
@@ -3092,9 +2855,9 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_builtin_then_bytecode_dispatch_object(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
-        context: *mut Node,
+        context: Ptr<Node>,
         args: TNode<JSAny>,
         args_2: TNode<Word32T>,
         args_3: TNode<ReadOnly<Undefined>>,
@@ -3102,11 +2865,10 @@ impl CodeAssembler {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
     ) {
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_then_bytecode_dispatch_impl(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_then_bytecode_dispatch_impl(
+            Ptr::to(&mut callable.descriptor()),
             target.to_node_ptr(),
             context,
             initializer_list::of(&[
@@ -3122,32 +2884,31 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn tail_call_builtin_then_bytecode_dispatch_word32_t(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
-        context: *mut Node,
+        context: Ptr<Node>,
         args: TNode<JSAny>,
         args_2: TNode<Word32T>,
     ) {
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        Self::tail_call_stub_then_bytecode_dispatch_impl(
-            this,
-            &callable.descriptor(),
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
+        let target = self.heap_constant_no_hole(callable.code());
+        self.tail_call_stub_then_bytecode_dispatch_impl(
+            Ptr::to(&mut callable.descriptor()),
             target.to_node_ptr(),
             context,
             initializer_list::of(&[args.to_node_ptr(), args_2.to_node_ptr()]),
         );
     }
 
-    /// A specialized version of call_builtin for builtins with JS linkage.
+    /// A specialized version of CallBuiltin for builtins with JS linkage.
     /// This for example takes care of computing and supplying the argument count.
     #[inline]
     pub unsafe fn call_js_builtin(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
-        new_target: optional<TNode<Object>>,
+        new_target: optional_3<TNode<Object>>,
         receiver: TNode<Object>,
         args: TNode<Object>,
     ) -> TNode<Object> {
@@ -3155,28 +2916,26 @@ impl CodeAssembler {
         // The receiver is also passed on the stack so needs to be included.
         // DCHECK_EQ(Builtins::get_stack_parameter_count(builtin), 1 + sizeof...(args));
         // Unimplemented. Add code for switching to the central stack here if
-        // needed. See {call_builtin} for example.
+        // needed. See {CallBuiltin} for example.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(this->builtin()) ||
         //     wasm::BuiltinLookup::is_wasm_builtin_id(builtin));
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
         let argc = js_parameter_count(1);
-        let arity = Self::int32_constant(this, argc);
-        let dispatch_handle = Self::unchecked_cast_t_node::<JSDispatchHandleT, _>(
-            this,
-            Self::uint32_constant(this, *JSDispatchHandle::value(INVALID_DISPATCH_HANDLE_STATIC.p())),
+        let arity = self.int32_constant(argc);
+        let dispatch_handle = self.unchecked_cast_t_node::<JSDispatchHandleT, _>(
+            self.uint32_constant(*INVALID_DISPATCH_HANDLE_STATIC.p().value()),
         );
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        cast_3!(
-            this,
-            Self::call_js_stub_impl(
-                this,
-                &callable.descriptor(),
+        let target = self.heap_constant_no_hole(callable.code());
+        cast!(
+            self,
+            self.call_js_stub_impl(
+                Ptr::to(&mut callable.descriptor()),
                 TNode::from_t_node_code(target),
                 TNode::from_t_node_context(context),
                 function,
                 new_target,
                 arity,
-                optional::from_value_ref(dispatch_handle),
+                optional_3::from_value_2(dispatch_handle),
                 initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr()])
             ),
             Object
@@ -3187,7 +2946,7 @@ impl CodeAssembler {
     /// Call the given JavaScript callable through one of the JS Call builtins.
     #[inline]
     pub unsafe fn call_js(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
@@ -3195,24 +2954,23 @@ impl CodeAssembler {
     ) -> TNode<JSAny> {
         // DCHECK(Builtins::IsAnyCall(builtin));
         // Unimplemented. Add code for switching to the central stack here if
-        // needed. See {call_builtin} for example.
+        // needed. See {CallBuiltin} for example.
         // DCHECK(!wasm::BuiltinLookup::is_wasm_builtin_id(this->builtin()) ||
         //     wasm::BuiltinLookup::is_wasm_builtin_id(builtin));
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
         let argc = js_parameter_count(0);
-        let arity = Self::int32_constant(this, argc);
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        cast_3!(
-            this,
-            Self::call_js_stub_impl(
-                this,
-                &callable.descriptor(),
+        let arity = self.int32_constant(argc);
+        let target = self.heap_constant_no_hole(callable.code());
+        cast!(
+            self,
+            self.call_js_stub_impl(
+                Ptr::to(&mut callable.descriptor()),
                 TNode::from_t_node_code(target),
                 TNode::from_t_node_context(context),
                 function,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 arity,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 initializer_list::of(&[receiver.to_node_ptr()])
             ),
             JSAny
@@ -3224,7 +2982,7 @@ impl CodeAssembler {
     /// Construct the given JavaScript callable through a JS Construct builtin.
     #[inline]
     pub unsafe fn construct_js(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
@@ -3233,26 +2991,23 @@ impl CodeAssembler {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         // DCHECK_EQ(builtin, Builtin::Construct);
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
         let argc = js_parameter_count(0);
-        let arity = Self::int32_constant(this, argc);
-        let receiver = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut Self::cast_t_node(
-            this,
-            Self::load_root(this, RootIndex::UndefinedValue),
-            rt::EMPTY.as_ptr(),
-        ));
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        cast_3!(
-            this,
-            Self::call_js_stub_impl(
-                this,
-                &callable.descriptor(),
+        let arity = self.int32_constant(argc);
+        let receiver =
+            Ptr::to(&mut self.cast_t_node(self.load_root(RootIndex::UndefinedValue), Ptr::new(rt::EMPTY.as_ptr())))
+                .to_t_node::<JSAny>();
+        let target = self.heap_constant_no_hole(callable.code());
+        cast!(
+            self,
+            self.call_js_stub_impl(
+                Ptr::to(&mut callable.descriptor()),
                 TNode::from_t_node_code(target),
                 TNode::from_t_node_context(context),
                 function,
-                optional::from_value_3::<_, JSAny>(new_target),
+                optional_3::from_value_3::<_, JSAny>(new_target),
                 arity,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 initializer_list::of(&[receiver.to_node_ptr()])
             ),
             JSAny
@@ -3261,7 +3016,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn construct_js_with_3_args(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
@@ -3273,26 +3028,23 @@ impl CodeAssembler {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         // DCHECK_EQ(builtin, Builtin::Construct);
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
         let argc = js_parameter_count(3);
-        let arity = Self::int32_constant(this, argc);
-        let receiver = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut Self::cast_t_node(
-            this,
-            Self::load_root(this, RootIndex::UndefinedValue),
-            rt::EMPTY.as_ptr(),
-        ));
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        cast_3!(
-            this,
-            Self::call_js_stub_impl(
-                this,
-                &callable.descriptor(),
+        let arity = self.int32_constant(argc);
+        let receiver =
+            Ptr::to(&mut self.cast_t_node(self.load_root(RootIndex::UndefinedValue), Ptr::new(rt::EMPTY.as_ptr())))
+                .to_t_node::<JSAny>();
+        let target = self.heap_constant_no_hole(callable.code());
+        cast!(
+            self,
+            self.call_js_stub_impl(
+                Ptr::to(&mut callable.descriptor()),
                 TNode::from_t_node_code(target),
                 TNode::from_t_node_context(context),
                 function,
-                optional::from_value_3::<_, JSAny>(new_target),
+                optional_3::from_value_3::<_, JSAny>(new_target),
                 arity,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 initializer_list::of(&[
                     receiver.to_node_ptr(),
                     args.to_node_ptr(),
@@ -3306,7 +3058,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn construct_js_with_2_args(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
@@ -3317,26 +3069,23 @@ impl CodeAssembler {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         // DCHECK_EQ(builtin, Builtin::Construct);
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
         let argc = js_parameter_count(2);
-        let arity = Self::int32_constant(this, argc);
-        let receiver = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut Self::cast_t_node(
-            this,
-            Self::load_root(this, RootIndex::UndefinedValue),
-            rt::EMPTY.as_ptr(),
-        ));
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        cast_3!(
-            this,
-            Self::call_js_stub_impl(
-                this,
-                &callable.descriptor(),
+        let arity = self.int32_constant(argc);
+        let receiver =
+            Ptr::to(&mut self.cast_t_node(self.load_root(RootIndex::UndefinedValue), Ptr::new(rt::EMPTY.as_ptr())))
+                .to_t_node::<JSAny>();
+        let target = self.heap_constant_no_hole(callable.code());
+        cast!(
+            self,
+            self.call_js_stub_impl(
+                Ptr::to(&mut callable.descriptor()),
                 TNode::from_t_node_code(target),
                 TNode::from_t_node_context(context),
                 function,
-                optional::from_value_3::<_, JSAny>(new_target),
+                optional_3::from_value_3::<_, JSAny>(new_target),
                 arity,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr(), args_2.to_node_ptr()])
             ),
             JSAny
@@ -3345,7 +3094,7 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn construct_js_with_arg(
-        this: *mut Self,
+        &self,
         builtin: Builtin,
         context: TNode<Context>,
         function: TNode<Object>,
@@ -3355,26 +3104,23 @@ impl CodeAssembler {
         // Consider creating a Builtins::IsAnyConstruct if we ever expect other
         // Construct builtins here.
         // DCHECK_EQ(builtin, Builtin::Construct);
-        let callable = Builtins::CallableFor(Self::isolate(this), builtin);
+        let callable = Builtins::CallableFor(self.isolate(), builtin);
         let argc = js_parameter_count(1);
-        let arity = Self::int32_constant(this, argc);
-        let receiver = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut Self::cast_t_node(
-            this,
-            Self::load_root(this, RootIndex::UndefinedValue),
-            rt::EMPTY.as_ptr(),
-        ));
-        let target = Self::heap_constant_no_hole(this, callable.code());
-        cast_3!(
-            this,
-            Self::call_js_stub_impl(
-                this,
-                &callable.descriptor(),
+        let arity = self.int32_constant(argc);
+        let receiver =
+            Ptr::to(&mut self.cast_t_node(self.load_root(RootIndex::UndefinedValue), Ptr::new(rt::EMPTY.as_ptr())))
+                .to_t_node::<JSAny>();
+        let target = self.heap_constant_no_hole(callable.code());
+        cast!(
+            self,
+            self.call_js_stub_impl(
+                Ptr::to(&mut callable.descriptor()),
                 TNode::from_t_node_code(target),
                 TNode::from_t_node_context(context),
                 function,
-                optional::from_value_3::<_, JSAny>(new_target),
+                optional_3::from_value_3::<_, JSAny>(new_target),
                 arity,
-                optional::from_nullopt_t(NULLOPT),
+                optional_3::from_nullopt_t(NULLOPT),
                 initializer_list::of(&[receiver.to_node_ptr(), args.to_node_ptr()])
             ),
             JSAny
@@ -3383,19 +3129,15 @@ impl CodeAssembler {
 
     /// Call to a C function.
     #[inline]
-    pub unsafe fn call_c_function(
-        this: *mut Self,
-        function: *mut Node,
-        return_type: optional<MachineType>,
-    ) -> *mut Node {
-        Self::call_c_function_with_args(this, function, return_type, initializer_list::new())
+    pub unsafe fn call_c_function(&self, function: Ptr<Node>, return_type: optional_3<MachineType>) -> Ptr<Node> {
+        self.call_c_function_with_args(function, return_type, initializer_list::new())
     }
 
     /// Call to a C function without a function discriptor on AIX.
     #[inline]
     pub unsafe fn call_c_function_without_function_descriptor_machine_type(
-        this: *mut Self,
-        function: *mut Node,
+        &self,
+        function: Ptr<Node>,
         return_type: MachineType,
         cargs: pair<MachineType, TNode<String>>,
         cargs_2: pair<MachineType, TNode<Int32T>>,
@@ -3406,21 +3148,20 @@ impl CodeAssembler {
         cargs_7: pair<MachineType, TNode<Int32T>>,
         cargs_8: pair<MachineType, TNode<ExternalReference>>,
         cargs_9: pair<MachineType, TNode<IrRegExpData>>,
-    ) -> *mut Node {
-        Self::call_c_function_without_function_descriptor(
-            this,
+    ) -> Ptr<Node> {
+        self.call_c_function_without_function_descriptor(
             function,
             return_type,
             initializer_list::of(&[
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_2),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_3),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_4),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_5),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_6),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_7),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_8),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_9),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_2),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_3),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_4),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_5),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_6),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_7),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_8),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_9),
             ]),
         )
     }
@@ -3428,41 +3169,40 @@ impl CodeAssembler {
     /// Call to a C function, while saving/restoring caller registers.
     #[inline]
     pub unsafe fn call_c_function_with_caller_saved_registers_machine_type_node(
-        this: *mut Self,
-        function: *mut Node,
+        &self,
+        function: Ptr<Node>,
         return_type: MachineType,
         mode: SaveFPRegsMode,
         cargs: pair<MachineType, TNode<IntPtrT>>,
         cargs_2: pair<MachineType, TNode<IntPtrT>>,
-    ) -> *mut Node {
-        Self::call_c_function_with_caller_saved_registers(
-            this,
+    ) -> Ptr<Node> {
+        self.call_c_function_with_caller_saved_registers(
             function,
             return_type,
             mode,
             initializer_list::of(&[
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs),
-                pair::<MachineType, *mut Node>::from_pair_copy(cargs_2),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs),
+                pair::<MachineType, Ptr<Node>>::from_pair_copy(cargs_2),
             ]),
         )
     }
 
     #[inline]
     pub unsafe fn call_stub_r_stub_call_mode(
-        this: *mut Self,
+        &self,
         call_mode: StubCallMode,
-        descriptor: *const CallInterfaceDescriptor,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Object>,
         context: TNode<Object>,
-    ) -> *mut Node {
-        Self::call_stub_r_impl(this, call_mode, descriptor, target, context, initializer_list::new())
+    ) -> Ptr<Node> {
+        self.call_stub_r_impl(call_mode, descriptor, target, context, initializer_list::new())
     }
 
     #[inline]
     pub unsafe fn call_stub_r_with_10_args(
-        this: *mut Self,
+        &self,
         call_mode: StubCallMode,
-        descriptor: *const CallInterfaceDescriptor,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3475,9 +3215,8 @@ impl CodeAssembler {
         args_8: TNode<Object>,
         args_9: TNode<Object>,
         args_10: TNode<Object>,
-    ) -> *mut Node {
-        Self::call_stub_r_impl(
-            this,
+    ) -> Ptr<Node> {
+        self.call_stub_r_impl(
             call_mode,
             descriptor,
             target,
@@ -3499,9 +3238,9 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_stub_r_with_9_args(
-        this: *mut Self,
+        &self,
         call_mode: StubCallMode,
-        descriptor: *const CallInterfaceDescriptor,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3513,9 +3252,8 @@ impl CodeAssembler {
         args_7: TNode<Object>,
         args_8: TNode<Object>,
         args_9: TNode<Object>,
-    ) -> *mut Node {
-        Self::call_stub_r_impl(
-            this,
+    ) -> Ptr<Node> {
+        self.call_stub_r_impl(
             call_mode,
             descriptor,
             target,
@@ -3536,9 +3274,9 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_stub_r_with_8_args(
-        this: *mut Self,
+        &self,
         call_mode: StubCallMode,
-        descriptor: *const CallInterfaceDescriptor,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3549,9 +3287,8 @@ impl CodeAssembler {
         args_6: TNode<Object>,
         args_7: TNode<Object>,
         args_8: TNode<Object>,
-    ) -> *mut Node {
-        Self::call_stub_r_impl(
-            this,
+    ) -> Ptr<Node> {
+        self.call_stub_r_impl(
             call_mode,
             descriptor,
             target,
@@ -3571,9 +3308,9 @@ impl CodeAssembler {
 
     #[inline]
     pub unsafe fn call_stub_r_with_7_args(
-        this: *mut Self,
+        &self,
         call_mode: StubCallMode,
-        descriptor: *const CallInterfaceDescriptor,
+        descriptor: Ptr<CallInterfaceDescriptor>,
         target: TNode<Object>,
         context: TNode<Object>,
         args: TNode<Object>,
@@ -3583,9 +3320,8 @@ impl CodeAssembler {
         args_5: TNode<Object>,
         args_6: TNode<Object>,
         args_7: TNode<Object>,
-    ) -> *mut Node {
-        Self::call_stub_r_impl(
-            this,
+    ) -> Ptr<Node> {
+        self.call_stub_r_impl(
             call_mode,
             descriptor,
             target,
@@ -3603,35 +3339,7 @@ impl CodeAssembler {
     }
 }
 
-impl TypedCodeAssemblerVariable<HeapObject> {
-    #[inline]
-    pub unsafe fn value_heap_object(this: *const Self) -> TNode<HeapObject> {
-        TNode::unchecked_cast(CodeAssemblerVariable::value(this as *const CodeAssemblerVariable))
-    }
-}
-
-impl TypedCodeAssemblerVariable<IntPtrT> {
-    #[inline]
-    pub unsafe fn value_int_ptr_t(this: *const Self) -> TNode<IntPtrT> {
-        TNode::unchecked_cast(CodeAssemblerVariable::value(this as *const CodeAssemblerVariable))
-    }
-}
-
 impl TypedCodeAssemblerVariable<Object> {
     #[inline]
-    pub unsafe fn value_object(this: *const Self) -> TNode<Object> {
-        TNode::unchecked_cast(CodeAssemblerVariable::value(this as *const CodeAssemblerVariable))
-    }
-
-    #[inline]
-    pub unsafe fn assign_object(this: *mut Self, variable: *const Self) {
-        CodeAssemblerVariable::bind(this as *mut CodeAssemblerVariable, Self::value_object(variable).to_node_ptr());
-    }
-}
-
-impl TypedCodeAssemblerVariable<Smi> {
-    #[inline]
-    pub unsafe fn value_smi(this: *const Self) -> TNode<Smi> {
-        TNode::unchecked_cast(CodeAssemblerVariable::value(this as *const CodeAssemblerVariable))
-    }
+    pub unsafe fn assign_object(&self, variable: Ptr<Self>) { self.bind(variable.value().to_node_ptr()); }
 }

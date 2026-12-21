@@ -18,11 +18,13 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/thread-shared-types.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __pthread_internal_list {
-    pub __prev: *mut __pthread_internal_list,
-    pub __next: *mut __pthread_internal_list,
+    pub __prev: Ptr<__pthread_internal_list>,
+    pub __next: Ptr<__pthread_internal_list>,
 }
 
 // Arch-specific mutex definitions.  A generic implementation is provided
@@ -66,11 +68,13 @@ pub struct __pthread_cond_s {
 
 impl __pthread_cond_s {
     #[inline(always)]
-    pub unsafe fn __wseq32(&self) -> *mut PthreadCondSStruct { &raw const self.__wseq as *mut PthreadCondSStruct }
+    pub unsafe fn __wseq32(&self) -> Ptr<PthreadCondSStruct> {
+        Ptr::new(&raw const self.__wseq as *mut PthreadCondSStruct)
+    }
 
     #[inline(always)]
-    pub unsafe fn __g1_start32(&self) -> *mut PthreadCondSStruct_2 {
-        &raw const self.__g1_start as *mut PthreadCondSStruct_2
+    pub unsafe fn __g1_start32(&self) -> Ptr<PthreadCondSStruct_2> {
+        Ptr::new(&raw const self.__g1_start as *mut PthreadCondSStruct_2)
     }
 }
 

@@ -8,12 +8,8 @@
 use super::*;
 
 #[inline(always)]
-pub unsafe fn runtime_schedule_break_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    Isolate::request_interrupt(
-        isolate,
-        RuntimeScheduleBreakImplClosure::to_fn(&RuntimeScheduleBreakImplClosure { _empty: 0 }),
-        ptr::null_mut(),
-    );
+pub unsafe fn runtime_schedule_break_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
+    isolate.request_interrupt(RuntimeScheduleBreakImplClosure { _empty: 0 }.to_fn(), Ptr::null());
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
@@ -25,19 +21,21 @@ pub struct RuntimeScheduleBreakImplClosure {
 
 impl RuntimeScheduleBreakImplClosure {
     #[inline]
-    pub unsafe fn __invoke(isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
-        Self::call(ptr::null(), isolate, p2);
+    pub unsafe fn __invoke(isolate: Ptr<v8_isolate::Isolate>, p2: Ptr<rt::c_void>) {
+        rt::zeroed!(Self).call(isolate, p2);
     }
 
-    pub unsafe extern "C" fn __invoke_c(p0: *mut v8_isolate::Isolate, p1: *mut rt::c_void) { Self::__invoke(p0, p1) }
+    pub unsafe extern "C" fn __invoke_c(p0: *mut v8_isolate::Isolate, p1: *mut rt::c_void) {
+        Self::__invoke(Ptr::new(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe extern "C" fn(*mut v8_isolate::Isolate, *mut rt::c_void)> {
+    pub unsafe fn to_fn(&self) -> Option<unsafe extern "C" fn(*mut v8_isolate::Isolate, *mut rt::c_void)> {
         Some(Self::__invoke_c)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut v8_isolate::Isolate, p2: *mut rt::c_void) {
+    pub unsafe fn call(&self, isolate: Ptr<v8_isolate::Isolate>, p2: Ptr<rt::c_void>) {
         break_right_now(isolate, BreakReasons { bits: 128, _of: PhantomData });
     }
 }

@@ -13,6 +13,10 @@
 //
 // From third_party/siphash/halfsiphash.cc
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 macro_rules! sipround {
     ($v0:expr, $v1:expr, $v2:expr, $v3:expr) => {
         $v0 = $v0.wrapping_add($v1);
@@ -40,7 +44,7 @@ pub unsafe fn halfsiphash(value: u32, seed: usize) -> u32 {
     let mut v2: u32 = 0x6c796765;
     let mut v3: u32 = 0x74656462;
     let mut k = rt::room!([u32; 2]);
-    (&raw mut k as *mut usize).write_unaligned(seed);
+    k.p().cast::<usize>().write_unaligned(seed);
     let mut b: u32 = 4 << 24;
     v3 ^= k[1];
     v2 ^= k[0];

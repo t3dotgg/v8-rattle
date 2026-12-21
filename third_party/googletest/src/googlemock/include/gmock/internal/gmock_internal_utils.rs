@@ -29,14 +29,24 @@
 //
 // From third_party/googletest/src/googlemock/include/gmock/internal/gmock-internal-utils.h
 
-use crate::include::v8_isolate::Isolate;
-use crate::lib::functional::{__policy_storage, function, function_2, function_3, function_4, function_5, function_7};
-use crate::lib::string::string;
-use crate::lib::tuple::{get_ptr_tuple, tuple, tuple_0, tuple_1_2};
-use crate::lib::utility::{integer_sequence, integer_sequence_0, integer_sequence_1, integer_sequence_2};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{Apply, ApplyIsolate};
 use std::ptr;
-#[cfg(feature = "testing")]
+use crate::include::v8_array_buffer::SharedArrayBuffer;
+use crate::include::v8_isolate::Isolate;
+use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_maybe::Maybe;
+use crate::include::v8_platform::Task;
+use crate::include::v8_source_location::SourceLocation;
+use crate::lib::functional::{
+    __policy_storage, function, function_2, function_3, function_4, function_5, function_7, function_9,
+};
+use crate::lib::memory::{default_delete, unique_ptr};
+use crate::lib::string::string;
+use crate::lib::tuple::{get_ptr_tuple, tuple, tuple_0, tuple_1, tuple_1_3, tuple_2, tuple_4};
+use crate::lib::utility::{integer_sequence, integer_sequence_1, integer_sequence_2, integer_sequence_3};
+use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::compiler::node::Node;
+use crate::src::heap::cppgc_internal::heap_config::GCConfig;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{Apply, ApplyIsolate};
 use crate::third_party::googletest::src::googlemock::src::gmock_internal_utils::{
     GoogleTestFailureReporter, get_failure_reporter,
 };
@@ -48,44 +58,28 @@ use crate::lib::tuple::{
     get_source_location_1,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{TupleFnFunctionRef, TupleIsolateU32};
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleEmbedderStackState, TupleF64, TupleFnFunctionRef, TupleGCConfig, TupleIsolateU32,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{apply_impl_fn,
-apply_impl_node_2, apply_impl_node_3, apply_impl_task, apply_node};
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_array_buffer::SharedArrayBuffer;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_local_handle::{Local, MaybeLocal};
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_maybe::Maybe;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::Task;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_source_location::SourceLocation;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::function_9;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::{default_delete, unique_ptr};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::{tuple_2, tuple_4};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::base::functional::function_ref::FunctionRef;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::compiler::node::Node;
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{apply_impl_embedder_stack_state,
+    apply_impl_f64, apply_impl_fn, apply_impl_gc_config, apply_impl_node_0, apply_impl_node_2, apply_impl_node_3, apply_impl_task,
+apply_impl_usize, apply_node};
+use rt::{Place as _, Ptr, Text as _};
 
 /// This interface knows how to report a Google Mock failure (either
 /// non-fatal or fatal).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FailureReporterInterface {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl FailureReporterInterface {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(FAILURE_REPORTER_INTERFACE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(FAILURE_REPORTER_INTERFACE_VTABLE)) } }
 }
 
 /// The type of a failure (either non-fatal or fatal).
@@ -108,7 +102,7 @@ impl FailureType {
 
 impl FailureReporterInterface {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -124,10 +118,10 @@ pub static FAILURE_REPORTER_INTERFACE_VTABLE: rt::Const<(rt::VTable<FailureRepor
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FailureReporterInterfaceVtable {
-            destroy: FailureReporterInterface::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FailureReporterInterface::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             report_failure: |p0, p1, p2, p3, p4| rt::pure_virtual(),
         },
@@ -138,28 +132,19 @@ pub static FAILURE_REPORTER_INTERFACE_VTABLE: rt::Const<(rt::VTable<FailureRepor
 /// as Google Mock might be used to mock the log sink itself.  We
 /// inline this function to prevent it from showing up in the stack
 /// trace.
-#[cfg(feature = "testing")]
 #[inline]
-pub unsafe fn assert_(condition: bool, file: *const i8, line: i32, msg: *const string) {
+pub unsafe fn assert_(condition: bool, file: Ptr<i8>, line: i32, msg: Ptr<string>) {
     if !condition {
-        GoogleTestFailureReporter::report_failure(
-            get_failure_reporter() as *mut GoogleTestFailureReporter,
-            FailureType::Fatal,
-            file,
-            line,
-            msg,
-        );
+        get_failure_reporter().cast::<GoogleTestFailureReporter>().report_failure(FailureType::Fatal, file, line, msg);
     }
 }
 
 /// Verifies that condition is true; generates a non-fatal failure if
 /// condition is false.
-#[cfg(feature = "testing")]
 #[inline]
-pub unsafe fn expect(condition: bool, file: *const i8, line: i32, msg: *const string) {
+pub unsafe fn expect(condition: bool, file: Ptr<i8>, line: i32, msg: Ptr<string>) {
     if !condition {
-        GoogleTestFailureReporter::report_failure(
-            get_failure_reporter() as *mut GoogleTestFailureReporter,
+        get_failure_reporter().cast::<GoogleTestFailureReporter>().report_failure(
             FailureType::Nonfatal,
             file,
             line,
@@ -198,237 +183,222 @@ pub struct WithoutMatchers {
     pub _empty: u8,
 }
 
-pub unsafe fn apply_impl_ptr<T: Copy, U: Copy>(
-    f: *const function_3<*mut T, U>,
-    args: *mut tuple_1_2<*mut T>,
+pub unsafe fn apply_impl<T: Copy, U: Copy>(
+    f: Ptr<function_2<*mut T, U>>,
+    args: Ptr<tuple_1<Ptr<T>>>,
     p3: integer_sequence_1,
 ) -> U {
-    function_3::call(f, *get_ptr_tuple(args))
+    f.call_2::<_, U>(*get_ptr_tuple(args))
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn apply_impl<T: Copy>(f: *const function_2<T>, args: tuple_0, p3: integer_sequence_0<usize>) -> T {
-    function_2::call(f)
+pub unsafe fn apply_impl_tuple<T: Copy>(f: Ptr<function_3<T>>, args: tuple_0, p3: integer_sequence<usize>) -> T {
+    f.call()
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn apply_impl_isolate<T: Copy, U: Copy>(
-    f: *const function_4<*mut Isolate, *mut Local<T>, Maybe<U>>,
-    args: *mut TupleIsolateLocal<Local<T>>,
+    f: Ptr<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>,
+    args: Ptr<TupleIsolateLocal<Local<T>>>,
     p3: integer_sequence_2<usize>,
 ) -> Maybe<U> {
-    function_4::call_3(f, *get_local_0(args), *get_local_1(args))
-}
-
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn apply_impl_tuple<Tuple: Copy, T: Copy>(
-    f: *const function<*const __policy_storage, T>,
-    args: *mut Tuple,
-    p3: integer_sequence_1,
-) where
-    *mut Tuple: Get<T>,
-{
-    function::call_2(f, *<*mut Tuple as Get<T>>::get(args));
+    f.call_3(*get_local_0(args), *get_local_1(args))
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn apply_impl_unique_ptr<T: Copy>(
-    f: *const function_5<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>,
-    args: *mut TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
+pub unsafe fn apply_impl_unique_ptr_tuple<T: Copy>(
+    f: Ptr<function_5<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>>,
+    args: Ptr<TupleUniquePtr<unique_ptr<T, default_delete<T>>>>,
     p3: integer_sequence_2<usize>,
 ) where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
 {
-    function_5::<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>::call(
-        f,
-        unique_ptr::new_move(get_source_location_0(args)),
-        get_source_location_1(args),
-    );
+    f.call_unique_ptr(unique_ptr::new_move(get_source_location_0(args)), get_source_location_1(args));
 }
 
-pub trait Get<_Tp0>: Sized {
-    unsafe fn get(__t: Self) -> *mut _Tp0;
-}
-
-impl<T: Copy, U: Copy> ApplyImpl<tuple_1_2<*mut T>, U> for *const function_3<*mut T, U> {
+impl<T: Copy, U: Copy> ApplyImplIsolate<tuple_1<Ptr<T>>, U> for Ptr<function_2<*mut T, U>> {
     #[inline(always)]
-    unsafe fn apply_impl(f: Self, args: *mut tuple_1_2<*mut T>, p3: integer_sequence_1) -> U {
-        apply_impl_ptr::<T, U>(f, args, p3)
+    unsafe fn apply_impl(f: Self, args: Ptr<tuple_1<Ptr<T>>>, p3: integer_sequence_1) -> U {
+        apply_impl::<T, U>(f, args, p3)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const function_3<*mut FunctionRef<unsafe fn(usize) -> bool>> as ApplyImpl<TupleFnFunctionRef, bool>: apply_impl(f: Self, args: *mut TupleFnFunctionRef, p3: integer_sequence_1) -> bool = apply_impl_fn);
+rt::forward!(Ptr<function_2<*mut FunctionRef<unsafe fn(usize) -> bool>>> as ApplyImplIsolate<TupleFnFunctionRef, bool>: apply_impl(f: Self, args: Ptr<TupleFnFunctionRef>, p3: integer_sequence_1) -> bool = apply_impl_fn);
 
 #[cfg(feature = "unittests")]
-impl<T: Copy, U: Copy> ApplyImpl_2<TupleIsolateLocal<Local<T>>, Maybe<U>>
-    for *const function_4<*mut Isolate, *mut Local<T>, Maybe<U>>
+impl<T: Copy, U: Copy> ApplyImplIsolate_2<TupleIsolateLocal<Local<T>>, Maybe<U>>
+    for Ptr<function_4<*mut Isolate, *mut Local<T>, Maybe<U>>>
 {
     #[inline(always)]
-    unsafe fn apply_impl(f: Self, args: *mut TupleIsolateLocal<Local<T>>, p3: integer_sequence_2<usize>) -> Maybe<U> {
+    unsafe fn apply_impl(f: Self, args: Ptr<TupleIsolateLocal<Local<T>>>, p3: integer_sequence_2<usize>) -> Maybe<U> {
         apply_impl_isolate::<T, U>(f, args, p3)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const function_4<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>> as ApplyImpl_2<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>: apply_impl(f: Self, args: *mut TupleIsolateU32, p3: integer_sequence_2<usize>) -> MaybeLocal<SharedArrayBuffer> = gmock_internal_utils::apply_impl_isolate);
+rt::forward!(Ptr<function_4<*mut Isolate, u32, MaybeLocal<SharedArrayBuffer>>> as ApplyImplIsolate_2<TupleIsolateU32, MaybeLocal<SharedArrayBuffer>>: apply_impl(f: Self, args: Ptr<TupleIsolateU32>, p3: integer_sequence_2<usize>) -> MaybeLocal<SharedArrayBuffer> = gmock_internal_utils::apply_impl_isolate);
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<function<*const __policy_storage, i32>> as ApplyImpl<TupleEmbedderStackState>: apply_impl(f: Self, args: Ptr<TupleEmbedderStackState>, p3: integer_sequence_1) = apply_impl_embedder_stack_state);
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<function<*const __policy_storage, *mut GCConfig>> as ApplyImpl<TupleGCConfig>: apply_impl(f: Self, args: Ptr<TupleGCConfig>, p3: integer_sequence_1) = apply_impl_gc_config);
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<function<*const __policy_storage, f64>> as ApplyImpl<TupleF64>: apply_impl(f: Self, args: Ptr<TupleF64>, p3: integer_sequence_1) = apply_impl_f64);
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> ApplyImplIdleTask<TupleUniquePtr<unique_ptr<T, default_delete<T>>>>
-    for *const function_5<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>
+    for Ptr<function_5<*const __policy_storage, *mut unique_ptr<T, default_delete<T>>, *const SourceLocation>>
 where
     unique_ptr<T, default_delete<T>>: rt::Destroy,
 {
     #[inline(always)]
     unsafe fn apply_impl(
         f: Self,
-        args: *mut TupleUniquePtr<unique_ptr<T, default_delete<T>>>,
+        args: Ptr<TupleUniquePtr<unique_ptr<T, default_delete<T>>>>,
         p3: integer_sequence_2<usize>,
     ) {
-        apply_impl_unique_ptr::<T>(f, args, p3)
+        apply_impl_unique_ptr_tuple::<T>(f, args, p3)
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const function_31 as ApplyImplTask<unique_ptr<Task, default_delete<Task>>, f64, *const SourceLocation, TupleTask>: apply_impl(f: Self, args: *mut TupleTask, p3: integer_sequence<usize>) = apply_impl_task);
+rt::forward!(Ptr<function_31> as ApplyImplTask<unique_ptr<Task, default_delete<Task>>, f64, Ptr<SourceLocation>, TupleTask>: apply_impl(f: Self, args: Ptr<TupleTask>, p3: integer_sequence_3<usize>) = apply_impl_task);
 #[cfg(feature = "unittests")]
-rt::forward!(*const function_5<*const __policy_storage, *mut Node, *mut Node> as ApplyImplIdleTask<tuple_2<*mut Node, *mut Node>>: apply_impl(f: Self, args: *mut tuple_2<*mut Node, *mut Node>, p3: integer_sequence_2<usize>) = apply_impl_node_2);
+rt::forward!(Ptr<function<*const __policy_storage, usize>> as ApplyImpl<tuple_1_3>: apply_impl(f: Self, args: Ptr<tuple_1_3>, p3: integer_sequence_1) = apply_impl_usize);
 #[cfg(feature = "unittests")]
-rt::forward!(*const function_7<*mut Node, *mut Node, u32> as ApplyImplTask<*mut Node, *mut Node, u32, tuple<*mut Node, *mut Node, u32>>: apply_impl(f: Self, args: *mut tuple<*mut Node, *mut Node, u32>, p3: integer_sequence<usize>) = apply_impl_node_3);
+rt::forward!(Ptr<function<*const __policy_storage, *mut Node>> as ApplyImpl<tuple_1<Ptr<Node>>>: apply_impl(f: Self, args: Ptr<tuple_1<Ptr<Node>>>, p3: integer_sequence_1) = apply_impl_node_0);
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<function_5<*const __policy_storage, *mut Node, *mut Node>> as ApplyImplIdleTask<tuple_2<Ptr<Node>, Ptr<Node>>>: apply_impl(f: Self, args: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>, p3: integer_sequence_2<usize>) = apply_impl_node_2);
+#[cfg(feature = "unittests")]
+rt::forward!(Ptr<function_7<*mut Node, *mut Node, u32>> as ApplyImplTask<Ptr<Node>, Ptr<Node>, u32, tuple<Ptr<Node>, Ptr<Node>, u32>>: apply_impl(f: Self, args: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>, p3: integer_sequence_3<usize>) = apply_impl_node_3);
 
-pub trait ApplyImpl<Tuple, T>: Sized {
-    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: integer_sequence_1) -> T;
+pub trait ApplyImplIsolate<Tuple, T>: Sized {
+    unsafe fn apply_impl(f: Self, args: Ptr<Tuple>, p3: integer_sequence_1) -> T;
 }
 
-pub trait ApplyImpl_2<Tuple, T>: Sized {
-    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: integer_sequence_2<usize>) -> T;
+pub trait ApplyImplIsolate_2<Tuple, T>: Sized {
+    unsafe fn apply_impl(f: Self, args: Ptr<Tuple>, p3: integer_sequence_2<usize>) -> T;
+}
+
+pub trait ApplyImpl<Tuple>: Sized {
+    unsafe fn apply_impl(f: Self, args: Ptr<Tuple>, p3: integer_sequence_1);
 }
 
 pub trait ApplyImplIdleTask<Tuple>: Sized {
-    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: integer_sequence_2<usize>);
+    unsafe fn apply_impl(f: Self, args: Ptr<Tuple>, p3: integer_sequence_2<usize>);
 }
 
 pub trait ApplyImplTask<T, U, V, Tuple>: Sized {
-    unsafe fn apply_impl(f: Self, args: *mut Tuple, p3: integer_sequence<usize>);
+    unsafe fn apply_impl(f: Self, args: Ptr<Tuple>, p3: integer_sequence_3<usize>);
 }
 
 /// Apply the function to a tuple of arguments.
-pub unsafe fn apply<Tuple: Copy, T: Copy, U: Copy>(f: *const function_3<*mut T, U>, args: *mut Tuple) -> U
+pub unsafe fn apply_tuple<Tuple: Copy, T: Copy, U: Copy>(f: Ptr<function_2<*mut T, U>>, args: Ptr<Tuple>) -> U
 where
-    *const function_3<*mut T, U>: ApplyImpl<Tuple, U>,
+    Ptr<function_2<*mut T, U>>: ApplyImplIsolate<Tuple, U>,
 {
-    <*const function_3<*mut T, U> as ApplyImpl<Tuple, U>>::apply_impl(f, args, rt::zeroed!(integer_sequence_1))
+    <Ptr<function_2<*mut T, U>> as ApplyImplIsolate<Tuple, U>>::apply_impl(f, args, rt::zeroed!(integer_sequence_1))
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn apply_tuple_4<T: Copy>(f: *const function_2<T>, args: tuple_0) -> T {
-    apply_impl(f, args, rt::zeroed!(integer_sequence_0<usize>))
+pub unsafe fn apply_tuple_4<T: Copy>(f: Ptr<function_3<T>>, args: tuple_0) -> T {
+    apply_impl_tuple(f, args, rt::zeroed!(integer_sequence<usize>))
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn apply_isolate<Tuple: Copy, T: Copy, U: Copy>(
-    f: *const function_4<*mut Isolate, T, U>,
-    args: *mut Tuple,
+    f: Ptr<function_4<*mut Isolate, T, U>>,
+    args: Ptr<Tuple>,
 ) -> U
 where
-    *const function_4<*mut Isolate, T, U>: ApplyImpl_2<Tuple, U>,
+    Ptr<function_4<*mut Isolate, T, U>>: ApplyImplIsolate_2<Tuple, U>,
 {
-    <*const function_4<*mut Isolate, T, U> as ApplyImpl_2<Tuple, U>>::apply_impl(
+    <Ptr<function_4<*mut Isolate, T, U>> as ApplyImplIsolate_2<Tuple, U>>::apply_impl(
         f,
         args,
         rt::zeroed!(integer_sequence_2<usize>),
     )
 }
 
-#[cfg(not(feature = "libv8.so"))]
-pub unsafe fn apply_tuple<Tuple: Copy, T: Copy>(f: *const function<*const __policy_storage, T>, args: *mut Tuple)
+pub unsafe fn apply<Tuple: Copy, T: Copy>(f: Ptr<function<*const __policy_storage, T>>, args: Ptr<Tuple>)
 where
-    *mut Tuple: Get<T>,
+    Ptr<function<*const __policy_storage, T>>: ApplyImpl<Tuple>,
 {
-    apply_impl_tuple(f, args, rt::zeroed!(integer_sequence_1));
+    <Ptr<function<*const __policy_storage, T>> as ApplyImpl<Tuple>>::apply_impl(
+        f,
+        args,
+        rt::zeroed!(integer_sequence_1),
+    );
 }
 
-#[cfg(not(feature = "libv8.so"))]
 pub unsafe fn apply_tuple_2<Tuple: Copy, T: Copy, U: Copy>(
-    f: *const function_5<*const __policy_storage, *mut T, U>,
-    args: *mut Tuple,
+    f: Ptr<function_5<*const __policy_storage, *mut T, U>>,
+    args: Ptr<Tuple>,
 ) where
-    *const function_5<*const __policy_storage, *mut T, U>: ApplyImplIdleTask<Tuple>,
+    Ptr<function_5<*const __policy_storage, *mut T, U>>: ApplyImplIdleTask<Tuple>,
 {
-    <*const function_5<*const __policy_storage, *mut T, U> as ApplyImplIdleTask<Tuple>>::apply_impl(
+    <Ptr<function_5<*const __policy_storage, *mut T, U>> as ApplyImplIdleTask<Tuple>>::apply_impl(
         f,
         args,
         rt::zeroed!(integer_sequence_2<usize>),
     );
 }
 
-pub unsafe fn apply_tuple_3<T: Copy, U: Copy, V: Copy, W: Copy>(
-    f: *const function_7<*mut T, U, V>,
-    args: *mut tuple<W, U, V>,
+pub unsafe fn apply_tuple_3<T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
+    f: Ptr<function_7<*mut T, U, V>>,
+    args: Ptr<tuple<W, X, Y>>,
 ) where
-    *const function_7<*mut T, U, V>: ApplyImplTask<W, U, V, tuple<W, U, V>>,
+    Ptr<function_7<*mut T, U, V>>: ApplyImplTask<W, X, Y, tuple<W, X, Y>>,
 {
-    <*const function_7<*mut T, U, V> as ApplyImplTask<W, U, V, tuple<W, U, V>>>::apply_impl(
+    <Ptr<function_7<*mut T, U, V>> as ApplyImplTask<W, X, Y, tuple<W, X, Y>>>::apply_impl(
         f,
         args,
-        rt::zeroed!(integer_sequence<usize>),
+        rt::zeroed!(integer_sequence_3<usize>),
     );
 }
 
-impl<Tuple: Copy, U: Copy, T: Copy> ApplyIsolate<Tuple, U> for *const function_3<*mut T, U>
+impl<Tuple: Copy, U: Copy, T: Copy> ApplyIsolate<Tuple, U> for Ptr<function_2<*mut T, U>>
 where
-    Self: ApplyImpl<Tuple, U>,
+    Self: ApplyImplIsolate<Tuple, U>,
 {
     #[inline(always)]
-    unsafe fn apply(f: Self, args: *mut Tuple) -> U { apply::<Tuple, T, U>(f, args) }
+    unsafe fn apply(f: Self, args: Ptr<Tuple>) -> U { apply_tuple::<Tuple, T, U>(f, args) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<Tuple: Copy, U: Copy, T: Copy> ApplyIsolate<Tuple, U> for *const function_4<*mut Isolate, T, U>
+impl<Tuple: Copy, U: Copy, T: Copy> ApplyIsolate<Tuple, U> for Ptr<function_4<*mut Isolate, T, U>>
 where
-    Self: ApplyImpl_2<Tuple, U>,
+    Self: ApplyImplIsolate_2<Tuple, U>,
 {
     #[inline(always)]
-    unsafe fn apply(f: Self, args: *mut Tuple) -> U { apply_isolate::<Tuple, T, U>(f, args) }
+    unsafe fn apply(f: Self, args: Ptr<Tuple>) -> U { apply_isolate::<Tuple, T, U>(f, args) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<Tuple: Copy, T: Copy> Apply<Tuple> for *const function<*const __policy_storage, T>
+impl<Tuple: Copy, T: Copy> Apply<Tuple> for Ptr<function<*const __policy_storage, T>>
 where
-    *mut Tuple: Get<T>,
+    Self: ApplyImpl<Tuple>,
 {
     #[inline(always)]
-    unsafe fn apply(f: Self, args: *mut Tuple) { apply_tuple::<Tuple, T>(f, args) }
+    unsafe fn apply(f: Self, args: Ptr<Tuple>) { apply::<Tuple, T>(f, args) }
 }
 
-#[cfg(not(feature = "libv8.so"))]
-impl<Tuple: Copy, T: Copy, U: Copy> Apply<Tuple> for *const function_5<*const __policy_storage, *mut T, U>
+impl<Tuple: Copy, T: Copy, U: Copy> Apply<Tuple> for Ptr<function_5<*const __policy_storage, *mut T, U>>
 where
     Self: ApplyImplIdleTask<Tuple>,
 {
     #[inline(always)]
-    unsafe fn apply(f: Self, args: *mut Tuple) { apply_tuple_2::<Tuple, T, U>(f, args) }
+    unsafe fn apply(f: Self, args: Ptr<Tuple>) { apply_tuple_2::<Tuple, T, U>(f, args) }
 }
 
-impl<W: Copy, U: Copy, V: Copy, T: Copy> Apply<tuple<W, U, V>> for *const function_7<*mut T, U, V>
+impl<W: Copy, X: Copy, Y: Copy, T: Copy, U: Copy, V: Copy> Apply<tuple<W, X, Y>> for Ptr<function_7<*mut T, U, V>>
 where
-    Self: ApplyImplTask<W, U, V, tuple<W, U, V>>,
+    Self: ApplyImplTask<W, X, Y, tuple<W, X, Y>>,
 {
     #[inline(always)]
-    unsafe fn apply(f: Self, args: *mut tuple<W, U, V>) { apply_tuple_3::<T, U, V, W>(f, args) }
+    unsafe fn apply(f: Self, args: Ptr<tuple<W, X, Y>>) { apply_tuple_3::<T, U, V, W, X, Y>(f, args) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*const function_9<*mut Node, *mut Node, *mut Node, *mut Node> as Apply<tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>>: apply(f: Self, args: *mut tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>) = apply_node);
+rt::forward!(Ptr<function_9<*mut Node, *mut Node, *mut Node, *mut Node>> as Apply<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>: apply(f: Self, args: Ptr<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>) = apply_node);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Function {
     pub _empty: u8,
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../../../../../embed/third_party/googletest/src/googlemock/include/gmock/internal/gmock_internal_utils.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

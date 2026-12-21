@@ -4,38 +4,41 @@
 //
 // From src/init/icu_util.cc
 
-use std::ptr;
 use crate::imports::{atexit, udata_set_common_data_78, udata_set_file_access_78};
-use crate::lib::memory::{UniquePtrArray_2, default_delete, unique_ptr};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, default_delete, unique_ptr};
 use crate::lib::third_party::icu::source::common::unicode::udata::UDATA_ONLY_PACKAGES;
 use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
 use crate::src::base::file_utils::relative_path;
 use crate::src::base::platform::platform::{FileMode, MemoryMappedFile};
 use crate::src::base::platform::platform_posix::PosixMemoryMappedFile;
+use rt::{Place as _, Ptr, Text as _};
 
-pub static G_ICU_DATA_FILE: rt::Global<*mut MemoryMappedFile> = rt::Global::new(ptr::null_mut());
+pub static G_ICU_DATA_FILE: rt::Global<Ptr<MemoryMappedFile>> = rt::Global::new(Ptr::null());
 
 pub unsafe fn free_icu_data_file() {
     let p = *G_ICU_DATA_FILE.p();
     if !p.is_null() {
-        MemoryMappedFile::delete(p);
+        p.delete();
     }
 }
 
 /// Like above, but using the default icudt[lb].dat location if icu_data_file is
 /// not specified.
-pub unsafe fn initialize_icu_default_location(exec_path: *const i8, icu_data_file: *const i8) -> bool {
+pub unsafe fn initialize_icu_default_location(exec_path: Ptr<i8>, icu_data_file: Ptr<i8>) -> bool {
     if !icu_data_file.is_null() {
         return initialize_icu(icu_data_file);
     }
-    rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, icu_data_file_default = relative_path(exec_path, c"icudtl.dat".as_ptr()));
+    rt::scoped!(
+        UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+        icu_data_file_default = relative_path(exec_path, c"icudtl.dat".p())
+    );
     initialize_icu(icu_data_file_default.get())
 }
 
 #[cfg(not(feature = "libv8.so"))]
 /// Call this function to load ICU's data tables for the current process.  This
 /// function should be called before ICU is used.
-pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool {
+pub unsafe fn initialize_icu(icu_data_file: Ptr<i8>) -> bool {
     if icu_data_file.is_null() {
         return false;
     }
@@ -48,16 +51,16 @@ pub unsafe fn initialize_icu(icu_data_file: *const i8) -> bool {
     }
     rt::scoped!(unique_ptr<MemoryMappedFile, default_delete<MemoryMappedFile>>, file = unique_ptr::<MemoryMappedFile, default_delete<MemoryMappedFile>>::with_ptr(MemoryMappedFile::open(icu_data_file, FileMode::ReadOnly)));
     // Empty files are opened but not mapped.
-    if !file.to_bool() || PosixMemoryMappedFile::memory(file.arrow() as *const PosixMemoryMappedFile).is_null() {
+    if !file.to_bool() || file.arrow().cast::<PosixMemoryMappedFile>().memory().is_null() {
         return false;
     }
-    *G_ICU_DATA_FILE.p() = unique_ptr::release(&raw mut file);
+    *G_ICU_DATA_FILE.p().m() = file.release();
     atexit(rt::c_callback(Some(free_icu_data_file as unsafe fn())));
-    let data = PosixMemoryMappedFile::memory(*G_ICU_DATA_FILE.p() as *const PosixMemoryMappedFile) as *const rt::c_void;
+    let data = (*G_ICU_DATA_FILE.p()).cast::<PosixMemoryMappedFile>().memory();
     let mut err = U_ZERO_ERROR;
-    udata_set_common_data_78(data, &raw mut err);
+    udata_set_common_data_78(data.raw(), err.p().raw());
     // Never try to load ICU data from files.
-    udata_set_file_access_78(UDATA_ONLY_PACKAGES, &raw mut err);
+    udata_set_file_access_78(UDATA_ONLY_PACKAGES, err.p().raw());
     err == U_ZERO_ERROR
 }
 

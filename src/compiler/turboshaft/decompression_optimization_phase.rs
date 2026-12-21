@@ -5,11 +5,10 @@
 // From src/compiler/turboshaft/decompression-optimization-phase.cc, src/compiler/turboshaft/decompression-optimization-phase.h
 
 use crate::lib::string_view::string_view;
-use crate::src::compiler::linkage::{CallDescriptor, Linkage};
 use crate::src::compiler::turboshaft::decompression_optimization::run_decompression_optimization;
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,31 +18,24 @@ pub struct DecompressionOptimizationPhase {
 
 impl DecompressionOptimizationPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftDecompressionOptimization".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftDecompressionOptimization".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view {
         string_view::of(c"TurboshaftDecompressionOptimization")
     }
-}
 
-rt::forward!(DecompressionOptimizationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(DecompressionOptimizationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl DecompressionOptimizationPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
         if !true {
             return;
         }
-        let is_wasm: bool = if !PipelineData::linkage(data).is_null() {
-            CallDescriptor::is_any_wasm_function_call(Linkage::get_incoming_descriptor(PipelineData::linkage(data)))
-                || CallDescriptor::is_wasm_import_wrapper(Linkage::get_incoming_descriptor(PipelineData::linkage(data)))
-                || CallDescriptor::is_wasm_capi_function(Linkage::get_incoming_descriptor(PipelineData::linkage(data)))
+        let is_wasm: bool = if !data.linkage().is_null() {
+            data.linkage().get_incoming_descriptor().is_any_wasm_function_call()
+                || data.linkage().get_incoming_descriptor().is_wasm_import_wrapper()
+                || data.linkage().get_incoming_descriptor().is_wasm_capi_function()
         } else {
-            matches!(PipelineData::pipeline_kind(data), TurboshaftPipelineKind::Wasm)
+            matches!(data.pipeline_kind(), TurboshaftPipelineKind::Wasm)
         };
-        run_decompression_optimization(PipelineData::graph(data), temp_zone, is_wasm);
+        run_decompression_optimization(data.graph(), temp_zone, is_wasm);
     }
 }
-
-rt::forward!(DecompressionOptimizationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

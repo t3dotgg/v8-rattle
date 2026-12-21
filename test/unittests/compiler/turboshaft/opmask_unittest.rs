@@ -8,28 +8,22 @@ use std::ptr;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{UniquePtrOpmaskTestFullMaskTest, UniquePtrOpmaskTestPartialMaskTest, allocator, make_unique};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::compiler::turboshaft::operations::{
     A0, A1, A11F8, B0, B0100, B11F8, C1, D0, D0100, FixedArityOperationT, OPERATION_T_OPCODE,
-    OP_MASK_T_MASK_18446744069414584575, OP_MASK_T_MASK_281470681743615, OP_MASK_T_VALUE_4294967378,
-    OP_MASK_T_VALUE_82, Operation,
+    OP_MASK_T_MASK_18446744069414584575, OP_MASK_T_MASK_281470681743615, OP_MASK_T_VALUE_4294967379,
+    OP_MASK_T_VALUE_83,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::operations::OP_MASK_T_VALUE;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_opmask_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq_2, assert_false,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq, assert_eq_2, assert_false, assert_false_2, assert_true,
+    assert_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,6 +32,8 @@ pub struct MyFakeOp {
     pub kind: MyFakeOpKind,
     pub value: u16,
 }
+
+rt::derives!(MyFakeOp, base: FixedArityOperationT<0, MyFakeOp>);
 
 #[repr(u16)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -51,12 +47,10 @@ pub enum MyFakeOpKind {
 
 impl MyFakeOp {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, kind: MyFakeOpKind, value: u16) {
-        FixedArityOperationT::<0, Self>::construct::<{ OPERATION_T_OPCODE as u8 }>(
-            this as *mut FixedArityOperationT<0, Self>,
-        );
-        (*this).kind = kind;
-        (*this).value = value;
+    pub unsafe fn construct(&self, kind: MyFakeOpKind, value: u16) {
+        FixedArityOperationT::<0, Self>::construct::<{ OPERATION_T_OPCODE as u8 }>(self);
+        self.m().kind = kind;
+        self.m().value = value;
     }
 }
 
@@ -66,15 +60,17 @@ pub struct OpmaskTest {
     pub base: Test,
 }
 
+rt::derives!(OpmaskTest, base: Test);
+
 impl OpmaskTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(OPMASK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OPMASK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -92,15 +88,18 @@ pub static OPMASK_TEST_VTABLE: rt::Const<(rt::VTable<OpmaskTestVtable>,)> = rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OpmaskTestVtable {
-        destroy: OpmaskTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OpmaskTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -166,15 +165,19 @@ pub struct MaskListA0 {
 
 impl MaskListC0 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_8 + IsSameV_7 + IsSameV_6 + IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OP_MASK_T_VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_8>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OP_MASK_T_VALUE }>()),
+            <Expected as IsSameV_8>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListD0::check::<Expected>(op);
     }
@@ -182,15 +185,19 @@ impl MaskListC0 {
 
 impl MaskListA11F8 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { A11F8::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_2>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { A11F8::VALUE }>()),
+            <Expected as IsSameV_2>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListB11F8::check::<Expected>(op);
     }
@@ -198,30 +205,38 @@ impl MaskListA11F8 {
 
 impl MaskListB11F8 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV,
     {
         assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { B11F8::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV>::value().p()
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { B11F8::VALUE }>()),
+            <Expected as IsSameV>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
     }
 }
 
 impl MaskListD0 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_7 + IsSameV_6 + IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { D0::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_7>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { D0::VALUE }>()),
+            <Expected as IsSameV_7>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListA1::check::<Expected>(op);
     }
@@ -229,15 +244,19 @@ impl MaskListD0 {
 
 impl MaskListA1 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_6 + IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { A1::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_6>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { A1::VALUE }>()),
+            <Expected as IsSameV_6>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListC1::check::<Expected>(op);
     }
@@ -245,15 +264,19 @@ impl MaskListA1 {
 
 impl MaskListC1 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { C1::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_5>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { C1::VALUE }>()),
+            <Expected as IsSameV_5>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListB0100::check::<Expected>(op);
     }
@@ -261,16 +284,20 @@ impl MaskListC1 {
 
 impl MaskListB0 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected:
             IsSameV_9 + IsSameV_8 + IsSameV_7 + IsSameV_6 + IsSameV_5 + IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OP_MASK_T_VALUE_4294967378 }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_9>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OP_MASK_T_VALUE_4294967379 }>()),
+            <Expected as IsSameV_9>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListC0::check::<Expected>(op);
     }
@@ -278,15 +305,19 @@ impl MaskListB0 {
 
 impl MaskListB0100 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_4 + IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { B0100::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_4>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { B0100::VALUE }>()),
+            <Expected as IsSameV_4>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListD0100::check::<Expected>(op);
     }
@@ -294,15 +325,19 @@ impl MaskListB0100 {
 
 impl MaskListD0100 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_3 + IsSameV_2 + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { D0100::VALUE }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_3>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { D0100::VALUE }>()),
+            <Expected as IsSameV_3>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListA11F8::check::<Expected>(op);
     }
@@ -310,7 +345,7 @@ impl MaskListD0100 {
 
 impl MaskListA0 {
     #[inline]
-    pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+    pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
     where
         Expected: IsSameV_10
             + IsSameV_9
@@ -323,11 +358,15 @@ impl MaskListA0 {
             + IsSameV_2
             + IsSameV,
     {
-        assert_eq_2!(
-            &Operation::is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OP_MASK_T_VALUE_82 }>(
-                &raw const (*op).base.base.base
-            ),
-            <Expected as IsSameV_10>::value().p()
+        assert_eq!(
+            Ptr::to(&mut op.is_op_mask_t::<{ OP_MASK_T_MASK_18446744069414584575 }, { OP_MASK_T_VALUE_83 }>()),
+            <Expected as IsSameV_10>::value().p(),
+            bool,
+            bool,
+            c"op.template Is<Head>()",
+            c"(std::is_same_v<Expected, Head>)",
+            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+            63
         );
         MaskListB0::check::<Expected>(op);
     }
@@ -373,7 +412,7 @@ pub trait IsSameV_10: Sized {
     unsafe fn value() -> &'static rt::Const<bool>;
 }
 
-pub unsafe fn check<Expected: Copy>(op: *const MyFakeOp)
+pub unsafe fn check<Expected: Copy>(op: Ptr<MyFakeOp>)
 where
     Expected: IsSameV_10
         + IsSameV_9
@@ -395,8 +434,10 @@ pub struct OpmaskTestFullMaskTest {
     pub base: OpmaskTest,
 }
 
+rt::derives!(OpmaskTestFullMaskTest, base: OpmaskTest);
+
 impl OpmaskTestFullMaskTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(op_a0 = MyFakeOp::construct(MyFakeOpKind::A, 0));
         check::<A0>(op_a0);
         rt::local!(op_b0 = MyFakeOp::construct(MyFakeOpKind::B, 0));
@@ -423,53 +464,59 @@ impl OpmaskTestFullMaskTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"FullMask".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"OpmaskTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"FullMask".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    80,
                 ))
                 .0,
-                80,
-            ))
-            .0,
+            ),
             get_type_id_opmask_test(),
             SuiteApiResolver::<OpmaskTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".p(),
                 80,
             ),
             SuiteApiResolver::<OpmaskTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".p(),
                 80,
             ),
-            UniquePtrOpmaskTestFullMaskTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrOpmaskTestFullMaskTest>(TestFactoryImpl::<
                     OpmaskTestFullMaskTest,
                 >::new_opmask_test_full_mask_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl OpmaskTestFullMaskTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        OpmaskTest::construct(this as *mut OpmaskTest);
-        (*this).base.base.vptr = rt::table!(OPMASK_TEST_FULL_MASK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        OpmaskTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OPMASK_TEST_FULL_MASK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OpmaskTest::destroy(this as *mut OpmaskTest); }
+    pub unsafe fn destroy(&self) { OpmaskTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -488,15 +535,18 @@ pub static OPMASK_TEST_FULL_MASK_TEST_VTABLE: rt::Const<(rt::VTable<OpmaskTestFu
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OpmaskTestFullMaskTestVtable {
-            destroy: OpmaskTestFullMaskTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OpmaskTestFullMaskTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: OpmaskTestFullMaskTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -506,215 +556,115 @@ pub struct OpmaskTestPartialMaskTest {
     pub base: OpmaskTest,
 }
 
+rt::derives!(OpmaskTestPartialMaskTest, base: OpmaskTest);
+
 impl OpmaskTestPartialMaskTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             rt::local!(t, [i32; 6]);
-            *(t as *mut i32) = 0;
-            *(t as *mut i32).add(1) = 1;
-            *(t as *mut i32).add(2) = 2;
-            *(t as *mut i32).add(3) = 0x0100;
-            *(t as *mut i32).add(4) = 0x0101;
-            *(t as *mut i32).add(5) = 0x11F8;
-            let range = initializer_list::<i32>::of(t);
+            *t.cast::<i32>().m() = 0;
+            *t.cast::<i32>().add(1).m() = 1;
+            *t.cast::<i32>().add(2).m() = 2;
+            *t.cast::<i32>().add(3).m() = 0x0100;
+            *t.cast::<i32>().add(4).m() = 0x0101;
+            *t.cast::<i32>().add(5).m() = 0x11F8;
+            let range = initializer_list::<i32>::of(t.raw());
             for at_1 in rt::each(range.begin(), range.end()) {
                 let v = *at_1 as u16;
                 rt::local!(op = MyFakeOp::construct(MyFakeOpKind::A, v));
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(Operation::is_op_mask_t::<
-                                { OP_MASK_T_MASK_281470681743615 },
-                                { OP_MASK_T_VALUE_82 },
-                            >(
-                                &raw const (*op).base.base.base
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t_2, Message);
-                            rt::temp!(t_3, string);
-                            rt::temp!(t_4, AssertHelper);
-                            Message::construct(t_2.p());
-                            let a = t_2.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_4.p(),
-                                TestPartResultType::FatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
-                                115,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_3.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"op.Is<kA>()".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_3.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_4.live(), a);
-                        }
-                        return;
-                    }
-                }
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(Operation::is_op_mask_t::<
-                                { OP_MASK_T_MASK_281470681743615 },
-                                { OP_MASK_T_VALUE },
-                            >(
-                                &raw const (*op).base.base.base
-                            )),
-                            expected_result: false
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t_2, Message);
-                            rt::temp!(t_3, string);
-                            rt::temp!(t_4, AssertHelper);
-                            Message::construct(t_2.p());
-                            let a = t_2.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_4.p(),
-                                TestPartResultType::FatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
-                                116,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_3.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"op.Is<kC>()".as_ptr(),
-                                        c"true".as_ptr(),
-                                        c"false".as_ptr(),
-                                    );
-                                    t_3.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_4.live(), a);
-                        }
-                        return;
-                    }
-                }
+                assert_true!(
+                    op.is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OP_MASK_T_VALUE_83 }>(),
+                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+                    c"op.Is<kA>()",
+                    115
+                );
+                assert_false_2!(
+                    op.is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OP_MASK_T_VALUE }>(),
+                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+                    c"op.Is<kC>()",
+                    116
+                );
             }
         }
-        {
-            rt::local!(t, [i32; 6]);
-            *(t as *mut i32) = 0;
-            *(t as *mut i32).add(1) = 1;
-            *(t as *mut i32).add(2) = 2;
-            *(t as *mut i32).add(3) = 0x0100;
-            *(t as *mut i32).add(4) = 0x0101;
-            *(t as *mut i32).add(5) = 0x11F8;
-            let range = initializer_list::<i32>::of(t);
-            for at_2 in rt::each(range.begin(), range.end()) {
-                let v = *at_2 as u16;
-                rt::local!(op = MyFakeOp::construct(MyFakeOpKind::C, v));
-                assert_false!(
-                    Operation::is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OP_MASK_T_VALUE_82 }>(
-                        &raw const (*op).base.base.base
-                    ),
-                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
-                    c"op.Is<kA>()"
-                );
-                {
-                    rt::scoped!(
-                        AssertionResultExpectation,
-                        gtest_are_ = AssertionResultExpectation {
-                            assertion_result: AssertionResult::from_bool_2(Operation::is_op_mask_t::<
-                                { OP_MASK_T_MASK_281470681743615 },
-                                { OP_MASK_T_VALUE },
-                            >(
-                                &raw const (*op).base.base.base
-                            )),
-                            expected_result: true
-                        }
-                    );
-                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                        {
-                            rt::temp!(t_2, Message);
-                            rt::temp!(t_3, string);
-                            rt::temp!(t_4, AssertHelper);
-                            Message::construct(t_2.p());
-                            let a = t_2.live() as *const Message;
-                            AssertHelper::construct_string_view(
-                                t_4.p(),
-                                TestPartResultType::FatalFailure,
-                                string_view::of(c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc"),
-                                122,
-                                string::to_basic_string_view({
-                                    get_bool_assertion_failure_message(
-                                        t_3.p(),
-                                        &raw const gtest_are_.assertion_result,
-                                        c"op.Is<kC>()".as_ptr(),
-                                        c"false".as_ptr(),
-                                        c"true".as_ptr(),
-                                    );
-                                    t_3.live()
-                                }),
-                            );
-                            AssertHelper::assign(t_4.live(), a);
-                        }
-                        return;
-                    }
-                }
-            }
+        rt::local!(t, [i32; 6]);
+        *t.cast::<i32>().m() = 0;
+        *t.cast::<i32>().add(1).m() = 1;
+        *t.cast::<i32>().add(2).m() = 2;
+        *t.cast::<i32>().add(3).m() = 0x0100;
+        *t.cast::<i32>().add(4).m() = 0x0101;
+        *t.cast::<i32>().add(5).m() = 0x11F8;
+        let range = initializer_list::<i32>::of(t.raw());
+        for at_2 in rt::each(range.begin(), range.end()) {
+            let v = *at_2 as u16;
+            rt::local!(op = MyFakeOp::construct(MyFakeOpKind::C, v));
+            assert_false!(
+                op.is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OP_MASK_T_VALUE_83 }>(),
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+                c"op.Is<kA>()",
+                121
+            );
+            assert_true_2!(
+                op.is_op_mask_t::<{ OP_MASK_T_MASK_281470681743615 }, { OP_MASK_T_VALUE }>(),
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc",
+                c"op.Is<kC>()",
+                122
+            );
         }
     }
 }
 
-pub static OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_opmask_test_partial_mask_test_test_info() {
-    *OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO.start() = {
+    *OPMASK_TEST_PARTIAL_MASK_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"PartialMask".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"OpmaskTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"PartialMask".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    112,
                 ))
                 .0,
-                112,
-            ))
-            .0,
+            ),
             get_type_id_opmask_test(),
             SuiteApiResolver::<OpmaskTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".p(),
                 112,
             ),
             SuiteApiResolver::<OpmaskTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".p(),
                 112,
             ),
-            UniquePtrOpmaskTestPartialMaskTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrOpmaskTestPartialMaskTest>(
                     TestFactoryImpl::<OpmaskTestPartialMaskTest>::new_opmask_test_partial_mask_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl OpmaskTestPartialMaskTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        OpmaskTest::construct(this as *mut OpmaskTest);
-        (*this).base.base.vptr = rt::table!(OPMASK_TEST_PARTIAL_MASK_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        OpmaskTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(OPMASK_TEST_PARTIAL_MASK_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OpmaskTest::destroy(this as *mut OpmaskTest); }
+    pub unsafe fn destroy(&self) { OpmaskTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -733,14 +683,17 @@ pub static OPMASK_TEST_PARTIAL_MASK_TEST_VTABLE: rt::Const<(rt::VTable<OpmaskTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OpmaskTestPartialMaskTestVtable {
-            destroy: OpmaskTestPartialMaskTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OpmaskTestPartialMaskTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: OpmaskTestPartialMaskTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

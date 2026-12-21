@@ -8,6 +8,7 @@ use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
 use crate::opaque::FixedString;
+use rt::{Place as _, Ptr, Text as _};
 
 /// <code>LocaleBuilder</code> is used to build instances of <code>Locale</code>
 /// from values configured by the setters.  Unlike the <code>Locale</code>
@@ -54,10 +55,12 @@ pub struct LocaleBuilder {
     pub script: [i8; 5],
     pub region: [i8; 4],
     /// Pointer not object so we need not #include internal fixedstring.h.
-    pub variant: *mut FixedString,
+    pub variant: Ptr<FixedString>,
     /// Pointer not object. Storage for all other fields.
-    pub extensions: *mut Locale,
+    pub extensions: Ptr<Locale>,
 }
+
+rt::derives!(LocaleBuilder, base: UObject);
 
 impl rt::Destroy for LocaleBuilder {
     #[inline(always)]

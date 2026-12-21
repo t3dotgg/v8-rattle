@@ -4,31 +4,27 @@
 //
 // From src/compiler/persistent-map.h
 
-use crate::lib::array::{array, array_32, array_32_2, array_32_3, array_32_4, array_32_5};
-use crate::lib::functional::{LessVoid, less};
+use std::marker::PhantomData;
+use crate::lib::array::{array, array_32, array_32_4, array_32_5};
+use crate::lib::functional::less;
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{
-    LazySynthThreeWayComparatorFieldInfo, LazySynthThreeWayComparatorFieldOrElementValue,
-    LazySynthThreeWayComparatorMapValueCompare, LazySynthThreeWayComparatorNodePersistentMapNode, MapBranchCondition,
-    MapConstIteratorNode, MapFieldInfo, MapFieldOrElementValue, MapNodePersistentMapI32,
-    MapNodePersistentMapNodeFieldInfo, MapNodePersistentMapU32, MapNodeVariable, MapNodeWithType, MapPairZoneAllocator,
-    MapValueCompareFieldInfoVoid, MapValueCompareFieldOrElementValueVoid, MapValueCompareNodePersistentMapVoidNode,
-    __map_const_iterator, __map_value_compare, eq_tree_const_iterator, ne_tree_const_iterator,
+    MapNodePersistentMapNodeFieldInfo, MapPairZoneAllocator, __map_const_iterator, __map_value_compare,
+    eq_tree_const_iterator, ne_tree_const_iterator,
 };
+use crate::lib::memory::unique_ptr_2;
 use crate::lib::tree::{
-    FindEqualAstRawString, GetValue, TreeNodeI32I32ValueType, TreeNodeNodePersistentMapI32,
-    TreeNodeNodePersistentMapNodeFieldInfo, TreeNodeNodePersistentMapNodeFieldOrElementValue,
-    TreeNodeNodePersistentMapU32, TreeNodeNodeVariable, __tree_2, __tree_const_iterator, __tree_node, __tree_node_2,
+    CopyConstructTree, FindEqualAstRawString, TreeNodeI32I32ValueType,
+    TreeNodeNodePersistentMapNodeFieldOrElementValue, TreeNodeU32I32, __tree_2, __tree_const_iterator, __tree_node,
+    __tree_node_2, __tree_node_destructor,
 };
-use crate::lib::tuple::{
-    get_mut_1, get_mut_1_2, get_mut_2, get_mut_2_2, make_tuple_node, make_tuple_node_ref, make_tuple_with_3_args, tuple,
-};
-use crate::lib::utility::{__lazy_synth_three_way_comparator_2, pair};
+use crate::lib::tuple::{make_tuple_with_3_args, tuple};
+use crate::lib::utility::pair;
 use crate::opaque::__value_type;
 use crate::src::base::hashing::{HashValueWithId, hash};
+use crate::src::base::iterator::New;
 use crate::src::base::logging::unreachable;
-use crate::src::compiler::control_path_state;
 use crate::src::compiler::branch_elimination::BranchCondition;
-use crate::src::compiler::control_path_state::Set;
 use crate::src::compiler::csa_load_elimination::CsaLoadEliminationFieldInfo;
 use crate::src::compiler::escape_analysis::Variable;
 use crate::src::compiler::node::Node;
@@ -37,17 +33,14 @@ use crate::src::compiler::wasm_load_elimination::FieldOrElementValue;
 use crate::src::copies::lib::utility::eq_node;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::{
-    ZoneMap, ZoneMapBranchCondition, ZoneMapLess, ZoneMapNodeFieldInfo, ZoneMapNodeFieldOrElementValue,
-    ZoneMapNodeWithType,
+use crate::src::zone::zone_containers::{ZoneMap, ZoneMapLess, ZoneMapNodeFieldInfo, ZoneMapNodeFieldOrElementValue};
+use crate::test_::unittests::compiler::persistent_unittest::{
+    PersistentMapTestForEachDifferenceTestTestBodyBadHash, PersistentMapTestIterationOrderTestTestBodyBadHash,
+    PersistentMapTestZipTestTestBodyBadHash,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers;
 use rt::offset_of;
-use std::ptr;
-use std::marker::PhantomData;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::persistent_unittest::bad_hash;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::tree::TreeNodeU32I32;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A fast and possibly incomplete equality check. If it returns false, the
 /// values are certainly not equal, otherwise we do not know. The template is
@@ -59,32 +52,35 @@ pub struct may_be_unequal<T> {
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy> may_be_unequal<T> {
+impl may_be_unequal<BranchCondition> {
     #[inline]
-    pub unsafe fn call(this: *mut Self, a: *const T, b: *const T) -> bool
-    where
-        T: control_path_state::Ne,
-    {
-        <T as control_path_state::Ne>::ne(a, b)
-    }
-
-    #[inline]
-    pub unsafe fn call_2(this: *mut Self, a: T, b: T) -> bool
-    where
-        T: Ne,
-    {
-        <T as Ne>::ne(a, b)
-    }
+    pub unsafe fn call(&self, a: Ptr<BranchCondition>, b: Ptr<BranchCondition>) -> bool { (*a).ne(b) }
 }
 
-impl may_be_unequal<*mut Node> {
+impl may_be_unequal<CsaLoadEliminationFieldInfo> {
     #[inline]
-    pub unsafe fn call_node(this: *mut Self, a: *mut Node, b: *mut Node) -> bool { a != b }
+    pub unsafe fn call(&self, a: CsaLoadEliminationFieldInfo, b: CsaLoadEliminationFieldInfo) -> bool { a.ne(b) }
 }
 
-pub trait Ne: Sized {
-    unsafe fn ne(this: Self, other: Self) -> bool;
+impl may_be_unequal<Ptr<Node>> {
+    #[inline]
+    pub unsafe fn call(&self, a: Ptr<Node>, b: Ptr<Node>) -> bool { a != b }
 }
+
+impl may_be_unequal<NodeWithType> {
+    #[inline]
+    pub unsafe fn call(&self, a: Ptr<NodeWithType>, b: Ptr<NodeWithType>) -> bool { (*a).ne(b) }
+}
+
+impl may_be_unequal<FieldOrElementValue> {
+    #[inline]
+    pub unsafe fn call(&self, a: FieldOrElementValue, b: FieldOrElementValue) -> bool { a.ne(b) }
+}
+
+rt::forward!(may_be_unequal<BranchCondition> as Call<BranchCondition>: call(&self, a: Ptr<BranchCondition>, b: Ptr<BranchCondition>) -> bool = Self::call);
+rt::forward!(may_be_unequal<CsaLoadEliminationFieldInfo> as CallFieldInfo<CsaLoadEliminationFieldInfo>: call(&self, a: CsaLoadEliminationFieldInfo, b: CsaLoadEliminationFieldInfo) -> bool = Self::call);
+rt::forward!(may_be_unequal<NodeWithType> as Call<NodeWithType>: call(&self, a: Ptr<NodeWithType>, b: Ptr<NodeWithType>) -> bool = Self::call);
+rt::forward!(may_be_unequal<FieldOrElementValue> as CallFieldInfo<FieldOrElementValue>: call(&self, a: FieldOrElementValue, b: FieldOrElementValue) -> bool = Self::call);
 
 /// PersistentMap is a persistent map datastructure based on hash trees (a binary
 /// tree using the bits of a hash value as addresses). The map is a conceptually
@@ -98,33 +94,34 @@ pub trait Ne: Sized {
 /// - update: O(log n) time and space
 /// - iteration: amortized O(1) per step
 /// - Zip: O(n)
-/// - equality check: O(n)
+/// - ForEachDifference, equality check: O(n), but what the maps share since one
+///   was a copy of the other is skipped, so O(d log n) for d changes since then
 /// TODO(turbofan): Cache map transitions to avoid re-allocation of the same map.
 /// TODO(turbofan): Implement an O(1) equality check based on hash consing or
 ///              something similar.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMapI32<Value, Hasher = hash<Value>> {
-    pub tree: *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>,
+    pub tree: Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>,
     pub def_value: Value,
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub _of: PhantomData<Hasher>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMap<Key, Value> {
-    pub tree: *const FocusedTree<Key, Value>,
+    pub tree: Ptr<FocusedTree<Key, Value>>,
     pub def_value: Value,
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentMapNode {
-    pub tree: *const FocusedTreeNode,
-    pub def_value: PersistentMap<*mut Node, FieldOrElementValue>,
-    pub zone: *mut Zone,
+    pub tree: Ptr<FocusedTreeNode>,
+    pub def_value: PersistentMap<Ptr<Node>, FieldOrElementValue>,
+    pub zone: Ptr<Zone>,
 }
 
 #[repr(i32)]
@@ -141,349 +138,385 @@ pub struct KeyValue<Key, Value, Hasher = hash<Key>> {
     pub _of: PhantomData<Hasher>,
 }
 
+rt::derives!([Key: Copy, Value: Copy, Hasher: Copy] KeyValue<Key, Value, Hasher>, base: pair<Key, Value>);
+
 impl<Key: Copy, Value: Copy, Hasher: Copy> KeyValue<Key, Value, Hasher> {
     #[inline]
-    pub unsafe fn key(this: *const Self) -> *const Key { &raw const (*this).base.first }
+    pub unsafe fn key(&self) -> Ptr<Key> { self.first.p() }
 
     #[inline]
-    pub unsafe fn value(this: *const Self) -> *const Value { &raw const (*this).base.second }
+    pub unsafe fn value(&self) -> Ptr<Value> { self.second.p() }
 
     #[inline]
-    pub unsafe fn new(p1: Key, p2: Value) -> Self { Self { base: pair::with_u1(p1, p2), _of: PhantomData } }
+    pub unsafe fn new<T: Copy>(p1: Key, p2: T) -> Self
+    where
+        pair<Key, Value>: New<Key, T, Key, Value>,
+    {
+        Self { base: <pair<Key, Value> as New<Key, T, Key, Value>>::new(p1, p2), _of: PhantomData }
+    }
 }
 
 /// An iterable to iterate over the two maps in lockstep.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZipIterable<Key, Value, Hasher = hash<Key>, T = PersistentMap<Key, Value>> {
-    pub a: T,
-    pub b: T,
-    pub _of: PhantomData<(Key, Value, Hasher)>,
+pub struct ZipIterable<Value, Hasher> {
+    pub a: PersistentMapI32<Value, Hasher>,
+    pub b: PersistentMapI32<Value, Hasher>,
+    pub _of: PhantomData<Hasher>,
 }
 
-impl<Key: Copy, Value: Copy, Hasher: Copy, T: Copy> ZipIterable<Key, Value, Hasher, T> {
+impl<Value: Copy, Hasher: Copy> ZipIterable<Value, Hasher> {
     #[inline]
-    pub unsafe fn begin<U: Copy, V: Copy, W: Copy>(this: *mut Self) -> double_iterator<Key, Value, Hasher, U, V>
+    pub unsafe fn begin(&self) -> double_iterator<Value, Hasher>
     where
-        PersistentMapIterator<Key, Value, Hasher, U, V>: Eq + Lt,
-        T: Begin<Key, Value, Hasher, U, V, W>,
+        PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >: Deref<i32, Value> + BeginI32<Value, Hasher>,
     {
-        rt::local!(
-            v = double_iterator::<Key, Value, Hasher, U, V>::construct(
-                <T as Begin<Key, Value, Hasher, U, V, W>>::begin(&raw const (*this).a),
-                <T as Begin<Key, Value, Hasher, U, V, W>>::begin(&raw const (*this).b)
-            )
-        );
+        rt::local!(v = double_iterator::<Value, Hasher>::construct(self.a.begin(), self.b.begin()));
         *v
     }
 
     #[inline]
-    pub unsafe fn end<U: Copy, V: Copy>(this: *mut Self) -> double_iterator<Key, Value, Hasher, U, V>
+    pub unsafe fn end(&self) -> double_iterator<Value, Hasher>
     where
-        PersistentMapIterator<Key, Value, Hasher, U, V>: Eq + Lt,
-        T: End<Key, Value, Hasher, U, V>,
+        PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >: Deref<i32, Value>,
     {
-        rt::local!(
-            v = double_iterator::<Key, Value, Hasher, U, V>::construct(
-                <T as End<Key, Value, Hasher, U, V>>::end(&raw const (*this).a),
-                <T as End<Key, Value, Hasher, U, V>>::end(&raw const (*this).b)
-            )
-        );
+        rt::local!(v = double_iterator::<Value, Hasher>::construct(self.a.end(), self.b.end()));
         *v
+    }
+}
+
+/// The order in which the iterators produce the keys.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct IterationOrder<Key, Value, Hasher = hash<Key>> {
+    pub _empty: u8,
+    pub _of: PhantomData<(Key, Value, Hasher)>,
+}
+
+impl IterationOrder<Variable, Ptr<Node>> {
+    #[inline]
+    pub unsafe fn call(self, a: Ptr<Variable>, b: Ptr<Variable>) -> bool {
+        let hash_a = <HashValue<Variable, Ptr<Node>>>::new(rt::zeroed!(hash<Variable>).call(*a));
+        let hash_b = <HashValue<Variable, Ptr<Node>>>::new(rt::zeroed!(hash<Variable>).call(*b));
+        if hash_a.eq(hash_b) { (*a).lt(*b) } else { hash_a.lt(hash_b) }
     }
 }
 
 pub const HASH_BITS: usize = 32;
 
-impl<Key: Copy, Value: Copy> KeyValue<Key, Value> {
+impl PersistentMap<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>> {
     #[inline]
-    pub unsafe fn new_2(p1: Key, p2: *mut Value) -> Self { Self { base: pair::with_u1_2(p1, p2), _of: PhantomData } }
-}
-
-impl PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>> {
-    #[inline]
-    pub unsafe fn get(this: *const Self, key: *const i32) -> *const PersistentMap<*mut Node, FieldOrElementValue> {
+    pub unsafe fn get(&self, key: Ptr<i32>) -> Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>> {
         let key_hash =
-            <HashValue<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::new(rt::zeroed!(hash<i32>).call_i32(*key));
-        let tree = Self::find_hash(this, key_hash);
-        Self::get_focused_value(this, tree, key)
-    }
-
-    #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        if (*this).tree == (*other).tree {
-            return true;
-        }
-        if PersistentMap::ne(&raw const (*this).def_value, &raw const (*other).def_value) {
-            return false;
-        }
-        let mut range = Self::zip(this, other);
-        let mut begin = ZipIterable::begin::<
-            TreeNodeNodePersistentMapI32,
-            ZoneMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
-            PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
-        >(&raw mut range);
-        let end = ZipIterable::end::<
-            TreeNodeNodePersistentMapI32,
-            ZoneMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
-        >(&raw mut range);
-        while double_iterator::ne(&raw mut begin, &raw const end) {
-            let mut triple = double_iterator::deref(&raw mut begin);
-            if PersistentMap::ne(get_mut_1(&raw mut triple), get_mut_2_2(&raw mut triple)) {
-                return false;
-            }
-            <double_iterator<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::inc::<
-                PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
-            >(&raw mut begin);
-        }
-        true
+            <HashValue<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>::new(rt::zeroed!(hash<i32>).call_i32(*key));
+        let tree = self.find_hash(key_hash);
+        self.get_focused_value(tree, key)
     }
 
     /// Modify an entry in-place, avoiding repeated search.
     /// `F` is a functional that expects a `Value*` parameter to modify it.
-    pub unsafe fn modify(
-        this: *mut Self,
-        mut key: i32,
-        f: impl Fn(*mut PersistentMap<*mut Node, FieldOrElementValue>) + Copy,
-    ) {
+    pub unsafe fn modify(&self, mut key: i32, f: impl Fn(Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>) + Copy) {
         let key_hash =
-            <HashValue<i32, PersistentMap<*mut Node, FieldOrElementValue>>>::new(rt::zeroed!(hash<i32>).call_i32(key));
+            <HashValue<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>::new(rt::zeroed!(hash<i32>).call_i32(key));
         rt::local!(path, array_32);
         let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMap<i32, PersistentMap<*mut Node, FieldOrElementValue>> = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
+        let old = self.find_hash_with_path(key_hash, path, length.p());
+        let mut more: Ptr<ZoneMap<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>> = Ptr::null();
+        let old_value = self.get_focused_value(old, key.p());
         let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !MayBeUnequalPersistentMap::call(
-            &mut rt::zeroed!(MayBeUnequalPersistentMap<PersistentMap<*mut Node, FieldOrElementValue>>),
-            old_value,
-            &raw const new_value,
-        ) {
+        f(new_value.p());
+        if !Ptr::to(&mut rt::zeroed!(MayBeUnequalPersistentMap<PersistentMap<Ptr<Node>, FieldOrElementValue>>))
+            .call(old_value, new_value.p())
+        {
             return;
         }
-        if !old.is_null() && !((*old).more.is_null() && *KeyValue::key(&raw const (*old).key_value) == key) {
-            more = Zone::make_zone::<ZoneMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>>(
-                (*this).zone,
-                (*this).zone,
-            );
-            if !(*old).more.is_null() {
-                ZoneMap::assign(more, (*old).more);
+        if !old.is_null() && !(old.more.is_null() && *old.key_value.key() == key) {
+            more = self.zone.make_zone_map::<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>, less<i32>>(self.zone);
+            if !old.more.is_null() {
+                more.assign(old.more);
             } else {
-                MapNodePersistentMapI32::erase_value::<(), ()>(
-                    more as *mut MapNodePersistentMapI32,
-                    KeyValue::key(&raw const (*old).key_value),
-                );
-                MapNodePersistentMapI32::emplace_3::<(), ()>(
-                    more as *mut MapNodePersistentMapI32,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
+                more.erase_value(old.key_value.key());
+                more.emplace_2(old.key_value.key(), old.key_value.value());
             }
-            MapNodePersistentMapI32::erase_value::<(), ()>(more as *mut MapNodePersistentMapI32, &raw const key);
-            MapNodePersistentMapI32::emplace_ref::<*mut PersistentMap<*mut Node, FieldOrElementValue>, (), ()>(
-                more as *mut MapNodePersistentMapI32,
-                &raw mut key,
-                &raw mut new_value,
-            );
+            more.erase_value(key.p());
+            more.emplace_ref_2(key.p(), new_value.p());
         }
-        let size: usize = size_of::<FocusedTree<i32, PersistentMap<*mut Node, FieldOrElementValue>>>().wrapping_add(
+        let size: usize = size_of::<FocusedTree<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>().wrapping_add(
             (length.wrapping_sub(1).max(0) as usize)
-                .wrapping_mul(size_of::<*const FocusedTree<i32, PersistentMap<*mut Node, FieldOrElementValue>>>()),
+                .wrapping_mul(size_of::<Ptr<FocusedTree<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>>()),
         );
         let tree = rt::new_at(
-            Zone::allocate((*this).zone, size) as *mut FocusedTree<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+            self.zone.allocate(size).cast::<FocusedTree<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>(),
             FocusedTree::<
                 i32,
-                PersistentMap<*mut Node, FieldOrElementValue>,
+                PersistentMap<Ptr<Node>, FieldOrElementValue>,
                 hash<i32>,
-                ZoneMap<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
+                ZoneMap<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>,
             > {
-                key_value: KeyValue::new_2(key, &raw mut new_value),
+                key_value: <KeyValue<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>::new(key, new_value.p()),
                 length: length as i8,
                 key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
+                more,
+                path_array: [Ptr::null(); 1],
                 _of: PhantomData,
             },
         );
         let mut i: i32 = 0;
         while i < length {
-            *FocusedTree::path_mut(tree, i) = *array_32::index_mut(path, i as usize);
+            *tree.path_mut(i).m() = *path.index_mut(i as usize);
             i += 1;
         }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
+        *self.m() = Self::with_tree(tree, self.zone, self.def_value);
     }
 
     /// Load value from the leaf node on the focused path of {tree}.
     pub unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<i32, PersistentMap<*mut Node, FieldOrElementValue>>,
-        key: *const i32,
-    ) -> *const PersistentMap<*mut Node, FieldOrElementValue> {
+        &self,
+        tree: Ptr<FocusedTree<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>,
+        key: Ptr<i32>,
+    ) -> Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>> {
         if tree.is_null() {
-            return &raw const (*this).def_value;
+            return self.def_value.p();
         }
-        if !(*tree).more.is_null() {
-            let it = MapNodePersistentMapI32::find::<(), ()>((*tree).more as *const MapNodePersistentMapI32, key);
-            if eq_tree_const_iterator(it, MapNodePersistentMapI32::end((*tree).more as *const MapNodePersistentMapI32))
-            {
-                &raw const (*this).def_value
-            } else {
-                &raw const (*__map_const_iterator::arrow(&raw const it)).second
-            }
-        } else if *key == *KeyValue::key(&raw const (*tree).key_value) {
-            KeyValue::value(&raw const (*tree).key_value)
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.second.p() }
+        } else if *key == *tree.key_value.key() {
+            tree.key_value.value()
         } else {
-            &raw const (*this).def_value
+            self.def_value.p()
         }
     }
 }
 
-impl<Value: Copy> PersistentMap<pair<*mut Node, usize>, Value> {
+impl<Value: Copy> PersistentMap<pair<Ptr<Node>, usize>, Value> {
     #[inline]
-    pub unsafe fn get(this: *const Self, key: *const pair<*mut Node, usize>) -> *const Value {
-        let key_hash = <HashValue<pair<*mut Node, usize>, Value>>::new(
-            rt::zeroed!(hash<pair<*mut Node, usize>>).call_4::<*mut Node, usize>(key),
+    pub unsafe fn get(&self, key: Ptr<pair<Ptr<Node>, usize>>) -> Ptr<Value> {
+        let key_hash = <HashValue<pair<Ptr<Node>, usize>, Value>>::new(
+            rt::zeroed!(hash<pair<Ptr<Node>, usize>>).call_4::<Ptr<Node>, usize>(key),
         );
-        let tree = Self::find_hash(this, key_hash);
-        Self::get_focused_value(this, tree, key)
+        let tree = self.find_hash(key_hash);
+        self.get_focused_value(tree, key)
+    }
+
+    pub unsafe fn modify(&self, mut key: pair<Ptr<Node>, usize>, f: impl Fn(Ptr<Value>) + Copy)
+    where
+        unique_ptr_2<
+            __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+            __tree_node_destructor<
+                ZoneAllocator<
+                    __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+                >,
+            >,
+        >: rt::Destroy,
+        may_be_unequal<Value>: Call<Value>,
+        __tree_2<
+            __value_type<pair<Ptr<Node>, usize>, Value>,
+            __map_value_compare<
+                pair<Ptr<Node>, usize>,
+                pair<pair<Ptr<Node>, usize>, Value>,
+                less<pair<Ptr<Node>, usize>>,
+            >,
+            ZoneAllocator<pair<pair<Ptr<Node>, usize>, Value>>,
+            ZoneAllocator<
+                __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+            >,
+        >: CopyConstructTree<
+                __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+            > + FindEqualAstRawString<pair<pair<Ptr<Node>, usize>, Value>>,
+        pair<pair<Ptr<Node>, usize>, Value>: New<pair<Ptr<Node>, usize>, Ptr<Value>, Ptr<pair<Ptr<Node>, usize>>, Ptr<Value>>
+            + New<pair<Ptr<Node>, usize>, Ptr<Value>, pair<Ptr<Node>, usize>, Value>,
+    {
+        let key_hash = <HashValue<pair<Ptr<Node>, usize>, Value>>::new(
+            rt::zeroed!(hash<pair<Ptr<Node>, usize>>).call_4::<Ptr<Node>, usize>(key.p()),
+        );
+        rt::local!(path, array<Ptr<FocusedTree<pair<Ptr<Node>, usize>, Value>>, 32>);
+        let mut length: i32 = 0;
+        let old = self.find_hash_with_path(key_hash, path, length.p());
+        let mut more: Ptr<ZoneMap<pair<Ptr<Node>, usize>, Value, less<pair<Ptr<Node>, usize>>>> = Ptr::null();
+        let old_value = self.get_focused_value(old, key.p());
+        let mut new_value = *old_value;
+        f(new_value.p());
+        if !<may_be_unequal<Value> as Call<Value>>::call(
+            &Ptr::to(&mut rt::zeroed::<may_be_unequal<Value>>()),
+            old_value,
+            new_value.p(),
+        ) {
+            return;
+        }
+        if !old.is_null() && !(old.more.is_null() && eq_node(*old.key_value.key(), key)) {
+            more = self.zone.make_zone_map::<pair<Ptr<Node>, usize>, Value, less<pair<Ptr<Node>, usize>>>(self.zone);
+            if !old.more.is_null() {
+                more.assign(old.more);
+            } else {
+                MapPairZoneAllocator::<
+                    pair<Ptr<Node>, usize>,
+                    Value,
+                    less<pair<Ptr<Node>, usize>>,
+                    __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+                >::erase_value(&more, old.key_value.key());
+                MapPairZoneAllocator::<
+                    pair<Ptr<Node>, usize>,
+                    Value,
+                    less<pair<Ptr<Node>, usize>>,
+                    __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+                >::emplace_2(&more, old.key_value.key(), old.key_value.value());
+            }
+            MapPairZoneAllocator::<
+                pair<Ptr<Node>, usize>,
+                Value,
+                less<pair<Ptr<Node>, usize>>,
+                __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+            >::erase_value(&more, key.p());
+            MapPairZoneAllocator::<
+                pair<Ptr<Node>, usize>,
+                Value,
+                less<pair<Ptr<Node>, usize>>,
+                __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+            >::emplace_ref_2(&more, key.p(), new_value.p());
+        }
+        let size: usize = size_of::<FocusedTree<pair<Ptr<Node>, usize>, Value>>().wrapping_add(
+            (length.wrapping_sub(1).max(0) as usize)
+                .wrapping_mul(size_of::<Ptr<FocusedTree<pair<Ptr<Node>, usize>, Value>>>()),
+        );
+        let tree = rt::new_at(
+            self.zone.allocate(size).cast::<FocusedTree<pair<Ptr<Node>, usize>, Value>>(),
+            FocusedTree::<
+                pair<Ptr<Node>, usize>,
+                Value,
+                hash<pair<Ptr<Node>, usize>>,
+                ZoneMap<pair<Ptr<Node>, usize>, Value, less<pair<Ptr<Node>, usize>>>,
+            > {
+                key_value: <KeyValue<pair<Ptr<Node>, usize>, Value>>::new::<Ptr<Value>>(key, new_value.p()),
+                length: length as i8,
+                key_hash,
+                more,
+                path_array: [Ptr::null(); 1],
+                _of: PhantomData,
+            },
+        );
+        let mut i: i32 = 0;
+        while i < length {
+            *tree.path_mut(i).m() = *path.index_mut(i as usize);
+            i += 1;
+        }
+        *self.m() = Self::with_tree(tree, self.zone, self.def_value);
     }
 
     pub unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<pair<*mut Node, usize>, Value>,
-        key: *const pair<*mut Node, usize>,
-    ) -> *const Value {
+        &self,
+        tree: Ptr<FocusedTree<pair<Ptr<Node>, usize>, Value>>,
+        key: Ptr<pair<Ptr<Node>, usize>>,
+    ) -> Ptr<Value> {
         if tree.is_null() {
-            return &raw const (*this).def_value;
+            return self.def_value.p();
         }
-        if !(*tree).more.is_null() {
-            let it = MapPairZoneAllocator::<
-                pair<*mut Node, usize>,
-                Value,
-                less<pair<*mut Node, usize>>,
-                __tree_node<__value_type<pair<*mut Node, usize>, Value>, pair<pair<*mut Node, usize>, Value>>,
-            >::find::<(), ()>(
-                (*tree).more
-                    as *const MapPairZoneAllocator<
-                        pair<*mut Node, usize>,
-                        Value,
-                        less<pair<*mut Node, usize>>,
-                        __tree_node<__value_type<pair<*mut Node, usize>, Value>, pair<pair<*mut Node, usize>, Value>>,
-                    >,
-                key,
-            );
-            if eq_tree_const_iterator(
-                it,
-                MapPairZoneAllocator::end(
-                    (*tree).more
-                        as *const MapPairZoneAllocator<
-                            pair<*mut Node, usize>,
-                            Value,
-                            less<pair<*mut Node, usize>>,
-                            __tree_node<
-                                __value_type<pair<*mut Node, usize>, Value>,
-                                pair<pair<*mut Node, usize>, Value>,
-                            >,
-                        >,
-                ),
-            ) {
-                &raw const (*this).def_value
-            } else {
-                &raw const (*__map_const_iterator::arrow(&raw const it)).second
-            }
-        } else if eq_node(*key, *KeyValue::key(&raw const (*tree).key_value)) {
-            KeyValue::value(&raw const (*tree).key_value)
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.arrow().second.p() }
+        } else if eq_node(*key, *tree.key_value.key()) {
+            tree.key_value.value()
         } else {
-            &raw const (*this).def_value
+            self.def_value.p()
         }
     }
 }
 
 impl<Key: Copy, Value: Copy> PersistentMap<Key, Value> {
     #[inline]
-    pub unsafe fn get_2(this: *const Self, key: *const Key) -> *const Value
+    pub unsafe fn get_2(&self, key: Ptr<Key>) -> Ptr<Value>
     where
         Key: HashValueWithId,
         Self: GetFocusedValue<Key, Value>,
     {
         let key_hash = <HashValue<Key, Value>>::new(rt::zeroed::<hash<Key>>().call(*key));
-        let tree = Self::find_hash(this, key_hash);
-        <Self as GetFocusedValue<Key, Value>>::get_focused_value(this, tree, key)
+        let tree = self.find_hash(key_hash);
+        <Self as GetFocusedValue<Key, Value>>::get_focused_value(self, tree, key)
     }
 
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool
     where
-        Self: EqNode,
+        Self: Eq,
     {
-        !<Self as EqNode>::eq(this, other)
+        !<Self as Eq>::eq(self, other)
     }
 
     #[inline]
-    pub unsafe fn begin<T: Copy>(this: *const Self) -> PersistentMapIterator<Key, Value>
+    pub unsafe fn begin<T: Copy>(&self) -> PersistentMapIterator<Key, Value>
     where
-        PersistentMapIterator<Key, Value>: BeginWithTree<Key, Value, ZoneMap<Key, Value, less<Key>>, T>,
+        PersistentMapIterator<Key, Value>: Begin<Key, Value, ZoneMap<Key, Value, less<Key>>, T>,
     {
-        if (*this).tree.is_null() {
-            return Self::end(this);
+        if self.tree.is_null() {
+            return self.end();
         }
-        <PersistentMapIterator<Key, Value> as BeginWithTree<Key, Value, ZoneMap<Key, Value, less<Key>>, T>>::begin(
-            (*this).tree,
-            (*this).def_value,
+        <PersistentMapIterator<Key, Value> as Begin<Key, Value, ZoneMap<Key, Value, less<Key>>, T>>::begin(
+            self.tree,
+            self.def_value,
         )
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> PersistentMapIterator<Key, Value> {
-        PersistentMapIterator::end((*this).def_value)
+    pub unsafe fn end(&self) -> PersistentMapIterator<Key, Value> { PersistentMapIterator::end(self.def_value) }
+
+    /// Calls {f} with each key that has different values in the two maps and with
+    /// both values, in the order of the hash values. {f} returns whether to go on.
+    /// Returns false if it was stopped by {f}.
+    #[inline]
+    // DCHECK(!(def_value != other.def_value));
+    pub unsafe fn for_each_difference<T: Copy, U: Copy>(
+        &self,
+        other: Ptr<Self>,
+        f: impl Fn(T, Ptr<U>, Ptr<U>) -> bool + Copy,
+    ) -> bool
+    where
+        Self: ForEachDifference<Key, Value, T, U>,
+    {
+        <Self as ForEachDifference<Key, Value, T, U>>::for_each_difference(self, self.tree, other.tree, 0, f)
     }
 
     #[inline]
-    pub unsafe fn zip(this: *const Self, other: *const Self) -> ZipIterable<Key, Value> {
-        ZipIterable::<Key, Value, hash<Key>, PersistentMap<Key, Value>> { a: *this, b: *other, _of: PhantomData }
-    }
+    pub unsafe fn new(zone: Ptr<Zone>, def_value: Value) -> Self { Self::with_tree(Ptr::null(), zone, def_value) }
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, def_value: Value) -> Self { Self::with_tree(ptr::null(), zone, def_value) }
-
-    #[inline]
-    pub unsafe fn with_tree(tree: *const FocusedTree<Key, Value>, zone: *mut Zone, def_value: Value) -> Self {
+    pub unsafe fn with_tree(tree: Ptr<FocusedTree<Key, Value>>, zone: Ptr<Zone>, def_value: Value) -> Self {
         Self { tree, def_value, zone }
     }
 
     /// Add or overwrite an existing key-value pair.
-    pub unsafe fn set(this: *mut Self, key: Key, mut new_value: Value)
+    pub unsafe fn set(&self, key: Key, mut new_value: Value)
     where
         Self: Modify<Key, Value>,
     {
-        let new_value = &raw mut new_value;
-        <Self as Modify<Key, Value>>::modify(this, key, move |value: *mut Value| {
-            *value = *new_value;
-        });
-    }
-
-    pub unsafe fn set_2(this: *mut Self, key: Key, mut new_value: Value)
-    where
-        Self: ModifyNode<Key, Value>,
-        Value: AssignMove,
-    {
-        let new_value = &raw mut new_value;
-        <Self as ModifyNode<Key, Value>>::modify(this, key, move |value: *mut Value| {
-            <Value as AssignMove>::assign_move(value, new_value);
+        <Self as Modify<Key, Value>>::modify(self, key, {
+            let new_value = new_value.p();
+            move |value: Ptr<Value>| {
+                *value.m() = *new_value;
+            }
         });
     }
 
     /// Find the {FocusedTree} that contains a key-value pair with key hash {hash}.
-    pub unsafe fn find_hash(this: *const Self, hash: HashValue<Key, Value>) -> *const FocusedTree<Key, Value> {
-        let mut tree = (*this).tree;
+    pub unsafe fn find_hash(&self, hash: HashValue<Key, Value>) -> Ptr<FocusedTree<Key, Value>> {
+        let mut tree = self.tree;
         let mut level_: i32 = 0;
-        while !tree.is_null() && hash.ne((*tree).key_hash) {
-            while matches!(hash.bitxor((*tree).key_hash).index(level_), PersistentMapBit::Left) {
+        while !tree.is_null() && hash.ne(tree.key_hash) {
+            while matches!(hash.bitxor(tree.key_hash).index(level_), PersistentMapBit::Left) {
                 level_ = level_.wrapping_add(1);
             }
-            tree = if level_ < (*tree).length as i32 { FocusedTree::path(tree, level_) } else { ptr::null() };
+            tree = if level_ < tree.length as i32 { tree.path(level_) } else { Ptr::null() };
             level_ = level_.wrapping_add(1);
         }
         tree
@@ -495,31 +528,31 @@ impl<Key: Copy, Value: Copy> PersistentMap<Key, Value> {
     /// with a matching hash prefix. Note that {length} is the length of the found
     /// path and may be less than the length of the found {FocusedTree}.
     pub unsafe fn find_hash_with_path(
-        this: *const Self,
+        &self,
         hash: HashValue<Key, Value>,
-        path: *mut array<*const FocusedTree<Key, Value>, 32>,
-        length: *mut i32,
-    ) -> *const FocusedTree<Key, Value> {
-        let mut tree = (*this).tree;
+        path: Ptr<array<Ptr<FocusedTree<Key, Value>>, 32>>,
+        length: Ptr<i32>,
+    ) -> Ptr<FocusedTree<Key, Value>> {
+        let mut tree = self.tree;
         let mut level_: i32 = 0;
-        while !tree.is_null() && hash.ne((*tree).key_hash) {
-            let map_length = (*tree).length as i32;
-            while matches!(hash.bitxor((*tree).key_hash).index(level_), PersistentMapBit::Left) {
-                *array::index_mut(path, level_ as usize) =
-                    if level_ < map_length { FocusedTree::path(tree, level_) } else { ptr::null() };
+        while !tree.is_null() && hash.ne(tree.key_hash) {
+            let map_length = tree.length as i32;
+            while matches!(hash.bitxor(tree.key_hash).index(level_), PersistentMapBit::Left) {
+                *path.index_mut(level_ as usize).m() =
+                    if level_ < map_length { tree.path(level_) } else { Ptr::null() };
                 level_ = level_.wrapping_add(1);
             }
-            *array::index_mut(path, level_ as usize) = tree;
-            tree = if level_ < (*tree).length as i32 { FocusedTree::path(tree, level_) } else { ptr::null() };
+            *path.index_mut(level_ as usize).m() = tree;
+            tree = if level_ < tree.length as i32 { tree.path(level_) } else { Ptr::null() };
             level_ = level_.wrapping_add(1);
         }
         if !tree.is_null() {
-            while level_ < (*tree).length as i32 {
-                *array::index_mut(path, level_ as usize) = FocusedTree::path(tree, level_);
+            while level_ < tree.length as i32 {
+                *path.index_mut(level_ as usize).m() = tree.path(level_);
                 level_ += 1;
             }
         }
-        *length = level_;
+        *length.m() = level_;
         tree
     }
 
@@ -527,16 +560,16 @@ impl<Key: Copy, Value: Copy> PersistentMap<Key, Value> {
     /// (bit==kRight) child of the node on the path of {tree} at tree level
     /// {level}.
     pub unsafe fn get_child(
-        tree: *const FocusedTree<Key, Value>,
+        tree: Ptr<FocusedTree<Key, Value>>,
         level_: i32,
         bit: PersistentMapBit,
-    ) -> *const FocusedTree<Key, Value> {
-        if (*tree).key_hash.index(level_) == bit {
+    ) -> Ptr<FocusedTree<Key, Value>> {
+        if tree.key_hash.index(level_) == bit {
             tree
-        } else if level_ < (*tree).length as i32 {
-            FocusedTree::path(tree, level_)
+        } else if level_ < tree.length as i32 {
+            tree.path(level_)
         } else {
-            ptr::null()
+            Ptr::null()
         }
     }
 
@@ -544,24 +577,23 @@ impl<Key: Copy, Value: Copy> PersistentMap<Key, Value> {
     /// {level} on the path of {start}. Output the level of the leaf to {level} and
     /// the path to {path}.
     pub unsafe fn find_leftmost(
-        start: *const FocusedTree<Key, Value>,
-        level_: *mut i32,
-        path: *mut array<*const FocusedTree<Key, Value>, 32>,
-    ) -> *const FocusedTree<Key, Value> {
+        start: Ptr<FocusedTree<Key, Value>>,
+        level_: Ptr<i32>,
+        path: Ptr<array<Ptr<FocusedTree<Key, Value>>, 32>>,
+    ) -> Ptr<FocusedTree<Key, Value>> {
         let mut current = start;
-        while *level_ < (*current).length as i32 {
+        while *level_ < current.length as i32 {
             let left_child = Self::get_child(current, *level_, PersistentMapBit::Left);
             if !left_child.is_null() {
-                *array::index_mut(path, *level_ as usize) = Self::get_child(current, *level_, PersistentMapBit::Right);
+                *path.index_mut(*level_ as usize).m() = Self::get_child(current, *level_, PersistentMapBit::Right);
                 current = left_child;
-                *level_ = (*level_).wrapping_add(1);
+                *level_.m() = (*level_).wrapping_add(1);
             } else {
                 let right_child = Self::get_child(current, *level_, PersistentMapBit::Right);
                 if !right_child.is_null() {
-                    *array::index_mut(path, *level_ as usize) =
-                        Self::get_child(current, *level_, PersistentMapBit::Left);
+                    *path.index_mut(*level_ as usize).m() = Self::get_child(current, *level_, PersistentMapBit::Left);
                     current = right_child;
-                    *level_ = (*level_).wrapping_add(1);
+                    *level_.m() = (*level_).wrapping_add(1);
                 } else {
                     unreachable!();
                 }
@@ -571,442 +603,358 @@ impl<Key: Copy, Value: Copy> PersistentMap<Key, Value> {
     }
 }
 
-impl<Value: Copy> PersistentMap<*mut Node, Value> {
+impl<Value: Copy> PersistentMap<Ptr<Node>, Value> {
     #[inline]
-    pub unsafe fn get(this: *const Self, key: *const *mut Node) -> *const Value {
-        let key_hash = <HashValue<*mut Node, Value>>::new(rt::zeroed!(hash<*mut Node>).call_3::<Node>(*key));
-        let tree = Self::find_hash(this, key_hash);
-        Self::get_focused_value(this, tree, key)
+    pub unsafe fn get(&self, key: Ptr<Ptr<Node>>) -> Ptr<Value> {
+        let key_hash = <HashValue<Ptr<Node>, Value>>::new(rt::zeroed!(hash<Ptr<Node>>).call_2(*key));
+        let tree = self.find_hash(key_hash);
+        self.get_focused_value(tree, key)
     }
 
-    #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool
+    pub unsafe fn modify(&self, mut key: Ptr<Node>, f: impl Fn(Ptr<Value>) + Copy)
     where
-        Value: Ne,
-        PersistentMapIterator<*mut Node, Value>: Deref<*mut Node, Value>
-            + BeginWithTree<*mut Node, Value, ZoneMap<*mut Node, Value, less<*mut Node>>, ()>
-            + Inc<()>,
+        unique_ptr_2<
+            __tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>,
+            __tree_node_destructor<ZoneAllocator<__tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>>>,
+        >: rt::Destroy,
+        may_be_unequal<Value>: CallFieldInfo<Value>,
+        __tree_2<
+            __value_type<Ptr<Node>, Value>,
+            __map_value_compare<Ptr<Node>, pair<Ptr<Node>, Value>, less<Ptr<Node>>>,
+            ZoneAllocator<pair<Ptr<Node>, Value>>,
+            ZoneAllocator<__tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>>,
+        >: CopyConstructTree<__tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>>,
+        pair<Ptr<Node>, Value>:
+            New<Ptr<Node>, Value, Ptr<Ptr<Node>>, Ptr<Value>> + New<Ptr<Node>, Value, Ptr<Node>, Value>,
     {
-        if (*this).tree == (*other).tree {
-            return true;
-        }
-        if <Value as Ne>::ne((*this).def_value, (*other).def_value) {
-            return false;
-        }
-        let mut range = Self::zip(this, other);
-        let mut begin = ZipIterable::begin::<
-            __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-            ZoneMap<*mut Node, Value, less<*mut Node>>,
-            (),
-        >(&raw mut range);
-        let end = ZipIterable::end::<
-            __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-            ZoneMap<*mut Node, Value, less<*mut Node>>,
-        >(&raw mut range);
-        while double_iterator::ne(&raw mut begin, &raw const end) {
-            let mut triple = <double_iterator<*mut Node, Value>>::deref_2(&raw mut begin);
-            if <Value as Ne>::ne(*get_mut_1(&raw mut triple), *get_mut_2_2(&raw mut triple)) {
-                return false;
-            }
-            <double_iterator<*mut Node, Value>>::inc::<()>(&raw mut begin);
-        }
-        true
-    }
-
-    pub unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<*mut Node, Value>,
-        key: *const *mut Node,
-    ) -> *const Value {
-        if tree.is_null() {
-            return &raw const (*this).def_value;
-        }
-        if !(*tree).more.is_null() {
-            let it = MapPairZoneAllocator::<
-                *mut Node,
-                Value,
-                less<*mut Node>,
-                __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-            >::find::<
-                __map_value_compare<*mut Node, pair<*mut Node, Value>, LessVoid>,
-                LazySynthThreeWayComparatorMapValueCompare<
-                    __map_value_compare<*mut Node, pair<*mut Node, Value>, LessVoid>,
-                    *mut Node,
-                    pair<*mut Node, Value>,
-                    __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
-                >,
-            >(
-                (*tree).more
-                    as *const MapPairZoneAllocator<
-                        *mut Node,
-                        Value,
-                        less<*mut Node>,
-                        __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-                    >,
-                key,
-            );
-            if eq_tree_const_iterator(
-                it,
-                MapPairZoneAllocator::end(
-                    (*tree).more
-                        as *const MapPairZoneAllocator<
-                            *mut Node,
-                            Value,
-                            less<*mut Node>,
-                            __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-                        >,
-                ),
-            ) {
-                &raw const (*this).def_value
-            } else {
-                &raw const (*__map_const_iterator::arrow(&raw const it)).second
-            }
-        } else if *key == *KeyValue::key(&raw const (*tree).key_value) {
-            KeyValue::value(&raw const (*tree).key_value)
-        } else {
-            &raw const (*this).def_value
-        }
-    }
-}
-
-impl PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> {
-    #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        if (*this).tree == (*other).tree {
-            return true;
-        }
-        if PersistentMap::ne(&raw const (*this).def_value, &raw const (*other).def_value) {
-            return false;
-        }
-        let mut range = Self::zip(this, other);
-        let mut begin = ZipIterable::begin::<
-            TreeNodeNodePersistentMapU32,
-            ZoneMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-        >(&raw mut range);
-        let end = ZipIterable::end::<
-            TreeNodeNodePersistentMapU32,
-            ZoneMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-        >(&raw mut range);
-        while double_iterator::ne(&raw mut begin, &raw const end) {
-            let mut triple = double_iterator::deref(&raw mut begin);
-            if PersistentMap::ne(
-                get_mut_2::<1, _, _, _, 8>(&raw mut triple),
-                get_mut_2::<2, _, _, _, 40>(&raw mut triple),
-            ) {
-                return false;
-            }
-            <double_iterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
-                PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            >(&raw mut begin);
-        }
-        true
-    }
-
-    pub unsafe fn modify(
-        this: *mut Self,
-        mut key: u32,
-        f: impl Fn(*mut PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>) + Copy,
-    ) {
-        let key_hash = <HashValue<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::new(
-            rt::zeroed!(hash<u32>).call(key),
-        );
-        rt::local!(path, array_32_4);
+        let key_hash = <HashValue<Ptr<Node>, Value>>::new(rt::zeroed!(hash<Ptr<Node>>).call_2(key));
+        rt::local!(path, array<Ptr<FocusedTree<Ptr<Node>, Value>>, 32>);
         let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
+        let old = self.find_hash_with_path(key_hash, path, length.p());
+        let mut more: Ptr<ZoneMap<Ptr<Node>, Value, less<Ptr<Node>>>> = Ptr::null();
+        let old_value = self.get_focused_value(old, key.p());
         let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !MayBeUnequalPersistentMap::call(
-            &mut rt::zeroed!(MayBeUnequalPersistentMap<PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>),
-            old_value,
-            &raw const new_value,
+        f(new_value.p());
+        if !<may_be_unequal<Value> as CallFieldInfo<Value>>::call(
+            &Ptr::to(&mut rt::zeroed::<may_be_unequal<Value>>()),
+            *old_value,
+            new_value,
         ) {
             return;
         }
-        if !old.is_null() && !((*old).more.is_null() && *KeyValue::key(&raw const (*old).key_value) == key) {
-            more = Zone::make_zone::<ZoneMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>(
-                (*this).zone,
-                (*this).zone,
-            );
-            if !(*old).more.is_null() {
-                ZoneMap::assign(more, (*old).more);
+        if !old.is_null() && !(old.more.is_null() && *old.key_value.key() == key) {
+            more = self.zone.make_zone_map::<Ptr<Node>, Value, less<Ptr<Node>>>(self.zone);
+            if !old.more.is_null() {
+                more.assign(old.more);
             } else {
-                MapNodePersistentMapU32::erase_value::<(), ()>(
-                    more as *mut MapNodePersistentMapU32,
-                    KeyValue::key(&raw const (*old).key_value),
-                );
-                MapNodePersistentMapU32::emplace_3::<(), ()>(
-                    more as *mut MapNodePersistentMapU32,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
+                more.erase_value(old.key_value.key());
+                more.emplace_3(old.key_value.key(), old.key_value.value());
             }
-            MapNodePersistentMapU32::erase_value::<(), ()>(more as *mut MapNodePersistentMapU32, &raw const key);
-            MapNodePersistentMapU32::emplace_ref::<*mut PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>, (), ()>(
-                more as *mut MapNodePersistentMapU32,
-                &raw mut key,
-                &raw mut new_value,
-            );
+            more.erase_value(key.p());
+            more.emplace_ref(key.p(), new_value.p());
         }
-        let size: usize = size_of::<FocusedTree<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>()
-            .wrapping_add((length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<
-                *const FocusedTree<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            >()));
+        let size: usize = size_of::<FocusedTree<Ptr<Node>, Value>>().wrapping_add(
+            (length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<Ptr<FocusedTree<Ptr<Node>, Value>>>()),
+        );
         let tree = rt::new_at(
-            Zone::allocate((*this).zone, size)
-                as *mut FocusedTree<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            FocusedTree::<
-                u32,
-                PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>,
-                hash<u32>,
-                ZoneMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            > {
-                key_value: KeyValue::new_2(key, &raw mut new_value),
+            self.zone.allocate(size).cast::<FocusedTree<Ptr<Node>, Value>>(),
+            FocusedTree::<Ptr<Node>, Value, hash<Ptr<Node>>, ZoneMap<Ptr<Node>, Value, less<Ptr<Node>>>> {
+                key_value: <KeyValue<Ptr<Node>, Value>>::new::<Value>(key, new_value),
                 length: length as i8,
                 key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
+                more,
+                path_array: [Ptr::null(); 1],
                 _of: PhantomData,
             },
         );
         let mut i: i32 = 0;
         while i < length {
-            *FocusedTree::path_mut(tree, i) = *array_32_4::index_mut(path, i as usize);
+            *tree.path_mut(i).m() = *path.index_mut(i as usize);
             i += 1;
         }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
+        *self.m() = Self::with_tree(tree, self.zone, self.def_value);
     }
 
     pub unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-        key: *const u32,
-    ) -> *const PersistentMap<*mut Node, CsaLoadEliminationFieldInfo> {
+        &self,
+        tree: Ptr<FocusedTree<Ptr<Node>, Value>>,
+        key: Ptr<Ptr<Node>>,
+    ) -> Ptr<Value> {
         if tree.is_null() {
-            return &raw const (*this).def_value;
+            return self.def_value.p();
         }
-        if !(*tree).more.is_null() {
-            let it = MapNodePersistentMapU32::find::<(), ()>((*tree).more as *const MapNodePersistentMapU32, key);
-            if eq_tree_const_iterator(it, MapNodePersistentMapU32::end((*tree).more as *const MapNodePersistentMapU32))
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.arrow().second.p() }
+        } else if *key == *tree.key_value.key() {
+            tree.key_value.value()
+        } else {
+            self.def_value.p()
+        }
+    }
+}
+
+impl<Key: Copy, T: Copy> PersistentMap<Key, PersistentMap<Ptr<Node>, T>> {
+    #[inline]
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool
+    where
+        PersistentMap<Ptr<Node>, T>: Eq,
+        Self: GetFocusedValue<Key, PersistentMap<Ptr<Node>, T>>,
+    {
+        if self.tree == other.tree {
+            return true;
+        }
+        if self.def_value.ne(other.def_value.p()) {
+            return false;
+        }
+        self.for_each_difference::<Ptr<Key>, PersistentMap<Ptr<Node>, T>>(
+            other,
+            |_: Ptr<Key>, _: Ptr<PersistentMap<Ptr<Node>, T>>, _: Ptr<PersistentMap<Ptr<Node>, T>>| -> bool { false },
+        )
+    }
+
+    /// {ForEachDifference} for the nodes at tree level {level} on the paths of {a}
+    /// and {b}. {nullptr} stands for an empty tree.
+    pub unsafe fn for_each_difference_focused_tree(
+        &self,
+        a: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>>>,
+        b: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>>>,
+        level_: i32,
+        f: impl Fn(Ptr<Key>, Ptr<PersistentMap<Ptr<Node>, T>>, Ptr<PersistentMap<Ptr<Node>, T>>) -> bool + Copy,
+    ) -> bool
+    where
+        Self: GetFocusedValue<Key, PersistentMap<Ptr<Node>, T>>,
+        PersistentMap<Ptr<Node>, T>: Eq,
+    {
+        if a == b {
+            return true;
+        }
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
             {
-                &raw const (*this).def_value
-            } else {
-                &raw const (*__map_const_iterator::arrow(&raw const it)).second
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
             }
-        } else if *key == *KeyValue::key(&raw const (*tree).key_value) {
-            KeyValue::value(&raw const (*tree).key_value)
-        } else {
-            &raw const (*this).def_value
+            return true;
         }
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value = ForEachDifferenceClosure::<
+            Key,
+            PersistentMap<Ptr<Node>, T>,
+            hash<Key>,
+            PersistentMap<Key, PersistentMap<Ptr<Node>, T>>,
+        > {
+            this_: self.p(),
+            _of: PhantomData,
+        };
+        for_each_value.call(a, move |key: Ptr<Key>, value_a: Ptr<PersistentMap<Ptr<Node>, T>>| -> bool {
+            let value_b = <Self as GetFocusedValue<Key, PersistentMap<Ptr<Node>, T>>>::get_focused_value(self, b, key);
+            !(*value_a).ne(value_b) || f(key, value_a, value_b)
+        }) && for_each_value.call(b, move |key: Ptr<Key>, value_b: Ptr<PersistentMap<Ptr<Node>, T>>| -> bool {
+            // The keys with a value in {a} had their turn above.
+            let value_a = <Self as GetFocusedValue<Key, PersistentMap<Ptr<Node>, T>>>::get_focused_value(self, a, key);
+            (*value_a).ne(self.def_value.p()) || f(key, value_a, value_b)
+        })
     }
 }
 
-impl PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> {
+impl PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo> {
     #[inline]
-    pub unsafe fn eq_node(this: *const Self, other: *const Self) -> bool {
-        if (*this).tree == (*other).tree {
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        if self.tree == other.tree {
             return true;
         }
-        if PersistentMap::ne(&raw const (*this).def_value, &raw const (*other).def_value) {
+        if self.def_value.ne(other.def_value) {
             return false;
         }
-        let mut range = Self::zip(this, other);
-        let mut begin = ZipIterable::begin::<
-            TreeNodeNodePersistentMapNodeFieldInfo,
-            ZoneMapNodeFieldInfo,
-            PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-        >(&raw mut range);
-        let end = ZipIterable::end::<TreeNodeNodePersistentMapNodeFieldInfo, ZoneMapNodeFieldInfo>(&raw mut range);
-        while double_iterator::ne(&raw mut begin, &raw const end) {
-            let mut triple = double_iterator::deref(&raw mut begin);
-            if PersistentMap::ne(get_mut_1_2(&raw mut triple), get_mut_2::<2, _, _, _, 40>(&raw mut triple)) {
-                return false;
-            }
-            <double_iterator<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::inc::<
-                PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            >(&raw mut begin);
-        }
-        true
+        self.for_each_difference::<Ptr<Ptr<Node>>, CsaLoadEliminationFieldInfo>(
+            other,
+            |_: Ptr<Ptr<Node>>, _: Ptr<CsaLoadEliminationFieldInfo>, _: Ptr<CsaLoadEliminationFieldInfo>| -> bool {
+                false
+            },
+        )
     }
 
-    pub unsafe fn modify(
-        this: *mut Self,
-        mut key: *mut Node,
-        f: impl Fn(*mut PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>) + Copy,
-    ) {
-        let key_hash = <HashValue<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>::new(
-            rt::zeroed!(hash<*mut Node>).call_3::<Node>(key),
-        );
-        rt::local!(path, array_32_5);
-        let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMapNodeFieldInfo = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
-        let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !MayBeUnequalPersistentMap::call(
-            &mut rt::zeroed!(MayBeUnequalPersistentMap<PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>),
-            old_value,
-            &raw const new_value,
-        ) {
-            return;
-        }
-        if !old.is_null() && !((*old).more.is_null() && *KeyValue::key(&raw const (*old).key_value) == key) {
-            more = Zone::make_zone::<ZoneMapNodeFieldInfo>((*this).zone, (*this).zone);
-            if !(*old).more.is_null() {
-                ZoneMapNodeFieldInfo::assign(more, (*old).more);
-            } else {
-                MapNodePersistentMapNodeFieldInfo::erase_value::<
-                    MapValueCompareNodePersistentMapVoidNode,
-                    LazySynthThreeWayComparatorNodePersistentMapNode,
-                >(
-                    more as *mut MapNodePersistentMapNodeFieldInfo, KeyValue::key(&raw const (*old).key_value)
-                );
-                MapNodePersistentMapNodeFieldInfo::emplace_3::<
-                    MapValueCompareNodePersistentMapVoidNode,
-                    LazySynthThreeWayComparatorNodePersistentMapNode,
-                >(
-                    more as *mut MapNodePersistentMapNodeFieldInfo,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
+    pub unsafe fn set_2(&self, key: Ptr<Node>, mut new_value: CsaLoadEliminationFieldInfo) {
+        self.modify(key, {
+            let new_value = new_value.p();
+            move |value: Ptr<CsaLoadEliminationFieldInfo>| {
+                value.assign_move(new_value);
             }
-            MapNodePersistentMapNodeFieldInfo::erase_value::<
-                MapValueCompareNodePersistentMapVoidNode,
-                LazySynthThreeWayComparatorNodePersistentMapNode,
-            >(more as *mut MapNodePersistentMapNodeFieldInfo, &raw const key);
-            MapNodePersistentMapNodeFieldInfo::emplace_ref::<
-                *mut PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>,
-                MapValueCompareNodePersistentMapVoidNode,
-                LazySynthThreeWayComparatorNodePersistentMapNode,
-            >(more as *mut MapNodePersistentMapNodeFieldInfo, &raw mut key, &raw mut new_value);
+        });
+    }
+
+    pub unsafe fn for_each_difference_focused_tree(
+        &self,
+        a: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>,
+        b: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>,
+        level_: i32,
+        f: impl Fn(Ptr<Ptr<Node>>, Ptr<CsaLoadEliminationFieldInfo>, Ptr<CsaLoadEliminationFieldInfo>) -> bool + Copy,
+    ) -> bool {
+        if a == b {
+            return true;
         }
-        let size: usize = size_of::<FocusedTree<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>>()
-            .wrapping_add((length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<
-                *const FocusedTree<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            >()));
-        let tree = rt::new_at(
-            Zone::allocate((*this).zone, size)
-                as *mut FocusedTree<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>,
-            FocusedTree::<
-                *mut Node,
-                PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>,
-                hash<*mut Node>,
-                ZoneMapNodeFieldInfo,
-            > {
-                key_value: KeyValue::new_2(key, &raw mut new_value),
-                length: length as i8,
-                key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
-                _of: PhantomData,
-            },
-        );
-        let mut i: i32 = 0;
-        while i < length {
-            *FocusedTree::path_mut(tree, i) = *array_32_5::index_mut(path, i as usize);
-            i += 1;
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
+            {
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value = ForEachDifferenceClosure::<
+            Ptr<Node>,
+            CsaLoadEliminationFieldInfo,
+            hash<Ptr<Node>>,
+            PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>,
+        > {
+            this_: self.p(),
+            _of: PhantomData,
+        };
+        for_each_value.call(a, move |key: Ptr<Ptr<Node>>, value_a: Ptr<CsaLoadEliminationFieldInfo>| -> bool {
+            let value_b = self.get_focused_value(b, key);
+            !(*value_a).ne(*value_b) || f(key, value_a, value_b)
+        }) && for_each_value.call(b, move |key: Ptr<Ptr<Node>>, value_b: Ptr<CsaLoadEliminationFieldInfo>| -> bool {
+            // The keys with a value in {a} had their turn above.
+            let value_a = self.get_focused_value(a, key);
+            (*value_a).ne(self.def_value) || f(key, value_a, value_b)
+        })
     }
 }
 
 impl PersistentMapNode {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        if (*this).tree == (*other).tree {
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        if self.tree == other.tree {
             return true;
         }
-        if PersistentMap::ne(&raw const (*this).def_value, &raw const (*other).def_value) {
+        if self.def_value.ne(other.def_value.p()) {
             return false;
         }
-        let mut range = Self::zip(this, other);
-        let mut begin = ZipIterableNode::begin::<
-            TreeNodeNodePersistentMapNodeFieldOrElementValue,
-            ZoneMapNodeFieldOrElementValue,
-            (),
-        >(&raw mut range);
-        let end = ZipIterableNode::end::<
-            TreeNodeNodePersistentMapNodeFieldOrElementValue,
-            ZoneMapNodeFieldOrElementValue,
-        >(&raw mut range);
-        while DoubleIteratorNode::ne(&raw mut begin, &raw const end) {
-            let mut triple = DoubleIteratorNode::deref(&raw mut begin);
-            if PersistentMap::ne(get_mut_1(&raw mut triple), get_mut_2_2(&raw mut triple)) {
-                return false;
-            }
-            DoubleIteratorNode::inc::<Self>(&raw mut begin);
+        self.for_each_difference(
+            other,
+            |_: Ptr<Ptr<Node>>,
+             _: Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>,
+             _: Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>|
+             -> bool { false },
+        )
+    }
+
+    #[inline]
+    pub unsafe fn begin(&self) -> PersistentMapIteratorNode {
+        if self.tree.is_null() {
+            return self.end();
         }
-        true
+        PersistentMapIteratorNode::begin::<Self>(self.tree, self.def_value)
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> PersistentMapIteratorNode {
-        if (*this).tree.is_null() {
-            return Self::end(this);
-        }
-        PersistentMapIteratorNode::begin::<Self>((*this).tree, (*this).def_value)
+    pub unsafe fn end(&self) -> PersistentMapIteratorNode { PersistentMapIteratorNode::end(self.def_value) }
+
+    #[inline]
+    // DCHECK(!(def_value != other.def_value));
+    pub unsafe fn for_each_difference(
+        &self,
+        other: Ptr<Self>,
+        f: impl Fn(
+            Ptr<Ptr<Node>>,
+            Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>,
+            Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>,
+        ) -> bool
+        + Copy,
+    ) -> bool {
+        self.for_each_difference_focused_tree(self.tree, other.tree, 0, f)
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> PersistentMapIteratorNode {
-        PersistentMapIteratorNode::end((*this).def_value)
-    }
-
-    #[inline]
-    pub unsafe fn zip(this: *const Self, other: *const Self) -> ZipIterableNode {
-        ZipIterableNode { a: *this, b: *other, _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn new(zone: *mut Zone, def_value: PersistentMap<*mut Node, FieldOrElementValue>) -> Self {
-        Self::with_tree(ptr::null(), zone, def_value)
+    pub unsafe fn new(zone: Ptr<Zone>, def_value: PersistentMap<Ptr<Node>, FieldOrElementValue>) -> Self {
+        Self::with_tree(Ptr::null(), zone, def_value)
     }
 
     #[inline]
     pub unsafe fn with_tree(
-        tree: *const FocusedTreeNode,
-        zone: *mut Zone,
-        def_value: PersistentMap<*mut Node, FieldOrElementValue>,
+        tree: Ptr<FocusedTreeNode>,
+        zone: Ptr<Zone>,
+        def_value: PersistentMap<Ptr<Node>, FieldOrElementValue>,
     ) -> Self {
         Self { tree, def_value, zone }
     }
 
-    pub unsafe fn get_child(
-        tree: *const FocusedTreeNode,
-        level_: i32,
-        bit: PersistentMapBit,
-    ) -> *const FocusedTreeNode {
-        if (*tree).key_hash.index(level_) == bit {
-            tree
-        } else if level_ < (*tree).length as i32 {
-            FocusedTreeNode::path(tree, level_)
+    pub unsafe fn get_focused_value(
+        &self,
+        tree: Ptr<FocusedTreeNode>,
+        key: Ptr<Ptr<Node>>,
+    ) -> Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>> {
+        if tree.is_null() {
+            return self.def_value.p();
+        }
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.second.p() }
+        } else if *key == *tree.key_value.key() {
+            tree.key_value.value()
         } else {
-            ptr::null()
+            self.def_value.p()
+        }
+    }
+
+    pub unsafe fn get_child(tree: Ptr<FocusedTreeNode>, level_: i32, bit: PersistentMapBit) -> Ptr<FocusedTreeNode> {
+        if tree.key_hash.index(level_) == bit {
+            tree
+        } else if level_ < tree.length as i32 {
+            tree.path(level_)
+        } else {
+            Ptr::null()
         }
     }
 
     pub unsafe fn find_leftmost(
-        start: *const FocusedTreeNode,
-        level_: *mut i32,
-        path: *mut array<*const FocusedTreeNode, 32>,
-    ) -> *const FocusedTreeNode {
+        start: Ptr<FocusedTreeNode>,
+        level_: Ptr<i32>,
+        path: Ptr<array<Ptr<FocusedTreeNode>, 32>>,
+    ) -> Ptr<FocusedTreeNode> {
         let mut current = start;
-        while *level_ < (*current).length as i32 {
+        while *level_ < current.length as i32 {
             let left_child = Self::get_child(current, *level_, PersistentMapBit::Left);
             if !left_child.is_null() {
-                *array::index_mut(path, *level_ as usize) = Self::get_child(current, *level_, PersistentMapBit::Right);
+                *path.index_mut(*level_ as usize).m() = Self::get_child(current, *level_, PersistentMapBit::Right);
                 current = left_child;
-                *level_ = (*level_).wrapping_add(1);
+                *level_.m() = (*level_).wrapping_add(1);
             } else {
                 let right_child = Self::get_child(current, *level_, PersistentMapBit::Right);
                 if !right_child.is_null() {
-                    *array::index_mut(path, *level_ as usize) =
-                        Self::get_child(current, *level_, PersistentMapBit::Left);
+                    *path.index_mut(*level_ as usize).m() = Self::get_child(current, *level_, PersistentMapBit::Left);
                     current = right_child;
-                    *level_ = (*level_).wrapping_add(1);
+                    *level_.m() = (*level_).wrapping_add(1);
                 } else {
                     unreachable!();
                 }
@@ -1014,116 +962,310 @@ impl PersistentMapNode {
         }
         current
     }
-}
 
-impl PersistentMap<Variable, *mut Node> {
-    #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        if (*this).tree == (*other).tree {
+    pub unsafe fn for_each_difference_focused_tree(
+        &self,
+        a: Ptr<FocusedTreeNode>,
+        b: Ptr<FocusedTreeNode>,
+        level_: i32,
+        f: impl Fn(
+            Ptr<Ptr<Node>>,
+            Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>,
+            Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>,
+        ) -> bool
+        + Copy,
+    ) -> bool {
+        if a == b {
             return true;
         }
-        if (*this).def_value != (*other).def_value {
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
+            {
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value = ForEachDifferenceClosureNode { this_: self.p(), _of: PhantomData };
+        for_each_value.call(
+            a,
+            move |key: Ptr<Ptr<Node>>, value_a: Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>| -> bool {
+                let value_b = self.get_focused_value(b, key);
+                !(*value_a).ne(value_b) || f(key, value_a, value_b)
+            },
+        ) && for_each_value.call(
+            b,
+            move |key: Ptr<Ptr<Node>>, value_b: Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>| -> bool {
+                // The keys with a value in {a} had their turn above.
+                let value_a = self.get_focused_value(a, key);
+                (*value_a).ne(self.def_value.p()) || f(key, value_a, value_b)
+            },
+        )
+    }
+}
+
+impl PersistentMap<Ptr<Node>, FieldOrElementValue> {
+    #[inline]
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        if self.tree == other.tree {
+            return true;
+        }
+        if self.def_value.ne(other.def_value) {
             return false;
         }
-        let mut range = Self::zip(this, other);
-        let mut begin = ZipIterable::begin::<TreeNodeNodeVariable, ZoneMap<Variable, *mut Node, less<Variable>>, ()>(
-            &raw mut range,
-        );
-        let end =
-            ZipIterable::end::<TreeNodeNodeVariable, ZoneMap<Variable, *mut Node, less<Variable>>>(&raw mut range);
-        while double_iterator::ne(&raw mut begin, &raw const end) {
-            let mut triple = double_iterator::deref_2(&raw mut begin);
-            if *get_mut_1(&raw mut triple) != *get_mut_2_2(&raw mut triple) {
-                return false;
-            }
-            <double_iterator<Variable, *mut Node>>::inc::<()>(&raw mut begin);
-        }
-        true
+        self.for_each_difference::<Ptr<Ptr<Node>>, FieldOrElementValue>(
+            other,
+            |_: Ptr<Ptr<Node>>, _: Ptr<FieldOrElementValue>, _: Ptr<FieldOrElementValue>| -> bool { false },
+        )
     }
 
-    pub unsafe fn modify(this: *mut Self, mut key: Variable, f: impl Fn(*mut *mut Node) + Copy) {
-        let key_hash = <HashValue<Variable, *mut Node>>::new(rt::zeroed!(hash<Variable>).call(key));
-        rt::local!(path, array<*const FocusedTree<Variable, *mut Node>, 32>);
+    pub unsafe fn for_each_difference_focused_tree(
+        &self,
+        a: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>,
+        b: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>,
+        level_: i32,
+        f: impl Fn(Ptr<Ptr<Node>>, Ptr<FieldOrElementValue>, Ptr<FieldOrElementValue>) -> bool + Copy,
+    ) -> bool {
+        if a == b {
+            return true;
+        }
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
+            {
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value = ForEachDifferenceClosure::<
+            Ptr<Node>,
+            FieldOrElementValue,
+            hash<Ptr<Node>>,
+            PersistentMap<Ptr<Node>, FieldOrElementValue>,
+        > {
+            this_: self.p(),
+            _of: PhantomData,
+        };
+        for_each_value.call(a, move |key: Ptr<Ptr<Node>>, value_a: Ptr<FieldOrElementValue>| -> bool {
+            let value_b = self.get_focused_value(b, key);
+            !(*value_a).ne(*value_b) || f(key, value_a, value_b)
+        }) && for_each_value.call(b, move |key: Ptr<Ptr<Node>>, value_b: Ptr<FieldOrElementValue>| -> bool {
+            // The keys with a value in {a} had their turn above.
+            let value_a = self.get_focused_value(a, key);
+            (*value_a).ne(self.def_value) || f(key, value_a, value_b)
+        })
+    }
+}
+
+impl PersistentMap<Variable, Ptr<Node>> {
+    #[inline]
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        if self.tree == other.tree {
+            return true;
+        }
+        if self.def_value != other.def_value {
+            return false;
+        }
+        self.for_each_difference::<Ptr<Variable>, Ptr<Node>>(
+            other,
+            |_: Ptr<Variable>, _: Ptr<Ptr<Node>>, _: Ptr<Ptr<Node>>| -> bool { false },
+        )
+    }
+
+    pub unsafe fn modify(&self, mut key: Variable, f: impl Fn(Ptr<Ptr<Node>>) + Copy) {
+        let key_hash = <HashValue<Variable, Ptr<Node>>>::new(rt::zeroed!(hash<Variable>).call(key));
+        rt::local!(path, array<Ptr<FocusedTree<Variable, Ptr<Node>>>, 32>);
         let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMap<Variable, *mut Node, less<Variable>> = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
+        let old = self.find_hash_with_path(key_hash, path, length.p());
+        let mut more: Ptr<ZoneMap<Variable, Ptr<Node>, less<Variable>>> = Ptr::null();
+        let old_value = self.get_focused_value(old, key.p());
         let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !may_be_unequal::<*mut Node>::call_node(&mut rt::zeroed!(may_be_unequal<*mut Node>), *old_value, new_value) {
+        f(new_value.p());
+        if !Ptr::to(&mut rt::zeroed!(may_be_unequal<Ptr<Node>>)).call(*old_value, new_value) {
             return;
         }
-        if !old.is_null() && !((*old).more.is_null() && (*KeyValue::key(&raw const (*old).key_value)).eq(key)) {
-            more = Zone::make_zone::<ZoneMap<Variable, *mut Node, less<Variable>>>((*this).zone, (*this).zone);
-            if !(*old).more.is_null() {
-                ZoneMap::assign(more, (*old).more);
+        if !old.is_null() && !(old.more.is_null() && (*old.key_value.key()).eq(key)) {
+            more = self.zone.make_zone_map::<Variable, Ptr<Node>, less<Variable>>(self.zone);
+            if !old.more.is_null() {
+                more.assign(old.more);
             } else {
-                MapNodeVariable::erase_value::<(), ()>(
-                    more as *mut MapNodeVariable,
-                    KeyValue::key(&raw const (*old).key_value),
-                );
-                MapNodeVariable::emplace::<*const Variable, *const *mut Node, *const Variable, *const *mut Node, (), ()>(
-                    more as *mut MapNodeVariable,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
+                more.erase_value(old.key_value.key());
+                more.emplace_3(old.key_value.key(), old.key_value.value());
             }
-            MapNodeVariable::erase_value::<(), ()>(more as *mut MapNodeVariable, &raw const key);
-            MapNodeVariable::emplace::<*mut Variable, *mut *mut Node, *mut Variable, *mut *mut Node, (), ()>(
-                more as *mut MapNodeVariable,
-                &raw mut key,
-                &raw mut new_value,
-            );
+            more.erase_value(key.p());
+            more.emplace_ref(key.p(), new_value.p());
         }
-        let size: usize = size_of::<FocusedTree<Variable, *mut Node>>().wrapping_add(
-            (length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<*const FocusedTree<Variable, *mut Node>>()),
+        let size: usize = size_of::<FocusedTree<Variable, Ptr<Node>>>().wrapping_add(
+            (length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<Ptr<FocusedTree<Variable, Ptr<Node>>>>()),
         );
         let tree = rt::new_at(
-            Zone::allocate((*this).zone, size) as *mut FocusedTree<Variable, *mut Node>,
-            FocusedTree::<Variable, *mut Node, hash<Variable>, ZoneMap<Variable, *mut Node, less<Variable>>> {
-                key_value: <KeyValue<Variable, *mut Node>>::new(key, new_value),
+            self.zone.allocate(size).cast::<FocusedTree<Variable, Ptr<Node>>>(),
+            FocusedTree::<Variable, Ptr<Node>, hash<Variable>, ZoneMap<Variable, Ptr<Node>, less<Variable>>> {
+                key_value: <KeyValue<Variable, Ptr<Node>>>::new(key, new_value),
                 length: length as i8,
                 key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
+                more,
+                path_array: [Ptr::null(); 1],
                 _of: PhantomData,
             },
         );
         let mut i: i32 = 0;
         while i < length {
-            *FocusedTree::path_mut(tree, i) = *array::index_mut(path, i as usize);
+            *tree.path_mut(i).m() = *path.index_mut(i as usize);
             i += 1;
         }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
+        *self.m() = Self::with_tree(tree, self.zone, self.def_value);
     }
 
     pub unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<Variable, *mut Node>,
-        key: *const Variable,
-    ) -> *const *mut Node {
+        &self,
+        tree: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        key: Ptr<Variable>,
+    ) -> Ptr<Ptr<Node>> {
         if tree.is_null() {
-            return &raw const (*this).def_value;
+            return self.def_value.p();
         }
-        if !(*tree).more.is_null() {
-            let it = MapNodeVariable::find::<(), ()>((*tree).more as *const MapNodeVariable, key);
-            if eq_tree_const_iterator(it, MapNodeVariable::end((*tree).more as *const MapNodeVariable)) {
-                &raw const (*this).def_value
-            } else {
-                &raw const (*MapConstIteratorNode::arrow(&raw const it)).second
-            }
-        } else if (*key).eq(*KeyValue::key(&raw const (*tree).key_value)) {
-            KeyValue::value(&raw const (*tree).key_value)
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.arrow().second.p() }
+        } else if (*key).eq(*tree.key_value.key()) {
+            tree.key_value.value()
         } else {
-            &raw const (*this).def_value
+            self.def_value.p()
         }
+    }
+
+    pub unsafe fn for_each_difference_focused_tree(
+        &self,
+        a: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        b: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        level_: i32,
+        f: impl Fn(Variable, Ptr<Node>, Ptr<Node>) -> bool + Copy,
+    ) -> bool {
+        if a == b {
+            return true;
+        }
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
+            {
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value =
+            ForEachDifferenceClosure::<Variable, Ptr<Node>, hash<Variable>, PersistentMap<Variable, Ptr<Node>>> {
+                this_: self.p(),
+                _of: PhantomData,
+            };
+        for_each_value.call_variable(a, move |key: Ptr<Variable>, value_a: Ptr<Node>| -> bool {
+            let value_b = self.get_focused_value(b, key);
+            value_a == *value_b || f(*key, value_a, *value_b)
+        }) && for_each_value.call(b, move |key: Ptr<Variable>, value_b: Ptr<Ptr<Node>>| -> bool {
+            // The keys with a value in {a} had their turn above.
+            let value_a = self.get_focused_value(a, key);
+            *value_a != self.def_value || f(*key, *value_a, *value_b)
+        })
+    }
+
+    pub unsafe fn for_each_difference_focused_tree_variable(
+        &self,
+        a: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        b: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        level_: i32,
+        f: impl Fn(Ptr<Variable>, Ptr<Ptr<Node>>, Ptr<Ptr<Node>>) -> bool + Copy,
+    ) -> bool {
+        if a == b {
+            return true;
+        }
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
+            {
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree_variable(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value =
+            ForEachDifferenceClosure::<Variable, Ptr<Node>, hash<Variable>, PersistentMap<Variable, Ptr<Node>>> {
+                this_: self.p(),
+                _of: PhantomData,
+            };
+        for_each_value.call(a, move |key: Ptr<Variable>, value_a: Ptr<Ptr<Node>>| -> bool {
+            let value_b = self.get_focused_value(b, key);
+            *value_a == *value_b || f(key, value_a, value_b)
+        }) && for_each_value.call(b, move |key: Ptr<Variable>, value_b: Ptr<Ptr<Node>>| -> bool {
+            // The keys with a value in {a} had their turn above.
+            let value_a = self.get_focused_value(a, key);
+            *value_a != self.def_value || f(key, value_a, value_b)
+        })
     }
 }
 
 impl<Value: Copy, Hasher: Copy> PersistentMapI32<Value, Hasher> {
     #[inline]
     pub unsafe fn begin(
-        this: *const Self,
+        &self,
     ) -> PersistentMapIterator<
         i32,
         Value,
@@ -1138,10 +1280,10 @@ impl<Value: Copy, Hasher: Copy> PersistentMapI32<Value, Hasher> {
             Hasher,
             __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
             ZoneMapLess<i32, Value>,
-        >: BeginWithTreeI32<Value, Hasher>,
+        >: BeginI32<Value, Hasher>,
     {
-        if (*this).tree.is_null() {
-            return Self::end(this);
+        if self.tree.is_null() {
+            return self.end();
         }
         <PersistentMapIterator<
             i32,
@@ -1149,12 +1291,12 @@ impl<Value: Copy, Hasher: Copy> PersistentMapI32<Value, Hasher> {
             Hasher,
             __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
             ZoneMapLess<i32, Value>,
-        > as BeginWithTreeI32<Value, Hasher>>::begin((*this).tree, (*this).def_value)
+        > as BeginI32<Value, Hasher>>::begin(self.tree, self.def_value)
     }
 
     #[inline]
     pub unsafe fn end(
-        this: *const Self,
+        &self,
     ) -> PersistentMapIterator<
         i32,
         Value,
@@ -1162,164 +1304,141 @@ impl<Value: Copy, Hasher: Copy> PersistentMapI32<Value, Hasher> {
         __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
         ZoneMapLess<i32, Value>,
     > {
-        PersistentMapIterator::end((*this).def_value)
+        PersistentMapIterator::end(self.def_value)
     }
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, def_value: Value) -> Self { Self::with_tree(ptr::null(), zone, def_value) }
+    pub unsafe fn zip(&self, other: Ptr<Self>) -> ZipIterable<Value, Hasher> {
+        ZipIterable::<Value, Hasher> { a: *self, b: *other, _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn new(zone: Ptr<Zone>, def_value: Value) -> Self { Self::with_tree(Ptr::null(), zone, def_value) }
 
     #[inline]
     pub unsafe fn with_tree(
-        tree: *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>,
-        zone: *mut Zone,
+        tree: Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>,
+        zone: Ptr<Zone>,
         def_value: Value,
     ) -> Self {
         Self { tree, def_value, zone, _of: PhantomData }
     }
 
-    pub unsafe fn set(this: *mut Self, key: i32, mut new_value: Value)
+    pub unsafe fn set(&self, key: i32, mut new_value: Value)
     where
-        Self: Modify_2<Value>,
+        Self: ModifyI32<Value>,
     {
-        let new_value = &raw mut new_value;
-        <Self as Modify_2<Value>>::modify(this, key, move |value: *mut Value| {
-            *value = *new_value;
+        <Self as ModifyI32<Value>>::modify(self, key, {
+            let new_value = new_value.p();
+            move |value: Ptr<Value>| {
+                *value.m() = *new_value;
+            }
         });
     }
 
     pub unsafe fn find_hash(
-        this: *const Self,
+        &self,
         hash: HashValue<i32, Value, Hasher>,
-    ) -> *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>> {
-        let mut tree = (*this).tree;
+    ) -> Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>> {
+        let mut tree = self.tree;
         let mut level_: i32 = 0;
-        while !tree.is_null() && hash.ne((*tree).key_hash) {
-            while matches!(hash.bitxor((*tree).key_hash).index(level_), PersistentMapBit::Left) {
+        while !tree.is_null() && hash.ne(tree.key_hash) {
+            while matches!(hash.bitxor(tree.key_hash).index(level_), PersistentMapBit::Left) {
                 level_ = level_.wrapping_add(1);
             }
-            tree = if level_ < (*tree).length as i32 { FocusedTree::path(tree, level_) } else { ptr::null() };
+            tree = if level_ < tree.length as i32 { tree.path(level_) } else { Ptr::null() };
             level_ = level_.wrapping_add(1);
         }
         tree
     }
 
     pub unsafe fn find_hash_with_path(
-        this: *const Self,
+        &self,
         hash: HashValue<i32, Value, Hasher>,
-        path: *mut array<*const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>, 32>,
-        length: *mut i32,
-    ) -> *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>> {
-        let mut tree = (*this).tree;
+        path: Ptr<array<Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>, 32>>,
+        length: Ptr<i32>,
+    ) -> Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>> {
+        let mut tree = self.tree;
         let mut level_: i32 = 0;
-        while !tree.is_null() && hash.ne((*tree).key_hash) {
-            let map_length = (*tree).length as i32;
-            while matches!(hash.bitxor((*tree).key_hash).index(level_), PersistentMapBit::Left) {
-                *array::index_mut(path, level_ as usize) =
-                    if level_ < map_length { FocusedTree::path(tree, level_) } else { ptr::null() };
+        while !tree.is_null() && hash.ne(tree.key_hash) {
+            let map_length = tree.length as i32;
+            while matches!(hash.bitxor(tree.key_hash).index(level_), PersistentMapBit::Left) {
+                *path.index_mut(level_ as usize).m() =
+                    if level_ < map_length { tree.path(level_) } else { Ptr::null() };
                 level_ = level_.wrapping_add(1);
             }
-            *array::index_mut(path, level_ as usize) = tree;
-            tree = if level_ < (*tree).length as i32 { FocusedTree::path(tree, level_) } else { ptr::null() };
+            *path.index_mut(level_ as usize).m() = tree;
+            tree = if level_ < tree.length as i32 { tree.path(level_) } else { Ptr::null() };
             level_ = level_.wrapping_add(1);
         }
         if !tree.is_null() {
-            while level_ < (*tree).length as i32 {
-                *array::index_mut(path, level_ as usize) = FocusedTree::path(tree, level_);
+            while level_ < tree.length as i32 {
+                *path.index_mut(level_ as usize).m() = tree.path(level_);
                 level_ += 1;
             }
         }
-        *length = level_;
+        *length.m() = level_;
         tree
     }
 
     pub unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>,
-        key: *const i32,
-    ) -> *const Value
+        &self,
+        tree: Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>,
+        key: Ptr<i32>,
+    ) -> Ptr<Value>
     where
         __tree_2<
             __value_type<i32, Value>,
             __map_value_compare<i32, pair<i32, Value>, less<i32>>,
             ZoneAllocator<pair<i32, Value>>,
             ZoneAllocator<__tree_node_2<__value_type<i32, Value>, pair<i32, Value>>>,
-        >: FindEqualAstRawString<i32, (), ()>,
+        >: FindEqualAstRawString<i32>,
     {
         if tree.is_null() {
-            return &raw const (*this).def_value;
+            return self.def_value.p();
         }
-        if !(*tree).more.is_null() {
-            let it = MapPairZoneAllocator::<
-                i32,
-                Value,
-                less<i32>,
-                __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
-            >::find::<(), ()>(
-                (*tree).more
-                    as *const MapPairZoneAllocator<
-                        i32,
-                        Value,
-                        less<i32>,
-                        __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
-                    >,
-                key,
-            );
-            if eq_tree_const_iterator(
-                it,
-                MapPairZoneAllocator::end(
-                    (*tree).more
-                        as *const MapPairZoneAllocator<
-                            i32,
-                            Value,
-                            less<i32>,
-                            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
-                        >,
-                ),
-            ) {
-                &raw const (*this).def_value
-            } else {
-                &raw const (*__map_const_iterator::arrow(&raw const it)).second
-            }
-        } else if *key == *KeyValue::key(&raw const (*tree).key_value) {
-            KeyValue::value(&raw const (*tree).key_value)
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.arrow().second.p() }
+        } else if *key == *tree.key_value.key() {
+            tree.key_value.value()
         } else {
-            &raw const (*this).def_value
+            self.def_value.p()
         }
     }
 
     pub unsafe fn get_child(
-        tree: *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>,
+        tree: Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>,
         level_: i32,
         bit: PersistentMapBit,
-    ) -> *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>> {
-        if (*tree).key_hash.index(level_) == bit {
+    ) -> Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>> {
+        if tree.key_hash.index(level_) == bit {
             tree
-        } else if level_ < (*tree).length as i32 {
-            FocusedTree::path(tree, level_)
+        } else if level_ < tree.length as i32 {
+            tree.path(level_)
         } else {
-            ptr::null()
+            Ptr::null()
         }
     }
 
     pub unsafe fn find_leftmost(
-        start: *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>,
-        level_: *mut i32,
-        path: *mut array<*const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>, 32>,
-    ) -> *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>> {
+        start: Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>,
+        level_: Ptr<i32>,
+        path: Ptr<array<Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>, 32>>,
+    ) -> Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>> {
         let mut current = start;
-        while *level_ < (*current).length as i32 {
+        while *level_ < current.length as i32 {
             let left_child = Self::get_child(current, *level_, PersistentMapBit::Left);
             if !left_child.is_null() {
-                *array::index_mut(path, *level_ as usize) = Self::get_child(current, *level_, PersistentMapBit::Right);
+                *path.index_mut(*level_ as usize).m() = Self::get_child(current, *level_, PersistentMapBit::Right);
                 current = left_child;
-                *level_ = (*level_).wrapping_add(1);
+                *level_.m() = (*level_).wrapping_add(1);
             } else {
                 let right_child = Self::get_child(current, *level_, PersistentMapBit::Right);
                 if !right_child.is_null() {
-                    *array::index_mut(path, *level_ as usize) =
-                        Self::get_child(current, *level_, PersistentMapBit::Left);
+                    *path.index_mut(*level_ as usize).m() = Self::get_child(current, *level_, PersistentMapBit::Left);
                     current = right_child;
-                    *level_ = (*level_).wrapping_add(1);
+                    *level_.m() = (*level_).wrapping_add(1);
                 } else {
                     unreachable!();
                 }
@@ -1329,125 +1448,337 @@ impl<Value: Copy, Hasher: Copy> PersistentMapI32<Value, Hasher> {
     }
 }
 
+impl PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash> {
+    #[inline]
+    // DCHECK(!(def_value != other.def_value));
+    pub unsafe fn for_each_difference<T: Copy>(&self, other: Ptr<Self>, f: impl Fn(T, T, T) -> bool + Copy) -> bool
+    where
+        Self: ForEachDifference_2<T>,
+    {
+        <Self as ForEachDifference_2<T>>::for_each_difference(self, self.tree, other.tree, 0, f)
+    }
+
+    pub unsafe fn for_each_difference_focused_tree(
+        &self,
+        a: Ptr<FocusedTreeI32BadHash>,
+        b: Ptr<FocusedTreeI32BadHash>,
+        level_: i32,
+        f: impl Fn(i32, i32, i32) -> bool + Copy,
+    ) -> bool {
+        if a == b {
+            return true;
+        }
+        if (!a.is_null() && level_ < a.length as i32)
+            || (!b.is_null() && level_ < b.length as i32)
+            || (!a.is_null() && !b.is_null() && a.key_hash.ne(b.key_hash))
+        {
+            {
+                let mut t = rt::room!([PersistentMapBit; 2]);
+                *t.p().cast::<PersistentMapBit>().m() = PersistentMapBit::Left;
+                *t.p().cast::<PersistentMapBit>().add(1).m() = PersistentMapBit::Right;
+                let range = initializer_list::<PersistentMapBit>::of(t.p().raw());
+                for bit in rt::values(range.begin(), range.end()) {
+                    if !self.for_each_difference_focused_tree(
+                        if !a.is_null() { Self::get_child(a, level_, bit) } else { Ptr::null() },
+                        if !b.is_null() { Self::get_child(b, level_, bit) } else { Ptr::null() },
+                        level_.wrapping_add(1),
+                        f,
+                    ) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // Both are leaves with the same hash value, or one of them is empty.
+        let for_each_value = ForEachDifferenceClosureI32 { this_: self.p(), _of: PhantomData };
+        for_each_value.call_focused_tree(a, move |key: Ptr<i32>, value_a: i32| -> bool {
+            let value_b = self.get_focused_value(b, key);
+            value_a == *value_b || f(*key, value_a, *value_b)
+        }) && for_each_value.call(b, move |key: Ptr<i32>, value_b: Ptr<i32>| -> bool {
+            // The keys with a value in {a} had their turn above.
+            let value_a = self.get_focused_value(a, key);
+            *value_a != self.def_value || f(*key, *value_a, *value_b)
+        })
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct ForEachDifferenceClosure<Key, Value, Hasher = hash<Key>, T = PersistentMap<Key, Value>> {
+    pub this_: Ptr<T>,
+    pub _of: PhantomData<(Key, Value, Hasher)>,
+}
+
+impl ForEachDifferenceClosureI32 {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        leaf: Ptr<FocusedTreeI32BadHash>,
+        visit: impl Fn(Ptr<i32>, Ptr<i32>) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return *pair.value() == self.this_.def_value || visit(pair.key(), pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if *value != self.this_.def_value && !visit(key, value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call_focused_tree(
+        &self,
+        leaf: Ptr<FocusedTreeI32BadHash>,
+        visit: impl Fn(Ptr<i32>, i32) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return *pair.value() == self.this_.def_value || visit(pair.key(), *pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if *value != self.this_.def_value && !visit(key, *value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+}
+
+impl<Key: Copy, T: Copy> ForEachDifferenceClosure<Key, PersistentMap<Ptr<Node>, T>> {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        leaf: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>>>,
+        visit: impl Fn(Ptr<Key>, Ptr<PersistentMap<Ptr<Node>, T>>) -> bool + Copy,
+    ) -> bool
+    where
+        PersistentMap<Ptr<Node>, T>: Eq,
+    {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return !(*pair.value()).ne(self.this_.def_value.p()) || visit(pair.key(), pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if (*value).ne(self.this_.def_value.p()) && !visit(key, value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+}
+
+impl ForEachDifferenceClosure<Ptr<Node>, CsaLoadEliminationFieldInfo> {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        leaf: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>,
+        visit: impl Fn(Ptr<Ptr<Node>>, Ptr<CsaLoadEliminationFieldInfo>) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return !(*pair.value()).ne(self.this_.def_value) || visit(pair.key(), pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if (*value).ne(self.this_.def_value) && !visit(key, value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+}
+
+impl ForEachDifferenceClosureNode {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        leaf: Ptr<FocusedTreeNode>,
+        visit: impl Fn(Ptr<Ptr<Node>>, Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return !(*pair.value()).ne(self.this_.def_value.p()) || visit(pair.key(), pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if (*value).ne(self.this_.def_value.p()) && !visit(key, value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+}
+
+impl ForEachDifferenceClosure<Ptr<Node>, FieldOrElementValue> {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        leaf: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>,
+        visit: impl Fn(Ptr<Ptr<Node>>, Ptr<FieldOrElementValue>) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return !(*pair.value()).ne(self.this_.def_value) || visit(pair.key(), pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if (*value).ne(self.this_.def_value) && !visit(key, value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+}
+
+impl ForEachDifferenceClosure<Variable, Ptr<Node>> {
+    #[inline]
+    pub unsafe fn call_variable(
+        &self,
+        leaf: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        visit: impl Fn(Ptr<Variable>, Ptr<Node>) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return *pair.value() == self.this_.def_value || visit(pair.key(), *pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if *value != self.this_.def_value && !visit(key, *value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        leaf: Ptr<FocusedTree<Variable, Ptr<Node>>>,
+        visit: impl Fn(Ptr<Variable>, Ptr<Ptr<Node>>) -> bool + Copy,
+    ) -> bool {
+        if leaf.is_null() {
+            return true;
+        }
+        if leaf.more.is_null() {
+            let pair = leaf.key_value.p();
+            return *pair.value() == self.this_.def_value || visit(pair.key(), pair.value());
+        }
+        let begin = leaf.more.begin();
+        let end = leaf.more.end();
+        while ne_tree_const_iterator(begin, end) {
+            let parts = begin.deref();
+            let key = parts.first.p();
+            let value = parts.second.p();
+            if *value != self.this_.def_value && !visit(key, value) {
+                return false;
+            }
+            begin.inc();
+        }
+        true
+    }
+}
+
 pub trait GetFocusedValue<Key, Value>: Sized {
-    unsafe fn get_focused_value(
-        this: *const Self,
-        tree: *const FocusedTree<Key, Value>,
-        key: *const Key,
-    ) -> *const Value;
+    unsafe fn get_focused_value(&self, tree: Ptr<FocusedTree<Key, Value>>, key: Ptr<Key>) -> Ptr<Value>;
 }
 
-impl<Value: Copy> EqNode for PersistentMap<*mut Node, Value>
-where
-    Value: Ne,
-    PersistentMapIterator<*mut Node, Value>: Deref<*mut Node, Value>
-        + BeginWithTree<*mut Node, Value, ZoneMap<*mut Node, Value, less<*mut Node>>, ()>
-        + Inc<()>,
-{
-    #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool { PersistentMap::<*mut Node, Value>::eq(this, other) }
+rt::forward!(PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo> as Eq: eq(&self, other: Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>) -> bool = Self::eq);
+rt::forward!(PersistentMap<Ptr<Node>, FieldOrElementValue> as Eq: eq(&self, other: Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>) -> bool = Self::eq);
+rt::forward!(PersistentMap<Variable, Ptr<Node>> as Eq: eq(&self, other: Ptr<PersistentMap<Variable, Ptr<Node>>>) -> bool = Self::eq);
+
+pub trait Eq: Sized {
+    unsafe fn eq(&self, other: Ptr<Self>) -> bool;
 }
 
-rt::forward!(PersistentMap<Variable, *mut Node> as EqNode: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
-
-pub trait EqNode: Sized {
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
+pub trait BeginI32<Value, Hasher>: Sized {
+    unsafe fn begin(tree: Ptr<FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>>, def_value: Value) -> Self;
 }
 
-pub trait BeginWithTreeI32<Value, Hasher>: Sized {
-    unsafe fn begin(tree: *const FocusedTree<i32, Value, Hasher, ZoneMapLess<i32, Value>>, def_value: Value) -> Self;
+pub trait Begin<Key, Value, T, U>: Sized {
+    unsafe fn begin(tree: Ptr<FocusedTree<Key, Value, hash<Key>, T>>, def_value: Value) -> Self;
 }
 
-pub trait BeginWithTree<Key, Value, T, U>: Sized {
-    unsafe fn begin(tree: *const FocusedTree<Key, Value, hash<Key>, T>, def_value: Value) -> Self;
+pub trait ForEachDifference_2<T>: Sized {
+    unsafe fn for_each_difference(
+        &self,
+        a: Ptr<FocusedTreeI32BadHash>,
+        b: Ptr<FocusedTreeI32BadHash>,
+        level_: i32,
+        f: impl Fn(T, T, T) -> bool + Copy,
+    ) -> bool;
 }
 
-impl<Value: Copy, Hasher: Copy>
-    Begin<i32, Value, Hasher, __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>, ZoneMapLess<i32, Value>, ()>
-    for PersistentMapI32<Value, Hasher>
-where
-    PersistentMapIterator<
-        i32,
-        Value,
-        Hasher,
-        __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
-        ZoneMapLess<i32, Value>,
-    >: BeginWithTreeI32<Value, Hasher>,
-{
-    #[inline(always)]
-    unsafe fn begin(
-        this: *const Self,
-    ) -> PersistentMapIterator<
-        i32,
-        Value,
-        Hasher,
-        __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
-        ZoneMapLess<i32, Value>,
-    > {
-        PersistentMapI32::<Value, Hasher>::begin(this)
-    }
-}
-
-impl<Key: Copy, Value: Copy, T: Copy>
-    Begin<
-        Key,
-        Value,
-        hash<Key>,
-        __tree_node<__value_type<Key, Value>, pair<Key, Value>>,
-        ZoneMap<Key, Value, less<Key>>,
-        T,
-    > for PersistentMap<Key, Value>
-where
-    PersistentMapIterator<Key, Value>: BeginWithTree<Key, Value, ZoneMap<Key, Value, less<Key>>, T>,
-{
-    #[inline(always)]
-    unsafe fn begin(this: *const Self) -> PersistentMapIterator<Key, Value> {
-        PersistentMap::<Key, Value>::begin::<T>(this)
-    }
-}
-
-rt::forward!(PersistentMapNode as Begin<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>, hash<*mut Node>, TreeNodeNodePersistentMapNodeFieldOrElementValue, ZoneMapNodeFieldOrElementValue, ()>: begin(this: *const Self) -> PersistentMapIteratorNode = Self::begin);
-
-impl<Value: Copy, Hasher: Copy>
-    End<i32, Value, Hasher, __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>, ZoneMapLess<i32, Value>>
-    for PersistentMapI32<Value, Hasher>
-{
-    #[inline(always)]
-    unsafe fn end(
-        this: *const Self,
-    ) -> PersistentMapIterator<
-        i32,
-        Value,
-        Hasher,
-        __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
-        ZoneMapLess<i32, Value>,
-    > {
-        PersistentMapI32::<Value, Hasher>::end(this)
-    }
-}
-
-impl<Key: Copy, Value: Copy>
-    End<Key, Value, hash<Key>, __tree_node<__value_type<Key, Value>, pair<Key, Value>>, ZoneMap<Key, Value, less<Key>>>
-    for PersistentMap<Key, Value>
-{
-    #[inline(always)]
-    unsafe fn end(this: *const Self) -> PersistentMapIterator<Key, Value> { PersistentMap::<Key, Value>::end(this) }
-}
-
-rt::forward!(PersistentMapNode as End<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>, hash<*mut Node>, TreeNodeNodePersistentMapNodeFieldOrElementValue, ZoneMapNodeFieldOrElementValue>: end(this: *const Self) -> PersistentMapIteratorNode = Self::end);
-
-#[cfg(feature = "unittests")]
-pub type ZipIterableI32 = ZipIterable<i32, u32, bad_hash, PersistentMapI32<u32, bad_hash>>;
-
-pub type ZipIterableNode =
-    ZipIterable<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>, hash<*mut Node>, PersistentMapNode>;
-
-pub trait Begin<Key, Value, Hasher, T, U, V>: Sized {
-    unsafe fn begin(this: *const Self) -> PersistentMapIterator<Key, Value, Hasher, T, U>;
-}
-
-pub trait End<Key, Value, Hasher, T, U>: Sized {
-    unsafe fn end(this: *const Self) -> PersistentMapIterator<Key, Value, Hasher, T, U>;
+pub trait ForEachDifference<Key, Value, T, U>: Sized {
+    unsafe fn for_each_difference(
+        &self,
+        a: Ptr<FocusedTree<Key, Value>>,
+        b: Ptr<FocusedTree<Key, Value>>,
+        level_: i32,
+        f: impl Fn(T, Ptr<U>, Ptr<U>) -> bool + Copy,
+    ) -> bool;
 }
 
 #[repr(C)]
@@ -1457,14 +1788,10 @@ pub struct MayBeUnequalPersistentMap<T> {
     pub _of: PhantomData<T>,
 }
 
-impl<T: Copy> MayBeUnequalPersistentMap<PersistentMap<*mut Node, T>> {
+impl<T: Copy> MayBeUnequalPersistentMap<PersistentMap<Ptr<Node>, T>> {
     #[inline]
-    pub unsafe fn call(
-        this: *mut Self,
-        a: *const PersistentMap<*mut Node, T>,
-        b: *const PersistentMap<*mut Node, T>,
-    ) -> bool {
-        (*a).tree != (*b).tree
+    pub unsafe fn call(&self, a: Ptr<PersistentMap<Ptr<Node>, T>>, b: Ptr<PersistentMap<Ptr<Node>, T>>) -> bool {
+        a.tree != b.tree
     }
 }
 
@@ -1492,38 +1819,43 @@ pub struct FocusedTree<Key, Value, Hasher = hash<Key>, T = ZoneMap<Key, Value, l
     pub length: i8,
     pub key_hash: HashValue<Key, Value, Hasher>,
     /// Out-of-line storage for hash collisions.
-    pub more: *const T,
+    pub more: Ptr<T>,
     /// {path_array} has to be the last member: To store an array inline, we
     /// over-allocate memory for this structure and access memory beyond
     /// {path_array}. This corresponds to a flexible array member as defined in
     /// C99.
-    pub path_array: [*const FocusedTree<Key, Value, Hasher, T>; 1],
+    pub path_array: [Ptr<FocusedTree<Key, Value, Hasher, T>>; 1],
     pub _of: PhantomData<Hasher>,
 }
 
-pub type FocusedTreeI32 = FocusedTree<i32, i32, hash<i32>, ZoneMapLess<i32, i32>>;
+pub type FocusedTreeI32BadHash_2 =
+    FocusedTree<i32, i32, PersistentMapTestIterationOrderTestTestBodyBadHash, ZoneMapLess<i32, i32>>;
 
-#[cfg(feature = "unittests")]
-pub type FocusedTreeU32 = FocusedTree<i32, u32, bad_hash, ZoneMapLess<i32, u32>>;
+pub type FocusedTreeI32BadHash =
+    FocusedTree<i32, i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash, ZoneMapLess<i32, i32>>;
+
+pub type FocusedTreeI32I32 = FocusedTree<i32, i32, hash<i32>, ZoneMapLess<i32, i32>>;
+
+pub type FocusedTreeU32 = FocusedTree<i32, u32, PersistentMapTestZipTestTestBodyBadHash, ZoneMapLess<i32, u32>>;
 
 pub type FocusedTreeNode = FocusedTree<
-    *mut Node,
-    PersistentMap<*mut Node, FieldOrElementValue>,
-    hash<*mut Node>,
+    Ptr<Node>,
+    PersistentMap<Ptr<Node>, FieldOrElementValue>,
+    hash<Ptr<Node>>,
     ZoneMapNodeFieldOrElementValue,
 >;
 
 impl<Key: Copy, Value: Copy, Hasher: Copy, T: Copy> FocusedTree<Key, Value, Hasher, T> {
     #[inline]
     // DCHECK(i < length);
-    pub unsafe fn path_mut(this: *mut Self, i: i32) -> *mut *const Self {
-        ((this as *mut u8).add(core::mem::offset_of!(Self, path_array)) as *mut *const Self).offset(i as isize)
+    pub unsafe fn path_mut(&self, i: i32) -> Ptr<Ptr<Self>> {
+        self.p().cast::<u8>().add(core::mem::offset_of!(Self, path_array)).cast::<Ptr<Self>>().offset(i as isize)
     }
 
     #[inline]
     // DCHECK(i < length);
-    pub unsafe fn path(this: *const Self, i: i32) -> *const Self {
-        *((this as *const u8).add(core::mem::offset_of!(Self, path_array)) as *const *const Self).offset(i as isize)
+    pub unsafe fn path(&self, i: i32) -> Ptr<Self> {
+        *self.p().cast::<u8>().add(core::mem::offset_of!(Self, path_array)).cast::<Ptr<Self>>().offset(i as isize)
     }
 }
 
@@ -1571,15 +1903,28 @@ pub struct PersistentMapIterator<
     U = ZoneMap<Key, Value, less<Key>>,
 > {
     pub level_: i32,
-    pub more_iter: __map_const_iterator<__tree_const_iterator<__value_type<Key, Value>, *mut T>>,
-    pub current: *const FocusedTree<Key, Value, Hasher, U>,
-    pub path: array<*const FocusedTree<Key, Value, Hasher, U>, 32>,
+    pub more_iter: __map_const_iterator<__tree_const_iterator<__value_type<Key, Value>, Ptr<T>>>,
+    pub current: Ptr<FocusedTree<Key, Value, Hasher, U>>,
+    pub path: array<Ptr<FocusedTree<Key, Value, Hasher, U>>, 32>,
     pub def_value: Value,
     pub _of: PhantomData<(Hasher, T)>,
 }
 
-pub type PersistentMapIteratorI32 =
-    PersistentMapIterator<i32, i32, hash<i32>, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>;
+pub type PersistentMapIteratorI32BadHash_2 = PersistentMapIterator<
+    i32,
+    i32,
+    PersistentMapTestForEachDifferenceTestTestBodyBadHash,
+    TreeNodeI32I32ValueType,
+    ZoneMapLess<i32, i32>,
+>;
+
+pub type PersistentMapIteratorI32BadHash = PersistentMapIterator<
+    i32,
+    i32,
+    PersistentMapTestIterationOrderTestTestBodyBadHash,
+    TreeNodeI32I32ValueType,
+    ZoneMapLess<i32, i32>,
+>;
 
 impl<Value: Copy, Hasher: Copy>
     PersistentMapIterator<
@@ -1591,57 +1936,71 @@ impl<Value: Copy, Hasher: Copy>
     >
 {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).level_ = (*other).level_;
-        (*this).more_iter = (*other).more_iter;
-        (*this).current = (*other).current;
-        (*this).path = (*other).path;
-        (*this).def_value = (*other).def_value;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().level_ = other.level_;
+        self.m().more_iter = other.more_iter;
+        self.m().current = other.current;
+        self.m().path = other.path;
+        self.m().def_value = other.def_value;
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn lt(&self, other: Ptr<Self>) -> bool {
+        if self.is_end() {
+            return false;
+        }
+        if other.is_end() {
+            return true;
+        }
+        if self.current.key_hash.eq(other.current.key_hash) {
+            self.deref().first < (*other).deref().first
+        } else {
+            self.current.key_hash.lt(other.current.key_hash)
+        }
     }
 }
 
-#[cfg(feature = "unittests")]
-pub type PersistentMapIteratorU32 = PersistentMapIterator<i32, u32, bad_hash, TreeNodeU32I32, ZoneMapLess<i32, u32>>;
+pub type PersistentMapIteratorI32I32 =
+    PersistentMapIterator<i32, i32, hash<i32>, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>;
+
+pub type PersistentMapIteratorU32 =
+    PersistentMapIterator<i32, u32, PersistentMapTestZipTestTestBodyBadHash, TreeNodeU32I32, ZoneMapLess<i32, u32>>;
 
 pub type PersistentMapIteratorNode = PersistentMapIterator<
-    *mut Node,
-    PersistentMap<*mut Node, FieldOrElementValue>,
-    hash<*mut Node>,
+    Ptr<Node>,
+    PersistentMap<Ptr<Node>, FieldOrElementValue>,
+    hash<Ptr<Node>>,
     TreeNodeNodePersistentMapNodeFieldOrElementValue,
     ZoneMapNodeFieldOrElementValue,
 >;
 
 impl<Key: Copy, Value: Copy, Hasher: Copy, T: Copy, U: Copy> PersistentMapIterator<Key, Value, Hasher, T, U> {
     #[inline]
-    pub unsafe fn deref_2(this: *const Self) -> pair<Key, Value>
+    pub unsafe fn deref(&self) -> pair<Key, Value>
     where
-        T: GetValue<pair<Key, Value>>,
+        __tree_const_iterator<__value_type<Key, Value>, Ptr<T>>: gtest_printers::Deref<pair<Key, Value>>,
     {
-        if !(*(*this).current).more.is_null() {
-            pair::from_pair_copy_2(
-                *__map_const_iterator::<__tree_const_iterator<__value_type<Key, Value>, *mut T>>::deref(
-                    &raw const (*this).more_iter,
-                ),
-            )
+        if !self.current.more.is_null() {
+            pair::from_pair_copy_2(*self.more_iter.deref())
         } else {
-            (*(*this).current).key_value.base
+            self.current.key_value.base
         }
     }
 
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool
     where
-        Self: Eq,
+        Self: EqPersistentMapIterator,
     {
-        !<Self as Eq>::eq(this, other)
+        !<Self as EqPersistentMapIterator>::eq(self, other)
     }
 
     #[inline]
-    pub unsafe fn is_end(this: *const Self) -> bool { (*this).current.is_null() }
+    pub unsafe fn is_end(&self) -> bool { self.current.is_null() }
 
     #[inline]
-    pub unsafe fn def_value(this: *mut Self) -> *const Value { &raw const (*this).def_value }
+    pub unsafe fn def_value(&self) -> Ptr<Value> { self.def_value.p() }
 
     #[inline]
     pub unsafe fn end(def_value: Value) -> Self {
@@ -1650,11 +2009,11 @@ impl<Key: Copy, Value: Copy, Hasher: Copy, T: Copy, U: Copy> PersistentMapIterat
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, def_value: Value) {
-        (*this).level_ = 0;
-        (*this).more_iter = __map_const_iterator::new();
-        (*this).current = ptr::null();
-        (*this).def_value = def_value;
+    pub unsafe fn construct(&self, def_value: Value) {
+        self.m().level_ = 0;
+        self.m().more_iter = __map_const_iterator::<__tree_const_iterator<__value_type<Key, Value>, Ptr<T>>>::new();
+        self.m().current = Ptr::null();
+        self.m().def_value = def_value;
     }
 }
 
@@ -1662,321 +2021,380 @@ impl<Key: Copy, Value: Copy, T: Copy>
     PersistentMapIterator<Key, Value, hash<Key>, __tree_node<__value_type<Key, Value>, pair<Key, Value>>, T>
 {
     #[inline]
-    pub unsafe fn deref(this: *const Self) -> pair<Key, Value> {
-        if !(*(*this).current).more.is_null() {
-            pair::from_pair_copy_3(__map_const_iterator::deref(&raw const (*this).more_iter))
+    pub unsafe fn deref_2(&self) -> pair<Key, Value> {
+        if !self.current.more.is_null() {
+            pair::from_pair_copy_3(self.more_iter.deref())
         } else {
-            (*(*this).current).key_value.base
+            self.current.key_value.base
         }
+    }
+}
+
+impl<Hasher: Copy> PersistentMapIterator<i32, i32, Hasher, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>> {
+    #[inline]
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        loop {
+            if self.current.is_null() {
+                // Iterator is past the end.
+                return self.p();
+            }
+            if !self.current.more.is_null() {
+                // DCHECK(more_iter != current->more->end());
+                self.more_iter.inc();
+                if ne_tree_const_iterator(self.more_iter, self.current.more.end()) {
+                    return self.p();
+                }
+            }
+            if self.level_ == 0 {
+                self.assign_move(Ptr::to(&mut Self::end(self.def_value)));
+                return self.p();
+            }
+            self.m().level_ = self.level_.wrapping_sub(1);
+            while matches!(self.current.key_hash.index(self.level_), PersistentMapBit::Right)
+                || (*self.path.index_mut(self.level_ as usize)).is_null()
+            {
+                if self.level_ == 0 {
+                    self.assign_move(Ptr::to(&mut Self::end(self.def_value)));
+                    return self.p();
+                }
+                self.m().level_ = self.level_.wrapping_sub(1);
+            }
+            let first_right_alternative = *self.path.index_mut(self.level_ as usize);
+            self.m().level_ = self.level_.wrapping_add(1);
+            self.m().current = PersistentMapI32::find_leftmost(first_right_alternative, self.level_.p(), self.path.p());
+            if !self.current.more.is_null() {
+                self.m().more_iter = self.current.more.begin();
+            }
+            if self.deref().second != *self.def_value() {
+                break;
+            }
+        }
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn begin(tree: Ptr<FocusedTree<i32, i32, Hasher, ZoneMapLess<i32, i32>>>, def_value: i32) -> Self {
+        rt::local!(i = Self::construct(def_value));
+        i.m().current = PersistentMapI32::find_leftmost(tree, i.level_.p(), i.path.p());
+        if !i.current.more.is_null() {
+            i.m().more_iter = i.current.more.begin();
+        }
+        // Skip entries with default value. PersistentMap iterators must never point
+        // to a default value.
+        while !i.is_end() && (*i).deref().second == def_value {
+            i.inc();
+        }
+        *i
     }
 }
 
 impl<Key: Copy, T: Copy, U: Copy>
     PersistentMapIterator<
         Key,
-        PersistentMap<*mut Node, T>,
+        PersistentMap<Ptr<Node>, T>,
         hash<Key>,
-        __tree_node<__value_type<Key, PersistentMap<*mut Node, T>>, pair<Key, PersistentMap<*mut Node, T>>>,
+        __tree_node<__value_type<Key, PersistentMap<Ptr<Node>, T>>, pair<Key, PersistentMap<Ptr<Node>, T>>>,
         U,
     >
 {
     #[inline]
-    pub unsafe fn inc_2<V: Copy>(this: *mut Self) -> *mut Self
+    pub unsafe fn inc<V: Copy>(&self) -> Ptr<Self>
     where
-        V: FindLeftmost<Key, PersistentMap<*mut Node, T>, U>,
-        T: Ne,
-        PersistentMapIterator<*mut Node, T>:
-            Deref<*mut Node, T> + BeginWithTree<*mut Node, T, ZoneMap<*mut Node, T, less<*mut Node>>, ()> + Inc<()>,
+        V: FindLeftmost<Key, PersistentMap<Ptr<Node>, T>, U>,
+        PersistentMap<Ptr<Node>, T>: Eq,
     {
         loop {
-            if (*this).current.is_null() {
+            if self.current.is_null() {
                 // Iterator is past the end.
-                return this;
+                return self.p();
             }
-            if !(*(*this).current).more.is_null() {
+            if !self.current.more.is_null() {
                 // DCHECK(more_iter != current->more->end());
-                __map_const_iterator::inc(&raw mut (*this).more_iter);
+                self.more_iter.inc();
                 if ne_tree_const_iterator(
-                    (*this).more_iter,
-                    MapPairZoneAllocator::end(
-                        (*(*this).current).more
-                            as *const MapPairZoneAllocator<
-                                Key,
-                                PersistentMap<*mut Node, T>,
-                                less<Key>,
-                                __tree_node<
-                                    __value_type<Key, PersistentMap<*mut Node, T>>,
-                                    pair<Key, PersistentMap<*mut Node, T>>,
-                                >,
-                            >,
-                    ),
-                ) {
-                    return this;
-                }
-            }
-            if (*this).level_ == 0 {
-                *this = Self::end((*this).def_value);
-                return this;
-            }
-            (*this).level_ = (*this).level_.wrapping_sub(1);
-            while matches!((*(*this).current).key_hash.index((*this).level_), PersistentMapBit::Right)
-                || (*array::index_mut(&raw mut (*this).path, (*this).level_ as usize)).is_null()
-            {
-                if (*this).level_ == 0 {
-                    *this = Self::end((*this).def_value);
-                    return this;
-                }
-                (*this).level_ = (*this).level_.wrapping_sub(1);
-            }
-            let first_right_alternative = *array::index_mut(&raw mut (*this).path, (*this).level_ as usize);
-            (*this).level_ = (*this).level_.wrapping_add(1);
-            (*this).current = <V as FindLeftmost<Key, PersistentMap<*mut Node, T>, U>>::find_leftmost(
-                first_right_alternative,
-                &raw mut (*this).level_,
-                &raw mut (*this).path,
-            );
-            if !(*(*this).current).more.is_null() {
-                (*this).more_iter = MapPairZoneAllocator::begin(
-                    (*(*this).current).more
-                        as *const MapPairZoneAllocator<
+                    self.more_iter,
+                    self.current
+                        .more
+                        .cast::<MapPairZoneAllocator<
                             Key,
-                            PersistentMap<*mut Node, T>,
+                            PersistentMap<Ptr<Node>, T>,
                             less<Key>,
                             __tree_node<
-                                __value_type<Key, PersistentMap<*mut Node, T>>,
-                                pair<Key, PersistentMap<*mut Node, T>>,
+                                __value_type<Key, PersistentMap<Ptr<Node>, T>>,
+                                pair<Key, PersistentMap<Ptr<Node>, T>>,
                             >,
-                        >,
-                );
+                        >>()
+                        .end(),
+                ) {
+                    return self.p();
+                }
             }
-            if PersistentMap::ne(&Self::deref(this).second, Self::def_value(this)) {
+            if self.level_ == 0 {
+                *self.m() = Self::end(self.def_value);
+                return self.p();
+            }
+            self.m().level_ = self.level_.wrapping_sub(1);
+            while matches!(self.current.key_hash.index(self.level_), PersistentMapBit::Right)
+                || (*self.path.index_mut(self.level_ as usize)).is_null()
+            {
+                if self.level_ == 0 {
+                    *self.m() = Self::end(self.def_value);
+                    return self.p();
+                }
+                self.m().level_ = self.level_.wrapping_sub(1);
+            }
+            let first_right_alternative = *self.path.index_mut(self.level_ as usize);
+            self.m().level_ = self.level_.wrapping_add(1);
+            self.m().current = <V as FindLeftmost<Key, PersistentMap<Ptr<Node>, T>, U>>::find_leftmost(
+                first_right_alternative,
+                self.level_.p(),
+                self.path.p(),
+            );
+            if !self.current.more.is_null() {
+                self.m().more_iter = self
+                    .current
+                    .more
+                    .cast::<MapPairZoneAllocator<
+                        Key,
+                        PersistentMap<Ptr<Node>, T>,
+                        less<Key>,
+                        __tree_node<
+                            __value_type<Key, PersistentMap<Ptr<Node>, T>>,
+                            pair<Key, PersistentMap<Ptr<Node>, T>>,
+                        >,
+                    >>()
+                    .begin();
+            }
+            if self.deref_2().second.ne(self.def_value()) {
                 break;
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn begin<V: Copy>(
-        tree: *const FocusedTree<Key, PersistentMap<*mut Node, T>, hash<Key>, U>,
-        def_value: PersistentMap<*mut Node, T>,
+        tree: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>, hash<Key>, U>>,
+        def_value: PersistentMap<Ptr<Node>, T>,
     ) -> Self
     where
-        V: FindLeftmost<Key, PersistentMap<*mut Node, T>, U>,
-        T: Ne,
-        PersistentMapIterator<*mut Node, T>:
-            Deref<*mut Node, T> + BeginWithTree<*mut Node, T, ZoneMap<*mut Node, T, less<*mut Node>>, ()> + Inc<()>,
+        V: FindLeftmost<Key, PersistentMap<Ptr<Node>, T>, U>,
+        PersistentMap<Ptr<Node>, T>: Eq,
     {
         rt::local!(i = Self::construct(def_value));
-        (*i).current = <V as FindLeftmost<Key, PersistentMap<*mut Node, T>, U>>::find_leftmost(
-            tree,
-            &raw mut (*i).level_,
-            &raw mut (*i).path,
-        );
-        if !(*(*i).current).more.is_null() {
-            (*i).more_iter = MapPairZoneAllocator::begin(
-                (*(*i).current).more
-                    as *const MapPairZoneAllocator<
-                        Key,
-                        PersistentMap<*mut Node, T>,
-                        less<Key>,
-                        __tree_node<
-                            __value_type<Key, PersistentMap<*mut Node, T>>,
-                            pair<Key, PersistentMap<*mut Node, T>>,
-                        >,
-                    >,
-            );
+        i.m().current =
+            <V as FindLeftmost<Key, PersistentMap<Ptr<Node>, T>, U>>::find_leftmost(tree, i.level_.p(), i.path.p());
+        if !i.current.more.is_null() {
+            i.m().more_iter = i
+                .current
+                .more
+                .cast::<MapPairZoneAllocator<
+                    Key,
+                    PersistentMap<Ptr<Node>, T>,
+                    less<Key>,
+                    __tree_node<__value_type<Key, PersistentMap<Ptr<Node>, T>>, pair<Key, PersistentMap<Ptr<Node>, T>>>,
+                >>()
+                .begin();
         }
         // Skip entries with default value. PersistentMap iterators must never point
         // to a default value.
-        while !Self::is_end(i) && !PersistentMap::ne(&Self::deref(i).second, &raw const def_value) {
-            Self::inc_2::<V>(i);
+        while !i.is_end() && !(*i).deref_2().second.ne(def_value.p()) {
+            i.inc::<V>();
         }
         *i
     }
 }
 
-impl<Value: Copy> PersistentMapIterator<*mut Node, Value> {
+impl PersistentMapIterator<Ptr<Node>, CsaLoadEliminationFieldInfo> {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self
-    where
-        Self: Deref<*mut Node, Value>,
-        Value: Ne,
-    {
+    pub unsafe fn inc(&self) -> Ptr<Self> {
         loop {
-            if (*this).current.is_null() {
+            if self.current.is_null() {
                 // Iterator is past the end.
-                return this;
+                return self.p();
             }
-            if !(*(*this).current).more.is_null() {
+            if !self.current.more.is_null() {
                 // DCHECK(more_iter != current->more->end());
-                __map_const_iterator::inc(&raw mut (*this).more_iter);
-                if ne_tree_const_iterator(
-                    (*this).more_iter,
-                    MapPairZoneAllocator::end(
-                        (*(*this).current).more
-                            as *const MapPairZoneAllocator<
-                                *mut Node,
-                                Value,
-                                less<*mut Node>,
-                                __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-                            >,
-                    ),
-                ) {
-                    return this;
+                self.more_iter.inc();
+                if ne_tree_const_iterator(self.more_iter, self.current.more.end()) {
+                    return self.p();
                 }
             }
-            if (*this).level_ == 0 {
-                *this = Self::end((*this).def_value);
-                return this;
+            if self.level_ == 0 {
+                *self.m() = Self::end(self.def_value);
+                return self.p();
             }
-            (*this).level_ = (*this).level_.wrapping_sub(1);
-            while matches!((*(*this).current).key_hash.index((*this).level_), PersistentMapBit::Right)
-                || (*array::index_mut(&raw mut (*this).path, (*this).level_ as usize)).is_null()
+            self.m().level_ = self.level_.wrapping_sub(1);
+            while matches!(self.current.key_hash.index(self.level_), PersistentMapBit::Right)
+                || (*self.path.index_mut(self.level_ as usize)).is_null()
             {
-                if (*this).level_ == 0 {
-                    *this = Self::end((*this).def_value);
-                    return this;
+                if self.level_ == 0 {
+                    *self.m() = Self::end(self.def_value);
+                    return self.p();
                 }
-                (*this).level_ = (*this).level_.wrapping_sub(1);
+                self.m().level_ = self.level_.wrapping_sub(1);
             }
-            let first_right_alternative = *array::index_mut(&raw mut (*this).path, (*this).level_ as usize);
-            (*this).level_ = (*this).level_.wrapping_add(1);
-            (*this).current =
-                PersistentMap::find_leftmost(first_right_alternative, &raw mut (*this).level_, &raw mut (*this).path);
-            if !(*(*this).current).more.is_null() {
-                (*this).more_iter = MapPairZoneAllocator::begin(
-                    (*(*this).current).more
-                        as *const MapPairZoneAllocator<
-                            *mut Node,
-                            Value,
-                            less<*mut Node>,
-                            __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-                        >,
-                );
+            let first_right_alternative = *self.path.index_mut(self.level_ as usize);
+            self.m().level_ = self.level_.wrapping_add(1);
+            self.m().current = PersistentMap::find_leftmost(first_right_alternative, self.level_.p(), self.path.p());
+            if !self.current.more.is_null() {
+                self.m().more_iter = self.current.more.begin();
             }
-            if <Value as Ne>::ne(<Self as Deref<*mut Node, Value>>::deref(this).second, *Self::def_value(this)) {
+            if self.deref_2().second.ne(*self.def_value()) {
                 break;
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn begin_2(tree: *const FocusedTree<*mut Node, Value>, def_value: Value) -> Self
-    where
-        Self: Deref<*mut Node, Value>,
-        Value: Ne,
-    {
+    pub unsafe fn begin(
+        tree: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>,
+        def_value: CsaLoadEliminationFieldInfo,
+    ) -> Self {
         rt::local!(i = Self::construct(def_value));
-        (*i).current = PersistentMap::find_leftmost(tree, &raw mut (*i).level_, &raw mut (*i).path);
-        if !(*(*i).current).more.is_null() {
-            (*i).more_iter = MapPairZoneAllocator::begin(
-                (*(*i).current).more
-                    as *const MapPairZoneAllocator<
-                        *mut Node,
-                        Value,
-                        less<*mut Node>,
-                        __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-                    >,
-            );
+        i.m().current = PersistentMap::find_leftmost(tree, i.level_.p(), i.path.p());
+        if !i.current.more.is_null() {
+            i.m().more_iter = i.current.more.begin();
         }
         // Skip entries with default value. PersistentMap iterators must never point
         // to a default value.
-        while !Self::is_end(i) && !<Value as Ne>::ne(<Self as Deref<*mut Node, Value>>::deref(i).second, def_value) {
-            Self::inc(i);
+        while !i.is_end() && !(*i).deref_2().second.ne(def_value) {
+            i.inc();
         }
         *i
     }
 }
 
-impl PersistentMapIterator<Variable, *mut Node> {
+impl PersistentMapIterator<Ptr<Node>, FieldOrElementValue> {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc(&self) -> Ptr<Self> {
         loop {
-            if (*this).current.is_null() {
+            if self.current.is_null() {
                 // Iterator is past the end.
-                return this;
+                return self.p();
             }
-            if !(*(*this).current).more.is_null() {
+            if !self.current.more.is_null() {
                 // DCHECK(more_iter != current->more->end());
-                MapConstIteratorNode::inc(&raw mut (*this).more_iter);
-                if ne_tree_const_iterator(
-                    (*this).more_iter,
-                    MapNodeVariable::end((*(*this).current).more as *const MapNodeVariable),
-                ) {
-                    return this;
+                self.more_iter.inc();
+                if ne_tree_const_iterator(self.more_iter, self.current.more.end()) {
+                    return self.p();
                 }
             }
-            if (*this).level_ == 0 {
-                *this = Self::end((*this).def_value);
-                return this;
+            if self.level_ == 0 {
+                *self.m() = Self::end(self.def_value);
+                return self.p();
             }
-            (*this).level_ = (*this).level_.wrapping_sub(1);
-            while matches!((*(*this).current).key_hash.index((*this).level_), PersistentMapBit::Right)
-                || (*array::index_mut(&raw mut (*this).path, (*this).level_ as usize)).is_null()
+            self.m().level_ = self.level_.wrapping_sub(1);
+            while matches!(self.current.key_hash.index(self.level_), PersistentMapBit::Right)
+                || (*self.path.index_mut(self.level_ as usize)).is_null()
             {
-                if (*this).level_ == 0 {
-                    *this = Self::end((*this).def_value);
-                    return this;
+                if self.level_ == 0 {
+                    *self.m() = Self::end(self.def_value);
+                    return self.p();
                 }
-                (*this).level_ = (*this).level_.wrapping_sub(1);
+                self.m().level_ = self.level_.wrapping_sub(1);
             }
-            let first_right_alternative = *array::index_mut(&raw mut (*this).path, (*this).level_ as usize);
-            (*this).level_ = (*this).level_.wrapping_add(1);
-            (*this).current =
-                PersistentMap::find_leftmost(first_right_alternative, &raw mut (*this).level_, &raw mut (*this).path);
-            if !(*(*this).current).more.is_null() {
-                (*this).more_iter = MapNodeVariable::begin((*(*this).current).more as *const MapNodeVariable);
+            let first_right_alternative = *self.path.index_mut(self.level_ as usize);
+            self.m().level_ = self.level_.wrapping_add(1);
+            self.m().current = PersistentMap::find_leftmost(first_right_alternative, self.level_.p(), self.path.p());
+            if !self.current.more.is_null() {
+                self.m().more_iter = self.current.more.begin();
             }
-            if Self::deref_2(this).second != *Self::def_value(this) {
+            if self.deref().second.ne(*self.def_value()) {
                 break;
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        if Self::is_end(this) {
-            return Self::is_end(other);
+    pub unsafe fn begin(
+        tree: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>,
+        def_value: FieldOrElementValue,
+    ) -> Self {
+        rt::local!(i = Self::construct(def_value));
+        i.m().current = PersistentMap::find_leftmost(tree, i.level_.p(), i.path.p());
+        if !i.current.more.is_null() {
+            i.m().more_iter = i.current.more.begin();
         }
-        if Self::is_end(other) {
+        // Skip entries with default value. PersistentMap iterators must never point
+        // to a default value.
+        while !i.is_end() && !(*i).deref().second.ne(def_value) {
+            i.inc();
+        }
+        *i
+    }
+}
+
+impl PersistentMapIterator<Variable, Ptr<Node>> {
+    #[inline]
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        loop {
+            if self.current.is_null() {
+                // Iterator is past the end.
+                return self.p();
+            }
+            if !self.current.more.is_null() {
+                // DCHECK(more_iter != current->more->end());
+                self.more_iter.inc();
+                if ne_tree_const_iterator(self.more_iter, self.current.more.end()) {
+                    return self.p();
+                }
+            }
+            if self.level_ == 0 {
+                *self.m() = Self::end(self.def_value);
+                return self.p();
+            }
+            self.m().level_ = self.level_.wrapping_sub(1);
+            while matches!(self.current.key_hash.index(self.level_), PersistentMapBit::Right)
+                || (*self.path.index_mut(self.level_ as usize)).is_null()
+            {
+                if self.level_ == 0 {
+                    *self.m() = Self::end(self.def_value);
+                    return self.p();
+                }
+                self.m().level_ = self.level_.wrapping_sub(1);
+            }
+            let first_right_alternative = *self.path.index_mut(self.level_ as usize);
+            self.m().level_ = self.level_.wrapping_add(1);
+            self.m().current = PersistentMap::find_leftmost(first_right_alternative, self.level_.p(), self.path.p());
+            if !self.current.more.is_null() {
+                self.m().more_iter = self.current.more.begin();
+            }
+            if self.deref().second != *self.def_value() {
+                break;
+            }
+        }
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        if self.is_end() {
+            return other.is_end();
+        }
+        if other.is_end() {
             return false;
         }
-        if (*(*this).current).key_hash.ne((*(*other).current).key_hash) {
+        if self.current.key_hash.ne(other.current.key_hash) {
             false
         } else {
-            Self::deref_2(this).first.eq(Self::deref_2(other).first)
+            self.deref().first.eq((*other).deref().first)
         }
     }
 
     #[inline]
-    pub unsafe fn lt(this: *const Self, other: *const Self) -> bool {
-        if Self::is_end(this) {
-            return false;
-        }
-        if Self::is_end(other) {
-            return true;
-        }
-        if (*(*this).current).key_hash.eq((*(*other).current).key_hash) {
-            Self::deref_2(this).first.lt(Self::deref_2(other).first)
-        } else {
-            (*(*this).current).key_hash.lt((*(*other).current).key_hash)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn begin(tree: *const FocusedTree<Variable, *mut Node>, def_value: *mut Node) -> Self {
+    pub unsafe fn begin(tree: Ptr<FocusedTree<Variable, Ptr<Node>>>, def_value: Ptr<Node>) -> Self {
         rt::local!(i = Self::construct(def_value));
-        (*i).current = PersistentMap::find_leftmost(tree, &raw mut (*i).level_, &raw mut (*i).path);
-        if !(*(*i).current).more.is_null() {
-            (*i).more_iter = MapNodeVariable::begin((*(*i).current).more as *const MapNodeVariable);
+        i.m().current = PersistentMap::find_leftmost(tree, i.level_.p(), i.path.p());
+        if !i.current.more.is_null() {
+            i.m().more_iter = i.current.more.begin();
         }
         // Skip entries with default value. PersistentMap iterators must never point
         // to a default value.
-        while !Self::is_end(i) && Self::deref_2(i).second == def_value {
-            Self::inc(i);
+        while !i.is_end() && (*i).deref().second == def_value {
+            i.inc();
         }
         *i
     }
@@ -1984,819 +2402,670 @@ impl PersistentMapIterator<Variable, *mut Node> {
 
 impl<Value: Copy, Hasher: Copy, T: Copy, U: Copy> PersistentMapIterator<i32, Value, Hasher, T, U> {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool
     where
         Self: Deref<i32, Value>,
     {
-        if Self::is_end(this) {
-            return Self::is_end(other);
+        if self.is_end() {
+            return other.is_end();
         }
-        if Self::is_end(other) {
+        if other.is_end() {
             return false;
         }
-        if (*(*this).current).key_hash.ne((*(*other).current).key_hash) {
+        if self.current.key_hash.ne(other.current.key_hash) {
             false
         } else {
-            <Self as Deref<i32, Value>>::deref(this).first == <Self as Deref<i32, Value>>::deref(other).first
-        }
-    }
-
-    #[inline]
-    pub unsafe fn lt(this: *const Self, other: *const Self) -> bool
-    where
-        Self: Deref<i32, Value>,
-    {
-        if Self::is_end(this) {
-            return false;
-        }
-        if Self::is_end(other) {
-            return true;
-        }
-        if (*(*this).current).key_hash.eq((*(*other).current).key_hash) {
-            <Self as Deref<i32, Value>>::deref(this).first < <Self as Deref<i32, Value>>::deref(other).first
-        } else {
-            (*(*this).current).key_hash.lt((*(*other).current).key_hash)
+            <Self as Deref<i32, Value>>::deref(self).first == <Self as Deref<i32, Value>>::deref(&(*other)).first
         }
     }
 }
 
-impl PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> {
+impl PersistentMapIterator<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        if Self::is_end(this) {
-            return Self::is_end(other);
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        if self.is_end() {
+            return other.is_end();
         }
-        if Self::is_end(other) {
+        if other.is_end() {
             return false;
         }
-        if (*(*this).current).key_hash.ne((*(*other).current).key_hash) {
+        if self.current.key_hash.ne(other.current.key_hash) {
             false
         } else {
-            Self::deref(this).first == Self::deref(other).first
-        }
-    }
-
-    #[inline]
-    pub unsafe fn lt(this: *const Self, other: *const Self) -> bool {
-        if Self::is_end(this) {
-            return false;
-        }
-        if Self::is_end(other) {
-            return true;
-        }
-        if (*(*this).current).key_hash.eq((*(*other).current).key_hash) {
-            Self::deref(this).first < Self::deref(other).first
-        } else {
-            (*(*this).current).key_hash.lt((*(*other).current).key_hash)
+            self.deref_2().first == (*other).deref_2().first
         }
     }
 }
 
 impl<Value: Copy, T: Copy>
     PersistentMapIterator<
-        *mut Node,
+        Ptr<Node>,
         Value,
-        hash<*mut Node>,
-        __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
+        hash<Ptr<Node>>,
+        __tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>,
         T,
     >
 {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool
     where
-        Self: Deref<*mut Node, Value>,
+        Self: Deref<Ptr<Node>, Value>,
     {
-        if Self::is_end(this) {
-            return Self::is_end(other);
+        if self.is_end() {
+            return other.is_end();
         }
-        if Self::is_end(other) {
+        if other.is_end() {
             return false;
         }
-        if (*(*this).current).key_hash.ne((*(*other).current).key_hash) {
+        if self.current.key_hash.ne(other.current.key_hash) {
             false
         } else {
-            <Self as Deref<*mut Node, Value>>::deref(this).first
-                == <Self as Deref<*mut Node, Value>>::deref(other).first
-        }
-    }
-
-    #[inline]
-    pub unsafe fn lt(this: *const Self, other: *const Self) -> bool
-    where
-        Self: Deref<*mut Node, Value>,
-    {
-        if Self::is_end(this) {
-            return false;
-        }
-        if Self::is_end(other) {
-            return true;
-        }
-        if (*(*this).current).key_hash.eq((*(*other).current).key_hash) {
-            <Self as Deref<*mut Node, Value>>::deref(this).first < <Self as Deref<*mut Node, Value>>::deref(other).first
-        } else {
-            (*(*this).current).key_hash.lt((*(*other).current).key_hash)
+            <Self as Deref<Ptr<Node>, Value>>::deref(self).first
+                == <Self as Deref<Ptr<Node>, Value>>::deref(&(*other)).first
         }
     }
 }
 
-rt::forward!(PersistentMapIteratorI32 as Deref<i32, i32>: deref(this: *const Self) -> pair<i32, i32> = Self::deref_2);
-#[cfg(feature = "unittests")]
-rt::forward!(PersistentMapIteratorU32 as Deref<i32, u32>: deref(this: *const Self) -> pair<i32, u32> = Self::deref_2);
-rt::forward!(PersistentMapIterator<*mut Node, FieldOrElementValue> as Deref<*mut Node, FieldOrElementValue>: deref(this: *const Self) -> pair<*mut Node, FieldOrElementValue> = <PersistentMapIterator<*mut Node, FieldOrElementValue>>::deref_2);
-rt::forward!(PersistentMapIterator<Variable, *mut Node> as Deref<Variable, *mut Node>: deref(this: *const Self) -> pair<Variable, *mut Node> = <PersistentMapIterator<Variable, *mut Node>>::deref_2);
+impl<T: Copy> Deref<i32, i32> for PersistentMapIterator<i32, i32, T, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>> {
+    #[inline(always)]
+    unsafe fn deref(&self) -> pair<i32, i32> {
+        PersistentMapIterator::<i32, i32, T, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>::deref(self)
+    }
+}
 
-impl<T: Copy, U: Copy, V: Copy> Deref<T, PersistentMap<*mut Node, U>>
+rt::forward!(PersistentMapIteratorU32 as Deref<i32, u32>: deref(&self) -> pair<i32, u32> = Self::deref);
+rt::forward!(PersistentMapIterator<Ptr<Node>, FieldOrElementValue> as Deref<Ptr<Node>, FieldOrElementValue>: deref(&self) -> pair<Ptr<Node>, FieldOrElementValue> = <PersistentMapIterator<Ptr<Node>, FieldOrElementValue>>::deref);
+rt::forward!(PersistentMapIterator<Variable, Ptr<Node>> as Deref<Variable, Ptr<Node>>: deref(&self) -> pair<Variable, Ptr<Node>> = <PersistentMapIterator<Variable, Ptr<Node>>>::deref);
+
+impl<T: Copy, U: Copy, V: Copy> Deref<T, PersistentMap<Ptr<Node>, U>>
     for PersistentMapIterator<
         T,
-        PersistentMap<*mut Node, U>,
+        PersistentMap<Ptr<Node>, U>,
         hash<T>,
-        __tree_node<__value_type<T, PersistentMap<*mut Node, U>>, pair<T, PersistentMap<*mut Node, U>>>,
+        __tree_node<__value_type<T, PersistentMap<Ptr<Node>, U>>, pair<T, PersistentMap<Ptr<Node>, U>>>,
         V,
     >
 {
     #[inline(always)]
-    unsafe fn deref(this: *const Self) -> pair<T, PersistentMap<*mut Node, U>> {
+    unsafe fn deref(&self) -> pair<T, PersistentMap<Ptr<Node>, U>> {
         PersistentMapIterator::<
             T,
-            PersistentMap<*mut Node, U>,
+            PersistentMap<Ptr<Node>, U>,
             hash<T>,
-            __tree_node<__value_type<T, PersistentMap<*mut Node, U>>, pair<T, PersistentMap<*mut Node, U>>>,
+            __tree_node<__value_type<T, PersistentMap<Ptr<Node>, U>>, pair<T, PersistentMap<Ptr<Node>, U>>>,
             V,
-        >::deref(this)
+        >::deref_2(self)
     }
 }
 
-rt::forward!(PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo> as Deref<*mut Node, CsaLoadEliminationFieldInfo>: deref(this: *const Self) -> pair<*mut Node, CsaLoadEliminationFieldInfo> = <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::deref);
-
-pub trait Deref<Key, Value>: Sized {
-    unsafe fn deref(this: *const Self) -> pair<Key, Value>;
-}
+rt::forward!(PersistentMapIterator<Ptr<Node>, CsaLoadEliminationFieldInfo> as Deref<Ptr<Node>, CsaLoadEliminationFieldInfo>: deref(&self) -> pair<Ptr<Node>, CsaLoadEliminationFieldInfo> = <PersistentMapIterator<Ptr<Node>, CsaLoadEliminationFieldInfo>>::deref_2);
 
 pub trait FindLeftmost<Key, Value, T>: Sized {
     unsafe fn find_leftmost(
-        start: *const FocusedTree<Key, Value, hash<Key>, T>,
-        level_: *mut i32,
-        path: *mut array<*const FocusedTree<Key, Value, hash<Key>, T>, 32>,
-    ) -> *const FocusedTree<Key, Value, hash<Key>, T>;
+        start: Ptr<FocusedTree<Key, Value, hash<Key>, T>>,
+        level_: Ptr<i32>,
+        path: Ptr<array<Ptr<FocusedTree<Key, Value, hash<Key>, T>>, 32>>,
+    ) -> Ptr<FocusedTree<Key, Value, hash<Key>, T>>;
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(PersistentMapIteratorU32 as Inc<()>: inc(this: *mut Self) -> *mut Self = Self::inc);
-
-impl<Key: Copy, T: Copy, U: Copy, V: Copy> Inc<V>
-    for PersistentMapIterator<
-        Key,
-        PersistentMap<*mut Node, T>,
-        hash<Key>,
-        __tree_node<__value_type<Key, PersistentMap<*mut Node, T>>, pair<Key, PersistentMap<*mut Node, T>>>,
-        U,
-    >
-where
-    V: FindLeftmost<Key, PersistentMap<*mut Node, T>, U>,
-    T: Ne,
-    PersistentMapIterator<*mut Node, T>:
-        Deref<*mut Node, T> + BeginWithTree<*mut Node, T, ZoneMap<*mut Node, T, less<*mut Node>>, ()> + Inc<()>,
-{
+impl<Hasher: Copy> Inc for PersistentMapIterator<i32, i32, Hasher, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>> {
     #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut Self {
-        PersistentMapIterator::<
-            Key,
-            PersistentMap<*mut Node, T>,
-            hash<Key>,
-            __tree_node<__value_type<Key, PersistentMap<*mut Node, T>>, pair<Key, PersistentMap<*mut Node, T>>>,
-            U,
-        >::inc_2::<V>(this)
+    unsafe fn inc(
+        &self,
+    ) -> Ptr<PersistentMapIterator<i32, i32, Hasher, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>> {
+        PersistentMapIterator::<i32, i32, Hasher, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>::inc(self)
     }
 }
 
-rt::forward!(PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo> as Inc<()>: inc(this: *mut Self) -> *mut Self = <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::inc);
-rt::forward!(PersistentMapIterator<*mut Node, FieldOrElementValue> as Inc<()>: inc(this: *mut Self) -> *mut Self = <PersistentMapIterator<*mut Node, FieldOrElementValue>>::inc);
-rt::forward!(PersistentMapIterator<Variable, *mut Node> as Inc<()>: inc(this: *mut Self) -> *mut Self = Self::inc);
+#[cfg(feature = "unittests")]
+rt::forward!(PersistentMapIteratorU32 as Inc: inc(&self) -> Ptr<PersistentMapIteratorU32> = Self::inc);
 
-impl<Value: Copy, Hasher: Copy, T: Copy, U: Copy> Eq for PersistentMapIterator<i32, Value, Hasher, T, U>
+pub trait Deref<Key, Value>: Sized {
+    unsafe fn deref(&self) -> pair<Key, Value>;
+}
+
+impl<Value: Copy, Hasher: Copy, T: Copy, U: Copy> EqPersistentMapIterator
+    for PersistentMapIterator<i32, Value, Hasher, T, U>
 where
     Self: Deref<i32, Value>,
 {
     #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        PersistentMapIterator::<i32, Value, Hasher, T, U>::eq(this, other)
+    unsafe fn eq(&self, other: Ptr<PersistentMapIterator<i32, Value, Hasher, T, U>>) -> bool {
+        PersistentMapIterator::<i32, Value, Hasher, T, U>::eq(self, other)
     }
 }
 
-rt::forward!(PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
+rt::forward!(PersistentMapIterator<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> as EqPersistentMapIterator: eq(&self, other: Ptr<PersistentMapIterator<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>) -> bool = Self::eq);
 
-impl<Value: Copy, T: Copy> Eq
+impl<Value: Copy, T: Copy> EqPersistentMapIterator
     for PersistentMapIterator<
-        *mut Node,
+        Ptr<Node>,
         Value,
-        hash<*mut Node>,
-        __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
+        hash<Ptr<Node>>,
+        __tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>,
         T,
     >
 where
-    Self: Deref<*mut Node, Value>,
+    Self: Deref<Ptr<Node>, Value>,
 {
     #[inline(always)]
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+    unsafe fn eq(
+        &self,
+        other: Ptr<
+            PersistentMapIterator<
+                Ptr<Node>,
+                Value,
+                hash<Ptr<Node>>,
+                __tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>,
+                T,
+            >,
+        >,
+    ) -> bool {
         PersistentMapIterator::<
-            *mut Node,
+            Ptr<Node>,
             Value,
-            hash<*mut Node>,
-            __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
+            hash<Ptr<Node>>,
+            __tree_node<__value_type<Ptr<Node>, Value>, pair<Ptr<Node>, Value>>,
             T,
-        >::eq(this, other)
+        >::eq(self, other)
     }
 }
 
-rt::forward!(PersistentMapIterator<Variable, *mut Node> as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
-
-pub trait Eq: Sized {
-    unsafe fn eq(this: *const Self, other: *const Self) -> bool;
+pub trait EqPersistentMapIterator: Sized {
+    unsafe fn eq(&self, other: Ptr<Self>) -> bool;
 }
 
-impl<Value: Copy, Hasher: Copy, T: Copy, U: Copy> Lt for PersistentMapIterator<i32, Value, Hasher, T, U>
-where
-    Self: Deref<i32, Value>,
+impl<Hasher: Copy> BeginI32<i32, Hasher>
+    for PersistentMapIterator<i32, i32, Hasher, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>
 {
     #[inline(always)]
-    unsafe fn lt(this: *const Self, other: *const Self) -> bool {
-        PersistentMapIterator::<i32, Value, Hasher, T, U>::lt(this, other)
+    unsafe fn begin(tree: Ptr<FocusedTree<i32, i32, Hasher, ZoneMapLess<i32, i32>>>, def_value: i32) -> Self {
+        PersistentMapIterator::<i32, i32, Hasher, TreeNodeI32I32ValueType, ZoneMapLess<i32, i32>>::begin(
+            tree, def_value,
+        )
     }
 }
 
-rt::forward!(PersistentMapIterator<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> as Lt: lt(this: *const Self, other: *const Self) -> bool = Self::lt);
-
-impl<Value: Copy, T: Copy> Lt
-    for PersistentMapIterator<
-        *mut Node,
-        Value,
-        hash<*mut Node>,
-        __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-        T,
-    >
-where
-    Self: Deref<*mut Node, Value>,
-{
-    #[inline(always)]
-    unsafe fn lt(this: *const Self, other: *const Self) -> bool {
-        PersistentMapIterator::<
-            *mut Node,
-            Value,
-            hash<*mut Node>,
-            __tree_node<__value_type<*mut Node, Value>, pair<*mut Node, Value>>,
-            T,
-        >::lt(this, other)
-    }
-}
-
-rt::forward!(PersistentMapIterator<Variable, *mut Node> as Lt: lt(this: *const Self, other: *const Self) -> bool = Self::lt);
 #[cfg(feature = "unittests")]
-rt::forward!(PersistentMapIteratorI32 as BeginWithTreeI32<i32, hash<i32>>: begin(tree: *const FocusedTreeI32, def_value: i32) -> Self = Self::begin);
-#[cfg(feature = "unittests")]
-rt::forward!(PersistentMapIteratorU32 as BeginWithTreeI32<u32, bad_hash>: begin(tree: *const FocusedTreeU32, def_value: u32) -> Self = Self::begin);
+rt::forward!(PersistentMapIteratorU32 as BeginI32<u32, PersistentMapTestZipTestTestBodyBadHash>: begin(tree: Ptr<FocusedTreeU32>, def_value: u32) -> Self = Self::begin);
 
-impl<Key: Copy, T: Copy, U: Copy, V: Copy> BeginWithTree<Key, PersistentMap<*mut Node, T>, U, V>
+impl<Key: Copy, T: Copy, U: Copy, V: Copy> Begin<Key, PersistentMap<Ptr<Node>, T>, U, V>
     for PersistentMapIterator<
         Key,
-        PersistentMap<*mut Node, T>,
+        PersistentMap<Ptr<Node>, T>,
         hash<Key>,
-        __tree_node<__value_type<Key, PersistentMap<*mut Node, T>>, pair<Key, PersistentMap<*mut Node, T>>>,
+        __tree_node<__value_type<Key, PersistentMap<Ptr<Node>, T>>, pair<Key, PersistentMap<Ptr<Node>, T>>>,
         U,
     >
 where
-    V: FindLeftmost<Key, PersistentMap<*mut Node, T>, U>,
-    T: Ne,
-    PersistentMapIterator<*mut Node, T>:
-        Deref<*mut Node, T> + BeginWithTree<*mut Node, T, ZoneMap<*mut Node, T, less<*mut Node>>, ()> + Inc<()>,
+    V: FindLeftmost<Key, PersistentMap<Ptr<Node>, T>, U>,
+    PersistentMap<Ptr<Node>, T>: Eq,
 {
     #[inline(always)]
     unsafe fn begin(
-        tree: *const FocusedTree<Key, PersistentMap<*mut Node, T>, hash<Key>, U>,
-        def_value: PersistentMap<*mut Node, T>,
+        tree: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>, hash<Key>, U>>,
+        def_value: PersistentMap<Ptr<Node>, T>,
     ) -> Self {
         PersistentMapIterator::<
             Key,
-            PersistentMap<*mut Node, T>,
+            PersistentMap<Ptr<Node>, T>,
             hash<Key>,
-            __tree_node<__value_type<Key, PersistentMap<*mut Node, T>>, pair<Key, PersistentMap<*mut Node, T>>>,
+            __tree_node<__value_type<Key, PersistentMap<Ptr<Node>, T>>, pair<Key, PersistentMap<Ptr<Node>, T>>>,
             U,
         >::begin::<V>(tree, def_value)
     }
 }
 
-rt::forward!(PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo> as BeginWithTree<*mut Node, CsaLoadEliminationFieldInfo, ZoneMap<*mut Node, CsaLoadEliminationFieldInfo, less<*mut Node>>, ()>: begin(tree: *const FocusedTree<*mut Node, CsaLoadEliminationFieldInfo>, def_value: CsaLoadEliminationFieldInfo) -> Self = <PersistentMapIterator<*mut Node, CsaLoadEliminationFieldInfo>>::begin_2);
-rt::forward!(PersistentMapIterator<*mut Node, FieldOrElementValue> as BeginWithTree<*mut Node, FieldOrElementValue, ZoneMap<*mut Node, FieldOrElementValue, less<*mut Node>>, ()>: begin(tree: *const FocusedTree<*mut Node, FieldOrElementValue>, def_value: FieldOrElementValue) -> Self = <PersistentMapIterator<*mut Node, FieldOrElementValue>>::begin_2);
-rt::forward!(PersistentMapIterator<Variable, *mut Node> as BeginWithTree<Variable, *mut Node, ZoneMap<Variable, *mut Node, less<Variable>>, ()>: begin(tree: *const FocusedTree<Variable, *mut Node>, def_value: *mut Node) -> Self = Self::begin);
+rt::forward!(PersistentMapIterator<Ptr<Node>, CsaLoadEliminationFieldInfo> as Begin<Ptr<Node>, CsaLoadEliminationFieldInfo, ZoneMap<Ptr<Node>, CsaLoadEliminationFieldInfo, less<Ptr<Node>>>, ()>: begin(tree: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>, def_value: CsaLoadEliminationFieldInfo) -> Self = Self::begin);
+rt::forward!(PersistentMapIterator<Ptr<Node>, FieldOrElementValue> as Begin<Ptr<Node>, FieldOrElementValue, ZoneMap<Ptr<Node>, FieldOrElementValue, less<Ptr<Node>>>, ()>: begin(tree: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>, def_value: FieldOrElementValue) -> Self = Self::begin);
+rt::forward!(PersistentMapIterator<Variable, Ptr<Node>> as Begin<Variable, Ptr<Node>, ZoneMap<Variable, Ptr<Node>, less<Variable>>, ()>: begin(tree: Ptr<FocusedTree<Variable, Ptr<Node>>>, def_value: Ptr<Node>) -> Self = Self::begin);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct double_iterator<
-    Key,
-    Value,
-    Hasher = hash<Key>,
-    T = __tree_node<__value_type<Key, Value>, pair<Key, Value>>,
-    U = ZoneMap<Key, Value, less<Key>>,
-> {
-    pub first: PersistentMapIterator<Key, Value, Hasher, T, U>,
-    pub second: PersistentMapIterator<Key, Value, Hasher, T, U>,
+pub struct double_iterator<Value, Hasher> {
+    pub first: PersistentMapIterator<
+        i32,
+        Value,
+        Hasher,
+        __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+        ZoneMapLess<i32, Value>,
+    >,
+    pub second: PersistentMapIterator<
+        i32,
+        Value,
+        Hasher,
+        __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+        ZoneMapLess<i32, Value>,
+    >,
     pub first_current: bool,
     pub second_current: bool,
-    pub _of: PhantomData<(Hasher, T)>,
+    pub _of: PhantomData<Hasher>,
 }
 
-#[cfg(feature = "unittests")]
-pub type DoubleIteratorI32 = double_iterator<i32, u32, bad_hash, TreeNodeU32I32, ZoneMapLess<i32, u32>>;
-
-impl<Key: Copy, Value: Copy, Hasher: Copy, T: Copy, U: Copy> double_iterator<Key, Value, Hasher, T, U> {
+impl<Value: Copy, Hasher: Copy> double_iterator<Value, Hasher> {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).first = (*other).first;
-        (*this).second = (*other).second;
-        (*this).first_current = (*other).first_current;
-        (*this).second_current = (*other).second_current;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().first = other.first;
+        self.m().second = other.second;
+        self.m().first_current = other.first_current;
+        self.m().second_current = other.second_current;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn deref_2(this: *mut Self) -> tuple<Key, Value, Value>
-    where
-        PersistentMapIterator<Key, Value, Hasher, T, U>: Deref<Key, Value>,
-    {
-        if (*this).first_current {
-            let pair =
-                <PersistentMapIterator<Key, Value, Hasher, T, U> as Deref<Key, Value>>::deref(&raw const (*this).first);
+    pub unsafe fn deref(&self) -> tuple<i32, Value, Value> {
+        if self.first_current {
+            let pair = self.first.deref();
             make_tuple_with_3_args::<_, _, Value>(
                 pair.first,
                 pair.second,
-                if (*this).second_current {
-                    <PersistentMapIterator<Key, Value, Hasher, T, U> as Deref<Key, Value>>::deref(
-                        &raw const (*this).second,
-                    )
-                    .second
-                } else {
-                    *PersistentMapIterator::def_value(&raw mut (*this).second)
-                },
+                if self.second_current { self.second.deref().second } else { *self.second.def_value() },
             )
         } else {
             // DCHECK(second_current);
-            let pair = <PersistentMapIterator<Key, Value, Hasher, T, U> as Deref<Key, Value>>::deref(
-                &raw const (*this).second,
-            );
-            make_tuple_with_3_args(pair.first, *PersistentMapIterator::def_value(&raw mut (*this).first), pair.second)
+            let pair = self.second.deref();
+            make_tuple_with_3_args(pair.first, *self.first.def_value(), pair.second)
         }
     }
 
     #[inline]
-    pub unsafe fn inc<V: Copy>(this: *mut Self) -> *mut Self
+    pub unsafe fn inc(&self) -> Ptr<Self>
     where
-        PersistentMapIterator<Key, Value, Hasher, T, U>: Inc<V> + Eq + Lt,
+        PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >: Inc + Deref<i32, Value>,
     {
-        if (*this).first_current {
-            <PersistentMapIterator<Key, Value, Hasher, T, U> as Inc<V>>::inc(&raw mut (*this).first);
+        if self.first_current {
+            <PersistentMapIterator<
+                i32,
+                Value,
+                Hasher,
+                __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+                ZoneMapLess<i32, Value>,
+            > as Inc>::inc(&self.first);
             // DCHECK(old_first < first);
         }
-        if (*this).second_current {
-            <PersistentMapIterator<Key, Value, Hasher, T, U> as Inc<V>>::inc(&raw mut (*this).second);
+        if self.second_current {
+            <PersistentMapIterator<
+                i32,
+                Value,
+                Hasher,
+                __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+                ZoneMapLess<i32, Value>,
+            > as Inc>::inc(&self.second);
             // DCHECK(old_second < second);
         }
-        {
-            rt::local!(t = Self::construct((*this).first, (*this).second));
-            Self::assign_move(this, t)
-        }
+        rt::local!(t, Self);
+        self.assign_move({
+            t.construct(self.first, self.second);
+            t
+        })
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        first: PersistentMapIterator<Key, Value, Hasher, T, U>,
-        second: PersistentMapIterator<Key, Value, Hasher, T, U>,
+        &self,
+        first: PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >,
+        second: PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >,
     ) where
-        PersistentMapIterator<Key, Value, Hasher, T, U>: Eq + Lt,
+        PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >: Deref<i32, Value>,
     {
-        (*this).first = first;
-        (*this).second = second;
-        if <PersistentMapIterator<Key, Value, Hasher, T, U> as Eq>::eq(
-            &raw const (*this).first,
-            &raw const (*this).second,
-        ) {
-            (*this).second_current = true;
-            (*this).first_current = true;
-        } else if <PersistentMapIterator<Key, Value, Hasher, T, U> as Lt>::lt(
-            &raw const (*this).first,
-            &raw const (*this).second,
-        ) {
-            (*this).first_current = true;
-            (*this).second_current = false;
+        self.m().first = first;
+        self.m().second = second;
+        if self.first.eq(self.second.p()) {
+            self.m().second_current = true;
+            self.m().first_current = true;
+        } else if self.first.lt(self.second.p()) {
+            self.m().first_current = true;
+            self.m().second_current = false;
         } else {
             // DCHECK(second < first);
-            (*this).first_current = false;
-            (*this).second_current = true;
+            self.m().first_current = false;
+            self.m().second_current = true;
         }
     }
 
     #[inline]
-    pub unsafe fn ne(this: *mut Self, other: *const Self) -> bool
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool
     where
-        PersistentMapIterator<Key, Value, Hasher, T, U>: Eq,
+        PersistentMapIterator<
+            i32,
+            Value,
+            Hasher,
+            __tree_node_2<__value_type<i32, Value>, pair<i32, Value>>,
+            ZoneMapLess<i32, Value>,
+        >: Deref<i32, Value>,
     {
-        PersistentMapIterator::<Key, Value, Hasher, T, U>::ne(&raw const (*this).first, &raw const (*other).first)
-            || PersistentMapIterator::<Key, Value, Hasher, T, U>::ne(
-                &raw const (*this).second,
-                &raw const (*other).second,
-            )
+        self.first.ne(other.first.p()) || self.second.ne(other.second.p())
     }
 }
 
-pub type DoubleIteratorNode = double_iterator<
-    *mut Node,
-    PersistentMap<*mut Node, FieldOrElementValue>,
-    hash<*mut Node>,
-    TreeNodeNodePersistentMapNodeFieldOrElementValue,
-    ZoneMapNodeFieldOrElementValue,
->;
+pub trait Inc: Sized {
+    unsafe fn inc(&self) -> Ptr<Self>;
+}
 
-impl<Key: Copy, T: Copy, U: Copy>
-    double_iterator<
-        Key,
-        PersistentMap<*mut Node, T>,
-        hash<Key>,
-        __tree_node<__value_type<Key, PersistentMap<*mut Node, T>>, pair<Key, PersistentMap<*mut Node, T>>>,
-        U,
-    >
-{
-    #[inline]
-    pub unsafe fn deref(this: *mut Self) -> tuple<Key, PersistentMap<*mut Node, T>, PersistentMap<*mut Node, T>> {
-        if (*this).first_current {
-            let mut pair = PersistentMapIterator::deref(&raw const (*this).first);
-            make_tuple_node_ref(
-                pair.first,
-                &raw mut pair.second,
-                &if (*this).second_current {
-                    PersistentMapIterator::deref(&raw const (*this).second).second
-                } else {
-                    *PersistentMapIterator::def_value(&raw mut (*this).second)
-                },
-            )
-        } else {
-            // DCHECK(second_current);
-            let mut pair = PersistentMapIterator::deref(&raw const (*this).second);
-            make_tuple_node(pair.first, PersistentMapIterator::def_value(&raw mut (*this).first), &raw mut pair.second)
-        }
+impl PersistentMap<pair<Ptr<Node>, usize>, BranchCondition> {
+    pub unsafe fn set_pair(&self, key: pair<Ptr<Node>, usize>, mut new_value: BranchCondition) {
+        self.modify(key, {
+            let new_value = new_value.p();
+            move |value: Ptr<BranchCondition>| {
+                value.assign_move(new_value);
+            }
+        });
     }
 }
 
-pub trait Inc<T>: Sized {
-    unsafe fn inc(this: *mut Self) -> *mut Self;
-}
-
-pub trait Lt: Sized {
-    unsafe fn lt(this: *const Self, other: *const Self) -> bool;
-}
-
-pub trait AssignMove: Sized {
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self;
-}
-
-pub trait Modify_2<Value>: Sized {
-    unsafe fn modify(this: *mut Self, key: i32, f: impl Fn(*mut Value) + Copy);
+pub trait ModifyI32<Value>: Sized {
+    unsafe fn modify(&self, key: i32, f: impl Fn(Ptr<Value>) + Copy);
 }
 
 pub trait Modify<Key, Value>: Sized {
-    unsafe fn modify(this: *mut Self, key: Key, f: impl Fn(*mut Value) + Copy);
+    unsafe fn modify(&self, key: Key, f: impl Fn(Ptr<Value>) + Copy);
 }
 
-pub trait ModifyNode<Key, Value>: Sized {
-    unsafe fn modify(this: *mut Self, key: Key, f: impl Fn(*mut Value) + Copy);
+pub trait Call<T>: Sized {
+    unsafe fn call(&self, a: Ptr<T>, b: Ptr<T>) -> bool;
 }
 
-impl<T: Copy, U: Copy> Set<T, PersistentMap<*mut Node, U>> for PersistentMap<T, PersistentMap<*mut Node, U>>
-where
-    Self: Modify<T, PersistentMap<*mut Node, U>>,
-{
-    #[inline(always)]
-    unsafe fn set(this: *mut Self, key: T, new_value: PersistentMap<*mut Node, U>) {
-        PersistentMap::<T, PersistentMap<*mut Node, U>>::set(this, key, new_value)
-    }
+pub trait CallFieldInfo<T>: Sized {
+    unsafe fn call(&self, a: T, b: T) -> bool;
 }
 
-rt::forward!(PersistentMap<pair<*mut Node, usize>, NodeWithType> as Set<pair<*mut Node, usize>, NodeWithType>: set(this: *mut Self, key: pair<*mut Node, usize>, new_value: NodeWithType) = Self::set);
-rt::forward!(PersistentMap<*mut Node, FieldOrElementValue> as Set<*mut Node, FieldOrElementValue>: set(this: *mut Self, key: *mut Node, new_value: FieldOrElementValue) = Self::set);
-rt::forward!(PersistentMap<Variable, *mut Node> as Set<Variable, *mut Node>: set(this: *mut Self, key: Variable, new_value: *mut Node) = Self::set);
-rt::forward!(PersistentMap<pair<*mut Node, usize>, BranchCondition> as Set<pair<*mut Node, usize>, BranchCondition>: set(this: *mut Self, key: pair<*mut Node, usize>, new_value: BranchCondition) = Self::set_2);
-rt::forward!(PersistentMap<*mut Node, CsaLoadEliminationFieldInfo> as Set<*mut Node, CsaLoadEliminationFieldInfo>: set(this: *mut Self, key: *mut Node, new_value: CsaLoadEliminationFieldInfo) = Self::set_2);
-
-impl PersistentMap<pair<*mut Node, usize>, BranchCondition> {
-    pub unsafe fn modify(this: *mut Self, mut key: pair<*mut Node, usize>, f: impl Fn(*mut BranchCondition) + Copy) {
-        let key_hash = <HashValue<pair<*mut Node, usize>, BranchCondition>>::new(
-            rt::zeroed!(hash<pair<*mut Node, usize>>).call_4::<*mut Node, usize>(&raw const key),
+impl PersistentMap<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> {
+    pub unsafe fn modify(
+        &self,
+        mut key: u32,
+        f: impl Fn(Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>) + Copy,
+    ) {
+        let key_hash = <HashValue<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>::new(
+            rt::zeroed!(hash<u32>).call(key),
         );
-        rt::local!(path, array_32_2);
+        rt::local!(path, array_32_4);
         let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMapBranchCondition = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
+        let old = self.find_hash_with_path(key_hash, path, length.p());
+        let mut more: Ptr<ZoneMap<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>> = Ptr::null();
+        let old_value = self.get_focused_value(old, key.p());
         let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !may_be_unequal::call(&mut rt::zeroed!(may_be_unequal<BranchCondition>), old_value, &raw const new_value) {
-            return;
-        }
-        if !old.is_null() && !((*old).more.is_null() && eq_node(*KeyValue::key(&raw const (*old).key_value), key)) {
-            more = Zone::make_zone::<ZoneMapBranchCondition>((*this).zone, (*this).zone);
-            if !(*old).more.is_null() {
-                ZoneMapBranchCondition::assign(more, (*old).more);
-            } else {
-                MapBranchCondition::erase_value::<(), ()>(
-                    more as *mut MapBranchCondition,
-                    KeyValue::key(&raw const (*old).key_value),
-                );
-                MapBranchCondition::emplace_3::<(), ()>(
-                    more as *mut MapBranchCondition,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
-            }
-            MapBranchCondition::erase_value::<(), ()>(more as *mut MapBranchCondition, &raw const key);
-            MapBranchCondition::emplace_ref::<*mut BranchCondition, (), ()>(
-                more as *mut MapBranchCondition,
-                &raw mut key,
-                &raw mut new_value,
-            );
-        }
-        let size: usize = size_of::<FocusedTree<pair<*mut Node, usize>, BranchCondition>>().wrapping_add(
-            (length.wrapping_sub(1).max(0) as usize)
-                .wrapping_mul(size_of::<*const FocusedTree<pair<*mut Node, usize>, BranchCondition>>()),
-        );
-        let tree = rt::new_at(
-            Zone::allocate((*this).zone, size) as *mut FocusedTree<pair<*mut Node, usize>, BranchCondition>,
-            FocusedTree::<
-                pair<*mut Node, usize>,
-                BranchCondition,
-                hash<pair<*mut Node, usize>>,
-                ZoneMapBranchCondition,
-            > {
-                key_value: KeyValue::new_2(key, &raw mut new_value),
-                length: length as i8,
-                key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
-                _of: PhantomData,
-            },
-        );
-        let mut i: i32 = 0;
-        while i < length {
-            *FocusedTree::path_mut(tree, i) = *array_32_2::index_mut(path, i as usize);
-            i += 1;
-        }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
-    }
-}
-
-impl PersistentMap<pair<*mut Node, usize>, NodeWithType> {
-    pub unsafe fn modify(this: *mut Self, mut key: pair<*mut Node, usize>, f: impl Fn(*mut NodeWithType) + Copy) {
-        let key_hash = <HashValue<pair<*mut Node, usize>, NodeWithType>>::new(
-            rt::zeroed!(hash<pair<*mut Node, usize>>).call_4::<*mut Node, usize>(&raw const key),
-        );
-        rt::local!(path, array_32_3);
-        let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMapNodeWithType = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
-        let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !may_be_unequal::call(&mut rt::zeroed!(may_be_unequal<NodeWithType>), old_value, &raw const new_value) {
-            return;
-        }
-        if !old.is_null() && !((*old).more.is_null() && eq_node(*KeyValue::key(&raw const (*old).key_value), key)) {
-            more = Zone::make_zone::<ZoneMapNodeWithType>((*this).zone, (*this).zone);
-            if !(*old).more.is_null() {
-                ZoneMapNodeWithType::assign(more, (*old).more);
-            } else {
-                MapNodeWithType::erase_value::<(), ()>(
-                    more as *mut MapNodeWithType,
-                    KeyValue::key(&raw const (*old).key_value),
-                );
-                MapNodeWithType::emplace_3::<(), ()>(
-                    more as *mut MapNodeWithType,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
-            }
-            MapNodeWithType::erase_value::<(), ()>(more as *mut MapNodeWithType, &raw const key);
-            MapNodeWithType::emplace_ref::<*mut NodeWithType, (), ()>(
-                more as *mut MapNodeWithType,
-                &raw mut key,
-                &raw mut new_value,
-            );
-        }
-        let size: usize = size_of::<FocusedTree<pair<*mut Node, usize>, NodeWithType>>().wrapping_add(
-            (length.wrapping_sub(1).max(0) as usize)
-                .wrapping_mul(size_of::<*const FocusedTree<pair<*mut Node, usize>, NodeWithType>>()),
-        );
-        let tree = rt::new_at(
-            Zone::allocate((*this).zone, size) as *mut FocusedTree<pair<*mut Node, usize>, NodeWithType>,
-            FocusedTree::<pair<*mut Node, usize>, NodeWithType, hash<pair<*mut Node, usize>>, ZoneMapNodeWithType> {
-                key_value: KeyValue::new_2(key, &raw mut new_value),
-                length: length as i8,
-                key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
-                _of: PhantomData,
-            },
-        );
-        let mut i: i32 = 0;
-        while i < length {
-            *FocusedTree::path_mut(tree, i) = *array_32_3::index_mut(path, i as usize);
-            i += 1;
-        }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
-    }
-}
-
-impl PersistentMap<*mut Node, CsaLoadEliminationFieldInfo> {
-    pub unsafe fn modify(this: *mut Self, mut key: *mut Node, f: impl Fn(*mut CsaLoadEliminationFieldInfo) + Copy) {
-        let key_hash =
-            <HashValue<*mut Node, CsaLoadEliminationFieldInfo>>::new(rt::zeroed!(hash<*mut Node>).call_3::<Node>(key));
-        rt::local!(path, array<*const FocusedTree<*mut Node, CsaLoadEliminationFieldInfo>, 32>);
-        let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMap<*mut Node, CsaLoadEliminationFieldInfo, less<*mut Node>> = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
-        let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !may_be_unequal::call_2(&mut rt::zeroed!(may_be_unequal<CsaLoadEliminationFieldInfo>), *old_value, new_value)
+        f(new_value.p());
+        if !Ptr::to(&mut rt::zeroed!(MayBeUnequalPersistentMap<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>))
+            .call(old_value, new_value.p())
         {
             return;
         }
-        if !old.is_null() && !((*old).more.is_null() && *KeyValue::key(&raw const (*old).key_value) == key) {
-            more = Zone::make_zone::<ZoneMap<*mut Node, CsaLoadEliminationFieldInfo, less<*mut Node>>>(
-                (*this).zone,
-                (*this).zone,
-            );
-            if !(*old).more.is_null() {
-                ZoneMap::assign(more, (*old).more);
+        if !old.is_null() && !(old.more.is_null() && *old.key_value.key() == key) {
+            more = self
+                .zone
+                .make_zone_map::<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>, less<u32>>(self.zone);
+            if !old.more.is_null() {
+                more.assign(old.more);
             } else {
-                MapFieldInfo::erase_value::<MapValueCompareFieldInfoVoid, LazySynthThreeWayComparatorFieldInfo>(
-                    more as *mut MapFieldInfo,
-                    KeyValue::key(&raw const (*old).key_value),
-                );
-                MapFieldInfo::emplace::<
-                    *const *mut Node,
-                    *const CsaLoadEliminationFieldInfo,
-                    *const *mut Node,
-                    *const CsaLoadEliminationFieldInfo,
-                    MapValueCompareFieldInfoVoid,
-                    LazySynthThreeWayComparatorFieldInfo,
-                >(
-                    more as *mut MapFieldInfo,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
-                );
+                more.erase_value(old.key_value.key());
+                more.emplace_2(old.key_value.key(), old.key_value.value());
             }
-            MapFieldInfo::erase_value::<MapValueCompareFieldInfoVoid, LazySynthThreeWayComparatorFieldInfo>(
-                more as *mut MapFieldInfo,
-                &raw const key,
-            );
-            MapFieldInfo::emplace::<
-                *mut *mut Node,
-                *mut CsaLoadEliminationFieldInfo,
-                *mut *mut Node,
-                *mut CsaLoadEliminationFieldInfo,
-                MapValueCompareFieldInfoVoid,
-                LazySynthThreeWayComparatorFieldInfo,
-            >(more as *mut MapFieldInfo, &raw mut key, &raw mut new_value);
+            more.erase_value(key.p());
+            more.emplace_ref_2(key.p(), new_value.p());
         }
-        let size: usize = size_of::<FocusedTree<*mut Node, CsaLoadEliminationFieldInfo>>().wrapping_add(
-            (length.wrapping_sub(1).max(0) as usize)
-                .wrapping_mul(size_of::<*const FocusedTree<*mut Node, CsaLoadEliminationFieldInfo>>()),
-        );
+        let size: usize =
+            size_of::<FocusedTree<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>().wrapping_add(
+                (length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<
+                    Ptr<FocusedTree<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>,
+                >()),
+            );
         let tree = rt::new_at(
-            Zone::allocate((*this).zone, size) as *mut FocusedTree<*mut Node, CsaLoadEliminationFieldInfo>,
+            self.zone.allocate(size).cast::<FocusedTree<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>(),
             FocusedTree::<
-                *mut Node,
-                CsaLoadEliminationFieldInfo,
-                hash<*mut Node>,
-                ZoneMap<*mut Node, CsaLoadEliminationFieldInfo, less<*mut Node>>,
+                u32,
+                PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>,
+                hash<u32>,
+                ZoneMap<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>,
             > {
-                key_value: <KeyValue<*mut Node, CsaLoadEliminationFieldInfo>>::new(key, new_value),
+                key_value: <KeyValue<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>::new(
+                    key,
+                    new_value.p(),
+                ),
                 length: length as i8,
                 key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
+                more,
+                path_array: [Ptr::null(); 1],
                 _of: PhantomData,
             },
         );
         let mut i: i32 = 0;
         while i < length {
-            *FocusedTree::path_mut(tree, i) = *array::index_mut(path, i as usize);
+            *tree.path_mut(i).m() = *path.index_mut(i as usize);
             i += 1;
         }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
+        *self.m() = Self::with_tree(tree, self.zone, self.def_value);
+    }
+
+    pub unsafe fn get_focused_value(
+        &self,
+        tree: Ptr<FocusedTree<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>,
+        key: Ptr<u32>,
+    ) -> Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> {
+        if tree.is_null() {
+            return self.def_value.p();
+        }
+        if !tree.more.is_null() {
+            let it = tree.more.find(key);
+            if eq_tree_const_iterator(it, tree.more.end()) { self.def_value.p() } else { it.second.p() }
+        } else if *key == *tree.key_value.key() {
+            tree.key_value.value()
+        } else {
+            self.def_value.p()
+        }
     }
 }
 
-impl PersistentMap<*mut Node, FieldOrElementValue> {
-    pub unsafe fn modify(this: *mut Self, mut key: *mut Node, f: impl Fn(*mut FieldOrElementValue) + Copy) {
-        let key_hash =
-            <HashValue<*mut Node, FieldOrElementValue>>::new(rt::zeroed!(hash<*mut Node>).call_3::<Node>(key));
-        rt::local!(path, array<*const FocusedTree<*mut Node, FieldOrElementValue>, 32>);
+impl PersistentMap<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> {
+    pub unsafe fn modify_node(
+        &self,
+        mut key: Ptr<Node>,
+        f: impl Fn(Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>) + Copy,
+    ) {
+        let key_hash = <HashValue<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>::new(
+            rt::zeroed!(hash<Ptr<Node>>).call_2(key),
+        );
+        rt::local!(path, array_32_5);
         let mut length: i32 = 0;
-        let old = Self::find_hash_with_path(this, key_hash, path, &raw mut length);
-        let mut more: *mut ZoneMap<*mut Node, FieldOrElementValue, less<*mut Node>> = ptr::null_mut();
-        let old_value = Self::get_focused_value(this, old, &raw const key);
+        let old = self.find_hash_with_path(key_hash, path, length.p());
+        let mut more: Ptr<ZoneMapNodeFieldInfo> = Ptr::null();
+        let old_value = self.get_focused_value(old, key.p());
         let mut new_value = *old_value;
-        f(&raw mut new_value);
-        if !may_be_unequal::call_2(&mut rt::zeroed!(may_be_unequal<FieldOrElementValue>), *old_value, new_value) {
+        f(new_value.p());
+        if !Ptr::to(&mut rt::zeroed!(MayBeUnequalPersistentMap<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>))
+            .call(old_value, new_value.p())
+        {
             return;
         }
-        if !old.is_null() && !((*old).more.is_null() && *KeyValue::key(&raw const (*old).key_value) == key) {
-            more =
-                Zone::make_zone::<ZoneMap<*mut Node, FieldOrElementValue, less<*mut Node>>>((*this).zone, (*this).zone);
-            if !(*old).more.is_null() {
-                ZoneMap::assign(more, (*old).more);
-            } else {
-                MapFieldOrElementValue::erase_value::<
-                    MapValueCompareFieldOrElementValueVoid,
-                    LazySynthThreeWayComparatorFieldOrElementValue,
-                >(more as *mut MapFieldOrElementValue, KeyValue::key(&raw const (*old).key_value));
-                MapFieldOrElementValue::emplace::<
-                    *const *mut Node,
-                    *const FieldOrElementValue,
-                    *const *mut Node,
-                    *const FieldOrElementValue,
-                    MapValueCompareFieldOrElementValueVoid,
-                    LazySynthThreeWayComparatorFieldOrElementValue,
-                >(
-                    more as *mut MapFieldOrElementValue,
-                    KeyValue::key(&raw const (*old).key_value),
-                    KeyValue::value(&raw const (*old).key_value),
+        if !old.is_null() && !(old.more.is_null() && *old.key_value.key() == key) {
+            more = self
+                .zone
+                .make_zone_map::<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>, less<Ptr<Node>>>(
+                    self.zone,
                 );
+            if !old.more.is_null() {
+                more.assign(old.more);
+            } else {
+                MapNodePersistentMapNodeFieldInfo::erase_value(&*more, old.key_value.key());
+                MapNodePersistentMapNodeFieldInfo::emplace_2(&*more, old.key_value.key(), old.key_value.value());
             }
-            MapFieldOrElementValue::erase_value::<
-                MapValueCompareFieldOrElementValueVoid,
-                LazySynthThreeWayComparatorFieldOrElementValue,
-            >(more as *mut MapFieldOrElementValue, &raw const key);
-            MapFieldOrElementValue::emplace::<
-                *mut *mut Node,
-                *mut FieldOrElementValue,
-                *mut *mut Node,
-                *mut FieldOrElementValue,
-                MapValueCompareFieldOrElementValueVoid,
-                LazySynthThreeWayComparatorFieldOrElementValue,
-            >(more as *mut MapFieldOrElementValue, &raw mut key, &raw mut new_value);
+            MapNodePersistentMapNodeFieldInfo::erase_value(&*more, key.p());
+            MapNodePersistentMapNodeFieldInfo::emplace_ref_2(&*more, key.p(), new_value.p());
         }
-        let size: usize = size_of::<FocusedTree<*mut Node, FieldOrElementValue>>().wrapping_add(
-            (length.wrapping_sub(1).max(0) as usize)
-                .wrapping_mul(size_of::<*const FocusedTree<*mut Node, FieldOrElementValue>>()),
-        );
+        let size: usize = size_of::<FocusedTree<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>()
+            .wrapping_add((length.wrapping_sub(1).max(0) as usize).wrapping_mul(size_of::<
+                Ptr<FocusedTree<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>,
+            >()));
         let tree = rt::new_at(
-            Zone::allocate((*this).zone, size) as *mut FocusedTree<*mut Node, FieldOrElementValue>,
+            self.zone
+                .allocate(size)
+                .cast::<FocusedTree<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>(),
             FocusedTree::<
-                *mut Node,
-                FieldOrElementValue,
-                hash<*mut Node>,
-                ZoneMap<*mut Node, FieldOrElementValue, less<*mut Node>>,
+                Ptr<Node>,
+                PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>,
+                hash<Ptr<Node>>,
+                ZoneMapNodeFieldInfo,
             > {
-                key_value: <KeyValue<*mut Node, FieldOrElementValue>>::new(key, new_value),
+                key_value: <KeyValue<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>::new(
+                    key,
+                    new_value.p(),
+                ),
                 length: length as i8,
                 key_hash,
-                more: more,
-                path_array: [ptr::null(); 1],
+                more,
+                path_array: [Ptr::null(); 1],
                 _of: PhantomData,
             },
         );
         let mut i: i32 = 0;
         while i < length {
-            *FocusedTree::path_mut(tree, i) = *array::index_mut(path, i as usize);
+            *tree.path_mut(i).m() = *path.index_mut(i as usize);
             i += 1;
         }
-        *this = Self::with_tree(tree, (*this).zone, (*this).def_value);
+        *self.m() = Self::with_tree(tree, self.zone, self.def_value);
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(PersistentMapI32<i32> as Modify_2<i32>: modify(this: *mut Self, key: i32, f: impl Fn(*mut i32) + Copy) = Self::modify);
+rt::forward!(PersistentMapI32<i32, PersistentMapTestIterationOrderTestTestBodyBadHash> as ModifyI32<i32>: modify(&self, key: i32, f: impl Fn(Ptr<i32>) + Copy) = Self::modify);
 #[cfg(feature = "unittests")]
-rt::forward!(PersistentMapI32<u32, bad_hash> as Modify_2<u32>: modify(this: *mut Self, key: i32, f: impl Fn(*mut u32) + Copy) = Self::modify);
-rt::forward!(PersistentMap<i32, PersistentMap<*mut Node, FieldOrElementValue>> as Modify<i32, PersistentMap<*mut Node, FieldOrElementValue>>: modify(this: *mut Self, key: i32, f: impl Fn(*mut PersistentMap<*mut Node, FieldOrElementValue>) + Copy) = Self::modify);
-rt::forward!(PersistentMap<pair<*mut Node, usize>, BranchCondition> as ModifyNode<pair<*mut Node, usize>, BranchCondition>: modify(this: *mut Self, key: pair<*mut Node, usize>, f: impl Fn(*mut BranchCondition) + Copy) = Self::modify);
-rt::forward!(PersistentMap<pair<*mut Node, usize>, NodeWithType> as Modify<pair<*mut Node, usize>, NodeWithType>: modify(this: *mut Self, key: pair<*mut Node, usize>, f: impl Fn(*mut NodeWithType) + Copy) = Self::modify);
-rt::forward!(PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> as Modify<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>: modify(this: *mut Self, key: u32, f: impl Fn(*mut PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>) + Copy) = Self::modify);
-rt::forward!(PersistentMap<*mut Node, CsaLoadEliminationFieldInfo> as ModifyNode<*mut Node, CsaLoadEliminationFieldInfo>: modify(this: *mut Self, key: *mut Node, f: impl Fn(*mut CsaLoadEliminationFieldInfo) + Copy) = Self::modify);
-rt::forward!(PersistentMap<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> as Modify<*mut Node, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>: modify(this: *mut Self, key: *mut Node, f: impl Fn(*mut PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>) + Copy) = Self::modify);
-rt::forward!(PersistentMap<*mut Node, FieldOrElementValue> as Modify<*mut Node, FieldOrElementValue>: modify(this: *mut Self, key: *mut Node, f: impl Fn(*mut FieldOrElementValue) + Copy) = Self::modify);
-rt::forward!(PersistentMap<Variable, *mut Node> as Modify<Variable, *mut Node>: modify(this: *mut Self, key: Variable, f: impl Fn(*mut *mut Node) + Copy) = Self::modify);
-rt::forward!(PersistentMap<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>> as GetFocusedValue<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>: get_focused_value(this: *const Self, tree: *const FocusedTree<u32, PersistentMap<*mut Node, CsaLoadEliminationFieldInfo>>, key: *const u32) -> *const PersistentMap<*mut Node, CsaLoadEliminationFieldInfo> = Self::get_focused_value);
-rt::forward!(PersistentMap<Variable, *mut Node> as GetFocusedValue<Variable, *mut Node>: get_focused_value(this: *const Self, tree: *const FocusedTree<Variable, *mut Node>, key: *const Variable) -> *const *mut Node = Self::get_focused_value);
+rt::forward!(PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash> as ModifyI32<i32>: modify(&self, key: i32, f: impl Fn(Ptr<i32>) + Copy) = Self::modify);
+#[cfg(feature = "unittests")]
+rt::forward!(PersistentMapI32<i32> as ModifyI32<i32>: modify(&self, key: i32, f: impl Fn(Ptr<i32>) + Copy) = Self::modify);
+#[cfg(feature = "unittests")]
+rt::forward!(PersistentMapI32<u32, PersistentMapTestZipTestTestBodyBadHash> as ModifyI32<u32>: modify(&self, key: i32, f: impl Fn(Ptr<u32>) + Copy) = Self::modify);
+rt::forward!(PersistentMap<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>> as Modify<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>: modify(&self, key: i32, f: impl Fn(Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>>) + Copy) = Self::modify);
+
+impl<Value: Copy> Modify<pair<Ptr<Node>, usize>, Value> for PersistentMap<pair<Ptr<Node>, usize>, Value>
+where
+    unique_ptr_2<
+        __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+        __tree_node_destructor<
+            ZoneAllocator<
+                __tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>,
+            >,
+        >,
+    >: rt::Destroy,
+    may_be_unequal<Value>: Call<Value>,
+    __tree_2<
+        __value_type<pair<Ptr<Node>, usize>, Value>,
+        __map_value_compare<pair<Ptr<Node>, usize>, pair<pair<Ptr<Node>, usize>, Value>, less<pair<Ptr<Node>, usize>>>,
+        ZoneAllocator<pair<pair<Ptr<Node>, usize>, Value>>,
+        ZoneAllocator<__tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>>,
+    >: CopyConstructTree<__tree_node<__value_type<pair<Ptr<Node>, usize>, Value>, pair<pair<Ptr<Node>, usize>, Value>>>
+        + FindEqualAstRawString<pair<pair<Ptr<Node>, usize>, Value>>,
+    pair<pair<Ptr<Node>, usize>, Value>: New<pair<Ptr<Node>, usize>, Ptr<Value>, Ptr<pair<Ptr<Node>, usize>>, Ptr<Value>>
+        + New<pair<Ptr<Node>, usize>, Ptr<Value>, pair<Ptr<Node>, usize>, Value>,
+{
+    #[inline(always)]
+    unsafe fn modify(&self, key: pair<Ptr<Node>, usize>, f: impl Fn(Ptr<Value>) + Copy) {
+        PersistentMap::<pair<Ptr<Node>, usize>, Value>::modify(self, key, f)
+    }
+}
+
+rt::forward!(PersistentMap<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> as Modify<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>: modify(&self, key: u32, f: impl Fn(Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>) + Copy) = Self::modify);
+rt::forward!(PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo> as Modify<Ptr<Node>, CsaLoadEliminationFieldInfo>: modify(&self, key: Ptr<Node>, f: impl Fn(Ptr<CsaLoadEliminationFieldInfo>) + Copy) = Self::modify);
+rt::forward!(PersistentMap<Ptr<Node>, FieldOrElementValue> as Modify<Ptr<Node>, FieldOrElementValue>: modify(&self, key: Ptr<Node>, f: impl Fn(Ptr<FieldOrElementValue>) + Copy) = Self::modify);
+rt::forward!(PersistentMap<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> as Modify<Ptr<Node>, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>: modify(&self, key: Ptr<Node>, f: impl Fn(Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>) + Copy) = Self::modify_node);
+rt::forward!(PersistentMap<Variable, Ptr<Node>> as Modify<Variable, Ptr<Node>>: modify(&self, key: Variable, f: impl Fn(Ptr<Ptr<Node>>) + Copy) = Self::modify);
+rt::forward!(PersistentMap<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>> as GetFocusedValue<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>: get_focused_value(&self, tree: Ptr<FocusedTree<i32, PersistentMap<Ptr<Node>, FieldOrElementValue>>>, key: Ptr<i32>) -> Ptr<PersistentMap<Ptr<Node>, FieldOrElementValue>> = Self::get_focused_value);
+rt::forward!(PersistentMap<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> as GetFocusedValue<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>: get_focused_value(&self, tree: Ptr<FocusedTree<u32, PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>>>, key: Ptr<u32>) -> Ptr<PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo>> = Self::get_focused_value);
+
+impl<Value: Copy> GetFocusedValue<Ptr<Node>, Value> for PersistentMap<Ptr<Node>, Value> {
+    #[inline(always)]
+    unsafe fn get_focused_value(&self, tree: Ptr<FocusedTree<Ptr<Node>, Value>>, key: Ptr<Ptr<Node>>) -> Ptr<Value> {
+        PersistentMap::<Ptr<Node>, Value>::get_focused_value(self, tree, key)
+    }
+}
+
+rt::forward!(PersistentMap<Variable, Ptr<Node>> as GetFocusedValue<Variable, Ptr<Node>>: get_focused_value(&self, tree: Ptr<FocusedTree<Variable, Ptr<Node>>>, key: Ptr<Variable>) -> Ptr<Ptr<Node>> = Self::get_focused_value);
 
 impl<Key: Copy, Value: Copy> FindLeftmost<Key, Value, ZoneMap<Key, Value, less<Key>>> for PersistentMap<Key, Value> {
     #[inline(always)]
     unsafe fn find_leftmost(
-        start: *const FocusedTree<Key, Value>,
-        level_: *mut i32,
-        path: *mut array<*const FocusedTree<Key, Value>, 32>,
-    ) -> *const FocusedTree<Key, Value> {
+        start: Ptr<FocusedTree<Key, Value>>,
+        level_: Ptr<i32>,
+        path: Ptr<array<Ptr<FocusedTree<Key, Value>>, 32>>,
+    ) -> Ptr<FocusedTree<Key, Value>> {
         PersistentMap::<Key, Value>::find_leftmost(start, level_, path)
     }
 }
 
-rt::forward!(PersistentMapNode as FindLeftmost<*mut Node, PersistentMap<*mut Node, FieldOrElementValue>, ZoneMapNodeFieldOrElementValue>: find_leftmost(start: *const FocusedTreeNode, level_: *mut i32, path: *mut array<*const FocusedTreeNode, 32>) -> *const FocusedTreeNode = Self::find_leftmost);
+rt::forward!(PersistentMapNode as FindLeftmost<Ptr<Node>, PersistentMap<Ptr<Node>, FieldOrElementValue>, ZoneMapNodeFieldOrElementValue>: find_leftmost(start: Ptr<FocusedTreeNode>, level_: Ptr<i32>, path: Ptr<array<Ptr<FocusedTreeNode>, 32>>) -> Ptr<FocusedTreeNode> = Self::find_leftmost);
+#[cfg(feature = "unittests")]
+rt::forward!(PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash> as ForEachDifference_2<Ptr<i32>>: for_each_difference(&self, a: Ptr<FocusedTreeI32BadHash>, b: Ptr<FocusedTreeI32BadHash>, level_: i32, f: impl Fn(Ptr<i32>, Ptr<i32>, Ptr<i32>) -> bool + Copy) -> bool = Self::for_each_difference_focused_tree_i32);
+
+impl ForEachDifference_2<i32> for PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash> {
+    #[inline(always)]
+    unsafe fn for_each_difference(
+        &self,
+        a: Ptr<FocusedTreeI32BadHash>,
+        b: Ptr<FocusedTreeI32BadHash>,
+        level_: i32,
+        f: impl Fn(i32, i32, i32) -> bool + Copy,
+    ) -> bool {
+        PersistentMapI32::<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>::for_each_difference_focused_tree(
+            self, a, b, level_, f,
+        )
+    }
+}
+
+impl<Key: Copy, T: Copy> ForEachDifference<Key, PersistentMap<Ptr<Node>, T>, Ptr<Key>, PersistentMap<Ptr<Node>, T>>
+    for PersistentMap<Key, PersistentMap<Ptr<Node>, T>>
+where
+    Self: GetFocusedValue<Key, PersistentMap<Ptr<Node>, T>>,
+    PersistentMap<Ptr<Node>, T>: Eq,
+{
+    #[inline(always)]
+    unsafe fn for_each_difference(
+        &self,
+        a: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>>>,
+        b: Ptr<FocusedTree<Key, PersistentMap<Ptr<Node>, T>>>,
+        level_: i32,
+        f: impl Fn(Ptr<Key>, Ptr<PersistentMap<Ptr<Node>, T>>, Ptr<PersistentMap<Ptr<Node>, T>>) -> bool + Copy,
+    ) -> bool {
+        PersistentMap::<Key, PersistentMap<Ptr<Node>, T>>::for_each_difference_focused_tree(self, a, b, level_, f)
+    }
+}
+
+rt::forward!(PersistentMap<Ptr<Node>, CsaLoadEliminationFieldInfo> as ForEachDifference<Ptr<Node>, CsaLoadEliminationFieldInfo, Ptr<Ptr<Node>>, CsaLoadEliminationFieldInfo>: for_each_difference(&self, a: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>, b: Ptr<FocusedTree<Ptr<Node>, CsaLoadEliminationFieldInfo>>, level_: i32, f: impl Fn(Ptr<Ptr<Node>>, Ptr<CsaLoadEliminationFieldInfo>, Ptr<CsaLoadEliminationFieldInfo>) -> bool + Copy) -> bool = Self::for_each_difference_focused_tree);
+rt::forward!(PersistentMap<Ptr<Node>, FieldOrElementValue> as ForEachDifference<Ptr<Node>, FieldOrElementValue, Ptr<Ptr<Node>>, FieldOrElementValue>: for_each_difference(&self, a: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>, b: Ptr<FocusedTree<Ptr<Node>, FieldOrElementValue>>, level_: i32, f: impl Fn(Ptr<Ptr<Node>>, Ptr<FieldOrElementValue>, Ptr<FieldOrElementValue>) -> bool + Copy) -> bool = Self::for_each_difference_focused_tree);
+rt::forward!(PersistentMap<Variable, Ptr<Node>> as ForEachDifference<Variable, Ptr<Node>, Variable, Node>: for_each_difference(&self, a: Ptr<FocusedTree<Variable, Ptr<Node>>>, b: Ptr<FocusedTree<Variable, Ptr<Node>>>, level_: i32, f: impl Fn(Variable, Ptr<Node>, Ptr<Node>) -> bool + Copy) -> bool = Self::for_each_difference_focused_tree);
+rt::forward!(PersistentMap<Variable, Ptr<Node>> as ForEachDifference<Variable, Ptr<Node>, Ptr<Variable>, Ptr<Node>>: for_each_difference(&self, a: Ptr<FocusedTree<Variable, Ptr<Node>>>, b: Ptr<FocusedTree<Variable, Ptr<Node>>>, level_: i32, f: impl Fn(Ptr<Variable>, Ptr<Ptr<Node>>, Ptr<Ptr<Node>>) -> bool + Copy) -> bool = Self::for_each_difference_focused_tree_variable);
+
+pub type ForEachDifferenceClosureNode = ForEachDifferenceClosure<
+    Ptr<Node>,
+    PersistentMap<Ptr<Node>, FieldOrElementValue>,
+    hash<Ptr<Node>>,
+    PersistentMapNode,
+>;
+
+pub type ForEachDifferenceClosureI32 = ForEachDifferenceClosure<
+    i32,
+    i32,
+    PersistentMapTestForEachDifferenceTestTestBodyBadHash,
+    PersistentMapI32<i32, PersistentMapTestForEachDifferenceTestTestBodyBadHash>,
+>;

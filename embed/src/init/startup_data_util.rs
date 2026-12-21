@@ -9,7 +9,7 @@ use super::*;
 
 pub unsafe extern "C" fn free_startup_data_c() { free_startup_data() }
 
-pub unsafe fn load_from_file(snapshot_blob: *const i8) {
-    load(snapshot_blob, G_SNAPSHOT.p(), Some(V8::set_snapshot_data_blob));
+pub unsafe fn load_from_file(snapshot_blob: Ptr<i8>) {
+    load(snapshot_blob, G_SNAPSHOT.p(), Some(V8::set_snapshot_data_blob_plain));
     atexit(Some(free_startup_data_c));
 }

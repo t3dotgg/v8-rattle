@@ -9,13 +9,14 @@ use crate::imports::dispose_32;
 use crate::lib::json::value::Value;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Interface for reading JSON from a char array.
 /// CharReader
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharReader {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub _impl: unique_ptr<CharReaderImpl, default_delete<CharReaderImpl>>,
 }
 
@@ -23,13 +24,13 @@ pub struct CharReader {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharReaderFactory {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CharReaderImpl {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(C)]
@@ -100,6 +101,8 @@ pub struct CharReaderBuilder {
     /// \sa setDefaults()
     pub settings: Value,
 }
+
+rt::derives!(CharReaderBuilder, base: CharReaderFactory);
 
 impl rt::Destroy for CharReaderBuilder {
     #[inline(always)]

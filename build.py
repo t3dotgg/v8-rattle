@@ -6,12 +6,16 @@
                     and tools/layout puts the code into the order in which it runs. Not with --dev
   --count WHAT      programs that count how often each part of them runs, for a new profile (tools/profile/README.md): `blocks` by a compiler with counters
                     ($RATTLE_COUNTING, default: ~/rattle/counting), `order` for tools/layout, or `builtins` with a counter in each block of V8's builtins. Into out/count-WHAT
-  --frames          also writes tools/profile/frames.txt: what lies in the frame of each function of d8. tools/layout then takes the bytes out that nobody uses, so that
-                    functions that call themselves come as deep as V8's in C++. It is right only for just this machine code, and any other build leaves it unread. It
-                    is from a compiler that is Rattle's own but tells what it does (tools/profile/compiler.sh; $RATTLE_RECORDING, default: ~/rattle/recording)
+  --frames          of d8 and libv8.so, also writes what lies in the frame of each function: tools/profile/frames.txt and frames-library.txt. With that tools/layout makes the
+                    frames smaller, so that functions that call themselves come as deep as V8's in C++. It is right only for just this machine code, and any other
+                    build leaves it unread. It is from a compiler that is Rattle's own but tells what it does (tools/profile/compiler.sh; $RATTLE_RECORDING,
+                    default: ~/rattle/recording)
   --dchecks         the programs test each `rt::dcheck!(..)` in the source, V8's DCHECKs, and stop at the first that doesn't hold. Without this they are nothing.
                     Into out/dev-dchecks or out/release-dchecks. The programs that the build runs are as always
   --no-unwind       without the tables by which debuggers, perf and the report of a crash find who called a function (tools/layout/unwind.rs), 3 MB in d8
+  --by WHAT         d8, or what else you ask for, by another compiler, to find a mistake: `rustc`, `address` or `thread`, which is rustc with AddressSanitizer or
+                    ThreadSanitizer. All of them aren't optimized, and know the lines of the source. The programs of the build, the builtins and the snapshot
+                    are Rattle's as always. Into out/rustc, out/address, out/thread. README.md says more under "When something goes wrong"
   --renew           programs of the build write four lists that are source: Torque's builtins, the bytecodes' handlers, the instance types and the static roots. If a change makes
                     them others, this puts the new ones into the source and builds again. Without it that is an error
   --keep-builtins   the builtins and the snapshot stay as they are, if they are there. That saves half a minute after a change that can't matter to them. It is
@@ -47,6 +51,18 @@ for_cxx = {'embed': 'libv8.so'}
 # Of the third-party libraries, what is not in a library of ours: a `malloc` that the whole program would get which loads it. And what others have to see in it:
 # `operator new` and `delete`, since one side frees what the other has allocated, and the program may have its own.
 only_programs, always_shown = 'third_party/partition_alloc/src/partition_alloc/shim/', 'third_party/libc++/src/src/new.cpp'
+# For --by address and thread, what the sanitizers' runtimes ask a program for. `new` is C's `malloc` here. What ThreadSanitizer shall not say: the order of two locks that
+# depends on who calls (V8's own list, tools/sanitizers/tsan_suppressions.txt); a new page, which V8 makes known to other threads by a fence, and only its build for this
+# sanitizer by something that it sees; a byte in the bytecode that may be the old or the new one.
+for_sanitizers = '''#define SYMBOLIZER " external_symbolizer_path=%s/bin/llvm-symbolizer"
+const char *__asan_default_options(void) { return "detect_stack_use_after_return=1 alloc_dealloc_mismatch=0 detect_leaks=0" SYMBOLIZER; }
+const char *__tsan_default_options(void) { return "second_deadlock_stack=1 report_signal_unsafe=0 report_thread_leaks=0 history_size=7" SYMBOLIZER; }
+const char *__tsan_default_suppressions(void) {
+  return "deadlock:enter_global_safepoint_scope\\n" "deadlock:LockAndUnlockDifferentIsolatesThread\\n"
+         "race:heap::memory_chunk::MemoryChunk>::construct\\n" "race:raw_set_trusted_and_untrusted_flags\\n"
+         "race:racy_decode_embedded_feedback\\n";
+}
+'''
 
 
 class Failed(Exception):
@@ -126,11 +142,11 @@ def write(path, text):
 
 class Build:
     def __init__(self, options):
-        self.options, self.how, self.count = options, 'dev' if options.dev else 'release', options.count
+        self.options, self.how, self.count = options, options.by or ('dev' if options.dev else 'release'), options.count
         self.out = os.path.abspath(options.out or f'{source}/out')
         self.work = f'{self.out}/work'
         self.crate, self.third, self.tools, self.together = f'{self.work}/crate', f'{self.work}/third_party', f'{self.work}/tools', f'{self.out}/{f"count-{self.count}" if self.count else self.how + "-dchecks" * options.dchecks}'
-        self.profile = None if options.dev or options.profile == 'no' else os.path.abspath(options.profile or f'{source}/tools/profile/profile.txt')
+        self.profile = None if options.dev or options.by or options.profile == 'no' else os.path.abspath(options.profile or f'{source}/tools/profile/profile.txt')
         self.builtins = f'{self.work}/count-builtins' if self.count == 'builtins' else self.work  # where mksnapshot puts their machine code and the snapshot
         self.threads = options.j or os.cpu_count()
         self.rattle = os.path.abspath(os.path.expanduser(options.rattle))
@@ -138,6 +154,7 @@ class Build:
         self.clang = clang_of(options)
         with open(f'{source}/build.json') as f:
             self.plan = json.load(f)
+        self.features_of_rt = self.plan.get('features of rt', [])  # of a source that cpp2rt wrote in another form than the usual one
         for it in f'{self.work}/log', self.tools, self.together, self.builtins:
             os.makedirs(it, exist_ok=True)
         self.lock = open(f'{self.work}/lock', 'w')
@@ -199,12 +216,13 @@ class Build:
 
     # -------------------------------------------------------------------------------------------------------- libraries
 
-    def libraries(self):
+    def libraries(self, third=None, *more):
+        third = third or self.third
         with open(f'{source}/third_party/libraries.json') as f:
             recipe = json.load(f)
         self.objects, self.only_programs, self.always_shown = [], [], []
         for n, group in enumerate(recipe['groups']):
-            to = {it: f'{self.third}/{n}/{it.replace("/", "_")}.o' for it in group['files']}
+            to = {it: f'{third}/{n}/{it.replace("/", "_")}.o' for it in group['files']}
             self.objects += to.values()
             self.only_programs += [path for it, path in to.items() if it.startswith(only_programs)]
             self.always_shown += [path for it, path in to.items() if it == always_shown]
@@ -213,14 +231,14 @@ class Build:
             def compile(file):
                 kind = kinds.get(os.path.splitext(file)[1], 'c++')
                 given = [f'--sysroot={self.options.sysroot}'] if self.options.sysroot else []
-                self.run([f'{self.clang}/bin/clang{"++" if kind == "c++" else ""}', '-w', *recipe['options'][kind], *group['options'], *given, '-c', file, '-o', to[file]])
+                self.run([f'{self.clang}/bin/clang{"++" if kind == "c++" else ""}', '-w', *recipe['options'][kind], *group['options'], *given, *more, '-c', file, '-o', to[file]])
 
             def all_of_them():
-                os.makedirs(f'{self.third}/{n}', exist_ok=True)
+                os.makedirs(f'{third}/{n}', exist_ok=True)
                 self.at_once(compile, group['files'])
                 return f'{len(to)} files'
 
-            self.step(f'{group["library"]}/{n}', [f'{source}/{group["library"]}', json.dumps([recipe['options'], group]), f'by {self.clang} {self.options.sysroot}'], all_of_them, to.values())
+            self.step(f'{group["library"]}/{" ".join([str(n), *more])}', [f'{source}/{group["library"]}', json.dumps([recipe['options'], group]), f'by {self.clang} {self.options.sysroot}'], all_of_them, to.values())
         self.rust(recipe['rust'])
 
     def rust(self, recipe):
@@ -301,17 +319,18 @@ class Build:
         def work():
             os.makedirs(os.path.dirname(to), exist_ok=True)
             uses = [f'{self.work}/rattle/{it}' for it in ('core', 'std', *([] if is_library else ['heap']))]
-            flags = ['--feature', 'rt/rattle', *([] if is_library else ['--feature', 'rt/heap']), *(['--no-debug-assertions', 'rt'] if how == 'release' else []), *self.interfaces(uses)]
+            features = ['rattle', *([] if is_library else ['heap']), *self.features_of_rt]
+            flags = [*(word for it in features for word in ('--feature', f'rt/{it}')), *(['--no-debug-assertions', 'rt'] if how == 'release' else []), *self.interfaces(uses)]
             self.compile('interface', 'rt', *flags, '--output', f'{to}.rti', '--codegen-output', f'{to}.rtc', 'rt/lib.rs')
             self.compile('bodies', 'rt', *flags, '--output', f'{to}.rtb', '--export-output', f'{to}.rtg', 'rt/lib.rs')
             if how == 'dev':
                 self.compile('object', 'rt', '--output', f'{to}.rts', f'{to}.rtb', *(f'{it}.rtg' for it in self.library))
 
-        self.step(f'{how}/{name}', [f'{it}.rti' for it in self.library] + [f'{source}/rt', f'{self.rattle}/build/rattle'], work, [f'{to}.rtb'])
+        self.step(f'{how}/{name}', [f'{it}.rti' for it in self.library] + [f'{source}/rt', f'{self.rattle}/build/rattle', *self.features_of_rt], work, [f'{to}.rtb'])
         return to
 
     def modules(self):
-        """A folder with the crate as one: links to the source, and beside them what the generators write."""
+        """A folder with the crate as one: links to the source, and beside them what the generators write. An editor opens this folder, too."""
         os.makedirs(self.crate, exist_ok=True)
         wanted = {it for it in os.listdir(source) if it.endswith('.rs') or it in for_cxx or os.path.exists(f'{source}/{it}/mod.rs')}
         for it in os.listdir(self.crate):
@@ -322,6 +341,12 @@ class Build:
                 os.remove(link)
         for it in wanted:
             os.symlink(f'{source}/{it}', f'{self.crate}/{it}')
+        # rust-analyzer looks for this file, in the folder that it opens or above. All programs are this crate with other features, and these are d8's.
+        sysroot = subprocess.run([self.options.rustc, '--print', 'sysroot'], capture_output=True, text=True).stdout.strip()
+        crates = [{'root_module': f'{source}/rt/lib.rs', 'deps': [], 'cfg': [f'feature="{it}"' for it in self.features_of_rt]},
+                  {'root_module': f'{self.crate}/v8.rs', 'deps': [{'crate': 0, 'name': 'rt'}], 'cfg': [f'feature="{it}"' for it in self.plan['programs']['d8']]}]
+        write(f'{self.work}/rust-project.json', json.dumps({'sysroot': sysroot, 'sysroot_src': f'{sysroot}/lib/rustlib/src/rust/library',
+                                                            'crates': [{**it, 'edition': '2024', 'is_workspace_member': True} for it in crates]}, indent=1))
 
     def of_profile(self):
         """The profile with the numbers that the compiler has for the functions of this source: what it optimizes by, and the order of the code. And the tool for the order."""
@@ -372,11 +397,12 @@ class Build:
         by_order = by_profile and count != 'blocks'
         compiler = self.counting if count == 'blocks' else self.rattle
         pointers = f'{source}/tools/pointers.py'
-        objects, laid, frames = [f'{code}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts', f'{source}/tools/profile/frames.txt'
+        objects, laid, frames = [f'{code}/v8.rts'] + ([f'{it}.rts' for it in [rt, *self.library]] if how == 'dev' else []), f'{at}/laid.rts', f'{source}/tools/profile/frames{"-library" if is_library else ""}.txt'
+        has_frames = name in ('d8', 'libv8.so') and not count
 
         def bodies():
             self.compile('bodies', 'v8', *(word for it in ('rattle', *features) for word in ('--feature', f'v8/{it}')), *(['--no-debug-assertions', 'v8'] if how == 'release' else []),
-                         '--max-expanded-bytes', str(16 << 30), '--output', checked, '--export-output', f'{checked[:-1]}g',
+                         '--max-expanded-bytes', str(16 << 30), '--max-macro-steps', str(1 << 26), '--output', checked, '--export-output', f'{checked[:-1]}g',
                          *self.interfaces([self.library[0], self.library[-1], rt]), 'v8.rs', cwd=self.crate)
 
         def optimized(to):
@@ -409,7 +435,7 @@ class Build:
                       *libraries, runtime, '-ldl', '-lpthread', '-lrt', '-lm', '-o', f'{at}/image'])
 
         def code_and_source():
-            """What tools/profile/frames.txt has to be for."""
+            """What the list of frames has to be for."""
             return 'of ' + hashlib.sha256(' '.join(map(self.state, [checked, f'{rt}.rtb', *(f'{it}.rtb' for it in self.library), objects[0]])).encode()).hexdigest()
 
         def look():
@@ -426,9 +452,11 @@ class Build:
             if count:
                 return self.run([self.layout, 'count', objects[0], counts, laid]).strip().replace('\n', '; ')
             # With `--thread` no function needs r14 or r15 any more, and V8's machine code calls ours without a stub.
-            how = [*([] if is_library else [f'--thread={thread_register(f"{at}/image")}']), *(['--no-fold'] if name in self.plan['not folded'] else []), *(f'--frames={it}' for it in known)]
+            write(f'{at}/constants.txt', self.run([sys.executable, pointers, '--constants', f'v8={self.crate}', f'rt={source}/rt']))
+            how = [*([] if is_library else [f'--thread={thread_register(f"{at}/image")}']), *(['--no-fold'] if name in self.plan['not folded'] else []), *(f'--frames={it}' for it in known),
+                   f'--constants={at}/constants.txt']
             said = self.run([self.layout, 'apply', *how, objects[0], order_of_code, laid]).strip().replace('\n', '; ')
-            return said + '; tools/profile/frames.txt is for other code, so frames stay as large as they are' * (name == 'd8' and os.path.exists(frames) and not known)
+            return said + f'; {frames} is for other code, so frames stay as large as they are' * (has_frames and os.path.exists(frames) and not known)
 
         def link():
             command = [f'{compiler}/build/rattle', 'link', '--crate-name', 'v8', '--library-crates', ','.join(library), '--threads', str(self.threads), '--unproved',
@@ -450,16 +478,57 @@ class Build:
         self.step(f'{by}/{name}/machine code', [checked, f'{rt}.rtb', f'{compiler}/build/rattle', *([counts] if by_profile else [])], machine_code, [objects[0]])
         self.step(f'{way}/{name}/image', [*objects, *self.objects, builtins, f'{source}/rt/native', *ours_in_c, f'by {self.clang}', *self.plan['link']], image, [f'{at}/image'])
         if by_order:
-            if self.options.frames and name == 'd8' and not count:
+            if self.options.frames and has_frames:
                 self.step(f'{way}/{name}/frames', [f'{self.recording}/build/rattle', objects[0]], look, [frames])
             known = []
-            if not count and os.path.exists(frames):
+            if has_frames and os.path.exists(frames):
                 with open(frames) as f:
                     known = [frames] * (f.readline().strip() == code_and_source())
-            self.step(f'{way}/{name}/order', [objects[0], counts if count else order_of_code, self.layout, f'{at}/image', *known], order, [laid])
+            self.step(f'{way}/{name}/order', [objects[0], counts if count else order_of_code, self.layout, f'{at}/image', pointers, *known], order, [laid])
         self.step(f'{way}/{name}/link', [laid if by_order else objects[0], *objects[1:], f'{at}/image', pointers, *([self.layout, f'no unwind: {self.options.no_unwind}'] if by_order else [])], link, [f'{at}/{name}'])
         self.link(f'{at}/{name}', f'{to}/{name}')
         return f'{to}/{name}'
+
+    def by_rustc(self, name, by):
+        """The same program by rustc, where each variable has a place in memory of its own, as a debugger and the sanitizers want it."""
+        if name.endswith('.so'):
+            raise Failed(f'{name} is only for Rattle: the entries for C++ call its functions by registers')
+        kind, sanitizer = by + '-dchecks' * self.options.dchecks, None if by == 'rustc' else by
+        at, features = f'{self.work}/{kind}/{name}', [*self.plan['programs'][name], *(['dchecks'] if self.options.dchecks else [])]
+        os.makedirs(at, exist_ok=True)
+        rt, program = f'{at}/librt.rlib', f'{at}/{name}'
+        # In C++ two functions that do the same have two addresses, and V8 has tables from addresses to names. It also loads from any address, writes to what it has lent with a `&`, and
+        # asks a null pointer for its first base, which is null, too.
+        rustc = [self.options.rustc, '--edition', '2024', '-Awarnings', '-Copt-level=0', '-Cdebuginfo=line-tables-only', '-Cpanic=abort', '-Ctarget-cpu=x86-64-v3', '-Cforce-frame-pointers=yes',
+                 f'--remap-path-prefix={self.crate}={source}', *(f'--remap-path-prefix={self.crate}/{it}={self.crate}/{it}' for it in generated),
+                 '-Zcrate-attr=recursion_limit="4096"', '-Zmerge-functions=disabled', '-Zcross-crate-inline-threshold=never', '-Zinline-mir=no',
+                 '-Zmir-enable-passes=-CheckAlignment,-GVN,-CopyProp,-ReferencePropagation,-DataflowConstProp,-CheckNull',
+                 *([f'-Zsanitizer={by}', '-Zexternal-clangrt', '-Zcrate-attr=feature(sanitize)', '-Cunsafe-allow-abi-mismatch=sanitizer', '--cfg', 'sanitizer'] if sanitizer else [])]
+        with_nightly_options = {'RUSTC_BOOTSTRAP': '1', 'MALLOC_CONF': 'dirty_decay_ms:0,muzzy_decay_ms:0'}  # the second one is for less memory
+        builtins = f'{self.work}/embedded.S' if name in self.plan['with builtins'] else f'{source}/src/snapshot/embedded/embedded-empty.S'
+        native = [it for it in files_below(f'{source}/rt/native') if it.endswith(('.c', '.S')) and '/heap/' not in it] + [f'{source}/natives.c', builtins]
+        if sanitizer:
+            native.append(f'{at}/options.c')
+            write(native[-1], for_sanitizers % self.clang)
+        own, given = [f'{at}/{os.path.basename(it)}.o' for it in native], f'{at}/link.txt'
+        instrument = [f'-fsanitize={by}'] if sanitizer else []
+        objects = [it for it in self.objects if not (sanitizer and it.endswith('_allocator_shim.cc.o'))]  # a sanitizer brings its own `malloc`
+
+        def runtime():
+            self.run([*rustc, '-Ccodegen-units=1', '--crate-type', 'rlib', '--crate-name', 'rt', *(word for it in self.features_of_rt for word in ('--cfg', f'feature="{it}"')), '-o', rt, 'rt/lib.rs'], env=with_nightly_options)
+
+        def compile():
+            self.at_once(lambda it: self.run([f'{self.clang}/bin/clang', '-O2', '-g1', '-fPIC', '-fno-omit-frame-pointer', *instrument, '-c', it[0], '-o', it[1]]), list(zip(native, own)))
+            builtins_of_clang = self.run([f'{self.clang}/bin/clang', '--target=x86_64-unknown-linux-gnu', '--rtlib=compiler-rt', '-print-libgcc-file-name']).strip()
+            write(given, '\n'.join(map(shlex.quote, [*own, *self.plan['link'], *instrument, '-pie', '-rdynamic', '-Wl,--allow-multiple-definition', '-Wl,--start-lib', *objects, '-Wl,--end-lib',
+                                                     builtins_of_clang, '-ldl', '-lpthread', '-lrt', '-lm'])))
+            self.run([*rustc, '-Ccodegen-units=400', '--crate-type', 'bin', '--crate-name', 'v8', *(word for it in features for word in ('--cfg', f'feature="{it}"')), '--extern', f'rt={rt}',
+                      '-Clinker-features=-lld', f'-Clinker={self.clang}/bin/clang++', f'-Clink-arg=@{given}', '-o', program, 'v8.rs'], cwd=self.crate, env=with_nightly_options)
+            return f'{os.path.getsize(program) / 1e6:.0f} MB'
+
+        self.step(f'{kind}/{name}/rt', [f'{source}/rt', f'by {self.options.rustc}'], runtime, [rt])
+        self.step(f'{kind}/{name}', [*self.code(features), rt, *native, *objects, f'by {self.options.rustc} {self.clang}', ' '.join(features)], compile, [program])
+        self.link(program, f'{self.together}/{name}')
 
     @staticmethod
     def link(path, name):
@@ -566,7 +635,8 @@ class Build:
         self.modules()
         for it in self.tools, self.together:  # each program looks for it in its own folder
             shutil.copy2(f'{source}/third_party/icu/common/icudtl.dat', f'{it}/icudtl.dat')
-        write(f'{self.together}/v8_build_config.json', json.dumps(self.plan['configuration'], indent=1))
+        sanitizer = {'address': ['asan', 'use_sanitizer'], 'thread': ['tsan', 'use_sanitizer']}.get(self.options.by, [])
+        write(f'{self.together}/v8_build_config.json', json.dumps({**self.plan['configuration'], **dict.fromkeys(sanitizer, True)}, indent=1))
         made = [f'{self.builtins}/embedded.S', f'{self.builtins}/snapshot_blob.bin']
         if self.options.keep_builtins and all(map(os.path.exists, made)):
             print(f'The builtins and the snapshot are of {time.ctime(os.path.getmtime(made[1]))}')
@@ -578,8 +648,13 @@ class Build:
             shutil.copy2(made[1], f'{self.together}/snapshot_blob.bin')
         if self.profile:
             self.of_profile()
+        if self.options.by == 'thread':
+            self.libraries(f'{self.third}-thread', '-fsanitize=thread')  # absl has V8's locks
         for it in programs:
-            self.program(it, self.how, self.together)
+            if self.options.by:
+                self.by_rustc(it, self.options.by)
+            else:
+                self.program(it, self.how, self.together)
         if 'd8' in programs:
             self.link(f'{self.together}/d8', f'{self.together}/v8-rattle')
 
@@ -594,6 +669,7 @@ def arguments(words=None):
     p.add_argument('--frames', action='store_true')
     p.add_argument('--dchecks', action='store_true')
     p.add_argument('--no-unwind', action='store_true')
+    p.add_argument('--by', choices=['rustc', 'address', 'thread'])
     p.add_argument('--renew', action='store_true')
     p.add_argument('--keep-builtins', action='store_true')
     p.add_argument('--rattle', default=os.environ.get('RATTLE', '~/rattle/now'))

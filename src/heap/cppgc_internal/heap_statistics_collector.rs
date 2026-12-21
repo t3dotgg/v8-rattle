@@ -4,34 +4,32 @@
 //
 // From src/heap/cppgc-internal/heap-statistics-collector.cc, src/heap/cppgc-internal/heap-statistics-collector.h
 
-use std::ptr;
 use crate::include::cppgc::heap_statistics::{
     DetailLevel, HeapStatistics, ObjectStatsEntry, PageStatistics, SpaceStatistics,
 };
+use crate::include::cppgc::internal::name_trait::HeapObjectName;
+use crate::lib::hash_table::{HashNodeUsizeVoid, __hash_iterator};
 use crate::lib::memory::allocator;
 use crate::lib::string::{add_str, string};
 use crate::lib::unordered_map::{UnorderedMapUsizeVoid, __hash_map_iterator, eq};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
-use crate::src::heap::cppgc_internal::free_list::FreeList;
 use crate::src::heap::cppgc_internal::globals::{AccessMode, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap_base::{ClassNameAsHeapObjectNameScope, HeapBase};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
-use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
-use crate::src::heap::cppgc_internal::heap_visitor::{
-    HeapVisitor, VisitHeapObjectHeader, VisitLargePage, VisitLargePageSpace, VisitNormalPage, VisitNormalPageSpace,
-};
-use crate::src::heap::cppgc_internal::page_memory::{NormalPageMemoryPool, PageBackend};
+use crate::src::heap::cppgc_internal::heap_space::{LargePageSpace, NormalPageSpace};
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::third_party::libc__::src::src::string::to_string_usize;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapStatisticsCollector {
-    pub current_stats: *mut HeapStatistics,
-    pub current_space_stats: *mut SpaceStatistics,
-    pub current_page_stats: *mut PageStatistics,
+    pub current_stats: Ptr<HeapStatistics>,
+    pub current_space_stats: Ptr<SpaceStatistics>,
+    pub current_page_stats: Ptr<PageStatistics>,
     /// Index from type name to final index in `HeapStats::type_names`.
     /// Canonicalizing based on `const void*` assuming stable addresses. If the
     /// implementation of `NameProvider` decides to return different type name
@@ -43,91 +41,86 @@ impl HeapStatisticsCollector {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            current_stats: ptr::null_mut(),
-            current_space_stats: ptr::null_mut(),
-            current_page_stats: ptr::null_mut(),
+            current_stats: Ptr::null(),
+            current_space_stats: Ptr::null(),
+            current_page_stats: Ptr::null(),
             type_name_to_index_map: UnorderedMapUsizeVoid::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UnorderedMapUsizeVoid::destroy(&raw mut (*this).type_name_to_index_map); }
+    pub unsafe fn destroy(&self) { self.type_name_to_index_map.destroy_2(); }
 }
 
 impl rt::Destroy for HeapStatisticsCollector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HeapStatisticsCollector) { HeapStatisticsCollector::destroy(this) }
+    unsafe fn destroy(this: *mut HeapStatisticsCollector) { HeapStatisticsCollector::destroy(&*this) }
 }
 
-pub unsafe fn get_normal_page_space_name(ret: *mut string, index: usize) {
+rt::derives!(HeapStatisticsCollector as HeapVisitor<HeapStatisticsCollector>);
+
+pub unsafe fn get_normal_page_space_name(ret: Ptr<string>, index: usize) {
     // Check that space is not a large object space.
     rt::dcheck!(RawHeap::NUMBER_OF_REGULAR_SPACES - 1 != index);
     // Handle regular normal page spaces.
     if index < RawHeap::NUMBER_OF_REGULAR_SPACES {
         {
             rt::temp!(t, string);
-            add_str(ret, c"NormalPageSpace".as_ptr(), {
-                to_string_usize(t.p(), index);
-                t.live()
-            });
+            to_string_usize(t.p().raw(), index);
+            add_str(ret, c"NormalPageSpace".p(), t.live());
         }
         return;
     }
     // Space is a custom space.
-    {
-        rt::temp!(t, string);
-        add_str(ret, c"CustomSpace".as_ptr(), {
-            to_string_usize(t.p(), index - RawHeap::NUMBER_OF_REGULAR_SPACES);
-            t.live()
-        });
-    }
+    rt::temp!(t, string);
+    to_string_usize(t.p().raw(), index - RawHeap::NUMBER_OF_REGULAR_SPACES);
+    add_str(ret, c"CustomSpace".p(), t.live());
 }
 
-pub unsafe fn initialize_space(stats: *mut HeapStatistics, name: *mut string) -> *mut SpaceStatistics {
-    vector::emplace_back_3(&raw mut (*stats).space_stats);
-    let space_stats = vector::back_mut(&raw mut (*stats).space_stats);
-    string::assign_move(&raw mut (*space_stats).name, name);
+pub unsafe fn initialize_space(stats: Ptr<HeapStatistics>, name: Ptr<string>) -> Ptr<SpaceStatistics> {
+    stats.space_stats.emplace_back_3();
+    let space_stats = stats.space_stats.back_mut();
+    space_stats.name.assign_move(name);
     space_stats
 }
 
-pub unsafe fn initialize_page(stats: *mut SpaceStatistics) -> *mut PageStatistics {
-    vector::emplace_back_2(&raw mut (*stats).page_stats);
-    let page_stats = vector::back_mut(&raw mut (*stats).page_stats);
+pub unsafe fn initialize_page(stats: Ptr<SpaceStatistics>) -> Ptr<PageStatistics> {
+    stats.page_stats.emplace_back_2();
+    let page_stats = stats.page_stats.back_mut();
     page_stats
 }
 
-pub unsafe fn finalize_page(space_stats: *mut SpaceStatistics, page_stats: *mut *mut PageStatistics) {
+pub unsafe fn finalize_page(space_stats: Ptr<SpaceStatistics>, page_stats: Ptr<Ptr<PageStatistics>>) {
     if !(*page_stats).is_null() {
         rt::dcheck!(!space_stats.is_null());
-        (*space_stats).committed_size_bytes =
-            (*space_stats).committed_size_bytes.wrapping_add((**page_stats).committed_size_bytes);
-        (*space_stats).resident_size_bytes =
-            (*space_stats).resident_size_bytes.wrapping_add((**page_stats).resident_size_bytes);
-        (*space_stats).used_size_bytes = (*space_stats).used_size_bytes.wrapping_add((**page_stats).used_size_bytes);
+        space_stats.m().committed_size_bytes =
+            space_stats.committed_size_bytes.wrapping_add((*page_stats).committed_size_bytes);
+        space_stats.m().resident_size_bytes =
+            space_stats.resident_size_bytes.wrapping_add((*page_stats).resident_size_bytes);
+        space_stats.m().used_size_bytes = space_stats.used_size_bytes.wrapping_add((*page_stats).used_size_bytes);
     }
-    *page_stats = ptr::null_mut();
+    *page_stats.m() = Ptr::null();
 }
 
 pub unsafe fn finalize_space(
-    stats: *mut HeapStatistics,
-    space_stats: *mut *mut SpaceStatistics,
-    page_stats: *mut *mut PageStatistics,
+    stats: Ptr<HeapStatistics>,
+    space_stats: Ptr<Ptr<SpaceStatistics>>,
+    page_stats: Ptr<Ptr<PageStatistics>>,
 ) {
     finalize_page(*space_stats, page_stats);
     if !(*space_stats).is_null() {
         rt::dcheck!(!stats.is_null());
-        (*stats).committed_size_bytes =
-            (*stats).committed_size_bytes.wrapping_add((**space_stats).committed_size_bytes);
-        (*stats).resident_size_bytes = (*stats).resident_size_bytes.wrapping_add((**space_stats).resident_size_bytes);
-        (*stats).used_size_bytes = (*stats).used_size_bytes.wrapping_add((**space_stats).used_size_bytes);
+        stats.m().committed_size_bytes = stats.committed_size_bytes.wrapping_add((*space_stats).committed_size_bytes);
+        stats.m().resident_size_bytes = stats.resident_size_bytes.wrapping_add((*space_stats).resident_size_bytes);
+        stats.m().used_size_bytes = stats.used_size_bytes.wrapping_add((*space_stats).used_size_bytes);
     }
-    *space_stats = ptr::null_mut();
+    *space_stats.m() = Ptr::null();
 }
 
 pub unsafe fn record_object_type(
-    type_map: *mut UnorderedMapUsizeVoid,
-    object_statistics: *mut vector<ObjectStatsEntry, allocator<ObjectStatsEntry>>,
-    header: *mut HeapObjectHeader,
+    type_map: Ptr<UnorderedMapUsizeVoid>,
+    object_statistics: Ptr<vector<ObjectStatsEntry, allocator<ObjectStatsEntry>>>,
+    header: Ptr<HeapObjectHeader>,
     object_size: usize,
 ) {
     // Tries to insert a new entry into the typemap with a running counter. If
@@ -136,154 +129,115 @@ pub unsafe fn record_object_type(
     // as and merged under "InternalNode". For more detailed statistics Enable
     // the build flag CPPGC_SUPPORTS_OBJECT_NAMES to instead use the C++ class
     // name for more detailed statistics.
-    let mut t = HeapObjectHeader::get_name(header);
-    let p = &raw mut t.value;
-    let a = UnorderedMapUsizeVoid::size(type_map);
-    let it = UnorderedMapUsizeVoid::insert_move(type_map, &mut pair::<*const rt::c_void, usize>::with_u1_move(*p, a));
-    let type_index = (*it.first.arrow()).second;
-    if vector::size(object_statistics) <= type_index {
-        vector::resize(object_statistics, type_index.wrapping_add(1));
+    let it: pair<__hash_map_iterator<__hash_iterator<Ptr<HashNodeUsizeVoid>>>, bool> = {
+        let mut t = rt::room!(HeapObjectName);
+        type_map.insert_move(Ptr::to(&mut {
+            t = header.get_name();
+            let p = t.value.p();
+            let a = type_map.size();
+            pair::<Ptr<rt::c_void>, usize>::with_u1_3(*p, a)
+        }))
+    };
+    let type_index = it.first.second;
+    if object_statistics.size() <= type_index {
+        object_statistics.resize(type_index.wrapping_add(1));
     }
-    let p_2 = &raw mut (*vector::index_mut(object_statistics, type_index)).allocated_bytes;
-    *p_2 = (*p_2).wrapping_add(object_size);
-    let p_3 = &raw mut (*vector::index_mut(object_statistics, type_index)).object_count;
-    *p_3 = (*p_3).wrapping_add(1);
+    let p = object_statistics.index_mut(type_index).allocated_bytes.p();
+    *p.m() = (*p).wrapping_add(object_size);
+    let p_2 = object_statistics.index_mut(type_index).object_count.p();
+    *p_2.m() = (*p_2).wrapping_add(1);
 }
 
 impl HeapStatisticsCollector {
-    pub unsafe fn collect_detailed_statistics(ret: *mut HeapStatistics, this: *mut Self, heap: *mut HeapBase) {
-        *ret = HeapStatistics::new();
+    pub unsafe fn collect_detailed_statistics(&self, ret: Ptr<HeapStatistics>, heap: Ptr<HeapBase>) {
+        *ret.m() = HeapStatistics::new();
         let _stats = rt::guard(ret);
-        (*ret).detail_level = DetailLevel::Detailed;
-        (*this).current_stats = ret;
+        ret.m().detail_level = DetailLevel::Detailed;
+        self.m().current_stats = ret;
         rt::object!(class_names_scope = ClassNameAsHeapObjectNameScope::construct(heap));
-        HeapVisitor::traverse(this as *mut HeapVisitor<Self>, HeapBase::raw_heap_mut(heap));
-        finalize_space(
-            (*this).current_stats,
-            &raw mut (*this).current_space_stats,
-            &raw mut (*this).current_page_stats,
-        );
-        vector::<string, allocator<string>>::resize_string_2(
-            &raw mut (*ret).type_names,
-            UnorderedMapUsizeVoid::size(&raw const (*this).type_name_to_index_map),
-        );
-        let mut begin = UnorderedMapUsizeVoid::begin_mut(&raw mut (*this).type_name_to_index_map);
-        let end = UnorderedMapUsizeVoid::end_mut(&raw mut (*this).type_name_to_index_map);
+        self.traverse_raw_heap(heap.raw_heap_mut());
+        finalize_space(self.current_stats, self.current_space_stats.p(), self.current_page_stats.p());
+        ret.type_names.resize_usize(self.type_name_to_index_map.size());
+        let begin = self.type_name_to_index_map.begin_mut();
+        let end = self.type_name_to_index_map.end_mut();
         while !eq(begin, end) {
             let it = begin.deref();
-            string::assign_str_2(
-                vector::<string, allocator<string>>::index_mut_string(&raw mut (*ret).type_names, (*it).second),
-                (*it).first as *const i8,
-            );
-            __hash_map_iterator::inc(&raw mut begin);
+            ret.type_names.index_mut(it.second).assign_str_2(it.first.cast());
+            begin.inc();
         }
         // Resident set size may be smaller than the than the recorded size in
         // `StatsCollector` due to discarded memory that is tracked on page level.
         // This only holds before we account for pooled memory.
         // DCHECK_GE(heap->stats_collector()->allocated_memory_size(), stats.resident_size_bytes);
-        let pooled_memory =
-            NormalPageMemoryPool::pooled_memory(PageBackend::page_pool(HeapBase::page_backend_mut(heap)));
-        (*ret).committed_size_bytes = (*ret).committed_size_bytes.wrapping_add(pooled_memory);
-        (*ret).resident_size_bytes = (*ret).resident_size_bytes.wrapping_add(pooled_memory);
-        (*ret).pooled_memory_size_bytes = pooled_memory;
+        let pooled_memory = heap.page_backend_mut().page_pool().pooled_memory();
+        ret.m().committed_size_bytes = ret.committed_size_bytes.wrapping_add(pooled_memory);
+        ret.m().resident_size_bytes = ret.resident_size_bytes.wrapping_add(pooled_memory);
+        ret.m().pooled_memory_size_bytes = pooled_memory;
         core::mem::forget(_stats);
     }
 
-    pub unsafe fn visit_normal_page_space(this: *mut Self, space: *mut NormalPageSpace) -> bool {
-        rt::dcheck!(0 == (*NormalPageSpace::linear_allocation_buffer_mut(space)).size());
-        finalize_space(
-            (*this).current_stats,
-            &raw mut (*this).current_space_stats,
-            &raw mut (*this).current_page_stats,
-        );
+    pub unsafe fn visit_normal_page_space(&self, space: Ptr<NormalPageSpace>) -> bool {
+        rt::dcheck!(0 == space.linear_allocation_buffer_mut().size());
+        finalize_space(self.current_stats, self.current_space_stats.p(), self.current_page_stats.p());
         {
-            rt::temp!(t, string);
-            (*this).current_space_stats = initialize_space((*this).current_stats, {
-                get_normal_page_space_name(t.p(), BaseSpace::index(space as *const BaseSpace));
-                t.live()
-            });
+            let current_stats = self.current_stats;
+            rt::object!(string, t = get_normal_page_space_name(space.index()));
+            self.m().current_space_stats = initialize_space(current_stats, t);
         }
-        FreeList::collect_statistics(
-            NormalPageSpace::free_list_mut(space),
-            &raw mut (*(*this).current_space_stats).free_list_stats,
+        space.free_list_mut().collect_statistics(self.current_space_stats.free_list_stats.p());
+        false
+    }
+
+    pub unsafe fn visit_large_page_space(&self, space: Ptr<LargePageSpace>) -> bool {
+        finalize_space(self.current_stats, self.current_space_stats.p(), self.current_page_stats.p());
+        self.m().current_space_stats = initialize_space(
+            self.current_stats,
+            Ptr::to(&mut rt::scoped(string::with_value(c"LargePageSpace".p(), rt::zeroed!(allocator<i8>))).0),
         );
         false
     }
-}
 
-rt::forward!(HeapStatisticsCollector as VisitNormalPageSpace: visit_normal_page_space(this: *mut Self, space: *mut NormalPageSpace) -> bool = Self::visit_normal_page_space);
-
-impl HeapStatisticsCollector {
-    pub unsafe fn visit_large_page_space(this: *mut Self, space: *mut LargePageSpace) -> bool {
-        finalize_space(
-            (*this).current_stats,
-            &raw mut (*this).current_space_stats,
-            &raw mut (*this).current_page_stats,
-        );
-        (*this).current_space_stats = initialize_space(
-            (*this).current_stats,
-            &mut rt::scoped(string::with_value(c"LargePageSpace".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+    pub unsafe fn visit_normal_page(&self, page: Ptr<NormalPage>) -> bool {
+        rt::dcheck!(!self.current_space_stats.is_null());
+        finalize_page(self.current_space_stats, self.current_page_stats.p());
+        self.m().current_page_stats = initialize_page(self.current_space_stats);
+        self.current_page_stats.m().committed_size_bytes = PAGE_SIZE;
+        self.current_page_stats.m().resident_size_bytes = PAGE_SIZE.wrapping_sub(page.discarded_memory());
         false
     }
-}
 
-rt::forward!(HeapStatisticsCollector as VisitLargePageSpace: visit_large_page_space(this: *mut Self, space: *mut LargePageSpace) -> bool = Self::visit_large_page_space);
-
-impl HeapStatisticsCollector {
-    pub unsafe fn visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool {
-        rt::dcheck!(!(*this).current_space_stats.is_null());
-        finalize_page((*this).current_space_stats, &raw mut (*this).current_page_stats);
-        (*this).current_page_stats = initialize_page((*this).current_space_stats);
-        (*(*this).current_page_stats).committed_size_bytes = PAGE_SIZE;
-        (*(*this).current_page_stats).resident_size_bytes =
-            PAGE_SIZE.wrapping_sub(BasePage::discarded_memory(page as *const BasePage));
-        false
-    }
-}
-
-rt::forward!(HeapStatisticsCollector as VisitNormalPage: visit_normal_page(this: *mut Self, page: *mut NormalPage) -> bool = Self::visit_normal_page);
-
-impl HeapStatisticsCollector {
-    pub unsafe fn visit_large_page(this: *mut Self, page: *mut LargePage) -> bool {
-        rt::dcheck!(!(*this).current_space_stats.is_null());
-        finalize_page((*this).current_space_stats, &raw mut (*this).current_page_stats);
-        let object_size = LargePage::payload_size(page);
+    pub unsafe fn visit_large_page(&self, page: Ptr<LargePage>) -> bool {
+        rt::dcheck!(!self.current_space_stats.is_null());
+        finalize_page(self.current_space_stats, self.current_page_stats.p());
+        let object_size = page.payload_size();
         let allocated_size = LargePage::allocation_size(object_size);
-        (*this).current_page_stats = initialize_page((*this).current_space_stats);
-        (*(*this).current_page_stats).committed_size_bytes = allocated_size;
-        (*(*this).current_page_stats).resident_size_bytes = allocated_size;
+        self.m().current_page_stats = initialize_page(self.current_space_stats);
+        self.current_page_stats.m().committed_size_bytes = allocated_size;
+        self.current_page_stats.m().resident_size_bytes = allocated_size;
         false
     }
-}
 
-rt::forward!(HeapStatisticsCollector as VisitLargePage: visit_large_page(this: *mut Self, page: *mut LargePage) -> bool = Self::visit_large_page);
-
-impl HeapStatisticsCollector {
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        rt::dcheck!(!(*this).current_space_stats.is_null());
-        rt::dcheck!(!(*this).current_page_stats.is_null());
+        rt::dcheck!(!self.current_space_stats.is_null());
+        rt::dcheck!(!self.current_page_stats.is_null());
         // For the purpose of heap statistics, the header counts towards the allocated
         // object size.
-        let allocated_object_size: usize =
-            if HeapObjectHeader::is_large_object::<{ AccessMode::NonAtomic as u8 }>(header) {
-                LargePage::payload_size(LargePage::from_mut(BasePage::from_payload_mut(header as *mut rt::c_void)))
-            } else {
-                HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header)
-            };
+        let allocated_object_size: usize = if header.is_large_object::<{ AccessMode::NonAtomic as u8 }>() {
+            LargePage::from_mut(BasePage::from_payload_mut(header.cast())).payload_size()
+        } else {
+            header.allocated_size::<{ AccessMode::NonAtomic as u8 }>()
+        };
         record_object_type(
-            &raw mut (*this).type_name_to_index_map,
-            &raw mut (*(*this).current_page_stats).object_statistics,
+            self.type_name_to_index_map.p(),
+            self.current_page_stats.object_statistics.p(),
             header,
             allocated_object_size,
         );
-        (*(*this).current_page_stats).used_size_bytes =
-            (*(*this).current_page_stats).used_size_bytes.wrapping_add(allocated_object_size);
+        self.current_page_stats.m().used_size_bytes =
+            self.current_page_stats.used_size_bytes.wrapping_add(allocated_object_size);
         true
     }
 }
-
-rt::forward!(HeapStatisticsCollector as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);

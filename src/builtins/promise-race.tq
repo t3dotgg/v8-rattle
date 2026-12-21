@@ -37,7 +37,7 @@ transitioning javascript builtin PromiseRace(
 
   try {
     let promiseResolveFunction: JSAny;
-    let i: iterator::IteratorRecord;
+    let i: iterator::LazyIterator;
     try {
       // Let promiseResolve be GetPromiseResolve(C).
       // IfAbruptRejectPromise(promiseResolve, promiseCapability).
@@ -45,7 +45,7 @@ transitioning javascript builtin PromiseRace(
 
       // Let iterator be GetIterator(iterable).
       // IfAbruptRejectPromise(iterator, promiseCapability).
-      i = iterator::GetIterator(iterable);
+      i = iterator::GetLazyIterator(iterable);
     } catch (e, _message) deferred {
       goto Reject(e);
     }
@@ -57,41 +57,55 @@ transitioning javascript builtin PromiseRace(
       while (true) {
         let nextValue: JSAny;
         try {
-          // Let next be IteratorStep(iteratorRecord.[[Iterator]]).
-          // If next is an abrupt completion, set iteratorRecord.[[Done]] to
-          // true. ReturnIfAbrupt(next).
-          const next: JSReceiver = iterator::IteratorStep(
-              i, fastIteratorResultMap) otherwise return promise;
+          nextValue = i.NextElement() otherwise return promise, HasIterator;
+        } label HasIterator {
+          try {
+            // Let next be IteratorStep(iteratorRecord.[[Iterator]]).
+            // If next is an abrupt completion, set iteratorRecord.[[Done]] to
+            // true. ReturnIfAbrupt(next).
+            const next: JSReceiver = iterator::IteratorStep(
+                i.record, fastIteratorResultMap) otherwise return promise;
 
-          // Let nextValue be IteratorValue(next).
-          // If nextValue is an abrupt completion, set iteratorRecord.[[Done]]
-          // to true.
-          // ReturnIfAbrupt(nextValue).
-          nextValue = iterator::IteratorValue(next, fastIteratorResultMap);
-        } catch (e, _message) {
-          goto Reject(e);
+            // Let nextValue be IteratorValue(next).
+            // If nextValue is an abrupt completion, set iteratorRecord.[[Done]]
+            // to true.
+            // ReturnIfAbrupt(nextValue).
+            nextValue = iterator::IteratorValue(next, fastIteratorResultMap);
+          } catch (e, _message) {
+            goto Reject(e);
+          }
         }
-        // Let nextPromise be ? Call(constructor, _promiseResolve_, «
-        // nextValue »).
-        const nextPromise =
-            CallResolve(constructor, promiseResolveFunction, nextValue);
 
-        // Perform ? Invoke(nextPromise, "then", « resolveElement,
-        //                  resultCapability.[[Reject]] »).
-        const then = GetProperty(nextPromise, kThenString);
-        const thenResult = Call(
-            context, then, nextPromise, UnsafeCast<JSAny>(resolve),
-            UnsafeCast<JSAny>(reject));
+        try {
+          ResolveThenDirectly(
+              nativeContext, promiseResolveFunction, nextValue,
+              UnsafeCast<Callable>(resolve), UnsafeCast<Callable>(reject))
+              otherwise Slow;
+        } label Slow {
+          i = iterator::EnsureIterator(i);
 
-        // For catch prediction, mark that rejections here are semantically
-        // handled by the combined Promise.
-        if (IsDebugActive() && Is<JSPromise>(thenResult)) deferred {
-          SetPropertyStrict(
-              context, thenResult, kPromiseHandledBySymbol, promise);
+          // Let nextPromise be ? Call(constructor, _promiseResolve_, «
+          // nextValue »).
+          const nextPromise =
+              CallResolve(constructor, promiseResolveFunction, nextValue);
+
+          // Perform ? Invoke(nextPromise, "then", « resolveElement,
+          //                  resultCapability.[[Reject]] »).
+          const then = GetProperty(nextPromise, kThenString);
+          const thenResult = Call(
+              context, then, nextPromise, UnsafeCast<JSAny>(resolve),
+              UnsafeCast<JSAny>(reject));
+
+          // For catch prediction, mark that rejections here are semantically
+          // handled by the combined Promise.
+          if (IsDebugActive() && Is<JSPromise>(thenResult)) deferred {
+            SetPropertyStrict(
+                context, thenResult, kPromiseHandledBySymbol, promise);
+          }
         }
       }
     } catch (e, _message) deferred {
-      iterator::IteratorCloseOnException(i.object);
+      iterator::IteratorCloseOnException(i.record.object);
       goto Reject(e);
     }
   } label Reject(exception: JSAny) deferred {

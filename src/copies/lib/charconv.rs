@@ -16,19 +16,20 @@ use crate::lib::charconv::{
 };
 use crate::lib::system_error::errc_;
 use crate::lib::type_traits::{__to_unsigned_like, __to_unsigned_like_i32, false_type};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn __append10_u32(__first: *mut i8, __value: u32) -> *mut i8 {
+pub unsafe fn __append10_u32(__first: Ptr<i8>, __value: u32) -> Ptr<i8> {
     __append8_2(__append2_2(__first, __value / 100000000), __value % 100000000)
 }
 
-pub unsafe fn __append10_usize(__first: *mut i8, __value: usize) -> *mut i8 {
+pub unsafe fn __append10_usize(__first: Ptr<i8>, __value: usize) -> Ptr<i8> {
     __append8_2(__append2_2(__first, (__value / 100000000) as u32), (__value % 100000000) as u32)
 }
 
 #[inline]
 pub unsafe fn __to_chars_itoa_i32(
-    mut __first: *mut i8,
-    __last: *mut i8,
+    mut __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: i32,
     p4: false_type,
 ) -> __to_chars_result {
@@ -36,7 +37,7 @@ pub unsafe fn __to_chars_itoa_i32(
     if __value < 0 && __first != __last {
         let v = __first;
         __first = v.add(1);
-        *v = b'-' as i8;
+        *v.m() = b'-' as i8;
         x = __complement(x);
     }
     __to_chars_itoa_false_type_u32(__first, __last, x, rt::zeroed!(false_type))
@@ -44,8 +45,8 @@ pub unsafe fn __to_chars_itoa_i32(
 
 #[inline]
 pub unsafe fn __to_chars_itoa_isize(
-    mut __first: *mut i8,
-    __last: *mut i8,
+    mut __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: isize,
     p4: false_type,
 ) -> __to_chars_result {
@@ -53,7 +54,7 @@ pub unsafe fn __to_chars_itoa_isize(
     if __value < 0 && __first != __last {
         let v = __first;
         __first = v.add(1);
-        *v = b'-' as i8;
+        *v.m() = b'-' as i8;
         x = __complement_usize(x);
     }
     __to_chars_itoa_false_type_usize(__first, __last, x, rt::zeroed!(false_type))
@@ -61,8 +62,8 @@ pub unsafe fn __to_chars_itoa_isize(
 
 #[inline]
 pub unsafe fn __to_chars_itoa_false_type_u32(
-    __first: *mut i8,
-    __last: *mut i8,
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: u32,
     p4: false_type,
 ) -> __to_chars_result {
@@ -76,8 +77,8 @@ pub unsafe fn __to_chars_itoa_false_type_u32(
 
 #[inline]
 pub unsafe fn __to_chars_itoa_false_type_usize(
-    __first: *mut i8,
-    __last: *mut i8,
+    __first: Ptr<i8>,
+    __last: Ptr<i8>,
     __value: usize,
     p4: false_type,
 ) -> __to_chars_result {
@@ -90,41 +91,34 @@ pub unsafe fn __to_chars_itoa_false_type_usize(
 }
 
 #[inline]
-pub unsafe fn to_chars_i32(__first: *mut i8, __last: *mut i8, __value: i32) -> to_chars_result {
-    __to_chars_result::to_to_chars_result_2(&mut __to_chars_itoa_i32(
-        __first,
-        __last,
-        __value,
-        false_type { _empty: 0, _of: PhantomData },
-    ))
+pub unsafe fn to_chars_i32(__first: Ptr<i8>, __last: Ptr<i8>, __value: i32) -> to_chars_result {
+    Ptr::to(&mut __to_chars_itoa_i32(__first, __last, __value, false_type { _empty: 0, _of: PhantomData }))
+        .to_to_chars_result_2()
 }
 
 #[inline]
-pub unsafe fn to_chars_isize(__first: *mut i8, __last: *mut i8, __value: isize) -> to_chars_result {
-    __to_chars_result::to_to_chars_result_2(&mut __to_chars_itoa_isize(
-        __first,
-        __last,
-        __value,
-        false_type { _empty: 0, _of: PhantomData },
-    ))
+pub unsafe fn to_chars_isize(__first: Ptr<i8>, __last: Ptr<i8>, __value: isize) -> to_chars_result {
+    Ptr::to(&mut __to_chars_itoa_isize(__first, __last, __value, false_type { _empty: 0, _of: PhantomData }))
+        .to_to_chars_result_2()
 }
 
 #[inline]
-pub unsafe fn to_chars_u8(__first: *mut i8, __last: *mut i8, __value: u8) -> to_chars_result {
-    __to_chars_result::to_to_chars_result_2(&mut __to_chars_itoa_false_type_u32(
+pub unsafe fn to_chars_u8(__first: Ptr<i8>, __last: Ptr<i8>, __value: u8) -> to_chars_result {
+    Ptr::to(&mut __to_chars_itoa_false_type_u32(
         __first,
         __last,
         __value as u32,
         false_type { _empty: 0, _of: PhantomData },
     ))
+    .to_to_chars_result_2()
 }
 
 impl TraitsBaseU32 {
     #[inline]
-    pub unsafe fn __convert_2(__p: *mut i8, __v: u32) -> *mut i8 { __base_10_u32_2(__p, __v) }
+    pub unsafe fn __convert_2(__p: Ptr<i8>, __v: u32) -> Ptr<i8> { __base_10_u32_2(__p, __v) }
 }
 
 impl TraitsBaseUsize {
     #[inline]
-    pub unsafe fn __convert_2(__p: *mut i8, __v: usize) -> *mut i8 { __base_10_u64_2(__p, __v) }
+    pub unsafe fn __convert_2(__p: Ptr<i8>, __v: usize) -> Ptr<i8> { __base_10_u64_2(__p, __v) }
 }

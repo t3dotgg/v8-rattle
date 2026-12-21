@@ -7,9 +7,9 @@
 use crate::include::v8_isolate::{Isolate, IsolatePriority};
 use crate::include::v8_maybe::New;
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::lib::vector::vector;
-use crate::src::base::flags::Eq;
+use rt::{Place as _, Ptr, Text as _};
 use std::ptr;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::v8_internal::Internals;
@@ -75,7 +75,7 @@ pub struct GarbageCollectionFullCycle {
     /// The priority of the isolate during the GC cycle. A nullopt value denotes a
     /// mixed priority cycle, meaning the Isolate's priority was changed while the
     /// cycle was in progress.
-    pub priority: optional<IsolatePriority>,
+    pub priority: optional_2<IsolatePriority>,
     pub reduce_memory: bool,
     pub is_loading: bool,
     pub is_input_handling: bool,
@@ -111,42 +111,42 @@ pub struct GarbageCollectionFullCycle {
 
 impl GarbageCollectionFullCycle {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).reason = -1;
-        (*this).incremental_marking_reason = -1;
-        (*this).growing_mode = -1;
-        (*this).priority = optional::<IsolatePriority>::from_nullopt_t_isolate_priority(NULLOPT);
-        (*this).reduce_memory = false;
-        (*this).is_loading = false;
-        (*this).is_input_handling = false;
-        (*this).total = GarbageCollectionPhases::new();
-        (*this).total_cpp = GarbageCollectionPhases::new();
-        (*this).main_thread = GarbageCollectionPhases::new();
-        (*this).main_thread_cpp = GarbageCollectionPhases::new();
-        (*this).main_thread_atomic = GarbageCollectionPhases::new();
-        (*this).main_thread_atomic_cpp = GarbageCollectionPhases::new();
-        (*this).main_thread_incremental = GarbageCollectionPhases::new();
-        (*this).main_thread_incremental_cpp = GarbageCollectionPhases::new();
-        (*this).objects = GarbageCollectionSizes::new();
-        (*this).objects_cpp = GarbageCollectionSizes::new();
-        (*this).memory = GarbageCollectionSizes::new();
-        (*this).memory_cpp = GarbageCollectionSizes::new();
-        (*this).old_generation_consumed = GarbageCollectionLimits::new();
-        (*this).global_consumed = GarbageCollectionLimits::new();
-        (*this).external_memory_bytes = -1;
-        (*this).found_js_global_proxies = -1;
-        (*this).collection_rate_in_percent = -1.0;
-        (*this).collection_rate_cpp_in_percent = -1.0;
-        (*this).efficiency_in_bytes_per_us = -1.0;
-        (*this).efficiency_cpp_in_bytes_per_us = -1.0;
-        (*this).main_thread_efficiency_in_bytes_per_us = -1.0;
-        (*this).main_thread_efficiency_cpp_in_bytes_per_us = -1.0;
-        (*this).collection_weight_in_percent = -1.0;
-        (*this).collection_weight_cpp_in_percent = -1.0;
-        (*this).main_thread_collection_weight_in_percent = -1.0;
-        (*this).main_thread_collection_weight_cpp_in_percent = -1.0;
-        (*this).incremental_marking_start_stop_wall_clock_duration_in_us = -1;
-        (*this).total_duration_since_last_mark_compact = -1;
+    pub unsafe fn construct(&self) {
+        self.m().reason = -1;
+        self.m().incremental_marking_reason = -1;
+        self.m().growing_mode = -1;
+        self.m().priority = optional_2::<IsolatePriority>::from_nullopt_t(NULLOPT);
+        self.m().reduce_memory = false;
+        self.m().is_loading = false;
+        self.m().is_input_handling = false;
+        self.m().total = GarbageCollectionPhases::new();
+        self.m().total_cpp = GarbageCollectionPhases::new();
+        self.m().main_thread = GarbageCollectionPhases::new();
+        self.m().main_thread_cpp = GarbageCollectionPhases::new();
+        self.m().main_thread_atomic = GarbageCollectionPhases::new();
+        self.m().main_thread_atomic_cpp = GarbageCollectionPhases::new();
+        self.m().main_thread_incremental = GarbageCollectionPhases::new();
+        self.m().main_thread_incremental_cpp = GarbageCollectionPhases::new();
+        self.m().objects = GarbageCollectionSizes::new();
+        self.m().objects_cpp = GarbageCollectionSizes::new();
+        self.m().memory = GarbageCollectionSizes::new();
+        self.m().memory_cpp = GarbageCollectionSizes::new();
+        self.m().old_generation_consumed = GarbageCollectionLimits::new();
+        self.m().global_consumed = GarbageCollectionLimits::new();
+        self.m().external_memory_bytes = -1;
+        self.m().found_js_global_proxies = -1;
+        self.m().collection_rate_in_percent = -1.0;
+        self.m().collection_rate_cpp_in_percent = -1.0;
+        self.m().efficiency_in_bytes_per_us = -1.0;
+        self.m().efficiency_cpp_in_bytes_per_us = -1.0;
+        self.m().main_thread_efficiency_in_bytes_per_us = -1.0;
+        self.m().main_thread_efficiency_cpp_in_bytes_per_us = -1.0;
+        self.m().collection_weight_in_percent = -1.0;
+        self.m().collection_weight_cpp_in_percent = -1.0;
+        self.m().main_thread_collection_weight_in_percent = -1.0;
+        self.m().main_thread_collection_weight_cpp_in_percent = -1.0;
+        self.m().incremental_marking_start_stop_wall_clock_duration_in_us = -1;
+        self.m().total_duration_since_last_mark_compact = -1;
     }
 }
 
@@ -192,13 +192,13 @@ impl<EventType: Copy> GarbageCollectionBatchedEvents<EventType> {
     pub unsafe fn new() -> Self { Self { events: vector::new() } }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::assign_move(&raw mut (*this).events, &raw mut (*other).events);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.events.assign_move(other.events.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).events); }
+    pub unsafe fn destroy(&self) { self.events.destroy(); }
 }
 
 pub type GarbageCollectionFullMainThreadBatchedIncrementalSweep =
@@ -207,7 +207,7 @@ pub type GarbageCollectionFullMainThreadBatchedIncrementalSweep =
 impl<EventType: Copy> rt::Destroy for GarbageCollectionBatchedEvents<EventType> {
     #[inline(always)]
     unsafe fn destroy(this: *mut GarbageCollectionBatchedEvents<EventType>) {
-        GarbageCollectionBatchedEvents::destroy(this)
+        GarbageCollectionBatchedEvents::<EventType>::destroy(&*this)
     }
 }
 
@@ -218,7 +218,7 @@ pub struct GarbageCollectionYoungCycle {
     /// The priority of the isolate during the GC cycle. A nullopt value denotes a
     /// mixed priority cycle, meaning the Isolate's priority was changed while the
     /// cycle was in progress.
-    pub priority: optional<IsolatePriority>,
+    pub priority: optional_2<IsolatePriority>,
     pub total_wall_clock_duration_in_us: isize,
     pub main_thread_wall_clock_duration_in_us: isize,
     pub collection_rate_in_percent: f64,
@@ -234,20 +234,20 @@ pub struct GarbageCollectionYoungCycle {
 
 impl GarbageCollectionYoungCycle {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).reason = -1;
-        (*this).priority = optional::<IsolatePriority>::from_nullopt_t_isolate_priority(NULLOPT);
-        (*this).total_wall_clock_duration_in_us = -1;
-        (*this).main_thread_wall_clock_duration_in_us = -1;
-        (*this).collection_rate_in_percent = -1.0;
-        (*this).efficiency_in_bytes_per_us = -1.0;
-        (*this).main_thread_efficiency_in_bytes_per_us = -1.0;
-        (*this).total_cpp = GarbageCollectionPhases::new();
-        (*this).objects_cpp = GarbageCollectionSizes::new();
-        (*this).memory_cpp = GarbageCollectionSizes::new();
-        (*this).collection_rate_cpp_in_percent = -1.0;
-        (*this).efficiency_cpp_in_bytes_per_us = -1.0;
-        (*this).main_thread_efficiency_cpp_in_bytes_per_us = -1.0;
+    pub unsafe fn construct(&self) {
+        self.m().reason = -1;
+        self.m().priority = optional_2::<IsolatePriority>::from_nullopt_t(NULLOPT);
+        self.m().total_wall_clock_duration_in_us = -1;
+        self.m().main_thread_wall_clock_duration_in_us = -1;
+        self.m().collection_rate_in_percent = -1.0;
+        self.m().efficiency_in_bytes_per_us = -1.0;
+        self.m().main_thread_efficiency_in_bytes_per_us = -1.0;
+        self.m().total_cpp = GarbageCollectionPhases::new();
+        self.m().objects_cpp = GarbageCollectionSizes::new();
+        self.m().memory_cpp = GarbageCollectionSizes::new();
+        self.m().collection_rate_cpp_in_percent = -1.0;
+        self.m().efficiency_cpp_in_bytes_per_us = -1.0;
+        self.m().main_thread_efficiency_cpp_in_bytes_per_us = -1.0;
     }
 }
 
@@ -312,12 +312,12 @@ pub struct WasmModulesPerIsolate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Recorder {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl Recorder {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(RECORDER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(RECORDER_VTABLE)) } }
 }
 
 /// A unique identifier for a context in this Isolate.
@@ -349,26 +349,21 @@ impl RecorderContextId {
 
 impl Recorder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_add_main_thread_event(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullCycle,
-        p2: RecorderContextId,
-    ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event)(this, p1, rt::same_bytes(p2))
+    pub unsafe fn dyn_add_main_thread_event(&self, p1: Ptr<GarbageCollectionFullCycle>, p2: RecorderContextId) {
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event)(self.p().raw(), p1.raw(), rt::same_bytes(p2))
     }
 
     #[inline]
-    pub unsafe fn add_main_thread_event(this: *mut Self, p1: *const GarbageCollectionFullCycle, p2: RecorderContextId) {
-    }
+    pub unsafe fn add_main_thread_event(&self, p1: Ptr<GarbageCollectionFullCycle>, p2: RecorderContextId) {}
 
     #[inline]
     pub unsafe fn add_main_thread_event_garbage_collection_full_main_thread_incremental_mark(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadIncrementalMark,
+        &self,
+        p1: Ptr<GarbageCollectionFullMainThreadIncrementalMark>,
         p2: RecorderContextId,
     ) {
     }
@@ -376,25 +371,29 @@ impl Recorder {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadBatchedIncrementalMark,
+        &self,
+        p1: Ptr<GarbageCollectionFullMainThreadBatchedIncrementalMark>,
         p2: RecorderContextId,
     ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event_3)(this, p1, rt::same_bytes(p2))
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event_3)(
+            self.p().raw(),
+            p1.raw(),
+            rt::same_bytes(p2),
+        )
     }
 
     #[inline]
     pub unsafe fn add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadBatchedIncrementalMark,
+        &self,
+        p1: Ptr<GarbageCollectionFullMainThreadBatchedIncrementalMark>,
         p2: RecorderContextId,
     ) {
     }
 
     #[inline]
     pub unsafe fn add_main_thread_event_garbage_collection_full_main_thread_incremental_sweep(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadIncrementalSweep,
+        &self,
+        p1: Ptr<GarbageCollectionFullMainThreadIncrementalSweep>,
         p2: RecorderContextId,
     ) {
     }
@@ -402,17 +401,21 @@ impl Recorder {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadBatchedIncrementalSweep,
+        &self,
+        p1: Ptr<GarbageCollectionFullMainThreadBatchedIncrementalSweep>,
         p2: RecorderContextId,
     ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event_5)(this, p1, rt::same_bytes(p2))
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event_5)(
+            self.p().raw(),
+            p1.raw(),
+            rt::same_bytes(p2),
+        )
     }
 
     #[inline]
     pub unsafe fn add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
-        this: *mut Self,
-        p1: *const GarbageCollectionFullMainThreadBatchedIncrementalSweep,
+        &self,
+        p1: Ptr<GarbageCollectionFullMainThreadBatchedIncrementalSweep>,
         p2: RecorderContextId,
     ) {
     }
@@ -420,17 +423,21 @@ impl Recorder {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_garbage_collection_young_cycle(
-        this: *mut Self,
-        p1: *const GarbageCollectionYoungCycle,
+        &self,
+        p1: Ptr<GarbageCollectionYoungCycle>,
         p2: RecorderContextId,
     ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event_6)(this, p1, rt::same_bytes(p2))
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event_6)(
+            self.p().raw(),
+            p1.raw(),
+            rt::same_bytes(p2),
+        )
     }
 
     #[inline]
     pub unsafe fn add_main_thread_event_garbage_collection_young_cycle(
-        this: *mut Self,
-        p1: *const GarbageCollectionYoungCycle,
+        &self,
+        p1: Ptr<GarbageCollectionYoungCycle>,
         p2: RecorderContextId,
     ) {
     }
@@ -438,35 +445,38 @@ impl Recorder {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_wasm_module_decoded(
-        this: *mut Self,
-        p1: *const WasmModuleDecoded,
+        &self,
+        p1: Ptr<WasmModuleDecoded>,
         p2: RecorderContextId,
     ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event_7)(this, p1, rt::same_bytes(p2))
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event_7)(
+            self.p().raw(),
+            p1.raw(),
+            rt::same_bytes(p2),
+        )
     }
 
     #[inline]
-    pub unsafe fn add_main_thread_event_wasm_module_decoded(
-        this: *mut Self,
-        p1: *const WasmModuleDecoded,
-        p2: RecorderContextId,
-    ) {
-    }
+    pub unsafe fn add_main_thread_event_wasm_module_decoded(&self, p1: Ptr<WasmModuleDecoded>, p2: RecorderContextId) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_wasm_module_compiled(
-        this: *mut Self,
-        p1: *const WasmModuleCompiled,
+        &self,
+        p1: Ptr<WasmModuleCompiled>,
         p2: RecorderContextId,
     ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event_8)(this, p1, rt::same_bytes(p2))
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event_8)(
+            self.p().raw(),
+            p1.raw(),
+            rt::same_bytes(p2),
+        )
     }
 
     #[inline]
     pub unsafe fn add_main_thread_event_wasm_module_compiled(
-        this: *mut Self,
-        p1: *const WasmModuleCompiled,
+        &self,
+        p1: Ptr<WasmModuleCompiled>,
         p2: RecorderContextId,
     ) {
     }
@@ -474,38 +484,42 @@ impl Recorder {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_add_main_thread_event_wasm_module_instantiated(
-        this: *mut Self,
-        p1: *const WasmModuleInstantiated,
+        &self,
+        p1: Ptr<WasmModuleInstantiated>,
         p2: RecorderContextId,
     ) {
-        ((**(this as *const *const RecorderVtable)).add_main_thread_event_9)(this, p1, rt::same_bytes(p2))
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_main_thread_event_9)(
+            self.p().raw(),
+            p1.raw(),
+            rt::same_bytes(p2),
+        )
     }
 
     #[inline]
     pub unsafe fn add_main_thread_event_wasm_module_instantiated(
-        this: *mut Self,
-        p1: *const WasmModuleInstantiated,
+        &self,
+        p1: Ptr<WasmModuleInstantiated>,
         p2: RecorderContextId,
     ) {
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_add_thread_safe_event(this: *mut Self, p1: *const WasmModulesPerIsolate) {
-        ((**(this as *const *const RecorderVtable)).add_thread_safe_event)(this, p1)
+    pub unsafe fn dyn_add_thread_safe_event(&self, p1: Ptr<WasmModulesPerIsolate>) {
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).add_thread_safe_event)(self.p().raw(), p1.raw())
     }
 
     #[inline]
-    pub unsafe fn add_thread_safe_event(this: *mut Self, p1: *const WasmModulesPerIsolate) {}
+    pub unsafe fn add_thread_safe_event(&self, p1: Ptr<WasmModulesPerIsolate>) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_notify_isolate_disposal(this: *mut Self) {
-        ((**(this as *const *const RecorderVtable)).notify_isolate_disposal)(this)
+    pub unsafe fn dyn_notify_isolate_disposal(&self) {
+        ((*self.p().cast::<Ptr<RecorderVtable>>()).notify_isolate_disposal)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn notify_isolate_disposal(this: *mut Self) {}
+    pub unsafe fn notify_isolate_disposal(&self) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -535,72 +549,67 @@ pub static RECORDER_VTABLE: rt::Const<(rt::VTable<RecorderVtable>,)> = rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RecorderVtable {
-        destroy: Recorder::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Recorder::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        add_main_thread_event: |p0, p1, p2| unsafe { Recorder::add_main_thread_event(p0, p1, rt::same_bytes(p2)) },
+        add_main_thread_event: |p0, p1, p2| unsafe { (*p0).add_main_thread_event(Ptr::new(p1), rt::same_bytes(p2)) },
         add_main_thread_event_2: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_garbage_collection_full_main_thread_incremental_mark(
-                p0,
-                p1,
+            (*p0).add_main_thread_event_garbage_collection_full_main_thread_incremental_mark(
+                Ptr::new(p1),
                 rt::same_bytes(p2),
             )
         },
         add_main_thread_event_3: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
-                p0,
-                p1,
+            (*p0).add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
+                Ptr::new(p1),
                 rt::same_bytes(p2),
             )
         },
         add_main_thread_event_4: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_garbage_collection_full_main_thread_incremental_sweep(
-                p0,
-                p1,
+            (*p0).add_main_thread_event_garbage_collection_full_main_thread_incremental_sweep(
+                Ptr::new(p1),
                 rt::same_bytes(p2),
             )
         },
         add_main_thread_event_5: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
-                p0,
-                p1,
+            (*p0).add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
+                Ptr::new(p1),
                 rt::same_bytes(p2),
             )
         },
         add_main_thread_event_6: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_garbage_collection_young_cycle(p0, p1, rt::same_bytes(p2))
+            (*p0).add_main_thread_event_garbage_collection_young_cycle(Ptr::new(p1), rt::same_bytes(p2))
         },
         add_main_thread_event_7: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_wasm_module_decoded(p0, p1, rt::same_bytes(p2))
+            (*p0).add_main_thread_event_wasm_module_decoded(Ptr::new(p1), rt::same_bytes(p2))
         },
         add_main_thread_event_8: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_wasm_module_compiled(p0, p1, rt::same_bytes(p2))
+            (*p0).add_main_thread_event_wasm_module_compiled(Ptr::new(p1), rt::same_bytes(p2))
         },
         add_main_thread_event_9: |p0, p1, p2| unsafe {
-            Recorder::add_main_thread_event_wasm_module_instantiated(p0, p1, rt::same_bytes(p2))
+            (*p0).add_main_thread_event_wasm_module_instantiated(Ptr::new(p1), rt::same_bytes(p2))
         },
-        add_thread_safe_event: Recorder::add_thread_safe_event,
-        notify_isolate_disposal: Recorder::notify_isolate_disposal,
+        add_thread_safe_event: |p0, p1| unsafe { (*p0).add_thread_safe_event(Ptr::new(p1)) },
+        notify_isolate_disposal: |p0| unsafe { (*p0).notify_isolate_disposal() },
     },
 },));
 
-rt::forward!(RecorderContextId as Eq<RecorderContextId>: eq(this: Self, other: Self) -> bool = Self::eq);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullCycle>: dyn_add_main_thread_event(this: *mut Self, p1: *const GarbageCollectionFullCycle, p2: RecorderContextId) = Self::dyn_add_main_thread_event);
+rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullCycle>: dyn_add_main_thread_event(&self, p1: Ptr<GarbageCollectionFullCycle>, p2: RecorderContextId) = Self::dyn_add_main_thread_event);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullMainThreadBatchedIncrementalMark>: dyn_add_main_thread_event(this: *mut Self, p1: *const GarbageCollectionFullMainThreadBatchedIncrementalMark, p2: RecorderContextId) = Self::dyn_add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark);
+rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullMainThreadBatchedIncrementalMark>: dyn_add_main_thread_event(&self, p1: Ptr<GarbageCollectionFullMainThreadBatchedIncrementalMark>, p2: RecorderContextId) = Self::dyn_add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullMainThreadBatchedIncrementalSweep>: dyn_add_main_thread_event(this: *mut Self, p1: *const GarbageCollectionFullMainThreadBatchedIncrementalSweep, p2: RecorderContextId) = Self::dyn_add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep);
+rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionFullMainThreadBatchedIncrementalSweep>: dyn_add_main_thread_event(&self, p1: Ptr<GarbageCollectionFullMainThreadBatchedIncrementalSweep>, p2: RecorderContextId) = Self::dyn_add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionYoungCycle>: dyn_add_main_thread_event(this: *mut Self, p1: *const GarbageCollectionYoungCycle, p2: RecorderContextId) = Self::dyn_add_main_thread_event_garbage_collection_young_cycle);
+rt::forward!(Recorder as DynAddMainThreadEvent<GarbageCollectionYoungCycle>: dyn_add_main_thread_event(&self, p1: Ptr<GarbageCollectionYoungCycle>, p2: RecorderContextId) = Self::dyn_add_main_thread_event_garbage_collection_young_cycle);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<WasmModuleDecoded>: dyn_add_main_thread_event(this: *mut Self, p1: *const WasmModuleDecoded, p2: RecorderContextId) = Self::dyn_add_main_thread_event_wasm_module_decoded);
+rt::forward!(Recorder as DynAddMainThreadEvent<WasmModuleDecoded>: dyn_add_main_thread_event(&self, p1: Ptr<WasmModuleDecoded>, p2: RecorderContextId) = Self::dyn_add_main_thread_event_wasm_module_decoded);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<WasmModuleCompiled>: dyn_add_main_thread_event(this: *mut Self, p1: *const WasmModuleCompiled, p2: RecorderContextId) = Self::dyn_add_main_thread_event_wasm_module_compiled);
+rt::forward!(Recorder as DynAddMainThreadEvent<WasmModuleCompiled>: dyn_add_main_thread_event(&self, p1: Ptr<WasmModuleCompiled>, p2: RecorderContextId) = Self::dyn_add_main_thread_event_wasm_module_compiled);
 #[cfg(not(feature = "libv8.so"))]
-rt::forward!(Recorder as DynAddMainThreadEvent<WasmModuleInstantiated>: dyn_add_main_thread_event(this: *mut Self, p1: *const WasmModuleInstantiated, p2: RecorderContextId) = Self::dyn_add_main_thread_event_wasm_module_instantiated);
+rt::forward!(Recorder as DynAddMainThreadEvent<WasmModuleInstantiated>: dyn_add_main_thread_event(&self, p1: Ptr<WasmModuleInstantiated>, p2: RecorderContextId) = Self::dyn_add_main_thread_event_wasm_module_instantiated);
 
 /// Experimental API intended for the LongTasks UKM (crbug.com/1173527).
 /// The Reset() method should be called at the start of a potential
@@ -632,7 +641,7 @@ impl LongTaskStats {
     /// Resets durations of V8 work for the new task.
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn reset(isolate: *mut Isolate) { Internals::increment_long_tasks_stats_counter(isolate); }
+    pub unsafe fn reset(isolate: Ptr<Isolate>) { Internals::increment_long_tasks_stats_counter(isolate); }
 }
 
 #[cfg(feature = "libv8.so")]

@@ -21,6 +21,7 @@ use crate::lib::algorithm::fill;
 use crate::lib::utility::swap_mut;
 use crate::src::copies::lib::algorithm::fill_usize;
 use crate::test_::unittests::copies::lib::algorithm;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Deterministic pseudorandom byte generator with backtracking resistance
 /// (leaking the state does not compromise prior outputs). Based on Reverie
@@ -44,47 +45,47 @@ pub struct randen_engine {
 
 impl randen_engine {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, seq: *mut RandenPoolSeedSeq) {
-        construct(&raw mut (*this).impl_);
-        Self::seed(this, seq);
+    pub unsafe fn construct(&self, seq: Ptr<RandenPoolSeedSeq>) {
+        construct(self.impl_.p().raw());
+        self.seed(seq);
     }
 
     /// Returns random bits from the buffer in units of result_type.
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize {
+    pub unsafe fn call(&self) -> usize {
         // Refill the buffer if needed (unlikely).
-        let begin = Self::state(this);
-        if (*this).next >= 32 {
-            (*this).next = 2;
-            (*this).impl_.generate(begin as *mut rt::c_void);
+        let begin = self.state();
+        if self.next >= 32 {
+            self.m().next = 2;
+            self.impl_.generate(begin.cast());
         }
-        let v = (*this).next;
-        (*this).next = v.wrapping_add(1);
+        let v = self.next;
+        self.m().next = v.wrapping_add(1);
         *begin.add(v)
     }
 
     #[inline]
-    pub unsafe fn seed(this: *mut Self, seq: *mut RandenPoolSeedSeq) {
+    pub unsafe fn seed(&self, seq: Ptr<RandenPoolSeedSeq>) {
         // Zeroes the state.
-        Self::seed_usize(this, 0);
-        Self::reseed(this, seq);
+        self.seed_usize(0);
+        self.reseed(seq);
     }
 
     #[inline]
-    pub unsafe fn seed_usize(this: *mut Self, seed_value: usize) {
-        (*this).next = 32;
+    pub unsafe fn seed_usize(&self, seed_value: usize) {
+        self.m().next = 32;
         // Zeroes the inner state and fills the outer state with seed_value to
         // mimic the behaviour of reseed
-        let begin = Self::state(this);
-        fill_usize(begin, begin.add(2), &0);
-        fill(begin.add(2), begin.add(32), &raw const seed_value);
+        let begin = self.state();
+        fill_usize(begin, begin.add(2), Ptr::to(&mut 0));
+        fill(begin.add(2), begin.add(32), seed_value.p());
     }
 
     /// Inserts entropy into (part of) the state. Calling this periodically with
     /// sufficient entropy ensures prediction resistance (attackers cannot predict
     /// future outputs even if state is compromised).
     #[inline]
-    pub unsafe fn reseed(this: *mut Self, seq: *mut RandenPoolSeedSeq) {
+    pub unsafe fn reseed(&self, seq: Ptr<RandenPoolSeedSeq>) {
         let buffer_size = Randen::SEED_BYTES / size_of::<u32>();
         rt::local!(buffer, rt::Align16<[u32; 60]>);
         // Randen::absorb XORs the seed into state, which is then mixed by a call
@@ -92,20 +93,16 @@ impl randen_engine {
         // to using an arbitrary generate() call, so use [rand.req.seed_seq]
         // size as a proxy for the number of entropy units that can be generated
         // without relying on seed sequence mixing...
-        let entropy_size = RandenPoolSeedSeq::size(seq);
+        let entropy_size = seq.size();
         if entropy_size < buffer_size {
             // ... and only request that many values, or 256-bits, when unspecified.
             let requested_entropy: usize = if entropy_size == 0 { 8 } else { entropy_size };
             algorithm::fill(
-                (&raw mut (*buffer).0 as *mut u32).add(requested_entropy),
-                (&raw mut (*buffer).0 as *mut u32).add(buffer_size),
-                &0,
+                (*buffer).0.p().cast::<u32>().add(requested_entropy),
+                (*buffer).0.p().cast::<u32>().add(buffer_size),
+                Ptr::to(&mut 0),
             );
-            RandenPoolSeedSeq::generate(
-                seq,
-                &raw mut (*buffer).0 as *mut u32,
-                (&raw mut (*buffer).0 as *mut u32).add(requested_entropy),
-            );
+            seq.generate((*buffer).0.p().cast(), (*buffer).0.p().cast::<u32>().add(requested_entropy));
             // The Randen paper suggests preferentially initializing even-numbered
             // 128-bit vectors of the randen state (there are 16 such vectors).
             // The seed data is merged into the state offset by 128-bits, which
@@ -120,37 +117,34 @@ impl randen_engine {
                 // swap 128-bits into the even bucket
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                swap_mut((*buffer).0.p().cast::<u32>().add(dst), (*buffer).0.p().cast::<u32>().add(src));
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                swap_mut((*buffer).0.p().cast::<u32>().add(dst), (*buffer).0.p().cast::<u32>().add(src));
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                swap_mut((*buffer).0.p().cast::<u32>().add(dst), (*buffer).0.p().cast::<u32>().add(src));
                 dst = dst.wrapping_sub(1);
                 src = src.wrapping_sub(1);
-                swap_mut((&raw mut (*buffer).0 as *mut u32).add(dst), (&raw mut (*buffer).0 as *mut u32).add(src));
+                swap_mut((*buffer).0.p().cast::<u32>().add(dst), (*buffer).0.p().cast::<u32>().add(src));
             }
         } else {
-            RandenPoolSeedSeq::generate(
-                seq,
-                &raw mut (*buffer).0 as *mut u32,
-                (&raw mut (*buffer).0 as *mut u32).add(buffer_size),
-            );
+            seq.generate((*buffer).0.p().cast(), (*buffer).0.p().cast::<u32>().add(buffer_size));
         }
-        (*this).impl_.absorb(&raw mut (*buffer).0 as *const rt::c_void, Self::state(this) as *mut rt::c_void);
+        self.impl_.absorb((*buffer).0.p().cast(), self.state().cast());
         // Generate will be called when operator() is called
-        (*this).next = 32;
+        self.m().next = 32;
     }
 
     /// Returns the state array pointer, which is aligned to 16 bytes.
     /// The first kCapacityT are the `inner' sponge; the remainder are available.
     #[inline]
-    pub unsafe fn state(this: *mut Self) -> *mut usize {
-        (if (&raw mut (*this).raw_state as usize & 0xf) != 0 {
-            (&raw mut (*this).raw_state as *mut i8).add(8)
+    pub unsafe fn state(&self) -> Ptr<usize> {
+        (if (self.raw_state.p().raw() as usize & 0xf) != 0 {
+            self.raw_state.p().cast::<i8>().add(8)
         } else {
-            &raw mut (*this).raw_state as *mut i8
-        }) as *mut usize
+            self.raw_state.p().cast::<i8>()
+        })
+        .cast()
     }
 }

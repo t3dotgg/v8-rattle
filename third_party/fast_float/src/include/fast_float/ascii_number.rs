@@ -1,6 +1,5 @@
 // From third_party/fast_float/src/include/fast_float/ascii_number.h
 
-use std::ptr;
 use crate::lib::iterator::distance;
 use crate::third_party::fast_float::src::include::fast_float::parse_number;
 use crate::third_party::fast_float::src::include::fast_float::digit_comparison::ParseEightDigitsUnrolled;
@@ -9,6 +8,7 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{
     parse_options_t, span,
 };
 use crate::third_party::fast_float::src::include::fast_float::parse_number::ParseNumberStringImpl_2;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
 pub unsafe fn has_simd_opt<const N: bool>() -> bool { N }
@@ -35,7 +35,7 @@ pub unsafe fn is_integer_i8(c: i8) -> bool {
 
 /// Read 8 UC into a u64. Truncates UC if not char.
 #[inline(always)]
-pub unsafe fn read8_to_u64_u16(mut chars: *const u16) -> usize {
+pub unsafe fn read8_to_u64_u16(mut chars: Ptr<u16>) -> usize {
     let mut val: usize = 0;
     for i in 0..8i32 {
         val |= (*chars as u8 as usize) << (i * 8);
@@ -45,7 +45,7 @@ pub unsafe fn read8_to_u64_u16(mut chars: *const u16) -> usize {
 }
 
 #[inline(always)]
-pub unsafe fn read8_to_u64_i8(mut chars: *const i8) -> usize {
+pub unsafe fn read8_to_u64_i8(mut chars: Ptr<i8>) -> usize {
     if cpp20_and_in_constexpr() {
         let mut val: usize = 0;
         for i in 0..8i32 {
@@ -54,13 +54,13 @@ pub unsafe fn read8_to_u64_i8(mut chars: *const i8) -> usize {
         }
         return val;
     }
-    let mut val: usize = (chars as *const usize).read_unaligned();
+    let mut val: usize = chars.cast::<usize>().read_unaligned();
     val
 }
 
 /// Read 4 UC into a u32. Truncates UC if not char.
 #[inline(always)]
-pub unsafe fn read4_to_u32(mut chars: *const i8) -> u32 {
+pub unsafe fn read4_to_u32(mut chars: Ptr<i8>) -> u32 {
     if cpp20_and_in_constexpr() {
         let mut val: u32 = 0;
         for i in 0..4i32 {
@@ -69,7 +69,7 @@ pub unsafe fn read4_to_u32(mut chars: *const i8) -> u32 {
         }
         return val;
     }
-    let mut val: u32 = (chars as *const u32).read_unaligned();
+    let mut val: u32 = chars.cast::<u32>().read_unaligned();
     val
 }
 
@@ -80,11 +80,11 @@ pub unsafe fn simd_read8_to_u64(data: rt::x86::__m128i) -> usize {
 }
 
 #[inline(always)]
-pub unsafe fn simd_read8_to_u64_u16(chars: *const u16) -> usize {
-    simd_read8_to_u64(rt::x86::_mm_loadu_si128(chars as *const rt::x86::__m128i))
+pub unsafe fn simd_read8_to_u64_u16(chars: Ptr<u16>) -> usize {
+    simd_read8_to_u64(rt::x86::_mm_loadu_si128(chars.raw() as *mut rt::x86::__m128i))
 }
 
-pub unsafe fn simd_read8_to_u64_str(p1: *const i8) -> usize { 0 }
+pub unsafe fn simd_read8_to_u64_str(p1: Ptr<i8>) -> usize { 0 }
 
 /// credit  @aqrit
 #[inline(always)]
@@ -100,7 +100,7 @@ pub unsafe fn parse_eight_digits_unrolled(mut val: usize) -> u32 {
 
 /// Call this if chars are definitely 8 digits.
 #[inline(always)]
-pub unsafe fn parse_eight_digits_unrolled_chars_u16(chars: *const u16) -> u32 {
+pub unsafe fn parse_eight_digits_unrolled_chars_u16(chars: Ptr<u16>) -> u32 {
     if cpp20_and_in_constexpr() || !has_simd_opt::<true>() {
         // truncation okay
         return parse_eight_digits_unrolled(read8_to_u64_u16(chars));
@@ -109,7 +109,7 @@ pub unsafe fn parse_eight_digits_unrolled_chars_u16(chars: *const u16) -> u32 {
 }
 
 #[inline(always)]
-pub unsafe fn parse_eight_digits_unrolled_chars_i8(chars: *const i8) -> u32 {
+pub unsafe fn parse_eight_digits_unrolled_chars_i8(chars: Ptr<i8>) -> u32 {
     if cpp20_and_in_constexpr() || !has_simd_opt::<false>() {
         // truncation okay
         return parse_eight_digits_unrolled(read8_to_u64_i8(chars));
@@ -117,8 +117,8 @@ pub unsafe fn parse_eight_digits_unrolled_chars_i8(chars: *const i8) -> u32 {
     parse_eight_digits_unrolled(simd_read8_to_u64_str(chars))
 }
 
-rt::forward!(*const u16 as ParseEightDigitsUnrolled: parse_eight_digits_unrolled(chars: Self) -> u32 = parse_eight_digits_unrolled_chars_u16);
-rt::forward!(*const i8 as ParseEightDigitsUnrolled: parse_eight_digits_unrolled(chars: Self) -> u32 = parse_eight_digits_unrolled_chars_i8);
+rt::forward!(Ptr<u16> as ParseEightDigitsUnrolled: parse_eight_digits_unrolled(chars: Self) -> u32 = parse_eight_digits_unrolled_chars_u16);
+rt::forward!(Ptr<i8> as ParseEightDigitsUnrolled: parse_eight_digits_unrolled(chars: Self) -> u32 = parse_eight_digits_unrolled_chars_i8);
 
 /// credit @aqrit
 #[inline(always)]
@@ -142,17 +142,18 @@ pub unsafe fn parse_four_digits_unrolled(mut val: u32) -> u32 {
 /// Using this style (instead of is_made_of_eight_digits_fast() then
 /// parse_eight_digits_unrolled()) ensures we don't load SIMD registers twice.
 #[inline(always)]
-pub unsafe fn simd_parse_if_eight_digits_unrolled(chars: *const u16, i: *mut usize) -> bool {
+pub unsafe fn simd_parse_if_eight_digits_unrolled(chars: Ptr<u16>, i: Ptr<usize>) -> bool {
     if cpp20_and_in_constexpr() {
         return false;
     }
-    let data: rt::x86::__m128i = rt::x86::_mm_loadu_si128(chars as *const rt::x86::__m128i);
+    let data: rt::x86::__m128i = rt::x86::_mm_loadu_si128(chars.raw() as *mut rt::x86::__m128i);
     // (x - '0') <= 9
     // http://0x80.pl/articles/simd-parsing-int-sequences.html
     let t0: rt::x86::__m128i = rt::x86::_mm_add_epi16(data, rt::x86::_mm_set1_epi16(32720i16));
     let t1: rt::x86::__m128i = rt::x86::_mm_cmpgt_epi16(t0, rt::x86::_mm_set1_epi16(-32759i16));
     if rt::x86::_mm_movemask_epi8(t1) == 0 {
-        *i = (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(simd_read8_to_u64(data)) as usize);
+        *i.m() =
+            (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(simd_read8_to_u64(data)) as usize);
         true
     } else {
         false
@@ -160,22 +161,22 @@ pub unsafe fn simd_parse_if_eight_digits_unrolled(chars: *const u16, i: *mut usi
 }
 
 #[inline(always)]
-pub unsafe fn loop_parse_if_eight_digits(p: *mut *const u16, pend: *const u16, i: *mut usize) {
+pub unsafe fn loop_parse_if_eight_digits(p: Ptr<Ptr<u16>>, pend: Ptr<u16>, i: Ptr<usize>) {
     if !has_simd_opt::<true>() {
         return;
     }
     while distance(*p, pend) >= 8 && simd_parse_if_eight_digits_unrolled(*p, i) {
         // in rare cases, this will overflow, but that's ok
-        *p = (*p).add(8);
+        *p.m() = (*p).add(8);
     }
 }
 
 #[inline(always)]
-pub unsafe fn loop_parse_if_eight_digits_str(p: *mut *const i8, pend: *const i8, i: *mut usize) {
+pub unsafe fn loop_parse_if_eight_digits_str(p: Ptr<Ptr<i8>>, pend: Ptr<i8>, i: Ptr<usize>) {
     // optimizes better than parse_if_eight_digits_unrolled() for UC = char.
     while distance(*p, pend) >= 8 && is_made_of_eight_digits_fast(read8_to_u64_i8(*p)) {
-        *i = (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(read8_to_u64_i8(*p)) as usize); // in rare cases, this will overflow, but that's ok
-        *p = (*p).add(8);
+        *i.m() = (*i).wrapping_mul(100000000).wrapping_add(parse_eight_digits_unrolled(read8_to_u64_i8(*p)) as usize); // in rare cases, this will overflow, but that's ok
+        *p.m() = (*p).add(8);
     }
     // Consume a remaining 4-7 digit run in a single SWAR step instead of
     // byte-by-byte (reuses the existing 4-digit helpers). The parsed result is
@@ -185,8 +186,8 @@ pub unsafe fn loop_parse_if_eight_digits_str(p: *mut *const i8, pend: *const i8,
     if rt::ptr_diff(pend, *p) >= 4 {
         let val4 = read4_to_u32(*p);
         if is_made_of_four_digits_fast(val4) {
-            *i = (*i).wrapping_mul(10000).wrapping_add(parse_four_digits_unrolled(val4) as usize); // may overflow, that's ok
-            *p = (*p).add(4);
+            *i.m() = (*i).wrapping_mul(10000).wrapping_add(parse_four_digits_unrolled(val4) as usize); // may overflow, that's ok
+            *p.m() = (*p).add(4);
         }
     }
 }
@@ -221,7 +222,7 @@ pub enum parse_error {
 pub struct parsed_number_string_t<UC> {
     pub exponent: isize,
     pub mantissa: usize,
-    pub lastmatch: *const UC,
+    pub lastmatch: Ptr<UC>,
     /// The field order matters: placing 'error' next to the booleans avoids
     /// padding, keeping the struct at 64 bytes on 64-bit systems instead of 72.
     /// See https://github.com/fastfloat/fast_float/issues/418
@@ -242,7 +243,7 @@ impl<UC: Copy> parsed_number_string_t<UC> {
         Self {
             exponent: 0,
             mantissa: 0,
-            lastmatch: ptr::null(),
+            lastmatch: Ptr::null(),
             error: parse_error::NoError,
             negative: false,
             valid: false,
@@ -256,7 +257,7 @@ impl<UC: Copy> parsed_number_string_t<UC> {
 pub type parsed_number_string = parsed_number_string_t<i8>;
 
 #[inline(always)]
-pub unsafe fn report_parse_error<UC: Copy>(p: *const UC, error: parse_error) -> parsed_number_string_t<UC> {
+pub unsafe fn report_parse_error<UC: Copy>(p: Ptr<UC>, error: parse_error) -> parsed_number_string_t<UC> {
     let mut answer = parsed_number_string_t::<UC>::new();
     answer.valid = false;
     answer.lastmatch = p;
@@ -275,8 +276,8 @@ pub unsafe fn report_parse_error<UC: Copy>(p: *const UC, error: parse_error) -> 
 /// re-parses with store_spans=true if the slow path is actually reached.
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_u16(
-    mut p: *const u16,
-    pend: *const u16,
+    mut p: Ptr<u16>,
+    pend: Ptr<u16>,
     options: parse_options_t<u16>,
     store_spans: bool,
 ) -> parsed_number_string_t<u16> {
@@ -342,7 +343,7 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits(p.p(), pend, i.p());
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -466,8 +467,8 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt
 
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_i8(
-    mut p: *const i8,
-    pend: *const i8,
+    mut p: Ptr<i8>,
+    pend: Ptr<i8>,
     options: parse_options,
     store_spans: bool,
 ) -> parsed_number_string {
@@ -533,7 +534,7 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits_str(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits_str(p.p(), pend, i.p());
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -657,8 +658,8 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt
 
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u16(
-    mut p: *const u16,
-    pend: *const u16,
+    mut p: Ptr<u16>,
+    pend: Ptr<u16>,
     options: parse_options_t<u16>,
     store_spans: bool,
 ) -> parsed_number_string_t<u16> {
@@ -746,7 +747,7 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u1
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits(p.p(), pend, i.p());
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -870,8 +871,8 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u1
 
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8(
-    mut p: *const i8,
-    pend: *const i8,
+    mut p: Ptr<i8>,
+    pend: Ptr<i8>,
     options: parse_options,
     store_spans: bool,
 ) -> parsed_number_string {
@@ -959,7 +960,7 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits_str(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits_str(p.p(), pend, i.p());
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -1083,8 +1084,8 @@ pub unsafe fn parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8
 
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_basic_json_fmt_u16(
-    mut p: *const u16,
-    pend: *const u16,
+    mut p: Ptr<u16>,
+    pend: Ptr<u16>,
     options: parse_options_t<u16>,
     store_spans: bool,
 ) -> parsed_number_string_t<u16> {
@@ -1157,7 +1158,7 @@ pub unsafe fn parse_number_string_impl_basic_json_fmt_u16(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits(p.p(), pend, i.p());
         while p != pend && is_integer_u16(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -1281,8 +1282,8 @@ pub unsafe fn parse_number_string_impl_basic_json_fmt_u16(
 
 #[inline(always)]
 pub unsafe fn parse_number_string_impl_basic_json_fmt_i8(
-    mut p: *const i8,
-    pend: *const i8,
+    mut p: Ptr<i8>,
+    pend: Ptr<i8>,
     options: parse_options,
     store_spans: bool,
 ) -> parsed_number_string {
@@ -1355,7 +1356,7 @@ pub unsafe fn parse_number_string_impl_basic_json_fmt_i8(
         let before = p;
         // can occur at most twice without overflowing, but let it occur more, since
         // for integers with many digits, digit parsing is the primary bottleneck.
-        loop_parse_if_eight_digits_str(&raw mut p, pend, &raw mut i);
+        loop_parse_if_eight_digits_str(p.p(), pend, i.p());
         while p != pend && is_integer_i8(*p) {
             let digit = (*p as u8).wrapping_sub(b'0');
             p = p.add(1);
@@ -1477,12 +1478,12 @@ pub unsafe fn parse_number_string_impl_basic_json_fmt_i8(
     answer
 }
 
-rt::forward!(*const u16 as parse_number::ParseNumberStringImpl<u16>: parse_number_string_impl(p: Self, pend: Self, options: parse_options_t<u16>, store_spans: bool) -> parsed_number_string_t<u16> = parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_u16);
-rt::forward!(*const i8 as parse_number::ParseNumberStringImpl<i8>: parse_number_string_impl(p: Self, pend: Self, options: parse_options, store_spans: bool) -> parsed_number_string = parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_i8);
-rt::forward!(*const u16 as ParseNumberStringImpl<u16>: parse_number_string_impl(p: Self, pend: Self, options: parse_options_t<u16>, store_spans: bool) -> parsed_number_string_t<u16> = parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u16);
-rt::forward!(*const i8 as ParseNumberStringImpl<i8>: parse_number_string_impl(p: Self, pend: Self, options: parse_options, store_spans: bool) -> parsed_number_string = parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8);
-rt::forward!(*const u16 as ParseNumberStringImpl_2<u16>: parse_number_string_impl(p: Self, pend: Self, options: parse_options_t<u16>, store_spans: bool) -> parsed_number_string_t<u16> = parse_number_string_impl_basic_json_fmt_u16);
-rt::forward!(*const i8 as ParseNumberStringImpl_2<i8>: parse_number_string_impl(p: Self, pend: Self, options: parse_options, store_spans: bool) -> parsed_number_string = parse_number_string_impl_basic_json_fmt_i8);
+rt::forward!(Ptr<u16> as parse_number::ParseNumberStringImpl<u16>: parse_number_string_impl(p: Self, pend: Self, options: parse_options_t<u16>, store_spans: bool) -> parsed_number_string_t<u16> = parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_u16);
+rt::forward!(Ptr<i8> as parse_number::ParseNumberStringImpl<i8>: parse_number_string_impl(p: Self, pend: Self, options: parse_options, store_spans: bool) -> parsed_number_string = parse_number_string_impl_no_basic_json_fmt_no_basic_javascript_fmt_i8);
+rt::forward!(Ptr<u16> as ParseNumberStringImpl<u16>: parse_number_string_impl(p: Self, pend: Self, options: parse_options_t<u16>, store_spans: bool) -> parsed_number_string_t<u16> = parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_u16);
+rt::forward!(Ptr<i8> as ParseNumberStringImpl<i8>: parse_number_string_impl(p: Self, pend: Self, options: parse_options, store_spans: bool) -> parsed_number_string = parse_number_string_impl_no_basic_json_fmt_basic_javascript_fmt_i8);
+rt::forward!(Ptr<u16> as ParseNumberStringImpl_2<u16>: parse_number_string_impl(p: Self, pend: Self, options: parse_options_t<u16>, store_spans: bool) -> parsed_number_string_t<u16> = parse_number_string_impl_basic_json_fmt_u16);
+rt::forward!(Ptr<i8> as ParseNumberStringImpl_2<i8>: parse_number_string_impl(p: Self, pend: Self, options: parse_options, store_spans: bool) -> parsed_number_string = parse_number_string_impl_basic_json_fmt_i8);
 
 pub trait ParseNumberStringImpl<UC>: Sized {
     unsafe fn parse_number_string_impl(
@@ -1499,13 +1500,13 @@ pub trait ParseNumberStringImpl<UC>: Sized {
 /// caller that never asks for it. Out of line, it costs those callers nothing.
 #[inline(never)]
 pub unsafe fn parse_number_string_javascript<UC: Copy>(
-    p: *const UC,
-    pend: *const UC,
+    p: Ptr<UC>,
+    pend: Ptr<UC>,
     options: parse_options_t<UC>,
     store_spans: bool,
 ) -> parsed_number_string_t<UC>
 where
-    *const UC: ParseNumberStringImpl<UC>,
+    Ptr<UC>: ParseNumberStringImpl<UC>,
 {
-    <*const UC as ParseNumberStringImpl<UC>>::parse_number_string_impl(p, pend, options, store_spans)
+    <Ptr<UC> as ParseNumberStringImpl<UC>>::parse_number_string_impl(p, pend, options, store_spans)
 }

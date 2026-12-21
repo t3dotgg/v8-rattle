@@ -9,6 +9,9 @@ use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::tagged::{TaggedObject, TaggedUnion};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 #[cfg(feature = "dchecks")]
 use crate::{src::common::globals::TAGGED_SIZE, src::copies::base::macros::is_aligned_usize_i32};
 

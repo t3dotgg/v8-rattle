@@ -10,6 +10,7 @@
 
 use crate::lib::absl::functional::function_ref;
 use crate::lib::absl::functional::function_ref::New;
+use crate::src::base::small_vector;
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::compiler::heap_refs::JSFunctionRef;
 use crate::src::maglev::maglev_graph_builder::{
@@ -20,9 +21,10 @@ use crate::src::maglev::maglev_graph_builder::{
 use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer};
 use crate::src::maglev::maglev_ir::ValueNode;
 use crate::src::maglev::maglev_reducer::{
-    BranchBuilder, BranchResult, MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope, ReduceResult,
+    BranchBuilder, MaglevReducerEagerDeoptFrameScope, MaglevReducerLazyDeoptFrameScope, ReduceResult,
     TryWithArrayIterationArgsClosure, TryWithArrayIterationArgsClosure_2,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// A non-owning reference to any invocable object (e.g. function pointer, method
 /// pointer, functor, lambda, et cetera) suitable for use as a type-erased
@@ -72,6 +74,8 @@ pub struct FunctionRef<T> {
     pub wrapped_func_ref: function_ref::FunctionRef<T>,
 }
 
+rt::keeps!([T: Copy] FunctionRef<T> = T, wrapped_func_ref);
+
 pub type FunctionRef_2 = FunctionRef<
     unsafe fn(
         *mut MaglevReducerEagerDeoptFrameScope<MaglevGraphBuilder>,
@@ -104,29 +108,18 @@ impl<T: Copy> FunctionRef<T> {
     /// `LIFETIME_BOUND` is important; since `FunctionRef` retains
     /// only a reference to `functor`, `functor` must outlive `this`.
     #[inline]
-    pub unsafe fn new<Functor: Copy>(functor: *const Functor) -> Self
+    pub unsafe fn new<Functor: Copy>(functor: Ptr<Functor>) -> Self
     where
-        function_ref::FunctionRef<T>: New<*const Functor, *const Functor>,
+        function_ref::FunctionRef<T>: New<Functor, Ptr<Functor>>,
     {
-        Self { wrapped_func_ref: function_ref::FunctionRef::<T>::new::<*const Functor, *const Functor>(functor) }
+        Self { wrapped_func_ref: function_ref::FunctionRef::<T>::new::<Ptr<Functor>, Functor>(functor) }
     }
 }
 
 impl FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> {
     #[inline]
-    pub unsafe fn from_try_build_proxy_property_access_closure(
-        functor: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    ) -> Self {
-        Self {
-            wrapped_func_ref: function_ref::FunctionRef::<
-                unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32,
-            >::from_try_build_proxy_property_access_closure(functor),
-        }
-    }
-
-    #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_2(
-        functor: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
+        functor: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
     ) -> Self {
         Self {
             wrapped_func_ref: function_ref::FunctionRef::<
@@ -136,14 +129,20 @@ impl FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32
     }
 
     #[inline]
-    pub unsafe fn call_branch_builder(self, args: *mut BranchBuilder<MaglevGraphBuilder>) -> BranchResult {
-        self.wrapped_func_ref.call_branch_builder(args)
+    pub unsafe fn from_try_build_proxy_property_access_closure(
+        functor: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
+    ) -> Self {
+        Self {
+            wrapped_func_ref: function_ref::FunctionRef::<
+                unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32,
+            >::from_try_build_proxy_property_access_closure(functor),
+        }
     }
 }
 
 impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
-    pub unsafe fn from_try_build_named_access_closure(functor: *const TryBuildNamedAccessClosure) -> Self {
+    pub unsafe fn from_try_build_named_access_closure(functor: Ptr<TryBuildNamedAccessClosure>) -> Self {
         Self {
             wrapped_func_ref:
                 function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure(
@@ -153,37 +152,7 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn from_try_build_named_access_closure_2(functor: *const TryBuildNamedAccessClosure) -> Self {
-        Self {
-            wrapped_func_ref:
-                function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_2(
-                    functor,
-                ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_named_access_closure_5(functor: *const TryBuildNamedAccessClosure) -> Self {
-        Self {
-            wrapped_func_ref:
-                function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_5(
-                    functor,
-                ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_named_access_closure_4(functor: *const TryBuildNamedAccessClosure) -> Self {
-        Self {
-            wrapped_func_ref:
-                function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_4(
-                    functor,
-                ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_named_access_closure_6(functor: *const TryBuildNamedAccessClosure) -> Self {
+    pub unsafe fn from_try_build_named_access_closure_6(functor: Ptr<TryBuildNamedAccessClosure>) -> Self {
         Self {
             wrapped_func_ref:
                 function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_6(
@@ -193,7 +162,27 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
-    pub unsafe fn from_try_build_named_access_closure_3(functor: *const TryBuildNamedAccessClosure) -> Self {
+    pub unsafe fn from_try_build_named_access_closure_4(functor: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self {
+            wrapped_func_ref:
+                function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_4(
+                    functor,
+                ),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_5(functor: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self {
+            wrapped_func_ref:
+                function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_5(
+                    functor,
+                ),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_3(functor: Ptr<TryBuildNamedAccessClosure>) -> Self {
         Self {
             wrapped_func_ref:
                 function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_3(
@@ -203,57 +192,67 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     }
 
     #[inline]
+    pub unsafe fn from_try_build_named_access_closure_2(functor: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self {
+            wrapped_func_ref:
+                function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_named_access_closure_2(
+                    functor,
+                ),
+        }
+    }
+
+    #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_3(
-        functor: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+        functor: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_proxy_property_access_closure_3(functor) }
     }
 
     #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_4(
-        functor: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+        functor: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_proxy_property_access_closure_4(functor) }
     }
 
     #[inline]
-    pub unsafe fn from_try_build_proxy_property_access_closure_6(
-        functor: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
-    ) -> Self {
-        Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_proxy_property_access_closure_6(functor) }
-    }
-
-    #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_5(
-        functor: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+        functor: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_proxy_property_access_closure_5(functor) }
     }
 
     #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_6(
+        functor: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
+    ) -> Self {
+        Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_build_proxy_property_access_closure_6(functor) }
+    }
+
+    #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure_2(
-        functor: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
+        functor: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_with_array_iteration_args_closure_2(functor) }
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure_3(
-        functor: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
+        functor: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_with_array_iteration_args_closure_3(functor) }
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure_4(
-        functor: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        functor: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_with_array_iteration_args_closure_4(functor) }
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure(
-        functor: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
+        functor: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         Self { wrapped_func_ref: function_ref::FunctionRef::<unsafe fn(usize) -> ReduceResult>::from_try_with_array_iteration_args_closure(functor) }
     }
@@ -261,22 +260,27 @@ impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
 
 impl<T: Copy> FunctionRef<unsafe fn(usize) -> T> {
     #[inline]
-    pub unsafe fn call(self) -> T { self.wrapped_func_ref.call_2() }
+    pub unsafe fn call(self) -> T { self.wrapped_func_ref.call() }
 }
 
-impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T) -> U> {
+impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, *mut T) -> U> {
     #[inline]
-    pub unsafe fn call_2(self, args: T) -> U { self.wrapped_func_ref.call_4(args) }
+    pub unsafe fn call_2<V: Copy>(self, args: Ptr<T>) -> V
+    where
+        function_ref::FunctionRef<unsafe fn(usize, *mut T) -> U>: Call<T, V>,
+    {
+        <function_ref::FunctionRef<unsafe fn(usize, *mut T) -> U> as Call<T, V>>::call(&self.wrapped_func_ref, args)
+    }
 }
 
 impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T, T) -> U> {
     #[inline]
     pub unsafe fn call_3<V: Copy>(self, args: V, args_2: V) -> U
     where
-        function_ref::FunctionRef<unsafe fn(usize, T, T) -> U>: Call<V, U>,
+        function_ref::FunctionRef<unsafe fn(usize, T, T) -> U>: CallFloat32<V, U>,
     {
-        <function_ref::FunctionRef<unsafe fn(usize, T, T) -> U> as Call<V, U>>::call(
-            self.wrapped_func_ref,
+        <function_ref::FunctionRef<unsafe fn(usize, T, T) -> U> as CallFloat32<V, U>>::call(
+            &self.wrapped_func_ref,
             args,
             args_2,
         )
@@ -299,28 +303,31 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call_value_node(
-        ret: *mut T,
-        this: Self,
+    pub unsafe fn call_value_node_js_function_ref(
+        self,
+        ret: Ptr<T>,
         args: JSFunctionRef,
-        args_2: *mut ValueNode,
-        args_3: *mut ValueNode,
-        args_4: *mut ValueNode,
-        args_5: *mut ValueNode,
-        args_6: *mut ValueNode,
-        args_7: *mut ValueNode,
+        args_2: Ptr<ValueNode>,
+        args_3: Ptr<ValueNode>,
+        args_4: Ptr<ValueNode>,
+        args_5: Ptr<ValueNode>,
+        args_6: Ptr<ValueNode>,
+        args_7: Ptr<ValueNode>,
     ) {
-        function_ref::FunctionRef::call_value_node_js_function_ref(
-            ret,
-            this.wrapped_func_ref,
-            args,
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
-        );
+        self.wrapped_func_ref
+            .call_value_node_js_function_ref(ret, args, args_2, args_3, args_4, args_5, args_6, args_7);
+    }
+}
+
+impl FunctionRef<unsafe fn(usize, i32) -> ReduceResult> {
+    #[inline]
+    pub unsafe fn call_i32(self, args: i32) -> ReduceResult { self.wrapped_func_ref.call_2(args) }
+}
+
+impl FunctionRef<unsafe fn(usize, *mut ValueNode) -> *mut ValueNode> {
+    #[inline]
+    pub unsafe fn call_value_node_fn(self, args: Ptr<ValueNode>) -> Ptr<ValueNode> {
+        self.wrapped_func_ref.call_value_node_fn(args)
     }
 }
 
@@ -331,7 +338,7 @@ impl FunctionRef<unsafe fn(usize, u32)> {
 
 impl FunctionRef<unsafe fn(usize, usize, i32)> {
     #[inline]
-    pub unsafe fn call_usize(self, args: usize, args_2: i32) { self.wrapped_func_ref.call(args, args_2); }
+    pub unsafe fn call_usize(self, args: usize, args_2: i32) { self.wrapped_func_ref.call_4(args, args_2); }
 }
 
 impl FunctionRef<unsafe fn(usize, u8, u8)> {
@@ -341,6 +348,18 @@ impl FunctionRef<unsafe fn(usize, u8, u8)> {
     }
 }
 
+impl<Functor: Copy, T: Copy> small_vector::New<Ptr<Functor>, Functor> for FunctionRef<T>
+where
+    function_ref::FunctionRef<T>: New<Functor, Ptr<Functor>>,
+{
+    #[inline(always)]
+    unsafe fn new(functor: Ptr<Functor>) -> Self { FunctionRef::<T>::new::<Functor>(functor) }
+}
+
 pub trait Call<T, U>: Sized {
-    unsafe fn call(this: Self, args: T, args_2: T) -> U;
+    unsafe fn call(&self, args: Ptr<T>) -> U;
+}
+
+pub trait CallFloat32<T, U>: Sized {
+    unsafe fn call(&self, args: T, args_2: T) -> U;
 }

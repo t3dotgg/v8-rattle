@@ -8,6 +8,10 @@
 //
 // From third_party/llvm-libc/src/src/__support/ctype_utils.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[inline]
 pub unsafe fn b36_char_to_int(ch: i8) -> i32 {
     match ch as u8 {

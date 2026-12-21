@@ -4,35 +4,28 @@
 //
 // From src/compiler/scheduler.cc, src/compiler/scheduler.h
 
-use std::ptr;
-use crate::lib::deque::DequeRecyclingZoneAllocator;
 use crate::lib::functional::less;
-use crate::lib::iterator::{ne_2, reverse_iterator};
-use crate::lib::map::{MapBasicBlock, MapI32ZoneMap, MapIteratorBasicBlock, MapNodeBasicBlock, __map_iterator, eq};
-use crate::lib::optional::optional;
+use crate::lib::iterator::ne;
+use crate::lib::map::eq;
+use crate::lib::optional::optional_2;
 use crate::lib::ostream::{shl, shl_3};
-use crate::lib::queue::queue;
-use crate::lib::stack::stack;
 use crate::lib::utility::{pair, swap_mut};
 use crate::src::base::flags::{Flags, bitand_4};
 use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{check_eq, cmp_eq_impl_i32, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, unreachable, v8_fatal};
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::common_operator::branch_hint_of;
 use crate::src::compiler::control_equivalence::ControlEquivalence;
-use crate::src::compiler::node::{
-    Edge, InputEdges, InputEdgesIterator, InputsConstIterator, Node, UseEdgesIterator, UsesConstIterator,
-};
+use crate::src::compiler::node::{Edge, Node};
 use crate::src::compiler::node_marker::NodeMarker;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
-use crate::src::compiler::operator::{Operator, OperatorProperty};
+use crate::src::compiler::operator::OperatorProperty;
 use crate::src::compiler::schedule::{BasicBlock, BasicBlockId, Schedule};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::logging::cmp_eq_impl_ir_opcode_value;
 use crate::src::copies::lib::optional::ne_i32;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::bit_vector::BitVector;
@@ -40,42 +33,43 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    BasicBlockVector, NodeDeque, NodeVector, ZoneDeque, ZoneMap, ZoneQueue, ZoneStack, ZoneVector,
+    BasicBlockVector, NodeVector, ZoneDeque, ZoneMap, ZoneQueue, ZoneStack, ZoneVector,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// Computes a schedule from a graph, placing nodes into basic blocks and
 /// ordering the basic blocks in the special RPO order.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Scheduler {
-    pub zone: *mut Zone,
-    pub graph: *mut TFGraph,
-    pub schedule: *mut Schedule,
+    pub zone: Ptr<Zone>,
+    pub graph: Ptr<TFGraph>,
+    pub schedule: Ptr<Schedule>,
     pub flags: Flags<SchedulerFlag, u32>,
     /// Per-block list of nodes in reverse.
-    pub scheduled_nodes: ZoneVector<*mut NodeVector>,
+    pub scheduled_nodes: ZoneVector<Ptr<NodeVector>>,
     /// Fixed root nodes seed the worklist.
     pub schedule_root_nodes: NodeVector,
     /// Worklist of schedulable nodes.
-    pub schedule_queue: ZoneQueue<*mut Node>,
+    pub schedule_queue: ZoneQueue<Ptr<Node>>,
     /// Per-node data for all nodes.
     pub node_data: ZoneVector<SchedulerData>,
     /// Builds basic blocks for controls.
-    pub control_flow_builder: *mut CFGBuilder,
+    pub control_flow_builder: Ptr<CFGBuilder>,
     /// Special RPO numbering of blocks.
-    pub special_rpo: *mut SpecialRPONumberer,
+    pub special_rpo: Ptr<SpecialRPONumberer>,
     /// Control dependence equivalence.
-    pub equivalence: *mut ControlEquivalence,
-    pub tick_counter: *mut TickCounter,
-    pub profile_data: *const ProfileDataFromFile,
-    pub common_dominator_cache: ZoneMap<i32, *mut ZoneMap<i32, *mut BasicBlock>>,
+    pub equivalence: Ptr<ControlEquivalence>,
+    pub tick_counter: Ptr<TickCounter>,
+    pub profile_data: Ptr<ProfileDataFromFile>,
+    pub common_dominator_cache: ZoneMap<i32, Ptr<ZoneMap<i32, Ptr<BasicBlock>>>>,
 }
 
 impl Scheduler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneMap::destroy(&raw mut (*this).common_dominator_cache);
-        ZoneQueue::destroy::<64, 64>(&raw mut (*this).schedule_queue);
+    pub unsafe fn destroy(&self) {
+        self.common_dominator_cache.destroy();
+        self.schedule_queue.destroy::<64, 64>();
     }
 }
 
@@ -119,7 +113,7 @@ pub enum SchedulerPlacement {
 #[derive(Clone, Copy)]
 pub struct SchedulerData {
     /// Minimum legal RPO placement.
-    pub minimum_block: *mut BasicBlock,
+    pub minimum_block: Ptr<BasicBlock>,
     /// Number of unscheduled uses of this node.
     pub unscheduled_count: i32,
     /// Whether the node is fixed, schedulable,
@@ -129,12 +123,12 @@ pub struct SchedulerData {
 
 impl Scheduler {
     #[inline]
-    pub unsafe fn profile_data(this: *const Self) -> *const ProfileDataFromFile { (*this).profile_data }
+    pub unsafe fn profile_data(&self) -> Ptr<ProfileDataFromFile> { self.profile_data }
 }
 
 impl rt::Destroy for Scheduler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Scheduler) { Scheduler::destroy(this) }
+    unsafe fn destroy(this: *mut Scheduler) { Scheduler::destroy(&*this) }
 }
 
 macro_rules! trace {
@@ -158,68 +152,64 @@ pub(crate) use trace;
 
 impl Scheduler {
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        graph: *mut TFGraph,
-        schedule: *mut Schedule,
+        &self,
+        zone: Ptr<Zone>,
+        graph: Ptr<TFGraph>,
+        schedule: Ptr<Schedule>,
         flags: Flags<SchedulerFlag, u32>,
         node_count_hint: usize,
-        tick_counter: *mut TickCounter,
-        profile_data: *const ProfileDataFromFile,
+        tick_counter: Ptr<TickCounter>,
+        profile_data: Ptr<ProfileDataFromFile>,
     ) {
-        (*this).zone = zone;
-        (*this).graph = graph;
-        (*this).schedule = schedule;
-        (*this).flags = flags;
-        (*this).scheduled_nodes = ZoneVector::new(zone);
-        (*this).schedule_root_nodes = NodeVector::new(zone);
-        (*this).schedule_queue = ZoneQueue::new(zone);
-        (*this).node_data = ZoneVector::new(zone);
-        (*this).tick_counter = tick_counter;
-        (*this).profile_data = profile_data;
-        ZoneMap::construct(&raw mut (*this).common_dominator_cache, zone);
-        ZoneVector::reserve(&raw mut (*this).node_data, node_count_hint);
-        ZoneVector::resize_with_value(
-            &raw mut (*this).node_data,
-            TFGraph::node_count(graph),
-            &Self::default_scheduler_data(this),
-        );
+        self.m().zone = zone;
+        self.m().graph = graph;
+        self.m().schedule = schedule;
+        self.m().flags = flags;
+        self.m().scheduled_nodes = ZoneVector::<Ptr<NodeVector>>::new(zone);
+        self.m().schedule_root_nodes = NodeVector::new(zone);
+        self.m().schedule_queue = ZoneQueue::<Ptr<Node>>::new(zone);
+        self.m().node_data = ZoneVector::<SchedulerData>::new(zone);
+        self.m().tick_counter = tick_counter;
+        self.m().profile_data = profile_data;
+        self.common_dominator_cache.construct(zone);
+        self.node_data.reserve(node_count_hint);
+        self.node_data.resize_with_value(graph.node_count(), Ptr::to(&mut self.default_scheduler_data()));
     }
 
     /// The complete scheduling algorithm. Creates a new schedule and places all
     /// nodes from the graph into it.
     pub unsafe fn compute_schedule(
-        zone: *mut Zone,
-        graph: *mut TFGraph,
+        zone: Ptr<Zone>,
+        graph: Ptr<TFGraph>,
         flags: Flags<SchedulerFlag, u32>,
-        tick_counter: *mut TickCounter,
-        profile_data: *const ProfileDataFromFile,
-    ) -> *mut Schedule {
-        let schedule_zone: *mut Zone =
-            if bitand_4(flags, SchedulerFlag::TempSchedule).to_mask_type() != 0 { zone } else { TFGraph::zone(graph) };
+        tick_counter: Ptr<TickCounter>,
+        profile_data: Ptr<ProfileDataFromFile>,
+    ) -> Ptr<Schedule> {
+        let schedule_zone: Ptr<Zone> =
+            if bitand_4(flags, SchedulerFlag::TempSchedule).to_mask_type() != 0 { zone } else { graph.zone() };
         // Reserve 10% more space for nodes if node splitting is enabled to try to
         // avoid resizing the vector since that would triple its zone memory usage.
         let node_hint_multiplier =
             if bitand_4(flags, SchedulerFlag::SplitNodes).to_mask_type() != 0 { 1.1f64 } else { 1.0f64 } as f32;
-        let node_count_hint: usize = rt::f32_to_usize(node_hint_multiplier * TFGraph::node_count(graph) as f32);
-        let schedule = Zone::make_schedule(schedule_zone, schedule_zone, node_count_hint);
+        let node_count_hint: usize = rt::f32_to_usize(node_hint_multiplier * graph.node_count() as f32);
+        let schedule = schedule_zone.make_schedule(schedule_zone, node_count_hint);
         rt::object!(
             scheduler = Self::construct(zone, graph, schedule, flags, node_count_hint, tick_counter, profile_data)
         );
-        Self::build_cfg(scheduler);
-        Self::compute_special_rpo_numbering(scheduler);
-        Self::generate_dominator_tree(scheduler);
-        Self::prepare_uses(scheduler);
-        Self::schedule_early(scheduler);
-        Self::schedule_late(scheduler);
-        Self::seal_final_schedule(scheduler);
+        scheduler.build_cfg();
+        scheduler.compute_special_rpo_numbering();
+        scheduler.generate_dominator_tree();
+        scheduler.prepare_uses();
+        scheduler.schedule_early();
+        scheduler.schedule_late();
+        scheduler.seal_final_schedule();
         schedule
     }
 
     #[inline]
-    pub unsafe fn default_scheduler_data(this: *mut Self) -> SchedulerData {
+    pub unsafe fn default_scheduler_data(&self) -> SchedulerData {
         let def = SchedulerData {
-            minimum_block: Schedule::start((*this).schedule),
+            minimum_block: self.schedule.start(),
             unscheduled_count: 0,
             placement: SchedulerPlacement::Unknown,
         };
@@ -227,28 +217,28 @@ impl Scheduler {
     }
 
     #[inline]
-    pub unsafe fn get_data(this: *mut Self, node: *mut Node) -> *mut SchedulerData {
-        ZoneVector::index_mut(&raw mut (*this).node_data, Node::id(node) as usize)
+    pub unsafe fn get_data(&self, node: Ptr<Node>) -> Ptr<SchedulerData> {
+        self.node_data.index_mut(node.id() as usize)
     }
 
-    pub unsafe fn initialize_placement(this: *mut Self, node: *mut Node) -> SchedulerPlacement {
-        let data = Self::get_data(this, node);
-        if matches!((*data).placement, SchedulerPlacement::Fixed) {
+    pub unsafe fn initialize_placement(&self, node: Ptr<Node>) -> SchedulerPlacement {
+        let data = self.get_data(node);
+        if matches!(data.placement, SchedulerPlacement::Fixed) {
             // Nothing to do for control nodes that have been already fixed in
             // the schedule.
-            return (*data).placement;
+            return data.placement;
         }
-        rt::dcheck!(matches!((*data).placement, SchedulerPlacement::Unknown));
-        match Node::opcode(node) {
+        rt::dcheck!(matches!(data.placement, SchedulerPlacement::Unknown));
+        match node.opcode() {
             IrOpcodeValue::Parameter | IrOpcodeValue::OsrValue => {
                 // Parameters and OSR values are always fixed to the start block.
-                (*data).placement = SchedulerPlacement::Fixed;
+                data.m().placement = SchedulerPlacement::Fixed;
             }
             IrOpcodeValue::Phi | IrOpcodeValue::EffectPhi => {
                 // Phis and effect phis are fixed if their control inputs are, whereas
                 // otherwise they are coupled to a floating control node.
-                let p = Self::get_placement(this, NodeProperties::get_control_input(node, 0));
-                (*data).placement = if matches!(p, SchedulerPlacement::Fixed) {
+                let p = self.get_placement(NodeProperties::get_control_input(node, 0));
+                data.m().placement = if matches!(p, SchedulerPlacement::Fixed) {
                     SchedulerPlacement::Fixed
                 } else {
                     SchedulerPlacement::Coupled
@@ -256,42 +246,40 @@ impl Scheduler {
             }
             _ => {
                 // Control nodes that were not control-reachable from end may float.
-                (*data).placement = SchedulerPlacement::Schedulable;
+                data.m().placement = SchedulerPlacement::Schedulable;
             }
         }
-        (*data).placement
+        data.placement
     }
 
-    pub unsafe fn get_placement(this: *mut Self, node: *mut Node) -> SchedulerPlacement {
-        (*Self::get_data(this, node)).placement
+    pub unsafe fn get_placement(&self, node: Ptr<Node>) -> SchedulerPlacement { self.get_data(node).placement }
+
+    pub unsafe fn is_live(&self, node: Ptr<Node>) -> bool {
+        !matches!(self.get_placement(node), SchedulerPlacement::Unknown)
     }
 
-    pub unsafe fn is_live(this: *mut Self, node: *mut Node) -> bool {
-        !matches!(Self::get_placement(this, node), SchedulerPlacement::Unknown)
-    }
-
-    pub unsafe fn update_placement(this: *mut Self, node: *mut Node, placement: SchedulerPlacement) {
-        let data = Self::get_data(this, node);
-        if matches!((*data).placement, SchedulerPlacement::Unknown) {
+    pub unsafe fn update_placement(&self, node: Ptr<Node>, placement: SchedulerPlacement) {
+        let data = self.get_data(node);
+        if matches!(data.placement, SchedulerPlacement::Unknown) {
             // We only update control nodes from {Unknown} to {Fixed}.  Ideally, we
             // should check that {node} is a control node (including exceptional calls),
             // but that is expensive.
             rt::dcheck!(matches!(placement, SchedulerPlacement::Fixed));
-            (*data).placement = placement;
+            data.m().placement = placement;
             return;
         }
-        match Node::opcode(node) {
+        match node.opcode() {
             IrOpcodeValue::Parameter => {
                 // Parameters are fixed once and for all.
                 unreachable!();
             }
             IrOpcodeValue::Phi | IrOpcodeValue::EffectPhi => {
                 // Phis and effect phis are coupled to their respective blocks.
-                rt::dcheck!(matches!((*data).placement, SchedulerPlacement::Coupled));
+                rt::dcheck!(matches!(data.placement, SchedulerPlacement::Coupled));
                 rt::dcheck!(matches!(placement, SchedulerPlacement::Fixed));
                 let control = NodeProperties::get_control_input(node, 0);
-                let block = Schedule::block((*this).schedule, control);
-                Schedule::add_node((*this).schedule, block, node);
+                let block = self.schedule.block(control);
+                self.schedule.add_node(block, node);
             }
             IrOpcodeValue::Start
             | IrOpcodeValue::Loop
@@ -316,16 +304,16 @@ impl Scheduler {
             | IrOpcodeValue::Throw
             | IrOpcodeValue::End => {
                 // Control nodes force coupled uses to be placed.
-                let range = Node::uses(node);
-                let mut begin = range.begin();
+                let range = node.uses();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
                     let use_ = begin.deref();
-                    if matches!(Self::get_placement(this, use_), SchedulerPlacement::Coupled) {
+                    if matches!(self.get_placement(use_), SchedulerPlacement::Coupled) {
                         rt::dcheck!(node == NodeProperties::get_control_input(use_, 0));
-                        Self::update_placement(this, use_, placement);
+                        self.update_placement(use_, placement);
                     }
-                    UsesConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
             }
             // DCHECK_EQ(Scheduler::Schedulable, data->placement);
@@ -335,90 +323,90 @@ impl Scheduler {
         // Reduce the use count of the node's inputs to potentially make them
         // schedulable. If all the uses of a node have been scheduled, then the node
         // itself can be scheduled.
-        let coupled_control_edge = Self::get_coupled_control_edge(this, node);
-        let range = Node::input_edges(node);
-        let mut begin = InputEdges::begin(&raw const range);
-        let end = InputEdges::end(&raw const range);
+        let coupled_control_edge = self.get_coupled_control_edge(node);
+        let range = node.input_edges();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
             let edge = begin.deref();
             rt::dcheck!(node == edge.from());
-            if ne_i32(&edge.index(), &raw const coupled_control_edge) {
-                Self::decrement_unscheduled_use_count(this, edge.to(), node);
+            if ne_i32(Ptr::to(&mut edge.index()), coupled_control_edge.p()) {
+                self.decrement_unscheduled_use_count(edge.to(), node);
             }
-            InputEdgesIterator::inc(&raw mut begin);
+            begin.inc();
         }
-        (*data).placement = placement;
+        data.m().placement = placement;
     }
 
     /// If the node is coupled, returns the coupled control edge index.
     #[inline]
-    pub unsafe fn get_coupled_control_edge(this: *mut Self, node: *mut Node) -> optional<i32> {
-        if matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled) {
-            return optional::from_value(NodeProperties::first_control_index(node));
+    pub unsafe fn get_coupled_control_edge(&self, node: Ptr<Node>) -> optional_2<i32> {
+        if matches!(self.get_placement(node), SchedulerPlacement::Coupled) {
+            return optional_2::from_value(NodeProperties::first_control_index(node));
         }
-        optional::<i32>::new_2()
+        optional_2::new()
     }
 
-    pub unsafe fn increment_unscheduled_use_count(this: *mut Self, mut node: *mut Node, from: *mut Node) {
+    pub unsafe fn increment_unscheduled_use_count(&self, mut node: Ptr<Node>, from: Ptr<Node>) {
         // Tracking use counts for fixed nodes is useless.
-        if matches!(Self::get_placement(this, node), SchedulerPlacement::Fixed) {
+        if matches!(self.get_placement(node), SchedulerPlacement::Fixed) {
             return;
         }
         // Use count for coupled nodes is summed up on their control.
-        if matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled) {
+        if matches!(self.get_placement(node), SchedulerPlacement::Coupled) {
             node = NodeProperties::get_control_input(node, 0);
-            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Fixed));
-            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled));
+            rt::dcheck!(!matches!(self.get_placement(node), SchedulerPlacement::Fixed));
+            rt::dcheck!(!matches!(self.get_placement(node), SchedulerPlacement::Coupled));
         }
-        let p = &raw mut (*Self::get_data(this, node)).unscheduled_count;
-        *p = (*p).wrapping_add(1);
+        let p = self.get_data(node).unscheduled_count.p();
+        *p.m() = (*p).wrapping_add(1);
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
             if V8_FLAGS.trace_turbo_scheduler.to_value() {
                 printf(
-                    c"  Use count of #%d:%s (used by #%d:%s)++ = %d\n".as_ptr(),
+                    c"  Use count of #%d:%s (used by #%d:%s)++ = %d\n".p(),
                     rt::va!(
-                        Node::id(node),
-                        Operator::mnemonic(Node::op(node)),
-                        Node::id(from),
-                        Operator::mnemonic(Node::op(from)),
-                        (*Self::get_data(this, node)).unscheduled_count
+                        node.id(),
+                        node.op().mnemonic(),
+                        from.id(),
+                        from.op().mnemonic(),
+                        self.get_data(node).unscheduled_count
                     ),
                 );
             }
         }
     }
 
-    pub unsafe fn decrement_unscheduled_use_count(this: *mut Self, mut node: *mut Node, from: *mut Node) {
+    pub unsafe fn decrement_unscheduled_use_count(&self, mut node: Ptr<Node>, from: Ptr<Node>) {
         // Tracking use counts for fixed nodes is useless.
-        if matches!(Self::get_placement(this, node), SchedulerPlacement::Fixed) {
+        if matches!(self.get_placement(node), SchedulerPlacement::Fixed) {
             return;
         }
         // Use count for coupled nodes is summed up on their control.
-        if matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled) {
+        if matches!(self.get_placement(node), SchedulerPlacement::Coupled) {
             node = NodeProperties::get_control_input(node, 0);
-            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Fixed));
-            rt::dcheck!(!matches!(Self::get_placement(this, node), SchedulerPlacement::Coupled));
+            rt::dcheck!(!matches!(self.get_placement(node), SchedulerPlacement::Fixed));
+            rt::dcheck!(!matches!(self.get_placement(node), SchedulerPlacement::Coupled));
         }
-        rt::dcheck!(0 < (*Self::get_data(this, node)).unscheduled_count);
-        let p = &raw mut (*Self::get_data(this, node)).unscheduled_count;
-        *p = (*p).wrapping_sub(1);
+        rt::dcheck!(0 < self.get_data(node).unscheduled_count);
+        let p = self.get_data(node).unscheduled_count.p();
+        *p.m() = (*p).wrapping_sub(1);
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
             if V8_FLAGS.trace_turbo_scheduler.to_value() {
                 printf(
-                    c"  Use count of #%d:%s (used by #%d:%s)-- = %d\n".as_ptr(),
+                    c"  Use count of #%d:%s (used by #%d:%s)-- = %d\n".p(),
                     rt::va!(
-                        Node::id(node),
-                        Operator::mnemonic(Node::op(node)),
-                        Node::id(from),
-                        Operator::mnemonic(Node::op(from)),
-                        (*Self::get_data(this, node)).unscheduled_count
+                        node.id(),
+                        node.op().mnemonic(),
+                        from.id(),
+                        from.op().mnemonic(),
+                        self.get_data(node).unscheduled_count
                     ),
                 );
             }
         }
-        if (*Self::get_data(this, node)).unscheduled_count == 0 {
-            trace!(c"    newly eligible #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
-            queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).schedule_queue.base, &raw const node);
+        if self.get_data(node).unscheduled_count == 0 {
+            trace!(c"    newly eligible #%d:%s\n".p(), node.id(), node.op().mnemonic());
+            self.schedule_queue.push_copy(node.p());
         }
     }
 }
@@ -433,59 +421,59 @@ impl Scheduler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CFGBuilder {
-    pub zone: *mut Zone,
-    pub scheduler: *mut Scheduler,
-    pub schedule: *mut Schedule,
+    pub zone: Ptr<Zone>,
+    pub scheduler: Ptr<Scheduler>,
+    pub schedule: Ptr<Schedule>,
     /// Mark indicating whether node is queued.
     pub queued: NodeMarker<bool>,
     /// Queue used for breadth-first traversal.
-    pub queue: ZoneQueue<*mut Node>,
+    pub queue: ZoneQueue<Ptr<Node>>,
     /// List of encountered control nodes.
     pub control: NodeVector,
     /// Component single-entry node.
-    pub component_entry: *mut Node,
+    pub component_entry: Ptr<Node>,
     /// Component single-entry block.
-    pub component_start: *mut BasicBlock,
+    pub component_start: Ptr<BasicBlock>,
     /// Component single-exit block.
-    pub component_end: *mut BasicBlock,
+    pub component_end: Ptr<BasicBlock>,
 }
 
 impl CFGBuilder {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, scheduler: *mut Scheduler) {
-        (*this).zone = zone;
-        (*this).scheduler = scheduler;
-        (*this).schedule = (*scheduler).schedule;
-        NodeMarker::construct(&raw mut (*this).queued, (*scheduler).graph, 2);
-        (*this).queue = ZoneQueue::new(zone);
-        (*this).control = NodeVector::new(zone);
-        (*this).component_entry = ptr::null_mut();
-        (*this).component_start = ptr::null_mut();
-        (*this).component_end = ptr::null_mut();
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, scheduler: Ptr<Scheduler>) {
+        self.m().zone = zone;
+        self.m().scheduler = scheduler;
+        self.m().schedule = scheduler.schedule;
+        self.queued.construct(scheduler.graph, 2);
+        self.m().queue = ZoneQueue::<Ptr<Node>>::new(zone);
+        self.m().control = NodeVector::new(zone);
+        self.m().component_entry = Ptr::null();
+        self.m().component_start = Ptr::null();
+        self.m().component_end = Ptr::null();
     }
 
     /// Run the control flow graph construction algorithm by walking the graph
     /// backwards from end through control edges, building and connecting the
     /// basic blocks for control nodes.
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        Self::reset_data_structures(this);
-        Self::queue(this, TFGraph::end((*(*this).scheduler).graph));
-        while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).queue.base) {
+    pub unsafe fn run(&self) {
+        self.reset_data_structures();
+        self.queue(self.scheduler.graph.end());
+        while !self.queue.empty() {
             // Breadth-first backwards traversal.
-            TickCounter::tick_and_maybe_enter_safepoint((*(*this).scheduler).tick_counter);
-            let node = *queue::<*mut Node, NodeDeque>::front(&raw mut (*this).queue.base);
-            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).queue.base);
+            self.scheduler.tick_counter.tick_and_maybe_enter_safepoint();
+            let node = *self.queue.front();
+            self.queue.pop();
             let max = NodeProperties::past_control_index(node);
             let mut i = NodeProperties::first_control_index(node);
             while i < max {
-                Self::queue(this, Node::input_at(node, i));
+                self.queue(node.input_at(i));
                 i += 1;
             }
         }
-        let mut i = NodeVector::begin_mut(&raw mut (*this).control);
-        while i != NodeVector::end_mut(&raw mut (*this).control) {
-            Self::connect_blocks(this, *i); // Connect block to its predecessor/successors.
+        let mut i = self.control.begin_mut();
+        while i != self.control.end_mut() {
+            self.connect_blocks(*i); // Connect block to its predecessor/successors.
             i = i.add(1);
         }
     }
@@ -494,78 +482,78 @@ impl CFGBuilder {
     /// component ending in {exit} and merge that component into an existing
     /// control flow graph at the bottom of {block}.
     #[inline]
-    pub unsafe fn run_with_block(this: *mut Self, block: *mut BasicBlock, exit: *mut Node) {
-        Self::reset_data_structures(this);
-        Self::queue(this, exit);
-        (*this).component_entry = ptr::null_mut();
-        (*this).component_start = block;
-        (*this).component_end = Schedule::block((*this).schedule, exit);
-        ControlEquivalence::run((*(*this).scheduler).equivalence, exit);
-        while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).queue.base) {
+    pub unsafe fn run_with_block(&self, block: Ptr<BasicBlock>, exit: Ptr<Node>) {
+        self.reset_data_structures();
+        self.queue(exit);
+        self.m().component_entry = Ptr::null();
+        self.m().component_start = block;
+        self.m().component_end = self.schedule.block(exit);
+        self.scheduler.equivalence.run(exit);
+        while !self.queue.empty() {
             // Breadth-first backwards traversal.
-            TickCounter::tick_and_maybe_enter_safepoint((*(*this).scheduler).tick_counter);
-            let node = *queue::<*mut Node, NodeDeque>::front(&raw mut (*this).queue.base);
-            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).queue.base);
+            self.scheduler.tick_counter.tick_and_maybe_enter_safepoint();
+            let node = *self.queue.front();
+            self.queue.pop();
             // Use control dependence equivalence to find a canonical single-entry
             // single-exit region that makes up a minimal component to be scheduled.
-            if Self::is_single_entry_single_exit_region(this, node, exit) {
-                trace!(c"Found SESE at #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
-                rt::dcheck!((*this).component_entry.is_null());
-                (*this).component_entry = node;
+            if self.is_single_entry_single_exit_region(node, exit) {
+                trace!(c"Found SESE at #%d:%s\n".p(), node.id(), node.op().mnemonic());
+                rt::dcheck!(self.component_entry.is_null());
+                self.m().component_entry = node;
                 continue;
             }
             let max = NodeProperties::past_control_index(node);
             let mut i = NodeProperties::first_control_index(node);
             while i < max {
-                Self::queue(this, Node::input_at(node, i));
+                self.queue(node.input_at(i));
                 i += 1;
             }
         }
-        rt::dcheck!(!(*this).component_entry.is_null());
-        let mut i = NodeVector::begin_mut(&raw mut (*this).control);
-        while i != NodeVector::end_mut(&raw mut (*this).control) {
-            Self::connect_blocks(this, *i); // Connect block to its predecessor/successors.
+        rt::dcheck!(!self.component_entry.is_null());
+        let mut i = self.control.begin_mut();
+        while i != self.control.end_mut() {
+            self.connect_blocks(*i); // Connect block to its predecessor/successors.
             i = i.add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn fix_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        Schedule::add_node((*this).schedule, block, node);
-        Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
+    pub unsafe fn fix_node(&self, block: Ptr<BasicBlock>, node: Ptr<Node>) {
+        self.schedule.add_node(block, node);
+        self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
     }
 
     #[inline]
-    pub unsafe fn queue(this: *mut Self, node: *mut Node) {
+    pub unsafe fn queue(&self, node: Ptr<Node>) {
         // Mark the connected control nodes as they are queued.
-        if !NodeMarker::<bool>::get(&raw mut (*this).queued, node) {
-            Self::build_blocks(this, node);
-            queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).queue.base, &raw const node);
-            NodeMarker::<bool>::set(&raw mut (*this).queued, node, true);
-            NodeVector::push_back_copy(&raw mut (*this).control, &raw const node);
+        if !self.queued.get(node) {
+            self.build_blocks(node);
+            self.queue.push_copy(node.p());
+            self.queued.set(node, true);
+            self.control.push_back_copy(node.p());
         }
     }
 
     #[inline]
-    pub unsafe fn build_blocks(this: *mut Self, node: *mut Node) {
-        match Node::opcode(node) {
+    pub unsafe fn build_blocks(&self, node: Ptr<Node>) {
+        match node.opcode() {
             IrOpcodeValue::End => {
-                Self::fix_node(this, Schedule::end((*this).schedule), node);
+                self.fix_node(self.schedule.end(), node);
             }
             IrOpcodeValue::Start => {
-                Self::fix_node(this, Schedule::start((*this).schedule), node);
+                self.fix_node(self.schedule.start(), node);
             }
             IrOpcodeValue::Loop | IrOpcodeValue::Merge => {
-                Self::build_block_for_node(this, node);
+                self.build_block_for_node(node);
             }
             IrOpcodeValue::Terminate => {
                 // Put Terminate in the loop to which it refers.
                 let loop_ = NodeProperties::get_control_input(node, 0);
-                let block = Self::build_block_for_node(this, loop_);
-                Self::fix_node(this, block, node);
+                let block = self.build_block_for_node(loop_);
+                self.fix_node(block, node);
             }
             IrOpcodeValue::Branch | IrOpcodeValue::Switch => {
-                Self::build_blocks_for_successors(this, node);
+                self.build_blocks_for_successors(node);
             }
             // JS opcodes are just like calls => fall through.
             IrOpcodeValue::JSEqual
@@ -698,8 +686,8 @@ impl CFGBuilder {
             | IrOpcodeValue::StringToUpperCaseIntl
             | IrOpcodeValue::StringLocaleCompareIntl
             | IrOpcodeValue::LoadDictionaryField => {
-                if NodeProperties::is_exceptional_call(node, ptr::null_mut()) {
-                    Self::build_blocks_for_successors(this, node);
+                if NodeProperties::is_exceptional_call(node, Ptr::null()) {
+                    self.build_blocks_for_successors(node);
                 }
             }
             _ => {}
@@ -707,34 +695,34 @@ impl CFGBuilder {
     }
 
     #[inline]
-    pub unsafe fn connect_blocks(this: *mut Self, node: *mut Node) {
-        match Node::opcode(node) {
+    pub unsafe fn connect_blocks(&self, node: Ptr<Node>) {
+        match node.opcode() {
             IrOpcodeValue::Loop | IrOpcodeValue::Merge => {
-                Self::connect_merge(this, node);
+                self.connect_merge(node);
             }
             IrOpcodeValue::Branch => {
-                Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                Self::connect_branch(this, node);
+                self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                self.connect_branch(node);
             }
             IrOpcodeValue::Switch => {
-                Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                Self::connect_switch(this, node);
+                self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                self.connect_switch(node);
             }
             IrOpcodeValue::Deoptimize => {
-                Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                Self::connect_deoptimize(this, node);
+                self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                self.connect_deoptimize(node);
             }
             IrOpcodeValue::TailCall => {
-                Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                Self::connect_tail_call(this, node);
+                self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                self.connect_tail_call(node);
             }
             IrOpcodeValue::Return => {
-                Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                Self::connect_return(this, node);
+                self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                self.connect_return(node);
             }
             IrOpcodeValue::Throw => {
-                Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                Self::connect_throw(this, node);
+                self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                self.connect_throw(node);
             }
             // JS opcodes are just like calls => fall through.
             IrOpcodeValue::JSEqual
@@ -867,9 +855,9 @@ impl CFGBuilder {
             | IrOpcodeValue::StringToUpperCaseIntl
             | IrOpcodeValue::StringLocaleCompareIntl
             | IrOpcodeValue::LoadDictionaryField => {
-                if NodeProperties::is_exceptional_call(node, ptr::null_mut()) {
-                    Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Fixed);
-                    Self::connect_call(this, node);
+                if NodeProperties::is_exceptional_call(node, Ptr::null()) {
+                    self.scheduler.update_placement(node, SchedulerPlacement::Fixed);
+                    self.connect_call(node);
                 }
             }
             _ => {}
@@ -877,50 +865,45 @@ impl CFGBuilder {
     }
 
     #[inline]
-    pub unsafe fn build_block_for_node(this: *mut Self, node: *mut Node) -> *mut BasicBlock {
-        let mut block = Schedule::block((*this).schedule, node);
+    pub unsafe fn build_block_for_node(&self, node: Ptr<Node>) -> Ptr<BasicBlock> {
+        let mut block = self.schedule.block(node);
         if block.is_null() {
-            block = Schedule::new_basic_block((*this).schedule);
-            trace!(
-                c"Create block id:%d for #%d:%s\n".as_ptr(),
-                BasicBlock::id(block).to_int(),
-                Node::id(node),
-                Operator::mnemonic(Node::op(node))
-            );
-            Self::fix_node(this, block, node);
+            block = self.schedule.new_basic_block();
+            trace!(c"Create block id:%d for #%d:%s\n".p(), block.id().to_int(), node.id(), node.op().mnemonic());
+            self.fix_node(block, node);
         }
         block
     }
 
     #[inline]
-    pub unsafe fn build_blocks_for_successors(this: *mut Self, node: *mut Node) {
-        let successor_cnt = Operator::control_output_count(Node::op(node)) as usize;
-        let successors = Zone::allocate_array::<*mut Node>((*this).zone, successor_cnt);
+    pub unsafe fn build_blocks_for_successors(&self, node: Ptr<Node>) {
+        let successor_cnt = node.op().control_output_count() as usize;
+        let successors = self.zone.allocate_array::<Ptr<Node>>(successor_cnt);
         NodeProperties::collect_control_projections(node, successors, successor_cnt);
         for index in 0..successor_cnt {
-            Self::build_block_for_node(this, *successors.add(index));
+            self.build_block_for_node(*successors.add(index));
         }
     }
 
     #[inline]
     pub unsafe fn collect_successor_blocks(
-        this: *mut Self,
-        node: *mut Node,
-        successor_blocks: *mut *mut BasicBlock,
+        &self,
+        node: Ptr<Node>,
+        successor_blocks: Ptr<Ptr<BasicBlock>>,
         successor_cnt: usize,
     ) {
-        let successors = successor_blocks as *mut *mut Node;
+        let successors = successor_blocks.cast::<Ptr<Node>>();
         NodeProperties::collect_control_projections(node, successors, successor_cnt);
         for index in 0..successor_cnt {
-            *successor_blocks.add(index) = Schedule::block((*this).schedule, *successors.add(index));
+            *successor_blocks.add(index).m() = self.schedule.block(*successors.add(index));
         }
     }
 
     #[inline]
-    pub unsafe fn find_predecessor_block(this: *mut Self, mut node: *mut Node) -> *mut BasicBlock {
-        let mut predecessor_block: *mut BasicBlock = ptr::null_mut();
+    pub unsafe fn find_predecessor_block(&self, mut node: Ptr<Node>) -> Ptr<BasicBlock> {
+        let mut predecessor_block: Ptr<BasicBlock> = Ptr::null();
         loop {
-            predecessor_block = Schedule::block((*this).schedule, node);
+            predecessor_block = self.schedule.block(node);
             if !predecessor_block.is_null() {
                 break;
             }
@@ -930,231 +913,196 @@ impl CFGBuilder {
     }
 
     #[inline]
-    pub unsafe fn connect_call(this: *mut Self, call: *mut Node) {
-        let mut successor_blocks = rt::room!([*mut BasicBlock; 2]);
-        Self::collect_successor_blocks(
-            this,
-            call,
-            &raw mut successor_blocks as *mut *mut BasicBlock,
-            arraysize!(successor_blocks),
-        );
+    pub unsafe fn connect_call(&self, call: Ptr<Node>) {
+        let mut successor_blocks = rt::room!([Ptr<BasicBlock>; 2]);
+        self.collect_successor_blocks(call, successor_blocks.p().cast(), arraysize!(successor_blocks));
         // Consider the exception continuation to be deferred.
-        BasicBlock::set_deferred(successor_blocks[1], true);
+        successor_blocks[1].set_deferred(true);
         let call_control = NodeProperties::get_control_input(call, 0);
-        let call_block = Self::find_predecessor_block(this, call_control);
-        Self::trace_connect(this, call, call_block, successor_blocks[0]);
-        Self::trace_connect(this, call, call_block, successor_blocks[1]);
-        Schedule::add_call((*this).schedule, call_block, call, successor_blocks[0], successor_blocks[1]);
+        let call_block = self.find_predecessor_block(call_control);
+        self.trace_connect(call, call_block, successor_blocks[0]);
+        self.trace_connect(call, call_block, successor_blocks[1]);
+        self.schedule.add_call(call_block, call, successor_blocks[0], successor_blocks[1]);
     }
 
     #[inline]
-    pub unsafe fn connect_branch(this: *mut Self, branch: *mut Node) {
-        let mut successor_blocks = rt::room!([*mut BasicBlock; 2]);
-        Self::collect_successor_blocks(
-            this,
-            branch,
-            &raw mut successor_blocks as *mut *mut BasicBlock,
-            arraysize!(successor_blocks),
-        );
+    pub unsafe fn connect_branch(&self, branch: Ptr<Node>) {
+        let mut successor_blocks = rt::room!([Ptr<BasicBlock>; 2]);
+        self.collect_successor_blocks(branch, successor_blocks.p().cast(), arraysize!(successor_blocks));
         let mut hint_from_profile = BranchHint::None;
-        let profile_data = Scheduler::profile_data((*this).scheduler);
+        let profile_data = self.scheduler.profile_data();
         if !profile_data.is_null() {
-            hint_from_profile = ProfileDataFromFile::get_hint(
-                profile_data,
-                BasicBlock::id(successor_blocks[0]).to_size(),
-                BasicBlock::id(successor_blocks[1]).to_size(),
-            );
+            hint_from_profile =
+                profile_data.get_hint(successor_blocks[0].id().to_size(), successor_blocks[1].id().to_size());
         }
         // Consider branch hints.
         match hint_from_profile {
-            BranchHint::None => match branch_hint_of(Node::op(branch)) {
+            BranchHint::None => match branch_hint_of(branch.op()) {
                 BranchHint::None => {}
                 BranchHint::True => {
-                    BasicBlock::set_deferred(successor_blocks[1], true);
+                    successor_blocks[1].set_deferred(true);
                 }
                 BranchHint::False => {
-                    BasicBlock::set_deferred(successor_blocks[0], true);
+                    successor_blocks[0].set_deferred(true);
                 }
             },
             BranchHint::True => {
-                BasicBlock::set_deferred(successor_blocks[1], true);
+                successor_blocks[1].set_deferred(true);
             }
             BranchHint::False => {
-                BasicBlock::set_deferred(successor_blocks[0], true);
+                successor_blocks[0].set_deferred(true);
             }
         }
-        if branch == (*this).component_entry {
-            Self::trace_connect(this, branch, (*this).component_start, successor_blocks[0]);
-            Self::trace_connect(this, branch, (*this).component_start, successor_blocks[1]);
-            Schedule::insert_branch(
-                (*this).schedule,
-                (*this).component_start,
-                (*this).component_end,
+        if branch == self.component_entry {
+            self.trace_connect(branch, self.component_start, successor_blocks[0]);
+            self.trace_connect(branch, self.component_start, successor_blocks[1]);
+            self.schedule.insert_branch(
+                self.component_start,
+                self.component_end,
                 branch,
                 successor_blocks[0],
                 successor_blocks[1],
             );
         } else {
             let branch_control = NodeProperties::get_control_input(branch, 0);
-            let branch_block = Self::find_predecessor_block(this, branch_control);
-            Self::trace_connect(this, branch, branch_block, successor_blocks[0]);
-            Self::trace_connect(this, branch, branch_block, successor_blocks[1]);
-            Schedule::add_branch((*this).schedule, branch_block, branch, successor_blocks[0], successor_blocks[1]);
+            let branch_block = self.find_predecessor_block(branch_control);
+            self.trace_connect(branch, branch_block, successor_blocks[0]);
+            self.trace_connect(branch, branch_block, successor_blocks[1]);
+            self.schedule.add_branch(branch_block, branch, successor_blocks[0], successor_blocks[1]);
         }
     }
 
     #[inline]
-    pub unsafe fn connect_switch(this: *mut Self, sw: *mut Node) {
-        let successor_count = Operator::control_output_count(Node::op(sw)) as usize;
-        let successor_blocks = Zone::allocate_array::<*mut BasicBlock>((*this).zone, successor_count);
-        Self::collect_successor_blocks(this, sw, successor_blocks, successor_count);
-        if sw == (*this).component_entry {
+    pub unsafe fn connect_switch(&self, sw: Ptr<Node>) {
+        let successor_count = sw.op().control_output_count() as usize;
+        let successor_blocks = self.zone.allocate_array::<Ptr<BasicBlock>>(successor_count);
+        self.collect_successor_blocks(sw, successor_blocks, successor_count);
+        if sw == self.component_entry {
             for index in 0..successor_count {
-                Self::trace_connect(this, sw, (*this).component_start, *successor_blocks.add(index));
+                self.trace_connect(sw, self.component_start, *successor_blocks.add(index));
             }
-            Schedule::insert_switch(
-                (*this).schedule,
-                (*this).component_start,
-                (*this).component_end,
+            self.schedule.insert_switch(
+                self.component_start,
+                self.component_end,
                 sw,
                 successor_blocks,
                 successor_count,
             );
         } else {
             let switch_control = NodeProperties::get_control_input(sw, 0);
-            let switch_block = Self::find_predecessor_block(this, switch_control);
+            let switch_block = self.find_predecessor_block(switch_control);
             for index in 0..successor_count {
-                Self::trace_connect(this, sw, switch_block, *successor_blocks.add(index));
+                self.trace_connect(sw, switch_block, *successor_blocks.add(index));
             }
-            Schedule::add_switch((*this).schedule, switch_block, sw, successor_blocks, successor_count);
+            self.schedule.add_switch(switch_block, sw, successor_blocks, successor_count);
         }
         for index in 0..successor_count {
-            if matches!(
-                branch_hint_of(Node::op(*BasicBlock::front_mut(*successor_blocks.add(index)))),
-                BranchHint::False
-            ) {
-                BasicBlock::set_deferred(*successor_blocks.add(index), true);
+            if matches!(branch_hint_of((*(*successor_blocks.add(index)).front_mut()).op()), BranchHint::False) {
+                (*successor_blocks.add(index)).set_deferred(true);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn connect_merge(this: *mut Self, merge: *mut Node) {
+    pub unsafe fn connect_merge(&self, merge: Ptr<Node>) {
         // Don't connect the special merge at the end to its predecessors.
-        if Self::is_final_merge(this, merge) {
+        if self.is_final_merge(merge) {
             return;
         }
-        let block = Schedule::block((*this).schedule, merge);
+        let block = self.schedule.block(merge);
         rt::dcheck!(!block.is_null());
         // For all of the merge's control inputs, add a goto at the end to the
         // merge's basic block.
-        let range = Node::inputs(merge);
-        let mut begin = range.begin();
+        let range = merge.inputs();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let input = begin.deref();
-            let predecessor_block = Self::find_predecessor_block(this, input);
-            Self::trace_connect(this, merge, predecessor_block, block);
-            Schedule::add_goto((*this).schedule, predecessor_block, block);
-            InputsConstIterator::inc(&raw mut begin);
+            let predecessor_block = self.find_predecessor_block(input);
+            self.trace_connect(merge, predecessor_block, block);
+            self.schedule.add_goto(predecessor_block, block);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn connect_tail_call(this: *mut Self, call: *mut Node) {
+    pub unsafe fn connect_tail_call(&self, call: Ptr<Node>) {
         let call_control = NodeProperties::get_control_input(call, 0);
-        let call_block = Self::find_predecessor_block(this, call_control);
-        Self::trace_connect(this, call, call_block, ptr::null_mut());
-        Schedule::add_tail_call((*this).schedule, call_block, call);
+        let call_block = self.find_predecessor_block(call_control);
+        self.trace_connect(call, call_block, Ptr::null());
+        self.schedule.add_tail_call(call_block, call);
     }
 
     #[inline]
-    pub unsafe fn connect_return(this: *mut Self, ret_: *mut Node) {
+    pub unsafe fn connect_return(&self, ret_: Ptr<Node>) {
         let return_control = NodeProperties::get_control_input(ret_, 0);
-        let return_block = Self::find_predecessor_block(this, return_control);
-        Self::trace_connect(this, ret_, return_block, ptr::null_mut());
-        Schedule::add_return((*this).schedule, return_block, ret_);
+        let return_block = self.find_predecessor_block(return_control);
+        self.trace_connect(ret_, return_block, Ptr::null());
+        self.schedule.add_return(return_block, ret_);
     }
 
     #[inline]
-    pub unsafe fn connect_deoptimize(this: *mut Self, deopt: *mut Node) {
+    pub unsafe fn connect_deoptimize(&self, deopt: Ptr<Node>) {
         let deoptimize_control = NodeProperties::get_control_input(deopt, 0);
-        let deoptimize_block = Self::find_predecessor_block(this, deoptimize_control);
-        Self::trace_connect(this, deopt, deoptimize_block, ptr::null_mut());
-        Schedule::add_deoptimize((*this).schedule, deoptimize_block, deopt);
+        let deoptimize_block = self.find_predecessor_block(deoptimize_control);
+        self.trace_connect(deopt, deoptimize_block, Ptr::null());
+        self.schedule.add_deoptimize(deoptimize_block, deopt);
     }
 
     #[inline]
-    pub unsafe fn connect_throw(this: *mut Self, thr: *mut Node) {
+    pub unsafe fn connect_throw(&self, thr: Ptr<Node>) {
         let throw_control = NodeProperties::get_control_input(thr, 0);
-        let throw_block = Self::find_predecessor_block(this, throw_control);
-        Self::trace_connect(this, thr, throw_block, ptr::null_mut());
-        Schedule::add_throw((*this).schedule, throw_block, thr);
+        let throw_block = self.find_predecessor_block(throw_control);
+        self.trace_connect(thr, throw_block, Ptr::null());
+        self.schedule.add_throw(throw_block, thr);
     }
 
     #[inline]
-    pub unsafe fn trace_connect(this: *mut Self, node: *mut Node, block: *mut BasicBlock, succ: *mut BasicBlock) {
+    pub unsafe fn trace_connect(&self, node: Ptr<Node>, block: Ptr<BasicBlock>, succ: Ptr<BasicBlock>) {
         rt::dcheck!(!block.is_null());
         if succ.is_null() {
-            trace!(
-                c"Connect #%d:%s, id:%d -> end\n".as_ptr(),
-                Node::id(node),
-                Operator::mnemonic(Node::op(node)),
-                BasicBlock::id(block).to_int()
-            );
+            trace!(c"Connect #%d:%s, id:%d -> end\n".p(), node.id(), node.op().mnemonic(), block.id().to_int());
         } else if V8_FLAGS.trace_turbo_scheduler.to_value() {
             printf(
-                c"Connect #%d:%s, id:%d -> id:%d\n".as_ptr(),
-                rt::va!(
-                    Node::id(node),
-                    Operator::mnemonic(Node::op(node)),
-                    BasicBlock::id(block).to_int(),
-                    BasicBlock::id(succ).to_int()
-                ),
+                c"Connect #%d:%s, id:%d -> id:%d\n".p(),
+                rt::va!(node.id(), node.op().mnemonic(), block.id().to_int(), succ.id().to_int()),
             );
         }
     }
 
     #[inline]
-    pub unsafe fn is_final_merge(this: *mut Self, node: *mut Node) -> bool {
-        matches!(Node::opcode(node), IrOpcodeValue::Merge)
-            && node == Node::input_at(TFGraph::end((*(*this).scheduler).graph), 0)
+    pub unsafe fn is_final_merge(&self, node: Ptr<Node>) -> bool {
+        matches!(node.opcode(), IrOpcodeValue::Merge) && node == self.scheduler.graph.end().input_at(0)
     }
 
     #[inline]
-    pub unsafe fn is_single_entry_single_exit_region(this: *const Self, entry: *mut Node, exit: *mut Node) -> bool {
-        let entry_class = ControlEquivalence::class_of((*(*this).scheduler).equivalence, entry);
-        let exit_class = ControlEquivalence::class_of((*(*this).scheduler).equivalence, exit);
+    pub unsafe fn is_single_entry_single_exit_region(&self, entry: Ptr<Node>, exit: Ptr<Node>) -> bool {
+        let entry_class = self.scheduler.equivalence.class_of(entry);
+        let exit_class = self.scheduler.equivalence.class_of(exit);
         entry != exit && entry_class == exit_class
     }
 
     #[inline]
-    pub unsafe fn reset_data_structures(this: *mut Self) {
-        NodeVector::clear(&raw mut (*this).control);
+    pub unsafe fn reset_data_structures(&self) {
+        self.control.clear();
         // DCHECK(queue.empty());
         // DCHECK(control.empty());
     }
 }
 
 impl Scheduler {
-    pub unsafe fn build_cfg(this: *mut Self) {
-        trace!(c"--- CREATING CFG -------------------------------------------\n".as_ptr());
+    pub unsafe fn build_cfg(&self) {
+        trace!(c"--- CREATING CFG -------------------------------------------\n".p());
         // Instantiate a new control equivalence algorithm for the graph.
-        (*this).equivalence = Zone::make((*this).zone, ControlEquivalence::new((*this).zone, (*this).graph));
+        self.m().equivalence = self.zone.make(ControlEquivalence::new(self.zone, self.graph));
         // Build a control-flow graph for the main control-connected component that
         // is being spanned by the graph's start and end nodes.
-        (*this).control_flow_builder = Zone::make_cfg_builder((*this).zone, (*this).zone, this);
-        CFGBuilder::run((*this).control_flow_builder);
+        self.m().control_flow_builder = self.zone.make_cfg_builder(self.zone, self.p());
+        self.control_flow_builder.run();
         // Initialize per-block data.
         // Reserve an extra 10% to avoid resizing vector when fusing floating control.
-        ZoneVector::reserve(
-            &raw mut (*this).scheduled_nodes,
-            rt::f64_to_usize(Schedule::basic_block_count((*this).schedule) as f64 * 1.1),
-        );
-        ZoneVector::<*mut NodeVector>::resize_usize(
-            &raw mut (*this).scheduled_nodes,
-            Schedule::basic_block_count((*this).schedule),
-        );
+        self.scheduled_nodes.reserve(rt::f64_to_usize(self.schedule.basic_block_count() as f64 * 1.1));
+        self.scheduled_nodes.resize_usize(self.schedule.basic_block_count());
     }
 }
 
@@ -1175,12 +1123,12 @@ impl Scheduler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialRPONumberer {
-    pub zone: *mut Zone,
-    pub schedule: *mut Schedule,
-    pub order: *mut BasicBlock,
-    pub beyond_end: *mut BasicBlock,
+    pub zone: Ptr<Zone>,
+    pub schedule: Ptr<Schedule>,
+    pub order: Ptr<BasicBlock>,
+    pub beyond_end: Ptr<BasicBlock>,
     pub loops: ZoneVector<SpecialRPONumbererLoopInfo>,
-    pub backedges: ZoneVector<pair<*mut BasicBlock, usize>>,
+    pub backedges: ZoneVector<pair<Ptr<BasicBlock>, usize>>,
     pub stack: ZoneVector<SpecialRPONumbererSpecialRPOStackFrame>,
     pub previous_block_count: usize,
     pub empty: BasicBlockVector,
@@ -1189,92 +1137,91 @@ pub struct SpecialRPONumberer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialRPONumbererSpecialRPOStackFrame {
-    pub block: *mut BasicBlock,
+    pub block: Ptr<BasicBlock>,
     pub index: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SpecialRPONumbererLoopInfo {
-    pub header: *mut BasicBlock,
-    pub outgoing: *mut BasicBlockVector,
-    pub members: *mut BitVector,
-    pub prev: *mut SpecialRPONumbererLoopInfo,
-    pub end: *mut BasicBlock,
-    pub start: *mut BasicBlock,
+    pub header: Ptr<BasicBlock>,
+    pub outgoing: Ptr<BasicBlockVector>,
+    pub members: Ptr<BitVector>,
+    pub prev: Ptr<SpecialRPONumbererLoopInfo>,
+    pub end: Ptr<BasicBlock>,
+    pub start: Ptr<BasicBlock>,
 }
 
 impl SpecialRPONumbererLoopInfo {
     #[inline]
-    pub unsafe fn add_outgoing(this: *mut Self, zone: *mut Zone, block: *mut BasicBlock) {
-        if (*this).outgoing.is_null() {
-            (*this).outgoing = Zone::make(zone, BasicBlockVector::new(zone));
+    pub unsafe fn add_outgoing(&self, zone: Ptr<Zone>, block: Ptr<BasicBlock>) {
+        if self.outgoing.is_null() {
+            self.m().outgoing = zone.make(BasicBlockVector::new(zone));
         }
-        BasicBlockVector::push_back_copy((*this).outgoing, &raw const block);
+        self.outgoing.push_back_copy(block.p());
     }
 }
 
 impl SpecialRPONumberer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, schedule: *mut Schedule) {
-        (*this).zone = zone;
-        (*this).schedule = schedule;
-        (*this).order = ptr::null_mut();
-        (*this).beyond_end = ptr::null_mut();
-        (*this).loops = ZoneVector::new(zone);
-        (*this).backedges = ZoneVector::new(zone);
-        (*this).stack = ZoneVector::new(zone);
-        (*this).previous_block_count = 0;
-        (*this).empty = BasicBlockVector::with_size_usize_zone(0, zone);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, schedule: Ptr<Schedule>) {
+        self.m().zone = zone;
+        self.m().schedule = schedule;
+        self.m().order = Ptr::null();
+        self.m().beyond_end = Ptr::null();
+        self.m().loops = ZoneVector::<SpecialRPONumbererLoopInfo>::new(zone);
+        self.m().backedges = ZoneVector::<pair<Ptr<BasicBlock>, usize>>::new(zone);
+        self.m().stack = ZoneVector::<SpecialRPONumbererSpecialRPOStackFrame>::new(zone);
+        self.m().previous_block_count = 0;
+        self.m().empty = BasicBlockVector::with_size_usize_zone(0, zone);
     }
 
     /// Computes the special reverse-post-order for the main control flow graph,
     /// that is for the graph spanned between the schedule's start and end blocks.
     #[inline]
-    pub unsafe fn compute_special_rpo(this: *mut Self) {
-        rt::dcheck!(0 == BasicBlock::successor_count(Schedule::end((*this).schedule)));
-        rt::dcheck!((*this).order.is_null()); // Main order does not exist yet.
-        Self::compute_and_insert_special_rpo(this, Schedule::start((*this).schedule), Schedule::end((*this).schedule));
+    pub unsafe fn compute_special_rpo(&self) {
+        rt::dcheck!(0 == self.schedule.end().successor_count());
+        rt::dcheck!(self.order.is_null()); // Main order does not exist yet.
+        self.compute_and_insert_special_rpo(self.schedule.start(), self.schedule.end());
     }
 
     /// Computes the special reverse-post-order for a partial control flow graph,
     /// that is for the graph spanned between the given {entry} and {end} blocks,
     /// then updates the existing ordering with this new information.
     #[inline]
-    pub unsafe fn update_special_rpo(this: *mut Self, entry: *mut BasicBlock, end: *mut BasicBlock) {
-        rt::dcheck!(!(*this).order.is_null()); // Main order to be updated is present.
-        Self::compute_and_insert_special_rpo(this, entry, end);
+    pub unsafe fn update_special_rpo(&self, entry: Ptr<BasicBlock>, end: Ptr<BasicBlock>) {
+        rt::dcheck!(!self.order.is_null()); // Main order to be updated is present.
+        self.compute_and_insert_special_rpo(entry, end);
     }
 
     /// Serialize the previously computed order as a special reverse-post-order
     /// numbering for basic blocks into the final schedule.
     #[inline]
-    pub unsafe fn serialize_rpo_into_schedule(this: *mut Self) {
+    pub unsafe fn serialize_rpo_into_schedule(&self) {
         let mut number: i32 = 0;
-        let mut b = (*this).order;
+        let mut b = self.order;
         while !b.is_null() {
-            BasicBlock::set_rpo_number(b, number);
+            b.set_rpo_number(number);
             number = number.wrapping_add(1);
-            BasicBlockVector::push_back_copy(Schedule::rpo_order_mut((*this).schedule), &raw const b);
-            b = BasicBlock::rpo_next(b);
+            self.schedule.rpo_order_mut().push_back_copy(b.p());
+            b = b.rpo_next();
         }
-        BasicBlock::set_rpo_number(Self::beyond_end_sentinel(this), number);
+        self.beyond_end_sentinel().set_rpo_number(number);
     }
 
     #[inline]
-    pub unsafe fn get_outgoing_blocks(this: *mut Self, block: *mut BasicBlock) -> *const BasicBlockVector {
+    pub unsafe fn get_outgoing_blocks(&self, block: Ptr<BasicBlock>) -> Ptr<BasicBlockVector> {
         if Self::has_loop_number(block) {
-            let loop_ = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(block) as usize)
-                as *const SpecialRPONumbererLoopInfo;
-            if !(*loop_).outgoing.is_null() {
-                return (*loop_).outgoing;
+            let loop_ = self.loops.index_mut(Self::get_loop_number(block) as usize);
+            if !loop_.outgoing.is_null() {
+                return loop_.outgoing;
             }
         }
-        &raw const (*this).empty
+        self.empty.p()
     }
 
     #[inline]
-    pub unsafe fn has_loop_blocks(this: *const Self) -> bool { !ZoneVector::empty(&raw const (*this).loops) }
+    pub unsafe fn has_loop_blocks(&self) -> bool { !self.loops.empty() }
 
     /// Numbering for BasicBlock::rpo_number for this block traversal:
     pub const BLOCK_ON_STACK: i32 = -2;
@@ -1288,91 +1235,82 @@ impl SpecialRPONumberer {
     pub const BLOCK_UNVISITED2: i32 = Self::BLOCK_VISITED1;
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, depth: i32, child: *mut BasicBlock, unvisited: i32) -> i32 {
-        if BasicBlock::rpo_number(child) == unvisited {
-            (*ZoneVector::index_mut(&raw mut (*this).stack, depth as usize)).block = child;
-            (*ZoneVector::index_mut(&raw mut (*this).stack, depth as usize)).index = 0;
-            BasicBlock::set_rpo_number(child, Self::BLOCK_ON_STACK);
+    pub unsafe fn push(&self, depth: i32, child: Ptr<BasicBlock>, unvisited: i32) -> i32 {
+        if child.rpo_number() == unvisited {
+            self.stack.index_mut(depth as usize).m().block = child;
+            self.stack.index_mut(depth as usize).m().index = 0;
+            child.set_rpo_number(Self::BLOCK_ON_STACK);
             return depth.wrapping_add(1);
         }
         depth
     }
 
     #[inline]
-    pub unsafe fn push_front(this: *mut Self, head: *mut BasicBlock, block: *mut BasicBlock) -> *mut BasicBlock {
-        BasicBlock::set_rpo_next(block, head);
+    pub unsafe fn push_front(&self, head: Ptr<BasicBlock>, block: Ptr<BasicBlock>) -> Ptr<BasicBlock> {
+        block.set_rpo_next(head);
         block
     }
 
     #[inline]
-    pub unsafe fn get_loop_number(block: *mut BasicBlock) -> i32 { BasicBlock::loop_number(block) }
+    pub unsafe fn get_loop_number(block: Ptr<BasicBlock>) -> i32 { block.loop_number() }
 
     #[inline]
-    pub unsafe fn set_loop_number(block: *mut BasicBlock, loop_number: i32) {
-        BasicBlock::set_loop_number(block, loop_number);
-    }
+    pub unsafe fn set_loop_number(block: Ptr<BasicBlock>, loop_number: i32) { block.set_loop_number(loop_number); }
 
     #[inline]
-    pub unsafe fn has_loop_number(block: *mut BasicBlock) -> bool { BasicBlock::loop_number(block) >= 0 }
+    pub unsafe fn has_loop_number(block: Ptr<BasicBlock>) -> bool { block.loop_number() >= 0 }
 
     /// We only need this special sentinel because some tests use the schedule's
     /// end block in actual control flow (e.g. with end having successors).
     #[inline]
-    pub unsafe fn beyond_end_sentinel(this: *mut Self) -> *mut BasicBlock {
-        if (*this).beyond_end.is_null() {
+    pub unsafe fn beyond_end_sentinel(&self) -> Ptr<BasicBlock> {
+        if self.beyond_end.is_null() {
             let id = BasicBlockId::from_int(-1);
-            (*this).beyond_end =
-                Zone::make_basic_block(Schedule::zone((*this).schedule), Schedule::zone((*this).schedule), id);
+            self.m().beyond_end = self.schedule.zone().make_basic_block(self.schedule.zone(), id);
         }
-        (*this).beyond_end
+        self.beyond_end
     }
 
     /// Compute special RPO for the control flow graph between {entry} and {end},
     /// mutating any existing order so that the result is still valid.
     #[inline]
-    pub unsafe fn compute_and_insert_special_rpo(this: *mut Self, entry: *mut BasicBlock, end: *mut BasicBlock) {
+    pub unsafe fn compute_and_insert_special_rpo(&self, entry: Ptr<BasicBlock>, end: Ptr<BasicBlock>) {
         // RPO should not have been serialized for this schedule yet.
-        let _cmp = cmp_eq_impl_i32(Self::BLOCK_UNVISITED1, BasicBlock::loop_number(Schedule::start((*this).schedule)));
+        let _cmp = Self::BLOCK_UNVISITED1 == self.schedule.start().loop_number();
         rt::check!(_cmp, v8_fatal, c"kBlockUnvisited1 == schedule_->start()->loop_number()");
-        let _cmp = cmp_eq_impl_i32(Self::BLOCK_UNVISITED1, BasicBlock::rpo_number(Schedule::start((*this).schedule)));
+        let _cmp = Self::BLOCK_UNVISITED1 == self.schedule.start().rpo_number();
         rt::check!(_cmp, v8_fatal, c"kBlockUnvisited1 == schedule_->start()->rpo_number()");
         check_eq!(
             0,
-            BasicBlockVector::size(Schedule::rpo_order_mut((*this).schedule)) as i32,
+            self.schedule.rpo_order_mut().size() as i32,
             c"0 == static_cast<int>(schedule_->rpo_order()->size())"
         );
         // Find correct insertion point within existing order.
-        let insertion_point = BasicBlock::rpo_next(entry);
+        let insertion_point = entry.rpo_next();
         let mut order = insertion_point;
         // Perform an iterative RPO traversal using an explicit stack,
         // recording backedges that form cycles. O(|B|).
-        rt::dcheck!((*this).previous_block_count < Schedule::basic_block_count((*this).schedule));
-        ZoneVector::resize_usize_2(
-            &raw mut (*this).stack,
-            Schedule::basic_block_count((*this).schedule).wrapping_sub((*this).previous_block_count),
-        );
-        (*this).previous_block_count = Schedule::basic_block_count((*this).schedule);
-        let mut stack_depth = Self::push(this, 0, entry, Self::BLOCK_UNVISITED1);
-        let mut num_loops = ZoneVector::size(&raw const (*this).loops) as i32;
+        rt::dcheck!(self.previous_block_count < self.schedule.basic_block_count());
+        self.stack.resize_usize_2(self.schedule.basic_block_count().wrapping_sub(self.previous_block_count));
+        self.m().previous_block_count = self.schedule.basic_block_count();
+        let mut stack_depth = self.push(0, entry, Self::BLOCK_UNVISITED1);
+        let mut num_loops = self.loops.size() as i32;
         while stack_depth > 0 {
             let current = stack_depth - 1;
-            let frame = ZoneVector::index_mut(&raw mut (*this).stack, current as usize);
-            if (*frame).block != end && (*frame).index < BasicBlock::successor_count((*frame).block) {
+            let frame = self.stack.index_mut(current as usize);
+            if frame.block != end && frame.index < frame.block.successor_count() {
                 // Process the next successor.
-                let mut succ = BasicBlock::successor_at((*frame).block, {
-                    let v = (*frame).index;
-                    (*frame).index = v.wrapping_add(1);
+                let mut succ = frame.block.successor_at({
+                    let v = frame.index;
+                    frame.m().index = v.wrapping_add(1);
                     v
                 });
-                if BasicBlock::rpo_number(succ) == Self::BLOCK_VISITED1 {
+                if succ.rpo_number() == Self::BLOCK_VISITED1 {
                     continue;
                 }
-                if BasicBlock::rpo_number(succ) == Self::BLOCK_ON_STACK {
+                if succ.rpo_number() == Self::BLOCK_ON_STACK {
                     // The successor is on the stack, so this is a backedge (cycle).
-                    ZoneVector::push_back_2(
-                        &raw mut (*this).backedges,
-                        &mut pair::with_u1((*frame).block, (*frame).index.wrapping_sub(1)),
-                    );
+                    self.backedges.push_back(Ptr::to(&mut pair::with_u1(frame.block, frame.index.wrapping_sub(1))));
                     if !Self::has_loop_number(succ) {
                         // Assign a new loop number to the header if it doesn't have one.
                         Self::set_loop_number(succ, num_loops);
@@ -1380,92 +1318,90 @@ impl SpecialRPONumberer {
                     }
                 } else {
                     // Push the successor onto the stack.
-                    rt::dcheck!(Self::BLOCK_UNVISITED1 == BasicBlock::rpo_number(succ));
-                    stack_depth = Self::push(this, stack_depth, succ, Self::BLOCK_UNVISITED1);
+                    rt::dcheck!(Self::BLOCK_UNVISITED1 == succ.rpo_number());
+                    stack_depth = self.push(stack_depth, succ, Self::BLOCK_UNVISITED1);
                 }
             } else {
                 // Finished with all successors; pop the stack and add the block.
-                order = Self::push_front(this, order, (*frame).block);
-                BasicBlock::set_rpo_number((*frame).block, Self::BLOCK_VISITED1);
+                order = self.push_front(order, frame.block);
+                frame.block.set_rpo_number(Self::BLOCK_VISITED1);
                 stack_depth = stack_depth.wrapping_sub(1);
             }
         }
         // If no loops were encountered, then the order we computed was correct.
-        if num_loops > ZoneVector::size(&raw const (*this).loops) as i32 {
+        if num_loops > self.loops.size() as i32 {
             // Otherwise, compute the loop information from the backedges in order
             // to perform a traversal that groups loop bodies together.
-            Self::compute_loop_info(this, &raw mut (*this).stack, num_loops as usize, &raw mut (*this).backedges);
+            self.compute_loop_info(self.stack.p(), num_loops as usize, self.backedges.p());
             // Initialize the "loop stack". Note the entry could be a loop header.
-            let mut loop_: *mut SpecialRPONumbererLoopInfo = if Self::has_loop_number(entry) {
-                ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(entry) as usize)
+            let mut loop_: Ptr<SpecialRPONumbererLoopInfo> = if Self::has_loop_number(entry) {
+                self.loops.index_mut(Self::get_loop_number(entry) as usize)
             } else {
-                ptr::null_mut()
+                Ptr::null()
             };
             order = insertion_point;
             // Perform an iterative post-order traversal, visiting loop bodies before
             // edges that lead out of loops. Visits each block once, but linking loop
             // sections together is linear in the loop size, so overall is
             // O(|B| + max(loop_depth) * max(|loop|))
-            stack_depth = Self::push(this, 0, entry, Self::BLOCK_UNVISITED2);
+            stack_depth = self.push(0, entry, Self::BLOCK_UNVISITED2);
             while stack_depth > 0 {
-                let frame = ZoneVector::index_mut(&raw mut (*this).stack, (stack_depth - 1) as usize);
-                let block = (*frame).block;
-                let mut succ: *mut BasicBlock = ptr::null_mut();
-                if block != end && (*frame).index < BasicBlock::successor_count(block) {
+                let frame = self.stack.index_mut((stack_depth - 1) as usize);
+                let block = frame.block;
+                let mut succ: Ptr<BasicBlock> = Ptr::null();
+                if block != end && frame.index < block.successor_count() {
                     // Process the next normal successor.
-                    let v = (*frame).index;
-                    (*frame).index = v.wrapping_add(1);
-                    succ = BasicBlock::successor_at(block, v);
+                    succ = block.successor_at({
+                        let v = frame.index;
+                        frame.m().index = v.wrapping_add(1);
+                        v
+                    });
                 } else if Self::has_loop_number(block) {
                     // Process additional outgoing edges from the loop header.
-                    if BasicBlock::rpo_number(block) == Self::BLOCK_ON_STACK {
+                    if block.rpo_number() == Self::BLOCK_ON_STACK {
                         // Finish the loop body the first time the header is left on the
                         // stack.
-                        rt::dcheck!(!loop_.is_null() && (*loop_).header == block);
-                        (*loop_).start = Self::push_front(this, order, block);
-                        order = (*loop_).end;
-                        BasicBlock::set_rpo_number(block, Self::BLOCK_VISITED2);
+                        rt::dcheck!(!loop_.is_null() && loop_.header == block);
+                        loop_.m().start = self.push_front(order, block);
+                        order = loop_.end;
+                        block.set_rpo_number(Self::BLOCK_VISITED2);
                         // Pop the loop stack and continue visiting outgoing edges within
                         // the context of the outer loop, if any.
-                        loop_ = (*loop_).prev;
+                        loop_ = loop_.prev;
                         // We leave the loop header on the stack; the rest of this iteration
                         // and later iterations will go through its outgoing edges list.
                     }
                     // Use the next outgoing edge if there are any.
-                    let outgoing_index = (*frame).index.wrapping_sub(BasicBlock::successor_count(block));
-                    let info = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(block) as usize);
+                    let outgoing_index = frame.index.wrapping_sub(block.successor_count());
+                    let info = self.loops.index_mut(Self::get_loop_number(block) as usize);
                     rt::dcheck!(loop_ != info);
-                    if block != entry
-                        && !(*info).outgoing.is_null()
-                        && outgoing_index < BasicBlockVector::size((*info).outgoing)
-                    {
-                        succ = *BasicBlockVector::at_mut((*info).outgoing, outgoing_index);
-                        (*frame).index = (*frame).index.wrapping_add(1);
+                    if block != entry && !info.outgoing.is_null() && outgoing_index < info.outgoing.size() {
+                        succ = *info.outgoing.at_mut(outgoing_index);
+                        frame.m().index = frame.index.wrapping_add(1);
                     }
                 }
                 if !succ.is_null() {
                     // Process the next successor.
-                    if BasicBlock::rpo_number(succ) == Self::BLOCK_ON_STACK {
+                    if succ.rpo_number() == Self::BLOCK_ON_STACK {
                         continue;
                     }
-                    if BasicBlock::rpo_number(succ) == Self::BLOCK_VISITED2 {
+                    if succ.rpo_number() == Self::BLOCK_VISITED2 {
                         continue;
                     }
-                    rt::dcheck!(Self::BLOCK_UNVISITED2 == BasicBlock::rpo_number(succ));
-                    if !loop_.is_null() && !BitVector::contains((*loop_).members, BasicBlock::id(succ).to_int()) {
+                    rt::dcheck!(Self::BLOCK_UNVISITED2 == succ.rpo_number());
+                    if !loop_.is_null() && !loop_.members.contains(succ.id().to_int()) {
                         // The successor is not in the current loop or any nested loop.
                         // Add it to the outgoing edges of this loop and visit it later.
-                        SpecialRPONumbererLoopInfo::add_outgoing(loop_, (*this).zone, succ);
+                        loop_.add_outgoing(self.zone, succ);
                     } else {
                         // Push the successor onto the stack.
-                        stack_depth = Self::push(this, stack_depth, succ, Self::BLOCK_UNVISITED2);
+                        stack_depth = self.push(stack_depth, succ, Self::BLOCK_UNVISITED2);
                         if Self::has_loop_number(succ) {
                             // Push the inner loop onto the loop stack.
                             rt::dcheck!(Self::get_loop_number(succ) < num_loops);
-                            let next =
-                                ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(succ) as usize);
-                            (*next).end = order;
-                            (*next).prev = loop_;
+                            let next = self.loops.index_mut(Self::get_loop_number(succ) as usize);
+                            next.m().end = order;
+                            next.m().prev = loop_;
                             loop_ = next;
                         }
                     }
@@ -1473,156 +1409,134 @@ impl SpecialRPONumberer {
                     // Finished with all successors of the current block.
                     if Self::has_loop_number(block) {
                         // If we are going to pop a loop header, then add its entire body.
-                        let info = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(block) as usize);
-                        let mut b = (*info).start;
+                        let info = self.loops.index_mut(Self::get_loop_number(block) as usize);
+                        let mut b = info.start;
                         loop {
-                            if BasicBlock::rpo_next(b) == (*info).end {
-                                BasicBlock::set_rpo_next(b, order);
-                                (*info).end = order;
+                            if b.rpo_next() == info.end {
+                                b.set_rpo_next(order);
+                                info.m().end = order;
                                 break;
                             }
-                            b = BasicBlock::rpo_next(b);
+                            b = b.rpo_next();
                         }
-                        order = (*info).start;
+                        order = info.start;
                     } else {
                         // Pop a single node off the stack and add it to the order.
-                        order = Self::push_front(this, order, block);
-                        BasicBlock::set_rpo_number(block, Self::BLOCK_VISITED2);
+                        order = self.push_front(order, block);
+                        block.set_rpo_number(Self::BLOCK_VISITED2);
                     }
                     stack_depth = stack_depth.wrapping_sub(1);
                 }
             }
         }
         // Publish new order the first time.
-        if (*this).order.is_null() {
-            (*this).order = order;
+        if self.order.is_null() {
+            self.m().order = order;
         }
         // Compute the correct loop headers and set the correct loop ends.
-        let mut current_loop: *mut SpecialRPONumbererLoopInfo = ptr::null_mut();
-        let mut current_header = BasicBlock::loop_header(entry);
-        let mut loop_depth = BasicBlock::loop_depth(entry);
-        if BasicBlock::is_loop_header(entry) {
+        let mut current_loop: Ptr<SpecialRPONumbererLoopInfo> = Ptr::null();
+        let mut current_header = entry.loop_header();
+        let mut loop_depth = entry.loop_depth();
+        if entry.is_loop_header() {
             loop_depth = loop_depth.wrapping_sub(1); // Entry might be a loop header.
         }
         let mut b = order;
         while b != insertion_point {
             let current = b;
             // Reset BasicBlock::rpo_number again.
-            BasicBlock::set_rpo_number(current, Self::BLOCK_UNVISITED1);
+            current.set_rpo_number(Self::BLOCK_UNVISITED1);
             // Finish the previous loop(s) if we just exited them.
-            while !current_header.is_null() && current == BasicBlock::loop_end(current_header) {
-                rt::dcheck!(BasicBlock::is_loop_header(current_header));
+            while !current_header.is_null() && current == current_header.loop_end() {
+                rt::dcheck!(current_header.is_loop_header());
                 rt::dcheck!(!current_loop.is_null());
-                current_loop = (*current_loop).prev;
-                current_header = if current_loop.is_null() { ptr::null_mut() } else { (*current_loop).header };
+                current_loop = current_loop.prev;
+                current_header = if current_loop.is_null() { Ptr::null() } else { current_loop.header };
                 loop_depth = loop_depth.wrapping_sub(1);
             }
-            BasicBlock::set_loop_header(current, current_header);
+            current.set_loop_header(current_header);
             // Push a new loop onto the stack if this loop is a loop header.
             if Self::has_loop_number(current) {
                 loop_depth = loop_depth.wrapping_add(1);
-                current_loop = ZoneVector::index_mut(&raw mut (*this).loops, Self::get_loop_number(current) as usize);
-                let loop_end = (*current_loop).end;
-                BasicBlock::set_loop_end(
-                    current,
-                    if loop_end.is_null() { Self::beyond_end_sentinel(this) } else { loop_end },
-                );
-                current_header = (*current_loop).header;
-                trace!(
-                    c"id:%d is a loop header, increment loop depth to %d\n".as_ptr(),
-                    BasicBlock::id(current).to_int(),
-                    loop_depth
-                );
+                current_loop = self.loops.index_mut(Self::get_loop_number(current) as usize);
+                let loop_end = current_loop.end;
+                current.set_loop_end(if loop_end.is_null() { self.beyond_end_sentinel() } else { loop_end });
+                current_header = current_loop.header;
+                trace!(c"id:%d is a loop header, increment loop depth to %d\n".p(), current.id().to_int(), loop_depth);
             }
-            BasicBlock::set_loop_depth(current, loop_depth);
-            if BasicBlock::loop_header(current).is_null() {
-                trace!(
-                    c"id:%d is not in a loop (depth == %d)\n".as_ptr(),
-                    BasicBlock::id(current).to_int(),
-                    BasicBlock::loop_depth(current)
-                );
+            current.set_loop_depth(loop_depth);
+            if current.loop_header().is_null() {
+                trace!(c"id:%d is not in a loop (depth == %d)\n".p(), current.id().to_int(), current.loop_depth());
             } else if V8_FLAGS.trace_turbo_scheduler.to_value() {
                 printf(
-                    c"id:%d has loop header id:%d, (depth == %d)\n".as_ptr(),
-                    rt::va!(
-                        BasicBlock::id(current).to_int(),
-                        BasicBlock::id(BasicBlock::loop_header(current)).to_int(),
-                        BasicBlock::loop_depth(current)
-                    ),
+                    c"id:%d has loop header id:%d, (depth == %d)\n".p(),
+                    rt::va!(current.id().to_int(), current.loop_header().id().to_int(), current.loop_depth()),
                 );
             }
-            b = BasicBlock::rpo_next(b);
+            b = b.rpo_next();
         }
     }
 
     /// Computes loop membership from the backedges of the control flow graph.
     #[inline]
     pub unsafe fn compute_loop_info(
-        this: *mut Self,
-        queue: *mut ZoneVector<SpecialRPONumbererSpecialRPOStackFrame>,
+        &self,
+        queue: Ptr<ZoneVector<SpecialRPONumbererSpecialRPOStackFrame>>,
         num_loops: usize,
-        backedges: *mut ZoneVector<pair<*mut BasicBlock, usize>>,
+        backedges: Ptr<ZoneVector<pair<Ptr<BasicBlock>, usize>>>,
     ) {
         // Extend existing loop membership vectors.
-        for loop_ in
-            rt::each(ZoneVector::begin_mut(&raw mut (*this).loops), ZoneVector::end_mut(&raw mut (*this).loops))
-        {
-            BitVector::resize((*loop_).members, Schedule::basic_block_count((*this).schedule) as i32, (*this).zone);
+        for loop_ in rt::each(self.loops.begin_mut(), self.loops.end_mut()) {
+            loop_.members.resize(self.schedule.basic_block_count() as i32, self.zone);
         }
         // Extend loop information vector.
-        ZoneVector::resize_with_value(&raw mut (*this).loops, num_loops, &rt::zeroed!(SpecialRPONumbererLoopInfo));
+        self.loops.resize_with_value(num_loops, Ptr::to(&mut rt::zeroed!(SpecialRPONumbererLoopInfo)));
         // Compute loop membership starting from backedges.
         // O(max(loop_depth) * max(|loop|)
         let mut i: usize = 0;
-        while i < ZoneVector::size(backedges) {
-            let member = (*ZoneVector::at_mut(backedges, i)).first;
-            let header = BasicBlock::successor_at(member, (*ZoneVector::at_mut(backedges, i)).second);
+        while i < backedges.size() {
+            let member = backedges.at_mut(i).first;
+            let header = member.successor_at(backedges.at_mut(i).second);
             let loop_num = Self::get_loop_number(header) as usize;
-            if (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).header.is_null() {
-                (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).header = header;
-                (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members = Zone::make_bit_vector(
-                    (*this).zone,
-                    Schedule::basic_block_count((*this).schedule) as i32,
-                    (*this).zone,
-                );
+            if self.loops.index_mut(loop_num).header.is_null() {
+                self.loops.index_mut(loop_num).m().header = header;
+                self.loops.index_mut(loop_num).m().members =
+                    self.zone.make_bit_vector(self.schedule.basic_block_count() as i32, self.zone);
             }
             let mut queue_length: i32 = 0;
             if member != header {
                 // As long as the header doesn't have a backedge to itself,
                 // Push the member onto the queue and process its predecessors.
-                if !BitVector::contains(
-                    (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
-                    BasicBlock::id(member).to_int(),
-                ) {
-                    BitVector::add(
-                        (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
-                        BasicBlock::id(member).to_int(),
-                    );
+                if !self.loops.index_mut(loop_num).members.contains(member.id().to_int()) {
+                    (*self.loops.index_mut(loop_num).members).add(member.id().to_int());
                 }
-                let v = queue_length;
-                queue_length = v.wrapping_add(1);
-                (*ZoneVector::index_mut(queue, v as usize)).block = member;
+                queue
+                    .index_mut({
+                        let v = queue_length;
+                        queue_length = v.wrapping_add(1);
+                        v
+                    } as usize)
+                    .m()
+                    .block = member;
             }
             // Propagate loop membership backwards. All predecessors of M up to the
             // loop header H are members of the loop too. O(|blocks between M and H|).
             while queue_length > 0 {
                 queue_length -= 1;
-                let block = (*ZoneVector::index_mut(queue, queue_length as usize)).block;
+                let block = queue.index_mut(queue_length as usize).block;
                 let mut j: usize = 0;
-                while j < BasicBlock::predecessor_count(block) {
-                    let pred = BasicBlock::predecessor_at(block, j);
+                while j < block.predecessor_count() {
+                    let pred = block.predecessor_at(j);
                     if pred != header {
-                        if !BitVector::contains(
-                            (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
-                            BasicBlock::id(pred).to_int(),
-                        ) {
-                            BitVector::add(
-                                (*ZoneVector::index_mut(&raw mut (*this).loops, loop_num)).members,
-                                BasicBlock::id(pred).to_int(),
-                            );
-                            let v = queue_length;
-                            queue_length = v.wrapping_add(1);
-                            (*ZoneVector::index_mut(queue, v as usize)).block = pred;
+                        if !self.loops.index_mut(loop_num).members.contains(pred.id().to_int()) {
+                            (*self.loops.index_mut(loop_num).members).add(pred.id().to_int());
+                            queue
+                                .index_mut({
+                                    let v = queue_length;
+                                    queue_length = v.wrapping_add(1);
+                                    v
+                                } as usize)
+                                .m()
+                                .block = pred;
                         }
                     }
                     j += 1;
@@ -1635,50 +1549,37 @@ impl SpecialRPONumberer {
 
 impl Scheduler {
     /// Compute the RPO of blocks in an existing schedule.
-    pub unsafe fn compute_special_rpo(zone: *mut Zone, schedule: *mut Schedule) -> *mut BasicBlockVector {
+    pub unsafe fn compute_special_rpo(zone: Ptr<Zone>, schedule: Ptr<Schedule>) -> Ptr<BasicBlockVector> {
         rt::local!(numberer = SpecialRPONumberer::construct(zone, schedule));
-        SpecialRPONumberer::compute_special_rpo(numberer);
-        SpecialRPONumberer::serialize_rpo_into_schedule(numberer);
-        Schedule::rpo_order_mut(schedule)
+        numberer.compute_special_rpo();
+        numberer.serialize_rpo_into_schedule();
+        schedule.rpo_order_mut()
     }
 
-    pub unsafe fn compute_special_rpo_numbering(this: *mut Self) {
-        trace!(c"--- COMPUTING SPECIAL RPO ----------------------------------\n".as_ptr());
+    pub unsafe fn compute_special_rpo_numbering(&self) {
+        trace!(c"--- COMPUTING SPECIAL RPO ----------------------------------\n".p());
         // Compute the special reverse-post-order for basic blocks.
-        (*this).special_rpo = Zone::make_special_rpo_numberer((*this).zone, (*this).zone, (*this).schedule);
-        SpecialRPONumberer::compute_special_rpo((*this).special_rpo);
+        self.m().special_rpo = self.zone.make_special_rpo_numberer(self.zone, self.schedule);
+        self.special_rpo.compute_special_rpo();
     }
 
     /// Returns the common dominator of {b1} and {b2} if it can be found in
     /// {common_dominator_cache}, or nullptr otherwise.
     /// Not meant to be called directly, only from {get_common_dominator}.
-    pub unsafe fn get_common_dominator_if_cached(
-        this: *mut Self,
-        b1: *mut BasicBlock,
-        b2: *mut BasicBlock,
-    ) -> *mut BasicBlock {
-        let entry1 =
-            MapI32ZoneMap::find_mut(&raw mut (*this).common_dominator_cache.base, &BasicBlock::id(b1).to_int());
-        if eq(entry1, MapI32ZoneMap::end_mut(&raw mut (*this).common_dominator_cache.base)) {
-            return ptr::null_mut();
+    pub unsafe fn get_common_dominator_if_cached(&self, b1: Ptr<BasicBlock>, b2: Ptr<BasicBlock>) -> Ptr<BasicBlock> {
+        let entry1 = self.common_dominator_cache.find_mut(Ptr::to(&mut b1.id().to_int()));
+        if eq(entry1, self.common_dominator_cache.end_mut()) {
+            return Ptr::null();
         }
-        let entry2 = MapBasicBlock::find_mut(
-            (*__map_iterator::arrow(&raw const entry1)).second as *mut MapBasicBlock,
-            &BasicBlock::id(b2).to_int(),
-        );
-        if eq(entry2, MapBasicBlock::end_mut((*__map_iterator::arrow(&raw const entry1)).second as *mut MapBasicBlock))
-        {
-            return ptr::null_mut();
+        let entry2 = entry1.second.find_mut(Ptr::to(&mut b2.id().to_int()));
+        if eq(entry2, entry1.second.end_mut()) {
+            return Ptr::null();
         }
-        (*MapIteratorBasicBlock::arrow(&raw const entry2)).second
+        entry2.arrow().second
     }
 
     /// Uses {common_dominator_cache} to speed up repeated calls.
-    pub unsafe fn get_common_dominator(
-        this: *mut Self,
-        mut b1: *mut BasicBlock,
-        mut b2: *mut BasicBlock,
-    ) -> *mut BasicBlock {
+    pub unsafe fn get_common_dominator(&self, mut b1: Ptr<BasicBlock>, mut b2: Ptr<BasicBlock>) -> Ptr<BasicBlock> {
         // A very common fast case:
         if b1 == b2 {
             return b1;
@@ -1686,13 +1587,13 @@ impl Scheduler {
         // Try to find the common dominator by walking, if there is a chance of
         // finding it quickly.
         let cache_granularity: i32 = 63;
-        let depth_difference = BasicBlock::dominator_depth(b1).wrapping_sub(BasicBlock::dominator_depth(b2));
+        let depth_difference = b1.dominator_depth().wrapping_sub(b2.dominator_depth());
         if depth_difference > -cache_granularity && depth_difference < cache_granularity {
             for _ in 0..cache_granularity {
-                if BasicBlock::dominator_depth(b1) < BasicBlock::dominator_depth(b2) {
-                    b2 = BasicBlock::dominator(b2);
+                if b1.dominator_depth() < b2.dominator_depth() {
+                    b2 = b2.dominator();
                 } else {
-                    b1 = BasicBlock::dominator(b1);
+                    b1 = b1.dominator();
                 }
                 if b1 == b2 {
                     return b1;
@@ -1704,14 +1605,14 @@ impl Scheduler {
         // If it'd be a long walk, take the bus instead (i.e. use the cache).
         // To keep memory consumption low, there'll be a bus stop every 64 blocks.
         // First, walk to the nearest bus stop.
-        if BasicBlock::dominator_depth(b1) < BasicBlock::dominator_depth(b2) {
-            swap_mut(&raw mut b1, &raw mut b2);
+        if b1.dominator_depth() < b2.dominator_depth() {
+            swap_mut(b1.p(), b2.p());
         }
-        while (BasicBlock::dominator_depth(b1) & cache_granularity) != 0 {
-            if BasicBlock::dominator_depth(b1) > BasicBlock::dominator_depth(b2) {
-                b1 = BasicBlock::dominator(b1);
+        while (b1.dominator_depth() & cache_granularity) != 0 {
+            if b1.dominator_depth() > b2.dominator_depth() {
+                b1 = b1.dominator();
             } else {
-                b2 = BasicBlock::dominator(b2);
+                b2 = b2.dominator();
             }
             if b1 == b2 {
                 return b1;
@@ -1728,8 +1629,8 @@ impl Scheduler {
         // Next free slot in {new_cache_entries}.
         let mut new_cache_entries_cursor: i32 = 0;
         while b1 != b2 {
-            if (BasicBlock::dominator_depth(b1) & cache_granularity) == 0 {
-                let maybe_cache_hit = Self::get_common_dominator_if_cached(this, b1, b2);
+            if (b1.dominator_depth() & cache_granularity) == 0 {
+                let maybe_cache_hit = self.get_common_dominator_if_cached(b1, b2);
                 if !maybe_cache_hit.is_null() {
                     b2 = maybe_cache_hit;
                     b1 = b2;
@@ -1737,101 +1638,101 @@ impl Scheduler {
                 } else if new_cache_entries_cursor < max_new_cache_entries {
                     let v = new_cache_entries_cursor;
                     new_cache_entries_cursor += 1;
-                    *(new_cache_entries as *mut i32).offset(v as isize) = BasicBlock::id(b1).to_int();
+                    *new_cache_entries.cast::<i32>().offset(v as isize).m() = b1.id().to_int();
                     let v_2 = new_cache_entries_cursor;
                     new_cache_entries_cursor = v_2.wrapping_add(1);
-                    *(new_cache_entries as *mut i32).offset(v_2 as isize) = BasicBlock::id(b2).to_int();
+                    *new_cache_entries.cast::<i32>().offset(v_2 as isize).m() = b2.id().to_int();
                 }
             }
-            if BasicBlock::dominator_depth(b1) > BasicBlock::dominator_depth(b2) {
-                b1 = BasicBlock::dominator(b1);
+            if b1.dominator_depth() > b2.dominator_depth() {
+                b1 = b1.dominator();
             } else {
-                b2 = BasicBlock::dominator(b2);
+                b2 = b2.dominator();
             }
         }
         // Lastly, create new cache entries we noted down earlier.
         let result = b1;
         let mut i: i32 = 0;
         while i < new_cache_entries_cursor {
-            let id1 = *(new_cache_entries as *mut i32).offset(i as isize);
+            let id1 = *new_cache_entries.cast::<i32>().offset(i as isize);
             i += 1;
-            let id2 = *(new_cache_entries as *mut i32).offset(i as isize);
+            let id2 = *new_cache_entries.cast::<i32>().offset(i as isize);
             i = i.wrapping_add(1);
-            let entry = MapI32ZoneMap::find_mut(&raw mut (*this).common_dominator_cache.base, &raw const id1);
-            let mapping: *mut ZoneMap<i32, *mut BasicBlock>;
-            if eq(entry, MapI32ZoneMap::end_mut(&raw mut (*this).common_dominator_cache.base)) {
-                mapping = Zone::make_zone::<ZoneMap<i32, *mut BasicBlock>>((*this).zone, (*this).zone);
-                *MapI32ZoneMap::index_copy(&raw mut (*this).common_dominator_cache.base, &raw const id1) = mapping;
+            let entry = self.common_dominator_cache.find_mut(id1.p());
+            let mapping: Ptr<ZoneMap<i32, Ptr<BasicBlock>>>;
+            if eq(entry, self.common_dominator_cache.end_mut()) {
+                mapping = self.zone.make_zone_map::<i32, Ptr<BasicBlock>, less<i32>>(self.zone);
+                *self.common_dominator_cache.index_copy(id1.p()).m() = mapping;
             } else {
-                mapping = (*__map_iterator::arrow(&raw const entry)).second;
+                mapping = entry.second;
             }
             // If there was an existing entry, we would have found it earlier.
             // DCHECK_EQ(mapping->find(id2), mapping->end());
-            MapBasicBlock::insert_pair_3::<(), ()>(mapping as *mut MapBasicBlock, &mut pair::with_u1(id2, result));
+            mapping.insert_pair_2(Ptr::to(&mut pair::with_u1(id2, result)));
         }
         result
     }
 
-    pub unsafe fn propagate_immediate_dominators(mut block: *mut BasicBlock) {
+    pub unsafe fn propagate_immediate_dominators(mut block: Ptr<BasicBlock>) {
         // nop
         while !block.is_null() {
-            let mut pred = BasicBlockVector::begin_mut(BasicBlock::predecessors_mut(block));
-            let end = BasicBlockVector::end_mut(BasicBlock::predecessors_mut(block));
+            let mut pred = block.predecessors_mut().begin_mut();
+            let end = block.predecessors_mut().end_mut();
             rt::dcheck!(pred != end); // All blocks except start have predecessors.
             let mut dominator = *pred;
-            let mut deferred = BasicBlock::deferred(dominator);
+            let mut deferred = dominator.deferred();
             // For multiple predecessors, walk up the dominator tree until a common
             // dominator is found. Visitation order guarantees that all predecessors
             // except for backwards edges have been visited.
             // We use a one-element cache for previously-seen dominators. This gets
             // hit a lot for functions that have long chains of diamonds, and in
             // those cases turns quadratic into linear complexity.
-            let mut cache: *mut BasicBlock = ptr::null_mut();
+            let mut cache: Ptr<BasicBlock> = Ptr::null();
             pred = pred.add(1);
             while pred != end {
                 'next: {
                     // Don't examine backwards edges.
-                    if BasicBlock::dominator_depth(*pred) < 0 {
+                    if (*pred).dominator_depth() < 0 {
                         break 'next;
                     }
-                    if BasicBlock::dominator_depth(*pred) > 3
-                        && (BasicBlock::dominator(BasicBlock::dominator(*pred)) == cache
-                            || BasicBlock::dominator(BasicBlock::dominator(BasicBlock::dominator(*pred))) == cache)
+                    if (*pred).dominator_depth() > 3
+                        && ((*pred).dominator().dominator() == cache
+                            || (*pred).dominator().dominator().dominator() == cache)
                     {
                         // Nothing to do, the last iteration covered this case.
                         rt::dcheck!(dominator == BasicBlock::get_common_dominator(dominator, *pred));
                     } else {
                         dominator = BasicBlock::get_common_dominator(dominator, *pred);
                     }
-                    cache = BasicBlock::dominator(*pred);
-                    deferred = deferred & BasicBlock::deferred(*pred);
+                    cache = (*pred).dominator();
+                    deferred = deferred & (*pred).deferred();
                 }
                 pred = pred.add(1);
             }
-            BasicBlock::set_dominator(block, dominator);
-            BasicBlock::set_dominator_depth(block, BasicBlock::dominator_depth(dominator).wrapping_add(1));
-            BasicBlock::set_deferred(block, deferred | BasicBlock::deferred(block));
+            block.set_dominator(dominator);
+            block.set_dominator_depth(dominator.dominator_depth().wrapping_add(1));
+            block.set_deferred(deferred | block.deferred());
             trace!(
-                c"Block id:%d's idom is id:%d, depth = %d\n".as_ptr(),
-                BasicBlock::id(block).to_int(),
-                BasicBlock::id(dominator).to_int(),
-                BasicBlock::dominator_depth(block)
+                c"Block id:%d's idom is id:%d, depth = %d\n".p(),
+                block.id().to_int(),
+                dominator.id().to_int(),
+                block.dominator_depth()
             );
-            block = BasicBlock::rpo_next(block);
+            block = block.rpo_next();
         }
     }
 
     /// Computes the dominator tree on an existing schedule that has RPO computed.
-    pub unsafe fn generate_dominator_tree_with_schedule(schedule: *mut Schedule) {
+    pub unsafe fn generate_dominator_tree_with_schedule(schedule: Ptr<Schedule>) {
         // Seed start block to be the first dominator.
-        BasicBlock::set_dominator_depth(Schedule::start(schedule), 0);
+        schedule.start().set_dominator_depth(0);
         // Build the block dominator tree resulting from the above seed.
-        Self::propagate_immediate_dominators(BasicBlock::rpo_next(Schedule::start(schedule)));
+        Self::propagate_immediate_dominators(schedule.start().rpo_next());
     }
 
-    pub unsafe fn generate_dominator_tree(this: *mut Self) {
-        trace!(c"--- IMMEDIATE BLOCK DOMINATORS -----------------------------\n".as_ptr());
-        Self::generate_dominator_tree_with_schedule((*this).schedule);
+    pub unsafe fn generate_dominator_tree(&self) {
+        trace!(c"--- IMMEDIATE BLOCK DOMINATORS -----------------------------\n".p());
+        Self::generate_dominator_tree_with_schedule(self.schedule);
     }
 }
 
@@ -1841,116 +1742,105 @@ impl Scheduler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrepareUsesVisitor {
-    pub scheduler: *mut Scheduler,
-    pub schedule: *mut Schedule,
-    pub graph: *mut TFGraph,
+    pub scheduler: Ptr<Scheduler>,
+    pub schedule: Ptr<Schedule>,
+    pub graph: Ptr<TFGraph>,
     pub visited: BitVector,
-    pub stack: ZoneStack<*mut Node>,
+    pub stack: ZoneStack<Ptr<Node>>,
 }
 
 impl PrepareUsesVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneStack::destroy::<64, 64>(&raw mut (*this).stack); }
+    pub unsafe fn destroy(&self) { self.stack.destroy::<64, 64>(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, scheduler: *mut Scheduler, graph: *mut TFGraph, zone: *mut Zone) {
-        (*this).scheduler = scheduler;
-        (*this).schedule = (*scheduler).schedule;
-        (*this).graph = graph;
-        BitVector::construct_with_length(&raw mut (*this).visited, TFGraph::node_count((*this).graph) as i32, zone);
-        (*this).stack = ZoneStack::new(zone);
+    pub unsafe fn construct(&self, scheduler: Ptr<Scheduler>, graph: Ptr<TFGraph>, zone: Ptr<Zone>) {
+        self.m().scheduler = scheduler;
+        self.m().schedule = scheduler.schedule;
+        self.m().graph = graph;
+        self.visited.construct_with_length(self.graph.node_count() as i32, zone);
+        self.m().stack = ZoneStack::<Ptr<Node>>::new(zone);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        Self::initialize_placement(this, TFGraph::end((*this).graph));
-        while !stack::<*mut Node, NodeDeque>::empty(&raw const (*this).stack.base) {
-            let node = *stack::top_mut_2::<64>(&raw mut (*this).stack.base);
-            stack::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).stack.base);
-            Self::visit_inputs(this, node);
+    pub unsafe fn run(&self) {
+        self.initialize_placement(self.graph.end());
+        while !self.stack.empty() {
+            let node = *self.stack.top_mut();
+            self.stack.pop::<64>();
+            self.visit_inputs(node);
         }
     }
 
     #[inline]
-    pub unsafe fn initialize_placement(this: *mut Self, node: *mut Node) {
-        trace!(c"Pre #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
-        rt::dcheck!(!Self::visited(this, node));
-        if matches!(Scheduler::initialize_placement((*this).scheduler, node), SchedulerPlacement::Fixed) {
+    pub unsafe fn initialize_placement(&self, node: Ptr<Node>) {
+        trace!(c"Pre #%d:%s\n".p(), node.id(), node.op().mnemonic());
+        rt::dcheck!(!self.visited(node));
+        if matches!(self.scheduler.initialize_placement(node), SchedulerPlacement::Fixed) {
             // Fixed nodes are always roots for schedule late.
-            NodeVector::push_back_copy(&raw mut (*(*this).scheduler).schedule_root_nodes, &raw const node);
-            if !Schedule::is_scheduled((*this).schedule, node) {
+            self.scheduler.schedule_root_nodes.push_back_copy(node.p());
+            if !self.schedule.is_scheduled(node) {
                 // Make sure root nodes are scheduled in their respective blocks.
-                trace!(
-                    c"Scheduling fixed position node #%d:%s\n".as_ptr(),
-                    Node::id(node),
-                    Operator::mnemonic(Node::op(node))
-                );
-                let opcode = Node::opcode(node);
-                let block: *mut BasicBlock = if matches!(opcode, IrOpcodeValue::Parameter) {
-                    Schedule::start((*this).schedule)
+                trace!(c"Scheduling fixed position node #%d:%s\n".p(), node.id(), node.op().mnemonic());
+                let opcode = node.opcode();
+                let block: Ptr<BasicBlock> = if matches!(opcode, IrOpcodeValue::Parameter) {
+                    self.schedule.start()
                 } else {
-                    Schedule::block((*this).schedule, NodeProperties::get_control_input(node, 0))
+                    self.schedule.block(NodeProperties::get_control_input(node, 0))
                 };
                 rt::dcheck!(!block.is_null());
-                Schedule::add_node((*this).schedule, block, node);
+                self.schedule.add_node(block, node);
             }
         }
-        stack::<*mut Node, NodeDeque>::push_copy::<64>(&raw mut (*this).stack.base, &raw const node);
-        BitVector::add(&raw mut (*this).visited, Node::id(node) as i32);
+        self.stack.push_copy(node.p());
+        self.visited.add(node.id() as i32);
     }
 
     #[inline]
-    pub unsafe fn visit_inputs(this: *mut Self, node: *mut Node) {
-        rt::dcheck!(!matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Unknown));
-        let is_scheduled = Schedule::is_scheduled((*this).schedule, node);
-        let coupled_control_edge = Scheduler::get_coupled_control_edge((*this).scheduler, node);
-        let range = Node::input_edges(node);
-        let mut begin = InputEdges::begin(&raw const range);
-        let end = InputEdges::end(&raw const range);
+    pub unsafe fn visit_inputs(&self, node: Ptr<Node>) {
+        rt::dcheck!(!matches!(self.scheduler.get_placement(node), SchedulerPlacement::Unknown));
+        let is_scheduled = self.schedule.is_scheduled(node);
+        let coupled_control_edge = self.scheduler.get_coupled_control_edge(node);
+        let range = node.input_edges();
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
             let edge = begin.deref();
             let to = edge.to();
             rt::dcheck!(node == edge.from());
-            if !Self::visited(this, to) {
-                Self::initialize_placement(this, to);
+            if !self.visited(to) {
+                self.initialize_placement(to);
             }
             if V8_FLAGS.trace_turbo_scheduler.to_value() {
                 printf(
-                    c"PostEdge #%d:%s->#%d:%s\n".as_ptr(),
-                    rt::va!(
-                        Node::id(node),
-                        Operator::mnemonic(Node::op(node)),
-                        Node::id(to),
-                        Operator::mnemonic(Node::op(to))
-                    ),
+                    c"PostEdge #%d:%s->#%d:%s\n".p(),
+                    rt::va!(node.id(), node.op().mnemonic(), to.id(), to.op().mnemonic()),
                 );
             }
-            rt::dcheck!(!matches!(Scheduler::get_placement((*this).scheduler, to), SchedulerPlacement::Unknown));
-            if !is_scheduled && ne_i32(&edge.index(), &raw const coupled_control_edge) {
-                Scheduler::increment_unscheduled_use_count((*this).scheduler, to, node);
+            rt::dcheck!(!matches!(self.scheduler.get_placement(to), SchedulerPlacement::Unknown));
+            if !is_scheduled && ne_i32(Ptr::to(&mut edge.index()), coupled_control_edge.p()) {
+                self.scheduler.increment_unscheduled_use_count(to, node);
             }
-            InputEdgesIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn visited(this: *mut Self, node: *mut Node) -> bool {
-        BitVector::contains(&raw const (*this).visited, Node::id(node) as i32)
-    }
+    pub unsafe fn visited(&self, node: Ptr<Node>) -> bool { self.visited.contains(node.id() as i32) }
 }
 
 impl rt::Destroy for PrepareUsesVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PrepareUsesVisitor) { PrepareUsesVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut PrepareUsesVisitor) { PrepareUsesVisitor::destroy(&*this) }
 }
 
 impl Scheduler {
-    pub unsafe fn prepare_uses(this: *mut Self) {
-        trace!(c"--- PREPARE USES -------------------------------------------\n".as_ptr());
+    pub unsafe fn prepare_uses(&self) {
+        trace!(c"--- PREPARE USES -------------------------------------------\n".p());
         // Count the uses of every node, which is used to ensure that all of a
         // node's uses are scheduled before the node itself.
-        rt::object!(prepare_uses = PrepareUsesVisitor::construct(this, (*this).graph, (*this).zone));
-        PrepareUsesVisitor::run(prepare_uses);
+        rt::object!(prepare_uses = PrepareUsesVisitor::construct(self.p(), self.graph, self.zone));
+        prepare_uses.run();
     }
 }
 
@@ -1960,68 +1850,68 @@ impl Scheduler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScheduleEarlyNodeVisitor {
-    pub scheduler: *mut Scheduler,
-    pub schedule: *mut Schedule,
-    pub queue: ZoneQueue<*mut Node>,
+    pub scheduler: Ptr<Scheduler>,
+    pub schedule: Ptr<Schedule>,
+    pub queue: ZoneQueue<Ptr<Node>>,
 }
 
 impl ScheduleEarlyNodeVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneQueue::destroy::<64, 64>(&raw mut (*this).queue); }
+    pub unsafe fn destroy(&self) { self.queue.destroy::<64, 64>(); }
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, scheduler: *mut Scheduler) -> Self {
-        Self { scheduler, schedule: (*scheduler).schedule, queue: ZoneQueue::new(zone) }
+    pub unsafe fn new(zone: Ptr<Zone>, scheduler: Ptr<Scheduler>) -> Self {
+        Self { scheduler, schedule: scheduler.schedule, queue: ZoneQueue::new(zone) }
     }
 
     /// Run the schedule early algorithm on a set of fixed root nodes.
     #[inline]
-    pub unsafe fn run(this: *mut Self, roots: *mut NodeVector) {
-        for root in rt::values(NodeVector::begin_mut(roots), NodeVector::end_mut(roots)) {
-            queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).queue.base, &raw const root);
+    pub unsafe fn run(&self, roots: Ptr<NodeVector>) {
+        for root in rt::values(roots.begin_mut(), roots.end_mut()) {
+            self.queue.push_copy(root.p());
         }
-        while !queue::<*mut Node, NodeDeque>::empty(&raw const (*this).queue.base) {
-            TickCounter::tick_and_maybe_enter_safepoint((*(*this).scheduler).tick_counter);
-            Self::visit_node(this, *queue::<*mut Node, NodeDeque>::front(&raw mut (*this).queue.base));
-            queue::<*mut Node, NodeDeque>::pop::<64>(&raw mut (*this).queue.base);
+        while !self.queue.empty() {
+            self.scheduler.tick_counter.tick_and_maybe_enter_safepoint();
+            self.visit_node(*self.queue.front());
+            self.queue.pop();
         }
     }
 
     /// Visits one node from the queue and propagates its current schedule early
     /// position to all uses. This in turn might push more nodes onto the queue.
     #[inline]
-    pub unsafe fn visit_node(this: *mut Self, node: *mut Node) {
-        let data = Scheduler::get_data((*this).scheduler, node);
+    pub unsafe fn visit_node(&self, node: Ptr<Node>) {
+        let data = self.scheduler.get_data(node);
         // Fixed nodes already know their schedule early position.
-        if matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Fixed) {
-            (*data).minimum_block = Schedule::block((*this).schedule, node);
+        if matches!(self.scheduler.get_placement(node), SchedulerPlacement::Fixed) {
+            data.m().minimum_block = self.schedule.block(node);
             if V8_FLAGS.trace_turbo_scheduler.to_value() {
                 printf(
-                    c"Fixing #%d:%s minimum_block = id:%d, dominator_depth = %d\n".as_ptr(),
+                    c"Fixing #%d:%s minimum_block = id:%d, dominator_depth = %d\n".p(),
                     rt::va!(
-                        Node::id(node),
-                        Operator::mnemonic(Node::op(node)),
-                        BasicBlock::id((*data).minimum_block).to_int(),
-                        BasicBlock::dominator_depth((*data).minimum_block)
+                        node.id(),
+                        node.op().mnemonic(),
+                        data.minimum_block.id().to_int(),
+                        data.minimum_block.dominator_depth()
                     ),
                 );
             }
         }
         // No need to propagate unconstrained schedule early positions.
-        if (*data).minimum_block == Schedule::start((*this).schedule) {
+        if data.minimum_block == self.schedule.start() {
             return;
         }
         // Propagate schedule early position.
-        rt::dcheck!(!(*data).minimum_block.is_null());
-        let range = Node::uses(node);
-        let mut begin = range.begin();
+        rt::dcheck!(!data.minimum_block.is_null());
+        let range = node.uses();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             let use_ = begin.deref();
-            if Scheduler::is_live((*this).scheduler, use_) {
-                Self::propagate_minimum_position_to_node(this, (*data).minimum_block, use_);
+            if self.scheduler.is_live(use_) {
+                self.propagate_minimum_position_to_node(data.minimum_block, use_);
             }
-            UsesConstIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
@@ -2029,32 +1919,32 @@ impl ScheduleEarlyNodeVisitor {
     /// has the net effect of computing the minimum dominator block of {node} that
     /// still post-dominates all inputs to {node} when the queue is processed.
     #[inline]
-    pub unsafe fn propagate_minimum_position_to_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        let data = Scheduler::get_data((*this).scheduler, node);
+    pub unsafe fn propagate_minimum_position_to_node(&self, block: Ptr<BasicBlock>, node: Ptr<Node>) {
+        let data = self.scheduler.get_data(node);
         // No need to propagate to fixed node, it's guaranteed to be a root.
-        if matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Fixed) {
+        if matches!(self.scheduler.get_placement(node), SchedulerPlacement::Fixed) {
             return;
         }
         // Coupled nodes influence schedule early position of their control.
-        if matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Coupled) {
+        if matches!(self.scheduler.get_placement(node), SchedulerPlacement::Coupled) {
             let control = NodeProperties::get_control_input(node, 0);
-            Self::propagate_minimum_position_to_node(this, block, control);
+            self.propagate_minimum_position_to_node(block, control);
         }
         // Propagate new position if it is deeper down the dominator tree than the
         // current. Note that all inputs need to have minimum block position inside
         // the dominator chain of {node}'s minimum block position.
         // DCHECK(InsideSameDominatorChain(block, data->minimum_block));
-        if BasicBlock::dominator_depth(block) > BasicBlock::dominator_depth((*data).minimum_block) {
-            (*data).minimum_block = block;
-            queue::<*mut Node, NodeDeque>::push_copy(&raw mut (*this).queue.base, &raw const node);
+        if block.dominator_depth() > data.minimum_block.dominator_depth() {
+            data.m().minimum_block = block;
+            self.queue.push_copy(node.p());
             if V8_FLAGS.trace_turbo_scheduler.to_value() {
                 printf(
-                    c"Propagating #%d:%s minimum_block = id:%d, dominator_depth = %d\n".as_ptr(),
+                    c"Propagating #%d:%s minimum_block = id:%d, dominator_depth = %d\n".p(),
                     rt::va!(
-                        Node::id(node),
-                        Operator::mnemonic(Node::op(node)),
-                        BasicBlock::id((*data).minimum_block).to_int(),
-                        BasicBlock::dominator_depth((*data).minimum_block)
+                        node.id(),
+                        node.op().mnemonic(),
+                        data.minimum_block.id().to_int(),
+                        data.minimum_block.dominator_depth()
                     ),
                 );
             }
@@ -2064,33 +1954,30 @@ impl ScheduleEarlyNodeVisitor {
 
 impl rt::Destroy for ScheduleEarlyNodeVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScheduleEarlyNodeVisitor) { ScheduleEarlyNodeVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut ScheduleEarlyNodeVisitor) { ScheduleEarlyNodeVisitor::destroy(&*this) }
 }
 
 impl Scheduler {
-    pub unsafe fn schedule_early(this: *mut Self) {
-        if !SpecialRPONumberer::has_loop_blocks((*this).special_rpo) {
-            trace!(c"--- NO LOOPS SO SKIPPING SCHEDULE EARLY --------------------\n".as_ptr());
+    pub unsafe fn schedule_early(&self) {
+        if !self.special_rpo.has_loop_blocks() {
+            trace!(c"--- NO LOOPS SO SKIPPING SCHEDULE EARLY --------------------\n".p());
             return;
         }
-        trace!(c"--- SCHEDULE EARLY -----------------------------------------\n".as_ptr());
+        trace!(c"--- SCHEDULE EARLY -----------------------------------------\n".p());
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
-            trace!(c"roots: ".as_ptr());
-            for node in rt::values(
-                NodeVector::begin_mut(&raw mut (*this).schedule_root_nodes),
-                NodeVector::end_mut(&raw mut (*this).schedule_root_nodes),
-            ) {
-                trace!(c"#%d:%s ".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
+            trace!(c"roots: ".p());
+            for node in rt::values(self.schedule_root_nodes.begin_mut(), self.schedule_root_nodes.end_mut()) {
+                trace!(c"#%d:%s ".p(), node.id(), node.op().mnemonic());
             }
-            trace!(c"\n".as_ptr());
+            trace!(c"\n".p());
         }
         // Compute the minimum block for each node thereby determining the earliest
         // position each node could be placed within a valid schedule.
         rt::scoped!(
             ScheduleEarlyNodeVisitor,
-            schedule_early_visitor = ScheduleEarlyNodeVisitor::new((*this).zone, this)
+            schedule_early_visitor = ScheduleEarlyNodeVisitor::new(self.zone, self.p())
         );
-        ScheduleEarlyNodeVisitor::run(&raw mut schedule_early_visitor, &raw mut (*this).schedule_root_nodes);
+        schedule_early_visitor.run(self.schedule_root_nodes.p());
     }
 }
 
@@ -2100,63 +1987,63 @@ impl Scheduler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScheduleLateNodeVisitor {
-    pub zone: *mut Zone,
-    pub scheduler: *mut Scheduler,
-    pub schedule: *mut Schedule,
+    pub zone: Ptr<Zone>,
+    pub scheduler: Ptr<Scheduler>,
+    pub schedule: Ptr<Schedule>,
     pub marked: BitVector,
-    pub marking_queue: ZoneDeque<*mut BasicBlock>,
+    pub marking_queue: ZoneDeque<Ptr<BasicBlock>>,
 }
 
 impl ScheduleLateNodeVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneDeque::destroy::<64, 64>(&raw mut (*this).marking_queue); }
+    pub unsafe fn destroy(&self) { self.marking_queue.destroy::<64, 64>(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, scheduler: *mut Scheduler) {
-        (*this).zone = zone;
-        (*this).scheduler = scheduler;
-        (*this).schedule = (*(*this).scheduler).schedule;
-        BitVector::construct(&raw mut (*this).marked);
-        (*this).marking_queue = ZoneDeque::new((*scheduler).zone);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, scheduler: Ptr<Scheduler>) {
+        self.m().zone = zone;
+        self.m().scheduler = scheduler;
+        self.m().schedule = self.scheduler.schedule;
+        self.marked.construct();
+        self.m().marking_queue = ZoneDeque::<Ptr<BasicBlock>>::new(scheduler.zone);
     }
 
     /// Run the schedule late algorithm on a set of fixed root nodes.
     #[inline]
-    pub unsafe fn run(this: *mut Self, roots: *mut NodeVector) {
-        for root in rt::values(NodeVector::begin_mut(roots), NodeVector::end_mut(roots)) {
-            Self::process_queue(this, root);
+    pub unsafe fn run(&self, roots: Ptr<NodeVector>) {
+        for root in rt::values(roots.begin_mut(), roots.end_mut()) {
+            self.process_queue(root);
         }
     }
 
     #[inline]
-    pub unsafe fn process_queue(this: *mut Self, root: *mut Node) {
-        let queue = &raw mut (*(*this).scheduler).schedule_queue;
-        let range = Node::inputs(root);
-        let mut begin = range.begin();
+    pub unsafe fn process_queue(&self, root: Ptr<Node>) {
+        let queue = self.scheduler.schedule_queue.p();
+        let range = root.inputs();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             'next: {
                 let mut node = begin.deref();
                 // Don't schedule coupled nodes on their own.
-                if matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Coupled) {
+                if matches!(self.scheduler.get_placement(node), SchedulerPlacement::Coupled) {
                     node = NodeProperties::get_control_input(node, 0);
                 }
                 // Test schedulability condition by looking at unscheduled use count.
-                if (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count != 0 {
+                if self.scheduler.get_data(node).unscheduled_count != 0 {
                     break 'next;
                 }
-                queue::<*mut Node, NodeDeque>::push_copy(queue as *mut queue<*mut Node, NodeDeque>, &raw const node);
+                queue.push_copy(node.p());
                 loop {
-                    TickCounter::tick_and_maybe_enter_safepoint((*(*this).scheduler).tick_counter);
-                    let n = *queue::<*mut Node, NodeDeque>::front(queue as *mut queue<*mut Node, NodeDeque>);
-                    queue::<*mut Node, NodeDeque>::pop::<64>(queue as *mut queue<*mut Node, NodeDeque>);
-                    Self::visit_node(this, n);
-                    if queue::<*mut Node, NodeDeque>::empty(queue as *const queue<*mut Node, NodeDeque>) {
+                    self.scheduler.tick_counter.tick_and_maybe_enter_safepoint();
+                    let n = *queue.front();
+                    queue.pop();
+                    self.visit_node(n);
+                    if queue.empty() {
                         break;
                     }
                 }
             }
-            InputsConstIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
@@ -2164,185 +2051,173 @@ impl ScheduleLateNodeVisitor {
     /// schedule late position. Also hoists nodes out of loops to find a more
     /// optimal scheduling position.
     #[inline]
-    pub unsafe fn visit_node(this: *mut Self, node: *mut Node) {
-        rt::dcheck!(0 == (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count);
+    pub unsafe fn visit_node(&self, node: Ptr<Node>) {
+        rt::dcheck!(0 == self.scheduler.get_data(node).unscheduled_count);
         // Don't schedule nodes that are already scheduled.
-        if Schedule::is_scheduled((*this).schedule, node) {
+        if self.schedule.is_scheduled(node) {
             return;
         }
-        rt::dcheck!(matches!(Scheduler::get_placement((*this).scheduler, node), SchedulerPlacement::Schedulable));
+        rt::dcheck!(matches!(self.scheduler.get_placement(node), SchedulerPlacement::Schedulable));
         // Determine the dominating block for all of the uses of this node. It is
         // the latest block that this node can be scheduled in.
-        trace!(c"Scheduling #%d:%s\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
-        let mut block = Self::get_common_dominator_of_uses(this, node);
+        trace!(c"Scheduling #%d:%s\n".p(), node.id(), node.op().mnemonic());
+        let mut block = self.get_common_dominator_of_uses(node);
         rt::dcheck!(!block.is_null());
         // The schedule early block dominates the schedule late block.
-        let min_block = (*Scheduler::get_data((*this).scheduler, node)).minimum_block;
+        let min_block = self.scheduler.get_data(node).minimum_block;
         rt::dcheck!(min_block == BasicBlock::get_common_dominator(block, min_block));
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
             printf(
-                c"Schedule late of #%d:%s is id:%d at loop depth %d, minimum = id:%d\n".as_ptr(),
+                c"Schedule late of #%d:%s is id:%d at loop depth %d, minimum = id:%d\n".p(),
                 rt::va!(
-                    Node::id(node),
-                    Operator::mnemonic(Node::op(node)),
-                    BasicBlock::id(block).to_int(),
-                    BasicBlock::loop_depth(block),
-                    BasicBlock::id(min_block).to_int()
+                    node.id(),
+                    node.op().mnemonic(),
+                    block.id().to_int(),
+                    block.loop_depth(),
+                    min_block.id().to_int()
                 ),
             );
         }
         // Hoist nodes out of loops if possible. Nodes can be hoisted iteratively
         // into enclosing loop pre-headers until they would precede their schedule
         // early position.
-        let mut hoist_block = Self::get_hoist_block(this, block);
-        if !hoist_block.is_null() && BasicBlock::dominator_depth(hoist_block) >= BasicBlock::dominator_depth(min_block)
-        {
-            rt::dcheck!(SpecialRPONumberer::has_loop_blocks((*(*this).scheduler).special_rpo));
+        let mut hoist_block = self.get_hoist_block(block);
+        if !hoist_block.is_null() && hoist_block.dominator_depth() >= min_block.dominator_depth() {
+            rt::dcheck!(self.scheduler.special_rpo.has_loop_blocks());
             loop {
                 trace!(
-                    c"  hoisting #%d:%s to block id:%d\n".as_ptr(),
-                    Node::id(node),
-                    Operator::mnemonic(Node::op(node)),
-                    BasicBlock::id(hoist_block).to_int()
+                    c"  hoisting #%d:%s to block id:%d\n".p(),
+                    node.id(),
+                    node.op().mnemonic(),
+                    hoist_block.id().to_int()
                 );
-                rt::dcheck!(BasicBlock::loop_depth(hoist_block) < BasicBlock::loop_depth(block));
+                rt::dcheck!(hoist_block.loop_depth() < block.loop_depth());
                 block = hoist_block;
-                hoist_block = Self::get_hoist_block(this, hoist_block);
-                if !(!hoist_block.is_null()
-                    && BasicBlock::dominator_depth(hoist_block) >= BasicBlock::dominator_depth(min_block))
-                {
+                hoist_block = self.get_hoist_block(hoist_block);
+                if !(!hoist_block.is_null() && hoist_block.dominator_depth() >= min_block.dominator_depth()) {
                     break;
                 }
             }
-        } else if bitand_4((*(*this).scheduler).flags, SchedulerFlag::SplitNodes).to_mask_type() != 0 {
+        } else if bitand_4(self.scheduler.flags, SchedulerFlag::SplitNodes).to_mask_type() != 0 {
             // Split the {node} if beneficial and return the new {block} for it.
-            block = Self::split_node(this, block, node);
+            block = self.split_node(block, node);
         }
         // Schedule the node or a floating control structure.
-        if IrOpcode::is_merge_opcode(Node::opcode(node)) {
-            Self::schedule_floating_control(this, block, node);
-        } else if matches!(Node::opcode(node), IrOpcodeValue::FinishRegion) {
-            Self::schedule_region(this, block, node);
+        if IrOpcode::is_merge_opcode(node.opcode()) {
+            self.schedule_floating_control(block, node);
+        } else if matches!(node.opcode(), IrOpcodeValue::FinishRegion) {
+            self.schedule_region(block, node);
         } else {
-            Self::schedule_node(this, block, node);
+            self.schedule_node(block, node);
         }
     }
 
     #[inline]
-    pub unsafe fn is_marked(this: *const Self, block: *mut BasicBlock) -> bool {
-        BitVector::contains(&raw const (*this).marked, BasicBlock::id(block).to_int())
-    }
+    pub unsafe fn is_marked(&self, block: Ptr<BasicBlock>) -> bool { self.marked.contains(block.id().to_int()) }
 
     #[inline]
-    pub unsafe fn mark(this: *mut Self, block: *mut BasicBlock) {
-        BitVector::add(&raw mut (*this).marked, BasicBlock::id(block).to_int());
-    }
+    pub unsafe fn mark(&self, block: Ptr<BasicBlock>) { self.marked.add(block.id().to_int()); }
 
     /// Mark {block} and push its non-marked predecessor on the marking queue.
     #[inline]
-    pub unsafe fn mark_block(this: *mut Self, block: *mut BasicBlock) {
-        Self::mark(this, block);
-        let range = BasicBlock::predecessors_mut(block);
-        for pred_block in rt::values(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
-            if Self::is_marked(this, pred_block) {
+    pub unsafe fn mark_block(&self, block: Ptr<BasicBlock>) {
+        self.mark(block);
+        let range = block.predecessors_mut();
+        for pred_block in rt::values(range.begin_mut(), range.end_mut()) {
+            if self.is_marked(pred_block) {
                 continue;
             }
-            DequeRecyclingZoneAllocator::push_back_copy::<64>(
-                &raw mut (*this).marking_queue.base,
-                &raw const pred_block,
-            );
+            self.marking_queue.push_back_copy::<64>(pred_block.p());
         }
     }
 
     #[inline]
-    pub unsafe fn split_node(this: *mut Self, mut block: *mut BasicBlock, node: *mut Node) -> *mut BasicBlock {
+    pub unsafe fn split_node(&self, mut block: Ptr<BasicBlock>, node: Ptr<Node>) -> Ptr<BasicBlock> {
         // For now, we limit splitting to pure nodes.
-        if !Operator::has_property(Node::op(node), OperatorProperty::Pure) {
+        if !node.op().has_property(OperatorProperty::Pure) {
             return block;
         }
         // TODO(titzer): fix the special case of splitting of projections.
-        if matches!(Node::opcode(node), IrOpcodeValue::Projection) {
+        if matches!(node.opcode(), IrOpcodeValue::Projection) {
             return block;
         }
         // The {block} is common dominator of all uses of {node}, so we cannot
         // split anything unless the {block} has at least two successors.
-        rt::dcheck!(block == Self::get_common_dominator_of_uses(this, node));
-        if BasicBlock::successor_count(block) < 2 {
+        rt::dcheck!(block == self.get_common_dominator_of_uses(node));
+        if block.successor_count() < 2 {
             return block;
         }
         // Clear marking bits.
         // DCHECK(marking_queue.empty());
-        BitVector::clear(&raw mut (*this).marked);
-        let new_size = Schedule::basic_block_count((*this).schedule).wrapping_add(1) as i32;
-        if BitVector::length(&raw const (*this).marked) < new_size {
-            BitVector::resize(&raw mut (*this).marked, new_size, (*(*this).scheduler).zone);
+        self.marked.clear();
+        let new_size = self.schedule.basic_block_count().wrapping_add(1) as i32;
+        if self.marked.length() < new_size {
+            self.marked.resize(new_size, self.scheduler.zone);
         }
         // Check if the {node} has uses in {block}.
-        let range = Node::use_edges(node);
-        let mut begin = range.begin();
+        let range = node.use_edges();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             'next: {
-                let mut edge = begin.deref();
-                if !Scheduler::is_live((*this).scheduler, edge.from()) {
+                let edge = begin.deref();
+                if !self.scheduler.is_live(edge.from()) {
                     break 'next;
                 }
-                let mut use_block = Self::get_block_for_use(this, edge);
-                if use_block.is_null() || Self::is_marked(this, use_block) {
+                let mut use_block = self.get_block_for_use(edge);
+                if use_block.is_null() || self.is_marked(use_block) {
                     break 'next;
                 }
                 if use_block == block {
                     trace!(
-                        c"  not splitting #%d:%s, it is used in id:%d\n".as_ptr(),
-                        Node::id(node),
-                        Operator::mnemonic(Node::op(node)),
-                        BasicBlock::id(block).to_int()
+                        c"  not splitting #%d:%s, it is used in id:%d\n".p(),
+                        node.id(),
+                        node.op().mnemonic(),
+                        block.id().to_int()
                     );
-                    DequeRecyclingZoneAllocator::clear::<64, 64>(&raw mut (*this).marking_queue.base);
+                    self.marking_queue.clear::<64, 64>();
                     return block;
                 }
-                Self::mark_block(this, use_block);
+                self.mark_block(use_block);
             }
-            UseEdgesIterator::inc(&raw mut begin);
+            begin.inc();
         }
         // Compute transitive marking closure; a block is marked if all its
         // successors are marked.
         loop {
             'next: {
-                let top_block = *DequeRecyclingZoneAllocator::front::<64>(&raw mut (*this).marking_queue.base);
-                DequeRecyclingZoneAllocator::pop_front::<64>(&raw mut (*this).marking_queue.base);
-                if Self::is_marked(this, top_block) {
+                let top_block = *self.marking_queue.front::<64>();
+                self.marking_queue.pop_front::<64>();
+                if self.is_marked(top_block) {
                     break 'next;
                 }
                 let mut marked = true;
-                if BasicBlock::loop_depth(top_block) == BasicBlock::loop_depth(block) {
-                    let range_2 = BasicBlock::successors_mut(top_block);
-                    for successor in
-                        rt::values(BasicBlockVector::begin_mut(range_2), BasicBlockVector::end_mut(range_2))
-                    {
-                        if !Self::is_marked(this, successor) {
+                if top_block.loop_depth() == block.loop_depth() {
+                    let range_2 = top_block.successors_mut();
+                    for successor in rt::values(range_2.begin_mut(), range_2.end_mut()) {
+                        if !self.is_marked(successor) {
                             marked = false;
                             break;
                         }
                     }
                 }
                 if marked {
-                    Self::mark_block(this, top_block);
+                    self.mark_block(top_block);
                 }
             }
-            if DequeRecyclingZoneAllocator::empty(&raw const (*this).marking_queue.base) {
+            if self.marking_queue.empty() {
                 break;
             }
         }
         // If the (common dominator) {block} is marked, we know that all paths from
         // {block} to the end contain at least one use of {node}, and hence there's
         // no point in splitting the {node} in this case.
-        if Self::is_marked(this, block) {
+        if self.is_marked(block) {
             trace!(
-                c"  not splitting #%d:%s, its common dominator id:%d is perfect\n".as_ptr(),
-                Node::id(node),
-                Operator::mnemonic(Node::op(node)),
-                BasicBlock::id(block).to_int()
+                c"  not splitting #%d:%s, its common dominator id:%d is perfect\n".p(),
+                node.id(),
+                node.op().mnemonic(),
+                block.id().to_int()
             );
             return block;
         }
@@ -2351,296 +2226,261 @@ impl ScheduleLateNodeVisitor {
         // copy of the {node} with the exception of the first partition, which get's
         // the {node} itself.
         rt::object!(
-            dominators =
-                ZoneMap::<*mut BasicBlock, *mut Node, less<*mut BasicBlock>>::construct((*(*this).scheduler).zone)
+            dominators = ZoneMap::<Ptr<BasicBlock>, Ptr<Node>, less<Ptr<BasicBlock>>>::construct(self.scheduler.zone)
         );
-        let range_2 = Node::use_edges(node);
-        let mut begin_2 = range_2.begin();
+        let range_2 = node.use_edges();
+        let begin_2 = range_2.begin();
         let end_2 = range_2.end();
         while begin_2.ne(end_2) {
             'next: {
-                let mut edge = begin_2.deref();
-                if !Scheduler::is_live((*this).scheduler, edge.from()) {
+                let edge = begin_2.deref();
+                if !self.scheduler.is_live(edge.from()) {
                     break 'next;
                 }
-                let mut use_block = Self::get_block_for_use(this, edge);
+                let mut use_block = self.get_block_for_use(edge);
                 if use_block.is_null() {
                     break 'next;
                 }
-                while Self::is_marked(this, BasicBlock::dominator(use_block)) {
-                    use_block = BasicBlock::dominator(use_block);
+                while self.is_marked(use_block.dominator()) {
+                    use_block = use_block.dominator();
                 }
-                let use_node =
-                    MapNodeBasicBlock::index_copy(dominators as *mut MapNodeBasicBlock, &raw const use_block);
+                let use_node = dominators.index_copy(use_block.p());
                 if (*use_node).is_null() {
-                    if MapNodeBasicBlock::size(dominators as *const MapNodeBasicBlock) == 1 {
+                    if dominators.size() == 1 {
                         // Place the {node} at {use_block}.
                         block = use_block;
-                        *use_node = node;
+                        *use_node.m() = node;
                         trace!(
-                            c"  pushing #%d:%s down to id:%d\n".as_ptr(),
-                            Node::id(node),
-                            Operator::mnemonic(Node::op(node)),
-                            BasicBlock::id(block).to_int()
+                            c"  pushing #%d:%s down to id:%d\n".p(),
+                            node.id(),
+                            node.op().mnemonic(),
+                            block.id().to_int()
                         );
                     } else {
                         // Place a copy of {node} at {use_block}.
-                        *use_node = Self::clone_node(this, node);
+                        *use_node.m() = self.clone_node(node);
                         trace!(
-                            c"  cloning #%d:%s for id:%d\n".as_ptr(),
-                            Node::id(*use_node),
-                            Operator::mnemonic(Node::op(*use_node)),
-                            BasicBlock::id(use_block).to_int()
+                            c"  cloning #%d:%s for id:%d\n".p(),
+                            (*use_node).id(),
+                            (*use_node).op().mnemonic(),
+                            use_block.id().to_int()
                         );
-                        queue::<*mut Node, NodeDeque>::push_copy(
-                            &raw mut (*(*this).scheduler).schedule_queue.base,
-                            use_node,
-                        );
+                        self.scheduler.schedule_queue.push_copy(use_node);
                     }
                 }
-                Edge::update_to(&raw mut edge, *use_node);
+                edge.update_to(*use_node);
             }
-            UseEdgesIterator::inc(&raw mut begin_2);
+            begin_2.inc();
         }
         block
     }
 
     #[inline]
-    pub unsafe fn get_hoist_block(this: *mut Self, block: *mut BasicBlock) -> *mut BasicBlock {
-        if !SpecialRPONumberer::has_loop_blocks((*(*this).scheduler).special_rpo) {
-            return ptr::null_mut();
+    pub unsafe fn get_hoist_block(&self, block: Ptr<BasicBlock>) -> Ptr<BasicBlock> {
+        if !self.scheduler.special_rpo.has_loop_blocks() {
+            return Ptr::null();
         }
-        if BasicBlock::is_loop_header(block) {
-            return BasicBlock::dominator(block);
+        if block.is_loop_header() {
+            return block.dominator();
         }
         // We have to check to make sure that the {block} dominates all
         // of the outgoing blocks.  If it doesn't, then there is a path
         // out of the loop which does not execute this {block}, so we
         // can't hoist operations from this {block} out of the loop, as
         // that would introduce additional computations.
-        let header_block = BasicBlock::loop_header(block);
+        let header_block = block.loop_header();
         if !header_block.is_null() {
-            let range = SpecialRPONumberer::get_outgoing_blocks((*(*this).scheduler).special_rpo, header_block);
-            for outgoing_block in rt::values(BasicBlockVector::begin(range), BasicBlockVector::end(range)) {
-                if Scheduler::get_common_dominator((*this).scheduler, block, outgoing_block) != block {
-                    return ptr::null_mut();
+            let range = self.scheduler.special_rpo.get_outgoing_blocks(header_block);
+            for outgoing_block in rt::values(range.begin(), range.end()) {
+                if self.scheduler.get_common_dominator(block, outgoing_block) != block {
+                    return Ptr::null();
                 }
             }
-            return BasicBlock::dominator(header_block);
+            return header_block.dominator();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
     #[inline]
-    pub unsafe fn get_common_dominator_of_uses(this: *mut Self, node: *mut Node) -> *mut BasicBlock {
-        let mut block: *mut BasicBlock = ptr::null_mut();
-        let range = Node::use_edges(node);
-        let mut begin = range.begin();
+    pub unsafe fn get_common_dominator_of_uses(&self, node: Ptr<Node>) -> Ptr<BasicBlock> {
+        let mut block: Ptr<BasicBlock> = Ptr::null();
+        let range = node.use_edges();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             'next: {
                 let edge = begin.deref();
-                if !Scheduler::is_live((*this).scheduler, edge.from()) {
+                if !self.scheduler.is_live(edge.from()) {
                     break 'next;
                 }
-                let use_block = Self::get_block_for_use(this, edge);
+                let use_block = self.get_block_for_use(edge);
                 block = if block.is_null() {
                     use_block
                 } else if use_block.is_null() {
                     block
                 } else {
-                    Scheduler::get_common_dominator((*this).scheduler, block, use_block)
+                    self.scheduler.get_common_dominator(block, use_block)
                 };
             }
-            UseEdgesIterator::inc(&raw mut begin);
+            begin.inc();
         }
         block
     }
 
     #[inline]
-    pub unsafe fn find_predecessor_block(this: *mut Self, node: *mut Node) -> *mut BasicBlock {
-        CFGBuilder::find_predecessor_block((*(*this).scheduler).control_flow_builder, node)
+    pub unsafe fn find_predecessor_block(&self, node: Ptr<Node>) -> Ptr<BasicBlock> {
+        self.scheduler.control_flow_builder.find_predecessor_block(node)
     }
 
     #[inline]
-    pub unsafe fn get_block_for_use(this: *mut Self, edge: Edge) -> *mut BasicBlock {
+    pub unsafe fn get_block_for_use(&self, edge: Edge) -> Ptr<BasicBlock> {
         // TODO(titzer): ignore uses from dead nodes (not visited in prepare_uses()).
         // Dead uses only occur if the graph is not trimmed before scheduling.
         let use_ = edge.from();
-        if IrOpcode::is_phi_opcode(Node::opcode(use_)) {
+        if IrOpcode::is_phi_opcode(use_.opcode()) {
             // If the use is from a coupled (i.e. floating) phi, compute the common
             // dominator of its uses. This will not recurse more than one level.
-            if matches!(Scheduler::get_placement((*this).scheduler, use_), SchedulerPlacement::Coupled) {
-                trace!(
-                    c"  inspecting uses of coupled #%d:%s\n".as_ptr(),
-                    Node::id(use_),
-                    Operator::mnemonic(Node::op(use_))
-                );
+            if matches!(self.scheduler.get_placement(use_), SchedulerPlacement::Coupled) {
+                trace!(c"  inspecting uses of coupled #%d:%s\n".p(), use_.id(), use_.op().mnemonic());
                 // TODO(titzer): reenable once above TODO is addressed.
                 //        DCHECK_EQ(edge.to(), NodeProperties::get_control_input(use));
-                return Self::get_common_dominator_of_uses(this, use_);
+                return self.get_common_dominator_of_uses(use_);
             }
             // If the use is from a fixed (i.e. non-floating) phi, we use the
             // predecessor block of the corresponding control input to the merge.
-            if matches!(Scheduler::get_placement((*this).scheduler, use_), SchedulerPlacement::Fixed) {
-                trace!(
-                    c"  input@%d into a fixed phi #%d:%s\n".as_ptr(),
-                    edge.index(),
-                    Node::id(use_),
-                    Operator::mnemonic(Node::op(use_))
-                );
+            if matches!(self.scheduler.get_placement(use_), SchedulerPlacement::Fixed) {
+                trace!(c"  input@%d into a fixed phi #%d:%s\n".p(), edge.index(), use_.id(), use_.op().mnemonic());
                 let merge = NodeProperties::get_control_input(use_, 0);
-                rt::dcheck!(IrOpcode::is_merge_opcode(Node::opcode(merge)));
+                rt::dcheck!(IrOpcode::is_merge_opcode(merge.opcode()));
                 let input = NodeProperties::get_control_input(merge, edge.index());
-                return Self::find_predecessor_block(this, input);
+                return self.find_predecessor_block(input);
             }
-        } else if IrOpcode::is_merge_opcode(Node::opcode(use_)) {
+        } else if IrOpcode::is_merge_opcode(use_.opcode()) {
             // If the use is from a fixed (i.e. non-floating) merge, we use the
             // predecessor block of the current input to the merge.
-            if matches!(Scheduler::get_placement((*this).scheduler, use_), SchedulerPlacement::Fixed) {
-                trace!(
-                    c"  input@%d into a fixed merge #%d:%s\n".as_ptr(),
-                    edge.index(),
-                    Node::id(use_),
-                    Operator::mnemonic(Node::op(use_))
-                );
-                return Self::find_predecessor_block(this, edge.to());
+            if matches!(self.scheduler.get_placement(use_), SchedulerPlacement::Fixed) {
+                trace!(c"  input@%d into a fixed merge #%d:%s\n".p(), edge.index(), use_.id(), use_.op().mnemonic());
+                return self.find_predecessor_block(edge.to());
             }
         }
-        let result = Schedule::block((*this).schedule, use_);
+        let result = self.schedule.block(use_);
         if result.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        trace!(
-            c"  must dominate use #%d:%s in id:%d\n".as_ptr(),
-            Node::id(use_),
-            Operator::mnemonic(Node::op(use_)),
-            BasicBlock::id(result).to_int()
-        );
+        trace!(c"  must dominate use #%d:%s in id:%d\n".p(), use_.id(), use_.op().mnemonic(), result.id().to_int());
         result
     }
 
     #[inline]
-    pub unsafe fn schedule_floating_control(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        Scheduler::fuse_floating_control((*this).scheduler, block, node);
+    pub unsafe fn schedule_floating_control(&self, block: Ptr<BasicBlock>, node: Ptr<Node>) {
+        self.scheduler.fuse_floating_control(block, node);
     }
 
     #[inline]
-    pub unsafe fn schedule_region(this: *mut Self, block: *mut BasicBlock, region_end: *mut Node) {
+    pub unsafe fn schedule_region(&self, block: Ptr<BasicBlock>, region_end: Ptr<Node>) {
         // We only allow regions of instructions connected into a linear
         // effect chain. The only value allowed to be produced by a node
         // in the chain must be the value consumed by the finish_region node.
 
         // We schedule back to front; we first schedule finish_region.
-        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::FinishRegion, Node::opcode(region_end));
+        let _cmp = matches!(region_end.opcode(), IrOpcodeValue::FinishRegion);
         rt::check!(_cmp, v8_fatal, c"IrOpcode::kFinishRegion == region_end->opcode()");
-        Self::schedule_node(this, block, region_end);
+        self.schedule_node(block, region_end);
         // Schedule the chain.
         let mut node = NodeProperties::get_effect_input(region_end, 0);
-        while !matches!(Node::opcode(node), IrOpcodeValue::BeginRegion) {
-            rt::dcheck!(0 == (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count);
-            rt::dcheck!(1 == Operator::effect_input_count(Node::op(node)));
-            rt::dcheck!(1 == Operator::effect_output_count(Node::op(node)));
-            rt::dcheck!(0 == Operator::control_output_count(Node::op(node)));
+        while !matches!(node.opcode(), IrOpcodeValue::BeginRegion) {
+            rt::dcheck!(0 == self.scheduler.get_data(node).unscheduled_count);
+            rt::dcheck!(1 == node.op().effect_input_count());
+            rt::dcheck!(1 == node.op().effect_output_count());
+            rt::dcheck!(0 == node.op().control_output_count());
             // The value output (if there is any) must be consumed
             // by the EndRegion node.
-            rt::dcheck!(Operator::value_output_count(Node::op(node)) == 0 || node == Node::input_at(region_end, 0));
-            Self::schedule_node(this, block, node);
+            rt::dcheck!(node.op().value_output_count() == 0 || node == region_end.input_at(0));
+            self.schedule_node(block, node);
             node = NodeProperties::get_effect_input(node, 0);
         }
         // Schedule the begin_region node.
-        rt::dcheck!(0 == (*Scheduler::get_data((*this).scheduler, node)).unscheduled_count);
-        Self::schedule_node(this, block, node);
+        rt::dcheck!(0 == self.scheduler.get_data(node).unscheduled_count);
+        self.schedule_node(block, node);
     }
 
     #[inline]
-    pub unsafe fn schedule_node(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        Schedule::plan_node((*this).schedule, block, node);
-        let block_id = BasicBlock::id(block).to_size();
-        if (*ZoneVector::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id)).is_null() {
-            *ZoneVector::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id) =
-                Zone::make((*this).zone, NodeVector::new((*this).zone));
+    pub unsafe fn schedule_node(&self, block: Ptr<BasicBlock>, node: Ptr<Node>) {
+        self.schedule.plan_node(block, node);
+        let block_id = block.id().to_size();
+        if (*self.scheduler.scheduled_nodes.index_mut(block_id)).is_null() {
+            *self.scheduler.scheduled_nodes.index_mut(block_id).m() = self.zone.make(NodeVector::new(self.zone));
         }
-        NodeVector::push_back_copy(
-            *ZoneVector::index_mut(&raw mut (*(*this).scheduler).scheduled_nodes, block_id),
-            &raw const node,
-        );
-        Scheduler::update_placement((*this).scheduler, node, SchedulerPlacement::Scheduled);
+        (*self.scheduler.scheduled_nodes.index_mut(block_id)).push_back_copy(node.p());
+        self.scheduler.update_placement(node, SchedulerPlacement::Scheduled);
     }
 
     #[inline]
-    pub unsafe fn clone_node(this: *mut Self, node: *mut Node) -> *mut Node {
-        let input_count = Node::input_count(node);
-        let coupled_control_edge = Scheduler::get_coupled_control_edge((*this).scheduler, node);
+    pub unsafe fn clone_node(&self, node: Ptr<Node>) -> Ptr<Node> {
+        let input_count = node.input_count();
+        let coupled_control_edge = self.scheduler.get_coupled_control_edge(node);
         let mut index: i32 = 0;
         while index < input_count {
-            if ne_i32(&raw const index, &raw const coupled_control_edge) {
-                let input = Node::input_at(node, index);
-                Scheduler::increment_unscheduled_use_count((*this).scheduler, input, node);
+            if ne_i32(index.p(), coupled_control_edge.p()) {
+                let input = node.input_at(index);
+                self.scheduler.increment_unscheduled_use_count(input, node);
             }
             index = index.wrapping_add(1);
         }
-        let copy = TFGraph::clone_node((*(*this).scheduler).graph, node);
-        trace!(c"clone #%d:%s -> #%d\n".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(copy));
-        ZoneVector::resize_with_value(
-            &raw mut (*(*this).scheduler).node_data,
-            Node::id(copy).wrapping_add(1) as usize,
-            &Scheduler::default_scheduler_data((*this).scheduler),
+        let copy = self.scheduler.graph.clone_node(node);
+        trace!(c"clone #%d:%s -> #%d\n".p(), node.id(), node.op().mnemonic(), copy.id());
+        self.scheduler.node_data.resize_with_value(
+            copy.id().wrapping_add(1) as usize,
+            Ptr::to(&mut self.scheduler.default_scheduler_data()),
         );
-        *ZoneVector::index_mut(&raw mut (*(*this).scheduler).node_data, Node::id(copy) as usize) =
-            *ZoneVector::index_mut(&raw mut (*(*this).scheduler).node_data, Node::id(node) as usize);
+        *self.scheduler.node_data.index_mut(copy.id() as usize).m() =
+            *self.scheduler.node_data.index_mut(node.id() as usize);
         copy
     }
 }
 
 impl rt::Destroy for ScheduleLateNodeVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScheduleLateNodeVisitor) { ScheduleLateNodeVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut ScheduleLateNodeVisitor) { ScheduleLateNodeVisitor::destroy(&*this) }
 }
 
 impl Scheduler {
-    pub unsafe fn schedule_late(this: *mut Self) {
-        trace!(c"--- SCHEDULE LATE ------------------------------------------\n".as_ptr());
+    pub unsafe fn schedule_late(&self) {
+        trace!(c"--- SCHEDULE LATE ------------------------------------------\n".p());
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
-            trace!(c"roots: ".as_ptr());
-            for node in rt::values(
-                NodeVector::begin_mut(&raw mut (*this).schedule_root_nodes),
-                NodeVector::end_mut(&raw mut (*this).schedule_root_nodes),
-            ) {
-                trace!(c"#%d:%s ".as_ptr(), Node::id(node), Operator::mnemonic(Node::op(node)));
+            trace!(c"roots: ".p());
+            for node in rt::values(self.schedule_root_nodes.begin_mut(), self.schedule_root_nodes.end_mut()) {
+                trace!(c"#%d:%s ".p(), node.id(), node.op().mnemonic());
             }
-            trace!(c"\n".as_ptr());
+            trace!(c"\n".p());
         }
         // Schedule: Places nodes in dominator block of all their uses.
-        rt::object!(schedule_late_visitor = ScheduleLateNodeVisitor::construct((*this).zone, this));
-        ScheduleLateNodeVisitor::run(schedule_late_visitor, &raw mut (*this).schedule_root_nodes);
+        rt::object!(schedule_late_visitor = ScheduleLateNodeVisitor::construct(self.zone, self.p()));
+        schedule_late_visitor.run(self.schedule_root_nodes.p());
     }
 
     // -----------------------------------------------------------------------------
     // Phase 6: Seal the final schedule.
 
     /// Phase 6: Seal the final schedule.
-    pub unsafe fn seal_final_schedule(this: *mut Self) {
-        trace!(c"--- SEAL FINAL SCHEDULE ------------------------------------\n".as_ptr());
+    pub unsafe fn seal_final_schedule(&self) {
+        trace!(c"--- SEAL FINAL SCHEDULE ------------------------------------\n".p());
         // Serialize the assembly order and reverse-post-order numbering.
-        SpecialRPONumberer::serialize_rpo_into_schedule((*this).special_rpo);
+        self.special_rpo.serialize_rpo_into_schedule();
         // Add collected nodes for basic blocks to their blocks in the right order.
         let mut block_num: i32 = 0;
-        for nodes in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).scheduled_nodes),
-            ZoneVector::end_mut(&raw mut (*this).scheduled_nodes),
-        ) {
+        for nodes in rt::values(self.scheduled_nodes.begin_mut(), self.scheduled_nodes.end_mut()) {
             let id = BasicBlockId::from_int(block_num);
             block_num = block_num.wrapping_add(1);
-            let block = Schedule::get_block_by_id((*this).schedule, id);
+            let block = self.schedule.get_block_by_id(id);
             if !nodes.is_null() {
-                let range = reversed::<_, *mut *mut Node, _>(nodes);
-                let mut begin = range.begin();
-                let end = range.end();
-                while ne_2(begin, end) {
+                let range = reversed(nodes);
+                let begin = range.begin_2();
+                let end = range.end_2();
+                while ne(begin, end) {
                     let node = *begin.deref();
-                    Schedule::add_node((*this).schedule, block, node);
-                    reverse_iterator::<*mut *mut Node>::inc_2(&raw mut begin);
+                    self.schedule.add_node(block, node);
+                    begin.inc();
                 }
             }
         }
@@ -2648,107 +2488,82 @@ impl Scheduler {
 
     // -----------------------------------------------------------------------------
 
-    pub unsafe fn fuse_floating_control(this: *mut Self, block: *mut BasicBlock, node: *mut Node) {
-        trace!(c"--- FUSE FLOATING CONTROL ----------------------------------\n".as_ptr());
+    pub unsafe fn fuse_floating_control(&self, block: Ptr<BasicBlock>, node: Ptr<Node>) {
+        trace!(c"--- FUSE FLOATING CONTROL ----------------------------------\n".p());
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl_3::<_, *const Schedule>(
-                    shl::<StdoutStream, _>(t.live(), rt::literal(b"Schedule before control flow fusion:\n\0")),
-                    (*this).schedule,
-                );
-            }
+            rt::object!(t = StdoutStream::construct());
+            shl_3(shl::<_, 38>(t, Ptr::new(rt::literal(b"Schedule before control flow fusion:\n\0"))), self.schedule);
         }
         // Iterate on phase 1: Build control-flow graph.
-        CFGBuilder::run_with_block((*this).control_flow_builder, block, node);
+        self.control_flow_builder.run_with_block(block, node);
         // Iterate on phase 2: Compute special RPO and dominator tree.
-        SpecialRPONumberer::update_special_rpo((*this).special_rpo, block, Schedule::block((*this).schedule, node));
+        self.special_rpo.update_special_rpo(block, self.schedule.block(node));
         // TODO(turbofan): Currently "iterate on" means "re-run". Fix that.
-        let mut b = BasicBlock::rpo_next(block);
+        let mut b = block.rpo_next();
         while !b.is_null() {
-            BasicBlock::set_dominator_depth(b, -1);
-            BasicBlock::set_dominator(b, ptr::null_mut());
-            b = BasicBlock::rpo_next(b);
+            b.set_dominator_depth(-1);
+            b.set_dominator(Ptr::null());
+            b = b.rpo_next();
         }
-        Self::propagate_immediate_dominators(BasicBlock::rpo_next(block));
+        Self::propagate_immediate_dominators(block.rpo_next());
         // Iterate on phase 4: Schedule nodes early.
         // TODO(turbofan): The following loop gathering the propagation roots is a
         // temporary solution and should be merged into the rest of the scheduler as
         // soon as the approach settled for all floating loops.
-        rt::local!(propagation_roots = NodeVector::construct_copy(&raw const (*(*this).control_flow_builder).control));
-        for control in rt::values(
-            NodeVector::begin_mut(&raw mut (*(*this).control_flow_builder).control),
-            NodeVector::end_mut(&raw mut (*(*this).control_flow_builder).control),
-        ) {
-            let range = Node::uses(control);
-            let mut begin = range.begin();
+        rt::local!(propagation_roots = NodeVector::construct_copy(self.control_flow_builder.control.p()));
+        for control in
+            rt::values(self.control_flow_builder.control.begin_mut(), self.control_flow_builder.control.end_mut())
+        {
+            let range = control.uses();
+            let begin = range.begin();
             let end = range.end();
             while begin.ne(end) {
                 let use_ = begin.deref();
-                if NodeProperties::is_phi(use_) && Self::is_live(this, use_) {
-                    NodeVector::push_back_copy(propagation_roots, &raw const use_);
+                if NodeProperties::is_phi(use_) && self.is_live(use_) {
+                    propagation_roots.push_back_copy(use_.p());
                 }
-                UsesConstIterator::inc(&raw mut begin);
+                begin.inc();
             }
         }
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
-            trace!(c"propagation roots: ".as_ptr());
-            for r in rt::values(NodeVector::begin_mut(propagation_roots), NodeVector::end_mut(propagation_roots)) {
-                trace!(c"#%d:%s ".as_ptr(), Node::id(r), Operator::mnemonic(Node::op(r)));
+            trace!(c"propagation roots: ".p());
+            for r in rt::values(propagation_roots.begin_mut(), propagation_roots.end_mut()) {
+                trace!(c"#%d:%s ".p(), r.id(), r.op().mnemonic());
             }
-            trace!(c"\n".as_ptr());
+            trace!(c"\n".p());
         }
         rt::scoped!(
             ScheduleEarlyNodeVisitor,
-            schedule_early_visitor = ScheduleEarlyNodeVisitor::new((*this).zone, this)
+            schedule_early_visitor = ScheduleEarlyNodeVisitor::new(self.zone, self.p())
         );
-        ScheduleEarlyNodeVisitor::run(&raw mut schedule_early_visitor, propagation_roots);
+        schedule_early_visitor.run(propagation_roots);
         // Move previously planned nodes.
         // TODO(turbofan): Improve that by supporting bulk moves.
-        ZoneVector::<*mut NodeVector>::resize_usize(
-            &raw mut (*this).scheduled_nodes,
-            Schedule::basic_block_count((*this).schedule),
-        );
-        Self::move_planned_nodes(this, block, Schedule::block((*this).schedule, node));
+        self.scheduled_nodes.resize_usize(self.schedule.basic_block_count());
+        self.move_planned_nodes(block, self.schedule.block(node));
         if V8_FLAGS.trace_turbo_scheduler.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl_3::<_, *const Schedule>(
-                    shl::<StdoutStream, _>(t.live(), rt::literal(b"Schedule after control flow fusion:\n\0")),
-                    (*this).schedule,
-                );
-            }
+            rt::object!(t = StdoutStream::construct());
+            shl_3(shl::<_, 37>(t, Ptr::new(rt::literal(b"Schedule after control flow fusion:\n\0"))), self.schedule);
         }
     }
 
-    pub unsafe fn move_planned_nodes(this: *mut Self, from: *mut BasicBlock, to: *mut BasicBlock) {
-        trace!(
-            c"Move planned nodes from id:%d to id:%d\n".as_ptr(),
-            BasicBlock::id(from).to_int(),
-            BasicBlock::id(to).to_int()
-        );
-        let from_nodes = *ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(from).to_size());
-        let to_nodes = *ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(to).to_size());
+    pub unsafe fn move_planned_nodes(&self, from: Ptr<BasicBlock>, to: Ptr<BasicBlock>) {
+        trace!(c"Move planned nodes from id:%d to id:%d\n".p(), from.id().to_int(), to.id().to_int());
+        let from_nodes = *self.scheduled_nodes.index_mut(from.id().to_size());
+        let to_nodes = *self.scheduled_nodes.index_mut(to.id().to_size());
         if from_nodes.is_null() {
             return;
         }
-        for node in rt::values(NodeVector::begin_mut(from_nodes), NodeVector::end_mut(from_nodes)) {
-            Schedule::set_block_for_node((*this).schedule, to, node);
+        for node in rt::values(from_nodes.begin_mut(), from_nodes.end_mut()) {
+            self.schedule.set_block_for_node(to, node);
         }
         if !to_nodes.is_null() {
-            NodeVector::insert_ptr(
-                to_nodes,
-                NodeVector::end_mut(to_nodes),
-                NodeVector::begin_mut(from_nodes),
-                NodeVector::end_mut(from_nodes),
-            );
-            NodeVector::clear(from_nodes);
+            to_nodes.insert(to_nodes.end_mut(), from_nodes.begin_mut(), from_nodes.end_mut());
+            from_nodes.clear();
         } else {
             swap_mut(
-                ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(from).to_size()),
-                ZoneVector::index_mut(&raw mut (*this).scheduled_nodes, BasicBlock::id(to).to_size()),
+                self.scheduled_nodes.index_mut(from.id().to_size()),
+                self.scheduled_nodes.index_mut(to.id().to_size()),
             );
         }
     }

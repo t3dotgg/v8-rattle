@@ -46,10 +46,7 @@
 //
 // From third_party/abseil-cpp/absl/functional/function_ref.h
 
-use crate::lib::absl::functional::internal::function_ref::{
-    VoidPtr, invoke_object_plain_assert_hash_eq_consistent_impl_closure, invoke_object_plain_set_code_closure,
-    invoke_object_plain_to_string_closure,
-};
+use crate::lib::absl::functional::internal::function_ref::VoidPtr;
 use crate::lib::absl::strings::cord::Cord;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
@@ -59,17 +56,13 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKey, HashKeyI32I32, HashKeyU32, HashKeyUsize, HashKeyWasmCodePointer,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::AssertHashEqConsistentImplClosure;
-use crate::third_party::abseil_cpp::absl::status::internal::status_internal::StatusRepToStringClosure;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::abseil_cpp::absl::status::status_builder::SetCodeClosure;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::StartThreadForTaskAndJoinClosure;
-#[cfg(feature = "cctest")]
-use crate::test_::cctest::test_api::ContextSwitchClosure;
 #[cfg(feature = "redline")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    HashKeyBinding, HashKeyBinding_2, HashKeyNode, HashKeyScope,
+    HashKeyBinding, HashKeyNode, HashKeyScope,
 };
 #[cfg(feature = "shell")]
 use crate::src::d8::d8::{
@@ -106,8 +99,6 @@ use crate::test_::unittests::heap::concurrent_allocation_unittest::{
     ConcurrentBlackAllocationThreadRunClosure,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::marking_verifier_unittest::VerifyMarkingClosure;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::heap_allocator_unittest::HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::heap_unittest::TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure;
@@ -135,9 +126,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyStringDictionaryEntry, HashKeyU16Vector, HashKeyU8Vector,
 };
 #[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::{
-    FuzzingBitGenInvokeMockClosure, FuzzingBitGenInvokeMockClosure_2,
-};
+use crate::third_party::fuzztest::src::fuzztest::fuzzing_bit_gen::InvokeMockClosure;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::init_fuzztest::{ListRegisteredTestsClosure, RunSpecifiedFuzzTestClosure};
 #[cfg(feature = "unittests")]
@@ -160,6 +149,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 #[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
+#[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::MapImplValue;
@@ -171,13 +162,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::googletest_adaptor::R
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     ForEachInputClosure, FuzzTest, FuzzTestFuzzerImpl, FuzzTestFuzzerImplInput,
     MinimizeCorpusIfInMinimizationModeClosure, PopulateFromSeedsClosure, ReadReproducerToMinimizeClosure,
-    RuntimePrintReportClosure, RuntimePrintReportClosure_2, TryReadCorpusFromFilesClosure,
-};
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::status::SetMessageClosure;
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::subprocess::{
-    RunCommandClosure, RunCommandClosure_2, RunCommandClosure_3,
+    TryReadCorpusFromFilesClosure,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
@@ -198,9 +183,9 @@ use crate::third_party::re2::src::re2::prefilter::Prefilter;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::prefilter_tree::PrefilterHash;
 #[cfg(feature = "v8")]
-use crate::src::api::api::RetryCustomAllocateClosure;
+use crate::src::base::functional::function_ref::{Call, CallFloat32};
 #[cfg(feature = "v8")]
-use crate::src::base::functional::function_ref::Call;
+use crate::src::common::operation::Operation;
 #[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::JSFunctionRef;
 #[cfg(feature = "v8")]
@@ -215,30 +200,15 @@ use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::DeinitClosure;
 #[cfg(feature = "v8")]
-use crate::src::heap::base::stack::IteratePointersForTestingClosure;
-#[cfg(feature = "v8")]
 use crate::src::heap::collection_barrier::AwaitCollectionBackgroundClosure;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::heap::FinalizeGarbageCollectionClosure;
-#[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::marker::VisitLocalRootsClosure;
-#[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::object_allocator::{
-    ObjectAllocatorOutOfLineAllocateImplClosure, ObjectAllocatorOutOfLineAllocateImplClosure_2,
-};
-#[cfg(feature = "v8")]
-use crate::src::heap::cppgc_js::cpp_heap::CollectGarbageForTestingClosure;
+use crate::src::heap::cppgc_internal::object_allocator::OutOfLineAllocateImplClosure;
 #[cfg(feature = "v8")]
 use crate::src::heap::factory::Factory;
 #[cfg(feature = "v8")]
 use crate::src::heap::factory_base::NewJSDispatchHandleClosure;
 #[cfg(feature = "v8")]
-use crate::src::heap::heap::{
-    AllocateExternalBackingStoreClosure, CollectGarbageWithRetryClosure, HeapCollectGarbageClosure,
-    MarkReachableObjectsClosure,
-};
-#[cfg(feature = "v8")]
-use crate::src::heap::heap_allocator::AllocateRawSlowPathClosure;
+use crate::src::heap::heap::AllocateExternalBackingStoreClosure;
 #[cfg(feature = "v8")]
 use crate::src::heap::local_factory::LocalFactory;
 #[cfg(feature = "v8")]
@@ -260,57 +230,29 @@ use crate::src::interpreter::interpreter::ExecuteJobImplClosure;
 use crate::src::maglev::maglev_concurrent_dispatcher::AwaitCompileJobsClosure;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_builder::{
-    BuildForOfNextFallbackClosure, BuildForOfNextFallbackClosure_2, BuildForOfNextFallbackClosure_3,
-    MaglevGraphBuilder, MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
-    MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2,
-    MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure,
-    MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
-    MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3,
-    MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure,
-    MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2,
-    MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3,
+    BuildElementLoadOnJSArrayOrJSObjectClosure, MaglevGraphBuilder,
     MaglevGraphBuilderBuildVirtualArgumentsObjectClosure, MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2,
     MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3, MaglevGraphBuilderClosure, MaglevGraphBuilderClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnStringClosure, MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, MaglevGraphBuilderTryBuildNewConsStringClosure,
-    MaglevGraphBuilderTryBuildNewConsStringClosure_2, MaglevGraphBuilderTryBuildNewConsStringClosure_3,
-    MaglevGraphBuilderTryBuildNewConsStringClosure_4, MaglevGraphBuilderTryBuildNewConsStringClosure_5,
-    MaglevGraphBuilderTryBuildNewConsStringClosure_6, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
-    MaglevGraphBuilderTryReduceArrayForEachClosure, MaglevGraphBuilderTryReduceArrayForEachClosure_2,
-    MaglevGraphBuilderTryReduceArrayMapClosure, MaglevGraphBuilderTryReduceArrayMapClosure_2,
-    MaglevGraphBuilderTryReduceArrayMapClosure_3, MaglevGraphBuilderTryReduceArrayMapClosure_4,
-    MaglevGraphBuilderTryReduceConstructArrayConstructorClosure,
-    MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2,
-    MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3,
-    MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure,
-    MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2,
-    MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3,
-    MaglevGraphBuilderTryReduceGetIteratorClosure, MaglevGraphBuilderTryReduceGetIteratorClosure_2,
-    MaglevGraphBuilderTryReduceGetIteratorClosure_3, MaglevGraphBuilderTryReduceGetIteratorClosure_4,
-    MaglevGraphBuilderTryReduceGetIteratorClosure_5, MaglevGraphBuilderTryReduceGetIteratorClosure_6,
-    MaglevGraphBuilderTryReduceReflectGetClosure, MaglevGraphBuilderTryReduceReflectGetClosure_2,
-    MaglevGraphBuilderTryReduceReflectGetClosure_3, MaglevGraphBuilderTryReduceReflectHasClosure,
-    MaglevGraphBuilderTryReduceReflectHasClosure_2, MaglevGraphBuilderTryReduceReflectHasClosure_3,
-    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
+    MaglevGraphBuilderTryBuildNewConsStringClosure, MaglevGraphBuilderTryBuildNewConsStringClosure_2,
+    MaglevGraphBuilderTryBuildProxyPropertyAccessClosure, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+    MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3, MaglevGraphBuilderTryReduceArrayForEachClosure,
+    MaglevGraphBuilderTryReduceArrayForEachClosure_2, MaglevGraphBuilderTryReduceArrayMapClosure,
+    MaglevGraphBuilderTryReduceArrayMapClosure_2, MaglevGraphBuilderTryReduceArrayMapClosure_3,
+    MaglevGraphBuilderTryReduceArrayMapClosure_4, MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
     MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
-    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildNamedAccessClosure,
-    TryReduceArrayIteratorForOfNextClosure, TryReduceArrayIteratorForOfNextClosure_2,
-    TryReduceArrayIteratorForOfNextClosure_3, TryReduceCollectionIteratorPrototypeNextClosure,
-    VisitDefineKeyedOwnPropertyClosure, VisitSetKeyedPropertyClosure, VisitSetPrivateFieldClosure,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, MaglevGraphBuilderVisitCompareOperationClosure,
+    MaglevGraphBuilderVisitCompareOperationClosure_2, MaglevGraphBuilderVisitCompareOperationClosure_3,
+    MaglevGraphBuilderVisitCompareOperationClosure_4, MaglevGraphBuilderVisitCompareOperationClosure_5,
+    MaglevGraphBuilderVisitCompareOperationClosure_6, TryBuildElementAccessOnStringClosure,
+    TryBuildElementAccessOnTypedArrayClosure, TryBuildNamedAccessClosure,
 };
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer, VisitCallClosure};
+use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::ValueNode;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_loop_peeler::RemovePeeledBodyValuesFromBackedgeKNAsClosure;
-#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::{
-    BranchBuilder, MaglevReducerBuildFloat64SignClosure, MaglevReducerBuildFloat64SignClosure_2,
+    BranchBuilder, BranchResult, MaglevReducerBuildFloat64SignClosure, MaglevReducerBuildFloat64SignClosure_2,
     MaglevReducerBuildFloat64SignClosure_3, MaglevReducerBuildFloat64SignClosure_4, MaglevReducerBuildInt32MaxClosure,
     MaglevReducerBuildInt32MaxClosure_2, MaglevReducerBuildInt32MinClosure, MaglevReducerBuildInt32MinClosure_2,
     MaglevReducerBuildInt32SignClosure, MaglevReducerBuildInt32SignClosure_2, MaglevReducerBuildInt32SignClosure_3,
@@ -335,32 +277,20 @@ use crate::src::objects::tagged::TaggedHeapObject;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser::ParseOnBackgroundClosure;
 #[cfg(feature = "v8")]
-use crate::src::profiler::heap_profiler::{QueryObjectsClosure, TakeSnapshotClosure, WriteSnapshotToDiskAfterGCClosure};
-#[cfg(feature = "v8")]
-use crate::src::regexp::x64::regexp_macro_assembler_x64::{SkipUntilBitInTableClosure, SkipUntilOneOfMasked3Closure};
-#[cfg(feature = "v8")]
 use crate::src::runtime::runtime_test::RuntimeWaitUntilBlockedImplClosure;
 #[cfg(feature = "v8")]
 use crate::src::snapshot::snapshot::SerializeDeserializeAndVerifyForTestingClosure;
 #[cfg(feature = "v8")]
-use crate::src::wasm::stacks::{GetBufferSizeAndAlignmentForClosure, IterateWasmFXRootsClosure};
-#[cfg(feature = "v8")]
-use crate::src::wasm::turboshaft_graph_interface::{
-    ContBindClosure, ResumeClosure, ResumeHandlerClosure, TurboshaftGraphBuildingInterfaceSuspendClosure,
-    TurboshaftGraphBuildingInterfaceSuspendClosure_2, TurboshaftGraphBuildingInterfaceSwitchClosure,
-    UnpackResumeReturnsClosure,
-};
+use crate::src::wasm::stacks::GetBufferSizeAndAlignmentForClosure;
 #[cfg(feature = "v8")]
 use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_code_manager::NewNativeModuleClosure;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp, HashKeyAllocationBlock, HashKeyArgumentsElements,
     HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled, HashKeyAssertRangeFloat64,
     HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString, HashKeyBasePage,
-    HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare, HashKeyBigIntNegate,
-    HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
+    HashKeyBasicBlock, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare, HashKeyBigIntNegate, HashKeyBlock,
+    HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
     HashKeyBranchIfFloat64IsUndefinedOrHole, HashKeyBranchIfFloat64ToBooleanTrue,
     HashKeyBranchIfHoleyFloat64ToBooleanTrue, HashKeyBranchIfInt32BitwiseAndNonZero, HashKeyBranchIfInt32Compare,
     HashKeyBranchIfInt32ToBooleanTrue, HashKeyBranchIfIntPtrToBooleanTrue, HashKeyBranchIfJSReceiver,
@@ -412,23 +342,22 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyGenericShiftRight, HashKeyGenericShiftRightLogical, HashKeyGenericStrictEqual, HashKeyGenericSubtract,
     HashKeyGetContinuationPreservedEmbedderData, HashKeyGetIterator, HashKeyGetKeyedGeneric,
     HashKeyGetSecondReturnedValue, HashKeyGetTemplateObject, HashKeyHandleNoHeapWritesInterrupt,
-    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHeapObjectHeader_2,
-    HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64IsUndefinedOrHole,
-    HashKeyHoleyFloat64ToTagged, HashKeyIdentity, HashKeyInitialValue, HashKeyInlinedAllocation, HashKeyInstruction,
-    HashKeyInt32AbsWithOverflow, HashKeyInt32Add, HashKeyInt32AddWithOverflow, HashKeyInt32BitwiseAnd,
-    HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr, HashKeyInt32BitwiseXor, HashKeyInt32Compare, HashKeyInt32Constant,
-    HashKeyInt32CountLeadingZeros, HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow, HashKeyInt32Divide,
-    HashKeyInt32DivideWithOverflow, HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow,
-    HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply, HashKeyInt32MultiplyOverflownBits,
-    HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow, HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight,
-    HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract, HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean,
-    HashKeyInt32ToNumber, HashKeyInt32ToString, HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant,
-    HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate, HashKeyJSObject, HashKeyJump, HashKeyJumpLoop,
-    HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells, HashKeyLoadDataViewByteLength,
-    HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField, HashKeyLoadDoubleConstantTypedArrayElement,
-    HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement, HashKeyLoadEnumCacheLength,
-    HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64, HashKeyLoadGlobal,
-    HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
+    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHoleyFloat64Constant,
+    HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64ToTagged, HashKeyIdentity, HashKeyInitialValue,
+    HashKeyInlinedAllocation, HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add,
+    HashKeyInt32AddWithOverflow, HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr,
+    HashKeyInt32BitwiseXor, HashKeyInt32Compare, HashKeyInt32Constant, HashKeyInt32CountLeadingZeros,
+    HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow, HashKeyInt32Divide, HashKeyInt32DivideWithOverflow,
+    HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow, HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply,
+    HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow,
+    HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight, HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract,
+    HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean, HashKeyInt32ToNumber, HashKeyInt32ToString,
+    HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant, HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate,
+    HashKeyJSObject, HashKeyJump, HashKeyJumpLoop, HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells,
+    HashKeyLoadDataViewByteLength, HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField,
+    HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement,
+    HashKeyLoadEnumCacheLength, HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64,
+    HashKeyLoadGlobal, HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
     HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedGeneric, HashKeyLoadSignedIntConstantTypedArrayElement,
     HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadTaggedField, HashKeyLoadTaggedFieldByFieldIndex,
     HashKeyLoadTaggedField_2, HashKeyLoadTypedArrayLength, HashKeyLoadUint32DataViewElement,
@@ -436,9 +365,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyMajorGCForCompilerTesting, HashKeyMapPrototypeGet, HashKeyMapPrototypeGetInt32Key,
     HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyNewConsString,
     HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField, HashKeyObjectIsArray,
-    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2, HashKeyProcessWasmArgument,
-    HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn, HashKeyRegisterInput,
-    HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
+    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhiPair, HashKeyPhi_2,
+    HashKeyProcessWasmArgument, HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn,
+    HashKeyRegisterInput, HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
     HashKeySetContinuationPreservedEmbedderData, HashKeySetKeyedGeneric, HashKeySetNamedGeneric,
     HashKeySetPendingMessage, HashKeySetPrototypeHas, HashKeySmiConstant, HashKeySmiToString,
     HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreDoubleConstantTypedArrayElement,
@@ -467,19 +396,17 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyUnsafeInt32ToUint32, HashKeyUnsafeNumberOrOddballToFloat64, HashKeyUnsafeNumberOrOddballToHoleyFloat64,
     HashKeyUnsafeNumberToFloat64, HashKeyUnsafeSmiTagFloat64, HashKeyUnsafeSmiTagHoleyFloat64,
     HashKeyUnsafeSmiTagInt32, HashKeyUnsafeSmiTagIntPtr, HashKeyUnsafeSmiTagUint32, HashKeyUnsafeSmiUntag,
-    HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyValueNode, HashKeyVirtualObject,
-    HashKeyVirtualObject_2, HashKeyWeakMapPrototypeGet,
+    HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyValueNode, HashKeyValueNodePair,
+    HashKeyVirtualObject, HashKeyVirtualObject_2, HashKeyWeakMapPrototypeGet,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringHash;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::tuple::TupleMemberPtr;
+use crate::lib::functional::__bind_front_t;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKeyI32U32, HashKeyI8, HashKeyU16, HashKeyU8,
 };
-#[cfg(not(feature = "libv8.so"))]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinterPrintCorpusValueClosure, AggregatePrinterPrintCorpusValueClosure_2,
@@ -487,9 +414,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::strings::str_format::FormatRawSink;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::functional::__bind_front_t;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::parked_scope::ParkedJoinAllClosure;
@@ -521,6 +445,8 @@ pub struct FunctionRef<T> {
     pub ptr: VoidPtr,
     pub invoker: Option<T>,
 }
+
+rt::keeps!([T: Copy] FunctionRef<T> = T, ptr, invoker);
 
 pub type FunctionRef_2 = FunctionRef<unsafe fn(*mut Status, usize, string_view, usize, *mut string)>;
 
@@ -558,40 +484,10 @@ pub type FunctionRef_4 = FunctionRef<
 pub type FunctionRef_5 =
     FunctionRef<unsafe fn(usize, usize, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>)>;
 
-impl FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> {
-    /// Internal constructor to supersede the copying constructor
-    #[inline]
-    pub unsafe fn new_in_place_t_assert_hash_eq_consistent_impl_closure(
-        p1: in_place_t,
-        f: *const AssertHashEqConsistentImplClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_assert_hash_eq_consistent_impl_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl FunctionRef<unsafe fn(usize, string_view, *const Cord)> {
-    #[inline]
-    pub unsafe fn new_in_place_t_to_string_closure(p1: in_place_t, f: *mut StatusRepToStringClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_to_string_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_set_code_closure(p1: in_place_t, f: *mut SetCodeClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_set_code_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-}
-
 impl<T: Copy> FunctionRef<T> {
     /// Constructs a FunctionRef from any invocable type.
     #[inline]
-    pub unsafe fn new<F: Copy, U: Copy>(f: U) -> Self
+    pub unsafe fn new<F: Copy, U: Copy>(f: Ptr<U>) -> Self
     where
         Self: New<U, F>,
     {
@@ -602,12 +498,20 @@ impl<T: Copy> FunctionRef<T> {
 impl<T: Copy> FunctionRef<unsafe fn(usize) -> T> {
     /// Call the underlying object.
     #[inline]
-    pub unsafe fn call_2(self) -> T { rt::known(self.invoker)(rt::same_bytes(self.ptr)) }
+    pub unsafe fn call(self) -> T { rt::known(self.invoker)(rt::same_bytes(self.ptr)) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> FunctionRef<unsafe fn(usize, *mut ValueNode) -> T> {
+    #[inline]
+    pub unsafe fn call_value_node(self, args: Ptr<ValueNode>) -> T {
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw())
+    }
 }
 
 impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T) -> U> {
     #[inline]
-    pub unsafe fn call_4(self, args: T) -> U { rt::known(self.invoker)(rt::same_bytes(self.ptr), args) }
+    pub unsafe fn call_2(self, args: T) -> U { rt::known(self.invoker)(rt::same_bytes(self.ptr), args) }
 }
 
 #[cfg(feature = "v8")]
@@ -628,33 +532,35 @@ impl<T: Copy>
 {
     #[inline]
     pub unsafe fn call_value_node_js_function_ref(
-        ret: *mut T,
-        this: Self,
+        self,
+        ret: Ptr<T>,
         args: JSFunctionRef,
-        args_2: *mut ValueNode,
-        args_3: *mut ValueNode,
-        args_4: *mut ValueNode,
-        args_5: *mut ValueNode,
-        args_6: *mut ValueNode,
-        args_7: *mut ValueNode,
+        args_2: Ptr<ValueNode>,
+        args_3: Ptr<ValueNode>,
+        args_4: Ptr<ValueNode>,
+        args_5: Ptr<ValueNode>,
+        args_6: Ptr<ValueNode>,
+        args_7: Ptr<ValueNode>,
     ) {
-        rt::known(this.invoker)(
-            ret,
-            rt::same_bytes(this.ptr),
+        rt::known(self.invoker)(
+            ret.raw(),
+            rt::same_bytes(self.ptr),
             rt::same_bytes(args),
-            args_2,
-            args_3,
-            args_4,
-            args_5,
-            args_6,
-            args_7,
+            args_2.raw(),
+            args_3.raw(),
+            args_4.raw(),
+            args_5.raw(),
+            args_6.raw(),
+            args_7.raw(),
         );
     }
 }
 
-impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T, U)> {
+impl FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> {
     #[inline]
-    pub unsafe fn call(self, args: T, args_2: U) { rt::known(self.invoker)(rt::same_bytes(self.ptr), args, args_2); }
+    pub unsafe fn call_ctrl_t(self, args: Ptr<ctrl_t>, args_2: Ptr<rt::c_void>) {
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw(), args_2.raw());
+    }
 }
 
 impl<T: Copy> FunctionRef<unsafe fn(usize, T)> {
@@ -662,1417 +568,1348 @@ impl<T: Copy> FunctionRef<unsafe fn(usize, T)> {
     pub unsafe fn call_3(self, args: T) { rt::known(self.invoker)(rt::same_bytes(self.ptr), args); }
 }
 
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef_2 as New<*mut ForEachInputClosure, ForEachInputClosure>: new(p1: in_place_t, f: *mut ForEachInputClosure) -> Self = Self::new_in_place_t_for_each_input_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*mut RunCommandClosure, RunCommandClosure>: new(p1: in_place_t, f: *mut RunCommandClosure) -> Self = Self::new_in_place_t_run_command_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const RetryCustomAllocateClosure, *const RetryCustomAllocateClosure>: new(p1: in_place_t, f: *const RetryCustomAllocateClosure) -> Self = Self::new_in_place_t_retry_custom_allocate_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const ObjectAllocatorOutOfLineAllocateImplClosure, *const ObjectAllocatorOutOfLineAllocateImplClosure>: new(p1: in_place_t, f: *const ObjectAllocatorOutOfLineAllocateImplClosure) -> Self = Self::new_in_place_t_out_of_line_allocate_impl_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const ObjectAllocatorOutOfLineAllocateImplClosure_2, *const ObjectAllocatorOutOfLineAllocateImplClosure_2>: new(p1: in_place_t, f: *const ObjectAllocatorOutOfLineAllocateImplClosure_2) -> Self = Self::new_in_place_t_out_of_line_allocate_impl_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const NewJSDispatchHandleClosure<LocalFactory>, *const NewJSDispatchHandleClosure<LocalFactory>>: new(p1: in_place_t, f: *const NewJSDispatchHandleClosure<LocalFactory>) -> Self = Self::new_in_place_t_new_js_dispatch_handle_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const NewJSDispatchHandleClosure<Factory>, *const NewJSDispatchHandleClosure<Factory>>: new(p1: in_place_t, f: *const NewJSDispatchHandleClosure<Factory>) -> Self = Self::new_in_place_t_new_js_dispatch_handle_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const AllocateRawSlowPathClosure, *const AllocateRawSlowPathClosure>: new(p1: in_place_t, f: *const AllocateRawSlowPathClosure) -> Self = Self::new_in_place_t_allocate_raw_slow_path_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const CollectGarbageWithRetryClosure, *const CollectGarbageWithRetryClosure>: new(p1: in_place_t, f: *const CollectGarbageWithRetryClosure) -> Self = Self::new_in_place_t_collect_garbage_with_retry_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const AllocateExternalBackingStoreClosure, *const AllocateExternalBackingStoreClosure>: new(p1: in_place_t, f: *const AllocateExternalBackingStoreClosure) -> Self = Self::new_in_place_t_allocate_external_backing_store_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure, *const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>: new(p1: in_place_t, f: *const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure) -> Self = Self::new_in_place_t_try_allocate_and_partially_commit_memory_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2, *const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>: new(p1: in_place_t, f: *const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2) -> Self = Self::new_in_place_t_try_allocate_and_partially_commit_memory_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<*const NewNativeModuleClosure, *const NewNativeModuleClosure>: new(p1: in_place_t, f: *const NewNativeModuleClosure) -> Self = Self::new_in_place_t_new_native_module_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode) -> bool> as New<*const RemovePeeledBodyValuesFromBackedgeKNAsClosure, *const RemovePeeledBodyValuesFromBackedgeKNAsClosure>: new(p1: in_place_t, f: *const RemovePeeledBodyValuesFromBackedgeKNAsClosure) -> Self = Self::new_in_place_t_remove_peeled_body_values_from_backedge_knas_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHeapObjectHeader, HashKeyHeapObjectHeader>: new(p1: in_place_t, f: *mut HashKeyHeapObjectHeader) -> Self = Self::new_in_place_t_hash_eq_hash);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHeapObjectHeader_2, HashKeyHeapObjectHeader_2>: new(p1: in_place_t, f: *mut HashKeyHeapObjectHeader_2) -> Self = Self::new_in_place_t_hash_eq_hash_2);
-#[cfg(feature = "redline")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBinding, HashKeyBinding>: new(p1: in_place_t, f: *mut HashKeyBinding) -> Self = Self::new_in_place_t_hash_eq_hash_3);
-#[cfg(feature = "redline")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyNode, HashKeyNode>: new(p1: in_place_t, f: *mut HashKeyNode) -> Self = Self::new_in_place_t_hash_eq_hash_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAstRawString, HashKeyAstRawString>: new(p1: in_place_t, f: *mut HashKeyAstRawString) -> Self = Self::new_in_place_t_hash_eq_hash_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInstruction, HashKeyInstruction>: new(p1: in_place_t, f: *mut HashKeyInstruction) -> Self = Self::new_in_place_t_hash_eq_hash_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAllocateOp, HashKeyAllocateOp>: new(p1: in_place_t, f: *mut HashKeyAllocateOp) -> Self = Self::new_in_place_t_hash_eq_hash_7);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyPackNode, HashKeyPackNode>: new(p1: in_place_t, f: *mut HashKeyPackNode) -> Self = Self::new_in_place_t_hash_eq_hash_8);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBasicBlock, HashKeyBasicBlock>: new(p1: in_place_t, f: *mut HashKeyBasicBlock) -> Self = Self::new_in_place_t_hash_eq_hash_9);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyNodeBase, HashKeyNodeBase>: new(p1: in_place_t, f: *mut HashKeyNodeBase) -> Self = Self::new_in_place_t_hash_eq_hash_10);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHeapObjectHeader_3, HashKeyHeapObjectHeader_3>: new(p1: in_place_t, f: *mut HashKeyHeapObjectHeader_3) -> Self = Self::new_in_place_t_hash_eq_hash_11);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDFAState, HashKeyDFAState>: new(p1: in_place_t, f: *mut HashKeyDFAState) -> Self = Self::new_in_place_t_hash_eq_hash_12);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyRegexp, HashKeyRegexp>: new(p1: in_place_t, f: *mut HashKeyRegexp) -> Self = Self::new_in_place_t_hash_eq_hash_13);
-#[cfg(feature = "redline")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBinding_2, HashKeyBinding_2>: new(p1: in_place_t, f: *mut HashKeyBinding_2) -> Self = Self::new_in_place_t_hash_eq_hash_14);
-#[cfg(feature = "redline")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyScope, HashKeyScope>: new(p1: in_place_t, f: *mut HashKeyScope) -> Self = Self::new_in_place_t_hash_eq_hash_15);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyIsolate, HashKeyIsolate>: new(p1: in_place_t, f: *mut HashKeyIsolate) -> Self = Self::new_in_place_t_hash_eq_hash_16);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyNormalPage, HashKeyNormalPage>: new(p1: in_place_t, f: *mut HashKeyNormalPage) -> Self = Self::new_in_place_t_hash_eq_hash_17);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBlock, HashKeyBlock>: new(p1: in_place_t, f: *mut HashKeyBlock) -> Self = Self::new_in_place_t_hash_eq_hash_18);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBasicBlock_2, HashKeyBasicBlock_2>: new(p1: in_place_t, f: *mut HashKeyBasicBlock_2) -> Self = Self::new_in_place_t_hash_eq_hash_19);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDeoptFrame, HashKeyDeoptFrame>: new(p1: in_place_t, f: *mut HashKeyDeoptFrame) -> Self = Self::new_in_place_t_hash_eq_hash_20);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInlinedAllocation, HashKeyInlinedAllocation>: new(p1: in_place_t, f: *mut HashKeyInlinedAllocation) -> Self = Self::new_in_place_t_hash_eq_hash_21);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadTaggedField, HashKeyLoadTaggedField>: new(p1: in_place_t, f: *mut HashKeyLoadTaggedField) -> Self = Self::new_in_place_t_hash_eq_hash_22);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAbort, HashKeyAbort>: new(p1: in_place_t, f: *mut HashKeyAbort) -> Self = Self::new_in_place_t_hash_eq_hash_23);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAllocateElementsArray, HashKeyAllocateElementsArray>: new(p1: in_place_t, f: *mut HashKeyAllocateElementsArray) -> Self = Self::new_in_place_t_hash_eq_hash_24);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAllocationBlock, HashKeyAllocationBlock>: new(p1: in_place_t, f: *mut HashKeyAllocationBlock) -> Self = Self::new_in_place_t_hash_eq_hash_25);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyArgumentsElements, HashKeyArgumentsElements>: new(p1: in_place_t, f: *mut HashKeyArgumentsElements) -> Self = Self::new_in_place_t_hash_eq_hash_26);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyArgumentsLength, HashKeyArgumentsLength>: new(p1: in_place_t, f: *mut HashKeyArgumentsLength) -> Self = Self::new_in_place_t_hash_eq_hash_27);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAssertInt32, HashKeyAssertInt32>: new(p1: in_place_t, f: *mut HashKeyAssertInt32) -> Self = Self::new_in_place_t_hash_eq_hash_28);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAssertPeeled, HashKeyAssertPeeled>: new(p1: in_place_t, f: *mut HashKeyAssertPeeled) -> Self = Self::new_in_place_t_hash_eq_hash_29);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAssertRangeFloat64, HashKeyAssertRangeFloat64>: new(p1: in_place_t, f: *mut HashKeyAssertRangeFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_30);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAssertRangeInt32, HashKeyAssertRangeInt32>: new(p1: in_place_t, f: *mut HashKeyAssertRangeInt32) -> Self = Self::new_in_place_t_hash_eq_hash_31);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAssumeMap, HashKeyAssumeMap>: new(p1: in_place_t, f: *mut HashKeyAssumeMap) -> Self = Self::new_in_place_t_hash_eq_hash_32);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyAssumeType, HashKeyAssumeType>: new(p1: in_place_t, f: *mut HashKeyAssumeType) -> Self = Self::new_in_place_t_hash_eq_hash_33);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBigIntBinaryOperation, HashKeyBigIntBinaryOperation>: new(p1: in_place_t, f: *mut HashKeyBigIntBinaryOperation) -> Self = Self::new_in_place_t_hash_eq_hash_34);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBigIntCompare, HashKeyBigIntCompare>: new(p1: in_place_t, f: *mut HashKeyBigIntCompare) -> Self = Self::new_in_place_t_hash_eq_hash_35);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBigIntNegate, HashKeyBigIntNegate>: new(p1: in_place_t, f: *mut HashKeyBigIntNegate) -> Self = Self::new_in_place_t_hash_eq_hash_36);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64Compare>: new(p1: in_place_t, f: *mut HashKeyBranchIfFloat64Compare) -> Self = Self::new_in_place_t_hash_eq_hash_37);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfFloat64IsHole, HashKeyBranchIfFloat64IsHole>: new(p1: in_place_t, f: *mut HashKeyBranchIfFloat64IsHole) -> Self = Self::new_in_place_t_hash_eq_hash_38);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfFloat64IsUndefinedOrHole, HashKeyBranchIfFloat64IsUndefinedOrHole>: new(p1: in_place_t, f: *mut HashKeyBranchIfFloat64IsUndefinedOrHole) -> Self = Self::new_in_place_t_hash_eq_hash_39);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfFloat64ToBooleanTrue, HashKeyBranchIfFloat64ToBooleanTrue>: new(p1: in_place_t, f: *mut HashKeyBranchIfFloat64ToBooleanTrue) -> Self = Self::new_in_place_t_hash_eq_hash_40);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfHoleyFloat64ToBooleanTrue, HashKeyBranchIfHoleyFloat64ToBooleanTrue>: new(p1: in_place_t, f: *mut HashKeyBranchIfHoleyFloat64ToBooleanTrue) -> Self = Self::new_in_place_t_hash_eq_hash_41);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfInt32BitwiseAndNonZero, HashKeyBranchIfInt32BitwiseAndNonZero>: new(p1: in_place_t, f: *mut HashKeyBranchIfInt32BitwiseAndNonZero) -> Self = Self::new_in_place_t_hash_eq_hash_42);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfInt32Compare, HashKeyBranchIfInt32Compare>: new(p1: in_place_t, f: *mut HashKeyBranchIfInt32Compare) -> Self = Self::new_in_place_t_hash_eq_hash_43);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfInt32ToBooleanTrue, HashKeyBranchIfInt32ToBooleanTrue>: new(p1: in_place_t, f: *mut HashKeyBranchIfInt32ToBooleanTrue) -> Self = Self::new_in_place_t_hash_eq_hash_44);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfIntPtrToBooleanTrue, HashKeyBranchIfIntPtrToBooleanTrue>: new(p1: in_place_t, f: *mut HashKeyBranchIfIntPtrToBooleanTrue) -> Self = Self::new_in_place_t_hash_eq_hash_45);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfJSReceiver, HashKeyBranchIfJSReceiver>: new(p1: in_place_t, f: *mut HashKeyBranchIfJSReceiver) -> Self = Self::new_in_place_t_hash_eq_hash_46);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfReferenceEqual, HashKeyBranchIfReferenceEqual>: new(p1: in_place_t, f: *mut HashKeyBranchIfReferenceEqual) -> Self = Self::new_in_place_t_hash_eq_hash_47);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfRootConstant, HashKeyBranchIfRootConstant>: new(p1: in_place_t, f: *mut HashKeyBranchIfRootConstant) -> Self = Self::new_in_place_t_hash_eq_hash_48);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfSmi, HashKeyBranchIfSmi>: new(p1: in_place_t, f: *mut HashKeyBranchIfSmi) -> Self = Self::new_in_place_t_hash_eq_hash_49);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfToBooleanTrue, HashKeyBranchIfToBooleanTrue>: new(p1: in_place_t, f: *mut HashKeyBranchIfToBooleanTrue) -> Self = Self::new_in_place_t_hash_eq_hash_50);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfTypedArrayBounds, HashKeyBranchIfTypedArrayBounds>: new(p1: in_place_t, f: *mut HashKeyBranchIfTypedArrayBounds) -> Self = Self::new_in_place_t_hash_eq_hash_51);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfUint32Compare, HashKeyBranchIfUint32Compare>: new(p1: in_place_t, f: *mut HashKeyBranchIfUint32Compare) -> Self = Self::new_in_place_t_hash_eq_hash_52);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfUndefinedOrNull, HashKeyBranchIfUndefinedOrNull>: new(p1: in_place_t, f: *mut HashKeyBranchIfUndefinedOrNull) -> Self = Self::new_in_place_t_hash_eq_hash_53);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBranchIfUndetectable, HashKeyBranchIfUndetectable>: new(p1: in_place_t, f: *mut HashKeyBranchIfUndetectable) -> Self = Self::new_in_place_t_hash_eq_hash_54);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBuiltinStringFromCharCode, HashKeyBuiltinStringFromCharCode>: new(p1: in_place_t, f: *mut HashKeyBuiltinStringFromCharCode) -> Self = Self::new_in_place_t_hash_eq_hash_55);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt, HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt>: new(p1: in_place_t, f: *mut HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt) -> Self = Self::new_in_place_t_hash_eq_hash_56);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCall, HashKeyCall>: new(p1: in_place_t, f: *mut HashKeyCall) -> Self = Self::new_in_place_t_hash_eq_hash_57);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallBuiltin, HashKeyCallBuiltin>: new(p1: in_place_t, f: *mut HashKeyCallBuiltin) -> Self = Self::new_in_place_t_hash_eq_hash_58);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallForwardVarargs, HashKeyCallForwardVarargs>: new(p1: in_place_t, f: *mut HashKeyCallForwardVarargs) -> Self = Self::new_in_place_t_hash_eq_hash_59);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallKnownApiFunction, HashKeyCallKnownApiFunction>: new(p1: in_place_t, f: *mut HashKeyCallKnownApiFunction) -> Self = Self::new_in_place_t_hash_eq_hash_60);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallKnownBuiltin, HashKeyCallKnownBuiltin>: new(p1: in_place_t, f: *mut HashKeyCallKnownBuiltin) -> Self = Self::new_in_place_t_hash_eq_hash_61);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallKnownJSFunction, HashKeyCallKnownJSFunction>: new(p1: in_place_t, f: *mut HashKeyCallKnownJSFunction) -> Self = Self::new_in_place_t_hash_eq_hash_62);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallRuntime, HashKeyCallRuntime>: new(p1: in_place_t, f: *mut HashKeyCallRuntime) -> Self = Self::new_in_place_t_hash_eq_hash_63);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallSelf, HashKeyCallSelf>: new(p1: in_place_t, f: *mut HashKeyCallSelf) -> Self = Self::new_in_place_t_hash_eq_hash_64);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallWithArrayLike, HashKeyCallWithArrayLike>: new(p1: in_place_t, f: *mut HashKeyCallWithArrayLike) -> Self = Self::new_in_place_t_hash_eq_hash_65);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCallWithSpread, HashKeyCallWithSpread>: new(p1: in_place_t, f: *mut HashKeyCallWithSpread) -> Self = Self::new_in_place_t_hash_eq_hash_66);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyChangeFloat64ToHoleyFloat64, HashKeyChangeFloat64ToHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyChangeFloat64ToHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_67);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyChangeInt32ToFloat64, HashKeyChangeInt32ToFloat64>: new(p1: in_place_t, f: *mut HashKeyChangeInt32ToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_68);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyChangeInt32ToHoleyFloat64, HashKeyChangeInt32ToHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyChangeInt32ToHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_69);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyChangeIntPtrToFloat64, HashKeyChangeIntPtrToFloat64>: new(p1: in_place_t, f: *mut HashKeyChangeIntPtrToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_70);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyChangeUint32ToFloat64, HashKeyChangeUint32ToFloat64>: new(p1: in_place_t, f: *mut HashKeyChangeUint32ToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_71);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyChangeUint32ToHoleyFloat64, HashKeyChangeUint32ToHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyChangeUint32ToHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_72);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckCacheIndicesNotCleared, HashKeyCheckCacheIndicesNotCleared>: new(p1: in_place_t, f: *mut HashKeyCheckCacheIndicesNotCleared) -> Self = Self::new_in_place_t_hash_eq_hash_73);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckConstructResult, HashKeyCheckConstructResult>: new(p1: in_place_t, f: *mut HashKeyCheckConstructResult) -> Self = Self::new_in_place_t_hash_eq_hash_74);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckDerivedConstructResult, HashKeyCheckDerivedConstructResult>: new(p1: in_place_t, f: *mut HashKeyCheckDerivedConstructResult) -> Self = Self::new_in_place_t_hash_eq_hash_75);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckDetectableCallable, HashKeyCheckDetectableCallable>: new(p1: in_place_t, f: *mut HashKeyCheckDetectableCallable) -> Self = Self::new_in_place_t_hash_eq_hash_76);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckDynamicValue, HashKeyCheckDynamicValue>: new(p1: in_place_t, f: *mut HashKeyCheckDynamicValue) -> Self = Self::new_in_place_t_hash_eq_hash_77);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckFloat64IsSmi, HashKeyCheckFloat64IsSmi>: new(p1: in_place_t, f: *mut HashKeyCheckFloat64IsSmi) -> Self = Self::new_in_place_t_hash_eq_hash_78);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckFloat64SameValue, HashKeyCheckFloat64SameValue>: new(p1: in_place_t, f: *mut HashKeyCheckFloat64SameValue) -> Self = Self::new_in_place_t_hash_eq_hash_79);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckHeapObject, HashKeyCheckHeapObject>: new(p1: in_place_t, f: *mut HashKeyCheckHeapObject) -> Self = Self::new_in_place_t_hash_eq_hash_80);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckHoleyFloat64IsSmi, HashKeyCheckHoleyFloat64IsSmi>: new(p1: in_place_t, f: *mut HashKeyCheckHoleyFloat64IsSmi) -> Self = Self::new_in_place_t_hash_eq_hash_81);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckHoleyFloat64NotHoleOrUndefined, HashKeyCheckHoleyFloat64NotHoleOrUndefined>: new(p1: in_place_t, f: *mut HashKeyCheckHoleyFloat64NotHoleOrUndefined) -> Self = Self::new_in_place_t_hash_eq_hash_82);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckHomomorphicMap, HashKeyCheckHomomorphicMap>: new(p1: in_place_t, f: *mut HashKeyCheckHomomorphicMap) -> Self = Self::new_in_place_t_hash_eq_hash_83);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckInstanceType, HashKeyCheckInstanceType>: new(p1: in_place_t, f: *mut HashKeyCheckInstanceType) -> Self = Self::new_in_place_t_hash_eq_hash_84);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckInt32Condition, HashKeyCheckInt32Condition>: new(p1: in_place_t, f: *mut HashKeyCheckInt32Condition) -> Self = Self::new_in_place_t_hash_eq_hash_85);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckInt32IsSmi, HashKeyCheckInt32IsSmi>: new(p1: in_place_t, f: *mut HashKeyCheckInt32IsSmi) -> Self = Self::new_in_place_t_hash_eq_hash_86);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckIntPtrIsSmi, HashKeyCheckIntPtrIsSmi>: new(p1: in_place_t, f: *mut HashKeyCheckIntPtrIsSmi) -> Self = Self::new_in_place_t_hash_eq_hash_87);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckJSDataViewBounds, HashKeyCheckJSDataViewBounds>: new(p1: in_place_t, f: *mut HashKeyCheckJSDataViewBounds) -> Self = Self::new_in_place_t_hash_eq_hash_88);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckJSReceiverOrNullOrUndefined, HashKeyCheckJSReceiverOrNullOrUndefined>: new(p1: in_place_t, f: *mut HashKeyCheckJSReceiverOrNullOrUndefined) -> Self = Self::new_in_place_t_hash_eq_hash_89);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckMaglevType, HashKeyCheckMaglevType>: new(p1: in_place_t, f: *mut HashKeyCheckMaglevType) -> Self = Self::new_in_place_t_hash_eq_hash_90);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckMaps, HashKeyCheckMaps>: new(p1: in_place_t, f: *mut HashKeyCheckMaps) -> Self = Self::new_in_place_t_hash_eq_hash_91);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckMapsWithAlreadyLoadedMap, HashKeyCheckMapsWithAlreadyLoadedMap>: new(p1: in_place_t, f: *mut HashKeyCheckMapsWithAlreadyLoadedMap) -> Self = Self::new_in_place_t_hash_eq_hash_92);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckMapsWithMigration, HashKeyCheckMapsWithMigration>: new(p1: in_place_t, f: *mut HashKeyCheckMapsWithMigration) -> Self = Self::new_in_place_t_hash_eq_hash_93);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckMapsWithMigrationAndDeopt, HashKeyCheckMapsWithMigrationAndDeopt>: new(p1: in_place_t, f: *mut HashKeyCheckMapsWithMigrationAndDeopt) -> Self = Self::new_in_place_t_hash_eq_hash_94);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckNotHole, HashKeyCheckNotHole>: new(p1: in_place_t, f: *mut HashKeyCheckNotHole) -> Self = Self::new_in_place_t_hash_eq_hash_95);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckNotUndefined, HashKeyCheckNotUndefined>: new(p1: in_place_t, f: *mut HashKeyCheckNotUndefined) -> Self = Self::new_in_place_t_hash_eq_hash_96);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckNumber, HashKeyCheckNumber>: new(p1: in_place_t, f: *mut HashKeyCheckNumber) -> Self = Self::new_in_place_t_hash_eq_hash_97);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckSmi, HashKeyCheckSmi>: new(p1: in_place_t, f: *mut HashKeyCheckSmi) -> Self = Self::new_in_place_t_hash_eq_hash_98);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckString, HashKeyCheckString>: new(p1: in_place_t, f: *mut HashKeyCheckString) -> Self = Self::new_in_place_t_hash_eq_hash_99);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckStringOrOddball, HashKeyCheckStringOrOddball>: new(p1: in_place_t, f: *mut HashKeyCheckStringOrOddball) -> Self = Self::new_in_place_t_hash_eq_hash_100);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckStringOrStringWrapper, HashKeyCheckStringOrStringWrapper>: new(p1: in_place_t, f: *mut HashKeyCheckStringOrStringWrapper) -> Self = Self::new_in_place_t_hash_eq_hash_101);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckSymbol, HashKeyCheckSymbol>: new(p1: in_place_t, f: *mut HashKeyCheckSymbol) -> Self = Self::new_in_place_t_hash_eq_hash_102);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckTypedArrayBounds, HashKeyCheckTypedArrayBounds>: new(p1: in_place_t, f: *mut HashKeyCheckTypedArrayBounds) -> Self = Self::new_in_place_t_hash_eq_hash_103);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckTypedArrayValid, HashKeyCheckTypedArrayValid>: new(p1: in_place_t, f: *mut HashKeyCheckTypedArrayValid) -> Self = Self::new_in_place_t_hash_eq_hash_104);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckUint32IsSmi, HashKeyCheckUint32IsSmi>: new(p1: in_place_t, f: *mut HashKeyCheckUint32IsSmi) -> Self = Self::new_in_place_t_hash_eq_hash_105);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckValue, HashKeyCheckValue>: new(p1: in_place_t, f: *mut HashKeyCheckValue) -> Self = Self::new_in_place_t_hash_eq_hash_106);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckValueEqualsInt32, HashKeyCheckValueEqualsInt32>: new(p1: in_place_t, f: *mut HashKeyCheckValueEqualsInt32) -> Self = Self::new_in_place_t_hash_eq_hash_107);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckValueEqualsString, HashKeyCheckValueEqualsString>: new(p1: in_place_t, f: *mut HashKeyCheckValueEqualsString) -> Self = Self::new_in_place_t_hash_eq_hash_108);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedFloat64ToInt32, HashKeyCheckedFloat64ToInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedFloat64ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_109);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedFloat64ToSmiSizedInt32, HashKeyCheckedFloat64ToSmiSizedInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedFloat64ToSmiSizedInt32) -> Self = Self::new_in_place_t_hash_eq_hash_110);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedFloat64ToUint32, HashKeyCheckedFloat64ToUint32>: new(p1: in_place_t, f: *mut HashKeyCheckedFloat64ToUint32) -> Self = Self::new_in_place_t_hash_eq_hash_111);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedHoleyFloat64ToFloat64, HashKeyCheckedHoleyFloat64ToFloat64>: new(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_112);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedHoleyFloat64ToInt32, HashKeyCheckedHoleyFloat64ToInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_113);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedHoleyFloat64ToSmiSizedInt32, HashKeyCheckedHoleyFloat64ToSmiSizedInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToSmiSizedInt32) -> Self = Self::new_in_place_t_hash_eq_hash_114);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedHoleyFloat64ToUint32, HashKeyCheckedHoleyFloat64ToUint32>: new(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToUint32) -> Self = Self::new_in_place_t_hash_eq_hash_115);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedInt32ToUint32, HashKeyCheckedInt32ToUint32>: new(p1: in_place_t, f: *mut HashKeyCheckedInt32ToUint32) -> Self = Self::new_in_place_t_hash_eq_hash_116);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedIntPtrToInt32, HashKeyCheckedIntPtrToInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedIntPtrToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_117);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedIntPtrToUint32, HashKeyCheckedIntPtrToUint32>: new(p1: in_place_t, f: *mut HashKeyCheckedIntPtrToUint32) -> Self = Self::new_in_place_t_hash_eq_hash_118);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedInternalizedString, HashKeyCheckedInternalizedString>: new(p1: in_place_t, f: *mut HashKeyCheckedInternalizedString) -> Self = Self::new_in_place_t_hash_eq_hash_119);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedNumberOrOddballToFloat64, HashKeyCheckedNumberOrOddballToFloat64>: new(p1: in_place_t, f: *mut HashKeyCheckedNumberOrOddballToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_120);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedNumberOrOddballToHoleyFloat64, HashKeyCheckedNumberOrOddballToHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyCheckedNumberOrOddballToHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_121);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedNumberOrOddballToUint8Clamped, HashKeyCheckedNumberOrOddballToUint8Clamped>: new(p1: in_place_t, f: *mut HashKeyCheckedNumberOrOddballToUint8Clamped) -> Self = Self::new_in_place_t_hash_eq_hash_122);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedNumberToFloat64, HashKeyCheckedNumberToFloat64>: new(p1: in_place_t, f: *mut HashKeyCheckedNumberToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_123);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedNumberToInt32, HashKeyCheckedNumberToInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedNumberToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_124);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedObjectToIndex, HashKeyCheckedObjectToIndex>: new(p1: in_place_t, f: *mut HashKeyCheckedObjectToIndex) -> Self = Self::new_in_place_t_hash_eq_hash_125);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiDecrement, HashKeyCheckedSmiDecrement>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiDecrement) -> Self = Self::new_in_place_t_hash_eq_hash_126);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiIncrement, HashKeyCheckedSmiIncrement>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiIncrement) -> Self = Self::new_in_place_t_hash_eq_hash_127);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiSizedInt32, HashKeyCheckedSmiSizedInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiSizedInt32) -> Self = Self::new_in_place_t_hash_eq_hash_128);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiTagFloat64, HashKeyCheckedSmiTagFloat64>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiTagFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_129);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiTagHoleyFloat64, HashKeyCheckedSmiTagHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiTagHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_130);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiTagInt32, HashKeyCheckedSmiTagInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiTagInt32) -> Self = Self::new_in_place_t_hash_eq_hash_131);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiTagIntPtr, HashKeyCheckedSmiTagIntPtr>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiTagIntPtr) -> Self = Self::new_in_place_t_hash_eq_hash_132);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiTagUint32, HashKeyCheckedSmiTagUint32>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiTagUint32) -> Self = Self::new_in_place_t_hash_eq_hash_133);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedSmiUntag, HashKeyCheckedSmiUntag>: new(p1: in_place_t, f: *mut HashKeyCheckedSmiUntag) -> Self = Self::new_in_place_t_hash_eq_hash_134);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckedUint32ToInt32, HashKeyCheckedUint32ToInt32>: new(p1: in_place_t, f: *mut HashKeyCheckedUint32ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_135);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCheckpointedJump, HashKeyCheckpointedJump>: new(p1: in_place_t, f: *mut HashKeyCheckpointedJump) -> Self = Self::new_in_place_t_hash_eq_hash_136);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConsStringMap, HashKeyConsStringMap>: new(p1: in_place_t, f: *mut HashKeyConsStringMap) -> Self = Self::new_in_place_t_hash_eq_hash_137);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConstantGapMove, HashKeyConstantGapMove>: new(p1: in_place_t, f: *mut HashKeyConstantGapMove) -> Self = Self::new_in_place_t_hash_eq_hash_138);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConstruct, HashKeyConstruct>: new(p1: in_place_t, f: *mut HashKeyConstruct) -> Self = Self::new_in_place_t_hash_eq_hash_139);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConstructForwardVarargs, HashKeyConstructForwardVarargs>: new(p1: in_place_t, f: *mut HashKeyConstructForwardVarargs) -> Self = Self::new_in_place_t_hash_eq_hash_140);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConstructWithSpread, HashKeyConstructWithSpread>: new(p1: in_place_t, f: *mut HashKeyConstructWithSpread) -> Self = Self::new_in_place_t_hash_eq_hash_141);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConvertHoleToUndefined, HashKeyConvertHoleToUndefined>: new(p1: in_place_t, f: *mut HashKeyConvertHoleToUndefined) -> Self = Self::new_in_place_t_hash_eq_hash_142);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyConvertReceiver, HashKeyConvertReceiver>: new(p1: in_place_t, f: *mut HashKeyConvertReceiver) -> Self = Self::new_in_place_t_hash_eq_hash_143);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateArrayLiteral, HashKeyCreateArrayLiteral>: new(p1: in_place_t, f: *mut HashKeyCreateArrayLiteral) -> Self = Self::new_in_place_t_hash_eq_hash_144);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateClosure, HashKeyCreateClosure>: new(p1: in_place_t, f: *mut HashKeyCreateClosure) -> Self = Self::new_in_place_t_hash_eq_hash_145);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateFastArrayElements, HashKeyCreateFastArrayElements>: new(p1: in_place_t, f: *mut HashKeyCreateFastArrayElements) -> Self = Self::new_in_place_t_hash_eq_hash_146);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateFunctionContext, HashKeyCreateFunctionContext>: new(p1: in_place_t, f: *mut HashKeyCreateFunctionContext) -> Self = Self::new_in_place_t_hash_eq_hash_147);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateObjectLiteral, HashKeyCreateObjectLiteral>: new(p1: in_place_t, f: *mut HashKeyCreateObjectLiteral) -> Self = Self::new_in_place_t_hash_eq_hash_148);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateRegExpLiteral, HashKeyCreateRegExpLiteral>: new(p1: in_place_t, f: *mut HashKeyCreateRegExpLiteral) -> Self = Self::new_in_place_t_hash_eq_hash_149);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateShallowArrayLiteral, HashKeyCreateShallowArrayLiteral>: new(p1: in_place_t, f: *mut HashKeyCreateShallowArrayLiteral) -> Self = Self::new_in_place_t_hash_eq_hash_150);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCreateShallowObjectLiteral, HashKeyCreateShallowObjectLiteral>: new(p1: in_place_t, f: *mut HashKeyCreateShallowObjectLiteral) -> Self = Self::new_in_place_t_hash_eq_hash_151);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDead, HashKeyDead>: new(p1: in_place_t, f: *mut HashKeyDead) -> Self = Self::new_in_place_t_hash_eq_hash_152);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDeadValue, HashKeyDeadValue>: new(p1: in_place_t, f: *mut HashKeyDeadValue) -> Self = Self::new_in_place_t_hash_eq_hash_153);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDebugBreak, HashKeyDebugBreak>: new(p1: in_place_t, f: *mut HashKeyDebugBreak) -> Self = Self::new_in_place_t_hash_eq_hash_154);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDefineKeyedOwnGeneric, HashKeyDefineKeyedOwnGeneric>: new(p1: in_place_t, f: *mut HashKeyDefineKeyedOwnGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_155);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDefineNamedOwnGeneric, HashKeyDefineNamedOwnGeneric>: new(p1: in_place_t, f: *mut HashKeyDefineNamedOwnGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_156);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDeleteProperty, HashKeyDeleteProperty>: new(p1: in_place_t, f: *mut HashKeyDeleteProperty) -> Self = Self::new_in_place_t_hash_eq_hash_157);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyDeopt, HashKeyDeopt>: new(p1: in_place_t, f: *mut HashKeyDeopt) -> Self = Self::new_in_place_t_hash_eq_hash_158);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyEnsureWritableFastElements, HashKeyEnsureWritableFastElements>: new(p1: in_place_t, f: *mut HashKeyEnsureWritableFastElements) -> Self = Self::new_in_place_t_hash_eq_hash_159);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyExtendPropertiesBackingStore, HashKeyExtendPropertiesBackingStore>: new(p1: in_place_t, f: *mut HashKeyExtendPropertiesBackingStore) -> Self = Self::new_in_place_t_hash_eq_hash_160);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFastCreateClosure, HashKeyFastCreateClosure>: new(p1: in_place_t, f: *mut HashKeyFastCreateClosure) -> Self = Self::new_in_place_t_hash_eq_hash_161);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Abs, HashKeyFloat64Abs>: new(p1: in_place_t, f: *mut HashKeyFloat64Abs) -> Self = Self::new_in_place_t_hash_eq_hash_162);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Add, HashKeyFloat64Add>: new(p1: in_place_t, f: *mut HashKeyFloat64Add) -> Self = Self::new_in_place_t_hash_eq_hash_163);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Compare, HashKeyFloat64Compare>: new(p1: in_place_t, f: *mut HashKeyFloat64Compare) -> Self = Self::new_in_place_t_hash_eq_hash_164);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Constant, HashKeyFloat64Constant>: new(p1: in_place_t, f: *mut HashKeyFloat64Constant) -> Self = Self::new_in_place_t_hash_eq_hash_165);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64CountLeadingZeros, HashKeyFloat64CountLeadingZeros>: new(p1: in_place_t, f: *mut HashKeyFloat64CountLeadingZeros) -> Self = Self::new_in_place_t_hash_eq_hash_166);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Divide, HashKeyFloat64Divide>: new(p1: in_place_t, f: *mut HashKeyFloat64Divide) -> Self = Self::new_in_place_t_hash_eq_hash_167);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Exponentiate, HashKeyFloat64Exponentiate>: new(p1: in_place_t, f: *mut HashKeyFloat64Exponentiate) -> Self = Self::new_in_place_t_hash_eq_hash_168);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Ieee754Binary, HashKeyFloat64Ieee754Binary>: new(p1: in_place_t, f: *mut HashKeyFloat64Ieee754Binary) -> Self = Self::new_in_place_t_hash_eq_hash_169);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Ieee754Unary, HashKeyFloat64Ieee754Unary>: new(p1: in_place_t, f: *mut HashKeyFloat64Ieee754Unary) -> Self = Self::new_in_place_t_hash_eq_hash_170);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Max, HashKeyFloat64Max>: new(p1: in_place_t, f: *mut HashKeyFloat64Max) -> Self = Self::new_in_place_t_hash_eq_hash_171);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Min, HashKeyFloat64Min>: new(p1: in_place_t, f: *mut HashKeyFloat64Min) -> Self = Self::new_in_place_t_hash_eq_hash_172);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Modulus, HashKeyFloat64Modulus>: new(p1: in_place_t, f: *mut HashKeyFloat64Modulus) -> Self = Self::new_in_place_t_hash_eq_hash_173);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Multiply, HashKeyFloat64Multiply>: new(p1: in_place_t, f: *mut HashKeyFloat64Multiply) -> Self = Self::new_in_place_t_hash_eq_hash_174);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Negate, HashKeyFloat64Negate>: new(p1: in_place_t, f: *mut HashKeyFloat64Negate) -> Self = Self::new_in_place_t_hash_eq_hash_175);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Round, HashKeyFloat64Round>: new(p1: in_place_t, f: *mut HashKeyFloat64Round) -> Self = Self::new_in_place_t_hash_eq_hash_176);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64RoundToFloat32, HashKeyFloat64RoundToFloat32>: new(p1: in_place_t, f: *mut HashKeyFloat64RoundToFloat32) -> Self = Self::new_in_place_t_hash_eq_hash_177);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64SameValue, HashKeyFloat64SameValue>: new(p1: in_place_t, f: *mut HashKeyFloat64SameValue) -> Self = Self::new_in_place_t_hash_eq_hash_178);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64SpeculateSafeAdd, HashKeyFloat64SpeculateSafeAdd>: new(p1: in_place_t, f: *mut HashKeyFloat64SpeculateSafeAdd) -> Self = Self::new_in_place_t_hash_eq_hash_179);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Sqrt, HashKeyFloat64Sqrt>: new(p1: in_place_t, f: *mut HashKeyFloat64Sqrt) -> Self = Self::new_in_place_t_hash_eq_hash_180);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64Subtract, HashKeyFloat64Subtract>: new(p1: in_place_t, f: *mut HashKeyFloat64Subtract) -> Self = Self::new_in_place_t_hash_eq_hash_181);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64ToBoolean, HashKeyFloat64ToBoolean>: new(p1: in_place_t, f: *mut HashKeyFloat64ToBoolean) -> Self = Self::new_in_place_t_hash_eq_hash_182);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64ToSilencedFloat64, HashKeyFloat64ToSilencedFloat64>: new(p1: in_place_t, f: *mut HashKeyFloat64ToSilencedFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_183);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64ToString, HashKeyFloat64ToString>: new(p1: in_place_t, f: *mut HashKeyFloat64ToString) -> Self = Self::new_in_place_t_hash_eq_hash_184);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64ToTagged, HashKeyFloat64ToTagged>: new(p1: in_place_t, f: *mut HashKeyFloat64ToTagged) -> Self = Self::new_in_place_t_hash_eq_hash_185);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFloat64ToUint8Clamped, HashKeyFloat64ToUint8Clamped>: new(p1: in_place_t, f: *mut HashKeyFloat64ToUint8Clamped) -> Self = Self::new_in_place_t_hash_eq_hash_186);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyForInNext, HashKeyForInNext>: new(p1: in_place_t, f: *mut HashKeyForInNext) -> Self = Self::new_in_place_t_hash_eq_hash_187);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyForInPrepare, HashKeyForInPrepare>: new(p1: in_place_t, f: *mut HashKeyForInPrepare) -> Self = Self::new_in_place_t_hash_eq_hash_188);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFulfillPromise, HashKeyFulfillPromise>: new(p1: in_place_t, f: *mut HashKeyFulfillPromise) -> Self = Self::new_in_place_t_hash_eq_hash_189);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFunctionEntryStackCheck, HashKeyFunctionEntryStackCheck>: new(p1: in_place_t, f: *mut HashKeyFunctionEntryStackCheck) -> Self = Self::new_in_place_t_hash_eq_hash_190);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGapMove, HashKeyGapMove>: new(p1: in_place_t, f: *mut HashKeyGapMove) -> Self = Self::new_in_place_t_hash_eq_hash_191);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGeneratorRestoreRegister, HashKeyGeneratorRestoreRegister>: new(p1: in_place_t, f: *mut HashKeyGeneratorRestoreRegister) -> Self = Self::new_in_place_t_hash_eq_hash_192);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGeneratorStore, HashKeyGeneratorStore>: new(p1: in_place_t, f: *mut HashKeyGeneratorStore) -> Self = Self::new_in_place_t_hash_eq_hash_193);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericAdd, HashKeyGenericAdd>: new(p1: in_place_t, f: *mut HashKeyGenericAdd) -> Self = Self::new_in_place_t_hash_eq_hash_194);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericBitwiseAnd, HashKeyGenericBitwiseAnd>: new(p1: in_place_t, f: *mut HashKeyGenericBitwiseAnd) -> Self = Self::new_in_place_t_hash_eq_hash_195);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericBitwiseNot, HashKeyGenericBitwiseNot>: new(p1: in_place_t, f: *mut HashKeyGenericBitwiseNot) -> Self = Self::new_in_place_t_hash_eq_hash_196);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericBitwiseOr, HashKeyGenericBitwiseOr>: new(p1: in_place_t, f: *mut HashKeyGenericBitwiseOr) -> Self = Self::new_in_place_t_hash_eq_hash_197);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericBitwiseXor, HashKeyGenericBitwiseXor>: new(p1: in_place_t, f: *mut HashKeyGenericBitwiseXor) -> Self = Self::new_in_place_t_hash_eq_hash_198);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericDecrement, HashKeyGenericDecrement>: new(p1: in_place_t, f: *mut HashKeyGenericDecrement) -> Self = Self::new_in_place_t_hash_eq_hash_199);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericDivide, HashKeyGenericDivide>: new(p1: in_place_t, f: *mut HashKeyGenericDivide) -> Self = Self::new_in_place_t_hash_eq_hash_200);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericEqual, HashKeyGenericEqual>: new(p1: in_place_t, f: *mut HashKeyGenericEqual) -> Self = Self::new_in_place_t_hash_eq_hash_201);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericExponentiate, HashKeyGenericExponentiate>: new(p1: in_place_t, f: *mut HashKeyGenericExponentiate) -> Self = Self::new_in_place_t_hash_eq_hash_202);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericGreaterThan, HashKeyGenericGreaterThan>: new(p1: in_place_t, f: *mut HashKeyGenericGreaterThan) -> Self = Self::new_in_place_t_hash_eq_hash_203);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericGreaterThanOrEqual, HashKeyGenericGreaterThanOrEqual>: new(p1: in_place_t, f: *mut HashKeyGenericGreaterThanOrEqual) -> Self = Self::new_in_place_t_hash_eq_hash_204);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericIncrement, HashKeyGenericIncrement>: new(p1: in_place_t, f: *mut HashKeyGenericIncrement) -> Self = Self::new_in_place_t_hash_eq_hash_205);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericLessThan, HashKeyGenericLessThan>: new(p1: in_place_t, f: *mut HashKeyGenericLessThan) -> Self = Self::new_in_place_t_hash_eq_hash_206);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericLessThanOrEqual, HashKeyGenericLessThanOrEqual>: new(p1: in_place_t, f: *mut HashKeyGenericLessThanOrEqual) -> Self = Self::new_in_place_t_hash_eq_hash_207);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericModulus, HashKeyGenericModulus>: new(p1: in_place_t, f: *mut HashKeyGenericModulus) -> Self = Self::new_in_place_t_hash_eq_hash_208);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericMultiply, HashKeyGenericMultiply>: new(p1: in_place_t, f: *mut HashKeyGenericMultiply) -> Self = Self::new_in_place_t_hash_eq_hash_209);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericNegate, HashKeyGenericNegate>: new(p1: in_place_t, f: *mut HashKeyGenericNegate) -> Self = Self::new_in_place_t_hash_eq_hash_210);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericShiftLeft, HashKeyGenericShiftLeft>: new(p1: in_place_t, f: *mut HashKeyGenericShiftLeft) -> Self = Self::new_in_place_t_hash_eq_hash_211);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericShiftRight, HashKeyGenericShiftRight>: new(p1: in_place_t, f: *mut HashKeyGenericShiftRight) -> Self = Self::new_in_place_t_hash_eq_hash_212);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericShiftRightLogical, HashKeyGenericShiftRightLogical>: new(p1: in_place_t, f: *mut HashKeyGenericShiftRightLogical) -> Self = Self::new_in_place_t_hash_eq_hash_213);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericStrictEqual, HashKeyGenericStrictEqual>: new(p1: in_place_t, f: *mut HashKeyGenericStrictEqual) -> Self = Self::new_in_place_t_hash_eq_hash_214);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGenericSubtract, HashKeyGenericSubtract>: new(p1: in_place_t, f: *mut HashKeyGenericSubtract) -> Self = Self::new_in_place_t_hash_eq_hash_215);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGetContinuationPreservedEmbedderData, HashKeyGetContinuationPreservedEmbedderData>: new(p1: in_place_t, f: *mut HashKeyGetContinuationPreservedEmbedderData) -> Self = Self::new_in_place_t_hash_eq_hash_216);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGetIterator, HashKeyGetIterator>: new(p1: in_place_t, f: *mut HashKeyGetIterator) -> Self = Self::new_in_place_t_hash_eq_hash_217);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGetKeyedGeneric, HashKeyGetKeyedGeneric>: new(p1: in_place_t, f: *mut HashKeyGetKeyedGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_218);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGetSecondReturnedValue, HashKeyGetSecondReturnedValue>: new(p1: in_place_t, f: *mut HashKeyGetSecondReturnedValue) -> Self = Self::new_in_place_t_hash_eq_hash_219);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyGetTemplateObject, HashKeyGetTemplateObject>: new(p1: in_place_t, f: *mut HashKeyGetTemplateObject) -> Self = Self::new_in_place_t_hash_eq_hash_220);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHandleNoHeapWritesInterrupt, HashKeyHandleNoHeapWritesInterrupt>: new(p1: in_place_t, f: *mut HashKeyHandleNoHeapWritesInterrupt) -> Self = Self::new_in_place_t_hash_eq_hash_221);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHasInPrototypeChain, HashKeyHasInPrototypeChain>: new(p1: in_place_t, f: *mut HashKeyHasInPrototypeChain) -> Self = Self::new_in_place_t_hash_eq_hash_222);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHeapConstant, HashKeyHeapConstant>: new(p1: in_place_t, f: *mut HashKeyHeapConstant) -> Self = Self::new_in_place_t_hash_eq_hash_223);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64Constant>: new(p1: in_place_t, f: *mut HashKeyHoleyFloat64Constant) -> Self = Self::new_in_place_t_hash_eq_hash_224);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64IsUndefinedOrHole>: new(p1: in_place_t, f: *mut HashKeyHoleyFloat64IsUndefinedOrHole) -> Self = Self::new_in_place_t_hash_eq_hash_225);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyHoleyFloat64ToTagged, HashKeyHoleyFloat64ToTagged>: new(p1: in_place_t, f: *mut HashKeyHoleyFloat64ToTagged) -> Self = Self::new_in_place_t_hash_eq_hash_226);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyIdentity, HashKeyIdentity>: new(p1: in_place_t, f: *mut HashKeyIdentity) -> Self = Self::new_in_place_t_hash_eq_hash_227);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInitialValue, HashKeyInitialValue>: new(p1: in_place_t, f: *mut HashKeyInitialValue) -> Self = Self::new_in_place_t_hash_eq_hash_228);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32AbsWithOverflow, HashKeyInt32AbsWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32AbsWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_229);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Add, HashKeyInt32Add>: new(p1: in_place_t, f: *mut HashKeyInt32Add) -> Self = Self::new_in_place_t_hash_eq_hash_230);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32AddWithOverflow, HashKeyInt32AddWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32AddWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_231);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseAnd>: new(p1: in_place_t, f: *mut HashKeyInt32BitwiseAnd) -> Self = Self::new_in_place_t_hash_eq_hash_232);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32BitwiseNot, HashKeyInt32BitwiseNot>: new(p1: in_place_t, f: *mut HashKeyInt32BitwiseNot) -> Self = Self::new_in_place_t_hash_eq_hash_233);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32BitwiseOr, HashKeyInt32BitwiseOr>: new(p1: in_place_t, f: *mut HashKeyInt32BitwiseOr) -> Self = Self::new_in_place_t_hash_eq_hash_234);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32BitwiseXor, HashKeyInt32BitwiseXor>: new(p1: in_place_t, f: *mut HashKeyInt32BitwiseXor) -> Self = Self::new_in_place_t_hash_eq_hash_235);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Compare, HashKeyInt32Compare>: new(p1: in_place_t, f: *mut HashKeyInt32Compare) -> Self = Self::new_in_place_t_hash_eq_hash_236);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Constant, HashKeyInt32Constant>: new(p1: in_place_t, f: *mut HashKeyInt32Constant) -> Self = Self::new_in_place_t_hash_eq_hash_237);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32CountLeadingZeros, HashKeyInt32CountLeadingZeros>: new(p1: in_place_t, f: *mut HashKeyInt32CountLeadingZeros) -> Self = Self::new_in_place_t_hash_eq_hash_238);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Decrement, HashKeyInt32Decrement>: new(p1: in_place_t, f: *mut HashKeyInt32Decrement) -> Self = Self::new_in_place_t_hash_eq_hash_239);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32DecrementWithOverflow, HashKeyInt32DecrementWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32DecrementWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_240);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Divide, HashKeyInt32Divide>: new(p1: in_place_t, f: *mut HashKeyInt32Divide) -> Self = Self::new_in_place_t_hash_eq_hash_241);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32DivideWithOverflow, HashKeyInt32DivideWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32DivideWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_242);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Increment, HashKeyInt32Increment>: new(p1: in_place_t, f: *mut HashKeyInt32Increment) -> Self = Self::new_in_place_t_hash_eq_hash_243);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32IncrementWithOverflow, HashKeyInt32IncrementWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32IncrementWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_244);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ModulusWithOverflow, HashKeyInt32ModulusWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32ModulusWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_245);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Multiply, HashKeyInt32Multiply>: new(p1: in_place_t, f: *mut HashKeyInt32Multiply) -> Self = Self::new_in_place_t_hash_eq_hash_246);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyOverflownBits>: new(p1: in_place_t, f: *mut HashKeyInt32MultiplyOverflownBits) -> Self = Self::new_in_place_t_hash_eq_hash_247);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32MultiplyWithOverflow, HashKeyInt32MultiplyWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32MultiplyWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_248);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32NegateWithOverflow, HashKeyInt32NegateWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32NegateWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_249);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ShiftLeft, HashKeyInt32ShiftLeft>: new(p1: in_place_t, f: *mut HashKeyInt32ShiftLeft) -> Self = Self::new_in_place_t_hash_eq_hash_250);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ShiftRight, HashKeyInt32ShiftRight>: new(p1: in_place_t, f: *mut HashKeyInt32ShiftRight) -> Self = Self::new_in_place_t_hash_eq_hash_251);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ShiftRightLogical, HashKeyInt32ShiftRightLogical>: new(p1: in_place_t, f: *mut HashKeyInt32ShiftRightLogical) -> Self = Self::new_in_place_t_hash_eq_hash_252);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32Subtract, HashKeyInt32Subtract>: new(p1: in_place_t, f: *mut HashKeyInt32Subtract) -> Self = Self::new_in_place_t_hash_eq_hash_253);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32SubtractWithOverflow, HashKeyInt32SubtractWithOverflow>: new(p1: in_place_t, f: *mut HashKeyInt32SubtractWithOverflow) -> Self = Self::new_in_place_t_hash_eq_hash_254);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ToBoolean, HashKeyInt32ToBoolean>: new(p1: in_place_t, f: *mut HashKeyInt32ToBoolean) -> Self = Self::new_in_place_t_hash_eq_hash_255);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ToNumber, HashKeyInt32ToNumber>: new(p1: in_place_t, f: *mut HashKeyInt32ToNumber) -> Self = Self::new_in_place_t_hash_eq_hash_256);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ToString, HashKeyInt32ToString>: new(p1: in_place_t, f: *mut HashKeyInt32ToString) -> Self = Self::new_in_place_t_hash_eq_hash_257);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyInt32ToUint8Clamped, HashKeyInt32ToUint8Clamped>: new(p1: in_place_t, f: *mut HashKeyInt32ToUint8Clamped) -> Self = Self::new_in_place_t_hash_eq_hash_258);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyIntPtrConstant, HashKeyIntPtrConstant>: new(p1: in_place_t, f: *mut HashKeyIntPtrConstant) -> Self = Self::new_in_place_t_hash_eq_hash_259);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyIntPtrToBoolean, HashKeyIntPtrToBoolean>: new(p1: in_place_t, f: *mut HashKeyIntPtrToBoolean) -> Self = Self::new_in_place_t_hash_eq_hash_260);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyIntPtrToNumber, HashKeyIntPtrToNumber>: new(p1: in_place_t, f: *mut HashKeyIntPtrToNumber) -> Self = Self::new_in_place_t_hash_eq_hash_261);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyJump, HashKeyJump>: new(p1: in_place_t, f: *mut HashKeyJump) -> Self = Self::new_in_place_t_hash_eq_hash_262);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyJumpLoop, HashKeyJumpLoop>: new(p1: in_place_t, f: *mut HashKeyJumpLoop) -> Self = Self::new_in_place_t_hash_eq_hash_263);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadContextSlot, HashKeyLoadContextSlot>: new(p1: in_place_t, f: *mut HashKeyLoadContextSlot) -> Self = Self::new_in_place_t_hash_eq_hash_264);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadContextSlotNoCells, HashKeyLoadContextSlotNoCells>: new(p1: in_place_t, f: *mut HashKeyLoadContextSlotNoCells) -> Self = Self::new_in_place_t_hash_eq_hash_265);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadDataViewByteLength, HashKeyLoadDataViewByteLength>: new(p1: in_place_t, f: *mut HashKeyLoadDataViewByteLength) -> Self = Self::new_in_place_t_hash_eq_hash_266);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadDataViewDataPointer, HashKeyLoadDataViewDataPointer>: new(p1: in_place_t, f: *mut HashKeyLoadDataViewDataPointer) -> Self = Self::new_in_place_t_hash_eq_hash_267);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadDictionaryField, HashKeyLoadDictionaryField>: new(p1: in_place_t, f: *mut HashKeyLoadDictionaryField) -> Self = Self::new_in_place_t_hash_eq_hash_268);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleConstantTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadDoubleConstantTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_269);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleDataViewElement>: new(p1: in_place_t, f: *mut HashKeyLoadDoubleDataViewElement) -> Self = Self::new_in_place_t_hash_eq_hash_270);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadDoubleTypedArrayElement, HashKeyLoadDoubleTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadDoubleTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_271);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadEnumCacheLength, HashKeyLoadEnumCacheLength>: new(p1: in_place_t, f: *mut HashKeyLoadEnumCacheLength) -> Self = Self::new_in_place_t_hash_eq_hash_272);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadFixedArrayElement, HashKeyLoadFixedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadFixedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_273);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFixedDoubleArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadFixedDoubleArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_274);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadFloat64, HashKeyLoadFloat64>: new(p1: in_place_t, f: *mut HashKeyLoadFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_275);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadGlobal, HashKeyLoadGlobal>: new(p1: in_place_t, f: *mut HashKeyLoadGlobal) -> Self = Self::new_in_place_t_hash_eq_hash_276);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadHoleyFixedDoubleArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadHoleyFixedDoubleArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_277);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadInt32, HashKeyLoadInt32>: new(p1: in_place_t, f: *mut HashKeyLoadInt32) -> Self = Self::new_in_place_t_hash_eq_hash_278);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadInt32DataViewElement, HashKeyLoadInt32DataViewElement>: new(p1: in_place_t, f: *mut HashKeyLoadInt32DataViewElement) -> Self = Self::new_in_place_t_hash_eq_hash_279);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedFromSuperGeneric>: new(p1: in_place_t, f: *mut HashKeyLoadNamedFromSuperGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_280);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadNamedGeneric, HashKeyLoadNamedGeneric>: new(p1: in_place_t, f: *mut HashKeyLoadNamedGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_281);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadSignedIntConstantTypedArrayElement, HashKeyLoadSignedIntConstantTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadSignedIntConstantTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_282);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadSignedIntTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadSignedIntTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_283);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadTaggedField_2, HashKeyLoadTaggedField_2>: new(p1: in_place_t, f: *mut HashKeyLoadTaggedField_2) -> Self = Self::new_in_place_t_hash_eq_hash_284);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadTaggedFieldByFieldIndex, HashKeyLoadTaggedFieldByFieldIndex>: new(p1: in_place_t, f: *mut HashKeyLoadTaggedFieldByFieldIndex) -> Self = Self::new_in_place_t_hash_eq_hash_285);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadTypedArrayLength, HashKeyLoadTypedArrayLength>: new(p1: in_place_t, f: *mut HashKeyLoadTypedArrayLength) -> Self = Self::new_in_place_t_hash_eq_hash_286);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadUint32DataViewElement, HashKeyLoadUint32DataViewElement>: new(p1: in_place_t, f: *mut HashKeyLoadUint32DataViewElement) -> Self = Self::new_in_place_t_hash_eq_hash_287);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadUnsignedIntConstantTypedArrayElement, HashKeyLoadUnsignedIntConstantTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadUnsignedIntConstantTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_288);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLoadUnsignedIntTypedArrayElement, HashKeyLoadUnsignedIntTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyLoadUnsignedIntTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_289);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyLogicalNot, HashKeyLogicalNot>: new(p1: in_place_t, f: *mut HashKeyLogicalNot) -> Self = Self::new_in_place_t_hash_eq_hash_290);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyMajorGCForCompilerTesting, HashKeyMajorGCForCompilerTesting>: new(p1: in_place_t, f: *mut HashKeyMajorGCForCompilerTesting) -> Self = Self::new_in_place_t_hash_eq_hash_291);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyMapPrototypeGet, HashKeyMapPrototypeGet>: new(p1: in_place_t, f: *mut HashKeyMapPrototypeGet) -> Self = Self::new_in_place_t_hash_eq_hash_292);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyMapPrototypeGetInt32Key, HashKeyMapPrototypeGetInt32Key>: new(p1: in_place_t, f: *mut HashKeyMapPrototypeGetInt32Key) -> Self = Self::new_in_place_t_hash_eq_hash_293);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyMaybeGrowFastElements, HashKeyMaybeGrowFastElements>: new(p1: in_place_t, f: *mut HashKeyMaybeGrowFastElements) -> Self = Self::new_in_place_t_hash_eq_hash_294);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyMigrateMapIfNeeded, HashKeyMigrateMapIfNeeded>: new(p1: in_place_t, f: *mut HashKeyMigrateMapIfNeeded) -> Self = Self::new_in_place_t_hash_eq_hash_295);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyNewConsString, HashKeyNewConsString>: new(p1: in_place_t, f: *mut HashKeyNewConsString) -> Self = Self::new_in_place_t_hash_eq_hash_296);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyNumberToString, HashKeyNumberToString>: new(p1: in_place_t, f: *mut HashKeyNumberToString) -> Self = Self::new_in_place_t_hash_eq_hash_297);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyObjectIsArray, HashKeyObjectIsArray>: new(p1: in_place_t, f: *mut HashKeyObjectIsArray) -> Self = Self::new_in_place_t_hash_eq_hash_298);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyProcessWasmArgument, HashKeyProcessWasmArgument>: new(p1: in_place_t, f: *mut HashKeyProcessWasmArgument) -> Self = Self::new_in_place_t_hash_eq_hash_299);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForLoop>: new(p1: in_place_t, f: *mut HashKeyReduceInterruptBudgetForLoop) -> Self = Self::new_in_place_t_hash_eq_hash_300);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyReduceInterruptBudgetForReturn, HashKeyReduceInterruptBudgetForReturn>: new(p1: in_place_t, f: *mut HashKeyReduceInterruptBudgetForReturn) -> Self = Self::new_in_place_t_hash_eq_hash_301);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyRegisterInput, HashKeyRegisterInput>: new(p1: in_place_t, f: *mut HashKeyRegisterInput) -> Self = Self::new_in_place_t_hash_eq_hash_302);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyRestLength, HashKeyRestLength>: new(p1: in_place_t, f: *mut HashKeyRestLength) -> Self = Self::new_in_place_t_hash_eq_hash_303);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyRetain, HashKeyRetain>: new(p1: in_place_t, f: *mut HashKeyRetain) -> Self = Self::new_in_place_t_hash_eq_hash_304);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyReturn, HashKeyReturn>: new(p1: in_place_t, f: *mut HashKeyReturn) -> Self = Self::new_in_place_t_hash_eq_hash_305);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyReturnedValue, HashKeyReturnedValue>: new(p1: in_place_t, f: *mut HashKeyReturnedValue) -> Self = Self::new_in_place_t_hash_eq_hash_306);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyRootConstant, HashKeyRootConstant>: new(p1: in_place_t, f: *mut HashKeyRootConstant) -> Self = Self::new_in_place_t_hash_eq_hash_307);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySetContinuationPreservedEmbedderData, HashKeySetContinuationPreservedEmbedderData>: new(p1: in_place_t, f: *mut HashKeySetContinuationPreservedEmbedderData) -> Self = Self::new_in_place_t_hash_eq_hash_308);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySetKeyedGeneric, HashKeySetKeyedGeneric>: new(p1: in_place_t, f: *mut HashKeySetKeyedGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_309);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySetNamedGeneric, HashKeySetNamedGeneric>: new(p1: in_place_t, f: *mut HashKeySetNamedGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_310);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySetPendingMessage, HashKeySetPendingMessage>: new(p1: in_place_t, f: *mut HashKeySetPendingMessage) -> Self = Self::new_in_place_t_hash_eq_hash_311);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySetPrototypeHas, HashKeySetPrototypeHas>: new(p1: in_place_t, f: *mut HashKeySetPrototypeHas) -> Self = Self::new_in_place_t_hash_eq_hash_312);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySmiConstant, HashKeySmiConstant>: new(p1: in_place_t, f: *mut HashKeySmiConstant) -> Self = Self::new_in_place_t_hash_eq_hash_313);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySmiToString, HashKeySmiToString>: new(p1: in_place_t, f: *mut HashKeySmiToString) -> Self = Self::new_in_place_t_hash_eq_hash_314);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreContextSlotWithWriteBarrier>: new(p1: in_place_t, f: *mut HashKeyStoreContextSlotWithWriteBarrier) -> Self = Self::new_in_place_t_hash_eq_hash_315);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreDoubleConstantTypedArrayElement, HashKeyStoreDoubleConstantTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyStoreDoubleConstantTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_316);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreDoubleDataViewElement, HashKeyStoreDoubleDataViewElement>: new(p1: in_place_t, f: *mut HashKeyStoreDoubleDataViewElement) -> Self = Self::new_in_place_t_hash_eq_hash_317);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreDoubleTypedArrayElement, HashKeyStoreDoubleTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyStoreDoubleTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_318);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFixedArrayElementNoWriteBarrier, HashKeyStoreFixedArrayElementNoWriteBarrier>: new(p1: in_place_t, f: *mut HashKeyStoreFixedArrayElementNoWriteBarrier) -> Self = Self::new_in_place_t_hash_eq_hash_319);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFixedArrayElementWithWriteBarrier, HashKeyStoreFixedArrayElementWithWriteBarrier>: new(p1: in_place_t, f: *mut HashKeyStoreFixedArrayElementWithWriteBarrier) -> Self = Self::new_in_place_t_hash_eq_hash_320);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFixedDoubleArrayElement, HashKeyStoreFixedDoubleArrayElement>: new(p1: in_place_t, f: *mut HashKeyStoreFixedDoubleArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_321);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFixedDoubleArrayHole, HashKeyStoreFixedDoubleArrayHole>: new(p1: in_place_t, f: *mut HashKeyStoreFixedDoubleArrayHole) -> Self = Self::new_in_place_t_hash_eq_hash_322);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFixedHoleyDoubleArrayElement, HashKeyStoreFixedHoleyDoubleArrayElement>: new(p1: in_place_t, f: *mut HashKeyStoreFixedHoleyDoubleArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_323);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFloat64, HashKeyStoreFloat64>: new(p1: in_place_t, f: *mut HashKeyStoreFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_324);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreFloat64ContextCell, HashKeyStoreFloat64ContextCell>: new(p1: in_place_t, f: *mut HashKeyStoreFloat64ContextCell) -> Self = Self::new_in_place_t_hash_eq_hash_325);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreGlobal, HashKeyStoreGlobal>: new(p1: in_place_t, f: *mut HashKeyStoreGlobal) -> Self = Self::new_in_place_t_hash_eq_hash_326);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreInArrayLiteralGeneric, HashKeyStoreInArrayLiteralGeneric>: new(p1: in_place_t, f: *mut HashKeyStoreInArrayLiteralGeneric) -> Self = Self::new_in_place_t_hash_eq_hash_327);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreInt32, HashKeyStoreInt32>: new(p1: in_place_t, f: *mut HashKeyStoreInt32) -> Self = Self::new_in_place_t_hash_eq_hash_328);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreInt32ContextCell, HashKeyStoreInt32ContextCell>: new(p1: in_place_t, f: *mut HashKeyStoreInt32ContextCell) -> Self = Self::new_in_place_t_hash_eq_hash_329);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreInt32DataViewElement, HashKeyStoreInt32DataViewElement>: new(p1: in_place_t, f: *mut HashKeyStoreInt32DataViewElement) -> Self = Self::new_in_place_t_hash_eq_hash_330);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreIntConstantTypedArrayElement, HashKeyStoreIntConstantTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyStoreIntConstantTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_331);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreIntTypedArrayElement, HashKeyStoreIntTypedArrayElement>: new(p1: in_place_t, f: *mut HashKeyStoreIntTypedArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_332);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreMap, HashKeyStoreMap>: new(p1: in_place_t, f: *mut HashKeyStoreMap) -> Self = Self::new_in_place_t_hash_eq_hash_333);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreSmiContextCell, HashKeyStoreSmiContextCell>: new(p1: in_place_t, f: *mut HashKeyStoreSmiContextCell) -> Self = Self::new_in_place_t_hash_eq_hash_334);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreTaggedFieldNoWriteBarrier, HashKeyStoreTaggedFieldNoWriteBarrier>: new(p1: in_place_t, f: *mut HashKeyStoreTaggedFieldNoWriteBarrier) -> Self = Self::new_in_place_t_hash_eq_hash_335);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreTaggedFieldWithWriteBarrier, HashKeyStoreTaggedFieldWithWriteBarrier>: new(p1: in_place_t, f: *mut HashKeyStoreTaggedFieldWithWriteBarrier) -> Self = Self::new_in_place_t_hash_eq_hash_336);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStoreTrustedPointerFieldWithWriteBarrier, HashKeyStoreTrustedPointerFieldWithWriteBarrier>: new(p1: in_place_t, f: *mut HashKeyStoreTrustedPointerFieldWithWriteBarrier) -> Self = Self::new_in_place_t_hash_eq_hash_337);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringAt, HashKeyStringAt>: new(p1: in_place_t, f: *mut HashKeyStringAt) -> Self = Self::new_in_place_t_hash_eq_hash_338);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringConcat, HashKeyStringConcat>: new(p1: in_place_t, f: *mut HashKeyStringConcat) -> Self = Self::new_in_place_t_hash_eq_hash_339);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringEqual, HashKeyStringEqual>: new(p1: in_place_t, f: *mut HashKeyStringEqual) -> Self = Self::new_in_place_t_hash_eq_hash_340);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringIndexOf, HashKeyStringIndexOf>: new(p1: in_place_t, f: *mut HashKeyStringIndexOf) -> Self = Self::new_in_place_t_hash_eq_hash_341);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringLength, HashKeyStringLength>: new(p1: in_place_t, f: *mut HashKeyStringLength) -> Self = Self::new_in_place_t_hash_eq_hash_342);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringLocaleCompareIntl, HashKeyStringLocaleCompareIntl>: new(p1: in_place_t, f: *mut HashKeyStringLocaleCompareIntl) -> Self = Self::new_in_place_t_hash_eq_hash_343);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringSlice, HashKeyStringSlice>: new(p1: in_place_t, f: *mut HashKeyStringSlice) -> Self = Self::new_in_place_t_hash_eq_hash_344);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringSubstring, HashKeyStringSubstring>: new(p1: in_place_t, f: *mut HashKeyStringSubstring) -> Self = Self::new_in_place_t_hash_eq_hash_345);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySwitch, HashKeySwitch>: new(p1: in_place_t, f: *mut HashKeySwitch) -> Self = Self::new_in_place_t_hash_eq_hash_346);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTaggedCountLeadingZeros, HashKeyTaggedCountLeadingZeros>: new(p1: in_place_t, f: *mut HashKeyTaggedCountLeadingZeros) -> Self = Self::new_in_place_t_hash_eq_hash_347);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTaggedEqual, HashKeyTaggedEqual>: new(p1: in_place_t, f: *mut HashKeyTaggedEqual) -> Self = Self::new_in_place_t_hash_eq_hash_348);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTaggedIndexConstant, HashKeyTaggedIndexConstant>: new(p1: in_place_t, f: *mut HashKeyTaggedIndexConstant) -> Self = Self::new_in_place_t_hash_eq_hash_349);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTaggedNotEqual, HashKeyTaggedNotEqual>: new(p1: in_place_t, f: *mut HashKeyTaggedNotEqual) -> Self = Self::new_in_place_t_hash_eq_hash_350);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTestInstanceOf, HashKeyTestInstanceOf>: new(p1: in_place_t, f: *mut HashKeyTestInstanceOf) -> Self = Self::new_in_place_t_hash_eq_hash_351);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTestTypeOf, HashKeyTestTypeOf>: new(p1: in_place_t, f: *mut HashKeyTestTypeOf) -> Self = Self::new_in_place_t_hash_eq_hash_352);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTestUndetectable, HashKeyTestUndetectable>: new(p1: in_place_t, f: *mut HashKeyTestUndetectable) -> Self = Self::new_in_place_t_hash_eq_hash_353);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyThrow, HashKeyThrow>: new(p1: in_place_t, f: *mut HashKeyThrow) -> Self = Self::new_in_place_t_hash_eq_hash_354);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyThrowIfNotCallable, HashKeyThrowIfNotCallable>: new(p1: in_place_t, f: *mut HashKeyThrowIfNotCallable) -> Self = Self::new_in_place_t_hash_eq_hash_355);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyThrowIfNotSuperConstructor, HashKeyThrowIfNotSuperConstructor>: new(p1: in_place_t, f: *mut HashKeyThrowIfNotSuperConstructor) -> Self = Self::new_in_place_t_hash_eq_hash_356);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyThrowReferenceErrorIfTdzHole, HashKeyThrowReferenceErrorIfTdzHole>: new(p1: in_place_t, f: *mut HashKeyThrowReferenceErrorIfTdzHole) -> Self = Self::new_in_place_t_hash_eq_hash_357);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyThrowSuperAlreadyCalledIfNotTdzHole, HashKeyThrowSuperAlreadyCalledIfNotTdzHole>: new(p1: in_place_t, f: *mut HashKeyThrowSuperAlreadyCalledIfNotTdzHole) -> Self = Self::new_in_place_t_hash_eq_hash_358);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyThrowSuperNotCalledIfTdzHole, HashKeyThrowSuperNotCalledIfTdzHole>: new(p1: in_place_t, f: *mut HashKeyThrowSuperNotCalledIfTdzHole) -> Self = Self::new_in_place_t_hash_eq_hash_359);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyToBoolean, HashKeyToBoolean>: new(p1: in_place_t, f: *mut HashKeyToBoolean) -> Self = Self::new_in_place_t_hash_eq_hash_360);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyToBooleanLogicalNot, HashKeyToBooleanLogicalNot>: new(p1: in_place_t, f: *mut HashKeyToBooleanLogicalNot) -> Self = Self::new_in_place_t_hash_eq_hash_361);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyToName, HashKeyToName>: new(p1: in_place_t, f: *mut HashKeyToName) -> Self = Self::new_in_place_t_hash_eq_hash_362);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyToNumberOrNumeric, HashKeyToNumberOrNumeric>: new(p1: in_place_t, f: *mut HashKeyToNumberOrNumeric) -> Self = Self::new_in_place_t_hash_eq_hash_363);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyToObject, HashKeyToObject>: new(p1: in_place_t, f: *mut HashKeyToObject) -> Self = Self::new_in_place_t_hash_eq_hash_364);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyToString, HashKeyToString>: new(p1: in_place_t, f: *mut HashKeyToString) -> Self = Self::new_in_place_t_hash_eq_hash_365);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTransitionAndStoreArrayElement, HashKeyTransitionAndStoreArrayElement>: new(p1: in_place_t, f: *mut HashKeyTransitionAndStoreArrayElement) -> Self = Self::new_in_place_t_hash_eq_hash_366);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTransitionElementsKind, HashKeyTransitionElementsKind>: new(p1: in_place_t, f: *mut HashKeyTransitionElementsKind) -> Self = Self::new_in_place_t_hash_eq_hash_367);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTransitionElementsKindOrCheckMap, HashKeyTransitionElementsKindOrCheckMap>: new(p1: in_place_t, f: *mut HashKeyTransitionElementsKindOrCheckMap) -> Self = Self::new_in_place_t_hash_eq_hash_368);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTrap, HashKeyTrap>: new(p1: in_place_t, f: *mut HashKeyTrap) -> Self = Self::new_in_place_t_hash_eq_hash_369);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateCheckedNumberAsSafeIntToInt32, HashKeyTruncateCheckedNumberAsSafeIntToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateCheckedNumberAsSafeIntToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_370);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateCheckedNumberOrOddballToInt32, HashKeyTruncateCheckedNumberOrOddballToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateCheckedNumberOrOddballToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_371);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateFloat64AsSafeIntToInt32, HashKeyTruncateFloat64AsSafeIntToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateFloat64AsSafeIntToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_372);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateFloat64ToInt32, HashKeyTruncateFloat64ToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateFloat64ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_373);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateHoleyFloat64AsSafeIntToInt32, HashKeyTruncateHoleyFloat64AsSafeIntToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateHoleyFloat64AsSafeIntToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_374);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateHoleyFloat64ToInt32, HashKeyTruncateHoleyFloat64ToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateHoleyFloat64ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_375);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateUint32ToInt32, HashKeyTruncateUint32ToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateUint32ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_376);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateUnsafeNumberAsSafeIntToInt32, HashKeyTruncateUnsafeNumberAsSafeIntToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateUnsafeNumberAsSafeIntToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_377);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTruncateUnsafeNumberOrOddballToInt32, HashKeyTruncateUnsafeNumberOrOddballToInt32>: new(p1: in_place_t, f: *mut HashKeyTruncateUnsafeNumberOrOddballToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_378);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTrustedConstant, HashKeyTrustedConstant>: new(p1: in_place_t, f: *mut HashKeyTrustedConstant) -> Self = Self::new_in_place_t_hash_eq_hash_379);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyTurbofanStaticAssert, HashKeyTurbofanStaticAssert>: new(p1: in_place_t, f: *mut HashKeyTurbofanStaticAssert) -> Self = Self::new_in_place_t_hash_eq_hash_380);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUint32Constant, HashKeyUint32Constant>: new(p1: in_place_t, f: *mut HashKeyUint32Constant) -> Self = Self::new_in_place_t_hash_eq_hash_381);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUint32ToNumber, HashKeyUint32ToNumber>: new(p1: in_place_t, f: *mut HashKeyUint32ToNumber) -> Self = Self::new_in_place_t_hash_eq_hash_382);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUint32ToUint8Clamped, HashKeyUint32ToUint8Clamped>: new(p1: in_place_t, f: *mut HashKeyUint32ToUint8Clamped) -> Self = Self::new_in_place_t_hash_eq_hash_383);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeFloat64ToHoleyFloat64, HashKeyUnsafeFloat64ToHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeFloat64ToHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_384);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeFloat64ToInt32, HashKeyUnsafeFloat64ToInt32>: new(p1: in_place_t, f: *mut HashKeyUnsafeFloat64ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_385);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeHoleyFloat64ToFloat64, HashKeyUnsafeHoleyFloat64ToFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeHoleyFloat64ToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_386);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeHoleyFloat64ToInt32, HashKeyUnsafeHoleyFloat64ToInt32>: new(p1: in_place_t, f: *mut HashKeyUnsafeHoleyFloat64ToInt32) -> Self = Self::new_in_place_t_hash_eq_hash_387);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeInt32ToUint32, HashKeyUnsafeInt32ToUint32>: new(p1: in_place_t, f: *mut HashKeyUnsafeInt32ToUint32) -> Self = Self::new_in_place_t_hash_eq_hash_388);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeNumberOrOddballToFloat64, HashKeyUnsafeNumberOrOddballToFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeNumberOrOddballToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_389);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeNumberOrOddballToHoleyFloat64, HashKeyUnsafeNumberOrOddballToHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeNumberOrOddballToHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_390);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeNumberToFloat64, HashKeyUnsafeNumberToFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeNumberToFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_391);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeSmiTagFloat64, HashKeyUnsafeSmiTagFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_392);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeSmiTagHoleyFloat64, HashKeyUnsafeSmiTagHoleyFloat64>: new(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagHoleyFloat64) -> Self = Self::new_in_place_t_hash_eq_hash_393);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeSmiTagInt32, HashKeyUnsafeSmiTagInt32>: new(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagInt32) -> Self = Self::new_in_place_t_hash_eq_hash_394);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeSmiTagIntPtr, HashKeyUnsafeSmiTagIntPtr>: new(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagIntPtr) -> Self = Self::new_in_place_t_hash_eq_hash_395);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeSmiTagUint32, HashKeyUnsafeSmiTagUint32>: new(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagUint32) -> Self = Self::new_in_place_t_hash_eq_hash_396);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnsafeSmiUntag, HashKeyUnsafeSmiUntag>: new(p1: in_place_t, f: *mut HashKeyUnsafeSmiUntag) -> Self = Self::new_in_place_t_hash_eq_hash_397);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUnwrapStringWrapper, HashKeyUnwrapStringWrapper>: new(p1: in_place_t, f: *mut HashKeyUnwrapStringWrapper) -> Self = Self::new_in_place_t_hash_eq_hash_398);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUpdateJSArrayLength, HashKeyUpdateJSArrayLength>: new(p1: in_place_t, f: *mut HashKeyUpdateJSArrayLength) -> Self = Self::new_in_place_t_hash_eq_hash_399);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyVirtualObject, HashKeyVirtualObject>: new(p1: in_place_t, f: *mut HashKeyVirtualObject) -> Self = Self::new_in_place_t_hash_eq_hash_400);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyWeakMapPrototypeGet, HashKeyWeakMapPrototypeGet>: new(p1: in_place_t, f: *mut HashKeyWeakMapPrototypeGet) -> Self = Self::new_in_place_t_hash_eq_hash_401);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyPhi, HashKeyPhi>: new(p1: in_place_t, f: *mut HashKeyPhi) -> Self = Self::new_in_place_t_hash_eq_hash_402);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyPhi_2, HashKeyPhi_2>: new(p1: in_place_t, f: *mut HashKeyPhi_2) -> Self = Self::new_in_place_t_hash_eq_hash_403);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyValueNode, HashKeyValueNode>: new(p1: in_place_t, f: *mut HashKeyValueNode) -> Self = Self::new_in_place_t_hash_eq_hash_404);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyVirtualObject_2, HashKeyVirtualObject_2>: new(p1: in_place_t, f: *mut HashKeyVirtualObject_2) -> Self = Self::new_in_place_t_hash_eq_hash_405);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKey<StringHash, string_view, true, 0>, HashKey<StringHash, string_view, true, 0>>: new(p1: in_place_t, f: *mut HashKey<StringHash, string_view, true, 0>) -> Self = Self::new_in_place_t_string_hash);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyFastTypeIdType, HashKeyFastTypeIdType>: new(p1: in_place_t, f: *mut HashKeyFastTypeIdType) -> Self = Self::new_in_place_t_fast_type_id_type);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringDictionaryEntry, HashKeyStringDictionaryEntry>: new(p1: in_place_t, f: *mut HashKeyStringDictionaryEntry) -> Self = Self::new_in_place_t_string_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyI32Vector, HashKeyI32Vector>: new(p1: in_place_t, f: *mut HashKeyI32Vector) -> Self = Self::new_in_place_t_i32_vector);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyU8Vector, HashKeyU8Vector>: new(p1: in_place_t, f: *mut HashKeyU8Vector) -> Self = Self::new_in_place_t_u8_vector);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyU16Vector, HashKeyU16Vector>: new(p1: in_place_t, f: *mut HashKeyU16Vector) -> Self = Self::new_in_place_t_u16_vector);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyI32I32, HashKeyI32I32>: new(p1: in_place_t, f: *mut HashKeyI32I32) -> Self = Self::new_in_place_t_i32_hash);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyOpIndexPair, HashKeyOpIndexPair>: new(p1: in_place_t, f: *mut HashKeyOpIndexPair) -> Self = Self::new_in_place_t_op_index_pair);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyI8, HashKeyI8>: new(p1: in_place_t, f: *mut HashKeyI8) -> Self = Self::new_in_place_t_u8_hash);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyU8, HashKeyU8>: new(p1: in_place_t, f: *mut HashKeyU8) -> Self = Self::new_in_place_t_u8_hash_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyI32U32, HashKeyI32U32>: new(p1: in_place_t, f: *mut HashKeyI32U32) -> Self = Self::new_in_place_t_u32);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyU32, HashKeyU32>: new(p1: in_place_t, f: *mut HashKeyU32) -> Self = Self::new_in_place_t_u32_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUsize, HashKeyUsize>: new(p1: in_place_t, f: *mut HashKeyUsize) -> Self = Self::new_in_place_t_usize_hash);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyU16, HashKeyU16>: new(p1: in_place_t, f: *mut HashKeyU16) -> Self = Self::new_in_place_t_u16_hash);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeySnapshotScopeId, HashKeySnapshotScopeId>: new(p1: in_place_t, f: *mut HashKeySnapshotScopeId) -> Self = Self::new_in_place_t_snapshot_scope_id);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyWasmCodePointer, HashKeyWasmCodePointer>: new(p1: in_place_t, f: *mut HashKeyWasmCodePointer) -> Self = Self::new_in_place_t_wasm_code_pointer);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBlockIndex, HashKeyBlockIndex>: new(p1: in_place_t, f: *mut HashKeyBlockIndex) -> Self = Self::new_in_place_t_block_index);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyMemoryAddress, HashKeyMemoryAddress>: new(p1: in_place_t, f: *mut HashKeyMemoryAddress) -> Self = Self::new_in_place_t_memory_address);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyOpIndex, HashKeyOpIndex>: new(p1: in_place_t, f: *mut HashKeyOpIndex) -> Self = Self::new_in_place_t_op_index_hash);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringV, HashKeyStringV>: new(p1: in_place_t, f: *mut HashKeyStringV) -> Self = Self::new_in_place_t_string);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyNone, HashKeyNone>: new(p1: in_place_t, f: *mut HashKeyNone) -> Self = Self::new_in_place_t_none);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyObjectField, HashKeyObjectField>: new(p1: in_place_t, f: *mut HashKeyObjectField) -> Self = Self::new_in_place_t_object_field);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKey<StateHash, *mut DFAState, false, 8>, HashKey<StateHash, *mut DFAState, false, 8>>: new(p1: in_place_t, f: *mut HashKey<StateHash, *mut DFAState, false, 8>) -> Self = Self::new_in_place_t_state_hash);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKey<PrefilterHash, *mut Prefilter, false, 8>, HashKey<PrefilterHash, *mut Prefilter, false, 8>>: new(p1: in_place_t, f: *mut HashKey<PrefilterHash, *mut Prefilter, false, 8>) -> Self = Self::new_in_place_t_prefilter_hash);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyBasePage, HashKeyBasePage>: new(p1: in_place_t, f: *mut HashKeyBasePage) -> Self = Self::new_in_place_t_base_page);
-#[cfg(feature = "torque_base")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyUsizePair, HashKeyUsizePair>: new(p1: in_place_t, f: *mut HashKeyUsizePair) -> Self = Self::new_in_place_t_usize_pair);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKey<HashMutablePage, *mut MutablePage, false, 8>, HashKey<HashMutablePage, *mut MutablePage, false, 8>>: new(p1: in_place_t, f: *mut HashKey<HashMutablePage, *mut MutablePage, false, 8>) -> Self = Self::new_in_place_t_mutable_page);
-#[cfg(feature = "torque_base")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyItem, HashKeyItem>: new(p1: in_place_t, f: *mut HashKeyItem) -> Self = Self::new_in_place_t_item);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCppGCManagedBase, HashKeyCppGCManagedBase>: new(p1: in_place_t, f: *mut HashKeyCppGCManagedBase) -> Self = Self::new_in_place_t_object_hasher);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyCppHeapExternalObject, HashKeyCppHeapExternalObject>: new(p1: in_place_t, f: *mut HashKeyCppHeapExternalObject) -> Self = Self::new_in_place_t_object_hasher_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyExternalString, HashKeyExternalString>: new(p1: in_place_t, f: *mut HashKeyExternalString) -> Self = Self::new_in_place_t_object_hasher_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKey<ObjectHasher, TaggedHeapObject, false, 8>, HashKey<ObjectHasher, TaggedHeapObject, false, 8>>: new(p1: in_place_t, f: *mut HashKey<ObjectHasher, TaggedHeapObject, false, 8>) -> Self = Self::new_in_place_t_object_hasher_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyJSObject, HashKeyJSObject>: new(p1: in_place_t, f: *mut HashKeyJSObject) -> Self = Self::new_in_place_t_object_hasher_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<*mut HashKeyStringTagged, HashKeyStringTagged>: new(p1: in_place_t, f: *mut HashKeyStringTagged) -> Self = Self::new_in_place_t_object_hasher_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceReflectGetClosure, *const MaglevGraphBuilderTryReduceReflectGetClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceReflectGetClosure) -> Self = Self::new_in_place_t_try_reduce_reflect_get_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceReflectHasClosure, *const MaglevGraphBuilderTryReduceReflectHasClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceReflectHasClosure) -> Self = Self::new_in_place_t_try_reduce_reflect_has_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2, *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2) -> Self = Self::new_in_place_t_build_check_internalized_string_value_or_by_reference_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3, *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3) -> Self = Self::new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure, *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure) -> Self = Self::new_in_place_t_try_reduce_construct_array_constructor_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceGetIteratorClosure_5, *const MaglevGraphBuilderTryReduceGetIteratorClosure_5>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_5) -> Self = Self::new_in_place_t_try_reduce_get_iterator_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceGetIteratorClosure_6, *const MaglevGraphBuilderTryReduceGetIteratorClosure_6>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_6) -> Self = Self::new_in_place_t_try_reduce_get_iterator_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const TryReduceArrayIteratorForOfNextClosure_2, *const TryReduceArrayIteratorForOfNextClosure_2>: new(p1: in_place_t, f: *const TryReduceArrayIteratorForOfNextClosure_2) -> Self = Self::new_in_place_t_try_reduce_array_iterator_for_of_next_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const BuildForOfNextFallbackClosure_2, *const BuildForOfNextFallbackClosure_2>: new(p1: in_place_t, f: *const BuildForOfNextFallbackClosure_2) -> Self = Self::new_in_place_t_build_for_of_next_fallback_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryBuildNewConsStringClosure_4, *const MaglevGraphBuilderTryBuildNewConsStringClosure_4>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_4) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryBuildNewConsStringClosure_6, *const MaglevGraphBuilderTryBuildNewConsStringClosure_6>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_6) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure, *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure) -> Self = Self::new_in_place_t_try_reduce_type_of_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3, *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3) -> Self = Self::new_in_place_t_try_build_element_access_on_string_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3) -> Self = Self::new_in_place_t_try_build_element_access_on_typed_array_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3, *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3) -> Self = Self::new_in_place_t_build_element_load_on_js_array_or_js_object_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<*const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure, *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure) -> Self = Self::new_in_place_t_try_build_proxy_property_access_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef_3 as New<*const MaglevGraphBuilderTryReduceArrayForEachClosure_2, *const MaglevGraphBuilderTryReduceArrayForEachClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceArrayForEachClosure_2) -> Self = Self::new_in_place_t_try_reduce_array_for_each_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef_3 as New<*const MaglevGraphBuilderTryReduceArrayMapClosure_4, *const MaglevGraphBuilderTryReduceArrayMapClosure_4>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceArrayMapClosure_4) -> Self = Self::new_in_place_t_try_reduce_array_map_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef_4 as New<*const MaglevGraphBuilderTryReduceArrayForEachClosure, *const MaglevGraphBuilderTryReduceArrayForEachClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceArrayForEachClosure) -> Self = Self::new_in_place_t_try_reduce_array_for_each_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef_4 as New<*const MaglevGraphBuilderTryReduceArrayMapClosure_3, *const MaglevGraphBuilderTryReduceArrayMapClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceArrayMapClosure_3) -> Self = Self::new_in_place_t_try_reduce_array_map_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceReflectGetClosure_2, *const MaglevGraphBuilderTryReduceReflectGetClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceReflectGetClosure_2) -> Self = Self::new_in_place_t_try_reduce_reflect_get_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceReflectGetClosure_3, *const MaglevGraphBuilderTryReduceReflectGetClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceReflectGetClosure_3) -> Self = Self::new_in_place_t_try_reduce_reflect_get_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceReflectHasClosure_2, *const MaglevGraphBuilderTryReduceReflectHasClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceReflectHasClosure_2) -> Self = Self::new_in_place_t_try_reduce_reflect_has_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceReflectHasClosure_3, *const MaglevGraphBuilderTryReduceReflectHasClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceReflectHasClosure_3) -> Self = Self::new_in_place_t_try_reduce_reflect_has_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure, *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure) -> Self = Self::new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3, *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3) -> Self = Self::new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure, *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure) -> Self = Self::new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2, *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2) -> Self = Self::new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2, *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2) -> Self = Self::new_in_place_t_try_reduce_construct_array_constructor_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3, *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3) -> Self = Self::new_in_place_t_try_reduce_construct_array_constructor_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_7);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_9);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>, *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_8);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceGetIteratorClosure_3, *const MaglevGraphBuilderTryReduceGetIteratorClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_3) -> Self = Self::new_in_place_t_try_reduce_get_iterator_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceGetIteratorClosure, *const MaglevGraphBuilderTryReduceGetIteratorClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceGetIteratorClosure) -> Self = Self::new_in_place_t_try_reduce_get_iterator_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceGetIteratorClosure_4, *const MaglevGraphBuilderTryReduceGetIteratorClosure_4>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_4) -> Self = Self::new_in_place_t_try_reduce_get_iterator_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceGetIteratorClosure_2, *const MaglevGraphBuilderTryReduceGetIteratorClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_2) -> Self = Self::new_in_place_t_try_reduce_get_iterator_closure_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryReduceArrayIteratorForOfNextClosure_3, *const TryReduceArrayIteratorForOfNextClosure_3>: new(p1: in_place_t, f: *const TryReduceArrayIteratorForOfNextClosure_3) -> Self = Self::new_in_place_t_try_reduce_array_iterator_for_of_next_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryReduceArrayIteratorForOfNextClosure, *const TryReduceArrayIteratorForOfNextClosure>: new(p1: in_place_t, f: *const TryReduceArrayIteratorForOfNextClosure) -> Self = Self::new_in_place_t_try_reduce_array_iterator_for_of_next_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const BuildForOfNextFallbackClosure, *const BuildForOfNextFallbackClosure>: new(p1: in_place_t, f: *const BuildForOfNextFallbackClosure) -> Self = Self::new_in_place_t_build_for_of_next_fallback_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const BuildForOfNextFallbackClosure_3, *const BuildForOfNextFallbackClosure_3>: new(p1: in_place_t, f: *const BuildForOfNextFallbackClosure_3) -> Self = Self::new_in_place_t_build_for_of_next_fallback_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildNewConsStringClosure, *const MaglevGraphBuilderTryBuildNewConsStringClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildNewConsStringClosure) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildNewConsStringClosure_5, *const MaglevGraphBuilderTryBuildNewConsStringClosure_5>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_5) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildNewConsStringClosure_2, *const MaglevGraphBuilderTryBuildNewConsStringClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_2) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildNewConsStringClosure_3, *const MaglevGraphBuilderTryBuildNewConsStringClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_3) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2, *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2) -> Self = Self::new_in_place_t_try_reduce_type_of_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3) -> Self = Self::new_in_place_t_try_reduce_type_of_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryBuildNamedAccessClosure, *const TryBuildNamedAccessClosure>: new(p1: in_place_t, f: *const TryBuildNamedAccessClosure) -> Self = Self::new_in_place_t_try_build_named_access_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2, *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2) -> Self = Self::new_in_place_t_try_build_element_access_on_string_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildElementAccessOnStringClosure, *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure) -> Self = Self::new_in_place_t_try_build_element_access_on_string_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2, *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2) -> Self = Self::new_in_place_t_try_build_element_access_on_typed_array_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure, *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure) -> Self = Self::new_in_place_t_try_build_element_access_on_typed_array_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2, *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2) -> Self = Self::new_in_place_t_build_element_load_on_js_array_or_js_object_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure, *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure) -> Self = Self::new_in_place_t_build_element_load_on_js_array_or_js_object_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2, *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2) -> Self = Self::new_in_place_t_try_build_proxy_property_access_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3, *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3) -> Self = Self::new_in_place_t_try_build_proxy_property_access_closure_7);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const VisitSetPrivateFieldClosure, *const VisitSetPrivateFieldClosure>: new(p1: in_place_t, f: *const VisitSetPrivateFieldClosure) -> Self = Self::new_in_place_t_visit_set_private_field_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const VisitSetKeyedPropertyClosure, *const VisitSetKeyedPropertyClosure>: new(p1: in_place_t, f: *const VisitSetKeyedPropertyClosure) -> Self = Self::new_in_place_t_visit_set_keyed_property_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const VisitDefineKeyedOwnPropertyClosure, *const VisitDefineKeyedOwnPropertyClosure>: new(p1: in_place_t, f: *const VisitDefineKeyedOwnPropertyClosure) -> Self = Self::new_in_place_t_visit_define_keyed_own_property_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>, *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>, *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure_8);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>, *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_8);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>, *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_7);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_10);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_9);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_12);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>, *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_11);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>, *const MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_max_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>, *const MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_max_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>, *const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_max_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>, *const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_max_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>, *const MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_min_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>, *const MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_min_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>, *const MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_min_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>, *const MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_min_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_sign_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>, *const MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_sign_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_sign_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>, *const MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_sign_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_sign_closure_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>, *const MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_sign_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>, *const MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_int32_sign_closure_7);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_int32_sign_closure_8);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_float64_sign_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>, *const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_float64_sign_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_float64_sign_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>, *const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_float64_sign_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>, *const MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_float64_sign_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_float64_sign_closure_6);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>, *const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>) -> Self = Self::new_in_place_t_build_float64_sign_closure_8);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>, *const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_build_float64_sign_closure_7);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>, *const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, *const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>: new(p1: in_place_t, f: *const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderClosure, *const MaglevGraphBuilderClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderClosure) -> Self = Self::new_in_place_t_maglev_graph_builder_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<*const MaglevGraphBuilderClosure_2, *const MaglevGraphBuilderClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderClosure_2) -> Self = Self::new_in_place_t_maglev_graph_builder_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, i32) -> ReduceResult> as New<*const MaglevGraphBuilderBuildCallKnownJSFunctionClosure, *const MaglevGraphBuilderBuildCallKnownJSFunctionClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildCallKnownJSFunctionClosure) -> Self = Self::new_in_place_t_build_call_known_js_function_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, i32) -> ReduceResult> as New<*const MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2, *const MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2) -> Self = Self::new_in_place_t_build_call_known_js_function_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, i32) -> ReduceResult> as New<*const VisitCallClosure, *const VisitCallClosure>: new(p1: in_place_t, f: *const VisitCallClosure) -> Self = Self::new_in_place_t_visit_call_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceArrayMapClosure, *const MaglevGraphBuilderTryReduceArrayMapClosure>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceArrayMapClosure) -> Self = Self::new_in_place_t_try_reduce_array_map_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> as New<*const MaglevGraphBuilderTryReduceArrayMapClosure_2, *const MaglevGraphBuilderTryReduceArrayMapClosure_2>: new(p1: in_place_t, f: *const MaglevGraphBuilderTryReduceArrayMapClosure_2) -> Self = Self::new_in_place_t_try_reduce_array_map_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> as New<*const TryReduceCollectionIteratorPrototypeNextClosure, *const TryReduceCollectionIteratorPrototypeNextClosure>: new(p1: in_place_t, f: *const TryReduceCollectionIteratorPrototypeNextClosure) -> Self = Self::new_in_place_t_try_reduce_collection_iterator_prototype_next_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut IteratePointersForTestingClosure, IteratePointersForTestingClosure>: new(p1: in_place_t, f: *mut IteratePointersForTestingClosure) -> Self = Self::new_in_place_t_iterate_pointers_for_testing_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut FinalizeGarbageCollectionClosure, FinalizeGarbageCollectionClosure>: new(p1: in_place_t, f: *mut FinalizeGarbageCollectionClosure) -> Self = Self::new_in_place_t_finalize_garbage_collection_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut VisitLocalRootsClosure, VisitLocalRootsClosure>: new(p1: in_place_t, f: *mut VisitLocalRootsClosure) -> Self = Self::new_in_place_t_visit_local_roots_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut CollectGarbageForTestingClosure, CollectGarbageForTestingClosure>: new(p1: in_place_t, f: *mut CollectGarbageForTestingClosure) -> Self = Self::new_in_place_t_collect_garbage_for_testing_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut HeapCollectGarbageClosure, HeapCollectGarbageClosure>: new(p1: in_place_t, f: *mut HeapCollectGarbageClosure) -> Self = Self::new_in_place_t_collect_garbage_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut MarkReachableObjectsClosure, MarkReachableObjectsClosure>: new(p1: in_place_t, f: *mut MarkReachableObjectsClosure) -> Self = Self::new_in_place_t_mark_reachable_objects_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>, ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>: new(p1: in_place_t, f: *mut ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>) -> Self = Self::new_in_place_t_execute_background_thread_while_parked_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>, ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>: new(p1: in_place_t, f: *mut ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>) -> Self = Self::new_in_place_t_execute_background_thread_while_parked_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>, ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>, ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_17);
-#[cfg(feature = "cctest")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>, ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_14);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>, ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_16);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<LockMutexClosure>, ExecuteWhileParkedClosure<LockMutexClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<LockMutexClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedJoinClosure>, ExecuteWhileParkedClosure<ParkedJoinClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedJoinClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_7);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>, ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_15);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>, ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_6);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>, ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_11);
-#[cfg(feature = "testing")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<GetNextClosure>, ExecuteWhileParkedClosure<GetNextClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<GetNextClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>, ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_12);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>, ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_8);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>, ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_4);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedWaitClosure>, ExecuteWhileParkedClosure<ParkedWaitClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedWaitClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_9);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>, ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_10);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<ParkedMutexGuardClosure>, ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<ParkedMutexGuardClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_5);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>, ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>: new(p1: in_place_t, f: *mut ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>) -> Self = Self::new_in_place_t_execute_while_parked_closure_13);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_24);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<DeinitClosure>, ExecuteMainThreadWhileParkedClosure<DeinitClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<DeinitClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>, ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_12);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_14);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_9);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_5);
-#[cfg(feature = "shell")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>, ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_17);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_13);
-#[cfg(feature = "shell")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>, ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_11);
-#[cfg(feature = "shell")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>, ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_4);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_16);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>, ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_8);
-#[cfg(feature = "shell")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>, ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_7);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_20);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>, ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_6);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>, ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_10);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_15);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>, ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_22);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_23);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_21);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_18);
-#[cfg(feature = "shell")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<MainClosure>, ExecuteMainThreadWhileParkedClosure<MainClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<MainClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_26);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_19);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_25);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>, ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>: new(p1: in_place_t, f: *mut ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_3);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut SleepInSafepointClosure, SleepInSafepointClosure>: new(p1: in_place_t, f: *mut SleepInSafepointClosure) -> Self = Self::new_in_place_t_sleep_in_safepoint_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut TakeSnapshotClosure, TakeSnapshotClosure>: new(p1: in_place_t, f: *mut TakeSnapshotClosure) -> Self = Self::new_in_place_t_take_snapshot_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut WriteSnapshotToDiskAfterGCClosure, WriteSnapshotToDiskAfterGCClosure>: new(p1: in_place_t, f: *mut WriteSnapshotToDiskAfterGCClosure) -> Self = Self::new_in_place_t_write_snapshot_to_disk_after_gc_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut QueryObjectsClosure, QueryObjectsClosure>: new(p1: in_place_t, f: *mut QueryObjectsClosure) -> Self = Self::new_in_place_t_query_objects_closure);
-#[cfg(feature = "cctest")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut ContextSwitchClosure, ContextSwitchClosure>: new(p1: in_place_t, f: *mut ContextSwitchClosure) -> Self = Self::new_in_place_t_context_switch_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize)> as New<*mut VerifyMarkingClosure, VerifyMarkingClosure>: new(p1: in_place_t, f: *mut VerifyMarkingClosure) -> Self = Self::new_in_place_t_verify_marking_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef_5 as New<*mut FuzzingBitGenInvokeMockClosure_2, *mut FuzzingBitGenInvokeMockClosure_2>: new(p1: in_place_t, f: *mut FuzzingBitGenInvokeMockClosure_2) -> Self = Self::new_in_place_t_invoke_mock_closure_ref);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut RuntimePrintReportClosure, RuntimePrintReportClosure>: new(p1: in_place_t, f: *mut RuntimePrintReportClosure) -> Self = Self::new_in_place_t_print_report_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut RuntimePrintReportClosure_2, RuntimePrintReportClosure_2>: new(p1: in_place_t, f: *mut RuntimePrintReportClosure_2) -> Self = Self::new_in_place_t_print_report_closure_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_6);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain, AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain) -> Self = Self::new_in_place_t_print_corpus_value_closure_8);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32, AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32) -> Self = Self::new_in_place_t_print_corpus_value_closure_15);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureSimd128, AggregatePrinterPrintCorpusValueClosureSimd128>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureSimd128) -> Self = Self::new_in_place_t_print_corpus_value_closure_4);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_7);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree, AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree) -> Self = Self::new_in_place_t_print_corpus_value_closure_19);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>) -> Self = Self::new_in_place_t_print_corpus_value_closure_28);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureSimd128DomainArray, AggregatePrinterPrintCorpusValueClosureSimd128DomainArray>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureSimd128DomainArray) -> Self = Self::new_in_place_t_print_corpus_value_closure_5);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>) -> Self = Self::new_in_place_t_print_corpus_value_closure_29);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureWasmOpcode, AggregatePrinterPrintCorpusValueClosureWasmOpcode>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureWasmOpcode) -> Self = Self::new_in_place_t_print_corpus_value_closure_20);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode, AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode) -> Self = Self::new_in_place_t_print_corpus_value_closure_24);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl, AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl) -> Self = Self::new_in_place_t_print_corpus_value_closure_10);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureU8Domain, AggregatePrinterPrintCorpusValueClosureU8Domain>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureU8Domain) -> Self = Self::new_in_place_t_print_corpus_value_closure_21);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>) -> Self = Self::new_in_place_t_print_corpus_value_closure_30);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureU16, AggregatePrinterPrintCorpusValueClosureU16>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureU16) -> Self = Self::new_in_place_t_print_corpus_value_closure_22);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_14);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>) -> Self = Self::new_in_place_t_print_corpus_value_closure_18);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>) -> Self = Self::new_in_place_t_print_corpus_value_closure_32);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureFloat32, AggregatePrinterPrintCorpusValueClosureFloat32>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureFloat32) -> Self = Self::new_in_place_t_print_corpus_value_closure_17);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureSimd128Array, AggregatePrinterPrintCorpusValueClosureSimd128Array>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureSimd128Array) -> Self = Self::new_in_place_t_print_corpus_value_closure_23);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl, AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl) -> Self = Self::new_in_place_t_print_corpus_value_closure_25);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>) -> Self = Self::new_in_place_t_print_corpus_value_closure_13);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>) -> Self = Self::new_in_place_t_print_corpus_value_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple, AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple) -> Self = Self::new_in_place_t_print_corpus_value_closure_12);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureU8, AggregatePrinterPrintCorpusValueClosureU8>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureU8) -> Self = Self::new_in_place_t_print_corpus_value_closure_11);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringStringSequenceContainerOfImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringStringSequenceContainerOfImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringStringSequenceContainerOfImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>) -> Self = Self::new_in_place_t_print_corpus_value_closure_9);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>) -> Self = Self::new_in_place_t_print_corpus_value_closure_26);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray, AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray) -> Self = Self::new_in_place_t_print_corpus_value_closure_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>) -> Self = Self::new_in_place_t_print_corpus_value_closure_3);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosureConstructorOfClosure, AggregatePrinterPrintCorpusValueClosureConstructorOfClosure>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosureConstructorOfClosure) -> Self = Self::new_in_place_t_print_corpus_value_closure_31);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplConstructorOfClosure, OneOfImplConstructorOfClosure, ArbitraryImplBool>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplConstructorOfClosure, OneOfImplConstructorOfClosure, ArbitraryImplBool>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplConstructorOfClosure, OneOfImplConstructorOfClosure, ArbitraryImplBool>) -> Self = Self::new_in_place_t_print_corpus_value_closure_27);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<*mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>>: new(p1: in_place_t, f: *mut AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_16);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> as New<*mut HashtableFreeFunctionsAccessEraseIfClosure, HashtableFreeFunctionsAccessEraseIfClosure>: new(p1: in_place_t, f: *mut HashtableFreeFunctionsAccessEraseIfClosure) -> Self = Self::new_in_place_t_erase_if_closure);
-rt::forward!(FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> as New<*const AssertHashEqConsistentImplClosure, *const AssertHashEqConsistentImplClosure>: new(p1: in_place_t, f: *const AssertHashEqConsistentImplClosure) -> Self = Self::new_in_place_t_assert_hash_eq_consistent_impl_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut FuzzTest)> as New<*mut ListRegisteredTestsClosure, ListRegisteredTestsClosure>: new(p1: in_place_t, f: *mut ListRegisteredTestsClosure) -> Self = Self::new_in_place_t_list_registered_tests_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut FuzzTest)> as New<*mut RunSpecifiedFuzzTestClosure, RunSpecifiedFuzzTestClosure>: new(p1: in_place_t, f: *mut RunSpecifiedFuzzTestClosure) -> Self = Self::new_in_place_t_run_specified_fuzz_test_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut FuzzTest)> as New<*mut RegisterFuzzTestsAsGoogleTestsClosure, RegisterFuzzTestsAsGoogleTestsClosure>: new(p1: in_place_t, f: *mut RegisterFuzzTestsAsGoogleTestsClosure) -> Self = Self::new_in_place_t_register_fuzz_tests_as_google_tests_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view)> as New<*mut RunCommandClosure_2, RunCommandClosure_2>: new(p1: in_place_t, f: *mut RunCommandClosure_2) -> Self = Self::new_in_place_t_run_command_closure_2);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view)> as New<*mut RunCommandClosure_3, RunCommandClosure_3>: new(p1: in_place_t, f: *mut RunCommandClosure_3) -> Self = Self::new_in_place_t_run_command_closure_3);
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, *const Cord)> as New<*mut StatusRepToStringClosure, StatusRepToStringClosure>: new(p1: in_place_t, f: *mut StatusRepToStringClosure) -> Self = Self::new_in_place_t_to_string_closure);
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, *const Cord)> as New<*mut SetCodeClosure, SetCodeClosure>: new(p1: in_place_t, f: *mut SetCodeClosure) -> Self = Self::new_in_place_t_set_code_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, *const Cord)> as New<*mut SetMessageClosure, SetMessageClosure>: new(p1: in_place_t, f: *mut SetMessageClosure) -> Self = Self::new_in_place_t_set_message_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<*mut TryReadCorpusFromFilesClosure, TryReadCorpusFromFilesClosure>: new(p1: in_place_t, f: *mut TryReadCorpusFromFilesClosure) -> Self = Self::new_in_place_t_try_read_corpus_from_files_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<*mut PopulateFromSeedsClosure, PopulateFromSeedsClosure>: new(p1: in_place_t, f: *mut PopulateFromSeedsClosure) -> Self = Self::new_in_place_t_populate_from_seeds_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<*mut ReadReproducerToMinimizeClosure, ReadReproducerToMinimizeClosure>: new(p1: in_place_t, f: *mut ReadReproducerToMinimizeClosure) -> Self = Self::new_in_place_t_read_reproducer_to_minimize_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<*mut MinimizeCorpusIfInMinimizationModeClosure, MinimizeCorpusIfInMinimizationModeClosure>: new(p1: in_place_t, f: *mut MinimizeCorpusIfInMinimizationModeClosure) -> Self = Self::new_in_place_t_minimize_corpus_if_in_minimization_mode_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<*mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>, *mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>>: new(p1: in_place_t, f: *mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>) -> Self = Self::new_in_place_t_member);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure, *const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>: new(p1: in_place_t, f: *const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure) -> Self = Self::new_in_place_t_build_wasm_stack_entry_wrapper_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2, *const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>: new(p1: in_place_t, f: *const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2) -> Self = Self::new_in_place_t_build_wasm_stack_entry_wrapper_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const IterateWasmFXRootsClosure, *const IterateWasmFXRootsClosure>: new(p1: in_place_t, f: *const IterateWasmFXRootsClosure) -> Self = Self::new_in_place_t_iterate_wasm_fx_roots_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const GetBufferSizeAndAlignmentForClosure<CanonicalValueType>, *const GetBufferSizeAndAlignmentForClosure<CanonicalValueType>>: new(p1: in_place_t, f: *const GetBufferSizeAndAlignmentForClosure<CanonicalValueType>) -> Self = Self::new_in_place_t_get_buffer_size_and_alignment_for_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const GetBufferSizeAndAlignmentForClosure<ValueType>, *const GetBufferSizeAndAlignmentForClosure<ValueType>>: new(p1: in_place_t, f: *const GetBufferSizeAndAlignmentForClosure<ValueType>) -> Self = Self::new_in_place_t_get_buffer_size_and_alignment_for_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const ContBindClosure, *const ContBindClosure>: new(p1: in_place_t, f: *const ContBindClosure) -> Self = Self::new_in_place_t_cont_bind_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const UnpackResumeReturnsClosure, *const UnpackResumeReturnsClosure>: new(p1: in_place_t, f: *const UnpackResumeReturnsClosure) -> Self = Self::new_in_place_t_unpack_resume_returns_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const ResumeClosure, *const ResumeClosure>: new(p1: in_place_t, f: *const ResumeClosure) -> Self = Self::new_in_place_t_resume_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const ResumeHandlerClosure, *const ResumeHandlerClosure>: new(p1: in_place_t, f: *const ResumeHandlerClosure) -> Self = Self::new_in_place_t_resume_handler_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const TurboshaftGraphBuildingInterfaceSwitchClosure, *const TurboshaftGraphBuildingInterfaceSwitchClosure>: new(p1: in_place_t, f: *const TurboshaftGraphBuildingInterfaceSwitchClosure) -> Self = Self::new_in_place_t_switch_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const TurboshaftGraphBuildingInterfaceSuspendClosure, *const TurboshaftGraphBuildingInterfaceSuspendClosure>: new(p1: in_place_t, f: *const TurboshaftGraphBuildingInterfaceSuspendClosure) -> Self = Self::new_in_place_t_suspend_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<*const TurboshaftGraphBuildingInterfaceSuspendClosure_2, *const TurboshaftGraphBuildingInterfaceSuspendClosure_2>: new(p1: in_place_t, f: *const TurboshaftGraphBuildingInterfaceSuspendClosure_2) -> Self = Self::new_in_place_t_suspend_closure_2);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, u8, u8)> as New<*const SkipUntilOneOfMasked3Closure, *const SkipUntilOneOfMasked3Closure>: new(p1: in_place_t, f: *const SkipUntilOneOfMasked3Closure) -> Self = Self::new_in_place_t_skip_until_one_of_masked3_closure);
-#[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, u8, u8)> as New<*const SkipUntilBitInTableClosure, *const SkipUntilBitInTableClosure>: new(p1: in_place_t, f: *const SkipUntilBitInTableClosure) -> Self = Self::new_in_place_t_skip_until_bit_in_table_closure);
-#[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut rt::c_void, usize)> as New<*mut FuzzingBitGenInvokeMockClosure, FuzzingBitGenInvokeMockClosure>: new(p1: in_place_t, f: *mut FuzzingBitGenInvokeMockClosure) -> Self = Self::new_in_place_t_invoke_mock_closure);
+impl<T: Copy, U: Copy> FunctionRef<unsafe fn(usize, T, U)> {
+    #[inline]
+    pub unsafe fn call_4(self, args: T, args_2: U) { rt::known(self.invoker)(rt::same_bytes(self.ptr), args, args_2); }
+}
 
-pub trait New<T, F>: Sized {
-    unsafe fn new(p1: in_place_t, f: T) -> Self;
+impl FunctionRef<unsafe fn(usize, string_view, *const Cord)> {
+    #[inline]
+    pub unsafe fn call_string_view(self, args: string_view, args_2: Ptr<Cord>) {
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args, args_2.raw());
+    }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(FunctionRef<unsafe fn(usize, u32, u32) -> Float32> as Call<Float32, Float32>: call(this: Self, args: Float32, args_2: Float32) -> Float32 = Self::call_float32);
+rt::forward!(FunctionRef_2 as New<ForEachInputClosure, ForEachInputClosure>: new(p1: in_place_t, f: Ptr<ForEachInputClosure>) -> Self = Self::new_in_place_t_for_each_input_closure);
 #[cfg(feature = "v8")]
-rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> as Call<*mut ValueNode, ReduceResult>: call(this: Self, args: *mut ValueNode, args_2: *mut ValueNode) -> ReduceResult = Self::call_value_node_fn);
+rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<OutOfLineAllocateImplClosure, Ptr<OutOfLineAllocateImplClosure>>: new(p1: in_place_t, f: Ptr<OutOfLineAllocateImplClosure>) -> Self = Self::new_in_place_t_out_of_line_allocate_impl_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<NewJSDispatchHandleClosure<LocalFactory>, Ptr<NewJSDispatchHandleClosure<LocalFactory>>>: new(p1: in_place_t, f: Ptr<NewJSDispatchHandleClosure<LocalFactory>>) -> Self = Self::new_in_place_t_new_js_dispatch_handle_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<NewJSDispatchHandleClosure<Factory>, Ptr<NewJSDispatchHandleClosure<Factory>>>: new(p1: in_place_t, f: Ptr<NewJSDispatchHandleClosure<Factory>>) -> Self = Self::new_in_place_t_new_js_dispatch_handle_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<AllocateExternalBackingStoreClosure, Ptr<AllocateExternalBackingStoreClosure>>: new(p1: in_place_t, f: Ptr<AllocateExternalBackingStoreClosure>) -> Self = Self::new_in_place_t_allocate_external_backing_store_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure, Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>>: new(p1: in_place_t, f: Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>) -> Self = Self::new_in_place_t_try_allocate_and_partially_commit_memory_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> bool> as New<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2, Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>>: new(p1: in_place_t, f: Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>) -> Self = Self::new_in_place_t_try_allocate_and_partially_commit_memory_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHeapObjectHeader, HashKeyHeapObjectHeader>: new(p1: in_place_t, f: Ptr<HashKeyHeapObjectHeader>) -> Self = Self::new_in_place_t_hash_eq_hash);
+#[cfg(feature = "redline")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBinding, HashKeyBinding>: new(p1: in_place_t, f: Ptr<HashKeyBinding>) -> Self = Self::new_in_place_t_hash_eq_hash_3);
+#[cfg(feature = "redline")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyNode, HashKeyNode>: new(p1: in_place_t, f: Ptr<HashKeyNode>) -> Self = Self::new_in_place_t_hash_eq_hash_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAstRawString, HashKeyAstRawString>: new(p1: in_place_t, f: Ptr<HashKeyAstRawString>) -> Self = Self::new_in_place_t_hash_eq_hash_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInstruction, HashKeyInstruction>: new(p1: in_place_t, f: Ptr<HashKeyInstruction>) -> Self = Self::new_in_place_t_hash_eq_hash_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAllocateOp, HashKeyAllocateOp>: new(p1: in_place_t, f: Ptr<HashKeyAllocateOp>) -> Self = Self::new_in_place_t_hash_eq_hash_7);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyPackNode, HashKeyPackNode>: new(p1: in_place_t, f: Ptr<HashKeyPackNode>) -> Self = Self::new_in_place_t_hash_eq_hash_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBasicBlock, HashKeyBasicBlock>: new(p1: in_place_t, f: Ptr<HashKeyBasicBlock>) -> Self = Self::new_in_place_t_hash_eq_hash_9);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyNodeBase, HashKeyNodeBase>: new(p1: in_place_t, f: Ptr<HashKeyNodeBase>) -> Self = Self::new_in_place_t_hash_eq_hash_10);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDFAState, HashKeyDFAState>: new(p1: in_place_t, f: Ptr<HashKeyDFAState>) -> Self = Self::new_in_place_t_hash_eq_hash_12);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyRegexp, HashKeyRegexp>: new(p1: in_place_t, f: Ptr<HashKeyRegexp>) -> Self = Self::new_in_place_t_hash_eq_hash_13);
+#[cfg(feature = "redline")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyScope, HashKeyScope>: new(p1: in_place_t, f: Ptr<HashKeyScope>) -> Self = Self::new_in_place_t_hash_eq_hash_15);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyIsolate, HashKeyIsolate>: new(p1: in_place_t, f: Ptr<HashKeyIsolate>) -> Self = Self::new_in_place_t_hash_eq_hash_16);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyNormalPage, HashKeyNormalPage>: new(p1: in_place_t, f: Ptr<HashKeyNormalPage>) -> Self = Self::new_in_place_t_hash_eq_hash_17);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBlock, HashKeyBlock>: new(p1: in_place_t, f: Ptr<HashKeyBlock>) -> Self = Self::new_in_place_t_hash_eq_hash_18);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDeoptFrame, HashKeyDeoptFrame>: new(p1: in_place_t, f: Ptr<HashKeyDeoptFrame>) -> Self = Self::new_in_place_t_hash_eq_hash_20);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInlinedAllocation, HashKeyInlinedAllocation>: new(p1: in_place_t, f: Ptr<HashKeyInlinedAllocation>) -> Self = Self::new_in_place_t_hash_eq_hash_21);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadTaggedField, HashKeyLoadTaggedField>: new(p1: in_place_t, f: Ptr<HashKeyLoadTaggedField>) -> Self = Self::new_in_place_t_hash_eq_hash_22);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAbort, HashKeyAbort>: new(p1: in_place_t, f: Ptr<HashKeyAbort>) -> Self = Self::new_in_place_t_hash_eq_hash_23);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAllocateElementsArray, HashKeyAllocateElementsArray>: new(p1: in_place_t, f: Ptr<HashKeyAllocateElementsArray>) -> Self = Self::new_in_place_t_hash_eq_hash_24);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAllocationBlock, HashKeyAllocationBlock>: new(p1: in_place_t, f: Ptr<HashKeyAllocationBlock>) -> Self = Self::new_in_place_t_hash_eq_hash_25);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyArgumentsElements, HashKeyArgumentsElements>: new(p1: in_place_t, f: Ptr<HashKeyArgumentsElements>) -> Self = Self::new_in_place_t_hash_eq_hash_26);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyArgumentsLength, HashKeyArgumentsLength>: new(p1: in_place_t, f: Ptr<HashKeyArgumentsLength>) -> Self = Self::new_in_place_t_hash_eq_hash_27);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAssertInt32, HashKeyAssertInt32>: new(p1: in_place_t, f: Ptr<HashKeyAssertInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_28);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAssertPeeled, HashKeyAssertPeeled>: new(p1: in_place_t, f: Ptr<HashKeyAssertPeeled>) -> Self = Self::new_in_place_t_hash_eq_hash_29);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAssertRangeFloat64, HashKeyAssertRangeFloat64>: new(p1: in_place_t, f: Ptr<HashKeyAssertRangeFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_30);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAssertRangeInt32, HashKeyAssertRangeInt32>: new(p1: in_place_t, f: Ptr<HashKeyAssertRangeInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_31);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAssumeMap, HashKeyAssumeMap>: new(p1: in_place_t, f: Ptr<HashKeyAssumeMap>) -> Self = Self::new_in_place_t_hash_eq_hash_32);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyAssumeType, HashKeyAssumeType>: new(p1: in_place_t, f: Ptr<HashKeyAssumeType>) -> Self = Self::new_in_place_t_hash_eq_hash_33);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBigIntBinaryOperation, HashKeyBigIntBinaryOperation>: new(p1: in_place_t, f: Ptr<HashKeyBigIntBinaryOperation>) -> Self = Self::new_in_place_t_hash_eq_hash_34);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBigIntCompare, HashKeyBigIntCompare>: new(p1: in_place_t, f: Ptr<HashKeyBigIntCompare>) -> Self = Self::new_in_place_t_hash_eq_hash_35);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBigIntNegate, HashKeyBigIntNegate>: new(p1: in_place_t, f: Ptr<HashKeyBigIntNegate>) -> Self = Self::new_in_place_t_hash_eq_hash_36);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64Compare>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64Compare>) -> Self = Self::new_in_place_t_hash_eq_hash_37);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfFloat64IsHole, HashKeyBranchIfFloat64IsHole>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64IsHole>) -> Self = Self::new_in_place_t_hash_eq_hash_38);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfFloat64IsUndefinedOrHole, HashKeyBranchIfFloat64IsUndefinedOrHole>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64IsUndefinedOrHole>) -> Self = Self::new_in_place_t_hash_eq_hash_39);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfFloat64ToBooleanTrue, HashKeyBranchIfFloat64ToBooleanTrue>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64ToBooleanTrue>) -> Self = Self::new_in_place_t_hash_eq_hash_40);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfHoleyFloat64ToBooleanTrue, HashKeyBranchIfHoleyFloat64ToBooleanTrue>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfHoleyFloat64ToBooleanTrue>) -> Self = Self::new_in_place_t_hash_eq_hash_41);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfInt32BitwiseAndNonZero, HashKeyBranchIfInt32BitwiseAndNonZero>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfInt32BitwiseAndNonZero>) -> Self = Self::new_in_place_t_hash_eq_hash_42);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfInt32Compare, HashKeyBranchIfInt32Compare>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfInt32Compare>) -> Self = Self::new_in_place_t_hash_eq_hash_43);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfInt32ToBooleanTrue, HashKeyBranchIfInt32ToBooleanTrue>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfInt32ToBooleanTrue>) -> Self = Self::new_in_place_t_hash_eq_hash_44);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfIntPtrToBooleanTrue, HashKeyBranchIfIntPtrToBooleanTrue>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfIntPtrToBooleanTrue>) -> Self = Self::new_in_place_t_hash_eq_hash_45);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfJSReceiver, HashKeyBranchIfJSReceiver>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfJSReceiver>) -> Self = Self::new_in_place_t_hash_eq_hash_46);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfReferenceEqual, HashKeyBranchIfReferenceEqual>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfReferenceEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_47);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfRootConstant, HashKeyBranchIfRootConstant>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfRootConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_48);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfSmi, HashKeyBranchIfSmi>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_49);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfToBooleanTrue, HashKeyBranchIfToBooleanTrue>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfToBooleanTrue>) -> Self = Self::new_in_place_t_hash_eq_hash_50);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfTypedArrayBounds, HashKeyBranchIfTypedArrayBounds>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfTypedArrayBounds>) -> Self = Self::new_in_place_t_hash_eq_hash_51);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfUint32Compare, HashKeyBranchIfUint32Compare>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfUint32Compare>) -> Self = Self::new_in_place_t_hash_eq_hash_52);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfUndefinedOrNull, HashKeyBranchIfUndefinedOrNull>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfUndefinedOrNull>) -> Self = Self::new_in_place_t_hash_eq_hash_53);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBranchIfUndetectable, HashKeyBranchIfUndetectable>: new(p1: in_place_t, f: Ptr<HashKeyBranchIfUndetectable>) -> Self = Self::new_in_place_t_hash_eq_hash_54);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBuiltinStringFromCharCode, HashKeyBuiltinStringFromCharCode>: new(p1: in_place_t, f: Ptr<HashKeyBuiltinStringFromCharCode>) -> Self = Self::new_in_place_t_hash_eq_hash_55);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt, HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt>: new(p1: in_place_t, f: Ptr<HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt>) -> Self = Self::new_in_place_t_hash_eq_hash_56);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCall, HashKeyCall>: new(p1: in_place_t, f: Ptr<HashKeyCall>) -> Self = Self::new_in_place_t_hash_eq_hash_57);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallBuiltin, HashKeyCallBuiltin>: new(p1: in_place_t, f: Ptr<HashKeyCallBuiltin>) -> Self = Self::new_in_place_t_hash_eq_hash_58);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallForwardVarargs, HashKeyCallForwardVarargs>: new(p1: in_place_t, f: Ptr<HashKeyCallForwardVarargs>) -> Self = Self::new_in_place_t_hash_eq_hash_59);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallKnownApiFunction, HashKeyCallKnownApiFunction>: new(p1: in_place_t, f: Ptr<HashKeyCallKnownApiFunction>) -> Self = Self::new_in_place_t_hash_eq_hash_60);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallKnownBuiltin, HashKeyCallKnownBuiltin>: new(p1: in_place_t, f: Ptr<HashKeyCallKnownBuiltin>) -> Self = Self::new_in_place_t_hash_eq_hash_61);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallKnownJSFunction, HashKeyCallKnownJSFunction>: new(p1: in_place_t, f: Ptr<HashKeyCallKnownJSFunction>) -> Self = Self::new_in_place_t_hash_eq_hash_62);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallRuntime, HashKeyCallRuntime>: new(p1: in_place_t, f: Ptr<HashKeyCallRuntime>) -> Self = Self::new_in_place_t_hash_eq_hash_63);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallSelf, HashKeyCallSelf>: new(p1: in_place_t, f: Ptr<HashKeyCallSelf>) -> Self = Self::new_in_place_t_hash_eq_hash_64);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallWithArrayLike, HashKeyCallWithArrayLike>: new(p1: in_place_t, f: Ptr<HashKeyCallWithArrayLike>) -> Self = Self::new_in_place_t_hash_eq_hash_65);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCallWithSpread, HashKeyCallWithSpread>: new(p1: in_place_t, f: Ptr<HashKeyCallWithSpread>) -> Self = Self::new_in_place_t_hash_eq_hash_66);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyChangeFloat64ToHoleyFloat64, HashKeyChangeFloat64ToHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyChangeFloat64ToHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_67);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyChangeInt32ToFloat64, HashKeyChangeInt32ToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyChangeInt32ToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_68);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyChangeInt32ToHoleyFloat64, HashKeyChangeInt32ToHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyChangeInt32ToHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_69);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyChangeIntPtrToFloat64, HashKeyChangeIntPtrToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyChangeIntPtrToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_70);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyChangeUint32ToFloat64, HashKeyChangeUint32ToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyChangeUint32ToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_71);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyChangeUint32ToHoleyFloat64, HashKeyChangeUint32ToHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyChangeUint32ToHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_72);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckCacheIndicesNotCleared, HashKeyCheckCacheIndicesNotCleared>: new(p1: in_place_t, f: Ptr<HashKeyCheckCacheIndicesNotCleared>) -> Self = Self::new_in_place_t_hash_eq_hash_73);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckConstructResult, HashKeyCheckConstructResult>: new(p1: in_place_t, f: Ptr<HashKeyCheckConstructResult>) -> Self = Self::new_in_place_t_hash_eq_hash_74);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckDerivedConstructResult, HashKeyCheckDerivedConstructResult>: new(p1: in_place_t, f: Ptr<HashKeyCheckDerivedConstructResult>) -> Self = Self::new_in_place_t_hash_eq_hash_75);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckDetectableCallable, HashKeyCheckDetectableCallable>: new(p1: in_place_t, f: Ptr<HashKeyCheckDetectableCallable>) -> Self = Self::new_in_place_t_hash_eq_hash_76);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckDynamicValue, HashKeyCheckDynamicValue>: new(p1: in_place_t, f: Ptr<HashKeyCheckDynamicValue>) -> Self = Self::new_in_place_t_hash_eq_hash_77);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckFloat64IsSmi, HashKeyCheckFloat64IsSmi>: new(p1: in_place_t, f: Ptr<HashKeyCheckFloat64IsSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_78);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckFloat64SameValue, HashKeyCheckFloat64SameValue>: new(p1: in_place_t, f: Ptr<HashKeyCheckFloat64SameValue>) -> Self = Self::new_in_place_t_hash_eq_hash_79);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckHeapObject, HashKeyCheckHeapObject>: new(p1: in_place_t, f: Ptr<HashKeyCheckHeapObject>) -> Self = Self::new_in_place_t_hash_eq_hash_80);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckHoleyFloat64IsSmi, HashKeyCheckHoleyFloat64IsSmi>: new(p1: in_place_t, f: Ptr<HashKeyCheckHoleyFloat64IsSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_81);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckHoleyFloat64NotHoleOrUndefined, HashKeyCheckHoleyFloat64NotHoleOrUndefined>: new(p1: in_place_t, f: Ptr<HashKeyCheckHoleyFloat64NotHoleOrUndefined>) -> Self = Self::new_in_place_t_hash_eq_hash_82);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckHomomorphicMap, HashKeyCheckHomomorphicMap>: new(p1: in_place_t, f: Ptr<HashKeyCheckHomomorphicMap>) -> Self = Self::new_in_place_t_hash_eq_hash_83);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckInstanceType, HashKeyCheckInstanceType>: new(p1: in_place_t, f: Ptr<HashKeyCheckInstanceType>) -> Self = Self::new_in_place_t_hash_eq_hash_84);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckInt32Condition, HashKeyCheckInt32Condition>: new(p1: in_place_t, f: Ptr<HashKeyCheckInt32Condition>) -> Self = Self::new_in_place_t_hash_eq_hash_85);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckInt32IsSmi, HashKeyCheckInt32IsSmi>: new(p1: in_place_t, f: Ptr<HashKeyCheckInt32IsSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_86);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckIntPtrIsSmi, HashKeyCheckIntPtrIsSmi>: new(p1: in_place_t, f: Ptr<HashKeyCheckIntPtrIsSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_87);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckJSDataViewBounds, HashKeyCheckJSDataViewBounds>: new(p1: in_place_t, f: Ptr<HashKeyCheckJSDataViewBounds>) -> Self = Self::new_in_place_t_hash_eq_hash_88);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckJSReceiverOrNullOrUndefined, HashKeyCheckJSReceiverOrNullOrUndefined>: new(p1: in_place_t, f: Ptr<HashKeyCheckJSReceiverOrNullOrUndefined>) -> Self = Self::new_in_place_t_hash_eq_hash_89);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckMaglevType, HashKeyCheckMaglevType>: new(p1: in_place_t, f: Ptr<HashKeyCheckMaglevType>) -> Self = Self::new_in_place_t_hash_eq_hash_90);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckMaps, HashKeyCheckMaps>: new(p1: in_place_t, f: Ptr<HashKeyCheckMaps>) -> Self = Self::new_in_place_t_hash_eq_hash_91);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckMapsWithAlreadyLoadedMap, HashKeyCheckMapsWithAlreadyLoadedMap>: new(p1: in_place_t, f: Ptr<HashKeyCheckMapsWithAlreadyLoadedMap>) -> Self = Self::new_in_place_t_hash_eq_hash_92);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckMapsWithMigration, HashKeyCheckMapsWithMigration>: new(p1: in_place_t, f: Ptr<HashKeyCheckMapsWithMigration>) -> Self = Self::new_in_place_t_hash_eq_hash_93);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckMapsWithMigrationAndDeopt, HashKeyCheckMapsWithMigrationAndDeopt>: new(p1: in_place_t, f: Ptr<HashKeyCheckMapsWithMigrationAndDeopt>) -> Self = Self::new_in_place_t_hash_eq_hash_94);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckNotHole, HashKeyCheckNotHole>: new(p1: in_place_t, f: Ptr<HashKeyCheckNotHole>) -> Self = Self::new_in_place_t_hash_eq_hash_95);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckNotUndefined, HashKeyCheckNotUndefined>: new(p1: in_place_t, f: Ptr<HashKeyCheckNotUndefined>) -> Self = Self::new_in_place_t_hash_eq_hash_96);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckNumber, HashKeyCheckNumber>: new(p1: in_place_t, f: Ptr<HashKeyCheckNumber>) -> Self = Self::new_in_place_t_hash_eq_hash_97);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckSmi, HashKeyCheckSmi>: new(p1: in_place_t, f: Ptr<HashKeyCheckSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_98);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckString, HashKeyCheckString>: new(p1: in_place_t, f: Ptr<HashKeyCheckString>) -> Self = Self::new_in_place_t_hash_eq_hash_99);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckStringOrOddball, HashKeyCheckStringOrOddball>: new(p1: in_place_t, f: Ptr<HashKeyCheckStringOrOddball>) -> Self = Self::new_in_place_t_hash_eq_hash_100);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckStringOrStringWrapper, HashKeyCheckStringOrStringWrapper>: new(p1: in_place_t, f: Ptr<HashKeyCheckStringOrStringWrapper>) -> Self = Self::new_in_place_t_hash_eq_hash_101);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckSymbol, HashKeyCheckSymbol>: new(p1: in_place_t, f: Ptr<HashKeyCheckSymbol>) -> Self = Self::new_in_place_t_hash_eq_hash_102);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckTypedArrayBounds, HashKeyCheckTypedArrayBounds>: new(p1: in_place_t, f: Ptr<HashKeyCheckTypedArrayBounds>) -> Self = Self::new_in_place_t_hash_eq_hash_103);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckTypedArrayValid, HashKeyCheckTypedArrayValid>: new(p1: in_place_t, f: Ptr<HashKeyCheckTypedArrayValid>) -> Self = Self::new_in_place_t_hash_eq_hash_104);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckUint32IsSmi, HashKeyCheckUint32IsSmi>: new(p1: in_place_t, f: Ptr<HashKeyCheckUint32IsSmi>) -> Self = Self::new_in_place_t_hash_eq_hash_105);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckValue, HashKeyCheckValue>: new(p1: in_place_t, f: Ptr<HashKeyCheckValue>) -> Self = Self::new_in_place_t_hash_eq_hash_106);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckValueEqualsInt32, HashKeyCheckValueEqualsInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckValueEqualsInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_107);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckValueEqualsString, HashKeyCheckValueEqualsString>: new(p1: in_place_t, f: Ptr<HashKeyCheckValueEqualsString>) -> Self = Self::new_in_place_t_hash_eq_hash_108);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedFloat64ToInt32, HashKeyCheckedFloat64ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedFloat64ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_109);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedFloat64ToSmiSizedInt32, HashKeyCheckedFloat64ToSmiSizedInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedFloat64ToSmiSizedInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_110);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedFloat64ToUint32, HashKeyCheckedFloat64ToUint32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedFloat64ToUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_111);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedHoleyFloat64ToFloat64, HashKeyCheckedHoleyFloat64ToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_112);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedHoleyFloat64ToInt32, HashKeyCheckedHoleyFloat64ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_113);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedHoleyFloat64ToSmiSizedInt32, HashKeyCheckedHoleyFloat64ToSmiSizedInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToSmiSizedInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_114);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedHoleyFloat64ToUint32, HashKeyCheckedHoleyFloat64ToUint32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_115);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedInt32ToUint32, HashKeyCheckedInt32ToUint32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedInt32ToUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_116);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedIntPtrToInt32, HashKeyCheckedIntPtrToInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedIntPtrToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_117);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedIntPtrToUint32, HashKeyCheckedIntPtrToUint32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedIntPtrToUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_118);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedInternalizedString, HashKeyCheckedInternalizedString>: new(p1: in_place_t, f: Ptr<HashKeyCheckedInternalizedString>) -> Self = Self::new_in_place_t_hash_eq_hash_119);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedNumberOrOddballToFloat64, HashKeyCheckedNumberOrOddballToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyCheckedNumberOrOddballToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_120);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedNumberOrOddballToHoleyFloat64, HashKeyCheckedNumberOrOddballToHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyCheckedNumberOrOddballToHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_121);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedNumberOrOddballToUint8Clamped, HashKeyCheckedNumberOrOddballToUint8Clamped>: new(p1: in_place_t, f: Ptr<HashKeyCheckedNumberOrOddballToUint8Clamped>) -> Self = Self::new_in_place_t_hash_eq_hash_122);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedNumberToFloat64, HashKeyCheckedNumberToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyCheckedNumberToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_123);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedNumberToInt32, HashKeyCheckedNumberToInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedNumberToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_124);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedObjectToIndex, HashKeyCheckedObjectToIndex>: new(p1: in_place_t, f: Ptr<HashKeyCheckedObjectToIndex>) -> Self = Self::new_in_place_t_hash_eq_hash_125);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiDecrement, HashKeyCheckedSmiDecrement>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiDecrement>) -> Self = Self::new_in_place_t_hash_eq_hash_126);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiIncrement, HashKeyCheckedSmiIncrement>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiIncrement>) -> Self = Self::new_in_place_t_hash_eq_hash_127);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiSizedInt32, HashKeyCheckedSmiSizedInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiSizedInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_128);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiTagFloat64, HashKeyCheckedSmiTagFloat64>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_129);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiTagHoleyFloat64, HashKeyCheckedSmiTagHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_130);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiTagInt32, HashKeyCheckedSmiTagInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_131);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiTagIntPtr, HashKeyCheckedSmiTagIntPtr>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagIntPtr>) -> Self = Self::new_in_place_t_hash_eq_hash_132);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiTagUint32, HashKeyCheckedSmiTagUint32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_133);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedSmiUntag, HashKeyCheckedSmiUntag>: new(p1: in_place_t, f: Ptr<HashKeyCheckedSmiUntag>) -> Self = Self::new_in_place_t_hash_eq_hash_134);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckedUint32ToInt32, HashKeyCheckedUint32ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyCheckedUint32ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_135);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCheckpointedJump, HashKeyCheckpointedJump>: new(p1: in_place_t, f: Ptr<HashKeyCheckpointedJump>) -> Self = Self::new_in_place_t_hash_eq_hash_136);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConsStringMap, HashKeyConsStringMap>: new(p1: in_place_t, f: Ptr<HashKeyConsStringMap>) -> Self = Self::new_in_place_t_hash_eq_hash_137);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConstantGapMove, HashKeyConstantGapMove>: new(p1: in_place_t, f: Ptr<HashKeyConstantGapMove>) -> Self = Self::new_in_place_t_hash_eq_hash_138);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConstruct, HashKeyConstruct>: new(p1: in_place_t, f: Ptr<HashKeyConstruct>) -> Self = Self::new_in_place_t_hash_eq_hash_139);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConstructForwardVarargs, HashKeyConstructForwardVarargs>: new(p1: in_place_t, f: Ptr<HashKeyConstructForwardVarargs>) -> Self = Self::new_in_place_t_hash_eq_hash_140);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConstructWithSpread, HashKeyConstructWithSpread>: new(p1: in_place_t, f: Ptr<HashKeyConstructWithSpread>) -> Self = Self::new_in_place_t_hash_eq_hash_141);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConvertHoleToUndefined, HashKeyConvertHoleToUndefined>: new(p1: in_place_t, f: Ptr<HashKeyConvertHoleToUndefined>) -> Self = Self::new_in_place_t_hash_eq_hash_142);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyConvertReceiver, HashKeyConvertReceiver>: new(p1: in_place_t, f: Ptr<HashKeyConvertReceiver>) -> Self = Self::new_in_place_t_hash_eq_hash_143);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateArrayLiteral, HashKeyCreateArrayLiteral>: new(p1: in_place_t, f: Ptr<HashKeyCreateArrayLiteral>) -> Self = Self::new_in_place_t_hash_eq_hash_144);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateClosure, HashKeyCreateClosure>: new(p1: in_place_t, f: Ptr<HashKeyCreateClosure>) -> Self = Self::new_in_place_t_hash_eq_hash_145);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateFastArrayElements, HashKeyCreateFastArrayElements>: new(p1: in_place_t, f: Ptr<HashKeyCreateFastArrayElements>) -> Self = Self::new_in_place_t_hash_eq_hash_146);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateFunctionContext, HashKeyCreateFunctionContext>: new(p1: in_place_t, f: Ptr<HashKeyCreateFunctionContext>) -> Self = Self::new_in_place_t_hash_eq_hash_147);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateObjectLiteral, HashKeyCreateObjectLiteral>: new(p1: in_place_t, f: Ptr<HashKeyCreateObjectLiteral>) -> Self = Self::new_in_place_t_hash_eq_hash_148);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateRegExpLiteral, HashKeyCreateRegExpLiteral>: new(p1: in_place_t, f: Ptr<HashKeyCreateRegExpLiteral>) -> Self = Self::new_in_place_t_hash_eq_hash_149);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateShallowArrayLiteral, HashKeyCreateShallowArrayLiteral>: new(p1: in_place_t, f: Ptr<HashKeyCreateShallowArrayLiteral>) -> Self = Self::new_in_place_t_hash_eq_hash_150);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCreateShallowObjectLiteral, HashKeyCreateShallowObjectLiteral>: new(p1: in_place_t, f: Ptr<HashKeyCreateShallowObjectLiteral>) -> Self = Self::new_in_place_t_hash_eq_hash_151);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDead, HashKeyDead>: new(p1: in_place_t, f: Ptr<HashKeyDead>) -> Self = Self::new_in_place_t_hash_eq_hash_152);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDeadValue, HashKeyDeadValue>: new(p1: in_place_t, f: Ptr<HashKeyDeadValue>) -> Self = Self::new_in_place_t_hash_eq_hash_153);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDebugBreak, HashKeyDebugBreak>: new(p1: in_place_t, f: Ptr<HashKeyDebugBreak>) -> Self = Self::new_in_place_t_hash_eq_hash_154);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDefineKeyedOwnGeneric, HashKeyDefineKeyedOwnGeneric>: new(p1: in_place_t, f: Ptr<HashKeyDefineKeyedOwnGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_155);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDefineNamedOwnGeneric, HashKeyDefineNamedOwnGeneric>: new(p1: in_place_t, f: Ptr<HashKeyDefineNamedOwnGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_156);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDeleteProperty, HashKeyDeleteProperty>: new(p1: in_place_t, f: Ptr<HashKeyDeleteProperty>) -> Self = Self::new_in_place_t_hash_eq_hash_157);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyDeopt, HashKeyDeopt>: new(p1: in_place_t, f: Ptr<HashKeyDeopt>) -> Self = Self::new_in_place_t_hash_eq_hash_158);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyEnsureWritableFastElements, HashKeyEnsureWritableFastElements>: new(p1: in_place_t, f: Ptr<HashKeyEnsureWritableFastElements>) -> Self = Self::new_in_place_t_hash_eq_hash_159);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyExtendPropertiesBackingStore, HashKeyExtendPropertiesBackingStore>: new(p1: in_place_t, f: Ptr<HashKeyExtendPropertiesBackingStore>) -> Self = Self::new_in_place_t_hash_eq_hash_160);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFastCreateClosure, HashKeyFastCreateClosure>: new(p1: in_place_t, f: Ptr<HashKeyFastCreateClosure>) -> Self = Self::new_in_place_t_hash_eq_hash_161);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Abs, HashKeyFloat64Abs>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Abs>) -> Self = Self::new_in_place_t_hash_eq_hash_162);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Add, HashKeyFloat64Add>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Add>) -> Self = Self::new_in_place_t_hash_eq_hash_163);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Compare, HashKeyFloat64Compare>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Compare>) -> Self = Self::new_in_place_t_hash_eq_hash_164);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Constant, HashKeyFloat64Constant>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Constant>) -> Self = Self::new_in_place_t_hash_eq_hash_165);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64CountLeadingZeros, HashKeyFloat64CountLeadingZeros>: new(p1: in_place_t, f: Ptr<HashKeyFloat64CountLeadingZeros>) -> Self = Self::new_in_place_t_hash_eq_hash_166);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Divide, HashKeyFloat64Divide>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Divide>) -> Self = Self::new_in_place_t_hash_eq_hash_167);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Exponentiate, HashKeyFloat64Exponentiate>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Exponentiate>) -> Self = Self::new_in_place_t_hash_eq_hash_168);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Ieee754Binary, HashKeyFloat64Ieee754Binary>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Ieee754Binary>) -> Self = Self::new_in_place_t_hash_eq_hash_169);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Ieee754Unary, HashKeyFloat64Ieee754Unary>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Ieee754Unary>) -> Self = Self::new_in_place_t_hash_eq_hash_170);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Max, HashKeyFloat64Max>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Max>) -> Self = Self::new_in_place_t_hash_eq_hash_171);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Min, HashKeyFloat64Min>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Min>) -> Self = Self::new_in_place_t_hash_eq_hash_172);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Modulus, HashKeyFloat64Modulus>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Modulus>) -> Self = Self::new_in_place_t_hash_eq_hash_173);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Multiply, HashKeyFloat64Multiply>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Multiply>) -> Self = Self::new_in_place_t_hash_eq_hash_174);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Negate, HashKeyFloat64Negate>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Negate>) -> Self = Self::new_in_place_t_hash_eq_hash_175);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Round, HashKeyFloat64Round>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Round>) -> Self = Self::new_in_place_t_hash_eq_hash_176);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64RoundToFloat32, HashKeyFloat64RoundToFloat32>: new(p1: in_place_t, f: Ptr<HashKeyFloat64RoundToFloat32>) -> Self = Self::new_in_place_t_hash_eq_hash_177);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64SameValue, HashKeyFloat64SameValue>: new(p1: in_place_t, f: Ptr<HashKeyFloat64SameValue>) -> Self = Self::new_in_place_t_hash_eq_hash_178);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64SpeculateSafeAdd, HashKeyFloat64SpeculateSafeAdd>: new(p1: in_place_t, f: Ptr<HashKeyFloat64SpeculateSafeAdd>) -> Self = Self::new_in_place_t_hash_eq_hash_179);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Sqrt, HashKeyFloat64Sqrt>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Sqrt>) -> Self = Self::new_in_place_t_hash_eq_hash_180);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64Subtract, HashKeyFloat64Subtract>: new(p1: in_place_t, f: Ptr<HashKeyFloat64Subtract>) -> Self = Self::new_in_place_t_hash_eq_hash_181);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64ToBoolean, HashKeyFloat64ToBoolean>: new(p1: in_place_t, f: Ptr<HashKeyFloat64ToBoolean>) -> Self = Self::new_in_place_t_hash_eq_hash_182);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64ToSilencedFloat64, HashKeyFloat64ToSilencedFloat64>: new(p1: in_place_t, f: Ptr<HashKeyFloat64ToSilencedFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_183);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64ToString, HashKeyFloat64ToString>: new(p1: in_place_t, f: Ptr<HashKeyFloat64ToString>) -> Self = Self::new_in_place_t_hash_eq_hash_184);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64ToTagged, HashKeyFloat64ToTagged>: new(p1: in_place_t, f: Ptr<HashKeyFloat64ToTagged>) -> Self = Self::new_in_place_t_hash_eq_hash_185);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFloat64ToUint8Clamped, HashKeyFloat64ToUint8Clamped>: new(p1: in_place_t, f: Ptr<HashKeyFloat64ToUint8Clamped>) -> Self = Self::new_in_place_t_hash_eq_hash_186);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyForInNext, HashKeyForInNext>: new(p1: in_place_t, f: Ptr<HashKeyForInNext>) -> Self = Self::new_in_place_t_hash_eq_hash_187);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyForInPrepare, HashKeyForInPrepare>: new(p1: in_place_t, f: Ptr<HashKeyForInPrepare>) -> Self = Self::new_in_place_t_hash_eq_hash_188);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFulfillPromise, HashKeyFulfillPromise>: new(p1: in_place_t, f: Ptr<HashKeyFulfillPromise>) -> Self = Self::new_in_place_t_hash_eq_hash_189);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFunctionEntryStackCheck, HashKeyFunctionEntryStackCheck>: new(p1: in_place_t, f: Ptr<HashKeyFunctionEntryStackCheck>) -> Self = Self::new_in_place_t_hash_eq_hash_190);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGapMove, HashKeyGapMove>: new(p1: in_place_t, f: Ptr<HashKeyGapMove>) -> Self = Self::new_in_place_t_hash_eq_hash_191);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGeneratorRestoreRegister, HashKeyGeneratorRestoreRegister>: new(p1: in_place_t, f: Ptr<HashKeyGeneratorRestoreRegister>) -> Self = Self::new_in_place_t_hash_eq_hash_192);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGeneratorStore, HashKeyGeneratorStore>: new(p1: in_place_t, f: Ptr<HashKeyGeneratorStore>) -> Self = Self::new_in_place_t_hash_eq_hash_193);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericAdd, HashKeyGenericAdd>: new(p1: in_place_t, f: Ptr<HashKeyGenericAdd>) -> Self = Self::new_in_place_t_hash_eq_hash_194);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericBitwiseAnd, HashKeyGenericBitwiseAnd>: new(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseAnd>) -> Self = Self::new_in_place_t_hash_eq_hash_195);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericBitwiseNot, HashKeyGenericBitwiseNot>: new(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseNot>) -> Self = Self::new_in_place_t_hash_eq_hash_196);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericBitwiseOr, HashKeyGenericBitwiseOr>: new(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseOr>) -> Self = Self::new_in_place_t_hash_eq_hash_197);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericBitwiseXor, HashKeyGenericBitwiseXor>: new(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseXor>) -> Self = Self::new_in_place_t_hash_eq_hash_198);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericDecrement, HashKeyGenericDecrement>: new(p1: in_place_t, f: Ptr<HashKeyGenericDecrement>) -> Self = Self::new_in_place_t_hash_eq_hash_199);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericDivide, HashKeyGenericDivide>: new(p1: in_place_t, f: Ptr<HashKeyGenericDivide>) -> Self = Self::new_in_place_t_hash_eq_hash_200);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericEqual, HashKeyGenericEqual>: new(p1: in_place_t, f: Ptr<HashKeyGenericEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_201);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericExponentiate, HashKeyGenericExponentiate>: new(p1: in_place_t, f: Ptr<HashKeyGenericExponentiate>) -> Self = Self::new_in_place_t_hash_eq_hash_202);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericGreaterThan, HashKeyGenericGreaterThan>: new(p1: in_place_t, f: Ptr<HashKeyGenericGreaterThan>) -> Self = Self::new_in_place_t_hash_eq_hash_203);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericGreaterThanOrEqual, HashKeyGenericGreaterThanOrEqual>: new(p1: in_place_t, f: Ptr<HashKeyGenericGreaterThanOrEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_204);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericIncrement, HashKeyGenericIncrement>: new(p1: in_place_t, f: Ptr<HashKeyGenericIncrement>) -> Self = Self::new_in_place_t_hash_eq_hash_205);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericLessThan, HashKeyGenericLessThan>: new(p1: in_place_t, f: Ptr<HashKeyGenericLessThan>) -> Self = Self::new_in_place_t_hash_eq_hash_206);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericLessThanOrEqual, HashKeyGenericLessThanOrEqual>: new(p1: in_place_t, f: Ptr<HashKeyGenericLessThanOrEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_207);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericModulus, HashKeyGenericModulus>: new(p1: in_place_t, f: Ptr<HashKeyGenericModulus>) -> Self = Self::new_in_place_t_hash_eq_hash_208);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericMultiply, HashKeyGenericMultiply>: new(p1: in_place_t, f: Ptr<HashKeyGenericMultiply>) -> Self = Self::new_in_place_t_hash_eq_hash_209);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericNegate, HashKeyGenericNegate>: new(p1: in_place_t, f: Ptr<HashKeyGenericNegate>) -> Self = Self::new_in_place_t_hash_eq_hash_210);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericShiftLeft, HashKeyGenericShiftLeft>: new(p1: in_place_t, f: Ptr<HashKeyGenericShiftLeft>) -> Self = Self::new_in_place_t_hash_eq_hash_211);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericShiftRight, HashKeyGenericShiftRight>: new(p1: in_place_t, f: Ptr<HashKeyGenericShiftRight>) -> Self = Self::new_in_place_t_hash_eq_hash_212);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericShiftRightLogical, HashKeyGenericShiftRightLogical>: new(p1: in_place_t, f: Ptr<HashKeyGenericShiftRightLogical>) -> Self = Self::new_in_place_t_hash_eq_hash_213);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericStrictEqual, HashKeyGenericStrictEqual>: new(p1: in_place_t, f: Ptr<HashKeyGenericStrictEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_214);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGenericSubtract, HashKeyGenericSubtract>: new(p1: in_place_t, f: Ptr<HashKeyGenericSubtract>) -> Self = Self::new_in_place_t_hash_eq_hash_215);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGetContinuationPreservedEmbedderData, HashKeyGetContinuationPreservedEmbedderData>: new(p1: in_place_t, f: Ptr<HashKeyGetContinuationPreservedEmbedderData>) -> Self = Self::new_in_place_t_hash_eq_hash_216);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGetIterator, HashKeyGetIterator>: new(p1: in_place_t, f: Ptr<HashKeyGetIterator>) -> Self = Self::new_in_place_t_hash_eq_hash_217);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGetKeyedGeneric, HashKeyGetKeyedGeneric>: new(p1: in_place_t, f: Ptr<HashKeyGetKeyedGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_218);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGetSecondReturnedValue, HashKeyGetSecondReturnedValue>: new(p1: in_place_t, f: Ptr<HashKeyGetSecondReturnedValue>) -> Self = Self::new_in_place_t_hash_eq_hash_219);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyGetTemplateObject, HashKeyGetTemplateObject>: new(p1: in_place_t, f: Ptr<HashKeyGetTemplateObject>) -> Self = Self::new_in_place_t_hash_eq_hash_220);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHandleNoHeapWritesInterrupt, HashKeyHandleNoHeapWritesInterrupt>: new(p1: in_place_t, f: Ptr<HashKeyHandleNoHeapWritesInterrupt>) -> Self = Self::new_in_place_t_hash_eq_hash_221);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHasInPrototypeChain, HashKeyHasInPrototypeChain>: new(p1: in_place_t, f: Ptr<HashKeyHasInPrototypeChain>) -> Self = Self::new_in_place_t_hash_eq_hash_222);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHeapConstant, HashKeyHeapConstant>: new(p1: in_place_t, f: Ptr<HashKeyHeapConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_223);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64Constant>: new(p1: in_place_t, f: Ptr<HashKeyHoleyFloat64Constant>) -> Self = Self::new_in_place_t_hash_eq_hash_224);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64IsUndefinedOrHole>: new(p1: in_place_t, f: Ptr<HashKeyHoleyFloat64IsUndefinedOrHole>) -> Self = Self::new_in_place_t_hash_eq_hash_225);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyHoleyFloat64ToTagged, HashKeyHoleyFloat64ToTagged>: new(p1: in_place_t, f: Ptr<HashKeyHoleyFloat64ToTagged>) -> Self = Self::new_in_place_t_hash_eq_hash_226);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyIdentity, HashKeyIdentity>: new(p1: in_place_t, f: Ptr<HashKeyIdentity>) -> Self = Self::new_in_place_t_hash_eq_hash_227);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInitialValue, HashKeyInitialValue>: new(p1: in_place_t, f: Ptr<HashKeyInitialValue>) -> Self = Self::new_in_place_t_hash_eq_hash_228);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32AbsWithOverflow, HashKeyInt32AbsWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32AbsWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_229);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Add, HashKeyInt32Add>: new(p1: in_place_t, f: Ptr<HashKeyInt32Add>) -> Self = Self::new_in_place_t_hash_eq_hash_230);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32AddWithOverflow, HashKeyInt32AddWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32AddWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_231);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseAnd>: new(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseAnd>) -> Self = Self::new_in_place_t_hash_eq_hash_232);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32BitwiseNot, HashKeyInt32BitwiseNot>: new(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseNot>) -> Self = Self::new_in_place_t_hash_eq_hash_233);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32BitwiseOr, HashKeyInt32BitwiseOr>: new(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseOr>) -> Self = Self::new_in_place_t_hash_eq_hash_234);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32BitwiseXor, HashKeyInt32BitwiseXor>: new(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseXor>) -> Self = Self::new_in_place_t_hash_eq_hash_235);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Compare, HashKeyInt32Compare>: new(p1: in_place_t, f: Ptr<HashKeyInt32Compare>) -> Self = Self::new_in_place_t_hash_eq_hash_236);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Constant, HashKeyInt32Constant>: new(p1: in_place_t, f: Ptr<HashKeyInt32Constant>) -> Self = Self::new_in_place_t_hash_eq_hash_237);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32CountLeadingZeros, HashKeyInt32CountLeadingZeros>: new(p1: in_place_t, f: Ptr<HashKeyInt32CountLeadingZeros>) -> Self = Self::new_in_place_t_hash_eq_hash_238);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Decrement, HashKeyInt32Decrement>: new(p1: in_place_t, f: Ptr<HashKeyInt32Decrement>) -> Self = Self::new_in_place_t_hash_eq_hash_239);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32DecrementWithOverflow, HashKeyInt32DecrementWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32DecrementWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_240);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Divide, HashKeyInt32Divide>: new(p1: in_place_t, f: Ptr<HashKeyInt32Divide>) -> Self = Self::new_in_place_t_hash_eq_hash_241);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32DivideWithOverflow, HashKeyInt32DivideWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32DivideWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_242);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Increment, HashKeyInt32Increment>: new(p1: in_place_t, f: Ptr<HashKeyInt32Increment>) -> Self = Self::new_in_place_t_hash_eq_hash_243);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32IncrementWithOverflow, HashKeyInt32IncrementWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32IncrementWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_244);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ModulusWithOverflow, HashKeyInt32ModulusWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32ModulusWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_245);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Multiply, HashKeyInt32Multiply>: new(p1: in_place_t, f: Ptr<HashKeyInt32Multiply>) -> Self = Self::new_in_place_t_hash_eq_hash_246);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyOverflownBits>: new(p1: in_place_t, f: Ptr<HashKeyInt32MultiplyOverflownBits>) -> Self = Self::new_in_place_t_hash_eq_hash_247);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32MultiplyWithOverflow, HashKeyInt32MultiplyWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32MultiplyWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_248);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32NegateWithOverflow, HashKeyInt32NegateWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32NegateWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_249);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ShiftLeft, HashKeyInt32ShiftLeft>: new(p1: in_place_t, f: Ptr<HashKeyInt32ShiftLeft>) -> Self = Self::new_in_place_t_hash_eq_hash_250);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ShiftRight, HashKeyInt32ShiftRight>: new(p1: in_place_t, f: Ptr<HashKeyInt32ShiftRight>) -> Self = Self::new_in_place_t_hash_eq_hash_251);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ShiftRightLogical, HashKeyInt32ShiftRightLogical>: new(p1: in_place_t, f: Ptr<HashKeyInt32ShiftRightLogical>) -> Self = Self::new_in_place_t_hash_eq_hash_252);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32Subtract, HashKeyInt32Subtract>: new(p1: in_place_t, f: Ptr<HashKeyInt32Subtract>) -> Self = Self::new_in_place_t_hash_eq_hash_253);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32SubtractWithOverflow, HashKeyInt32SubtractWithOverflow>: new(p1: in_place_t, f: Ptr<HashKeyInt32SubtractWithOverflow>) -> Self = Self::new_in_place_t_hash_eq_hash_254);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ToBoolean, HashKeyInt32ToBoolean>: new(p1: in_place_t, f: Ptr<HashKeyInt32ToBoolean>) -> Self = Self::new_in_place_t_hash_eq_hash_255);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ToNumber, HashKeyInt32ToNumber>: new(p1: in_place_t, f: Ptr<HashKeyInt32ToNumber>) -> Self = Self::new_in_place_t_hash_eq_hash_256);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ToString, HashKeyInt32ToString>: new(p1: in_place_t, f: Ptr<HashKeyInt32ToString>) -> Self = Self::new_in_place_t_hash_eq_hash_257);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyInt32ToUint8Clamped, HashKeyInt32ToUint8Clamped>: new(p1: in_place_t, f: Ptr<HashKeyInt32ToUint8Clamped>) -> Self = Self::new_in_place_t_hash_eq_hash_258);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyIntPtrConstant, HashKeyIntPtrConstant>: new(p1: in_place_t, f: Ptr<HashKeyIntPtrConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_259);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyIntPtrToBoolean, HashKeyIntPtrToBoolean>: new(p1: in_place_t, f: Ptr<HashKeyIntPtrToBoolean>) -> Self = Self::new_in_place_t_hash_eq_hash_260);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyIntPtrToNumber, HashKeyIntPtrToNumber>: new(p1: in_place_t, f: Ptr<HashKeyIntPtrToNumber>) -> Self = Self::new_in_place_t_hash_eq_hash_261);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyJump, HashKeyJump>: new(p1: in_place_t, f: Ptr<HashKeyJump>) -> Self = Self::new_in_place_t_hash_eq_hash_262);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyJumpLoop, HashKeyJumpLoop>: new(p1: in_place_t, f: Ptr<HashKeyJumpLoop>) -> Self = Self::new_in_place_t_hash_eq_hash_263);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadContextSlot, HashKeyLoadContextSlot>: new(p1: in_place_t, f: Ptr<HashKeyLoadContextSlot>) -> Self = Self::new_in_place_t_hash_eq_hash_264);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadContextSlotNoCells, HashKeyLoadContextSlotNoCells>: new(p1: in_place_t, f: Ptr<HashKeyLoadContextSlotNoCells>) -> Self = Self::new_in_place_t_hash_eq_hash_265);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadDataViewByteLength, HashKeyLoadDataViewByteLength>: new(p1: in_place_t, f: Ptr<HashKeyLoadDataViewByteLength>) -> Self = Self::new_in_place_t_hash_eq_hash_266);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadDataViewDataPointer, HashKeyLoadDataViewDataPointer>: new(p1: in_place_t, f: Ptr<HashKeyLoadDataViewDataPointer>) -> Self = Self::new_in_place_t_hash_eq_hash_267);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadDictionaryField, HashKeyLoadDictionaryField>: new(p1: in_place_t, f: Ptr<HashKeyLoadDictionaryField>) -> Self = Self::new_in_place_t_hash_eq_hash_268);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleConstantTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadDoubleConstantTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_269);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleDataViewElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadDoubleDataViewElement>) -> Self = Self::new_in_place_t_hash_eq_hash_270);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadDoubleTypedArrayElement, HashKeyLoadDoubleTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadDoubleTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_271);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadEnumCacheLength, HashKeyLoadEnumCacheLength>: new(p1: in_place_t, f: Ptr<HashKeyLoadEnumCacheLength>) -> Self = Self::new_in_place_t_hash_eq_hash_272);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadFixedArrayElement, HashKeyLoadFixedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadFixedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_273);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFixedDoubleArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadFixedDoubleArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_274);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadFloat64, HashKeyLoadFloat64>: new(p1: in_place_t, f: Ptr<HashKeyLoadFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_275);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadGlobal, HashKeyLoadGlobal>: new(p1: in_place_t, f: Ptr<HashKeyLoadGlobal>) -> Self = Self::new_in_place_t_hash_eq_hash_276);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadHoleyFixedDoubleArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadHoleyFixedDoubleArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_277);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadInt32, HashKeyLoadInt32>: new(p1: in_place_t, f: Ptr<HashKeyLoadInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_278);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadInt32DataViewElement, HashKeyLoadInt32DataViewElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadInt32DataViewElement>) -> Self = Self::new_in_place_t_hash_eq_hash_279);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedFromSuperGeneric>: new(p1: in_place_t, f: Ptr<HashKeyLoadNamedFromSuperGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_280);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadNamedGeneric, HashKeyLoadNamedGeneric>: new(p1: in_place_t, f: Ptr<HashKeyLoadNamedGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_281);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadSignedIntConstantTypedArrayElement, HashKeyLoadSignedIntConstantTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadSignedIntConstantTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_282);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadSignedIntTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadSignedIntTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_283);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadTaggedField_2, HashKeyLoadTaggedField_2>: new(p1: in_place_t, f: Ptr<HashKeyLoadTaggedField_2>) -> Self = Self::new_in_place_t_hash_eq_hash_284);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadTaggedFieldByFieldIndex, HashKeyLoadTaggedFieldByFieldIndex>: new(p1: in_place_t, f: Ptr<HashKeyLoadTaggedFieldByFieldIndex>) -> Self = Self::new_in_place_t_hash_eq_hash_285);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadTypedArrayLength, HashKeyLoadTypedArrayLength>: new(p1: in_place_t, f: Ptr<HashKeyLoadTypedArrayLength>) -> Self = Self::new_in_place_t_hash_eq_hash_286);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadUint32DataViewElement, HashKeyLoadUint32DataViewElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadUint32DataViewElement>) -> Self = Self::new_in_place_t_hash_eq_hash_287);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadUnsignedIntConstantTypedArrayElement, HashKeyLoadUnsignedIntConstantTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadUnsignedIntConstantTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_288);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLoadUnsignedIntTypedArrayElement, HashKeyLoadUnsignedIntTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyLoadUnsignedIntTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_289);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyLogicalNot, HashKeyLogicalNot>: new(p1: in_place_t, f: Ptr<HashKeyLogicalNot>) -> Self = Self::new_in_place_t_hash_eq_hash_290);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyMajorGCForCompilerTesting, HashKeyMajorGCForCompilerTesting>: new(p1: in_place_t, f: Ptr<HashKeyMajorGCForCompilerTesting>) -> Self = Self::new_in_place_t_hash_eq_hash_291);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyMapPrototypeGet, HashKeyMapPrototypeGet>: new(p1: in_place_t, f: Ptr<HashKeyMapPrototypeGet>) -> Self = Self::new_in_place_t_hash_eq_hash_292);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyMapPrototypeGetInt32Key, HashKeyMapPrototypeGetInt32Key>: new(p1: in_place_t, f: Ptr<HashKeyMapPrototypeGetInt32Key>) -> Self = Self::new_in_place_t_hash_eq_hash_293);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyMaybeGrowFastElements, HashKeyMaybeGrowFastElements>: new(p1: in_place_t, f: Ptr<HashKeyMaybeGrowFastElements>) -> Self = Self::new_in_place_t_hash_eq_hash_294);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyMigrateMapIfNeeded, HashKeyMigrateMapIfNeeded>: new(p1: in_place_t, f: Ptr<HashKeyMigrateMapIfNeeded>) -> Self = Self::new_in_place_t_hash_eq_hash_295);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyNewConsString, HashKeyNewConsString>: new(p1: in_place_t, f: Ptr<HashKeyNewConsString>) -> Self = Self::new_in_place_t_hash_eq_hash_296);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyNumberToString, HashKeyNumberToString>: new(p1: in_place_t, f: Ptr<HashKeyNumberToString>) -> Self = Self::new_in_place_t_hash_eq_hash_297);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyObjectIsArray, HashKeyObjectIsArray>: new(p1: in_place_t, f: Ptr<HashKeyObjectIsArray>) -> Self = Self::new_in_place_t_hash_eq_hash_298);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyProcessWasmArgument, HashKeyProcessWasmArgument>: new(p1: in_place_t, f: Ptr<HashKeyProcessWasmArgument>) -> Self = Self::new_in_place_t_hash_eq_hash_299);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForLoop>: new(p1: in_place_t, f: Ptr<HashKeyReduceInterruptBudgetForLoop>) -> Self = Self::new_in_place_t_hash_eq_hash_300);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyReduceInterruptBudgetForReturn, HashKeyReduceInterruptBudgetForReturn>: new(p1: in_place_t, f: Ptr<HashKeyReduceInterruptBudgetForReturn>) -> Self = Self::new_in_place_t_hash_eq_hash_301);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyRegisterInput, HashKeyRegisterInput>: new(p1: in_place_t, f: Ptr<HashKeyRegisterInput>) -> Self = Self::new_in_place_t_hash_eq_hash_302);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyRestLength, HashKeyRestLength>: new(p1: in_place_t, f: Ptr<HashKeyRestLength>) -> Self = Self::new_in_place_t_hash_eq_hash_303);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyRetain, HashKeyRetain>: new(p1: in_place_t, f: Ptr<HashKeyRetain>) -> Self = Self::new_in_place_t_hash_eq_hash_304);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyReturn, HashKeyReturn>: new(p1: in_place_t, f: Ptr<HashKeyReturn>) -> Self = Self::new_in_place_t_hash_eq_hash_305);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyReturnedValue, HashKeyReturnedValue>: new(p1: in_place_t, f: Ptr<HashKeyReturnedValue>) -> Self = Self::new_in_place_t_hash_eq_hash_306);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyRootConstant, HashKeyRootConstant>: new(p1: in_place_t, f: Ptr<HashKeyRootConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_307);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySetContinuationPreservedEmbedderData, HashKeySetContinuationPreservedEmbedderData>: new(p1: in_place_t, f: Ptr<HashKeySetContinuationPreservedEmbedderData>) -> Self = Self::new_in_place_t_hash_eq_hash_308);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySetKeyedGeneric, HashKeySetKeyedGeneric>: new(p1: in_place_t, f: Ptr<HashKeySetKeyedGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_309);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySetNamedGeneric, HashKeySetNamedGeneric>: new(p1: in_place_t, f: Ptr<HashKeySetNamedGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_310);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySetPendingMessage, HashKeySetPendingMessage>: new(p1: in_place_t, f: Ptr<HashKeySetPendingMessage>) -> Self = Self::new_in_place_t_hash_eq_hash_311);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySetPrototypeHas, HashKeySetPrototypeHas>: new(p1: in_place_t, f: Ptr<HashKeySetPrototypeHas>) -> Self = Self::new_in_place_t_hash_eq_hash_312);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySmiConstant, HashKeySmiConstant>: new(p1: in_place_t, f: Ptr<HashKeySmiConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_313);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySmiToString, HashKeySmiToString>: new(p1: in_place_t, f: Ptr<HashKeySmiToString>) -> Self = Self::new_in_place_t_hash_eq_hash_314);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreContextSlotWithWriteBarrier>: new(p1: in_place_t, f: Ptr<HashKeyStoreContextSlotWithWriteBarrier>) -> Self = Self::new_in_place_t_hash_eq_hash_315);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreDoubleConstantTypedArrayElement, HashKeyStoreDoubleConstantTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreDoubleConstantTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_316);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreDoubleDataViewElement, HashKeyStoreDoubleDataViewElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreDoubleDataViewElement>) -> Self = Self::new_in_place_t_hash_eq_hash_317);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreDoubleTypedArrayElement, HashKeyStoreDoubleTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreDoubleTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_318);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFixedArrayElementNoWriteBarrier, HashKeyStoreFixedArrayElementNoWriteBarrier>: new(p1: in_place_t, f: Ptr<HashKeyStoreFixedArrayElementNoWriteBarrier>) -> Self = Self::new_in_place_t_hash_eq_hash_319);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFixedArrayElementWithWriteBarrier, HashKeyStoreFixedArrayElementWithWriteBarrier>: new(p1: in_place_t, f: Ptr<HashKeyStoreFixedArrayElementWithWriteBarrier>) -> Self = Self::new_in_place_t_hash_eq_hash_320);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFixedDoubleArrayElement, HashKeyStoreFixedDoubleArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreFixedDoubleArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_321);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFixedDoubleArrayHole, HashKeyStoreFixedDoubleArrayHole>: new(p1: in_place_t, f: Ptr<HashKeyStoreFixedDoubleArrayHole>) -> Self = Self::new_in_place_t_hash_eq_hash_322);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFixedHoleyDoubleArrayElement, HashKeyStoreFixedHoleyDoubleArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreFixedHoleyDoubleArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_323);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFloat64, HashKeyStoreFloat64>: new(p1: in_place_t, f: Ptr<HashKeyStoreFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_324);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreFloat64ContextCell, HashKeyStoreFloat64ContextCell>: new(p1: in_place_t, f: Ptr<HashKeyStoreFloat64ContextCell>) -> Self = Self::new_in_place_t_hash_eq_hash_325);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreGlobal, HashKeyStoreGlobal>: new(p1: in_place_t, f: Ptr<HashKeyStoreGlobal>) -> Self = Self::new_in_place_t_hash_eq_hash_326);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreInArrayLiteralGeneric, HashKeyStoreInArrayLiteralGeneric>: new(p1: in_place_t, f: Ptr<HashKeyStoreInArrayLiteralGeneric>) -> Self = Self::new_in_place_t_hash_eq_hash_327);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreInt32, HashKeyStoreInt32>: new(p1: in_place_t, f: Ptr<HashKeyStoreInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_328);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreInt32ContextCell, HashKeyStoreInt32ContextCell>: new(p1: in_place_t, f: Ptr<HashKeyStoreInt32ContextCell>) -> Self = Self::new_in_place_t_hash_eq_hash_329);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreInt32DataViewElement, HashKeyStoreInt32DataViewElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreInt32DataViewElement>) -> Self = Self::new_in_place_t_hash_eq_hash_330);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreIntConstantTypedArrayElement, HashKeyStoreIntConstantTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreIntConstantTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_331);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreIntTypedArrayElement, HashKeyStoreIntTypedArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyStoreIntTypedArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_332);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreMap, HashKeyStoreMap>: new(p1: in_place_t, f: Ptr<HashKeyStoreMap>) -> Self = Self::new_in_place_t_hash_eq_hash_333);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreSmiContextCell, HashKeyStoreSmiContextCell>: new(p1: in_place_t, f: Ptr<HashKeyStoreSmiContextCell>) -> Self = Self::new_in_place_t_hash_eq_hash_334);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreTaggedFieldNoWriteBarrier, HashKeyStoreTaggedFieldNoWriteBarrier>: new(p1: in_place_t, f: Ptr<HashKeyStoreTaggedFieldNoWriteBarrier>) -> Self = Self::new_in_place_t_hash_eq_hash_335);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreTaggedFieldWithWriteBarrier, HashKeyStoreTaggedFieldWithWriteBarrier>: new(p1: in_place_t, f: Ptr<HashKeyStoreTaggedFieldWithWriteBarrier>) -> Self = Self::new_in_place_t_hash_eq_hash_336);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStoreTrustedPointerFieldWithWriteBarrier, HashKeyStoreTrustedPointerFieldWithWriteBarrier>: new(p1: in_place_t, f: Ptr<HashKeyStoreTrustedPointerFieldWithWriteBarrier>) -> Self = Self::new_in_place_t_hash_eq_hash_337);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringAt, HashKeyStringAt>: new(p1: in_place_t, f: Ptr<HashKeyStringAt>) -> Self = Self::new_in_place_t_hash_eq_hash_338);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringConcat, HashKeyStringConcat>: new(p1: in_place_t, f: Ptr<HashKeyStringConcat>) -> Self = Self::new_in_place_t_hash_eq_hash_339);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringEqual, HashKeyStringEqual>: new(p1: in_place_t, f: Ptr<HashKeyStringEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_340);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringIndexOf, HashKeyStringIndexOf>: new(p1: in_place_t, f: Ptr<HashKeyStringIndexOf>) -> Self = Self::new_in_place_t_hash_eq_hash_341);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringLength, HashKeyStringLength>: new(p1: in_place_t, f: Ptr<HashKeyStringLength>) -> Self = Self::new_in_place_t_hash_eq_hash_342);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringLocaleCompareIntl, HashKeyStringLocaleCompareIntl>: new(p1: in_place_t, f: Ptr<HashKeyStringLocaleCompareIntl>) -> Self = Self::new_in_place_t_hash_eq_hash_343);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringSlice, HashKeyStringSlice>: new(p1: in_place_t, f: Ptr<HashKeyStringSlice>) -> Self = Self::new_in_place_t_hash_eq_hash_344);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringSubstring, HashKeyStringSubstring>: new(p1: in_place_t, f: Ptr<HashKeyStringSubstring>) -> Self = Self::new_in_place_t_hash_eq_hash_345);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySwitch, HashKeySwitch>: new(p1: in_place_t, f: Ptr<HashKeySwitch>) -> Self = Self::new_in_place_t_hash_eq_hash_346);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTaggedCountLeadingZeros, HashKeyTaggedCountLeadingZeros>: new(p1: in_place_t, f: Ptr<HashKeyTaggedCountLeadingZeros>) -> Self = Self::new_in_place_t_hash_eq_hash_347);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTaggedEqual, HashKeyTaggedEqual>: new(p1: in_place_t, f: Ptr<HashKeyTaggedEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_348);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTaggedIndexConstant, HashKeyTaggedIndexConstant>: new(p1: in_place_t, f: Ptr<HashKeyTaggedIndexConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_349);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTaggedNotEqual, HashKeyTaggedNotEqual>: new(p1: in_place_t, f: Ptr<HashKeyTaggedNotEqual>) -> Self = Self::new_in_place_t_hash_eq_hash_350);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTestInstanceOf, HashKeyTestInstanceOf>: new(p1: in_place_t, f: Ptr<HashKeyTestInstanceOf>) -> Self = Self::new_in_place_t_hash_eq_hash_351);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTestTypeOf, HashKeyTestTypeOf>: new(p1: in_place_t, f: Ptr<HashKeyTestTypeOf>) -> Self = Self::new_in_place_t_hash_eq_hash_352);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTestUndetectable, HashKeyTestUndetectable>: new(p1: in_place_t, f: Ptr<HashKeyTestUndetectable>) -> Self = Self::new_in_place_t_hash_eq_hash_353);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyThrow, HashKeyThrow>: new(p1: in_place_t, f: Ptr<HashKeyThrow>) -> Self = Self::new_in_place_t_hash_eq_hash_354);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyThrowIfNotCallable, HashKeyThrowIfNotCallable>: new(p1: in_place_t, f: Ptr<HashKeyThrowIfNotCallable>) -> Self = Self::new_in_place_t_hash_eq_hash_355);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyThrowIfNotSuperConstructor, HashKeyThrowIfNotSuperConstructor>: new(p1: in_place_t, f: Ptr<HashKeyThrowIfNotSuperConstructor>) -> Self = Self::new_in_place_t_hash_eq_hash_356);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyThrowReferenceErrorIfTdzHole, HashKeyThrowReferenceErrorIfTdzHole>: new(p1: in_place_t, f: Ptr<HashKeyThrowReferenceErrorIfTdzHole>) -> Self = Self::new_in_place_t_hash_eq_hash_357);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyThrowSuperAlreadyCalledIfNotTdzHole, HashKeyThrowSuperAlreadyCalledIfNotTdzHole>: new(p1: in_place_t, f: Ptr<HashKeyThrowSuperAlreadyCalledIfNotTdzHole>) -> Self = Self::new_in_place_t_hash_eq_hash_358);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyThrowSuperNotCalledIfTdzHole, HashKeyThrowSuperNotCalledIfTdzHole>: new(p1: in_place_t, f: Ptr<HashKeyThrowSuperNotCalledIfTdzHole>) -> Self = Self::new_in_place_t_hash_eq_hash_359);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyToBoolean, HashKeyToBoolean>: new(p1: in_place_t, f: Ptr<HashKeyToBoolean>) -> Self = Self::new_in_place_t_hash_eq_hash_360);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyToBooleanLogicalNot, HashKeyToBooleanLogicalNot>: new(p1: in_place_t, f: Ptr<HashKeyToBooleanLogicalNot>) -> Self = Self::new_in_place_t_hash_eq_hash_361);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyToName, HashKeyToName>: new(p1: in_place_t, f: Ptr<HashKeyToName>) -> Self = Self::new_in_place_t_hash_eq_hash_362);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyToNumberOrNumeric, HashKeyToNumberOrNumeric>: new(p1: in_place_t, f: Ptr<HashKeyToNumberOrNumeric>) -> Self = Self::new_in_place_t_hash_eq_hash_363);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyToObject, HashKeyToObject>: new(p1: in_place_t, f: Ptr<HashKeyToObject>) -> Self = Self::new_in_place_t_hash_eq_hash_364);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyToString, HashKeyToString>: new(p1: in_place_t, f: Ptr<HashKeyToString>) -> Self = Self::new_in_place_t_hash_eq_hash_365);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTransitionAndStoreArrayElement, HashKeyTransitionAndStoreArrayElement>: new(p1: in_place_t, f: Ptr<HashKeyTransitionAndStoreArrayElement>) -> Self = Self::new_in_place_t_hash_eq_hash_366);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTransitionElementsKind, HashKeyTransitionElementsKind>: new(p1: in_place_t, f: Ptr<HashKeyTransitionElementsKind>) -> Self = Self::new_in_place_t_hash_eq_hash_367);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTransitionElementsKindOrCheckMap, HashKeyTransitionElementsKindOrCheckMap>: new(p1: in_place_t, f: Ptr<HashKeyTransitionElementsKindOrCheckMap>) -> Self = Self::new_in_place_t_hash_eq_hash_368);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTrap, HashKeyTrap>: new(p1: in_place_t, f: Ptr<HashKeyTrap>) -> Self = Self::new_in_place_t_hash_eq_hash_369);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateCheckedNumberAsSafeIntToInt32, HashKeyTruncateCheckedNumberAsSafeIntToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateCheckedNumberAsSafeIntToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_370);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateCheckedNumberOrOddballToInt32, HashKeyTruncateCheckedNumberOrOddballToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateCheckedNumberOrOddballToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_371);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateFloat64AsSafeIntToInt32, HashKeyTruncateFloat64AsSafeIntToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateFloat64AsSafeIntToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_372);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateFloat64ToInt32, HashKeyTruncateFloat64ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateFloat64ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_373);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateHoleyFloat64AsSafeIntToInt32, HashKeyTruncateHoleyFloat64AsSafeIntToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateHoleyFloat64AsSafeIntToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_374);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateHoleyFloat64ToInt32, HashKeyTruncateHoleyFloat64ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateHoleyFloat64ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_375);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateUint32ToInt32, HashKeyTruncateUint32ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateUint32ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_376);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateUnsafeNumberAsSafeIntToInt32, HashKeyTruncateUnsafeNumberAsSafeIntToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateUnsafeNumberAsSafeIntToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_377);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTruncateUnsafeNumberOrOddballToInt32, HashKeyTruncateUnsafeNumberOrOddballToInt32>: new(p1: in_place_t, f: Ptr<HashKeyTruncateUnsafeNumberOrOddballToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_378);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTrustedConstant, HashKeyTrustedConstant>: new(p1: in_place_t, f: Ptr<HashKeyTrustedConstant>) -> Self = Self::new_in_place_t_hash_eq_hash_379);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyTurbofanStaticAssert, HashKeyTurbofanStaticAssert>: new(p1: in_place_t, f: Ptr<HashKeyTurbofanStaticAssert>) -> Self = Self::new_in_place_t_hash_eq_hash_380);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUint32Constant, HashKeyUint32Constant>: new(p1: in_place_t, f: Ptr<HashKeyUint32Constant>) -> Self = Self::new_in_place_t_hash_eq_hash_381);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUint32ToNumber, HashKeyUint32ToNumber>: new(p1: in_place_t, f: Ptr<HashKeyUint32ToNumber>) -> Self = Self::new_in_place_t_hash_eq_hash_382);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUint32ToUint8Clamped, HashKeyUint32ToUint8Clamped>: new(p1: in_place_t, f: Ptr<HashKeyUint32ToUint8Clamped>) -> Self = Self::new_in_place_t_hash_eq_hash_383);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeFloat64ToHoleyFloat64, HashKeyUnsafeFloat64ToHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeFloat64ToHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_384);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeFloat64ToInt32, HashKeyUnsafeFloat64ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeFloat64ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_385);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeHoleyFloat64ToFloat64, HashKeyUnsafeHoleyFloat64ToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeHoleyFloat64ToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_386);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeHoleyFloat64ToInt32, HashKeyUnsafeHoleyFloat64ToInt32>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeHoleyFloat64ToInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_387);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeInt32ToUint32, HashKeyUnsafeInt32ToUint32>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeInt32ToUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_388);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeNumberOrOddballToFloat64, HashKeyUnsafeNumberOrOddballToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeNumberOrOddballToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_389);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeNumberOrOddballToHoleyFloat64, HashKeyUnsafeNumberOrOddballToHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeNumberOrOddballToHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_390);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeNumberToFloat64, HashKeyUnsafeNumberToFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeNumberToFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_391);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeSmiTagFloat64, HashKeyUnsafeSmiTagFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_392);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeSmiTagHoleyFloat64, HashKeyUnsafeSmiTagHoleyFloat64>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagHoleyFloat64>) -> Self = Self::new_in_place_t_hash_eq_hash_393);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeSmiTagInt32, HashKeyUnsafeSmiTagInt32>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagInt32>) -> Self = Self::new_in_place_t_hash_eq_hash_394);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeSmiTagIntPtr, HashKeyUnsafeSmiTagIntPtr>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagIntPtr>) -> Self = Self::new_in_place_t_hash_eq_hash_395);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeSmiTagUint32, HashKeyUnsafeSmiTagUint32>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagUint32>) -> Self = Self::new_in_place_t_hash_eq_hash_396);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnsafeSmiUntag, HashKeyUnsafeSmiUntag>: new(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiUntag>) -> Self = Self::new_in_place_t_hash_eq_hash_397);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUnwrapStringWrapper, HashKeyUnwrapStringWrapper>: new(p1: in_place_t, f: Ptr<HashKeyUnwrapStringWrapper>) -> Self = Self::new_in_place_t_hash_eq_hash_398);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUpdateJSArrayLength, HashKeyUpdateJSArrayLength>: new(p1: in_place_t, f: Ptr<HashKeyUpdateJSArrayLength>) -> Self = Self::new_in_place_t_hash_eq_hash_399);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyVirtualObject, HashKeyVirtualObject>: new(p1: in_place_t, f: Ptr<HashKeyVirtualObject>) -> Self = Self::new_in_place_t_hash_eq_hash_400);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyWeakMapPrototypeGet, HashKeyWeakMapPrototypeGet>: new(p1: in_place_t, f: Ptr<HashKeyWeakMapPrototypeGet>) -> Self = Self::new_in_place_t_hash_eq_hash_401);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyPhi, HashKeyPhi>: new(p1: in_place_t, f: Ptr<HashKeyPhi>) -> Self = Self::new_in_place_t_hash_eq_hash_402);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyPhi_2, HashKeyPhi_2>: new(p1: in_place_t, f: Ptr<HashKeyPhi_2>) -> Self = Self::new_in_place_t_hash_eq_hash_403);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyValueNode, HashKeyValueNode>: new(p1: in_place_t, f: Ptr<HashKeyValueNode>) -> Self = Self::new_in_place_t_hash_eq_hash_404);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyVirtualObject_2, HashKeyVirtualObject_2>: new(p1: in_place_t, f: Ptr<HashKeyVirtualObject_2>) -> Self = Self::new_in_place_t_hash_eq_hash_405);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKey<StringHash, string_view, true, 0>, HashKey<StringHash, string_view, true, 0>>: new(p1: in_place_t, f: Ptr<HashKey<StringHash, string_view, true, 0>>) -> Self = Self::new_in_place_t_string_hash);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyFastTypeIdType, HashKeyFastTypeIdType>: new(p1: in_place_t, f: Ptr<HashKeyFastTypeIdType>) -> Self = Self::new_in_place_t_fast_type_id_type);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringDictionaryEntry, HashKeyStringDictionaryEntry>: new(p1: in_place_t, f: Ptr<HashKeyStringDictionaryEntry>) -> Self = Self::new_in_place_t_string_2);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyI32Vector, HashKeyI32Vector>: new(p1: in_place_t, f: Ptr<HashKeyI32Vector>) -> Self = Self::new_in_place_t_i32_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyU8Vector, HashKeyU8Vector>: new(p1: in_place_t, f: Ptr<HashKeyU8Vector>) -> Self = Self::new_in_place_t_u8_vector);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyU16Vector, HashKeyU16Vector>: new(p1: in_place_t, f: Ptr<HashKeyU16Vector>) -> Self = Self::new_in_place_t_u16_vector);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyI32I32, HashKeyI32I32>: new(p1: in_place_t, f: Ptr<HashKeyI32I32>) -> Self = Self::new_in_place_t_i32_hash);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyOpIndexPair, HashKeyOpIndexPair>: new(p1: in_place_t, f: Ptr<HashKeyOpIndexPair>) -> Self = Self::new_in_place_t_op_index_pair);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyPhiPair, HashKeyPhiPair>: new(p1: in_place_t, f: Ptr<HashKeyPhiPair>) -> Self = Self::new_in_place_t_phi);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyValueNodePair, HashKeyValueNodePair>: new(p1: in_place_t, f: Ptr<HashKeyValueNodePair>) -> Self = Self::new_in_place_t_value_node);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyI8, HashKeyI8>: new(p1: in_place_t, f: Ptr<HashKeyI8>) -> Self = Self::new_in_place_t_u8_hash);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyU8, HashKeyU8>: new(p1: in_place_t, f: Ptr<HashKeyU8>) -> Self = Self::new_in_place_t_u8_hash_2);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyI32U32, HashKeyI32U32>: new(p1: in_place_t, f: Ptr<HashKeyI32U32>) -> Self = Self::new_in_place_t_u32);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyU32, HashKeyU32>: new(p1: in_place_t, f: Ptr<HashKeyU32>) -> Self = Self::new_in_place_t_u32_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUsize, HashKeyUsize>: new(p1: in_place_t, f: Ptr<HashKeyUsize>) -> Self = Self::new_in_place_t_usize_hash);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyU16, HashKeyU16>: new(p1: in_place_t, f: Ptr<HashKeyU16>) -> Self = Self::new_in_place_t_u16_hash);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeySnapshotScopeId, HashKeySnapshotScopeId>: new(p1: in_place_t, f: Ptr<HashKeySnapshotScopeId>) -> Self = Self::new_in_place_t_snapshot_scope_id);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyWasmCodePointer, HashKeyWasmCodePointer>: new(p1: in_place_t, f: Ptr<HashKeyWasmCodePointer>) -> Self = Self::new_in_place_t_wasm_code_pointer);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBlockIndex, HashKeyBlockIndex>: new(p1: in_place_t, f: Ptr<HashKeyBlockIndex>) -> Self = Self::new_in_place_t_block_index);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyMemoryAddress, HashKeyMemoryAddress>: new(p1: in_place_t, f: Ptr<HashKeyMemoryAddress>) -> Self = Self::new_in_place_t_memory_address);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyOpIndex, HashKeyOpIndex>: new(p1: in_place_t, f: Ptr<HashKeyOpIndex>) -> Self = Self::new_in_place_t_op_index_hash);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringV, HashKeyStringV>: new(p1: in_place_t, f: Ptr<HashKeyStringV>) -> Self = Self::new_in_place_t_string);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyNone, HashKeyNone>: new(p1: in_place_t, f: Ptr<HashKeyNone>) -> Self = Self::new_in_place_t_none);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyObjectField, HashKeyObjectField>: new(p1: in_place_t, f: Ptr<HashKeyObjectField>) -> Self = Self::new_in_place_t_object_field);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKey<StateHash, Ptr<DFAState>, false, 8>, HashKey<StateHash, Ptr<DFAState>, false, 8>>: new(p1: in_place_t, f: Ptr<HashKey<StateHash, Ptr<DFAState>, false, 8>>) -> Self = Self::new_in_place_t_state_hash);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKey<PrefilterHash, Ptr<Prefilter>, false, 8>, HashKey<PrefilterHash, Ptr<Prefilter>, false, 8>>: new(p1: in_place_t, f: Ptr<HashKey<PrefilterHash, Ptr<Prefilter>, false, 8>>) -> Self = Self::new_in_place_t_prefilter_hash);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyBasePage, HashKeyBasePage>: new(p1: in_place_t, f: Ptr<HashKeyBasePage>) -> Self = Self::new_in_place_t_base_page);
+#[cfg(feature = "torque_base")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyUsizePair, HashKeyUsizePair>: new(p1: in_place_t, f: Ptr<HashKeyUsizePair>) -> Self = Self::new_in_place_t_usize_pair);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKey<HashMutablePage, Ptr<MutablePage>, false, 8>, HashKey<HashMutablePage, Ptr<MutablePage>, false, 8>>: new(p1: in_place_t, f: Ptr<HashKey<HashMutablePage, Ptr<MutablePage>, false, 8>>) -> Self = Self::new_in_place_t_mutable_page);
+#[cfg(feature = "torque_base")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyItem, HashKeyItem>: new(p1: in_place_t, f: Ptr<HashKeyItem>) -> Self = Self::new_in_place_t_item);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCppGCManagedBase, HashKeyCppGCManagedBase>: new(p1: in_place_t, f: Ptr<HashKeyCppGCManagedBase>) -> Self = Self::new_in_place_t_object_hasher);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyCppHeapExternalObject, HashKeyCppHeapExternalObject>: new(p1: in_place_t, f: Ptr<HashKeyCppHeapExternalObject>) -> Self = Self::new_in_place_t_object_hasher_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyExternalString, HashKeyExternalString>: new(p1: in_place_t, f: Ptr<HashKeyExternalString>) -> Self = Self::new_in_place_t_object_hasher_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKey<ObjectHasher, TaggedHeapObject, false, 8>, HashKey<ObjectHasher, TaggedHeapObject, false, 8>>: new(p1: in_place_t, f: Ptr<HashKey<ObjectHasher, TaggedHeapObject, false, 8>>) -> Self = Self::new_in_place_t_object_hasher_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyJSObject, HashKeyJSObject>: new(p1: in_place_t, f: Ptr<HashKeyJSObject>) -> Self = Self::new_in_place_t_object_hasher_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize) -> usize> as New<HashKeyStringTagged, HashKeyStringTagged>: new(p1: in_place_t, f: Ptr<HashKeyStringTagged>) -> Self = Self::new_in_place_t_object_hasher_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::StrictEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::StrictEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::StrictEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::Equal as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::Equal as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::Equal as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::Equal as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::Equal as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::Equal as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_7);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::StrictEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::StrictEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::StrictEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_12);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_11);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_9);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_10);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure, Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure>) -> Self = Self::new_in_place_t_try_reduce_type_of_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as New<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure, Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>) -> Self = Self::new_in_place_t_try_build_proxy_property_access_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef_3 as New<MaglevGraphBuilderTryReduceArrayForEachClosure_2, Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure_2>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure_2>) -> Self = Self::new_in_place_t_try_reduce_array_for_each_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef_3 as New<MaglevGraphBuilderTryReduceArrayMapClosure_2, Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_2>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_2>) -> Self = Self::new_in_place_t_try_reduce_array_map_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef_4 as New<MaglevGraphBuilderTryReduceArrayForEachClosure, Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure>) -> Self = Self::new_in_place_t_try_reduce_array_for_each_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef_4 as New<MaglevGraphBuilderTryReduceArrayMapClosure, Ptr<MaglevGraphBuilderTryReduceArrayMapClosure>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure>) -> Self = Self::new_in_place_t_try_reduce_array_map_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_7);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>, Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>>) -> Self = Self::new_in_place_t_build_virtual_arguments_object_closure_9);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderTryBuildNewConsStringClosure, Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure>) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderTryBuildNewConsStringClosure_2, Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure_2>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure_2>) -> Self = Self::new_in_place_t_try_build_new_cons_string_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::Equal as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::Equal as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::Equal as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_13);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::StrictEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::StrictEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::StrictEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_14);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_15);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_18);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_17);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_16);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_24);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_23);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::StrictEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::StrictEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::StrictEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_20);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_22);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_21);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::Equal as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::Equal as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::Equal as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_19);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::StrictEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::StrictEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::StrictEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_26);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::Equal as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::Equal as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::Equal as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_25);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_29);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_27);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_30);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_28);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_36);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_33);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::StrictEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::StrictEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::StrictEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_32);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThan as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThan as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThan as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_35);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::Equal as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::Equal as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::Equal as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_31);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThanOrEqual as u8 }>, Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThanOrEqual as u8 }>>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThanOrEqual as u8 }>>) -> Self = Self::new_in_place_t_visit_compare_operation_closure_34);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2, Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2>) -> Self = Self::new_in_place_t_try_reduce_type_of_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3>) -> Self = Self::new_in_place_t_try_reduce_type_of_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryBuildNamedAccessClosure, Ptr<TryBuildNamedAccessClosure>>: new(p1: in_place_t, f: Ptr<TryBuildNamedAccessClosure>) -> Self = Self::new_in_place_t_try_build_named_access_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryBuildElementAccessOnStringClosure, Ptr<TryBuildElementAccessOnStringClosure>>: new(p1: in_place_t, f: Ptr<TryBuildElementAccessOnStringClosure>) -> Self = Self::new_in_place_t_try_build_element_access_on_string_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryBuildElementAccessOnTypedArrayClosure, Ptr<TryBuildElementAccessOnTypedArrayClosure>>: new(p1: in_place_t, f: Ptr<TryBuildElementAccessOnTypedArrayClosure>) -> Self = Self::new_in_place_t_try_build_element_access_on_typed_array_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<BuildElementLoadOnJSArrayOrJSObjectClosure, Ptr<BuildElementLoadOnJSArrayOrJSObjectClosure>>: new(p1: in_place_t, f: Ptr<BuildElementLoadOnJSArrayOrJSObjectClosure>) -> Self = Self::new_in_place_t_build_element_load_on_js_array_or_js_object_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2, Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>) -> Self = Self::new_in_place_t_try_build_proxy_property_access_closure_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3, Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>) -> Self = Self::new_in_place_t_try_build_proxy_property_access_closure_9);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>, Ptr<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>, Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>, Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_with_array_iteration_args_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_7);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_10);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_9);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_12);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_array_prototype_at_closure_11);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_max_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_max_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_max_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_max_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_min_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_min_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_min_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_min_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_sign_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_7);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_int32_sign_closure_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>, Ptr<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_float64_sign_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>, Ptr<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>, Ptr<MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_6);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_7);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>, Ptr<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_build_float64_sign_closure_8);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_at_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_char_code_at_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_code_point_at_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>, Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>, Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>>: new(p1: in_place_t, f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>) -> Self = Self::new_in_place_t_try_reduce_string_prototype_slice_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderClosure, Ptr<MaglevGraphBuilderClosure>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderClosure>) -> Self = Self::new_in_place_t_maglev_graph_builder_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize) -> ReduceResult> as New<MaglevGraphBuilderClosure_2, Ptr<MaglevGraphBuilderClosure_2>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderClosure_2>) -> Self = Self::new_in_place_t_maglev_graph_builder_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult> as New<MaglevGraphBuilderTryReduceArrayMapClosure_3, Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_3>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_3>) -> Self = Self::new_in_place_t_try_reduce_array_map_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> as New<MaglevGraphBuilderTryReduceArrayMapClosure_4, Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_4>>: new(p1: in_place_t, f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_4>) -> Self = Self::new_in_place_t_try_reduce_array_map_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>, ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>: new(p1: in_place_t, f: Ptr<ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>) -> Self = Self::new_in_place_t_execute_background_thread_while_parked_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>, ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>: new(p1: in_place_t, f: Ptr<ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>) -> Self = Self::new_in_place_t_execute_background_thread_while_parked_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>, ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<PersistentHandlesThreadRunClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>, ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_13);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>, ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorTrustedToSharedTrustedPointerOnClient>>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_17);
+#[cfg(feature = "cctest")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>, ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<StartThreadForTaskAndJoinClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_14);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>, ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorIdentityMapOnClientThread>>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_16);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<LockMutexClosure>, ExecuteWhileParkedClosure<LockMutexClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<LockMutexClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_3);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedJoinClosure>, ExecuteWhileParkedClosure<ParkedJoinClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedJoinClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_7);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>, ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedJoinAllClosure<VectorInfiniteLooperThread>>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_15);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>, ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_6);
+#[cfg(feature = "testing")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<GetNextClosure>, ExecuteWhileParkedClosure<GetNextClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<GetNextClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>, ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_12);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>, ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ConcurrentBlackAllocationThreadRunClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_8);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>, ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<TestWithHeapInternalsGarbageCollectionWithLocalHeapTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_11);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>, ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<LocalHandlesThreadRunClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_4);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedWaitClosure>, ExecuteWhileParkedClosure<ParkedWaitClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedWaitClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_9);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>, ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_10);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>, ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>: new(p1: in_place_t, f: Ptr<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>) -> Self = Self::new_in_place_t_execute_while_parked_closure_5);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>, ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_8);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure_2>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_24);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>, ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithRawPointer>>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_12);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithMultipleClientsTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_14);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>, ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_3);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestSharedCollectionWithOneClientTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_9);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<IsolateTestCrashKeyCallbacksWorkerThreadTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_5);
+#[cfg(feature = "shell")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>, ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_17);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<HeapAllocatorTestBackgroundLightRetryAtHeapLimitTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_13);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<DeinitClosure>, ExecuteMainThreadWhileParkedClosure<DeinitClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<DeinitClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_2);
+#[cfg(feature = "shell")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>, ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_4);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedOldSpaceTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_16);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>, ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_22);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedLargeObjectSpaceTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_20);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>, ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<IsolateParkOnDisposeWrapperClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_6);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>, ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentThreadRunClosure<StateWithHandle>>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_10);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedMapSpaceTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_15);
+#[cfg(feature = "shell")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>, ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_7);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedStringsTestInternalizeSharedWithoutSharedStringTableTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_23);
+#[cfg(feature = "shell")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>, ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_11);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadIsParkedTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_21);
+#[cfg(feature = "shell")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<MainClosure>, ExecuteMainThreadWhileParkedClosure<MainClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<MainClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedTrustedSpaceTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_18);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadRunsWithSafepointsTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_26);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<SharedHeapTestConcurrentAllocationInSharedLargeOldSpaceTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_19);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>, ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>>: new(p1: in_place_t, f: Ptr<ExecuteMainThreadWhileParkedClosure<ConcurrentAllocationUninitializedTestConcurrentAllocationWhileMainThreadParksAndUnparksTestTestBodyClosure>>) -> Self = Self::new_in_place_t_execute_main_thread_while_parked_closure_25);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize)> as New<SleepInSafepointClosure, SleepInSafepointClosure>: new(p1: in_place_t, f: Ptr<SleepInSafepointClosure>) -> Self = Self::new_in_place_t_sleep_in_safepoint_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef_5 as New<InvokeMockClosure, Ptr<InvokeMockClosure>>: new(p1: in_place_t, f: Ptr<InvokeMockClosure>) -> Self = Self::new_in_place_t_invoke_mock_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImpl_2, ElementOfImpl<ValueType>>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_6);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain, AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128DomainDomain>) -> Self = Self::new_in_place_t_print_corpus_value_closure_8);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32, AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureI32InRangeImplI32>) -> Self = Self::new_in_place_t_print_corpus_value_closure_15);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureSimd128, AggregatePrinterPrintCorpusValueClosureSimd128>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128>) -> Self = Self::new_in_place_t_print_corpus_value_closure_4);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplI32Vector, SequenceContainerOfImplI32, InRangeImpl<i32>>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_7);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree, AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureFuzzExtMulPairwiseTree>) -> Self = Self::new_in_place_t_print_corpus_value_closure_19);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplYes, AggregateOfImplConstructorOfClosure>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_28);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureSimd128DomainArray, AggregatePrinterPrintCorpusValueClosureSimd128DomainArray>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128DomainArray>) -> Self = Self::new_in_place_t_print_corpus_value_closure_5);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFieldType, SequenceContainerOfImplFieldType>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_29);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureWasmOpcode, AggregatePrinterPrintCorpusValueClosureWasmOpcode>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureWasmOpcode>) -> Self = Self::new_in_place_t_print_corpus_value_closure_20);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode, AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureI32InRangeImplWasmOpcode>) -> Self = Self::new_in_place_t_print_corpus_value_closure_24);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl, AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureU8SequenceContainerOfImpl>) -> Self = Self::new_in_place_t_print_corpus_value_closure_10);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureU8Domain, AggregatePrinterPrintCorpusValueClosureU8Domain>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureU8Domain>) -> Self = Self::new_in_place_t_print_corpus_value_closure_21);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModuleGraphSpec, AggregateOfImplDriverActionSpec>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_30);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureU16, AggregatePrinterPrintCorpusValueClosureU16>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureU16>) -> Self = Self::new_in_place_t_print_corpus_value_closure_22);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringValue, ArbitraryImplString, Domain<Value>>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_14);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplModule, SequenceContainerOfImplModule>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_18);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplRecursionGroup, SequenceContainerOfImplRecursionGroup>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_32);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureFloat32, AggregatePrinterPrintCorpusValueClosureFloat32>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureFloat32>) -> Self = Self::new_in_place_t_print_corpus_value_closure_17);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureSimd128Array, AggregatePrinterPrintCorpusValueClosureSimd128Array>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureSimd128Array>) -> Self = Self::new_in_place_t_print_corpus_value_closure_23);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl, AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureU8AggregateOfImpl>) -> Self = Self::new_in_place_t_print_corpus_value_closure_25);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplFn, MapImplValue>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_13);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplI32, InRangeImpl<i32>>>) -> Self = Self::new_in_place_t_print_corpus_value_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple, AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplTuple>) -> Self = Self::new_in_place_t_print_corpus_value_closure_12);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureU8, AggregatePrinterPrintCorpusValueClosureU8>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureU8>) -> Self = Self::new_in_place_t_print_corpus_value_closure_11);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringStringSequenceContainerOfImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringStringSequenceContainerOfImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplStringStringSequenceContainerOfImpl, SequenceContainerOfImplI8InRangeImpl, SequenceContainerOfImplI8InRangeImpl>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_9);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplValType, SequenceContainerOfImplConstructorOfClosureValType, SequenceContainerOfImplConstructorOfClosureValType>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_26);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray, AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureI32ArbitraryImplArray>) -> Self = Self::new_in_place_t_print_corpus_value_closure_2);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>, AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure_2<AggregateOfImplStringStringBasicString, ArbitraryImplString>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_3);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosureConstructorOfClosure, AggregatePrinterPrintCorpusValueClosureConstructorOfClosure>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosureConstructorOfClosure>) -> Self = Self::new_in_place_t_print_corpus_value_closure_31);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplConstructorOfClosure, OneOfImplConstructorOfClosure, ArbitraryImplBool>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplConstructorOfClosure, OneOfImplConstructorOfClosure, ArbitraryImplBool>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplConstructorOfClosure, OneOfImplConstructorOfClosure, ArbitraryImplBool>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_27);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, FormatRawSink, usize, string_view)> as New<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>, AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>>: new(p1: in_place_t, f: Ptr<AggregatePrinterPrintCorpusValueClosure<AggregateOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Float32>>>) -> Self = Self::new_in_place_t_print_corpus_value_closure_16);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> as New<HashtableFreeFunctionsAccessEraseIfClosure, HashtableFreeFunctionsAccessEraseIfClosure>: new(p1: in_place_t, f: Ptr<HashtableFreeFunctionsAccessEraseIfClosure>) -> Self = Self::new_in_place_t_erase_if_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut FuzzTest)> as New<ListRegisteredTestsClosure, ListRegisteredTestsClosure>: new(p1: in_place_t, f: Ptr<ListRegisteredTestsClosure>) -> Self = Self::new_in_place_t_list_registered_tests_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut FuzzTest)> as New<RunSpecifiedFuzzTestClosure, RunSpecifiedFuzzTestClosure>: new(p1: in_place_t, f: Ptr<RunSpecifiedFuzzTestClosure>) -> Self = Self::new_in_place_t_run_specified_fuzz_test_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut FuzzTest)> as New<RegisterFuzzTestsAsGoogleTestsClosure, RegisterFuzzTestsAsGoogleTestsClosure>: new(p1: in_place_t, f: Ptr<RegisterFuzzTestsAsGoogleTestsClosure>) -> Self = Self::new_in_place_t_register_fuzz_tests_as_google_tests_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<TryReadCorpusFromFilesClosure, TryReadCorpusFromFilesClosure>: new(p1: in_place_t, f: Ptr<TryReadCorpusFromFilesClosure>) -> Self = Self::new_in_place_t_try_read_corpus_from_files_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<PopulateFromSeedsClosure, PopulateFromSeedsClosure>: new(p1: in_place_t, f: Ptr<PopulateFromSeedsClosure>) -> Self = Self::new_in_place_t_populate_from_seeds_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<ReadReproducerToMinimizeClosure, ReadReproducerToMinimizeClosure>: new(p1: in_place_t, f: Ptr<ReadReproducerToMinimizeClosure>) -> Self = Self::new_in_place_t_read_reproducer_to_minimize_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<MinimizeCorpusIfInMinimizationModeClosure, MinimizeCorpusIfInMinimizationModeClosure>: new(p1: in_place_t, f: Ptr<MinimizeCorpusIfInMinimizationModeClosure>) -> Self = Self::new_in_place_t_minimize_corpus_if_in_minimization_mode_closure);
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)> as New<__bind_front_t<Ptr<FuzzTestFuzzerImpl>>, Ptr<__bind_front_t<Ptr<FuzzTestFuzzerImpl>>>>: new(p1: in_place_t, f: Ptr<__bind_front_t<Ptr<FuzzTestFuzzerImpl>>>) -> Self = Self::new_in_place_t_member);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure, Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>>: new(p1: in_place_t, f: Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>) -> Self = Self::new_in_place_t_build_wasm_stack_entry_wrapper_closure);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2, Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>>: new(p1: in_place_t, f: Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>) -> Self = Self::new_in_place_t_build_wasm_stack_entry_wrapper_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<GetBufferSizeAndAlignmentForClosure<CanonicalValueType>, Ptr<GetBufferSizeAndAlignmentForClosure<CanonicalValueType>>>: new(p1: in_place_t, f: Ptr<GetBufferSizeAndAlignmentForClosure<CanonicalValueType>>) -> Self = Self::new_in_place_t_get_buffer_size_and_alignment_for_closure_2);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, usize, i32)> as New<GetBufferSizeAndAlignmentForClosure<ValueType>, Ptr<GetBufferSizeAndAlignmentForClosure<ValueType>>>: new(p1: in_place_t, f: Ptr<GetBufferSizeAndAlignmentForClosure<ValueType>>) -> Self = Self::new_in_place_t_get_buffer_size_and_alignment_for_closure);
+
+pub trait New<T, F>: Sized {
+    unsafe fn new(p1: in_place_t, f: Ptr<T>) -> Self;
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Call<ValueNode, T> for FunctionRef<unsafe fn(usize, *mut ValueNode) -> T> {
+    #[inline(always)]
+    unsafe fn call(&self, args: Ptr<ValueNode>) -> T {
+        FunctionRef::<unsafe fn(usize, *mut ValueNode) -> T>::call_value_node(*self, args)
+    }
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(FunctionRef<unsafe fn(usize, u32, u32) -> Float32> as CallFloat32<Float32, Float32>: call(self, args: Float32, args_2: Float32) -> Float32 = Self::call_float32);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> as Call<BranchBuilder<MaglevGraphBuilder>, BranchResult>: call(self, args: Ptr<BranchBuilder<MaglevGraphBuilder>>) -> BranchResult = Self::call_branch_builder);
+#[cfg(feature = "v8")]
+rt::forward!(FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResult> as CallFloat32<Ptr<ValueNode>, ReduceResult>: call(self, args: Ptr<ValueNode>, args_2: Ptr<ValueNode>) -> ReduceResult = Self::call_value_node_fn_value_node);

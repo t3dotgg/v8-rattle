@@ -19,6 +19,7 @@ use crate::src::parsing::scanner::NumberKind;
 use crate::src::parsing::token::TokenValue;
 use crate::src::roots::roots::RootIndex;
 use crate::src::strings::char_predicates::IsInRange;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Checks if value is in range [lower_limit, higher_limit] using a single
 /// branch.
@@ -261,11 +262,11 @@ rt::forward!(u16 as IsInRange: is_in_range(value: Self, lower_limit: i8, higher_
 #[inline]
 // DCHECK_LE(lower_limit, higher_limit);
 pub unsafe fn is_in_range_void(
-    value: *mut rt::c_void,
-    lower_limit: *mut rt::c_void,
-    higher_limit: *mut rt::c_void,
+    value: Ptr<rt::c_void>,
+    lower_limit: Ptr<rt::c_void>,
+    higher_limit: Ptr<rt::c_void>,
 ) -> bool {
-    is_in_range_usize(value as usize, lower_limit as usize, higher_limit as usize)
+    is_in_range_usize(value.raw() as usize, lower_limit.raw() as usize, higher_limit.raw() as usize)
 }
 
 /// Like IsInRange but for the half-open range [lower_limit, higher_limit).

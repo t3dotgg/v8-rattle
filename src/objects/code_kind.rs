@@ -9,6 +9,7 @@ use crate::src::base::bounds::is_in_range_code_kind;
 use crate::src::base::flags::Flags;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::utils::utils::BytecodeOffset;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -166,45 +167,45 @@ pub const JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> = Flags::<i32, i32, 
 pub const OPTIMIZED_JS_FUNCTION_CODE_KINDS_MASK: Flags<i32, i32, i32> =
     Flags::<i32, i32, i32> { mask: 12288, _of: PhantomData };
 
-pub unsafe fn code_kind_to_string(kind: CodeKind) -> *const i8 {
+pub unsafe fn code_kind_to_string(kind: CodeKind) -> Ptr<i8> {
     match kind {
-        CodeKind::BYTECODE_HANDLER => c"BYTECODE_HANDLER".as_ptr(),
-        CodeKind::FOR_TESTING => c"FOR_TESTING".as_ptr(),
-        CodeKind::FOR_TESTING_JS => c"FOR_TESTING_JS".as_ptr(),
-        CodeKind::BUILTIN => c"BUILTIN".as_ptr(),
-        CodeKind::REGEXP => c"REGEXP".as_ptr(),
-        CodeKind::WASM_FUNCTION => c"WASM_FUNCTION".as_ptr(),
-        CodeKind::WASM_TO_CAPI_FUNCTION => c"WASM_TO_CAPI_FUNCTION".as_ptr(),
-        CodeKind::WASM_TO_JS_FUNCTION => c"WASM_TO_JS_FUNCTION".as_ptr(),
-        CodeKind::JS_TO_WASM_FUNCTION => c"JS_TO_WASM_FUNCTION".as_ptr(),
-        CodeKind::C_WASM_ENTRY => c"C_WASM_ENTRY".as_ptr(),
-        CodeKind::INTERPRETED_FUNCTION => c"INTERPRETED_FUNCTION".as_ptr(),
-        CodeKind::BASELINE => c"BASELINE".as_ptr(),
-        CodeKind::MAGLEV => c"MAGLEV".as_ptr(),
-        CodeKind::TURBOFAN_JS => c"TURBOFAN_JS".as_ptr(),
-        CodeKind::WASM_STACK_ENTRY => c"WASM_STACK_ENTRY".as_ptr(),
+        CodeKind::BYTECODE_HANDLER => c"BYTECODE_HANDLER".p(),
+        CodeKind::FOR_TESTING => c"FOR_TESTING".p(),
+        CodeKind::FOR_TESTING_JS => c"FOR_TESTING_JS".p(),
+        CodeKind::BUILTIN => c"BUILTIN".p(),
+        CodeKind::REGEXP => c"REGEXP".p(),
+        CodeKind::WASM_FUNCTION => c"WASM_FUNCTION".p(),
+        CodeKind::WASM_TO_CAPI_FUNCTION => c"WASM_TO_CAPI_FUNCTION".p(),
+        CodeKind::WASM_TO_JS_FUNCTION => c"WASM_TO_JS_FUNCTION".p(),
+        CodeKind::JS_TO_WASM_FUNCTION => c"JS_TO_WASM_FUNCTION".p(),
+        CodeKind::C_WASM_ENTRY => c"C_WASM_ENTRY".p(),
+        CodeKind::INTERPRETED_FUNCTION => c"INTERPRETED_FUNCTION".p(),
+        CodeKind::BASELINE => c"BASELINE".p(),
+        CodeKind::MAGLEV => c"MAGLEV".p(),
+        CodeKind::TURBOFAN_JS => c"TURBOFAN_JS".p(),
+        CodeKind::WASM_STACK_ENTRY => c"WASM_STACK_ENTRY".p(),
     }
 }
 
 /// The marker is used to distinguish code variants for profiling.
-pub unsafe fn code_kind_to_marker(kind: CodeKind, context_specialized: bool, osr_offset: BytecodeOffset) -> *const i8 {
+pub unsafe fn code_kind_to_marker(kind: CodeKind, context_specialized: bool, osr_offset: BytecodeOffset) -> Ptr<i8> {
     match kind {
-        CodeKind::INTERPRETED_FUNCTION => c"~".as_ptr(),
-        CodeKind::BASELINE => c"^".as_ptr(),
+        CodeKind::INTERPRETED_FUNCTION => c"~".p(),
+        CodeKind::BASELINE => c"^".p(),
         CodeKind::MAGLEV => {
             if !osr_offset.is_none() {
                 rt::dcheck!(!context_specialized);
-                return c"o+".as_ptr();
+                return c"o+".p();
             }
-            if context_specialized { c"+'".as_ptr() } else { c"+".as_ptr() }
+            if context_specialized { c"+'".p() } else { c"+".p() }
         }
         CodeKind::TURBOFAN_JS => {
             if !osr_offset.is_none() {
                 rt::dcheck!(!context_specialized);
-                return c"o*".as_ptr();
+                return c"o*".p();
             }
-            if context_specialized { c"*'".as_ptr() } else { c"*".as_ptr() }
+            if context_specialized { c"*'".p() } else { c"*".p() }
         }
-        _ => rt::EMPTY.as_ptr(),
+        _ => Ptr::new(rt::EMPTY.as_ptr()),
     }
 }

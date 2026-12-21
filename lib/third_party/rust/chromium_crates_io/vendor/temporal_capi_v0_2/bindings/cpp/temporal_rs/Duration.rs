@@ -17,7 +17,7 @@ use crate::lib::string::string;
 use crate::lib::string_view::{string_view, u16string_view};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDuration::PartialDuration;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RelativeTo::TemporalRsRelativeTo;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RelativeTo::RelativeTo;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingOptions::RoundingOptions;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Sign::TemporalRsSign;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{CapiTemporalError,
@@ -27,11 +27,22 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
 DiplomatStringView, Err, Ok, ResultDuration, result, write_from_string};
 use crate::lib::variant::{VariantF64, VariantI8I8, VariantString};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Duration {
     pub _empty: u8,
+}
+
+impl Duration {
+    pub unsafe fn to_string_plain(
+        p0: *mut result<string, TemporalError, VariantString>,
+        p1: *const Self,
+        p2: ToStringRoundingOptions,
+    ) {
+        (*p1).to_string(Ptr::new(p0), p2)
+    }
 }
 
 #[repr(C)]
@@ -43,10 +54,12 @@ pub struct TemporalRsDurationCreateResult {
 
 impl TemporalRsDurationCreateResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -58,10 +71,12 @@ pub struct TemporalRsDurationFromPartialDurationResult {
 
 impl TemporalRsDurationFromPartialDurationResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -73,10 +88,12 @@ pub struct TemporalRsDurationFromUtf8Result {
 
 impl TemporalRsDurationFromUtf8Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -88,10 +105,12 @@ pub struct TemporalRsDurationFromUtf16Result {
 
 impl TemporalRsDurationFromUtf16Result {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -103,10 +122,12 @@ pub struct TemporalRsDurationAddResult {
 
 impl TemporalRsDurationAddResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -118,10 +139,12 @@ pub struct TemporalRsDurationSubtractResult {
 
 impl TemporalRsDurationSubtractResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -140,10 +163,12 @@ pub struct TemporalRsDurationRoundWithProviderResult {
 
 impl TemporalRsDurationRoundWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -155,7 +180,7 @@ pub struct TemporalRsDurationCompareWithProviderResult {
 
 impl TemporalRsDurationCompareWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut i8 { &raw const self.err as *mut i8 }
+    pub unsafe fn ok(&self) -> Ptr<i8> { Ptr::new(&raw const self.err as *mut i8) }
 }
 
 #[repr(C)]
@@ -167,17 +192,17 @@ pub struct TemporalRsDurationTotalWithProviderResult {
 
 impl TemporalRsDurationTotalWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut f64 { &raw const self.bytes as *mut f64 }
+    pub unsafe fn ok(&self) -> Ptr<f64> { Ptr::new(&raw const self.bytes as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 impl Duration {
     /// Temporary API until v8 can move off of it
     #[inline]
     pub unsafe fn create(
-        ret: *mut ResultDuration,
+        ret: Ptr<ResultDuration>,
         years: isize,
         months: isize,
         weeks: isize,
@@ -189,7 +214,7 @@ impl Duration {
         microseconds: f64,
         nanoseconds: f64,
     ) {
-        let mut result = temporal_rs_duration_create(
+        let result: TemporalRsDurationCreateResult = rt::same_bytes(temporal_rs_duration_create(
             years,
             months,
             weeks,
@@ -200,315 +225,342 @@ impl Duration {
             milliseconds,
             microseconds,
             nanoseconds,
-        );
-        *ret = {
+        ));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_partial_duration(ret: *mut ResultDuration, partial: PartialDuration) {
-        let mut result = temporal_rs_duration_from_partial_duration(PartialDuration::as_ffi(&raw const partial));
-        *ret = {
+    pub unsafe fn from_partial_duration(ret: Ptr<ResultDuration>, partial: PartialDuration) {
+        let result: TemporalRsDurationFromPartialDurationResult =
+            rt::same_bytes(temporal_rs_duration_from_partial_duration(partial.as_ffi()));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf8(ret: *mut ResultDuration, s: string_view) {
-        let mut result = temporal_rs_duration_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn from_utf8(ret: Ptr<ResultDuration>, s: string_view) {
+        let result: TemporalRsDurationFromUtf8Result =
+            rt::same_bytes(temporal_rs_duration_from_utf8(rt::same_bytes(DiplomatStringView {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf16(ret: *mut ResultDuration, s: u16string_view) {
-        let mut result = temporal_rs_duration_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
-        *ret = {
+    pub unsafe fn from_utf16(ret: Ptr<ResultDuration>, s: u16string_view) {
+        let result: TemporalRsDurationFromUtf16Result =
+            rt::same_bytes(temporal_rs_duration_from_utf16(rt::same_bytes(DiplomatString16View {
+                data: s.data(),
+                len: s.size(),
+            })));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn years(this: *const Self) -> isize {
-        let result = temporal_rs_duration_years(Self::as_ffi(this));
+    pub unsafe fn years(&self) -> isize {
+        let result = temporal_rs_duration_years(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn months(this: *const Self) -> isize {
-        let result = temporal_rs_duration_months(Self::as_ffi(this));
+    pub unsafe fn months(&self) -> isize {
+        let result = temporal_rs_duration_months(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn weeks(this: *const Self) -> isize {
-        let result = temporal_rs_duration_weeks(Self::as_ffi(this));
+    pub unsafe fn weeks(&self) -> isize {
+        let result = temporal_rs_duration_weeks(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn days(this: *const Self) -> isize {
-        let result = temporal_rs_duration_days(Self::as_ffi(this));
+    pub unsafe fn days(&self) -> isize {
+        let result = temporal_rs_duration_days(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn hours(this: *const Self) -> isize {
-        let result = temporal_rs_duration_hours(Self::as_ffi(this));
+    pub unsafe fn hours(&self) -> isize {
+        let result = temporal_rs_duration_hours(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn minutes(this: *const Self) -> isize {
-        let result = temporal_rs_duration_minutes(Self::as_ffi(this));
+    pub unsafe fn minutes(&self) -> isize {
+        let result = temporal_rs_duration_minutes(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn seconds(this: *const Self) -> isize {
-        let result = temporal_rs_duration_seconds(Self::as_ffi(this));
+    pub unsafe fn seconds(&self) -> isize {
+        let result = temporal_rs_duration_seconds(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn milliseconds(this: *const Self) -> isize {
-        let result = temporal_rs_duration_milliseconds(Self::as_ffi(this));
+    pub unsafe fn milliseconds(&self) -> isize {
+        let result = temporal_rs_duration_milliseconds(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn microseconds(this: *const Self) -> f64 {
-        let result = temporal_rs_duration_microseconds(Self::as_ffi(this));
+    pub unsafe fn microseconds(&self) -> f64 {
+        let result = temporal_rs_duration_microseconds(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn nanoseconds(this: *const Self) -> f64 {
-        let result = temporal_rs_duration_nanoseconds(Self::as_ffi(this));
+    pub unsafe fn nanoseconds(&self) -> f64 {
+        let result = temporal_rs_duration_nanoseconds(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn sign(this: *const Self) -> TemporalRsSign {
-        let result = temporal_rs_duration_sign(Self::as_ffi(this));
+    pub unsafe fn sign(&self) -> TemporalRsSign {
+        let result = temporal_rs_duration_sign(self.as_ffi().raw());
         TemporalRsSign::from_ffi(result)
     }
 
     #[inline]
-    pub unsafe fn abs(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_duration_abs(Self::as_ffi(this));
+    pub unsafe fn abs(&self) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_duration_abs(self.as_ffi().raw()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn negated(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_duration_negated(Self::as_ffi(this));
+    pub unsafe fn negated(&self) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_duration_negated(self.as_ffi().raw()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn add(ret: *mut ResultDuration, this: *const Self, other: *const Self) {
-        let mut result = temporal_rs_duration_add(Self::as_ffi(this), Self::as_ffi(other));
-        *ret = {
+    pub unsafe fn add(&self, ret: Ptr<ResultDuration>, other: Ptr<Self>) {
+        let result: TemporalRsDurationAddResult =
+            rt::same_bytes(temporal_rs_duration_add(self.as_ffi().raw(), other.as_ffi().raw()));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn subtract(ret: *mut ResultDuration, this: *const Self, other: *const Self) {
-        let mut result = temporal_rs_duration_subtract(Self::as_ffi(this), Self::as_ffi(other));
-        *ret = {
+    pub unsafe fn subtract(&self, ret: Ptr<ResultDuration>, other: Ptr<Self>) {
+        let result: TemporalRsDurationSubtractResult =
+            rt::same_bytes(temporal_rs_duration_subtract(self.as_ffi().raw(), other.as_ffi().raw()));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn to_string(
-        ret: *mut result<string, TemporalError, VariantString>,
-        this: *const Self,
+        &self,
+        ret: Ptr<result<string, TemporalError, VariantString>>,
         options: ToStringRoundingOptions,
     ) {
         rt::scoped!(string, output = string::new());
-        let mut write = write_from_string(&raw mut output);
-        let result = temporal_rs_duration_to_string(
-            Self::as_ffi(this),
-            ToStringRoundingOptions::as_ffi(&raw const options),
-            &raw mut write,
-        );
-        *ret = {
+        let mut write = write_from_string(output.p());
+        let result: TemporalRsDurationToStringResult =
+            rt::same_bytes(temporal_rs_duration_to_string(self.as_ffi().raw(), options.as_ffi(), write.p().raw()));
+        *ret.m() = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
+                result::<string, TemporalError, VariantString>::new(Ptr::to(&mut rt::scoped(Ok::new(output.p())).0))
             } else {
-                result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(result.err),
-                ))
+                result::<string, TemporalError, VariantString>::from_err(Ptr::to(&mut Err::<TemporalError>::new(
+                    Ptr::to(&mut TemporalError::from_ffi(result.err)),
+                )))
             }
         };
     }
 
     #[inline]
     pub unsafe fn round_with_provider(
-        ret: *mut ResultDuration,
-        this: *const Self,
+        &self,
+        ret: Ptr<ResultDuration>,
         options: RoundingOptions,
-        relative_to: TemporalRsRelativeTo,
-        p: *const Provider,
+        relative_to: RelativeTo,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_duration_round_with_provider(
-            Self::as_ffi(this),
-            RoundingOptions::as_ffi(&raw const options),
-            relative_to.as_ffi(),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsDurationRoundWithProviderResult =
+            rt::same_bytes(temporal_rs_duration_round_with_provider(
+                self.as_ffi().raw(),
+                options.as_ffi(),
+                rt::same_bytes(relative_to.as_ffi()),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn compare_with_provider(
-        this: *const Self,
-        other: *const Self,
-        relative_to: TemporalRsRelativeTo,
-        p: *const Provider,
+        &self,
+        other: Ptr<Self>,
+        relative_to: RelativeTo,
+        p: Ptr<Provider>,
     ) -> result<i8, TemporalError, VariantI8I8> {
-        let mut result = temporal_rs_duration_compare_with_provider(
-            Self::as_ffi(this),
-            Self::as_ffi(other),
-            relative_to.as_ffi(),
-            Provider::as_ffi(p),
-        );
+        let result: TemporalRsDurationCompareWithProviderResult =
+            rt::same_bytes(temporal_rs_duration_compare_with_provider(
+                self.as_ffi().raw(),
+                other.as_ffi().raw(),
+                rt::same_bytes(relative_to.as_ffi()),
+                p.as_ffi().raw(),
+            ));
         if result.is_ok {
             result::<i8, TemporalError, VariantI8I8>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
-            result::<i8, TemporalError, VariantI8I8>::from_err_2(&mut Err::<TemporalError>::new(
+            result::<i8, TemporalError, VariantI8I8>::from_err_2(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
                 &mut TemporalError::from_ffi(result.err),
-            ))
+            ))))
         }
     }
 
     #[inline]
     pub unsafe fn total_with_provider(
-        this: *const Self,
+        &self,
         unit: Unit,
-        relative_to: TemporalRsRelativeTo,
-        p: *const Provider,
+        relative_to: RelativeTo,
+        p: Ptr<Provider>,
     ) -> result<f64, TemporalError, VariantF64> {
-        let mut result = temporal_rs_duration_total_with_provider(
-            Self::as_ffi(this),
-            unit.as_ffi(),
-            relative_to.as_ffi(),
-            Provider::as_ffi(p),
-        );
+        let result: TemporalRsDurationTotalWithProviderResult =
+            rt::same_bytes(temporal_rs_duration_total_with_provider(
+                self.as_ffi().raw(),
+                unit.as_ffi(),
+                rt::same_bytes(relative_to.as_ffi()),
+                p.as_ffi().raw(),
+            ));
         if result.is_ok {
             result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
-            result::<f64, TemporalError, VariantF64>::from_err(&mut Err::<TemporalError>::new(
+            result::<f64, TemporalError, VariantF64>::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
                 &mut TemporalError::from_ffi(*result.err()),
-            ))
+            ))))
         }
     }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_duration_clone(Self::as_ffi(this));
+    pub unsafe fn clone(&self) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_duration_clone(self.as_ffi().raw()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> *const opaque::Duration { this as *const opaque::Duration }
+    pub unsafe fn as_ffi(&self) -> Ptr<opaque::Duration> { self.p().cast() }
 
     #[inline]
-    pub unsafe fn from_ffi(ptr: *mut opaque::Duration) -> *mut Self { ptr as *mut Self }
+    pub unsafe fn from_ffi(ptr: Ptr<opaque::Duration>) -> Ptr<Self> { ptr.cast() }
 
     #[inline]
-    pub unsafe fn operator_delete(ptr: *mut rt::c_void) { temporal_rs_duration_destroy(ptr as *mut opaque::Duration); }
+    pub unsafe fn operator_delete(ptr: Ptr<rt::c_void>) {
+        temporal_rs_duration_destroy(ptr.raw() as *mut opaque::Duration);
+    }
 }
 
-rt::forward!(Duration as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);
+rt::forward!(Duration as OperatorDelete: operator_delete(ptr: Ptr<rt::c_void>) = Self::operator_delete);

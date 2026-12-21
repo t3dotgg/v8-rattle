@@ -10,6 +10,7 @@
 
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_cond_t;
 use crate::lib::x86_64_linux_gnu::bits::thread_shared_types::__pthread_cond_s;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

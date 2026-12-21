@@ -7,582 +7,219 @@
 
 use super::*;
 use crate::include::v8_extension::ExtensionVtable;
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_template::FunctionTemplate;
-use crate::src::codegen::compiler::New;
-use crate::src::handles::handles::indirect_handle_with_isolate;
-use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory;
-use crate::src::objects::name::Name;
-
-impl TopLevelDeclarationsBuilder {
-    #[inline]
-    pub unsafe fn allocate_declarations<IsolateT: Copy, T: Copy>(
-        this: *mut Self,
-        info: *mut UnoptimizedCompilationInfo,
-        generator: *mut BytecodeGenerator,
-        script: Handle<Script>,
-        isolate: *mut IsolateT,
-    ) -> Handle<FixedArray>
-    where
-        FactoryBase<T>: NewFixedArray
-            + ReadOnlyRoots
-            + AllocateRawWithImmortalMap
-            + Isolate<IsolateT>
-            + EmptyString
-            + NewRawStringWithMap<SeqOneByteString>
-            + NewRawStringWithMap<SeqTwoByteString>,
-        IsolateT: Factory<T> + ForSandbox + GetAndIncNextUniqueSfiId,
-        Handle<SharedFunctionInfo>: New<Tagged<SharedFunctionInfo>, *mut IsolateT>,
-        DirectHandle<UncompiledData>: New<Tagged<UncompiledData>, *mut IsolateT>,
-        Tagged<String>: modules::Handle<IsolateT, String>,
-        ProducedPreparseData: Serialize<IsolateT>,
-        ExposedTrustedObject: InitAndPublish<IsolateT>,
-        Tagged<UncompiledDataWithPreparseData>: ast::DirectHandle<IsolateT, UncompiledDataWithPreparseData>,
-        DirectHandle<SharedFunctionInfo>: IndirectHandle<IsolateT, SharedFunctionInfo>,
-        T: AllocateRaw + AllocationTypeForInPlaceInternalizableString,
-        *const SharedFunctionInfo: factory_base::DirectHandle<IsolateT, SharedFunctionInfo>,
-        SharedFunctionInfo: CreateAndSetUncompiledData<IsolateT>,
-    {
-        let data = <FactoryBase<T> as NewFixedArray>::new_fixed_array(
-            <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-            (*this).entry_slots as u32,
-            AllocationType::Old,
-            AllocationHint::new(),
-        );
-        let mut array_index: u32 = 0;
-        if Scope::is_module_scope(UnoptimizedCompilationInfo::scope(info) as *const Scope) {
-            let range = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin = ThreadedListBase::begin_mut(range);
-            let end = ThreadedListBase::end_mut(range);
-            while !begin.eq(end) {
-                'next: {
-                    let decl = *ThreadedListBaseIterator::deref(&raw mut begin);
-                    let var = Declaration::var(decl);
-                    if !Variable::is_used(var) {
-                        break 'next;
-                    }
-                    if !matches!(Variable::location(var), VariableLocation::MODULE) {
-                        break 'next;
-                    }
-                    if (*decl).base.is_function_declaration() {
-                        let f = FunctionDeclaration::fun(decl as *const FunctionDeclaration);
-                        let sfi = Compiler::get_shared_function_info::<IsolateT, T>(
-                            f,
-                            DirectHandle::from_handle(script),
-                            isolate,
-                        );
-                        // Return a null handle if any initial values can't be created. Caller
-                        // will set stack overflow.
-                        if sfi.is_null() {
-                            return Handle::new();
-                        }
-                        <TaggedArrayBase<FixedArray, Object>>::set_value(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            TaggedObject::from_tagged_impl(sfi.deref().base.base),
-                            DEFAULT_MODE,
-                        );
-                        array_index = array_index.wrapping_add(1);
-                        let literal_index = BytecodeGenerator::get_new_closure_slot(generator, f);
-                        <TaggedArrayBase<FixedArray, Object>>::set(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            Smi::from_int(literal_index),
-                        );
-                        array_index = array_index.wrapping_add(1);
-                        <TaggedArrayBase<FixedArray, Object>>::set(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            Smi::from_int(Variable::index(var)),
-                        );
-                        array_index = array_index.wrapping_add(1);
-                    } else if Variable::is_export(var) && Variable::binding_needs_init(var) {
-                        <TaggedArrayBase<FixedArray, Object>>::set(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            Smi::from_int(Variable::index(var)),
-                        );
-                        array_index = array_index.wrapping_add(1);
-                    }
-                }
-                ThreadedListBaseIterator::inc(&raw mut begin);
-            }
-        } else {
-            let range = Scope::declarations(UnoptimizedCompilationInfo::scope(info) as *mut Scope);
-            let mut begin = ThreadedListBase::begin_mut(range);
-            let end = ThreadedListBase::end_mut(range);
-            while !begin.eq(end) {
-                'next: {
-                    let decl = *ThreadedListBaseIterator::deref(&raw mut begin);
-                    let var = Declaration::var(decl);
-                    if !Variable::is_used(var) {
-                        break 'next;
-                    }
-                    if !matches!(Variable::location(var), VariableLocation::UNALLOCATED) {
-                        break 'next;
-                    }
-                    if (*decl).base.is_variable_declaration() {
-                        <TaggedArrayBase<FixedArray, Object>>::set_value(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            TaggedObject::from_tagged_impl(
-                                AstRawString::string(Variable::raw_name(var)).deref().base.base,
-                            ),
-                            DEFAULT_MODE,
-                        );
-                        array_index = array_index.wrapping_add(1);
-                    } else {
-                        let f = FunctionDeclaration::fun(decl as *const FunctionDeclaration);
-                        let sfi = Compiler::get_shared_function_info::<IsolateT, T>(
-                            f,
-                            DirectHandle::from_handle(script),
-                            isolate,
-                        );
-                        // Return a null handle if any initial values can't be created. Caller
-                        // will set stack overflow.
-                        if sfi.is_null() {
-                            return Handle::new();
-                        }
-                        <TaggedArrayBase<FixedArray, Object>>::set_value(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            TaggedObject::from_tagged_impl(sfi.deref().base.base),
-                            DEFAULT_MODE,
-                        );
-                        array_index = array_index.wrapping_add(1);
-                        let literal_index = BytecodeGenerator::get_new_closure_slot(generator, f);
-                        <TaggedArrayBase<FixedArray, Object>>::set(
-                            data.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                            array_index,
-                            Smi::from_int(literal_index),
-                        );
-                        array_index = array_index.wrapping_add(1);
-                    }
-                }
-                ThreadedListBaseIterator::inc(&raw mut begin);
-            }
-        }
-        data
-    }
-}
-
-rt::forward!(BytecodeGeneratorCurrentScope as New<*mut BytecodeGenerator, *mut Scope>: new(generator: *mut BytecodeGenerator, scope: *mut Scope) -> Self = Self::new);
 
 impl BytecodeGenerator {
-    pub unsafe fn finalize_bytecode<IsolateT: Copy, T: Copy>(
-        this: *mut Self,
-        isolate: *mut IsolateT,
-        script: Handle<Script>,
-    ) -> Handle<BytecodeArray>
-    where
-        StringToBigIntHelper<IsolateT>: rt::Destroy + Construct<IsolateT>,
-        Self: AllocateDeferredConstants<IsolateT>,
-        T: AllocateRaw + AllocationTypeForInPlaceInternalizableString,
-        FactoryBase<T>: ReadOnlyRoots
-            + Isolate<IsolateT>
-            + NewTrustedByteArray
-            + NewTrustedFixedArray
-            + TheHoleValue
-            + EmptyString
-            + NewRawStringWithMap<SeqOneByteString>
-            + NewRawStringWithMap<SeqTwoByteString>
-            + NewNumber
-            + AllocateRawWithImmortalMap
-            + EmptyFixedArray
-            + IteratorSymbol
-            + NanValue,
-        *const CoverageInfo: factory_base::Handle<IsolateT, CoverageInfo>,
-        IsolateT: Factory<T> + BigintProcessor + RootsTable + ForSandbox,
-        TaggedSmi: modules::Handle<IsolateT, Smi>,
-        *mut IsolateT: ThrowBigintTooBig<MutableBigInt> + Terminate,
-        Tagged<FreshlyAllocatedBigInt>: modules::Handle<IsolateT, FreshlyAllocatedBigInt>,
-        *const BytecodeWrapper: factory_base::DirectHandle<IsolateT, BytecodeWrapper>,
-        ExposedTrustedObject: InitDontPublish<IsolateT>,
-        Tagged<BytecodeArray>: modules::Handle<IsolateT, BytecodeArray>,
-    {
-        <Self as AllocateDeferredConstants<IsolateT>>::allocate_deferred_constants(this, isolate, script);
-        if !(*this).block_coverage_builder.is_null() {
-            let coverage_info = FactoryBase::<T>::new_coverage_info::<IsolateT>(
-                <IsolateT as Factory<T>>::factory(isolate) as *mut FactoryBase<T>,
-                BlockCoverageBuilder::slots((*this).block_coverage_builder),
-            );
-            UnoptimizedCompilationInfo::set_coverage_info(Self::info(this), coverage_info);
-            if V8_FLAGS.trace_block_coverage.to_value() {
-                rt::object!(os = StdoutStream::construct());
-                CoverageInfo::coverage_info_print(
-                    coverage_info.arrow().arrow(),
-                    os as *mut ostream,
-                    FunctionLiteral::get_debug_name(UnoptimizedCompilationInfo::literal(Self::info(this))),
-                );
-            }
-        }
-        if Self::has_stack_overflow(this) {
-            return Handle::new();
-        }
-        let bytecode_array = BytecodeArrayBuilder::to_bytecode_array::<IsolateT, T>(Self::builder(this), isolate);
-        BytecodeArray::set_source_positions_coverage_flags(
-            bytecode_array.arrow().arrow(),
-            (*UnoptimizedCompilationInfo::flags(Self::info(this))).coverage_enabled(),
-            (*UnoptimizedCompilationInfo::flags(Self::info(this))).block_coverage_enabled(),
-        );
-        if (*this).incoming_new_target_or_generator.is_valid() {
-            BytecodeArray::set_incoming_new_target_or_generator_register(
-                bytecode_array.arrow().arrow(),
-                (*this).incoming_new_target_or_generator,
-            );
-        }
-        bytecode_array
-    }
-}
-
-pub trait AllocateDeferredConstants<IsolateT>: Sized {
-    unsafe fn allocate_deferred_constants(this: *mut BytecodeGenerator, isolate: *mut IsolateT, script: Handle<Script>);
-}
-
-impl BytecodeGenerator {
-    pub unsafe fn allocate_deferred_constants(this: *mut Self, isolate: *mut isolate::Isolate, script: Handle<Script>) {
-        if TopLevelDeclarationsBuilder::has_top_level_declaration(Self::top_level_builder(this)) {
+    pub unsafe fn allocate_deferred_constants_isolate(&self, isolate: Ptr<Isolate>, script: Handle_2<Script>) {
+        if self.top_level_builder().has_top_level_declaration() {
             // Build global declaration pair array.
-            let declarations = TopLevelDeclarationsBuilder::allocate_declarations::<isolate::Isolate, factory::Factory>(
-                Self::top_level_builder(this),
-                Self::info(this),
-                this,
-                script,
-                isolate,
-            );
+            let declarations =
+                self.top_level_builder().allocate_declarations_isolate(self.info(), self.p(), script, isolate);
             if declarations.base.is_null() {
-                Self::set_stack_overflow(this);
+                self.set_stack_overflow();
                 return;
             }
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                TopLevelDeclarationsBuilder::constant_pool_entry(Self::top_level_builder(this)),
+            self.builder().set_deferred_constant_pool_entry(
+                self.top_level_builder().constant_pool_entry(),
                 Handle::from_handle(declarations),
             );
         }
         // Find or build shared function infos.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).function_literals),
-            ZoneVector::end_mut(&raw mut (*this).function_literals),
-        ) {
+        for literal in rt::values(self.function_literals.begin_mut(), self.function_literals.end_mut()) {
             let expr = literal.first;
-            let shared_info = Compiler::get_shared_function_info::<isolate::Isolate, factory::Factory>(
-                expr,
-                DirectHandle::from_handle(script),
-                isolate,
-            );
+            let shared_info =
+                Compiler::get_shared_function_info_isolate(expr, DirectHandle::from_handle(script), isolate);
             if shared_info.is_null() {
-                Self::set_stack_overflow(this);
+                self.set_stack_overflow();
                 return;
             }
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
+            self.builder().set_deferred_constant_pool_entry(
                 literal.second,
                 Handle::from_handle(indirect_handle_with_isolate(shared_info, isolate)),
             );
         }
         // Find or build shared function infos for the native function templates.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).native_function_literals),
-            ZoneVector::end_mut(&raw mut (*this).native_function_literals),
-        ) {
+        for literal in rt::values(self.native_function_literals.begin_mut(), self.native_function_literals.end_mut()) {
             // This should only happen for main-thread compilations.
             let expr = literal.first;
-            let v8_isolate = isolate as *mut v8_isolate::Isolate;
+            let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
             // Compute the function template for the native function.
-            let object = NativeFunctionLiteral::extension(expr);
-            let info: Local<FunctionTemplate> = rt::same_bytes(((**(object as *const *const ExtensionVtable))
+            let object = expr.extension();
+            let info: Local<FunctionTemplate> = rt::same_bytes(((*object.cast::<Ptr<ExtensionVtable>>())
                 .get_native_function_template)(
-                object,
-                v8_isolate,
-                rt::same_bytes(Utils::to_local_internalized_string(NativeFunctionLiteral::name(expr))),
+                object.raw(),
+                v8_isolate.raw(),
+                rt::same_bytes(Utils::to_local_internalized_string(expr.name())),
             ));
             let shared_info = FunctionTemplateInfo::get_or_create_shared_function_info_isolate(
                 isolate,
-                Utils::open_direct_handle_function_template(Local::deref(&raw const info)),
-                MaybeDirectHandle::<Name>::from_direct_handle_internalized_string(NativeFunctionLiteral::name(expr)),
+                Utils::open_direct_handle_function_template(info.deref()),
+                MaybeDirectHandle::<Name>::from_direct_handle_internalized_string(expr.name()),
             );
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(shared_info),
-            );
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(shared_info));
         }
-        for call in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).eval_calls),
-            ZoneVector::end_mut(&raw mut (*this).eval_calls),
-        ) {
+        for call in rt::values(self.eval_calls.begin_mut(), self.eval_calls.end_mut()) {
             let mut current = <Tagged<ScopeInfo>>::new();
-            let index = Call::eval_scope_info_index(call.first) as i32;
-            if TaggedArrayBase::get_with_acquire_load_tag::<
-                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            >(
-                Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                index as u32,
-                ACQUIRE_LOAD,
-            )
-            .base
-            .get_heap_object_if_weak_weak(&raw mut current as *mut TaggedHeapObject)
+            let index = call.first.eval_scope_info_index() as i32;
+            if script
+                .infos()
+                .get_with_acquire_load_tag(index as u32, ACQUIRE_LOAD)
+                .get_heap_object_if_weak_weak(current.p().cast())
             {
-                let _cmp = cmp_eq_impl_tagged(current, Scope::scope_info(call.second).deref());
-                rt::check!(_cmp, v8_fatal, c"current == *call.second->scope_info()");
+                check_eq_5!(current, call.second.scope_info().deref(), c"current == *call.second->scope_info()");
             } else {
-                TaggedArrayBase::set_value_release_store_tag(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak(make_weak(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
-            }
-        }
-        // Build object literal constant properties
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).object_literals),
-            ZoneVector::end_mut(&raw mut (*this).object_literals),
-        ) {
-            let object_literal_builder = literal.first;
-            if ObjectLiteralBoilerplateBuilder::properties_count(object_literal_builder) > 0 {
-                // If constant properties is an empty fixed array, we've already added it
-                // to the constant pool when visiting the object literal.
-                let constant_properties = ObjectLiteralBoilerplateBuilder::get_or_build_boilerplate_description::<
-                    isolate::Isolate,
-                    factory::Factory,
-                >(object_literal_builder, isolate);
-                BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                    Self::builder(this),
-                    literal.second,
-                    Handle::from_handle(constant_properties),
+                script.infos().set_value_release_store_tag(
+                    call.first.eval_scope_info_index(),
+                    TaggedUnion::from_tagged_weak(make_weak(call.second.scope_info().deref())),
+                    RELEASE_STORE,
+                    DEFAULT_MODE,
                 );
             }
         }
+        // Build object literal constant properties
+        for literal in rt::values(self.object_literals.begin_mut(), self.object_literals.end_mut()) {
+            let object_literal_builder = literal.first;
+            if object_literal_builder.properties_count() > 0 {
+                // If constant properties is an empty fixed array, we've already added it
+                // to the constant pool when visiting the object literal.
+                let constant_properties = object_literal_builder.get_or_build_boilerplate_description(isolate);
+                self.builder()
+                    .set_deferred_constant_pool_entry(literal.second, Handle::from_handle(constant_properties));
+            }
+        }
         // Build array literal constant elements
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).array_literals),
-            ZoneVector::end_mut(&raw mut (*this).array_literals),
-        ) {
+        for literal in rt::values(self.array_literals.begin_mut(), self.array_literals.end_mut()) {
             let array_literal_builder = literal.first;
-            let constant_elements =
-                ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description(array_literal_builder, isolate);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(constant_elements),
-            );
+            let constant_elements = array_literal_builder.get_or_build_boilerplate_description(isolate);
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(constant_elements));
         }
         // Build class literal boilerplates.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).class_literals),
-            ZoneVector::end_mut(&raw mut (*this).class_literals),
-        ) {
+        for literal in rt::values(self.class_literals.begin_mut(), self.class_literals.end_mut()) {
             let class_literal = literal.first;
             let class_boilerplate = ClassBoilerplate::make_isolate(isolate, class_literal, AllocationType::Old);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(class_boilerplate),
-            );
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(class_boilerplate));
         }
         // Build template literals.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).template_objects),
-            ZoneVector::end_mut(&raw mut (*this).template_objects),
-        ) {
+        for literal in rt::values(self.template_objects.begin_mut(), self.template_objects.end_mut()) {
             let get_template_object = literal.first;
-            let description = GetTemplateObject::get_or_build_description_isolate(get_template_object, isolate);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(description),
-            );
+            let description = get_template_object.get_or_build_description_isolate(isolate);
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(description));
         }
         // Build sequence proto object literal constant properties
-        for literal in rt::each(
-            ZoneVector::begin_mut(&raw mut (*this).proto_assign_seq),
-            ZoneVector::end_mut(&raw mut (*this).proto_assign_seq),
-        ) {
+        for literal in rt::each(self.proto_assign_seq.begin_mut(), self.proto_assign_seq.end_mut()) {
             // If constant properties is an empty fixed array, we've already added it
             // to the constant pool when visiting the object literal.
-            let constant_properties = ProtoAssignmentSeqBuilder::get_or_build_boilerplate_description::<
-                isolate::Isolate,
-                factory::Factory,
-            >((*literal).first, isolate, script);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                (*literal).second,
-                Handle::from_handle(constant_properties),
-            );
+            let constant_properties = literal.first.get_or_build_boilerplate_description(isolate, script);
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(constant_properties));
         }
     }
 
     pub unsafe fn allocate_deferred_constants_local_isolate(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        script: Handle<Script>,
+        &self,
+        isolate: Ptr<LocalIsolate>,
+        script: Handle_2<Script>,
     ) {
-        if TopLevelDeclarationsBuilder::has_top_level_declaration(Self::top_level_builder(this)) {
+        if self.top_level_builder().has_top_level_declaration() {
             // Build global declaration pair array.
-            let declarations = TopLevelDeclarationsBuilder::allocate_declarations::<LocalIsolate, LocalFactory>(
-                Self::top_level_builder(this),
-                Self::info(this),
-                this,
-                script,
-                isolate,
-            );
+            let declarations =
+                self.top_level_builder().allocate_declarations_local_isolate(self.info(), self.p(), script, isolate);
             if declarations.base.is_null() {
-                Self::set_stack_overflow(this);
+                self.set_stack_overflow();
                 return;
             }
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                TopLevelDeclarationsBuilder::constant_pool_entry(Self::top_level_builder(this)),
+            self.builder().set_deferred_constant_pool_entry(
+                self.top_level_builder().constant_pool_entry(),
                 Handle::from_handle(declarations),
             );
         }
         // Find or build shared function infos.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).function_literals),
-            ZoneVector::end_mut(&raw mut (*this).function_literals),
-        ) {
+        for literal in rt::values(self.function_literals.begin_mut(), self.function_literals.end_mut()) {
             let expr = literal.first;
-            let shared_info = Compiler::get_shared_function_info::<LocalIsolate, LocalFactory>(
-                expr,
-                DirectHandle::from_handle(script),
-                isolate,
-            );
+            let shared_info =
+                Compiler::get_shared_function_info_local_isolate(expr, DirectHandle::from_handle(script), isolate);
             if shared_info.is_null() {
-                Self::set_stack_overflow(this);
+                self.set_stack_overflow();
                 return;
             }
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
+            self.builder().set_deferred_constant_pool_entry(
                 literal.second,
                 Handle::from_handle(indirect_handle_with_isolate_local_isolate(shared_info, isolate)),
             );
         }
         // Find or build shared function infos for the native function templates.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).native_function_literals),
-            ZoneVector::end_mut(&raw mut (*this).native_function_literals),
-        ) {
+        for literal in rt::values(self.native_function_literals.begin_mut(), self.native_function_literals.end_mut()) {
             // This should only happen for main-thread compilations.
             let expr = literal.first;
-            let v8_isolate = isolate as *mut v8_isolate::Isolate;
+            let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
             // Compute the function template for the native function.
-            let object = NativeFunctionLiteral::extension(expr);
-            let info: Local<FunctionTemplate> = rt::same_bytes(((**(object as *const *const ExtensionVtable))
+            let object = expr.extension();
+            let info: Local<FunctionTemplate> = rt::same_bytes(((*object.cast::<Ptr<ExtensionVtable>>())
                 .get_native_function_template)(
-                object,
-                v8_isolate,
-                rt::same_bytes(Utils::to_local_internalized_string(NativeFunctionLiteral::name(expr))),
+                object.raw(),
+                v8_isolate.raw(),
+                rt::same_bytes(Utils::to_local_internalized_string(expr.name())),
             ));
             let shared_info = FunctionTemplateInfo::get_or_create_shared_function_info(
                 isolate,
-                Utils::open_direct_handle_function_template(Local::deref(&raw const info)),
-                DirectHandle::from_direct_handle_internalized_string(NativeFunctionLiteral::name(expr)),
+                Utils::open_direct_handle_function_template(info.deref()),
+                DirectHandle::from_direct_handle_internalized_string(expr.name()),
             );
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(shared_info),
-            );
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(shared_info));
         }
-        for call in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).eval_calls),
-            ZoneVector::end_mut(&raw mut (*this).eval_calls),
-        ) {
+        for call in rt::values(self.eval_calls.begin_mut(), self.eval_calls.end_mut()) {
             let mut current = <Tagged<ScopeInfo>>::new();
-            let index = Call::eval_scope_info_index(call.first) as i32;
-            if TaggedArrayBase::get_with_acquire_load_tag::<
-                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-            >(
-                Script::infos(script.arrow().arrow()).arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                index as u32,
-                ACQUIRE_LOAD,
-            )
-            .base
-            .get_heap_object_if_weak_weak(&raw mut current as *mut TaggedHeapObject)
+            let index = call.first.eval_scope_info_index() as i32;
+            if script
+                .infos()
+                .get_with_acquire_load_tag(index as u32, ACQUIRE_LOAD)
+                .get_heap_object_if_weak_weak(current.p().cast())
             {
-                let _cmp = cmp_eq_impl_tagged(current, Scope::scope_info(call.second).deref());
-                rt::check!(_cmp, v8_fatal, c"current == *call.second->scope_info()");
+                check_eq_5!(current, call.second.scope_info().deref(), c"current == *call.second->scope_info()");
             } else {
-                TaggedArrayBase::set_value_release_store_tag(Script::infos(script.arrow().arrow()).arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, Call::eval_scope_info_index(call.first), TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_weak(make_weak(Scope::scope_info(call.second).deref())), RELEASE_STORE, DEFAULT_MODE);
-            }
-        }
-        // Build object literal constant properties
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).object_literals),
-            ZoneVector::end_mut(&raw mut (*this).object_literals),
-        ) {
-            let object_literal_builder = literal.first;
-            if ObjectLiteralBoilerplateBuilder::properties_count(object_literal_builder) > 0 {
-                // If constant properties is an empty fixed array, we've already added it
-                // to the constant pool when visiting the object literal.
-                let constant_properties = ObjectLiteralBoilerplateBuilder::get_or_build_boilerplate_description::<
-                    LocalIsolate,
-                    LocalFactory,
-                >(object_literal_builder, isolate);
-                BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                    Self::builder(this),
-                    literal.second,
-                    Handle::from_handle(constant_properties),
+                script.infos().set_value_release_store_tag(
+                    call.first.eval_scope_info_index(),
+                    TaggedUnion::from_tagged_weak(make_weak(call.second.scope_info().deref())),
+                    RELEASE_STORE,
+                    DEFAULT_MODE,
                 );
             }
         }
+        // Build object literal constant properties
+        for literal in rt::values(self.object_literals.begin_mut(), self.object_literals.end_mut()) {
+            let object_literal_builder = literal.first;
+            if object_literal_builder.properties_count() > 0 {
+                // If constant properties is an empty fixed array, we've already added it
+                // to the constant pool when visiting the object literal.
+                let constant_properties = object_literal_builder.get_or_build_boilerplate_description(isolate);
+                self.builder()
+                    .set_deferred_constant_pool_entry(literal.second, Handle::from_handle(constant_properties));
+            }
+        }
         // Build array literal constant elements
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).array_literals),
-            ZoneVector::end_mut(&raw mut (*this).array_literals),
-        ) {
+        for literal in rt::values(self.array_literals.begin_mut(), self.array_literals.end_mut()) {
             let array_literal_builder = literal.first;
-            let constant_elements =
-                ArrayLiteralBoilerplateBuilder::get_or_build_boilerplate_description(array_literal_builder, isolate);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(constant_elements),
-            );
+            let constant_elements = array_literal_builder.get_or_build_boilerplate_description(isolate);
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(constant_elements));
         }
         // Build class literal boilerplates.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).class_literals),
-            ZoneVector::end_mut(&raw mut (*this).class_literals),
-        ) {
+        for literal in rt::values(self.class_literals.begin_mut(), self.class_literals.end_mut()) {
             let class_literal = literal.first;
             let class_boilerplate = ClassBoilerplate::make_local_isolate(isolate, class_literal, AllocationType::Old);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(class_boilerplate),
-            );
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(class_boilerplate));
         }
         // Build template literals.
-        for literal in rt::values(
-            ZoneVector::begin_mut(&raw mut (*this).template_objects),
-            ZoneVector::end_mut(&raw mut (*this).template_objects),
-        ) {
+        for literal in rt::values(self.template_objects.begin_mut(), self.template_objects.end_mut()) {
             let get_template_object = literal.first;
-            let description = GetTemplateObject::get_or_build_description_local_isolate(get_template_object, isolate);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                literal.second,
-                Handle::from_handle(description),
-            );
+            let description = get_template_object.get_or_build_description_local_isolate(isolate);
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(description));
         }
         // Build sequence proto object literal constant properties
-        for literal in rt::each(
-            ZoneVector::begin_mut(&raw mut (*this).proto_assign_seq),
-            ZoneVector::end_mut(&raw mut (*this).proto_assign_seq),
-        ) {
+        for literal in rt::each(self.proto_assign_seq.begin_mut(), self.proto_assign_seq.end_mut()) {
             // If constant properties is an empty fixed array, we've already added it
             // to the constant pool when visiting the object literal.
-            let constant_properties = ProtoAssignmentSeqBuilder::get_or_build_boilerplate_description::<
-                LocalIsolate,
-                LocalFactory,
-            >((*literal).first, isolate, script);
-            BytecodeArrayBuilder::set_deferred_constant_pool_entry(
-                Self::builder(this),
-                (*literal).second,
-                Handle::from_handle(constant_properties),
-            );
+            let constant_properties = literal.first.get_or_build_boilerplate_description(isolate, script);
+            self.builder().set_deferred_constant_pool_entry(literal.second, Handle::from_handle(constant_properties));
         }
     }
 }
-
-rt::forward!(BytecodeGenerator as AllocateDeferredConstants<isolate::Isolate>: allocate_deferred_constants(this: *mut Self, isolate: *mut isolate::Isolate, script: Handle<Script>) = Self::allocate_deferred_constants);
-
-rt::forward!(BytecodeGenerator as AllocateDeferredConstants<LocalIsolate>: allocate_deferred_constants(this: *mut Self, isolate: *mut LocalIsolate, script: Handle<Script>) = Self::allocate_deferred_constants_local_isolate);

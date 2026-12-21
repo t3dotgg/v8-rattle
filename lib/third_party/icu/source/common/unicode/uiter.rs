@@ -19,6 +19,7 @@
 // From third_party/icu/source/common/unicode/uiter.h
 
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use rt::{Place as _, Ptr, Text as _};
 
 pub type UCharIteratorOrigin = u32;
 pub const UITER_START: UCharIteratorOrigin = 0;
@@ -60,7 +61,7 @@ pub struct UCharIterator {
     /// (protected) Pointer to string or wrapped object or similar.
     /// Not used by caller.
     /// @stable ICU 2.1
-    pub context: *const rt::c_void,
+    pub context: Ptr<rt::c_void>,
     /// (protected) Length of string or similar.
     /// Not used by caller.
     /// @stable ICU 2.1

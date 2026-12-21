@@ -9,6 +9,10 @@
 //
 // From third_party/icu/source/i18n/unicode/ucal.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Possible fields in a UCalendar
 /// @stable ICU 2.0
 pub type UCalendarDateFields = u32;

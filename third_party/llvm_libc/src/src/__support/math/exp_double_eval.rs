@@ -21,12 +21,15 @@ use crate::third_party::llvm_libc::src::src::__support::math::exp_utils::{
     EXP_ERR_D, EXP_MASK, EXP_N_BITS, ROUND_BIAS, ROUND_MASK, ROUND_SHIFT, exp2_eval, set_exceptional,
 };
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline(always)]
 pub unsafe fn exp(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_u = xbits.base.uintval();
-    let x_abs = xbits.base.abs().base.uintval();
+    let x_u = xbits.uintval();
+    let x_abs = xbits.abs().uintval();
     // Bound constants (with biased exponent and mantissa bits):
     // - Tiny bound: 2^-53 = 0x1.0p-53 (for |x| < 2^-53, exp(x) rounds to 1.0 + x)
     let tiny_bound: usize = 0x3ca0_0000_0000_0000;
@@ -68,7 +71,7 @@ pub unsafe fn exp(x: f64) -> f64 {
     let log2_e_scale: f64 = 184.6649652337873;
     let k_biased = multiply_add(x, log2_e_scale, ROUND_BIAS);
     let kd = fp_and(k_biased, ROUND_MASK) - ROUND_SHIFT;
-    let k_bits = bit_cast::<usize, _>(&raw const k_biased);
+    let k_bits = bit_cast::<usize, _>(k_biased.p());
     let hi = ((k_bits >> 19) as i32).wrapping_shr((13 + EXP_N_BITS) as u32);
     let idx = ((k_bits >> 32) as i32 & EXP_MASK) as u32;
     // With FMA, we use the full 53-bit:

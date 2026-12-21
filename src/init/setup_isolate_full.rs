@@ -7,19 +7,20 @@
 use crate::src::base::logging::check;
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
+use rt::{Place as _, Ptr, Text as _};
 
 impl SetupIsolateDelegate {
-    pub unsafe fn setup_heap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
+    pub unsafe fn setup_heap(&self, isolate: Ptr<Isolate>, create_heap_objects: bool) -> bool {
         if !create_heap_objects {
-            check!(Isolate::snapshot_available(isolate), c"isolate->snapshot_available()");
+            check!(isolate.snapshot_available(), c"isolate->snapshot_available()");
             return true;
         }
         Self::setup_heap_internal(isolate)
     }
 
-    pub unsafe fn setup_builtins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
+    pub unsafe fn setup_builtins(&self, isolate: Ptr<Isolate>, compile_builtins: bool) {
         if !compile_builtins {
-            check!(Isolate::snapshot_available(isolate), c"isolate->snapshot_available()");
+            check!(isolate.snapshot_available(), c"isolate->snapshot_available()");
             return;
         }
         Self::setup_builtins_internal(isolate, /* compute_builtns_effects */ true);

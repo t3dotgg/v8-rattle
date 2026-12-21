@@ -24,9 +24,9 @@ use crate::src::sandbox::external_pointer::{
     init_external_pointer_field, read_external_pointer_field, read_external_pointer_field_2,
     write_external_pointer_field,
 };
-use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 use crate::src::sandbox::isolate::{IsolateForPointerCompression, IsolateForSandbox};
 use crate::src::sandbox::sandboxed_pointer::{read_sandboxed_pointer_field, write_sandboxed_pointer_field};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{include::v8_internal::EXTERNAL_POINTER_NULL_TAG};
 
@@ -38,83 +38,71 @@ impl HeapObject {
     ///
     /// SandboxedPointer_t field accessors.
     #[inline]
-    pub unsafe fn read_sandboxed_pointer_field(this: *const Self, offset: usize, cage_base: PtrComprCageBase) -> usize {
-        read_sandboxed_pointer_field(Self::field_address(this, offset), cage_base)
+    pub unsafe fn read_sandboxed_pointer_field(&self, offset: usize, cage_base: PtrComprCageBase) -> usize {
+        read_sandboxed_pointer_field(self.field_address(offset), cage_base)
     }
 
     #[inline]
-    pub unsafe fn write_sandboxed_pointer_field(this: *mut Self, offset: usize, isolate: *mut Isolate, value: usize) {
-        write_sandboxed_pointer_field(
-            Self::field_address(this, offset),
-            PtrComprCageBase::from_isolate(isolate),
-            value,
-        );
+    pub unsafe fn write_sandboxed_pointer_field(&self, offset: usize, isolate: Ptr<Isolate>, value: usize) {
+        write_sandboxed_pointer_field(self.field_address(offset), PtrComprCageBase::from_isolate(isolate), value);
     }
 
     ///
     /// BoundedSize field accessors.
     #[inline]
-    pub unsafe fn read_bounded_size_field(this: *const Self, offset: usize) -> usize {
-        read_bounded_size_field(Self::field_address(this, offset))
+    pub unsafe fn read_bounded_size_field(&self, offset: usize) -> usize {
+        read_bounded_size_field(self.field_address(offset))
     }
 
     #[inline]
-    pub unsafe fn write_bounded_size_field(this: *mut Self, offset: usize, value: usize) {
-        write_bounded_size_field(Self::field_address(this, offset), value);
+    pub unsafe fn write_bounded_size_field(&self, offset: usize, value: usize) {
+        write_bounded_size_field(self.field_address(offset), value);
     }
 
     ///
     /// ExternalPointer_t field accessors.
     #[inline]
     pub unsafe fn init_external_pointer_field<const TAG: u16>(
-        this: *mut Self,
+        &self,
         offset: usize,
         isolate: IsolateForSandbox,
         value: usize,
         mode: WriteBarrierMode,
     ) {
-        let handle =
-            init_external_pointer_field::<TAG>(Self::address(this), Self::field_address(this, offset), isolate, value);
+        let handle = init_external_pointer_field::<TAG>(self.address(), self.field_address(offset), isolate, value);
         // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_external_pointer(
             isolate,
-            TaggedHeapObject::from_heap_object(this),
-            Self::raw_external_pointer_field(
-                TaggedHeapObject::from_heap_object(this).arrow(),
-                offset as i32,
-                CppHeapPointerTagRange::new(TAG),
-            ),
+            TaggedHeapObject::from_heap_object(self.p()),
+            TaggedHeapObject::from_heap_object(self.p())
+                .raw_external_pointer_field(offset as i32, CppHeapPointerTagRange::new(TAG)),
             handle,
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn read_external_pointer_field<const N: u16>(
-        this: *const Self,
-        offset: usize,
-        isolate: IsolateForSandbox,
-    ) -> usize {
-        read_external_pointer_field::<N>(Self::field_address(this, offset), isolate)
+    pub unsafe fn read_external_pointer_field<const N: u16>(&self, offset: usize, isolate: IsolateForSandbox) -> usize {
+        read_external_pointer_field::<N>(self.field_address(offset), isolate)
     }
 
     #[inline]
     pub unsafe fn read_external_pointer_field_2<const N: u16>(
-        this: *const Self,
+        &self,
         offset: usize,
         isolate: IsolateForSandbox,
     ) -> usize {
-        read_external_pointer_field_2::<N>(Self::field_address(this, offset), isolate)
+        read_external_pointer_field_2::<N>(self.field_address(offset), isolate)
     }
 
     #[inline]
     pub unsafe fn write_external_pointer_field<const TAG: u16>(
-        this: *mut Self,
+        &self,
         offset: usize,
         isolate: IsolateForSandbox,
         value: usize,
     ) {
-        write_external_pointer_field::<TAG>(Self::field_address(this, offset), isolate, value);
+        write_external_pointer_field::<TAG>(self.field_address(offset), isolate, value);
     }
 
     /// Writes and possibly initializes a lazily-initialized external pointer
@@ -125,32 +113,28 @@ impl HeapObject {
     /// disabled, this is equivalent to write_external_pointer_field.
     #[inline]
     pub unsafe fn write_lazily_initialized_external_pointer_field<const TAG: u16>(
-        this: *mut Self,
+        &self,
         offset: usize,
         isolate: IsolateForSandbox,
         value: usize,
     ) {
-        Self::write_lazily_initialized_external_pointer_field_with_tag(this, offset, isolate, value, TAG);
+        self.write_lazily_initialized_external_pointer_field_with_tag(offset, isolate, value, TAG);
     }
 
     /// Similar to `read_external_pointer_field()` but uses the CppHeapPointerTable.
     #[inline]
-    pub unsafe fn read_cpp_heap_pointer_field(
-        this: *const Self,
-        offset: usize,
-        isolate: IsolateForPointerCompression,
-    ) -> usize {
-        read_cpp_heap_pointer_field(Self::field_address(this, offset), isolate)
+    pub unsafe fn read_cpp_heap_pointer_field(&self, offset: usize, isolate: IsolateForPointerCompression) -> usize {
+        read_cpp_heap_pointer_field(self.field_address(offset), isolate)
     }
 
     #[inline]
     pub unsafe fn read_cpp_heap_pointer_field_with_tag_range(
-        this: *const Self,
+        &self,
         offset: usize,
         isolate: IsolateForPointerCompression,
         tag_range: CppHeapPointerTagRange,
     ) -> usize {
-        read_cpp_heap_pointer_field_with_tag_range(Self::field_address(this, offset), isolate, tag_range)
+        read_cpp_heap_pointer_field_with_tag_range(self.field_address(offset), isolate, tag_range)
     }
 
     /// Set up a lazily-initialized external pointer field. If the sandbox is
@@ -160,8 +144,8 @@ impl HeapObject {
     /// the sandbox is disabled, this is equivalent to init_external_pointer_field
     /// with a nullptr value.
     #[inline]
-    pub unsafe fn setup_lazily_initialized_external_pointer_field(this: *mut Self, offset: usize) {
-        let location = Self::field_address(this, offset) as *mut u32;
+    pub unsafe fn setup_lazily_initialized_external_pointer_field(&self, offset: usize) {
+        let location = Ptr::new(self.field_address(offset) as *mut u32);
         AsAtomic32::release_store::<_, AsAtomicImplCastHelper<i32, u32>>(location, NULL_EXTERNAL_POINTER_HANDLE);
     }
 
@@ -171,34 +155,28 @@ impl HeapObject {
     /// *not* try to read the actual value from the table). If the sandbox
     /// is disabled, returns true if the field is not equal to NULL_ADDRESS.
     #[inline]
-    pub unsafe fn is_lazily_initialized_external_pointer_field_initialized(this: *const Self, offset: usize) -> bool {
-        let location = Self::field_address(this, offset) as *mut u32;
+    pub unsafe fn is_lazily_initialized_external_pointer_field_initialized(&self, offset: usize) -> bool {
+        let location = Ptr::new(self.field_address(offset) as *mut u32);
         let handle = AsAtomic32::relaxed_load_u32(location);
         handle != NULL_EXTERNAL_POINTER_HANDLE
     }
 
     #[inline]
     pub unsafe fn write_lazily_initialized_external_pointer_field_with_tag(
-        this: *mut Self,
+        &self,
         offset: usize,
-        mut isolate: IsolateForSandbox,
+        isolate: IsolateForSandbox,
         value: usize,
         tag: ExternalPointerTag,
     ) {
         rt::dcheck!(tag != EXTERNAL_POINTER_NULL_TAG);
-        let table =
-            IsolateForSandbox::get_external_pointer_table_for(&raw mut isolate, CppHeapPointerTagRange::new(tag));
-        let location = Self::field_address(this, offset) as *mut u32;
+        let table = isolate.get_external_pointer_table_for(CppHeapPointerTagRange::new(tag));
+        let location = Ptr::new(self.field_address(offset) as *mut u32);
         let mut handle = AsAtomic32::relaxed_load_u32(location);
         if handle == NULL_EXTERNAL_POINTER_HANDLE {
             // Field has not been initialized yet.
-            handle = ExternalPointerTable::allocate_and_initialize_entry(
-                table,
-                IsolateForSandbox::get_external_pointer_table_space_for(
-                    &raw mut isolate,
-                    CppHeapPointerTagRange::new(tag),
-                    Self::address(this),
-                ),
+            handle = table.allocate_and_initialize_entry(
+                isolate.get_external_pointer_table_space_for(CppHeapPointerTagRange::new(tag), self.address()),
                 value,
                 tag,
             );
@@ -208,34 +186,31 @@ impl HeapObject {
             // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
             WriteBarrier::for_external_pointer(
                 isolate,
-                TaggedHeapObject::from_heap_object(this),
-                Self::raw_external_pointer_field(
-                    TaggedHeapObject::from_heap_object(this).arrow(),
-                    offset as i32,
-                    CppHeapPointerTagRange::new(tag),
-                ),
+                TaggedHeapObject::from_heap_object(self.p()),
+                TaggedHeapObject::from_heap_object(self.p())
+                    .raw_external_pointer_field(offset as i32, CppHeapPointerTagRange::new(tag)),
                 handle,
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
-            ExternalPointerTable::set(table, handle, value, tag);
+            table.set(handle, value, tag);
         }
     }
 
     #[inline]
-    pub unsafe fn setup_lazily_initialized_cpp_heap_pointer_field(this: *mut Self, offset: usize) {
-        CppHeapPointerSlot::new(Self::field_address(this, offset)).init();
+    pub unsafe fn setup_lazily_initialized_cpp_heap_pointer_field(&self, offset: usize) {
+        CppHeapPointerSlot::new(self.field_address(offset)).init();
     }
 
     #[inline]
     pub unsafe fn write_lazily_initialized_cpp_heap_pointer_field(
-        this: *mut Self,
+        &self,
         offset: usize,
         isolate: IsolateForPointerCompression,
         value: usize,
         tag: CppHeapPointerTag,
     ) {
-        write_lazily_initialized_cpp_heap_pointer_field(Self::field_address(this, offset), isolate, value, tag);
+        write_lazily_initialized_cpp_heap_pointer_field(self.field_address(offset), isolate, value, tag);
     }
 
     /// Returns the field at offset in obj, as a read/write Object reference.
@@ -243,43 +218,40 @@ impl HeapObject {
     /// Does not invoke write barrier, so should only be assigned to
     /// during marking GC.
     #[inline]
-    pub unsafe fn raw_field(this: *const Self, byte_offset: i32) -> CompressedObjectSlot {
-        CompressedObjectSlot::new(Self::field_address(this, byte_offset as usize))
+    pub unsafe fn raw_field(&self, byte_offset: i32) -> CompressedObjectSlot {
+        CompressedObjectSlot::new(self.field_address(byte_offset as usize))
     }
 
     #[inline]
-    pub unsafe fn raw_maybe_weak_field(this: *const Self, byte_offset: i32) -> CompressedMaybeObjectSlot {
-        CompressedMaybeObjectSlot::new(Self::field_address(this, byte_offset as usize))
+    pub unsafe fn raw_maybe_weak_field(&self, byte_offset: i32) -> CompressedMaybeObjectSlot {
+        CompressedMaybeObjectSlot::new(self.field_address(byte_offset as usize))
     }
 
     #[inline]
-    pub unsafe fn raw_instruction_stream_field(this: *const Self, byte_offset: i32) -> InstructionStreamSlot {
-        InstructionStreamSlot::new(Self::field_address(this, byte_offset as usize))
+    pub unsafe fn raw_instruction_stream_field(&self, byte_offset: i32) -> InstructionStreamSlot {
+        InstructionStreamSlot::new(self.field_address(byte_offset as usize))
     }
 
     #[inline]
     pub unsafe fn raw_external_pointer_field(
-        this: *const Self,
+        &self,
         byte_offset: i32,
         tag_range: CppHeapPointerTagRange,
     ) -> ExternalPointerSlot {
-        ExternalPointerSlot::with_ptr_external_pointer_tag_range(
-            Self::field_address(this, byte_offset as usize),
-            tag_range,
-        )
+        ExternalPointerSlot::with_ptr_external_pointer_tag_range(self.field_address(byte_offset as usize), tag_range)
     }
 
     #[inline]
-    pub unsafe fn raw_cpp_heap_pointer_field(this: *const Self, byte_offset: i32) -> CppHeapPointerSlot {
-        CppHeapPointerSlot::new(Self::field_address(this, byte_offset as usize))
+    pub unsafe fn raw_cpp_heap_pointer_field(&self, byte_offset: i32) -> CppHeapPointerSlot {
+        CppHeapPointerSlot::new(self.field_address(byte_offset as usize))
     }
 
     #[inline]
     pub unsafe fn raw_trusted_pointer_field(
-        this: *const Self,
+        &self,
         byte_offset: i32,
         tag_range: CppHeapPointerTagRange,
     ) -> TrustedPointerSlot {
-        TrustedPointerSlot::with_ptr(Self::field_address(this, byte_offset as usize), tag_range)
+        TrustedPointerSlot::with_ptr(self.field_address(byte_offset as usize), tag_range)
     }
 }

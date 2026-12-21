@@ -16,6 +16,8 @@
 //
 // From third_party/re2/src/util/utf.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub type Enum = u32;
 pub const UT_FMAX: Enum = 4;
 pub const RUNESYNC: Enum = 0x80;

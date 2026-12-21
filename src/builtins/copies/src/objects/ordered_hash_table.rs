@@ -7,6 +7,7 @@
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::objects::Object;
 use crate::src::objects::ordered_hash_table::{OrderedHashSet, OrderedHashTable};
+use rt::{Place as _, Ptr, Text as _};
 
 impl OrderedHashTable<OrderedHashSet, 1> {
     #[inline]

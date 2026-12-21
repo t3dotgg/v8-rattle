@@ -13,6 +13,9 @@
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/fp_bitwise.h
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::FPBits::FPLayoutIEEE754Binary64;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Bitwise AND of two floating-point values (a & b), performed directly in
 /// FP/SIMD registers when SSE2 or AArch64 NEON is available to avoid GPR

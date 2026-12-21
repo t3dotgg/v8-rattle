@@ -28,6 +28,7 @@
 
 use crate::lib::third_party::icu::source::i18n::unicode::numfmt::NumberFormat;
 use crate::opaque::DecimalFormatFields;
+use rt::{Place as _, Ptr, Text as _};
 
 /// **IMPORTANT:** New users are strongly encouraged to see if
 /// numberformatter.h fits their use case.  Although not deprecated, this header
@@ -635,5 +636,7 @@ pub struct DecimalFormat {
     // =====================================================================================//
     /// One instance field for the implementation, keep all fields inside of an implementation
     /// class defined in number_mapper.h
-    pub fields: *mut DecimalFormatFields,
+    pub fields: Ptr<DecimalFormatFields>,
 }
+
+rt::derives!(DecimalFormat, base: NumberFormat);

@@ -19,47 +19,51 @@ use crate::lib::absl::strings::internal::str_format::extension::{FormatRawSinkIm
 use crate::lib::absl::strings::str_format::{FormatRawSink, FormatSink};
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FILESink;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FormatRawSinkImpl {
     /// Implicitly convert from any type that provides the hook function as
     /// described above.
     #[inline]
-    pub unsafe fn from_format_sink(raw: *mut FormatSink) -> Self {
-        Self { sink: raw as *mut rt::c_void, write: Some(Self::flush_c_format_sink) }
+    pub unsafe fn from_format_sink(raw: Ptr<FormatSink>) -> Self {
+        Self { sink: raw.cast(), write: Some(Self::flush_c_format_sink) }
     }
 
     #[inline]
-    pub unsafe fn from_file_sink(raw: *mut FILESink) -> Self {
-        Self { sink: raw as *mut rt::c_void, write: Some(Self::flush_c_file_sink) }
+    pub unsafe fn from_file_sink(raw: Ptr<FILESink>) -> Self {
+        Self { sink: raw.cast(), write: Some(Self::flush_c_file_sink) }
     }
 
     #[inline]
-    pub unsafe fn from_ostream(raw: *mut ostream) -> Self {
-        Self { sink: raw as *mut rt::c_void, write: Some(Self::flush_c_ostream) }
+    pub unsafe fn from_ostream(raw: Ptr<ostream>) -> Self {
+        Self { sink: raw.cast(), write: Some(Self::flush_c_ostream) }
     }
 
     #[inline]
-    pub unsafe fn from_string(raw: *mut string) -> Self {
-        Self { sink: raw as *mut rt::c_void, write: Some(Self::flush_c_string) }
-    }
+    pub unsafe fn from_string(raw: Ptr<string>) -> Self { Self { sink: raw.cast(), write: Some(Self::flush_c_string) } }
 
     #[inline]
     pub unsafe fn extract(s: FormatRawSink) -> Self { s.sink }
 
-    pub unsafe extern "C" fn flush_c_format_sink(p0: *mut rt::c_void, p1: string_view) {
-        Self::flush::<FormatSink>(p0, p1)
+    pub unsafe extern "C" fn flush_c_format_sink(p0: *mut rt::c_void, p1: rt::Words<u64, u64>) {
+        Self::flush::<FormatSink>(Ptr::new(p0), rt::same_bytes(p1))
     }
 
-    pub unsafe extern "C" fn flush_c_file_sink(p0: *mut rt::c_void, p1: string_view) { Self::flush::<FILESink>(p0, p1) }
+    pub unsafe extern "C" fn flush_c_file_sink(p0: *mut rt::c_void, p1: rt::Words<u64, u64>) {
+        Self::flush::<FILESink>(Ptr::new(p0), rt::same_bytes(p1))
+    }
 
-    pub unsafe extern "C" fn flush_c_ostream(p0: *mut rt::c_void, p1: string_view) { Self::flush::<ostream>(p0, p1) }
+    pub unsafe extern "C" fn flush_c_ostream(p0: *mut rt::c_void, p1: rt::Words<u64, u64>) {
+        Self::flush::<ostream>(Ptr::new(p0), rt::same_bytes(p1))
+    }
 
-    pub unsafe extern "C" fn flush_c_string(p0: *mut rt::c_void, p1: string_view) { Self::flush::<string>(p0, p1) }
+    pub unsafe extern "C" fn flush_c_string(p0: *mut rt::c_void, p1: rt::Words<u64, u64>) {
+        Self::flush::<string>(Ptr::new(p0), rt::same_bytes(p1))
+    }
 }
 
 impl FormatSinkImpl {
     #[inline]
-    pub unsafe fn wrap(this: *mut Self) -> FormatSink { FormatSink::new(this) }
+    pub unsafe fn wrap(&self) -> FormatSink { FormatSink::new(self.p()) }
 }

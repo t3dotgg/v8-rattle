@@ -12,9 +12,9 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase;
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::LateLoadEliminationReducerMachineOptimizationReducer;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -24,17 +24,12 @@ pub struct CsaLoadEliminationPhase {
 
 impl CsaLoadEliminationPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftCsaLoadElimination".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftCsaLoadElimination".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftCsaLoadElimination") }
-}
 
-rt::forward!(CsaLoadEliminationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(CsaLoadEliminationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl CsaLoadEliminationPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
         CopyingPhase::run::<
             AssemblerLateLoadEliminationReducerMachineOptimizationReducer,
             LateLoadEliminationReducerMachineOptimizationReducer<
@@ -42,18 +37,6 @@ impl CsaLoadEliminationPhase {
                     ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>,
                 >,
             >,
-            LateLoadEliminationReducerMachineOptimizationReducer<
-                EmitProjectionReducer<
-                    ValueNumberingReducer<AssemblerOpInterfaceLateLoadEliminationReducerMachineOptimizationReducer>,
-                >,
-            >,
-            _,
-            _,
-            _,
-            _,
-            _,
         >(data, temp_zone);
     }
 }
-
-rt::forward!(CsaLoadEliminationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

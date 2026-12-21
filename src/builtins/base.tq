@@ -815,6 +815,8 @@ extern transitioning macro GetProperty(
 extern macro IsInterestingProperty(Name): bool;
 extern macro GetInterestingProperty(Context, JSReceiver, Name): JSAny
     labels NotFound;
+extern macro BranchIfMayHaveInterestingProperties(JSReceiver, Map): never
+    labels Maybe, None;
 extern transitioning builtin SetProperty(
     implicit context: Context)(JSAny, JSAny, JSAny): JSAny;
 extern transitioning builtin CreateDataProperty(
@@ -866,6 +868,8 @@ extern macro TerminateExecution(implicit context: Context)(): never;
 
 extern macro ArraySpeciesCreate(Context, JSAny, Number): JSReceiver;
 extern macro ArrayCreate(implicit context: Context)(Number): JSArray;
+extern macro TransitionSmiElementsToObjectElements(
+    implicit context: Context)(JSArray, HeapObject): void labels Bailout;
 extern macro BuildAppendJSArray(
     constexpr ElementsKind, FastJSArray, JSAny): void labels Bailout;
 
@@ -1688,9 +1692,9 @@ macro ToBoolean(obj: JSAny): bool {
 @export
 macro RequireObjectCoercible(
     implicit context: Context)(value: JSAny, name: constexpr string): JSAny {
-  if (IsNullOrUndefined(value)) {
-    ThrowTypeError(MessageTemplate::kCalledOnNullOrUndefined, name);
-  }
+  if (value == Undefined || value == Null) deferred {
+      ThrowTypeError(MessageTemplate::kCalledOnNullOrUndefined, name);
+    }
   return value;
 }
 
@@ -2122,11 +2126,23 @@ transitioning builtin FastCreateDataProperty(
       const kind = EnsureArrayPushable(array.map) otherwise Slow;
       array::EnsureWriteableFastElements(array);
 
-      // We may have to transition a.
-      // For now, if transition is required, jump away to slow.
+      // We may have to transition a. The first element of an array that is made
+      // here often needs that, since an empty array has elements of the kind
+      // PACKED_SMI_ELEMENTS. For now, if any other transition is required, jump
+      // away to slow.
       if (IsFastSmiElementsKind(kind)) {
-        BuildAppendJSArray(ElementsKind::HOLEY_SMI_ELEMENTS, array, value)
-            otherwise Slow;
+        typeswitch (value) {
+          case (Smi): {
+            BuildAppendJSArray(ElementsKind::HOLEY_SMI_ELEMENTS, array, value)
+                otherwise Slow;
+          }
+          case (object: HeapObject): {
+            TransitionSmiElementsToObjectElements(array, object)
+                otherwise Slow;
+            BuildAppendJSArray(ElementsKind::HOLEY_ELEMENTS, array, value)
+                otherwise Slow;
+          }
+        }
       } else if (kind == ElementsKind::PACKED_DOUBLE_ELEMENTS) {
         BuildAppendJSArray(ElementsKind::PACKED_DOUBLE_ELEMENTS, array, value)
             otherwise Slow;

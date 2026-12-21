@@ -10,6 +10,7 @@
 // From third_party/libc++/src/include/unordered_map
 
 use crate::lib::hash_table::HashTableCcTest;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

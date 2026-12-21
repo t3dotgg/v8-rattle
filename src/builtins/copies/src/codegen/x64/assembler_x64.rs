@@ -37,10 +37,11 @@
 use crate::src::codegen::x64::assembler_x64::{Assembler, Operand};
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::INT32_SIZE;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Assembler {
     #[inline]
-    pub unsafe fn subl_operand(this: *mut Self, ps: Operand, ps_2: Register) {
-        Self::emit_sub_operand_operand(this, ps, ps_2, INT32_SIZE);
+    pub unsafe fn subl_operand(&self, ps: Operand, ps_2: Register) {
+        self.emit_sub_operand_operand(ps, ps_2, INT32_SIZE);
     }
 }

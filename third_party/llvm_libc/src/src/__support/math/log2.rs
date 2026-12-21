@@ -16,13 +16,14 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::PolyEval::polyev
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::double_double::{
     exact_add_fast2_sum, quick_mult_number_pair,
 };
-use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add_128, quick_mul};
+use crate::third_party::llvm_libc::src::src::__support::FPUtil::dyadic_float::{DyadicFloat, quick_add, quick_mul};
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::math::common_constants::{LOG_COEFFS, RD};
 use crate::third_party::llvm_libc::src::src::__support::math::log_range_reduction::{LogRR, log_range_reduction};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const LOG2_E: NumberPair = NumberPair { lo: 2.0355273740931033e-17, hi: 1.4426950408889634 };
 
@@ -3263,62 +3264,55 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
 #[inline]
 pub unsafe fn log2_accurate(e_x: i32, index: i32, m_x: f64) -> f64 {
     rt::local!(DyadicFloat<128, 2>, sum = DyadicFloat::<128, 2>::construct_from_value::<f32, { BigInt::<128, 2>::WORD_COUNT }, { FPType::IEEE754_Binary32 as i32 }, u32, { <FPStorage<{ FPType::IEEE754_Binary32 as i32 }>>::EXP_BIAS }, { FPLayoutIEEE754Binary32::FRACTION_LEN }, 0>(e_x as f32));
-    *sum = quick_add_128(
+    *sum.m() = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(
         *sum,
-        *(&raw const (*LOG2_TABLE.p()).step_1 as *const DyadicFloat<128, 2>).offset(index as isize),
+        *LOG2_TABLE.p().step_1.p().cast::<DyadicFloat<128, 2>>().offset(index as isize),
     );
     let v_f128 = log_range_reduction(m_x, LOG2_TABLE.p(), sum);
     // Polynomial approximation
-    let mut p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v_f128,
-        &raw const (*BIG_COEFFS.p())[0],
+    let mut p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(v_f128.p(), BIG_COEFFS.p()[0].p());
+    p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
+        v_f128.p(),
+        Ptr::to(&mut quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(p, BIG_COEFFS.p()[1])),
     );
     p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v_f128,
-        &quick_add_128(p, (*BIG_COEFFS.p())[1]),
+        v_f128.p(),
+        Ptr::to(&mut quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(p, BIG_COEFFS.p()[2])),
     );
     p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v_f128,
-        &quick_add_128(p, (*BIG_COEFFS.p())[2]),
+        v_f128.p(),
+        Ptr::to(&mut quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(p, BIG_COEFFS.p()[3])),
     );
-    p = quick_mul::<_, _, { BigInt::<128, 2>::WORD_COUNT }, 128, 128>(
-        &raw const v_f128,
-        &quick_add_128(p, (*BIG_COEFFS.p())[3]),
-    );
-    let r = quick_add_128(*sum, p);
-    DyadicFloat::to_value(&raw const r)
+    let r = quick_add::<_, _, 128, { BigInt::<128, 2>::WORD_COUNT }>(*sum, p);
+    r.to_value()
 }
 
 #[inline]
 pub unsafe fn log2(x: f64) -> f64 {
     let mut xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let mut x_u = xbits.base.uintval();
+    let mut x_u = xbits.uintval();
     let mut x_e = -FPStorage::<{ FPType::IEEE754_Binary64 as i32 }, usize>::EXP_BIAS;
     if eq_fp_rep_impl(xbits.base, FPRepSemIEEE754Binary64::one(Sign::POS).base) {
         // log2(1.0) = +0.0
         return 0.0;
     }
-    if xbits.base.uintval() < FPRepSemIEEE754Binary64::min_normal(Sign::POS).base.uintval()
-        || xbits.base.uintval() > FPRepSemIEEE754Binary64::max_normal(Sign::POS).base.uintval()
+    if xbits.uintval() < FPRepSemIEEE754Binary64::min_normal(Sign::POS).uintval()
+        || xbits.uintval() > FPRepSemIEEE754Binary64::max_normal(Sign::POS).uintval()
     {
         if x == 0.0 {
             // return -Inf and raise FE_DIVBYZERO.
-            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(
-                Sign::NEG,
-            ));
+            return FPRepSemIEEE754Binary64::inf(Sign::NEG).get_val();
         }
-        if xbits.base.is_neg() && !xbits.base.base.is_nan() {
-            return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(
-                &FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0),
-            );
+        if xbits.is_neg() && !xbits.base.base.is_nan() {
+            return FPRepSemIEEE754Binary64::quiet_nan(Sign::POS, 0).get_val();
         }
-        if xbits.base.is_inf_or_nan() {
+        if xbits.is_inf_or_nan() {
             return x;
         }
         // Normalize denormal inputs.
         xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x * 4503599627370496.0);
         x_e = x_e.wrapping_sub(52);
-        x_u = xbits.base.uintval();
+        x_u = xbits.uintval();
     }
     // log2(x) = log2(2^x_e * x_m)
     //         = x_e + log2(x_m)
@@ -3327,37 +3321,28 @@ pub unsafe fn log2(x: f64) -> f64 {
     //   -2^-8 <= r * x_m - 1 < 2^-7
     let shifted = (x_u >> 45) as i32;
     let index = shifted & 0x7F;
-    let r = *(RD.p() as *const f64).offset(index as isize);
+    let r = *RD.p().cast::<f64>().offset(index as isize);
     // Add unbiased exponent. Add an extra 1 if the 8 leading fractional bits are
     // all 1's.
     x_e = x_e.wrapping_add(((x_u as u64).wrapping_add(1 << 45) >> 52) as i32);
     let e_x = x_e as f64;
     // Set m = 1.mantissa.
     let x_m = (x_u & 0x000F_FFFF_FFFF_FFFF) | 0x3FF0_0000_0000_0000;
-    let m = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-        f64,
-        { FPType::IEEE754_Binary64 as i32 },
-        usize,
-    >::from_usize(x_m));
+    let m = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(x_m).get_val();
     // Perform exact range reduction
 
     let u = multiply_add(r, m, -1.0); // exact
     // Exact sum:
     //   r1.hi + r1.lo = e_x * log(2)_hi - log(r)_hi + u
-    let mut r1 = exact_add_fast2_sum((*(LOG_R1.p() as *const NumberPair).offset(index as isize)).hi, u);
+    let mut r1 = exact_add_fast2_sum(LOG_R1.p().cast::<NumberPair>().offset(index as isize).hi, u);
     // Error of u_sq = ulp(u^2);
     let u_sq = u * u;
     // Degree-7 minimax polynomial
-    let p0 = multiply_add(u, (*LOG_COEFFS.p())[1], (*LOG_COEFFS.p())[0]);
-    let p1 = multiply_add(u, (*LOG_COEFFS.p())[3], (*LOG_COEFFS.p())[2]);
-    let p2 = multiply_add(u, (*LOG_COEFFS.p())[5], (*LOG_COEFFS.p())[4]);
-    let p = polyeval_f64_with_f64_with_3_args(
-        u_sq,
-        (*(LOG_R1.p() as *const NumberPair).offset(index as isize)).lo,
-        p0,
-        p1,
-        p2,
-    );
+    let p0 = multiply_add(u, LOG_COEFFS.p()[1], LOG_COEFFS.p()[0]);
+    let p1 = multiply_add(u, LOG_COEFFS.p()[3], LOG_COEFFS.p()[2]);
+    let p2 = multiply_add(u, LOG_COEFFS.p()[5], LOG_COEFFS.p()[4]);
+    let p =
+        polyeval_f64_with_f64_with_3_args(u_sq, LOG_R1.p().cast::<NumberPair>().offset(index as isize).lo, p0, p1, p2);
     r1.lo += p;
     // Quick double-double multiplication:
     //   r2.hi + r2.lo ~ r1 * log2(e),

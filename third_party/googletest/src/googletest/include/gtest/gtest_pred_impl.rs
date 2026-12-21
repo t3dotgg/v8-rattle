@@ -37,402 +37,230 @@ use crate::lib::ostream::ostream;
 use crate::lib::string::string;
 use crate::src::base::hashing::{BitEqualToF32, BitEqualToF64, BitEqualToI8, BitEqualToU8};
 use crate::src::base::logging::Shl;
-use crate::src::base::small_map::Call;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    print_to_string_f32, print_to_string_f64,
-};
+use crate::src::compiler::operator::Call;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     print_to_string_i8, print_to_string_u8,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::print_to_string_3;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
+    UniversalPrinter, UniversalTersePrinter, print_to_string, print_to_string_2,
+};
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{assertion_failure, assertion_success};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper function for implementing {EXPECT|ASSERT}_PRED2.  Don't use
 /// this in your code.
 pub unsafe fn assert_pred2_helper_f64(
-    ret: *mut AssertionResult,
-    pred_text: *const i8,
-    e1: *const i8,
-    e2: *const i8,
+    ret: Ptr<AssertionResult>,
+    pred_text: Ptr<i8>,
+    e1: Ptr<i8>,
+    e2: Ptr<i8>,
     pred: BitEqualToF64,
-    v1: *const f64,
-    v2: *const f64,
+    v1: Ptr<f64>,
+    v2: Ptr<f64>,
 ) {
     if pred.call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl_str(
-                        AssertionResult::shl(
-                            AssertionResult::shl::<string>(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl(
-                                                AssertionResult::shl_str(
-                                                    AssertionResult::shl(
-                                                        AssertionResult::shl_str(
-                                                            AssertionResult::shl(
-                                                                AssertionResult::shl_str(
-                                                                    t.live(),
-                                                                    &raw const pred_text,
-                                                                ),
-                                                                rt::literal(b"(\0"),
-                                                            ),
-                                                            &raw const e1,
-                                                        ),
-                                                        rt::literal(b", \0"),
-                                                    ),
-                                                    &raw const e2,
-                                                ),
-                                                rt::literal(b") evaluates to false, where\0"),
-                                            ),
-                                            rt::literal(b"\n\0"),
-                                        ),
-                                        &raw const e1,
-                                    ),
-                                    rt::literal(b" evaluates to \0"),
-                                ),
-                                {
-                                    print_to_string_f64(t_2.p(), v1);
-                                    t_2.live()
-                                },
-                            ),
-                            rt::literal(b"\n\0"),
-                        ),
-                        &raw const e2,
-                    ),
-                    rt::literal(b" evaluates to \0"),
-                ),
-                {
-                    print_to_string_f64(t_3.p(), v2);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl_2(pred_text.p())
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"(\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b", \0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 28]>(Ptr::new(rt::literal(b") evaluates to false, where\0")))
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string::<_, UniversalTersePrinter, UniversalPrinter>(t_2.p(), v1);
+                t_2.live()
+            })
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string::<_, UniversalTersePrinter, UniversalPrinter>(t_3.p(), v2);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn assert_pred2_helper_f32(
-    ret: *mut AssertionResult,
-    pred_text: *const i8,
-    e1: *const i8,
-    e2: *const i8,
+    ret: Ptr<AssertionResult>,
+    pred_text: Ptr<i8>,
+    e1: Ptr<i8>,
+    e2: Ptr<i8>,
     pred: BitEqualToF32,
-    v1: *const f32,
-    v2: *const f32,
+    v1: Ptr<f32>,
+    v2: Ptr<f32>,
 ) {
     if pred.call(*v1, *v2) {
         assertion_success(ret);
         return;
     }
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl_str(
-                        AssertionResult::shl(
-                            AssertionResult::shl::<string>(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl(
-                                                AssertionResult::shl_str(
-                                                    AssertionResult::shl(
-                                                        AssertionResult::shl_str(
-                                                            AssertionResult::shl(
-                                                                AssertionResult::shl_str(
-                                                                    t.live(),
-                                                                    &raw const pred_text,
-                                                                ),
-                                                                rt::literal(b"(\0"),
-                                                            ),
-                                                            &raw const e1,
-                                                        ),
-                                                        rt::literal(b", \0"),
-                                                    ),
-                                                    &raw const e2,
-                                                ),
-                                                rt::literal(b") evaluates to false, where\0"),
-                                            ),
-                                            rt::literal(b"\n\0"),
-                                        ),
-                                        &raw const e1,
-                                    ),
-                                    rt::literal(b" evaluates to \0"),
-                                ),
-                                {
-                                    print_to_string_f32(t_2.p(), v1);
-                                    t_2.live()
-                                },
-                            ),
-                            rt::literal(b"\n\0"),
-                        ),
-                        &raw const e2,
-                    ),
-                    rt::literal(b" evaluates to \0"),
-                ),
-                {
-                    print_to_string_f32(t_3.p(), v2);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl_2(pred_text.p())
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"(\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b", \0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 28]>(Ptr::new(rt::literal(b") evaluates to false, where\0")))
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string::<_, UniversalTersePrinter, UniversalPrinter>(t_2.p(), v1);
+                t_2.live()
+            })
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string::<_, UniversalTersePrinter, UniversalPrinter>(t_3.p(), v2);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn assert_pred2_helper<Pred: Copy, T1: Copy>(
-    ret: *mut AssertionResult,
-    pred_text: *const i8,
-    e1: *const i8,
-    e2: *const i8,
+    ret: Ptr<AssertionResult>,
+    pred_text: Ptr<i8>,
+    e1: Ptr<i8>,
+    e2: Ptr<i8>,
     pred: Pred,
-    v1: *const T1,
-    v2: *const T1,
+    v1: Ptr<T1>,
+    v2: Ptr<T1>,
 ) where
-    equal_to<T1>: Call<T1, T1>,
+    equal_to<T1>: Call<T1>,
     ostream: Shl<T1>,
 {
-    if <equal_to<T1> as Call<T1, T1>>::call(equal_to::<T1> { _empty: 0, _of: PhantomData }, *v1, *v2) {
+    if <equal_to<T1> as Call<T1>>::call(&(equal_to::<T1> { _empty: 0, _of: PhantomData }), *v1, *v2) {
         assertion_success(ret);
         return;
     }
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl_str(
-                        AssertionResult::shl(
-                            AssertionResult::shl::<string>(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl(
-                                                AssertionResult::shl_str(
-                                                    AssertionResult::shl(
-                                                        AssertionResult::shl_str(
-                                                            AssertionResult::shl(
-                                                                AssertionResult::shl_str(
-                                                                    t.live(),
-                                                                    &raw const pred_text,
-                                                                ),
-                                                                rt::literal(b"(\0"),
-                                                            ),
-                                                            &raw const e1,
-                                                        ),
-                                                        rt::literal(b", \0"),
-                                                    ),
-                                                    &raw const e2,
-                                                ),
-                                                rt::literal(b") evaluates to false, where\0"),
-                                            ),
-                                            rt::literal(b"\n\0"),
-                                        ),
-                                        &raw const e1,
-                                    ),
-                                    rt::literal(b" evaluates to \0"),
-                                ),
-                                {
-                                    print_to_string_3(t_2.p(), v1);
-                                    t_2.live()
-                                },
-                            ),
-                            rt::literal(b"\n\0"),
-                        ),
-                        &raw const e2,
-                    ),
-                    rt::literal(b" evaluates to \0"),
-                ),
-                {
-                    print_to_string_3(t_3.p(), v2);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl_2(pred_text.p())
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"(\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b", \0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 28]>(Ptr::new(rt::literal(b") evaluates to false, where\0")))
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string_2(t_2.p(), v1);
+                t_2.live()
+            })
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string_2(t_3.p(), v2);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn assert_pred2_helper_i8(
-    ret: *mut AssertionResult,
-    pred_text: *const i8,
-    e1: *const i8,
-    e2: *const i8,
+    ret: Ptr<AssertionResult>,
+    pred_text: Ptr<i8>,
+    e1: Ptr<i8>,
+    e2: Ptr<i8>,
     pred: BitEqualToI8,
-    v1: *const i8,
-    v2: *const i8,
+    v1: Ptr<i8>,
+    v2: Ptr<i8>,
 ) {
     if (equal_to::<i8> { _empty: 0, _of: PhantomData }).call_i8(*v1, *v2) {
         assertion_success(ret);
         return;
     }
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl_str(
-                        AssertionResult::shl(
-                            AssertionResult::shl::<string>(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl(
-                                                AssertionResult::shl_str(
-                                                    AssertionResult::shl(
-                                                        AssertionResult::shl_str(
-                                                            AssertionResult::shl(
-                                                                AssertionResult::shl_str(
-                                                                    t.live(),
-                                                                    &raw const pred_text,
-                                                                ),
-                                                                rt::literal(b"(\0"),
-                                                            ),
-                                                            &raw const e1,
-                                                        ),
-                                                        rt::literal(b", \0"),
-                                                    ),
-                                                    &raw const e2,
-                                                ),
-                                                rt::literal(b") evaluates to false, where\0"),
-                                            ),
-                                            rt::literal(b"\n\0"),
-                                        ),
-                                        &raw const e1,
-                                    ),
-                                    rt::literal(b" evaluates to \0"),
-                                ),
-                                {
-                                    print_to_string_i8(t_2.p(), v1);
-                                    t_2.live()
-                                },
-                            ),
-                            rt::literal(b"\n\0"),
-                        ),
-                        &raw const e2,
-                    ),
-                    rt::literal(b" evaluates to \0"),
-                ),
-                {
-                    print_to_string_i8(t_3.p(), v2);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl_2(pred_text.p())
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"(\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b", \0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 28]>(Ptr::new(rt::literal(b") evaluates to false, where\0")))
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string_i8(t_2.p(), v1);
+                t_2.live()
+            })
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string_i8(t_3.p(), v2);
+                t_3.live()
+            }),
+    );
 }
 
 pub unsafe fn assert_pred2_helper_u8(
-    ret: *mut AssertionResult,
-    pred_text: *const i8,
-    e1: *const i8,
-    e2: *const i8,
+    ret: Ptr<AssertionResult>,
+    pred_text: Ptr<i8>,
+    e1: Ptr<i8>,
+    e2: Ptr<i8>,
     pred: BitEqualToU8,
-    v1: *const u8,
-    v2: *const u8,
+    v1: Ptr<u8>,
+    v2: Ptr<u8>,
 ) {
     if (equal_to::<u8> { _empty: 0, _of: PhantomData }).call_2(*v1, *v2) {
         assertion_success(ret);
         return;
     }
-    {
-        rt::temp!(t, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        assertion_failure(t.p());
-        AssertionResult::construct_copy(
-            ret,
-            AssertionResult::shl::<string>(
-                AssertionResult::shl(
-                    AssertionResult::shl_str(
-                        AssertionResult::shl(
-                            AssertionResult::shl::<string>(
-                                AssertionResult::shl(
-                                    AssertionResult::shl_str(
-                                        AssertionResult::shl(
-                                            AssertionResult::shl(
-                                                AssertionResult::shl_str(
-                                                    AssertionResult::shl(
-                                                        AssertionResult::shl_str(
-                                                            AssertionResult::shl(
-                                                                AssertionResult::shl_str(
-                                                                    t.live(),
-                                                                    &raw const pred_text,
-                                                                ),
-                                                                rt::literal(b"(\0"),
-                                                            ),
-                                                            &raw const e1,
-                                                        ),
-                                                        rt::literal(b", \0"),
-                                                    ),
-                                                    &raw const e2,
-                                                ),
-                                                rt::literal(b") evaluates to false, where\0"),
-                                            ),
-                                            rt::literal(b"\n\0"),
-                                        ),
-                                        &raw const e1,
-                                    ),
-                                    rt::literal(b" evaluates to \0"),
-                                ),
-                                {
-                                    print_to_string_u8(t_2.p(), v1);
-                                    t_2.live()
-                                },
-                            ),
-                            rt::literal(b"\n\0"),
-                        ),
-                        &raw const e2,
-                    ),
-                    rt::literal(b" evaluates to \0"),
-                ),
-                {
-                    print_to_string_u8(t_3.p(), v2);
-                    t_3.live()
-                },
-            ),
-        );
-    }
+    rt::object!(AssertionResult, t = assertion_failure());
+    rt::temp!(t_2, string);
+    rt::temp!(t_3, string);
+    ret.construct_copy(
+        t.shl_2(pred_text.p())
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"(\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 3]>(Ptr::new(rt::literal(b", \0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 28]>(Ptr::new(rt::literal(b") evaluates to false, where\0")))
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e1.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string_u8(t_2.p(), v1);
+                t_2.live()
+            })
+            .shl::<[i8; 2]>(Ptr::new(rt::literal(b"\n\0")))
+            .shl_2(e2.p())
+            .shl::<[i8; 15]>(Ptr::new(rt::literal(b" evaluates to \0")))
+            .shl::<string>({
+                print_to_string_u8(t_3.p(), v2);
+                t_3.live()
+            }),
+    );
 }
 
 macro_rules! expect_pred2 {
-    ($pred:expr, $v1:expr, $v2:expr, $t:ty, $t_2:ty) => {
+    ($pred:expr, $v1:expr, $v2:expr, $t:ty, $t_2:ty, $text:literal, $n:literal) => {
         {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_impl::assert_pred2_helper::<$t, $t_2>(&raw mut gtest_ar, c"pred".as_ptr(), c"v1".as_ptr(), c"v1".as_ptr(), $pred, $v1, $v2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 177, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_impl::assert_pred2_helper::<$t, $t_2>(c"pred".p(), $text.p(), $text.p(), $pred, $v1, $v2));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/hashing-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
             }
         }
     };
@@ -440,22 +268,29 @@ macro_rules! expect_pred2 {
 pub(crate) use expect_pred2;
 
 macro_rules! expect_pred2_2 {
-    ($pred:expr, $v1:expr, $v2:expr, $t:ty, $t_2:ty) => {
+    ($pred:expr, $v1:expr, $v2:expr, $text:literal, $text_2:literal, $text_3:literal, $text_4:literal, $n:literal) => {
         {
-            let mut gtest_ar = rt::room!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult);
-            crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_impl::assert_pred2_helper::<$t, $t_2>(&raw mut gtest_ar, c"pred".as_ptr(), c"v2".as_ptr(), c"v2".as_ptr(), $pred, $v1, $v2);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message);
-                    rt::temp!(t_2, crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper);
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct(t.p());
-                    let a = t.live() as *const crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(t_2.p(), crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/base/hashing-unittest.cc".as_ptr(), 178, crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::failure_message(&raw const gtest_ar));
-                    crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::assign(t_2.live(), a);
-                }
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_impl::assert_pred2_helper_f64($text.p(), $text_2.p(), $text_3.p(), $pred, $v1, $v2));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_4.p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
             }
         }
     };
 }
 pub(crate) use expect_pred2_2;
+
+macro_rules! expect_pred2_3 {
+    ($pred:expr, $v1:expr, $v2:expr, $text:literal, $text_2:literal, $text_3:literal, $text_4:literal, $n:literal) => {
+        {
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest_pred_impl::assert_pred2_helper_f32($text.p(), $text_2.p(), $text_3.p(), $pred, $v1, $v2));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, $text_4.p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+}
+pub(crate) use expect_pred2_3;

@@ -15,6 +15,7 @@ use crate::src::compiler::zone_stats::{ZoneStats, ZoneStatsScope};
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::InstructionBlocks;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,80 +26,70 @@ pub struct ZoneWithName {
 
 impl ZoneWithName {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneStatsScope::destroy(&raw mut (*this).scope); }
+    pub unsafe fn destroy(&self) { self.scope.destroy(); }
 
     #[inline]
     // DCHECK_EQ(std::strcmp(name, Name.c_str()), 0);
-    pub unsafe fn new(pool: *mut ZoneStats, name: *const i8, support_zone_compression: bool) -> Self {
+    pub unsafe fn new(pool: Ptr<ZoneStats>, name: Ptr<i8>, support_zone_compression: bool) -> Self {
         Self { scope: ZoneStatsScope::new(pool, name, support_zone_compression) }
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> *mut Zone { ZoneStatsScope::zone(&raw mut (*this).scope) }
+    pub unsafe fn get(&self) -> Ptr<Zone> { self.scope.zone() }
 
     /// NOLINT(runtime/explicit)
     #[inline]
-    pub unsafe fn to_zone_ptr(this: *mut Self) -> *mut Zone { Self::get(this) }
+    pub unsafe fn to_zone_ptr(&self) -> Ptr<Zone> { self.get() }
 
     #[inline]
-    pub unsafe fn arrow(this: *mut Self) -> *mut Zone { Self::get(this) }
+    pub unsafe fn arrow(&self) -> Ptr<Zone> { self.get() }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        ZoneStatsScope::construct_move(&raw mut (*this).scope, &raw mut (*other).scope);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.scope.construct_move(other.scope.p()); }
+
+    #[inline]
+    pub unsafe fn make_node_origin_table(&self, args: Ptr<Self>) -> Ptr<NodeOriginTable> {
+        self.get().make_node_origin_table_zone(args.to_zone_ptr())
     }
 
     #[inline]
-    pub unsafe fn make_node_origin_table(this: *mut Self, args: *mut Self) -> *mut NodeOriginTable {
-        Zone::make_zone::<NodeOriginTable>(Self::get(this), Self::to_zone_ptr(args))
+    pub unsafe fn make_graph(&self, args: Ptr<Self>, args_2: Ptr<GraphOrigin>) -> Ptr<Graph> {
+        self.get().make_graph_zone(args.to_zone_ptr(), *args_2, 2048)
     }
 
     #[inline]
-    pub unsafe fn make_graph(this: *mut Self, args: *mut Self, args_2: *mut GraphOrigin) -> *mut Graph {
-        Zone::make_graph_zone(Self::get(this), Self::to_zone_ptr(args), *args_2, 2048)
-    }
-
-    #[inline]
-    pub unsafe fn make_frame(this: *mut Self, args: *mut i32, args_2: *mut Self) -> *mut Frame {
-        Zone::make_frame(Self::get(this), *args, Self::to_zone_ptr(args_2))
+    pub unsafe fn make_frame(&self, args: Ptr<i32>, args_2: Ptr<Self>) -> Ptr<Frame> {
+        self.get().make_frame(*args, args_2.to_zone_ptr())
     }
 
     #[inline]
     pub unsafe fn make_instruction_sequence(
-        this: *mut Self,
-        args: *mut *mut Isolate,
-        args_2: *mut Self,
-        args_3: *mut *mut InstructionBlocks,
-    ) -> *mut InstructionSequence {
-        Zone::make_instruction_sequence(Self::get(this), *args, Self::to_zone_ptr(args_2), *args_3)
+        &self,
+        args: Ptr<Ptr<Isolate>>,
+        args_2: Ptr<Self>,
+        args_3: Ptr<Ptr<InstructionBlocks>>,
+    ) -> Ptr<InstructionSequence> {
+        self.get().make_instruction_sequence(*args, args_2.to_zone_ptr(), *args_3)
     }
 
     #[inline]
     pub unsafe fn make_register_allocation_data(
-        this: *mut Self,
-        args: *mut *const RegisterConfiguration,
-        args_2: *mut Self,
-        args_3: *mut *mut Frame,
-        args_4: *mut *mut InstructionSequence,
-        args_5: *mut *mut TickCounter,
-        args_6: *mut *mut i8,
-    ) -> *mut RegisterAllocationData {
-        Zone::make_register_allocation_data(
-            Self::get(this),
-            *args,
-            Self::to_zone_ptr(args_2),
-            *args_3,
-            *args_4,
-            *args_5,
-            *args_6,
-        )
+        &self,
+        args: Ptr<Ptr<RegisterConfiguration>>,
+        args_2: Ptr<Self>,
+        args_3: Ptr<Ptr<Frame>>,
+        args_4: Ptr<Ptr<InstructionSequence>>,
+        args_5: Ptr<Ptr<TickCounter>>,
+        args_6: Ptr<Ptr<i8>>,
+    ) -> Ptr<RegisterAllocationData> {
+        self.get().make_register_allocation_data(*args, args_2.to_zone_ptr(), *args_3, *args_4, *args_5, *args_6)
     }
 
     #[inline]
-    pub unsafe fn dispose(this: *mut Self) { ZoneStatsScope::dispose(&raw mut (*this).scope); }
+    pub unsafe fn dispose(&self) { self.scope.dispose(); }
 }
 
 impl rt::Destroy for ZoneWithName {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneWithName) { ZoneWithName::destroy(this) }
+    unsafe fn destroy(this: *mut ZoneWithName) { ZoneWithName::destroy(&*this) }
 }

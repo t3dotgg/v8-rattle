@@ -11,26 +11,29 @@ use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::{Operator, OperatorProperty};
-use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
+use crate::src::compiler::operator::OperatorProperty;
+use crate::src::compiler::turbofan_types::Type;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConstantFoldingReducer {
     pub base: AdvancedReducer,
-    pub jsgraph: *mut JSGraph,
-    pub broker: *mut JSHeapBroker,
+    pub jsgraph: Ptr<JSGraph>,
+    pub broker: Ptr<JSHeapBroker>,
 }
+
+rt::derives!(ConstantFoldingReducer, base: AdvancedReducer);
 
 impl ConstantFoldingReducer {
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"ConstantFoldingReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"ConstantFoldingReducer".p() }
 
     #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
+    pub unsafe fn jsgraph(&self) -> Ptr<JSGraph> { self.jsgraph }
 
     #[inline]
-    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker }
+    pub unsafe fn broker(&self) -> Ptr<JSHeapBroker> { self.broker }
 }
 
 #[repr(C)]
@@ -45,7 +48,7 @@ pub struct ConstantFoldingReducerVtable {
 
 impl rt::Destroy for ConstantFoldingReducer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ConstantFoldingReducer) { ConstantFoldingReducer::destroy(this) }
+    unsafe fn destroy(this: *mut ConstantFoldingReducer) { ConstantFoldingReducer::destroy(&*this) }
 }
 
 pub static CONSTANT_FOLDING_REDUCER_VTABLE: rt::Const<(rt::VTable<ConstantFoldingReducerVtable>,)> =
@@ -53,80 +56,68 @@ pub static CONSTANT_FOLDING_REDUCER_VTABLE: rt::Const<(rt::VTable<ConstantFoldin
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ConstantFoldingReducerVtable {
-            destroy: ConstantFoldingReducer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ConstantFoldingReducer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: ConstantFoldingReducer::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: ConstantFoldingReducer::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
-pub unsafe fn try_get_constant(jsgraph: *mut JSGraph, node: *mut Node, broker: *mut JSHeapBroker) -> *mut Node {
+pub unsafe fn try_get_constant(jsgraph: Ptr<JSGraph>, node: Ptr<Node>, broker: Ptr<JSHeapBroker>) -> Ptr<Node> {
     let type_ = NodeProperties::get_type(node);
-    let result: *mut Node = if type_.is_none() {
-        ptr::null_mut()
-    } else if Type::is(&raw const type_, Type::null()) {
-        JSGraph::null_constant(jsgraph).to_node_ptr()
-    } else if Type::is(&raw const type_, Type::undefined()) {
-        JSGraph::undefined_constant(jsgraph).to_node_ptr()
-    } else if Type::is(&raw const type_, Type::minus_zero()) {
-        JSGraph::minus_zero_constant(jsgraph).to_node_ptr()
-    } else if Type::is(&raw const type_, Type::nan()) {
-        JSGraph::nan_constant(jsgraph).to_node_ptr()
+    let result: Ptr<Node> = if type_.is_none() {
+        Ptr::null()
+    } else if type_.is(Type::null()) {
+        jsgraph.null_constant().to_node_ptr()
+    } else if type_.is(Type::undefined()) {
+        jsgraph.undefined_constant().to_node_ptr()
+    } else if type_.is(Type::minus_zero()) {
+        jsgraph.minus_zero_constant().to_node_ptr()
+    } else if type_.is(Type::nan()) {
+        jsgraph.nan_constant().to_node_ptr()
     } else if type_.is_heap_constant() {
-        JSGraph::constant_no_hole_object_ref(
-            jsgraph,
-            HeapConstantType::ref_(Type::as_heap_constant(&raw const type_)).base,
-            broker,
-        )
-    } else if Type::is(&raw const type_, Type::plain_number())
-        && Type::min(&raw const type_) == Type::max(&raw const type_)
-    {
-        JSGraph::constant_no_hole(jsgraph, Type::min(&raw const type_))
+        jsgraph.constant_no_hole_object_ref(type_.as_heap_constant().ref_().base, broker)
+    } else if type_.is(Type::plain_number()) && type_.min() == type_.max() {
+        jsgraph.constant_no_hole(type_.min())
     } else {
-        ptr::null_mut()
+        Ptr::null()
     };
-    rt::dcheck!(!result.is_null() == Type::is_singleton(&raw const type_));
-    rt::dcheck!(!!result.is_null() || Type::equals(&raw const type_, NodeProperties::get_type(result)));
+    rt::dcheck!(!result.is_null() == type_.is_singleton());
+    rt::dcheck!(!!result.is_null() || type_.equals(NodeProperties::get_type(result)));
     result
 }
 
 impl ConstantFoldingReducer {
     pub unsafe fn construct(
-        this: *mut Self,
-        editor: *mut AdvancedReducerEditor,
-        jsgraph: *mut JSGraph,
-        broker: *mut JSHeapBroker,
+        &self,
+        editor: Ptr<AdvancedReducerEditor>,
+        jsgraph: Ptr<JSGraph>,
+        broker: Ptr<JSHeapBroker>,
     ) {
-        *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = rt::table!(CONSTANT_FOLDING_REDUCER_VTABLE);
-        (*this).jsgraph = jsgraph;
-        (*this).broker = broker;
+        *self.p().cast::<AdvancedReducer>().m() = AdvancedReducer::new(editor);
+        self.m().vptr = Ptr::new(rt::table!(CONSTANT_FOLDING_REDUCER_VTABLE));
+        self.m().jsgraph = jsgraph;
+        self.m().broker = broker;
     }
 
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(&self) { AdvancedReducer::destroy(self); }
 
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
         if !NodeProperties::is_constant(node)
             && NodeProperties::is_typed(node)
-            && Operator::has_property(Node::op(node), OperatorProperty::Eliminatable)
-            && !matches!(Node::opcode(node), IrOpcodeValue::FinishRegion)
-            && !matches!(Node::opcode(node), IrOpcodeValue::TypeGuard)
+            && node.op().has_property(OperatorProperty::Eliminatable)
+            && !matches!(node.opcode(), IrOpcodeValue::FinishRegion)
+            && !matches!(node.opcode(), IrOpcodeValue::TypeGuard)
         {
-            let constant = try_get_constant(Self::jsgraph(this), node, Self::broker(this));
+            let constant = try_get_constant(self.jsgraph(), node, self.broker());
             if !constant.is_null() {
                 rt::dcheck!(NodeProperties::is_typed(constant));
-                rt::dcheck!(Operator::control_output_count(Node::op(node)) == 0);
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    constant,
-                    ptr::null_mut(),
-                    ptr::null_mut(),
-                );
+                rt::dcheck!(node.op().control_output_count() == 0);
+                self.replace_with_value(node, constant, Ptr::null(), Ptr::null());
                 return AdvancedReducer::replace(constant);
             }
         }

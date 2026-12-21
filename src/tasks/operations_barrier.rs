@@ -4,11 +4,9 @@
 //
 // From src/tasks/operations-barrier.cc, src/tasks/operations-barrier.h
 
-use std::ptr;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::memory::Construct_2;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A thread-safe barrier to manage lifetime of muti-threaded operations.
 ///
@@ -26,7 +24,7 @@ use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 ///
 /// OperationsBarrier barrier;
 ///
-/// void TearDown() {
+/// void tear_down() {
 ///   barrier.cancel_and_wait();
 /// }
 ///
@@ -52,89 +50,84 @@ pub struct OperationsBarrier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperationsBarrierToken {
-    pub outer: *mut OperationsBarrier,
+    pub outer: Ptr<OperationsBarrier>,
 }
 
 impl OperationsBarrierToken {
     #[inline]
-    pub unsafe fn new() -> Self { Self { outer: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { outer: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).outer.is_null() {
-            OperationsBarrier::release((*this).outer);
+    pub unsafe fn destroy(&self) {
+        if !self.outer.is_null() {
+            self.outer.release();
         }
     }
 
     #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { !(*this).outer.is_null() }
+    pub unsafe fn to_bool(&self) -> bool { !self.outer.is_null() }
 
     #[inline]
     // DCHECK_NOT_NULL(outer);
-    pub unsafe fn with_outer(outer: *mut OperationsBarrier) -> Self { Self { outer } }
+    pub unsafe fn with_outer(outer: Ptr<OperationsBarrier>) -> Self { Self { outer } }
 }
 
 impl rt::Destroy for OperationsBarrierToken {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OperationsBarrierToken) { OperationsBarrierToken::destroy(this) }
+    unsafe fn destroy(this: *mut OperationsBarrierToken) { OperationsBarrierToken::destroy(&*this) }
 }
 
 impl OperationsBarrier {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Mutex::construct(&raw mut (*this).mutex);
-        ConditionVariable::construct(&raw mut (*this).release_condition);
-        (*this).cancelled = false;
-        (*this).operations_count = 0;
+    pub unsafe fn construct(&self) {
+        self.mutex.construct();
+        self.release_condition.construct();
+        self.m().cancelled = false;
+        self.m().operations_count = 0;
     }
 
     /// Users must call cancel_and_wait() before destroying an instance of this
     /// class.
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::dcheck!((*this).cancelled);
-        ConditionVariable::destroy(&raw mut (*this).release_condition);
-        Mutex::destroy(&raw mut (*this).mutex);
+    pub unsafe fn destroy(&self) {
+        rt::dcheck!(self.cancelled);
+        self.release_condition.destroy();
+        self.mutex.destroy();
     }
-}
 
-rt::forward!(OperationsBarrier as Construct_2<0>: construct(this: *mut Self) = Self::construct);
-rt::forward!(OperationsBarrier as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl OperationsBarrier {
     /// Returns a RAII like object that implicitly converts to true if operations
     /// are allowed i.e. if this call happens-before cancel_and_wait(), otherwise the
     /// object will convert to false. On successful return, this OperationsBarrier
     /// will keep track of the operation until the returned object goes out of
     /// scope.
-    pub unsafe fn try_lock(ret: *mut OperationsBarrierToken, this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if (*this).cancelled {
-            *ret = OperationsBarrierToken::new();
+    pub unsafe fn try_lock(&self, ret: Ptr<OperationsBarrierToken>) {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if self.cancelled {
+            *ret.m() = OperationsBarrierToken::new();
             return;
         }
-        (*this).operations_count = (*this).operations_count.wrapping_add(1);
-        *ret = OperationsBarrierToken::with_outer(this);
+        self.m().operations_count = self.operations_count.wrapping_add(1);
+        *ret.m() = OperationsBarrierToken::with_outer(self.p());
     }
 
     /// Prevents further calls to try_lock() from succeeding and waits for
     /// all the ongoing operations to complete.
     ///
     /// Attention: Can only be called once.
-    pub unsafe fn cancel_and_wait(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        rt::dcheck!(!(*this).cancelled);
-        (*this).cancelled = true;
-        while (*this).operations_count > 0 {
-            ConditionVariable::wait(&raw mut (*this).release_condition, &raw mut (*this).mutex);
+    pub unsafe fn cancel_and_wait(&self) {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        rt::dcheck!(!self.cancelled);
+        self.m().cancelled = true;
+        while self.operations_count > 0 {
+            self.release_condition.wait(self.mutex.p());
         }
     }
 
-    pub unsafe fn release(this: *mut Self) {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        (*this).operations_count = (*this).operations_count.wrapping_sub(1);
-        if (*this).operations_count == 0 && (*this).cancelled {
-            ConditionVariable::notify_one(&raw mut (*this).release_condition);
+    pub unsafe fn release(&self) {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.m().operations_count = self.operations_count.wrapping_sub(1);
+        if self.operations_count == 0 && self.cancelled {
+            self.release_condition.notify_one();
         }
     }
 }

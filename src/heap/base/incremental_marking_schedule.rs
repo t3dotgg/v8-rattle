@@ -4,10 +4,11 @@
 //
 // From src/heap/base/incremental-marking-schedule.cc, src/heap/base/incremental-marking-schedule.h
 
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl, atomic};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::lib::memory::{default_delete, unique_ptr};
-use crate::lib::optional::{OptionalDestructBaseTrue, optional};
+use crate::lib::optional::optional_3;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Incremental marking schedule that assumes a fixed time window for scheduling
 /// incremental marking steps.
@@ -23,13 +24,13 @@ use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 pub struct IncrementalMarkingSchedule {
     pub incremental_marking_start_time: TimeTicks,
     pub mutator_thread_marked_bytes: usize,
-    pub concurrently_marked_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub concurrently_marked_bytes: atomic<usize, __atomic_base<usize>>,
     pub last_estimated_live_bytes: usize,
     pub ephemeron_pairs_flushing_ratio_target: f64,
     pub current_step: StepInfo,
     pub min_marked_bytes_per_step: usize,
     pub predictable_schedule: bool,
-    pub elapsed_time_override: optional<TimeDelta>,
+    pub elapsed_time_override: optional_3<TimeDelta>,
     pub last_concurrently_marked_bytes: usize,
     pub last_concurrently_marked_bytes_update: TimeTicks,
 }
@@ -46,16 +47,14 @@ pub struct StepInfo {
 
 impl StepInfo {
     #[inline]
-    pub unsafe fn marked_bytes(this: *const Self) -> usize {
-        (*this).mutator_marked_bytes.wrapping_add((*this).concurrent_marked_bytes)
-    }
+    pub unsafe fn marked_bytes(&self) -> usize { self.mutator_marked_bytes.wrapping_add(self.concurrent_marked_bytes) }
 
     /// Returns the schedule delta in bytes. Positive and negative delta values
     /// indicate that the marked bytes are ahead and behind the expected
     /// schedule, respectively.
     #[inline]
-    pub unsafe fn scheduled_delta_bytes(this: *const Self) -> isize {
-        Self::marked_bytes(this).wrapping_sub((*this).expected_marked_bytes) as isize
+    pub unsafe fn scheduled_delta_bytes(&self) -> isize {
+        self.marked_bytes().wrapping_sub(self.expected_marked_bytes) as isize
     }
 
     #[inline]
@@ -95,8 +94,8 @@ pub static TIME_DELTA_FOR_PREDICTABLE_SCHEDULE_STATIC: rt::Const<TimeDelta> =
 
 impl IncrementalMarkingSchedule {
     pub unsafe fn create(predictable_schedule: bool) -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, 0, predictable_schedule);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(0, predictable_schedule);
         unique_ptr::with_ptr(p)
     }
 
@@ -104,112 +103,107 @@ impl IncrementalMarkingSchedule {
         min_marked_bytes_per_step: usize,
         predictable_schedule: bool,
     ) -> unique_ptr<Self, default_delete<Self>> {
-        let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p, min_marked_bytes_per_step, predictable_schedule);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct(min_marked_bytes_per_step, predictable_schedule);
         unique_ptr::with_ptr(p)
     }
 
-    pub unsafe fn construct(this: *mut Self, min_marked_bytes_per_step: usize, predictable_schedule: bool) {
-        (*this).incremental_marking_start_time = TimeTicks::new();
-        (*this).mutator_thread_marked_bytes = 0;
-        (*this).concurrently_marked_bytes = atomic::from_value(0);
-        (*this).last_estimated_live_bytes = 0;
-        (*this).ephemeron_pairs_flushing_ratio_target = 0.25;
-        (*this).current_step = StepInfo::new();
-        (*this).min_marked_bytes_per_step = min_marked_bytes_per_step;
-        (*this).predictable_schedule = predictable_schedule;
-        (*this).elapsed_time_override = optional::new();
-        (*this).last_concurrently_marked_bytes = 0;
-        (*this).last_concurrently_marked_bytes_update = TimeTicks::new();
-        if (*this).predictable_schedule {
-            optional::emplace_0_2(
-                &raw mut (*this).elapsed_time_override,
-                TIME_DELTA_FOR_PREDICTABLE_SCHEDULE_STATIC.p(),
-            );
+    pub unsafe fn construct(&self, min_marked_bytes_per_step: usize, predictable_schedule: bool) {
+        self.m().incremental_marking_start_time = TimeTicks::new();
+        self.m().mutator_thread_marked_bytes = 0;
+        self.m().concurrently_marked_bytes = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().last_estimated_live_bytes = 0;
+        self.m().ephemeron_pairs_flushing_ratio_target = 0.25;
+        self.m().current_step = StepInfo::new();
+        self.m().min_marked_bytes_per_step = min_marked_bytes_per_step;
+        self.m().predictable_schedule = predictable_schedule;
+        self.m().elapsed_time_override = optional_3::<TimeDelta>::new();
+        self.m().last_concurrently_marked_bytes = 0;
+        self.m().last_concurrently_marked_bytes_update = TimeTicks::new();
+        if self.predictable_schedule {
+            self.elapsed_time_override
+                .emplace::<Ptr<TimeDelta>, TimeDelta>(TIME_DELTA_FOR_PREDICTABLE_SCHEDULE_STATIC.p());
         }
     }
 
     /// Notifies the schedule that incremental marking has been started. Can be
     /// called multiple times and is a nop after the first notification.
-    pub unsafe fn notify_incremental_marking_start(this: *mut Self) {
-        if !(*this).incremental_marking_start_time.base.is_null() {
+    pub unsafe fn notify_incremental_marking_start(&self) {
+        if !self.incremental_marking_start_time.is_null() {
             return;
         }
-        (*this).incremental_marking_start_time = TimeTicks::now();
+        self.m().incremental_marking_start_time = TimeTicks::now();
     }
 
     /// Notifies the schedule that concurrent marking has been started. Can be
     /// called multiple times and is a nop after the first notification.
-    pub unsafe fn notify_concurrent_marking_start(this: *mut Self) {
-        if !(*this).last_concurrently_marked_bytes_update.base.is_null() {
+    pub unsafe fn notify_concurrent_marking_start(&self) {
+        if !self.last_concurrently_marked_bytes_update.is_null() {
             return;
         }
-        (*this).last_concurrently_marked_bytes_update = TimeTicks::now();
+        self.m().last_concurrently_marked_bytes_update = TimeTicks::now();
     }
 
     /// Adds or removes bytes marked on the mutator thread. Must be called from the
     /// thread owning the schedule. The schedule supports marked bytes being
     /// adjusted downwards, i.e., going backwards in the schedule.
-    pub unsafe fn add_mutator_thread_marked_bytes(this: *mut Self, marked_bytes: usize) {
-        (*this).mutator_thread_marked_bytes = (*this).mutator_thread_marked_bytes.wrapping_add(marked_bytes);
+    pub unsafe fn add_mutator_thread_marked_bytes(&self, marked_bytes: usize) {
+        self.m().mutator_thread_marked_bytes = self.mutator_thread_marked_bytes.wrapping_add(marked_bytes);
     }
 
     /// Adds concurrently marked bytes. May be called from any thread. Not required
     /// to be complete, i.e., it is okay to not report bytes already marked for the
     /// schedule.
-    pub unsafe fn add_concurrently_marked_bytes(this: *mut Self, marked_bytes: usize) {
-        AtomicBaseTrue::fetch_add(&raw mut (*this).concurrently_marked_bytes.base, marked_bytes, MEMORY_ORDER_RELAXED);
+    pub unsafe fn add_concurrently_marked_bytes(&self, marked_bytes: usize) {
+        self.concurrently_marked_bytes.fetch_add(marked_bytes, MEMORY_ORDER_RELAXED);
     }
 
     /// Returns the reported overall marked bytes including those marked by the
     /// mutator and concurrently.
-    pub unsafe fn get_overall_marked_bytes(this: *const Self) -> usize {
-        (*this).mutator_thread_marked_bytes.wrapping_add(Self::get_concurrently_marked_bytes(this))
+    pub unsafe fn get_overall_marked_bytes(&self) -> usize {
+        self.mutator_thread_marked_bytes.wrapping_add(self.get_concurrently_marked_bytes())
     }
 
     /// Returns the reported concurrently marked bytes. Only as accurate as
     /// `add_concurrently_marked_bytes()` is.
-    pub unsafe fn get_concurrently_marked_bytes(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).concurrently_marked_bytes.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
+    pub unsafe fn get_concurrently_marked_bytes(&self) -> usize {
+        self.concurrently_marked_bytes.load(MEMORY_ORDER_RELAXED)
     }
 
-    pub unsafe fn get_elapsed_time_since_marking_start(this: *mut Self) -> TimeDelta {
-        if (*this).elapsed_time_override.base.base.base.base.base.has_value() {
-            let elapsed_time = *optional::deref_mut(&raw mut (*this).elapsed_time_override);
-            if (*this).predictable_schedule {
-                optional::assign_value(&raw mut (*this).elapsed_time_override, TIME_DELTA_FOR_PREDICTABLE_SCHEDULE);
+    pub unsafe fn get_elapsed_time_since_marking_start(&self) -> TimeDelta {
+        if self.elapsed_time_override.base.has_value() {
+            let elapsed_time = *self.elapsed_time_override.deref_mut_2();
+            if self.predictable_schedule {
+                self.elapsed_time_override.assign_value_3(TIME_DELTA_FOR_PREDICTABLE_SCHEDULE);
             } else {
-                OptionalDestructBaseTrue::reset(&raw mut (*this).elapsed_time_override.base.base.base.base.base.base);
+                self.elapsed_time_override.base.reset();
             }
             return elapsed_time;
         }
-        TimeTicks::now().base.sub((*this).incremental_marking_start_time)
+        TimeTicks::now().sub(self.incremental_marking_start_time)
     }
 
     /// Returns the step info for the current step. This function is most useful
     /// after calling `get_next_incremental_step_duration()` to report scheduling
     /// details.
-    pub unsafe fn get_current_step_info(this: *const Self) -> StepInfo { (*this).current_step }
+    pub unsafe fn get_current_step_info(&self) -> StepInfo { self.current_step }
 
     /// Computes the next step duration based on reported marked bytes and the
     /// current `estimated_live_bytes`.
-    pub unsafe fn get_next_incremental_step_duration(this: *mut Self, estimated_live_bytes: usize) -> usize {
-        (*this).last_estimated_live_bytes = estimated_live_bytes;
-        // DCHECK(!incremental_marking_start_time.IsNull());
-        let elapsed_time = Self::get_elapsed_time_since_marking_start(this);
-        let last_marked_bytes = StepInfo::marked_bytes(&raw const (*this).current_step);
-        let actual_marked_bytes = Self::get_overall_marked_bytes(this);
+    pub unsafe fn get_next_incremental_step_duration(&self, estimated_live_bytes: usize) -> usize {
+        self.m().last_estimated_live_bytes = estimated_live_bytes;
+        // DCHECK(!incremental_marking_start_time.is_null());
+        let elapsed_time = self.get_elapsed_time_since_marking_start();
+        let last_marked_bytes = self.current_step.marked_bytes();
+        let actual_marked_bytes = self.get_overall_marked_bytes();
         let expected_marked_bytes: usize = rt::f64_to_usize(rt::math::ceil(
-            estimated_live_bytes as f64 * TimeDelta::in_milliseconds_f(&raw const elapsed_time)
-                / TimeDelta::in_milliseconds_f(ESTIMATED_MARKING_TIME_STATIC.p()),
+            estimated_live_bytes as f64 * elapsed_time.in_milliseconds_f()
+                / ESTIMATED_MARKING_TIME_STATIC.p().in_milliseconds_f(),
         ));
         // Stash away the current data for others to access.
-        (*this).current_step = StepInfo {
-            mutator_marked_bytes: (*this).mutator_thread_marked_bytes,
-            concurrent_marked_bytes: Self::get_concurrently_marked_bytes(this),
+        self.m().current_step = StepInfo {
+            mutator_marked_bytes: self.mutator_thread_marked_bytes,
+            concurrent_marked_bytes: self.get_concurrently_marked_bytes(),
             estimated_live_bytes,
             expected_marked_bytes,
             elapsed_time,
@@ -217,11 +211,11 @@ impl IncrementalMarkingSchedule {
         if actual_marked_bytes >= last_marked_bytes
             && actual_marked_bytes.wrapping_sub(last_marked_bytes) < Self::STEP_SIZE_WHEN_NOT_MAKING_PROGRESS
         {
-            return Self::STEP_SIZE_WHEN_NOT_MAKING_PROGRESS.max((*this).min_marked_bytes_per_step);
+            return Self::STEP_SIZE_WHEN_NOT_MAKING_PROGRESS.max(self.min_marked_bytes_per_step);
         }
         if expected_marked_bytes < actual_marked_bytes {
             // Marking is ahead of schedule, incremental marking should do the minimum.
-            return (*this).min_marked_bytes_per_step;
+            return self.min_marked_bytes_per_step;
         }
         // Assuming marking will take |ESTIMATED_MARKING_TIME|, overall there will
         // be |estimated_live_bytes| live bytes to mark, and that marking speed is
@@ -230,19 +224,19 @@ impl IncrementalMarkingSchedule {
         // denoted as |expected_marked_bytes|.  If |actual_marked_bytes| is less,
         // i.e. marking is behind schedule, incremental marking should help "catch
         // up" by marking (|expected_marked_bytes| - |actual_marked_bytes|).
-        (*this).min_marked_bytes_per_step.max(expected_marked_bytes.wrapping_sub(actual_marked_bytes))
+        self.min_marked_bytes_per_step.max(expected_marked_bytes.wrapping_sub(actual_marked_bytes))
     }
 
     /// Returns whether locally cached ephemerons should be flushed and made
     /// available globally. Will only return true once every
     /// `EPHEMERON_PAIRS_FLUSHING_RATIO_INCREMENTS` percent of overall marked bytes.
-    pub unsafe fn should_flush_ephemeron_pairs(this: *mut Self) -> bool {
-        if (Self::get_overall_marked_bytes(this) as f64)
-            < (*this).ephemeron_pairs_flushing_ratio_target * (*this).last_estimated_live_bytes as f64
+    pub unsafe fn should_flush_ephemeron_pairs(&self) -> bool {
+        if (self.get_overall_marked_bytes() as f64)
+            < self.ephemeron_pairs_flushing_ratio_target * self.last_estimated_live_bytes as f64
         {
             return false;
         }
-        (*this).ephemeron_pairs_flushing_ratio_target += Self::EPHEMERON_PAIRS_FLUSHING_RATIO_INCREMENTS;
+        self.m().ephemeron_pairs_flushing_ratio_target += Self::EPHEMERON_PAIRS_FLUSHING_RATIO_INCREMENTS;
         true
     }
 
@@ -250,24 +244,24 @@ impl IncrementalMarkingSchedule {
     /// `add_concurrently_marked_bytes()`. Note that instead of updating the time on
     /// adding bytes we only update time in
     /// `get_time_since_last_concurrent_marking_update()`.
-    pub unsafe fn get_time_since_last_concurrent_marking_update(this: *mut Self) -> TimeDelta {
-        let current_concurrently_marked_bytes = Self::get_concurrently_marked_bytes(this);
-        if current_concurrently_marked_bytes > (*this).last_concurrently_marked_bytes {
-            (*this).last_concurrently_marked_bytes = current_concurrently_marked_bytes;
-            (*this).last_concurrently_marked_bytes_update = TimeTicks::now();
+    pub unsafe fn get_time_since_last_concurrent_marking_update(&self) -> TimeDelta {
+        let current_concurrently_marked_bytes = self.get_concurrently_marked_bytes();
+        if current_concurrently_marked_bytes > self.last_concurrently_marked_bytes {
+            self.m().last_concurrently_marked_bytes = current_concurrently_marked_bytes;
+            self.m().last_concurrently_marked_bytes_update = TimeTicks::now();
             return TimeDelta::new();
         }
         // In case `notify_concurrent_marking_start()` was not called we just return an
         // empty time delta, providing the same signal as making progress.
-        if (*this).last_concurrently_marked_bytes_update.base.is_null() {
+        if self.last_concurrently_marked_bytes_update.is_null() {
             return TimeDelta::new();
         }
-        TimeTicks::now().base.sub((*this).last_concurrently_marked_bytes_update)
+        TimeTicks::now().sub(self.last_concurrently_marked_bytes_update)
     }
 
     /// Sets the elapsed time for testing purposes. Is reset after calling
     /// `get_next_incremental_step_duration()`.
-    pub unsafe fn set_elapsed_time_for_testing(this: *mut Self, mut elapsed_time: TimeDelta) {
-        optional::emplace(&raw mut (*this).elapsed_time_override, &raw mut elapsed_time);
+    pub unsafe fn set_elapsed_time_for_testing(&self, mut elapsed_time: TimeDelta) {
+        self.elapsed_time_override.emplace::<Ptr<TimeDelta>, _>(elapsed_time.p());
     }
 }

@@ -8,6 +8,7 @@
 // What libv8.so has in another form than src/objects/string_table.rs, or alone.
 
 use super::*;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 /// StringTable, for internalizing strings. The Lookup methods are designed to be
 /// thread-safe, in combination with GC safepoints.
@@ -17,9 +18,9 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringTable {
-    pub data: AtomicPtr<*mut StringTableData, __cxx_atomic_base_impl<*mut StringTableData>>,
+    pub data: AtomicPtr<Ptr<StringTableData>, __cxx_atomic_base_impl<Ptr<StringTableData>>>,
     /// Write mutex is mutable so that readers of concurrently mutated values (e.g.
     /// NumberOfElements) are allowed to lock it while staying const.
     pub write_mutex: Mutex,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }

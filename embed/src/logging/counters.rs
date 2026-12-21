@@ -6,7 +6,7 @@
 // What libv8.so has in another form than src/logging/counters.rs, or alone.
 
 use super::*;
-use crate::lib::atomic::AtomicPtrI32;
+use crate::lib::atomic::{AtomicBaseI32, AtomicPtrI32};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,20 +21,17 @@ impl StatsTable {
     /// recording subsequent histogram samples.
     #[inline]
     pub unsafe fn set_create_histogram_function(
-        this: *mut Self,
+        &self,
         f: Option<unsafe extern "C" fn(*const i8, i32, i32, usize) -> *mut rt::c_void>,
     ) {
-        (*this).create_histogram_function = f;
+        self.m().create_histogram_function = f;
     }
 
     /// Register an application-defined function to add a sample
     /// to a histogram created with create_histogram function.
     #[inline]
-    pub unsafe fn set_add_histogram_sample_function(
-        this: *mut Self,
-        f: Option<unsafe extern "C" fn(*mut rt::c_void, i32)>,
-    ) {
-        (*this).add_histogram_sample_function = f;
+    pub unsafe fn set_add_histogram_sample_function(&self, f: Option<unsafe extern "C" fn(*mut rt::c_void, i32)>) {
+        self.m().add_histogram_sample_function = f;
     }
 }
 
@@ -49,8 +46,8 @@ impl StatsTable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StatsCounter {
-    pub counters: *mut Counters,
-    pub name: *const i8,
+    pub counters: Ptr<Counters>,
+    pub name: Ptr<i8>,
     /// A pointer to an atomic, set atomically in {get_ptr}.
     pub ptr: AtomicPtrI32,
 }
@@ -58,7 +55,21 @@ pub struct StatsCounter {
 impl StatsCounter {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { counters: ptr::null_mut(), name: ptr::null(), ptr: AtomicPtrI32::from_value(ptr::null_mut()) }
+        Self { counters: Ptr::null(), name: Ptr::null(), ptr: AtomicPtrI32::from_value(Ptr::null()) }
+    }
+
+    /// Reset the cached internal pointer.
+    #[inline]
+    pub unsafe fn reset(&self) { AtomicBaseI32::store(&self.ptr, Ptr::null(), MEMORY_ORDER_RELAXED); }
+
+    /// Returns the cached address of this counter location.
+    #[inline]
+    pub unsafe fn get_ptr(&self) -> Ptr<atomic<i32, __atomic_base<i32>>> {
+        let ptr = AtomicBaseI32::load(&self.ptr, MEMORY_ORDER_ACQUIRE);
+        if !ptr.is_null() {
+            return ptr;
+        }
+        self.setup_ptr_from_stats_table()
     }
 }
 
@@ -67,44 +78,20 @@ impl StatsCounter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Histogram {
-    pub name: *const i8,
+    pub name: Ptr<i8>,
     pub min: i32,
     pub max: i32,
     pub num_buckets: i32,
-    pub histogram: AtomicPtr<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>,
-    pub counters: *mut Counters,
+    pub histogram: AtomicPtr<Ptr<rt::c_void>, __cxx_atomic_base_impl<Ptr<rt::c_void>>>,
+    pub counters: Ptr<Counters>,
     pub mutex: Mutex,
 }
 
 impl Histogram {
     #[inline]
-    pub unsafe fn initialize(
-        this: *mut Self,
-        name: *const i8,
-        min: i32,
-        max: i32,
-        num_buckets: i32,
-        counters: *mut Counters,
-    ) {
-        (*this).name = name;
-        (*this).min = min;
-        (*this).max = max;
-        (*this).num_buckets = num_buckets;
-        AtomicPtr::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::assign(
-            &raw mut (*this).histogram,
-            ptr::null_mut(),
-        );
-        (*this).counters = counters;
-    }
-
-    /// Reset the cached internal pointer to nullptr; the histogram will be
-    /// created lazily, the first time it is needed.
-    #[inline]
-    pub unsafe fn reset(this: *mut Self) {
-        AtomicPtr::<*mut rt::c_void, __cxx_atomic_base_impl<*mut rt::c_void>>::assign(
-            &raw mut (*this).histogram,
-            ptr::null_mut(),
-        );
+    pub unsafe fn construct(&self) {
+        self.m().histogram = AtomicPtr::<Ptr<rt::c_void>, __cxx_atomic_base_impl<Ptr<rt::c_void>>>::new();
+        self.mutex.construct();
     }
 }
 
@@ -113,19 +100,28 @@ impl Counters {
     /// to a histogram. Will be used in all subsequent sample additions.
     /// Note: Must be called on the main thread.
     #[inline]
-    pub unsafe fn set_add_histogram_sample_function(
-        this: *mut Self,
-        f: Option<unsafe extern "C" fn(*mut rt::c_void, i32)>,
-    ) {
-        StatsTable::set_add_histogram_sample_function(&raw mut (*this).stats_table, f);
+    pub unsafe fn set_add_histogram_sample_function(&self, f: Option<unsafe extern "C" fn(*mut rt::c_void, i32)>) {
+        self.stats_table.set_add_histogram_sample_function(f);
     }
 }
 
 impl StatsTable {
     /// Register an application-defined function for recording
     /// subsequent counter statistics.
-    pub unsafe fn set_counter_function(this: *mut Self, f: Option<unsafe extern "C" fn(*const i8) -> *mut i32>) {
-        (*this).lookup_function = f;
+    pub unsafe fn set_counter_function(&self, f: Option<unsafe extern "C" fn(*const i8) -> *mut i32>) {
+        self.m().lookup_function = f;
+    }
+}
+
+impl StatsCounter {
+    #[inline(never)]
+    pub unsafe fn setup_ptr_from_stats_table(&self) -> Ptr<atomic<i32, __atomic_base<i32>>> {
+        // {Init} must have been called.
+        let location = self.counters.find_location(self.name);
+        let ptr: Ptr<atomic<i32, __atomic_base<i32>>> =
+            if !location.is_null() { as_atomic_ptr(location) } else { UNUSED_COUNTER_DUMP.p() };
+        AtomicBaseI32::store(&self.ptr, ptr, MEMORY_ORDER_RELEASE);
+        ptr
     }
 }
 
@@ -133,10 +129,10 @@ impl Counters {
     /// Register an application-defined function for recording
     /// subsequent counter statistics. Note: Must be called on the main
     /// thread.
-    pub unsafe fn reset_counter_function(this: *mut Self, f: Option<unsafe extern "C" fn(*const i8) -> *mut i32>) {
-        StatsTable::set_counter_function(&raw mut (*this).stats_table, f);
-        let mut resetter = StatsCounterResetter::new(this);
-        CountersVisitor::start(&raw mut resetter.base);
+    pub unsafe fn reset_counter_function(&self, f: Option<unsafe extern "C" fn(*const i8) -> *mut i32>) {
+        self.stats_table.set_counter_function(f);
+        let resetter = StatsCounterResetter::new(self.p());
+        resetter.start();
     }
 }
 
@@ -145,11 +141,11 @@ impl Counters {
     /// recording subsequent histogram samples. Note: Must be called on
     /// the main thread.
     pub unsafe fn reset_create_histogram_function(
-        this: *mut Self,
+        &self,
         f: Option<unsafe extern "C" fn(*const i8, i32, i32, usize) -> *mut rt::c_void>,
     ) {
-        StatsTable::set_create_histogram_function(&raw mut (*this).stats_table, f);
-        let mut resetter = HistogramResetter::new(this);
-        CountersVisitor::start(&raw mut resetter.base);
+        self.stats_table.set_create_histogram_function(f);
+        let resetter = HistogramResetter::new(self.p());
+        resetter.start();
     }
 }

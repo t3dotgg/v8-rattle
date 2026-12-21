@@ -5,6 +5,9 @@
 // From src/sandbox/cppheap-pointer-tag.h
 
 use crate::include::v8_sandbox::{CppHeapPointerTag, cpp_heap_pointer_tag};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type WrappableCppHeapPointerTag = u16;
 pub mod wrappable_cpp_heap_pointer_tag {

@@ -9,6 +9,9 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_field::TaggedMember;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,16 +20,18 @@ pub struct JSShadowRealm {
     pub native_context: TaggedMember<NativeContext>,
 }
 
+rt::derives!(JSShadowRealm, base: JSObject);
+
 impl JSShadowRealm {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> Tagged<NativeContext> { (*this).native_context.load() }
+    pub unsafe fn native_context(&self) -> Tagged<NativeContext> { self.native_context.load() }
 
     #[inline]
-    pub unsafe fn set_native_context(this: *mut Self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
-        TaggedMember::store(&raw mut (*this).native_context, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_native_context(&self, value: Tagged<NativeContext>, mode: WriteBarrierMode) {
+        self.native_context.store(self.base.base.base.p(), value, mode);
     }
 }

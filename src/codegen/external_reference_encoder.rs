@@ -10,12 +10,13 @@ use crate::src::base::platform::platform::OS;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::execution::isolate::Isolate;
-use crate::src::utils::address_map::{AddressToIndexHashMap, PointerToIndexHashMap};
+use crate::src::utils::address_map::AddressToIndexHashMap;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExternalReferenceEncoder {
-    pub map: *mut AddressToIndexHashMap,
+    pub map: Ptr<AddressToIndexHashMap>,
 }
 
 #[repr(C)]
@@ -53,35 +54,29 @@ impl ExternalReferenceEncoderValue {
 rt::forward!(ExternalReferenceEncoderValue as New: new() -> Self = Self::new);
 
 impl ExternalReferenceEncoder {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        (*this).map = Isolate::external_reference_map(isolate);
-        if !(*this).map.is_null() {
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.m().map = isolate.external_reference_map();
+        if !self.map.is_null() {
             return;
         }
-        let p = rt::operator_new(size_of::<AddressToIndexHashMap>()) as *mut AddressToIndexHashMap;
-        *p = rt::zeroed!(AddressToIndexHashMap);
-        AddressToIndexHashMap::construct(p);
-        (*this).map = p;
-        Isolate::set_external_reference_map(isolate, (*this).map);
+        let p = rt::operator_new(size_of::<AddressToIndexHashMap>()).cast::<AddressToIndexHashMap>();
+        *p.m() = rt::zeroed!(AddressToIndexHashMap);
+        p.construct();
+        self.m().map = p;
+        isolate.set_external_reference_map(self.map);
         // Add V8's external references.
-        let table = Isolate::external_reference_table(isolate);
+        let table = isolate.external_reference_table();
         for i in 0..ExternalReferenceTable::SIZE as u32 {
-            let addr = ExternalReferenceTable::address(table, i);
+            let addr = table.address(i);
             // Ignore duplicate references.
             // This can happen due to ICF. See http://crbug.com/726896.
-            if PointerToIndexHashMap::<usize>::get((*this).map as *const PointerToIndexHashMap<usize>, addr)
-                .is_nothing()
-            {
-                PointerToIndexHashMap::<usize>::set(
-                    (*this).map as *mut PointerToIndexHashMap<usize>,
-                    addr,
-                    ExternalReferenceEncoderValue::encode(i, false),
-                );
+            if self.map.get(addr).is_nothing() {
+                self.map.set(addr, ExternalReferenceEncoderValue::encode(i, false));
             }
             // DCHECK(map->Get(addr).is_just());
         }
         // Add external references provided by the embedder.
-        let api_references = Isolate::api_external_references(isolate);
+        let api_references = isolate.api_external_references();
         if api_references.is_null() {
             return;
         }
@@ -90,58 +85,46 @@ impl ExternalReferenceEncoder {
             let addr = *api_references.offset(i as isize) as usize;
             // Ignore duplicate references.
             // This can happen due to ICF. See http://crbug.com/726896.
-            if PointerToIndexHashMap::<usize>::get((*this).map as *const PointerToIndexHashMap<usize>, addr)
-                .is_nothing()
-            {
-                PointerToIndexHashMap::<usize>::set(
-                    (*this).map as *mut PointerToIndexHashMap<usize>,
-                    addr,
-                    ExternalReferenceEncoderValue::encode(i, true),
-                );
+            if self.map.get(addr).is_nothing() {
+                self.map.set(addr, ExternalReferenceEncoderValue::encode(i, true));
             }
             // DCHECK(map->Get(addr).is_just());
             i = i.wrapping_add(1);
         }
     }
 
-    pub unsafe fn try_encode(this: *const Self, address: usize) -> Maybe<ExternalReferenceEncoderValue> {
-        let maybe_index =
-            PointerToIndexHashMap::<usize>::get((*this).map as *const PointerToIndexHashMap<usize>, address);
+    pub unsafe fn try_encode(&self, address: usize) -> Maybe<ExternalReferenceEncoderValue> {
+        let maybe_index = self.map.get(address);
         if maybe_index.is_nothing() {
-            return nothing();
+            return nothing::<ExternalReferenceEncoderValue>();
         }
-        let result = ExternalReferenceEncoderValue::with_raw(Maybe::from_just(&raw const maybe_index));
+        let result = ExternalReferenceEncoderValue::with_raw(maybe_index.from_just());
         just_copy(result)
     }
 
-    pub unsafe fn encode(this: *const Self, address: usize) -> ExternalReferenceEncoderValue {
-        let maybe_index =
-            PointerToIndexHashMap::<usize>::get((*this).map as *const PointerToIndexHashMap<usize>, address);
+    pub unsafe fn encode(&self, address: usize) -> ExternalReferenceEncoderValue {
+        let maybe_index = self.map.get(address);
         if maybe_index.is_nothing() {
-            let addr = address as *mut rt::c_void;
-            OS::print_error(c"Unknown external reference %p.\n".as_ptr(), rt::va!(addr));
-            OS::print_error(c"%s\n".as_ptr(), rt::va!(ExternalReferenceTable::resolve_symbol(addr)));
+            let addr = Ptr::new(address as *mut rt::c_void);
+            OS::print_error(c"Unknown external reference %p.\n".p(), rt::va!(addr));
+            OS::print_error(c"%s\n".p(), rt::va!(ExternalReferenceTable::resolve_symbol(addr)));
             OS::abort();
         }
-        let result = ExternalReferenceEncoderValue::with_raw(Maybe::from_just(&raw const maybe_index));
+        let result = ExternalReferenceEncoderValue::with_raw(maybe_index.from_just());
         result
     }
 
-    pub unsafe fn name_of_address(this: *const Self, isolate: *mut Isolate, address: usize) -> *const i8 {
-        let mut maybe_index =
-            PointerToIndexHashMap::<usize>::get((*this).map as *const PointerToIndexHashMap<usize>, address);
+    pub unsafe fn name_of_address(&self, isolate: Ptr<Isolate>, address: usize) -> Ptr<i8> {
+        let mut maybe_index = self.map.get(address);
         if maybe_index.is_nothing() {
-            maybe_index = PointerToIndexHashMap::<usize>::get(
-                (*this).map as *const PointerToIndexHashMap<usize>,
-                ExternalReference::unwrap_redirection(address),
-            );
+            maybe_index = self.map.get(ExternalReference::unwrap_redirection(address));
         }
         if maybe_index.is_nothing() {
-            return c"<unknown>".as_ptr();
+            return c"<unknown>".p();
         }
-        let value = ExternalReferenceEncoderValue::with_raw(Maybe::from_just(&raw const maybe_index));
+        let value = ExternalReferenceEncoderValue::with_raw(maybe_index.from_just());
         if value.is_from_api() {
-            return c"<from api>".as_ptr();
+            return c"<from api>".p();
         }
         ExternalReferenceTable::name(value.index())
     }

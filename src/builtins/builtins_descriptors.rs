@@ -6,6 +6,7 @@
 
 use crate::src::codegen::interface_descriptors::JSTrampolineDescriptorParameterIndices;
 use crate::src::common::globals::{kDontAdaptArgumentsSentinel, kJSArgcReceiverSlots};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

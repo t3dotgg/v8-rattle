@@ -10,7 +10,7 @@ use super::*;
 
 impl UnifiedHeapMarkingState {
     #[inline(always)]
-    pub unsafe fn mark_and_push(this: *mut Self, reference: *const TracedReferenceBase) {
+    pub unsafe fn mark_and_push(&self, reference: Ptr<TracedReferenceBase>) {
         // The following code will crash with null pointer derefs when finding a
         // non-empty `TracedReferenceBase` when `CppHeap` is in detached mode.
         let traced_handle_location = BasicTracedReferenceExtractor::get_object_slot_for_marking(reference);
@@ -20,20 +20,20 @@ impl UnifiedHeapMarkingState {
         if traced_handle_location.is_null() {
             return;
         }
-        let object = TracedHandles::mark(traced_handle_location, (*this).mark_mode);
+        let object = TracedHandles::mark(traced_handle_location, self.mark_mode);
         if !is_heap_object(object) {
             // The embedder is not aware of whether numbers are materialized as heap
             // objects are just passed around as Smis.
             return;
         }
         let heap_object = cast::<HeapObject, Object, _, TaggedHeapObject>(object);
-        let worklist_target = MarkingHelper::should_mark_object((*this).heap, heap_object);
+        let worklist_target = MarkingHelper::should_mark_object(self.heap, heap_object);
         if worklist_target.to_bool() {
             MarkingHelper::try_mark_and_push(
-                (*this).heap,
-                (*this).local_marking_worklist,
-                (*this).marking_state,
-                *optional::value(&raw const worklist_target),
+                self.heap,
+                self.local_marking_worklist,
+                self.marking_state,
+                *worklist_target.value(),
                 heap_object,
             );
         }

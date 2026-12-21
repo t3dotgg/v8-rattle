@@ -9,6 +9,10 @@
 //
 // From third_party/icu/source/i18n/unicode/ulistformatter.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UListFormatterField = u32;
 /// The literal text in the result which came from the resources.
 /// @stable ICU 63

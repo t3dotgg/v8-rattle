@@ -8,6 +8,10 @@
 //
 // From third_party/llvm-libc/src/src/__support/sign.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// A type to interact with signed arithmetic types.
 #[repr(C)]
 #[derive(Clone, Copy)]

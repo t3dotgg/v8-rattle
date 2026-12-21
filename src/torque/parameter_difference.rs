@@ -4,11 +4,12 @@
 //
 // From src/torque/parameter-difference.h
 
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::lib::vector::{TypeVector, VectorTypePtr};
 use crate::src::base::logging::unreachable;
 use crate::src::torque::copies::lib::optional::{eq_type, ne};
 use crate::src::torque::types::{Type, is_assignable_from};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,16 +22,16 @@ pub struct ParameterDifference {
 
 impl ParameterDifference {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorTypePtr::destroy_3(&raw mut (*this).difference); }
+    pub unsafe fn destroy(&self) { self.difference.destroy_3(); }
 
     #[inline]
-    pub unsafe fn new(to: *const TypeVector, from: *const TypeVector) -> Self {
+    pub unsafe fn new(to: Ptr<TypeVector>, from: Ptr<TypeVector>) -> Self {
         let mut this = Self { difference: VectorTypePtr::new() };
-        let _part = rt::part(&raw mut this.difference);
+        let _part = rt::part(this.difference.p());
         // DCHECK_EQ(to.size(), from.size());
         let mut i: usize = 0;
-        while i < TypeVector::size(to) {
-            rt::ok!(Self::add_parameter(&raw mut this, *TypeVector::index(to, i), *TypeVector::index(from, i)));
+        while i < to.size() {
+            rt::ok!(this.add_parameter(*to.index(i), *from.index(i)));
             i += 1;
         }
         this
@@ -48,18 +49,15 @@ impl ParameterDifference {
     ///     - It is a strict subtype of the other.
     ///     - It doesn't require an implicit conversion, while the other does.
     #[inline]
-    pub unsafe fn strictly_better_than(this: *const Self, other: *const Self) -> bool {
+    pub unsafe fn strictly_better_than(&self, other: Ptr<Self>) -> bool {
         // DCHECK_EQ(difference.size(), other.difference.size());
         let mut better_parameter_found = false;
         let mut i: usize = 0;
-        while i < VectorTypePtr::size(&raw const (*this).difference) {
-            let mut a = *VectorTypePtr::index(&raw const (*this).difference, i);
-            let mut b = *VectorTypePtr::index(&raw const (*other).difference, i);
-            if !eq_type(&raw const a, &raw const b) {
-                if a.to_bool()
-                    && b.to_bool()
-                    && ne(&raw const a, &raw const b)
-                    && Type::dyn_is_subtype_of(*optional::deref_mut(&raw mut a), *optional::deref_mut(&raw mut b))
+        while i < self.difference.size() {
+            let a = *self.difference.index(i);
+            let b = *other.difference.index(i);
+            if !eq_type(a.p(), b.p()) {
+                if a.to_bool() && b.to_bool() && ne(a.p(), b.p()) && (*a.deref_mut()).dyn_is_subtype_of(*b.deref_mut())
                 {
                     // DCHECK(!(*b)->IsSubtypeOf(*a));
                     better_parameter_found = true;
@@ -75,14 +73,11 @@ impl ParameterDifference {
     }
 
     #[inline]
-    pub unsafe fn add_parameter(this: *mut Self, to: *const Type, from: *const Type) {
-        if Type::dyn_is_subtype_of(from, to) {
-            VectorTypePtr::push_back_move_6(&raw mut (*this).difference, optional::from_value_ref(to));
+    pub unsafe fn add_parameter(&self, to: Ptr<Type>, from: Ptr<Type>) {
+        if from.dyn_is_subtype_of(to) {
+            self.difference.push_back_move_4(optional_2::from_value_2(to));
         } else if rt::ok!(is_assignable_from(to, from)) {
-            VectorTypePtr::push_back_move_6(
-                &raw mut (*this).difference,
-                optional::<*const Type>::from_nullopt_t_nullopt_t(NULLOPT),
-            );
+            self.difference.push_back_move_4(optional_2::<Ptr<Type>>::from_nullopt_t(NULLOPT));
         } else {
             unreachable!();
         }
@@ -91,5 +86,5 @@ impl ParameterDifference {
 
 impl rt::Destroy for ParameterDifference {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParameterDifference) { ParameterDifference::destroy(this) }
+    unsafe fn destroy(this: *mut ParameterDifference) { ParameterDifference::destroy(&*this) }
 }

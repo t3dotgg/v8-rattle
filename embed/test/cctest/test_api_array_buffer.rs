@@ -10,36 +10,36 @@ use crate::include::v8_array_buffer::ArrayBufferAllocatorVtable;
 
 impl RestrictedAllocator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).underlying_allocator.is_null() {
-            ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-                (*this).underlying_allocator,
+    pub unsafe fn destroy(&self) {
+        if !self.underlying_allocator.is_null() {
+            ((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).delete)(
+                self.underlying_allocator.raw(),
             );
         }
-        ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
+        ArrayBufferAllocator::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).allocate)(
-            (*this).underlying_allocator,
+    pub unsafe fn allocate(&self, length: usize) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).allocate)(
+            self.underlying_allocator.raw(),
             length,
-        )
+        ))
     }
 
     #[inline]
-    pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).allocate_uninitialized)(
-            (*this).underlying_allocator,
+    pub unsafe fn allocate_uninitialized(&self, length: usize) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).allocate_uninitialized)(
+            self.underlying_allocator.raw(),
             length,
-        )
+        ))
     }
 
     #[inline]
-    pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).free)(
-            (*this).underlying_allocator,
-            data,
+    pub unsafe fn free(&self, data: Ptr<rt::c_void>, length: usize) {
+        ((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).free)(
+            self.underlying_allocator.raw(),
+            data.raw(),
             length,
         );
     }
@@ -57,38 +57,37 @@ pub struct RestrictedAllocatorVtable {
     pub get_page_allocator: unsafe extern "C" fn(*mut RestrictedAllocator) -> *mut PageAllocator,
 }
 
-unsafe extern "C" fn restricted_allocator_vtable_destroy(p0: *mut RestrictedAllocator) {
-    RestrictedAllocator::destroy(p0)
-}
+unsafe extern "C" fn restricted_allocator_vtable_destroy(p0: *mut RestrictedAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn restricted_allocator_vtable_delete(p0: *mut RestrictedAllocator) {
-    RestrictedAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn restricted_allocator_vtable_allocate(p0: *mut RestrictedAllocator, p1: usize) -> *mut rt::c_void {
-    RestrictedAllocator::allocate(p0, p1)
+    (*p0).allocate(p1).raw()
 }
 
 unsafe extern "C" fn restricted_allocator_vtable_allocate_uninitialized(
     p0: *mut RestrictedAllocator,
     p1: usize,
 ) -> *mut rt::c_void {
-    RestrictedAllocator::allocate_uninitialized(p0, p1)
+    (*p0).allocate_uninitialized(p1).raw()
 }
 
 unsafe extern "C" fn restricted_allocator_vtable_free(p0: *mut RestrictedAllocator, p1: *mut rt::c_void, p2: usize) {
-    RestrictedAllocator::free(p0, p1, p2)
+    (*p0).free(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn restricted_allocator_vtable_max_allocation_size(p0: *const RestrictedAllocator) -> usize {
-    RestrictedAllocator::max_allocation_size(p0)
+    (*p0).max_allocation_size()
 }
 
 unsafe extern "C" fn restricted_allocator_vtable_get_page_allocator(
     p0: *mut RestrictedAllocator,
 ) -> *mut PageAllocator {
-    ArrayBufferAllocator::get_page_allocator(p0 as *mut ArrayBufferAllocator)
+    let p_ = Ptr::new(p0 as *mut ArrayBufferAllocator).get_page_allocator();
+    p_.raw()
 }
 
 pub static RESTRICTED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<RestrictedAllocatorVtable>,)> =
@@ -108,60 +107,46 @@ pub static RESTRICTED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<RestrictedAllocato
 
 impl TotalAllocator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        check!(
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).remaining.base.base,
-                MEMORY_ORDER_SEQ_CST
-            ) == (*this).limit,
-            c"remaining_.load() == limit_"
-        );
-        if !(*this).underlying_allocator.is_null() {
-            ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).delete)(
-                (*this).underlying_allocator,
+    pub unsafe fn destroy(&self) {
+        check!(self.remaining.load(MEMORY_ORDER_SEQ_CST) == self.limit, c"remaining_.load() == limit_");
+        if !self.underlying_allocator.is_null() {
+            ((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).delete)(
+                self.underlying_allocator.raw(),
             );
         }
-        ArrayBufferAllocator::destroy(this as *mut ArrayBufferAllocator);
+        ArrayBufferAllocator::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length
-            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).remaining.base.base,
-                MEMORY_ORDER_SEQ_CST,
-            )
-        {
-            return ptr::null_mut();
+    pub unsafe fn allocate(&self, length: usize) -> Ptr<rt::c_void> {
+        if length > self.remaining.load(MEMORY_ORDER_SEQ_CST) {
+            return Ptr::null();
         }
-        let result: *mut rt::c_void = ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable))
-            .allocate)((*this).underlying_allocator, length);
-        Self::update(this, 0usize.wrapping_sub(length) as isize);
+        let result = Ptr::new(((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).allocate)(
+            self.underlying_allocator.raw(),
+            length,
+        ));
+        self.update(0usize.wrapping_sub(length) as isize);
         result
     }
 
     #[inline]
-    pub unsafe fn allocate_uninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length
-            > __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-                &raw const (*this).remaining.base.base,
-                MEMORY_ORDER_SEQ_CST,
-            )
-        {
-            return ptr::null_mut();
+    pub unsafe fn allocate_uninitialized(&self, length: usize) -> Ptr<rt::c_void> {
+        if length > self.remaining.load(MEMORY_ORDER_SEQ_CST) {
+            return Ptr::null();
         }
-        let result: *mut rt::c_void = ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable))
-            .allocate_uninitialized)((*this).underlying_allocator, length);
-        Self::update(this, 0usize.wrapping_sub(length) as isize);
+        let result = Ptr::new(((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>())
+            .allocate_uninitialized)(self.underlying_allocator.raw(), length));
+        self.update(0usize.wrapping_sub(length) as isize);
         result
     }
 
     #[inline]
-    pub unsafe fn free(this: *mut Self, data: *mut rt::c_void, length: usize) {
-        Self::update(this, length as isize);
-        ((**((*this).underlying_allocator as *const *const ArrayBufferAllocatorVtable)).free)(
-            (*this).underlying_allocator,
-            data,
+    pub unsafe fn free(&self, data: Ptr<rt::c_void>, length: usize) {
+        self.update(length as isize);
+        ((*self.underlying_allocator.cast::<Ptr<ArrayBufferAllocatorVtable>>()).free)(
+            self.underlying_allocator.raw(),
+            data.raw(),
             length,
         );
     }
@@ -179,34 +164,35 @@ pub struct TotalAllocatorVtable {
     pub get_page_allocator: unsafe extern "C" fn(*mut TotalAllocator) -> *mut PageAllocator,
 }
 
-unsafe extern "C" fn total_allocator_vtable_destroy(p0: *mut TotalAllocator) { TotalAllocator::destroy(p0) }
+unsafe extern "C" fn total_allocator_vtable_destroy(p0: *mut TotalAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn total_allocator_vtable_delete(p0: *mut TotalAllocator) {
-    TotalAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn total_allocator_vtable_allocate(p0: *mut TotalAllocator, p1: usize) -> *mut rt::c_void {
-    TotalAllocator::allocate(p0, p1)
+    (*p0).allocate(p1).raw()
 }
 
 unsafe extern "C" fn total_allocator_vtable_allocate_uninitialized(
     p0: *mut TotalAllocator,
     p1: usize,
 ) -> *mut rt::c_void {
-    TotalAllocator::allocate_uninitialized(p0, p1)
+    (*p0).allocate_uninitialized(p1).raw()
 }
 
 unsafe extern "C" fn total_allocator_vtable_free(p0: *mut TotalAllocator, p1: *mut rt::c_void, p2: usize) {
-    TotalAllocator::free(p0, p1, p2)
+    (*p0).free(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn total_allocator_vtable_max_allocation_size(p0: *const TotalAllocator) -> usize {
-    TotalAllocator::max_allocation_size(p0)
+    (*p0).max_allocation_size()
 }
 
 unsafe extern "C" fn total_allocator_vtable_get_page_allocator(p0: *mut TotalAllocator) -> *mut PageAllocator {
-    ArrayBufferAllocator::get_page_allocator(p0 as *mut ArrayBufferAllocator)
+    let p_ = Ptr::new(p0 as *mut ArrayBufferAllocator).get_page_allocator();
+    p_.raw()
 }
 
 pub static TOTAL_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<TotalAllocatorVtable>,)> = rt::Const::new((rt::VTable {
@@ -231,19 +217,19 @@ pub struct TestSkipArrayBufferBackingStoreDuringGCClosure {
 
 impl TestSkipArrayBufferBackingStoreDuringGCClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) { Self::call(ptr::null(), p1, p2, p3); }
+    pub unsafe fn __invoke(p1: Ptr<rt::c_void>, p2: usize, p3: Ptr<rt::c_void>) { rt::zeroed!(Self).call(p1, p2, p3); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut rt::c_void, p1: usize, p2: *mut rt::c_void) {
-        Self::__invoke(p0, p1, p2)
+        Self::__invoke(Ptr::new(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe extern "C" fn(*mut rt::c_void, usize, *mut rt::c_void)> {
+    pub unsafe fn to_fn(&self) -> Option<unsafe extern "C" fn(*mut rt::c_void, usize, *mut rt::c_void)> {
         Some(Self::__invoke_c)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {}
+    pub unsafe fn call(&self, p1: Ptr<rt::c_void>, p2: usize, p3: Ptr<rt::c_void>) {}
 }
 
 #[repr(C)]
@@ -254,19 +240,19 @@ pub struct TestSkipArrayBufferDuringScavengeClosure {
 
 impl TestSkipArrayBufferDuringScavengeClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) { Self::call(ptr::null(), p1, p2, p3); }
+    pub unsafe fn __invoke(p1: Ptr<rt::c_void>, p2: usize, p3: Ptr<rt::c_void>) { rt::zeroed!(Self).call(p1, p2, p3); }
 
     pub unsafe extern "C" fn __invoke_c(p0: *mut rt::c_void, p1: usize, p2: *mut rt::c_void) {
-        Self::__invoke(p0, p1, p2)
+        Self::__invoke(Ptr::new(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe extern "C" fn(*mut rt::c_void, usize, *mut rt::c_void)> {
+    pub unsafe fn to_fn(&self) -> Option<unsafe extern "C" fn(*mut rt::c_void, usize, *mut rt::c_void)> {
         Some(Self::__invoke_c)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut rt::c_void, p2: usize, p3: *mut rt::c_void) {}
+    pub unsafe fn call(&self, p1: Ptr<rt::c_void>, p2: usize, p3: Ptr<rt::c_void>) {}
 }
 
 #[repr(C)]
@@ -293,34 +279,35 @@ pub struct NullptrAllocatorVtable {
     pub get_page_allocator: unsafe extern "C" fn(*mut NullptrAllocator) -> *mut PageAllocator,
 }
 
-unsafe extern "C" fn nullptr_allocator_vtable_destroy(p0: *mut NullptrAllocator) { NullptrAllocator::destroy(p0) }
+unsafe extern "C" fn nullptr_allocator_vtable_destroy(p0: *mut NullptrAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn nullptr_allocator_vtable_delete(p0: *mut NullptrAllocator) {
-    NullptrAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn nullptr_allocator_vtable_allocate(p0: *mut NullptrAllocator, p1: usize) -> *mut rt::c_void {
-    NullptrAllocator::allocate(p0, p1)
+    (*p0).allocate(p1).raw()
 }
 
 unsafe extern "C" fn nullptr_allocator_vtable_allocate_uninitialized(
     p0: *mut NullptrAllocator,
     p1: usize,
 ) -> *mut rt::c_void {
-    NullptrAllocator::allocate_uninitialized(p0, p1)
+    (*p0).allocate_uninitialized(p1).raw()
 }
 
 unsafe extern "C" fn nullptr_allocator_vtable_free(p0: *mut NullptrAllocator, p1: *mut rt::c_void, p2: usize) {
-    NullptrAllocator::free(p0, p1, p2)
+    (*p0).free(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn nullptr_allocator_vtable_max_allocation_size(p0: *const NullptrAllocator) -> usize {
-    ArrayBufferAllocator::max_allocation_size(p0 as *const ArrayBufferAllocator)
+    Ptr::new(p0 as *mut ArrayBufferAllocator).max_allocation_size()
 }
 
 unsafe extern "C" fn nullptr_allocator_vtable_get_page_allocator(p0: *mut NullptrAllocator) -> *mut PageAllocator {
-    ArrayBufferAllocator::get_page_allocator(p0 as *mut ArrayBufferAllocator)
+    let p_ = Ptr::new(p0 as *mut ArrayBufferAllocator).get_page_allocator();
+    p_.raw()
 }
 
 pub static NULLPTR_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<NullptrAllocatorVtable>,)> = rt::Const::new((rt::VTable {
@@ -345,17 +332,15 @@ pub struct TestArrayBufferDetachCallbackNonWrappedClosure {
 
 impl TestArrayBufferDetachCallbackNonWrappedClosure {
     #[inline]
-    pub unsafe fn __invoke(p1: *mut Isolate, p2: Local<ArrayBuffer>) { Self::call(ptr::null(), p1, p2); }
+    pub unsafe fn __invoke(p1: Ptr<Isolate>, p2: Local<ArrayBuffer>) { rt::zeroed!(Self).call(p1, p2); }
 
-    pub unsafe extern "C" fn __invoke_c(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
-
-    #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe extern "C" fn(*mut Isolate, usize)> {
-        Some(Self::__invoke_c)
-    }
+    pub unsafe extern "C" fn __invoke_c(p0: *mut Isolate, p1: u64) { Self::__invoke(Ptr::new(p0), rt::same_bytes(p1)) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: *mut Isolate, p2: Local<ArrayBuffer>) {
+    pub unsafe fn to_fn(&self) -> Option<unsafe extern "C" fn(*mut Isolate, u64)> { Some(Self::__invoke_c) }
+
+    #[inline]
+    pub unsafe fn call(&self, p1: Ptr<Isolate>, p2: Local<ArrayBuffer>) {
         check!(false, c"false");
     }
 }
@@ -374,33 +359,34 @@ pub struct TestArrayBufferDetachCallbackWrappedWrapperVtable {
 unsafe extern "C" fn test_array_buffer_detach_callback_wrapped_wrapper_vtable_destroy(
     p0: *mut TestArrayBufferDetachCallbackWrappedWrapper,
 ) {
-    TestArrayBufferDetachCallbackWrappedWrapper::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn test_array_buffer_detach_callback_wrapped_wrapper_vtable_delete(
     p0: *mut TestArrayBufferDetachCallbackWrappedWrapper,
 ) {
-    TestArrayBufferDetachCallbackWrappedWrapper::destroy(p0);
-    GarbageCollected::<ObjectWrappable>::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    GarbageCollected::<ObjectWrappable>::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn test_array_buffer_detach_callback_wrapped_wrapper_vtable_get_human_readable_name(
     p0: *const TestArrayBufferDetachCallbackWrappedWrapper,
 ) -> *const i8 {
-    ObjectWrappable::get_human_readable_name(p0 as *const ObjectWrappable)
+    Ptr::new(p0 as *mut ObjectWrappable).get_human_readable_name().raw()
 }
 
 unsafe extern "C" fn test_array_buffer_detach_callback_wrapped_wrapper_vtable_get_wrapper_type_info(
     p0: *const TestArrayBufferDetachCallbackWrappedWrapper,
 ) -> *const ObjectWrapperTypeInfo {
-    ObjectWrappable::get_wrapper_type_info(p0 as *const ObjectWrappable)
+    let p_ = Ptr::new(p0 as *mut ObjectWrappable).get_wrapper_type_info();
+    p_.raw()
 }
 
 unsafe extern "C" fn test_array_buffer_detach_callback_wrapped_wrapper_vtable_trace(
     p0: *const TestArrayBufferDetachCallbackWrappedWrapper,
     p1: *mut Visitor,
 ) {
-    TestArrayBufferDetachCallbackWrappedWrapper::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
 pub static TEST_ARRAY_BUFFER_DETACH_CALLBACK_WRAPPED_WRAPPER_VTABLE: rt::Const<(
@@ -425,24 +411,22 @@ pub struct TestArrayBufferDetachCallbackWrappedClosure {
 
 impl TestArrayBufferDetachCallbackWrappedClosure {
     #[inline]
-    pub unsafe fn __invoke(isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
-        Self::call(ptr::null(), isolate, buffer);
+    pub unsafe fn __invoke(isolate: Ptr<Isolate>, buffer: Local<ArrayBuffer>) {
+        rt::zeroed!(Self).call(isolate, buffer);
     }
 
-    pub unsafe extern "C" fn __invoke_c(p0: *mut Isolate, p1: usize) { Self::__invoke(p0, rt::same_bytes(p1)) }
+    pub unsafe extern "C" fn __invoke_c(p0: *mut Isolate, p1: u64) { Self::__invoke(Ptr::new(p0), rt::same_bytes(p1)) }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe extern "C" fn(*mut Isolate, usize)> {
-        Some(Self::__invoke_c)
-    }
+    pub unsafe fn to_fn(&self) -> Option<unsafe extern "C" fn(*mut Isolate, u64)> { Some(Self::__invoke_c) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, isolate: *mut Isolate, buffer: Local<ArrayBuffer>) {
+    pub unsafe fn call(&self, isolate: Ptr<Isolate>, buffer: Local<ArrayBuffer>) {
         let wrapper = Object::unwrap::<
             { cpp_heap_pointer_tag::FIRST_V8_INTERNAL_WRAPPABLE_TAG },
             TestArrayBufferDetachCallbackWrappedWrapper,
-        >(isolate, &Local::<Object>::from_local_array_buffer(buffer));
+        >(isolate, Ptr::to(&mut Local::<Object>::from_local_array_buffer(buffer)));
         check_not_null!(wrapper, c"(wrapper) != nullptr");
-        (*wrapper).detach_count = (*wrapper).detach_count.wrapping_add(1);
+        wrapper.m().detach_count = wrapper.detach_count.wrapping_add(1);
     }
 }

@@ -9,140 +9,86 @@
 //
 // From third_party/libc++/src/include/__tree
 
-use std::ptr;
-use crate::lib::map::MapValueCompareI8CharTraitsCounterString;
-use crate::lib::memory::{__static_fancy_pointer_cast, __static_fancy_pointer_cast_2, allocator, unique_ptr_2};
+use crate::lib::memory::{UniquePtrStringValueTypeString, __construct_at_with_3_args, allocator, allocator_traits};
 use crate::lib::string::string;
 use crate::lib::tree::{
-    TreeCounter, TreeDeleterCounter, TreeNodeCounter, __tree_end_node, __tree_node_base, __tree_node_destructor,
+    TreeCounter, TreeNodeCounter, TreeNodeCounterStat, TreeNodePerFamilyRunReports, TreeNodeStringConst,
+    TreeStringBasicStringString, __tree_iterator, __tree_node_base, __tree_node_destructor,
 };
-use crate::lib::type_traits::false_type;
 use crate::lib::utility::pair;
+use crate::opaque::__value_type;
+use crate::test_::benchmarks::cpp::copies::lib::memory::__construct_at_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::PerFamilyRunReports;
+use crate::third_party::google_benchmark_chrome::src::src::statistics::CounterStat;
+use rt::{Place as _, Ptr, Text as _};
+
+impl TreeNodeStringConst {
+    #[inline]
+    pub unsafe fn construct_string_2(
+        &self,
+        __na: allocator<TreeNodeStringConst>,
+        __args: Ptr<string>,
+        __args_2: Ptr<string>,
+    ) {
+        *self.p().cast::<__tree_node_base>().m() = __tree_node_base::new();
+        allocator_traits::construct_string_ptr_pair_string(__na, self.__get_value(), __args, __args_2);
+    }
+}
+
+rt::leads!(__tree_iterator<__value_type<i32, PerFamilyRunReports>, Ptr<TreeNodePerFamilyRunReports>> => pair<i32, PerFamilyRunReports>, |this| this.arrow());
+
+rt::leads!(__tree_iterator<__value_type<string, CounterStat>, Ptr<TreeNodeCounterStat>> => pair<string, CounterStat>, |this| this.arrow());
+
+rt::leads!(__tree_iterator<__value_type<string, Counter>, Ptr<TreeNodeCounter>> => pair<string, Counter>, |this| this.arrow());
 
 impl TreeCounter {
     #[inline]
-    pub unsafe fn __assign_value(__lhs: *mut pair<string, Counter>, __rhs: *const pair<string, Counter>) {
+    pub unsafe fn __assign_value(__lhs: Ptr<pair<string, Counter>>, __rhs: Ptr<pair<string, Counter>>) {
         // This is technically UB, since the object was constructed as `const`.
         // Clang doesn't optimize on this currently though.
-        string::assign_str_str_2(&raw mut (*__lhs).first, &raw const (*__rhs).first);
-        (*__lhs).second = (*__rhs).second;
+        __lhs.first.assign_str_str_2(__rhs.first.p());
+        __lhs.m().second = __rhs.second;
+    }
+}
+
+impl TreeStringBasicStringString {
+    pub unsafe fn __construct_node_string_3(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<string>,
+    ) -> UniquePtrStringValueTypeString {
+        let na = self.__node_alloc_mut::<allocator<TreeNodeStringConst>>();
+        let mut h = UniquePtrStringValueTypeString::new(
+            allocator_traits::<allocator<TreeNodeStringConst>>::allocate(na, 1),
+            __tree_node_destructor::new(na, false),
+        );
+        let _h = rt::guard(h.p());
+        __construct_at_string(h.deref(), *na, __args, __args_2);
+        h.get_deleter().m().__value_constructed = true;
+        core::mem::forget(_h);
+        h
     }
 
-    /// This copy construction will always produce a correct red-black-tree assuming the incoming tree is correct, since we
-    /// copy the exact structure 1:1. Since this is for copy construction _only_ we know that we get a correct tree. If we
-    /// didn't get a correct tree, the invariants of __tree are broken and we have a much bigger problem than an improperly
-    /// balanced tree.
-    #[inline]
-    pub unsafe fn __construct_from_tree_string_map_value_compare(
-        this: *mut Self,
-        __src: *mut TreeNodeCounter,
-        __construct: impl Fn(
-            *const pair<string, Counter>,
-        ) -> unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>
-        + Copy,
-    ) -> *mut TreeNodeCounter {
-        if __src.is_null() {
-            return ptr::null_mut();
-        }
-        rt::scoped!(unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>, new_node = __construct(TreeNodeCounter::__get_value(__src)));
-        rt::scoped!(unique_ptr_2<TreeNodeCounter, TreeDeleterCounter>, left = <unique_ptr_2<TreeNodeCounter, TreeDeleterCounter>>::with_ptr_move(Self::__construct_from_tree_string_map_value_compare(this, __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__src as *mut __tree_end_node)).__left), __construct), TreeDeleterCounter::new(&raw mut (*this).__begin_node as *mut allocator<TreeNodeCounter>)));
-        let right = Self::__construct_from_tree_string_map_value_compare(
-            this,
-            __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__src as *mut __tree_node_base)).__right),
-            __construct,
+    pub unsafe fn __construct_node_string_basic_string(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<string>,
+    ) -> UniquePtrStringValueTypeString {
+        let na = self.__node_alloc_mut::<allocator<TreeNodeStringConst>>();
+        let mut h = UniquePtrStringValueTypeString::new(
+            allocator_traits::<allocator<TreeNodeStringConst>>::allocate(na, 1),
+            __tree_node_destructor::new(na, false),
         );
-        let new_node_ptr = unique_ptr_2::release(&raw mut new_node);
-        (*(new_node_ptr as *mut __tree_node_base)).__is_black = (*(__src as *mut __tree_node_base)).__is_black;
-        (*(new_node_ptr as *mut __tree_end_node)).__left =
-            __static_fancy_pointer_cast::<_, __tree_node_base>(unique_ptr_2::release(&raw mut left));
-        (*(new_node_ptr as *mut __tree_node_base)).__right = __static_fancy_pointer_cast::<_, __tree_node_base>(right);
-        if !(*(new_node_ptr as *mut __tree_end_node)).__left.is_null() {
-            (*(*(new_node_ptr as *mut __tree_end_node)).__left).__parent =
-                __static_fancy_pointer_cast::<_, __tree_end_node>(new_node_ptr);
-        }
-        if !(*(new_node_ptr as *mut __tree_node_base)).__right.is_null() {
-            (*(*(new_node_ptr as *mut __tree_node_base)).__right).__parent =
-                __static_fancy_pointer_cast::<_, __tree_end_node>(new_node_ptr);
-        }
-        new_node_ptr
-    }
-
-    #[inline]
-    pub unsafe fn __assign_from_tree(
-        this: *mut Self,
-        __dest: *mut TreeNodeCounter,
-        __src: *mut TreeNodeCounter,
-        __assign: impl Fn(*mut pair<string, Counter>, *const pair<string, Counter>) + Copy,
-        __construct_subtree: impl Fn(*mut TreeNodeCounter) -> *mut TreeNodeCounter + Copy,
-    ) -> *mut TreeNodeCounter {
-        if __src.is_null() {
-            Self::destroy_with_nd_value_type_2(this, __dest);
-            return ptr::null_mut();
-        }
-        __assign(TreeNodeCounter::__get_value(__dest), TreeNodeCounter::__get_value(__src));
-        (*(__dest as *mut __tree_node_base)).__is_black = (*(__src as *mut __tree_node_base)).__is_black;
-        // If we already have a left node in the destination tree, reuse it and copy-assign recursively
-        if !(*(__dest as *mut __tree_end_node)).__left.is_null() {
-            (*(__dest as *mut __tree_end_node)).__left =
-                __static_fancy_pointer_cast::<_, __tree_node_base>(Self::__assign_from_tree(
-                    this,
-                    __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__dest as *mut __tree_end_node)).__left),
-                    __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__src as *mut __tree_end_node)).__left),
-                    __assign,
-                    __construct_subtree,
-                ));
-            // Otherwise, we must create new nodes; copy-construct from here on
-        } else if !(*(__src as *mut __tree_end_node)).__left.is_null() {
-            let new_left: *mut TreeNodeCounter = __construct_subtree(
-                __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__src as *mut __tree_end_node)).__left),
-            );
-            (*(__dest as *mut __tree_end_node)).__left = __static_fancy_pointer_cast::<_, __tree_node_base>(new_left);
-            (*(new_left as *mut __tree_node_base)).__parent = __static_fancy_pointer_cast::<_, __tree_end_node>(__dest);
-        }
-        // Identical to the left case above, just for the right nodes
-        if !(*(__dest as *mut __tree_node_base)).__right.is_null() {
-            (*(__dest as *mut __tree_node_base)).__right =
-                __static_fancy_pointer_cast::<_, __tree_node_base>(Self::__assign_from_tree(
-                    this,
-                    __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__dest as *mut __tree_node_base)).__right),
-                    __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__src as *mut __tree_node_base)).__right),
-                    __assign,
-                    __construct_subtree,
-                ));
-        } else if !(*(__src as *mut __tree_node_base)).__right.is_null() {
-            let new_right: *mut TreeNodeCounter = __construct_subtree(
-                __static_fancy_pointer_cast::<_, TreeNodeCounter>((*(__src as *mut __tree_node_base)).__right),
-            );
-            (*(__dest as *mut __tree_node_base)).__right =
-                __static_fancy_pointer_cast::<_, __tree_node_base>(new_right);
-            (*(new_right as *mut __tree_node_base)).__parent =
-                __static_fancy_pointer_cast::<_, __tree_end_node>(__dest);
-        }
-        __dest
-    }
-
-    pub unsafe fn __move_assign_string_value_type(this: *mut Self, __t: *mut Self, p2: false_type) {
-        Self::destroy_with_nd_value_type_2(
-            this,
-            __static_fancy_pointer_cast::<_, TreeNodeCounter>((*Self::__end_node_mut(this)).__left),
+        let _h = rt::guard(h.p());
+        __construct_at_with_3_args::<_, _, _, _, allocator<TreeNodeStringConst>, string, string, _>(
+            h.deref(),
+            *na,
+            __args,
+            __args_2,
         );
-        (*this).__begin_node = (*__t).__begin_node;
-        (*this).__end_node = (*__t).__end_node;
-        Self::__move_assign_alloc(this, __t);
-        (*this).__size = (*__t).__size;
-        MapValueCompareI8CharTraitsCounterString::assign_move(
-            &raw mut (*this).__begin_node as *mut MapValueCompareI8CharTraitsCounterString,
-            &raw mut (*__t).__begin_node as *mut MapValueCompareI8CharTraitsCounterString,
-        );
-        if (*this).__size == 0 {
-            (*this).__begin_node = Self::__end_node_mut(this);
-        } else {
-            (*(*Self::__end_node_mut(this)).__left).__parent =
-                __static_fancy_pointer_cast_2(Self::__end_node_mut(this));
-            (*__t).__begin_node = Self::__end_node_mut(__t);
-            (*Self::__end_node_mut(__t)).__left = ptr::null_mut();
-            (*__t).__size = 0;
-        }
+        h.get_deleter().m().__value_constructed = true;
+        core::mem::forget(_h);
+        h
     }
 }

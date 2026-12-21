@@ -1,6 +1,9 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/I128Nanoseconds.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/I128Nanoseconds.hpp
 
 use crate::imports::temporal_rs_i128_nanoseconds_is_valid;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

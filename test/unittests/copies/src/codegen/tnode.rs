@@ -6,5 +6,6 @@
 
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::codegen::tnode::MACHINE_REPRESENTATION_OF_VALUE_2;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const PHI_MACHINE_REPRESENTATION_OF: MachineRepresentation = MACHINE_REPRESENTATION_OF_VALUE_2;

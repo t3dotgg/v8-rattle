@@ -4,9 +4,9 @@
 //
 // From include/cppgc/tagged-member.h
 
-use std::ptr;
 use crate::include::cppgc::member::BasicMemberGCed;
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCed, TestTag1, TestTag2};
+use rt::{Place as _, Ptr, Text as _};
 
 /// The class allows to store a Member along with a single bit tag. It uses
 /// distinct tag types, Tag1 and Tag2, to represent the two states of the tag.
@@ -29,60 +29,60 @@ impl TaggedUncompressedMember {
     pub const TAG_BIT: usize = 1;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: TestTag1, ptr: *mut GCed) {
-        BasicMemberGCed::construct(&raw mut (*this).ptr, ptr);
+    pub unsafe fn construct(&self, p1: TestTag1, ptr: Ptr<GCed>) { self.ptr.construct(ptr); }
+
+    #[inline]
+    pub unsafe fn construct_test_tag2(&self, p1: TestTag2, ptr: Ptr<GCed>) {
+        self.ptr.construct(Ptr::new((ptr.raw() as usize | Self::TAG_BIT) as *mut GCed));
     }
 
     #[inline]
-    pub unsafe fn construct_test_tag2(this: *mut Self, p1: TestTag2, ptr: *mut GCed) {
-        BasicMemberGCed::construct(&raw mut (*this).ptr, (ptr as usize | Self::TAG_BIT) as *mut GCed);
-    }
-
-    #[inline]
-    pub unsafe fn get_as_test_tag1(this: *const Self) -> *mut GCed {
-        let raw = BasicMemberGCed::get(&raw const (*this).ptr);
+    pub unsafe fn get_as_test_tag1(&self) -> Ptr<GCed> {
+        let raw = self.ptr.get();
         raw
     }
 
     #[inline]
-    pub unsafe fn get_as_test_tag2(this: *const Self) -> *mut GCed { Self::get_untagged(this) }
+    pub unsafe fn get_as_test_tag2(&self) -> Ptr<GCed> { self.get_untagged() }
 
     #[inline]
-    pub unsafe fn try_get_as_test_tag1(this: *const Self) -> *mut GCed {
-        let raw = BasicMemberGCed::get(&raw const (*this).ptr);
-        if (raw as usize & Self::TAG_BIT) != 0 { ptr::null_mut() } else { raw }
+    pub unsafe fn try_get_as_test_tag1(&self) -> Ptr<GCed> {
+        let raw = self.ptr.get();
+        if (raw.raw() as usize & Self::TAG_BIT) != 0 { Ptr::null() } else { raw }
     }
 
     #[inline]
-    pub unsafe fn try_get_as_test_tag2(this: *const Self) -> *mut GCed {
-        let raw = BasicMemberGCed::get(&raw const (*this).ptr);
-        if (raw as usize & Self::TAG_BIT) != 0 { (raw as usize & !Self::TAG_BIT) as *mut GCed } else { ptr::null_mut() }
+    pub unsafe fn try_get_as_test_tag2(&self) -> Ptr<GCed> {
+        let raw = self.ptr.get();
+        if (raw.raw() as usize & Self::TAG_BIT) != 0 {
+            Ptr::new((raw.raw() as usize & !Self::TAG_BIT) as *mut GCed)
+        } else {
+            Ptr::null()
+        }
     }
 
     #[inline]
-    pub unsafe fn get_untagged(this: *const Self) -> *mut GCed {
-        (BasicMemberGCed::get(&raw const (*this).ptr) as usize & !Self::TAG_BIT) as *mut GCed
+    pub unsafe fn get_untagged(&self) -> Ptr<GCed> {
+        Ptr::new((self.ptr.get().raw() as usize & !Self::TAG_BIT) as *mut GCed)
     }
 
     #[inline]
-    pub unsafe fn set_as_test_tag1(this: *mut Self, pointee: *mut GCed) {
-        BasicMemberGCed::assign_ptr(&raw mut (*this).ptr, pointee);
+    pub unsafe fn set_as_test_tag1(&self, pointee: Ptr<GCed>) { self.ptr.assign_ptr(pointee); }
+
+    #[inline]
+    pub unsafe fn set_as_test_tag2(&self, pointee: Ptr<GCed>) {
+        self.ptr.assign_ptr(Ptr::new((pointee.raw() as usize | Self::TAG_BIT) as *mut GCed));
     }
 
     #[inline]
-    pub unsafe fn set_as_test_tag2(this: *mut Self, pointee: *mut GCed) {
-        BasicMemberGCed::assign_ptr(&raw mut (*this).ptr, (pointee as usize | Self::TAG_BIT) as *mut GCed);
-    }
-
-    #[inline]
-    pub unsafe fn is_test_tag1(this: *const Self) -> bool {
-        let tag_set = (BasicMemberGCed::get(&raw const (*this).ptr) as usize & Self::TAG_BIT) != 0;
+    pub unsafe fn is_test_tag1(&self) -> bool {
+        let tag_set = (self.ptr.get().raw() as usize & Self::TAG_BIT) != 0;
         !tag_set
     }
 
     #[inline]
-    pub unsafe fn is_test_tag2(this: *const Self) -> bool {
-        let tag_set = (BasicMemberGCed::get(&raw const (*this).ptr) as usize & Self::TAG_BIT) != 0;
+    pub unsafe fn is_test_tag2(&self) -> bool {
+        let tag_set = (self.ptr.get().raw() as usize & Self::TAG_BIT) != 0;
         tag_set
     }
 }

@@ -65,9 +65,9 @@ pub struct ThreadLocalTop {
     /// This field is not guaranteed to hold an address that can be
     /// used for comparison with addresses into the JS stack. If such
     /// an address is needed, use try_catch_handler_address.
-    pub try_catch_handler: *mut TryCatch,
+    pub try_catch_handler: Ptr<TryCatch>,
     /// These two fields are updated rarely (on every thread restore).
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub thread_id: AtomicThreadId,
     /// TODO(all): Combine into a bitfield.
     pub num_frames_above_pending_handler: usize,
@@ -80,17 +80,17 @@ pub struct ThreadLocalTop {
     /// Try-blocks are chained through the stack.
     pub handler: usize,
     /// Simulator field is always present to get predictable layout.
-    pub simulator: *mut Simulator,
+    pub simulator: Ptr<Simulator>,
     /// The stack pointer of the bottom JS entry frame.
     pub js_entry_sp: usize,
     /// The external callback we're currently in.
-    pub external_callback_scope: *mut ExternalCallbackScope,
+    pub external_callback_scope: Ptr<ExternalCallbackScope>,
     pub current_vm_state: StateTag,
-    pub current_embedder_state: *mut EmbedderState,
+    pub current_embedder_state: Ptr<EmbedderState>,
     /// The top entry of the v8::Context::BackupIncumbentScope stack.
-    pub top_backup_incumbent_scope: *const BackupIncumbentScope,
+    pub top_backup_incumbent_scope: Ptr<BackupIncumbentScope>,
     /// Call back function to report unsafe JS accesses.
-    pub failed_access_check_callback: Option<unsafe extern "C" fn(usize, u32, usize)>,
+    pub failed_access_check_callback: Option<unsafe extern "C" fn(u64, u32, u64)>,
     /// On switching from the central stack these fields are set
     /// to the central stack's SP and stack limit accordingly,
     /// to use for switching from secondary stacks.

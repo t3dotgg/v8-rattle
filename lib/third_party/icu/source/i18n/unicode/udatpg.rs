@@ -18,6 +18,10 @@
 //
 // From third_party/icu/source/i18n/unicode/udatpg.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UDateTimePatternField = u32;
 /// @stable ICU 3.8
 pub const UDATPG_ERA_FIELD: UDateTimePatternField = 0;

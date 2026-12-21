@@ -5,5 +5,6 @@
 // From include/cppgc/internal/gc-info.h
 
 use crate::include::cppgc::internal::gc_info::{GCInfo, GC_INFO_MANAGED_GLOBAL_WRAPPABLE};
+use rt::{Place as _, Ptr, Text as _};
 
 pub static GC_INFO: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 196);

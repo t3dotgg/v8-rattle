@@ -258,18 +258,25 @@ fn find_image() {
     }
 }
 
+/// Where an address is in the file of our program or library, if it is in there.
+#[inline]
+pub fn place_in_image(address: usize) -> Option<usize> {
+    let mut size = IMAGE.size.load(Ordering::Acquire);
+    if size == 0 {
+        find_image();
+        size = IMAGE.size.load(Ordering::Acquire);
+    }
+    let place = address.wrapping_sub(IMAGE.start.load(Ordering::Relaxed));
+    (place < size).then_some(place)
+}
+
 /// Whether an address is that of a plain function pointer: it lies in our data. A stub's, a function's of C and one of machine code are addresses of code.
 #[inline]
 pub(crate) fn is_plain(address: usize) -> bool {
     if !cfg!(feature = "rattle") || INTERPRETED {
         return true;
     }
-    let mut size = IMAGE.size.load(Ordering::Acquire);
-    if size == 0 {
-        find_image();
-        size = IMAGE.size.load(Ordering::Acquire);
-    }
-    address.wrapping_sub(IMAGE.start.load(Ordering::Relaxed)) < size && address.wrapping_sub(IMAGE.code.load(Ordering::Relaxed)) >= IMAGE.code_size.load(Ordering::Relaxed)
+    place_in_image(address).is_some() && address.wrapping_sub(IMAGE.code.load(Ordering::Relaxed)) >= IMAGE.code_size.load(Ordering::Relaxed)
 }
 
 /// The address that a plain function pointer has for a function with this address.

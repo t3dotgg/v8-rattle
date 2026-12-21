@@ -14,7 +14,7 @@ pub struct GarbageCollectedMixinVtable {
 }
 
 unsafe extern "C" fn garbage_collected_mixin_vtable_trace(p0: *const GarbageCollectedMixin, p1: *mut Visitor) {
-    GarbageCollectedMixin::trace(p0, p1)
+    (*p0).trace(Ptr::new(p1))
 }
 
 pub static GARBAGE_COLLECTED_MIXIN_VTABLE: rt::Const<(rt::VTable<GarbageCollectedMixinVtable>,)> =

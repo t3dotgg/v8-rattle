@@ -11,10 +11,9 @@
 
 use crate::src::d8::d8::WorkerTerminateAndWaitClosure;
 use crate::src::heap::local_heap::ExecuteMainThreadWhileParkedClosure;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn __invoke(__args: *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>) {
-    ExecuteMainThreadWhileParkedClosure::<WorkerTerminateAndWaitClosure>::call_worker_terminate_and_wait_closure(
-        __args,
-    );
+pub unsafe fn __invoke(__args: Ptr<ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>>) {
+    __args.call_worker_terminate_and_wait_closure();
 }

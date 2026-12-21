@@ -18,26 +18,24 @@ use crate::imports::{
     c_unescape, construct_with_file_and_failure_msg, shl, shl_string_view, str_cat, str_cat_with_alpha_num,
     str_cat_with_alpha_num_and_alpha_num,
 };
-use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+use crate::lib::absl::log::internal::log_message::LogMessageFatal;
 use crate::lib::absl::log::internal::voidify::Voidify;
-use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, SplitIterator, Splitter, ne};
+use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, ne};
 use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::strings::str_split::str_split;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::filesystem::{
-    begin_recursive_directory_iterator, directory_entry, directory_options_, end_recursive_directory_iterator,
-    is_directory_path, ne_recursive_directory_iterator, path, recursive_directory_iterator,
+    begin_recursive_directory_iterator, directory_options_, end_recursive_directory_iterator, is_directory_path,
+    ne_recursive_directory_iterator, path, recursive_directory_iterator,
 };
 use crate::lib::fstream::ifstream;
-use crate::lib::functional::function_3;
+use crate::lib::functional::function_2;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::allocator;
 use crate::lib::ostream::ostream;
 use crate::lib::sstream::stringstream;
-use crate::lib::streambuf::streambuf;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::CallWithSeed;
 use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::tuple::TupleStringBasicStringI8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
@@ -46,8 +44,9 @@ use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::Runtime;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<string>, entry: string_view) {
+pub unsafe fn parse_dictionary_entry(ret: Ptr<StatusOr<string>>, entry: string_view) {
     // We can't use absl::c_unescape directly on the string, because it assumes hex
     // codes can have more than 2 digits, which is not the case here. "\x41BC" is
     // a valid entry that should be unescaped to "ABC", but absl::c_unescape will
@@ -59,131 +58,96 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<string>, entry: string_v
     while (i as usize) < entry.size() {
         if *entry.index(i as usize) != 92 {
             // Handle unescaped character
-            string::push_back(&raw mut parsed_entry, *entry.index(i as usize));
+            parsed_entry.push_back(*entry.index(i as usize));
             i = i.wrapping_add(1);
         } else if (i.wrapping_add(1) as usize) < entry.size()
             && (*entry.index(i.wrapping_add(1) as usize) == 92
                 || *entry.index(i.wrapping_add(1) as usize) as u8 == b'"')
         {
             // Handle \\ and \"
-            string::push_back(&raw mut parsed_entry, *entry.index(i.wrapping_add(1) as usize));
+            parsed_entry.push_back(*entry.index(i.wrapping_add(1) as usize));
             i = i.wrapping_add(2);
         } else if (i.wrapping_add(3) as usize) < entry.size() && *entry.index(i.wrapping_add(1) as usize) as u8 == b'x'
         {
             // Handle \xHH escape sequence
             rt::scoped!(string, unescaped_hex = string::new());
             rt::scoped!(string, error = string::new());
-            if !c_unescape(entry.substr_i8(i as usize, 4), &raw mut unescaped_hex, &raw mut error) {
+            if !c_unescape(rt::same_bytes(entry.substr_i8(i as usize, 4)), unescaped_hex.p().raw(), error.p().raw()) {
                 {
-                    let mut t = rt::room!(AlphaNum);
-                    let mut t_3 = rt::room!(AlphaNum);
-                    let mut t_4 = rt::room!(AlphaNum);
-                    let mut t_5 = rt::room!(AlphaNum);
+                    let mut t = AlphaNum::new(c"Could not unescape ".p());
+                    let mut t_3 = AlphaNum::from_string_view(entry.substr_i8(i as usize, 4));
+                    let mut t_4 = AlphaNum::new(c": ".p());
+                    let mut t_5 = AlphaNum::from_string(error.p());
                     rt::temp!(t_2, string);
-                    rt::temp!(t_6, Status);
-                    invalid_argument_error(
-                        t_6.p(),
-                        {
-                            str_cat_with_alpha_num_and_alpha_num(
-                                t_2.p(),
-                                {
-                                    t = AlphaNum::new(c"Could not unescape ".as_ptr());
-                                    &raw const t
-                                },
-                                {
-                                    t_3 = AlphaNum::from_string_view(entry.substr_i8(i as usize, 4));
-                                    &raw const t_3
-                                },
-                                {
-                                    t_4 = AlphaNum::new(c": ".as_ptr());
-                                    &raw const t_4
-                                },
-                                {
-                                    t_5 = AlphaNum::from_string(&raw const error);
-                                    &raw const t_5
-                                },
-                            );
-                            t_2.live()
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            62,
-                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                        ),
+                    str_cat_with_alpha_num_and_alpha_num(
+                        t_2.p().raw(),
+                        t.p().raw(),
+                        t_3.p().raw(),
+                        t_4.p().raw(),
+                        t_5.p().raw(),
                     );
-                    StatusOr::construct_from_status(ret, t_6.live());
+                    rt::object!(
+                        Status,
+                        t_6 = invalid_argument_error(
+                            t_2.live(),
+                            SourceLocation::current(
+                                rt::zeroed!(PrivateTag),
+                                62,
+                                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".p()
+                            )
+                        )
+                    );
+                    ret.construct_from_status(t_6);
                 }
                 return;
             }
-            if string::size(&raw const unescaped_hex) != 1 {
+            if unescaped_hex.size() != 1 {
                 {
-                    let mut t = rt::room!(AlphaNum);
-                    let mut t_2 = rt::room!(AlphaNum);
+                    let mut t = AlphaNum::new(c"Could not unescape ".p());
+                    let mut t_2 = AlphaNum::from_string_view(entry.substr_i8(i as usize, 4));
                     rt::temp!(t_3, string);
-                    rt::temp!(t_4, Status);
-                    invalid_argument_error(
-                        t_4.p(),
-                        {
-                            str_cat(
-                                t_3.p(),
-                                {
-                                    t = AlphaNum::new(c"Could not unescape ".as_ptr());
-                                    &raw const t
-                                },
-                                {
-                                    t_2 = AlphaNum::from_string_view(entry.substr_i8(i as usize, 4));
-                                    &raw const t_2
-                                },
-                            );
-                            t_3.live()
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            66,
-                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                        ),
+                    str_cat(t_3.p().raw(), t.p().raw(), t_2.p().raw());
+                    rt::object!(
+                        Status,
+                        t_4 = invalid_argument_error(
+                            t_3.live(),
+                            SourceLocation::current(
+                                rt::zeroed!(PrivateTag),
+                                66,
+                                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".p()
+                            )
+                        )
                     );
-                    StatusOr::construct_from_status(ret, t_4.live());
+                    ret.construct_from_status(t_4);
                 }
                 return;
             }
-            string::append(&raw mut parsed_entry, &raw const unescaped_hex);
+            parsed_entry.append(unescaped_hex.p());
             i = i.wrapping_add(4);
         } else {
             // No other escape sequences are allowed.
             {
-                let mut t = rt::room!(AlphaNum);
-                let mut t_2 = rt::room!(AlphaNum);
+                let mut t = AlphaNum::new(c"Invalid escape sequence in dictionary entry: ".p());
+                let mut t_2 = AlphaNum::from_string_view(entry.substr_i8(i as usize, 2));
                 rt::temp!(t_3, string);
-                rt::temp!(t_4, Status);
-                invalid_argument_error(
-                    t_4.p(),
-                    {
-                        str_cat(
-                            t_3.p(),
-                            {
-                                t = AlphaNum::new(c"Invalid escape sequence in dictionary entry: ".as_ptr());
-                                &raw const t
-                            },
-                            {
-                                t_2 = AlphaNum::from_string_view(entry.substr_i8(i as usize, 2));
-                                &raw const t_2
-                            },
-                        );
-                        t_3.live()
-                    },
-                    SourceLocation::current(
-                        rt::zeroed!(PrivateTag),
-                        72,
-                        c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                    ),
+                str_cat(t_3.p().raw(), t.p().raw(), t_2.p().raw());
+                rt::object!(
+                    Status,
+                    t_4 = invalid_argument_error(
+                        t_3.live(),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            72,
+                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".p()
+                        )
+                    )
                 );
-                StatusOr::construct_from_status(ret, t_4.live());
+                ret.construct_from_status(t_4);
             }
             return;
         }
     }
-    StatusOr::construct_from_value(ret, &raw mut parsed_entry);
+    ret.construct_from_value(parsed_entry.p());
 }
 
 /// Reads files from the directory `dir` recursively. Returns the content strings
@@ -197,28 +161,17 @@ pub unsafe fn parse_dictionary_entry(ret: *mut StatusOr<string>, entry: string_v
 ///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
 ///     .WithSeeds(read_files_from_directory(kCorpusPath));
 pub unsafe fn read_files_from_directory(
-    ret: *mut vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+    ret: Ptr<vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>>,
     dir: string_view,
 ) {
-    {
-        rt::temp!(t, function_3<*mut string_view>);
-        <function_3<*mut string_view>>::construct_2(t.p(), ReadFilesFromDirectoryClosure { _empty: 0 });
-        read_files_from_directory_with_filter(ret, dir, t.live());
-    }
+    read_files_from_directory_with_filter(
+        ret,
+        dir,
+        Ptr::to(
+            &mut rt::scoped::<function_2<*mut string_view>>(rt::function!(|_: *mut string_view| -> bool { true })).0,
+        ),
+    );
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ReadFilesFromDirectoryClosure {
-    pub _empty: u8,
-}
-
-impl ReadFilesFromDirectoryClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, p1: string_view) -> bool { true }
-}
-
-rt::forward!(ReadFilesFromDirectoryClosure as CallWithSeed<string_view, bool, 0, 0>: call(this: *const Self, p1: string_view) -> bool = Self::call);
 
 /// Reads files from the directory `dir` recursively, if the file name matches
 /// the `filter` function. Returns the content strings as a vector usable by
@@ -234,103 +187,84 @@ rt::forward!(ReadFilesFromDirectoryClosure as CallWithSeed<string_view, bool, 0,
 ///        kCorpusPath,
 ///        [](std::string_view name) { return absl::ends_with(name, ".xml"; });
 pub unsafe fn read_files_from_directory_with_filter(
-    ret: *mut vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>,
+    ret: Ptr<vector<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>>,
     dir: string_view,
-    filter: *mut function_3<*mut string_view>,
+    filter: Ptr<function_2<*mut string_view>>,
 ) {
-    *ret = vector::new();
+    *ret.m() = vector::new();
     let _out = rt::guard(ret);
     rt::object!(path, fs_dir = path::construct::<string_view, string_view>(dir));
     {
-        {
+        if !is_directory_path(fs_dir) {
             rt::temp!(t, LogMessageFatal);
-            rt::temp!(t_2, string);
-            if !is_directory_path(fs_dir) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                    89,
-                    c"std::filesystem::is_directory(fs_dir)".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(shl(
-                    LogMessage::shl_i8(
-                        LogMessage::shl_i8(
-                            LogMessage::internal_stream(t.live() as *mut LogMessage),
-                            rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                        ),
-                        rt::literal(b"Not a directory: \0"),
-                    ),
-                    {
-                        path::string(t_2.p(), fs_dir);
-                        t_2.live()
-                    },
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
+                89,
+                c"std::filesystem::is_directory(fs_dir)".as_ptr(),
+            );
+            let a = t
+                .live()
+                .internal_stream()
+                .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+                .shl_i8::<18>(Ptr::new(rt::literal(b"Not a directory: \0")))
+                .raw();
+            rt::object!(string, t_2 = fs_dir.string());
+            rt::zeroed!(Voidify).and(Ptr::new(shl(a, t_2.raw())));
         }
     }
     {
         let mut range = rt::room!(recursive_directory_iterator);
-        recursive_directory_iterator::construct(&raw mut range, fs_dir, directory_options_::NONE);
-        let _range = rt::guard(&raw mut range);
+        range.construct(fs_dir, directory_options_::NONE);
+        let _range = rt::guard(range.p());
         rt::scoped!(
             recursive_directory_iterator,
-            begin = begin_recursive_directory_iterator(recursive_directory_iterator::new_copy(&raw const range))
+            begin = begin_recursive_directory_iterator(recursive_directory_iterator::new_copy(range.p()))
         );
         rt::scoped!(
             recursive_directory_iterator,
-            end = end_recursive_directory_iterator(recursive_directory_iterator::new_copy(&raw const range))
+            end = end_recursive_directory_iterator(recursive_directory_iterator::new_copy(range.p()))
         );
-        while ne_recursive_directory_iterator(&raw const begin, &raw const end) {
+        while ne_recursive_directory_iterator(begin.p(), end.p()) {
             'next: {
-                let entry = recursive_directory_iterator::deref(&raw const begin);
-                if is_directory_path(directory_entry::to_path(entry)) {
+                let entry = begin.deref();
+                if is_directory_path(entry.to_path()) {
                     break 'next;
                 }
                 if {
-                    rt::temp!(t, string);
-                    path::string(t.p(), directory_entry::path(entry));
-                    !function_3::call_2(filter, string::to_basic_string_view(t.live()))
+                    rt::object!(string, t = entry.path().string());
+                    !filter.call(t.to_basic_string_view())
                 } {
                     break 'next;
                 }
-                rt::object!(stream = ifstream::construct(directory_entry::path(entry), ios_base::IN));
-                {
+                rt::object!(stream = ifstream::construct(entry.path(), ios_base::IN));
+                if !rt::virtual_base::<ifstream, ios>(stream, -3).good() {
                     rt::temp!(t, LogMessageFatal);
-                    rt::temp!(t_2, string);
-                    if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
-                        construct_with_file_and_failure_msg(
-                            t.p(),
-                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                            97,
-                            c"stream.good()".as_ptr(),
-                        );
-                        rt::zeroed!(Voidify).and(shl(
-                            LogMessage::shl_i8(
-                                LogMessage::shl_i8(
-                                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                                    rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                                ),
-                                rt::literal(b"Cannot read input file: \0"),
-                            ),
-                            {
-                                path::string(t_2.p(), directory_entry::path(entry));
-                                t_2.live()
-                            },
-                        ));
-                    }
+                    construct_with_file_and_failure_msg(
+                        t.p().raw(),
+                        c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
+                        97,
+                        c"stream.good()".as_ptr(),
+                    );
+                    let a = t
+                        .live()
+                        .internal_stream()
+                        .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+                        .shl_i8::<25>(Ptr::new(rt::literal(b"Cannot read input file: \0")))
+                        .raw();
+                    rt::object!(string, t_2 = entry.path().string());
+                    rt::zeroed!(Voidify).and(Ptr::new(shl(a, t_2.raw())));
                 }
                 rt::object!(buffer = stringstream::construct());
-                ostream::shl_streambuf(
-                    (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    ifstream::rdbuf(stream) as *mut streambuf,
-                );
-                {
-                    rt::temp!(t, string);
-                    stringstream::str_move(t.p(), buffer);
-                    vector::<TupleStringBasicStringI8, allocator<TupleStringBasicStringI8>>::emplace_back_string_basic_string_string_tuple(ret, t.live());
-                }
+                buffer
+                    .cast::<u8>()
+                    .add(offset_of!(stringstream, vptr_16))
+                    .cast::<ostream>()
+                    .shl_streambuf(stream.rdbuf().cast());
+                rt::object!(string, t = buffer.str_move());
+                ret.emplace_back_with_arg::<string, _>(t);
             }
-            recursive_directory_iterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
     core::mem::forget(_out);
@@ -339,18 +273,18 @@ pub unsafe fn read_files_from_directory_with_filter(
 /// Returns parsed dictionary entries from fuzzer dictionary definition in the
 /// format specified at https://llvm.org/docs/LibFuzzer.html#dictionaries.
 /// If dictionary is in wrong format, return error status.
-pub unsafe fn parse_dictionary(ret: *mut StatusOr<vector<string, allocator<string>>>, text: string_view) {
+pub unsafe fn parse_dictionary(ret: Ptr<StatusOr<vector<string, allocator<string>>>>, text: string_view) {
     rt::scoped!(vector<string, allocator<string>>, parsed_entries = vector::<string, allocator<string>>::new());
     let mut line_number: i32 = 0;
     let range = str_split(
         ConvertibleToStringView::from_string_view(string_view::with_value(text.data(), text.size())),
         b'\n' as i8,
     );
-    let mut begin = Splitter::begin(&raw const range);
-    let end = Splitter::end(&raw const range);
-    while ne(&raw const begin, &raw const end) {
+    let begin = range.begin();
+    let end = range.end();
+    while ne(begin.p(), end.p()) {
         'next: {
-            let line = *SplitIterator::deref(&raw const begin);
+            let line = *begin.deref();
             line_number = line_number.wrapping_add(1);
             if line.empty() || *line.index(0) as u8 == b'#' {
                 break 'next;
@@ -360,134 +294,98 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<vector<string, allocator<strin
             if last_index == usize::MAX {
                 {
                     rt::local!(t, AlphaNum);
-                    let mut t_3 = rt::room!(AlphaNum);
-                    let mut t_4 = rt::room!(AlphaNum);
+                    let mut t_3 = AlphaNum::new(c"Unparseable dictionary entry at line ".p());
+                    t.construct(line_number);
+                    let mut t_4 = AlphaNum::new(c": missing quotes".p());
                     rt::temp!(t_2, string);
-                    rt::temp!(t_5, Status);
-                    invalid_argument_error(
-                        t_5.p(),
-                        {
-                            str_cat_with_alpha_num(
-                                t_2.p(),
-                                {
-                                    t_3 = AlphaNum::new(c"Unparseable dictionary entry at line ".as_ptr());
-                                    &raw const t_3
-                                },
-                                {
-                                    AlphaNum::construct(t, line_number);
-                                    t
-                                },
-                                {
-                                    t_4 = AlphaNum::new(c": missing quotes".as_ptr());
-                                    &raw const t_4
-                                },
-                            );
-                            t_2.live()
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            119,
-                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                        ),
+                    str_cat_with_alpha_num(t_2.p().raw(), t_3.p().raw(), t.raw(), t_4.p().raw());
+                    rt::object!(
+                        Status,
+                        t_5 = invalid_argument_error(
+                            t_2.live(),
+                            SourceLocation::current(
+                                rt::zeroed!(PrivateTag),
+                                119,
+                                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".p()
+                            )
+                        )
                     );
-                    StatusOr::construct_from_status(ret, t_5.live());
+                    ret.construct_from_status(t_5);
                 }
                 return;
             }
             if last_index <= first_index {
                 {
                     rt::local!(t, AlphaNum);
-                    let mut t_2 = rt::room!(AlphaNum);
-                    let mut t_3 = rt::room!(AlphaNum);
+                    let mut t_2 = AlphaNum::new(c"Unparseable dictionary entry at line ".p());
+                    t.construct(line_number);
+                    let mut t_3 = AlphaNum::new(c": entry must be enclosed in quotes".p());
                     rt::temp!(t_4, string);
-                    rt::temp!(t_5, Status);
-                    invalid_argument_error(
-                        t_5.p(),
-                        {
-                            str_cat_with_alpha_num(
-                                t_4.p(),
-                                {
-                                    t_2 = AlphaNum::new(c"Unparseable dictionary entry at line ".as_ptr());
-                                    &raw const t_2
-                                },
-                                {
-                                    AlphaNum::construct(t, line_number);
-                                    t
-                                },
-                                {
-                                    t_3 = AlphaNum::new(c": entry must be enclosed in quotes".as_ptr());
-                                    &raw const t_3
-                                },
-                            );
-                            t_4.live()
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            124,
-                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                        ),
+                    str_cat_with_alpha_num(t_4.p().raw(), t_2.p().raw(), t.raw(), t_3.p().raw());
+                    rt::object!(
+                        Status,
+                        t_5 = invalid_argument_error(
+                            t_4.live(),
+                            SourceLocation::current(
+                                rt::zeroed!(PrivateTag),
+                                124,
+                                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".p()
+                            )
+                        )
                     );
-                    StatusOr::construct_from_status(ret, t_5.live());
+                    ret.construct_from_status(t_5);
                 }
                 return;
             }
             // Skip characters outside quotations.
             let entry = line.substr_i8(first_index + 1, last_index.wrapping_sub(first_index).wrapping_sub(1));
             rt::object!(StatusOr<string>, parsed_entry = parse_dictionary_entry(entry));
-            if !<StatusOr<string>>::ok(parsed_entry) {
+            if !parsed_entry.ok() {
                 {
                     rt::local!(t, AlphaNum);
                     let mut t_2 = rt::room!(AlphaNum);
                     let mut t_3 = rt::room!(AlphaNum);
                     let mut t_4 = rt::room!(AlphaNum);
                     rt::temp!(t_5, string);
-                    rt::temp!(t_6, Status);
-                    *t_6.p() = Status::with_code_and_msg_string(
-                        Status::code(StatusOr::status(parsed_entry)),
-                        {
-                            str_cat_with_alpha_num_and_alpha_num(
-                                t_5.p(),
-                                {
-                                    t_2 = AlphaNum::new(c"Unparseable dictionary entry at line ".as_ptr());
-                                    &raw const t_2
-                                },
-                                {
-                                    AlphaNum::construct(t, line_number);
-                                    t
-                                },
-                                {
-                                    t_3 = AlphaNum::new(c": ".as_ptr());
-                                    &raw const t_3
-                                },
-                                {
-                                    t_4 = AlphaNum::from_string_view(Status::message(StatusOr::status(parsed_entry)));
-                                    &raw const t_4
-                                },
-                            );
-                            t_5.live()
-                        },
-                        SourceLocation::current(
-                            rt::zeroed!(PrivateTag),
-                            133,
-                            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                        ),
+                    rt::scoped!(
+                        Status,
+                        t_6 = Status::with_code_and_msg_string(
+                            parsed_entry.status().code(),
+                            {
+                                t_2 = AlphaNum::new(c"Unparseable dictionary entry at line ".p());
+                                t.construct(line_number);
+                                t_3 = AlphaNum::new(c": ".p());
+                                t_4 = AlphaNum::from_string_view(parsed_entry.status().message());
+                                str_cat_with_alpha_num_and_alpha_num(
+                                    t_5.p().raw(),
+                                    t_2.p().raw(),
+                                    t.raw(),
+                                    t_3.p().raw(),
+                                    t_4.p().raw(),
+                                );
+                                t_5.live()
+                            },
+                            SourceLocation::current(
+                                rt::zeroed!(PrivateTag),
+                                133,
+                                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".p()
+                            )
+                        )
                     );
-                    StatusOr::construct_from_status(ret, t_6.live());
+                    ret.construct_from_status(t_6.p());
                 }
                 return;
             }
-            vector::<string, allocator<string>>::emplace_back_with_arg_string::<*mut string>(
-                &raw mut parsed_entries,
-                OperatorBase::deref_mut(parsed_entry as *mut OperatorBase<string>),
-            );
+            parsed_entries
+                .emplace_back_with_arg::<string, _>((*parsed_entry.cast::<OperatorBase<string>>()).deref_mut());
         }
-        SplitIterator::inc(&raw mut begin);
+        begin.inc();
     }
-    StatusOr::construct_from_value(ret, &raw mut parsed_entries);
+    ret.construct_from_value(parsed_entries.p());
 }
 
 /// Reads entries from `dictionary_file` and returns a vector usable by
-/// .with_dictionary().
+/// .WithDictionary().
 ///
 /// The dictionary file should be in the format specified at
 /// https://llvm.org/docs/LibFuzzer.html#dictionaries.
@@ -498,113 +396,86 @@ pub unsafe fn parse_dictionary(ret: *mut StatusOr<vector<string, allocator<strin
 ///     DoThingsWith(s);
 ///   }
 ///   FUZZ_TEST(MySuite, MyThingNeverCrashes)
-///     .with_domains(String().with_dictionary(
+///     .with_domains(String().WithDictionary(
 ///       read_dictionary_from_file(kDictionaryPath)));
-pub unsafe fn read_dictionary_from_file(ret: *mut vector<string, allocator<string>>, dictionary_file: string_view) {
+pub unsafe fn read_dictionary_from_file(ret: Ptr<vector<string, allocator<string>>>, dictionary_file: string_view) {
     {
         rt::temp!(t, path);
-        rt::temp!(t_2, LogMessageFatal);
-        path::construct(t.p(), dictionary_file);
+        t.p().construct(dictionary_file);
         if !!is_directory_path(t.live()) {
+            rt::temp!(t_2, LogMessageFatal);
             construct_with_file_and_failure_msg(
-                t_2.p(),
+                t_2.p().raw(),
                 c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
                 145,
                 c"!std::filesystem::is_directory(dictionary_file)".as_ptr(),
             );
-            rt::zeroed!(Voidify).and(shl_string_view(
-                LogMessage::shl_i8(
-                    LogMessage::shl_i8(
-                        LogMessage::internal_stream(t_2.live() as *mut LogMessage),
-                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                    ),
-                    rt::literal(b"Not a file: \0"),
-                ),
-                dictionary_file,
-            ));
+            rt::zeroed!(Voidify).and(Ptr::new(shl_string_view(
+                t_2.live()
+                    .internal_stream()
+                    .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+                    .shl_i8::<13>(Ptr::new(rt::literal(b"Not a file: \0")))
+                    .raw(),
+                rt::same_bytes(dictionary_file),
+            )));
         }
     }
     rt::object!(path, fs_path = path::construct::<string_view, string_view>(dictionary_file));
     rt::object!(stream = ifstream::construct(fs_path, ios_base::IN));
-    {
+    if !rt::virtual_base::<ifstream, ios>(stream, -3).good() {
         rt::temp!(t, LogMessageFatal);
-        rt::temp!(t_2, string);
-        if !ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3)) {
-            construct_with_file_and_failure_msg(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                149,
-                c"stream.good()".as_ptr(),
-            );
-            rt::zeroed!(Voidify).and(shl(
-                LogMessage::shl_i8(
-                    LogMessage::shl_i8(
-                        LogMessage::internal_stream(t.live() as *mut LogMessage),
-                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                    ),
-                    rt::literal(b"Error reading dictionary file: \0"),
-                ),
-                {
-                    path::string(t_2.p(), fs_path);
-                    t_2.live()
-                },
-            ));
-        }
+        construct_with_file_and_failure_msg(
+            t.p().raw(),
+            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
+            149,
+            c"stream.good()".as_ptr(),
+        );
+        let a = t
+            .live()
+            .internal_stream()
+            .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+            .shl_i8::<32>(Ptr::new(rt::literal(b"Error reading dictionary file: \0")))
+            .raw();
+        rt::object!(string, t_2 = fs_path.string());
+        rt::zeroed!(Voidify).and(Ptr::new(shl(a, t_2.raw())));
     }
     rt::object!(buffer = stringstream::construct());
-    ostream::shl_streambuf(
-        (buffer as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        ifstream::rdbuf(stream) as *mut streambuf,
-    );
+    buffer.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().shl_streambuf(stream.rdbuf().cast());
     rt::local!(parsed_entries, StatusOr<vector<string, allocator<string>>>);
     {
-        rt::temp!(t, string);
-        stringstream::str(t.p(), buffer);
-        parse_dictionary(parsed_entries, string::to_basic_string_view(t.live()));
+        rt::object!(string, t = buffer.str());
+        parse_dictionary(parsed_entries, t.to_basic_string_view());
     }
     let _parsed_entries = rt::guard(parsed_entries);
-    {
+    if !parsed_entries.status().ok() {
         rt::temp!(t, LogMessageFatal);
-        rt::temp!(t_2, string);
-        if !Status::ok(StatusOr::status(parsed_entries)) {
-            construct_with_file_and_failure_msg(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
-                155,
-                c"parsed_entries.status().ok()".as_ptr(),
-            );
-            rt::zeroed!(Voidify).and(LogMessage::shl_value_2(
-                LogMessage::shl_i8(
-                    shl(
-                        LogMessage::shl_i8(
-                            LogMessage::shl_i8(
-                                LogMessage::internal_stream(t.live() as *mut LogMessage),
-                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                            ),
-                            rt::literal(b"Could not parse dictionary file \0"),
-                        ),
-                        {
-                            path::string(t_2.p(), fs_path);
-                            t_2.live()
-                        },
-                    ),
-                    rt::literal(b": \0"),
-                ),
-                StatusOr::status(parsed_entries),
-            ));
-        }
+        construct_with_file_and_failure_msg(
+            t.p().raw(),
+            c"../../third_party/fuzztest/src/fuzztest/fuzztest_macros.cc".as_ptr(),
+            155,
+            c"parsed_entries.status().ok()".as_ptr(),
+        );
+        let a = t
+            .live()
+            .internal_stream()
+            .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+            .shl_i8::<33>(Ptr::new(rt::literal(b"Could not parse dictionary file \0")))
+            .raw();
+        rt::object!(string, t_2 = fs_path.string());
+        rt::zeroed!(Voidify)
+            .and((*shl(a, t_2.raw())).shl_i8::<3>(Ptr::new(rt::literal(b": \0"))).shl_value_3(parsed_entries.status()));
     }
-    *ret = vector::<string, allocator<string>>::new_copy_string_basic_string(OperatorBase::deref_mut(
-        parsed_entries as *mut OperatorBase<vector<string, allocator<string>>>,
-    ));
+    *ret.m() = vector::new_copy_vector(
+        (*parsed_entries.cast::<OperatorBase<vector<string, allocator<string>>>>()).deref_mut(),
+    );
 }
 
-/// When called during the fixture setup (in the constructor or SetUp()), skips
+/// When called during the fixture setup (in the constructor or set_up()), skips
 /// calling property functions until the matching teardown (destructor or
-/// TearDown()). When called in a property function, skips adding the current
+/// tear_down()). When called in a property function, skips adding the current
 /// input to the corpus when fuzzing.
 ///
 /// Note that this function should not be called frequently due to engine
 /// limitation and efficiency reasons. Consider refining the domain definitions
 /// to restrict input generation if possible.
-pub unsafe fn skip_tests_or_current_input() { Runtime::set_skipping_requested(Runtime::instance(), true); }
+pub unsafe fn skip_tests_or_current_input() { Runtime::instance().set_skipping_requested(true); }

@@ -4,29 +4,29 @@
 //
 // From src/codegen/code-reference.cc, src/codegen/code-reference.h
 
-use std::ptr;
 use crate::src::base::logging::v8_fatal;
 use crate::src::codegen::code_desc::CodeDesc;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::code::Code;
 use crate::src::wasm::wasm_code_manager::WasmCode;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeReference {
     pub kind: CodeReferenceKind,
-    pub null: *mut rt::c_void,
+    pub null: Ptr<rt::c_void>,
 }
 
 impl CodeReference {
     #[inline(always)]
-    pub unsafe fn wasm_code(&self) -> *mut *const WasmCode { &raw const self.null as *mut *const WasmCode }
+    pub unsafe fn wasm_code(&self) -> Ptr<Ptr<WasmCode>> { Ptr::new(&raw const self.null as *mut Ptr<WasmCode>) }
 
     #[inline(always)]
-    pub unsafe fn code_desc(&self) -> *mut *const CodeDesc { &raw const self.null as *mut *const CodeDesc }
+    pub unsafe fn code_desc(&self) -> Ptr<Ptr<CodeDesc>> { Ptr::new(&raw const self.null as *mut Ptr<CodeDesc>) }
 
     #[inline(always)]
-    pub unsafe fn code(&self) -> *mut Handle<Code> { &raw const self.null as *mut Handle<Code> }
+    pub unsafe fn code(&self) -> Ptr<Handle_2<Code>> { Ptr::new(&raw const self.null as *mut Handle_2<Code>) }
 }
 
 #[repr(i32)]
@@ -40,12 +40,12 @@ pub enum CodeReferenceKind {
 
 impl CodeReference {
     #[inline]
-    pub unsafe fn new() -> Self { Self { kind: CodeReferenceKind::NONE, null: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { kind: CodeReferenceKind::NONE, null: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn with_code(code: Handle<Code>) -> Self {
-        let mut this = Self { kind: CodeReferenceKind::CODE, null: ptr::null_mut() };
-        *this.code() = code;
+    pub unsafe fn with_code(code: Handle_2<Code>) -> Self {
+        let this = Self { kind: CodeReferenceKind::CODE, null: Ptr::null() };
+        *this.code().m() = code;
         this
     }
 }
@@ -53,249 +53,247 @@ impl CodeReference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeOps {
-    pub code: Handle<Code>,
+    pub code: Handle_2<Code>,
 }
 
 impl CodeOps {
     #[inline]
-    pub unsafe fn constant_pool(self) -> usize { Code::constant_pool(self.code.arrow().arrow()) }
+    pub unsafe fn constant_pool(self) -> usize { self.code.constant_pool() }
 
     #[inline]
-    pub unsafe fn instruction_start(self) -> usize { Code::instruction_start(self.code.arrow().arrow()) }
+    pub unsafe fn instruction_start(self) -> usize { self.code.instruction_start() }
 
     #[inline]
-    pub unsafe fn instruction_end(self) -> usize { Code::instruction_end(self.code.arrow().arrow()) }
+    pub unsafe fn instruction_end(self) -> usize { self.code.instruction_end() }
 
     #[inline]
-    pub unsafe fn instruction_size(self) -> i32 { Code::instruction_size(self.code.arrow().arrow()) }
+    pub unsafe fn instruction_size(self) -> i32 { self.code.instruction_size() }
 
     #[inline]
-    pub unsafe fn relocation_start(self) -> *const u8 { Code::relocation_start(self.code.arrow().arrow()) }
+    pub unsafe fn relocation_start(self) -> Ptr<u8> { self.code.relocation_start() }
 
     #[inline]
-    pub unsafe fn relocation_end(self) -> *const u8 { Code::relocation_end(self.code.arrow().arrow()) }
+    pub unsafe fn relocation_end(self) -> Ptr<u8> { self.code.relocation_end() }
 
     #[inline]
-    pub unsafe fn relocation_size(self) -> i32 { Code::relocation_size(self.code.arrow().arrow()) }
+    pub unsafe fn relocation_size(self) -> i32 { self.code.relocation_size() }
 
     #[inline]
-    pub unsafe fn code_comments(self) -> usize { Code::code_comments(self.code.arrow().arrow()) }
+    pub unsafe fn code_comments(self) -> usize { self.code.code_comments() }
 
     #[inline]
-    pub unsafe fn code_comments_size(self) -> i32 { Code::code_comments_size(self.code.arrow().arrow()) }
+    pub unsafe fn code_comments_size(self) -> i32 { self.code.code_comments_size() }
 
     #[inline]
-    pub unsafe fn jump_table_info(self) -> usize { Code::jump_table_info(self.code.arrow().arrow()) }
+    pub unsafe fn jump_table_info(self) -> usize { self.code.jump_table_info() }
 
     #[inline]
-    pub unsafe fn jump_table_info_size(self) -> i32 { Code::jump_table_info_size(self.code.arrow().arrow()) }
+    pub unsafe fn jump_table_info_size(self) -> i32 { self.code.jump_table_info_size() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodeOps {
-    pub code: *const WasmCode,
+    pub code: Ptr<WasmCode>,
 }
 
 impl WasmCodeOps {
     #[inline]
-    pub unsafe fn constant_pool(self) -> usize { WasmCode::constant_pool(self.code) }
+    pub unsafe fn constant_pool(self) -> usize { self.code.constant_pool() }
 
     #[inline]
-    pub unsafe fn instruction_start(self) -> usize { WasmCode::instructions(self.code).begin() as usize }
+    pub unsafe fn instruction_start(self) -> usize { self.code.instructions().begin().raw() as usize }
 
     #[inline]
     pub unsafe fn instruction_end(self) -> usize {
-        WasmCode::instructions(self.code).begin().add(WasmCode::instructions(self.code).size()) as usize
+        self.code.instructions().begin().add(self.code.instructions().size()).raw() as usize
     }
 
     #[inline]
-    pub unsafe fn instruction_size(self) -> i32 { WasmCode::instructions(self.code).length() }
+    pub unsafe fn instruction_size(self) -> i32 { self.code.instructions().length() }
 
     #[inline]
-    pub unsafe fn relocation_start(self) -> *const u8 { WasmCode::reloc_info(self.code).begin() }
+    pub unsafe fn relocation_start(self) -> Ptr<u8> { self.code.reloc_info().begin() }
 
     #[inline]
-    pub unsafe fn relocation_end(self) -> *const u8 {
-        WasmCode::reloc_info(self.code).begin().offset(WasmCode::reloc_info(self.code).length() as isize)
+    pub unsafe fn relocation_end(self) -> Ptr<u8> {
+        self.code.reloc_info().begin().offset(self.code.reloc_info().length() as isize)
     }
 
     #[inline]
-    pub unsafe fn relocation_size(self) -> i32 { WasmCode::reloc_info(self.code).length() }
+    pub unsafe fn relocation_size(self) -> i32 { self.code.reloc_info().length() }
 
     #[inline]
-    pub unsafe fn code_comments(self) -> usize { WasmCode::code_comments(self.code) }
+    pub unsafe fn code_comments(self) -> usize { self.code.code_comments() }
 
     #[inline]
-    pub unsafe fn code_comments_size(self) -> i32 { WasmCode::code_comments_size(self.code) }
+    pub unsafe fn code_comments_size(self) -> i32 { self.code.code_comments_size() }
 
     #[inline]
-    pub unsafe fn jump_table_info(self) -> usize { WasmCode::jump_table_info(self.code) }
+    pub unsafe fn jump_table_info(self) -> usize { self.code.jump_table_info() }
 
     #[inline]
-    pub unsafe fn jump_table_info_size(self) -> i32 { WasmCode::jump_table_info_size(self.code) }
+    pub unsafe fn jump_table_info_size(self) -> i32 { self.code.jump_table_info_size() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeDescOps {
-    pub code_desc: *const CodeDesc,
+    pub code_desc: Ptr<CodeDesc>,
 }
 
 impl CodeDescOps {
     #[inline]
     pub unsafe fn constant_pool(self) -> usize {
-        self.instruction_start().wrapping_add((*self.code_desc).constant_pool_offset as usize)
+        self.instruction_start().wrapping_add(self.code_desc.constant_pool_offset as usize)
     }
 
     #[inline]
-    pub unsafe fn instruction_start(self) -> usize { (*self.code_desc).buffer as usize }
+    pub unsafe fn instruction_start(self) -> usize { self.code_desc.buffer.raw() as usize }
 
     #[inline]
     pub unsafe fn instruction_end(self) -> usize {
-        self.instruction_start().wrapping_add((*self.code_desc).instr_size as usize)
+        self.instruction_start().wrapping_add(self.code_desc.instr_size as usize)
     }
 
     #[inline]
-    pub unsafe fn instruction_size(self) -> i32 { (*self.code_desc).instr_size }
+    pub unsafe fn instruction_size(self) -> i32 { self.code_desc.instr_size }
 
     #[inline]
-    pub unsafe fn relocation_start(self) -> *const u8 {
-        (*self.code_desc).buffer.offset((*self.code_desc).reloc_offset as isize)
+    pub unsafe fn relocation_start(self) -> Ptr<u8> {
+        self.code_desc.buffer.offset(self.code_desc.reloc_offset as isize)
     }
 
     #[inline]
-    pub unsafe fn relocation_end(self) -> *const u8 {
-        (*self.code_desc).buffer.offset((*self.code_desc).buffer_size as isize)
-    }
+    pub unsafe fn relocation_end(self) -> Ptr<u8> { self.code_desc.buffer.offset(self.code_desc.buffer_size as isize) }
 
     #[inline]
-    pub unsafe fn relocation_size(self) -> i32 { (*self.code_desc).reloc_size }
+    pub unsafe fn relocation_size(self) -> i32 { self.code_desc.reloc_size }
 
     #[inline]
     pub unsafe fn code_comments(self) -> usize {
-        self.instruction_start().wrapping_add((*self.code_desc).code_comments_offset as usize)
+        self.instruction_start().wrapping_add(self.code_desc.code_comments_offset as usize)
     }
 
     #[inline]
-    pub unsafe fn code_comments_size(self) -> i32 { (*self.code_desc).code_comments_size }
+    pub unsafe fn code_comments_size(self) -> i32 { self.code_desc.code_comments_size }
 
     #[inline]
     pub unsafe fn jump_table_info(self) -> usize {
-        self.instruction_start().wrapping_add((*self.code_desc).jump_table_info_offset as usize)
+        self.instruction_start().wrapping_add(self.code_desc.jump_table_info_offset as usize)
     }
 
     #[inline]
-    pub unsafe fn jump_table_info_size(self) -> i32 { (*self.code_desc).jump_table_info_size }
+    pub unsafe fn jump_table_info_size(self) -> i32 { self.code_desc.jump_table_info_size }
 }
 
 impl CodeReference {
-    pub unsafe fn constant_pool(this: *const Self) -> usize {
+    pub unsafe fn constant_pool(&self) -> usize {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.constant_pool(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.constant_pool(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.constant_pool(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.constant_pool(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.constant_pool(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.constant_pool(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn instruction_start(this: *const Self) -> usize {
+    pub unsafe fn instruction_start(&self) -> usize {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.instruction_start(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.instruction_start(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.instruction_start(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.instruction_start(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.instruction_start(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.instruction_start(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn instruction_end(this: *const Self) -> usize {
+    pub unsafe fn instruction_end(&self) -> usize {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.instruction_end(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.instruction_end(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.instruction_end(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.instruction_end(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.instruction_end(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.instruction_end(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn instruction_size(this: *const Self) -> i32 {
+    pub unsafe fn instruction_size(&self) -> i32 {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.instruction_size(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.instruction_size(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.instruction_size(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.instruction_size(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.instruction_size(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.instruction_size(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn relocation_start(this: *const Self) -> *const u8 {
+    pub unsafe fn relocation_start(&self) -> Ptr<u8> {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.relocation_start(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.relocation_start(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.relocation_start(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.relocation_start(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.relocation_start(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.relocation_start(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn relocation_end(this: *const Self) -> *const u8 {
+    pub unsafe fn relocation_end(&self) -> Ptr<u8> {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.relocation_end(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.relocation_end(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.relocation_end(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.relocation_end(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.relocation_end(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.relocation_end(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn relocation_size(this: *const Self) -> i32 {
+    pub unsafe fn relocation_size(&self) -> i32 {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.relocation_size(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.relocation_size(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.relocation_size(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.relocation_size(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.relocation_size(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.relocation_size(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn code_comments(this: *const Self) -> usize {
+    pub unsafe fn code_comments(&self) -> usize {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.code_comments(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.code_comments(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.code_comments(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.code_comments(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.code_comments(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.code_comments(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn code_comments_size(this: *const Self) -> i32 {
+    pub unsafe fn code_comments_size(&self) -> i32 {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.code_comments_size(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.code_comments_size(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.code_comments_size(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.code_comments_size(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.code_comments_size(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.code_comments_size(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn jump_table_info(this: *const Self) -> usize {
+    pub unsafe fn jump_table_info(&self) -> usize {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.jump_table_info(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.jump_table_info(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.jump_table_info(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.jump_table_info(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.jump_table_info(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.jump_table_info(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }
 
-    pub unsafe fn jump_table_info_size(this: *const Self) -> i32 {
+    pub unsafe fn jump_table_info_size(&self) -> i32 {
         // DCHECK(!is_null());
-        match (*this).kind {
-            CodeReferenceKind::CODE => CodeOps { code: *(*this).code() }.jump_table_info_size(),
-            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *(*this).wasm_code() }.jump_table_info_size(),
-            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *(*this).code_desc() }.jump_table_info_size(),
+        match self.kind {
+            CodeReferenceKind::CODE => CodeOps { code: *self.code() }.jump_table_info_size(),
+            CodeReferenceKind::WASM_CODE => WasmCodeOps { code: *self.wasm_code() }.jump_table_info_size(),
+            CodeReferenceKind::CODE_DESC => CodeDescOps { code_desc: *self.code_desc() }.jump_table_info_size(),
             _ => rt::fatal!(v8_fatal, c"unreachable code"),
         }
     }

@@ -5,64 +5,57 @@
 // From src/wasm/canonical-types.cc, src/wasm/canonical-types.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::include::v8_callbacks::OOMDetails;
-use crate::lib::algorithm::{Eq, equal_3};
-use crate::lib::array::array;
-use crate::lib::atomic::{AtomicPtr, MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::algorithm::{equal_3, equal_with_last2_and_pred};
+use crate::lib::atomic::{AtomicPtr, MEMORY_ORDER_RELAXED};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
 use crate::lib::functional::bind_front;
 use crate::lib::hash_table::eq_hash_const_iterator;
 use crate::lib::memory::allocator;
 use crate::lib::tuple::{
-    TupleI8ArrayI8, TupleI8ArrayI8Usize, TupleI8ArrayI8Usize_2, TupleI8ArrayI8Usize_3,
-    TupleI8ArrayU32FormattedStringPart, TupleI8ArrayUsize_20, TupleImplUsize_2, __tuple_impl_3, __tuple_leaf, tuple,
-    tuple_0, tuple_4,
+    TupleI8ArrayI8Usize, TupleI8ArrayI8Usize_2, TupleI8ArrayI8Usize_3, TupleI8ArrayU32FormattedStringPart,
+    TupleI8ArrayUsize_15, TupleImplUsize_2, __tuple_impl_3, __tuple_leaf, tuple, tuple_0, tuple_4,
 };
 use crate::lib::unordered_set::{UnorderedSetCanonicalGroup, UnorderedSetCanonicalSingletonGroup};
+use crate::lib::utility::__integer_sequence_2;
 use crate::lib::vector::vector;
 use crate::src::base::bounds::is_in_range_3;
-use crate::src::base::hashing::{COLLIDING_HASH, HashValue, Hasher};
-use crate::src::base::logging::{check_lt_2, cmp_eq_impl_i32_lhs, unreachable, v8_fatal};
+use crate::src::base::hashing::{COLLIDING_HASH, Hasher};
+use crate::src::base::logging::{check_eq_3, check_lt, unreachable, v8_fatal};
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
-use crate::src::base::string_format::{FormattedString, FormattedStringPartI8};
-use crate::src::base::strong_alias::{SafeHeapObjectSize, SharedFlag, eq};
-use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::codegen::signature::{FunctionSig, Signature, SignatureBuilder};
+use crate::src::base::string_format::FormattedString;
+use crate::src::base::strong_alias::{SharedFlag, eq};
+use crate::src::base::vector::Vector;
+use crate::src::codegen::signature::FunctionSig;
 use crate::src::common::globals::{AllocationType, MAX_INT, MAX_UINT32};
-use crate::src::common::ptr_compr::MainCage;
-use crate::src::copies::base::logging::{cmp_eq_impl_canonical_type_kind, cmp_gt_impl_lhs_u32};
-use crate::src::copies::lib::algorithm::{equal_ptr_canonical_type, equal_ptr_canonical_value_type};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::heap::Heap;
 use crate::src::heap::parked_scope::ParkedMutexGuard;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
-use crate::src::objects::compressed_slots::CompressedMaybeObjectSlot;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, TaggedArrayBase, WeakFixedArray};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::maybe_object::cleared_value;
-use crate::src::objects::slots::{SLOT_DATA_SIZE_U32, memset_tagged_slot_base};
+use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::tagged::{Tagged, TaggedUnion};
 use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::printf;
 use crate::src::wasm::std_object_sizes::{content_size, content_size_unordered_set};
 use crate::src::wasm::struct_types::{
-    BuilderImpl, CanonicalArrayType, CanonicalContType, CanonicalStructType, ComputeOffsets, StructType, StructTypeBase,
+    BuilderImpl, CanonicalArrayType, CanonicalContType, CanonicalStructType, ComputeOffsets,
 };
 use crate::src::wasm::value_type::{
     CanonicalSig, CanonicalSigBuilder, CanonicalTypeIndex, CanonicalValueType, ModuleTypeIndex, NO_SUPER_TYPE, NO_TYPE,
     TypeIndex, ValueType, ValueTypeBase,
 };
 use crate::src::wasm::wasm_constants::INVALID_CANONICAL_INDEX;
-use crate::src::wasm::wasm_engine::{WasmEngine, get_wasm_engine};
+use crate::src::wasm::wasm_engine::get_wasm_engine;
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_TYPES;
 use crate::src::wasm::wasm_module::{TypeDefinition, WasmModule};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
-use crate::src::zone::zone::{Construct, Zone, ZoneSnapshot};
+use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// We use ValueType instances constructed from canonical type indices, so we
 /// can't let them get bigger than what we have storage space for.
@@ -106,20 +99,20 @@ pub struct TypeCanonicalizer {
 
 impl TypeCanonicalizer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Mutex::destroy(&raw mut (*this).mutex);
-        Zone::destroy(&raw mut (*this).zone);
-        AccountingAllocator::destroy(&raw mut (*this).allocator);
-        UnorderedSetCanonicalSingletonGroup::destroy(&raw mut (*this).canonical_singleton_groups);
-        UnorderedSetCanonicalGroup::destroy(&raw mut (*this).canonical_groups);
-        vector::destroy(&raw mut (*this).canonical_supertypes);
+    pub unsafe fn destroy(&self) {
+        self.mutex.destroy();
+        self.zone.destroy();
+        self.allocator.destroy();
+        self.canonical_singleton_groups.destroy();
+        self.canonical_groups.destroy();
+        self.canonical_supertypes.destroy();
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalType {
-    pub function_sig: *const CanonicalSig,
+    pub function_sig: Ptr<CanonicalSig>,
     pub supertype: CanonicalTypeIndex,
     pub descriptor: CanonicalTypeIndex,
     pub describes: CanonicalTypeIndex,
@@ -130,18 +123,18 @@ pub struct CanonicalType {
 
 impl CanonicalType {
     #[inline(always)]
-    pub unsafe fn struct_type(&self) -> *mut *const CanonicalStructType {
-        &raw const self.function_sig as *mut *const CanonicalStructType
+    pub unsafe fn struct_type(&self) -> Ptr<Ptr<CanonicalStructType>> {
+        Ptr::new(&raw const self.function_sig as *mut Ptr<CanonicalStructType>)
     }
 
     #[inline(always)]
-    pub unsafe fn array_type(&self) -> *mut *const CanonicalArrayType {
-        &raw const self.function_sig as *mut *const CanonicalArrayType
+    pub unsafe fn array_type(&self) -> Ptr<Ptr<CanonicalArrayType>> {
+        Ptr::new(&raw const self.function_sig as *mut Ptr<CanonicalArrayType>)
     }
 
     #[inline(always)]
-    pub unsafe fn cont_type(&self) -> *mut *const CanonicalContType {
-        &raw const self.function_sig as *mut *const CanonicalContType
+    pub unsafe fn cont_type(&self) -> Ptr<Ptr<CanonicalContType>> {
+        Ptr::new(&raw const self.function_sig as *mut Ptr<CanonicalContType>)
     }
 }
 
@@ -157,23 +150,23 @@ pub enum CanonicalTypeKind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalTypeUnion {
-    pub function_sig: *const CanonicalSig,
+    pub function_sig: Ptr<CanonicalSig>,
 }
 
 impl CanonicalTypeUnion {
     #[inline(always)]
-    pub unsafe fn struct_type(&self) -> *mut *const CanonicalStructType {
-        &raw const self.function_sig as *mut *const CanonicalStructType
+    pub unsafe fn struct_type(&self) -> Ptr<Ptr<CanonicalStructType>> {
+        Ptr::new(&raw const self.function_sig as *mut Ptr<CanonicalStructType>)
     }
 
     #[inline(always)]
-    pub unsafe fn array_type(&self) -> *mut *const CanonicalArrayType {
-        &raw const self.function_sig as *mut *const CanonicalArrayType
+    pub unsafe fn array_type(&self) -> Ptr<Ptr<CanonicalArrayType>> {
+        Ptr::new(&raw const self.function_sig as *mut Ptr<CanonicalArrayType>)
     }
 
     #[inline(always)]
-    pub unsafe fn cont_type(&self) -> *mut *const CanonicalContType {
-        &raw const self.function_sig as *mut *const CanonicalContType
+    pub unsafe fn cont_type(&self) -> Ptr<Ptr<CanonicalContType>> {
+        Ptr::new(&raw const self.function_sig as *mut Ptr<CanonicalContType>)
     }
 }
 
@@ -182,7 +175,7 @@ impl CanonicalType {
 
     #[inline]
     pub unsafe fn new(
-        sig: *const CanonicalSig,
+        sig: Ptr<CanonicalSig>,
         supertype: CanonicalTypeIndex,
         is_final: bool,
         is_shared: SharedFlag,
@@ -200,15 +193,15 @@ impl CanonicalType {
 
     #[inline]
     pub unsafe fn with_type_canonical_struct_type(
-        type_: *const CanonicalStructType,
+        type_: Ptr<CanonicalStructType>,
         supertype: CanonicalTypeIndex,
         descriptor: CanonicalTypeIndex,
         describes: CanonicalTypeIndex,
         is_final: bool,
         is_shared: SharedFlag,
     ) -> Self {
-        let mut this = Self {
-            function_sig: ptr::null(),
+        let this = Self {
+            function_sig: Ptr::null(),
             supertype,
             descriptor,
             describes,
@@ -216,19 +209,19 @@ impl CanonicalType {
             is_final,
             is_shared,
         };
-        *this.struct_type() = type_;
+        *this.struct_type().m() = type_;
         this
     }
 
     #[inline]
     pub unsafe fn with_type(
-        type_: *const CanonicalArrayType,
+        type_: Ptr<CanonicalArrayType>,
         supertype: CanonicalTypeIndex,
         is_final: bool,
         is_shared: SharedFlag,
     ) -> Self {
-        let mut this = Self {
-            function_sig: ptr::null(),
+        let this = Self {
+            function_sig: Ptr::null(),
             supertype,
             descriptor: CanonicalTypeIndex { base: NO_TYPE.base },
             describes: CanonicalTypeIndex { base: NO_TYPE.base },
@@ -236,19 +229,19 @@ impl CanonicalType {
             is_final,
             is_shared,
         };
-        *this.array_type() = type_;
+        *this.array_type().m() = type_;
         this
     }
 
     #[inline]
     pub unsafe fn with_type_canonical_cont_type(
-        type_: *const CanonicalContType,
+        type_: Ptr<CanonicalContType>,
         supertype: CanonicalTypeIndex,
         is_final: bool,
         is_shared: SharedFlag,
     ) -> Self {
-        let mut this = Self {
-            function_sig: ptr::null(),
+        let this = Self {
+            function_sig: Ptr::null(),
             supertype,
             descriptor: CanonicalTypeIndex { base: NO_TYPE.base },
             describes: CanonicalTypeIndex { base: NO_TYPE.base },
@@ -256,7 +249,7 @@ impl CanonicalType {
             is_final,
             is_shared,
         };
-        *this.cont_type() = type_;
+        *this.cont_type().m() = type_;
         this
     }
 }
@@ -273,7 +266,7 @@ pub struct RecursionGroupRange {
 impl RecursionGroupRange {
     #[inline]
     pub unsafe fn contains(self, index: CanonicalTypeIndex) -> bool {
-        is_in_range_3(index.base.index, self.first.base.index, self.last.base.index)
+        is_in_range_3(index.index, self.first.index, self.last.index)
     }
 }
 
@@ -291,104 +284,94 @@ impl CanonicalHashing {
     pub unsafe fn new(recgroup: RecursionGroupRange) -> Self { Self { hasher: Hasher::new(), recgroup } }
 
     #[inline]
-    pub unsafe fn make_group_relative(this: *mut Self, index: CanonicalTypeIndex) -> u32 {
-        let is_relative = if (*this).recgroup.contains(index) { 1i32 } else { 0i32 } as u32;
-        let relative = index.base.index.wrapping_sub(is_relative * (*this).recgroup.first.base.index);
+    pub unsafe fn make_group_relative(&self, index: CanonicalTypeIndex) -> u32 {
+        let is_relative = if self.recgroup.contains(index) { 1i32 } else { 0i32 } as u32;
+        let relative = index.index.wrapping_sub(is_relative * self.recgroup.first.index);
         (relative << 1) | is_relative
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, mut type_: CanonicalType) {
+    pub unsafe fn add(&self, type_: CanonicalType) {
         // Add several pieces of information in a single number, for faster
         // hashing.
-        let supertype_index = Self::make_group_relative(this, type_.supertype);
+        let supertype_index = self.make_group_relative(type_.supertype);
         const { assert!(MAX_CANONICAL_TYPES <= (MAX_UINT32 >> 3) as usize) };
-        let metadata = (supertype_index << 2)
-            | ((*SharedFlag::value_mut(&raw mut type_.is_shared) as u32) << 1)
-            | type_.is_final as u32;
-        Hasher::add::<u32, u32, ()>(&raw mut (*this).hasher, metadata);
+        let metadata = (supertype_index << 2) | ((*type_.is_shared.value_mut() as u32) << 1) | type_.is_final as u32;
+        self.hasher.add(metadata);
         match type_.kind {
             CanonicalTypeKind::Function => {
-                Self::add_canonical_sig(this, type_.function_sig);
+                self.add_canonical_sig(type_.function_sig);
             }
             CanonicalTypeKind::Struct => {
-                let descriptor_index = Self::make_group_relative(this, type_.descriptor);
-                let describes_index = Self::make_group_relative(this, type_.describes);
+                let descriptor_index = self.make_group_relative(type_.descriptor);
+                let describes_index = self.make_group_relative(type_.describes);
                 // {make_group_relative} returns a value at most 1 bit bigger than
                 // the max canonical index, which currently fits into 20 bits. So
                 // by shifting left by 11, we're not truncating anything. (And even
                 // if we did, it's just a hash, collisions are OK.)
                 let desc = (descriptor_index << 11) ^ describes_index;
-                Hasher::add::<u32, u32, ()>(&raw mut (*this).hasher, desc);
-                Self::add_canonical_struct_type(this, *type_.struct_type());
+                self.hasher.add(desc);
+                self.add_canonical_struct_type(*type_.struct_type());
             }
             CanonicalTypeKind::Array => {
-                Self::add_canonical_array_type(this, *type_.array_type());
+                self.add_canonical_array_type(*type_.array_type());
             }
             CanonicalTypeKind::Cont => {
-                Self::add_canonical_cont_type(this, **type_.cont_type());
+                self.add_canonical_cont_type(**type_.cont_type());
             }
         }
     }
 
     #[inline]
-    pub unsafe fn add_canonical_value_type(this: *mut Self, value_type: CanonicalValueType) {
-        if value_type.base.has_index() && (*this).recgroup.contains(value_type.ref_index()) {
+    pub unsafe fn add_canonical_value_type(&self, value_type: CanonicalValueType) {
+        if value_type.has_index() && self.recgroup.contains(value_type.ref_index()) {
             // For relative indexed types, add the relative index and the other bits
             // separately.
             // Shift the relative index by {MAX_CANONICAL_TYPES} to map it to a
             // different index space (note that collisions in hashing are OK
             // though).
             const { assert!(MAX_CANONICAL_TYPES <= (MAX_UINT32 / 2) as usize) };
-            Hasher::add::<u32, u32, ()>(&raw mut (*this).hasher, value_type.all_bits_without_index());
-            Hasher::add::<usize, usize, ()>(
-                &raw mut (*this).hasher,
-                value_type.ref_index().base.index.wrapping_sub((*this).recgroup.first.base.index) as usize
-                    + MAX_CANONICAL_TYPES,
+            self.hasher.add(value_type.all_bits_without_index());
+            self.hasher.add(
+                value_type.ref_index().index.wrapping_sub(self.recgroup.first.index) as usize + MAX_CANONICAL_TYPES,
             );
         } else {
-            Hasher::add_2(&raw mut (*this).hasher, value_type);
+            self.hasher.add_2::<CanonicalValueType, _, _>(value_type);
         }
     }
 
     #[inline]
-    pub unsafe fn add_canonical_sig(this: *mut Self, sig: *const CanonicalSig) {
-        Hasher::add::<usize, usize, ()>(
-            &raw mut (*this).hasher,
-            Signature::parameter_count(sig as *const Signature<CanonicalValueType>),
-        );
-        let range = Signature::all(sig as *const Signature<CanonicalValueType>);
+    pub unsafe fn add_canonical_sig(&self, sig: Ptr<CanonicalSig>) {
+        self.hasher.add(sig.parameter_count());
+        let range = sig.all();
         for type_ in rt::values(range.begin(), range.end()) {
-            Self::add_canonical_value_type(this, type_);
+            self.add_canonical_value_type(type_);
         }
     }
 
     #[inline]
-    pub unsafe fn add_canonical_struct_type(this: *mut Self, struct_type: *const CanonicalStructType) {
-        Hasher::add_range(&raw mut (*this).hasher, StructTypeBase::mutabilities(struct_type as *const StructTypeBase));
-        let range = CanonicalStructType::fields(struct_type);
-        for at_1 in rt::each(range.begin(), range.end()) {
-            let field = at_1 as *const ValueTypeBase;
-            Self::add_canonical_value_type(this, CanonicalValueType { base: *field });
+    pub unsafe fn add_canonical_struct_type(&self, struct_type: Ptr<CanonicalStructType>) {
+        self.hasher.add_range(struct_type.mutabilities());
+        let range = struct_type.fields();
+        for at_1 in rt::each(range.begin_2(), range.end_2()) {
+            let field = at_1.cast::<ValueTypeBase>();
+            self.add_canonical_value_type(CanonicalValueType { base: *field });
         }
     }
 
     #[inline]
-    pub unsafe fn add_canonical_array_type(this: *mut Self, array_type: *const CanonicalArrayType) {
-        Hasher::add::<bool, bool, ()>(&raw mut (*this).hasher, (*array_type).base.mutability());
-        Self::add_canonical_value_type(this, (*array_type).element_type());
+    pub unsafe fn add_canonical_array_type(&self, array_type: Ptr<CanonicalArrayType>) {
+        self.hasher.add(array_type.mutability());
+        self.add_canonical_value_type(array_type.element_type());
     }
 
     #[inline]
-    pub unsafe fn add_canonical_cont_type(this: *mut Self, cont_type: CanonicalContType) {
+    pub unsafe fn add_canonical_cont_type(&self, cont_type: CanonicalContType) {
         let cont_index = cont_type.contfun_typeindex();
-        if (*this).recgroup.contains(cont_index) {
-            Hasher::add::<usize, usize, ()>(
-                &raw mut (*this).hasher,
-                cont_index.base.index.wrapping_sub((*this).recgroup.first.base.index) as usize + MAX_CANONICAL_TYPES,
-            );
+        if self.recgroup.contains(cont_index) {
+            self.hasher.add(cont_index.index.wrapping_sub(self.recgroup.first.index) as usize + MAX_CANONICAL_TYPES);
         } else {
-            Hasher::add::<u32, u32, ()>(&raw mut (*this).hasher, cont_index.base.index); // Not relative to this rec group
+            self.hasher.add(cont_index.index); // Not relative to this rec group
         }
     }
 
@@ -426,8 +409,8 @@ impl CanonicalEquality {
         }
         if relative_index {
             // Compare relative type indexes within the respective recgroups.
-            let rel_type1 = index1.base.index.wrapping_sub(self.recgroup1.first.base.index);
-            let rel_type2 = index2.base.index.wrapping_sub(self.recgroup2.first.base.index);
+            let rel_type1 = index1.index.wrapping_sub(self.recgroup1.first.index);
+            let rel_type2 = index2.index.wrapping_sub(self.recgroup2.first.index);
             if rel_type1 != rel_type2 {
                 return false;
             }
@@ -438,62 +421,63 @@ impl CanonicalEquality {
     }
 
     #[inline]
-    pub unsafe fn equal_type(this: *const Self, type1: *const CanonicalType, type2: *const CanonicalType) -> bool {
-        if !(*this).equal_type_index((*type1).supertype, (*type2).supertype) {
+    pub unsafe fn equal_type(&self, type1: Ptr<CanonicalType>, type2: Ptr<CanonicalType>) -> bool {
+        if !self.equal_type_index(type1.supertype, type2.supertype) {
             return false;
         }
-        if (*type1).is_final != (*type2).is_final {
+        if type1.is_final != type2.is_final {
             return false;
         }
-        if !eq((*type1).is_shared, (*type2).is_shared) {
+        if !eq(type1.is_shared, type2.is_shared) {
             return false;
         }
-        match (*type1).kind {
+        match type1.kind {
             CanonicalTypeKind::Function => {
-                matches!((*type2).kind, CanonicalTypeKind::Function)
-                    && Self::equal_sig(this, (*type1).function_sig, (*type2).function_sig)
+                matches!(type2.kind, CanonicalTypeKind::Function)
+                    && self.equal_sig(type1.function_sig, type2.function_sig)
             }
             CanonicalTypeKind::Struct => {
-                matches!((*type2).kind, CanonicalTypeKind::Struct)
-                    && (*this).equal_type_index((*type1).descriptor, (*type2).descriptor)
-                    && (*this).equal_type_index((*type1).describes, (*type2).describes)
-                    && Self::equal_struct_type(this, *(*type1).struct_type(), *(*type2).struct_type())
+                matches!(type2.kind, CanonicalTypeKind::Struct)
+                    && self.equal_type_index(type1.descriptor, type2.descriptor)
+                    && self.equal_type_index(type1.describes, type2.describes)
+                    && self.equal_struct_type(*type1.struct_type(), *type2.struct_type())
             }
             CanonicalTypeKind::Array => {
-                matches!((*type2).kind, CanonicalTypeKind::Array)
-                    && (*this).equal_array_type(**(*type1).array_type(), **(*type2).array_type())
+                matches!(type2.kind, CanonicalTypeKind::Array)
+                    && self.equal_array_type(**type1.array_type(), **type2.array_type())
             }
             CanonicalTypeKind::Cont => {
-                matches!((*type2).kind, CanonicalTypeKind::Cont)
-                    && (*this).equal_cont_type(**(*type1).cont_type(), **(*type2).cont_type())
+                matches!(type2.kind, CanonicalTypeKind::Cont)
+                    && self.equal_cont_type(**type1.cont_type(), **type2.cont_type())
             }
         }
     }
 
+    pub unsafe fn equal_type_plain(p0: *const Self, p1: *const CanonicalType, p2: *const CanonicalType) -> bool {
+        (*p0).equal_type(Ptr::new(p1), Ptr::new(p2))
+    }
+
     #[inline]
-    pub unsafe fn equal_types(
-        this: *const Self,
-        types1: ConstVector<CanonicalType>,
-        types2: ConstVector<CanonicalType>,
-    ) -> bool {
-        equal_ptr_canonical_type(
+    pub unsafe fn equal_types(&self, types1: Vector<CanonicalType>, types2: Vector<CanonicalType>) -> bool {
+        equal_with_last2_and_pred(
             types1.begin(),
             types1.end(),
             types2.begin(),
             types2.end(),
             bind_front(
-                &mut rt::MemberFn::new(
-                    Self::equal_type as unsafe fn(*const Self, *const CanonicalType, *const CanonicalType) -> bool,
-                ),
-                this,
+                Ptr::to(&mut rt::MemberFn::new(
+                    Self::equal_type_plain
+                        as unsafe fn(*const Self, *const CanonicalType, *const CanonicalType) -> bool,
+                )),
+                self.p(),
             ),
         )
     }
 
     #[inline]
     pub unsafe fn equal_value_type(self, type1: CanonicalValueType, type2: CanonicalValueType) -> bool {
-        let indexed = type1.base.has_index();
-        if indexed != type2.base.has_index() {
+        let indexed = type1.has_index();
+        if indexed != type2.has_index() {
             return false;
         }
         if indexed {
@@ -507,52 +491,45 @@ impl CanonicalEquality {
     }
 
     #[inline]
-    pub unsafe fn equal_sig(this: *const Self, sig1: *const CanonicalSig, sig2: *const CanonicalSig) -> bool {
-        if Signature::parameter_count(sig1 as *const Signature<CanonicalValueType>)
-            != Signature::parameter_count(sig2 as *const Signature<CanonicalValueType>)
-        {
+    pub unsafe fn equal_sig(&self, sig1: Ptr<CanonicalSig>, sig2: Ptr<CanonicalSig>) -> bool {
+        if sig1.parameter_count() != sig2.parameter_count() {
             return false;
         }
-        equal_ptr_canonical_value_type(
-            Signature::all(sig1 as *const Signature<CanonicalValueType>).begin(),
-            Signature::all(sig1 as *const Signature<CanonicalValueType>).end(),
-            Signature::all(sig2 as *const Signature<CanonicalValueType>).begin(),
-            Signature::all(sig2 as *const Signature<CanonicalValueType>).end(),
+        equal_with_last2_and_pred(
+            sig1.all().begin(),
+            sig1.all().end(),
+            sig2.all().begin(),
+            sig2.all().end(),
             bind_front(
-                &mut rt::MemberFn::new(Self::equal_value_type_by_pointer as unsafe fn(*const Self, u32, u32) -> bool),
-                this,
+                Ptr::to(&mut rt::MemberFn::new(
+                    Self::equal_value_type_by_pointer as unsafe fn(*const Self, u32, u32) -> bool,
+                )),
+                self.p(),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn equal_struct_type(
-        this: *const Self,
-        type1: *const CanonicalStructType,
-        type2: *const CanonicalStructType,
-    ) -> bool {
+    pub unsafe fn equal_struct_type(&self, type1: Ptr<CanonicalStructType>, type2: Ptr<CanonicalStructType>) -> bool {
         // Compare fields, including a check that the size is the same.
         // Compare mutabilities, skipping the check for the size.
-        equal_ptr_canonical_value_type(
-            CanonicalStructType::fields(type1).begin(),
-            CanonicalStructType::fields(type1).end(),
-            CanonicalStructType::fields(type2).begin(),
-            CanonicalStructType::fields(type2).end(),
+        equal_with_last2_and_pred(
+            type1.fields().begin_2(),
+            type1.fields().end_2(),
+            type2.fields().begin_2(),
+            type2.fields().end_2(),
             bind_front(
-                &mut rt::MemberFn::new(Self::equal_value_type_by_pointer as unsafe fn(*const Self, u32, u32) -> bool),
-                this,
+                Ptr::to(&mut rt::MemberFn::new(
+                    Self::equal_value_type_by_pointer as unsafe fn(*const Self, u32, u32) -> bool,
+                )),
+                self.p(),
             ),
-        ) && equal_3(
-            StructTypeBase::mutabilities(type1 as *const StructTypeBase).begin(),
-            StructTypeBase::mutabilities(type1 as *const StructTypeBase).end(),
-            StructTypeBase::mutabilities(type2 as *const StructTypeBase).begin(),
-        )
+        ) && equal_3(type1.mutabilities().begin_2(), type1.mutabilities().end_2(), type2.mutabilities().begin_2())
     }
 
     #[inline]
     pub unsafe fn equal_array_type(self, type1: CanonicalArrayType, type2: CanonicalArrayType) -> bool {
-        type1.base.mutability() == type2.base.mutability()
-            && self.equal_value_type(type1.element_type(), type2.element_type())
+        type1.mutability() == type2.mutability() && self.equal_value_type(type1.element_type(), type2.element_type())
     }
 
     #[inline]
@@ -571,41 +548,35 @@ pub struct CanonicalGroup {
 
 impl CanonicalGroup {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, size: usize, first: CanonicalTypeIndex) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>, size: usize, first: CanonicalTypeIndex) -> Self {
         // size >= 2; otherwise a `CanonicalSingletonGroup` should have been used.
         rt::dcheck!(2 <= size);
-        Self { types: Zone::allocate_vector::<CanonicalType>(zone, size), first }
+        Self { types: zone.allocate_vector::<CanonicalType>(size), first }
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
         let last = CanonicalTypeIndex {
-            base: TypeIndex {
-                index: (*this).first.base.index.wrapping_add((*this).types.size().wrapping_sub(1) as u32),
-            },
+            base: TypeIndex { index: self.first.index.wrapping_add(self.types.size().wrapping_sub(1) as u32) },
         };
         let other_last = CanonicalTypeIndex {
-            base: TypeIndex {
-                index: (*other).first.base.index.wrapping_add((*other).types.size().wrapping_sub(1) as u32),
-            },
+            base: TypeIndex { index: other.first.index.wrapping_add(other.types.size().wrapping_sub(1) as u32) },
         };
         let equality = CanonicalEquality::new(
-            RecursionGroupRange { first: (*this).first, last },
-            RecursionGroupRange { first: (*other).first, last: other_last },
+            RecursionGroupRange { first: self.first, last },
+            RecursionGroupRange { first: other.first, last: other_last },
         );
-        CanonicalEquality::equal_types(&raw const equality, (*this).types.to_vector(), (*other).types.to_vector())
+        equality.equal_types(self.types.to_vector(), other.types.to_vector())
     }
 
     #[inline]
-    pub unsafe fn hash_value(this: *const Self) -> usize {
+    pub unsafe fn hash_value(&self) -> usize {
         let last = CanonicalTypeIndex {
-            base: TypeIndex {
-                index: (*this).first.base.index.wrapping_add((*this).types.size() as u32).wrapping_sub(1),
-            },
+            base: TypeIndex { index: self.first.index.wrapping_add(self.types.size() as u32).wrapping_sub(1) },
         };
-        let mut hasher = CanonicalHashing::new(RecursionGroupRange { first: (*this).first, last });
-        for t in rt::values((*this).types.begin(), (*this).types.end()) {
-            CanonicalHashing::add(&raw mut hasher, t);
+        let hasher = CanonicalHashing::new(RecursionGroupRange { first: self.first, last });
+        for t in rt::values(self.types.begin(), self.types.end()) {
+            hasher.add(t);
         }
         hasher.hash()
     }
@@ -620,18 +591,18 @@ pub struct CanonicalSingletonGroup {
 
 impl CanonicalSingletonGroup {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
         let equality = CanonicalEquality::new(
-            RecursionGroupRange { first: (*this).index, last: (*this).index },
-            RecursionGroupRange { first: (*other).index, last: (*other).index },
+            RecursionGroupRange { first: self.index, last: self.index },
+            RecursionGroupRange { first: other.index, last: other.index },
         );
-        CanonicalEquality::equal_type(&raw const equality, &raw const (*this).type_, &raw const (*other).type_)
+        equality.equal_type(self.type_.p(), other.type_.p())
     }
 
     #[inline]
-    pub unsafe fn hash_value(this: *const Self) -> usize {
-        let mut hasher = CanonicalHashing::new(RecursionGroupRange { first: (*this).index, last: (*this).index });
-        CanonicalHashing::add(&raw mut hasher, (*this).type_);
+    pub unsafe fn hash_value(&self) -> usize {
+        let hasher = CanonicalHashing::new(RecursionGroupRange { first: self.index, last: self.index });
+        hasher.add(self.type_);
         hasher.hash()
     }
 }
@@ -642,7 +613,7 @@ impl CanonicalSingletonGroup {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalTypeVector {
-    pub segments: [AtomicPtr<*mut CanonicalTypeVectorSegment>; CanonicalTypeVector::NUM_SEGMENTS as usize],
+    pub segments: [AtomicPtr<Ptr<CanonicalTypeVectorSegment>>; CanonicalTypeVector::NUM_SEGMENTS as usize],
 }
 const _: () =
     assert!((CanonicalTypeVector::SEGMENT_SIZE * CanonicalTypeVector::NUM_SEGMENTS) as usize >= MAX_CANONICAL_TYPES);
@@ -655,31 +626,26 @@ const _: () = assert!(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CanonicalTypeVectorSegment {
-    pub content: [AtomicPtr<*const CanonicalType>; CanonicalTypeVector::SEGMENT_SIZE as usize],
+    pub content: [AtomicPtr<Ptr<CanonicalType>>; CanonicalTypeVector::SEGMENT_SIZE as usize],
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl CanonicalTypeVectorSegment {
     #[inline]
     // DCHECK_GT(SEGMENT_SIZE, index);
-    pub unsafe fn index(this: *const Self, index: u32) -> *const CanonicalType {
-        __atomic_base::load(
-            (&raw const (*this).content as *const AtomicPtr<*const CanonicalType>).offset(index as isize)
-                as *const __atomic_base<*const CanonicalType, __cxx_atomic_base_impl<*const CanonicalType>>,
-            MEMORY_ORDER_RELAXED,
-        )
+    pub unsafe fn index(&self, index: u32) -> Ptr<CanonicalType> {
+        self.content.p().cast::<AtomicPtr<Ptr<CanonicalType>>>().offset(index as isize).load(MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, index: u32, type_: *const CanonicalType) {
+    pub unsafe fn set(&self, index: u32, type_: Ptr<CanonicalType>) {
         rt::dcheck!(CanonicalTypeVector::SEGMENT_SIZE > index);
         // DCHECK_NULL(content[index].load(std::memory_order_relaxed));
-        __atomic_base::store(
-            (&raw mut (*this).content as *mut AtomicPtr<*const CanonicalType>).offset(index as isize)
-                as *mut __atomic_base<*const CanonicalType, __cxx_atomic_base_impl<*const CanonicalType>>,
-            type_,
-            MEMORY_ORDER_RELAXED,
-        );
+        self.content
+            .p()
+            .cast::<AtomicPtr<Ptr<CanonicalType>>>()
+            .offset(index as isize)
+            .store(type_, MEMORY_ORDER_RELAXED);
     }
 }
 
@@ -691,22 +657,19 @@ impl CanonicalTypeVector {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn index(this: *const Self, index: CanonicalTypeIndex) -> *const CanonicalType {
-        let segment_idx = index.base.index / Self::SEGMENT_SIZE;
+    pub unsafe fn index(&self, index: CanonicalTypeIndex) -> Ptr<CanonicalType> {
+        let segment_idx = index.index / Self::SEGMENT_SIZE;
         // Only check against the static constant here; uninitialized segments are
         // {nullptr}, so accessing them crashes.
-        let _cmp = cmp_gt_impl_lhs_u32(Self::NUM_SEGMENTS, segment_idx);
+        let _cmp = Self::NUM_SEGMENTS > segment_idx;
         rt::check!(_cmp, v8_fatal, c"kNumSegments > segment_idx");
-        let segment = __atomic_base::load(
-            (&raw const (*this).segments as *const AtomicPtr<*mut CanonicalTypeVectorSegment>)
-                .offset(segment_idx as isize)
-                as *const __atomic_base<
-                    *mut CanonicalTypeVectorSegment,
-                    __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>,
-                >,
-            MEMORY_ORDER_RELAXED,
-        );
-        let type_ = CanonicalTypeVectorSegment::index(segment, index.base.index % Self::SEGMENT_SIZE);
+        let segment = self
+            .segments
+            .p()
+            .cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>()
+            .offset(segment_idx as isize)
+            .load(MEMORY_ORDER_RELAXED);
+        let type_ = segment.index(index.index % Self::SEGMENT_SIZE);
         // DCHECK is sufficient as returning {nullptr} is safe.
         rt::dcheck!(!type_.is_null());
         type_
@@ -714,30 +677,23 @@ impl CanonicalTypeVector {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn reserve(this: *mut Self, size: u32, zone: *mut Zone) {
+    pub unsafe fn reserve(&self, size: u32, zone: Ptr<Zone>) {
         rt::dcheck!(MAX_CANONICAL_TYPES >= size as usize);
         let mut segment_idx = size / Self::SEGMENT_SIZE;
         // Stop on the first segment (iterating backwards) which already exists.
-        while __atomic_base::load(
-            (&raw mut (*this).segments as *mut AtomicPtr<*mut CanonicalTypeVectorSegment>).offset(segment_idx as isize)
-                as *const __atomic_base<
-                    *mut CanonicalTypeVectorSegment,
-                    __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>,
-                >,
-            MEMORY_ORDER_RELAXED,
-        )
-        .is_null()
+        while self
+            .segments
+            .p()
+            .cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>()
+            .offset(segment_idx as isize)
+            .load(MEMORY_ORDER_RELAXED)
+            .is_null()
         {
-            __atomic_base::store(
-                (&raw mut (*this).segments as *mut AtomicPtr<*mut CanonicalTypeVectorSegment>)
-                    .offset(segment_idx as isize)
-                    as *mut __atomic_base<
-                        *mut CanonicalTypeVectorSegment,
-                        __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>,
-                    >,
-                Zone::make_2::<CanonicalTypeVectorSegment>(zone),
-                MEMORY_ORDER_RELAXED,
-            );
+            self.segments
+                .p()
+                .cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>()
+                .offset(segment_idx as isize)
+                .store(zone.make_canonical_type_vector_segment(), MEMORY_ORDER_RELAXED);
             let is = segment_idx == 0;
             segment_idx = segment_idx.wrapping_sub(1);
             if is {
@@ -748,37 +704,37 @@ impl CanonicalTypeVector {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn set(this: *mut Self, index: CanonicalTypeIndex, type_: *const CanonicalType) {
+    pub unsafe fn set(&self, index: CanonicalTypeIndex, type_: Ptr<CanonicalType>) {
         // No checking needed, this is only executed after CheckMaxCanonicalIndex.
-        let segment_idx = index.base.index / Self::SEGMENT_SIZE;
-        let segment = __atomic_base::load(
-            (&raw mut (*this).segments as *mut AtomicPtr<*mut CanonicalTypeVectorSegment>).offset(segment_idx as isize)
-                as *const __atomic_base<
-                    *mut CanonicalTypeVectorSegment,
-                    __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>,
-                >,
-            MEMORY_ORDER_RELAXED,
-        );
-        CanonicalTypeVectorSegment::set(segment, index.base.index % Self::SEGMENT_SIZE, type_);
+        let segment_idx = index.index / Self::SEGMENT_SIZE;
+        let segment = self
+            .segments
+            .p()
+            .cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>()
+            .offset(segment_idx as isize)
+            .load(MEMORY_ORDER_RELAXED);
+        segment.set(index.index % Self::SEGMENT_SIZE, type_);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn clear_for_testing(this: *mut Self) {
+    pub unsafe fn clear_for_testing(&self) {
         for i in 0..Self::NUM_SEGMENTS {
-            if __atomic_base::load(
-                (&raw mut (*this).segments as *mut AtomicPtr<*mut CanonicalTypeVectorSegment>).offset(i as isize)
-                    as *const __atomic_base<
-                        *mut CanonicalTypeVectorSegment,
-                        __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>,
-                    >,
-                MEMORY_ORDER_RELAXED,
-            )
-            .is_null()
+            if self
+                .segments
+                .p()
+                .cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>()
+                .offset(i as isize)
+                .load(MEMORY_ORDER_RELAXED)
+                .is_null()
             {
                 break;
             }
-            __atomic_base::<*mut CanonicalTypeVectorSegment, __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>>::store((&raw mut (*this).segments as *mut AtomicPtr<*mut CanonicalTypeVectorSegment>).offset(i as isize) as *mut __atomic_base<*mut CanonicalTypeVectorSegment, __cxx_atomic_base_impl<*mut CanonicalTypeVectorSegment>>, ptr::null_mut(), MEMORY_ORDER_RELAXED);
+            self.segments
+                .p()
+                .cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>()
+                .offset(i as isize)
+                .store(Ptr::null(), MEMORY_ORDER_RELAXED);
         }
     }
 }
@@ -786,11 +742,11 @@ impl CanonicalTypeVector {
 #[cfg(not(feature = "libv8.so"))]
 impl CanonicalTypeVectorSegment {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         rt::construct_array(
-            &raw mut (*this).content as *mut AtomicPtr<*const CanonicalType>,
-            rt::len(&raw const (*this).content),
-            |e_1| *e_1 = AtomicPtr::<*const CanonicalType>::new(),
+            self.content.p().cast::<AtomicPtr<Ptr<CanonicalType>>>(),
+            rt::len(self.content.p()),
+            |e_1| *e_1.m() = AtomicPtr::<Ptr<CanonicalType>>::new(),
         );
     }
 }
@@ -883,11 +839,11 @@ impl TypeCanonicalizer {
     /// TODO(manoskouk): Implement a fast version of this if we have evidence that
     /// it is needed.
     #[inline]
-    pub unsafe fn get_subtyping_depth_slow(this: *const Self, index: CanonicalTypeIndex) -> u8 {
+    pub unsafe fn get_subtyping_depth_slow(&self, index: CanonicalTypeIndex) -> u8 {
         let mut depth: u8 = 0;
-        let mut type_ = CanonicalTypeVector::index(&raw const (*this).canonical_types, index);
-        while (*type_).supertype.base.valid() {
-            type_ = CanonicalTypeVector::index(&raw const (*this).canonical_types, (*type_).supertype);
+        let mut type_ = self.canonical_types.index(index);
+        while type_.supertype.valid() {
+            type_ = self.canonical_types.index(type_.supertype);
             depth = depth.wrapping_add(1);
         }
         depth
@@ -896,52 +852,45 @@ impl TypeCanonicalizer {
 
 impl CanonicalType {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        *(&raw mut (*this).function_sig as *mut CanonicalTypeUnion) =
-            *(&raw mut (*other).function_sig as *mut CanonicalTypeUnion);
-        (*this).supertype = (*other).supertype;
-        (*this).descriptor = (*other).descriptor;
-        (*this).describes = (*other).describes;
-        (*this).kind = (*other).kind;
-        (*this).is_final = (*other).is_final;
-        (*this).is_shared = (*other).is_shared;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        *self.function_sig.p().cast::<CanonicalTypeUnion>().m() = *other.function_sig.p().cast::<CanonicalTypeUnion>();
+        self.m().supertype = other.supertype;
+        self.m().descriptor = other.descriptor;
+        self.m().describes = other.describes;
+        self.m().kind = other.kind;
+        self.m().is_final = other.is_final;
+        self.m().is_shared = other.is_shared;
+        self.p()
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl CanonicalTypeVector {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         rt::construct_array(
-            &raw mut (*this).segments as *mut AtomicPtr<*mut CanonicalTypeVectorSegment>,
-            rt::len(&raw const (*this).segments),
-            |e_1| *e_1 = AtomicPtr::<*mut CanonicalTypeVectorSegment>::new(),
+            self.segments.p().cast::<AtomicPtr<Ptr<CanonicalTypeVectorSegment>>>(),
+            rt::len(self.segments.p()),
+            |e_1| *e_1.m() = AtomicPtr::<Ptr<CanonicalTypeVectorSegment>>::new(),
         );
     }
 }
 
-rt::forward!(CanonicalGroup as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
-rt::forward!(CanonicalGroup as HashValue: hash_value(this: *const Self) -> usize = Self::hash_value);
-rt::forward!(CanonicalSingletonGroup as Eq: eq(this: *const Self, other: *const Self) -> bool = Self::eq);
-rt::forward!(CanonicalSingletonGroup as HashValue: hash_value(this: *const Self) -> usize = Self::hash_value);
-rt::forward!(CanonicalTypeVectorSegment as Construct: construct(this: *mut Self) = Self::construct);
-
-pub unsafe fn get_type_canonicalizer() -> *mut TypeCanonicalizer { WasmEngine::type_canonicalizer(get_wasm_engine()) }
+pub unsafe fn get_type_canonicalizer() -> Ptr<TypeCanonicalizer> { get_wasm_engine().type_canonicalizer() }
 
 impl TypeCanonicalizer {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).canonical_supertypes = vector::new();
-        (*this).canonical_groups = UnorderedSetCanonicalGroup::new();
-        (*this).canonical_singleton_groups = UnorderedSetCanonicalSingletonGroup::new();
-        CanonicalTypeVector::construct(&raw mut (*this).canonical_types);
-        AccountingAllocator::construct(&raw mut (*this).allocator);
-        Zone::construct(&raw mut (*this).zone, &raw mut (*this).allocator, c"canonical type zone".as_ptr());
-        Mutex::construct(&raw mut (*this).mutex);
-        Self::add_predefined_types(this);
+    pub unsafe fn construct(&self) {
+        self.m().canonical_supertypes = vector::<CanonicalTypeIndex, allocator<CanonicalTypeIndex>>::new();
+        self.m().canonical_groups = UnorderedSetCanonicalGroup::new();
+        self.m().canonical_singleton_groups = UnorderedSetCanonicalSingletonGroup::new();
+        self.canonical_types.construct();
+        self.allocator.construct();
+        self.zone.construct(self.allocator.p(), c"canonical type zone".p());
+        self.mutex.construct();
+        self.add_predefined_types();
     }
 
-    pub unsafe fn add_recursive_group_wasm_module(this: *mut Self, module: *mut WasmModule, size: u32) {
+    pub unsafe fn add_recursive_group_wasm_module(&self, module: Ptr<WasmModule>, size: u32) {
         if size == 0 {
             return;
         }
@@ -949,104 +898,80 @@ impl TypeCanonicalizer {
         // {add_recursive_singleton_group} directly. For cases where this is not
         // statically determined we add this dispatch here.
         if size == 1 {
-            Self::add_recursive_singleton_group(this, module);
+            self.add_recursive_singleton_group(module);
             return;
         }
-        let start_index = (vector::size(&raw const (*module).types) as u32).wrapping_sub(size);
+        let start_index = (module.types.size() as u32).wrapping_sub(size);
         // Multiple threads could try to register recursive groups concurrently.
         // TODO(manoskouk): Investigate if we can fine-grain the synchronization.
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
         // Compute the first canonical index in the recgroup in the case that it does
         // not already exist.
-        if size as usize > MAX_CANONICAL_TYPES.wrapping_sub(vector::size(&raw const (*this).canonical_supertypes)) {
-            let oom_detail = FormattedString::<TupleI8ArrayI8Usize>::shl(
-                &FormattedString::<TupleI8ArrayUsize_20>::shl(
-                    &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 13]>>>::shl(
-                        &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"Previously: \0")),
-                        vector::size(&raw const (*this).canonical_supertypes),
-                    ),
-                    rt::literal(b", adding: \0"),
-                ),
-                size,
-            );
+        if size as usize > MAX_CANONICAL_TYPES.wrapping_sub(self.canonical_supertypes.size()) {
+            let oom_detail = FormattedString::<tuple_0>::new()
+                .shl_i8_2::<13>(Ptr::new(rt::literal(b"Previously: \0")))
+                .shl::<_, TupleI8ArrayUsize_15, ()>(self.canonical_supertypes.size())
+                .shl_i8::<11, TupleI8ArrayI8Usize, __integer_sequence_2>(Ptr::new(rt::literal(b", adding: \0")))
+                .shl::<_, TupleI8ArrayU32FormattedStringPart, ()>(size);
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"too many canonicalized types".as_ptr(),
-                &OOMDetails {
+                Ptr::null(),
+                c"too many canonicalized types".p(),
+                Ptr::to(&mut OOMDetails {
                     is_heap_oom: false,
-                    detail: array::data_mut(
-                        &mut FormattedString::<TupleI8ArrayU32FormattedStringPart>::print_to_array(
-                            &raw const oom_detail,
-                        ),
-                    ),
-                },
+                    detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                }),
             );
         }
-        let first_new_canonical_index = CanonicalTypeIndex {
-            base: TypeIndex { index: vector::size(&raw const (*this).canonical_supertypes) as u32 },
-        };
+        let first_new_canonical_index =
+            CanonicalTypeIndex { base: TypeIndex { index: self.canonical_supertypes.size() as u32 } };
         // Create a snapshot of the zone; this will be restored in case we find a
         // matching recursion group.
-        let zone_snapshot = Zone::snapshot(&raw const (*this).zone);
+        let zone_snapshot = self.zone.snapshot();
         // DCHECK_GE(module->types.size(), start_index + size);
-        let mut group = CanonicalGroup::new(&raw mut (*this).zone, size as usize, first_new_canonical_index);
+        let mut group = CanonicalGroup::new(self.zone.p(), size as usize, first_new_canonical_index);
         let mut i: u32 = 0;
         while i < size {
-            let mut t = Self::canonicalize_type_def(
-                this,
+            let mut t = self.canonicalize_type_def(
                 module,
                 ModuleTypeIndex { base: TypeIndex { index: start_index } },
                 first_new_canonical_index,
                 i,
             );
-            CanonicalType::assign_move(group.types.index(i as usize), &raw mut t);
+            group.types.index(i as usize).assign_move(t.p());
             i += 1;
         }
-        let canonical_index = Self::find_canonical_group(this, &raw const group);
-        if canonical_index.base.valid() {
+        let canonical_index = self.find_canonical_group(group.p());
+        if canonical_index.valid() {
             // Delete zone memory from {canonicalize_type_def} and {CanonicalGroup}.
-            ZoneSnapshot::restore(&raw const zone_snapshot, &raw mut (*this).zone);
+            zone_snapshot.restore(self.zone.p());
             // Identical group found. Map new types to the old types's canonical
             // representatives.
             let mut i: u32 = 0;
             while i < size {
                 let existing_type_index =
-                    CanonicalTypeIndex { base: TypeIndex { index: canonical_index.base.index.wrapping_add(i) } };
-                *vector::index_mut(
-                    &raw mut (*module).isorecursive_canonical_type_ids,
-                    start_index.wrapping_add(i) as usize,
-                ) = existing_type_index;
+                    CanonicalTypeIndex { base: TypeIndex { index: canonical_index.index.wrapping_add(i) } };
+                *module.isorecursive_canonical_type_ids.index_mut(start_index.wrapping_add(i) as usize).m() =
+                    existing_type_index;
                 i += 1;
             }
             return;
         }
-        vector::resize(
-            &raw mut (*this).canonical_supertypes,
-            first_new_canonical_index.base.index.wrapping_add(size) as usize,
-        );
-        CanonicalTypeVector::reserve(
-            &raw mut (*this).canonical_types,
-            first_new_canonical_index.base.index.wrapping_add(size),
-            &raw mut (*this).zone,
-        );
+        self.canonical_supertypes.resize(first_new_canonical_index.index.wrapping_add(size) as usize);
+        self.canonical_types.reserve(first_new_canonical_index.index.wrapping_add(size), self.zone.p());
         let mut i: u32 = 0;
         while i < size {
             let canonical_type = group.types.index(i as usize);
             let canonical_id =
-                CanonicalTypeIndex { base: TypeIndex { index: first_new_canonical_index.base.index.wrapping_add(i) } };
+                CanonicalTypeIndex { base: TypeIndex { index: first_new_canonical_index.index.wrapping_add(i) } };
             // {CanonicalGroup} allocates types in the Zone.
             // DCHECK(zone.Contains(&canonical_type));
             rt::dcheck!(
-                !matches!((*canonical_type).kind, CanonicalTypeKind::Function)
-                    || CanonicalSig::index((*canonical_type).function_sig).eq(canonical_id)
+                !matches!(canonical_type.kind, CanonicalTypeKind::Function)
+                    || canonical_type.function_sig.index().eq(canonical_id)
             );
-            CanonicalTypeVector::set(&raw mut (*this).canonical_types, canonical_id, canonical_type);
-            *vector::index_mut(&raw mut (*this).canonical_supertypes, canonical_id.base.index as usize) =
-                (*canonical_type).supertype;
-            *vector::index_mut(
-                &raw mut (*module).isorecursive_canonical_type_ids,
-                start_index.wrapping_add(i) as usize,
-            ) = canonical_id;
+            self.canonical_types.set(canonical_id, canonical_type);
+            *self.canonical_supertypes.index_mut(canonical_id.index as usize).m() = canonical_type.supertype;
+            *module.isorecursive_canonical_type_ids.index_mut(start_index.wrapping_add(i) as usize).m() = canonical_id;
             i += 1;
         }
         // Check that this canonical ID is not used yet.
@@ -1054,50 +979,45 @@ impl TypeCanonicalizer {
         //     { return entry.index == first_new_canonical_index; }));
         // DCHECK(std::none_of(canonical_groups.begin(), canonical_groups.end(), [=](auto& entry) { return
         //     entry.first == first_new_canonical_index; }));
-        UnorderedSetCanonicalGroup::emplace(&raw mut (*this).canonical_groups, &raw mut group);
+        self.canonical_groups.emplace_ref(group.p());
     }
 
-    pub unsafe fn add_recursive_singleton_group(this: *mut Self, module: *mut WasmModule) {
+    pub unsafe fn add_recursive_singleton_group(&self, module: Ptr<WasmModule>) {
         // DCHECK(!module->types.empty());
-        let type_index = vector::size(&raw const (*module).types).wrapping_sub(1) as u32;
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if vector::size(&raw const (*this).canonical_supertypes) == MAX_CANONICAL_TYPES {
-            let oom_detail = FormattedString::<TupleI8ArrayUsize_20>::shl(
-                &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 13]>>>::shl(
-                    &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"Previously: \0")),
-                    vector::size(&raw const (*this).canonical_supertypes),
-                ),
-                rt::literal(b", adding: 1 (singleton)\0"),
-            );
+        let type_index = module.types.size().wrapping_sub(1) as u32;
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if self.canonical_supertypes.size() == MAX_CANONICAL_TYPES {
+            let oom_detail = FormattedString::<tuple_0>::new()
+                .shl_i8_2::<13>(Ptr::new(rt::literal(b"Previously: \0")))
+                .shl::<_, TupleI8ArrayUsize_15, ()>(self.canonical_supertypes.size())
+                .shl_i8::<24, TupleI8ArrayI8Usize_2, __integer_sequence_2>(Ptr::new(rt::literal(
+                    b", adding: 1 (singleton)\0",
+                )));
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"too many canonicalized types".as_ptr(),
-                &OOMDetails {
+                Ptr::null(),
+                c"too many canonicalized types".p(),
+                Ptr::to(&mut OOMDetails {
                     is_heap_oom: false,
-                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayI8Usize_2>::print_to_array(
-                        &raw const oom_detail,
-                    )),
-                },
+                    detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                }),
             );
         }
-        let new_canonical_index = CanonicalTypeIndex {
-            base: TypeIndex { index: vector::size(&raw const (*this).canonical_supertypes) as u32 },
-        };
+        let new_canonical_index =
+            CanonicalTypeIndex { base: TypeIndex { index: self.canonical_supertypes.size() as u32 } };
         // Snapshot the zone before allocating the new type; the zone will be reset if
         // we find an identical type.
-        let zone_snapshot = Zone::snapshot(&raw const (*this).zone);
-        let type_ = Self::canonicalize_type_def(
-            this,
+        let zone_snapshot = self.zone.snapshot();
+        let type_ = self.canonicalize_type_def(
             module,
             ModuleTypeIndex { base: TypeIndex { index: type_index } },
             new_canonical_index,
             0,
         );
         let mut group = CanonicalSingletonGroup { type_, index: new_canonical_index };
-        let index = Self::find_canonical_group_canonical_singleton_group(this, &raw const group);
-        if index.base.valid() {
-            ZoneSnapshot::restore(&raw const zone_snapshot, &raw mut (*this).zone);
-            *vector::index_mut(&raw mut (*module).isorecursive_canonical_type_ids, type_index as usize) = index;
+        let index = self.find_canonical_group_canonical_singleton_group(group.p());
+        if index.valid() {
+            zone_snapshot.restore(self.zone.p());
+            *module.isorecursive_canonical_type_ids.index_mut(type_index as usize).m() = index;
             return;
         }
         // Check that the new canonical ID is not used yet.
@@ -1107,27 +1027,16 @@ impl TypeCanonicalizer {
         //     entry.first == new_canonical_index; }));
         // {group.type} is stack-allocated, whereas {canonical_singleton_groups}
         // creates a long-lived zone-allocated copy of it.
-        let stored_group =
-            UnorderedSetCanonicalSingletonGroup::emplace(&raw mut (*this).canonical_singleton_groups, &raw mut group)
-                .first;
-        vector::push_back_copy(&raw mut (*this).canonical_supertypes, type_.supertype);
-        CanonicalTypeVector::reserve(
-            &raw mut (*this).canonical_types,
-            new_canonical_index.base.index.wrapping_add(1),
-            &raw mut (*this).zone,
-        );
+        let stored_group = self.canonical_singleton_groups.emplace_ref(group.p()).first;
+        self.canonical_supertypes.push_back_copy(type_.supertype);
+        self.canonical_types.reserve(new_canonical_index.index.wrapping_add(1), self.zone.p());
         // DCHECK_IMPLIES(stored_group->type.kind == CanonicalType::Function, stored_group->type.function_sig->index()
         //     == new_canonical_index);
-        CanonicalTypeVector::set(
-            &raw mut (*this).canonical_types,
-            new_canonical_index,
-            &raw const (*stored_group.arrow()).type_,
-        );
-        *vector::index_mut(&raw mut (*module).isorecursive_canonical_type_ids, type_index as usize) =
-            new_canonical_index;
+        self.canonical_types.set(new_canonical_index, stored_group.type_.p());
+        *module.isorecursive_canonical_type_ids.index_mut(type_index as usize).m() = new_canonical_index;
     }
 
-    pub unsafe fn add_recursive_group(this: *mut Self, sig: *const FunctionSig) -> CanonicalTypeIndex {
+    pub unsafe fn add_recursive_group(&self, sig: Ptr<FunctionSig>) -> CanonicalTypeIndex {
         let final_ = true;
         // Because of the checks above, we can treat the type_def as canonical.
         // TODO(366180605): It would be nice to not have to rely on a cast here.
@@ -1135,61 +1044,53 @@ impl TypeCanonicalizer {
         // least partial assurances that the cast is safe:
         const { assert!(size_of::<CanonicalValueType>() == size_of::<ValueType>()) };
         let mut canonical = CanonicalType::new(
-            sig as *const CanonicalSig,
+            sig.cast(),
             CanonicalTypeIndex { base: NO_SUPER_TYPE.base },
             final_,
             SharedFlag::new(false),
         );
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        if vector::size(&raw const (*this).canonical_supertypes) == MAX_CANONICAL_TYPES {
-            let oom_detail = FormattedString::<TupleI8ArrayUsize_20>::shl(
-                &FormattedString::<TupleI8ArrayI8<FormattedStringPartI8<[i8; 13]>>>::shl(
-                    &FormattedString::shl_i8(&FormattedString::<tuple_0>::new(), rt::literal(b"Previously: \0")),
-                    vector::size(&raw const (*this).canonical_supertypes),
-                ),
-                rt::literal(b", adding: 1 (functionsig)\0"),
-            );
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        if self.canonical_supertypes.size() == MAX_CANONICAL_TYPES {
+            let oom_detail = FormattedString::<tuple_0>::new()
+                .shl_i8_2::<13>(Ptr::new(rt::literal(b"Previously: \0")))
+                .shl::<_, TupleI8ArrayUsize_15, ()>(self.canonical_supertypes.size())
+                .shl_i8::<26, TupleI8ArrayI8Usize_3, __integer_sequence_2>(Ptr::new(rt::literal(
+                    b", adding: 1 (functionsig)\0",
+                )));
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"too many canonicalized types".as_ptr(),
-                &OOMDetails {
+                Ptr::null(),
+                c"too many canonicalized types".p(),
+                Ptr::to(&mut OOMDetails {
                     is_heap_oom: false,
-                    detail: array::data_mut(&mut FormattedString::<TupleI8ArrayI8Usize_3>::print_to_array(
-                        &raw const oom_detail,
-                    )),
-                },
+                    detail: Ptr::to(&mut oom_detail.print_to_array()).data_mut(),
+                }),
             );
         }
         // Fast path lookup before canonicalizing (== copying into the
         // TypeCanonicalizer's zone) the function signature.
-        let new_canonical_index = CanonicalTypeIndex {
-            base: TypeIndex { index: vector::size(&raw const (*this).canonical_supertypes) as u32 },
-        };
-        let index = Self::find_canonical_group_canonical_singleton_group(
-            this,
-            &CanonicalSingletonGroup { type_: canonical, index: new_canonical_index },
-        );
-        if index.base.valid() {
+        let new_canonical_index =
+            CanonicalTypeIndex { base: TypeIndex { index: self.canonical_supertypes.size() as u32 } };
+        let index = self.find_canonical_group_canonical_singleton_group(Ptr::to(&mut CanonicalSingletonGroup {
+            type_: canonical,
+            index: new_canonical_index,
+        }));
+        if index.valid() {
             return index;
         }
         // Copy into this class's zone to store this as a new canonical function type.
-        let mut builder = CanonicalSigBuilder::new(
-            &raw mut (*this).zone,
-            FunctionSig::return_count(sig),
-            FunctionSig::parameter_count_value_type(sig),
-        );
-        let range = FunctionSig::returns(sig);
+        let builder = CanonicalSigBuilder::new(self.zone.p(), sig.return_count(), sig.parameter_count());
+        let range = sig.returns();
         for ret_ in rt::values(range.begin(), range.end()) {
-            SignatureBuilder::add_return(&raw mut builder.base, CanonicalValueType { base: ret_.base });
+            builder.add_return(CanonicalValueType { base: ret_.base });
         }
-        let range_2 = FunctionSig::parameters(sig);
+        let range_2 = sig.parameters();
         for param in rt::values(range_2.begin(), range_2.end()) {
-            SignatureBuilder::add_param(&raw mut builder.base, CanonicalValueType { base: param.base });
+            builder.add_param(CanonicalValueType { base: param.base });
         }
-        canonical.function_sig = CanonicalSigBuilder::get(&raw const builder, new_canonical_index);
+        canonical.function_sig = builder.get(new_canonical_index);
         let mut group = CanonicalSingletonGroup { type_: canonical, index: new_canonical_index };
         // Copying the signature shouldn't make a difference: There is no match.
-        rt::dcheck!(!Self::find_canonical_group_canonical_singleton_group(this, &raw const group).base.valid());
+        rt::dcheck!(!self.find_canonical_group_canonical_singleton_group(group.p()).base.valid());
         // Check that the new canonical ID is not used yet.
         // DCHECK(std::none_of(canonical_singleton_groups.begin(), canonical_singleton_groups.end(), [=](auto& entry)
         //     { return entry.index == new_canonical_index; }));
@@ -1197,96 +1098,67 @@ impl TypeCanonicalizer {
         //     entry.first == new_canonical_index; }));
         // {group.type} is stack-allocated, whereas {canonical_singleton_groups}
         // creates a long-lived zone-allocated copy of it.
-        let stored_group =
-            UnorderedSetCanonicalSingletonGroup::emplace(&raw mut (*this).canonical_singleton_groups, &raw mut group)
-                .first
-                .deref();
-        vector::push_back(&raw mut (*this).canonical_supertypes, CanonicalTypeIndex { base: NO_SUPER_TYPE.base });
-        CanonicalTypeVector::reserve(
-            &raw mut (*this).canonical_types,
-            new_canonical_index.base.index.wrapping_add(1),
-            &raw mut (*this).zone,
-        );
-        rt::dcheck!(CanonicalSig::index(canonical.function_sig).eq(new_canonical_index));
-        CanonicalTypeVector::set(
-            &raw mut (*this).canonical_types,
-            new_canonical_index,
-            &raw const (*stored_group).type_,
-        );
+        let stored_group = self.canonical_singleton_groups.emplace_ref(group.p()).first.deref();
+        self.canonical_supertypes.push_back_move(CanonicalTypeIndex { base: NO_SUPER_TYPE.base });
+        self.canonical_types.reserve(new_canonical_index.index.wrapping_add(1), self.zone.p());
+        rt::dcheck!(canonical.function_sig.index().eq(new_canonical_index));
+        self.canonical_types.set(new_canonical_index, stored_group.type_.p());
         new_canonical_index
     }
 
-    pub unsafe fn lookup_function_signature(this: *const Self, index: CanonicalTypeIndex) -> *const CanonicalSig {
-        let type_ = CanonicalTypeVector::index(&raw const (*this).canonical_types, index);
-        let _cmp = cmp_eq_impl_canonical_type_kind((*type_).kind, CanonicalTypeKind::Function);
+    pub unsafe fn lookup_function_signature(&self, index: CanonicalTypeIndex) -> Ptr<CanonicalSig> {
+        let type_ = self.canonical_types.index(index);
+        let _cmp = matches!(type_.kind, CanonicalTypeKind::Function);
         rt::check!(_cmp, v8_fatal, c"type->kind == CanonicalType::kFunction");
-        rt::dcheck!(index.eq(CanonicalSig::index((*type_).function_sig)));
-        (*type_).function_sig
+        rt::dcheck!(index.eq(type_.function_sig.index()));
+        type_.function_sig
     }
 
-    pub unsafe fn lookup_struct(this: *const Self, index: CanonicalTypeIndex) -> *const CanonicalStructType {
-        let type_ = CanonicalTypeVector::index(&raw const (*this).canonical_types, index);
-        let _cmp = cmp_eq_impl_canonical_type_kind((*type_).kind, CanonicalTypeKind::Struct);
+    pub unsafe fn lookup_struct(&self, index: CanonicalTypeIndex) -> Ptr<CanonicalStructType> {
+        let type_ = self.canonical_types.index(index);
+        let _cmp = matches!(type_.kind, CanonicalTypeKind::Struct);
         rt::check!(_cmp, v8_fatal, c"type->kind == CanonicalType::kStruct");
-        *(*type_).struct_type()
+        *type_.struct_type()
     }
 
-    pub unsafe fn lookup_array(this: *const Self, index: CanonicalTypeIndex) -> *const CanonicalArrayType {
-        let type_ = CanonicalTypeVector::index(&raw const (*this).canonical_types, index);
-        let _cmp = cmp_eq_impl_canonical_type_kind((*type_).kind, CanonicalTypeKind::Array);
+    pub unsafe fn lookup_array(&self, index: CanonicalTypeIndex) -> Ptr<CanonicalArrayType> {
+        let type_ = self.canonical_types.index(index);
+        let _cmp = matches!(type_.kind, CanonicalTypeKind::Array);
         rt::check!(_cmp, v8_fatal, c"type->kind == CanonicalType::kArray");
-        *(*type_).array_type()
+        *type_.array_type()
     }
 
-    pub unsafe fn add_predefined_singleton_group(
-        this: *mut Self,
-        index: CanonicalTypeIndex,
-        type_: *const CanonicalType,
-    ) {
+    pub unsafe fn add_predefined_singleton_group(&self, index: CanonicalTypeIndex, type_: Ptr<CanonicalType>) {
         let mut group = CanonicalSingletonGroup { type_: *type_, index };
-        let stored_group =
-            UnorderedSetCanonicalSingletonGroup::emplace(&raw mut (*this).canonical_singleton_groups, &raw mut group)
-                .first
-                .deref();
-        CanonicalTypeVector::set(&raw mut (*this).canonical_types, index, &raw const (*stored_group).type_);
-        vector::emplace_back_with_arg_2(
-            &raw mut (*this).canonical_supertypes,
-            CanonicalTypeIndex { base: NO_SUPER_TYPE.base },
-        );
+        let stored_group = self.canonical_singleton_groups.emplace_ref(group.p()).first.deref();
+        self.canonical_types.set(index, stored_group.type_.p());
+        self.canonical_supertypes
+            .emplace_back_with_arg::<CanonicalTypeIndex, _>(CanonicalTypeIndex { base: NO_SUPER_TYPE.base });
         // DCHECK_LE(canonical_supertypes.size(), MAX_CANONICAL_TYPES);
     }
 
-    pub unsafe fn add_predefined_types(this: *mut Self) {
+    pub unsafe fn add_predefined_types(&self) {
         // Array types.
-        CanonicalTypeVector::reserve(
-            &raw mut (*this).canonical_types,
-            Self::NUMBER_OF_PREDEFINED_TYPES,
-            &raw mut (*this).zone,
-        );
+        self.canonical_types.reserve(Self::NUMBER_OF_PREDEFINED_TYPES, self.zone.p());
         for at_1 in rt::each_in(PREDEFINED_ARRAY_TYPES.p()) {
-            let (index, element_type, sharedness) = (*at_1).parts();
-            rt::dcheck!(Self::NUMBER_OF_PREDEFINED_TYPES > index.base.index);
+            let (index, element_type, sharedness) = at_1.parts();
+            rt::dcheck!(Self::NUMBER_OF_PREDEFINED_TYPES > index.index);
             // DCHECK_EQ(index.index, canonical_singleton_groups.size());
-            let type_ = Zone::make(
-                &raw mut (*this).zone,
-                CanonicalArrayType::new(element_type, ADD_PREDEFINED_TYPES_MUTABLE, sharedness),
-            );
-            Self::add_predefined_singleton_group(
-                this,
+            let type_ = self.zone.make(CanonicalArrayType::new(element_type, ADD_PREDEFINED_TYPES_MUTABLE, sharedness));
+            self.add_predefined_singleton_group(
                 index,
-                &CanonicalType::with_type(type_, NO_SUPER, ADD_PREDEFINED_TYPES_FINAL, sharedness),
+                Ptr::to(&mut CanonicalType::with_type(type_, NO_SUPER, ADD_PREDEFINED_TYPES_FINAL, sharedness)),
             );
         }
         // Signature types.
         for at_2 in rt::each_in(PREDEFINED_SIGS.p()) {
-            let (index, return_count, parameter_count, reps) = (*at_2).parts();
-            rt::dcheck!(Self::NUMBER_OF_PREDEFINED_TYPES > index.base.index);
+            let (index, return_count, parameter_count, reps) = at_2.parts();
+            rt::dcheck!(Self::NUMBER_OF_PREDEFINED_TYPES > index.index);
             // DCHECK_EQ(index.index, canonical_singleton_groups.size());
-            let type_ = Zone::make_canonical_sig(&raw mut (*this).zone, return_count, parameter_count, reps, index);
-            Self::add_predefined_singleton_group(
-                this,
+            let type_ = self.zone.make_canonical_sig(return_count, parameter_count, reps, index);
+            self.add_predefined_singleton_group(
                 index,
-                &CanonicalType::new(type_, NO_SUPER, ADD_PREDEFINED_TYPES_FINAL, SharedFlag::new(false)),
+                Ptr::to(&mut CanonicalType::new(type_, NO_SUPER, ADD_PREDEFINED_TYPES_FINAL, SharedFlag::new(false))),
             );
         }
     }
@@ -1469,305 +1341,257 @@ pub static REPS_T_AS8II: rt::Const<[CanonicalValueType; 4]> =
 pub static REPS_CONFIGURE_ALL: rt::Const<[CanonicalValueType; 4]> =
     rt::Const::new([ADD_PREDEFINED_TYPES_AE, ADD_PREDEFINED_TYPES_AF, ADD_PREDEFINED_TYPES_A8, EXTERN_REF]);
 
-pub static PREDEFINED_SIGS: rt::Const<[tuple_4<CanonicalTypeIndex, usize, usize, *const CanonicalValueType>; 25]> =
+pub static PREDEFINED_SIGS: rt::Const<[tuple_4<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>>; 25]> =
     rt::Const::new([
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 6 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_E_I.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_E_I.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 7 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_T_I.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_T_I.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 8 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_E_RR.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_E_RR.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 9 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_T_SS.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_T_SS.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 10 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 2 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_E_RR.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_E_RR.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 11 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 2 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_T_SS.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_T_SS.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 12 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_E_RII.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_E_RII.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 13 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_T_SII.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_T_SII.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 14 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_RI.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_RI.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 15 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_SI.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_SI.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 16 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 2 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_RI.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_RI.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 17 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 2 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_SI.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_SI.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 18 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 2 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_RR.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_RR.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 19 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 2 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_SS.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_SS.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 20 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_E_A16II.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_E_A16II.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 21 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_T_AS16II.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_T_AS16II.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 22 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_RA16I.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_RA16I.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 23 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_SAS16I.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_SAS16I.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 24 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_RA8I.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_RA8I.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 25 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_I_SAS8I.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_I_SAS8I.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 26 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_N8_R.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_N8_R.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 27 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 1 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_NS8_S.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_NS8_S.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 28 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_E_A8II.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_E_A8II.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 29 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 1 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 3 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_T_AS8II.p() as *const CanonicalValueType,
-                },
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> { __value: REPS_T_AS8II.p().cast() },
             },
         },
-        tuple_4::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
-            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, *const CanonicalValueType> {
+        tuple_4::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
+            __base: TupleImplUsize_2::<CanonicalTypeIndex, usize, usize, Ptr<CanonicalValueType>> {
                 base___tuple_leaf: __tuple_leaf::<0, CanonicalTypeIndex> {
                     __value: CanonicalTypeIndex { base: TypeIndex { index: 30 } },
                 },
                 base___tuple_leaf_: __tuple_leaf::<1, usize> { __value: 0 },
                 base___tuple_leaf__: __tuple_leaf::<2, usize> { __value: 4 },
-                base___tuple_leaf___: __tuple_leaf::<3, *const CanonicalValueType> {
-                    __value: REPS_CONFIGURE_ALL.p() as *const CanonicalValueType,
+                base___tuple_leaf___: __tuple_leaf::<3, Ptr<CanonicalValueType>> {
+                    __value: REPS_CONFIGURE_ALL.p().cast(),
                 },
             },
         },
@@ -1778,11 +1602,7 @@ impl TypeCanonicalizer {
     /// be an indexed type. Interprets {sub_index} as (exact sub_index), which is
     /// appropriate for checking the actual type of a thing against a required
     /// type.
-    pub unsafe fn is_canonical_subtype(
-        this: *mut Self,
-        sub_index: CanonicalTypeIndex,
-        super_type: CanonicalValueType,
-    ) -> bool {
+    pub unsafe fn is_canonical_subtype(&self, sub_index: CanonicalTypeIndex, super_type: CanonicalValueType) -> bool {
         rt::dcheck!(super_type.base.has_index());
         // Fast path without synchronization:
         if sub_index.eq(super_type.ref_index()) {
@@ -1790,22 +1610,22 @@ impl TypeCanonicalizer {
         }
         // If the supertype is exact, then only the equality case above is
         // successful.
-        if super_type.base.is_exact() {
+        if super_type.is_exact() {
             return false;
         }
         // Multiple threads could try to register and access recursive groups
         // concurrently.
         // TODO(manoskouk): Investigate if we can improve this synchronization.
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        Self::is_canonical_subtype_locked(this, sub_index, super_type.ref_index())
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.is_canonical_subtype_locked(sub_index, super_type.ref_index())
     }
 
     pub unsafe fn is_canonical_subtype_locked(
-        this: *const Self,
+        &self,
         mut sub_index: CanonicalTypeIndex,
         super_index: CanonicalTypeIndex,
     ) -> bool {
-        while sub_index.base.valid() {
+        while sub_index.valid() {
             if sub_index.eq(super_index) {
                 return true;
             }
@@ -1813,29 +1633,28 @@ impl TypeCanonicalizer {
             // `sub_index = canonical_types[sub_index].supertype;`
             // has acceptable performance, which would allow us to save the memory
             // cost of storing {canonical_supertypes}.
-            sub_index = *vector::index(&raw const (*this).canonical_supertypes, sub_index.base.index as usize);
+            sub_index = *self.canonical_supertypes.index(sub_index.index as usize);
         }
         false
     }
 
-    pub unsafe fn is_heap_subtype(this: *const Self, sub: CanonicalTypeIndex, super_: CanonicalTypeIndex) -> bool {
+    pub unsafe fn is_heap_subtype(&self, sub: CanonicalTypeIndex, super_: CanonicalTypeIndex) -> bool {
         rt::dcheck!(!sub.eq(super_));
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
-        Self::is_canonical_subtype_locked(this, sub, super_)
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.is_canonical_subtype_locked(sub, super_)
     }
 
-    pub unsafe fn empty_storage_for_testing(this: *mut Self) {
+    pub unsafe fn empty_storage_for_testing(&self) {
         // Any remaining native modules might reference the types we're about to
         // clear.
-        let _cmp = cmp_eq_impl_i32_lhs(WasmEngine::native_module_count(get_wasm_engine()), 0);
-        rt::check!(_cmp, v8_fatal, c"GetWasmEngine()->NativeModuleCount() == 0");
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        CanonicalTypeVector::clear_for_testing(&raw mut (*this).canonical_types);
-        vector::clear(&raw mut (*this).canonical_supertypes);
-        UnorderedSetCanonicalGroup::clear_2(&raw mut (*this).canonical_groups);
-        UnorderedSetCanonicalSingletonGroup::clear_2(&raw mut (*this).canonical_singleton_groups);
-        Zone::reset(&raw mut (*this).zone);
-        Self::add_predefined_types(this);
+        check_eq_3!(get_wasm_engine().native_module_count(), 0, c"GetWasmEngine()->NativeModuleCount() == 0");
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.canonical_types.clear_for_testing();
+        self.canonical_supertypes.clear();
+        self.canonical_groups.clear();
+        self.canonical_singleton_groups.clear();
+        self.zone.reset();
+        self.add_predefined_types();
     }
 
     /// Canonicalize the module-specific type at `recgroup_start +
@@ -1843,107 +1662,83 @@ impl TypeCanonicalizer {
     /// `recgroup_start`, using `canonical_recgroup_start` as the start offset of
     /// types within the recursion group.
     pub unsafe fn canonicalize_type_def(
-        this: *mut Self,
-        module: *const WasmModule,
+        &self,
+        module: Ptr<WasmModule>,
         recgroup_start: ModuleTypeIndex,
         canonical_recgroup_start: CanonicalTypeIndex,
         offset_in_recgroup: u32,
     ) -> CanonicalType {
         let canonicalize_type_index = move |type_index: ModuleTypeIndex| -> CanonicalTypeIndex {
-            if !type_index.base.valid() {
+            if !type_index.valid() {
                 return CanonicalTypeIndex::invalid();
             }
             if lt_strong_ordering_2(type_index.cmp(recgroup_start), CmpUnspecifiedParam { _empty: 0 }) {
                 // This references a type from an earlier recgroup; use the
                 // already-canonicalized type index.
-                return WasmModule::canonical_type_id(module, type_index);
+                return module.canonical_type_id(type_index);
             }
             // For types within the same recgroup, generate indexes assuming that this
             // is a new canonical recgroup. To prevent truncation in the
             // CanonicalValueType's bit field, we must check the range here.
-            let new_index = canonical_recgroup_start
-                .base
-                .index
-                .wrapping_add(type_index.base.index.wrapping_sub(recgroup_start.base.index));
+            let new_index =
+                canonical_recgroup_start.index.wrapping_add(type_index.index.wrapping_sub(recgroup_start.index));
             if new_index as usize >= MAX_CANONICAL_TYPES {
-                V8::fatal_process_out_of_memory(
-                    ptr::null_mut(),
-                    c"too many canonicalized types".as_ptr(),
-                    NO_OOM_DETAILS.p(),
-                );
+                V8::fatal_process_out_of_memory(Ptr::null(), c"too many canonicalized types".p(), NO_OOM_DETAILS.p());
             }
             CanonicalTypeIndex { base: TypeIndex { index: new_index } }
         };
         let canonicalize_value_type = move |type_: ValueType| -> CanonicalValueType {
-            if !type_.base.has_index() {
+            if !type_.has_index() {
                 return CanonicalValueType { base: type_.base };
             }
             const { assert!(MAX_CANONICAL_TYPES <= (1i32 << ValueTypeBase::NUM_INDEX_BITS) as usize) };
             type_.canonicalize(canonicalize_type_index(type_.ref_index()))
         };
         let module_type_index =
-            ModuleTypeIndex { base: TypeIndex { index: recgroup_start.base.index.wrapping_add(offset_in_recgroup) } };
-        let mut type_ = *WasmModule::type_(module, module_type_index);
+            ModuleTypeIndex { base: TypeIndex { index: recgroup_start.index.wrapping_add(offset_in_recgroup) } };
+        let type_ = *module.type_(module_type_index);
         let supertype: CanonicalTypeIndex = canonicalize_type_index(type_.supertype);
         match type_.kind {
             TypeDefinition::FUNCTION => {
                 let original_sig = type_.function_sig;
-                let mut builder = CanonicalSigBuilder::new(
-                    &raw mut (*this).zone,
-                    FunctionSig::return_count(original_sig),
-                    FunctionSig::parameter_count_value_type(original_sig),
+                let builder = CanonicalSigBuilder::new(
+                    self.zone.p(),
+                    original_sig.return_count(),
+                    original_sig.parameter_count(),
                 );
-                let range = FunctionSig::returns(original_sig);
+                let range = original_sig.returns();
                 for ret_ in rt::values(range.begin(), range.end()) {
-                    SignatureBuilder::<CanonicalSig, CanonicalValueType>::add_return(
-                        &raw mut builder.base,
-                        canonicalize_value_type(ret_),
-                    );
+                    builder.add_return(canonicalize_value_type(ret_));
                 }
-                let range_2 = FunctionSig::parameters(original_sig);
+                let range_2 = original_sig.parameters();
                 for param in rt::values(range_2.begin(), range_2.end()) {
-                    SignatureBuilder::<CanonicalSig, CanonicalValueType>::add_param(
-                        &raw mut builder.base,
-                        canonicalize_value_type(param),
-                    );
+                    builder.add_param(canonicalize_value_type(param));
                 }
                 let index = CanonicalTypeIndex {
-                    base: TypeIndex { index: canonical_recgroup_start.base.index.wrapping_add(offset_in_recgroup) },
+                    base: TypeIndex { index: canonical_recgroup_start.index.wrapping_add(offset_in_recgroup) },
                 };
-                return CanonicalType::new(
-                    CanonicalSigBuilder::get(&raw const builder, index),
-                    supertype,
-                    type_.is_final,
-                    type_.is_shared,
-                );
+                return CanonicalType::new(builder.get(index), supertype, type_.is_final, type_.is_shared);
             }
             TypeDefinition::STRUCT => {
                 let original_type = *type_.struct_type();
-                let mut builder = BuilderImpl::<CanonicalStructType, CanonicalValueType, Zone>::new(
-                    &raw mut (*this).zone,
-                    StructTypeBase::field_count(original_type as *const StructTypeBase),
-                    StructTypeBase::is_descriptor(original_type as *const StructTypeBase),
-                    StructTypeBase::is_shared(original_type as *const StructTypeBase),
+                let builder = BuilderImpl::<CanonicalStructType, CanonicalValueType, Zone>::new(
+                    self.zone.p(),
+                    original_type.field_count(),
+                    original_type.is_descriptor(),
+                    original_type.is_shared(),
                 );
                 let mut i: u32 = 0;
-                while i < StructTypeBase::field_count(original_type as *const StructTypeBase) {
-                    BuilderImpl::<CanonicalStructType, CanonicalValueType, Zone>::add_field(
-                        &raw mut builder,
-                        canonicalize_value_type(StructType::field(original_type, i)),
-                        StructTypeBase::mutability(original_type as *const StructTypeBase, i),
-                        StructTypeBase::field_offset(original_type as *const StructTypeBase, i),
+                while i < original_type.field_count() {
+                    builder.add_field(
+                        canonicalize_value_type(original_type.field(i)),
+                        original_type.mutability(i),
+                        original_type.field_offset(i),
                     );
                     i += 1;
                 }
-                BuilderImpl::set_total_fields_size(
-                    &raw mut builder,
-                    StructTypeBase::total_fields_size(original_type as *const StructTypeBase),
-                );
+                builder.set_total_fields_size(original_type.total_fields_size());
                 return CanonicalType::with_type_canonical_struct_type(
-                    BuilderImpl::<CanonicalStructType, CanonicalValueType, Zone>::build(
-                        &raw mut builder,
-                        ComputeOffsets::UseProvidedOffsets,
-                    ),
+                    builder.build(ComputeOffsets::UseProvidedOffsets),
                     supertype,
                     canonicalize_type_index(type_.descriptor),
                     canonicalize_type_index(type_.describes),
@@ -1953,17 +1748,18 @@ impl TypeCanonicalizer {
             }
             TypeDefinition::ARRAY => {
                 // DCHECK_EQ(type.array_type->is_shared(), type.is_shared);
-                let element_type: CanonicalValueType = canonicalize_value_type((**type_.array_type()).element_type());
-                let array_type = Zone::make(
-                    &raw mut (*this).zone,
-                    CanonicalArrayType::new(element_type, (**type_.array_type()).base.mutability(), type_.is_shared),
-                );
+                let element_type: CanonicalValueType = canonicalize_value_type((*type_.array_type()).element_type());
+                let array_type = self.zone.make(CanonicalArrayType::new(
+                    element_type,
+                    (*type_.array_type()).mutability(),
+                    type_.is_shared,
+                ));
                 return CanonicalType::with_type(array_type, supertype, type_.is_final, type_.is_shared);
             }
             TypeDefinition::CONT => {
                 let canonical_index: CanonicalTypeIndex =
-                    canonicalize_type_index((**type_.cont_type()).contfun_typeindex());
-                let canonical_cont = Zone::make(&raw mut (*this).zone, CanonicalContType::new(canonical_index));
+                    canonicalize_type_index((*type_.cont_type()).contfun_typeindex());
+                let canonical_cont = self.zone.make(CanonicalContType::new(canonical_index));
                 return CanonicalType::with_type_canonical_cont_type(
                     canonical_cont,
                     supertype,
@@ -1978,58 +1774,51 @@ impl TypeCanonicalizer {
 
     /// Returns the index of the canonical representative of the first type in this
     /// group if it exists, and `CanonicalTypeIndex::invalid()` otherwise.
-    pub unsafe fn find_canonical_group(this: *const Self, group: *const CanonicalGroup) -> CanonicalTypeIndex {
+    pub unsafe fn find_canonical_group(&self, group: Ptr<CanonicalGroup>) -> CanonicalTypeIndex {
         // Groups of size 0 do not make sense here; groups of size 1 should use
         // {CanonicalSingletonGroup} (see below).
         // DCHECK_LT(1, group.types.size());
-        let it = UnorderedSetCanonicalGroup::find(&raw const (*this).canonical_groups, group);
-        if eq_hash_const_iterator(it, UnorderedSetCanonicalGroup::end(&raw const (*this).canonical_groups)) {
-            CanonicalTypeIndex::invalid()
-        } else {
-            (*it.arrow()).first
-        }
+        let it = self.canonical_groups.find(group);
+        if eq_hash_const_iterator(it, self.canonical_groups.end()) { CanonicalTypeIndex::invalid() } else { it.first }
     }
 
     /// Returns the canonical index of the given group if it already exists.
     pub unsafe fn find_canonical_group_canonical_singleton_group(
-        this: *const Self,
-        group: *const CanonicalSingletonGroup,
+        &self,
+        group: Ptr<CanonicalSingletonGroup>,
     ) -> CanonicalTypeIndex {
-        let it = UnorderedSetCanonicalSingletonGroup::find(&raw const (*this).canonical_singleton_groups, group);
+        let it = self.canonical_singleton_groups.find(group);
         const { assert!(MAX_CANONICAL_TYPES <= MAX_INT as usize) };
-        if eq_hash_const_iterator(
-            it,
-            UnorderedSetCanonicalSingletonGroup::end(&raw const (*this).canonical_singleton_groups),
-        ) {
+        if eq_hash_const_iterator(it, self.canonical_singleton_groups.end()) {
             CanonicalTypeIndex::invalid()
         } else {
-            (*it.arrow()).index
+            it.index
         }
     }
 
-    pub unsafe fn estimate_current_memory_consumption(this: *const Self) -> usize {
+    pub unsafe fn estimate_current_memory_consumption(&self) -> usize {
         // The storage of the canonical group's types is accounted for via the
         // allocator below (which tracks the zone memory).
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
-        let mut result = content_size(&raw const (*this).canonical_supertypes);
-        result = result.wrapping_add(content_size_unordered_set(&raw const (*this).canonical_groups));
-        result = result.wrapping_add(content_size_unordered_set(&raw const (*this).canonical_singleton_groups));
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        let mut result = content_size(self.canonical_supertypes.p());
+        result = result.wrapping_add(content_size_unordered_set(self.canonical_groups.p()));
+        result = result.wrapping_add(content_size_unordered_set(self.canonical_singleton_groups.p()));
         // Note: the allocator also tracks zone allocations of `canonical_types`.
-        result = result.wrapping_add(AccountingAllocator::get_current_memory_usage(&raw const (*this).allocator));
+        result = result.wrapping_add(self.allocator.get_current_memory_usage());
         if V8_FLAGS.trace_wasm_offheap_memory.to_value() {
-            printf(c"TypeCanonicalizer: %zu\n".as_ptr(), rt::va!(result));
+            printf(c"TypeCanonicalizer: %zu\n".p(), rt::va!(result));
         }
         result
     }
 
-    pub unsafe fn get_current_number_of_types(this: *const Self) -> usize {
-        let _mutex_guard = rt::scoped(MutexGuard::new(&raw mut (*(this as *mut Self)).mutex));
-        vector::size(&raw const (*this).canonical_supertypes)
+    pub unsafe fn get_current_number_of_types(&self) -> usize {
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        self.canonical_supertypes.size()
     }
 }
 
 pub unsafe fn maybe_grow_rtts(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     mut old_rtts_raw: Tagged<WeakFixedArray>,
     id: CanonicalTypeIndex,
     allocation: AllocationType,
@@ -2040,29 +1829,28 @@ pub unsafe fn maybe_grow_rtts(
     // the {old_length * 3} computation below must not overflow.
     const { assert!(MAX_CANONICAL_TYPES <= (MAX_INT / 3 - 1) as usize) };
     // Canonical types are zero-indexed.
-    let length = id.base.index.wrapping_add(1);
+    let length = id.index.wrapping_add(1);
     // Fast path: length is sufficient.
-    let old_length =
-        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(old_rtts_raw.arrow() as *const FixedArrayBase));
+    let old_length = *Ptr::to(&mut old_rtts_raw.ulength()).value_move();
     if old_length >= length {
         return MaybeDirectHandle::new();
     }
     // Allocate a bigger WeakFixedArray, growing exponentially.
     let new_length = (old_length.wrapping_mul(3) / 2).max(length);
-    check_lt_2!(old_length, new_length, c"old_length < new_length");
+    check_lt!(old_length, new_length, c"old_length < new_length");
     // Allocation can invalidate previous unhandled pointers.
-    let old_rtts = DirectHandle::with_object(old_rtts_raw, isolate);
+    let old_rtts = <DirectHandle<WeakFixedArray>>::with_object(old_rtts_raw, isolate);
     old_rtts_raw = <Tagged<WeakFixedArray>>::new();
     // We allocate the WeakFixedArray filled with undefined values, as we cannot
     // pass the cleared value in a handle (see https://crbug.com/364591622). We
     // overwrite the new entries via {memset_tagged} afterwards.
-    let new_rtts = DirectHandle::from_handle(WeakFixedArray::make_isolate(
+    let new_rtts = <DirectHandle<WeakFixedArray>>::from_handle(WeakFixedArray::make_isolate(
         isolate,
         new_length,
         allocation,
         MaybeDirectHandle::new(),
     ));
-    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::copy_elements::<CompressedMaybeObjectSlot>(
+    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::copy_elements(
         isolate,
         new_rtts.deref(),
         0,
@@ -2072,12 +1860,7 @@ pub unsafe fn maybe_grow_rtts(
         DEFAULT_MODE,
     );
     memset_tagged_slot_base(
-        TaggedArrayBase::raw_field_of_first_element::<CompressedMaybeObjectSlot, MainCage>(
-            new_rtts.arrow().arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-        )
-        .base
-        .add::<{ SLOT_DATA_SIZE_U32 }>(old_length)
-        .base,
+        new_rtts.raw_field_of_first_element_2().add(old_length).base,
         TaggedUnion::from_tagged_cleared_weak_value(cleared_value()),
         new_length.wrapping_sub(old_length) as usize,
     );
@@ -2085,62 +1868,53 @@ pub unsafe fn maybe_grow_rtts(
 }
 
 impl TypeCanonicalizer {
-    pub unsafe fn prepare_for_canonical_type_id(isolate: *mut Isolate, id: CanonicalTypeIndex, shared: SharedFlag) {
-        let mut new_rtts = DirectHandle::<WeakFixedArray>::new();
-        if maybe_grow_rtts(isolate, Heap::wasm_canonical_rtts(Isolate::heap_mut(isolate)), id, AllocationType::Old)
-            .to_handle(&raw mut new_rtts)
+    pub unsafe fn prepare_for_canonical_type_id(isolate: Ptr<Isolate>, id: CanonicalTypeIndex, shared: SharedFlag) {
+        let mut new_rtts = <DirectHandle<WeakFixedArray>>::new();
+        if maybe_grow_rtts(isolate, isolate.heap_mut().wasm_canonical_rtts(), id, AllocationType::Old)
+            .to_handle(new_rtts.p())
         {
-            Heap::set_wasm_canonical_rtts_2(Isolate::heap_mut(isolate), new_rtts.deref());
+            isolate.heap_mut().set_wasm_canonical_rtts_2(new_rtts.deref());
         }
-        if *SharedFlag::to_ref(&raw const shared) {
+        if *shared.to_ref() {
             // Another thread may cause shared GC while holding this mutex. We have to
             // use a safepoint-aware MutexGuard here, otherwise the GC might wait
             // forever on this blocked thread.
             rt::object!(
                 mutex_guard = ParkedMutexGuard::construct(
-                    Isolate::main_thread_local_isolate(isolate),
-                    Isolate::wasm_shared_canonical_types_mutex(Isolate::shared_space_isolate(isolate))
+                    isolate.main_thread_local_isolate(),
+                    isolate.shared_space_isolate().wasm_shared_canonical_types_mutex()
                 )
             );
-            let mut new_shared_rtts = DirectHandle::<WeakFixedArray>::new();
+            let mut new_shared_rtts = <DirectHandle<WeakFixedArray>>::new();
             if maybe_grow_rtts(
                 isolate,
-                Heap::wasm_shared_canonical_rtts(Isolate::heap_mut(Isolate::shared_space_isolate(isolate))),
+                isolate.shared_space_isolate().heap_mut().wasm_shared_canonical_rtts(),
                 id,
                 AllocationType::SharedOld,
             )
-            .to_handle(&raw mut new_shared_rtts)
+            .to_handle(new_shared_rtts.p())
             {
-                Heap::set_wasm_shared_canonical_rtts_2(
-                    Isolate::heap_mut(Isolate::shared_space_isolate(isolate)),
-                    new_shared_rtts.deref(),
-                );
+                isolate.shared_space_isolate().heap_mut().set_wasm_shared_canonical_rtts_2(new_shared_rtts.deref());
             }
         }
     }
 
-    pub unsafe fn clear_wasm_canonical_types_for_testing(isolate: *mut Isolate) {
+    pub unsafe fn clear_wasm_canonical_types_for_testing(isolate: Ptr<Isolate>) {
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        Heap::set_wasm_canonical_rtts_2(
-            Isolate::heap_mut(isolate),
-            Tagged::from_tagged_read_only(roots.empty_weak_fixed_array()),
-        );
-        Heap::set_js_to_wasm_wrappers_2(
-            Isolate::heap_mut(isolate),
-            Heap::empty_protected_weak_fixed_array(Isolate::heap_mut(isolate)),
-        );
+        isolate.heap_mut().set_wasm_canonical_rtts_2(Tagged::from_tagged_read_only(roots.empty_weak_fixed_array()));
+        isolate.heap_mut().set_js_to_wasm_wrappers_2(isolate.heap_mut().empty_protected_weak_fixed_array());
     }
 
-    pub unsafe fn is_shared(this: *const Self, index: CanonicalTypeIndex) -> SharedFlag {
-        (*CanonicalTypeVector::index(&raw const (*this).canonical_types, index)).is_shared
+    pub unsafe fn is_shared(&self, index: CanonicalTypeIndex) -> SharedFlag {
+        self.canonical_types.index(index).is_shared
     }
 
-    pub unsafe fn has_descriptor(this: *const Self, index: CanonicalTypeIndex) -> bool {
-        (*CanonicalTypeVector::index(&raw const (*this).canonical_types, index)).descriptor.base.valid()
+    pub unsafe fn has_descriptor(&self, index: CanonicalTypeIndex) -> bool {
+        self.canonical_types.index(index).descriptor.valid()
     }
 
-    pub unsafe fn is_descriptor(this: *const Self, index: CanonicalTypeIndex) -> bool {
-        (*CanonicalTypeVector::index(&raw const (*this).canonical_types, index)).describes.base.valid()
+    pub unsafe fn is_descriptor(&self, index: CanonicalTypeIndex) -> bool {
+        self.canonical_types.index(index).describes.valid()
     }
 }
 

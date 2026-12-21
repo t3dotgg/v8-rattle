@@ -34,6 +34,7 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::HeapAlloc;
 #[cfg(feature = "v8")]
 use crate::imports::{dispose_9, eq, iterator_vtable};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A <code>Locale</code> object represents a specific geographical, political,
 /// or cultural region. An operation that requires a <code>Locale</code> to perform
@@ -177,6 +178,8 @@ pub struct Locale {
     /// discriminator or on any padding, and to copy any heap allocated object.
     pub payload: LocalePayload,
 }
+
+rt::derives!(Locale, base: UObject);
 const _: () = assert!(size_of::<LocaleNest>() == LocaleNest::SIZE);
 const _: () = assert!(size_of::<LocaleHeap>() <= size_of::<LocaleNest>());
 
@@ -185,7 +188,7 @@ const _: () = assert!(size_of::<LocaleHeap>() <= size_of::<LocaleNest>());
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocaleIterator {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 /// Internal constructor to allow construction of a locale object with
@@ -227,7 +230,7 @@ pub struct LocaleHeap {
     pub language: [i8; 12],
     pub script: [i8; 6],
     pub region: [i8; 4],
-    pub ptr: *mut HeapAlloc,
+    pub ptr: Ptr<HeapAlloc>,
 }
 
 /// This is kind of std::variant but customized to not waste any space on the
@@ -240,21 +243,21 @@ pub struct LocalePayload {
 
 impl LocalePayload {
     #[inline(always)]
-    pub unsafe fn heap(&self) -> *mut LocaleHeap { &raw const self.nest as *mut LocaleHeap }
+    pub unsafe fn heap(&self) -> Ptr<LocaleHeap> { Ptr::new(&raw const self.nest as *mut LocaleHeap) }
 
     #[inline(always)]
-    pub unsafe fn type_(&self) -> *mut ELocaleType { &raw const self.nest as *mut ELocaleType }
+    pub unsafe fn type_(&self) -> Ptr<ELocaleType> { Ptr::new(&raw const self.nest as *mut ELocaleType) }
 }
 
 impl LocalePayload {
     #[inline]
-    pub unsafe fn is_bogus(this: *const Self) -> bool { *(*this).type_() == Locale::E_BOGUS }
+    pub unsafe fn is_bogus(&self) -> bool { *self.type_() == Locale::E_BOGUS }
 }
 
 impl LocaleIterator {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: (iterator_vtable.p() as *const usize).add(2) as *const rt::Table } }
+    pub unsafe fn new() -> Self { Self { vptr: iterator_vtable.p().cast::<usize>().add(2).cast() } }
 }
 
 #[repr(C)]
@@ -274,8 +277,8 @@ impl rt::Destroy for Locale {
 impl Locale {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool { !eq(this, other) }
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool { !eq(self.p().raw(), other.raw()) }
 
     #[inline]
-    pub unsafe fn is_bogus(this: *const Self) -> i8 { LocalePayload::is_bogus(&raw const (*this).payload) as i8 }
+    pub unsafe fn is_bogus(&self) -> i8 { self.payload.is_bogus() as i8 }
 }

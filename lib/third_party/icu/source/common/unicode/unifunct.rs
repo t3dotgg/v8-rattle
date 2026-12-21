@@ -13,6 +13,9 @@
 // From third_party/icu/source/common/unicode/unifunct.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// <code>UnicodeFunctor</code> is an abstract base class for objects
 /// that perform match and/or replace operations on Unicode strings.
@@ -23,3 +26,5 @@ use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 pub struct UnicodeFunctor {
     pub base: UObject,
 }
+
+rt::derives!(UnicodeFunctor, base: UObject);

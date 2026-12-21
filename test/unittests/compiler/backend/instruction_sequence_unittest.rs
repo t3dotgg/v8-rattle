@@ -13,8 +13,7 @@ use crate::lib::utility::{make_pair, pair};
 use crate::lib::vector::vector;
 use crate::src::base::bit_field::{FlagsConditionField, FlagsModeField};
 use crate::src::base::logging::{
-    check, check_2, check_eq, check_gt_2, check_lt_4, check_ne_2, check_not_null, check_null, cmp_eq_impl_4,
-    cmp_eq_impl_i32, cmp_ne_impl_3, unreachable, v8_fatal,
+    check, check_2, check_eq, check_gt_2, check_lt_2, check_ne, check_not_null, check_null, unreachable, v8_fatal,
 };
 use crate::src::base::macros::arraysize;
 use crate::src::codegen::machine_type::{MachineRepresentation, is_floating_point};
@@ -28,18 +27,18 @@ use crate::src::compiler::backend::instruction::{
     UnallocatedOperand, UnallocatedOperandLifetime,
 };
 use crate::src::compiler::backend::instruction_codes::{ArchOpcode, FlagsCondition, FlagsMode};
-use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{InstructionBlocks, Instructions, IntVector, ZoneVector};
-use crate::test_::unittests::copies::src::base::logging::cmp_ge_impl_i8;
+use crate::src::zone::zone_containers::{InstructionBlocks, IntVector};
+use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_rpo_number;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSequenceTest {
     pub base: TestWithIsolateAndZone,
     pub config: unique_ptr<RegisterConfiguration, default_delete<RegisterConfiguration>>,
-    pub sequence: *mut InstructionSequence,
+    pub sequence: Ptr<InstructionSequence>,
     pub num_general_registers: i32,
     pub num_double_registers: i32,
     pub num_simd128_registers: i32,
@@ -49,19 +48,21 @@ pub struct InstructionSequenceTest {
     pub instructions: MapInstruction,
     pub completions: vector<BlockCompletion, allocator<BlockCompletion>>,
     pub loop_blocks: vector<LoopData, allocator<LoopData>>,
-    pub current_block: *mut InstructionBlock,
+    pub current_block: Ptr<InstructionBlock>,
     pub block_returns: bool,
 }
 
+rt::derives!(InstructionSequenceTest, base: TestWithIsolateAndZone);
+
 impl InstructionSequenceTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_SEQUENCE_TEST_VTABLE);
-        vector::destroy(&raw mut (*this).loop_blocks);
-        vector::destroy(&raw mut (*this).completions);
-        MapInstruction::destroy_2::<allocator<TreeNodeInstruction>>(&raw mut (*this).instructions);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).config);
-        TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INSTRUCTION_SEQUENCE_TEST_VTABLE));
+        self.loop_blocks.destroy();
+        self.completions.destroy();
+        self.instructions.destroy_3::<allocator<TreeNodeInstruction>>();
+        self.config.destroy::<(), (), (), ()>();
+        TestWithIsolateAndZone::destroy(self);
     }
 }
 
@@ -80,8 +81,8 @@ impl VReg {
 
     /// NOLINT
     #[inline]
-    pub unsafe fn from_phi_instruction(phi: *mut PhiInstruction) -> Self {
-        Self { value: PhiInstruction::virtual_register(phi), rep: InstructionSequenceTest::NO_REP }
+    pub unsafe fn from_phi_instruction(phi: Ptr<PhiInstruction>) -> Self {
+        Self { value: phi.virtual_register(), rep: InstructionSequenceTest::NO_REP }
     }
 
     #[inline]
@@ -216,7 +217,7 @@ impl InstructionSequenceTest {
 
     #[inline]
     pub unsafe fn const_(index: i32) -> TestOperand {
-        let _cmp = cmp_ne_impl_3(Self::NO_VALUE, index);
+        let _cmp = Self::NO_VALUE != index;
         rt::check!(_cmp, v8_fatal, c"kNoValue != index");
         TestOperand::with_type_and_value(TestOperandType::Constant, index, Self::NO_REP)
     }
@@ -277,44 +278,42 @@ impl InstructionSequenceTest {
     }
 
     #[inline]
-    pub unsafe fn parameter(this: *mut Self, output_op: TestOperand) -> VReg { Self::define(this, output_op) }
+    pub unsafe fn parameter(&self, output_op: TestOperand) -> VReg { self.define(output_op) }
 
     #[inline]
-    pub unsafe fn fp_parameter(this: *mut Self, rep: MachineRepresentation) -> VReg {
-        Self::parameter(this, Self::fp_reg(Self::NO_VALUE, rep))
+    pub unsafe fn fp_parameter(&self, rep: MachineRepresentation) -> VReg {
+        self.parameter(Self::fp_reg(Self::NO_VALUE, rep))
     }
 
     #[inline]
-    pub unsafe fn get_canonical_rep(this: *mut Self, op: TestOperand) -> MachineRepresentation {
+    pub unsafe fn get_canonical_rep(&self, op: TestOperand) -> MachineRepresentation {
         if is_floating_point(op.rep) {
             op.rep
         } else {
-            Self::sequence(this);
+            self.sequence();
             InstructionSequence::default_representation()
         }
     }
 
     #[inline]
-    pub unsafe fn return_(this: *mut Self, vreg: VReg) -> *mut Instruction {
-        Self::return_test_operand(this, Self::reg(vreg, 0))
-    }
+    pub unsafe fn return_(&self, vreg: VReg) -> Ptr<Instruction> { self.return_test_operand(Self::reg(vreg, 0)) }
 
     #[inline]
-    pub unsafe fn current_block(this: *const Self) -> *mut InstructionBlock { (*this).current_block }
+    pub unsafe fn current_block(&self) -> Ptr<InstructionBlock> { self.current_block }
 
     #[inline(always)]
-    pub unsafe fn dyn_does_register_allocation(this: *const Self) -> bool {
-        ((**(this as *const *const InstructionSequenceTestVtable)).does_register_allocation)(this)
+    pub unsafe fn dyn_does_register_allocation(&self) -> bool {
+        ((*self.p().cast::<Ptr<InstructionSequenceTestVtable>>()).does_register_allocation)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn does_register_allocation(this: *const Self) -> bool { true }
+    pub unsafe fn does_register_allocation(&self) -> bool { true }
 
     #[inline]
-    pub unsafe fn new_reg(this: *mut Self, op: TestOperand) -> VReg {
-        let vreg = InstructionSequence::next_virtual_register(Self::sequence(this));
+    pub unsafe fn new_reg(&self, op: TestOperand) -> VReg {
+        let vreg = self.sequence().next_virtual_register();
         if is_floating_point(op.rep) {
-            InstructionSequence::mark_as_representation(Self::sequence(this), op.rep, vreg);
+            self.sequence().mark_as_representation(op.rep, vreg);
         }
         VReg::with_value(vreg, op.rep)
     }
@@ -337,16 +336,19 @@ pub static INSTRUCTION_SEQUENCE_TEST_VTABLE: rt::Const<(rt::VTable<InstructionSe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InstructionSequenceTestVtable {
-            destroy: InstructionSequenceTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InstructionSequenceTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
-            does_register_allocation: InstructionSequenceTest::does_register_allocation,
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
+            does_register_allocation: |p0| unsafe { (*p0).does_register_allocation() },
         },
     },));
 
@@ -354,134 +356,115 @@ pub static ALLOCATABLE_CODES: rt::Global<array<i32, 16>> =
     rt::Global::new(array::<i32, 16> { __elems: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
 
 impl InstructionSequenceTest {
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(INSTRUCTION_SEQUENCE_TEST_VTABLE);
-        (*this).config = unique_ptr::new();
-        (*this).sequence = ptr::null_mut();
-        (*this).num_general_registers = NUM_REGISTERS as i32;
-        (*this).num_double_registers = NUM_REGISTERS as i32;
-        (*this).num_simd128_registers = NUM_REGISTERS as i32;
-        (*this).num_simd256_registers = NUM_REGISTERS as i32;
-        (*this).instruction_blocks =
-            InstructionBlocks::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
-        MapInstruction::construct(&raw mut (*this).instructions);
-        (*this).completions = vector::new();
-        (*this).loop_blocks = vector::new();
-        (*this).current_block = ptr::null_mut();
-        (*this).block_returns = false;
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INSTRUCTION_SEQUENCE_TEST_VTABLE));
+        self.m().config = unique_ptr::<RegisterConfiguration, default_delete<RegisterConfiguration>>::new();
+        self.m().sequence = Ptr::null();
+        self.m().num_general_registers = NUM_REGISTERS as i32;
+        self.m().num_double_registers = NUM_REGISTERS as i32;
+        self.m().num_simd128_registers = NUM_REGISTERS as i32;
+        self.m().num_simd256_registers = NUM_REGISTERS as i32;
+        self.m().instruction_blocks = InstructionBlocks::new(self.zone());
+        self.instructions.construct();
+        self.m().completions = vector::<BlockCompletion, allocator<BlockCompletion>>::new();
+        self.m().loop_blocks = vector::<LoopData, allocator<LoopData>>::new();
+        self.m().current_block = Ptr::null();
+        self.m().block_returns = false;
     }
 
-    pub unsafe fn set_num_regs(this: *mut Self, num_general_registers: i32, num_double_registers: i32) {
-        check!(!(*this).config.to_bool(), c"!config_");
-        check!(MapInstruction::empty(&raw const (*this).instructions), c"instructions_.empty()");
-        check!(InstructionBlocks::empty(&raw const (*this).instruction_blocks), c"instruction_blocks_.empty()");
-        let _cmp = cmp_ge_impl_i8(NUM_REGISTERS, num_general_registers);
+    pub unsafe fn set_num_regs(&self, num_general_registers: i32, num_double_registers: i32) {
+        check!(!self.config.to_bool(), c"!config_");
+        check!(self.instructions.empty(), c"instructions_.empty()");
+        check!(self.instruction_blocks.empty(), c"instruction_blocks_.empty()");
+        let _cmp = NUM_REGISTERS as i32 >= num_general_registers;
         rt::check!(_cmp, v8_fatal, c"Register::kNumRegisters >= num_general_registers");
-        let _cmp = cmp_ge_impl_i8(NUM_REGISTERS, num_double_registers);
+        let _cmp = NUM_REGISTERS as i32 >= num_double_registers;
         rt::check!(_cmp, v8_fatal, c"DoubleRegister::kNumRegisters >= num_double_registers");
-        (*this).num_general_registers = num_general_registers;
-        (*this).num_double_registers = num_double_registers;
+        self.m().num_general_registers = num_general_registers;
+        self.m().num_double_registers = num_double_registers;
     }
 
-    pub unsafe fn get_num_regs(this: *mut Self, rep: MachineRepresentation) -> i32 {
+    pub unsafe fn get_num_regs(&self, rep: MachineRepresentation) -> i32 {
         match rep {
-            MachineRepresentation::Float32 => RegisterConfiguration::num_float_registers(Self::config(this)),
-            MachineRepresentation::Float64 => RegisterConfiguration::num_double_registers(Self::config(this)),
-            MachineRepresentation::Simd128 => RegisterConfiguration::num_simd128_registers(Self::config(this)),
-            MachineRepresentation::Simd256 => RegisterConfiguration::num_simd256_registers(Self::config(this)),
-            _ => RegisterConfiguration::num_general_registers(Self::config(this)),
+            MachineRepresentation::Float32 => self.config().num_float_registers(),
+            MachineRepresentation::Float64 => self.config().num_double_registers(),
+            MachineRepresentation::Simd128 => self.config().num_simd128_registers(),
+            MachineRepresentation::Simd256 => self.config().num_simd256_registers(),
+            _ => self.config().num_general_registers(),
         }
     }
 
-    pub unsafe fn get_allocatable_code(this: *mut Self, index: i32, rep: MachineRepresentation) -> i32 {
+    pub unsafe fn get_allocatable_code(&self, index: i32, rep: MachineRepresentation) -> i32 {
         match rep {
-            MachineRepresentation::Float32 => {
-                RegisterConfiguration::get_allocatable_float_code(Self::config(this), index)
-            }
-            MachineRepresentation::Float64 => {
-                RegisterConfiguration::get_allocatable_double_code(Self::config(this), index)
-            }
-            MachineRepresentation::Simd128 => {
-                RegisterConfiguration::get_allocatable_simd128_code(Self::config(this), index)
-            }
-            MachineRepresentation::Simd256 => {
-                RegisterConfiguration::get_allocatable_simd256_code(Self::config(this), index)
-            }
-            _ => RegisterConfiguration::get_allocatable_general_code(Self::config(this), index),
+            MachineRepresentation::Float32 => self.config().get_allocatable_float_code(index),
+            MachineRepresentation::Float64 => self.config().get_allocatable_double_code(index),
+            MachineRepresentation::Simd128 => self.config().get_allocatable_simd128_code(index),
+            MachineRepresentation::Simd256 => self.config().get_allocatable_simd256_code(index),
+            _ => self.config().get_allocatable_general_code(index),
         }
     }
 
-    pub unsafe fn config(this: *mut Self) -> *const RegisterConfiguration {
-        if !(*this).config.to_bool() {
-            let p = rt::operator_new(size_of::<RegisterConfiguration>()) as *mut RegisterConfiguration;
-            RegisterConfiguration::construct(
-                p,
-                FP_ALIASING,
-                (*this).num_general_registers,
-                (*this).num_double_registers,
-                (*this).num_simd128_registers,
-                (*this).num_simd256_registers,
-                (*this).num_general_registers,
-                (*this).num_double_registers,
-                (*this).num_simd128_registers,
-                (*this).num_simd256_registers,
-                array::<i32, 16>::data_mut(ALLOCATABLE_CODES.p()),
-                array::<i32, 16>::data_mut(ALLOCATABLE_CODES.p()),
-                array::<i32, 16>::data_mut(ALLOCATABLE_CODES.p()),
-            );
-            unique_ptr::<RegisterConfiguration, default_delete<RegisterConfiguration>>::reset_ptr::<(), (), ()>(
-                &raw mut (*this).config,
-                p,
-            );
+    pub unsafe fn config(&self) -> Ptr<RegisterConfiguration> {
+        if !self.config.to_bool() {
+            self.config.reset::<(), (), (), ()>({
+                let p = rt::operator_new(size_of::<RegisterConfiguration>()).cast::<RegisterConfiguration>();
+                p.construct(
+                    FP_ALIASING,
+                    self.num_general_registers,
+                    self.num_double_registers,
+                    self.num_simd128_registers,
+                    self.num_simd256_registers,
+                    self.num_general_registers,
+                    self.num_double_registers,
+                    self.num_simd128_registers,
+                    self.num_simd256_registers,
+                    ALLOCATABLE_CODES.p().data_mut(),
+                    ALLOCATABLE_CODES.p().data_mut(),
+                    ALLOCATABLE_CODES.p().data_mut(),
+                );
+                p
+            });
         }
-        (*this).config.get()
+        self.config.get()
     }
 
-    pub unsafe fn sequence(this: *mut Self) -> *mut InstructionSequence {
-        if (*this).sequence.is_null() {
-            (*this).sequence = Zone::make_instruction_sequence(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                &raw mut (*this).instruction_blocks,
+    pub unsafe fn sequence(&self) -> Ptr<InstructionSequence> {
+        if self.sequence.is_null() {
+            self.m().sequence = self.zone().make_instruction_sequence(
+                InternalTestWithIsolate::isolate(self),
+                self.zone(),
+                self.instruction_blocks.p(),
             );
-            InstructionSequence::set_register_configuration_for_testing(Self::config(this));
+            InstructionSequence::set_register_configuration_for_testing(self.config());
         }
-        (*this).sequence
+        self.sequence
     }
 
-    pub unsafe fn start_loop(this: *mut Self, loop_blocks: i32) {
-        check_null!((*this).current_block, c"(current_block_) == nullptr");
-        if !vector::empty(&raw const (*this).loop_blocks) {
-            check!(
-                !(*vector::back_mut(&raw mut (*this).loop_blocks)).loop_header.is_valid(),
-                c"!loop_blocks_.back().loop_header_.IsValid()"
-            );
+    pub unsafe fn start_loop(&self, loop_blocks: i32) {
+        check_null!(self.current_block, c"(current_block_) == nullptr");
+        if !self.loop_blocks.empty() {
+            check!(!self.loop_blocks.back_mut().loop_header.is_valid(), c"!loop_blocks_.back().loop_header_.IsValid()");
         }
         let loop_data = LoopData { loop_header: RpoNumber::invalid(), expected_blocks: loop_blocks };
-        vector::push_back_copy(&raw mut (*this).loop_blocks, loop_data);
+        self.loop_blocks.push_back_copy(loop_data);
     }
 
-    pub unsafe fn end_loop(this: *mut Self) {
-        check_null!((*this).current_block, c"(current_block_) == nullptr");
-        check!(!vector::empty(&raw const (*this).loop_blocks), c"!loop_blocks_.empty()");
-        check_eq!(
-            0,
-            (*vector::back_mut(&raw mut (*this).loop_blocks)).expected_blocks,
-            c"0 == loop_blocks_.back().expected_blocks_"
-        );
-        vector::pop_back(&raw mut (*this).loop_blocks);
+    pub unsafe fn end_loop(&self) {
+        check_null!(self.current_block, c"(current_block_) == nullptr");
+        check!(!self.loop_blocks.empty(), c"!loop_blocks_.empty()");
+        check_eq!(0, self.loop_blocks.back_mut().expected_blocks, c"0 == loop_blocks_.back().expected_blocks_");
+        self.loop_blocks.pop_back();
     }
 
-    pub unsafe fn start_block(this: *mut Self, deferred: bool) {
-        (*this).block_returns = false;
-        Self::new_block(this, deferred);
+    pub unsafe fn start_block(&self, deferred: bool) {
+        self.m().block_returns = false;
+        self.new_block(deferred);
     }
 
-    pub unsafe fn end_block(this: *mut Self, mut completion: BlockCompletion) -> *mut Instruction {
-        let mut result: *mut Instruction = ptr::null_mut();
-        if (*this).block_returns {
+    pub unsafe fn end_block(&self, mut completion: BlockCompletion) -> Ptr<Instruction> {
+        let mut result: Ptr<Instruction> = Ptr::null();
+        if self.block_returns {
             check!(
                 matches!(completion.type_, BlockCompletionType::BlockEnd | BlockCompletionType::FallThrough),
                 c"completion.type_ == kBlockEnd || completion.type_ == kFallThrough"
@@ -491,149 +474,103 @@ impl InstructionSequenceTest {
         match completion.type_ {
             BlockCompletionType::BlockEnd => {}
             BlockCompletionType::FallThrough => {
-                result = Self::emit_jump(this, completion.op);
+                result = self.emit_jump(completion.op);
             }
             BlockCompletionType::Jump => {
-                check!(!(*this).block_returns, c"!block_returns_");
-                result = Self::emit_jump(this, completion.op);
+                check!(!self.block_returns, c"!block_returns_");
+                result = self.emit_jump(completion.op);
             }
             BlockCompletionType::Branch => {
-                check!(!(*this).block_returns, c"!block_returns_");
-                result = Self::emit_branch(this, completion.op);
+                check!(!self.block_returns, c"!block_returns_");
+                result = self.emit_branch(completion.op);
             }
         }
-        vector::push_back_copy_5(&raw mut (*this).completions, &raw const completion);
-        check_not_null!((*this).current_block, c"(current_block_) != nullptr");
-        let end = Instructions::size(InstructionSequence::instructions(Self::sequence(this))) as i32;
-        if InstructionBlock::code_start((*this).current_block) == end {
+        self.completions.push_back_copy_3(completion.p());
+        check_not_null!(self.current_block, c"(current_block_) != nullptr");
+        let end = self.sequence().instructions().size() as i32;
+        if self.current_block.code_start() == end {
             // Empty block.  Insert a nop.
-            InstructionSequence::add_instruction(
-                Self::sequence(this),
-                Instruction::make(
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    ArchOpcode::ArchNop as u32,
-                ),
-            );
+            self.sequence().add_instruction(Instruction::make(self.zone(), ArchOpcode::ArchNop as u32));
         }
-        InstructionSequence::end_block(Self::sequence(this), InstructionBlock::rpo_number((*this).current_block));
-        (*this).current_block = ptr::null_mut();
+        self.sequence().end_block(self.current_block.rpo_number());
+        self.m().current_block = Ptr::null();
         result
     }
 
-    pub unsafe fn imm(this: *mut Self, imm: i32) -> TestOperand {
+    pub unsafe fn imm(&self, imm: i32) -> TestOperand {
         TestOperand::with_type_and_value(TestOperandType::Immediate, imm, Self::NO_REP)
     }
 
-    pub unsafe fn define(this: *mut Self, output_op: TestOperand) -> VReg {
-        let vreg = Self::new_reg(this, output_op);
-        let mut outputs: [InstructionOperand; 1] = [Self::convert_output_op(this, vreg, output_op)];
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            1,
-            &raw mut outputs as *mut InstructionOperand,
-            0,
-            ptr::null_mut(),
-            0,
-            ptr::null_mut(),
-            false,
-        );
+    pub unsafe fn define(&self, output_op: TestOperand) -> VReg {
+        let vreg = self.new_reg(output_op);
+        let mut outputs: [InstructionOperand; 1] = [self.convert_output_op(vreg, output_op)];
+        self.emit(ArchOpcode::ArchNop as u32, 1, outputs.p().cast(), 0, Ptr::null(), 0, Ptr::null(), false);
         vreg
     }
 
-    pub unsafe fn return_test_operand(this: *mut Self, input_op_0: TestOperand) -> *mut Instruction {
-        (*this).block_returns = true;
-        let mut inputs: [InstructionOperand; 1] = [Self::convert_input_op(this, input_op_0)];
-        Self::emit(
-            this,
-            ArchOpcode::ArchRet as u32,
-            0,
-            ptr::null_mut(),
-            1,
-            &raw mut inputs as *mut InstructionOperand,
-            0,
-            ptr::null_mut(),
-            false,
-        )
+    pub unsafe fn return_test_operand(&self, input_op_0: TestOperand) -> Ptr<Instruction> {
+        self.m().block_returns = true;
+        let mut inputs: [InstructionOperand; 1] = [self.convert_input_op(input_op_0)];
+        self.emit(ArchOpcode::ArchRet as u32, 0, Ptr::null(), 1, inputs.p().cast(), 0, Ptr::null(), false)
     }
 
     pub unsafe fn phi_v_reg(
-        this: *mut Self,
+        &self,
         incoming_vreg_0: VReg,
         incoming_vreg_1: VReg,
         incoming_vreg_2: VReg,
         incoming_vreg_3: VReg,
-    ) -> *mut PhiInstruction {
+    ) -> Ptr<PhiInstruction> {
         let mut inputs: [VReg; 4] = [incoming_vreg_0, incoming_vreg_1, incoming_vreg_2, incoming_vreg_3];
         let mut input_count: usize = 0;
         while input_count < arraysize!(inputs) {
-            if (*(&raw mut inputs as *mut VReg).add(input_count)).value == Self::NO_VALUE {
+            if inputs.p().cast::<VReg>().add(input_count).value == Self::NO_VALUE {
                 break;
             }
             input_count += 1;
         }
-        check_lt_4!(0, input_count, c"0 < input_count");
-        let phi = Zone::make_phi_instruction(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Self::new_reg(this, TestOperand::new()).value,
-            input_count,
-        );
+        check_lt_2!(0, input_count, c"0 < input_count");
+        let phi = self.zone().make_phi_instruction(self.zone(), self.new_reg(TestOperand::new()).value, input_count);
         for i in 0..input_count {
-            Self::set_input(this, phi, i, *(&raw mut inputs as *mut VReg).add(i));
+            self.set_input(phi, i, *inputs.p().cast::<VReg>().add(i));
         }
-        InstructionBlock::add_phi((*this).current_block, phi);
+        self.current_block.add_phi(phi);
         phi
     }
 
-    pub unsafe fn phi(this: *mut Self, incoming_vreg_0: VReg, input_count: usize) -> *mut PhiInstruction {
-        let phi = Zone::make_phi_instruction(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Self::new_reg(this, TestOperand::new()).value,
-            input_count,
-        );
-        Self::set_input(this, phi, 0, incoming_vreg_0);
-        InstructionBlock::add_phi((*this).current_block, phi);
+    pub unsafe fn phi(&self, incoming_vreg_0: VReg, input_count: usize) -> Ptr<PhiInstruction> {
+        let phi = self.zone().make_phi_instruction(self.zone(), self.new_reg(TestOperand::new()).value, input_count);
+        self.set_input(phi, 0, incoming_vreg_0);
+        self.current_block.add_phi(phi);
         phi
     }
 
-    pub unsafe fn set_input(this: *mut Self, phi: *mut PhiInstruction, input: usize, vreg: VReg) {
-        let _cmp = cmp_ne_impl_3(Self::NO_VALUE, vreg.value);
+    pub unsafe fn set_input(&self, phi: Ptr<PhiInstruction>, input: usize, vreg: VReg) {
+        let _cmp = Self::NO_VALUE != vreg.value;
         rt::check!(_cmp, v8_fatal, c"kNoValue != vreg.value_");
-        PhiInstruction::set_input(phi, input, vreg.value);
+        phi.set_input(input, vreg.value);
     }
 
-    pub unsafe fn define_constant(this: *mut Self, imm: i32) -> VReg {
-        let vreg = Self::new_reg(this, TestOperand::new());
-        InstructionSequence::add_constant(Self::sequence(this), vreg.value, {
+    pub unsafe fn define_constant(&self, imm: i32) -> VReg {
+        let vreg = self.new_reg(TestOperand::new());
+        self.sequence().add_constant(vreg.value, {
             rt::local!(v = Constant::construct(imm));
             *v
         });
         let mut outputs: [InstructionOperand; 1] = [ConstantOperand::new(vreg.value).base];
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            1,
-            &raw mut outputs as *mut InstructionOperand,
-            0,
-            ptr::null_mut(),
-            0,
-            ptr::null_mut(),
-            false,
-        );
+        self.emit(ArchOpcode::ArchNop as u32, 1, outputs.p().cast(), 0, Ptr::null(), 0, Ptr::null(), false);
         vreg
     }
 
-    pub unsafe fn emit_nop(this: *mut Self) -> *mut Instruction {
-        Self::emit(this, ArchOpcode::ArchNop as u32, 0, ptr::null_mut(), 0, ptr::null_mut(), 0, ptr::null_mut(), false)
+    pub unsafe fn emit_nop(&self) -> Ptr<Instruction> {
+        self.emit(ArchOpcode::ArchNop as u32, 0, Ptr::null(), 0, Ptr::null(), 0, Ptr::null(), false)
     }
 }
 
-pub unsafe fn count_inputs(size: usize, inputs: *mut TestOperand) -> usize {
+pub unsafe fn count_inputs(size: usize, inputs: Ptr<TestOperand>) -> usize {
     let mut i: usize = 0;
     while i < size {
-        if matches!((*inputs.add(i)).type_, TestOperandType::Invalid) {
+        if matches!(inputs.add(i).type_, TestOperandType::Invalid) {
             break;
         }
         i += 1;
@@ -642,61 +579,32 @@ pub unsafe fn count_inputs(size: usize, inputs: *mut TestOperand) -> usize {
 }
 
 impl InstructionSequenceTest {
-    pub unsafe fn emit_i(this: *mut Self, input_size: usize, inputs: *mut TestOperand) -> *mut Instruction {
-        let mapped_inputs = Self::convert_inputs(this, input_size, inputs);
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            0,
-            ptr::null_mut(),
-            input_size,
-            mapped_inputs,
-            0,
-            ptr::null_mut(),
-            false,
-        )
+    pub unsafe fn emit_i(&self, input_size: usize, inputs: Ptr<TestOperand>) -> Ptr<Instruction> {
+        let mapped_inputs = self.convert_inputs(input_size, inputs);
+        self.emit(ArchOpcode::ArchNop as u32, 0, Ptr::null(), input_size, mapped_inputs, 0, Ptr::null(), false)
     }
 
     pub unsafe fn emit_i_test_operand(
-        this: *mut Self,
+        &self,
         input_op_0: TestOperand,
         input_op_1: TestOperand,
         input_op_2: TestOperand,
         input_op_3: TestOperand,
-    ) -> *mut Instruction {
+    ) -> Ptr<Instruction> {
         let mut inputs: [TestOperand; 4] = [input_op_0, input_op_1, input_op_2, input_op_3];
-        Self::emit_i(
-            this,
-            count_inputs(arraysize!(inputs), &raw mut inputs as *mut TestOperand),
-            &raw mut inputs as *mut TestOperand,
-        )
+        self.emit_i(count_inputs(arraysize!(inputs), inputs.p().cast()), inputs.p().cast())
     }
 
-    pub unsafe fn emit_oi(
-        this: *mut Self,
-        output_op: TestOperand,
-        input_size: usize,
-        inputs: *mut TestOperand,
-    ) -> VReg {
-        let output_vreg = Self::new_reg(this, output_op);
-        let mut outputs: [InstructionOperand; 1] = [Self::convert_output_op(this, output_vreg, output_op)];
-        let mapped_inputs = Self::convert_inputs(this, input_size, inputs);
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            1,
-            &raw mut outputs as *mut InstructionOperand,
-            input_size,
-            mapped_inputs,
-            0,
-            ptr::null_mut(),
-            false,
-        );
+    pub unsafe fn emit_oi(&self, output_op: TestOperand, input_size: usize, inputs: Ptr<TestOperand>) -> VReg {
+        let output_vreg = self.new_reg(output_op);
+        let mut outputs: [InstructionOperand; 1] = [self.convert_output_op(output_vreg, output_op)];
+        let mapped_inputs = self.convert_inputs(input_size, inputs);
+        self.emit(ArchOpcode::ArchNop as u32, 1, outputs.p().cast(), input_size, mapped_inputs, 0, Ptr::null(), false);
         output_vreg
     }
 
     pub unsafe fn emit_oi_test_operand(
-        this: *mut Self,
+        &self,
         output_op: TestOperand,
         input_op_0: TestOperand,
         input_op_1: TestOperand,
@@ -704,43 +612,29 @@ impl InstructionSequenceTest {
         input_op_3: TestOperand,
     ) -> VReg {
         let mut inputs: [TestOperand; 4] = [input_op_0, input_op_1, input_op_2, input_op_3];
-        Self::emit_oi(
-            this,
-            output_op,
-            count_inputs(arraysize!(inputs), &raw mut inputs as *mut TestOperand),
-            &raw mut inputs as *mut TestOperand,
-        )
+        self.emit_oi(output_op, count_inputs(arraysize!(inputs), inputs.p().cast()), inputs.p().cast())
     }
 
     pub unsafe fn emit_ooi(
-        this: *mut Self,
+        &self,
         output_op_0: TestOperand,
         output_op_1: TestOperand,
         input_size: usize,
-        inputs: *mut TestOperand,
+        inputs: Ptr<TestOperand>,
     ) -> pair<VReg, VReg> {
-        let output_vregs = make_pair(Self::new_reg(this, output_op_0), Self::new_reg(this, output_op_1));
+        let output_vregs =
+            make_pair::<VReg, VReg, _, _, VReg, VReg>(self.new_reg(output_op_0), self.new_reg(output_op_1));
         let mut outputs: [InstructionOperand; 2] = [
-            Self::convert_output_op(this, output_vregs.first, output_op_0),
-            Self::convert_output_op(this, output_vregs.second, output_op_1),
+            self.convert_output_op(output_vregs.first, output_op_0),
+            self.convert_output_op(output_vregs.second, output_op_1),
         ];
-        let mapped_inputs = Self::convert_inputs(this, input_size, inputs);
-        Self::emit(
-            this,
-            ArchOpcode::ArchNop as u32,
-            2,
-            &raw mut outputs as *mut InstructionOperand,
-            input_size,
-            mapped_inputs,
-            0,
-            ptr::null_mut(),
-            false,
-        );
+        let mapped_inputs = self.convert_inputs(input_size, inputs);
+        self.emit(ArchOpcode::ArchNop as u32, 2, outputs.p().cast(), input_size, mapped_inputs, 0, Ptr::null(), false);
         output_vregs
     }
 
     pub unsafe fn emit_ooi_test_operand(
-        this: *mut Self,
+        &self,
         output_op_0: TestOperand,
         output_op_1: TestOperand,
         input_op_0: TestOperand,
@@ -749,44 +643,32 @@ impl InstructionSequenceTest {
         input_op_3: TestOperand,
     ) -> pair<VReg, VReg> {
         let mut inputs: [TestOperand; 4] = [input_op_0, input_op_1, input_op_2, input_op_3];
-        Self::emit_ooi(
-            this,
-            output_op_0,
-            output_op_1,
-            count_inputs(arraysize!(inputs), &raw mut inputs as *mut TestOperand),
-            &raw mut inputs as *mut TestOperand,
-        )
+        self.emit_ooi(output_op_0, output_op_1, count_inputs(arraysize!(inputs), inputs.p().cast()), inputs.p().cast())
     }
 
-    pub unsafe fn emit_call(
-        this: *mut Self,
-        output_op: TestOperand,
-        input_size: usize,
-        inputs: *mut TestOperand,
-    ) -> VReg {
-        let output_vreg = Self::new_reg(this, output_op);
-        let mut outputs: [InstructionOperand; 1] = [Self::convert_output_op(this, output_vreg, output_op)];
+    pub unsafe fn emit_call(&self, output_op: TestOperand, input_size: usize, inputs: Ptr<TestOperand>) -> VReg {
+        let output_vreg = self.new_reg(output_op);
+        let mut outputs: [InstructionOperand; 1] = [self.convert_output_op(output_vreg, output_op)];
         check!(
-            UnallocatedOperand::cast_instruction_operand(&raw const outputs[0]).has_fixed_policy(),
+            UnallocatedOperand::cast_instruction_operand(outputs[0].p()).has_fixed_policy(),
             c"UnallocatedOperand::cast(outputs[0]).HasFixedPolicy()"
         );
-        let mapped_inputs = Self::convert_inputs(this, input_size, inputs);
-        Self::emit(
-            this,
+        let mapped_inputs = self.convert_inputs(input_size, inputs);
+        self.emit(
             ArchOpcode::ArchCallCodeObject as u32,
             1,
-            &raw mut outputs as *mut InstructionOperand,
+            outputs.p().cast(),
             input_size,
             mapped_inputs,
             0,
-            ptr::null_mut(),
+            Ptr::null(),
             true,
         );
         output_vreg
     }
 
     pub unsafe fn emit_call_test_operand(
-        this: *mut Self,
+        &self,
         output_op: TestOperand,
         input_op_0: TestOperand,
         input_op_1: TestOperand,
@@ -794,79 +676,49 @@ impl InstructionSequenceTest {
         input_op_3: TestOperand,
     ) -> VReg {
         let mut inputs: [TestOperand; 4] = [input_op_0, input_op_1, input_op_2, input_op_3];
-        Self::emit_call(
-            this,
-            output_op,
-            count_inputs(arraysize!(inputs), &raw mut inputs as *mut TestOperand),
-            &raw mut inputs as *mut TestOperand,
-        )
+        self.emit_call(output_op, count_inputs(arraysize!(inputs), inputs.p().cast()), inputs.p().cast())
     }
 
-    pub unsafe fn emit_branch(this: *mut Self, input_op: TestOperand) -> *mut Instruction {
+    pub unsafe fn emit_branch(&self, input_op: TestOperand) -> Ptr<Instruction> {
         let mut inputs: [InstructionOperand; 4] = [
-            Self::convert_input_op(this, input_op),
-            Self::convert_input_op(this, Self::imm(this, 0)),
-            Self::convert_input_op(this, Self::imm(this, 0)),
-            Self::convert_input_op(this, Self::imm(this, 0)),
+            self.convert_input_op(input_op),
+            self.convert_input_op(self.imm(0)),
+            self.convert_input_op(self.imm(0)),
+            self.convert_input_op(self.imm(0)),
         ];
         let opcode = ArchOpcode::ArchJmp as u32
             | FlagsModeField::encode(FlagsMode::Flags_branch)
             | FlagsConditionField::encode(FlagsCondition::Equal);
-        let instruction = Self::new_instruction(
-            this,
-            opcode,
-            0,
-            ptr::null_mut(),
-            4,
-            &raw mut inputs as *mut InstructionOperand,
-            0,
-            ptr::null_mut(),
-        );
-        Self::add_instruction(this, instruction)
+        let instruction = self.new_instruction(opcode, 0, Ptr::null(), 4, inputs.p().cast(), 0, Ptr::null());
+        self.add_instruction(instruction)
     }
 
-    pub unsafe fn emit_fall_through(this: *mut Self) -> *mut Instruction {
-        let instruction = Self::new_instruction(
-            this,
-            ArchOpcode::ArchNop as u32,
-            0,
-            ptr::null_mut(),
-            0,
-            ptr::null_mut(),
-            0,
-            ptr::null_mut(),
-        );
-        Self::add_instruction(this, instruction)
+    pub unsafe fn emit_fall_through(&self) -> Ptr<Instruction> {
+        let instruction =
+            self.new_instruction(ArchOpcode::ArchNop as u32, 0, Ptr::null(), 0, Ptr::null(), 0, Ptr::null());
+        self.add_instruction(instruction)
     }
 
-    pub unsafe fn emit_jump(this: *mut Self, input_op: TestOperand) -> *mut Instruction {
-        let mut inputs: [InstructionOperand; 1] = [Self::convert_input_op(this, input_op)];
-        let instruction = Self::new_instruction(
-            this,
-            ArchOpcode::ArchJmp as u32,
-            0,
-            ptr::null_mut(),
-            1,
-            &raw mut inputs as *mut InstructionOperand,
-            0,
-            ptr::null_mut(),
-        );
-        Self::add_instruction(this, instruction)
+    pub unsafe fn emit_jump(&self, input_op: TestOperand) -> Ptr<Instruction> {
+        let mut inputs: [InstructionOperand; 1] = [self.convert_input_op(input_op)];
+        let instruction =
+            self.new_instruction(ArchOpcode::ArchJmp as u32, 0, Ptr::null(), 1, inputs.p().cast(), 0, Ptr::null());
+        self.add_instruction(instruction)
     }
 
     pub unsafe fn new_instruction(
-        this: *mut Self,
+        &self,
         code: u32,
         outputs_size: usize,
-        outputs: *mut InstructionOperand,
+        outputs: Ptr<InstructionOperand>,
         inputs_size: usize,
-        inputs: *mut InstructionOperand,
+        inputs: Ptr<InstructionOperand>,
         temps_size: usize,
-        temps: *mut InstructionOperand,
-    ) -> *mut Instruction {
-        check_2!((*this).current_block, c"current_block_");
+        temps: Ptr<InstructionOperand>,
+    ) -> Ptr<Instruction> {
+        check_2!(self.current_block, c"current_block_");
         Instruction::make_with_output_count(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            self.zone(),
             code,
             outputs_size,
             outputs,
@@ -877,12 +729,12 @@ impl InstructionSequenceTest {
         )
     }
 
-    pub unsafe fn unallocated(this: *mut Self, op: TestOperand, policy: ExtendedPolicy) -> InstructionOperand {
+    pub unsafe fn unallocated(&self, op: TestOperand, policy: ExtendedPolicy) -> InstructionOperand {
         UnallocatedOperand::with_policy(policy, op.vreg.value).base
     }
 
     pub unsafe fn unallocated_with_lifetime(
-        this: *mut Self,
+        &self,
         op: TestOperand,
         policy: ExtendedPolicy,
         lifetime: UnallocatedOperandLifetime,
@@ -891,7 +743,7 @@ impl InstructionSequenceTest {
     }
 
     pub unsafe fn unallocated_with_index(
-        this: *mut Self,
+        &self,
         op: TestOperand,
         policy: ExtendedPolicy,
         index: i32,
@@ -900,7 +752,7 @@ impl InstructionSequenceTest {
     }
 
     pub unsafe fn unallocated_basic_policy(
-        this: *mut Self,
+        &self,
         op: TestOperand,
         policy: BasicPolicy,
         index: i32,
@@ -908,92 +760,77 @@ impl InstructionSequenceTest {
         UnallocatedOperand::with_policy_basic_policy(policy, index, op.vreg.value).base
     }
 
-    pub unsafe fn convert_inputs(
-        this: *mut Self,
-        input_size: usize,
-        inputs: *mut TestOperand,
-    ) -> *mut InstructionOperand {
-        let mapped_inputs = Zone::allocate_array::<InstructionOperand>(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            input_size as i32 as usize,
-        );
+    pub unsafe fn convert_inputs(&self, input_size: usize, inputs: Ptr<TestOperand>) -> Ptr<InstructionOperand> {
+        let mapped_inputs = self.zone().allocate_array::<InstructionOperand>(input_size as i32 as usize);
         for i in 0..input_size {
-            *mapped_inputs.add(i) = Self::convert_input_op(this, *inputs.add(i));
+            *mapped_inputs.add(i).m() = self.convert_input_op(*inputs.add(i));
         }
         mapped_inputs
     }
 
-    pub unsafe fn convert_input_op(this: *mut Self, op: TestOperand) -> InstructionOperand {
+    pub unsafe fn convert_input_op(&self, op: TestOperand) -> InstructionOperand {
         if matches!(op.type_, TestOperandType::Immediate) {
-            let _cmp = cmp_eq_impl_i32(op.vreg.value, Self::NO_VALUE);
+            let _cmp = op.vreg.value == Self::NO_VALUE;
             rt::check!(_cmp, v8_fatal, c"op.vreg_.value_ == kNoValue");
             return ImmediateOperand::new(ImmediateType::INLINE_INT32, op.value).base;
         }
-        let _cmp = cmp_ne_impl_3(op.vreg.value, Self::NO_VALUE);
+        let _cmp = op.vreg.value != Self::NO_VALUE;
         rt::check!(_cmp, v8_fatal, c"op.vreg_.value_ != kNoValue");
         match op.type_ {
             TestOperandType::None => {
-                return Self::unallocated_with_lifetime(
-                    this,
+                return self.unallocated_with_lifetime(
                     op,
                     ExtendedPolicy::NONE,
                     UnallocatedOperandLifetime::USED_AT_START,
                 );
             }
-            TestOperandType::Unique => return Self::unallocated(this, op, ExtendedPolicy::NONE),
-            TestOperandType::UniqueRegister => return Self::unallocated(this, op, ExtendedPolicy::MUST_HAVE_REGISTER),
+            TestOperandType::Unique => return self.unallocated(op, ExtendedPolicy::NONE),
+            TestOperandType::UniqueRegister => return self.unallocated(op, ExtendedPolicy::MUST_HAVE_REGISTER),
             TestOperandType::Register => {
-                return Self::unallocated_with_lifetime(
-                    this,
+                return self.unallocated_with_lifetime(
                     op,
                     ExtendedPolicy::MUST_HAVE_REGISTER,
                     UnallocatedOperandLifetime::USED_AT_START,
                 );
             }
             TestOperandType::Slot => {
-                return Self::unallocated_with_lifetime(
-                    this,
+                return self.unallocated_with_lifetime(
                     op,
                     ExtendedPolicy::MUST_HAVE_SLOT,
                     UnallocatedOperandLifetime::USED_AT_START,
                 );
             }
             TestOperandType::DeoptArg => {
-                return Self::unallocated_with_lifetime(
-                    this,
+                return self.unallocated_with_lifetime(
                     op,
                     ExtendedPolicy::REGISTER_OR_SLOT,
                     UnallocatedOperandLifetime::USED_AT_END,
                 );
             }
             TestOperandType::FixedRegister => {
-                let rep = Self::get_canonical_rep(this, op);
+                let rep = self.get_canonical_rep(op);
                 check!(
-                    0 <= op.value && op.value < Self::get_num_regs(this, rep),
+                    0 <= op.value && op.value < self.get_num_regs(rep),
                     c"0 <= op.value_ && op.value_ < GetNumRegs(rep)"
                 );
-                if Self::dyn_does_register_allocation(this) {
+                if self.dyn_does_register_allocation() {
                     let extended_policy: ExtendedPolicy = if is_floating_point(rep) {
                         ExtendedPolicy::FIXED_FP_REGISTER
                     } else {
                         ExtendedPolicy::FIXED_REGISTER
                     };
-                    return Self::unallocated_with_index(this, op, extended_policy, op.value);
+                    return self.unallocated_with_index(op, extended_policy, op.value);
                 } else {
                     return AllocatedOperand::new(LocationKind::REGISTER, rep, op.value).base.base;
                 }
             }
             TestOperandType::FixedSlot => {
-                if Self::dyn_does_register_allocation(this) {
-                    return Self::unallocated_basic_policy(this, op, BasicPolicy::FIXED_SLOT, op.value);
+                if self.dyn_does_register_allocation() {
+                    return self.unallocated_basic_policy(op, BasicPolicy::FIXED_SLOT, op.value);
                 } else {
-                    return AllocatedOperand::new(
-                        LocationKind::STACK_SLOT,
-                        Self::get_canonical_rep(this, op),
-                        op.value,
-                    )
-                    .base
-                    .base;
+                    return AllocatedOperand::new(LocationKind::STACK_SLOT, self.get_canonical_rep(op), op.value)
+                        .base
+                        .base;
                 }
             }
             _ => {}
@@ -1001,39 +838,35 @@ impl InstructionSequenceTest {
         unreachable!()
     }
 
-    pub unsafe fn convert_output_op(this: *mut Self, vreg: VReg, mut op: TestOperand) -> InstructionOperand {
-        let _cmp = cmp_eq_impl_i32(op.vreg.value, Self::NO_VALUE);
+    pub unsafe fn convert_output_op(&self, vreg: VReg, mut op: TestOperand) -> InstructionOperand {
+        let _cmp = op.vreg.value == Self::NO_VALUE;
         rt::check!(_cmp, v8_fatal, c"op.vreg_.value_ == kNoValue");
         op.vreg = vreg;
         match op.type_ {
-            TestOperandType::SameAsInput => return Self::unallocated(this, op, ExtendedPolicy::SAME_AS_INPUT),
-            TestOperandType::Register => return Self::unallocated(this, op, ExtendedPolicy::MUST_HAVE_REGISTER),
+            TestOperandType::SameAsInput => return self.unallocated(op, ExtendedPolicy::SAME_AS_INPUT),
+            TestOperandType::Register => return self.unallocated(op, ExtendedPolicy::MUST_HAVE_REGISTER),
             TestOperandType::FixedSlot => {
-                if Self::dyn_does_register_allocation(this) {
-                    return Self::unallocated_basic_policy(this, op, BasicPolicy::FIXED_SLOT, op.value);
+                if self.dyn_does_register_allocation() {
+                    return self.unallocated_basic_policy(op, BasicPolicy::FIXED_SLOT, op.value);
                 } else {
-                    return AllocatedOperand::new(
-                        LocationKind::STACK_SLOT,
-                        Self::get_canonical_rep(this, op),
-                        op.value,
-                    )
-                    .base
-                    .base;
+                    return AllocatedOperand::new(LocationKind::STACK_SLOT, self.get_canonical_rep(op), op.value)
+                        .base
+                        .base;
                 }
             }
             TestOperandType::FixedRegister => {
-                let rep = Self::get_canonical_rep(this, op);
+                let rep = self.get_canonical_rep(op);
                 check!(
-                    0 <= op.value && op.value < Self::get_num_regs(this, rep),
+                    0 <= op.value && op.value < self.get_num_regs(rep),
                     c"0 <= op.value_ && op.value_ < GetNumRegs(rep)"
                 );
-                if Self::dyn_does_register_allocation(this) {
+                if self.dyn_does_register_allocation() {
                     let extended_policy: ExtendedPolicy = if is_floating_point(rep) {
                         ExtendedPolicy::FIXED_FP_REGISTER
                     } else {
                         ExtendedPolicy::FIXED_REGISTER
                     };
-                    return Self::unallocated_with_index(this, op, extended_policy, op.value);
+                    return self.unallocated_with_index(op, extended_policy, op.value);
                 } else {
                     return AllocatedOperand::new(LocationKind::REGISTER, rep, op.value).base.base;
                 }
@@ -1043,30 +876,29 @@ impl InstructionSequenceTest {
         unreachable!()
     }
 
-    pub unsafe fn new_block(this: *mut Self, deferred: bool) -> *mut InstructionBlock {
-        check_null!((*this).current_block, c"(current_block_) == nullptr");
-        let rpo = RpoNumber::from_int(InstructionBlocks::size(&raw const (*this).instruction_blocks) as i32);
+    pub unsafe fn new_block(&self, deferred: bool) -> Ptr<InstructionBlock> {
+        check_null!(self.current_block, c"(current_block_) == nullptr");
+        let rpo = RpoNumber::from_int(self.instruction_blocks.size() as i32);
         let mut loop_header = RpoNumber::invalid();
         let mut loop_end = RpoNumber::invalid();
-        if !vector::empty(&raw const (*this).loop_blocks) {
-            let loop_data = vector::back_mut(&raw mut (*this).loop_blocks);
+        if !self.loop_blocks.empty() {
+            let loop_data = self.loop_blocks.back_mut();
             // This is a loop header.
-            if !(*loop_data).loop_header.is_valid() {
-                loop_end = RpoNumber::from_int(rpo.to_int().wrapping_add((*loop_data).expected_blocks));
-                (*loop_data).expected_blocks = (*loop_data).expected_blocks.wrapping_sub(1);
-                (*loop_data).loop_header = rpo;
+            if !loop_data.loop_header.is_valid() {
+                loop_end = RpoNumber::from_int(rpo.to_int().wrapping_add(loop_data.expected_blocks));
+                loop_data.m().expected_blocks = loop_data.expected_blocks.wrapping_sub(1);
+                loop_data.m().loop_header = rpo;
             } else {
                 // This is a loop body.
-                check_ne_2!(0, (*loop_data).expected_blocks, c"0 != loop_data.expected_blocks_");
+                check_ne!(0, loop_data.expected_blocks, c"0 != loop_data.expected_blocks_");
                 // TODO(dcarney): handle nested loops.
-                (*loop_data).expected_blocks = (*loop_data).expected_blocks.wrapping_sub(1);
-                loop_header = (*loop_data).loop_header;
+                loop_data.m().expected_blocks = loop_data.expected_blocks.wrapping_sub(1);
+                loop_header = loop_data.loop_header;
             }
         }
         // Construct instruction block.
-        let instruction_block = Zone::make_instruction_block(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+        let instruction_block = self.zone().make_instruction_block(
+            self.zone(),
             rpo,
             loop_header,
             loop_end,
@@ -1074,99 +906,72 @@ impl InstructionSequenceTest {
             deferred,
             false,
         );
-        InstructionBlocks::push_back_copy(&raw mut (*this).instruction_blocks, &raw const instruction_block);
-        (*this).current_block = instruction_block;
-        InstructionSequence::start_block(Self::sequence(this), rpo);
+        self.instruction_blocks.push_back_copy(instruction_block.p());
+        self.m().current_block = instruction_block;
+        self.sequence().start_block(rpo);
         instruction_block
     }
 
     /// Called after all instructions have been inserted.
-    pub unsafe fn wire_blocks(this: *mut Self) {
-        check!(Self::current_block(this).is_null(), c"!current_block()");
+    pub unsafe fn wire_blocks(&self) {
+        check!(self.current_block().is_null(), c"!current_block()");
         check!(
-            InstructionBlocks::size(&raw const (*this).instruction_blocks)
-                == vector::size(&raw const (*this).completions),
+            self.instruction_blocks.size() == self.completions.size(),
             c"instruction_blocks_.size() == completions_.size()"
         );
-        check!(vector::empty(&raw const (*this).loop_blocks), c"loop_blocks_.empty()");
+        check!(self.loop_blocks.empty(), c"loop_blocks_.empty()");
         // Wire in end block to look like a scheduler produced cfg.
-        let end_block = Self::new_block(this, false);
-        Self::emit(this, ArchOpcode::ArchNop as u32, 0, ptr::null_mut(), 0, ptr::null_mut(), 0, ptr::null_mut(), false);
-        (*this).current_block = ptr::null_mut();
-        InstructionSequence::end_block(Self::sequence(this), InstructionBlock::rpo_number(end_block));
+        let end_block = self.new_block(false);
+        self.emit(ArchOpcode::ArchNop as u32, 0, Ptr::null(), 0, Ptr::null(), 0, Ptr::null(), false);
+        self.m().current_block = Ptr::null();
+        self.sequence().end_block(end_block.rpo_number());
         let mut offset: usize = 0;
-        for completion in rt::each(
-            vector::begin_mut(&raw mut (*this).completions).__i,
-            vector::end_mut(&raw mut (*this).completions).__i,
-        ) {
-            match (*completion).type_ {
+        for completion in rt::each(self.completions.begin_mut().__i, self.completions.end_mut().__i) {
+            match completion.type_ {
                 BlockCompletionType::BlockEnd => {
-                    let block = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, offset);
-                    ZoneVector::push_back(
-                        InstructionBlock::successors_mut(block),
-                        &mut InstructionBlock::rpo_number(end_block),
-                    );
-                    ZoneVector::push_back(
-                        InstructionBlock::predecessors_mut(end_block),
-                        &mut InstructionBlock::rpo_number(block),
-                    );
+                    let block = *self.instruction_blocks.index_mut(offset);
+                    block.successors_mut().push_back(Ptr::to(&mut end_block.rpo_number()));
+                    end_block.predecessors_mut().push_back(Ptr::to(&mut block.rpo_number()));
                 }
                 // Fallthrough.
                 BlockCompletionType::FallThrough | BlockCompletionType::Jump => {
-                    Self::wire_block(this, offset, (*completion).offset_0);
+                    self.wire_block(offset, completion.offset_0);
                 }
                 BlockCompletionType::Branch => {
-                    Self::wire_block(this, offset, (*completion).offset_0);
-                    Self::wire_block(this, offset, (*completion).offset_1);
+                    self.wire_block(offset, completion.offset_0);
+                    self.wire_block(offset, completion.offset_1);
                 }
             }
             offset = offset.wrapping_add(1);
         }
-        Self::calculate_dominators(this);
+        self.calculate_dominators();
     }
 
-    pub unsafe fn wire_block(this: *mut Self, block_offset: usize, jump_offset: i32) {
+    pub unsafe fn wire_block(&self, block_offset: usize, jump_offset: i32) {
         let target_block_offset = block_offset.wrapping_add(jump_offset as usize);
+        check!(block_offset < self.instruction_blocks.size(), c"block_offset < instruction_blocks_.size()");
         check!(
-            block_offset < InstructionBlocks::size(&raw const (*this).instruction_blocks),
-            c"block_offset < instruction_blocks_.size()"
-        );
-        check!(
-            target_block_offset < InstructionBlocks::size(&raw const (*this).instruction_blocks),
+            target_block_offset < self.instruction_blocks.size(),
             c"target_block_offset < instruction_blocks_.size()"
         );
-        let block = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, block_offset);
-        let target = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, target_block_offset);
-        ZoneVector::push_back(InstructionBlock::successors_mut(block), &mut InstructionBlock::rpo_number(target));
-        ZoneVector::push_back(InstructionBlock::predecessors_mut(target), &mut InstructionBlock::rpo_number(block));
+        let block = *self.instruction_blocks.index_mut(block_offset);
+        let target = *self.instruction_blocks.index_mut(target_block_offset);
+        block.successors_mut().push_back(Ptr::to(&mut target.rpo_number()));
+        target.predecessors_mut().push_back(Ptr::to(&mut block.rpo_number()));
     }
 
-    pub unsafe fn calculate_dominators(this: *mut Self) {
-        check_gt_2!(
-            InstructionBlocks::size(&raw const (*this).instruction_blocks),
-            0,
-            c"instruction_blocks_.size() > 0"
-        );
-        let mut dominator_depth = IntVector::with_size_and_def(
-            InstructionBlocks::size(&raw const (*this).instruction_blocks),
-            -1,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-        );
-        let _cmp = cmp_eq_impl_4(
-            InstructionBlock::rpo_number(*InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, 0)),
-            RpoNumber::from_int(0),
-        );
+    pub unsafe fn calculate_dominators(&self) {
+        check_gt_2!(self.instruction_blocks.size(), 0, c"instruction_blocks_.size() > 0");
+        let dominator_depth = IntVector::with_size_and_def(self.instruction_blocks.size(), -1, self.zone());
+        let _cmp = cmp_eq_impl_rpo_number((*self.instruction_blocks.index_mut(0)).rpo_number(), RpoNumber::from_int(0));
         rt::check!(_cmp, v8_fatal, c"instruction_blocks_[0]->rpo_number() == RpoNumber::FromInt(0)");
-        *IntVector::index_mut(&raw mut dominator_depth, 0) = 0;
-        InstructionBlock::set_dominator(
-            *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, 0),
-            RpoNumber::from_int(0),
-        );
+        *dominator_depth.index_mut(0).m() = 0;
+        (*self.instruction_blocks.index_mut(0)).set_dominator(RpoNumber::from_int(0));
         let mut i: usize = 1;
-        while i < InstructionBlocks::size(&raw const (*this).instruction_blocks) {
-            let block = *InstructionBlocks::index_mut(&raw mut (*this).instruction_blocks, i);
-            let mut pred = ZoneVector::begin_mut(InstructionBlock::predecessors_mut(block));
-            let end = ZoneVector::end_mut(InstructionBlock::predecessors_mut(block));
+        while i < self.instruction_blocks.size() {
+            let block = *self.instruction_blocks.index_mut(i);
+            let mut pred = block.predecessors_mut().begin_mut();
+            let end = block.predecessors_mut().end_mut();
             rt::dcheck!(pred != end); // All blocks except start have predecessors.
             let mut dominator = *pred;
             // For multiple predecessors, walk up the dominator tree until a common
@@ -1176,56 +981,49 @@ impl InstructionSequenceTest {
             while pred != end {
                 'next: {
                     // Don't examine backwards edges.
-                    if *IntVector::index_mut(&raw mut dominator_depth, (*pred).to_int() as usize) < 0 {
+                    if *dominator_depth.index_mut(pred.to_int() as usize) < 0 {
                         break 'next;
                     }
                     let mut other = *pred;
                     while dominator.ne(other) {
-                        if *IntVector::index_mut(&raw mut dominator_depth, dominator.to_int() as usize)
-                            < *IntVector::index_mut(&raw mut dominator_depth, other.to_int() as usize)
+                        if *dominator_depth.index_mut(dominator.to_int() as usize)
+                            < *dominator_depth.index_mut(other.to_int() as usize)
                         {
-                            other = InstructionBlock::dominator(*InstructionBlocks::index_mut(
-                                &raw mut (*this).instruction_blocks,
-                                other.to_int() as usize,
-                            ));
+                            other = (*self.instruction_blocks.index_mut(other.to_int() as usize)).dominator();
                         } else {
-                            dominator = InstructionBlock::dominator(*InstructionBlocks::index_mut(
-                                &raw mut (*this).instruction_blocks,
-                                dominator.to_int() as usize,
-                            ));
+                            dominator = (*self.instruction_blocks.index_mut(dominator.to_int() as usize)).dominator();
                         }
                     }
                 }
                 pred = pred.add(1);
             }
-            InstructionBlock::set_dominator(block, dominator);
-            *IntVector::index_mut(&raw mut dominator_depth, i) =
-                (*IntVector::index_mut(&raw mut dominator_depth, dominator.to_int() as usize)).wrapping_add(1);
+            block.set_dominator(dominator);
+            *dominator_depth.index_mut(i).m() =
+                (*dominator_depth.index_mut(dominator.to_int() as usize)).wrapping_add(1);
             i += 1;
         }
     }
 
     pub unsafe fn emit(
-        this: *mut Self,
+        &self,
         code: u32,
         outputs_size: usize,
-        outputs: *mut InstructionOperand,
+        outputs: Ptr<InstructionOperand>,
         inputs_size: usize,
-        inputs: *mut InstructionOperand,
+        inputs: Ptr<InstructionOperand>,
         temps_size: usize,
-        temps: *mut InstructionOperand,
+        temps: Ptr<InstructionOperand>,
         is_call: bool,
-    ) -> *mut Instruction {
-        let instruction =
-            Self::new_instruction(this, code, outputs_size, outputs, inputs_size, inputs, temps_size, temps);
+    ) -> Ptr<Instruction> {
+        let instruction = self.new_instruction(code, outputs_size, outputs, inputs_size, inputs, temps_size, temps);
         if is_call {
-            Instruction::mark_as_call(instruction);
+            instruction.mark_as_call();
         }
-        Self::add_instruction(this, instruction)
+        self.add_instruction(instruction)
     }
 
-    pub unsafe fn add_instruction(this: *mut Self, instruction: *mut Instruction) -> *mut Instruction {
-        InstructionSequence::add_instruction(Self::sequence(this), instruction);
+    pub unsafe fn add_instruction(&self, instruction: Ptr<Instruction>) -> Ptr<Instruction> {
+        self.sequence().add_instruction(instruction);
         instruction
     }
 }

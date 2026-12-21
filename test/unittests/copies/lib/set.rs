@@ -15,241 +15,231 @@ use crate::lib::functional::less;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::set::{
-    SetBasePage, SetF32, SetF64, SetI16, SetI32RecyclingZoneAllocator, SetI64, SetI8, SetInstructionOperandAllocator,
-    SetIsize, SetNodeAllocator_2, SetNormalPage, SetOpIndexAllocator, SetPositionTableEntry, SetSmi,
-    SetStringLengthThenLex, SetStringString, SetU64, SetU8, SetUsizeStrongRootAllocator, SetVoid, SetZoneIntAllocator,
-    multiset,
+    SetBasePage, SetF32, SetF64, SetI16, SetI32AllocatorIterationOrder, SetI32RecyclingZoneAllocator, SetI64, SetI8,
+    SetInstructionOperandAllocator, SetIsize, SetNodeAllocator_2, SetNormalPage, SetOpIndexAllocator,
+    SetPositionTableEntry, SetSmi, SetStringLengthThenLex, SetStringString, SetU64, SetU8, SetUsizeStrongRootAllocator,
+    SetVoid, SetZoneIntAllocator,
 };
 use crate::lib::string::string;
-use crate::lib::tree::{TreeI8CharTraitsString, TreeNodeNodeAllocator, __tree, __tree_const_iterator, __tree_node};
-use crate::lib::utility::{
-    PairInstructionOperandTreeConstIterator, PairUsizeTreeConstIterator, __lazy_synth_three_way_comparator_2,
-};
+use crate::lib::tree::{TreeNodeNodeAllocator, __tree_const_iterator, __tree_node, __tree_node_2};
+use crate::lib::utility::PairUsizeTreeConstIterator;
 use crate::src::codegen::source_position_table::PositionTableEntry;
-use crate::src::compiler::backend::instruction::{CompareOperandModuloType, InstructionOperand};
 use crate::src::compiler::node::Node;
 use crate::src::heap::heap::StrongRootAllocatorUsize;
 use crate::test_::unittests::interpreter::source_position_matcher::PositionTableEntryComparer;
+use rt::{Place as _, Ptr, Text as _};
 
 impl SetPositionTableEntry {
     #[inline]
     pub unsafe fn construct_with_position_table_entry(
-        this: *mut Self,
-        __f: __wrap_iter<*const PositionTableEntry>,
-        __l: __wrap_iter<*const PositionTableEntry>,
+        &self,
+        __f: __wrap_iter<Ptr<PositionTableEntry>>,
+        __l: __wrap_iter<Ptr<PositionTableEntry>>,
         __comp: PositionTableEntryComparer,
     ) {
-        __tree::construct(&raw mut (*this).__tree, __comp);
-        Self::insert_copy_with_last(this, __f, __l);
+        self.__tree.construct(__comp);
+        self.insert_copy_with_last(__f, __l);
     }
 }
 
 impl SetStringString {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, __s: *const Self) -> *mut Self {
-        TreeI8CharTraitsString::assign(&raw mut (*this).__tree, &raw const (*__s).__tree);
-        this
+    pub unsafe fn assign(&self, __s: Ptr<Self>) -> Ptr<Self> {
+        self.__tree.assign(__s.__tree.p());
+        self.p()
     }
 }
 
 impl SetUsizeStrongRootAllocator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tree::<usize, less<usize>, StrongRootAllocatorUsize>::destroy(&raw mut (*this).__tree);
+    pub unsafe fn construct_with_value(&self, __a: Ptr<StrongRootAllocatorUsize>) {
+        self.__tree.construct_from_usize(__a);
     }
 
     #[inline]
-    pub unsafe fn insert_usize(this: *mut Self, __v: *mut usize) -> PairUsizeTreeConstIterator {
-        PairUsizeTreeConstIterator::from_pair(__tree::__emplace_unique::<
-            usize,
-            _,
-            __tree_node<usize, usize>,
-            usize,
-            (),
-            StrongRootAllocator<__tree_node<usize, usize>>,
-        >(&raw mut (*this).__tree, __v))
-    }
-}
+    pub unsafe fn destroy(&self) { self.__tree.destroy_3::<usize, StrongRootAllocator<__tree_node<usize, usize>>>(); }
 
-impl SetInstructionOperandAllocator {
     #[inline]
-    pub unsafe fn insert_copy_instruction_operand(
-        this: *mut Self,
-        __v: *const InstructionOperand,
-    ) -> PairInstructionOperandTreeConstIterator {
-        PairInstructionOperandTreeConstIterator::from_pair(__tree::__emplace_unique_5::<
-            __tree_node<InstructionOperand, InstructionOperand>,
-            InstructionOperand,
-            __lazy_synth_three_way_comparator_2<CompareOperandModuloType, InstructionOperand>,
-        >(&raw mut (*this).__tree, __v))
+    pub unsafe fn insert(&self, __v: Ptr<usize>) -> PairUsizeTreeConstIterator {
+        PairUsizeTreeConstIterator::from_pair(
+            self.__tree.__emplace_unique_6::<usize, _, usize, StrongRootAllocator<__tree_node<usize, usize>>>(__v),
+        )
     }
 }
 
 impl SetStringLengthThenLex {
     #[inline]
     pub unsafe fn erase_string(
-        this: *mut Self,
-        __p: __tree_const_iterator<string, *mut __tree_node<string, string>>,
-    ) -> __tree_const_iterator<string, *mut __tree_node<string, string>> {
-        __tree_const_iterator::from___tree_iterator(__tree::erase_tree_const_iterator(&raw mut (*this).__tree, __p))
+        &self,
+        __p: __tree_const_iterator<string, Ptr<__tree_node<string, string>>>,
+    ) -> __tree_const_iterator<string, Ptr<__tree_node<string, string>>> {
+        __tree_const_iterator::from___tree_iterator(self.__tree.erase_tree_const_iterator(__p))
     }
 }
 
 impl rt::Destroy for SetBasePage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetBasePage) { SetBasePage::destroy(this) }
+    unsafe fn destroy(this: *mut SetBasePage) { SetBasePage::destroy(&*this) }
 }
 
 impl rt::Destroy for SetF64 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetF64) { SetF64::destroy(this) }
+    unsafe fn destroy(this: *mut SetF64) { SetF64::destroy(&*this) }
 }
 
 impl rt::Destroy for SetF32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetF32) { SetF32::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetF32) { SetF32::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetI32RecyclingZoneAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetI32RecyclingZoneAllocator) { SetI32RecyclingZoneAllocator::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetI32RecyclingZoneAllocator) {
+        SetI32RecyclingZoneAllocator::destroy::<__tree_node_2<i32>>(&*this)
+    }
 }
 
 impl rt::Destroy for SetZoneIntAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetZoneIntAllocator) { SetZoneIntAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut SetZoneIntAllocator) { SetZoneIntAllocator::destroy::<__tree_node_2<i32>>(&*this) }
+}
+
+impl rt::Destroy for SetI32AllocatorIterationOrder {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut SetI32AllocatorIterationOrder) { SetI32AllocatorIterationOrder::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetI64 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetI64) { SetI64::destroy(this) }
+    unsafe fn destroy(this: *mut SetI64) { SetI64::destroy(&*this) }
 }
 
 impl rt::Destroy for SetIsize {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetIsize) { SetIsize::destroy(this) }
+    unsafe fn destroy(this: *mut SetIsize) { SetIsize::destroy(&*this) }
 }
 
 impl rt::Destroy for SetI16 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetI16) { SetI16::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetI16) { SetI16::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetI8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetI8) { SetI8::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetI8) { SetI8::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetU8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetU8) { SetU8::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetU8) { SetU8::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetU64 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetU64) { SetU64::destroy(this) }
+    unsafe fn destroy(this: *mut SetU64) { SetU64::destroy(&*this) }
 }
 
 impl rt::Destroy for SetUsizeStrongRootAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetUsizeStrongRootAllocator) { SetUsizeStrongRootAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut SetUsizeStrongRootAllocator) { SetUsizeStrongRootAllocator::destroy(&*this) }
 }
 
 impl rt::Destroy for SetNormalPage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetNormalPage) { SetNormalPage::destroy(this) }
+    unsafe fn destroy(this: *mut SetNormalPage) { SetNormalPage::destroy(&*this) }
 }
 
 impl rt::Destroy for SetPositionTableEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetPositionTableEntry) { SetPositionTableEntry::destroy(this) }
+    unsafe fn destroy(this: *mut SetPositionTableEntry) { SetPositionTableEntry::destroy(&*this) }
 }
 
 impl rt::Destroy for SetSmi {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetSmi) { SetSmi::destroy(this) }
+    unsafe fn destroy(this: *mut SetSmi) { SetSmi::destroy(&*this) }
 }
 
 impl rt::Destroy for SetInstructionOperandAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetInstructionOperandAllocator) { SetInstructionOperandAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut SetInstructionOperandAllocator) { SetInstructionOperandAllocator::destroy(&*this) }
 }
 
 impl rt::Destroy for SetOpIndexAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetOpIndexAllocator) { SetOpIndexAllocator::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetOpIndexAllocator) { SetOpIndexAllocator::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetNodeAllocator_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetNodeAllocator_2) { SetNodeAllocator_2::destroy(this) }
+    unsafe fn destroy(this: *mut SetNodeAllocator_2) { SetNodeAllocator_2::destroy(&*this) }
 }
 
 impl rt::Destroy for SetVoid {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetVoid) { SetVoid::destroy(this) }
+    unsafe fn destroy(this: *mut SetVoid) { SetVoid::destroy(&*this) }
 }
 
-impl multiset<*mut Node> {
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct multiset {
+    pub __tree: TreeNodeNodeAllocator,
+}
+
+impl multiset {
     /// construct/copy/destroy:
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TreeNodeNodeAllocator::construct(&raw mut (*this).__tree, rt::zeroed!(less<*mut Node>));
+    pub unsafe fn construct(&self) { self.__tree.construct(rt::zeroed!(less<Ptr<Node>>)); }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__tree.destroy_3::<Ptr<Node>, allocator<__tree_node<Ptr<Node>, Ptr<Node>>>>(); }
+
+    #[inline]
+    pub unsafe fn begin(&self) -> __tree_const_iterator<Ptr<Node>, Ptr<__tree_node<Ptr<Node>, Ptr<Node>>>> {
+        self.__tree.begin::<__tree_node<Ptr<Node>, Ptr<Node>>>()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TreeNodeNodeAllocator::destroy_4::<*mut Node, allocator<__tree_node<*mut Node, *mut Node>>>(
-            &raw mut (*this).__tree,
-        );
+    pub unsafe fn end(&self) -> __tree_const_iterator<Ptr<Node>, Ptr<__tree_node<Ptr<Node>, Ptr<Node>>>> {
+        self.__tree.end::<__tree_node<Ptr<Node>, Ptr<Node>>>()
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> __tree_const_iterator<*mut Node, *mut __tree_node<*mut Node, *mut Node>> {
-        TreeNodeNodeAllocator::begin::<__tree_node<*mut Node, *mut Node>>(&raw const (*this).__tree)
+    pub unsafe fn size(&self) -> usize { self.__tree.size() }
+
+    #[inline]
+    pub unsafe fn insert_copy(
+        &self,
+        __v: Ptr<Node>,
+    ) -> __tree_const_iterator<Ptr<Node>, Ptr<__tree_node<Ptr<Node>, Ptr<Node>>>> {
+        __tree_const_iterator::from___tree_iterator(self.__tree.__emplace_multi::<Ptr<Ptr<Node>>, _>(__v))
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> __tree_const_iterator<*mut Node, *mut __tree_node<*mut Node, *mut Node>> {
-        TreeNodeNodeAllocator::end::<__tree_node<*mut Node, *mut Node>>(&raw const (*this).__tree)
+    pub unsafe fn insert(
+        &self,
+        __v: Ptr<Node>,
+    ) -> __tree_const_iterator<Ptr<Node>, Ptr<__tree_node<Ptr<Node>, Ptr<Node>>>> {
+        __tree_const_iterator::from___tree_iterator(self.__tree.__emplace_multi::<Ptr<Node>, _>(__v))
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { TreeNodeNodeAllocator::size(&raw const (*this).__tree) }
-
-    #[inline]
-    pub unsafe fn insert_node(
-        this: *mut Self,
-        __v: *mut Node,
-    ) -> __tree_const_iterator<*mut Node, *mut __tree_node<*mut Node, *mut Node>> {
-        __tree_const_iterator::from___tree_iterator(TreeNodeNodeAllocator::__emplace_multi::<*mut Node, _>(
-            &raw mut (*this).__tree,
-            __v,
-        ))
-    }
-
-    #[inline]
-    pub unsafe fn count(this: *const Self, __k: *const *mut Node) -> usize {
-        TreeNodeNodeAllocator::__count_multi(&raw const (*this).__tree, __k)
-    }
+    pub unsafe fn count(&self, __k: Ptr<Ptr<Node>>) -> usize { self.__tree.__count_multi(__k) }
 }
 
-impl rt::Destroy for multiset<*mut Node> {
+impl rt::Destroy for multiset {
     #[inline(always)]
-    unsafe fn destroy(this: *mut multiset<*mut Node>) { <multiset<*mut Node>>::destroy(this) }
+    unsafe fn destroy(this: *mut multiset) { multiset::destroy(&*this) }
 }
 
 #[inline]
-pub unsafe fn eq(__x: *const multiset<*mut Node>, __y: *const multiset<*mut Node>) -> bool {
-    <multiset<*mut Node>>::size(__x) == <multiset<*mut Node>>::size(__y)
+pub unsafe fn eq(__x: Ptr<multiset>, __y: Ptr<multiset>) -> bool {
+    __x.size() == __y.size()
         && equal::<
             _,
             _,
-            __tree_const_iterator<*mut Node, *mut __tree_node<*mut Node, *mut Node>>,
+            __tree_const_iterator<Ptr<Node>, Ptr<__tree_node<Ptr<Node>, Ptr<Node>>>>,
             _,
             UnwrapIterImplNode,
             UnwrapIterImplNode,
-        >(
-            <multiset<*mut Node>>::begin(__x), <multiset<*mut Node>>::end(__x), <multiset<*mut Node>>::begin(__y)
-        )
+        >(__x.begin(), __x.end(), __y.begin())
 }

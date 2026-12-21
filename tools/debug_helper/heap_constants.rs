@@ -15,6 +15,15 @@ use crate::lib::vector::vector;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::objects::instance_type::InstanceType;
 use crate::tools::debug_helper::debug_helper::HeapAddresses;
+use rt::{Place as _, Ptr, Text as _};
+
+pub unsafe fn find_known_object_in_old_space_plain(p0: *mut string, p1: usize) {
+    find_known_object_in_old_space(Ptr::new(p0), p1)
+}
+
+pub unsafe fn find_known_object_in_read_only_space_plain(p0: *mut string, p1: usize) {
+    find_known_object_in_read_only_space(Ptr::new(p0), p1)
+}
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,7 +34,7 @@ pub struct KnownInstanceType {
 
 impl KnownInstanceType {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).types); }
+    pub unsafe fn destroy(&self) { self.types.destroy(); }
 }
 
 #[repr(i32)]
@@ -44,7 +53,7 @@ impl KnownInstanceType {
         let mut this = Self::new();
         if type_ >= 0 {
             this.confidence = KnownInstanceTypeConfidence::High;
-            vector::push_back(&raw mut this.types, type_ as InstanceType);
+            this.types.push_back_move(type_ as InstanceType);
         }
         this
     }
@@ -52,100 +61,65 @@ impl KnownInstanceType {
 
 impl rt::Destroy for KnownInstanceType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut KnownInstanceType) { KnownInstanceType::destroy(this) }
+    unsafe fn destroy(this: *mut KnownInstanceType) { KnownInstanceType::destroy(&*this) }
 }
 
 // ===== End of generated functions. ===========================================
 
 /// Returns a descriptive string if the given address matches a known object, or
 /// an empty string otherwise.
-pub unsafe fn find_known_object(ret: *mut string, address: usize, heap_addresses: *const HeapAddresses) {
-    let containing_page = MemoryChunk::address(MemoryChunk::from_address(address));
+pub unsafe fn find_known_object(ret: Ptr<string>, address: usize, heap_addresses: Ptr<HeapAddresses>) {
+    let containing_page = MemoryChunk::from_address(address).address();
     let offset_in_page = MemoryChunk::address_to_offset(address) as usize;
     // If there's a match with a known page, then search only that page.
-    if containing_page == (*heap_addresses).map_space_first_page {
+    if containing_page == heap_addresses.map_space_first_page {
         find_known_object_in_map_space(ret, offset_in_page);
         return;
     }
-    if containing_page == (*heap_addresses).old_space_first_page {
+    if containing_page == heap_addresses.old_space_first_page {
         find_known_object_in_old_space(ret, offset_in_page);
         return;
     }
-    if containing_page == (*heap_addresses).read_only_space_first_page {
+    if containing_page == heap_addresses.read_only_space_first_page {
         find_known_object_in_read_only_space(ret, offset_in_page);
         return;
     }
     // For any unknown pages, compile a list of things this object might be.
-    *ret = string::new();
+    *ret.m() = string::new();
     let _result = rt::guard(ret);
-    if (*heap_addresses).map_space_first_page == 0 {
+    if heap_addresses.map_space_first_page == 0 {
         rt::object!(string, sub_result = find_known_object_in_map_space(offset_in_page));
-        if !string::empty(sub_result) {
-            {
-                rt::temp!(t, string);
-                add_str_copy(t.p(), c"maybe ".as_ptr(), sub_result);
-                string::add_assign(ret, t.live());
-            }
+        if !sub_result.empty() {
+            rt::object!(string, t = add_str_copy(c"maybe ".p(), sub_result));
+            ret.add_assign(t);
         }
     }
-    if (*heap_addresses).old_space_first_page == 0 {
+    if heap_addresses.old_space_first_page == 0 {
         rt::object!(string, sub_result = find_known_object_in_old_space(offset_in_page));
-        if !string::empty(sub_result) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                add_string_string_copy(
-                    t_2.p(),
-                    {
-                        add_string(
-                            t_3.p(),
-                            {
-                                if string::empty(ret) {
-                                    *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                                } else {
-                                    add_string_copy(t.p(), ret, c", ".as_ptr());
-                                }
-                                t.live()
-                            },
-                            c"maybe ".as_ptr(),
-                        );
-                        t_3.live()
-                    },
-                    sub_result,
-                );
-                string::assign_move(ret, t_2.live());
+        if !sub_result.empty() {
+            rt::temp!(t, string);
+            if ret.empty() {
+                *t.p().m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+            } else {
+                add_string_copy(t.p(), ret, c", ".p());
             }
+            rt::object!(string, t_3 = add_string(t.live(), c"maybe ".p()));
+            rt::object!(string, t_2 = add_string_string_copy(t_3, sub_result));
+            ret.assign_move(t_2);
         }
     }
-    if (*heap_addresses).read_only_space_first_page == 0 {
+    if heap_addresses.read_only_space_first_page == 0 {
         rt::object!(string, sub_result = find_known_object_in_read_only_space(offset_in_page));
-        if !string::empty(sub_result) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                add_string_string_copy(
-                    t_3.p(),
-                    {
-                        add_string(
-                            t_2.p(),
-                            {
-                                if string::empty(ret) {
-                                    *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                                } else {
-                                    add_string_copy(t.p(), ret, c", ".as_ptr());
-                                }
-                                t.live()
-                            },
-                            c"maybe ".as_ptr(),
-                        );
-                        t_2.live()
-                    },
-                    sub_result,
-                );
-                string::assign_move(ret, t_3.live());
+        if !sub_result.empty() {
+            rt::temp!(t, string);
+            if ret.empty() {
+                *t.p().m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+            } else {
+                add_string_copy(t.p(), ret, c", ".p());
             }
+            rt::object!(string, t_2 = add_string(t.live(), c"maybe ".p()));
+            rt::object!(string, t_3 = add_string_string_copy(t_2, sub_result));
+            ret.assign_move(t_3);
         }
     }
     core::mem::forget(_result);
@@ -154,44 +128,44 @@ pub unsafe fn find_known_object(ret: *mut string, address: usize, heap_addresses
 /// Returns information about the instance type of the Map at the given address,
 /// based on the list of known Maps.
 pub unsafe fn find_known_map_instance_types(
-    ret: *mut KnownInstanceType,
+    ret: Ptr<KnownInstanceType>,
     address: usize,
-    heap_addresses: *const HeapAddresses,
+    heap_addresses: Ptr<HeapAddresses>,
 ) {
-    let containing_page = MemoryChunk::address(MemoryChunk::from_address(address));
+    let containing_page = MemoryChunk::from_address(address).address();
     let offset_in_page = MemoryChunk::address_to_offset(address) as usize;
     // If there's a match with a known page, then search only that page.
-    if containing_page == (*heap_addresses).map_space_first_page {
-        *ret = KnownInstanceType::from_i32(find_known_map_instance_type_in_map_space(offset_in_page));
+    if containing_page == heap_addresses.map_space_first_page {
+        *ret.m() = KnownInstanceType::from_i32(find_known_map_instance_type_in_map_space(offset_in_page));
         return;
     }
-    if containing_page == (*heap_addresses).old_space_first_page {
-        *ret = KnownInstanceType::from_i32(find_known_map_instance_type_in_old_space(offset_in_page));
+    if containing_page == heap_addresses.old_space_first_page {
+        *ret.m() = KnownInstanceType::from_i32(find_known_map_instance_type_in_old_space(offset_in_page));
         return;
     }
-    if containing_page == (*heap_addresses).read_only_space_first_page {
-        *ret = KnownInstanceType::from_i32(find_known_map_instance_type_in_read_only_space(offset_in_page));
+    if containing_page == heap_addresses.read_only_space_first_page {
+        *ret.m() = KnownInstanceType::from_i32(find_known_map_instance_type_in_read_only_space(offset_in_page));
         return;
     }
     // For any unknown pages, compile a list of things this object might be.
-    *ret = KnownInstanceType::new();
+    *ret.m() = KnownInstanceType::new();
     let _result = rt::guard(ret);
-    if (*heap_addresses).map_space_first_page == 0 {
+    if heap_addresses.map_space_first_page == 0 {
         let sub_result = find_known_map_instance_type_in_map_space(offset_in_page);
         if sub_result >= 0 {
-            vector::push_back(&raw mut (*ret).types, sub_result as InstanceType);
+            ret.types.push_back_move(sub_result as InstanceType);
         }
     }
-    if (*heap_addresses).old_space_first_page == 0 {
+    if heap_addresses.old_space_first_page == 0 {
         let sub_result = find_known_map_instance_type_in_old_space(offset_in_page);
         if sub_result >= 0 {
-            vector::push_back(&raw mut (*ret).types, sub_result as InstanceType);
+            ret.types.push_back_move(sub_result as InstanceType);
         }
     }
-    if (*heap_addresses).read_only_space_first_page == 0 {
+    if heap_addresses.read_only_space_first_page == 0 {
         let sub_result = find_known_map_instance_type_in_read_only_space(offset_in_page);
         if sub_result >= 0 {
-            vector::push_back(&raw mut (*ret).types, sub_result as InstanceType);
+            ret.types.push_back_move(sub_result as InstanceType);
         }
     }
     core::mem::forget(_result);

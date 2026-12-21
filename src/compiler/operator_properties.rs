@@ -12,6 +12,7 @@ use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue};
 use crate::src::compiler::operator::Operator;
 use crate::src::runtime::runtime::Runtime;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,23 +22,21 @@ pub struct OperatorProperties {
 
 impl OperatorProperties {
     #[inline]
-    pub unsafe fn get_context_input_count(op: *const Operator) -> i32 {
-        if Self::has_context_input(op) { 1 } else { 0 }
-    }
+    pub unsafe fn get_context_input_count(op: Ptr<Operator>) -> i32 { if Self::has_context_input(op) { 1 } else { 0 } }
 
     #[inline]
-    pub unsafe fn get_frame_state_input_count(op: *const Operator) -> i32 {
+    pub unsafe fn get_frame_state_input_count(op: Ptr<Operator>) -> i32 {
         if Self::has_frame_state_input(op) { 1 } else { 0 }
     }
 
-    pub unsafe fn has_context_input(op: *const Operator) -> bool {
-        let opcode = IrOpcodeValue::from_raw(Operator::opcode(op) as u32);
+    pub unsafe fn has_context_input(op: Ptr<Operator>) -> bool {
+        let opcode = IrOpcodeValue::from_raw(op.opcode() as u32);
         IrOpcode::is_js_opcode(opcode)
     }
 
-    pub unsafe fn needs_exact_context(op: *const Operator) -> bool {
+    pub unsafe fn needs_exact_context(op: Ptr<Operator>) -> bool {
         rt::dcheck!(Self::has_context_input(op));
-        let opcode = IrOpcodeValue::from_raw(Operator::opcode(op) as u32);
+        let opcode = IrOpcodeValue::from_raw(op.opcode() as u32);
         match opcode {
             IrOpcodeValue::JSEqual
             | IrOpcodeValue::JSStrictEqual
@@ -108,9 +107,7 @@ impl OperatorProperties {
             | IrOpcodeValue::JSStackCheck
             | IrOpcodeValue::JSStoreMessage
             | IrOpcodeValue::JSGetIterator => return false,
-            IrOpcodeValue::JSCallRuntime => {
-                return Runtime::needs_exact_context((*call_runtime_parameters_of(op)).id());
-            }
+            IrOpcodeValue::JSCallRuntime => return Runtime::needs_exact_context(call_runtime_parameters_of(op).id()),
             IrOpcodeValue::JSCreateArguments => {
                 // For mapped arguments we need to access slots of context-allocated
                 // variables if there's aliasing with formal parameters.
@@ -1091,13 +1088,13 @@ impl OperatorProperties {
         unreachable!()
     }
 
-    pub unsafe fn has_frame_state_input(op: *const Operator) -> bool {
-        match IrOpcodeValue::try_from_raw(Operator::opcode(op) as u32) {
+    pub unsafe fn has_frame_state_input(op: Ptr<Operator>) -> bool {
+        match IrOpcodeValue::try_from_raw(op.opcode() as u32) {
             Some(IrOpcodeValue::JSSetPrototypeProperties) => true,
             Some(IrOpcodeValue::Checkpoint | IrOpcodeValue::FrameState) => true,
             Some(IrOpcodeValue::JSCallRuntime) => {
                 let p = call_runtime_parameters_of(op);
-                Linkage::needs_frame_state_input((*p).id())
+                Linkage::needs_frame_state_input(p.id())
             }
             // Strict equality cannot lazily deoptimize.
             Some(IrOpcodeValue::JSStrictEqual) => false,
@@ -1207,16 +1204,16 @@ impl OperatorProperties {
         }
     }
 
-    pub unsafe fn get_total_input_count(op: *const Operator) -> i32 {
-        Operator::value_input_count(op)
+    pub unsafe fn get_total_input_count(op: Ptr<Operator>) -> i32 {
+        op.value_input_count()
             .wrapping_add(Self::get_context_input_count(op))
             .wrapping_add(Self::get_frame_state_input_count(op))
-            .wrapping_add(Operator::effect_input_count(op))
-            .wrapping_add(Operator::control_input_count(op))
+            .wrapping_add(op.effect_input_count())
+            .wrapping_add(op.control_input_count())
     }
 
-    pub unsafe fn is_basic_block_begin(op: *const Operator) -> bool {
-        let opcode = Operator::opcode(op);
+    pub unsafe fn is_basic_block_begin(op: Ptr<Operator>) -> bool {
+        let opcode = op.opcode();
         opcode as i32 == IrOpcodeValue::Start as i32
             || opcode as i32 == IrOpcodeValue::End as i32
             || opcode as i32 == IrOpcodeValue::Dead as i32

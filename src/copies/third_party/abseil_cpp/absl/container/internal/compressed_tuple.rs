@@ -39,15 +39,16 @@ use crate::third_party::abseil_cpp::absl::container::internal::btree::{btree_nod
 use crate::third_party::abseil_cpp::absl::container::internal::compressed_tuple::{
     CompressedTupleImplU32, Storage, StorageUseBase,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl CompressedTupleImplU32 {
     #[inline]
-    pub unsafe fn new(p1: in_place_t, args: checked_compare, args_2: AllocatorU32, args_3: *mut btree_node) -> Self {
+    pub unsafe fn new(p1: in_place_t, args: checked_compare, args_2: AllocatorU32, args_3: Ptr<btree_node>) -> Self {
         let mut this =
-            Self { base: rt::room!(Storage<*mut btree_node, 2, StorageTagCheckedCompare>), _of: PhantomData };
+            Self { base: rt::room!(Storage<Ptr<btree_node>, 2, StorageTagCheckedCompare>), _of: PhantomData };
         _ = StorageUseBase::<checked_compare, 0, StorageTagCheckedCompare>::new(IN_PLACE, args);
         _ = StorageUseBase::<AllocatorU32, 1, StorageTagCheckedCompare>::new(IN_PLACE, args_2);
-        *(&raw mut this as *mut Storage<*mut btree_node, 2, StorageTagCheckedCompare>) = Storage::new(IN_PLACE, args_3);
+        *this.p().cast::<Storage<Ptr<btree_node>, 2, StorageTagCheckedCompare>>().m() = Storage::new(IN_PLACE, args_3);
         this
     }
 }
@@ -74,25 +75,31 @@ pub struct CompressedTupleU32 {
     pub base: CompressedTupleImplU32,
 }
 
+rt::derives!(CompressedTupleU32, base: CompressedTupleImplU32);
+
 impl CompressedTupleU32 {
     #[inline]
-    pub unsafe fn new(first: checked_compare, base: AllocatorU32, base_2: *mut btree_node) -> Self {
+    pub unsafe fn new(first: checked_compare, base: AllocatorU32, base_2: Ptr<btree_node>) -> Self {
         Self { base: CompressedTupleImplU32::new(IN_PLACE, first, base, base_2) }
     }
 
     #[inline]
-    pub unsafe fn get_mut_1(this: *mut Self) -> *mut AllocatorU32 {
-        StorageUseBase::get_mut(this as *mut StorageUseBase<AllocatorU32, 1, StorageTagCheckedCompare>)
+    pub unsafe fn get_mut_1(&self) -> Ptr<AllocatorU32> {
+        self.p().cast::<StorageUseBase<AllocatorU32, 1, StorageTagCheckedCompare>>().get_mut()
     }
 
     #[inline]
-    pub unsafe fn get_mut_2(this: *mut Self) -> *mut *mut btree_node { Storage::get_mut(&raw mut (*this).base.base) }
-
-    #[inline]
-    pub unsafe fn get_0(this: *const Self) -> *const checked_compare {
-        StorageUseBase::get(this as *const StorageUseBase<checked_compare, 0, StorageTagCheckedCompare>)
+    pub unsafe fn get_mut_2(&self) -> Ptr<Ptr<btree_node>> {
+        Storage::<Ptr<btree_node>, 2, StorageTagCheckedCompare>::get_mut(self)
     }
 
     #[inline]
-    pub unsafe fn get_2(this: *const Self) -> *const *mut btree_node { Storage::get(&raw const (*this).base.base) }
+    pub unsafe fn get_0(&self) -> Ptr<checked_compare> {
+        self.p().cast::<StorageUseBase<checked_compare, 0, StorageTagCheckedCompare>>().get()
+    }
+
+    #[inline]
+    pub unsafe fn get_2(&self) -> Ptr<Ptr<btree_node>> {
+        Storage::<Ptr<btree_node>, 2, StorageTagCheckedCompare>::get(self)
+    }
 }

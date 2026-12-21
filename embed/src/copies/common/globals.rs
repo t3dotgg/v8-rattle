@@ -7,6 +7,6 @@
 
 use super::*;
 
-pub unsafe fn function_cast(addr: usize) -> Option<unsafe extern "C" fn(usize, usize) -> usize> {
-    rt::c_fn_from_address::<Option<unsafe extern "C" fn(usize, usize) -> usize>>(addr)
+pub unsafe fn function_cast(addr: usize) -> Option<unsafe extern "C" fn(u64, u64) -> u64> {
+    rt::c_fn_from_address::<Option<unsafe extern "C" fn(u64, u64) -> u64>>(addr)
 }

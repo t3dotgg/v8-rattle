@@ -11,19 +11,19 @@ unsafe extern "C" fn search_match_vtable_append_serialized(
     p0: *const Debugger::SearchMatch,
     p1: *mut vector<u8, allocator<u8>>,
 ) {
-    SearchMatch::append_serialized(
-        (p0 as *const u8).sub(offset_of!(SearchMatch, base_search_match)) as *const SearchMatch,
-        p1,
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(SearchMatch, base_search_match))
+        .cast::<SearchMatch>()
+        .append_serialized(Ptr::new(p1))
 }
 
 unsafe extern "C" fn search_match_vtable_destroy(p0: *mut Debugger::SearchMatch) {
-    SearchMatch::destroy((p0 as *mut u8).sub(offset_of!(SearchMatch, base_search_match)) as *mut SearchMatch)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(SearchMatch, base_search_match)).cast::<SearchMatch>().destroy()
 }
 
 unsafe extern "C" fn search_match_vtable_delete(p0: *mut Debugger::SearchMatch) {
-    SearchMatch::destroy((p0 as *mut u8).sub(offset_of!(SearchMatch, base_search_match)) as *mut SearchMatch);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(SearchMatch, base_search_match)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(SearchMatch, base_search_match)).cast::<SearchMatch>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(SearchMatch, base_search_match)).cast::<rt::c_void>());
 }
 
 pub static SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<SearchMatchVtable>, rt::VTable<Debugger::SearchMatchVtable>)> =
@@ -32,11 +32,11 @@ pub static SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<SearchMatchVtable>, rt::VT
             offset_to_top: 0,
             type_info: ptr::null(),
             slots: SearchMatchVtable {
-                append_serialized: SearchMatch::append_serialized,
-                destroy: SearchMatch::destroy,
+                append_serialized: |p0, p1| unsafe { (*p0).append_serialized(Ptr::new(p1)) },
+                destroy: |p0| unsafe { (*p0).destroy() },
                 delete: |p0| unsafe {
-                    SearchMatch::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
+                    (*p0).destroy();
+                    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
                 },
             },
         },
@@ -52,7 +52,7 @@ pub static SEARCH_MATCH_VTABLE: rt::Const<(rt::VTable<SearchMatchVtable>, rt::VT
     ));
 
 pub unsafe fn search_match_from_binary_for_cxx(i0: usize, i1: usize) -> usize {
-    let r = Debugger::SearchMatch::from_binary(i0 as *const u8, i1 as usize);
+    let r = Debugger::SearchMatch::from_binary(Ptr::new(i0 as *mut u8), i1 as usize);
     let w_r = rt::c_words::<unique_ptr<Debugger::SearchMatch, default_delete<Debugger::SearchMatch>>, 1>(r);
     w_r[0]
 }

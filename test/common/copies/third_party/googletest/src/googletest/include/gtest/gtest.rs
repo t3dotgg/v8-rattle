@@ -30,60 +30,57 @@
 // From third_party/googletest/src/googletest/include/gtest/gtest.h
 
 use std::ptr;
-use crate::lib::optional::{nullopt_t, optional};
+use crate::lib::optional::{nullopt_t, optional_2};
 use crate::lib::string::string;
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::format_for_comparison_failure_message_f64;
+use crate::src::base::platform::time::TimeDelta;
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers;
 use crate::test_::unittests::heap::base::worklist_unittest::SomeObject;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    EqHelper, FactoryImpl, FactoryImplVtable, Test, cmp_helper_eq_failure_4, cmp_helper_eq_failure_5,
-    cmp_helper_eq_failure_6, cmp_helper_op_failure, cmp_helper_op_failure_2,
+    EqHelper, FactoryImpl, FactoryImplVtable, Test, cmp_helper_eq_failure_2, cmp_helper_eq_failure_4,
+    cmp_helper_eq_failure_5, cmp_helper_eq_failure_6, cmp_helper_op_failure, cmp_helper_op_failure_ptr_ptr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    UniversalPrinterNulloptT, format_for_comparison_failure_message_2,
+    FormatForComparison, UniversalPrinterNulloptT, format_for_comparison_failure_message,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::TestFactoryBase;
 use crate::third_party::googletest::src::googletest::src::gtest::{
     CheckForInstantiationsClosure, InsertSyntheticTestCaseClosure, eq_failure,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::assertion_success;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Separate the error generating code from the code path to reduce the stack
 /// frame size of cmp_helper_eq. This helps reduce the overhead of some sanitizers
 /// when calling EXPECT_* in a tight loop.
 pub unsafe fn cmp_helper_eq_failure(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const nullopt_t,
-    rhs: *const optional<f64>,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<nullopt_t>,
+    rhs: Ptr<optional_2<f64>>,
 ) {
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        format_for_comparison_failure_message_2::<_, _, UniversalPrinterNulloptT>(t.p(), lhs, rhs);
-        eq_failure(
-            ret,
-            lhs_expression,
-            rhs_expression,
-            t.live(),
-            {
-                format_for_comparison_failure_message_f64(t_2.p(), rhs, *lhs);
-                t_2.live()
-            },
-            false,
-        );
-    }
+    rt::object!(
+        string,
+        t = format_for_comparison_failure_message::<
+            nullopt_t,
+            Ptr<optional_2<f64>>,
+            FormatForComparison,
+            UniversalPrinterNulloptT,
+        >(lhs, rhs)
+    );
+    rt::object!(string, t_2 = gtest_printers::format_for_comparison_failure_message(rhs, *lhs));
+    eq_failure(ret, lhs_expression, rhs_expression, t, t_2, false);
 }
 
 /// The helper function for {ASSERT|EXPECT}_EQ.
 pub unsafe fn cmp_helper_eq_bool(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const bool,
-    rhs: *const bool,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<bool>,
+    rhs: Ptr<bool>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -93,11 +90,11 @@ pub unsafe fn cmp_helper_eq_bool(
 }
 
 pub unsafe fn cmp_helper_eq_f64_f64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const f64,
-    rhs: *const f64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<f64>,
+    rhs: Ptr<f64>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -107,11 +104,11 @@ pub unsafe fn cmp_helper_eq_f64_f64(
 }
 
 pub unsafe fn cmp_helper_eq_i32_f64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const f64,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<f64>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs == *rhs as f64 {
         assertion_success(ret);
@@ -121,11 +118,11 @@ pub unsafe fn cmp_helper_eq_i32_f64(
 }
 
 pub unsafe fn cmp_helper_eq_usize_f64(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const f64,
-    rhs: *const usize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<f64>,
+    rhs: Ptr<usize>,
 ) {
     if *lhs == *rhs as f64 {
         assertion_success(ret);
@@ -135,11 +132,11 @@ pub unsafe fn cmp_helper_eq_usize_f64(
 }
 
 pub unsafe fn cmp_helper_eq_f32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const f32,
-    rhs: *const f32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<f32>,
+    rhs: Ptr<f32>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -149,11 +146,11 @@ pub unsafe fn cmp_helper_eq_f32(
 }
 
 pub unsafe fn cmp_helper_eq_i8(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const i8,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<i8>,
 ) {
     if *lhs == *rhs as i32 {
         assertion_success(ret);
@@ -163,11 +160,11 @@ pub unsafe fn cmp_helper_eq_i8(
 }
 
 pub unsafe fn cmp_helper_eq_i32_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -177,11 +174,11 @@ pub unsafe fn cmp_helper_eq_i32_i32(
 }
 
 pub unsafe fn cmp_helper_eq_isize_i32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const i32,
-    rhs: *const isize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<i32>,
+    rhs: Ptr<isize>,
 ) {
     if *lhs as isize == *rhs {
         assertion_success(ret);
@@ -191,11 +188,11 @@ pub unsafe fn cmp_helper_eq_isize_i32(
 }
 
 pub unsafe fn cmp_helper_eq_i32_isize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const isize,
-    rhs: *const i32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<isize>,
+    rhs: Ptr<i32>,
 ) {
     if *lhs == *rhs as isize {
         assertion_success(ret);
@@ -205,11 +202,11 @@ pub unsafe fn cmp_helper_eq_i32_isize(
 }
 
 pub unsafe fn cmp_helper_eq_isize_isize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const isize,
-    rhs: *const isize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<isize>,
+    rhs: Ptr<isize>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -219,11 +216,11 @@ pub unsafe fn cmp_helper_eq_isize_isize(
 }
 
 pub unsafe fn cmp_helper_eq_u32_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const u32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<u32>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -233,11 +230,11 @@ pub unsafe fn cmp_helper_eq_u32_u32(
 }
 
 pub unsafe fn cmp_helper_eq_usize_u32(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const u32,
-    rhs: *const usize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<u32>,
+    rhs: Ptr<usize>,
 ) {
     if *lhs as usize == *rhs {
         assertion_success(ret);
@@ -247,11 +244,11 @@ pub unsafe fn cmp_helper_eq_usize_u32(
 }
 
 pub unsafe fn cmp_helper_eq_f64_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const usize,
-    rhs: *const f64,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<usize>,
+    rhs: Ptr<f64>,
 ) {
     if *lhs as f64 == *rhs {
         assertion_success(ret);
@@ -261,11 +258,11 @@ pub unsafe fn cmp_helper_eq_f64_usize(
 }
 
 pub unsafe fn cmp_helper_eq_u32_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const usize,
-    rhs: *const u32,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<usize>,
+    rhs: Ptr<u32>,
 ) {
     if *lhs == *rhs as usize {
         assertion_success(ret);
@@ -275,11 +272,11 @@ pub unsafe fn cmp_helper_eq_u32_usize(
 }
 
 pub unsafe fn cmp_helper_eq_usize_usize(
-    ret: *mut AssertionResult,
-    lhs_expression: *const i8,
-    rhs_expression: *const i8,
-    lhs: *const usize,
-    rhs: *const usize,
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<usize>,
+    rhs: Ptr<usize>,
 ) {
     if *lhs == *rhs {
         assertion_success(ret);
@@ -288,15 +285,29 @@ pub unsafe fn cmp_helper_eq_usize_usize(
     cmp_helper_eq_failure_4(ret, lhs_expression, rhs_expression, lhs, rhs);
 }
 
+pub unsafe fn cmp_helper_eq_time_delta(
+    ret: Ptr<AssertionResult>,
+    lhs_expression: Ptr<i8>,
+    rhs_expression: Ptr<i8>,
+    lhs: Ptr<TimeDelta>,
+    rhs: Ptr<TimeDelta>,
+) {
+    if (*lhs).eq(*rhs) {
+        assertion_success(ret);
+        return;
+    }
+    cmp_helper_eq_failure_2(ret, lhs_expression, rhs_expression, lhs, rhs);
+}
+
 impl EqHelper {
     /// This templatized version is for the general case.
     #[inline]
     pub unsafe fn compare_u32(
-        ret: *mut AssertionResult,
-        lhs_expression: *const i8,
-        rhs_expression: *const i8,
-        lhs: *const u32,
-        rhs: *const u32,
+        ret: Ptr<AssertionResult>,
+        lhs_expression: Ptr<i8>,
+        rhs_expression: Ptr<i8>,
+        lhs: Ptr<u32>,
+        rhs: Ptr<u32>,
     ) {
         cmp_helper_eq_u32_u32(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
@@ -306,11 +317,11 @@ impl EqHelper {
 
 /// Implements the helper function for {ASSERT|EXPECT}_NE
 pub unsafe fn cmp_helper_ne_some_object(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const *mut SomeObject,
-    val2: *const *mut SomeObject,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<Ptr<SomeObject>>,
+    val2: Ptr<Ptr<SomeObject>>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -318,16 +329,16 @@ pub unsafe fn cmp_helper_ne_some_object(
     if *val1 != *val2 {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure_2(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure_ptr_ptr(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 pub unsafe fn cmp_helper_ne_isize(
-    ret: *mut AssertionResult,
-    expr1: *const i8,
-    expr2: *const i8,
-    val1: *const isize,
-    val2: *const i32,
+    ret: Ptr<AssertionResult>,
+    expr1: Ptr<i8>,
+    expr2: Ptr<i8>,
+    val1: Ptr<isize>,
+    val2: Ptr<i32>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -335,50 +346,46 @@ pub unsafe fn cmp_helper_ne_isize(
     if *val1 != *val2 as isize {
         assertion_success(ret);
     } else {
-        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".as_ptr());
+        cmp_helper_op_failure(ret, expr1, expr2, val1, val2, c"!=".p());
     }
 }
 
 impl FactoryImpl<InsertSyntheticTestCaseClosure> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE);
-        InsertSyntheticTestCaseClosure::destroy(&raw mut (*this).factory);
-        TestFactoryBase::destroy(this as *mut TestFactoryBase);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE));
+        self.factory.destroy();
+        TestFactoryBase::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(f: *mut InsertSyntheticTestCaseClosure) -> Self {
+    pub unsafe fn new(f: Ptr<InsertSyntheticTestCaseClosure>) -> Self {
         let mut this = Self { base: TestFactoryBase::new(), factory: InsertSyntheticTestCaseClosure::new_move(f) };
-        this.base.vptr = rt::table!(FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn create_test(this: *mut Self) -> *mut Test {
-        InsertSyntheticTestCaseClosure::call(&raw const (*this).factory) as *mut Test
-    }
+    pub unsafe fn create_test(&self) -> Ptr<Test> { self.factory.call().cast() }
 }
 
 impl FactoryImpl<CheckForInstantiationsClosure> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(FACTORY_IMPL_CHECK_FOR_INSTANTIATIONS_CLOSURE_VTABLE);
-        CheckForInstantiationsClosure::destroy(&raw mut (*this).factory);
-        TestFactoryBase::destroy(this as *mut TestFactoryBase);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FACTORY_IMPL_CHECK_FOR_INSTANTIATIONS_CLOSURE_VTABLE));
+        self.factory.destroy();
+        TestFactoryBase::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(f: *mut CheckForInstantiationsClosure) -> Self {
+    pub unsafe fn new(f: Ptr<CheckForInstantiationsClosure>) -> Self {
         let mut this = Self { base: TestFactoryBase::new(), factory: CheckForInstantiationsClosure::new_move(f) };
-        this.base.vptr = rt::table!(FACTORY_IMPL_CHECK_FOR_INSTANTIATIONS_CLOSURE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FACTORY_IMPL_CHECK_FOR_INSTANTIATIONS_CLOSURE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn create_test(this: *mut Self) -> *mut Test {
-        CheckForInstantiationsClosure::call(&raw const (*this).factory) as *mut Test
-    }
+    pub unsafe fn create_test(&self) -> Ptr<Test> { self.factory.call().cast() }
 }
 
 pub static FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE: rt::Const<(
@@ -387,12 +394,15 @@ pub static FACTORY_IMPL_INSERT_SYNTHETIC_TEST_CASE_CLOSURE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FactoryImplVtable::<InsertSyntheticTestCaseClosure> {
-        destroy: FactoryImpl::<InsertSyntheticTestCaseClosure>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FactoryImpl::<InsertSyntheticTestCaseClosure>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        create_test: FactoryImpl::<InsertSyntheticTestCaseClosure>::create_test,
+        create_test: |p0| unsafe {
+            let p_ = (*p0).create_test();
+            p_.raw()
+        },
     },
 },));
 
@@ -402,11 +412,14 @@ pub static FACTORY_IMPL_CHECK_FOR_INSTANTIATIONS_CLOSURE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FactoryImplVtable::<CheckForInstantiationsClosure> {
-        destroy: FactoryImpl::<CheckForInstantiationsClosure>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FactoryImpl::<CheckForInstantiationsClosure>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        create_test: FactoryImpl::<CheckForInstantiationsClosure>::create_test,
+        create_test: |p0| unsafe {
+            let p_ = (*p0).create_test();
+            p_.raw()
+        },
     },
 },));

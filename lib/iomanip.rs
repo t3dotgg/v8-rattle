@@ -16,6 +16,7 @@ use crate::lib::string::CharTraitsI8;
 use crate::src::maglev::maglev_tracer::OpShl;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::iomanip::__quoted_output;
+use rt::{Place as _, Ptr, Text as _};
 
 // setfill
 
@@ -31,8 +32,8 @@ impl IomT4 {
 }
 
 #[inline]
-pub unsafe fn print_i8(__os: *mut ostream, __x: IomT4) -> *mut ostream {
-    ios::fill_with_ch(rt::virtual_base::<ostream, ios>(__os, -3), __x.__fill);
+pub unsafe fn print_i8(__os: Ptr<ostream>, __x: IomT4) -> Ptr<ostream> {
+    rt::virtual_base::<ostream, ios>(__os, -3).fill_with_ch(__x.__fill);
     __os
 }
 
@@ -56,12 +57,12 @@ impl IomT5 {
 }
 
 #[inline]
-pub unsafe fn print___iom_t5(__os: *mut ostream, __x: IomT5) -> *mut ostream {
-    ios_base::precision_with_prec(rt::virtual_base::<ostream, ios_base>(__os, -3), __x.__n as isize);
+pub unsafe fn print___iom_t5(__os: Ptr<ostream>, __x: IomT5) -> Ptr<ostream> {
+    rt::virtual_base::<ostream, ios_base>(__os, -3).precision_with_prec(__x.__n as isize);
     __os
 }
 
-impl OpShl<IomT5, i8, CharTraitsI8> for *mut ostream {
+impl OpShl<IomT5, i8, CharTraitsI8> for Ptr<ostream> {
     #[inline(always)]
     unsafe fn op_shl(__os: Self, __x: IomT5) -> Self { print___iom_t5(__os, __x) }
 }
@@ -86,12 +87,12 @@ impl IomT6 {
 }
 
 #[inline]
-pub unsafe fn print___iom_t6(__os: *mut ostream, __x: IomT6) -> *mut ostream {
-    ios_base::width_with_wide(rt::virtual_base::<ostream, ios_base>(__os, -3), __x.__n as isize);
+pub unsafe fn print___iom_t6(__os: Ptr<ostream>, __x: IomT6) -> Ptr<ostream> {
+    rt::virtual_base::<ostream, ios_base>(__os, -3).width_with_wide(__x.__n as isize);
     __os
 }
 
-rt::forward!(*mut ostream as OpShl<IomT6, i8, CharTraitsI8>: op_shl(__os: Self, __x: IomT6) -> Self = print___iom_t6);
+rt::forward!(Ptr<ostream> as OpShl<IomT6, i8, CharTraitsI8>: op_shl(__os: Self, __x: IomT6) -> Self = print___iom_t6);
 
 #[inline]
 pub unsafe fn setw(__n: i32) -> IomT6 { IomT6::new(__n) }
@@ -99,8 +100,8 @@ pub unsafe fn setw(__n: i32) -> IomT6 { IomT6::new(__n) }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __quoted_output_proxy<_Traits> {
-    pub __first: *const i8,
-    pub __last: *const i8,
+    pub __first: Ptr<i8>,
+    pub __last: Ptr<i8>,
     pub __delim: i8,
     pub __escape: i8,
     pub _of: PhantomData<_Traits>,
@@ -108,7 +109,7 @@ pub struct __quoted_output_proxy<_Traits> {
 
 impl<_Traits: Copy> __quoted_output_proxy<_Traits> {
     #[inline]
-    pub unsafe fn new(__f: *const i8, __l: *const i8, __d: i8, __e: i8) -> Self {
+    pub unsafe fn new(__f: Ptr<i8>, __l: Ptr<i8>, __d: i8, __e: i8) -> Self {
         Self { __first: __f, __last: __l, __delim: __d, __escape: __e, _of: PhantomData }
     }
 }
@@ -116,8 +117,8 @@ impl<_Traits: Copy> __quoted_output_proxy<_Traits> {
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn print_i8_quoted_output_proxy<_Traits: Copy>(
-    __os: *mut ostream,
-    __p: *const __quoted_output_proxy<_Traits>,
-) -> *mut ostream {
-    __quoted_output(__os, (*__p).__first, (*__p).__last, (*__p).__delim, (*__p).__escape)
+    __os: Ptr<ostream>,
+    __p: Ptr<__quoted_output_proxy<_Traits>>,
+) -> Ptr<ostream> {
+    __quoted_output(__os, __p.__first, __p.__last, __p.__delim, __p.__escape)
 }

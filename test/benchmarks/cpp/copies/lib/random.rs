@@ -8,6 +8,8 @@
 //
 // From third_party/libc++/src/include/__random/linear_congruential_engine.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __lce_ta {
@@ -28,27 +30,25 @@ pub struct minstd_rand {
 impl minstd_rand {
     #[inline]
     pub unsafe fn new(__s: usize) -> Self {
-        let mut this = Self { __x: 0 };
-        Self::seed(&raw mut this, __s);
+        let this = Self { __x: 0 };
+        this.seed(__s);
         this
     }
 
     #[inline]
-    pub unsafe fn seed(this: *mut Self, __s: usize) {
-        (*this).__x = if __s % 0x7fffffff == 0 { 1 } else { __s % 0x7fffffff };
-    }
+    pub unsafe fn seed(&self, __s: usize) { self.m().__x = if __s % 0x7fffffff == 0 { 1 } else { __s % 0x7fffffff }; }
 
     /// generating functions
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize {
-        (*this).__x = __lce_ta::next((*this).__x as u64) as usize;
-        (*this).__x
+    pub unsafe fn call(&self) -> usize {
+        self.m().__x = __lce_ta::next(self.__x as u64) as usize;
+        self.__x
     }
 
     #[inline]
-    pub unsafe fn discard(this: *mut Self, mut __z: u64) {
+    pub unsafe fn discard(&self, mut __z: u64) {
         while __z != 0 {
-            Self::call(this);
+            self.call();
             __z -= 1;
         }
     }

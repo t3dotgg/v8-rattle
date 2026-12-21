@@ -15,6 +15,6 @@ impl StackFrame {
     /// to resolve the location of a return address to the location of the
     /// profiler's stashed return address.
     pub unsafe fn set_return_address_location_resolver(resolver: Option<unsafe extern "C" fn(usize) -> usize>) {
-        *RETURN_ADDRESS_LOCATION_RESOLVER.p() = resolver;
+        *RETURN_ADDRESS_LOCATION_RESOLVER.p().m() = resolver;
     }
 }

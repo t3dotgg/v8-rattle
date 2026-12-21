@@ -4,16 +4,13 @@
 //
 // From src/compiler/verifier.cc, src/compiler/verifier.h
 
-use std::ptr;
-use crate::lib::functional::__hash_impl;
-use crate::lib::ostream::{ostream, print_str};
-use crate::lib::queue::queue;
+use crate::lib::ostream::print_str;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
 use crate::lib::unordered_set::UnorderedSetI32EqualTo;
 use crate::src::base::logging::{
-    check, check_eq, check_ge, check_ge_2, check_gt, check_le_2, check_lt, check_ne_3, check_not_null, check_null,
-    cmp_eq_impl_i32_lhs, cmp_eq_impl_i32_usize, cmp_eq_impl_ptr_8, cmp_eq_impl_ptr_9, fatal, unreachable, v8_fatal,
+    check, check_eq, check_eq_2, check_eq_3, check_ge, check_gt, check_le, check_lt, check_ne, check_not_null,
+    check_null, unreachable, v8_fatal,
 };
 use crate::src::common::globals::MAX_SAFE_INTEGER;
 use crate::src::compiler::all_nodes::AllNodes;
@@ -21,28 +18,27 @@ use crate::src::compiler::common_operator::{
     BranchSemantics, FrameState, StartNode, branch_parameters_of, if_value_parameters_of, parameter_index_of,
     projection_index_of, select_parameters_of, type_guard_type_of,
 };
-use crate::src::compiler::frame_states::{FrameStateFunctionInfo, FrameStateInfo, FrameStateType};
+use crate::src::compiler::frame_states::FrameStateType;
 use crate::src::compiler::js_operator::{
-    DefineNamedOwnPropertyParameters, FeedbackParameter, LoadGlobalParameters, PropertyAccess, StoreGlobalParameters,
     define_named_own_property_parameters_of, feedback_parameter_of, load_global_parameters_of, property_access_of,
     store_global_parameters_of,
 };
-use crate::src::compiler::node::{InputsConstIterator, Node, UseEdgesIterator, UsesConstIterator};
+use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcodeValue, print_ir_opcode_value};
-use crate::src::compiler::operator::{Operator, OperatorProperty, print_operator};
+use crate::src::compiler::operator::{OperatorProperty, print_operator};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::src::compiler::schedule::{BasicBlock, BasicBlockId, Schedule};
 use crate::src::compiler::state_values_utils::StateValuesAccess;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::{Type, print_type};
 use crate::src::compiler::type_cache::TypeCache;
-use crate::src::copies::base::logging::{cmp_eq_impl_ir_opcode_value, cmp_eq_impl_usize_2, cmp_ne_impl_ir_opcode_value};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::objects::fixed_array::FixedArray;
-use crate::src::utils::bit_vector::{BitVector, BitVectorIterator, IteratorBase};
+use crate::src::utils::bit_vector::BitVector;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector, ZoneDeque, ZoneQueue, ZoneVector};
+use crate::src::zone::zone_containers::{ZoneQueue, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Verifies properties of a graph, such as the well-formedness of inputs to
 /// each node, etc.
@@ -83,7 +79,7 @@ pub struct ScheduleVerifier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VerifierVisitor {
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub typing: VerifierTyping,
     pub check_inputs: CheckInputs,
     pub code_type: VerifierCodeType,
@@ -92,7 +88,7 @@ pub struct VerifierVisitor {
 impl VerifierVisitor {
     #[inline]
     pub unsafe fn new(
-        z: *mut Zone,
+        z: Ptr<Zone>,
         typed: VerifierTyping,
         check_inputs: CheckInputs,
         code_type: VerifierCodeType,
@@ -101,7 +97,7 @@ impl VerifierVisitor {
     }
 
     #[inline]
-    pub unsafe fn check_not_typed(this: *mut Self, node: *mut Node) {
+    pub unsafe fn check_not_typed(&self, node: Ptr<Node>) {
         // Verification of simplified lowering sets types of many additional nodes.
         if V8_FLAGS.verify_simplified_lowering.to_value() {
             return;
@@ -110,31 +106,22 @@ impl VerifierVisitor {
             rt::object!(str_ = ostringstream::construct());
             print_str(
                 print_operator(
-                    print_str(
-                        ostream::shl_u32(
-                            print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                            Node::id(node),
-                        ),
-                        c":".as_ptr(),
-                    ),
-                    Node::op(node),
+                    print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                    node.op(),
                 ),
-                c" should never have a type".as_ptr(),
+                c" should never have a type".p(),
             );
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn check_type_is(this: *mut Self, node: *mut Node, type_: Type) {
-        if matches!((*this).typing, VerifierTyping::TYPED) && !Type::is(&NodeProperties::get_type(node), type_) {
+    pub unsafe fn check_type_is(&self, node: Ptr<Node>, type_: Type) {
+        if matches!(self.typing, VerifierTyping::TYPED) && !NodeProperties::get_type(node).is(type_) {
             rt::object!(str_ = ostringstream::construct());
             print_type(
                 print_str(
@@ -142,37 +129,31 @@ impl VerifierVisitor {
                         print_str(
                             print_operator(
                                 print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
+                                    print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()),
+                                    c":".p(),
                                 ),
-                                Node::op(node),
+                                node.op(),
                             ),
-                            c" type ".as_ptr(),
+                            c" type ".p(),
                         ),
                         NodeProperties::get_type(node),
                     ),
-                    c" is not ".as_ptr(),
+                    c" is not ".p(),
                 ),
                 type_,
             );
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_is(this: *mut Self, node: *mut Node, i: i32, type_: Type) {
+    pub unsafe fn check_value_input_is(&self, node: Ptr<Node>, i: i32, type_: Type) {
         let input = NodeProperties::get_value_input(node, i);
-        if matches!((*this).typing, VerifierTyping::TYPED) && !Type::is(&NodeProperties::get_type(input), type_) {
+        if matches!(self.typing, VerifierTyping::TYPED) && !NodeProperties::get_type(input).is(type_) {
             rt::object!(str_ = ostringstream::construct());
             print_type(
                 print_str(
@@ -182,116 +163,96 @@ impl VerifierVisitor {
                                 print_str(
                                     print_ir_opcode_value(
                                         print_str(
-                                            ostream::shl_i32(
-                                                print_str(
-                                                    print_operator(
-                                                        print_str(
-                                                            ostream::shl_u32(
-                                                                print_str(
-                                                                    str_ as *mut ostream,
-                                                                    c"TypeError: node #".as_ptr(),
-                                                                ),
-                                                                Node::id(node),
-                                                            ),
-                                                            c":".as_ptr(),
-                                                        ),
-                                                        Node::op(node),
+                                            print_str(
+                                                print_operator(
+                                                    print_str(
+                                                        print_str(str_.cast(), c"TypeError: node #".p())
+                                                            .shl_u32(node.id()),
+                                                        c":".p(),
                                                     ),
-                                                    c"(input @".as_ptr(),
+                                                    node.op(),
                                                 ),
-                                                i,
-                                            ),
-                                            c" = ".as_ptr(),
+                                                c"(input @".p(),
+                                            )
+                                            .shl_i32(i),
+                                            c" = ".p(),
                                         ),
-                                        Node::opcode(input),
+                                        input.opcode(),
                                     ),
-                                    c":".as_ptr(),
+                                    c":".p(),
                                 ),
-                                Operator::mnemonic(Node::op(input)),
+                                input.op().mnemonic(),
                             ),
-                            c") type ".as_ptr(),
+                            c") type ".p(),
                         ),
                         NodeProperties::get_type(input),
                     ),
-                    c" is not ".as_ptr(),
+                    c" is not ".p(),
                 ),
                 type_,
             );
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn check_output(this: *mut Self, node: *mut Node, use_: *mut Node, count: i32, kind: *const i8) {
+    pub unsafe fn check_output(&self, node: Ptr<Node>, use_: Ptr<Node>, count: i32, kind: Ptr<i8>) {
         if count <= 0 {
             rt::object!(str_ = ostringstream::construct());
             print_operator(
                 print_str(
-                    ostream::shl_u32(
+                    print_str(
                         print_str(
                             print_str(
-                                print_str(
-                                    print_operator(
-                                        print_str(
-                                            ostream::shl_u32(
-                                                print_str(str_ as *mut ostream, c"GraphError: node #".as_ptr()),
-                                                Node::id(node),
-                                            ),
-                                            c":".as_ptr(),
-                                        ),
-                                        Node::op(node),
+                                print_operator(
+                                    print_str(
+                                        print_str(str_.cast(), c"GraphError: node #".p()).shl_u32(node.id()),
+                                        c":".p(),
                                     ),
-                                    c" does not produce ".as_ptr(),
+                                    node.op(),
                                 ),
-                                kind,
+                                c" does not produce ".p(),
                             ),
-                            c" output used by node #".as_ptr(),
+                            kind,
                         ),
-                        Node::id(use_),
-                    ),
-                    c":".as_ptr(),
+                        c" output used by node #".p(),
+                    )
+                    .shl_u32(use_.id()),
+                    c":".p(),
                 ),
-                Node::op(use_),
+                use_.op(),
             );
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
-    pub unsafe fn check_switch(this: *mut Self, node: *mut Node, all: *const AllNodes) {
+    pub unsafe fn check_switch(&self, node: Ptr<Node>, all: Ptr<AllNodes>) {
         // Count the number of {IfValue} uses.
         let mut case_count: i32 = 0;
         let mut expect_default = true;
         // Data structure to check that each {IfValue} has a unique value.
         rt::scoped!(UnorderedSetI32EqualTo, if_value_parameters = UnorderedSetI32EqualTo::new());
-        let uses = Node::uses(node);
-        let mut begin = uses.begin();
+        let uses = node.uses();
+        let begin = uses.begin();
         let end = uses.end();
         while begin.ne(end) {
-            let use_ = begin.deref() as *const Node;
-            check!(AllNodes::is_live(all, use_), c"all.IsLive(use)");
-            match Node::opcode(use_) {
+            let use_ = begin.deref();
+            check!(all.is_live(use_), c"all.IsLive(use)");
+            match use_.opcode() {
                 IrOpcodeValue::IfValue => {
                     // Check if each value is unique.
                     check!(
-                        UnorderedSetI32EqualTo::emplace::<i32, __hash_impl<i32>>(
-                            &raw mut if_value_parameters,
-                            &mut (*if_value_parameters_of(Node::op(use_))).value()
-                        )
-                        .second,
+                        if_value_parameters
+                            .emplace::<i32>(Ptr::to(&mut if_value_parameters_of(use_.op()).value()))
+                            .second,
                         c"if_value_parameters.emplace(IfValueParametersOf(use->op()).value()) .second"
                     );
                     case_count = case_count.wrapping_add(1);
@@ -303,95 +264,77 @@ impl VerifierVisitor {
                 }
                 _ => {
                     v8_fatal(
-                        c"Switch #%d illegally used by #%d:%s".as_ptr(),
-                        rt::va!(Node::id(node), Node::id(use_), Operator::mnemonic(Node::op(use_))),
+                        c"Switch #%d illegally used by #%d:%s".p(),
+                        rt::va!(node.id(), use_.id(), use_.op().mnemonic()),
                     );
                 }
             }
-            UsesConstIterator::inc(&raw mut begin);
+            begin.inc();
         }
         check!(!expect_default, c"!expect_default");
         // + 1 because of the one {IfDefault}.
         check_eq!(
-            Operator::control_output_count(Node::op(node)),
+            node.op().control_output_count(),
             case_count.wrapping_add(1),
             c"node->op()->ControlOutputCount() == case_count + 1"
         );
-        Self::check_not_typed(this, node);
+        self.check_not_typed(node);
     }
 
-    pub unsafe fn check(this: *mut Self, node: *mut Node, all: *const AllNodes) {
-        let value_count = Operator::value_input_count(Node::op(node));
-        let context_count = OperatorProperties::get_context_input_count(Node::op(node));
-        let frame_state_count = OperatorProperties::get_frame_state_input_count(Node::op(node));
-        let effect_count = Operator::effect_input_count(Node::op(node));
-        let control_count = Operator::control_input_count(Node::op(node));
+    pub unsafe fn check(&self, node: Ptr<Node>, all: Ptr<AllNodes>) {
+        let value_count = node.op().value_input_count();
+        let context_count = OperatorProperties::get_context_input_count(node.op());
+        let frame_state_count = OperatorProperties::get_frame_state_input_count(node.op());
+        let effect_count = node.op().effect_input_count();
+        let control_count = node.op().control_input_count();
         // Verify number of inputs matches up.
         let mut input_count = value_count.wrapping_add(context_count).wrapping_add(frame_state_count);
-        if matches!((*this).check_inputs, CheckInputs::All) {
+        if matches!(self.check_inputs, CheckInputs::All) {
             input_count = input_count.wrapping_add(effect_count.wrapping_add(control_count));
         }
-        check_eq!(input_count, Node::input_count(node), c"input_count == node->InputCount()");
+        check_eq!(input_count, node.input_count(), c"input_count == node->InputCount()");
         // If this node has any effect outputs, make sure that it is
         // consumed as an effect input somewhere else.
-        if Operator::effect_output_count(Node::op(node)) > 0 {}
+        if node.op().effect_output_count() > 0 {}
         // Verify that frame state has been inserted for the nodes that need it.
         for _ in 0..frame_state_count {
             let frame_state = NodeProperties::get_frame_state_input(node);
             // FrameState uses Start as a sentinel.
-            rt::check!(matches!(Node::opcode(frame_state), IrOpcodeValue::FrameState) || (matches!(Node::opcode(node), IrOpcodeValue::FrameState) && matches!(Node::opcode(frame_state), IrOpcodeValue::Start)), v8_fatal, c"frame_state->opcode() == IrOpcode::kFrameState || (node->opcode() == IrOpcode::kFrameState && frame_state->opcode() == IrOpcode::kStart)");
+            rt::check!(matches!(frame_state.opcode(), IrOpcodeValue::FrameState) || (matches!(node.opcode(), IrOpcodeValue::FrameState) && matches!(frame_state.opcode(), IrOpcodeValue::Start)), v8_fatal, c"frame_state->opcode() == IrOpcode::kFrameState || (node->opcode() == IrOpcode::kFrameState && frame_state->opcode() == IrOpcode::kStart)");
         }
         // Verify all value inputs actually produce a value.
         for i in 0..value_count {
             let value = NodeProperties::get_value_input(node, i);
-            Self::check_output(this, value, node, Operator::value_output_count(Node::op(value)), c"value".as_ptr());
+            self.check_output(value, node, value.op().value_output_count(), c"value".p());
             // Verify that only parameters and projections can have input nodes with
             // multiple outputs.
-            check!(matches!(Node::opcode(node), IrOpcodeValue::Parameter) || matches!(Node::opcode(node), IrOpcodeValue::Projection) || Operator::value_output_count(Node::op(value)) <= 1, c"node->opcode() == IrOpcode::kParameter || node->opcode() == IrOpcode::kProjection || value->op()->ValueOutputCount() <= 1");
+            check!(matches!(node.opcode(), IrOpcodeValue::Parameter) || matches!(node.opcode(), IrOpcodeValue::Projection) || value.op().value_output_count() <= 1, c"node->opcode() == IrOpcode::kParameter || node->opcode() == IrOpcode::kProjection || value->op()->ValueOutputCount() <= 1");
         }
         // Verify all context inputs are value nodes.
         for _ in 0..context_count {
             let context = NodeProperties::get_context_input(node);
-            Self::check_output(
-                this,
-                context,
-                node,
-                Operator::value_output_count(Node::op(context)),
-                c"context".as_ptr(),
-            );
+            self.check_output(context, node, context.op().value_output_count(), c"context".p());
         }
-        if matches!((*this).check_inputs, CheckInputs::All) {
+        if matches!(self.check_inputs, CheckInputs::All) {
             // Verify all effect inputs actually have an effect.
             for _ in 0..effect_count {
                 let effect = NodeProperties::get_effect_input(node, 0);
-                Self::check_output(
-                    this,
-                    effect,
-                    node,
-                    Operator::effect_output_count(Node::op(effect)),
-                    c"effect".as_ptr(),
-                );
+                self.check_output(effect, node, effect.op().effect_output_count(), c"effect".p());
             }
             // Verify all control inputs are control nodes.
             for i in 0..control_count {
                 let control = NodeProperties::get_control_input(node, i);
-                Self::check_output(
-                    this,
-                    control,
-                    node,
-                    Operator::control_output_count(Node::op(control)),
-                    c"control".as_ptr(),
-                );
+                self.check_output(control, node, control.op().control_output_count(), c"control".p());
             }
             // Verify that nodes that can throw either have both IfSuccess/IfException
             // projections as the only control uses or no projections at all.
-            if !Operator::has_property(Node::op(node), OperatorProperty::NoThrow) {
-                let mut discovered_if_exception: *mut Node = ptr::null_mut();
-                let mut discovered_if_success: *mut Node = ptr::null_mut();
-                let mut discovered_direct_use: *mut Node = ptr::null_mut();
+            if !node.op().has_property(OperatorProperty::NoThrow) {
+                let mut discovered_if_exception: Ptr<Node> = Ptr::null();
+                let mut discovered_if_success: Ptr<Node> = Ptr::null();
+                let mut discovered_direct_use: Ptr<Node> = Ptr::null();
                 let mut total_number_of_control_uses: i32 = 0;
-                let range = Node::use_edges(node);
-                let mut begin = range.begin();
+                let range = node.use_edges();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
                     'next: {
@@ -401,7 +344,7 @@ impl VerifierVisitor {
                         }
                         total_number_of_control_uses = total_number_of_control_uses.wrapping_add(1);
                         let control_use = edge.from();
-                        if matches!(Node::opcode(control_use), IrOpcodeValue::IfSuccess) {
+                        if matches!(control_use.opcode(), IrOpcodeValue::IfSuccess) {
                             // Only one allowed.
                             rt::check!(
                                 discovered_if_success.is_null(),
@@ -409,7 +352,7 @@ impl VerifierVisitor {
                                 c"(discovered_if_success) == nullptr"
                             );
                             discovered_if_success = control_use;
-                        } else if matches!(Node::opcode(control_use), IrOpcodeValue::IfException) {
+                        } else if matches!(control_use.opcode(), IrOpcodeValue::IfException) {
                             // Only one allowed.
                             rt::check!(
                                 discovered_if_exception.is_null(),
@@ -421,205 +364,198 @@ impl VerifierVisitor {
                             discovered_direct_use = control_use;
                         }
                     }
-                    UseEdgesIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
                 if !discovered_if_success.is_null() && discovered_if_exception.is_null() {
                     v8_fatal(
                         c"#%d:%s should be followed by IfSuccess/IfException, but is only followed by single #%d:%s"
-                            .as_ptr(),
+                            .p(),
                         rt::va!(
-                            Node::id(node),
-                            Operator::mnemonic(Node::op(node)),
-                            Node::id(discovered_if_success),
-                            Operator::mnemonic(Node::op(discovered_if_success))
+                            node.id(),
+                            node.op().mnemonic(),
+                            discovered_if_success.id(),
+                            discovered_if_success.op().mnemonic()
                         ),
                     );
                 }
                 if !discovered_if_exception.is_null() && discovered_if_success.is_null() {
                     v8_fatal(
                         c"#%d:%s should be followed by IfSuccess/IfException, but is only followed by single #%d:%s"
-                            .as_ptr(),
+                            .p(),
                         rt::va!(
-                            Node::id(node),
-                            Operator::mnemonic(Node::op(node)),
-                            Node::id(discovered_if_exception),
-                            Operator::mnemonic(Node::op(discovered_if_exception))
+                            node.id(),
+                            node.op().mnemonic(),
+                            discovered_if_exception.id(),
+                            discovered_if_exception.op().mnemonic()
                         ),
                     );
                 }
                 if (!discovered_if_success.is_null() || !discovered_if_exception.is_null())
                     && total_number_of_control_uses != 2
                 {
-                    v8_fatal(c"#%d:%s if followed by IfSuccess/IfException, there should be no direct control uses, but direct use #%d:%s was found".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(discovered_direct_use), Operator::mnemonic(Node::op(discovered_direct_use))));
+                    v8_fatal(c"#%d:%s if followed by IfSuccess/IfException, there should be no direct control uses, but direct use #%d:%s was found".p(), rt::va!(node.id(), node.op().mnemonic(), discovered_direct_use.id(), discovered_direct_use.op().mnemonic()));
                 }
             }
         }
-        match Node::opcode(node) {
+        match node.opcode() {
             IrOpcodeValue::Start => {
                 // Start has no inputs.
                 check_eq!(0, input_count, c"0 == input_count");
                 // Type is a tuple.
                 // TODO(rossberg): Multiple outputs are currently typed as Internal.
-                Self::check_type_is(this, node, Type::internal());
+                self.check_type_is(node, Type::internal());
                 // Check that parameters are unique. We need this because the register
                 // allocator gets confused when there are two identical parameters which
                 // are both hard-assigned to the same register (such as the instance
                 // parameter in wasm).
                 rt::scoped!(UnorderedSetI32EqualTo, param_indices = UnorderedSetI32EqualTo::new());
-                let range = Node::uses(node);
-                let mut begin = range.begin();
+                let range = node.uses();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
                     let use_ = begin.deref();
-                    if AllNodes::is_live(all, use_) && matches!(Node::opcode(use_), IrOpcodeValue::Parameter) {
-                        let index = parameter_index_of(Node::op(use_));
-                        let _cmp = cmp_eq_impl_i32_lhs(
-                            UnorderedSetI32EqualTo::count_2(&raw const param_indices, &raw const index),
-                            0,
-                        );
-                        rt::check!(_cmp, v8_fatal, c"param_indices.count(index) == 0");
-                        UnorderedSetI32EqualTo::insert_copy_2(&raw mut param_indices, &raw const index);
+                    if all.is_live(use_) && matches!(use_.opcode(), IrOpcodeValue::Parameter) {
+                        let index = parameter_index_of(use_.op());
+                        check_eq_3!(param_indices.count(index.p()), 0, c"param_indices.count(index) == 0");
+                        param_indices.insert_copy(index.p());
                     }
-                    UsesConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
             }
             IrOpcodeValue::End => {
                 // End has no outputs.
-                check_eq!(0, Operator::value_output_count(Node::op(node)), c"0 == node->op()->ValueOutputCount()");
-                check_eq!(0, Operator::effect_output_count(Node::op(node)), c"0 == node->op()->EffectOutputCount()");
-                check_eq!(0, Operator::control_output_count(Node::op(node)), c"0 == node->op()->ControlOutputCount()");
+                check_eq!(0, node.op().value_output_count(), c"0 == node->op()->ValueOutputCount()");
+                check_eq!(0, node.op().effect_output_count(), c"0 == node->op()->EffectOutputCount()");
+                check_eq!(0, node.op().control_output_count(), c"0 == node->op()->ControlOutputCount()");
                 // All inputs are graph terminators.
-                let range = Node::inputs(node);
-                let mut begin = range.begin();
+                let range = node.inputs();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
-                    let input = begin.deref() as *const Node;
+                    let input = begin.deref();
                     check!(
-                        IrOpcode::is_graph_terminator(Node::opcode(input)),
+                        IrOpcode::is_graph_terminator(input.opcode()),
                         c"IrOpcode::IsGraphTerminator(input->opcode())"
                     );
-                    InputsConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::Dead => {
                 // Dead is never connected to the graph.
                 unreachable!();
             }
             IrOpcodeValue::DeadValue => {
-                Self::check_value_input_is(this, node, 0, Type::none());
-                check_ne_3!(
+                self.check_value_input_is(node, 0, Type::none());
+                check_ne!(
                     NodeProperties::get_value_input(node, 0),
                     node,
                     c"NodeProperties::GetValueInput(node, 0) != node"
                 );
-                Self::check_type_is(this, node, Type::none());
+                self.check_type_is(node, Type::none());
             }
             IrOpcodeValue::Unreachable => {
-                Self::check_type_is(this, node, Type::none());
-                let range = Node::use_edges(node);
-                let mut begin = range.begin();
+                self.check_type_is(node, Type::none());
+                let range = node.use_edges();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
                     let edge = begin.deref();
                     let use_ = edge.from();
-                    if NodeProperties::is_value_edge(edge) && AllNodes::is_live(all, use_) {
+                    if NodeProperties::is_value_edge(edge) && all.is_live(use_) {
                         // {Unreachable} nodes can only be used by {DeadValue}, because they
                         // don't actually produce a value.
-                        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::DeadValue, Node::opcode(use_));
+                        let _cmp = matches!(use_.opcode(), IrOpcodeValue::DeadValue);
                         rt::check!(_cmp, v8_fatal, c"IrOpcode::kDeadValue == use->opcode()");
                     }
-                    UseEdgesIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
             }
             IrOpcodeValue::Branch => {
                 // Branch uses are if_true and if_false.
                 let mut count_true: i32 = 0;
                 let mut count_false: i32 = 0;
-                let range = Node::uses(node);
-                let mut begin = range.begin();
+                let range = node.uses();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
-                    let use_ = begin.deref() as *const Node;
-                    check!(AllNodes::is_live(all, use_) && (matches!(Node::opcode(use_), IrOpcodeValue::IfTrue) || matches!(Node::opcode(use_), IrOpcodeValue::IfFalse)), c"all.IsLive(use) && (use->opcode() == IrOpcode::kIfTrue || use->opcode() == IrOpcode::kIfFalse)");
-                    if matches!(Node::opcode(use_), IrOpcodeValue::IfTrue) {
+                    let use_ = begin.deref();
+                    check!(all.is_live(use_) && (matches!(use_.opcode(), IrOpcodeValue::IfTrue) || matches!(use_.opcode(), IrOpcodeValue::IfFalse)), c"all.IsLive(use) && (use->opcode() == IrOpcode::kIfTrue || use->opcode() == IrOpcode::kIfFalse)");
+                    if matches!(use_.opcode(), IrOpcodeValue::IfTrue) {
                         count_true = count_true.wrapping_add(1);
                     }
-                    if matches!(Node::opcode(use_), IrOpcodeValue::IfFalse) {
+                    if matches!(use_.opcode(), IrOpcodeValue::IfFalse) {
                         count_false = count_false.wrapping_add(1);
                     }
-                    UsesConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
                 check_eq!(1, count_true, c"1 == count_true");
                 check_eq!(1, count_false, c"1 == count_false");
-                match (*branch_parameters_of(Node::op(node))).semantics() {
+                match branch_parameters_of(node.op()).semantics() {
                     BranchSemantics::JS | BranchSemantics::Unspecified => {
                         // The condition must be a Boolean.
-                        Self::check_value_input_is(this, node, 0, Type::boolean());
+                        self.check_value_input_is(node, 0, Type::boolean());
                     }
                     BranchSemantics::Machine => {
-                        Self::check_value_input_is(this, node, 0, Type::machine());
+                        self.check_value_input_is(node, 0, Type::machine());
                     }
                 }
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::IfTrue | IrOpcodeValue::IfFalse => {
                 let control = NodeProperties::get_control_input(node, 0);
-                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::Branch, Node::opcode(control));
+                let _cmp = matches!(control.opcode(), IrOpcodeValue::Branch);
                 rt::check!(_cmp, v8_fatal, c"IrOpcode::kBranch == control->opcode()");
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::IfSuccess => {
                 // if_success and if_exception continuation only on throwing nodes.
                 let input = NodeProperties::get_control_input(node, 0);
                 check!(
-                    !Operator::has_property(Node::op(input), OperatorProperty::NoThrow),
+                    !input.op().has_property(OperatorProperty::NoThrow),
                     c"!input->op()->HasProperty(Operator::kNoThrow)"
                 );
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::IfException => {
                 // if_success and if_exception continuation only on throwing nodes.
                 let input = NodeProperties::get_control_input(node, 0);
                 check!(
-                    !Operator::has_property(Node::op(input), OperatorProperty::NoThrow),
+                    !input.op().has_property(OperatorProperty::NoThrow),
                     c"!input->op()->HasProperty(Operator::kNoThrow)"
                 );
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::Switch => {
-                Self::check_switch(this, node, all);
+                self.check_switch(node, all);
             }
             IrOpcodeValue::IfValue | IrOpcodeValue::IfDefault => {
-                let _cmp = cmp_eq_impl_ir_opcode_value(
-                    IrOpcodeValue::Switch,
-                    Node::opcode(NodeProperties::get_control_input(node, 0)),
-                );
+                let _cmp = matches!(NodeProperties::get_control_input(node, 0).opcode(), IrOpcodeValue::Switch);
                 rt::check!(_cmp, v8_fatal, c"IrOpcode::kSwitch == NodeProperties::GetControlInput(node)->opcode()");
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::Loop => {
                 check_eq!(control_count, input_count, c"control_count == input_count");
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
                 // All loops need to be connected to a {Terminate} node to ensure they
                 // stay connected to the graph end.
                 let mut has_terminate = false;
-                let range = Node::uses(node);
-                let mut begin = range.begin();
+                let range = node.uses();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
-                    let use_ = begin.deref() as *const Node;
-                    if AllNodes::is_live(all, use_) && matches!(Node::opcode(use_), IrOpcodeValue::Terminate) {
+                    let use_ = begin.deref();
+                    if all.is_live(use_) && matches!(use_.opcode(), IrOpcodeValue::Terminate) {
                         has_terminate = true;
                         break;
                     }
-                    UsesConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
                 check!(has_terminate, c"has_terminate");
             }
             IrOpcodeValue::Merge => {
                 check_eq!(control_count, input_count, c"control_count == input_count");
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::DeoptimizeIf
             | IrOpcodeValue::DeoptimizeUnless
@@ -627,46 +563,43 @@ impl VerifierVisitor {
             | IrOpcodeValue::TrapIf
             | IrOpcodeValue::TrapUnless
             | IrOpcodeValue::Assert => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::Deoptimize | IrOpcodeValue::Return | IrOpcodeValue::Throw => {
                 // Deoptimize, Return and Throw uses are End.
-                let range = Node::uses(node);
-                let mut begin = range.begin();
+                let range = node.uses();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
-                    let use_ = begin.deref() as *const Node;
-                    if AllNodes::is_live(all, use_) {
-                        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::End, Node::opcode(use_));
+                    let use_ = begin.deref();
+                    if all.is_live(use_) {
+                        let _cmp = matches!(use_.opcode(), IrOpcodeValue::End);
                         rt::check!(_cmp, v8_fatal, c"IrOpcode::kEnd == use->opcode()");
                     }
-                    UsesConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::Terminate => {
                 // Terminates take one loop and effect.
                 check_eq!(1, control_count, c"1 == control_count");
                 check_eq!(1, effect_count, c"1 == effect_count");
                 check_eq!(2, input_count, c"2 == input_count");
-                let _cmp = cmp_eq_impl_ir_opcode_value(
-                    IrOpcodeValue::Loop,
-                    Node::opcode(NodeProperties::get_control_input(node, 0)),
-                );
+                let _cmp = matches!(NodeProperties::get_control_input(node, 0).opcode(), IrOpcodeValue::Loop);
                 rt::check!(_cmp, v8_fatal, c"IrOpcode::kLoop == NodeProperties::GetControlInput(node)->opcode()");
                 // Terminate uses are End.
-                let range = Node::uses(node);
-                let mut begin = range.begin();
+                let range = node.uses();
+                let begin = range.begin();
                 let end = range.end();
                 while begin.ne(end) {
-                    let use_ = begin.deref() as *const Node;
-                    if AllNodes::is_live(all, use_) {
-                        let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::End, Node::opcode(use_));
+                    let use_ = begin.deref();
+                    if all.is_live(use_) {
+                        let _cmp = matches!(use_.opcode(), IrOpcodeValue::End);
                         rt::check!(_cmp, v8_fatal, c"IrOpcode::kEnd == use->opcode()");
                     }
-                    UsesConstIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             // Common operators
             // ----------------
@@ -674,18 +607,18 @@ impl VerifierVisitor {
                 // Parameters have the start node as inputs.
                 check_eq!(1, input_count, c"1 == input_count");
                 // Parameter has an input that produces enough values.
-                let index = parameter_index_of(Node::op(node));
+                let index = parameter_index_of(node.op());
                 let start = StartNode::new(NodeProperties::get_value_input(node, 0));
                 // Currently, parameter indices start at -1 instead of 0.
-                check_le_2!(-1, index, c"-1 <= index");
-                check_le_2!(
+                check_le!(-1, index, c"-1 <= index");
+                check_le!(
                     index,
                     start.last_parameter_index_maybe_non_standard_layout(),
                     c"index <= start.LastParameterIndex_MaybeNonStandardLayout()"
                 );
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
-            // TODO(turbofan): rename Word32Constant?
+            // TODO(turbofan): rename word32_constant?
             IrOpcodeValue::Int32Constant | IrOpcodeValue::Int64Constant => {
                 // TODO(turbofan): rename word64_constant?
                 // Constants have no inputs.
@@ -693,8 +626,8 @@ impl VerifierVisitor {
                 // Wasm numeric constants have types. However, since wasm only gets
                 // verified in untyped mode, we do not need to check that the types match.
                 // TODO(manoskouk): Verify the type if wasm runs in typed mode.
-                if !matches!((*this).code_type, VerifierCodeType::Wasm) {
-                    Self::check_type_is(this, node, Type::machine());
+                if !matches!(self.code_type, VerifierCodeType::Wasm) {
+                    self.check_type_is(node, Type::machine());
                 }
             }
             IrOpcodeValue::Float32Constant | IrOpcodeValue::Float64Constant => {
@@ -703,8 +636,8 @@ impl VerifierVisitor {
                 // Wasm numeric constants have types. However, since wasm only gets
                 // verified in untyped mode, we do not need to check that the types match.
                 // TODO(manoskouk): Verify the type if wasm runs in typed mode.
-                if !matches!((*this).code_type, VerifierCodeType::Wasm) {
-                    Self::check_not_typed(this, node);
+                if !matches!(self.code_type, VerifierCodeType::Wasm) {
+                    self.check_not_typed(node);
                 }
             }
             IrOpcodeValue::TaggedIndexConstant
@@ -712,57 +645,53 @@ impl VerifierVisitor {
             | IrOpcodeValue::RelocatableInt64Constant => {
                 // Constants have no inputs.
                 check_eq!(0, input_count, c"0 == input_count");
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::NumberConstant => {
                 // Constants have no inputs.
                 check_eq!(0, input_count, c"0 == input_count");
-                Self::check_type_is(this, node, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::HeapConstant
             | IrOpcodeValue::CompressedHeapConstant
             | IrOpcodeValue::TrustedHeapConstant => {
                 // Constants have no inputs.
                 check_eq!(0, input_count, c"0 == input_count");
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::ExternalConstant | IrOpcodeValue::PointerConstant => {
                 // Constants have no inputs.
                 check_eq!(0, input_count, c"0 == input_count");
-                Self::check_type_is(this, node, Type::external_pointer());
+                self.check_type_is(node, Type::external_pointer());
             }
             IrOpcodeValue::OsrValue => {
                 // OSR values have a value and a control input.
                 check_eq!(1, control_count, c"1 == control_count");
                 check_eq!(1, input_count, c"1 == input_count");
                 // Type is merged from other values in the graph and could be any.
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::Projection => {
                 // Projection has an input that produces enough values.
-                let index = projection_index_of(Node::op(node)) as i32;
+                let index = projection_index_of(node.op()) as i32;
                 let input = NodeProperties::get_value_input(node, 0);
-                check_gt!(
-                    Operator::value_output_count(Node::op(input)),
-                    index,
-                    c"input->op()->ValueOutputCount() > index"
-                );
-                Self::check_type_is(this, node, Type::any());
+                check_gt!(input.op().value_output_count(), index, c"input->op()->ValueOutputCount() > index");
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::Select => {
                 check_eq!(0, effect_count, c"0 == effect_count");
                 check_eq!(0, control_count, c"0 == control_count");
                 check_eq!(3, value_count, c"3 == value_count");
-                match (*select_parameters_of(Node::op(node))).semantics() {
+                match select_parameters_of(node.op()).semantics() {
                     BranchSemantics::JS | BranchSemantics::Unspecified => {
                         // The condition must be a Boolean.
-                        Self::check_value_input_is(this, node, 0, Type::boolean());
+                        self.check_value_input_is(node, 0, Type::boolean());
                     }
                     BranchSemantics::Machine => {
-                        Self::check_value_input_is(this, node, 0, Type::machine());
+                        self.check_value_input_is(node, 0, Type::machine());
                     }
                 }
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::Phi => {
                 // Phi input count matches parent control node.
@@ -771,14 +700,14 @@ impl VerifierVisitor {
                 let control = NodeProperties::get_control_input(node, 0);
                 check_eq!(
                     value_count,
-                    Operator::control_input_count(Node::op(control)),
+                    control.op().control_input_count(),
                     c"value_count == control->op()->ControlInputCount()"
                 );
                 check_eq!(input_count, 1i32.wrapping_add(value_count), c"input_count == 1 + value_count");
                 // Type must be subsumed by all input types.
                 // TODO(rossberg): for now at least, narrowing does not really hold.
                 // for (int i = 0; i < value_count; ++i) {
-                // CHECK(type_of(ValueInput(node, i))->Is(type_of(node)));
+                // CHECK(type_of(value_input(node, i))->Is(type_of(node)));
                 // }
             }
             IrOpcodeValue::InductionVariablePhi => {
@@ -792,26 +721,26 @@ impl VerifierVisitor {
                 let control = NodeProperties::get_control_input(node, 0);
                 check_eq!(
                     effect_count,
-                    Operator::control_input_count(Node::op(control)),
+                    control.op().control_input_count(),
                     c"effect_count == control->op()->ControlInputCount()"
                 );
                 check_eq!(input_count, 1i32.wrapping_add(effect_count), c"input_count == 1 + effect_count");
                 // If the control input is a Merge, then make sure that at least one of
                 // its usages is non-phi.
-                if matches!(Node::opcode(control), IrOpcodeValue::Merge) {
+                if matches!(control.opcode(), IrOpcodeValue::Merge) {
                     let mut non_phi_use_found = false;
-                    let range = Node::uses(control);
-                    let mut begin = range.begin();
+                    let range = control.uses();
+                    let begin = range.begin();
                     let end = range.end();
                     while begin.ne(end) {
                         let use_ = begin.deref();
-                        if AllNodes::is_live(all, use_)
-                            && !matches!(Node::opcode(use_), IrOpcodeValue::EffectPhi)
-                            && !matches!(Node::opcode(use_), IrOpcodeValue::Phi)
+                        if all.is_live(use_)
+                            && !matches!(use_.opcode(), IrOpcodeValue::EffectPhi)
+                            && !matches!(use_.opcode(), IrOpcodeValue::Phi)
                         {
                             non_phi_use_found = true;
                         }
-                        UsesConstIterator::inc(&raw mut begin);
+                        begin.inc();
                     }
                     check!(non_phi_use_found, c"non_phi_use_found");
                 }
@@ -819,23 +748,23 @@ impl VerifierVisitor {
             IrOpcodeValue::LoopExit => {
                 check_eq!(2, control_count, c"2 == control_count");
                 let loop_ = NodeProperties::get_control_input(node, 1);
-                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::Loop, Node::opcode(loop_));
+                let _cmp = matches!(loop_.opcode(), IrOpcodeValue::Loop);
                 rt::check!(_cmp, v8_fatal, c"IrOpcode::kLoop == loop->opcode()");
             }
             IrOpcodeValue::LoopExitValue => {
                 check_eq!(1, control_count, c"1 == control_count");
                 let loop_exit = NodeProperties::get_control_input(node, 0);
-                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::LoopExit, Node::opcode(loop_exit));
+                let _cmp = matches!(loop_exit.opcode(), IrOpcodeValue::LoopExit);
                 rt::check!(_cmp, v8_fatal, c"IrOpcode::kLoopExit == loop_exit->opcode()");
             }
             IrOpcodeValue::LoopExitEffect => {
                 check_eq!(1, control_count, c"1 == control_count");
                 let loop_exit = NodeProperties::get_control_input(node, 0);
-                let _cmp = cmp_eq_impl_ir_opcode_value(IrOpcodeValue::LoopExit, Node::opcode(loop_exit));
+                let _cmp = matches!(loop_exit.opcode(), IrOpcodeValue::LoopExit);
                 rt::check!(_cmp, v8_fatal, c"IrOpcode::kLoopExit == loop_exit->opcode()");
             }
             IrOpcodeValue::Checkpoint => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::BeginRegion => {
                 // TODO(rossberg): what are the constraints on these?
@@ -843,10 +772,10 @@ impl VerifierVisitor {
             IrOpcodeValue::FinishRegion => {
                 // TODO(rossberg): what are the constraints on these?
                 // Type must be subsumed by input type.
-                if matches!((*this).typing, VerifierTyping::TYPED) {
+                if matches!(self.typing, VerifierTyping::TYPED) {
                     let val = NodeProperties::get_value_input(node, 0);
                     check!(
-                        Type::is(&NodeProperties::get_type(val), NodeProperties::get_type(node)),
+                        NodeProperties::get_type(val).is(NodeProperties::get_type(node)),
                         c"NodeProperties::GetType(val).Is(NodeProperties::GetType(node))"
                     );
                 }
@@ -858,45 +787,47 @@ impl VerifierVisitor {
                 check_eq!(0, effect_count, c"0 == effect_count");
                 check_eq!(6, input_count, c"6 == input_count");
                 let state = FrameState::new(node);
-                check!(matches!(Node::opcode(state.parameters()), IrOpcodeValue::StateValues) || matches!(Node::opcode(state.parameters()), IrOpcodeValue::TypedStateValues), c"state.parameters()->opcode() == IrOpcode::kStateValues || state.parameters()->opcode() == IrOpcode::kTypedStateValues");
-                check!(matches!(Node::opcode(state.locals()), IrOpcodeValue::StateValues) || matches!(Node::opcode(state.locals()), IrOpcodeValue::TypedStateValues), c"state.locals()->opcode() == IrOpcode::kStateValues || state.locals()->opcode() == IrOpcode::kTypedStateValues");
+                check!(matches!(state.parameters().opcode(), IrOpcodeValue::StateValues) || matches!(state.parameters().opcode(), IrOpcodeValue::TypedStateValues), c"state.parameters()->opcode() == IrOpcode::kStateValues || state.parameters()->opcode() == IrOpcode::kTypedStateValues");
+                check!(matches!(state.locals().opcode(), IrOpcodeValue::StateValues) || matches!(state.locals().opcode(), IrOpcodeValue::TypedStateValues), c"state.locals()->opcode() == IrOpcode::kStateValues || state.locals()->opcode() == IrOpcode::kTypedStateValues");
                 // Checks that the state input is empty for all but kInterpretedFunction
                 // frames, where it should have size one.
-                let func_info = FrameStateInfo::function_info(state.frame_state_info());
-                let _cmp = cmp_eq_impl_usize_2(
-                    FrameStateFunctionInfo::parameter_count(func_info),
-                    StateValuesAccess::size(&StateValuesAccess::new(state.parameters())),
-                );
+                let func_info = state.frame_state_info().function_info();
+                let _cmp = func_info.parameter_count() as usize == StateValuesAccess::new(state.parameters()).size();
                 rt::check!(
                     _cmp,
                     v8_fatal,
                     c"func_info->parameter_count() == StateValuesAccess(state.parameters()).size()"
                 );
-                let _cmp = cmp_eq_impl_i32_usize(
-                    FrameStateFunctionInfo::local_count(func_info),
-                    StateValuesAccess::size(&StateValuesAccess::new(state.locals())),
+                check_eq_2!(
+                    func_info.local_count(),
+                    StateValuesAccess::new(state.locals()).size(),
+                    c"func_info->local_count() == StateValuesAccess(state.locals()).size()"
                 );
-                rt::check!(_cmp, v8_fatal, c"func_info->local_count() == StateValuesAccess(state.locals()).size()");
                 let accumulator = state.stack();
-                if matches!(FrameStateFunctionInfo::type_(func_info), FrameStateType::UnoptimizedFunction) {
+                if matches!(func_info.type_(), FrameStateType::UnoptimizedFunction) {
                     // The accumulator (input_at(2)) cannot be StateValues.
                     // It can be TypedStateValues (to signal the type) and it can have
                     // other Node types including that of the optimized_out HeapConstant.
-                    let _cmp = cmp_ne_impl_ir_opcode_value(Node::opcode(accumulator), IrOpcodeValue::StateValues);
+                    let _cmp = !matches!(accumulator.opcode(), IrOpcodeValue::StateValues);
                     rt::check!(_cmp, v8_fatal, c"accumulator->opcode() != IrOpcode::kStateValues");
-                    if matches!(Node::opcode(accumulator), IrOpcodeValue::TypedStateValues) {
-                        let _cmp =
-                            cmp_eq_impl_i32_usize(1, StateValuesAccess::size(&StateValuesAccess::new(accumulator)));
-                        rt::check!(_cmp, v8_fatal, c"1 == StateValuesAccess(accumulator).size()");
+                    if matches!(accumulator.opcode(), IrOpcodeValue::TypedStateValues) {
+                        check_eq_2!(
+                            1,
+                            StateValuesAccess::new(accumulator).size(),
+                            c"1 == StateValuesAccess(accumulator).size()"
+                        );
                     }
                 } else {
-                    check!(matches!(Node::opcode(accumulator), IrOpcodeValue::TypedStateValues) || matches!(Node::opcode(accumulator), IrOpcodeValue::StateValues), c"accumulator->opcode() == IrOpcode::kTypedStateValues || accumulator->opcode() == IrOpcode::kStateValues");
-                    let _cmp = cmp_eq_impl_i32_usize(0, StateValuesAccess::size(&StateValuesAccess::new(accumulator)));
-                    rt::check!(_cmp, v8_fatal, c"0 == StateValuesAccess(accumulator).size()");
+                    check!(matches!(accumulator.opcode(), IrOpcodeValue::TypedStateValues) || matches!(accumulator.opcode(), IrOpcodeValue::StateValues), c"accumulator->opcode() == IrOpcode::kTypedStateValues || accumulator->opcode() == IrOpcode::kStateValues");
+                    check_eq_2!(
+                        0,
+                        StateValuesAccess::new(accumulator).size(),
+                        c"0 == StateValuesAccess(accumulator).size()"
+                    );
                 }
             }
             IrOpcodeValue::ObjectId => {
-                Self::check_type_is(this, node, Type::object());
+                self.check_type_is(node, Type::object());
             }
             IrOpcodeValue::StateValues
             | IrOpcodeValue::TypedStateValues
@@ -913,10 +844,10 @@ impl VerifierVisitor {
                 // TODO(bmeurer): what are the constraints on these?
             }
             IrOpcodeValue::EnterMachineGraph => {
-                Self::check_type_is(this, node, Type::machine());
+                self.check_type_is(node, Type::machine());
             }
             IrOpcodeValue::ExitMachineGraph => {
-                Self::check_value_input_is(this, node, 0, Type::machine());
+                self.check_value_input_is(node, 0, Type::machine());
             }
             IrOpcodeValue::LoadTrustedPointer => {
                 // TODO(manoskouk): what are the constraints here?
@@ -929,10 +860,10 @@ impl VerifierVisitor {
             | IrOpcodeValue::JSGreaterThan
             | IrOpcodeValue::JSLessThanOrEqual
             | IrOpcodeValue::JSGreaterThanOrEqual => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::JSAdd => {
-                Self::check_type_is(this, node, Type::numeric_or_string());
+                self.check_type_is(node, Type::numeric_or_string());
             }
             IrOpcodeValue::JSBitwiseOr
             | IrOpcodeValue::JSBitwiseXor
@@ -949,170 +880,167 @@ impl VerifierVisitor {
             | IrOpcodeValue::JSDecrement
             | IrOpcodeValue::JSIncrement
             | IrOpcodeValue::JSNegate => {
-                Self::check_type_is(this, node, Type::numeric());
+                self.check_type_is(node, Type::numeric());
             }
             IrOpcodeValue::ToBoolean => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::JSToLength => {
-                Self::check_type_is(this, node, Type::range_f64(0.0, MAX_SAFE_INTEGER, (*this).zone));
+                self.check_type_is(node, Type::range_f64(0.0, MAX_SAFE_INTEGER, self.zone));
             }
             IrOpcodeValue::JSToName => {
-                Self::check_type_is(this, node, Type::name());
+                self.check_type_is(node, Type::name());
             }
             IrOpcodeValue::JSToNumber | IrOpcodeValue::JSToNumberConvertBigInt => {
-                Self::check_type_is(this, node, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::JSToBigInt | IrOpcodeValue::JSToBigIntConvertNumber => {
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::JSToNumeric => {
-                Self::check_type_is(this, node, Type::numeric());
+                self.check_type_is(node, Type::numeric());
             }
             IrOpcodeValue::JSToString => {
-                Self::check_type_is(this, node, Type::string());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::JSToObject => {
-                Self::check_type_is(this, node, Type::receiver());
+                self.check_type_is(node, Type::receiver());
             }
             IrOpcodeValue::JSParseInt => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::JSRegExpTest => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::string());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::string());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::JSCreate => {
-                Self::check_type_is(this, node, Type::object());
+                self.check_type_is(node, Type::object());
             }
             IrOpcodeValue::JSCreateArguments => {
-                Self::check_type_is(this, node, Type::array_or_other_object());
+                self.check_type_is(node, Type::array_or_other_object());
             }
             IrOpcodeValue::JSCreateArray => {
-                Self::check_type_is(this, node, Type::array());
+                self.check_type_is(node, Type::array());
             }
             IrOpcodeValue::JSCreateArrayIterator => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateAsyncFunctionObject => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateCollectionIterator => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateBoundFunction => {
-                Self::check_type_is(this, node, Type::bound_function());
+                self.check_type_is(node, Type::bound_function());
             }
             IrOpcodeValue::JSCreateClosure => {
-                Self::check_type_is(this, node, Type::function());
+                self.check_type_is(node, Type::function());
             }
             IrOpcodeValue::JSCreateIterResultObject => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateStringIterator => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateKeyValueArray => {
-                Self::check_type_is(this, node, Type::array());
+                self.check_type_is(node, Type::array());
             }
             IrOpcodeValue::JSCreateObject => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateStringWrapper => {
-                Self::check_type_is(this, node, Type::string_wrapper());
+                self.check_type_is(node, Type::string_wrapper());
             }
             IrOpcodeValue::JSCreatePromise => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSCreateTypedArray => {
-                Self::check_type_is(this, node, Type::typed_array());
+                self.check_type_is(node, Type::typed_array());
             }
             IrOpcodeValue::JSCreateLiteralArray => {
-                Self::check_type_is(this, node, Type::array());
+                self.check_type_is(node, Type::array());
             }
             IrOpcodeValue::JSCreateEmptyLiteralArray => {
-                Self::check_type_is(this, node, Type::array());
+                self.check_type_is(node, Type::array());
             }
             IrOpcodeValue::JSCreateArrayFromIterable => {
-                Self::check_type_is(this, node, Type::array());
+                self.check_type_is(node, Type::array());
             }
             IrOpcodeValue::JSCreateLiteralObject
             | IrOpcodeValue::JSCreateEmptyLiteralObject
             | IrOpcodeValue::JSCloneObject
             | IrOpcodeValue::JSCreateLiteralRegExp => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSSetPrototypeProperties => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSGetTemplateObject => {
-                Self::check_type_is(this, node, Type::array());
+                self.check_type_is(node, Type::array());
             }
             IrOpcodeValue::JSLoadProperty => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
                 check!(
-                    (*PropertyAccess::feedback(property_access_of(Node::op(node)))).is_valid(),
+                    property_access_of(node.op()).feedback().is_valid(),
                     c"PropertyAccessOf(node->op()).feedback().IsValid()"
                 );
             }
             IrOpcodeValue::JSLoadNamed => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSLoadNamedFromSuper => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSLoadGlobal => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
                 check!(
-                    (*LoadGlobalParameters::feedback(load_global_parameters_of(Node::op(node)))).is_valid(),
+                    load_global_parameters_of(node.op()).feedback().is_valid(),
                     c"LoadGlobalParametersOf(node->op()).feedback().IsValid()"
                 );
             }
             IrOpcodeValue::JSSetKeyedProperty => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
                 check!(
-                    (*PropertyAccess::feedback(property_access_of(Node::op(node)))).is_valid(),
+                    property_access_of(node.op()).feedback().is_valid(),
                     c"PropertyAccessOf(node->op()).feedback().IsValid()"
                 );
             }
             IrOpcodeValue::JSDefineKeyedOwnProperty => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
                 check!(
-                    (*PropertyAccess::feedback(property_access_of(Node::op(node)))).is_valid(),
+                    property_access_of(node.op()).feedback().is_valid(),
                     c"PropertyAccessOf(node->op()).feedback().IsValid()"
                 );
             }
             IrOpcodeValue::JSSetNamedProperty => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSStoreGlobal => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
                 check!(
-                    (*StoreGlobalParameters::feedback(store_global_parameters_of(Node::op(node)))).is_valid(),
+                    store_global_parameters_of(node.op()).feedback().is_valid(),
                     c"StoreGlobalParametersOf(node->op()).feedback().IsValid()"
                 );
             }
             IrOpcodeValue::JSDefineNamedOwnProperty => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
                 check!(
-                    (*DefineNamedOwnPropertyParameters::feedback(define_named_own_property_parameters_of(Node::op(
-                        node
-                    ))))
-                    .is_valid(),
+                    define_named_own_property_parameters_of(node.op()).feedback().is_valid(),
                     c"DefineNamedOwnPropertyParametersOf(node->op()).feedback().IsValid()"
                 );
             }
             IrOpcodeValue::JSGetIterator => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::any());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral | IrOpcodeValue::JSStoreInArrayLiteral => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
                 check!(
-                    (*FeedbackParameter::feedback(feedback_parameter_of(Node::op(node)))).is_valid(),
+                    feedback_parameter_of(node.op()).feedback().is_valid(),
                     c"FeedbackParameterOf(node->op()).feedback().IsValid()"
                 );
             }
@@ -1121,173 +1049,173 @@ impl VerifierVisitor {
             | IrOpcodeValue::JSHasInPrototypeChain
             | IrOpcodeValue::JSInstanceOf
             | IrOpcodeValue::JSOrdinaryHasInstance => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::TypeOf => {
-                Self::check_type_is(this, node, Type::internalized_string());
+                self.check_type_is(node, Type::internalized_string());
             }
             IrOpcodeValue::JSGetSuperConstructor => {
                 // We don't check the input for Type::Function because this_function can
                 // be context-allocated.
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::non_internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::non_internal());
             }
             IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
             }
             IrOpcodeValue::JSHasContextExtension => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::JSLoadContextNoCell | IrOpcodeValue::JSLoadContext => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSStoreContextNoCell | IrOpcodeValue::JSStoreContext => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSCreateFunctionContext
             | IrOpcodeValue::JSCreateCatchContext
             | IrOpcodeValue::JSCreateWithContext
             | IrOpcodeValue::JSCreateBlockContext => {
-                Self::check_type_is(this, node, Type::other_internal());
+                self.check_type_is(node, Type::other_internal());
             }
             IrOpcodeValue::JSConstructForwardVarargs
             | IrOpcodeValue::JSConstructForwardAllArgs
             | IrOpcodeValue::JSConstruct
             | IrOpcodeValue::JSConstructWithArrayLike
             | IrOpcodeValue::JSConstructWithSpread => {
-                Self::check_type_is(this, node, Type::receiver());
+                self.check_type_is(node, Type::receiver());
             }
             IrOpcodeValue::JSCallForwardVarargs
             | IrOpcodeValue::JSCall
             | IrOpcodeValue::JSCallWithArrayLike
             | IrOpcodeValue::JSCallWithSpread
             | IrOpcodeValue::JSCallRuntime => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSDetachContextCell => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSForInEnumerate => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::other_internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::other_internal());
             }
             IrOpcodeValue::JSForInPrepare => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSForInNext => {
-                Self::check_type_is(this, node, Type::union_(Type::name(), Type::undefined(), (*this).zone));
+                self.check_type_is(node, Type::union_(Type::name(), Type::undefined(), self.zone));
             }
             IrOpcodeValue::JSForOfNext => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSLoadMessage | IrOpcodeValue::JSStoreMessage => {}
             IrOpcodeValue::JSLoadModule => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSStoreModule => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSGetImportMeta => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSGeneratorStore => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSCreateGeneratorObject => {
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSGeneratorRestoreContinuation => {
-                Self::check_type_is(this, node, Type::signed_small());
+                self.check_type_is(node, Type::signed_small());
             }
             IrOpcodeValue::JSGeneratorRestoreContextNoCell => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSGeneratorRestoreRegister => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos => {
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::JSStackCheck | IrOpcodeValue::JSDebugger => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::JSAsyncFunctionAwait => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSAsyncFunctionEnter => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSAsyncFunctionReject => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSAsyncFunctionResolve => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::other_object());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::other_object());
             }
             IrOpcodeValue::JSFulfillPromise => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::undefined());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::undefined());
             }
             IrOpcodeValue::JSPerformPromiseThen => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_value_input_is(this, node, 2, Type::any());
-                Self::check_value_input_is(this, node, 3, Type::any());
-                Self::check_type_is(this, node, Type::receiver());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_value_input_is(node, 2, Type::any());
+                self.check_value_input_is(node, 3, Type::any());
+                self.check_type_is(node, Type::receiver());
             }
             IrOpcodeValue::JSPromiseResolve => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::receiver());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::receiver());
             }
             IrOpcodeValue::JSRejectPromise => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_value_input_is(this, node, 2, Type::any());
-                Self::check_type_is(this, node, Type::undefined());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_value_input_is(node, 2, Type::any());
+                self.check_type_is(node, Type::undefined());
             }
             IrOpcodeValue::JSResolvePromise => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::undefined());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::undefined());
             }
             IrOpcodeValue::JSObjectIsArray => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::Comment
             | IrOpcodeValue::AbortCSADcheck
             | IrOpcodeValue::DebugBreak
             | IrOpcodeValue::Retain
             | IrOpcodeValue::RuntimeAbort => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             // Simplified operators
             // -------------------------------
             IrOpcodeValue::BooleanNot => {
-                Self::check_value_input_is(this, node, 0, Type::boolean());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberEqual => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_value_input_is(this, node, 1, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_value_input_is(node, 1, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberLessThan | IrOpcodeValue::NumberLessThanOrEqual => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_value_input_is(this, node, 1, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_value_input_is(node, 1, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd
             | IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract
@@ -1299,12 +1227,12 @@ impl VerifierVisitor {
             | IrOpcodeValue::SpeculativeNumberPow
             | IrOpcodeValue::SpeculativeNumberDivide
             | IrOpcodeValue::SpeculativeNumberModulus => {
-                Self::check_type_is(this, node, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::SpeculativeNumberEqual
             | IrOpcodeValue::SpeculativeNumberLessThan
             | IrOpcodeValue::SpeculativeNumberLessThanOrEqual => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::SpeculativeBigIntAdd
             | IrOpcodeValue::SpeculativeBigIntSubtract
@@ -1316,19 +1244,19 @@ impl VerifierVisitor {
             | IrOpcodeValue::SpeculativeBigIntBitwiseXor
             | IrOpcodeValue::SpeculativeBigIntShiftLeft
             | IrOpcodeValue::SpeculativeBigIntShiftRight => {
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::SpeculativeBigIntEqual
             | IrOpcodeValue::SpeculativeBigIntLessThan
             | IrOpcodeValue::SpeculativeBigIntLessThanOrEqual => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::SpeculativeBigIntNegate => {
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::SpeculativeBigIntAsIntN | IrOpcodeValue::SpeculativeBigIntAsUintN => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::BigIntAdd
             | IrOpcodeValue::BigIntSubtract
@@ -1340,78 +1268,78 @@ impl VerifierVisitor {
             | IrOpcodeValue::BigIntBitwiseXor
             | IrOpcodeValue::BigIntShiftLeft
             | IrOpcodeValue::BigIntShiftRight => {
-                Self::check_value_input_is(this, node, 0, Type::bigint());
-                Self::check_value_input_is(this, node, 1, Type::bigint());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::bigint());
+                self.check_value_input_is(node, 1, Type::bigint());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::BigIntEqual | IrOpcodeValue::BigIntLessThan | IrOpcodeValue::BigIntLessThanOrEqual => {
-                Self::check_value_input_is(this, node, 0, Type::bigint());
-                Self::check_value_input_is(this, node, 1, Type::bigint());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::bigint());
+                self.check_value_input_is(node, 1, Type::bigint());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::BigIntNegate => {
-                Self::check_value_input_is(this, node, 0, Type::bigint());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::bigint());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::SpeculativeToBigInt => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::NumberAdd
             | IrOpcodeValue::NumberSubtract
             | IrOpcodeValue::NumberMultiply
             | IrOpcodeValue::NumberDivide => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_value_input_is(this, node, 1, Type::number());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_value_input_is(node, 1, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::NumberModulus => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_value_input_is(this, node, 1, Type::number());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_value_input_is(node, 1, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::NumberBitwiseOr | IrOpcodeValue::NumberBitwiseXor | IrOpcodeValue::NumberBitwiseAnd => {
-                Self::check_value_input_is(this, node, 0, Type::signed32());
-                Self::check_value_input_is(this, node, 1, Type::signed32());
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_value_input_is(node, 0, Type::signed32());
+                self.check_value_input_is(node, 1, Type::signed32());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::SpeculativeNumberBitwiseOr
             | IrOpcodeValue::SpeculativeNumberBitwiseXor
             | IrOpcodeValue::SpeculativeNumberBitwiseAnd => {
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::NumberShiftLeft | IrOpcodeValue::NumberShiftRight => {
-                Self::check_value_input_is(this, node, 0, Type::signed32());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_value_input_is(node, 0, Type::signed32());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::SpeculativeNumberShiftLeft | IrOpcodeValue::SpeculativeNumberShiftRight => {
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::NumberShiftRightLogical => {
-                Self::check_value_input_is(this, node, 0, Type::unsigned32());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::unsigned32());
+                self.check_value_input_is(node, 0, Type::unsigned32());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::unsigned32());
             }
             IrOpcodeValue::SpeculativeNumberShiftRightLogical => {
-                Self::check_type_is(this, node, Type::unsigned32());
+                self.check_type_is(node, Type::unsigned32());
             }
             IrOpcodeValue::NumberImul => {
-                Self::check_value_input_is(this, node, 0, Type::unsigned32());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_value_input_is(node, 0, Type::unsigned32());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::NumberClz32 => {
-                Self::check_value_input_is(this, node, 0, Type::unsigned32());
-                Self::check_type_is(this, node, Type::unsigned32());
+                self.check_value_input_is(node, 0, Type::unsigned32());
+                self.check_type_is(node, Type::unsigned32());
             }
             IrOpcodeValue::NumberAtan2
             | IrOpcodeValue::NumberMax
             | IrOpcodeValue::NumberMin
             | IrOpcodeValue::NumberPow => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_value_input_is(this, node, 1, Type::number());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_value_input_is(node, 1, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::NumberAbs
             | IrOpcodeValue::NumberCeil
@@ -1440,140 +1368,140 @@ impl VerifierVisitor {
             | IrOpcodeValue::NumberTan
             | IrOpcodeValue::NumberTanh
             | IrOpcodeValue::NumberTrunc => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::NumberToBoolean => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberToInt32 => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::NumberToString => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::NumberToUint32 | IrOpcodeValue::NumberToUint8Clamped => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::unsigned32());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::unsigned32());
             }
             IrOpcodeValue::Integral32OrMinusZeroToBigInt => {
-                Self::check_value_input_is(this, node, 0, Type::integral32_or_minus_zero());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::integral32_or_minus_zero());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::Unsigned32Divide => {
-                Self::check_value_input_is(this, node, 0, Type::unsigned32());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::unsigned32());
+                self.check_value_input_is(node, 0, Type::unsigned32());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::unsigned32());
             }
             IrOpcodeValue::SpeculativeToNumber => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::PlainPrimitiveToNumber => {
-                Self::check_value_input_is(this, node, 0, Type::plain_primitive());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::plain_primitive());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::PlainPrimitiveToWord32 => {
-                Self::check_value_input_is(this, node, 0, Type::plain_primitive());
-                Self::check_type_is(this, node, Type::integral32());
+                self.check_value_input_is(node, 0, Type::plain_primitive());
+                self.check_type_is(node, Type::integral32());
             }
             IrOpcodeValue::PlainPrimitiveToFloat64 => {
-                Self::check_value_input_is(this, node, 0, Type::plain_primitive());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::plain_primitive());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::StringConcat => {
-                Self::check_value_input_is(this, node, 0, (*TypeCache::get()).string_length_type);
-                Self::check_value_input_is(this, node, 1, Type::string());
-                Self::check_value_input_is(this, node, 2, Type::string());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, TypeCache::get().string_length_type);
+                self.check_value_input_is(node, 1, Type::string());
+                self.check_value_input_is(node, 2, Type::string());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::StringEqual | IrOpcodeValue::StringLessThan | IrOpcodeValue::StringLessThanOrEqual => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_value_input_is(this, node, 1, Type::string());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_value_input_is(node, 1, Type::string());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::StringOrOddballStrictEqual => {
-                Self::check_value_input_is(this, node, 0, Type::string_or_oddball());
-                Self::check_value_input_is(this, node, 1, Type::string_or_oddball());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::string_or_oddball());
+                self.check_value_input_is(node, 1, Type::string_or_oddball());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::StringToNumber => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::StringCharCodeAt => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::unsigned_small());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::unsigned_small());
             }
             IrOpcodeValue::StringCodePointAt => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::unsigned_small());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::unsigned_small());
             }
             IrOpcodeValue::StringFromSingleCharCode => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::StringFromSingleCodePoint => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::StringFromCodePointAt => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_value_input_is(this, node, 1, Type::unsigned32());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_value_input_is(node, 1, Type::unsigned32());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::StringIndexOf => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_value_input_is(this, node, 1, Type::string());
-                Self::check_value_input_is(this, node, 2, Type::signed_small());
-                Self::check_type_is(this, node, Type::signed_small());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_value_input_is(node, 1, Type::string());
+                self.check_value_input_is(node, 2, Type::signed_small());
+                self.check_type_is(node, Type::signed_small());
             }
             IrOpcodeValue::StringLength => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_type_is(this, node, (*TypeCache::get()).string_length_type);
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_type_is(node, TypeCache::get().string_length_type);
             }
             IrOpcodeValue::StringWrapperLength => {
-                Self::check_value_input_is(this, node, 0, Type::string_wrapper());
-                Self::check_type_is(this, node, (*TypeCache::get()).string_length_type);
+                self.check_value_input_is(node, 0, Type::string_wrapper());
+                self.check_type_is(node, TypeCache::get().string_length_type);
             }
             IrOpcodeValue::TypedArrayLength => {
-                Self::check_value_input_is(this, node, 0, Type::typed_array());
-                Self::check_type_is(this, node, (*TypeCache::get()).js_typed_array_length_type);
+                self.check_value_input_is(node, 0, Type::typed_array());
+                self.check_type_is(node, TypeCache::get().js_typed_array_length_type);
             }
             IrOpcodeValue::StringToLowerCaseIntl | IrOpcodeValue::StringToUpperCaseIntl => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::StringLocaleCompareIntl => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_value_input_is(this, node, 2, Type::any());
-                Self::check_value_input_is(this, node, 3, Type::any());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_value_input_is(node, 2, Type::any());
+                self.check_value_input_is(node, 3, Type::any());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::StringSubstring => {
-                Self::check_value_input_is(this, node, 0, Type::string());
-                Self::check_value_input_is(this, node, 1, Type::signed_small());
-                Self::check_value_input_is(this, node, 2, Type::signed_small());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::string());
+                self.check_value_input_is(node, 1, Type::signed_small());
+                self.check_value_input_is(node, 2, Type::signed_small());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::ReferenceEqual => {
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::SameValue | IrOpcodeValue::SameValueNumbersOnly => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberSameValue => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_value_input_is(this, node, 1, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_value_input_is(node, 1, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::ObjectIsArrayBufferView
             | IrOpcodeValue::ObjectIsBigInt
@@ -1589,107 +1517,97 @@ impl VerifierVisitor {
             | IrOpcodeValue::ObjectIsString
             | IrOpcodeValue::ObjectIsSymbol
             | IrOpcodeValue::ObjectIsUndetectable => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberIsFloat64Hole => {
-                Self::check_value_input_is(this, node, 0, Type::number_or_undefined_or_hole());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number_or_undefined_or_hole());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberIsFinite | IrOpcodeValue::NumberIsMinusZero | IrOpcodeValue::NumberIsNaN => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::ObjectIsFiniteNumber => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberIsInteger => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::ObjectIsSafeInteger => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::NumberIsSafeInteger => {
-                Self::check_value_input_is(this, node, 0, Type::number());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::number());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::ObjectIsInteger => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::FindOrderedHashMapEntry => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::signed_small());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::signed_small());
             }
             IrOpcodeValue::FindOrderedHashMapEntryForInt32Key => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::signed32());
-                Self::check_type_is(this, node, Type::signed_small());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::signed32());
+                self.check_type_is(node, Type::signed_small());
             }
             IrOpcodeValue::FindOrderedHashSetEntry => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::signed_small());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::signed_small());
             }
             IrOpcodeValue::WeakCollectionGet => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_type_is(this, node, Type::any());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::ArgumentsLength | IrOpcodeValue::RestLength => {
-                Self::check_type_is(this, node, (*TypeCache::get()).arguments_length_type);
+                self.check_type_is(node, TypeCache::get().arguments_length_type);
             }
             IrOpcodeValue::NewDoubleElements | IrOpcodeValue::NewSmiOrObjectElements => {
-                Self::check_value_input_is(
-                    this,
-                    node,
-                    0,
-                    Type::range_f64(0.0, FixedArray::MAX_LENGTH as f64, (*this).zone),
-                );
-                Self::check_type_is(this, node, Type::other_internal());
+                self.check_value_input_is(node, 0, Type::range_f64(0.0, FixedArray::MAX_LENGTH as f64, self.zone));
+                self.check_type_is(node, Type::other_internal());
             }
             IrOpcodeValue::NewArgumentsElements => {
-                Self::check_value_input_is(
-                    this,
-                    node,
-                    0,
-                    Type::range_f64(0.0, FixedArray::MAX_LENGTH as f64, (*this).zone),
-                );
-                Self::check_type_is(this, node, Type::other_internal());
+                self.check_value_input_is(node, 0, Type::range_f64(0.0, FixedArray::MAX_LENGTH as f64, self.zone));
+                self.check_type_is(node, Type::other_internal());
             }
             IrOpcodeValue::NewConsString => {
-                Self::check_value_input_is(this, node, 0, (*TypeCache::get()).string_length_type);
-                Self::check_value_input_is(this, node, 1, Type::string());
-                Self::check_value_input_is(this, node, 2, Type::string());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, TypeCache::get().string_length_type);
+                self.check_value_input_is(node, 1, Type::string());
+                self.check_value_input_is(node, 2, Type::string());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::Allocate => {
-                Self::check_value_input_is(this, node, 0, Type::plain_number());
+                self.check_value_input_is(node, 0, Type::plain_number());
             }
             IrOpcodeValue::AllocateRaw => {
                 // check_value_input_is(node, 0, Type::plain_number());
             }
             IrOpcodeValue::EnsureWritableFastElements => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::internal());
-                Self::check_type_is(this, node, Type::internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::internal());
+                self.check_type_is(node, Type::internal());
             }
             IrOpcodeValue::MaybeGrowFastElements => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::internal());
-                Self::check_value_input_is(this, node, 2, Type::unsigned31());
-                Self::check_value_input_is(this, node, 3, Type::unsigned31());
-                Self::check_type_is(this, node, Type::internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::internal());
+                self.check_value_input_is(node, 2, Type::unsigned31());
+                self.check_value_input_is(node, 3, Type::unsigned31());
+                self.check_type_is(node, Type::internal());
             }
             IrOpcodeValue::TransitionElementsKind => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::TransitionElementsKindOrCheckMap => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::ChangeTaggedSignedToInt32 => {
                 // Signed32 /\ Tagged -> Signed32 /\ UntaggedInt32
@@ -1812,95 +1730,95 @@ impl VerifierVisitor {
                 // check_type_is(node, to));
             }
             IrOpcodeValue::TruncateBigIntToWord64 => {
-                Self::check_value_input_is(this, node, 0, Type::bigint());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::bigint());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::ChangeInt64ToBigInt => {
-                Self::check_value_input_is(this, node, 0, Type::signed_bigint64());
-                Self::check_type_is(this, node, Type::signed_bigint64());
+                self.check_value_input_is(node, 0, Type::signed_bigint64());
+                self.check_type_is(node, Type::signed_bigint64());
             }
             IrOpcodeValue::ChangeUint64ToBigInt => {
-                Self::check_value_input_is(this, node, 0, Type::unsigned_bigint64());
-                Self::check_type_is(this, node, Type::unsigned_bigint64());
+                self.check_value_input_is(node, 0, Type::unsigned_bigint64());
+                self.check_type_is(node, Type::unsigned_bigint64());
             }
             IrOpcodeValue::TruncateTaggedToBit | IrOpcodeValue::TruncateTaggedPointerToBit => {}
             IrOpcodeValue::CheckBounds => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, (*TypeCache::get()).positive_safe_integer);
-                Self::check_type_is(this, node, (*TypeCache::get()).positive_safe_integer);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, TypeCache::get().positive_safe_integer);
+                self.check_type_is(node, TypeCache::get().positive_safe_integer);
             }
             IrOpcodeValue::CheckClosure => {
                 // Any -> Function
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::function());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::function());
             }
             IrOpcodeValue::CheckHeapObject => {
-                Self::check_value_input_is(this, node, 0, Type::any());
+                self.check_value_input_is(node, 0, Type::any());
             }
             IrOpcodeValue::CheckIf => {
-                Self::check_value_input_is(this, node, 0, Type::boolean());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::boolean());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::CheckInternalizedString => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::internalized_string());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::internalized_string());
             }
             IrOpcodeValue::CheckMaps => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::CheckHomomorphic => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::CompareMaps => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::boolean());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::boolean());
             }
             IrOpcodeValue::CheckNumber => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::CheckNumberOrUndefined => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::number_or_undefined());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::number_or_undefined());
             }
             IrOpcodeValue::CheckNumberFitsInt32 => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::signed32());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::signed32());
             }
             IrOpcodeValue::CheckReceiver => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::receiver());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::receiver());
             }
             IrOpcodeValue::CheckReceiverOrNullOrUndefined => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::receiver_or_null_or_undefined());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::receiver_or_null_or_undefined());
             }
             IrOpcodeValue::CheckSmi => {
-                Self::check_value_input_is(this, node, 0, Type::any());
+                self.check_value_input_is(node, 0, Type::any());
             }
             IrOpcodeValue::CheckString => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::string());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::string());
             }
             IrOpcodeValue::CheckStringOrStringWrapper => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::string_or_string_wrapper());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::string_or_string_wrapper());
             }
             IrOpcodeValue::CheckStringOrOddball => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::string_or_oddball());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::string_or_oddball());
             }
             IrOpcodeValue::CheckSymbol => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::symbol());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::symbol());
             }
             IrOpcodeValue::ConvertReceiver => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_value_input_is(this, node, 2, Type::any());
-                Self::check_type_is(this, node, Type::receiver());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_value_input_is(node, 2, Type::any());
+                self.check_type_is(node, Type::receiver());
             }
             IrOpcodeValue::CheckedInt32Add
             | IrOpcodeValue::CheckedInt32Sub
@@ -1947,50 +1865,50 @@ impl VerifierVisitor {
             | IrOpcodeValue::VerifyType
             | IrOpcodeValue::CheckTurboshaftTypeOf => {}
             IrOpcodeValue::DoubleArrayMin | IrOpcodeValue::DoubleArrayMax => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::number());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::CheckFloat64Hole => {
-                Self::check_value_input_is(this, node, 0, Type::number_or_undefined_or_hole());
-                Self::check_type_is(this, node, Type::number_or_undefined());
+                self.check_value_input_is(node, 0, Type::number_or_undefined_or_hole());
+                self.check_type_is(node, Type::number_or_undefined());
             }
             IrOpcodeValue::ChangeFloat64HoleToTagged => {
-                Self::check_value_input_is(this, node, 0, Type::number_or_hole());
-                Self::check_type_is(this, node, Type::number_or_undefined());
+                self.check_value_input_is(node, 0, Type::number_or_hole());
+                self.check_type_is(node, Type::number_or_undefined());
             }
             IrOpcodeValue::ChangeFloat64OrUndefinedOrHoleToTagged => {
-                Self::check_value_input_is(this, node, 0, Type::number_or_undefined_or_hole());
-                Self::check_type_is(this, node, Type::number_or_undefined_or_hole());
+                self.check_value_input_is(node, 0, Type::number_or_undefined_or_hole());
+                self.check_type_is(node, Type::number_or_undefined_or_hole());
             }
             IrOpcodeValue::CheckNotTaggedHole => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::non_internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::non_internal());
             }
             IrOpcodeValue::ConvertTaggedHoleToUndefined => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::non_internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::non_internal());
             }
             IrOpcodeValue::CheckEqualsInternalizedString => {
-                Self::check_value_input_is(this, node, 0, Type::internalized_string());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::internalized_string());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::CheckEqualsSymbol => {
-                Self::check_value_input_is(this, node, 0, Type::symbol());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::symbol());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::LoadFieldByIndex => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::signed_small());
-                Self::check_type_is(this, node, Type::non_internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::signed_small());
+                self.check_type_is(node, Type::non_internal());
             }
             IrOpcodeValue::LoadDictionaryField => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_value_input_is(this, node, 1, Type::any());
-                Self::check_value_input_is(this, node, 2, Type::any());
-                Self::check_value_input_is(this, node, 3, Type::any());
-                Self::check_type_is(this, node, Type::non_internal());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_value_input_is(node, 1, Type::any());
+                self.check_value_input_is(node, 2, Type::any());
+                self.check_value_input_is(node, 3, Type::any());
+                self.check_type_is(node, Type::non_internal());
             }
             IrOpcodeValue::LoadField | IrOpcodeValue::LoadMessage => {
                 // Object -> fieldtype
@@ -2005,7 +1923,7 @@ impl VerifierVisitor {
                 // check_type_is(node, element_access_of(node->op()).type));
             }
             IrOpcodeValue::LoadFromObject | IrOpcodeValue::LoadImmutableFromObject => {
-                Self::check_value_input_is(this, node, 0, Type::receiver());
+                self.check_value_input_is(node, 0, Type::receiver());
             }
             IrOpcodeValue::LoadTypedElement => {}
             IrOpcodeValue::LoadDataViewElement => {}
@@ -2014,72 +1932,72 @@ impl VerifierVisitor {
                 // TODO(rossberg): activate once machine ops are typed.
                 // check_value_input_is(node, 0, Type::Object());
                 // check_value_input_is(node, 1, field_access_of(node->op()).type));
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::StoreElement => {
                 // (Object, elementtype) -> _|_
                 // TODO(rossberg): activate once machine ops are typed.
                 // check_value_input_is(node, 0, Type::Object());
                 // check_value_input_is(node, 1, element_access_of(node->op()).type));
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::StoreToObject | IrOpcodeValue::InitializeImmutableInObject => {
                 // TODO(gsps): Can we check some types here?
             }
             IrOpcodeValue::TransitionAndStoreElement => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::TransitionAndStoreNumberElement => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::TransitionAndStoreNonNumberElement => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::StoreSignedSmallElement => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::StoreTypedElement => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::StoreDataViewElement => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::NumberSilenceNaN => {
-                Self::check_value_input_is(this, node, 0, Type::number_or_undefined());
-                Self::check_type_is(this, node, Type::number_or_undefined());
+                self.check_value_input_is(node, 0, Type::number_or_undefined());
+                self.check_type_is(node, Type::number_or_undefined());
             }
             IrOpcodeValue::MapGuard => {
-                Self::check_not_typed(this, node);
+                self.check_not_typed(node);
             }
             IrOpcodeValue::TypeGuard => {
-                Self::check_type_is(this, node, type_guard_type_of(Node::op(node)));
+                self.check_type_is(node, type_guard_type_of(node.op()));
             }
             IrOpcodeValue::DateNow => {
                 check_eq!(0, value_count, c"0 == value_count");
-                Self::check_type_is(this, node, Type::number());
+                self.check_type_is(node, Type::number());
             }
             IrOpcodeValue::CheckBigInt => {
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_type_is(this, node, Type::bigint());
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_type_is(node, Type::bigint());
             }
             IrOpcodeValue::CheckedBigIntToBigInt64 => {
-                Self::check_value_input_is(this, node, 0, Type::bigint());
-                Self::check_type_is(this, node, Type::signed_bigint64());
+                self.check_value_input_is(node, 0, Type::bigint());
+                self.check_type_is(node, Type::signed_bigint64());
             }
             IrOpcodeValue::FastApiCall => {
                 check_ge!(value_count, 1, c"value_count >= 1");
-                Self::check_value_input_is(this, node, 0, Type::any()); // receiver
+                self.check_value_input_is(node, 0, Type::any()); // receiver
             }
             IrOpcodeValue::GetContinuationPreservedEmbedderData => {
                 check_eq!(value_count, 0, c"value_count == 0");
                 check_eq!(effect_count, 1, c"effect_count == 1");
-                Self::check_type_is(this, node, Type::any());
+                self.check_type_is(node, Type::any());
             }
             IrOpcodeValue::SetContinuationPreservedEmbedderData => {
                 check_eq!(value_count, 1, c"value_count == 1");
                 check_eq!(effect_count, 1, c"effect_count == 1");
-                Self::check_value_input_is(this, node, 0, Type::any());
-                Self::check_not_typed(this, node);
+                self.check_value_input_is(node, 0, Type::any());
+                self.check_not_typed(node);
             }
             IrOpcodeValue::SLVerifierHint => {
                 // sl_verifier_hint is internal to SimplifiedLowering and should never be
@@ -2088,8 +2006,8 @@ impl VerifierVisitor {
             }
             IrOpcodeValue::JSWasmCall => {
                 check_ge!(value_count, 3, c"value_count >= 3");
-                Self::check_type_is(this, node, Type::any());
-                Self::check_value_input_is(this, node, 0, Type::any()); // callee
+                self.check_type_is(node, Type::any());
+                self.check_value_input_is(node, 0, Type::any()); // callee
             }
             IrOpcodeValue::WasmTypeCheck
             | IrOpcodeValue::WasmTypeCheckAbstract
@@ -2641,46 +2559,42 @@ impl VerifierVisitor {
 
 impl Verifier {
     pub unsafe fn run(
-        graph: *mut TFGraph,
+        graph: Ptr<TFGraph>,
         typing: VerifierTyping,
         check_inputs: CheckInputs,
         code_type: VerifierCodeType,
     ) {
-        check_not_null!(TFGraph::start(graph), c"(graph->start()) != nullptr");
-        check_not_null!(TFGraph::end(graph), c"(graph->end()) != nullptr");
-        rt::object!(zone = Zone::construct(Zone::allocator(TFGraph::zone(graph)), c"Run".as_ptr()));
-        let mut visitor = VerifierVisitor::new(zone, typing, check_inputs, code_type);
+        check_not_null!(graph.start(), c"(graph->start()) != nullptr");
+        check_not_null!(graph.end(), c"(graph->end()) != nullptr");
+        rt::object!(zone = Zone::construct(graph.zone().allocator(), c"Run".p()));
+        let visitor = VerifierVisitor::new(zone, typing, check_inputs, code_type);
         rt::local!(all = AllNodes::construct(zone, graph, true));
-        for node in
-            rt::values(NodeVector::begin_mut(&raw mut (*all).reachable), NodeVector::end_mut(&raw mut (*all).reachable))
-        {
-            VerifierVisitor::check(&raw mut visitor, node, all);
+        for node in rt::values(all.reachable.begin_mut(), all.reachable.end_mut()) {
+            visitor.check(node, all);
         }
         // Check the uniqueness of projections.
-        for proj in
-            rt::values(NodeVector::begin_mut(&raw mut (*all).reachable), NodeVector::end_mut(&raw mut (*all).reachable))
-        {
-            if !matches!(Node::opcode(proj), IrOpcodeValue::Projection) {
+        for proj in rt::values(all.reachable.begin_mut(), all.reachable.end_mut()) {
+            if !matches!(proj.opcode(), IrOpcodeValue::Projection) {
                 continue;
             }
-            let node = Node::input_at(proj, 0);
-            let range = Node::uses(node);
-            let mut begin = range.begin();
+            let node = proj.input_at(0);
+            let range = node.uses();
+            let begin = range.begin();
             let end = range.end();
             while begin.ne(end) {
                 let other = begin.deref();
-                if AllNodes::is_live(all, other)
+                if all.is_live(other)
                     && other != proj
-                    && matches!(Node::opcode(other), IrOpcodeValue::Projection)
-                    && Node::input_at(other, 0) == node
-                    && projection_index_of(Node::op(other)) == projection_index_of(Node::op(proj))
+                    && matches!(other.opcode(), IrOpcodeValue::Projection)
+                    && other.input_at(0) == node
+                    && projection_index_of(other.op()) == projection_index_of(proj.op())
                 {
                     v8_fatal(
-                        c"Node #%d:%s has duplicate projections #%d and #%d".as_ptr(),
-                        rt::va!(Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(proj), Node::id(other)),
+                        c"Node #%d:%s has duplicate projections #%d and #%d".p(),
+                        rt::va!(node.id(), node.op().mnemonic(), proj.id(), other.id()),
                     );
                 }
-                UsesConstIterator::inc(&raw mut begin);
+                begin.inc();
             }
         }
     }
@@ -2689,69 +2603,62 @@ impl Verifier {
 // -----------------------------------------------------------------------------
 
 pub unsafe fn has_dominating_def(
-    schedule: *mut Schedule,
-    node: *mut Node,
-    container: *mut BasicBlock,
-    use_block: *mut BasicBlock,
+    schedule: Ptr<Schedule>,
+    node: Ptr<Node>,
+    container: Ptr<BasicBlock>,
+    use_block: Ptr<BasicBlock>,
     mut use_pos: i32,
 ) -> bool {
     let mut block = use_block;
     loop {
         while use_pos >= 0 {
-            if BasicBlock::node_at(block, use_pos as usize) == node {
+            if block.node_at(use_pos as usize) == node {
                 return true;
             }
             use_pos -= 1;
         }
-        block = BasicBlock::dominator(block);
+        block = block.dominator();
         if block.is_null() {
             break;
         }
-        use_pos = (BasicBlock::node_count(block) as i32).wrapping_sub(1);
-        if node == BasicBlock::control_input(block) {
+        use_pos = (block.node_count() as i32).wrapping_sub(1);
+        if node == block.control_input() {
             return true;
         }
     }
     false
 }
 
-pub unsafe fn dominates(schedule: *mut Schedule, dominator: *mut Node, dominatee: *mut Node) -> bool {
-    let dom = Schedule::block(schedule, dominator);
-    let mut sub = Schedule::block(schedule, dominatee);
+pub unsafe fn dominates(schedule: Ptr<Schedule>, dominator: Ptr<Node>, dominatee: Ptr<Node>) -> bool {
+    let dom = schedule.block(dominator);
+    let mut sub = schedule.block(dominatee);
     while !sub.is_null() {
         if sub == dom {
             return true;
         }
-        sub = BasicBlock::dominator(sub);
+        sub = sub.dominator();
     }
     false
 }
 
 pub unsafe fn check_inputs_dominate(
-    schedule: *mut Schedule,
-    block: *mut BasicBlock,
-    node: *mut Node,
+    schedule: Ptr<Schedule>,
+    block: Ptr<BasicBlock>,
+    node: Ptr<Node>,
     mut use_pos: i32,
 ) {
-    let mut j = Operator::value_input_count(Node::op(node)).wrapping_sub(1);
+    let mut j = node.op().value_input_count().wrapping_sub(1);
     while j >= 0 {
         let mut use_block = block;
-        if matches!(Node::opcode(node), IrOpcodeValue::Phi) {
-            use_block = BasicBlock::predecessor_at(use_block, j as usize);
-            use_pos = (BasicBlock::node_count(use_block) as i32).wrapping_sub(1);
+        if matches!(node.opcode(), IrOpcodeValue::Phi) {
+            use_block = use_block.predecessor_at(j as usize);
+            use_pos = (use_block.node_count() as i32).wrapping_sub(1);
         }
-        let input = Node::input_at(node, j);
-        if !has_dominating_def(schedule, Node::input_at(node, j), block, use_block, use_pos) {
+        let input = node.input_at(j);
+        if !has_dominating_def(schedule, node.input_at(j), block, use_block, use_pos) {
             v8_fatal(
-                c"Node #%d:%s in B%d is not dominated by input@%d #%d:%s".as_ptr(),
-                rt::va!(
-                    Node::id(node),
-                    Operator::mnemonic(Node::op(node)),
-                    BasicBlock::rpo_number(block),
-                    j,
-                    Node::id(input),
-                    Operator::mnemonic(Node::op(input))
-                ),
+                c"Node #%d:%s in B%d is not dominated by input@%d #%d:%s".p(),
+                rt::va!(node.id(), node.op().mnemonic(), block.rpo_number(), j, input.id(), input.op().mnemonic()),
             );
         }
         j -= 1;
@@ -2759,93 +2666,84 @@ pub unsafe fn check_inputs_dominate(
     // Ensure that nodes are dominated by their control inputs;
     // End is an exception, as unreachable blocks resulting from kMerge
     // are not in the RPO.
-    if Operator::control_input_count(Node::op(node)) == 1 && !matches!(Node::opcode(node), IrOpcodeValue::End) {
+    if node.op().control_input_count() == 1 && !matches!(node.opcode(), IrOpcodeValue::End) {
         let ctl = NodeProperties::get_control_input(node, 0);
         if !dominates(schedule, ctl, node) {
             v8_fatal(
-                c"Node #%d:%s in B%d is not dominated by control input #%d:%s".as_ptr(),
-                rt::va!(
-                    Node::id(node),
-                    Operator::mnemonic(Node::op(node)),
-                    BasicBlock::rpo_number(block),
-                    Node::id(ctl),
-                    Operator::mnemonic(Node::op(ctl))
-                ),
+                c"Node #%d:%s in B%d is not dominated by control input #%d:%s".p(),
+                rt::va!(node.id(), node.op().mnemonic(), block.rpo_number(), ctl.id(), ctl.op().mnemonic()),
             );
         }
     }
 }
 
 impl ScheduleVerifier {
-    pub unsafe fn run(schedule: *mut Schedule) {
-        let count = Schedule::basic_block_count(schedule);
-        rt::object!(tmp_zone = Zone::construct(Zone::allocator(Schedule::zone(schedule)), c"Run".as_ptr()));
+    pub unsafe fn run(schedule: Ptr<Schedule>) {
+        let count = schedule.basic_block_count();
+        rt::object!(tmp_zone = Zone::construct(schedule.zone().allocator(), c"Run".p()));
         let zone = tmp_zone;
-        let start = Schedule::start(schedule);
-        let rpo_order = Schedule::rpo_order_mut(schedule);
+        let start = schedule.start();
+        let rpo_order = schedule.rpo_order_mut();
         // Verify the RPO order contains only blocks from this schedule.
-        check_ge_2!(count, BasicBlockVector::size(rpo_order), c"count >= rpo_order->size()");
-        let mut b = BasicBlockVector::begin_mut(rpo_order);
-        while b != BasicBlockVector::end_mut(rpo_order) {
-            let _cmp = cmp_eq_impl_ptr_8(*b, Schedule::get_block_by_id(schedule, BasicBlock::id(*b)));
-            rt::check!(_cmp, v8_fatal, c"(*b) == schedule->GetBlockById((*b)->id())");
+        check_ge!(count, rpo_order.size(), c"count >= rpo_order->size()");
+        let mut b = rpo_order.begin_mut();
+        while b != rpo_order.end_mut() {
+            check_eq!(*b, schedule.get_block_by_id((*b).id()), c"(*b) == schedule->GetBlockById((*b)->id())");
             // All predecessors and successors should be in rpo and in this schedule.
-            let range = BasicBlock::predecessors_mut(*b);
-            for at_1 in rt::each(BasicBlockVector::begin_mut(range), BasicBlockVector::end_mut(range)) {
-                let predecessor = *at_1 as *const BasicBlock;
-                check_ge!(BasicBlock::rpo_number(predecessor), 0, c"predecessor->rpo_number() >= 0");
-                let _cmp =
-                    cmp_eq_impl_ptr_9(predecessor, Schedule::get_block_by_id(schedule, BasicBlock::id(predecessor)));
-                rt::check!(_cmp, v8_fatal, c"predecessor == schedule->GetBlockById(predecessor->id())");
+            let range = (*b).predecessors_mut();
+            for at_1 in rt::each(range.begin_mut(), range.end_mut()) {
+                let predecessor = *at_1;
+                check_ge!(predecessor.rpo_number(), 0, c"predecessor->rpo_number() >= 0");
+                check_eq!(
+                    predecessor,
+                    schedule.get_block_by_id(predecessor.id()),
+                    c"predecessor == schedule->GetBlockById(predecessor->id())"
+                );
             }
-            let range_2 = BasicBlock::successors_mut(*b);
-            for at_2 in rt::each(BasicBlockVector::begin_mut(range_2), BasicBlockVector::end_mut(range_2)) {
-                let successor = *at_2 as *const BasicBlock;
-                check_ge!(BasicBlock::rpo_number(successor), 0, c"successor->rpo_number() >= 0");
-                let _cmp = cmp_eq_impl_ptr_9(successor, Schedule::get_block_by_id(schedule, BasicBlock::id(successor)));
-                rt::check!(_cmp, v8_fatal, c"successor == schedule->GetBlockById(successor->id())");
+            let range_2 = (*b).successors_mut();
+            for at_2 in rt::each(range_2.begin_mut(), range_2.end_mut()) {
+                let successor = *at_2;
+                check_ge!(successor.rpo_number(), 0, c"successor->rpo_number() >= 0");
+                check_eq!(
+                    successor,
+                    schedule.get_block_by_id(successor.id()),
+                    c"successor == schedule->GetBlockById(successor->id())"
+                );
             }
             b = b.add(1);
         }
         // Verify RPO numbers of blocks.
         // Start should be first.
-        let _cmp = cmp_eq_impl_ptr_8(start, *BasicBlockVector::at_mut(rpo_order, 0));
+        let _cmp = start == *rpo_order.at_mut(0);
         rt::check!(_cmp, v8_fatal, c"start == rpo_order->at(0)");
-        for b in 0..BasicBlockVector::size(rpo_order) {
-            let block = *BasicBlockVector::at_mut(rpo_order, b);
-            check_eq!(b as i32, BasicBlock::rpo_number(block), c"static_cast<int>(b) == block->rpo_number()");
-            let dom = BasicBlock::dominator(block);
+        for b in 0..rpo_order.size() {
+            let block = *rpo_order.at_mut(b);
+            check_eq!(b as i32, block.rpo_number(), c"static_cast<int>(b) == block->rpo_number()");
+            let dom = block.dominator();
             if b == 0 {
                 // All blocks except start should have a dominator.
                 check_null!(dom, c"(dom) == nullptr");
             } else {
                 // Check that the immediate dominator appears somewhere before the block.
                 check_not_null!(dom, c"(dom) != nullptr");
-                check_lt!(
-                    BasicBlock::rpo_number(dom),
-                    BasicBlock::rpo_number(block),
-                    c"dom->rpo_number() < block->rpo_number()"
-                );
+                check_lt!(dom.rpo_number(), block.rpo_number(), c"dom->rpo_number() < block->rpo_number()");
             }
         }
         // Verify that all blocks reachable from start are in the RPO.
         rt::local!(marked = BitVector::construct_with_length(count as i32, zone));
         {
-            rt::scoped!(ZoneQueue<*mut BasicBlock>, queue = ZoneQueue::<*mut BasicBlock>::new(zone));
-            queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(&raw mut queue.base, &raw const start);
-            BitVector::add(marked, BasicBlock::id(start).to_int());
-            while !queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::empty(&raw const queue.base) {
-                let block = *queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::front(&raw mut queue.base);
-                queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::pop::<64>(&raw mut queue.base);
+            rt::scoped!(ZoneQueue<Ptr<BasicBlock>>, queue = ZoneQueue::<Ptr<BasicBlock>>::new(zone));
+            queue.push_copy(start.p());
+            (*marked).add(start.id().to_int());
+            while !queue.empty() {
+                let block = *queue.front();
+                queue.pop();
                 let mut s: usize = 0;
-                while s < BasicBlock::successor_count(block) {
-                    let succ = BasicBlock::successor_at(block, s);
-                    if !BitVector::contains(marked, BasicBlock::id(succ).to_int()) {
-                        BitVector::add(marked, BasicBlock::id(succ).to_int());
-                        queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(
-                            &raw mut queue.base,
-                            &raw const succ,
-                        );
+                while s < block.successor_count() {
+                    let succ = block.successor_at(s);
+                    if !marked.contains(succ.id().to_int()) {
+                        (*marked).add(succ.id().to_int());
+                        queue.push_copy(succ.p());
                     }
                     s += 1;
                 }
@@ -2853,130 +2751,114 @@ impl ScheduleVerifier {
         }
         // Verify marked blocks are in the RPO.
         for i in 0..count as i32 {
-            let block = Schedule::get_block_by_id(schedule, BasicBlockId::from_int(i));
-            if BitVector::contains(marked, i) {
-                check_ge!(BasicBlock::rpo_number(block), 0, c"block->rpo_number() >= 0");
-                let _cmp = cmp_eq_impl_ptr_8(
+            let block = schedule.get_block_by_id(BasicBlockId::from_int(i));
+            if marked.contains(i) {
+                check_ge!(block.rpo_number(), 0, c"block->rpo_number() >= 0");
+                check_eq!(
                     block,
-                    *BasicBlockVector::at_mut(rpo_order, BasicBlock::rpo_number(block) as usize),
+                    *rpo_order.at_mut(block.rpo_number() as usize),
+                    c"block == rpo_order->at(block->rpo_number())"
                 );
-                rt::check!(_cmp, v8_fatal, c"block == rpo_order->at(block->rpo_number())");
             }
         }
         // Verify RPO blocks are marked.
-        for b in 0..BasicBlockVector::size(rpo_order) {
+        for b in 0..rpo_order.size() {
             check!(
-                BitVector::contains(marked, BasicBlock::id(*BasicBlockVector::at_mut(rpo_order, b)).to_int()),
+                marked.contains((*rpo_order.at_mut(b)).id().to_int()),
                 c"marked.Contains(rpo_order->at(b)->id().ToInt())"
             );
         }
         {
             // Verify the dominance relation.
-            let mut dominators = ZoneVector::<*mut BitVector>::new(zone);
-            ZoneVector::resize_with_value(&raw mut dominators, count, &ptr::null_mut::<BitVector>());
+            let dominators = ZoneVector::<Ptr<BitVector>>::new(zone);
+            dominators.resize_with_value(count, Ptr::to(&mut Ptr::null()));
             // Compute a set of all the nodes that dominate a given node by using
             // a forward fixpoint. O(n^2).
-            rt::scoped!(ZoneQueue<*mut BasicBlock>, queue = ZoneQueue::<*mut BasicBlock>::new(zone));
-            queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(&raw mut queue.base, &raw const start);
-            *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(start).to_size()) =
-                Zone::make_bit_vector(zone, count as i32, zone);
-            while !queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::empty(&raw const queue.base) {
-                let block = *queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::front(&raw mut queue.base);
-                queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::pop::<64>(&raw mut queue.base);
-                let block_doms = *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(block).to_size());
-                let idom = BasicBlock::dominator(block);
-                if !idom.is_null() && !BitVector::contains(block_doms, BasicBlock::id(idom).to_int()) {
-                    v8_fatal(
-                        c"Block B%d is not dominated by B%d".as_ptr(),
-                        rt::va!(BasicBlock::rpo_number(block), BasicBlock::rpo_number(idom)),
-                    );
+            rt::scoped!(ZoneQueue<Ptr<BasicBlock>>, queue = ZoneQueue::<Ptr<BasicBlock>>::new(zone));
+            queue.push_copy(start.p());
+            *dominators.index_mut(start.id().to_size()).m() = zone.make_bit_vector(count as i32, zone);
+            while !queue.empty() {
+                let block = *queue.front();
+                queue.pop();
+                let block_doms = *dominators.index_mut(block.id().to_size());
+                let idom = block.dominator();
+                if !idom.is_null() && !block_doms.contains(idom.id().to_int()) {
+                    v8_fatal(c"Block B%d is not dominated by B%d".p(), rt::va!(block.rpo_number(), idom.rpo_number()));
                 }
                 let mut s: usize = 0;
-                while s < BasicBlock::successor_count(block) {
-                    let succ = BasicBlock::successor_at(block, s);
-                    let mut succ_doms = *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(succ).to_size());
+                while s < block.successor_count() {
+                    let succ = block.successor_at(s);
+                    let mut succ_doms = *dominators.index_mut(succ.id().to_size());
                     if succ_doms.is_null() {
                         // First time visiting the node. S.doms = B U B.doms
-                        succ_doms = Zone::make_bit_vector(zone, count as i32, zone);
-                        BitVector::copy_from(succ_doms, block_doms);
-                        BitVector::add(succ_doms, BasicBlock::id(block).to_int());
-                        *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(succ).to_size()) = succ_doms;
-                        queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(
-                            &raw mut queue.base,
-                            &raw const succ,
-                        );
+                        succ_doms = zone.make_bit_vector(count as i32, zone);
+                        succ_doms.copy_from(block_doms);
+                        (*succ_doms).add(block.id().to_int());
+                        *dominators.index_mut(succ.id().to_size()).m() = succ_doms;
+                        queue.push_copy(succ.p());
                     } else {
                         // Nth time visiting the successor. S.doms = S.doms ^ (B U B.doms)
-                        let had = BitVector::contains(succ_doms, BasicBlock::id(block).to_int());
+                        let had = succ_doms.contains(block.id().to_int());
                         if had {
-                            BitVector::remove(succ_doms, BasicBlock::id(block).to_int());
+                            succ_doms.remove(block.id().to_int());
                         }
-                        if BitVector::intersect_is_changed(succ_doms, block_doms) {
-                            queue::<*mut BasicBlock, ZoneDeque<*mut BasicBlock>>::push_copy(
-                                &raw mut queue.base,
-                                &raw const succ,
-                            );
+                        if succ_doms.intersect_is_changed(block_doms) {
+                            queue.push_copy(succ.p());
                         }
                         if had {
-                            BitVector::add(succ_doms, BasicBlock::id(block).to_int());
+                            (*succ_doms).add(block.id().to_int());
                         }
                     }
                     s += 1;
                 }
             }
             // Verify the immediateness of dominators.
-            let mut b = BasicBlockVector::begin_mut(rpo_order);
-            while b != BasicBlockVector::end_mut(rpo_order) {
+            let mut b = rpo_order.begin_mut();
+            while b != rpo_order.end_mut() {
                 'next: {
                     let block = *b;
-                    let idom = BasicBlock::dominator(block);
+                    let idom = block.dominator();
                     if idom.is_null() {
                         break 'next;
                     }
-                    let block_doms = *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(block).to_size());
-                    let mut begin = BitVector::begin(block_doms);
-                    let end = BitVector::end(block_doms);
-                    while !IteratorBase::eq(&raw const begin.base, &raw const end.base) {
-                        let id = IteratorBase::deref(&raw const begin.base);
-                        let dom = Schedule::get_block_by_id(schedule, BasicBlockId::from_int(id));
-                        if dom != idom
-                            && !BitVector::contains(
-                                *ZoneVector::index_mut(&raw mut dominators, BasicBlock::id(idom).to_size()),
-                                BasicBlock::id(dom).to_int(),
-                            )
-                        {
+                    let block_doms = *dominators.index_mut(block.id().to_size());
+                    let begin = block_doms.begin();
+                    let end = block_doms.end();
+                    while !begin.eq(end.base.p()) {
+                        let id = begin.deref();
+                        let dom = schedule.get_block_by_id(BasicBlockId::from_int(id));
+                        if dom != idom && !(*dominators.index_mut(idom.id().to_size())).contains(dom.id().to_int()) {
                             v8_fatal(
-                                c"Block B%d is not immediately dominated by B%d".as_ptr(),
-                                rt::va!(BasicBlock::rpo_number(block), BasicBlock::rpo_number(idom)),
+                                c"Block B%d is not immediately dominated by B%d".p(),
+                                rt::va!(block.rpo_number(), idom.rpo_number()),
                             );
                         }
-                        BitVectorIterator::inc(&raw mut begin);
+                        begin.inc();
                     }
                 }
                 b = b.add(1);
             }
         }
         // Verify phis are placed in the block of their control input.
-        let mut b = BasicBlockVector::begin_mut(rpo_order);
-        while b != BasicBlockVector::end_mut(rpo_order) {
-            let mut i = BasicBlock::begin_mut(*b) as *const *mut Node;
-            while i != BasicBlock::end_mut(*b) as *const *mut Node {
+        let mut b = rpo_order.begin_mut();
+        while b != rpo_order.end_mut() {
+            let mut i = (*b).begin_mut();
+            while i != (*b).end_mut() {
                 'next: {
                     let phi = *i;
-                    if !matches!(Node::opcode(phi), IrOpcodeValue::Phi) {
+                    if !matches!(phi.opcode(), IrOpcodeValue::Phi) {
                         break 'next;
                     }
                     // TODO(titzer): Nasty special case. Phis from RawMachineAssembler
                     // schedules don't have control inputs.
-                    if Node::input_count(phi) > Operator::value_input_count(Node::op(phi)) {
+                    if phi.input_count() > phi.op().value_input_count() {
                         let control = NodeProperties::get_control_input(phi, 0);
                         check!(
-                            matches!(Node::opcode(control), IrOpcodeValue::Merge)
-                                || matches!(Node::opcode(control), IrOpcodeValue::Loop),
+                            matches!(control.opcode(), IrOpcodeValue::Merge)
+                                || matches!(control.opcode(), IrOpcodeValue::Loop),
                             c"control->opcode() == IrOpcode::kMerge || control->opcode() == IrOpcode::kLoop"
                         );
-                        let _cmp = cmp_eq_impl_ptr_8(*b, Schedule::block(schedule, control));
-                        rt::check!(_cmp, v8_fatal, c"(*b) == schedule->block(control)");
+                        check_eq!(*b, schedule.block(control), c"(*b) == schedule->block(control)");
                     }
                 }
                 i = i.add(1);
@@ -2984,20 +2866,19 @@ impl ScheduleVerifier {
             b = b.add(1);
         }
         // Verify that all uses are dominated by their definitions.
-        let mut b = BasicBlockVector::begin_mut(rpo_order);
-        while b != BasicBlockVector::end_mut(rpo_order) {
+        let mut b = rpo_order.begin_mut();
+        while b != rpo_order.end_mut() {
             let block = *b;
             // Check inputs to control for this block.
-            let control = BasicBlock::control_input(block);
+            let control = block.control_input();
             if !control.is_null() {
-                let _cmp = cmp_eq_impl_ptr_8(block, Schedule::block(schedule, control));
-                rt::check!(_cmp, v8_fatal, c"block == schedule->block(control)");
-                check_inputs_dominate(schedule, block, control, (BasicBlock::node_count(block) as i32).wrapping_sub(1));
+                check_eq!(block, schedule.block(control), c"block == schedule->block(control)");
+                check_inputs_dominate(schedule, block, control, (block.node_count() as i32).wrapping_sub(1));
             }
             // Check inputs for all nodes in the block.
             let mut i: usize = 0;
-            while i < BasicBlock::node_count(block) {
-                let node = BasicBlock::node_at(block, i);
+            while i < block.node_count() {
+                let node = block.node_at(i);
                 check_inputs_dominate(schedule, block, node, (i as i32).wrapping_sub(1));
                 i += 1;
             }

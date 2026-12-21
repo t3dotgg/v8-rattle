@@ -16,14 +16,13 @@
 
 use std::marker::PhantomData;
 use crate::lib::functional::equal_to;
-use crate::lib::memory::{AllocatorU32, allocator, allocator_traits, default_delete, unique_ptr};
+use crate::lib::memory::{AllocatorU32, allocator_traits, default_delete, unique_ptr};
 use crate::lib::new::launder;
 use crate::lib::optional::OptionalVariable;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{tuple_0, tuple_1_2};
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::{PairRawHashSetIteratorBool_8, pair, piecewise_construct_t};
+use crate::lib::utility::{PairBasicBlock, PairRawHashSetIteratorBool_2, PairRawHashSetIteratorBool_7, pair};
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::hashing::hash;
 use crate::src::base::small_vector::SmallVector;
@@ -35,9 +34,9 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::MemoryAddre
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 use crate::src::compiler::turboshaft::snapshot_table::SnapshotTableKeyOpIndex;
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
+use crate::src::copies::base::small_vector::INLINE_SIZE_8;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::InsertSlot;
 use crate::src::execution::isolate::Isolate;
-use crate::src::heap::base_page;
 use crate::src::heap::base_page::HashBasePage;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
@@ -48,8 +47,7 @@ use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_ir::{
     DeoptFrame, InlinedAllocation, LoadTaggedField, NodeBase, Phi, ValueNode, VirtualObject,
 };
-use crate::src::maglev::maglev_regalloc::RegallocLoopInfo;
-use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
+use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 use crate::src::objects::objects::{KeyEqualSafe, ObjectHasher};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
@@ -57,13 +55,12 @@ use crate::src::objects::union::UnionCppGCManagedBase;
 use crate::src::profiler::heap_snapshot_generator::HeapEntry;
 use crate::src::wasm::turboshaft_graph_interface::BlockPhis;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicyBase;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, HashElement, HashElementNone, HashElementOpIndex, HashElementString_2, HashKey, HashKeyAbort,
-    HashKeyAllocateElementsArray, HashKeyAllocateOp, HashKeyAllocationBlock, HashKeyArgumentsElements,
-    HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled, HashKeyAssertRangeFloat64,
-    HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString, HashKeyBasePage,
-    HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare, HashKeyBigIntNegate,
+    EqualElement, HashElement, HashKey, HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp,
+    HashKeyAllocationBlock, HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
+    HashKeyAssertRangeFloat64, HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString,
+    HashKeyBasePage, HashKeyBasicBlock, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare, HashKeyBigIntNegate,
     HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
     HashKeyBranchIfFloat64IsUndefinedOrHole, HashKeyBranchIfFloat64ToBooleanTrue,
     HashKeyBranchIfHoleyFloat64ToBooleanTrue, HashKeyBranchIfInt32BitwiseAndNonZero, HashKeyBranchIfInt32Compare,
@@ -116,23 +113,22 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyGenericShiftRight, HashKeyGenericShiftRightLogical, HashKeyGenericStrictEqual, HashKeyGenericSubtract,
     HashKeyGetContinuationPreservedEmbedderData, HashKeyGetIterator, HashKeyGetKeyedGeneric,
     HashKeyGetSecondReturnedValue, HashKeyGetTemplateObject, HashKeyHandleNoHeapWritesInterrupt,
-    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHeapObjectHeader_2,
-    HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64IsUndefinedOrHole,
-    HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity, HashKeyInitialValue, HashKeyInlinedAllocation,
-    HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add, HashKeyInt32AddWithOverflow,
-    HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr, HashKeyInt32BitwiseXor, HashKeyInt32Compare,
-    HashKeyInt32Constant, HashKeyInt32CountLeadingZeros, HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow,
-    HashKeyInt32Divide, HashKeyInt32DivideWithOverflow, HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow,
-    HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply, HashKeyInt32MultiplyOverflownBits,
-    HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow, HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight,
-    HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract, HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean,
-    HashKeyInt32ToNumber, HashKeyInt32ToString, HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant,
-    HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate, HashKeyJSObject, HashKeyJump, HashKeyJumpLoop,
-    HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells, HashKeyLoadDataViewByteLength,
-    HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField, HashKeyLoadDoubleConstantTypedArrayElement,
-    HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement, HashKeyLoadEnumCacheLength,
-    HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64, HashKeyLoadGlobal,
-    HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
+    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHoleyFloat64Constant,
+    HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity,
+    HashKeyInitialValue, HashKeyInlinedAllocation, HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add,
+    HashKeyInt32AddWithOverflow, HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr,
+    HashKeyInt32BitwiseXor, HashKeyInt32Compare, HashKeyInt32Constant, HashKeyInt32CountLeadingZeros,
+    HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow, HashKeyInt32Divide, HashKeyInt32DivideWithOverflow,
+    HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow, HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply,
+    HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow,
+    HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight, HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract,
+    HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean, HashKeyInt32ToNumber, HashKeyInt32ToString,
+    HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant, HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate,
+    HashKeyJSObject, HashKeyJump, HashKeyJumpLoop, HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells,
+    HashKeyLoadDataViewByteLength, HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField,
+    HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement,
+    HashKeyLoadEnumCacheLength, HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64,
+    HashKeyLoadGlobal, HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
     HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedGeneric, HashKeyLoadSignedIntConstantTypedArrayElement,
     HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadTaggedField, HashKeyLoadTaggedFieldByFieldIndex,
     HashKeyLoadTaggedField_2, HashKeyLoadTypedArrayLength, HashKeyLoadUint32DataViewElement,
@@ -140,9 +136,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyMajorGCForCompilerTesting, HashKeyMapPrototypeGet, HashKeyMapPrototypeGetInt32Key,
     HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyNewConsString,
     HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField, HashKeyObjectIsArray,
-    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2, HashKeyProcessWasmArgument,
-    HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn, HashKeyRegisterInput,
-    HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
+    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhiPair, HashKeyPhi_2,
+    HashKeyProcessWasmArgument, HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn,
+    HashKeyRegisterInput, HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
     HashKeySetContinuationPreservedEmbedderData, HashKeySetKeyedGeneric, HashKeySetNamedGeneric,
     HashKeySetPendingMessage, HashKeySetPrototypeHas, HashKeySmiConstant, HashKeySmiToString,
     HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreDoubleConstantTypedArrayElement,
@@ -171,17 +167,18 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyUnsafeInt32ToUint32, HashKeyUnsafeNumberOrOddballToFloat64, HashKeyUnsafeNumberOrOddballToHoleyFloat64,
     HashKeyUnsafeNumberToFloat64, HashKeyUnsafeSmiTagFloat64, HashKeyUnsafeSmiTagHoleyFloat64,
     HashKeyUnsafeSmiTagInt32, HashKeyUnsafeSmiTagIntPtr, HashKeyUnsafeSmiTagUint32, HashKeyUnsafeSmiUntag,
-    HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyUsize, HashKeyValueNode, HashKeyVirtualObject,
-    HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet, is_destruction_trivial,
-    map_slot_policy, map_slot_type, pair_const_first,
+    HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyUsize, HashKeyValueNode, HashKeyValueNodePair,
+    HashKeyVirtualObject, HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet, MapSlotPolicyPhi,
+    MapSlotTypePhi, is_destruction_trivial, map_slot_policy, map_slot_type, pair_const_first,
+    type_erased_apply_to_slot_fn, type_erased_apply_to_slot_fn_0,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqHash, StringEq, StringHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     EmplaceDecomposable, RawHashSetBlockPhis, RawHashSetIteratorBlock, RawHashSetIteratorMemoryAddress,
-    RawHashSetIteratorValueNodeFlatHashSetPolicy, RawHashSetOpIndexSnapshotTableKey,
-    RawHashSetValueNodeValueNodeFlatHashSetPolicy,
+    RawHashSetOpIndexSnapshotTableKey, raw_hash_set_2,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
@@ -194,54 +191,52 @@ pub struct AlignedType4 {
 
 /// A helper function for implementing apply() in map policies.
 pub unsafe fn decompose_pair_memory_address(
-    f: *mut EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>,
-    p: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    f: Ptr<EqualElement<MemoryAddress, equal_to<MemoryAddress>, Ptr<MemoryAddress>>>,
+    p: Ptr<pair<MemoryAddress, SnapshotTableKeyOpIndex>>,
 ) -> bool {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    EqualElement::<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress>::call_memory_address(
-        f,
-        *pair_const_first(p),
-        &raw const (*p).first,
-        &raw mut (*p).second,
-    )
+    f.call_memory_address(*pair_const_first(p), p.first.p(), p.second.p())
 }
 
 pub unsafe fn decompose_pair_emplace_decomposable(
-    f: *mut EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey>,
-    p: *mut pair<MemoryAddress, SnapshotTableKeyOpIndex>,
+    f: Ptr<EmplaceDecomposable<RawHashSetOpIndexSnapshotTableKey>>,
+    p: Ptr<pair<MemoryAddress, SnapshotTableKeyOpIndex>>,
 ) -> pair<RawHashSetIteratorMemoryAddress, bool> {
     // The code here is tricky because a naive std::forward<Pair>(p).second would
     // incorrectly turn into an lvalue when second_type is an rvalue reference.
-    EmplaceDecomposable::<RawHashSetOpIndexSnapshotTableKey>::call_memory_address(
-        f,
-        pair_const_first(p),
-        &raw mut (*p).first,
-        &raw mut (*p).second,
-    )
+    f.call_memory_address(pair_const_first(p), p.first.p(), p.second.p())
 }
 
 pub unsafe fn decompose_pair_emplace_decomposable_2(
-    f: *mut EmplaceDecomposable<RawHashSetBlockPhis>,
-    k: *mut *mut Block,
-    v: *mut BlockPhis,
+    f: Ptr<EmplaceDecomposable<RawHashSetBlockPhis>>,
+    k: Ptr<Ptr<Block>>,
+    v: Ptr<BlockPhis>,
 ) -> pair<RawHashSetIteratorBlock, bool> {
-    let key = k as *const *mut Block;
-    EmplaceDecomposable::<RawHashSetBlockPhis>::call_move::<*mut *mut Block, FlatHashMapPolicyBase>(f, key, k, v)
+    let key = k;
+    f.call::<Ptr<Ptr<Block>>>(key, k, v)
 }
 
 /// A helper function for implementing apply() in set policies.
-pub unsafe fn decompose_value_insert_slot(f: *mut InsertSlot, arg: *mut i32) -> PairRawHashSetIteratorBool_8 {
-    let key = arg as *const i32;
-    InsertSlot::call(f, key, arg)
+pub unsafe fn decompose_value_heap_object_header(
+    f: Ptr<EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<Ptr<HeapObjectHeader>>>>>,
+    arg: Ptr<Ptr<HeapObjectHeader>>,
+) -> PairRawHashSetIteratorBool_2 {
+    let key = arg;
+    f.call_heap_object_header(key, arg)
 }
 
-pub unsafe fn decompose_value_emplace_decomposable(
-    f: *mut EmplaceDecomposable<RawHashSetValueNodeValueNodeFlatHashSetPolicy>,
-    arg: *const *mut Phi,
-) -> pair<RawHashSetIteratorValueNodeFlatHashSetPolicy, bool> {
+pub unsafe fn decompose_value_heap_object_header_move(
+    f: Ptr<EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<Ptr<HeapObjectHeader>>>>>,
+    arg: Ptr<Ptr<HeapObjectHeader>>,
+) -> PairRawHashSetIteratorBool_2 {
     let key = arg;
-    EmplaceDecomposable::<RawHashSetValueNodeValueNodeFlatHashSetPolicy>::call_hash_eq_eq(f, key, arg)
+    f.call_heap_object_header_move(key, arg)
+}
+
+pub unsafe fn decompose_value_i32(f: Ptr<InsertSlot>, arg: Ptr<i32>) -> PairRawHashSetIteratorBool_7 {
+    let key = arg;
+    f.call(key, arg)
 }
 
 /// Whether pair<const K, V> and pair<K, V> are layout-compatible. If they are,
@@ -250,177 +245,79 @@ pub const IS_LAYOUT_COMPATIBLE_VALUE: bool = true;
 
 impl map_slot_policy<u32, SmallVector<u8, 8>> {
     #[inline]
-    pub unsafe fn element_mut(slot: *mut map_slot_type<u32, SmallVector<u8, 8>>) -> *mut pair<u32, SmallVector<u8, 8>> {
-        &raw mut (*slot).value
+    pub unsafe fn element_mut(slot: Ptr<map_slot_type<u32, SmallVector<u8, 8>>>) -> Ptr<pair<u32, SmallVector<u8, 8>>> {
+        slot.value.p()
     }
 
     #[inline]
-    pub unsafe fn element(slot: *const map_slot_type<u32, SmallVector<u8, 8>>) -> *const pair<u32, SmallVector<u8, 8>> {
-        &raw const (*slot).value
+    pub unsafe fn element(slot: Ptr<map_slot_type<u32, SmallVector<u8, 8>>>) -> Ptr<pair<u32, SmallVector<u8, 8>>> {
+        slot.value.p()
     }
 
     #[inline]
-    pub unsafe fn key(slot: *const map_slot_type<u32, SmallVector<u8, 8>>) -> *const u32 {
-        if IS_LAYOUT_COMPATIBLE_VALUE { (*slot).key() } else { &raw const (*slot).value.first }
-    }
-
-    #[inline]
-    pub unsafe fn construct_ptr_u32(
-        alloc_: *mut AllocatorU32,
-        slot: *mut map_slot_type<u32, SmallVector<u8, 8>>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut u32>,
-        args_3: *mut tuple_0,
-    ) {
-        Self::emplace(slot);
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::construct_u32_pair(*alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
-        } else {
-            allocator_traits::construct_u32_pair(*alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
-        }
+    pub unsafe fn key(slot: Ptr<map_slot_type<u32, SmallVector<u8, 8>>>) -> Ptr<u32> {
+        if IS_LAYOUT_COMPATIBLE_VALUE { slot.key() } else { slot.value.first.p() }
     }
 
     /// Construct this slot by moving from another slot.
     #[inline]
     pub unsafe fn construct(
-        alloc_: *mut AllocatorU32,
-        slot: *mut map_slot_type<u32, SmallVector<u8, 8>>,
-        other: *mut map_slot_type<u32, SmallVector<u8, 8>>,
+        alloc_: Ptr<AllocatorU32>,
+        slot: Ptr<map_slot_type<u32, SmallVector<u8, 8>>>,
+        other: Ptr<map_slot_type<u32, SmallVector<u8, 8>>>,
     ) {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<AllocatorU32>::construct_with_arg_ref_3::<
+            allocator_traits::<AllocatorU32>::construct_with_arg::<
+                pair<u32, SmallVector<u8, 8>>,
                 pair<u32, SmallVector<u8, 8>>,
                 _,
-                *mut pair<u32, SmallVector<u8, 8>>,
-                0,
-            >(*alloc_, (*slot).mutable_value(), (*other).mutable_value());
+                Ptr<pair<u32, SmallVector<u8, 8>>>,
+                { INLINE_SIZE_8 },
+                8,
+                false,
+            >(*alloc_, slot.mutable_value(), other.mutable_value());
         } else {
-            allocator_traits::<AllocatorU32>::construct_with_arg_ref_3::<_, _, _, 0>(
-                *alloc_,
-                &raw mut (*slot).value,
-                &raw mut (*other).value,
-            );
+            allocator_traits::<AllocatorU32>::construct_with_arg::<
+                _,
+                pair<u32, SmallVector<u8, 8>>,
+                _,
+                _,
+                { INLINE_SIZE_8 },
+                8,
+                false,
+            >(*alloc_, slot.value.p(), other.value.p());
         }
     }
 }
 
-impl map_slot_policy<*const AllocateOp, *const AllocateOp> {
+impl MapSlotPolicyPhi {
     #[inline]
-    pub unsafe fn construct_ptr(
-        alloc_: *mut ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>,
-        slot: *mut map_slot_type<*const AllocateOp, *const AllocateOp>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut *const AllocateOp>,
-        args_3: *mut tuple_0,
+    pub unsafe fn construct_ptr_basic_block(
+        alloc_: Ptr<ZoneAllocator<PairBasicBlock>>,
+        slot: Ptr<MapSlotTypePhi>,
+        args: Ptr<Ptr<BasicBlock>>,
+        args_2: Ptr<Ptr<rt::c_void>>,
     ) {
         Self::emplace(slot);
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>>::construct(
-                alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_2,
-                *args_3,
-            );
+            allocator_traits::<ZoneAllocator<PairBasicBlock>>::construct_with_2_args::<
+                PairBasicBlock,
+                Ptr<Ptr<BasicBlock>>,
+                Ptr<rt::c_void>,
+                _,
+                _,
+                _,
+            >(alloc_, slot.mutable_value(), *args, args_2);
         } else {
-            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>>::construct(
-                alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_2,
-                *args_3,
-            );
-        }
-    }
-}
-
-impl map_slot_policy<*const AllocateOp, u32> {
-    #[inline]
-    pub unsafe fn construct_ptr(
-        alloc_: *mut ZoneAllocator<pair<*const AllocateOp, u32>>,
-        slot: *mut map_slot_type<*const AllocateOp, u32>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut *const AllocateOp>,
-        args_3: *mut tuple_0,
-    ) {
-        Self::emplace(slot);
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, u32>>>::construct_ref_tuple(
-                alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_2,
-                *args_3,
-            );
-        } else {
-            allocator_traits::<ZoneAllocator<pair<*const AllocateOp, u32>>>::construct_ref_tuple(
-                alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_2,
-                *args_3,
-            );
-        }
-    }
-}
-
-impl map_slot_policy<*mut InlinedAllocation, CandidateStatus> {
-    #[inline]
-    pub unsafe fn construct_ptr(
-        alloc_: *mut ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>,
-        slot: *mut map_slot_type<*mut InlinedAllocation, CandidateStatus>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut *mut InlinedAllocation>,
-        args_3: *mut tuple_0,
-    ) {
-        Self::emplace(slot);
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>>::construct(
-                alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_2,
-                *args_3,
-            );
-        } else {
-            allocator_traits::<ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>>::construct(
-                alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_2,
-                *args_3,
-            );
-        }
-    }
-}
-
-impl map_slot_policy<*mut ValueNode, *mut ValueNode> {
-    #[inline]
-    pub unsafe fn construct_ptr_value_node(
-        alloc_: *mut ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>,
-        slot: *mut map_slot_type<*mut ValueNode, *mut ValueNode>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut *mut Phi>,
-        args_3: *mut tuple_0,
-    ) {
-        Self::emplace(slot);
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>>::construct(
-                alloc_,
-                (*slot).mutable_value(),
-                *args,
-                *args_2,
-                *args_3,
-            );
-        } else {
-            allocator_traits::<ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>>::construct(
-                alloc_,
-                &raw mut (*slot).value,
-                *args,
-                *args_2,
-                *args_3,
-            );
+            allocator_traits::<ZoneAllocator<PairBasicBlock>>::construct_with_2_args::<
+                _,
+                Ptr<Ptr<BasicBlock>>,
+                Ptr<rt::c_void>,
+                _,
+                _,
+                _,
+            >(alloc_, slot.value.p(), *args, args_2);
         }
     }
 }
@@ -428,28 +325,30 @@ impl map_slot_policy<*mut ValueNode, *mut ValueNode> {
 impl map_slot_policy<BlockIndex, OptionalVariable> {
     #[inline]
     pub unsafe fn destroy_block_index(
-        alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
-        slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+        alloc_: Ptr<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>,
+        slot: Ptr<map_slot_type<BlockIndex, OptionalVariable>>,
     ) -> false_type {
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::destroy(
-                alloc_,
-                (*slot).mutable_value(),
-            );
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::destroy::<
+                pair<BlockIndex, OptionalVariable>,
+                Ptr<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>,
+                (),
+            >(alloc_, slot.mutable_value());
         } else {
-            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::destroy(
-                alloc_,
-                &raw mut (*slot).value,
-            );
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::destroy::<
+                pair<BlockIndex, OptionalVariable>,
+                Ptr<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>,
+                (),
+            >(alloc_, slot.value.p());
         }
         is_destruction_trivial()
     }
 
     #[inline]
     pub unsafe fn transfer_block_index(
-        alloc_: *mut ZoneAllocator<pair<BlockIndex, OptionalVariable>>,
-        new_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
-        old_slot: *mut map_slot_type<BlockIndex, OptionalVariable>,
+        alloc_: Ptr<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>,
+        new_slot: Ptr<map_slot_type<BlockIndex, OptionalVariable>>,
+        old_slot: Ptr<map_slot_type<BlockIndex, OptionalVariable>>,
     ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
@@ -461,88 +360,49 @@ impl map_slot_policy<BlockIndex, OptionalVariable> {
         if is_relocatable.to_value_type::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             rt::memcpy_inline(
-                launder(&raw mut (*new_slot).value) as *mut rt::c_void,
-                &raw mut (*old_slot).value as *const rt::c_void,
+                launder(new_slot.value.p()).cast::<rt::c_void>(),
+                old_slot.value.p().cast::<rt::c_void>(),
                 size_of::<pair<BlockIndex, OptionalVariable>>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::construct_with_arg_ref_3::<
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::construct_with_arg::<
+                pair<BlockIndex, OptionalVariable>,
                 pair<BlockIndex, OptionalVariable>,
                 _,
-                *mut pair<BlockIndex, OptionalVariable>,
+                Ptr<pair<BlockIndex, OptionalVariable>>,
                 0,
-            >(alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
+                0,
+                false,
+            >(alloc_, new_slot.mutable_value(), old_slot.mutable_value());
         } else {
-            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::construct_with_arg_ref_3::<_, _, _, 0>(
-                alloc_,
-                &raw mut (*new_slot).value,
-                &raw mut (*old_slot).value,
-            );
+            allocator_traits::<ZoneAllocator<pair<BlockIndex, OptionalVariable>>>::construct_with_arg::<
+                _,
+                pair<BlockIndex, OptionalVariable>,
+                _,
+                _,
+                0,
+                0,
+                false,
+            >(alloc_, new_slot.value.p(), old_slot.value.p());
         }
         Self::destroy_block_index(alloc_, old_slot);
         is_relocatable
     }
 }
 
-impl map_slot_policy<u32, RegallocLoopInfo> {
+impl HashElement<hash<Ptr<BasePage>>, false, 8> {
     #[inline]
-    pub unsafe fn transfer_u32(
-        alloc_: *mut allocator<pair<u32, RegallocLoopInfo>>,
-        new_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
-        old_slot: *mut map_slot_type<u32, RegallocLoopInfo>,
-    ) -> false_type {
-        // This should really just be
-        // typename absl::is_trivially_relocatable<value_type>::type()
-        // but std::pair is not trivially copyable in C++23 in some standard
-        // library versions.
-        // See https://github.com/llvm/llvm-project/pull/95444 for instance.
-        let is_relocatable: false_type = rt::zeroed!(false_type);
-        Self::emplace(new_slot);
-        if is_relocatable.to_value_type::<false>() {
-            // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
-            rt::memcpy_inline(
-                launder(&raw mut (*new_slot).value) as *mut rt::c_void,
-                &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<pair<u32, RegallocLoopInfo>>(),
-            );
-            return is_relocatable;
-        }
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<u32, RegallocLoopInfo>>>::construct_with_arg_ref_3::<
-                pair<u32, RegallocLoopInfo>,
-                _,
-                *mut pair<u32, RegallocLoopInfo>,
-                0,
-            >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
-        } else {
-            allocator_traits::<allocator<pair<u32, RegallocLoopInfo>>>::construct_with_arg_ref_3::<_, _, _, 0>(
-                *alloc_,
-                &raw mut (*new_slot).value,
-                &raw mut (*old_slot).value,
-            );
-        }
-        is_relocatable
-    }
-}
-
-impl HashElement<hash<*mut BasePage>, false, 8> {
-    #[inline]
-    pub unsafe fn call_base_page(
-        this: *const Self,
-        key: *mut BasePage,
-        p2: *const *mut BasePage,
-        p3: *mut isize,
-    ) -> usize {
+    pub unsafe fn call(&self, key: Ptr<BasePage>, p2: Ptr<Ptr<BasePage>>, p3: Ptr<isize>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<*mut BasePage> { _empty: 0, _of: PhantomData }.call_3::<BasePage>(key) ^ (*this).seed
+        hash::<Ptr<BasePage>> { _empty: 0, _of: PhantomData }.call_2(key) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_base_page_hash(this: *const Self, key: *mut BasePage) -> usize {
+    pub unsafe fn call_base_page(&self, key: Ptr<BasePage>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hash::<*mut BasePage> { _empty: 0, _of: PhantomData }.call_3::<BasePage>(key) ^ (*this).seed
+        hash::<Ptr<BasePage>> { _empty: 0, _of: PhantomData }.call_2(key) ^ self.seed
     }
 }
 
@@ -550,18 +410,18 @@ impl HashElement<HashMutablePage, false, 8> {
     #[inline]
     pub unsafe fn call(
         self,
-        key: *mut MutablePage,
-        p2: *const *mut MutablePage,
-        p3: *mut unique_ptr<TypedSlots, default_delete<TypedSlots>>,
+        key: Ptr<MutablePage>,
+        p2: Ptr<Ptr<MutablePage>>,
+        p3: Ptr<unique_ptr<TypedSlots, default_delete<TypedSlots>>>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashBasePage { _empty: 0 }.call(key as *mut base_page::BasePage) ^ self.seed
+        HashBasePage { _empty: 0 }.call(key.cast()) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_mutable_page(self, key: *mut MutablePage) -> usize {
+    pub unsafe fn call_mutable_page(self, key: Ptr<MutablePage>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        HashBasePage { _empty: 0 }.call(key as *mut base_page::BasePage) ^ self.seed
+        HashBasePage { _empty: 0 }.call(key.cast()) ^ self.seed
     }
 }
 
@@ -570,8 +430,8 @@ impl HashElement<ObjectHasher, false, 8> {
     pub unsafe fn call_heap_object(
         self,
         key: TaggedHeapObject,
-        p2: *const TaggedHeapObject,
-        p3: *mut SmallVector<TaggedHeapObject, 1>,
+        p2: Ptr<TaggedHeapObject>,
+        p3: Ptr<SmallVector<TaggedHeapObject, 1>>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base)) ^ self.seed
@@ -584,7 +444,7 @@ impl HashElement<ObjectHasher, false, 8> {
     }
 
     #[inline]
-    pub unsafe fn call_string(self, key: Tagged<String>, p2: *mut Tagged<String>) -> usize {
+    pub unsafe fn call_string(self, key: Tagged<String>, p2: Ptr<Tagged<String>>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base.base)) ^ self.seed
     }
@@ -593,7 +453,7 @@ impl HashElement<ObjectHasher, false, 8> {
     pub unsafe fn call_js_object(
         self,
         key: TaggedUnion<UnionCppGCManagedBase>,
-        p2: *mut TaggedUnion<UnionCppGCManagedBase>,
+        p2: Ptr<TaggedUnion<UnionCppGCManagedBase>>,
     ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
         ObjectHasher { _empty: 0 }.call(TaggedObject::from_tagged_impl(key.base.base)) ^ self.seed
@@ -606,2117 +466,2474 @@ impl HashElement<ObjectHasher, false, 8> {
     }
 }
 
-impl HashKey<HashMutablePage, *mut MutablePage, false, 8> {
+impl HashKey<HashMutablePage, Ptr<MutablePage>, false, 8> {
     #[inline]
-    pub unsafe fn call(this: *const Self, seed: usize) -> usize {
-        HashElement::<HashMutablePage, false, 8>::new(HashMutablePage { _empty: 0 }, seed)
-            .call_mutable_page((*this).key)
+    pub unsafe fn call(&self, seed: usize) -> usize {
+        HashElement::<HashMutablePage, false, 8>::new(HashMutablePage { _empty: 0 }, seed).call_mutable_page(self.key)
     }
 
-    /// Static version of the above to pass to type erased functions.
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_mutable_page(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHeapObjectHeader {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
+    pub unsafe fn get_hash_plain_heap_object_header(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 
-impl HashKeyHeapObjectHeader_2 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_heap_object_header_2(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+
+    pub unsafe fn get_hash_plain_heap_object_header_3(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAstRawString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_ast_raw_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInstruction {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_instruction(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAllocateOp {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_allocate_op(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyPackNode {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_pack_node(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyBasicBlock {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_basic_block(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+
+    pub unsafe fn get_hash_plain_basic_block_2(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyNodeBase {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyHeapObjectHeader_3 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_node_base(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyIsolate {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_isolate(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyNormalPage {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_normal_page(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBlock {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyBasicBlock_2 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_block(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyDeoptFrame {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_deopt_frame(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInlinedAllocation {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_inlined_allocation(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadTaggedField {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_tagged_field(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAbort {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_abort(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyAllocateElementsArray {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_allocate_elements_array(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAllocationBlock {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_allocation_block(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyArgumentsElements {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_arguments_elements(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyArgumentsLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_arguments_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAssertInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_assert_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAssertPeeled {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_assert_peeled(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAssertRangeFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_assert_range_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAssertRangeInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_assert_range_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAssumeMap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_assume_map(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyAssumeType {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_assume_type(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBigIntBinaryOperation {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_bigint_binary_operation(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBigIntCompare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_bigint_compare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBigIntNegate {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_bigint_negate(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfFloat64Compare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_float64_compare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfFloat64IsHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_float64_is_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfFloat64IsUndefinedOrHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_float64_is_undefined_or_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfFloat64ToBooleanTrue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_float64_to_boolean_true(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfHoleyFloat64ToBooleanTrue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_holey_float64_to_boolean_true(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfInt32BitwiseAndNonZero {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_int32_bitwise_and_non_zero(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfInt32Compare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_int32_compare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfInt32ToBooleanTrue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_int32_to_boolean_true(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfIntPtrToBooleanTrue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_int_ptr_to_boolean_true(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfJSReceiver {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_js_receiver(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfReferenceEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_reference_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfRootConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_root_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_smi(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfToBooleanTrue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_to_boolean_true(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfTypedArrayBounds {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_typed_array_bounds(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfUint32Compare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_uint32_compare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfUndefinedOrNull {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_undefined_or_null(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBranchIfUndetectable {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_branch_if_undetectable(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBuiltinStringFromCharCode {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_builtin_string_from_char_code(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_builtin_string_prototype_char_code_or_code_point_at(
+        p0: *mut rt::c_void,
+        p1: usize,
+    ) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCall {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyCallBuiltin {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_builtin(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallForwardVarargs {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_forward_varargs(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallKnownApiFunction {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_known_api_function(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallKnownBuiltin {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_known_builtin(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallKnownJSFunction {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_known_js_function(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallRuntime {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_runtime(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallSelf {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_self(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyCallWithArrayLike {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_with_array_like(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCallWithSpread {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_call_with_spread(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyChangeFloat64ToHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_change_float64_to_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyChangeInt32ToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_change_int32_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyChangeInt32ToHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_change_int32_to_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyChangeIntPtrToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_change_int_ptr_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyChangeUint32ToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_change_uint32_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyChangeUint32ToHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_change_uint32_to_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckCacheIndicesNotCleared {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_cache_indices_not_cleared(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckConstructResult {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_construct_result(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckDerivedConstructResult {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_derived_construct_result(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckDetectableCallable {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_detectable_callable(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckDynamicValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_dynamic_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckFloat64IsSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_float64_is_smi(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckFloat64SameValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_float64_same_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckHeapObject {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_heap_object(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckHoleyFloat64IsSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_holey_float64_is_smi(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckHoleyFloat64NotHoleOrUndefined {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_holey_float64_not_hole_or_undefined(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckHomomorphicMap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_homomorphic_map(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckInstanceType {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_instance_type(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckInt32Condition {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_int32_condition(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckInt32IsSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_int32_is_smi(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckIntPtrIsSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_int_ptr_is_smi(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckJSDataViewBounds {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_js_data_view_bounds(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckJSReceiverOrNullOrUndefined {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_js_receiver_or_null_or_undefined(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckMaglevType {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_maglev_type(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckMaps {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_maps(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckMapsWithAlreadyLoadedMap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_maps_with_already_loaded_map(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckMapsWithMigration {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_maps_with_migration(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckMapsWithMigrationAndDeopt {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_maps_with_migration_and_deopt(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckNotHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_not_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckNotUndefined {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_not_undefined(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckNumber {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_number(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_smi(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyCheckString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckStringOrOddball {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_string_or_oddball(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckStringOrStringWrapper {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_string_or_string_wrapper(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckSymbol {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_symbol(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckTypedArrayBounds {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_typed_array_bounds(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckTypedArrayValid {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_typed_array_valid(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckUint32IsSmi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_uint32_is_smi(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckValueEqualsInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_value_equals_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckValueEqualsString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_check_value_equals_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedFloat64ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_float64_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedFloat64ToSmiSizedInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_float64_to_smi_sized_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedFloat64ToUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_float64_to_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedHoleyFloat64ToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_holey_float64_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedHoleyFloat64ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_holey_float64_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedHoleyFloat64ToSmiSizedInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_holey_float64_to_smi_sized_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedHoleyFloat64ToUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_holey_float64_to_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedInt32ToUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_int32_to_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedIntPtrToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_int_ptr_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedIntPtrToUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_int_ptr_to_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedInternalizedString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_internalized_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedNumberOrOddballToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_number_or_oddball_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedNumberOrOddballToHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_number_or_oddball_to_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedNumberOrOddballToUint8Clamped {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_number_or_oddball_to_uint8_clamped(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedNumberToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_number_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedNumberToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_number_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedObjectToIndex {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_object_to_index(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiDecrement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_decrement(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiIncrement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_increment(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiSizedInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_sized_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiTagFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_tag_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiTagHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_tag_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiTagInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_tag_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiTagIntPtr {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_tag_int_ptr(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiTagUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_tag_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedSmiUntag {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_smi_untag(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckedUint32ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checked_uint32_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCheckpointedJump {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_checkpointed_jump(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyConsStringMap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_cons_string_map(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyConstantGapMove {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_constant_gap_move(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyConstruct {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_construct(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyConstructForwardVarargs {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_construct_forward_varargs(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyConstructWithSpread {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_construct_with_spread(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyConvertHoleToUndefined {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_convert_hole_to_undefined(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyConvertReceiver {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_convert_receiver(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateArrayLiteral {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_array_literal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateClosure {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_closure(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateFastArrayElements {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_fast_array_elements(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateFunctionContext {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_function_context(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateObjectLiteral {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_object_literal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateRegExpLiteral {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_regexp_literal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateShallowArrayLiteral {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_shallow_array_literal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCreateShallowObjectLiteral {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_create_shallow_object_literal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyDead {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_dead(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyDeadValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_dead_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyDebugBreak {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_debug_break(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyDefineKeyedOwnGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_define_keyed_own_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyDefineNamedOwnGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_define_named_own_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyDeleteProperty {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_delete_property(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyDeopt {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_deopt(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyEnsureWritableFastElements {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_ensure_writable_fast_elements(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyExtendPropertiesBackingStore {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_extend_properties_backing_store(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFastCreateClosure {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_fast_create_closure(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Abs {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_abs(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Add {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_add(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Compare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_compare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Constant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64CountLeadingZeros {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_count_leading_zeros(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Divide {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_divide(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Exponentiate {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_exponentiate(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Ieee754Binary {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_ieee754_binary(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Ieee754Unary {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_ieee754_unary(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Max {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_max(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Min {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_min(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Modulus {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_modulus(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Multiply {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_multiply(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Negate {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_negate(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Round {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_round(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64RoundToFloat32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_round_to_float32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64SameValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_same_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64SpeculateSafeAdd {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_speculate_safe_add(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Sqrt {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_sqrt(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64Subtract {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_subtract(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64ToBoolean {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_to_boolean(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64ToSilencedFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_to_silenced_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64ToString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_to_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64ToTagged {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_to_tagged(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFloat64ToUint8Clamped {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_float64_to_uint8_clamped(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyForInNext {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_for_in_next(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyForInPrepare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_for_in_prepare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFulfillPromise {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_fulfill_promise(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyFunctionEntryStackCheck {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_function_entry_stack_check(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGapMove {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_gap_move(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyGeneratorRestoreRegister {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generator_restore_register(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGeneratorStore {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generator_store(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericAdd {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_add(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericBitwiseAnd {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_bitwise_and(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericBitwiseNot {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_bitwise_not(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericBitwiseOr {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_bitwise_or(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericBitwiseXor {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_bitwise_xor(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericDecrement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_decrement(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericDivide {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_divide(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericExponentiate {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_exponentiate(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericGreaterThan {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_greater_than(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericGreaterThanOrEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_greater_than_or_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericIncrement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_increment(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericLessThan {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_less_than(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericLessThanOrEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_less_than_or_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericModulus {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_modulus(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericMultiply {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_multiply(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericNegate {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_negate(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericShiftLeft {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_shift_left(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericShiftRight {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_shift_right(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericShiftRightLogical {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_shift_right_logical(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericStrictEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_strict_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGenericSubtract {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_generic_subtract(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGetContinuationPreservedEmbedderData {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_get_continuation_preserved_embedder_data(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGetIterator {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_get_iterator(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGetKeyedGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_get_keyed_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGetSecondReturnedValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_get_second_returned_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyGetTemplateObject {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_get_template_object(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHandleNoHeapWritesInterrupt {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_handle_no_heap_writes_interrupt(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHasInPrototypeChain {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_has_in_prototype_chain(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHeapConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_heap_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHoleyFloat64Constant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_holey_float64_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHoleyFloat64IsUndefinedOrHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_holey_float64_is_undefined_or_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyHoleyFloat64ToTagged {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_holey_float64_to_tagged(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyIdentity {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_identity(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyInitialValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_initial_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32AbsWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_abs_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Add {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_add(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyInt32AddWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_add_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32BitwiseAnd {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_bitwise_and(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32BitwiseNot {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_bitwise_not(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32BitwiseOr {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_bitwise_or(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32BitwiseXor {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_bitwise_xor(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Compare {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_compare(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Constant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32CountLeadingZeros {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_count_leading_zeros(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Decrement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_decrement(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32DecrementWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_decrement_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Divide {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_divide(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32DivideWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_divide_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Increment {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_increment(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32IncrementWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_increment_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ModulusWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_modulus_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Multiply {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_multiply(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32MultiplyOverflownBits {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_multiply_overflown_bits(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32MultiplyWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_multiply_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32NegateWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_negate_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ShiftLeft {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_shift_left(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ShiftRight {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_shift_right(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ShiftRightLogical {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_shift_right_logical(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32Subtract {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_subtract(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32SubtractWithOverflow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_subtract_with_overflow(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ToBoolean {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_to_boolean(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ToNumber {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_to_number(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ToString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_to_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyInt32ToUint8Clamped {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int32_to_uint8_clamped(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyIntPtrConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int_ptr_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyIntPtrToBoolean {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int_ptr_to_boolean(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyIntPtrToNumber {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_int_ptr_to_number(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyJump {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_jump(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyJumpLoop {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_jump_loop(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyLoadContextSlot {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_context_slot(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadContextSlotNoCells {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_context_slot_no_cells(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadDataViewByteLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_data_view_byte_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadDataViewDataPointer {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_data_view_data_pointer(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadDictionaryField {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_dictionary_field(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadDoubleConstantTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_double_constant_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadDoubleDataViewElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_double_data_view_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadDoubleTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_double_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadEnumCacheLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_enum_cache_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadFixedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_fixed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadFixedDoubleArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_fixed_double_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadGlobal {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_global(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadHoleyFixedDoubleArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_holey_fixed_double_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadInt32DataViewElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_int32_data_view_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadNamedFromSuperGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_named_from_super_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadNamedGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_named_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadSignedIntConstantTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_signed_int_constant_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadSignedIntTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_signed_int_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadTaggedField_2 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_tagged_field(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadTaggedFieldByFieldIndex {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_tagged_field_by_field_index(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadTypedArrayLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_typed_array_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadUint32DataViewElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_uint32_data_view_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadUnsignedIntConstantTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_unsigned_int_constant_typed_array_element(
+        p0: *mut rt::c_void,
+        p1: usize,
+    ) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLoadUnsignedIntTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_load_unsigned_int_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyLogicalNot {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_logical_not(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyMajorGCForCompilerTesting {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_major_gc_for_compiler_testing(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyMapPrototypeGet {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_map_prototype_get(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyMapPrototypeGetInt32Key {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_map_prototype_get_int32_key(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyMaybeGrowFastElements {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_maybe_grow_fast_elements(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyMigrateMapIfNeeded {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_migrate_map_if_needed(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyNewConsString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_new_cons_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyNumberToString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_number_to_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyObjectIsArray {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_object_is_array(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyProcessWasmArgument {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_process_wasm_argument(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyReduceInterruptBudgetForLoop {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_reduce_interrupt_budget_for_loop(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyReduceInterruptBudgetForReturn {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_reduce_interrupt_budget_for_return(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyRegisterInput {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_register_input(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyRestLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_rest_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyRetain {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_retain(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyReturn {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_return(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyReturnedValue {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_returned_value(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyRootConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_root_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySetContinuationPreservedEmbedderData {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_set_continuation_preserved_embedder_data(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySetKeyedGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_set_keyed_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySetNamedGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_set_named_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySetPendingMessage {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_set_pending_message(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySetPrototypeHas {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_set_prototype_has(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySmiConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_smi_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySmiToString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_smi_to_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreContextSlotWithWriteBarrier {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_context_slot_with_write_barrier(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreDoubleConstantTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_double_constant_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreDoubleDataViewElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_double_data_view_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreDoubleTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_double_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFixedArrayElementNoWriteBarrier {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_fixed_array_element_no_write_barrier(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFixedArrayElementWithWriteBarrier {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_fixed_array_element_with_write_barrier(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFixedDoubleArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_fixed_double_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFixedDoubleArrayHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_fixed_double_array_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFixedHoleyDoubleArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_fixed_holey_double_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreFloat64ContextCell {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_float64_context_cell(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreGlobal {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_global(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreInArrayLiteralGeneric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_in_array_literal_generic(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreInt32ContextCell {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_int32_context_cell(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreInt32DataViewElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_int32_data_view_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreIntConstantTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_int_constant_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreIntTypedArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_int_typed_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreMap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_map(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyStoreSmiContextCell {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_smi_context_cell(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreTaggedFieldNoWriteBarrier {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_tagged_field_no_write_barrier(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreTaggedFieldWithWriteBarrier {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_tagged_field_with_write_barrier(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStoreTrustedPointerFieldWithWriteBarrier {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_store_trusted_pointer_field_with_write_barrier(
+        p0: *mut rt::c_void,
+        p1: usize,
+    ) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringAt {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_at(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyStringConcat {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_concat(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringIndexOf {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_index_of(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringLocaleCompareIntl {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_locale_compare_intl(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringSlice {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_slice(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyStringSubstring {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_substring(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeySwitch {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_switch(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyTaggedCountLeadingZeros {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_tagged_count_leading_zeros(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTaggedEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_tagged_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTaggedIndexConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_tagged_index_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTaggedNotEqual {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_tagged_not_equal(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTestInstanceOf {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_test_instance_of(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTestTypeOf {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_test_type_of(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTestUndetectable {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_test_undetectable(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyThrow {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_throw(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyThrowIfNotCallable {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_throw_if_not_callable(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyThrowIfNotSuperConstructor {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_throw_if_not_super_constructor(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyThrowReferenceErrorIfTdzHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_throw_reference_error_if_tdz_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyThrowSuperAlreadyCalledIfNotTdzHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_throw_super_already_called_if_not_tdz_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyThrowSuperNotCalledIfTdzHole {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_throw_super_not_called_if_tdz_hole(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyToBoolean {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_to_boolean(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyToBooleanLogicalNot {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_to_boolean_logical_not(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyToName {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_to_name(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyToNumberOrNumeric {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_to_number_or_numeric(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyToObject {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_to_object(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyToString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_to_string(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyTransitionAndStoreArrayElement {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_transition_and_store_array_element(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTransitionElementsKind {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_transition_elements_kind(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTransitionElementsKindOrCheckMap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_transition_elements_kind_or_check_map(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTrap {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_trap(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyTruncateCheckedNumberAsSafeIntToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_checked_number_as_safe_int_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateCheckedNumberOrOddballToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_checked_number_or_oddball_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateFloat64AsSafeIntToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_float64_as_safe_int_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateFloat64ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_float64_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateHoleyFloat64AsSafeIntToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_holey_float64_as_safe_int_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateHoleyFloat64ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_holey_float64_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateUint32ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_uint32_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateUnsafeNumberAsSafeIntToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_unsafe_number_as_safe_int_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTruncateUnsafeNumberOrOddballToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_truncate_unsafe_number_or_oddball_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTrustedConstant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_trusted_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyTurbofanStaticAssert {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_turbofan_static_assert(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUint32Constant {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_uint32_constant(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUint32ToNumber {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_uint32_to_number(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUint32ToUint8Clamped {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_uint32_to_uint8_clamped(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeFloat64ToHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_float64_to_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeFloat64ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_float64_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeHoleyFloat64ToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_holey_float64_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeHoleyFloat64ToInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_holey_float64_to_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeInt32ToUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_int32_to_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeNumberOrOddballToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_number_or_oddball_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeNumberOrOddballToHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_number_or_oddball_to_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeNumberToFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_number_to_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeSmiTagFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_smi_tag_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeSmiTagHoleyFloat64 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_smi_tag_holey_float64(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeSmiTagInt32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_smi_tag_int32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeSmiTagIntPtr {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_smi_tag_int_ptr(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeSmiTagUint32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_smi_tag_uint32(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnsafeSmiUntag {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unsafe_smi_untag(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUnwrapStringWrapper {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_unwrap_string_wrapper(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyUpdateJSArrayLength {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_update_js_array_length(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyVirtualObject {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_virtual_object(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyWeakMapPrototypeGet {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_weak_map_prototype_get(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyPhi {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_phi(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyPhi_2 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_phi(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyValueNode {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_value_node(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyVirtualObject_2 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_virtual_object(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
-impl HashKey<StringHash, *const i8, true, 0> {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+impl HashKey<StringHash, Ptr<i8>, true, 0> {
+    pub unsafe fn get_hash_plain_str(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKey<StringHash, string_view, true, 0> {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_view(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyI32I32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_i32(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyOpIndexPair {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_op_index_pair(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+}
+
+impl HashKeyPhiPair {
+    pub unsafe fn get_hash_plain_phi_pair(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKeyValueNodePair {
+    pub unsafe fn get_hash_plain_value_node_pair(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyU32 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_u32(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyUsize {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_usize(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyWasmCodePointer {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_wasm_code_pointer(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBlockIndex {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_block_index(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyMemoryAddress {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_memory_address(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyOpIndex {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_op_index(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyStringV {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_v(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyNone {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_none(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyObjectField {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_object_field(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyBasePage {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_base_page(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyCppGCManagedBase {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_cpp_gc_managed_base(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyCppHeapExternalObject {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_cpp_heap_external_object(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyExternalString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_external_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKey<ObjectHasher, TaggedHeapObject, false, 8> {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_heap_object(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl HashKeyJSObject {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_js_object(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyStringTagged {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_string_tagged(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
-impl EqualElement<*const i8, StringEq> {
+impl EqualElement<Ptr<i8>, StringEq> {
     #[inline]
-    pub unsafe fn call(self, lhs: *const string, p2: *const string, p3: *mut *mut HeapEntry) -> bool {
-        return StringEq { _empty: 0 }.call(string::to_basic_string_view(lhs), string_view::from_value(self.rhs));
+    pub unsafe fn call(self, lhs: Ptr<string>, p2: Ptr<string>, p3: Ptr<Ptr<HeapEntry>>) -> bool {
+        return StringEq { _empty: 0 }.call(lhs.to_basic_string_view(), string_view::from_value(self.rhs));
     }
 }
 
@@ -2725,8 +2942,8 @@ impl EqualElement<TaggedHeapObject, KeyEqualSafe> {
     pub unsafe fn call(
         self,
         lhs: TaggedHeapObject,
-        p2: *const TaggedHeapObject,
-        p3: *mut SmallVector<TaggedHeapObject, 1>,
+        p2: Ptr<TaggedHeapObject>,
+        p3: Ptr<SmallVector<TaggedHeapObject, 1>>,
     ) -> bool {
         return KeyEqualSafe { _empty: 0 }
             .call(TaggedObject::from_tagged_impl(lhs.base), TaggedObject::from_tagged_impl(self.rhs.base));
@@ -2735,401 +2952,365 @@ impl EqualElement<TaggedHeapObject, KeyEqualSafe> {
 
 impl EqualElement<Tagged<String>, KeyEqualSafe> {
     #[inline]
-    pub unsafe fn call_string(self, lhs: Tagged<String>, p2: *mut Tagged<String>) -> bool {
+    pub unsafe fn call_string(self, lhs: Tagged<String>, p2: Ptr<Tagged<String>>) -> bool {
         return KeyEqualSafe { _empty: 0 }
             .call(TaggedObject::from_tagged_impl(lhs.base.base), TaggedObject::from_tagged_impl(self.rhs.base.base));
     }
 }
 
-impl EqualElement<MemoryAddress, equal_to<MemoryAddress>, *const MemoryAddress> {
+impl EqualElement<MemoryAddress, equal_to<MemoryAddress>, Ptr<MemoryAddress>> {
     #[inline]
     pub unsafe fn call_memory_address(
-        this: *const Self,
+        &self,
         lhs: MemoryAddress,
-        p2: *const MemoryAddress,
-        p3: *mut SnapshotTableKeyOpIndex,
+        p2: Ptr<MemoryAddress>,
+        p3: Ptr<SnapshotTableKeyOpIndex>,
     ) -> bool {
-        return equal_to::<MemoryAddress> { _empty: 0, _of: PhantomData }.call(lhs, *(*this).rhs);
+        return equal_to::<MemoryAddress> { _empty: 0, _of: PhantomData }.call_memory_address(lhs, *self.rhs);
     }
 }
 
-/// Type erased function to apply `Fn` to data inside of the `slot`.
-/// The data is expected to have type `T`.
-pub unsafe fn type_erased_apply_to_slot_fn_heap_object_header(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_heap_object_header(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const HeapObjectHeader>;
-    HashElement::<HashEqHash<*const HeapObjectHeader>, true, 0>::call::<*const HeapObjectHeader, _>(
-        &HashElement::<HashEqHash<*const HeapObjectHeader>, true, 0>::new(*f, seed),
-        *(slot as *const *const HeapObjectHeader),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<HeapObjectHeader>>, Ptr<HeapObjectHeader>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_ast_raw_string(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_ast_raw_string(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const AstRawString>;
-    HashElement::<HashEqHash<*const AstRawString>, true, 0>::call::<*const AstRawString, _>(
-        &HashElement::<HashEqHash<*const AstRawString>, true, 0>::new(*f, seed),
-        *(slot as *const *const AstRawString),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<AstRawString>>, Ptr<AstRawString>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_instruction(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_instruction(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const Instruction>;
-    HashElement::<HashEqHash<*const Instruction>, true, 0>::call::<*const Instruction, _>(
-        &HashElement::<HashEqHash<*const Instruction>, true, 0>::new(*f, seed),
-        *(slot as *const *const Instruction),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Instruction>>, Ptr<Instruction>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_allocate_op(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_allocate_op(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const AllocateOp>;
-    HashElement::<HashEqHash<*const AllocateOp>, true, 0>::call::<*const AllocateOp, _>(
-        &HashElement::<HashEqHash<*const AllocateOp>, true, 0>::new(*f, seed),
-        *(slot as *const *const AllocateOp),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<AllocateOp>>, Ptr<AllocateOp>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_pack_node(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_pack_node(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const PackNode>;
-    HashElement::<HashEqHash<*const PackNode>, true, 0>::call::<*const PackNode, _>(
-        &HashElement::<HashEqHash<*const PackNode>, true, 0>::new(*f, seed),
-        *(slot as *const *const PackNode),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<PackNode>>, Ptr<PackNode>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_basic_block(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<BasicBlock>>, Ptr<BasicBlock>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_basic_block(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_node_base(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const BasicBlock>;
-    HashElement::<HashEqHash<*const BasicBlock>, true, 0>::call::<*const BasicBlock, _>(
-        &HashElement::<HashEqHash<*const BasicBlock>, true, 0>::new(*f, seed),
-        *(slot as *const *const BasicBlock),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<NodeBase>>, Ptr<NodeBase>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_heap_object_header_2(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<HeapObjectHeader>>, Ptr<HeapObjectHeader>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_node_base(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_isolate(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const NodeBase>;
-    HashElement::<HashEqHash<*const NodeBase>, true, 0>::call::<*const NodeBase, _>(
-        &HashElement::<HashEqHash<*const NodeBase>, true, 0>::new(*f, seed),
-        *(slot as *const *const NodeBase),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Isolate>>, Ptr<Isolate>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_normal_page(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<NormalPage>>, Ptr<NormalPage>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_heap_object_header_2(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_block(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Block>>, Ptr<Block>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_basic_block_2(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut HeapObjectHeader>;
-    HashElement::<HashEqHash<*mut HeapObjectHeader>, true, 0>::call::<*mut HeapObjectHeader, _>(
-        &HashElement::<HashEqHash<*mut HeapObjectHeader>, true, 0>::new(*f, seed),
-        *(slot as *const *mut HeapObjectHeader),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<BasicBlock>>, Ptr<BasicBlock>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_isolate(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_deopt_frame(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut Isolate>;
-    HashElement::<HashEqHash<*mut Isolate>, true, 0>::call::<*mut Isolate, _>(
-        &HashElement::<HashEqHash<*mut Isolate>, true, 0>::new(*f, seed),
-        *(slot as *const *mut Isolate),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<DeoptFrame>>, Ptr<DeoptFrame>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_normal_page(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_inlined_allocation(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut NormalPage>;
-    HashElement::<HashEqHash<*mut NormalPage>, true, 0>::call::<*mut NormalPage, _>(
-        &HashElement::<HashEqHash<*mut NormalPage>, true, 0>::new(*f, seed),
-        *(slot as *const *mut NormalPage),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<InlinedAllocation>>, Ptr<InlinedAllocation>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_block(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const HashEqHash<*mut Block>;
-    HashElement::<HashEqHash<*mut Block>, true, 0>::call::<*mut Block, _>(
-        &HashElement::<HashEqHash<*mut Block>, true, 0>::new(*f, seed),
-        *(slot as *const *mut Block),
+pub unsafe fn type_erased_apply_to_slot_fn_plain_load_tagged_field(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<LoadTaggedField>>, Ptr<LoadTaggedField>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_basic_block_2(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_node_base_2(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut BasicBlock>;
-    HashElement::<HashEqHash<*mut BasicBlock>, true, 0>::call::<*mut BasicBlock, _>(
-        &HashElement::<HashEqHash<*mut BasicBlock>, true, 0>::new(*f, seed),
-        *(slot as *const *mut BasicBlock),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<NodeBase>>, Ptr<NodeBase>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_phi(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Phi>>, Ptr<Phi>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_value_node(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<ValueNode>>, Ptr<ValueNode>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_virtual_object(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<VirtualObject>>, Ptr<VirtualObject>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_deopt_frame(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_string(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut DeoptFrame>;
-    HashElement::<HashEqHash<*mut DeoptFrame>, true, 0>::call::<*mut DeoptFrame, _>(
-        &HashElement::<HashEqHash<*mut DeoptFrame>, true, 0>::new(*f, seed),
-        *(slot as *const *mut DeoptFrame),
+    type_erased_apply_to_slot_fn_0::<StringHash, string>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_i32(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<i32>, i32, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_op_index_pair(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<pair<OpIndex, i32>>, pair<OpIndex, i32>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_inlined_allocation(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_phi_pair(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut InlinedAllocation>;
-    HashElement::<HashEqHash<*mut InlinedAllocation>, true, 0>::call::<*mut InlinedAllocation, _>(
-        &HashElement::<HashEqHash<*mut InlinedAllocation>, true, 0>::new(*f, seed),
-        *(slot as *const *mut InlinedAllocation),
+    type_erased_apply_to_slot_fn::<Hash<pair<Ptr<Phi>, Ptr<BasicBlock>>>, pair<Ptr<Phi>, Ptr<BasicBlock>>, true, 0>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_load_tagged_field(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_value_node_pair(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut LoadTaggedField>;
-    HashElement::<HashEqHash<*mut LoadTaggedField>, true, 0>::call::<*mut LoadTaggedField, _>(
-        &HashElement::<HashEqHash<*mut LoadTaggedField>, true, 0>::new(*f, seed),
-        *(slot as *const *mut LoadTaggedField),
+    type_erased_apply_to_slot_fn::<
+        Hash<pair<Ptr<ValueNode>, Ptr<ValueNode>>>,
+        pair<Ptr<ValueNode>, Ptr<ValueNode>>,
+        true,
+        0,
+    >(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_u32(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<u32>, u32, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_usize(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<usize>, usize, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_wasm_code_pointer(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<WasmCodePointer>, WasmCodePointer, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_block_index(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<BlockIndex>, BlockIndex, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_memory_address(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn_0::<Hash<MemoryAddress>, MemoryAddress>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_op_index(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<OpIndex>, OpIndex, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_string_v(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<V<String>>, V<String>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_none(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<V<None_>>, V<None_>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_object_field(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<ObjectField>, ObjectField, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_base_page(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<hash<Ptr<BasePage>>, Ptr<BasePage>, false, 8>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_mutable_page(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashMutablePage, Ptr<MutablePage>, false, 8>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_heap_object(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<ObjectHasher, TaggedHeapObject, false, 8>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_string_tagged(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<ObjectHasher, Tagged<String>, false, 8>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_js_object(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<ObjectHasher, TaggedUnion<UnionCppGCManagedBase>, false, 8>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_node_base_2(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const HashEqHash<*mut NodeBase>;
-    HashElement::<HashEqHash<*mut NodeBase>, true, 0>::call::<*mut NodeBase, _>(
-        &HashElement::<HashEqHash<*mut NodeBase>, true, 0>::new(*f, seed),
-        *(slot as *const *mut NodeBase),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_phi(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const HashEqHash<*mut Phi>;
-    HashElement::<HashEqHash<*mut Phi>, true, 0>::call::<*mut Phi, _>(
-        &HashElement::<HashEqHash<*mut Phi>, true, 0>::new(*f, seed),
-        *(slot as *const *mut Phi),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_value_node(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const HashEqHash<*mut ValueNode>;
-    HashElement::<HashEqHash<*mut ValueNode>, true, 0>::call::<*mut ValueNode, _>(
-        &HashElement::<HashEqHash<*mut ValueNode>, true, 0>::new(*f, seed),
-        *(slot as *const *mut ValueNode),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_virtual_object(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const HashEqHash<*mut VirtualObject>;
-    HashElement::<HashEqHash<*mut VirtualObject>, true, 0>::call::<*mut VirtualObject, _>(
-        &HashElement::<HashEqHash<*mut VirtualObject>, true, 0>::new(*f, seed),
-        *(slot as *const *mut VirtualObject),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_string(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const StringHash;
-    HashElement::<StringHash, true, 0>::call::<string, _>(
-        &HashElement::<StringHash, true, 0>::new(*f, seed),
-        slot as *const string,
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_i32(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const Hash<i32>;
-    HashElement::<Hash<i32>, true, 0>::call(&HashElement::<Hash<i32>, true, 0>::new(*f, seed), *(slot as *const i32))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_op_index_pair(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<pair<OpIndex, i32>>;
-    HashElementOpIndex::call(&HashElementOpIndex::new(*f, seed), *(slot as *const pair<OpIndex, i32>))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_u32(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const Hash<u32>;
-    HashElement::<Hash<u32>, true, 0>::call(&HashElement::<Hash<u32>, true, 0>::new(*f, seed), *(slot as *const u32))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_usize(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const Hash<usize>;
-    HashElement::<Hash<usize>, true, 0>::call(
-        &HashElement::<Hash<usize>, true, 0>::new(*f, seed),
-        *(slot as *const usize),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_wasm_code_pointer(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<WasmCodePointer>;
-    HashElement::<Hash<WasmCodePointer>, true, 0>::call(
-        &HashElement::<Hash<WasmCodePointer>, true, 0>::new(*f, seed),
-        *(slot as *const WasmCodePointer),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_block_index(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<BlockIndex>;
-    HashElement::<Hash<BlockIndex>, true, 0>::call(
-        &HashElement::<Hash<BlockIndex>, true, 0>::new(*f, seed),
-        *(slot as *const BlockIndex),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_memory_address(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<MemoryAddress>;
-    HashElement::<Hash<MemoryAddress>, true, 0>::call(
-        &HashElement::<Hash<MemoryAddress>, true, 0>::new(*f, seed),
-        slot as *const MemoryAddress,
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_op_index(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<OpIndex>;
-    HashElement::<Hash<OpIndex>, true, 0>::call(
-        &HashElement::<Hash<OpIndex>, true, 0>::new(*f, seed),
-        *(slot as *const OpIndex),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_string_v(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<V<String>>;
-    HashElementString_2::call(&HashElementString_2::new(*f, seed), *(slot as *const V<String>))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_none(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const Hash<V<None_>>;
-    HashElementNone::call(&HashElementNone::new(*f, seed), *(slot as *const V<None_>))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_object_field(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const Hash<ObjectField>;
-    HashElement::<Hash<ObjectField>, true, 0>::call(
-        &HashElement::<Hash<ObjectField>, true, 0>::new(*f, seed),
-        *(slot as *const ObjectField),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_base_page(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const hash<*mut BasePage>;
-    HashElement::<hash<*mut BasePage>, false, 8>::call_base_page_hash(
-        &HashElement::<hash<*mut BasePage>, false, 8>::new(*f, seed),
-        *(slot as *const *mut BasePage),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_mutable_page(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const HashMutablePage;
-    HashElement::<HashMutablePage, false, 8>::new(*f, seed).call_mutable_page(*(slot as *const *mut MutablePage))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_heap_object(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const ObjectHasher;
-    HashElement::<ObjectHasher, false, 8>::new(*f, seed)
-        .call_object_hasher_heap_object(*(slot as *const TaggedHeapObject))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_string_tagged(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const ObjectHasher;
-    HashElement::<ObjectHasher, false, 8>::new(*f, seed).call(*(slot as *const Tagged<String>))
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_js_object(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const ObjectHasher;
-    HashElement::<ObjectHasher, false, 8>::new(*f, seed)
-        .call_object_hasher_js_object(*(slot as *const TaggedUnion<UnionCppGCManagedBase>))
 }

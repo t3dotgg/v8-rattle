@@ -59,6 +59,7 @@
 use crate::src::base::small_vector::SmallVector;
 use crate::third_party::abseil_cpp::absl::container::internal::btree_container::btree_map_container;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
+use rt::{Place as _, Ptr, Text as _};
 
 /// absl::btree_map<>
 ///
@@ -80,9 +81,11 @@ pub struct btree_map {
     pub base: btree_map_container,
 }
 
+rt::derives!(btree_map, base: btree_map_container);
+
 impl btree_map {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { btree_map_container::destroy(this as *mut btree_map_container); }
+    pub unsafe fn destroy(&self) { btree_map_container::destroy(self); }
 
     /// Constructors and Assignment Operators
     ///
@@ -136,7 +139,7 @@ pub struct map_params_impl {
 
 impl map_params_impl {
     #[inline]
-    pub unsafe fn key(s: *const map_slot_type<u32, SmallVector<u8, 8>>) -> *const u32 {
+    pub unsafe fn key(s: Ptr<map_slot_type<u32, SmallVector<u8, 8>>>) -> Ptr<u32> {
         map_slot_policy::<u32, SmallVector<u8, 8>>::key(s)
     }
 }

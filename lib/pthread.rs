@@ -17,6 +17,10 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/pthread.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Mutex types.
 pub type Enum = u32;
 pub const PTHREAD_MUTEX_TIMED_NP: Enum = 0;

@@ -18,15 +18,15 @@ use crate::src::base::vector::vector_of;
 use crate::src::wasm::module_decoder::decode_wasm_module;
 use crate::src::wasm::wasm_constants::{LimitsFlags, MEMORY_SECTION_CODE, WASM_MAGIC, WASM_VERSION};
 use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{WasmMemory, WasmModule};
-use crate::src::wasm::wasm_result::{Result, WasmError};
+use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_result::Result;
 use crate::test_::common::wasm::wasm_macro_gen::entry_count;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_wasm_detected_features;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_wasm_module;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_memory64_decoding_test;
 use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq, assert_ne_4, expect_eq, expect_eq_3,
+    expect_false, expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -34,11 +34,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,37 +47,32 @@ pub struct Memory64DecodingTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(Memory64DecodingTest, base: TestWithIsolateAndZone);
+
 impl Memory64DecodingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(MEMORY64_DECODING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MEMORY64_DECODING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn decode_module(
-        this: *mut Self,
-        module_body_bytes: initializer_list<u8>,
-    ) -> shared_ptr<WasmModule, *const WasmModule> {
+    pub unsafe fn decode_module(&self, module_body_bytes: initializer_list<u8>) -> shared_ptr<WasmModule> {
         // Add the wasm magic and version number automatically.
         rt::scoped!(vector<u8, allocator<u8>>, module_bytes = vector::from_initializer_list(initializer_list::of(&[WASM_MAGIC as u8, (WASM_MAGIC >> 8) as u8, (WASM_MAGIC >> 16) as u8, (WASM_MAGIC >> 24) as u8, WASM_VERSION as u8, (WASM_VERSION >> 8) as u8, (WASM_VERSION >> 16) as u8, (WASM_VERSION >> 24) as u8])));
-        vector::<u8, allocator<u8>>::insert_str(
-            &raw mut module_bytes,
-            __wrap_iter::from_ptr(vector::end_mut(&raw mut module_bytes)),
-            module_body_bytes,
-        );
+        module_bytes.insert_str(__wrap_iter::from_ptr(module_bytes.end_mut()), module_body_bytes);
         let validate_functions = true;
         let mut detected_features = WasmDetectedFeatures::new();
         rt::object!(
             Result<shared_ptr<WasmModule>>,
             result = decode_wasm_module(
                 WasmEnabledFeatures::new(),
-                vector_of(&raw mut module_bytes).to_vector(),
+                vector_of(module_bytes.p()).to_vector(),
                 validate_functions,
-                &raw mut detected_features
+                detected_features.p()
             )
         );
         let _cmp = cmp_eq_impl_wasm_detected_features(
@@ -91,45 +87,42 @@ impl Memory64DecodingTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(result)),
+                    assertion_result: AssertionResult::from_bool(result.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(result))) as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(result.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"result.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
+                        a_2,
                         29,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        shared_ptr::<WasmModule, *const WasmModule>::from_shared_ptr(
-            &mut rt::scoped(if Result::ok(result) {
-                <shared_ptr<WasmModule>>::new_move(Result::value_move(result))
+        shared_ptr::from_shared_ptr_2(Ptr::to(
+            &mut rt::scoped(if result.ok() {
+                shared_ptr::new_move(result.value_move())
             } else {
-                <shared_ptr<WasmModule>>::from_mutrtcvoid(ptr::null_mut())
+                <shared_ptr<WasmModule>>::from_ptrrtcvoid(Ptr::null())
             })
             .0,
-        )
+        ))
     }
 }
 
@@ -149,15 +142,18 @@ pub static MEMORY64_DECODING_TEST_VTABLE: rt::Const<(rt::VTable<Memory64Decoding
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: Memory64DecodingTestVtable {
-            destroy: Memory64DecodingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                Memory64DecodingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -167,748 +163,257 @@ pub struct Memory64DecodingTestMemoryLimitLEB64Test {
     pub base: Memory64DecodingTest,
 }
 
+rt::derives!(Memory64DecodingTestMemoryLimitLEB64Test, base: Memory64DecodingTest);
+
 impl Memory64DecodingTestMemoryLimitLEB64Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // 2 bytes LEB (32-bit range), no maximum.
-        rt::scoped!(shared_ptr<WasmModule, *const WasmModule>, module = Memory64DecodingTest::decode_module(this as *mut Memory64DecodingTest, initializer_list::of(&[MEMORY_SECTION_CODE as u8, 4, entry_count!(), LimitsFlags::Memory64NoMaximum as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((5i32 >> 7) & ((1 << 7) - 1)) as u8])));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_wasm_module(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"module".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const module,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        38,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module->memories.size()".as_ptr(),
-                &1,
-                &vector::size(&raw const (*module.arrow()).memories),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        39,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        let mut memory = vector::index(&raw const (*module.arrow()).memories, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"5u".as_ptr(),
-                c"memory->initial_pages".as_ptr(),
-                &5,
-                &raw const (*memory).initial_pages,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        41,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*memory).has_maximum_pages),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        42,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->has_maximum_pages".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmMemory::is_memory64(memory)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        43,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->is_memory64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        // 2 bytes LEB (32-bit range), with maximum.
-        shared_ptr::assign_move(
-            &raw mut module,
-            &mut rt::scoped(Memory64DecodingTest::decode_module(
-                this as *mut Memory64DecodingTest,
-                initializer_list::of(&[
-                    MEMORY_SECTION_CODE as u8,
-                    6,
-                    entry_count!(),
-                    LimitsFlags::Memory64WithMaximum as u8,
-                    (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((7i32 >> 7) & ((1 << 7) - 1)) as u8,
-                    (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    ((47i32 >> 7) & ((1 << 7) - 1)) as u8,
-                ]),
-            ))
-            .0,
+        rt::scoped!(
+            shared_ptr<WasmModule>,
+            module = self.decode_module(initializer_list::of(&[
+                MEMORY_SECTION_CODE as u8,
+                4,
+                entry_count!(),
+                LimitsFlags::Memory64NoMaximum as u8,
+                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((5i32 >> 7) & ((1 << 7) - 1)) as u8
+            ]))
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_wasm_module(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"module".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const module,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        48,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module->memories.size()".as_ptr(),
-                &1,
-                &vector::size(&raw const (*module.arrow()).memories),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        memory = vector::index(&raw const (*module.arrow()).memories, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"7u".as_ptr(),
-                c"memory->initial_pages".as_ptr(),
-                &7,
-                &raw const (*memory).initial_pages,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        expect_true_3!(
-            (*memory).has_maximum_pages,
+        assert_ne_4!(Ptr::to(&mut Ptr::null()), module.p(), 38);
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.memories.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module->memories.size()",
             c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
-            c"memory->has_maximum_pages"
+            39
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"47u".as_ptr(),
-                c"memory->maximum_pages".as_ptr(),
-                &47,
-                &raw const (*memory).maximum_pages,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmMemory::is_memory64(memory)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        54,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->is_memory64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let mut memory = module.memories.index(0);
+        expect_eq_3!(
+            Ptr::to(&mut 5),
+            memory.initial_pages.p(),
+            c"5u",
+            c"memory->initial_pages",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            41
+        );
+        expect_false!(
+            memory.has_maximum_pages,
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->has_maximum_pages",
+            42
+        );
+        expect_true!(
+            memory.is_memory64(),
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->is_memory64()",
+            43
+        );
+        // 2 bytes LEB (32-bit range), with maximum.
+        module.assign_move(Ptr::to(
+            &mut rt::scoped(self.decode_module(initializer_list::of(&[
+                MEMORY_SECTION_CODE as u8,
+                6,
+                entry_count!(),
+                LimitsFlags::Memory64WithMaximum as u8,
+                (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((7i32 >> 7) & ((1 << 7) - 1)) as u8,
+                (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                ((47i32 >> 7) & ((1 << 7) - 1)) as u8,
+            ])))
+            .0,
+        ));
+        assert_ne_4!(Ptr::to(&mut Ptr::null()), module.p(), 48);
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.memories.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module->memories.size()",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            49
+        );
+        memory = module.memories.index(0);
+        expect_eq_3!(
+            Ptr::to(&mut 7),
+            memory.initial_pages.p(),
+            c"7u",
+            c"memory->initial_pages",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            51
+        );
+        expect_true!(
+            memory.has_maximum_pages,
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->has_maximum_pages",
+            52
+        );
+        expect_eq!(
+            Ptr::to(&mut 47),
+            memory.maximum_pages.p(),
+            u32,
+            usize,
+            c"47u",
+            c"memory->maximum_pages",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            53
+        );
+        expect_true!(
+            memory.is_memory64(),
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->is_memory64()",
+            54
+        );
         // 10 bytes LEB, 32-bit range, no maximum.
-        shared_ptr::assign_move(
-            &raw mut module,
-            &mut rt::scoped(Memory64DecodingTest::decode_module(
-                this as *mut Memory64DecodingTest,
-                initializer_list::of(&[
-                    MEMORY_SECTION_CODE as u8,
-                    12,
-                    entry_count!(),
-                    LimitsFlags::Memory64NoMaximum as u8,
-                    (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((2usize >> 63) & ((1 << 7) - 1)) as u8,
-                ]),
-            ))
+        module.assign_move(Ptr::to(
+            &mut rt::scoped(self.decode_module(initializer_list::of(&[
+                MEMORY_SECTION_CODE as u8,
+                12,
+                entry_count!(),
+                LimitsFlags::Memory64NoMaximum as u8,
+                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((2usize >> 63) & ((1 << 7) - 1)) as u8,
+            ])))
             .0,
+        ));
+        assert_ne_4!(Ptr::to(&mut Ptr::null()), module.p(), 59);
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.memories.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module->memories.size()",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            60
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_wasm_module(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"module".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const module,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        59,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module->memories.size()".as_ptr(),
-                &1,
-                &vector::size(&raw const (*module.arrow()).memories),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        60,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        memory = vector::index(&raw const (*module.arrow()).memories, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"memory->initial_pages".as_ptr(),
-                &2,
-                &raw const (*memory).initial_pages,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*memory).has_maximum_pages),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        63,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->has_maximum_pages".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmMemory::is_memory64(memory)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        64,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->is_memory64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        memory = module.memories.index(0);
+        expect_eq_3!(
+            Ptr::to(&mut 2),
+            memory.initial_pages.p(),
+            c"2u",
+            c"memory->initial_pages",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            62
+        );
+        expect_false!(
+            memory.has_maximum_pages,
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->has_maximum_pages",
+            63
+        );
+        expect_true!(
+            memory.is_memory64(),
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->is_memory64()",
+            64
+        );
         // 10 bytes LEB, 32-bit range, with maximum.
-        shared_ptr::assign_move(
-            &raw mut module,
-            &mut rt::scoped(Memory64DecodingTest::decode_module(
-                this as *mut Memory64DecodingTest,
-                initializer_list::of(&[
-                    MEMORY_SECTION_CODE as u8,
-                    22,
-                    entry_count!(),
-                    LimitsFlags::Memory64WithMaximum as u8,
-                    (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((2usize >> 63) & ((1 << 7) - 1)) as u8,
-                    (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                    (((6usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                    (((6usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                    ((6usize >> 63) & ((1 << 7) - 1)) as u8,
-                ]),
-            ))
+        module.assign_move(Ptr::to(
+            &mut rt::scoped(self.decode_module(initializer_list::of(&[
+                MEMORY_SECTION_CODE as u8,
+                22,
+                entry_count!(),
+                LimitsFlags::Memory64WithMaximum as u8,
+                (2 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                (((2usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((2usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((2usize >> 63) & ((1 << 7) - 1)) as u8,
+                (6 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+                (((6usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+                (((6usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+                ((6usize >> 63) & ((1 << 7) - 1)) as u8,
+            ])))
             .0,
+        ));
+        assert_ne_4!(Ptr::to(&mut Ptr::null()), module.p(), 69);
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.memories.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module->memories.size()",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            70
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_wasm_module(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"module".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const module,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module->memories.size()".as_ptr(),
-                &1,
-                &vector::size(&raw const (*module.arrow()).memories),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        70,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        memory = vector::index(&raw const (*module.arrow()).memories, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"memory->initial_pages".as_ptr(),
-                &2,
-                &raw const (*memory).initial_pages,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        72,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*memory).has_maximum_pages),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        73,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->has_maximum_pages".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"6u".as_ptr(),
-                c"memory->maximum_pages".as_ptr(),
-                &6,
-                &raw const (*memory).maximum_pages,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(),
-                        74,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmMemory::is_memory64(memory)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc"),
-                        75,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"memory->is_memory64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        memory = module.memories.index(0);
+        expect_eq_3!(
+            Ptr::to(&mut 2),
+            memory.initial_pages.p(),
+            c"2u",
+            c"memory->initial_pages",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            72
+        );
+        expect_true!(
+            memory.has_maximum_pages,
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->has_maximum_pages",
+            73
+        );
+        expect_eq!(
+            Ptr::to(&mut 6),
+            memory.maximum_pages.p(),
+            u32,
+            usize,
+            c"6u",
+            c"memory->maximum_pages",
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            74
+        );
+        expect_true!(
+            memory.is_memory64(),
+            c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc",
+            c"memory->is_memory64()",
+            75
+        );
         // TODO(clemensb): Test numbers outside the 32-bit range once that's
         // supported.
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"Memory64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MemoryLimitLEB64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_type_id_memory64_decoding_test(), SuiteApiResolver::<Memory64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(), 34), SuiteApiResolver::<Memory64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".as_ptr(), 34), UniquePtrMemory64DecodingTestMemoryLimitLEB64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrMemory64DecodingTestMemoryLimitLEB64Test>(TestFactoryImpl::<Memory64DecodingTestMemoryLimitLEB64Test>::new_memory64_decoding_test_memory_limit_leb64_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"Memory64DecodingTest".p(), rt::zeroed!(allocator<i8>))).0), c"MemoryLimitLEB64".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 34)).0), get_type_id_memory64_decoding_test(), SuiteApiResolver::<Memory64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".p(), 34), SuiteApiResolver::<Memory64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-memory64-unittest.cc".p(), 34), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMemory64DecodingTestMemoryLimitLEB64Test>(TestFactoryImpl::<Memory64DecodingTestMemoryLimitLEB64Test>::new_memory64_decoding_test_memory_limit_leb64_test())).0).release().cast())
     };
 }
 
 impl Memory64DecodingTestMemoryLimitLEB64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Memory64DecodingTest::construct(this as *mut Memory64DecodingTest);
-        *(this as *mut *const rt::Table) = rt::table!(MEMORY64_DECODING_TEST_MEMORY_LIMIT_LEB64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Memory64DecodingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MEMORY64_DECODING_TEST_MEMORY_LIMIT_LEB64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Memory64DecodingTest::destroy(this as *mut Memory64DecodingTest); }
+    pub unsafe fn destroy(&self) { Memory64DecodingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -928,14 +433,17 @@ pub static MEMORY64_DECODING_TEST_MEMORY_LIMIT_LEB64_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: Memory64DecodingTestMemoryLimitLEB64TestVtable {
-        destroy: Memory64DecodingTestMemoryLimitLEB64Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Memory64DecodingTestMemoryLimitLEB64Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: Memory64DecodingTestMemoryLimitLEB64Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

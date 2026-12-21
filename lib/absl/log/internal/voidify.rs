@@ -25,6 +25,7 @@
 
 use crate::imports::flush;
 use crate::lib::absl::log::internal::log_message::LogMessage;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,9 +38,9 @@ impl Voidify {
     /// ?:
     #[inline]
     #[cold]
-    pub unsafe fn and(self, message: *mut LogMessage) {
+    pub unsafe fn and(self, message: Ptr<LogMessage>) {
         // The dispatching of the completed `absl::LogEntry` to applicable
         // `absl::LogSink`s happens here.
-        flush(message);
+        flush(message.raw());
     }
 }

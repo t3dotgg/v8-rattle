@@ -36,6 +36,7 @@ use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByt
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
 use crate::lib::third_party::icu::source::common::unicode::utypes::{UErrorCode, u_failure};
+use rt::{Place as _, Ptr, Text as _};
 
 impl Locale {
     /// Returns a well-formed language tag for this Locale.
@@ -47,15 +48,15 @@ impl Locale {
     /// @return        the BCP47 language tag for this Locale.
     /// @stable ICU 63
     #[inline]
-    pub unsafe fn to_language_tag(ret: *mut string, this: *const Self, status: *mut UErrorCode) {
+    pub unsafe fn to_language_tag(&self, ret: Ptr<string>, status: Ptr<UErrorCode>) {
         if u_failure(*status) != 0 {
-            *ret = string::new();
+            *ret.m() = string::new();
             return;
         }
-        *ret = string::new();
+        *ret.m() = string::new();
         let _result = rt::guard(ret);
         rt::scoped!(StringByteSink, sink = StringByteSink::new(ret));
-        to_language_tag(this, &raw mut sink.base, status);
+        to_language_tag(self.p().raw(), sink.base.p().raw(), status.raw());
         core::mem::forget(_result);
     }
 
@@ -72,19 +73,19 @@ impl Locale {
     /// @stable ICU 63
     #[inline]
     pub unsafe fn get_unicode_keyword_value(
-        ret: *mut string,
-        this: *const Self,
+        &self,
+        ret: Ptr<string>,
         keyword_name: StringPiece,
-        status: *mut UErrorCode,
+        status: Ptr<UErrorCode>,
     ) {
         if u_failure(*status) != 0 {
-            *ret = string::new();
+            *ret.m() = string::new();
             return;
         }
-        *ret = string::new();
+        *ret.m() = string::new();
         let _result = rt::guard(ret);
         rt::scoped!(StringByteSink, sink = StringByteSink::new(ret));
-        get_unicode_keyword_value(this, keyword_name, &raw mut sink.base, status);
+        get_unicode_keyword_value(self.p().raw(), rt::same_bytes(keyword_name), sink.base.p().raw(), status.raw());
         core::mem::forget(_result);
     }
 }

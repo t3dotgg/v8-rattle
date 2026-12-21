@@ -9,6 +9,7 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::test_::benchmarks::cpp::cppgc::allocation_perf::{LargeObject, TinyObject};
 use crate::test_::benchmarks::cpp::cppgc::binary_trees_perf::TreeNode;
 use crate::test_::benchmarks::cpp::cppgc::trace_perf::{GCedWithMixin, Holder};
+use rt::{Place as _, Ptr, Text as _};
 
 impl TraceTraitBase<TreeNode> {
     /// Function invoking the tracing for an object of type T.
@@ -16,53 +17,62 @@ impl TraceTraitBase<TreeNode> {
     /// \param visitor The visitor to dispatch to.
     /// \param self The object to invoke tracing on.
     #[inline]
-    pub unsafe fn trace_tree_node(visitor: *mut Visitor, self_: *const rt::c_void) {
-        TreeNode::trace(self_ as *const TreeNode, visitor);
+    pub unsafe fn trace_tree_node(visitor: Ptr<Visitor>, self_: Ptr<rt::c_void>) {
+        self_.cast::<TreeNode>().trace(visitor);
+    }
+
+    pub unsafe fn trace_plain_tree_node(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_tree_node(Ptr::new(p0), Ptr::new(p1))
     }
 }
 
 impl TraceTraitBase<GCedWithMixin> {
-    #[inline]
-    pub unsafe fn trace_g_ced_with_mixin(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn trace_plain_g_ced_with_mixin(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace(Ptr::new(p0), Ptr::new(p1))
+    }
 }
 
 impl TraceTraitBase<Holder> {
-    #[inline]
-    pub unsafe fn trace_holder(visitor: *mut Visitor, self_: *const rt::c_void) {
-        Holder::trace(self_ as *const Holder, visitor);
+    pub unsafe fn trace_plain_holder(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_visitor::<Holder>(Ptr::new(p0), Ptr::new(p1))
     }
 }
 
 impl TraceTraitBase<LargeObject> {
-    #[inline]
-    pub unsafe fn trace_large_object(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn trace_plain_large_object(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace(Ptr::new(p0), Ptr::new(p1))
+    }
 }
 
 impl TraceTraitBase<TinyObject> {
-    #[inline]
-    pub unsafe fn trace_tiny_object(visitor: *mut Visitor, self_: *const rt::c_void) {}
+    pub unsafe fn trace_plain_tiny_object(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace(Ptr::new(p0), Ptr::new(p1))
+    }
 }
 
 impl TraceTraitImpl<TreeNode> {
     #[inline]
-    pub unsafe fn get_trace_descriptor_tree_node(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<TreeNode>::trace_tree_node) }
+    pub unsafe fn get_trace_descriptor_tree_node(self_: Ptr<rt::c_void>) -> TraceDescriptor {
+        TraceDescriptor {
+            base_object_payload: self_,
+            callback: Some(TraceTraitBase::<TreeNode>::trace_plain_tree_node),
+        }
     }
 }
 
 impl TraceTraitImpl<GCedWithMixin> {
     #[inline]
-    pub unsafe fn get_trace_descriptor_g_ced_with_mixin(self_: *const rt::c_void) -> TraceDescriptor {
+    pub unsafe fn get_trace_descriptor_g_ced_with_mixin(self_: Ptr<rt::c_void>) -> TraceDescriptor {
         TraceDescriptor {
             base_object_payload: self_,
-            callback: Some(TraceTraitBase::<GCedWithMixin>::trace_g_ced_with_mixin),
+            callback: Some(TraceTraitBase::<GCedWithMixin>::trace_plain_g_ced_with_mixin),
         }
     }
 }
 
 impl TraceTraitImpl<Holder> {
     #[inline]
-    pub unsafe fn get_trace_descriptor_holder(self_: *const rt::c_void) -> TraceDescriptor {
-        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<Holder>::trace_holder) }
+    pub unsafe fn get_trace_descriptor_holder(self_: Ptr<rt::c_void>) -> TraceDescriptor {
+        TraceDescriptor { base_object_payload: self_, callback: Some(TraceTraitBase::<Holder>::trace_plain_holder) }
     }
 }

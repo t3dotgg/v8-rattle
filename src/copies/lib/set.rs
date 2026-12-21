@@ -10,306 +10,278 @@
 // From third_party/libc++/src/include/set
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::lib::functional::{LessVoid, less};
+use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::reverse_iterator;
-use crate::lib::memory::{allocator, eq};
+use crate::lib::memory::{UniquePtrUsizeTreeNodeAllocator, allocator, eq};
 use crate::lib::set::{
-    MultisetLiveRange, SetAccessorPair, SetBasicBlock, SetElementsKind, SetI32Allocator, SetMemoryChunk,
-    SetNativeModule, SetNodeAllocator, SetRpoNumberAllocator, SetSegmentedTableSegment_2, SetStoreOp, SetString16,
-    SetStringString, SetStringView, SetU16, SetU32Allocator, SetUsizeAllocator, SetVariable, SetVoid,
-    SetWeakCallbackItem,
+    SetAccessorPair, SetBasicBlock, SetBlock, SetElementsKind, SetI32AllocatorI32, SetJSInliningHeuristicCandidate,
+    SetMemoryChunk, SetNativeModule, SetNodeAllocator, SetRpoNumberAllocator, SetSegmentedTableSegment_2, SetStoreOp,
+    SetString16, SetStringString, SetStringView, SetU16, SetU32Allocator, SetUsizeAllocator, SetValueNodeTuple,
+    SetVariable, SetVoid, SetWeakCallbackItem,
 };
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::tree::{
-    TreeConstIteratorSegmentedTableSegment_2, TreeConstIteratorStoreOp, TreeI32I32Allocator, TreeI8CharTraitsString,
-    TreeI8CharTraitsStringView, TreeLiveRange, TreeMemoryChunk, TreeSegmentedTableSegment_2, TreeString16, TreeU16,
-    TreeVoid, __tree, __tree_const_iterator, __tree_node, __tree_node_2,
+    TreeConstIteratorSegmentedTableSegment_2, TreeConstIteratorStoreOp, TreeConstIteratorValueNode,
+    __tree_const_iterator, __tree_node, __tree_node_2,
 };
-use crate::lib::utility::{PairI32TreeConstIteratorBool, PairU16TreeConstIterator, __lazy_synth_three_way_comparator_2};
+use crate::lib::utility::{PairI32TreeConstIteratorBool, PairU16TreeConstIterator};
 use crate::src::builtins::builtins::Builtin;
-use crate::src::compiler::backend::register_allocator::{LiveRange, UnhandledLiveRangeOrdering};
+use crate::src::compiler::js_inlining_heuristic::JSInliningHeuristicCandidate;
 use crate::src::heap::cppgc_internal::remembered_set::OldToNewRememberedSetStruct;
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::inspector::string_16::String16;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
 use crate::src::sandbox::segmented_table::SegmentedTableSegment;
-use crate::src::zone::zone_allocator::ZoneAllocator;
+use rt::{Place as _, Ptr, Text as _};
 
 impl SetWeakCallbackItem {
     #[inline]
-    pub unsafe fn construct_with_comp(this: *mut Self, __comp: OldToNewRememberedSetStruct) {
-        __tree::construct(&raw mut (*this).__tree, __comp);
+    pub unsafe fn construct_with_comp(&self, __comp: OldToNewRememberedSetStruct) { self.__tree.construct(__comp); }
+}
+
+impl SetBlock {
+    #[inline]
+    pub unsafe fn construct_copy(&self, __s: Ptr<Self>) { self.__tree.construct_copy(__s.__tree.p()); }
+}
+
+impl SetUsizeAllocator {
+    #[inline]
+    pub unsafe fn construct_copy_usize(&self, __s: Ptr<Self>) {
+        self.__tree.construct_copy_2::<usize, UniquePtrUsizeTreeNodeAllocator>(__s.__tree.p());
     }
 }
 
 impl SetStringString {
     #[inline]
-    pub unsafe fn construct_with_il_string_2(this: *mut Self, __il: initializer_list<string>, __comp: less<string>) {
-        TreeI8CharTraitsString::construct(&raw mut (*this).__tree, __comp);
-        Self::insert_copy_with_last_string_2(this, __il.begin(), __il.end());
+    pub unsafe fn construct_with_il_string(&self, __il: initializer_list<string>, __comp: less<string>) {
+        self.__tree.construct(__comp);
+        self.insert_copy_with_last_string(__il.begin(), __il.end());
     }
 
     #[inline]
-    pub unsafe fn insert_copy_with_last_string_2(this: *mut Self, __first: *const string, __last: *const string) {
-        TreeI8CharTraitsString::__insert_range_unique_string_ptr_2(&raw mut (*this).__tree, __first, __last);
+    pub unsafe fn insert_copy_with_last_string(&self, __first: Ptr<string>, __last: Ptr<string>) {
+        self.__tree.__insert_range_unique_string_2(__first, __last);
     }
 
     #[inline]
     pub unsafe fn find_str_mut(
-        this: *mut Self,
-        __k: *const *const i8,
-    ) -> __tree_const_iterator<string, *mut __tree_node<string, string>> {
-        __tree_const_iterator::from___tree_iterator(TreeI8CharTraitsString::find_mut::<
-            _,
-            __tree_node<string, string>,
-            (),
-            (),
-        >(&raw mut (*this).__tree, __k))
+        &self,
+        __k: Ptr<Ptr<i8>>,
+    ) -> __tree_const_iterator<string, Ptr<__tree_node<string, string>>> {
+        __tree_const_iterator::from___tree_iterator(self.__tree.find_mut::<_, __tree_node<string, string>>(__k))
     }
 
     #[inline]
     pub unsafe fn find_str(
-        this: *const Self,
-        __k: *const *const i8,
-    ) -> __tree_const_iterator<string, *mut __tree_node<string, string>> {
-        TreeI8CharTraitsString::find::<_, __tree_node<string, string>>(&raw const (*this).__tree, __k)
+        &self,
+        __k: Ptr<Ptr<i8>>,
+    ) -> __tree_const_iterator<string, Ptr<__tree_node<string, string>>> {
+        self.__tree.find::<_, __tree_node<string, string>>(__k)
     }
 
     #[inline]
-    pub unsafe fn count_string(this: *const Self, __k: *const string) -> usize {
-        TreeI8CharTraitsString::__count_unique_string_basic_string(&raw const (*this).__tree, __k)
-    }
+    pub unsafe fn count_string(&self, __k: Ptr<string>) -> usize { self.__tree.__count_unique_string_basic_string(__k) }
 }
 
 impl SetSegmentedTableSegment_2 {
     #[inline]
-    pub unsafe fn rbegin(this: *const Self) -> reverse_iterator<TreeConstIteratorSegmentedTableSegment_2> {
-        reverse_iterator::new(Self::end_2(this))
+    pub unsafe fn rbegin(&self) -> reverse_iterator<TreeConstIteratorSegmentedTableSegment_2> {
+        reverse_iterator::new(self.end_2())
     }
 
     #[inline]
-    pub unsafe fn rend(this: *const Self) -> reverse_iterator<TreeConstIteratorSegmentedTableSegment_2> {
-        reverse_iterator::new(Self::begin_2(this))
+    pub unsafe fn rend(&self) -> reverse_iterator<TreeConstIteratorSegmentedTableSegment_2> {
+        reverse_iterator::new(self.begin_2())
     }
 
     #[inline]
-    pub unsafe fn merge(this: *mut Self, __source: *mut Self) {
-        rt::check!(eq(Self::get_allocator(__source), Self::get_allocator(this)), __libcpp_verbose_abort(c"%s".as_ptr(), c"set:837: libc++ Hardening assertion __source.get_allocator() == get_allocator() failed: merging container with incompatible allocator\n".as_ptr()));
-        TreeSegmentedTableSegment_2::__node_handle_merge_unique::<
-            __tree_node_2<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>,
-            _,
-        >(&raw mut (*this).__tree, &raw mut (*__source).__tree);
+    pub unsafe fn merge(&self, __source: Ptr<Self>) {
+        rt::check!(eq(__source.get_allocator(), self.get_allocator()), __libcpp_verbose_abort(c"%s".as_ptr(), c"set:837: libc++ Hardening assertion __source.get_allocator() == get_allocator() failed: merging container with incompatible allocator\n".as_ptr() as *mut i8));
+        self.__tree.__node_handle_merge_unique(__source.__tree.p());
     }
 
     #[inline]
-    pub unsafe fn swap(this: *mut Self, __s: *mut Self) {
-        TreeSegmentedTableSegment_2::swap(&raw mut (*this).__tree, &raw mut (*__s).__tree);
+    pub unsafe fn swap(&self, __s: Ptr<Self>) { self.__tree.swap(__s.__tree.p()); }
+
+    #[inline]
+    pub unsafe fn get_allocator(&self) -> allocator<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>> {
+        self.__tree.__alloc::<allocator<__tree_node_2<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>>, __tree_node_2<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>>()
+    }
+
+    /// set operations:
+    #[inline]
+    pub unsafe fn find_mut_segmented_table_segment(
+        &self,
+        __k: Ptr<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>,
+    ) -> TreeConstIteratorSegmentedTableSegment_2 {
+        TreeConstIteratorSegmentedTableSegment_2::from___tree_iterator(
+            self.__tree.find_mut_segmented_table_segment(__k),
+        )
+    }
+}
+
+impl SetI32AllocatorI32 {
+    #[inline]
+    pub unsafe fn cbegin(&self) -> __tree_const_iterator<i32, Ptr<__tree_node_2<i32>>> { self.begin_2() }
+
+    // modifiers:
+
+    #[inline]
+    pub unsafe fn emplace(&self, __args: Ptr<Builtin>) -> PairI32TreeConstIteratorBool {
+        PairI32TreeConstIteratorBool::from_pair(self.__tree.__emplace_unique_2::<Ptr<Builtin>>(__args))
     }
 
     #[inline]
-    pub unsafe fn get_allocator(
-        this: *const Self,
-    ) -> allocator<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>> {
-        TreeSegmentedTableSegment_2::__alloc::<
-            allocator<__tree_node_2<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>>,
-            __tree_node_2<SegmentedTableSegment<ExternalPointerTableEntry, 536870912>>,
-        >(&raw const (*this).__tree)
-    }
+    pub unsafe fn count_builtin(&self, __k: Ptr<Builtin>) -> usize { self.__tree.__count_unique_builtin(__k) }
 }
 
 impl SetStoreOp {
     #[inline]
-    pub unsafe fn cend(this: *const Self) -> TreeConstIteratorStoreOp { Self::end(this) }
+    pub unsafe fn cend(&self) -> TreeConstIteratorStoreOp { self.end() }
 }
 
 impl SetU16 {
-    // modifiers:
-
     #[inline]
-    pub unsafe fn emplace(this: *mut Self, __args: *mut u16) -> PairU16TreeConstIterator {
-        PairU16TreeConstIterator::from_pair(TreeU16::__emplace_unique_2::<*mut u16>(&raw mut (*this).__tree, __args))
-    }
-}
-
-impl SetI32Allocator {
-    #[inline]
-    pub unsafe fn emplace(this: *mut Self, __args: *mut Builtin) -> PairI32TreeConstIteratorBool {
-        PairI32TreeConstIteratorBool::from_pair(TreeI32I32Allocator::__emplace_unique::<
-            *mut Builtin,
-            _,
-            __tree_node_2<i32>,
-            Builtin,
-            (),
-            allocator<__tree_node_2<i32>>,
-        >(&raw mut (*this).__tree, __args))
-    }
-
-    #[inline]
-    pub unsafe fn count_builtin(this: *const Self, __k: *const Builtin) -> usize {
-        TreeI32I32Allocator::__count_unique_builtin(&raw const (*this).__tree, __k)
+    pub unsafe fn emplace(&self, __args: Ptr<u16>) -> PairU16TreeConstIterator {
+        PairU16TreeConstIterator::from_pair(self.__tree.__emplace_unique_5::<Ptr<u16>, u16>(__args))
     }
 }
 
 impl SetString16 {
     #[inline]
     pub unsafe fn insert_tree_const_iterator_copy_string16(
-        this: *mut Self,
-        __p: __tree_const_iterator<String16, *mut __tree_node<String16, String16>>,
-        __v: *const String16,
-    ) -> __tree_const_iterator<String16, *mut __tree_node<String16, String16>> {
+        &self,
+        __p: __tree_const_iterator<String16, Ptr<__tree_node<String16, String16>>>,
+        __v: Ptr<String16>,
+    ) -> __tree_const_iterator<String16, Ptr<__tree_node<String16, String16>>> {
         __tree_const_iterator::from___tree_iterator(
-            TreeString16::__emplace_hint_unique::<
-                *const String16,
-                _,
-                String16,
-                LessVoid,
-                __lazy_synth_three_way_comparator_2<LessVoid, String16>,
-                LessVoid,
-            >(&raw mut (*this).__tree, __p, __v)
-            .first,
+            self.__tree.__emplace_hint_unique_tree_const_iterator::<Ptr<String16>, String16>(__p, __v).first,
         )
+    }
+}
+
+impl SetValueNodeTuple {
+    #[inline]
+    pub unsafe fn insert_copy_with_last_value_node(
+        &self,
+        __first: TreeConstIteratorValueNode,
+        __last: TreeConstIteratorValueNode,
+    ) {
+        self.__tree.__insert_range_unique_value_node(__first, __last);
+    }
+}
+
+impl SetJSInliningHeuristicCandidate {
+    #[inline]
+    pub unsafe fn erase(
+        &self,
+        __p: __tree_const_iterator<
+            JSInliningHeuristicCandidate,
+            Ptr<__tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>>,
+        >,
+    ) -> __tree_const_iterator<
+        JSInliningHeuristicCandidate,
+        Ptr<__tree_node<JSInliningHeuristicCandidate, JSInliningHeuristicCandidate>>,
+    > {
+        __tree_const_iterator::from___tree_iterator(self.__tree.erase(__p))
     }
 }
 
 impl SetVoid {
     #[inline]
     pub unsafe fn erase_void(
-        this: *mut Self,
-        __f: __tree_const_iterator<*mut rt::c_void, *mut __tree_node<*mut rt::c_void, *mut rt::c_void>>,
-        __l: __tree_const_iterator<*mut rt::c_void, *mut __tree_node<*mut rt::c_void, *mut rt::c_void>>,
-    ) -> __tree_const_iterator<*mut rt::c_void, *mut __tree_node<*mut rt::c_void, *mut rt::c_void>> {
-        __tree_const_iterator::from___tree_iterator(TreeVoid::erase_with___tree_const_iterator::<
-            _,
-            allocator<__tree_node<*mut rt::c_void, *mut rt::c_void>>,
-        >(&raw mut (*this).__tree, __f, __l))
+        &self,
+        __f: __tree_const_iterator<Ptr<rt::c_void>, Ptr<__tree_node<Ptr<rt::c_void>, Ptr<rt::c_void>>>>,
+        __l: __tree_const_iterator<Ptr<rt::c_void>, Ptr<__tree_node<Ptr<rt::c_void>, Ptr<rt::c_void>>>>,
+    ) -> __tree_const_iterator<Ptr<rt::c_void>, Ptr<__tree_node<Ptr<rt::c_void>, Ptr<rt::c_void>>>> {
+        __tree_const_iterator::from___tree_iterator(
+            self.__tree
+                .erase_with___tree_const_iterator::<_, allocator<__tree_node<Ptr<rt::c_void>, Ptr<rt::c_void>>>>(
+                    __f, __l,
+                ),
+        )
     }
 }
 
 impl SetStringView {
     #[inline]
-    pub unsafe fn count_string_view(this: *const Self, __k: *const string_view) -> usize {
-        TreeI8CharTraitsStringView::__count_unique_string_view(&raw const (*this).__tree, __k)
+    pub unsafe fn count_string_view(&self, __k: Ptr<string_view>) -> usize {
+        self.__tree.__count_unique_string_view(__k)
     }
 }
 
 impl SetMemoryChunk {
     #[inline]
     pub unsafe fn upper_bound_memory_chunk(
-        this: *const Self,
-        __k: *const *const MemoryChunk,
-    ) -> __tree_const_iterator<*const MemoryChunk, *mut __tree_node<*const MemoryChunk, *const MemoryChunk>> {
-        TreeMemoryChunk::__upper_bound_unique::<
-            MemoryChunk,
-            __lazy_synth_three_way_comparator_2<less<*const MemoryChunk>, *const MemoryChunk>,
-        >(&raw const (*this).__tree, __k)
+        &self,
+        __k: Ptr<Ptr<MemoryChunk>>,
+    ) -> __tree_const_iterator<Ptr<MemoryChunk>, Ptr<__tree_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>> {
+        self.__tree.__upper_bound_unique::<_, __tree_node<Ptr<MemoryChunk>, Ptr<MemoryChunk>>>(__k)
     }
 }
 
 impl rt::Destroy for SetU16 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetU16) { SetU16::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetU16) { SetU16::destroy_2(&*this) }
 }
 
-impl rt::Destroy for SetI32Allocator {
+impl rt::Destroy for SetI32AllocatorI32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetI32Allocator) { SetI32Allocator::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetI32AllocatorI32) { SetI32AllocatorI32::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetNativeModule {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetNativeModule) { SetNativeModule::destroy_3(this) }
+    unsafe fn destroy(this: *mut SetNativeModule) { SetNativeModule::destroy_3(&*this) }
 }
 
 impl rt::Destroy for SetU32Allocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetU32Allocator) { SetU32Allocator::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetU32Allocator) { SetU32Allocator::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetUsizeAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetUsizeAllocator) { SetUsizeAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut SetUsizeAllocator) { SetUsizeAllocator::destroy(&*this) }
 }
 
 impl rt::Destroy for SetElementsKind {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetElementsKind) { SetElementsKind::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetElementsKind) { SetElementsKind::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetSegmentedTableSegment_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetSegmentedTableSegment_2) { SetSegmentedTableSegment_2::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetSegmentedTableSegment_2) { SetSegmentedTableSegment_2::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetAccessorPair {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetAccessorPair) { SetAccessorPair::destroy(this) }
+    unsafe fn destroy(this: *mut SetAccessorPair) { SetAccessorPair::destroy(&*this) }
 }
 
 impl rt::Destroy for SetVariable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetVariable) { SetVariable::destroy(this) }
+    unsafe fn destroy(this: *mut SetVariable) { SetVariable::destroy(&*this) }
 }
 
 impl rt::Destroy for SetNodeAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetNodeAllocator) { SetNodeAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut SetNodeAllocator) { SetNodeAllocator::destroy(&*this) }
 }
 
 impl rt::Destroy for SetRpoNumberAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetRpoNumberAllocator) { SetRpoNumberAllocator::destroy_2(this) }
+    unsafe fn destroy(this: *mut SetRpoNumberAllocator) { SetRpoNumberAllocator::destroy_2(&*this) }
 }
 
 impl rt::Destroy for SetBasicBlock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SetBasicBlock) { SetBasicBlock::destroy(this) }
+    unsafe fn destroy(this: *mut SetBasicBlock) { SetBasicBlock::destroy(&*this) }
 }
 
 /// specialized algorithms:
 #[inline]
-pub unsafe fn swap(__x: *mut SetSegmentedTableSegment_2, __y: *mut SetSegmentedTableSegment_2) {
-    SetSegmentedTableSegment_2::swap(__x, __y);
-}
-
-impl MultisetLiveRange {
-    #[inline]
-    pub unsafe fn construct_with_comp(
-        this: *mut Self,
-        __comp: UnhandledLiveRangeOrdering,
-        __a: ZoneAllocator<*mut LiveRange>,
-    ) {
-        TreeLiveRange::construct_with_value(&raw mut (*this).__tree, __comp, __a);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TreeLiveRange::destroy::<__tree_node<*mut LiveRange, *mut LiveRange>>(&raw mut (*this).__tree);
-    }
-
-    #[inline]
-    pub unsafe fn begin_mut(
-        this: *mut Self,
-    ) -> __tree_const_iterator<*mut LiveRange, *mut __tree_node<*mut LiveRange, *mut LiveRange>> {
-        __tree_const_iterator::from___tree_iterator(TreeLiveRange::begin_mut::<
-            __tree_node<*mut LiveRange, *mut LiveRange>,
-        >(&raw mut (*this).__tree))
-    }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { TreeLiveRange::size(&raw const (*this).__tree) == 0 }
-
-    #[inline]
-    pub unsafe fn erase(
-        this: *mut Self,
-        __p: __tree_const_iterator<*mut LiveRange, *mut __tree_node<*mut LiveRange, *mut LiveRange>>,
-    ) -> __tree_const_iterator<*mut LiveRange, *mut __tree_node<*mut LiveRange, *mut LiveRange>> {
-        __tree_const_iterator::from___tree_iterator(TreeLiveRange::erase(&raw mut (*this).__tree, __p))
-    }
-
-    #[inline]
-    pub unsafe fn erase_live_range(this: *mut Self, __k: *const *mut LiveRange) -> usize {
-        TreeLiveRange::__erase_multi(&raw mut (*this).__tree, __k)
-    }
-}
+pub unsafe fn swap(__x: Ptr<SetSegmentedTableSegment_2>, __y: Ptr<SetSegmentedTableSegment_2>) { __x.swap(__y); }

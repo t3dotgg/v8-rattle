@@ -8,6 +8,7 @@ use crate::src::codegen::interface_descriptors::StaticCallInterfaceDescriptor;
 use crate::src::gen_::intl_wasm::interface_descriptors::{
     FlattenIntoArrayWithMapFnDescriptor, FlattenIntoArrayWithMapFnDescriptorParameterIndices,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl StaticCallInterfaceDescriptor<FlattenIntoArrayWithMapFnDescriptor> {
     #[inline]

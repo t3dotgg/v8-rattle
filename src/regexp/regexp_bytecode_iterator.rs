@@ -7,108 +7,97 @@
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::gc_callbacks::GCCallbacksInSafepoint;
-use crate::src::heap::local_heap::LocalHeap;
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::regexp::regexp_bytecodes::{Bytecode, Bytecodes};
-use crate::src::regexp::regexp_code_generator::CodeGeneratorPreVisitBytecodesClosure;
+use crate::src::regexp::regexp_code_generator::CodeGeneratorPreVisitBytecodesClosure_2;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeIterator {
     pub bytecode: DirectHandle<TrustedByteArray>,
-    pub start: *mut u8,
-    pub end: *mut u8,
-    pub cursor: *mut u8,
+    pub start: Ptr<u8>,
+    pub end: Ptr<u8>,
+    pub cursor: Ptr<u8>,
 }
 
 impl BytecodeIterator {
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn update_pointers_callback_plain(p0: *mut rt::c_void) { Self::update_pointers_callback(Ptr::new(p0)) }
+
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn done(this: *const Self) -> bool { (*this).cursor >= (*this).end }
+    pub unsafe fn done(&self) -> bool { self.cursor >= self.end }
 
     #[inline]
-    pub unsafe fn advance(this: *mut Self) {
-        rt::dcheck!(!Self::done(this));
-        (*this).cursor = (*this).cursor.offset(Self::current_size(this) as isize);
+    pub unsafe fn advance(&self) {
+        rt::dcheck!(!self.done());
+        self.m().cursor = self.cursor.offset(self.current_size() as isize);
     }
 
     #[inline]
     // DCHECK(!done());
     // DCHECK_LE(cursor + sizeof(uint32_t), end);
-    pub unsafe fn current_bytecode(this: *const Self) -> Bytecode {
-        Bytecodes::from_ptr((*this).cursor as *const rt::c_void)
-    }
+    pub unsafe fn current_bytecode(&self) -> Bytecode { Bytecodes::from_ptr(self.cursor.cast()) }
 
     #[inline]
     // DCHECK(!done());
-    pub unsafe fn current_size(this: *const Self) -> u8 { Bytecodes::size(Self::current_bytecode(this)) }
+    pub unsafe fn current_size(&self) -> u8 { Bytecodes::size(self.current_bytecode()) }
 
     #[inline]
-    pub unsafe fn current_offset(this: *const Self) -> u32 { rt::ptr_diff((*this).cursor, (*this).start) as u32 }
+    pub unsafe fn current_offset(&self) -> u32 { rt::ptr_diff(self.cursor, self.start) as u32 }
 
     #[inline]
-    pub unsafe fn current_address(this: *const Self) -> *mut u8 { (*this).cursor }
+    pub unsafe fn current_address(&self) -> Ptr<u8> { self.cursor }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) { (*this).cursor = (*this).start; }
+    pub unsafe fn reset(&self) { self.m().cursor = self.start; }
 
     /// Calls |fun| templatized by Bytecode for each bytecode in the
     /// Bytecode Array.
     #[inline]
-    pub unsafe fn for_each_bytecode(this: *mut Self, fun: *mut CodeGeneratorPreVisitBytecodesClosure) {
-        while !Self::done(this) {
-            Bytecodes::dispatch_on_bytecode_pre_visit_bytecodes_closure(Self::current_bytecode(this), fun);
-            Self::advance(this);
+    pub unsafe fn for_each_bytecode(&self, fun: Ptr<CodeGeneratorPreVisitBytecodesClosure_2>) {
+        while !self.done() {
+            Bytecodes::dispatch_on_bytecode_pre_visit_bytecodes_closure(self.current_bytecode(), fun);
+            self.advance();
         }
     }
 
-    pub unsafe fn construct(this: *mut Self, bytecode: DirectHandle<TrustedByteArray>) {
-        Self::construct_with_offset(this, bytecode, 0);
+    pub unsafe fn construct(&self, bytecode: DirectHandle<TrustedByteArray>) {
+        self.construct_with_offset(bytecode, 0);
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn construct_with_offset(this: *mut Self, bytecode: DirectHandle<TrustedByteArray>, offset: u32) {
-        (*this).bytecode = bytecode;
-        (*this).start =
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
-        (*this).end =
-            PrimitiveArrayBase::end(bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
-        (*this).cursor = (*this).start.offset(offset as isize);
-        LocalHeap::add_gc_epilogue_callback(
-            Isolate::main_thread_local_heap(Isolate::Current()),
-            Some(Self::update_pointers_callback),
-            this as *mut rt::c_void,
+    pub unsafe fn construct_with_offset(&self, bytecode: DirectHandle<TrustedByteArray>, offset: u32) {
+        self.m().bytecode = bytecode;
+        self.m().start = bytecode.begin();
+        self.m().end = bytecode.end();
+        self.m().cursor = self.start.offset(offset as isize);
+        Isolate::Current().main_thread_local_heap().add_gc_epilogue_callback(
+            Some(Self::update_pointers_callback_plain),
+            self.p().cast(),
             GCCallbacksInSafepoint::ALL,
         );
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn destroy(this: *mut Self) {
-        LocalHeap::remove_gc_epilogue_callback(
-            Isolate::main_thread_local_heap(Isolate::Current()),
-            Some(Self::update_pointers_callback),
-            this as *mut rt::c_void,
-        );
+    pub unsafe fn destroy(&self) {
+        Isolate::Current()
+            .main_thread_local_heap()
+            .remove_gc_epilogue_callback(Some(Self::update_pointers_callback_plain), self.p().cast());
     }
 
-    pub unsafe fn update_pointers_callback(iterator: *mut rt::c_void) { Self::update_pointers(iterator as *mut Self); }
+    pub unsafe fn update_pointers_callback(iterator: Ptr<rt::c_void>) { iterator.cast::<Self>().update_pointers(); }
 
-    pub unsafe fn update_pointers(this: *mut Self) {
-        let start = PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
-            (*this).bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>,
-        );
-        if start != (*this).start {
-            (*this).start = start;
-            let end = PrimitiveArrayBase::end((*this).bytecode.arrow().arrow().arrow()
-                as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>);
-            let distance_to_end = rt::ptr_diff((*this).end, (*this).cursor) as usize;
-            (*this).cursor = end.offset((distance_to_end as isize).wrapping_neg());
-            (*this).end = end;
+    pub unsafe fn update_pointers(&self) {
+        let start = self.bytecode.begin();
+        if start != self.start {
+            self.m().start = start;
+            let end = self.bytecode.end();
+            let distance_to_end = rt::ptr_diff(self.end, self.cursor) as usize;
+            self.m().cursor = end.offset((distance_to_end as isize).wrapping_neg());
+            self.m().end = end;
         }
     }
 }

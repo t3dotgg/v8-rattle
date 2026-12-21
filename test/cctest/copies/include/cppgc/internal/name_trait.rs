@@ -7,6 +7,7 @@
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait};
 use crate::test_::cctest::test_api::{GCedWithCppHeapExternalJSRef, TestGarbagedCollectedData};
 use crate::test_::cctest::test_api_array_buffer::TestArrayBufferDetachCallbackWrappedWrapper;
+use rt::{Place as _, Ptr, Text as _};
 
 /// NameBuffer is an indirection that is needed to make sure that only a
 /// substring of __PRETTY_FUNCTION__ gets materialized in the binary.
@@ -18,13 +19,13 @@ pub static GET_TYPENAME_BUFFER_G_CED_WITH_CPP_HEAP_EXTERNAL_JS_REF: rt::Const<Na
 
 impl NameTrait<GCedWithCppHeapExternalJSRef> {
     pub unsafe fn get_name_plain_g_ced_with_cpp_heap_external_js_ref(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_23(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_23(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<TestGarbagedCollectedData> {
     pub unsafe fn get_name_plain_test_garbaged_collected_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_24(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_24(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -33,6 +34,6 @@ impl NameTrait<TestArrayBufferDetachCallbackWrappedWrapper> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }

@@ -5,25 +5,18 @@
 // From src/objects/number-string-cache-inl.h, src/objects/number-string-cache.cc, src/objects/number-string-cache.h
 
 use crate::lib::bit::bit_ceil;
-use crate::lib::optional::optional;
-use crate::src::base::logging::{cmp_le_impl_i32_lhs, v8_fatal};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
+use crate::lib::optional::optional_3;
+use crate::src::base::logging::{cmp_le_impl_lhs_i32, v8_fatal};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationAlignment, AllocationHint, AllocationType, HeapObjectReferenceType, MAX_REGULAR_HEAP_OBJECT_SIZE,
     OBJECT_ALIGNMENT_MASK, TAGGED_SIZE, UINT32_SIZE, object_pointer_align,
 };
-use crate::src::common::ptr_compr::MainCage;
-use crate::src::copies::base::logging::{cmp_le_impl_u32_u32, cmp_lt_impl_i32_u32, cmp_lt_impl_lhs_u32_u32};
+use crate::src::copies::base::logging::cmp_lt_impl_i32_u32;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::Heap;
-use crate::src::logging::counters::{Counters, StatsCounter};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, handle};
 use crate::src::objects::casting::{cast, unchecked_cast_heap_object};
-use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, MAX_CAPACITY, TaggedArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndexRange};
@@ -37,12 +30,15 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SmiStringCache {
     pub base: FixedArray,
 }
+
+rt::derives!(SmiStringCache, base: FixedArray);
 
 impl SmiStringCache {
     /// Empty entries are initialized with this sentinel (both key and value).
@@ -69,6 +65,8 @@ pub struct DoubleStringCache {
     pub flexible_array_member_data: [DoubleStringCacheEntry; 0],
 }
 
+rt::derives!(DoubleStringCache, base: HeapObject);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DoubleStringCacheEntry {
@@ -86,10 +84,10 @@ impl DoubleStringCache {
     pub const MAX_CAPACITY: i32 = 0x2000;
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> u32 { (*this).capacity }
+    pub unsafe fn capacity(&self) -> u32 { self.capacity }
 
     #[inline]
-    pub unsafe fn allocated_size(this: *const Self) -> i32 { Self::size_for(Self::capacity(this) as i32) }
+    pub unsafe fn allocated_size(&self) -> i32 { Self::size_for(self.capacity() as i32) }
 
     #[inline]
     pub unsafe fn size_for(length: i32) -> i32 { object_pointer_align!(Self::offset_of_element_at(length)) }
@@ -102,22 +100,18 @@ impl DoubleStringCache {
     }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> *mut DoubleStringCacheEntry {
-        (Self::entries(this) as *mut DoubleStringCacheEntry).add(0)
-    }
+    pub unsafe fn begin(&self) -> Ptr<DoubleStringCacheEntry> { self.entries().cast::<DoubleStringCacheEntry>().add(0) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> *mut DoubleStringCacheEntry {
-        (Self::entries(this) as *mut DoubleStringCacheEntry).offset((*this).capacity as isize)
+    pub unsafe fn end(&self) -> Ptr<DoubleStringCacheEntry> {
+        self.entries().cast::<DoubleStringCacheEntry>().offset(self.capacity as isize)
     }
 
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn entries(this: *mut Self) -> *mut [DoubleStringCacheEntry; 0] {
-        &raw mut (*this).flexible_array_member_data
-    }
+    pub unsafe fn entries(&self) -> Ptr<[DoubleStringCacheEntry; 0]> { self.flexible_array_member_data.p() }
 }
 
 const _: () = assert!(
@@ -136,59 +130,54 @@ impl SmiStringCache {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> u32 {
-        *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
-            this as *const TaggedArrayBase<FixedArray, Object>,
-        )) / Self::ENTRY_SIZE
+    pub unsafe fn capacity(&self) -> u32 {
+        *Ptr::to(&mut <TaggedArrayBase<FixedArray, Object>>::capacity(self)).value_move() / Self::ENTRY_SIZE
     }
 
     /// Returns entry index corresponding to given number.
     #[inline]
-    pub unsafe fn get_entry_for(this: *const Self, number: TaggedSmi) -> InternalIndex {
+    pub unsafe fn get_entry_for(&self, number: TaggedSmi) -> InternalIndex {
         let hash = number.value() as u32;
-        let mask = Self::capacity(this).wrapping_sub(1);
+        let mask = self.capacity().wrapping_sub(1);
         InternalIndex::new((hash & mask) as usize)
     }
 
     #[inline]
-    pub unsafe fn get_entry_for_isolate(isolate: *mut Isolate, number: TaggedSmi) -> InternalIndex {
-        Self::get_entry_for(Factory::smi_string_cache(Isolate::factory(isolate)).arrow().arrow(), number)
+    pub unsafe fn get_entry_for_isolate(isolate: Ptr<Isolate>, number: TaggedSmi) -> InternalIndex {
+        isolate.factory().smi_string_cache().get_entry_for(number)
     }
 
     /// Attempt to find the number in a cache. In case of success, returns
     /// the string representation of the number. Otherwise returns undefined.
     #[inline]
-    pub unsafe fn get(isolate: *mut Isolate, entry: InternalIndex, number: TaggedSmi) -> Handle<Object> {
-        let factory = Isolate::factory(isolate);
-        let cache = Factory::smi_string_cache(factory).deref();
+    pub unsafe fn get(isolate: Ptr<Isolate>, entry: InternalIndex, number: TaggedSmi) -> Handle<Object> {
+        let factory = isolate.factory();
+        let cache = factory.smi_string_cache().deref();
         let entry_index = entry.as_uint32().wrapping_mul(Self::ENTRY_SIZE);
-        let key = <TaggedArrayBase<FixedArray, Object>>::get(
-            cache.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-            entry_index + Self::ENTRY_KEY_INDEX as u32,
-        );
-        let match_ = key.base.eq(number.base);
+        let key = <TaggedArrayBase<FixedArray, Object>>::get(&cache, entry_index + Self::ENTRY_KEY_INDEX as u32);
+        let match_ = key.eq(number.base);
         if V8_FLAGS.native_code_counters.to_value() {
-            let counters = Isolate::counters(isolate);
-            StatsCounter::increment(Counters::number_string_cache_smi_probes(counters), 1);
+            let counters = isolate.counters();
+            counters.number_string_cache_smi_probes().increment(1);
             if !match_ {
-                StatsCounter::increment(Counters::number_string_cache_smi_misses(counters), 1);
+                counters.number_string_cache_smi_misses().increment(1);
             }
         }
         if match_ {
             let string = cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cache.arrow() as *const TaggedArrayBase<FixedArray, Object>,
+                &cache,
                 entry_index.wrapping_add(Self::ENTRY_VALUE_INDEX as u32),
             ));
-            return Handle::from_handle(handle::<String, Tagged<String>>(string, isolate));
+            return Handle::from_handle(handle::<_, Handle_2<String>>(string, isolate));
         }
-        Handle::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))
+        Handle::from_handle(factory.undefined_value())
     }
 
     /// Puts <number, string> entry to the cache, potentially overwriting
     /// existing entry.
     #[inline]
     pub unsafe fn set(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         mut entry: InternalIndex,
         number: TaggedSmi,
         string: DirectHandle<String>,
@@ -196,39 +185,31 @@ impl SmiStringCache {
         // Smi::zero() must never be put into this cache, one must read the value
         // from preallocated_number_string_table instead.
         // DCHECK_NE(number, EMPTY_SENTINEL);
-        let mut cache = DirectHandle::from_handle(Factory::smi_string_cache(Isolate::factory(isolate)));
+        let mut cache = <DirectHandle<Self>>::from_handle(isolate.factory().smi_string_cache());
         // DCHECK_EQ(entry, cache->get_entry_for(number));
         let mut entry_index = entry.as_uint32().wrapping_mul(Self::ENTRY_SIZE);
         // Switch to full-size mode if the entry is already occupied.
-        if Self::capacity(cache.arrow().arrow().arrow()) == Self::INITIAL_SIZE
-            && <TaggedArrayBase<FixedArray, Object>>::get(
-                cache.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                entry_index + Self::ENTRY_KEY_INDEX as u32,
-            )
-            .base
-            .ne(Self::EMPTY_SENTINEL.base)
-            && !Isolate::memory_saver_mode_enabled(isolate)
+        if cache.capacity() == Self::INITIAL_SIZE
+            && <TaggedArrayBase<FixedArray, Object>>::get(&cache, entry_index + Self::ENTRY_KEY_INDEX as u32)
+                .ne(Self::EMPTY_SENTINEL.base)
+            && !isolate.memory_saver_mode_enabled()
         {
             // Allocate full-size cache, recompute the entry and proceed with adding
             // the entry.
             let full_size = bit_ceil(V8_FLAGS.smi_string_cache_size.value());
-            let _cmp = cmp_lt_impl_lhs_u32_u32(Self::INITIAL_SIZE, full_size);
+            let _cmp = Self::INITIAL_SIZE < full_size;
             rt::check!(_cmp, v8_fatal, c"kInitialSize < full_size");
-            let _cmp = cmp_le_impl_u32_u32(full_size, Self::MAX_CAPACITY);
+            let _cmp = full_size <= Self::MAX_CAPACITY;
             rt::check!(_cmp, v8_fatal, c"full_size <= kMaxCapacity");
             // TODO(ishell): consider copying entries from previous table.
             cache = Self::make(isolate, full_size);
-            Heap::set_smi_string_cache_2(Isolate::heap_mut(isolate), cache.deref());
-            entry = Self::get_entry_for(cache.arrow().arrow().arrow(), number);
+            isolate.heap_mut().set_smi_string_cache_2(cache.deref());
+            entry = cache.get_entry_for(number);
             entry_index = entry.as_uint32().wrapping_mul(Self::ENTRY_SIZE);
         }
-        <TaggedArrayBase<FixedArray, Object>>::set(
-            cache.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            entry_index + Self::ENTRY_KEY_INDEX as u32,
-            number,
-        );
+        <TaggedArrayBase<FixedArray, Object>>::set(&cache, entry_index + Self::ENTRY_KEY_INDEX as u32, number);
         <TaggedArrayBase<FixedArray, Object>>::set_value(
-            cache.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            &cache,
             entry_index.wrapping_add(Self::ENTRY_VALUE_INDEX as u32),
             TaggedObject::from_tagged_impl(string.deref().base.base),
             DEFAULT_MODE,
@@ -236,33 +217,32 @@ impl SmiStringCache {
     }
 
     #[inline]
-    pub unsafe fn make(isolate: *mut Isolate, capacity: u32) -> DirectHandle<Self> {
-        let mut no_gc = optional::<DisallowGarbageCollection>::new();
-        let result =
-            DirectHandle::from_handle(cast::<Self, FixedArray, _, Handle<Self>>(
-                <TaggedArrayBase<FixedArray, Object>>::allocate::<{ FixedArray::MAP_ROOT_INDEX as u16 }>(
-                    isolate,
-                    capacity.wrapping_mul(Self::ENTRY_SIZE),
-                    &raw mut no_gc,
-                    AllocationType::Old,
-                    AllocationHint::new(),
-                ),
-            ));
-        Self::clear(result.arrow().arrow().arrow());
+    pub unsafe fn make(isolate: Ptr<Isolate>, capacity: u32) -> DirectHandle<Self> {
+        let mut no_gc = optional_3::<DisallowGarbageCollection>::new();
+        let result = <DirectHandle<Self>>::from_handle(cast::<Self, FixedArray, _, Handle_2<Self>>(<TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::allocate::<
+            { FixedArray::MAP_ROOT_INDEX as u16 },
+        >(
+            isolate,
+            capacity.wrapping_mul(Self::ENTRY_SIZE),
+            no_gc.p(),
+            AllocationType::Old,
+            AllocationHint::new(),
+        )));
+        result.clear();
         result
     }
 
     /// Clears all entries in the table.
     /// Clears all entried in the table.
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
+    pub unsafe fn clear(&self) {
         relaxed_memset_tagged_compressed_object_slot(
-            TaggedArrayBase::raw_field_of_first_element::<CompressedObjectSlot, MainCage>(&raw const (*this).base.base)
-                .base,
+            self.raw_field_of_first_element().base,
             TaggedUnion::from_tagged_smi(Self::EMPTY_SENTINEL),
-            *SafeHeapObjectSize::value_move(&mut TaggedArrayBase::capacity(
-                this as *const TaggedArrayBase<FixedArray, Object>,
-            )) as usize,
+            *Ptr::to(&mut <TaggedArrayBase<FixedArray, Object>>::capacity(self)).value_move() as usize,
         );
     }
 }
@@ -278,147 +258,138 @@ impl DoubleStringCache {
     /// Returns entry index corresponding to given bitwise representation of
     /// a double value.
     #[inline]
-    pub unsafe fn get_entry_for(this: *const Self, number_bits: usize) -> InternalIndex {
-        Self::get_entry_for_with_capacity(number_bits, Self::capacity(this))
+    pub unsafe fn get_entry_for(&self, number_bits: usize) -> InternalIndex {
+        Self::get_entry_for_with_capacity(number_bits, self.capacity())
     }
 
     #[inline]
-    pub unsafe fn get_entry_for_isolate(isolate: *mut Isolate, number_bits: usize) -> InternalIndex {
-        Self::get_entry_for(Factory::double_string_cache(Isolate::factory(isolate)).arrow().arrow(), number_bits)
+    pub unsafe fn get_entry_for_isolate(isolate: Ptr<Isolate>, number_bits: usize) -> InternalIndex {
+        isolate.factory().double_string_cache().get_entry_for(number_bits)
     }
 
     /// Attempt to find the number in a cache by given bitwise representation.
     /// In case of success, returns the string representation of the number.
     /// Otherwise returns undefined.
     #[inline]
-    pub unsafe fn get(isolate: *mut Isolate, entry_index: InternalIndex, number_bits: usize) -> Handle<Object> {
-        let factory = Isolate::factory(isolate);
-        let cache = DirectHandle::from_handle(Factory::double_string_cache(factory));
-        let entry = (Self::entries(cache.arrow().arrow().arrow()) as *mut DoubleStringCacheEntry)
-            .offset(entry_index.as_uint32() as isize);
-        let match_ = UnalignedDoubleMember::value_as_bits(&raw const (*entry).key) == number_bits;
+    pub unsafe fn get(isolate: Ptr<Isolate>, entry_index: InternalIndex, number_bits: usize) -> Handle<Object> {
+        let factory = isolate.factory();
+        let cache = <DirectHandle<Self>>::from_handle(factory.double_string_cache());
+        let entry = cache.entries().cast::<DoubleStringCacheEntry>().offset(entry_index.as_uint32() as isize);
+        let match_ = entry.key.value_as_bits() == number_bits;
         if V8_FLAGS.native_code_counters.to_value() {
-            let counters = Isolate::counters(isolate);
-            StatsCounter::increment(Counters::number_string_cache_double_probes(counters), 1);
+            let counters = isolate.counters();
+            counters.number_string_cache_double_probes().increment(1);
             if !match_ {
-                StatsCounter::increment(Counters::number_string_cache_double_misses(counters), 1);
+                counters.number_string_cache_double_misses().increment(1);
             }
         }
         if match_ {
-            let string = cast::<String, Union<Smi, String>, _, Tagged<String>>((*entry).value.load_3());
-            return Handle::from_handle(handle::<String, Tagged<String>>(string, isolate));
+            let string = cast::<String, Union<Smi, String>, _, Tagged<String>>(entry.value.load_3());
+            return Handle::from_handle(handle::<_, Handle_2<String>>(string, isolate));
         }
-        Handle::from_handle(FactoryBase::<Factory>::undefined_value(factory as *mut FactoryBase<Factory>))
+        Handle::from_handle(factory.undefined_value())
     }
 
     /// Puts <number, string> entry to the cache, potentially overwriting
     /// existing entry. The number is given in bitwise representation.
     #[inline]
     pub unsafe fn set(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         mut entry_index: InternalIndex,
         number_bits: usize,
         string: DirectHandle<String>,
     ) {
-        let mut cache = DirectHandle::from_handle(Factory::double_string_cache(Isolate::factory(isolate)));
+        let mut cache = <DirectHandle<Self>>::from_handle(isolate.factory().double_string_cache());
         // DCHECK_EQ(entry_index, cache->get_entry_for(number_bits));
-        let mut entry = (Self::entries(cache.arrow().arrow().arrow()) as *mut DoubleStringCacheEntry)
-            .offset(entry_index.as_uint32() as isize);
+        let mut entry = cache.entries().cast::<DoubleStringCacheEntry>().offset(entry_index.as_uint32() as isize);
         // Switch to full-size mode if the entry is already occupied.
-        if Self::capacity(cache.arrow().arrow().arrow()) == Self::INITIAL_SIZE as u32
-            && (*entry).value.load_3().base.base.ne(Self::EMPTY_SENTINEL.base)
-            && !Isolate::memory_saver_mode_enabled(isolate)
+        if cache.capacity() == Self::INITIAL_SIZE as u32
+            && entry.value.load_3().ne(Self::EMPTY_SENTINEL.base)
+            && !isolate.memory_saver_mode_enabled()
         {
             // Allocate full-size cache, recompute the entry and proceed with adding
             // the entry.
             let full_size = bit_ceil(V8_FLAGS.double_string_cache_size.value());
             let _cmp = cmp_lt_impl_i32_u32(Self::INITIAL_SIZE, full_size);
             rt::check!(_cmp, v8_fatal, c"kInitialSize < full_size");
-            let _cmp = cmp_le_impl_i32_lhs(full_size, Self::MAX_CAPACITY);
+            let _cmp = cmp_le_impl_lhs_i32(full_size, Self::MAX_CAPACITY);
             rt::check!(_cmp, v8_fatal, c"full_size <= kMaxCapacity");
             cache = Self::make(isolate, full_size as i32);
-            Heap::set_double_string_cache_2(Isolate::heap_mut(isolate), cache.deref());
-            entry_index = Self::get_entry_for(cache.arrow().arrow().arrow(), number_bits);
-            entry = (Self::entries(cache.arrow().arrow().arrow()) as *mut DoubleStringCacheEntry)
-                .offset(entry_index.as_uint32() as isize);
+            isolate.heap_mut().set_double_string_cache_2(cache.deref());
+            entry_index = cache.get_entry_for(number_bits);
+            entry = cache.entries().cast::<DoubleStringCacheEntry>().offset(entry_index.as_uint32() as isize);
         }
-        UnalignedDoubleMember::set_value_as_bits(&raw mut (*entry).key, number_bits);
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*entry).value,
-            cache.deref().deref() as *mut HeapObject,
+        entry.key.set_value_as_bits(number_bits);
+        entry.value.store_heap_object_ptr_2(
+            cache.deref().deref().cast(),
             TaggedUnion::<Union<Smi, String>, TaggedObject>::from_tagged(string.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn make(isolate: *mut Isolate, capacity: i32) -> DirectHandle<Self> {
+    pub unsafe fn make(isolate: Ptr<Isolate>, capacity: i32) -> DirectHandle<Self> {
         // DCHECK_GE(capacity, INITIAL_SIZE);
         // DCHECK_LE(capacity, MAX_CAPACITY);
-        let xs = unchecked_cast_heap_object::<Tagged<Self>>(FactoryBase::<Factory>::allocate_raw_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        let xs = unchecked_cast_heap_object::<Tagged<Self>>(isolate.factory().allocate_raw_array(
             Self::size_for(capacity),
             AllocationType::Old,
             AllocationHint::new(),
             AllocationAlignment::TaggedAligned,
         ));
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        HeapObject::set_map_after_allocation(
-            xs.arrow() as *mut HeapObject,
+        xs.set_map_after_allocation::<Isolate>(
             isolate,
             Tagged::from_tagged_read_only(roots.double_string_cache_map()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        (*xs.arrow()).capacity = capacity as u32;
-        Self::clear(xs.arrow());
-        DirectHandle::from_handle(handle::<Self, Tagged<Self>>(xs, isolate))
+        xs.m().capacity = capacity as u32;
+        xs.clear();
+        DirectHandle::from_handle(handle::<_, Handle_2<Self>>(xs, isolate))
     }
 
     /// Clears all entries in the table.
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
+    pub unsafe fn clear(&self) {
         const { assert!(size_of::<DoubleStringCacheEntry>() % TAGGED_SIZE as usize == 0) };
-        let data = Self::begin(this) as *mut u32;
+        let data = self.begin().cast::<u32>();
         relaxed_memset_tagged(
             data,
             TaggedUnion::from_tagged_smi(Self::EMPTY_SENTINEL),
-            Self::capacity(this) as usize * (size_of::<DoubleStringCacheEntry>() / TAGGED_SIZE as usize),
+            self.capacity() as usize * (size_of::<DoubleStringCacheEntry>() / TAGGED_SIZE as usize),
         );
     }
 }
 
 impl SmiStringCache {
     /// Iterates the table and computes the number of occupied entries.
-    pub unsafe fn get_used_entries_count(this: *mut Self) -> u32 {
+    pub unsafe fn get_used_entries_count(&self) -> u32 {
         let mut count: u32 = 0;
-        let mut range = InternalIndexRange::new(Self::capacity(this) as usize);
-        let mut begin = InternalIndexRange::begin(&raw mut range);
-        let end = InternalIndexRange::end(&raw mut range);
+        let range = InternalIndexRange::new(self.capacity() as usize);
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
-            let entry = InternalIndex::deref(&raw mut begin);
+            let entry = begin.deref();
             let entry_index = entry.as_uint32().wrapping_mul(Self::ENTRY_SIZE);
-            let key = <TaggedArrayBase<FixedArray, Object>>::get(
-                &raw const (*this).base.base,
-                entry_index + Self::ENTRY_KEY_INDEX as u32,
-            );
-            if key.base.ne(Self::EMPTY_SENTINEL.base) {
+            let key = <TaggedArrayBase<FixedArray, Object>>::get(self, entry_index + Self::ENTRY_KEY_INDEX as u32);
+            if key.ne(Self::EMPTY_SENTINEL.base) {
                 count = count.wrapping_add(1);
             }
-            InternalIndex::inc(&raw mut begin);
+            begin.inc();
         }
         count
     }
 
     /// Prints contents of the cache with a comment.
-    pub unsafe fn print(this: *mut Self, comment: *const i8) {}
+    pub unsafe fn print(&self, comment: Ptr<i8>) {}
 }
 
 impl DoubleStringCache {
     /// Iterates the table and computes the number of occupied entries.
-    pub unsafe fn get_used_entries_count(this: *mut Self) -> u32 {
+    pub unsafe fn get_used_entries_count(&self) -> u32 {
         let mut count: u32 = 0;
-        for entry in rt::each(Self::begin(this), Self::end(this)) {
-            if (*entry).value.load_3().base.base.ne(Self::EMPTY_SENTINEL.base) {
+        for entry in rt::each(self.begin(), self.end()) {
+            if entry.value.load_3().ne(Self::EMPTY_SENTINEL.base) {
                 count = count.wrapping_add(1);
             }
         }
@@ -426,5 +397,5 @@ impl DoubleStringCache {
     }
 
     /// Prints contents of the cache with a comment.
-    pub unsafe fn print(this: *mut Self, comment: *const i8) {}
+    pub unsafe fn print(&self, comment: Ptr<i8>) {}
 }

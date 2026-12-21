@@ -6,10 +6,11 @@
 
 use std::marker::PhantomData;
 use crate::lib::array::array;
-use crate::lib::utility::integer_sequence;
+use crate::lib::utility::integer_sequence_3;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn make_array_helper(f: impl Fn(i32) -> i32 + Copy, p2: integer_sequence<usize>) -> array<i32, 3> {
+pub unsafe fn make_array_helper(f: impl Fn(i32) -> i32 + Copy, p2: integer_sequence_3<usize>) -> array<i32, 3> {
     array::<i32, 3> { __elems: [f(0), f(1), f(2)] }
 }
 
@@ -21,5 +22,5 @@ pub unsafe fn make_array_helper(f: impl Fn(i32) -> i32 + Copy, p2: integer_seque
 /// The resulting array will be constexpr if the passed function is constexpr.
 #[inline]
 pub unsafe fn make_array(f: impl Fn(i32) -> i32 + Copy) -> array<i32, 3> {
-    make_array_helper(f, integer_sequence::<usize> { _empty: 0, _of: PhantomData })
+    make_array_helper(f, integer_sequence_3::<usize> { _empty: 0, _of: PhantomData })
 }

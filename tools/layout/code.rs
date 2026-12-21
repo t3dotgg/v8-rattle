@@ -753,6 +753,10 @@ impl<'a> Function<'a> {
                 plain.push(number);
                 continue;
             }
+            if matches!(self.blocks[*plain.last().unwrap() as usize].next, Next::Stops) {
+                // It has become a jump to another function (last.rs), and that was the end of this one.
+                continue;
+            }
             let copy = self.blocks.len() as u32;
             self.blocks.push(Block { is_turned: it & TURNED != 0, ..originals[number as usize] });
             let before = &mut self.blocks[*plain.last().unwrap() as usize];

@@ -32,7 +32,8 @@
 use crate::lib::bit_reference::__bit_iterator;
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{
-    NewWithU8, __shared_ptr_pointer, allocator, default_delete, shared_ptr_shared_ptr_default_delete, unique_ptr,
+    NewWithCardinalityInterface, __shared_ptr_pointer, allocator, default_delete, shared_ptr_shared_ptr_default_delete,
+    unique_ptr,
 };
 use crate::lib::tuple::tuple;
 use crate::lib::vector::vector;
@@ -49,6 +50,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CartesianProductHolder, NewWithValueAndValue, ParamGenerator, ParamGeneratorInterface, ValueArray, ValuesIn,
     ValuesInIteratorRangeGenerator,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 // Functions producing parameter generators.
 //
@@ -90,14 +92,17 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 ///     Elements in the resulting sequences will also have that type.
 ///   * Condition start < end must be satisfied in order for resulting sequences
 ///     to contain any elements.
-pub unsafe fn range_with_step(ret: *mut ParamGenerator<i32>, start: i32, end: i32, step: i32) {
-    *ret = ParamGenerator::new(rt::new_at(
-        rt::operator_new(size_of::<RangeGenerator>()) as *mut RangeGenerator,
-        RangeGenerator::new(start, end, step),
-    ) as *mut ParamGeneratorInterface<i32>);
+pub unsafe fn range_with_step(ret: Ptr<ParamGenerator<i32>>, start: i32, end: i32, step: i32) {
+    *ret.m() = ParamGenerator::new(
+        rt::new_at(
+            rt::operator_new(size_of::<RangeGenerator>()).cast::<RangeGenerator>(),
+            RangeGenerator::new(start, end, step),
+        )
+        .cast(),
+    );
 }
 
-pub unsafe fn range(ret: *mut ParamGenerator<i32>, start: i32, end: i32) { range_with_step(ret, start, end, 1); }
+pub unsafe fn range(ret: Ptr<ParamGenerator<i32>>, start: i32, end: i32) { range_with_step(ret, start, end, 1); }
 
 /// ValuesIn() function allows generation of tests with parameters coming from
 /// a container.
@@ -154,85 +159,101 @@ pub unsafe fn range(ret: *mut ParamGenerator<i32>, start: i32, end: i32) { range
 ///                          CharTest,
 ///                          ValuesIn(l.begin(), l.end()));
 pub unsafe fn values_in_begin<ForwardIterator: Copy, T: Copy>(
-    ret: *mut ParamGenerator<T>,
+    ret: Ptr<ParamGenerator<T>>,
     begin: ForwardIterator,
     end: ForwardIterator,
 ) where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<T>,
+        Ptr<ParamGeneratorInterface<T>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: NewWithU8<ParamGeneratorInterface<T>>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<T>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+        >,
     ValuesInIteratorRangeGenerator<T>: New<ForwardIterator>,
 {
-    *ret = ParamGenerator::<T>::new(rt::new_at(
-        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<T>>()) as *mut ValuesInIteratorRangeGenerator<T>,
-        <ValuesInIteratorRangeGenerator<T> as New<ForwardIterator>>::new(begin, end),
-    ) as *mut ParamGeneratorInterface<T>);
+    *ret.m() = ParamGenerator::<T>::new(
+        rt::new_at(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<T>>())
+                .cast::<ValuesInIteratorRangeGenerator<T>>(),
+            <ValuesInIteratorRangeGenerator<T> as New<ForwardIterator>>::new(begin, end),
+        )
+        .cast(),
+    );
 }
 
 pub unsafe fn values_in_begin_bool(
-    ret: *mut ParamGenerator<bool>,
+    ret: Ptr<ParamGenerator<bool>>,
     begin: __bit_iterator<VectorBool, true>,
     end: __bit_iterator<VectorBool, true>,
 ) {
     let p = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<bool, VectorBool>>())
-        as *mut ValuesInIteratorRangeGenerator<bool, VectorBool>;
-    ValuesInIteratorRangeGenerator::<bool, VectorBool>::construct(p, begin, end);
-    *ret = ParamGenerator::new(p as *mut ParamGeneratorInterface<bool>);
+        .cast::<ValuesInIteratorRangeGenerator<bool, VectorBool>>();
+    p.construct(begin, end);
+    *ret.m() = ParamGenerator::new(p.cast());
 }
 
 pub trait New<ForwardIterator>: Sized {
     unsafe fn new(begin: ForwardIterator, end: ForwardIterator) -> Self;
 }
 
-pub unsafe fn values_in<T: Copy, const N: usize>(ret: *mut ParamGenerator<T>, array: *const [T; N])
+pub unsafe fn values_in<T: Copy, const N: usize>(ret: Ptr<ParamGenerator<T>>, array: Ptr<[T; N]>)
 where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<T>,
+        Ptr<ParamGeneratorInterface<T>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: NewWithU8<ParamGeneratorInterface<T>>,
-    ValuesInIteratorRangeGenerator<T>: New<*const T>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<T>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+        >,
+    ValuesInIteratorRangeGenerator<T>: New<Ptr<T>>,
 {
-    values_in_begin(ret, array as *const T, (array as *const T).add(N));
+    values_in_begin::<Ptr<T>, _>(ret, array.cast(), array.cast::<T>().add(N));
 }
 
 /// Forward declarations of ValuesIn(), which is implemented in
 /// include/gtest/gtest-param-test.h.
-pub unsafe fn values_in_vector_bool(ret: *mut ParamGenerator<bool>, container: *const VectorBool) {
-    values_in_begin_bool(ret, VectorBool::begin(container), VectorBool::end(container));
+pub unsafe fn values_in_vector_bool(ret: Ptr<ParamGenerator<bool>>, container: Ptr<VectorBool>) {
+    values_in_begin_bool(ret, container.begin(), container.end());
 }
 
-pub unsafe fn values_in_vector<T: Copy>(ret: *mut ParamGenerator<T>, container: *const vector<T, allocator<T>>)
+pub unsafe fn values_in_vector<T: Copy>(ret: Ptr<ParamGenerator<T>>, container: Ptr<vector<T, allocator<T>>>)
 where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<T>,
+        Ptr<ParamGeneratorInterface<T>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: NewWithU8<ParamGeneratorInterface<T>>,
-    ValuesInIteratorRangeGenerator<T>: New<__wrap_iter<*const T>>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<T>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+        >,
+    ValuesInIteratorRangeGenerator<T>: New<__wrap_iter<Ptr<T>>>,
 {
-    values_in_begin(ret, vector::begin(container), vector::end(container));
+    values_in_begin(ret, container.begin(), container.end());
 }
 
-rt::forward!(*mut ParamGenerator<bool> as ValuesIn<VectorBool>: values_in(ret: Self, container: *const VectorBool) = values_in_vector_bool);
+rt::forward!(Ptr<ParamGenerator<bool>> as ValuesIn<VectorBool>: values_in(ret: Self, container: Ptr<VectorBool>) = values_in_vector_bool);
 
-impl<T: Copy> ValuesIn<vector<T, allocator<T>>> for *mut ParamGenerator<T>
+impl<T: Copy> ValuesIn<vector<T, allocator<T>>> for Ptr<ParamGenerator<T>>
 where
     unique_ptr<ParamGeneratorInterface<T>, default_delete<ParamGeneratorInterface<T>>>: rt::Destroy,
     __shared_ptr_pointer<
-        *mut ParamGeneratorInterface<T>,
+        Ptr<ParamGeneratorInterface<T>>,
         shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
         allocator<ParamGeneratorInterface<T>>,
-    >: NewWithU8<ParamGeneratorInterface<T>>,
-    ValuesInIteratorRangeGenerator<T>: New<__wrap_iter<*const T>>,
+    >: NewWithCardinalityInterface<
+            ParamGeneratorInterface<T>,
+            shared_ptr_shared_ptr_default_delete<ParamGeneratorInterface<T>, ParamGeneratorInterface<T>>,
+        >,
+    ValuesInIteratorRangeGenerator<T>: New<__wrap_iter<Ptr<T>>>,
 {
     #[inline(always)]
-    unsafe fn values_in(ret: Self, container: *const vector<T, allocator<T>>) { values_in_vector::<T>(ret, container) }
+    unsafe fn values_in(ret: Self, container: Ptr<vector<T, allocator<T>>>) { values_in_vector::<T>(ret, container) }
 }
 
 /// Values() allows generating tests from explicitly specified list of
@@ -333,14 +354,14 @@ pub trait NewWithValue<Ts0>: Sized {
 /// will be instantiated twice with parameters false and true.
 ///
 /// class FlagDependentTest : public testing::TestWithParam<bool> {
-///   virtual void SetUp() {
+///   virtual void set_up() {
 ///     external_flag = GetParam();
 ///   }
 /// }
 /// INSTANTIATE_TEST_SUITE_P(BoolSequence, FlagDependentTest, bool());
 #[inline]
-pub unsafe fn bool_(ret: *mut ParamGenerator<bool>) {
-    ValueArray::<FlatTuple<bool>>::to_param_generator::<VectorBool>(ret, &values_with_2_args(false, true));
+pub unsafe fn bool_(ret: Ptr<ParamGenerator<bool>>) {
+    values_with_2_args(false, true).to_param_generator::<_, VectorBool>(ret);
 }
 
 /// Combine() allows the user to combine two or more sequences to produce
@@ -375,7 +396,7 @@ pub unsafe fn bool_(ret: *mut ParamGenerator<bool>) {
 ///
 /// class FlagDependentTest
 ///     : public testing::TestWithParam<std::tuple<bool, bool> > {
-///   virtual void SetUp() {
+///   virtual void set_up() {
 ///     // Assigns external_flag_1 and external_flag_2 values from the tuple.
 ///     std::tie(external_flag_1, external_flag_2) = GetParam();
 ///   }
@@ -387,17 +408,17 @@ pub unsafe fn bool_(ret: *mut ParamGenerator<bool>) {
 /// INSTANTIATE_TEST_SUITE_P(TwoBoolSequence, FlagDependentTest,
 ///                          Combine(bool(), bool()));
 pub unsafe fn combine<Generator1: Copy, T: Copy, U: Copy>(
-    ret: *mut CartesianProductHolder<T>,
+    ret: Ptr<CartesianProductHolder<T>>,
     g: U,
-    g_2: *const Generator1,
+    g_2: Ptr<Generator1>,
 ) where
-    T: NewWithValueAndValue<U, *const Generator1>,
+    T: NewWithValueAndValue<U, Ptr<Generator1>>,
 {
-    *ret = CartesianProductHolder::<T>::new::<U, *const Generator1>(g, g_2);
+    *ret.m() = CartesianProductHolder::<T>::new::<U, Ptr<Generator1>>(g, g_2);
 }
 
 pub unsafe fn combine_bool<T: Copy>(
-    g: *const ValueArray<T>,
+    g: Ptr<ValueArray<T>>,
     g_2: ValueArray<FlatTuple<bool>>,
     g_3: ValueArray<FlatTuple<bool>>,
 ) -> CartesianProductHolder<tuple<ValueArray<T>, ValueArray<FlatTuple<bool>>, ValueArray<FlatTuple<bool>>>> {
@@ -405,7 +426,7 @@ pub unsafe fn combine_bool<T: Copy>(
 }
 
 pub unsafe fn combine_shared_flag(
-    g: *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>,
+    g: Ptr<ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>>,
     g_2: ValueArray<FlatTuple<SharedFlag>>,
 ) -> CartesianProductHolder<TupleIndependentValueTypeSharedFlag> {
     CartesianProductHolder::new(g, g_2)

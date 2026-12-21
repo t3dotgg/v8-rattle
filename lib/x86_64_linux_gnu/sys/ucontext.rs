@@ -19,6 +19,7 @@
 
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::stack_t::stack_t;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Number of each register in the `gregset_t' array.
 pub type Enum = u32;
@@ -82,7 +83,7 @@ pub struct _libc_fpstate {
 pub struct mcontext_t {
     pub gregs: [i64; 23],
     /// Note that fpregs is a pointer.
-    pub fpregs: *mut _libc_fpstate,
+    pub fpregs: Ptr<_libc_fpstate>,
     pub __reserved1: [u64; 8],
 }
 
@@ -90,7 +91,7 @@ pub struct mcontext_t {
 #[derive(Clone, Copy)]
 pub struct ucontext_t {
     pub uc_flags: usize,
-    pub uc_link: *mut ucontext_t,
+    pub uc_link: Ptr<ucontext_t>,
     pub uc_stack: stack_t,
     pub uc_mcontext: mcontext_t,
     pub uc_sigmask: __sigset_t,

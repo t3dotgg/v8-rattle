@@ -4,20 +4,20 @@
 //
 // From src/d8/async-hooks-wrapper.cc, src/d8/async-hooks-wrapper.h
 
-use std::ptr;
+use crate::include::v8_object;
 use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_internal::ManagedTypeId;
 use crate::include::v8_isolate::Isolate;
-use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::{Dtor, Maybe, NewWithZone};
-use crate::include::v8_object::{NONE, Object, Private, SideEffectType};
-use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
+use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, Local};
+use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_object::{NONE, Private, SideEffectType};
+use crate::include::v8_persistent_handle::Persistent;
 use crate::include::v8_primitive::{Integer, NewStringType, String, undefined};
 use crate::include::v8_promise::{Promise, PromiseHookType};
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate, Template};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::deque::deque;
 use crate::lib::memory::{make_shared_with_arg, shared_ptr};
@@ -25,16 +25,16 @@ use crate::lib::stack::stack;
 use crate::lib::vector::VectorAsyncHooksWrap;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check;
-use crate::src::base::macros::{Use, use_2};
+use crate::src::base::macros::{Use, use_};
 use crate::src::common::globals::AllocationType;
 use crate::src::d8::d8::{PerIsolateData, Shell};
 use crate::src::execution::isolate;
 use crate::src::execution::isolate::StackLimitCheck;
-use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
-use crate::src::objects::objects;
+use crate::src::handles::handles::{DirectHandle, DirectHandleAsyncHooksWrap, Handle, direct_handle_tagged};
 use crate::src::objects::casting::cast;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedPtr, TypeIdForManaged};
-use crate::src::objects::tagged::TaggedObject;
+use crate::src::objects::objects::Object;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::api::api::validate_callback_info_value};
 
@@ -48,7 +48,7 @@ pub struct AsyncContext {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncHooksWrap {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub init_function: Persistent<Function>,
     pub before_function: Persistent<Function>,
     pub after_function: Persistent<Function>,
@@ -58,21 +58,17 @@ pub struct AsyncHooksWrap {
 
 impl AsyncHooksWrap {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Persistent::destroy(&raw mut (*this).promise_resolve_function);
-        Persistent::destroy(&raw mut (*this).after_function);
-        Persistent::destroy(&raw mut (*this).before_function);
-        Persistent::destroy(&raw mut (*this).init_function);
+    pub unsafe fn destroy(&self) {
+        self.promise_resolve_function.destroy();
+        self.after_function.destroy();
+        self.before_function.destroy();
+        self.init_function.destroy();
     }
-}
 
-rt::forward!(AsyncHooksWrap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl AsyncHooksWrap {
     pub const TYPE_ID: ManagedTypeId = ManagedTypeId::D8AsyncHooksWrap;
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         Self {
             isolate,
             init_function: Persistent::new(),
@@ -84,17 +80,17 @@ impl AsyncHooksWrap {
     }
 
     #[inline]
-    pub unsafe fn is_enabled(this: *const Self) -> bool { (*this).enabled }
+    pub unsafe fn is_enabled(&self) -> bool { self.enabled }
 }
 
-rt::forward!(AsyncHooksWrap as NewWithZone<*mut Isolate, (), false, (), (), false>: new(isolate: *mut Isolate) -> Self = Self::new);
+rt::forward!(AsyncHooksWrap as NewWithZone<Ptr<Isolate>, false, (), (), (), false>: new(isolate: Ptr<Isolate>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncHooks {
     pub async_hook_ctor: Persistent<FunctionTemplate>,
     pub async_wraps: VectorAsyncHooksWrap,
-    pub v8_isolate: *mut Isolate,
+    pub v8_isolate: Ptr<Isolate>,
     pub async_hooks_templ: Persistent<ObjectTemplate>,
     pub async_id_symbol: Persistent<Private>,
     pub trigger_id_symbol: Persistent<Private>,
@@ -111,441 +107,354 @@ impl AsyncHooks {
     }
 }
 
-pub unsafe fn unwrap_hook(info: *const FunctionCallbackInfo<Value>) -> CppGCManagedPtr<AsyncHooksWrap> {
+pub unsafe fn unwrap_hook(info: Ptr<FunctionCallbackInfo<Value>>) -> CppGCManagedPtr<AsyncHooksWrap> {
     rt::dcheck!(validate_callback_info_value(info));
-    let v8_isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let v8_isolate = info.get_isolate();
     let _scope = rt::scoped(HandleScope::new(v8_isolate));
-    let hook = FunctionCallbackInfo::<Value>::this_(info);
-    let hooks = PerIsolateData::get_async_hooks(PerIsolateData::get(v8_isolate));
-    if !FunctionTemplate::has_instance(
-        Local::arrow(&PersistentBase::get(&raw const (*hooks).async_hook_ctor.base, v8_isolate)),
-        Local::from_local_object(hook),
-    ) {
-        Isolate::throw_error::<53, _>(
-            v8_isolate,
-            rt::literal(b"Invalid 'this' passed instead of AsyncHooks instance\0"),
-        );
+    let hook = info.this_();
+    let hooks = PerIsolateData::get(v8_isolate).get_async_hooks();
+    if !hooks.async_hook_ctor.get(v8_isolate).has_instance(Local::from_local_object(hook)) {
+        v8_isolate
+            .throw_error::<53, 53>(Ptr::new(rt::literal(b"Invalid 'this' passed instead of AsyncHooks instance\0")));
         return CppGCManagedPtr::new();
     }
-    let handle =
-        Utils::open_direct_handle_data(Local::deref(&Object::get_internal_field(Local::arrow(&raw const hook), 0)));
-    CppGCManaged::ptr::<{ TypeIdForManaged::<AsyncHooksWrap>::VALUE as u32 }>(
-        cast::<CppGCManaged<AsyncHooksWrap>, objects::Object, _, DirectHandle<CppGCManaged<AsyncHooksWrap>>>(handle)
-            .arrow()
-            .arrow()
-            .arrow(),
-    )
+    let handle = Utils::open_direct_handle_data(hook.get_internal_field(0).deref());
+    cast::<CppGCManaged<AsyncHooksWrap>, Object, _, DirectHandleAsyncHooksWrap>(handle)
+        .arrow()
+        .arrow()
+        .arrow()
+        .ptr::<{ TypeIdForManaged::<AsyncHooksWrap>::VALUE as u32 }>()
 }
 
-pub unsafe fn enable_hook(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn enable_hook(info: Ptr<FunctionCallbackInfo<Value>>) {
     rt::dcheck!(validate_callback_info_value(info));
     rt::scoped!(CppGCManagedPtr<AsyncHooksWrap>, wrap = unwrap_hook(info));
-    if CppGCManagedPtr::to_bool(&raw const wrap) {
-        AsyncHooksWrap::enable(CppGCManagedPtr::arrow_mut(&raw mut wrap));
+    if wrap.to_bool() {
+        wrap.arrow_mut().enable();
     }
 }
 
-pub unsafe fn disable_hook(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn enable_hook_plain(p0: *const FunctionCallbackInfo<Value>) { enable_hook(Ptr::new(p0)) }
+
+pub unsafe fn disable_hook(info: Ptr<FunctionCallbackInfo<Value>>) {
     rt::dcheck!(validate_callback_info_value(info));
     rt::scoped!(CppGCManagedPtr<AsyncHooksWrap>, wrap = unwrap_hook(info));
-    if CppGCManagedPtr::to_bool(&raw const wrap) {
-        AsyncHooksWrap::disable(CppGCManagedPtr::arrow_mut(&raw mut wrap));
+    if wrap.to_bool() {
+        wrap.arrow_mut().disable();
     }
 }
+
+pub unsafe fn disable_hook_plain(p0: *const FunctionCallbackInfo<Value>) { disable_hook(Ptr::new(p0)) }
 
 impl AsyncHooks {
-    pub unsafe fn construct(this: *mut Self, v8_isolate: *mut Isolate) {
-        (*this).async_hook_ctor = Persistent::new();
-        (*this).async_wraps = VectorAsyncHooksWrap::new();
-        (*this).v8_isolate = v8_isolate;
-        (*this).async_hooks_templ = Persistent::new();
-        (*this).async_id_symbol = Persistent::new();
-        (*this).trigger_id_symbol = Persistent::new();
-        (*this).async_contexts = stack::new();
-        (*this).skip_after_termination = false;
+    pub unsafe fn construct(&self, v8_isolate: Ptr<Isolate>) {
+        self.m().async_hook_ctor = Persistent::<FunctionTemplate>::new();
+        self.m().async_wraps = VectorAsyncHooksWrap::new();
+        self.m().v8_isolate = v8_isolate;
+        self.m().async_hooks_templ = Persistent::<ObjectTemplate>::new();
+        self.m().async_id_symbol = Persistent::<Private>::new();
+        self.m().trigger_id_symbol = Persistent::<Private>::new();
+        self.m().async_contexts = stack::<AsyncContext, deque<AsyncContext>>::new();
+        self.m().skip_after_termination = false;
         let mut ctx = rt::room!(AsyncContext);
         ctx.execution_async_id = 1.0;
         ctx.trigger_async_id = 0.0;
-        stack::<AsyncContext, deque<AsyncContext>>::push_copy::<32>(&raw mut (*this).async_contexts, &raw const ctx);
-        (*this).current_async_id = 1.0;
-        let _handle_scope = rt::scoped(HandleScope::new((*this).v8_isolate));
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).async_hook_ctor.base,
-            (*this).v8_isolate,
-            &FunctionTemplate::make(
-                (*this).v8_isolate,
+        self.async_contexts.push_copy::<32>(ctx.p());
+        self.m().current_async_id = 1.0;
+        let _handle_scope = rt::scoped(HandleScope::new(self.v8_isolate));
+        self.async_hook_ctor.reset_with_isolate(
+            self.v8_isolate,
+            Ptr::to(&mut FunctionTemplate::make(
+                self.v8_isolate,
                 None,
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
-            ),
+            )),
         );
-        FunctionTemplate::set_class_name(
-            Local::arrow(&PersistentBase::get(&raw const (*this).async_hook_ctor.base, (*this).v8_isolate)),
-            String::new_from_utf8_literal_with_type::<10, _>(
-                (*this).v8_isolate,
-                rt::literal(b"AsyncHook\0"),
-                NewStringType::Normal,
-            ),
+        self.async_hook_ctor.get(self.v8_isolate).set_class_name(String::new_from_utf8_literal_with_type::<10, 10>(
+            self.v8_isolate,
+            Ptr::new(rt::literal(b"AsyncHook\0")),
+            NewStringType::Normal,
+        ));
+        self.async_hooks_templ.reset_with_isolate(
+            self.v8_isolate,
+            Ptr::to(&mut self.async_hook_ctor.get(self.v8_isolate).instance_template()),
         );
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).async_hooks_templ.base,
-            (*this).v8_isolate,
-            &FunctionTemplate::instance_template(Local::arrow(&PersistentBase::get(
-                &raw const (*this).async_hook_ctor.base,
-                (*this).v8_isolate,
-            ))),
-        );
-        ObjectTemplate::set_internal_field_count(
-            Local::arrow(&PersistentBase::get(&raw const (*this).async_hooks_templ.base, (*this).v8_isolate)),
-            1,
-        );
-        Template::set_isolate(
-            Local::arrow(&PersistentBase::get(&raw const (*this).async_hooks_templ.base, (*this).v8_isolate))
-                as *mut Template,
-            (*this).v8_isolate,
-            c"enable".as_ptr(),
+        self.async_hooks_templ.get(self.v8_isolate).set_internal_field_count(1);
+        self.async_hooks_templ.get(self.v8_isolate).set_isolate(
+            self.v8_isolate,
+            c"enable".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                (*this).v8_isolate,
-                Some(enable_hook),
+                self.v8_isolate,
+                Some(enable_hook_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        Template::set_isolate(
-            Local::arrow(&PersistentBase::get(&raw const (*this).async_hooks_templ.base, (*this).v8_isolate))
-                as *mut Template,
-            (*this).v8_isolate,
-            c"disable".as_ptr(),
+        self.async_hooks_templ.get(self.v8_isolate).set_isolate(
+            self.v8_isolate,
+            c"disable".p(),
             Local::<Data>::from_local_function_template(FunctionTemplate::make(
-                (*this).v8_isolate,
-                Some(disable_hook),
+                self.v8_isolate,
+                Some(disable_hook_plain),
                 Local::new(),
                 Local::new(),
                 0,
                 ConstructorBehavior::Allow,
                 SideEffectType::HasSideEffect,
-                ptr::null(),
+                Ptr::null(),
                 0,
                 0,
                 0,
             )),
             NONE,
         );
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).async_id_symbol.base,
-            (*this).v8_isolate,
-            &Private::make((*this).v8_isolate, Local::new()),
-        );
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).trigger_id_symbol.base,
-            (*this).v8_isolate,
-            &Private::make((*this).v8_isolate, Local::new()),
-        );
-        Isolate::set_promise_hook((*this).v8_isolate, Some(Self::shell_promise_hook_plain));
+        self.async_id_symbol
+            .reset_with_isolate(self.v8_isolate, Ptr::to(&mut Private::make(self.v8_isolate, Local::new())));
+        self.trigger_id_symbol
+            .reset_with_isolate(self.v8_isolate, Ptr::to(&mut Private::make(self.v8_isolate, Local::new())));
+        self.v8_isolate.set_promise_hook(Some(Self::shell_promise_hook_plain));
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_promise_hook((*this).v8_isolate, None);
-        VectorAsyncHooksWrap::clear_2(&raw mut (*this).async_wraps);
-        stack::destroy::<32, 32>(&raw mut (*this).async_contexts);
-        Persistent::destroy(&raw mut (*this).trigger_id_symbol);
-        Persistent::destroy(&raw mut (*this).async_id_symbol);
-        Persistent::destroy(&raw mut (*this).async_hooks_templ);
-        VectorAsyncHooksWrap::destroy_2(&raw mut (*this).async_wraps);
-        Persistent::destroy(&raw mut (*this).async_hook_ctor);
+    pub unsafe fn destroy(&self) {
+        self.v8_isolate.set_promise_hook(None);
+        self.async_wraps.clear_2();
+        self.async_contexts.destroy::<32, 32>();
+        self.trigger_id_symbol.destroy();
+        self.async_id_symbol.destroy();
+        self.async_hooks_templ.destroy();
+        self.async_wraps.destroy_2();
+        self.async_hook_ctor.destroy();
     }
 }
 
 impl AsyncHooksWrap {
-    pub unsafe fn enable(this: *mut Self) { (*this).enabled = true; }
+    pub unsafe fn enable(&self) { self.m().enabled = true; }
 
-    pub unsafe fn disable(this: *mut Self) { (*this).enabled = false; }
+    pub unsafe fn disable(&self) { self.m().enabled = false; }
 
     #[inline]
-    pub unsafe fn init_function(this: *const Self) -> Local<Function> {
-        PersistentBase::<Function>::get_function(&raw const (*this).init_function.base, (*this).isolate)
+    pub unsafe fn init_function(&self) -> Local<Function> { self.init_function.get(self.isolate) }
+
+    #[inline]
+    pub unsafe fn set_init_function(&self, value: Local<Function>) {
+        self.init_function.reset_with_isolate(self.isolate, value.p());
     }
 
     #[inline]
-    pub unsafe fn set_init_function(this: *mut Self, value: Local<Function>) {
-        PersistentBase::reset_with_isolate(&raw mut (*this).init_function.base, (*this).isolate, &raw const value);
+    pub unsafe fn before_function(&self) -> Local<Function> { self.before_function.get(self.isolate) }
+
+    #[inline]
+    pub unsafe fn set_before_function(&self, value: Local<Function>) {
+        self.before_function.reset_with_isolate(self.isolate, value.p());
     }
 
     #[inline]
-    pub unsafe fn before_function(this: *const Self) -> Local<Function> {
-        PersistentBase::<Function>::get_function(&raw const (*this).before_function.base, (*this).isolate)
+    pub unsafe fn after_function(&self) -> Local<Function> { self.after_function.get(self.isolate) }
+
+    #[inline]
+    pub unsafe fn set_after_function(&self, value: Local<Function>) {
+        self.after_function.reset_with_isolate(self.isolate, value.p());
     }
 
     #[inline]
-    pub unsafe fn set_before_function(this: *mut Self, value: Local<Function>) {
-        PersistentBase::reset_with_isolate(&raw mut (*this).before_function.base, (*this).isolate, &raw const value);
-    }
+    pub unsafe fn promise_resolve_function(&self) -> Local<Function> { self.promise_resolve_function.get(self.isolate) }
 
     #[inline]
-    pub unsafe fn after_function(this: *const Self) -> Local<Function> {
-        PersistentBase::<Function>::get_function(&raw const (*this).after_function.base, (*this).isolate)
-    }
-
-    #[inline]
-    pub unsafe fn set_after_function(this: *mut Self, value: Local<Function>) {
-        PersistentBase::reset_with_isolate(&raw mut (*this).after_function.base, (*this).isolate, &raw const value);
-    }
-
-    #[inline]
-    pub unsafe fn promise_resolve_function(this: *const Self) -> Local<Function> {
-        PersistentBase::<Function>::get_function(&raw const (*this).promise_resolve_function.base, (*this).isolate)
-    }
-
-    #[inline]
-    pub unsafe fn set_promise_resolve_function(this: *mut Self, value: Local<Function>) {
-        PersistentBase::reset_with_isolate(
-            &raw mut (*this).promise_resolve_function.base,
-            (*this).isolate,
-            &raw const value,
-        );
+    pub unsafe fn set_promise_resolve_function(&self, value: Local<Function>) {
+        self.promise_resolve_function.reset_with_isolate(self.isolate, value.p());
     }
 }
 
 impl AsyncHooks {
-    pub unsafe fn get_execution_async_id(this: *const Self) -> f64 {
-        (*stack::<AsyncContext, deque<AsyncContext>>::top(&raw const (*this).async_contexts)).execution_async_id
-    }
+    pub unsafe fn get_execution_async_id(&self) -> f64 { self.async_contexts.top().execution_async_id }
 
-    pub unsafe fn get_trigger_async_id(this: *const Self) -> f64 {
-        (*stack::<AsyncContext, deque<AsyncContext>>::top(&raw const (*this).async_contexts)).trigger_async_id
-    }
+    pub unsafe fn get_trigger_async_id(&self) -> f64 { self.async_contexts.top().trigger_async_id }
 
-    pub unsafe fn create_hook(this: *mut Self, info: *const FunctionCallbackInfo<Value>) -> Local<Object> {
+    pub unsafe fn create_hook(&self, info: Ptr<FunctionCallbackInfo<Value>>) -> Local<v8_object::Object> {
         rt::dcheck!(validate_callback_info_value(info));
-        let v8_isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+        let v8_isolate = info.get_isolate();
         rt::object!(handle_scope = EscapableHandleScope::construct(v8_isolate));
-        if Isolate::is_execution_terminating(v8_isolate) {
+        if v8_isolate.is_execution_terminating() {
             return Local::new();
         }
-        let current_context = Isolate::get_current_context(v8_isolate);
-        if FunctionCallbackInfo::<Value>::length(info) != 1
-            || !Value::is_object(Local::arrow(&FunctionCallbackInfo::<Value>::index(info, 0)))
-        {
-            Isolate::throw_error::<39, _>(v8_isolate, rt::literal(b"Invalid arguments passed to createHook\0"));
+        let current_context = v8_isolate.get_current_context();
+        if info.length() != 1 || !info.index(0).is_object() {
+            v8_isolate.throw_error::<39, 39>(Ptr::new(rt::literal(b"Invalid arguments passed to createHook\0")));
             return Local::new();
         }
         rt::scoped!(shared_ptr<AsyncHooksWrap>, wrap = make_shared_with_arg::<AsyncHooksWrap, _, _>(v8_isolate));
-        let fn_obj = FunctionCallbackInfo::<Value>::index(info, 0).as_();
+        let fn_obj = info.index(0).as_();
         rt::object!(try_catch = TryCatch::construct(v8_isolate));
-        let init_maybe_func = Object::get(
-            Local::arrow(&raw const fn_obj),
+        let init_maybe_func = fn_obj.get(
             current_context,
-            Local::from_local(String::new_from_utf8_literal_with_type::<5, _>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<5, 5>(
                 v8_isolate,
-                rt::literal(b"init\0"),
+                Ptr::new(rt::literal(b"init\0")),
                 NewStringType::Normal,
             )),
         );
         let mut init_func = Local::<Value>::new();
-        if MaybeLocal::to_local(&raw const init_maybe_func, &raw mut init_func)
-            && Value::is_function(Local::arrow(&raw const init_func))
-        {
-            AsyncHooksWrap::set_init_function(wrap.arrow(), init_func.as_function());
+        if init_maybe_func.to_local(init_func.p()) && init_func.is_function() {
+            wrap.set_init_function(init_func.as_function());
         } else {
-            TryCatch::re_throw(try_catch);
+            try_catch.re_throw();
         }
-        let before_maybe_func = Object::get(
-            Local::arrow(&raw const fn_obj),
+        let before_maybe_func = fn_obj.get(
             current_context,
-            Local::from_local(String::new_from_utf8_literal_with_type::<7, _>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<7, 7>(
                 v8_isolate,
-                rt::literal(b"before\0"),
+                Ptr::new(rt::literal(b"before\0")),
                 NewStringType::Normal,
             )),
         );
         let mut before_func = Local::<Value>::new();
-        if MaybeLocal::to_local(&raw const before_maybe_func, &raw mut before_func)
-            && Value::is_function(Local::arrow(&raw const before_func))
-        {
-            AsyncHooksWrap::set_before_function(wrap.arrow(), before_func.as_function());
+        if before_maybe_func.to_local(before_func.p()) && before_func.is_function() {
+            wrap.set_before_function(before_func.as_function());
         } else {
-            TryCatch::re_throw(try_catch);
+            try_catch.re_throw();
         }
-        let after_maybe_func = Object::get(
-            Local::arrow(&raw const fn_obj),
+        let after_maybe_func = fn_obj.get(
             current_context,
-            Local::from_local(String::new_from_utf8_literal_with_type::<6, _>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<6, 6>(
                 v8_isolate,
-                rt::literal(b"after\0"),
+                Ptr::new(rt::literal(b"after\0")),
                 NewStringType::Normal,
             )),
         );
         let mut after_func = Local::<Value>::new();
-        if MaybeLocal::to_local(&raw const after_maybe_func, &raw mut after_func)
-            && Value::is_function(Local::arrow(&raw const after_func))
-        {
-            AsyncHooksWrap::set_after_function(wrap.arrow(), after_func.as_function());
+        if after_maybe_func.to_local(after_func.p()) && after_func.is_function() {
+            wrap.set_after_function(after_func.as_function());
         } else {
-            TryCatch::re_throw(try_catch);
+            try_catch.re_throw();
         }
-        let promise_resolve_maybe_func = Object::get(
-            Local::arrow(&raw const fn_obj),
+        let promise_resolve_maybe_func = fn_obj.get(
             current_context,
-            Local::from_local(String::new_from_utf8_literal_with_type::<15, _>(
+            Local::from_local(String::new_from_utf8_literal_with_type::<15, 15>(
                 v8_isolate,
-                rt::literal(b"promiseResolve\0"),
+                Ptr::new(rt::literal(b"promiseResolve\0")),
                 NewStringType::Normal,
             )),
         );
         let mut promise_resolve_func = Local::<Value>::new();
-        if MaybeLocal::to_local(&raw const promise_resolve_maybe_func, &raw mut promise_resolve_func)
-            && Value::is_function(Local::arrow(&raw const promise_resolve_func))
-        {
-            AsyncHooksWrap::set_promise_resolve_function(wrap.arrow(), promise_resolve_func.as_function());
+        if promise_resolve_maybe_func.to_local(promise_resolve_func.p()) && promise_resolve_func.is_function() {
+            wrap.set_promise_resolve_function(promise_resolve_func.as_function());
         } else {
-            TryCatch::re_throw(try_catch);
+            try_catch.re_throw();
         }
-        let obj = MaybeLocal::to_local_checked(&mut ObjectTemplate::new_instance(
-            Local::arrow(&PersistentBase::get(&raw const (*this).async_hooks_templ.base, v8_isolate)),
-            current_context,
+        let obj = Ptr::to(&mut self.async_hooks_templ.get(v8_isolate).new_instance(current_context)).to_local_checked();
+        let managed = DirectHandle::<Object, Handle<Object>>::from_handle_async_hooks_wrap(CppGCManaged::<
+            AsyncHooksWrap,
+        >::create(
+            v8_isolate.cast(),
+            size_of::<AsyncHooksWrap>(),
+            shared_ptr::new_copy(wrap),
+            AllocationType::Young,
         ));
-        let managed =
-            DirectHandle::<objects::Object>::from_handle_async_hooks_wrap(CppGCManaged::<AsyncHooksWrap>::create(
-                v8_isolate as *mut isolate::Isolate,
-                size_of::<AsyncHooksWrap>(),
-                shared_ptr::new_copy(wrap),
-                AllocationType::Young,
-            ));
-        Object::set_internal_field(
-            Local::arrow(&raw const obj),
-            0,
-            Local::<Data>::from_local_value(Utils::to_local_object(managed)),
-        );
-        VectorAsyncHooksWrap::push_back_move(&raw mut (*this).async_wraps, &raw mut wrap);
-        EscapableHandleScope::escape(handle_scope, obj)
+        obj.set_internal_field(0, Local::<Data>::from_local_value(Utils::to_local_object(managed)));
+        self.async_wraps.push_back(wrap.p());
+        handle_scope.escape(obj)
     }
 
     pub unsafe fn shell_promise_hook(type_: PromiseHookType, promise: Local<Promise>, parent: Local<Value>) {
         let v8_isolate = Isolate::get_current();
-        let hooks = PerIsolateData::get_async_hooks(PerIsolateData::get(v8_isolate));
-        if Isolate::is_execution_terminating(v8_isolate) || (*hooks).skip_after_termination {
-            (*hooks).skip_after_termination = true;
+        let hooks = PerIsolateData::get(v8_isolate).get_async_hooks();
+        if v8_isolate.is_execution_terminating() || hooks.skip_after_termination {
+            hooks.m().skip_after_termination = true;
             return;
         }
-        let i_isolate = v8_isolate as *mut isolate::Isolate;
+        let i_isolate = v8_isolate.cast::<isolate::Isolate>();
         let _handle_scope = rt::scoped(HandleScope::new(v8_isolate));
-        let mut exception = DirectHandle::<objects::Object>::new();
+        let mut exception = DirectHandle::<Object, Handle<Object>>::new();
         // Keep track of any previously thrown exception.
-        if isolate::Isolate::has_exception(i_isolate) {
-            exception = direct_handle_tagged::<objects::Object, TaggedObject>(
-                isolate::Isolate::exception(i_isolate),
-                i_isolate,
-            );
+        if i_isolate.has_exception() {
+            exception = direct_handle_tagged::<Object, _, Handle<Object>>(i_isolate.exception(), i_isolate);
         }
         {
             rt::object!(try_catch = TryCatch::construct(v8_isolate));
-            TryCatch::set_verbose(try_catch, true);
-            let current_context = Isolate::get_current_context(v8_isolate);
+            try_catch.set_verbose(true);
+            let current_context = v8_isolate.get_current_context();
             rt::dcheck!(!current_context.base.base.is_empty());
             if matches!(type_, PromiseHookType::Init) {
-                (*hooks).current_async_id += 1.0;
-                let async_id = Integer::make(v8_isolate, rt::f64_to_i32((*hooks).current_async_id));
+                hooks.m().current_async_id += 1.0;
+                let async_id = Integer::make(v8_isolate, rt::f64_to_i32(hooks.current_async_id));
                 check!(
-                    !Maybe::to_checked(&Object::has_private(
-                        Local::arrow(&raw const promise) as *mut Object,
-                        current_context,
-                        PersistentBase::get(&raw const (*hooks).async_id_symbol.base, v8_isolate)
-                    )),
+                    !promise.has_private(current_context, hooks.async_id_symbol.get(v8_isolate)).to_checked(),
                     c"!promise ->HasPrivate(currentContext, hooks->async_id_symbol.Get(v8_isolate)) .ToChecked()"
                 );
-                Object::set_private(
-                    Local::arrow(&raw const promise) as *mut Object,
+                promise.set_private(
                     current_context,
-                    PersistentBase::get(&raw const (*hooks).async_id_symbol.base, v8_isolate),
+                    hooks.async_id_symbol.get(v8_isolate),
                     Local::from_local_integer(async_id),
                 );
-                if Value::is_promise(Local::arrow(&raw const parent)) {
+                if parent.is_promise() {
                     let parent_promise = parent.as_promise();
-                    let parent_async_id = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_private(
-                        Local::arrow(&raw const parent_promise) as *mut Object,
-                        current_context,
-                        PersistentBase::get(&raw const (*hooks).async_id_symbol.base, v8_isolate),
-                    ));
-                    Object::set_private(
-                        Local::arrow(&raw const promise) as *mut Object,
-                        current_context,
-                        PersistentBase::get(&raw const (*hooks).trigger_id_symbol.base, v8_isolate),
-                        parent_async_id,
-                    );
+                    let parent_async_id = Ptr::to(
+                        &mut parent_promise.get_private(current_context, hooks.async_id_symbol.get(v8_isolate)),
+                    )
+                    .to_local_checked();
+                    promise.set_private(current_context, hooks.trigger_id_symbol.get(v8_isolate), parent_async_id);
                 } else {
-                    check!(Value::is_undefined(Local::arrow(&raw const parent)), c"parent->IsUndefined()");
-                    Object::set_private(
-                        Local::arrow(&raw const promise) as *mut Object,
+                    check!(parent.is_undefined(), c"parent->IsUndefined()");
+                    promise.set_private(
                         current_context,
-                        PersistentBase::get(&raw const (*hooks).trigger_id_symbol.base, v8_isolate),
+                        hooks.trigger_id_symbol.get(v8_isolate),
                         Local::from_local_integer(Integer::make(v8_isolate, 0)),
                     );
                 }
             } else if matches!(type_, PromiseHookType::Before) {
                 let mut ctx = rt::room!(AsyncContext);
-                ctx.execution_async_id = Integer::value(Local::arrow(
-                    &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_private(
-                        Local::arrow(&raw const promise) as *mut Object,
-                        current_context,
-                        PersistentBase::get(&raw const (*hooks).async_id_symbol.base, v8_isolate),
-                    ))
-                    .as_integer(),
-                )) as f64;
-                ctx.trigger_async_id = Integer::value(Local::arrow(
-                    &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_private(
-                        Local::arrow(&raw const promise) as *mut Object,
-                        current_context,
-                        PersistentBase::get(&raw const (*hooks).trigger_id_symbol.base, v8_isolate),
-                    ))
-                    .as_integer(),
-                )) as f64;
-                stack::<AsyncContext, deque<AsyncContext>>::push_copy::<32>(
-                    &raw mut (*hooks).async_contexts,
-                    &raw const ctx,
-                );
+                ctx.execution_async_id =
+                    Ptr::to(&mut promise.get_private(current_context, hooks.async_id_symbol.get(v8_isolate)))
+                        .to_local_checked()
+                        .as_integer()
+                        .value() as f64;
+                ctx.trigger_async_id =
+                    Ptr::to(&mut promise.get_private(current_context, hooks.trigger_id_symbol.get(v8_isolate)))
+                        .to_local_checked()
+                        .as_integer()
+                        .value() as f64;
+                hooks.async_contexts.push_copy::<32>(ctx.p());
             } else if matches!(type_, PromiseHookType::After) {
-                stack::<AsyncContext, deque<AsyncContext>>::pop::<32>(&raw mut (*hooks).async_contexts);
+                hooks.async_contexts.pop::<32>();
             }
             if !StackLimitCheck::new(i_isolate).has_overflowed() {
                 let mut i: usize = 0;
-                while i < VectorAsyncHooksWrap::size(&raw const (*hooks).async_wraps) {
+                while i < hooks.async_wraps.size() {
                     {
                         rt::scoped!(
                             shared_ptr<AsyncHooksWrap>,
-                            wrap = shared_ptr::new_copy(*VectorAsyncHooksWrap::index_mut(
-                                &raw mut (*hooks).async_wraps,
-                                i
-                            ))
+                            wrap = shared_ptr::new_copy(*hooks.async_wraps.index_mut(i))
                         );
                         Self::promise_hook_dispatch(type_, promise, parent, wrap.deref(), hooks);
-                        if TryCatch::has_caught(try_catch) {
+                        if try_catch.has_caught() {
                             break;
                         }
                     }
                     i += 1;
                 }
-                if TryCatch::has_caught(try_catch) {
+                if try_catch.has_caught() {
                     Shell::report_exception(v8_isolate, try_catch);
                 }
             }
         }
         if !exception.is_null() {
-            isolate::Isolate::set_exception(i_isolate, exception.deref_object());
+            i_isolate.set_exception(exception.deref_object());
         }
     }
 
@@ -553,82 +462,57 @@ impl AsyncHooks {
         type_: PromiseHookType,
         promise: Local<Promise>,
         parent: Local<Value>,
-        wrap: *const AsyncHooksWrap,
-        hooks: *mut Self,
+        wrap: Ptr<AsyncHooksWrap>,
+        hooks: Ptr<Self>,
     ) {
-        if !AsyncHooksWrap::is_enabled(wrap) {
+        if !wrap.is_enabled() {
             return;
         }
-        let v8_isolate = (*hooks).v8_isolate;
-        if Isolate::is_execution_terminating(v8_isolate) {
+        let v8_isolate = hooks.v8_isolate;
+        if v8_isolate.is_execution_terminating() {
             return;
         }
         let _handle_scope = rt::scoped(HandleScope::new(v8_isolate));
         let rcv = Local::<Value>::from_local_primitive(undefined(v8_isolate));
-        let context = Isolate::get_current_context(v8_isolate);
-        let async_id = MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_private(
-            Local::arrow(&raw const promise) as *mut Object,
-            context,
-            PersistentBase::get(&raw const (*hooks).async_id_symbol.base, v8_isolate),
-        ));
+        let context = v8_isolate.get_current_context();
+        let async_id =
+            Ptr::to(&mut promise.get_private(context, hooks.async_id_symbol.get(v8_isolate))).to_local_checked();
         let mut args: [Local<Value>; 1] = [async_id];
         match type_ {
             PromiseHookType::Init => {
-                if !AsyncHooksWrap::init_function(wrap).base.base.is_empty() {
+                if !wrap.init_function().base.is_empty() {
                     let mut init_args: [Local<Value>; 4] = [
                         async_id,
-                        Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<8, _>(
+                        Local::<Value>::from_local(String::new_from_utf8_literal_with_type::<8, 8>(
                             v8_isolate,
-                            rt::literal(b"PROMISE\0"),
+                            Ptr::new(rt::literal(b"PROMISE\0")),
                             NewStringType::Normal,
                         )),
-                        MaybeLocal::<Value>::to_local_checked_value(&mut Object::get_private(
-                            Local::arrow(&raw const promise) as *mut Object,
-                            context,
-                            PersistentBase::get(&raw const (*hooks).trigger_id_symbol.base, v8_isolate),
-                        )),
+                        Ptr::to(&mut promise.get_private(context, hooks.trigger_id_symbol.get(v8_isolate)))
+                            .to_local_checked(),
                         Local::<Value>::from_local_promise(promise),
                     ];
-                    use_2!(Use::new(&mut Function::call(
-                        Local::arrow(&AsyncHooksWrap::init_function(wrap)),
-                        context,
-                        rcv,
-                        4,
-                        &raw mut init_args as *mut Local<Value>
-                    )));
+                    use_!(Use::new(Ptr::to(&mut wrap.init_function().call(context, rcv, 4, init_args.p().cast()))));
                 }
             }
             PromiseHookType::Before => {
-                if !AsyncHooksWrap::before_function(wrap).base.base.is_empty() {
-                    use_2!(Use::new(&mut Function::call(
-                        Local::arrow(&AsyncHooksWrap::before_function(wrap)),
-                        context,
-                        rcv,
-                        1,
-                        &raw mut args as *mut Local<Value>
-                    )));
+                if !wrap.before_function().base.is_empty() {
+                    use_!(Use::new(Ptr::to(&mut wrap.before_function().call(context, rcv, 1, args.p().cast()))));
                 }
             }
             PromiseHookType::After => {
-                if !AsyncHooksWrap::after_function(wrap).base.base.is_empty() {
-                    use_2!(Use::new(&mut Function::call(
-                        Local::arrow(&AsyncHooksWrap::after_function(wrap)),
-                        context,
-                        rcv,
-                        1,
-                        &raw mut args as *mut Local<Value>
-                    )));
+                if !wrap.after_function().base.is_empty() {
+                    use_!(Use::new(Ptr::to(&mut wrap.after_function().call(context, rcv, 1, args.p().cast()))));
                 }
             }
             PromiseHookType::Resolve => {
-                if !AsyncHooksWrap::promise_resolve_function(wrap).base.base.is_empty() {
-                    use_2!(Use::new(&mut Function::call(
-                        Local::arrow(&AsyncHooksWrap::promise_resolve_function(wrap)),
+                if !wrap.promise_resolve_function().base.is_empty() {
+                    use_!(Use::new(Ptr::to(&mut wrap.promise_resolve_function().call(
                         context,
                         rcv,
                         1,
-                        &raw mut args as *mut Local<Value>
-                    )));
+                        args.p().cast()
+                    ))));
                 }
             }
         }

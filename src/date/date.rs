@@ -12,25 +12,25 @@ use crate::src::base::small_vector::SmallVector;
 use crate::src::base::timezone_cache::{TimezoneCache, TimezoneCacheTimeZoneDetection};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, MAX_INT};
-use crate::src::copies::base::small_vector::INLINE_SIZE_128;
 use crate::src::date::dateparser::DateParser;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::numbers::conversions::{double_to_integer, fast_d2_i};
 use crate::src::objects::intl_objects::Intl;
-use crate::src::objects::string::{ConsString, FlatContent, String};
-use crate::src::strings::string_stream::{ObjectPrintMode, SmallStringOptimizedAllocator, StringAllocator, StringStream};
+use crate::src::objects::string::{FlatContent, String};
+use crate::src::strings::string_stream::{ObjectPrintMode, SmallStringOptimizedAllocator, StringStream};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateCache {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     /// Daylight Saving Time cache.
     pub cache: [CacheItem; DateCache::CACHE_SIZE as usize],
     pub cache_usage_counter: i32,
-    pub before: *mut CacheItem,
-    pub after: *mut CacheItem,
+    pub before: Ptr<CacheItem>,
+    pub after: Ptr<CacheItem>,
     pub local_offset_ms: i32,
     /// Year/Month/Day cache.
     pub ymd_valid: bool,
@@ -39,9 +39,9 @@ pub struct DateCache {
     pub ymd_month: i32,
     pub ymd_day: i32,
     /// Timezone name cache
-    pub tz_name: *const i8,
-    pub dst_tz_name: *const i8,
-    pub tz_cache: *mut TimezoneCache,
+    pub tz_name: Ptr<i8>,
+    pub dst_tz_name: Ptr<i8>,
+    pub tz_cache: Ptr<TimezoneCache>,
 }
 
 /// Stores a segment of time where time zone offset does not change.
@@ -76,15 +76,15 @@ impl DateCache {
     pub const INVALID_LOCAL_OFFSET_IN_MS: i32 = MAX_INT;
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DateCacheVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DateCacheVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(DATE_CACHE_VTABLE);
-        if !(*this).tz_cache.is_null() {
-            TimezoneCache::delete((*this).tz_cache);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(DATE_CACHE_VTABLE));
+        if !self.tz_cache.is_null() {
+            self.tz_cache.delete();
         }
-        (*this).tz_cache = ptr::null_mut();
+        self.m().tz_cache = Ptr::null();
     }
 
     /// Computes floor(time_ms / MS_PER_DAY).
@@ -108,11 +108,11 @@ impl DateCache {
     /// the value is outside the range, and should be clipped to NaN.
     /// ECMA 262 - https://tc39.es/ecma262/#sec-timeclip TimeClip (time)
     #[inline]
-    pub unsafe fn try_time_clip(time: *mut f64) -> bool {
+    pub unsafe fn try_time_clip(time: Ptr<f64>) -> bool {
         if -Self::MAX_TIME_IN_MS as f64 <= *time && *time <= Self::MAX_TIME_IN_MS as f64 {
             // Inline the finite part of double_to_integer here, since the range check
             // already covers the non-finite checks.
-            *time = if *time > 0.0 { rt::math::floor(*time) } else { rt::math::ceil(*time) } + 0.0;
+            *time.m() = if *time > 0.0 { rt::math::floor(*time) } else { rt::math::ceil(*time) } + 0.0;
             return true;
         }
         false
@@ -121,23 +121,23 @@ impl DateCache {
     /// Given the number of days since the epoch, computes the weekday.
     /// ECMA 262 - 15.9.1.6.
     #[inline]
-    pub unsafe fn weekday(this: *mut Self, days: i32) -> i32 {
+    pub unsafe fn weekday(&self, days: i32) -> i32 {
         let result = days.wrapping_add(4) % 7;
         if result >= 0 { result } else { result + 7 }
     }
 
     #[inline]
-    pub unsafe fn is_leap(this: *mut Self, year: i32) -> bool { year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) }
+    pub unsafe fn is_leap(&self, year: i32) -> bool { year % 4 == 0 && (year % 100 != 0 || year % 400 == 0) }
 
     #[inline]
-    pub unsafe fn local_timezone(this: *mut Self, mut time_ms: isize) -> *const i8 {
+    pub unsafe fn local_timezone(&self, mut time_ms: isize) -> Ptr<i8> {
         if time_ms < 0 || time_ms > Self::MAX_EPOCH_TIME_IN_MS {
-            time_ms = Self::equivalent_time(this, time_ms);
+            time_ms = self.equivalent_time(time_ms);
         }
-        let is_dst = Self::daylight_savings_offset_in_ms(this, time_ms) != 0;
-        let name: *mut *const i8 = if is_dst { &raw mut (*this).dst_tz_name } else { &raw mut (*this).tz_name };
+        let is_dst = self.daylight_savings_offset_in_ms(time_ms) != 0;
+        let name: Ptr<Ptr<i8>> = if is_dst { self.dst_tz_name.p() } else { self.tz_name.p() };
         if (*name).is_null() {
-            *name = TimezoneCache::local_timezone((*this).tz_cache, time_ms as f64);
+            *name.m() = self.tz_cache.local_timezone(time_ms as f64);
         }
         *name
     }
@@ -145,28 +145,26 @@ impl DateCache {
     /// The offset of UTC from local time. Not always a whole number of minutes:
     /// local mean time offsets have second precision.
     #[inline]
-    pub unsafe fn timezone_offset_ms(this: *mut Self, time_ms: isize) -> i32 {
-        time_ms.wrapping_sub(Self::to_local(this, time_ms)) as i32
+    pub unsafe fn timezone_offset_ms(&self, time_ms: isize) -> i32 {
+        time_ms.wrapping_sub(self.to_local(time_ms)) as i32
     }
 
     /// ECMA 262 - https://tc39.es/ecma262/#sec-timezoneestring
     #[inline]
-    pub unsafe fn timezone_offset(this: *mut Self, time_ms: isize) -> i32 {
-        Self::timezone_offset_ms(this, time_ms) / Self::MS_PER_MIN
-    }
+    pub unsafe fn timezone_offset(&self, time_ms: isize) -> i32 { self.timezone_offset_ms(time_ms) / Self::MS_PER_MIN }
 
     /// ECMA 262 - https://tc39.es/ecma262/#sec-localtime-t
     /// LocalTime(t) = t + LocalTZA(t, true)
     #[inline]
-    pub unsafe fn to_local(this: *mut Self, time_ms: isize) -> isize {
-        time_ms.wrapping_add(Self::local_offset_in_ms(this, time_ms, true) as isize)
+    pub unsafe fn to_local(&self, time_ms: isize) -> isize {
+        time_ms.wrapping_add(self.local_offset_in_ms(time_ms, true) as isize)
     }
 
     /// ECMA 262 - https://tc39.es/ecma262/#sec-utc-t
     /// UTC(t) = t - LocalTZA(t, false)
     #[inline]
-    pub unsafe fn to_utc(this: *mut Self, time_ms: isize) -> isize {
-        time_ms.wrapping_sub(Self::local_offset_in_ms(this, time_ms, false) as isize)
+    pub unsafe fn to_utc(&self, time_ms: isize) -> isize {
+        time_ms.wrapping_sub(self.local_offset_in_ms(time_ms, false) as isize)
     }
 
     /// Computes a time equivalent to the given time according
@@ -179,16 +177,14 @@ impl DateCache {
     /// we must do this, but for compatibility with other browsers, we use
     /// the actual year if it is in the range 1970..2037
     #[inline]
-    pub unsafe fn equivalent_time(this: *mut Self, time_ms: isize) -> isize {
+    pub unsafe fn equivalent_time(&self, time_ms: isize) -> isize {
         let days = Self::days_from_time(time_ms);
         let time_within_day_ms = time_ms.wrapping_sub(days as isize * Self::MS_PER_DAY) as i32;
         let mut year: i32 = 0;
         let mut month: i32 = 0;
         let mut day: i32 = 0;
-        Self::year_month_day_from_days(this, days, &raw mut year, &raw mut month, &raw mut day);
-        let new_days = Self::days_from_year_month(this, Self::equivalent_year(this, year), month)
-            .wrapping_add(day)
-            .wrapping_sub(1);
+        self.year_month_day_from_days(days, year.p(), month.p(), day.p());
+        let new_days = self.days_from_year_month(self.equivalent_year(year), month).wrapping_add(day).wrapping_sub(1);
         new_days as isize * Self::MS_PER_DAY + time_within_day_ms as isize
     }
 
@@ -197,24 +193,24 @@ impl DateCache {
     /// - week day of first day.
     /// ECMA 262 - 15.9.1.9.
     #[inline]
-    pub unsafe fn equivalent_year(this: *mut Self, year: i32) -> i32 {
-        let week_day = Self::weekday(this, Self::days_from_year_month(this, year, 0));
-        let recent_year: i32 = if Self::is_leap(this, year) { 1956 } else { 1967 } + week_day.wrapping_mul(12) % 28;
+    pub unsafe fn equivalent_year(&self, year: i32) -> i32 {
+        let week_day = self.weekday(self.days_from_year_month(year, 0));
+        let recent_year: i32 = if self.is_leap(year) { 1956 } else { 1967 } + week_day.wrapping_mul(12) % 28;
         // Find the year in the range 2008..2037 that is equivalent mod 28.
         // Add 3*28 to give a positive argument to the modulus operator.
         2008 + (recent_year + 3 * 28 - 2008) % 28
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_get_daylight_savings_offset_from_os(this: *mut Self, time_sec: isize) -> i32 {
-        ((**(this as *const *const DateCacheVtable)).get_daylight_savings_offset_from_os)(this, time_sec)
+    pub unsafe fn dyn_get_daylight_savings_offset_from_os(&self, time_sec: isize) -> i32 {
+        ((*self.p().cast::<Ptr<DateCacheVtable>>()).get_daylight_savings_offset_from_os)(self.p().raw(), time_sec)
     }
 
     /// These functions are virtual so that we can override them when testing.
     #[inline]
-    pub unsafe fn get_daylight_savings_offset_from_os(this: *mut Self, time_sec: isize) -> i32 {
+    pub unsafe fn get_daylight_savings_offset_from_os(&self, time_sec: isize) -> i32 {
         let time_ms = time_sec.wrapping_mul(1000) as f64;
-        rt::f64_to_i32(TimezoneCache::daylight_savings_offset((*this).tz_cache, time_ms))
+        rt::f64_to_i32(self.tz_cache.daylight_savings_offset(time_ms))
     }
 
     /// The implementation relies on the fact that no time zones have more than one
@@ -228,19 +224,17 @@ impl DateCache {
     /// Computes the daylight savings offset for the given time.
     /// ECMA 262 - 15.9.1.8
     #[inline]
-    pub unsafe fn daylight_savings_offset_in_ms(this: *mut Self, time_ms: isize) -> i32 {
+    pub unsafe fn daylight_savings_offset_in_ms(&self, time_ms: isize) -> i32 {
         let time_sec: i32 = if time_ms >= 0 && time_ms <= Self::MAX_EPOCH_TIME_IN_MS {
             (time_ms / 1000) as i32
         } else {
-            (Self::equivalent_time(this, time_ms) / 1000) as i32
+            (self.equivalent_time(time_ms) / 1000) as i32
         };
-        Self::dyn_get_daylight_savings_offset_from_os(this, time_sec as isize)
+        self.dyn_get_daylight_savings_offset_from_os(time_sec as isize)
     }
 
     #[inline]
-    pub unsafe fn invalid_segment(this: *mut Self, segment: *mut CacheItem) -> bool {
-        (*segment).start_ms > (*segment).end_ms
-    }
+    pub unsafe fn invalid_segment(&self, segment: Ptr<CacheItem>) -> bool { segment.start_ms > segment.end_ms }
 }
 
 #[repr(C)]
@@ -254,20 +248,20 @@ pub struct DateCacheVtable {
 
 impl rt::Destroy for DateCache {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DateCache) { DateCache::destroy(this) }
+    unsafe fn destroy(this: *mut DateCache) { DateCache::destroy(&*this) }
 }
 
 pub static DATE_CACHE_VTABLE: rt::Const<(rt::VTable<DateCacheVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DateCacheVtable {
-        destroy: DateCache::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DateCache::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        get_daylight_savings_offset_from_os: DateCache::get_daylight_savings_offset_from_os,
-        get_local_offset_from_os: DateCache::get_local_offset_from_os,
+        get_daylight_savings_offset_from_os: |p0, p1| unsafe { (*p0).get_daylight_savings_offset_from_os(p1) },
+        get_local_offset_from_os: |p0, p1, p2| unsafe { (*p0).get_local_offset_from_os(p1, p2) },
     },
 },));
 
@@ -296,120 +290,112 @@ pub const YEARS_OFFSET: i32 = 400000;
 pub static DAYS_IN_MONTHS: rt::Const<[i8; 12]> = rt::Const::new([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]);
 
 impl DateCache {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vptr = rt::table!(DATE_CACHE_VTABLE);
-        (*this).tz_cache = Intl::create_time_zone_cache();
-        Self::reset_date_cache(this, TimezoneCacheTimeZoneDetection::Skip);
+    pub unsafe fn construct(&self) {
+        self.m().vptr = Ptr::new(rt::table!(DATE_CACHE_VTABLE));
+        self.m().tz_cache = Intl::create_time_zone_cache();
+        self.reset_date_cache(TimezoneCacheTimeZoneDetection::Skip);
     }
 
     /// Clears cached timezone information and increments the cache stamp.
-    pub unsafe fn reset_date_cache(this: *mut Self, time_zone_detection: TimezoneCacheTimeZoneDetection) {
+    pub unsafe fn reset_date_cache(&self, time_zone_detection: TimezoneCacheTimeZoneDetection) {
         for i in 0..Self::CACHE_SIZE {
-            Self::clear_segment(this, (&raw mut (*this).cache as *mut CacheItem).offset(i as isize));
+            self.clear_segment(self.cache.p().cast::<CacheItem>().offset(i as isize));
         }
-        (*this).cache_usage_counter = 0;
-        (*this).before = &raw mut (*this).cache[0];
-        (*this).after = &raw mut (*this).cache[1];
-        (*this).ymd_valid = false;
+        self.m().cache_usage_counter = 0;
+        self.m().before = self.cache[0].p();
+        self.m().after = self.cache[1].p();
+        self.m().ymd_valid = false;
         if !V8_FLAGS.icu_timezone_data.to_value() {
-            (*this).local_offset_ms = Self::INVALID_LOCAL_OFFSET_IN_MS;
+            self.m().local_offset_ms = Self::INVALID_LOCAL_OFFSET_IN_MS;
         }
-        TimezoneCache::clear((*this).tz_cache, time_zone_detection);
-        (*this).tz_name = ptr::null();
-        (*this).dst_tz_name = ptr::null();
+        self.tz_cache.clear(time_zone_detection);
+        self.m().tz_name = Ptr::null();
+        self.m().dst_tz_name = Ptr::null();
     }
 
     /// Makes the given segment invalid.
     #[inline]
-    pub unsafe fn clear_segment(this: *mut Self, segment: *mut CacheItem) {
-        (*segment).start_ms = 0;
-        (*segment).end_ms = -1;
-        (*segment).offset_ms = 0;
-        (*segment).last_used = 0;
+    pub unsafe fn clear_segment(&self, segment: Ptr<CacheItem>) {
+        segment.m().start_ms = 0;
+        segment.m().end_ms = -1;
+        segment.m().offset_ms = 0;
+        segment.m().last_used = 0;
     }
 
     /// Given the number of days since the epoch, computes
     /// the corresponding year, month, and day.
-    pub unsafe fn year_month_day_from_days(
-        this: *mut Self,
-        mut days: i32,
-        year: *mut i32,
-        month: *mut i32,
-        day: *mut i32,
-    ) {
-        if (*this).ymd_valid {
+    pub unsafe fn year_month_day_from_days(&self, mut days: i32, year: Ptr<i32>, month: Ptr<i32>, day: Ptr<i32>) {
+        if self.ymd_valid {
             // Check conservatively if the given 'days' has
             // the same year and month as the cached 'days'.
-            let new_day = (*this).ymd_day.wrapping_add(days.wrapping_sub((*this).ymd_days));
+            let new_day = self.ymd_day.wrapping_add(days.wrapping_sub(self.ymd_days));
             if new_day >= 1 && new_day <= 28 {
-                (*this).ymd_day = new_day;
-                (*this).ymd_days = days;
-                *year = (*this).ymd_year;
-                *month = (*this).ymd_month;
-                *day = new_day;
+                self.m().ymd_day = new_day;
+                self.m().ymd_days = days;
+                *year.m() = self.ymd_year;
+                *month.m() = self.ymd_month;
+                *day.m() = new_day;
                 return;
             }
         }
         let save_days = days;
         days = days.wrapping_add(DAYS_OFFSET);
-        *year = 400 * (days / DAYS_IN400_YEARS) - YEARS_OFFSET;
+        *year.m() = 400 * (days / DAYS_IN400_YEARS) - YEARS_OFFSET;
         days %= DAYS_IN400_YEARS;
-        rt::dcheck!(save_days == Self::days_from_year_month(this, *year, 0).wrapping_add(days));
+        rt::dcheck!(save_days == self.days_from_year_month(*year, 0).wrapping_add(days));
         days = days.wrapping_sub(1);
         let yd1 = days / DAYS_IN100_YEARS;
         days %= DAYS_IN100_YEARS;
-        *year = (*year).wrapping_add(100 * yd1);
+        *year.m() = (*year).wrapping_add(100 * yd1);
         days = days.wrapping_add(1);
         let yd2 = days / DAYS_IN4_YEARS;
         days %= DAYS_IN4_YEARS;
-        *year = (*year).wrapping_add(4 * yd2);
+        *year.m() = (*year).wrapping_add(4 * yd2);
         days = days.wrapping_sub(1);
         let yd3 = days / 365;
         days %= 365;
-        *year = (*year).wrapping_add(yd3);
+        *year.m() = (*year).wrapping_add(yd3);
         let is_leap = (yd1 == 0 || yd2 != 0) && yd3 == 0;
         rt::dcheck!(days >= -1);
         rt::dcheck!(is_leap || days >= 0);
         rt::dcheck!(days < 365 || (is_leap && days < 366));
         rt::dcheck!(is_leap == (*year % 4 == 0 && (*year % 100 != 0 || *year % 400 == 0)));
-        rt::dcheck!(is_leap || Self::days_from_year_month(this, *year, 0).wrapping_add(days) == save_days);
-        rt::dcheck!(
-            !is_leap || Self::days_from_year_month(this, *year, 0).wrapping_add(days).wrapping_add(1) == save_days
-        );
+        rt::dcheck!(is_leap || self.days_from_year_month(*year, 0).wrapping_add(days) == save_days);
+        rt::dcheck!(!is_leap || self.days_from_year_month(*year, 0).wrapping_add(days).wrapping_add(1) == save_days);
         days = days.wrapping_add(is_leap as i32);
         // Check if the date is after February.
         if days >= 31 + 28 + if is_leap { 1 } else { 0 } {
             days -= 31 + 28 + if is_leap { 1 } else { 0 };
             // Find the date starting from March.
             for i in 2..12i32 {
-                if days < *(DAYS_IN_MONTHS.p() as *const i8).offset(i as isize) as i32 {
-                    *month = i;
-                    *day = days + 1;
+                if days < *DAYS_IN_MONTHS.p().cast::<i8>().offset(i as isize) as i32 {
+                    *month.m() = i;
+                    *day.m() = days + 1;
                     break;
                 }
-                days = days.wrapping_sub(*(DAYS_IN_MONTHS.p() as *const i8).offset(i as isize) as i32);
+                days = days.wrapping_sub(*DAYS_IN_MONTHS.p().cast::<i8>().offset(i as isize) as i32);
             }
         } else {
             // Check January and February.
             if days < 31 {
-                *month = 0;
-                *day = days + 1;
+                *month.m() = 0;
+                *day.m() = days + 1;
             } else {
-                *month = 1;
-                *day = days - 31 + 1;
+                *month.m() = 1;
+                *day.m() = days - 31 + 1;
             }
         }
-        rt::dcheck!(Self::days_from_year_month(this, *year, *month).wrapping_add(*day).wrapping_sub(1) == save_days);
-        (*this).ymd_valid = true;
-        (*this).ymd_year = *year;
-        (*this).ymd_month = *month;
-        (*this).ymd_day = *day;
-        (*this).ymd_days = save_days;
+        rt::dcheck!(self.days_from_year_month(*year, *month).wrapping_add(*day).wrapping_sub(1) == save_days);
+        self.m().ymd_valid = true;
+        self.m().ymd_year = *year;
+        self.m().ymd_month = *month;
+        self.m().ymd_day = *day;
+        self.m().ymd_days = save_days;
     }
 
     /// Computes the number of days since the epoch for
     /// the first day of the given month in the given year.
-    pub unsafe fn days_from_year_month(this: *mut Self, mut year: i32, mut month: i32) -> i32 {
+    pub unsafe fn days_from_year_month(&self, mut year: i32, mut month: i32) -> i32 {
         year = year.wrapping_add(month / 12);
         month %= 12;
         if month < 0 {
@@ -434,9 +420,9 @@ impl DateCache {
             .wrapping_add(year1 / 400)
             .wrapping_sub(BASE_DAY);
         if year % 4 != 0 || (year % 100 == 0 && year % 400 != 0) {
-            return day_from_year.wrapping_add(*(DAY_FROM_MONTH.p() as *const i32).offset(month as isize));
+            return day_from_year.wrapping_add(*DAY_FROM_MONTH.p().cast::<i32>().offset(month as isize));
         }
-        day_from_year.wrapping_add(*(DAY_FROM_MONTH_LEAP.p() as *const i32).offset(month as isize))
+        day_from_year.wrapping_add(*DAY_FROM_MONTH_LEAP.p().cast::<i32>().offset(month as isize))
     }
 }
 
@@ -462,38 +448,38 @@ pub const BASE_DAY: i32 =
 impl DateCache {
     /// Breaks down the time value.
     pub unsafe fn break_down_time(
-        this: *mut Self,
+        &self,
         time_ms: isize,
-        year: *mut i32,
-        month: *mut i32,
-        day: *mut i32,
-        weekday: *mut i32,
-        hour: *mut i32,
-        min: *mut i32,
-        sec: *mut i32,
-        ms: *mut i32,
+        year: Ptr<i32>,
+        month: Ptr<i32>,
+        day: Ptr<i32>,
+        weekday: Ptr<i32>,
+        hour: Ptr<i32>,
+        min: Ptr<i32>,
+        sec: Ptr<i32>,
+        ms: Ptr<i32>,
     ) {
         let days = Self::days_from_time(time_ms);
         let time_in_day_ms = Self::time_in_day(time_ms, days);
-        Self::year_month_day_from_days(this, days, year, month, day);
-        *weekday = Self::weekday(this, days);
-        *hour = time_in_day_ms / (60 * 60 * 1000);
-        *min = time_in_day_ms / (60 * 1000) % 60;
-        *sec = time_in_day_ms / 1000 % 60;
-        *ms = time_in_day_ms % 1000;
+        self.year_month_day_from_days(days, year, month, day);
+        *weekday.m() = self.weekday(days);
+        *hour.m() = time_in_day_ms / (60 * 60 * 1000);
+        *min.m() = time_in_day_ms / (60 * 1000) % 60;
+        *sec.m() = time_in_day_ms / 1000 % 60;
+        *ms.m() = time_in_day_ms % 1000;
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_get_local_offset_from_os(this: *mut Self, time_ms: isize, is_utc: bool) -> i32 {
-        ((**(this as *const *const DateCacheVtable)).get_local_offset_from_os)(this, time_ms, is_utc)
+    pub unsafe fn dyn_get_local_offset_from_os(&self, time_ms: isize, is_utc: bool) -> i32 {
+        ((*self.p().cast::<Ptr<DateCacheVtable>>()).get_local_offset_from_os)(self.p().raw(), time_ms, is_utc)
     }
 
     /// Implements LocalTimeZonedjustment(t, isUTC)
     /// ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
-    pub unsafe fn get_local_offset_from_os(this: *mut Self, mut time_ms: isize, is_utc: bool) -> i32 {
+    pub unsafe fn get_local_offset_from_os(&self, mut time_ms: isize, is_utc: bool) -> i32 {
         let mut offset: f64;
         if V8_FLAGS.icu_timezone_data.to_value() {
-            offset = TimezoneCache::local_time_offset((*this).tz_cache, time_ms as f64, is_utc);
+            offset = self.tz_cache.local_time_offset(time_ms as f64, is_utc);
         } else {
             // When ICU timezone data is not used, we need to compute the timezone
             // offset for a given local time.
@@ -533,17 +519,16 @@ impl DateCache {
             // U0 = L0 - LocalTZA - DST(L0 - LocalTZA - hour) = L0 - LocalTZA - DST(U0).
             // U2 = L1 - LocalTZA - DST(L1 - LocalTZA - hour) = L1 - LocalTZA - DST(U1).
             // It is impossible to get U1 from local time.
-            if (*this).local_offset_ms == Self::INVALID_LOCAL_OFFSET_IN_MS {
+            if self.local_offset_ms == Self::INVALID_LOCAL_OFFSET_IN_MS {
                 // This gets the constant LocalTZA (arguments are ignored).
-                (*this).local_offset_ms =
-                    rt::f64_to_i32(TimezoneCache::local_time_offset((*this).tz_cache, time_ms as f64, is_utc));
+                self.m().local_offset_ms = rt::f64_to_i32(self.tz_cache.local_time_offset(time_ms as f64, is_utc));
             }
-            offset = (*this).local_offset_ms as f64;
+            offset = self.local_offset_ms as f64;
             if !is_utc {
                 let ms_per_hour: i32 = 3600 * 1000;
                 time_ms = rt::f64_to_isize(time_ms as f64 - (offset + ms_per_hour as f64));
             }
-            offset += Self::daylight_savings_offset_in_ms(this, time_ms) as f64;
+            offset += self.daylight_savings_offset_in_ms(time_ms) as f64;
         }
         rt::dcheck!(offset < Self::INVALID_LOCAL_OFFSET_IN_MS as f64);
         rt::f64_to_i32(offset)
@@ -552,126 +537,125 @@ impl DateCache {
     /// Extends the after segment with the given point or resets it
     /// if it starts later than the given time + kDefaultDSTDeltaInMs.
     #[inline]
-    pub unsafe fn extend_the_after_segment(this: *mut Self, time_ms: isize, offset_ms: i32) {
-        if !Self::invalid_segment(this, (*this).after)
-            && (*(*this).after).offset_ms == offset_ms
-            && (*(*this).after).start_ms.wrapping_sub(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize) <= time_ms
-            && time_ms <= (*(*this).after).end_ms
+    pub unsafe fn extend_the_after_segment(&self, time_ms: isize, offset_ms: i32) {
+        if !self.invalid_segment(self.after)
+            && self.after.offset_ms == offset_ms
+            && self.after.start_ms.wrapping_sub(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize) <= time_ms
+            && time_ms <= self.after.end_ms
         {
             // Extend the after segment.
-            (*(*this).after).start_ms = time_ms;
+            self.after.m().start_ms = time_ms;
         } else {
             // The after segment is either invalid or starts too late.
-            if !Self::invalid_segment(this, (*this).after) {
+            if !self.invalid_segment(self.after) {
                 // If the after segment is valid, replace it with a new segment.
-                (*this).after = Self::least_recently_used_cache_item(this, (*this).before);
+                self.m().after = self.least_recently_used_cache_item(self.before);
             }
-            (*(*this).after).start_ms = time_ms;
-            (*(*this).after).end_ms = time_ms;
-            (*(*this).after).offset_ms = offset_ms;
-            (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
-            (*(*this).after).last_used = (*this).cache_usage_counter;
+            self.after.m().start_ms = time_ms;
+            self.after.m().end_ms = time_ms;
+            self.after.m().offset_ms = offset_ms;
+            self.m().cache_usage_counter = self.cache_usage_counter.wrapping_add(1);
+            self.after.m().last_used = self.cache_usage_counter;
         }
     }
 
     /// ECMA 262 - https://tc39.es/ecma262/#sec-local-time-zone-adjustment
-    pub unsafe fn local_offset_in_ms(this: *mut Self, time_ms: isize, is_utc: bool) -> i32 {
+    pub unsafe fn local_offset_in_ms(&self, time_ms: isize, is_utc: bool) -> i32 {
         if !is_utc {
-            return Self::dyn_get_local_offset_from_os(this, time_ms, is_utc);
+            return self.dyn_get_local_offset_from_os(time_ms, is_utc);
         }
         // Invalidate cache if the usage counter is close to overflow.
         // Note that cache_usage_counter is incremented less than ten times
         // in this function.
-        if (*this).cache_usage_counter >= MAX_INT - 10 {
-            (*this).cache_usage_counter = 0;
+        if self.cache_usage_counter >= MAX_INT - 10 {
+            self.m().cache_usage_counter = 0;
             for i in 0..Self::CACHE_SIZE {
-                Self::clear_segment(this, (&raw mut (*this).cache as *mut CacheItem).offset(i as isize));
+                self.clear_segment(self.cache.p().cast::<CacheItem>().offset(i as isize));
             }
         }
         // Optimistic fast check.
-        if (*(*this).before).start_ms <= time_ms && time_ms <= (*(*this).before).end_ms {
+        if self.before.start_ms <= time_ms && time_ms <= self.before.end_ms {
             // Cache hit.
-            (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
-            (*(*this).before).last_used = (*this).cache_usage_counter;
-            return (*(*this).before).offset_ms;
+            self.m().cache_usage_counter = self.cache_usage_counter.wrapping_add(1);
+            self.before.m().last_used = self.cache_usage_counter;
+            return self.before.offset_ms;
         }
-        Self::probe_cache(this, time_ms);
-        rt::dcheck!(Self::invalid_segment(this, (*this).before) || (*(*this).before).start_ms <= time_ms);
-        rt::dcheck!(Self::invalid_segment(this, (*this).after) || time_ms < (*(*this).after).start_ms);
-        if Self::invalid_segment(this, (*this).before) {
+        self.probe_cache(time_ms);
+        rt::dcheck!(self.invalid_segment(self.before) || self.before.start_ms <= time_ms);
+        rt::dcheck!(self.invalid_segment(self.after) || time_ms < self.after.start_ms);
+        if self.invalid_segment(self.before) {
             // Cache miss.
-            (*(*this).before).start_ms = time_ms;
-            (*(*this).before).end_ms = time_ms;
-            (*(*this).before).offset_ms = Self::dyn_get_local_offset_from_os(this, time_ms, is_utc);
-            (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
-            (*(*this).before).last_used = (*this).cache_usage_counter;
-            return (*(*this).before).offset_ms;
+            self.before.m().start_ms = time_ms;
+            self.before.m().end_ms = time_ms;
+            self.before.m().offset_ms = self.dyn_get_local_offset_from_os(time_ms, is_utc);
+            self.m().cache_usage_counter = self.cache_usage_counter.wrapping_add(1);
+            self.before.m().last_used = self.cache_usage_counter;
+            return self.before.offset_ms;
         }
-        if time_ms <= (*(*this).before).end_ms {
+        if time_ms <= self.before.end_ms {
             // Cache hit.
-            (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
-            (*(*this).before).last_used = (*this).cache_usage_counter;
-            return (*(*this).before).offset_ms;
+            self.m().cache_usage_counter = self.cache_usage_counter.wrapping_add(1);
+            self.before.m().last_used = self.cache_usage_counter;
+            return self.before.offset_ms;
         }
-        if time_ms.wrapping_sub(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize) > (*(*this).before).end_ms {
+        if time_ms.wrapping_sub(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize) > self.before.end_ms {
             // If the before segment ends too early, then just
             // query for the offset of the time_ms
-            let offset_ms = Self::dyn_get_local_offset_from_os(this, time_ms, is_utc);
-            Self::extend_the_after_segment(this, time_ms, offset_ms);
+            let offset_ms = self.dyn_get_local_offset_from_os(time_ms, is_utc);
+            self.extend_the_after_segment(time_ms, offset_ms);
             // This swap helps the optimistic fast check in subsequent invocations.
-            let temp = (*this).before;
-            (*this).before = (*this).after;
-            (*this).after = temp;
+            let temp = self.before;
+            self.m().before = self.after;
+            self.m().after = temp;
             return offset_ms;
         }
         // Now the time_ms is between
         // before->end_ms and before->end_ms + default time zone offset delta.
         // Update the usage counter of before since it is going to be used.
-        (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
-        (*(*this).before).last_used = (*this).cache_usage_counter;
+        self.m().cache_usage_counter = self.cache_usage_counter.wrapping_add(1);
+        self.before.m().last_used = self.cache_usage_counter;
         // Check if after segment is invalid or starts too late.
-        let new_after_start_ms =
-            (*(*this).before).end_ms.wrapping_add(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize);
-        if Self::invalid_segment(this, (*this).after) || new_after_start_ms <= (*(*this).after).start_ms {
-            let new_offset_ms = Self::dyn_get_local_offset_from_os(this, new_after_start_ms, is_utc);
-            Self::extend_the_after_segment(this, new_after_start_ms, new_offset_ms);
+        let new_after_start_ms = self.before.end_ms.wrapping_add(Self::DEFAULT_TIME_ZONE_OFFSET_DELTA_IN_MS as isize);
+        if self.invalid_segment(self.after) || new_after_start_ms <= self.after.start_ms {
+            let new_offset_ms = self.dyn_get_local_offset_from_os(new_after_start_ms, is_utc);
+            self.extend_the_after_segment(new_after_start_ms, new_offset_ms);
         } else {
-            rt::dcheck!(!Self::invalid_segment(this, (*this).after));
+            rt::dcheck!(!self.invalid_segment(self.after));
             // Update the usage counter of after since it is going to be used.
-            (*this).cache_usage_counter = (*this).cache_usage_counter.wrapping_add(1);
-            (*(*this).after).last_used = (*this).cache_usage_counter;
+            self.m().cache_usage_counter = self.cache_usage_counter.wrapping_add(1);
+            self.after.m().last_used = self.cache_usage_counter;
         }
         // Now the time_ms is between before->end_ms and after->start_ms.
         // Only one daylight savings offset change can occur in this interval.
 
-        if (*(*this).before).offset_ms == (*(*this).after).offset_ms {
+        if self.before.offset_ms == self.after.offset_ms {
             // Merge two segments if they have the same offset.
-            (*(*this).before).end_ms = (*(*this).after).end_ms;
-            Self::clear_segment(this, (*this).after);
-            return (*(*this).before).offset_ms;
+            self.before.m().end_ms = self.after.end_ms;
+            self.clear_segment(self.after);
+            return self.before.offset_ms;
         }
         // Binary search for time zone offset change point,
         // but give up if we don't find it in five iterations.
         let mut i: i32 = 4;
         while i >= 0 {
-            let delta = (*(*this).after).start_ms.wrapping_sub((*(*this).before).end_ms);
-            let middle_sec: isize = if i == 0 { time_ms } else { (*(*this).before).end_ms.wrapping_add(delta / 2) };
-            let offset_ms = Self::dyn_get_local_offset_from_os(this, middle_sec, is_utc);
-            if (*(*this).before).offset_ms == offset_ms {
-                (*(*this).before).end_ms = middle_sec;
-                if time_ms <= (*(*this).before).end_ms {
+            let delta = self.after.start_ms.wrapping_sub(self.before.end_ms);
+            let middle_sec: isize = if i == 0 { time_ms } else { self.before.end_ms.wrapping_add(delta / 2) };
+            let offset_ms = self.dyn_get_local_offset_from_os(middle_sec, is_utc);
+            if self.before.offset_ms == offset_ms {
+                self.before.m().end_ms = middle_sec;
+                if time_ms <= self.before.end_ms {
                     return offset_ms;
                 }
                 // If we didn't return, we can't be in the last iteration.
                 rt::dcheck!(i > 0);
             } else {
-                rt::dcheck!((*(*this).after).offset_ms == offset_ms);
-                (*(*this).after).start_ms = middle_sec;
-                if time_ms >= (*(*this).after).start_ms {
+                rt::dcheck!(self.after.offset_ms == offset_ms);
+                self.after.m().start_ms = middle_sec;
+                if time_ms >= self.after.start_ms {
                     // This swap helps the optimistic fast check in subsequent invocations.
-                    let temp = (*this).before;
-                    (*this).before = (*this).after;
-                    (*this).after = temp;
+                    let temp = self.before;
+                    self.m().before = self.after;
+                    self.m().after = temp;
                     return offset_ms;
                 }
                 // If we didn't return, we can't be in the last iteration.
@@ -688,73 +672,64 @@ impl DateCache {
     /// such that the before segment starts earlier than the given time and the
     /// after segment start later than the given time. Both segments might be
     /// invalid. The last_used counters of the before and after are updated.
-    pub unsafe fn probe_cache(this: *mut Self, time_ms: isize) {
-        let mut before: *mut CacheItem = ptr::null_mut();
-        let mut after: *mut CacheItem = ptr::null_mut();
-        rt::dcheck!((*this).before != (*this).after);
+    pub unsafe fn probe_cache(&self, time_ms: isize) {
+        let mut before: Ptr<CacheItem> = Ptr::null();
+        let mut after: Ptr<CacheItem> = Ptr::null();
+        rt::dcheck!(self.before != self.after);
         for i in 0..Self::CACHE_SIZE {
-            if Self::invalid_segment(this, (&raw mut (*this).cache as *mut CacheItem).offset(i as isize)) {
+            if self.invalid_segment(self.cache.p().cast::<CacheItem>().offset(i as isize)) {
                 continue;
             }
-            if (*(&raw mut (*this).cache as *mut CacheItem).offset(i as isize)).start_ms <= time_ms {
-                if before.is_null()
-                    || (*before).start_ms < (*(&raw mut (*this).cache as *mut CacheItem).offset(i as isize)).start_ms
+            if self.cache.p().cast::<CacheItem>().offset(i as isize).start_ms <= time_ms {
+                if before.is_null() || before.start_ms < self.cache.p().cast::<CacheItem>().offset(i as isize).start_ms
                 {
-                    before = (&raw mut (*this).cache as *mut CacheItem).offset(i as isize);
+                    before = self.cache.p().cast::<CacheItem>().offset(i as isize);
                 }
-            } else if time_ms < (*(&raw mut (*this).cache as *mut CacheItem).offset(i as isize)).end_ms {
-                if after.is_null()
-                    || (*after).end_ms > (*(&raw mut (*this).cache as *mut CacheItem).offset(i as isize)).end_ms
-                {
-                    after = (&raw mut (*this).cache as *mut CacheItem).offset(i as isize);
+            } else if time_ms < self.cache.p().cast::<CacheItem>().offset(i as isize).end_ms {
+                if after.is_null() || after.end_ms > self.cache.p().cast::<CacheItem>().offset(i as isize).end_ms {
+                    after = self.cache.p().cast::<CacheItem>().offset(i as isize);
                 }
             }
         }
         // If before or after segments were not found,
         // then set them to any invalid segment.
         if before.is_null() {
-            before = if Self::invalid_segment(this, (*this).before) {
-                (*this).before
+            before = if self.invalid_segment(self.before) {
+                self.before
             } else {
-                Self::least_recently_used_cache_item(this, after)
+                self.least_recently_used_cache_item(after)
             };
         }
         if after.is_null() {
-            after = if Self::invalid_segment(this, (*this).after) && before != (*this).after {
-                (*this).after
+            after = if self.invalid_segment(self.after) && before != self.after {
+                self.after
             } else {
-                Self::least_recently_used_cache_item(this, before)
+                self.least_recently_used_cache_item(before)
             };
         }
         rt::dcheck!(!before.is_null());
         rt::dcheck!(!after.is_null());
         rt::dcheck!(before != after);
-        rt::dcheck!(Self::invalid_segment(this, before) || (*before).start_ms <= time_ms);
-        rt::dcheck!(Self::invalid_segment(this, after) || time_ms < (*after).start_ms);
-        rt::dcheck!(
-            Self::invalid_segment(this, before)
-                || Self::invalid_segment(this, after)
-                || (*before).end_ms < (*after).start_ms
-        );
-        (*this).before = before;
-        (*this).after = after;
+        rt::dcheck!(self.invalid_segment(before) || before.start_ms <= time_ms);
+        rt::dcheck!(self.invalid_segment(after) || time_ms < after.start_ms);
+        rt::dcheck!(self.invalid_segment(before) || self.invalid_segment(after) || before.end_ms < after.start_ms);
+        self.m().before = before;
+        self.m().after = after;
     }
 
     /// Finds the least recently used segment from the timezone offset cache that
     /// is not equal to the given 'skip' segment.
-    pub unsafe fn least_recently_used_cache_item(this: *mut Self, skip: *mut CacheItem) -> *mut CacheItem {
-        let mut result: *mut CacheItem = ptr::null_mut();
+    pub unsafe fn least_recently_used_cache_item(&self, skip: Ptr<CacheItem>) -> Ptr<CacheItem> {
+        let mut result: Ptr<CacheItem> = Ptr::null();
         for i in 0..Self::CACHE_SIZE {
-            if (&raw mut (*this).cache as *mut CacheItem).offset(i as isize) == skip {
+            if self.cache.p().cast::<CacheItem>().offset(i as isize) == skip {
                 continue;
             }
-            if result.is_null()
-                || (*result).last_used > (*(&raw mut (*this).cache as *mut CacheItem).offset(i as isize)).last_used
-            {
-                result = (&raw mut (*this).cache as *mut CacheItem).offset(i as isize);
+            if result.is_null() || result.last_used > self.cache.p().cast::<CacheItem>().offset(i as isize).last_used {
+                result = self.cache.p().cast::<CacheItem>().offset(i as isize);
             }
         }
-        Self::clear_segment(this, result);
+        self.clear_segment(result);
         result
     }
 }
@@ -814,10 +789,9 @@ pub unsafe fn make_day(year: f64, month: f64, date: f64) -> f64 {
             .wrapping_add(y.wrapping_add(MAKE_DAY_YEAR_DELTA) / 400)
             .wrapping_sub(MAKE_DAY_BASE_DAY);
         if y % 4 != 0 || (y % 100 == 0 && y % 400 != 0) {
-            day_from_year = day_from_year.wrapping_add(*(MAKE_DAY_DAY_FROM_MONTH.p() as *const i32).offset(m as isize));
+            day_from_year = day_from_year.wrapping_add(*MAKE_DAY_DAY_FROM_MONTH.p().cast::<i32>().offset(m as isize));
         } else {
-            day_from_year =
-                day_from_year.wrapping_add(*(MAKE_DAY_DAY_FROM_MONTH_2.p() as *const i32).offset(m as isize));
+            day_from_year = day_from_year.wrapping_add(*MAKE_DAY_DAY_FROM_MONTH_2.p().cast::<i32>().offset(m as isize));
         }
         return day_from_year.wrapping_sub(1) as f64 + double_to_integer(date);
     }
@@ -856,47 +830,46 @@ pub unsafe fn make_time(hour: f64, min: f64, sec: f64, ms: f64) -> f64 {
     f64::NAN
 }
 
-pub static SHORT_WEEK_DAYS: rt::Global<[*const i8; 7]> = rt::Global::new([
-    c"Sun".as_ptr(),
-    c"Mon".as_ptr(),
-    c"Tue".as_ptr(),
-    c"Wed".as_ptr(),
-    c"Thu".as_ptr(),
-    c"Fri".as_ptr(),
-    c"Sat".as_ptr(),
+pub static SHORT_WEEK_DAYS: rt::Global<[Ptr<i8>; 7]> = rt::Global::new([
+    Ptr::new(c"Sun".as_ptr()),
+    Ptr::new(c"Mon".as_ptr()),
+    Ptr::new(c"Tue".as_ptr()),
+    Ptr::new(c"Wed".as_ptr()),
+    Ptr::new(c"Thu".as_ptr()),
+    Ptr::new(c"Fri".as_ptr()),
+    Ptr::new(c"Sat".as_ptr()),
 ]);
 
-pub static SHORT_MONTHS: rt::Global<[*const i8; 12]> = rt::Global::new([
-    c"Jan".as_ptr(),
-    c"Feb".as_ptr(),
-    c"Mar".as_ptr(),
-    c"Apr".as_ptr(),
-    c"May".as_ptr(),
-    c"Jun".as_ptr(),
-    c"Jul".as_ptr(),
-    c"Aug".as_ptr(),
-    c"Sep".as_ptr(),
-    c"Oct".as_ptr(),
-    c"Nov".as_ptr(),
-    c"Dec".as_ptr(),
+pub static SHORT_MONTHS: rt::Global<[Ptr<i8>; 12]> = rt::Global::new([
+    Ptr::new(c"Jan".as_ptr()),
+    Ptr::new(c"Feb".as_ptr()),
+    Ptr::new(c"Mar".as_ptr()),
+    Ptr::new(c"Apr".as_ptr()),
+    Ptr::new(c"May".as_ptr()),
+    Ptr::new(c"Jun".as_ptr()),
+    Ptr::new(c"Jul".as_ptr()),
+    Ptr::new(c"Aug".as_ptr()),
+    Ptr::new(c"Sep".as_ptr()),
+    Ptr::new(c"Oct".as_ptr()),
+    Ptr::new(c"Nov".as_ptr()),
+    Ptr::new(c"Dec".as_ptr()),
 ]);
 
-pub unsafe fn format_date_2(ret: *mut SmallVector<i8, 128>, format: *const i8) {
-    SmallVector::construct::<{ INLINE_SIZE_128 }>(ret);
+pub unsafe fn format_date_2(ret: Ptr<SmallVector<i8, 128>>, format: Ptr<i8>) {
+    ret.construct();
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
-    let mut sstream =
-        StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-    StringStream::add(&raw mut sstream, string_view::from_value(format));
-    SmallVector::resize(ret, StringStream::length(&raw const sstream) as usize);
+    let sstream = StringStream::new(allocator.p().cast(), ObjectPrintMode::PrintObjectVerbose);
+    sstream.add(string_view::from_value(format));
+    ret.resize(sstream.length() as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn format_date_i32(
-    ret: *mut SmallVector<i8, 128>,
-    format: *const i8,
-    args: *const i8,
-    args_2: *const i8,
+    ret: Ptr<SmallVector<i8, 128>>,
+    format: Ptr<i8>,
+    args: Ptr<i8>,
+    args_2: Ptr<i8>,
     args_3: i32,
     args_4: i32,
     args_5: i32,
@@ -905,15 +878,13 @@ pub unsafe fn format_date_i32(
     args_8: i8,
     args_9: i32,
     args_10: i32,
-    args_11: *const i8,
+    args_11: Ptr<i8>,
 ) {
-    SmallVector::construct::<{ INLINE_SIZE_128 }>(ret);
+    ret.construct();
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
-    let mut sstream =
-        StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-    StringStream::add_with_args_str_i32(
-        &raw mut sstream,
+    let sstream = StringStream::new(allocator.p().cast(), ObjectPrintMode::PrintObjectVerbose);
+    sstream.add_with_args_str_i32(
         string_view::from_value(format),
         args,
         args_2,
@@ -927,38 +898,30 @@ pub unsafe fn format_date_i32(
         args_10,
         args_11,
     );
-    SmallVector::resize(ret, StringStream::length(&raw const sstream) as usize);
+    ret.resize(sstream.length() as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn format_date_str(
-    ret: *mut SmallVector<i8, 128>,
-    format: *const i8,
-    args: *const i8,
-    args_2: *const i8,
+    ret: Ptr<SmallVector<i8, 128>>,
+    format: Ptr<i8>,
+    args: Ptr<i8>,
+    args_2: Ptr<i8>,
     args_3: i32,
     args_4: i32,
 ) {
-    SmallVector::construct::<{ INLINE_SIZE_128 }>(ret);
+    ret.construct();
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
-    let mut sstream =
-        StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-    StringStream::add_with_args_str_string_view(
-        &raw mut sstream,
-        string_view::from_value(format),
-        args,
-        args_2,
-        args_3,
-        args_4,
-    );
-    SmallVector::resize(ret, StringStream::length(&raw const sstream) as usize);
+    let sstream = StringStream::new(allocator.p().cast(), ObjectPrintMode::PrintObjectVerbose);
+    sstream.add_with_args_str_string_view(string_view::from_value(format), args, args_2, args_3, args_4);
+    ret.resize(sstream.length() as usize);
     core::mem::forget(_buffer);
 }
 
 pub unsafe fn format_date<Args0: Copy, Args3: Copy, Args6: Copy>(
-    ret: *mut SmallVector<i8, 128>,
-    format: *const i8,
+    ret: Ptr<SmallVector<i8, 128>>,
+    format: Ptr<i8>,
     args: Args0,
     args_2: i32,
     args_3: Args0,
@@ -967,15 +930,14 @@ pub unsafe fn format_date<Args0: Copy, Args3: Copy, Args6: Copy>(
     args_6: i32,
     args_7: Args6,
 ) where
-    StringStream: Add<Args0, Args3, Args6>,
+    StringStream: Add<Args0, i32, Args0, Args3, Args6>,
 {
-    SmallVector::construct::<{ INLINE_SIZE_128 }>(ret);
+    ret.construct();
     let _buffer = rt::guard(ret);
     let mut allocator = SmallStringOptimizedAllocator::new(ret);
-    let mut sstream =
-        StringStream::new(&raw mut allocator as *mut StringAllocator, ObjectPrintMode::PrintObjectVerbose);
-    <StringStream as Add<Args0, Args3, Args6>>::add(
-        &raw mut sstream,
+    let sstream = StringStream::new(allocator.p().cast(), ObjectPrintMode::PrintObjectVerbose);
+    <StringStream as Add<Args0, i32, Args0, Args3, Args6>>::add(
+        &sstream,
         string_view::from_value(format),
         args,
         args_2,
@@ -985,17 +947,17 @@ pub unsafe fn format_date<Args0: Copy, Args3: Copy, Args6: Copy>(
         args_6,
         args_7,
     );
-    SmallVector::resize(ret, StringStream::length(&raw const sstream) as usize);
+    ret.resize(sstream.length() as usize);
     core::mem::forget(_buffer);
 }
 
-pub trait Add<Args0, Args3, Args6>: Sized {
+pub trait Add<Args0, Args1, Args2, Args3, Args6>: Sized {
     unsafe fn add(
-        this: *mut StringStream,
+        &self,
         format: string_view,
         args: Args0,
-        args_2: i32,
-        args_3: Args0,
+        args_2: Args1,
+        args_3: Args2,
         args_4: Args3,
         args_5: i32,
         args_6: i32,
@@ -1005,20 +967,20 @@ pub trait Add<Args0, Args3, Args6>: Sized {
 
 /// ES6 section 20.3.4.41.1 ToDateString(tv)
 pub unsafe fn to_date_string(
-    ret: *mut SmallVector<i8, 128>,
+    ret: Ptr<SmallVector<i8, 128>>,
     time_val: f64,
-    date_cache: *mut DateCache,
+    date_cache: Ptr<DateCache>,
     mode: ToDateStringMode,
 ) {
     if isnan_f64(time_val) {
-        format_date_2(ret, c"Invalid Date".as_ptr());
+        format_date_2(ret, c"Invalid Date".p());
         return;
     }
     let time_ms: isize = rt::f64_to_isize(time_val);
     let local_time_ms: isize = if matches!(mode, ToDateStringMode::UTCDateAndTime | ToDateStringMode::ISODateAndTime) {
         time_ms
     } else {
-        DateCache::to_local(date_cache, time_ms)
+        date_cache.to_local(time_ms)
     };
     let mut year: i32 = 0;
     let mut month: i32 = 0;
@@ -1028,30 +990,33 @@ pub unsafe fn to_date_string(
     let mut min: i32 = 0;
     let mut sec: i32 = 0;
     let mut ms: i32 = 0;
-    DateCache::break_down_time(
-        date_cache,
+    date_cache.break_down_time(
         local_time_ms,
-        &raw mut year,
-        &raw mut month,
-        &raw mut day,
-        &raw mut weekday,
-        &raw mut hour,
-        &raw mut min,
-        &raw mut sec,
-        &raw mut ms,
+        year.p(),
+        month.p(),
+        day.p(),
+        weekday.p(),
+        hour.p(),
+        min.p(),
+        sec.p(),
+        ms.p(),
     );
-    let timezone_offset = DateCache::timezone_offset(date_cache, time_ms).wrapping_neg();
+    let timezone_offset = date_cache.timezone_offset(time_ms).wrapping_neg();
     let timezone_hour = timezone_offset.wrapping_abs() / 60;
     let timezone_min = timezone_offset.wrapping_abs() % 60;
-    let local_timezone = DateCache::local_timezone(date_cache, time_ms);
+    let local_timezone = date_cache.local_timezone(time_ms);
     match mode {
         ToDateStringMode::LocalDate => {
             format_date_str(
                 ret,
-                if year < 0 { rt::literal(b"%s %s %02d %05d\0") } else { rt::literal(b"%s %s %02d %04d\0") }
-                    as *const i8,
-                *(SHORT_WEEK_DAYS.p() as *mut *const i8).offset(weekday as isize),
-                *(SHORT_MONTHS.p() as *mut *const i8).offset(month as isize),
+                (if year < 0 {
+                    Ptr::new(rt::literal(b"%s %s %02d %05d\0"))
+                } else {
+                    Ptr::new(rt::literal(b"%s %s %02d %04d\0"))
+                })
+                .cast(),
+                *SHORT_WEEK_DAYS.p().cast::<Ptr<i8>>().offset(weekday as isize),
+                *SHORT_MONTHS.p().cast::<Ptr<i8>>().offset(month as isize),
                 day,
                 year,
             );
@@ -1059,7 +1024,7 @@ pub unsafe fn to_date_string(
         ToDateStringMode::LocalTime => {
             format_date::<_, i8, _>(
                 ret,
-                c"%02d:%02d:%02d GMT%c%02d%02d (%s)".as_ptr(),
+                c"%02d:%02d:%02d GMT%c%02d%02d (%s)".p(),
                 hour,
                 min,
                 sec,
@@ -1072,13 +1037,14 @@ pub unsafe fn to_date_string(
         ToDateStringMode::LocalDateAndTime => {
             format_date_i32(
                 ret,
-                if year < 0 {
-                    rt::literal(b"%s %s %02d %05d %02d:%02d:%02d GMT%c%02d%02d (%s)\0")
+                (if year < 0 {
+                    Ptr::new(rt::literal(b"%s %s %02d %05d %02d:%02d:%02d GMT%c%02d%02d (%s)\0"))
                 } else {
-                    rt::literal(b"%s %s %02d %04d %02d:%02d:%02d GMT%c%02d%02d (%s)\0")
-                } as *const i8,
-                *(SHORT_WEEK_DAYS.p() as *mut *const i8).offset(weekday as isize),
-                *(SHORT_MONTHS.p() as *mut *const i8).offset(month as isize),
+                    Ptr::new(rt::literal(b"%s %s %02d %04d %02d:%02d:%02d GMT%c%02d%02d (%s)\0"))
+                })
+                .cast(),
+                *SHORT_WEEK_DAYS.p().cast::<Ptr<i8>>().offset(weekday as isize),
+                *SHORT_MONTHS.p().cast::<Ptr<i8>>().offset(month as isize),
                 day,
                 year,
                 hour,
@@ -1093,14 +1059,15 @@ pub unsafe fn to_date_string(
         ToDateStringMode::UTCDateAndTime => {
             format_date(
                 ret,
-                if year < 0 {
-                    rt::literal(b"%s, %02d %s %05d %02d:%02d:%02d GMT\0")
+                (if year < 0 {
+                    Ptr::new(rt::literal(b"%s, %02d %s %05d %02d:%02d:%02d GMT\0"))
                 } else {
-                    rt::literal(b"%s, %02d %s %04d %02d:%02d:%02d GMT\0")
-                } as *const i8,
-                *(SHORT_WEEK_DAYS.p() as *mut *const i8).offset(weekday as isize),
+                    Ptr::new(rt::literal(b"%s, %02d %s %04d %02d:%02d:%02d GMT\0"))
+                })
+                .cast(),
+                *SHORT_WEEK_DAYS.p().cast::<Ptr<i8>>().offset(weekday as isize),
                 day,
-                *(SHORT_MONTHS.p() as *mut *const i8).offset(month as isize),
+                *SHORT_MONTHS.p().cast::<Ptr<i8>>().offset(month as isize),
                 year,
                 hour,
                 min,
@@ -1111,7 +1078,7 @@ pub unsafe fn to_date_string(
             if year >= 0 && year <= 9999 {
                 format_date(
                     ret,
-                    c"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ".as_ptr(),
+                    c"%04d-%02d-%02dT%02d:%02d:%02d.%03dZ".p(),
                     year,
                     month.wrapping_add(1),
                     day,
@@ -1123,7 +1090,7 @@ pub unsafe fn to_date_string(
             } else if year < 0 {
                 format_date(
                     ret,
-                    c"-%06d-%02d-%02dT%02d:%02d:%02d.%03dZ".as_ptr(),
+                    c"-%06d-%02d-%02dT%02d:%02d:%02d.%03dZ".p(),
                     year.wrapping_neg(),
                     month.wrapping_add(1),
                     day,
@@ -1136,7 +1103,7 @@ pub unsafe fn to_date_string(
             } else {
                 format_date(
                     ret,
-                    c"+%06d-%02d-%02dT%02d:%02d:%02d.%03dZ".as_ptr(),
+                    c"+%06d-%02d-%02dT%02d:%02d:%02d.%03dZ".p(),
                     year,
                     month.wrapping_add(1),
                     day,
@@ -1152,42 +1119,37 @@ pub unsafe fn to_date_string(
 }
 
 /// ES6 section 20.3.1.16 Date Time String Format
-pub unsafe fn parse_date_time_string(isolate: *mut Isolate, mut str_: DirectHandle<String>) -> f64 {
-    str_ = String::flatten_isolate::<_, DirectHandle<ConsString>>(isolate, str_, AllocationType::Young);
+pub unsafe fn parse_date_time_string(isolate: Ptr<Isolate>, mut str_: DirectHandle<String>) -> f64 {
+    str_ = String::flatten_isolate_string_direct_handle(isolate, str_, AllocationType::Young);
     rt::local!(out, [f64; DateParser::OUTPUT_SIZE as usize]);
     let no_gc = DisallowGarbageCollection::new();
-    let mut str_content = rt::room!(FlatContent);
-    String::get_flat_content(&raw mut str_content, str_.arrow().arrow().arrow(), &raw const no_gc);
-    let result: bool = if FlatContent::is_one_byte(&raw const str_content) {
-        DateParser::parse(isolate, FlatContent::to_one_byte_vector(&raw const str_content), out as *mut f64)
+    rt::local!(FlatContent, mut str_content = str_.get_flat_content(no_gc.p()));
+    let result: bool = if str_content.is_one_byte() {
+        DateParser::parse(isolate, str_content.to_one_byte_vector(), out.cast())
     } else {
-        DateParser::parse(isolate, FlatContent::to_uc16_vector(&raw const str_content), out as *mut f64)
+        DateParser::parse(isolate, str_content.to_uc16_vector(), out.cast())
     };
     if !result {
         return f64::NAN;
     }
-    let day = make_day(
-        (*out)[DateParser::YEAR as usize],
-        (*out)[DateParser::MONTH as usize],
-        (*out)[DateParser::DAY as usize],
-    );
+    let day = make_day(out[DateParser::YEAR as usize], out[DateParser::MONTH as usize], out[DateParser::DAY as usize]);
     let time = make_time(
-        (*out)[DateParser::HOUR as usize],
-        (*out)[DateParser::MINUTE as usize],
-        (*out)[DateParser::SECOND as usize],
-        (*out)[DateParser::MILLISECOND as usize],
+        out[DateParser::HOUR as usize],
+        out[DateParser::MINUTE as usize],
+        out[DateParser::SECOND as usize],
+        out[DateParser::MILLISECOND as usize],
     );
     let mut date = make_date(day, time);
-    if isnan_f64((*out)[DateParser::UTC_OFFSET as usize]) {
+    if isnan_f64(out[DateParser::UTC_OFFSET as usize]) {
         if date >= -DateCache::MAX_TIME_BEFORE_UTC_IN_MS as f64 && date <= DateCache::MAX_TIME_BEFORE_UTC_IN_MS as f64 {
-            date = DateCache::to_utc(Isolate::date_cache(isolate), rt::f64_to_isize(date)) as f64;
+            date = isolate.date_cache().to_utc(rt::f64_to_isize(date)) as f64;
         } else {
             return f64::NAN;
         }
     } else {
-        date -= (*out)[DateParser::UTC_OFFSET as usize] * 1000.0;
+        date -= out[DateParser::UTC_OFFSET as usize] * 1000.0;
     }
-    if !DateCache::try_time_clip(&raw mut date) {
+    if !DateCache::try_time_clip(date.p()) {
         return f64::NAN;
     }
     date

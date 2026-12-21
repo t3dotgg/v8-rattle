@@ -14,6 +14,10 @@
 //
 // From third_party/abseil-cpp/absl/synchronization/internal/kernel_timeout.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// An optional timeout, with nanosecond granularity.
 ///
 /// This is a private low-level API for use by a handful of low-level

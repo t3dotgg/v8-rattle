@@ -18,10 +18,10 @@
 
 use std::marker::PhantomData;
 use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphFuzzTest;
-use crate::lib::absl::functional::any_invocable::{Construct, Destroy, New};
+use crate::lib::absl::functional::any_invocable::New;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::types::span::Span;
-use crate::lib::functional::{invoke_4, invoke_8, invoke_move};
+use crate::lib::functional::{InvokeExecuteMainThreadWhileParkedClosure, invoke, invoke_6, invoke_move};
 use crate::lib::memory::{allocator, default_delete, unique_ptr, unique_ptr_2};
 use crate::lib::new::launder;
 use crate::lib::string::string;
@@ -29,9 +29,9 @@ use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
     TupleI32I32U8, TupleI32I32U8Allocator, TupleSimd128ArraySimd128, TupleStringBasicStringFlagsU16,
     TupleStringBasicStringFlagsU8, TupleWasmOpcodeBoolSimd128, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, tuple, tuple_1_3, tuple_4,
+    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, tuple, tuple_1_2, tuple_4,
 };
-use crate::lib::type_traits::{CallWithTest, Call_2};
+use crate::lib::type_traits::CallWithTest;
 use crate::lib::vector::vector;
 use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
@@ -57,7 +57,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
     AggregateOfImplSimd128DomainSimd128, AggregateOfImplSimd128DomainSimd128Domain,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{ArbitraryImpl, ArbitraryImplBool};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::SequenceContainerOfImplU8;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
+    Destroy, SequenceContainerOfImplU8,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
@@ -82,9 +84,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registry::{
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     FuzzTest, FuzzTestFuzzer, RunInFuzzingModeClosure, RunInUnitTestModeClosure, RunOneInputClosure, RuntimeClosure,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// An implementation of std::invoke_r of C++23.
-pub unsafe fn invoke_r<
+pub unsafe fn invoke_r_get_fuzz_test_fuzzer_factory_closure<
     T: Copy,
     U: Copy,
     V: Copy,
@@ -99,38 +102,27 @@ pub unsafe fn invoke_r<
     T2_5: Copy,
     T2_6: Copy,
     T2_7: Copy,
+    T2_8: Copy,
+    T2_9: Copy,
 >(
-    f: *const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
-    args: *const FuzzTest,
+    f: Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
+    args: Ptr<FuzzTest>,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>
 where
-    GetFuzzTestFuzzerFactoryClosure<T, U, V, W>: CallWithTest<
-            *const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
-            *const FuzzTest,
-            unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>,
-            X,
-            Y,
-            Z,
-            T2,
-            T2_2,
-            T2_3,
-            T2_4,
-            T2_5,
-            T2_6,
-            T2_7,
-        >,
+    GetFuzzTestFuzzerFactoryClosure<T, U, V, W>:
+        CallWithTest<X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7, T2_8, T2_9>,
 {
-    invoke_4::<_, _, _, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7>(f, args)
+    invoke::<_, _, _, _, _, X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7, T2_8, T2_9>(f, args)
 }
 
-pub unsafe fn invoke_r_2<F: Copy>(f: *mut F)
+pub unsafe fn invoke_r<F: Copy>(f: Ptr<F>)
 where
-    F: Call_2,
+    Ptr<F>: InvokeExecuteMainThreadWhileParkedClosure<F>,
 {
-    invoke_8(f);
+    invoke_6::<F, _>(f);
 }
 
-pub unsafe fn invoke_r_runtime_closure(f: *const RuntimeClosure, args: string_view, args_2: Span<string>) {
+pub unsafe fn invoke_r_runtime_closure(f: Ptr<RuntimeClosure>, args: string_view, args_2: Span<string>) {
     invoke_move(f, args, args_2);
 }
 
@@ -162,32 +154,36 @@ pub struct TypeErasedState {
 impl TypeErasedState {
     /// Local-storage for the type-erased object when small and trivial enough
     #[inline(always)]
-    pub unsafe fn storage(&self) -> *mut [u8; 16] { &raw const self.remote as *mut [u8; 16] }
+    pub unsafe fn storage(&self) -> Ptr<[u8; 16]> { Ptr::new(&raw const self.remote as *mut [u8; 16]) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypeErasedStateStruct {
     /// A pointer to the type-erased object when remotely stored
-    pub target: *mut rt::c_void,
+    pub target: Ptr<rt::c_void>,
     /// The size of the object for `remote_manager_trivial`
     pub size: usize,
 }
 
 /// A typed accessor for the object in `TypeErasedState` storage
-pub unsafe fn object_in_local_storage<T: Copy>(state: *mut TypeErasedState) -> *mut T {
+pub unsafe fn object_in_local_storage<T: Copy>(state: Ptr<TypeErasedState>) -> Ptr<T> {
     // We launder here because the storage may be reused with the same type.
-    launder::<*mut T>((*state).storage() as *mut T)
+    launder::<T>(state.storage().cast())
 }
 
 /// The manager that is used when AnyInvocable is empty
 #[inline]
-pub unsafe fn empty_manager(p1: FunctionToCall, p2: *mut TypeErasedState, p3: *mut TypeErasedState) {}
+pub unsafe fn empty_manager(p1: FunctionToCall, p2: Ptr<TypeErasedState>, p3: Ptr<TypeErasedState>) {}
+
+pub unsafe fn empty_manager_plain(p0: FunctionToCall, p1: *mut TypeErasedState, p2: *mut TypeErasedState) {
+    empty_manager(p0, Ptr::new(p1), Ptr::new(p2))
+}
 
 /// The manager that is used when a target function is in local storage and is
 /// a trivially copyable type.
 #[inline]
-pub unsafe fn local_manager_trivial(p1: FunctionToCall, from: *mut TypeErasedState, to: *mut TypeErasedState) {
+pub unsafe fn local_manager_trivial(p1: FunctionToCall, from: Ptr<TypeErasedState>, to: Ptr<TypeErasedState>) {
     // This single statement without branching handles both possible operations.
     //
     // For FunctionToCall::dispose, "from" and "to" point to the same state, and
@@ -201,29 +197,43 @@ pub unsafe fn local_manager_trivial(p1: FunctionToCall, from: *mut TypeErasedSta
     // default-constructed T in "to->storage" prior to the memmove, but doing so
     // requires a different function to be created for each T that is stored
     // locally, which can cause unnecessary bloat and be less cache friendly.
-    *to = *from;
+    *to.m() = *from;
     // Note: Because the type is trivially copyable, the destructor does not need
     // to be called ("trivially copyable" requires a trivial destructor).
+}
+
+pub unsafe fn local_manager_trivial_plain(p0: FunctionToCall, p1: *mut TypeErasedState, p2: *mut TypeErasedState) {
+    local_manager_trivial(p0, Ptr::new(p1), Ptr::new(p2))
+}
+
+pub unsafe fn local_invoker_plain_run_in_unit_test_mode_closure(p0: *mut TypeErasedState) {
+    local_invoker::<RunInUnitTestModeClosure>(Ptr::new(p0))
 }
 
 /// The invoker that is used when a target function is in local storage
 /// Note: QualTRef here is the target function type along with cv and reference
 /// qualifiers that must be used when calling the function.
-pub unsafe fn local_invoker_run_in_unit_test_mode_closure(state: *mut TypeErasedState) {
-    let f = object_in_local_storage::<RunInUnitTestModeClosure>(state);
-    invoke_r_2(f);
+pub unsafe fn local_invoker<T: Copy>(state: Ptr<TypeErasedState>)
+where
+    Ptr<T>: InvokeExecuteMainThreadWhileParkedClosure<T>,
+{
+    let f = object_in_local_storage::<T>(state);
+    invoke_r(f);
 }
 
-pub unsafe fn local_invoker_run_one_input_closure(state: *mut TypeErasedState) {
-    let f = object_in_local_storage::<RunOneInputClosure>(state);
-    invoke_r_2(f);
+pub unsafe fn local_invoker_plain_run_one_input_closure(p0: *mut TypeErasedState) {
+    local_invoker::<RunOneInputClosure>(Ptr::new(p0))
 }
 
-pub unsafe fn local_invoker_plain(p0: *mut TypeErasedState, p1: *mut string_view, p2: *mut Span<string>) {
-    local_invoker_runtime_closure(p0, *p1, *p2)
+pub unsafe fn local_invoker_plain_runtime_closure(
+    p0: *mut TypeErasedState,
+    p1: *mut string_view,
+    p2: *mut Span<string>,
+) {
+    local_invoker_runtime_closure(Ptr::new(p0), *p1, *p2)
 }
 
-pub unsafe fn local_invoker_runtime_closure(state: *mut TypeErasedState, args: string_view, args_2: Span<string>) {
+pub unsafe fn local_invoker_runtime_closure(state: Ptr<TypeErasedState>, args: string_view, args_2: Span<string>) {
     let f = object_in_local_storage::<RuntimeClosure>(state);
     invoke_r_runtime_closure(f, args, args_2);
 }
@@ -231,66 +241,45 @@ pub unsafe fn local_invoker_runtime_closure(state: *mut TypeErasedState, args: s
 /// The manager that is used when a target function is in remote storage and it
 /// has a trivial destructor
 #[inline]
-pub unsafe fn remote_manager_trivial(operation: FunctionToCall, from: *mut TypeErasedState, to: *mut TypeErasedState) {
+pub unsafe fn remote_manager_trivial(operation: FunctionToCall, from: Ptr<TypeErasedState>, to: Ptr<TypeErasedState>) {
     match operation {
         function_to_call::RELOCATE_FROM_TO | function_to_call::RELOCATE_FROM_TO_AND_QUERY_RUST => {
             // NOTE: Requires that the left-hand operand is already empty.
-            (*to).remote = (*from).remote;
+            to.m().remote = from.remote;
             return;
         }
         function_to_call::DISPOSE => {
-            rt::operator_delete((*from).remote.target);
+            rt::operator_delete(from.remote.target);
             return;
         }
         _ => {}
     }
     rt::trap();
+}
+
+pub unsafe fn remote_manager_trivial_plain(p0: FunctionToCall, p1: *mut TypeErasedState, p2: *mut TypeErasedState) {
+    remote_manager_trivial(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
 /// The manager that is used when a target function is in remote storage and the
 /// destructor of the type is not trivial
-pub unsafe fn remote_manager_nontrivial_2<T: Copy, U: Copy, V: Copy>(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
-) {
-    match operation {
-        function_to_call::RELOCATE_FROM_TO | function_to_call::RELOCATE_FROM_TO_AND_QUERY_RUST => {
-            // NOTE: Requires that the left-hand operand is already empty.
-            (*to).remote.target = (*from).remote.target;
-            return;
-        }
-        function_to_call::DISPOSE => {
-            if !((*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, rt::MemberFn, V>).is_null() {
-                GetFuzzTestFuzzerFactoryClosure::destroy_2(
-                    (*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, rt::MemberFn, V>,
-                );
-                rt::operator_delete((*from).remote.target);
-            }
-            return;
-        }
-        _ => {}
-    }
-    rt::trap();
-}
-
 pub unsafe fn remote_manager_nontrivial<T: Copy, U: Copy, V: Copy, W: Copy>(
     operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
-) {
+    from: Ptr<TypeErasedState>,
+    to: Ptr<TypeErasedState>,
+) where
+    Domain<W>: Destroy,
+{
     match operation {
         function_to_call::RELOCATE_FROM_TO | function_to_call::RELOCATE_FROM_TO_AND_QUERY_RUST => {
             // NOTE: Requires that the left-hand operand is already empty.
-            (*to).remote.target = (*from).remote.target;
+            to.m().remote.target = from.remote.target;
             return;
         }
         function_to_call::DISPOSE => {
-            if !((*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>).is_null() {
-                GetFuzzTestFuzzerFactoryClosure::destroy(
-                    (*from).remote.target as *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
-                );
-                rt::operator_delete((*from).remote.target);
+            if !from.remote.target.cast::<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>().is_null() {
+                from.remote.target.cast::<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>().destroy();
+                rt::operator_delete(from.remote.target);
             }
             return;
         }
@@ -299,320 +288,254 @@ pub unsafe fn remote_manager_nontrivial<T: Copy, U: Copy, V: Copy, W: Copy>(
     rt::trap();
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_2(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_9(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<
+    remote_manager_nontrivial::<
         RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>,
         Float32CrossCompilerDeterminismTest,
+        rt::MemberFn,
         TupleWasmOpcode,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_17(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_10(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleStringBasicStringString>,
         NoFixture,
         Option<unsafe fn(*const string, *const string)>,
         TupleStringBasicStringString,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_18(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_8(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleModuleGraphSpec>,
         ModuleGraphFuzzTest,
         rt::MemberFn,
         TupleModuleGraphSpec,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_15(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_5(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<
+    remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleSimd128ArraySimd128>,
         SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
         TupleSimd128ArraySimd128,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_16(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_4(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         DefaultRegistrationBase1<string>,
         NoFixture,
         Option<unsafe fn(*mut string)>,
         TupleStringBasicStringI8,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_9(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_17(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>,
         RegExpTwoByteTest,
         rt::MemberFn,
         TupleStringBasicStringFlagsU16,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_11(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_13(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<RegistrationWithDomainsBase<tuple_1_3>, SimplifiedLoweringFuzzTest, tuple_1_3>(
-        operation, from, to,
-    )
+    remote_manager_nontrivial::<
+        RegistrationWithDomainsBase<tuple_1_2>,
+        SimplifiedLoweringFuzzTest,
+        rt::MemberFn,
+        tuple_1_2,
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_7(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
-) {
+pub unsafe fn remote_manager_nontrivial_plain(p0: FunctionToCall, p1: *mut TypeErasedState, p2: *mut TypeErasedState) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleStringBasicStringI8>,
         JSONTest,
         rt::MemberFn,
         TupleStringBasicStringI8,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_11(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleModule>,
         TypeCanonicalizerTest,
         rt::MemberFn,
         TupleModule,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_3(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_15(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
         SimdCrossCompilerDeterminismTest,
         rt::MemberFn,
         TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_6(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_18(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>,
         RegExpOneByteTest,
         rt::MemberFn,
         TupleStringBasicStringFlagsU8,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_13(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_16(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<
+    remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>,
         SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
         TupleWasmOpcodeSimd128Simd128,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_10(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_19(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleI32Set>,
         SafepointTableFuzzTest,
         rt::MemberFn,
         TupleI32Set,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_14(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_2(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleI32I32U8>,
         ModuleGenerationTest,
         rt::MemberFn,
         TupleI32I32U8,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_19(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_14(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithDomainsBase<TupleI32VectorI32>,
         NoFixture,
         Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>,
         TupleI32VectorI32,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_4(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_6(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<
+    remote_manager_nontrivial::<
         RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>,
         SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
         TupleWasmOpcodeWasmOpcodeSimd128,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_5(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_7(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<
+    remote_manager_nontrivial::<
         RegistrationWithSeedsBaseWasmOpcode,
         Float32CrossCompilerDeterminismTest,
+        rt::MemberFn,
         tuple<WasmOpcode, Float32, Float32>,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_8(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_3(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
-    remote_manager_nontrivial_2::<
+    remote_manager_nontrivial::<
         RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>,
         SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
         TupleWasmOpcodeBoolSimd128,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-pub unsafe fn remote_manager_nontrivial_by_pointer_12(
-    operation: FunctionToCall,
-    from: *mut TypeErasedState,
-    to: *mut TypeErasedState,
+pub unsafe fn remote_manager_nontrivial_plain_12(
+    p0: FunctionToCall,
+    p1: *mut TypeErasedState,
+    p2: *mut TypeErasedState,
 ) {
     remote_manager_nontrivial::<
         RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>,
         ModuleGenerationTest,
         rt::MemberFn,
         TupleI32I32U8Allocator,
-    >(operation, from, to)
+    >(p0, Ptr::new(p1), Ptr::new(p2))
 }
 
-/// The invoker that is used when a target function is in remote storage
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_3(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_8(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI32;
-    invoke_r::<
-        RegistrationWithDomainsBase<tuple_1_3>,
-        SimplifiedLoweringFuzzTest,
-        rt::MemberFn,
-        tuple_1_3,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_6(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureU8;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleI32I32U8>,
-        ModuleGenerationTest,
-        rt::MemberFn,
-        TupleI32I32U8,
-        unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
-        unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
-        ArbitraryImpl<i32>,
-        ArbitraryImpl<i32>,
-        SequenceContainerOfImplU8,
-        i32,
-        i32,
-        vector<u8, allocator<u8>>,
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_16(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode;
-    invoke_r::<
-        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>,
-        SimdCrossCompilerDeterminismTest,
-        rt::MemberFn,
-        TupleWasmOpcodeWasmOpcodeSimd128,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_9(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureModule;
-    invoke_r::<
+    remote_invoker::<
         RegistrationWithDomainsBase<TupleModule>,
         TypeCanonicalizerTest,
         rt::MemberFn,
@@ -627,128 +550,28 @@ pub unsafe fn remote_invoker_fuzz_test_fuzzer_9(
         (),
         (),
         (),
-    >(f, args)
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
 }
 
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_14(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_11(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI32_2;
-    invoke_r::<
-        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>,
-        SimdCrossCompilerDeterminismTest,
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>,
+        RegExpTwoByteTest,
         rt::MemberFn,
-        TupleWasmOpcodeBoolSimd128,
-        unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, BitGenRef) -> TupleWasmOpcodeBoolSimd128,
-        unsafe fn(
-            *const TypedDomainConcept<TupleWasmOpcodeBoolSimd128>,
-            *const CopyableAny,
-        ) -> TupleWasmOpcodeBoolSimd128,
-        ElementOfImplWasmOpcode,
-        AggregateOfImplSimd128DomainSimd128,
-        InRangeImpl<i32>,
-        ArbitraryImplBool,
-        ElementOfImplCorpusType,
-        tuple<CopyableAny, CopyableAny, CopyableAny>,
-        i32,
-        bool,
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_18(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>,
-        RegExpOneByteTest,
-        rt::MemberFn,
-        TupleStringBasicStringFlagsU8,
-        unsafe fn(
-            *mut TupleStringBasicStringFlagsU8,
-            *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>,
-            BitGenRef,
-        ),
-        unsafe fn(
-            *mut TupleStringBasicStringFlagsU8,
-            *const TypedDomainConcept<TupleStringBasicStringFlagsU8>,
-            *const CopyableAny,
-        ),
+        TupleStringBasicStringFlagsU16,
         InGrammarImpl,
         Domain<Flags<i32, i32, i32>>,
-        Domain<vector<u8, allocator<u8>>>,
+        Domain<vector<u16, allocator<u16>>>,
         ASTNode,
         CopyableAny,
         CopyableAny,
         (),
         (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_13(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureFloat32;
-    invoke_r::<
-        RegistrationWithSeedsBaseWasmOpcode,
-        Float32CrossCompilerDeterminismTest,
-        rt::MemberFn,
-        tuple<WasmOpcode, Float32, Float32>,
-        unsafe fn(
-            *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
-            BitGenRef,
-        ) -> tuple<WasmOpcode, Float32, Float32>,
-        unsafe fn(
-            *const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
-            *const CopyableAny,
-        ) -> tuple<WasmOpcode, Float32, Float32>,
-        ElementOfImplWasmOpcode,
-        Domain<Float32>,
-        Domain<Float32>,
-        ElementOfImplCorpusType,
-        CopyableAny,
-        CopyableAny,
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_11(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode_2;
-    invoke_r::<
-        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>,
-        Float32CrossCompilerDeterminismTest,
-        rt::MemberFn,
-        TupleWasmOpcode,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_19(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>,
-        RegExpTwoByteTest,
-        rt::MemberFn,
-        TupleStringBasicStringFlagsU16,
         unsafe fn(
             *mut TupleStringBasicStringFlagsU16,
             *mut TypedDomainConcept<TupleStringBasicStringFlagsU16>,
@@ -759,127 +582,76 @@ pub unsafe fn remote_invoker_fuzz_test_fuzzer_19(
             *const TypedDomainConcept<TupleStringBasicStringFlagsU16>,
             *const CopyableAny,
         ),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_2(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        DefaultRegistrationBase1<string>,
+        NoFixture,
+        Option<unsafe fn(*mut string)>,
+        TupleStringBasicStringI8,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_18(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>,
+        RegExpOneByteTest,
+        rt::MemberFn,
+        TupleStringBasicStringFlagsU8,
         InGrammarImpl,
         Domain<Flags<i32, i32, i32>>,
-        Domain<vector<u16, allocator<u16>>>,
+        Domain<vector<u8, allocator<u8>>>,
         ASTNode,
         CopyableAny,
         CopyableAny,
         (),
         (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_4(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI8CharTraits;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleStringBasicStringString>,
-        NoFixture,
-        Option<unsafe fn(*const string, *const string)>,
-        TupleStringBasicStringString,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_10(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureBool;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleSimd128ArraySimd128>,
-        SimdCrossCompilerDeterminismTest,
-        rt::MemberFn,
-        TupleSimd128ArraySimd128,
-        unsafe fn(*mut TypedDomainConcept<TupleSimd128ArraySimd128>, BitGenRef) -> TupleSimd128ArraySimd128,
-        unsafe fn(*const TypedDomainConcept<TupleSimd128ArraySimd128>, *const CopyableAny) -> TupleSimd128ArraySimd128,
-        AggregateOfImplSimd128DomainSimd128Domain,
-        Domain<FuzzExtMulPairwiseTree>,
-        InRangeImpl<i32>,
-        ArbitraryImplBool,
-        tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-        CopyableAny,
-        i32,
-        bool,
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_7(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI32Less;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleI32Set>,
-        SafepointTableFuzzTest,
-        rt::MemberFn,
-        TupleI32Set,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_15(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureFuzzBinopOp;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
-        SimdCrossCompilerDeterminismTest,
-        rt::MemberFn,
-        TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
         unsafe fn(
-            *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-            *mut TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
+            *mut TupleStringBasicStringFlagsU8,
+            *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>,
             BitGenRef,
         ),
         unsafe fn(
-            *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-            *const TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
+            *mut TupleStringBasicStringFlagsU8,
+            *const TypedDomainConcept<TupleStringBasicStringFlagsU8>,
             *const CopyableAny,
         ),
-        ElementOfImplWasmOpcode,
-        ElementOfImplWasmOpcode,
-        Domain<Simd128>,
-        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-        ElementOfImplCorpusType,
-        ElementOfImplCorpusType,
-        CopyableAny,
-        CopyableAny,
-    >(f, args)
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
 }
 
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_17(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_4(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureSimd128;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>,
+    remote_invoker::<
+        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>,
         SimdCrossCompilerDeterminismTest,
         rt::MemberFn,
-        TupleWasmOpcodeSimd128Simd128,
+        TupleWasmOpcodeWasmOpcodeSimd128,
         (),
         (),
         (),
@@ -890,15 +662,16 @@ pub unsafe fn remote_invoker_fuzz_test_fuzzer_17(
         (),
         (),
         (),
-    >(f, args)
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
 }
 
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_5(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_14(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureModuleGraphSpec;
-    invoke_r::<
+    remote_invoker::<
         RegistrationWithDomainsBase<TupleModuleGraphSpec>,
         ModuleGraphFuzzTest,
         rt::MemberFn,
@@ -913,84 +686,91 @@ pub unsafe fn remote_invoker_fuzz_test_fuzzer_5(
         (),
         (),
         (),
-    >(f, args)
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
 }
 
-pub unsafe fn remote_invoker_fuzz_test_fuzzer(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_6(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI32Allocator;
-    invoke_r::<
-        RegistrationWithDomainsBase<TupleI32VectorI32>,
-        NoFixture,
-        Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>,
-        TupleI32VectorI32,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_12(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureU8Vector;
-    invoke_r::<
-        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>,
-        ModuleGenerationTest,
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>,
+        SimdCrossCompilerDeterminismTest,
         rt::MemberFn,
-        TupleI32I32U8Allocator,
-        unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef),
-        unsafe fn(*mut TupleI32I32U8Allocator, *const TypedDomainConcept<TupleI32I32U8Allocator>, *const CopyableAny),
-        ArbitraryImpl<i32>,
-        ArbitraryImpl<i32>,
-        SequenceContainerOfImplU8,
+        TupleWasmOpcodeSimd128Simd128,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_19(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleI32Set>,
+        SafepointTableFuzzTest,
+        rt::MemberFn,
+        TupleI32Set,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_16(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>,
+        SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
+        TupleWasmOpcodeBoolSimd128,
+        ElementOfImplWasmOpcode,
+        AggregateOfImplSimd128DomainSimd128,
+        InRangeImpl<i32>,
         ArbitraryImplBool,
+        ElementOfImplCorpusType,
+        tuple<CopyableAny, CopyableAny, CopyableAny>,
         i32,
-        i32,
-        vector<u8, allocator<u8>>,
         bool,
-    >(f, args)
+        i32,
+        bool,
+        unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, BitGenRef) -> TupleWasmOpcodeBoolSimd128,
+        unsafe fn(
+            *const TypedDomainConcept<TupleWasmOpcodeBoolSimd128>,
+            *const CopyableAny,
+        ) -> TupleWasmOpcodeBoolSimd128,
+    >(Ptr::new(p0), Ptr::new(p1))
 }
 
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_2(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_3(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
 ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase;
-    invoke_r::<
-        DefaultRegistrationBase1<string>,
-        NoFixture,
-        Option<unsafe fn(*mut string)>,
-        TupleStringBasicStringI8,
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-        (),
-    >(f, args)
-}
-
-pub unsafe fn remote_invoker_fuzz_test_fuzzer_8(
-    state: *mut TypeErasedState,
-    args: *const FuzzTest,
-) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-    let f = (*state).remote.target as *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase;
-    invoke_r::<
+    remote_invoker::<
         RegistrationWithDomainsBase<TupleStringBasicStringI8>,
         JSONTest,
         rt::MemberFn,
@@ -1005,12 +785,293 @@ pub unsafe fn remote_invoker_fuzz_test_fuzzer_8(
         (),
         (),
         (),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_12(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>,
+        Float32CrossCompilerDeterminismTest,
+        rt::MemberFn,
+        TupleWasmOpcode,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_7(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleI32VectorI32>,
+        NoFixture,
+        Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>,
+        TupleI32VectorI32,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_13(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleStringBasicStringString>,
+        NoFixture,
+        Option<unsafe fn(*const string, *const string)>,
+        TupleStringBasicStringString,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+        _,
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_9(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>,
+        ModuleGenerationTest,
+        rt::MemberFn,
+        TupleI32I32U8Allocator,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        SequenceContainerOfImplU8,
+        ArbitraryImplBool,
+        i32,
+        i32,
+        vector<u8, allocator<u8>>,
+        bool,
+        vector<u8, allocator<u8>>,
+        bool,
+        unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef),
+        unsafe fn(*mut TupleI32I32U8Allocator, *const TypedDomainConcept<TupleI32I32U8Allocator>, *const CopyableAny),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_15(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithSeedsBaseWasmOpcode,
+        Float32CrossCompilerDeterminismTest,
+        rt::MemberFn,
+        tuple<WasmOpcode, Float32, Float32>,
+        ElementOfImplWasmOpcode,
+        Domain<Float32>,
+        Domain<Float32>,
+        ElementOfImplCorpusType,
+        CopyableAny,
+        CopyableAny,
+        (),
+        (),
+        unsafe fn(
+            *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+            BitGenRef,
+        ) -> tuple<WasmOpcode, Float32, Float32>,
+        unsafe fn(
+            *const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
+            *const CopyableAny,
+        ) -> tuple<WasmOpcode, Float32, Float32>,
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_17(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleSimd128ArraySimd128>,
+        SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
+        TupleSimd128ArraySimd128,
+        AggregateOfImplSimd128DomainSimd128Domain,
+        Domain<FuzzExtMulPairwiseTree>,
+        InRangeImpl<i32>,
+        ArbitraryImplBool,
+        tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
+        CopyableAny,
+        i32,
+        bool,
+        i32,
+        bool,
+        unsafe fn(*mut TypedDomainConcept<TupleSimd128ArraySimd128>, BitGenRef) -> TupleSimd128ArraySimd128,
+        unsafe fn(*const TypedDomainConcept<TupleSimd128ArraySimd128>, *const CopyableAny) -> TupleSimd128ArraySimd128,
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_5(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
+        SimdCrossCompilerDeterminismTest,
+        rt::MemberFn,
+        TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
+        ElementOfImplWasmOpcode,
+        ElementOfImplWasmOpcode,
+        Domain<Simd128>,
+        FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
+        ElementOfImplCorpusType,
+        ElementOfImplCorpusType,
+        CopyableAny,
+        CopyableAny,
+        CopyableAny,
+        CopyableAny,
+        unsafe fn(
+            *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
+            *mut TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
+            BitGenRef,
+        ),
+        unsafe fn(
+            *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
+            *const TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
+            *const CopyableAny,
+        ),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<tuple_1_2>,
+        SimplifiedLoweringFuzzTest,
+        rt::MemberFn,
+        tuple_1_2,
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+pub unsafe fn remote_invoker_plain_fuzz_test_fuzzer_10(
+    p0: *mut TypeErasedState,
+    p1: *const FuzzTest,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+    remote_invoker::<
+        RegistrationWithDomainsBase<TupleI32I32U8>,
+        ModuleGenerationTest,
+        rt::MemberFn,
+        TupleI32I32U8,
+        ArbitraryImpl<i32>,
+        ArbitraryImpl<i32>,
+        SequenceContainerOfImplU8,
+        i32,
+        i32,
+        vector<u8, allocator<u8>>,
+        (),
+        (),
+        unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
+        unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
+        (),
+        (),
+    >(Ptr::new(p0), Ptr::new(p1))
+}
+
+/// The invoker that is used when a target function is in remote storage
+pub unsafe fn remote_invoker<
+    T: Copy,
+    U: Copy,
+    V: Copy,
+    W: Copy,
+    X: Copy,
+    Y: Copy,
+    Z: Copy,
+    T2: Copy,
+    T2_2: Copy,
+    T2_3: Copy,
+    T2_4: Copy,
+    T2_5: Copy,
+    T2_6: Copy,
+    T2_7: Copy,
+    T2_8: Copy,
+    T2_9: Copy,
+>(
+    state: Ptr<TypeErasedState>,
+    args: Ptr<FuzzTest>,
+) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>
+where
+    GetFuzzTestFuzzerFactoryClosure<T, U, V, W>:
+        CallWithTest<X, Y, Z, T2, T2_2, T2_3, T2_4, T2_5, T2_6, T2_7, T2_8, T2_9>,
+{
+    let f = state.remote.target.cast::<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>();
+    invoke_r_get_fuzz_test_fuzzer_factory_closure::<
+        _,
+        _,
+        _,
+        _,
+        X,
+        Y,
+        Z,
+        T2,
+        T2_2,
+        T2_3,
+        T2_4,
+        T2_5,
+        T2_6,
+        T2_7,
+        T2_8,
+        T2_9,
     >(f, args)
 }
 
-pub unsafe fn remote_invoker_void(state: *mut TypeErasedState) {
-    let f = (*state).remote.target as *mut RunInFuzzingModeClosure;
-    invoke_r_2(f);
+pub unsafe fn remote_invoker_plain_void(p0: *mut TypeErasedState) { remote_invoker_void(Ptr::new(p0)) }
+
+pub unsafe fn remote_invoker_void(state: Ptr<TypeErasedState>) {
+    let f = state.remote.target.cast::<RunInFuzzingModeClosure>();
+    invoke_r(f);
 }
 
 /// A constructor name-tag used with CoreImpl (below) to request the
@@ -1037,7 +1098,7 @@ impl TrivialDeleter {
     pub unsafe fn new(size: usize) -> Self { Self { size } }
 
     #[inline]
-    pub unsafe fn call(self, target: *mut rt::c_void) { rt::operator_delete(target); }
+    pub unsafe fn call(self, target: Ptr<rt::c_void>) { rt::operator_delete(target); }
 }
 
 /// A helper base class for all core operations of AnyInvocable that do not
@@ -1060,16 +1121,15 @@ impl CoreImplFuzzTestFuzzer {
     /// type to be stored.
     #[inline]
     pub unsafe fn new<T: Copy, U: Copy, V: Copy, W: Copy>(
-        p1: TypedConversionConstruct<*const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
-        f: *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
+        p1: TypedConversionConstruct<Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>,
+        f: Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
     ) -> Self
     where
-        Self: InitializeStorage<T, U, V, W, *const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
+        Self: InitializeStorage<T, U, V, W, Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>,
     {
-        let mut this = Self { state: rt::room!(TypeErasedState), manager: None, invoker: None };
-        <Self as InitializeStorage<T, U, V, W, *const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>::initialize_storage(
-            &raw mut this,
-            f,
+        let this = Self { state: rt::room!(TypeErasedState), manager: None, invoker: None };
+        <Self as InitializeStorage<T, U, V, W, Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>>::initialize_storage(
+            &this, f,
         );
         this
     }
@@ -1077,736 +1137,565 @@ impl CoreImplFuzzTestFuzzer {
 
 impl<T: Copy> CoreImpl<T> {
     #[inline]
-    pub unsafe fn construct<U: Copy, V: Copy>(this: *mut Self, p1: TypedConversionConstruct<U>, f: *mut V)
+    pub unsafe fn construct<U: Copy>(&self, p1: TypedConversionConstruct<Ptr<U>>, f: Ptr<U>)
     where
-        Self: InitializeStorageRuntimeClosure<V, U>,
+        Self: InitializeStorageRuntimeClosure<U, Ptr<U>>,
     {
-        <Self as InitializeStorageRuntimeClosure<V, U>>::initialize_storage(this, f);
+        <Self as InitializeStorageRuntimeClosure<U, Ptr<U>>>::initialize_storage(self, f);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::known((*this).manager)(function_to_call::DISPOSE, &raw mut (*this).state, &raw mut (*this).state);
+    pub unsafe fn destroy(&self) {
+        rt::known(self.manager)(function_to_call::DISPOSE, self.state.p().raw(), self.state.p().raw());
     }
 }
 
 impl CoreImpl<unsafe fn(*mut TypeErasedState)> {
     #[inline]
     pub unsafe fn new_run_in_fuzzing_mode_closure(
-        p1: TypedConversionConstruct<*mut RunInFuzzingModeClosure>,
-        f: *mut RunInFuzzingModeClosure,
+        p1: TypedConversionConstruct<Ptr<RunInFuzzingModeClosure>>,
+        f: Ptr<RunInFuzzingModeClosure>,
     ) -> Self {
-        let mut this = Self { state: rt::room!(TypeErasedState), manager: None, invoker: None };
-        Self::initialize_storage_run_in_fuzzing_mode_closure(&raw mut this, f);
+        let this = Self { state: rt::room!(TypeErasedState), manager: None, invoker: None };
+        this.initialize_storage_run_in_fuzzing_mode_closure(f);
         this
     }
 
     /// Use local (inline) storage for applicable target object types.
     #[inline]
-    pub unsafe fn initialize_storage_run_in_unit_test_mode_closure(
-        this: *mut Self,
-        args: *mut RunInUnitTestModeClosure,
-    ) {
-        rt::new_at((*this).state.storage() as *mut RunInUnitTestModeClosure, *args);
-        (*this).invoker = Some(local_invoker_run_in_unit_test_mode_closure);
+    pub unsafe fn initialize_storage_run_in_unit_test_mode_closure(&self, args: Ptr<RunInUnitTestModeClosure>) {
+        rt::new_at(self.state.storage().cast::<RunInUnitTestModeClosure>(), *args);
+        self.m().invoker = Some(local_invoker_plain_run_in_unit_test_mode_closure);
         // We can simplify our manager if we know the type is trivially copyable.
-        (*this).manager = Some(local_manager_trivial);
+        self.m().manager = Some(local_manager_trivial_plain);
     }
 
     #[inline]
-    pub unsafe fn initialize_storage_run_one_input_closure(this: *mut Self, args: *mut RunOneInputClosure) {
-        rt::new_at((*this).state.storage() as *mut RunOneInputClosure, *args);
-        (*this).invoker = Some(local_invoker_run_one_input_closure);
+    pub unsafe fn initialize_storage_run_one_input_closure(&self, args: Ptr<RunOneInputClosure>) {
+        rt::new_at(self.state.storage().cast::<RunOneInputClosure>(), *args);
+        self.m().invoker = Some(local_invoker_plain_run_one_input_closure);
         // We can simplify our manager if we know the type is trivially copyable.
-        (*this).manager = Some(local_manager_trivial);
+        self.m().manager = Some(local_manager_trivial_plain);
     }
 
     #[inline]
-    pub unsafe fn initialize_storage_run_in_fuzzing_mode_closure(this: *mut Self, args: *mut RunInFuzzingModeClosure) {
-        Self::initialize_remote_manager_run_in_fuzzing_mode_closure(this, args);
+    pub unsafe fn initialize_storage_run_in_fuzzing_mode_closure(&self, args: Ptr<RunInFuzzingModeClosure>) {
+        self.initialize_remote_manager_run_in_fuzzing_mode_closure(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_void);
+        self.m().invoker = Some(remote_invoker_plain_void);
     }
 
     #[inline]
-    pub unsafe fn initialize_remote_manager_run_in_fuzzing_mode_closure(
-        this: *mut Self,
-        args: *mut RunInFuzzingModeClosure,
-    ) {
-        {
-            // unique_ptr is used for exception-safety in case construction throws.
-            rt::scoped!(unique_ptr_2<(), TrivialDeleter, rt::c_void>, uninitialized_target = unique_ptr_2::<(), TrivialDeleter, rt::c_void>::with_ptr_move(rt::operator_new(size_of::<RunInFuzzingModeClosure>()), TrivialDeleter::new(size_of::<RunInFuzzingModeClosure>())));
-            rt::new_at(uninitialized_target.get_2() as *mut RunInFuzzingModeClosure, *args);
-            (*this).state.remote.target = unique_ptr_2::release(&raw mut uninitialized_target);
-            (*this).state.remote.size = size_of::<RunInFuzzingModeClosure>();
-            (*this).manager = Some(remote_manager_trivial);
-        }
+    pub unsafe fn initialize_remote_manager_run_in_fuzzing_mode_closure(&self, args: Ptr<RunInFuzzingModeClosure>) {
+        // unique_ptr is used for exception-safety in case construction throws.
+        rt::scoped!(unique_ptr_2<(), TrivialDeleter, rt::c_void>, uninitialized_target = unique_ptr_2::<(), TrivialDeleter, rt::c_void>::with_ptr_move(rt::operator_new(size_of::<RunInFuzzingModeClosure>()), TrivialDeleter::new(size_of::<RunInFuzzingModeClosure>())));
+        rt::new_at(uninitialized_target.get_2().cast::<RunInFuzzingModeClosure>(), *args);
+        self.m().state.remote.target = uninitialized_target.release();
+        self.m().state.remote.size = size_of::<RunInFuzzingModeClosure>();
+        self.m().manager = Some(remote_manager_trivial_plain);
     }
 }
 
 impl CoreImplFuzzTestFuzzer {
     #[inline]
-    pub unsafe fn construct_move_fuzz_test_fuzzer(this: *mut Self, other: *mut Self) {
-        rt::known((*other).manager)(
-            function_to_call::RELOCATE_FROM_TO,
-            &raw mut (*other).state,
-            &raw mut (*this).state,
-        );
-        (*this).manager = (*other).manager;
-        (*this).invoker = (*other).invoker;
-        (*other).manager = Some(empty_manager);
-        (*other).invoker = None;
+    pub unsafe fn construct_move_fuzz_test_fuzzer(&self, other: Ptr<Self>) {
+        rt::known(other.manager)(function_to_call::RELOCATE_FROM_TO, other.state.p().raw(), self.state.p().raw());
+        self.m().manager = other.manager;
+        self.m().invoker = other.invoker;
+        other.m().manager = Some(empty_manager_plain);
+        other.m().invoker = None;
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_3(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_3(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_3(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_3);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_6(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureU8,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureU8>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_6(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_6(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_6);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_10);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_16(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_16(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_16(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_16);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_4);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_9(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureModule,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureModule>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_9(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_9(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_9);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_8);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_14(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32_2,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32_2>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_14(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_14(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_14);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_16);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_18(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_18(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_18(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_18);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_18);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_13(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureFloat32,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureFloat32>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_13(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_13(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_13);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_15);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_11(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode_2,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_11(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_11(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_11);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_12);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_19(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_19(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_19(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_19);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_11);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_4(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8CharTraits,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8CharTraits>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_4(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_4(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_4);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_13);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_10(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureBool,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureBool>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_10(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_10(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_10);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_17);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_7(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32Less,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32Less>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_7(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_7(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_7);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_19);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_15(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureFuzzBinopOp,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_15(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_15(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_15);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_5);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_17(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureSimd128,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureSimd128>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_17(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_17(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_17);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_6);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_5(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureModuleGraphSpec,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_5(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_5(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_5);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_14);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32Allocator,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32Allocator>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_7);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_12(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureU8Vector,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureU8Vector>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_12(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_12(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_12);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_9);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_2(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_2(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_2(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_2);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_2);
     }
 
     #[inline]
     pub unsafe fn initialize_storage_get_fuzz_test_fuzzer_factory_closure_8(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>,
     ) {
-        Self::initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_8(this, args);
+        self.initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_8(args);
         // This is set after everything else in case an exception is thrown in an
         // earlier step of the initialization.
-        (*this).invoker = Some(remote_invoker_fuzz_test_fuzzer_8);
+        self.m().invoker = Some(remote_invoker_plain_fuzz_test_fuzzer_3);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_3(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI32>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI32;
-        GetFuzzTestFuzzerFactoryClosureI32::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_11);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI32>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_13);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_6(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureU8,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureU8>,
     ) {
-        let p =
-            rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureU8>()) as *mut GetFuzzTestFuzzerFactoryClosureU8;
-        GetFuzzTestFuzzerFactoryClosureU8::construct_move::<
-            unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef),
-            unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny),
-            ArbitraryImpl<i32>,
-            ArbitraryImpl<i32>,
-            SequenceContainerOfImplU8,
-            i32,
-            i32,
-            vector<u8, allocator<u8>>,
-            (),
-            (),
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_14);
+        let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureU8>())
+            .cast::<GetFuzzTestFuzzerFactoryClosureU8>();
+        p.construct_move::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, i32, i32, vector<u8, allocator<u8>>, (), (), unsafe fn(*mut TupleI32I32U8, *mut TypedDomainConcept<TupleI32I32U8>, BitGenRef), unsafe fn(*mut TupleI32I32U8, *const TypedDomainConcept<TupleI32I32U8>, *const CopyableAny), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_2);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_16(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureWasmOpcode>())
-            as *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode;
-        GetFuzzTestFuzzerFactoryClosureWasmOpcode::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_4);
+            .cast::<GetFuzzTestFuzzerFactoryClosureWasmOpcode>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_6);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_9(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureModule,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureModule>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureModule>())
-            as *mut GetFuzzTestFuzzerFactoryClosureModule;
-        GetFuzzTestFuzzerFactoryClosureModule::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer);
+            .cast::<GetFuzzTestFuzzerFactoryClosureModule>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_11);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_14(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32_2,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32_2>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI32_2>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI32_2;
-        GetFuzzTestFuzzerFactoryClosureI32_2::construct_move::<
-            unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, BitGenRef) -> TupleWasmOpcodeBoolSimd128,
-            unsafe fn(
-                *const TypedDomainConcept<TupleWasmOpcodeBoolSimd128>,
-                *const CopyableAny,
-            ) -> TupleWasmOpcodeBoolSimd128,
-            ElementOfImplWasmOpcode,
-            AggregateOfImplSimd128DomainSimd128,
-            InRangeImpl<i32>,
-            ArbitraryImplBool,
-            ElementOfImplCorpusType,
-            tuple<CopyableAny, CopyableAny, CopyableAny>,
-            i32,
-            bool,
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_8);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI32_2>();
+        p.construct_move::<ElementOfImplWasmOpcode, AggregateOfImplSimd128DomainSimd128, InRangeImpl<i32>, ArbitraryImplBool, ElementOfImplCorpusType, tuple<CopyableAny, CopyableAny, CopyableAny>, i32, bool, i32, bool, unsafe fn(*mut TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, BitGenRef) -> TupleWasmOpcodeBoolSimd128, unsafe fn(*const TypedDomainConcept<TupleWasmOpcodeBoolSimd128>, *const CopyableAny) -> TupleWasmOpcodeBoolSimd128>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_3);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_18(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest;
-        GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest::construct_move::<
-            unsafe fn(
-                *mut TupleStringBasicStringFlagsU8,
-                *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut TupleStringBasicStringFlagsU8,
-                *const TypedDomainConcept<TupleStringBasicStringFlagsU8>,
-                *const CopyableAny,
-            ),
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<u8, allocator<u8>>>,
-            ASTNode,
-            CopyableAny,
-            CopyableAny,
-            (),
-            (),
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_6);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>();
+        p.construct_move::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<u8, allocator<u8>>>, ASTNode, CopyableAny, CopyableAny, (), (), unsafe fn(*mut TupleStringBasicStringFlagsU8, *mut TypedDomainConcept<TupleStringBasicStringFlagsU8>, BitGenRef), unsafe fn(*mut TupleStringBasicStringFlagsU8, *const TypedDomainConcept<TupleStringBasicStringFlagsU8>, *const CopyableAny), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_18);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_13(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureFloat32,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureFloat32>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureFloat32>())
-            as *mut GetFuzzTestFuzzerFactoryClosureFloat32;
-        GetFuzzTestFuzzerFactoryClosureFloat32::construct_move::<
-            unsafe fn(
-                *mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
-                BitGenRef,
-            ) -> tuple<WasmOpcode, Float32, Float32>,
-            unsafe fn(
-                *const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>,
-                *const CopyableAny,
-            ) -> tuple<WasmOpcode, Float32, Float32>,
-            ElementOfImplWasmOpcode,
-            Domain<Float32>,
-            Domain<Float32>,
-            ElementOfImplCorpusType,
-            CopyableAny,
-            CopyableAny,
-            (),
-            (),
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_5);
+            .cast::<GetFuzzTestFuzzerFactoryClosureFloat32>();
+        p.construct_move::<ElementOfImplWasmOpcode, Domain<Float32>, Domain<Float32>, ElementOfImplCorpusType, CopyableAny, CopyableAny, (), (), unsafe fn(*mut TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>, BitGenRef) -> tuple<WasmOpcode, Float32, Float32>, unsafe fn(*const TypedDomainConcept<tuple<WasmOpcode, Float32, Float32>>, *const CopyableAny) -> tuple<WasmOpcode, Float32, Float32>, (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_7);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_11(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode_2,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>())
-            as *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode_2;
-        GetFuzzTestFuzzerFactoryClosureWasmOpcode_2::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_2);
+            .cast::<GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_9);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_19(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest;
-        GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest::construct_move::<
-            unsafe fn(
-                *mut TupleStringBasicStringFlagsU16,
-                *mut TypedDomainConcept<TupleStringBasicStringFlagsU16>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut TupleStringBasicStringFlagsU16,
-                *const TypedDomainConcept<TupleStringBasicStringFlagsU16>,
-                *const CopyableAny,
-            ),
-            InGrammarImpl,
-            Domain<Flags<i32, i32, i32>>,
-            Domain<vector<u16, allocator<u16>>>,
-            ASTNode,
-            CopyableAny,
-            CopyableAny,
-            (),
-            (),
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_9);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>();
+        p.construct_move::<InGrammarImpl, Domain<Flags<i32, i32, i32>>, Domain<vector<u16, allocator<u16>>>, ASTNode, CopyableAny, CopyableAny, (), (), unsafe fn(*mut TupleStringBasicStringFlagsU16, *mut TypedDomainConcept<TupleStringBasicStringFlagsU16>, BitGenRef), unsafe fn(*mut TupleStringBasicStringFlagsU16, *const TypedDomainConcept<TupleStringBasicStringFlagsU16>, *const CopyableAny), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_17);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_4(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8CharTraits,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8CharTraits>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI8CharTraits>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI8CharTraits;
-        GetFuzzTestFuzzerFactoryClosureI8CharTraits::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_17);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI8CharTraits>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_10);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_10(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureBool,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureBool>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureBool>())
-            as *mut GetFuzzTestFuzzerFactoryClosureBool;
-        GetFuzzTestFuzzerFactoryClosureBool::construct_move::<
-            unsafe fn(*mut TypedDomainConcept<TupleSimd128ArraySimd128>, BitGenRef) -> TupleSimd128ArraySimd128,
-            unsafe fn(
-                *const TypedDomainConcept<TupleSimd128ArraySimd128>,
-                *const CopyableAny,
-            ) -> TupleSimd128ArraySimd128,
-            AggregateOfImplSimd128DomainSimd128Domain,
-            Domain<FuzzExtMulPairwiseTree>,
-            InRangeImpl<i32>,
-            ArbitraryImplBool,
-            tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-            CopyableAny,
-            i32,
-            bool,
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_15);
+            .cast::<GetFuzzTestFuzzerFactoryClosureBool>();
+        p.construct_move::<AggregateOfImplSimd128DomainSimd128Domain, Domain<FuzzExtMulPairwiseTree>, InRangeImpl<i32>, ArbitraryImplBool, tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>, CopyableAny, i32, bool, i32, bool, unsafe fn(*mut TypedDomainConcept<TupleSimd128ArraySimd128>, BitGenRef) -> TupleSimd128ArraySimd128, unsafe fn(*const TypedDomainConcept<TupleSimd128ArraySimd128>, *const CopyableAny) -> TupleSimd128ArraySimd128>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_5);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_7(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32Less,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32Less>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI32Less>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI32Less;
-        GetFuzzTestFuzzerFactoryClosureI32Less::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_10);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI32Less>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_19);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_15(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureFuzzBinopOp,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>())
-            as *mut GetFuzzTestFuzzerFactoryClosureFuzzBinopOp;
-        GetFuzzTestFuzzerFactoryClosureFuzzBinopOp::construct_move::<
-            unsafe fn(
-                *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-                *mut TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
-                BitGenRef,
-            ),
-            unsafe fn(
-                *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-                *const TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>,
-                *const CopyableAny,
-            ),
-            ElementOfImplWasmOpcode,
-            ElementOfImplWasmOpcode,
-            Domain<Simd128>,
-            FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-            ElementOfImplCorpusType,
-            ElementOfImplCorpusType,
-            CopyableAny,
-            CopyableAny,
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_3);
+            .cast::<GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>();
+        p.construct_move::<ElementOfImplWasmOpcode, ElementOfImplWasmOpcode, Domain<Simd128>, FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>, ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny, CopyableAny, CopyableAny, unsafe fn(*mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, *mut TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, BitGenRef), unsafe fn(*mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, *const TypedDomainConcept<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, *const CopyableAny)>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_15);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_17(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureSimd128,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureSimd128>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureSimd128>())
-            as *mut GetFuzzTestFuzzerFactoryClosureSimd128;
-        GetFuzzTestFuzzerFactoryClosureSimd128::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_13);
+            .cast::<GetFuzzTestFuzzerFactoryClosureSimd128>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_16);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_5(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureModuleGraphSpec,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>())
-            as *mut GetFuzzTestFuzzerFactoryClosureModuleGraphSpec;
-        GetFuzzTestFuzzerFactoryClosureModuleGraphSpec::construct_move::<(), (), (), (), (), (), (), (), (), ()>(
-            p, args,
-        );
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_18);
+            .cast::<GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_8);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI32Allocator,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI32Allocator>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI32Allocator>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI32Allocator;
-        GetFuzzTestFuzzerFactoryClosureI32Allocator::construct_move::<(), (), (), (), (), (), (), (), (), ()>(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_19);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI32Allocator>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_14);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_12(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureU8Vector,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureU8Vector>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureU8Vector>())
-            as *mut GetFuzzTestFuzzerFactoryClosureU8Vector;
-        GetFuzzTestFuzzerFactoryClosureU8Vector::construct_move::<
-            unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef),
-            unsafe fn(
-                *mut TupleI32I32U8Allocator,
-                *const TypedDomainConcept<TupleI32I32U8Allocator>,
-                *const CopyableAny,
-            ),
-            ArbitraryImpl<i32>,
-            ArbitraryImpl<i32>,
-            SequenceContainerOfImplU8,
-            ArbitraryImplBool,
-            i32,
-            i32,
-            vector<u8, allocator<u8>>,
-            bool,
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_12);
+            .cast::<GetFuzzTestFuzzerFactoryClosureU8Vector>();
+        p.construct_move::<ArbitraryImpl<i32>, ArbitraryImpl<i32>, SequenceContainerOfImplU8, ArbitraryImplBool, i32, i32, vector<u8, allocator<u8>>, bool, vector<u8, allocator<u8>>, bool, unsafe fn(*mut TupleI32I32U8Allocator, *mut TypedDomainConcept<TupleI32I32U8Allocator>, BitGenRef), unsafe fn(*mut TupleI32I32U8Allocator, *const TypedDomainConcept<TupleI32I32U8Allocator>, *const CopyableAny)>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_12);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_2(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase;
-        GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase::construct_move::<
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_16);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain_4);
     }
 
     #[inline]
     pub unsafe fn initialize_remote_manager_get_fuzz_test_fuzzer_factory_closure_8(
-        this: *mut Self,
-        args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase,
+        &self,
+        args: Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>,
     ) {
         let p = rt::operator_new(size_of::<GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>())
-            as *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase;
-        GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase::construct_move::<
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-            (),
-        >(p, args);
-        (*this).state.remote.target = p as *mut rt::c_void;
-        (*this).manager = Some(remote_manager_nontrivial_by_pointer_7);
+            .cast::<GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>();
+        p.construct_move::<(), (), (), (), (), (), (), (), (), (), (), ()>(args);
+        self.m().state.remote.target = p.cast();
+        self.m().manager = Some(remote_manager_nontrivial_plain);
     }
 }
 
 impl CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> {
     #[inline]
-    pub unsafe fn construct_move_void(this: *mut Self, other: *mut Self) {
-        rt::known((*other).manager)(
-            function_to_call::RELOCATE_FROM_TO,
-            &raw mut (*other).state,
-            &raw mut (*this).state,
-        );
-        (*this).manager = (*other).manager;
-        (*this).invoker = (*other).invoker;
-        (*other).manager = Some(empty_manager);
-        (*other).invoker = None;
+    pub unsafe fn construct_move_void(&self, other: Ptr<Self>) {
+        rt::known(other.manager)(function_to_call::RELOCATE_FROM_TO, other.state.p().raw(), self.state.p().raw());
+        self.m().manager = other.manager;
+        self.m().invoker = other.invoker;
+        other.m().manager = Some(empty_manager_plain);
+        other.m().invoker = None;
     }
 
     #[inline]
-    pub unsafe fn initialize_storage_runtime_closure(this: *mut Self, args: *mut RuntimeClosure) {
-        rt::new_at((*this).state.storage() as *mut RuntimeClosure, *args);
-        (*this).invoker = Some(local_invoker_plain);
+    pub unsafe fn initialize_storage_runtime_closure(&self, args: Ptr<RuntimeClosure>) {
+        rt::new_at(self.state.storage().cast::<RuntimeClosure>(), *args);
+        self.m().invoker = Some(local_invoker_plain_runtime_closure);
         // We can simplify our manager if we know the type is trivially copyable.
-        (*this).manager = Some(local_manager_trivial);
+        self.m().manager = Some(local_manager_trivial_plain);
     }
 }
 
 pub trait InitializeStorage<T, U, V, W, QualTRef>: Sized {
-    unsafe fn initialize_storage(
-        this: *mut CoreImplFuzzTestFuzzer,
-        args: *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
-    );
+    unsafe fn initialize_storage(&self, args: QualTRef);
 }
 
 pub trait InitializeStorageRuntimeClosure<T, QualTRef>: Sized {
-    unsafe fn initialize_storage(this: *mut Self, args: *mut T);
+    unsafe fn initialize_storage(&self, args: QualTRef);
 }
 
-rt::forward!(CoreImplFuzzTestFuzzer as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_fuzz_test_fuzzer);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as ConstructMove: construct_move(this: *mut Self, other: *mut Self) = Self::construct_move_void);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<tuple_1_3>, SimplifiedLoweringFuzzTest, rt::MemberFn, tuple_1_3, *const GetFuzzTestFuzzerFactoryClosureI32>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI32) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_3);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32I32U8>, ModuleGenerationTest, rt::MemberFn, TupleI32I32U8, *const GetFuzzTestFuzzerFactoryClosureU8>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureU8) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_6);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeWasmOpcodeSimd128, *const GetFuzzTestFuzzerFactoryClosureWasmOpcode>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_16);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleModule>, TypeCanonicalizerTest, rt::MemberFn, TupleModule, *const GetFuzzTestFuzzerFactoryClosureModule>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureModule) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_9);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeBoolSimd128, *const GetFuzzTestFuzzerFactoryClosureI32_2>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI32_2) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_14);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>, RegExpOneByteTest, rt::MemberFn, TupleStringBasicStringFlagsU8, *const GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_18);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBaseWasmOpcode, Float32CrossCompilerDeterminismTest, rt::MemberFn, tuple<WasmOpcode, Float32, Float32>, *const GetFuzzTestFuzzerFactoryClosureFloat32>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureFloat32) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_13);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>, Float32CrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcode, *const GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureWasmOpcode_2) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_11);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>, RegExpTwoByteTest, rt::MemberFn, TupleStringBasicStringFlagsU16, *const GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_19);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringString>, NoFixture, Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString, *const GetFuzzTestFuzzerFactoryClosureI8CharTraits>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8CharTraits) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_4);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleSimd128ArraySimd128>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleSimd128ArraySimd128, *const GetFuzzTestFuzzerFactoryClosureBool>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureBool) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_10);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32Set>, SafepointTableFuzzTest, rt::MemberFn, TupleI32Set, *const GetFuzzTestFuzzerFactoryClosureI32Less>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI32Less) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_7);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, *const GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureFuzzBinopOp) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_15);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeSimd128Simd128, *const GetFuzzTestFuzzerFactoryClosureSimd128>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureSimd128) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_17);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleModuleGraphSpec>, ModuleGraphFuzzTest, rt::MemberFn, TupleModuleGraphSpec, *const GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureModuleGraphSpec) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_5);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32VectorI32>, NoFixture, Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>, TupleI32VectorI32, *const GetFuzzTestFuzzerFactoryClosureI32Allocator>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI32Allocator) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>, ModuleGenerationTest, rt::MemberFn, TupleI32I32U8Allocator, *const GetFuzzTestFuzzerFactoryClosureU8Vector>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureU8Vector) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_12);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<DefaultRegistrationBase1<string>, NoFixture, Option<unsafe fn(*mut string)>, TupleStringBasicStringI8, *const GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_2);
-rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringI8>, JSONTest, rt::MemberFn, TupleStringBasicStringI8, *const GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>: initialize_storage(this: *mut Self, args: *mut GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_8);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as InitializeStorageRuntimeClosure<RuntimeClosure, *const RuntimeClosure>: initialize_storage(this: *mut Self, args: *mut RuntimeClosure) = Self::initialize_storage_runtime_closure);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunInUnitTestModeClosure, *mut RunInUnitTestModeClosure>: initialize_storage(this: *mut Self, args: *mut RunInUnitTestModeClosure) = Self::initialize_storage_run_in_unit_test_mode_closure);
-rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunOneInputClosure, *mut RunOneInputClosure>: initialize_storage(this: *mut Self, args: *mut RunOneInputClosure) = Self::initialize_storage_run_one_input_closure);
+rt::forward!(CoreImplFuzzTestFuzzer as ConstructMove: construct_move(&self, other: Ptr<CoreImplFuzzTestFuzzer>) = Self::construct_move_fuzz_test_fuzzer);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as ConstructMove: construct_move(&self, other: Ptr<CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>>) = Self::construct_move_void);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<tuple_1_2>, SimplifiedLoweringFuzzTest, rt::MemberFn, tuple_1_2, Ptr<GetFuzzTestFuzzerFactoryClosureI32>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI32>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_3);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32I32U8>, ModuleGenerationTest, rt::MemberFn, TupleI32I32U8, Ptr<GetFuzzTestFuzzerFactoryClosureU8>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureU8>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_6);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeWasmOpcodeSimd128>>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeWasmOpcodeSimd128, Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_16);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleModule>, TypeCanonicalizerTest, rt::MemberFn, TupleModule, Ptr<GetFuzzTestFuzzerFactoryClosureModule>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureModule>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_9);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcodeBoolSimd128>>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeBoolSimd128, Ptr<GetFuzzTestFuzzerFactoryClosureI32_2>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI32_2>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_14);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringFlagsU8>, RegExpOneByteTest, rt::MemberFn, TupleStringBasicStringFlagsU8, Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpOneByteTest>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_18);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBaseWasmOpcode, Float32CrossCompilerDeterminismTest, rt::MemberFn, tuple<WasmOpcode, Float32, Float32>, Ptr<GetFuzzTestFuzzerFactoryClosureFloat32>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureFloat32>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_13);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleWasmOpcode>>, Float32CrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcode, Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureWasmOpcode_2>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_11);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringFlagsU16>, RegExpTwoByteTest, rt::MemberFn, TupleStringBasicStringFlagsU16, Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI8RegExpTwoByteTest>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_19);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringString>, NoFixture, Option<unsafe fn(*const string, *const string)>, TupleStringBasicStringString, Ptr<GetFuzzTestFuzzerFactoryClosureI8CharTraits>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI8CharTraits>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_4);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleSimd128ArraySimd128>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleSimd128ArraySimd128, Ptr<GetFuzzTestFuzzerFactoryClosureBool>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureBool>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_10);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32Set>, SafepointTableFuzzTest, rt::MemberFn, TupleI32Set, Ptr<GetFuzzTestFuzzerFactoryClosureI32Less>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI32Less>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_7);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleWasmOpcodeFuzzBinopOpFuzzBinopOp>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp, Ptr<GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureFuzzBinopOp>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_15);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleWasmOpcodeSimd128Simd128>, SimdCrossCompilerDeterminismTest, rt::MemberFn, TupleWasmOpcodeSimd128Simd128, Ptr<GetFuzzTestFuzzerFactoryClosureSimd128>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureSimd128>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_17);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleModuleGraphSpec>, ModuleGraphFuzzTest, rt::MemberFn, TupleModuleGraphSpec, Ptr<GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureModuleGraphSpec>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_5);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleI32VectorI32>, NoFixture, Option<unsafe fn(*mut vector<i32, allocator<i32>>, i32)>, TupleI32VectorI32, Ptr<GetFuzzTestFuzzerFactoryClosureI32Allocator>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI32Allocator>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithSeedsBase<RegistrationWithDomainsBase<TupleI32I32U8Allocator>>, ModuleGenerationTest, rt::MemberFn, TupleI32I32U8Allocator, Ptr<GetFuzzTestFuzzerFactoryClosureU8Vector>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureU8Vector>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_12);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<DefaultRegistrationBase1<string>, NoFixture, Option<unsafe fn(*mut string)>, TupleStringBasicStringI8, Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorDefaultRegistrationBase>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_2);
+rt::forward!(CoreImplFuzzTestFuzzer as InitializeStorage<RegistrationWithDomainsBase<TupleStringBasicStringI8>, JSONTest, rt::MemberFn, TupleStringBasicStringI8, Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>>: initialize_storage(&self, args: Ptr<GetFuzzTestFuzzerFactoryClosureI8AllocatorRegistrationWithDomainsBase>) = Self::initialize_storage_get_fuzz_test_fuzzer_factory_closure_8);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as InitializeStorageRuntimeClosure<RuntimeClosure, Ptr<RuntimeClosure>>: initialize_storage(&self, args: Ptr<RuntimeClosure>) = Self::initialize_storage_runtime_closure);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunInUnitTestModeClosure, Ptr<RunInUnitTestModeClosure>>: initialize_storage(&self, args: Ptr<RunInUnitTestModeClosure>) = Self::initialize_storage_run_in_unit_test_mode_closure);
+rt::forward!(CoreImpl<unsafe fn(*mut TypeErasedState)> as InitializeStorageRuntimeClosure<RunOneInputClosure, Ptr<RunOneInputClosure>>: initialize_storage(&self, args: Ptr<RunOneInputClosure>) = Self::initialize_storage_run_one_input_closure);
 
 /// A constructor name-tag used with Impl to request the
 /// conversion-constructor
@@ -1817,7 +1706,7 @@ pub struct ConversionConstruct {
 }
 
 pub trait ConstructMove: Sized {
-    unsafe fn construct_move(this: *mut Self, other: *mut Self);
+    unsafe fn construct_move(&self, other: Ptr<Self>);
 }
 
 #[repr(C)]
@@ -1826,89 +1715,77 @@ pub struct Impl_2<T> {
     pub base: CoreImpl<T>,
 }
 
+rt::derives!([T: Copy] Impl_2<T>, base: CoreImpl<T>);
+
 pub type Impl_3 = Impl_2<
     unsafe fn(*mut TypeErasedState, *const FuzzTest) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>>,
 >;
 
 impl<T: Copy> Impl_2<T> {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move(&self, other: Ptr<Self>)
     where
         CoreImpl<T>: ConstructMove,
     {
-        <CoreImpl<T> as ConstructMove>::construct_move(this as *mut CoreImpl<T>, other as *mut CoreImpl<T>);
+        <CoreImpl<T> as ConstructMove>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CoreImpl::destroy(this as *mut CoreImpl<T>); }
+    pub unsafe fn destroy(&self) { CoreImpl::<T>::destroy(self); }
 
     #[inline]
-    pub unsafe fn extract_invoker(this: *const Self) -> Option<T> {
-        let invoker = (*this).base.invoker;
+    pub unsafe fn extract_invoker(&self) -> Option<T> {
+        let invoker = self.invoker;
         invoker
     }
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy> New<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>> for Impl_3
 where
-    CoreImplFuzzTestFuzzer: InitializeStorage<T, U, V, W, *const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
+    CoreImplFuzzTestFuzzer: InitializeStorage<T, U, V, W, Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>,
 {
     #[inline(always)]
-    unsafe fn new(p1: ConversionConstruct, f: *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>) -> Self {
+    unsafe fn new(p1: ConversionConstruct, f: Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>) -> Self {
         Impl_3::new::<T, U, V, W>(p1, f)
     }
 }
-
-impl<T: Copy> Destroy for Impl_2<T> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut Self) { Impl_2::<T>::destroy(this) }
-}
-
-rt::forward!(Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> as Construct<RuntimeClosure>: construct(this: *mut Self, p1: ConversionConstruct, f: *mut RuntimeClosure) = Self::construct);
 
 impl Impl_3 {
     #[inline]
     pub unsafe fn new<T: Copy, U: Copy, V: Copy, W: Copy>(
         p1: ConversionConstruct,
-        f: *mut GetFuzzTestFuzzerFactoryClosure<T, U, V, W>,
+        f: Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
     ) -> Self
     where
-        CoreImplFuzzTestFuzzer: InitializeStorage<T, U, V, W, *const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>,
+        CoreImplFuzzTestFuzzer: InitializeStorage<T, U, V, W, Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>,
     {
         Self {
             base: CoreImplFuzzTestFuzzer::new::<T, U, V, W>(
-                rt::zeroed::<TypedConversionConstruct<*const GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>(),
+                rt::zeroed::<TypedConversionConstruct<Ptr<GetFuzzTestFuzzerFactoryClosure<T, U, V, W>>>>(),
                 f,
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        args: *const FuzzTest,
-    ) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-        rt::known(Self::extract_invoker(this))(&raw const (*this).base.state as *mut TypeErasedState, args)
+    pub unsafe fn call(&self, args: Ptr<FuzzTest>) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
+        rt::known(self.extract_invoker())(self.state.p().raw(), args.raw())
     }
 }
 
 impl Impl_2<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: ConversionConstruct, f: *mut RuntimeClosure) {
-        CoreImpl::construct::<*const RuntimeClosure, _>(
-            this as *mut CoreImpl<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>,
-            rt::zeroed!(TypedConversionConstruct<*const RuntimeClosure>),
+    pub unsafe fn construct(&self, p1: ConversionConstruct, f: Ptr<RuntimeClosure>) {
+        CoreImpl::<unsafe fn(*mut TypeErasedState, *mut string_view, *mut Span<string>)>::construct::<RuntimeClosure>(
+            self,
+            rt::zeroed!(TypedConversionConstruct<Ptr<RuntimeClosure>>),
             f,
         );
     }
 
     #[inline]
-    pub unsafe fn call_string_view(this: *const Self, mut args: string_view, mut args_2: Span<string>) {
-        rt::known(Self::extract_invoker(this))(
-            &raw const (*this).base.state as *mut TypeErasedState,
-            &raw mut args,
-            &raw mut args_2,
-        );
+    pub unsafe fn call_string_view(&self, mut args: string_view, mut args_2: Span<string>) {
+        rt::known(self.extract_invoker())(self.state.p().raw(), args.p().raw(), args_2.p().raw());
     }
 }
 
@@ -1919,56 +1796,47 @@ pub struct Impl {
     pub base: CoreImpl<unsafe fn(*mut TypeErasedState)>,
 }
 
+rt::derives!(Impl, base: CoreImpl<unsafe fn(*mut TypeErasedState)>);
+
 impl Impl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CoreImpl::destroy(this as *mut CoreImpl<unsafe fn(*mut TypeErasedState)>);
-    }
+    pub unsafe fn destroy(&self) { CoreImpl::<unsafe fn(*mut TypeErasedState)>::destroy(self); }
 
     #[inline]
-    pub unsafe fn extract_invoker(this: *mut Self) -> Option<unsafe fn(*mut TypeErasedState)> {
+    pub unsafe fn extract_invoker(&self) -> Option<unsafe fn(*mut TypeErasedState)> {
         // Rvalue-ref-qualified partial specializations
-        let invoker = (*this).base.invoker;
+        let invoker = self.invoker;
         invoker
     }
 
     #[inline]
-    pub unsafe fn construct<F: Copy>(this: *mut Self, p1: ConversionConstruct, f: *mut F)
+    pub unsafe fn construct<F: Copy>(&self, p1: ConversionConstruct, f: Ptr<F>)
     where
-        CoreImpl<unsafe fn(*mut TypeErasedState)>: InitializeStorageRuntimeClosure<F, *mut F>,
+        CoreImpl<unsafe fn(*mut TypeErasedState)>: InitializeStorageRuntimeClosure<F, Ptr<F>>,
     {
-        CoreImpl::<unsafe fn(*mut TypeErasedState)>::construct::<*mut F, F>(
-            this as *mut CoreImpl<unsafe fn(*mut TypeErasedState)>,
-            rt::zeroed::<TypedConversionConstruct<*mut F>>(),
+        CoreImpl::<unsafe fn(*mut TypeErasedState)>::construct::<F>(
+            self,
+            rt::zeroed::<TypedConversionConstruct<Ptr<F>>>(),
             f,
         );
         // Rvalue-ref-qualified partial specializations
     }
 
     #[inline]
-    pub unsafe fn new(p1: ConversionConstruct, f: *mut RunInFuzzingModeClosure) -> Self {
+    pub unsafe fn new(p1: ConversionConstruct, f: Ptr<RunInFuzzingModeClosure>) -> Self {
         Self {
             base: CoreImpl::<unsafe fn(*mut TypeErasedState)>::new_run_in_fuzzing_mode_closure(
-                rt::zeroed!(TypedConversionConstruct<*mut RunInFuzzingModeClosure>),
+                rt::zeroed!(TypedConversionConstruct<Ptr<RunInFuzzingModeClosure>>),
                 f,
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) {
+    pub unsafe fn call(&self) {
         // Rvalue-ref-qualified partial specializations
-        rt::known(Self::extract_invoker(this))(&raw mut (*this).base.state);
+        rt::known(self.extract_invoker())(self.state.p().raw());
     }
 }
 
-impl<F: Copy> Construct<F> for Impl
-where
-    CoreImpl<unsafe fn(*mut TypeErasedState)>: InitializeStorageRuntimeClosure<F, *mut F>,
-{
-    #[inline(always)]
-    unsafe fn construct(this: *mut Self, p1: ConversionConstruct, f: *mut F) { Impl::construct::<F>(this, p1, f) }
-}
-
-rt::forward!(Impl as New<RunInFuzzingModeClosure>: new(p1: ConversionConstruct, f: *mut RunInFuzzingModeClosure) -> Self = Self::new);
-rt::forward!(Impl as Destroy: destroy(this: *mut Self) = Self::destroy);
+rt::forward!(Impl as New<RunInFuzzingModeClosure>: new(p1: ConversionConstruct, f: Ptr<RunInFuzzingModeClosure>) -> Self = Self::new);

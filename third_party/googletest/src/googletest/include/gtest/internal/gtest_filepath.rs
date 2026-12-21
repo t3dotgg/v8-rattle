@@ -31,6 +31,7 @@
 
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 // FilePath - a class for file and directory pathname manipulation which
 // handles platform-specific conventions (like the pathname separator).
@@ -52,45 +53,43 @@ pub struct FilePath {
 
 impl FilePath {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).pathname); }
+    pub unsafe fn destroy(&self) { self.pathname.destroy(); }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { pathname: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)) }
+        Self { pathname: string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(rhs: *const Self) -> Self { Self { pathname: string::new_copy(&raw const (*rhs).pathname) } }
+    pub unsafe fn new_copy(rhs: Ptr<Self>) -> Self { Self { pathname: string::new_copy(rhs.pathname.p()) } }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, pathname: *mut string) {
-        (*this).pathname = string::new_move(pathname);
-        Self::normalize(this);
+    pub unsafe fn construct(&self, pathname: Ptr<string>) {
+        self.m().pathname = string::new_move(pathname);
+        self.normalize();
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, rhs: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).pathname, &raw mut (*rhs).pathname);
-        this
+    pub unsafe fn assign_move(&self, rhs: Ptr<Self>) -> Ptr<Self> {
+        self.pathname.assign_move(rhs.pathname.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, rhs: *const Self) {
-        string::assign_str_str_2(&raw mut (*this).pathname, &raw const (*rhs).pathname);
-    }
+    pub unsafe fn set(&self, rhs: Ptr<Self>) { self.pathname.assign_str_str_2(rhs.pathname.p()); }
 
     #[inline]
-    pub unsafe fn string(this: *const Self) -> *const string { &raw const (*this).pathname }
+    pub unsafe fn string(&self) -> Ptr<string> { self.pathname.p() }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::c_str_i8(&raw const (*this).pathname) }
+    pub unsafe fn c_str(&self) -> Ptr<i8> { self.pathname.c_str() }
 
     /// Returns true if and only if the path is "".
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { string::empty(&raw const (*this).pathname) }
+    pub unsafe fn is_empty(&self) -> bool { self.pathname.empty() }
 }
 
 impl rt::Destroy for FilePath {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FilePath) { FilePath::destroy(this) }
+    unsafe fn destroy(this: *mut FilePath) { FilePath::destroy(&*this) }
 }

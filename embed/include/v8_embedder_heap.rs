@@ -16,13 +16,11 @@ pub struct EmbedderRootsHandlerVtable {
     pub try_reset_root: unsafe extern "C" fn(*mut EmbedderRootsHandler, *const TracedReference<Value>) -> bool,
 }
 
-unsafe extern "C" fn embedder_roots_handler_vtable_destroy(p0: *mut EmbedderRootsHandler) {
-    EmbedderRootsHandler::destroy(p0)
-}
+unsafe extern "C" fn embedder_roots_handler_vtable_destroy(p0: *mut EmbedderRootsHandler) { (*p0).destroy() }
 
 unsafe extern "C" fn embedder_roots_handler_vtable_delete(p0: *mut EmbedderRootsHandler) {
-    EmbedderRootsHandler::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn embedder_roots_handler_vtable_reset_root(
@@ -36,7 +34,7 @@ unsafe extern "C" fn embedder_roots_handler_vtable_try_reset_root(
     p0: *mut EmbedderRootsHandler,
     p1: *const TracedReference<Value>,
 ) -> bool {
-    EmbedderRootsHandler::try_reset_root(p0, p1)
+    (*p0).try_reset_root(Ptr::new(p1))
 }
 
 pub static EMBEDDER_ROOTS_HANDLER_VTABLE: rt::Const<(rt::VTable<EmbedderRootsHandlerVtable>,)> =

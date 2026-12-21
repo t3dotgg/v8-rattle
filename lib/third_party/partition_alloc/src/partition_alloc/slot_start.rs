@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/slot_start.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Represents an address of a slot start, MTE-tagged.
 /// This type should be used when dealing with pointers that may carry an MTE
 /// tag. It provides methods for checked and unchecked construction, as well as

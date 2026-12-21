@@ -6,6 +6,7 @@
 
 use std::ptr;
 use crate::src::execution::isolate::Isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class is an abstraction layer around initialization of components
 /// that are either deserialized from the snapshot or generated from scratch.
@@ -23,22 +24,26 @@ use crate::src::execution::isolate::Isolate;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SetupIsolateDelegate {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl SetupIsolateDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(SETUP_ISOLATE_DELEGATE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(SETUP_ISOLATE_DELEGATE_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const SetupIsolateDelegateVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<SetupIsolateDelegateVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_setup_heap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
-        ((**(this as *const *const SetupIsolateDelegateVtable)).setup_heap)(this, isolate, create_heap_objects)
+    pub unsafe fn dyn_setup_heap(&self, isolate: Ptr<Isolate>, create_heap_objects: bool) -> bool {
+        ((*self.p().cast::<Ptr<SetupIsolateDelegateVtable>>()).setup_heap)(
+            self.p().raw(),
+            isolate.raw(),
+            create_heap_objects,
+        )
     }
 
     #[cfg(any(
@@ -49,13 +54,17 @@ impl SetupIsolateDelegate {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     ))]
-    pub unsafe fn setup_heap(p0: *mut Self, p1: *mut Isolate, p2: bool) -> bool {
+    pub unsafe fn setup_heap(&self, p1: Ptr<Isolate>, p2: bool) -> bool {
         rt::gap("never defined: v8::internal::SetupIsolateDelegate::SetupHeap, src/init/setup-isolate.h:39")
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_setup_builtins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
-        ((**(this as *const *const SetupIsolateDelegateVtable)).setup_builtins)(this, isolate, compile_builtins)
+    pub unsafe fn dyn_setup_builtins(&self, isolate: Ptr<Isolate>, compile_builtins: bool) {
+        ((*self.p().cast::<Ptr<SetupIsolateDelegateVtable>>()).setup_builtins)(
+            self.p().raw(),
+            isolate.raw(),
+            compile_builtins,
+        )
     }
 
     #[cfg(any(
@@ -66,7 +75,7 @@ impl SetupIsolateDelegate {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     ))]
-    pub unsafe fn setup_builtins(p0: *mut Self, p1: *mut Isolate, p2: bool) {
+    pub unsafe fn setup_builtins(&self, p1: Ptr<Isolate>, p2: bool) {
         rt::gap("never defined: v8::internal::SetupIsolateDelegate::SetupBuiltins, src/init/setup-isolate.h:40")
     }
 }
@@ -85,12 +94,12 @@ pub static SETUP_ISOLATE_DELEGATE_VTABLE: rt::Const<(rt::VTable<SetupIsolateDele
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SetupIsolateDelegateVtable {
-            destroy: SetupIsolateDelegate::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SetupIsolateDelegate::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            setup_heap: SetupIsolateDelegate::setup_heap,
-            setup_builtins: SetupIsolateDelegate::setup_builtins,
+            setup_heap: |p0, p1, p2| unsafe { (*p0).setup_heap(Ptr::new(p1), p2) },
+            setup_builtins: |p0, p1, p2| unsafe { (*p0).setup_builtins(Ptr::new(p1), p2) },
         },
     },));

@@ -13,35 +13,35 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PersistentNode {
-    pub owner: *mut rt::c_void,
+    pub owner: Ptr<rt::c_void>,
     pub trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
 }
 
 impl PersistentNode {
     #[inline]
     pub unsafe fn initialize_as_used_node(
-        this: *mut Self,
-        owner: *mut rt::c_void,
+        &self,
+        owner: Ptr<rt::c_void>,
         trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
     ) {
-        (*this).owner = owner;
-        (*this).trace = trace;
+        self.m().owner = owner;
+        self.m().trace = trace;
     }
 }
 
 impl PersistentRegionBase {
     #[inline]
     pub unsafe fn try_allocate_node_from_free_list(
-        this: *mut Self,
-        owner: *mut rt::c_void,
+        &self,
+        owner: Ptr<rt::c_void>,
         trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
-    ) -> *mut PersistentNode {
-        let mut node: *mut PersistentNode = ptr::null_mut();
-        if !(*this).free_list_head.is_null() {
-            node = (*this).free_list_head;
-            (*this).free_list_head = PersistentNode::free_list_next((*this).free_list_head);
-            PersistentNode::initialize_as_used_node(node, owner, trace);
-            (*this).nodes_in_use = (*this).nodes_in_use.wrapping_add(1);
+    ) -> Ptr<PersistentNode> {
+        let mut node: Ptr<PersistentNode> = Ptr::null();
+        if !self.free_list_head.is_null() {
+            node = self.free_list_head;
+            self.m().free_list_head = self.free_list_head.free_list_next();
+            node.initialize_as_used_node(owner, trace);
+            self.m().nodes_in_use = self.nodes_in_use.wrapping_add(1);
         }
         node
     }
@@ -50,39 +50,37 @@ impl PersistentRegionBase {
 impl PersistentRegion {
     #[inline(always)]
     pub unsafe fn allocate_node(
-        this: *mut Self,
-        owner: *mut rt::c_void,
+        &self,
+        owner: Ptr<rt::c_void>,
         trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
-    ) -> *mut PersistentNode {
-        let node =
-            PersistentRegionBase::try_allocate_node_from_free_list(this as *mut PersistentRegionBase, owner, trace);
+    ) -> Ptr<PersistentNode> {
+        let node = self.try_allocate_node_from_free_list(owner, trace);
         if !node.is_null() {
             return node;
         }
         // Slow path allocation allows for checking thread correspondence.
-        if !Self::is_creation_thread(this) {
+        if !self.is_creation_thread() {
             fatal_impl(
-                c"IsCreationThread()".as_ptr(),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_714_VALUE.p() }),
+                c"IsCreationThread()".p(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_414_VALUE.p() }),
             );
         }
-        PersistentRegionBase::refill_free_list_and_allocate_node(this as *mut PersistentRegionBase, owner, trace)
+        self.refill_free_list_and_allocate_node(owner, trace)
     }
 }
 
 impl CrossThreadPersistentRegion {
     #[inline(always)]
     pub unsafe fn allocate_node(
-        this: *mut Self,
-        owner: *mut rt::c_void,
+        &self,
+        owner: Ptr<rt::c_void>,
         trace: Option<unsafe extern "C" fn(*mut RootVisitor, *const rt::c_void)>,
-    ) -> *mut PersistentNode {
+    ) -> Ptr<PersistentNode> {
         PersistentRegionLock::assert_locked();
-        let node =
-            PersistentRegionBase::try_allocate_node_from_free_list(this as *mut PersistentRegionBase, owner, trace);
+        let node = self.try_allocate_node_from_free_list(owner, trace);
         if !node.is_null() {
             return node;
         }
-        PersistentRegionBase::refill_free_list_and_allocate_node(this as *mut PersistentRegionBase, owner, trace)
+        self.refill_free_list_and_allocate_node(owner, trace)
     }
 }

@@ -6,6 +6,7 @@
 
 use crate::src::maglev::maglev_ir::FrameType;
 use crate::src::snapshot::serializer_deserializer::ExternalReferenceKind;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A variant-like discriminated union type, which takes a discriminating enum
 /// and a set of types. The enum must have as many elements as the number of
@@ -46,10 +47,10 @@ pub struct DiscriminatedUnionFrameType {
 impl DiscriminatedUnionExternalReferenceKind {
     /// Construct with known type.
     #[inline]
-    pub unsafe fn construct<T: Copy, const N: usize>(this: *mut Self, data: T) {
+    pub unsafe fn construct<T: Copy, const N: usize>(&self, data: T) {
         let index = N;
-        (*this).tag = index as u8;
-        rt::new_at(&raw mut (*this).data as *mut T, data);
+        self.m().tag = index as u8;
+        rt::new_at(self.data.p().cast::<T>(), data);
     }
 
     #[inline]
@@ -58,27 +59,27 @@ impl DiscriminatedUnionExternalReferenceKind {
     /// Get union member by tag.
     #[inline]
     // DCHECK_EQ(tag, this->tag());
-    pub unsafe fn get<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data as *mut T }
+    pub unsafe fn get<T: Copy>(&self) -> Ptr<T> { self.data.p().cast() }
 }
 
 impl DiscriminatedUnionFrameType {
     #[inline]
-    pub unsafe fn construct<T: Copy, const N: usize>(this: *mut Self, data: *mut T) {
+    pub unsafe fn construct<T: Copy, const N: usize>(&self, data: Ptr<T>) {
         let index = N;
-        (*this).tag = index as u8;
-        rt::new_at(&raw mut (*this).data as *mut T, *data);
+        self.m().tag = index as u8;
+        rt::new_at(self.data.p().cast::<T>(), *data);
     }
 
     #[inline]
-    pub unsafe fn tag(this: *const Self) -> FrameType { FrameType::from_raw((*this).tag as i32) }
+    pub unsafe fn tag(&self) -> FrameType { FrameType::from_raw(self.tag as i32) }
 
     /// Get union member by type.
     #[inline]
     // DCHECK_EQ(static_cast<Tag>(index_of_type_v<T, Ts...>), this->tag());
-    pub unsafe fn get<T: Copy>(this: *const Self) -> *const T { &raw const (*this).data as *const T }
+    pub unsafe fn get<T: Copy>(&self) -> Ptr<T> { self.data.p().cast() }
 
     /// Get union member by type.
     #[inline]
     // DCHECK_EQ(static_cast<Tag>(index_of_type_v<T, Ts...>), this->tag());
-    pub unsafe fn get_mut<T: Copy>(this: *mut Self) -> *mut T { &raw mut (*this).data as *mut T }
+    pub unsafe fn get_mut<T: Copy>(&self) -> Ptr<T> { self.data.p().cast() }
 }

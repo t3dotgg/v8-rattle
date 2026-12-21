@@ -10,6 +10,7 @@
 // From third_party/libc++/src/include/sstream
 
 use crate::lib::sstream::stringstream;
+use rt::{Place as _, Ptr, Text as _};
 
 // Class template basic_stringstream [stringstream]
 

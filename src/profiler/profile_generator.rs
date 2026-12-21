@@ -6,14 +6,14 @@
 //
 // From src/profiler/profile-generator-inl.h, src/profiler/profile-generator.cc, src/profiler/profile-generator.h
 
+use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::imports::strcmp;
-use crate::include::v8_isolate;
 use crate::include::v8_embedder_state_scope::{EmbedderStateTag, embedder_state_tag};
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, NULL_ADDRESS};
 use crate::include::v8_local_handle::MaybeLocal;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::include::v8_platform::{Platform, Task, TaskRunner};
+use crate::include::v8_maybe::NewWithZone;
+use crate::include::v8_platform::{Task, TaskRunner};
 use crate::include::v8_profiler::{
     CpuProfileDeoptFrame, CpuProfileDeoptInfo, CpuProfileNode, CpuProfileNodeSourceType, CpuProfileSource,
     CpuProfilingMode, CpuProfilingOptions, CpuProfilingResult, CpuProfilingStatus, DiscardedSamplesDelegate, LineTick,
@@ -23,34 +23,29 @@ use crate::include::v8_script::UnboundScript;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::StateTag;
 use crate::lib::map;
-use crate::lib::algorithm::{Lt, any_of, find_if, lower_bound};
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELEASE, atomic, atomic_thread_fence};
+use crate::lib::algorithm::{any_of, find_if, lower_bound};
+use crate::lib::atomic::{MEMORY_ORDER_RELEASE, __atomic_base, atomic, atomic_thread_fence};
 use crate::lib::compare::{CmpUnspecifiedParam, ge, le_2};
 use crate::lib::deque::deque;
-use crate::lib::hash_table::{HashNodeI32I32Pair, __hash_const_iterator, ne_hash_const_iterator};
-use crate::lib::iterator::{__wrap_iter, distance_4, eq_wrap_iter_wrap_iter, ne_wrap_iter, reverse_iterator};
-use crate::lib::map::{
-    MapConstIteratorCodeEntryMapInfo, MapIteratorCodeEntryMapInfo, MultimapCodeEntryMapInfo, ne, ne_tree_const_iterator,
-};
+use crate::lib::hash_table::ne_hash_const_iterator;
+use crate::lib::iterator::{__wrap_iter, distance_2, eq_wrap_iter, ne_ptr___wrap_iter};
+use crate::lib::map::{MapConstIteratorCodeEntryMapInfo, MultimapCodeEntryMapInfo, ne, ne_tree_const_iterator};
 use crate::lib::memory::{
-    Destroy, NewWithNativeModule, allocator, default_delete, eq_unique_ptr, make_unique_with_args_2, shared_ptr,
-    unique_ptr,
+    NewWithNativeModule, allocator, default_delete, eq_unique_ptr, make_unique_with_args_2, shared_ptr, unique_ptr,
 };
-use crate::lib::optional::optional;
-use crate::lib::source_location::{SOURCE_LOCATION_IMPL_80_VALUE, source_location};
+use crate::lib::optional::optional_2;
+use crate::lib::source_location::{SOURCE_LOCATION_IMPL_294_VALUE, source_location};
 use crate::lib::string::string;
-use crate::lib::tree::TreeNodeCodeEntryMapInfo;
 use crate::lib::unordered_map::{
-    UnorderedMapI32I32Pair, UnorderedMapProfileStackTrace, __hash_map_const_iterator, __hash_map_iterator, eq,
-    eq_hash_const_iterator, unordered_map,
+    UnorderedMapI32I32Pair, UnorderedMapProfileStackTrace, eq, eq_hash_const_iterator, unordered_map,
 };
 use crate::lib::unordered_set::UnorderedSetCodeEntryEquals;
 use crate::lib::utility::pair;
 use crate::lib::vector::{ProfileStackTrace, VectorCpuProfile, vector};
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_28, BIT_FIELD_SHIFT_31, BIT_FIELD_SHIFT_8, BitField};
-use crate::src::base::hashing::{Call, Hasher};
-use crate::src::base::iterator::reversed;
+use crate::src::base::hashing::Hasher;
+use crate::src::base::iterator::reversed_vector;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::mutex::{RecursiveMutex, RecursiveMutexGuard};
@@ -80,15 +75,10 @@ use crate::src::tracing::trace_event::{
     TraceEventHelper, TraceID, add_trace_event_with_arg1_name_traced_value,
 };
 use crate::src::tracing::traced_value::TracedValue;
-use crate::src::utils::allocation::Malloced;
 use crate::third_party::libc__::src::src::string::to_string_usize;
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::TracingController;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{lib::atomic::__atomic_base, lib::atomic::__cxx_atomic_base_impl, src::base::thread_id::ThreadId};
+use crate::{src::base::thread_id::ThreadId};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -110,10 +100,8 @@ pub struct SourcePositionTable {
 
 impl SourcePositionTable {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).pc_offsets_to_lines); }
+    pub unsafe fn destroy(&self) { self.pc_offsets_to_lines.destroy(); }
 }
-
-rt::forward!(SourcePositionTable as Destroy: destroy(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -136,25 +124,23 @@ impl SourcePositionTable {
 
 impl rt::Destroy for SourcePositionTable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SourcePositionTable) { SourcePositionTable::destroy(this) }
+    unsafe fn destroy(this: *mut SourcePositionTable) { SourcePositionTable::destroy(&*this) }
 }
-
-rt::forward!(SourcePositionTuple as Lt: lt(this: Self, other: Self) -> bool = Self::lt);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEntry {
     pub bit_field: u32,
-    pub ref_count: atomic<usize, AtomicBaseTrue<usize>>,
-    pub name: *const i8,
-    pub resource_name: *const i8,
+    pub ref_count: atomic<usize, __atomic_base<usize>>,
+    pub name: Ptr<i8>,
+    pub resource_name: Ptr<i8>,
     pub line_and_column: LineAndColumn,
     pub script_id: i32,
     pub position: i32,
     pub line_info: unique_ptr<SourcePositionTable, default_delete<SourcePositionTable>>,
     pub rare_data: unique_ptr<CodeEntryRareData, default_delete<CodeEntryRareData>>,
     pub instruction_start: usize,
-    pub heap_object_location: *mut usize,
+    pub heap_object_location: Ptr<usize>,
 }
 
 #[repr(i32)]
@@ -173,9 +159,7 @@ pub struct CodeEntryEquals {
 
 impl CodeEntryEquals {
     #[inline]
-    pub unsafe fn call(self, lhs: *const CodeEntry, rhs: *const CodeEntry) -> bool {
-        CodeEntry::is_same_function_as(lhs, rhs)
-    }
+    pub unsafe fn call(self, lhs: Ptr<CodeEntry>, rhs: Ptr<CodeEntry>) -> bool { lhs.is_same_function_as(rhs) }
 }
 
 #[repr(C)]
@@ -186,14 +170,14 @@ pub struct CodeEntryHasher {
 
 impl CodeEntryHasher {
     #[inline]
-    pub unsafe fn call(self, e: *mut CodeEntry) -> usize { CodeEntry::get_hash(e) }
+    pub unsafe fn call(self, e: Ptr<CodeEntry>) -> usize { e.get_hash() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEntryRareData {
-    pub deopt_reason: *const i8,
-    pub bailout_reason: *const i8,
+    pub deopt_reason: Ptr<i8>,
+    pub bailout_reason: Ptr<i8>,
     pub deopt_id: i32,
     pub inline_stacks: UnorderedMapProfileStackTrace,
     pub inline_entries: UnorderedSetCodeEntryEquals,
@@ -213,115 +197,106 @@ impl CodeEntryCodeType {
 
 impl CodeEntry {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // No alive handles should be associated with the CodeEntry at time of
         // destruction.
-        rt::dcheck!((*this).heap_object_location.is_null());
-        rt::dcheck!(
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).ref_count.base.base)
-                == 0
-        );
-        unique_ptr::<CodeEntryRareData, default_delete<CodeEntryRareData>>::destroy_2::<()>(&raw mut (*this).rare_data);
-        unique_ptr::destroy_6::<Malloced>(&raw mut (*this).line_info);
+        rt::dcheck!(self.heap_object_location.is_null());
+        // DCHECK_EQ(ref_count, 0UL);
+        self.rare_data.destroy::<(), (), (), ()>();
+        self.line_info.destroy::<(), (), (), ()>();
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { (*this).name }
+    pub unsafe fn name(&self) -> Ptr<i8> { self.name }
 
     #[inline]
-    pub unsafe fn resource_name(this: *const Self) -> *const i8 { (*this).resource_name }
+    pub unsafe fn resource_name(&self) -> Ptr<i8> { self.resource_name }
 
     #[inline]
-    pub unsafe fn line_and_column(this: *const Self) -> LineAndColumn { (*this).line_and_column }
+    pub unsafe fn line_and_column(&self) -> LineAndColumn { self.line_and_column }
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn line_info(this: *const Self) -> *const SourcePositionTable { (*this).line_info.get() }
+    pub unsafe fn line_info(&self) -> Ptr<SourcePositionTable> { self.line_info.get() }
 
     #[inline]
-    pub unsafe fn script_id(this: *const Self) -> i32 { (*this).script_id }
+    pub unsafe fn script_id(&self) -> i32 { self.script_id }
 
     #[inline]
-    pub unsafe fn set_script_id(this: *mut Self, script_id: i32) { (*this).script_id = script_id; }
+    pub unsafe fn set_script_id(&self, script_id: i32) { self.m().script_id = script_id; }
 
     #[inline]
-    pub unsafe fn position(this: *const Self) -> i32 { (*this).position }
+    pub unsafe fn position(&self) -> i32 { self.position }
 
     #[inline]
-    pub unsafe fn set_position(this: *mut Self, position: i32) { (*this).position = position; }
+    pub unsafe fn set_position(&self, position: i32) { self.m().position = position; }
 
     #[inline]
-    pub unsafe fn set_bailout_reason(this: *mut Self, bailout_reason: *const i8) {
-        (*Self::ensure_rare_data(this)).bailout_reason = bailout_reason;
+    pub unsafe fn set_bailout_reason(&self, bailout_reason: Ptr<i8>) {
+        self.ensure_rare_data().m().bailout_reason = bailout_reason;
     }
 
     #[inline]
-    pub unsafe fn bailout_reason(this: *const Self) -> *const i8 {
-        if (*this).rare_data.to_bool() {
-            (*(*this).rare_data.arrow()).bailout_reason
-        } else {
-            *EMPTY_BAILOUT_REASON.p()
-        }
+    pub unsafe fn bailout_reason(&self) -> Ptr<i8> {
+        if self.rare_data.to_bool() { self.rare_data.bailout_reason } else { *EMPTY_BAILOUT_REASON.p() }
     }
 
     #[inline]
-    pub unsafe fn has_deopt_info(this: *const Self) -> bool {
-        (*this).rare_data.to_bool() && (*(*this).rare_data.arrow()).deopt_id != NO_DEOPTIMIZATION_ID
+    pub unsafe fn has_deopt_info(&self) -> bool {
+        self.rare_data.to_bool() && self.rare_data.deopt_id != NO_DEOPTIMIZATION_ID
     }
 
     #[inline]
-    pub unsafe fn clear_deopt_info(this: *mut Self) {
-        if !(*this).rare_data.to_bool() {
+    pub unsafe fn clear_deopt_info(&self) {
+        if !self.rare_data.to_bool() {
             return;
         }
         // TODO(alph): Clear rare_data if that was the only field in use.
-        (*(*this).rare_data.arrow()).deopt_reason = *NO_DEOPT_REASON.p();
-        (*(*this).rare_data.arrow()).deopt_id = NO_DEOPTIMIZATION_ID;
+        self.rare_data.m().deopt_reason = *NO_DEOPT_REASON.p();
+        self.rare_data.m().deopt_id = NO_DEOPTIMIZATION_ID;
     }
 
     #[inline]
-    pub unsafe fn code_type_string(this: *const Self) -> *const i8 {
-        match <BitField<CodeEntryCodeType, 29, 2>>::decode((*this).bit_field) {
-            CodeEntryCodeType::JS => c"JS".as_ptr(),
-            CodeEntryCodeType::WASM => c"wasm".as_ptr(),
-            CodeEntryCodeType::OTHER => c"other".as_ptr(),
+    pub unsafe fn code_type_string(&self) -> Ptr<i8> {
+        match <BitField<CodeEntryCodeType, 29, 2>>::decode(self.bit_field) {
+            CodeEntryCodeType::JS => c"JS".p(),
+            CodeEntryCodeType::WASM => c"wasm".p(),
+            CodeEntryCodeType::OTHER => c"other".p(),
         }
     }
 
     /// Returns the start address of the instruction segment represented by this
     /// CodeEntry. Used as a key in the containing InstructionStreamMap.
     #[inline]
-    pub unsafe fn instruction_start(this: *const Self) -> usize { (*this).instruction_start }
+    pub unsafe fn instruction_start(&self) -> usize { self.instruction_start }
 
     #[inline]
-    pub unsafe fn set_instruction_start(this: *mut Self, address: usize) { (*this).instruction_start = address; }
+    pub unsafe fn set_instruction_start(&self, address: usize) { self.m().instruction_start = address; }
 
     #[inline]
-    pub unsafe fn heap_object_location_address(this: *mut Self) -> *mut *mut usize {
-        &raw mut (*this).heap_object_location
-    }
+    pub unsafe fn heap_object_location_address(&self) -> Ptr<Ptr<usize>> { self.heap_object_location.p() }
 
     #[inline]
-    pub unsafe fn builtin(this: *const Self) -> Builtin {
+    pub unsafe fn builtin(&self) -> Builtin {
         <BitField<Builtin, 8, 20>>::decode::<{ <BitField<Builtin, 8, 20>>::MASK_BUILTIN }, { BIT_FIELD_SHIFT_8 }>(
-            (*this).bit_field,
+            self.bit_field,
         )
     }
 
     #[inline]
-    pub unsafe fn is_shared_cross_origin(this: *const Self) -> bool {
-        <BitField<bool, 31, 1>>::decode::<{ <BitField<bool, 31, 1>>::MASK_BOOL }>((*this).bit_field)
+    pub unsafe fn is_shared_cross_origin(&self) -> bool {
+        <BitField<bool, 31, 1>>::decode::<{ <BitField<bool, 31, 1>>::MASK_BOOL }>(self.bit_field)
     }
 
     /// Returns whether or not the lifetime of this CodeEntry is reference
     /// counted, and managed by an InstructionStreamMap.
     #[inline]
-    pub unsafe fn is_ref_counted(this: *const Self) -> bool {
-        <BitField<bool, 28, 1>>::decode::<{ <BitField<bool, 28, 1>>::MASK_BOOL }>((*this).bit_field)
+    pub unsafe fn is_ref_counted(&self) -> bool {
+        <BitField<bool, 28, 1>>::decode::<{ <BitField<bool, 28, 1>>::MASK_BOOL }>(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn code_tag(this: *const Self) -> CodeTag { <BitField<CodeTag, 0, 4>>::decode((*this).bit_field) }
+    pub unsafe fn code_tag(&self) -> CodeTag { <BitField<CodeTag, 0, 4>>::decode(self.bit_field) }
 }
 
 impl CodeEntryRareData {
@@ -338,47 +313,44 @@ impl CodeEntryRareData {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).deopt_inlined_frames);
-        UnorderedSetCodeEntryEquals::destroy(&raw mut (*this).inline_entries);
-        UnorderedMapProfileStackTrace::destroy_2(&raw mut (*this).inline_stacks);
+    pub unsafe fn destroy(&self) {
+        self.deopt_inlined_frames.destroy();
+        self.inline_entries.destroy();
+        self.inline_stacks.destroy();
     }
 }
 
 impl CodeEntry {
     #[inline]
-    pub unsafe fn mark_ref_counted(this: *mut Self) {
-        (*this).bit_field = <BitField<bool, 28, 1>>::update::<
+    pub unsafe fn mark_ref_counted(&self) {
+        self.m().bit_field = <BitField<bool, 28, 1>>::update::<
             { <BitField<bool, 28, 1>>::MASK_BOOL },
-            { BIT_FIELD_SHIFT_28 },
             0,
-        >((*this).bit_field, true);
-        atomic::assign(&raw mut (*this).ref_count, 1);
+            { BIT_FIELD_SHIFT_28 },
+        >(self.bit_field, true);
+        self.ref_count.assign(1);
     }
 
     #[inline]
     // DCHECK(is_ref_counted());
     // DCHECK_LT(ref_count, std::numeric_limits<size_t>::max());
-    pub unsafe fn add_ref(this: *mut Self) -> usize { AtomicBaseTrue::<usize>::inc(&raw mut (*this).ref_count.base) }
+    pub unsafe fn add_ref(&self) -> usize { self.ref_count.inc() }
 
     #[inline]
     // DCHECK(is_ref_counted());
     // DCHECK_GT(ref_count, 0UL);
-    pub unsafe fn dec_ref(this: *mut Self) -> usize { AtomicBaseTrue::<usize>::dec(&raw mut (*this).ref_count.base) }
+    pub unsafe fn dec_ref(&self) -> usize { self.ref_count.dec() }
 }
 
 impl rt::Destroy for CodeEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CodeEntry) { CodeEntry::destroy(this) }
+    unsafe fn destroy(this: *mut CodeEntry) { CodeEntry::destroy(&*this) }
 }
-
-rt::forward!(CodeEntryHasher as Call<*mut CodeEntry, ()>: call(this: Self, e: *mut CodeEntry) -> usize = Self::call);
-rt::forward!(CodeEntryRareData as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEntryAndPosition {
-    pub code_entry: *mut CodeEntry,
+    pub code_entry: Ptr<CodeEntry>,
     pub line_and_column: LineAndColumn,
 }
 
@@ -403,9 +375,7 @@ impl ContextFilter {
 
     /// Update the context's tracked address based on VM-thread events.
     #[inline]
-    pub unsafe fn set_native_context_address(this: *mut Self, address: usize) {
-        (*this).native_context_address = address;
-    }
+    pub unsafe fn set_native_context_address(&self, address: usize) { self.m().native_context_address = address; }
 
     #[inline]
     pub unsafe fn native_context_address(self) -> usize { self.native_context_address }
@@ -414,13 +384,13 @@ impl ContextFilter {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileNode {
-    pub tree: *mut ProfileTree,
-    pub entry: *mut CodeEntry,
+    pub tree: Ptr<ProfileTree>,
+    pub entry: Ptr<CodeEntry>,
     pub self_ticks: u32,
-    pub children: unordered_map<CodeEntryAndPosition, *mut ProfileNode, ProfileNodeHasher, ProfileNodeEquals>,
+    pub children: unordered_map<CodeEntryAndPosition, Ptr<ProfileNode>, ProfileNodeHasher, ProfileNodeEquals>,
     pub line_and_column: LineAndColumn,
-    pub children_list: vector<*mut ProfileNode, allocator<*mut ProfileNode>>,
-    pub parent: *mut ProfileNode,
+    pub children_list: vector<Ptr<ProfileNode>, allocator<Ptr<ProfileNode>>>,
+    pub parent: Ptr<ProfileNode>,
     pub id: u32,
     /// maps line and column --> number of ticks
     pub line_and_column_ticks: UnorderedMapI32I32Pair,
@@ -436,7 +406,7 @@ pub struct ProfileNodeEquals {
 impl ProfileNodeEquals {
     #[inline]
     pub unsafe fn call(self, lhs: CodeEntryAndPosition, rhs: CodeEntryAndPosition) -> bool {
-        CodeEntry::is_same_function_as(lhs.code_entry, rhs.code_entry)
+        lhs.code_entry.is_same_function_as(rhs.code_entry)
             && lhs.line_and_column.line == rhs.line_and_column.line
             && lhs.line_and_column.column == rhs.line_and_column.column
     }
@@ -451,110 +421,97 @@ pub struct ProfileNodeHasher {
 impl ProfileNodeHasher {
     #[inline]
     pub unsafe fn call(self, pair: CodeEntryAndPosition) -> usize {
-        let mut hasher = Hasher::with_seed(CodeEntry::get_hash(pair.code_entry));
-        Hasher::add_i32(&raw mut hasher, pair.line_and_column.line);
-        Hasher::add_i32(&raw mut hasher, pair.line_and_column.column);
+        let hasher = Hasher::with_seed(pair.code_entry.get_hash());
+        hasher.add_i32(pair.line_and_column.line);
+        hasher.add_i32(pair.line_and_column.column);
         hasher.hash()
     }
 }
 
 impl ProfileNode {
     #[inline]
-    pub unsafe fn increment_self_ticks(this: *mut Self) { (*this).self_ticks = (*this).self_ticks.wrapping_add(1); }
+    pub unsafe fn increment_self_ticks(&self) { self.m().self_ticks = self.self_ticks.wrapping_add(1); }
 
     #[inline]
-    pub unsafe fn entry(this: *const Self) -> *mut CodeEntry { (*this).entry }
+    pub unsafe fn entry(&self) -> Ptr<CodeEntry> { self.entry }
 
     #[inline]
-    pub unsafe fn self_ticks(this: *const Self) -> u32 { (*this).self_ticks }
+    pub unsafe fn self_ticks(&self) -> u32 { self.self_ticks }
 
     #[inline]
-    pub unsafe fn children(this: *const Self) -> *const vector<*mut Self, allocator<*mut Self>> {
-        &raw const (*this).children_list
+    pub unsafe fn children(&self) -> Ptr<vector<Ptr<Self>, allocator<Ptr<Self>>>> { self.children_list.p() }
+
+    #[inline]
+    pub unsafe fn id(&self) -> u32 { self.id }
+
+    #[inline]
+    pub unsafe fn parent(&self) -> Ptr<Self> { self.parent }
+
+    #[inline]
+    pub unsafe fn line_and_column(&self) -> LineAndColumn {
+        if self.line_and_column.line != 0 { self.line_and_column } else { self.entry.line_and_column() }
     }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
+    pub unsafe fn get_hit_line_count(&self) -> u32 { self.line_and_column_ticks.size() as u32 }
 
     #[inline]
-    pub unsafe fn parent(this: *const Self) -> *mut Self { (*this).parent }
-
-    #[inline]
-    pub unsafe fn line_and_column(this: *const Self) -> LineAndColumn {
-        if (*this).line_and_column.line != 0 {
-            (*this).line_and_column
-        } else {
-            CodeEntry::line_and_column((*this).entry)
-        }
-    }
-
-    #[inline]
-    pub unsafe fn get_hit_line_count(this: *const Self) -> u32 {
-        UnorderedMapI32I32Pair::size(&raw const (*this).line_and_column_ticks) as u32
-    }
-
-    #[inline]
-    pub unsafe fn deopt_infos(this: *const Self) -> *const vector<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>> {
-        &raw const (*this).deopt_infos
+    pub unsafe fn deopt_infos(&self) -> Ptr<vector<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>> {
+        self.deopt_infos.p()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProfileTree {
-    pub pending_nodes: vector<*const ProfileNode, allocator<*const ProfileNode>>,
+    pub pending_nodes: vector<Ptr<ProfileNode>, allocator<Ptr<ProfileNode>>>,
     pub next_node_id: u32,
-    pub isolate: *mut Isolate,
-    pub code_entries: *mut CodeEntryStorage,
-    pub root: *mut ProfileNode,
+    pub isolate: Ptr<Isolate>,
+    pub code_entries: Ptr<CodeEntryStorage>,
+    pub root: Ptr<ProfileNode>,
 }
 
 impl ProfileTree {
     #[inline]
-    pub unsafe fn root(this: *const Self) -> *mut ProfileNode { (*this).root }
+    pub unsafe fn root(&self) -> Ptr<ProfileNode> { self.root }
 
     #[inline]
-    pub unsafe fn next_node_id(this: *mut Self) -> u32 {
-        let v = (*this).next_node_id;
-        (*this).next_node_id = v.wrapping_add(1);
+    pub unsafe fn next_node_id(&self) -> u32 {
+        let v = self.next_node_id;
+        self.m().next_node_id = v.wrapping_add(1);
         v
     }
 
     #[inline]
-    pub unsafe fn print(this: *const Self) { ProfileNode::print((*this).root, 0); }
+    pub unsafe fn print(&self) { self.root.print(0); }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     #[inline]
-    pub unsafe fn enqueue_node(this: *mut Self, node: *const ProfileNode) {
-        vector::push_back_copy(&raw mut (*this).pending_nodes, node);
+    pub unsafe fn enqueue_node(&self, node: Ptr<ProfileNode>) { self.pending_nodes.push_back_copy(node); }
+
+    #[inline]
+    pub unsafe fn pending_nodes_count(&self) -> usize { self.pending_nodes.size() }
+
+    #[inline]
+    pub unsafe fn take_pending_nodes(&self, ret: Ptr<vector<Ptr<ProfileNode>, allocator<Ptr<ProfileNode>>>>) {
+        *ret.m() = vector::new_move(self.pending_nodes.p());
     }
 
     #[inline]
-    pub unsafe fn pending_nodes_count(this: *const Self) -> usize { vector::size(&raw const (*this).pending_nodes) }
-
-    #[inline]
-    pub unsafe fn take_pending_nodes(
-        ret: *mut vector<*const ProfileNode, allocator<*const ProfileNode>>,
-        this: *mut Self,
-    ) {
-        *ret = vector::new_move(&raw mut (*this).pending_nodes);
-    }
-
-    #[inline]
-    pub unsafe fn code_entries(this: *mut Self) -> *mut CodeEntryStorage { (*this).code_entries }
+    pub unsafe fn code_entries(&self) -> Ptr<CodeEntryStorage> { self.code_entries }
 }
 
 impl rt::Destroy for ProfileTree {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ProfileTree) { ProfileTree::destroy(this) }
+    unsafe fn destroy(this: *mut ProfileTree) { ProfileTree::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfile {
-    pub title: *const i8,
+    pub title: Ptr<i8>,
     pub options: CpuProfilingOptions,
     pub delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     pub context_filter: ContextFilter,
@@ -562,7 +519,7 @@ pub struct CpuProfile {
     pub end_time: TimeTicks,
     pub samples: deque<CpuProfileSampleInfo>,
     pub top_down: ProfileTree,
-    pub profiler: *mut CpuProfiler,
+    pub profiler: Ptr<CpuProfiler>,
     pub streaming_next_sample: usize,
     pub id: u32,
     /// Number of microseconds worth of profiler ticks that should elapse before
@@ -572,67 +529,61 @@ pub struct CpuProfile {
 
 impl CpuProfile {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ProfileTree::destroy(&raw mut (*this).top_down);
-        deque::destroy::<9, 9>(&raw mut (*this).samples);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).delegate);
-        CpuProfilingOptions::destroy(&raw mut (*this).options);
+    pub unsafe fn destroy(&self) {
+        self.top_down.destroy();
+        self.samples.destroy::<9, 9>();
+        self.delegate.destroy::<(), (), (), ()>();
+        self.options.destroy();
     }
 }
-
-rt::forward!(CpuProfile as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfileSampleInfo {
-    pub node: *mut ProfileNode,
+    pub node: Ptr<ProfileNode>,
     pub timestamp: TimeTicks,
     pub line_and_column: LineAndColumn,
     pub state_tag: StateTag,
     pub embedder_state_tag: EmbedderStateTag,
-    pub trace_id: optional<usize>,
-    pub sample_context: *mut rt::c_void,
+    pub trace_id: optional_2<usize>,
+    pub sample_context: Ptr<rt::c_void>,
 }
 
 impl CpuProfile {
     #[inline]
-    pub unsafe fn title(this: *const Self) -> *const i8 { (*this).title }
+    pub unsafe fn title(&self) -> Ptr<i8> { self.title }
 
     #[inline]
-    pub unsafe fn top_down(this: *const Self) -> *const ProfileTree { &raw const (*this).top_down }
+    pub unsafe fn top_down(&self) -> Ptr<ProfileTree> { self.top_down.p() }
 
     #[inline]
-    pub unsafe fn samples_count(this: *const Self) -> i32 { deque::size(&raw const (*this).samples) as i32 }
+    pub unsafe fn samples_count(&self) -> i32 { self.samples.size() as i32 }
 
     #[inline]
-    pub unsafe fn sample(this: *const Self, index: i32) -> *const CpuProfileSampleInfo {
-        deque::index::<9>(&raw const (*this).samples, index as usize)
-    }
+    pub unsafe fn sample(&self, index: i32) -> Ptr<CpuProfileSampleInfo> { self.samples.index::<9>(index as usize) }
 
     #[inline]
-    pub unsafe fn sampling_interval_us(this: *const Self) -> isize {
-        CpuProfilingOptions::sampling_interval_us(&raw const (*this).options) as isize
-    }
+    pub unsafe fn sampling_interval_us(&self) -> isize { self.options.sampling_interval_us() as isize }
 
     #[inline]
-    pub unsafe fn start_time(this: *const Self) -> TimeTicks { (*this).start_time }
+    pub unsafe fn start_time(&self) -> TimeTicks { self.start_time }
 
     #[inline]
-    pub unsafe fn end_time(this: *const Self) -> TimeTicks { (*this).end_time }
+    pub unsafe fn end_time(&self) -> TimeTicks { self.end_time }
 
     #[inline]
-    pub unsafe fn cpu_profiler(this: *const Self) -> *mut CpuProfiler { (*this).profiler }
+    pub unsafe fn cpu_profiler(&self) -> Ptr<CpuProfiler> { self.profiler }
 
     #[inline]
-    pub unsafe fn context_filter(this: *mut Self) -> *mut ContextFilter { &raw mut (*this).context_filter }
+    pub unsafe fn context_filter(&self) -> Ptr<ContextFilter> { self.context_filter.p() }
 
     #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
+    pub unsafe fn id(&self) -> u32 { self.id }
 }
 
 impl rt::Destroy for CpuProfile {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CpuProfile) { CpuProfile::destroy(this) }
+    unsafe fn destroy(this: *mut CpuProfile) { CpuProfile::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -642,38 +593,35 @@ pub struct CpuProfileMaxSamplesCallbackTask {
     pub delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
 }
 
+rt::derives!(CpuProfileMaxSamplesCallbackTask, base: Task);
+
 impl CpuProfileMaxSamplesCallbackTask {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const CpuProfileMaxSamplesCallbackTaskVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<CpuProfileMaxSamplesCallbackTaskVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).delegate);
-        Task::destroy(this as *mut Task);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE));
+        self.delegate.destroy::<(), (), (), ()>();
+        Task::destroy(self);
     }
-}
 
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(CpuProfileMaxSamplesCallbackTask as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CpuProfileMaxSamplesCallbackTask {
     #[inline]
     pub unsafe fn new(
         mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> Self {
-        let _delegate = rt::guard(&raw mut delegate);
-        let mut this = Self { base: Task::new(), delegate: unique_ptr::new_move(&raw mut delegate) };
-        this.base.vptr = rt::table!(CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE);
+        let _delegate = rt::guard(delegate.p());
+        let mut this = Self { base: Task::new(), delegate: unique_ptr::new_move(delegate.p()) };
+        this.vptr = Ptr::new(rt::table!(CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE));
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn run(this: *mut Self) { DiscardedSamplesDelegate::notify((*this).delegate.arrow()); }
+    pub unsafe fn run(&self) { self.delegate.notify(); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -692,12 +640,12 @@ pub static CPU_PROFILE_MAX_SAMPLES_CALLBACK_TASK_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CpuProfileMaxSamplesCallbackTaskVtable {
-        destroy: CpuProfileMaxSamplesCallbackTask::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CpuProfileMaxSamplesCallbackTask::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: CpuProfileMaxSamplesCallbackTask::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
@@ -707,13 +655,13 @@ rt::forward!(CpuProfileMaxSamplesCallbackTask as NewWithNativeModule<unique_ptr<
 #[derive(Clone, Copy)]
 pub struct InstructionStreamMap {
     pub code_map: MultimapCodeEntryMapInfo,
-    pub code_entries: *mut CodeEntryStorage,
+    pub code_entries: Ptr<CodeEntryStorage>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeEntryMapInfo {
-    pub entry: *mut CodeEntry,
+    pub entry: Ptr<CodeEntry>,
     pub size: u32,
 }
 
@@ -721,12 +669,12 @@ pub struct CodeEntryMapInfo {
 impl InstructionStreamMap {
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { MultimapCodeEntryMapInfo::size(&raw const (*this).code_map) }
+    pub unsafe fn size(&self) -> usize { self.code_map.size() }
 }
 
 impl rt::Destroy for InstructionStreamMap {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InstructionStreamMap) { InstructionStreamMap::destroy(this) }
+    unsafe fn destroy(this: *mut InstructionStreamMap) { InstructionStreamMap::destroy(&*this) }
 }
 
 /// Manages the lifetime of CodeEntry objects, and stores shared resources
@@ -739,133 +687,122 @@ pub struct CodeEntryStorage {
 
 impl CodeEntryStorage {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StringsStorage::construct(
-            &raw mut (*this).function_and_resource_names,
-            V8_FLAGS.heap_snapshot_string_limit.value(),
-        );
+    pub unsafe fn construct(&self) {
+        self.function_and_resource_names.construct(V8_FLAGS.heap_snapshot_string_limit.value());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { StringsStorage::destroy(&raw mut (*this).function_and_resource_names); }
+    pub unsafe fn destroy(&self) { self.function_and_resource_names.destroy(); }
 
     #[inline]
     pub unsafe fn create_bool_ref_ref(
         args: CodeTag,
-        args_2: *const i8,
-        args_3: *const i8,
+        args_2: Ptr<i8>,
+        args_3: Ptr<i8>,
         args_4: LineAndColumn,
-        args_5: *mut *mut rt::c_void,
-        args_6: *mut bool,
-    ) -> *mut CodeEntry {
+        args_5: Ptr<Ptr<rt::c_void>>,
+        args_6: Ptr<bool>,
+    ) -> Ptr<CodeEntry> {
         let entry = rt::new_at(
-            rt::operator_new(size_of::<CodeEntry>()) as *mut CodeEntry,
+            rt::operator_new(size_of::<CodeEntry>()).cast::<CodeEntry>(),
             CodeEntry::new(
                 args,
                 args_2,
                 args_3,
                 args_4,
-                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+                unique_ptr::from_ptrrtcvoid(Ptr::null()),
                 *args_6,
                 CodeEntryCodeType::JS,
             ),
         );
-        CodeEntry::mark_ref_counted(entry);
+        entry.mark_ref_counted();
         entry
     }
 
     #[inline]
     pub unsafe fn create_bool(
         args: CodeTag,
-        args_2: *const i8,
-        args_3: *const i8,
+        args_2: Ptr<i8>,
+        args_3: Ptr<i8>,
         args_4: LineAndColumn,
-        args_5: *mut *mut rt::c_void,
-        args_6: *mut bool,
-        args_7: *mut CodeEntryCodeType,
-    ) -> *mut CodeEntry {
+        args_5: Ptr<Ptr<rt::c_void>>,
+        args_6: Ptr<bool>,
+        args_7: Ptr<CodeEntryCodeType>,
+    ) -> Ptr<CodeEntry> {
         let entry = rt::new_at(
-            rt::operator_new(size_of::<CodeEntry>()) as *mut CodeEntry,
-            CodeEntry::new(
-                args,
-                args_2,
-                args_3,
-                args_4,
-                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
-                *args_6,
-                *args_7,
-            ),
+            rt::operator_new(size_of::<CodeEntry>()).cast::<CodeEntry>(),
+            CodeEntry::new(args, args_2, args_3, args_4, unique_ptr::from_ptrrtcvoid(Ptr::null()), *args_6, *args_7),
         );
-        CodeEntry::mark_ref_counted(entry);
+        entry.mark_ref_counted();
         entry
     }
 
     #[inline]
     pub unsafe fn create_2(
         args: CodeTag,
-        args_2: *const i8,
-        args_3: *const i8,
+        args_2: Ptr<i8>,
+        args_3: Ptr<i8>,
         args_4: LineAndColumn,
-        args_5: *mut *mut rt::c_void,
-    ) -> *mut CodeEntry {
+        args_5: Ptr<Ptr<rt::c_void>>,
+    ) -> Ptr<CodeEntry> {
         let entry = rt::new_at(
-            rt::operator_new(size_of::<CodeEntry>()) as *mut CodeEntry,
+            rt::operator_new(size_of::<CodeEntry>()).cast::<CodeEntry>(),
             CodeEntry::new(
                 args,
                 args_2,
                 args_3,
                 args_4,
-                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+                unique_ptr::from_ptrrtcvoid(Ptr::null()),
                 false,
                 CodeEntryCodeType::JS,
             ),
         );
-        CodeEntry::mark_ref_counted(entry);
+        entry.mark_ref_counted();
         entry
     }
 
     #[inline]
-    pub unsafe fn create<const N: usize>(args: CodeTag, args_2: *const [i8; N]) -> *mut CodeEntry {
+    pub unsafe fn create<const N: usize>(args: CodeTag, args_2: Ptr<[i8; N]>) -> Ptr<CodeEntry> {
         let entry = rt::new_at(
-            rt::operator_new(size_of::<CodeEntry>()) as *mut CodeEntry,
+            rt::operator_new(size_of::<CodeEntry>()).cast::<CodeEntry>(),
             CodeEntry::new(
                 args,
-                args_2 as *const i8,
+                args_2.cast(),
                 *EMPTY_RESOURCE_NAME.p(),
                 LineAndColumn {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+                unique_ptr::from_ptrrtcvoid(Ptr::null()),
                 false,
                 CodeEntryCodeType::JS,
             ),
         );
-        CodeEntry::mark_ref_counted(entry);
+        entry.mark_ref_counted();
         entry
     }
 
     #[inline]
     pub unsafe fn create_bool_ref(
         args: CodeTag,
-        args_2: *const i8,
-        args_3: *const i8,
+        args_2: Ptr<i8>,
+        args_3: Ptr<i8>,
         args_4: LineAndColumn,
-        args_5: *mut unique_ptr<SourcePositionTable, default_delete<SourcePositionTable>>,
-        args_6: *mut bool,
-    ) -> *mut CodeEntry {
+        args_5: Ptr<unique_ptr<SourcePositionTable, default_delete<SourcePositionTable>>>,
+        args_6: Ptr<bool>,
+    ) -> Ptr<CodeEntry> {
         let entry = rt::new_at(
-            rt::operator_new(size_of::<CodeEntry>()) as *mut CodeEntry,
+            rt::operator_new(size_of::<CodeEntry>()).cast::<CodeEntry>(),
             CodeEntry::new(args, args_2, args_3, args_4, unique_ptr::new_move(args_5), *args_6, CodeEntryCodeType::JS),
         );
-        CodeEntry::mark_ref_counted(entry);
+        entry.mark_ref_counted();
         entry
     }
 
     #[inline]
-    pub unsafe fn create_str(args: CodeTag, args_2: *const i8) -> *mut CodeEntry {
+    pub unsafe fn create_str(args: CodeTag, args_2: Ptr<i8>) -> Ptr<CodeEntry> {
         let entry = rt::new_at(
-            rt::operator_new(size_of::<CodeEntry>()) as *mut CodeEntry,
+            rt::operator_new(size_of::<CodeEntry>()).cast::<CodeEntry>(),
             CodeEntry::new(
                 args,
                 args_2,
@@ -874,22 +811,22 @@ impl CodeEntryStorage {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
+                unique_ptr::from_ptrrtcvoid(Ptr::null()),
                 false,
                 CodeEntryCodeType::JS,
             ),
         );
-        CodeEntry::mark_ref_counted(entry);
+        entry.mark_ref_counted();
         entry
     }
 
     #[inline]
-    pub unsafe fn strings(this: *mut Self) -> *mut StringsStorage { &raw mut (*this).function_and_resource_names }
+    pub unsafe fn strings(&self) -> Ptr<StringsStorage> { self.function_and_resource_names.p() }
 }
 
 impl rt::Destroy for CodeEntryStorage {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CodeEntryStorage) { CodeEntryStorage::destroy(this) }
+    unsafe fn destroy(this: *mut CodeEntryStorage) { CodeEntryStorage::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -897,36 +834,30 @@ impl rt::Destroy for CodeEntryStorage {
 pub struct CpuProfilesCollection {
     pub resource_names: StringsStorage,
     pub finished_profiles: VectorCpuProfile,
-    pub profiler: *mut CpuProfiler,
+    pub profiler: Ptr<CpuProfiler>,
     /// Accessed by VM thread and profile generator thread.
     pub current_profiles: VectorCpuProfile,
     pub current_profiles_mutex: RecursiveMutex,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
 
 impl CpuProfilesCollection {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        RecursiveMutex::destroy(&raw mut (*this).current_profiles_mutex);
-        VectorCpuProfile::destroy_5(&raw mut (*this).current_profiles);
-        VectorCpuProfile::destroy_5(&raw mut (*this).finished_profiles);
-        StringsStorage::destroy(&raw mut (*this).resource_names);
+    pub unsafe fn destroy(&self) {
+        self.current_profiles_mutex.destroy();
+        self.current_profiles.destroy_2();
+        self.finished_profiles.destroy_2();
+        self.resource_names.destroy();
     }
-}
-
-rt::forward!(CpuProfilesCollection as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl CpuProfilesCollection {
-    #[inline]
-    pub unsafe fn set_cpu_profiler(this: *mut Self, profiler: *mut CpuProfiler) { (*this).profiler = profiler; }
 
     #[inline]
-    pub unsafe fn profiles(this: *mut Self) -> *mut VectorCpuProfile { &raw mut (*this).finished_profiles }
+    pub unsafe fn set_cpu_profiler(&self, profiler: Ptr<CpuProfiler>) { self.m().profiler = profiler; }
 
     #[inline]
-    pub unsafe fn get_name(this: *mut Self, name: Tagged<Name>) -> *const i8 {
-        StringsStorage::get_name(&raw mut (*this).resource_names, name)
-    }
+    pub unsafe fn profiles(&self) -> Ptr<VectorCpuProfile> { self.finished_profiles.p() }
+
+    #[inline]
+    pub unsafe fn get_name(&self, name: Tagged<Name>) -> Ptr<i8> { self.resource_names.get_name(name) }
 
     /// Limits the number of profiles that can be simultaneously collected.
     pub const MAX_SIMULTANEOUS_PROFILES: i32 = 100;
@@ -934,19 +865,19 @@ impl CpuProfilesCollection {
 
 impl rt::Destroy for CpuProfilesCollection {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CpuProfilesCollection) { CpuProfilesCollection::destroy(this) }
+    unsafe fn destroy(this: *mut CpuProfilesCollection) { CpuProfilesCollection::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfileJSONSerializer {
-    pub profile: *mut CpuProfile,
-    pub writer: *mut OutputStreamWriter,
+    pub profile: Ptr<CpuProfile>,
+    pub writer: Ptr<OutputStreamWriter>,
 }
 
 impl CpuProfileJSONSerializer {
     #[inline]
-    pub unsafe fn new(profile: *mut CpuProfile) -> Self { Self { profile, writer: ptr::null_mut() } }
+    pub unsafe fn new(profile: Ptr<CpuProfile>) -> Self { Self { profile, writer: Ptr::null() } }
 }
 
 impl CodeEntry {
@@ -957,14 +888,14 @@ impl CodeEntry {
     #[inline]
     pub unsafe fn new(
         tag: CodeTag,
-        name: *const i8,
-        resource_name: *const i8,
+        name: Ptr<i8>,
+        resource_name: Ptr<i8>,
         line_and_column: LineAndColumn,
         mut line_info: unique_ptr<SourcePositionTable, default_delete<SourcePositionTable>>,
         is_shared_cross_origin: bool,
         code_type: CodeEntryCodeType,
     ) -> Self {
-        let _line_info = rt::guard(&raw mut line_info);
+        let _line_info = rt::guard(line_info.p());
         Self {
             bit_field: <BitField<CodeTag, 0, 4>>::encode(tag)
                 | <BitField<Builtin, 8, 20>>::encode_builtin(builtin::Illegal)
@@ -976,10 +907,10 @@ impl CodeEntry {
             line_and_column,
             script_id: UnboundScript::NO_SCRIPT_ID,
             position: 0,
-            line_info: unique_ptr::new_move(&raw mut line_info),
+            line_info: unique_ptr::new_move(line_info.p()),
             rare_data: unique_ptr::new(),
             instruction_start: NULL_ADDRESS,
-            heap_object_location: ptr::null_mut(),
+            heap_object_location: Ptr::null(),
         }
     }
 }
@@ -987,93 +918,88 @@ impl CodeEntry {
 impl ProfileNode {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        tree: *mut ProfileTree,
-        entry: *mut CodeEntry,
-        parent: *mut Self,
+        &self,
+        tree: Ptr<ProfileTree>,
+        entry: Ptr<CodeEntry>,
+        parent: Ptr<Self>,
         line_and_column: LineAndColumn,
     ) {
-        (*this).tree = tree;
-        (*this).entry = entry;
-        (*this).self_ticks = 0;
-        (*this).children = unordered_map::new();
-        (*this).line_and_column = line_and_column;
-        (*this).children_list = vector::new();
-        (*this).parent = parent;
-        (*this).id = ProfileTree::next_node_id(tree);
-        (*this).line_and_column_ticks = UnorderedMapI32I32Pair::new();
-        (*this).deopt_infos = vector::new();
-        ProfileTree::enqueue_node((*this).tree, this);
-        if !ProfileTree::code_entries((*this).tree).is_null() {
-            CodeEntryStorage::add_ref(ProfileTree::code_entries((*this).tree), (*this).entry);
+        self.m().tree = tree;
+        self.m().entry = entry;
+        self.m().self_ticks = 0;
+        self.m().children =
+            unordered_map::<CodeEntryAndPosition, Ptr<Self>, ProfileNodeHasher, ProfileNodeEquals>::new();
+        self.m().line_and_column = line_and_column;
+        self.m().children_list = vector::<Ptr<Self>, allocator<Ptr<Self>>>::new();
+        self.m().parent = parent;
+        self.m().id = tree.next_node_id();
+        self.m().line_and_column_ticks = UnorderedMapI32I32Pair::new();
+        self.m().deopt_infos = vector::<CpuProfileDeoptInfo, allocator<CpuProfileDeoptInfo>>::new();
+        self.tree.enqueue_node(self.p());
+        if !self.tree.code_entries().is_null() {
+            self.tree.code_entries().add_ref(self.entry);
         }
     }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { ProfileTree::isolate((*this).tree) }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.tree.isolate() }
 }
 
 impl SourcePositionTable {
-    pub unsafe fn set_position(this: *mut Self, pc_offset: i32, pos: LineAndColumn, inlining_id: i32) {
+    pub unsafe fn set_position(&self, pc_offset: i32, pos: LineAndColumn, inlining_id: i32) {
         rt::dcheck!(pc_offset >= 0);
         rt::dcheck!(pos.line > 0); // The 1-based number of the source line.
         // It's possible that we map multiple source positions to a pc_offset in
         // optimized code. Usually these map to the same line, so there is no
         // difference here as we only store line number and not line/col in the form
         // of a script offset. Ignore any subsequent sets to the same offset.
-        if !vector::empty(&raw const (*this).pc_offsets_to_lines)
-            && (*vector::back_mut(&raw mut (*this).pc_offsets_to_lines)).pc_offset == pc_offset
-        {
+        if !self.pc_offsets_to_lines.empty() && self.pc_offsets_to_lines.back_mut().pc_offset == pc_offset {
             return;
         }
         // Check that we are inserting in ascending order, so that the vector remains
         // sorted.
         // DCHECK(pc_offsets_to_lines.empty() || pc_offsets_to_lines.back().pc_offset < pc_offset);
-        if vector::empty(&raw const (*this).pc_offsets_to_lines)
-            || (*vector::back_mut(&raw mut (*this).pc_offsets_to_lines)).line_number != pos.line
-            || (*vector::back_mut(&raw mut (*this).pc_offsets_to_lines)).column_number != pos.column
-            || (*vector::back_mut(&raw mut (*this).pc_offsets_to_lines)).inlining_id != inlining_id
+        if self.pc_offsets_to_lines.empty()
+            || self.pc_offsets_to_lines.back_mut().line_number != pos.line
+            || self.pc_offsets_to_lines.back_mut().column_number != pos.column
+            || self.pc_offsets_to_lines.back_mut().inlining_id != inlining_id
         {
-            vector::push_back(
-                &raw mut (*this).pc_offsets_to_lines,
-                SourcePositionTuple { pc_offset, line_number: pos.line, column_number: pos.column, inlining_id },
-            );
+            self.pc_offsets_to_lines.push_back_move(SourcePositionTuple {
+                pc_offset,
+                line_number: pos.line,
+                column_number: pos.column,
+                inlining_id,
+            });
         }
     }
 
-    pub unsafe fn get_source_line_number(this: *const Self, pc_offset: i32) -> i32 {
-        (*Self::get_tuple(this, pc_offset)).line_number
+    pub unsafe fn get_source_line_number(&self, pc_offset: i32) -> i32 { self.get_tuple(pc_offset).line_number }
+
+    pub unsafe fn get_source_column_number(&self, pc_offset: i32) -> i32 { self.get_tuple(pc_offset).column_number }
+
+    pub unsafe fn get_source_line_and_column(&self, pc_offset: i32) -> LineAndColumn {
+        let tuple = self.get_tuple(pc_offset);
+        LineAndColumn { line: tuple.line_number, column: tuple.column_number }
     }
 
-    pub unsafe fn get_source_column_number(this: *const Self, pc_offset: i32) -> i32 {
-        (*Self::get_tuple(this, pc_offset)).column_number
-    }
+    pub unsafe fn get_inlining_id(&self, pc_offset: i32) -> i32 { self.get_tuple(pc_offset).inlining_id }
 
-    pub unsafe fn get_source_line_and_column(this: *const Self, pc_offset: i32) -> LineAndColumn {
-        let tuple = Self::get_tuple(this, pc_offset);
-        LineAndColumn { line: (*tuple).line_number, column: (*tuple).column_number }
-    }
-
-    pub unsafe fn get_inlining_id(this: *const Self, pc_offset: i32) -> i32 {
-        (*Self::get_tuple(this, pc_offset)).inlining_id
-    }
-
-    pub unsafe fn get_tuple(this: *const Self, pc_offset: i32) -> *const SourcePositionTuple {
-        if vector::empty(&raw const (*this).pc_offsets_to_lines) {
+    pub unsafe fn get_tuple(&self, pc_offset: i32) -> Ptr<SourcePositionTuple> {
+        if self.pc_offsets_to_lines.empty() {
             return EMPTY_TUPLE_STATIC.p();
         }
-        let mut it = lower_bound(
-            vector::begin(&raw const (*this).pc_offsets_to_lines),
-            vector::end(&raw const (*this).pc_offsets_to_lines),
-            &SourcePositionTuple {
+        let it = lower_bound(
+            self.pc_offsets_to_lines.begin(),
+            self.pc_offsets_to_lines.end(),
+            Ptr::to(&mut SourcePositionTuple {
                 pc_offset,
                 line_number: 0,
                 column_number: 0,
                 inlining_id: SourcePosition::NOT_INLINED,
-            },
+            }),
         );
-        if !eq_wrap_iter_wrap_iter(it, vector::begin(&raw const (*this).pc_offsets_to_lines)) {
-            __wrap_iter::<*const SourcePositionTuple>::dec(&raw mut it);
+        if !eq_wrap_iter(it, self.pc_offsets_to_lines.begin()) {
+            it.dec();
         }
         it.deref()
     }
@@ -1089,47 +1015,42 @@ pub const EMPTY_TUPLE: SourcePositionTuple = SourcePositionTuple {
 pub static EMPTY_TUPLE_STATIC: rt::Const<SourcePositionTuple> = rt::Const::new(EMPTY_TUPLE);
 
 impl SourcePositionTable {
-    pub unsafe fn size(this: *const Self) -> usize {
-        size_of::<Self>().wrapping_add(
-            vector::capacity(&raw const (*this).pc_offsets_to_lines).wrapping_mul(size_of::<SourcePositionTuple>()),
-        )
+    pub unsafe fn size(&self) -> usize {
+        size_of::<Self>()
+            .wrapping_add(self.pc_offsets_to_lines.capacity().wrapping_mul(size_of::<SourcePositionTuple>()))
     }
 
-    pub unsafe fn print(this: *const Self) {
-        OS::print(c" - source position table at %p\n".as_ptr(), rt::va!(this));
-        for pos_info in rt::each(
-            vector::begin(&raw const (*this).pc_offsets_to_lines).__i,
-            vector::end(&raw const (*this).pc_offsets_to_lines).__i,
-        ) {
+    pub unsafe fn print(&self) {
+        OS::print(c" - source position table at %p\n".p(), rt::va!(self.p()));
+        for pos_info in rt::each(self.pc_offsets_to_lines.begin().__i, self.pc_offsets_to_lines.end().__i) {
             OS::print(
-                c"    %d --> line_number: %d inlining_id: %d\n".as_ptr(),
-                rt::va!((*pos_info).pc_offset, (*pos_info).line_number, (*pos_info).inlining_id),
+                c"    %d --> line_number: %d inlining_id: %d\n".p(),
+                rt::va!(pos_info.pc_offset, pos_info.line_number, pos_info.inlining_id),
             );
         }
     }
 }
 
-pub static EMPTY_RESOURCE_NAME: rt::Const<*const i8> = rt::Const::new(rt::EMPTY.as_ptr());
+pub static EMPTY_RESOURCE_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(rt::EMPTY.as_ptr()));
 
-pub static EMPTY_BAILOUT_REASON: rt::Const<*const i8> = rt::Const::new(rt::EMPTY.as_ptr());
+pub static EMPTY_BAILOUT_REASON: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(rt::EMPTY.as_ptr()));
 
-pub static NO_DEOPT_REASON: rt::Const<*const i8> = rt::Const::new(rt::EMPTY.as_ptr());
+pub static NO_DEOPT_REASON: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(rt::EMPTY.as_ptr()));
 
-pub static PROGRAM_ENTRY_NAME: rt::Const<*const i8> = rt::Const::new(c"(program)".as_ptr());
+pub static PROGRAM_ENTRY_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"(program)".as_ptr()));
 
-pub static IDLE_ENTRY_NAME: rt::Const<*const i8> = rt::Const::new(c"(idle)".as_ptr());
+pub static IDLE_ENTRY_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"(idle)".as_ptr()));
 
-pub static GARBAGE_COLLECTOR_ENTRY_NAME: rt::Const<*const i8> = rt::Const::new(c"(garbage collector)".as_ptr());
+pub static GARBAGE_COLLECTOR_ENTRY_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"(garbage collector)".as_ptr()));
 
-pub static UNRESOLVED_FUNCTION_NAME: rt::Const<*const i8> = rt::Const::new(c"(unresolved function)".as_ptr());
+pub static UNRESOLVED_FUNCTION_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"(unresolved function)".as_ptr()));
 
-pub static ROOT_ENTRY_NAME: rt::Const<*const i8> = rt::Const::new(c"(root)".as_ptr());
+pub static ROOT_ENTRY_NAME: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"(root)".as_ptr()));
 
 impl CodeEntry {
-    pub unsafe fn program_entry() -> *mut Self {
+    pub unsafe fn program_entry() -> Ptr<Self> {
         if PROGRAM_ENTRY_GUARD.begin() {
-            LeakyObject::<Self>::construct_code_tag(
-                PROGRAM_ENTRY.p(),
+            PROGRAM_ENTRY.p().construct_code_tag(
                 CodeTag::Function,
                 *PROGRAM_ENTRY_NAME.p(),
                 *EMPTY_RESOURCE_NAME.p(),
@@ -1137,13 +1058,13 @@ impl CodeEntry {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                &mut ptr::null_mut::<rt::c_void>(),
-                &mut false,
-                &mut CodeEntryCodeType::OTHER,
+                Ptr::to(&mut Ptr::null()),
+                Ptr::to(&mut false),
+                Ptr::to(&mut CodeEntryCodeType::OTHER),
             );
             PROGRAM_ENTRY_GUARD.end();
         }
-        LeakyObject::<Self>::get(PROGRAM_ENTRY.p())
+        PROGRAM_ENTRY.p().get()
     }
 }
 
@@ -1152,10 +1073,9 @@ pub static PROGRAM_ENTRY: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroe
 pub static PROGRAM_ENTRY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    pub unsafe fn idle_entry() -> *mut Self {
+    pub unsafe fn idle_entry() -> Ptr<Self> {
         if IDLE_ENTRY_GUARD.begin() {
-            LeakyObject::<Self>::construct_code_tag(
-                IDLE_ENTRY.p(),
+            IDLE_ENTRY.p().construct_code_tag(
                 CodeTag::Function,
                 *IDLE_ENTRY_NAME.p(),
                 *EMPTY_RESOURCE_NAME.p(),
@@ -1163,13 +1083,13 @@ impl CodeEntry {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                &mut ptr::null_mut::<rt::c_void>(),
-                &mut false,
-                &mut CodeEntryCodeType::OTHER,
+                Ptr::to(&mut Ptr::null()),
+                Ptr::to(&mut false),
+                Ptr::to(&mut CodeEntryCodeType::OTHER),
             );
             IDLE_ENTRY_GUARD.end();
         }
-        LeakyObject::<Self>::get(IDLE_ENTRY.p())
+        IDLE_ENTRY.p().get()
     }
 }
 
@@ -1178,10 +1098,9 @@ pub static IDLE_ENTRY: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed()
 pub static IDLE_ENTRY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    pub unsafe fn gc_entry() -> *mut Self {
+    pub unsafe fn gc_entry() -> Ptr<Self> {
         if GC_ENTRY_GUARD.begin() {
-            LeakyObject::<Self>::construct_code_tag(
-                GC_ENTRY.p(),
+            GC_ENTRY.p().construct_code_tag(
                 CodeTag::Builtin,
                 *GARBAGE_COLLECTOR_ENTRY_NAME.p(),
                 *EMPTY_RESOURCE_NAME.p(),
@@ -1189,13 +1108,13 @@ impl CodeEntry {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                &mut ptr::null_mut::<rt::c_void>(),
-                &mut false,
-                &mut CodeEntryCodeType::OTHER,
+                Ptr::to(&mut Ptr::null()),
+                Ptr::to(&mut false),
+                Ptr::to(&mut CodeEntryCodeType::OTHER),
             );
             GC_ENTRY_GUARD.end();
         }
-        LeakyObject::<Self>::get(GC_ENTRY.p())
+        GC_ENTRY.p().get()
     }
 }
 
@@ -1204,10 +1123,9 @@ pub static GC_ENTRY: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed();
 pub static GC_ENTRY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    pub unsafe fn unresolved_entry() -> *mut Self {
+    pub unsafe fn unresolved_entry() -> Ptr<Self> {
         if UNRESOLVED_ENTRY_GUARD.begin() {
-            LeakyObject::<Self>::construct_code_tag(
-                UNRESOLVED_ENTRY.p(),
+            UNRESOLVED_ENTRY.p().construct_code_tag(
                 CodeTag::Function,
                 *UNRESOLVED_FUNCTION_NAME.p(),
                 *EMPTY_RESOURCE_NAME.p(),
@@ -1215,13 +1133,13 @@ impl CodeEntry {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                &mut ptr::null_mut::<rt::c_void>(),
-                &mut false,
-                &mut CodeEntryCodeType::OTHER,
+                Ptr::to(&mut Ptr::null()),
+                Ptr::to(&mut false),
+                Ptr::to(&mut CodeEntryCodeType::OTHER),
             );
             UNRESOLVED_ENTRY_GUARD.end();
         }
-        LeakyObject::<Self>::get(UNRESOLVED_ENTRY.p())
+        UNRESOLVED_ENTRY.p().get()
     }
 }
 
@@ -1230,10 +1148,9 @@ pub static UNRESOLVED_ENTRY: rt::Global<LeakyObject<CodeEntry>> = rt::Global::ze
 pub static UNRESOLVED_ENTRY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    pub unsafe fn root_entry() -> *mut Self {
+    pub unsafe fn root_entry() -> Ptr<Self> {
         if ROOT_ENTRY_GUARD.begin() {
-            LeakyObject::<Self>::construct_code_tag(
-                ROOT_ENTRY.p(),
+            ROOT_ENTRY.p().construct_code_tag(
                 CodeTag::Function,
                 *ROOT_ENTRY_NAME.p(),
                 *EMPTY_RESOURCE_NAME.p(),
@@ -1241,13 +1158,13 @@ impl CodeEntry {
                     line: CpuProfileNode::NO_LINE_NUMBER_INFO,
                     column: CpuProfileNode::NO_COLUMN_NUMBER_INFO,
                 },
-                &mut ptr::null_mut::<rt::c_void>(),
-                &mut false,
-                &mut CodeEntryCodeType::OTHER,
+                Ptr::to(&mut Ptr::null()),
+                Ptr::to(&mut false),
+                Ptr::to(&mut CodeEntryCodeType::OTHER),
             );
             ROOT_ENTRY_GUARD.end();
         }
-        LeakyObject::<Self>::get(ROOT_ENTRY.p())
+        ROOT_ENTRY.p().get()
     }
 }
 
@@ -1256,170 +1173,152 @@ pub static ROOT_ENTRY: rt::Global<LeakyObject<CodeEntry>> = rt::Global::zeroed()
 pub static ROOT_ENTRY_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl CodeEntry {
-    pub unsafe fn get_hash(this: *const Self) -> usize {
-        let mut hasher = Hasher::new();
-        if (*this).script_id != UnboundScript::NO_SCRIPT_ID {
-            Hasher::add_i32(&raw mut hasher, (*this).script_id);
-            Hasher::add_i32(&raw mut hasher, (*this).position);
+    pub unsafe fn get_hash(&self) -> usize {
+        let hasher = Hasher::new();
+        if self.script_id != UnboundScript::NO_SCRIPT_ID {
+            hasher.add_i32(self.script_id);
+            hasher.add_i32(self.position);
         } else {
-            Hasher::add_2(&raw mut hasher, (*this).name);
-            Hasher::add_2(&raw mut hasher, (*this).resource_name);
-            Hasher::add_i32(&raw mut hasher, (*this).position);
+            hasher.add_2::<Ptr<i8>, _, _>(self.name);
+            hasher.add_2::<Ptr<i8>, _, _>(self.resource_name);
+            hasher.add_i32(self.position);
         }
         hasher.hash()
     }
 
-    pub unsafe fn is_same_function_as(this: *const Self, entry: *const Self) -> bool {
-        if this == entry {
+    pub unsafe fn is_same_function_as(&self, entry: Ptr<Self>) -> bool {
+        if self.p() == entry {
             return true;
         }
-        if (*this).script_id != UnboundScript::NO_SCRIPT_ID {
-            return (*this).script_id == (*entry).script_id && (*this).position == (*entry).position;
+        if self.script_id != UnboundScript::NO_SCRIPT_ID {
+            return self.script_id == entry.script_id && self.position == entry.position;
         }
-        (*this).name == (*entry).name
-            && (*this).resource_name == (*entry).resource_name
-            && (*this).line_and_column.line == (*entry).line_and_column.line
-            && (*this).line_and_column.column == (*entry).line_and_column.column
+        self.name == entry.name
+            && self.resource_name == entry.resource_name
+            && self.line_and_column.line == entry.line_and_column.line
+            && self.line_and_column.column == entry.line_and_column.column
     }
 
-    pub unsafe fn set_builtin_id(this: *mut Self, id: Builtin) {
-        (*this).bit_field = <BitField<CodeTag, 0, 4>>::update::<{ <BitField<CodeTag, 0, 4>>::MASK_CODE_TAG }, 0, 0>(
-            (*this).bit_field,
+    pub unsafe fn set_builtin_id(&self, id: Builtin) {
+        self.m().bit_field = <BitField<CodeTag, 0, 4>>::update::<{ <BitField<CodeTag, 0, 4>>::MASK_CODE_TAG }, 0, 0>(
+            self.bit_field,
             CodeTag::Builtin,
         );
-        (*this).bit_field = <BitField<Builtin, 8, 20>>::update::<{ <BitField<Builtin, 8, 20>>::MASK_BUILTIN }, 0, 0>(
-            (*this).bit_field,
-            id,
-        );
+        self.m().bit_field = <BitField<Builtin, 8, 20>>::update_8(self.bit_field, id);
     }
 
-    pub unsafe fn get_source_position(this: *const Self, pc_offset: i32) -> LineAndColumn {
-        if (*this).line_info.to_bool() {
-            return SourcePositionTable::get_source_line_and_column((*this).line_info.arrow(), pc_offset);
+    pub unsafe fn get_source_position(&self, pc_offset: i32) -> LineAndColumn {
+        if self.line_info.to_bool() {
+            return self.line_info.get_source_line_and_column(pc_offset);
         }
         LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO }
     }
 
     pub unsafe fn set_inline_stacks(
-        this: *mut Self,
-        inline_entries: *mut UnorderedSetCodeEntryEquals,
-        inline_stacks: *mut UnorderedMapProfileStackTrace,
+        &self,
+        inline_entries: Ptr<UnorderedSetCodeEntryEquals>,
+        inline_stacks: Ptr<UnorderedMapProfileStackTrace>,
     ) {
-        UnorderedSetCodeEntryEquals::assign_move(
-            &raw mut (*Self::ensure_rare_data(this)).inline_entries,
-            inline_entries,
-        );
-        UnorderedMapProfileStackTrace::assign_move(&raw mut (*(*this).rare_data.arrow()).inline_stacks, inline_stacks);
+        let inline_entries_2 = inline_entries;
+        self.ensure_rare_data().inline_entries.assign_move(inline_entries_2);
+        self.rare_data.inline_stacks.assign_move(inline_stacks);
     }
 
-    pub unsafe fn get_inline_stack(this: *const Self, pc_offset: i32) -> *const ProfileStackTrace {
-        if !(*this).line_info.to_bool() {
-            return ptr::null();
+    pub unsafe fn get_inline_stack(&self, pc_offset: i32) -> Ptr<ProfileStackTrace> {
+        if !self.line_info.to_bool() {
+            return Ptr::null();
         }
-        let inlining_id = SourcePositionTable::get_inlining_id((*this).line_info.arrow(), pc_offset);
+        let inlining_id = self.line_info.get_inlining_id(pc_offset);
         if inlining_id == SourcePosition::NOT_INLINED {
-            return ptr::null();
+            return Ptr::null();
         }
         // DCHECK(rare_data);
-        let it = UnorderedMapProfileStackTrace::find_mut_3(
-            &raw mut (*(*this).rare_data.arrow()).inline_stacks,
-            &raw const inlining_id,
-        );
-        if !eq(it, UnorderedMapProfileStackTrace::end_mut(&raw mut (*(*this).rare_data.arrow()).inline_stacks)) {
-            &raw mut (*it.arrow()).second
-        } else {
-            ptr::null_mut()
-        }
+        let it = self.rare_data.inline_stacks.find_mut_3(inlining_id.p());
+        if !eq(it, self.rare_data.inline_stacks.end_mut()) { it.second.p() } else { Ptr::null() }
     }
 
     pub unsafe fn set_deopt_info(
-        this: *mut Self,
-        deopt_reason: *const i8,
+        &self,
+        deopt_reason: Ptr<i8>,
         deopt_id: i32,
-        inlined_frames: *mut vector<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>,
+        inlined_frames: Ptr<vector<CpuProfileDeoptFrame, allocator<CpuProfileDeoptFrame>>>,
     ) {
-        let rare_data = Self::ensure_rare_data(this);
-        (*rare_data).deopt_reason = deopt_reason;
-        (*rare_data).deopt_id = deopt_id;
-        vector::assign_move(&raw mut (*rare_data).deopt_inlined_frames, inlined_frames);
+        let rare_data = self.ensure_rare_data();
+        rare_data.m().deopt_reason = deopt_reason;
+        rare_data.m().deopt_id = deopt_id;
+        rare_data.deopt_inlined_frames.assign_move(inlined_frames);
     }
 
-    pub unsafe fn fill_function_info(this: *mut Self, shared: Tagged<SharedFunctionInfo>) {
-        if !is_script_heap_object(SharedFunctionInfo::script(shared.arrow())) {
+    pub unsafe fn fill_function_info(&self, shared: Tagged<SharedFunctionInfo>) {
+        if !is_script_heap_object(shared.script()) {
             return;
         }
-        let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow()));
-        Self::set_script_id(this, Script::id(script.arrow()));
-        Self::set_position(this, SharedFunctionInfo::start_position(shared.arrow()));
-        if SharedFunctionInfo::all_optimization_disabled(shared.arrow()) {
-            Self::set_bailout_reason(
-                this,
-                get_bailout_reason(SharedFunctionInfo::disabled_optimization_reason(shared.arrow())),
-            );
+        let script = cast::<Script, HeapObject, _, Tagged<Script>>(shared.script());
+        self.set_script_id(script.id());
+        self.set_position(shared.start_position());
+        if shared.all_optimization_disabled() {
+            self.set_bailout_reason(get_bailout_reason(shared.disabled_optimization_reason()));
         }
     }
 
-    pub unsafe fn estimated_size(this: *const Self) -> usize {
+    pub unsafe fn estimated_size(&self) -> usize {
         let mut estimated_size: usize = 0;
-        if (*this).rare_data.to_bool() {
-            estimated_size = estimated_size.wrapping_add(size_of::<*mut CodeEntryRareData>());
-            let range = &raw mut (*(*this).rare_data.arrow()).inline_entries;
-            let mut begin = UnorderedSetCodeEntryEquals::begin_mut(range);
-            let end = UnorderedSetCodeEntryEquals::end_mut(range);
+        if self.rare_data.to_bool() {
+            estimated_size = estimated_size.wrapping_add(size_of::<Ptr<CodeEntryRareData>>());
+            let range = self.rare_data.inline_entries.p();
+            let begin = range.begin_mut();
+            let end = range.end_mut();
             while ne_hash_const_iterator(begin, end) {
                 let inline_entry = begin.deref();
-                estimated_size = estimated_size.wrapping_add(Self::estimated_size(*inline_entry));
-                __hash_const_iterator::inc(&raw mut begin);
+                estimated_size = estimated_size.wrapping_add((*inline_entry).estimated_size());
+                begin.inc();
             }
-            estimated_size = estimated_size.wrapping_add(
-                UnorderedSetCodeEntryEquals::size(&raw const (*(*this).rare_data.arrow()).inline_entries)
-                    .wrapping_mul(size_of::<*mut Self>()),
-            );
-            let range_2 = &raw mut (*(*this).rare_data.arrow()).inline_stacks;
-            let mut begin_2 = UnorderedMapProfileStackTrace::begin_mut(range_2);
-            let end_2 = UnorderedMapProfileStackTrace::end_mut(range_2);
+            estimated_size =
+                estimated_size.wrapping_add(self.rare_data.inline_entries.size().wrapping_mul(size_of::<Ptr<Self>>()));
+            let range_2 = self.rare_data.inline_stacks.p();
+            let begin_2 = range_2.begin_mut();
+            let end_2 = range_2.end_mut();
             while !eq(begin_2, end_2) {
-                let inline_stack_pair = begin_2.deref() as *const pair<i32, ProfileStackTrace>;
-                estimated_size = estimated_size.wrapping_add(
-                    ProfileStackTrace::size(&raw const (*inline_stack_pair).second)
-                        .wrapping_mul(size_of::<CodeEntryAndPosition>()),
-                );
-                __hash_map_iterator::inc(&raw mut begin_2);
+                let inline_stack_pair = begin_2.deref();
+                estimated_size = estimated_size
+                    .wrapping_add(inline_stack_pair.second.size().wrapping_mul(size_of::<CodeEntryAndPosition>()));
+                begin_2.inc();
             }
             estimated_size = estimated_size.wrapping_add(
-                UnorderedMapProfileStackTrace::size(&raw const (*(*this).rare_data.arrow()).inline_stacks)
+                self.rare_data
+                    .inline_stacks
+                    .size()
                     .wrapping_mul(size_of::<i32>() + size_of::<pair<i32, ProfileStackTrace>>()),
             );
             estimated_size = estimated_size.wrapping_add(
-                vector::capacity(&raw const (*(*this).rare_data.arrow()).deopt_inlined_frames)
-                    .wrapping_mul(size_of::<CpuProfileDeoptFrame>()),
+                self.rare_data.deopt_inlined_frames.capacity().wrapping_mul(size_of::<CpuProfileDeoptFrame>()),
             );
         }
-        if (*this).line_info.to_bool() {
-            estimated_size = estimated_size.wrapping_add(SourcePositionTable::size((*this).line_info.arrow()));
+        if self.line_info.to_bool() {
+            estimated_size = estimated_size.wrapping_add(self.line_info.size());
         }
         size_of::<Self>().wrapping_add(estimated_size)
     }
 
-    pub unsafe fn get_deopt_info(ret: *mut CpuProfileDeoptInfo, this: *mut Self) {
-        rt::dcheck!(Self::has_deopt_info(this));
-        *ret = CpuProfileDeoptInfo::new();
+    pub unsafe fn get_deopt_info(&self, ret: Ptr<CpuProfileDeoptInfo>) {
+        rt::dcheck!(self.has_deopt_info());
+        *ret.m() = CpuProfileDeoptInfo::new();
         let _info = rt::guard(ret);
-        (*ret).deopt_reason = (*(*this).rare_data.arrow()).deopt_reason;
+        ret.m().deopt_reason = self.rare_data.deopt_reason;
         // DCHECK_NE(NO_DEOPTIMIZATION_ID, rare_data->deopt_id);
-        if vector::empty(&raw const (*(*this).rare_data.arrow()).deopt_inlined_frames) {
-            vector::push_back(
-                &raw mut (*ret).stack,
-                CpuProfileDeoptFrame { script_id: (*this).script_id, position: Self::position(this).max(0) as usize },
-            );
+        if self.rare_data.deopt_inlined_frames.empty() {
+            ret.stack.push_back_move(CpuProfileDeoptFrame {
+                script_id: self.script_id,
+                position: self.position().max(0) as usize,
+            });
         } else {
-            vector::assign_value(&raw mut (*ret).stack, &raw const (*(*this).rare_data.arrow()).deopt_inlined_frames);
+            ret.stack.assign_value(self.rare_data.deopt_inlined_frames.p());
         }
         core::mem::forget(_info);
     }
 
-    pub unsafe fn ensure_rare_data(this: *mut Self) -> *mut CodeEntryRareData {
-        if !(*this).rare_data.to_bool() {
+    pub unsafe fn ensure_rare_data(&self) -> Ptr<CodeEntryRareData> {
+        if !self.rare_data.to_bool() {
             // On platforms with store-store reordering, we need to ensure that the
             // field initializations in RareData complete before the pointer (in the
             // std::unique_ptr) becomes visible. Using an std::atomic for rare_data
@@ -1427,119 +1326,102 @@ impl CodeEntry {
             // no store-store reordering (like x64).
             // See http://crbug.com/513435594 for additional details.
             let rare_data = rt::new_at(
-                rt::operator_new(size_of::<CodeEntryRareData>()) as *mut CodeEntryRareData,
+                rt::operator_new(size_of::<CodeEntryRareData>()).cast::<CodeEntryRareData>(),
                 CodeEntryRareData::new(),
             );
             atomic_thread_fence(MEMORY_ORDER_RELEASE);
-            unique_ptr::<CodeEntryRareData, default_delete<CodeEntryRareData>>::reset::<()>(
-                &raw mut (*this).rare_data,
-                rare_data,
-            );
+            self.rare_data.reset::<(), (), (), ()>(rare_data);
         }
-        (*this).rare_data.get()
+        self.rare_data.get()
     }
 
     /// Releases strings owned by this CodeEntry, which may be allocated in the
     /// provided StringsStorage instance. This instance is not stored directly
     /// with the CodeEntry in order to reduce memory footprint.
     /// Called before every destruction.
-    pub unsafe fn release_strings(this: *mut Self, strings: *mut StringsStorage) {
-        rt::dcheck!(
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(&raw const (*this).ref_count.base.base)
-                == 0
-        );
-        if !(*this).name.is_null() {
-            StringsStorage::release(strings, (*this).name);
-            (*this).name = ptr::null();
+    pub unsafe fn release_strings(&self, strings: Ptr<StringsStorage>) {
+        // DCHECK_EQ(ref_count, 0UL);
+        if !self.name.is_null() {
+            strings.release(self.name);
+            self.m().name = Ptr::null();
         }
-        if !(*this).resource_name.is_null() {
-            StringsStorage::release(strings, (*this).resource_name);
-            (*this).resource_name = ptr::null();
+        if !self.resource_name.is_null() {
+            strings.release(self.resource_name);
+            self.m().resource_name = Ptr::null();
         }
     }
 
-    pub unsafe fn print(this: *const Self) {
-        OS::print(c"CodeEntry: at %p\n".as_ptr(), rt::va!(this));
-        OS::print(c" - name: %s\n".as_ptr(), rt::va!((*this).name));
-        OS::print(c" - resource_name: %s\n".as_ptr(), rt::va!((*this).resource_name));
-        OS::print(c" - line_number: %d\n".as_ptr(), rt::va!((*this).line_and_column.line));
-        OS::print(c" - column_number: %d\n".as_ptr(), rt::va!((*this).line_and_column.column));
-        OS::print(c" - script_id: %d\n".as_ptr(), rt::va!((*this).script_id));
-        OS::print(c" - position: %d\n".as_ptr(), rt::va!((*this).position));
-        if (*this).line_info.to_bool() {
-            SourcePositionTable::print((*this).line_info.arrow());
+    pub unsafe fn print(&self) {
+        OS::print(c"CodeEntry: at %p\n".p(), rt::va!(self.p()));
+        OS::print(c" - name: %s\n".p(), rt::va!(self.name));
+        OS::print(c" - resource_name: %s\n".p(), rt::va!(self.resource_name));
+        OS::print(c" - line_number: %d\n".p(), rt::va!(self.line_and_column.line));
+        OS::print(c" - column_number: %d\n".p(), rt::va!(self.line_and_column.column));
+        OS::print(c" - script_id: %d\n".p(), rt::va!(self.script_id));
+        OS::print(c" - position: %d\n".p(), rt::va!(self.position));
+        if self.line_info.to_bool() {
+            self.line_info.print();
         }
-        if (*this).rare_data.to_bool() {
-            OS::print(c" - deopt_reason: %s\n".as_ptr(), rt::va!((*(*this).rare_data.arrow()).deopt_reason));
-            OS::print(c" - bailout_reason: %s\n".as_ptr(), rt::va!((*(*this).rare_data.arrow()).bailout_reason));
-            OS::print(c" - deopt_id: %d\n".as_ptr(), rt::va!((*(*this).rare_data.arrow()).deopt_id));
-            if !UnorderedMapProfileStackTrace::empty(&raw const (*(*this).rare_data.arrow()).inline_stacks) {
-                OS::print(c" - inline stacks:\n".as_ptr(), rt::va!());
-                let mut it =
-                    UnorderedMapProfileStackTrace::begin_mut(&raw mut (*(*this).rare_data.arrow()).inline_stacks);
-                while !eq(
-                    it,
-                    UnorderedMapProfileStackTrace::end_mut(&raw mut (*(*this).rare_data.arrow()).inline_stacks),
-                ) {
-                    OS::print(c"    inlining_id: [%d]\n".as_ptr(), rt::va!((*it.arrow()).first));
-                    let range = &raw mut (*it.arrow()).second;
-                    for e in rt::each(ProfileStackTrace::begin_mut(range).__i, ProfileStackTrace::end_mut(range).__i) {
+        if self.rare_data.to_bool() {
+            OS::print(c" - deopt_reason: %s\n".p(), rt::va!(self.rare_data.deopt_reason));
+            OS::print(c" - bailout_reason: %s\n".p(), rt::va!(self.rare_data.bailout_reason));
+            OS::print(c" - deopt_id: %d\n".p(), rt::va!(self.rare_data.deopt_id));
+            if !self.rare_data.inline_stacks.empty() {
+                OS::print(c" - inline stacks:\n".p(), rt::va!());
+                let it = self.rare_data.inline_stacks.begin_mut();
+                while !eq(it, self.rare_data.inline_stacks.end_mut()) {
+                    OS::print(c"    inlining_id: [%d]\n".p(), rt::va!(it.first));
+                    let range = it.second.p();
+                    for e in rt::each(range.begin_mut().__i, range.end_mut().__i) {
                         OS::print(
-                            c"     %s --> %d:%d\n".as_ptr(),
-                            rt::va!(
-                                Self::name((*e).code_entry),
-                                (*e).line_and_column.line,
-                                (*e).line_and_column.column
-                            ),
+                            c"     %s --> %d:%d\n".p(),
+                            rt::va!(e.code_entry.name(), e.line_and_column.line, e.line_and_column.column),
                         );
                     }
-                    __hash_map_iterator::post_inc(&raw mut it, 0);
+                    it.post_inc(0);
                 }
             } else {
-                OS::print(c" - inline stacks: (empty)\n".as_ptr(), rt::va!());
+                OS::print(c" - inline stacks: (empty)\n".p(), rt::va!());
             }
-            if !vector::empty(&raw const (*(*this).rare_data.arrow()).deopt_inlined_frames) {
-                OS::print(c" - deopt inlined frames:\n".as_ptr(), rt::va!());
-                let range = &raw mut (*(*this).rare_data.arrow()).deopt_inlined_frames;
-                for frame in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                    OS::print(
-                        c"script_id: %d position: %zu\n".as_ptr(),
-                        rt::va!((*frame).script_id, (*frame).position),
-                    );
+            if !self.rare_data.deopt_inlined_frames.empty() {
+                OS::print(c" - deopt inlined frames:\n".p(), rt::va!());
+                let range = self.rare_data.deopt_inlined_frames.p();
+                for frame in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+                    OS::print(c"script_id: %d position: %zu\n".p(), rt::va!(frame.script_id, frame.position));
                 }
             } else {
-                OS::print(c" - deopt inlined frames: (empty)\n".as_ptr(), rt::va!());
+                OS::print(c" - deopt inlined frames: (empty)\n".p(), rt::va!());
             }
         }
-        OS::print(c"\n".as_ptr(), rt::va!());
+        OS::print(c"\n".p(), rt::va!());
     }
 }
 
 impl ProfileNode {
-    pub unsafe fn destroy(this: *mut Self) {
-        if !ProfileTree::code_entries((*this).tree).is_null() {
-            CodeEntryStorage::dec_ref(ProfileTree::code_entries((*this).tree), (*this).entry);
+    pub unsafe fn destroy(&self) {
+        if !self.tree.code_entries().is_null() {
+            self.tree.code_entries().dec_ref(self.entry);
         }
-        vector::destroy_2(&raw mut (*this).deopt_infos);
-        UnorderedMapI32I32Pair::destroy(&raw mut (*this).line_and_column_ticks);
-        vector::destroy(&raw mut (*this).children_list);
-        unordered_map::destroy(&raw mut (*this).children);
+        self.deopt_infos.destroy_2();
+        self.line_and_column_ticks.destroy_2();
+        self.children_list.destroy();
+        self.children.destroy_2();
     }
 
-    pub unsafe fn source_type(this: *const Self) -> CpuProfileNodeSourceType {
+    pub unsafe fn source_type(&self) -> CpuProfileNodeSourceType {
         // Handle metadata and VM state code entry types.
-        if (*this).entry == CodeEntry::program_entry()
-            || (*this).entry == CodeEntry::idle_entry()
-            || (*this).entry == CodeEntry::gc_entry()
-            || (*this).entry == CodeEntry::root_entry()
+        if self.entry == CodeEntry::program_entry()
+            || self.entry == CodeEntry::idle_entry()
+            || self.entry == CodeEntry::gc_entry()
+            || self.entry == CodeEntry::root_entry()
         {
             return CpuProfileNodeSourceType::Internal;
         }
-        if (*this).entry == CodeEntry::unresolved_entry() {
+        if self.entry == CodeEntry::unresolved_entry() {
             return CpuProfileNodeSourceType::Unresolved;
         }
         // Otherwise, resolve based on logger tag.
-        match CodeEntry::code_tag((*this).entry) {
+        match self.entry.code_tag() {
             CodeTag::Eval | CodeTag::Script | CodeTag::Function => CpuProfileNodeSourceType::Script,
             CodeTag::Builtin
             | CodeTag::Handler
@@ -1551,68 +1433,53 @@ impl ProfileNode {
         }
     }
 
-    pub unsafe fn collect_deopt_info(this: *mut Self, entry: *mut CodeEntry) {
+    pub unsafe fn collect_deopt_info(&self, entry: Ptr<CodeEntry>) {
         {
-            rt::temp!(t, CpuProfileDeoptInfo);
-            CodeEntry::get_deopt_info(t.p(), entry);
-            vector::push_back_move_5(&raw mut (*this).deopt_infos, t.live());
+            rt::object!(CpuProfileDeoptInfo, t = entry.get_deopt_info());
+            self.deopt_infos.push_back_move_2(t);
         }
-        CodeEntry::clear_deopt_info(entry);
+        entry.clear_deopt_info();
     }
 
-    pub unsafe fn find_child(this: *mut Self, entry: *mut CodeEntry, line_and_column: LineAndColumn) -> *mut Self {
+    pub unsafe fn find_child(&self, entry: Ptr<CodeEntry>, line_and_column: LineAndColumn) -> Ptr<Self> {
         let map_entry =
-            unordered_map::<CodeEntryAndPosition, *mut Self, ProfileNodeHasher, ProfileNodeEquals>::find_mut_3(
-                &raw mut (*this).children,
-                &CodeEntryAndPosition { code_entry: entry, line_and_column },
-            );
-        if !eq(map_entry, unordered_map::end_mut(&raw mut (*this).children)) {
-            (*map_entry.arrow()).second
-        } else {
-            ptr::null_mut()
-        }
+            self.children.find_mut_3(Ptr::to(&mut CodeEntryAndPosition { code_entry: entry, line_and_column }));
+        if !eq(map_entry, self.children.end_mut()) { map_entry.second } else { Ptr::null() }
     }
 
-    pub unsafe fn find_or_add_child(
-        this: *mut Self,
-        entry: *mut CodeEntry,
-        line_and_column: LineAndColumn,
-    ) -> *mut Self {
+    pub unsafe fn find_or_add_child(&self, entry: Ptr<CodeEntry>, line_and_column: LineAndColumn) -> Ptr<Self> {
         let map_entry =
-            unordered_map::<CodeEntryAndPosition, *mut Self, ProfileNodeHasher, ProfileNodeEquals>::find_mut_3(
-                &raw mut (*this).children,
-                &CodeEntryAndPosition { code_entry: entry, line_and_column },
-            );
-        if eq(map_entry, unordered_map::end_mut(&raw mut (*this).children)) {
-            let node = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(node, (*this).tree, entry, this, line_and_column);
-            *unordered_map::<CodeEntryAndPosition, *mut Self, ProfileNodeHasher, ProfileNodeEquals>::index_move(
-                &raw mut (*this).children,
-                &mut CodeEntryAndPosition { code_entry: entry, line_and_column },
-            ) = node;
-            vector::push_back_copy(&raw mut (*this).children_list, node);
+            self.children.find_mut_3(Ptr::to(&mut CodeEntryAndPosition { code_entry: entry, line_and_column }));
+        if eq(map_entry, self.children.end_mut()) {
+            let node = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            node.construct(self.tree, entry, self.p(), line_and_column);
+            *self.children.index(Ptr::to(&mut CodeEntryAndPosition { code_entry: entry, line_and_column })).m() = node;
+            self.children_list.push_back_copy(node);
             node
         } else {
-            (*map_entry.arrow()).second
+            map_entry.second
         }
     }
 
-    pub unsafe fn increment_line_and_column_ticks(this: *mut Self, line_and_column: LineAndColumn) {
+    pub unsafe fn increment_line_and_column_ticks(&self, line_and_column: LineAndColumn) {
         if line_and_column.line == CpuProfileNode::NO_LINE_NUMBER_INFO {
             return;
         }
         // Increment a hit counter of a certain source line.
         // Adds a new source line if not found.
-        let mut t = pair::with_u1(line_and_column.line, line_and_column.column);
-        let p = UnorderedMapI32I32Pair::index_i32_pair(&raw mut (*this).line_and_column_ticks, &raw mut t);
-        *p = (*p).wrapping_add(1);
+        let mut t = rt::room!(pair<i32, i32>);
+        let p = self.line_and_column_ticks.index_i32_pair({
+            t = pair::with_u1(line_and_column.line, line_and_column.column);
+            t.p()
+        });
+        *p.m() = (*p).wrapping_add(1);
     }
 
-    pub unsafe fn get_line_ticks(this: *const Self, entries: *mut LineTick, length: u32) -> bool {
+    pub unsafe fn get_line_ticks(&self, entries: Ptr<LineTick>, length: u32) -> bool {
         if entries.is_null() || length == 0 {
             return false;
         }
-        let line_count = UnorderedMapI32I32Pair::size(&raw const (*this).line_and_column_ticks) as u32;
+        let line_count = self.line_and_column_ticks.size() as u32;
         if line_count == 0 {
             return true;
         }
@@ -1620,85 +1487,83 @@ impl ProfileNode {
             return false;
         }
         let mut entry = entries;
-        let mut p = UnorderedMapI32I32Pair::begin(&raw const (*this).line_and_column_ticks);
-        while !eq_hash_const_iterator(p, UnorderedMapI32I32Pair::end(&raw const (*this).line_and_column_ticks)) {
-            (*entry).line = (*p.arrow()).first.first;
-            (*entry).column = (*p.arrow()).first.second;
-            (*entry).hit_count = (*p.arrow()).second as u32;
-            __hash_map_const_iterator::<__hash_const_iterator<*mut HashNodeI32I32Pair>>::post_inc(&raw mut p, 0);
+        let p = self.line_and_column_ticks.begin();
+        while !eq_hash_const_iterator(p, self.line_and_column_ticks.end()) {
+            entry.m().line = p.first.first;
+            entry.m().column = p.first.second;
+            entry.m().hit_count = p.second as u32;
+            p.post_inc(0);
             entry = entry.add(1);
         }
         true
     }
 
-    pub unsafe fn print(this: *const Self, indent: i32) {
-        let line_and_column = Self::line_and_column(this);
+    pub unsafe fn print(&self, indent: i32) {
+        let line_and_column = self.line_and_column();
         OS::print(
-            c"%5u %*s %s:%d:%d %d %d #%d".as_ptr(),
+            c"%5u %*s %s:%d:%d %d %d #%d".p(),
             rt::va!(
-                (*this).self_ticks,
+                self.self_ticks,
                 indent,
-                rt::EMPTY.as_ptr(),
-                CodeEntry::name((*this).entry),
+                Ptr::new(rt::EMPTY.as_ptr()),
+                self.entry.name(),
                 line_and_column.line,
                 line_and_column.column,
-                Self::source_type(this) as i32,
-                CodeEntry::script_id((*this).entry),
-                Self::id(this)
+                self.source_type() as i32,
+                self.entry.script_id(),
+                self.id()
             ),
         );
-        if *CodeEntry::resource_name((*this).entry).add(0) != 0 {
+        if *self.entry.resource_name().add(0) != 0 {
             OS::print(
-                c" %s:%d:%d".as_ptr(),
+                c" %s:%d:%d".p(),
                 rt::va!(
-                    CodeEntry::resource_name((*this).entry),
-                    CodeEntry::line_and_column((*this).entry).line,
-                    CodeEntry::line_and_column((*this).entry).column
+                    self.entry.resource_name(),
+                    self.entry.line_and_column().line,
+                    self.entry.line_and_column().column
                 ),
             );
         }
-        OS::print(c"\n".as_ptr(), rt::va!());
-        for info in
-            rt::each(vector::begin(&raw const (*this).deopt_infos).__i, vector::end(&raw const (*this).deopt_infos).__i)
-        {
+        OS::print(c"\n".p(), rt::va!());
+        for info in rt::each(self.deopt_infos.begin().__i, self.deopt_infos.end().__i) {
             OS::print(
-                c"%*s;;; deopted at script_id: %d position: %zu with reason '%s'.\n".as_ptr(),
+                c"%*s;;; deopted at script_id: %d position: %zu with reason '%s'.\n".p(),
                 rt::va!(
                     indent.wrapping_add(10),
-                    rt::EMPTY.as_ptr(),
-                    (*vector::index(&raw const (*info).stack, 0)).script_id,
-                    (*vector::index(&raw const (*info).stack, 0)).position,
-                    (*info).deopt_reason
+                    Ptr::new(rt::EMPTY.as_ptr()),
+                    info.stack.index(0).script_id,
+                    info.stack.index(0).position,
+                    info.deopt_reason
                 ),
             );
             let mut index: usize = 1;
-            while index < vector::size(&raw const (*info).stack) {
+            while index < info.stack.size() {
                 OS::print(
-                    c"%*s;;;     Inline point: script_id %d position: %zu.\n".as_ptr(),
+                    c"%*s;;;     Inline point: script_id %d position: %zu.\n".p(),
                     rt::va!(
                         indent.wrapping_add(10),
-                        rt::EMPTY.as_ptr(),
-                        (*vector::index(&raw const (*info).stack, index)).script_id,
-                        (*vector::index(&raw const (*info).stack, index)).position
+                        Ptr::new(rt::EMPTY.as_ptr()),
+                        info.stack.index(index).script_id,
+                        info.stack.index(index).position
                     ),
                 );
                 index += 1;
             }
         }
-        let bailout_reason = CodeEntry::bailout_reason((*this).entry);
+        let bailout_reason = self.entry.bailout_reason();
         if bailout_reason != get_bailout_reason(BailoutReason::NoReason) && bailout_reason != *EMPTY_BAILOUT_REASON.p()
         {
             OS::print(
-                c"%*s bailed out due to '%s'\n".as_ptr(),
-                rt::va!(indent.wrapping_add(10), rt::EMPTY.as_ptr(), bailout_reason),
+                c"%*s bailed out due to '%s'\n".p(),
+                rt::va!(indent.wrapping_add(10), Ptr::new(rt::EMPTY.as_ptr()), bailout_reason),
             );
         }
-        let mut begin = unordered_map::begin(&raw const (*this).children);
-        let end = unordered_map::end(&raw const (*this).children);
+        let begin = self.children.begin();
+        let end = self.children.end();
         while !eq_hash_const_iterator(begin, end) {
             let child = *begin.deref();
-            Self::print(child.second, indent.wrapping_add(2));
-            __hash_map_const_iterator::inc(&raw mut begin);
+            child.second.print(indent.wrapping_add(2));
+            begin.inc();
         }
     }
 }
@@ -1711,62 +1576,59 @@ pub struct DeleteNodesCallback {
 
 impl DeleteNodesCallback {
     #[inline]
-    pub unsafe fn before_traversing_child(this: *mut Self, p1: *mut ProfileNode, p2: *mut ProfileNode) {}
+    pub unsafe fn before_traversing_child(&self, p1: Ptr<ProfileNode>, p2: Ptr<ProfileNode>) {}
 
     #[inline]
-    pub unsafe fn after_all_children_traversed(this: *mut Self, node: *mut ProfileNode) {
+    pub unsafe fn after_all_children_traversed(&self, node: Ptr<ProfileNode>) {
         if !node.is_null() {
-            ProfileNode::destroy(node);
-            rt::operator_delete(node as *mut rt::c_void);
+            node.destroy();
+            rt::operator_delete(node.cast::<rt::c_void>());
         }
     }
 }
 
 impl ProfileTree {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, storage: *mut CodeEntryStorage) {
-        (*this).pending_nodes = vector::new();
-        (*this).next_node_id = 1;
-        (*this).isolate = isolate;
-        (*this).code_entries = storage;
-        let p = rt::operator_new(size_of::<ProfileNode>()) as *mut ProfileNode;
-        ProfileNode::construct(
-            p,
-            this,
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, storage: Ptr<CodeEntryStorage>) {
+        self.m().pending_nodes = vector::<Ptr<ProfileNode>, allocator<Ptr<ProfileNode>>>::new();
+        self.m().next_node_id = 1;
+        self.m().isolate = isolate;
+        self.m().code_entries = storage;
+        let p = rt::operator_new(size_of::<ProfileNode>()).cast::<ProfileNode>();
+        p.construct(
+            self.p(),
             CodeEntry::root_entry(),
-            ptr::null_mut(),
+            Ptr::null(),
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO },
         );
-        (*this).root = p;
+        self.m().root = p;
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         {
-            let mut cb = rt::room!(DeleteNodesCallback);
-            Self::traverse_depth_first(this, &raw mut cb);
+            rt::local!(DeleteNodesCallback, mut cb = self.traverse_depth_first());
         }
-        vector::destroy(&raw mut (*this).pending_nodes);
+        self.pending_nodes.destroy();
     }
 
     pub unsafe fn add_path_from_end(
-        this: *mut Self,
-        path: *const vector<*mut CodeEntry, allocator<*mut CodeEntry>>,
+        &self,
+        path: Ptr<vector<Ptr<CodeEntry>, allocator<Ptr<CodeEntry>>>>,
         pos: LineAndColumn,
         update_stats: bool,
-    ) -> *mut ProfileNode {
-        let mut node = (*this).root;
-        let mut last_entry: *mut CodeEntry = ptr::null_mut();
-        let range = reversed::<_, __wrap_iter<*const *mut CodeEntry>, _>(path);
-        let mut begin = range.begin();
-        let end = range.end();
-        while ne_wrap_iter(begin, end) {
+    ) -> Ptr<ProfileNode> {
+        let mut node = self.root;
+        let mut last_entry: Ptr<CodeEntry> = Ptr::null();
+        let range = reversed_vector(path);
+        let begin = range.begin_2();
+        let end = range.end_2();
+        while ne_ptr___wrap_iter(begin, end) {
             'next: {
-                let entry = *begin.deref_2::<*const *mut CodeEntry, 0>();
+                let entry = *begin.deref();
                 if entry.is_null() {
                     break 'next;
                 }
                 last_entry = entry;
-                node = ProfileNode::find_or_add_child(
-                    node,
+                node = node.find_or_add_child(
                     entry,
                     LineAndColumn {
                         line: CpuProfileNode::NO_LINE_NUMBER_INFO,
@@ -1774,44 +1636,44 @@ impl ProfileTree {
                     },
                 );
             }
-            reverse_iterator::inc(&raw mut begin);
+            begin.inc();
         }
-        if !last_entry.is_null() && CodeEntry::has_deopt_info(last_entry) {
-            ProfileNode::collect_deopt_info(node, last_entry);
+        if !last_entry.is_null() && last_entry.has_deopt_info() {
+            node.collect_deopt_info(last_entry);
         }
         if update_stats {
-            ProfileNode::increment_self_ticks(node);
+            node.increment_self_ticks();
             if pos.line != CpuProfileNode::NO_LINE_NUMBER_INFO {
-                ProfileNode::increment_line_and_column_ticks(node, pos);
+                node.increment_line_and_column_ticks(pos);
             }
         }
         node
     }
 
     pub unsafe fn add_path_from_end_profile_stack_trace(
-        this: *mut Self,
-        path: *const ProfileStackTrace,
+        &self,
+        path: Ptr<ProfileStackTrace>,
         pos: LineAndColumn,
         update_stats: bool,
         mode: CpuProfilingMode,
-    ) -> *mut ProfileNode {
-        let mut node = (*this).root;
-        let mut last_entry: *mut CodeEntry = ptr::null_mut();
+    ) -> Ptr<ProfileNode> {
+        let mut node = self.root;
+        let mut last_entry: Ptr<CodeEntry> = Ptr::null();
         let mut parent_pos =
             LineAndColumn { line: CpuProfileNode::NO_LINE_NUMBER_INFO, column: CpuProfileNode::NO_COLUMN_NUMBER_INFO };
-        let range = reversed::<_, __wrap_iter<*const CodeEntryAndPosition>, _>(path);
-        let mut begin = range.begin();
-        let end = range.end();
-        while ne_wrap_iter(begin, end) {
+        let range = reversed_vector(path);
+        let begin = range.begin_2();
+        let end = range.end_2();
+        while ne_ptr___wrap_iter(begin, end) {
             'next: {
-                let parts = begin.deref_2::<*const CodeEntryAndPosition, 0>();
-                if (*parts).code_entry.is_null() {
+                let parts = begin.deref();
+                if parts.code_entry.is_null() {
                     break 'next;
                 }
-                last_entry = (*parts).code_entry;
-                node = ProfileNode::find_or_add_child(node, (*parts).code_entry, parent_pos);
+                last_entry = parts.code_entry;
+                node = node.find_or_add_child(parts.code_entry, parent_pos);
                 parent_pos = if matches!(mode, CpuProfilingMode::CallerLineNumbers) {
-                    (*parts).line_and_column
+                    parts.line_and_column
                 } else {
                     LineAndColumn {
                         line: CpuProfileNode::NO_LINE_NUMBER_INFO,
@@ -1819,15 +1681,15 @@ impl ProfileTree {
                     }
                 };
             }
-            reverse_iterator::inc(&raw mut begin);
+            begin.inc();
         }
-        if !last_entry.is_null() && CodeEntry::has_deopt_info(last_entry) {
-            ProfileNode::collect_deopt_info(node, last_entry);
+        if !last_entry.is_null() && last_entry.has_deopt_info() {
+            node.collect_deopt_info(last_entry);
         }
         if update_stats {
-            ProfileNode::increment_self_ticks(node);
+            node.increment_self_ticks();
             if pos.line != CpuProfileNode::NO_LINE_NUMBER_INFO {
-                ProfileNode::increment_line_and_column_ticks(node, pos);
+                node.increment_line_and_column_ticks(pos);
             }
         }
         node
@@ -1837,52 +1699,44 @@ impl ProfileTree {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Position {
-    pub node: *mut ProfileNode,
+    pub node: Ptr<ProfileNode>,
     pub child_idx: i32,
 }
 
 impl Position {
     #[inline]
-    pub unsafe fn new(node: *mut ProfileNode) -> Self { Self { node, child_idx: 0 } }
+    pub unsafe fn new(node: Ptr<ProfileNode>) -> Self { Self { node, child_idx: 0 } }
 
     #[inline(always)]
-    pub unsafe fn current_child(this: *mut Self) -> *mut ProfileNode {
-        *vector::at(ProfileNode::children((*this).node), (*this).child_idx as usize)
-    }
+    pub unsafe fn current_child(&self) -> Ptr<ProfileNode> { *self.node.children().at(self.child_idx as usize) }
 
     #[inline(always)]
-    pub unsafe fn has_current_child(this: *mut Self) -> bool {
-        (*this).child_idx < vector::size(ProfileNode::children((*this).node)) as i32
-    }
+    pub unsafe fn has_current_child(&self) -> bool { self.child_idx < self.node.children().size() as i32 }
 
     #[inline(always)]
-    pub unsafe fn next_child(this: *mut Self) { (*this).child_idx = (*this).child_idx.wrapping_add(1); }
+    pub unsafe fn next_child(&self) { self.m().child_idx = self.child_idx.wrapping_add(1); }
 }
 
-rt::forward!(Position as NewWithZone<*mut ProfileNode, (), false, (), (), false>: new(node: *mut ProfileNode) -> Self = Self::new);
+rt::forward!(Position as NewWithZone<Ptr<ProfileNode>, false, (), (), (), false>: new(node: Ptr<ProfileNode>) -> Self = Self::new);
 
 impl ProfileTree {
     /// Non-recursive implementation of a depth-first post-order tree traversal.
-    pub unsafe fn traverse_depth_first(this: *mut Self, callback: *mut DeleteNodesCallback) {
+    pub unsafe fn traverse_depth_first(&self, callback: Ptr<DeleteNodesCallback>) {
         rt::scoped!(vector<Position, allocator<Position>>, stack = vector::<Position, allocator<Position>>::new());
-        vector::emplace_back_with_arg(&raw mut stack, (*this).root);
-        while !vector::empty(&raw const stack) {
-            let current = vector::back_mut(&raw mut stack);
-            if Position::has_current_child(current) {
-                DeleteNodesCallback::before_traversing_child(
-                    callback,
-                    (*current).node,
-                    Position::current_child(current),
-                );
-                vector::emplace_back_with_arg(&raw mut stack, Position::current_child(current));
+        stack.emplace_back_with_arg::<Ptr<Ptr<ProfileNode>>, _>(self.root);
+        while !stack.empty() {
+            let current = stack.back_mut();
+            if current.has_current_child() {
+                callback.before_traversing_child(current.node, current.current_child());
+                stack.emplace_back_with_arg::<Ptr<ProfileNode>, _>(current.current_child());
             } else {
-                DeleteNodesCallback::after_all_children_traversed(callback, (*current).node);
-                if vector::size(&raw const stack) > 1 {
-                    let parent = vector::index_mut(&raw mut stack, vector::size(&raw const stack).wrapping_sub(2));
-                    Position::next_child(parent);
+                callback.after_all_children_traversed(current.node);
+                if stack.size() > 1 {
+                    let parent = stack.index_mut(stack.size().wrapping_sub(2));
+                    parent.next_child();
                 }
                 // Remove child from the stack.
-                vector::pop_back(&raw mut stack);
+                stack.pop_back();
             }
         }
     }
@@ -1890,106 +1744,92 @@ impl ProfileTree {
 
 impl ContextFilter {
     /// Invoked when a native context has changed address.
-    pub unsafe fn on_move_event(this: *mut Self, from_address: usize, to_address: usize) {
-        if (*this).native_context_address() != from_address {
+    pub unsafe fn on_move_event(&self, from_address: usize, to_address: usize) {
+        if self.native_context_address() != from_address {
             return;
         }
-        Self::set_native_context_address(this, to_address);
+        self.set_native_context_address(to_address);
     }
 }
 
 #[inline]
-pub unsafe fn to_string(source: CpuProfileSource) -> *const i8 {
+pub unsafe fn to_string(source: CpuProfileSource) -> Ptr<i8> {
     match source {
-        CpuProfileSource::Unspecified => c"Unspecified".as_ptr(),
-        CpuProfileSource::Inspector => c"Inspector".as_ptr(),
-        CpuProfileSource::SelfProfiling => c"SelfProfiling".as_ptr(),
-        CpuProfileSource::Internal => c"Internal".as_ptr(),
+        CpuProfileSource::Unspecified => c"Unspecified".p(),
+        CpuProfileSource::Inspector => c"Inspector".p(),
+        CpuProfileSource::SelfProfiling => c"SelfProfiling".p(),
+        CpuProfileSource::Internal => c"Internal".p(),
     }
 }
 
-pub static LAST_ID: rt::Global<atomic<u32, AtomicBaseTrue<u32>>> = rt::Global::zeroed();
+pub static LAST_ID: rt::Global<atomic<u32, __atomic_base<u32>>> = rt::Global::zeroed();
 
 #[cfg(not(feature = "libv8.so"))]
 impl CpuProfile {
     pub unsafe fn construct(
-        this: *mut Self,
-        profiler: *mut CpuProfiler,
+        &self,
+        profiler: Ptr<CpuProfiler>,
         id: u32,
-        title: *const i8,
-        options: *mut CpuProfilingOptions,
+        title: Ptr<i8>,
+        options: Ptr<CpuProfilingOptions>,
         mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) {
-        let _delegate = rt::guard(&raw mut delegate);
-        (*this).title = title;
-        CpuProfilingOptions::construct_move(&raw mut (*this).options, options);
-        (*this).delegate = unique_ptr::new_move(&raw mut delegate);
-        (*this).context_filter = ContextFilter::new(NULL_ADDRESS);
-        (*this).start_time = TimeTicks::now();
-        (*this).end_time = TimeTicks::new();
-        (*this).samples = deque::new();
-        ProfileTree::construct(
-            &raw mut (*this).top_down,
-            CpuProfiler::isolate(profiler),
-            CpuProfiler::code_entries(profiler),
-        );
-        (*this).profiler = profiler;
-        (*this).streaming_next_sample = 0;
-        (*this).id = id;
-        (*this).next_sample_delta = TimeDelta::new();
+        let _delegate = rt::guard(delegate.p());
+        self.m().title = title;
+        self.options.construct_move(options);
+        self.m().delegate = unique_ptr::new_move(delegate.p());
+        self.m().context_filter = ContextFilter::new(NULL_ADDRESS);
+        self.m().start_time = TimeTicks::now();
+        self.m().end_time = TimeTicks::new();
+        self.m().samples = deque::<CpuProfileSampleInfo>::new();
+        self.top_down.construct(profiler.isolate(), profiler.code_entries());
+        self.m().profiler = profiler;
+        self.m().streaming_next_sample = 0;
+        self.m().id = id;
+        self.m().next_sample_delta = TimeDelta::new();
         // The startTime timestamp is not converted to Perfetto's clock domain and
         // will get out of sync with other timestamps Perfetto knows about, including
         // the automatic trace event "ts" timestamp. startTime is included for
         // backward compatibility with the tracing protocol but the value of "ts"
         // should be used instead (it is recorded nearly immediately after).
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_double(
-            value.arrow(),
-            c"startTime".as_ptr(),
-            TimeDelta::in_microseconds(&(*this).start_time.base.since_origin()) as f64,
-        );
-        TracedValue::set_string_str(
-            value.arrow(),
-            c"source".as_ptr(),
-            to_string(CpuProfilingOptions::profile_source(&raw const (*this).options)),
-        );
+        value.set_double(c"startTime".p(), self.start_time.since_origin().in_microseconds() as f64);
+        value.set_string_str(c"source".p(), to_string(self.options.profile_source()));
         let mut trace_event_unique_category_group_enabled =
-            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC625.p()) as usize as *const u8;
+            Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC625.p().raw()) as usize as *mut u8);
         if trace_event_unique_category_group_enabled.is_null() {
-            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
-                TraceEventHelper::get_tracing_controller(),
-                c"disabled-by-default-v8.cpu_profiler".as_ptr(),
-            );
+            trace_event_unique_category_group_enabled = TraceEventHelper::get_tracing_controller()
+                .dyn_get_category_group_enabled(c"disabled-by-default-v8.cpu_profiler".p());
             release_store_isize(
-                TRACE_EVENT_UNIQUE_ATOMIC625.p(),
-                trace_event_unique_category_group_enabled as usize as isize,
+                TRACE_EVENT_UNIQUE_ATOMIC625.p().raw(),
+                trace_event_unique_category_group_enabled.raw() as usize as isize,
             );
         }
-        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
             & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                 | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
             let mut trace_event_flags: u32 = 0 | (1 << 1);
-            let trace_event_trace_id = TraceID::new_u32((*this).id, &raw mut trace_event_flags);
+            let trace_event_trace_id = TraceID::new_u32(self.id, trace_event_flags.p());
             add_trace_event_with_arg1_name_traced_value(
                 b'P' as i8,
                 trace_event_unique_category_group_enabled,
-                c"Profile".as_ptr(),
+                c"Profile".p(),
                 trace_event_trace_id.scope(),
                 trace_event_trace_id.raw_id(),
                 NO_ID,
                 trace_event_flags,
-                c"data".as_ptr(),
-                &raw mut value,
+                c"data".p(),
+                value.p(),
             );
         }
-        if (*this).delegate.to_bool() {
-            DiscardedSamplesDelegate::set_id((*this).delegate.arrow(), (*this).id);
+        if self.delegate.to_bool() {
+            self.delegate.set_id(self.id);
         }
-        if CpuProfilingOptions::has_filter_context(&raw const (*this).options) {
-            let raw_filter_context = CpuProfilingOptions::raw_filter_context(&raw const (*this).options) as usize;
-            ContextFilter::set_native_context_address(&raw mut (*this).context_filter, raw_filter_context);
+        if self.options.has_filter_context() {
+            let raw_filter_context = self.options.raw_filter_context().raw() as usize;
+            self.context_filter.set_native_context_address(raw_filter_context);
         }
     }
 }
@@ -1997,7 +1837,7 @@ impl CpuProfile {
 pub static TRACE_EVENT_UNIQUE_ATOMIC625: rt::Global<isize> = rt::Global::new(0);
 
 impl CpuProfile {
-    pub unsafe fn check_subsample(this: *mut Self, source_sampling_interval: TimeDelta) -> bool {
+    pub unsafe fn check_subsample(&self, source_sampling_interval: TimeDelta) -> bool {
         // DCHECK_GE(source_sampling_interval, base::TimeDelta());
         // If the sampling source's sampling interval is 0, record as many samples
         // are possible irrespective of the profile's sampling interval. Manually
@@ -2005,11 +1845,9 @@ impl CpuProfile {
         if source_sampling_interval.is_zero() {
             return true;
         }
-        TimeDelta::sub_assign(&raw mut (*this).next_sample_delta, source_sampling_interval);
-        if le_2((*this).next_sample_delta.cmp(TimeDelta::new()), CmpUnspecifiedParam { _empty: 0 }) {
-            (*this).next_sample_delta = TimeDelta::from_microseconds(CpuProfilingOptions::sampling_interval_us(
-                &raw const (*this).options,
-            ) as isize);
+        self.next_sample_delta.sub_assign(source_sampling_interval);
+        if le_2(self.next_sample_delta.cmp(TimeDelta::new()), CmpUnspecifiedParam { _empty: 0 }) {
+            self.m().next_sample_delta = TimeDelta::from_microseconds(self.options.sampling_interval_us() as isize);
             return true;
         }
         false
@@ -2017,190 +1855,142 @@ impl CpuProfile {
 
     /// Add pc -> ... -> main() call path to the profile.
     pub unsafe fn add_path(
-        this: *mut Self,
+        &self,
         timestamp: TimeTicks,
-        path: *const ProfileStackTrace,
+        path: Ptr<ProfileStackTrace>,
         src_pos: LineAndColumn,
         update_stats: bool,
         sampling_interval: TimeDelta,
         state_tag: StateTag,
         embedder_state_tag: EmbedderStateTag,
-        trace_id: optional<usize>,
-        sample_context: *mut rt::c_void,
+        trace_id: optional_2<usize>,
+        sample_context: Ptr<rt::c_void>,
     ) {
-        if !Self::check_subsample(this, sampling_interval) {
+        if !self.check_subsample(sampling_interval) {
             return;
         }
-        let top_frame_node = ProfileTree::add_path_from_end_profile_stack_trace(
-            &raw mut (*this).top_down,
-            path,
-            src_pos,
-            update_stats,
-            CpuProfilingOptions::mode(&raw const (*this).options),
-        );
-        let is_buffer_full = CpuProfilingOptions::max_samples(&raw const (*this).options)
-            != CpuProfilingOptions::NO_SAMPLE_LIMIT
-            && deque::size(&raw const (*this).samples)
-                >= CpuProfilingOptions::max_samples(&raw const (*this).options) as usize;
-        let should_record_sample = !timestamp.base.is_null()
-            && ge(timestamp.base.cmp((*this).start_time.base), CmpUnspecifiedParam { _empty: 0 })
+        let top_frame_node =
+            self.top_down.add_path_from_end_profile_stack_trace(path, src_pos, update_stats, self.options.mode());
+        let is_buffer_full = self.options.max_samples() != CpuProfilingOptions::NO_SAMPLE_LIMIT
+            && self.samples.size() >= self.options.max_samples() as usize;
+        let should_record_sample = !timestamp.is_null()
+            && ge(timestamp.cmp(self.start_time.base), CmpUnspecifiedParam { _empty: 0 })
             && !is_buffer_full;
         if should_record_sample {
-            deque::push_back_move_2::<9>(
-                &raw mut (*this).samples,
-                &mut CpuProfileSampleInfo {
-                    node: top_frame_node,
-                    timestamp,
-                    line_and_column: src_pos,
-                    state_tag,
-                    embedder_state_tag,
-                    trace_id,
-                    sample_context,
-                },
-            );
-        } else if is_buffer_full && !eq_unique_ptr((*this).delegate, ptr::null_mut()) {
+            self.samples.push_back::<9>(Ptr::to(&mut CpuProfileSampleInfo {
+                node: top_frame_node,
+                timestamp,
+                line_and_column: src_pos,
+                state_tag,
+                embedder_state_tag,
+                trace_id,
+                sample_context,
+            }));
+        } else if is_buffer_full && !eq_unique_ptr(self.delegate, Ptr::null()) {
             rt::scoped!(
                 shared_ptr<TaskRunner>,
-                task_runner = Platform::get_foreground_task_runner(
-                    V8::get_current_platform(),
-                    CpuProfiler::isolate((*this).profiler) as *mut v8_isolate::Isolate
-                )
+                task_runner = V8::get_current_platform().get_foreground_task_runner(self.profiler.isolate().cast())
             );
-            TaskRunner::post_task(
-                task_runner.arrow(),
-                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(
+            task_runner.post_task(
+                unique_ptr::<Task, default_delete<Task>>::from_unique_ptr(Ptr::to(
                     &mut rt::scoped(make_unique_with_args_2::<CpuProfileMaxSamplesCallbackTask, _, _>(
-                        &raw mut (*this).delegate,
+                        self.delegate.p(),
                     ))
                     .0,
-                ),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_80_VALUE.p() }),
+                )),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_294_VALUE.p() }),
             );
             // std::move ensures that the delegate will be null on the next sample,
             // so we don't post a task multiple times.
         }
         let samples_flush_count: i32 = 100;
         let nodes_flush_count: i32 = 10;
-        if deque::size(&raw const (*this).samples).wrapping_sub((*this).streaming_next_sample)
-            >= samples_flush_count as usize
-            || ProfileTree::pending_nodes_count(&raw const (*this).top_down) >= nodes_flush_count as usize
+        if self.samples.size().wrapping_sub(self.streaming_next_sample) >= samples_flush_count as usize
+            || self.top_down.pending_nodes_count() >= nodes_flush_count as usize
         {
-            Self::stream_pending_trace_events(this);
+            self.stream_pending_trace_events();
         }
     }
 }
 
-pub unsafe fn build_node_value(node: *const ProfileNode, value: *mut TracedValue) {
-    let entry = ProfileNode::entry(node) as *const CodeEntry;
-    TracedValue::begin_dictionary_with_name(value, c"callFrame".as_ptr());
-    TracedValue::set_string_str(value, c"functionName".as_ptr(), CodeEntry::name(entry));
-    if *CodeEntry::resource_name(entry) != 0 {
-        TracedValue::set_string_str(value, c"url".as_ptr(), CodeEntry::resource_name(entry));
+pub unsafe fn build_node_value(node: Ptr<ProfileNode>, value: Ptr<TracedValue>) {
+    let entry = node.entry();
+    value.begin_dictionary_with_name(c"callFrame".p());
+    value.set_string_str(c"functionName".p(), entry.name());
+    if *entry.resource_name() != 0 {
+        value.set_string_str(c"url".p(), entry.resource_name());
     }
-    TracedValue::set_integer(value, c"scriptId".as_ptr(), CodeEntry::script_id(entry));
-    if CodeEntry::line_and_column(entry).line != 0 {
-        TracedValue::set_integer(value, c"lineNumber".as_ptr(), CodeEntry::line_and_column(entry).line.wrapping_sub(1));
+    value.set_integer(c"scriptId".p(), entry.script_id());
+    if entry.line_and_column().line != 0 {
+        value.set_integer(c"lineNumber".p(), entry.line_and_column().line.wrapping_sub(1));
     }
-    if CodeEntry::line_and_column(entry).line != 0 {
-        TracedValue::set_integer(
-            value,
-            c"columnNumber".as_ptr(),
-            CodeEntry::line_and_column(entry).column.wrapping_sub(1),
-        );
+    if entry.line_and_column().line != 0 {
+        value.set_integer(c"columnNumber".p(), entry.line_and_column().column.wrapping_sub(1));
     }
-    TracedValue::set_string_str(value, c"codeType".as_ptr(), CodeEntry::code_type_string(entry));
-    TracedValue::end_dictionary(value);
-    TracedValue::set_integer(value, c"id".as_ptr(), ProfileNode::id(node) as i32);
-    if !ProfileNode::parent(node).is_null() {
-        TracedValue::set_integer(value, c"parent".as_ptr(), ProfileNode::id(ProfileNode::parent(node)) as i32);
+    value.set_string_str(c"codeType".p(), entry.code_type_string());
+    value.end_dictionary();
+    value.set_integer(c"id".p(), node.id() as i32);
+    if !node.parent().is_null() {
+        value.set_integer(c"parent".p(), node.parent().id() as i32);
     }
-    let deopt_reason = CodeEntry::bailout_reason(entry);
-    if !deopt_reason.is_null() && *deopt_reason.add(0) != 0 && strcmp(deopt_reason, c"no reason".as_ptr()) != 0 {
-        TracedValue::set_string_str(value, c"deoptReason".as_ptr(), deopt_reason);
+    let deopt_reason = entry.bailout_reason();
+    if !deopt_reason.is_null() && *deopt_reason.add(0) != 0 && strcmp(deopt_reason.raw(), c"no reason".as_ptr()) != 0 {
+        value.set_string_str(c"deoptReason".p(), deopt_reason);
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl CpuProfile {
-    pub unsafe fn stream_pending_trace_events(this: *mut Self) {
-        let mut pending_nodes = rt::room!(vector<*const ProfileNode, allocator<*const ProfileNode>>);
-        ProfileTree::take_pending_nodes(&raw mut pending_nodes, &raw mut (*this).top_down);
-        let _pending_nodes = rt::guard(&raw mut pending_nodes);
-        if vector::empty(&raw const pending_nodes) && deque::empty(&raw const (*this).samples) {
+    pub unsafe fn stream_pending_trace_events(&self) {
+        rt::object!(vector<Ptr<ProfileNode>, allocator<Ptr<ProfileNode>>>, mut pending_nodes = self.top_down.take_pending_nodes());
+        if pending_nodes.empty() && self.samples.empty() {
             return;
         }
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_string_str(
-            value.arrow(),
-            c"source".as_ptr(),
-            to_string(CpuProfilingOptions::profile_source(&raw const (*this).options)),
-        );
-        if !vector::empty(&raw const pending_nodes)
-            || (*this).streaming_next_sample != deque::size(&raw const (*this).samples)
-        {
-            TracedValue::begin_dictionary_with_name(value.arrow(), c"cpuProfile".as_ptr());
-            if !vector::empty(&raw const pending_nodes) {
-                TracedValue::begin_array_with_name(value.arrow(), c"nodes".as_ptr());
-                for node in rt::values(
-                    vector::begin_mut(&raw mut pending_nodes).__i,
-                    vector::end_mut(&raw mut pending_nodes).__i,
-                ) {
-                    TracedValue::begin_dictionary(value.arrow());
+        value.set_string_str(c"source".p(), to_string(self.options.profile_source()));
+        if !pending_nodes.empty() || self.streaming_next_sample != self.samples.size() {
+            value.begin_dictionary_with_name(c"cpuProfile".p());
+            if !pending_nodes.empty() {
+                value.begin_array_with_name(c"nodes".p());
+                for node in rt::values(pending_nodes.begin_mut().__i, pending_nodes.end_mut().__i) {
+                    value.begin_dictionary();
                     build_node_value(node, value.get());
-                    TracedValue::end_dictionary(value.arrow());
+                    value.end_dictionary();
                 }
-                TracedValue::end_array(value.arrow());
+                value.end_array();
             }
-            if (*this).streaming_next_sample != deque::size(&raw const (*this).samples) {
-                TracedValue::begin_array_with_name(value.arrow(), c"samples".as_ptr());
-                let mut i = (*this).streaming_next_sample;
-                while i < deque::size(&raw const (*this).samples) {
-                    TracedValue::append_integer(
-                        value.arrow(),
-                        ProfileNode::id((*deque::index_mut::<9>(&raw mut (*this).samples, i)).node) as i32,
-                    );
+            if self.streaming_next_sample != self.samples.size() {
+                value.begin_array_with_name(c"samples".p());
+                let mut i = self.streaming_next_sample;
+                while i < self.samples.size() {
+                    value.append_integer(self.samples.index_mut::<9>(i).node.id() as i32);
                     i += 1;
                 }
-                TracedValue::end_array(value.arrow());
-                TracedValue::begin_dictionary_with_name(value.arrow(), c"trace_ids".as_ptr());
-                let mut i = (*this).streaming_next_sample;
-                while i < deque::size(&raw const (*this).samples) {
+                value.end_array();
+                value.begin_dictionary_with_name(c"trace_ids".p());
+                let mut i = self.streaming_next_sample;
+                while i < self.samples.size() {
                     'next: {
-                        if !(*deque::index_mut::<9>(&raw mut (*this).samples, i))
-                            .trace_id
-                            .base
-                            .base
-                            .base
-                            .base
-                            .base
-                            .has_value()
-                        {
+                        if !self.samples.index_mut::<9>(i).trace_id.has_value() {
                             break 'next;
                         }
-                        {
-                            rt::temp!(t, string);
-                            TracedValue::set_unsigned_integer(
-                                value.arrow(),
-                                string::c_str_i8({
-                                    to_string_usize(
-                                        t.p(),
-                                        *optional::value(
-                                            &raw const (*deque::index_mut::<9>(&raw mut (*this).samples, i)).trace_id,
-                                        ),
-                                    );
-                                    t.live()
-                                }),
-                                ProfileNode::id((*deque::index_mut::<9>(&raw mut (*this).samples, i)).node) as usize,
-                            );
-                        }
+                        rt::temp!(t, string);
+                        value.set_unsigned_integer(
+                            ({
+                                to_string_usize(t.p().raw(), *self.samples.index_mut::<9>(i).trace_id.value());
+                                t.live()
+                            })
+                            .c_str(),
+                            self.samples.index_mut::<9>(i).node.id() as usize,
+                        );
                     }
                     i += 1;
                 }
-                TracedValue::end_dictionary(value.arrow());
+                value.end_dictionary();
             }
-            TracedValue::end_dictionary(value.arrow());
+            value.end_dictionary();
         }
-        if (*this).streaming_next_sample != deque::size(&raw const (*this).samples) {
+        if self.streaming_next_sample != self.samples.size() {
             // timeDeltas are computed within CLOCK_MONOTONIC. However, trace event
             // "ts" timestamps are converted to CLOCK_BOOTTIME by Perfetto. To get
             // absolute timestamps in CLOCK_BOOTTIME from timeDeltas, add them to
@@ -2211,83 +2001,71 @@ impl CpuProfile {
             // captured, timeDeltas derived after resume will not be convertible to
             // correct CLOCK_BOOTTIME time values (for instance, producing
             // CLOCK_BOOTTIME time values in the middle of the suspended period).
-            TracedValue::begin_array_with_name(value.arrow(), c"timeDeltas".as_ptr());
-            let mut last_timestamp: TimeTicks = if (*this).streaming_next_sample != 0 {
-                (*deque::index_mut::<9>(&raw mut (*this).samples, (*this).streaming_next_sample.wrapping_sub(1)))
-                    .timestamp
+            value.begin_array_with_name(c"timeDeltas".p());
+            let mut last_timestamp: TimeTicks = if self.streaming_next_sample != 0 {
+                self.samples.index_mut::<9>(self.streaming_next_sample.wrapping_sub(1)).timestamp
             } else {
-                Self::start_time(this)
+                self.start_time()
             };
-            let mut i = (*this).streaming_next_sample;
-            while i < deque::size(&raw const (*this).samples) {
-                TracedValue::append_integer(
-                    value.arrow(),
-                    TimeDelta::in_microseconds(
-                        &(*deque::index_mut::<9>(&raw mut (*this).samples, i)).timestamp.base.sub(last_timestamp),
-                    ) as i32,
+            let mut i = self.streaming_next_sample;
+            while i < self.samples.size() {
+                value.append_integer(
+                    self.samples.index_mut::<9>(i).timestamp.sub(last_timestamp).in_microseconds() as i32
                 );
-                last_timestamp = (*deque::index_mut::<9>(&raw mut (*this).samples, i)).timestamp;
+                last_timestamp = self.samples.index_mut::<9>(i).timestamp;
                 i += 1;
             }
-            TracedValue::end_array(value.arrow());
+            value.end_array();
             let has_non_zero_lines = any_of(
-                deque::begin_mut::<9>(&raw mut (*this).samples).add::<9>((*this).streaming_next_sample as isize),
-                deque::end_mut::<9>(&raw mut (*this).samples),
-                |sample: *const CpuProfileSampleInfo| (*sample).line_and_column.line != 0,
+                self.samples.begin_mut::<9>().add::<9>(self.streaming_next_sample as isize),
+                self.samples.end_mut::<9>(),
+                |sample: Ptr<CpuProfileSampleInfo>| sample.line_and_column.line != 0,
             );
             if has_non_zero_lines {
-                TracedValue::begin_array_with_name(value.arrow(), c"lines".as_ptr());
-                let mut i = (*this).streaming_next_sample;
-                while i < deque::size(&raw const (*this).samples) {
-                    TracedValue::append_integer(
-                        value.arrow(),
-                        (*deque::index_mut::<9>(&raw mut (*this).samples, i)).line_and_column.line,
-                    );
+                value.begin_array_with_name(c"lines".p());
+                let mut i = self.streaming_next_sample;
+                while i < self.samples.size() {
+                    value.append_integer(self.samples.index_mut::<9>(i).line_and_column.line);
                     i += 1;
                 }
-                TracedValue::end_array(value.arrow());
-                TracedValue::begin_array_with_name(value.arrow(), c"columns".as_ptr());
-                let mut i = (*this).streaming_next_sample;
-                while i < deque::size(&raw const (*this).samples) {
-                    TracedValue::append_integer(
-                        value.arrow(),
-                        (*deque::index_mut::<9>(&raw mut (*this).samples, i)).line_and_column.column,
-                    );
+                value.end_array();
+                value.begin_array_with_name(c"columns".p());
+                let mut i = self.streaming_next_sample;
+                while i < self.samples.size() {
+                    value.append_integer(self.samples.index_mut::<9>(i).line_and_column.column);
                     i += 1;
                 }
-                TracedValue::end_array(value.arrow());
+                value.end_array();
             }
-            (*this).streaming_next_sample = deque::size(&raw const (*this).samples);
+            self.m().streaming_next_sample = self.samples.size();
         }
         let mut trace_event_unique_category_group_enabled =
-            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC802.p()) as usize as *const u8;
+            Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC802.p().raw()) as usize as *mut u8);
         if trace_event_unique_category_group_enabled.is_null() {
-            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
-                TraceEventHelper::get_tracing_controller(),
-                c"disabled-by-default-v8.cpu_profiler".as_ptr(),
-            );
+            trace_event_unique_category_group_enabled = TraceEventHelper::get_tracing_controller()
+                .dyn_get_category_group_enabled(c"disabled-by-default-v8.cpu_profiler".p());
             release_store_isize(
-                TRACE_EVENT_UNIQUE_ATOMIC802.p(),
-                trace_event_unique_category_group_enabled as usize as isize,
+                TRACE_EVENT_UNIQUE_ATOMIC802.p().raw(),
+                trace_event_unique_category_group_enabled.raw() as usize as isize,
             );
         }
-        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
             & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                 | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
             let mut trace_event_flags: u32 = 0 | (1 << 1);
-            let trace_event_trace_id = TraceID::new_u32((*this).id, &raw mut trace_event_flags);
+            let trace_event_trace_id = TraceID::new_u32(self.id, trace_event_flags.p());
             add_trace_event_with_arg1_name_traced_value(
                 b'P' as i8,
                 trace_event_unique_category_group_enabled,
-                c"ProfileChunk".as_ptr(),
+                c"ProfileChunk".p(),
                 trace_event_trace_id.scope(),
                 trace_event_trace_id.raw_id(),
                 NO_ID,
                 trace_event_flags,
-                c"data".as_ptr(),
-                &raw mut value,
+                c"data".p(),
+                value.p(),
             );
         }
     }
@@ -2297,57 +2075,47 @@ pub static TRACE_EVENT_UNIQUE_ATOMIC802: rt::Global<isize> = rt::Global::new(0);
 
 #[cfg(not(feature = "libv8.so"))]
 impl CpuProfile {
-    pub unsafe fn finish_profile(this: *mut Self) {
-        (*this).end_time = TimeTicks::now();
+    pub unsafe fn finish_profile(&self) {
+        self.m().end_time = TimeTicks::now();
         // Stop tracking context movements after profiling stops.
-        ContextFilter::set_native_context_address(&raw mut (*this).context_filter, NULL_ADDRESS);
-        Self::stream_pending_trace_events(this);
+        self.context_filter.set_native_context_address(NULL_ADDRESS);
+        self.stream_pending_trace_events();
         rt::scoped!(unique_ptr<TracedValue, default_delete<TracedValue>>, value = TracedValue::create());
-        TracedValue::set_string_str(
-            value.arrow(),
-            c"source".as_ptr(),
-            to_string(CpuProfilingOptions::profile_source(&raw const (*this).options)),
-        );
+        value.set_string_str(c"source".p(), to_string(self.options.profile_source()));
         // The endTime timestamp is not converted to Perfetto's clock domain and will
         // get out of sync with other timestamps Perfetto knows about, including the
         // automatic trace event "ts" timestamp. endTime is included for backward
         // compatibility with the tracing protocol: its presence in "data" is used by
         // devtools to identify the last ProfileChunk but the value of "ts" should be
         // used instead (it is recorded nearly immediately after).
-        TracedValue::set_double(
-            value.arrow(),
-            c"endTime".as_ptr(),
-            TimeDelta::in_microseconds(&(*this).end_time.base.since_origin()) as f64,
-        );
+        value.set_double(c"endTime".p(), self.end_time.since_origin().in_microseconds() as f64);
         let mut trace_event_unique_category_group_enabled =
-            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC820.p()) as usize as *const u8;
+            Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC820.p().raw()) as usize as *mut u8);
         if trace_event_unique_category_group_enabled.is_null() {
-            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
-                TraceEventHelper::get_tracing_controller(),
-                c"disabled-by-default-v8.cpu_profiler".as_ptr(),
-            );
+            trace_event_unique_category_group_enabled = TraceEventHelper::get_tracing_controller()
+                .dyn_get_category_group_enabled(c"disabled-by-default-v8.cpu_profiler".p());
             release_store_isize(
-                TRACE_EVENT_UNIQUE_ATOMIC820.p(),
-                trace_event_unique_category_group_enabled as usize as isize,
+                TRACE_EVENT_UNIQUE_ATOMIC820.p().raw(),
+                trace_event_unique_category_group_enabled.raw() as usize as isize,
             );
         }
-        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
             & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                 | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
         {
             let mut trace_event_flags: u32 = 0 | (1 << 1);
-            let trace_event_trace_id = TraceID::new_u32((*this).id, &raw mut trace_event_flags);
+            let trace_event_trace_id = TraceID::new_u32(self.id, trace_event_flags.p());
             add_trace_event_with_arg1_name_traced_value(
                 b'P' as i8,
                 trace_event_unique_category_group_enabled,
-                c"ProfileChunk".as_ptr(),
+                c"ProfileChunk".p(),
                 trace_event_trace_id.scope(),
                 trace_event_trace_id.raw_id(),
                 NO_ID,
                 trace_event_flags,
-                c"data".as_ptr(),
-                &raw mut value,
+                c"data".p(),
+                value.p(),
             );
         }
     }
@@ -2356,572 +2124,482 @@ impl CpuProfile {
 pub static TRACE_EVENT_UNIQUE_ATOMIC820: rt::Global<isize> = rt::Global::new(0);
 
 pub unsafe fn flatten_nodes_tree(
-    node: *const CpuProfileNode,
-    nodes: *mut vector<*const CpuProfileNode, allocator<*const CpuProfileNode>>,
+    node: Ptr<CpuProfileNode>,
+    nodes: Ptr<vector<Ptr<CpuProfileNode>, allocator<Ptr<CpuProfileNode>>>>,
 ) {
-    vector::emplace_back_with_arg_2(nodes, node);
-    let children_count = CpuProfileNode::get_children_count(node);
+    nodes.emplace_back_with_arg::<Ptr<Ptr<CpuProfileNode>>, _>(node);
+    let children_count = node.get_children_count();
     for i in 0..children_count {
-        flatten_nodes_tree(CpuProfileNode::get_child(node, i), nodes);
+        flatten_nodes_tree(node.get_child(i), nodes);
     }
 }
 
 impl CpuProfileJSONSerializer {
-    pub unsafe fn serialize(this: *mut Self, stream: *mut OutputStream) {
-        rt::dcheck!((*this).writer.is_null());
-        (*this).writer = rt::new_at(
-            rt::operator_new(size_of::<OutputStreamWriter>()) as *mut OutputStreamWriter,
+    pub unsafe fn serialize(&self, stream: Ptr<OutputStream>) {
+        rt::dcheck!(self.writer.is_null());
+        self.m().writer = rt::new_at(
+            rt::operator_new(size_of::<OutputStreamWriter>()).cast::<OutputStreamWriter>(),
             OutputStreamWriter::new(stream),
         );
-        Self::serialize_impl(this);
-        if !(*this).writer.is_null() {
-            OutputStreamWriter::destroy((*this).writer);
-            rt::operator_delete((*this).writer as *mut rt::c_void);
+        self.serialize_impl();
+        if !self.writer.is_null() {
+            self.writer.destroy();
+            rt::operator_delete(self.writer.cast::<rt::c_void>());
         }
-        (*this).writer = ptr::null_mut();
+        self.m().writer = Ptr::null();
     }
 
-    pub unsafe fn serialize_position_ticks(this: *mut Self, node: *const CpuProfileNode, line_count: i32) {
+    pub unsafe fn serialize_position_ticks(&self, node: Ptr<CpuProfileNode>, line_count: i32) {
         rt::scoped!(vector<LineTick, allocator<LineTick>>, entries = vector::<LineTick, allocator<LineTick>>::with_n(line_count as usize));
-        if CpuProfileNode::get_line_ticks(node, vector::index_mut(&raw mut entries, 0), line_count as u32) {
+        if node.get_line_ticks(entries.index_mut(0), line_count as u32) {
             for i in 0..line_count {
-                OutputStreamWriter::add_character((*this).writer, b'{' as i8);
-                OutputStreamWriter::add_string((*this).writer, c"\"line\":".as_ptr());
-                OutputStreamWriter::add_number((*this).writer, (*vector::index_mut(&raw mut entries, i as usize)).line);
-                OutputStreamWriter::add_string((*this).writer, c",\"ticks\":".as_ptr());
-                OutputStreamWriter::add_number(
-                    (*this).writer,
-                    (*vector::index_mut(&raw mut entries, i as usize)).hit_count,
-                );
-                OutputStreamWriter::add_character((*this).writer, b'}' as i8);
+                self.writer.add_character(b'{' as i8);
+                self.writer.add_string(c"\"line\":".p());
+                self.writer.add_number(entries.index_mut(i as usize).line);
+                self.writer.add_string(c",\"ticks\":".p());
+                self.writer.add_number(entries.index_mut(i as usize).hit_count);
+                self.writer.add_character(b'}' as i8);
                 if i != line_count - 1 {
-                    OutputStreamWriter::add_character((*this).writer, b',' as i8);
+                    self.writer.add_character(b',' as i8);
                 }
             }
         }
     }
 
-    pub unsafe fn serialize_call_frame(this: *mut Self, node: *const CpuProfileNode) {
-        OutputStreamWriter::add_string((*this).writer, c"\"functionName\":".as_ptr());
-        OutputStreamWriter::add_json_escaped_string(
-            (*this).writer,
-            CpuProfileNode::get_function_name_str(node) as *const u8,
-        );
-        OutputStreamWriter::add_string((*this).writer, c",\"lineNumber\":".as_ptr());
-        OutputStreamWriter::add_number((*this).writer, CpuProfileNode::get_line_number(node).wrapping_sub(1));
-        OutputStreamWriter::add_string((*this).writer, c",\"columnNumber\":".as_ptr());
-        OutputStreamWriter::add_number((*this).writer, CpuProfileNode::get_column_number(node).wrapping_sub(1));
-        OutputStreamWriter::add_string((*this).writer, c",\"scriptId\":".as_ptr());
-        OutputStreamWriter::add_number((*this).writer, CpuProfileNode::get_script_id(node));
-        OutputStreamWriter::add_string((*this).writer, c",\"url\":".as_ptr());
-        OutputStreamWriter::add_json_escaped_string(
-            (*this).writer,
-            CpuProfileNode::get_script_resource_name_str(node) as *const u8,
-        );
+    pub unsafe fn serialize_call_frame(&self, node: Ptr<CpuProfileNode>) {
+        self.writer.add_string(c"\"functionName\":".p());
+        self.writer.add_json_escaped_string(node.get_function_name_str().cast());
+        self.writer.add_string(c",\"lineNumber\":".p());
+        self.writer.add_number(node.get_line_number().wrapping_sub(1));
+        self.writer.add_string(c",\"columnNumber\":".p());
+        self.writer.add_number(node.get_column_number().wrapping_sub(1));
+        self.writer.add_string(c",\"scriptId\":".p());
+        self.writer.add_number(node.get_script_id());
+        self.writer.add_string(c",\"url\":".p());
+        self.writer.add_json_escaped_string(node.get_script_resource_name_str().cast());
     }
 
-    pub unsafe fn serialize_children(this: *mut Self, node: *const CpuProfileNode, children_count: i32) {
+    pub unsafe fn serialize_children(&self, node: Ptr<CpuProfileNode>, children_count: i32) {
         for i in 0..children_count {
-            OutputStreamWriter::add_number(
-                (*this).writer,
-                CpuProfileNode::get_node_id(CpuProfileNode::get_child(node, i)),
-            );
+            self.writer.add_number(node.get_child(i).get_node_id());
             if i != children_count - 1 {
-                OutputStreamWriter::add_character((*this).writer, b',' as i8);
+                self.writer.add_character(b',' as i8);
             }
         }
     }
 
-    pub unsafe fn serialize_node(this: *mut Self, node: *const CpuProfileNode) {
-        OutputStreamWriter::add_character((*this).writer, b'{' as i8);
-        OutputStreamWriter::add_string((*this).writer, c"\"id\":".as_ptr());
-        OutputStreamWriter::add_number((*this).writer, CpuProfileNode::get_node_id(node));
-        OutputStreamWriter::add_string((*this).writer, c",\"hitCount\":".as_ptr());
-        OutputStreamWriter::add_number((*this).writer, CpuProfileNode::get_hit_count(node));
-        OutputStreamWriter::add_string((*this).writer, c",\"callFrame\":{".as_ptr());
-        Self::serialize_call_frame(this, node);
-        OutputStreamWriter::add_character((*this).writer, b'}' as i8);
-        let children_count = CpuProfileNode::get_children_count(node);
+    pub unsafe fn serialize_node(&self, node: Ptr<CpuProfileNode>) {
+        self.writer.add_character(b'{' as i8);
+        self.writer.add_string(c"\"id\":".p());
+        self.writer.add_number(node.get_node_id());
+        self.writer.add_string(c",\"hitCount\":".p());
+        self.writer.add_number(node.get_hit_count());
+        self.writer.add_string(c",\"callFrame\":{".p());
+        self.serialize_call_frame(node);
+        self.writer.add_character(b'}' as i8);
+        let children_count = node.get_children_count();
         if children_count != 0 {
-            OutputStreamWriter::add_string((*this).writer, c",\"children\":[".as_ptr());
-            Self::serialize_children(this, node, children_count);
-            OutputStreamWriter::add_character((*this).writer, b']' as i8);
+            self.writer.add_string(c",\"children\":[".p());
+            self.serialize_children(node, children_count);
+            self.writer.add_character(b']' as i8);
         }
-        let deopt_reason = CpuProfileNode::get_bailout_reason(node);
-        if !deopt_reason.is_null() && *deopt_reason.add(0) != 0 && strcmp(deopt_reason, c"no reason".as_ptr()) != 0 {
-            OutputStreamWriter::add_string((*this).writer, c",\"deoptReason\":".as_ptr());
-            OutputStreamWriter::add_json_escaped_string((*this).writer, deopt_reason as *const u8);
+        let deopt_reason = node.get_bailout_reason();
+        if !deopt_reason.is_null()
+            && *deopt_reason.add(0) != 0
+            && strcmp(deopt_reason.raw(), c"no reason".as_ptr()) != 0
+        {
+            self.writer.add_string(c",\"deoptReason\":".p());
+            self.writer.add_json_escaped_string(deopt_reason.cast());
         }
-        let line_count = CpuProfileNode::get_hit_line_count(node);
+        let line_count = node.get_hit_line_count();
         if line_count != 0 {
-            OutputStreamWriter::add_string((*this).writer, c",\"positionTicks\":[".as_ptr());
-            Self::serialize_position_ticks(this, node, line_count as i32);
-            OutputStreamWriter::add_character((*this).writer, b']' as i8);
+            self.writer.add_string(c",\"positionTicks\":[".p());
+            self.serialize_position_ticks(node, line_count as i32);
+            self.writer.add_character(b']' as i8);
         }
-        OutputStreamWriter::add_character((*this).writer, b'}' as i8);
+        self.writer.add_character(b'}' as i8);
     }
 
-    pub unsafe fn serialize_nodes(this: *mut Self) {
+    pub unsafe fn serialize_nodes(&self) {
         rt::scoped!(
-            vector<*const CpuProfileNode, allocator<*const CpuProfileNode>>,
-            nodes = vector::<*const CpuProfileNode, allocator<*const CpuProfileNode>>::new()
+            vector<Ptr<CpuProfileNode>, allocator<Ptr<CpuProfileNode>>>,
+            nodes = vector::<Ptr<CpuProfileNode>, allocator<Ptr<CpuProfileNode>>>::new()
         );
-        flatten_nodes_tree(
-            ProfileTree::root(CpuProfile::top_down((*this).profile)) as *const CpuProfileNode,
-            &raw mut nodes,
-        );
+        flatten_nodes_tree(self.profile.top_down().root().cast(), nodes.p());
         let mut i: usize = 0;
-        while i < vector::size(&raw const nodes) {
-            Self::serialize_node(this, *vector::at_mut(&raw mut nodes, i));
-            if OutputStreamWriter::aborted((*this).writer) {
+        while i < nodes.size() {
+            self.serialize_node(*nodes.at_mut(i));
+            if self.writer.aborted() {
                 return;
             }
-            if i != vector::size(&raw const nodes).wrapping_sub(1) {
-                OutputStreamWriter::add_character((*this).writer, b',' as i8);
+            if i != nodes.size().wrapping_sub(1) {
+                self.writer.add_character(b',' as i8);
             }
             i += 1;
         }
     }
 
-    pub unsafe fn serialize_time_deltas(this: *mut Self) {
-        let count = CpuProfile::samples_count((*this).profile);
-        let mut last_time =
-            TimeDelta::in_microseconds(&CpuProfile::start_time((*this).profile).base.since_origin()) as usize;
+    pub unsafe fn serialize_time_deltas(&self) {
+        let count = self.profile.samples_count();
+        let mut last_time = self.profile.start_time().since_origin().in_microseconds() as usize;
         for i in 0..count {
-            let ts =
-                TimeDelta::in_microseconds(&(*CpuProfile::sample((*this).profile, i)).timestamp.base.since_origin())
-                    as usize;
-            OutputStreamWriter::add_number((*this).writer, ts.wrapping_sub(last_time) as i32);
+            let ts = self.profile.sample(i).timestamp.since_origin().in_microseconds() as usize;
+            self.writer.add_number(ts.wrapping_sub(last_time) as i32);
             if i != count - 1 {
-                OutputStreamWriter::add_string((*this).writer, c",".as_ptr());
+                self.writer.add_string(c",".p());
             }
             last_time = ts;
         }
     }
 
-    pub unsafe fn serialize_samples(this: *mut Self) {
-        let count = CpuProfile::samples_count((*this).profile);
+    pub unsafe fn serialize_samples(&self) {
+        let count = self.profile.samples_count();
         for i in 0..count {
-            OutputStreamWriter::add_number(
-                (*this).writer,
-                ProfileNode::id((*CpuProfile::sample((*this).profile, i)).node),
-            );
+            self.writer.add_number(self.profile.sample(i).node.id());
             if i != count - 1 {
-                OutputStreamWriter::add_string((*this).writer, c",".as_ptr());
+                self.writer.add_string(c",".p());
             }
         }
     }
 
-    pub unsafe fn serialize_impl(this: *mut Self) {
-        OutputStreamWriter::add_character((*this).writer, b'{' as i8);
-        OutputStreamWriter::add_string((*this).writer, c"\"nodes\":[".as_ptr());
-        Self::serialize_nodes(this);
-        OutputStreamWriter::add_string((*this).writer, c"]".as_ptr());
-        OutputStreamWriter::add_string((*this).writer, c",\"startTime\":".as_ptr());
-        OutputStreamWriter::add_number(
-            (*this).writer,
-            TimeDelta::in_microseconds(&CpuProfile::start_time((*this).profile).base.since_origin()) as u32,
-        );
-        OutputStreamWriter::add_string((*this).writer, c",\"endTime\":".as_ptr());
-        OutputStreamWriter::add_number(
-            (*this).writer,
-            TimeDelta::in_microseconds(&CpuProfile::end_time((*this).profile).base.since_origin()) as u32,
-        );
-        OutputStreamWriter::add_string((*this).writer, c",\"samples\":[".as_ptr());
-        Self::serialize_samples(this);
-        if OutputStreamWriter::aborted((*this).writer) {
+    pub unsafe fn serialize_impl(&self) {
+        self.writer.add_character(b'{' as i8);
+        self.writer.add_string(c"\"nodes\":[".p());
+        self.serialize_nodes();
+        self.writer.add_string(c"]".p());
+        self.writer.add_string(c",\"startTime\":".p());
+        self.writer.add_number(self.profile.start_time().since_origin().in_microseconds() as u32);
+        self.writer.add_string(c",\"endTime\":".p());
+        self.writer.add_number(self.profile.end_time().since_origin().in_microseconds() as u32);
+        self.writer.add_string(c",\"samples\":[".p());
+        self.serialize_samples();
+        if self.writer.aborted() {
             return;
         }
-        OutputStreamWriter::add_character((*this).writer, b']' as i8);
-        OutputStreamWriter::add_string((*this).writer, c",\"timeDeltas\":[".as_ptr());
-        Self::serialize_time_deltas(this);
-        if OutputStreamWriter::aborted((*this).writer) {
+        self.writer.add_character(b']' as i8);
+        self.writer.add_string(c",\"timeDeltas\":[".p());
+        self.serialize_time_deltas();
+        if self.writer.aborted() {
             return;
         }
-        OutputStreamWriter::add_string((*this).writer, c"]".as_ptr());
-        OutputStreamWriter::add_character((*this).writer, b'}' as i8);
-        OutputStreamWriter::finalize((*this).writer);
+        self.writer.add_string(c"]".p());
+        self.writer.add_character(b'}' as i8);
+        self.writer.finalize();
     }
 }
 
 impl CpuProfile {
-    pub unsafe fn print(this: *const Self) {
-        OS::print(c"[Top down]:\n".as_ptr(), rt::va!());
-        ProfileTree::print(&raw const (*this).top_down);
-        ProfilerStats::print(ProfilerStats::instance());
-        ProfilerStats::clear(ProfilerStats::instance());
+    pub unsafe fn print(&self) {
+        OS::print(c"[Top down]:\n".p(), rt::va!());
+        self.top_down.print();
+        ProfilerStats::instance().print();
+        ProfilerStats::instance().clear();
     }
 }
 
 impl CodeEntryStorage {
-    pub unsafe fn add_ref(this: *mut Self, entry: *mut CodeEntry) {
-        if CodeEntry::is_ref_counted(entry) {
-            CodeEntry::add_ref(entry);
+    pub unsafe fn add_ref(&self, entry: Ptr<CodeEntry>) {
+        if entry.is_ref_counted() {
+            entry.add_ref();
         }
     }
 
-    pub unsafe fn dec_ref(this: *mut Self, entry: *mut CodeEntry) {
-        if CodeEntry::is_ref_counted(entry) && CodeEntry::dec_ref(entry) == 0 {
-            if (*entry).rare_data.to_bool() {
-                let range = &raw mut (*(*entry).rare_data.arrow()).inline_entries;
-                let mut begin = UnorderedSetCodeEntryEquals::begin_mut(range);
-                let end = UnorderedSetCodeEntryEquals::end_mut(range);
+    pub unsafe fn dec_ref(&self, entry: Ptr<CodeEntry>) {
+        if entry.is_ref_counted() && entry.dec_ref() == 0 {
+            if entry.rare_data.to_bool() {
+                let range = entry.rare_data.inline_entries.p();
+                let begin = range.begin_mut();
+                let end = range.end_mut();
                 while ne_hash_const_iterator(begin, end) {
                     let inline_entry = *begin.deref();
-                    Self::dec_ref(this, inline_entry);
-                    __hash_const_iterator::inc(&raw mut begin);
+                    self.dec_ref(inline_entry);
+                    begin.inc();
                 }
             }
-            CodeEntry::release_strings(entry, &raw mut (*this).function_and_resource_names);
+            entry.release_strings(self.function_and_resource_names.p());
             if !entry.is_null() {
-                CodeEntry::destroy(entry);
-                rt::operator_delete(entry as *mut rt::c_void);
+                entry.destroy();
+                rt::operator_delete(entry.cast::<rt::c_void>());
             }
         }
     }
 }
 
 impl InstructionStreamMap {
-    pub unsafe fn construct(this: *mut Self, storage: *mut CodeEntryStorage) {
-        MultimapCodeEntryMapInfo::construct(&raw mut (*this).code_map);
-        (*this).code_entries = storage;
+    pub unsafe fn construct(&self, storage: Ptr<CodeEntryStorage>) {
+        self.code_map.construct();
+        self.m().code_entries = storage;
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::clear(this);
-        MultimapCodeEntryMapInfo::destroy_2(&raw mut (*this).code_map);
+    pub unsafe fn destroy(&self) {
+        self.clear();
+        self.code_map.destroy_2();
     }
 
-    pub unsafe fn clear(this: *mut Self) {
-        let mut begin = MultimapCodeEntryMapInfo::begin_mut(&raw mut (*this).code_map);
-        let end = MultimapCodeEntryMapInfo::end_mut(&raw mut (*this).code_map);
+    pub unsafe fn clear(&self) {
+        let begin = self.code_map.begin_mut();
+        let end = self.code_map.end_mut();
         while ne(begin, end) {
-            let slot = MapIteratorCodeEntryMapInfo::deref(&raw const begin);
-            let entry = (*slot).second.entry;
+            let slot = begin.deref();
+            let entry = slot.second.entry;
             if !entry.is_null() {
-                CodeEntryStorage::dec_ref((*this).code_entries, entry);
+                self.code_entries.dec_ref(entry);
             } else {
                 // We expect all entries in the code mapping to contain a CodeEntry.
                 unreachable!();
             }
-            MapIteratorCodeEntryMapInfo::inc(&raw mut begin);
+            begin.inc();
         }
-        MultimapCodeEntryMapInfo::clear(&raw mut (*this).code_map);
+        self.code_map.clear();
     }
 
     /// Adds the given CodeEntry to the InstructionStreamMap. The
     /// InstructionStreamMap takes ownership of the CodeEntry.
-    pub unsafe fn add_code(this: *mut Self, addr: usize, entry: *mut CodeEntry, size: u32) {
-        MultimapCodeEntryMapInfo::emplace::<CodeEntryMapInfo, _, _>(
-            &raw mut (*this).code_map,
-            addr,
-            CodeEntryMapInfo { entry, size },
-        );
-        CodeEntry::set_instruction_start(entry, addr);
+    pub unsafe fn add_code(&self, addr: usize, entry: Ptr<CodeEntry>, size: u32) {
+        self.code_map.emplace::<CodeEntryMapInfo, _, _>(addr, CodeEntryMapInfo { entry, size });
+        entry.set_instruction_start(addr);
     }
 
     /// Attempts to remove the given CodeEntry from the InstructionStreamMap.
     /// Returns true iff the entry was found and removed.
-    pub unsafe fn remove_code(this: *mut Self, entry: *mut CodeEntry) -> bool {
-        let range =
-            MultimapCodeEntryMapInfo::equal_range(&raw mut (*this).code_map, &CodeEntry::instruction_start(entry));
-        let mut i = range.first;
+    pub unsafe fn remove_code(&self, entry: Ptr<CodeEntry>) -> bool {
+        let range = self.code_map.equal_range(Ptr::to(&mut entry.instruction_start()));
+        let i = range.first;
         while ne(i, range.second) {
-            if (*MapIteratorCodeEntryMapInfo::arrow(&raw const i)).second.entry == entry {
-                CodeEntryStorage::dec_ref((*this).code_entries, entry);
-                MultimapCodeEntryMapInfo::erase::<allocator<TreeNodeCodeEntryMapInfo>>(&raw mut (*this).code_map, i);
+            if i.arrow().second.entry == entry {
+                self.code_entries.dec_ref(entry);
+                self.code_map.erase(i);
                 return true;
             }
-            MapIteratorCodeEntryMapInfo::inc(&raw mut i);
+            i.inc();
         }
         false
     }
 
-    pub unsafe fn clear_codes_in_range(this: *mut Self, start: usize, end: usize) {
-        let mut left = MultimapCodeEntryMapInfo::upper_bound(&raw mut (*this).code_map, &raw const start);
-        if ne(left, MultimapCodeEntryMapInfo::begin_mut(&raw mut (*this).code_map)) {
-            MapIteratorCodeEntryMapInfo::dec(&raw mut left);
-            if (*MapIteratorCodeEntryMapInfo::arrow(&raw const left))
-                .first
-                .wrapping_add((*MapIteratorCodeEntryMapInfo::arrow(&raw const left)).second.size as usize)
-                <= start
-            {
-                MapIteratorCodeEntryMapInfo::inc(&raw mut left);
+    pub unsafe fn clear_codes_in_range(&self, start: usize, end: usize) {
+        let left = self.code_map.upper_bound(start.p());
+        if ne(left, self.code_map.begin_mut()) {
+            left.dec();
+            if left.arrow().first.wrapping_add(left.arrow().second.size as usize) <= start {
+                left.inc();
             }
         }
-        let mut right = left;
-        while ne(right, MultimapCodeEntryMapInfo::end_mut(&raw mut (*this).code_map))
-            && (*MapIteratorCodeEntryMapInfo::arrow(&raw const right)).first < end
-        {
-            CodeEntryStorage::dec_ref(
-                (*this).code_entries,
-                (*MapIteratorCodeEntryMapInfo::arrow(&raw const right)).second.entry,
-            );
-            MapIteratorCodeEntryMapInfo::inc(&raw mut right);
+        let right = left;
+        while ne(right, self.code_map.end_mut()) && right.arrow().first < end {
+            self.code_entries.dec_ref(right.arrow().second.entry);
+            right.inc();
         }
-        MultimapCodeEntryMapInfo::erase_usize(
-            &raw mut (*this).code_map,
+        self.code_map.erase_usize(
             MapConstIteratorCodeEntryMapInfo::from___value_type_tree_iterator(left),
             MapConstIteratorCodeEntryMapInfo::from___value_type_tree_iterator(right),
         );
     }
 
-    pub unsafe fn find_entry(this: *mut Self, addr: usize, out_instruction_start: *mut usize) -> *mut CodeEntry {
+    pub unsafe fn find_entry(&self, addr: usize, out_instruction_start: Ptr<usize>) -> Ptr<CodeEntry> {
         // Note that an address may correspond to multiple CodeEntry objects. An
         // arbitrary selection is made (as per multimap spec) in the event of a
         // collision.
-        let mut it = MultimapCodeEntryMapInfo::upper_bound(&raw mut (*this).code_map, &raw const addr);
-        if map::eq(it, MultimapCodeEntryMapInfo::begin_mut(&raw mut (*this).code_map)) {
-            return ptr::null_mut();
+        let it = self.code_map.upper_bound(addr.p());
+        if map::eq(it, self.code_map.begin_mut()) {
+            return Ptr::null();
         }
-        MapIteratorCodeEntryMapInfo::dec(&raw mut it);
-        let start_address = (*MapIteratorCodeEntryMapInfo::arrow(&raw const it)).first;
-        let end_address =
-            start_address.wrapping_add((*MapIteratorCodeEntryMapInfo::arrow(&raw const it)).second.size as usize);
-        let ret_: *mut CodeEntry = if addr < end_address {
-            (*MapIteratorCodeEntryMapInfo::arrow(&raw const it)).second.entry
-        } else {
-            ptr::null_mut()
-        };
+        it.dec();
+        let start_address = it.arrow().first;
+        let end_address = start_address.wrapping_add(it.arrow().second.size as usize);
+        let ret_: Ptr<CodeEntry> = if addr < end_address { it.arrow().second.entry } else { Ptr::null() };
         rt::dcheck!(ret_.is_null() || (addr >= start_address && addr < end_address));
         if !ret_.is_null() && !out_instruction_start.is_null() {
-            *out_instruction_start = start_address;
+            *out_instruction_start.m() = start_address;
         }
         ret_
     }
 
-    pub unsafe fn move_code(this: *mut Self, from: usize, to: usize) {
+    pub unsafe fn move_code(&self, from: usize, to: usize) {
         if from == to {
             return;
         }
-        let range = MultimapCodeEntryMapInfo::equal_range(&raw mut (*this).code_map, &raw const from);
+        let range = self.code_map.equal_range(from.p());
         // Instead of iterating until |range.second|, iterate the number of elements.
         // This is because the |range.second| may no longer be the element past the
         // end of the equal elements range after insertions.
-        let mut distance = distance_4(range.first, range.second) as usize;
-        let mut it = range.first;
+        let mut distance = distance_2(range.first, range.second) as usize;
+        let it = range.first;
         while {
             let v = distance;
             distance = v.wrapping_sub(1);
             v
         } != 0
         {
-            let info = &raw mut (*MapIteratorCodeEntryMapInfo::arrow(&raw const it)).second;
-            rt::dcheck!(!(*info).entry.is_null());
-            rt::dcheck!(CodeEntry::instruction_start((*info).entry) == from);
-            CodeEntry::set_instruction_start((*info).entry, to);
-            rt::dcheck!(
-                from.wrapping_add((*info).size as usize) <= to || to.wrapping_add((*info).size as usize) <= from
-            );
-            MultimapCodeEntryMapInfo::emplace::<*mut CodeEntryMapInfo, _, _>(&raw mut (*this).code_map, to, *info);
-            MapIteratorCodeEntryMapInfo::post_inc(&raw mut it, 0);
+            let info = it.arrow().second.p();
+            rt::dcheck!(!info.entry.is_null());
+            rt::dcheck!(info.entry.instruction_start() == from);
+            info.entry.set_instruction_start(to);
+            rt::dcheck!(from.wrapping_add(info.size as usize) <= to || to.wrapping_add(info.size as usize) <= from);
+            self.code_map.emplace::<Ptr<CodeEntryMapInfo>, _, _>(to, *info);
+            it.post_inc(0);
         }
-        MultimapCodeEntryMapInfo::erase_usize(
-            &raw mut (*this).code_map,
+        self.code_map.erase_usize(
             MapConstIteratorCodeEntryMapInfo::from___value_type_tree_iterator(range.first),
             MapConstIteratorCodeEntryMapInfo::from___value_type_tree_iterator(it),
         );
     }
 
-    pub unsafe fn print(this: *mut Self) {
-        let mut begin = MultimapCodeEntryMapInfo::begin_mut(&raw mut (*this).code_map);
-        let end = MultimapCodeEntryMapInfo::end_mut(&raw mut (*this).code_map);
+    pub unsafe fn print(&self) {
+        let begin = self.code_map.begin_mut();
+        let end = self.code_map.end_mut();
         while ne(begin, end) {
-            let pair = MapIteratorCodeEntryMapInfo::deref(&raw const begin) as *const pair<usize, CodeEntryMapInfo>;
+            let pair = begin.deref();
             OS::print(
-                c"%p %5d %s\n".as_ptr(),
-                rt::va!((*pair).first as *mut rt::c_void, (*pair).second.size, CodeEntry::name((*pair).second.entry)),
+                c"%p %5d %s\n".p(),
+                rt::va!(Ptr::new(pair.first as *mut rt::c_void), pair.second.size, pair.second.entry.name()),
             );
-            MapIteratorCodeEntryMapInfo::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
-    pub unsafe fn get_estimated_memory_usage(this: *const Self) -> usize {
+    pub unsafe fn get_estimated_memory_usage(&self) -> usize {
         let mut map_size: usize = 0;
-        let mut begin = MultimapCodeEntryMapInfo::begin(&raw const (*this).code_map);
-        let end = MultimapCodeEntryMapInfo::end(&raw const (*this).code_map);
+        let begin = self.code_map.begin();
+        let end = self.code_map.end();
         while ne_tree_const_iterator(begin, end) {
-            let pair = MapConstIteratorCodeEntryMapInfo::deref(&raw const begin);
+            let pair = begin.deref();
             map_size = map_size.wrapping_add(
-                (size_of::<usize>() + size_of::<CodeEntryMapInfo>())
-                    .wrapping_add(CodeEntry::estimated_size((*pair).second.entry)),
+                (size_of::<usize>() + size_of::<CodeEntryMapInfo>()).wrapping_add(pair.second.entry.estimated_size()),
             );
-            MapConstIteratorCodeEntryMapInfo::inc(&raw mut begin);
+            begin.inc();
         }
         size_of::<Self>().wrapping_add(map_size)
     }
 }
 
 impl CpuProfilesCollection {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        StringsStorage::construct(&raw mut (*this).resource_names, V8_FLAGS.heap_snapshot_string_limit.value());
-        (*this).finished_profiles = VectorCpuProfile::new();
-        (*this).profiler = ptr::null_mut();
-        (*this).current_profiles = VectorCpuProfile::new();
-        (*this).current_profiles_mutex = rt::zeroed!(RecursiveMutex);
-        RecursiveMutex::construct(&raw mut (*this).current_profiles_mutex);
-        (*this).isolate = isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.resource_names.construct(V8_FLAGS.heap_snapshot_string_limit.value());
+        self.m().finished_profiles = VectorCpuProfile::new();
+        self.m().profiler = Ptr::null();
+        self.m().current_profiles = VectorCpuProfile::new();
+        self.m().current_profiles_mutex = rt::zeroed!(RecursiveMutex);
+        self.current_profiles_mutex.construct();
+        self.m().isolate = isolate;
     }
 
     /// This Method is only visible for testing
-    pub unsafe fn start_profiling_for_testing(this: *mut Self, id: u32) -> CpuProfilingResult {
-        rt::temp!(t, CpuProfilingOptions);
-        CpuProfilingOptions::construct(
-            t.p(),
-            CpuProfilingMode::LeafNodeLineNumbers,
-            CpuProfilingOptions::NO_SAMPLE_LIMIT,
-            0,
-            MaybeLocal::new(),
-            CpuProfileSource::Unspecified,
+    pub unsafe fn start_profiling_for_testing(&self, id: u32) -> CpuProfilingResult {
+        rt::object!(
+            t = CpuProfilingOptions::construct(
+                CpuProfilingMode::LeafNodeLineNumbers,
+                CpuProfilingOptions::NO_SAMPLE_LIMIT,
+                0,
+                MaybeLocal::new(),
+                CpuProfileSource::Unspecified
+            )
         );
-        Self::start_profiling_u32(this, id, ptr::null(), t.live(), unique_ptr::from_mutrtcvoid(ptr::null_mut()))
+        self.start_profiling_u32(id, Ptr::null(), t, unique_ptr::from_ptrrtcvoid(Ptr::null()))
     }
 
     pub unsafe fn start_profiling(
-        this: *mut Self,
-        title: *const i8,
-        options: *mut CpuProfilingOptions,
+        &self,
+        title: Ptr<i8>,
+        options: Ptr<CpuProfilingOptions>,
         mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> CpuProfilingResult {
-        let _delegate = rt::guard(&raw mut delegate);
-        {
-            rt::temp!(t, CpuProfilingOptions);
-            Self::start_profiling_u32(
-                this,
-                AtomicBaseTrue::<u32>::inc(LAST_ID.p() as *mut AtomicBaseTrue<u32>),
-                title,
-                {
-                    CpuProfilingOptions::construct_move(t.p(), options);
-                    t.live()
-                },
-                unique_ptr::new_move(&raw mut delegate),
-            )
-        }
+        let _delegate = rt::guard(delegate.p());
+        let a = LAST_ID.p().inc();
+        rt::object!(t = CpuProfilingOptions::construct_move(options));
+        self.start_profiling_u32(a, title, t, unique_ptr::new_move(delegate.p()))
     }
 
     pub unsafe fn start_profiling_u32(
-        this: *mut Self,
+        &self,
         id: u32,
-        title: *const i8,
-        options: *mut CpuProfilingOptions,
+        title: Ptr<i8>,
+        options: Ptr<CpuProfilingOptions>,
         mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> CpuProfilingResult {
-        let _delegate = rt::guard(&raw mut delegate);
-        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
-        if VectorCpuProfile::size(&raw const (*this).current_profiles) as i32 >= Self::MAX_SIMULTANEOUS_PROFILES {
+        let _delegate = rt::guard(delegate.p());
+        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
+        if self.current_profiles.size() as i32 >= Self::MAX_SIMULTANEOUS_PROFILES {
             return CpuProfilingResult { id: 0, status: CpuProfilingStatus::ErrorTooManyProfilers };
         }
-        for profile in rt::each(
-            VectorCpuProfile::begin_mut(&raw mut (*this).current_profiles).__i,
-            VectorCpuProfile::end_mut(&raw mut (*this).current_profiles).__i,
-        ) {
-            if (!CpuProfile::title((*profile).arrow()).is_null()
-                && !title.is_null()
-                && strcmp(CpuProfile::title((*profile).arrow()), title) == 0)
-                || CpuProfile::id((*profile).arrow()) == id
+        for profile in rt::each(self.current_profiles.begin_mut().__i, self.current_profiles.end_mut().__i) {
+            if (!profile.title().is_null() && !title.is_null() && strcmp(profile.title().raw(), title.raw()) == 0)
+                || profile.id() == id
             {
                 // Ignore attempts to start profile with the same title or id
                 // ... though return AlreadyStarted to force it collect a sample.
-                return CpuProfilingResult {
-                    id: CpuProfile::id((*profile).arrow()),
-                    status: CpuProfilingStatus::AlreadyStarted,
-                };
+                return CpuProfilingResult { id: profile.id(), status: CpuProfilingStatus::AlreadyStarted };
             }
         }
-        let mut profile: *mut CpuProfile = {
-            rt::temp!(t, CpuProfilingOptions);
-            let p = rt::operator_new(size_of::<CpuProfile>()) as *mut CpuProfile;
-            CpuProfile::construct(
-                p,
-                (*this).profiler,
-                id,
-                title,
-                {
-                    CpuProfilingOptions::construct_move(t.p(), options);
-                    t.live()
-                },
-                unique_ptr::new_move(&raw mut delegate),
-            );
+        let mut profile: Ptr<CpuProfile> = {
+            let p = rt::operator_new(size_of::<CpuProfile>()).cast::<CpuProfile>();
+            let profiler = self.profiler;
+            rt::object!(t = CpuProfilingOptions::construct_move(options));
+            p.construct(profiler, id, title, t, unique_ptr::new_move(delegate.p()));
             p
         };
-        VectorCpuProfile::emplace_back_with_arg_5::<_, default_delete<CpuProfile>, (), ()>(
-            &raw mut (*this).current_profiles,
-            &raw mut profile,
-        );
-        CpuProfilingResult { id: CpuProfile::id(profile), status: CpuProfilingStatus::Started }
+        self.current_profiles.emplace_back_with_arg_3::<Ptr<Ptr<CpuProfile>>, _>(profile.p());
+        CpuProfilingResult { id: profile.id(), status: CpuProfilingStatus::Started }
     }
 
-    pub unsafe fn stop_profiling(this: *mut Self, id: u32) -> *mut CpuProfile {
-        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
-        let mut profile: *mut CpuProfile = ptr::null_mut();
+    pub unsafe fn stop_profiling(&self, id: u32) -> Ptr<CpuProfile> {
+        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
+        let mut profile: Ptr<CpuProfile> = Ptr::null();
         let it = find_if::<_, unique_ptr<CpuProfile, default_delete<CpuProfile>>, _>(
-            VectorCpuProfile::rbegin_mut(&raw mut (*this).current_profiles),
-            VectorCpuProfile::rend_mut(&raw mut (*this).current_profiles),
-            move |p: unique_ptr<CpuProfile, default_delete<CpuProfile>>| id == CpuProfile::id(p.arrow()),
+            self.current_profiles.rbegin_mut(),
+            self.current_profiles.rend_mut(),
+            move |p: unique_ptr<CpuProfile, default_delete<CpuProfile>>| id == p.id(),
         );
-        if ne_wrap_iter(it, VectorCpuProfile::rend_mut(&raw mut (*this).current_profiles)) {
-            CpuProfile::finish_profile(
-                (*it.deref_2::<*mut unique_ptr<CpuProfile, default_delete<CpuProfile>>, 0>()).arrow(),
-            );
-            profile = (*it.arrow::<*mut unique_ptr<CpuProfile, default_delete<CpuProfile>>>()).get();
-            VectorCpuProfile::push_back_move(
-                &raw mut (*this).finished_profiles,
-                it.deref_2::<*mut unique_ptr<CpuProfile, default_delete<CpuProfile>>, 0>(),
-            );
+        if ne_ptr___wrap_iter(it, self.current_profiles.rend_mut()) {
+            it.deref().finish_profile();
+            profile = it.arrow().get();
+            self.finished_profiles.push_back(it.deref());
             // Convert reverse iterator to matching forward iterator.
-            VectorCpuProfile::erase_unique_ptr(
-                &raw mut (*this).current_profiles,
-                __wrap_iter::from_ptr(*__wrap_iter::<*mut unique_ptr<CpuProfile, default_delete<CpuProfile>>>::dec(
-                    &mut it.base(),
-                )),
-            );
+            self.current_profiles.erase(__wrap_iter::from_ptr(*Ptr::to(&mut it.base()).dec()));
         }
         profile
     }
 
-    pub unsafe fn lookup(this: *mut Self, title: *const i8) -> *mut CpuProfile {
+    pub unsafe fn lookup(&self, title: Ptr<i8>) -> Ptr<CpuProfile> {
         if title.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         // http://crbug/51594, edge case console.profile may provide an empty title
         // and must not crash
         let empty_title = *title.add(0) == 0;
-        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
+        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
         let it = find_if_cpu_profile(
-            VectorCpuProfile::rbegin_mut(&raw mut (*this).current_profiles),
-            VectorCpuProfile::rend_mut(&raw mut (*this).current_profiles),
-            move |p: *const unique_ptr<CpuProfile, default_delete<CpuProfile>>| {
-                empty_title
-                    || (!CpuProfile::title((*p).arrow()).is_null()
-                        && strcmp(CpuProfile::title((*p).arrow()), title) == 0)
+            self.current_profiles.rbegin_mut(),
+            self.current_profiles.rend_mut(),
+            move |p: Ptr<unique_ptr<CpuProfile, default_delete<CpuProfile>>>| {
+                empty_title || (!p.title().is_null() && strcmp(p.title().raw(), title.raw()) == 0)
             },
         );
-        if ne_wrap_iter(it, VectorCpuProfile::rend_mut(&raw mut (*this).current_profiles)) {
-            return (*it.arrow::<*mut unique_ptr<CpuProfile, default_delete<CpuProfile>>>()).get();
+        if ne_ptr___wrap_iter(it, self.current_profiles.rend_mut()) {
+            return it.arrow().get();
         }
-        ptr::null_mut()
+        Ptr::null()
     }
 
-    pub unsafe fn is_last_profile_left(this: *mut Self, id: u32) -> bool {
-        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
-        if VectorCpuProfile::size(&raw const (*this).current_profiles) != 1 {
+    pub unsafe fn is_last_profile_left(&self, id: u32) -> bool {
+        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
+        if self.current_profiles.size() != 1 {
             return false;
         }
-        id == CpuProfile::id((*VectorCpuProfile::index_mut(&raw mut (*this).current_profiles, 0)).arrow())
+        id == self.current_profiles.index_mut(0).id()
     }
 
-    pub unsafe fn remove_profile(this: *mut Self, profile: *mut CpuProfile) {
+    pub unsafe fn remove_profile(&self, profile: Ptr<CpuProfile>) {
         // Called from VM thread for a completed profile.
-        rt::dcheck!(ThreadId::current().eq(Isolate::thread_id((*this).isolate)));
+        rt::dcheck!(ThreadId::current().eq(self.isolate.thread_id()));
         let pos = find_if::<_, unique_ptr<CpuProfile, default_delete<CpuProfile>>, _>(
-            VectorCpuProfile::begin_mut(&raw mut (*this).finished_profiles),
-            VectorCpuProfile::end_mut(&raw mut (*this).finished_profiles),
+            self.finished_profiles.begin_mut(),
+            self.finished_profiles.end_mut(),
             move |finished_profile: unique_ptr<CpuProfile, default_delete<CpuProfile>>| {
                 finished_profile.get() == profile
             },
         );
         // DCHECK(pos != finished_profiles.end());
-        VectorCpuProfile::erase_unique_ptr(&raw mut (*this).finished_profiles, __wrap_iter::from_ptr(pos));
+        self.finished_profiles.erase(__wrap_iter::from_ptr(pos));
     }
 }
 
@@ -2933,25 +2611,20 @@ impl CpuProfilesCollection {
     /// Finds a common sampling interval dividing each CpuProfile's interval,
     /// rounded up to the nearest multiple of the CpuProfiler's sampling interval.
     /// Returns 0 if no profiles are attached.
-    pub unsafe fn get_common_sampling_interval(this: *mut Self) -> TimeDelta {
-        rt::dcheck!(!(*this).profiler.is_null());
-        let base_sampling_interval_us = TimeDelta::in_microseconds(&CpuProfiler::sampling_interval((*this).profiler));
+    pub unsafe fn get_common_sampling_interval(&self) -> TimeDelta {
+        rt::dcheck!(!self.profiler.is_null());
+        let base_sampling_interval_us = self.profiler.sampling_interval().in_microseconds();
         if base_sampling_interval_us == 0 {
             return TimeDelta::new();
         }
         let mut interval_us: isize = 0;
         {
-            let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
-            for profile in rt::each(
-                VectorCpuProfile::begin_mut(&raw mut (*this).current_profiles).__i,
-                VectorCpuProfile::end_mut(&raw mut (*this).current_profiles).__i,
-            ) {
+            let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
+            for profile in rt::each(self.current_profiles.begin_mut().__i, self.current_profiles.end_mut().__i) {
                 // Snap the profile's requested sampling interval to the next multiple of
                 // the base sampling interval.
                 let profile_interval_us: isize = rt::div(
-                    CpuProfile::sampling_interval_us((*profile).arrow())
-                        .wrapping_add(base_sampling_interval_us)
-                        .wrapping_sub(1),
+                    profile.sampling_interval_us().wrapping_add(base_sampling_interval_us).wrapping_sub(1),
                     base_sampling_interval_us,
                 )
                 .max(1)
@@ -2964,9 +2637,9 @@ impl CpuProfilesCollection {
 
     /// Called from profile generator thread.
     pub unsafe fn add_path_to_current_profiles(
-        this: *mut Self,
+        &self,
         timestamp: TimeTicks,
-        path: *const ProfileStackTrace,
+        path: Ptr<ProfileStackTrace>,
         src_pos: LineAndColumn,
         update_stats: bool,
         sampling_interval: TimeDelta,
@@ -2974,32 +2647,28 @@ impl CpuProfilesCollection {
         embedder_state_tag: EmbedderStateTag,
         native_context_address: usize,
         embedder_native_context_address: usize,
-        trace_id: optional<usize>,
-        sample_context: *mut rt::c_void,
+        trace_id: optional_2<usize>,
+        sample_context: Ptr<rt::c_void>,
     ) {
         // As starting / stopping profiles is rare relatively to this
         // method, we don't bother minimizing the duration of lock holding,
         // e.g. copying contents of the list to a local vector.
         let empty_path = ProfileStackTrace::new();
-        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
-        for profile in rt::each(
-            VectorCpuProfile::begin_mut(&raw mut (*this).current_profiles).__i,
-            VectorCpuProfile::end_mut(&raw mut (*this).current_profiles).__i,
-        ) {
-            let context_filter = CpuProfile::context_filter((*profile).arrow());
+        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
+        for profile in rt::each(self.current_profiles.begin_mut().__i, self.current_profiles.end_mut().__i) {
+            let context_filter = profile.context_filter();
             // If the context filter check failed, omit the contents of the stack.
-            let accepts_context = (*context_filter).accept(native_context_address);
-            let accepts_embedder_context = (*context_filter).accept(embedder_native_context_address);
+            let accepts_context = context_filter.accept(native_context_address);
+            let accepts_embedder_context = context_filter.accept(embedder_native_context_address);
             // if FilterContext is set, do not propagate StateTag if not accepted.
             // GC (and LOGGING when during GC) is the exception, because native context
             // address can be empty but we still want to know that this is GC.
             if !accepts_context && !matches!(state, StateTag::GC | StateTag::LOGGING) {
                 state = StateTag::IDLE;
             }
-            CpuProfile::add_path(
-                (*profile).arrow(),
+            profile.add_path(
                 timestamp,
-                if accepts_context { path } else { &raw const empty_path },
+                if accepts_context { path } else { empty_path.p() },
                 src_pos,
                 update_stats,
                 sampling_interval,
@@ -3012,13 +2681,10 @@ impl CpuProfilesCollection {
     }
 
     /// Called from profile generator thread.
-    pub unsafe fn update_native_context_address_for_current_profiles(this: *mut Self, from: usize, to: usize) {
-        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(&raw mut (*this).current_profiles_mutex));
-        for profile in rt::each(
-            VectorCpuProfile::begin_mut(&raw mut (*this).current_profiles).__i,
-            VectorCpuProfile::end_mut(&raw mut (*this).current_profiles).__i,
-        ) {
-            ContextFilter::on_move_event(CpuProfile::context_filter((*profile).arrow()), from, to);
+    pub unsafe fn update_native_context_address_for_current_profiles(&self, from: usize, to: usize) {
+        let _profiles_guard = rt::scoped(RecursiveMutexGuard::new(self.current_profiles_mutex.p()));
+        for profile in rt::each(self.current_profiles.begin_mut().__i, self.current_profiles.end_mut().__i) {
+            profile.context_filter().on_move_event(from, to);
         }
     }
 }

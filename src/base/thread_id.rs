@@ -4,12 +4,14 @@
 //
 // From src/base/thread-id.cc, src/base/thread-id.h
 
-use std::marker::PhantomData;
 use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
+    AtomicBaseFalse, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
-use crate::src::base::flags::Eq;
-use crate::src::base::logging::check_le_2;
+use crate::src::base::logging::check_le;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Platform-independent, unique thread identifier.
 #[repr(C)]
@@ -47,14 +49,12 @@ impl ThreadId {
     pub unsafe fn new(id: i32) -> Self { Self { id } }
 }
 
-rt::forward!(ThreadId as Eq<ThreadId>: eq(this: Self, other: Self) -> bool = Self::eq);
-
 rt::thread_local! { pub static THREAD_ID: i32; }
 
-pub static NEXT_THREAD_ID: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> =
-    rt::Global::new(atomic::<i32, AtomicBaseTrue<i32>> {
-        base: AtomicBaseTrue::<i32> {
-            base: __atomic_base::<i32, __cxx_atomic_base_impl<i32>> {
+pub static NEXT_THREAD_ID: rt::Global<atomic<i32, __atomic_base<i32>>> =
+    rt::Global::new(atomic::<i32, __atomic_base<i32>> {
+        base: __atomic_base::<i32> {
+            base: AtomicBaseFalse::<i32, __cxx_atomic_base_impl<i32>> {
                 __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
                     base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
                     _of: PhantomData,
@@ -72,9 +72,8 @@ impl ThreadId {
 
     pub unsafe fn get_current_thread_id() -> i32 {
         if *THREAD_ID.p() == 0 {
-            *THREAD_ID.p() =
-                AtomicBaseTrue::fetch_add(NEXT_THREAD_ID.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
-            check_le_2!(1, *THREAD_ID.p(), c"1 <= thread_id");
+            *THREAD_ID.p().m() = NEXT_THREAD_ID.p().fetch_add(1, MEMORY_ORDER_SEQ_CST);
+            check_le!(1, *THREAD_ID.p(), c"1 <= thread_id");
         }
         *THREAD_ID.p()
     }

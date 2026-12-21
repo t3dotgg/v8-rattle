@@ -50,32 +50,21 @@ use crate::lib::absl::functional::function_ref::{FunctionRef, FunctionRef_3, Fun
 use crate::lib::absl::functional::internal::function_ref::VoidPtr;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::{IN_PLACE, in_place_t};
-use crate::src::api::api::RetryCustomAllocateClosure;
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::common::globals::CreateArgumentsType;
+use crate::src::common::operation::Operation;
 use crate::src::compiler::turboshaft::wasm_wrappers::{
     WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure,
     WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2,
 };
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::WaitUntilCompilationJobsDoneClosure;
 use crate::src::copies::lib::absl::functional::internal::function_ref::{
-    invoke_object_plain_allocate_external_backing_store_closure, invoke_object_plain_allocate_raw_slow_path_closure,
-    invoke_object_plain_base_page, invoke_object_plain_block_index,
-    invoke_object_plain_build_call_known_js_function_closure,
-    invoke_object_plain_build_call_known_js_function_closure_2,
-    invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_branch_result,
-    invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_reduce_result,
-    invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_reduce_result_2,
-    invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_branch_result,
-    invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_reduce_result,
-    invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_reduce_result_2,
+    invoke_object_plain_allocate_external_backing_store_closure, invoke_object_plain_base_page,
+    invoke_object_plain_block_index, invoke_object_plain_build_element_load_on_js_array_or_js_object_closure,
     invoke_object_plain_build_float64_sign_closure, invoke_object_plain_build_float64_sign_closure_2,
     invoke_object_plain_build_float64_sign_closure_3, invoke_object_plain_build_float64_sign_closure_4,
     invoke_object_plain_build_float64_sign_closure_5, invoke_object_plain_build_float64_sign_closure_6,
     invoke_object_plain_build_float64_sign_closure_7, invoke_object_plain_build_float64_sign_closure_8,
-    invoke_object_plain_build_for_of_next_fallback_closure_branch_result,
-    invoke_object_plain_build_for_of_next_fallback_closure_reduce_result,
-    invoke_object_plain_build_for_of_next_fallback_closure_reduce_result_2,
     invoke_object_plain_build_int32_max_closure, invoke_object_plain_build_int32_max_closure_2,
     invoke_object_plain_build_int32_max_closure_3, invoke_object_plain_build_int32_max_closure_4,
     invoke_object_plain_build_int32_min_closure, invoke_object_plain_build_int32_min_closure_2,
@@ -94,9 +83,7 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_5,
     invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_6,
     invoke_object_plain_build_wasm_stack_entry_wrapper_closure,
-    invoke_object_plain_build_wasm_stack_entry_wrapper_closure_2, invoke_object_plain_collect_garbage_closure,
-    invoke_object_plain_collect_garbage_for_testing_closure, invoke_object_plain_collect_garbage_with_retry_closure,
-    invoke_object_plain_cont_bind_closure, invoke_object_plain_erase_if_closure,
+    invoke_object_plain_build_wasm_stack_entry_wrapper_closure_2, invoke_object_plain_erase_if_closure,
     invoke_object_plain_execute_background_thread_while_parked_closure,
     invoke_object_plain_execute_background_thread_while_parked_closure_2,
     invoke_object_plain_execute_main_thread_while_parked_closure,
@@ -106,8 +93,7 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_execute_while_parked_closure_2, invoke_object_plain_execute_while_parked_closure_3,
     invoke_object_plain_execute_while_parked_closure_4, invoke_object_plain_execute_while_parked_closure_5,
     invoke_object_plain_execute_while_parked_closure_6, invoke_object_plain_execute_while_parked_closure_7,
-    invoke_object_plain_execute_while_parked_closure_8, invoke_object_plain_finalize_garbage_collection_closure,
-    invoke_object_plain_get_buffer_size_and_alignment_for_closure,
+    invoke_object_plain_execute_while_parked_closure_8, invoke_object_plain_get_buffer_size_and_alignment_for_closure,
     invoke_object_plain_get_buffer_size_and_alignment_for_closure_2, invoke_object_plain_hash_eq_hash,
     invoke_object_plain_hash_eq_hash_10, invoke_object_plain_hash_eq_hash_100, invoke_object_plain_hash_eq_hash_101,
     invoke_object_plain_hash_eq_hash_102, invoke_object_plain_hash_eq_hash_103, invoke_object_plain_hash_eq_hash_104,
@@ -242,39 +228,23 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_hash_eq_hash_92, invoke_object_plain_hash_eq_hash_93, invoke_object_plain_hash_eq_hash_94,
     invoke_object_plain_hash_eq_hash_95, invoke_object_plain_hash_eq_hash_96, invoke_object_plain_hash_eq_hash_97,
     invoke_object_plain_hash_eq_hash_98, invoke_object_plain_hash_eq_hash_99, invoke_object_plain_i32,
-    invoke_object_plain_iterate_pointers_for_testing_closure, invoke_object_plain_iterate_wasm_fx_roots_closure,
     invoke_object_plain_maglev_graph_builder_closure, invoke_object_plain_maglev_graph_builder_closure_2,
-    invoke_object_plain_mark_reachable_objects_closure, invoke_object_plain_memory_address,
-    invoke_object_plain_mutable_page, invoke_object_plain_new_js_dispatch_handle_closure,
-    invoke_object_plain_new_js_dispatch_handle_closure_2, invoke_object_plain_new_native_module_closure,
+    invoke_object_plain_memory_address, invoke_object_plain_mutable_page,
+    invoke_object_plain_new_js_dispatch_handle_closure, invoke_object_plain_new_js_dispatch_handle_closure_2,
     invoke_object_plain_none, invoke_object_plain_object_field, invoke_object_plain_object_hasher,
     invoke_object_plain_object_hasher_2, invoke_object_plain_object_hasher_3, invoke_object_plain_object_hasher_4,
     invoke_object_plain_object_hasher_5, invoke_object_plain_object_hasher_6, invoke_object_plain_op_index_hash,
-    invoke_object_plain_op_index_pair, invoke_object_plain_out_of_line_allocate_impl_closure,
-    invoke_object_plain_out_of_line_allocate_impl_closure_2, invoke_object_plain_query_objects_closure,
-    invoke_object_plain_remove_peeled_body_values_from_backedge_knas_closure, invoke_object_plain_resume_closure,
-    invoke_object_plain_resume_handler_closure, invoke_object_plain_retry_custom_allocate_closure,
-    invoke_object_plain_skip_until_bit_in_table_closure, invoke_object_plain_skip_until_one_of_masked3_closure,
+    invoke_object_plain_op_index_pair, invoke_object_plain_out_of_line_allocate_impl_closure, invoke_object_plain_phi,
     invoke_object_plain_sleep_in_safepoint_closure, invoke_object_plain_string, invoke_object_plain_string_hash,
-    invoke_object_plain_suspend_closure, invoke_object_plain_suspend_closure_2, invoke_object_plain_switch_closure,
-    invoke_object_plain_take_snapshot_closure, invoke_object_plain_try_allocate_and_partially_commit_memory_closure,
+    invoke_object_plain_try_allocate_and_partially_commit_memory_closure,
     invoke_object_plain_try_allocate_and_partially_commit_memory_closure_2,
-    invoke_object_plain_try_build_element_access_on_string_closure_branch_result,
-    invoke_object_plain_try_build_element_access_on_string_closure_reduce_result,
-    invoke_object_plain_try_build_element_access_on_string_closure_reduce_result_2,
-    invoke_object_plain_try_build_element_access_on_typed_array_closure_branch_result,
-    invoke_object_plain_try_build_element_access_on_typed_array_closure_reduce_result,
-    invoke_object_plain_try_build_element_access_on_typed_array_closure_reduce_result_2,
+    invoke_object_plain_try_build_element_access_on_string_closure,
+    invoke_object_plain_try_build_element_access_on_typed_array_closure,
     invoke_object_plain_try_build_named_access_closure, invoke_object_plain_try_build_named_access_closure_2,
     invoke_object_plain_try_build_named_access_closure_3, invoke_object_plain_try_build_named_access_closure_4,
     invoke_object_plain_try_build_named_access_closure_5, invoke_object_plain_try_build_named_access_closure_6,
-    invoke_object_plain_try_build_named_access_closure_7,
-    invoke_object_plain_try_build_new_cons_string_closure_branch_result,
-    invoke_object_plain_try_build_new_cons_string_closure_branch_result_2,
-    invoke_object_plain_try_build_new_cons_string_closure_reduce_result,
-    invoke_object_plain_try_build_new_cons_string_closure_reduce_result_2,
-    invoke_object_plain_try_build_new_cons_string_closure_reduce_result_3,
-    invoke_object_plain_try_build_new_cons_string_closure_reduce_result_4,
+    invoke_object_plain_try_build_named_access_closure_7, invoke_object_plain_try_build_new_cons_string_closure,
+    invoke_object_plain_try_build_new_cons_string_closure_2,
     invoke_object_plain_try_build_proxy_property_access_closure_branch_result,
     invoke_object_plain_try_build_proxy_property_access_closure_branch_result_2,
     invoke_object_plain_try_build_proxy_property_access_closure_branch_result_3,
@@ -286,9 +256,6 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_6,
     invoke_object_plain_try_reduce_array_for_each_closure_eager_deopt_frame_scope,
     invoke_object_plain_try_reduce_array_for_each_closure_lazy_deopt_frame_scope,
-    invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_branch_result,
-    invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result,
-    invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result_2,
     invoke_object_plain_try_reduce_array_map_closure_eager_deopt_frame_scope,
     invoke_object_plain_try_reduce_array_map_closure_lazy_deopt_frame_scope,
     invoke_object_plain_try_reduce_array_map_closure_reduce_result_value_node,
@@ -305,25 +272,6 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_try_reduce_array_prototype_at_closure_7,
     invoke_object_plain_try_reduce_array_prototype_at_closure_8,
     invoke_object_plain_try_reduce_array_prototype_at_closure_9,
-    invoke_object_plain_try_reduce_collection_iterator_prototype_next_closure,
-    invoke_object_plain_try_reduce_construct_array_constructor_closure_branch_result,
-    invoke_object_plain_try_reduce_construct_array_constructor_closure_reduce_result,
-    invoke_object_plain_try_reduce_construct_array_constructor_closure_reduce_result_2,
-    invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_branch_result,
-    invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_reduce_result,
-    invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_reduce_result_2,
-    invoke_object_plain_try_reduce_get_iterator_closure_branch_result,
-    invoke_object_plain_try_reduce_get_iterator_closure_branch_result_2,
-    invoke_object_plain_try_reduce_get_iterator_closure_reduce_result,
-    invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_2,
-    invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_3,
-    invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_4,
-    invoke_object_plain_try_reduce_reflect_get_closure_branch_result,
-    invoke_object_plain_try_reduce_reflect_get_closure_reduce_result,
-    invoke_object_plain_try_reduce_reflect_get_closure_reduce_result_2,
-    invoke_object_plain_try_reduce_reflect_has_closure_branch_result,
-    invoke_object_plain_try_reduce_reflect_has_closure_reduce_result,
-    invoke_object_plain_try_reduce_reflect_has_closure_reduce_result_2,
     invoke_object_plain_try_reduce_string_prototype_char_at_closure,
     invoke_object_plain_try_reduce_string_prototype_char_at_closure_2,
     invoke_object_plain_try_reduce_string_prototype_char_at_closure_3,
@@ -350,30 +298,51 @@ use crate::src::copies::lib::absl::functional::internal::function_ref::{
     invoke_object_plain_try_with_array_iteration_args_closure_5,
     invoke_object_plain_try_with_array_iteration_args_closure_6,
     invoke_object_plain_try_with_array_iteration_args_closure_7,
-    invoke_object_plain_try_with_array_iteration_args_closure_8, invoke_object_plain_u32,
-    invoke_object_plain_unpack_resume_returns_closure, invoke_object_plain_usize,
-    invoke_object_plain_visit_call_closure, invoke_object_plain_visit_define_keyed_own_property_closure,
-    invoke_object_plain_visit_local_roots_closure, invoke_object_plain_visit_set_keyed_property_closure,
-    invoke_object_plain_visit_set_private_field_closure, invoke_object_plain_wasm_code_pointer,
-    invoke_object_plain_write_snapshot_to_disk_after_gc_closure,
+    invoke_object_plain_try_with_array_iteration_args_closure_8, invoke_object_plain_u32, invoke_object_plain_usize,
+    invoke_object_plain_value_node, invoke_object_plain_visit_compare_operation_closure_branch_result,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_10,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_11,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_12,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_2,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_3,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_4,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_5,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_6,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_7,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_8,
+    invoke_object_plain_visit_compare_operation_closure_branch_result_9,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_10,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_11,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_12,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_13,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_14,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_15,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_16,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_17,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_18,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_19,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_2,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_20,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_21,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_22,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_23,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_24,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_3,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_4,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_5,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_6,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_7,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_8,
+    invoke_object_plain_visit_compare_operation_closure_reduce_result_9, invoke_object_plain_wasm_code_pointer,
 };
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::HashtableFreeFunctionsAccessEraseIfClosure;
 use crate::src::execution::isolate::DeinitClosure;
-use crate::src::heap::base::stack::IteratePointersForTestingClosure;
 use crate::src::heap::collection_barrier::AwaitCollectionBackgroundClosure;
-use crate::src::heap::cppgc_internal::heap::FinalizeGarbageCollectionClosure;
-use crate::src::heap::cppgc_internal::marker::VisitLocalRootsClosure;
-use crate::src::heap::cppgc_internal::object_allocator::{
-    ObjectAllocatorOutOfLineAllocateImplClosure, ObjectAllocatorOutOfLineAllocateImplClosure_2,
-};
-use crate::src::heap::cppgc_js::cpp_heap::CollectGarbageForTestingClosure;
+use crate::src::heap::cppgc_internal::object_allocator::OutOfLineAllocateImplClosure;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::NewJSDispatchHandleClosure;
-use crate::src::heap::heap::{
-    AllocateExternalBackingStoreClosure, CollectGarbageWithRetryClosure, HeapCollectGarbageClosure,
-    MarkReachableObjectsClosure,
-};
-use crate::src::heap::heap_allocator::AllocateRawSlowPathClosure;
+use crate::src::heap::heap::AllocateExternalBackingStoreClosure;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::heap::local_heap::{
     ExecuteBackgroundThreadWhileParkedClosure, ExecuteMainThreadWhileParkedClosure, ExecuteWhileParkedClosure,
@@ -387,51 +356,24 @@ use crate::src::heap::safepoint::{EnterGlobalSafepointScopeClosure, LockMutexClo
 use crate::src::interpreter::interpreter::ExecuteJobImplClosure;
 use crate::src::maglev::maglev_concurrent_dispatcher::AwaitCompileJobsClosure;
 use crate::src::maglev::maglev_graph_builder::{
-    BuildForOfNextFallbackClosure, BuildForOfNextFallbackClosure_2, BuildForOfNextFallbackClosure_3,
-    MaglevGraphBuilder, MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
-    MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2,
-    MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure,
-    MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
-    MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3,
-    MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure,
-    MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2,
-    MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3,
+    BuildElementLoadOnJSArrayOrJSObjectClosure, MaglevGraphBuilder,
     MaglevGraphBuilderBuildVirtualArgumentsObjectClosure, MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2,
     MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3, MaglevGraphBuilderClosure, MaglevGraphBuilderClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnStringClosure, MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2,
-    MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3, MaglevGraphBuilderTryBuildNewConsStringClosure,
-    MaglevGraphBuilderTryBuildNewConsStringClosure_2, MaglevGraphBuilderTryBuildNewConsStringClosure_3,
-    MaglevGraphBuilderTryBuildNewConsStringClosure_4, MaglevGraphBuilderTryBuildNewConsStringClosure_5,
-    MaglevGraphBuilderTryBuildNewConsStringClosure_6, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
-    MaglevGraphBuilderTryReduceArrayForEachClosure, MaglevGraphBuilderTryReduceArrayForEachClosure_2,
-    MaglevGraphBuilderTryReduceArrayMapClosure, MaglevGraphBuilderTryReduceArrayMapClosure_2,
-    MaglevGraphBuilderTryReduceArrayMapClosure_3, MaglevGraphBuilderTryReduceArrayMapClosure_4,
-    MaglevGraphBuilderTryReduceConstructArrayConstructorClosure,
-    MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2,
-    MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3,
-    MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure,
-    MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2,
-    MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3,
-    MaglevGraphBuilderTryReduceGetIteratorClosure, MaglevGraphBuilderTryReduceGetIteratorClosure_2,
-    MaglevGraphBuilderTryReduceGetIteratorClosure_3, MaglevGraphBuilderTryReduceGetIteratorClosure_4,
-    MaglevGraphBuilderTryReduceGetIteratorClosure_5, MaglevGraphBuilderTryReduceGetIteratorClosure_6,
-    MaglevGraphBuilderTryReduceReflectGetClosure, MaglevGraphBuilderTryReduceReflectGetClosure_2,
-    MaglevGraphBuilderTryReduceReflectGetClosure_3, MaglevGraphBuilderTryReduceReflectHasClosure,
-    MaglevGraphBuilderTryReduceReflectHasClosure_2, MaglevGraphBuilderTryReduceReflectHasClosure_3,
-    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
+    MaglevGraphBuilderTryBuildNewConsStringClosure, MaglevGraphBuilderTryBuildNewConsStringClosure_2,
+    MaglevGraphBuilderTryBuildProxyPropertyAccessClosure, MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+    MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3, MaglevGraphBuilderTryReduceArrayForEachClosure,
+    MaglevGraphBuilderTryReduceArrayForEachClosure_2, MaglevGraphBuilderTryReduceArrayMapClosure,
+    MaglevGraphBuilderTryReduceArrayMapClosure_2, MaglevGraphBuilderTryReduceArrayMapClosure_3,
+    MaglevGraphBuilderTryReduceArrayMapClosure_4, MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
     MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
-    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, TryBuildNamedAccessClosure,
-    TryReduceArrayIteratorForOfNextClosure, TryReduceArrayIteratorForOfNextClosure_2,
-    TryReduceArrayIteratorForOfNextClosure_3, TryReduceCollectionIteratorPrototypeNextClosure,
-    VisitDefineKeyedOwnPropertyClosure, VisitSetKeyedPropertyClosure, VisitSetPrivateFieldClosure,
+    MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3, MaglevGraphBuilderVisitCompareOperationClosure,
+    MaglevGraphBuilderVisitCompareOperationClosure_2, MaglevGraphBuilderVisitCompareOperationClosure_3,
+    MaglevGraphBuilderVisitCompareOperationClosure_4, MaglevGraphBuilderVisitCompareOperationClosure_5,
+    MaglevGraphBuilderVisitCompareOperationClosure_6, TryBuildElementAccessOnStringClosure,
+    TryBuildElementAccessOnTypedArrayClosure, TryBuildNamedAccessClosure,
 };
-use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer, VisitCallClosure};
+use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer};
 use crate::src::maglev::maglev_ir::ValueNode;
-use crate::src::maglev::maglev_loop_peeler::RemovePeeledBodyValuesFromBackedgeKNAsClosure;
 use crate::src::maglev::maglev_reducer::{
     BranchBuilder, BranchResult, MaglevReducerBuildFloat64SignClosure, MaglevReducerBuildFloat64SignClosure_2,
     MaglevReducerBuildFloat64SignClosure_3, MaglevReducerBuildFloat64SignClosure_4, MaglevReducerBuildInt32MaxClosure,
@@ -453,24 +395,16 @@ use crate::src::objects::backing_store::{
 use crate::src::objects::objects::ObjectHasher;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::parsing::parser::ParseOnBackgroundClosure;
-use crate::src::profiler::heap_profiler::{QueryObjectsClosure, TakeSnapshotClosure, WriteSnapshotToDiskAfterGCClosure};
-use crate::src::regexp::x64::regexp_macro_assembler_x64::{SkipUntilBitInTableClosure, SkipUntilOneOfMasked3Closure};
 use crate::src::runtime::runtime_test::RuntimeWaitUntilBlockedImplClosure;
 use crate::src::snapshot::snapshot::SerializeDeserializeAndVerifyForTestingClosure;
-use crate::src::wasm::stacks::{GetBufferSizeAndAlignmentForClosure, IterateWasmFXRootsClosure};
-use crate::src::wasm::turboshaft_graph_interface::{
-    ContBindClosure, ResumeClosure, ResumeHandlerClosure, TurboshaftGraphBuildingInterfaceSuspendClosure,
-    TurboshaftGraphBuildingInterfaceSuspendClosure_2, TurboshaftGraphBuildingInterfaceSwitchClosure,
-    UnpackResumeReturnsClosure,
-};
+use crate::src::wasm::stacks::GetBufferSizeAndAlignmentForClosure;
 use crate::src::wasm::value_type::{CanonicalValueType, ValueType};
-use crate::src::wasm::wasm_code_manager::NewNativeModuleClosure;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     HashKey, HashKeyAbort, HashKeyAllocateElementsArray, HashKeyAllocateOp, HashKeyAllocationBlock,
     HashKeyArgumentsElements, HashKeyArgumentsLength, HashKeyAssertInt32, HashKeyAssertPeeled,
     HashKeyAssertRangeFloat64, HashKeyAssertRangeInt32, HashKeyAssumeMap, HashKeyAssumeType, HashKeyAstRawString,
-    HashKeyBasePage, HashKeyBasicBlock, HashKeyBasicBlock_2, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare,
-    HashKeyBigIntNegate, HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
+    HashKeyBasePage, HashKeyBasicBlock, HashKeyBigIntBinaryOperation, HashKeyBigIntCompare, HashKeyBigIntNegate,
+    HashKeyBlock, HashKeyBlockIndex, HashKeyBranchIfFloat64Compare, HashKeyBranchIfFloat64IsHole,
     HashKeyBranchIfFloat64IsUndefinedOrHole, HashKeyBranchIfFloat64ToBooleanTrue,
     HashKeyBranchIfHoleyFloat64ToBooleanTrue, HashKeyBranchIfInt32BitwiseAndNonZero, HashKeyBranchIfInt32Compare,
     HashKeyBranchIfInt32ToBooleanTrue, HashKeyBranchIfIntPtrToBooleanTrue, HashKeyBranchIfJSReceiver,
@@ -522,23 +456,22 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyGenericShiftRight, HashKeyGenericShiftRightLogical, HashKeyGenericStrictEqual, HashKeyGenericSubtract,
     HashKeyGetContinuationPreservedEmbedderData, HashKeyGetIterator, HashKeyGetKeyedGeneric,
     HashKeyGetSecondReturnedValue, HashKeyGetTemplateObject, HashKeyHandleNoHeapWritesInterrupt,
-    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHeapObjectHeader_2,
-    HashKeyHeapObjectHeader_3, HashKeyHoleyFloat64Constant, HashKeyHoleyFloat64IsUndefinedOrHole,
-    HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity, HashKeyInitialValue, HashKeyInlinedAllocation,
-    HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add, HashKeyInt32AddWithOverflow,
-    HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr, HashKeyInt32BitwiseXor, HashKeyInt32Compare,
-    HashKeyInt32Constant, HashKeyInt32CountLeadingZeros, HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow,
-    HashKeyInt32Divide, HashKeyInt32DivideWithOverflow, HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow,
-    HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply, HashKeyInt32MultiplyOverflownBits,
-    HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow, HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight,
-    HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract, HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean,
-    HashKeyInt32ToNumber, HashKeyInt32ToString, HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant,
-    HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate, HashKeyJSObject, HashKeyJump, HashKeyJumpLoop,
-    HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells, HashKeyLoadDataViewByteLength,
-    HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField, HashKeyLoadDoubleConstantTypedArrayElement,
-    HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement, HashKeyLoadEnumCacheLength,
-    HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64, HashKeyLoadGlobal,
-    HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
+    HashKeyHasInPrototypeChain, HashKeyHeapConstant, HashKeyHeapObjectHeader, HashKeyHoleyFloat64Constant,
+    HashKeyHoleyFloat64IsUndefinedOrHole, HashKeyHoleyFloat64ToTagged, HashKeyI32I32, HashKeyIdentity,
+    HashKeyInitialValue, HashKeyInlinedAllocation, HashKeyInstruction, HashKeyInt32AbsWithOverflow, HashKeyInt32Add,
+    HashKeyInt32AddWithOverflow, HashKeyInt32BitwiseAnd, HashKeyInt32BitwiseNot, HashKeyInt32BitwiseOr,
+    HashKeyInt32BitwiseXor, HashKeyInt32Compare, HashKeyInt32Constant, HashKeyInt32CountLeadingZeros,
+    HashKeyInt32Decrement, HashKeyInt32DecrementWithOverflow, HashKeyInt32Divide, HashKeyInt32DivideWithOverflow,
+    HashKeyInt32Increment, HashKeyInt32IncrementWithOverflow, HashKeyInt32ModulusWithOverflow, HashKeyInt32Multiply,
+    HashKeyInt32MultiplyOverflownBits, HashKeyInt32MultiplyWithOverflow, HashKeyInt32NegateWithOverflow,
+    HashKeyInt32ShiftLeft, HashKeyInt32ShiftRight, HashKeyInt32ShiftRightLogical, HashKeyInt32Subtract,
+    HashKeyInt32SubtractWithOverflow, HashKeyInt32ToBoolean, HashKeyInt32ToNumber, HashKeyInt32ToString,
+    HashKeyInt32ToUint8Clamped, HashKeyIntPtrConstant, HashKeyIntPtrToBoolean, HashKeyIntPtrToNumber, HashKeyIsolate,
+    HashKeyJSObject, HashKeyJump, HashKeyJumpLoop, HashKeyLoadContextSlot, HashKeyLoadContextSlotNoCells,
+    HashKeyLoadDataViewByteLength, HashKeyLoadDataViewDataPointer, HashKeyLoadDictionaryField,
+    HashKeyLoadDoubleConstantTypedArrayElement, HashKeyLoadDoubleDataViewElement, HashKeyLoadDoubleTypedArrayElement,
+    HashKeyLoadEnumCacheLength, HashKeyLoadFixedArrayElement, HashKeyLoadFixedDoubleArrayElement, HashKeyLoadFloat64,
+    HashKeyLoadGlobal, HashKeyLoadHoleyFixedDoubleArrayElement, HashKeyLoadInt32, HashKeyLoadInt32DataViewElement,
     HashKeyLoadNamedFromSuperGeneric, HashKeyLoadNamedGeneric, HashKeyLoadSignedIntConstantTypedArrayElement,
     HashKeyLoadSignedIntTypedArrayElement, HashKeyLoadTaggedField, HashKeyLoadTaggedFieldByFieldIndex,
     HashKeyLoadTaggedField_2, HashKeyLoadTypedArrayLength, HashKeyLoadUint32DataViewElement,
@@ -546,9 +479,9 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyMajorGCForCompilerTesting, HashKeyMapPrototypeGet, HashKeyMapPrototypeGetInt32Key,
     HashKeyMaybeGrowFastElements, HashKeyMemoryAddress, HashKeyMigrateMapIfNeeded, HashKeyNewConsString,
     HashKeyNodeBase, HashKeyNone, HashKeyNormalPage, HashKeyNumberToString, HashKeyObjectField, HashKeyObjectIsArray,
-    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhi_2, HashKeyProcessWasmArgument,
-    HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn, HashKeyRegisterInput,
-    HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
+    HashKeyOpIndex, HashKeyOpIndexPair, HashKeyPackNode, HashKeyPhi, HashKeyPhiPair, HashKeyPhi_2,
+    HashKeyProcessWasmArgument, HashKeyReduceInterruptBudgetForLoop, HashKeyReduceInterruptBudgetForReturn,
+    HashKeyRegisterInput, HashKeyRestLength, HashKeyRetain, HashKeyReturn, HashKeyReturnedValue, HashKeyRootConstant,
     HashKeySetContinuationPreservedEmbedderData, HashKeySetKeyedGeneric, HashKeySetNamedGeneric,
     HashKeySetPendingMessage, HashKeySetPrototypeHas, HashKeySmiConstant, HashKeySmiToString,
     HashKeyStoreContextSlotWithWriteBarrier, HashKeyStoreDoubleConstantTypedArrayElement,
@@ -577,3522 +510,3454 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     HashKeyUnsafeInt32ToUint32, HashKeyUnsafeNumberOrOddballToFloat64, HashKeyUnsafeNumberOrOddballToHoleyFloat64,
     HashKeyUnsafeNumberToFloat64, HashKeyUnsafeSmiTagFloat64, HashKeyUnsafeSmiTagHoleyFloat64,
     HashKeyUnsafeSmiTagInt32, HashKeyUnsafeSmiTagIntPtr, HashKeyUnsafeSmiTagUint32, HashKeyUnsafeSmiUntag,
-    HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyUsize, HashKeyValueNode, HashKeyVirtualObject,
-    HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet,
+    HashKeyUnwrapStringWrapper, HashKeyUpdateJSArrayLength, HashKeyUsize, HashKeyValueNode, HashKeyValueNodePair,
+    HashKeyVirtualObject, HashKeyVirtualObject_2, HashKeyWasmCodePointer, HashKeyWeakMapPrototypeGet,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringHash;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize) -> bool> {
     /// Internal constructor to supersede the copying constructor
     #[inline]
-    pub unsafe fn new_in_place_t_retry_custom_allocate_closure(
-        p1: in_place_t,
-        f: *const RetryCustomAllocateClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_retry_custom_allocate_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_t_out_of_line_allocate_impl_closure(
         p1: in_place_t,
-        f: *const ObjectAllocatorOutOfLineAllocateImplClosure,
+        f: Ptr<OutOfLineAllocateImplClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_out_of_line_allocate_impl_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_out_of_line_allocate_impl_closure_2(
-        p1: in_place_t,
-        f: *const ObjectAllocatorOutOfLineAllocateImplClosure_2,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_out_of_line_allocate_impl_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_new_js_dispatch_handle_closure_2(
         p1: in_place_t,
-        f: *const NewJSDispatchHandleClosure<LocalFactory>,
+        f: Ptr<NewJSDispatchHandleClosure<LocalFactory>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_new_js_dispatch_handle_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_new_js_dispatch_handle_closure(
         p1: in_place_t,
-        f: *const NewJSDispatchHandleClosure<Factory>,
+        f: Ptr<NewJSDispatchHandleClosure<Factory>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_new_js_dispatch_handle_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_allocate_raw_slow_path_closure(
-        p1: in_place_t,
-        f: *const AllocateRawSlowPathClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_allocate_raw_slow_path_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_collect_garbage_with_retry_closure(
-        p1: in_place_t,
-        f: *const CollectGarbageWithRetryClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_collect_garbage_with_retry_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_allocate_external_backing_store_closure(
         p1: in_place_t,
-        f: *const AllocateExternalBackingStoreClosure,
+        f: Ptr<AllocateExternalBackingStoreClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_allocate_external_backing_store_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_allocate_and_partially_commit_memory_closure(
         p1: in_place_t,
-        f: *const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure,
+        f: Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_allocate_and_partially_commit_memory_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_allocate_and_partially_commit_memory_closure_2(
         p1: in_place_t,
-        f: *const BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2,
+        f: Ptr<BackingStoreTryAllocateAndPartiallyCommitMemoryClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_allocate_and_partially_commit_memory_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_new_native_module_closure(p1: in_place_t, f: *const NewNativeModuleClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_new_native_module_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-}
-
-impl FunctionRef<unsafe fn(usize, *mut ValueNode) -> bool> {
-    #[inline]
-    pub unsafe fn new_in_place_t_remove_peeled_body_values_from_backedge_knas_closure(
-        p1: in_place_t,
-        f: *const RemovePeeledBodyValuesFromBackedgeKNAsClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_remove_peeled_body_values_from_backedge_knas_closure),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
 
 impl FunctionRef<unsafe fn(usize, usize) -> usize> {
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash(p1: in_place_t, f: *mut HashKeyHeapObjectHeader) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash(p1: in_place_t, f: Ptr<HashKeyHeapObjectHeader>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_2(p1: in_place_t, f: *mut HashKeyHeapObjectHeader_2) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_2(p1: in_place_t, f: Ptr<HashKeyHeapObjectHeader>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_5(p1: in_place_t, f: *mut HashKeyAstRawString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_5(p1: in_place_t, f: Ptr<HashKeyAstRawString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_6(p1: in_place_t, f: *mut HashKeyInstruction) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_6(p1: in_place_t, f: Ptr<HashKeyInstruction>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_7(p1: in_place_t, f: *mut HashKeyAllocateOp) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_7(p1: in_place_t, f: Ptr<HashKeyAllocateOp>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_5) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_8(p1: in_place_t, f: *mut HashKeyPackNode) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_8(p1: in_place_t, f: Ptr<HashKeyPackNode>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_6) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_9(p1: in_place_t, f: *mut HashKeyBasicBlock) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_9(p1: in_place_t, f: Ptr<HashKeyBasicBlock>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_7) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_10(p1: in_place_t, f: *mut HashKeyNodeBase) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_10(p1: in_place_t, f: Ptr<HashKeyNodeBase>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_8) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_11(p1: in_place_t, f: *mut HashKeyHeapObjectHeader_3) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_11(p1: in_place_t, f: Ptr<HashKeyHeapObjectHeader>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_9) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_16(p1: in_place_t, f: *mut HashKeyIsolate) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_16(p1: in_place_t, f: Ptr<HashKeyIsolate>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_10) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_17(p1: in_place_t, f: *mut HashKeyNormalPage) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_17(p1: in_place_t, f: Ptr<HashKeyNormalPage>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_11) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_18(p1: in_place_t, f: *mut HashKeyBlock) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_18(p1: in_place_t, f: Ptr<HashKeyBlock>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_12) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_19(p1: in_place_t, f: *mut HashKeyBasicBlock_2) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_19(p1: in_place_t, f: Ptr<HashKeyBasicBlock>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_13) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_20(p1: in_place_t, f: *mut HashKeyDeoptFrame) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_20(p1: in_place_t, f: Ptr<HashKeyDeoptFrame>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_14) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_21(p1: in_place_t, f: *mut HashKeyInlinedAllocation) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_21(p1: in_place_t, f: Ptr<HashKeyInlinedAllocation>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_15) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_22(p1: in_place_t, f: *mut HashKeyLoadTaggedField) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_22(p1: in_place_t, f: Ptr<HashKeyLoadTaggedField>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_16) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_23(p1: in_place_t, f: *mut HashKeyAbort) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_23(p1: in_place_t, f: Ptr<HashKeyAbort>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_17) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_24(p1: in_place_t, f: *mut HashKeyAllocateElementsArray) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_24(p1: in_place_t, f: Ptr<HashKeyAllocateElementsArray>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_18) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_25(p1: in_place_t, f: *mut HashKeyAllocationBlock) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_25(p1: in_place_t, f: Ptr<HashKeyAllocationBlock>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_19) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_26(p1: in_place_t, f: *mut HashKeyArgumentsElements) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_26(p1: in_place_t, f: Ptr<HashKeyArgumentsElements>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_20) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_27(p1: in_place_t, f: *mut HashKeyArgumentsLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_27(p1: in_place_t, f: Ptr<HashKeyArgumentsLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_21) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_28(p1: in_place_t, f: *mut HashKeyAssertInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_28(p1: in_place_t, f: Ptr<HashKeyAssertInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_22) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_29(p1: in_place_t, f: *mut HashKeyAssertPeeled) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_29(p1: in_place_t, f: Ptr<HashKeyAssertPeeled>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_23) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_30(p1: in_place_t, f: *mut HashKeyAssertRangeFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_30(p1: in_place_t, f: Ptr<HashKeyAssertRangeFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_24) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_31(p1: in_place_t, f: *mut HashKeyAssertRangeInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_31(p1: in_place_t, f: Ptr<HashKeyAssertRangeInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_25) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_32(p1: in_place_t, f: *mut HashKeyAssumeMap) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_32(p1: in_place_t, f: Ptr<HashKeyAssumeMap>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_26) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_33(p1: in_place_t, f: *mut HashKeyAssumeType) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_33(p1: in_place_t, f: Ptr<HashKeyAssumeType>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_27) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_34(p1: in_place_t, f: *mut HashKeyBigIntBinaryOperation) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_34(p1: in_place_t, f: Ptr<HashKeyBigIntBinaryOperation>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_28) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_35(p1: in_place_t, f: *mut HashKeyBigIntCompare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_35(p1: in_place_t, f: Ptr<HashKeyBigIntCompare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_29) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_36(p1: in_place_t, f: *mut HashKeyBigIntNegate) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_36(p1: in_place_t, f: Ptr<HashKeyBigIntNegate>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_30) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_37(p1: in_place_t, f: *mut HashKeyBranchIfFloat64Compare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_37(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64Compare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_31) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_38(p1: in_place_t, f: *mut HashKeyBranchIfFloat64IsHole) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_38(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64IsHole>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_32) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_39(
         p1: in_place_t,
-        f: *mut HashKeyBranchIfFloat64IsUndefinedOrHole,
+        f: Ptr<HashKeyBranchIfFloat64IsUndefinedOrHole>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_33) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_40(p1: in_place_t, f: *mut HashKeyBranchIfFloat64ToBooleanTrue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_40(p1: in_place_t, f: Ptr<HashKeyBranchIfFloat64ToBooleanTrue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_34) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_41(
         p1: in_place_t,
-        f: *mut HashKeyBranchIfHoleyFloat64ToBooleanTrue,
+        f: Ptr<HashKeyBranchIfHoleyFloat64ToBooleanTrue>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_35) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_42(
         p1: in_place_t,
-        f: *mut HashKeyBranchIfInt32BitwiseAndNonZero,
+        f: Ptr<HashKeyBranchIfInt32BitwiseAndNonZero>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_36) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_43(p1: in_place_t, f: *mut HashKeyBranchIfInt32Compare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_43(p1: in_place_t, f: Ptr<HashKeyBranchIfInt32Compare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_37) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_44(p1: in_place_t, f: *mut HashKeyBranchIfInt32ToBooleanTrue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_44(p1: in_place_t, f: Ptr<HashKeyBranchIfInt32ToBooleanTrue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_38) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_45(p1: in_place_t, f: *mut HashKeyBranchIfIntPtrToBooleanTrue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_45(p1: in_place_t, f: Ptr<HashKeyBranchIfIntPtrToBooleanTrue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_39) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_46(p1: in_place_t, f: *mut HashKeyBranchIfJSReceiver) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_46(p1: in_place_t, f: Ptr<HashKeyBranchIfJSReceiver>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_40) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_47(p1: in_place_t, f: *mut HashKeyBranchIfReferenceEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_47(p1: in_place_t, f: Ptr<HashKeyBranchIfReferenceEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_41) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_48(p1: in_place_t, f: *mut HashKeyBranchIfRootConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_48(p1: in_place_t, f: Ptr<HashKeyBranchIfRootConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_42) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_49(p1: in_place_t, f: *mut HashKeyBranchIfSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_49(p1: in_place_t, f: Ptr<HashKeyBranchIfSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_43) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_50(p1: in_place_t, f: *mut HashKeyBranchIfToBooleanTrue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_50(p1: in_place_t, f: Ptr<HashKeyBranchIfToBooleanTrue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_44) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_51(p1: in_place_t, f: *mut HashKeyBranchIfTypedArrayBounds) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_51(p1: in_place_t, f: Ptr<HashKeyBranchIfTypedArrayBounds>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_45) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_52(p1: in_place_t, f: *mut HashKeyBranchIfUint32Compare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_52(p1: in_place_t, f: Ptr<HashKeyBranchIfUint32Compare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_46) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_53(p1: in_place_t, f: *mut HashKeyBranchIfUndefinedOrNull) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_53(p1: in_place_t, f: Ptr<HashKeyBranchIfUndefinedOrNull>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_47) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_54(p1: in_place_t, f: *mut HashKeyBranchIfUndetectable) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_54(p1: in_place_t, f: Ptr<HashKeyBranchIfUndetectable>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_48) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_55(p1: in_place_t, f: *mut HashKeyBuiltinStringFromCharCode) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_55(p1: in_place_t, f: Ptr<HashKeyBuiltinStringFromCharCode>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_49) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_56(
         p1: in_place_t,
-        f: *mut HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt,
+        f: Ptr<HashKeyBuiltinStringPrototypeCharCodeOrCodePointAt>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_50) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_57(p1: in_place_t, f: *mut HashKeyCall) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_57(p1: in_place_t, f: Ptr<HashKeyCall>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_51) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_58(p1: in_place_t, f: *mut HashKeyCallBuiltin) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_58(p1: in_place_t, f: Ptr<HashKeyCallBuiltin>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_52) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_59(p1: in_place_t, f: *mut HashKeyCallForwardVarargs) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_59(p1: in_place_t, f: Ptr<HashKeyCallForwardVarargs>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_53) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_60(p1: in_place_t, f: *mut HashKeyCallKnownApiFunction) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_60(p1: in_place_t, f: Ptr<HashKeyCallKnownApiFunction>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_54) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_61(p1: in_place_t, f: *mut HashKeyCallKnownBuiltin) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_61(p1: in_place_t, f: Ptr<HashKeyCallKnownBuiltin>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_55) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_62(p1: in_place_t, f: *mut HashKeyCallKnownJSFunction) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_62(p1: in_place_t, f: Ptr<HashKeyCallKnownJSFunction>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_56) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_63(p1: in_place_t, f: *mut HashKeyCallRuntime) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_63(p1: in_place_t, f: Ptr<HashKeyCallRuntime>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_57) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_64(p1: in_place_t, f: *mut HashKeyCallSelf) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_64(p1: in_place_t, f: Ptr<HashKeyCallSelf>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_58) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_65(p1: in_place_t, f: *mut HashKeyCallWithArrayLike) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_65(p1: in_place_t, f: Ptr<HashKeyCallWithArrayLike>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_59) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_66(p1: in_place_t, f: *mut HashKeyCallWithSpread) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_66(p1: in_place_t, f: Ptr<HashKeyCallWithSpread>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_60) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_67(p1: in_place_t, f: *mut HashKeyChangeFloat64ToHoleyFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_67(p1: in_place_t, f: Ptr<HashKeyChangeFloat64ToHoleyFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_61) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_68(p1: in_place_t, f: *mut HashKeyChangeInt32ToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_68(p1: in_place_t, f: Ptr<HashKeyChangeInt32ToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_62) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_69(p1: in_place_t, f: *mut HashKeyChangeInt32ToHoleyFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_69(p1: in_place_t, f: Ptr<HashKeyChangeInt32ToHoleyFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_63) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_70(p1: in_place_t, f: *mut HashKeyChangeIntPtrToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_70(p1: in_place_t, f: Ptr<HashKeyChangeIntPtrToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_64) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_71(p1: in_place_t, f: *mut HashKeyChangeUint32ToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_71(p1: in_place_t, f: Ptr<HashKeyChangeUint32ToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_65) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_72(p1: in_place_t, f: *mut HashKeyChangeUint32ToHoleyFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_72(p1: in_place_t, f: Ptr<HashKeyChangeUint32ToHoleyFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_66) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_73(p1: in_place_t, f: *mut HashKeyCheckCacheIndicesNotCleared) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_73(p1: in_place_t, f: Ptr<HashKeyCheckCacheIndicesNotCleared>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_67) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_74(p1: in_place_t, f: *mut HashKeyCheckConstructResult) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_74(p1: in_place_t, f: Ptr<HashKeyCheckConstructResult>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_68) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_75(p1: in_place_t, f: *mut HashKeyCheckDerivedConstructResult) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_75(p1: in_place_t, f: Ptr<HashKeyCheckDerivedConstructResult>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_69) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_76(p1: in_place_t, f: *mut HashKeyCheckDetectableCallable) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_76(p1: in_place_t, f: Ptr<HashKeyCheckDetectableCallable>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_70) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_77(p1: in_place_t, f: *mut HashKeyCheckDynamicValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_77(p1: in_place_t, f: Ptr<HashKeyCheckDynamicValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_71) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_78(p1: in_place_t, f: *mut HashKeyCheckFloat64IsSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_78(p1: in_place_t, f: Ptr<HashKeyCheckFloat64IsSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_72) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_79(p1: in_place_t, f: *mut HashKeyCheckFloat64SameValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_79(p1: in_place_t, f: Ptr<HashKeyCheckFloat64SameValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_73) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_80(p1: in_place_t, f: *mut HashKeyCheckHeapObject) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_80(p1: in_place_t, f: Ptr<HashKeyCheckHeapObject>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_74) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_81(p1: in_place_t, f: *mut HashKeyCheckHoleyFloat64IsSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_81(p1: in_place_t, f: Ptr<HashKeyCheckHoleyFloat64IsSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_75) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_82(
         p1: in_place_t,
-        f: *mut HashKeyCheckHoleyFloat64NotHoleOrUndefined,
+        f: Ptr<HashKeyCheckHoleyFloat64NotHoleOrUndefined>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_76) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_83(p1: in_place_t, f: *mut HashKeyCheckHomomorphicMap) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_83(p1: in_place_t, f: Ptr<HashKeyCheckHomomorphicMap>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_77) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_84(p1: in_place_t, f: *mut HashKeyCheckInstanceType) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_84(p1: in_place_t, f: Ptr<HashKeyCheckInstanceType>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_78) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_85(p1: in_place_t, f: *mut HashKeyCheckInt32Condition) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_85(p1: in_place_t, f: Ptr<HashKeyCheckInt32Condition>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_79) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_86(p1: in_place_t, f: *mut HashKeyCheckInt32IsSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_86(p1: in_place_t, f: Ptr<HashKeyCheckInt32IsSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_80) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_87(p1: in_place_t, f: *mut HashKeyCheckIntPtrIsSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_87(p1: in_place_t, f: Ptr<HashKeyCheckIntPtrIsSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_81) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_88(p1: in_place_t, f: *mut HashKeyCheckJSDataViewBounds) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_88(p1: in_place_t, f: Ptr<HashKeyCheckJSDataViewBounds>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_82) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_89(
         p1: in_place_t,
-        f: *mut HashKeyCheckJSReceiverOrNullOrUndefined,
+        f: Ptr<HashKeyCheckJSReceiverOrNullOrUndefined>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_83) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_90(p1: in_place_t, f: *mut HashKeyCheckMaglevType) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_90(p1: in_place_t, f: Ptr<HashKeyCheckMaglevType>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_84) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_91(p1: in_place_t, f: *mut HashKeyCheckMaps) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_91(p1: in_place_t, f: Ptr<HashKeyCheckMaps>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_85) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_92(p1: in_place_t, f: *mut HashKeyCheckMapsWithAlreadyLoadedMap) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_92(p1: in_place_t, f: Ptr<HashKeyCheckMapsWithAlreadyLoadedMap>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_86) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_93(p1: in_place_t, f: *mut HashKeyCheckMapsWithMigration) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_93(p1: in_place_t, f: Ptr<HashKeyCheckMapsWithMigration>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_87) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_94(
         p1: in_place_t,
-        f: *mut HashKeyCheckMapsWithMigrationAndDeopt,
+        f: Ptr<HashKeyCheckMapsWithMigrationAndDeopt>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_88) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_95(p1: in_place_t, f: *mut HashKeyCheckNotHole) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_95(p1: in_place_t, f: Ptr<HashKeyCheckNotHole>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_89) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_96(p1: in_place_t, f: *mut HashKeyCheckNotUndefined) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_96(p1: in_place_t, f: Ptr<HashKeyCheckNotUndefined>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_90) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_97(p1: in_place_t, f: *mut HashKeyCheckNumber) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_97(p1: in_place_t, f: Ptr<HashKeyCheckNumber>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_91) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_98(p1: in_place_t, f: *mut HashKeyCheckSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_98(p1: in_place_t, f: Ptr<HashKeyCheckSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_92) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_99(p1: in_place_t, f: *mut HashKeyCheckString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_99(p1: in_place_t, f: Ptr<HashKeyCheckString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_93) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_100(p1: in_place_t, f: *mut HashKeyCheckStringOrOddball) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_100(p1: in_place_t, f: Ptr<HashKeyCheckStringOrOddball>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_94) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_101(p1: in_place_t, f: *mut HashKeyCheckStringOrStringWrapper) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_101(p1: in_place_t, f: Ptr<HashKeyCheckStringOrStringWrapper>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_95) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_102(p1: in_place_t, f: *mut HashKeyCheckSymbol) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_102(p1: in_place_t, f: Ptr<HashKeyCheckSymbol>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_96) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_103(p1: in_place_t, f: *mut HashKeyCheckTypedArrayBounds) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_103(p1: in_place_t, f: Ptr<HashKeyCheckTypedArrayBounds>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_97) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_104(p1: in_place_t, f: *mut HashKeyCheckTypedArrayValid) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_104(p1: in_place_t, f: Ptr<HashKeyCheckTypedArrayValid>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_98) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_105(p1: in_place_t, f: *mut HashKeyCheckUint32IsSmi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_105(p1: in_place_t, f: Ptr<HashKeyCheckUint32IsSmi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_99) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_106(p1: in_place_t, f: *mut HashKeyCheckValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_106(p1: in_place_t, f: Ptr<HashKeyCheckValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_100) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_107(p1: in_place_t, f: *mut HashKeyCheckValueEqualsInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_107(p1: in_place_t, f: Ptr<HashKeyCheckValueEqualsInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_101) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_108(p1: in_place_t, f: *mut HashKeyCheckValueEqualsString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_108(p1: in_place_t, f: Ptr<HashKeyCheckValueEqualsString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_102) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_109(p1: in_place_t, f: *mut HashKeyCheckedFloat64ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_109(p1: in_place_t, f: Ptr<HashKeyCheckedFloat64ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_103) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_110(
         p1: in_place_t,
-        f: *mut HashKeyCheckedFloat64ToSmiSizedInt32,
+        f: Ptr<HashKeyCheckedFloat64ToSmiSizedInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_104) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_111(p1: in_place_t, f: *mut HashKeyCheckedFloat64ToUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_111(p1: in_place_t, f: Ptr<HashKeyCheckedFloat64ToUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_105) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_112(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_112(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_106) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_113(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_113(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_107) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_114(
         p1: in_place_t,
-        f: *mut HashKeyCheckedHoleyFloat64ToSmiSizedInt32,
+        f: Ptr<HashKeyCheckedHoleyFloat64ToSmiSizedInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_108) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_115(p1: in_place_t, f: *mut HashKeyCheckedHoleyFloat64ToUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_115(p1: in_place_t, f: Ptr<HashKeyCheckedHoleyFloat64ToUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_109) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_116(p1: in_place_t, f: *mut HashKeyCheckedInt32ToUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_116(p1: in_place_t, f: Ptr<HashKeyCheckedInt32ToUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_110) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_117(p1: in_place_t, f: *mut HashKeyCheckedIntPtrToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_117(p1: in_place_t, f: Ptr<HashKeyCheckedIntPtrToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_111) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_118(p1: in_place_t, f: *mut HashKeyCheckedIntPtrToUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_118(p1: in_place_t, f: Ptr<HashKeyCheckedIntPtrToUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_112) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_119(p1: in_place_t, f: *mut HashKeyCheckedInternalizedString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_119(p1: in_place_t, f: Ptr<HashKeyCheckedInternalizedString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_113) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_120(
         p1: in_place_t,
-        f: *mut HashKeyCheckedNumberOrOddballToFloat64,
+        f: Ptr<HashKeyCheckedNumberOrOddballToFloat64>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_114) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_121(
         p1: in_place_t,
-        f: *mut HashKeyCheckedNumberOrOddballToHoleyFloat64,
+        f: Ptr<HashKeyCheckedNumberOrOddballToHoleyFloat64>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_115) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_122(
         p1: in_place_t,
-        f: *mut HashKeyCheckedNumberOrOddballToUint8Clamped,
+        f: Ptr<HashKeyCheckedNumberOrOddballToUint8Clamped>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_116) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_123(p1: in_place_t, f: *mut HashKeyCheckedNumberToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_123(p1: in_place_t, f: Ptr<HashKeyCheckedNumberToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_117) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_124(p1: in_place_t, f: *mut HashKeyCheckedNumberToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_124(p1: in_place_t, f: Ptr<HashKeyCheckedNumberToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_118) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_125(p1: in_place_t, f: *mut HashKeyCheckedObjectToIndex) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_125(p1: in_place_t, f: Ptr<HashKeyCheckedObjectToIndex>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_119) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_126(p1: in_place_t, f: *mut HashKeyCheckedSmiDecrement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_126(p1: in_place_t, f: Ptr<HashKeyCheckedSmiDecrement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_120) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_127(p1: in_place_t, f: *mut HashKeyCheckedSmiIncrement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_127(p1: in_place_t, f: Ptr<HashKeyCheckedSmiIncrement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_121) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_128(p1: in_place_t, f: *mut HashKeyCheckedSmiSizedInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_128(p1: in_place_t, f: Ptr<HashKeyCheckedSmiSizedInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_122) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_129(p1: in_place_t, f: *mut HashKeyCheckedSmiTagFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_129(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_123) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_130(p1: in_place_t, f: *mut HashKeyCheckedSmiTagHoleyFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_130(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagHoleyFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_124) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_131(p1: in_place_t, f: *mut HashKeyCheckedSmiTagInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_131(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_125) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_132(p1: in_place_t, f: *mut HashKeyCheckedSmiTagIntPtr) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_132(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagIntPtr>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_126) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_133(p1: in_place_t, f: *mut HashKeyCheckedSmiTagUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_133(p1: in_place_t, f: Ptr<HashKeyCheckedSmiTagUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_127) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_134(p1: in_place_t, f: *mut HashKeyCheckedSmiUntag) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_134(p1: in_place_t, f: Ptr<HashKeyCheckedSmiUntag>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_128) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_135(p1: in_place_t, f: *mut HashKeyCheckedUint32ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_135(p1: in_place_t, f: Ptr<HashKeyCheckedUint32ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_129) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_136(p1: in_place_t, f: *mut HashKeyCheckpointedJump) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_136(p1: in_place_t, f: Ptr<HashKeyCheckpointedJump>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_130) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_137(p1: in_place_t, f: *mut HashKeyConsStringMap) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_137(p1: in_place_t, f: Ptr<HashKeyConsStringMap>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_131) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_138(p1: in_place_t, f: *mut HashKeyConstantGapMove) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_138(p1: in_place_t, f: Ptr<HashKeyConstantGapMove>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_132) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_139(p1: in_place_t, f: *mut HashKeyConstruct) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_139(p1: in_place_t, f: Ptr<HashKeyConstruct>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_133) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_140(p1: in_place_t, f: *mut HashKeyConstructForwardVarargs) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_140(p1: in_place_t, f: Ptr<HashKeyConstructForwardVarargs>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_134) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_141(p1: in_place_t, f: *mut HashKeyConstructWithSpread) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_141(p1: in_place_t, f: Ptr<HashKeyConstructWithSpread>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_135) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_142(p1: in_place_t, f: *mut HashKeyConvertHoleToUndefined) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_142(p1: in_place_t, f: Ptr<HashKeyConvertHoleToUndefined>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_136) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_143(p1: in_place_t, f: *mut HashKeyConvertReceiver) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_143(p1: in_place_t, f: Ptr<HashKeyConvertReceiver>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_137) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_144(p1: in_place_t, f: *mut HashKeyCreateArrayLiteral) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_144(p1: in_place_t, f: Ptr<HashKeyCreateArrayLiteral>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_138) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_145(p1: in_place_t, f: *mut HashKeyCreateClosure) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_145(p1: in_place_t, f: Ptr<HashKeyCreateClosure>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_139) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_146(p1: in_place_t, f: *mut HashKeyCreateFastArrayElements) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_146(p1: in_place_t, f: Ptr<HashKeyCreateFastArrayElements>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_140) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_147(p1: in_place_t, f: *mut HashKeyCreateFunctionContext) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_147(p1: in_place_t, f: Ptr<HashKeyCreateFunctionContext>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_141) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_148(p1: in_place_t, f: *mut HashKeyCreateObjectLiteral) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_148(p1: in_place_t, f: Ptr<HashKeyCreateObjectLiteral>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_142) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_149(p1: in_place_t, f: *mut HashKeyCreateRegExpLiteral) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_149(p1: in_place_t, f: Ptr<HashKeyCreateRegExpLiteral>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_143) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_150(p1: in_place_t, f: *mut HashKeyCreateShallowArrayLiteral) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_150(p1: in_place_t, f: Ptr<HashKeyCreateShallowArrayLiteral>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_144) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_151(p1: in_place_t, f: *mut HashKeyCreateShallowObjectLiteral) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_151(p1: in_place_t, f: Ptr<HashKeyCreateShallowObjectLiteral>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_145) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_152(p1: in_place_t, f: *mut HashKeyDead) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_152(p1: in_place_t, f: Ptr<HashKeyDead>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_146) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_153(p1: in_place_t, f: *mut HashKeyDeadValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_153(p1: in_place_t, f: Ptr<HashKeyDeadValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_147) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_154(p1: in_place_t, f: *mut HashKeyDebugBreak) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_154(p1: in_place_t, f: Ptr<HashKeyDebugBreak>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_148) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_155(p1: in_place_t, f: *mut HashKeyDefineKeyedOwnGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_155(p1: in_place_t, f: Ptr<HashKeyDefineKeyedOwnGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_149) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_156(p1: in_place_t, f: *mut HashKeyDefineNamedOwnGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_156(p1: in_place_t, f: Ptr<HashKeyDefineNamedOwnGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_150) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_157(p1: in_place_t, f: *mut HashKeyDeleteProperty) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_157(p1: in_place_t, f: Ptr<HashKeyDeleteProperty>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_151) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_158(p1: in_place_t, f: *mut HashKeyDeopt) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_158(p1: in_place_t, f: Ptr<HashKeyDeopt>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_152) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_159(p1: in_place_t, f: *mut HashKeyEnsureWritableFastElements) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_159(p1: in_place_t, f: Ptr<HashKeyEnsureWritableFastElements>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_153) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_160(p1: in_place_t, f: *mut HashKeyExtendPropertiesBackingStore) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_160(p1: in_place_t, f: Ptr<HashKeyExtendPropertiesBackingStore>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_154) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_161(p1: in_place_t, f: *mut HashKeyFastCreateClosure) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_161(p1: in_place_t, f: Ptr<HashKeyFastCreateClosure>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_155) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_162(p1: in_place_t, f: *mut HashKeyFloat64Abs) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_162(p1: in_place_t, f: Ptr<HashKeyFloat64Abs>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_156) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_163(p1: in_place_t, f: *mut HashKeyFloat64Add) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_163(p1: in_place_t, f: Ptr<HashKeyFloat64Add>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_157) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_164(p1: in_place_t, f: *mut HashKeyFloat64Compare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_164(p1: in_place_t, f: Ptr<HashKeyFloat64Compare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_158) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_165(p1: in_place_t, f: *mut HashKeyFloat64Constant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_165(p1: in_place_t, f: Ptr<HashKeyFloat64Constant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_159) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_166(p1: in_place_t, f: *mut HashKeyFloat64CountLeadingZeros) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_166(p1: in_place_t, f: Ptr<HashKeyFloat64CountLeadingZeros>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_160) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_167(p1: in_place_t, f: *mut HashKeyFloat64Divide) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_167(p1: in_place_t, f: Ptr<HashKeyFloat64Divide>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_161) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_168(p1: in_place_t, f: *mut HashKeyFloat64Exponentiate) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_168(p1: in_place_t, f: Ptr<HashKeyFloat64Exponentiate>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_162) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_169(p1: in_place_t, f: *mut HashKeyFloat64Ieee754Binary) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_169(p1: in_place_t, f: Ptr<HashKeyFloat64Ieee754Binary>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_163) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_170(p1: in_place_t, f: *mut HashKeyFloat64Ieee754Unary) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_170(p1: in_place_t, f: Ptr<HashKeyFloat64Ieee754Unary>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_164) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_171(p1: in_place_t, f: *mut HashKeyFloat64Max) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_171(p1: in_place_t, f: Ptr<HashKeyFloat64Max>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_165) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_172(p1: in_place_t, f: *mut HashKeyFloat64Min) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_172(p1: in_place_t, f: Ptr<HashKeyFloat64Min>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_166) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_173(p1: in_place_t, f: *mut HashKeyFloat64Modulus) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_173(p1: in_place_t, f: Ptr<HashKeyFloat64Modulus>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_167) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_174(p1: in_place_t, f: *mut HashKeyFloat64Multiply) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_174(p1: in_place_t, f: Ptr<HashKeyFloat64Multiply>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_168) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_175(p1: in_place_t, f: *mut HashKeyFloat64Negate) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_175(p1: in_place_t, f: Ptr<HashKeyFloat64Negate>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_169) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_176(p1: in_place_t, f: *mut HashKeyFloat64Round) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_176(p1: in_place_t, f: Ptr<HashKeyFloat64Round>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_170) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_177(p1: in_place_t, f: *mut HashKeyFloat64RoundToFloat32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_177(p1: in_place_t, f: Ptr<HashKeyFloat64RoundToFloat32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_171) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_178(p1: in_place_t, f: *mut HashKeyFloat64SameValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_178(p1: in_place_t, f: Ptr<HashKeyFloat64SameValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_172) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_179(p1: in_place_t, f: *mut HashKeyFloat64SpeculateSafeAdd) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_179(p1: in_place_t, f: Ptr<HashKeyFloat64SpeculateSafeAdd>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_173) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_180(p1: in_place_t, f: *mut HashKeyFloat64Sqrt) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_180(p1: in_place_t, f: Ptr<HashKeyFloat64Sqrt>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_174) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_181(p1: in_place_t, f: *mut HashKeyFloat64Subtract) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_181(p1: in_place_t, f: Ptr<HashKeyFloat64Subtract>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_175) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_182(p1: in_place_t, f: *mut HashKeyFloat64ToBoolean) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_182(p1: in_place_t, f: Ptr<HashKeyFloat64ToBoolean>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_176) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_183(p1: in_place_t, f: *mut HashKeyFloat64ToSilencedFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_183(p1: in_place_t, f: Ptr<HashKeyFloat64ToSilencedFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_177) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_184(p1: in_place_t, f: *mut HashKeyFloat64ToString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_184(p1: in_place_t, f: Ptr<HashKeyFloat64ToString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_178) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_185(p1: in_place_t, f: *mut HashKeyFloat64ToTagged) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_185(p1: in_place_t, f: Ptr<HashKeyFloat64ToTagged>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_179) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_186(p1: in_place_t, f: *mut HashKeyFloat64ToUint8Clamped) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_186(p1: in_place_t, f: Ptr<HashKeyFloat64ToUint8Clamped>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_180) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_187(p1: in_place_t, f: *mut HashKeyForInNext) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_187(p1: in_place_t, f: Ptr<HashKeyForInNext>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_181) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_188(p1: in_place_t, f: *mut HashKeyForInPrepare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_188(p1: in_place_t, f: Ptr<HashKeyForInPrepare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_182) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_189(p1: in_place_t, f: *mut HashKeyFulfillPromise) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_189(p1: in_place_t, f: Ptr<HashKeyFulfillPromise>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_183) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_190(p1: in_place_t, f: *mut HashKeyFunctionEntryStackCheck) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_190(p1: in_place_t, f: Ptr<HashKeyFunctionEntryStackCheck>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_184) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_191(p1: in_place_t, f: *mut HashKeyGapMove) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_191(p1: in_place_t, f: Ptr<HashKeyGapMove>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_185) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_192(p1: in_place_t, f: *mut HashKeyGeneratorRestoreRegister) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_192(p1: in_place_t, f: Ptr<HashKeyGeneratorRestoreRegister>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_186) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_193(p1: in_place_t, f: *mut HashKeyGeneratorStore) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_193(p1: in_place_t, f: Ptr<HashKeyGeneratorStore>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_187) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_194(p1: in_place_t, f: *mut HashKeyGenericAdd) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_194(p1: in_place_t, f: Ptr<HashKeyGenericAdd>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_188) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_195(p1: in_place_t, f: *mut HashKeyGenericBitwiseAnd) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_195(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseAnd>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_189) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_196(p1: in_place_t, f: *mut HashKeyGenericBitwiseNot) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_196(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseNot>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_190) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_197(p1: in_place_t, f: *mut HashKeyGenericBitwiseOr) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_197(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseOr>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_191) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_198(p1: in_place_t, f: *mut HashKeyGenericBitwiseXor) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_198(p1: in_place_t, f: Ptr<HashKeyGenericBitwiseXor>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_192) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_199(p1: in_place_t, f: *mut HashKeyGenericDecrement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_199(p1: in_place_t, f: Ptr<HashKeyGenericDecrement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_193) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_200(p1: in_place_t, f: *mut HashKeyGenericDivide) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_200(p1: in_place_t, f: Ptr<HashKeyGenericDivide>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_194) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_201(p1: in_place_t, f: *mut HashKeyGenericEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_201(p1: in_place_t, f: Ptr<HashKeyGenericEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_195) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_202(p1: in_place_t, f: *mut HashKeyGenericExponentiate) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_202(p1: in_place_t, f: Ptr<HashKeyGenericExponentiate>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_196) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_203(p1: in_place_t, f: *mut HashKeyGenericGreaterThan) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_203(p1: in_place_t, f: Ptr<HashKeyGenericGreaterThan>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_197) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_204(p1: in_place_t, f: *mut HashKeyGenericGreaterThanOrEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_204(p1: in_place_t, f: Ptr<HashKeyGenericGreaterThanOrEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_198) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_205(p1: in_place_t, f: *mut HashKeyGenericIncrement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_205(p1: in_place_t, f: Ptr<HashKeyGenericIncrement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_199) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_206(p1: in_place_t, f: *mut HashKeyGenericLessThan) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_206(p1: in_place_t, f: Ptr<HashKeyGenericLessThan>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_200) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_207(p1: in_place_t, f: *mut HashKeyGenericLessThanOrEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_207(p1: in_place_t, f: Ptr<HashKeyGenericLessThanOrEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_201) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_208(p1: in_place_t, f: *mut HashKeyGenericModulus) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_208(p1: in_place_t, f: Ptr<HashKeyGenericModulus>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_202) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_209(p1: in_place_t, f: *mut HashKeyGenericMultiply) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_209(p1: in_place_t, f: Ptr<HashKeyGenericMultiply>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_203) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_210(p1: in_place_t, f: *mut HashKeyGenericNegate) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_210(p1: in_place_t, f: Ptr<HashKeyGenericNegate>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_204) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_211(p1: in_place_t, f: *mut HashKeyGenericShiftLeft) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_211(p1: in_place_t, f: Ptr<HashKeyGenericShiftLeft>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_205) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_212(p1: in_place_t, f: *mut HashKeyGenericShiftRight) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_212(p1: in_place_t, f: Ptr<HashKeyGenericShiftRight>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_206) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_213(p1: in_place_t, f: *mut HashKeyGenericShiftRightLogical) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_213(p1: in_place_t, f: Ptr<HashKeyGenericShiftRightLogical>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_207) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_214(p1: in_place_t, f: *mut HashKeyGenericStrictEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_214(p1: in_place_t, f: Ptr<HashKeyGenericStrictEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_208) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_215(p1: in_place_t, f: *mut HashKeyGenericSubtract) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_215(p1: in_place_t, f: Ptr<HashKeyGenericSubtract>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_209) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_216(
         p1: in_place_t,
-        f: *mut HashKeyGetContinuationPreservedEmbedderData,
+        f: Ptr<HashKeyGetContinuationPreservedEmbedderData>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_210) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_217(p1: in_place_t, f: *mut HashKeyGetIterator) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_217(p1: in_place_t, f: Ptr<HashKeyGetIterator>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_211) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_218(p1: in_place_t, f: *mut HashKeyGetKeyedGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_218(p1: in_place_t, f: Ptr<HashKeyGetKeyedGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_212) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_219(p1: in_place_t, f: *mut HashKeyGetSecondReturnedValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_219(p1: in_place_t, f: Ptr<HashKeyGetSecondReturnedValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_213) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_220(p1: in_place_t, f: *mut HashKeyGetTemplateObject) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_220(p1: in_place_t, f: Ptr<HashKeyGetTemplateObject>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_214) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_221(p1: in_place_t, f: *mut HashKeyHandleNoHeapWritesInterrupt) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_221(p1: in_place_t, f: Ptr<HashKeyHandleNoHeapWritesInterrupt>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_215) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_222(p1: in_place_t, f: *mut HashKeyHasInPrototypeChain) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_222(p1: in_place_t, f: Ptr<HashKeyHasInPrototypeChain>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_216) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_223(p1: in_place_t, f: *mut HashKeyHeapConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_223(p1: in_place_t, f: Ptr<HashKeyHeapConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_217) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_224(p1: in_place_t, f: *mut HashKeyHoleyFloat64Constant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_224(p1: in_place_t, f: Ptr<HashKeyHoleyFloat64Constant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_218) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_225(
         p1: in_place_t,
-        f: *mut HashKeyHoleyFloat64IsUndefinedOrHole,
+        f: Ptr<HashKeyHoleyFloat64IsUndefinedOrHole>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_219) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_226(p1: in_place_t, f: *mut HashKeyHoleyFloat64ToTagged) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_226(p1: in_place_t, f: Ptr<HashKeyHoleyFloat64ToTagged>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_220) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_227(p1: in_place_t, f: *mut HashKeyIdentity) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_227(p1: in_place_t, f: Ptr<HashKeyIdentity>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_221) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_228(p1: in_place_t, f: *mut HashKeyInitialValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_228(p1: in_place_t, f: Ptr<HashKeyInitialValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_222) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_229(p1: in_place_t, f: *mut HashKeyInt32AbsWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_229(p1: in_place_t, f: Ptr<HashKeyInt32AbsWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_223) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_230(p1: in_place_t, f: *mut HashKeyInt32Add) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_230(p1: in_place_t, f: Ptr<HashKeyInt32Add>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_224) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_231(p1: in_place_t, f: *mut HashKeyInt32AddWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_231(p1: in_place_t, f: Ptr<HashKeyInt32AddWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_225) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_232(p1: in_place_t, f: *mut HashKeyInt32BitwiseAnd) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_232(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseAnd>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_226) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_233(p1: in_place_t, f: *mut HashKeyInt32BitwiseNot) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_233(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseNot>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_227) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_234(p1: in_place_t, f: *mut HashKeyInt32BitwiseOr) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_234(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseOr>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_228) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_235(p1: in_place_t, f: *mut HashKeyInt32BitwiseXor) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_235(p1: in_place_t, f: Ptr<HashKeyInt32BitwiseXor>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_229) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_236(p1: in_place_t, f: *mut HashKeyInt32Compare) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_236(p1: in_place_t, f: Ptr<HashKeyInt32Compare>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_230) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_237(p1: in_place_t, f: *mut HashKeyInt32Constant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_237(p1: in_place_t, f: Ptr<HashKeyInt32Constant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_231) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_238(p1: in_place_t, f: *mut HashKeyInt32CountLeadingZeros) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_238(p1: in_place_t, f: Ptr<HashKeyInt32CountLeadingZeros>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_232) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_239(p1: in_place_t, f: *mut HashKeyInt32Decrement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_239(p1: in_place_t, f: Ptr<HashKeyInt32Decrement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_233) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_240(p1: in_place_t, f: *mut HashKeyInt32DecrementWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_240(p1: in_place_t, f: Ptr<HashKeyInt32DecrementWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_234) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_241(p1: in_place_t, f: *mut HashKeyInt32Divide) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_241(p1: in_place_t, f: Ptr<HashKeyInt32Divide>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_235) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_242(p1: in_place_t, f: *mut HashKeyInt32DivideWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_242(p1: in_place_t, f: Ptr<HashKeyInt32DivideWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_236) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_243(p1: in_place_t, f: *mut HashKeyInt32Increment) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_243(p1: in_place_t, f: Ptr<HashKeyInt32Increment>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_237) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_244(p1: in_place_t, f: *mut HashKeyInt32IncrementWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_244(p1: in_place_t, f: Ptr<HashKeyInt32IncrementWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_238) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_245(p1: in_place_t, f: *mut HashKeyInt32ModulusWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_245(p1: in_place_t, f: Ptr<HashKeyInt32ModulusWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_239) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_246(p1: in_place_t, f: *mut HashKeyInt32Multiply) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_246(p1: in_place_t, f: Ptr<HashKeyInt32Multiply>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_240) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_247(p1: in_place_t, f: *mut HashKeyInt32MultiplyOverflownBits) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_247(p1: in_place_t, f: Ptr<HashKeyInt32MultiplyOverflownBits>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_241) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_248(p1: in_place_t, f: *mut HashKeyInt32MultiplyWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_248(p1: in_place_t, f: Ptr<HashKeyInt32MultiplyWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_242) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_249(p1: in_place_t, f: *mut HashKeyInt32NegateWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_249(p1: in_place_t, f: Ptr<HashKeyInt32NegateWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_243) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_250(p1: in_place_t, f: *mut HashKeyInt32ShiftLeft) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_250(p1: in_place_t, f: Ptr<HashKeyInt32ShiftLeft>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_244) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_251(p1: in_place_t, f: *mut HashKeyInt32ShiftRight) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_251(p1: in_place_t, f: Ptr<HashKeyInt32ShiftRight>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_245) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_252(p1: in_place_t, f: *mut HashKeyInt32ShiftRightLogical) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_252(p1: in_place_t, f: Ptr<HashKeyInt32ShiftRightLogical>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_246) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_253(p1: in_place_t, f: *mut HashKeyInt32Subtract) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_253(p1: in_place_t, f: Ptr<HashKeyInt32Subtract>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_247) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_254(p1: in_place_t, f: *mut HashKeyInt32SubtractWithOverflow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_254(p1: in_place_t, f: Ptr<HashKeyInt32SubtractWithOverflow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_248) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_255(p1: in_place_t, f: *mut HashKeyInt32ToBoolean) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_255(p1: in_place_t, f: Ptr<HashKeyInt32ToBoolean>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_249) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_256(p1: in_place_t, f: *mut HashKeyInt32ToNumber) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_256(p1: in_place_t, f: Ptr<HashKeyInt32ToNumber>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_250) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_257(p1: in_place_t, f: *mut HashKeyInt32ToString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_257(p1: in_place_t, f: Ptr<HashKeyInt32ToString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_251) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_258(p1: in_place_t, f: *mut HashKeyInt32ToUint8Clamped) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_258(p1: in_place_t, f: Ptr<HashKeyInt32ToUint8Clamped>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_252) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_259(p1: in_place_t, f: *mut HashKeyIntPtrConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_259(p1: in_place_t, f: Ptr<HashKeyIntPtrConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_253) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_260(p1: in_place_t, f: *mut HashKeyIntPtrToBoolean) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_260(p1: in_place_t, f: Ptr<HashKeyIntPtrToBoolean>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_254) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_261(p1: in_place_t, f: *mut HashKeyIntPtrToNumber) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_261(p1: in_place_t, f: Ptr<HashKeyIntPtrToNumber>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_255) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_262(p1: in_place_t, f: *mut HashKeyJump) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_262(p1: in_place_t, f: Ptr<HashKeyJump>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_256) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_263(p1: in_place_t, f: *mut HashKeyJumpLoop) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_263(p1: in_place_t, f: Ptr<HashKeyJumpLoop>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_257) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_264(p1: in_place_t, f: *mut HashKeyLoadContextSlot) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_264(p1: in_place_t, f: Ptr<HashKeyLoadContextSlot>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_258) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_265(p1: in_place_t, f: *mut HashKeyLoadContextSlotNoCells) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_265(p1: in_place_t, f: Ptr<HashKeyLoadContextSlotNoCells>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_259) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_266(p1: in_place_t, f: *mut HashKeyLoadDataViewByteLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_266(p1: in_place_t, f: Ptr<HashKeyLoadDataViewByteLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_260) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_267(p1: in_place_t, f: *mut HashKeyLoadDataViewDataPointer) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_267(p1: in_place_t, f: Ptr<HashKeyLoadDataViewDataPointer>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_261) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_268(p1: in_place_t, f: *mut HashKeyLoadDictionaryField) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_268(p1: in_place_t, f: Ptr<HashKeyLoadDictionaryField>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_262) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_269(
         p1: in_place_t,
-        f: *mut HashKeyLoadDoubleConstantTypedArrayElement,
+        f: Ptr<HashKeyLoadDoubleConstantTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_263) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_270(p1: in_place_t, f: *mut HashKeyLoadDoubleDataViewElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_270(p1: in_place_t, f: Ptr<HashKeyLoadDoubleDataViewElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_264) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_271(p1: in_place_t, f: *mut HashKeyLoadDoubleTypedArrayElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_271(p1: in_place_t, f: Ptr<HashKeyLoadDoubleTypedArrayElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_265) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_272(p1: in_place_t, f: *mut HashKeyLoadEnumCacheLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_272(p1: in_place_t, f: Ptr<HashKeyLoadEnumCacheLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_266) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_273(p1: in_place_t, f: *mut HashKeyLoadFixedArrayElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_273(p1: in_place_t, f: Ptr<HashKeyLoadFixedArrayElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_267) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_274(p1: in_place_t, f: *mut HashKeyLoadFixedDoubleArrayElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_274(p1: in_place_t, f: Ptr<HashKeyLoadFixedDoubleArrayElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_268) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_275(p1: in_place_t, f: *mut HashKeyLoadFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_275(p1: in_place_t, f: Ptr<HashKeyLoadFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_269) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_276(p1: in_place_t, f: *mut HashKeyLoadGlobal) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_276(p1: in_place_t, f: Ptr<HashKeyLoadGlobal>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_270) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_277(
         p1: in_place_t,
-        f: *mut HashKeyLoadHoleyFixedDoubleArrayElement,
+        f: Ptr<HashKeyLoadHoleyFixedDoubleArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_271) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_278(p1: in_place_t, f: *mut HashKeyLoadInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_278(p1: in_place_t, f: Ptr<HashKeyLoadInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_272) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_279(p1: in_place_t, f: *mut HashKeyLoadInt32DataViewElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_279(p1: in_place_t, f: Ptr<HashKeyLoadInt32DataViewElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_273) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_280(p1: in_place_t, f: *mut HashKeyLoadNamedFromSuperGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_280(p1: in_place_t, f: Ptr<HashKeyLoadNamedFromSuperGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_274) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_281(p1: in_place_t, f: *mut HashKeyLoadNamedGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_281(p1: in_place_t, f: Ptr<HashKeyLoadNamedGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_275) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_282(
         p1: in_place_t,
-        f: *mut HashKeyLoadSignedIntConstantTypedArrayElement,
+        f: Ptr<HashKeyLoadSignedIntConstantTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_276) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_283(
         p1: in_place_t,
-        f: *mut HashKeyLoadSignedIntTypedArrayElement,
+        f: Ptr<HashKeyLoadSignedIntTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_277) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_284(p1: in_place_t, f: *mut HashKeyLoadTaggedField_2) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_284(p1: in_place_t, f: Ptr<HashKeyLoadTaggedField_2>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_278) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_285(p1: in_place_t, f: *mut HashKeyLoadTaggedFieldByFieldIndex) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_285(p1: in_place_t, f: Ptr<HashKeyLoadTaggedFieldByFieldIndex>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_279) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_286(p1: in_place_t, f: *mut HashKeyLoadTypedArrayLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_286(p1: in_place_t, f: Ptr<HashKeyLoadTypedArrayLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_280) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_287(p1: in_place_t, f: *mut HashKeyLoadUint32DataViewElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_287(p1: in_place_t, f: Ptr<HashKeyLoadUint32DataViewElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_281) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_288(
         p1: in_place_t,
-        f: *mut HashKeyLoadUnsignedIntConstantTypedArrayElement,
+        f: Ptr<HashKeyLoadUnsignedIntConstantTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_282) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_289(
         p1: in_place_t,
-        f: *mut HashKeyLoadUnsignedIntTypedArrayElement,
+        f: Ptr<HashKeyLoadUnsignedIntTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_283) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_290(p1: in_place_t, f: *mut HashKeyLogicalNot) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_290(p1: in_place_t, f: Ptr<HashKeyLogicalNot>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_284) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_291(p1: in_place_t, f: *mut HashKeyMajorGCForCompilerTesting) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_291(p1: in_place_t, f: Ptr<HashKeyMajorGCForCompilerTesting>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_285) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_292(p1: in_place_t, f: *mut HashKeyMapPrototypeGet) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_292(p1: in_place_t, f: Ptr<HashKeyMapPrototypeGet>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_286) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_293(p1: in_place_t, f: *mut HashKeyMapPrototypeGetInt32Key) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_293(p1: in_place_t, f: Ptr<HashKeyMapPrototypeGetInt32Key>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_287) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_294(p1: in_place_t, f: *mut HashKeyMaybeGrowFastElements) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_294(p1: in_place_t, f: Ptr<HashKeyMaybeGrowFastElements>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_288) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_295(p1: in_place_t, f: *mut HashKeyMigrateMapIfNeeded) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_295(p1: in_place_t, f: Ptr<HashKeyMigrateMapIfNeeded>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_289) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_296(p1: in_place_t, f: *mut HashKeyNewConsString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_296(p1: in_place_t, f: Ptr<HashKeyNewConsString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_290) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_297(p1: in_place_t, f: *mut HashKeyNumberToString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_297(p1: in_place_t, f: Ptr<HashKeyNumberToString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_291) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_298(p1: in_place_t, f: *mut HashKeyObjectIsArray) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_298(p1: in_place_t, f: Ptr<HashKeyObjectIsArray>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_292) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_299(p1: in_place_t, f: *mut HashKeyProcessWasmArgument) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_299(p1: in_place_t, f: Ptr<HashKeyProcessWasmArgument>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_293) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_300(p1: in_place_t, f: *mut HashKeyReduceInterruptBudgetForLoop) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_300(p1: in_place_t, f: Ptr<HashKeyReduceInterruptBudgetForLoop>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_294) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_301(
         p1: in_place_t,
-        f: *mut HashKeyReduceInterruptBudgetForReturn,
+        f: Ptr<HashKeyReduceInterruptBudgetForReturn>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_295) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_302(p1: in_place_t, f: *mut HashKeyRegisterInput) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_302(p1: in_place_t, f: Ptr<HashKeyRegisterInput>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_296) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_303(p1: in_place_t, f: *mut HashKeyRestLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_303(p1: in_place_t, f: Ptr<HashKeyRestLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_297) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_304(p1: in_place_t, f: *mut HashKeyRetain) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_304(p1: in_place_t, f: Ptr<HashKeyRetain>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_298) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_305(p1: in_place_t, f: *mut HashKeyReturn) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_305(p1: in_place_t, f: Ptr<HashKeyReturn>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_299) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_306(p1: in_place_t, f: *mut HashKeyReturnedValue) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_306(p1: in_place_t, f: Ptr<HashKeyReturnedValue>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_300) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_307(p1: in_place_t, f: *mut HashKeyRootConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_307(p1: in_place_t, f: Ptr<HashKeyRootConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_301) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_308(
         p1: in_place_t,
-        f: *mut HashKeySetContinuationPreservedEmbedderData,
+        f: Ptr<HashKeySetContinuationPreservedEmbedderData>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_302) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_309(p1: in_place_t, f: *mut HashKeySetKeyedGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_309(p1: in_place_t, f: Ptr<HashKeySetKeyedGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_303) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_310(p1: in_place_t, f: *mut HashKeySetNamedGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_310(p1: in_place_t, f: Ptr<HashKeySetNamedGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_304) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_311(p1: in_place_t, f: *mut HashKeySetPendingMessage) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_311(p1: in_place_t, f: Ptr<HashKeySetPendingMessage>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_305) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_312(p1: in_place_t, f: *mut HashKeySetPrototypeHas) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_312(p1: in_place_t, f: Ptr<HashKeySetPrototypeHas>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_306) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_313(p1: in_place_t, f: *mut HashKeySmiConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_313(p1: in_place_t, f: Ptr<HashKeySmiConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_307) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_314(p1: in_place_t, f: *mut HashKeySmiToString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_314(p1: in_place_t, f: Ptr<HashKeySmiToString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_308) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_315(
         p1: in_place_t,
-        f: *mut HashKeyStoreContextSlotWithWriteBarrier,
+        f: Ptr<HashKeyStoreContextSlotWithWriteBarrier>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_309) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_316(
         p1: in_place_t,
-        f: *mut HashKeyStoreDoubleConstantTypedArrayElement,
+        f: Ptr<HashKeyStoreDoubleConstantTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_310) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_317(p1: in_place_t, f: *mut HashKeyStoreDoubleDataViewElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_317(p1: in_place_t, f: Ptr<HashKeyStoreDoubleDataViewElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_311) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_318(p1: in_place_t, f: *mut HashKeyStoreDoubleTypedArrayElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_318(p1: in_place_t, f: Ptr<HashKeyStoreDoubleTypedArrayElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_312) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_319(
         p1: in_place_t,
-        f: *mut HashKeyStoreFixedArrayElementNoWriteBarrier,
+        f: Ptr<HashKeyStoreFixedArrayElementNoWriteBarrier>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_313) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_320(
         p1: in_place_t,
-        f: *mut HashKeyStoreFixedArrayElementWithWriteBarrier,
+        f: Ptr<HashKeyStoreFixedArrayElementWithWriteBarrier>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_314) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_321(p1: in_place_t, f: *mut HashKeyStoreFixedDoubleArrayElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_321(p1: in_place_t, f: Ptr<HashKeyStoreFixedDoubleArrayElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_315) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_322(p1: in_place_t, f: *mut HashKeyStoreFixedDoubleArrayHole) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_322(p1: in_place_t, f: Ptr<HashKeyStoreFixedDoubleArrayHole>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_316) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_323(
         p1: in_place_t,
-        f: *mut HashKeyStoreFixedHoleyDoubleArrayElement,
+        f: Ptr<HashKeyStoreFixedHoleyDoubleArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_317) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_324(p1: in_place_t, f: *mut HashKeyStoreFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_324(p1: in_place_t, f: Ptr<HashKeyStoreFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_318) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_325(p1: in_place_t, f: *mut HashKeyStoreFloat64ContextCell) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_325(p1: in_place_t, f: Ptr<HashKeyStoreFloat64ContextCell>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_319) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_326(p1: in_place_t, f: *mut HashKeyStoreGlobal) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_326(p1: in_place_t, f: Ptr<HashKeyStoreGlobal>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_320) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_327(p1: in_place_t, f: *mut HashKeyStoreInArrayLiteralGeneric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_327(p1: in_place_t, f: Ptr<HashKeyStoreInArrayLiteralGeneric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_321) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_328(p1: in_place_t, f: *mut HashKeyStoreInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_328(p1: in_place_t, f: Ptr<HashKeyStoreInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_322) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_329(p1: in_place_t, f: *mut HashKeyStoreInt32ContextCell) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_329(p1: in_place_t, f: Ptr<HashKeyStoreInt32ContextCell>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_323) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_330(p1: in_place_t, f: *mut HashKeyStoreInt32DataViewElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_330(p1: in_place_t, f: Ptr<HashKeyStoreInt32DataViewElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_324) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_331(
         p1: in_place_t,
-        f: *mut HashKeyStoreIntConstantTypedArrayElement,
+        f: Ptr<HashKeyStoreIntConstantTypedArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_325) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_332(p1: in_place_t, f: *mut HashKeyStoreIntTypedArrayElement) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_332(p1: in_place_t, f: Ptr<HashKeyStoreIntTypedArrayElement>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_326) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_333(p1: in_place_t, f: *mut HashKeyStoreMap) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_333(p1: in_place_t, f: Ptr<HashKeyStoreMap>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_327) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_334(p1: in_place_t, f: *mut HashKeyStoreSmiContextCell) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_334(p1: in_place_t, f: Ptr<HashKeyStoreSmiContextCell>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_328) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_335(
         p1: in_place_t,
-        f: *mut HashKeyStoreTaggedFieldNoWriteBarrier,
+        f: Ptr<HashKeyStoreTaggedFieldNoWriteBarrier>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_329) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_336(
         p1: in_place_t,
-        f: *mut HashKeyStoreTaggedFieldWithWriteBarrier,
+        f: Ptr<HashKeyStoreTaggedFieldWithWriteBarrier>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_330) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_337(
         p1: in_place_t,
-        f: *mut HashKeyStoreTrustedPointerFieldWithWriteBarrier,
+        f: Ptr<HashKeyStoreTrustedPointerFieldWithWriteBarrier>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_331) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_338(p1: in_place_t, f: *mut HashKeyStringAt) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_338(p1: in_place_t, f: Ptr<HashKeyStringAt>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_332) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_339(p1: in_place_t, f: *mut HashKeyStringConcat) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_339(p1: in_place_t, f: Ptr<HashKeyStringConcat>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_333) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_340(p1: in_place_t, f: *mut HashKeyStringEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_340(p1: in_place_t, f: Ptr<HashKeyStringEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_334) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_341(p1: in_place_t, f: *mut HashKeyStringIndexOf) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_341(p1: in_place_t, f: Ptr<HashKeyStringIndexOf>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_335) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_342(p1: in_place_t, f: *mut HashKeyStringLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_342(p1: in_place_t, f: Ptr<HashKeyStringLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_336) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_343(p1: in_place_t, f: *mut HashKeyStringLocaleCompareIntl) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_343(p1: in_place_t, f: Ptr<HashKeyStringLocaleCompareIntl>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_337) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_344(p1: in_place_t, f: *mut HashKeyStringSlice) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_344(p1: in_place_t, f: Ptr<HashKeyStringSlice>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_338) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_345(p1: in_place_t, f: *mut HashKeyStringSubstring) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_345(p1: in_place_t, f: Ptr<HashKeyStringSubstring>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_339) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_346(p1: in_place_t, f: *mut HashKeySwitch) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_346(p1: in_place_t, f: Ptr<HashKeySwitch>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_340) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_347(p1: in_place_t, f: *mut HashKeyTaggedCountLeadingZeros) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_347(p1: in_place_t, f: Ptr<HashKeyTaggedCountLeadingZeros>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_341) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_348(p1: in_place_t, f: *mut HashKeyTaggedEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_348(p1: in_place_t, f: Ptr<HashKeyTaggedEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_342) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_349(p1: in_place_t, f: *mut HashKeyTaggedIndexConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_349(p1: in_place_t, f: Ptr<HashKeyTaggedIndexConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_343) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_350(p1: in_place_t, f: *mut HashKeyTaggedNotEqual) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_350(p1: in_place_t, f: Ptr<HashKeyTaggedNotEqual>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_344) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_351(p1: in_place_t, f: *mut HashKeyTestInstanceOf) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_351(p1: in_place_t, f: Ptr<HashKeyTestInstanceOf>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_345) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_352(p1: in_place_t, f: *mut HashKeyTestTypeOf) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_352(p1: in_place_t, f: Ptr<HashKeyTestTypeOf>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_346) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_353(p1: in_place_t, f: *mut HashKeyTestUndetectable) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_353(p1: in_place_t, f: Ptr<HashKeyTestUndetectable>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_347) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_354(p1: in_place_t, f: *mut HashKeyThrow) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_354(p1: in_place_t, f: Ptr<HashKeyThrow>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_348) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_355(p1: in_place_t, f: *mut HashKeyThrowIfNotCallable) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_355(p1: in_place_t, f: Ptr<HashKeyThrowIfNotCallable>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_349) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_356(p1: in_place_t, f: *mut HashKeyThrowIfNotSuperConstructor) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_356(p1: in_place_t, f: Ptr<HashKeyThrowIfNotSuperConstructor>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_350) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_357(p1: in_place_t, f: *mut HashKeyThrowReferenceErrorIfTdzHole) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_357(p1: in_place_t, f: Ptr<HashKeyThrowReferenceErrorIfTdzHole>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_351) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_358(
         p1: in_place_t,
-        f: *mut HashKeyThrowSuperAlreadyCalledIfNotTdzHole,
+        f: Ptr<HashKeyThrowSuperAlreadyCalledIfNotTdzHole>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_352) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_359(p1: in_place_t, f: *mut HashKeyThrowSuperNotCalledIfTdzHole) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_359(p1: in_place_t, f: Ptr<HashKeyThrowSuperNotCalledIfTdzHole>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_353) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_360(p1: in_place_t, f: *mut HashKeyToBoolean) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_360(p1: in_place_t, f: Ptr<HashKeyToBoolean>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_354) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_361(p1: in_place_t, f: *mut HashKeyToBooleanLogicalNot) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_361(p1: in_place_t, f: Ptr<HashKeyToBooleanLogicalNot>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_355) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_362(p1: in_place_t, f: *mut HashKeyToName) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_362(p1: in_place_t, f: Ptr<HashKeyToName>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_356) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_363(p1: in_place_t, f: *mut HashKeyToNumberOrNumeric) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_363(p1: in_place_t, f: Ptr<HashKeyToNumberOrNumeric>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_357) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_364(p1: in_place_t, f: *mut HashKeyToObject) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_364(p1: in_place_t, f: Ptr<HashKeyToObject>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_358) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_365(p1: in_place_t, f: *mut HashKeyToString) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_365(p1: in_place_t, f: Ptr<HashKeyToString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_359) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_366(
         p1: in_place_t,
-        f: *mut HashKeyTransitionAndStoreArrayElement,
+        f: Ptr<HashKeyTransitionAndStoreArrayElement>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_360) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_367(p1: in_place_t, f: *mut HashKeyTransitionElementsKind) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_367(p1: in_place_t, f: Ptr<HashKeyTransitionElementsKind>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_361) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_368(
         p1: in_place_t,
-        f: *mut HashKeyTransitionElementsKindOrCheckMap,
+        f: Ptr<HashKeyTransitionElementsKindOrCheckMap>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_362) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_369(p1: in_place_t, f: *mut HashKeyTrap) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_369(p1: in_place_t, f: Ptr<HashKeyTrap>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_363) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_370(
         p1: in_place_t,
-        f: *mut HashKeyTruncateCheckedNumberAsSafeIntToInt32,
+        f: Ptr<HashKeyTruncateCheckedNumberAsSafeIntToInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_364) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_371(
         p1: in_place_t,
-        f: *mut HashKeyTruncateCheckedNumberOrOddballToInt32,
+        f: Ptr<HashKeyTruncateCheckedNumberOrOddballToInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_365) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_372(
         p1: in_place_t,
-        f: *mut HashKeyTruncateFloat64AsSafeIntToInt32,
+        f: Ptr<HashKeyTruncateFloat64AsSafeIntToInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_366) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_373(p1: in_place_t, f: *mut HashKeyTruncateFloat64ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_373(p1: in_place_t, f: Ptr<HashKeyTruncateFloat64ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_367) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_374(
         p1: in_place_t,
-        f: *mut HashKeyTruncateHoleyFloat64AsSafeIntToInt32,
+        f: Ptr<HashKeyTruncateHoleyFloat64AsSafeIntToInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_368) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_375(p1: in_place_t, f: *mut HashKeyTruncateHoleyFloat64ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_375(p1: in_place_t, f: Ptr<HashKeyTruncateHoleyFloat64ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_369) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_376(p1: in_place_t, f: *mut HashKeyTruncateUint32ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_376(p1: in_place_t, f: Ptr<HashKeyTruncateUint32ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_370) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_377(
         p1: in_place_t,
-        f: *mut HashKeyTruncateUnsafeNumberAsSafeIntToInt32,
+        f: Ptr<HashKeyTruncateUnsafeNumberAsSafeIntToInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_371) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_378(
         p1: in_place_t,
-        f: *mut HashKeyTruncateUnsafeNumberOrOddballToInt32,
+        f: Ptr<HashKeyTruncateUnsafeNumberOrOddballToInt32>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_372) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_379(p1: in_place_t, f: *mut HashKeyTrustedConstant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_379(p1: in_place_t, f: Ptr<HashKeyTrustedConstant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_373) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_380(p1: in_place_t, f: *mut HashKeyTurbofanStaticAssert) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_380(p1: in_place_t, f: Ptr<HashKeyTurbofanStaticAssert>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_374) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_381(p1: in_place_t, f: *mut HashKeyUint32Constant) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_381(p1: in_place_t, f: Ptr<HashKeyUint32Constant>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_375) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_382(p1: in_place_t, f: *mut HashKeyUint32ToNumber) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_382(p1: in_place_t, f: Ptr<HashKeyUint32ToNumber>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_376) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_383(p1: in_place_t, f: *mut HashKeyUint32ToUint8Clamped) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_383(p1: in_place_t, f: Ptr<HashKeyUint32ToUint8Clamped>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_377) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_384(p1: in_place_t, f: *mut HashKeyUnsafeFloat64ToHoleyFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_384(p1: in_place_t, f: Ptr<HashKeyUnsafeFloat64ToHoleyFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_378) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_385(p1: in_place_t, f: *mut HashKeyUnsafeFloat64ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_385(p1: in_place_t, f: Ptr<HashKeyUnsafeFloat64ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_379) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_386(p1: in_place_t, f: *mut HashKeyUnsafeHoleyFloat64ToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_386(p1: in_place_t, f: Ptr<HashKeyUnsafeHoleyFloat64ToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_380) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_387(p1: in_place_t, f: *mut HashKeyUnsafeHoleyFloat64ToInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_387(p1: in_place_t, f: Ptr<HashKeyUnsafeHoleyFloat64ToInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_381) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_388(p1: in_place_t, f: *mut HashKeyUnsafeInt32ToUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_388(p1: in_place_t, f: Ptr<HashKeyUnsafeInt32ToUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_382) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_389(
         p1: in_place_t,
-        f: *mut HashKeyUnsafeNumberOrOddballToFloat64,
+        f: Ptr<HashKeyUnsafeNumberOrOddballToFloat64>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_383) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_hash_eq_hash_390(
         p1: in_place_t,
-        f: *mut HashKeyUnsafeNumberOrOddballToHoleyFloat64,
+        f: Ptr<HashKeyUnsafeNumberOrOddballToHoleyFloat64>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_384) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_391(p1: in_place_t, f: *mut HashKeyUnsafeNumberToFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_391(p1: in_place_t, f: Ptr<HashKeyUnsafeNumberToFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_385) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_392(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_392(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_386) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_393(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagHoleyFloat64) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_393(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagHoleyFloat64>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_387) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_394(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagInt32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_394(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagInt32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_388) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_395(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagIntPtr) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_395(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagIntPtr>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_389) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_396(p1: in_place_t, f: *mut HashKeyUnsafeSmiTagUint32) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_396(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiTagUint32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_390) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_397(p1: in_place_t, f: *mut HashKeyUnsafeSmiUntag) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_397(p1: in_place_t, f: Ptr<HashKeyUnsafeSmiUntag>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_391) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_398(p1: in_place_t, f: *mut HashKeyUnwrapStringWrapper) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_398(p1: in_place_t, f: Ptr<HashKeyUnwrapStringWrapper>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_392) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_399(p1: in_place_t, f: *mut HashKeyUpdateJSArrayLength) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_399(p1: in_place_t, f: Ptr<HashKeyUpdateJSArrayLength>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_393) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_400(p1: in_place_t, f: *mut HashKeyVirtualObject) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_400(p1: in_place_t, f: Ptr<HashKeyVirtualObject>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_394) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_401(p1: in_place_t, f: *mut HashKeyWeakMapPrototypeGet) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_401(p1: in_place_t, f: Ptr<HashKeyWeakMapPrototypeGet>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_395) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_402(p1: in_place_t, f: *mut HashKeyPhi) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_402(p1: in_place_t, f: Ptr<HashKeyPhi>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_396) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_403(p1: in_place_t, f: *mut HashKeyPhi_2) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_403(p1: in_place_t, f: Ptr<HashKeyPhi_2>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_397) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_404(p1: in_place_t, f: *mut HashKeyValueNode) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_404(p1: in_place_t, f: Ptr<HashKeyValueNode>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_398) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_hash_eq_hash_405(p1: in_place_t, f: *mut HashKeyVirtualObject_2) -> Self {
+    pub unsafe fn new_in_place_t_hash_eq_hash_405(p1: in_place_t, f: Ptr<HashKeyVirtualObject_2>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_hash_eq_hash_399) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_string_hash(
         p1: in_place_t,
-        f: *mut HashKey<StringHash, string_view, true, 0>,
+        f: Ptr<HashKey<StringHash, string_view, true, 0>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_string_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_i32_hash(p1: in_place_t, f: *mut HashKeyI32I32) -> Self {
+    pub unsafe fn new_in_place_t_i32_hash(p1: in_place_t, f: Ptr<HashKeyI32I32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_i32) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_op_index_pair(p1: in_place_t, f: *mut HashKeyOpIndexPair) -> Self {
+    pub unsafe fn new_in_place_t_op_index_pair(p1: in_place_t, f: Ptr<HashKeyOpIndexPair>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_op_index_pair) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_u32_2(p1: in_place_t, f: *mut HashKeyU32) -> Self {
+    pub unsafe fn new_in_place_t_phi(p1: in_place_t, f: Ptr<HashKeyPhiPair>) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_phi) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_value_node(p1: in_place_t, f: Ptr<HashKeyValueNodePair>) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_value_node) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_u32_2(p1: in_place_t, f: Ptr<HashKeyU32>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_u32) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_usize_hash(p1: in_place_t, f: *mut HashKeyUsize) -> Self {
+    pub unsafe fn new_in_place_t_usize_hash(p1: in_place_t, f: Ptr<HashKeyUsize>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_usize) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_wasm_code_pointer(p1: in_place_t, f: *mut HashKeyWasmCodePointer) -> Self {
+    pub unsafe fn new_in_place_t_wasm_code_pointer(p1: in_place_t, f: Ptr<HashKeyWasmCodePointer>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_wasm_code_pointer) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_block_index(p1: in_place_t, f: *mut HashKeyBlockIndex) -> Self {
+    pub unsafe fn new_in_place_t_block_index(p1: in_place_t, f: Ptr<HashKeyBlockIndex>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_block_index) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_memory_address(p1: in_place_t, f: *mut HashKeyMemoryAddress) -> Self {
+    pub unsafe fn new_in_place_t_memory_address(p1: in_place_t, f: Ptr<HashKeyMemoryAddress>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_memory_address) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_op_index_hash(p1: in_place_t, f: *mut HashKeyOpIndex) -> Self {
+    pub unsafe fn new_in_place_t_op_index_hash(p1: in_place_t, f: Ptr<HashKeyOpIndex>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_op_index_hash) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_string(p1: in_place_t, f: *mut HashKeyStringV) -> Self {
+    pub unsafe fn new_in_place_t_string(p1: in_place_t, f: Ptr<HashKeyStringV>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_string) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_none(p1: in_place_t, f: *mut HashKeyNone) -> Self {
+    pub unsafe fn new_in_place_t_none(p1: in_place_t, f: Ptr<HashKeyNone>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_none) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_field(p1: in_place_t, f: *mut HashKeyObjectField) -> Self {
+    pub unsafe fn new_in_place_t_object_field(p1: in_place_t, f: Ptr<HashKeyObjectField>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_field) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_base_page(p1: in_place_t, f: *mut HashKeyBasePage) -> Self {
+    pub unsafe fn new_in_place_t_base_page(p1: in_place_t, f: Ptr<HashKeyBasePage>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_base_page) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_mutable_page(
         p1: in_place_t,
-        f: *mut HashKey<HashMutablePage, *mut MutablePage, false, 8>,
+        f: Ptr<HashKey<HashMutablePage, Ptr<MutablePage>, false, 8>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_mutable_page) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_hasher(p1: in_place_t, f: *mut HashKeyCppGCManagedBase) -> Self {
+    pub unsafe fn new_in_place_t_object_hasher(p1: in_place_t, f: Ptr<HashKeyCppGCManagedBase>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_hasher_2(p1: in_place_t, f: *mut HashKeyCppHeapExternalObject) -> Self {
+    pub unsafe fn new_in_place_t_object_hasher_2(p1: in_place_t, f: Ptr<HashKeyCppHeapExternalObject>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_hasher_3(p1: in_place_t, f: *mut HashKeyExternalString) -> Self {
+    pub unsafe fn new_in_place_t_object_hasher_3(p1: in_place_t, f: Ptr<HashKeyExternalString>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_object_hasher_4(
         p1: in_place_t,
-        f: *mut HashKey<ObjectHasher, TaggedHeapObject, false, 8>,
+        f: Ptr<HashKey<ObjectHasher, TaggedHeapObject, false, 8>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_hasher_5(p1: in_place_t, f: *mut HashKeyJSObject) -> Self {
+    pub unsafe fn new_in_place_t_object_hasher_5(p1: in_place_t, f: Ptr<HashKeyJSObject>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher_5) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_object_hasher_6(p1: in_place_t, f: *mut HashKeyStringTagged) -> Self {
+    pub unsafe fn new_in_place_t_object_hasher_6(p1: in_place_t, f: Ptr<HashKeyStringTagged>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_object_hasher_6) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
+    }
+
+    /// Constructs a FunctionRef from any invocable type.
+    #[inline]
+    pub unsafe fn from_hash_eq_hash(f: Ptr<HashKeyHeapObjectHeader>) -> Self {
+        Self::new_in_place_t_hash_eq_hash_2(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_hash_eq_hash_2(f: Ptr<HashKeyHeapObjectHeader>) -> Self {
+        Self::new_in_place_t_hash_eq_hash_11(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_hash_eq_hash_4(f: Ptr<HashKeyBasicBlock>) -> Self {
+        Self::new_in_place_t_hash_eq_hash_19(IN_PLACE, f)
     }
 }
 
 impl FunctionRef<unsafe fn(usize, *mut BranchBuilder<MaglevGraphBuilder>) -> i32> {
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceReflectGetClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_reflect_get_closure_branch_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceReflectHasClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_reflect_has_closure_branch_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(
-                invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_branch_result,
-            ),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(
-                invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_branch_result,
-            ),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_construct_array_constructor_closure_branch_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::MappedArguments as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_branch_result_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<
-            { CreateArgumentsType::UnmappedArguments as u8 },
-        >,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_branch_result_3),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::RestParameter as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_branch_result_3),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_2(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure<{ CreateArgumentsType::UnmappedArguments as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_branch_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_5(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_5,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThan as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_get_iterator_closure_branch_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_2(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_6,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::StrictEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_get_iterator_closure_branch_result_2),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_4(
         p1: in_place_t,
-        f: *const TryReduceArrayIteratorForOfNextClosure_2,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThanOrEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_branch_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure(
         p1: in_place_t,
-        f: *const BuildForOfNextFallbackClosure_2,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::Equal as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_for_of_next_fallback_closure_branch_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_4,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::LessThan as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_branch_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_2(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_6(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_6,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure<{ Operation::GreaterThanOrEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_branch_result_2),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_6),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_7(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::Equal as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_11),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_8(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::StrictEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_8),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_12(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThanOrEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_7),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_11(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::GreaterThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_9),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_9(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_10),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_10(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_2<{ Operation::LessThanOrEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_branch_result_12),
+        };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_type_of_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure,
+        f: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_type_of_closure_branch_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_element_access_on_string_closure_branch_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_element_access_on_typed_array_closure_branch_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_branch_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_branch_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_branch_result_3),
+            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_branch_result_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_branch_result_3),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_branch_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
-    }
-
-    /// Constructs a FunctionRef from any invocable type.
-    #[inline]
-    pub unsafe fn from_try_build_proxy_property_access_closure(
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
-    ) -> Self {
-        Self::new_in_place_t_try_build_proxy_property_access_closure_2(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_2(
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
     ) -> Self {
         Self::new_in_place_t_try_build_proxy_property_access_closure_3(IN_PLACE, f)
     }
 
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure(
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure>,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure(IN_PLACE, f)
+    }
+
     /// Call the underlying object.
     #[inline]
-    pub unsafe fn call_branch_builder(self, args: *mut BranchBuilder<MaglevGraphBuilder>) -> BranchResult {
-        BranchResult::from_raw(rt::known(self.invoker)(rt::same_bytes(self.ptr), args))
+    pub unsafe fn call_branch_builder(self, args: Ptr<BranchBuilder<MaglevGraphBuilder>>) -> BranchResult {
+        BranchResult::from_raw(rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw()))
     }
 }
 
@@ -4100,26 +3965,26 @@ impl FunctionRef_3 {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_for_each_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceArrayForEachClosure_2,
+        f: Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_for_each_closure_eager_deopt_frame_scope),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_map_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceArrayMapClosure_4,
+        f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_map_closure_eager_deopt_frame_scope),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
@@ -4128,1574 +3993,1500 @@ impl FunctionRef_4 {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_for_each_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceArrayForEachClosure,
+        f: Ptr<MaglevGraphBuilderTryReduceArrayForEachClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_for_each_closure_lazy_deopt_frame_scope),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_map_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceArrayMapClosure_3,
+        f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_map_closure_lazy_deopt_frame_scope),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
 
 impl FunctionRef<unsafe fn(usize) -> ReduceResult> {
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceReflectGetClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_reflect_get_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_get_closure_3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceReflectGetClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_reflect_get_closure_reduce_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceReflectHasClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_reflect_has_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_reflect_has_closure_3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceReflectHasClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_reflect_has_closure_reduce_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(
-                invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_reduce_result,
-            ),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_check_internalized_string_value_or_by_reference_closure_3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildCheckInternalizedStringValueOrByReferenceClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(
-                invoke_object_plain_build_check_internalized_string_value_or_by_reference_closure_reduce_result_2,
-            ),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(
-                invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_reduce_result,
-            ),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_function_prototype_apply_call_with_receiver_closure_3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceFunctionPrototypeApplyCallWithReceiverClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(
-                invoke_object_plain_try_reduce_function_prototype_apply_call_with_receiver_closure_reduce_result_2,
-            ),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_construct_array_constructor_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_construct_array_constructor_closure_3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceConstructArrayConstructorClosure_3,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_construct_array_constructor_closure_reduce_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_5(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<
-            { CreateArgumentsType::UnmappedArguments as u8 },
+        f: Ptr<
+            MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::UnmappedArguments as u8 }>,
         >,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_6(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_4(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<
-            { CreateArgumentsType::MappedArguments as u8 },
-        >,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::MappedArguments as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_7(
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_6(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<
-            { CreateArgumentsType::MappedArguments as u8 },
-        >,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_3<{ CreateArgumentsType::RestParameter as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_6),
+            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_9(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_4),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_8(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<
-            { CreateArgumentsType::UnmappedArguments as u8 },
+        f: Ptr<
+            MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::UnmappedArguments as u8 }>,
         >,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_6),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_7(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::MappedArguments as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_4),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_build_virtual_arguments_object_closure_9(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderBuildVirtualArgumentsObjectClosure_2<{ CreateArgumentsType::RestParameter as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_build_virtual_arguments_object_closure_reduce_result_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_3(
+    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_3,
+        f: Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure>,
     ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_get_iterator_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_new_cons_string_closure) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_4(
+    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceGetIteratorClosure,
+        f: Ptr<MaglevGraphBuilderTryBuildNewConsStringClosure_2>,
     ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_2) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_5(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_13(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_4,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::Equal as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_3),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_get_iterator_closure_6(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_14(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceGetIteratorClosure_2,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::StrictEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_get_iterator_closure_reduce_result_4),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure_3(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_15(
         p1: in_place_t,
-        f: *const TryReduceArrayIteratorForOfNextClosure_3,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThan as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result_2),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_6),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_array_iterator_for_of_next_closure_2(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_18(
         p1: in_place_t,
-        f: *const TryReduceArrayIteratorForOfNextClosure,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThanOrEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_array_iterator_for_of_next_closure_reduce_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure_3(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_17(
         p1: in_place_t,
-        f: *const BuildForOfNextFallbackClosure,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::GreaterThan as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_for_of_next_fallback_closure_reduce_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_build_for_of_next_fallback_closure_2(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_16(
         p1: in_place_t,
-        f: *const BuildForOfNextFallbackClosure_3,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_3<{ Operation::LessThanOrEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_for_of_next_fallback_closure_reduce_result_2),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_3(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_24(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNewConsStringClosure,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThanOrEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_reduce_result),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_12),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_4(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_23(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_5,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::GreaterThan as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_reduce_result_2),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_8),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_5(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_20(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_2,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::StrictEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_reduce_result_3),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_11),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_new_cons_string_closure_6(
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_22(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildNewConsStringClosure_3,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThanOrEqual as u8 }>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_new_cons_string_closure_reduce_result_4),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_9),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_21(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::LessThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_10),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_19(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_4<{ Operation::Equal as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_7),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_26(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::StrictEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_17),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_25(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::Equal as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_18),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_29(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_13),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_27(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_15),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_30(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::GreaterThanOrEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_16),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_28(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_5<{ Operation::LessThanOrEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_14),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_36(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThanOrEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_19),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_33(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_21),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_32(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::StrictEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_22),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_35(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::GreaterThan as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_23),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_31(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::Equal as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_20),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_visit_compare_operation_closure_34(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderVisitCompareOperationClosure_6<{ Operation::LessThanOrEqual as u8 }>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_visit_compare_operation_closure_reduce_result_24),
+        };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_type_of_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2,
+        f: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_type_of_closure_reduce_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_type_of_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3,
+        f: Ptr<MaglevGraphBuilderTryReduceTypeOfClosureTryReduceTypeOfClosure_3>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_type_of_closure_reduce_result_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_named_access_closure(
-        p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_6) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_named_access_closure_2(
-        p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_named_access_closure_3(
-        p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_named_access_closure_6(
-        p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_5(
         p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
+        f: Ptr<TryBuildNamedAccessClosure>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_3) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_build_named_access_closure(
+        p1: in_place_t,
+        f: Ptr<TryBuildNamedAccessClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_7(
         p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
+        f: Ptr<TryBuildNamedAccessClosure>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_5) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_6) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_named_access_closure_4(
         p1: in_place_t,
-        f: *const TryBuildNamedAccessClosure,
+        f: Ptr<TryBuildNamedAccessClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_5) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_build_named_access_closure_6(
+        p1: in_place_t,
+        f: Ptr<TryBuildNamedAccessClosure>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_2) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_build_named_access_closure_3(
+        p1: in_place_t,
+        f: Ptr<TryBuildNamedAccessClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_7) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure_2(
+    pub unsafe fn new_in_place_t_try_build_named_access_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure_2,
+        f: Ptr<TryBuildNamedAccessClosure>,
     ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_element_access_on_string_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_build_named_access_closure_4) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure_3(
+    pub unsafe fn new_in_place_t_try_build_element_access_on_string_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildElementAccessOnStringClosure,
+        f: Ptr<TryBuildElementAccessOnStringClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_element_access_on_string_closure_reduce_result_2),
+            invoker: Some(invoke_object_plain_try_build_element_access_on_string_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure_2(
+    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure_2,
+        f: Ptr<TryBuildElementAccessOnTypedArrayClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_element_access_on_typed_array_closure_reduce_result),
+            invoker: Some(invoke_object_plain_try_build_element_access_on_typed_array_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_element_access_on_typed_array_closure_3(
+    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildElementAccessOnTypedArrayClosure,
+        f: Ptr<BuildElementLoadOnJSArrayOrJSObjectClosure>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_element_access_on_typed_array_closure_reduce_result_2),
+            invoker: Some(invoke_object_plain_build_element_load_on_js_array_or_js_object_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_reduce_result),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_element_load_on_js_array_or_js_object_closure_3(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildElementLoadOnJSArrayOrJSObjectClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_build_element_load_on_js_array_or_js_object_closure_reduce_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_5(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_2),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_4(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_3),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_6(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_2),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_4(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_7(
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_5(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_4),
+            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_9(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_4),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_7(
+        p1: in_place_t,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_6),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_build_proxy_property_access_closure_8(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_build_proxy_property_access_closure_reduce_result_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_visit_set_private_field_closure(
-        p1: in_place_t,
-        f: *const VisitSetPrivateFieldClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_visit_set_private_field_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_visit_set_keyed_property_closure(
-        p1: in_place_t,
-        f: *const VisitSetKeyedPropertyClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_visit_set_keyed_property_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_visit_define_keyed_own_property_closure(
-        p1: in_place_t,
-        f: *const VisitDefineKeyedOwnPropertyClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_visit_define_keyed_own_property_closure),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
+        f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_3(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
+        f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_6),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_8(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
+        f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_6(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
+        f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_7),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_5(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_7(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_4(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
+        f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_with_array_iteration_args_closure_2(
         p1: in_place_t,
-        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
+        f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_with_array_iteration_args_closure_8),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_4<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_3<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_5(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_5),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_6(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_5<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_6),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_8(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_8),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_7(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_7),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_10(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_10),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_9(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_9),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_12(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_11),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_prototype_at_closure_11(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceArrayPrototypeAtClosure_6<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_prototype_at_closure_12),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_int32_max_closure(
-        p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_max_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32MaxClosure<MaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_build_int32_max_closure(
+        p1: in_place_t,
+        f: Ptr<MaglevReducerBuildInt32MaxClosure<MaglevGraphBuilder>>,
+    ) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_max_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure_4) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_max_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32MaxClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_max_closure_3) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_min_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32MinClosure<MaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_min_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_min_closure(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32MinClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_min_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_min_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32MinClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_min_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_min_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32MinClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_min_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure_3<MaglevGraphBuilder>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_2) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_4) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure_4<MaglevGraphBuilder>>,
     ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_int32_sign_closure_6(
-        p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_5) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_3) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure_5(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_6) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_build_int32_sign_closure_6(
+        p1: in_place_t,
+        f: Ptr<MaglevReducerBuildInt32SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
+    ) -> Self {
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_5) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure_7(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_7) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_int32_sign_closure_8(
         p1: in_place_t,
-        f: *const MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildInt32SignClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_int32_sign_closure_8) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_float64_sign_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_float64_sign_closure(
         p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_float64_sign_closure_4(
-        p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure_3<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_2) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_float64_sign_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_build_float64_sign_closure_4(
+        p1: in_place_t,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure_4<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_4) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_float64_sign_closure_5(
         p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_5) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_6) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_float64_sign_closure_6(
         p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_6) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_float64_sign_closure_8(
-        p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_8) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_5) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_float64_sign_closure_7(
         p1: in_place_t,
-        f: *const MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_7) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_at_closure(
+    pub unsafe fn new_in_place_t_build_float64_sign_closure_8(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerBuildFloat64SignClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_at_closure),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_float64_sign_closure_8) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_at_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
-        >,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_at_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_at_closure(
+        p1: in_place_t,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure<MaglevGraphBuilder>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_at_closure),
+        };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_at_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
+        f: Ptr<
+            MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_at_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_at_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCharAtClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_at_closure_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_code_at_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
+        f: Ptr<
+            MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_2),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_code_at_closure(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_code_at_closure_3(
-        p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_3),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_code_at_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
+        f: Ptr<
+            MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<
+                MaglevGraphOptimizer,
+                SubgraphMaglevGraphOptimizer,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_try_reduce_string_prototype_char_code_at_closure_3(
+        p1: in_place_t,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCharCodeAtClosure_2<MaglevGraphBuilder>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_char_code_at_closure_3),
+        };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_code_point_at_closure(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_code_point_at_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
+        f: Ptr<
+            MaglevReducerTryReduceStringPrototypeCodePointAtClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_2),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_code_point_at_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_3),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_code_point_at_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
+        f: Ptr<
+            MaglevReducerTryReduceStringPrototypeCodePointAtClosure_2<
+                MaglevGraphOptimizer,
+                SubgraphMaglevGraphOptimizer,
+            >,
         >,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_4),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_code_point_at_closure_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_slice_closure_2(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_slice_closure),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_slice_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_slice_closure(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_string_prototype_slice_closure_2),
+            invoker: Some(invoke_object_plain_try_reduce_string_prototype_slice_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_slice_closure_3(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_string_prototype_slice_closure_4),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_string_prototype_slice_closure_4(
         p1: in_place_t,
-        f: *const MaglevReducerTryReduceStringPrototypeSliceClosure_2<
-            MaglevGraphOptimizer,
-            SubgraphMaglevGraphOptimizer,
-        >,
+        f: Ptr<MaglevReducerTryReduceStringPrototypeSliceClosure_2<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_string_prototype_slice_closure_3),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_maglev_graph_builder_closure(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderClosure,
+        f: Ptr<MaglevGraphBuilderClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_maglev_graph_builder_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_maglev_graph_builder_closure_2(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderClosure_2,
+        f: Ptr<MaglevGraphBuilderClosure_2>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_maglev_graph_builder_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn from_try_build_named_access_closure(f: *const TryBuildNamedAccessClosure) -> Self {
-        Self::new_in_place_t_try_build_named_access_closure_2(IN_PLACE, f)
+    pub unsafe fn from_try_build_named_access_closure(f: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure(IN_PLACE, f)
     }
 
     #[inline]
-    pub unsafe fn from_try_build_named_access_closure_2(f: *const TryBuildNamedAccessClosure) -> Self {
-        Self::new_in_place_t_try_build_named_access_closure_3(IN_PLACE, f)
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_named_access_closure_5(f: *const TryBuildNamedAccessClosure) -> Self {
-        Self::new_in_place_t_try_build_named_access_closure_6(IN_PLACE, f)
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_named_access_closure_4(f: *const TryBuildNamedAccessClosure) -> Self {
-        Self::new_in_place_t_try_build_named_access_closure_5(IN_PLACE, f)
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_named_access_closure_6(f: *const TryBuildNamedAccessClosure) -> Self {
+    pub unsafe fn from_try_build_named_access_closure_6(f: Ptr<TryBuildNamedAccessClosure>) -> Self {
         Self::new_in_place_t_try_build_named_access_closure_7(IN_PLACE, f)
     }
 
     #[inline]
-    pub unsafe fn from_try_build_named_access_closure_3(f: *const TryBuildNamedAccessClosure) -> Self {
+    pub unsafe fn from_try_build_named_access_closure_4(f: Ptr<TryBuildNamedAccessClosure>) -> Self {
         Self::new_in_place_t_try_build_named_access_closure_4(IN_PLACE, f)
     }
 
     #[inline]
+    pub unsafe fn from_try_build_named_access_closure_5(f: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_6(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_3(f: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_3(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_named_access_closure_2(f: Ptr<TryBuildNamedAccessClosure>) -> Self {
+        Self::new_in_place_t_try_build_named_access_closure_2(IN_PLACE, f)
+    }
+
+    #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_3(
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
     ) -> Self {
         Self::new_in_place_t_try_build_proxy_property_access_closure_4(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_4(
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_2>,
     ) -> Self {
-        Self::new_in_place_t_try_build_proxy_property_access_closure_6(IN_PLACE, f)
-    }
-
-    #[inline]
-    pub unsafe fn from_try_build_proxy_property_access_closure_6(
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
-    ) -> Self {
-        Self::new_in_place_t_try_build_proxy_property_access_closure_9(IN_PLACE, f)
+        Self::new_in_place_t_try_build_proxy_property_access_closure_5(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_build_proxy_property_access_closure_5(
-        f: *const MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3,
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
+    ) -> Self {
+        Self::new_in_place_t_try_build_proxy_property_access_closure_7(IN_PLACE, f)
+    }
+
+    #[inline]
+    pub unsafe fn from_try_build_proxy_property_access_closure_6(
+        f: Ptr<MaglevGraphBuilderTryBuildProxyPropertyAccessClosure_3>,
     ) -> Self {
         Self::new_in_place_t_try_build_proxy_property_access_closure_8(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure_2(
-        f: *const TryWithArrayIterationArgsClosure<MaglevGraphBuilder>,
+        f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphBuilder>>,
     ) -> Self {
         Self::new_in_place_t_try_with_array_iteration_args_closure_3(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure_3(
-        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>,
+        f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphOptimizer>>,
     ) -> Self {
         Self::new_in_place_t_try_with_array_iteration_args_closure_6(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure_4(
-        f: *const TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>,
+        f: Ptr<TryWithArrayIterationArgsClosure<MaglevGraphOptimizer, SubgraphMaglevGraphOptimizer>>,
     ) -> Self {
         Self::new_in_place_t_try_with_array_iteration_args_closure_7(IN_PLACE, f)
     }
 
     #[inline]
     pub unsafe fn from_try_with_array_iteration_args_closure(
-        f: *const TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>,
+        f: Ptr<TryWithArrayIterationArgsClosure_2<MaglevGraphBuilder>>,
     ) -> Self {
         Self::new_in_place_t_try_with_array_iteration_args_closure_2(IN_PLACE, f)
-    }
-}
-
-impl FunctionRef<unsafe fn(usize, i32) -> ReduceResult> {
-    #[inline]
-    pub unsafe fn new_in_place_t_build_call_known_js_function_closure(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildCallKnownJSFunctionClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_call_known_js_function_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_build_call_known_js_function_closure_2(
-        p1: in_place_t,
-        f: *const MaglevGraphBuilderBuildCallKnownJSFunctionClosure_2,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_call_known_js_function_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_visit_call_closure(p1: in_place_t, f: *const VisitCallClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_visit_call_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
     }
 }
 
@@ -5703,13 +5494,13 @@ impl FunctionRef<unsafe fn(usize, *mut ValueNode) -> ReduceResult> {
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_map_closure_3(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceArrayMapClosure,
+        f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_3>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_map_closure_reduce_result_void_ptr),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
@@ -5718,291 +5509,193 @@ impl FunctionRef<unsafe fn(usize, *mut ValueNode, *mut ValueNode) -> ReduceResul
     #[inline]
     pub unsafe fn new_in_place_t_try_reduce_array_map_closure_4(
         p1: in_place_t,
-        f: *const MaglevGraphBuilderTryReduceArrayMapClosure_2,
+        f: Ptr<MaglevGraphBuilderTryReduceArrayMapClosure_4>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_try_reduce_array_map_closure_reduce_result_value_node),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_try_reduce_collection_iterator_prototype_next_closure(
-        p1: in_place_t,
-        f: *const TryReduceCollectionIteratorPrototypeNextClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_try_reduce_collection_iterator_prototype_next_closure),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn call_value_node_fn(self, args: *mut ValueNode, args_2: *mut ValueNode) -> ReduceResult {
-        rt::known(self.invoker)(rt::same_bytes(self.ptr), args, args_2)
+    pub unsafe fn call_value_node_fn_value_node(self, args: Ptr<ValueNode>, args_2: Ptr<ValueNode>) -> ReduceResult {
+        rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw(), args_2.raw())
     }
 }
 
 impl FunctionRef<unsafe fn(usize)> {
     #[inline]
-    pub unsafe fn new_in_place_t_iterate_pointers_for_testing_closure(
-        p1: in_place_t,
-        f: *mut IteratePointersForTestingClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_iterate_pointers_for_testing_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_finalize_garbage_collection_closure(
-        p1: in_place_t,
-        f: *mut FinalizeGarbageCollectionClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_finalize_garbage_collection_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_visit_local_roots_closure(p1: in_place_t, f: *mut VisitLocalRootsClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_visit_local_roots_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_collect_garbage_for_testing_closure(
-        p1: in_place_t,
-        f: *mut CollectGarbageForTestingClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_collect_garbage_for_testing_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_collect_garbage_closure(p1: in_place_t, f: *mut HeapCollectGarbageClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_collect_garbage_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_mark_reachable_objects_closure(
-        p1: in_place_t,
-        f: *mut MarkReachableObjectsClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_mark_reachable_objects_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
     pub unsafe fn new_in_place_t_execute_background_thread_while_parked_closure_2(
         p1: in_place_t,
-        f: *mut ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>,
+        f: Ptr<ExecuteBackgroundThreadWhileParkedClosure<ParseOnBackgroundClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_execute_background_thread_while_parked_closure_2),
+            invoker: Some(invoke_object_plain_execute_background_thread_while_parked_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_background_thread_while_parked_closure(
         p1: in_place_t,
-        f: *mut ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>,
+        f: Ptr<ExecuteBackgroundThreadWhileParkedClosure<ExecuteJobImplClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_execute_background_thread_while_parked_closure),
+            invoker: Some(invoke_object_plain_execute_background_thread_while_parked_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_3(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<LockMutexClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_6) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_7(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedJoinClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_4) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_6(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_5) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_12(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_7) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_9(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedWaitClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_10(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_while_parked_closure_5(
-        p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<ParkedMutexGuardClosure>,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_3) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_while_parked_closure_13(
         p1: in_place_t,
-        f: *mut ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<RuntimeWaitUntilBlockedImplClosure>>,
     ) -> Self {
         let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_8) };
-        this.ptr.obj = f as *const rt::c_void;
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_4) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_2(
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_3(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<DeinitClosure>,
+        f: Ptr<ExecuteWhileParkedClosure<LockMutexClosure>>,
     ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_7) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_7(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedJoinClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_5) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_6(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedMutexGuardIfClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_6) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_12(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<AwaitCollectionBackgroundClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_8) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_9(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedWaitClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_2) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_10(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<EnterGlobalSafepointScopeClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure) };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_while_parked_closure_5(
+        p1: in_place_t,
+        f: Ptr<ExecuteWhileParkedClosure<ParkedMutexGuardClosure>>,
+    ) -> Self {
+        let mut this =
+            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_execute_while_parked_closure_3) };
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_8(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<WaitUntilCompilationJobsDoneClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_3),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_22(
-        p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_4),
-        };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_3(
         p1: in_place_t,
-        f: *mut ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<AwaitCompileJobsClosure>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_3),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_2(
+        p1: in_place_t,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<DeinitClosure>>,
+    ) -> Self {
+        let mut this = Self {
+            ptr: rt::room!(VoidPtr),
+            invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_4),
+        };
+        this.ptr.obj = f.cast();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_in_place_t_execute_main_thread_while_parked_closure_22(
+        p1: in_place_t,
+        f: Ptr<ExecuteMainThreadWhileParkedClosure<SerializeDeserializeAndVerifyForTestingClosure>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_execute_main_thread_while_parked_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
-    pub unsafe fn new_in_place_t_sleep_in_safepoint_closure(p1: in_place_t, f: *mut SleepInSafepointClosure) -> Self {
+    pub unsafe fn new_in_place_t_sleep_in_safepoint_closure(p1: in_place_t, f: Ptr<SleepInSafepointClosure>) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_sleep_in_safepoint_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_take_snapshot_closure(p1: in_place_t, f: *mut TakeSnapshotClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_take_snapshot_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_write_snapshot_to_disk_after_gc_closure(
-        p1: in_place_t,
-        f: *mut WriteSnapshotToDiskAfterGCClosure,
-    ) -> Self {
-        let mut this = Self {
-            ptr: rt::room!(VoidPtr),
-            invoker: Some(invoke_object_plain_write_snapshot_to_disk_after_gc_closure),
-        };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_query_objects_closure(p1: in_place_t, f: *mut QueryObjectsClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_query_objects_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
@@ -6014,10 +5707,10 @@ impl FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)> {
     #[inline]
     pub unsafe fn new_in_place_t_erase_if_closure(
         p1: in_place_t,
-        f: *mut HashtableFreeFunctionsAccessEraseIfClosure,
+        f: Ptr<HashtableFreeFunctionsAccessEraseIfClosure>,
     ) -> Self {
         let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_erase_if_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
@@ -6026,150 +5719,62 @@ impl FunctionRef<unsafe fn(usize, usize, i32)> {
     #[inline]
     pub unsafe fn new_in_place_t_build_wasm_stack_entry_wrapper_closure(
         p1: in_place_t,
-        f: *const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure,
+        f: Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure>,
     ) -> Self {
         let mut this =
             Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_build_wasm_stack_entry_wrapper_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_build_wasm_stack_entry_wrapper_closure_2(
         p1: in_place_t,
-        f: *const WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2,
+        f: Ptr<WasmWrapperTSGraphBuilderBuildWasmStackEntryWrapperClosure_2>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_build_wasm_stack_entry_wrapper_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_iterate_wasm_fx_roots_closure(
-        p1: in_place_t,
-        f: *const IterateWasmFXRootsClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_iterate_wasm_fx_roots_closure) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_get_buffer_size_and_alignment_for_closure_2(
         p1: in_place_t,
-        f: *const GetBufferSizeAndAlignmentForClosure<CanonicalValueType>,
+        f: Ptr<GetBufferSizeAndAlignmentForClosure<CanonicalValueType>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_get_buffer_size_and_alignment_for_closure_2),
         };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 
     #[inline]
     pub unsafe fn new_in_place_t_get_buffer_size_and_alignment_for_closure(
         p1: in_place_t,
-        f: *const GetBufferSizeAndAlignmentForClosure<ValueType>,
+        f: Ptr<GetBufferSizeAndAlignmentForClosure<ValueType>>,
     ) -> Self {
         let mut this = Self {
             ptr: rt::room!(VoidPtr),
             invoker: Some(invoke_object_plain_get_buffer_size_and_alignment_for_closure),
         };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_cont_bind_closure(p1: in_place_t, f: *const ContBindClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_cont_bind_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_unpack_resume_returns_closure(
-        p1: in_place_t,
-        f: *const UnpackResumeReturnsClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_unpack_resume_returns_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_resume_closure(p1: in_place_t, f: *const ResumeClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_resume_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_resume_handler_closure(p1: in_place_t, f: *const ResumeHandlerClosure) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_resume_handler_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_switch_closure(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterfaceSwitchClosure,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_switch_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_suspend_closure(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterfaceSuspendClosure,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_suspend_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_suspend_closure_2(
-        p1: in_place_t,
-        f: *const TurboshaftGraphBuildingInterfaceSuspendClosure_2,
-    ) -> Self {
-        let mut this = Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_suspend_closure_2) };
-        this.ptr.obj = f as *const rt::c_void;
+        this.ptr.obj = f.cast();
         this
     }
 }
 
+impl FunctionRef<unsafe fn(usize, *mut ValueNode) -> *mut ValueNode> {
+    #[inline]
+    pub unsafe fn call_value_node_fn(self, args: Ptr<ValueNode>) -> Ptr<ValueNode> {
+        Ptr::new(rt::known(self.invoker)(rt::same_bytes(self.ptr), args.raw()))
+    }
+}
+
 impl FunctionRef<unsafe fn(usize, u8, u8)> {
-    #[inline]
-    pub unsafe fn new_in_place_t_skip_until_one_of_masked3_closure(
-        p1: in_place_t,
-        f: *const SkipUntilOneOfMasked3Closure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_skip_until_one_of_masked3_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_in_place_t_skip_until_bit_in_table_closure(
-        p1: in_place_t,
-        f: *const SkipUntilBitInTableClosure,
-    ) -> Self {
-        let mut this =
-            Self { ptr: rt::room!(VoidPtr), invoker: Some(invoke_object_plain_skip_until_bit_in_table_closure) };
-        this.ptr.obj = f as *const rt::c_void;
-        this
-    }
-
     #[inline]
     pub unsafe fn call_register(self, args: Register, args_2: Register) {
         rt::known(self.invoker)(rt::same_bytes(self.ptr), rt::same_bytes(args), rt::same_bytes(args_2));

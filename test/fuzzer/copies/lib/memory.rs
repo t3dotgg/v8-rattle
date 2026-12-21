@@ -7,7 +7,7 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/shared_ptr.h
+// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/shared_ptr.h
 
 use std::marker::PhantomData;
 use std::ptr;
@@ -20,6 +20,7 @@ use crate::lib::typeinfo::type_info;
 use crate::src::execution::isolate::Isolate;
 use crate::test_::fuzzer::wasm::async_::AsyncFuzzerResolver;
 use crate::test_::fuzzer::wasm::streaming::TestResolver;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper class to allocate memory using an Allocator in an exception safe
 /// manner.
@@ -43,46 +44,48 @@ use crate::test_::fuzzer::wasm::streaming::TestResolver;
 impl rt::Destroy for AllocationGuardAsyncFuzzerResolver {
     #[inline(always)]
     unsafe fn destroy(this: *mut AllocationGuardAsyncFuzzerResolver) {
-        AllocationGuardAsyncFuzzerResolver::destroy(this)
+        AllocationGuardAsyncFuzzerResolver::destroy(&*this)
     }
 }
 
 impl rt::Destroy for AllocationGuardTestResolver_4 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationGuardTestResolver_4) { AllocationGuardTestResolver_4::destroy(this) }
+    unsafe fn destroy(this: *mut AllocationGuardTestResolver_4) { AllocationGuardTestResolver_4::destroy(&*this) }
 }
+
+// destroy_at
+
+// The internal functions are available regardless of the language version (with the exception of the `__destroy_at`
+// taking an array).
+
+#[inline]
+pub unsafe fn __destroy_at_async_fuzzer_resolver(__loc: Ptr<AsyncFuzzerResolver>) { __loc.dyn_destroy(); }
+
+#[inline]
+pub unsafe fn __destroy_at_test_resolver(__loc: Ptr<TestResolver>) { __loc.dyn_destroy(); }
 
 impl __shared_ptr_emplace<AsyncFuzzerResolver> {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        __a: allocator<AsyncFuzzerResolver>,
-        __args: *mut Isolate,
-        __args_2: *mut bool,
-    ) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_ASYNC_FUZZER_RESOLVER_VTABLE);
-        allocator_traits::<allocator<AsyncFuzzerResolver>>::construct_with_2_args::<
-            AsyncFuzzerResolver,
-            *mut *mut Isolate,
-            *mut bool,
-            allocator<AsyncFuzzerResolver>,
-            *mut Isolate,
-            *mut bool,
-        >(
-            allocator::<AsyncFuzzerResolver> { _empty: 0, _of: PhantomData }, Self::__get_elem(this), __args, __args_2
+    pub unsafe fn construct(&self, __a: allocator<AsyncFuzzerResolver>, __args: Ptr<Isolate>, __args_2: Ptr<bool>) {
+        *self.p().cast::<__shared_weak_count>().m() = __shared_weak_count::new(0);
+        self.m().vptr = Ptr::new(rt::table!(SHARED_PTR_EMPLACE_ASYNC_FUZZER_RESOLVER_VTABLE));
+        allocator_traits::<allocator<AsyncFuzzerResolver>>::construct_with_2_args_ref(
+            allocator::<AsyncFuzzerResolver> { _empty: 0, _of: PhantomData },
+            self.__get_elem(),
+            __args,
+            __args_2,
         );
     }
 }
 
 impl __shared_ptr_emplace<TestResolver> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __a: allocator<TestResolver>, __args: *mut Isolate) {
-        *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
-        (*this).base.base.vptr = rt::table!(SHARED_PTR_EMPLACE_TEST_RESOLVER_VTABLE);
-        allocator_traits::construct_with_arg(
+    pub unsafe fn construct(&self, __a: allocator<TestResolver>, __args: Ptr<Isolate>) {
+        *self.p().cast::<__shared_weak_count>().m() = __shared_weak_count::new(0);
+        self.m().vptr = Ptr::new(rt::table!(SHARED_PTR_EMPLACE_TEST_RESOLVER_VTABLE));
+        allocator_traits::<allocator<TestResolver>>::construct_with_arg::<_, Ptr<Ptr<Isolate>>, _, _, 0, 0, false>(
             allocator::<TestResolver> { _empty: 0, _of: PhantomData },
-            Self::__get_elem(this),
+            self.__get_elem(),
             __args,
         );
     }
@@ -91,18 +94,18 @@ impl __shared_ptr_emplace<TestResolver> {
 unsafe extern "C" fn shared_ptr_emplace_async_fuzzer_resolver_vtable_destroy(
     p0: *mut __shared_ptr_emplace<AsyncFuzzerResolver>,
 ) {
-    __shared_ptr_emplace::destroy(p0)
+    (*p0).destroy()
 }
 unsafe extern "C" fn shared_ptr_emplace_async_fuzzer_resolver_vtable_delete(
     p0: *mut __shared_ptr_emplace<AsyncFuzzerResolver>,
 ) {
-    __shared_ptr_emplace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn shared_ptr_emplace_async_fuzzer_resolver_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<AsyncFuzzerResolver>,
 ) {
-    __shared_ptr_emplace::__on_zero_shared(p0)
+    (*p0).__on_zero_shared()
 }
 unsafe extern "C" fn shared_ptr_emplace_async_fuzzer_resolver_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<AsyncFuzzerResolver>,
@@ -113,7 +116,7 @@ unsafe extern "C" fn shared_ptr_emplace_async_fuzzer_resolver_vtable___get_delet
 unsafe extern "C" fn shared_ptr_emplace_async_fuzzer_resolver_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<AsyncFuzzerResolver>,
 ) {
-    __shared_ptr_emplace::__on_zero_shared_weak(p0)
+    (*p0).__on_zero_shared_weak()
 }
 pub static SHARED_PTR_EMPLACE_ASYNC_FUZZER_RESOLVER_VTABLE: rt::Const<(
     rt::VTable<SharedPtrEmplaceVtable<AsyncFuzzerResolver>>,
@@ -130,16 +133,16 @@ pub static SHARED_PTR_EMPLACE_ASYNC_FUZZER_RESOLVER_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable_destroy(p0: *mut __shared_ptr_emplace<TestResolver>) {
-    __shared_ptr_emplace::destroy(p0)
+    (*p0).destroy()
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable_delete(p0: *mut __shared_ptr_emplace<TestResolver>) {
-    __shared_ptr_emplace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___on_zero_shared(
     p0: *mut __shared_ptr_emplace<TestResolver>,
 ) {
-    __shared_ptr_emplace::__on_zero_shared(p0)
+    (*p0).__on_zero_shared()
 }
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___get_deleter(
     p0: *const __shared_ptr_emplace<TestResolver>,
@@ -150,7 +153,7 @@ unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___get_deleter(
 unsafe extern "C" fn shared_ptr_emplace_test_resolver_vtable___on_zero_shared_weak(
     p0: *mut __shared_ptr_emplace<TestResolver>,
 ) {
-    __shared_ptr_emplace::__on_zero_shared_weak(p0)
+    (*p0).__on_zero_shared_weak()
 }
 pub static SHARED_PTR_EMPLACE_TEST_RESOLVER_VTABLE: rt::Const<(rt::VTable<SharedPtrEmplaceVtable<TestResolver>>,)> =
     rt::Const::new((rt::VTable {

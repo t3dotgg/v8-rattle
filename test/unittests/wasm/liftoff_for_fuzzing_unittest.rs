@@ -10,16 +10,17 @@ use crate::lib::memory::{UniquePtrLiftoffForFuzzingTestMaxStepsTest, allocator, 
 use crate::lib::string::string;
 use crate::src::wasm::wasm_constants::VOID_CODE;
 use crate::src::wasm::wasm_opcodes::{EXPR_BR, EXPR_END, EXPR_I32_CONST, EXPR_LOOP};
-use crate::test_::common::wasm::wasm_run_utils::{CommonWasmRunner0, WasmRunnerBase, test_execution_tier};
+use crate::test_::common::wasm::wasm_run_utils::test_execution_tier;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_wasm_execution_test_base;
 use crate::test_::unittests::wasm::wasm_runner::{WasmExecutionTestBase, WasmRunner0};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,76 +28,81 @@ pub struct LiftoffForFuzzingTestMaxStepsTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(LiftoffForFuzzingTestMaxStepsTest, base: WasmExecutionTestBase);
+
 impl LiftoffForFuzzingTestMaxStepsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(r = WasmRunner0::<u32>::construct(test_execution_tier::LIFTOFF_FOR_FUZZING));
-        WasmRunnerBase::build(
-            r as *mut WasmRunnerBase,
-            initializer_list::of(&[
-                EXPR_LOOP as u8,
-                VOID_CODE,
-                EXPR_BR as u8,
-                0,
-                EXPR_END as u8,
-                EXPR_I32_CONST as u8,
-                (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            ]),
-        );
-        CommonWasmRunner0::<u32>::set_max_steps(r as *mut CommonWasmRunner0<u32>, 10);
-        CommonWasmRunner0::<u32>::check_call_via_js_traps(r as *mut CommonWasmRunner0<u32>);
+        r.build(initializer_list::of(&[
+            EXPR_LOOP as u8,
+            VOID_CODE,
+            EXPR_BR as u8,
+            0,
+            EXPR_END as u8,
+            EXPR_I32_CONST as u8,
+            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        ]));
+        r.set_max_steps(10);
+        r.check_call_via_js_traps();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"MaxSteps".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"LiftoffForFuzzingTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"MaxSteps".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    14,
                 ))
                 .0,
-                14,
-            ))
-            .0,
+            ),
             get_type_id_wasm_execution_test_base(),
             SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".p(),
                 14,
             ),
             SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".p(),
                 14,
             ),
-            UniquePtrLiftoffForFuzzingTestMaxStepsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrLiftoffForFuzzingTestMaxStepsTest>(
                     TestFactoryImpl::<LiftoffForFuzzingTestMaxStepsTest>::new_liftoff_for_fuzzing_test_max_steps_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl LiftoffForFuzzingTestMaxStepsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(LIFTOFF_FOR_FUZZING_TEST_MAX_STEPS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(LIFTOFF_FOR_FUZZING_TEST_MAX_STEPS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -116,14 +122,17 @@ pub static LIFTOFF_FOR_FUZZING_TEST_MAX_STEPS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LiftoffForFuzzingTestMaxStepsTestVtable {
-        destroy: LiftoffForFuzzingTestMaxStepsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LiftoffForFuzzingTestMaxStepsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LiftoffForFuzzingTestMaxStepsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

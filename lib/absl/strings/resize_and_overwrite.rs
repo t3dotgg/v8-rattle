@@ -27,28 +27,29 @@ use crate::imports::throw_std_length_error;
 use crate::lib::absl::base::internal::hardening::{hardening_assert, hardening_assert_le_usize};
 use crate::lib::string::string;
 use crate::test_::unittests::copies::lib::absl::base::internal::hardening::hardening_assert_ge;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A less-efficient fallback implementation that uses resize().
 pub unsafe fn string_resize_and_overwrite_fallback(
-    str_: *mut string,
+    str_: Ptr<string>,
     n: usize,
-    op: impl Fn(*mut i8, usize) -> usize + Copy,
+    op: impl Fn(Ptr<i8>, usize) -> usize + Copy,
 ) {
-    if n > string::max_size(str_) {
+    if n > str_.max_size() {
         throw_std_length_error(c"absl::StringResizeAndOverwrite".as_ptr());
     }
-    string::resize(str_, n);
-    let new_size: usize = op(string::data_mut_i8(str_), n);
+    str_.resize(n);
+    let new_size: usize = op(str_.data_mut(), n);
     hardening_assert_ge(new_size, 0);
     hardening_assert_le_usize(new_size, n);
-    hardening_assert(*string::data_mut_i8(str_).add(n) == 0);
-    string::erase_usize(str_, new_size, usize::MAX);
+    hardening_assert(*str_.data_mut().add(n) == 0);
+    str_.erase_usize(new_size, usize::MAX);
 }
 
 pub unsafe fn string_resize_and_overwrite_impl(
-    str_: *mut string,
+    str_: Ptr<string>,
     n: usize,
-    op: impl Fn(*mut i8, usize) -> usize + Copy,
+    op: impl Fn(Ptr<i8>, usize) -> usize + Copy,
 ) {
     string_resize_and_overwrite_fallback(str_, n, op);
 }
@@ -65,6 +66,6 @@ pub unsafe fn string_resize_and_overwrite_impl(
 /// a trailing NUL. Please note that this requirement is more strict than
 /// `basic_string::resize_and_overwrite()`, which allows writing an abitrary
 /// value to `buf[buf_size]`.
-pub unsafe fn string_resize_and_overwrite(str_: *mut string, n: usize, op: impl Fn(*mut i8, usize) -> usize + Copy) {
+pub unsafe fn string_resize_and_overwrite(str_: Ptr<string>, n: usize, op: impl Fn(Ptr<i8>, usize) -> usize + Copy) {
     string_resize_and_overwrite_impl(str_, n, op);
 }

@@ -27,6 +27,9 @@ use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utext::UText;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// The BreakIterator class implements methods for finding the location
 /// of boundaries in text. BreakIterator is an abstract base class.
@@ -78,6 +81,8 @@ pub struct BreakIterator {
     pub valid_locale: Locale,
     pub request_locale: Locale,
 }
+
+rt::derives!(BreakIterator, base: UObject);
 
 pub type BreakIteratorEnum = i32;
 impl BreakIterator {

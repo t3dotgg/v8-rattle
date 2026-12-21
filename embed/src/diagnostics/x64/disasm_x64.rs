@@ -8,11 +8,11 @@
 use super::*;
 
 impl DisassemblerX64 {
-    pub unsafe fn append_to_buffer(this: *mut Self, format: *const i8, va_: rt::Varargs) {
-        let buf = vector_of(&raw mut (*this).tmp_buffer).add((*this).tmp_buffer_pos as usize);
+    pub unsafe fn append_to_buffer(&self, format: Ptr<i8>, va_: rt::Varargs) {
+        let buf = vector_of_array(self.tmp_buffer.p()).add(self.tmp_buffer_pos as usize);
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-        let result = vsnprintf(<span<i8>>::from_value(buf), format, &raw mut args as *mut __va_list_tag);
-        (*this).tmp_buffer_pos = (*this).tmp_buffer_pos.wrapping_add(result as u32);
+        rt::va_start_of_any(args.p().cast::<rt::VaList>(), va_);
+        let result = vsnprintf(span::from_value(buf), format, args.p().cast());
+        self.m().tmp_buffer_pos = self.tmp_buffer_pos.wrapping_add(result as u32);
     }
 }

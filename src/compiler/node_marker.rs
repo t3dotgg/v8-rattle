@@ -9,6 +9,7 @@ use crate::src::compiler::escape_analysis::EffectGraphReducerState;
 use crate::src::compiler::graph_reducer::GraphReducerState;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::turbofan_graph::TFGraph;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Base class for templatized NodeMarkers.
 #[repr(C)]
@@ -20,20 +21,20 @@ pub struct NodeMarkerBase {
 
 impl NodeMarkerBase {
     #[inline(always)]
-    pub unsafe fn get(this: *mut Self, node: *const Node) -> u32 {
-        let mark = Node::mark(node);
-        if mark < (*this).mark_min {
+    pub unsafe fn get(&self, node: Ptr<Node>) -> u32 {
+        let mark = node.mark();
+        if mark < self.mark_min {
             return 0;
         }
-        rt::dcheck!(mark < (*this).mark_max);
-        mark.wrapping_sub((*this).mark_min)
+        rt::dcheck!(mark < self.mark_max);
+        mark.wrapping_sub(self.mark_min)
     }
 
     #[inline(always)]
-    pub unsafe fn set(this: *mut Self, node: *mut Node, mark: u32) {
-        rt::dcheck!(mark < (*this).mark_max.wrapping_sub((*this).mark_min));
-        rt::dcheck!(Node::mark(node) < (*this).mark_max);
-        Node::set_mark(node, mark.wrapping_add((*this).mark_min));
+    pub unsafe fn set(&self, node: Ptr<Node>, mark: u32) {
+        rt::dcheck!(mark < self.mark_max.wrapping_sub(self.mark_min));
+        rt::dcheck!(node.mark() < self.mark_max);
+        node.set_mark(mark.wrapping_add(self.mark_min));
     }
 }
 
@@ -60,67 +61,61 @@ pub struct NodeMarker<State> {
     pub _of: PhantomData<State>,
 }
 
+rt::derives!([State: Copy] NodeMarker<State>, base: NodeMarkerBase);
+
 impl<State: Copy> NodeMarker<State> {
     #[inline(always)]
-    pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, num_states: u32) {
-        NodeMarkerBase::construct(this as *mut NodeMarkerBase, graph, num_states);
+    pub unsafe fn construct(&self, graph: Ptr<TFGraph>, num_states: u32) {
+        NodeMarkerBase::construct(self, graph, num_states);
     }
 }
 
 impl NodeMarker<bool> {
     #[inline(always)]
-    pub unsafe fn get(this: *mut Self, node: *const Node) -> bool {
-        NodeMarkerBase::get(this as *mut NodeMarkerBase, node) != 0
-    }
+    pub unsafe fn get(&self, node: Ptr<Node>) -> bool { NodeMarkerBase::get(self, node) != 0 }
 
     #[inline(always)]
-    pub unsafe fn set(this: *mut Self, node: *mut Node, state: bool) {
-        NodeMarkerBase::set(this as *mut NodeMarkerBase, node, state as u32);
-    }
+    pub unsafe fn set(&self, node: Ptr<Node>, state: bool) { NodeMarkerBase::set(self, node, state as u32); }
 }
 
 impl NodeMarker<usize> {
     #[inline(always)]
-    pub unsafe fn get(this: *mut Self, node: *const Node) -> usize {
-        NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as usize
-    }
+    pub unsafe fn get(&self, node: Ptr<Node>) -> usize { NodeMarkerBase::get(self, node) as usize }
 
     #[inline(always)]
-    pub unsafe fn set(this: *mut Self, node: *mut Node, state: usize) {
-        NodeMarkerBase::set(this as *mut NodeMarkerBase, node, state as u32);
-    }
+    pub unsafe fn set(&self, node: Ptr<Node>, state: usize) { NodeMarkerBase::set(self, node, state as u32); }
 }
 
 impl NodeMarker<EffectGraphReducerState> {
     #[inline(always)]
-    pub unsafe fn get(this: *mut Self, node: *const Node) -> EffectGraphReducerState {
-        EffectGraphReducerState::from_raw(NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as u8)
+    pub unsafe fn get(&self, node: Ptr<Node>) -> EffectGraphReducerState {
+        EffectGraphReducerState::from_raw(NodeMarkerBase::get(self, node) as u8)
     }
 
     #[inline(always)]
-    pub unsafe fn set(this: *mut Self, node: *mut Node, state: EffectGraphReducerState) {
-        NodeMarkerBase::set(this as *mut NodeMarkerBase, node, state as u32);
+    pub unsafe fn set(&self, node: Ptr<Node>, state: EffectGraphReducerState) {
+        NodeMarkerBase::set(self, node, state as u32);
     }
 }
 
 impl NodeMarker<GraphReducerState> {
     #[inline(always)]
-    pub unsafe fn get(this: *mut Self, node: *const Node) -> GraphReducerState {
-        GraphReducerState::from_raw(NodeMarkerBase::get(this as *mut NodeMarkerBase, node) as u8)
+    pub unsafe fn get(&self, node: Ptr<Node>) -> GraphReducerState {
+        GraphReducerState::from_raw(NodeMarkerBase::get(self, node) as u8)
     }
 
     #[inline(always)]
-    pub unsafe fn set(this: *mut Self, node: *mut Node, state: GraphReducerState) {
-        NodeMarkerBase::set(this as *mut NodeMarkerBase, node, state as u32);
+    pub unsafe fn set(&self, node: Ptr<Node>, state: GraphReducerState) {
+        NodeMarkerBase::set(self, node, state as u32);
     }
 }
 
 impl NodeMarkerBase {
-    pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, num_states: u32) {
-        (*this).mark_min = (*graph).mark_max;
-        (*graph).mark_max = (*graph).mark_max.wrapping_add(num_states);
-        (*this).mark_max = (*graph).mark_max;
+    pub unsafe fn construct(&self, graph: Ptr<TFGraph>, num_states: u32) {
+        self.m().mark_min = graph.mark_max;
+        graph.m().mark_max = graph.mark_max.wrapping_add(num_states);
+        self.m().mark_max = graph.mark_max;
         rt::dcheck!(0 != num_states); // user error!
-        rt::dcheck!((*this).mark_min < (*this).mark_max); // check for wraparound.
+        rt::dcheck!(self.mark_min < self.mark_max); // check for wraparound.
     }
 }

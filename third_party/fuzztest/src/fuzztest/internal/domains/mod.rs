@@ -3,12 +3,14 @@ pub mod aggregate_of_impl;
 pub mod arbitrary_impl;
 #[cfg(feature = "unittests")]
 pub mod bit_flag_combination_of_impl;
+#[cfg(feature = "v8")]
 pub mod container_mutation_helpers;
+#[cfg(feature = "unittests")]
 pub mod container_of_impl;
 #[cfg(feature = "unittests")]
 pub mod domain;
-pub mod domain_base;
 #[cfg(feature = "unittests")]
+pub mod domain_base;
 pub mod domain_type_erasure;
 pub mod element_of_impl;
 #[cfg(feature = "unittests")]

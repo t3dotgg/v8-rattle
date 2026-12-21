@@ -4,17 +4,20 @@
 //
 // From src/sandbox/tagged-payload.h
 
-use std::marker::PhantomData;
 use crate::include::v8_internal;
 use crate::include::v8_internal::{CppHeapPointerTagRange, ExternalPointerTag, NULL_ADDRESS};
 use crate::include::v8_sandbox::{CppHeapPointerTag, external_pointer_can_be_empty};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::src::sandbox::trusted_pointer_tag;
 use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTablePayloadTaggingScheme;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTablePayloadTaggingScheme;
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTaggingScheme;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// A generic payload struct to use for the entries of a pointer table.
 /// It encodes (1) the pointer (2) the type tag and (3) the marking bit. The
@@ -115,9 +118,9 @@ impl TaggedPayload<TrustedPointerTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn set_tag(this: *mut Self, tag: TrustedPointerTag) {
-        (*this).encoded_word =
-            ((*this).encoded_word & !Self::TAG_MASK) | (tag as usize).wrapping_shl(Self::TAG_SHIFT as u32);
+    pub unsafe fn set_tag(&self, tag: TrustedPointerTag) {
+        self.m().encoded_word =
+            (self.encoded_word & !Self::TAG_MASK) | (tag as usize).wrapping_shl(Self::TAG_SHIFT as u32);
     }
 
     #[inline]
@@ -176,7 +179,7 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     where
         Self: Untag,
     {
-        <Self as Untag>::untag(self, CppHeapPointerTagRange::with_last(tag, tag))
+        <Self as Untag>::untag(&self, CppHeapPointerTagRange::with_last(tag, tag))
     }
 
     #[inline]
@@ -193,10 +196,10 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     }
 
     #[inline]
-    pub unsafe fn set_mark_bit<const N: usize>(this: *mut Self) { (*this).encoded_word |= N; }
+    pub unsafe fn set_mark_bit<const N: usize>(&self) { self.m().encoded_word |= N; }
 
     #[inline]
-    pub unsafe fn clear_mark_bit<const N: usize>(this: *mut Self) { (*this).encoded_word &= !N; }
+    pub unsafe fn clear_mark_bit<const N: usize>(&self) { self.m().encoded_word &= !N; }
 
     #[inline]
     pub unsafe fn has_mark_bit_set<const N: usize>(self) -> bool { (self.encoded_word & N) != 0 }
@@ -211,11 +214,11 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
         const N2: usize,
     >(
         self,
-    ) -> optional<u32> {
+    ) -> optional_2<u32> {
         if self.is_tagged_with::<N, M>(K) {
-            optional::from_value((self.encoded_word & L).wrapping_shr(N2 as u32) as u32)
+            optional_2::from_value((self.encoded_word & L).wrapping_shr(N2 as u32) as u32)
         } else {
-            optional::<u32>::from_nullopt_t_u32(NULLOPT)
+            optional_2::<u32>::from_nullopt_t(NULLOPT)
         }
     }
 
@@ -223,6 +226,10 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     pub unsafe fn extract_tag<const N: usize, const M: usize>(self) -> u16 {
         (self.encoded_word & N).wrapping_shr(M as u32) as u16
     }
+
+    /// Whether this is what fresh memory contains.
+    #[inline]
+    pub unsafe fn is_zero(self) -> bool { self.encoded_word == 0 }
 
     #[inline]
     pub unsafe fn contains_evacuation_entry<const N: usize, const M: usize, const K: u16>(self) -> bool {
@@ -238,10 +245,10 @@ impl<PayloadTaggingScheme: Copy> TaggedPayload<PayloadTaggingScheme> {
     }
 }
 
-rt::forward!(TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> as Untag: untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
-rt::forward!(TaggedPayload<ExternalPointerTablePayloadTaggingScheme> as Untag: untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
-rt::forward!(TaggedPayload<TrustedPointerTaggingScheme> as Untag: untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
+rt::forward!(TaggedPayload<CppHeapPointerTablePayloadTaggingScheme> as Untag: untag(self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
+rt::forward!(TaggedPayload<ExternalPointerTablePayloadTaggingScheme> as Untag: untag(self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
+rt::forward!(TaggedPayload<TrustedPointerTaggingScheme> as Untag: untag(self, tag_range: CppHeapPointerTagRange) -> usize = Self::untag);
 
 pub trait Untag: Sized {
-    unsafe fn untag(this: Self, tag_range: CppHeapPointerTagRange) -> usize;
+    unsafe fn untag(&self, tag_range: CppHeapPointerTagRange) -> usize;
 }

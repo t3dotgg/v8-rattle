@@ -11,19 +11,23 @@
 //
 // From src/strings/unicode-inl.h, src/strings/unicode.cc, src/strings/unicode.h
 
-use crate::imports::{to_well_formed_utf16, u_isalpha_78, u_isupper_78, validate_utf16, validate_utf8};
+use crate::imports::{
+    convert_utf16_to_utf8_with_errors, to_well_formed_utf16, u_isalpha_78, u_isupper_78, validate_utf16, validate_utf8,
+};
 use crate::lib::memory::allocator;
+use crate::lib::third_party::simdutf::simdutf::SUCCESS;
 use crate::lib::vector::vector;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4, BitField};
 use crate::src::base::logging::check_le;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::runtime::runtime_wasm::Encode;
 use crate::third_party::highway::src::hwy::ops::generic_ops::ge;
 use crate::third_party::highway::src::hwy::ops::shared::Simd;
 use crate::third_party::highway::src::hwy::ops::x86_128::{all_true, load_u, or, store_u, zero};
 use crate::third_party::utf8_decoder::generalized_utf8_decoder::GeneralizedUtf8DfaDecoder;
 use crate::third_party::utf8_decoder::utf8_decoder::{Utf8DfaDecoder, Utf8DfaDecoderState};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -221,26 +225,21 @@ impl UnicodeConfig {
     #[inline]
     pub unsafe fn with_source_shared_and_variant(
         variant: Utf8Variant,
-        mut source_shared: SharedFlag,
-        mut dest_shared: SharedFlag,
+        source_shared: SharedFlag,
+        dest_shared: SharedFlag,
     ) -> Self {
         Self {
             flags: <BitField<Utf8Variant, 0, 3>>::encode(variant)
-                | <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(*SharedFlag::value_mut(
-                    &raw mut source_shared,
-                ))
-                | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(*SharedFlag::value_mut(&raw mut dest_shared)),
+                | <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(*source_shared.value_mut())
+                | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(*dest_shared.value_mut()),
         }
     }
 
     #[inline]
-    pub unsafe fn with_source_shared(mut source_shared: SharedFlag, mut dest_shared: SharedFlag) -> Self {
+    pub unsafe fn with_source_shared(source_shared: SharedFlag, dest_shared: SharedFlag) -> Self {
         Self {
-            flags: <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(*SharedFlag::value_mut(
-                &raw mut source_shared,
-            )) | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(*SharedFlag::value_mut(
-                &raw mut dest_shared,
-            )),
+            flags: <BitField<bool, 3, 1>>::encode::<{ BIT_FIELD_SHIFT_3 }>(*source_shared.value_mut())
+                | <BitField<bool, 4, 1>>::encode::<{ BIT_FIELD_SHIFT_4 }>(*dest_shared.value_mut()),
         }
     }
 
@@ -266,8 +265,8 @@ impl UnicodeConfig {
 
 impl Utf16 {
     #[inline]
-    pub unsafe fn has_unpaired_surrogate(code_units: *const u16, length: usize) -> bool {
-        !validate_utf16(code_units, length)
+    pub unsafe fn has_unpaired_surrogate(code_units: Ptr<u16>, length: usize) -> bool {
+        !validate_utf16(code_units.raw(), length)
     }
 }
 
@@ -276,15 +275,11 @@ impl Utf8 {
     /// stream in. This **must** be followed by a call to value_of_incremental_finish
     /// when the stream is complete, to ensure incomplete sequences are handled.
     #[inline]
-    pub unsafe fn value_of_incremental(
-        cursor: *mut *const u8,
-        state: *mut Utf8DfaDecoderState,
-        buffer: *mut u32,
-    ) -> u32 {
+    pub unsafe fn value_of_incremental(cursor: Ptr<Ptr<u8>>, state: Ptr<Utf8DfaDecoderState>, buffer: Ptr<u32>) -> u32 {
         rt::dcheck!(!buffer.is_null());
         let old_state = *state;
         let next = **cursor;
-        *cursor = (*cursor).add(1);
+        *cursor.m() = (*cursor).add(1);
         if next as u32 <= Self::MAX_ONE_BYTE_CHAR && old_state == Utf8DfaDecoder::ACCEPT {
             rt::dcheck!(0 == *buffer);
             return next as u32;
@@ -295,12 +290,12 @@ impl Utf8 {
         match *state {
             Utf8DfaDecoder::ACCEPT => {
                 let t = *buffer;
-                *buffer = 0;
+                *buffer.m() = 0;
                 t
             }
             Utf8DfaDecoder::REJECT => {
-                *state = Utf8DfaDecoder::ACCEPT;
-                *buffer = 0;
+                *state.m() = Utf8DfaDecoder::ACCEPT;
+                *buffer.m() = 0;
                 // If we hit a bad byte, we need to determine if we were trying to start
                 // a sequence or continue one. If we were trying to start a sequence,
                 // that means it's just an invalid lead byte and we need to continue to
@@ -310,7 +305,7 @@ impl Utf8 {
                 if old_state != Utf8DfaDecoder::ACCEPT {
                     // We were trying to continue a sequence, so let's reprocess this byte
                     // next time.
-                    *cursor = (*cursor).sub(1);
+                    *cursor.m() = (*cursor).sub(1);
                 }
                 Self::BAD_CHAR
             }
@@ -319,13 +314,13 @@ impl Utf8 {
     }
 
     #[inline]
-    pub unsafe fn encode_one_byte(str_: *mut i8, c: u8) -> u32 {
+    pub unsafe fn encode_one_byte(str_: Ptr<i8>, c: u8) -> u32 {
         if c as u32 <= Self::MAX_ONE_BYTE_CHAR {
-            *str_.add(0) = c as i8;
+            *str_.add(0).m() = c as i8;
             1
         } else {
-            *str_.add(0) = (0xC0 | (c as i32 >> 6)) as i8;
-            *str_.add(1) = (0x80 | (c as i32 & ENCODE_ONE_BYTE_MASK)) as i8;
+            *str_.add(0).m() = (0xC0 | (c as i32 >> 6)) as i8;
+            *str_.add(1).m() = (0x80 | (c as i32 & ENCODE_ONE_BYTE_MASK)) as i8;
             2
         }
     }
@@ -339,13 +334,13 @@ impl Utf8 {
     /// replace_invalid is set to true, orphan surrogate code units will be replaced
     /// with BAD_CHAR.
     #[inline]
-    pub unsafe fn encode(str_: *mut i8, mut c: u32, previous: i32, replace_invalid: bool) -> u32 {
+    pub unsafe fn encode(str_: Ptr<i8>, mut c: u32, previous: i32, replace_invalid: bool) -> u32 {
         if c <= Self::MAX_ONE_BYTE_CHAR {
-            *str_.add(0) = c as i8;
+            *str_.add(0).m() = c as i8;
             1
         } else if c <= Self::MAX_TWO_BYTE_CHAR {
-            *str_.add(0) = (0xC0 | (c >> 6)) as i8;
-            *str_.add(1) = (0x80 | (c & ENCODE_MASK as u32)) as i8;
+            *str_.add(0).m() = (0xC0 | (c >> 6)) as i8;
+            *str_.add(1).m() = (0x80 | (c & ENCODE_MASK as u32)) as i8;
             2
         } else if c <= Self::MAX_THREE_BYTE_CHAR {
             rt::dcheck!(!Utf16::is_lead_surrogate(Utf16::NO_PREVIOUS_CHARACTER));
@@ -361,15 +356,15 @@ impl Utf8 {
             } else if replace_invalid && (Utf16::is_lead_surrogate(c as i32) || Utf16::is_trail_surrogate(c as i32)) {
                 c = Self::BAD_CHAR;
             }
-            *str_.add(0) = (0xE0 | (c >> 12)) as i8;
-            *str_.add(1) = (0x80 | ((c >> 6) & ENCODE_MASK as u32)) as i8;
-            *str_.add(2) = (0x80 | (c & ENCODE_MASK as u32)) as i8;
+            *str_.add(0).m() = (0xE0 | (c >> 12)) as i8;
+            *str_.add(1).m() = (0x80 | ((c >> 6) & ENCODE_MASK as u32)) as i8;
+            *str_.add(2).m() = (0x80 | (c & ENCODE_MASK as u32)) as i8;
             3
         } else {
-            *str_.add(0) = (0xF0 | (c >> 18)) as i8;
-            *str_.add(1) = (0x80 | ((c >> 12) & ENCODE_MASK as u32)) as i8;
-            *str_.add(2) = (0x80 | ((c >> 6) & ENCODE_MASK as u32)) as i8;
-            *str_.add(3) = (0x80 | (c & ENCODE_MASK as u32)) as i8;
+            *str_.add(0).m() = (0xF0 | (c >> 18)) as i8;
+            *str_.add(1).m() = (0x80 | ((c >> 12) & ENCODE_MASK as u32)) as i8;
+            *str_.add(2).m() = (0x80 | ((c >> 6) & ENCODE_MASK as u32)) as i8;
+            *str_.add(3).m() = (0x80 | (c & ENCODE_MASK as u32)) as i8;
             4
         }
     }
@@ -379,14 +374,14 @@ pub const ENCODE_MASK: i32 = !(1 << 6);
 
 impl Utf8 {
     #[inline]
-    pub unsafe fn value_of(bytes: *const u8, length: usize, cursor: *mut usize) -> u32 {
+    pub unsafe fn value_of(bytes: Ptr<u8>, length: usize, cursor: Ptr<usize>) -> u32 {
         if length == 0 {
             return Self::BAD_CHAR;
         }
         let first = *bytes.add(0);
         // Characters between 0000 and 007F are encoded as a single character
         if first as u32 <= Self::MAX_ONE_BYTE_CHAR {
-            *cursor = (*cursor).wrapping_add(1);
+            *cursor.m() = (*cursor).wrapping_add(1);
             return first as u32;
         }
         Self::calculate_value(bytes, length, cursor)
@@ -413,26 +408,21 @@ impl Utf8 {
     }
 
     pub unsafe fn encode_vector_u8(
-        string: ConstVector<u8>,
-        buffer: *mut i8,
+        string: Vector<u8>,
+        buffer: Ptr<i8>,
         capacity: usize,
         write_null: bool,
         mut replace_invalid_utf8: bool,
     ) -> EncodingResult {
-        let source_is_one_byte = size_of::<u8>() == 1;
         // Only 16-bit characters can contain invalid unicode.
         replace_invalid_utf8 = false;
-        let mut write_index: usize = 0;
         let characters = string.begin();
         let content_capacity = capacity.wrapping_sub(write_null as usize);
         check_le!(content_capacity, capacity, c"content_capacity <= capacity");
-        let mut read_index: usize = 0;
-        if source_is_one_byte {
-            let writeable = string.size().min(content_capacity);
-            let ascii_length = Self::write_leading_ascii(characters, buffer, writeable);
-            read_index = ascii_length;
-            write_index = ascii_length;
-        }
+        let writeable = string.size().min(content_capacity);
+        let ascii_length = Self::write_leading_ascii(characters, buffer, writeable);
+        let mut read_index = ascii_length;
+        let mut write_index = ascii_length;
         let mut last = Utf16::NO_PREVIOUS_CHARACTER as u16;
         while read_index < string.size() {
             let character = *characters.add(read_index);
@@ -459,7 +449,7 @@ impl Utf8 {
             // DCHECK_LT(write_index, capacity);
             let v = write_index;
             write_index = v.wrapping_add(1);
-            *buffer.add(v) = 0;
+            *buffer.add(v).m() = 0;
         }
         let bytes_written = write_index;
         let characters_processed = read_index;
@@ -467,23 +457,45 @@ impl Utf8 {
     }
 
     pub unsafe fn encode_vector_u16(
-        string: ConstVector<u16>,
-        buffer: *mut i8,
+        string: Vector<u16>,
+        buffer: Ptr<i8>,
         capacity: usize,
         write_null: bool,
         replace_invalid_utf8: bool,
     ) -> EncodingResult {
-        let source_is_one_byte = size_of::<u16>() == 1;
         let mut write_index: usize = 0;
         let characters = string.begin();
         let content_capacity = capacity.wrapping_sub(write_null as usize);
         check_le!(content_capacity, capacity, c"content_capacity <= capacity");
         let mut read_index: usize = 0;
-        if source_is_one_byte {
-            let writeable = string.size().min(content_capacity);
-            let ascii_length = Self::write_leading_ascii_u16(characters, buffer, writeable);
-            read_index = ascii_length;
-            write_index = ascii_length;
+        // simdutf doesn't know the buffer's capacity. So each step takes only as
+        // much of the string as fits whatever it holds: a length computed before
+        // wouldn't do, since with the sandbox an attacker can change the string at
+        // any time. Of a buffer that is just large enough for ASCII, each step
+        // fills a third of what is left. The loop below does the rest, and
+        // everything from an unpaired surrogate on.
+        let max_bytes_per_character: usize = 3;
+        let min_length: usize = 32; // Shorter ones aren't worth the call.
+        loop {
+            let source = characters.add(read_index);
+            let mut length = string
+                .size()
+                .wrapping_sub(read_index)
+                .min(content_capacity.wrapping_sub(write_index) / max_bytes_per_character);
+            if length < min_length {
+                break;
+            }
+            // Leave a surrogate pair in one piece.
+            if Utf16::is_lead_surrogate(*source.add(length.wrapping_sub(1)) as i32) {
+                length -= 1;
+            }
+            let result = convert_utf16_to_utf8_with_errors(source.raw(), length, buffer.add(write_index).raw());
+            if result.error != SUCCESS {
+                break;
+            }
+            // MSan doesn't know all vector instructions that simdutf stores with.
+            read_index = read_index.wrapping_add(length);
+            write_index = write_index.wrapping_add(result.count);
         }
         let mut last = Utf16::NO_PREVIOUS_CHARACTER as u16;
         while read_index < string.size() {
@@ -523,7 +535,7 @@ impl Utf8 {
             // DCHECK_LT(write_index, capacity);
             let v = write_index;
             write_index = v.wrapping_add(1);
-            *buffer.add(v) = 0;
+            *buffer.add(v).m() = 0;
         }
         let bytes_written = write_index;
         let characters_processed = read_index;
@@ -531,11 +543,11 @@ impl Utf8 {
     }
 }
 
-rt::forward!(Utf8 as Encode<u8>: encode(string: ConstVector<u8>, buffer: *mut i8, capacity: usize, write_null: bool, replace_invalid_utf8: bool) -> EncodingResult = Self::encode_vector_u8);
-rt::forward!(Utf8 as Encode<u16>: encode(string: ConstVector<u16>, buffer: *mut i8, capacity: usize, write_null: bool, replace_invalid_utf8: bool) -> EncodingResult = Self::encode_vector_u16);
+rt::forward!(Utf8 as Encode<u8>: encode(string: Vector<u8>, buffer: Ptr<i8>, capacity: usize, write_null: bool, replace_invalid_utf8: bool) -> EncodingResult = Self::encode_vector_u8);
+rt::forward!(Utf8 as Encode<u16>: encode(string: Vector<u16>, buffer: Ptr<i8>, capacity: usize, write_null: bool, replace_invalid_utf8: bool) -> EncodingResult = Self::encode_vector_u16);
 
 impl Utf8 {
-    pub unsafe fn write_leading_ascii(src: *const u8, dest: *mut i8, length: usize) -> usize {
+    pub unsafe fn write_leading_ascii(src: Ptr<u8>, dest: Ptr<i8>, length: usize) -> usize {
         let d = rt::room!(Simd<i8, 16>);
         let n: usize = 16;
         // Don't bother with simd if the string isn't long enough. We're using 2
@@ -544,7 +556,7 @@ impl Utf8 {
             return 0;
         }
         // We're checking ascii by checking the sign bit so make the strings signed.
-        let src_s = src as *const i8;
+        let src_s = src.cast::<i8>();
         let dst_s = dest;
         let mut i: usize = 0;
         rt::dcheck!(length >= 2 * n);
@@ -564,14 +576,14 @@ impl Utf8 {
         i
     }
 
-    pub unsafe fn write_leading_ascii_u16(src: *const u16, dest: *mut i8, size: usize) -> usize {
+    pub unsafe fn write_leading_ascii_u16(src: Ptr<u16>, dest: Ptr<i8>, size: usize) -> usize {
         // TODO(dcarney): this could be implemented similarly to the one byte variant
         0
     }
 
     /// This method decodes an UTF-8 value according to RFC 3629 and
     /// https://encoding.spec.whatwg.org/#utf-8-decoder .
-    pub unsafe fn calculate_value(mut str_: *const u8, max_length: usize, cursor: *mut usize) -> u32 {
+    pub unsafe fn calculate_value(mut str_: Ptr<u8>, max_length: usize, cursor: Ptr<usize>) -> u32 {
         rt::dcheck!(max_length > 0);
         rt::dcheck!(*str_.add(0) as u32 > Self::MAX_ONE_BYTE_CHAR);
         let mut state = Utf8DfaDecoder::ACCEPT;
@@ -580,23 +592,23 @@ impl Utf8 {
         let start = str_;
         let end = str_.add(max_length);
         loop {
-            t = Self::value_of_incremental(&raw mut str_, &raw mut state, &raw mut buffer);
+            t = Self::value_of_incremental(str_.p(), state.p(), buffer.p());
             if !(str_ < end && t == Self::INCOMPLETE) {
                 break;
             }
         }
-        *cursor = (*cursor).wrapping_add(rt::ptr_diff(str_, start) as usize);
+        *cursor.m() = (*cursor).wrapping_add(rt::ptr_diff(str_, start) as usize);
         if state == Utf8DfaDecoder::ACCEPT { t } else { Self::BAD_CHAR }
     }
 
     /// Finishes the incremental decoding, ensuring that if an unfinished sequence
     /// is left that it is replaced by a replacement char.
-    pub unsafe fn value_of_incremental_finish(state: *mut Utf8DfaDecoderState) -> u32 {
+    pub unsafe fn value_of_incremental_finish(state: Ptr<Utf8DfaDecoderState>) -> u32 {
         if *state == Utf8DfaDecoder::ACCEPT {
             Self::BUFFER_EMPTY
         } else {
             rt::dcheck!(*state > Utf8DfaDecoder::ACCEPT);
-            *state = Utf8DfaDecoder::ACCEPT;
+            *state.m() = Utf8DfaDecoder::ACCEPT;
             Self::BAD_CHAR
         }
     }
@@ -609,14 +621,14 @@ impl Utf8 {
     /// - valid utf-8 endcoding (e.g. no over-long encodings),
     /// - absence of surrogates,
     /// - valid code point range.
-    pub unsafe fn validate_encoding(bytes: *const u8, length: usize) -> bool {
-        validate_utf8(bytes as *const i8, length)
+    pub unsafe fn validate_encoding(bytes: Ptr<u8>, length: usize) -> bool {
+        validate_utf8(bytes.raw() as *const i8, length)
     }
 }
 
 impl Utf16 {
-    pub unsafe fn replace_unpaired_surrogates(source_code_units: *const u16, dest_code_units: *mut u16, length: usize) {
-        to_well_formed_utf16(source_code_units, length, dest_code_units);
+    pub unsafe fn replace_unpaired_surrogates(source_code_units: Ptr<u16>, dest_code_units: Ptr<u16>, length: usize) {
+        to_well_formed_utf16(source_code_units.raw(), length, dest_code_units.raw());
     }
 }
 
@@ -631,12 +643,12 @@ impl Wtf8 {
     /// In terms of the WTF-8 specification (https://simonsapin.github.io/wtf-8/),
     /// this function checks for a valid "generalized UTF-8" sequence, with the
     /// additional constraint that surrogate pairs are not allowed.
-    pub unsafe fn validate_encoding(bytes: *const u8, length: usize) -> bool {
+    pub unsafe fn validate_encoding(bytes: Ptr<u8>, length: usize) -> bool {
         let mut state = GeneralizedUtf8DfaDecoder::ACCEPT;
         let mut current: u32 = 0;
         let mut previous: u32 = 0;
         for i in 0..length {
-            GeneralizedUtf8DfaDecoder::decode(*bytes.add(i), &raw mut state, &raw mut current);
+            GeneralizedUtf8DfaDecoder::decode(*bytes.add(i), state.p(), current.p());
             if state == GeneralizedUtf8DfaDecoder::REJECT {
                 return false;
             }
@@ -652,7 +664,7 @@ impl Wtf8 {
     }
 
     /// Precondition: valid WTF-8.
-    pub unsafe fn scan_for_surrogates(wtf8: ConstVector<u8>, surrogate_offsets: *mut vector<usize, allocator<usize>>) {
+    pub unsafe fn scan_for_surrogates(wtf8: Vector<u8>, surrogate_offsets: Ptr<vector<usize, allocator<usize>>>) {
         // A surrogate codepoint is encoded in a three-byte sequence:
         //
         //   0xED [0xA0,0xBF] [0x80,0xBF]
@@ -670,7 +682,7 @@ impl Wtf8 {
                 && (*wtf8.index(i.wrapping_add(1)) & wtf8_surrogate_second_byte_high_bit) != 0
             {
                 // Record the byte offset of the encoded surrogate.
-                vector::<usize, allocator<usize>>::push_back_copy_usize_2(surrogate_offsets, i);
+                surrogate_offsets.push_back_copy_usize_2(i);
             }
             i = i.wrapping_add(1);
         }

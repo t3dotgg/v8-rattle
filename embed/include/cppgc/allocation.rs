@@ -9,7 +9,7 @@ use super::*;
 
 impl<GCInfoType: Copy> AllocationDispatcher<GCInfoType, { CanContainMixins::No as i32 }> {
     #[inline]
-    pub unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void
+    pub unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void>
     where
         GCInfoTrait<GCInfoType>: Index,
     {
@@ -19,7 +19,7 @@ impl<GCInfoType: Copy> AllocationDispatcher<GCInfoType, { CanContainMixins::No a
 
 impl<GCInfoType: Copy> AllocationDispatcher<GCInfoType, { CanContainMixins::Yes as i32 }> {
     #[inline]
-    pub unsafe fn invoke_2(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void
+    pub unsafe fn invoke_2(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void>
     where
         GCInfoTrait<GCInfoType>: Index_2,
     {
@@ -34,7 +34,7 @@ impl<GCInfoType: Copy> AllocationDispatcher<GCInfoType, { CanContainMixins::Yes 
 
 impl<GCInfoType: Copy> AllocationDispatcherVoid<GCInfoType> {
     #[inline]
-    pub unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void
+    pub unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void>
     where
         GCInfoTrait<GCInfoType>: Index_4,
     {
@@ -49,7 +49,7 @@ impl<GCInfoType: Copy> AllocationDispatcherVoid<GCInfoType> {
 
 impl<GCInfoType: Copy, CustomSpace: Copy> AllocationDispatcher_2<GCInfoType, CustomSpace> {
     #[inline]
-    pub unsafe fn invoke<const N: usize>(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void
+    pub unsafe fn invoke<const N: usize>(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void>
     where
         GCInfoTrait<GCInfoType>: Index_3,
     {
@@ -75,7 +75,7 @@ where
     GCInfoTrait<GCInfoType>: Index,
 {
     #[inline(always)]
-    unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void> {
         AllocationDispatcher::<GCInfoType, { CanContainMixins::No as i32 }>::invoke(handle, size)
     }
 }
@@ -85,7 +85,7 @@ where
     GCInfoTrait<GCInfoType>: Index_2,
 {
     #[inline(always)]
-    unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void> {
         AllocationDispatcher::<GCInfoType, { CanContainMixins::Yes as i32 }>::invoke_2(handle, size)
     }
 }
@@ -99,7 +99,7 @@ where
     GCInfoTrait<GCInfoType>: Index_4,
 {
     #[inline(always)]
-    unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void> {
         AllocationDispatcherVoid::<GCInfoType>::invoke(handle, size)
     }
 }
@@ -113,7 +113,7 @@ where
     GCInfoTrait<GCInfoType>: Index_3,
 {
     #[inline(always)]
-    unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void {
+    unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void> {
         AllocationDispatcher_2::<GCInfoType, CustomSpace>::invoke::<N>(handle, size)
     }
 }
@@ -126,7 +126,7 @@ impl<T: Copy> MakeGarbageCollectedTraitBase<T> {
     /// \param size The size that should be reserved for the object.
     /// \returns the memory to construct an object of type T on.
     #[inline(always)]
-    pub unsafe fn allocate<U: Copy, const N: usize>(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void
+    pub unsafe fn allocate<U: Copy, const N: usize>(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void>
     where
         U: Invoke<N>,
     {
@@ -135,64 +135,12 @@ impl<T: Copy> MakeGarbageCollectedTraitBase<T> {
 }
 
 pub trait Invoke<const N: usize>: Sized {
-    unsafe fn invoke(handle: *mut AllocationHandle, size: usize) -> *mut rt::c_void;
+    unsafe fn invoke(handle: Ptr<AllocationHandle>, size: usize) -> Ptr<rt::c_void>;
 }
 
 impl<T: Copy> MakeGarbageCollectedTrait<T> {
     #[inline]
-    pub unsafe fn call_7<U: Copy, V: Copy>(handle: *mut AllocationHandle, args: *mut *mut U, args_2: *mut V) -> *mut T
-    where
-        GCInfoTrait<T>: Index,
-        T: ConstructWithIsolate<U, V>,
-    {
-        let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
-            AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
-            0,
-        >(handle, size_of::<T>());
-        let object = memory as *mut T;
-        <T as ConstructWithIsolate<U, V>>::construct(object, *args, *args_2);
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn call_allocation_handle_2<U: Copy>(handle: *mut AllocationHandle, args: *mut U) -> *mut T
-    where
-        GCInfoTrait<T>: Index,
-        T: Ctor<U>,
-    {
-        let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
-            AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
-            0,
-        >(handle, size_of::<T>());
-        let object = memory as *mut T;
-        <T as Ctor<U>>::ctor(object, args);
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn call_ptr<U: Copy>(
-        handle: *mut AllocationHandle,
-        args: *mut *mut rt::c_void,
-        args_2: *mut *mut U,
-    ) -> *mut T
-    where
-        GCInfoTrait<T>: Index,
-        T: ConstructWithIsolate<U, *mut U>,
-    {
-        let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
-            AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
-            0,
-        >(handle, size_of::<T>());
-        let object = memory as *mut T;
-        <T as ConstructWithIsolate<U, *mut U>>::construct(object, ptr::null_mut(), *args_2);
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn call_6(handle: *mut AllocationHandle) -> *mut T
+    pub unsafe fn call_allocation_handle_4(handle: Ptr<AllocationHandle>) -> Ptr<T>
     where
         GCInfoTrait<T>: Index,
         T: New_2,
@@ -201,14 +149,14 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<T>());
-        let object = memory as *mut T;
+        let object = memory.cast::<T>();
         _ = <T as New_2>::new();
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
+        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object.cast());
         object
     }
 
     #[inline]
-    pub unsafe fn call_allocation_handle_ref_2<U: Copy>(handle: *mut AllocationHandle, args: *mut U) -> *mut T
+    pub unsafe fn call_ref_2<U: Copy>(handle: Ptr<AllocationHandle>, args: Ptr<U>) -> Ptr<T>
     where
         GCInfoTrait<T>: Index,
         T: NewWithAllocationHandle<U>,
@@ -217,56 +165,13 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<T>());
-        let object = rt::new_at(memory as *mut T, <T as NewWithAllocationHandle<U>>::new(*args));
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
+        let object = rt::new_at(memory.cast::<T>(), <T as NewWithAllocationHandle<U>>::new(*args));
+        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object.cast());
         object
     }
 
     #[inline]
-    pub unsafe fn call_move<Args0: Copy, Args1: Copy, U: Copy>(
-        handle: *mut AllocationHandle,
-        args: *mut Args0,
-        args_2: *mut Args1,
-    ) -> *mut T
-    where
-        GCInfoTrait<T>: Index,
-        T: ConstructWithCallbackRegisterInConstructionObjectClosure<Args0, Args1, U>,
-    {
-        let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
-            AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
-            0,
-        >(handle, size_of::<T>());
-        let object = memory as *mut T;
-        <T as ConstructWithCallbackRegisterInConstructionObjectClosure<Args0, Args1, U>>::construct(
-            object, *args, *args_2,
-        );
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn call_ref<U: Copy, V: Copy, W: Copy>(
-        handle: *mut AllocationHandle,
-        args: *mut U,
-        args_2: *mut V,
-        args_3: *mut W,
-    ) -> *mut T
-    where
-        GCInfoTrait<T>: Index,
-        T: ConstructWithFd<U, V, W>,
-    {
-        let memory = MakeGarbageCollectedTraitBase::<T>::allocate::<
-            AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
-            0,
-        >(handle, size_of::<T>());
-        let object = memory as *mut T;
-        <T as ConstructWithFd<U, V, W>>::construct(object, *args, *args_2, *args_3);
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
-        object
-    }
-
-    #[inline]
-    pub unsafe fn call_with_additional_bytes(handle: *mut AllocationHandle, additional_bytes: AdditionalBytes) -> *mut T
+    pub unsafe fn call_with_additional_bytes(handle: Ptr<AllocationHandle>, additional_bytes: AdditionalBytes) -> Ptr<T>
     where
         GCInfoTrait<T>: Index,
     {
@@ -275,16 +180,16 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_to_allocate);
-        let object = memory as *mut T;
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
+        let object = memory.cast::<T>();
+        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object.cast());
         object
     }
 
     #[inline]
     pub unsafe fn call_with_additional_bytes_allocation_handle(
-        handle: *mut AllocationHandle,
+        handle: Ptr<AllocationHandle>,
         additional_bytes: AdditionalBytes,
-    ) -> *mut T
+    ) -> Ptr<T>
     where
         GCInfoTrait<T>: Index,
         T: New,
@@ -294,150 +199,68 @@ impl<T: Copy> MakeGarbageCollectedTrait<T> {
             AllocationDispatcher<T, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_to_allocate);
-        let object = rt::new_at(memory as *mut T, <T as New>::new());
-        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object as *const rt::c_void);
+        let object = rt::new_at(memory.cast::<T>(), <T as New>::new());
+        MakeGarbageCollectedTraitBase::<T>::mark_object_as_fully_constructed(object.cast());
         object
     }
 }
 
 impl MakeGarbageCollectedTrait<CppGCManagedWrapper> {
     #[inline]
-    pub unsafe fn call_usize_ref<T: Copy>(
-        handle: *mut AllocationHandle,
-        args: *const ManagedTypeId,
-        args_2: *mut usize,
-        args_3: *mut *mut shared_ptr<T>,
+    pub unsafe fn call_managed_type_id<T: Copy>(
+        handle: Ptr<AllocationHandle>,
+        args: Ptr<ManagedTypeId>,
+        args_2: Ptr<usize>,
+        args_3: Ptr<Ptr<shared_ptr<T>>>,
         args_4: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        args_5: *mut *mut Isolate,
-        args_6: *mut shared_ptr<bool>,
-    ) -> *mut CppGCManagedWrapper {
+        args_5: Ptr<Ptr<Isolate>>,
+        args_6: Ptr<shared_ptr<bool>>,
+    ) -> Ptr<CppGCManagedWrapper> {
         let memory = MakeGarbageCollectedTraitBase::<CppGCManagedWrapper>::allocate::<
             AllocationDispatcher<CppGCManagedWrapper, { CanContainMixins::No as i32 }>,
             0,
         >(handle, size_of::<CppGCManagedWrapper>());
-        let object = memory as *mut CppGCManagedWrapper;
-        CppGCManagedWrapper::construct(
-            object,
-            *args,
-            *args_2,
-            *args_3 as *mut rt::c_void,
-            args_4,
-            *args_5,
-            <shared_ptr<bool>>::new_move(args_6),
-        );
-        MakeGarbageCollectedTraitBase::<CppGCManagedWrapper>::mark_object_as_fully_constructed(
-            object as *const rt::c_void,
-        );
+        let object = memory.cast::<CppGCManagedWrapper>();
+        object.construct(*args, *args_2, (*args_3).cast(), args_4, *args_5, shared_ptr::new_move(args_6));
+        MakeGarbageCollectedTraitBase::<CppGCManagedWrapper>::mark_object_as_fully_constructed(object.cast());
         object
     }
 }
 
-impl<U: Copy, V: Copy, T: Copy, W: Copy, X: Copy> CallWithHandleIsolate<*mut *mut U, *mut V, T, *mut W, X>
-    for MakeGarbageCollectedTrait<T>
-where
-    GCInfoTrait<T>: Index,
-    T: ConstructWithIsolate<U, V>,
-{
-    #[inline(always)]
-    unsafe fn call(handle: *mut AllocationHandle, args: *mut *mut U, args_2: *mut V) -> *mut T {
-        MakeGarbageCollectedTrait::<T>::call_7::<U, V>(handle, args, args_2)
-    }
-}
-
-impl<U: Copy, V: Copy, W: Copy, T: Copy> CallWithHandleIsolateObject<U, V, W, T, *mut U, *mut V, *mut W>
-    for MakeGarbageCollectedTrait<T>
-where
-    GCInfoTrait<T>: Index,
-    T: ConstructWithFd<U, V, W>,
-{
-    #[inline(always)]
-    unsafe fn call(handle: *mut AllocationHandle, args: *mut U, args_2: *mut V, args_3: *mut W) -> *mut T {
-        MakeGarbageCollectedTrait::<T>::call_ref::<U, V, W>(handle, args, args_2, args_3)
-    }
-}
-
 #[inline(always)]
-pub unsafe fn make_garbage_collected_4<T_2: Copy, T: Copy>(handle: *mut AllocationHandle, args: *mut T) -> *mut T_2
-where
-    GCInfoTrait<T_2>: Index,
-    T_2: Ctor<T>,
-{
-    let object = MakeGarbageCollectedTrait::<T_2>::call_allocation_handle_2::<T>(handle, args);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn make_garbage_collected_mutrtcvoid<T_2: Copy, T: Copy>(
-    handle: *mut AllocationHandle,
-    args: *mut *mut rt::c_void,
-    args_2: *mut *mut T,
-) -> *mut T_2
-where
-    GCInfoTrait<T_2>: Index,
-    T_2: ConstructWithIsolate<T, *mut T>,
-{
-    let object = MakeGarbageCollectedTrait::<T_2>::call_ptr::<T>(handle, args, args_2);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn make_garbage_collected_allocation_handle_5<T: Copy>(handle: *mut AllocationHandle) -> *mut T
-where
-    GCInfoTrait<T>: Index,
-    T: New_2,
-{
-    let object = MakeGarbageCollectedTrait::<T>::call_6(handle);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn make_garbage_collected_ref<T_2: Copy, T: Copy>(handle: *mut AllocationHandle, args: *mut T) -> *mut T_2
+pub unsafe fn make_garbage_collected_ref<T_2: Copy, T: Copy>(handle: Ptr<AllocationHandle>, args: Ptr<T>) -> Ptr<T_2>
 where
     GCInfoTrait<T_2>: Index,
     T_2: NewWithAllocationHandle<T>,
 {
-    let object = MakeGarbageCollectedTrait::<T_2>::call_allocation_handle_ref_2::<T>(handle, args);
+    let object = MakeGarbageCollectedTrait::<T_2>::call_ref_2::<T>(handle, args);
     object
 }
 
 #[inline(always)]
-pub unsafe fn make_garbage_collected_move<T: Copy, Args0: Copy, Args1: Copy, U: Copy>(
-    handle: *mut AllocationHandle,
-    args: *mut Args0,
-    args_2: *mut Args1,
-) -> *mut T
-where
-    GCInfoTrait<T>: Index,
-    T: ConstructWithCallbackRegisterInConstructionObjectClosure<Args0, Args1, U>,
-{
-    let object = MakeGarbageCollectedTrait::<T>::call_move::<Args0, Args1, U>(handle, args, args_2);
-    object
-}
-
-#[inline(always)]
-pub unsafe fn make_garbage_collected_allocation_handle_6<T: Copy, U: Copy>(handle: *mut AllocationHandle) -> *mut T
+pub unsafe fn make_garbage_collected_2<T: Copy, U: Copy>(handle: Ptr<AllocationHandle>) -> Ptr<T>
 where
     GCInfoTrait<T>: Index,
     T: New,
-    U: Call<T>,
+    U: CallWithObject<T>,
 {
     let object =
         MakeGarbageCollectedTrait::<T>::call::<AllocationDispatcher<T, { CanContainMixins::No as i32 }>, 0>(handle);
-    <U as Call<T>>::call(object);
+    <U as CallWithObject<T>>::call(object);
     object
 }
 
 #[inline(always)]
-pub unsafe fn make_garbage_collected_fn<T: Copy>(
-    handle: *mut AllocationHandle,
-    args: *const ManagedTypeId,
-    args_2: *mut usize,
-    args_3: *mut *mut shared_ptr<T>,
+pub unsafe fn make_garbage_collected_shared_ptr<T: Copy>(
+    handle: Ptr<AllocationHandle>,
+    args: Ptr<ManagedTypeId>,
+    args_2: Ptr<usize>,
+    args_3: Ptr<Ptr<shared_ptr<T>>>,
     args_4: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-    args_5: *mut *mut Isolate,
-    args_6: *mut shared_ptr<bool>,
-) -> *mut CppGCManagedWrapper {
-    let object = MakeGarbageCollectedTrait::call_usize_ref(handle, args, args_2, args_3, args_4, args_5, args_6);
+    args_5: Ptr<Ptr<Isolate>>,
+    args_6: Ptr<shared_ptr<bool>>,
+) -> Ptr<CppGCManagedWrapper> {
+    let object = MakeGarbageCollectedTrait::call_managed_type_id(handle, args, args_2, args_3, args_4, args_5, args_6);
     object
 }
 
@@ -451,9 +274,9 @@ pub unsafe fn make_garbage_collected_fn<T: Copy>(
 /// \returns an instance of type T.
 #[inline(always)]
 pub unsafe fn make_garbage_collected_with_additional_bytes<T: Copy>(
-    handle: *mut AllocationHandle,
+    handle: Ptr<AllocationHandle>,
     additional_bytes: AdditionalBytes,
-) -> *mut T
+) -> Ptr<T>
 where
     GCInfoTrait<T>: Index,
 {
@@ -463,9 +286,9 @@ where
 
 #[inline(always)]
 pub unsafe fn make_garbage_collected_with_additional_bytes_2<T: Copy>(
-    handle: *mut AllocationHandle,
+    handle: Ptr<AllocationHandle>,
     additional_bytes: AdditionalBytes,
-) -> *mut T
+) -> Ptr<T>
 where
     GCInfoTrait<T>: Index,
     T: New,

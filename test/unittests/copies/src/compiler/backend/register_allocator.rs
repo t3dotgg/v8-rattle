@@ -5,9 +5,10 @@
 // From src/compiler/backend/register-allocator.h
 
 use crate::src::compiler::backend::register_allocator::DoubleEndedSplitVector;
+use rt::{Place as _, Ptr, Text as _};
 
 impl DoubleEndedSplitVector<i32> {
     #[inline]
     // DCHECK_LT(position, size());
-    pub unsafe fn index(this: *mut Self, position: usize) -> *mut i32 { (*this).data_begin.add(position) }
+    pub unsafe fn index(&self, position: usize) -> Ptr<i32> { self.data_begin.add(position) }
 }

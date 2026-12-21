@@ -9,6 +9,7 @@ use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::objects::casting::{New, cast};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::TaggedHeapObject;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -60,14 +61,14 @@ impl AllocationResult {
     pub unsafe fn is_failure(self) -> bool { self.object.is_null() }
 
     #[inline]
-    pub unsafe fn to<T_2: Copy, T: Copy>(self, obj: *mut T) -> bool
+    pub unsafe fn to<T_2: Copy, T: Copy>(self, obj: Ptr<T>) -> bool
     where
         T: New<usize>,
     {
         if self.is_failure() {
             return false;
         }
-        *obj = cast::<T_2, HeapObject, _, _>(self.object);
+        *obj.m() = cast::<T_2, HeapObject, _, _>(self.object);
         true
     }
 

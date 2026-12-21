@@ -5,11 +5,10 @@
 // From samples/cppgc/hello-world.cc
 
 use crate::imports::cout;
-use crate::include::cppgc::allocation::{make_garbage_collected_3, make_garbage_collected_5};
+use crate::include::cppgc::allocation::{make_garbage_collected_4, make_garbage_collected_allocation_handle};
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::cppgc::heap::{Heap, HeapOptions};
-use crate::include::cppgc::internal::finalizer_trait::Dtor;
 use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::platform::Platform;
@@ -19,8 +18,9 @@ use crate::lib::memory::{default_delete, make_shared, shared_ptr, unique_ptr};
 use crate::lib::ostream::{ostream, print_string};
 use crate::lib::string::string;
 use crate::opaque::StrongMemberTag;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::heap::cppgc_internal::platform::{initialize_process, shutdown_process};
+use rt::{Place as _, Ptr, Text as _};
 
 // This sample program shows how to set up a stand-alone cppgc heap.
 
@@ -35,72 +35,62 @@ pub struct Rope {
 
 impl Rope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).part); }
-}
+    pub unsafe fn destroy(&self) { self.part.destroy(); }
 
-rt::forward!(Rope as Dtor: dtor(this: *mut Self) = Self::destroy);
-
-impl Rope {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, part: *mut string, next: *mut Self) {
-        (*this).part = string::new_move(part);
-        BasicMember::construct(&raw mut (*this).next, next);
+    pub unsafe fn construct(&self, part: Ptr<string>, next: Ptr<Self>) {
+        self.m().part = string::new_move(part);
+        self.next.construct(next);
     }
 
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) { Visitor::trace(visitor, &raw const (*this).next); }
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) { visitor.trace(self.next.p()); }
 }
 
 #[inline]
-pub unsafe fn print_rope(os: *mut ostream, rope: *const Rope) -> *mut ostream {
-    print_string(os, &raw const (*rope).part);
-    if BasicMember::to_bool(&raw const (*rope).next) {
-        print_rope(
-            os,
-            <BasicMember<Rope, StrongMemberTag, DijkstraWriteBarrierPolicy>>::deref(&raw const (*rope).next),
-        );
+pub unsafe fn print_rope(os: Ptr<ostream>, rope: Ptr<Rope>) -> Ptr<ostream> {
+    print_string(os, rope.part.p());
+    if rope.next.to_bool() {
+        print_rope(os, rope.next.deref());
     }
     os
 }
 
-pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
+pub unsafe fn main_(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 {
     // Create a default platform that is used by cppgc::Heap for execution and
     // backend allocation.
     rt::scoped!(shared_ptr<DefaultPlatform>, cppgc_platform = make_shared::<DefaultPlatform>());
     // When initializing a stand-alone cppgc heap in a regular V8 build, the
     // internal V8 platform will be reused. Reusing the V8 platform requires
     // initializing it properly.
-    V8::initialize_platform(DefaultPlatform::get_v8_platform(cppgc_platform.arrow()));
+    V8::initialize_platform(cppgc_platform.get_v8_platform());
     // Initialize the process. This must happen before any cppgc::Heap::Create()
     // calls.
-    initialize_process(DefaultPlatform::get_page_allocator(cppgc_platform.arrow()), 0);
+    initialize_process(cppgc_platform.get_page_allocator(), 0);
     {
         // Create a managed heap.
         rt::scoped!(unique_ptr<Heap, default_delete<Heap>>, heap = {
-            rt::temp!(t, HeapOptions);
-            Heap::create(<shared_ptr<Platform>>::from_shared_ptr_copy(cppgc_platform), {
-                HeapOptions::default(t.p());
-                t.live()
-            })
+            let a = <shared_ptr<Platform>>::from_shared_ptr_copy(cppgc_platform);
+            rt::object!(t = HeapOptions::default());
+            Heap::create(a, t)
         });
         // Allocate a string rope on the managed heap.
-        let greeting = make_garbage_collected_5::<Rope, _, _, _, *mut *mut Rope>(
-            Heap::get_allocation_handle(heap.arrow()),
-            rt::literal(b"Hello \0"),
-            &mut make_garbage_collected_3::<Rope, _, _, _>(
-                Heap::get_allocation_handle(heap.arrow()),
-                rt::literal(b"World!\0"),
-            ),
+        let greeting = make_garbage_collected_allocation_handle::<Rope, _, _, _, _>(
+            heap.get_allocation_handle(),
+            Ptr::new(rt::literal(b"Hello \0")),
+            Ptr::to(&mut make_garbage_collected_4::<Rope, _, _>(
+                heap.get_allocation_handle(),
+                Ptr::new(rt::literal(b"World!\0")),
+            )),
         );
         // Manually trigger garbage collection. The object greeting is held alive
         // through conservative stack scanning.
-        Heap::force_garbage_collection_slow(
-            heap.arrow(),
-            c"CppGC example".as_ptr(),
-            c"Testing".as_ptr(),
+        heap.force_garbage_collection_slow(
+            c"CppGC example".p(),
+            c"Testing".p(),
             EmbedderStackState::MayContainHeapPointers,
         );
-        ostream::shl(print_rope(cout.p(), greeting), Some(endl));
+        print_rope(cout.p(), greeting).shl(Some(endl_plain));
     }
     // Gracefully shutdown the process.
     shutdown_process();

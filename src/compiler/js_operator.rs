@@ -8,29 +8,26 @@
 use std::marker::PhantomData;
 use std::ptr;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::lib::algorithm;
 use crate::lib::math::isnan;
 use crate::lib::ostream::{ostream, print_str};
-use crate::lib::type_traits::{CallWithAlt, CallWithArgsAndArgs};
+use crate::lib::type_traits::CallWithHint;
 use crate::lib::variant::{
-    VariantBinaryOperationHint, eq_variant, holds_alternative_2, monostate, visit_monostate,
-    visit_monostate_print_embedded_hint_parameter_closure,
+    VariantBinaryOperationHint, eq_variant, holds_alternative, monostate, visit_monostate,
+    visit_print_embedded_hint_parameter_closure,
 };
-use crate::lib::vector::vector;
 use crate::src::base::bit_field::{
     BIT_FIELD_MASK_1, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_15, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_28,
     BitField,
 };
-use crate::src::base::flags::{Eq, Flags};
+use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{
-    HashValueWithCreateArrayParameters, HashValueWithId, hash_combine, hash_combine_usize, hash_combine_usize_2,
-    hash_combine_with_2_args, hash_combine_with_2_args_3, hash_combine_with_2_args_4, hash_combine_with_2_args_5,
-    hash_combine_with_3_args, hash_combine_with_5_args,
+    HashValueWithId, HashValueWithValue, hash_combine, hash_combine_i32, hash_combine_usize, hash_combine_usize_2,
+    hash_combine_with_2_args, hash_combine_with_2_args_2, hash_combine_with_3_args, hash_combine_with_5_args,
+    hash_combine_with_arg,
 };
-use crate::src::base::lazy_instance::{Construct_2, LeakyObject};
+use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::base::macros::bit_cast;
-use crate::src::codegen::signature::FunctionSig;
 use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::{
     CollectionKind, ConvertReceiverMode, CreateArgumentsType, IterationKind, LanguageMode, ScopeType, SpeculationMode,
@@ -42,26 +39,22 @@ use crate::src::compiler::common_operator::FrameState;
 use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSourceHash, print_feedback_source};
 use crate::src::compiler::globals::{CallFeedbackRelation, StackCheckKind, print_call_feedback_relation};
 use crate::src::compiler::heap_refs::{
-    AllocationSiteRef, ArrayBoilerplateDescriptionRef, ArrowOperatorHelper, FeedbackCellRef, HeapObjectRef, MapRef,
-    NameRef, ObjectBoilerplateDescriptionRef, OptionalAllocationSiteRef, ScopeInfoRef, SharedFunctionInfoRef,
-    StringRef, TemplateObjectDescriptionRef,
+    ArrayBoilerplateDescriptionRef, FeedbackCellRef, HeapObjectRef, MapRef, NameRef, ObjectBoilerplateDescriptionRef,
+    OptionalAllocationSiteRef, ScopeInfoRef, SharedFunctionInfoRef, StringRef, TemplateObjectDescriptionRef,
 };
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
 use crate::src::compiler::node::{Control, Effect, Node, NodeWrapper};
-use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher};
+use crate::src::compiler::node_matchers::HeapObjectMatcher;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{
     OpEqualTo, OpHash, Operator, Operator1, OperatorProperty, PrintVerbosity, bitor, op_parameter,
 };
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::copies::base::hashing;
-use crate::src::copies::base::hashing::{
-    hash_combine_i32_i32_usize, hash_combine_i32_usize, hash_combine_u32, hash_combine_usize_ptr,
-};
-use crate::src::copies::base::logging::cmp_eq_impl_usize;
-use crate::src::handles::handles::Handle;
+use crate::src::compiler::turboshaft::operations::EqWithLhs;
+use crate::src::copies::base::hashing::hash_combine_usize_ptr;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
 use crate::src::objects::feedback_cell::FeedbackCell;
@@ -75,7 +68,8 @@ use crate::src::runtime::runtime::{FunctionId, Runtime, RuntimeFunction, print_f
 use crate::src::wasm::value_type::ValueKind;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_objects::WasmInternalFunction;
-use crate::src::zone::zone::{ConstructWithZone, Zone, ZoneObject};
+use crate::src::zone::zone::{Zone, ZoneObject};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::utils::utils::is_int32};
 
@@ -135,15 +129,15 @@ impl CallFrequency {
     pub unsafe fn value(self) -> f32 { self.value }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, that: *const Self) -> bool {
-        bit_cast::<u32, _>(&raw const (*this).value) == bit_cast::<u32, _>(&raw const (*that).value)
+    pub unsafe fn eq(&self, that: Ptr<Self>) -> bool {
+        bit_cast::<u32, _>(self.value.p()) == bit_cast::<u32, _>(that.value.p())
     }
 }
 
 #[inline]
-pub unsafe fn hash_value(f: *const CallFrequency) -> usize { bit_cast::<u32, _>(&raw const (*f).value) as usize }
+pub unsafe fn hash_value(f: Ptr<CallFrequency>) -> usize { bit_cast::<u32, _>(f.value.p()) as usize }
 
-rt::forward!(*const CallFrequency as HashValueWithCreateArrayParameters: hash_value(f: Self) -> usize = hash_value);
+rt::forward!(Ptr<CallFrequency> as HashValueWithValue: hash_value(f: Self) -> usize = hash_value);
 
 /// Defines the flags for a JavaScript call forwarding parameters. This
 /// is used as parameter by JSConstructForwardVarargs operators.
@@ -189,7 +183,6 @@ pub unsafe fn hash_value_construct_forward_varargs_parameters(p: ConstructForwar
     p.bit_field as usize
 }
 
-rt::forward!(ConstructForwardVarargsParameters as Eq<ConstructForwardVarargsParameters>: eq(this: Self, that: Self) -> bool = Self::eq);
 rt::forward!(ConstructForwardVarargsParameters as HashValueWithId: hash_value(p: Self) -> usize = hash_value_construct_forward_varargs_parameters);
 
 /// Defines the arity (parameters plus the target and new target) and the
@@ -222,18 +215,18 @@ impl ConstructParameters {
     /// We keep them for now for consistency with other spots
     /// that expect `arity()` to include extra args.
     #[inline]
-    pub unsafe fn arity(this: *const Self) -> u32 { (*this).arity }
+    pub unsafe fn arity(&self) -> u32 { self.arity }
 
     #[inline]
-    pub unsafe fn arity_without_implicit_args(this: *const Self) -> i32 {
-        ((*this).arity as i32).wrapping_sub(Self::EXTRA_CONSTRUCT_INPUT_COUNT)
+    pub unsafe fn arity_without_implicit_args(&self) -> i32 {
+        (self.arity as i32).wrapping_sub(Self::EXTRA_CONSTRUCT_INPUT_COUNT)
     }
 
     #[inline]
-    pub unsafe fn frequency(this: *const Self) -> *const CallFrequency { &raw const (*this).frequency }
+    pub unsafe fn frequency(&self) -> Ptr<CallFrequency> { self.frequency.p() }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 /// Defines the flags for a JavaScript call forwarding parameters. This
@@ -280,7 +273,6 @@ pub unsafe fn hash_value_call_forward_varargs_parameters(p: CallForwardVarargsPa
     p.bit_field as usize
 }
 
-rt::forward!(CallForwardVarargsParameters as Eq<CallForwardVarargsParameters>: eq(this: Self, that: Self) -> bool = Self::eq);
 rt::forward!(CallForwardVarargsParameters as HashValueWithId: hash_value(p: Self) -> usize = hash_value_call_forward_varargs_parameters);
 
 /// Defines the arity (parameters plus the target and receiver) and the call
@@ -327,57 +319,60 @@ impl CallParameters {
     /// TODO(jgruber): Consider removing `arity()` and just storing the arity
     /// without extra args in CallParameters.
     #[inline]
-    pub unsafe fn arity(this: *const Self) -> usize {
+    pub unsafe fn arity(&self) -> usize {
         <BitField<usize, 0, 26>>::decode::<{ <BitField<usize, 0, 26>>::MASK_USIZE }, { BIT_FIELD_SHIFT_0 }>(
-            (*this).bit_field,
+            self.bit_field,
         )
     }
 
     #[inline]
-    pub unsafe fn arity_without_implicit_args(this: *const Self) -> i32 {
-        (Self::arity(this) as i32).wrapping_sub(Self::EXTRA_CALL_INPUT_COUNT)
+    pub unsafe fn arity_without_implicit_args(&self) -> i32 {
+        (self.arity() as i32).wrapping_sub(Self::EXTRA_CALL_INPUT_COUNT)
     }
 
     #[inline]
-    pub unsafe fn frequency(this: *const Self) -> *const CallFrequency { &raw const (*this).frequency }
+    pub unsafe fn frequency(&self) -> Ptr<CallFrequency> { self.frequency.p() }
 
     #[inline]
-    pub unsafe fn convert_mode(this: *const Self) -> ConvertReceiverMode {
-        <BitField<ConvertReceiverMode, 30, 2>>::decode((*this).bit_field)
+    pub unsafe fn convert_mode(&self) -> ConvertReceiverMode {
+        <BitField<ConvertReceiverMode, 30, 2>>::decode(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn speculation_mode(this: *const Self) -> SpeculationMode {
+    pub unsafe fn speculation_mode(&self) -> SpeculationMode {
         <BitField<SpeculationMode, 28, 2>>::decode::<
             { <BitField<SpeculationMode, 28, 2>>::MASK_SPECULATION_MODE },
             { BIT_FIELD_SHIFT_28 },
-        >((*this).bit_field)
+        >(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn feedback_relation(this: *const Self) -> CallFeedbackRelation {
-        <BitField<CallFeedbackRelation, 26, 2>>::decode((*this).bit_field)
+    pub unsafe fn feedback_relation(&self) -> CallFeedbackRelation {
+        <BitField<CallFeedbackRelation, 26, 2>>::decode(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, that: *const Self) -> bool {
-        (*this).bit_field == (*that).bit_field
-            && CallFrequency::eq(&raw const (*this).frequency, &raw const (*that).frequency)
-            && feedback_source::eq((*this).feedback, (*that).feedback)
+    pub unsafe fn eq(&self, that: Ptr<Self>) -> bool {
+        self.bit_field == that.bit_field
+            && self.frequency.eq(that.frequency.p())
+            && feedback_source::eq(self.feedback, that.feedback)
     }
 }
 
 #[inline]
-pub unsafe fn hash_value_call_parameters(p: *const CallParameters) -> usize {
+pub unsafe fn hash_value_call_parameters(p: Ptr<CallParameters>) -> usize {
     let feedback_hash = rt::room!(FeedbackSourceHash);
-    hash_combine_u32((*p).bit_field, &raw const (*p).frequency, &feedback_hash.call(&raw const (*p).feedback))
+    hash_combine_usize::<_, CallFrequency, _>(
+        p.bit_field,
+        p.frequency.p(),
+        Ptr::to(&mut feedback_hash.call(p.feedback.p())),
+    )
 }
 
-rt::forward!(CallParameters as algorithm::Eq: eq(this: *const Self, that: *const Self) -> bool = Self::eq);
-rt::forward!(*const CallParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_call_parameters);
+rt::forward!(Ptr<CallParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_call_parameters);
 
 /// Defines the arity and the ID for a runtime function call. This is used as a
 /// parameter by JSCallRuntime operators.
@@ -470,13 +465,13 @@ impl DefineNamedOwnPropertyParameters {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn in_literal(this: *const Self) -> bool { (*this).in_literal }
+    pub unsafe fn in_literal(&self) -> bool { self.in_literal }
 }
 
 /// Defines the feedback, i.e., vector and index, for storing a data property in
@@ -493,7 +488,7 @@ impl FeedbackParameter {
     pub unsafe fn new(feedback: FeedbackSource) -> Self { Self { feedback } }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 #[repr(C)]
@@ -510,22 +505,22 @@ impl EmbeddedHintParameter {
 
     #[inline]
     pub unsafe fn with_hint(hint: CompareOperationHint) -> Self {
-        Self { hint: VariantBinaryOperationHint::new::<_, *const CompareOperationHint>(hint) }
+        Self { hint: VariantBinaryOperationHint::new::<_, Ptr<CompareOperationHint>>(hint) }
     }
 
     #[inline]
     pub unsafe fn with_hint_binary_operation_hint(hint: BinaryOperationHint) -> Self {
-        Self { hint: VariantBinaryOperationHint::from_2::<_, *const BinaryOperationHint>(hint) }
+        Self { hint: VariantBinaryOperationHint::from_2::<_, Ptr<BinaryOperationHint>>(hint) }
     }
 
     #[inline]
     pub unsafe fn invalid() -> Self { Self::new() }
 
     #[inline]
-    pub unsafe fn is_invalid(this: *const Self) -> bool { holds_alternative_2::<_, _, 0>((*this).hint) }
+    pub unsafe fn is_invalid(&self) -> bool { holds_alternative::<_, 0>(self.hint) }
 
     #[inline]
-    pub unsafe fn hint(this: *const Self) -> *const VariantBinaryOperationHint { &raw const (*this).hint }
+    pub unsafe fn hint(&self) -> Ptr<VariantBinaryOperationHint> { self.hint.p() }
 }
 
 /// Defines the property of an object for a named access. This is
@@ -545,24 +540,24 @@ impl NamedAccess {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 
     #[inline]
-    pub unsafe fn language_mode(this: *const Self) -> LanguageMode { (*this).language_mode }
+    pub unsafe fn language_mode(&self) -> LanguageMode { self.language_mode }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateGeneratorObjectParameters {
-    pub bytecode_array: Handle<BytecodeArray>,
+    pub bytecode_array: Handle_2<BytecodeArray>,
 }
 
 impl CreateGeneratorObjectParameters {
     #[inline]
-    pub unsafe fn new(bytecode_array: Handle<BytecodeArray>) -> Self { Self { bytecode_array } }
+    pub unsafe fn new(bytecode_array: Handle_2<BytecodeArray>) -> Self { Self { bytecode_array } }
 }
 
 /// Defines the property being loaded from an object by a named load. This is
@@ -582,13 +577,13 @@ impl LoadGlobalParameters {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 
     #[inline]
-    pub unsafe fn typeof_mode(this: *const Self) -> TypeofMode { (*this).typeof_mode }
+    pub unsafe fn typeof_mode(&self) -> TypeofMode { self.typeof_mode }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 /// Defines the property being stored to an object by a named store. This is
@@ -608,13 +603,13 @@ impl StoreGlobalParameters {
     }
 
     #[inline]
-    pub unsafe fn language_mode(this: *const Self) -> LanguageMode { (*this).language_mode }
+    pub unsafe fn language_mode(&self) -> LanguageMode { self.language_mode }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> NameRef { (*this).name }
+    pub unsafe fn name(&self) -> NameRef { self.name }
 }
 
 /// Defines the property of an object for a keyed access. This is used
@@ -634,10 +629,10 @@ impl PropertyAccess {
     }
 
     #[inline]
-    pub unsafe fn language_mode(this: *const Self) -> LanguageMode { (*this).language_mode }
+    pub unsafe fn language_mode(&self) -> LanguageMode { self.language_mode }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 /// Defines shared information for the array that should be created. This is
@@ -657,13 +652,13 @@ impl CreateArrayParameters {
     }
 
     #[inline]
-    pub unsafe fn arity(this: *const Self) -> usize { (*this).arity }
+    pub unsafe fn arity(&self) -> usize { self.arity }
 
     #[inline]
-    pub unsafe fn site(this: *const Self) -> OptionalAllocationSiteRef { (*this).site }
+    pub unsafe fn site(&self) -> OptionalAllocationSiteRef { self.site }
 
     #[inline]
-    pub unsafe fn call_feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn call_feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 /// Defines shared information for the array iterator that should be created.
@@ -748,13 +743,13 @@ impl GetTemplateObjectParameters {
     }
 
     #[inline]
-    pub unsafe fn description(this: *const Self) -> TemplateObjectDescriptionRef { (*this).description }
+    pub unsafe fn description(&self) -> TemplateObjectDescriptionRef { self.description }
 
     #[inline]
-    pub unsafe fn shared(this: *const Self) -> SharedFunctionInfoRef { (*this).shared }
+    pub unsafe fn shared(&self) -> SharedFunctionInfoRef { self.shared }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 }
 
 /// Defines shared information for the literal that should be created. This is
@@ -776,16 +771,16 @@ impl CreateLiteralParameters {
     }
 
     #[inline]
-    pub unsafe fn constant(this: *const Self) -> HeapObjectRef { (*this).constant }
+    pub unsafe fn constant(&self) -> HeapObjectRef { self.constant }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i32 { (*this).length }
+    pub unsafe fn length(&self) -> i32 { self.length }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags }
+    pub unsafe fn flags(&self) -> i32 { self.flags }
 }
 
 #[repr(C)]
@@ -814,10 +809,10 @@ impl CloneObjectParameters {
     pub unsafe fn new(feedback: FeedbackSource, flags: i32) -> Self { Self { feedback, flags } }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags }
+    pub unsafe fn flags(&self) -> i32 { self.flags }
 }
 
 /// Defines the shared information for the iterator symbol thats loaded and
@@ -836,10 +831,10 @@ impl GetIteratorParameters {
     }
 
     #[inline]
-    pub unsafe fn load_feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).load_feedback }
+    pub unsafe fn load_feedback(&self) -> Ptr<FeedbackSource> { self.load_feedback.p() }
 
     #[inline]
-    pub unsafe fn call_feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).call_feedback }
+    pub unsafe fn call_feedback(&self) -> Ptr<FeedbackSource> { self.call_feedback.p() }
 }
 
 #[repr(C)]
@@ -853,7 +848,7 @@ impl ForOfNextParameters {
     pub unsafe fn new(call_feedback: FeedbackSource) -> Self { Self { call_feedback } }
 
     #[inline]
-    pub unsafe fn call_feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).call_feedback }
+    pub unsafe fn call_feedback(&self) -> Ptr<FeedbackSource> { self.call_feedback.p() }
 }
 
 /// Distinguishes explicit ToObject conversions (e.g. Object(x), where a boxed
@@ -886,37 +881,37 @@ impl ForInParameters {
     pub unsafe fn new(feedback: FeedbackSource, mode: ForInMode) -> Self { Self { feedback, mode } }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn mode(this: *const Self) -> ForInMode { (*this).mode }
+    pub unsafe fn mode(&self) -> ForInMode { self.mode }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSWasmCallParameters {
-    pub native_module: *mut NativeModule,
+    pub native_module: Ptr<NativeModule>,
     pub function_index: i32,
     pub shared_fct_info: SharedFunctionInfoRef,
     pub feedback: FeedbackSource,
-    pub internal_function: Handle<WasmInternalFunction>,
+    pub internal_function: Handle_2<WasmInternalFunction>,
 }
 
 impl JSWasmCallParameters {
     #[inline]
-    pub unsafe fn native_module(this: *const Self) -> *mut NativeModule { (*this).native_module }
+    pub unsafe fn native_module(&self) -> Ptr<NativeModule> { self.native_module }
 
     #[inline]
-    pub unsafe fn function_index(this: *const Self) -> i32 { (*this).function_index }
+    pub unsafe fn function_index(&self) -> i32 { self.function_index }
 
     #[inline]
-    pub unsafe fn shared_fct_info(this: *const Self) -> SharedFunctionInfoRef { (*this).shared_fct_info }
+    pub unsafe fn shared_fct_info(&self) -> SharedFunctionInfoRef { self.shared_fct_info }
 
     #[inline]
-    pub unsafe fn feedback(this: *const Self) -> *const FeedbackSource { &raw const (*this).feedback }
+    pub unsafe fn feedback(&self) -> Ptr<FeedbackSource> { self.feedback.p() }
 
     #[inline]
-    pub unsafe fn internal_function(this: *const Self) -> Handle<WasmInternalFunction> { (*this).internal_function }
+    pub unsafe fn internal_function(&self) -> Handle_2<WasmInternalFunction> { self.internal_function }
 }
 
 /// Interface for building JavaScript-level operators, e.g. directly from the
@@ -925,18 +920,26 @@ impl JSWasmCallParameters {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSOperatorBuilder {
-    pub cache: *const JSOperatorGlobalCache,
-    pub zone: *mut Zone,
+    pub cache: Ptr<JSOperatorGlobalCache>,
+    pub zone: Ptr<Zone>,
 }
 
 impl JSOperatorBuilder {
-    #[inline]
-    pub unsafe fn to_object(this: *mut Self) -> *const Operator {
-        Self::to_object_with_mode(this, ToObjectMode::Explicit)
-    }
+    pub unsafe fn to_name_plain(p0: *mut Self) -> *const Operator { (*p0).to_name().raw() }
+
+    pub unsafe fn to_number_plain(p0: *mut Self) -> *const Operator { (*p0).to_number().raw() }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn to_object(&self) -> Ptr<Operator> { self.to_object_with_mode(ToObjectMode::Explicit) }
+
+    pub unsafe fn to_object_plain(p0: *mut Self) -> *const Operator { (*p0).to_object().raw() }
+
+    pub unsafe fn to_string_plain(p0: *mut Self) -> *const Operator { (*p0).to_string().raw() }
+
+    pub unsafe fn create_plain(p0: *mut Self) -> *const Operator { (*p0).create().raw() }
+
+    #[inline]
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 }
 
 // Node wrappers.
@@ -947,31 +950,33 @@ pub struct JSNodeWrapperBase {
     pub base: NodeWrapper,
 }
 
+rt::derives!(JSNodeWrapperBase, base: NodeWrapper);
+
 impl JSNodeWrapperBase {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: NodeWrapper::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: NodeWrapper::new(node) } }
 
     /// Valid iff this node has a context input.
     #[inline]
     pub unsafe fn context(self) -> TNode<Object> {
         // Could be a Context or NoContextConstant.
-        TNode::unchecked_cast(NodeProperties::get_context_input(self.base.node()))
+        TNode::unchecked_cast(NodeProperties::get_context_input(self.node()))
     }
 
     /// Valid iff this node has exactly one effect input.
     #[inline]
     // DCHECK_EQ(node()->op()->effect_input_count(), 1);
-    pub unsafe fn effect(self) -> Effect { Effect::new(NodeProperties::get_effect_input(self.base.node(), 0)) }
+    pub unsafe fn effect(self) -> Effect { Effect::new(NodeProperties::get_effect_input(self.node(), 0)) }
 
     /// Valid iff this node has exactly one control input.
     #[inline]
     // DCHECK_EQ(node()->op()->control_input_count(), 1);
-    pub unsafe fn control(self) -> Control { Control::new(NodeProperties::get_control_input(self.base.node(), 0)) }
+    pub unsafe fn control(self) -> Control { Control::new(NodeProperties::get_control_input(self.node(), 0)) }
 
     /// Valid iff this node has a frame state input.
     #[inline]
     pub unsafe fn frame_state(self) -> FrameState {
-        FrameState::new(NodeProperties::get_frame_state_input(self.base.node()))
+        FrameState::new(NodeProperties::get_frame_state_input(self.node()))
     }
 }
 
@@ -981,15 +986,15 @@ pub struct JSBinaryOpNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSBinaryOpNode, base: JSNodeWrapperBase);
+
 impl JSBinaryOpNode {
     #[inline]
     // DCHECK(JSOperator::is_binary_with_feedback(node->opcode()));
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const FeedbackParameter {
-        feedback_parameter_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<FeedbackParameter> { feedback_parameter_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 2 }
@@ -1001,13 +1006,11 @@ impl JSBinaryOpNode {
     pub unsafe fn right_index() -> i32 { 1 }
 
     #[inline]
-    pub unsafe fn left(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
-    }
+    pub unsafe fn left(self) -> TNode<Object> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0)) }
 
     #[inline]
     pub unsafe fn right(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 }
 
@@ -1017,24 +1020,24 @@ pub struct JSGetIteratorNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSGetIteratorNode, base: JSNodeWrapperBase);
+
 impl JSGetIteratorNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSGetIterator, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const GetIteratorParameters {
-        get_iterator_parameters_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<GetIteratorParameters> { get_iterator_parameters_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector(self) -> TNode<HeapObject> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 
     #[inline]
     pub unsafe fn receiver(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1044,15 +1047,15 @@ pub struct JSForOfNextNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSForOfNextNode, base: JSNodeWrapperBase);
+
 impl JSForOfNextNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSForOfNext, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const ForOfNextParameters {
-        for_of_next_parameters_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<ForOfNextParameters> { for_of_next_parameters_of(self.node().op()) }
 }
 
 #[repr(C)]
@@ -1061,15 +1064,15 @@ pub struct JSCloneObjectNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSCloneObjectNode, base: JSNodeWrapperBase);
+
 impl JSCloneObjectNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSCloneObject, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const CloneObjectParameters {
-        clone_object_parameters_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<CloneObjectParameters> { clone_object_parameters_of(self.node().op()) }
 }
 
 #[repr(C)]
@@ -1078,14 +1081,16 @@ pub struct JSGetTemplateObjectNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSGetTemplateObjectNode, base: JSNodeWrapperBase);
+
 impl JSGetTemplateObjectNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSGetTemplateObject, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const GetTemplateObjectParameters {
-        get_template_object_parameters_of(Node::op(self.base.base.node()))
+    pub unsafe fn parameters(self) -> Ptr<GetTemplateObjectParameters> {
+        get_template_object_parameters_of(self.node().op())
     }
 }
 
@@ -1095,16 +1100,16 @@ pub struct JSCreateLiteralOpNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSCreateLiteralOpNode, base: JSNodeWrapperBase);
+
 impl JSCreateLiteralOpNode {
     #[inline]
     // DCHECK(node->opcode() == IrOpcode::JSCreateLiteralArray || node->opcode() ==
     //     IrOpcode::JSCreateLiteralObject || node->opcode() == IrOpcode::JSCreateLiteralRegExp);
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const CreateLiteralParameters {
-        create_literal_parameters_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<CreateLiteralParameters> { create_literal_parameters_of(self.node().op()) }
 }
 
 #[repr(C)]
@@ -1113,21 +1118,21 @@ pub struct JSHasPropertyNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSHasPropertyNode, base: JSNodeWrapperBase);
+
 impl JSHasPropertyNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSHasProperty, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const PropertyAccess { property_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<PropertyAccess> { property_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 2 }
 
     #[inline]
-    pub unsafe fn key(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
-    }
+    pub unsafe fn key(self) -> TNode<Object> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1)) }
 }
 
 #[repr(C)]
@@ -1136,21 +1141,21 @@ pub struct JSLoadPropertyNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSLoadPropertyNode, base: JSNodeWrapperBase);
+
 impl JSLoadPropertyNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSLoadProperty, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const PropertyAccess { property_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<PropertyAccess> { property_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 2 }
 
     #[inline]
-    pub unsafe fn key(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
-    }
+    pub unsafe fn key(self) -> TNode<Object> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1)) }
 }
 
 #[repr(C)]
@@ -1159,25 +1164,25 @@ pub struct JSSetKeyedPropertyNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSSetKeyedPropertyNode, base: JSNodeWrapperBase);
+
 impl JSSetKeyedPropertyNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSSetKeyedProperty, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const PropertyAccess { property_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<PropertyAccess> { property_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 3 }
 
     #[inline]
-    pub unsafe fn key(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
-    }
+    pub unsafe fn key(self) -> TNode<Object> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1)) }
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 2))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 2))
     }
 }
 
@@ -1187,42 +1192,44 @@ pub struct JSDefineKeyedOwnPropertyNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSDefineKeyedOwnPropertyNode, base: JSNodeWrapperBase);
+
 impl JSDefineKeyedOwnPropertyNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSDefineKeyedOwnProperty, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const PropertyAccess { property_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<PropertyAccess> { property_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 4 }
 
     #[inline]
-    pub unsafe fn key(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
-    }
+    pub unsafe fn key(self) -> TNode<Object> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1)) }
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 2))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 2))
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSCallOrConstructNode {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub base: JSNodeWrapperBase,
 }
+
+rt::derives!(JSCallOrConstructNode, base: JSNodeWrapperBase);
 const _: () = assert!(JSCallOrConstructNode::EXTRA_INPUT_COUNT == CallParameters::EXTRA_CALL_INPUT_COUNT);
 const _: () = assert!(JSCallOrConstructNode::EXTRA_INPUT_COUNT == ConstructParameters::EXTRA_CONSTRUCT_INPUT_COUNT);
 
 impl JSCallOrConstructNode {
     #[inline]
     // DCHECK(IsValidNode(node));
-    pub unsafe fn new(node: *mut Node) -> Self {
-        Self { vptr: rt::table!(JS_CALL_OR_CONSTRUCT_NODE_VTABLE), base: JSNodeWrapperBase::new(node) }
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(JS_CALL_OR_CONSTRUCT_NODE_VTABLE)), base: JSNodeWrapperBase::new(node) }
     }
 
     #[inline]
@@ -1257,35 +1264,31 @@ impl JSCallOrConstructNode {
 
     #[inline]
     // DCHECK_LT(i, argument_count());
-    pub unsafe fn argument(this: *const Self, i: i32) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input((*this).base.base.node(), Self::argument_index(i)))
+    pub unsafe fn argument(&self, i: i32) -> TNode<Object> {
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), Self::argument_index(i)))
     }
 
     #[inline]
     // DCHECK_GT(argument_count(), 0);
-    pub unsafe fn last_argument_index(this: *const Self) -> i32 {
-        Self::argument_index(Self::argument_count(this).wrapping_sub(1))
-    }
+    pub unsafe fn last_argument_index(&self) -> i32 { Self::argument_index(self.argument_count().wrapping_sub(1)) }
 
     #[inline]
     // DCHECK_GT(argument_count(), 0);
-    pub unsafe fn last_argument(this: *const Self) -> TNode<Object> {
-        Self::argument(this, Self::argument_count(this).wrapping_sub(1))
+    pub unsafe fn last_argument(&self) -> TNode<Object> { self.argument(self.argument_count().wrapping_sub(1)) }
+
+    #[inline]
+    pub unsafe fn argument_or(&self, i: i32, default_value: TNode<Object>) -> TNode<Object> {
+        if i < self.argument_count() { self.argument(i) } else { default_value }
     }
 
     #[inline]
-    pub unsafe fn argument_or(this: *const Self, i: i32, default_value: TNode<Object>) -> TNode<Object> {
-        if i < Self::argument_count(this) { Self::argument(this, i) } else { default_value }
-    }
-
-    #[inline]
-    pub unsafe fn argument_or_undefined(this: *const Self, i: i32, jsgraph: *mut JSGraph) -> TNode<Object> {
-        Self::argument_or(this, i, TNode::<Object>::from_t_node_oddball(undefined_constant(jsgraph)))
+    pub unsafe fn argument_or_undefined(&self, i: i32, jsgraph: Ptr<JSGraph>) -> TNode<Object> {
+        self.argument_or(i, TNode::<Object>::from_t_node_oddball(undefined_constant(jsgraph)))
     }
 
     #[inline(always)]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        ((**(this as *const *const JSCallOrConstructNodeVtable)).argument_count)(this)
+    pub unsafe fn argument_count(&self) -> i32 {
+        ((*self.p().cast::<Ptr<JSCallOrConstructNodeVtable>>()).argument_count)(self.p().raw())
     }
 
     #[inline]
@@ -1294,16 +1297,11 @@ impl JSCallOrConstructNode {
     }
 
     #[inline]
-    pub unsafe fn feedback_vector_index(this: *const Self) -> i32 {
-        Self::feedback_vector_index_for_argc(Self::argument_count(this))
-    }
+    pub unsafe fn feedback_vector_index(&self) -> i32 { Self::feedback_vector_index_for_argc(self.argument_count()) }
 
     #[inline]
-    pub unsafe fn feedback_vector(this: *const Self) -> TNode<HeapObject> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(
-            (*this).base.base.node(),
-            Self::feedback_vector_index(this),
-        ))
+    pub unsafe fn feedback_vector(&self) -> TNode<HeapObject> {
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), self.feedback_vector_index()))
     }
 }
 
@@ -1326,6 +1324,8 @@ pub struct JSCallNodeBase<const OPCODES0: i32> {
     pub base: JSCallOrConstructNode,
 }
 
+rt::derives!([const OPCODES0: i32] JSCallNodeBase<OPCODES0>, base: JSCallOrConstructNode);
+
 pub type JSCallWithSpreadNode = JSCallNodeBase<1000>;
 
 pub type JSCallNode = JSCallNodeBase<997>;
@@ -1336,101 +1336,85 @@ pub struct JSCallWithArrayLikeOrSpreadNode {
     pub base: JSCallOrConstructNode,
 }
 
+rt::derives!(JSCallWithArrayLikeOrSpreadNode, base: JSCallOrConstructNode);
+
 pub type JSCallWithArrayLikeNode = JSCallNodeBase<999>;
 
 impl JSCallWithSpreadNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CALL_NODE_BASE_1000_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CALL_NODE_BASE_1000_VTABLE));
         // DCHECK(IsExpectedOpcode<kOpcodes...>(node->opcode()));
         this
-    }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        CallParameters::arity_without_implicit_args(Self::parameters(this))
     }
 }
 
 impl JSCallNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CALL_NODE_BASE_997_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CALL_NODE_BASE_997_VTABLE));
         // DCHECK(IsExpectedOpcode<kOpcodes...>(node->opcode()));
         this
     }
 
     #[inline]
     pub unsafe fn receiver_index() -> i32 { 1 }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        CallParameters::arity_without_implicit_args(Self::parameters(this))
-    }
 }
 
 impl JSCallWithArrayLikeOrSpreadNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CALL_WITH_ARRAY_LIKE_OR_SPREAD_NODE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CALL_WITH_ARRAY_LIKE_OR_SPREAD_NODE_VTABLE));
         // DCHECK(IsExpectedOpcode<kOpcodes...>(node->opcode()));
         this
     }
 
     #[inline]
-    pub unsafe fn parameters(this: *const Self) -> *const CallParameters {
-        call_parameters_of(Node::op((*this).base.base.base.node()))
-    }
+    pub unsafe fn parameters(&self) -> Ptr<CallParameters> { call_parameters_of(self.node().op()) }
 
     #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
+    pub unsafe fn argument_count(&self) -> i32 {
         // Note: The count reported by this function depends only on the parameter,
         // thus adding/removing inputs will not affect it.
-        CallParameters::arity_without_implicit_args(Self::parameters(this))
+        self.parameters().arity_without_implicit_args()
     }
 }
 
 impl JSCallWithArrayLikeNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CALL_NODE_BASE_999_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CALL_NODE_BASE_999_VTABLE));
         // DCHECK(IsExpectedOpcode<kOpcodes...>(node->opcode()));
         this
-    }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        CallParameters::arity_without_implicit_args(Self::parameters(this))
     }
 }
 
 impl<const OPCODES0: i32> JSCallNodeBase<OPCODES0> {
     #[inline]
-    pub unsafe fn parameters(this: *const Self) -> *const CallParameters {
-        call_parameters_of(Node::op((*this).base.base.base.node()))
-    }
+    pub unsafe fn parameters(&self) -> Ptr<CallParameters> { call_parameters_of(self.node().op()) }
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input((*this).base.base.base.node(), 0))
+    pub unsafe fn target(&self) -> TNode<Object> {
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 
     #[inline]
     pub unsafe fn target_index() -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn receiver(this: *const Self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input((*this).base.base.base.node(), 1))
+    pub unsafe fn receiver(&self) -> TNode<Object> {
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
+    }
+
+    #[inline]
+    pub unsafe fn argument_count(&self) -> i32 {
+        // Note: The count reported by this function depends only on the parameter,
+        // thus adding/removing inputs will not affect it.
+        self.parameters().arity_without_implicit_args()
     }
 }
 
@@ -1446,7 +1430,7 @@ pub static JS_CALL_NODE_BASE_1000_VTABLE: rt::Const<(rt::VTable<JSCallWithSpread
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: JSCallWithSpreadNodeVtable { argument_count: JSCallWithSpreadNode::argument_count },
+        slots: JSCallWithSpreadNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
     },));
 
 pub type JSCallNodeVtable = JSCallNodeBaseVtable<997>;
@@ -1454,7 +1438,7 @@ pub type JSCallNodeVtable = JSCallNodeBaseVtable<997>;
 pub static JS_CALL_NODE_BASE_997_VTABLE: rt::Const<(rt::VTable<JSCallNodeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: JSCallNodeVtable { argument_count: JSCallNode::argument_count },
+    slots: JSCallNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
 },));
 
 #[repr(C)]
@@ -1468,7 +1452,7 @@ pub static JS_CALL_WITH_ARRAY_LIKE_OR_SPREAD_NODE_VTABLE: rt::Const<(
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: JSCallWithArrayLikeOrSpreadNodeVtable { argument_count: JSCallWithArrayLikeOrSpreadNode::argument_count },
+    slots: JSCallWithArrayLikeOrSpreadNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
 },));
 
 pub type JSCallWithArrayLikeNodeVtable = JSCallNodeBaseVtable<999>;
@@ -1477,7 +1461,7 @@ pub static JS_CALL_NODE_BASE_999_VTABLE: rt::Const<(rt::VTable<JSCallWithArrayLi
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: JSCallWithArrayLikeNodeVtable { argument_count: JSCallWithArrayLikeNode::argument_count },
+        slots: JSCallWithArrayLikeNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
     },));
 
 #[repr(C)]
@@ -1486,20 +1470,22 @@ pub struct JSWasmCallNode {
     pub base: JSCallOrConstructNode,
 }
 
+rt::derives!(JSWasmCallNode, base: JSCallOrConstructNode);
+
 impl JSWasmCallNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_WASM_CALL_NODE_VTABLE);
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSWasmCall));
+        this.vptr = Ptr::new(rt::table!(JS_WASM_CALL_NODE_VTABLE));
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSWasmCall));
         this
     }
 
     #[inline]
-    pub unsafe fn parameters(this: *const Self) -> *const JSWasmCallParameters {
-        op_parameter::<JSWasmCallParameters, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>>(Node::op(
-            (*this).base.base.base.node(),
-        ))
+    pub unsafe fn parameters(&self) -> Ptr<JSWasmCallParameters> {
+        op_parameter::<JSWasmCallParameters, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>>(
+            self.node().op(),
+        )
     }
 
     #[inline]
@@ -1509,10 +1495,10 @@ impl JSWasmCallNode {
     pub unsafe fn target_index() -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
+    pub unsafe fn argument_count(&self) -> i32 {
         // Note: The count reported by this function depends only on the parameter
         // count, thus adding/removing inputs will not affect it.
-        JSWasmCallParameters::arity_without_implicit_args(Self::parameters(this))
+        self.parameters().arity_without_implicit_args()
     }
 }
 
@@ -1525,7 +1511,7 @@ pub struct JSWasmCallNodeVtable {
 pub static JS_WASM_CALL_NODE_VTABLE: rt::Const<(rt::VTable<JSWasmCallNodeVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: JSWasmCallNodeVtable { argument_count: JSWasmCallNode::argument_count },
+    slots: JSWasmCallNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
 },));
 
 #[repr(C)]
@@ -1533,6 +1519,8 @@ pub static JS_WASM_CALL_NODE_VTABLE: rt::Const<(rt::VTable<JSWasmCallNodeVtable>
 pub struct JSConstructNodeBase<const OPCODE: i32> {
     pub base: JSCallOrConstructNode,
 }
+
+rt::derives!([const OPCODE: i32] JSConstructNodeBase<OPCODE>, base: JSCallOrConstructNode);
 
 pub type JSConstructForwardAllArgsNode = JSConstructNodeBase<1003>;
 
@@ -1544,26 +1532,19 @@ pub type JSConstructWithSpreadNode = JSConstructNodeBase<1006>;
 
 impl JSConstructForwardAllArgsNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1003_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CONSTRUCT_NODE_BASE_1003_VTABLE));
         // DCHECK_EQ(kOpcode, node->opcode());
         this
-    }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        ConstructParameters::arity_without_implicit_args(Self::parameters(this))
     }
 }
 
 impl JSConstructNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1004_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CONSTRUCT_NODE_BASE_1004_VTABLE));
         // DCHECK_EQ(kOpcode, node->opcode());
         this
     }
@@ -1575,61 +1556,45 @@ impl JSConstructNode {
     pub unsafe fn target_index() -> i32 { 0 }
 
     #[inline]
-    pub unsafe fn new_target(this: *const Self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input((*this).base.base.base.node(), 1))
-    }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        ConstructParameters::arity_without_implicit_args(Self::parameters(this))
+    pub unsafe fn new_target(&self) -> TNode<Object> {
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.base.node(), 1))
     }
 }
 
 impl JSConstructWithArrayLikeNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1005_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CONSTRUCT_NODE_BASE_1005_VTABLE));
         // DCHECK_EQ(kOpcode, node->opcode());
         this
-    }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        ConstructParameters::arity_without_implicit_args(Self::parameters(this))
     }
 }
 
 impl JSConstructWithSpreadNode {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self {
+    pub unsafe fn new(node: Ptr<Node>) -> Self {
         let mut this = Self { base: JSCallOrConstructNode::new(node) };
-        this.base.vptr = rt::table!(JS_CONSTRUCT_NODE_BASE_1006_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CONSTRUCT_NODE_BASE_1006_VTABLE));
         // DCHECK_EQ(kOpcode, node->opcode());
         this
-    }
-
-    #[inline]
-    pub unsafe fn argument_count(this: *const Self) -> i32 {
-        // Note: The count reported by this function depends only on the parameter,
-        // thus adding/removing inputs will not affect it.
-        ConstructParameters::arity_without_implicit_args(Self::parameters(this))
     }
 }
 
 impl<const OPCODE: i32> JSConstructNodeBase<OPCODE> {
     #[inline]
-    pub unsafe fn parameters(this: *const Self) -> *const ConstructParameters {
-        construct_parameters_of(Node::op((*this).base.base.base.node()))
+    pub unsafe fn parameters(&self) -> Ptr<ConstructParameters> { construct_parameters_of(self.node().op()) }
+
+    #[inline]
+    pub unsafe fn target(&self) -> TNode<Object> {
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input((*this).base.base.base.node(), 0))
+    pub unsafe fn argument_count(&self) -> i32 {
+        // Note: The count reported by this function depends only on the parameter,
+        // thus adding/removing inputs will not affect it.
+        self.parameters().arity_without_implicit_args()
     }
 }
 
@@ -1645,7 +1610,7 @@ pub static JS_CONSTRUCT_NODE_BASE_1003_VTABLE: rt::Const<(rt::VTable<JSConstruct
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: JSConstructForwardAllArgsNodeVtable { argument_count: JSConstructForwardAllArgsNode::argument_count },
+        slots: JSConstructForwardAllArgsNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
     },));
 
 pub type JSConstructNodeVtable = JSConstructNodeBaseVtable<1004>;
@@ -1654,7 +1619,7 @@ pub static JS_CONSTRUCT_NODE_BASE_1004_VTABLE: rt::Const<(rt::VTable<JSConstruct
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: JSConstructNodeVtable { argument_count: JSConstructNode::argument_count },
+        slots: JSConstructNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
     },));
 
 pub type JSConstructWithArrayLikeNodeVtable = JSConstructNodeBaseVtable<1005>;
@@ -1663,7 +1628,7 @@ pub static JS_CONSTRUCT_NODE_BASE_1005_VTABLE: rt::Const<(rt::VTable<JSConstruct
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: JSConstructWithArrayLikeNodeVtable { argument_count: JSConstructWithArrayLikeNode::argument_count },
+        slots: JSConstructWithArrayLikeNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
     },));
 
 pub type JSConstructWithSpreadNodeVtable = JSConstructNodeBaseVtable<1006>;
@@ -1672,7 +1637,7 @@ pub static JS_CONSTRUCT_NODE_BASE_1006_VTABLE: rt::Const<(rt::VTable<JSConstruct
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: JSConstructWithSpreadNodeVtable { argument_count: JSConstructWithSpreadNode::argument_count },
+        slots: JSConstructWithSpreadNodeVtable { argument_count: |p0| unsafe { (*p0).argument_count() } },
     },));
 
 #[repr(C)]
@@ -1681,20 +1646,22 @@ pub struct JSLoadNamedNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSLoadNamedNode, base: JSNodeWrapperBase);
+
 impl JSLoadNamedNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSLoadNamed, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const NamedAccess { named_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<NamedAccess> { named_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 1 }
 
     #[inline]
     pub unsafe fn object(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1704,20 +1671,22 @@ pub struct JSLoadNamedFromSuperNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSLoadNamedFromSuperNode, base: JSNodeWrapperBase);
+
 impl JSLoadNamedFromSuperNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSLoadNamedFromSuper, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const NamedAccess { named_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<NamedAccess> { named_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn home_object_index() -> i32 { 1 }
 
     #[inline]
     pub unsafe fn home_object(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 }
 
@@ -1727,20 +1696,22 @@ pub struct JSSetNamedPropertyNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSSetNamedPropertyNode, base: JSNodeWrapperBase);
+
 impl JSSetNamedPropertyNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSSetNamedProperty, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const NamedAccess { named_access_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<NamedAccess> { named_access_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 2 }
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 }
 
@@ -1750,14 +1721,16 @@ pub struct JSDefineNamedOwnPropertyNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSDefineNamedOwnPropertyNode, base: JSNodeWrapperBase);
+
 impl JSDefineNamedOwnPropertyNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSDefineNamedOwnProperty, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const DefineNamedOwnPropertyParameters {
-        define_named_own_property_parameters_of(Node::op(self.base.base.node()))
+    pub unsafe fn parameters(self) -> Ptr<DefineNamedOwnPropertyParameters> {
+        define_named_own_property_parameters_of(self.node().op())
     }
 
     #[inline]
@@ -1765,7 +1738,7 @@ impl JSDefineNamedOwnPropertyNode {
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 }
 
@@ -1775,22 +1748,22 @@ pub struct JSStoreGlobalNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSStoreGlobalNode, base: JSNodeWrapperBase);
+
 impl JSStoreGlobalNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSStoreGlobal, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const StoreGlobalParameters {
-        store_global_parameters_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<StoreGlobalParameters> { store_global_parameters_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 1 }
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1800,15 +1773,15 @@ pub struct JSLoadGlobalNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSLoadGlobalNode, base: JSNodeWrapperBase);
+
 impl JSLoadGlobalNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSLoadGlobal, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const LoadGlobalParameters {
-        load_global_parameters_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<LoadGlobalParameters> { load_global_parameters_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_vector_index() -> i32 { 0 }
@@ -1820,15 +1793,15 @@ pub struct JSCreateEmptyLiteralArrayNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSCreateEmptyLiteralArrayNode, base: JSNodeWrapperBase);
+
 impl JSCreateEmptyLiteralArrayNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSCreateEmptyLiteralArray, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const FeedbackParameter {
-        feedback_parameter_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<FeedbackParameter> { feedback_parameter_of(self.node().op()) }
 }
 
 #[repr(C)]
@@ -1837,29 +1810,27 @@ pub struct JSDefineKeyedOwnPropertyInLiteralNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSDefineKeyedOwnPropertyInLiteralNode, base: JSNodeWrapperBase);
+
 impl JSDefineKeyedOwnPropertyInLiteralNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSDefineKeyedOwnPropertyInLiteral, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const FeedbackParameter {
-        feedback_parameter_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<FeedbackParameter> { feedback_parameter_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn flags(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 3))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 3))
     }
 
     #[inline]
-    pub unsafe fn name(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
-    }
+    pub unsafe fn name(self) -> TNode<Object> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1)) }
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 2))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 2))
     }
 }
 
@@ -1869,24 +1840,24 @@ pub struct JSStoreInArrayLiteralNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSStoreInArrayLiteralNode, base: JSNodeWrapperBase);
+
 impl JSStoreInArrayLiteralNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSStoreInArrayLiteral, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const FeedbackParameter {
-        feedback_parameter_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn parameters(self) -> Ptr<FeedbackParameter> { feedback_parameter_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn index(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 
     #[inline]
     pub unsafe fn value(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 2))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 2))
     }
 }
 
@@ -1896,19 +1867,19 @@ pub struct JSCreateClosureNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSCreateClosureNode, base: JSNodeWrapperBase);
+
 impl JSCreateClosureNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSCreateClosure, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn shared_info(self) -> SharedFunctionInfoRef {
-        shared_function_info_of(Node::op(self.base.base.node()))
-    }
+    pub unsafe fn shared_info(self) -> SharedFunctionInfoRef { shared_function_info_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn feedback_cell(self) -> TNode<FeedbackCell> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1918,17 +1889,19 @@ pub struct JSForInPrepareNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSForInPrepareNode, base: JSNodeWrapperBase);
+
 impl JSForInPrepareNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSForInPrepare, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const ForInParameters { for_in_parameters_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<ForInParameters> { for_in_parameters_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn enumerator(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1938,32 +1911,32 @@ pub struct JSForInNextNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSForInNextNode, base: JSNodeWrapperBase);
+
 impl JSForInNextNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSForInNext, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
-    pub unsafe fn parameters(self) -> *const ForInParameters { for_in_parameters_of(Node::op(self.base.base.node())) }
+    pub unsafe fn parameters(self) -> Ptr<ForInParameters> { for_in_parameters_of(self.node().op()) }
 
     #[inline]
     pub unsafe fn cache_array(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 
     #[inline]
     pub unsafe fn cache_type(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 2))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 2))
     }
 
     #[inline]
-    pub unsafe fn index(self) -> TNode<Smi> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 3))
-    }
+    pub unsafe fn index(self) -> TNode<Smi> { TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 3)) }
 
     #[inline]
     pub unsafe fn receiver(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1973,19 +1946,21 @@ pub struct JSFindNonDefaultConstructorOrConstructNode {
     pub base: JSNodeWrapperBase,
 }
 
+rt::derives!(JSFindNonDefaultConstructorOrConstructNode, base: JSNodeWrapperBase);
+
 impl JSFindNonDefaultConstructorOrConstructNode {
     #[inline]
     // DCHECK_EQ(IrOpcode::JSFindNonDefaultConstructorOrConstruct, node->opcode());
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: JSNodeWrapperBase::new(node) } }
 
     #[inline]
     pub unsafe fn new_target(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 1))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 1))
     }
 
     #[inline]
     pub unsafe fn this_function(self) -> TNode<Object> {
-        TNode::unchecked_cast(NodeProperties::get_value_input(self.base.base.node(), 0))
+        TNode::unchecked_cast(NodeProperties::get_value_input(self.node(), 0))
     }
 }
 
@@ -1993,43 +1968,40 @@ pub unsafe fn address_or_null(ref_: OptionalAllocationSiteRef) -> usize {
     if !ref_.has_value() {
         return NULL_ADDRESS;
     }
-    AllocationSiteRef::object(ArrowOperatorHelper::arrow(&mut ref_.arrow())).base.address()
+    Ptr::to(&mut ref_.arrow()).arrow().object().base.address()
 }
 
 /// Avoids template definitions in the .cc file.
-pub unsafe fn undefined_constant(jsgraph: *mut JSGraph) -> TNode<Oddball> {
-    TNode::unchecked_cast(JSGraph::undefined_constant(jsgraph).to_node_ptr())
+pub unsafe fn undefined_constant(jsgraph: Ptr<JSGraph>) -> TNode<Oddball> {
+    TNode::unchecked_cast(jsgraph.undefined_constant().to_node_ptr())
 }
 
 impl JSCreateClosureNode {
-    pub unsafe fn get_feedback_cell_ref_checked(this: *const Self, broker: *mut JSHeapBroker) -> FeedbackCellRef {
-        let m = HeapObjectMatcher::new((*this).feedback_cell().to_node_ptr());
-        check!(ValueMatcher::has_resolved_value(&raw const m.base), c"m.HasResolvedValue()");
-        make_ref_handle(
-            broker,
-            cast::<FeedbackCell, HeapObject, _, Handle<FeedbackCell>>(*ValueMatcher::resolved_value(&raw const m.base)),
-        )
+    pub unsafe fn get_feedback_cell_ref_checked(&self, broker: Ptr<JSHeapBroker>) -> FeedbackCellRef {
+        let m = HeapObjectMatcher::new(self.feedback_cell().to_node_ptr());
+        check!(m.has_resolved_value(), c"m.HasResolvedValue()");
+        make_ref_handle(broker, cast::<FeedbackCell, HeapObject, _, Handle_2<FeedbackCell>>(*m.resolved_value()))
     }
 }
 
-pub unsafe fn print_call_frequency(os: *mut ostream, f: *const CallFrequency) -> *mut ostream {
-    if (*f).is_unknown() {
-        return print_str(os, c"unknown".as_ptr());
+pub unsafe fn print_call_frequency(os: Ptr<ostream>, f: Ptr<CallFrequency>) -> Ptr<ostream> {
+    if f.is_unknown() {
+        return print_str(os, c"unknown".p());
     }
-    ostream::shl_f32(os, (*f).value())
+    os.shl_f32(f.value())
 }
 
 pub unsafe fn print_construct_forward_varargs_parameters(
-    os: *mut ostream,
-    p: *const ConstructForwardVarargsParameters,
-) -> *mut ostream {
-    ostream::shl_u32(print_str(ostream::shl_usize(os, (*p).arity()), c", ".as_ptr()), (*p).start_index())
+    os: Ptr<ostream>,
+    p: Ptr<ConstructForwardVarargsParameters>,
+) -> Ptr<ostream> {
+    print_str(os.shl_usize(p.arity()), c", ".p()).shl_u32(p.start_index())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const ConstructForwardVarargsParameters>: op_shl(os: Self, p: *const ConstructForwardVarargsParameters) -> Self = print_construct_forward_varargs_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<ConstructForwardVarargsParameters>>: op_shl(os: Self, p: Ptr<ConstructForwardVarargsParameters>) -> Self = print_construct_forward_varargs_parameters);
 
 // DCHECK_EQ(IrOpcode::JSConstructForwardVarargs, op->opcode());
-pub unsafe fn construct_forward_varargs_parameters_of(op: *const Operator) -> *const ConstructForwardVarargsParameters {
+pub unsafe fn construct_forward_varargs_parameters_of(op: Ptr<Operator>) -> Ptr<ConstructForwardVarargsParameters> {
     op_parameter::<
         ConstructForwardVarargsParameters,
         OpEqualTo<ConstructForwardVarargsParameters>,
@@ -2037,84 +2009,80 @@ pub unsafe fn construct_forward_varargs_parameters_of(op: *const Operator) -> *c
     >(op)
 }
 
-pub unsafe fn eq(lhs: *const ConstructParameters, rhs: *const ConstructParameters) -> bool {
-    ConstructParameters::arity(lhs) == ConstructParameters::arity(rhs)
-        && CallFrequency::eq(ConstructParameters::frequency(lhs), ConstructParameters::frequency(rhs))
-        && feedback_source::eq(*ConstructParameters::feedback(lhs), *ConstructParameters::feedback(rhs))
+pub unsafe fn eq(lhs: Ptr<ConstructParameters>, rhs: Ptr<ConstructParameters>) -> bool {
+    lhs.arity() == rhs.arity()
+        && (*lhs.frequency()).eq(rhs.frequency())
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
-pub unsafe fn ne(lhs: *const ConstructParameters, rhs: *const ConstructParameters) -> bool { !eq(lhs, rhs) }
+rt::forward!(Ptr<ConstructParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq);
 
-pub unsafe fn hash_value_construct_parameters(p: *const ConstructParameters) -> usize {
-    hash_combine_u32(
-        ConstructParameters::arity(p),
-        ConstructParameters::frequency(p),
-        &rt::zeroed!(FeedbackSourceHash).call(ConstructParameters::feedback(p)),
+pub unsafe fn ne(lhs: Ptr<ConstructParameters>, rhs: Ptr<ConstructParameters>) -> bool { !eq(lhs, rhs) }
+
+pub unsafe fn hash_value_construct_parameters(p: Ptr<ConstructParameters>) -> usize {
+    hash_combine_usize::<_, CallFrequency, _>(
+        p.arity(),
+        p.frequency(),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
     )
 }
 
-rt::forward!(*const ConstructParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_construct_parameters);
+rt::forward!(Ptr<ConstructParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_construct_parameters);
 
-pub unsafe fn print_construct_parameters(os: *mut ostream, p: *const ConstructParameters) -> *mut ostream {
-    print_call_frequency(
-        print_str(ostream::shl_u32(os, ConstructParameters::arity(p)), c", ".as_ptr()),
-        ConstructParameters::frequency(p),
-    )
+pub unsafe fn print_construct_parameters(os: Ptr<ostream>, p: Ptr<ConstructParameters>) -> Ptr<ostream> {
+    print_call_frequency(print_str(os.shl_u32(p.arity()), c", ".p()), p.frequency())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const ConstructParameters>: op_shl(os: Self, p: *const ConstructParameters) -> Self = print_construct_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<ConstructParameters>>: op_shl(os: Self, p: Ptr<ConstructParameters>) -> Self = print_construct_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::JSConstruct || op->opcode() == IrOpcode::JSConstructWithArrayLike ||
 //     op->opcode() == IrOpcode::JSConstructWithSpread || op->opcode() ==
 //     IrOpcode::JSConstructForwardAllArgs);
-pub unsafe fn construct_parameters_of(op: *const Operator) -> *const ConstructParameters {
+pub unsafe fn construct_parameters_of(op: Ptr<Operator>) -> Ptr<ConstructParameters> {
     op_parameter::<ConstructParameters, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(op)
 }
 
-pub unsafe fn print_call_parameters(os: *mut ostream, p: *const CallParameters) -> *mut ostream {
+pub unsafe fn print_call_parameters(os: Ptr<ostream>, p: Ptr<CallParameters>) -> Ptr<ostream> {
     print_call_feedback_relation(
         print_str(
             print_speculation_mode(
                 print_str(
                     print_convert_receiver_mode(
                         print_str(
-                            print_call_frequency(
-                                print_str(ostream::shl_usize(os, CallParameters::arity(p)), c", ".as_ptr()),
-                                CallParameters::frequency(p),
-                            ),
-                            c", ".as_ptr(),
+                            print_call_frequency(print_str(os.shl_usize(p.arity()), c", ".p()), p.frequency()),
+                            c", ".p(),
                         ),
-                        CallParameters::convert_mode(p),
+                        p.convert_mode(),
                     ),
-                    c", ".as_ptr(),
+                    c", ".p(),
                 ),
-                CallParameters::speculation_mode(p),
+                p.speculation_mode(),
             ),
-            c", ".as_ptr(),
+            c", ".p(),
         ),
-        CallParameters::feedback_relation(p),
+        p.feedback_relation(),
     )
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CallParameters>: op_shl(os: Self, p: *const CallParameters) -> Self = print_call_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CallParameters>>: op_shl(os: Self, p: Ptr<CallParameters>) -> Self = print_call_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::JSCall || op->opcode() == IrOpcode::JSCallWithArrayLike || op->opcode()
 //     == IrOpcode::JSCallWithSpread);
-pub unsafe fn call_parameters_of(op: *const Operator) -> *const CallParameters {
+pub unsafe fn call_parameters_of(op: Ptr<Operator>) -> Ptr<CallParameters> {
     op_parameter::<CallParameters, OpEqualTo<CallParameters>, OpHash<CallParameters>>(op)
 }
 
 pub unsafe fn print_call_forward_varargs_parameters(
-    os: *mut ostream,
-    p: *const CallForwardVarargsParameters,
-) -> *mut ostream {
-    ostream::shl_u32(print_str(ostream::shl_usize(os, (*p).arity()), c", ".as_ptr()), (*p).start_index())
+    os: Ptr<ostream>,
+    p: Ptr<CallForwardVarargsParameters>,
+) -> Ptr<ostream> {
+    print_str(os.shl_usize(p.arity()), c", ".p()).shl_u32(p.start_index())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CallForwardVarargsParameters>: op_shl(os: Self, p: *const CallForwardVarargsParameters) -> Self = print_call_forward_varargs_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CallForwardVarargsParameters>>: op_shl(os: Self, p: Ptr<CallForwardVarargsParameters>) -> Self = print_call_forward_varargs_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCallForwardVarargs, op->opcode());
-pub unsafe fn call_forward_varargs_parameters_of(op: *const Operator) -> *const CallForwardVarargsParameters {
+pub unsafe fn call_forward_varargs_parameters_of(op: Ptr<Operator>) -> Ptr<CallForwardVarargsParameters> {
     op_parameter::<
         CallForwardVarargsParameters,
         OpEqualTo<CallForwardVarargsParameters>,
@@ -2122,124 +2090,117 @@ pub unsafe fn call_forward_varargs_parameters_of(op: *const Operator) -> *const 
     >(op)
 }
 
-pub unsafe fn eq_call_runtime_parameters(lhs: *const CallRuntimeParameters, rhs: *const CallRuntimeParameters) -> bool {
-    (*lhs).id() == (*rhs).id() && (*lhs).arity() == (*rhs).arity()
+pub unsafe fn eq_call_runtime_parameters(lhs: Ptr<CallRuntimeParameters>, rhs: Ptr<CallRuntimeParameters>) -> bool {
+    lhs.id() == rhs.id() && lhs.arity() == rhs.arity()
 }
 
-pub unsafe fn ne_call_runtime_parameters(lhs: *const CallRuntimeParameters, rhs: *const CallRuntimeParameters) -> bool {
+rt::forward!(Ptr<CallRuntimeParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_call_runtime_parameters);
+
+pub unsafe fn ne_call_runtime_parameters(lhs: Ptr<CallRuntimeParameters>, rhs: Ptr<CallRuntimeParameters>) -> bool {
     !eq_call_runtime_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_call_runtime_parameters(p: *const CallRuntimeParameters) -> usize {
-    hash_combine_with_2_args_3::<FunctionId, usize, FunctionId>((*p).id(), &(*p).arity())
+pub unsafe fn hash_value_call_runtime_parameters(p: Ptr<CallRuntimeParameters>) -> usize {
+    hash_combine_with_2_args(p.id(), Ptr::to(&mut p.arity()))
 }
 
-rt::forward!(*const CallRuntimeParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_call_runtime_parameters);
+rt::forward!(Ptr<CallRuntimeParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_call_runtime_parameters);
 
-pub unsafe fn print_call_runtime_parameters(os: *mut ostream, p: *const CallRuntimeParameters) -> *mut ostream {
-    ostream::shl_usize(print_str(print_function_id(os, (*p).id()), c", ".as_ptr()), (*p).arity())
+pub unsafe fn print_call_runtime_parameters(os: Ptr<ostream>, p: Ptr<CallRuntimeParameters>) -> Ptr<ostream> {
+    print_str(print_function_id(os, p.id()), c", ".p()).shl_usize(p.arity())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CallRuntimeParameters>: op_shl(os: Self, p: *const CallRuntimeParameters) -> Self = print_call_runtime_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CallRuntimeParameters>>: op_shl(os: Self, p: Ptr<CallRuntimeParameters>) -> Self = print_call_runtime_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCallRuntime, op->opcode());
-pub unsafe fn call_runtime_parameters_of(op: *const Operator) -> *const CallRuntimeParameters {
+pub unsafe fn call_runtime_parameters_of(op: Ptr<Operator>) -> Ptr<CallRuntimeParameters> {
     op_parameter::<CallRuntimeParameters, OpEqualTo<CallRuntimeParameters>, OpHash<CallRuntimeParameters>>(op)
 }
 
 impl ContextAccess {
-    pub unsafe fn construct(this: *mut Self, depth: usize, index: usize, immutable: bool) {
-        (*this).immutable_and_depth = <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(immutable)
+    pub unsafe fn construct(&self, depth: usize, index: usize, immutable: bool) {
+        self.m().immutable_and_depth = <BitField<bool, 0, 1>>::encode::<{ BIT_FIELD_SHIFT_0 }>(immutable)
             | BitField::<u32, 1, 31, u32>::encode::<{ BitField::<u32, 1, 31, u32>::MAX }, { BIT_FIELD_SHIFT_1 }>(
                 depth as u32,
             );
-        (*this).index = index as u32;
-        let _cmp = cmp_eq_impl_usize(
-            depth,
-            BitField::<u32, 1, 31, u32>::decode::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(
-                (*this).immutable_and_depth,
-            ),
-        );
+        self.m().index = index as u32;
+        let _cmp = depth
+            == BitField::<u32, 1, 31, u32>::decode::<{ BIT_FIELD_MASK_1 }, { BIT_FIELD_SHIFT_1 }>(
+                self.immutable_and_depth,
+            ) as usize;
         rt::check!(_cmp, v8_fatal, c"depth == DepthField::decode(immutable_and_depth_)");
         rt::dcheck!(index <= u32::MAX as usize);
     }
 }
 
-pub unsafe fn eq_context_access(lhs: *const ContextAccess, rhs: *const ContextAccess) -> bool {
-    (*lhs).depth() == (*rhs).depth() && (*lhs).index() == (*rhs).index() && (*lhs).immutable() == (*rhs).immutable()
+pub unsafe fn eq_context_access(lhs: Ptr<ContextAccess>, rhs: Ptr<ContextAccess>) -> bool {
+    lhs.depth() == rhs.depth() && lhs.index() == rhs.index() && lhs.immutable() == rhs.immutable()
 }
 
-pub unsafe fn ne_context_access(lhs: *const ContextAccess, rhs: *const ContextAccess) -> bool {
+rt::forward!(Ptr<ContextAccess> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_context_access);
+
+pub unsafe fn ne_context_access(lhs: Ptr<ContextAccess>, rhs: Ptr<ContextAccess>) -> bool {
     !eq_context_access(lhs, rhs)
 }
 
-pub unsafe fn hash_value_context_access(access: *const ContextAccess) -> usize {
-    hash_combine_with_3_args::<usize, usize, bool>((*access).depth(), &(*access).index(), &(*access).immutable())
+pub unsafe fn hash_value_context_access(access: Ptr<ContextAccess>) -> usize {
+    hash_combine_with_3_args(access.depth(), Ptr::to(&mut access.index()), Ptr::to(&mut access.immutable()))
 }
 
-rt::forward!(*const ContextAccess as HashValueWithCreateArrayParameters: hash_value(access: Self) -> usize = hash_value_context_access);
+rt::forward!(Ptr<ContextAccess> as HashValueWithValue: hash_value(access: Self) -> usize = hash_value_context_access);
 
-pub unsafe fn print_context_access(os: *mut ostream, access: *const ContextAccess) -> *mut ostream {
-    ostream::shl_bool(
-        print_str(
-            ostream::shl_usize(print_str(ostream::shl_usize(os, (*access).depth()), c", ".as_ptr()), (*access).index()),
-            c", ".as_ptr(),
-        ),
-        (*access).immutable(),
-    )
+pub unsafe fn print_context_access(os: Ptr<ostream>, access: Ptr<ContextAccess>) -> Ptr<ostream> {
+    print_str(print_str(os.shl_usize(access.depth()), c", ".p()).shl_usize(access.index()), c", ".p())
+        .shl_bool(access.immutable())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const ContextAccess>: op_shl(os: Self, access: *const ContextAccess) -> Self = print_context_access);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<ContextAccess>>: op_shl(os: Self, access: Ptr<ContextAccess>) -> Self = print_context_access);
 
 // DCHECK(op->opcode() == IrOpcode::JSLoadContextNoCell || op->opcode() == IrOpcode::JSLoadContext ||
 //     op->opcode() == IrOpcode::JSStoreContextNoCell || op->opcode() == IrOpcode::JSStoreContext);
-pub unsafe fn context_access_of(op: *const Operator) -> *const ContextAccess {
+pub unsafe fn context_access_of(op: Ptr<Operator>) -> Ptr<ContextAccess> {
     op_parameter::<ContextAccess, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(op)
 }
 
 pub unsafe fn eq_create_function_context_parameters(
-    lhs: *const CreateFunctionContextParameters,
-    rhs: *const CreateFunctionContextParameters,
+    lhs: Ptr<CreateFunctionContextParameters>,
+    rhs: Ptr<CreateFunctionContextParameters>,
 ) -> bool {
-    ScopeInfoRef::object(&raw const (*lhs).scope_info).base.location()
-        == ScopeInfoRef::object(&raw const (*rhs).scope_info).base.location()
-        && (*lhs).slot_count() == (*rhs).slot_count()
-        && (*lhs).scope_type() == (*rhs).scope_type()
+    lhs.scope_info.object().base.location() == rhs.scope_info.object().base.location()
+        && lhs.slot_count() == rhs.slot_count()
+        && lhs.scope_type() == rhs.scope_type()
 }
 
+rt::forward!(Ptr<CreateFunctionContextParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_function_context_parameters);
+
 pub unsafe fn ne_create_function_context_parameters(
-    lhs: *const CreateFunctionContextParameters,
-    rhs: *const CreateFunctionContextParameters,
+    lhs: Ptr<CreateFunctionContextParameters>,
+    rhs: Ptr<CreateFunctionContextParameters>,
 ) -> bool {
     !eq_create_function_context_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_function_context_parameters(
-    parameters: *const CreateFunctionContextParameters,
-) -> usize {
-    hash_combine_usize_ptr(
-        ScopeInfoRef::object(&raw const (*parameters).scope_info).base.location(),
-        &(*parameters).slot_count(),
-        &((*parameters).scope_type() as i32),
+pub unsafe fn hash_value_create_function_context_parameters(parameters: Ptr<CreateFunctionContextParameters>) -> usize {
+    hash_combine_i32(
+        parameters.scope_info.object().base.location(),
+        Ptr::to(&mut parameters.slot_count()),
+        Ptr::to(&mut (parameters.scope_type() as i32)),
     )
 }
 
-rt::forward!(*const CreateFunctionContextParameters as HashValueWithCreateArrayParameters: hash_value(parameters: Self) -> usize = hash_value_create_function_context_parameters);
+rt::forward!(Ptr<CreateFunctionContextParameters> as HashValueWithValue: hash_value(parameters: Self) -> usize = hash_value_create_function_context_parameters);
 
 pub unsafe fn print_create_function_context_parameters(
-    os: *mut ostream,
-    parameters: *const CreateFunctionContextParameters,
-) -> *mut ostream {
-    print_scope_type(
-        print_str(ostream::shl_i32(os, (*parameters).slot_count()), c", ".as_ptr()),
-        (*parameters).scope_type(),
-    )
+    os: Ptr<ostream>,
+    parameters: Ptr<CreateFunctionContextParameters>,
+) -> Ptr<ostream> {
+    print_scope_type(print_str(os.shl_i32(parameters.slot_count()), c", ".p()), parameters.scope_type())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateFunctionContextParameters>: op_shl(os: Self, parameters: *const CreateFunctionContextParameters) -> Self = print_create_function_context_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateFunctionContextParameters>>: op_shl(os: Self, parameters: Ptr<CreateFunctionContextParameters>) -> Self = print_create_function_context_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCreateFunctionContext, op->opcode());
-pub unsafe fn create_function_context_parameters_of(op: *const Operator) -> *const CreateFunctionContextParameters {
+pub unsafe fn create_function_context_parameters_of(op: Ptr<Operator>) -> Ptr<CreateFunctionContextParameters> {
     op_parameter::<
         CreateFunctionContextParameters,
         OpEqualTo<CreateFunctionContextParameters>,
@@ -2248,46 +2209,44 @@ pub unsafe fn create_function_context_parameters_of(op: *const Operator) -> *con
 }
 
 pub unsafe fn eq_define_named_own_property_parameters(
-    lhs: *const DefineNamedOwnPropertyParameters,
-    rhs: *const DefineNamedOwnPropertyParameters,
+    lhs: Ptr<DefineNamedOwnPropertyParameters>,
+    rhs: Ptr<DefineNamedOwnPropertyParameters>,
 ) -> bool {
-    DefineNamedOwnPropertyParameters::in_literal(lhs) == DefineNamedOwnPropertyParameters::in_literal(rhs)
-        && NameRef::object(&raw const (*lhs).name).base.location()
-            == NameRef::object(&raw const (*rhs).name).base.location()
-        && feedback_source::eq(
-            *DefineNamedOwnPropertyParameters::feedback(lhs),
-            *DefineNamedOwnPropertyParameters::feedback(rhs),
-        )
+    lhs.in_literal() == rhs.in_literal()
+        && lhs.name.object().base.location() == rhs.name.object().base.location()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
+rt::forward!(Ptr<DefineNamedOwnPropertyParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_define_named_own_property_parameters);
+
 pub unsafe fn ne_define_named_own_property_parameters(
-    lhs: *const DefineNamedOwnPropertyParameters,
-    rhs: *const DefineNamedOwnPropertyParameters,
+    lhs: Ptr<DefineNamedOwnPropertyParameters>,
+    rhs: Ptr<DefineNamedOwnPropertyParameters>,
 ) -> bool {
     !eq_define_named_own_property_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_define_named_own_property_parameters(p: *const DefineNamedOwnPropertyParameters) -> usize {
-    hash_combine_usize::<bool>(
-        DefineNamedOwnPropertyParameters::in_literal(p),
-        NameRef::object(&raw const (*p).name).base.location(),
-        &rt::zeroed!(FeedbackSourceHash).call(DefineNamedOwnPropertyParameters::feedback(p)),
+pub unsafe fn hash_value_define_named_own_property_parameters(p: Ptr<DefineNamedOwnPropertyParameters>) -> usize {
+    hash_combine_usize(
+        p.in_literal(),
+        p.name.object().base.location(),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
     )
 }
 
-rt::forward!(*const DefineNamedOwnPropertyParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_define_named_own_property_parameters);
+rt::forward!(Ptr<DefineNamedOwnPropertyParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_define_named_own_property_parameters);
 
 pub unsafe fn print_define_named_own_property_parameters(
-    os: *mut ostream,
-    p: *const DefineNamedOwnPropertyParameters,
-) -> *mut ostream {
-    print_brief(os, &Brief::new(NameRef::object(&raw const (*p).name).deref().base.base))
+    os: Ptr<ostream>,
+    p: Ptr<DefineNamedOwnPropertyParameters>,
+) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(p.name.object().deref().base.base)))
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const DefineNamedOwnPropertyParameters>: op_shl(os: Self, p: *const DefineNamedOwnPropertyParameters) -> Self = print_define_named_own_property_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<DefineNamedOwnPropertyParameters>>: op_shl(os: Self, p: Ptr<DefineNamedOwnPropertyParameters>) -> Self = print_define_named_own_property_parameters);
 
 // DCHECK_EQ(IrOpcode::JSDefineNamedOwnProperty, op->opcode());
-pub unsafe fn define_named_own_property_parameters_of(op: *const Operator) -> *const DefineNamedOwnPropertyParameters {
+pub unsafe fn define_named_own_property_parameters_of(op: Ptr<Operator>) -> Ptr<DefineNamedOwnPropertyParameters> {
     op_parameter::<
         DefineNamedOwnPropertyParameters,
         OpEqualTo<DefineNamedOwnPropertyParameters>,
@@ -2295,46 +2254,50 @@ pub unsafe fn define_named_own_property_parameters_of(op: *const Operator) -> *c
     >(op)
 }
 
-pub unsafe fn eq_feedback_parameter(lhs: *const FeedbackParameter, rhs: *const FeedbackParameter) -> bool {
-    feedback_source::eq(*FeedbackParameter::feedback(lhs), *FeedbackParameter::feedback(rhs))
+pub unsafe fn eq_feedback_parameter(lhs: Ptr<FeedbackParameter>, rhs: Ptr<FeedbackParameter>) -> bool {
+    feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
-pub unsafe fn ne_feedback_parameter(lhs: *const FeedbackParameter, rhs: *const FeedbackParameter) -> bool {
+rt::forward!(Ptr<FeedbackParameter> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_feedback_parameter);
+
+pub unsafe fn ne_feedback_parameter(lhs: Ptr<FeedbackParameter>, rhs: Ptr<FeedbackParameter>) -> bool {
     !eq_feedback_parameter(lhs, rhs)
 }
 
-pub unsafe fn hash_value_feedback_parameter(p: *const FeedbackParameter) -> usize {
-    rt::zeroed!(FeedbackSourceHash).call(FeedbackParameter::feedback(p))
+pub unsafe fn hash_value_feedback_parameter(p: Ptr<FeedbackParameter>) -> usize {
+    rt::zeroed!(FeedbackSourceHash).call(p.feedback())
 }
 
-rt::forward!(*const FeedbackParameter as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_feedback_parameter);
+rt::forward!(Ptr<FeedbackParameter> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_feedback_parameter);
 
-pub unsafe fn print_feedback_parameter(os: *mut ostream, p: *const FeedbackParameter) -> *mut ostream {
-    print_feedback_source(os, FeedbackParameter::feedback(p))
+pub unsafe fn print_feedback_parameter(os: Ptr<ostream>, p: Ptr<FeedbackParameter>) -> Ptr<ostream> {
+    print_feedback_source(os, p.feedback())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const FeedbackParameter>: op_shl(os: Self, p: *const FeedbackParameter) -> Self = print_feedback_parameter);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<FeedbackParameter>>: op_shl(os: Self, p: Ptr<FeedbackParameter>) -> Self = print_feedback_parameter);
 
 // DCHECK(JSOperator::is_binary_with_feedback(op->opcode()) || op->opcode() ==
 //     IrOpcode::JSCreateEmptyLiteralArray || op->opcode() == IrOpcode::JSInstanceOf || op->opcode() ==
 //     IrOpcode::JSDefineKeyedOwnPropertyInLiteral || op->opcode() == IrOpcode::JSStoreInArrayLiteral);
-pub unsafe fn feedback_parameter_of(op: *const Operator) -> *const FeedbackParameter {
+pub unsafe fn feedback_parameter_of(op: Ptr<Operator>) -> Ptr<FeedbackParameter> {
     op_parameter::<FeedbackParameter, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(op)
 }
 
-pub unsafe fn eq_embedded_hint_parameter(lhs: *const EmbeddedHintParameter, rhs: *const EmbeddedHintParameter) -> bool {
-    eq_variant(EmbeddedHintParameter::hint(lhs), EmbeddedHintParameter::hint(rhs))
+pub unsafe fn eq_embedded_hint_parameter(lhs: Ptr<EmbeddedHintParameter>, rhs: Ptr<EmbeddedHintParameter>) -> bool {
+    eq_variant(lhs.hint(), rhs.hint())
 }
 
-pub unsafe fn ne_embedded_hint_parameter(lhs: *const EmbeddedHintParameter, rhs: *const EmbeddedHintParameter) -> bool {
+rt::forward!(Ptr<EmbeddedHintParameter> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_embedded_hint_parameter);
+
+pub unsafe fn ne_embedded_hint_parameter(lhs: Ptr<EmbeddedHintParameter>, rhs: Ptr<EmbeddedHintParameter>) -> bool {
     !eq_embedded_hint_parameter(lhs, rhs)
 }
 
-pub unsafe fn hash_value_embedded_hint_parameter(p: *const EmbeddedHintParameter) -> usize {
-    visit_monostate(&mut HashValueClosure { _empty: 0 }, EmbeddedHintParameter::hint(p))
+pub unsafe fn hash_value_embedded_hint_parameter(p: Ptr<EmbeddedHintParameter>) -> usize {
+    visit_monostate(Ptr::to(&mut HashValueClosure { _empty: 0 }), p.hint())
 }
 
-rt::forward!(*const EmbeddedHintParameter as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_embedded_hint_parameter);
+rt::forward!(Ptr<EmbeddedHintParameter> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_embedded_hint_parameter);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2344,168 +2307,151 @@ pub struct HashValueClosure {
 
 impl HashValueClosure {
     #[inline]
-    pub unsafe fn call_monostate(this: *const Self, hint: monostate) -> usize { 0 }
+    pub unsafe fn call_monostate(&self, hint: monostate) -> usize { 0 }
 
     #[inline]
-    pub unsafe fn call_binary_operation_hint(this: *const Self, hint: BinaryOperationHint) -> usize { hint as usize }
+    pub unsafe fn call_binary_operation_hint(&self, hint: BinaryOperationHint) -> usize { hint as usize }
 
     #[inline]
-    pub unsafe fn call_compare_operation_hint(this: *const Self, hint: CompareOperationHint) -> usize { hint as usize }
+    pub unsafe fn call_compare_operation_hint(&self, hint: CompareOperationHint) -> usize { hint as usize }
 }
 
-rt::forward!(HashValueClosure as CallWithArgsAndArgs<monostate, usize, monostate, (), 0, 0, 0>: call(this: *const Self, hint: monostate) -> usize = Self::call_monostate);
-rt::forward!(HashValueClosure as CallWithArgsAndArgs<BinaryOperationHint, usize, BinaryOperationHint, (), 0, 0, 0>: call(this: *const Self, hint: BinaryOperationHint) -> usize = Self::call_binary_operation_hint);
-rt::forward!(HashValueClosure as CallWithArgsAndArgs<CompareOperationHint, usize, CompareOperationHint, (), 0, 0, 0>: call(this: *const Self, hint: CompareOperationHint) -> usize = Self::call_compare_operation_hint);
+rt::forward!(HashValueClosure as CallWithHint<monostate>: call(&self, hint: monostate) -> usize = Self::call_monostate);
+rt::forward!(HashValueClosure as CallWithHint<BinaryOperationHint>: call(&self, hint: BinaryOperationHint) -> usize = Self::call_binary_operation_hint);
+rt::forward!(HashValueClosure as CallWithHint<CompareOperationHint>: call(&self, hint: CompareOperationHint) -> usize = Self::call_compare_operation_hint);
 
-pub unsafe fn print_embedded_hint_parameter(os: *mut ostream, p: *const EmbeddedHintParameter) -> *mut ostream {
-    visit_monostate_print_embedded_hint_parameter_closure(
-        &mut PrintEmbeddedHintParameterClosure { os },
-        EmbeddedHintParameter::hint(p),
-    );
+pub unsafe fn print_embedded_hint_parameter(os: Ptr<ostream>, p: Ptr<EmbeddedHintParameter>) -> Ptr<ostream> {
+    visit_print_embedded_hint_parameter_closure(Ptr::to(&mut PrintEmbeddedHintParameterClosure { os }), p.hint());
     os
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const EmbeddedHintParameter>: op_shl(os: Self, p: *const EmbeddedHintParameter) -> Self = print_embedded_hint_parameter);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<EmbeddedHintParameter>>: op_shl(os: Self, p: Ptr<EmbeddedHintParameter>) -> Self = print_embedded_hint_parameter);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PrintEmbeddedHintParameterClosure {
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
 }
 
 impl PrintEmbeddedHintParameterClosure {
     #[inline]
-    pub unsafe fn call_monostate(this: *const Self, hint: monostate) { print_str((*this).os, c"Invalid".as_ptr()); }
+    pub unsafe fn call_monostate(&self, hint: monostate) { print_str(self.os, c"Invalid".p()); }
 
     #[inline]
-    pub unsafe fn call<hint_auto: Copy>(this: *const Self, hint: hint_auto)
+    pub unsafe fn call<hint_auto: Copy>(&self, hint: hint_auto)
     where
-        *mut ostream: OpShl<hint_auto>,
+        Ptr<ostream>: OpShl<hint_auto>,
     {
-        <*mut ostream as OpShl<hint_auto>>::op_shl((*this).os, hint);
+        <Ptr<ostream> as OpShl<hint_auto>>::op_shl(self.os, hint);
     }
 }
 
 pub trait OpShl<T>: Sized {
-    unsafe fn op_shl(os: *mut ostream, hint: T) -> *mut ostream;
-}
-
-impl<hint_auto: Copy> CallWithAlt<hint_auto, hint_auto, 0, (), 0, 0> for PrintEmbeddedHintParameterClosure
-where
-    *mut ostream: OpShl<hint_auto>,
-{
-    #[inline(always)]
-    unsafe fn call(this: *const Self, hint: hint_auto) {
-        PrintEmbeddedHintParameterClosure::call::<hint_auto>(this, hint)
-    }
+    unsafe fn op_shl(os: Ptr<ostream>, hint: T) -> Ptr<ostream>;
 }
 
 // DCHECK(JSOperator::IsBinaryWithEmbeddedFeedback(op->opcode()) ||
 //     JSOperator::IsUnaryWithEmbeddedFeedback(op->opcode()));
-pub unsafe fn embedded_hint_parameter_of(op: *const Operator) -> *const EmbeddedHintParameter {
+pub unsafe fn embedded_hint_parameter_of(op: Ptr<Operator>) -> Ptr<EmbeddedHintParameter> {
     op_parameter::<EmbeddedHintParameter, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(op)
 }
 
-pub unsafe fn eq_named_access(lhs: *const NamedAccess, rhs: *const NamedAccess) -> bool {
-    NameRef::object(&raw const (*lhs).name).base.location() == NameRef::object(&raw const (*rhs).name).base.location()
-        && NamedAccess::language_mode(lhs) == NamedAccess::language_mode(rhs)
-        && feedback_source::eq(*NamedAccess::feedback(lhs), *NamedAccess::feedback(rhs))
+pub unsafe fn eq_named_access(lhs: Ptr<NamedAccess>, rhs: Ptr<NamedAccess>) -> bool {
+    lhs.name.object().base.location() == rhs.name.object().base.location()
+        && lhs.language_mode() == rhs.language_mode()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
-pub unsafe fn ne_named_access(lhs: *const NamedAccess, rhs: *const NamedAccess) -> bool { !eq_named_access(lhs, rhs) }
+rt::forward!(Ptr<NamedAccess> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_named_access);
 
-pub unsafe fn hash_value_named_access(p: *const NamedAccess) -> usize {
-    hash_combine_with_3_args::<*mut usize, LanguageMode, usize>(
-        NameRef::object(&raw const (*p).name).base.location(),
-        &NamedAccess::language_mode(p),
-        &rt::zeroed!(FeedbackSourceHash).call(NamedAccess::feedback(p)),
+pub unsafe fn ne_named_access(lhs: Ptr<NamedAccess>, rhs: Ptr<NamedAccess>) -> bool { !eq_named_access(lhs, rhs) }
+
+pub unsafe fn hash_value_named_access(p: Ptr<NamedAccess>) -> usize {
+    hash_combine_with_3_args(
+        p.name.object().base.location(),
+        Ptr::to(&mut p.language_mode()),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
     )
 }
 
-rt::forward!(*const NamedAccess as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_named_access);
+rt::forward!(Ptr<NamedAccess> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_named_access);
 
-pub unsafe fn print_named_access(os: *mut ostream, p: *const NamedAccess) -> *mut ostream {
+pub unsafe fn print_named_access(os: Ptr<ostream>, p: Ptr<NamedAccess>) -> Ptr<ostream> {
     print_language_mode(
-        print_str(
-            print_brief(os, &Brief::new(NameRef::object(&raw const (*p).name).deref().base.base)),
-            c", ".as_ptr(),
-        ),
-        NamedAccess::language_mode(p),
+        print_str(print_brief(os, Ptr::to(&mut Brief::new(p.name.object().deref().base.base))), c", ".p()),
+        p.language_mode(),
     )
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const NamedAccess>: op_shl(os: Self, p: *const NamedAccess) -> Self = print_named_access);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<NamedAccess>>: op_shl(os: Self, p: Ptr<NamedAccess>) -> Self = print_named_access);
 
 // DCHECK(op->opcode() == IrOpcode::JSLoadNamed || op->opcode() == IrOpcode::JSLoadNamedFromSuper ||
 //     op->opcode() == IrOpcode::JSSetNamedProperty);
-pub unsafe fn named_access_of(op: *const Operator) -> *const NamedAccess {
+pub unsafe fn named_access_of(op: Ptr<Operator>) -> Ptr<NamedAccess> {
     op_parameter::<NamedAccess, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(op)
 }
 
-pub unsafe fn print_property_access(os: *mut ostream, p: *const PropertyAccess) -> *mut ostream {
-    print_feedback_source(
-        print_str(print_language_mode(os, PropertyAccess::language_mode(p)), c", ".as_ptr()),
-        PropertyAccess::feedback(p),
-    )
+pub unsafe fn print_property_access(os: Ptr<ostream>, p: Ptr<PropertyAccess>) -> Ptr<ostream> {
+    print_feedback_source(print_str(print_language_mode(os, p.language_mode()), c", ".p()), p.feedback())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const PropertyAccess>: op_shl(os: Self, p: *const PropertyAccess) -> Self = print_property_access);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<PropertyAccess>>: op_shl(os: Self, p: Ptr<PropertyAccess>) -> Self = print_property_access);
 
-pub unsafe fn eq_property_access(lhs: *const PropertyAccess, rhs: *const PropertyAccess) -> bool {
-    PropertyAccess::language_mode(lhs) == PropertyAccess::language_mode(rhs)
-        && feedback_source::eq(*PropertyAccess::feedback(lhs), *PropertyAccess::feedback(rhs))
+pub unsafe fn eq_property_access(lhs: Ptr<PropertyAccess>, rhs: Ptr<PropertyAccess>) -> bool {
+    lhs.language_mode() == rhs.language_mode() && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
-pub unsafe fn ne_property_access(lhs: *const PropertyAccess, rhs: *const PropertyAccess) -> bool {
+rt::forward!(Ptr<PropertyAccess> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_property_access);
+
+pub unsafe fn ne_property_access(lhs: Ptr<PropertyAccess>, rhs: Ptr<PropertyAccess>) -> bool {
     !eq_property_access(lhs, rhs)
 }
 
 // DCHECK(op->opcode() == IrOpcode::JSHasProperty || op->opcode() == IrOpcode::JSLoadProperty || op->opcode()
 //     == IrOpcode::JSSetKeyedProperty || op->opcode() == IrOpcode::JSDefineKeyedOwnProperty);
-pub unsafe fn property_access_of(op: *const Operator) -> *const PropertyAccess {
+pub unsafe fn property_access_of(op: Ptr<Operator>) -> Ptr<PropertyAccess> {
     op_parameter::<PropertyAccess, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(op)
 }
 
-pub unsafe fn hash_value_property_access(p: *const PropertyAccess) -> usize {
-    hash_combine_with_2_args::<LanguageMode, usize, usize>(
-        PropertyAccess::language_mode(p),
-        rt::zeroed!(FeedbackSourceHash).call(PropertyAccess::feedback(p)),
-    )
+pub unsafe fn hash_value_property_access(p: Ptr<PropertyAccess>) -> usize {
+    hash_combine_with_2_args_2(p.language_mode(), rt::zeroed!(FeedbackSourceHash).call(p.feedback()))
 }
 
-rt::forward!(*const PropertyAccess as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_property_access);
+rt::forward!(Ptr<PropertyAccess> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_property_access);
 
 pub unsafe fn eq_create_generator_object_parameters(
-    lhs: *const CreateGeneratorObjectParameters,
-    rhs: *const CreateGeneratorObjectParameters,
+    lhs: Ptr<CreateGeneratorObjectParameters>,
+    rhs: Ptr<CreateGeneratorObjectParameters>,
 ) -> bool {
-    (*lhs).bytecode_array.base.location() == (*rhs).bytecode_array.base.location()
+    lhs.bytecode_array.base.location() == rhs.bytecode_array.base.location()
 }
 
+rt::forward!(Ptr<CreateGeneratorObjectParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_generator_object_parameters);
+
 pub unsafe fn ne_create_generator_object_parameters(
-    lhs: *const CreateGeneratorObjectParameters,
-    rhs: *const CreateGeneratorObjectParameters,
+    lhs: Ptr<CreateGeneratorObjectParameters>,
+    rhs: Ptr<CreateGeneratorObjectParameters>,
 ) -> bool {
     !eq_create_generator_object_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_generator_object_parameters(p: *const CreateGeneratorObjectParameters) -> usize {
-    hashing::hash_combine_usize((*p).bytecode_array.base.location())
+pub unsafe fn hash_value_create_generator_object_parameters(p: Ptr<CreateGeneratorObjectParameters>) -> usize {
+    hash_combine_with_arg(p.bytecode_array.base.location())
 }
 
-rt::forward!(*const CreateGeneratorObjectParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_create_generator_object_parameters);
+rt::forward!(Ptr<CreateGeneratorObjectParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_create_generator_object_parameters);
 
 pub unsafe fn print_create_generator_object_parameters(
-    os: *mut ostream,
-    p: *const CreateGeneratorObjectParameters,
-) -> *mut ostream {
-    print_brief(os, &Brief::new((*p).bytecode_array.deref().base.base))
+    os: Ptr<ostream>,
+    p: Ptr<CreateGeneratorObjectParameters>,
+) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(p.bytecode_array.deref().base.base)))
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateGeneratorObjectParameters>: op_shl(os: Self, p: *const CreateGeneratorObjectParameters) -> Self = print_create_generator_object_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateGeneratorObjectParameters>>: op_shl(os: Self, p: Ptr<CreateGeneratorObjectParameters>) -> Self = print_create_generator_object_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCreateGeneratorObject, op->opcode());
-pub unsafe fn create_generator_object_parameters_of(op: *const Operator) -> *const CreateGeneratorObjectParameters {
+pub unsafe fn create_generator_object_parameters_of(op: Ptr<Operator>) -> Ptr<CreateGeneratorObjectParameters> {
     op_parameter::<
         CreateGeneratorObjectParameters,
         OpEqualTo<CreateGeneratorObjectParameters>,
@@ -2513,155 +2459,152 @@ pub unsafe fn create_generator_object_parameters_of(op: *const Operator) -> *con
     >(op)
 }
 
-pub unsafe fn eq_load_global_parameters(lhs: *const LoadGlobalParameters, rhs: *const LoadGlobalParameters) -> bool {
-    NameRef::object(&raw const (*lhs).name).base.location() == NameRef::object(&raw const (*rhs).name).base.location()
-        && feedback_source::eq(*LoadGlobalParameters::feedback(lhs), *LoadGlobalParameters::feedback(rhs))
-        && LoadGlobalParameters::typeof_mode(lhs) == LoadGlobalParameters::typeof_mode(rhs)
+pub unsafe fn eq_load_global_parameters(lhs: Ptr<LoadGlobalParameters>, rhs: Ptr<LoadGlobalParameters>) -> bool {
+    lhs.name.object().base.location() == rhs.name.object().base.location()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
+        && lhs.typeof_mode() == rhs.typeof_mode()
 }
 
-pub unsafe fn ne_load_global_parameters(lhs: *const LoadGlobalParameters, rhs: *const LoadGlobalParameters) -> bool {
+rt::forward!(Ptr<LoadGlobalParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_load_global_parameters);
+
+pub unsafe fn ne_load_global_parameters(lhs: Ptr<LoadGlobalParameters>, rhs: Ptr<LoadGlobalParameters>) -> bool {
     !eq_load_global_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_load_global_parameters(p: *const LoadGlobalParameters) -> usize {
-    hash_combine_i32_usize(
-        NameRef::object(&raw const (*p).name).base.location(),
-        &(LoadGlobalParameters::typeof_mode(p) as i32),
-    )
+pub unsafe fn hash_value_load_global_parameters(p: Ptr<LoadGlobalParameters>) -> usize {
+    hash_combine(p.name.object().base.location(), Ptr::to(&mut (p.typeof_mode() as i32)))
 }
 
-rt::forward!(*const LoadGlobalParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_load_global_parameters);
+rt::forward!(Ptr<LoadGlobalParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_load_global_parameters);
 
-pub unsafe fn print_load_global_parameters(os: *mut ostream, p: *const LoadGlobalParameters) -> *mut ostream {
-    ostream::shl_i32(
-        print_str(
-            print_brief(os, &Brief::new(NameRef::object(&raw const (*p).name).deref().base.base)),
-            c", ".as_ptr(),
-        ),
-        LoadGlobalParameters::typeof_mode(p) as i32,
-    )
+pub unsafe fn print_load_global_parameters(os: Ptr<ostream>, p: Ptr<LoadGlobalParameters>) -> Ptr<ostream> {
+    print_str(print_brief(os, Ptr::to(&mut Brief::new(p.name.object().deref().base.base))), c", ".p())
+        .shl_i32(p.typeof_mode() as i32)
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const LoadGlobalParameters>: op_shl(os: Self, p: *const LoadGlobalParameters) -> Self = print_load_global_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<LoadGlobalParameters>>: op_shl(os: Self, p: Ptr<LoadGlobalParameters>) -> Self = print_load_global_parameters);
 
 // DCHECK_EQ(IrOpcode::JSLoadGlobal, op->opcode());
-pub unsafe fn load_global_parameters_of(op: *const Operator) -> *const LoadGlobalParameters {
+pub unsafe fn load_global_parameters_of(op: Ptr<Operator>) -> Ptr<LoadGlobalParameters> {
     op_parameter::<LoadGlobalParameters, OpEqualTo<LoadGlobalParameters>, OpHash<LoadGlobalParameters>>(op)
 }
 
-pub unsafe fn eq_store_global_parameters(lhs: *const StoreGlobalParameters, rhs: *const StoreGlobalParameters) -> bool {
-    StoreGlobalParameters::language_mode(lhs) == StoreGlobalParameters::language_mode(rhs)
-        && NameRef::object(&raw const (*lhs).name).base.location()
-            == NameRef::object(&raw const (*rhs).name).base.location()
-        && feedback_source::eq(*StoreGlobalParameters::feedback(lhs), *StoreGlobalParameters::feedback(rhs))
+pub unsafe fn eq_store_global_parameters(lhs: Ptr<StoreGlobalParameters>, rhs: Ptr<StoreGlobalParameters>) -> bool {
+    lhs.language_mode() == rhs.language_mode()
+        && lhs.name.object().base.location() == rhs.name.object().base.location()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
-pub unsafe fn ne_store_global_parameters(lhs: *const StoreGlobalParameters, rhs: *const StoreGlobalParameters) -> bool {
+rt::forward!(Ptr<StoreGlobalParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_store_global_parameters);
+
+pub unsafe fn ne_store_global_parameters(lhs: Ptr<StoreGlobalParameters>, rhs: Ptr<StoreGlobalParameters>) -> bool {
     !eq_store_global_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_store_global_parameters(p: *const StoreGlobalParameters) -> usize {
-    hash_combine_usize::<LanguageMode>(
-        StoreGlobalParameters::language_mode(p),
-        NameRef::object(&raw const (*p).name).base.location(),
-        &rt::zeroed!(FeedbackSourceHash).call(StoreGlobalParameters::feedback(p)),
+pub unsafe fn hash_value_store_global_parameters(p: Ptr<StoreGlobalParameters>) -> usize {
+    hash_combine_usize(
+        p.language_mode(),
+        p.name.object().base.location(),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
     )
 }
 
-rt::forward!(*const StoreGlobalParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_store_global_parameters);
+rt::forward!(Ptr<StoreGlobalParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_store_global_parameters);
 
-pub unsafe fn print_store_global_parameters(os: *mut ostream, p: *const StoreGlobalParameters) -> *mut ostream {
+pub unsafe fn print_store_global_parameters(os: Ptr<ostream>, p: Ptr<StoreGlobalParameters>) -> Ptr<ostream> {
     print_brief(
-        print_str(print_language_mode(os, StoreGlobalParameters::language_mode(p)), c", ".as_ptr()),
-        &Brief::new(NameRef::object(&raw const (*p).name).deref().base.base),
+        print_str(print_language_mode(os, p.language_mode()), c", ".p()),
+        Ptr::to(&mut Brief::new(p.name.object().deref().base.base)),
     )
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const StoreGlobalParameters>: op_shl(os: Self, p: *const StoreGlobalParameters) -> Self = print_store_global_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<StoreGlobalParameters>>: op_shl(os: Self, p: Ptr<StoreGlobalParameters>) -> Self = print_store_global_parameters);
 
 // DCHECK_EQ(IrOpcode::JSStoreGlobal, op->opcode());
-pub unsafe fn store_global_parameters_of(op: *const Operator) -> *const StoreGlobalParameters {
+pub unsafe fn store_global_parameters_of(op: Ptr<Operator>) -> Ptr<StoreGlobalParameters> {
     op_parameter::<StoreGlobalParameters, OpEqualTo<StoreGlobalParameters>, OpHash<StoreGlobalParameters>>(op)
 }
 
 /// CreateArgumentsType is used as parameter to JSCreateArguments nodes.
 // DCHECK_EQ(IrOpcode::JSCreateArguments, op->opcode());
-pub unsafe fn create_arguments_type_of(op: *const Operator) -> *const CreateArgumentsType {
+pub unsafe fn create_arguments_type_of(op: Ptr<Operator>) -> Ptr<CreateArgumentsType> {
     op_parameter::<CreateArgumentsType, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>>(op)
 }
 
-pub unsafe fn eq_create_array_parameters(lhs: *const CreateArrayParameters, rhs: *const CreateArrayParameters) -> bool {
-    CreateArrayParameters::arity(lhs) == CreateArrayParameters::arity(rhs)
-        && address_or_null((*lhs).site) == address_or_null((*rhs).site)
-        && feedback_source::eq(*CreateArrayParameters::call_feedback(lhs), *CreateArrayParameters::call_feedback(rhs))
+pub unsafe fn eq_create_array_parameters(lhs: Ptr<CreateArrayParameters>, rhs: Ptr<CreateArrayParameters>) -> bool {
+    lhs.arity() == rhs.arity()
+        && address_or_null(lhs.site) == address_or_null(rhs.site)
+        && feedback_source::eq(*lhs.call_feedback(), *rhs.call_feedback())
 }
 
-pub unsafe fn ne_create_array_parameters(lhs: *const CreateArrayParameters, rhs: *const CreateArrayParameters) -> bool {
+rt::forward!(Ptr<CreateArrayParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_array_parameters);
+
+pub unsafe fn ne_create_array_parameters(lhs: Ptr<CreateArrayParameters>, rhs: Ptr<CreateArrayParameters>) -> bool {
     !eq_create_array_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_array_parameters(p: *const CreateArrayParameters) -> usize {
-    hash_combine_with_3_args::<usize, usize, usize>(
-        CreateArrayParameters::arity(p),
-        &address_or_null((*p).site),
-        &rt::zeroed!(FeedbackSourceHash).call(&raw const (*p).feedback),
+pub unsafe fn hash_value_create_array_parameters(p: Ptr<CreateArrayParameters>) -> usize {
+    hash_combine_with_3_args(
+        p.arity(),
+        Ptr::to(&mut address_or_null(p.site)),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback.p())),
     )
 }
 
-rt::forward!(*const CreateArrayParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_create_array_parameters);
+rt::forward!(Ptr<CreateArrayParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_create_array_parameters);
 
-pub unsafe fn print_create_array_parameters(os: *mut ostream, p: *const CreateArrayParameters) -> *mut ostream {
-    ostream::shl_usize(os, CreateArrayParameters::arity(p));
-    if (*p).site.has_value() {
+pub unsafe fn print_create_array_parameters(os: Ptr<ostream>, p: Ptr<CreateArrayParameters>) -> Ptr<ostream> {
+    os.shl_usize(p.arity());
+    if p.site.has_value() {
         print_brief(
-            print_str(os, c", ".as_ptr()),
-            &Brief::new(
-                AllocationSiteRef::object(ArrowOperatorHelper::arrow(&mut (*p).site.arrow())).deref().base.base,
-            ),
+            print_str(os, c", ".p()),
+            Ptr::to(&mut Brief::new(Ptr::to(&mut p.site.arrow()).arrow().object().deref().base.base)),
         );
     }
-    print_feedback_source(print_str(os, c", ".as_ptr()), CreateArrayParameters::call_feedback(p));
+    print_feedback_source(print_str(os, c", ".p()), p.call_feedback());
     os
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateArrayParameters>: op_shl(os: Self, p: *const CreateArrayParameters) -> Self = print_create_array_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateArrayParameters>>: op_shl(os: Self, p: Ptr<CreateArrayParameters>) -> Self = print_create_array_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCreateArray, op->opcode());
-pub unsafe fn create_array_parameters_of(op: *const Operator) -> *const CreateArrayParameters {
+pub unsafe fn create_array_parameters_of(op: Ptr<Operator>) -> Ptr<CreateArrayParameters> {
     op_parameter::<CreateArrayParameters, OpEqualTo<CreateArrayParameters>, OpHash<CreateArrayParameters>>(op)
 }
 
 pub unsafe fn eq_create_array_iterator_parameters(
-    lhs: *const CreateArrayIteratorParameters,
-    rhs: *const CreateArrayIteratorParameters,
+    lhs: Ptr<CreateArrayIteratorParameters>,
+    rhs: Ptr<CreateArrayIteratorParameters>,
 ) -> bool {
-    (*lhs).kind() == (*rhs).kind()
+    lhs.kind() == rhs.kind()
 }
 
+rt::forward!(Ptr<CreateArrayIteratorParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_array_iterator_parameters);
+
 pub unsafe fn ne_create_array_iterator_parameters(
-    lhs: *const CreateArrayIteratorParameters,
-    rhs: *const CreateArrayIteratorParameters,
+    lhs: Ptr<CreateArrayIteratorParameters>,
+    rhs: Ptr<CreateArrayIteratorParameters>,
 ) -> bool {
     !eq_create_array_iterator_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_array_iterator_parameters(p: *const CreateArrayIteratorParameters) -> usize {
-    (*p).kind() as usize
+pub unsafe fn hash_value_create_array_iterator_parameters(p: Ptr<CreateArrayIteratorParameters>) -> usize {
+    p.kind() as usize
 }
 
-rt::forward!(*const CreateArrayIteratorParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_create_array_iterator_parameters);
+rt::forward!(Ptr<CreateArrayIteratorParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_create_array_iterator_parameters);
 
 pub unsafe fn print_create_array_iterator_parameters(
-    os: *mut ostream,
-    p: *const CreateArrayIteratorParameters,
-) -> *mut ostream {
-    print_iteration_kind(os, (*p).kind())
+    os: Ptr<ostream>,
+    p: Ptr<CreateArrayIteratorParameters>,
+) -> Ptr<ostream> {
+    print_iteration_kind(os, p.kind())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateArrayIteratorParameters>: op_shl(os: Self, p: *const CreateArrayIteratorParameters) -> Self = print_create_array_iterator_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateArrayIteratorParameters>>: op_shl(os: Self, p: Ptr<CreateArrayIteratorParameters>) -> Self = print_create_array_iterator_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCreateArrayIterator, op->opcode());
-pub unsafe fn create_array_iterator_parameters_of(op: *const Operator) -> *const CreateArrayIteratorParameters {
+pub unsafe fn create_array_iterator_parameters_of(op: Ptr<Operator>) -> Ptr<CreateArrayIteratorParameters> {
     op_parameter::<
         CreateArrayIteratorParameters,
         OpEqualTo<CreateArrayIteratorParameters>,
@@ -2670,41 +2613,38 @@ pub unsafe fn create_array_iterator_parameters_of(op: *const Operator) -> *const
 }
 
 pub unsafe fn eq_create_collection_iterator_parameters(
-    lhs: *const CreateCollectionIteratorParameters,
-    rhs: *const CreateCollectionIteratorParameters,
+    lhs: Ptr<CreateCollectionIteratorParameters>,
+    rhs: Ptr<CreateCollectionIteratorParameters>,
 ) -> bool {
-    (*lhs).collection_kind() == (*rhs).collection_kind() && (*lhs).iteration_kind() == (*rhs).iteration_kind()
+    lhs.collection_kind() == rhs.collection_kind() && lhs.iteration_kind() == rhs.iteration_kind()
 }
 
+rt::forward!(Ptr<CreateCollectionIteratorParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_collection_iterator_parameters);
+
 pub unsafe fn ne_create_collection_iterator_parameters(
-    lhs: *const CreateCollectionIteratorParameters,
-    rhs: *const CreateCollectionIteratorParameters,
+    lhs: Ptr<CreateCollectionIteratorParameters>,
+    rhs: Ptr<CreateCollectionIteratorParameters>,
 ) -> bool {
     !eq_create_collection_iterator_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_collection_iterator_parameters(p: *const CreateCollectionIteratorParameters) -> usize {
-    hash_combine_usize_2((*p).collection_kind() as usize, (*p).iteration_kind() as usize)
+pub unsafe fn hash_value_create_collection_iterator_parameters(p: Ptr<CreateCollectionIteratorParameters>) -> usize {
+    hash_combine_usize_2(p.collection_kind() as usize, p.iteration_kind() as usize)
 }
 
-rt::forward!(*const CreateCollectionIteratorParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_create_collection_iterator_parameters);
+rt::forward!(Ptr<CreateCollectionIteratorParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_create_collection_iterator_parameters);
 
 pub unsafe fn print_create_collection_iterator_parameters(
-    os: *mut ostream,
-    p: *const CreateCollectionIteratorParameters,
-) -> *mut ostream {
-    print_iteration_kind(
-        print_str(print_collection_kind(os, (*p).collection_kind()), c", ".as_ptr()),
-        (*p).iteration_kind(),
-    )
+    os: Ptr<ostream>,
+    p: Ptr<CreateCollectionIteratorParameters>,
+) -> Ptr<ostream> {
+    print_iteration_kind(print_str(print_collection_kind(os, p.collection_kind()), c", ".p()), p.iteration_kind())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateCollectionIteratorParameters>: op_shl(os: Self, p: *const CreateCollectionIteratorParameters) -> Self = print_create_collection_iterator_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateCollectionIteratorParameters>>: op_shl(os: Self, p: Ptr<CreateCollectionIteratorParameters>) -> Self = print_create_collection_iterator_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCreateCollectionIterator, op->opcode());
-pub unsafe fn create_collection_iterator_parameters_of(
-    op: *const Operator,
-) -> *const CreateCollectionIteratorParameters {
+pub unsafe fn create_collection_iterator_parameters_of(op: Ptr<Operator>) -> Ptr<CreateCollectionIteratorParameters> {
     op_parameter::<
         CreateCollectionIteratorParameters,
         OpEqualTo<CreateCollectionIteratorParameters>,
@@ -2713,45 +2653,42 @@ pub unsafe fn create_collection_iterator_parameters_of(
 }
 
 pub unsafe fn eq_create_bound_function_parameters(
-    lhs: *const CreateBoundFunctionParameters,
-    rhs: *const CreateBoundFunctionParameters,
+    lhs: Ptr<CreateBoundFunctionParameters>,
+    rhs: Ptr<CreateBoundFunctionParameters>,
 ) -> bool {
-    (*lhs).arity() == (*rhs).arity()
-        && MapRef::object(&raw const (*lhs).map).base.location()
-            == MapRef::object(&raw const (*rhs).map).base.location()
+    lhs.arity() == rhs.arity() && lhs.map.object().base.location() == rhs.map.object().base.location()
 }
 
+rt::forward!(Ptr<CreateBoundFunctionParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_bound_function_parameters);
+
 pub unsafe fn ne_create_bound_function_parameters(
-    lhs: *const CreateBoundFunctionParameters,
-    rhs: *const CreateBoundFunctionParameters,
+    lhs: Ptr<CreateBoundFunctionParameters>,
+    rhs: Ptr<CreateBoundFunctionParameters>,
 ) -> bool {
     !eq_create_bound_function_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_bound_function_parameters(p: *const CreateBoundFunctionParameters) -> usize {
-    hash_combine_with_2_args_4::<usize, *mut usize, usize>(
-        (*p).arity(),
-        &MapRef::object(&raw const (*p).map).base.location(),
-    )
+pub unsafe fn hash_value_create_bound_function_parameters(p: Ptr<CreateBoundFunctionParameters>) -> usize {
+    hash_combine_with_2_args(p.arity(), Ptr::to(&mut p.map.object().base.location()))
 }
 
-rt::forward!(*const CreateBoundFunctionParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_create_bound_function_parameters);
+rt::forward!(Ptr<CreateBoundFunctionParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_create_bound_function_parameters);
 
 pub unsafe fn print_create_bound_function_parameters(
-    os: *mut ostream,
-    p: *const CreateBoundFunctionParameters,
-) -> *mut ostream {
-    ostream::shl_usize(os, (*p).arity());
-    if !MapRef::object(&raw const (*p).map).base.is_null() {
-        print_brief(print_str(os, c", ".as_ptr()), &Brief::new(MapRef::object(&raw const (*p).map).deref().base.base));
+    os: Ptr<ostream>,
+    p: Ptr<CreateBoundFunctionParameters>,
+) -> Ptr<ostream> {
+    os.shl_usize(p.arity());
+    if !p.map.object().base.is_null() {
+        print_brief(print_str(os, c", ".p()), Ptr::to(&mut Brief::new(p.map.object().deref().base.base)));
     }
     os
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateBoundFunctionParameters>: op_shl(os: Self, p: *const CreateBoundFunctionParameters) -> Self = print_create_bound_function_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateBoundFunctionParameters>>: op_shl(os: Self, p: Ptr<CreateBoundFunctionParameters>) -> Self = print_create_bound_function_parameters);
 
 // DCHECK_EQ(IrOpcode::JSCreateBoundFunction, op->opcode());
-pub unsafe fn create_bound_function_parameters_of(op: *const Operator) -> *const CreateBoundFunctionParameters {
+pub unsafe fn create_bound_function_parameters_of(op: Ptr<Operator>) -> Ptr<CreateBoundFunctionParameters> {
     op_parameter::<
         CreateBoundFunctionParameters,
         OpEqualTo<CreateBoundFunctionParameters>,
@@ -2760,53 +2697,47 @@ pub unsafe fn create_bound_function_parameters_of(op: *const Operator) -> *const
 }
 
 pub unsafe fn eq_get_template_object_parameters(
-    lhs: *const GetTemplateObjectParameters,
-    rhs: *const GetTemplateObjectParameters,
+    lhs: Ptr<GetTemplateObjectParameters>,
+    rhs: Ptr<GetTemplateObjectParameters>,
 ) -> bool {
-    TemplateObjectDescriptionRef::object(&raw const (*lhs).description).base.location()
-        == TemplateObjectDescriptionRef::object(&raw const (*rhs).description).base.location()
-        && SharedFunctionInfoRef::object(&raw const (*lhs).shared).base.location()
-            == SharedFunctionInfoRef::object(&raw const (*rhs).shared).base.location()
-        && feedback_source::eq(*GetTemplateObjectParameters::feedback(lhs), *GetTemplateObjectParameters::feedback(rhs))
+    lhs.description.object().base.location() == rhs.description.object().base.location()
+        && lhs.shared.object().base.location() == rhs.shared.object().base.location()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
 }
 
+rt::forward!(Ptr<GetTemplateObjectParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_get_template_object_parameters);
+
 pub unsafe fn ne_get_template_object_parameters(
-    lhs: *const GetTemplateObjectParameters,
-    rhs: *const GetTemplateObjectParameters,
+    lhs: Ptr<GetTemplateObjectParameters>,
+    rhs: Ptr<GetTemplateObjectParameters>,
 ) -> bool {
     !eq_get_template_object_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_get_template_object_parameters(p: *const GetTemplateObjectParameters) -> usize {
-    hash_combine_with_3_args::<*mut usize, *mut usize, usize>(
-        TemplateObjectDescriptionRef::object(&raw const (*p).description).base.location(),
-        &SharedFunctionInfoRef::object(&raw const (*p).shared).base.location(),
-        &rt::zeroed!(FeedbackSourceHash).call(GetTemplateObjectParameters::feedback(p)),
+pub unsafe fn hash_value_get_template_object_parameters(p: Ptr<GetTemplateObjectParameters>) -> usize {
+    hash_combine_with_3_args(
+        p.description.object().base.location(),
+        Ptr::to(&mut p.shared.object().base.location()),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
     )
 }
 
-rt::forward!(*const GetTemplateObjectParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_get_template_object_parameters);
+rt::forward!(Ptr<GetTemplateObjectParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_get_template_object_parameters);
 
 pub unsafe fn print_get_template_object_parameters(
-    os: *mut ostream,
-    p: *const GetTemplateObjectParameters,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    p: Ptr<GetTemplateObjectParameters>,
+) -> Ptr<ostream> {
     print_brief(
-        print_str(
-            print_brief(
-                os,
-                &Brief::new(TemplateObjectDescriptionRef::object(&raw const (*p).description).deref().base.base),
-            ),
-            c", ".as_ptr(),
-        ),
-        &Brief::new(SharedFunctionInfoRef::object(&raw const (*p).shared).deref().base.base),
+        print_str(print_brief(os, Ptr::to(&mut Brief::new(p.description.object().deref().base.base))), c", ".p()),
+        Ptr::to(&mut Brief::new(p.shared.object().deref().base.base)),
     )
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const GetTemplateObjectParameters>: op_shl(os: Self, p: *const GetTemplateObjectParameters) -> Self = print_get_template_object_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<GetTemplateObjectParameters>>: op_shl(os: Self, p: Ptr<GetTemplateObjectParameters>) -> Self = print_get_template_object_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::JSGetTemplateObject);
-pub unsafe fn get_template_object_parameters_of(op: *const Operator) -> *const GetTemplateObjectParameters {
+pub unsafe fn get_template_object_parameters_of(op: Ptr<Operator>) -> Ptr<GetTemplateObjectParameters> {
     op_parameter::<
         GetTemplateObjectParameters,
         OpEqualTo<GetTemplateObjectParameters>,
@@ -2815,100 +2746,83 @@ pub unsafe fn get_template_object_parameters_of(op: *const Operator) -> *const G
 }
 
 pub unsafe fn eq_create_literal_parameters(
-    lhs: *const CreateLiteralParameters,
-    rhs: *const CreateLiteralParameters,
+    lhs: Ptr<CreateLiteralParameters>,
+    rhs: Ptr<CreateLiteralParameters>,
 ) -> bool {
-    HeapObjectRef::object(&raw const (*lhs).constant).base.location()
-        == HeapObjectRef::object(&raw const (*rhs).constant).base.location()
-        && feedback_source::eq(*CreateLiteralParameters::feedback(lhs), *CreateLiteralParameters::feedback(rhs))
-        && CreateLiteralParameters::length(lhs) == CreateLiteralParameters::length(rhs)
-        && CreateLiteralParameters::flags(lhs) == CreateLiteralParameters::flags(rhs)
+    lhs.constant.object().base.location() == rhs.constant.object().base.location()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
+        && lhs.length() == rhs.length()
+        && lhs.flags() == rhs.flags()
 }
 
+rt::forward!(Ptr<CreateLiteralParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_create_literal_parameters);
+
 pub unsafe fn ne_create_literal_parameters(
-    lhs: *const CreateLiteralParameters,
-    rhs: *const CreateLiteralParameters,
+    lhs: Ptr<CreateLiteralParameters>,
+    rhs: Ptr<CreateLiteralParameters>,
 ) -> bool {
     !eq_create_literal_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_create_literal_parameters(p: *const CreateLiteralParameters) -> usize {
-    hash_combine_i32_i32_usize(
-        HeapObjectRef::object(&raw const (*p).constant).base.location(),
-        &rt::zeroed!(FeedbackSourceHash).call(CreateLiteralParameters::feedback(p)),
-        &CreateLiteralParameters::length(p),
-        &CreateLiteralParameters::flags(p),
+pub unsafe fn hash_value_create_literal_parameters(p: Ptr<CreateLiteralParameters>) -> usize {
+    hash_combine_usize_ptr(
+        p.constant.object().base.location(),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
+        Ptr::to(&mut p.length()),
+        Ptr::to(&mut p.flags()),
     )
 }
 
-rt::forward!(*const CreateLiteralParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_create_literal_parameters);
+rt::forward!(Ptr<CreateLiteralParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_create_literal_parameters);
 
-pub unsafe fn print_create_literal_parameters(os: *mut ostream, p: *const CreateLiteralParameters) -> *mut ostream {
-    ostream::shl_i32(
-        print_str(
-            ostream::shl_i32(
-                print_str(
-                    print_brief(
-                        os,
-                        &Brief::new(HeapObjectRef::object(&raw const (*p).constant).deref_heap_object().base),
-                    ),
-                    c", ".as_ptr(),
-                ),
-                CreateLiteralParameters::length(p),
-            ),
-            c", ".as_ptr(),
-        ),
-        CreateLiteralParameters::flags(p),
+pub unsafe fn print_create_literal_parameters(os: Ptr<ostream>, p: Ptr<CreateLiteralParameters>) -> Ptr<ostream> {
+    print_str(
+        print_str(print_brief(os, Ptr::to(&mut Brief::new(p.constant.object().deref_heap_object().base))), c", ".p())
+            .shl_i32(p.length()),
+        c", ".p(),
     )
+    .shl_i32(p.flags())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CreateLiteralParameters>: op_shl(os: Self, p: *const CreateLiteralParameters) -> Self = print_create_literal_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CreateLiteralParameters>>: op_shl(os: Self, p: Ptr<CreateLiteralParameters>) -> Self = print_create_literal_parameters);
 
 pub unsafe fn eq_set_prototype_properties_parameters(
-    lhs: *const SetPrototypePropertiesParameters,
-    rhs: *const SetPrototypePropertiesParameters,
+    lhs: Ptr<SetPrototypePropertiesParameters>,
+    rhs: Ptr<SetPrototypePropertiesParameters>,
 ) -> bool {
-    ObjectBoilerplateDescriptionRef::object(&raw const (*lhs).constant).base.location()
-        == ObjectBoilerplateDescriptionRef::object(&raw const (*rhs).constant).base.location()
-        && feedback_source::eq((*lhs).source, (*rhs).source)
+    lhs.constant.object().base.location() == rhs.constant.object().base.location()
+        && feedback_source::eq(lhs.source, rhs.source)
 }
 
+rt::forward!(Ptr<SetPrototypePropertiesParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_set_prototype_properties_parameters);
+
 pub unsafe fn ne_set_prototype_properties_parameters(
-    lhs: *const SetPrototypePropertiesParameters,
-    rhs: *const SetPrototypePropertiesParameters,
+    lhs: Ptr<SetPrototypePropertiesParameters>,
+    rhs: Ptr<SetPrototypePropertiesParameters>,
 ) -> bool {
     !eq_set_prototype_properties_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_set_prototype_properties_parameters(p: *const SetPrototypePropertiesParameters) -> usize {
-    hash_combine_with_2_args_5::<*mut usize, FeedbackSource, *const FeedbackSource, usize>(
-        ObjectBoilerplateDescriptionRef::object(&raw const (*p).constant).base.location(),
-        &raw const (*p).source,
-    )
+pub unsafe fn hash_value_set_prototype_properties_parameters(p: Ptr<SetPrototypePropertiesParameters>) -> usize {
+    hash_combine_with_2_args_2::<_, FeedbackSource, _, _>(p.constant.object().base.location(), p.source.p())
 }
 
-rt::forward!(*const SetPrototypePropertiesParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_set_prototype_properties_parameters);
+rt::forward!(Ptr<SetPrototypePropertiesParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_set_prototype_properties_parameters);
 
 pub unsafe fn print_set_prototype_properties_parameters(
-    os: *mut ostream,
-    p: *const SetPrototypePropertiesParameters,
-) -> *mut ostream {
+    os: Ptr<ostream>,
+    p: Ptr<SetPrototypePropertiesParameters>,
+) -> Ptr<ostream> {
     print_feedback_source(
-        print_str(
-            print_brief(
-                os,
-                &Brief::new(ObjectBoilerplateDescriptionRef::object(&raw const (*p).constant).deref().base.base),
-            ),
-            c"\nslot: ".as_ptr(),
-        ),
-        &raw const (*p).source,
+        print_str(print_brief(os, Ptr::to(&mut Brief::new(p.constant.object().deref().base.base))), c"\nslot: ".p()),
+        p.source.p(),
     )
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const SetPrototypePropertiesParameters>: op_shl(os: Self, p: *const SetPrototypePropertiesParameters) -> Self = print_set_prototype_properties_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<SetPrototypePropertiesParameters>>: op_shl(os: Self, p: Ptr<SetPrototypePropertiesParameters>) -> Self = print_set_prototype_properties_parameters);
 
 // DCHECK_EQ(IrOpcode::JSSetPrototypeProperties, op->opcode());
-pub unsafe fn set_prototype_properties_parameters_of(op: *const Operator) -> SetPrototypePropertiesParameters {
+pub unsafe fn set_prototype_properties_parameters_of(op: Ptr<Operator>) -> SetPrototypePropertiesParameters {
     *op_parameter::<
         SetPrototypePropertiesParameters,
         OpEqualTo<SetPrototypePropertiesParameters>,
@@ -2918,236 +2832,227 @@ pub unsafe fn set_prototype_properties_parameters_of(op: *const Operator) -> Set
 
 // DCHECK(op->opcode() == IrOpcode::JSCreateLiteralArray || op->opcode() == IrOpcode::JSCreateLiteralObject
 //     || op->opcode() == IrOpcode::JSCreateLiteralRegExp);
-pub unsafe fn create_literal_parameters_of(op: *const Operator) -> *const CreateLiteralParameters {
+pub unsafe fn create_literal_parameters_of(op: Ptr<Operator>) -> Ptr<CreateLiteralParameters> {
     op_parameter::<CreateLiteralParameters, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(op)
 }
 
-pub unsafe fn eq_clone_object_parameters(lhs: *const CloneObjectParameters, rhs: *const CloneObjectParameters) -> bool {
-    feedback_source::eq(*CloneObjectParameters::feedback(lhs), *CloneObjectParameters::feedback(rhs))
-        && CloneObjectParameters::flags(lhs) == CloneObjectParameters::flags(rhs)
+pub unsafe fn eq_clone_object_parameters(lhs: Ptr<CloneObjectParameters>, rhs: Ptr<CloneObjectParameters>) -> bool {
+    feedback_source::eq(*lhs.feedback(), *rhs.feedback()) && lhs.flags() == rhs.flags()
 }
 
-pub unsafe fn ne_clone_object_parameters(lhs: *const CloneObjectParameters, rhs: *const CloneObjectParameters) -> bool {
+rt::forward!(Ptr<CloneObjectParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_clone_object_parameters);
+
+pub unsafe fn ne_clone_object_parameters(lhs: Ptr<CloneObjectParameters>, rhs: Ptr<CloneObjectParameters>) -> bool {
     !eq_clone_object_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_clone_object_parameters(p: *const CloneObjectParameters) -> usize {
-    hash_combine::<usize>(
-        rt::zeroed!(FeedbackSourceHash).call(CloneObjectParameters::feedback(p)),
-        &CloneObjectParameters::flags(p),
-    )
+pub unsafe fn hash_value_clone_object_parameters(p: Ptr<CloneObjectParameters>) -> usize {
+    hash_combine(rt::zeroed!(FeedbackSourceHash).call(p.feedback()), Ptr::to(&mut p.flags()))
 }
 
-rt::forward!(*const CloneObjectParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_clone_object_parameters);
+rt::forward!(Ptr<CloneObjectParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_clone_object_parameters);
 
-pub unsafe fn print_clone_object_parameters(os: *mut ostream, p: *const CloneObjectParameters) -> *mut ostream {
-    ostream::shl_i32(os, CloneObjectParameters::flags(p))
+pub unsafe fn print_clone_object_parameters(os: Ptr<ostream>, p: Ptr<CloneObjectParameters>) -> Ptr<ostream> {
+    os.shl_i32(p.flags())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const CloneObjectParameters>: op_shl(os: Self, p: *const CloneObjectParameters) -> Self = print_clone_object_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<CloneObjectParameters>>: op_shl(os: Self, p: Ptr<CloneObjectParameters>) -> Self = print_clone_object_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::JSCloneObject);
-pub unsafe fn clone_object_parameters_of(op: *const Operator) -> *const CloneObjectParameters {
+pub unsafe fn clone_object_parameters_of(op: Ptr<Operator>) -> Ptr<CloneObjectParameters> {
     op_parameter::<CloneObjectParameters, OpEqualTo<CloneObjectParameters>, OpHash<CloneObjectParameters>>(op)
 }
 
-pub unsafe fn print_get_iterator_parameters(os: *mut ostream, p: *const GetIteratorParameters) -> *mut ostream {
-    print_feedback_source(
-        print_str(print_feedback_source(os, GetIteratorParameters::load_feedback(p)), c", ".as_ptr()),
-        GetIteratorParameters::call_feedback(p),
-    )
+pub unsafe fn print_get_iterator_parameters(os: Ptr<ostream>, p: Ptr<GetIteratorParameters>) -> Ptr<ostream> {
+    print_feedback_source(print_str(print_feedback_source(os, p.load_feedback()), c", ".p()), p.call_feedback())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const GetIteratorParameters>: op_shl(os: Self, p: *const GetIteratorParameters) -> Self = print_get_iterator_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<GetIteratorParameters>>: op_shl(os: Self, p: Ptr<GetIteratorParameters>) -> Self = print_get_iterator_parameters);
 
-pub unsafe fn eq_get_iterator_parameters(lhs: *const GetIteratorParameters, rhs: *const GetIteratorParameters) -> bool {
-    feedback_source::eq(*GetIteratorParameters::load_feedback(lhs), *GetIteratorParameters::load_feedback(rhs))
-        && feedback_source::eq(*GetIteratorParameters::call_feedback(lhs), *GetIteratorParameters::call_feedback(rhs))
+pub unsafe fn eq_get_iterator_parameters(lhs: Ptr<GetIteratorParameters>, rhs: Ptr<GetIteratorParameters>) -> bool {
+    feedback_source::eq(*lhs.load_feedback(), *rhs.load_feedback())
+        && feedback_source::eq(*lhs.call_feedback(), *rhs.call_feedback())
 }
 
-pub unsafe fn ne_get_iterator_parameters(lhs: *const GetIteratorParameters, rhs: *const GetIteratorParameters) -> bool {
+rt::forward!(Ptr<GetIteratorParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_get_iterator_parameters);
+
+pub unsafe fn ne_get_iterator_parameters(lhs: Ptr<GetIteratorParameters>, rhs: Ptr<GetIteratorParameters>) -> bool {
     !eq_get_iterator_parameters(lhs, rhs)
 }
 
 // DCHECK(op->opcode() == IrOpcode::JSGetIterator);
-pub unsafe fn get_iterator_parameters_of(op: *const Operator) -> *const GetIteratorParameters {
+pub unsafe fn get_iterator_parameters_of(op: Ptr<Operator>) -> Ptr<GetIteratorParameters> {
     op_parameter::<GetIteratorParameters, OpEqualTo<GetIteratorParameters>, OpHash<GetIteratorParameters>>(op)
 }
 
-pub unsafe fn hash_value_get_iterator_parameters(p: *const GetIteratorParameters) -> usize {
+pub unsafe fn hash_value_get_iterator_parameters(p: Ptr<GetIteratorParameters>) -> usize {
     hash_combine_usize_2(
-        rt::zeroed!(FeedbackSourceHash).call(GetIteratorParameters::load_feedback(p)),
-        rt::zeroed!(FeedbackSourceHash).call(GetIteratorParameters::call_feedback(p)),
+        rt::zeroed!(FeedbackSourceHash).call(p.load_feedback()),
+        rt::zeroed!(FeedbackSourceHash).call(p.call_feedback()),
     )
 }
 
-rt::forward!(*const GetIteratorParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_get_iterator_parameters);
+rt::forward!(Ptr<GetIteratorParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_get_iterator_parameters);
 
-pub unsafe fn print_for_of_next_parameters(os: *mut ostream, p: *const ForOfNextParameters) -> *mut ostream {
-    print_feedback_source(os, ForOfNextParameters::call_feedback(p))
+pub unsafe fn print_for_of_next_parameters(os: Ptr<ostream>, p: Ptr<ForOfNextParameters>) -> Ptr<ostream> {
+    print_feedback_source(os, p.call_feedback())
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const ForOfNextParameters>: op_shl(os: Self, p: *const ForOfNextParameters) -> Self = print_for_of_next_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<ForOfNextParameters>>: op_shl(os: Self, p: Ptr<ForOfNextParameters>) -> Self = print_for_of_next_parameters);
 
-pub unsafe fn eq_for_of_next_parameters(lhs: *const ForOfNextParameters, rhs: *const ForOfNextParameters) -> bool {
-    feedback_source::eq(*ForOfNextParameters::call_feedback(lhs), *ForOfNextParameters::call_feedback(rhs))
+pub unsafe fn eq_for_of_next_parameters(lhs: Ptr<ForOfNextParameters>, rhs: Ptr<ForOfNextParameters>) -> bool {
+    feedback_source::eq(*lhs.call_feedback(), *rhs.call_feedback())
 }
 
-pub unsafe fn ne_for_of_next_parameters(lhs: *const ForOfNextParameters, rhs: *const ForOfNextParameters) -> bool {
+rt::forward!(Ptr<ForOfNextParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_for_of_next_parameters);
+
+pub unsafe fn ne_for_of_next_parameters(lhs: Ptr<ForOfNextParameters>, rhs: Ptr<ForOfNextParameters>) -> bool {
     !eq_for_of_next_parameters(lhs, rhs)
 }
 
 // DCHECK(op->opcode() == IrOpcode::JSForOfNext);
-pub unsafe fn for_of_next_parameters_of(op: *const Operator) -> *const ForOfNextParameters {
+pub unsafe fn for_of_next_parameters_of(op: Ptr<Operator>) -> Ptr<ForOfNextParameters> {
     op_parameter::<ForOfNextParameters, OpEqualTo<ForOfNextParameters>, OpHash<ForOfNextParameters>>(op)
 }
 
-pub unsafe fn hash_value_for_of_next_parameters(p: *const ForOfNextParameters) -> usize {
-    rt::zeroed!(FeedbackSourceHash).call(ForOfNextParameters::call_feedback(p))
+pub unsafe fn hash_value_for_of_next_parameters(p: Ptr<ForOfNextParameters>) -> usize {
+    rt::zeroed!(FeedbackSourceHash).call(p.call_feedback())
 }
 
-rt::forward!(*const ForOfNextParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_for_of_next_parameters);
+rt::forward!(Ptr<ForOfNextParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_for_of_next_parameters);
 
 pub unsafe fn hash_value_to_object_mode(mode: ToObjectMode) -> usize { mode as usize }
 
 rt::forward!(ToObjectMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value_to_object_mode);
 
-pub unsafe fn print_to_object_mode(os: *mut ostream, mode: ToObjectMode) -> *mut ostream {
+pub unsafe fn print_to_object_mode(os: Ptr<ostream>, mode: ToObjectMode) -> Ptr<ostream> {
     match mode {
-        ToObjectMode::Explicit => print_str(os, c"Explicit".as_ptr()),
-        ToObjectMode::ForInOrWith => print_str(os, c"ForInOrWith".as_ptr()),
+        ToObjectMode::Explicit => print_str(os, c"Explicit".p()),
+        ToObjectMode::ForInOrWith => print_str(os, c"ForInOrWith".p()),
     }
 }
 
-rt::forward!(*mut ostream as operator::OpShl<ToObjectMode>: op_shl(os: Self, mode: ToObjectMode) -> Self = print_to_object_mode);
+rt::forward!(Ptr<ostream> as operator::OpShl<ToObjectMode>: op_shl(os: Self, mode: ToObjectMode) -> Self = print_to_object_mode);
 
 // DCHECK_EQ(IrOpcode::JSToObject, op->opcode());
-pub unsafe fn to_object_mode_of(op: *const Operator) -> ToObjectMode {
+pub unsafe fn to_object_mode_of(op: Ptr<Operator>) -> ToObjectMode {
     *op_parameter::<ToObjectMode, OpEqualTo<ToObjectMode>, OpHash<ToObjectMode>>(op)
 }
 
-pub unsafe fn hash_value_for_in_mode(mode: *const ForInMode) -> usize { *mode as usize }
+pub unsafe fn hash_value_for_in_mode(mode: Ptr<ForInMode>) -> usize { *mode as usize }
 
-rt::forward!(*const ForInMode as HashValueWithCreateArrayParameters: hash_value(mode: Self) -> usize = hash_value_for_in_mode);
+rt::forward!(Ptr<ForInMode> as HashValueWithValue: hash_value(mode: Self) -> usize = hash_value_for_in_mode);
 
-pub unsafe fn print_for_in_mode(os: *mut ostream, mode: *const ForInMode) -> *mut ostream {
+pub unsafe fn print_for_in_mode(os: Ptr<ostream>, mode: Ptr<ForInMode>) -> Ptr<ostream> {
     match *mode {
-        ForInMode::UseEnumCacheKeysAndIndices => print_str(os, c"UseEnumCacheKeysAndIndices".as_ptr()),
-        ForInMode::UseEnumCacheKeys => print_str(os, c"UseEnumCacheKeys".as_ptr()),
-        ForInMode::Generic => print_str(os, c"Generic".as_ptr()),
+        ForInMode::UseEnumCacheKeysAndIndices => print_str(os, c"UseEnumCacheKeysAndIndices".p()),
+        ForInMode::UseEnumCacheKeys => print_str(os, c"UseEnumCacheKeys".p()),
+        ForInMode::Generic => print_str(os, c"Generic".p()),
     }
 }
 
-pub unsafe fn eq_for_in_parameters(lhs: *const ForInParameters, rhs: *const ForInParameters) -> bool {
-    feedback_source::eq(*ForInParameters::feedback(lhs), *ForInParameters::feedback(rhs))
-        && ForInParameters::mode(lhs) == ForInParameters::mode(rhs)
+pub unsafe fn eq_for_in_parameters(lhs: Ptr<ForInParameters>, rhs: Ptr<ForInParameters>) -> bool {
+    feedback_source::eq(*lhs.feedback(), *rhs.feedback()) && lhs.mode() == rhs.mode()
 }
 
-pub unsafe fn ne_for_in_parameters(lhs: *const ForInParameters, rhs: *const ForInParameters) -> bool {
+rt::forward!(Ptr<ForInParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_for_in_parameters);
+
+pub unsafe fn ne_for_in_parameters(lhs: Ptr<ForInParameters>, rhs: Ptr<ForInParameters>) -> bool {
     !eq_for_in_parameters(lhs, rhs)
 }
 
-pub unsafe fn hash_value_for_in_parameters(p: *const ForInParameters) -> usize {
-    hash_combine_with_2_args::<usize, ForInMode, *const ForInMode>(
-        rt::zeroed!(FeedbackSourceHash).call(ForInParameters::feedback(p)),
-        &ForInParameters::mode(p),
+pub unsafe fn hash_value_for_in_parameters(p: Ptr<ForInParameters>) -> usize {
+    hash_combine_with_2_args_2::<_, ForInMode, _, Ptr<ForInMode>>(
+        rt::zeroed!(FeedbackSourceHash).call(p.feedback()),
+        Ptr::to(&mut p.mode()),
     )
 }
 
-rt::forward!(*const ForInParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_for_in_parameters);
+rt::forward!(Ptr<ForInParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_for_in_parameters);
 
-pub unsafe fn print_for_in_parameters(os: *mut ostream, p: *const ForInParameters) -> *mut ostream {
-    print_for_in_mode(
-        print_str(print_feedback_source(os, ForInParameters::feedback(p)), c", ".as_ptr()),
-        &ForInParameters::mode(p),
-    )
+pub unsafe fn print_for_in_parameters(os: Ptr<ostream>, p: Ptr<ForInParameters>) -> Ptr<ostream> {
+    print_for_in_mode(print_str(print_feedback_source(os, p.feedback()), c", ".p()), Ptr::to(&mut p.mode()))
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const ForInParameters>: op_shl(os: Self, p: *const ForInParameters) -> Self = print_for_in_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<ForInParameters>>: op_shl(os: Self, p: Ptr<ForInParameters>) -> Self = print_for_in_parameters);
 
 // DCHECK(op->opcode() == IrOpcode::JSForInNext || op->opcode() == IrOpcode::JSForInPrepare);
-pub unsafe fn for_in_parameters_of(op: *const Operator) -> *const ForInParameters {
+pub unsafe fn for_in_parameters_of(op: Ptr<Operator>) -> Ptr<ForInParameters> {
     op_parameter::<ForInParameters, OpEqualTo<ForInParameters>, OpHash<ForInParameters>>(op)
 }
 
 impl JSWasmCallParameters {
     pub unsafe fn construct(
-        this: *mut Self,
-        native_module: *mut NativeModule,
+        &self,
+        native_module: Ptr<NativeModule>,
         function_index: i32,
         shared_fct_info: SharedFunctionInfoRef,
-        feedback: *const FeedbackSource,
-        internal_function: Handle<WasmInternalFunction>,
+        feedback: Ptr<FeedbackSource>,
+        internal_function: Handle_2<WasmInternalFunction>,
     ) {
-        (*this).native_module = native_module;
-        (*this).function_index = function_index;
-        (*this).shared_fct_info = shared_fct_info;
-        (*this).feedback = *feedback;
-        (*this).internal_function = internal_function;
-        rt::dcheck!(!(*this).internal_function.base.is_null());
+        self.m().native_module = native_module;
+        self.m().function_index = function_index;
+        self.m().shared_fct_info = shared_fct_info;
+        self.m().feedback = *feedback;
+        self.m().internal_function = internal_function;
+        rt::dcheck!(!self.internal_function.base.is_null());
     }
 }
 
 // DCHECK_EQ(IrOpcode::JSWasmCall, op->opcode());
-pub unsafe fn js_wasm_call_parameters_of(op: *const Operator) -> *const JSWasmCallParameters {
+pub unsafe fn js_wasm_call_parameters_of(op: Ptr<Operator>) -> Ptr<JSWasmCallParameters> {
     op_parameter::<JSWasmCallParameters, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>>(op)
 }
 
-pub unsafe fn print_js_wasm_call_parameters(os: *mut ostream, p: *const JSWasmCallParameters) -> *mut ostream {
+pub unsafe fn print_js_wasm_call_parameters(os: Ptr<ostream>, p: Ptr<JSWasmCallParameters>) -> Ptr<ostream> {
     print_feedback_source(
         print_str(
             print_brief(
                 print_str(
-                    ostream::shl_i32(
-                        print_str(
-                            ostream::shl_void(os, JSWasmCallParameters::native_module(p) as *const rt::c_void),
-                            c", ".as_ptr(),
-                        ),
-                        JSWasmCallParameters::function_index(p),
-                    ),
-                    c", ".as_ptr(),
+                    print_str(os.shl_void(p.native_module().cast()), c", ".p()).shl_i32(p.function_index()),
+                    c", ".p(),
                 ),
-                &Brief::new(SharedFunctionInfoRef::object(&JSWasmCallParameters::shared_fct_info(p)).deref().base.base),
+                Ptr::to(&mut Brief::new(p.shared_fct_info().object().deref().base.base)),
             ),
-            c", ".as_ptr(),
+            c", ".p(),
         ),
-        JSWasmCallParameters::feedback(p),
+        p.feedback(),
     )
 }
 
-rt::forward!(*mut ostream as operator::OpShl<*const JSWasmCallParameters>: op_shl(os: Self, p: *const JSWasmCallParameters) -> Self = print_js_wasm_call_parameters);
+rt::forward!(Ptr<ostream> as operator::OpShl<Ptr<JSWasmCallParameters>>: op_shl(os: Self, p: Ptr<JSWasmCallParameters>) -> Self = print_js_wasm_call_parameters);
 
-pub unsafe fn hash_value_js_wasm_call_parameters(p: *const JSWasmCallParameters) -> usize {
+pub unsafe fn hash_value_js_wasm_call_parameters(p: Ptr<JSWasmCallParameters>) -> usize {
     hash_combine_with_5_args(
-        JSWasmCallParameters::native_module(p),
-        &JSWasmCallParameters::function_index(p),
-        &SharedFunctionInfoRef::object(&JSWasmCallParameters::shared_fct_info(p)).base.location(),
-        &rt::zeroed!(FeedbackSourceHash).call(JSWasmCallParameters::feedback(p)),
-        &JSWasmCallParameters::internal_function(p).base.location(),
+        p.native_module(),
+        Ptr::to(&mut p.function_index()),
+        Ptr::to(&mut p.shared_fct_info().object().base.location()),
+        Ptr::to(&mut rt::zeroed!(FeedbackSourceHash).call(p.feedback())),
+        Ptr::to(&mut p.internal_function().base.location()),
     )
 }
 
-rt::forward!(*const JSWasmCallParameters as HashValueWithCreateArrayParameters: hash_value(p: Self) -> usize = hash_value_js_wasm_call_parameters);
+rt::forward!(Ptr<JSWasmCallParameters> as HashValueWithValue: hash_value(p: Self) -> usize = hash_value_js_wasm_call_parameters);
 
-pub unsafe fn eq_js_wasm_call_parameters(lhs: *const JSWasmCallParameters, rhs: *const JSWasmCallParameters) -> bool {
-    JSWasmCallParameters::native_module(lhs) == JSWasmCallParameters::native_module(rhs)
-        && JSWasmCallParameters::function_index(lhs) == JSWasmCallParameters::function_index(rhs)
-        && SharedFunctionInfoRef::object(&JSWasmCallParameters::shared_fct_info(lhs)).base.location()
-            == SharedFunctionInfoRef::object(&JSWasmCallParameters::shared_fct_info(rhs)).base.location()
-        && feedback_source::eq(*JSWasmCallParameters::feedback(lhs), *JSWasmCallParameters::feedback(rhs))
-        && JSWasmCallParameters::internal_function(lhs).base.location()
-            == JSWasmCallParameters::internal_function(rhs).base.location()
+pub unsafe fn eq_js_wasm_call_parameters(lhs: Ptr<JSWasmCallParameters>, rhs: Ptr<JSWasmCallParameters>) -> bool {
+    lhs.native_module() == rhs.native_module()
+        && lhs.function_index() == rhs.function_index()
+        && lhs.shared_fct_info().object().base.location() == rhs.shared_fct_info().object().base.location()
+        && feedback_source::eq(*lhs.feedback(), *rhs.feedback())
+        && lhs.internal_function().base.location() == rhs.internal_function().base.location()
 }
+
+rt::forward!(Ptr<JSWasmCallParameters> as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_js_wasm_call_parameters);
 
 impl JSWasmCallParameters {
-    pub unsafe fn arity_without_implicit_args(this: *const Self) -> i32 {
-        let module = NativeModule::module((*this).native_module);
-        let sig = (*vector::index(&raw const (*module).functions, (*this).function_index as usize)).sig;
-        FunctionSig::parameter_count_value_type(sig) as i32
+    pub unsafe fn arity_without_implicit_args(&self) -> i32 {
+        let module = self.native_module.module();
+        let sig = module.functions.index(self.function_index as usize).sig;
+        sig.parameter_count() as i32
     }
 
-    pub unsafe fn input_count(this: *const Self) -> i32 {
-        Self::arity_without_implicit_args(this).wrapping_add(JSCallOrConstructNode::EXTRA_INPUT_COUNT)
+    pub unsafe fn input_count(&self) -> i32 {
+        self.arity_without_implicit_args().wrapping_add(JSCallOrConstructNode::EXTRA_INPUT_COUNT)
     }
 }
 
@@ -3211,56 +3116,50 @@ pub struct JSOperatorGlobalCache {
 
 impl JSOperatorGlobalCache {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ToLengthOperator::construct(&raw mut (*this).to_length_operator);
-        ToNameOperator::construct(&raw mut (*this).to_name_operator);
-        ToNumberOperator::construct(&raw mut (*this).to_number_operator);
-        ToNumberConvertBigIntOperator::construct(&raw mut (*this).to_number_convert_bigint_operator);
-        ToBigIntOperator::construct(&raw mut (*this).to_bigint_operator);
-        ToBigIntConvertNumberOperator::construct(&raw mut (*this).to_bigint_convert_number_operator);
-        ToNumericOperator::construct(&raw mut (*this).to_numeric_operator);
-        ToStringOperator::construct(&raw mut (*this).to_string_operator);
-        CreateOperator::construct(&raw mut (*this).create_operator);
-        CreateIterResultObjectOperator::construct(&raw mut (*this).create_iter_result_object_operator);
-        CreateStringIteratorOperator::construct(&raw mut (*this).create_string_iterator_operator);
-        CreateKeyValueArrayOperator::construct(&raw mut (*this).create_key_value_array_operator);
-        CreatePromiseOperator::construct(&raw mut (*this).create_promise_operator);
-        CreateTypedArrayOperator::construct(&raw mut (*this).create_typed_array_operator);
-        CreateObjectOperator::construct(&raw mut (*this).create_object_operator);
-        CreateStringWrapperOperator::construct(&raw mut (*this).create_string_wrapper_operator);
-        ObjectIsArrayOperator::construct(&raw mut (*this).object_is_array_operator);
-        HasInPrototypeChainOperator::construct(&raw mut (*this).has_in_prototype_chain_operator);
-        OrdinaryHasInstanceOperator::construct(&raw mut (*this).ordinary_has_instance_operator);
-        ForInEnumerateOperator::construct(&raw mut (*this).for_in_enumerate_operator);
-        AsyncFunctionAwaitOperator::construct(&raw mut (*this).async_function_await_operator);
-        AsyncFunctionEnterOperator::construct(&raw mut (*this).async_function_enter_operator);
-        AsyncFunctionRejectOperator::construct(&raw mut (*this).async_function_reject_operator);
-        AsyncFunctionResolveOperator::construct(&raw mut (*this).async_function_resolve_operator);
-        LoadMessageOperator::construct(&raw mut (*this).load_message_operator);
-        StoreMessageOperator::construct(&raw mut (*this).store_message_operator);
-        GeneratorRestoreContinuationOperator::construct(&raw mut (*this).generator_restore_continuation_operator);
-        GeneratorRestoreContextNoCellOperator::construct(&raw mut (*this).generator_restore_context_no_cell_operator);
-        GeneratorRestoreInputOrDebugPosOperator::construct(
-            &raw mut (*this).generator_restore_input_or_debug_pos_operator,
-        );
-        DebuggerOperator::construct(&raw mut (*this).debugger_operator);
-        FulfillPromiseOperator::construct(&raw mut (*this).fulfill_promise_operator);
-        PerformPromiseThenOperator::construct(&raw mut (*this).perform_promise_then_operator);
-        PromiseResolveOperator::construct(&raw mut (*this).promise_resolve_operator);
-        RejectPromiseOperator::construct(&raw mut (*this).reject_promise_operator);
-        ResolvePromiseOperator::construct(&raw mut (*this).resolve_promise_operator);
-        GetSuperConstructorOperator::construct(&raw mut (*this).get_super_constructor_operator);
-        FindNonDefaultConstructorOrConstructOperator::construct(
-            &raw mut (*this).find_non_default_constructor_or_construct_operator,
-        );
-        ParseIntOperator::construct(&raw mut (*this).parse_int_operator);
-        RegExpTestOperator::construct(&raw mut (*this).regexp_test_operator);
-        ToObjectOperator::construct(&raw mut (*this).to_object_explicit_operator, ToObjectMode::Explicit);
-        ToObjectOperator::construct(&raw mut (*this).to_object_for_in_or_with_operator, ToObjectMode::ForInOrWith);
+    pub unsafe fn construct(&self) {
+        self.to_length_operator.construct();
+        self.to_name_operator.construct();
+        self.to_number_operator.construct();
+        self.to_number_convert_bigint_operator.construct();
+        self.to_bigint_operator.construct();
+        self.to_bigint_convert_number_operator.construct();
+        self.to_numeric_operator.construct();
+        self.to_string_operator.construct();
+        self.create_operator.construct();
+        self.create_iter_result_object_operator.construct();
+        self.create_string_iterator_operator.construct();
+        self.create_key_value_array_operator.construct();
+        self.create_promise_operator.construct();
+        self.create_typed_array_operator.construct();
+        self.create_object_operator.construct();
+        self.create_string_wrapper_operator.construct();
+        self.object_is_array_operator.construct();
+        self.has_in_prototype_chain_operator.construct();
+        self.ordinary_has_instance_operator.construct();
+        self.for_in_enumerate_operator.construct();
+        self.async_function_await_operator.construct();
+        self.async_function_enter_operator.construct();
+        self.async_function_reject_operator.construct();
+        self.async_function_resolve_operator.construct();
+        self.load_message_operator.construct();
+        self.store_message_operator.construct();
+        self.generator_restore_continuation_operator.construct();
+        self.generator_restore_context_no_cell_operator.construct();
+        self.generator_restore_input_or_debug_pos_operator.construct();
+        self.debugger_operator.construct();
+        self.fulfill_promise_operator.construct();
+        self.perform_promise_then_operator.construct();
+        self.promise_resolve_operator.construct();
+        self.reject_promise_operator.construct();
+        self.resolve_promise_operator.construct();
+        self.get_super_constructor_operator.construct();
+        self.find_non_default_constructor_or_construct_operator.construct();
+        self.parse_int_operator.construct();
+        self.regexp_test_operator.construct();
+        self.to_object_explicit_operator.construct(ToObjectMode::Explicit);
+        self.to_object_for_in_or_with_operator.construct(ToObjectMode::ForInOrWith);
     }
 }
-
-rt::forward!(JSOperatorGlobalCache as Construct_2: construct(this: *mut Self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3268,11 +3167,15 @@ pub struct AsyncFunctionAwaitOperator {
     pub base: Operator,
 }
 
+rt::derives!(AsyncFunctionAwaitOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFunctionEnterOperator {
     pub base: Operator,
 }
+
+rt::derives!(AsyncFunctionEnterOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3280,11 +3183,15 @@ pub struct AsyncFunctionRejectOperator {
     pub base: Operator,
 }
 
+rt::derives!(AsyncFunctionRejectOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AsyncFunctionResolveOperator {
     pub base: Operator,
 }
+
+rt::derives!(AsyncFunctionResolveOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3292,11 +3199,15 @@ pub struct CreateIterResultObjectOperator {
     pub base: Operator,
 }
 
+rt::derives!(CreateIterResultObjectOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateKeyValueArrayOperator {
     pub base: Operator,
 }
+
+rt::derives!(CreateKeyValueArrayOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3304,11 +3215,15 @@ pub struct CreateObjectOperator {
     pub base: Operator,
 }
 
+rt::derives!(CreateObjectOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateOperator {
     pub base: Operator,
 }
+
+rt::derives!(CreateOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3316,11 +3231,15 @@ pub struct CreatePromiseOperator {
     pub base: Operator,
 }
 
+rt::derives!(CreatePromiseOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateStringIteratorOperator {
     pub base: Operator,
 }
+
+rt::derives!(CreateStringIteratorOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3328,11 +3247,15 @@ pub struct CreateStringWrapperOperator {
     pub base: Operator,
 }
 
+rt::derives!(CreateStringWrapperOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CreateTypedArrayOperator {
     pub base: Operator,
 }
+
+rt::derives!(CreateTypedArrayOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3340,11 +3263,15 @@ pub struct DebuggerOperator {
     pub base: Operator,
 }
 
+rt::derives!(DebuggerOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FindNonDefaultConstructorOrConstructOperator {
     pub base: Operator,
 }
+
+rt::derives!(FindNonDefaultConstructorOrConstructOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3352,11 +3279,15 @@ pub struct ForInEnumerateOperator {
     pub base: Operator,
 }
 
+rt::derives!(ForInEnumerateOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FulfillPromiseOperator {
     pub base: Operator,
 }
+
+rt::derives!(FulfillPromiseOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3364,11 +3295,15 @@ pub struct GeneratorRestoreContextNoCellOperator {
     pub base: Operator,
 }
 
+rt::derives!(GeneratorRestoreContextNoCellOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GeneratorRestoreContinuationOperator {
     pub base: Operator,
 }
+
+rt::derives!(GeneratorRestoreContinuationOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3376,11 +3311,15 @@ pub struct GeneratorRestoreInputOrDebugPosOperator {
     pub base: Operator,
 }
 
+rt::derives!(GeneratorRestoreInputOrDebugPosOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetSuperConstructorOperator {
     pub base: Operator,
 }
+
+rt::derives!(GetSuperConstructorOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3388,11 +3327,15 @@ pub struct HasInPrototypeChainOperator {
     pub base: Operator,
 }
 
+rt::derives!(HasInPrototypeChainOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoadMessageOperator {
     pub base: Operator,
 }
+
+rt::derives!(LoadMessageOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3400,11 +3343,15 @@ pub struct ObjectIsArrayOperator {
     pub base: Operator,
 }
 
+rt::derives!(ObjectIsArrayOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OrdinaryHasInstanceOperator {
     pub base: Operator,
 }
+
+rt::derives!(OrdinaryHasInstanceOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3412,11 +3359,15 @@ pub struct ParseIntOperator {
     pub base: Operator,
 }
 
+rt::derives!(ParseIntOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PerformPromiseThenOperator {
     pub base: Operator,
 }
+
+rt::derives!(PerformPromiseThenOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3424,11 +3375,15 @@ pub struct PromiseResolveOperator {
     pub base: Operator,
 }
 
+rt::derives!(PromiseResolveOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTestOperator {
     pub base: Operator,
 }
+
+rt::derives!(RegExpTestOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3436,11 +3391,15 @@ pub struct RejectPromiseOperator {
     pub base: Operator,
 }
 
+rt::derives!(RejectPromiseOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ResolvePromiseOperator {
     pub base: Operator,
 }
+
+rt::derives!(ResolvePromiseOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3448,11 +3407,15 @@ pub struct StoreMessageOperator {
     pub base: Operator,
 }
 
+rt::derives!(StoreMessageOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToBigIntConvertNumberOperator {
     pub base: Operator,
 }
+
+rt::derives!(ToBigIntConvertNumberOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3460,11 +3423,15 @@ pub struct ToBigIntOperator {
     pub base: Operator,
 }
 
+rt::derives!(ToBigIntOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToLengthOperator {
     pub base: Operator,
 }
+
+rt::derives!(ToLengthOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3472,11 +3439,15 @@ pub struct ToNameOperator {
     pub base: Operator,
 }
 
+rt::derives!(ToNameOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToNumberConvertBigIntOperator {
     pub base: Operator,
 }
+
+rt::derives!(ToNumberConvertBigIntOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3484,11 +3455,15 @@ pub struct ToNumberOperator {
     pub base: Operator,
 }
 
+rt::derives!(ToNumberOperator, base: Operator);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToNumericOperator {
     pub base: Operator,
 }
+
+rt::derives!(ToNumericOperator, base: Operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3496,14 +3471,16 @@ pub struct ToStringOperator {
     pub base: Operator,
 }
 
+rt::derives!(ToStringOperator, base: Operator);
+
 impl AsyncFunctionAwaitOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSAsyncFunctionAwait as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoDeopt),
-            c"JSAsyncFunctionAwait".as_ptr(),
+            c"JSAsyncFunctionAwait".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoDeopt,
@@ -3519,18 +3496,18 @@ impl AsyncFunctionAwaitOperator {
                 OperatorProperty::NoDeopt,
             )),
         );
-        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE));
     }
 }
 
 impl AsyncFunctionEnterOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSAsyncFunctionEnter as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSAsyncFunctionEnter".as_ptr(),
+            c"JSAsyncFunctionEnter".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3546,18 +3523,18 @@ impl AsyncFunctionEnterOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_ENTER_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(ASYNC_FUNCTION_ENTER_OPERATOR_VTABLE));
     }
 }
 
 impl AsyncFunctionRejectOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSAsyncFunctionReject as u16,
             bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
-            c"JSAsyncFunctionReject".as_ptr(),
+            c"JSAsyncFunctionReject".p(),
             2,
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
@@ -3565,18 +3542,18 @@ impl AsyncFunctionRejectOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_REJECT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(ASYNC_FUNCTION_REJECT_OPERATOR_VTABLE));
     }
 }
 
 impl AsyncFunctionResolveOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSAsyncFunctionResolve as u16,
             bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
-            c"JSAsyncFunctionResolve".as_ptr(),
+            c"JSAsyncFunctionResolve".p(),
             2,
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
@@ -3584,18 +3561,18 @@ impl AsyncFunctionResolveOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(ASYNC_FUNCTION_RESOLVE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(ASYNC_FUNCTION_RESOLVE_OPERATOR_VTABLE));
     }
 }
 
 impl CreateIterResultObjectOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreateIterResultObject as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"JSCreateIterResultObject".as_ptr(),
+            c"JSCreateIterResultObject".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::Eliminatable,
@@ -3611,18 +3588,18 @@ impl CreateIterResultObjectOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_ITER_RESULT_OBJECT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_ITER_RESULT_OBJECT_OPERATOR_VTABLE));
     }
 }
 
 impl CreateKeyValueArrayOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreateKeyValueArray as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"JSCreateKeyValueArray".as_ptr(),
+            c"JSCreateKeyValueArray".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::Eliminatable,
@@ -3638,18 +3615,18 @@ impl CreateKeyValueArrayOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_KEY_VALUE_ARRAY_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_KEY_VALUE_ARRAY_OPERATOR_VTABLE));
     }
 }
 
 impl CreateObjectOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreateObject as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSCreateObject".as_ptr(),
+            c"JSCreateObject".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3665,18 +3642,18 @@ impl CreateObjectOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_OBJECT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_OBJECT_OPERATOR_VTABLE));
     }
 }
 
 impl CreateOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreate as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSCreate".as_ptr(),
+            c"JSCreate".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3692,18 +3669,18 @@ impl CreateOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_OPERATOR_VTABLE));
     }
 }
 
 impl CreatePromiseOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreatePromise as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"JSCreatePromise".as_ptr(),
+            c"JSCreatePromise".p(),
             0,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::Eliminatable,
@@ -3719,18 +3696,18 @@ impl CreatePromiseOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_PROMISE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_PROMISE_OPERATOR_VTABLE));
     }
 }
 
 impl CreateStringIteratorOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreateStringIterator as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"JSCreateStringIterator".as_ptr(),
+            c"JSCreateStringIterator".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::Eliminatable,
@@ -3746,18 +3723,18 @@ impl CreateStringIteratorOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_STRING_ITERATOR_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_STRING_ITERATOR_OPERATOR_VTABLE));
     }
 }
 
 impl CreateStringWrapperOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreateStringWrapper as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"JSCreateStringWrapper".as_ptr(),
+            c"JSCreateStringWrapper".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::Eliminatable,
@@ -3773,18 +3750,18 @@ impl CreateStringWrapperOperator {
                 OperatorProperty::Eliminatable,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_STRING_WRAPPER_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_STRING_WRAPPER_OPERATOR_VTABLE));
     }
 }
 
 impl CreateTypedArrayOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSCreateTypedArray as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSCreateTypedArray".as_ptr(),
+            c"JSCreateTypedArray".p(),
             5,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3800,18 +3777,18 @@ impl CreateTypedArrayOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(CREATE_TYPED_ARRAY_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(CREATE_TYPED_ARRAY_OPERATOR_VTABLE));
     }
 }
 
 impl DebuggerOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSDebugger as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSDebugger".as_ptr(),
+            c"JSDebugger".p(),
             0,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3827,18 +3804,18 @@ impl DebuggerOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(DEBUGGER_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(DEBUGGER_OPERATOR_VTABLE));
     }
 }
 
 impl FindNonDefaultConstructorOrConstructOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSFindNonDefaultConstructorOrConstruct".as_ptr(),
+            c"JSFindNonDefaultConstructorOrConstruct".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3854,18 +3831,18 @@ impl FindNonDefaultConstructorOrConstructOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_OPERATOR_VTABLE));
     }
 }
 
 impl ForInEnumerateOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSForInEnumerate as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSForInEnumerate".as_ptr(),
+            c"JSForInEnumerate".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -3881,18 +3858,18 @@ impl ForInEnumerateOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(FOR_IN_ENUMERATE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(FOR_IN_ENUMERATE_OPERATOR_VTABLE));
     }
 }
 
 impl FulfillPromiseOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSFulfillPromise as u16,
             bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
-            c"JSFulfillPromise".as_ptr(),
+            c"JSFulfillPromise".p(),
             2,
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
@@ -3900,18 +3877,18 @@ impl FulfillPromiseOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(FULFILL_PROMISE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(FULFILL_PROMISE_OPERATOR_VTABLE));
     }
 }
 
 impl GeneratorRestoreContextNoCellOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSGeneratorRestoreContextNoCell as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
-            c"JSGeneratorRestoreContextNoCell".as_ptr(),
+            c"JSGeneratorRestoreContextNoCell".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoThrow,
@@ -3927,18 +3904,18 @@ impl GeneratorRestoreContextNoCellOperator {
                 OperatorProperty::NoThrow,
             )),
         );
-        (*this).base.vptr = rt::table!(GENERATOR_RESTORE_CONTEXT_NO_CELL_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(GENERATOR_RESTORE_CONTEXT_NO_CELL_OPERATOR_VTABLE));
     }
 }
 
 impl GeneratorRestoreContinuationOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSGeneratorRestoreContinuation as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
-            c"JSGeneratorRestoreContinuation".as_ptr(),
+            c"JSGeneratorRestoreContinuation".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoThrow,
@@ -3954,18 +3931,18 @@ impl GeneratorRestoreContinuationOperator {
                 OperatorProperty::NoThrow,
             )),
         );
-        (*this).base.vptr = rt::table!(GENERATOR_RESTORE_CONTINUATION_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(GENERATOR_RESTORE_CONTINUATION_OPERATOR_VTABLE));
     }
 }
 
 impl GeneratorRestoreInputOrDebugPosOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoThrow),
-            c"JSGeneratorRestoreInputOrDebugPos".as_ptr(),
+            c"JSGeneratorRestoreInputOrDebugPos".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoThrow,
@@ -3981,18 +3958,18 @@ impl GeneratorRestoreInputOrDebugPosOperator {
                 OperatorProperty::NoThrow,
             )),
         );
-        (*this).base.vptr = rt::table!(GENERATOR_RESTORE_INPUT_OR_DEBUG_POS_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(GENERATOR_RESTORE_INPUT_OR_DEBUG_POS_OPERATOR_VTABLE));
     }
 }
 
 impl GetSuperConstructorOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSGetSuperConstructor as u16,
             bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow),
-            c"JSGetSuperConstructor".as_ptr(),
+            c"JSGetSuperConstructor".p(),
             1,
             Operator::zero_if_pure(bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow)),
@@ -4000,18 +3977,18 @@ impl GetSuperConstructorOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoWrite, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(GET_SUPER_CONSTRUCTOR_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(GET_SUPER_CONSTRUCTOR_OPERATOR_VTABLE));
     }
 }
 
 impl HasInPrototypeChainOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSHasInPrototypeChain as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSHasInPrototypeChain".as_ptr(),
+            c"JSHasInPrototypeChain".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4027,18 +4004,18 @@ impl HasInPrototypeChainOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(HAS_IN_PROTOTYPE_CHAIN_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(HAS_IN_PROTOTYPE_CHAIN_OPERATOR_VTABLE));
     }
 }
 
 impl LoadMessageOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSLoadMessage as u16,
             bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite),
-            c"JSLoadMessage".as_ptr(),
+            c"JSLoadMessage".p(),
             0,
             Operator::zero_if_pure(bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite)),
@@ -4046,18 +4023,18 @@ impl LoadMessageOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoThrow, OperatorProperty::NoWrite)),
         );
-        (*this).base.vptr = rt::table!(LOAD_MESSAGE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(LOAD_MESSAGE_OPERATOR_VTABLE));
     }
 }
 
 impl ObjectIsArrayOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSObjectIsArray as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSObjectIsArray".as_ptr(),
+            c"JSObjectIsArray".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4073,18 +4050,18 @@ impl ObjectIsArrayOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(OBJECT_IS_ARRAY_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(OBJECT_IS_ARRAY_OPERATOR_VTABLE));
     }
 }
 
 impl OrdinaryHasInstanceOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSOrdinaryHasInstance as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSOrdinaryHasInstance".as_ptr(),
+            c"JSOrdinaryHasInstance".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4100,18 +4077,18 @@ impl OrdinaryHasInstanceOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(ORDINARY_HAS_INSTANCE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(ORDINARY_HAS_INSTANCE_OPERATOR_VTABLE));
     }
 }
 
 impl ParseIntOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSParseInt as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSParseInt".as_ptr(),
+            c"JSParseInt".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4127,18 +4104,18 @@ impl ParseIntOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(PARSE_INT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(PARSE_INT_OPERATOR_VTABLE));
     }
 }
 
 impl PerformPromiseThenOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSPerformPromiseThen as u16,
             bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
-            c"JSPerformPromiseThen".as_ptr(),
+            c"JSPerformPromiseThen".p(),
             4,
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
@@ -4146,18 +4123,18 @@ impl PerformPromiseThenOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(PERFORM_PROMISE_THEN_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(PERFORM_PROMISE_THEN_OPERATOR_VTABLE));
     }
 }
 
 impl PromiseResolveOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSPromiseResolve as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSPromiseResolve".as_ptr(),
+            c"JSPromiseResolve".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4173,18 +4150,18 @@ impl PromiseResolveOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(PROMISE_RESOLVE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(PROMISE_RESOLVE_OPERATOR_VTABLE));
     }
 }
 
 impl RegExpTestOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSRegExpTest as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSRegExpTest".as_ptr(),
+            c"JSRegExpTest".p(),
             2,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4200,18 +4177,18 @@ impl RegExpTestOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(REGEXP_TEST_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(REGEXP_TEST_OPERATOR_VTABLE));
     }
 }
 
 impl RejectPromiseOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSRejectPromise as u16,
             bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
-            c"JSRejectPromise".as_ptr(),
+            c"JSRejectPromise".p(),
             3,
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
@@ -4219,18 +4196,18 @@ impl RejectPromiseOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(REJECT_PROMISE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(REJECT_PROMISE_OPERATOR_VTABLE));
     }
 }
 
 impl ResolvePromiseOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSResolvePromise as u16,
             bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow),
-            c"JSResolvePromise".as_ptr(),
+            c"JSResolvePromise".p(),
             2,
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
@@ -4238,18 +4215,18 @@ impl ResolvePromiseOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoDeopt, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(RESOLVE_PROMISE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(RESOLVE_PROMISE_OPERATOR_VTABLE));
     }
 }
 
 impl StoreMessageOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSStoreMessage as u16,
             bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow),
-            c"JSStoreMessage".as_ptr(),
+            c"JSStoreMessage".p(),
             1,
             Operator::zero_if_pure(bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow)),
             Operator::zero_if_eliminatable(bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow)),
@@ -4257,18 +4234,18 @@ impl StoreMessageOperator {
             Operator::zero_if_pure(bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow)),
             Operator::zero_if_no_throw(bitor(OperatorProperty::NoRead, OperatorProperty::NoThrow)),
         );
-        (*this).base.vptr = rt::table!(STORE_MESSAGE_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(STORE_MESSAGE_OPERATOR_VTABLE));
     }
 }
 
 impl ToBigIntConvertNumberOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToBigIntConvertNumber as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToBigIntConvertNumber".as_ptr(),
+            c"JSToBigIntConvertNumber".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4284,18 +4261,18 @@ impl ToBigIntConvertNumberOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_BIGINT_CONVERT_NUMBER_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_BIGINT_CONVERT_NUMBER_OPERATOR_VTABLE));
     }
 }
 
 impl ToBigIntOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToBigInt as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToBigInt".as_ptr(),
+            c"JSToBigInt".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4311,18 +4288,18 @@ impl ToBigIntOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_BIGINT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_BIGINT_OPERATOR_VTABLE));
     }
 }
 
 impl ToLengthOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToLength as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToLength".as_ptr(),
+            c"JSToLength".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4338,18 +4315,18 @@ impl ToLengthOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_LENGTH_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_LENGTH_OPERATOR_VTABLE));
     }
 }
 
 impl ToNameOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToName as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToName".as_ptr(),
+            c"JSToName".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4365,18 +4342,18 @@ impl ToNameOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_NAME_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_NAME_OPERATOR_VTABLE));
     }
 }
 
 impl ToNumberConvertBigIntOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToNumberConvertBigInt as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToNumberConvertBigInt".as_ptr(),
+            c"JSToNumberConvertBigInt".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4392,18 +4369,18 @@ impl ToNumberConvertBigIntOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_NUMBER_CONVERT_BIGINT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_NUMBER_CONVERT_BIGINT_OPERATOR_VTABLE));
     }
 }
 
 impl ToNumberOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToNumber as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToNumber".as_ptr(),
+            c"JSToNumber".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4419,18 +4396,18 @@ impl ToNumberOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_NUMBER_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_NUMBER_OPERATOR_VTABLE));
     }
 }
 
 impl ToNumericOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToNumeric as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToNumeric".as_ptr(),
+            c"JSToNumeric".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4446,18 +4423,18 @@ impl ToNumericOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_NUMERIC_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_NUMERIC_OPERATOR_VTABLE));
     }
 }
 
 impl ToStringOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         Operator::construct(
-            this as *mut Operator,
+            self,
             IrOpcodeValue::JSToString as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSToString".as_ptr(),
+            c"JSToString".p(),
             1,
             Operator::zero_if_pure(<Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 OperatorProperty::NoProperties,
@@ -4473,7 +4450,7 @@ impl ToStringOperator {
                 OperatorProperty::NoProperties,
             )),
         );
-        (*this).base.vptr = rt::table!(TO_STRING_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_STRING_OPERATOR_VTABLE));
     }
 }
 
@@ -4873,14 +4850,16 @@ pub struct ToObjectOperator {
     pub base: Operator1<ToObjectMode>,
 }
 
+rt::derives!(ToObjectOperator, base: Operator1<ToObjectMode>);
+
 impl ToObjectOperator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mode: ToObjectMode) {
+    pub unsafe fn construct(&self, mode: ToObjectMode) {
         <Operator1<ToObjectMode>>::construct_to_object_mode(
-            this as *mut Operator1<ToObjectMode>,
+            self,
             IrOpcodeValue::JSToObject as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Foldable),
-            c"JSToObject".as_ptr(),
+            c"JSToObject".p(),
             1,
             1,
             1,
@@ -4889,7 +4868,7 @@ impl ToObjectOperator {
             2,
             mode,
         );
-        (*this).base.base.vptr = rt::table!(TO_OBJECT_OPERATOR_VTABLE);
+        self.m().vptr = Ptr::new(rt::table!(TO_OBJECT_OPERATOR_VTABLE));
     }
 }
 
@@ -4906,197 +4885,197 @@ pub struct ToObjectOperatorVtable {
 
 impl AsyncFunctionAwaitOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl AsyncFunctionEnterOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl AsyncFunctionRejectOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl AsyncFunctionResolveOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateIterResultObjectOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateKeyValueArrayOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateObjectOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreatePromiseOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateStringIteratorOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateStringWrapperOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl CreateTypedArrayOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl DebuggerOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl FindNonDefaultConstructorOrConstructOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ForInEnumerateOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl FulfillPromiseOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl GeneratorRestoreContextNoCellOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl GeneratorRestoreContinuationOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl GeneratorRestoreInputOrDebugPosOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl GetSuperConstructorOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl HasInPrototypeChainOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl LoadMessageOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ObjectIsArrayOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl OrdinaryHasInstanceOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ParseIntOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl PerformPromiseThenOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl PromiseResolveOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl RegExpTestOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl RejectPromiseOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ResolvePromiseOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl StoreMessageOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToBigIntConvertNumberOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToBigIntOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToLengthOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToNameOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToNumberConvertBigIntOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToNumberOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToNumericOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 impl ToStringOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 }
 
 pub static ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFunctionAwaitOperatorVtable>,)> =
@@ -5104,15 +5083,15 @@ pub static ASYNC_FUNCTION_AWAIT_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFunc
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AsyncFunctionAwaitOperatorVtable {
-            destroy: AsyncFunctionAwaitOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AsyncFunctionAwaitOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<AsyncFunctionAwaitOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<AsyncFunctionAwaitOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5122,15 +5101,15 @@ pub static ASYNC_FUNCTION_ENTER_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFunc
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AsyncFunctionEnterOperatorVtable {
-            destroy: AsyncFunctionEnterOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AsyncFunctionEnterOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<AsyncFunctionEnterOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<AsyncFunctionEnterOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5140,15 +5119,15 @@ pub static ASYNC_FUNCTION_REJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFun
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AsyncFunctionRejectOperatorVtable {
-            destroy: AsyncFunctionRejectOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AsyncFunctionRejectOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<AsyncFunctionRejectOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<AsyncFunctionRejectOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5158,15 +5137,15 @@ pub static ASYNC_FUNCTION_RESOLVE_OPERATOR_VTABLE: rt::Const<(rt::VTable<AsyncFu
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AsyncFunctionResolveOperatorVtable {
-            destroy: AsyncFunctionResolveOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AsyncFunctionResolveOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<AsyncFunctionResolveOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<AsyncFunctionResolveOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5176,15 +5155,18 @@ pub static CREATE_ITER_RESULT_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<Crea
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreateIterResultObjectOperatorVtable {
-            destroy: CreateIterResultObjectOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreateIterResultObjectOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateIterResultObjectOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<CreateIterResultObjectOperator>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5194,15 +5176,15 @@ pub static CREATE_KEY_VALUE_ARRAY_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateK
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreateKeyValueArrayOperatorVtable {
-            destroy: CreateKeyValueArrayOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreateKeyValueArrayOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateKeyValueArrayOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreateKeyValueArrayOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5212,15 +5194,15 @@ pub static CREATE_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateObjectOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreateObjectOperatorVtable {
-            destroy: CreateObjectOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreateObjectOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateObjectOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreateObjectOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5229,15 +5211,15 @@ pub static CREATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateOperatorVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CreateOperatorVtable {
-        destroy: CreateOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CreateOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreateOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5247,15 +5229,15 @@ pub static CREATE_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreatePromiseOp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreatePromiseOperatorVtable {
-            destroy: CreatePromiseOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreatePromiseOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreatePromiseOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreatePromiseOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5265,15 +5247,15 @@ pub static CREATE_STRING_ITERATOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateS
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreateStringIteratorOperatorVtable {
-            destroy: CreateStringIteratorOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreateStringIteratorOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateStringIteratorOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreateStringIteratorOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5283,15 +5265,15 @@ pub static CREATE_STRING_WRAPPER_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateSt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreateStringWrapperOperatorVtable {
-            destroy: CreateStringWrapperOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreateStringWrapperOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateStringWrapperOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreateStringWrapperOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5301,15 +5283,15 @@ pub static CREATE_TYPED_ARRAY_OPERATOR_VTABLE: rt::Const<(rt::VTable<CreateTyped
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CreateTypedArrayOperatorVtable {
-            destroy: CreateTypedArrayOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CreateTypedArrayOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<CreateTypedArrayOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<CreateTypedArrayOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5318,15 +5300,15 @@ pub static DEBUGGER_OPERATOR_VTABLE: rt::Const<(rt::VTable<DebuggerOperatorVtabl
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebuggerOperatorVtable {
-        destroy: DebuggerOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebuggerOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<DebuggerOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<DebuggerOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5337,18 +5319,18 @@ pub static FIND_NON_DEFAULT_CONSTRUCTOR_OR_CONSTRUCT_OPERATOR_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FindNonDefaultConstructorOrConstructOperatorVtable {
-        destroy: FindNonDefaultConstructorOrConstructOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FindNonDefaultConstructorOrConstructOperator::destroy(p0);
+            (*p0).destroy();
             ZoneObject::operator_delete(
-                p0 as *mut rt::c_void,
+                Ptr::new(p0 as *mut rt::c_void),
                 size_of::<FindNonDefaultConstructorOrConstructOperator>(),
             );
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5358,15 +5340,15 @@ pub static FOR_IN_ENUMERATE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ForInEnumerat
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ForInEnumerateOperatorVtable {
-            destroy: ForInEnumerateOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ForInEnumerateOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ForInEnumerateOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ForInEnumerateOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5376,15 +5358,15 @@ pub static FULFILL_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<FulfillPromise
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FulfillPromiseOperatorVtable {
-            destroy: FulfillPromiseOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FulfillPromiseOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<FulfillPromiseOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<FulfillPromiseOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5395,15 +5377,18 @@ pub static GENERATOR_RESTORE_CONTEXT_NO_CELL_OPERATOR_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GeneratorRestoreContextNoCellOperatorVtable {
-        destroy: GeneratorRestoreContextNoCellOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GeneratorRestoreContextNoCellOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<GeneratorRestoreContextNoCellOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<GeneratorRestoreContextNoCellOperator>(),
+            );
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5414,15 +5399,18 @@ pub static GENERATOR_RESTORE_CONTINUATION_OPERATOR_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GeneratorRestoreContinuationOperatorVtable {
-        destroy: GeneratorRestoreContinuationOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GeneratorRestoreContinuationOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<GeneratorRestoreContinuationOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<GeneratorRestoreContinuationOperator>(),
+            );
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5433,15 +5421,18 @@ pub static GENERATOR_RESTORE_INPUT_OR_DEBUG_POS_OPERATOR_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GeneratorRestoreInputOrDebugPosOperatorVtable {
-        destroy: GeneratorRestoreInputOrDebugPosOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GeneratorRestoreInputOrDebugPosOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<GeneratorRestoreInputOrDebugPosOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(
+                Ptr::new(p0 as *mut rt::c_void),
+                size_of::<GeneratorRestoreInputOrDebugPosOperator>(),
+            );
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5451,15 +5442,15 @@ pub static GET_SUPER_CONSTRUCTOR_OPERATOR_VTABLE: rt::Const<(rt::VTable<GetSuper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GetSuperConstructorOperatorVtable {
-            destroy: GetSuperConstructorOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GetSuperConstructorOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<GetSuperConstructorOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<GetSuperConstructorOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5469,15 +5460,15 @@ pub static HAS_IN_PROTOTYPE_CHAIN_OPERATOR_VTABLE: rt::Const<(rt::VTable<HasInPr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: HasInPrototypeChainOperatorVtable {
-            destroy: HasInPrototypeChainOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                HasInPrototypeChainOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<HasInPrototypeChainOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<HasInPrototypeChainOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5487,15 +5478,15 @@ pub static LOAD_MESSAGE_OPERATOR_VTABLE: rt::Const<(rt::VTable<LoadMessageOperat
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LoadMessageOperatorVtable {
-            destroy: LoadMessageOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LoadMessageOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<LoadMessageOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<LoadMessageOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5505,15 +5496,15 @@ pub static OBJECT_IS_ARRAY_OPERATOR_VTABLE: rt::Const<(rt::VTable<ObjectIsArrayO
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ObjectIsArrayOperatorVtable {
-            destroy: ObjectIsArrayOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ObjectIsArrayOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ObjectIsArrayOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ObjectIsArrayOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5523,15 +5514,15 @@ pub static ORDINARY_HAS_INSTANCE_OPERATOR_VTABLE: rt::Const<(rt::VTable<Ordinary
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OrdinaryHasInstanceOperatorVtable {
-            destroy: OrdinaryHasInstanceOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OrdinaryHasInstanceOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<OrdinaryHasInstanceOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<OrdinaryHasInstanceOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5540,15 +5531,15 @@ pub static PARSE_INT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ParseIntOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ParseIntOperatorVtable {
-        destroy: ParseIntOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ParseIntOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ParseIntOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ParseIntOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5558,15 +5549,15 @@ pub static PERFORM_PROMISE_THEN_OPERATOR_VTABLE: rt::Const<(rt::VTable<PerformPr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PerformPromiseThenOperatorVtable {
-            destroy: PerformPromiseThenOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PerformPromiseThenOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<PerformPromiseThenOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<PerformPromiseThenOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5576,15 +5567,15 @@ pub static PROMISE_RESOLVE_OPERATOR_VTABLE: rt::Const<(rt::VTable<PromiseResolve
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PromiseResolveOperatorVtable {
-            destroy: PromiseResolveOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PromiseResolveOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<PromiseResolveOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<PromiseResolveOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5594,15 +5585,15 @@ pub static REGEXP_TEST_OPERATOR_VTABLE: rt::Const<(rt::VTable<RegExpTestOperator
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RegExpTestOperatorVtable {
-            destroy: RegExpTestOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RegExpTestOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<RegExpTestOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<RegExpTestOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5612,15 +5603,15 @@ pub static REJECT_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<RejectPromiseOp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RejectPromiseOperatorVtable {
-            destroy: RejectPromiseOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RejectPromiseOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<RejectPromiseOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<RejectPromiseOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5630,15 +5621,15 @@ pub static RESOLVE_PROMISE_OPERATOR_VTABLE: rt::Const<(rt::VTable<ResolvePromise
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ResolvePromiseOperatorVtable {
-            destroy: ResolvePromiseOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ResolvePromiseOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ResolvePromiseOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ResolvePromiseOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5648,15 +5639,15 @@ pub static STORE_MESSAGE_OPERATOR_VTABLE: rt::Const<(rt::VTable<StoreMessageOper
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StoreMessageOperatorVtable {
-            destroy: StoreMessageOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StoreMessageOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<StoreMessageOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<StoreMessageOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5666,15 +5657,18 @@ pub static TO_BIGINT_CONVERT_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToBig
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ToBigIntConvertNumberOperatorVtable {
-            destroy: ToBigIntConvertNumberOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ToBigIntConvertNumberOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToBigIntConvertNumberOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<ToBigIntConvertNumberOperator>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5683,15 +5677,15 @@ pub static TO_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToBigIntOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ToBigIntOperatorVtable {
-        destroy: ToBigIntOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ToBigIntOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToBigIntOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToBigIntOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5700,15 +5694,15 @@ pub static TO_LENGTH_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToLengthOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ToLengthOperatorVtable {
-        destroy: ToLengthOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ToLengthOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToLengthOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToLengthOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5717,15 +5711,15 @@ pub static TO_NAME_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNameOperatorVtable>,
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ToNameOperatorVtable {
-        destroy: ToNameOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ToNameOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToNameOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToNameOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5735,15 +5729,18 @@ pub static TO_NUMBER_CONVERT_BIGINT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNum
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ToNumberConvertBigIntOperatorVtable {
-            destroy: ToNumberConvertBigIntOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ToNumberConvertBigIntOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToNumberConvertBigIntOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(
+                    Ptr::new(p0 as *mut rt::c_void),
+                    size_of::<ToNumberConvertBigIntOperator>(),
+                );
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5752,15 +5749,15 @@ pub static TO_NUMBER_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNumberOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ToNumberOperatorVtable {
-        destroy: ToNumberOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ToNumberOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToNumberOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToNumberOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -5770,15 +5767,15 @@ pub static TO_NUMERIC_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToNumericOperatorVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ToNumericOperatorVtable {
-            destroy: ToNumericOperator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ToNumericOperator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToNumericOperator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToNumericOperator>());
             },
-            equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-            hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+            equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+            hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
             print_to_impl: |p0, p1, p2| unsafe {
-                Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+                Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
             },
         },
     },));
@@ -5787,56 +5784,50 @@ pub static TO_STRING_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToStringOperatorVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ToStringOperatorVtable {
-        destroy: ToStringOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ToStringOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToStringOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToStringOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
 impl ToObjectOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <Operator1<ToObjectMode>>::destroy_to_object_mode(this as *mut Operator1<ToObjectMode>);
-    }
+    pub unsafe fn destroy(&self) { <Operator1<ToObjectMode>>::destroy(self); }
 }
 
 pub static TO_OBJECT_OPERATOR_VTABLE: rt::Const<(rt::VTable<ToObjectOperatorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ToObjectOperatorVtable {
-        destroy: ToObjectOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ToObjectOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<ToObjectOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<ToObjectOperator>());
         },
-        equals: |p0, p1| unsafe {
-            <Operator1<ToObjectMode>>::equals_to_object_mode(p0 as *const Operator1<ToObjectMode>, p1)
-        },
-        hash_code: |p0| unsafe {
-            <Operator1<ToObjectMode>>::hash_code_to_object_mode(p0 as *const Operator1<ToObjectMode>)
-        },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator1<ToObjectMode>).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator1<ToObjectMode>).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator1::print_to_impl(p0 as *const Operator1<ToObjectMode>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<ToObjectMode>).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
         print_parameter: |p0, p1, p2| unsafe {
-            Operator1::print_parameter(p0 as *const Operator1<ToObjectMode>, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator1<ToObjectMode>).print_parameter(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
 
-pub unsafe fn get_js_operator_global_cache() -> *mut JSOperatorGlobalCache {
+pub unsafe fn get_js_operator_global_cache() -> Ptr<JSOperatorGlobalCache> {
     if GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT_GUARD.begin() {
-        LeakyObject::<JSOperatorGlobalCache>::construct(GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT.p());
+        GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT.p().construct_js_operator_global_cache();
         GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT_GUARD.end();
     }
-    LeakyObject::<JSOperatorGlobalCache>::get(GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT.p())
+    GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT.p().get()
 }
 
 pub static GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT: rt::Global<LeakyObject<JSOperatorGlobalCache>> = rt::Global::zeroed();
@@ -5844,466 +5835,423 @@ pub static GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT: rt::Global<LeakyObject<JSOperato
 pub static GET_JS_OPERATOR_GLOBAL_CACHE_OBJECT_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl JSOperatorBuilder {
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).cache = get_js_operator_global_cache();
-        (*this).zone = zone;
-    }
-}
-
-rt::forward!(JSOperatorBuilder as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
-
-impl JSOperatorBuilder {
-    pub unsafe fn async_function_await(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).async_function_await_operator as *const Operator
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.m().cache = get_js_operator_global_cache();
+        self.m().zone = zone;
     }
 
-    pub unsafe fn async_function_enter(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).async_function_enter_operator as *const Operator
+    pub unsafe fn async_function_await(&self) -> Ptr<Operator> { self.cache.async_function_await_operator.p().cast() }
+
+    pub unsafe fn async_function_enter(&self) -> Ptr<Operator> { self.cache.async_function_enter_operator.p().cast() }
+
+    pub unsafe fn async_function_reject(&self) -> Ptr<Operator> { self.cache.async_function_reject_operator.p().cast() }
+
+    pub unsafe fn async_function_resolve(&self) -> Ptr<Operator> {
+        self.cache.async_function_resolve_operator.p().cast()
     }
 
-    pub unsafe fn async_function_reject(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).async_function_reject_operator as *const Operator
+    pub unsafe fn create(&self) -> Ptr<Operator> { self.cache.create_operator.p().cast() }
+
+    pub unsafe fn create_iter_result_object(&self) -> Ptr<Operator> {
+        self.cache.create_iter_result_object_operator.p().cast()
     }
 
-    pub unsafe fn async_function_resolve(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).async_function_resolve_operator as *const Operator
+    pub unsafe fn create_key_value_array(&self) -> Ptr<Operator> {
+        self.cache.create_key_value_array_operator.p().cast()
     }
 
-    pub unsafe fn create(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_operator as *const Operator
+    pub unsafe fn create_object(&self) -> Ptr<Operator> { self.cache.create_object_operator.p().cast() }
+
+    pub unsafe fn create_promise(&self) -> Ptr<Operator> { self.cache.create_promise_operator.p().cast() }
+
+    pub unsafe fn create_string_iterator(&self) -> Ptr<Operator> {
+        self.cache.create_string_iterator_operator.p().cast()
     }
 
-    pub unsafe fn create_iter_result_object(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_iter_result_object_operator as *const Operator
+    pub unsafe fn create_string_wrapper(&self) -> Ptr<Operator> { self.cache.create_string_wrapper_operator.p().cast() }
+
+    pub unsafe fn create_typed_array(&self) -> Ptr<Operator> { self.cache.create_typed_array_operator.p().cast() }
+
+    pub unsafe fn debugger(&self) -> Ptr<Operator> { self.cache.debugger_operator.p().cast() }
+
+    pub unsafe fn find_non_default_constructor_or_construct(&self) -> Ptr<Operator> {
+        self.cache.find_non_default_constructor_or_construct_operator.p().cast()
     }
 
-    pub unsafe fn create_key_value_array(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_key_value_array_operator as *const Operator
-    }
+    pub unsafe fn for_in_enumerate(&self) -> Ptr<Operator> { self.cache.for_in_enumerate_operator.p().cast() }
 
-    pub unsafe fn create_object(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_object_operator as *const Operator
-    }
+    pub unsafe fn fulfill_promise(&self) -> Ptr<Operator> { self.cache.fulfill_promise_operator.p().cast() }
 
-    pub unsafe fn create_promise(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_promise_operator as *const Operator
-    }
-
-    pub unsafe fn create_string_iterator(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_string_iterator_operator as *const Operator
-    }
-
-    pub unsafe fn create_string_wrapper(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_string_wrapper_operator as *const Operator
-    }
-
-    pub unsafe fn create_typed_array(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).create_typed_array_operator as *const Operator
-    }
-
-    pub unsafe fn debugger(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).debugger_operator as *const Operator
-    }
-
-    pub unsafe fn find_non_default_constructor_or_construct(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).find_non_default_constructor_or_construct_operator as *const Operator
-    }
-
-    pub unsafe fn for_in_enumerate(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).for_in_enumerate_operator as *const Operator
-    }
-
-    pub unsafe fn fulfill_promise(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).fulfill_promise_operator as *const Operator
-    }
-
-    pub unsafe fn generator_restore_context_no_cell(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).generator_restore_context_no_cell_operator as *const Operator
+    pub unsafe fn generator_restore_context_no_cell(&self) -> Ptr<Operator> {
+        self.cache.generator_restore_context_no_cell_operator.p().cast()
     }
 
     /// Used to implement Ignition's switch_on_generator_state bytecode.
-    pub unsafe fn generator_restore_continuation(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).generator_restore_continuation_operator as *const Operator
+    pub unsafe fn generator_restore_continuation(&self) -> Ptr<Operator> {
+        self.cache.generator_restore_continuation_operator.p().cast()
     }
 
-    pub unsafe fn generator_restore_input_or_debug_pos(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).generator_restore_input_or_debug_pos_operator as *const Operator
+    pub unsafe fn generator_restore_input_or_debug_pos(&self) -> Ptr<Operator> {
+        self.cache.generator_restore_input_or_debug_pos_operator.p().cast()
     }
 
-    pub unsafe fn get_super_constructor(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).get_super_constructor_operator as *const Operator
+    pub unsafe fn get_super_constructor(&self) -> Ptr<Operator> { self.cache.get_super_constructor_operator.p().cast() }
+
+    pub unsafe fn has_in_prototype_chain(&self) -> Ptr<Operator> {
+        self.cache.has_in_prototype_chain_operator.p().cast()
     }
 
-    pub unsafe fn has_in_prototype_chain(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).has_in_prototype_chain_operator as *const Operator
+    pub unsafe fn load_message(&self) -> Ptr<Operator> { self.cache.load_message_operator.p().cast() }
+
+    pub unsafe fn object_is_array(&self) -> Ptr<Operator> { self.cache.object_is_array_operator.p().cast() }
+
+    pub unsafe fn ordinary_has_instance(&self) -> Ptr<Operator> { self.cache.ordinary_has_instance_operator.p().cast() }
+
+    pub unsafe fn parse_int(&self) -> Ptr<Operator> { self.cache.parse_int_operator.p().cast() }
+
+    pub unsafe fn perform_promise_then(&self) -> Ptr<Operator> { self.cache.perform_promise_then_operator.p().cast() }
+
+    pub unsafe fn promise_resolve(&self) -> Ptr<Operator> { self.cache.promise_resolve_operator.p().cast() }
+
+    pub unsafe fn regexp_test(&self) -> Ptr<Operator> { self.cache.regexp_test_operator.p().cast() }
+
+    pub unsafe fn reject_promise(&self) -> Ptr<Operator> { self.cache.reject_promise_operator.p().cast() }
+
+    pub unsafe fn resolve_promise(&self) -> Ptr<Operator> { self.cache.resolve_promise_operator.p().cast() }
+
+    pub unsafe fn store_message(&self) -> Ptr<Operator> { self.cache.store_message_operator.p().cast() }
+
+    pub unsafe fn to_bigint(&self) -> Ptr<Operator> { self.cache.to_bigint_operator.p().cast() }
+
+    pub unsafe fn to_bigint_convert_number(&self) -> Ptr<Operator> {
+        self.cache.to_bigint_convert_number_operator.p().cast()
     }
 
-    pub unsafe fn load_message(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).load_message_operator as *const Operator
+    pub unsafe fn to_length(&self) -> Ptr<Operator> { self.cache.to_length_operator.p().cast() }
+
+    pub unsafe fn to_name(&self) -> Ptr<Operator> { self.cache.to_name_operator.p().cast() }
+
+    pub unsafe fn to_number(&self) -> Ptr<Operator> { self.cache.to_number_operator.p().cast() }
+
+    pub unsafe fn to_number_convert_bigint(&self) -> Ptr<Operator> {
+        self.cache.to_number_convert_bigint_operator.p().cast()
     }
 
-    pub unsafe fn object_is_array(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).object_is_array_operator as *const Operator
-    }
+    pub unsafe fn to_numeric(&self) -> Ptr<Operator> { self.cache.to_numeric_operator.p().cast() }
 
-    pub unsafe fn ordinary_has_instance(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).ordinary_has_instance_operator as *const Operator
-    }
+    pub unsafe fn to_string(&self) -> Ptr<Operator> { self.cache.to_string_operator.p().cast() }
 
-    pub unsafe fn parse_int(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).parse_int_operator as *const Operator
-    }
-
-    pub unsafe fn perform_promise_then(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).perform_promise_then_operator as *const Operator
-    }
-
-    pub unsafe fn promise_resolve(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).promise_resolve_operator as *const Operator
-    }
-
-    pub unsafe fn regexp_test(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).regexp_test_operator as *const Operator
-    }
-
-    pub unsafe fn reject_promise(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).reject_promise_operator as *const Operator
-    }
-
-    pub unsafe fn resolve_promise(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).resolve_promise_operator as *const Operator
-    }
-
-    pub unsafe fn store_message(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).store_message_operator as *const Operator
-    }
-
-    pub unsafe fn to_bigint(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_bigint_operator as *const Operator
-    }
-
-    pub unsafe fn to_bigint_convert_number(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_bigint_convert_number_operator as *const Operator
-    }
-
-    pub unsafe fn to_length(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_length_operator as *const Operator
-    }
-
-    pub unsafe fn to_name(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_name_operator as *const Operator
-    }
-
-    pub unsafe fn to_number(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_number_operator as *const Operator
-    }
-
-    pub unsafe fn to_number_convert_bigint(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_number_convert_bigint_operator as *const Operator
-    }
-
-    pub unsafe fn to_numeric(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_numeric_operator as *const Operator
-    }
-
-    pub unsafe fn to_string(this: *mut Self) -> *const Operator {
-        &raw const (*(*this).cache).to_string_operator as *const Operator
-    }
-
-    pub unsafe fn to_object_with_mode(this: *mut Self, mode: ToObjectMode) -> *const Operator {
+    pub unsafe fn to_object_with_mode(&self, mode: ToObjectMode) -> Ptr<Operator> {
         match mode {
-            ToObjectMode::Explicit => &raw const (*(*this).cache).to_object_explicit_operator.base.base,
-            ToObjectMode::ForInOrWith => &raw const (*(*this).cache).to_object_for_in_or_with_operator.base.base,
+            ToObjectMode::Explicit => self.cache.to_object_explicit_operator.base.base.p(),
+            ToObjectMode::ForInOrWith => self.cache.to_object_for_in_or_with_operator.base.base.p(),
         }
     }
 
-    pub unsafe fn bitwise_not(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn bitwise_not(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseNot as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSBitwiseNot".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSBitwiseNot as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+                c"JSBitwiseNot".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn decrement(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn decrement(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDecrement as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSDecrement".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSDecrement as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+                c"JSDecrement".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn increment(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn increment(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSIncrement as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSIncrement".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSIncrement as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+                c"JSIncrement".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn negate(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn negate(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSNegate as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-            c"JSNegate".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSNegate as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
+                c"JSNegate".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn add(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn add(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSAdd as u16,
-            ADD_PROPERTIES,
-            c"JSAdd".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(ADD_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSAdd as u16,
+                ADD_PROPERTIES,
+                c"JSAdd".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(ADD_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn bitwise_and(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn bitwise_and(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseAnd as u16,
-            BITWISE_AND_PROPERTIES,
-            c"JSBitwiseAnd".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(BITWISE_AND_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSBitwiseAnd as u16,
+                BITWISE_AND_PROPERTIES,
+                c"JSBitwiseAnd".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(BITWISE_AND_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn bitwise_or(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn bitwise_or(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseOr as u16,
-            BITWISE_OR_PROPERTIES,
-            c"JSBitwiseOr".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(BITWISE_OR_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSBitwiseOr as u16,
+                BITWISE_OR_PROPERTIES,
+                c"JSBitwiseOr".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(BITWISE_OR_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn bitwise_xor(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn bitwise_xor(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseXor as u16,
-            BITWISE_XOR_PROPERTIES,
-            c"JSBitwiseXor".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(BITWISE_XOR_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSBitwiseXor as u16,
+                BITWISE_XOR_PROPERTIES,
+                c"JSBitwiseXor".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(BITWISE_XOR_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn divide(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn divide(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDivide as u16,
-            DIVIDE_PROPERTIES,
-            c"JSDivide".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(DIVIDE_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSDivide as u16,
+                DIVIDE_PROPERTIES,
+                c"JSDivide".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(DIVIDE_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn exponentiate(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn exponentiate(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSExponentiate as u16,
-            EXPONENTIATE_PROPERTIES,
-            c"JSExponentiate".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(EXPONENTIATE_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSExponentiate as u16,
+                EXPONENTIATE_PROPERTIES,
+                c"JSExponentiate".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(EXPONENTIATE_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn instance_of(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn instance_of(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSInstanceOf as u16,
-            INSTANCE_OF_PROPERTIES,
-            c"JSInstanceOf".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(INSTANCE_OF_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSInstanceOf as u16,
+                INSTANCE_OF_PROPERTIES,
+                c"JSInstanceOf".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(INSTANCE_OF_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn modulus(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn modulus(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSModulus as u16,
-            MODULUS_PROPERTIES,
-            c"JSModulus".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(MODULUS_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSModulus as u16,
+                MODULUS_PROPERTIES,
+                c"JSModulus".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(MODULUS_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn multiply(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn multiply(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSMultiply as u16,
-            MULTIPLY_PROPERTIES,
-            c"JSMultiply".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(MULTIPLY_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSMultiply as u16,
+                MULTIPLY_PROPERTIES,
+                c"JSMultiply".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(MULTIPLY_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn shift_left(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn shift_left(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSShiftLeft as u16,
-            SHIFT_LEFT_PROPERTIES,
-            c"JSShiftLeft".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(SHIFT_LEFT_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSShiftLeft as u16,
+                SHIFT_LEFT_PROPERTIES,
+                c"JSShiftLeft".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(SHIFT_LEFT_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn shift_right(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn shift_right(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSShiftRight as u16,
-            SHIFT_RIGHT_PROPERTIES,
-            c"JSShiftRight".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(SHIFT_RIGHT_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSShiftRight as u16,
+                SHIFT_RIGHT_PROPERTIES,
+                c"JSShiftRight".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(SHIFT_RIGHT_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn shift_right_logical(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn shift_right_logical(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSShiftRightLogical as u16,
-            SHIFT_RIGHT_LOGICAL_PROPERTIES,
-            c"JSShiftRightLogical".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(SHIFT_RIGHT_LOGICAL_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSShiftRightLogical as u16,
+                SHIFT_RIGHT_LOGICAL_PROPERTIES,
+                c"JSShiftRightLogical".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(SHIFT_RIGHT_LOGICAL_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn subtract(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn subtract(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSSubtract as u16,
-            SUBTRACT_PROPERTIES,
-            c"JSSubtract".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(SUBTRACT_PROPERTIES),
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSSubtract as u16,
+                SUBTRACT_PROPERTIES,
+                c"JSSubtract".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(SUBTRACT_PROPERTIES),
+                parameters,
+            )
+            .cast()
     }
 }
 
@@ -6346,106 +6294,112 @@ pub const BITWISE_OR_PROPERTIES: Flags<OperatorProperty, u8> =
     Flags::<OperatorProperty, u8, u8> { mask: 0, _of: PhantomData };
 
 impl JSOperatorBuilder {
-    pub unsafe fn equal(this: *mut Self, feedback: CompareOperationHint) -> *const Operator {
+    pub unsafe fn equal(&self, feedback: CompareOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint(feedback);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSEqual as u16,
-            EQUAL_PROPERTIES,
-            c"JSEqual".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(EQUAL_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSEqual as u16,
+                EQUAL_PROPERTIES,
+                c"JSEqual".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(EQUAL_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn greater_than(this: *mut Self, feedback: CompareOperationHint) -> *const Operator {
+    pub unsafe fn greater_than(&self, feedback: CompareOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint(feedback);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSGreaterThan as u16,
-            GREATER_THAN_PROPERTIES,
-            c"JSGreaterThan".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(GREATER_THAN_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSGreaterThan as u16,
+                GREATER_THAN_PROPERTIES,
+                c"JSGreaterThan".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(GREATER_THAN_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn greater_than_or_equal(this: *mut Self, feedback: CompareOperationHint) -> *const Operator {
+    pub unsafe fn greater_than_or_equal(&self, feedback: CompareOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint(feedback);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSGreaterThanOrEqual as u16,
-            GREATER_THAN_OR_EQUAL_PROPERTIES,
-            c"JSGreaterThanOrEqual".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(GREATER_THAN_OR_EQUAL_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSGreaterThanOrEqual as u16,
+                GREATER_THAN_OR_EQUAL_PROPERTIES,
+                c"JSGreaterThanOrEqual".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(GREATER_THAN_OR_EQUAL_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn less_than(this: *mut Self, feedback: CompareOperationHint) -> *const Operator {
+    pub unsafe fn less_than(&self, feedback: CompareOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint(feedback);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLessThan as u16,
-            LESS_THAN_PROPERTIES,
-            c"JSLessThan".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(LESS_THAN_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSLessThan as u16,
+                LESS_THAN_PROPERTIES,
+                c"JSLessThan".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(LESS_THAN_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn less_than_or_equal(this: *mut Self, feedback: CompareOperationHint) -> *const Operator {
+    pub unsafe fn less_than_or_equal(&self, feedback: CompareOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint(feedback);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLessThanOrEqual as u16,
-            LESS_THAN_OR_EQUAL_PROPERTIES,
-            c"JSLessThanOrEqual".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(LESS_THAN_OR_EQUAL_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSLessThanOrEqual as u16,
+                LESS_THAN_OR_EQUAL_PROPERTIES,
+                c"JSLessThanOrEqual".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(LESS_THAN_OR_EQUAL_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn strict_equal(this: *mut Self, feedback: CompareOperationHint) -> *const Operator {
+    pub unsafe fn strict_equal(&self, feedback: CompareOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint(feedback);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStrictEqual as u16,
-            STRICT_EQUAL_PROPERTIES,
-            c"JSStrictEqual".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(STRICT_EQUAL_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSStrictEqual as u16,
+                STRICT_EQUAL_PROPERTIES,
+                c"JSStrictEqual".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(STRICT_EQUAL_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 }
 
@@ -6468,106 +6422,112 @@ pub const STRICT_EQUAL_PROPERTIES: Flags<OperatorProperty, u8> =
     Flags::<OperatorProperty, u8, u8> { mask: 124, _of: PhantomData };
 
 impl JSOperatorBuilder {
-    pub unsafe fn add_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn add_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSAdd as u16,
-            JS_OPERATOR_BUILDER_ADD_PROPERTIES,
-            c"JSAdd".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_ADD_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSAdd as u16,
+                JS_OPERATOR_BUILDER_ADD_PROPERTIES,
+                c"JSAdd".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_ADD_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn divide_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn divide_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDivide as u16,
-            JS_OPERATOR_BUILDER_DIVIDE_PROPERTIES,
-            c"JSDivide".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_DIVIDE_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSDivide as u16,
+                JS_OPERATOR_BUILDER_DIVIDE_PROPERTIES,
+                c"JSDivide".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_DIVIDE_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn exponentiate_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn exponentiate_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSExponentiate as u16,
-            JS_OPERATOR_BUILDER_EXPONENTIATE_PROPERTIES,
-            c"JSExponentiate".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_EXPONENTIATE_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSExponentiate as u16,
+                JS_OPERATOR_BUILDER_EXPONENTIATE_PROPERTIES,
+                c"JSExponentiate".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_EXPONENTIATE_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn modulus_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn modulus_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSModulus as u16,
-            JS_OPERATOR_BUILDER_MODULUS_PROPERTIES,
-            c"JSModulus".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_MODULUS_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSModulus as u16,
+                JS_OPERATOR_BUILDER_MODULUS_PROPERTIES,
+                c"JSModulus".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_MODULUS_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn multiply_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn multiply_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSMultiply as u16,
-            JS_OPERATOR_BUILDER_MULTIPLY_PROPERTIES,
-            c"JSMultiply".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_MULTIPLY_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSMultiply as u16,
+                JS_OPERATOR_BUILDER_MULTIPLY_PROPERTIES,
+                c"JSMultiply".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_MULTIPLY_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn subtract_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn subtract_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSSubtract as u16,
-            JS_OPERATOR_BUILDER_SUBTRACT_PROPERTIES,
-            c"JSSubtract".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SUBTRACT_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSSubtract as u16,
+                JS_OPERATOR_BUILDER_SUBTRACT_PROPERTIES,
+                c"JSSubtract".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SUBTRACT_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 }
 
@@ -6590,109 +6550,112 @@ pub const JS_OPERATOR_BUILDER_EXPONENTIATE_PROPERTIES: Flags<OperatorProperty, u
     Flags::<OperatorProperty, u8, u8> { mask: 0, _of: PhantomData };
 
 impl JSOperatorBuilder {
-    pub unsafe fn bitwise_and_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn bitwise_and_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseAnd as u16,
-            JS_OPERATOR_BUILDER_BITWISE_AND_PROPERTIES,
-            c"JSBitwiseAnd".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_BITWISE_AND_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSBitwiseAnd as u16,
+                JS_OPERATOR_BUILDER_BITWISE_AND_PROPERTIES,
+                c"JSBitwiseAnd".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_BITWISE_AND_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn bitwise_or_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn bitwise_or_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseOr as u16,
-            JS_OPERATOR_BUILDER_BITWISE_OR_PROPERTIES,
-            c"JSBitwiseOr".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_BITWISE_OR_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSBitwiseOr as u16,
+                JS_OPERATOR_BUILDER_BITWISE_OR_PROPERTIES,
+                c"JSBitwiseOr".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_BITWISE_OR_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn bitwise_xor_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn bitwise_xor_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSBitwiseXor as u16,
-            JS_OPERATOR_BUILDER_BITWISE_XOR_PROPERTIES,
-            c"JSBitwiseXor".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_BITWISE_XOR_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSBitwiseXor as u16,
+                JS_OPERATOR_BUILDER_BITWISE_XOR_PROPERTIES,
+                c"JSBitwiseXor".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_BITWISE_XOR_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn shift_left_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn shift_left_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSShiftLeft as u16,
-            JS_OPERATOR_BUILDER_SHIFT_LEFT_PROPERTIES,
-            c"JSShiftLeft".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SHIFT_LEFT_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSShiftLeft as u16,
+                JS_OPERATOR_BUILDER_SHIFT_LEFT_PROPERTIES,
+                c"JSShiftLeft".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SHIFT_LEFT_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn shift_right_binary_operation_hint(this: *mut Self, hint: BinaryOperationHint) -> *const Operator {
+    pub unsafe fn shift_right_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSShiftRight as u16,
-            JS_OPERATOR_BUILDER_SHIFT_RIGHT_PROPERTIES,
-            c"JSShiftRight".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SHIFT_RIGHT_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSShiftRight as u16,
+                JS_OPERATOR_BUILDER_SHIFT_RIGHT_PROPERTIES,
+                c"JSShiftRight".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SHIFT_RIGHT_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 
-    pub unsafe fn shift_right_logical_binary_operation_hint(
-        this: *mut Self,
-        hint: BinaryOperationHint,
-    ) -> *const Operator {
+    pub unsafe fn shift_right_logical_binary_operation_hint(&self, hint: BinaryOperationHint) -> Ptr<Operator> {
         let hint_parameter = EmbeddedHintParameter::with_hint_binary_operation_hint(hint);
-        Zone::make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSShiftRightLogical as u16,
-            JS_OPERATOR_BUILDER_SHIFT_RIGHT_LOGICAL_PROPERTIES,
-            c"JSShiftRightLogical".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SHIFT_RIGHT_LOGICAL_PROPERTIES),
-            hint_parameter,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<EmbeddedHintParameter>, OpHash<EmbeddedHintParameter>>(
+                IrOpcodeValue::JSShiftRightLogical as u16,
+                JS_OPERATOR_BUILDER_SHIFT_RIGHT_LOGICAL_PROPERTIES,
+                c"JSShiftRightLogical".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                Operator::zero_if_no_throw(JS_OPERATOR_BUILDER_SHIFT_RIGHT_LOGICAL_PROPERTIES),
+                hint_parameter,
+            )
+            .cast()
     }
 }
 
@@ -6715,121 +6678,122 @@ pub const JS_OPERATOR_BUILDER_SHIFT_RIGHT_LOGICAL_PROPERTIES: Flags<OperatorProp
     Flags::<OperatorProperty, u8, u8> { mask: 0, _of: PhantomData };
 
 impl JSOperatorBuilder {
-    pub unsafe fn define_keyed_own_property_in_literal(
-        this: *mut Self,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+    pub unsafe fn define_keyed_own_property_in_literal(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"JSDefineKeyedOwnPropertyInLiteral".as_ptr(),
-            DEFINE_KEYED_OWN_PROPERTY_IN_LITERAL_ARITY as usize,
-            1,
-            1,
-            0,
-            1,
-            1,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
+                c"JSDefineKeyedOwnPropertyInLiteral".p(),
+                DEFINE_KEYED_OWN_PROPERTY_IN_LITERAL_ARITY as usize,
+                1,
+                1,
+                0,
+                1,
+                1,
+                parameters,
+            )
+            .cast()
     }
 }
 
 pub const DEFINE_KEYED_OWN_PROPERTY_IN_LITERAL_ARITY: i32 = 1 + 1 + 1 + 1 + 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn store_in_array_literal(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn store_in_array_literal(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStoreInArrayLiteral as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"JSStoreInArrayLiteral".as_ptr(),
-            STORE_IN_ARRAY_LITERAL_ARITY as usize,
-            1,
-            1,
-            0,
-            1,
-            1,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSStoreInArrayLiteral as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
+                c"JSStoreInArrayLiteral".p(),
+                STORE_IN_ARRAY_LITERAL_ARITY as usize,
+                1,
+                1,
+                0,
+                1,
+                1,
+                parameters,
+            )
+            .cast()
     }
 }
 
 pub const STORE_IN_ARRAY_LITERAL_ARITY: i32 = 1 + 1 + 1 + 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn call_forward_varargs(this: *mut Self, arity: usize, start_index: u32) -> *const Operator {
+    pub unsafe fn call_forward_varargs(&self, arity: usize, start_index: u32) -> Ptr<Operator> {
         let parameters = CallForwardVarargsParameters::new(arity, start_index);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CallForwardVarargsParameters>, OpHash<CallForwardVarargsParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCallForwardVarargs as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCallForwardVarargs".as_ptr(),
-            parameters.arity(),
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CallForwardVarargsParameters>, OpHash<CallForwardVarargsParameters>>(
+                IrOpcodeValue::JSCallForwardVarargs as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCallForwardVarargs".p(),
+                parameters.arity(),
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn call(
-        this: *mut Self,
+        &self,
         arity: usize,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
         convert_mode: ConvertReceiverMode,
         speculation_mode: SpeculationMode,
         feedback_relation: CallFeedbackRelation,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters =
             CallParameters::new(arity, *frequency, *feedback, convert_mode, speculation_mode, feedback_relation);
         // --
         // name
         // inputs/outputs
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CallParameters>, OpHash<CallParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCall as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCall".as_ptr(),
-            CallParameters::arity(&raw const parameters),
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CallParameters>, OpHash<CallParameters>>(
+                IrOpcodeValue::JSCall as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCall".p(),
+                parameters.arity(),
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn call_with_array_like(
-        this: *mut Self,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
+        &self,
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
         speculation_mode: SpeculationMode,
         feedback_relation: CallFeedbackRelation,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = CallParameters::new(
             JSCallOrConstructNode::arity_for_argc(THE_ARRAY_LIKE_OBJECT) as usize,
             *frequency,
@@ -6842,21 +6806,22 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CallParameters>, OpHash<CallParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCallWithArrayLike as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCallWithArrayLike".as_ptr(),
-            CallParameters::arity(&raw const parameters),
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CallParameters>, OpHash<CallParameters>>(
+                IrOpcodeValue::JSCallWithArrayLike as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCallWithArrayLike".p(),
+                parameters.arity(),
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 }
 
@@ -6864,14 +6829,14 @@ pub const THE_ARRAY_LIKE_OBJECT: i32 = 1;
 
 impl JSOperatorBuilder {
     pub unsafe fn call_with_spread(
-        this: *mut Self,
+        &self,
         arity: u32,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
         speculation_mode: SpeculationMode,
         feedback_relation: CallFeedbackRelation,
-    ) -> *const Operator {
-        rt::dcheck!(!matches!(speculation_mode, SpeculationMode::AllowSpeculation) || (*feedback).is_valid());
+    ) -> Ptr<Operator> {
+        rt::dcheck!(!matches!(speculation_mode, SpeculationMode::AllowSpeculation) || feedback.is_valid());
         let parameters = CallParameters::new(
             arity as usize,
             *frequency,
@@ -6884,79 +6849,80 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CallParameters>, OpHash<CallParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCallWithSpread as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCallWithSpread".as_ptr(),
-            CallParameters::arity(&raw const parameters),
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CallParameters>, OpHash<CallParameters>>(
+                IrOpcodeValue::JSCallWithSpread as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCallWithSpread".p(),
+                parameters.arity(),
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn call_runtime(this: *mut Self, id: FunctionId) -> *const Operator {
+    pub unsafe fn call_runtime(&self, id: FunctionId) -> Ptr<Operator> {
         let f = Runtime::function_for_id(id);
-        Self::call_runtime_runtime_function(
-            this,
+        self.call_runtime_runtime_function(
             f,
-            (*f).nargs as usize,
+            f.nargs as usize,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
         )
     }
 
     pub unsafe fn call_runtime_with_arity(
-        this: *mut Self,
+        &self,
         id: FunctionId,
         arity: usize,
         properties: Flags<OperatorProperty, u8>,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let f = Runtime::function_for_id(id);
-        Self::call_runtime_runtime_function(this, f, arity, properties)
+        self.call_runtime_runtime_function(f, arity, properties)
     }
 
     pub unsafe fn call_runtime_runtime_function(
-        this: *mut Self,
-        f: *const RuntimeFunction,
+        &self,
+        f: Ptr<RuntimeFunction>,
         arity: usize,
         properties: Flags<OperatorProperty, u8>,
-    ) -> *const Operator {
-        let parameters = CallRuntimeParameters::new((*f).function_id, arity);
-        rt::dcheck!((*f).nargs == -1 || (*f).nargs as i32 == parameters.arity() as i32);
+    ) -> Ptr<Operator> {
+        let parameters = CallRuntimeParameters::new(f.function_id, arity);
+        rt::dcheck!(f.nargs == -1 || f.nargs as i32 == parameters.arity() as i32);
         // --
         // opcode
         // name
         // inputs/outputs
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CallRuntimeParameters>, OpHash<CallRuntimeParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCallRuntime as u16,
-            properties,
-            c"JSCallRuntime".as_ptr(),
-            parameters.arity(),
-            1,
-            1,
-            (*f).result_size as usize,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CallRuntimeParameters>, OpHash<CallRuntimeParameters>>(
+                IrOpcodeValue::JSCallRuntime as u16,
+                properties,
+                c"JSCallRuntime".p(),
+                parameters.arity(),
+                1,
+                1,
+                f.result_size as usize,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn call_wasm(
-        this: *mut Self,
-        native_module: *mut NativeModule,
+        &self,
+        native_module: Ptr<NativeModule>,
         wasm_function_index: i32,
         shared_fct_info: SharedFunctionInfoRef,
-        feedback: *const FeedbackSource,
-        internal_function: Handle<WasmInternalFunction>,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+        internal_function: Handle_2<WasmInternalFunction>,
+    ) -> Ptr<Operator> {
         rt::local!(
             parameters = JSWasmCallParameters::construct(
                 native_module,
@@ -6969,83 +6935,71 @@ impl JSOperatorBuilder {
         // name
         // inputs/outputs
         // parameter
-        let object = Self::zone(this);
-        let a = JSWasmCallParameters::input_count(parameters);
-        Zone::make_operator1::<_, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>>(
-            object,
-            IrOpcodeValue::JSWasmCall as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSWasmCall".as_ptr(),
-            a as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            *parameters,
-        ) as *const Operator
+        let object = self.zone();
+        let a = parameters.input_count();
+        object
+            .make_operator1::<_, OpEqualTo<JSWasmCallParameters>, OpHash<JSWasmCallParameters>>(
+                IrOpcodeValue::JSWasmCall as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSWasmCall".p(),
+                a as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                *parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn construct_forward_varargs(this: *mut Self, arity: usize, start_index: u32) -> *const Operator {
+    pub unsafe fn construct_forward_varargs(&self, arity: usize, start_index: u32) -> Ptr<Operator> {
         let parameters = ConstructForwardVarargsParameters::new(arity, start_index);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ConstructForwardVarargsParameters>, OpHash<ConstructForwardVarargsParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSConstructForwardVarargs as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSConstructForwardVarargs".as_ptr(),
-            parameters.arity(),
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone().make_operator1::<_, OpEqualTo<ConstructForwardVarargsParameters>, OpHash<ConstructForwardVarargsParameters>>(IrOpcodeValue::JSConstructForwardVarargs as u16, <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoProperties), c"JSConstructForwardVarargs".p(), parameters.arity(), 1, 1, 1, 1, 2, parameters).cast()
     }
 
     /// Note: frequency is taken by reference to work around a GCC bug
     /// on AIX (v8:8193).
     pub unsafe fn construct_u32(
-        this: *mut Self,
+        &self,
         arity: u32,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let parameters = ConstructParameters::new(arity, *frequency, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSConstruct as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSConstruct".as_ptr(),
-            ConstructParameters::arity(&raw const parameters) as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
+                IrOpcodeValue::JSConstruct as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSConstruct".p(),
+                parameters.arity() as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn construct_with_array_like(
-        this: *mut Self,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        &self,
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let parameters = ConstructParameters::new(
             JSCallOrConstructNode::arity_for_argc(CONSTRUCT_WITH_ARRAY_LIKE_THE_ARRAY_LIKE_OBJECT) as u32,
             *frequency,
@@ -7056,21 +7010,22 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSConstructWithArrayLike as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::NoProperties,
-            ),
-            c"JSConstructWithArrayLike".as_ptr(),
-            ConstructParameters::arity(&raw const parameters) as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
+                IrOpcodeValue::JSConstructWithArrayLike as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoProperties,
+                ),
+                c"JSConstructWithArrayLike".p(),
+                parameters.arity() as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 }
 
@@ -7078,38 +7033,39 @@ pub const CONSTRUCT_WITH_ARRAY_LIKE_THE_ARRAY_LIKE_OBJECT: i32 = 1;
 
 impl JSOperatorBuilder {
     pub unsafe fn construct_with_spread(
-        this: *mut Self,
+        &self,
         arity: u32,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let parameters = ConstructParameters::new(arity, *frequency, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSConstructWithSpread as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSConstructWithSpread".as_ptr(),
-            ConstructParameters::arity(&raw const parameters) as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
+                IrOpcodeValue::JSConstructWithSpread as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSConstructWithSpread".p(),
+                parameters.arity() as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn construct_forward_all_args(
-        this: *mut Self,
-        frequency: *const CallFrequency,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        &self,
+        frequency: Ptr<CallFrequency>,
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         // Use 0 as a fake arity. This operator will be reduced away to either a call
         // to Builtin::ConstructForwardAllArgs or an ordinary
         // JSConstruct.
@@ -7119,325 +7075,334 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSConstructForwardAllArgs as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSConstructForwardAllArgs".as_ptr(),
-            ConstructParameters::arity(&raw const parameters) as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ConstructParameters>, OpHash<ConstructParameters>>(
+                IrOpcodeValue::JSConstructForwardAllArgs as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSConstructForwardAllArgs".p(),
+                parameters.arity() as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn load_named(this: *mut Self, name: NameRef, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn load_named(&self, name: NameRef, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let access = NamedAccess::new(LanguageMode::Sloppy, name, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadNamed as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSLoadNamed".as_ptr(),
-            LOAD_NAMED_ARITY as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(
+                IrOpcodeValue::JSLoadNamed as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSLoadNamed".p(),
+                LOAD_NAMED_ARITY as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 }
 
 pub const LOAD_NAMED_ARITY: i32 = 1 + 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn load_named_from_super(
-        this: *mut Self,
-        name: NameRef,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+    pub unsafe fn load_named_from_super(&self, name: NameRef, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let access = NamedAccess::new(LanguageMode::Sloppy, name, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadNamedFromSuper as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSLoadNamedFromSuper".as_ptr(),
-            LOAD_NAMED_FROM_SUPER_ARITY as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(
+                IrOpcodeValue::JSLoadNamedFromSuper as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSLoadNamedFromSuper".p(),
+                LOAD_NAMED_FROM_SUPER_ARITY as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 }
 
 pub const LOAD_NAMED_FROM_SUPER_ARITY: i32 = 1 + 1 + 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn load_property(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn load_property(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let access = PropertyAccess::new(LanguageMode::Sloppy, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadProperty as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSLoadProperty".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
+                IrOpcodeValue::JSLoadProperty as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSLoadProperty".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 
     pub unsafe fn get_iterator(
-        this: *mut Self,
-        load_feedback: *const FeedbackSource,
-        call_feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        &self,
+        load_feedback: Ptr<FeedbackSource>,
+        call_feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let access = GetIteratorParameters::new(*load_feedback, *call_feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<GetIteratorParameters>, OpHash<GetIteratorParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSGetIterator as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSGetIterator".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<GetIteratorParameters>, OpHash<GetIteratorParameters>>(
+                IrOpcodeValue::JSGetIterator as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSGetIterator".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 
-    pub unsafe fn for_of_next(this: *mut Self, call_feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn for_of_next(&self, call_feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let access = ForOfNextParameters::new(*call_feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ForOfNextParameters>, OpHash<ForOfNextParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSForOfNext as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSForOfNext".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ForOfNextParameters>, OpHash<ForOfNextParameters>>(
+                IrOpcodeValue::JSForOfNext as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSForOfNext".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 
-    pub unsafe fn has_property(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn has_property(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let access = PropertyAccess::new(LanguageMode::Sloppy, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSHasProperty as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSHasProperty".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
+                IrOpcodeValue::JSHasProperty as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSHasProperty".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 
-    pub unsafe fn for_in_next(this: *mut Self, mode: ForInMode, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn for_in_next(&self, mode: ForInMode, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ForInParameters>, OpHash<ForInParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSForInNext as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSForInNext".as_ptr(),
-            5,
-            1,
-            1,
-            1,
-            1,
-            2,
-            ForInParameters::new(*feedback, mode),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ForInParameters>, OpHash<ForInParameters>>(
+                IrOpcodeValue::JSForInNext as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSForInNext".p(),
+                5,
+                1,
+                1,
+                1,
+                1,
+                2,
+                ForInParameters::new(*feedback, mode),
+            )
+            .cast()
     }
 
-    pub unsafe fn for_in_prepare(this: *mut Self, mode: ForInMode, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn for_in_prepare(&self, mode: ForInMode, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ForInParameters>, OpHash<ForInParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSForInPrepare as u16,
-            bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
-            c"JSForInPrepare".as_ptr(),
-            2,
-            1,
-            1,
-            3,
-            1,
-            1,
-            ForInParameters::new(*feedback, mode),
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ForInParameters>, OpHash<ForInParameters>>(
+                IrOpcodeValue::JSForInPrepare as u16,
+                bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
+                c"JSForInPrepare".p(),
+                2,
+                1,
+                1,
+                3,
+                1,
+                1,
+                ForInParameters::new(*feedback, mode),
+            )
+            .cast()
     }
 
     /// Used to implement Ignition's suspend_generator bytecode.
-    pub unsafe fn generator_store(this: *mut Self, register_count: i32) -> *const Operator {
+    pub unsafe fn generator_store(&self, register_count: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::JSGeneratorStore as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"JSGeneratorStore".as_ptr(),
-            3i32.wrapping_add(register_count) as usize,
-            1,
-            1,
-            0,
-            1,
-            0,
-            register_count,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::JSGeneratorStore as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
+                c"JSGeneratorStore".p(),
+                3i32.wrapping_add(register_count) as usize,
+                1,
+                1,
+                0,
+                1,
+                0,
+                register_count,
+            )
+            .cast()
     }
 
-    pub unsafe fn detach_context_cell(this: *mut Self, index: i32) -> *const Operator {
+    pub unsafe fn detach_context_cell(&self, index: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDetachContextCell as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"JSDetachContextCell".as_ptr(),
-            2,
-            1,
-            1,
-            0,
-            1,
-            0,
-            index,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::JSDetachContextCell as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
+                c"JSDetachContextCell".p(),
+                2,
+                1,
+                1,
+                0,
+                1,
+                0,
+                index,
+            )
+            .cast()
     }
 }
 
 // DCHECK_EQ(IrOpcode::JSCreateAsyncFunctionObject, op->opcode());
-pub unsafe fn register_count_of(op: *const Operator) -> i32 { *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op) }
+pub unsafe fn register_count_of(op: Ptr<Operator>) -> i32 { *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op) }
 
 // DCHECK_EQ(IrOpcode::JSGeneratorStore, op->opcode());
-pub unsafe fn generator_store_value_count_of(op: *const Operator) -> i32 {
+pub unsafe fn generator_store_value_count_of(op: Ptr<Operator>) -> i32 {
     *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op)
 }
 
 impl JSOperatorBuilder {
     /// Used to implement Ignition's resume_generator bytecode.
-    pub unsafe fn generator_restore_register(this: *mut Self, index: i32) -> *const Operator {
+    pub unsafe fn generator_restore_register(&self, index: i32) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::JSGeneratorRestoreRegister as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"JSGeneratorRestoreRegister".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            0,
-            index,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::JSGeneratorRestoreRegister as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
+                c"JSGeneratorRestoreRegister".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                index,
+            )
+            .cast()
     }
 }
 
 // DCHECK_EQ(IrOpcode::JSGeneratorRestoreRegister, op->opcode());
-pub unsafe fn restore_register_index_of(op: *const Operator) -> i32 {
+pub unsafe fn restore_register_index_of(op: Ptr<Operator>) -> i32 {
     *op_parameter::<i32, OpEqualTo<i32>, OpHash<i32>>(op)
 }
 
 impl JSOperatorBuilder {
     pub unsafe fn set_named_property(
-        this: *mut Self,
+        &self,
         language_mode: LanguageMode,
         name: NameRef,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let access = NamedAccess::new(language_mode, name, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSSetNamedProperty as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSSetNamedProperty".as_ptr(),
-            SET_NAMED_PROPERTY_ARITY as usize,
-            1,
-            1,
-            0,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<NamedAccess>, OpHash<NamedAccess>>(
+                IrOpcodeValue::JSSetNamedProperty as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSSetNamedProperty".p(),
+                SET_NAMED_PROPERTY_ARITY as usize,
+                1,
+                1,
+                0,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 }
 
@@ -7445,102 +7410,104 @@ pub const SET_NAMED_PROPERTY_ARITY: i32 = 1 + 1 + 1;
 
 impl JSOperatorBuilder {
     pub unsafe fn set_keyed_property(
-        this: *mut Self,
+        &self,
         language_mode: LanguageMode,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let access = PropertyAccess::new(language_mode, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSSetKeyedProperty as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSSetKeyedProperty".as_ptr(),
-            4,
-            1,
-            1,
-            0,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
+                IrOpcodeValue::JSSetKeyedProperty as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSSetKeyedProperty".p(),
+                4,
+                1,
+                1,
+                0,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 
     pub unsafe fn define_keyed_own_property(
-        this: *mut Self,
+        &self,
         language_mode: LanguageMode,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let access = PropertyAccess::new(language_mode, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDefineKeyedOwnProperty as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSDefineKeyedOwnProperty".as_ptr(),
-            5,
-            1,
-            1,
-            0,
-            1,
-            2,
-            access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<PropertyAccess>, OpHash<PropertyAccess>>(
+                IrOpcodeValue::JSDefineKeyedOwnProperty as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSDefineKeyedOwnProperty".p(),
+                5,
+                1,
+                1,
+                0,
+                1,
+                2,
+                access,
+            )
+            .cast()
     }
 
     pub unsafe fn define_named_own_property(
-        this: *mut Self,
+        &self,
         in_literal: bool,
         name: NameRef,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let parameters = DefineNamedOwnPropertyParameters::new(in_literal, name, *feedback);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<DefineNamedOwnPropertyParameters>, OpHash<DefineNamedOwnPropertyParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSDefineNamedOwnProperty as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSDefineNamedOwnProperty".as_ptr(),
-            DEFINE_NAMED_OWN_PROPERTY_ARITY as usize,
-            1,
-            1,
-            0,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<DefineNamedOwnPropertyParameters>, OpHash<DefineNamedOwnPropertyParameters>>(
+                IrOpcodeValue::JSDefineNamedOwnProperty as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSDefineNamedOwnProperty".p(),
+                DEFINE_NAMED_OWN_PROPERTY_ARITY as usize,
+                1,
+                1,
+                0,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 }
 
 pub const DEFINE_NAMED_OWN_PROPERTY_ARITY: i32 = 1 + 1 + 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn delete_property(this: *mut Self) -> *const Operator {
+    pub unsafe fn delete_property(&self) -> Ptr<Operator> {
         // --
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::JSDeleteProperty as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 /* opcode */ OperatorProperty::NoProperties,
             ),
-            c"JSDeleteProperty".as_ptr(),
+            c"JSDeleteProperty".p(),
             3,
             1,
             1,
@@ -7550,53 +7517,55 @@ impl JSOperatorBuilder {
         )
     }
 
-    pub unsafe fn create_generator_object(this: *mut Self, bytecode_array: Handle<BytecodeArray>) -> *const Operator {
+    pub unsafe fn create_generator_object(&self, bytecode_array: Handle_2<BytecodeArray>) -> Ptr<Operator> {
         let parameters = CreateGeneratorObjectParameters::new(bytecode_array);
         // --
         // name
         // counts
         // parameters
-        Zone::make_operator1::<_, OpEqualTo<CreateGeneratorObjectParameters>, OpHash<CreateGeneratorObjectParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateGeneratorObject as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
-            c"JSCreateGeneratorObject".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            0,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateGeneratorObjectParameters>, OpHash<CreateGeneratorObjectParameters>>(
+                IrOpcodeValue::JSCreateGeneratorObject as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* opcode */ OperatorProperty::NoThrow),
+                c"JSCreateGeneratorObject".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                0,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn load_global(
-        this: *mut Self,
+        &self,
         name: NameRef,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
         typeof_mode: TypeofMode,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = LoadGlobalParameters::new(name, *feedback, typeof_mode);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<LoadGlobalParameters>, OpHash<LoadGlobalParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadGlobal as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSLoadGlobal".as_ptr(),
-            LOAD_GLOBAL_ARITY as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<LoadGlobalParameters>, OpHash<LoadGlobalParameters>>(
+                IrOpcodeValue::JSLoadGlobal as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSLoadGlobal".p(),
+                LOAD_GLOBAL_ARITY as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 }
 
@@ -7604,182 +7573,183 @@ pub const LOAD_GLOBAL_ARITY: i32 = 1;
 
 impl JSOperatorBuilder {
     pub unsafe fn store_global(
-        this: *mut Self,
+        &self,
         language_mode: LanguageMode,
         name: NameRef,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let parameters = StoreGlobalParameters::new(language_mode, *feedback, name);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<StoreGlobalParameters>, OpHash<StoreGlobalParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStoreGlobal as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSStoreGlobal".as_ptr(),
-            STORE_GLOBAL_ARITY as usize,
-            1,
-            1,
-            0,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<StoreGlobalParameters>, OpHash<StoreGlobalParameters>>(
+                IrOpcodeValue::JSStoreGlobal as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSStoreGlobal".p(),
+                STORE_GLOBAL_ARITY as usize,
+                1,
+                1,
+                0,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 }
 
 pub const STORE_GLOBAL_ARITY: i32 = 1 + 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn has_context_extension(this: *mut Self, depth: usize) -> *const Operator {
+    pub unsafe fn has_context_extension(&self, depth: usize) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<usize>, OpHash<usize>>(
-            Self::zone(this),
-            IrOpcodeValue::JSHasContextExtension as u16,
-            bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
-            c"JSHasContextExtension".as_ptr(),
-            0,
-            1,
-            1,
-            1,
-            1,
-            0,
-            depth,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<usize>, OpHash<usize>>(
+                IrOpcodeValue::JSHasContextExtension as u16,
+                bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
+                c"JSHasContextExtension".p(),
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                depth,
+            )
+            .cast()
     }
 
-    pub unsafe fn load_context_no_cell(
-        this: *mut Self,
-        depth: usize,
-        index: usize,
-        immutable: bool,
-    ) -> *const Operator {
+    pub unsafe fn load_context_no_cell(&self, depth: usize, index: usize, immutable: bool) -> Ptr<Operator> {
         rt::local!(access = ContextAccess::construct(depth, index, immutable));
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadContextNoCell as u16,
-            bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
-            c"JSLoadContextNoCell".as_ptr(),
-            0,
-            1,
-            1,
-            1,
-            1,
-            0,
-            *access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
+                IrOpcodeValue::JSLoadContextNoCell as u16,
+                bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
+                c"JSLoadContextNoCell".p(),
+                0,
+                1,
+                1,
+                1,
+                1,
+                0,
+                *access,
+            )
+            .cast()
     }
 
-    pub unsafe fn load_context(this: *mut Self, depth: usize, index: usize) -> *const Operator {
+    pub unsafe fn load_context(&self, depth: usize, index: usize) -> Ptr<Operator> {
         rt::local!(access = ContextAccess::construct(depth, index, false));
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadContext as u16,
-            bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
-            c"JSLoadContext".as_ptr(),
-            0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            *access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
+                IrOpcodeValue::JSLoadContext as u16,
+                bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
+                c"JSLoadContext".p(),
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                *access,
+            )
+            .cast()
     }
 
-    pub unsafe fn store_context_no_cell(this: *mut Self, depth: usize, index: usize) -> *const Operator {
+    pub unsafe fn store_context_no_cell(&self, depth: usize, index: usize) -> Ptr<Operator> {
         rt::local!(access = ContextAccess::construct(depth, index, false));
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStoreContextNoCell as u16,
-            bitor(OperatorProperty::NoRead, /* flags */ OperatorProperty::NoThrow),
-            c"JSStoreContextNoCell".as_ptr(),
-            1,
-            1,
-            1,
-            0,
-            1,
-            0,
-            *access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
+                IrOpcodeValue::JSStoreContextNoCell as u16,
+                bitor(OperatorProperty::NoRead, /* flags */ OperatorProperty::NoThrow),
+                c"JSStoreContextNoCell".p(),
+                1,
+                1,
+                1,
+                0,
+                1,
+                0,
+                *access,
+            )
+            .cast()
     }
 
-    pub unsafe fn store_context(this: *mut Self, depth: usize, index: usize) -> *const Operator {
+    pub unsafe fn store_context(&self, depth: usize, index: usize) -> Ptr<Operator> {
         rt::local!(access = ContextAccess::construct(depth, index, false));
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStoreContext as u16,
-            bitor(OperatorProperty::NoRead, /* flags */ OperatorProperty::NoThrow),
-            c"JSStoreContext".as_ptr(),
-            1,
-            1,
-            1,
-            0,
-            1,
-            1,
-            *access,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ContextAccess>, OpHash<ContextAccess>>(
+                IrOpcodeValue::JSStoreContext as u16,
+                bitor(OperatorProperty::NoRead, /* flags */ OperatorProperty::NoThrow),
+                c"JSStoreContext".p(),
+                1,
+                1,
+                1,
+                0,
+                1,
+                1,
+                *access,
+            )
+            .cast()
     }
 
-    pub unsafe fn load_module(this: *mut Self, cell_index: i32) -> *const Operator {
+    pub unsafe fn load_module(&self, cell_index: i32) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::JSLoadModule as u16,
-            bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
-            c"JSLoadModule".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            0,
-            cell_index,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::JSLoadModule as u16,
+                bitor(OperatorProperty::NoWrite, /* flags */ OperatorProperty::NoThrow),
+                c"JSLoadModule".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                cell_index,
+            )
+            .cast()
     }
 
-    pub unsafe fn get_import_meta(this: *mut Self) -> *const Operator {
+    pub unsafe fn get_import_meta(&self) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::JSGetImportMeta as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::NoProperties),
-            c"JSGetImportMeta".as_ptr(),
+            c"JSGetImportMeta".p(),
             0,
             1,
             1,
@@ -7789,55 +7759,57 @@ impl JSOperatorBuilder {
         )
     }
 
-    pub unsafe fn store_module(this: *mut Self, cell_index: i32) -> *const Operator {
+    pub unsafe fn store_module(&self, cell_index: i32) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStoreModule as u16,
-            bitor(OperatorProperty::NoRead, /* flags */ OperatorProperty::NoThrow),
-            c"JSStoreModule".as_ptr(),
-            2,
-            1,
-            1,
-            0,
-            1,
-            0,
-            cell_index,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::JSStoreModule as u16,
+                bitor(OperatorProperty::NoRead, /* flags */ OperatorProperty::NoThrow),
+                c"JSStoreModule".p(),
+                2,
+                1,
+                1,
+                0,
+                1,
+                0,
+                cell_index,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_arguments(this: *mut Self, type_: CreateArgumentsType) -> *const Operator {
+    pub unsafe fn create_arguments(&self, type_: CreateArgumentsType) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateArguments as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::Eliminatable,
-            ),
-            c"JSCreateArguments".as_ptr(),
-            1,
-            1,
-            0,
-            1,
-            1,
-            0,
-            type_,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateArgumentsType>, OpHash<CreateArgumentsType>>(
+                IrOpcodeValue::JSCreateArguments as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::Eliminatable,
+                ),
+                c"JSCreateArguments".p(),
+                1,
+                1,
+                0,
+                1,
+                1,
+                0,
+                type_,
+            )
+            .cast()
     }
 
     pub unsafe fn create_array(
-        this: *mut Self,
+        &self,
         arity: usize,
         site: OptionalAllocationSiteRef,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         // constructor, new_target, arg1, ..., argN
         let value_input_count = (arity as i32).wrapping_add(2);
         let parameters = CreateArrayParameters::new(arity, site, *feedback);
@@ -7845,93 +7817,82 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateArrayParameters>, OpHash<CreateArrayParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateArray as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateArray".as_ptr(),
-            value_input_count as usize,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateArrayParameters>, OpHash<CreateArrayParameters>>(
+                IrOpcodeValue::JSCreateArray as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateArray".p(),
+                value_input_count as usize,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_array_iterator(this: *mut Self, kind: IterationKind) -> *const Operator {
+    pub unsafe fn create_array_iterator(&self, kind: IterationKind) -> Ptr<Operator> {
         let parameters = CreateArrayIteratorParameters::new(kind);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateArrayIteratorParameters>, OpHash<CreateArrayIteratorParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateArrayIterator as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::Eliminatable,
-            ),
-            c"JSCreateArrayIterator".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            0,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateArrayIteratorParameters>, OpHash<CreateArrayIteratorParameters>>(
+                IrOpcodeValue::JSCreateArrayIterator as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::Eliminatable,
+                ),
+                c"JSCreateArrayIterator".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_async_function_object(this: *mut Self, register_count: i32) -> *const Operator {
+    pub unsafe fn create_async_function_object(&self, register_count: i32) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateAsyncFunctionObject as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* flags */ OperatorProperty::Eliminatable),
-            c"JSCreateAsyncFunctionObject".as_ptr(),
-            3,
-            1,
-            1,
-            1,
-            1,
-            0,
-            register_count,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<i32>, OpHash<i32>>(
+                IrOpcodeValue::JSCreateAsyncFunctionObject as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* flags */ OperatorProperty::Eliminatable,
+                ),
+                c"JSCreateAsyncFunctionObject".p(),
+                3,
+                1,
+                1,
+                1,
+                1,
+                0,
+                register_count,
+            )
+            .cast()
     }
 
     pub unsafe fn create_collection_iterator(
-        this: *mut Self,
+        &self,
         collection_kind: CollectionKind,
         iteration_kind: IterationKind,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = CreateCollectionIteratorParameters::new(collection_kind, iteration_kind);
-        Zone::make_operator1::<
-            _,
-            OpEqualTo<CreateCollectionIteratorParameters>,
-            OpHash<CreateCollectionIteratorParameters>,
-        >(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateCollectionIterator as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable),
-            c"JSCreateCollectionIterator".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            0,
-            parameters,
-        ) as *const Operator
+        self.zone().make_operator1::<_, OpEqualTo<CreateCollectionIteratorParameters>, OpHash<CreateCollectionIteratorParameters>>(IrOpcodeValue::JSCreateCollectionIterator as u16, <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Eliminatable), c"JSCreateCollectionIterator".p(), 1, 1, 1, 1, 1, 0, parameters).cast()
     }
 
-    pub unsafe fn create_bound_function(this: *mut Self, arity: usize, map: MapRef) -> *const Operator {
+    pub unsafe fn create_bound_function(&self, arity: usize, map: MapRef) -> Ptr<Operator> {
         // bound_target_function, bound_this, arg1, ..., argN
         let value_input_count = (arity as i32).wrapping_add(2);
         let parameters = CreateBoundFunctionParameters::new(arity, map);
@@ -7939,124 +7900,127 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateBoundFunctionParameters>, OpHash<CreateBoundFunctionParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateBoundFunction as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::Eliminatable,
-            ),
-            c"JSCreateBoundFunction".as_ptr(),
-            value_input_count as usize,
-            1,
-            1,
-            1,
-            1,
-            0,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateBoundFunctionParameters>, OpHash<CreateBoundFunctionParameters>>(
+                IrOpcodeValue::JSCreateBoundFunction as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::Eliminatable,
+                ),
+                c"JSCreateBoundFunction".p(),
+                value_input_count as usize,
+                1,
+                1,
+                1,
+                1,
+                0,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_closure(this: *mut Self, shared_info: SharedFunctionInfoRef) -> *const Operator {
+    pub unsafe fn create_closure(&self, shared_info: SharedFunctionInfoRef) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<SharedFunctionInfoRef>, OpHash<SharedFunctionInfoRef>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateClosure as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::Eliminatable,
-            ),
-            c"JSCreateClosure".as_ptr(),
-            CREATE_CLOSURE_ARITY as usize,
-            1,
-            1,
-            1,
-            1,
-            0,
-            shared_info,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<SharedFunctionInfoRef>, OpHash<SharedFunctionInfoRef>>(
+                IrOpcodeValue::JSCreateClosure as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::Eliminatable,
+                ),
+                c"JSCreateClosure".p(),
+                CREATE_CLOSURE_ARITY as usize,
+                1,
+                1,
+                1,
+                1,
+                0,
+                shared_info,
+            )
+            .cast()
     }
 }
 
 pub const CREATE_CLOSURE_ARITY: i32 = 1;
 
 // DCHECK_EQ(IrOpcode::JSCreateClosure, op->opcode());
-pub unsafe fn shared_function_info_of(op: *const Operator) -> SharedFunctionInfoRef {
+pub unsafe fn shared_function_info_of(op: Ptr<Operator>) -> SharedFunctionInfoRef {
     *op_parameter::<SharedFunctionInfoRef, OpEqualTo<SharedFunctionInfoRef>, OpHash<SharedFunctionInfoRef>>(op)
 }
 
 impl JSOperatorBuilder {
     pub unsafe fn create_literal_array(
-        this: *mut Self,
+        &self,
         description: ArrayBoilerplateDescriptionRef,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
         literal_flags: i32,
         number_of_elements: i32,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = CreateLiteralParameters::new(description.base, *feedback, number_of_elements, literal_flags);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateLiteralArray as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateLiteralArray".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(
+                IrOpcodeValue::JSCreateLiteralArray as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateLiteralArray".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_empty_literal_array(this: *mut Self, feedback: *const FeedbackSource) -> *const Operator {
+    pub unsafe fn create_empty_literal_array(&self, feedback: Ptr<FeedbackSource>) -> Ptr<Operator> {
         let parameters = FeedbackParameter::new(*feedback);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateEmptyLiteralArray as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::Eliminatable,
-            ),
-            c"JSCreateEmptyLiteralArray".as_ptr(),
-            CREATE_EMPTY_LITERAL_ARRAY_ARITY as usize,
-            1,
-            1,
-            1,
-            1,
-            0,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<FeedbackParameter>, OpHash<FeedbackParameter>>(
+                IrOpcodeValue::JSCreateEmptyLiteralArray as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::Eliminatable,
+                ),
+                c"JSCreateEmptyLiteralArray".p(),
+                CREATE_EMPTY_LITERAL_ARRAY_ARITY as usize,
+                1,
+                1,
+                1,
+                1,
+                0,
+                parameters,
+            )
+            .cast()
     }
 }
 
 pub const CREATE_EMPTY_LITERAL_ARRAY_ARITY: i32 = 1;
 
 impl JSOperatorBuilder {
-    pub unsafe fn create_array_from_iterable(this: *mut Self) -> *const Operator {
+    pub unsafe fn create_array_from_iterable(&self) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::JSCreateArrayFromIterable as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 /* properties */ OperatorProperty::NoProperties,
             ),
-            c"JSCreateArrayFromIterable".as_ptr(),
+            c"JSCreateArrayFromIterable".p(),
             1,
             1,
             1,
@@ -8067,12 +8031,12 @@ impl JSOperatorBuilder {
     }
 
     pub unsafe fn create_literal_object(
-        this: *mut Self,
+        &self,
         constant_properties: ObjectBoilerplateDescriptionRef,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
         literal_flags: i32,
         number_of_properties: i32,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = CreateLiteralParameters::new(
             constant_properties.base.base.base,
             *feedback,
@@ -8084,107 +8048,109 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateLiteralObject as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateLiteralObject".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(
+                IrOpcodeValue::JSCreateLiteralObject as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateLiteralObject".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn set_prototype_properties(
-        this: *mut Self,
+        &self,
         constant_properties: ObjectBoilerplateDescriptionRef,
         source: FeedbackSource,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = SetPrototypePropertiesParameters::new(constant_properties, source);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<SetPrototypePropertiesParameters>, OpHash<SetPrototypePropertiesParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSSetPrototypeProperties as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::NoProperties,
-            ),
-            c"JSSetPrototypeProperties".as_ptr(),
-            1,
-            1,
-            1,
-            0,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<SetPrototypePropertiesParameters>, OpHash<SetPrototypePropertiesParameters>>(
+                IrOpcodeValue::JSSetPrototypeProperties as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoProperties,
+                ),
+                c"JSSetPrototypeProperties".p(),
+                1,
+                1,
+                1,
+                0,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn get_template_object(
-        this: *mut Self,
+        &self,
         description: TemplateObjectDescriptionRef,
         shared: SharedFunctionInfoRef,
-        feedback: *const FeedbackSource,
-    ) -> *const Operator {
+        feedback: Ptr<FeedbackSource>,
+    ) -> Ptr<Operator> {
         let parameters = GetTemplateObjectParameters::new(description, shared, *feedback);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<GetTemplateObjectParameters>, OpHash<GetTemplateObjectParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSGetTemplateObject as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(/* properties */ OperatorProperty::NoThrow),
-            c"JSGetTemplateObject".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            0,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<GetTemplateObjectParameters>, OpHash<GetTemplateObjectParameters>>(
+                IrOpcodeValue::JSGetTemplateObject as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoThrow,
+                ),
+                c"JSGetTemplateObject".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                0,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn clone_object(
-        this: *mut Self,
-        feedback: *const FeedbackSource,
-        literal_flags: i32,
-    ) -> *const Operator {
+    pub unsafe fn clone_object(&self, feedback: Ptr<FeedbackSource>, literal_flags: i32) -> Ptr<Operator> {
         let parameters = CloneObjectParameters::new(*feedback, literal_flags);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CloneObjectParameters>, OpHash<CloneObjectParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCloneObject as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::NoProperties,
-            ),
-            c"JSCloneObject".as_ptr(),
-            2,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CloneObjectParameters>, OpHash<CloneObjectParameters>>(
+                IrOpcodeValue::JSCloneObject as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoProperties,
+                ),
+                c"JSCloneObject".p(),
+                2,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn stack_check(this: *mut Self, kind: StackCheckKind) -> *const Operator {
+    pub unsafe fn stack_check(&self, kind: StackCheckKind) -> Ptr<Operator> {
         let properties: Flags<OperatorProperty, u8> = match kind {
             StackCheckKind::JSFunctionEntry | StackCheckKind::CodeStubAssembler | StackCheckKind::Wasm => {
                 <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties)
@@ -8199,33 +8165,33 @@ impl JSOperatorBuilder {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<StackCheckKind>, OpHash<StackCheckKind>>(
-            Self::zone(this),
-            IrOpcodeValue::JSStackCheck as u16,
-            properties,
-            c"JSStackCheck".as_ptr(),
-            0,
-            1,
-            1,
-            0,
-            1,
-            2,
-            kind,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<StackCheckKind>, OpHash<StackCheckKind>>(
+                IrOpcodeValue::JSStackCheck as u16,
+                properties,
+                c"JSStackCheck".p(),
+                0,
+                1,
+                1,
+                0,
+                1,
+                2,
+                kind,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_empty_literal_object(this: *mut Self) -> *const Operator {
+    pub unsafe fn create_empty_literal_object(&self) -> Ptr<Operator> {
         // --
         // opcode
         // name
         // counts
-        Zone::make_operator(
-            Self::zone(this),
+        self.zone().make_operator(
             IrOpcodeValue::JSCreateEmptyLiteralObject as u16,
             <Flags<OperatorProperty, u8>>::from_flag_operator_property(
                 /* properties */ OperatorProperty::NoProperties,
             ),
-            c"JSCreateEmptyLiteralObject".as_ptr(),
+            c"JSCreateEmptyLiteralObject".p(),
             0,
             1,
             1,
@@ -8236,147 +8202,152 @@ impl JSOperatorBuilder {
     }
 
     pub unsafe fn create_literal_regexp(
-        this: *mut Self,
+        &self,
         constant_pattern: StringRef,
-        feedback: *const FeedbackSource,
+        feedback: Ptr<FeedbackSource>,
         literal_flags: i32,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = CreateLiteralParameters::new(constant_pattern.base.base, *feedback, -1, literal_flags);
         // --
         // opcode
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateLiteralRegExp as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* properties */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateLiteralRegExp".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateLiteralParameters>, OpHash<CreateLiteralParameters>>(
+                IrOpcodeValue::JSCreateLiteralRegExp as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* properties */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateLiteralRegExp".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
     pub unsafe fn create_function_context(
-        this: *mut Self,
+        &self,
         scope_info: ScopeInfoRef,
         slot_count: i32,
         scope_type: ScopeType,
-    ) -> *const Operator {
+    ) -> Ptr<Operator> {
         let parameters = CreateFunctionContextParameters::new(scope_info, slot_count, scope_type);
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<CreateFunctionContextParameters>, OpHash<CreateFunctionContextParameters>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateFunctionContext as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateFunctionContext".as_ptr(),
-            0,
-            1,
-            1,
-            1,
-            1,
-            2,
-            parameters,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<CreateFunctionContextParameters>, OpHash<CreateFunctionContextParameters>>(
+                IrOpcodeValue::JSCreateFunctionContext as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateFunctionContext".p(),
+                0,
+                1,
+                1,
+                1,
+                1,
+                2,
+                parameters,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_catch_context(this: *mut Self, scope_info: ScopeInfoRef) -> *const Operator {
+    pub unsafe fn create_catch_context(&self, scope_info: ScopeInfoRef) -> Ptr<Operator> {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateCatchContext as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateCatchContext".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            scope_info,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(
+                IrOpcodeValue::JSCreateCatchContext as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateCatchContext".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                scope_info,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_with_context(this: *mut Self, scope_info: ScopeInfoRef) -> *const Operator {
+    pub unsafe fn create_with_context(&self, scope_info: ScopeInfoRef) -> Ptr<Operator> {
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateWithContext as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateWithContext".as_ptr(),
-            1,
-            1,
-            1,
-            1,
-            1,
-            2,
-            scope_info,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(
+                IrOpcodeValue::JSCreateWithContext as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateWithContext".p(),
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                scope_info,
+            )
+            .cast()
     }
 
-    pub unsafe fn create_block_context(this: *mut Self, scope_info: ScopeInfoRef) -> *const Operator {
+    pub unsafe fn create_block_context(&self, scope_info: ScopeInfoRef) -> Ptr<Operator> {
         // --
         // name
         // counts
         // parameter
-        Zone::make_operator1::<_, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(
-            Self::zone(this),
-            IrOpcodeValue::JSCreateBlockContext as u16,
-            <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                /* opcode */ OperatorProperty::NoProperties,
-            ),
-            c"JSCreateBlockContext".as_ptr(),
-            0,
-            1,
-            1,
-            1,
-            1,
-            2,
-            scope_info,
-        ) as *const Operator
+        self.zone()
+            .make_operator1::<_, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(
+                IrOpcodeValue::JSCreateBlockContext as u16,
+                <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                    /* opcode */ OperatorProperty::NoProperties,
+                ),
+                c"JSCreateBlockContext".p(),
+                0,
+                1,
+                1,
+                1,
+                1,
+                2,
+                scope_info,
+            )
+            .cast()
     }
 }
 
 // DCHECK(IrOpcode::JSCreateBlockContext == op->opcode() || IrOpcode::JSCreateWithContext == op->opcode() ||
 //     IrOpcode::JSCreateCatchContext == op->opcode());
-pub unsafe fn scope_info_of(op: *const Operator) -> ScopeInfoRef {
+pub unsafe fn scope_info_of(op: Ptr<Operator>) -> ScopeInfoRef {
     *op_parameter::<ScopeInfoRef, OpEqualTo<ScopeInfoRef>, OpHash<ScopeInfoRef>>(op)
 }
 
 pub unsafe fn eq_scope_info_ref(lhs: ScopeInfoRef, rhs: ScopeInfoRef) -> bool {
-    ScopeInfoRef::object(&raw const lhs).base.location() == ScopeInfoRef::object(&raw const rhs).base.location()
+    lhs.object().base.location() == rhs.object().base.location()
 }
+
+rt::forward!(ScopeInfoRef as EqWithLhs: eq(lhs: Self, rhs: Self) -> bool = eq_scope_info_ref);
 
 pub unsafe fn ne_scope_info_ref(lhs: ScopeInfoRef, rhs: ScopeInfoRef) -> bool { !eq_scope_info_ref(lhs, rhs) }
 
-pub unsafe fn hash_value_scope_info_ref(ref_: ScopeInfoRef) -> usize {
-    ScopeInfoRef::object(&raw const ref_).base.location() as usize
-}
+pub unsafe fn hash_value_scope_info_ref(ref_: ScopeInfoRef) -> usize { ref_.object().base.location().raw() as usize }
 
 rt::forward!(ScopeInfoRef as HashValueWithId: hash_value(ref_: Self) -> usize = hash_value_scope_info_ref);
 
-pub unsafe fn print_scope_info_ref(os: *mut ostream, ref_: ScopeInfoRef) -> *mut ostream {
-    print_brief(os, &Brief::new(ScopeInfoRef::object(&raw const ref_).deref().base.base))
+pub unsafe fn print_scope_info_ref(os: Ptr<ostream>, ref_: ScopeInfoRef) -> Ptr<ostream> {
+    print_brief(os, Ptr::to(&mut Brief::new(ref_.object().deref().base.base)))
 }
 
-rt::forward!(*mut ostream as operator::OpShl<ScopeInfoRef>: op_shl(os: Self, ref_: ScopeInfoRef) -> Self = print_scope_info_ref);
+rt::forward!(Ptr<ostream> as operator::OpShl<ScopeInfoRef>: op_shl(os: Self, ref_: ScopeInfoRef) -> Self = print_scope_info_ref);

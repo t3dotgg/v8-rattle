@@ -16,6 +16,7 @@
 use crate::imports::dispose_14;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::MeasureUnitImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A unit of currency, such as USD (U.S. dollars) or JPY (Japanese
 /// yen).  This class is a thin wrapper over a char16_t string that
@@ -29,7 +30,7 @@ pub struct CurrencyUnit {
     pub base: UObject,
     /// Used by new draft APIs in ICU 67. If non-null, fImpl is owned by the
     /// MeasureUnit.
-    pub f_impl: *mut MeasureUnitImpl,
+    pub f_impl: Ptr<MeasureUnitImpl>,
     /// An index into a static string list in measunit.cpp. If set to -1, fImpl
     /// is in use instead of fTypeId and fSubTypeId.
     pub f_sub_type_id: i16,
@@ -39,6 +40,8 @@ pub struct CurrencyUnit {
     /// The ISO 4217 code of this object.
     pub iso_code: [u16; 4],
 }
+
+rt::derives!(CurrencyUnit, base: UObject);
 
 impl rt::Destroy for CurrencyUnit {
     #[inline(always)]

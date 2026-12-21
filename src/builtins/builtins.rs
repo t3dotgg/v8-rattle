@@ -6,10 +6,9 @@
 //
 // From src/builtins/builtins-inl.h, src/builtins/builtins.cc, src/builtins/builtins.h
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
-use crate::lib::functional::LtWithValue;
+use crate::lib::functional::Lt;
 use crate::lib::string::string;
 use crate::src::base::bounds::is_in_range;
 use crate::src::base::flags::{Flags, bitand_4};
@@ -25,13 +24,11 @@ use crate::src::common::globals::{
     TypeofMode, js_parameter_count, kDontAdaptArgumentsSentinel,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::{FlagValues, V8_FLAGS};
-use crate::src::handles::handle_scope_implementer::HandleScopeImplementer;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::handles::handles::{DirectHandle, HandleScope, Handle_2};
 use crate::src::heap::factory::CodeBuilder;
 use crate::src::interpreter::bytecodes::Bytecodes;
-use crate::src::logging::code_events::{CodeTag, Logger};
+use crate::src::logging::code_events::CodeTag;
 use crate::src::objects::abstract_code::AbstractCode;
 use crate::src::objects::casting::{cast, trusted_cast};
 use crate::src::objects::code::Code;
@@ -47,6 +44,7 @@ use crate::src::sandbox::code_entrypoint_tag::{BYTECODE_HANDLER_ENTRYPOINT_TAG, 
 use crate::src::sandbox::code_sandboxing_mode::CodeSandboxingMode;
 use crate::src::snapshot::embedded::embedded_data::{EmbeddedData, OffHeapInstructionStream};
 use crate::src::utils::utils::{BytecodeOffset, printf_io_file};
+use rt::{Place as _, Ptr, Text as _};
 
 /// For cpp2rt, which moves the functions of builtins into these: `Generate_X` is
 /// `Generate::X`, and `Builtin_X` is `CppBuiltin::X`. A list in Rust can put a
@@ -62,17 +60,6 @@ pub struct Generate {
 pub struct CppBuiltin {
     pub _empty: u8,
 }
-
-// Convenience macro to avoid generating named accessors for all builtins.
-macro_rules! builtin_code {
-    ($isolate:expr) => {
-        crate::src::handles::handles::DirectHandle::from_handle(crate::src::builtins::builtins::Builtins::code_handle(
-            crate::src::execution::isolate::Isolate::builtins($isolate),
-            crate::builtin_definitions::builtin::DebugBreakTrampoline,
-        ))
-    };
-}
-pub(crate) use builtin_code;
 
 pub type Builtin = i32;
 
@@ -91,18 +78,18 @@ pub mod tiering_builtin {
 #[inline(always)]
 pub unsafe fn lt(a: Builtin, b: Builtin) -> bool { a < b }
 
-rt::forward!(Builtin as LtWithValue: lt(a: Self, b: Self) -> bool = lt);
+rt::forward!(Builtin as Lt: lt(a: Self, b: Self) -> bool = lt);
 
 #[inline(always)]
-pub unsafe fn inc(builtin: *mut Builtin) -> Builtin {
-    *builtin = (*builtin).wrapping_add(1);
+pub unsafe fn inc(builtin: Ptr<Builtin>) -> Builtin {
+    *builtin.m() = (*builtin).wrapping_add(1);
     *builtin
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builtins {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub initialized: bool,
     /// Stores the offset of exception handler entry point (the handler_entry
     /// label) in js_entry and its variants. It's used to generate the handler table
@@ -213,7 +200,7 @@ pub enum InterpreterEntryTrampolineMode {
 
 impl Builtins {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         Self { isolate, initialized: false, js_entry_handler_offset: 0, jspi_prompt_handler_offset: 0 }
     }
 
@@ -257,35 +244,35 @@ impl Builtins {
 
     /// Used by SetupIsolateDelegate and Deserializer.
     #[inline]
-    pub unsafe fn MarkInitialized(this: *mut Self) {
-        rt::dcheck!(!(*this).initialized);
-        (*this).initialized = true;
+    pub unsafe fn MarkInitialized(&self) {
+        rt::dcheck!(!self.initialized);
+        self.m().initialized = true;
     }
 
     #[inline]
     // DCHECK_NE(js_entry_handler_offset, 0);
-    pub unsafe fn js_entry_handler_offset(this: *const Self) -> i32 { (*this).js_entry_handler_offset }
+    pub unsafe fn js_entry_handler_offset(&self) -> i32 { self.js_entry_handler_offset }
 
     #[inline]
     // DCHECK_NE(jspi_prompt_handler_offset, 0);
-    pub unsafe fn jspi_prompt_handler_offset(this: *const Self) -> i32 { (*this).jspi_prompt_handler_offset }
+    pub unsafe fn jspi_prompt_handler_offset(&self) -> i32 { self.jspi_prompt_handler_offset }
 
     #[inline]
-    pub unsafe fn SetJSEntryHandlerOffset(this: *mut Self, offset: i32) {
+    pub unsafe fn SetJSEntryHandlerOffset(&self, offset: i32) {
         // Check the stored offset is either uninitialized or unchanged (we
         // generate multiple variants of this builtin but they should all have the
         // same handler offset).
         check!(
-            (*this).js_entry_handler_offset == 0 || (*this).js_entry_handler_offset == offset,
+            self.js_entry_handler_offset == 0 || self.js_entry_handler_offset == offset,
             c"js_entry_handler_offset_ == 0 || js_entry_handler_offset_ == offset"
         );
-        (*this).js_entry_handler_offset = offset;
+        self.m().js_entry_handler_offset = offset;
     }
 
     #[inline]
-    pub unsafe fn SetJSPIPromptHandlerOffset(this: *mut Self, offset: i32) {
-        check_eq!((*this).jspi_prompt_handler_offset, 0, c"jspi_prompt_handler_offset_ == 0");
-        (*this).jspi_prompt_handler_offset = offset;
+    pub unsafe fn SetJSPIPromptHandlerOffset(&self, offset: i32) {
+        check_eq!(self.jspi_prompt_handler_offset, 0, c"jspi_prompt_handler_offset_ == 0");
+        self.m().jspi_prompt_handler_offset = offset;
     }
 }
 
@@ -602,7 +589,7 @@ impl Builtins {
     /// Loads the builtin's entry (start of instruction stream) from the isolate's
     /// builtin_entry_table, initialized earlier via {initialize_isolate_data_tables}.
     #[inline]
-    pub unsafe fn EntryOf(builtin: Builtin, isolate: *mut Isolate) -> usize {
+    pub unsafe fn EntryOf(builtin: Builtin, isolate: Ptr<Isolate>) -> usize {
         // We don't use the isolate-specific copy of the WasmToJS wrapper; use
         // embedded_entry_of() instead to get the isolate-independent copy.
         rt::dcheck!(
@@ -610,7 +597,7 @@ impl Builtins {
                 && builtin != builtin::WasmToJsWrapperAsm
                 && builtin != builtin::WasmToJsWrapperInvalidSig
         );
-        *Isolate::builtin_entry_table(isolate).offset(Self::ToInt(builtin) as isize)
+        *isolate.builtin_entry_table().offset(Self::ToInt(builtin) as isize)
     }
 
     #[inline]
@@ -735,58 +722,58 @@ impl Builtins {
         builtin
     }
 
-    pub unsafe fn TearDown(this: *mut Self) { (*this).initialized = false; }
+    pub unsafe fn TearDown(&self) { self.m().initialized = false; }
 
     /// Disassembler support.
-    pub unsafe fn Lookup(this: *mut Self, pc: usize) -> *const i8 {
+    pub unsafe fn Lookup(&self, pc: usize) -> Ptr<i8> {
         // Off-heap pc's can be looked up through binary search.
-        let builtin = OffHeapInstructionStream::try_lookup_code((*this).isolate, pc);
+        let builtin = OffHeapInstructionStream::try_lookup_code(self.isolate, pc);
         if Self::IsBuiltinId(builtin) {
             return Self::name(builtin);
         }
         // May be called during initialization (disassembler).
-        if !(*this).initialized {
-            return ptr::null();
+        if !self.initialized {
+            return Ptr::null();
         }
         let mut builtin_ix = Self::kFirst;
         while builtin_ix <= Self::kLast {
-            if Code::contains(Self::code(this, builtin_ix).arrow(), (*this).isolate, pc) {
+            if self.code(builtin_ix).contains(self.isolate, pc) {
                 return Self::name(builtin_ix);
             }
-            inc(&raw mut builtin_ix);
+            inc(builtin_ix.p());
         }
-        ptr::null()
+        Ptr::null()
     }
 
     /// Returns given builtin's slot in the main builtin table.
-    pub unsafe fn builtin_slot(this: *mut Self, builtin: Builtin) -> FullObjectSlot {
-        let location = Isolate::builtin_table((*this).isolate).offset(Self::ToInt(builtin) as isize);
+    pub unsafe fn builtin_slot(&self, builtin: Builtin) -> FullObjectSlot {
+        let location = self.isolate.builtin_table().offset(Self::ToInt(builtin) as isize);
         FullObjectSlot::with_ptr_ptr(location)
     }
 
     /// Returns given builtin's slot in the tier0 builtin table.
-    pub unsafe fn builtin_tier0_slot(this: *mut Self, builtin: Builtin) -> FullObjectSlot {
+    pub unsafe fn builtin_tier0_slot(&self, builtin: Builtin) -> FullObjectSlot {
         rt::dcheck!(Self::IsTier0(builtin));
-        let location = Isolate::builtin_tier0_table((*this).isolate).offset(Self::ToInt(builtin) as isize);
+        let location = self.isolate.builtin_tier0_table().offset(Self::ToInt(builtin) as isize);
         FullObjectSlot::with_ptr_ptr(location)
     }
 
     /// Used by CreateOffHeapTrampolines in isolate.cc.
-    pub unsafe fn set_code(this: *mut Self, builtin: Builtin, code: Tagged<Code>) {
+    pub unsafe fn set_code(&self, builtin: Builtin, code: Tagged<Code>) {
         // DCHECK_EQ(builtin, code->builtin_id());
         // DCHECK(Internals::has_heap_object_tag(code.ptr()));
         // The given builtin may be uninitialized thus we cannot check its type here.
-        *Isolate::builtin_table((*this).isolate).offset(Self::ToInt(builtin) as isize) = code.base.base.ptr();
+        *self.isolate.builtin_table().offset(Self::ToInt(builtin) as isize).m() = code.base.base.ptr();
     }
 
-    pub unsafe fn code(this: *mut Self, builtin: Builtin) -> Tagged<Code> {
-        let ptr = *Isolate::builtin_table((*this).isolate).offset(Self::ToInt(builtin) as isize);
+    pub unsafe fn code(&self, builtin: Builtin) -> Tagged<Code> {
+        let ptr = *self.isolate.builtin_table().offset(Self::ToInt(builtin) as isize);
         trusted_cast::<Code, Object, _, _>(TaggedObject::with_usize(ptr))
     }
 
-    pub unsafe fn code_handle(this: *mut Self, builtin: Builtin) -> Handle<Code> {
-        let location = Isolate::builtin_table((*this).isolate).offset(Self::ToInt(builtin) as isize);
-        Handle::with_location(location)
+    pub unsafe fn code_handle(&self, builtin: Builtin) -> Handle_2<Code> {
+        let location = self.isolate.builtin_table().offset(Self::ToInt(builtin) as isize);
+        Handle_2::with_location(location)
     }
 
     // DCHECK(Builtins::kind_of(builtin) == TFJ_TSA || Builtins::kind_of(builtin) == TFJ);
@@ -823,8 +810,8 @@ impl Builtins {
         }
     }
 
-    pub unsafe fn CallableFor(isolate: *mut Isolate, builtin: Builtin) -> Callable {
-        let code = Self::code_handle(Isolate::builtins(isolate), builtin);
+    pub unsafe fn CallableFor(isolate: Ptr<Isolate>, builtin: Builtin) -> Callable {
+        let code = isolate.builtins().code_handle(builtin);
         Callable::new(code, Self::CallInterfaceDescriptorFor(builtin))
     }
 
@@ -833,9 +820,9 @@ impl Builtins {
     }
 
     // DCHECK(is_builtin_id(index));
-    pub unsafe fn name(builtin: Builtin) -> *const i8 { crate::builtin_table::Name(builtin) }
+    pub unsafe fn name(builtin: Builtin) -> Ptr<i8> { Ptr::new(crate::builtin_table::Name(builtin)) }
 
-    pub unsafe fn NameForStackTrace(isolate: *mut Isolate, builtin: Builtin) -> *const i8 {
+    pub unsafe fn NameForStackTrace(isolate: Ptr<Isolate>, builtin: Builtin) -> Ptr<i8> {
         // Most builtins are never shown in stack traces. Those that are exposed
         // to JavaScript get their name from the object referring to them. Here
         // we only support a few internal builtins that have special reasons for
@@ -844,68 +831,68 @@ impl Builtins {
         // - builtins that throw the same error as one of those above, but would
         //   lose information and e.g. print "indexOf" instead of "String.indexOf".
         match builtin {
-            builtin::DataViewPrototypeGetBigInt64 => c"DataView.prototype.getBigInt64".as_ptr(),
-            builtin::DataViewPrototypeGetBigUint64 => c"DataView.prototype.getBigUint64".as_ptr(),
-            builtin::DataViewPrototypeGetFloat16 => c"DataView.prototype.getFloat16".as_ptr(),
-            builtin::DataViewPrototypeGetFloat32 => c"DataView.prototype.getFloat32".as_ptr(),
-            builtin::DataViewPrototypeGetFloat64 => c"DataView.prototype.getFloat64".as_ptr(),
-            builtin::DataViewPrototypeGetInt8 => c"DataView.prototype.getInt8".as_ptr(),
-            builtin::DataViewPrototypeGetInt16 => c"DataView.prototype.getInt16".as_ptr(),
-            builtin::DataViewPrototypeGetInt32 => c"DataView.prototype.getInt32".as_ptr(),
-            builtin::DataViewPrototypeGetUint8 => c"DataView.prototype.getUint8".as_ptr(),
-            builtin::DataViewPrototypeGetUint16 => c"DataView.prototype.getUint16".as_ptr(),
-            builtin::DataViewPrototypeGetUint32 => c"DataView.prototype.getUint32".as_ptr(),
-            builtin::DataViewPrototypeSetBigInt64 => c"DataView.prototype.setBigInt64".as_ptr(),
-            builtin::DataViewPrototypeSetBigUint64 => c"DataView.prototype.setBigUint64".as_ptr(),
-            builtin::DataViewPrototypeSetFloat16 => c"DataView.prototype.setFloat16".as_ptr(),
-            builtin::DataViewPrototypeSetFloat32 => c"DataView.prototype.setFloat32".as_ptr(),
-            builtin::DataViewPrototypeSetFloat64 => c"DataView.prototype.setFloat64".as_ptr(),
-            builtin::DataViewPrototypeSetInt8 => c"DataView.prototype.setInt8".as_ptr(),
-            builtin::DataViewPrototypeSetInt16 => c"DataView.prototype.setInt16".as_ptr(),
-            builtin::DataViewPrototypeSetInt32 => c"DataView.prototype.setInt32".as_ptr(),
-            builtin::DataViewPrototypeSetUint8 => c"DataView.prototype.setUint8".as_ptr(),
-            builtin::DataViewPrototypeSetUint16 => c"DataView.prototype.setUint16".as_ptr(),
-            builtin::DataViewPrototypeSetUint32 => c"DataView.prototype.setUint32".as_ptr(),
-            builtin::DataViewPrototypeGetByteLength => c"get DataView.prototype.byteLength".as_ptr(),
+            builtin::DataViewPrototypeGetBigInt64 => c"DataView.prototype.getBigInt64".p(),
+            builtin::DataViewPrototypeGetBigUint64 => c"DataView.prototype.getBigUint64".p(),
+            builtin::DataViewPrototypeGetFloat16 => c"DataView.prototype.getFloat16".p(),
+            builtin::DataViewPrototypeGetFloat32 => c"DataView.prototype.getFloat32".p(),
+            builtin::DataViewPrototypeGetFloat64 => c"DataView.prototype.getFloat64".p(),
+            builtin::DataViewPrototypeGetInt8 => c"DataView.prototype.getInt8".p(),
+            builtin::DataViewPrototypeGetInt16 => c"DataView.prototype.getInt16".p(),
+            builtin::DataViewPrototypeGetInt32 => c"DataView.prototype.getInt32".p(),
+            builtin::DataViewPrototypeGetUint8 => c"DataView.prototype.getUint8".p(),
+            builtin::DataViewPrototypeGetUint16 => c"DataView.prototype.getUint16".p(),
+            builtin::DataViewPrototypeGetUint32 => c"DataView.prototype.getUint32".p(),
+            builtin::DataViewPrototypeSetBigInt64 => c"DataView.prototype.setBigInt64".p(),
+            builtin::DataViewPrototypeSetBigUint64 => c"DataView.prototype.setBigUint64".p(),
+            builtin::DataViewPrototypeSetFloat16 => c"DataView.prototype.setFloat16".p(),
+            builtin::DataViewPrototypeSetFloat32 => c"DataView.prototype.setFloat32".p(),
+            builtin::DataViewPrototypeSetFloat64 => c"DataView.prototype.setFloat64".p(),
+            builtin::DataViewPrototypeSetInt8 => c"DataView.prototype.setInt8".p(),
+            builtin::DataViewPrototypeSetInt16 => c"DataView.prototype.setInt16".p(),
+            builtin::DataViewPrototypeSetInt32 => c"DataView.prototype.setInt32".p(),
+            builtin::DataViewPrototypeSetUint8 => c"DataView.prototype.setUint8".p(),
+            builtin::DataViewPrototypeSetUint16 => c"DataView.prototype.setUint16".p(),
+            builtin::DataViewPrototypeSetUint32 => c"DataView.prototype.setUint32".p(),
+            builtin::DataViewPrototypeGetByteLength => c"get DataView.prototype.byteLength".p(),
             builtin::ThrowDataViewDetachedError
             | builtin::ThrowDataViewOutOfBounds
             | builtin::ThrowDataViewTypeError => {
-                let op = DataViewOp::from_raw(Isolate::error_message_param(isolate));
+                let op = DataViewOp::from_raw(isolate.error_message_param());
                 to_string(op)
             }
-            builtin::StringPrototypeToLocaleLowerCase => c"String.toLocaleLowerCase".as_ptr(),
-            builtin::StringPrototypeIndexOf | builtin::ThrowIndexOfCalledOnNull => c"String.indexOf".as_ptr(),
+            builtin::StringPrototypeToLocaleLowerCase => c"String.toLocaleLowerCase".p(),
+            builtin::StringPrototypeIndexOf | builtin::ThrowIndexOfCalledOnNull => c"String.indexOf".p(),
             builtin::StringPrototypeToLowerCaseIntl | builtin::ThrowToLowerCaseCalledOnNull => {
-                c"String.toLowerCase".as_ptr()
+                c"String.toLowerCase".p()
             }
-            builtin::WasmIntToString => c"Number.toString".as_ptr(),
+            builtin::WasmIntToString => c"Number.toString".p(),
             _ => {
                 // Callers getting this might well crash, which might be desirable
                 // because it's similar to {UNREACHABLE()}, but contrary to that a
                 // careful caller can also check the value and use it as an "is a
                 // name available for this builtin?" check.
-                ptr::null()
+                Ptr::null()
             }
         }
     }
 
     /// Support for --print-builtin-size and --print-builtin-code.
     // DCHECK(v8_flags.print_builtin_code);
-    pub unsafe fn PrintBuiltinCode(this: *mut Self) {}
+    pub unsafe fn PrintBuiltinCode(&self) {}
 
-    pub unsafe fn PrintBuiltinSize(this: *mut Self) {
+    pub unsafe fn PrintBuiltinSize(&self) {
         // DCHECK(v8_flags.print_builtin_size);
         let mut builtin = Self::kFirst;
         while builtin <= Self::kLast {
             let builtin_name = Self::name(builtin);
             let kind = Self::KindNameOf(builtin);
-            let code = Self::code(this, builtin);
+            let code = self.code(builtin);
             printf_io_file(
                 *stdout.p(),
-                c"%s Builtin, %s, %d\n".as_ptr(),
-                rt::va!(kind, builtin_name, Code::instruction_size(code.arrow())),
+                c"%s Builtin, %s, %d\n".p(),
+                rt::va!(kind, builtin_name, code.instruction_size()),
             );
-            inc(&raw mut builtin);
+            inc(builtin.p());
         }
     }
 
@@ -916,18 +903,18 @@ impl Builtins {
 
     pub unsafe fn EmbeddedEntryOf(builtin: Builtin) -> usize {
         const { assert!(Self::kAllBuiltinsAreIsolateIndependent) };
-        EmbeddedData::instruction_start_of(&EmbeddedData::from_blob(), builtin)
+        EmbeddedData::from_blob().instruction_start_of(builtin)
     }
 
     /// True, iff the given code object is a builtin. Note that this does not
     /// necessarily mean that its kind is InstructionStream::BUILTIN.
-    pub unsafe fn IsBuiltin(code: Tagged<Code>) -> bool { Self::IsBuiltinId(Code::builtin_id(code.arrow())) }
+    pub unsafe fn IsBuiltin(code: Tagged<Code>) -> bool { Self::IsBuiltinId(code.builtin_id()) }
 
     /// As above, but safe to access off the main thread since the check is done
     /// by handle location. Similar to Heap::is_root_handle.
-    pub unsafe fn IsBuiltinHandle(this: *const Self, maybe_code: Handle<HeapObject>, builtin: *mut Builtin) -> bool {
+    pub unsafe fn IsBuiltinHandle(&self, maybe_code: Handle_2<HeapObject>, builtin: Ptr<Builtin>) -> bool {
         let handle_location = maybe_code.base.location();
-        let builtins_table = Isolate::builtin_table((*this).isolate);
+        let builtins_table = self.isolate.builtin_table();
         if handle_location < builtins_table {
             return false;
         }
@@ -935,70 +922,70 @@ impl Builtins {
         if handle_location >= builtins_table_end {
             return false;
         }
-        *builtin = Self::FromInt(rt::ptr_diff(handle_location, builtins_table) as i32);
+        *builtin.m() = Self::FromInt(rt::ptr_diff(handle_location, builtins_table) as i32);
         true
     }
 
     /// True, iff the given code object is a builtin with off-heap embedded code.
     pub unsafe fn IsIsolateIndependentBuiltin(code: Tagged<Code>) -> bool {
-        let builtin = Code::builtin_id(code.arrow());
+        let builtin = code.builtin_id();
         Self::IsBuiltinId(builtin) && Self::IsIsolateIndependent(builtin)
     }
 
-    pub unsafe fn InitializeIsolateDataTables(isolate: *mut Isolate) {
+    pub unsafe fn InitializeIsolateDataTables(isolate: Ptr<Isolate>) {
         let embedded_data = EmbeddedData::from_blob_with_isolate(isolate);
-        let isolate_data = Isolate::isolate_data_mut(isolate);
+        let isolate_data = isolate.isolate_data_mut();
         // The entry table.
         let mut i = Self::kFirst;
         while i <= Self::kLast {
             // DCHECK(Builtins::is_builtin_id(isolate->builtins()->code(i)->builtin_id()));
             // DCHECK(!isolate->builtins()->code(i)->has_instruction_stream());
             let builtin_id = i;
-            *IsolateData::builtin_entry_table(isolate_data).offset(Self::ToInt(i) as isize) =
-                EmbeddedData::instruction_start_of(&raw const embedded_data, builtin_id);
-            inc(&raw mut i);
+            *isolate_data.builtin_entry_table().offset(Self::ToInt(i) as isize).m() =
+                embedded_data.instruction_start_of(builtin_id);
+            inc(i.p());
         }
         // T0 tables.
         let mut i = Self::kFirst;
         while i <= Self::kLastTier0 {
             let ii = Self::ToInt(i);
-            *IsolateData::builtin_tier0_entry_table(isolate_data).offset(ii as isize) =
-                *IsolateData::builtin_entry_table(isolate_data).offset(ii as isize);
-            *IsolateData::builtin_tier0_table(isolate_data).offset(ii as isize) =
-                *IsolateData::builtin_table(isolate_data).offset(ii as isize);
-            inc(&raw mut i);
+            *isolate_data.builtin_tier0_entry_table().offset(ii as isize).m() =
+                *isolate_data.builtin_entry_table().offset(ii as isize);
+            *isolate_data.builtin_tier0_table().offset(ii as isize).m() =
+                *isolate_data.builtin_table().offset(ii as isize);
+            inc(i.p());
         }
     }
 
     /// Emits a code_create_event for every builtin.
-    pub unsafe fn EmitCodeCreateEvents(isolate: *mut Isolate) {
-        if !Isolate::is_logging_code_creation(isolate) {
+    pub unsafe fn EmitCodeCreateEvents(isolate: Ptr<Isolate>) {
+        if !isolate.is_logging_code_creation() {
             return;
         }
-        let builtins = Isolate::builtin_table(isolate);
+        let builtins = isolate.builtin_table();
         let mut i: i32 = 0;
         let _scope = rt::scoped(HandleScope::new(isolate));
         while i < Self::ToInt(builtin::FirstBytecodeHandler) {
-            let builtin_code = DirectHandle::<Code>::from_slot(builtins.offset(i as isize));
+            let builtin_code = <DirectHandle<Code>>::from_slot(builtins.offset(i as isize));
             let code = cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(builtin_code);
-            Logger::code_create_event(Isolate::logger(isolate), CodeTag::Builtin, code, Self::name(Self::FromInt(i)));
+            isolate.logger().code_create_event(CodeTag::Builtin, code, Self::name(Self::FromInt(i)));
             i += 1;
         }
         while i < crate::builtin_definitions::COUNT {
-            let builtin_code = DirectHandle::<Code>::from_slot(builtins.offset(i as isize));
-            let code = cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(builtin_code);
-            let bytecode = crate::builtin_table::BytecodeOf(Self::FromInt(i));
-            let scale = crate::builtin_table::OperandScaleOf(Self::FromInt(i));
             {
+                let builtin_code = <DirectHandle<Code>>::from_slot(builtins.offset(i as isize));
+                let code = cast::<AbstractCode, Code, _, DirectHandle<AbstractCode>>(builtin_code);
+                let bytecode = crate::builtin_table::BytecodeOf(Self::FromInt(i));
+                let scale = crate::builtin_table::OperandScaleOf(Self::FromInt(i));
                 rt::temp!(t, string);
-                Logger::code_create_event(
-                    Isolate::logger(isolate),
+                isolate.logger().code_create_event(
                     CodeTag::BytecodeHandler,
                     code,
-                    string::c_str_i8({
-                        Bytecodes::to_string_with_operand_scale(t.p(), bytecode, scale, c".".as_ptr());
+                    ({
+                        Bytecodes::to_string_with_operand_scale(t.p(), bytecode, scale, c".".p());
                         t.live()
-                    }),
+                    })
+                    .c_str(),
                 );
             }
             i += 1;
@@ -1006,13 +993,13 @@ impl Builtins {
     }
 
     /// Creates a copy of InterpreterEntryTrampolineForProfiling in the code space.
-    pub unsafe fn CreateInterpreterEntryTrampolineForProfiling(isolate: *mut Isolate) -> DirectHandle<Code> {
-        rt::dcheck!(!Isolate::embedded_blob_code(isolate).is_null());
-        rt::dcheck!(0 != Isolate::embedded_blob_code_size(isolate));
-        let code = Self::code(Isolate::builtins(isolate), builtin::InterpreterEntryTrampolineForProfiling);
+    pub unsafe fn CreateInterpreterEntryTrampolineForProfiling(isolate: Ptr<Isolate>) -> DirectHandle<Code> {
+        rt::dcheck!(!isolate.embedded_blob_code().is_null());
+        rt::dcheck!(0 != isolate.embedded_blob_code_size());
+        let code = isolate.builtins().code(builtin::InterpreterEntryTrampolineForProfiling);
         let mut desc = CodeDesc::new();
-        desc.buffer = Code::instruction_start(code.arrow()) as *mut u8;
-        let instruction_size = Code::instruction_size(code.arrow());
+        desc.buffer = Ptr::new(code.instruction_start() as *mut u8);
+        let instruction_size = code.instruction_size();
         desc.buffer_size = instruction_size;
         desc.instr_size = instruction_size;
         // Ensure the code doesn't require creation of metadata, otherwise respective
@@ -1032,32 +1019,27 @@ impl Builtins {
         desc.code_comments_offset = instruction_size;
         desc.jump_table_info_offset = instruction_size;
         // Mimic the InterpreterEntryTrampoline.
-        {
-            rt::local!(t = CodeBuilder::construct(isolate, &raw const desc, CodeKind::BUILTIN));
-            DirectHandle::from_handle(CodeBuilder::build(CodeBuilder::set_builtin(
-                t,
-                builtin::InterpreterEntryTrampoline,
-            )))
-        }
+        rt::local!(t = CodeBuilder::construct(isolate, desc.p(), CodeKind::BUILTIN));
+        DirectHandle::from_handle(t.set_builtin(builtin::InterpreterEntryTrampoline).build())
     }
 
     // DCHECK(is_builtin_id(builtin));
     pub unsafe fn KindOf(builtin: Builtin) -> Builtins_Kind { crate::builtin_table::KindOf(builtin) }
 
-    pub unsafe fn KindNameOf(builtin: Builtin) -> *const i8 {
+    pub unsafe fn KindNameOf(builtin: Builtin) -> Ptr<i8> {
         let kind = Self::KindOf(builtin);
         // clang-format off
         match kind {
-            Self::CPP => return c"CPP".as_ptr(),
-            Self::TFJ_TSA => return c"TFJ_TSA".as_ptr(),
-            Self::TFJ => return c"TFJ".as_ptr(),
-            Self::TFC_TSA => return c"TFC_TSA".as_ptr(),
-            Self::TFC => return c"TFC".as_ptr(),
-            Self::TFS => return c"TFS".as_ptr(),
-            Self::TFH => return c"TFH".as_ptr(),
-            Self::BCH_TSA => return c"BCH_TSA".as_ptr(),
-            Self::BCH => return c"BCH".as_ptr(),
-            Self::ASM => return c"ASM".as_ptr(),
+            Self::CPP => return c"CPP".p(),
+            Self::TFJ_TSA => return c"TFJ_TSA".p(),
+            Self::TFJ => return c"TFJ".p(),
+            Self::TFC_TSA => return c"TFC_TSA".p(),
+            Self::TFC => return c"TFC".p(),
+            Self::TFS => return c"TFS".p(),
+            Self::TFH => return c"TFH".p(),
+            Self::BCH_TSA => return c"BCH_TSA".p(),
+            Self::BCH => return c"BCH".p(),
+            Self::ASM => return c"ASM".p(),
             _ => {}
         }
         // clang-format on
@@ -1120,23 +1102,23 @@ impl Builtins {
     }
 
     pub unsafe fn AllowDynamicFunction(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         target: DirectHandle<JSFunction>,
         target_global_proxy: DirectHandle<JSObject>,
     ) -> bool {
         if V8_FLAGS.allow_unsafe_function_constructor.to_value() {
             return true;
         }
-        let impl_ = Isolate::handle_scope_implementer(isolate);
-        let responsible_context = HandleScopeImplementer::last_entered_context(impl_);
+        let impl_ = isolate.handle_scope_implementer();
+        let responsible_context = impl_.last_entered_context();
         // TODO(verwaest): Remove this.
         if responsible_context.is_null() {
             return true;
         }
-        if responsible_context.deref().base.base.eq(JSFunction::context(target.arrow().arrow().arrow()).base.base) {
+        if responsible_context.deref().base.base.eq(target.context().base.base) {
             return true;
         }
-        Isolate::may_access(isolate, responsible_context, target_global_proxy)
+        isolate.may_access(responsible_context, target_global_proxy)
     }
 
     pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags<JSBuiltinStateFlag, i32> {

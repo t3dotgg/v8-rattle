@@ -13,6 +13,9 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{TaggedObject, TaggedUnion};
 use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::src::objects::union::UnionBigIntPromiseReaction;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -23,6 +26,8 @@ pub struct JSPromise {
     pub reactions_or_result: TaggedMember<UnionBigIntPromiseReaction>,
     pub flags: SmiBitFieldMember<JSPromiseFlags>,
 }
+
+rt::derives!(JSPromise, base: JSObjectWithEmbedderSlots);
 const _: () = assert!(PromiseState::Pending as i32 == 0);
 const _: () = assert!(PromiseState::Fulfilled as i32 == 1);
 const _: () = assert!(PromiseState::Rejected as i32 == 2);
@@ -34,23 +39,25 @@ pub struct JSPromiseFlags {
     pub base: BitFieldGroup<JSPromiseFlags, u32>,
 }
 
+rt::derives!(JSPromiseFlags, base: BitFieldGroup<JSPromiseFlags, u32>);
+
 impl JSPromiseFlags {
     #[inline]
-    pub unsafe fn status(self) -> PromiseState { self.base.get::<PromiseState, 0, 2, 0, 0, 0, 0>() }
+    pub unsafe fn status(self) -> PromiseState { self.get::<PromiseState, 0, 2, 0, 0, 0>() }
 
     #[inline]
     pub unsafe fn with_status(self, value: PromiseState) -> Self {
-        self.base.with::<_, 0, 2, { <BitField<PromiseState, 0, 2>>::MASK_PROMISE_STATE }, 0, 0, 0, 0>(value)
+        self.with::<PromiseState, 0, 2, { <BitField<PromiseState, 0, 2>>::MASK_PROMISE_STATE }, 0, 0, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn async_task_id(self) -> u32 {
-        self.base.get::<u32, 5, 26, { BitField::<u32, 5, 26, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_5 }, 0, 0>()
+        self.get::<u32, 5, 26, { BitField::<u32, 5, 26, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_5 }, 0>()
     }
 
     #[inline]
     pub unsafe fn with_async_task_id(self, value: u32) -> Self {
-        self.base.with_u32::<5, 26, { BitField::<u32, 5, 26, u32>::MASK_U32 }, { BitField::<u32, 5, 26, u32>::MAX }, { BIT_FIELD_SHIFT_5 }>(value)
+        self.with::<u32, 5, 26, { BitField::<u32, 5, 26, u32>::MASK_U32 }, { BitField::<u32, 5, 26, u32>::MAX }, { BIT_FIELD_SHIFT_5 }, 0, 0>(value)
     }
 }
 
@@ -74,37 +81,32 @@ pub struct JSPromiseConstructor {
     pub base: JSFunctionWithPrototype,
 }
 
+rt::derives!(JSPromiseConstructor, base: JSFunctionWithPrototype);
+
 impl JSPromise {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn reactions_or_result(this: *const Self) -> TaggedUnion<UnionBigIntPromiseReaction, TaggedObject> {
-        (*this).reactions_or_result.load_3()
+    pub unsafe fn reactions_or_result(&self) -> TaggedUnion<UnionBigIntPromiseReaction, TaggedObject> {
+        self.reactions_or_result.load_3()
     }
 
     #[inline]
     pub unsafe fn set_reactions_or_result(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<UnionBigIntPromiseReaction, TaggedObject>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr_2(
-            &raw mut (*this).reactions_or_result,
-            &raw mut (*this).base.base.base.base,
-            value,
-            mode,
-        );
+        self.reactions_or_result.store_heap_object_ptr_2(self.base.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> JSPromiseFlags { (*this).flags.load() }
+    pub unsafe fn flags(&self) -> JSPromiseFlags { self.flags.load() }
 
     #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: JSPromiseFlags) {
-        SmiBitFieldMember::<JSPromiseFlags>::store(&raw mut (*this).flags, value);
-    }
+    pub unsafe fn set_flags(&self, value: JSPromiseFlags) { self.flags.store(value); }
 
     /// [is_native_resolver_invoked]: This is a part of simpler anti double
     /// settlement mechanism for native promises unlike the "promiseOrEmpty"
@@ -113,50 +115,44 @@ impl JSPromise {
     /// Returns true if v8::Resolver::Resolve() or reject() was called for this
     /// promise.
     #[inline]
-    pub unsafe fn is_native_resolver_invoked(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn is_native_resolver_invoked(&self) -> bool {
+        self.flags().get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_is_native_resolver_invoked(this: *mut Self, value: bool) {
-        Self::set_flags(
-            this,
-            Self::flags(this)
-                .base
-                .with::<_, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
+    pub unsafe fn set_is_native_resolver_invoked(&self, value: bool) {
+        self.set_flags(
+            self.flags()
+                .with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_2 }, 0, 0>(value),
         );
     }
 
     /// [has_handler]: Whether this promise has a reject handler or not.
     #[inline]
-    pub unsafe fn has_handler(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn has_handler(&self) -> bool {
+        self.flags().get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_has_handler(this: *mut Self, value: bool) {
-        Self::set_flags(
-            this,
-            Self::flags(this)
-                .base
-                .with::<_, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+    pub unsafe fn set_has_handler(&self, value: bool) {
+        self.set_flags(
+            self.flags()
+                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_3 }, 0, 0>(value),
         );
     }
 
     /// [is_silent]: Whether this promise should cause the debugger to pause when
     /// rejected.
     #[inline]
-    pub unsafe fn is_silent(this: *const Self) -> bool {
-        Self::flags(this).base.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn is_silent(&self) -> bool {
+        self.flags().get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_is_silent(this: *mut Self, value: bool) {
-        Self::set_flags(
-            this,
-            Self::flags(this)
-                .base
-                .with::<_, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
+    pub unsafe fn set_is_silent(&self, value: bool) {
+        self.set_flags(
+            self.flags()
+                .with::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_4 }, 0, 0>(value),
         );
     }
 
@@ -175,25 +171,21 @@ impl JSPromise {
     }
 
     #[inline]
-    pub unsafe fn has_async_task_id(this: *const Self) -> bool {
-        Self::async_task_id(this) != Self::INVALID_ASYNC_TASK_ID
-    }
+    pub unsafe fn has_async_task_id(&self) -> bool { self.async_task_id() != Self::INVALID_ASYNC_TASK_ID }
 
     #[inline]
-    pub unsafe fn async_task_id(this: *const Self) -> u32 { Self::flags(this).async_task_id() }
+    pub unsafe fn async_task_id(&self) -> u32 { self.flags().async_task_id() }
 
     #[inline]
-    pub unsafe fn set_async_task_id(this: *mut Self, id: u32) {
-        Self::set_flags(this, Self::flags(this).with_async_task_id(id));
-    }
+    pub unsafe fn set_async_task_id(&self, id: u32) { self.set_flags(self.flags().with_async_task_id(id)); }
 
     /// [result]: Checks that the promise is settled and returns the result.
     #[inline]
     // DCHECK_NE(Promise::Pending, status());
-    pub unsafe fn result(this: *const Self) -> TaggedObject { Self::reactions_or_result(this).base }
+    pub unsafe fn result(&self) -> TaggedObject { self.reactions_or_result().base }
 
     /// [reactions]: Checks that the promise is pending and returns the reactions.
     #[inline]
     // DCHECK_EQ(Promise::Pending, status());
-    pub unsafe fn reactions(this: *const Self) -> TaggedObject { Self::reactions_or_result(this).base }
+    pub unsafe fn reactions(&self) -> TaggedObject { self.reactions_or_result().base }
 }

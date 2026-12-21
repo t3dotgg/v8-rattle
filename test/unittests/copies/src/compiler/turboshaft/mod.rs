@@ -1,5 +1,6 @@
 pub mod assembler;
 pub mod branch_elimination_reducer;
+pub mod call_descriptors_util;
 pub mod copying_phase;
 pub mod dead_code_elimination_reducer;
 pub mod duplication_optimization_reducer;

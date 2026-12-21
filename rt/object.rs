@@ -70,7 +70,8 @@ macro_rules! room {
 }
 
 /// Declares `$name`, a pointer to room for a local object or a buffer: `rt::local!(buffer, [i8; 1024]);`. With a call, that one builds the object:
-/// `rt::local!(m = Matcher::ctor(node));`, `rt::local!(Matcher, m = match_node(node));`.
+/// `rt::local!(m = Matcher::ctor(node));`, `rt::local!(Matcher, m = match_node(node));`. With `mut` it is no pointer but a variable, for what is small:
+/// `rt::local!(FlatContent, mut content = String::get_flat_content(text, no_gc));`.
 #[macro_export]
 macro_rules! local {
     ($name:ident, $type:ty) => {
@@ -81,42 +82,58 @@ macro_rules! local {
     };
     // The type is what stands before the last name of the path. `@type` in place of `@path` would look to Rattle like a macro that may write an item: each
     // block that calls it would be expanded early and get its number after all others, so that profiles lose its functions (tools/profile/names.py).
-    ($name:ident = $($call:tt)*) => { $crate::local!(@path $name [] $($call)*); };
-    (@path $name:ident [$($type:tt)*] :: $f:ident ($($arg:tt)*)) => { $crate::local!(@call $name [$($type)*] [$($type)* :: $f] ($($arg)*)); };
+    ($name:ident = $($call:tt)*) => { $crate::local!(@path [$name] [] $($call)*); };
+    (mut $name:ident = $($call:tt)*) => { $crate::local!(@path [mut $name] [] $($call)*); };
+    (@path $name:tt [$($type:tt)*] :: $f:ident ($($arg:tt)*)) => { $crate::local!(@call $name [$($type)*] [$($type)* :: $f] ($($arg)*)); };
     // Eight at once: a type can have more words than a macro may have rounds.
-    (@path $name:ident [$($type:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $y:tt $z:tt $($rest:tt)*) => {
+    (@path $name:tt [$($type:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $y:tt $z:tt $($rest:tt)*) => {
         $crate::local!(@path $name [$($type)* $a $b $c $d $e $g $h $i] $x $y $z $($rest)*);
     };
-    (@path $name:ident [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@path $name [$($type)* $next] $($rest)*); };
-    (@call $name:ident [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
+    (@path $name:tt [$($type:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@path $name [$($type)* $next] $($rest)*); };
+    (@call [$name:ident] [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
         $crate::local!($name, $($type)*);
         $($f)*($crate::to_fill!($name), $($arg)*);
     };
-    (@call $name:ident [$($type:tt)*] [$($f:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $($rest:tt)*) => {
+    (@call [mut $name:ident] [$($type:tt)*] [$($f:tt)*] ($($arg:tt)*)) => {
+        let mut $name = $crate::room::<$($type)*>();
+        $($f)*($crate::to_fill!(mut $name), $($arg)*);
+    };
+    (@call $name:tt [$($type:tt)*] [$($f:tt)*] $a:tt $b:tt $c:tt $d:tt $e:tt $g:tt $h:tt $i:tt $x:tt $($rest:tt)*) => {
         $crate::local!(@call $name [$($type)*] [$($f)* $a $b $c $d $e $g $h $i] $x $($rest)*);
     };
-    (@call $name:ident [$($type:tt)*] [$($f:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@call $name [$($type)*] [$($f)* $next] $($rest)*); };
-    ($type:ty, $name:ident = $($call:tt)*) => { $crate::local!(@call $name [$type] [] $($call)*); };
+    (@call $name:tt [$($type:tt)*] [$($f:tt)*] $next:tt $($rest:tt)*) => { $crate::local!(@call $name [$($type)*] [$($f)* $next] $($rest)*); };
+    ($type:ty, $name:ident = $($call:tt)*) => { $crate::local!(@call [$name] [$type] [] $($call)*); };
+    ($type:ty, mut $name:ident = $($call:tt)*) => { $crate::local!(@call [mut $name] [$type] [] $($call)*); };
     // One that says the place itself, since it isn't the first argument: `rt::local!(List, all => Mapper::map_all(self, all, ids));`
     ($type:ty, $name:ident => $($call:tt)*) => {
         $crate::local!($name, $type);
         $($call)*;
     };
+    ($type:ty, mut $name:ident => $($call:tt)*) => {
+        let mut $name = $crate::room::<$type>();
+        $($call)*;
+    };
 }
 
-/// The place that `local!` gives to a call. With the feature `pointers` a constructor takes a `&self`, all others a `Ptr`.
-#[cfg(not(feature = "pointers"))]
+/// The place that `local!` gives to a call. A constructor takes a `&self`, all others a `Ptr`. With the feature `raw_pointers` it is the same for both.
+#[cfg(feature = "raw_pointers")]
 #[macro_export]
 macro_rules! to_fill {
     ($name:ident) => {
         $name
     };
+    (mut $name:ident) => {
+        &raw mut $name
+    };
 }
-#[cfg(feature = "pointers")]
+#[cfg(not(feature = "raw_pointers"))]
 #[macro_export]
 macro_rules! to_fill {
     ($name:ident) => {
         $crate::to_fill($name)
+    };
+    (mut $name:ident) => {
+        $crate::to_fill($crate::made(&raw mut $name))
     };
 }
 
@@ -125,6 +142,7 @@ macro_rules! to_fill {
 /// ```
 /// rt::object!(list = List::ctor(zone));       // List list(zone);
 /// rt::object!(List, list = squares(5));       // List list = Squares(5);
+/// rt::object!(Scope, mut scope = suspend());  // Scope scope = Suspend();   small, so it is a variable
 /// ```
 /// The function gets the object's address before its other arguments, and the object may keep it. `rt::local!` is the same for an object that nothing has to
 /// destroy.
@@ -134,13 +152,25 @@ macro_rules! object {
         $crate::local!($name = $($call)*);
         let _guard = $crate::guard($name);
     };
+    (mut $name:ident = $($call:tt)*) => {
+        $crate::local!(mut $name = $($call)*);
+        let _guard = $crate::guard(&raw mut $name);
+    };
     ($type:ty, $name:ident = $($call:tt)*) => {
         $crate::local!($type, $name = $($call)*);
         let _guard = $crate::guard($name);
     };
+    ($type:ty, mut $name:ident = $($call:tt)*) => {
+        $crate::local!($type, mut $name = $($call)*);
+        let _guard = $crate::guard(&raw mut $name);
+    };
     ($type:ty, $name:ident => $($call:tt)*) => {
         $crate::local!($type, $name => $($call)*);
         let _guard = $crate::guard($name);
+    };
+    ($type:ty, mut $name:ident => $($call:tt)*) => {
+        $crate::local!($type, mut $name => $($call)*);
+        let _guard = $crate::guard(&raw mut $name);
     };
 }
 
@@ -195,7 +225,13 @@ pub fn uninit<T>() -> T {
 /// A `T` whose bytes are all zero.
 #[inline(always)]
 pub const fn zeroed<T>() -> T {
-    unsafe { core::mem::zeroed() }
+    unsafe {
+        // `core::mem::zeroed` writes 9 to 16 bytes by a loop.
+        if size_of::<T>() > 8 && size_of::<T>() <= 16 {
+            return core::mem::transmute_copy(&[0u64; 2]);
+        }
+        core::mem::zeroed()
+    }
 }
 
 /// `room!` in a generic function, where no constant may depend on `T`.
@@ -203,8 +239,10 @@ pub const fn zeroed<T>() -> T {
 pub fn room<T>() -> T {
     #[cfg(feature = "zap")]
     return zap::blank();
-    #[cfg(not(feature = "zap"))]
-    zeroed()
+    #[cfg(not(any(feature = "zap", sanitizer)))]
+    return zeroed();
+    #[cfg(all(sanitizer, not(feature = "zap")))]
+    unsafe { core::mem::MaybeUninit::uninit().assume_init() }
 }
 
 /// What has a destructor. Those of numbers and pointers do nothing, so that code for any type can call it.

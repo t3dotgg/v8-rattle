@@ -1,5 +1,9 @@
 // From third_party/fast_float/src/include/fast_float/fast_table.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // When mapping numbers from decimal to binary,
 // we go from w * 10^q to m * 2^p but we have
 // 10^q = 5^q * 2^q, so effectively

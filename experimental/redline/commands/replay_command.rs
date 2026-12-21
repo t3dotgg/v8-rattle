@@ -11,9 +11,7 @@ use crate::experimental::redline::base::log::{LogLevel, log, redline_error, redl
 use crate::experimental::redline::base::time_util::{Stopwatch, wall_clock_now_ms};
 use crate::experimental::redline::commands::command::{Command, EXIT_FAILURE, EXIT_OK, EXIT_USAGE};
 use crate::experimental::redline::copies::lib::algorithm::set_difference;
-use crate::experimental::redline::exec::coverage::CoverageMap;
 use crate::experimental::redline::exec::execution::{Execution, Outcome, outcome_name};
-use crate::experimental::redline::exec::reprl::ReprlChild;
 use crate::experimental::redline::exec::runner::{ScriptRunner, ScriptRunnerResult};
 use crate::experimental::redline::exec::target_options::TargetOptions;
 use crate::imports::{fclose, fopen};
@@ -25,13 +23,14 @@ use crate::lib::random::Mt19937_64;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 // "redline replay": executes a directory of JavaScript files through the
 // target exactly like the fuzzer would import a corpus, and reports the
 // coverage reached. This is the Phase 0 acceptance tool: for the same
 // corpus and the same d8 the edge counts must match Fuzzilli's.
 
-pub static LOG: rt::Const<*const i8> = rt::Const::new(c"replay".as_ptr());
+pub static LOG: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"replay".as_ptr()));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,251 +69,194 @@ impl ReplayTotals {
 /// are not reached by every run from the coverage state. Returns the number
 /// of edges dropped.
 pub unsafe fn check_determinism(
-    runner: *mut ScriptRunner,
-    script: *const string,
-    new_edges: *mut vector<u32, allocator<u32>>,
+    runner: Ptr<ScriptRunner>,
+    script: Ptr<string>,
+    new_edges: Ptr<vector<u32, allocator<u32>>>,
     attempts: i32,
-    error: *mut string,
+    error: Ptr<string>,
 ) -> usize {
     rt::scoped!(vector<u32, allocator<u32>>, flaky = vector::<u32, allocator<u32>>::new());
     let mut i: i32 = 0;
-    'outer: while i < attempts && !vector::empty(new_edges) {
+    'outer: while i < attempts && !new_edges.empty() {
         'next: {
             rt::scoped!(Execution, execution = Execution::new());
-            if !ScriptRunner::run_without_evaluation(
-                runner,
-                string::to_basic_string_view(script),
-                (*ScriptRunner::options(runner)).timeout_us,
-                &raw mut execution,
+            if !runner.run_without_evaluation(
+                script.to_basic_string_view(),
+                runner.options().timeout_us,
+                execution.p(),
                 error,
             ) {
                 break 'outer;
             }
             rt::scoped!(vector<u32, allocator<u32>>, missing = vector::<u32, allocator<u32>>::new());
-            if !Execution::succeeded(&raw const execution) {
+            if !execution.succeeded() {
                 // A program that does not reliably succeed does not reliably cover
                 // anything either.
-                vector::<u32, allocator<u32>>::assign_value_u32(&raw mut missing, new_edges);
+                missing.assign_value(new_edges);
             } else {
-                {
-                    rt::temp!(t, vector<u32, allocator<u32>>);
-                    CoverageMap::missing_edges(t.p(), ScriptRunner::coverage(runner), new_edges);
-                    vector::assign_move(&raw mut missing, t.live());
-                }
+                rt::object!(vector<u32, allocator<u32>>, t = runner.coverage().missing_edges(new_edges));
+                missing.assign_move(t);
             }
-            if vector::empty(&raw const missing) {
+            if missing.empty() {
                 break 'next;
             }
             rt::scoped!(vector<u32, allocator<u32>>, kept = vector::<u32, allocator<u32>>::new());
             set_difference(
-                vector::begin_mut(new_edges),
-                vector::end_mut(new_edges),
-                vector::begin_mut(&raw mut missing),
-                vector::end_mut(&raw mut missing),
-                back_inserter(&raw mut kept),
+                new_edges.begin_mut(),
+                new_edges.end_mut(),
+                missing.begin_mut(),
+                missing.end_mut(),
+                back_inserter(kept.p()),
             );
-            vector::swap(new_edges, &raw mut kept);
-            vector::<u32, allocator<u32>>::insert_copy_with_last_u32(
-                &raw mut flaky,
-                __wrap_iter::from_ptr(vector::end_mut(&raw mut flaky)),
-                vector::begin_mut(&raw mut missing),
-                vector::end_mut(&raw mut missing),
-            );
+            new_edges.swap(kept.p());
+            flaky.insert_copy_with_last(__wrap_iter::from_ptr(flaky.end_mut()), missing.begin_mut(), missing.end_mut());
         }
         i += 1;
     }
-    if !vector::empty(&raw const flaky) {
-        CoverageMap::forget_edges(ScriptRunner::coverage(runner), &raw const flaky);
+    if !flaky.empty() {
+        runner.coverage().forget_edges(flaky.p());
     }
-    vector::<u32, allocator<u32>>::size_u32(&raw const flaky)
+    flaky.size()
 }
 
-pub unsafe fn run_replay(flags: *const Flags) -> i32 {
+pub unsafe fn run_replay(flags: Ptr<Flags>) -> i32 {
     rt::object!(target = TargetOptions::construct());
     rt::scoped!(string, error = string::new());
-    if !TargetOptions::from_flags(flags, target, &raw mut error) {
-        redline_error!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
+    if !TargetOptions::from_flags(flags, target, error.p()) {
+        redline_error!(*LOG.p(), c"%s".p(), error.c_str());
         return EXIT_USAGE;
     }
-    rt::object!(vector<string, allocator<string>>, inputs = Flags::get_list(flags, string_view::of(c"corpus"), b',' as i8));
-    let range = Flags::positional(flags);
-    for p in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(inputs, p);
+    rt::object!(vector<string, allocator<string>>, inputs = flags.get_list(string_view::of(c"corpus"), b',' as i8));
+    let range = flags.positional();
+    for p in rt::each(range.begin().__i, range.end().__i) {
+        inputs.push_back_copy_3(p);
     }
-    if vector::<string, allocator<string>>::empty_string(inputs) {
-        log(LogLevel::Error, *LOG.p(), c"No corpus given: pass --corpus=DIR or directories".as_ptr(), rt::va!());
+    if inputs.empty() {
+        log(LogLevel::Error, *LOG.p(), c"No corpus given: pass --corpus=DIR or directories".p(), rt::va!());
         return EXIT_USAGE;
     }
     rt::object!(
         string,
-        suffix = Flags::get_string(
-            flags,
+        suffix = flags.get_string(
             string_view::of(c"suffix"),
-            &mut rt::scoped(string::with_value(c".js".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(c".js".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    let max_files = Flags::get_int(flags, string_view::of(c"max-files"), 0);
-    let shuffle = Flags::get_bool(flags, string_view::of(c"shuffle"), false);
-    let seed = Flags::get_int(flags, string_view::of(c"seed"), 1) as usize;
-    let determinism = Flags::get_int(flags, string_view::of(c"determinism"), 0) as i32;
+    let max_files = flags.get_int(string_view::of(c"max-files"), 0);
+    let shuffle = flags.get_bool(string_view::of(c"shuffle"), false);
+    let seed = flags.get_int(string_view::of(c"seed"), 1) as usize;
+    let determinism = flags.get_int(string_view::of(c"determinism"), 0) as i32;
     rt::object!(
         string,
-        events_path = Flags::get_string(
-            flags,
+        events_path = flags.get_string(
             string_view::of(c"events"),
-            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0)
         )
     );
     rt::object!(
         string,
-        dump_edges_path = Flags::get_string(
-            flags,
+        dump_edges_path = flags.get_string(
             string_view::of(c"dump-edges"),
-            &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    let progress_every = Flags::get_int(flags, string_view::of(c"progress-every"), 500);
+    let progress_every = flags.get_int(string_view::of(c"progress-every"), 500);
     rt::scoped!(vector<string, allocator<string>>, files = vector::<string, allocator<string>>::new());
-    for input in rt::each(vector::begin_mut(inputs).__i, vector::end_mut(inputs).__i) {
+    for input in rt::each(inputs.begin_mut().__i, inputs.end_mut().__i) {
         rt::object!(vector<string, allocator<string>>, listed = list_files(input, suffix));
-        if vector::<string, allocator<string>>::empty_string(listed) {
-            log(
-                LogLevel::Warning,
-                *LOG.p(),
-                c"No *%s files found in %s".as_ptr(),
-                rt::va!(string::c_str_i8(suffix), string::c_str_i8(input)),
-            );
+        if listed.empty() {
+            log(LogLevel::Warning, *LOG.p(), c"No *%s files found in %s".p(), rt::va!(suffix.c_str(), input.c_str()));
         }
-        vector::<string, allocator<string>>::insert_copy_with_last_string_2(
-            &raw mut files,
-            __wrap_iter::from_ptr(vector::end_mut(&raw mut files)),
-            vector::begin_mut(listed),
-            vector::end_mut(listed),
+        files.insert_copy_with_last_wrap_iter_ptr_2(
+            __wrap_iter::from_ptr(files.end_mut()),
+            listed.begin_mut(),
+            listed.end_mut(),
         );
     }
     if shuffle {
         rt::local!(rng = Mt19937_64::construct(seed));
-        algorithm::shuffle::<_, _, usize>(vector::begin_mut(&raw mut files), vector::end_mut(&raw mut files), rng);
+        algorithm::shuffle::<_, _, usize>(files.begin_mut(), files.end_mut(), rng);
     }
-    if max_files > 0 && vector::<string, allocator<string>>::size_string(&raw const files) as isize > max_files {
-        vector::<string, allocator<string>>::resize_string_2(&raw mut files, max_files as usize);
+    if max_files > 0 && files.size() as isize > max_files {
+        files.resize_usize(max_files as usize);
     }
-    if vector::<string, allocator<string>>::empty_string(&raw const files) {
-        log(LogLevel::Error, *LOG.p(), c"Nothing to replay".as_ptr(), rt::va!());
+    if files.empty() {
+        log(LogLevel::Error, *LOG.p(), c"Nothing to replay".p(), rt::va!());
         return EXIT_FAILURE;
     }
     rt::scoped!(JsonlWriter, events = JsonlWriter::new());
     rt::scoped!(vector<u32, allocator<u32>>, all_covered_edges = vector::<u32, allocator<u32>>::new());
-    if !string::empty(events_path) && !JsonlWriter::open(&raw mut events, events_path, /* truncate= */ true) {
+    if !events_path.empty() && !events.open(events_path, /* truncate= */ true) {
         return EXIT_FAILURE;
     }
-    rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, &raw mut error));
-    if !runner.to_bool() || !ScriptRunner::initialize(runner.arrow(), &raw mut error) {
-        redline_error!(*LOG.p(), c"Cannot start target: %s".as_ptr(), string::c_str_i8(&raw const error));
+    rt::scoped!(unique_ptr<ScriptRunner, default_delete<ScriptRunner>>, runner = ScriptRunner::create(target, 0, error.p()));
+    if !runner.to_bool() || !runner.initialize(error.p()) {
+        redline_error!(*LOG.p(), c"Cannot start target: %s".p(), error.c_str());
         return EXIT_FAILURE;
     }
     {
+        let a = *LOG.p();
         rt::temp!(t, string);
-        log(
-            LogLevel::Info,
-            *LOG.p(),
-            c"Target: %s".as_ptr(),
-            rt::va!(string::c_str_i8({
-                TargetOptions::command_line(t.p(), target);
-                t.live()
-            })),
-        );
+        target.command_line(t.p());
+        log(LogLevel::Info, a, c"Target: %s".p(), rt::va!(t.live().c_str()));
     }
     log(
         LogLevel::Info,
         *LOG.p(),
-        c"%u edges instrumented; replaying %zu files".as_ptr(),
-        rt::va!(
-            CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())),
-            vector::<string, allocator<string>>::size_string(&raw const files)
-        ),
+        c"%u edges instrumented; replaying %zu files".p(),
+        rt::va!(runner.coverage().num_edges(), files.size()),
     );
-    if JsonlWriter::is_open(&raw const events) {
+    if events.is_open() {
         rt::scoped!(JsonObject, header = JsonObject::new());
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            JsonObject::add_usize(
-                JsonObject::add(
-                    JsonObject::add_i32(
-                        JsonObject::add_usize(
-                            JsonObject::add_usize(
-                                JsonObject::add_u32(
-                                    JsonObject::add(
-                                        JsonObject::add_str(
-                                            JsonObject::add_str(
-                                                &raw mut header,
-                                                string_view::of(c"event"),
-                                                c"start".as_ptr(),
-                                            ),
-                                            string_view::of(c"command"),
-                                            c"replay".as_ptr(),
-                                        ),
-                                        string_view::of(c"target"),
-                                        string::to_basic_string_view({
-                                            TargetOptions::command_line(t.p(), target);
-                                            t.live()
-                                        }),
-                                    ),
-                                    string_view::of(c"num_edges"),
-                                    CoverageMap::num_edges(ScriptRunner::coverage(runner.arrow())),
-                                ),
-                                string_view::of(c"files"),
-                                vector::<string, allocator<string>>::size_string(&raw const files),
-                            ),
-                            string_view::of(c"timeout_us"),
-                            (*target).timeout_us,
-                        ),
-                        string_view::of(c"determinism"),
-                        determinism,
-                    ),
-                    string_view::of(c"flags"),
-                    string::to_basic_string_view({
-                        Flags::to_string(t_2.p(), flags);
-                        t_2.live()
-                    }),
-                ),
-                string_view::of(c"wall_ms"),
-                wall_clock_now_ms(),
-            );
+            (*(*(*(*(*(*(*(*header.add_str(string_view::of(c"event"), c"start".p()))
+                .add_str(string_view::of(c"command"), c"replay".p()))
+            .add(
+                string_view::of(c"target"),
+                ({
+                    target.command_line(t.p());
+                    t.live()
+                })
+                .to_basic_string_view(),
+            ))
+            .add_u32(string_view::of(c"num_edges"), runner.coverage().num_edges()))
+            .add_usize(string_view::of(c"files"), files.size()))
+            .add_usize(string_view::of(c"timeout_us"), target.timeout_us))
+            .add_i32(string_view::of(c"determinism"), determinism))
+            .add(
+                string_view::of(c"flags"),
+                ({
+                    flags.to_string(t_2.p());
+                    t_2.live()
+                })
+                .to_basic_string_view(),
+            ))
+            .add_usize(string_view::of(c"wall_ms"), wall_clock_now_ms());
         }
-        JsonlWriter::write(&raw mut events, &raw const header);
+        events.write(header.p());
     }
     let stopwatch = Stopwatch::new();
     let mut totals = ReplayTotals::new();
     let mut i: usize = 0;
-    while i < vector::<string, allocator<string>>::size_string(&raw const files) {
+    while i < files.size() {
         'next: {
-            let path = vector::<string, allocator<string>>::index_mut_string(&raw mut files, i) as *const string;
+            let path = files.index_mut(i);
             totals.files = totals.files.wrapping_add(1);
             rt::scoped!(string, script = string::new());
-            if !read_file_to_string(path, &raw mut script, &raw mut error) {
-                redline_warn!(*LOG.p(), c"%s".as_ptr(), string::c_str_i8(&raw const error));
+            if !read_file_to_string(path, script.p(), error.p()) {
+                redline_warn!(*LOG.p(), c"%s".p(), error.c_str());
                 totals.unreadable = totals.unreadable.wrapping_add(1);
                 break 'next;
             }
             rt::scoped!(ScriptRunnerResult, result = ScriptRunnerResult::new());
-            if !ScriptRunner::run(
-                runner.arrow(),
-                string::to_basic_string_view(&raw const script),
-                &raw mut result,
-                &raw mut error,
-            ) {
-                log(
-                    LogLevel::Error,
-                    *LOG.p(),
-                    c"%s: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(path), string::c_str_i8(&raw const error)),
-                );
+            if !runner.run(script.to_basic_string_view(), result.p(), error.p()) {
+                log(LogLevel::Error, *LOG.p(), c"%s: %s".p(), rt::va!(path.c_str(), error.c_str()));
                 return EXIT_FAILURE;
             }
-            let execution = &raw const result.execution;
-            match (*execution).outcome {
+            let execution = result.execution.p();
+            match execution.outcome {
                 Outcome::Succeeded => {
                     totals.succeeded = totals.succeeded.wrapping_add(1);
                 }
@@ -326,8 +268,8 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                     log(
                         LogLevel::Warning,
                         *LOG.p(),
-                        c"%s crashed the target (signal %d)".as_ptr(),
-                        rt::va!(string::c_str_i8(path), (*execution).signal),
+                        c"%s crashed the target (signal %d)".p(),
+                        rt::va!(path.c_str(), execution.signal),
                     );
                 }
                 Outcome::TimedOut => {
@@ -335,193 +277,97 @@ pub unsafe fn run_replay(flags: *const Flags) -> i32 {
                 }
             }
             let mut flaky: usize = 0;
-            if !vector::empty(&raw const result.new_edges) && determinism > 0 {
-                flaky = check_determinism(
-                    runner.get(),
-                    &raw const script,
-                    &raw mut result.new_edges,
-                    determinism,
-                    &raw mut error,
-                );
+            if !result.new_edges.empty() && determinism > 0 {
+                flaky = check_determinism(runner.get(), script.p(), result.new_edges.p(), determinism, error.p());
                 totals.determinism_runs = totals.determinism_runs.wrapping_add(determinism as usize);
                 totals.nondeterministic_edges = totals.nondeterministic_edges.wrapping_add(flaky);
             }
-            if !vector::empty(&raw const result.new_edges) {
-                vector::<u32, allocator<u32>>::insert_copy_with_last_u32(
-                    &raw mut all_covered_edges,
-                    __wrap_iter::from_ptr(vector::end_mut(&raw mut all_covered_edges)),
-                    vector::begin_mut(&raw mut result.new_edges),
-                    vector::end_mut(&raw mut result.new_edges),
+            if !result.new_edges.empty() {
+                all_covered_edges.insert_copy_with_last(
+                    __wrap_iter::from_ptr(all_covered_edges.end_mut()),
+                    result.new_edges.begin_mut(),
+                    result.new_edges.end_mut(),
                 );
                 totals.with_new_edges = totals.with_new_edges.wrapping_add(1);
-                totals.new_edges =
-                    totals.new_edges.wrapping_add(vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges));
+                totals.new_edges = totals.new_edges.wrapping_add(result.new_edges.size());
             }
-            if JsonlWriter::is_open(&raw const events) {
+            if events.is_open() {
                 rt::scoped!(JsonObject, event = JsonObject::new());
-                JsonObject::add_u32(
-                    JsonObject::add_usize(
-                        JsonObject::add_usize(
-                            JsonObject::add_u32(
-                                JsonObject::add_usize(
-                                    JsonObject::add_i32(
-                                        JsonObject::add_i32(
-                                            JsonObject::add_str(
-                                                JsonObject::add(
-                                                    JsonObject::add_usize(
-                                                        JsonObject::add_str(
-                                                            &raw mut event,
-                                                            string_view::of(c"event"),
-                                                            c"file".as_ptr(),
-                                                        ),
-                                                        string_view::of(c"index"),
-                                                        i,
-                                                    ),
-                                                    string_view::of(c"file"),
-                                                    string::to_basic_string_view(path),
-                                                ),
-                                                string_view::of(c"outcome"),
-                                                outcome_name((*execution).outcome),
-                                            ),
-                                            string_view::of(c"exit_code"),
-                                            (*execution).exit_code,
-                                        ),
-                                        string_view::of(c"signal"),
-                                        (*execution).signal,
-                                    ),
-                                    string_view::of(c"exec_us"),
-                                    (*execution).exec_time_us,
-                                ),
-                                string_view::of(c"edges_hit"),
-                                result.edges_hit,
-                            ),
-                            string_view::of(c"new_edges"),
-                            vector::<u32, allocator<u32>>::size_u32(&raw const result.new_edges),
-                        ),
-                        string_view::of(c"flaky_edges"),
-                        flaky,
-                    ),
-                    string_view::of(c"found_edges"),
-                    CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
-                );
-                JsonlWriter::write(&raw mut events, &raw const event);
+                (*(*(*(*(*(*(*(*(*(*event.add_str(string_view::of(c"event"), c"file".p()))
+                    .add_usize(string_view::of(c"index"), i))
+                .add(string_view::of(c"file"), path.to_basic_string_view()))
+                .add_str(string_view::of(c"outcome"), outcome_name(execution.outcome)))
+                .add_i32(string_view::of(c"exit_code"), execution.exit_code))
+                .add_i32(string_view::of(c"signal"), execution.signal))
+                .add_usize(string_view::of(c"exec_us"), execution.exec_time_us))
+                .add_u32(string_view::of(c"edges_hit"), result.edges_hit))
+                .add_usize(string_view::of(c"new_edges"), result.new_edges.size()))
+                .add_usize(string_view::of(c"flaky_edges"), flaky))
+                .add_u32(string_view::of(c"found_edges"), runner.coverage().found_edges());
+                events.write(event.p());
             }
             if progress_every > 0 && (i + 1) % progress_every as usize == 0 {
                 log(
                     LogLevel::Info,
                     *LOG.p(),
-                    c"%zu/%zu files, %u edges (%.3f%%), %.1f execs/s".as_ptr(),
+                    c"%zu/%zu files, %u edges (%.3f%%), %.1f execs/s".p(),
                     rt::va!(
                         i + 1,
-                        vector::<string, allocator<string>>::size_string(&raw const files),
-                        CoverageMap::found_edges(ScriptRunner::coverage(runner.arrow())),
-                        CoverageMap::coverage_fraction(ScriptRunner::coverage(runner.arrow())) * 100.0,
-                        (*ScriptRunner::stats(runner.arrow())).executions as f64
-                            / rt::max(Stopwatch::elapsed_seconds(&raw const stopwatch), 1e-9f64)
+                        files.size(),
+                        runner.coverage().found_edges(),
+                        runner.coverage().coverage_fraction() * 100.0,
+                        runner.stats().executions as f64 / rt::max(stopwatch.elapsed_seconds(), 1e-9f64)
                     ),
                 );
             }
         }
         i += 1;
     }
-    let wall_s = Stopwatch::elapsed_seconds(&raw const stopwatch);
-    let stats = ScriptRunner::stats(runner.arrow());
-    let coverage = ScriptRunner::coverage(runner.arrow()) as *const CoverageMap;
+    let wall_s = stopwatch.elapsed_seconds();
+    let stats = runner.stats();
+    let coverage = runner.coverage();
     {
         rt::temp!(t, string);
-        rt::printf(c"replay: %llu files (%llu unreadable): %llu succeeded, %llu failed, %llu crashed, %llu timed out\nreplay: %llu files found new edges; %llu edges found of %u (%.4f%%)%s\nreplay: %llu executions in %.1f s (%.1f execs/s, %.1f ms avg target time), %llu target spawns, %llu infrastructure failures\n".as_ptr(), rt::va!(totals.files as u64, totals.unreadable as u64, totals.succeeded as u64, totals.failed as u64, totals.crashed as u64, totals.timed_out as u64, totals.with_new_edges as u64, CoverageMap::found_edges(coverage) as u64, CoverageMap::num_edges(coverage), CoverageMap::coverage_fraction(coverage) * 100.0, if determinism > 0 {
-            string_printf(t.p(), c" after dropping %llu non-deterministic edges".as_ptr(), rt::va!(totals.nondeterministic_edges as u64));
-            string::c_str_i8(t.live())
-        } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.arrow())) as u64, (*stats).infrastructure_failures as u64));
+        rt::printf(c"replay: %llu files (%llu unreadable): %llu succeeded, %llu failed, %llu crashed, %llu timed out\nreplay: %llu files found new edges; %llu edges found of %u (%.4f%%)%s\nreplay: %llu executions in %.1f s (%.1f execs/s, %.1f ms avg target time), %llu target spawns, %llu infrastructure failures\n".p(), rt::va!(totals.files as u64, totals.unreadable as u64, totals.succeeded as u64, totals.failed as u64, totals.crashed as u64, totals.timed_out as u64, totals.with_new_edges as u64, coverage.found_edges() as u64, coverage.num_edges(), coverage.coverage_fraction() * 100.0, if determinism > 0 {
+            string_printf(t.p(), c" after dropping %llu non-deterministic edges".p(), rt::va!(totals.nondeterministic_edges as u64));
+            t.live().c_str()
+        } else { Ptr::new(rt::EMPTY.as_ptr()) }, stats.executions as u64, wall_s, stats.executions as f64 / rt::max(wall_s, 1e-9f64), if stats.executions == 0 { 0.0f64 } else { stats.total_exec_time_us as f64 / stats.executions as f64 / 1000.0 }, runner.child().total_spawns() as u64, stats.infrastructure_failures as u64));
     }
-    if JsonlWriter::is_open(&raw const events) {
+    if events.is_open() {
         rt::scoped!(JsonObject, summary = JsonObject::new());
-        JsonObject::add_f64(
-            JsonObject::add_usize(
-                JsonObject::add_usize(
-                    JsonObject::add_usize(
-                        JsonObject::add_usize(
-                            JsonObject::add_usize(
-                                JsonObject::add_f64(
-                                    JsonObject::add_u32(
-                                        JsonObject::add_u32(
-                                            JsonObject::add_usize(
-                                                JsonObject::add_usize(
-                                                    JsonObject::add_usize(
-                                                        JsonObject::add_usize(
-                                                            JsonObject::add_usize(
-                                                                JsonObject::add_usize(
-                                                                    JsonObject::add_usize(
-                                                                        JsonObject::add_str(
-                                                                            &raw mut summary,
-                                                                            string_view::of(c"event"),
-                                                                            c"summary".as_ptr(),
-                                                                        ),
-                                                                        string_view::of(c"files"),
-                                                                        totals.files,
-                                                                    ),
-                                                                    string_view::of(c"unreadable"),
-                                                                    totals.unreadable,
-                                                                ),
-                                                                string_view::of(c"succeeded"),
-                                                                totals.succeeded,
-                                                            ),
-                                                            string_view::of(c"failed"),
-                                                            totals.failed,
-                                                        ),
-                                                        string_view::of(c"crashed"),
-                                                        totals.crashed,
-                                                    ),
-                                                    string_view::of(c"timed_out"),
-                                                    totals.timed_out,
-                                                ),
-                                                string_view::of(c"files_with_new_edges"),
-                                                totals.with_new_edges,
-                                            ),
-                                            string_view::of(c"found_edges"),
-                                            CoverageMap::found_edges(coverage),
-                                        ),
-                                        string_view::of(c"num_edges"),
-                                        CoverageMap::num_edges(coverage),
-                                    ),
-                                    string_view::of(c"coverage"),
-                                    CoverageMap::coverage_fraction(coverage),
-                                ),
-                                string_view::of(c"nondeterministic_edges"),
-                                totals.nondeterministic_edges,
-                            ),
-                            string_view::of(c"executions"),
-                            (*stats).executions,
-                        ),
-                        string_view::of(c"spawns"),
-                        ReprlChild::total_spawns(ScriptRunner::child(runner.arrow())),
-                    ),
-                    string_view::of(c"infrastructure_failures"),
-                    (*stats).infrastructure_failures,
-                ),
-                string_view::of(c"total_exec_us"),
-                (*stats).total_exec_time_us,
-            ),
-            string_view::of(c"wall_s"),
-            wall_s,
-        );
-        JsonlWriter::write(&raw mut events, &raw const summary);
-        JsonlWriter::flush(&raw mut events);
+        (*(*(*(*(*(*(*(*(*(*(*(*(*(*(*(*summary.add_str(string_view::of(c"event"), c"summary".p()))
+            .add_usize(string_view::of(c"files"), totals.files))
+        .add_usize(string_view::of(c"unreadable"), totals.unreadable))
+        .add_usize(string_view::of(c"succeeded"), totals.succeeded))
+        .add_usize(string_view::of(c"failed"), totals.failed))
+        .add_usize(string_view::of(c"crashed"), totals.crashed))
+        .add_usize(string_view::of(c"timed_out"), totals.timed_out))
+        .add_usize(string_view::of(c"files_with_new_edges"), totals.with_new_edges))
+        .add_u32(string_view::of(c"found_edges"), coverage.found_edges()))
+        .add_u32(string_view::of(c"num_edges"), coverage.num_edges()))
+        .add_f64(string_view::of(c"coverage"), coverage.coverage_fraction()))
+        .add_usize(string_view::of(c"nondeterministic_edges"), totals.nondeterministic_edges))
+        .add_usize(string_view::of(c"executions"), stats.executions))
+        .add_usize(string_view::of(c"spawns"), runner.child().total_spawns()))
+        .add_usize(string_view::of(c"infrastructure_failures"), stats.infrastructure_failures))
+        .add_usize(string_view::of(c"total_exec_us"), stats.total_exec_time_us))
+        .add_f64(string_view::of(c"wall_s"), wall_s);
+        events.write(summary.p());
+        events.flush();
     }
-    if !string::empty(dump_edges_path) {
-        sort_wrap_iter(vector::begin_mut(&raw mut all_covered_edges), vector::end_mut(&raw mut all_covered_edges));
-        let f = fopen(string::c_str_i8(dump_edges_path), c"w".as_ptr());
+    if !dump_edges_path.empty() {
+        sort_wrap_iter(all_covered_edges.begin_mut(), all_covered_edges.end_mut());
+        let f = Ptr::new(fopen(dump_edges_path.c_str().raw(), c"w".as_ptr()));
         if !f.is_null() {
-            for e in rt::values(
-                vector::begin_mut(&raw mut all_covered_edges).__i,
-                vector::end_mut(&raw mut all_covered_edges).__i,
-            ) {
-                rt::fprintf(f, c"%u\n".as_ptr(), rt::va!(e));
+            for e in rt::values(all_covered_edges.begin_mut().__i, all_covered_edges.end_mut().__i) {
+                rt::fprintf(f, c"%u\n".p(), rt::va!(e));
             }
-            fclose(f);
+            fclose(f.raw());
         }
     }
     EXIT_OK
 }
 
-pub static REPLAY_COMMAND: rt::Const<Command> = rt::Const::new(Command { name: c"replay".as_ptr(), summary: c"Execute a corpus directory and report the coverage it reaches".as_ptr(), usage: c"usage: redline replay --d8=PATH --corpus=DIR[,DIR...] [options]\n\nRuns every *.js file below the given directories (sorted by path)\nthrough one target process, tracking new edges exactly like the\nfuzzer does when importing a corpus, and prints a summary.\n\noptions:\n  --suffix=.js         file name suffix to replay\n  --max-files=N        stop after N files\n  --shuffle --seed=N   randomize the file order\n  --determinism=N      re-run programs that found new edges N times and\n                       drop edges that are not reached every time\n  --events=FILE        write one JSON object per file to FILE\n  --dump-edges=FILE    write the union of all covered edge indices to FILE\n  --progress-every=N   log progress every N files (default 500)\n".as_ptr(), run: Some(run_replay) });
+pub unsafe fn run_replay_plain(p0: *const Flags) -> i32 { run_replay(Ptr::new(p0)) }
+
+pub static REPLAY_COMMAND: rt::Const<Command> = rt::Const::new(Command { name: Ptr::new(c"replay".as_ptr()), summary: Ptr::new(c"Execute a corpus directory and report the coverage it reaches".as_ptr()), usage: Ptr::new(c"usage: redline replay --d8=PATH --corpus=DIR[,DIR...] [options]\n\nRuns every *.js file below the given directories (sorted by path)\nthrough one target process, tracking new edges exactly like the\nfuzzer does when importing a corpus, and prints a summary.\n\noptions:\n  --suffix=.js         file name suffix to replay\n  --max-files=N        stop after N files\n  --shuffle --seed=N   randomize the file order\n  --determinism=N      re-run programs that found new edges N times and\n                       drop edges that are not reached every time\n  --events=FILE        write one JSON object per file to FILE\n  --dump-edges=FILE    write the union of all covered edge indices to FILE\n  --progress-every=N   log progress every N files (default 500)\n".as_ptr()), run: Some(run_replay_plain) });

@@ -54,19 +54,19 @@ use crate::lib::memory::{
     UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest,
     UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest, allocator, make_unique,
 };
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::macros::arraysize;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{Vector, vector_of_with_size};
+use crate::src::base::vector::vector_of_with_size;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
-use crate::src::wasm::value_type::{ValueTypeBase, WASM_FUNC_REF, WASM_I32_STATIC};
+use crate::src::wasm::value_type::{WASM_FUNC_REF, WASM_I32_STATIC};
 use crate::src::wasm::wasm_constants::{FUNC_REF_CODE, VOID_CODE, WASM_PAGE_SIZE};
 use crate::src::wasm::wasm_module::AddressType;
 use crate::src::wasm::wasm_opcodes::{
@@ -77,10 +77,7 @@ use crate::src::wasm::wasm_opcodes::{
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_macro_gen::{load_store_opcode_of, to_byte_module_type_index, to_byte_value_type_code};
-use crate::test_::common::wasm::wasm_run_utils::{
-    CommonWasmRunner, CommonWasmRunner0, ManuallyImportedJSFunction, TestExecutionTier, TestingModuleBuilder,
-    WasmFunctionCompiler, WasmRunnerBase, test_execution_tier,
-};
+use crate::test_::common::wasm::wasm_run_utils::{ManuallyImportedJSFunction, TestExecutionTier, test_execution_tier};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_wasm_execution_test_base, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin,
 };
@@ -92,9 +89,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -102,15 +100,17 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_throw(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_throw(test_execution_tier::LIFTOFF); }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 18)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 18), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 18), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_test())).0).release().cast())
     };
 }
 
@@ -120,85 +120,82 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_throw(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_throw(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 18)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 18), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 18)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 18), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 18), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_throw(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -219,15 +216,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_TEST_VTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -249,15 +249,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -267,17 +270,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_throw_with_value(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_throw_with_value(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_with_value_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchThrowWithValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_with_value_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchThrowWithValue".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 37)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 37), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_throw_with_value_test())).0).release().cast())
     };
 }
 
@@ -287,87 +292,84 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_throw_with_value(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_throw_with_value(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_with_value_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchThrowWithValue".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 37), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_with_value_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchThrowWithValue".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 37)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 37), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 37), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_throw_with_value_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_throw_with_value(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_i())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_i()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_THROW as u8,
-            except,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_NOP as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_THROW as u8,
+        except,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_NOP as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -389,15 +391,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_THROW_WITH_VALUE_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchThrowWithValueTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -420,15 +425,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_THROW_WITH_VALUE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchThrowWithValueTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -438,16 +446,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_multi_catch_throw(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_multi_catch_throw(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_multi_catch_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryMultiCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_multi_catch_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryMultiCatchThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 57)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 57), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_multi_catch_throw_test())).0).release().cast())
     };
 }
 
@@ -457,112 +467,107 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_multi_catch_throw(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_multi_catch_throw(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_multi_catch_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryMultiCatchThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 57), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_multi_catch_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryMultiCatchThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 57)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 57), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 57), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_multi_catch_throw_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_multi_catch_throw(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except1 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
-    let except2 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except1 = r.builder().add_exception(TestSignatures::v_v()) as u8;
+    let except2 = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     let result2: u32 = 51;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except1,
-            EXPR_END as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_EQ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except2,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except1,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CATCH as u8,
-            except2,
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except1,
+        EXPR_END as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_EQ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except2,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except1,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CATCH as u8,
+        except2,
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result2 as f64, 2);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
+    r.check_call_via_js(result2 as f64, 2);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -583,15 +588,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_MULTI_CATCH_THROW_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryMultiCatchThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -614,15 +622,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_MULTI_CATCH_THROW_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryMultiCatchThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -632,16 +643,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_throw(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_throw(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchAllThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 82)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 82), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_throw_test())).0).release().cast())
     };
 }
 
@@ -651,84 +664,81 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_throw(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_throw(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 82)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 82), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchAllThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 82)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 82), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 82), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_throw_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_all_throw(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except,
-            EXPR_END as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except,
+        EXPR_END as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -749,15 +759,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_THROW_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -779,15 +792,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_THROW_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -797,16 +813,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_catch_all_throw(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_catch_all_throw(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_catch_all_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_catch_all_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchCatchAllThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 101)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 101), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_catch_all_throw_test())).0).release().cast())
     };
 }
 
@@ -816,112 +834,107 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_catch_all_throw(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_catch_all_throw(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_catch_all_throw_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCatchAllThrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 101)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 101), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_catch_all_throw_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchCatchAllThrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 101)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 101), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 101), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_catch_all_throw_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_catch_all_throw(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except1 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
-    let except2 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except1 = r.builder().add_exception(TestSignatures::v_v()) as u8;
+    let except2 = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     let result2: u32 = 51;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except1,
-            EXPR_END as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_CONST as u8,
-            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_EQ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except2,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except1,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except1,
+        EXPR_END as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_CONST as u8,
+        (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_EQ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except2,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except1,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result2 as f64, 2);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
+    r.check_call_via_js(result2 as f64, 2);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -943,15 +956,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CATCH_ALL_THROW_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchCatchAllThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -974,15 +990,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CATCH_ALL_THROW_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchCatchAllThrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -992,16 +1011,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_implicit_rethrow(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_implicit_rethrow(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_implicit_rethrow_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryImplicitRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_implicit_rethrow_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryImplicitRethrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 126)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 126), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_implicit_rethrow_test())).0).release().cast())
     };
 }
 
@@ -1011,99 +1032,94 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_implicit_rethrow(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_implicit_rethrow(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_implicit_rethrow_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryImplicitRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 126), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_implicit_rethrow_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryImplicitRethrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 126)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 126), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 126), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_implicit_rethrow_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_implicit_rethrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except1 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
-    let except2 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except1 = r.builder().add_exception(TestSignatures::v_v()) as u8;
+    let except2 = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except2,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except1,
-            EXPR_I32_CONST as u8,
-            (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except2,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except2,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except1,
+        EXPR_I32_CONST as u8,
+        (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except2,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1124,15 +1140,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_IMPLICIT_RETHROW_TEST_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryImplicitRethrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1155,15 +1174,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_IMPLICIT_RETHROW_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryImplicitRethrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1173,16 +1195,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_delegate(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_delegate(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryDelegate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryDelegate".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 150)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 150), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_test())).0).release().cast())
     };
 }
 
@@ -1192,89 +1216,86 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_delegate(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_delegate(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryDelegate".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 150)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 150), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryDelegate".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 150)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 150), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 150), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_delegate(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except,
-            EXPR_END as u8,
-            EXPR_DELEGATE as u8,
-            0,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except,
+        EXPR_END as u8,
+        EXPR_DELEGATE as u8,
+        0,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1294,15 +1315,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryDelegateTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryDelegateTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1324,15 +1348,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryDelegateTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryDelegateTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1342,16 +1369,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_test_catchless_try(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_test_catchless_try(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_test_catchless_try_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TestCatchlessTry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_test_catchless_try_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TestCatchlessTry".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 172)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 172), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_test_catchless_try_test())).0).release().cast())
     };
 }
 
@@ -1361,72 +1390,69 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_test_catchless_try(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_test_catchless_try(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_test_catchless_try_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TestCatchlessTry".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 172)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 172), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_test_catchless_try_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TestCatchlessTry".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 172)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 172), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 172), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_test_catchless_try_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_test_catchless_try(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner0::<u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_i())
-            as u8;
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_THROW as u8,
-            except,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_NOP as u8,
-            EXPR_END as u8,
-        ]),
-    );
-    CommonWasmRunner0::<u32>::check_call_via_js(r as *mut CommonWasmRunner0<u32>, 0.0);
+    let except = r.builder().add_exception(TestSignatures::v_i()) as u8;
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (0 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((0i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((0i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((0i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((0i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_THROW as u8,
+        except,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_NOP as u8,
+        EXPR_END as u8,
+    ]));
+    r.check_call_via_js(0.0);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1447,15 +1473,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TEST_CATCHLESS_TRY_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTestCatchlessTryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1477,15 +1506,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TEST_CATCHLESS_TRY_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTestCatchlessTryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1495,16 +1527,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_rethrow(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_rethrow(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_rethrow_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_rethrow_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchRethrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 183)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 183), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_rethrow_test())).0).release().cast())
     };
 }
 
@@ -1514,113 +1548,108 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_rethrow(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_rethrow(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_rethrow_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchRethrow".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 183)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 183), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_rethrow_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchRethrow".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 183)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 183), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 183), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_rethrow_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_rethrow(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except1 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
-    let except2 =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except1 = r.builder().add_exception(TestSignatures::v_v()) as u8;
+    let except2 = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_THROW as u8,
-            except2,
-            EXPR_CATCH as u8,
-            except2,
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_THROW as u8,
-            except1,
-            EXPR_CATCH as u8,
-            except1,
-            EXPR_I32_CONST as u8,
-            (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_RETHROW as u8,
-            1,
-            EXPR_ELSE as u8,
-            EXPR_RETHROW as u8,
-            2,
-            EXPR_END as u8,
-            EXPR_END as u8,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except1,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CATCH as u8,
-            except2,
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_THROW as u8,
+        except2,
+        EXPR_CATCH as u8,
+        except2,
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_THROW as u8,
+        except1,
+        EXPR_CATCH as u8,
+        except1,
+        EXPR_I32_CONST as u8,
+        (51 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((51i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((51i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((51i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_RETHROW as u8,
+        1,
+        EXPR_ELSE as u8,
+        EXPR_RETHROW as u8,
+        2,
+        EXPR_END as u8,
+        EXPR_END as u8,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except1,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CATCH as u8,
+        except2,
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1641,15 +1670,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_RETHROW_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchRethrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1671,15 +1703,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_RETHROW_TEST_VTA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchRethrowTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1689,16 +1724,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_delegate_to_caller(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_delegate_to_caller(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_to_caller_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryDelegateToCaller".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_to_caller_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryDelegateToCaller".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 211)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 211), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_delegate_to_caller_test())).0).release().cast())
     };
 }
 
@@ -1708,89 +1745,86 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_delegate_to_caller(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_delegate_to_caller(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_to_caller_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryDelegateToCaller".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 211), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_to_caller_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryDelegateToCaller".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 211)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 211), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 211), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_delegate_to_caller_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_delegate_to_caller(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result1: u32 = 42;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_THROW as u8,
-            except,
-            EXPR_END as u8,
-            EXPR_DELEGATE as u8,
-            1,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_THROW as u8,
+        except,
+        EXPR_END as u8,
+        EXPR_DELEGATE as u8,
+        1,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
     let trap: isize = 0xDEADBEEF;
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, trap as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(trap as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1812,15 +1846,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_DELEGATE_TO_CALLER_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryDelegateToCallerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1843,15 +1880,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_DELEGATE_TO_CALLER_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryDelegateToCallerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1861,16 +1901,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_call_direct(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_call_direct(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_direct_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_direct_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchCallDirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 234)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 234), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_direct_test())).0).release().cast())
     };
 }
 
@@ -1880,102 +1922,98 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_call_direct(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_call_direct(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_direct_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 234), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_direct_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchCallDirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 234)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 234), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 234), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_direct_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_call_direct(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func =
-        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
-    WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
+    let throw_func = r.new_function_function_sig(TestSignatures::i_ii(), Ptr::null());
+    throw_func.build(initializer_list::of(&[EXPR_THROW as u8, except]));
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CALL_FUNCTION as u8,
-            WasmFunctionCompiler::function_index(throw_func) as u8,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CALL_FUNCTION as u8,
+        throw_func.function_index() as u8,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -1996,15 +2034,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_DIRECT_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallDirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2027,15 +2068,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_DIRECT_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallDirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2045,16 +2089,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_call_direct(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_call_direct(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_direct_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_direct_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchAllCallDirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 261)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 261), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_direct_test())).0).release().cast())
     };
 }
 
@@ -2064,102 +2110,98 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_call_direct(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_call_direct(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_direct_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallDirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 261)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 261), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_direct_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchAllCallDirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 261)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 261), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 261), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_direct_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_all_call_direct(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func =
-        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
-    WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
+    let throw_func = r.new_function_function_sig(TestSignatures::i_ii(), Ptr::null());
+    throw_func.build(initializer_list::of(&[EXPR_THROW as u8, except]));
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CALL_FUNCTION as u8,
-            WasmFunctionCompiler::function_index(throw_func) as u8,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CALL_FUNCTION as u8,
+        throw_func.function_index() as u8,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2181,15 +2223,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_DIRECT_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallDirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2212,15 +2257,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_DIRECT_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallDirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2230,16 +2278,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_call_indirect(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_call_indirect(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_indirect_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 288)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_indirect_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchCallIndirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 288)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 288), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_indirect_test())).0).release().cast())
     };
 }
 
@@ -2249,113 +2299,108 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_call_indirect(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_call_indirect(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_indirect_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 288)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 288), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_indirect_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchCallIndirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 288)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 288), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 288), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_indirect_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_call_indirect(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func =
-        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
-    WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
+    let throw_func = r.new_function_function_sig(TestSignatures::i_ii(), Ptr::null());
+    throw_func.build(initializer_list::of(&[EXPR_THROW as u8, except]));
     // Add an indirect function table.
-    let mut indirect_function_table: [u16; 1] = [WasmFunctionCompiler::function_index(throw_func) as u16];
-    TestingModuleBuilder::add_indirect_function_table(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        &raw mut indirect_function_table as *const u16,
-        rt::len(&raw const indirect_function_table) as u32,
-        WASM_FUNC_REF.base.to_value_type(),
+    let mut indirect_function_table: [u16; 1] = [throw_func.function_index() as u16];
+    r.builder().add_indirect_function_table(
+        indirect_function_table.p().cast(),
+        rt::len(indirect_function_table.p()) as u32,
+        WASM_FUNC_REF.to_value_type(),
     );
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_CALL_INDIRECT as u8,
-            to_byte_module_type_index(WasmFunctionCompiler::sig_index(throw_func)),
-            0,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-            EXPR_CATCH as u8,
-            except,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_CALL_INDIRECT as u8,
+        to_byte_module_type_index(throw_func.sig_index()),
+        0,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+        EXPR_CATCH as u8,
+        except,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2377,15 +2422,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_INDIRECT_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallIndirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2408,15 +2456,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_INDIRECT_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallIndirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2426,17 +2477,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_call_indirect(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_call_indirect(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_indirect_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_indirect_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchAllCallIndirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 321)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 321), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_indirect_test())).0).release().cast())
     };
 }
 
@@ -2446,113 +2499,108 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_call_indirect(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_call_indirect(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_indirect_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallIndirect".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 321)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 321), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_indirect_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIRECT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchAllCallIndirect".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 321)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 321), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 321), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_indirect_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_all_call_indirect(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(r = WasmRunner::<u32, u32>::construct(execution_tier));
-    let except =
-        TestingModuleBuilder::add_exception(WasmRunnerBase::builder(r as *mut WasmRunnerBase), TestSignatures::v_v())
-            as u8;
+    let except = r.builder().add_exception(TestSignatures::v_v()) as u8;
     let result0: u32 = 23;
     let result1: u32 = 42;
     // Build a throwing helper function.
-    let throw_func =
-        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
-    WasmFunctionCompiler::build(throw_func, initializer_list::of(&[EXPR_THROW as u8, except]));
+    let throw_func = r.new_function_function_sig(TestSignatures::i_ii(), Ptr::null());
+    throw_func.build(initializer_list::of(&[EXPR_THROW as u8, except]));
     // Add an indirect function table.
-    let mut indirect_function_table: [u16; 1] = [WasmFunctionCompiler::function_index(throw_func) as u16];
-    TestingModuleBuilder::add_indirect_function_table(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        &raw mut indirect_function_table as *const u16,
-        rt::len(&raw const indirect_function_table) as u32,
-        WASM_FUNC_REF.base.to_value_type(),
+    let mut indirect_function_table: [u16; 1] = [throw_func.function_index() as u16];
+    r.builder().add_indirect_function_table(
+        indirect_function_table.p().cast(),
+        rt::len(indirect_function_table.p()) as u32,
+        WASM_FUNC_REF.to_value_type(),
     );
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_CALL_INDIRECT as u8,
-            to_byte_module_type_index(WasmFunctionCompiler::sig_index(throw_func)),
-            0,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_CALL_INDIRECT as u8,
+        to_byte_module_type_index(throw_func.sig_index()),
+        0,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIRECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIRECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2574,15 +2622,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_INDIRECT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallIndirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2605,15 +2656,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_INDIREC
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallIndirectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2623,16 +2677,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_call_external(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_call_external(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_external_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_external_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchCallExternal".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 354)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 354), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_call_external_test())).0).release().cast())
     };
 }
 
@@ -2642,103 +2698,102 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_call_external(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_call_external(test_execution_tier::TURBOFAN); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_external_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 354)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 354), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_external_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchCallExternal".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 354)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 354), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 354), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_call_external_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_call_external(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::init_isolate_once()));
-    let source: *const i8 = c"(function() { throw 'ball'; })".as_ptr();
+    let source = c"(function() { throw 'ball'; })".p();
     let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
-        Local::deref(&Local::<Function>::cast(compile_run(source))),
+        Local::<Function>::cast(compile_run(source)).deref(),
     ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_ii(), js_function };
     rt::object!(
-        r = WasmRunner::<u32, u32>::construct_manually_imported_js_function(execution_tier, &mut &raw mut import)
+        r = WasmRunner::<u32, u32>::construct_manually_imported_js_function(execution_tier, Ptr::to(&mut import.p()))
     );
     let result0: u32 = 23;
     let result1: u32 = 42;
     let js_func: u32 = 0;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CALL_FUNCTION as u8,
-            js_func as u8,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CALL_FUNCTION as u8,
+        js_func as u8,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2760,15 +2815,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_CALL_EXTERNAL_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchCallExternalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2791,15 +2849,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_CALL_EXTERNAL_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchCallExternalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2809,17 +2870,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_call_external(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_call_external(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_external_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchAllCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_external_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchAllCallExternal".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 382)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 382), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_all_call_external_test())).0).release().cast())
     };
 }
 
@@ -2829,104 +2892,103 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_all_call_external(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_all_call_external(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_external_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchAllCallExternal".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 382)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 382), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_external_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchAllCallExternal".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 382)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 382), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 382), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_all_call_external_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_all_call_external(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     let _scope = rt::scoped(HandleScope::new(WasmExecutionTestBase::init_isolate_once()));
-    let source: *const i8 = c"(function() { throw 'ball'; })".as_ptr();
+    let source = c"(function() { throw 'ball'; })".p();
     let js_function = cast::<JSFunction, JSReceiver, _, DirectHandle<JSFunction>>(Utils::open_direct_handle_function(
-        Local::deref(&Local::<Function>::cast(compile_run(source))),
+        Local::<Function>::cast(compile_run(source)).deref(),
     ));
     let mut import = ManuallyImportedJSFunction { sig: TestSignatures::i_ii(), js_function };
     rt::object!(
-        r = WasmRunner::<u32, u32>::construct_manually_imported_js_function(execution_tier, &mut &raw mut import)
+        r = WasmRunner::<u32, u32>::construct_manually_imported_js_function(execution_tier, Ptr::to(&mut import.p()))
     );
     let result0: u32 = 23;
     let result1: u32 = 42;
     let js_func: u32 = 0;
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_LOCAL_GET as u8,
-            0,
-            EXPR_I32_EQZ as u8,
-            EXPR_IF as u8,
-            VOID_CODE,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CALL_FUNCTION as u8,
-            js_func as u8,
-            EXPR_DROP as u8,
-            EXPR_END as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((42i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((42i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_LOCAL_GET as u8,
+        0,
+        EXPR_I32_EQZ as u8,
+        EXPR_IF as u8,
+        VOID_CODE,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CALL_FUNCTION as u8,
+        js_func as u8,
+        EXPR_DROP as u8,
+        EXPR_END as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result0 as f64, 0);
-    CommonWasmRunner::check_call_via_js(r as *mut CommonWasmRunner<u32, u32>, result1 as f64, 1);
+    r.check_call_via_js(result0 as f64, 0);
+    r.check_call_via_js(result1 as f64, 1);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -2948,15 +3010,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_ALL_CALL_EXTERNAL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchAllCallExternalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2979,85 +3044,73 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_ALL_CALL_EXTERNA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchAllCallExternalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn test_trap_not_caught(code: *mut u8, code_size: usize, execution_tier: TestExecutionTier) {
+pub unsafe fn test_trap_not_caught(code: Ptr<u8>, code_size: usize, execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     rt::object!(
-        r = WasmRunner0::<u32>::construct_mutrtcvoid(
+        r = WasmRunner0::<u32>::construct_ptrrtcvoid(
             execution_tier,
-            &mut ptr::null_mut::<rt::c_void>(),
-            rt::literal(b"main\0")
+            Ptr::to(&mut Ptr::null()),
+            Ptr::new(rt::literal(b"main\0"))
         )
     );
-    TestingModuleBuilder::add_memory(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        WASM_PAGE_SIZE as u32,
-        SharedFlag::new(false),
-        AddressType::I32,
-        optional::<usize>::new_2(),
-    );
+    r.builder().add_memory(WASM_PAGE_SIZE as u32, SharedFlag::new(false), AddressType::I32, optional_2::new());
     // Add an indirect function table.
     let table_size: i32 = 2;
-    TestingModuleBuilder::add_indirect_function_table(
-        WasmRunnerBase::builder(r as *mut WasmRunnerBase),
-        ptr::null(),
-        table_size as u32,
-        WASM_FUNC_REF.base.to_value_type(),
-    );
+    r.builder().add_indirect_function_table(Ptr::null(), table_size as u32, WASM_FUNC_REF.to_value_type());
     // Build a trapping helper function.
-    let trap_func =
-        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::i_ii(), ptr::null());
-    WasmFunctionCompiler::build_vector(trap_func, vector_of_with_size::<_, Vector<u8>>(code, code_size).to_vector());
+    let trap_func = r.new_function_function_sig(TestSignatures::i_ii(), Ptr::null());
+    trap_func.build_vector(vector_of_with_size(code, code_size).to_vector());
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_I32_CONST as u8,
-            (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CALL_FUNCTION as u8,
-            WasmFunctionCompiler::function_index(trap_func) as u8,
-            EXPR_DROP as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((47i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((47i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((47i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((47i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (23 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((23i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((23i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((23i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (7 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((7i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((7i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((7i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_I32_CONST as u8,
+        (9 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((9i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((9i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((9i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CALL_FUNCTION as u8,
+        trap_func.function_index() as u8,
+        EXPR_DROP as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (47 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((47i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((47i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((47i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((47i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner0::<u32>::check_call_via_js_traps(r as *mut CommonWasmRunner0<u32>);
+    r.check_call_via_js_traps();
 }
 
 #[repr(C)]
@@ -3066,17 +3119,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_unreachable(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_unreachable(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_unreachable_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapUnreachable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_unreachable_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchTrapUnreachable".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 443)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 443), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_unreachable_test())).0).release().cast())
     };
 }
 
@@ -3086,47 +3141,49 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_unreachable(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_unreachable(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_unreachable_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapUnreachable".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 443)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 443), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_unreachable_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchTrapUnreachable".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 443)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 443), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 443), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_unreachable_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_trap_unreachable(execution_tier: TestExecutionTier) {
     let mut code: [u8; 1] = [EXPR_UNREACHABLE as u8];
-    test_trap_not_caught(&raw mut code as *mut u8, arraysize!(code), execution_tier);
+    test_trap_not_caught(code.p().cast(), arraysize!(code), execution_tier);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -3148,15 +3205,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_UNREACHABLE_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapUnreachableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3179,15 +3239,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_UNREACHABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapUnreachableTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3197,19 +3260,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        run_wasm_try_catch_trap_mem_out_of_bounds(test_execution_tier::LIFTOFF);
-    }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_mem_out_of_bounds(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_mem_out_of_bounds_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapMemOutOfBounds".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_mem_out_of_bounds_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchTrapMemOutOfBounds".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 448)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 448), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_mem_out_of_bounds_test())).0).release().cast())
     };
 }
 
@@ -3219,19 +3282,19 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        run_wasm_try_catch_trap_mem_out_of_bounds(test_execution_tier::TURBOFAN);
-    }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_mem_out_of_bounds(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_mem_out_of_bounds_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapMemOutOfBounds".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 448)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 448), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_mem_out_of_bounds_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchTrapMemOutOfBounds".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 448)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 448), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 448), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_mem_out_of_bounds_test())).0).release().cast())
     };
 }
 
@@ -3243,31 +3306,33 @@ pub unsafe fn run_wasm_try_catch_trap_mem_out_of_bounds(execution_tier: TestExec
         0,
         0,
     ];
-    test_trap_not_caught(&raw mut code as *mut u8, arraysize!(code), execution_tier);
+    test_trap_not_caught(code.p().cast(), arraysize!(code), execution_tier);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_BOUNDS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -3289,15 +3354,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_MEM_OUT_OF_B
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapMemOutOfBoundsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3320,15 +3388,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_MEM_OUT_OF_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapMemOutOfBoundsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3338,17 +3409,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_div_by_zero(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_div_by_zero(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_div_by_zero_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapDivByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_div_by_zero_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchTrapDivByZero".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 453)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 453), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_div_by_zero_test())).0).release().cast())
     };
 }
 
@@ -3358,48 +3431,50 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_div_by_zero(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_div_by_zero(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_div_by_zero_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapDivByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 453)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 453), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_div_by_zero_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchTrapDivByZero".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 453)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 453), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 453), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_div_by_zero_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_trap_div_by_zero(execution_tier: TestExecutionTier) {
     let mut code: [u8; 5] =
         [EXPR_LOCAL_GET as u8, 0, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_DIV_S as u8];
-    test_trap_not_caught(&raw mut code as *mut u8, arraysize!(code), execution_tier);
+    test_trap_not_caught(code.p().cast(), arraysize!(code), execution_tier);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -3421,15 +3496,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_DIV_BY_ZERO_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapDivByZeroTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3452,15 +3530,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_DIV_BY_ZERO
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapDivByZeroTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3470,17 +3551,19 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_rem_by_zero(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_rem_by_zero(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_rem_by_zero_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapRemByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_rem_by_zero_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchTrapRemByZero".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 458)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 458), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_rem_by_zero_test())).0).release().cast())
     };
 }
 
@@ -3490,48 +3573,50 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_rem_by_zero(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_rem_by_zero(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_rem_by_zero_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapRemByZero".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 458)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 458), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_rem_by_zero_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchTrapRemByZero".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 458)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 458), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 458), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_rem_by_zero_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_try_catch_trap_rem_by_zero(execution_tier: TestExecutionTier) {
     let mut code: [u8; 5] =
         [EXPR_LOCAL_GET as u8, 0, EXPR_I32_CONST as u8, 0 & (1u8 << 7).wrapping_sub(1), EXPR_I32_REM_S as u8];
-    test_trap_not_caught(&raw mut code as *mut u8, arraysize!(code), execution_tier);
+    test_trap_not_caught(code.p().cast(), arraysize!(code), execution_tier);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -3553,15 +3638,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_REM_BY_ZERO_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapRemByZeroTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3584,15 +3672,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_REM_BY_ZERO
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapRemByZeroTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3602,16 +3693,18 @@ pub struct RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_table_fill(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_table_fill(test_execution_tier::LIFTOFF); }
 }
 
-pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_table_fill_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TryCatchTrapTableFill".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_table_fill_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TryCatchTrapTableFill".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 463)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 463), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_liftoff_try_catch_trap_table_fill_test())).0).release().cast())
     };
 }
 
@@ -3621,17 +3714,19 @@ pub struct RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest {
     pub base: WasmExecutionTestBase,
 }
 
+rt::derives!(RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest, base: WasmExecutionTestBase);
+
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_try_catch_trap_table_fill(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_try_catch_trap_table_fill(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_table_fill_test_test_info() {
-    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TryCatchTrapTableFill".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 463)).0, get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 463), UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_table_fill_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TryCatchTrapTableFill".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 463)).0), get_type_id_wasm_execution_test_base(), SuiteApiResolver::<WasmExecutionTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 463), SuiteApiResolver::<WasmExecutionTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 463), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>(TestFactoryImpl::<RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest>::new_run_wasm_exceptions_test_run_wasm_turbofan_try_catch_trap_table_fill_test())).0).release().cast())
     };
 }
 
@@ -3660,31 +3755,31 @@ pub unsafe fn run_wasm_try_catch_trap_table_fill(execution_tier: TestExecutionTi
         EXPR_I32_CONST as u8,
         42 & (1u8 << 7).wrapping_sub(1),
     ];
-    test_trap_not_caught(&raw mut code as *mut u8, arraysize!(code), execution_tier);
+    test_trap_not_caught(code.p().cast(), arraysize!(code), execution_tier);
 }
 
 impl RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmExecutionTestBase::construct(this as *mut WasmExecutionTestBase);
-        *(this as *mut *const rt::Table) =
-            rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmExecutionTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmExecutionTestBase::destroy(this as *mut WasmExecutionTestBase); }
+    pub unsafe fn destroy(&self) { WasmExecutionTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -3706,15 +3801,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_LIFTOFF_TRY_CATCH_TRAP_TABLE_FILL_T
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmLiftoffTryCatchTrapTableFillTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3737,15 +3835,18 @@ pub static RUN_WASM_EXCEPTIONS_TEST_RUN_WASM_TURBOFAN_TRY_CATCH_TRAP_TABLE_FILL_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTestVtable {
-        destroy: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunWasmExceptionsTestRunWasmTurbofanTryCatchTrapTableFillTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3755,17 +3856,21 @@ pub struct RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotC
     pub base: WasmUninitializedTestBase,
 }
 
+rt::derives!(RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest, base: WasmUninitializedTestBase);
+
 impl RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_test_stack_overflow_not_caught(test_execution_tier::LIFTOFF); }
+    pub unsafe fn test_body(&self) { run_wasm_test_stack_overflow_not_caught(test_execution_tier::LIFTOFF); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO:
-    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+    rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_uninitialized_test_run_wasm_liftoff_test_stack_overflow_not_caught_test_test_info()
  {
-    *RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmLiftoff_TestStackOverflowNotCaught".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_liftoff_test_stack_overflow_not_caught_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO
+        .start()
+        .m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsUninitializedTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmLiftoff_TestStackOverflowNotCaught".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 474)).0), get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 474), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_liftoff_test_stack_overflow_not_caught_test())).0).release().cast())
     };
 }
 
@@ -3775,94 +3880,82 @@ pub struct RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNot
     pub base: WasmUninitializedTestBase,
 }
 
+rt::derives!(RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest, base: WasmUninitializedTestBase);
+
 impl RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest {
-    pub unsafe fn test_body(this: *mut Self) { run_wasm_test_stack_overflow_not_caught(test_execution_tier::TURBOFAN); }
+    pub unsafe fn test_body(&self) { run_wasm_test_stack_overflow_not_caught(test_execution_tier::TURBOFAN); }
 }
 
 pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO:
-    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+    rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_wasm_exceptions_uninitialized_test_run_wasm_turbofan_test_stack_overflow_not_caught_test_test_info()
  {
-    *RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RunWasmTurbofan_TestStackOverflowNotCaught".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 474)).0, get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(), 474), UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_turbofan_test_stack_overflow_not_caught_test())).0) as *mut TestFactoryBase)
+    *RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_TEST_INFO
+        .start()
+        .m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunWasmExceptionsUninitializedTest".p(), rt::zeroed!(allocator<i8>))).0), c"RunWasmTurbofan_TestStackOverflowNotCaught".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 474)).0), get_type_id_wasm_uninitialized_test_base_with_wasm_trap_handler_mixin(), SuiteApiResolver::<WasmUninitializedTestBase>::get_set_up_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 474), SuiteApiResolver::<WasmUninitializedTestBase>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".p(), 474), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>(TestFactoryImpl::<RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest>::new_run_wasm_exceptions_uninitialized_test_run_wasm_turbofan_test_stack_overflow_not_caught_test())).0).release().cast())
     };
 }
 
 pub unsafe fn run_wasm_test_stack_overflow_not_caught(execution_tier: TestExecutionTier) {
     let sigs = rt::room!(TestSignatures);
     // v8_flags.stack_size must be set before isolate initialization.
-    rt::object!(stack_size = FlagScope::<i32>::construct(&raw mut (*V8_FLAGS.p()).stack_size, 8));
+    rt::object!(stack_size = FlagScope::<i32>::construct(V8_FLAGS.p().stack_size.p(), 8));
     rt::object!(isolate_scope = IsolateWithContextWrapper::construct());
-    rt::object!(
-        r = WasmRunner0::<u32>::construct_with_isolate(
-            IsolateWithContextWrapper::isolate(isolate_scope),
-            execution_tier
-        )
-    );
+    rt::object!(r = WasmRunner0::<u32>::construct_with_isolate(isolate_scope.isolate(), execution_tier));
     // Build a function that calls itself until stack overflow.
-    let stack_overflow =
-        WasmRunnerBase::new_function_function_sig(r as *mut WasmRunnerBase, TestSignatures::v_v(), ptr::null());
-    WasmFunctionCompiler::build(
-        stack_overflow,
-        initializer_list::of(&[EXPR_CALL_FUNCTION as u8, WasmFunctionCompiler::function_index(stack_overflow) as u8]),
-    );
+    let stack_overflow = r.new_function_function_sig(TestSignatures::v_v(), Ptr::null());
+    stack_overflow.build(initializer_list::of(&[EXPR_CALL_FUNCTION as u8, stack_overflow.function_index() as u8]));
     // Build the main test function.
-    WasmRunnerBase::build(
-        r as *mut WasmRunnerBase,
-        initializer_list::of(&[
-            EXPR_TRY as u8,
-            ValueTypeBase::value_type_code(WASM_I32_STATIC.p() as *const ValueTypeBase),
-            EXPR_I32_CONST as u8,
-            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_CALL_FUNCTION as u8,
-            WasmFunctionCompiler::function_index(stack_overflow) as u8,
-            EXPR_CATCH_ALL as u8,
-            EXPR_I32_CONST as u8,
-            (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-            (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-            (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-            ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
-            EXPR_END as u8,
-        ]),
-    );
+    r.build(initializer_list::of(&[
+        EXPR_TRY as u8,
+        WASM_I32_STATIC.p().value_type_code(),
+        EXPR_I32_CONST as u8,
+        (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_CALL_FUNCTION as u8,
+        stack_overflow.function_index() as u8,
+        EXPR_CATCH_ALL as u8,
+        EXPR_I32_CONST as u8,
+        (1 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+        (((1i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+        (((1i32 >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+        ((1i32 >> 28) & ((1 << 7) - 1)) as u8,
+        EXPR_END as u8,
+    ]));
     // Need to call through JS to allow for creation of stack traces.
-    CommonWasmRunner0::<u32>::check_call_via_js_traps(r as *mut CommonWasmRunner0<u32>);
+    r.check_call_via_js_traps();
 }
 
 impl RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUninitializedTestBase::construct(this as *mut WasmUninitializedTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(
+    pub unsafe fn construct(&self) {
+        WasmUninitializedTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
             RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_VTABLE
-        );
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WasmUninitializedTestBase::destroy(this as *mut WasmUninitializedTestBase);
-    }
+    pub unsafe fn destroy(&self) { WasmUninitializedTestBase::destroy(self); }
 }
 
 impl RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUninitializedTestBase::construct(this as *mut WasmUninitializedTestBase);
-        *(this as *mut *const rt::Table) = rt::table!(
+    pub unsafe fn construct(&self) {
+        WasmUninitializedTestBase::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
             RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_OVERFLOW_NOT_CAUGHT_TEST_VTABLE
-        );
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WasmUninitializedTestBase::destroy(this as *mut WasmUninitializedTestBase);
-    }
+    pub unsafe fn destroy(&self) { WasmUninitializedTestBase::destroy(self); }
 }
 
 #[repr(C)]
@@ -3884,15 +3977,18 @@ pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_LIFTOFF_TEST_STACK_OV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTestVtable {
-            destroy: RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunWasmExceptionsUninitializedTestRunWasmLiftoffTestStackOverflowNotCaughtTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3915,14 +4011,17 @@ pub static RUN_WASM_EXCEPTIONS_UNINITIALIZED_TEST_RUN_WASM_TURBOFAN_TEST_STACK_O
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTestVtable {
-            destroy: RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunWasmExceptionsUninitializedTestRunWasmTurbofanTestStackOverflowNotCaughtTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

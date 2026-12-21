@@ -4,9 +4,9 @@
 //
 // From src/utils/locked-queue-inl.h, src/utils/locked-queue.h
 
-use std::ptr;
 use crate::src::base::atomic_utils::{AtomicValue, AtomicValueCastHelperPtr};
 use crate::src::utils::locked_queue::{LockedQueue, LockedQueueNode};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Simple lock-based unbounded size queue (multi producer; multi consumer) based
 /// on "Simple, Fast, and Practical Non-Blocking and Blocking Concurrent Queue
@@ -15,7 +15,7 @@ use crate::src::utils::locked_queue::{LockedQueue, LockedQueueNode};
 /// https://www.cs.rochester.edu/research/synchronization/pseudocode/queues.html
 impl rt::Destroy for LockedQueue<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LockedQueue<i32>) { LockedQueue::destroy_2(this) }
+    unsafe fn destroy(this: *mut LockedQueue<i32>) { LockedQueue::<i32>::destroy_2(&*this) }
 }
 
 impl LockedQueueNode<i32> {
@@ -23,8 +23,8 @@ impl LockedQueueNode<i32> {
     pub unsafe fn new() -> Self {
         Self {
             value: 0,
-            next: AtomicValue::<*mut LockedQueueNode<i32>>::new::<AtomicValueCastHelperPtr<*mut LockedQueueNode<i32>>>(
-                ptr::null_mut(),
+            next: AtomicValue::<Ptr<LockedQueueNode<i32>>>::new::<AtomicValueCastHelperPtr<Ptr<LockedQueueNode<i32>>>>(
+                Ptr::null(),
             ),
         }
     }

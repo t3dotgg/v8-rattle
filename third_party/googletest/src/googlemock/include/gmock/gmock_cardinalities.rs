@@ -30,9 +30,10 @@
 // From third_party/googletest/src/googlemock/include/gmock/gmock-cardinalities.h
 
 use std::ptr;
-use crate::lib::memory::{Delete, UniquePtrDefaultDelete, shared_ptr, shared_ptr_shared_ptr_default_delete};
+use crate::lib::memory::{shared_ptr, shared_ptr_shared_ptr_default_delete};
 use crate::lib::ostream::ostream;
 use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::BetweenCardinalityImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 // To implement a cardinality Foo, define:
 //   1. a class FooCardinality that implements the
@@ -48,36 +49,36 @@ use crate::third_party::googletest::src::googlemock::src::gmock_cardinalities::B
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CardinalityInterface {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl CardinalityInterface {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CARDINALITY_INTERFACE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(CARDINALITY_INTERFACE_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CardinalityInterfaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CardinalityInterfaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_conservative_lower_bound(this: *const Self) -> i32 {
-        ((**(this as *const *const CardinalityInterfaceVtable)).conservative_lower_bound)(this)
+    pub unsafe fn dyn_conservative_lower_bound(&self) -> i32 {
+        ((*self.p().cast::<Ptr<CardinalityInterfaceVtable>>()).conservative_lower_bound)(self.p().raw())
     }
 
     /// Conservative estimate on the lower/upper bound of the number of
     /// calls allowed.
     #[inline]
-    pub unsafe fn conservative_lower_bound(this: *const Self) -> i32 { 0 }
+    pub unsafe fn conservative_lower_bound(&self) -> i32 { 0 }
 
     #[inline(always)]
-    pub unsafe fn dyn_conservative_upper_bound(this: *const Self) -> i32 {
-        ((**(this as *const *const CardinalityInterfaceVtable)).conservative_upper_bound)(this)
+    pub unsafe fn dyn_conservative_upper_bound(&self) -> i32 {
+        ((*self.p().cast::<Ptr<CardinalityInterfaceVtable>>()).conservative_upper_bound)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn conservative_upper_bound(this: *const Self) -> i32 { i32::MAX }
+    pub unsafe fn conservative_upper_bound(&self) -> i32 { i32::MAX }
 }
 
 #[repr(C)]
@@ -97,20 +98,18 @@ pub static CARDINALITY_INTERFACE_VTABLE: rt::Const<(rt::VTable<CardinalityInterf
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CardinalityInterfaceVtable {
-            destroy: CardinalityInterface::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CardinalityInterface::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            conservative_lower_bound: CardinalityInterface::conservative_lower_bound,
-            conservative_upper_bound: CardinalityInterface::conservative_upper_bound,
+            conservative_lower_bound: |p0| unsafe { (*p0).conservative_lower_bound() },
+            conservative_upper_bound: |p0| unsafe { (*p0).conservative_upper_bound() },
             is_satisfied_by_call_count: |p0, p1| rt::pure_virtual(),
             is_saturated_by_call_count: |p0, p1| rt::pure_virtual(),
             describe_to: |p0, p1| rt::pure_virtual(),
         },
     },));
-
-rt::forward!(CardinalityInterface as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// A Cardinality is a copyable and IMMUTABLE (except by assignment)
 /// object that specifies how many times a mock function is expected to
@@ -119,26 +118,24 @@ rt::forward!(CardinalityInterface as Delete<(), (), ()>: delete(this: *mut Self)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Cardinality {
-    pub impl_: shared_ptr<CardinalityInterface, *const CardinalityInterface>,
+    pub impl_: shared_ptr<CardinalityInterface>,
 }
 
 impl Cardinality {
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self {
-        shared_ptr::assign(&raw mut (*this).impl_, other.impl_);
-        this
+    pub unsafe fn assign(&self, other: Self) -> Ptr<Self> {
+        self.impl_.assign(other.impl_);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { shared_ptr::destroy(&raw mut (*this).impl_); }
+    pub unsafe fn destroy(&self) { self.impl_.destroy(); }
 
     /// Constructs a Cardinality from its implementation.
     #[inline]
-    pub unsafe fn new(impl_: *const CardinalityInterface) -> Self {
+    pub unsafe fn new(impl_: Ptr<CardinalityInterface>) -> Self {
         Self {
             impl_: shared_ptr::with_ptr::<
-                CardinalityInterface,
-                UniquePtrDefaultDelete<CardinalityInterface>,
                 shared_ptr_shared_ptr_default_delete<CardinalityInterface, CardinalityInterface>,
             >(impl_),
         }
@@ -147,56 +144,41 @@ impl Cardinality {
     /// Conservative estimate on the lower/upper bound of the number of
     /// calls allowed.
     #[inline]
-    pub unsafe fn conservative_lower_bound(self) -> i32 {
-        CardinalityInterface::dyn_conservative_lower_bound(self.impl_.arrow())
-    }
+    pub unsafe fn conservative_lower_bound(self) -> i32 { self.impl_.dyn_conservative_lower_bound() }
 
     #[inline]
-    pub unsafe fn conservative_upper_bound(self) -> i32 {
-        CardinalityInterface::dyn_conservative_upper_bound(self.impl_.arrow())
-    }
+    pub unsafe fn conservative_upper_bound(self) -> i32 { self.impl_.dyn_conservative_upper_bound() }
 
     /// Returns true if and only if call_count calls will satisfy this
     /// cardinality.
     #[inline]
     pub unsafe fn is_satisfied_by_call_count(self, call_count: i32) -> bool {
-        BetweenCardinalityImpl::is_satisfied_by_call_count(
-            self.impl_.arrow() as *const BetweenCardinalityImpl,
-            call_count,
-        )
+        self.impl_.arrow().cast::<BetweenCardinalityImpl>().is_satisfied_by_call_count(call_count)
     }
 
     /// Returns true if and only if call_count calls will saturate this
     /// cardinality.
     #[inline]
     pub unsafe fn is_saturated_by_call_count(self, call_count: i32) -> bool {
-        BetweenCardinalityImpl::is_saturated_by_call_count(
-            self.impl_.arrow() as *const BetweenCardinalityImpl,
-            call_count,
-        )
+        self.impl_.arrow().cast::<BetweenCardinalityImpl>().is_saturated_by_call_count(call_count)
     }
 
     /// Returns true if and only if call_count calls will over-saturate this
     /// cardinality, i.e. exceed the maximum number of allowed calls.
     #[inline]
-    pub unsafe fn is_over_saturated_by_call_count(this: *const Self, call_count: i32) -> bool {
-        BetweenCardinalityImpl::is_saturated_by_call_count(
-            (*this).impl_.arrow() as *const BetweenCardinalityImpl,
-            call_count,
-        ) && !BetweenCardinalityImpl::is_satisfied_by_call_count(
-            (*this).impl_.arrow() as *const BetweenCardinalityImpl,
-            call_count,
-        )
+    pub unsafe fn is_over_saturated_by_call_count(&self, call_count: i32) -> bool {
+        self.impl_.arrow().cast::<BetweenCardinalityImpl>().is_saturated_by_call_count(call_count)
+            && !self.impl_.arrow().cast::<BetweenCardinalityImpl>().is_satisfied_by_call_count(call_count)
     }
 
     /// Describes self to an ostream
     #[inline]
-    pub unsafe fn describe_to(self, os: *mut ostream) {
-        BetweenCardinalityImpl::describe_to(self.impl_.arrow() as *const BetweenCardinalityImpl, os);
+    pub unsafe fn describe_to(self, os: Ptr<ostream>) {
+        self.impl_.arrow().cast::<BetweenCardinalityImpl>().describe_to(os);
     }
 }
 
 impl rt::Destroy for Cardinality {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Cardinality) { Cardinality::destroy(this) }
+    unsafe fn destroy(this: *mut Cardinality) { Cardinality::destroy(&*this) }
 }

@@ -3,6 +3,10 @@
 //
 // From third_party/icu/source/i18n/unicode/unumberrangeformatter.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UNumberRangeCollapse = u32;
 /// Use locale data and heuristics to determine how much of the string to collapse. Could end up collapsing none,
 /// some, or all repeated pieces in a locale-sensitive way.

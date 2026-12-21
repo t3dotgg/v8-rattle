@@ -10,16 +10,13 @@
 // From third_party/libc++/src/include/__numeric/accumulate.h
 
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn accumulate(
-    mut __first: __wrap_iter<*mut usize>,
-    __last: __wrap_iter<*mut usize>,
-    mut __init: u64,
-) -> u64 {
+pub unsafe fn accumulate(__first: __wrap_iter<Ptr<usize>>, __last: __wrap_iter<Ptr<usize>>, mut __init: u64) -> u64 {
     while !eq_wrap_iter(__first, __last) {
         __init = __init.wrapping_add(*__first.deref() as u64);
-        __wrap_iter::<*mut usize>::inc(&raw mut __first);
+        __first.inc();
     }
     __init
 }

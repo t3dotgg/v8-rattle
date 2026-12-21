@@ -5,9 +5,10 @@
 //
 // From src/wasm/code-space-access.cc, src/wasm/code-space-access.h
 
-use crate::include::v8_maybe::Dtor;
-use crate::src::base::lazy_instance::Construct;
 use crate::src::common::code_memory_access::RwxMemoryWriteScope;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Within the scope, the code space is writable (and for Apple M1 also not
 /// executable). After the last (nested) scope is destructed, the code space is
@@ -40,20 +41,16 @@ pub struct CodeSpaceWriteScope {
 
 impl CodeSpaceWriteScope {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RwxMemoryWriteScope::destroy(&raw mut (*this).rwx_write_scope); }
+    pub unsafe fn destroy(&self) { self.rwx_write_scope.destroy(); }
 }
-
-rt::forward!(CodeSpaceWriteScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl rt::Destroy for CodeSpaceWriteScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CodeSpaceWriteScope) { CodeSpaceWriteScope::destroy(this) }
+    unsafe fn destroy(this: *mut CodeSpaceWriteScope) { CodeSpaceWriteScope::destroy(&*this) }
 }
 
 impl CodeSpaceWriteScope {
-    pub unsafe fn construct(this: *mut Self) {
-        _ = RwxMemoryWriteScope::new(c"For wasm::CodeSpaceWriteScope.".as_ptr());
+    pub unsafe fn construct(&self) {
+        self.m().rwx_write_scope = RwxMemoryWriteScope::new(c"For wasm::CodeSpaceWriteScope.".p());
     }
 }
-
-rt::forward!(CodeSpaceWriteScope as Construct: construct(this: *mut Self) = Self::construct);

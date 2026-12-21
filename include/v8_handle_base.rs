@@ -4,8 +4,8 @@
 //
 // From include/v8-handle-base.h
 
-use std::ptr;
 use crate::include::v8_internal::ValueHelper;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,7 +31,7 @@ impl StackAllocated {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IndirectHandleBase {
-    pub location: *mut usize,
+    pub location: Ptr<usize>,
 }
 
 impl IndirectHandleBase {
@@ -39,15 +39,15 @@ impl IndirectHandleBase {
     #[inline(always)]
     pub unsafe fn is_empty(self) -> bool { self.location.is_null() }
 
-    /// Sets the handle to be empty. IsEmpty() will then return true.
+    /// Sets the handle to be empty. is_empty() will then return true.
     #[inline(always)]
-    pub unsafe fn clear(this: *mut Self) { (*this).location = ptr::null_mut(); }
+    pub unsafe fn clear(&self) { self.m().location = Ptr::null(); }
 
     #[inline(always)]
-    pub unsafe fn new() -> Self { Self { location: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { location: Ptr::null() } }
 
     #[inline(always)]
-    pub unsafe fn with_location(location: *mut usize) -> Self { Self { location } }
+    pub unsafe fn with_location(location: Ptr<usize>) -> Self { Self { location } }
 
     /// Returns the address of the actual heap object (tagged).
     /// This method must be called only if the handle is not empty, otherwise it
@@ -57,13 +57,13 @@ impl IndirectHandleBase {
 
     /// Returns a reference to the slot (indirect pointer).
     #[inline(always)]
-    pub unsafe fn slot(this: *const Self) -> *const *mut usize { &raw const (*this).location }
+    pub unsafe fn slot(&self) -> Ptr<Ptr<usize>> { self.location.p() }
 
     #[inline(always)]
-    pub unsafe fn slot_mut(this: *mut Self) -> *mut *mut usize { &raw mut (*this).location }
+    pub unsafe fn slot_mut(&self) -> Ptr<Ptr<usize>> { self.location.p() }
 
     /// Returns the handler's "value" (direct or indirect pointer, depending on
     /// whether direct local support is enabled).
     #[inline(always)]
-    pub unsafe fn value<T: Copy>(this: *const Self) -> *mut T { ValueHelper::slot_as_value::<T>(*Self::slot(this)) }
+    pub unsafe fn value<T: Copy>(&self) -> Ptr<T> { ValueHelper::slot_as_value::<T>(*self.slot()) }
 }

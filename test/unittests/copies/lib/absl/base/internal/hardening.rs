@@ -23,6 +23,7 @@
 // From third_party/abseil-cpp/absl/base/internal/hardening.h
 
 use crate::lib::absl::base::macros::hardening_abort;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn hardening_assert_gt(val1: usize, val2: usize) {

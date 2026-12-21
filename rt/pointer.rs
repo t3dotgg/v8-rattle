@@ -145,8 +145,8 @@ impl<T> From<*mut T> for Ptr<T> {
     fn from(p: *mut T) -> Self { Ptr(p) }
 }
 
-/// What a function of this crate gives: a `Ptr<T>` with the feature `pointers`, and else a `*mut T`, or a `*const T` for what nobody may change.
-#[cfg(feature = "pointers")]
+/// What a function of this crate gives: a `Ptr<T>`, or with the feature `raw_pointers` (`--style no-pointers`) a `*mut T`, and a `*const T` for what nobody may change.
+#[cfg(not(feature = "raw_pointers"))]
 mod given {
     pub type Made<T> = super::Ptr<T>;
     pub type MadeConst<T> = super::Ptr<T>;
@@ -177,7 +177,7 @@ mod given {
     #[inline(always)]
     pub unsafe fn to_fill<T, P: ToFill<T>>(p: Made<T>) -> P { P::to_fill(p) }
 }
-#[cfg(not(feature = "pointers"))]
+#[cfg(feature = "raw_pointers")]
 mod given {
     pub type Made<T> = *mut T;
     pub type MadeConst<T> = *const T;
@@ -214,6 +214,15 @@ pub trait Place: Sized {
     fn m(&self) -> &mut Self { unsafe { &mut *(&raw const *self).cast_mut() } }
 }
 impl<T> Place for T {}
+
+/// The second base class of an object, `$base`, which begins where the first one, `$first`, ends: for a class whose type the code around doesn't know.
+/// `rt::base_after!(self.asm(), AssemblerData, Stack).bind(block)`.
+#[macro_export]
+macro_rules! base_after {
+    ($object:expr, $first:ty, $base:ty) => {
+        $object.cast::<u8>().add(size_of::<$first>()).cast::<$base>()
+    };
+}
 
 /// The first base of a class, which is the field `base`: an object finds by itself what that has. `array.map()`, `array.map_`.
 /// `Node as NodeBase`: the fields of the base are written out in the class, and start where it starts.
@@ -297,8 +306,8 @@ impl<T> crate::VaArg for Ptr<T> {
     unsafe fn take(list: *mut crate::VaList) -> Self { Ptr(<*mut T as crate::VaArg>::take(list)) }
 }
 
-/// The functions of this crate for any kind of pointer. With the feature `pointers` they stand in the place of those with the same names.
-#[cfg(feature = "pointers")]
+/// The functions of this crate for any kind of pointer. They stand in the place of those with the same names, but not with the feature `raw_pointers`.
+#[cfg(not(feature = "raw_pointers"))]
 pub mod ours {
     use super::{Pointer, Ptr};
     use crate::exception as thrown;

@@ -8,6 +8,10 @@ namespace array {
 extern javascript builtin ArrayConcat(
     Context, JSFunction, JSAny, int32, DispatchHandle): JSAny;
 
+extern macro ArrayBuiltinsAssembler::ConcatFastJSArrays(
+    implicit context: Context)(FastJSArray, FastJSArray): JSArray
+    labels Bailout;
+
 transitioning javascript builtin ArrayPrototypeConcat(
     js-implicit context: NativeContext, receiver: JSAny)(...arguments): JSAny {
   // Fast path if we invoke as `x.concat()`.
@@ -22,15 +26,17 @@ transitioning javascript builtin ArrayPrototypeConcat(
     }
   }
 
-  // Fast path if we invoke as `[].concat(x)`.
+  // Fast path if we invoke as `[].concat(x)`, or as `x.concat(y)` with short
+  // arrays.
   try {
     const receiverAsArray: FastJSArrayForConcat =
         Cast<FastJSArrayForConcat>(receiver)
         otherwise ReceiverIsNotFastJSArrayForConcat;
-    if (receiverAsArray.IsEmpty() && arguments.length == 1) {
+    if (arguments.length == 1) {
       typeswitch (arguments[0]) {
         case (a: FastJSArrayForCopy): {
-          return CloneFastJSArray(context, a);
+          if (receiverAsArray.IsEmpty()) return CloneFastJSArray(context, a);
+          return ConcatFastJSArrays(receiverAsArray, a) otherwise Bailout;
         }
         case (JSAny): {
           // Fallthrough.
@@ -38,6 +44,8 @@ transitioning javascript builtin ArrayPrototypeConcat(
       }
     }
   } label ReceiverIsNotFastJSArrayForConcat {
+    // Fallthrough.
+  } label Bailout {
     // Fallthrough.
   }
 

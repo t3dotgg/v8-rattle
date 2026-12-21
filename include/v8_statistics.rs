@@ -4,12 +4,11 @@
 //
 // From include/v8-statistics.h
 
+use std::ptr;
 use crate::include::v8_context::Context;
 use crate::include::v8_local_handle::Local;
 use crate::lib::span::span;
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(not(feature = "libv8.so"))]
 /// Controls how the default MeasureMemoryDelegate reports the result of
@@ -47,12 +46,12 @@ pub enum MeasureMemoryExecution {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MeasureMemoryDelegate {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl MeasureMemoryDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(MEASURE_MEMORY_DELEGATE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(MEASURE_MEMORY_DELEGATE_VTABLE)) } }
 }
 
 /// Holds the result of a memory measurement request.
@@ -63,8 +62,8 @@ pub struct MeasureMemoryDelegateResult {
     /// should_measure returned true and that was not garbage collected while
     /// the memory measurement was in progress; the second includes the size
     /// of the respective context.
-    pub contexts: *const span<Local<Context>, *const Local<Context>>,
-    pub sizes_in_bytes: *const span<usize, *const usize>,
+    pub contexts: Ptr<span<Local<Context>>>,
+    pub sizes_in_bytes: Ptr<span<usize>>,
     /// Total size of objects that were not attributed to any context (i.e. are
     /// likely shared objects).
     pub unattributed_size_in_bytes: usize,
@@ -77,29 +76,29 @@ pub struct MeasureMemoryDelegateResult {
 impl MeasureMemoryDelegate {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MeasureMemoryDelegateVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<MeasureMemoryDelegateVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     /// Returns true if the size of the given context needs to be measured.
     #[inline(always)]
-    pub unsafe fn should_measure(this: *mut Self, context: Local<Context>) -> bool {
-        ((**(this as *const *const MeasureMemoryDelegateVtable)).should_measure)(this, rt::same_bytes(context))
+    pub unsafe fn should_measure(&self, context: Local<Context>) -> bool {
+        ((*self.p().cast::<Ptr<MeasureMemoryDelegateVtable>>()).should_measure)(self.p().raw(), rt::same_bytes(context))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_measurement_complete(this: *mut Self, result: MeasureMemoryDelegateResult) {
-        ((**(this as *const *const MeasureMemoryDelegateVtable)).measurement_complete)(this, result)
+    pub unsafe fn dyn_measurement_complete(&self, result: MeasureMemoryDelegateResult) {
+        ((*self.p().cast::<Ptr<MeasureMemoryDelegateVtable>>()).measurement_complete)(self.p().raw(), result)
     }
 
     /// This function is called when memory measurement finishes.
     ///
     /// \param result the result of the measurement.
     #[inline]
-    pub unsafe fn measurement_complete(this: *mut Self, result: MeasureMemoryDelegateResult) {}
+    pub unsafe fn measurement_complete(&self, result: MeasureMemoryDelegateResult) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -118,18 +117,15 @@ pub static MEASURE_MEMORY_DELEGATE_VTABLE: rt::Const<(rt::VTable<MeasureMemoryDe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MeasureMemoryDelegateVtable {
-            destroy: MeasureMemoryDelegate::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MeasureMemoryDelegate::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             should_measure: |p0, p1| rt::pure_virtual(),
-            measurement_complete: MeasureMemoryDelegate::measurement_complete,
+            measurement_complete: |p0, p1| unsafe { (*p0).measurement_complete(p1) },
         },
     },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(MeasureMemoryDelegate as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Collection of shared per-process V8 memory information.
 ///
@@ -169,49 +165,49 @@ pub struct HeapStatistics {
 
 impl HeapStatistics {
     #[inline]
-    pub unsafe fn total_heap_size(this: *mut Self) -> usize { (*this).total_heap_size }
+    pub unsafe fn total_heap_size(&self) -> usize { self.total_heap_size }
 
     #[inline]
-    pub unsafe fn total_heap_size_executable(this: *mut Self) -> usize { (*this).total_heap_size_executable }
+    pub unsafe fn total_heap_size_executable(&self) -> usize { self.total_heap_size_executable }
 
     #[inline]
-    pub unsafe fn total_physical_size(this: *mut Self) -> usize { (*this).total_physical_size }
+    pub unsafe fn total_physical_size(&self) -> usize { self.total_physical_size }
 
     #[inline]
-    pub unsafe fn total_available_size(this: *mut Self) -> usize { (*this).total_available_size }
+    pub unsafe fn total_available_size(&self) -> usize { self.total_available_size }
 
     #[inline]
-    pub unsafe fn used_heap_size(this: *mut Self) -> usize { (*this).used_heap_size }
+    pub unsafe fn used_heap_size(&self) -> usize { self.used_heap_size }
 
     #[inline]
-    pub unsafe fn heap_size_limit(this: *mut Self) -> usize { (*this).heap_size_limit }
+    pub unsafe fn heap_size_limit(&self) -> usize { self.heap_size_limit }
 
     #[inline]
-    pub unsafe fn malloced_memory(this: *mut Self) -> usize { (*this).malloced_memory }
+    pub unsafe fn malloced_memory(&self) -> usize { self.malloced_memory }
 
     #[inline]
-    pub unsafe fn external_memory(this: *mut Self) -> usize { (*this).external_memory }
+    pub unsafe fn external_memory(&self) -> usize { self.external_memory }
 
     #[inline]
-    pub unsafe fn peak_malloced_memory(this: *mut Self) -> usize { (*this).peak_malloced_memory }
+    pub unsafe fn peak_malloced_memory(&self) -> usize { self.peak_malloced_memory }
 
     #[inline]
-    pub unsafe fn number_of_native_contexts(this: *mut Self) -> usize { (*this).number_of_native_contexts }
+    pub unsafe fn number_of_native_contexts(&self) -> usize { self.number_of_native_contexts }
 
     #[inline]
-    pub unsafe fn number_of_detached_contexts(this: *mut Self) -> usize { (*this).number_of_detached_contexts }
+    pub unsafe fn number_of_detached_contexts(&self) -> usize { self.number_of_detached_contexts }
 
     /// Returns the total number of bytes allocated since the Isolate was created.
     /// This includes all heap objects allocated in any space (new, old, code,
     /// etc.).
     #[inline]
-    pub unsafe fn total_allocated_bytes(this: *mut Self) -> usize { (*this).total_allocated_bytes }
+    pub unsafe fn total_allocated_bytes(&self) -> usize { self.total_allocated_bytes }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSpaceStatistics {
-    pub space_name: *const i8,
+    pub space_name: Ptr<i8>,
     pub space_size: usize,
     pub space_used_size: usize,
     pub space_available_size: usize,
@@ -220,26 +216,26 @@ pub struct HeapSpaceStatistics {
 
 impl HeapSpaceStatistics {
     #[inline]
-    pub unsafe fn space_name(this: *mut Self) -> *const i8 { (*this).space_name }
+    pub unsafe fn space_name(&self) -> Ptr<i8> { self.space_name }
 
     #[inline]
-    pub unsafe fn space_size(this: *mut Self) -> usize { (*this).space_size }
+    pub unsafe fn space_size(&self) -> usize { self.space_size }
 
     #[inline]
-    pub unsafe fn space_used_size(this: *mut Self) -> usize { (*this).space_used_size }
+    pub unsafe fn space_used_size(&self) -> usize { self.space_used_size }
 
     #[inline]
-    pub unsafe fn space_available_size(this: *mut Self) -> usize { (*this).space_available_size }
+    pub unsafe fn space_available_size(&self) -> usize { self.space_available_size }
 
     #[inline]
-    pub unsafe fn physical_space_size(this: *mut Self) -> usize { (*this).physical_space_size }
+    pub unsafe fn physical_space_size(&self) -> usize { self.physical_space_size }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectStatistics {
-    pub object_type: *const i8,
-    pub object_sub_type: *const i8,
+    pub object_type: Ptr<i8>,
+    pub object_sub_type: Ptr<i8>,
     pub object_count: usize,
     pub object_size: usize,
 }

@@ -23,6 +23,7 @@
 
 use crate::imports::syscall;
 use crate::lib::linux::perf_event::perf_event_attr;
+use rt::{Place as _, Ptr, Text as _};
 
 // CoreSight PMU AUX buffer formats
 
@@ -31,11 +32,11 @@ use crate::lib::linux::perf_event::perf_event_attr;
 /// perf_event_open() syscall stub
 #[inline]
 pub unsafe fn perf_event_open(
-    hw_event_uptr: *mut perf_event_attr,
+    hw_event_uptr: Ptr<perf_event_attr>,
     pid: i32,
     cpu: i32,
     group_fd: i32,
     flags: usize,
 ) -> i32 {
-    syscall(298, hw_event_uptr, pid, cpu, group_fd, flags) as i32
+    syscall(298, hw_event_uptr.raw(), pid, cpu, group_fd, flags) as i32
 }

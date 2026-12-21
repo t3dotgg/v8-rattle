@@ -15,6 +15,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/linux/perf_event.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // User-space ABI bits:
 
 /// attr.type
@@ -137,183 +139,219 @@ pub struct perf_event_attr {
 
 impl perf_event_attr {
     #[inline(always)]
-    pub unsafe fn sample_freq(&self) -> *mut u64 { &raw const self.sample_period as *mut u64 }
+    pub unsafe fn sample_freq(&self) -> Ptr<u64> { Ptr::new(&raw const self.sample_period as *mut u64) }
 
     /// bytes before wakeup
     #[inline(always)]
-    pub unsafe fn wakeup_watermark(&self) -> *mut u32 { &raw const self.wakeup_events as *mut u32 }
+    pub unsafe fn wakeup_watermark(&self) -> Ptr<u32> { Ptr::new(&raw const self.wakeup_events as *mut u32) }
 
     /// for perf_kprobe
     #[inline(always)]
-    pub unsafe fn kprobe_func(&self) -> *mut u64 { &raw const self.bp_addr as *mut u64 }
+    pub unsafe fn kprobe_func(&self) -> Ptr<u64> { Ptr::new(&raw const self.bp_addr as *mut u64) }
 
     /// for perf_uprobe
     #[inline(always)]
-    pub unsafe fn uprobe_path(&self) -> *mut u64 { &raw const self.bp_addr as *mut u64 }
+    pub unsafe fn uprobe_path(&self) -> Ptr<u64> { Ptr::new(&raw const self.bp_addr as *mut u64) }
 
     /// extension of config
     #[inline(always)]
-    pub unsafe fn config1(&self) -> *mut u64 { &raw const self.bp_addr as *mut u64 }
+    pub unsafe fn config1(&self) -> Ptr<u64> { Ptr::new(&raw const self.bp_addr as *mut u64) }
 
     /// when kprobe_func == NULL
     #[inline(always)]
-    pub unsafe fn kprobe_addr(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
+    pub unsafe fn kprobe_addr(&self) -> Ptr<u64> { Ptr::new(&raw const self.bp_len as *mut u64) }
 
     /// for perf[k,u]probe
     #[inline(always)]
-    pub unsafe fn probe_offset(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
+    pub unsafe fn probe_offset(&self) -> Ptr<u64> { Ptr::new(&raw const self.bp_len as *mut u64) }
 
     /// extension of config1
     #[inline(always)]
-    pub unsafe fn config2(&self) -> *mut u64 { &raw const self.bp_len as *mut u64 }
+    pub unsafe fn config2(&self) -> Ptr<u64> { Ptr::new(&raw const self.bp_len as *mut u64) }
 
     /// off by default
     #[inline(always)]
     pub unsafe fn disabled(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 0, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_disabled(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 0, 1, value as u32) }
+    pub unsafe fn set_disabled(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 0, 1, value as u32)
+    }
 
     /// children inherit it
     #[inline(always)]
     pub unsafe fn inherit(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 1, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_inherit(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 1, 1, value as u32) }
+    pub unsafe fn set_inherit(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 1, 1, value as u32)
+    }
 
     /// must always be on PMU
     #[inline(always)]
     pub unsafe fn pinned(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 2, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_pinned(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 2, 1, value as u32) }
+    pub unsafe fn set_pinned(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 2, 1, value as u32)
+    }
 
     /// only group on PMU
     #[inline(always)]
     pub unsafe fn exclusive(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 3, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclusive(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 3, 1, value as u32) }
+    pub unsafe fn set_exclusive(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 3, 1, value as u32)
+    }
 
     /// don't count user
     #[inline(always)]
     pub unsafe fn exclude_user(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 4, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_user(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 4, 1, value as u32) }
+    pub unsafe fn set_exclude_user(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 4, 1, value as u32)
+    }
 
     /// ditto kernel
     #[inline(always)]
     pub unsafe fn exclude_kernel(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 5, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_kernel(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 5, 1, value as u32) }
+    pub unsafe fn set_exclude_kernel(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 5, 1, value as u32)
+    }
 
     /// ditto hypervisor
     #[inline(always)]
     pub unsafe fn exclude_hv(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 6, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_hv(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 6, 1, value as u32) }
+    pub unsafe fn set_exclude_hv(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 6, 1, value as u32)
+    }
 
     /// don't count when idle
     #[inline(always)]
     pub unsafe fn exclude_idle(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 7, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_idle(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 7, 1, value as u32) }
+    pub unsafe fn set_exclude_idle(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 7, 1, value as u32)
+    }
 
     /// include mmap data
     #[inline(always)]
     pub unsafe fn mmap(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 8, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_mmap(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 8, 1, value as u32) }
+    pub unsafe fn set_mmap(&self, value: u64) { rt::bits_set((&raw const self.bits_40).cast_mut(), 8, 1, value as u32) }
 
     /// include comm data
     #[inline(always)]
     pub unsafe fn comm(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 9, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_comm(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 9, 1, value as u32) }
+    pub unsafe fn set_comm(&self, value: u64) { rt::bits_set((&raw const self.bits_40).cast_mut(), 9, 1, value as u32) }
 
     /// use freq, not period
     #[inline(always)]
     pub unsafe fn freq(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 10, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_freq(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 10, 1, value as u32) }
+    pub unsafe fn set_freq(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 10, 1, value as u32)
+    }
 
     /// per task counts
     #[inline(always)]
     pub unsafe fn inherit_stat(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 11, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_inherit_stat(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 11, 1, value as u32) }
+    pub unsafe fn set_inherit_stat(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 11, 1, value as u32)
+    }
 
     /// next exec enables
     #[inline(always)]
     pub unsafe fn enable_on_exec(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 12, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_enable_on_exec(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 12, 1, value as u32) }
+    pub unsafe fn set_enable_on_exec(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 12, 1, value as u32)
+    }
 
     /// trace fork/exit
     #[inline(always)]
     pub unsafe fn task(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 13, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_task(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 13, 1, value as u32) }
+    pub unsafe fn set_task(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 13, 1, value as u32)
+    }
 
     /// wakeup_watermark
     #[inline(always)]
     pub unsafe fn watermark(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 14, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_watermark(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 14, 1, value as u32) }
+    pub unsafe fn set_watermark(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 14, 1, value as u32)
+    }
 
     /// skid constraint
     #[inline(always)]
     pub unsafe fn precise_ip(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 15, 2) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_precise_ip(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 15, 2, value as u32) }
+    pub unsafe fn set_precise_ip(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 15, 2, value as u32)
+    }
 
     /// non-exec mmap data
     #[inline(always)]
     pub unsafe fn mmap_data(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 17, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_mmap_data(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 17, 1, value as u32) }
+    pub unsafe fn set_mmap_data(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 17, 1, value as u32)
+    }
 
     /// sample_type all events
     #[inline(always)]
     pub unsafe fn sample_id_all(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 18, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_sample_id_all(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 18, 1, value as u32) }
+    pub unsafe fn set_sample_id_all(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 18, 1, value as u32)
+    }
 
     /// don't count in host
     #[inline(always)]
     pub unsafe fn exclude_host(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 19, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_host(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 19, 1, value as u32) }
+    pub unsafe fn set_exclude_host(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 19, 1, value as u32)
+    }
 
     /// don't count in guest
     #[inline(always)]
     pub unsafe fn exclude_guest(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 20, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_guest(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 20, 1, value as u32) }
+    pub unsafe fn set_exclude_guest(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 20, 1, value as u32)
+    }
 
     /// exclude kernel callchains
     #[inline(always)]
     pub unsafe fn exclude_callchain_kernel(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 21, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_callchain_kernel(&mut self, value: u64) {
-        rt::bits_set(&raw mut self.bits_40, 21, 1, value as u32)
+    pub unsafe fn set_exclude_callchain_kernel(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 21, 1, value as u32)
     }
 
     /// exclude user callchains
@@ -321,8 +359,8 @@ impl perf_event_attr {
     pub unsafe fn exclude_callchain_user(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 22, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_exclude_callchain_user(&mut self, value: u64) {
-        rt::bits_set(&raw mut self.bits_40, 22, 1, value as u32)
+    pub unsafe fn set_exclude_callchain_user(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 22, 1, value as u32)
     }
 
     /// include mmap with inode data
@@ -330,109 +368,141 @@ impl perf_event_attr {
     pub unsafe fn mmap2(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 23, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_mmap2(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 23, 1, value as u32) }
+    pub unsafe fn set_mmap2(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 23, 1, value as u32)
+    }
 
     /// flag comm events that are due to an exec
     #[inline(always)]
     pub unsafe fn comm_exec(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 24, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_comm_exec(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 24, 1, value as u32) }
+    pub unsafe fn set_comm_exec(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 24, 1, value as u32)
+    }
 
     /// use @clockid for time fields
     #[inline(always)]
     pub unsafe fn use_clockid(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 25, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_use_clockid(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 25, 1, value as u32) }
+    pub unsafe fn set_use_clockid(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 25, 1, value as u32)
+    }
 
     /// context switch data
     #[inline(always)]
     pub unsafe fn context_switch(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 26, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_context_switch(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 26, 1, value as u32) }
+    pub unsafe fn set_context_switch(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 26, 1, value as u32)
+    }
 
     /// Write ring buffer from end to beginning
     #[inline(always)]
     pub unsafe fn write_backward(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 27, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_write_backward(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 27, 1, value as u32) }
+    pub unsafe fn set_write_backward(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 27, 1, value as u32)
+    }
 
     /// include namespaces data
     #[inline(always)]
     pub unsafe fn namespaces(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 28, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_namespaces(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 28, 1, value as u32) }
+    pub unsafe fn set_namespaces(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 28, 1, value as u32)
+    }
 
     /// include ksymbol events
     #[inline(always)]
     pub unsafe fn ksymbol(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 29, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_ksymbol(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 29, 1, value as u32) }
+    pub unsafe fn set_ksymbol(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 29, 1, value as u32)
+    }
 
     /// include bpf events
     #[inline(always)]
     pub unsafe fn bpf_event(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 30, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_bpf_event(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 30, 1, value as u32) }
+    pub unsafe fn set_bpf_event(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 30, 1, value as u32)
+    }
 
     /// generate AUX records instead of events
     #[inline(always)]
     pub unsafe fn aux_output(&self) -> u64 { rt::bits_get(&raw const self.bits_40, 31, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_aux_output(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_40, 31, 1, value as u32) }
+    pub unsafe fn set_aux_output(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_40).cast_mut(), 31, 1, value as u32)
+    }
 
     /// include cgroup events
     #[inline(always)]
     pub unsafe fn cgroup(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 0, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_cgroup(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 0, 1, value as u32) }
+    pub unsafe fn set_cgroup(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 0, 1, value as u32)
+    }
 
     /// include text poke events
     #[inline(always)]
     pub unsafe fn text_poke(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 1, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_text_poke(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 1, 1, value as u32) }
+    pub unsafe fn set_text_poke(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 1, 1, value as u32)
+    }
 
     /// use build id in mmap2 events
     #[inline(always)]
     pub unsafe fn build_id(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 2, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_build_id(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 2, 1, value as u32) }
+    pub unsafe fn set_build_id(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 2, 1, value as u32)
+    }
 
     /// children only inherit if cloned with CLONE_THREAD
     #[inline(always)]
     pub unsafe fn inherit_thread(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 3, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_inherit_thread(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 3, 1, value as u32) }
+    pub unsafe fn set_inherit_thread(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 3, 1, value as u32)
+    }
 
     /// event is removed from task on exec
     #[inline(always)]
     pub unsafe fn remove_on_exec(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 4, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_remove_on_exec(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 4, 1, value as u32) }
+    pub unsafe fn set_remove_on_exec(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 4, 1, value as u32)
+    }
 
     /// send synchronous SIGTRAP on event
     #[inline(always)]
     pub unsafe fn sigtrap(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 5, 1) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set_sigtrap(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 5, 1, value as u32) }
+    pub unsafe fn set_sigtrap(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 5, 1, value as u32)
+    }
 
     #[inline(always)]
     pub unsafe fn __reserved_1(&self) -> u64 { rt::bits_get(&raw const self.bits_44, 6, 26) as u64 }
 
     #[inline(always)]
-    pub unsafe fn set___reserved_1(&mut self, value: u64) { rt::bits_set(&raw mut self.bits_44, 6, 26, value as u32) }
+    pub unsafe fn set___reserved_1(&self, value: u64) {
+        rt::bits_set((&raw const self.bits_44).cast_mut(), 6, 26, value as u32)
+    }
 }

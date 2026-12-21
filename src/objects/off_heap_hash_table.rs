@@ -4,7 +4,6 @@
 //
 // From src/objects/off-heap-hash-table-inl.h, src/objects/off-heap-hash-table.h
 
-use std::ptr;
 use crate::lib::bit::bit_ceil;
 use crate::src::common::globals::PtrComprCageBase;
 use crate::src::objects::compressed_slots::OffHeapObjectSlot;
@@ -16,6 +15,7 @@ use crate::src::objects::string_table::{OffHeapStringHashSet, StringTableData};
 use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedSmi, TaggedUnion};
 use crate::src::objects::visitors::{Root, RootVisitor};
 use crate::src::utils::allocation::{aligned_alloc_with_retry, aligned_free};
+use rt::{Place as _, Ptr, Text as _};
 
 // Has to be the last include (doesn't have include guards):
 
@@ -81,7 +81,7 @@ impl OffHeapHashTableBase {
 
     #[inline]
     pub unsafe fn is_key(k: TaggedObject) -> bool {
-        k.base.ne(Self::empty_element().base) && k.base.ne(Self::deleted_element().base)
+        k.ne(Self::empty_element().base) && k.ne(Self::deleted_element().base)
     }
 
     #[inline]
@@ -95,8 +95,8 @@ impl OffHeapHashTableBase {
 
     #[inline]
     // DCHECK_LT(offset, Derived::ENTRY_SIZE);
-    pub unsafe fn slot(this: *const Self, index: InternalIndex, offset: i32) -> OffHeapObjectSlot {
-        OffHeapObjectSlot::from_u32((&raw const (*this).elements as *const u32).offset(
+    pub unsafe fn slot(&self, index: InternalIndex, offset: i32) -> OffHeapObjectSlot {
+        OffHeapObjectSlot::from_u32(self.elements.p().cast::<u32>().offset(
             index.as_uint32().wrapping_mul(OffHeapStringHashSet::ENTRY_SIZE as u32).wrapping_add(offset as u32)
                 as isize,
         ))
@@ -104,55 +104,50 @@ impl OffHeapHashTableBase {
 
     #[inline]
     pub unsafe fn add_at_internalized_string(
-        this: *mut Self,
+        &self,
         cage_base: PtrComprCageBase,
         entry: InternalIndex,
         args: Tagged<InternalizedString>,
     ) {
-        let derived_this = this as *mut OffHeapStringHashSet;
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         // DCHECK_EQ(derived_this->GetKey(cage_base, entry), empty_element());
         // DCHECK_LT(number_of_elements + 1, capacity());
         // DCHECK(has_sufficient_capacity_to_add(1));
-        OffHeapStringHashSet::set(derived_this, entry, Tagged::from_tagged(args));
-        (*this).number_of_elements = (*this).number_of_elements.wrapping_add(1);
+        derived_this.set(entry, Tagged::from_tagged(args));
+        self.m().number_of_elements = self.number_of_elements.wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn add_at_string(
-        this: *mut Self,
-        cage_base: PtrComprCageBase,
-        entry: InternalIndex,
-        args: Tagged<String>,
-    ) {
-        let derived_this = this as *mut OffHeapStringHashSet;
+    pub unsafe fn add_at_string(&self, cage_base: PtrComprCageBase, entry: InternalIndex, args: Tagged<String>) {
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         // DCHECK_EQ(derived_this->GetKey(cage_base, entry), empty_element());
         // DCHECK_LT(number_of_elements + 1, capacity());
         // DCHECK(has_sufficient_capacity_to_add(1));
-        OffHeapStringHashSet::set(derived_this, entry, args);
-        (*this).number_of_elements = (*this).number_of_elements.wrapping_add(1);
+        derived_this.set(entry, args);
+        self.m().number_of_elements = self.number_of_elements.wrapping_add(1);
     }
 
     #[inline]
     pub unsafe fn overwrite_deleted_at(
-        this: *mut Self,
+        &self,
         cage_base: PtrComprCageBase,
         entry: InternalIndex,
         args: Tagged<InternalizedString>,
     ) {
-        let derived_this = this as *mut OffHeapStringHashSet;
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         // DCHECK_EQ(derived_this->GetKey(cage_base, entry), deleted_element());
         // DCHECK_LT(number_of_elements + 1, capacity());
         // DCHECK(has_sufficient_capacity_to_add(capacity(), number_of_elements(), number_of_deleted_elements() - 1, 1));
-        OffHeapStringHashSet::set(derived_this, entry, Tagged::from_tagged(args));
-        (*this).number_of_elements = (*this).number_of_elements.wrapping_add(1);
-        (*this).number_of_deleted_elements = (*this).number_of_deleted_elements.wrapping_sub(1);
+        derived_this.set(entry, Tagged::from_tagged(args));
+        self.m().number_of_elements = self.number_of_elements.wrapping_add(1);
+        self.m().number_of_deleted_elements = self.number_of_deleted_elements.wrapping_sub(1);
     }
 
     #[inline]
-    pub unsafe fn elements_removed(this: *mut Self, count: i32) {
+    pub unsafe fn elements_removed(&self, count: i32) {
         // DCHECK_LE(count, number_of_elements);
-        (*this).number_of_elements = (*this).number_of_elements.wrapping_sub(count);
-        (*this).number_of_deleted_elements = (*this).number_of_deleted_elements.wrapping_add(count);
+        self.m().number_of_elements = self.number_of_elements.wrapping_sub(count);
+        self.m().number_of_deleted_elements = self.number_of_deleted_elements.wrapping_add(count);
     }
 
     #[inline]
@@ -193,61 +188,61 @@ impl OffHeapHashTableBase {
 
     // Include the non-inl header before the rest of the headers.
 
-    pub unsafe fn construct(this: *mut Self, capacity: i32) {
-        (*this).number_of_elements = 0;
-        (*this).number_of_deleted_elements = 0;
-        (*this).capacity = capacity;
+    pub unsafe fn construct(&self, capacity: i32) {
+        self.m().number_of_elements = 0;
+        self.m().number_of_deleted_elements = 0;
+        self.m().capacity = capacity;
         memset_tagged_slot_base(
-            Self::slot(this, InternalIndex::new(0), 0).base.base,
+            self.slot(InternalIndex::new(0), 0).base.base,
             TaggedUnion::from_tagged_smi(Self::empty_element()),
             capacity.wrapping_mul(OffHeapStringHashSet::ENTRY_SIZE) as usize,
         );
     }
 
     #[inline]
-    pub unsafe fn rehash_into(this: *mut Self, cage_base: PtrComprCageBase, new_table: *mut OffHeapStringHashSet) {
+    pub unsafe fn rehash_into(&self, cage_base: PtrComprCageBase, new_table: Ptr<OffHeapStringHashSet>) {
         // DCHECK_LT(number_of_elements(), new_table->capacity());
         // DCHECK(new_table->has_sufficient_capacity_to_add(number_of_elements()));
-        let derived_this = this as *mut OffHeapStringHashSet;
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         // Rehash the elements and copy them into new_table.
-        let mut range = InternalIndexRange::new((*this).capacity() as usize);
-        let mut begin = InternalIndexRange::begin(&raw mut range);
-        let end = InternalIndexRange::end(&raw mut range);
+        let range = InternalIndexRange::new(self.capacity() as usize);
+        let begin = range.begin();
+        let end = range.end();
         while begin.ne(end) {
             'next: {
-                let i = InternalIndex::deref(&raw mut begin);
-                let key = OffHeapStringHashSet::get_key(derived_this, cage_base, i);
+                let i = begin.deref();
+                let key = derived_this.get_key(cage_base, i);
                 if !Self::is_key(key) {
                     break 'next;
                 }
                 let hash = OffHeapStringHashSet::hash(cage_base, key);
-                let insertion_index = Self::find_insertion_entry(new_table as *const Self, cage_base, hash);
-                OffHeapStringHashSet::set_key(new_table, insertion_index, key);
+                let insertion_index = new_table.find_insertion_entry(cage_base, hash);
+                new_table.set_key(insertion_index, key);
             }
-            InternalIndex::inc(&raw mut begin);
+            begin.inc();
         }
-        (*(new_table as *mut Self)).number_of_elements = (*this).number_of_elements();
+        new_table.m().number_of_elements = self.number_of_elements();
     }
 
     #[inline]
-    pub unsafe fn should_resize_to_add(this: *mut Self, additional_elements: i32, new_capacity: *mut i32) -> bool {
+    pub unsafe fn should_resize_to_add(&self, additional_elements: i32, new_capacity: Ptr<i32>) -> bool {
         // DCHECK_NOT_NULL(new_capacity);
         // Grow or shrink table if needed. We first try to shrink the table, if it
         // is sufficiently empty; otherwise we make sure to grow it so that it has
         // enough space.
         let capacity_after_shrinking = Self::compute_capacity_with_shrink(
-            (*this).capacity,
-            (*this).number_of_elements.wrapping_add(additional_elements),
+            self.capacity,
+            self.number_of_elements.wrapping_add(additional_elements),
         );
-        if capacity_after_shrinking < (*this).capacity {
+        if capacity_after_shrinking < self.capacity {
             // DCHECK(has_sufficient_capacity_to_add(capacity_after_shrinking, number_of_elements, 0, additional_elements));
-            *new_capacity = capacity_after_shrinking;
+            *new_capacity.m() = capacity_after_shrinking;
             true
-        } else if !(*this).has_sufficient_capacity_to_add(additional_elements) {
-            *new_capacity = Self::compute_capacity((*this).number_of_elements.wrapping_add(additional_elements));
+        } else if !self.has_sufficient_capacity_to_add(additional_elements) {
+            *new_capacity.m() = Self::compute_capacity(self.number_of_elements.wrapping_add(additional_elements));
             true
         } else {
-            *new_capacity = -1;
+            *new_capacity.m() = -1;
             false
         }
     }
@@ -299,113 +294,105 @@ impl OffHeapHashTableBase {
     }
 
     #[inline]
-    pub unsafe fn iterate_elements(this: *mut Self, root: Root, visitor: *mut RootVisitor) {
-        let first_slot = Self::slot(this, InternalIndex::new(0), 0);
-        let end_slot = Self::slot(this, InternalIndex::new((*this).capacity as usize), 0);
-        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, ptr::null(), first_slot, end_slot);
+    pub unsafe fn iterate_elements(&self, root: Root, visitor: Ptr<RootVisitor>) {
+        let first_slot = self.slot(InternalIndex::new(0), 0);
+        let end_slot = self.slot(InternalIndex::new(self.capacity as usize), 0);
+        visitor.dyn_visit_compressed_root_pointers(root, Ptr::null(), first_slot, end_slot);
     }
 
     #[inline]
-    pub unsafe fn iterate_elements_range(this: *mut Self, root: Root, visitor: *mut RootVisitor, start: i32, end: i32) {
+    pub unsafe fn iterate_elements_range(&self, root: Root, visitor: Ptr<RootVisitor>, start: i32, end: i32) {
         // DCHECK_LE(0, start);
         // DCHECK_LE(start, end);
         // DCHECK_LE(end, capacity);
-        let first_slot = Self::slot(this, InternalIndex::new(start as usize), 0);
-        let end_slot = Self::slot(this, InternalIndex::new(end as usize), 0);
-        RootVisitor::dyn_visit_compressed_root_pointers(visitor, root, ptr::null(), first_slot, end_slot);
+        let first_slot = self.slot(InternalIndex::new(start as usize), 0);
+        let end_slot = self.slot(InternalIndex::new(end as usize), 0);
+        visitor.dyn_visit_compressed_root_pointers(root, Ptr::null(), first_slot, end_slot);
     }
 
     #[inline]
-    pub unsafe fn find_entry<IsolateT: Copy, T: Copy, U: Copy>(
-        this: *const Self,
-        isolate: *mut IsolateT,
-        key: *mut T,
+    pub unsafe fn find_entry<IsolateT: Copy, T: Copy>(
+        &self,
+        isolate: Ptr<IsolateT>,
+        key: Ptr<T>,
         hash: u32,
     ) -> InternalIndex
     where
         PtrComprCageBase: New<IsolateT>,
-        OffHeapStringHashSet: KeyIsMatch<IsolateT, T, U>,
+        OffHeapStringHashSet: KeyIsMatch<IsolateT, T>,
     {
-        let derived_this = this as *const OffHeapStringHashSet;
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         let mut count: u32 = 1;
-        let mut entry = Self::first_probe(hash, (*this).capacity as u32);
+        let mut entry = Self::first_probe(hash, self.capacity as u32);
         loop {
             'next: {
                 // TODO(leszeks): Consider delaying the decompression until after the
                 // comparisons against empty/deleted.
-                let element = OffHeapStringHashSet::get_key(
-                    derived_this,
-                    <PtrComprCageBase as New<IsolateT>>::new(isolate),
-                    entry,
-                );
-                if element.base.eq(Self::empty_element().base) {
+                let element = derived_this.get_key(<PtrComprCageBase as New<IsolateT>>::new(isolate), entry);
+                if element.eq(Self::empty_element().base) {
                     return InternalIndex::not_found();
                 }
-                if element.base.eq(Self::deleted_element().base) {
+                if element.eq(Self::deleted_element().base) {
                     break 'next;
                 }
-                if <OffHeapStringHashSet as KeyIsMatch<IsolateT, T, U>>::key_is_match(isolate, key, element) {
+                if <OffHeapStringHashSet as KeyIsMatch<IsolateT, T>>::key_is_match(isolate, key, element) {
                     return entry;
                 }
             }
-            entry = Self::next_probe(entry, count, (*this).capacity as u32);
+            entry = Self::next_probe(entry, count, self.capacity as u32);
             count = count.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn find_insertion_entry(this: *const Self, cage_base: PtrComprCageBase, hash: u32) -> InternalIndex {
+    pub unsafe fn find_insertion_entry(&self, cage_base: PtrComprCageBase, hash: u32) -> InternalIndex {
         // The derived class must guarantee the hash table is never full.
         // DCHECK(has_sufficient_capacity_to_add(1));
-        let derived_this = this as *const OffHeapStringHashSet;
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         let mut count: u32 = 1;
-        let mut entry = Self::first_probe(hash, (*this).capacity as u32);
+        let mut entry = Self::first_probe(hash, self.capacity as u32);
         loop {
             // TODO(leszeks): Consider delaying the decompression until after the
             // comparisons against empty/deleted.
-            let element = OffHeapStringHashSet::get_key(derived_this, cage_base, entry);
+            let element = derived_this.get_key(cage_base, entry);
             if !Self::is_key(element) {
                 return entry;
             }
-            entry = Self::next_probe(entry, count, (*this).capacity as u32);
+            entry = Self::next_probe(entry, count, self.capacity as u32);
             count = count.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn find_entry_or_insertion_entry<IsolateT: Copy, T: Copy, U: Copy>(
-        this: *const Self,
-        isolate: *mut IsolateT,
-        key: *mut T,
+    pub unsafe fn find_entry_or_insertion_entry<IsolateT: Copy, T: Copy>(
+        &self,
+        isolate: Ptr<IsolateT>,
+        key: Ptr<T>,
         hash: u32,
     ) -> InternalIndex
     where
         PtrComprCageBase: New<IsolateT>,
-        OffHeapStringHashSet: KeyIsMatch<IsolateT, T, U>,
+        OffHeapStringHashSet: KeyIsMatch<IsolateT, T>,
     {
         // The derived class must guarantee the hash table is never full.
         // DCHECK(has_sufficient_capacity_to_add(1));
-        let derived_this = this as *const OffHeapStringHashSet;
+        let derived_this = self.p().cast::<OffHeapStringHashSet>();
         let mut insertion_entry = InternalIndex::not_found();
         let mut count: u32 = 1;
-        let mut entry = Self::first_probe(hash, (*this).capacity as u32);
+        let mut entry = Self::first_probe(hash, self.capacity as u32);
         loop {
             'next: {
                 // TODO(leszeks): Consider delaying the decompression until after the
                 // comparisons against empty/deleted.
-                let element = OffHeapStringHashSet::get_key(
-                    derived_this,
-                    <PtrComprCageBase as New<IsolateT>>::new(isolate),
-                    entry,
-                );
-                if element.base.eq(Self::empty_element().base) {
+                let element = derived_this.get_key(<PtrComprCageBase as New<IsolateT>>::new(isolate), entry);
+                if element.eq(Self::empty_element().base) {
                     // Empty entry, it's our insertion entry if there was no previous Hole.
                     if insertion_entry.is_not_found() {
                         return entry;
                     }
                     return insertion_entry;
                 }
-                if element.base.eq(Self::deleted_element().base) {
+                if element.eq(Self::deleted_element().base) {
                     // Holes are potential insertion candidates, but we continue the search
                     // in case we find the actual matching entry.
                     if insertion_entry.is_not_found() {
@@ -413,11 +400,11 @@ impl OffHeapHashTableBase {
                     }
                     break 'next;
                 }
-                if <OffHeapStringHashSet as KeyIsMatch<IsolateT, T, U>>::key_is_match(isolate, key, element) {
+                if <OffHeapStringHashSet as KeyIsMatch<IsolateT, T>>::key_is_match(isolate, key, element) {
                     return entry;
                 }
             }
-            entry = Self::next_probe(entry, count, (*this).capacity as u32);
+            entry = Self::next_probe(entry, count, self.capacity as u32);
             count = count.wrapping_add(1);
         }
     }
@@ -426,25 +413,25 @@ impl OffHeapHashTableBase {
     /// offset of the elements field relative to Container must be passed for
     /// static layout checks.
     #[inline]
-    pub unsafe fn allocate(capacity: i32) -> *mut rt::c_void {
+    pub unsafe fn allocate(capacity: i32) -> Ptr<rt::c_void> {
         // Make sure that the elements array is at the end of Container, with no
         // padding, so that subsequent elements can be accessed as offsets from
         // elements.
         // Make sure that elements is aligned when Container is aligned.
         aligned_alloc_with_retry(
             size_of::<StringTableData>().wrapping_add(Self::get_size_excluding_header_with_capacity(capacity)),
-            align_of::<StringTableData>().max(align_of::<*mut rt::c_void>()),
+            align_of::<StringTableData>().max(align_of::<Ptr<rt::c_void>>()),
         )
     }
 
     #[inline]
-    pub unsafe fn free(table: *mut rt::c_void) { aligned_free(table); }
+    pub unsafe fn free(table: Ptr<rt::c_void>) { aligned_free(table); }
 }
 
 pub trait New<T>: Sized {
-    unsafe fn new(isolate: *const T) -> PtrComprCageBase;
+    unsafe fn new(isolate: Ptr<T>) -> PtrComprCageBase;
 }
 
-pub trait KeyIsMatch<IsolateT, StringTableKey, T>: Sized {
-    unsafe fn key_is_match(isolate: *mut IsolateT, key: *mut StringTableKey, obj: TaggedObject) -> bool;
+pub trait KeyIsMatch<IsolateT, StringTableKey>: Sized {
+    unsafe fn key_is_match(isolate: Ptr<IsolateT>, key: Ptr<StringTableKey>, obj: TaggedObject) -> bool;
 }

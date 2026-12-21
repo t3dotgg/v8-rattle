@@ -7,27 +7,26 @@
 
 use super::*;
 use crate::include::v8_platform::{PlatformVtable, ScopedBlockingCall};
-use crate::lib::memory::ConstructWithHeap_2;
-
-rt::forward!(IsolateSafepoint as ConstructWithHeap_2<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
 
 unsafe extern "C" fn global_safepoint_interrupt_task_vtable_destroy(p0: *mut Task) {
-    GlobalSafepointInterruptTask::destroy((p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_task))
-        as *mut GlobalSafepointInterruptTask)
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(GlobalSafepointInterruptTask, base.base_task))
+        .cast::<GlobalSafepointInterruptTask>()
+        .destroy()
 }
 
 unsafe extern "C" fn global_safepoint_interrupt_task_vtable_delete(p0: *mut Task) {
-    GlobalSafepointInterruptTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_task))
-            as *mut GlobalSafepointInterruptTask,
-    );
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(GlobalSafepointInterruptTask, base.base_task))
+        .cast::<GlobalSafepointInterruptTask>()
+        .destroy();
     rt::operator_delete(
-        (p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_task)) as *mut rt::c_void
+        Ptr::new(p0 as *mut u8).sub(offset_of!(GlobalSafepointInterruptTask, base.base_task)).cast::<rt::c_void>(),
     );
 }
 
 unsafe extern "C" fn global_safepoint_interrupt_task_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
@@ -38,13 +37,13 @@ pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GlobalSafepointInterruptTaskVtable {
-            destroy: GlobalSafepointInterruptTask::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GlobalSafepointInterruptTask::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-            run_internal: GlobalSafepointInterruptTask::run_internal,
+            run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+            run_internal: |p0| unsafe { (*p0).run_internal() },
         },
     },
     rt::VTable {
@@ -58,39 +57,37 @@ pub static GLOBAL_SAFEPOINT_INTERRUPT_TASK_VTABLE: rt::Const<(
     },
 ));
 
-rt::forward!(GlobalSafepointInterruptTask as ConstructWithHeap_2<Heap>: construct(this: *mut Self, heap: *mut Heap) = Self::construct);
-
 impl IsolateSafepointBarrier {
-    pub unsafe fn wait_in_safepoint(this: *mut Self) {
+    pub unsafe fn wait_in_safepoint(&self) {
         let object = V8::get_current_platform();
         let _scoped_blocking_call = rt::scoped(rt::same_bytes::<
             _,
             unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>>,
-        >(((**(object as *const *const PlatformVtable))
+        >(((*object.cast::<Ptr<PlatformVtable>>())
             .create_blocking_scope)(
-            object, BlockingType::WillBlock as i32
+            object.raw(), BlockingType::WillBlock as i32
         )));
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        check!(Self::is_armed(this), c"IsArmed()");
-        (*this).stopped = (*this).stopped.wrapping_add(1);
-        ConditionVariable::notify_one(&raw mut (*this).cv_stopped);
-        while Self::is_armed(this) {
-            ConditionVariable::wait(&raw mut (*this).cv_resume, &raw mut (*this).mutex);
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        check!(self.is_armed(), c"IsArmed()");
+        self.m().stopped = self.stopped.wrapping_add(1);
+        self.cv_stopped.notify_one();
+        while self.is_armed() {
+            self.cv_resume.wait(self.mutex.p());
         }
     }
 
-    pub unsafe fn wait_in_unpark(this: *mut Self) {
+    pub unsafe fn wait_in_unpark(&self) {
         let object = V8::get_current_platform();
         let _scoped_blocking_call = rt::scoped(rt::same_bytes::<
             _,
             unique_ptr<ScopedBlockingCall, default_delete<ScopedBlockingCall>>,
-        >(((**(object as *const *const PlatformVtable))
+        >(((*object.cast::<Ptr<PlatformVtable>>())
             .create_blocking_scope)(
-            object, BlockingType::WillBlock as i32
+            object.raw(), BlockingType::WillBlock as i32
         )));
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-        while Self::is_armed(this) {
-            ConditionVariable::wait(&raw mut (*this).cv_resume, &raw mut (*this).mutex);
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
+        while self.is_armed() {
+            self.cv_resume.wait(self.mutex.p());
         }
     }
 }

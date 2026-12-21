@@ -5,15 +5,11 @@
 //
 // From src/numbers/hash-seed-inl.h, src/numbers/hash-seed.cc, src/numbers/hash-seed.h
 
-use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
-use crate::src::objects::tagged_field::UnalignedValueMember;
 use crate::src::roots::roots::ReadOnlyRoots;
-#[cfg(feature = "dchecks")]
-use crate::{src::heap::heap::Heap};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A lightweight view over the hash_seed ByteArray in read-only roots.
 #[repr(C)]
@@ -21,7 +17,7 @@ use crate::{src::heap::heap::Heap};
 pub struct HashSeed {
     /// Pointer into the Data overlaying the ByteArray data (either
     /// points to read-only roots or to DEFAULT_DATA).
-    pub data: *const HashSeedData,
+    pub data: Ptr<HashSeedData>,
 }
 
 /// The ReadOnlyRoots::hash_seed() byte array can be interpreted
@@ -44,62 +40,58 @@ impl HashSeed {
     pub const SECRETS_COUNT: i32 = 3;
 
     #[inline]
-    pub unsafe fn new(data: *const HashSeedData) -> Self { Self { data } }
+    pub unsafe fn new(data: Ptr<HashSeedData>) -> Self { Self { data } }
 }
 
 const _: () = assert!(align_of::<HashSeedData>() == align_of::<usize>());
 
 impl HashSeed {
     #[inline]
-    pub unsafe fn from_isolate(isolate: *mut Isolate) -> Self {
+    pub unsafe fn from_isolate(isolate: Ptr<Isolate>) -> Self {
         Self::from_read_only_roots(ReadOnlyRoots::from_isolate(isolate))
     }
 
     #[inline]
-    pub unsafe fn from_local_isolate(isolate: *mut LocalIsolate) -> Self {
+    pub unsafe fn from_local_isolate(isolate: Ptr<LocalIsolate>) -> Self {
         Self::from_read_only_roots(ReadOnlyRoots::from_local_isolate(isolate))
     }
 
     #[inline]
     // DCHECK_EQ(0, reinterpret_cast<uintptr_t>(data) % alignof(HashSeed::Data));
-    pub unsafe fn from_read_only_roots(roots: ReadOnlyRoots) -> Self {
-        Self { data: HashSeedWrapper::data(roots.hash_seed().base.arrow()) }
-    }
+    pub unsafe fn from_read_only_roots(roots: ReadOnlyRoots) -> Self { Self { data: roots.hash_seed().base.data() } }
 
     #[inline]
     pub unsafe fn default() -> Self { Self::new(*DEFAULT_DATA.p()) }
 
     #[inline]
-    pub unsafe fn seed(self) -> usize { (*self.data).seed }
+    pub unsafe fn seed(self) -> usize { self.data.seed }
 
     #[inline]
-    pub unsafe fn secret(self) -> *const usize { &raw const (*self.data).secrets as *const usize }
+    pub unsafe fn secret(self) -> Ptr<usize> { self.data.secrets.p().cast() }
 }
 
 pub static DEFAULT_SEED: rt::Const<HashSeedData> =
     rt::Const::new(HashSeedData { seed: 0, secrets: [3257665815644502181, 10067880064238660809, 5418857496715711651] });
 
-pub static DEFAULT_DATA: rt::Const<*const HashSeedData> = rt::Const::new(DEFAULT_SEED.p());
+pub static DEFAULT_DATA: rt::Const<Ptr<HashSeedData>> = rt::Const::new(DEFAULT_SEED.p());
 
 impl HashSeed {
     /// Generates a hash seed (from --hash-seed or the RNG) and writes it
     /// together with derived secrets into the isolate's hash_seed in
     /// its read-only roots.
-    pub unsafe fn initialize_roots(isolate: *mut Isolate) {
-        rt::dcheck!(!Heap::deserialization_complete(Isolate::heap_mut(isolate)));
+    pub unsafe fn initialize_roots(isolate: Ptr<Isolate>) {
+        rt::dcheck!(!isolate.heap_mut().deserialization_complete());
         let seed: usize = if V8_FLAGS.hash_seed.to_value() == 0 {
-            let rnd = RandomNumberGenerator::next_int64(Isolate::random_number_generator(isolate));
+            let rnd = isolate.random_number_generator().next_int64();
             rnd as usize
         } else {
             V8_FLAGS.hash_seed.to_value()
         };
         // Write the seed and derived secrets into the read-only roots
         // HashSeedWrapper.
-        let data = UnalignedValueMember::<HashSeedData, 32>::address_mut(
-            &raw mut (*ReadOnlyRoots::from_isolate(isolate).hash_seed().base.arrow()).data,
-        );
+        let data = ReadOnlyRoots::from_isolate(isolate).hash_seed().base.data.address_mut();
         // Copy from the default seed and just override the meta seed.
-        *data = *DEFAULT_SEED.p();
-        (*data).seed = seed;
+        *data.m() = *DEFAULT_SEED.p();
+        data.m().seed = seed;
     }
 }

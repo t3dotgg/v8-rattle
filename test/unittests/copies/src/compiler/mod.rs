@@ -1,5 +1,4 @@
 pub mod backend;
-pub mod graph_trimmer;
 pub mod node_aux_data;
 pub mod node_matchers;
 pub mod persistent_map;

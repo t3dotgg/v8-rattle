@@ -17,6 +17,10 @@
 //
 // From third_party/libc++/src/include/__fwd/span.h, third_party/libc++/src/include/__fwd/variant.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub const DYNAMIC_EXTENT: usize = usize::MAX;
 
 pub const VARIANT_NPOS: usize = usize::MAX;

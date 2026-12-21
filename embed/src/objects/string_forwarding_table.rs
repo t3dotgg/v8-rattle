@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::include::v8_primitive::ExternalStringResourceBaseVtable;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 /// Mapping from forwarding indices (stored in a string's hash field) to
 /// internalized strings/external resources.
@@ -21,23 +22,34 @@ use crate::include::v8_primitive::ExternalStringResourceBaseVtable;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringForwardingTable {
-    pub isolate: *mut Isolate,
-    pub blocks: AtomicPtr<*mut BlockVector, __cxx_atomic_base_impl<*mut BlockVector>>,
+    pub isolate: Ptr<Isolate>,
+    pub blocks: AtomicPtr<Ptr<BlockVector>, __cxx_atomic_base_impl<Ptr<BlockVector>>>,
     /// We need a vector of BlockVectors to keep old BlockVectors alive when we
     /// grow the table, due to concurrent reads that may still hold a pointer to
     /// them. |block_vector_sotrage_| is only accessed while we grow with the mutex
     /// held. All regular access go through |block_|, which holds a pointer to the
     /// current BlockVector.
     pub block_vector_storage: VectorBlockVector,
-    pub next_free_index: atomic<i32, AtomicBaseTrue<i32>>,
+    pub next_free_index: atomic<i32, __atomic_base<i32>>,
     pub grow_mutex: Mutex,
 }
 
 impl StringForwardingTableRecord {
     #[inline]
-    pub unsafe fn dispose_external_resource(this: *mut Self) {
+    pub unsafe fn dispose_external_resource(&self) {
         let mut is_one_byte = false;
-        let resource = Self::external_resource(this, &raw mut is_one_byte);
-        ((**(resource as *const *const ExternalStringResourceBaseVtable)).dispose)(resource);
+        let resource = self.external_resource(is_one_byte.p());
+        ((*resource.cast::<Ptr<ExternalStringResourceBaseVtable>>()).dispose)(resource.raw());
+    }
+}
+
+impl StringForwardingTable {
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().blocks = AtomicPtr::<Ptr<BlockVector>, __cxx_atomic_base_impl<Ptr<BlockVector>>>::new();
+        self.m().block_vector_storage = VectorBlockVector::new();
+        self.m().next_free_index = atomic::<i32, __atomic_base<i32>>::from_value(0);
+        self.grow_mutex.construct();
+        self.initialize_block_vector();
     }
 }

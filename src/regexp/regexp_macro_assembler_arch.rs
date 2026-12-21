@@ -4,4 +4,8 @@
 //
 // From src/regexp/regexp-macro-assembler-arch.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub const UNALIGNED_READ_SUPPORTED: bool = true;

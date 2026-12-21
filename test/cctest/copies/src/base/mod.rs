@@ -4,5 +4,4 @@ pub mod flags;
 pub mod hashmap;
 pub mod lazy_instance;
 pub mod logging;
-pub mod unique_array;
 pub mod vector;

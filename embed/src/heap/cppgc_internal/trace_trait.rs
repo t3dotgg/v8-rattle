@@ -8,6 +8,6 @@
 use super::*;
 
 pub unsafe fn trace_trait_from_inner_address_impl_get_trace_descriptor_for_cxx(i0: usize) -> [usize; 2] {
-    let r = TraceTraitFromInnerAddressImpl::get_trace_descriptor(i0 as *const rt::c_void);
+    let r = TraceTraitFromInnerAddressImpl::get_trace_descriptor(Ptr::new(i0 as *mut rt::c_void));
     rt::c_words::<TraceDescriptor, 2>(r)
 }

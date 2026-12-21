@@ -6,62 +6,61 @@
 
 use std::ptr;
 use crate::include::v8_internal::ManagedTypeId;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::memory::{UniquePtrArray_2, default_delete, shared_ptr, unique_ptr};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, default_delete, shared_ptr, unique_ptr};
 use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::utility::exchange;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_js::{WasmModuleCompilationImpl, WasmStreamingImpl};
+use rt::{Place as _, Ptr, Text as _};
 
 /// An owned byte buffer with associated size.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OwnedBuffer {
-    pub buffer: UniquePtrArray_2<[u8; 0], *const u8>,
+    pub buffer: UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>,
     pub size: usize,
 }
 
 impl OwnedBuffer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { buffer: UniquePtrArray_2::<[u8; 0], *const u8>::new(), size: 0 } }
+    pub unsafe fn new() -> Self { Self { buffer: UniquePtrArray::new(), size: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).buffer); }
+    pub unsafe fn destroy(&self) { self.buffer.destroy(); }
 
     #[inline]
-    pub unsafe fn with_buffer(mut buffer: UniquePtrArray_2<[u8; 0], *const u8>, size: usize) -> Self {
-        let _buffer = rt::guard(&raw mut buffer);
-        Self { buffer: UniquePtrArray_2::new_move(&raw mut buffer), size }
+    pub unsafe fn with_buffer(mut buffer: UniquePtrArray<DefaultDeleteArray<[u8; 0]>, u8>, size: usize) -> Self {
+        let _buffer = rt::guard(buffer.p());
+        Self { buffer: UniquePtrArray::new_move(buffer.p()), size }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { buffer: UniquePtrArray_2::new_move(&raw mut (*other).buffer), size: exchange(&raw mut (*other).size, 0) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { buffer: UniquePtrArray::new_move(other.buffer.p()), size: exchange(other.size.p(), 0) }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        if this != other {
-            UniquePtrArray_2::assign_move(&raw mut (*this).buffer, &raw mut (*other).buffer);
-            (*this).size = exchange(&raw mut (*other).size, 0);
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() != other {
+            self.buffer.assign_move(other.buffer.p());
+            self.m().size = exchange(other.size.p(), 0);
         }
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).size == 0 }
+    pub unsafe fn empty(&self) -> bool { self.size == 0 }
 
     #[inline]
-    pub unsafe fn as_span(this: *const Self) -> span<u8, *const u8> {
-        span::<u8, *const u8>::with_first((*this).buffer.get(), (*this).size)
-    }
+    pub unsafe fn as_span(&self) -> span<u8> { span::with_first(self.buffer.get(), self.size) }
 }
 
 impl rt::Destroy for OwnedBuffer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OwnedBuffer) { OwnedBuffer::destroy(this) }
+    unsafe fn destroy(this: *mut OwnedBuffer) { OwnedBuffer::destroy(&*this) }
 }
 
 /// Wrapper around a compiled WebAssembly module, which is potentially shared by
@@ -75,31 +74,30 @@ pub struct CompiledWasmModule {
 
 impl CompiledWasmModule {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            native_module: shared_ptr::new_copy((*other).native_module),
-            source_url: string::new_copy(&raw const (*other).source_url),
+            native_module: shared_ptr::new_copy(other.native_module),
+            source_url: string::new_copy(other.source_url.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).source_url);
-        shared_ptr::destroy(&raw mut (*this).native_module);
+    pub unsafe fn destroy(&self) {
+        self.source_url.destroy();
+        self.native_module.destroy();
     }
 }
 
-rt::forward!(CompiledWasmModule as NewWithZone<*mut CompiledWasmModule, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(CompiledWasmModule as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(CompiledWasmModule as NewWithZone<Ptr<CompiledWasmModule>, false, (), (), (), false>: new(other: Ptr<CompiledWasmModule>) -> Self = Self::new_move);
 
 impl CompiledWasmModule {
     #[inline]
-    pub unsafe fn source_url(this: *const Self) -> *const string { &raw const (*this).source_url }
+    pub unsafe fn source_url(&self) -> Ptr<string> { self.source_url.p() }
 }
 
 impl rt::Destroy for CompiledWasmModule {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CompiledWasmModule) { CompiledWasmModule::destroy(this) }
+    unsafe fn destroy(this: *mut CompiledWasmModule) { CompiledWasmModule::destroy(&*this) }
 }
 
 /// An instance of WebAssembly.Memory.
@@ -127,7 +125,7 @@ pub struct WasmModuleObjectCompileOptions {
     /// If non-null, enable imported string constants from the named module
     /// (e.g. "wasm:js/string-constants"). The string must be null-terminated and
     /// remain valid for the duration of the compile call.
-    pub imported_string_constants_module: *const i8,
+    pub imported_string_constants_module: Ptr<i8>,
     /// If non-empty, associated with the module's script as its source URL, for
     /// use in stack traces and developer tooling. The string must remain valid
     /// for the duration of the compile call.
@@ -163,15 +161,15 @@ pub struct WasmStreaming {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleCachingInterface {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleCachingInterfaceVtable {
-    pub get_wire_bytes: unsafe fn(*const ModuleCachingInterface) -> span<u8, *const u8>,
-    pub set_cached_compiled_module_bytes: unsafe fn(*mut ModuleCachingInterface, span<u8, *const u8>) -> bool,
+    pub get_wire_bytes: unsafe fn(*const ModuleCachingInterface) -> span<u8>,
+    pub set_cached_compiled_module_bytes: unsafe fn(*mut ModuleCachingInterface, span<u8>) -> bool,
 }
 
 impl WasmStreaming {
@@ -180,7 +178,7 @@ impl WasmStreaming {
 
 impl ModuleCachingInterface {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(MODULE_CACHING_INTERFACE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(MODULE_CACHING_INTERFACE_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -206,7 +204,7 @@ pub struct WasmModuleCompilation {
 
 impl rt::Destroy for WasmModuleCompilation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmModuleCompilation) { WasmModuleCompilation::destroy(this) }
+    unsafe fn destroy(this: *mut WasmModuleCompilation) { WasmModuleCompilation::destroy(&*this) }
 }
 
 /// The V8 interface for a WebAssembly memory map descriptor. This is an

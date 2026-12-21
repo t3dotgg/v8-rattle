@@ -8,6 +8,7 @@ use crate::lib::array::array;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_graph::TFGraph;
+use rt::{Place as _, Ptr, Text as _};
 
 impl TFGraph {
     /// Factory template for nodes with static input counts.
@@ -15,27 +16,21 @@ impl TFGraph {
     /// for argument types convertible to Node* during overload resolution.
     #[inline]
     pub unsafe fn new_node_with_9_nodes(
-        this: *mut Self,
-        op: *const Operator,
-        nodes: *mut Node,
-        nodes_2: *mut Node,
-        nodes_3: *mut Node,
-        nodes_4: *mut Node,
-        nodes_5: *mut Node,
-        nodes_6: *mut Node,
-        nodes_7: *mut Node,
-        nodes_8: *mut Node,
-        nodes_9: *mut Node,
-    ) -> *mut Node {
-        let mut nodes_arr = array::<*mut Node, 9> {
+        &self,
+        op: Ptr<Operator>,
+        nodes: Ptr<Node>,
+        nodes_2: Ptr<Node>,
+        nodes_3: Ptr<Node>,
+        nodes_4: Ptr<Node>,
+        nodes_5: Ptr<Node>,
+        nodes_6: Ptr<Node>,
+        nodes_7: Ptr<Node>,
+        nodes_8: Ptr<Node>,
+        nodes_9: Ptr<Node>,
+    ) -> Ptr<Node> {
+        let nodes_arr = array::<Ptr<Node>, 9> {
             __elems: [nodes, nodes_2, nodes_3, nodes_4, nodes_5, nodes_6, nodes_7, nodes_8, nodes_9],
         };
-        Self::new_node_with_input_count(
-            this,
-            op,
-            array::size_2(&raw const nodes_arr) as i32,
-            array::data_mut(&raw mut nodes_arr),
-            false,
-        )
+        self.new_node_with_input_count(op, nodes_arr.size_2() as i32, nodes_arr.data_mut(), false)
     }
 }

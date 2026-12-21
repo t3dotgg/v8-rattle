@@ -12,42 +12,37 @@ use std::marker::PhantomData;
 use crate::lib::absl::types::span::Span;
 use crate::lib::bit_reference::__bit_reference;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::list::list;
-use crate::lib::memory::{__construct_at_i8_string_basic_string, allocator};
+use crate::lib::list::__list_node;
+use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    OptionalASTNode, OptionalASTNodeTuple, OptionalCodeSpaceWriteScope,
-    OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny,
-    OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalCopyAssignBaseCopyableAnyTupleTuple,
-    OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool,
-    OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny,
-    OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3, OptionalCopyAssignBaseI32TupleBool,
-    OptionalCopyAssignBaseI32TupleU8, OptionalCopyAssignBaseStringBasicString, OptionalCopyAssignBaseStringVector,
-    OptionalCopyAssignBaseTupleVariantList_2, OptionalCopyAssignBaseTupleVariantVariant,
-    OptionalCopyAssignBaseU8TupleList, OptionalCopyBaseCopyableAnyTuple, OptionalCopyBaseCopyableAnyTupleCopyableAny,
-    OptionalCopyBaseElementOfImplCorpusTypeTuple, OptionalCopyBaseElementOfImplCorpusTypeTupleCopyableAny,
-    OptionalCopyBaseFalse, OptionalCopyBaseStringVector, OptionalCopyBaseTupleVariant, OptionalCopyableAny,
-    OptionalCopyableAnyList, OptionalCopyableAnyListTuple, OptionalCopyableAnyTuple,
-    OptionalCopyableAnyTupleCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny,
-    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalCopyableAnyTupleTuple, OptionalCopyableAnyVariant,
-    OptionalDestructBaseCopyableAnyTuple, OptionalDestructBaseElementOfImplCorpusTypeTupleFalse,
-    OptionalDestructBaseTrue, OptionalDestructBaseTuple, OptionalElementOfImplCorpusTypeList,
+    FakeH1Opt, FakeH2Opt, OptionalASTNode, OptionalASTNodeTuple, OptionalCodeSpaceWriteScope,
+    OptionalCopyAssignBaseCopyableAny, OptionalCopyAssignBaseCopyableAnyTuple,
+    OptionalCopyAssignBaseCopyableAnyTupleCopyableAny, OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2,
+    OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType, OptionalCopyAssignBaseFalse,
+    OptionalCopyAssignBaseI32VectorTuple, OptionalCopyAssignBaseStringBasicString,
+    OptionalCopyAssignBaseStringTupleCopyableAny, OptionalCopyAssignBaseStringTupleI8,
+    OptionalCopyAssignBaseStringTupleString, OptionalCopyAssignBaseStringVector, OptionalCopyBaseCopyableAnyTupleTuple,
+    OptionalCopyBaseFalse, OptionalCopyBaseStringVector, OptionalCopyableAny, OptionalCopyableAnyList,
+    OptionalCopyableAnyListTuple, OptionalCopyableAnyTuple, OptionalCopyableAnyTupleCopyableAny,
+    OptionalCopyableAnyTupleCopyableAnyCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
+    OptionalCopyableAnyTupleTuple, OptionalCopyableAnyVariant, OptionalDestructBaseCopyableAnyTuple,
+    OptionalDestructBaseTrue, OptionalElementOfImplCorpusTypeList,
     OptionalElementOfImplCorpusTypeListElementOfImplCorpusType, OptionalElementOfImplCorpusTypeListU8,
     OptionalElementOfImplCorpusTypeTupleBool, OptionalElementOfImplCorpusTypeTupleCopyableAny,
     OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple, OptionalElementOfImplCorpusTypeTupleCopyableAny_2,
     OptionalElementOfImplCorpusTypeTupleCopyableAny_3, OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType,
     OptionalElementOfImplCorpusTypeVariant, OptionalElementOfImplCorpusTypeVariantI8U16,
     OptionalElementOfImplCorpusTypeVariantI8U8, OptionalElementOfImplCorpusTypeVariantList,
-    OptionalElementOfImplCorpusTypeVariantVariant, OptionalElementOfImplCorpusTypeVariant_2, OptionalI32List,
-    OptionalI32ListTuple, OptionalI32TupleBool, OptionalI32TupleU8, OptionalI32Vector,
-    OptionalI32VectorDictionaryEntry, OptionalI32VectorTuple, OptionalI8List, OptionalI8TupleList, OptionalIRObject,
-    OptionalIsolateWrapper, OptionalList, OptionalMoveAssignBaseASTNode,
-    OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny,
-    OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalMoveAssignBaseCopyableAnyTupleTuple,
-    OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool,
-    OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny,
-    OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3, OptionalMoveAssignBaseI32TupleBool,
-    OptionalMoveAssignBaseI32TupleU8, OptionalMoveAssignBaseStringVector, OptionalMoveAssignBaseTupleVariantList_2,
-    OptionalMoveAssignBaseTupleVariantVariant, OptionalMoveAssignBaseU8TupleList,
+    OptionalElementOfImplCorpusTypeVariantVariant, OptionalElementOfImplCorpusTypeVariant_2,
+    OptionalFuzzTestFuzzerImplInput, OptionalI32List, OptionalI32ListTuple, OptionalI32TupleBool, OptionalI32TupleU8,
+    OptionalI32Vector, OptionalI32VectorDictionaryEntry, OptionalI32VectorTuple, OptionalI8List, OptionalI8TupleList,
+    OptionalIRObject, OptionalList, OptionalMoveAssignBaseASTNode, OptionalMoveAssignBaseCopyableAny,
+    OptionalMoveAssignBaseCopyableAnyTuple, OptionalMoveAssignBaseCopyableAnyTupleCopyableAny,
+    OptionalMoveAssignBaseElementOfImplCorpusTypeList, OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2,
+    OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType, OptionalMoveAssignBaseFalse,
+    OptionalMoveAssignBaseI32VectorTuple, OptionalMoveAssignBaseStringBasicString,
+    OptionalMoveAssignBaseStringTupleCopyableAny, OptionalMoveAssignBaseStringTupleI8,
+    OptionalMoveAssignBaseStringTupleString, OptionalMoveAssignBaseStringVector,
     OptionalMoveBaseAssemblerBranchEliminationReducer,
     OptionalMoveBaseAssemblerBranchEliminationReducerMachineOptimizationReducer,
     OptionalMoveBaseAssemblerDeadCodeEliminationReducer, OptionalMoveBaseAssemblerDuplicationOptimizationReducer,
@@ -57,45 +52,48 @@ use crate::lib::optional::{
     OptionalMoveBaseAssemblerMachineOptimizationReducer, OptionalMoveBaseAssemblerSelectLoweringReducer,
     OptionalMoveBaseAssemblerStoreStoreEliminationReducer, OptionalMoveBaseAssemblerValueNumberingReducer,
     OptionalMoveBaseAssemblerWasmLoadEliminationReducer, OptionalMoveBaseCopyAssignable,
-    OptionalMoveBaseCopyableAnyTuple, OptionalMoveBaseCopyableAnyTupleCopyableAny,
     OptionalMoveBaseCopyableAnyTupleTuple, OptionalMoveBaseCopyableAnyVariant, OptionalMoveBaseCppGCManagedPtr,
-    OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
-    OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType, OptionalMoveBaseIRObject,
-    OptionalMoveBaseMoveAssignable, OptionalMoveBaseNotAssignable, OptionalMoveBaseStringDictionaryEntry,
-    OptionalMoveBaseStringVector, OptionalMoveBaseTrivial, OptionalMoveBaseTrue, OptionalMoveBaseTupleVariant,
-    OptionalRegexpDFAEdge, OptionalStorageBaseCopyableAnyTuple, OptionalStorageBaseCopyableAnyTupleCopyableAny,
-    OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
-    OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType, OptionalStorageBaseIRObject,
-    OptionalStorageBaseStringVector, OptionalStorageBaseTrivial, OptionalStorageBaseTupleVariant,
-    OptionalStringBasicString, OptionalStringList, OptionalStringTupleCopyableAny, OptionalStringTupleI8,
-    OptionalStringTupleList, OptionalStringTupleString, OptionalStringVector, OptionalTupleList,
-    OptionalTupleVariantList, OptionalTupleVariantList_2, OptionalTupleVariantVariant, OptionalU16,
-    OptionalU16DictionaryEntry, OptionalU8DictionaryEntry, OptionalU8List, OptionalU8ListTuple, OptionalU8TupleList,
-    OptionalU8TupleList_2, OptionalU8TupleTuple, OptionalU8Vector, OptionalVariantList, OptionalVariantTuple,
-    __optional_copy_assign_base, __optional_copy_base, __optional_destruct_base, __optional_move_assign_base,
-    __optional_move_base, __optional_storage_base, nullopt_t, optional, optional_2,
+    OptionalMoveBaseIRObject, OptionalMoveBaseMoveAssignable, OptionalMoveBaseNotAssignable,
+    OptionalMoveBaseStringDictionaryEntry, OptionalMoveBaseStringVector, OptionalMoveBaseTrivial, OptionalMoveBaseTrue,
+    OptionalRegexpDFAEdge, OptionalSourceFileMap, OptionalStorageBaseCopyAssignable,
+    OptionalStorageBaseCopyableAnyTupleTuple, OptionalStorageBaseIRObject, OptionalStorageBaseMoveAssignable,
+    OptionalStorageBaseNotAssignable, OptionalStorageBaseStringDictionaryEntry, OptionalStorageBaseStringVector,
+    OptionalStorageBaseU8DictionaryEntry, OptionalStringBasicString, OptionalStringFlatHashMap, OptionalStringList,
+    OptionalStringTupleCopyableAny, OptionalStringTupleI8, OptionalStringTupleList, OptionalStringTupleString,
+    OptionalStringVector, OptionalTupleList, OptionalTupleVariantList, OptionalTupleVariantList_2,
+    OptionalTupleVariantVariant, OptionalU16, OptionalU16DictionaryEntry, OptionalU8DictionaryEntry, OptionalU8List,
+    OptionalU8ListTuple, OptionalU8TupleList, OptionalU8TupleList_2, OptionalU8TupleTuple, OptionalU8Vector,
+    OptionalVariantList, OptionalVariantTuple, __optional_copy_assign_base, __optional_copy_base,
+    __optional_destruct_base, __optional_move_assign_base, __optional_move_base, __optional_storage_base, optional,
+    optional_2, optional_3,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleCopyableAnyTupleCopyableAny, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-    TupleElementOfImplCorpusTypeVariantList, TupleI32I32U8, TupleI32I32U8Allocator, TupleList, TupleTuple,
-    TupleU8ListTupleU8, tuple, tuple_4,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleTuple, TupleU8ListU8,
 };
 use crate::lib::utility::{IN_PLACE, in_place_t};
-use crate::lib::variant::{CopyConstructorStringTuple, TraitsString, variant};
+use crate::lib::variant::{CopyConstructorStringTuple, TraitsString, VariantElementOfImplCorpusType, variant};
 use crate::lib::vector::vector;
+use crate::src::base::platform::time::TimeTicks;
 use crate::src::compiler::turboshaft::assembler::CatchScopeImpl;
 use crate::src::copies::lib::vector::VectorBool;
+use crate::src::handles::handles::HandleScope;
+use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::objects::managed::CppGCManagedPtr;
-use crate::src::profiler::heap_snapshot_generator::HeapEntryType;
+use crate::src::torque::source_positions::SourceFileMap;
+use crate::src::wasm::code_space_access::CodeSpaceWriteScope;
 use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::lib::memory::{
-    __construct_at_counters_mode, __construct_at_string, __construct_at_usize_i32,
+    __construct_at_copy_assignable, __construct_at_move_assignable, __construct_at_not_assignable,
 };
-use crate::test_::unittests::copies::lib::tuple::{TupleCopyableAny, TupleElementOfImplCorpusTypeVariantVariant};
+use crate::test_::unittests::copies::lib::tuple::{
+    TupleCopyableAny, TupleCopyableAnyCopyableAny, TupleElementOfImplCorpusTypeCopyableAny, TupleI32VectorI32,
+    TupleStringBasicStringCopyableAny, TupleStringBasicStringI8, TupleStringBasicStringString, TupleU8Tuple,
+    TupleVariant,
+};
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerBranchEliminationReducer, AssemblerBranchEliminationReducerMachineOptimizationReducer,
     AssemblerDeadCodeEliminationReducer, AssemblerDuplicationOptimizationReducer,
@@ -104,206 +102,523 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     AssemblerMachineOptimizationReducer, AssemblerSelectLoweringReducer, AssemblerStoreStoreEliminationReducer,
     AssemblerValueNumberingReducer, AssemblerWasmLoadEliminationReducer,
 };
-use crate::test_::unittests::test_utils::{CountersMode, IsolateWrapper};
+use crate::test_::unittests::test_utils::IsolateWrapper;
 use crate::test_::unittests::zone::zone_vector_unittest::{CopyAssignable, MoveAssignable, NotAssignable, Trivial};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapString;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTestFuzzerImplInput;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+use rt::{Place as _, Ptr, Text as _};
 
 // [optional.relops] Relational operators
 
 #[inline]
-pub unsafe fn eq(__x: *const optional<usize>, __y: *const optional<usize>) -> bool {
-    if (*__x).to_bool() != (*__y).to_bool() {
+pub unsafe fn eq_usize(__x: Ptr<optional_2<usize>>, __y: Ptr<optional_2<usize>>) -> bool {
+    if __x.to_bool() != __y.to_bool() {
         return false;
     }
-    if !(*__x).to_bool() {
+    if !__x.to_bool() {
         return true;
     }
-    *optional::deref(__x) == *optional::deref(__y)
+    *(*__x).deref() == *(*__y).deref()
+}
+
+#[inline]
+pub unsafe fn eq_fake_h1(__x: Ptr<FakeH1Opt>, __y: Ptr<FakeH1Opt>) -> bool {
+    if __x.to_bool() != __y.to_bool() {
+        return false;
+    }
+    if !__x.to_bool() {
+        return true;
+    }
+    (*(*__x).deref()).eq(*(*__y).deref())
+}
+
+#[inline]
+pub unsafe fn eq_fake_h2(__x: Ptr<FakeH2Opt>, __y: Ptr<FakeH2Opt>) -> bool {
+    if __x.to_bool() != __y.to_bool() {
+        return false;
+    }
+    if !__x.to_bool() {
+        return true;
+    }
+    (*(*__x).deref()).eq(*(*__y).deref())
 }
 
 // [optional.comp.with.t] Comparison with T
 
 #[inline]
-pub unsafe fn eq_usize(__x: *const optional<usize>, __v: *const usize) -> bool {
-    if (*__x).base.base.base.base.base.has_value() {
-        return *optional::deref(__x) == *__v;
+pub unsafe fn eq_usize_2(__x: Ptr<optional_2<usize>>, __v: Ptr<usize>) -> bool {
+    if __x.has_value() {
+        return *(*__x).deref() == *__v;
     }
     false
 }
 
 #[inline]
-pub unsafe fn eq_u32(__v: *const u32, __x: *const optional<usize>) -> bool {
-    if (*__x).base.base.base.base.base.has_value() {
-        return *__v as usize == *optional::deref(__x);
+pub unsafe fn eq_u32(__v: Ptr<u32>, __x: Ptr<optional_2<usize>>) -> bool {
+    if __x.has_value() {
+        return *__v as usize == *(*__x).deref();
     }
     false
 }
 
 #[inline]
-pub unsafe fn ne(__x: *const optional<i32>, __v: *const i32) -> bool {
-    if (*__x).base.base.base.base.base.has_value() {
-        return *optional::deref(__x) != *__v;
+pub unsafe fn ne(__x: Ptr<optional_2<i32>>, __v: Ptr<i32>) -> bool {
+    if __x.has_value() {
+        return *(*__x).deref() != *__v;
     }
     true
 }
 
-impl OptionalDestructBaseCopyableAnyTuple {
+impl __optional_destruct_base<CopyableAny> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        if (*this).__engaged {
-            tuple_4::destroy(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
     }
 
     #[inline]
-    pub unsafe fn reset_copyable_any(this: *mut Self) {
-        if (*this).__engaged {
-            tuple_4::destroy(&raw mut (*this).__val);
-            (*this).__engaged = false;
-        }
-    }
-}
-
-impl __optional_destruct_base<tuple<CopyableAny, CopyableAny, CopyableAny>> {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        if (*this).__engaged {
-            tuple::destroy(&raw mut (*this).__val);
-        }
+    pub unsafe fn with_in_place_t_copyable_any_ref(p1: in_place_t, __args: Ptr<CopyableAny>) -> Self {
+        Self { __val: CopyableAny::new_copy(__args), __engaged: true }
     }
 
     #[inline]
-    pub unsafe fn reset_copyable_any(this: *mut Self) {
-        if (*this).__engaged {
-            tuple::destroy(&raw mut (*this).__val);
-            (*this).__engaged = false;
+    pub unsafe fn reset_copyable_any(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
         }
     }
 }
 
-impl __optional_destruct_base<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>> {
+impl __optional_destruct_base<FuzzTestFuzzerImplInput> {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        if (*this).__engaged {
-            tuple::destroy_3(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+}
+
+impl __optional_destruct_base<ASTNode> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(&self, p1: in_place_t, __args: Ptr<ASTNode>) {
+        self.__val.construct_copy(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_ast_node(&self, p1: in_place_t, __args: Ptr<ASTNode>) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn reset_ast_node(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<IRObject> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(&self, p1: in_place_t, __args: Ptr<IRObject>) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
+    }
+}
+
+impl __optional_destruct_base<TupleCopyableAnyCopyableAny> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, __args: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self { __val: TupleCopyableAnyCopyableAny::new_move(__args), __engaged: true }
+    }
+
+    #[inline]
+    pub unsafe fn reset_copyable_any_tuple(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<TupleCopyableAny> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, __args: Ptr<TupleCopyableAny>) -> Self {
+        Self { __val: TupleCopyableAny::new_move(__args), __engaged: true }
+    }
+
+    #[inline]
+    pub unsafe fn reset_copyable_any_tuple(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
     }
 
     #[inline]
     pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
         p1: in_place_t,
-        __args: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+        __args: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self { __val: TupleElementOfImplCorpusTypeCopyableAny::new_move(__args), __engaged: true }
+    }
+}
+
+impl __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        __args: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
     ) -> Self {
         Self {
-            __val: tuple::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_copy_element_of_impl_corpus_type(
-                __args,
-            ),
+            __val: TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny::new_move(__args),
             __engaged: true,
         }
     }
 }
 
-impl OptionalDestructBaseElementOfImplCorpusTypeTupleFalse {
+impl __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2> {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        if (*this).__engaged {
-            tuple_4::destroy_2(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(
+        &self,
+        p1: in_place_t,
+        __args: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
+    ) {
+        self.__val.construct_copy(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_element_of_impl_corpus_type(
+        &self,
+        p1: in_place_t,
+        __args: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
+    ) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
     }
 }
 
-impl __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny> {
+impl __optional_destruct_base<TupleVariant> {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        if (*this).__engaged {
-            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::destroy_copyable_any_tuple(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(&self, p1: in_place_t, __args: Ptr<TupleVariant>) {
+        self.__val.construct_copy(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_tuple(&self, p1: in_place_t, __args: Ptr<TupleVariant>) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
     }
 }
 
-impl __optional_destruct_base<TupleI32I32U8Allocator> {
+impl __optional_destruct_base<TupleU8ListU8> {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        if (*this).__engaged {
-            TupleI32I32U8Allocator::destroy_3(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(&self, p1: in_place_t, __args: Ptr<TupleU8ListU8>) {
+        self.__val.construct_copy(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_u8(&self, p1: in_place_t, __args: Ptr<TupleU8ListU8>) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
     }
 }
 
-impl __optional_destruct_base<TupleI32I32U8> {
+impl __optional_destruct_base<TupleStringBasicStringCopyableAny> {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        if (*this).__engaged {
-            TupleI32I32U8::destroy_4(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
     }
 
     #[inline]
-    pub unsafe fn with_in_place_t_i32(p1: in_place_t, __args: *const TupleI32I32U8) -> Self {
-        Self { __val: TupleI32I32U8::new_copy_i32(__args), __engaged: true }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_i32_ref(p1: in_place_t, __args: *mut TupleI32I32U8) -> Self {
-        Self { __val: TupleI32I32U8::new_copy_i32(__args), __engaged: true }
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, __args: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self { __val: TupleStringBasicStringCopyableAny::new_move(__args), __engaged: true }
     }
 }
 
-impl __optional_destruct_base<TupleU8ListTupleU8> {
+impl __optional_destruct_base<TupleStringBasicStringString> {
     #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        if (*this).__engaged {
-            TupleU8ListTupleU8::destroy_element_of_impl_corpus_type(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
     }
 
     #[inline]
-    pub unsafe fn reset_u8(this: *mut Self) {
-        if (*this).__engaged {
-            TupleU8ListTupleU8::destroy_element_of_impl_corpus_type(&raw mut (*this).__val);
-            (*this).__engaged = false;
-        }
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, __args: Ptr<TupleStringBasicStringString>) -> Self {
+        Self { __val: TupleStringBasicStringString::new_move(__args), __engaged: true }
     }
 }
 
-impl OptionalDestructBaseTuple {
+impl __optional_destruct_base<TupleStringBasicStringI8> {
     #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        if (*this).__engaged {
-            TupleList::<
-                list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-            >::destroy_element_of_impl_corpus_type(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, __args: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self { __val: TupleStringBasicStringI8::new_move(__args), __engaged: true }
     }
 }
 
-impl __optional_destruct_base<TupleCopyableAnyTupleCopyableAny> {
+impl __optional_destruct_base<TupleTuple<TupleCopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        if (*this).__engaged {
-            TupleCopyableAnyTupleCopyableAny::destroy_copyable_any(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple_tuple(
+        p1: in_place_t,
+        __args: Ptr<TupleTuple<TupleCopyableAny>>,
+    ) -> Self {
+        Self { __val: TupleTuple::<TupleCopyableAny>::new_move(__args), __engaged: true }
     }
 }
 
-impl __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList> {
+impl __optional_destruct_base<TupleU8Tuple> {
     #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        if (*this).__engaged {
-            TupleElementOfImplCorpusTypeVariantList::destroy_5(&raw mut (*this).__val);
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
         }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(&self, p1: in_place_t, __args: Ptr<TupleU8Tuple>) {
+        self.__val.construct_copy(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_u8_list(&self, p1: in_place_t, __args: Ptr<TupleU8Tuple>) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
+    }
+}
+
+impl __optional_destruct_base<TupleI32VectorI32> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn with_in_place_t_i32(p1: in_place_t, __args: Ptr<TupleI32VectorI32>) -> Self {
+        Self { __val: TupleI32VectorI32::new_move(__args), __engaged: true }
+    }
+}
+
+impl __optional_destruct_base<VariantElementOfImplCorpusType> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t(&self, p1: in_place_t, __args: Ptr<VariantElementOfImplCorpusType>) {
+        self.__val.construct_copy(__args);
+        self.m().__engaged = true;
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_in_place_t_element_of_impl_corpus_type_variant(
+        &self,
+        p1: in_place_t,
+        __args: Ptr<VariantElementOfImplCorpusType>,
+    ) {
+        self.__val.construct_move(__args);
+        self.m().__engaged = true;
     }
 }
 
 impl __optional_destruct_base<vector<string, allocator<string>>> {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        if (*this).__engaged {
-            vector::destroy_2(&raw mut (*this).__val);
+    pub unsafe fn destroy_string(&self) {
+        if self.__engaged {
+            self.__val.destroy_2();
+        }
+    }
+}
+
+impl __optional_destruct_base<IsolateWrapper> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_isolate_wrapper(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<CppGCManagedPtr<NativeModule>> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_cpp_gc_managed_ptr(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<HandleScope> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_handle_scope(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<PersistentHandlesScope> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_persistent_handles_scope(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl __optional_destruct_base<CodeSpaceWriteScope> {
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn reset_code_space_write_scope(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
+        }
+    }
+}
+
+impl OptionalDestructBaseCopyableAnyTuple {
+    #[inline]
+    pub unsafe fn reset_copyable_any_tuple(&self) {
+        if self.__engaged {
+            self.__val.destroy();
+            self.m().__engaged = false;
         }
     }
 }
@@ -312,7 +627,7 @@ impl OptionalDestructBaseTrue<Span<IRObject>> {
     #[inline]
     pub unsafe fn with_in_place_t_ir_object(
         p1: in_place_t,
-        __args: *const vector<IRObject, allocator<IRObject>>,
+        __args: Ptr<vector<IRObject, allocator<IRObject>>>,
     ) -> Self {
         Self { __val: Span::from_vector(__args), __engaged: true }
     }
@@ -327,9 +642,9 @@ impl OptionalDestructBaseTrue<bool> {
 
 impl OptionalStorageBaseIRObject {
     #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
+    pub unsafe fn with_in_place_t_and_in_place_t_ir_object(
         p1: in_place_t,
-        p2: *const vector<IRObject, allocator<IRObject>>,
+        p2: Ptr<vector<IRObject, allocator<IRObject>>>,
     ) -> Self {
         Self { base: OptionalDestructBaseTrue::<Span<IRObject>>::with_in_place_t_ir_object(p1, p2), _of: PhantomData }
     }
@@ -342,192 +657,191 @@ impl __optional_storage_base<bool, OptionalDestructBaseTrue<bool>> {
     }
 }
 
-impl OptionalStorageBaseCopyableAnyTupleCopyableAny {
+impl __optional_storage_base<CopyableAny, __optional_destruct_base<CopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalDestructBaseCopyableAnyTuple::destroy_copyable_any(this as *mut OptionalDestructBaseCopyableAnyTuple);
+    pub unsafe fn with_in_place_t_and_copyable_any_ref(p1: in_place_t, p2: Ptr<CopyableAny>) -> Self {
+        Self {
+            base: __optional_destruct_base::<CopyableAny>::with_in_place_t_copyable_any_ref(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalStorageBaseCopyableAnyTuple {
+impl __optional_storage_base<TupleCopyableAnyCopyableAny, __optional_destruct_base<TupleCopyableAnyCopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        __optional_destruct_base::<tuple<CopyableAny, CopyableAny, CopyableAny>>::destroy_copyable_any(
-            this as *mut __optional_destruct_base<tuple<CopyableAny, CopyableAny, CopyableAny>>,
-        );
+    pub unsafe fn with_in_place_t_and_copyable_any(p1: in_place_t, p2: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self {
+            base: __optional_destruct_base::<TupleCopyableAnyCopyableAny>::with_in_place_t_copyable_any_tuple(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny {
+impl __optional_storage_base<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_in_place_t_copyable_any(p1: in_place_t, p2: Ptr<TupleCopyableAny>) -> Self {
+        Self {
+            base: __optional_destruct_base::<TupleCopyableAny>::with_in_place_t_copyable_any_tuple(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl
+    __optional_storage_base<
+        TupleElementOfImplCorpusTypeCopyableAny,
+        __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny>,
+    >
+{
     #[inline]
     pub unsafe fn with_in_place_t_and_copyable_any(
         p1: in_place_t,
-        p2: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+        p2: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
     ) -> Self {
-        Self { base: __optional_destruct_base::<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        __optional_destruct_base::<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>::destroy_element_of_impl_corpus_type(this as *mut __optional_destruct_base<tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>>);
-    }
-}
-
-impl OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalDestructBaseElementOfImplCorpusTypeTupleFalse::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalDestructBaseElementOfImplCorpusTypeTupleFalse,
-        );
+        Self { base: __optional_destruct_base::<TupleElementOfImplCorpusTypeCopyableAny>::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
     }
 }
 
 impl
     __optional_storage_base<
-        TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-        __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
+        TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+        __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
     >
 {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        __optional_destruct_base::<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>::destroy_element_of_impl_corpus_type(this as *mut __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>);
-    }
-}
-
-impl __optional_storage_base<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>> {
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        __optional_destruct_base::<TupleI32I32U8Allocator>::destroy_i32(
-            this as *mut __optional_destruct_base<TupleI32I32U8Allocator>,
-        );
-    }
-}
-
-impl __optional_storage_base<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: *const TupleI32I32U8) -> Self {
-        Self { base: __optional_destruct_base::<TupleI32I32U8>::with_in_place_t_i32(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_and__i32_ref(p1: in_place_t, p2: *mut TupleI32I32U8) -> Self {
-        Self { base: __optional_destruct_base::<TupleI32I32U8>::with_in_place_t_i32_ref(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        __optional_destruct_base::<TupleI32I32U8>::destroy_i32(this as *mut __optional_destruct_base<TupleI32I32U8>);
-    }
-}
-
-impl __optional_storage_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>> {
-    #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        __optional_destruct_base::<TupleU8ListTupleU8>::destroy_u8(
-            this as *mut __optional_destruct_base<TupleU8ListTupleU8>,
-        );
-    }
-}
-
-impl OptionalStorageBaseTupleVariant {
-    #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        OptionalDestructBaseTuple::destroy_tuple_variant(this as *mut OptionalDestructBaseTuple);
+    pub unsafe fn with_in_place_t_and_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self { base: __optional_destruct_base::<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
     }
 }
 
 impl
     __optional_storage_base<
-        TupleCopyableAnyTupleCopyableAny,
-        __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
+        TupleStringBasicStringCopyableAny,
+        __optional_destruct_base<TupleStringBasicStringCopyableAny>,
     >
 {
     #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        __optional_destruct_base::<TupleCopyableAnyTupleCopyableAny>::destroy_copyable_any_tuple(
-            this as *mut __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-        );
+    pub unsafe fn with_in_place_t_and_copyable_any(p1: in_place_t, p2: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self {
+            base: __optional_destruct_base::<TupleStringBasicStringCopyableAny>::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl
-    __optional_storage_base<
-        TupleElementOfImplCorpusTypeVariantList,
-        __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-    >
-{
+impl __optional_storage_base<TupleStringBasicStringString, __optional_destruct_base<TupleStringBasicStringString>> {
     #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        __optional_destruct_base::<TupleElementOfImplCorpusTypeVariantList>::destroy_tuple_list(
-            this as *mut __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-        );
+    pub unsafe fn with_in_place_t_and__string(p1: in_place_t, p2: Ptr<TupleStringBasicStringString>) -> Self {
+        Self {
+            base: __optional_destruct_base::<TupleStringBasicStringString>::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl __optional_storage_base<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__i8(p1: in_place_t, p2: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self {
+            base: __optional_destruct_base::<TupleStringBasicStringI8>::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalStorageBaseCopyableAnyTupleTuple {
+    #[inline]
+    pub unsafe fn with_in_place_t_and_copyable_any(p1: in_place_t, p2: Ptr<TupleTuple<TupleCopyableAny>>) -> Self {
+        Self {
+            base: __optional_destruct_base::<TupleTuple<TupleCopyableAny>>::with_in_place_t_copyable_any_tuple_tuple(
+                p1, p2,
+            ),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl __optional_storage_base<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_and__i32(p1: in_place_t, p2: Ptr<TupleI32VectorI32>) -> Self {
+        Self { base: __optional_destruct_base::<TupleI32VectorI32>::with_in_place_t_i32(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalStorageBaseStringVector {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        __optional_destruct_base::<vector<string, allocator<string>>>::destroy_string_vector(
-            this as *mut __optional_destruct_base<vector<string, allocator<string>>>,
-        );
+    pub unsafe fn destroy_string(&self) {
+        __optional_destruct_base::<vector<string, allocator<string>>>::destroy_string(self);
     }
 }
 
-impl __optional_storage_base<i32, OptionalDestructBaseTrue<i32>> {
+impl OptionalStorageBaseCopyAssignable {
     #[inline]
-    pub unsafe fn __construct_usize(this: *mut Self, __args: usize) {
-        __construct_at_usize_i32(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
+    pub unsafe fn __construct_copy_assignable(&self, __args: initializer_list<CopyAssignable>, __args_2: Ptr<Zone>) {
+        __construct_at_copy_assignable(self.__val.p(), __args, __args_2);
+        self.m().__engaged = true;
+    }
+}
+
+impl OptionalStorageBaseMoveAssignable {
+    #[inline]
+    pub unsafe fn __construct_move_assignable(&self, __args: initializer_list<MoveAssignable>, __args_2: Ptr<Zone>) {
+        __construct_at_move_assignable(self.__val.p(), __args, __args_2);
+        self.m().__engaged = true;
+    }
+}
+
+impl OptionalStorageBaseNotAssignable {
+    #[inline]
+    pub unsafe fn __construct_not_assignable(&self, __args: initializer_list<NotAssignable>, __args_2: Ptr<Zone>) {
+        __construct_at_not_assignable(self.__val.p(), __args, __args_2);
+        self.m().__engaged = true;
+    }
+}
+
+impl __optional_storage_base<ASTNode, __optional_destruct_base<ASTNode>> {
+    #[inline]
+    pub unsafe fn __assign_from(&self, __opt: Ptr<OptionalMoveAssignBaseASTNode>) {
+        if self.__engaged == Self::has_value(&*__opt) {
+            if self.__engaged {
+                self.__val.assign_move(Self::__get_move(&*__opt));
+            }
+        } else if self.__engaged {
+            self.reset_ast_node();
+        } else {
+            self.__construct::<ASTNode, _>(Self::__get_move(&*__opt));
+        }
     }
 }
 
 impl __optional_storage_base<string, __optional_destruct_base<string>> {
     #[inline]
-    pub unsafe fn __construct_i8_array(this: *mut Self, __args: *const [i8; 12]) {
-        __construct_at_i8_string_basic_string(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
-    }
-
-    #[inline]
-    pub unsafe fn __assign_from_string_optional_copy_assign_base_2(
-        this: *mut Self,
-        __opt: *const OptionalCopyAssignBaseStringBasicString,
+    pub unsafe fn __assign_from_string_optional_copy_assign_base(
+        &self,
+        __opt: Ptr<OptionalCopyAssignBaseStringBasicString>,
     ) {
-        if (*this).base.__engaged == Self::has_value(&raw const (*__opt).base.base.base) {
-            if (*this).base.__engaged {
-                string::assign_str_str_2(&raw mut (*this).base.__val, Self::__get(&raw const (*__opt).base.base.base));
+        if self.__engaged == Self::has_value(&*__opt) {
+            if self.__engaged {
+                self.__val.assign_str_str_2(Self::__get(&*__opt));
             }
-        } else if (*this).base.__engaged {
-            __optional_destruct_base::reset(this as *mut __optional_destruct_base<string>);
+        } else if self.__engaged {
+            self.reset_2();
         } else {
-            Self::__construct_with_arg(this, Self::__get(&raw const (*__opt).base.base.base));
+            self.__construct::<Ptr<string>, _>(Self::__get(&*__opt));
         }
-    }
-}
-
-impl __optional_storage_base<string_view, OptionalDestructBaseTrue<string_view>> {
-    #[inline]
-    pub unsafe fn __construct_string(this: *mut Self, __args: *const string) {
-        __construct_at_string(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
-    }
-}
-
-impl __optional_storage_base<IsolateWrapper, __optional_destruct_base<IsolateWrapper>> {
-    #[inline]
-    pub unsafe fn __construct_counters_mode(this: *mut Self, __args: CountersMode) {
-        __construct_at_counters_mode(&raw mut (*this).base.__val, __args);
-        (*this).base.__engaged = true;
     }
 }
 
 impl __optional_copy_base<Span<IRObject>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
+    pub unsafe fn with_in_place_t_and_in_place_t_ir_object(
         p1: in_place_t,
-        p2: *const vector<IRObject, allocator<IRObject>>,
+        p2: Ptr<vector<IRObject, allocator<IRObject>>>,
     ) -> Self {
-        Self { base: OptionalStorageBaseIRObject::with_in_place_t_and__in_place_t(p1, p2) }
+        Self { base: OptionalStorageBaseIRObject::with_in_place_t_and_in_place_t_ir_object(p1, p2) }
     }
 }
 
@@ -542,165 +856,148 @@ impl __optional_copy_base<bool> {
     }
 }
 
-impl OptionalCopyBaseCopyableAnyTupleCopyableAny {
+impl OptionalCopyBaseFalse<CopyableAny, __optional_destruct_base<CopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalStorageBaseCopyableAnyTupleCopyableAny::destroy_copyable_any(
-            this as *mut OptionalStorageBaseCopyableAnyTupleCopyableAny,
-        );
+    pub unsafe fn with_in_place_t_copyable_any(p1: in_place_t, p2: Ptr<CopyableAny>) -> Self {
+        Self { base: __optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::with_in_place_t_and_copyable_any_ref(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalCopyBaseCopyableAnyTuple {
+impl OptionalCopyBaseFalse<TupleCopyableAnyCopyableAny, __optional_destruct_base<TupleCopyableAnyCopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalStorageBaseCopyableAnyTuple::destroy_copyable_any(this as *mut OptionalStorageBaseCopyableAnyTuple);
-    }
-}
-
-impl OptionalCopyBaseElementOfImplCorpusTypeTuple {
-    #[inline]
-    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
-        p1: in_place_t,
-        p2: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-    ) -> Self {
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
         Self {
-            base:
-                OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny::with_in_place_t_and_copyable_any(
-                    p1, p2,
-                ),
+            base: __optional_storage_base::<
+                TupleCopyableAnyCopyableAny,
+                __optional_destruct_base<TupleCopyableAnyCopyableAny>,
+            >::with_in_place_t_and_copyable_any(p1, p2),
             _of: PhantomData,
         }
     }
-
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
-        );
-    }
 }
 
-impl OptionalCopyBaseElementOfImplCorpusTypeTupleCopyableAny {
+impl OptionalCopyBaseFalse<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType::destroy_element_of_impl_corpus_type(this as *mut OptionalStorageBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType);
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAny>) -> Self {
+        Self { base: __optional_storage_base::<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>::with_in_place_t_and_in_place_t_copyable_any(p1, p2), _of: PhantomData }
     }
 }
 
 impl
     OptionalCopyBaseFalse<
-        TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-        __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
+        TupleElementOfImplCorpusTypeCopyableAny,
+        __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny>,
     >
 {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        __optional_storage_base::<
-            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-        >::destroy_element_of_impl_corpus_type(
-            this as *mut __optional_storage_base<
-                TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-            >,
-        );
-    }
-}
-
-impl OptionalCopyBaseFalse<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>> {
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        __optional_storage_base::<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>::destroy_i32(this as *mut __optional_storage_base<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>);
-    }
-}
-
-impl OptionalCopyBaseFalse<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: *const TupleI32I32U8) -> Self {
-        Self { base: __optional_storage_base::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::with_in_place_t_and__i32(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_i32_ref(p1: in_place_t, p2: *mut TupleI32I32U8) -> Self {
-        Self { base: __optional_storage_base::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::with_in_place_t_and__i32_ref(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        __optional_storage_base::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::destroy_i32(
-            this as *mut __optional_storage_base<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>,
-        );
-    }
-}
-
-impl OptionalCopyBaseFalse<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>> {
-    #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        __optional_storage_base::<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>::destroy_u8(
-            this as *mut __optional_storage_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-        );
-    }
-}
-
-impl OptionalCopyBaseTupleVariant {
-    #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        OptionalStorageBaseTupleVariant::destroy_tuple_variant(this as *mut OptionalStorageBaseTupleVariant);
-    }
-}
-
-impl
-    OptionalCopyBaseFalse<TupleCopyableAnyTupleCopyableAny, __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>>
-{
-    #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        __optional_storage_base::<
-            TupleCopyableAnyTupleCopyableAny,
-            __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-        >::destroy_copyable_any_tuple(
-            this as *mut __optional_storage_base<
-                TupleCopyableAnyTupleCopyableAny,
-                __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-            >,
-        );
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self {
+            base: __optional_storage_base::<
+                TupleElementOfImplCorpusTypeCopyableAny,
+                __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny>,
+            >::with_in_place_t_and_copyable_any(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
 impl
     OptionalCopyBaseFalse<
-        TupleElementOfImplCorpusTypeVariantList,
-        __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
+        TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+        __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
     >
 {
     #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        __optional_storage_base::<
-            TupleElementOfImplCorpusTypeVariantList,
-            __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-        >::destroy_tuple_list(
-            this as *mut __optional_storage_base<
-                TupleElementOfImplCorpusTypeVariantList,
-                __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-            >,
-        );
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self {
+            base: __optional_storage_base::<
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+                __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+            >::with_in_place_t_and_element_of_impl_corpus_type(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl
+    OptionalCopyBaseFalse<
+        TupleStringBasicStringCopyableAny,
+        __optional_destruct_base<TupleStringBasicStringCopyableAny>,
+    >
+{
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self {
+            base: __optional_storage_base::<
+                TupleStringBasicStringCopyableAny,
+                __optional_destruct_base<TupleStringBasicStringCopyableAny>,
+            >::with_in_place_t_and_copyable_any(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyBaseFalse<TupleStringBasicStringString, __optional_destruct_base<TupleStringBasicStringString>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringString>) -> Self {
+        Self {
+            base: __optional_storage_base::<
+                TupleStringBasicStringString,
+                __optional_destruct_base<TupleStringBasicStringString>,
+            >::with_in_place_t_and__string(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyBaseFalse<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self { base: __optional_storage_base::<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>>::with_in_place_t_and__i8(p1, p2), _of: PhantomData }
+    }
+}
+
+impl OptionalCopyBaseCopyableAnyTupleTuple {
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple_tuple(
+        p1: in_place_t,
+        p2: Ptr<TupleTuple<TupleCopyableAny>>,
+    ) -> Self {
+        Self {
+            base: OptionalStorageBaseCopyableAnyTupleTuple::with_in_place_t_and_copyable_any(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyBaseFalse<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: Ptr<TupleI32VectorI32>) -> Self {
+        Self { base: __optional_storage_base::<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>>::with_in_place_t_and__i32(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalCopyBaseStringVector {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        OptionalStorageBaseStringVector::destroy_string_vector(this as *mut OptionalStorageBaseStringVector);
-    }
+    pub unsafe fn destroy_string(&self) { OptionalStorageBaseStringVector::destroy_string(self); }
 }
 
 impl OptionalMoveBaseIRObject {
     #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
+    pub unsafe fn with_in_place_t_and_in_place_t_ir_object(
         p1: in_place_t,
-        p2: *const vector<IRObject, allocator<IRObject>>,
+        p2: Ptr<vector<IRObject, allocator<IRObject>>>,
     ) -> Self {
-        Self { base: __optional_copy_base::<Span<IRObject>>::with_in_place_t_and__in_place_t(p1, p2), _of: PhantomData }
+        Self {
+            base: __optional_copy_base::<Span<IRObject>>::with_in_place_t_and_in_place_t_ir_object(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
@@ -711,180 +1008,142 @@ impl OptionalMoveBaseTrue<bool, __optional_copy_base<bool>> {
     }
 }
 
-impl OptionalMoveBaseCopyableAnyTupleCopyableAny {
+impl __optional_move_base<CopyableAny, __optional_destruct_base<CopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalCopyBaseCopyableAnyTupleCopyableAny::destroy_copyable_any(
-            this as *mut OptionalCopyBaseCopyableAnyTupleCopyableAny,
-        );
+    pub unsafe fn with_in_place_t_copyable_any(p1: in_place_t, p2: Ptr<CopyableAny>) -> Self {
+        Self { base: OptionalCopyBaseFalse::<CopyableAny, __optional_destruct_base<CopyableAny>>::with_in_place_t_copyable_any(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveBaseCopyableAnyTuple {
+impl __optional_move_base<TupleCopyableAnyCopyableAny, __optional_destruct_base<TupleCopyableAnyCopyableAny>> {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalCopyBaseCopyableAnyTuple::destroy_copyable_any(this as *mut OptionalCopyBaseCopyableAnyTuple);
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self {
+            base: OptionalCopyBaseFalse::<
+                TupleCopyableAnyCopyableAny,
+                __optional_destruct_base<TupleCopyableAnyCopyableAny>,
+            >::with_in_place_t_copyable_any_tuple(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny {
+impl __optional_move_base<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAny>) -> Self {
+        Self { base: OptionalCopyBaseFalse::<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>::with_in_place_t_copyable_any_tuple(p1, p2), _of: PhantomData }
+    }
+}
+
+impl
+    __optional_move_base<
+        TupleElementOfImplCorpusTypeCopyableAny,
+        __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny>,
+    >
+{
     #[inline]
     pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
         p1: in_place_t,
-        p2: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+        p2: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
     ) -> Self {
         Self {
-            base: OptionalCopyBaseElementOfImplCorpusTypeTuple::with_in_place_t_element_of_impl_corpus_type(p1, p2),
+            base: OptionalCopyBaseFalse::<
+                TupleElementOfImplCorpusTypeCopyableAny,
+                __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny>,
+            >::with_in_place_t_element_of_impl_corpus_type(p1, p2),
             _of: PhantomData,
         }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalCopyBaseElementOfImplCorpusTypeTuple::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalCopyBaseElementOfImplCorpusTypeTuple,
-        );
-    }
-}
-
-impl OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalCopyBaseElementOfImplCorpusTypeTupleCopyableAny::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalCopyBaseElementOfImplCorpusTypeTupleCopyableAny,
-        );
     }
 }
 
 impl
     __optional_move_base<
-        TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-        __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
+        TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+        __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
     >
 {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalCopyBaseFalse::<
-            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-        >::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalCopyBaseFalse<
-                TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-            >,
-        );
-    }
-}
-
-impl __optional_move_base<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>> {
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        OptionalCopyBaseFalse::<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>::destroy_i32(
-            this as *mut OptionalCopyBaseFalse<
-                TupleI32I32U8Allocator,
-                __optional_destruct_base<TupleI32I32U8Allocator>,
-            >,
-        );
-    }
-}
-
-impl __optional_move_base<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>> {
-    #[inline]
-    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: *const TupleI32I32U8) -> Self {
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
         Self {
-            base: OptionalCopyBaseFalse::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::with_in_place_t_i32(
-                p1, p2,
-            ),
+            base: OptionalCopyBaseFalse::<
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+                __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+            >::with_in_place_t_element_of_impl_corpus_type(p1, p2),
             _of: PhantomData,
         }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_i32_ref(p1: in_place_t, p2: *mut TupleI32I32U8) -> Self {
-        Self {
-            base:
-                OptionalCopyBaseFalse::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::with_in_place_t_i32_ref(
-                    p1, p2,
-                ),
-            _of: PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        OptionalCopyBaseFalse::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::destroy_i32(
-            this as *mut OptionalCopyBaseFalse<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>,
-        );
-    }
-}
-
-impl __optional_move_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>> {
-    #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        OptionalCopyBaseFalse::<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>::destroy_u8(
-            this as *mut OptionalCopyBaseFalse<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-        );
-    }
-}
-
-impl OptionalMoveBaseTupleVariant {
-    #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        OptionalCopyBaseTupleVariant::destroy_tuple_variant(this as *mut OptionalCopyBaseTupleVariant);
     }
 }
 
 impl
-    __optional_move_base<TupleCopyableAnyTupleCopyableAny, __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>>
+    __optional_move_base<TupleStringBasicStringCopyableAny, __optional_destruct_base<TupleStringBasicStringCopyableAny>>
 {
     #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        OptionalCopyBaseFalse::<
-            TupleCopyableAnyTupleCopyableAny,
-            __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-        >::destroy_copyable_any_tuple(
-            this as *mut OptionalCopyBaseFalse<
-                TupleCopyableAnyTupleCopyableAny,
-                __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-            >,
-        );
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self {
+            base: OptionalCopyBaseFalse::<
+                TupleStringBasicStringCopyableAny,
+                __optional_destruct_base<TupleStringBasicStringCopyableAny>,
+            >::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl
-    __optional_move_base<
-        TupleElementOfImplCorpusTypeVariantList,
-        __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-    >
-{
+impl __optional_move_base<TupleStringBasicStringString, __optional_destruct_base<TupleStringBasicStringString>> {
     #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        OptionalCopyBaseFalse::<
-            TupleElementOfImplCorpusTypeVariantList,
-            __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-        >::destroy_tuple_list(
-            this as *mut OptionalCopyBaseFalse<
-                TupleElementOfImplCorpusTypeVariantList,
-                __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-            >,
-        );
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringString>) -> Self {
+        Self {
+            base: OptionalCopyBaseFalse::<
+                TupleStringBasicStringString,
+                __optional_destruct_base<TupleStringBasicStringString>,
+            >::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl __optional_move_base<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self { base: OptionalCopyBaseFalse::<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>>::with_in_place_t_string(p1, p2), _of: PhantomData }
+    }
+}
+
+impl OptionalMoveBaseCopyableAnyTupleTuple {
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple_tuple(
+        p1: in_place_t,
+        p2: Ptr<TupleTuple<TupleCopyableAny>>,
+    ) -> Self {
+        Self {
+            base: OptionalCopyBaseCopyableAnyTupleTuple::with_in_place_t_copyable_any_tuple_tuple(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl __optional_move_base<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>> {
+    #[inline]
+    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: Ptr<TupleI32VectorI32>) -> Self {
+        Self { base: OptionalCopyBaseFalse::<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>>::with_in_place_t_i32(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalMoveBaseStringVector {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        OptionalCopyBaseStringVector::destroy_string_vector(this as *mut OptionalCopyBaseStringVector);
-    }
+    pub unsafe fn destroy_string(&self) { OptionalCopyBaseStringVector::destroy_string(self); }
 }
 
 impl __optional_copy_assign_base<Span<IRObject>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
+    pub unsafe fn with_in_place_t_and_in_place_t_ir_object(
         p1: in_place_t,
-        p2: *const vector<IRObject, allocator<IRObject>>,
+        p2: Ptr<vector<IRObject, allocator<IRObject>>>,
     ) -> Self {
-        Self { base: OptionalMoveBaseIRObject::with_in_place_t_and__in_place_t(p1, p2) }
+        Self { base: OptionalMoveBaseIRObject::with_in_place_t_and_in_place_t_ir_object(p1, p2) }
     }
 }
 
@@ -897,168 +1156,144 @@ impl __optional_copy_assign_base<bool> {
     }
 }
 
-impl OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny {
+impl OptionalCopyAssignBaseCopyableAny {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalMoveBaseCopyableAnyTupleCopyableAny::destroy_copyable_any(
-            this as *mut OptionalMoveBaseCopyableAnyTupleCopyableAny,
-        );
-    }
-}
-
-impl OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2 {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalMoveBaseCopyableAnyTuple::destroy_copyable_any(this as *mut OptionalMoveBaseCopyableAnyTuple);
-    }
-}
-
-impl OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny {
-    #[inline]
-    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
-        p1: in_place_t,
-        p2: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-    ) -> Self {
-        Self { base: OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyCopyableAny,
-        );
-    }
-}
-
-impl OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3 {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType::destroy_element_of_impl_corpus_type(this as *mut OptionalMoveBaseElementOfImplCorpusTypeTupleCopyableAnyElementOfImplCorpusType);
-    }
-}
-
-impl OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        __optional_move_base::<
-            TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-            __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-        >::destroy_element_of_impl_corpus_type(
-            this as *mut __optional_move_base<
-                TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
-                __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny>,
-            >,
-        );
-    }
-}
-
-impl OptionalCopyAssignBaseI32TupleBool {
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        __optional_move_base::<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>::destroy_i32(
-            this as *mut __optional_move_base<TupleI32I32U8Allocator, __optional_destruct_base<TupleI32I32U8Allocator>>,
-        );
-    }
-}
-
-impl OptionalCopyAssignBaseI32TupleU8 {
-    #[inline]
-    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: *const TupleI32I32U8) -> Self {
-        Self {
-            base: __optional_move_base::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::with_in_place_t_i32(
-                p1, p2,
-            ),
-            _of: PhantomData,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_i32_ref(p1: in_place_t, p2: *mut TupleI32I32U8) -> Self {
+    pub unsafe fn with_in_place_t_copyable_any(p1: in_place_t, p2: Ptr<CopyableAny>) -> Self {
         Self {
             base:
-                __optional_move_base::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::with_in_place_t_i32_ref(
+                __optional_move_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::with_in_place_t_copyable_any(
                     p1, p2,
                 ),
             _of: PhantomData,
         }
     }
+}
 
+impl OptionalCopyAssignBaseCopyableAnyTupleCopyableAny {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        __optional_move_base::<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>::destroy_i32(
-            this as *mut __optional_move_base<TupleI32I32U8, __optional_destruct_base<TupleI32I32U8>>,
-        );
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self {
+            base: __optional_move_base::<
+                TupleCopyableAnyCopyableAny,
+                __optional_destruct_base<TupleCopyableAnyCopyableAny>,
+            >::with_in_place_t_copyable_any_tuple(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalCopyAssignBaseU8TupleList {
+impl OptionalCopyAssignBaseCopyableAnyTuple {
     #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        __optional_move_base::<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>::destroy_u8(
-            this as *mut __optional_move_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-        );
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAny>) -> Self {
+        Self { base: __optional_move_base::<TupleCopyableAny, __optional_destruct_base<TupleCopyableAny>>::with_in_place_t_copyable_any_tuple(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalCopyAssignBaseTupleVariantVariant {
+impl OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 {
     #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        OptionalMoveBaseTupleVariant::destroy_tuple_variant(this as *mut OptionalMoveBaseTupleVariant);
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self {
+            base: __optional_move_base::<
+                TupleElementOfImplCorpusTypeCopyableAny,
+                __optional_destruct_base<TupleElementOfImplCorpusTypeCopyableAny>,
+            >::with_in_place_t_element_of_impl_corpus_type(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalCopyAssignBaseCopyableAnyTupleTuple {
+impl OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType {
     #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        __optional_move_base::<
-            TupleCopyableAnyTupleCopyableAny,
-            __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-        >::destroy_copyable_any_tuple(
-            this as *mut __optional_move_base<
-                TupleCopyableAnyTupleCopyableAny,
-                __optional_destruct_base<TupleCopyableAnyTupleCopyableAny>,
-            >,
-        );
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self {
+            base: __optional_move_base::<
+                TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
+                __optional_destruct_base<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+            >::with_in_place_t_element_of_impl_corpus_type(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalCopyAssignBaseTupleVariantList_2 {
+impl OptionalCopyAssignBaseStringTupleCopyableAny {
     #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        __optional_move_base::<
-            TupleElementOfImplCorpusTypeVariantList,
-            __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-        >::destroy_tuple_list(
-            this as *mut __optional_move_base<
-                TupleElementOfImplCorpusTypeVariantList,
-                __optional_destruct_base<TupleElementOfImplCorpusTypeVariantList>,
-            >,
-        );
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self {
+            base: __optional_move_base::<
+                TupleStringBasicStringCopyableAny,
+                __optional_destruct_base<TupleStringBasicStringCopyableAny>,
+            >::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseStringTupleString {
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringString>) -> Self {
+        Self {
+            base: __optional_move_base::<
+                TupleStringBasicStringString,
+                __optional_destruct_base<TupleStringBasicStringString>,
+            >::with_in_place_t_string(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseStringTupleI8 {
+    #[inline]
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self { base: __optional_move_base::<TupleStringBasicStringI8, __optional_destruct_base<TupleStringBasicStringI8>>::with_in_place_t_string(p1, p2), _of: PhantomData }
+    }
+}
+
+impl OptionalCopyAssignBaseFalse<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple> {
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple_tuple(
+        p1: in_place_t,
+        p2: Ptr<TupleTuple<TupleCopyableAny>>,
+    ) -> Self {
+        Self {
+            base: OptionalMoveBaseCopyableAnyTupleTuple::with_in_place_t_copyable_any_tuple_tuple(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyAssignBaseI32VectorTuple {
+    #[inline]
+    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: Ptr<TupleI32VectorI32>) -> Self {
+        Self { base: __optional_move_base::<TupleI32VectorI32, __optional_destruct_base<TupleI32VectorI32>>::with_in_place_t_i32(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalCopyAssignBaseStringVector {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        OptionalMoveBaseStringVector::destroy_string_vector(this as *mut OptionalMoveBaseStringVector);
-    }
+    pub unsafe fn destroy_string(&self) { OptionalMoveBaseStringVector::destroy_string(self); }
 }
 
 impl OptionalCopyAssignBaseStringBasicString {
     #[inline]
-    pub unsafe fn assign_string_2(this: *mut Self, __opt: *const Self) -> *mut Self {
-        __optional_storage_base::<string, __optional_destruct_base<string>>::__assign_from_string_optional_copy_assign_base_2(&raw mut (*this).base.base.base, __opt);
-        this
+    pub unsafe fn assign_string_2(&self, __opt: Ptr<Self>) -> Ptr<Self> {
+        __optional_storage_base::<string, __optional_destruct_base<string>>::__assign_from_string_optional_copy_assign_base(self, __opt);
+        self.p()
     }
 }
 
 impl __optional_move_assign_base<Span<IRObject>> {
     #[inline]
-    pub unsafe fn with_in_place_t_and__in_place_t(
+    pub unsafe fn with_in_place_t_and_in_place_t_ir_object(
         p1: in_place_t,
-        p2: *const vector<IRObject, allocator<IRObject>>,
+        p2: Ptr<vector<IRObject, allocator<IRObject>>>,
     ) -> Self {
-        Self { base: __optional_copy_assign_base::<Span<IRObject>>::with_in_place_t_and__in_place_t(p1, p2) }
+        Self { base: __optional_copy_assign_base::<Span<IRObject>>::with_in_place_t_and_in_place_t_ir_object(p1, p2) }
     }
 }
 
@@ -1069,1030 +1304,1004 @@ impl __optional_move_assign_base<bool> {
     }
 }
 
-impl OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny {
+impl OptionalMoveAssignBaseCopyableAny {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny::destroy_copyable_any(
-            this as *mut OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny,
-        );
+    pub unsafe fn with_in_place_t_copyable_any(p1: in_place_t, p2: Ptr<CopyableAny>) -> Self {
+        Self { base: OptionalCopyAssignBaseCopyableAny::with_in_place_t_copyable_any(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2 {
+impl OptionalMoveAssignBaseCopyableAnyTupleCopyableAny {
     #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2::destroy_copyable_any(
-            this as *mut OptionalCopyAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2,
-        );
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self {
+            base: OptionalCopyAssignBaseCopyableAnyTupleCopyableAny::with_in_place_t_copyable_any_tuple(p1, p2),
+            _of: PhantomData,
+        }
     }
 }
 
-impl OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny {
+impl OptionalMoveAssignBaseCopyableAnyTuple {
+    #[inline]
+    pub unsafe fn with_in_place_t_copyable_any_tuple(p1: in_place_t, p2: Ptr<TupleCopyableAny>) -> Self {
+        Self {
+            base: OptionalCopyAssignBaseCopyableAnyTuple::with_in_place_t_copyable_any_tuple(p1, p2),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2 {
     #[inline]
     pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
         p1: in_place_t,
-        p2: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
+        p2: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
     ) -> Self {
-        Self { base: OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny,
-        );
+        Self { base: OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3 {
+impl OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalCopyAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3,
-        );
+    pub unsafe fn with_in_place_t_element_of_impl_corpus_type(
+        p1: in_place_t,
+        p2: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType::with_in_place_t_element_of_impl_corpus_type(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool {
+impl OptionalMoveAssignBaseStringTupleCopyableAny {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalCopyAssignBaseElementOfImplCorpusTypeTupleBool,
-        );
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self { base: OptionalCopyAssignBaseStringTupleCopyableAny::with_in_place_t_string(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseI32TupleBool {
+impl OptionalMoveAssignBaseStringTupleString {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        OptionalCopyAssignBaseI32TupleBool::destroy_i32(this as *mut OptionalCopyAssignBaseI32TupleBool);
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringString>) -> Self {
+        Self { base: OptionalCopyAssignBaseStringTupleString::with_in_place_t_string(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseI32TupleU8 {
+impl OptionalMoveAssignBaseStringTupleI8 {
     #[inline]
-    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: *const TupleI32I32U8) -> Self {
-        Self { base: OptionalCopyAssignBaseI32TupleU8::with_in_place_t_i32(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn with_in_place_t_i32_ref(p1: in_place_t, p2: *mut TupleI32I32U8) -> Self {
-        Self { base: OptionalCopyAssignBaseI32TupleU8::with_in_place_t_i32_ref(p1, p2), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        OptionalCopyAssignBaseI32TupleU8::destroy_i32(this as *mut OptionalCopyAssignBaseI32TupleU8);
+    pub unsafe fn with_in_place_t_string(p1: in_place_t, p2: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self { base: OptionalCopyAssignBaseStringTupleI8::with_in_place_t_string(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseU8TupleList {
+impl OptionalMoveAssignBaseFalse<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple> {
     #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        OptionalCopyAssignBaseU8TupleList::destroy_u8(this as *mut OptionalCopyAssignBaseU8TupleList);
+    pub unsafe fn with_in_place_t_copyable_any_tuple_tuple(
+        p1: in_place_t,
+        p2: Ptr<TupleTuple<TupleCopyableAny>>,
+    ) -> Self {
+        Self { base: OptionalCopyAssignBaseFalse::<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>::with_in_place_t_copyable_any_tuple_tuple(p1, p2), _of: PhantomData }
     }
 }
 
-impl OptionalMoveAssignBaseTupleVariantVariant {
+impl OptionalMoveAssignBaseI32VectorTuple {
     #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        OptionalCopyAssignBaseTupleVariantVariant::destroy_tuple_variant(
-            this as *mut OptionalCopyAssignBaseTupleVariantVariant,
-        );
-    }
-}
-
-impl OptionalMoveAssignBaseCopyableAnyTupleTuple {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        OptionalCopyAssignBaseCopyableAnyTupleTuple::destroy_copyable_any_tuple(
-            this as *mut OptionalCopyAssignBaseCopyableAnyTupleTuple,
-        );
-    }
-}
-
-impl OptionalMoveAssignBaseTupleVariantList_2 {
-    #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        OptionalCopyAssignBaseTupleVariantList_2::destroy_tuple_list(
-            this as *mut OptionalCopyAssignBaseTupleVariantList_2,
-        );
+    pub unsafe fn with_in_place_t_i32(p1: in_place_t, p2: Ptr<TupleI32VectorI32>) -> Self {
+        Self { base: OptionalCopyAssignBaseI32VectorTuple::with_in_place_t_i32(p1, p2), _of: PhantomData }
     }
 }
 
 impl OptionalMoveAssignBaseStringVector {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        OptionalCopyAssignBaseStringVector::destroy_string_vector(this as *mut OptionalCopyAssignBaseStringVector);
+    pub unsafe fn destroy_string(&self) { OptionalCopyAssignBaseStringVector::destroy_string(self); }
+}
+
+impl OptionalMoveAssignBaseStringBasicString {
+    #[inline]
+    pub unsafe fn assign_string(&self, other: Ptr<Self>) -> Ptr<Self> {
+        OptionalCopyAssignBaseStringBasicString::assign_string_2(self, other.cast());
+        self.p()
     }
 }
 
-impl OptionalMoveAssignBaseASTNode {
+impl OptionalElementOfImplCorpusTypeList {
     #[inline]
-    pub unsafe fn assign_move_ast_node(this: *mut Self, __opt: *mut Self) -> *mut Self {
-        __optional_storage_base::<ASTNode, __optional_destruct_base<ASTNode>>::__assign_from(
-            &raw mut (*this).base.base.base.base,
-            __opt,
-        );
-        this
-    }
-}
-
-impl OptionalCopyableAnyTupleCopyableAnyCopyableAny {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny::destroy_copyable_any(
-            this as *mut OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn emplace_copyable_any(
-        this: *mut Self,
-        __args: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-    ) -> *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny> {
-        OptionalDestructBaseCopyableAnyTuple::reset_copyable_any(this as *mut OptionalDestructBaseCopyableAnyTuple);
-        OptionalStorageBaseCopyableAnyTupleCopyableAny::__construct_with_arg(
-            this as *mut OptionalStorageBaseCopyableAnyTupleCopyableAny,
-            __args,
-        );
-        OptionalStorageBaseCopyableAnyTupleCopyableAny::__get_mut(
-            this as *mut OptionalStorageBaseCopyableAnyTupleCopyableAny,
-        )
-    }
-}
-
-impl OptionalCopyableAnyTupleCopyableAnyCopyableAny_2 {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2::destroy_copyable_any(
-            this as *mut OptionalMoveAssignBaseCopyableAnyTupleCopyableAnyCopyableAny_2,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn emplace_copyable_any(
-        this: *mut Self,
-        __args: *mut tuple<CopyableAny, CopyableAny, CopyableAny>,
-    ) -> *mut tuple<CopyableAny, CopyableAny, CopyableAny> {
-        __optional_destruct_base::<tuple<CopyableAny, CopyableAny, CopyableAny>>::reset_copyable_any(
-            &raw mut (*this).base.base.base.base.base.base,
-        );
-        OptionalStorageBaseCopyableAnyTuple::__construct_with_arg(&raw mut (*this).base.base.base.base.base, __args);
-        OptionalStorageBaseCopyableAnyTuple::__get_mut(&raw mut (*this).base.base.base.base.base)
-    }
-}
-
-impl OptionalElementOfImplCorpusTypeTupleCopyableAny {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn from_value_element_of_impl_corpus_type(
-        __v: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>,
-    ) -> Self {
-        Self { base: OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny::with_in_place_t_element_of_impl_corpus_type(IN_PLACE, __v), _of: PhantomData }
-    }
-}
-
-impl OptionalElementOfImplCorpusTypeTupleCopyableAny_3 {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_3,
-        );
-    }
-}
-
-impl OptionalElementOfImplCorpusTypeTupleBool {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool::destroy_element_of_impl_corpus_type(
-            this as *mut OptionalMoveAssignBaseElementOfImplCorpusTypeTupleBool,
-        );
-    }
-}
-
-impl OptionalI32TupleBool {
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        OptionalMoveAssignBaseI32TupleBool::destroy_i32(this as *mut OptionalMoveAssignBaseI32TupleBool);
-    }
-}
-
-impl OptionalI32TupleU8 {
-    #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) {
-        OptionalMoveAssignBaseI32TupleU8::destroy_i32(this as *mut OptionalMoveAssignBaseI32TupleU8);
-    }
-
-    #[inline]
-    pub unsafe fn from_value_i32(__v: *const TupleI32I32U8) -> Self {
-        Self { base: OptionalMoveAssignBaseI32TupleU8::with_in_place_t_i32(IN_PLACE, __v), _of: PhantomData }
-    }
-
-    #[inline]
-    pub unsafe fn from_value_i32_ref(__v: *mut TupleI32I32U8) -> Self {
-        Self { base: OptionalMoveAssignBaseI32TupleU8::with_in_place_t_i32_ref(IN_PLACE, __v), _of: PhantomData }
-    }
-}
-
-impl OptionalU8TupleList {
-    #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        OptionalMoveAssignBaseU8TupleList::destroy_u8(this as *mut OptionalMoveAssignBaseU8TupleList);
-    }
-
-    #[inline]
-    pub unsafe fn emplace_u8(this: *mut Self, __args: *mut TupleU8ListTupleU8) -> *mut TupleU8ListTupleU8 {
-        __optional_destruct_base::<TupleU8ListTupleU8>::reset_u8(
-            this as *mut __optional_destruct_base<TupleU8ListTupleU8>,
-        );
-        __optional_storage_base::<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>::__construct(
-            this as *mut __optional_storage_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-            __args,
-        );
-        __optional_storage_base::<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>::__get_mut(
-            this as *mut __optional_storage_base<TupleU8ListTupleU8, __optional_destruct_base<TupleU8ListTupleU8>>,
-        )
-    }
-}
-
-impl OptionalTupleVariantVariant {
-    #[inline]
-    pub unsafe fn destroy_tuple_variant(this: *mut Self) {
-        OptionalMoveAssignBaseTupleVariantVariant::destroy_tuple_variant(
-            this as *mut OptionalMoveAssignBaseTupleVariantVariant,
-        );
-    }
-}
-
-impl OptionalCopyableAnyTupleTuple {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        OptionalMoveAssignBaseCopyableAnyTupleTuple::destroy_copyable_any_tuple(
-            this as *mut OptionalMoveAssignBaseCopyableAnyTupleTuple,
-        );
-    }
-}
-
-impl OptionalTupleVariantList_2 {
-    #[inline]
-    pub unsafe fn destroy_tuple_list(this: *mut Self) {
-        OptionalMoveAssignBaseTupleVariantList_2::destroy_tuple_list(
-            this as *mut OptionalMoveAssignBaseTupleVariantList_2,
-        );
+    pub unsafe fn destroy_element_of_impl_corpus_type(&self) {
+        self.p().cast::<OptionalMoveAssignBaseElementOfImplCorpusTypeList>().destroy::<allocator<__list_node<usize>>>();
     }
 }
 
 impl OptionalStringVector {
     #[inline]
-    pub unsafe fn destroy_string_vector(this: *mut Self) {
-        OptionalMoveAssignBaseStringVector::destroy_string_vector(this as *mut OptionalMoveAssignBaseStringVector);
-    }
+    pub unsafe fn destroy_string(&self) { self.p().cast::<OptionalMoveAssignBaseStringVector>().destroy_string(); }
 }
 
-impl optional<HeapEntryType> {
+impl optional_3<Span<IRObject>> {
     #[inline]
-    pub unsafe fn from_nullopt_t_heap_entry_type(p1: nullopt_t) -> Self {
-        Self { base: __optional_move_assign_base::<HeapEntryType>::new_heap_entry_type() }
+    pub unsafe fn from_value_ir_object(__v: Ptr<vector<IRObject, allocator<IRObject>>>) -> Self {
+        Self {
+            base: __optional_move_assign_base::<Span<IRObject>>::with_in_place_t_and_in_place_t_ir_object(
+                IN_PLACE, __v,
+            ),
+        }
     }
 }
 
-impl optional<Span<IRObject>> {
-    #[inline]
-    pub unsafe fn from_value_ir_object(__v: *const vector<IRObject, allocator<IRObject>>) -> Self {
-        Self { base: __optional_move_assign_base::<Span<IRObject>>::with_in_place_t_and__in_place_t(IN_PLACE, __v) }
-    }
-}
-
-impl optional<bool> {
+impl optional_2<bool> {
     #[inline]
     pub unsafe fn from_value_bool_vector(__v: __bit_reference<VectorBool>) -> Self {
         Self { base: __optional_move_assign_base::<bool>::with_in_place_t_and__bool_vector(IN_PLACE, __v) }
     }
 }
 
-impl optional<i32> {
+impl OptionalCopyableAny {
+    #[inline]
+    pub unsafe fn from_value_copyable_any(__v: Ptr<CopyableAny>) -> Self {
+        Self { base: OptionalMoveAssignBaseCopyableAny::with_in_place_t_copyable_any(IN_PLACE, __v), _of: PhantomData }
+    }
+
     /// LWG2756
     #[inline]
-    pub unsafe fn assign_value_i32(this: *mut Self, __v: usize) -> *mut Self {
-        if (*this).base.base.base.base.base.has_value() {
-            *__optional_storage_base::<i32, OptionalDestructBaseTrue<i32>>::__get_mut(
-                &raw mut (*this).base.base.base.base.base,
-            ) = __v as i32;
+    pub unsafe fn assign_value(&self, __v: Ptr<CopyableAny>) -> Ptr<Self> {
+        if __optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&self.base) {
+            __optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::__get_mut(&self.base)
+                .assign_move(__v);
         } else {
-            __optional_storage_base::<i32, OptionalDestructBaseTrue<i32>>::__construct_usize(
-                &raw mut (*this).base.base.base.base.base,
-                __v,
-            );
+            __optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::__construct::<
+                CopyableAny,
+                Ptr<CopyableAny>,
+            >(&self.base, __v);
         }
-        this
+        self.p()
+    }
+}
+
+impl OptionalCopyableAnyTupleCopyableAny {
+    #[inline]
+    pub unsafe fn from_value_copyable_any_tuple(__v: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseCopyableAnyTupleCopyableAny::with_in_place_t_copyable_any_tuple(IN_PLACE, __v),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalCopyableAnyTuple {
+    #[inline]
+    pub unsafe fn from_value_copyable_any_tuple(__v: Ptr<TupleCopyableAny>) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseCopyableAnyTuple::with_in_place_t_copyable_any_tuple(IN_PLACE, __v),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalElementOfImplCorpusTypeTupleCopyableAny_2 {
+    #[inline]
+    pub unsafe fn from_value_element_of_impl_corpus_type(__v: Ptr<TupleElementOfImplCorpusTypeCopyableAny>) -> Self {
+        Self { base: OptionalMoveAssignBaseElementOfImplCorpusTypeTupleCopyableAny_2::with_in_place_t_element_of_impl_corpus_type(IN_PLACE, __v), _of: PhantomData }
+    }
+}
+
+impl OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType {
+    #[inline]
+    pub unsafe fn from_value_element_of_impl_corpus_type(
+        __v: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    ) -> Self {
+        Self { base: OptionalMoveAssignBaseElementOfImplCorpusTypeTupleElementOfImplCorpusType::with_in_place_t_element_of_impl_corpus_type(IN_PLACE, __v), _of: PhantomData }
+    }
+}
+
+impl OptionalStringTupleCopyableAny {
+    #[inline]
+    pub unsafe fn from_value_string(__v: Ptr<TupleStringBasicStringCopyableAny>) -> Self {
+        Self {
+            base: OptionalMoveAssignBaseStringTupleCopyableAny::with_in_place_t_string(IN_PLACE, __v),
+            _of: PhantomData,
+        }
+    }
+}
+
+impl OptionalStringTupleString {
+    #[inline]
+    pub unsafe fn from_value_string(__v: Ptr<TupleStringBasicStringString>) -> Self {
+        Self { base: OptionalMoveAssignBaseStringTupleString::with_in_place_t_string(IN_PLACE, __v), _of: PhantomData }
+    }
+}
+
+impl OptionalStringTupleI8 {
+    #[inline]
+    pub unsafe fn from_value_string(__v: Ptr<TupleStringBasicStringI8>) -> Self {
+        Self { base: OptionalMoveAssignBaseStringTupleI8::with_in_place_t_string(IN_PLACE, __v), _of: PhantomData }
+    }
+}
+
+impl optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple> {
+    #[inline]
+    pub unsafe fn from_value_copyable_any_tuple_tuple(__v: Ptr<TupleTuple<TupleCopyableAny>>) -> Self {
+        Self { base: OptionalMoveAssignBaseFalse::<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>::with_in_place_t_copyable_any_tuple_tuple(IN_PLACE, __v), _of: PhantomData }
+    }
+}
+
+impl OptionalI32VectorTuple {
+    #[inline]
+    pub unsafe fn from_value_i32(__v: Ptr<TupleI32VectorI32>) -> Self {
+        Self { base: OptionalMoveAssignBaseI32VectorTuple::with_in_place_t_i32(IN_PLACE, __v), _of: PhantomData }
     }
 }
 
 impl OptionalStringBasicString {
     #[inline]
-    pub unsafe fn assign_value_string(this: *mut Self, __v: *const [i8; 12]) -> *mut Self {
-        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
-            &raw const (*this).base.base.base.base.base,
-        ) {
-            string::assign_str_2(
-                __optional_storage_base::<string, __optional_destruct_base<string>>::__get_mut(
-                    &raw mut (*this).base.base.base.base.base,
-                ),
-                __v as *const i8,
-            );
-        } else {
-            __optional_storage_base::<string, __optional_destruct_base<string>>::__construct_i8_array(
-                &raw mut (*this).base.base.base.base.base,
-                __v,
-            );
-        }
-        this
+    pub unsafe fn assign_optional_string(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.p().cast::<OptionalMoveAssignBaseStringBasicString>().assign_string(other.cast());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn value_or(ret: *mut string, this: *const Self, __v: *const [i8; 14]) {
-        *ret = if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
-            &raw const (*this).base.base.base.base.base,
-        ) {
-            string::new_copy(__optional_storage_base::<string, __optional_destruct_base<string>>::__get(
-                &raw const (*this).base.base.base.base.base,
-            ))
+    pub unsafe fn assign_value(&self, __v: Ptr<[i8; 12]>) -> Ptr<Self> {
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(&self.base) {
+            __optional_storage_base::<string, __optional_destruct_base<string>>::__get_mut(&self.base)
+                .assign_str_2(__v.cast());
         } else {
-            string::with_value(__v as *const i8, rt::zeroed!(allocator<i8>))
+            __optional_storage_base::<string, __optional_destruct_base<string>>::__construct::<
+                Ptr<[i8; 12]>,
+                Ptr<[i8; 12]>,
+            >(&self.base, __v);
+        }
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn assign_value_string_2(&self, __v: Ptr<string>) -> Ptr<Self> {
+        if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(&self.base) {
+            __optional_storage_base::<string, __optional_destruct_base<string>>::__get_mut(&self.base)
+                .assign_str_str_2(__v);
+        } else {
+            __optional_storage_base::<string, __optional_destruct_base<string>>::__construct::<Ptr<string>, Ptr<string>>(
+                &self.base, __v,
+            );
+        }
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn value_or_i8(&self, ret: Ptr<string>, __v: Ptr<[i8; 14]>) {
+        *ret.m() = if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(&self.base) {
+            string::new_copy(__optional_storage_base::<string, __optional_destruct_base<string>>::__get(&self.base))
+        } else {
+            string::with_value(__v.cast(), rt::zeroed!(allocator<i8>))
         };
     }
 }
 
-impl optional<string_view> {
+impl optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry> {
     #[inline]
-    pub unsafe fn assign_value_string_view(this: *mut Self, __v: *const string) -> *mut Self {
-        if __optional_storage_base::has_value_2(&raw const (*this).base.base.base.base.base) {
-            *__optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::__get_mut(
-                &raw mut (*this).base.base.base.base.base,
-            ) = string::to_basic_string_view(__v);
+    pub unsafe fn assign_value_string_dictionary_entry(&self, __v: Ptr<DictionaryEntry<string>>) -> Ptr<Self> {
+        if OptionalStorageBaseStringDictionaryEntry::has_value(&self.base) {
+            OptionalStorageBaseStringDictionaryEntry::__get_mut(&self.base).assign(__v);
         } else {
-            __optional_storage_base::<string_view, OptionalDestructBaseTrue<string_view>>::__construct_string(
-                &raw mut (*this).base.base.base.base.base,
-                __v,
-            );
+            OptionalStorageBaseStringDictionaryEntry::__construct::<
+                Ptr<DictionaryEntry<string>>,
+                Ptr<DictionaryEntry<string>>,
+            >(&self.base, __v);
         }
-        this
+        self.p()
     }
 }
 
-impl OptionalIsolateWrapper {
+impl OptionalU8DictionaryEntry {
     #[inline]
-    pub unsafe fn emplace_counters_mode(this: *mut Self, __args: *mut CountersMode) -> *mut IsolateWrapper {
-        __optional_destruct_base::reset(&raw mut (*this).base.base.base.base.base.base);
-        __optional_storage_base::<IsolateWrapper, __optional_destruct_base<IsolateWrapper>>::__construct_counters_mode(
-            &raw mut (*this).base.base.base.base.base,
-            *__args,
-        );
-        __optional_storage_base::<IsolateWrapper, __optional_destruct_base<IsolateWrapper>>::__get_mut(
-            &raw mut (*this).base.base.base.base.base,
-        )
+    pub unsafe fn assign_value_u8(&self, __v: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>) -> Ptr<Self> {
+        if OptionalStorageBaseU8DictionaryEntry::has_value(&self.base) {
+            OptionalStorageBaseU8DictionaryEntry::__get_mut(&self.base).assign_u8(__v);
+        } else {
+            OptionalStorageBaseU8DictionaryEntry::__construct::<
+                Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
+                Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
+            >(&self.base, __v);
+        }
+        self.p()
     }
 }
 
-impl optional_2<ZoneVector<Trivial>, OptionalMoveBaseTrivial> {
+impl OptionalFuzzTestFuzzerImplInput {
     #[inline]
-    pub unsafe fn emplace_with_il_trivial(
-        this: *mut Self,
-        __il: initializer_list<Trivial>,
-        __args: *mut *mut Zone,
-    ) -> *mut ZoneVector<Trivial> {
-        __optional_destruct_base::reset_2(&raw mut (*this).base.base.base.base.base.base);
-        OptionalStorageBaseTrivial::__construct_with_2_args::<
-            *mut initializer_list<Trivial>,
-            *mut Zone,
-            initializer_list<Trivial>,
-            *mut Zone,
-        >(&raw mut (*this).base.base.base.base.base, __il, *__args);
-        OptionalStorageBaseTrivial::__get_mut(&raw mut (*this).base.base.base.base.base)
+    pub unsafe fn assign_value(&self, __v: Ptr<FuzzTestFuzzerImplInput>) -> Ptr<Self> {
+        if __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::has_value(&self.base) {
+            __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::__get_mut(&self.base).assign(__v);
+        } else {
+            __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::__construct::<Ptr<FuzzTestFuzzerImplInput>, Ptr<FuzzTestFuzzerImplInput>>(&self.base, __v);
+        }
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn assign_value_fuzz_test_fuzzer_impl_input(&self, __v: Ptr<FuzzTestFuzzerImplInput>) -> Ptr<Self> {
+        if __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::has_value(&self.base) {
+            __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::__get_mut(&self.base).assign_move(__v);
+        } else {
+            __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::__construct::<FuzzTestFuzzerImplInput, Ptr<FuzzTestFuzzerImplInput>>(&self.base, __v);
+        }
+        self.p()
     }
 }
+
+impl optional_2<i32> {
+    #[inline]
+    pub unsafe fn assign_value(&self, __v: usize) -> Ptr<Self> {
+        if self.has_value() {
+            *self.__get_mut().m() = __v as i32;
+        } else {
+            self.__construct::<Ptr<usize>, usize>(__v);
+        }
+        self.p()
+    }
+}
+
+impl OptionalSourceFileMap {
+    #[inline]
+    pub unsafe fn assign_value_source_file_map(&self, __v: Ptr<SourceFileMap>) -> Ptr<Self> {
+        if __optional_storage_base::<SourceFileMap, __optional_destruct_base<SourceFileMap>>::has_value(&self.base) {
+            __optional_storage_base::<SourceFileMap, __optional_destruct_base<SourceFileMap>>::__get_mut(&self.base)
+                .assign(__v);
+        } else {
+            __optional_storage_base::<SourceFileMap, __optional_destruct_base<SourceFileMap>>::__construct::<
+                Ptr<SourceFileMap>,
+                Ptr<SourceFileMap>,
+            >(&self.base, __v);
+        }
+        self.p()
+    }
+}
+
+impl optional_3<TimeTicks> {
+    #[inline]
+    pub unsafe fn value_or(&self, __v: Ptr<TimeTicks>) -> TimeTicks {
+        if self.base.has_value() { *self.base.__get() } else { *__v }
+    }
+}
+
+rt::leads!(OptionalStringFlatHashMap => FlatHashMapString, |this| this.arrow());
 
 impl rt::Destroy for OptionalCopyableAny {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyableAny) { OptionalCopyableAny::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyableAny) { OptionalCopyableAny::destroy(&*this) }
 }
 
-impl rt::Destroy for optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry> {
+impl rt::Destroy for optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>) {
-        optional_2::destroy(this)
+    unsafe fn destroy(this: *mut optional<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>) {
+        optional::<DictionaryEntry<string>, OptionalMoveBaseStringDictionaryEntry>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalI32VectorDictionaryEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32VectorDictionaryEntry) { OptionalI32VectorDictionaryEntry::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalI32VectorDictionaryEntry) { OptionalI32VectorDictionaryEntry::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalU8DictionaryEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8DictionaryEntry) { OptionalU8DictionaryEntry::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU8DictionaryEntry) { OptionalU8DictionaryEntry::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalU16DictionaryEntry {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU16DictionaryEntry) { OptionalU16DictionaryEntry::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU16DictionaryEntry) { OptionalU16DictionaryEntry::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalASTNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalASTNode) { OptionalASTNode::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalASTNode) { OptionalASTNode::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalIRObject {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalIRObject) { OptionalIRObject::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalIRObject) { OptionalIRObject::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalCopyableAnyList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyableAnyList) { OptionalCopyableAnyList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyableAnyList) { OptionalCopyableAnyList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeList {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeList) {
-        OptionalElementOfImplCorpusTypeList::destroy_3(this)
+        OptionalElementOfImplCorpusTypeList::destroy_element_of_impl_corpus_type(&*this)
     }
 }
 
 impl rt::Destroy for OptionalI32List {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32List) { OptionalI32List::destroy_3(this) }
+    unsafe fn destroy(this: *mut OptionalI32List) { OptionalI32List::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI8List {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI8List) { OptionalI8List::destroy_3(this) }
+    unsafe fn destroy(this: *mut OptionalI8List) { OptionalI8List::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeListElementOfImplCorpusType {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeListElementOfImplCorpusType) {
-        OptionalElementOfImplCorpusTypeListElementOfImplCorpusType::destroy_3(this)
+        OptionalElementOfImplCorpusTypeListElementOfImplCorpusType::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeListU8 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeListU8) {
-        OptionalElementOfImplCorpusTypeListU8::destroy_3(this)
+        OptionalElementOfImplCorpusTypeListU8::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalU8ListTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8ListTuple) { OptionalU8ListTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU8ListTuple) { OptionalU8ListTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalStringList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringList) { OptionalStringList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalStringList) { OptionalStringList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI8TupleList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI8TupleList) { OptionalI8TupleList::destroy_3(this) }
+    unsafe fn destroy(this: *mut OptionalI8TupleList) { OptionalI8TupleList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeVariant {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeVariant) {
-        OptionalElementOfImplCorpusTypeVariant::destroy_3(this)
+        OptionalElementOfImplCorpusTypeVariant::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalVariantTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalVariantTuple) { OptionalVariantTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalVariantTuple) { OptionalVariantTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeVariantList {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeVariantList) {
-        OptionalElementOfImplCorpusTypeVariantList::destroy_3(this)
+        OptionalElementOfImplCorpusTypeVariantList::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalU8List {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8List) { OptionalU8List::destroy_3(this) }
+    unsafe fn destroy(this: *mut OptionalU8List) { OptionalU8List::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalTupleVariantList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalTupleVariantList) { OptionalTupleVariantList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalTupleVariantList) { OptionalTupleVariantList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalCopyableAnyTupleCopyableAnyCopyableAny {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny) {
-        OptionalCopyableAnyTupleCopyableAnyCopyableAny::destroy_copyable_any(this)
+        OptionalCopyableAnyTupleCopyableAnyCopyableAny::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalCopyableAnyTupleCopyableAnyCopyableAny_2 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalCopyableAnyTupleCopyableAnyCopyableAny_2) {
-        OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::destroy_copyable_any(this)
+        OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalCopyableAnyTupleCopyableAny {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalCopyableAnyTupleCopyableAny) {
-        OptionalCopyableAnyTupleCopyableAny::destroy(this)
+        OptionalCopyableAnyTupleCopyableAny::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalCopyableAnyTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyableAnyTuple) { OptionalCopyableAnyTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyableAnyTuple) { OptionalCopyableAnyTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeTupleCopyableAny {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny) {
-        OptionalElementOfImplCorpusTypeTupleCopyableAny::destroy_element_of_impl_corpus_type(this)
+        OptionalElementOfImplCorpusTypeTupleCopyableAny::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeTupleCopyableAny_2 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_2) {
-        OptionalElementOfImplCorpusTypeTupleCopyableAny_2::destroy(this)
+        OptionalElementOfImplCorpusTypeTupleCopyableAny_2::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeTupleCopyableAny_3 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeTupleCopyableAny_3) {
-        OptionalElementOfImplCorpusTypeTupleCopyableAny_3::destroy_element_of_impl_corpus_type(this)
+        OptionalElementOfImplCorpusTypeTupleCopyableAny_3::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType) {
-        OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::destroy(this)
+        OptionalElementOfImplCorpusTypeTupleElementOfImplCorpusType::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple) {
-        OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::destroy(this)
+        OptionalElementOfImplCorpusTypeTupleCopyableAnyTuple::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeTupleBool {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeTupleBool) {
-        OptionalElementOfImplCorpusTypeTupleBool::destroy_element_of_impl_corpus_type(this)
+        OptionalElementOfImplCorpusTypeTupleBool::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalASTNodeTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalASTNodeTuple) { OptionalASTNodeTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalASTNodeTuple) { OptionalASTNodeTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI32TupleBool {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32TupleBool) { OptionalI32TupleBool::destroy_i32(this) }
+    unsafe fn destroy(this: *mut OptionalI32TupleBool) { OptionalI32TupleBool::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI32TupleU8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32TupleU8) { OptionalI32TupleU8::destroy_i32(this) }
+    unsafe fn destroy(this: *mut OptionalI32TupleU8) { OptionalI32TupleU8::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalCopyableAnyListTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyableAnyListTuple) { OptionalCopyableAnyListTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyableAnyListTuple) { OptionalCopyableAnyListTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI32ListTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32ListTuple) { OptionalI32ListTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalI32ListTuple) { OptionalI32ListTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalU8TupleList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8TupleList) { OptionalU8TupleList::destroy_u8(this) }
+    unsafe fn destroy(this: *mut OptionalU8TupleList) { OptionalU8TupleList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalStringTupleList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringTupleList) { OptionalStringTupleList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalStringTupleList) { OptionalStringTupleList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeVariant_2 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeVariant_2) {
-        OptionalElementOfImplCorpusTypeVariant_2::destroy(this)
+        OptionalElementOfImplCorpusTypeVariant_2::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalTupleList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalTupleList) { OptionalTupleList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalTupleList) { OptionalTupleList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalTupleVariantVariant {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalTupleVariantVariant) {
-        OptionalTupleVariantVariant::destroy_tuple_variant(this)
-    }
+    unsafe fn destroy(this: *mut OptionalTupleVariantVariant) { OptionalTupleVariantVariant::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalU8TupleList_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8TupleList_2) { OptionalU8TupleList_2::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU8TupleList_2) { OptionalU8TupleList_2::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalVariantList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalVariantList) { OptionalVariantList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalVariantList) { OptionalVariantList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalStringTupleCopyableAny {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringTupleCopyableAny) { OptionalStringTupleCopyableAny::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalStringTupleCopyableAny) { OptionalStringTupleCopyableAny::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalStringTupleString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringTupleString) { OptionalStringTupleString::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalStringTupleString) { OptionalStringTupleString::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalStringTupleI8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringTupleI8) { OptionalStringTupleI8::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalStringTupleI8) { OptionalStringTupleI8::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalCopyableAnyTupleTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyableAnyTupleTuple) {
-        OptionalCopyableAnyTupleTuple::destroy_copyable_any_tuple(this)
-    }
+    unsafe fn destroy(this: *mut OptionalCopyableAnyTupleTuple) { OptionalCopyableAnyTupleTuple::destroy(&*this) }
 }
 
-impl rt::Destroy for optional_2<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple> {
+impl rt::Destroy for optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>) {
-        optional_2::destroy(this)
+    unsafe fn destroy(this: *mut optional<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>) {
+        optional::<TupleTuple<TupleCopyableAny>, OptionalMoveBaseCopyableAnyTupleTuple>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalU8TupleTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8TupleTuple) { OptionalU8TupleTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU8TupleTuple) { OptionalU8TupleTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalTupleVariantList_2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalTupleVariantList_2) { OptionalTupleVariantList_2::destroy_tuple_list(this) }
+    unsafe fn destroy(this: *mut OptionalTupleVariantList_2) { OptionalTupleVariantList_2::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI32VectorTuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32VectorTuple) { OptionalI32VectorTuple::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalI32VectorTuple) { OptionalI32VectorTuple::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalCopyableAnyVariant {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCopyableAnyVariant) { OptionalCopyableAnyVariant::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCopyableAnyVariant) { OptionalCopyableAnyVariant::destroy(&*this) }
 }
 
-impl rt::Destroy for optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant> {
+impl rt::Destroy for optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant> {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>,
+        this: *mut optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>,
     ) {
-        optional_2::destroy(this)
+        optional::<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>::destroy(
+            &*this,
+        )
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeVariantI8U8 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeVariantI8U8) {
-        OptionalElementOfImplCorpusTypeVariantI8U8::destroy(this)
+        OptionalElementOfImplCorpusTypeVariantI8U8::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeVariantI8U16 {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeVariantI8U16) {
-        OptionalElementOfImplCorpusTypeVariantI8U16::destroy(this)
+        OptionalElementOfImplCorpusTypeVariantI8U16::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalElementOfImplCorpusTypeVariantVariant {
     #[inline(always)]
     unsafe fn destroy(this: *mut OptionalElementOfImplCorpusTypeVariantVariant) {
-        OptionalElementOfImplCorpusTypeVariantVariant::destroy(this)
+        OptionalElementOfImplCorpusTypeVariantVariant::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalList {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalList) { OptionalList::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalList) { OptionalList::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalRegexpDFAEdge {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalRegexpDFAEdge) { OptionalRegexpDFAEdge::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalRegexpDFAEdge) { OptionalRegexpDFAEdge::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalI32Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalI32Vector) { OptionalI32Vector::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalI32Vector) { OptionalI32Vector::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalStringVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalStringVector) { OptionalStringVector::destroy_string_vector(this) }
+    unsafe fn destroy(this: *mut OptionalStringVector) { OptionalStringVector::destroy_string(&*this) }
 }
 
 impl rt::Destroy for OptionalU8Vector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU8Vector) { OptionalU8Vector::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU8Vector) { OptionalU8Vector::destroy(&*this) }
 }
 
 impl rt::Destroy for OptionalU16 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalU16) { OptionalU16::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalU16) { OptionalU16::destroy(&*this) }
 }
 
-impl rt::Destroy for optional_2<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr> {
+impl rt::Destroy for optional<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>) {
-        optional_2::destroy(this)
+    unsafe fn destroy(this: *mut optional<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>) {
+        optional::<CppGCManagedPtr<NativeModule>, OptionalMoveBaseCppGCManagedPtr>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for optional_2<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable> {
+impl rt::Destroy for optional<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>) {
-        optional_2::destroy(this)
+    unsafe fn destroy(this: *mut optional<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>) {
+        optional::<ZoneVector<CopyAssignable>, OptionalMoveBaseCopyAssignable>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for optional_2<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable> {
+impl rt::Destroy for optional<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>) {
-        optional_2::destroy(this)
+    unsafe fn destroy(this: *mut optional<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>) {
+        optional::<ZoneVector<MoveAssignable>, OptionalMoveBaseMoveAssignable>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for optional_2<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable> {
+impl rt::Destroy for optional<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>) {
-        optional_2::destroy(this)
+    unsafe fn destroy(this: *mut optional<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>) {
+        optional::<ZoneVector<NotAssignable>, OptionalMoveBaseNotAssignable>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for optional_2<ZoneVector<Trivial>, OptionalMoveBaseTrivial> {
+impl rt::Destroy for optional<ZoneVector<Trivial>, OptionalMoveBaseTrivial> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut optional_2<ZoneVector<Trivial>, OptionalMoveBaseTrivial>) {
-        optional_2::destroy_2(this)
+    unsafe fn destroy(this: *mut optional<ZoneVector<Trivial>, OptionalMoveBaseTrivial>) {
+        optional::<ZoneVector<Trivial>, OptionalMoveBaseTrivial>::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerBranchEliminationReducerMachineOptimizationReducer>,
         OptionalMoveBaseAssemblerBranchEliminationReducerMachineOptimizationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerBranchEliminationReducerMachineOptimizationReducer>,
             OptionalMoveBaseAssemblerBranchEliminationReducerMachineOptimizationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerBranchEliminationReducerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerBranchEliminationReducerMachineOptimizationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<CatchScopeImpl<AssemblerBranchEliminationReducer>, OptionalMoveBaseAssemblerBranchEliminationReducer>
+    for optional<CatchScopeImpl<AssemblerBranchEliminationReducer>, OptionalMoveBaseAssemblerBranchEliminationReducer>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerBranchEliminationReducer>,
             OptionalMoveBaseAssemblerBranchEliminationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<CatchScopeImpl<AssemblerBranchEliminationReducer>, OptionalMoveBaseAssemblerBranchEliminationReducer>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerDeadCodeEliminationReducer>,
         OptionalMoveBaseAssemblerDeadCodeEliminationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerDeadCodeEliminationReducer>,
             OptionalMoveBaseAssemblerDeadCodeEliminationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerDeadCodeEliminationReducer>,
+            OptionalMoveBaseAssemblerDeadCodeEliminationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerDuplicationOptimizationReducer>,
         OptionalMoveBaseAssemblerDuplicationOptimizationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerDuplicationOptimizationReducer>,
             OptionalMoveBaseAssemblerDuplicationOptimizationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerDuplicationOptimizationReducer>,
+            OptionalMoveBaseAssemblerDuplicationOptimizationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>,
         OptionalMoveBaseAssemblerInstructionSelectionNormalizationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>,
             OptionalMoveBaseAssemblerInstructionSelectionNormalizationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerInstructionSelectionNormalizationReducerGraphVisitor>,
+            OptionalMoveBaseAssemblerInstructionSelectionNormalizationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerLateLoadEliminationReducer>,
         OptionalMoveBaseAssemblerLateLoadEliminationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerLateLoadEliminationReducer>,
             OptionalMoveBaseAssemblerLateLoadEliminationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerLateLoadEliminationReducer>,
+            OptionalMoveBaseAssemblerLateLoadEliminationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerLoadStoreSimplificationReducer>,
         OptionalMoveBaseAssemblerLoadStoreSimplificationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerLoadStoreSimplificationReducer>,
             OptionalMoveBaseAssemblerLoadStoreSimplificationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerLoadStoreSimplificationReducer>,
+            OptionalMoveBaseAssemblerLoadStoreSimplificationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<CatchScopeImpl<AssemblerLoopPeelingReducer>, OptionalMoveBaseAssemblerLoopPeelingReducer>
+    for optional<CatchScopeImpl<AssemblerLoopPeelingReducer>, OptionalMoveBaseAssemblerLoopPeelingReducer>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<CatchScopeImpl<AssemblerLoopPeelingReducer>, OptionalMoveBaseAssemblerLoopPeelingReducer>,
+        this: *mut optional<CatchScopeImpl<AssemblerLoopPeelingReducer>, OptionalMoveBaseAssemblerLoopPeelingReducer>,
     ) {
-        optional_2::destroy(this)
+        optional::<CatchScopeImpl<AssemblerLoopPeelingReducer>, OptionalMoveBaseAssemblerLoopPeelingReducer>::destroy(
+            &*this,
+        )
     }
 }
 
 impl rt::Destroy
-    for optional_2<CatchScopeImpl<AssemblerMachineLoweringReducer>, OptionalMoveBaseAssemblerMachineLoweringReducer>
+    for optional<CatchScopeImpl<AssemblerMachineLoweringReducer>, OptionalMoveBaseAssemblerMachineLoweringReducer>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerMachineLoweringReducer>,
             OptionalMoveBaseAssemblerMachineLoweringReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<CatchScopeImpl<AssemblerMachineLoweringReducer>, OptionalMoveBaseAssemblerMachineLoweringReducer>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerMachineOptimizationReducer>,
         OptionalMoveBaseAssemblerMachineOptimizationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerMachineOptimizationReducer>,
             OptionalMoveBaseAssemblerMachineOptimizationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerMachineOptimizationReducer>,
+            OptionalMoveBaseAssemblerMachineOptimizationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<CatchScopeImpl<AssemblerSelectLoweringReducer>, OptionalMoveBaseAssemblerSelectLoweringReducer>
+    for optional<CatchScopeImpl<AssemblerSelectLoweringReducer>, OptionalMoveBaseAssemblerSelectLoweringReducer>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerSelectLoweringReducer>,
             OptionalMoveBaseAssemblerSelectLoweringReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<CatchScopeImpl<AssemblerSelectLoweringReducer>, OptionalMoveBaseAssemblerSelectLoweringReducer>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerStoreStoreEliminationReducer>,
         OptionalMoveBaseAssemblerStoreStoreEliminationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerStoreStoreEliminationReducer>,
             OptionalMoveBaseAssemblerStoreStoreEliminationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerStoreStoreEliminationReducer>,
+            OptionalMoveBaseAssemblerStoreStoreEliminationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<CatchScopeImpl<AssemblerValueNumberingReducer>, OptionalMoveBaseAssemblerValueNumberingReducer>
+    for optional<CatchScopeImpl<AssemblerValueNumberingReducer>, OptionalMoveBaseAssemblerValueNumberingReducer>
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerValueNumberingReducer>,
             OptionalMoveBaseAssemblerValueNumberingReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<CatchScopeImpl<AssemblerValueNumberingReducer>, OptionalMoveBaseAssemblerValueNumberingReducer>::destroy(&*this)
     }
 }
 
 impl rt::Destroy
-    for optional_2<
+    for optional<
         CatchScopeImpl<AssemblerWasmLoadEliminationReducer>,
         OptionalMoveBaseAssemblerWasmLoadEliminationReducer,
     >
 {
     #[inline(always)]
     unsafe fn destroy(
-        this: *mut optional_2<
+        this: *mut optional<
             CatchScopeImpl<AssemblerWasmLoadEliminationReducer>,
             OptionalMoveBaseAssemblerWasmLoadEliminationReducer,
         >,
     ) {
-        optional_2::destroy(this)
+        optional::<
+            CatchScopeImpl<AssemblerWasmLoadEliminationReducer>,
+            OptionalMoveBaseAssemblerWasmLoadEliminationReducer,
+        >::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OptionalCodeSpaceWriteScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OptionalCodeSpaceWriteScope) { OptionalCodeSpaceWriteScope::destroy(this) }
+    unsafe fn destroy(this: *mut OptionalCodeSpaceWriteScope) { OptionalCodeSpaceWriteScope::destroy(&*this) }
 }

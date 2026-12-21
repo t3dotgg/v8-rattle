@@ -63,6 +63,65 @@ transitioning macro PromiseResolveThenableJobFast(
   }
 }
 
+// Does the same as PromiseResolveThenableJobFast without allocating anything:
+// the {task}, which isn't needed any more once it runs, turns into the reaction
+// of the thenable, or into the job of a reaction if the thenable is fulfilled.
+@export
+transitioning macro MorphPromiseResolveThenableJobTask(
+    implicit context: Context)(nativeContext: NativeContext,
+    task: PromiseResolveThenableJobTask): void labels Slow {
+  const thenable = task.thenable;
+  const thenableMap = thenable.map;
+  const promiseThen =
+      *NativeContextSlot(nativeContext, ContextSlot::PROMISE_THEN_INDEX);
+  if (!TaggedEqual(task.then, promiseThen)) goto Slow;
+  if (!IsJSPromiseMap(thenableMap)) goto Slow;
+  if (NeedsAnyPromiseHooks()) goto Slow;
+  if (!IsPromiseSpeciesLookupChainIntact(nativeContext, thenableMap)) {
+    goto Slow;
+  }
+
+  const promise = UnsafeCast<JSPromise>(thenable);
+  const promiseToResolve = task.promise_to_resolve;
+  static_assert(kPromiseResolveThenableJobTaskSize == kPromiseReactionSize);
+  static_assert(
+      kPromiseResolveThenableJobTaskSize ==
+      kPromiseReactionJobTaskSizeOfAllPromiseReactionJobTasks);
+  @if(V8_ENABLE_CONTINUATION_PRESERVED_EMBEDDER_DATA) {
+    // The data to preserve are the current ones, and those are the ones of the
+    // {task}.
+    dcheck(TaggedEqual(
+        task.continuation_preserved_embedder_data,
+        macros::GetContinuationPreservedEmbedderData()));
+    static_assert(
+        kPromiseReactionContinuationPreservedEmbedderDataOffset ==
+        kPromiseReactionJobTaskContinuationPreservedEmbedderDataOffset);
+  }
+
+  const status = promise.Status();
+  if (status == PromisePromiseState::kPending) {
+    const reactions =
+        UnsafeCast<(Zero | PromiseReaction)>(promise.reactions_or_result);
+    *UnsafeConstCast(&task.map) = PromiseReactionMapConstant();
+    const reaction = UnsafeCast<PromiseReaction>(task);
+    reaction.next = reactions;
+    reaction.reject_handler = Undefined;
+    reaction.fulfill_handler = Undefined;
+    reaction.promise_or_capability = promiseToResolve;
+    promise.reactions_or_result = reaction;
+  } else if (status == PromisePromiseState::kFulfilled) {
+    *UnsafeConstCast(&task.map) = PromiseFulfillReactionJobTaskMapConstant();
+    const job = UnsafeCast<PromiseFulfillReactionJobTask>(task);
+    StoreReactionJobTaskFields(
+        job, promise.reactions_or_result, nativeContext, Undefined,
+        promiseToResolve);
+    EnqueueMicrotaskInline(nativeContext, job);
+  } else {
+    goto Slow;
+  }
+  promise.SetHasHandler();
+}
+
 // https://tc39.es/ecma262/#sec-promiseresolvethenablejob
 transitioning builtin PromiseResolveThenableJob(
     implicit context: Context)(promiseToResolve: JSPromise,

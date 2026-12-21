@@ -6,7 +6,6 @@
 
 use std::ptr;
 use crate::lib::utility::pair;
-use crate::src::base::flags::Eq;
 use crate::src::base::hashing::COLLIDING_HASH;
 use crate::src::compiler::wasm_compiler::compile_wasm_stack_entry_wrapper;
 use crate::src::execution::isolate::Isolate;
@@ -15,11 +14,12 @@ use crate::src::wasm::function_compiler::WasmCompilationResult;
 use crate::src::wasm::value_type::CanonicalSig;
 use crate::src::wasm::wasm_code_manager::WasmCodeKind;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperCache;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackEntryWrapperCacheKey {
-    pub sig: *const CanonicalSig,
+    pub sig: Ptr<CanonicalSig>,
 }
 
 #[repr(C)]
@@ -30,23 +30,21 @@ pub struct StackEntryWrapperCacheKeyHash {
 
 impl StackEntryWrapperCacheKeyHash {
     #[inline]
-    pub unsafe fn call(self, key: *const StackEntryWrapperCacheKey) -> usize {
+    pub unsafe fn call(self, key: Ptr<StackEntryWrapperCacheKey>) -> usize {
         if V8_FLAGS.hashes_collide.to_value() {
             return COLLIDING_HASH as usize;
         }
-        CanonicalSig::index((*key).sig).base.index as usize
+        key.sig.index().index as usize
     }
 }
 
 impl StackEntryWrapperCacheKey {
     #[inline]
-    pub unsafe fn new(sig: *const CanonicalSig) -> Self { Self { sig } }
+    pub unsafe fn new(sig: Ptr<CanonicalSig>) -> Self { Self { sig } }
 
     #[inline]
     pub unsafe fn eq(self, rhs: Self) -> bool { self.sig == rhs.sig }
 }
-
-rt::forward!(StackEntryWrapperCacheKey as Eq<StackEntryWrapperCacheKey>: eq(this: Self, rhs: Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,20 +52,18 @@ pub struct WasmStackEntryWrapperCache {
     pub base: WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
 }
 
+rt::derives!(WasmStackEntryWrapperCache, base: WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>);
+
 impl WasmStackEntryWrapperCache {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::construct(
-            this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
-        );
-        (*this).base.vptr = rt::table!(WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::destroy(
-            this as *mut WasmWrapperCache<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>,
-        );
+    pub unsafe fn destroy(&self) {
+        WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKeyHash>::destroy(self);
     }
 }
 
@@ -86,17 +82,21 @@ pub static WASM_STACK_ENTRY_WRAPPER_CACHE_VTABLE: rt::Const<(rt::VTable<WasmStac
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: WasmStackEntryWrapperCacheVtable { compile_wrapper: WasmStackEntryWrapperCache::compile_wrapper },
+        slots: WasmStackEntryWrapperCacheVtable {
+            compile_wrapper: |p0, p1, p2, p3| unsafe {
+                (*p1).compile_wrapper(Ptr::new(p0), Ptr::new(p2), Ptr::new(p3))
+            },
+        },
     },));
 
 impl WasmStackEntryWrapperCache {
     pub unsafe fn compile_wrapper(
-        ret: *mut pair<WasmCompilationResult, WasmCodeKind>,
-        this: *mut Self,
-        isolate: *mut Isolate,
-        cache_key: *const StackEntryWrapperCacheKey,
+        &self,
+        ret: Ptr<pair<WasmCompilationResult, WasmCodeKind>>,
+        isolate: Ptr<Isolate>,
+        cache_key: Ptr<StackEntryWrapperCacheKey>,
     ) {
-        rt::object!(WasmCompilationResult, result = compile_wasm_stack_entry_wrapper((*cache_key).sig));
-        pair::construct_with_u1_move(ret, result, &mut WasmCodeKind::WasmStackEntryWrapper);
+        rt::object!(WasmCompilationResult, result = compile_wasm_stack_entry_wrapper(cache_key.sig));
+        ret.construct_with_u1(result, Ptr::to(&mut WasmCodeKind::WasmStackEntryWrapper));
     }
 }

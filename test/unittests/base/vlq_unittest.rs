@@ -16,17 +16,15 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vlq::{vlq_decode, vlq_decode_unsigned_str, vlq_encode_unsigned_u8};
 use crate::test_::unittests::copies::src::base::vlq::vlq_encode_u8;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_3,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_3,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     FLAGS_GTEST_RANDOM_SEED, get_test_type_id, make_and_register_test_info,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn expected_bytes_used(value: isize, is_signed: bool) -> i32 {
     let mut bits = value as usize;
@@ -43,160 +41,76 @@ pub unsafe fn expected_bytes_used(value: isize, is_signed: bool) -> i32 {
 
 pub unsafe fn test_vlq_unsigned_equals(value: u32) {
     rt::scoped!(vector<u8, allocator<u8>>, buffer = vector::<u8, allocator<u8>>::new());
-    vlq_encode_unsigned_u8(&raw mut buffer, value);
-    let data_start = vector::data_mut(&raw mut buffer);
+    vlq_encode_unsigned_u8(buffer.p(), value);
+    let data_start = buffer.data_mut();
     let mut index: i32 = 0;
     let expected_bytes_used = self::expected_bytes_used(value as isize, false);
-    expect_eq_3!(
-        &vector::size(&raw const buffer),
-        &(expected_bytes_used as usize),
+    expect_eq!(
+        Ptr::to(&mut buffer.size()),
+        Ptr::to(&mut (expected_bytes_used as usize)),
+        usize,
+        usize,
         c"buffer.size()",
         c"static_cast<size_t>(expected_bytes_used)",
-        c"../../test/unittests/base/vlq-unittest.cc"
+        c"../../test/unittests/base/vlq-unittest.cc",
+        36
     );
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare_u32(
-            &raw mut gtest_ar,
-            c"value".as_ptr(),
-            c"VLQDecodeUnsigned(data_start, &index)".as_ptr(),
-            &raw const value,
-            &vlq_decode_unsigned_str(data_start, &raw mut index),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    37,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare(
-            &raw mut gtest_ar,
-            c"index".as_ptr(),
-            c"expected_bytes_used".as_ptr(),
-            &raw const index,
-            &raw const expected_bytes_used,
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    38,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    expect_eq_3!(
+        value.p(),
+        Ptr::to(&mut vlq_decode_unsigned_str(data_start, index.p())),
+        c"value",
+        c"VLQDecodeUnsigned(data_start, &index)",
+        c"../../test/unittests/base/vlq-unittest.cc",
+        37
+    );
+    expect_eq_2!(
+        index.p(),
+        expected_bytes_used.p(),
+        i32,
+        i32,
+        c"index",
+        c"expected_bytes_used",
+        c"../../test/unittests/base/vlq-unittest.cc",
+        38
+    );
 }
 
 pub unsafe fn test_vlq_equals(value: i32) {
     rt::scoped!(vector<u8, allocator<u8>>, buffer = vector::<u8, allocator<u8>>::new());
-    vlq_encode_u8(&raw mut buffer, value);
-    let data_start = vector::data_mut(&raw mut buffer);
+    vlq_encode_u8(buffer.p(), value);
+    let data_start = buffer.data_mut();
     let mut index: i32 = 0;
     let expected_bytes_used = self::expected_bytes_used(value as isize, true);
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare(
-            &raw mut gtest_ar,
-            c"buffer.size()".as_ptr(),
-            c"static_cast<size_t>(expected_bytes_used)".as_ptr(),
-            &vector::size(&raw const buffer),
-            &(expected_bytes_used as usize),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    47,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare(
-            &raw mut gtest_ar,
-            c"value".as_ptr(),
-            c"VLQDecode(data_start, &index)".as_ptr(),
-            &raw const value,
-            &vlq_decode(data_start, &raw mut index),
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    48,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
-    {
-        let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::compare(
-            &raw mut gtest_ar,
-            c"index".as_ptr(),
-            c"expected_bytes_used".as_ptr(),
-            &raw const index,
-            &raw const expected_bytes_used,
-        );
-        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-        if !AssertionResult::to_bool(&raw const gtest_ar) {
-            {
-                rt::temp!(t, Message);
-                rt::temp!(t_2, AssertHelper);
-                Message::construct(t.p());
-                let a = t.live() as *const Message;
-                AssertHelper::construct(
-                    t_2.p(),
-                    TestPartResultType::NonFatalFailure,
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    49,
-                    AssertionResult::failure_message(&raw const gtest_ar),
-                );
-                AssertHelper::assign(t_2.live(), a);
-            }
-        }
-    }
+    expect_eq!(
+        Ptr::to(&mut buffer.size()),
+        Ptr::to(&mut (expected_bytes_used as usize)),
+        usize,
+        usize,
+        c"buffer.size()",
+        c"static_cast<size_t>(expected_bytes_used)",
+        c"../../test/unittests/base/vlq-unittest.cc",
+        47
+    );
+    expect_eq!(
+        value.p(),
+        Ptr::to(&mut vlq_decode(data_start, index.p())),
+        i32,
+        i32,
+        c"value",
+        c"VLQDecode(data_start, &index)",
+        c"../../test/unittests/base/vlq-unittest.cc",
+        48
+    );
+    expect_eq_2!(
+        index.p(),
+        expected_bytes_used.p(),
+        i32,
+        i32,
+        c"index",
+        c"expected_bytes_used",
+        c"../../test/unittests/base/vlq-unittest.cc",
+        49
+    );
 }
 
 #[repr(C)]
@@ -205,8 +119,10 @@ pub struct VLQUnsignedTest {
     pub base: Test,
 }
 
+rt::derives!(VLQUnsignedTest, base: Test);
+
 impl VLQUnsignedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_vlq_unsigned_equals(0);
         test_vlq_unsigned_equals(1);
         test_vlq_unsigned_equals(63);
@@ -217,52 +133,52 @@ impl VLQUnsignedTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Unsigned".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"VLQ".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Unsigned".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/vlq-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    52,
                 ))
                 .0,
-                52,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                52,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                52,
-            ),
-            UniquePtrVLQUnsignedTest::release(
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 52),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 52),
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrVLQUnsignedTest>(
                     TestFactoryImpl::<VLQUnsignedTest>::new_vlq_unsigned_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl VLQUnsignedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(VLQ_UNSIGNED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(VLQ_UNSIGNED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -280,15 +196,18 @@ pub static VLQ_UNSIGNED_TEST_VTABLE: rt::Const<(rt::VTable<VLQUnsignedTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: VLQUnsignedTestVtable {
-        destroy: VLQUnsignedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            VLQUnsignedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: VLQUnsignedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -298,8 +217,10 @@ pub struct VLQPositiveTest {
     pub base: Test,
 }
 
+rt::derives!(VLQPositiveTest, base: Test);
+
 impl VLQPositiveTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_vlq_equals(0);
         test_vlq_equals(1);
         test_vlq_equals(63);
@@ -310,52 +231,52 @@ impl VLQPositiveTest {
     }
 }
 
-pub static VLQ_POSITIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static VLQ_POSITIVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_vlq_positive_test_test_info() {
-    *VLQ_POSITIVE_TEST_TEST_INFO.start() = {
+    *VLQ_POSITIVE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Positive".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"VLQ".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Positive".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/vlq-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    62,
                 ))
                 .0,
-                62,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                62,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                62,
-            ),
-            UniquePtrVLQPositiveTest::release(
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 62),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 62),
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrVLQPositiveTest>(
                     TestFactoryImpl::<VLQPositiveTest>::new_vlq_positive_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl VLQPositiveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(VLQ_POSITIVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(VLQ_POSITIVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -373,15 +294,18 @@ pub static VLQ_POSITIVE_TEST_VTABLE: rt::Const<(rt::VTable<VLQPositiveTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: VLQPositiveTestVtable {
-        destroy: VLQPositiveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            VLQPositiveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: VLQPositiveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -391,8 +315,10 @@ pub struct VLQNegativeTest {
     pub base: Test,
 }
 
+rt::derives!(VLQNegativeTest, base: Test);
+
 impl VLQNegativeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_vlq_equals(-1);
         test_vlq_equals(-63);
         test_vlq_equals(-64);
@@ -402,52 +328,52 @@ impl VLQNegativeTest {
     }
 }
 
-pub static VLQ_NEGATIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static VLQ_NEGATIVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_vlq_negative_test_test_info() {
-    *VLQ_NEGATIVE_TEST_TEST_INFO.start() = {
+    *VLQ_NEGATIVE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Negative".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"VLQ".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Negative".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/vlq-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    72,
                 ))
                 .0,
-                72,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                72,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                72,
-            ),
-            UniquePtrVLQNegativeTest::release(
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 72),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 72),
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrVLQNegativeTest>(
                     TestFactoryImpl::<VLQNegativeTest>::new_vlq_negative_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl VLQNegativeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(VLQ_NEGATIVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(VLQ_NEGATIVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -465,15 +391,18 @@ pub static VLQ_NEGATIVE_TEST_VTABLE: rt::Const<(rt::VTable<VLQNegativeTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: VLQNegativeTestVtable {
-        destroy: VLQNegativeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            VLQNegativeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: VLQNegativeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -483,8 +412,10 @@ pub struct VLQLimitsUnsignedTest {
     pub base: Test,
 }
 
+rt::derives!(VLQLimitsUnsignedTest, base: Test);
+
 impl VLQLimitsUnsignedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_vlq_equals(u8::MAX as i32);
         test_vlq_equals(u8::MAX as i32 - 1);
         test_vlq_equals(u8::MAX as i32 + 1);
@@ -496,53 +427,53 @@ impl VLQLimitsUnsignedTest {
     }
 }
 
-pub static VLQ_LIMITS_UNSIGNED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static VLQ_LIMITS_UNSIGNED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_vlq_limits_unsigned_test_test_info() {
-    *VLQ_LIMITS_UNSIGNED_TEST_TEST_INFO.start() = {
+    *VLQ_LIMITS_UNSIGNED_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LimitsUnsigned".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"VLQ".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LimitsUnsigned".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/vlq-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    81,
                 ))
                 .0,
-                81,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                81,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                81,
-            ),
-            UniquePtrVLQLimitsUnsignedTest::release(
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 81),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 81),
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrVLQLimitsUnsignedTest>(TestFactoryImpl::<
                     VLQLimitsUnsignedTest,
                 >::new_vlq_limits_unsigned_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl VLQLimitsUnsignedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(VLQ_LIMITS_UNSIGNED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(VLQ_LIMITS_UNSIGNED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -561,15 +492,18 @@ pub static VLQ_LIMITS_UNSIGNED_TEST_VTABLE: rt::Const<(rt::VTable<VLQLimitsUnsig
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: VLQLimitsUnsignedTestVtable {
-            destroy: VLQLimitsUnsignedTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                VLQLimitsUnsignedTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: VLQLimitsUnsignedTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -579,8 +513,10 @@ pub struct VLQLimitsSignedTest {
     pub base: Test,
 }
 
+rt::derives!(VLQLimitsSignedTest, base: Test);
+
 impl VLQLimitsSignedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_vlq_equals(i8::MAX as i32);
         test_vlq_equals(i8::MAX as i32 - 1);
         test_vlq_equals(i8::MAX as i32 + 1);
@@ -600,52 +536,52 @@ impl VLQLimitsSignedTest {
     }
 }
 
-pub static VLQ_LIMITS_SIGNED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static VLQ_LIMITS_SIGNED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_vlq_limits_signed_test_test_info() {
-    *VLQ_LIMITS_SIGNED_TEST_TEST_INFO.start() = {
+    *VLQ_LIMITS_SIGNED_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LimitsSigned".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"VLQ".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LimitsSigned".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/vlq-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    92,
                 ))
                 .0,
-                92,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                92,
-            ),
-            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                92,
-            ),
-            UniquePtrVLQLimitsSignedTest::release(
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 92),
+            SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 92),
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrVLQLimitsSignedTest>(
                     TestFactoryImpl::<VLQLimitsSignedTest>::new_vlq_limits_signed_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl VLQLimitsSignedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(VLQ_LIMITS_SIGNED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(VLQ_LIMITS_SIGNED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -664,15 +600,18 @@ pub static VLQ_LIMITS_SIGNED_TEST_VTABLE: rt::Const<(rt::VTable<VLQLimitsSignedT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: VLQLimitsSignedTestVtable {
-            destroy: VLQLimitsSignedTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                VLQLimitsSignedTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: VLQLimitsSignedTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -682,51 +621,56 @@ pub struct VLQRandomTest {
     pub base: Test,
 }
 
+rt::derives!(VLQRandomTest, base: Test);
+
 impl VLQRandomTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(rng = RandomNumberGenerator::construct_with_seed(*FLAGS_GTEST_RANDOM_SEED.p() as isize));
         for _ in 0..RANDOM_RUNS {
-            test_vlq_unsigned_equals(RandomNumberGenerator::next_int_with_max(rng, i32::MAX) as u32);
+            test_vlq_unsigned_equals(rng.next_int_with_max(i32::MAX) as u32);
         }
         for _ in 0..RANDOM_RUNS {
-            test_vlq_equals(RandomNumberGenerator::next_int(rng));
+            test_vlq_equals(rng.next_int());
         }
     }
 }
 
-pub static VLQ_RANDOM_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static VLQ_RANDOM_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_vlq_random_test_test_info() {
-    *VLQ_RANDOM_TEST_TEST_INFO.start() = {
+    *VLQ_RANDOM_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Random".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"VLQ".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Random".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/vlq-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    111,
                 ))
                 .0,
-                111,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
-                111,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/vlq-unittest.cc".p(), 111),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/vlq-unittest.cc".p(),
                 111,
             ),
-            UniquePtrVLQRandomTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrVLQRandomTest>(
                     TestFactoryImpl::<VLQRandomTest>::new_vlq_random_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -735,13 +679,13 @@ pub const RANDOM_RUNS: i32 = 50;
 
 impl VLQRandomTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(VLQ_RANDOM_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(VLQ_RANDOM_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -759,14 +703,17 @@ pub static VLQ_RANDOM_TEST_VTABLE: rt::Const<(rt::VTable<VLQRandomTestVtable>,)>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: VLQRandomTestVtable {
-        destroy: VLQRandomTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            VLQRandomTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: VLQRandomTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

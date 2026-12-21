@@ -9,6 +9,10 @@
 //
 // From third_party/icu/source/i18n/unicode/udat.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UDateFormatField = u32;
 /// FieldPosition and UFieldPosition selector for 'G' field alignment,
 /// corresponding to the UCAL_ERA field.

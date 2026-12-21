@@ -32,20 +32,20 @@ use super::*;
 use crate::include::v8_platform::PlatformVtable;
 
 impl PerfJitLogger {
-    pub unsafe fn log_write_header(this: *mut Self) {
+    pub unsafe fn log_write_header(&self) {
         let mut header = rt::room!(PerfJitHeader);
         header.magic = PerfJitHeader::MAGIC;
         header.version = PerfJitHeader::VERSION;
         header.size = size_of::<PerfJitHeader>() as u32;
-        header.elf_mach_target = Self::get_elf_mach(this);
+        header.elf_mach_target = self.get_elf_mach();
         header.reserved = 0xDEADBEEF;
         header.process_id = *PROCESS_ID.p() as u32;
         let object = V8::get_current_platform();
         header.time_stamp = rt::f64_to_usize(
-            ((**(object as *const *const PlatformVtable)).current_clock_time_milliseconds_high_resolution)(object)
+            ((*object.cast::<Ptr<PlatformVtable>>()).current_clock_time_milliseconds_high_resolution)(object.raw())
                 * TimeConstants::MICROSECONDS_PER_MILLISECOND as f64,
         );
         header.flags = 0;
-        Self::log_write_bytes(this, &raw mut header as *const i8, size_of::<PerfJitHeader>());
+        self.log_write_bytes(header.p().cast(), size_of::<PerfJitHeader>());
     }
 }

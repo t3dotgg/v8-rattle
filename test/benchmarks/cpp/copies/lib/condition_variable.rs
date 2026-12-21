@@ -11,12 +11,13 @@
 use crate::imports::wait_with_lk;
 use crate::lib::condition_variable::condition_variable;
 use crate::test_::common::copies::lib::mutex::unique_lock;
+use rt::{Place as _, Ptr, Text as _};
 
 impl condition_variable {
     #[inline]
-    pub unsafe fn wait(this: *mut Self, __lk: *mut unique_lock, __pred: impl Fn() -> bool + Copy) {
+    pub unsafe fn wait(&self, __lk: Ptr<unique_lock>, __pred: impl Fn() -> bool + Copy) {
         while !__pred() {
-            wait_with_lk(this, __lk);
+            wait_with_lk(self.p().raw(), __lk.raw());
         }
     }
 }

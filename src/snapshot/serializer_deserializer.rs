@@ -15,7 +15,7 @@ use crate::include::v8_snapshot::{
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
-use crate::src::common::globals::{HeapObjectReferenceType, OBJECT_ALIGNMENT_BITS};
+use crate::src::common::globals::OBJECT_ALIGNMENT_BITS;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::cast;
 use crate::src::objects::embedder_data_array::EmbedderDataArray;
@@ -27,10 +27,10 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject};
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
 use crate::src::snapshot::references::{NUMBER_OF_SNAPSHOT_SPACES, SnapshotSpace};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_map_heap_object};
 
@@ -42,6 +42,8 @@ use crate::{src::objects::heap_object::is_map_heap_object};
 pub struct SerializerDeserializer {
     pub base: RootVisitor,
 }
+
+rt::derives!(SerializerDeserializer, base: RootVisitor);
 // clang-format on
 // The static assert below will trigger when the number of preallocated spaces
 // changed. If that happens, update the kNewObject and BACKREF bytecode
@@ -52,12 +54,12 @@ impl SerializerDeserializer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: RootVisitor::new() };
-        this.base.vptr = rt::table!(SERIALIZER_DESERIALIZER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(SERIALIZER_DESERIALIZER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
+    pub unsafe fn destroy(&self) { RootVisitor::destroy(self); }
 }
 
 #[repr(i32)]
@@ -303,10 +305,12 @@ pub struct EncodedExternalPointer {
 
 impl EncodedExternalPointer {
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut u32 { &raw const self.index_bytes as *mut u32 }
+    pub unsafe fn index(&self) -> Ptr<u32> { Ptr::new(&raw const self.index_bytes as *mut u32) }
 
     #[inline(always)]
-    pub unsafe fn tag(&self) -> *mut ExternalPointerTag { &raw const self.tag_bytes as *mut ExternalPointerTag }
+    pub unsafe fn tag(&self) -> Ptr<ExternalPointerTag> {
+        Ptr::new(&raw const self.tag_bytes as *mut ExternalPointerTag)
+    }
 }
 
 #[repr(C)]
@@ -319,10 +323,10 @@ pub struct EncodedCppHeapPointer {
 
 impl EncodedCppHeapPointer {
     #[inline(always)]
-    pub unsafe fn index(&self) -> *mut u32 { &raw const self.index_bytes as *mut u32 }
+    pub unsafe fn index(&self) -> Ptr<u32> { Ptr::new(&raw const self.index_bytes as *mut u32) }
 
     #[inline(always)]
-    pub unsafe fn tag(&self) -> *mut CppHeapPointerTag { &raw const self.tag_bytes as *mut CppHeapPointerTag }
+    pub unsafe fn tag(&self) -> Ptr<CppHeapPointerTag> { Ptr::new(&raw const self.tag_bytes as *mut CppHeapPointerTag) }
 }
 
 #[repr(C)]
@@ -335,10 +339,10 @@ pub struct EncodedJSDispatchEntry {
 
 impl EncodedJSDispatchEntry {
     #[inline(always)]
-    pub unsafe fn builtin(&self) -> *mut u16 { &raw const self.builtin_bytes as *mut u16 }
+    pub unsafe fn builtin(&self) -> Ptr<u16> { Ptr::new(&raw const self.builtin_bytes as *mut u16) }
 
     #[inline(always)]
-    pub unsafe fn parameter_count(&self) -> *mut u16 { &raw const self.parameter_count_bytes as *mut u16 }
+    pub unsafe fn parameter_count(&self) -> Ptr<u16> { Ptr::new(&raw const self.parameter_count_bytes as *mut u16) }
 }
 
 impl SerializerDeserializerSlotType {
@@ -463,29 +467,32 @@ pub static SERIALIZER_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<SerializerDeser
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SerializerDeserializerVtable {
-            destroy: SerializerDeserializer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SerializerDeserializer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| rt::pure_virtual(),
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+                Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(
+                    Root::from_raw(p1),
+                    Ptr::new(p2),
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                RootVisitor::visit_compressed_root_pointers(
-                    p0 as *mut RootVisitor,
+                Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_running_code: |p0, p1, p2| unsafe {
-                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+            synchronize: |p0, p1| unsafe { Ptr::new(p0 as *mut RootVisitor).synchronize(SyncTag::from_raw(p1)) },
+            collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
         },
     },));
 
@@ -528,32 +535,25 @@ impl DeserializeEmbedderFieldsCallback {
 }
 
 pub unsafe fn iterate_object_cache(
-    isolate: *mut Isolate,
-    cache: *mut vector<TaggedObject, allocator<TaggedObject>>,
+    isolate: Ptr<Isolate>,
+    cache: Ptr<vector<TaggedObject, allocator<TaggedObject>>>,
     root_id: Root,
-    visitor: *mut RootVisitor,
+    visitor: Ptr<RootVisitor>,
 ) {
     let mut i: usize = 0;
     loop {
         // Extend the array ready to get a value when deserializing.
-        if vector::size(cache) <= i {
-            vector::push_back(cache, TaggedObject::from_tagged_impl(Smi::zero().base));
+        if cache.size() <= i {
+            cache.push_back_move(TaggedObject::from_tagged_impl(Smi::zero().base));
         }
         // During deserialization, the visitor populates the object cache and
         // eventually terminates the cache with undefined.
-        RootVisitor::dyn_visit_root_pointer(
-            visitor,
-            root_id,
-            ptr::null(),
-            FullObjectSlot::with_object(
-                vector::at_mut(cache, i) as *mut TaggedImpl<{ HeapObjectReferenceType::STRONG as i32 }, usize>
-            ),
-        );
+        visitor.dyn_visit_root_pointer(root_id, Ptr::null(), FullObjectSlot::with_object(cache.at_mut(i).cast()));
         // We may see objects in trusted space here (outside of the main pointer
         // compression cage), so have to use safe_equals.
         let undefined =
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base);
-        if (*vector::at_mut(cache, i)).base.safe_equals(undefined.base) {
+        if cache.at_mut(i).safe_equals(undefined.base) {
             break;
         }
         i = i.wrapping_add(1);
@@ -566,12 +566,12 @@ impl SerializerDeserializer {
     ///  - during deserialization to populate it.
     ///  - during normal GC to keep its content alive.
     ///  - not during serialization. The context serializer adds to it explicitly.
-    pub unsafe fn iterate_startup_object_cache(isolate: *mut Isolate, visitor: *mut RootVisitor) {
-        iterate_object_cache(isolate, Isolate::startup_object_cache(isolate), Root::StartupObjectCache, visitor);
+    pub unsafe fn iterate_startup_object_cache(isolate: Ptr<Isolate>, visitor: Ptr<RootVisitor>) {
+        iterate_object_cache(isolate, isolate.startup_object_cache(), Root::StartupObjectCache, visitor);
     }
 
-    pub unsafe fn iterate_shared_heap_object_cache(isolate: *mut Isolate, visitor: *mut RootVisitor) {
-        iterate_object_cache(isolate, Isolate::shared_heap_object_cache(isolate), Root::SharedHeapObjectCache, visitor);
+    pub unsafe fn iterate_shared_heap_object_cache(isolate: Ptr<Isolate>, visitor: Ptr<RootVisitor>) {
+        iterate_object_cache(isolate, isolate.shared_heap_object_cache(), Root::SharedHeapObjectCache, visitor);
     }
 
     pub unsafe fn can_be_deferred(o: TaggedHeapObject, slot_type: SerializerDeserializerSlotType) -> bool {
@@ -600,13 +600,11 @@ impl SerializerDeserializer {
         // were resolved after object post processing?
         !is_internalized_string_heap_object(o)
             && !(is_js_object_heap_object(o)
-                && JSObject::get_embedder_field_count(cast::<JSObject, HeapObject, _, Tagged<JSObject>>(o).arrow()) > 0)
+                && cast::<JSObject, HeapObject, _, Tagged<JSObject>>(o).get_embedder_field_count() > 0)
             && !is_byte_array_heap_object(o)
             && !is_js_array_buffer_heap_object(o)
             && !is_js_typed_array_heap_object(o)
             && !(is_embedder_data_array(o)
-                && EmbedderDataArray::length(
-                    cast::<EmbedderDataArray, HeapObject, _, Tagged<EmbedderDataArray>>(o).arrow(),
-                ) > 0)
+                && cast::<EmbedderDataArray, HeapObject, _, Tagged<EmbedderDataArray>>(o).length() > 0)
     }
 }

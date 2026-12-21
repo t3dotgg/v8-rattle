@@ -16,6 +16,7 @@
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::opaque::Hashtable;
+use rt::{Place as _, Ptr, Text as _};
 
 /// DateIntervalInfo is a public class for encapsulating localizable
 /// date time interval patterns. It is used by DateIntervalFormat.
@@ -146,8 +147,10 @@ pub struct DateIntervalInfo {
     pub f_first_date_in_ptn_is_later_date: i8,
     /// HashMap<UnicodeString, UnicodeString[IPI_MAX_INDEX]>
     /// HashMap( skeleton, pattern[largest_different_field] )
-    pub f_interval_patterns: *mut Hashtable,
+    pub f_interval_patterns: Ptr<Hashtable>,
 }
+
+rt::derives!(DateIntervalInfo, base: UObject);
 
 /// Following is for saving the interval patterns.
 /// We only support interval patterns on

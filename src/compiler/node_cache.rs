@@ -6,27 +6,25 @@
 
 use std::marker::PhantomData;
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{__hash_node, __hash_node_destructor};
+use crate::lib::hash_table::{CallBlock, CallLoadOp, __hash_node, __hash_node_destructor};
 use crate::lib::memory::unique_ptr_2;
-use crate::lib::unordered_map::{
-    UnorderedMapNodeI32, UnorderedMapNodeIsizePair, UnorderedMapPairZoneAllocator, __hash_map_iterator,
-    __unordered_map_equal, __unordered_map_hasher, eq,
-};
+use crate::lib::unordered_map::{UnorderedMapNodeI32, UnorderedMapNodeIsizePair, __unordered_map_hasher, eq};
 use crate::lib::utility::pair;
 use crate::opaque::__hash_value_type;
-use crate::src::base::small_map;
-use crate::src::base::hashing::{Call, hash};
+use crate::src::base::hashing::hash;
 use crate::src::compiler::node::Node;
+use crate::src::compiler::operator::Call;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::src::zone::zone_containers::{NodeVector, ZoneUnorderedMap};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A cache for nodes based on a key. Useful for implementing canonicalization of
 /// nodes such as constants, parameters, etc.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeCache<Key> {
-    pub map: ZoneUnorderedMap<Key, *mut Node, hash<Key>, equal_to<Key>>,
+    pub map: ZoneUnorderedMap<Key, Ptr<Node>, hash<Key>, equal_to<Key>>,
     pub _of: PhantomData<Key>,
 }
 
@@ -40,12 +38,10 @@ pub type RelocInt64NodeCache = NodeCache<pair<isize, i8>>;
 
 impl<Key: Copy> NodeCache<Key> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        ZoneUnorderedMap::construct(&raw mut (*this).map, zone, 0);
-    }
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) { self.map.construct(zone, 0); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedMap::destroy(&raw mut (*this).map); }
+    pub unsafe fn destroy(&self) { self.map.destroy(); }
 
     /// Search for node associated with {key} and return a pointer to a memory
     /// location in this cache that stores an entry for the key. If the location
@@ -53,54 +49,49 @@ impl<Key: Copy> NodeCache<Key> {
     /// that node. Otherwise it is the responsibility of the caller to fill the
     /// entry with a new node.
     #[inline]
-    pub unsafe fn find(this: *mut Self, key: Key) -> *mut *mut Node
+    pub unsafe fn find(&self, key: Key) -> Ptr<Ptr<Node>>
     where
         unique_ptr_2<
-            __hash_node<__hash_value_type<Key, *mut Node>, pair<Key, *mut Node>>,
-            __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<Key, *mut Node>, pair<Key, *mut Node>>>>,
+            __hash_node<__hash_value_type<Key, Ptr<Node>>, pair<Key, Ptr<Node>>>,
+            __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<Key, Ptr<Node>>, pair<Key, Ptr<Node>>>>>,
         >: rt::Destroy,
-        __unordered_map_hasher<Key, pair<Key, *mut Node>, hash<Key>, equal_to<Key>>:
-            Call<Key, ()> + Call<pair<Key, *mut Node>, ()>,
-        equal_to<Key>: small_map::Call<Key, Key>,
-        __unordered_map_equal<Key, pair<Key, *mut Node>, equal_to<Key>, hash<Key>>:
-            small_map::Call<pair<Key, *mut Node>, pair<Key, *mut Node>>,
+        __unordered_map_hasher<Key, pair<Key, Ptr<Node>>, hash<Key>, equal_to<Key>>:
+            CallBlock<Key> + CallLoadOp<Key, Ptr<Node>>,
+        equal_to<Key>: Call<Key>,
     {
-        UnorderedMapPairZoneAllocator::<Key, *mut Node, hash<Key>, equal_to<Key>>::index_copy(
-            &raw mut (*this).map.base,
-            &raw const key,
-        )
+        self.map.index_copy(key.p())
     }
 
     /// Appends all nodes from this cache to {nodes}.
     #[inline]
-    pub unsafe fn get_cached_nodes(this: *mut Self, nodes: *mut NodeVector) {
-        let mut begin = UnorderedMapPairZoneAllocator::begin_mut(&raw mut (*this).map.base);
-        let end = UnorderedMapPairZoneAllocator::end_mut(&raw mut (*this).map.base);
+    pub unsafe fn get_cached_nodes(&self, nodes: Ptr<NodeVector>) {
+        let begin = self.map.begin_mut();
+        let end = self.map.end_mut();
         while !eq(begin, end) {
-            let entry = begin.deref() as *const pair<Key, *mut Node>;
-            if !(*entry).second.is_null() {
-                NodeVector::push_back_copy(nodes, &raw const (*entry).second);
+            let entry = begin.deref();
+            if !entry.second.is_null() {
+                nodes.push_back_copy(entry.second.p());
             }
-            __hash_map_iterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 }
 
 impl RelocInt32NodeCache {
     #[inline]
-    pub unsafe fn find_i32(this: *mut Self, key: pair<i32, i8>) -> *mut *mut Node {
-        UnorderedMapNodeI32::index_copy_i32(&raw mut (*this).map.base, &raw const key)
+    pub unsafe fn find_i32(&self, key: pair<i32, i8>) -> Ptr<Ptr<Node>> {
+        UnorderedMapNodeI32::index_copy_i32(&self.map, key.p())
     }
 }
 
 impl RelocInt64NodeCache {
     #[inline]
-    pub unsafe fn find_isize(this: *mut Self, key: pair<isize, i8>) -> *mut *mut Node {
-        UnorderedMapNodeIsizePair::index_copy_2(&raw mut (*this).map.base, &raw const key)
+    pub unsafe fn find_isize(&self, key: pair<isize, i8>) -> Ptr<Ptr<Node>> {
+        UnorderedMapNodeIsizePair::index_copy_isize(&self.map, key.p())
     }
 }
 
 impl<Key: Copy> rt::Destroy for NodeCache<Key> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NodeCache<Key>) { NodeCache::destroy(this) }
+    unsafe fn destroy(this: *mut NodeCache<Key>) { NodeCache::<Key>::destroy(&*this) }
 }

@@ -8,6 +8,10 @@
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/x86_64/nearest_integer.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[inline]
 pub unsafe fn nearest_integer(x: f64) -> f64 {
     let xmm: rt::x86::__m128d = rt::x86::_mm_set_sd(x); // NOLINT

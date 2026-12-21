@@ -14,35 +14,35 @@ impl TimedScope {
     #[inline]
     pub unsafe fn timestamp_ms() -> f64 {
         let object = V8::get_current_platform();
-        ((**(object as *const *const PlatformVtable)).monotonically_increasing_time)(object)
+        ((*object.cast::<Ptr<PlatformVtable>>()).monotonically_increasing_time)(object.raw())
             * TimeConstants::MILLISECONDS_PER_SECOND as f64
     }
 }
 
-pub unsafe fn printf(format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf(format: Ptr<i8>, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
-    OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start_of_any(arguments.p().cast::<rt::VaList>(), va_);
+    OS::v_print(format, arguments.p().cast());
 }
 
-pub unsafe fn printf_io_file(out: *mut IOFILE, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn printf_io_file(out: Ptr<IOFILE>, format: Ptr<i8>, va_: rt::Varargs) {
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
-    OS::vf_print(out, format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start_of_any(arguments.p().cast::<rt::VaList>(), va_);
+    OS::vf_print(out, format, arguments.p().cast());
 }
 
 /// Prepends the current process ID to the output.
-pub unsafe fn print_pid(format: *const i8, va_: rt::Varargs) {
-    OS::print(c"[%d] ".as_ptr(), rt::va!(OS::get_current_process_id()));
+pub unsafe fn print_pid(format: Ptr<i8>, va_: rt::Varargs) {
+    OS::print(c"[%d] ".p(), rt::va!(OS::get_current_process_id()));
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
-    OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start_of_any(arguments.p().cast::<rt::VaList>(), va_);
+    OS::v_print(format, arguments.p().cast());
 }
 
 /// Prepends the current process ID and given isolate pointer to the output.
-pub unsafe fn print_isolate(isolate: *mut rt::c_void, format: *const i8, va_: rt::Varargs) {
-    OS::print(c"[%d:%p] ".as_ptr(), rt::va!(OS::get_current_process_id(), isolate));
+pub unsafe fn print_isolate(isolate: Ptr<rt::c_void>, format: Ptr<i8>, va_: rt::Varargs) {
+    OS::print(c"[%d:%p] ".p(), rt::va!(OS::get_current_process_id(), isolate));
     let mut arguments = rt::room!([__va_list_tag; 1]);
-    rt::va_start_of_any(&raw mut arguments as *mut rt::VaList, va_);
-    OS::v_print(format, &raw mut arguments as *mut __va_list_tag);
+    rt::va_start_of_any(arguments.p().cast::<rt::VaList>(), va_);
+    OS::v_print(format, arguments.p().cast());
 }

@@ -18,19 +18,17 @@ pub struct FileOutputStreamVtable {
     pub write_heap_stats_chunk: unsafe extern "C" fn(*mut FileOutputStream, *mut HeapStatsUpdate, i32) -> u32,
 }
 
-unsafe extern "C" fn file_output_stream_vtable_destroy(p0: *mut FileOutputStream) { FileOutputStream::destroy(p0) }
+unsafe extern "C" fn file_output_stream_vtable_destroy(p0: *mut FileOutputStream) { (*p0).destroy() }
 
 unsafe extern "C" fn file_output_stream_vtable_delete(p0: *mut FileOutputStream) {
-    FileOutputStream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn file_output_stream_vtable_end_of_stream(p0: *mut FileOutputStream) {
-    FileOutputStream::end_of_stream(p0)
-}
+unsafe extern "C" fn file_output_stream_vtable_end_of_stream(p0: *mut FileOutputStream) { (*p0).end_of_stream() }
 
 unsafe extern "C" fn file_output_stream_vtable_get_chunk_size(p0: *mut FileOutputStream) -> i32 {
-    OutputStream::get_chunk_size(p0 as *mut OutputStream)
+    Ptr::new(p0 as *mut OutputStream).get_chunk_size()
 }
 
 unsafe extern "C" fn file_output_stream_vtable_write_ascii_chunk(
@@ -38,7 +36,7 @@ unsafe extern "C" fn file_output_stream_vtable_write_ascii_chunk(
     p1: *mut i8,
     p2: i32,
 ) -> u32 {
-    FileOutputStream::write_ascii_chunk(p0, p1, p2) as u32
+    (*p0).write_ascii_chunk(Ptr::new(p1), p2) as u32
 }
 
 unsafe extern "C" fn file_output_stream_vtable_write_heap_stats_chunk(
@@ -46,7 +44,7 @@ unsafe extern "C" fn file_output_stream_vtable_write_heap_stats_chunk(
     p1: *mut HeapStatsUpdate,
     p2: i32,
 ) -> u32 {
-    OutputStream::write_heap_stats_chunk(p0 as *mut OutputStream, p1, p2) as u32
+    Ptr::new(p0 as *mut OutputStream).write_heap_stats_chunk(Ptr::new(p1), p2) as u32
 }
 
 pub static FILE_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<FileOutputStreamVtable>,)> = rt::Const::new((rt::VTable {
@@ -73,21 +71,17 @@ pub struct StringOutputStreamVtable {
     pub write_heap_stats_chunk: unsafe extern "C" fn(*mut StringOutputStream, *mut HeapStatsUpdate, i32) -> u32,
 }
 
-unsafe extern "C" fn string_output_stream_vtable_destroy(p0: *mut StringOutputStream) {
-    StringOutputStream::destroy(p0)
-}
+unsafe extern "C" fn string_output_stream_vtable_destroy(p0: *mut StringOutputStream) { (*p0).destroy() }
 
 unsafe extern "C" fn string_output_stream_vtable_delete(p0: *mut StringOutputStream) {
-    StringOutputStream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn string_output_stream_vtable_end_of_stream(p0: *mut StringOutputStream) {
-    StringOutputStream::end_of_stream(p0)
-}
+unsafe extern "C" fn string_output_stream_vtable_end_of_stream(p0: *mut StringOutputStream) { (*p0).end_of_stream() }
 
 unsafe extern "C" fn string_output_stream_vtable_get_chunk_size(p0: *mut StringOutputStream) -> i32 {
-    OutputStream::get_chunk_size(p0 as *mut OutputStream)
+    Ptr::new(p0 as *mut OutputStream).get_chunk_size()
 }
 
 unsafe extern "C" fn string_output_stream_vtable_write_ascii_chunk(
@@ -95,7 +89,7 @@ unsafe extern "C" fn string_output_stream_vtable_write_ascii_chunk(
     p1: *mut i8,
     p2: i32,
 ) -> u32 {
-    StringOutputStream::write_ascii_chunk(p0, p1, p2) as u32
+    (*p0).write_ascii_chunk(Ptr::new(p1), p2) as u32
 }
 
 unsafe extern "C" fn string_output_stream_vtable_write_heap_stats_chunk(
@@ -103,7 +97,7 @@ unsafe extern "C" fn string_output_stream_vtable_write_heap_stats_chunk(
     p1: *mut HeapStatsUpdate,
     p2: i32,
 ) -> u32 {
-    OutputStream::write_heap_stats_chunk(p0 as *mut OutputStream, p1, p2) as u32
+    Ptr::new(p0 as *mut OutputStream).write_heap_stats_chunk(Ptr::new(p1), p2) as u32
 }
 
 pub static STRING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<StringOutputStreamVtable>,)> =

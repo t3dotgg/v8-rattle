@@ -14,12 +14,13 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OperationTyper {
-    pub zone: *mut Zone,
-    pub cache: *const TypeCache,
+    pub zone: Ptr<Zone>,
+    pub cache: Ptr<TypeCache>,
     pub infinity: Type,
     pub minus_infinity: Type,
     pub singleton_nan_string: Type,
@@ -40,78 +41,65 @@ impl OperationTyper {
     pub const COMPARISON_UNDEFINED: OperationTyperComparisonOutcomeFlags = 4;
 
     #[inline]
-    pub unsafe fn singleton_false(this: *const Self) -> Type { (*this).singleton_false }
+    pub unsafe fn singleton_false(&self) -> Type { self.singleton_false }
 
     #[inline]
-    pub unsafe fn singleton_true(this: *const Self) -> Type { (*this).singleton_true }
+    pub unsafe fn singleton_true(&self) -> Type { self.singleton_true }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 
-    pub unsafe fn construct(this: *mut Self, broker: *mut JSHeapBroker, zone: *mut Zone) {
-        (*this).zone = zone;
-        (*this).cache = TypeCache::get();
-        (*this).infinity = Type::new();
-        (*this).minus_infinity = Type::new();
-        (*this).singleton_nan_string = Type::new();
-        (*this).singleton_zero_string = Type::new();
-        (*this).singleton_false = Type::new();
-        (*this).singleton_true = Type::new();
-        (*this).signed32ish = Type::new();
-        (*this).unsigned32ish = Type::new();
-        (*this).singleton_empty_string = Type::new();
-        (*this).truish = Type::new();
-        (*this).falsish = Type::new();
-        (*this).infinity = Type::constant(f64::INFINITY, zone);
-        (*this).minus_infinity = Type::constant(-f64::INFINITY, zone);
+    pub unsafe fn construct(&self, broker: Ptr<JSHeapBroker>, zone: Ptr<Zone>) {
+        self.m().zone = zone;
+        self.m().cache = TypeCache::get();
+        self.m().infinity = Type::new();
+        self.m().minus_infinity = Type::new();
+        self.m().singleton_nan_string = Type::new();
+        self.m().singleton_zero_string = Type::new();
+        self.m().singleton_false = Type::new();
+        self.m().singleton_true = Type::new();
+        self.m().signed32ish = Type::new();
+        self.m().unsigned32ish = Type::new();
+        self.m().singleton_empty_string = Type::new();
+        self.m().truish = Type::new();
+        self.m().falsish = Type::new();
+        self.m().infinity = Type::constant(f64::INFINITY, zone);
+        self.m().minus_infinity = Type::constant(-f64::INFINITY, zone);
         let truncating_to_zero = Type::minus_zero_or_nan();
-        rt::dcheck!(!Type::maybe(&raw const truncating_to_zero, Type::integral32()));
-        (*this).singleton_empty_string = Type::constant_js_heap_broker_object_ref(
-            broker,
-            JSHeapBroker::empty_string(broker).base.base.base.base,
-            zone,
-        );
-        (*this).singleton_nan_string = Type::constant_js_heap_broker_object_ref(
-            broker,
-            JSHeapBroker::nan_string(broker).base.base.base.base,
-            zone,
-        );
-        (*this).singleton_zero_string = Type::constant_js_heap_broker_object_ref(
-            broker,
-            JSHeapBroker::zero_string(broker).base.base.base.base,
-            zone,
-        );
-        (*this).singleton_false =
-            Type::constant_js_heap_broker_object_ref(broker, JSHeapBroker::false_value(broker).base, zone);
-        (*this).singleton_true =
-            Type::constant_js_heap_broker_object_ref(broker, JSHeapBroker::true_value(broker).base, zone);
-        (*this).signed32ish = Type::union_(Type::signed32(), truncating_to_zero, zone);
-        (*this).unsigned32ish = Type::union_(Type::unsigned32(), truncating_to_zero, zone);
-        (*this).falsish = Type::union_(
+        rt::dcheck!(!truncating_to_zero.maybe(Type::integral32()));
+        self.m().singleton_empty_string =
+            Type::constant_js_heap_broker_object_ref(broker, broker.empty_string().base.base.base.base, zone);
+        self.m().singleton_nan_string =
+            Type::constant_js_heap_broker_object_ref(broker, broker.nan_string().base.base.base.base, zone);
+        self.m().singleton_zero_string =
+            Type::constant_js_heap_broker_object_ref(broker, broker.zero_string().base.base.base.base, zone);
+        self.m().singleton_false = Type::constant_js_heap_broker_object_ref(broker, broker.false_value().base, zone);
+        self.m().singleton_true = Type::constant_js_heap_broker_object_ref(broker, broker.true_value().base, zone);
+        self.m().signed32ish = Type::union_(Type::signed32(), truncating_to_zero, zone);
+        self.m().unsigned32ish = Type::union_(Type::unsigned32(), truncating_to_zero, zone);
+        self.m().falsish = Type::union_(
             Type::undetectable(),
             Type::union_(
-                Type::union_((*this).singleton_false, (*(*this).cache).zeroish, zone),
-                (*this).singleton_empty_string,
+                Type::union_(self.singleton_false, self.cache.zeroish, zone),
+                self.singleton_empty_string,
                 zone,
             ),
             zone,
         );
-        (*this).truish =
-            Type::union_((*this).singleton_true, Type::union_(Type::detectable_receiver(), Type::symbol(), zone), zone);
+        self.m().truish =
+            Type::union_(self.singleton_true, Type::union_(Type::detectable_receiver(), Type::symbol(), zone), zone);
     }
 
     /// Typing Phi.
-    pub unsafe fn merge(this: *mut Self, left: Type, right: Type) -> Type {
-        Type::union_(left, right, Self::zone(this))
-    }
+    pub unsafe fn merge(&self, left: Type, right: Type) -> Type { Type::union_(left, right, self.zone()) }
 
-    pub unsafe fn weaken_range(this: *mut Self, previous_range: Type, current_range: Type) -> Type {
+    pub unsafe fn weaken_range(&self, previous_range: Type, current_range: Type) -> Type {
         const { assert!(rt::len(WEAKEN_MIN_LIMITS.p()) == rt::len(WEAKEN_MAX_LIMITS.p())) };
-        let current_min = Type::min(&raw const current_range);
+        let current_min = current_range.min();
         let mut new_min = current_min;
         // Find the closest lower entry in the list of allowed
         // minima (or negative infinity if there is no such entry).
-        if current_min != Type::min(&raw const previous_range) {
+        if current_min != previous_range.min() {
             new_min = -f64::INFINITY;
             for min in rt::values_in(WEAKEN_MIN_LIMITS.p()) {
                 if min <= current_min {
@@ -120,11 +108,11 @@ impl OperationTyper {
                 }
             }
         }
-        let current_max = Type::max(&raw const current_range);
+        let current_max = current_range.max();
         let mut new_max = current_max;
         // Find the closest greater entry in the list of allowed
         // maxima (or infinity if there is no such entry).
-        if current_max != Type::max(&raw const previous_range) {
+        if current_max != previous_range.max() {
             new_max = f64::INFINITY;
             for max in rt::values_in(WEAKEN_MAX_LIMITS.p()) {
                 if max >= current_max {
@@ -133,7 +121,7 @@ impl OperationTyper {
                 }
             }
         }
-        Type::range_f64(new_min, new_max, Self::zone(this))
+        Type::range_f64(new_min, new_max, self.zone())
     }
 }
 
@@ -192,23 +180,23 @@ pub static WEAKEN_MAX_LIMITS: rt::Const<[f64; 24]> = rt::Const::new([
 ]);
 
 impl OperationTyper {
-    pub unsafe fn rangify(this: *mut Self, type_: Type) -> Type {
+    pub unsafe fn rangify(&self, type_: Type) -> Type {
         if type_.is_range() {
             // Shortcut.
             return type_;
         }
-        if !Type::is(&raw const type_, (*(*this).cache).integer) {
+        if !type_.is(self.cache.integer) {
             // Give up on non-integer types.
             return type_;
         }
-        Type::range_f64(Type::min(&raw const type_), Type::max(&raw const type_), Self::zone(this))
+        Type::range_f64(type_.min(), type_.max(), self.zone())
     }
 }
 
 /// Returns the array's least element, ignoring NaN.
 /// There must be at least one non-NaN element.
 /// Any -0 is converted to 0.
-pub unsafe fn array_min(a: *mut f64, n: usize) -> f64 {
+pub unsafe fn array_min(a: Ptr<f64>, n: usize) -> f64 {
     rt::dcheck!(0 != n);
     let mut x: f64 = f64::INFINITY;
     for i in 0..n {
@@ -224,7 +212,7 @@ pub unsafe fn array_min(a: *mut f64, n: usize) -> f64 {
 /// Returns the array's greatest element, ignoring NaN.
 /// There must be at least one non-NaN element.
 /// Any -0 is converted to 0.
-pub unsafe fn array_max(a: *mut f64, n: usize) -> f64 {
+pub unsafe fn array_max(a: Ptr<f64>, n: usize) -> f64 {
     rt::dcheck!(0 != n);
     let mut x: f64 = -f64::INFINITY;
     for i in 0..n {
@@ -238,7 +226,7 @@ pub unsafe fn array_max(a: *mut f64, n: usize) -> f64 {
 }
 
 impl OperationTyper {
-    pub unsafe fn add_ranger(this: *mut Self, lhs_min: f64, lhs_max: f64, rhs_min: f64, rhs_max: f64) -> Type {
+    pub unsafe fn add_ranger(&self, lhs_min: f64, lhs_max: f64, rhs_min: f64, rhs_max: f64) -> Type {
         let mut results = rt::room!([f64; 4]);
         results[0] = lhs_min + rhs_min;
         results[1] = lhs_min + rhs_max;
@@ -250,20 +238,17 @@ impl OperationTyper {
         // actual result cannot be nan either.
         let mut nans: i32 = 0;
         for i in 0..4i32 {
-            if isnan_f64(*(&raw mut results as *mut f64).offset(i as isize)) {
+            if isnan_f64(*results.p().cast::<f64>().offset(i as isize)) {
                 nans = nans.wrapping_add(1);
             }
         }
         if nans == 4 {
             return Type::nan();
         }
-        let mut type_ = Type::range_f64(
-            array_min(&raw mut results as *mut f64, 4),
-            array_max(&raw mut results as *mut f64, 4),
-            Self::zone(this),
-        );
+        let mut type_ =
+            Type::range_f64(array_min(results.p().cast(), 4), array_max(results.p().cast(), 4), self.zone());
         if nans > 0 {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         // Examples:
         //   [-inf, -inf] + [+inf, +inf] = NaN
@@ -273,7 +258,7 @@ impl OperationTyper {
         type_
     }
 
-    pub unsafe fn subtract_ranger(this: *mut Self, lhs_min: f64, lhs_max: f64, rhs_min: f64, rhs_max: f64) -> Type {
+    pub unsafe fn subtract_ranger(&self, lhs_min: f64, lhs_max: f64, rhs_min: f64, rhs_max: f64) -> Type {
         let mut results = rt::room!([f64; 4]);
         results[0] = lhs_min - rhs_min;
         results[1] = lhs_min - rhs_max;
@@ -285,7 +270,7 @@ impl OperationTyper {
         // result cannot be nan either.
         let mut nans: i32 = 0;
         for i in 0..4i32 {
-            if isnan_f64(*(&raw mut results as *mut f64).offset(i as isize)) {
+            if isnan_f64(*results.p().cast::<f64>().offset(i as isize)) {
                 nans = nans.wrapping_add(1);
             }
         }
@@ -293,15 +278,11 @@ impl OperationTyper {
             // [inf..inf] - [inf..inf] (all same sign)
             return Type::nan();
         }
-        let type_ = Type::range_f64(
-            array_min(&raw mut results as *mut f64, 4),
-            array_max(&raw mut results as *mut f64, 4),
-            Self::zone(this),
-        );
-        if nans == 0 { type_ } else { Type::union_(type_, Type::nan(), Self::zone(this)) }
+        let type_ = Type::range_f64(array_min(results.p().cast(), 4), array_max(results.p().cast(), 4), self.zone());
+        if nans == 0 { type_ } else { Type::union_(type_, Type::nan(), self.zone()) }
     }
 
-    pub unsafe fn multiply_ranger(this: *mut Self, lhs_min: f64, lhs_max: f64, rhs_min: f64, rhs_max: f64) -> Type {
+    pub unsafe fn multiply_ranger(&self, lhs_min: f64, lhs_max: f64, rhs_min: f64, rhs_max: f64) -> Type {
         let mut results = rt::room!([f64; 4]);
         results[0] = lhs_min * rhs_min;
         results[1] = lhs_min * rhs_max;
@@ -312,435 +293,422 @@ impl OperationTyper {
         // none of the "results" above is nan, the actual result may still be, so we
         // have to do a different check:
         for i in 0..4i32 {
-            if isnan_f64(*(&raw mut results as *mut f64).offset(i as isize)) {
-                return (*(*this).cache).integer_or_minus_zero_or_nan;
+            if isnan_f64(*results.p().cast::<f64>().offset(i as isize)) {
+                return self.cache.integer_or_minus_zero_or_nan;
             }
         }
-        let min = array_min(&raw mut results as *mut f64, 4);
-        let max = array_max(&raw mut results as *mut f64, 4);
-        let mut type_ = Type::range_f64(min, max, Self::zone(this));
+        let min = array_min(results.p().cast(), 4);
+        let max = array_max(results.p().cast(), 4);
+        let mut type_ = Type::range_f64(min, max, self.zone());
         if min <= 0.0 && 0.0 <= max && (lhs_min < 0.0 || rhs_min < 0.0) {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         // 0 * V8_INFINITY is NaN, regardless of sign
         if ((lhs_min == -f64::INFINITY || lhs_max == f64::INFINITY) && (rhs_min <= 0.0 && 0.0 <= rhs_max))
             || ((rhs_min == -f64::INFINITY || rhs_max == f64::INFINITY) && (lhs_min <= 0.0 && 0.0 <= lhs_max))
         {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn convert_receiver(this: *mut Self, mut type_: Type) -> Type {
-        if Type::is(&raw const type_, Type::receiver()) {
+    pub unsafe fn convert_receiver(&self, mut type_: Type) -> Type {
+        if type_.is(Type::receiver()) {
             return type_;
         }
-        let maybe_primitive = Type::maybe(&raw const type_, Type::primitive());
-        type_ = Type::intersect(type_, Type::receiver(), Self::zone(this));
+        let maybe_primitive = type_.maybe(Type::primitive());
+        type_ = Type::intersect(type_, Type::receiver(), self.zone());
         if maybe_primitive {
             // ConvertReceiver maps null and undefined to the JSGlobalProxy of the
             // target function, and all other primitives are wrapped into a
             // JSPrimitiveWrapper.
-            type_ = Type::union_(type_, Type::string_wrapper_or_other_object(), Self::zone(this));
+            type_ = Type::union_(type_, Type::string_wrapper_or_other_object(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn to_number(this: *mut Self, mut type_: Type) -> Type {
-        if Type::is(&raw const type_, Type::number()) {
+    pub unsafe fn to_number(&self, mut type_: Type) -> Type {
+        if type_.is(Type::number()) {
             return type_;
         }
         // If {type} includes any receivers, we cannot tell what kind of
         // Number their callbacks might produce. Similarly in the case
         // where {type} includes String, it's not possible at this point
         // to tell which exact numbers are going to be produced.
-        if Type::maybe(&raw const type_, Type::string_or_receiver()) {
+        if type_.maybe(Type::string_or_receiver()) {
             return Type::number();
         }
         // Both Symbol and BigInt primitives will cause exceptions
         // to be thrown from to_number conversions, so they don't
         // contribute to the resulting type anyways.
-        type_ = Type::intersect(type_, Type::plain_primitive(), Self::zone(this));
+        type_ = Type::intersect(type_, Type::plain_primitive(), self.zone());
         // This leaves us with Number\/Oddball, so deal with the individual
         // Oddball primitives below.
-        rt::dcheck!(Type::is(&raw const type_, Type::number_or_oddball()));
-        if Type::maybe(&raw const type_, Type::null()) {
+        rt::dcheck!(type_.is(Type::number_or_oddball()));
+        if type_.maybe(Type::null()) {
             // to_number(null) => +0
-            type_ = Type::union_(type_, (*(*this).cache).singleton_zero, Self::zone(this));
+            type_ = Type::union_(type_, self.cache.singleton_zero, self.zone());
         }
-        if Type::maybe(&raw const type_, Type::undefined()) {
+        if type_.maybe(Type::undefined()) {
             // to_number(undefined) => NaN
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
-        if Type::maybe(&raw const type_, (*this).singleton_false) {
+        if type_.maybe(self.singleton_false) {
             // to_number(false) => +0
-            type_ = Type::union_(type_, (*(*this).cache).singleton_zero, Self::zone(this));
+            type_ = Type::union_(type_, self.cache.singleton_zero, self.zone());
         }
-        if Type::maybe(&raw const type_, (*this).singleton_true) {
+        if type_.maybe(self.singleton_true) {
             // to_number(true) => +1
-            type_ = Type::union_(type_, (*(*this).cache).singleton_one, Self::zone(this));
+            type_ = Type::union_(type_, self.cache.singleton_one, self.zone());
         }
-        Type::intersect(type_, Type::number(), Self::zone(this))
+        Type::intersect(type_, Type::number(), self.zone())
     }
 
-    pub unsafe fn to_number_convert_bigint(this: *mut Self, mut type_: Type) -> Type {
+    pub unsafe fn to_number_convert_bigint(&self, mut type_: Type) -> Type {
         // If the {type} includes any receivers, then the callbacks
         // might actually produce BigInt primitive values here.
-        let maybe_bigint =
-            Type::maybe(&raw const type_, Type::bigint()) || Type::maybe(&raw const type_, Type::receiver());
-        type_ = Self::to_number(this, Type::intersect(type_, Type::non_bigint(), Self::zone(this)));
+        let maybe_bigint = type_.maybe(Type::bigint()) || type_.maybe(Type::receiver());
+        type_ = self.to_number(Type::intersect(type_, Type::non_bigint(), self.zone()));
         // Any BigInt is rounded to an integer Number in the range [-inf, inf].
-        if maybe_bigint { Type::union_(type_, (*(*this).cache).integer, Self::zone(this)) } else { type_ }
+        if maybe_bigint { Type::union_(type_, self.cache.integer, self.zone()) } else { type_ }
     }
 
-    pub unsafe fn to_bigint(this: *mut Self, type_: Type) -> Type {
-        if Type::is(&raw const type_, Type::bigint()) {
+    pub unsafe fn to_bigint(&self, type_: Type) -> Type {
+        if type_.is(Type::bigint()) {
             return type_;
         }
         Type::bigint()
     }
 
-    pub unsafe fn to_bigint_convert_number(this: *mut Self, mut type_: Type) -> Type {
-        if Type::is(&raw const type_, Type::unsigned32_or_minus_zero()) {
+    pub unsafe fn to_bigint_convert_number(&self, mut type_: Type) -> Type {
+        if type_.is(Type::unsigned32_or_minus_zero()) {
             return Type::unsigned_bigint63();
-        } else if Type::is(&raw const type_, Type::signed32_or_minus_zero()) {
+        } else if type_.is(Type::signed32_or_minus_zero()) {
             return Type::signed_bigint64();
         }
-        let maybe_number =
-            Type::maybe(&raw const type_, Type::number()) || Type::maybe(&raw const type_, Type::receiver());
-        type_ = Self::to_bigint(this, Type::intersect(type_, Type::non_number(), Self::zone(this)));
-        if maybe_number { Type::union_(type_, Type::bigint(), Self::zone(this)) } else { type_ }
+        let maybe_number = type_.maybe(Type::number()) || type_.maybe(Type::receiver());
+        type_ = self.to_bigint(Type::intersect(type_, Type::non_number(), self.zone()));
+        if maybe_number { Type::union_(type_, Type::bigint(), self.zone()) } else { type_ }
     }
 
-    pub unsafe fn to_numeric(this: *mut Self, mut type_: Type) -> Type {
+    pub unsafe fn to_numeric(&self, mut type_: Type) -> Type {
         // If the {type} includes any receivers, then the callbacks
         // might actually produce BigInt primitive values here.
-        if Type::maybe(&raw const type_, Type::receiver()) {
-            type_ = Type::union_(type_, Type::bigint(), Self::zone(this));
+        if type_.maybe(Type::receiver()) {
+            type_ = Type::union_(type_, Type::bigint(), self.zone());
         }
         Type::union_(
-            Self::to_number(this, Type::intersect(type_, Type::non_bigint(), Self::zone(this))),
-            Type::intersect(type_, Type::bigint(), Self::zone(this)),
-            Self::zone(this),
+            self.to_number(Type::intersect(type_, Type::non_bigint(), self.zone())),
+            Type::intersect(type_, Type::bigint(), self.zone()),
+            self.zone(),
         )
     }
 
-    pub unsafe fn number_abs(this: *mut Self, mut type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
+    pub unsafe fn number_abs(&self, mut type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
         if type_.is_none() {
             return type_;
         }
-        let maybe_nan = Type::maybe(&raw const type_, Type::nan());
-        let maybe_minuszero = Type::maybe(&raw const type_, Type::minus_zero());
-        type_ = Type::intersect(type_, Type::plain_number(), Self::zone(this));
+        let maybe_nan = type_.maybe(Type::nan());
+        let maybe_minuszero = type_.maybe(Type::minus_zero());
+        type_ = Type::intersect(type_, Type::plain_number(), self.zone());
         if !type_.is_none() {
-            let max = Type::max(&raw const type_);
-            let min = Type::min(&raw const type_);
+            let max = type_.max();
+            let min = type_.min();
             if min < 0.0 {
-                if Type::is(&raw const type_, (*(*this).cache).integer) {
-                    type_ = Type::range_f64(0.0, rt::max(rt::math::fabs(min), rt::math::fabs(max)), Self::zone(this));
+                if type_.is(self.cache.integer) {
+                    type_ = Type::range_f64(0.0, rt::max(rt::math::fabs(min), rt::math::fabs(max)), self.zone());
                 } else {
                     type_ = Type::plain_number();
                 }
             }
         }
         if maybe_minuszero {
-            type_ = Type::union_(type_, (*(*this).cache).singleton_zero, Self::zone(this));
+            type_ = Type::union_(type_, self.cache.singleton_zero, self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_acos(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_acos(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_acosh(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_acosh(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_asin(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_asin(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_asinh(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_asinh(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_atan(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_atan(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_atanh(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_atanh(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_cbrt(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_cbrt(&self, type_: Type) -> Type { Type::number() }
 
-    pub unsafe fn number_ceil(this: *mut Self, mut type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
+    pub unsafe fn number_ceil(&self, mut type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(self.cache.integer_or_minus_zero_or_nan) {
             return type_;
         }
-        type_ = Type::intersect(type_, Type::nan(), Self::zone(this));
-        type_ = Type::union_(type_, (*(*this).cache).integer_or_minus_zero, Self::zone(this));
+        type_ = Type::intersect(type_, Type::nan(), self.zone());
+        type_ = Type::union_(type_, self.cache.integer_or_minus_zero, self.zone());
         type_
     }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_clz32(this: *mut Self, type_: Type) -> Type { (*(*this).cache).zero_to_thirty_two }
+    pub unsafe fn number_clz32(&self, type_: Type) -> Type { self.cache.zero_to_thirty_two }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_cos(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_cos(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_cosh(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_cosh(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_exp(this: *mut Self, type_: Type) -> Type {
-        Type::union_(Type::plain_number(), Type::nan(), Self::zone(this))
+    pub unsafe fn number_exp(&self, type_: Type) -> Type {
+        Type::union_(Type::plain_number(), Type::nan(), self.zone())
     }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_expm1(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_expm1(&self, type_: Type) -> Type { Type::number() }
 
-    pub unsafe fn number_floor(this: *mut Self, mut type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
+    pub unsafe fn number_floor(&self, mut type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(self.cache.integer_or_minus_zero_or_nan) {
             return type_;
         }
-        type_ = Type::intersect(type_, Type::minus_zero_or_nan(), Self::zone(this));
-        type_ = Type::union_(type_, (*(*this).cache).integer, Self::zone(this));
+        type_ = Type::intersect(type_, Type::minus_zero_or_nan(), self.zone());
+        type_ = Type::union_(type_, self.cache.integer, self.zone());
         type_
     }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_fround(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_fround(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_log(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_log(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_log1p(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_log1p(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_log2(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_log2(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_log10(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_log10(&self, type_: Type) -> Type { Type::number() }
 
-    pub unsafe fn number_round(this: *mut Self, mut type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
+    pub unsafe fn number_round(&self, mut type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(self.cache.integer_or_minus_zero_or_nan) {
             return type_;
         }
-        type_ = Type::intersect(type_, Type::nan(), Self::zone(this));
-        type_ = Type::union_(type_, (*(*this).cache).integer_or_minus_zero, Self::zone(this));
+        type_ = Type::intersect(type_, Type::nan(), self.zone());
+        type_ = Type::union_(type_, self.cache.integer_or_minus_zero, self.zone());
         type_
     }
 
-    pub unsafe fn number_sign(this: *mut Self, mut type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, (*(*this).cache).zeroish) {
+    pub unsafe fn number_sign(&self, mut type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(self.cache.zeroish) {
             return type_;
         }
-        let maybe_minuszero = Type::maybe(&raw const type_, Type::minus_zero());
-        let maybe_nan = Type::maybe(&raw const type_, Type::nan());
-        type_ = Type::intersect(type_, Type::plain_number(), Self::zone(this));
+        let maybe_minuszero = type_.maybe(Type::minus_zero());
+        let maybe_nan = type_.maybe(Type::nan());
+        type_ = Type::intersect(type_, Type::plain_number(), self.zone());
         if type_.is_none() {
             // Do nothing.
-        } else if Type::max(&raw const type_) < 0.0 {
-            type_ = (*(*this).cache).singleton_minus_one;
-        } else if Type::max(&raw const type_) <= 0.0 {
-            type_ = (*(*this).cache).minus_one_or_zero;
-        } else if Type::min(&raw const type_) > 0.0 {
-            type_ = (*(*this).cache).singleton_one;
-        } else if Type::min(&raw const type_) >= 0.0 {
-            type_ = (*(*this).cache).zero_or_one;
+        } else if type_.max() < 0.0 {
+            type_ = self.cache.singleton_minus_one;
+        } else if type_.max() <= 0.0 {
+            type_ = self.cache.minus_one_or_zero;
+        } else if type_.min() > 0.0 {
+            type_ = self.cache.singleton_one;
+        } else if type_.min() >= 0.0 {
+            type_ = self.cache.zero_or_one;
         } else {
-            type_ = Type::range_f64(-1.0, 1.0, Self::zone(this));
+            type_ = Type::range_f64(-1.0, 1.0, self.zone());
         }
         if maybe_minuszero {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         rt::dcheck!(!type_.is_none());
         type_
     }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_sin(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_sin(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_sinh(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_sinh(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_sqrt(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_sqrt(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_tan(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_tan(&self, type_: Type) -> Type { Type::number() }
 
     // DCHECK(type.Is(Type::Number()));
-    pub unsafe fn number_tanh(this: *mut Self, type_: Type) -> Type { Type::number() }
+    pub unsafe fn number_tanh(&self, type_: Type) -> Type { Type::number() }
 
-    pub unsafe fn number_trunc(this: *mut Self, mut type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, (*(*this).cache).integer_or_minus_zero_or_nan) {
+    pub unsafe fn number_trunc(&self, mut type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(self.cache.integer_or_minus_zero_or_nan) {
             return type_;
         }
-        type_ = Type::intersect(type_, Type::nan(), Self::zone(this));
-        type_ = Type::union_(type_, (*(*this).cache).integer_or_minus_zero, Self::zone(this));
+        type_ = Type::intersect(type_, Type::nan(), self.zone());
+        type_ = Type::union_(type_, self.cache.integer_or_minus_zero, self.zone());
         type_
     }
 
-    pub unsafe fn number_to_boolean(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
+    pub unsafe fn number_to_boolean(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
         if type_.is_none() {
             return type_;
         }
-        if Type::is(&raw const type_, (*(*this).cache).zeroish) {
-            return (*this).singleton_false;
+        if type_.is(self.cache.zeroish) {
+            return self.singleton_false;
         }
-        if Type::is(&raw const type_, Type::plain_number())
-            && (Type::max(&raw const type_) < 0.0 || 0.0 < Type::min(&raw const type_))
-        {
+        if type_.is(Type::plain_number()) && (type_.max() < 0.0 || 0.0 < type_.min()) {
             // Ruled out nan, -0 and +0.
-            return (*this).singleton_true;
+            return self.singleton_true;
         }
         Type::boolean()
     }
 
-    pub unsafe fn number_to_int32(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, Type::signed32()) {
+    pub unsafe fn number_to_int32(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(Type::signed32()) {
             return type_;
         }
-        if Type::is(&raw const type_, (*(*this).cache).zeroish) {
-            return (*(*this).cache).singleton_zero;
+        if type_.is(self.cache.zeroish) {
+            return self.cache.singleton_zero;
         }
-        if Type::is(&raw const type_, (*this).signed32ish) {
+        if type_.is(self.signed32ish) {
             return Type::intersect(
-                Type::union_(type_, (*(*this).cache).singleton_zero, Self::zone(this)),
+                Type::union_(type_, self.cache.singleton_zero, self.zone()),
                 Type::signed32(),
-                Self::zone(this),
+                self.zone(),
             );
         }
         Type::signed32()
     }
 
-    pub unsafe fn number_to_string(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
+    pub unsafe fn number_to_string(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
         if type_.is_none() {
             return type_;
         }
-        if Type::is(&raw const type_, Type::nan()) {
-            return (*this).singleton_nan_string;
+        if type_.is(Type::nan()) {
+            return self.singleton_nan_string;
         }
-        if Type::is(&raw const type_, (*(*this).cache).zero_or_minus_zero) {
-            return (*this).singleton_zero_string;
+        if type_.is(self.cache.zero_or_minus_zero) {
+            return self.singleton_zero_string;
         }
         Type::string()
     }
 
-    pub unsafe fn number_to_uint32(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, Type::unsigned32()) {
+    pub unsafe fn number_to_uint32(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(Type::unsigned32()) {
             return type_;
         }
-        if Type::is(&raw const type_, (*(*this).cache).zeroish) {
-            return (*(*this).cache).singleton_zero;
+        if type_.is(self.cache.zeroish) {
+            return self.cache.singleton_zero;
         }
-        if Type::is(&raw const type_, (*this).unsigned32ish) {
+        if type_.is(self.unsigned32ish) {
             return Type::intersect(
-                Type::union_(type_, (*(*this).cache).singleton_zero, Self::zone(this)),
+                Type::union_(type_, self.cache.singleton_zero, self.zone()),
                 Type::unsigned32(),
-                Self::zone(this),
+                self.zone(),
             );
         }
         Type::unsigned32()
     }
 
-    pub unsafe fn number_to_uint8_clamped(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, (*(*this).cache).uint8) {
+    pub unsafe fn number_to_uint8_clamped(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(self.cache.uint8) {
             return type_;
         }
-        (*(*this).cache).uint8
+        self.cache.uint8
     }
 
-    pub unsafe fn integral32_or_minus_zero_to_bigint(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number()));
-        if Type::is(&raw const type_, Type::unsigned32_or_minus_zero()) {
+    pub unsafe fn integral32_or_minus_zero_to_bigint(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number()));
+        if type_.is(Type::unsigned32_or_minus_zero()) {
             return Type::unsigned_bigint63();
         }
-        if Type::is(&raw const type_, Type::signed32_or_minus_zero()) {
+        if type_.is(Type::signed32_or_minus_zero()) {
             return Type::signed_bigint64();
         }
         Type::bigint()
     }
 
-    pub unsafe fn number_silence_nan(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::number_or_undefined()));
+    pub unsafe fn number_silence_nan(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::number_or_undefined()));
         // TODO(jarin): This is a terrible hack; we definitely need a dedicated type
         // for the hole (tagged and/or double). Otherwise if the input is the hole
         // NaN constant, we'd just eliminate this node in JSTypedLowering.
 
-        if Type::maybe(&raw const type_, Type::undefined()) {
+        if type_.maybe(Type::undefined()) {
             return Type::number_or_undefined();
         }
-        if Type::maybe(&raw const type_, Type::nan()) {
+        if type_.maybe(Type::nan()) {
             return Type::number();
         }
         type_
     }
 
-    pub unsafe fn speculative_bigint_as_int_n(this: *mut Self, p1: Type) -> Type { Type::signed_bigint64() }
+    pub unsafe fn speculative_bigint_as_int_n(&self, p1: Type) -> Type { Type::signed_bigint64() }
 
-    pub unsafe fn speculative_bigint_as_uint_n(this: *mut Self, p1: Type) -> Type { Type::unsigned_bigint64() }
+    pub unsafe fn speculative_bigint_as_uint_n(&self, p1: Type) -> Type { Type::unsigned_bigint64() }
 
-    pub unsafe fn check_bigint(this: *mut Self, type_: Type) -> Type { Type::bigint() }
+    pub unsafe fn check_bigint(&self, type_: Type) -> Type { Type::bigint() }
 
-    pub unsafe fn checked_bigint_to_bigint64(this: *mut Self, type_: Type) -> Type { Type::signed_bigint64() }
+    pub unsafe fn checked_bigint_to_bigint64(&self, type_: Type) -> Type { Type::signed_bigint64() }
 
-    pub unsafe fn number_add(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_add(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         // Addition can return NaN if either input can be NaN or we try to compute
         // the sum of two infinities of opposite sign.
-        let mut maybe_nan = Type::maybe(&raw const lhs, Type::nan()) || Type::maybe(&raw const rhs, Type::nan());
+        let mut maybe_nan = lhs.maybe(Type::nan()) || rhs.maybe(Type::nan());
         // Addition can yield minus zero only if both inputs can be minus zero.
         let mut maybe_minuszero = true;
-        if Type::maybe(&raw const lhs, Type::minus_zero()) {
-            lhs = Type::union_(lhs, (*(*this).cache).singleton_zero, Self::zone(this));
+        if lhs.maybe(Type::minus_zero()) {
+            lhs = Type::union_(lhs, self.cache.singleton_zero, self.zone());
         } else {
             maybe_minuszero = false;
         }
-        if Type::maybe(&raw const rhs, Type::minus_zero()) {
-            rhs = Type::union_(rhs, (*(*this).cache).singleton_zero, Self::zone(this));
+        if rhs.maybe(Type::minus_zero()) {
+            rhs = Type::union_(rhs, self.cache.singleton_zero, self.zone());
         } else {
             maybe_minuszero = false;
         }
         // We can give more precise types for integers.
         let mut type_ = Type::none();
-        lhs = Type::intersect(lhs, Type::plain_number(), Self::zone(this));
-        rhs = Type::intersect(rhs, Type::plain_number(), Self::zone(this));
+        lhs = Type::intersect(lhs, Type::plain_number(), self.zone());
+        rhs = Type::intersect(rhs, Type::plain_number(), self.zone());
         if !lhs.is_none() && !rhs.is_none() {
-            if Type::is(&raw const lhs, (*(*this).cache).integer) && Type::is(&raw const rhs, (*(*this).cache).integer)
-            {
-                type_ = Self::add_ranger(
-                    this,
-                    Type::min(&raw const lhs),
-                    Type::max(&raw const lhs),
-                    Type::min(&raw const rhs),
-                    Type::max(&raw const rhs),
-                );
+            if lhs.is(self.cache.integer) && rhs.is(self.cache.integer) {
+                type_ = self.add_ranger(lhs.min(), lhs.max(), rhs.min(), rhs.max());
             } else {
-                if (Type::maybe(&raw const lhs, (*this).minus_infinity)
-                    && Type::maybe(&raw const rhs, (*this).infinity))
-                    || (Type::maybe(&raw const rhs, (*this).minus_infinity)
-                        && Type::maybe(&raw const lhs, (*this).infinity))
+                if (lhs.maybe(self.minus_infinity) && rhs.maybe(self.infinity))
+                    || (rhs.maybe(self.minus_infinity) && lhs.maybe(self.infinity))
                 {
                     maybe_nan = true;
                 }
@@ -749,51 +717,43 @@ impl OperationTyper {
         }
         // Take into account the -0 and NaN information computed earlier.
         if maybe_minuszero {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn number_subtract(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_subtract(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         // Subtraction can return NaN if either input can be NaN or we try to
         // compute the sum of two infinities of opposite sign.
-        let mut maybe_nan = Type::maybe(&raw const lhs, Type::nan()) || Type::maybe(&raw const rhs, Type::nan());
+        let mut maybe_nan = lhs.maybe(Type::nan()) || rhs.maybe(Type::nan());
         // Subtraction can yield minus zero if {lhs} can be minus zero and {rhs}
         // can be zero.
         let mut maybe_minuszero = false;
-        if Type::maybe(&raw const lhs, Type::minus_zero()) {
-            lhs = Type::union_(lhs, (*(*this).cache).singleton_zero, Self::zone(this));
-            maybe_minuszero = Type::maybe(&raw const rhs, (*(*this).cache).singleton_zero);
+        if lhs.maybe(Type::minus_zero()) {
+            lhs = Type::union_(lhs, self.cache.singleton_zero, self.zone());
+            maybe_minuszero = rhs.maybe(self.cache.singleton_zero);
         }
-        if Type::maybe(&raw const rhs, Type::minus_zero()) {
-            rhs = Type::union_(rhs, (*(*this).cache).singleton_zero, Self::zone(this));
+        if rhs.maybe(Type::minus_zero()) {
+            rhs = Type::union_(rhs, self.cache.singleton_zero, self.zone());
         }
         // We can give more precise types for integers.
         let mut type_ = Type::none();
-        lhs = Type::intersect(lhs, Type::plain_number(), Self::zone(this));
-        rhs = Type::intersect(rhs, Type::plain_number(), Self::zone(this));
+        lhs = Type::intersect(lhs, Type::plain_number(), self.zone());
+        rhs = Type::intersect(rhs, Type::plain_number(), self.zone());
         if !lhs.is_none() && !rhs.is_none() {
-            if Type::is(&raw const lhs, (*(*this).cache).integer) && Type::is(&raw const rhs, (*(*this).cache).integer)
-            {
-                type_ = Self::subtract_ranger(
-                    this,
-                    Type::min(&raw const lhs),
-                    Type::max(&raw const lhs),
-                    Type::min(&raw const rhs),
-                    Type::max(&raw const rhs),
-                );
+            if lhs.is(self.cache.integer) && rhs.is(self.cache.integer) {
+                type_ = self.subtract_ranger(lhs.min(), lhs.max(), rhs.min(), rhs.max());
             } else {
-                if (Type::maybe(&raw const lhs, (*this).infinity) && Type::maybe(&raw const rhs, (*this).infinity))
-                    || (Type::maybe(&raw const rhs, (*this).minus_infinity)
-                        && Type::maybe(&raw const lhs, (*this).minus_infinity))
+                if (lhs.maybe(self.infinity) && rhs.maybe(self.infinity))
+                    || (rhs.maybe(self.minus_infinity) && lhs.maybe(self.minus_infinity))
                 {
                     maybe_nan = true;
                 }
@@ -802,174 +762,163 @@ impl OperationTyper {
         }
         // Take into account the -0 and NaN information computed earlier.
         if maybe_minuszero {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn speculative_additive_safe_integer_add(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        Self::speculative_number_add(this, lhs, rhs)
+    pub unsafe fn speculative_additive_safe_integer_add(&self, lhs: Type, rhs: Type) -> Type {
+        self.speculative_number_add(lhs, rhs)
     }
 
-    pub unsafe fn speculative_additive_safe_integer_subtract(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        Self::speculative_number_subtract(this, lhs, rhs)
+    pub unsafe fn speculative_additive_safe_integer_subtract(&self, lhs: Type, rhs: Type) -> Type {
+        self.speculative_number_subtract(lhs, rhs)
     }
 
-    pub unsafe fn speculative_small_integer_add(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        let result = Self::speculative_number_add(this, lhs, rhs);
+    pub unsafe fn speculative_small_integer_add(&self, lhs: Type, rhs: Type) -> Type {
+        let result = self.speculative_number_add(lhs, rhs);
         // If we have a Smi or Int32 feedback, the representation selection will
         // either truncate or it will check the inputs (i.e., deopt if not int32).
         // In either case the result will be in the safe integer range, so we
         // can bake in the type here. This needs to be in sync with
         // SimplifiedLowering::visit_speculative_additive_op.
-        Type::intersect(result, (*(*this).cache).safe_integer_or_minus_zero, Self::zone(this))
+        Type::intersect(result, self.cache.safe_integer_or_minus_zero, self.zone())
     }
 
-    pub unsafe fn speculative_small_integer_subtract(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        let result = Self::speculative_number_subtract(this, lhs, rhs);
+    pub unsafe fn speculative_small_integer_subtract(&self, lhs: Type, rhs: Type) -> Type {
+        let result = self.speculative_number_subtract(lhs, rhs);
         // If we have a Smi or Int32 feedback, the representation selection will
         // either truncate or it will check the inputs (i.e., deopt if not int32).
         // In either case the result will be in the safe integer range, so we
         // can bake in the type here. This needs to be in sync with
         // SimplifiedLowering::visit_speculative_additive_op.
-        Type::intersect(result, (*(*this).cache).safe_integer_or_minus_zero, Self::zone(this))
+        Type::intersect(result, self.cache.safe_integer_or_minus_zero, self.zone())
     }
 
-    pub unsafe fn number_multiply(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_multiply(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
             return Type::nan();
         }
         // Multiplication propagates NaN:
         //   NaN * x = NaN         (regardless of sign of x)
         //   0 * Infinity = NaN    (regardless of signs)
-        let maybe_nan = Type::maybe(&raw const lhs, Type::nan())
-            || Type::maybe(&raw const rhs, Type::nan())
-            || (Type::maybe(&raw const lhs, (*(*this).cache).zeroish)
-                && (Type::min(&raw const rhs) == -f64::INFINITY || Type::max(&raw const rhs) == f64::INFINITY))
-            || (Type::maybe(&raw const rhs, (*(*this).cache).zeroish)
-                && (Type::min(&raw const lhs) == -f64::INFINITY || Type::max(&raw const lhs) == f64::INFINITY));
-        lhs = Type::intersect(lhs, Type::ordered_number(), Self::zone(this));
+        let maybe_nan = lhs.maybe(Type::nan())
+            || rhs.maybe(Type::nan())
+            || (lhs.maybe(self.cache.zeroish) && (rhs.min() == -f64::INFINITY || rhs.max() == f64::INFINITY))
+            || (rhs.maybe(self.cache.zeroish) && (lhs.min() == -f64::INFINITY || lhs.max() == f64::INFINITY));
+        lhs = Type::intersect(lhs, Type::ordered_number(), self.zone());
         rt::dcheck!(!lhs.is_none());
-        rhs = Type::intersect(rhs, Type::ordered_number(), Self::zone(this));
+        rhs = Type::intersect(rhs, Type::ordered_number(), self.zone());
         rt::dcheck!(!rhs.is_none());
         // Try to rule out -0.
-        let maybe_minuszero = Type::maybe(&raw const lhs, Type::minus_zero())
-            || Type::maybe(&raw const rhs, Type::minus_zero())
-            || (Type::maybe(&raw const lhs, (*(*this).cache).zeroish) && Type::min(&raw const rhs) < 0.0)
-            || (Type::maybe(&raw const rhs, (*(*this).cache).zeroish) && Type::min(&raw const lhs) < 0.0);
-        if Type::maybe(&raw const lhs, Type::minus_zero()) {
-            lhs = Type::union_(lhs, (*(*this).cache).singleton_zero, Self::zone(this));
-            lhs = Type::intersect(lhs, Type::plain_number(), Self::zone(this));
+        let maybe_minuszero = lhs.maybe(Type::minus_zero())
+            || rhs.maybe(Type::minus_zero())
+            || (lhs.maybe(self.cache.zeroish) && rhs.min() < 0.0)
+            || (rhs.maybe(self.cache.zeroish) && lhs.min() < 0.0);
+        if lhs.maybe(Type::minus_zero()) {
+            lhs = Type::union_(lhs, self.cache.singleton_zero, self.zone());
+            lhs = Type::intersect(lhs, Type::plain_number(), self.zone());
         }
-        if Type::maybe(&raw const rhs, Type::minus_zero()) {
-            rhs = Type::union_(rhs, (*(*this).cache).singleton_zero, Self::zone(this));
-            rhs = Type::intersect(rhs, Type::plain_number(), Self::zone(this));
+        if rhs.maybe(Type::minus_zero()) {
+            rhs = Type::union_(rhs, self.cache.singleton_zero, self.zone());
+            rhs = Type::intersect(rhs, Type::plain_number(), self.zone());
         }
         // Compute the effective type, utilizing range information if possible.
-        let mut type_: Type = if Type::is(&raw const lhs, (*(*this).cache).integer)
-            && Type::is(&raw const rhs, (*(*this).cache).integer)
-        {
-            Self::multiply_ranger(
-                this,
-                Type::min(&raw const lhs),
-                Type::max(&raw const lhs),
-                Type::min(&raw const rhs),
-                Type::max(&raw const rhs),
-            )
+        let mut type_: Type = if lhs.is(self.cache.integer) && rhs.is(self.cache.integer) {
+            self.multiply_ranger(lhs.min(), lhs.max(), rhs.min(), rhs.max())
         } else {
             Type::ordered_number()
         };
         // Take into account the -0 and NaN information computed earlier.
         if maybe_minuszero {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn number_divide(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_divide(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
             return Type::nan();
         }
         // Division is tricky, so all we do is try ruling out -0 and NaN.
-        let maybe_nan = Type::maybe(&raw const lhs, Type::nan())
-            || Type::maybe(&raw const rhs, (*(*this).cache).zeroish)
-            || ((Type::min(&raw const lhs) == -f64::INFINITY || Type::max(&raw const lhs) == f64::INFINITY)
-                && (Type::min(&raw const rhs) == -f64::INFINITY || Type::max(&raw const rhs) == f64::INFINITY));
-        lhs = Type::intersect(lhs, Type::ordered_number(), Self::zone(this));
+        let maybe_nan = lhs.maybe(Type::nan())
+            || rhs.maybe(self.cache.zeroish)
+            || ((lhs.min() == -f64::INFINITY || lhs.max() == f64::INFINITY)
+                && (rhs.min() == -f64::INFINITY || rhs.max() == f64::INFINITY));
+        lhs = Type::intersect(lhs, Type::ordered_number(), self.zone());
         rt::dcheck!(!lhs.is_none());
-        rhs = Type::intersect(rhs, Type::ordered_number(), Self::zone(this));
+        rhs = Type::intersect(rhs, Type::ordered_number(), self.zone());
         rt::dcheck!(!rhs.is_none());
         // Try to rule out -0.
-        let maybe_minuszero = !Type::is(&raw const lhs, (*(*this).cache).integer)
-            || (Type::maybe(&raw const lhs, (*(*this).cache).zeroish) && Type::min(&raw const rhs) < 0.0)
-            || (Type::min(&raw const rhs) == -f64::INFINITY || Type::max(&raw const rhs) == f64::INFINITY);
+        let maybe_minuszero = !lhs.is(self.cache.integer)
+            || (lhs.maybe(self.cache.zeroish) && rhs.min() < 0.0)
+            || (rhs.min() == -f64::INFINITY || rhs.max() == f64::INFINITY);
         // Take into account the -0 and NaN information computed earlier.
         let mut type_ = Type::plain_number();
         if maybe_minuszero {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn number_modulus(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_modulus(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         // Modulus can yield NaN if either {lhs} or {rhs} are NaN, or
         // {lhs} is not finite, or the {rhs} is a zero value.
-        let maybe_nan = Type::maybe(&raw const lhs, Type::nan())
-            || Type::maybe(&raw const rhs, (*(*this).cache).zeroish)
-            || Type::min(&raw const lhs) == -f64::INFINITY
-            || Type::max(&raw const lhs) == f64::INFINITY;
+        let maybe_nan = lhs.maybe(Type::nan())
+            || rhs.maybe(self.cache.zeroish)
+            || lhs.min() == -f64::INFINITY
+            || lhs.max() == f64::INFINITY;
         // Deal with -0 inputs, only the signbit of {lhs} matters for the result.
         let mut maybe_minuszero = false;
-        if Type::maybe(&raw const lhs, Type::minus_zero()) {
+        if lhs.maybe(Type::minus_zero()) {
             maybe_minuszero = true;
-            lhs = Type::union_(lhs, (*(*this).cache).singleton_zero, Self::zone(this));
+            lhs = Type::union_(lhs, self.cache.singleton_zero, self.zone());
         }
-        if Type::maybe(&raw const rhs, Type::minus_zero()) {
-            rhs = Type::union_(rhs, (*(*this).cache).singleton_zero, Self::zone(this));
+        if rhs.maybe(Type::minus_zero()) {
+            rhs = Type::union_(rhs, self.cache.singleton_zero, self.zone());
         }
         // Rule out NaN and -0, and check what we can do with the remaining type info.
         let mut type_ = Type::none();
-        lhs = Type::intersect(lhs, Type::plain_number(), Self::zone(this));
-        rhs = Type::intersect(rhs, Type::plain_number(), Self::zone(this));
+        lhs = Type::intersect(lhs, Type::plain_number(), self.zone());
+        rhs = Type::intersect(rhs, Type::plain_number(), self.zone());
         // We can only derive a meaningful type if both {lhs} and {rhs} are inhabited,
         // and the {rhs} is not 0, otherwise the result is NaN independent of {lhs}.
-        if !lhs.is_none() && !Type::is(&raw const rhs, (*(*this).cache).singleton_zero) {
+        if !lhs.is_none() && !rhs.is(self.cache.singleton_zero) {
             // Determine the bounds of {lhs} and {rhs}.
-            let lmin = Type::min(&raw const lhs);
-            let lmax = Type::max(&raw const lhs);
-            let rmin = Type::min(&raw const rhs);
-            let rmax = Type::max(&raw const rhs);
+            let lmin = lhs.min();
+            let lmax = lhs.max();
+            let rmin = rhs.min();
+            let rmax = rhs.max();
             // The sign of the result is the sign of the {lhs}.
             if lmin < 0.0 {
                 maybe_minuszero = true;
             }
             // For integer inputs {lhs} and {rhs} we can infer a precise type.
-            if Type::is(&raw const lhs, (*(*this).cache).integer) && Type::is(&raw const rhs, (*(*this).cache).integer)
-            {
+            if lhs.is(self.cache.integer) && rhs.is(self.cache.integer) {
                 let labs: f64 = rt::max(abs_f64(lmin), abs_f64(lmax));
                 let rabs: f64 = rt::max(abs_f64(rmin), abs_f64(rmax)) - 1.0;
                 let abs: f64 = rt::min(labs, rabs);
@@ -988,33 +937,33 @@ impl OperationTyper {
                     min = 0.0 - abs;
                     max = abs;
                 }
-                type_ = Type::range_f64(min, max, Self::zone(this));
+                type_ = Type::range_f64(min, max, self.zone());
             } else {
                 type_ = Type::plain_number();
             }
         }
         // Take into account the -0 and NaN information computed earlier.
         if maybe_minuszero {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
         }
         if maybe_nan {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn number_bitwise_or(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
-        lhs = Self::number_to_int32(this, lhs);
-        rhs = Self::number_to_int32(this, rhs);
+    pub unsafe fn number_bitwise_or(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
+        lhs = self.number_to_int32(lhs);
+        rhs = self.number_to_int32(rhs);
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let lmin = Type::min(&raw const lhs);
-        let rmin = Type::min(&raw const rhs);
-        let lmax = Type::max(&raw const lhs);
-        let rmax = Type::max(&raw const rhs);
+        let lmin = lhs.min();
+        let rmin = rhs.min();
+        let lmax = lhs.max();
+        let rmax = rhs.max();
         // Or-ing any two values results in a value no smaller than their minimum.
         // Even no smaller than their maximum if both values are non-negative.
         let mut min: f64 = if lmin >= 0.0 && rmin >= 0.0 { rt::max(lmin, rmin) } else { rt::min(lmin, rmin) };
@@ -1033,21 +982,21 @@ impl OperationTyper {
             // value.
             max = rt::min(max, -1.0f64);
         }
-        Type::range_f64(min, max, Self::zone(this))
+        Type::range_f64(min, max, self.zone())
     }
 
-    pub unsafe fn number_bitwise_and(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
-        lhs = Self::number_to_int32(this, lhs);
-        rhs = Self::number_to_int32(this, rhs);
+    pub unsafe fn number_bitwise_and(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
+        lhs = self.number_to_int32(lhs);
+        rhs = self.number_to_int32(rhs);
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let lmin = Type::min(&raw const lhs);
-        let rmin = Type::min(&raw const rhs);
-        let lmax = Type::max(&raw const lhs);
-        let rmax = Type::max(&raw const rhs);
+        let lmin = lhs.min();
+        let rmin = rhs.min();
+        let lmax = lhs.max();
+        let rmax = rhs.max();
         let mut min = MIN_INT as f64;
         // And-ing any two values results in a value no larger than their maximum.
         // Even no larger than their minimum if both values are non-negative.
@@ -1062,21 +1011,21 @@ impl OperationTyper {
             min = 0.0;
             max = rt::min(max, rmax);
         }
-        Type::range_f64(min, max, Self::zone(this))
+        Type::range_f64(min, max, self.zone())
     }
 
-    pub unsafe fn number_bitwise_xor(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
-        lhs = Self::number_to_int32(this, lhs);
-        rhs = Self::number_to_int32(this, rhs);
+    pub unsafe fn number_bitwise_xor(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
+        lhs = self.number_to_int32(lhs);
+        rhs = self.number_to_int32(rhs);
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let lmin = Type::min(&raw const lhs);
-        let rmin = Type::min(&raw const rhs);
-        let lmax = Type::max(&raw const lhs);
-        let rmax = Type::max(&raw const rhs);
+        let lmin = lhs.min();
+        let rmin = rhs.min();
+        let lmax = lhs.max();
+        let rmax = rhs.max();
         if (lmin >= 0.0 && rmin >= 0.0) || (lmax < 0.0 && rmax < 0.0) {
             // Xor-ing negative or non-negative values results in a non-negative value.
             return Type::unsigned31();
@@ -1089,18 +1038,18 @@ impl OperationTyper {
         Type::signed32()
     }
 
-    pub unsafe fn number_shift_left(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
-        lhs = Self::number_to_int32(this, lhs);
-        rhs = Self::number_to_uint32(this, rhs);
+    pub unsafe fn number_shift_left(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
+        lhs = self.number_to_int32(lhs);
+        rhs = self.number_to_uint32(rhs);
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let min_lhs: i32 = rt::f64_to_i32(Type::min(&raw const lhs));
-        let max_lhs: i32 = rt::f64_to_i32(Type::max(&raw const lhs));
-        let mut min_rhs: u32 = rt::f64_to_u32(Type::min(&raw const rhs));
-        let mut max_rhs: u32 = rt::f64_to_u32(Type::max(&raw const rhs));
+        let min_lhs: i32 = rt::f64_to_i32(lhs.min());
+        let max_lhs: i32 = rt::f64_to_i32(lhs.max());
+        let mut min_rhs: u32 = rt::f64_to_u32(rhs.min());
+        let mut max_rhs: u32 = rt::f64_to_u32(rhs.max());
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -1117,21 +1066,21 @@ impl OperationTyper {
         if max == MAX_INT as f64 && min == MIN_INT as f64 {
             return Type::signed32();
         }
-        Type::range_f64(min, max, Self::zone(this))
+        Type::range_f64(min, max, self.zone())
     }
 
-    pub unsafe fn number_shift_right(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
-        lhs = Self::number_to_int32(this, lhs);
-        rhs = Self::number_to_uint32(this, rhs);
+    pub unsafe fn number_shift_right(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
+        lhs = self.number_to_int32(lhs);
+        rhs = self.number_to_uint32(rhs);
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let min_lhs: i32 = rt::f64_to_i32(Type::min(&raw const lhs));
-        let max_lhs: i32 = rt::f64_to_i32(Type::max(&raw const lhs));
-        let mut min_rhs: u32 = rt::f64_to_u32(Type::min(&raw const rhs));
-        let mut max_rhs: u32 = rt::f64_to_u32(Type::max(&raw const rhs));
+        let min_lhs: i32 = rt::f64_to_i32(lhs.min());
+        let max_lhs: i32 = rt::f64_to_i32(lhs.max());
+        let mut min_rhs: u32 = rt::f64_to_u32(rhs.min());
+        let mut max_rhs: u32 = rt::f64_to_u32(rhs.max());
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -1142,21 +1091,21 @@ impl OperationTyper {
         if max == MAX_INT as f64 && min == MIN_INT as f64 {
             return Type::signed32();
         }
-        Type::range_f64(min, max, Self::zone(this))
+        Type::range_f64(min, max, self.zone())
     }
 
-    pub unsafe fn number_shift_right_logical(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
-        lhs = Self::number_to_uint32(this, lhs);
-        rhs = Self::number_to_uint32(this, rhs);
+    pub unsafe fn number_shift_right_logical(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
+        lhs = self.number_to_uint32(lhs);
+        rhs = self.number_to_uint32(rhs);
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let min_lhs: u32 = rt::f64_to_u32(Type::min(&raw const lhs));
-        let max_lhs: u32 = rt::f64_to_u32(Type::max(&raw const lhs));
-        let mut min_rhs: u32 = rt::f64_to_u32(Type::min(&raw const rhs));
-        let mut max_rhs: u32 = rt::f64_to_u32(Type::max(&raw const rhs));
+        let min_lhs: u32 = rt::f64_to_u32(lhs.min());
+        let max_lhs: u32 = rt::f64_to_u32(lhs.max());
+        let mut min_rhs: u32 = rt::f64_to_u32(rhs.min());
+        let mut max_rhs: u32 = rt::f64_to_u32(rhs.max());
         if max_rhs > 31 {
             // rhs can be larger than the bitmask
             max_rhs = 31;
@@ -1172,469 +1121,462 @@ impl OperationTyper {
         if min == 0.0 && max == MAX_UINT32 as f64 {
             return Type::unsigned32();
         }
-        Type::range_f64(min, max, Self::zone(this))
+        Type::range_f64(min, max, self.zone())
     }
 
     // DCHECK(lhs.Is(Type::Number()));
     // DCHECK(rhs.Is(Type::Number()));
-    pub unsafe fn number_atan2(this: *mut Self, lhs: Type, rhs: Type) -> Type { Type::number() }
+    pub unsafe fn number_atan2(&self, lhs: Type, rhs: Type) -> Type { Type::number() }
 
-    pub unsafe fn number_imul(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_imul(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         // TODO(turbofan): We should be able to do better here.
         Type::signed32()
     }
 
-    pub unsafe fn number_max(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_max(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
             return Type::nan();
         }
         let mut type_ = Type::none();
-        if Type::maybe(&raw const lhs, Type::nan()) || Type::maybe(&raw const rhs, Type::nan()) {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+        if lhs.maybe(Type::nan()) || rhs.maybe(Type::nan()) {
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
-        if Type::maybe(&raw const lhs, Type::minus_zero()) || Type::maybe(&raw const rhs, Type::minus_zero()) {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+        if lhs.maybe(Type::minus_zero()) || rhs.maybe(Type::minus_zero()) {
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
             // In order to ensure monotonicity of the computation below, we additionally
             // pretend +0 is present (for simplicity on both sides).
-            lhs = Type::union_(lhs, (*(*this).cache).singleton_zero, Self::zone(this));
-            rhs = Type::union_(rhs, (*(*this).cache).singleton_zero, Self::zone(this));
+            lhs = Type::union_(lhs, self.cache.singleton_zero, self.zone());
+            rhs = Type::union_(rhs, self.cache.singleton_zero, self.zone());
         }
-        if !Type::is(&raw const lhs, (*(*this).cache).integer_or_minus_zero_or_nan)
-            || !Type::is(&raw const rhs, (*(*this).cache).integer_or_minus_zero_or_nan)
-        {
-            return Type::union_(type_, Type::union_(lhs, rhs, Self::zone(this)), Self::zone(this));
+        if !lhs.is(self.cache.integer_or_minus_zero_or_nan) || !rhs.is(self.cache.integer_or_minus_zero_or_nan) {
+            return Type::union_(type_, Type::union_(lhs, rhs, self.zone()), self.zone());
         }
-        lhs = Type::intersect(lhs, (*(*this).cache).integer, Self::zone(this));
-        rhs = Type::intersect(rhs, (*(*this).cache).integer, Self::zone(this));
+        lhs = Type::intersect(lhs, self.cache.integer, self.zone());
+        rhs = Type::intersect(rhs, self.cache.integer, self.zone());
         rt::dcheck!(!lhs.is_none());
         rt::dcheck!(!rhs.is_none());
-        let min: f64 = rt::max(Type::min(&raw const lhs), Type::min(&raw const rhs));
-        let max: f64 = rt::max(Type::max(&raw const lhs), Type::max(&raw const rhs));
-        type_ = Type::union_(type_, Type::range_f64(min, max, Self::zone(this)), Self::zone(this));
+        let min: f64 = rt::max(lhs.min(), rhs.min());
+        let max: f64 = rt::max(lhs.max(), rhs.max());
+        type_ = Type::union_(type_, Type::range_f64(min, max, self.zone()), self.zone());
         type_
     }
 
-    pub unsafe fn number_min(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_min(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
             return Type::nan();
         }
         let mut type_ = Type::none();
-        if Type::maybe(&raw const lhs, Type::nan()) || Type::maybe(&raw const rhs, Type::nan()) {
-            type_ = Type::union_(type_, Type::nan(), Self::zone(this));
+        if lhs.maybe(Type::nan()) || rhs.maybe(Type::nan()) {
+            type_ = Type::union_(type_, Type::nan(), self.zone());
         }
-        if Type::maybe(&raw const lhs, Type::minus_zero()) || Type::maybe(&raw const rhs, Type::minus_zero()) {
-            type_ = Type::union_(type_, Type::minus_zero(), Self::zone(this));
+        if lhs.maybe(Type::minus_zero()) || rhs.maybe(Type::minus_zero()) {
+            type_ = Type::union_(type_, Type::minus_zero(), self.zone());
             // In order to ensure monotonicity of the computation below, we additionally
             // pretend +0 is present (for simplicity on both sides).
-            lhs = Type::union_(lhs, (*(*this).cache).singleton_zero, Self::zone(this));
-            rhs = Type::union_(rhs, (*(*this).cache).singleton_zero, Self::zone(this));
+            lhs = Type::union_(lhs, self.cache.singleton_zero, self.zone());
+            rhs = Type::union_(rhs, self.cache.singleton_zero, self.zone());
         }
-        if !Type::is(&raw const lhs, (*(*this).cache).integer_or_minus_zero_or_nan)
-            || !Type::is(&raw const rhs, (*(*this).cache).integer_or_minus_zero_or_nan)
-        {
-            return Type::union_(type_, Type::union_(lhs, rhs, Self::zone(this)), Self::zone(this));
+        if !lhs.is(self.cache.integer_or_minus_zero_or_nan) || !rhs.is(self.cache.integer_or_minus_zero_or_nan) {
+            return Type::union_(type_, Type::union_(lhs, rhs, self.zone()), self.zone());
         }
-        lhs = Type::intersect(lhs, (*(*this).cache).integer, Self::zone(this));
-        rhs = Type::intersect(rhs, (*(*this).cache).integer, Self::zone(this));
+        lhs = Type::intersect(lhs, self.cache.integer, self.zone());
+        rhs = Type::intersect(rhs, self.cache.integer, self.zone());
         rt::dcheck!(!lhs.is_none());
         rt::dcheck!(!rhs.is_none());
-        let min: f64 = rt::min(Type::min(&raw const lhs), Type::min(&raw const rhs));
-        let max: f64 = rt::min(Type::max(&raw const lhs), Type::max(&raw const rhs));
-        type_ = Type::union_(type_, Type::range_f64(min, max, Self::zone(this)), Self::zone(this));
+        let min: f64 = rt::min(lhs.min(), rhs.min());
+        let max: f64 = rt::min(lhs.max(), rhs.max());
+        type_ = Type::union_(type_, Type::range_f64(min, max, self.zone()), self.zone());
         type_
     }
 
-    pub unsafe fn number_pow(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_pow(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         // TODO(turbofan): We should be able to do better here.
         Type::number()
     }
 
-    pub unsafe fn speculative_number_add(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_add(this, lhs, rhs)
+    pub unsafe fn speculative_number_add(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_add(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_subtract(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_subtract(this, lhs, rhs)
+    pub unsafe fn speculative_number_subtract(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_subtract(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_multiply(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_multiply(this, lhs, rhs)
+    pub unsafe fn speculative_number_multiply(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_multiply(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_pow(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_pow(this, lhs, rhs)
+    pub unsafe fn speculative_number_pow(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_pow(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_divide(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_divide(this, lhs, rhs)
+    pub unsafe fn speculative_number_divide(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_divide(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_modulus(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_modulus(this, lhs, rhs)
+    pub unsafe fn speculative_number_modulus(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_modulus(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_bitwise_or(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_bitwise_or(this, lhs, rhs)
+    pub unsafe fn speculative_number_bitwise_or(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_bitwise_or(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_bitwise_and(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_bitwise_and(this, lhs, rhs)
+    pub unsafe fn speculative_number_bitwise_and(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_bitwise_and(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_bitwise_xor(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_bitwise_xor(this, lhs, rhs)
+    pub unsafe fn speculative_number_bitwise_xor(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_bitwise_xor(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_shift_left(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_shift_left(this, lhs, rhs)
+    pub unsafe fn speculative_number_shift_left(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_shift_left(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_shift_right(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_shift_right(this, lhs, rhs)
+    pub unsafe fn speculative_number_shift_right(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_shift_right(lhs, rhs)
     }
 
-    pub unsafe fn speculative_number_shift_right_logical(this: *mut Self, mut lhs: Type, mut rhs: Type) -> Type {
-        lhs = Self::speculative_to_number(this, lhs);
-        rhs = Self::speculative_to_number(this, rhs);
-        Self::number_shift_right_logical(this, lhs, rhs)
+    pub unsafe fn speculative_number_shift_right_logical(&self, mut lhs: Type, mut rhs: Type) -> Type {
+        lhs = self.speculative_to_number(lhs);
+        rhs = self.speculative_to_number(rhs);
+        self.number_shift_right_logical(lhs, rhs)
     }
 
-    pub unsafe fn int32_add(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn int32_add(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn int32_less_than_or_equal(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn int32_less_than_or_equal(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn int32_sub(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn int32_sub(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn int64_add(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn int64_add(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn int64_sub(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn int64_sub(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn load(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn load(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn uint32_div(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn uint32_div(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn uint32_less_than(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn uint32_less_than(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn uint32_less_than_or_equal(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn uint32_less_than_or_equal(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn uint64_div(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn uint64_div(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn uint64_less_than(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn uint64_less_than(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn uint64_less_than_or_equal(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn uint64_less_than_or_equal(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word32_and(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word32_and(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word32_equal(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word32_equal(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word32_or(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word32_or(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word32_shl(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word32_shl(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word32_shr(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word32_shr(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word64_and(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word64_and(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word64_shl(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word64_shl(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn word64_shr(this: *mut Self, p1: Type, p2: Type) -> Type { Type::machine() }
+    pub unsafe fn word64_shr(&self, p1: Type, p2: Type) -> Type { Type::machine() }
 
-    pub unsafe fn change_uint32_to_uint64(this: *mut Self, input: Type) -> Type { Type::machine() }
+    pub unsafe fn change_uint32_to_uint64(&self, input: Type) -> Type { Type::machine() }
 
-    pub unsafe fn bigint_add(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_add(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_bitwise_and(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_bitwise_and(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_bitwise_or(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_bitwise_or(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_bitwise_xor(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_bitwise_xor(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_divide(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_divide(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_modulus(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_modulus(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_multiply(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_multiply(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_shift_left(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_shift_left(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_shift_right(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_shift_right(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_subtract(this: *mut Self, lhs: Type, rhs: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const lhs, Type::bigint()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::bigint()));
+    pub unsafe fn bigint_subtract(&self, lhs: Type, rhs: Type) -> Type {
+        rt::dcheck!(lhs.is(Type::bigint()));
+        rt::dcheck!(rhs.is(Type::bigint()));
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn bigint_negate(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::bigint()));
+    pub unsafe fn bigint_negate(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::bigint()));
         if type_.is_none() {
             return type_;
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_add(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_add(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_bitwise_and(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_bitwise_and(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_bitwise_or(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_bitwise_or(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_bitwise_xor(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_bitwise_xor(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_divide(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_divide(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_modulus(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_modulus(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_multiply(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_multiply(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_shift_left(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_shift_left(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_shift_right(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_shift_right(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_subtract(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn speculative_bigint_subtract(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_bigint_negate(this: *mut Self, type_: Type) -> Type {
+    pub unsafe fn speculative_bigint_negate(&self, type_: Type) -> Type {
         if type_.is_none() {
             return type_;
         }
         Type::bigint()
     }
 
-    pub unsafe fn speculative_to_bigint(this: *mut Self, type_: Type) -> Type {
-        Self::to_bigint(this, Type::intersect(type_, Type::bigint(), Self::zone(this)))
+    pub unsafe fn speculative_to_bigint(&self, type_: Type) -> Type {
+        self.to_bigint(Type::intersect(type_, Type::bigint(), self.zone()))
     }
 
-    pub unsafe fn speculative_to_number(this: *mut Self, type_: Type) -> Type {
-        Self::to_number(this, Type::intersect(type_, Type::number_or_oddball(), Self::zone(this)))
+    pub unsafe fn speculative_to_number(&self, type_: Type) -> Type {
+        self.to_number(Type::intersect(type_, Type::number_or_oddball(), self.zone()))
     }
 
-    pub unsafe fn to_primitive(this: *mut Self, type_: Type) -> Type {
-        if Type::is(&raw const type_, Type::primitive()) {
+    pub unsafe fn to_primitive(&self, type_: Type) -> Type {
+        if type_.is(Type::primitive()) {
             return type_;
         }
         Type::primitive()
     }
 
-    pub unsafe fn invert(this: *mut Self, type_: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const type_, Type::boolean()));
+    pub unsafe fn invert(&self, type_: Type) -> Type {
+        rt::dcheck!(type_.is(Type::boolean()));
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Self::singleton_false(this)) {
-            return Self::singleton_true(this);
+        if type_.is(self.singleton_false()) {
+            return self.singleton_true();
         }
-        if Type::is(&raw const type_, Self::singleton_true(this)) {
-            return Self::singleton_false(this);
+        if type_.is(self.singleton_true()) {
+            return self.singleton_false();
         }
         type_
     }
 
-    pub unsafe fn invert_comparison_outcome_flags(
-        this: *mut Self,
-        outcome: Flags<u32, u32, u32>,
-    ) -> Flags<u32, u32, u32> {
-        let mut result = Flags::<u32, u32, u32>::with_mask(0);
+    pub unsafe fn invert_comparison_outcome_flags(&self, outcome: Flags<u32, u32, u32>) -> Flags<u32, u32, u32> {
+        let result = Flags::<u32, u32, u32>::with_mask(0);
         if bitand_4(outcome, Self::COMPARISON_UNDEFINED).to_mask_type() != 0 {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+            result.bitor_assign(Self::COMPARISON_UNDEFINED);
         }
         if bitand_4(outcome, Self::COMPARISON_TRUE).to_mask_type() != 0 {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
+            result.bitor_assign(Self::COMPARISON_FALSE);
         }
         if bitand_4(outcome, Self::COMPARISON_FALSE).to_mask_type() != 0 {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
+            result.bitor_assign(Self::COMPARISON_TRUE);
         }
         result
     }
 
-    pub unsafe fn falsify_undefined(this: *mut Self, outcome: Flags<u32, u32, u32>) -> Type {
+    pub unsafe fn falsify_undefined(&self, outcome: Flags<u32, u32, u32>) -> Type {
         if bitand_4(outcome, Self::COMPARISON_FALSE).to_mask_type() != 0
             || bitand_4(outcome, Self::COMPARISON_UNDEFINED).to_mask_type() != 0
         {
             return if bitand_4(outcome, Self::COMPARISON_TRUE).to_mask_type() != 0 {
                 Type::boolean()
             } else {
-                Self::singleton_false(this)
+                self.singleton_false()
             };
         }
         // Type should be non empty, so we know it should be true.
         // DCHECK_NE(0, outcome & COMPARISON_TRUE);
-        Self::singleton_true(this)
+        self.singleton_true()
     }
 }
 
 pub unsafe fn js_type(type_: Type) -> Type {
-    if Type::is(&raw const type_, Type::boolean()) {
+    if type_.is(Type::boolean()) {
         return Type::boolean();
     }
-    if Type::is(&raw const type_, Type::string()) {
+    if type_.is(Type::string()) {
         return Type::string();
     }
-    if Type::is(&raw const type_, Type::number()) {
+    if type_.is(Type::number()) {
         return Type::number();
     }
-    if Type::is(&raw const type_, Type::bigint()) {
+    if type_.is(Type::bigint()) {
         return Type::bigint();
     }
-    if Type::is(&raw const type_, Type::undefined()) {
+    if type_.is(Type::undefined()) {
         return Type::undefined();
     }
-    if Type::is(&raw const type_, Type::null()) {
+    if type_.is(Type::null()) {
         return Type::null();
     }
-    if Type::is(&raw const type_, Type::symbol()) {
+    if type_.is(Type::symbol()) {
         return Type::symbol();
     }
-    if Type::is(&raw const type_, Type::receiver()) {
+    if type_.is(Type::receiver()) {
         // JS "Object"
         return Type::receiver();
     }
@@ -1643,148 +1585,139 @@ pub unsafe fn js_type(type_: Type) -> Type {
 
 impl OperationTyper {
     /// Comparison operators.
-    pub unsafe fn same_value(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn same_value(&self, lhs: Type, rhs: Type) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        if !Type::maybe(&js_type(lhs), js_type(rhs)) {
-            return Self::singleton_false(this);
+        if !js_type(lhs).maybe(js_type(rhs)) {
+            return self.singleton_false();
         }
-        if Type::is(&raw const lhs, Type::nan()) {
-            if Type::is(&raw const rhs, Type::nan()) {
-                return Self::singleton_true(this);
+        if lhs.is(Type::nan()) {
+            if rhs.is(Type::nan()) {
+                return self.singleton_true();
             }
-            if !Type::maybe(&raw const rhs, Type::nan()) {
-                return Self::singleton_false(this);
+            if !rhs.maybe(Type::nan()) {
+                return self.singleton_false();
             }
-        } else if Type::is(&raw const rhs, Type::nan()) {
-            if !Type::maybe(&raw const lhs, Type::nan()) {
-                return Self::singleton_false(this);
-            }
-        }
-        if Type::is(&raw const lhs, Type::minus_zero()) {
-            if Type::is(&raw const rhs, Type::minus_zero()) {
-                return Self::singleton_true(this);
-            }
-            if !Type::maybe(&raw const rhs, Type::minus_zero()) {
-                return Self::singleton_false(this);
-            }
-        } else if Type::is(&raw const rhs, Type::minus_zero()) {
-            if !Type::maybe(&raw const lhs, Type::minus_zero()) {
-                return Self::singleton_false(this);
+        } else if rhs.is(Type::nan()) {
+            if !lhs.maybe(Type::nan()) {
+                return self.singleton_false();
             }
         }
-        if Type::is(&raw const lhs, Type::ordered_number())
-            && Type::is(&raw const rhs, Type::ordered_number())
-            && (Type::max(&raw const lhs) < Type::min(&raw const rhs)
-                || Type::min(&raw const lhs) > Type::max(&raw const rhs))
+        if lhs.is(Type::minus_zero()) {
+            if rhs.is(Type::minus_zero()) {
+                return self.singleton_true();
+            }
+            if !rhs.maybe(Type::minus_zero()) {
+                return self.singleton_false();
+            }
+        } else if rhs.is(Type::minus_zero()) {
+            if !lhs.maybe(Type::minus_zero()) {
+                return self.singleton_false();
+            }
+        }
+        if lhs.is(Type::ordered_number())
+            && rhs.is(Type::ordered_number())
+            && (lhs.max() < rhs.min() || lhs.min() > rhs.max())
         {
-            return Self::singleton_false(this);
+            return self.singleton_false();
         }
         Type::boolean()
     }
 
-    pub unsafe fn same_value_numbers_only(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn same_value_numbers_only(&self, lhs: Type, rhs: Type) -> Type {
         // SameValue and SamevalueNumbersOnly only differ in treatment of
         // strings and biginits. Since the SameValue typer does not do anything
         // special about strings or bigints, we can just use it here.
-        Self::same_value(this, lhs, rhs)
+        self.same_value(lhs, rhs)
     }
 
-    pub unsafe fn strict_equal(this: *mut Self, lhs: Type, rhs: Type) -> Type {
+    pub unsafe fn strict_equal(&self, lhs: Type, rhs: Type) -> Type {
         check!(!lhs.is_none(), c"!lhs.IsNone()");
         check!(!rhs.is_none(), c"!rhs.IsNone()");
-        if !Type::maybe(&js_type(lhs), js_type(rhs)) {
-            return Self::singleton_false(this);
+        if !js_type(lhs).maybe(js_type(rhs)) {
+            return self.singleton_false();
         }
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
-            return Self::singleton_false(this);
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
+            return self.singleton_false();
         }
-        if Type::is(&raw const lhs, Type::number())
-            && Type::is(&raw const rhs, Type::number())
-            && (Type::max(&raw const lhs) < Type::min(&raw const rhs)
-                || Type::min(&raw const lhs) > Type::max(&raw const rhs))
-        {
-            return Self::singleton_false(this);
+        if lhs.is(Type::number()) && rhs.is(Type::number()) && (lhs.max() < rhs.min() || lhs.min() > rhs.max()) {
+            return self.singleton_false();
         }
-        if Type::is_singleton(&raw const lhs) && Type::is(&raw const rhs, lhs) {
+        if lhs.is_singleton() && rhs.is(lhs) {
             // Types are equal and are inhabited only by a single semantic value,
             // which is not nan due to the earlier check.
-            rt::dcheck!(Type::is(&raw const lhs, rhs));
-            return Self::singleton_true(this);
+            rt::dcheck!(lhs.is(rhs));
+            return self.singleton_true();
         }
-        if (Type::is(&raw const lhs, Type::unique()) || Type::is(&raw const rhs, Type::unique()))
-            && !Type::maybe(&raw const lhs, rhs)
-        {
+        if (lhs.is(Type::unique()) || rhs.is(Type::unique())) && !lhs.maybe(rhs) {
             // One of the inputs has a canonical representation but types don't overlap.
-            return Self::singleton_false(this);
+            return self.singleton_false();
         }
         Type::boolean()
     }
 
     /// Check operators.
-    pub unsafe fn check_bounds(this: *mut Self, mut index: Type, length: Type) -> Type {
-        rt::dcheck!(Type::is(&raw const length, (*(*this).cache).positive_safe_integer));
-        if Type::is(&raw const length, (*(*this).cache).singleton_zero) {
+    pub unsafe fn check_bounds(&self, mut index: Type, length: Type) -> Type {
+        rt::dcheck!(length.is(self.cache.positive_safe_integer));
+        if length.is(self.cache.singleton_zero) {
             return Type::none();
         }
-        let upper_bound = Type::range_f64(0.0, Type::max(&raw const length) - 1.0, Self::zone(this));
-        if Type::maybe(&raw const index, Type::string()) {
+        let upper_bound = Type::range_f64(0.0, length.max() - 1.0, self.zone());
+        if index.maybe(Type::string()) {
             return upper_bound;
         }
-        if Type::maybe(&raw const index, Type::minus_zero()) {
-            index = Type::union_(index, (*(*this).cache).singleton_zero, Self::zone(this));
+        if index.maybe(Type::minus_zero()) {
+            index = Type::union_(index, self.cache.singleton_zero, self.zone());
         }
-        Type::intersect(index, upper_bound, Self::zone(this))
+        Type::intersect(index, upper_bound, self.zone())
     }
 
-    pub unsafe fn check_float64_hole(this: *mut Self, mut type_: Type) -> Type {
-        if Type::maybe(&raw const type_, Type::hole()) {
+    pub unsafe fn check_float64_hole(&self, mut type_: Type) -> Type {
+        if type_.maybe(Type::hole()) {
             // Turn a "hole" into undefined.
 
-            type_ = Type::intersect(type_, Type::number_or_undefined(), Self::zone(this));
-            type_ = Type::union_(type_, Type::undefined(), Self::zone(this));
+            type_ = Type::intersect(type_, Type::number_or_undefined(), self.zone());
+            type_ = Type::union_(type_, Type::undefined(), self.zone());
         }
         type_
     }
 
-    pub unsafe fn check_number(this: *mut Self, type_: Type) -> Type {
-        Type::intersect(type_, Type::number(), Self::zone(this))
+    pub unsafe fn check_number(&self, type_: Type) -> Type { Type::intersect(type_, Type::number(), self.zone()) }
+
+    pub unsafe fn check_number_or_undefined(&self, type_: Type) -> Type {
+        Type::intersect(type_, Type::number_or_undefined(), self.zone())
     }
 
-    pub unsafe fn check_number_or_undefined(this: *mut Self, type_: Type) -> Type {
-        Type::intersect(type_, Type::number_or_undefined(), Self::zone(this))
+    pub unsafe fn check_number_fits_int32(&self, type_: Type) -> Type {
+        Type::intersect(type_, Type::signed32(), self.zone())
     }
 
-    pub unsafe fn check_number_fits_int32(this: *mut Self, type_: Type) -> Type {
-        Type::intersect(type_, Type::signed32(), Self::zone(this))
+    pub unsafe fn type_type_guard(&self, sigma_op: Ptr<Operator>, input: Type) -> Type {
+        Type::intersect(input, type_guard_type_of(sigma_op), self.zone())
     }
 
-    pub unsafe fn type_type_guard(this: *mut Self, sigma_op: *const Operator, input: Type) -> Type {
-        Type::intersect(input, type_guard_type_of(sigma_op), Self::zone(this))
-    }
-
-    pub unsafe fn convert_tagged_hole_to_undefined(this: *mut Self, input: Type) -> Type {
-        if Type::maybe(&raw const input, Type::hole()) {
+    pub unsafe fn convert_tagged_hole_to_undefined(&self, input: Type) -> Type {
+        if input.maybe(Type::hole()) {
             // Turn a "hole" into undefined.
-            let type_ = Type::intersect(input, Type::non_internal(), Self::zone(this));
-            return Type::union_(type_, Type::undefined(), Self::zone(this));
+            let type_ = Type::intersect(input, Type::non_internal(), self.zone());
+            return Type::union_(type_, Type::undefined(), self.zone());
         }
         input
     }
 
-    pub unsafe fn to_boolean(this: *mut Self, type_: Type) -> Type {
-        if Type::is(&raw const type_, Type::boolean()) {
+    pub unsafe fn to_boolean(&self, type_: Type) -> Type {
+        if type_.is(Type::boolean()) {
             return type_;
         }
-        if Type::is(&raw const type_, (*this).falsish) {
-            return (*this).singleton_false;
+        if type_.is(self.falsish) {
+            return self.singleton_false;
         }
-        if Type::is(&raw const type_, (*this).truish) {
-            return (*this).singleton_true;
+        if type_.is(self.truish) {
+            return self.singleton_true;
         }
-        if Type::is(&raw const type_, Type::number()) {
-            return Self::number_to_boolean(this, type_);
+        if type_.is(Type::number()) {
+            return self.number_to_boolean(type_);
         }
         Type::boolean()
     }

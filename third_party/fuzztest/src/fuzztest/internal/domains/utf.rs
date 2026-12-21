@@ -17,29 +17,28 @@
 use crate::lib::memory::allocator;
 use crate::lib::optional::{NULLOPT, OptionalI32Vector};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::rune::{RUNEERROR, chartorune, runetochar};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Encode a sequence of code points as UTF-8 string.
-pub unsafe fn encode_as_utf8(ret: *mut string, code_points: *const vector<i32, allocator<i32>>) {
-    *ret = string::new();
+pub unsafe fn encode_as_utf8(ret: Ptr<string>, code_points: Ptr<vector<i32, allocator<i32>>>) {
+    *ret.m() = string::new();
     let _out = rt::guard(ret);
-    string::reserve(ret, vector::size(code_points));
-    for c in rt::values(vector::begin(code_points).__i, vector::end(code_points).__i) {
+    ret.reserve(code_points.size());
+    for mut c in rt::values(code_points.begin().__i, code_points.end().__i) {
         if (c as u32) < 0xD800 || (c >= 0xE000 && c <= 0x10FFFF) {
             let mut buf = rt::room!([i8; 4]);
-            string::append(
-                ret,
-                &rt::scoped(string::with_value_and_n(
-                    &raw mut buf as *const i8,
-                    runetochar(&raw mut buf as *mut i8, &raw const c) as usize,
+            ret.append(Ptr::to(
+                &mut rt::scoped(string::with_value_and_n(
+                    buf.p().cast(),
+                    runetochar(buf.p().cast(), c.p()) as usize,
                     rt::zeroed!(allocator<i8>),
                 ))
                 .0,
-            );
+            ));
         } else {
-            string::append_with_n(ret, REPLACEMENT_CHARS.p() as *const i8, rt::len(REPLACEMENT_CHARS.p()));
+            ret.append_with_n(REPLACEMENT_CHARS.p().cast(), rt::len(REPLACEMENT_CHARS.p()));
         }
     }
     core::mem::forget(_out);
@@ -49,19 +48,19 @@ pub static REPLACEMENT_CHARS: rt::Const<[i8; 3]> = rt::Const::new([-17, -65, -67
 
 /// Decode a UTF-8 string into a sequence of code points. Returns nullopt if the
 /// string is not valid UTF-8.
-pub unsafe fn decode_from_utf8(ret: *mut OptionalI32Vector, utf8: *const string) {
+pub unsafe fn decode_from_utf8(ret: Ptr<OptionalI32Vector>, utf8: Ptr<string>) {
     rt::scoped!(vector<i32, allocator<i32>>, out = vector::<i32, allocator<i32>>::new());
-    let mut in_ = string::to_basic_string_view(utf8);
-    vector::reserve(&raw mut out, in_.size());
+    let in_ = utf8.to_basic_string_view();
+    out.reserve(in_.size());
     while !in_.empty() {
         let mut r: i32 = 0;
-        let len = chartorune(&raw mut r, in_.data());
-        vector::push_back_copy(&raw mut out, r);
+        let len = chartorune(r.p(), in_.data());
+        out.push_back_copy(r);
         if r == RUNEERROR as i32 && len != 3 {
-            *ret = OptionalI32Vector::from_nullopt_t(NULLOPT);
+            *ret.m() = OptionalI32Vector::from_nullopt_t(NULLOPT);
             return;
         }
-        string_view::remove_prefix(&raw mut in_, len as usize);
+        in_.remove_prefix(len as usize);
     }
-    *ret = OptionalI32Vector::from_value(&raw mut out);
+    *ret.m() = OptionalI32Vector::from_value(out.p());
 }

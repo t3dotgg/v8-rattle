@@ -11,23 +11,16 @@ use crate::lib::memory::{
     UniquePtrEhFrameIteratorTestValuesTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::diagnostics::eh_frame::EhFrameIterator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_eh_frame_iterator_test;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_3, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -35,15 +28,17 @@ pub struct EhFrameIteratorTest {
     pub base: Test,
 }
 
+rt::derives!(EhFrameIteratorTest, base: Test);
+
 impl EhFrameIteratorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(EH_FRAME_ITERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(EH_FRAME_ITERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -62,15 +57,18 @@ pub static EH_FRAME_ITERATOR_TEST_VTABLE: rt::Const<(rt::VTable<EhFrameIteratorT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EhFrameIteratorTestVtable {
-            destroy: EhFrameIteratorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EhFrameIteratorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -80,165 +78,91 @@ pub struct EhFrameIteratorTestValuesTest {
     pub base: EhFrameIteratorTest,
 }
 
+rt::derives!(EhFrameIteratorTestValuesTest, base: EhFrameIteratorTest);
+
 impl EhFrameIteratorTestValuesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Assuming little endian.
-        let mut iterator = EhFrameIterator::new(
-            &raw const (*TEST_BODY_ENCODED.p())[0],
-            (&raw const (*TEST_BODY_ENCODED.p())[0]).add(rt::len(TEST_BODY_ENCODED.p())),
+        let iterator = EhFrameIterator::new(
+            TEST_BODY_ENCODED.p()[0].p(),
+            TEST_BODY_ENCODED.p()[0].p().add(rt::len(TEST_BODY_ENCODED.p())),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0xDEADC0DE".as_ptr(),
-                c"iterator.GetNextUInt32()".as_ptr(),
-                &0xDEADC0DE,
-                &EhFrameIterator::get_next_uint32(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        25,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0xBEEF".as_ptr(),
-                c"iterator.GetNextUInt16()".as_ptr(),
-                &0xBEEF,
-                &EhFrameIterator::get_next_uint16(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        26,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0xFF".as_ptr(),
-                c"iterator.GetNextByte()".as_ptr(),
-                &0xFF,
-                &EhFrameIterator::get_next_byte(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        27,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(EhFrameIterator::done(&raw const iterator)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc"),
-                        28,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iterator.Done()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            Ptr::to(&mut 0xDEADC0DE),
+            Ptr::to(&mut iterator.get_next_uint32()),
+            c"0xDEADC0DE",
+            c"iterator.GetNextUInt32()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            25
+        );
+        expect_eq!(
+            Ptr::to(&mut 0xBEEF),
+            Ptr::to(&mut iterator.get_next_uint16()),
+            i32,
+            u16,
+            c"0xBEEF",
+            c"iterator.GetNextUInt16()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            26
+        );
+        expect_eq!(
+            Ptr::to(&mut 0xFF),
+            Ptr::to(&mut iterator.get_next_byte()),
+            i32,
+            u8,
+            c"0xFF",
+            c"iterator.GetNextByte()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            27
+        );
+        expect_true_2!(
+            iterator.done(),
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            c"iterator.Done()",
+            28
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Values".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Values".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    21,
                 ))
                 .0,
-                21,
-            ))
-            .0,
+            ),
             get_type_id_eh_frame_iterator_test(),
             SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(),
                 21,
             ),
             SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(),
                 21,
             ),
-            UniquePtrEhFrameIteratorTestValuesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestValuesTest>(
                     TestFactoryImpl::<EhFrameIteratorTestValuesTest>::new_eh_frame_iterator_test_values_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -248,13 +172,13 @@ pub static TEST_BODY_ENCODED: rt::Const<[u8; 7]> = rt::Const::new([0xDE, 0xC0, 0
 
 impl EhFrameIteratorTestValuesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        EhFrameIteratorTest::construct(this as *mut EhFrameIteratorTest);
-        (*this).base.base.vptr = rt::table!(EH_FRAME_ITERATOR_TEST_VALUES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        EhFrameIteratorTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(EH_FRAME_ITERATOR_TEST_VALUES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { EhFrameIteratorTest::destroy(this as *mut EhFrameIteratorTest); }
+    pub unsafe fn destroy(&self) { EhFrameIteratorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -273,15 +197,18 @@ pub static EH_FRAME_ITERATOR_TEST_VALUES_TEST_VTABLE: rt::Const<(rt::VTable<EhFr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EhFrameIteratorTestValuesTestVtable {
-            destroy: EhFrameIteratorTestValuesTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EhFrameIteratorTestValuesTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: EhFrameIteratorTestValuesTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -291,140 +218,86 @@ pub struct EhFrameIteratorTestSkipTest {
     pub base: EhFrameIteratorTest,
 }
 
+rt::derives!(EhFrameIteratorTestSkipTest, base: EhFrameIteratorTest);
+
 impl EhFrameIteratorTestSkipTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut iterator = EhFrameIterator::new(
-            &raw const (*EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_BODY_ENCODED.p())[0],
-            (&raw const (*EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_BODY_ENCODED.p())[0])
+    pub unsafe fn test_body(&self) {
+        let iterator = EhFrameIterator::new(
+            EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_BODY_ENCODED.p()[0].p(),
+            EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_BODY_ENCODED.p()[0]
+                .p()
                 .add(rt::len(EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_BODY_ENCODED.p())),
         );
-        EhFrameIterator::skip(&raw mut iterator, 2);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"iterator.GetCurrentOffset()".as_ptr(),
-                &2,
-                &EhFrameIterator::get_current_offset(&raw const iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        35,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0xC0".as_ptr(),
-                c"iterator.GetNextByte()".as_ptr(),
-                &0xC0,
-                &EhFrameIterator::get_next_byte(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        36,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        EhFrameIterator::skip(&raw mut iterator, 1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(EhFrameIterator::done(&raw const iterator)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc"),
-                        38,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iterator.Done()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        iterator.skip(2);
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut iterator.get_current_offset()),
+            i32,
+            i32,
+            c"2",
+            c"iterator.GetCurrentOffset()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            35
+        );
+        expect_eq!(
+            Ptr::to(&mut 0xC0),
+            Ptr::to(&mut iterator.get_next_byte()),
+            i32,
+            u8,
+            c"0xC0",
+            c"iterator.GetNextByte()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            36
+        );
+        iterator.skip(1);
+        expect_true_2!(
+            iterator.done(),
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            c"iterator.Done()",
+            38
+        );
     }
 }
 
-pub static EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_eh_frame_iterator_test_skip_test_test_info() {
-    *EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_INFO.start() = {
+    *EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Skip".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Skip".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    31,
                 ))
                 .0,
-                31,
-            ))
-            .0,
+            ),
             get_type_id_eh_frame_iterator_test(),
             SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(),
                 31,
             ),
             SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(),
                 31,
             ),
-            UniquePtrEhFrameIteratorTestSkipTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestSkipTest>(
                     TestFactoryImpl::<EhFrameIteratorTestSkipTest>::new_eh_frame_iterator_test_skip_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -434,13 +307,13 @@ pub static EH_FRAME_ITERATOR_TEST_SKIP_TEST_TEST_BODY_ENCODED: rt::Const<[u8; 4]
 
 impl EhFrameIteratorTestSkipTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        EhFrameIteratorTest::construct(this as *mut EhFrameIteratorTest);
-        (*this).base.base.vptr = rt::table!(EH_FRAME_ITERATOR_TEST_SKIP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        EhFrameIteratorTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(EH_FRAME_ITERATOR_TEST_SKIP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { EhFrameIteratorTest::destroy(this as *mut EhFrameIteratorTest); }
+    pub unsafe fn destroy(&self) { EhFrameIteratorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -459,15 +332,18 @@ pub static EH_FRAME_ITERATOR_TEST_SKIP_TEST_VTABLE: rt::Const<(rt::VTable<EhFram
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EhFrameIteratorTestSkipTestVtable {
-            destroy: EhFrameIteratorTestSkipTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EhFrameIteratorTestSkipTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: EhFrameIteratorTestSkipTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -477,83 +353,38 @@ pub struct EhFrameIteratorTestULEB128DecodingTest {
     pub base: EhFrameIteratorTest,
 }
 
+rt::derives!(EhFrameIteratorTestULEB128DecodingTest, base: EhFrameIteratorTest);
+
 impl EhFrameIteratorTestULEB128DecodingTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut iterator = EhFrameIterator::new(
-            &raw const (*EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_BODY_ENCODED.p())[0],
-            (&raw const (*EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_BODY_ENCODED.p())[0])
+    pub unsafe fn test_body(&self) {
+        let iterator = EhFrameIterator::new(
+            EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_BODY_ENCODED.p()[0].p(),
+            EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_BODY_ENCODED.p()[0]
+                .p()
                 .add(rt::len(EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_BODY_ENCODED.p())),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"624485u".as_ptr(),
-                c"iterator.GetNextULeb128()".as_ptr(),
-                &624485,
-                &EhFrameIterator::get_next_u_leb128(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(EhFrameIterator::done(&raw const iterator)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc"),
-                        45,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iterator.Done()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            Ptr::to(&mut 624485),
+            Ptr::to(&mut iterator.get_next_u_leb128()),
+            c"624485u",
+            c"iterator.GetNextULeb128()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            44
+        );
+        expect_true_2!(
+            iterator.done(),
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            c"iterator.Done()",
+            45
+        );
     }
 }
 
-pub static EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_eh_frame_iterator_test_uleb128_decoding_test_test_info() {
-    *EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ULEB128Decoding".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 41)).0, get_type_id_eh_frame_iterator_test(), SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), 41), SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), 41), UniquePtrEhFrameIteratorTestULEB128DecodingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestULEB128DecodingTest>(TestFactoryImpl::<EhFrameIteratorTestULEB128DecodingTest>::new_eh_frame_iterator_test_uleb128_decoding_test())).0) as *mut TestFactoryBase)
+    *EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ULEB128Decoding".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 41)).0), get_type_id_eh_frame_iterator_test(), SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), 41), SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), 41), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestULEB128DecodingTest>(TestFactoryImpl::<EhFrameIteratorTestULEB128DecodingTest>::new_eh_frame_iterator_test_uleb128_decoding_test())).0).release().cast())
     };
 }
 
@@ -562,13 +393,13 @@ pub static EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_TEST_BODY_ENCODED: rt::C
 
 impl EhFrameIteratorTestULEB128DecodingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        EhFrameIteratorTest::construct(this as *mut EhFrameIteratorTest);
-        (*this).base.base.vptr = rt::table!(EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        EhFrameIteratorTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { EhFrameIteratorTest::destroy(this as *mut EhFrameIteratorTest); }
+    pub unsafe fn destroy(&self) { EhFrameIteratorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -588,15 +419,18 @@ pub static EH_FRAME_ITERATOR_TEST_ULEB128_DECODING_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EhFrameIteratorTestULEB128DecodingTestVtable {
-        destroy: EhFrameIteratorTestULEB128DecodingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EhFrameIteratorTestULEB128DecodingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: EhFrameIteratorTestULEB128DecodingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -606,54 +440,41 @@ pub struct EhFrameIteratorTestSLEB128DecodingPositiveTest {
     pub base: EhFrameIteratorTest,
 }
 
+rt::derives!(EhFrameIteratorTestSLEB128DecodingPositiveTest, base: EhFrameIteratorTest);
+
 impl EhFrameIteratorTestSLEB128DecodingPositiveTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut iterator = EhFrameIterator::new(
-            &raw const (*EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_BODY_ENCODED.p())[0],
-            (&raw const (*EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_BODY_ENCODED.p())[0])
+    pub unsafe fn test_body(&self) {
+        let iterator = EhFrameIterator::new(
+            EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_BODY_ENCODED.p()[0].p(),
+            EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_BODY_ENCODED.p()[0]
+                .p()
                 .add(rt::len(EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_BODY_ENCODED.p())),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"624485".as_ptr(),
-                c"iterator.GetNextSLeb128()".as_ptr(),
-                &624485,
-                &EhFrameIterator::get_next_s_leb128(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        expect_true_3!(
-            EhFrameIterator::done(&raw const iterator),
+        expect_eq!(
+            Ptr::to(&mut 624485),
+            Ptr::to(&mut iterator.get_next_s_leb128()),
+            i32,
+            i32,
+            c"624485",
+            c"iterator.GetNextSLeb128()",
             c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
-            c"iterator.Done()"
+            51
+        );
+        expect_true_2!(
+            iterator.done(),
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            c"iterator.Done()",
+            52
         );
     }
 }
 
-pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_eh_frame_iterator_test_sleb128_decoding_positive_test_test_info() {
-    *EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SLEB128DecodingPositive".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_eh_frame_iterator_test(), SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), 48), SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), 48), UniquePtrEhFrameIteratorTestSLEB128DecodingPositiveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestSLEB128DecodingPositiveTest>(TestFactoryImpl::<EhFrameIteratorTestSLEB128DecodingPositiveTest>::new_eh_frame_iterator_test_sleb128_decoding_positive_test())).0) as *mut TestFactoryBase)
+    *EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SLEB128DecodingPositive".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 48)).0), get_type_id_eh_frame_iterator_test(), SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), 48), SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), 48), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestSLEB128DecodingPositiveTest>(TestFactoryImpl::<EhFrameIteratorTestSLEB128DecodingPositiveTest>::new_eh_frame_iterator_test_sleb128_decoding_positive_test())).0).release().cast())
     };
 }
 
@@ -662,13 +483,13 @@ pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_TEST_BODY_ENCOD
 
 impl EhFrameIteratorTestSLEB128DecodingPositiveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        EhFrameIteratorTest::construct(this as *mut EhFrameIteratorTest);
-        (*this).base.base.vptr = rt::table!(EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        EhFrameIteratorTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { EhFrameIteratorTest::destroy(this as *mut EhFrameIteratorTest); }
+    pub unsafe fn destroy(&self) { EhFrameIteratorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -688,15 +509,18 @@ pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_POSITIVE_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EhFrameIteratorTestSLEB128DecodingPositiveTestVtable {
-        destroy: EhFrameIteratorTestSLEB128DecodingPositiveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EhFrameIteratorTestSLEB128DecodingPositiveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: EhFrameIteratorTestSLEB128DecodingPositiveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -706,84 +530,41 @@ pub struct EhFrameIteratorTestSLEB128DecodingNegativeTest {
     pub base: EhFrameIteratorTest,
 }
 
+rt::derives!(EhFrameIteratorTestSLEB128DecodingNegativeTest, base: EhFrameIteratorTest);
+
 impl EhFrameIteratorTestSLEB128DecodingNegativeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut iterator = EhFrameIterator::new(
-            &raw const (*EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_BODY_ENCODED.p())[0],
-            (&raw const (*EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_BODY_ENCODED.p())[0])
+    pub unsafe fn test_body(&self) {
+        let iterator = EhFrameIterator::new(
+            EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_BODY_ENCODED.p()[0].p(),
+            EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_BODY_ENCODED.p()[0]
+                .p()
                 .add(rt::len(EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_BODY_ENCODED.p())),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"-624485".as_ptr(),
-                c"iterator.GetNextSLeb128()".as_ptr(),
-                &-624485,
-                &EhFrameIterator::get_next_s_leb128(&raw mut iterator),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(EhFrameIterator::done(&raw const iterator)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc"),
-                        59,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"iterator.Done()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut -624485),
+            Ptr::to(&mut iterator.get_next_s_leb128()),
+            i32,
+            i32,
+            c"-624485",
+            c"iterator.GetNextSLeb128()",
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            58
+        );
+        expect_true_2!(
+            iterator.done(),
+            c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc",
+            c"iterator.Done()",
+            59
+        );
     }
 }
 
-pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_eh_frame_iterator_test_sleb128_decoding_negative_test_test_info() {
-    *EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SLEB128DecodingNegative".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 55)).0, get_type_id_eh_frame_iterator_test(), SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), 55), SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(), 55), UniquePtrEhFrameIteratorTestSLEB128DecodingNegativeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestSLEB128DecodingNegativeTest>(TestFactoryImpl::<EhFrameIteratorTestSLEB128DecodingNegativeTest>::new_eh_frame_iterator_test_sleb128_decoding_negative_test())).0) as *mut TestFactoryBase)
+    *EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"EhFrameIteratorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SLEB128DecodingNegative".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 55)).0), get_type_id_eh_frame_iterator_test(), SuiteApiResolver::<EhFrameIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), 55), SuiteApiResolver::<EhFrameIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".p(), 55), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrEhFrameIteratorTestSLEB128DecodingNegativeTest>(TestFactoryImpl::<EhFrameIteratorTestSLEB128DecodingNegativeTest>::new_eh_frame_iterator_test_sleb128_decoding_negative_test())).0).release().cast())
     };
 }
 
@@ -792,13 +573,13 @@ pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_TEST_BODY_ENCOD
 
 impl EhFrameIteratorTestSLEB128DecodingNegativeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        EhFrameIteratorTest::construct(this as *mut EhFrameIteratorTest);
-        (*this).base.base.vptr = rt::table!(EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        EhFrameIteratorTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { EhFrameIteratorTest::destroy(this as *mut EhFrameIteratorTest); }
+    pub unsafe fn destroy(&self) { EhFrameIteratorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -818,14 +599,17 @@ pub static EH_FRAME_ITERATOR_TEST_SLEB128_DECODING_NEGATIVE_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EhFrameIteratorTestSLEB128DecodingNegativeTestVtable {
-        destroy: EhFrameIteratorTestSLEB128DecodingNegativeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EhFrameIteratorTestSLEB128DecodingNegativeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: EhFrameIteratorTestSLEB128DecodingNegativeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

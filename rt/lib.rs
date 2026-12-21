@@ -75,7 +75,7 @@ pub use long_double::*;
 pub use machine_code::*;
 pub use mem::*;
 pub use object::*;
-pub use pointer::{Made, MadeConst, Place, Pointer, Ptr, Text, made, made_const, this};
+pub use pointer::{Made, MadeConst, Place, Pointer, Ptr, Text, made, made_const, plain, this};
 pub use ptr::*;
 pub use signal::*;
 pub use text::*;
@@ -91,9 +91,9 @@ pub use vector::Vector;
 
 pub use libc::{environ, errno, stderr, stdin, stdout};
 
-#[cfg(feature = "pointers")]
+#[cfg(not(feature = "raw_pointers"))]
 pub use pointer::to_fill;
-#[cfg(feature = "pointers")]
+#[cfg(not(feature = "raw_pointers"))]
 pub use pointer::ours::{
     add_overflow, addc, array_count, array_room, at_exit, at_thread_exit, atomic_add_fetch, atomic_and_fetch, atomic_compare_exchange_strong,
     atomic_compare_exchange_weak, atomic_exchange, atomic_fetch_add, atomic_fetch_add_bytes, atomic_fetch_add_pointer, atomic_fetch_and, atomic_fetch_nand,

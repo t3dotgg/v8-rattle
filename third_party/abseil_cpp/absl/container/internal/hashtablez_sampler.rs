@@ -53,19 +53,19 @@
 // From third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc, third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::imports::{get_stack_trace, now, raw_log, raw_log_2};
 use crate::lib::absl::base::log_severity::log_severity;
 use crate::lib::absl::base::no_destructor::NoDestructor;
 use crate::lib::absl::profiling::internal::sample_recorder::{HashtablezSampler, Sample};
 use crate::lib::absl::time::time::Time;
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicBool, AtomicForceState, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED,
+    AtomicBaseFalse, AtomicBool, AtomicForceState, AtomicPtr, MEMORY_ORDER_ACQUIRE, MEMORY_ORDER_RELAXED,
     MEMORY_ORDER_RELEASE, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
 use crate::lib::utility::exchange;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashtableTypeInfo;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler_force_weak_definition::absl_container_internal_sample_everything;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Stores information about a sampled hashtable.  All mutations to this *must*
 /// be made through `Record*` functions below.  All reads from this *must* only
@@ -76,15 +76,15 @@ pub struct HashtablezInfo {
     pub base: Sample,
     /// These fields are mutated by the various Record* APIs and need to be
     /// thread-safe.
-    pub capacity: atomic<usize, AtomicBaseTrue<usize>>,
-    pub size: atomic<usize, AtomicBaseTrue<usize>>,
-    pub num_erases: atomic<usize, AtomicBaseTrue<usize>>,
-    pub num_rehashes: atomic<usize, AtomicBaseTrue<usize>>,
-    pub max_probe_length: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_probe_length: atomic<usize, AtomicBaseTrue<usize>>,
-    pub hashes_bitwise_or: atomic<usize, AtomicBaseTrue<usize>>,
-    pub hashes_bitwise_and: atomic<usize, AtomicBaseTrue<usize>>,
-    pub max_reserve: atomic<usize, AtomicBaseTrue<usize>>,
+    pub capacity: atomic<usize, __atomic_base<usize>>,
+    pub size: atomic<usize, __atomic_base<usize>>,
+    pub num_erases: atomic<usize, __atomic_base<usize>>,
+    pub num_rehashes: atomic<usize, __atomic_base<usize>>,
+    pub max_probe_length: atomic<usize, __atomic_base<usize>>,
+    pub total_probe_length: atomic<usize, __atomic_base<usize>>,
+    pub hashes_bitwise_or: atomic<usize, __atomic_base<usize>>,
+    pub hashes_bitwise_and: atomic<usize, __atomic_base<usize>>,
+    pub max_reserve: atomic<usize, __atomic_base<usize>>,
     pub create_time: Time,
     pub depth: u32,
     /// The SOO capacity for this table in elements (not bytes). Note that sampled
@@ -92,7 +92,7 @@ pub struct HashtablezInfo {
     /// Tables that would be SOO if not sampled should have: soo_capacity > 0 &&
     /// size <= soo_capacity && max_reserve <= soo_capacity.
     pub soo_capacity: u16,
-    pub stack: [*mut rt::c_void; HashtablezInfo::MAX_STACK_DEPTH as usize],
+    pub stack: [Ptr<rt::c_void>; HashtablezInfo::MAX_STACK_DEPTH as usize],
     /// How big is the slot in bytes?
     pub inline_element_size: usize,
     /// sizeof(key_type)
@@ -100,6 +100,8 @@ pub struct HashtablezInfo {
     /// sizeof(value_type)
     pub value_size: usize,
 }
+
+rt::derives!(HashtablezInfo, base: Sample);
 
 impl HashtablezInfo {
     /// All of the fields below are set by `prepare_for_sampling`, they must not be
@@ -129,28 +131,28 @@ pub struct HashtablezInfoHandle {
 
 impl HashtablezInfoHandle {
     #[inline]
-    pub unsafe fn new(p1: *mut rt::c_void) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(p1: Ptr<rt::c_void>) -> Self { Self { _empty: 0 } }
 
     #[inline]
-    pub unsafe fn unregister(this: *mut Self) {}
+    pub unsafe fn unregister(&self) {}
 
     #[inline]
     pub unsafe fn is_sampled(self) -> bool { false }
 
     #[inline]
-    pub unsafe fn record_storage_changed(this: *mut Self, p1: usize, p2: usize) {}
+    pub unsafe fn record_storage_changed(&self, p1: usize, p2: usize) {}
 
     #[inline]
-    pub unsafe fn record_rehash(this: *mut Self, p1: usize) {}
+    pub unsafe fn record_rehash(&self, p1: usize) {}
 
     #[inline]
-    pub unsafe fn record_reservation(this: *mut Self, p1: usize) {}
+    pub unsafe fn record_reservation(&self, p1: usize) {}
 
     #[inline]
-    pub unsafe fn record_insert_miss(this: *mut Self, p1: usize, p2: usize) {}
+    pub unsafe fn record_insert_miss(&self, p1: usize, p2: usize) {}
 
     #[inline]
-    pub unsafe fn record_erase(this: *mut Self) {}
+    pub unsafe fn record_erase(&self) {}
 }
 
 /// Returns true if the next table should be sampled.
@@ -162,10 +164,10 @@ pub unsafe fn should_sample_next_table() -> bool { false }
 
 pub static G_HASHTABLEZ_ENABLED: rt::Global<AtomicBool> = rt::Global::zeroed();
 
-pub static G_HASHTABLEZ_SAMPLE_PARAMETER: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> =
-    rt::Global::new(atomic::<i32, AtomicBaseTrue<i32>> {
-        base: AtomicBaseTrue::<i32> {
-            base: __atomic_base::<i32, __cxx_atomic_base_impl<i32>> {
+pub static G_HASHTABLEZ_SAMPLE_PARAMETER: rt::Global<atomic<i32, __atomic_base<i32>>> =
+    rt::Global::new(atomic::<i32, __atomic_base<i32>> {
+        base: __atomic_base::<i32> {
+            base: AtomicBaseFalse::<i32, __cxx_atomic_base_impl<i32>> {
                 __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
                     base: __cxx_atomic_base_impl::<i32> { __a_value: 1024 },
                     _of: PhantomData,
@@ -181,23 +183,19 @@ pub static G_HASHTABLEZ_CONFIG_LISTENER: rt::Global<AtomicPtr<Option<unsafe fn()
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn trigger_hashtablez_config_listener() {
-    let listener = __atomic_base::load(
-        G_HASHTABLEZ_CONFIG_LISTENER.p()
-            as *const __atomic_base<Option<unsafe fn()>, __cxx_atomic_base_impl<Option<unsafe fn()>>>,
-        MEMORY_ORDER_ACQUIRE,
-    );
+    let listener = G_HASHTABLEZ_CONFIG_LISTENER.p().load(MEMORY_ORDER_ACQUIRE);
     if listener.is_some() {
         rt::known(listener)();
     }
 }
 
 /// Returns a global Sampler.
-pub unsafe fn global_hashtablez_sampler() -> *mut HashtablezSampler {
+pub unsafe fn global_hashtablez_sampler() -> Ptr<HashtablezSampler> {
     if GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER_GUARD.begin() {
-        NoDestructor::<HashtablezSampler>::construct(GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER.p());
+        GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER.p().construct();
         GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER_GUARD.end();
     }
-    NoDestructor::<HashtablezSampler>::deref(GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER.p())
+    (*GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER.p()).deref()
 }
 
 pub static GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER: rt::Global<NoDestructor<HashtablezSampler>> = rt::Global::zeroed();
@@ -206,61 +204,61 @@ pub static GLOBAL_HASHTABLEZ_SAMPLER_SAMPLER_GUARD: rt::StaticGuard = rt::Static
 
 impl HashtablezInfo {
     /// Constructs the object but does not fill in any fields.
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Sample) = Sample::new();
-        (*this).capacity = atomic::new();
-        (*this).size = atomic::new();
-        (*this).num_erases = atomic::new();
-        (*this).num_rehashes = atomic::new();
-        (*this).max_probe_length = atomic::new();
-        (*this).total_probe_length = atomic::new();
-        (*this).hashes_bitwise_or = atomic::new();
-        (*this).hashes_bitwise_and = atomic::new();
-        (*this).max_reserve = atomic::new();
-        Time::construct(&raw mut (*this).create_time);
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Sample>().m() = Sample::new();
+        self.m().capacity = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().size = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().num_erases = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().num_rehashes = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().max_probe_length = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().total_probe_length = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().hashes_bitwise_or = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().hashes_bitwise_and = atomic::<usize, __atomic_base<usize>>::new();
+        self.m().max_reserve = atomic::<usize, __atomic_base<usize>>::new();
+        self.create_time.construct();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Puts the object into a clean state, fills in the logically `const` members,
     /// blocking for any readers that are currently sampling the object.
     pub unsafe fn prepare_for_sampling(
-        this: *mut Self,
+        &self,
         stride: isize,
         inline_element_size_value: usize,
         key_size_value: usize,
         value_size_value: usize,
         soo_capacity_value: u16,
     ) {
-        __atomic_base::store(&raw mut (*this).capacity.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).size.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).num_erases.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).num_rehashes.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).max_probe_length.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).total_probe_length.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).hashes_bitwise_or.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).hashes_bitwise_and.base.base, !0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*this).max_reserve.base.base, 0, MEMORY_ORDER_RELAXED);
-        (*this).create_time = now();
-        (*this).base.weight = stride;
+        self.capacity.store(0, MEMORY_ORDER_RELAXED);
+        self.size.store(0, MEMORY_ORDER_RELAXED);
+        self.num_erases.store(0, MEMORY_ORDER_RELAXED);
+        self.num_rehashes.store(0, MEMORY_ORDER_RELAXED);
+        self.max_probe_length.store(0, MEMORY_ORDER_RELAXED);
+        self.total_probe_length.store(0, MEMORY_ORDER_RELAXED);
+        self.hashes_bitwise_or.store(0, MEMORY_ORDER_RELAXED);
+        self.hashes_bitwise_and.store(!0, MEMORY_ORDER_RELAXED);
+        self.max_reserve.store(0, MEMORY_ORDER_RELAXED);
+        self.m().create_time = now();
+        self.m().weight = stride;
         // The inliner makes hardcoded skip_count difficult (especially when combined
         // with LTO).  We use the ability to exclude stacks by regex when encoding
         // instead.
-        (*this).depth = get_stack_trace(
-            &raw mut (*this).stack as *mut *mut rt::c_void,
+        self.m().depth = get_stack_trace(
+            self.stack.p().raw() as *mut Ptr<rt::c_void>,
             Self::MAX_STACK_DEPTH,
             /* skip_count= */ 0,
         ) as u32;
-        (*this).inline_element_size = inline_element_size_value;
-        (*this).key_size = key_size_value;
-        (*this).value_size = value_size_value;
-        (*this).soo_capacity = soo_capacity_value;
+        self.m().inline_element_size = inline_element_size_value;
+        self.m().key_size = key_size_value;
+        self.m().value_size = value_size_value;
+        self.m().soo_capacity = soo_capacity_value;
     }
 }
 
 pub unsafe fn should_force_sampling() -> bool {
-    let mut state = __atomic_base::load(
-        GLOBAL_STATE.p() as *const __atomic_base<ForceState, __cxx_atomic_base_impl<ForceState>>,
+    let mut state = AtomicBaseFalse::<ForceState, __cxx_atomic_base_impl<ForceState>>::load(
+        &*GLOBAL_STATE.p(),
         MEMORY_ORDER_RELAXED,
     );
     if matches!(state, ForceState::DontForce) {
@@ -268,8 +266,8 @@ pub unsafe fn should_force_sampling() -> bool {
     }
     if matches!(state, ForceState::Uninitialized) {
         state = if absl_container_internal_sample_everything() { ForceState::Force } else { ForceState::DontForce };
-        __atomic_base::store(
-            GLOBAL_STATE.p() as *mut __atomic_base<ForceState, __cxx_atomic_base_impl<ForceState>>,
+        AtomicBaseFalse::<ForceState, __cxx_atomic_base_impl<ForceState>>::store(
+            &*GLOBAL_STATE.p(),
             state,
             MEMORY_ORDER_RELAXED,
         );
@@ -286,7 +284,7 @@ pub enum ForceState {
 }
 
 pub static GLOBAL_STATE: rt::Global<AtomicForceState> = rt::Global::new(AtomicForceState {
-    base: __atomic_base::<ForceState, __cxx_atomic_base_impl<ForceState>> {
+    base: AtomicBaseFalse::<ForceState, __cxx_atomic_base_impl<ForceState>> {
         __a: __cxx_atomic_impl::<ForceState, __cxx_atomic_base_impl<ForceState>> {
             base: __cxx_atomic_base_impl::<ForceState> { __a_value: ForceState::Uninitialized },
             _of: PhantomData,
@@ -300,8 +298,8 @@ pub static GLOBAL_STATE: rt::Global<AtomicForceState> = rt::Global::new(AtomicFo
 /// Must be called only if HashSetShouldBeSampled() returned true.
 /// Returned handle still can be unsampled if sampling is not possible or if
 /// `info.is_hashtablez_enabled` is false.
-pub unsafe fn forced_try_sample(p1: *const HashtableTypeInfo) -> HashtablezInfoHandle {
-    HashtablezInfoHandle::new(ptr::null_mut())
+pub unsafe fn forced_try_sample(p1: Ptr<HashtableTypeInfo>) -> HashtablezInfoHandle {
+    HashtablezInfoHandle::new(Ptr::null())
 }
 
 /// In case sampling needs to be disabled and re-enabled in tests, this function
@@ -310,125 +308,85 @@ pub unsafe fn forced_try_sample(p1: *const HashtableTypeInfo) -> HashtablezInfoH
 pub unsafe fn test_only_refresh_sampling_state_for_current_thread() {}
 
 pub unsafe fn sample_slow(
-    next_sample: *mut SamplingState,
+    next_sample: Ptr<SamplingState>,
     mut inline_element_size: usize,
     mut key_size: usize,
     mut value_size: usize,
     mut soo_capacity: u16,
-) -> *mut HashtablezInfo {
+) -> Ptr<HashtablezInfo> {
     if should_force_sampling() {
-        (*next_sample).next_sample = 1;
-        let old_stride = exchange(&raw mut (*next_sample).sample_stride, 1);
-        let result = HashtablezSampler::register(
-            global_hashtablez_sampler(),
-            &raw const old_stride,
-            &raw mut inline_element_size,
-            &raw mut key_size,
-            &raw mut value_size,
-            &raw mut soo_capacity,
+        next_sample.m().next_sample = 1;
+        let old_stride = exchange(next_sample.sample_stride.p(), 1);
+        let result = global_hashtablez_sampler().register(
+            old_stride.p(),
+            inline_element_size.p(),
+            key_size.p(),
+            value_size.p(),
+            soo_capacity.p(),
         );
         return result;
     }
-    *next_sample = SamplingState { next_sample: isize::MAX, sample_stride: isize::MAX };
-    ptr::null_mut()
+    *next_sample.m() = SamplingState { next_sample: isize::MAX, sample_stride: isize::MAX };
+    Ptr::null()
 }
 
-pub unsafe fn unsample_slow(info: *mut HashtablezInfo) {
-    HashtablezSampler::unregister(global_hashtablez_sampler(), info);
-}
+pub unsafe fn unsample_slow(info: Ptr<HashtablezInfo>) { global_hashtablez_sampler().unregister(info); }
 
-pub unsafe fn record_rehash_slow(info: *mut HashtablezInfo, mut total_probe_length: usize) {
+pub unsafe fn record_rehash_slow(info: Ptr<HashtablezInfo>, mut total_probe_length: usize) {
     total_probe_length /= 16;
-    __atomic_base::store(&raw mut (*info).total_probe_length.base.base, total_probe_length, MEMORY_ORDER_RELAXED);
-    __atomic_base::store(&raw mut (*info).num_erases.base.base, 0, MEMORY_ORDER_RELAXED);
+    info.total_probe_length.store(total_probe_length, MEMORY_ORDER_RELAXED);
+    info.num_erases.store(0, MEMORY_ORDER_RELAXED);
     // There is only one concurrent writer, so `load` then `store` is sufficient
     // instead of using `fetch_add`.
-    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-        &raw mut (*info).num_rehashes.base.base,
-        1usize.wrapping_add(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*info).num_rehashes.base.base,
-            MEMORY_ORDER_RELAXED,
-        )),
-        MEMORY_ORDER_RELAXED,
-    );
+    info.num_rehashes.store(1usize.wrapping_add(info.num_rehashes.load(MEMORY_ORDER_RELAXED)), MEMORY_ORDER_RELAXED);
 }
 
-pub unsafe fn record_reservation_slow(info: *mut HashtablezInfo, target_capacity: usize) {
-    __atomic_base::store(
-        &raw mut (*info).max_reserve.base.base,
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*info).max_reserve.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
-        .max(target_capacity),
-        MEMORY_ORDER_RELAXED,
-    );
+pub unsafe fn record_reservation_slow(info: Ptr<HashtablezInfo>, target_capacity: usize) {
+    info.max_reserve.store(info.max_reserve.load(MEMORY_ORDER_RELAXED).max(target_capacity), MEMORY_ORDER_RELAXED);
 }
 
-pub unsafe fn record_cleared_reservation_slow(info: *mut HashtablezInfo) {
-    __atomic_base::store(&raw mut (*info).max_reserve.base.base, 0, MEMORY_ORDER_RELAXED);
+pub unsafe fn record_cleared_reservation_slow(info: Ptr<HashtablezInfo>) {
+    info.max_reserve.store(0, MEMORY_ORDER_RELAXED);
 }
 
-pub unsafe fn record_storage_changed_slow(info: *mut HashtablezInfo, size: usize, capacity: usize) {
-    __atomic_base::store(&raw mut (*info).size.base.base, size, MEMORY_ORDER_RELAXED);
-    __atomic_base::store(&raw mut (*info).capacity.base.base, capacity, MEMORY_ORDER_RELAXED);
+pub unsafe fn record_storage_changed_slow(info: Ptr<HashtablezInfo>, size: usize, capacity: usize) {
+    info.size.store(size, MEMORY_ORDER_RELAXED);
+    info.capacity.store(capacity, MEMORY_ORDER_RELAXED);
     if size == 0 {
         // This is a clear, reset the total/num_erases too.
-        __atomic_base::store(&raw mut (*info).total_probe_length.base.base, 0, MEMORY_ORDER_RELAXED);
-        __atomic_base::store(&raw mut (*info).num_erases.base.base, 0, MEMORY_ORDER_RELAXED);
+        info.total_probe_length.store(0, MEMORY_ORDER_RELAXED);
+        info.num_erases.store(0, MEMORY_ORDER_RELAXED);
     }
 }
 
-pub unsafe fn record_insert_miss_slow(info: *mut HashtablezInfo, hash: usize, distance_from_desired: usize) {
+pub unsafe fn record_insert_miss_slow(info: Ptr<HashtablezInfo>, hash: usize, distance_from_desired: usize) {
     // SwissTables probe in groups of 16, so scale this to count items probes and
     // not offset from desired.
     let mut probe_length = distance_from_desired;
     probe_length /= 16;
-    AtomicBaseTrue::fetch_and(&raw mut (*info).hashes_bitwise_and.base, hash, MEMORY_ORDER_RELAXED);
-    AtomicBaseTrue::fetch_or(&raw mut (*info).hashes_bitwise_or.base, hash, MEMORY_ORDER_RELAXED);
-    __atomic_base::store(
-        &raw mut (*info).max_probe_length.base.base,
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*info).max_probe_length.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
-        .max(probe_length),
-        MEMORY_ORDER_RELAXED,
-    );
-    AtomicBaseTrue::fetch_add(&raw mut (*info).total_probe_length.base, probe_length, MEMORY_ORDER_RELAXED);
-    AtomicBaseTrue::fetch_add(&raw mut (*info).size.base, 1, MEMORY_ORDER_RELAXED);
+    info.hashes_bitwise_and.fetch_and(hash, MEMORY_ORDER_RELAXED);
+    info.hashes_bitwise_or.fetch_or(hash, MEMORY_ORDER_RELAXED);
+    info.max_probe_length
+        .store(info.max_probe_length.load(MEMORY_ORDER_RELAXED).max(probe_length), MEMORY_ORDER_RELAXED);
+    info.total_probe_length.fetch_add(probe_length, MEMORY_ORDER_RELAXED);
+    info.size.fetch_add(1, MEMORY_ORDER_RELAXED);
 }
 
-pub unsafe fn record_erase_slow(info: *mut HashtablezInfo) {
-    AtomicBaseTrue::fetch_sub(&raw mut (*info).size.base, 1, MEMORY_ORDER_RELAXED);
+pub unsafe fn record_erase_slow(info: Ptr<HashtablezInfo>) {
+    info.size.fetch_sub(1, MEMORY_ORDER_RELAXED);
     // There is only one concurrent writer, so `load` then `store` is sufficient
     // instead of using `fetch_add`.
-    __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::store(
-        &raw mut (*info).num_erases.base.base,
-        1usize.wrapping_add(__atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*info).num_erases.base.base,
-            MEMORY_ORDER_RELAXED,
-        )),
-        MEMORY_ORDER_RELAXED,
-    );
+    info.num_erases.store(1usize.wrapping_add(info.num_erases.load(MEMORY_ORDER_RELAXED)), MEMORY_ORDER_RELAXED);
 }
 
 #[cfg(not(feature = "libv8.so"))]
 pub unsafe fn set_hashtablez_config_listener(l: Option<unsafe fn()>) {
-    __atomic_base::<Option<unsafe fn()>, __cxx_atomic_base_impl<Option<unsafe fn()>>>::store(
-        G_HASHTABLEZ_CONFIG_LISTENER.p()
-            as *mut __atomic_base<Option<unsafe fn()>, __cxx_atomic_base_impl<Option<unsafe fn()>>>,
-        l,
-        MEMORY_ORDER_RELEASE,
-    );
+    G_HASHTABLEZ_CONFIG_LISTENER.p().store(l, MEMORY_ORDER_RELEASE);
 }
 
 /// Enables or disables sampling for Swiss tables.
 pub unsafe fn is_hashtablez_enabled() -> bool {
-    __atomic_base::load(
-        G_HASHTABLEZ_ENABLED.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
-        MEMORY_ORDER_ACQUIRE,
-    )
+    AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&*G_HASHTABLEZ_ENABLED.p(), MEMORY_ORDER_ACQUIRE)
 }
 
 pub unsafe fn set_hashtablez_enabled(enabled: bool) {
@@ -437,17 +395,15 @@ pub unsafe fn set_hashtablez_enabled(enabled: bool) {
 }
 
 pub unsafe fn set_hashtablez_enabled_internal(enabled: bool) {
-    __atomic_base::store(
-        G_HASHTABLEZ_ENABLED.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+    AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+        &*G_HASHTABLEZ_ENABLED.p(),
         enabled,
         MEMORY_ORDER_RELEASE,
     );
 }
 
 /// Sets the rate at which Swiss tables will be sampled.
-pub unsafe fn get_hashtablez_sample_parameter() -> i32 {
-    __atomic_base::load(&raw const (*G_HASHTABLEZ_SAMPLE_PARAMETER.p()).base.base, MEMORY_ORDER_ACQUIRE)
-}
+pub unsafe fn get_hashtablez_sample_parameter() -> i32 { G_HASHTABLEZ_SAMPLE_PARAMETER.p().load(MEMORY_ORDER_ACQUIRE) }
 
 pub unsafe fn set_hashtablez_sample_parameter(rate: i32) {
     set_hashtablez_sample_parameter_internal(rate);
@@ -456,14 +412,14 @@ pub unsafe fn set_hashtablez_sample_parameter(rate: i32) {
 
 pub unsafe fn set_hashtablez_sample_parameter_internal(rate: i32) {
     if rate > 0 {
-        __atomic_base::store(&raw mut (*G_HASHTABLEZ_SAMPLE_PARAMETER.p()).base.base, rate, MEMORY_ORDER_RELEASE);
+        G_HASHTABLEZ_SAMPLE_PARAMETER.p().store(rate, MEMORY_ORDER_RELEASE);
     } else {
         // NOLINT(runtime/int)
-        let absl_raw_log_internal_basename: *const i8 =
-            c"../../third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc".as_ptr().add(53);
+        let absl_raw_log_internal_basename =
+            c"../../third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc".p().add(53);
         raw_log_2(
             log_severity::ERROR,
-            absl_raw_log_internal_basename,
+            absl_raw_log_internal_basename.raw(),
             294,
             c"Invalid hashtablez sample rate: %lld".as_ptr(),
             rate as i64,
@@ -472,7 +428,7 @@ pub unsafe fn set_hashtablez_sample_parameter_internal(rate: i32) {
 }
 
 /// Sets a soft max for the number of samples that will be kept.
-pub unsafe fn get_hashtablez_max_samples() -> usize { HashtablezSampler::get_max_samples(global_hashtablez_sampler()) }
+pub unsafe fn get_hashtablez_max_samples() -> usize { global_hashtablez_sampler().get_max_samples() }
 
 pub unsafe fn set_hashtablez_max_samples(max: usize) {
     set_hashtablez_max_samples_internal(max);
@@ -481,13 +437,13 @@ pub unsafe fn set_hashtablez_max_samples(max: usize) {
 
 pub unsafe fn set_hashtablez_max_samples_internal(max: usize) {
     if max > 0 {
-        HashtablezSampler::set_max_samples(global_hashtablez_sampler(), max);
+        global_hashtablez_sampler().set_max_samples(max);
     } else {
-        let absl_raw_log_internal_basename: *const i8 =
-            c"../../third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc".as_ptr().add(53);
+        let absl_raw_log_internal_basename =
+            c"../../third_party/abseil-cpp/absl/container/internal/hashtablez_sampler.cc".p().add(53);
         raw_log(
             log_severity::ERROR,
-            absl_raw_log_internal_basename,
+            absl_raw_log_internal_basename.raw(),
             311,
             c"Invalid hashtablez max samples: 0".as_ptr(),
         );

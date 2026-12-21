@@ -9,13 +9,13 @@ use super::*;
 use crate::include::v8_platform::PageAllocatorVtable;
 
 impl TrustedRange {
-    pub unsafe fn init_reservation(this: *mut Self, requested: usize) -> bool {
+    pub unsafe fn init_reservation(&self, requested: usize) -> bool {
         let page_allocator = get_platform_page_allocator();
         let page_size = NormalPage::PAGE_SIZE as usize;
         check!(
             is_aligned(
                 page_size,
-                ((**(page_allocator as *const *const PageAllocatorVtable)).allocate_page_size)(page_allocator)
+                ((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).allocate_page_size)(page_allocator.raw())
             ),
             c"IsAligned(kPageSize, page_allocator->AllocatePageSize())"
         );
@@ -33,7 +33,8 @@ impl TrustedRange {
         // assume that we can never map the zeroth page.
         let base_alignment: usize = 4 * GB as usize;
         let requested_start_hint = round_down_usize(
-            ((**(page_allocator as *const *const PageAllocatorVtable)).get_random_mmap_addr)(page_allocator) as usize,
+            Ptr::new(((*page_allocator.cast::<Ptr<PageAllocatorVtable>>()).get_random_mmap_addr)(page_allocator.raw()))
+                .raw() as usize,
             base_alignment as isize,
         );
         let mut params = rt::room!(ReservationParams);
@@ -45,11 +46,7 @@ impl TrustedRange {
         params.permissions = PageAllocatorPermission::NoAccess;
         params.page_initialization_mode = PageInitializationMode::AllocatedPagesCanBeUninitialized;
         params.page_freeing_mode = PageFreeingMode::MakeInaccessible;
-        let success = VirtualMemoryCage::init_reservation(
-            this as *mut VirtualMemoryCage,
-            &raw const params,
-            AddressRegion::new(),
-        );
+        let success = VirtualMemoryCage::init_reservation(self, params.p(), AddressRegion::new());
         if success {
             // Reserve the null page to mitigate (compressed) nullptr dereference bugs.
             //
@@ -63,9 +60,8 @@ impl TrustedRange {
             let mut guard_region_size = (1 * MB) as usize;
             guard_region_size = guard_region_size.max(CONTIGUOUS_READ_ONLY_RESERVATION_SIZE);
             check!(
-                BoundedPageAllocator::allocate_pages_at(
-                    (*this).base.page_allocator.arrow(),
-                    VirtualMemoryCage::base(this as *const VirtualMemoryCage),
+                self.page_allocator.allocate_pages_at(
+                    self.base(),
                     guard_region_size,
                     PageAllocatorPermission::NoAccess
                 ),

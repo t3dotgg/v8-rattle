@@ -4,13 +4,13 @@
 //
 // From tools/debug_helper/debug-helper.h
 
-use crate::lib::memory::CallWithPtr;
 use crate::tools::debug_helper::get_object_properties::{
     _v8_debug_helper_free_object_properties_result, _v8_debug_helper_free_stack_frame_result,
     _v8_debug_helper_get_object_properties, _v8_debug_helper_get_stack_frame,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::memory::{ObjectPropertiesResultPtr, StackFrameResultPtr};
+use rt::{Place as _, Ptr, Text as _};
 
 // This file defines the public interface to v8_debug_helper.
 
@@ -70,7 +70,7 @@ pub enum PropertyKind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyBase {
-    pub name: *const i8,
+    pub name: Ptr<i8>,
     /// Statically-determined type, such as from .tq definition. Can be an empty
     /// string if this property is itself a Torque-defined struct; in that case use
     /// |struct_fields| instead. This type should be treated as if it were used in
@@ -79,7 +79,7 @@ pub struct PropertyBase {
     /// - v8::internal::X::Y
     /// - v8::X::Y
     /// - X::Y
-    pub type_: *const i8,
+    pub type_: Ptr<i8>,
 }
 
 #[repr(C)]
@@ -95,6 +95,8 @@ pub struct StructProperty {
     /// a bitfield.
     pub shift_bits: u8,
 }
+
+rt::derives!(StructProperty, base: PropertyBase);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -116,19 +118,21 @@ pub struct ObjectProperty {
     /// together, then the |struct_fields| array contains descriptions of those
     /// fields.
     pub num_struct_fields: usize,
-    pub struct_fields: *mut *mut StructProperty,
+    pub struct_fields: Ptr<Ptr<StructProperty>>,
     pub kind: PropertyKind,
 }
+
+rt::derives!(ObjectProperty, base: PropertyBase);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectPropertiesResult {
     pub type_check_result: TypeCheckResult,
-    pub brief: *const i8,
+    pub brief: Ptr<i8>,
     /// Runtime type of the object.
-    pub type_: *const i8,
+    pub type_: Ptr<i8>,
     pub num_properties: usize,
-    pub properties: *mut *mut ObjectProperty,
+    pub properties: Ptr<Ptr<ObjectProperty>>,
     /// If not all relevant memory is available, get_object_properties may respond
     /// with a technically correct but uninteresting type such as HeapObject, and
     /// use other heuristics to make reasonable guesses about what specific type
@@ -137,14 +141,14 @@ pub struct ObjectPropertiesResult {
     /// formatted to the user in a way that clearly indicates that they're only
     /// guesses.
     pub num_guessed_types: usize,
-    pub guessed_types: *mut *const i8,
+    pub guessed_types: Ptr<Ptr<i8>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackFrameResult {
     pub num_properties: usize,
-    pub properties: *mut *mut ObjectProperty,
+    pub properties: Ptr<Ptr<ObjectProperty>>,
 }
 
 /// Additional data that can help get_object_properties to be more accurate. Any
@@ -193,12 +197,8 @@ pub struct DebugHelperObjectPropertiesResultDeleter {
 
 impl DebugHelperObjectPropertiesResultDeleter {
     #[inline]
-    pub unsafe fn call(this: *mut Self, ptr: *mut ObjectPropertiesResult) {
-        _v8_debug_helper_free_object_properties_result(ptr);
-    }
+    pub unsafe fn call(&self, ptr: Ptr<ObjectPropertiesResult>) { _v8_debug_helper_free_object_properties_result(ptr); }
 }
-
-rt::forward!(DebugHelperObjectPropertiesResultDeleter as CallWithPtr<ObjectPropertiesResult>: call(this: *mut Self, ptr: *mut ObjectPropertiesResult) = Self::call);
 
 /// Get information about the given object pointer, which could be:
 /// - A tagged pointer, strong or weak
@@ -213,8 +213,8 @@ rt::forward!(DebugHelperObjectPropertiesResultDeleter as CallWithPtr<ObjectPrope
 pub unsafe fn get_object_properties(
     object: usize,
     memory_accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
-    heap_addresses: *const HeapAddresses,
-    type_hint: *const i8,
+    heap_addresses: Ptr<HeapAddresses>,
+    type_hint: Ptr<i8>,
 ) -> ObjectPropertiesResultPtr {
     ObjectPropertiesResultPtr::with_ptr(_v8_debug_helper_get_object_properties(
         object,
@@ -232,10 +232,8 @@ pub struct DebugHelperStackFrameResultDeleter {
 
 impl DebugHelperStackFrameResultDeleter {
     #[inline]
-    pub unsafe fn call(this: *mut Self, ptr: *mut StackFrameResult) { _v8_debug_helper_free_stack_frame_result(ptr); }
+    pub unsafe fn call(&self, ptr: Ptr<StackFrameResult>) { _v8_debug_helper_free_stack_frame_result(ptr); }
 }
-
-rt::forward!(DebugHelperStackFrameResultDeleter as CallWithPtr<StackFrameResult>: call(this: *mut Self, ptr: *mut StackFrameResult) = Self::call);
 
 #[cfg(feature = "unittests")]
 #[inline]

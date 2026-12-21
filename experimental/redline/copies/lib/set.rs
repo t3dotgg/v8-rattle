@@ -9,24 +9,16 @@
 //
 // From third_party/libc++/src/include/set
 
-use crate::lib::functional::LessVoid;
-use crate::lib::memory::allocator;
 use crate::lib::set::SetStringVoid;
-use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tree::__tree;
 use crate::lib::utility::PairStringTreeConstIterator;
+use rt::{Place as _, Ptr, Text as _};
 
 impl SetStringVoid {
     // modifiers:
 
     #[inline]
-    pub unsafe fn emplace(this: *mut Self, __args: *mut string_view) -> PairStringTreeConstIterator {
-        PairStringTreeConstIterator::from_pair(
-            __tree::<string, LessVoid, allocator<string>>::__emplace_unique_string_basic_string(
-                &raw mut (*this).__tree,
-                __args,
-            ),
-        )
+    pub unsafe fn emplace(&self, __args: Ptr<string_view>) -> PairStringTreeConstIterator {
+        PairStringTreeConstIterator::from_pair(self.__tree.__emplace_unique_string_basic_string(__args))
     }
 }

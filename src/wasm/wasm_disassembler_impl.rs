@@ -5,11 +5,11 @@
 // From src/wasm/wasm-disassembler-impl.h
 
 use std::ptr;
-use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::set::SetU32Allocator;
 use crate::lib::vector::vector;
-use crate::src::base::lazy_instance::Construct;
 use crate::src::codegen::signature::FunctionSig;
+use crate::src::copies::lib::memory::make_unique_offsets_provider;
 use crate::src::wasm::decoder::{Decoder, FullValidationTag, ITracer};
 use crate::src::wasm::function_body_decoder_impl::{DecodingMode, WasmDecoder};
 use crate::src::wasm::names_provider::{IndexAsComment, NamesProvider};
@@ -20,6 +20,7 @@ use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures}
 use crate::src::wasm::wasm_module::{ModuleWireBytes, WasmFunction, WasmModule};
 use crate::src::wasm::wasm_opcodes::{EXPR_UNREACHABLE, WasmOpcode};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 ///
 /// Configuration flags for aspects of behavior where we might want to change
@@ -47,45 +48,43 @@ impl Indentation {
     pub unsafe fn new(current: i32, delta: i32) -> Self { Self { current, delta } }
 
     #[inline]
-    pub unsafe fn extra(this: *mut Self, extra: i32) -> Self {
-        Self::new((*this).current.wrapping_add(extra), (*this).delta)
+    pub unsafe fn extra(&self, extra: i32) -> Self { Self::new(self.current.wrapping_add(extra), self.delta) }
+
+    #[inline]
+    pub unsafe fn increase(&self) { self.m().current = self.current.wrapping_add(self.delta); }
+
+    #[inline]
+    pub unsafe fn decrease(&self) {
+        rt::dcheck!(self.current >= self.delta);
+        self.m().current = self.current.wrapping_sub(self.delta);
     }
 
     #[inline]
-    pub unsafe fn increase(this: *mut Self) { (*this).current = (*this).current.wrapping_add((*this).delta); }
-
-    #[inline]
-    pub unsafe fn decrease(this: *mut Self) {
-        rt::dcheck!((*this).current >= (*this).delta);
-        (*this).current = (*this).current.wrapping_sub((*this).delta);
-    }
-
-    #[inline]
-    pub unsafe fn current(this: *mut Self) -> i32 { (*this).current }
+    pub unsafe fn current(&self) -> i32 { self.current }
 }
 
 #[inline]
-pub unsafe fn shl(sb: *mut StringBuilder, mut indentation: Indentation) -> *mut StringBuilder {
-    let ptr = StringBuilder::allocate(sb, Indentation::current(&raw mut indentation) as usize);
-    rt::memset(ptr as *mut rt::c_void, b' ' as i32, Indentation::current(&raw mut indentation) as usize);
+pub unsafe fn shl(sb: Ptr<StringBuilder>, indentation: Indentation) -> Ptr<StringBuilder> {
+    let ptr = sb.allocate(indentation.current() as usize);
+    rt::memset(ptr.cast::<rt::c_void>(), b' ' as i32, indentation.current() as usize);
     sb
 }
 
 #[inline]
-pub unsafe fn shl_usize(sb: *mut StringBuilder, mut n: usize) -> *mut StringBuilder {
+pub unsafe fn shl_usize(sb: Ptr<StringBuilder>, mut n: usize) -> Ptr<StringBuilder> {
     if n == 0 {
-        *StringBuilder::allocate(sb, 1) = b'0' as i8;
+        *sb.allocate(1).m() = b'0' as i8;
         return sb;
     }
     rt::local!(buffer, [i8; 20]);
-    let end = (buffer as *mut i8).add(BUFFER_SIZE);
+    let end = buffer.cast::<i8>().add(BUFFER_SIZE);
     let mut out = end;
     while n != 0 {
         out = out.sub(1);
-        *out = (b'0' as usize + n % 10) as i8;
+        *out.m() = (b'0' as usize + n % 10) as i8;
         n /= 10;
     }
-    StringBuilder::write_2(sb, out, rt::ptr_diff(end, out) as usize);
+    sb.write_2(out, rt::ptr_diff(end, out) as usize);
     sb
 }
 
@@ -93,8 +92,8 @@ pub unsafe fn shl_usize(sb: *mut StringBuilder, mut n: usize) -> *mut StringBuil
 pub const BUFFER_SIZE: usize = 20;
 
 #[inline]
-pub unsafe fn shl_module_type_index(sb: *mut StringBuilder, index: ModuleTypeIndex) -> *mut StringBuilder {
-    shl_u32(sb, index.base.index)
+pub unsafe fn shl_module_type_index(sb: Ptr<StringBuilder>, index: ModuleTypeIndex) -> Ptr<StringBuilder> {
+    shl_u32(sb, index.index)
 }
 
 //
@@ -120,27 +119,27 @@ pub struct OffsetsProvider {
     pub recgroups: vector<OffsetsProviderRecGroup, allocator<OffsetsProviderRecGroup>>,
 }
 
+rt::derives!(OffsetsProvider, base: ITracer);
+
 impl OffsetsProvider {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const OffsetsProviderVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<OffsetsProviderVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(OFFSETS_PROVIDER_VTABLE);
-        vector::destroy(&raw mut (*this).recgroups);
-        vector::destroy(&raw mut (*this).string_offsets);
-        vector::destroy(&raw mut (*this).data_offsets);
-        vector::destroy(&raw mut (*this).element_offsets);
-        vector::destroy(&raw mut (*this).global_offsets);
-        vector::destroy(&raw mut (*this).tag_offsets);
-        vector::destroy(&raw mut (*this).table_offsets);
-        vector::destroy(&raw mut (*this).import_offsets);
-        vector::destroy(&raw mut (*this).type_offsets);
-        ITracer::destroy(this as *mut ITracer);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(OFFSETS_PROVIDER_VTABLE));
+        self.recgroups.destroy();
+        self.string_offsets.destroy();
+        self.data_offsets.destroy();
+        self.element_offsets.destroy();
+        self.global_offsets.destroy();
+        self.tag_offsets.destroy();
+        self.table_offsets.destroy();
+        self.import_offsets.destroy();
+        self.type_offsets.destroy();
+        ITracer::destroy(self);
     }
 }
-
-rt::forward!(OffsetsProvider as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -162,211 +161,173 @@ impl OffsetsProviderRecGroup {
     }
 
     #[inline]
-    pub unsafe fn valid(this: *mut Self) -> bool { (*this).start_type_index != Self::INVALID }
+    pub unsafe fn valid(&self) -> bool { self.start_type_index != Self::INVALID }
 }
 
 impl OffsetsProvider {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut ITracer) = ITracer::new();
-        (*this).base.vptr = rt::table!(OFFSETS_PROVIDER_VTABLE);
-        (*this).num_imported_tables = 0;
-        (*this).num_imported_globals = 0;
-        (*this).num_imported_tags = 0;
-        (*this).type_offsets = vector::new();
-        (*this).import_offsets = vector::new();
-        (*this).table_offsets = vector::new();
-        (*this).tag_offsets = vector::new();
-        (*this).global_offsets = vector::new();
-        (*this).element_offsets = vector::new();
-        (*this).data_offsets = vector::new();
-        (*this).string_offsets = vector::new();
-        (*this).memory_offset = 0;
-        (*this).start_offset = 0;
-        (*this).recgroups = vector::new();
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<ITracer>().m() = ITracer::new();
+        self.m().vptr = Ptr::new(rt::table!(OFFSETS_PROVIDER_VTABLE));
+        self.m().num_imported_tables = 0;
+        self.m().num_imported_globals = 0;
+        self.m().num_imported_tags = 0;
+        self.m().type_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().import_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().table_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().tag_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().global_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().element_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().data_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().string_offsets = vector::<u32, allocator<u32>>::new();
+        self.m().memory_offset = 0;
+        self.m().start_offset = 0;
+        self.m().recgroups = vector::<OffsetsProviderRecGroup, allocator<OffsetsProviderRecGroup>>::new();
     }
 
     #[inline]
-    pub unsafe fn type_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).type_offsets, offset);
+    pub unsafe fn type_offset(&self, offset: u32) { self.type_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn import_offset(&self, offset: u32) { self.import_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn table_offset(&self, offset: u32) { self.table_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn memory_offset_with_offset(&self, offset: u32) { self.m().memory_offset = offset; }
+
+    #[inline]
+    pub unsafe fn tag_offset(&self, offset: u32) { self.tag_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn global_offset(&self, offset: u32) { self.global_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn start_offset_with_offset(&self, offset: u32) { self.m().start_offset = offset; }
+
+    #[inline]
+    pub unsafe fn element_offset(&self, offset: u32) { self.element_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn data_offset(&self, offset: u32) { self.data_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn string_offset(&self, offset: u32) { self.string_offsets.push_back_copy(offset); }
+
+    #[inline]
+    pub unsafe fn rec_group_offset(&self, offset: u32, group_size: u32) {
+        let start_index = self.type_offsets.size() as u32;
+        self.recgroups.push_back_move(OffsetsProviderRecGroup {
+            offset,
+            start_type_index: start_index,
+            end_type_index: start_index.wrapping_add(group_size),
+        });
     }
 
     #[inline]
-    pub unsafe fn import_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).import_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn table_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).table_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn memory_offset_with_offset(this: *mut Self, offset: u32) { (*this).memory_offset = offset; }
-
-    #[inline]
-    pub unsafe fn tag_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).tag_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn global_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).global_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn start_offset_with_offset(this: *mut Self, offset: u32) { (*this).start_offset = offset; }
-
-    #[inline]
-    pub unsafe fn element_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).element_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn data_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).data_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn string_offset(this: *mut Self, offset: u32) {
-        vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).string_offsets, offset);
-    }
-
-    #[inline]
-    pub unsafe fn rec_group_offset(this: *mut Self, offset: u32, group_size: u32) {
-        let start_index = vector::<u32, allocator<u32>>::size_u32(&raw const (*this).type_offsets) as u32;
-        vector::push_back(
-            &raw mut (*this).recgroups,
-            OffsetsProviderRecGroup {
-                offset,
-                start_type_index: start_index,
-                end_type_index: start_index.wrapping_add(group_size),
-            },
-        );
-    }
-
-    #[inline]
-    pub unsafe fn imports_done(this: *mut Self, module: *const WasmModule) {
-        (*this).num_imported_tables = (*module).num_imported_tables;
-        (*this).num_imported_globals = (*module).num_imported_globals;
-        (*this).num_imported_tags = (*module).num_imported_tags;
+    pub unsafe fn imports_done(&self, module: Ptr<WasmModule>) {
+        self.m().num_imported_tables = module.num_imported_tables;
+        self.m().num_imported_globals = module.num_imported_globals;
+        self.m().num_imported_tags = module.num_imported_tags;
     }
 
     /// Unused by this tracer:
     #[inline]
-    pub unsafe fn bytes(this: *mut Self, start: *const u8, count: u32) {}
+    pub unsafe fn bytes(&self, start: Ptr<u8>, count: u32) {}
 
     #[inline]
-    pub unsafe fn description(this: *mut Self, desc: *const i8) {}
+    pub unsafe fn description(&self, desc: Ptr<i8>) {}
 
     #[inline]
-    pub unsafe fn description_with_length(this: *mut Self, desc: *const i8, length: usize) {}
+    pub unsafe fn description_with_length(&self, desc: Ptr<i8>, length: usize) {}
 
     #[inline]
-    pub unsafe fn description_u32(this: *mut Self, number: u32) {}
+    pub unsafe fn description_u32(&self, number: u32) {}
 
     #[inline]
-    pub unsafe fn description_usize(this: *mut Self, number: usize) {}
+    pub unsafe fn description_usize(&self, number: usize) {}
 
     #[inline]
-    pub unsafe fn description_value_type(this: *mut Self, type_: ValueType) {}
+    pub unsafe fn description_value_type(&self, type_: ValueType) {}
 
     #[inline]
-    pub unsafe fn description_heap_type(this: *mut Self, type_: HeapType) {}
+    pub unsafe fn description_heap_type(&self, type_: HeapType) {}
 
     #[inline]
-    pub unsafe fn description_function_sig(this: *mut Self, sig: *const FunctionSig) {}
+    pub unsafe fn description_function_sig(&self, sig: Ptr<FunctionSig>) {}
 
     #[inline]
-    pub unsafe fn next_line(this: *mut Self) {}
+    pub unsafe fn next_line(&self) {}
 
     #[inline]
-    pub unsafe fn next_line_if_full(this: *mut Self) {}
+    pub unsafe fn next_line_if_full(&self) {}
 
     #[inline]
-    pub unsafe fn next_line_if_non_empty(this: *mut Self) {}
+    pub unsafe fn next_line_if_non_empty(&self) {}
 
     #[inline]
-    pub unsafe fn initializer_expression(this: *mut Self, start: *const u8, end: *const u8, expected_type: ValueType) {}
+    pub unsafe fn initializer_expression(&self, start: Ptr<u8>, end: Ptr<u8>, expected_type: ValueType) {}
 
     #[inline]
-    pub unsafe fn function_body(this: *mut Self, func: *const WasmFunction, start: *const u8) {}
+    pub unsafe fn function_body(&self, func: Ptr<WasmFunction>, start: Ptr<u8>) {}
 
     #[inline]
-    pub unsafe fn function_name(this: *mut Self, func_index: u32) {}
+    pub unsafe fn function_name(&self, func_index: u32) {}
 
     #[inline]
-    pub unsafe fn name_section(this: *mut Self, start: *const u8, end: *const u8, offset: u32) {}
-
-    #[inline]
-    // DCHECK(index < name##_offsets_.size());
-    pub unsafe fn type_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).type_offsets, index as usize)
-    }
+    pub unsafe fn name_section(&self, start: Ptr<u8>, end: Ptr<u8>, offset: u32) {}
 
     #[inline]
     // DCHECK(index < name##_offsets_.size());
-    pub unsafe fn import_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).import_offsets, index as usize)
-    }
+    pub unsafe fn type_offset_2(&self, index: u32) -> u32 { *self.type_offsets.index_mut(index as usize) }
 
     #[inline]
     // DCHECK(index < name##_offsets_.size());
-    pub unsafe fn element_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).element_offsets, index as usize)
-    }
+    pub unsafe fn import_offset_2(&self, index: u32) -> u32 { *self.import_offsets.index_mut(index as usize) }
 
     #[inline]
     // DCHECK(index < name##_offsets_.size());
-    pub unsafe fn data_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).data_offsets, index as usize)
-    }
+    pub unsafe fn element_offset_2(&self, index: u32) -> u32 { *self.element_offsets.index_mut(index as usize) }
 
     #[inline]
     // DCHECK(index < name##_offsets_.size());
-    pub unsafe fn string_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).string_offsets, index as usize)
+    pub unsafe fn data_offset_2(&self, index: u32) -> u32 { *self.data_offsets.index_mut(index as usize) }
+
+    #[inline]
+    // DCHECK(index < name##_offsets_.size());
+    pub unsafe fn string_offset_2(&self, index: u32) -> u32 { *self.string_offsets.index_mut(index as usize) }
+
+    #[inline]
+    // DCHECK(index >= num_imported##name##s_ && index - num_imported##name##s_ < name##_offsets_.size());
+    pub unsafe fn table_offset_2(&self, index: u32) -> u32 {
+        *self.table_offsets.index_mut(index.wrapping_sub(self.num_imported_tables) as usize)
     }
 
     #[inline]
     // DCHECK(index >= num_imported##name##s_ && index - num_imported##name##s_ < name##_offsets_.size());
-    pub unsafe fn table_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(
-            &raw mut (*this).table_offsets,
-            index.wrapping_sub((*this).num_imported_tables) as usize,
-        )
+    pub unsafe fn tag_offset_2(&self, index: u32) -> u32 {
+        *self.tag_offsets.index_mut(index.wrapping_sub(self.num_imported_tags) as usize)
     }
 
     #[inline]
     // DCHECK(index >= num_imported##name##s_ && index - num_imported##name##s_ < name##_offsets_.size());
-    pub unsafe fn tag_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(
-            &raw mut (*this).tag_offsets,
-            index.wrapping_sub((*this).num_imported_tags) as usize,
-        )
+    pub unsafe fn global_offset_2(&self, index: u32) -> u32 {
+        *self.global_offsets.index_mut(index.wrapping_sub(self.num_imported_globals) as usize)
     }
 
     #[inline]
-    // DCHECK(index >= num_imported##name##s_ && index - num_imported##name##s_ < name##_offsets_.size());
-    pub unsafe fn global_offset_2(this: *mut Self, index: u32) -> u32 {
-        *vector::<u32, allocator<u32>>::index_mut_u32(
-            &raw mut (*this).global_offsets,
-            index.wrapping_sub((*this).num_imported_globals) as usize,
-        )
-    }
+    pub unsafe fn memory_offset(&self) -> u32 { self.memory_offset }
 
     #[inline]
-    pub unsafe fn memory_offset(this: *mut Self) -> u32 { (*this).memory_offset }
+    pub unsafe fn start_offset(&self) -> u32 { self.start_offset }
 
     #[inline]
-    pub unsafe fn start_offset(this: *mut Self) -> u32 { (*this).start_offset }
-
-    #[inline]
-    pub unsafe fn recgroup(this: *mut Self, index: u32) -> OffsetsProviderRecGroup {
-        if index as usize >= vector::size(&raw const (*this).recgroups) {
+    pub unsafe fn recgroup(&self, index: u32) -> OffsetsProviderRecGroup {
+        if index as usize >= self.recgroups.size() {
             return OffsetsProviderRecGroup::invalid();
         }
-        *vector::index_mut(&raw mut (*this).recgroups, index as usize)
+        *self.recgroups.index_mut(index as usize)
     }
 }
 
@@ -408,48 +369,46 @@ pub static OFFSETS_PROVIDER_VTABLE: rt::Const<(rt::VTable<OffsetsProviderVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OffsetsProviderVtable {
-        type_offset: OffsetsProvider::type_offset,
-        import_offset: OffsetsProvider::import_offset,
-        imports_done: OffsetsProvider::imports_done,
-        table_offset: OffsetsProvider::table_offset,
-        memory_offset: OffsetsProvider::memory_offset_with_offset,
-        tag_offset: OffsetsProvider::tag_offset,
-        global_offset: OffsetsProvider::global_offset,
-        start_offset: OffsetsProvider::start_offset_with_offset,
-        element_offset: OffsetsProvider::element_offset,
-        data_offset: OffsetsProvider::data_offset,
-        string_offset: OffsetsProvider::string_offset,
-        rec_group_offset: OffsetsProvider::rec_group_offset,
-        bytes: OffsetsProvider::bytes,
-        description: OffsetsProvider::description,
-        description_2: OffsetsProvider::description_with_length,
-        description_3: OffsetsProvider::description_u32,
-        description_4: OffsetsProvider::description_usize,
-        description_5: |p0, p1| unsafe { OffsetsProvider::description_value_type(p0, rt::same_bytes(p1)) },
-        description_6: |p0, p1| unsafe { OffsetsProvider::description_heap_type(p0, rt::same_bytes(p1)) },
-        description_7: OffsetsProvider::description_function_sig,
-        next_line: OffsetsProvider::next_line,
-        next_line_if_full: OffsetsProvider::next_line_if_full,
-        next_line_if_non_empty: OffsetsProvider::next_line_if_non_empty,
+        type_offset: |p0, p1| unsafe { (*p0).type_offset(p1) },
+        import_offset: |p0, p1| unsafe { (*p0).import_offset(p1) },
+        imports_done: |p0, p1| unsafe { (*p0).imports_done(Ptr::new(p1)) },
+        table_offset: |p0, p1| unsafe { (*p0).table_offset(p1) },
+        memory_offset: |p0, p1| unsafe { (*p0).memory_offset_with_offset(p1) },
+        tag_offset: |p0, p1| unsafe { (*p0).tag_offset(p1) },
+        global_offset: |p0, p1| unsafe { (*p0).global_offset(p1) },
+        start_offset: |p0, p1| unsafe { (*p0).start_offset_with_offset(p1) },
+        element_offset: |p0, p1| unsafe { (*p0).element_offset(p1) },
+        data_offset: |p0, p1| unsafe { (*p0).data_offset(p1) },
+        string_offset: |p0, p1| unsafe { (*p0).string_offset(p1) },
+        rec_group_offset: |p0, p1, p2| unsafe { (*p0).rec_group_offset(p1, p2) },
+        bytes: |p0, p1, p2| unsafe { (*p0).bytes(Ptr::new(p1), p2) },
+        description: |p0, p1| unsafe { (*p0).description(Ptr::new(p1)) },
+        description_2: |p0, p1, p2| unsafe { (*p0).description_with_length(Ptr::new(p1), p2) },
+        description_3: |p0, p1| unsafe { (*p0).description_u32(p1) },
+        description_4: |p0, p1| unsafe { (*p0).description_usize(p1) },
+        description_5: |p0, p1| unsafe { (*p0).description_value_type(rt::same_bytes(p1)) },
+        description_6: |p0, p1| unsafe { (*p0).description_heap_type(rt::same_bytes(p1)) },
+        description_7: |p0, p1| unsafe { (*p0).description_function_sig(Ptr::new(p1)) },
+        next_line: |p0| unsafe { (*p0).next_line() },
+        next_line_if_full: |p0| unsafe { (*p0).next_line_if_full() },
+        next_line_if_non_empty: |p0| unsafe { (*p0).next_line_if_non_empty() },
         initializer_expression: |p0, p1, p2, p3| unsafe {
-            OffsetsProvider::initializer_expression(p0, p1, p2, rt::same_bytes(p3))
+            (*p0).initializer_expression(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
         },
-        function_body: OffsetsProvider::function_body,
-        function_name: OffsetsProvider::function_name,
-        name_section: OffsetsProvider::name_section,
-        destroy: OffsetsProvider::destroy,
+        function_body: |p0, p1, p2| unsafe { (*p0).function_body(Ptr::new(p1), Ptr::new(p2)) },
+        function_name: |p0, p1| unsafe { (*p0).function_name(p1) },
+        name_section: |p0, p1, p2, p3| unsafe { (*p0).name_section(Ptr::new(p1), Ptr::new(p2), p3) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OffsetsProvider::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(OffsetsProvider as Construct: construct(this: *mut Self) = Self::construct);
-
 #[inline]
 pub unsafe fn allocate_offsets_provider() -> unique_ptr<OffsetsProvider, default_delete<OffsetsProvider>> {
-    make_unique_2()
+    make_unique_offsets_provider()
 }
 
 //
@@ -462,10 +421,10 @@ pub struct FunctionBodyDisassembler {
     pub func_index: u32,
     pub current_opcode: WasmOpcode,
     pub wire_bytes: ModuleWireBytes,
-    pub names: *mut NamesProvider,
+    pub names: Ptr<NamesProvider>,
     pub used_types: SetU32Allocator,
     pub label_stack: vector<LabelInfo, allocator<LabelInfo>>,
-    pub out: *mut MultiLineStringBuilder,
+    pub out: Ptr<MultiLineStringBuilder>,
     /// Labels use two different indexing systems: for looking them up in the
     /// name section, they're indexed by order of occurrence; for generating names
     /// like "$label0", the order in which they show up as targets of branch
@@ -475,13 +434,15 @@ pub struct FunctionBodyDisassembler {
     pub label_generation_index: u32,
 }
 
+rt::derives!(FunctionBodyDisassembler, base: WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>);
+
 impl FunctionBodyDisassembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(FUNCTION_BODY_DISASSEMBLER_VTABLE);
-        vector::destroy(&raw mut (*this).label_stack);
-        SetU32Allocator::destroy_2(&raw mut (*this).used_types);
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::destroy_full_validation_tag_function_body(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FUNCTION_BODY_DISASSEMBLER_VTABLE));
+        self.label_stack.destroy();
+        self.used_types.destroy_2();
+        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::destroy(self);
     }
 }
 
@@ -495,39 +456,36 @@ pub enum FunctionHeader {
 impl FunctionBodyDisassembler {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        module: *const WasmModule,
+        &self,
+        zone: Ptr<Zone>,
+        module: Ptr<WasmModule>,
         func_index: u32,
-        detected: *mut WasmDetectedFeatures,
-        sig: *const FunctionSig,
-        start: *const u8,
-        end: *const u8,
+        detected: Ptr<WasmDetectedFeatures>,
+        sig: Ptr<FunctionSig>,
+        start: Ptr<u8>,
+        end: Ptr<u8>,
         offset: u32,
         wire_bytes: ModuleWireBytes,
-        names: *mut NamesProvider,
+        names: Ptr<NamesProvider>,
     ) {
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::construct_full_validation_tag_function_body(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, zone, module, WasmEnabledFeatures::all(), detected, sig, start, end, offset);
-        (*this).base.base.vptr = rt::table!(FUNCTION_BODY_DISASSEMBLER_VTABLE);
-        (*this).func_index = func_index;
-        (*this).current_opcode = EXPR_UNREACHABLE;
-        (*this).wire_bytes = wire_bytes;
-        (*this).names = names;
-        SetU32Allocator::construct(&raw mut (*this).used_types);
-        (*this).label_stack = vector::new();
-        (*this).label_occurrence_index = 0;
-        (*this).label_generation_index = 0;
+        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::construct_full_validation_tag_function_body(self, zone, module, WasmEnabledFeatures::all(), detected, sig, start, end, offset);
+        self.m().vptr = Ptr::new(rt::table!(FUNCTION_BODY_DISASSEMBLER_VTABLE));
+        self.m().func_index = func_index;
+        self.m().current_opcode = EXPR_UNREACHABLE;
+        self.m().wire_bytes = wire_bytes;
+        self.m().names = names;
+        self.used_types.construct();
+        self.m().label_stack = vector::<LabelInfo, allocator<LabelInfo>>::new();
+        self.m().label_occurrence_index = 0;
+        self.m().label_generation_index = 0;
     }
 
     #[inline]
-    pub unsafe fn used_types(this: *mut Self) -> *mut SetU32Allocator { &raw mut (*this).used_types }
+    pub unsafe fn used_types(&self) -> Ptr<SetU32Allocator> { self.used_types.p() }
 
     #[inline]
-    pub unsafe fn label_info(this: *mut Self, depth: i32) -> *mut LabelInfo {
-        vector::index_mut(
-            &raw mut (*this).label_stack,
-            vector::size(&raw const (*this).label_stack).wrapping_sub(1).wrapping_sub(depth as usize),
-        )
+    pub unsafe fn label_info(&self, depth: i32) -> Ptr<LabelInfo> {
+        self.label_stack.index_mut(self.label_stack.size().wrapping_sub(1).wrapping_sub(depth as usize))
     }
 }
 
@@ -541,7 +499,7 @@ pub struct FunctionBodyDisassemblerVtable {
 
 impl rt::Destroy for FunctionBodyDisassembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FunctionBodyDisassembler) { FunctionBodyDisassembler::destroy(this) }
+    unsafe fn destroy(this: *mut FunctionBodyDisassembler) { FunctionBodyDisassembler::destroy(&*this) }
 }
 
 pub static FUNCTION_BODY_DISASSEMBLER_VTABLE: rt::Const<(rt::VTable<FunctionBodyDisassemblerVtable>,)> =
@@ -549,12 +507,12 @@ pub static FUNCTION_BODY_DISASSEMBLER_VTABLE: rt::Const<(rt::VTable<FunctionBody
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FunctionBodyDisassemblerVtable {
-            destroy: FunctionBodyDisassembler::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FunctionBodyDisassembler::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            on_first_error: |p0| unsafe { Decoder::on_first_error(p0 as *mut Decoder) },
+            on_first_error: |p0| unsafe { Ptr::new(p0 as *mut Decoder).on_first_error() },
         },
     },));
 
@@ -564,17 +522,17 @@ pub static FUNCTION_BODY_DISASSEMBLER_VTABLE: rt::Const<(rt::VTable<FunctionBody
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleDisassembler {
-    pub out: *mut MultiLineStringBuilder,
-    pub module: *const WasmModule,
-    pub names: *mut NamesProvider,
+    pub out: Ptr<MultiLineStringBuilder>,
+    pub module: Ptr<WasmModule>,
+    pub names: Ptr<NamesProvider>,
     pub wire_bytes: ModuleWireBytes,
-    pub start: *const u8,
+    pub start: Ptr<u8>,
     pub zone: Zone,
     pub offsets: unique_ptr<OffsetsProvider, default_delete<OffsetsProvider>>,
-    pub function_body_offsets: *mut vector<i32, allocator<i32>>,
+    pub function_body_offsets: Ptr<vector<i32, allocator<i32>>>,
 }
 
 impl rt::Destroy for ModuleDisassembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ModuleDisassembler) { ModuleDisassembler::destroy(this) }
+    unsafe fn destroy(this: *mut ModuleDisassembler) { ModuleDisassembler::destroy(&*this) }
 }

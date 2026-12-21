@@ -7,6 +7,7 @@
 use crate::src::base::logging::check_with_msg;
 use crate::src::execution::isolate::Isolate;
 use crate::src::init::setup_isolate::SetupIsolateDelegate;
+use rt::{Place as _, Ptr, Text as _};
 
 impl SetupIsolateDelegate {
     #[cfg(not(any(
@@ -18,7 +19,7 @@ impl SetupIsolateDelegate {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     )))]
-    pub unsafe fn setup_heap(this: *mut Self, isolate: *mut Isolate, create_heap_objects: bool) -> bool {
+    pub unsafe fn setup_heap(&self, isolate: Ptr<Isolate>, create_heap_objects: bool) -> bool {
         // No actual work to be done; heap will be deserialized from the snapshot.
         check_with_msg!(!create_heap_objects, c"Heap setup supported only in mksnapshot");
         true
@@ -33,7 +34,7 @@ impl SetupIsolateDelegate {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     )))]
-    pub unsafe fn setup_builtins(this: *mut Self, isolate: *mut Isolate, compile_builtins: bool) {
+    pub unsafe fn setup_builtins(&self, isolate: Ptr<Isolate>, compile_builtins: bool) {
         // No actual work to be done; builtins will be deserialized from the snapshot.
         check_with_msg!(!compile_builtins, c"Builtin compilation supported only in mksnapshot");
     }

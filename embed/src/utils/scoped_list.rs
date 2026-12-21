@@ -6,31 +6,31 @@
 // What libv8.so has in another form than src/utils/scoped_list.rs, or alone.
 
 use super::*;
-use crate::src::base::growing_circular_queue::Allocate;
+use crate::lib::memory::Allocate;
 
 impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         VectorConstructTransaction<TBacking, allocator<TBacking>, vector<TBacking, allocator<TBacking>>>: rt::Destroy,
         SplitBufferConstructTransaction<TBacking, allocator<TBacking>, __split_buffer<TBacking>>: rt::Destroy,
         __split_buffer<TBacking>: rt::Destroy,
-        allocator_traits<allocator<TBacking>>: Construct<allocator<TBacking>, TBacking>,
+        Ptr<TBacking>: ConstructAt,
         allocator<TBacking>: Allocate<TBacking>,
     {
-        Self::rewind(this, 0);
+        self.rewind(0);
     }
 
     #[inline]
-    pub unsafe fn rewind(this: *mut Self, length: i32)
+    pub unsafe fn rewind(&self, length: i32)
     where
         VectorConstructTransaction<TBacking, allocator<TBacking>, vector<TBacking, allocator<TBacking>>>: rt::Destroy,
         SplitBufferConstructTransaction<TBacking, allocator<TBacking>, __split_buffer<TBacking>>: rt::Destroy,
         __split_buffer<TBacking>: rt::Destroy,
-        allocator_traits<allocator<TBacking>>: Construct<allocator<TBacking>, TBacking>,
+        Ptr<TBacking>: ConstructAt,
         allocator<TBacking>: Allocate<TBacking>,
     {
-        (*this).end = (*this).start.wrapping_add(length as usize);
-        vector::<TBacking, allocator<TBacking>>::resize((*this).buffer, (*this).end);
+        self.m().end = self.start.wrapping_add(length as usize);
+        self.buffer.resize(self.end);
     }
 }

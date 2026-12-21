@@ -204,78 +204,79 @@ use crate::imports::{absl_parse_flag, absl_parse_flag_duration, absl_unparse_fla
 use crate::lib::absl::time::time::Duration;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    NULLOPT, OptionalStringBasicString, __optional_destruct_base, __optional_storage_base, optional,
+    NULLOPT, OptionalStringBasicString, __optional_destruct_base, __optional_storage_base, optional_2,
 };
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBudgetType;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn absl_parse_flag_bool(text: string_view, f: *mut optional<bool>, err: *mut string) -> bool {
+pub unsafe fn absl_parse_flag_bool(text: string_view, f: Ptr<optional_2<bool>>, err: Ptr<string>) -> bool {
     if text.empty() {
-        optional::assign(f, NULLOPT);
+        f.assign(NULLOPT);
         return true;
     }
     let mut value = false;
-    if !parse_flag_bool(text, &raw mut value, err) {
+    if !parse_flag(text, value.p(), err) {
         return false;
     }
-    *f = optional::from_value(value);
+    *f.m() = optional_2::from_value(value);
     true
 }
 
-pub unsafe fn absl_parse_flag_string(text: string_view, f: *mut OptionalStringBasicString, err: *mut string) -> bool {
+pub unsafe fn absl_parse_flag_string(text: string_view, f: Ptr<OptionalStringBasicString>, err: Ptr<string>) -> bool {
     if text.empty() {
-        OptionalStringBasicString::assign(f, NULLOPT);
+        f.assign(NULLOPT);
         return true;
     }
     rt::scoped!(string, value = string::new());
-    if !parse_flag_string(text, &raw mut value, err) {
+    if !parse_flag(text, value.p(), err) {
         return false;
     }
-    OptionalStringBasicString::assign_value(f, &raw mut value);
+    f.assign_value_string_basic_string_2(value.p());
     true
 }
 
-pub unsafe fn absl_parse_flag_usize(text: string_view, f: *mut optional<usize>, err: *mut string) -> bool {
+pub unsafe fn absl_parse_flag_usize(text: string_view, f: Ptr<optional_2<usize>>, err: Ptr<string>) -> bool {
     if text.empty() {
-        optional::assign(f, NULLOPT);
+        f.assign(NULLOPT);
         return true;
     }
     let mut value: usize = 0;
-    if !parse_flag_usize(text, &raw mut value, err) {
+    if !parse_flag(text, value.p(), err) {
         return false;
     }
-    optional::assign_move(f, &mut optional::from_value(value));
+    f.assign_move(Ptr::to(&mut optional_2::from_value(value)));
     true
 }
 
-rt::forward!(string_view as AbslParseFlag<optional<bool>, bool>: absl_parse_flag(text: Self, f: *mut optional<bool>, err: *mut string) -> bool = absl_parse_flag_bool);
-rt::forward!(string_view as AbslParseFlag<OptionalStringBasicString, string>: absl_parse_flag(text: Self, f: *mut OptionalStringBasicString, err: *mut string) -> bool = absl_parse_flag_string);
-rt::forward!(string_view as AbslParseFlag<optional<usize>, usize>: absl_parse_flag(text: Self, f: *mut optional<usize>, err: *mut string) -> bool = absl_parse_flag_usize);
+rt::forward!(string_view as AbslParseFlag<optional_2<bool>, bool>: absl_parse_flag(text: Self, f: Ptr<optional_2<bool>>, err: Ptr<string>) -> bool = absl_parse_flag_bool);
+rt::forward!(string_view as AbslParseFlag<OptionalStringBasicString, string>: absl_parse_flag(text: Self, f: Ptr<OptionalStringBasicString>, err: Ptr<string>) -> bool = absl_parse_flag_string);
+rt::forward!(string_view as AbslParseFlag<optional_2<usize>, usize>: absl_parse_flag(text: Self, f: Ptr<optional_2<usize>>, err: Ptr<string>) -> bool = absl_parse_flag_usize);
 
 pub trait AbslParseFlag<T, T_2>: Sized {
-    unsafe fn absl_parse_flag(text: string_view, f: *mut T, err: *mut string) -> bool;
+    unsafe fn absl_parse_flag(text: string_view, f: Ptr<T>, err: Ptr<string>) -> bool;
 }
 
-pub unsafe fn invoke_parse_flag_duration(input: string_view, dst: *mut Duration, err: *mut string) -> bool {
+pub unsafe fn invoke_parse_flag_duration(input: string_view, dst: Ptr<Duration>, err: Ptr<string>) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     // Is T missing AbslParseFlag?
-    absl_parse_flag_duration(input, dst, err)
+    absl_parse_flag_duration(rt::same_bytes(input), dst.raw(), err.raw())
 }
 
-pub unsafe fn invoke_parse_flag_bool(input: string_view, dst: *mut bool, err: *mut string) -> bool {
+pub unsafe fn invoke_parse_flag_bool(input: string_view, dst: Ptr<bool>, err: Ptr<string>) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     // Is T missing AbslParseFlag?
-    absl_parse_flag(input, dst, err)
+    absl_parse_flag(rt::same_bytes(input), dst.raw(), err.raw())
 }
 
 pub unsafe fn invoke_parse_flag_time_budget_type(
     input: string_view,
-    dst: *mut TimeBudgetType,
-    err: *mut string,
+    dst: Ptr<TimeBudgetType>,
+    err: Ptr<string>,
 ) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
@@ -283,7 +284,7 @@ pub unsafe fn invoke_parse_flag_time_budget_type(
     configuration::absl_parse_flag(input, dst, err)
 }
 
-pub unsafe fn invoke_parse_flag<T: Copy, U: Copy>(input: string_view, dst: *mut T, err: *mut string) -> bool
+pub unsafe fn invoke_parse_flag<T: Copy, U: Copy>(input: string_view, dst: Ptr<T>, err: Ptr<string>) -> bool
 where
     string_view: AbslParseFlag<T, U>,
 {
@@ -293,99 +294,119 @@ where
     <string_view as AbslParseFlag<T, U>>::absl_parse_flag(input, dst, err)
 }
 
-pub unsafe fn invoke_parse_flag_string(input: string_view, dst: *mut string, err: *mut string) -> bool {
+pub unsafe fn invoke_parse_flag_string(input: string_view, dst: Ptr<string>, err: Ptr<string>) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     // Is T missing AbslParseFlag?
-    imports::absl_parse_flag_string(input, dst, err)
+    imports::absl_parse_flag_string(rt::same_bytes(input), dst.raw(), err.raw())
 }
 
-pub unsafe fn invoke_parse_flag_usize(input: string_view, dst: *mut usize, err: *mut string) -> bool {
+pub unsafe fn invoke_parse_flag_usize(input: string_view, dst: Ptr<usize>, err: Ptr<string>) -> bool {
     // Comment on next line provides a good compiler error message if T
     // does not have AbslParseFlag(absl::string_view, T*, std::string*).
     // Is T missing AbslParseFlag?
-    imports::absl_parse_flag_usize(input, dst, err)
+    imports::absl_parse_flag_usize(rt::same_bytes(input), dst.raw(), err.raw())
 }
 
-pub unsafe fn absl_unparse_flag<T: Copy>(ret: *mut string, f: *const optional<T>)
+rt::forward!(string_view as InvokeParseFlag<Duration>: invoke_parse_flag(input: Self, dst: Ptr<Duration>, err: Ptr<string>) -> bool = invoke_parse_flag_duration);
+rt::forward!(string_view as InvokeParseFlag<bool>: invoke_parse_flag(input: Self, dst: Ptr<bool>, err: Ptr<string>) -> bool = invoke_parse_flag_bool);
+rt::forward!(string_view as InvokeParseFlag<TimeBudgetType>: invoke_parse_flag(input: Self, dst: Ptr<TimeBudgetType>, err: Ptr<string>) -> bool = invoke_parse_flag_time_budget_type);
+
+impl<T: Copy> InvokeParseFlag<optional_2<T>> for string_view
 where
-    *mut string: UnparseFlag<T>,
+    Self: AbslParseFlag<optional_2<T>, T>,
 {
-    if (*f).base.base.base.base.base.has_value() {
-        <*mut string as UnparseFlag<T>>::unparse_flag(ret, *optional::deref(f));
-    } else {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    #[inline(always)]
+    unsafe fn invoke_parse_flag(input: Self, dst: Ptr<optional_2<T>>, err: Ptr<string>) -> bool {
+        invoke_parse_flag::<optional_2<T>, T>(input, dst, err)
     }
 }
 
-pub unsafe fn absl_unparse_flag_string(ret: *mut string, f: *const OptionalStringBasicString) {
-    if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
-        &raw const (*f).base.base.base.base.base,
-    ) {
-        unparse_flag_string(ret, OptionalStringBasicString::deref(f));
+rt::forward!(string_view as InvokeParseFlag<OptionalStringBasicString>: invoke_parse_flag(input: Self, dst: Ptr<OptionalStringBasicString>, err: Ptr<string>) -> bool = invoke_parse_flag::<OptionalStringBasicString, string>);
+rt::forward!(string_view as InvokeParseFlag<string>: invoke_parse_flag(input: Self, dst: Ptr<string>, err: Ptr<string>) -> bool = invoke_parse_flag_string);
+rt::forward!(string_view as InvokeParseFlag<usize>: invoke_parse_flag(input: Self, dst: Ptr<usize>, err: Ptr<string>) -> bool = invoke_parse_flag_usize);
+
+pub unsafe fn absl_unparse_flag<T: Copy>(ret: Ptr<string>, f: Ptr<optional_2<T>>)
+where
+    Ptr<string>: UnparseFlag<T>,
+{
+    if f.has_value() {
+        <Ptr<string> as UnparseFlag<T>>::unparse_flag(ret, *(*f).deref());
     } else {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+    }
+}
+
+pub unsafe fn absl_unparse_flag_string(ret: Ptr<string>, f: Ptr<OptionalStringBasicString>) {
+    if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(&f.base) {
+        unparse_flag_string(ret, (*f).deref());
+    } else {
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
     }
 }
 
 pub trait UnparseFlag<T>: Sized {
-    unsafe fn unparse_flag(ret: *mut string, v: T);
+    unsafe fn unparse_flag(ret: Ptr<string>, v: T);
 }
 
-impl<T: Copy> AbslUnparseFlag<optional<T>, T> for *mut string
+impl<T: Copy> AbslUnparseFlag<optional_2<T>, T> for Ptr<string>
 where
     Self: UnparseFlag<T>,
 {
     #[inline(always)]
-    unsafe fn absl_unparse_flag(ret: Self, f: *const optional<T>) { absl_unparse_flag::<T>(ret, f) }
+    unsafe fn absl_unparse_flag(ret: Self, f: Ptr<optional_2<T>>) { absl_unparse_flag::<T>(ret, f) }
 }
 
-rt::forward!(*mut string as AbslUnparseFlag<OptionalStringBasicString, string>: absl_unparse_flag(ret: Self, f: *const OptionalStringBasicString) = absl_unparse_flag_string);
+rt::forward!(Ptr<string> as AbslUnparseFlag<OptionalStringBasicString, string>: absl_unparse_flag(ret: Self, f: Ptr<OptionalStringBasicString>) = absl_unparse_flag_string);
 
 pub trait AbslUnparseFlag<T, T_2>: Sized {
-    unsafe fn absl_unparse_flag(ret: *mut string, f: *const T);
+    unsafe fn absl_unparse_flag(ret: Ptr<string>, f: Ptr<T>);
 }
 
-pub unsafe fn unparse_duration(ret: *mut string, v: Duration) {
+pub unsafe fn unparse_duration(ret: Ptr<string>, v: Duration) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     // Is T missing AbslUnparseFlag?
-    absl_unparse_flag_duration(ret, v);
+    absl_unparse_flag_duration(ret.raw(), v);
 }
 
-pub unsafe fn unparse_time_budget_type(ret: *mut string, v: TimeBudgetType) {
+pub unsafe fn unparse_time_budget_type(ret: Ptr<string>, v: TimeBudgetType) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     // Is T missing AbslUnparseFlag?
     configuration::absl_unparse_flag(ret, v);
 }
 
-pub unsafe fn unparse<T: Copy, U: Copy>(ret: *mut string, v: *const T)
+pub unsafe fn unparse<T: Copy, U: Copy>(ret: Ptr<string>, v: Ptr<T>)
 where
-    *mut string: AbslUnparseFlag<T, U>,
+    Ptr<string>: AbslUnparseFlag<T, U>,
 {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     // Is T missing AbslUnparseFlag?
-    <*mut string as AbslUnparseFlag<T, U>>::absl_unparse_flag(ret, v);
+    <Ptr<string> as AbslUnparseFlag<T, U>>::absl_unparse_flag(ret, v);
 }
 
-pub unsafe fn unparse_string(ret: *mut string, v: *const string) {
+pub unsafe fn unparse_string(ret: Ptr<string>, v: Ptr<string>) {
     // Comment on next line provides a good compiler error message if T does not
     // have UnparseFlag.
     // Is T missing AbslUnparseFlag?
-    imports::absl_unparse_flag(ret, string::to_basic_string_view(v));
+    imports::absl_unparse_flag(ret.raw(), rt::same_bytes(v.to_basic_string_view()));
 }
 
-rt::forward!(*mut string as Unparse<Duration, Duration, ()>: unparse(ret: Self, v: Duration) = unparse_duration);
-rt::forward!(*mut string as Unparse<TimeBudgetType, TimeBudgetType, ()>: unparse(ret: Self, v: TimeBudgetType) = unparse_time_budget_type);
+rt::forward!(Ptr<string> as Unparse<Duration, Duration, ()>: unparse(ret: Self, v: Duration) = unparse_duration);
+rt::forward!(Ptr<string> as Unparse<TimeBudgetType, TimeBudgetType, ()>: unparse(ret: Self, v: TimeBudgetType) = unparse_time_budget_type);
 
-impl<T: Copy, U: Copy> Unparse<*const T, T, U> for *mut string
+impl<T: Copy, U: Copy> Unparse<Ptr<T>, T, U> for Ptr<string>
 where
     Self: AbslUnparseFlag<T, U>,
 {
     #[inline(always)]
-    unsafe fn unparse(ret: Self, v: *const T) { unparse::<T, U>(ret, v) }
+    unsafe fn unparse(ret: Self, v: Ptr<T>) { unparse::<T, U>(ret, v) }
+}
+
+pub trait InvokeParseFlag<T>: Sized {
+    unsafe fn invoke_parse_flag(input: string_view, dst: Ptr<T>, err: Ptr<string>) -> bool;
 }
 
 /// Forward declaration to be used inside composable flag parse/unparse
@@ -400,40 +421,15 @@ where
 /// constituent types which already have Abseil flag support, may need to call
 /// `absl::parse_flag()` on those consituent string values. (See above.)
 #[inline]
-pub unsafe fn parse_flag_duration(input: string_view, dst: *mut Duration, error: *mut string) -> bool {
-    invoke_parse_flag_duration(input, dst, error)
-}
-
-#[inline]
-pub unsafe fn parse_flag_bool(input: string_view, dst: *mut bool, error: *mut string) -> bool {
-    invoke_parse_flag_bool(input, dst, error)
-}
-
-#[inline]
-pub unsafe fn parse_flag_time_budget_type(input: string_view, dst: *mut TimeBudgetType, error: *mut string) -> bool {
-    invoke_parse_flag_time_budget_type(input, dst, error)
-}
-
-#[inline]
-pub unsafe fn parse_flag<T: Copy, U: Copy>(input: string_view, dst: *mut T, error: *mut string) -> bool
+pub unsafe fn parse_flag<T: Copy>(input: string_view, dst: Ptr<T>, error: Ptr<string>) -> bool
 where
-    string_view: AbslParseFlag<T, U>,
+    string_view: InvokeParseFlag<T>,
 {
-    invoke_parse_flag::<_, U>(input, dst, error)
-}
-
-#[inline]
-pub unsafe fn parse_flag_string(input: string_view, dst: *mut string, error: *mut string) -> bool {
-    invoke_parse_flag_string(input, dst, error)
-}
-
-#[inline]
-pub unsafe fn parse_flag_usize(input: string_view, dst: *mut usize, error: *mut string) -> bool {
-    invoke_parse_flag_usize(input, dst, error)
+    <string_view as InvokeParseFlag<T>>::invoke_parse_flag(input, dst, error)
 }
 
 pub trait Unparse<T, T_2, U>: Sized {
-    unsafe fn unparse(ret: *mut string, v: T);
+    unsafe fn unparse(ret: Ptr<string>, v: T);
 }
 
 /// UnparseFlag()
@@ -446,21 +442,21 @@ pub trait Unparse<T, T_2, U>: Sized {
 /// constituent types which already have Abseil flag support, may want to call
 /// `absl::UnparseFlag()` on those constituent types. (See above.)
 #[inline]
-pub unsafe fn unparse_flag<T_2: Copy, T: Copy, U: Copy>(ret: *mut string, v: T)
+pub unsafe fn unparse_flag<T_2: Copy, T: Copy, U: Copy>(ret: Ptr<string>, v: T)
 where
-    *mut string: Unparse<T, T_2, U>,
+    Ptr<string>: Unparse<T, T_2, U>,
 {
-    <*mut string as Unparse<T, T_2, U>>::unparse(ret, v);
+    <Ptr<string> as Unparse<T, T_2, U>>::unparse(ret, v);
 }
 
 #[inline]
-pub unsafe fn unparse_flag_bool(ret: *mut string, v: bool) { imports::unparse(ret, v); }
+pub unsafe fn unparse_flag_bool(ret: Ptr<string>, v: bool) { imports::unparse(ret.raw(), v); }
 
 #[inline]
-pub unsafe fn unparse_flag_string(ret: *mut string, v: *const string) { unparse_string(ret, v); }
+pub unsafe fn unparse_flag_string(ret: Ptr<string>, v: Ptr<string>) { unparse_string(ret, v); }
 
 #[inline]
-pub unsafe fn unparse_flag_usize(ret: *mut string, v: usize) { unparse_usize(ret, v); }
+pub unsafe fn unparse_flag_usize(ret: Ptr<string>, v: usize) { unparse_usize(ret.raw(), v); }
 
-rt::forward!(*mut string as UnparseFlag<bool>: unparse_flag(ret: Self, v: bool) = unparse_flag_bool);
-rt::forward!(*mut string as UnparseFlag<usize>: unparse_flag(ret: Self, v: usize) = unparse_flag_usize);
+rt::forward!(Ptr<string> as UnparseFlag<bool>: unparse_flag(ret: Self, v: bool) = unparse_flag_bool);
+rt::forward!(Ptr<string> as UnparseFlag<usize>: unparse_flag(ret: Self, v: usize) = unparse_flag_usize);

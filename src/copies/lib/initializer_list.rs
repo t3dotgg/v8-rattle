@@ -11,8 +11,9 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::src::objects::js_duration_format::FieldStyle;
+use rt::{Place as _, Ptr, Text as _};
 
 impl initializer_list<FieldStyle> {
     #[inline]
-    pub unsafe fn data(self) -> *const FieldStyle { self.__begin }
+    pub unsafe fn data(self) -> Ptr<FieldStyle> { self.__begin }
 }

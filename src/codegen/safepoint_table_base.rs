@@ -4,6 +4,10 @@
 //
 // From src/codegen/safepoint-table-base.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Both Turbofan and Maglev safepoint tables store the stack slots as the first
 /// data entry in the header.
 pub const SAFEPOINT_TABLE_STACK_SLOTS_OFFSET: i32 = 0;
@@ -51,7 +55,7 @@ impl SafepointEntryBase {
     pub unsafe fn deoptimization_index(self) -> i32 { self.deopt_index }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) { (*this).pc = 0; }
+    pub unsafe fn reset(&self) { self.m().pc = 0; }
 }
 
 #[repr(C)]
@@ -69,9 +73,9 @@ impl SafepointTableBuilderBase {
     pub unsafe fn safepoint_table_offset(self) -> i32 { self.safepoint_table_offset }
 
     #[inline]
-    pub unsafe fn set_safepoint_table_offset(this: *mut Self, offset: i32) {
+    pub unsafe fn set_safepoint_table_offset(&self, offset: i32) {
         // DCHECK(!emitted());
-        (*this).safepoint_table_offset = offset;
+        self.m().safepoint_table_offset = offset;
         // DCHECK(emitted());
     }
 

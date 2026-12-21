@@ -19,12 +19,13 @@
 
 use crate::lib::x86_64_linux_gnu::bits::dirent::dirent;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct glob_t {
     pub gl_pathc: usize,
-    pub gl_pathv: *mut *mut i8,
+    pub gl_pathv: Ptr<Ptr<i8>>,
     pub gl_offs: usize,
     pub gl_flags: i32,
     /// If the GLOB_ALTDIRFUNC flag is set, the following functions

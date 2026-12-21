@@ -52,14 +52,14 @@ macro_rules! data {
 // Not just `table`: Rattle knows macros by name alone, and would take `rt::table!` for one that writes an item, too (tools/profile/names.py).
 macro_rules! table_of_builtins {
     ($($kind:ident($name:ident $($rest:tt)*))*) => {
-        static TABLE: [Metadata; COUNT as usize] = [
+        static TABLE: rt::Const<[Metadata; COUNT as usize]> = rt::Const::new([
             $(Metadata { function_name: concat!("Builtin_", stringify!($name), "\0"), kind: Builtins::$kind, data: data!($kind $name $($rest)*) },)*
-        ];
+        ]);
     };
 }
 builtin_list!(table_of_builtins);
 
-fn metadata(builtin: Builtin) -> &'static Metadata { &TABLE[builtin as usize] }
+fn metadata(builtin: Builtin) -> &'static Metadata { &TABLE.0[builtin as usize] }
 
 pub unsafe fn Name(builtin: Builtin) -> *const i8 {
     metadata(builtin).function_name["Builtin_".len()..].as_ptr() as *const i8

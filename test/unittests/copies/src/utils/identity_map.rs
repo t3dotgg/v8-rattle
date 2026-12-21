@@ -6,97 +6,127 @@
 
 use std::marker::PhantomData;
 use std::ptr;
-use crate::lib::memory::uninitialized_fill_n;
-use crate::src::handles::handles::DirectHandle;
+use crate::src::base::logging::check;
+use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::heap::Heap;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::utils::identity_map::{
-    IdentityMapBase, IdentityMapIterator, IdentityMapVtable, IdentityMapZoneAllocationPolicy,
+    IdentityMapBase, IdentityMapIterator, IdentityMapVtable, IdentityMapZoneAllocationPolicy, IteratableScope,
 };
 use crate::src::zone::zone::ZoneAllocationPolicy;
+use rt::{Place as _, Ptr, Text as _};
 
-impl IdentityMapIterator<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>> {
+impl IdentityMapIterator<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>> {
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> *mut *mut rt::c_void { (*this).entry() }
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().index = self.map.next_index(self.index);
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn entry(self) -> Ptr<Ptr<rt::c_void>> { self.map.entry_at_index(self.index).cast() }
+
+    #[inline]
+    pub unsafe fn deref(&self) -> Ptr<Ptr<rt::c_void>> { self.entry() }
+}
+
+impl IteratableScope<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>> {
+    #[inline]
+    pub unsafe fn new(map: Ptr<IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>>) -> Self {
+        let this = Self { map, _of: PhantomData };
+        check!(!this.map.is_iterable(), c"!map_->is_iterable()");
+        this.map.enable_iteration();
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        check!(self.map.is_iterable(), c"map_->is_iterable()");
+        self.map.disable_iteration();
+    }
+
+    #[inline]
+    pub unsafe fn begin(
+        &self,
+    ) -> IdentityMapIterator<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>>
+    {
+        IdentityMapIterator::new(self.map, self.map.next_index(-1))
+    }
+
+    #[inline]
+    pub unsafe fn end(
+        &self,
+    ) -> IdentityMapIterator<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>>
+    {
+        IdentityMapIterator::new(self.map, self.map.capacity())
+    }
+}
+
+impl rt::Destroy
+    for IteratableScope<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>>
+{
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut IteratableScope<
+            Ptr<rt::c_void>,
+            ZoneAllocationPolicy,
+            IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>,
+        >,
+    ) {
+        IteratableScope::<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>>::destroy(&*this)
+    }
 }
 
 impl IdentityMapZoneAllocationPolicy<i32> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
+    pub unsafe fn new(heap: Ptr<Heap>, allocator: ZoneAllocationPolicy) -> Self {
         let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: PhantomData };
-        this.base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE);
+        this.vptr = Ptr::new(rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE);
-        Self::clear(this);
-        IdentityMapBase::destroy(this as *mut IdentityMapBase);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE));
+        self.clear();
+        IdentityMapBase::destroy(self);
     }
-
-    /// TODO(ishell): consider removing virtual methods in favor of combining
-    /// IdentityMapBase and IdentityMap into one class. This would also save
-    /// space when sizeof(V) is less than sizeof(uintptr_t).
-    #[inline]
-    pub unsafe fn new_pointer_array(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = ZoneAllocationPolicy::allocate_array::<usize>(&raw mut (*this).allocator, length);
-        uninitialized_fill_n(result, length, &raw const value);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn delete_pointer_array(this: *mut Self, array: *mut usize, length: usize) {}
 }
 
-impl IdentityMapZoneAllocationPolicy<*mut rt::c_void> {
+impl IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>> {
     #[inline]
-    pub unsafe fn new(heap: *mut Heap, allocator: ZoneAllocationPolicy) -> Self {
+    pub unsafe fn new(heap: Ptr<Heap>, allocator: ZoneAllocationPolicy) -> Self {
         let mut this = Self { base: IdentityMapBase::new(heap), allocator, _of: PhantomData };
-        this.base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE);
+        this.vptr = Ptr::new(rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE);
-        Self::clear(this);
-        IdentityMapBase::destroy(this as *mut IdentityMapBase);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE));
+        self.clear();
+        IdentityMapBase::destroy(self);
     }
 
     #[inline]
     pub unsafe fn delete_with_key(
-        this: *mut Self,
-        key: DirectHandle<Object>,
-        deleted_value: *mut *mut rt::c_void,
+        &self,
+        key: DirectHandle<Object, Handle<Object>>,
+        deleted_value: Ptr<Ptr<rt::c_void>>,
     ) -> bool {
-        Self::delete_with_key_tagged(this, key.deref_object(), deleted_value)
+        self.delete_with_key_tagged(key.deref_object(), deleted_value)
     }
 
     #[inline]
-    pub unsafe fn delete_with_key_tagged(
-        this: *mut Self,
-        key: TaggedObject,
-        deleted_value: *mut *mut rt::c_void,
-    ) -> bool {
+    pub unsafe fn delete_with_key_tagged(&self, key: TaggedObject, deleted_value: Ptr<Ptr<rt::c_void>>) -> bool {
         let mut v: usize = 0;
-        let deleted_something = IdentityMapBase::delete_entry(this as *mut IdentityMapBase, key.base.ptr(), &raw mut v);
+        let deleted_something = self.delete_entry(key.ptr(), v.p());
         if !deleted_value.is_null() && deleted_something {
-            *deleted_value = *(&raw mut v as *mut *mut rt::c_void);
+            *deleted_value.m() = *v.p().cast::<Ptr<rt::c_void>>();
         }
         deleted_something
     }
-
-    #[inline]
-    pub unsafe fn new_pointer_array(this: *mut Self, length: usize, value: usize) -> *mut usize {
-        let result = ZoneAllocationPolicy::allocate_array::<usize>(&raw mut (*this).allocator, length);
-        uninitialized_fill_n(result, length, &raw const value);
-        result
-    }
-
-    #[inline]
-    pub unsafe fn delete_pointer_array(this: *mut Self, array: *mut usize, length: usize) {}
 }
 
 /// Implements an identity map from object addresses to a given value type {V}.
@@ -115,7 +145,7 @@ impl IdentityMapZoneAllocationPolicy<*mut rt::c_void> {
 impl rt::Destroy for IdentityMapZoneAllocationPolicy<i32> {
     #[inline(always)]
     unsafe fn destroy(this: *mut IdentityMapZoneAllocationPolicy<i32>) {
-        IdentityMapZoneAllocationPolicy::<i32>::destroy(this)
+        IdentityMapZoneAllocationPolicy::<i32>::destroy(&*this)
     }
 }
 
@@ -125,40 +155,36 @@ pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_I32_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IdentityMapVtable::<i32, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<i32>> {
-        destroy: IdentityMapZoneAllocationPolicy::<i32>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IdentityMapZoneAllocationPolicy::<i32>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        iterate: |p0, p1| unsafe { IdentityMapBase::iterate(p0 as *mut IdentityMapBase, p1) },
-        gc_epilogue_in_safepoint: |p0, p1| unsafe {
-            IdentityMapBase::gc_epilogue_in_safepoint(p0 as *mut IdentityMapBase, p1)
-        },
-        new_pointer_array: IdentityMapZoneAllocationPolicy::<i32>::new_pointer_array,
-        delete_pointer_array: IdentityMapZoneAllocationPolicy::<i32>::delete_pointer_array,
+        iterate: |p0, p1| unsafe { Ptr::new(p0 as *mut IdentityMapBase).iterate(Ptr::new(p1)) },
+        gc_epilogue_in_safepoint: |p0, p1| unsafe { Ptr::new(p0 as *mut IdentityMapBase).gc_epilogue_in_safepoint(p1) },
+        new_pointer_array: |p0, p1, p2| unsafe { (*p0).new_pointer_array(p1, p2).raw() },
+        delete_pointer_array: |p0, p1, p2| unsafe { (*p0).delete_pointer_array(Ptr::new(p1), p2) },
         _of: PhantomData,
     },
 },));
 
 pub static IDENTITY_MAP_ZONE_ALLOCATION_POLICY_VOID_VTABLE: rt::Const<(
     rt::VTable<
-        IdentityMapVtable<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>>,
+        IdentityMapVtable<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>>,
     >,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: IdentityMapVtable::<*mut rt::c_void, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<*mut rt::c_void>> {
-        destroy: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy,
+    slots: IdentityMapVtable::<Ptr<rt::c_void>, ZoneAllocationPolicy, IdentityMapZoneAllocationPolicy<Ptr<rt::c_void>>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        iterate: |p0, p1| unsafe { IdentityMapBase::iterate(p0 as *mut IdentityMapBase, p1) },
-        gc_epilogue_in_safepoint: |p0, p1| unsafe {
-            IdentityMapBase::gc_epilogue_in_safepoint(p0 as *mut IdentityMapBase, p1)
-        },
-        new_pointer_array: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::new_pointer_array,
-        delete_pointer_array: IdentityMapZoneAllocationPolicy::<*mut rt::c_void>::delete_pointer_array,
+        iterate: |p0, p1| unsafe { Ptr::new(p0 as *mut IdentityMapBase).iterate(Ptr::new(p1)) },
+        gc_epilogue_in_safepoint: |p0, p1| unsafe { Ptr::new(p0 as *mut IdentityMapBase).gc_epilogue_in_safepoint(p1) },
+        new_pointer_array: |p0, p1, p2| unsafe { (*p0).new_pointer_array(p1, p2).raw() },
+        delete_pointer_array: |p0, p1, p2| unsafe { (*p0).delete_pointer_array(Ptr::new(p1), p2) },
         _of: PhantomData,
     },
 },));

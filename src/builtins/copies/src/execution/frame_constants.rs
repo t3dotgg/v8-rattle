@@ -5,6 +5,7 @@
 // From src/execution/frame-constants.h
 
 use crate::src::execution::frame_constants::{ApiAccessorExitFrameConstants, ExitFrameConstants};
+use rt::{Place as _, Ptr, Text as _};
 
 impl ApiAccessorExitFrameConstants {
     #[inline]

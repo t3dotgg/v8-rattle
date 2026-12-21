@@ -4,6 +4,10 @@
 //
 // From src/base/abort-mode.cc, src/base/abort-mode.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // This file describes the way aborts are handled in OS::Abort and the way
 // DCHECKs are working.
 

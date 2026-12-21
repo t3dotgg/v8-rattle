@@ -5,6 +5,7 @@
 // From include/cppgc/internal/name-trait.h
 
 use crate::include::cppgc::internal::name_trait::NameBuffer;
+use rt::{Place as _, Ptr, Text as _};
 
 /// NameBuffer is an indirection that is needed to make sure that only a
 /// substring of __PRETTY_FUNCTION__ gets materialized in the binary.

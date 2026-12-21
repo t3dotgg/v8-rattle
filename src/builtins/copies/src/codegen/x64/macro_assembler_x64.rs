@@ -7,6 +7,7 @@
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::function_kind::FunctionKind;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const DECODE_FIELD_SHIFT_FUNCTION_KIND: i32 = BIT_FIELD_SHIFT_0;
 

@@ -10,38 +10,32 @@ use super::*;
 impl GraphBuildingVisitor {
     #[inline]
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p4: *const rt::c_void,
+        p4: Ptr<rt::c_void>,
     ) {
-        CppGraphBuilderImpl::add_weak_edge(
-            (*this).graph_builder,
-            (*this).parent_scope,
+        self.graph_builder.add_weak_edge(
+            self.parent_scope,
             HeapObjectHeader::from_object(desc.base_object_payload),
-            string::to_basic_string_view(&raw const (*this).edge_name),
+            self.edge_name.to_basic_string_view(),
         );
     }
 
     #[inline]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         p3: TraceDescriptor,
         p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p5: *const rt::c_void,
+        p5: Ptr<rt::c_void>,
     ) {
         let container_header = HeapObjectHeader::from_object(strong_desc.base_object_payload);
         // Add an edge from the object holding the weak container to the weak
         // container itself.
-        CppGraphBuilderImpl::add_edge(
-            (*this).graph_builder,
-            (*this).parent_scope,
-            container_header,
-            string::to_basic_string_view(&raw const (*this).edge_name),
-        );
+        self.graph_builder.add_edge(self.parent_scope, container_header, self.edge_name.to_basic_string_view());
     }
 }
 
@@ -62,47 +56,45 @@ pub struct GraphBuildingVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const GraphBuildingVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut GraphBuildingVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut GraphBuildingVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut GraphBuildingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
     pub visit_ephemeron:
-        unsafe extern "C" fn(*mut GraphBuildingVisitor, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+        unsafe extern "C" fn(*mut GraphBuildingVisitor, *const rt::c_void, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut GraphBuildingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut GraphBuildingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut GraphBuildingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut GraphBuildingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut GraphBuildingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_2: unsafe extern "C" fn(*mut GraphBuildingVisitor, *const TracedReferenceBase),
 }
 
-unsafe extern "C" fn graph_building_visitor_vtable_destroy(p0: *mut GraphBuildingVisitor) {
-    GraphBuildingVisitor::destroy(p0)
-}
+unsafe extern "C" fn graph_building_visitor_vtable_destroy(p0: *mut GraphBuildingVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn graph_building_visitor_vtable_delete(p0: *mut GraphBuildingVisitor) {
-    GraphBuildingVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_register_weak_callback(
@@ -110,7 +102,7 @@ unsafe extern "C" fn graph_building_visitor_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2)
+    Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -119,81 +111,81 @@ unsafe extern "C" fn graph_building_visitor_vtable_defer_trace_to_mutator_thread
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_is_concurrent(p0: *const GraphBuildingVisitor) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit(
     p0: *mut GraphBuildingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    GraphBuildingVisitor::visit_void(p0, p1, p2)
+    (*p0).visit_void(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit_weak(
     p0: *mut GraphBuildingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    GraphBuildingVisitor::visit_weak(p0, p1, p2, p3, p4)
+    (*p0).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit_ephemeron(
     p0: *mut GraphBuildingVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    GraphBuildingVisitor::visit_ephemeron(p0, p1, p2, p3)
+    (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit_weak_container(
     p0: *mut GraphBuildingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    GraphBuildingVisitor::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_handle_movable_reference(
     p0: *mut GraphBuildingVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    Visitor::handle_movable_reference(p0 as *mut Visitor, p1)
+    Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut GraphBuildingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut GraphBuildingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn graph_building_visitor_vtable_visit_2(
     p0: *mut GraphBuildingVisitor,
     p1: *const TracedReferenceBase,
 ) {
-    GraphBuildingVisitor::visit(p0, p1)
+    (*p0).visit(Ptr::new(p1))
 }
 
 pub static GRAPH_BUILDING_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingVisitorVtable>,)> =
@@ -221,21 +213,18 @@ pub static GRAPH_BUILDING_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingVis
 impl PrePassVisitor {
     #[inline]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         weak_desc: TraceDescriptor,
         p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p5: *const rt::c_void,
+        p5: Ptr<rt::c_void>,
     ) {
         if strong_desc.base_object_payload.is_null() {
             return;
         }
-        CppGraphBuilderImpl::record_weak_container(
-            (*this).graph_builder,
-            HeapObjectHeader::from_object(strong_desc.base_object_payload),
-            weak_desc,
-        );
+        self.graph_builder
+            .record_weak_container(HeapObjectHeader::from_object(strong_desc.base_object_payload), weak_desc);
     }
 }
 
@@ -256,45 +245,45 @@ pub struct PrePassVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const PrePassVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut PrePassVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut PrePassVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut PrePassVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
     pub visit_ephemeron:
-        unsafe extern "C" fn(*mut PrePassVisitor, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+        unsafe extern "C" fn(*mut PrePassVisitor, *const rt::c_void, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut PrePassVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut PrePassVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut PrePassVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut PrePassVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut PrePassVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_2: unsafe extern "C" fn(*mut PrePassVisitor, *const TracedReferenceBase),
 }
 
-unsafe extern "C" fn pre_pass_visitor_vtable_destroy(p0: *mut PrePassVisitor) { PrePassVisitor::destroy(p0) }
+unsafe extern "C" fn pre_pass_visitor_vtable_destroy(p0: *mut PrePassVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_delete(p0: *mut PrePassVisitor) {
-    PrePassVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_register_weak_callback(
@@ -302,7 +291,7 @@ unsafe extern "C" fn pre_pass_visitor_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2)
+    Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -311,78 +300,78 @@ unsafe extern "C" fn pre_pass_visitor_vtable_defer_trace_to_mutator_thread_if_co
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_is_concurrent(p0: *const PrePassVisitor) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit(
     p0: *mut PrePassVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    Visitor::visit(p0 as *mut Visitor, p1, p2)
+    Ptr::new(p0 as *mut Visitor).visit(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit_weak(
     p0: *mut PrePassVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    Visitor::visit_weak(p0 as *mut Visitor, p1, p2, p3, p4)
+    Ptr::new(p0 as *mut Visitor).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit_ephemeron(
     p0: *mut PrePassVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    Visitor::visit_ephemeron(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit_weak_container(
     p0: *mut PrePassVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    PrePassVisitor::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_handle_movable_reference(
     p0: *mut PrePassVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    Visitor::handle_movable_reference(p0 as *mut Visitor, p1)
+    Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut PrePassVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut PrePassVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn pre_pass_visitor_vtable_visit_2(p0: *mut PrePassVisitor, p1: *const TracedReferenceBase) {
-    PrePassVisitor::visit(p0, p1)
+    (*p0).visit(Ptr::new(p1))
 }
 
 pub static PRE_PASS_VISITOR_VTABLE: rt::Const<(rt::VTable<PrePassVisitorVtable>,)> = rt::Const::new((rt::VTable {
@@ -408,48 +397,48 @@ pub static PRE_PASS_VISITOR_VTABLE: rt::Const<(rt::VTable<PrePassVisitorVtable>,
 
 impl PrePassIterator {
     #[inline]
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        if HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(header) {
+        if header.is_in_construction::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        PrePassVisitor::set_current_header(&raw mut (*this).visitor, header);
-        HeapObjectHeader::trace_impl_non_atomic(header, &raw mut (*this).visitor.base.base);
-        PrePassVisitor::set_current_header(&raw mut (*this).visitor, ptr::null());
+        self.visitor.set_current_header(header);
+        header.trace_impl_non_atomic(self.visitor.base.base.p());
+        self.visitor.set_current_header(Ptr::null());
         true
     }
 }
 
 impl LiveObjectsIterator {
     #[inline]
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        if HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(header) {
+        if header.is_in_construction::<{ AccessMode::NonAtomic as u8 }>() {
             // TODO(mlippautz): Handle in-construction objects.
             return true;
         }
-        let entry = CppGraphBuilderImpl::get_or_create_node((*this).graph_builder, header);
+        let entry = self.graph_builder.get_or_create_node(header);
         let parent_scope = ParentScope::new(entry, ParentScopeType::Regular);
         rt::scoped!(
             GraphBuildingVisitor,
-            object_visitor = GraphBuildingVisitor::new((*this).graph_builder, &raw const parent_scope)
+            object_visitor = GraphBuildingVisitor::new(self.graph_builder, parent_scope.p())
         );
-        let weak_desc = CppGraphBuilderImpl::get_weak_container_trace_descriptor((*this).graph_builder, header);
-        if !weak_desc.is_null() && !CppGraphBuilderImpl::is_reachable_from_stack((*this).graph_builder, header) {
+        let weak_desc = self.graph_builder.get_weak_container_trace_descriptor(header);
+        if !weak_desc.is_null() && !self.graph_builder.is_reachable_from_stack(header) {
             // For WeakContainers we call the weak tracing method if available.
             // WeakContainer do not need to have a callback, see
             // process_weak_container() in cppgc/marking-state.h.
-            if (*weak_desc).callback.is_some() {
-                rt::known((*weak_desc).callback)(&raw mut object_visitor.base.base, (*weak_desc).base_object_payload);
+            if weak_desc.callback.is_some() {
+                rt::known(weak_desc.callback)(object_visitor.base.base.p().raw(), weak_desc.base_object_payload.raw());
             }
         } else {
             // For all other cases we call the regular Trace() method on that object.
             // This is the default case.
-            HeapObjectHeader::trace_impl_non_atomic(header, &raw mut object_visitor.base.base);
+            header.trace_impl_non_atomic(object_visitor.base.base.p());
         }
         true
     }
@@ -460,44 +449,48 @@ impl LiveObjectsIterator {
 pub struct GraphBuildingRootVisitorVtable {
     pub destroy: unsafe extern "C" fn(*mut GraphBuildingRootVisitor),
     pub delete: unsafe extern "C" fn(*mut GraphBuildingRootVisitor),
-    pub visit_root: unsafe extern "C" fn(*mut GraphBuildingRootVisitor, *const rt::c_void, TraceDescriptor, usize),
+    pub visit_root: unsafe extern "C" fn(*mut GraphBuildingRootVisitor, *const rt::c_void, rt::Words<u64, u64>, u64),
     pub visit_weak_root: unsafe extern "C" fn(
         *mut GraphBuildingRootVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
-        usize,
+        u64,
     ),
 }
 
-unsafe extern "C" fn graph_building_root_visitor_vtable_destroy(p0: *mut GraphBuildingRootVisitor) {
-    GraphBuildingRootVisitor::destroy(p0)
-}
+unsafe extern "C" fn graph_building_root_visitor_vtable_destroy(p0: *mut GraphBuildingRootVisitor) { (*p0).destroy() }
 
 unsafe extern "C" fn graph_building_root_visitor_vtable_delete(p0: *mut GraphBuildingRootVisitor) {
-    GraphBuildingRootVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn graph_building_root_visitor_vtable_visit_root(
     p0: *mut GraphBuildingRootVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: usize,
+    p2: rt::Words<u64, u64>,
+    p3: u64,
 ) {
-    GraphBuildingRootVisitor::visit_root(p0, p1, p2, rt::same_bytes(p3))
+    (*p0).visit_root(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn graph_building_root_visitor_vtable_visit_weak_root(
     p0: *mut GraphBuildingRootVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
-    p5: usize,
+    p5: u64,
 ) {
-    RootVisitor::visit_weak_root(p0 as *mut RootVisitor, p1, p2, p3, p4, rt::same_bytes(p5))
+    Ptr::new(p0 as *mut RootVisitor).visit_weak_root(
+        Ptr::new(p1),
+        rt::same_bytes(p2),
+        p3,
+        Ptr::new(p4),
+        rt::same_bytes(p5),
+    )
 }
 
 pub static GRAPH_BUILDING_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingRootVisitorVtable>,)> =
@@ -513,16 +506,20 @@ pub static GRAPH_BUILDING_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildi
     },));
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_destroy(p0: *mut Visitor) {
-    GraphBuildingStackVisitor::destroy(
-        (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor)) as *mut GraphBuildingStackVisitor
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
+        .cast::<GraphBuildingStackVisitor>()
+        .destroy()
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_delete(p0: *mut Visitor) {
-    GraphBuildingStackVisitor::destroy(
-        (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor)) as *mut GraphBuildingStackVisitor
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
+        .cast::<GraphBuildingStackVisitor>()
+        .destroy();
+    rt::operator_delete(
+        Ptr::new(p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor)).cast::<rt::c_void>(),
     );
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor)) as *mut rt::c_void);
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_register_weak_callback(
@@ -530,7 +527,7 @@ unsafe extern "C" fn graph_building_stack_visitor_vtable_register_weak_callback(
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    Visitor::register_weak_callback(p0, p1, p2)
+    (*p0).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -539,74 +536,74 @@ unsafe extern "C" fn graph_building_stack_visitor_vtable_defer_trace_to_mutator_
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0, p1, p2, p3)
+    (*p0).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_is_concurrent(p0: *const Visitor) -> bool {
-    Visitor::is_concurrent(p0)
+    (*p0).is_concurrent()
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_visit(
     p0: *mut Visitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    Visitor::visit(p0, p1, p2)
+    (*p0).visit(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_visit_weak(
     p0: *mut Visitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    Visitor::visit_weak(p0, p1, p2, p3, p4)
+    (*p0).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_visit_ephemeron(
     p0: *mut Visitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    Visitor::visit_ephemeron(p0, p1, p2, p3)
+    (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_visit_weak_container(
     p0: *mut Visitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    Visitor::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_handle_movable_reference(
     p0: *mut Visitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    Visitor::handle_movable_reference(p0, p1)
+    (*p0).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut Visitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_uncompressed_member(p0, p1, p2, p3)
+    (*p0).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn graph_building_stack_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut Visitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_compressed_member(p0, p1, p2, p3)
+    (*p0).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
@@ -618,17 +615,21 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphBuildingStackVisitorVtable {
-            destroy: GraphBuildingStackVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             trace_conservatively_if_needed: |p0, p1| unsafe {
-                ConservativeTracingVisitor::trace_conservatively_if_needed(p0 as *mut ConservativeTracingVisitor, p1)
+                Ptr::new(p0 as *mut ConservativeTracingVisitor).trace_conservatively_if_needed(Ptr::new(p1))
             },
-            visit_fully_constructed_conservatively: GraphBuildingStackVisitor::visit_fully_constructed_conservatively,
-            visit_in_construction_conservatively: GraphBuildingStackVisitor::visit_in_construction_conservatively,
-            visit_pointer: GraphBuildingStackVisitor::visit_pointer,
+            visit_fully_constructed_conservatively: |p0, p1| unsafe {
+                (*p0).visit_fully_constructed_conservatively(Ptr::new(p1))
+            },
+            visit_in_construction_conservatively: |p0, p1, p2| unsafe {
+                (*p0).visit_in_construction_conservatively(Ptr::new(p1), p2)
+            },
+            visit_pointer: |p0, p1| unsafe { (*p0).visit_pointer(Ptr::new(p1)) },
         },
     },
     rt::VTable {
@@ -636,26 +637,27 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: StackVisitorVtable {
             destroy: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                        .cast::<rt::c_void>(),
                 );
             },
             visit_pointer: |p0, p1| unsafe {
-                GraphBuildingStackVisitor::visit_pointer(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                    p1,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .visit_pointer(Ptr::new(p1))
             },
         },
     },

@@ -5,6 +5,7 @@
 // From third_party/partition_alloc/src/partition_alloc/reservation_offset_table.h
 
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PoolOffsetLookup;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The main purpose of the reservation offset table is to easily locate the
 /// direct map reservation start address for any given address. There is one
@@ -44,6 +45,6 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_ad
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReservationOffsetTable {
-    pub table_begin: *mut u16,
+    pub table_begin: Ptr<u16>,
     pub offset_lookup: PoolOffsetLookup,
 }

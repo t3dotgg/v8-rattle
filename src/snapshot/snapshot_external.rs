@@ -9,6 +9,7 @@ use crate::src::base::lazy_instance::LazyMutex;
 use crate::src::base::platform::mutex::MutexGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::snapshot::snapshot::Snapshot;
+use rt::{Place as _, Ptr, Text as _};
 
 // Used for building with external snapshots.
 
@@ -25,10 +26,10 @@ pub static EXTERNAL_STARTUP_BLOB: rt::Global<StartupData> = rt::Global::zeroed()
     feature = "libv8_debug_helper.so",
     feature = "metagen"
 )))]
-pub unsafe fn set_snapshot_from_file(snapshot_blob: *mut StartupData) {
-    let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(EXTERNAL_STARTUP_DATA_MUTEX.p())));
+pub unsafe fn set_snapshot_from_file(snapshot_blob: Ptr<StartupData>) {
+    let _lock_guard = rt::scoped(MutexGuard::new(EXTERNAL_STARTUP_DATA_MUTEX.p().pointer::<8>()));
     rt::dcheck!(!snapshot_blob.is_null());
-    *EXTERNAL_STARTUP_BLOB.p() = *snapshot_blob;
+    *EXTERNAL_STARTUP_BLOB.p().m() = *snapshot_blob;
 }
 
 impl Snapshot {
@@ -41,7 +42,7 @@ impl Snapshot {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     )))]
-    pub unsafe fn should_verify_checksum(data: *const StartupData) -> bool {
+    pub unsafe fn should_verify_checksum(data: Ptr<StartupData>) -> bool {
         V8_FLAGS.verify_snapshot_checksum.to_value()
     }
 
@@ -55,8 +56,8 @@ impl Snapshot {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     )))]
-    pub unsafe fn default_snapshot_blob() -> *const StartupData {
-        let _lock_guard = rt::scoped(MutexGuard::new(LazyMutex::pointer::<8>(EXTERNAL_STARTUP_DATA_MUTEX.p())));
+    pub unsafe fn default_snapshot_blob() -> Ptr<StartupData> {
+        let _lock_guard = rt::scoped(MutexGuard::new(EXTERNAL_STARTUP_DATA_MUTEX.p().pointer::<8>()));
         EXTERNAL_STARTUP_BLOB.p()
     }
 }

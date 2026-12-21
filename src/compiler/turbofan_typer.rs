@@ -6,20 +6,17 @@
 
 use std::ptr;
 use crate::builtin_definitions::builtin;
-use crate::include::v8_fast_api_calls::{CFunctionInfo, Int64Representation, c_type_info_type};
+use crate::include::v8_fast_api_calls::{Int64Representation, c_type_info_type};
 use crate::lib::map;
 use crate::lib::iomanip::setprecision_2;
-use crate::lib::map::{MapConstIteratorInductionVariable, MapInductionVariable};
-use crate::lib::ostream::{ostream, shl, shl_2, shl_4, shl_stdout_stream};
+use crate::lib::ostream::{shl, shl_2, shl_4, shl_stdout_stream};
 use crate::lib::set::SetU32ZoneAllocator;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::string;
-use crate::lib::tree::{__tree_node_2, ne_tree_const_iterator};
-use crate::lib::vector::vector;
+use crate::lib::tree::ne_tree_const_iterator;
 use crate::src::base::bit_field::BitField;
 use crate::src::base::flags::{Flags, bitand_4, bitor_2};
-use crate::src::base::logging::{check, fatal, unreachable};
-use crate::src::codegen::signature::FunctionSig;
+use crate::src::base::logging::{check, unreachable, v8_fatal};
 use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::common::globals::{
     CreateArgumentsType, EXTERNAL_BIGINT64_ARRAY, EXTERNAL_BIG_UINT64_ARRAY, EXTERNAL_FLOAT16_ARRAY,
@@ -28,17 +25,15 @@ use crate::src::common::globals::{
     MAX_UINT16,
 };
 use crate::src::compiler::common_operator::{
-    ExitMachineGraphParameters, StartNode, exit_machine_graph_parameters_of, heap_constant_of, osr_value_index_of,
-    parameter_index_of, projection_index_of,
+    StartNode, exit_machine_graph_parameters_of, heap_constant_of, osr_value_index_of, parameter_index_of,
+    projection_index_of,
 };
 use crate::src::compiler::graph_reducer::{GraphReducer, Reducer, Reduction};
-use crate::src::compiler::heap_refs::{
-    ArrowOperatorHelper, FeedbackCellRef, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef, SharedFunctionInfoRef,
-};
+use crate::src::compiler::heap_refs::FeedbackCellRef;
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_handle};
 use crate::src::compiler::js_operator::{
-    JSCreateClosureNode, JSWasmCallNode, JSWasmCallParameters, call_runtime_parameters_of, context_access_of,
-    create_arguments_type_of, js_wasm_call_parameters_of,
+    JSCreateClosureNode, JSWasmCallNode, call_runtime_parameters_of, context_access_of, create_arguments_type_of,
+    js_wasm_call_parameters_of,
 };
 use crate::src::compiler::linkage::Linkage;
 use crate::src::compiler::loop_variable_optimizer::{
@@ -48,13 +43,13 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operation_typer::OperationTyper;
-use crate::src::compiler::operator::{OpEqualToF64, OpHashF64, Operator, op_parameter};
+use crate::src::compiler::operator::{OpEqualToF64, OpHashF64, op_parameter};
 use crate::src::compiler::simplified_operator::{
-    FastApiCallParameters, allocate_type_of, element_access_of, external_array_type_of, fast_api_call_parameters_of,
-    feedback_cell_of, field_access_of,
+    allocate_type_of, element_access_of, external_array_type_of, fast_api_call_parameters_of, feedback_cell_of,
+    field_access_of,
 };
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
-use crate::src::compiler::turbofan_types::{HeapConstantType, Type};
+use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::type_cache::TypeCache;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::Handle;
@@ -64,9 +59,9 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::string::String;
 use crate::src::runtime::runtime::FunctionId;
 use crate::src::utils::ostreams::StdoutStream;
-use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::{NodeVector, ZoneSetU32, ZoneVector};
+use crate::src::zone::zone_containers::{NodeVector, ZoneSetU32};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::wasm::value_type::generic_kind};
 
@@ -74,12 +69,12 @@ use crate::{src::wasm::value_type::generic_kind};
 #[derive(Clone, Copy)]
 pub struct Typer {
     pub flags: Flags<TyperFlag, u8>,
-    pub graph: *mut TFGraph,
-    pub decorator: *mut TyperDecorator,
-    pub cache: *const TypeCache,
-    pub broker: *mut JSHeapBroker,
+    pub graph: Ptr<TFGraph>,
+    pub decorator: Ptr<TyperDecorator>,
+    pub cache: Ptr<TypeCache>,
+    pub broker: Ptr<JSHeapBroker>,
     pub operation_typer: OperationTyper,
-    pub tick_counter: *mut TickCounter,
+    pub tick_counter: Ptr<TickCounter>,
     pub singleton_false: Type,
     pub singleton_true: Type,
 }
@@ -96,41 +91,43 @@ pub enum TyperFlag {
 
 impl Typer {
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<TyperFlag, u8> { (*this).flags }
+    pub unsafe fn flags(&self) -> Flags<TyperFlag, u8> { self.flags }
 
     #[inline]
-    pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph }
+    pub unsafe fn graph(&self) -> Ptr<TFGraph> { self.graph }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { TFGraph::zone(Self::graph(this)) }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.graph().zone() }
 
     #[inline]
-    pub unsafe fn operation_typer(this: *mut Self) -> *mut OperationTyper { &raw mut (*this).operation_typer }
+    pub unsafe fn operation_typer(&self) -> Ptr<OperationTyper> { self.operation_typer.p() }
 
     #[inline]
-    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker }
+    pub unsafe fn broker(&self) -> Ptr<JSHeapBroker> { self.broker }
 }
 
 impl rt::Destroy for Typer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Typer) { Typer::destroy(this) }
+    unsafe fn destroy(this: *mut Typer) { Typer::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TyperDecorator {
     pub base: GraphDecorator,
-    pub typer: *mut Typer,
+    pub typer: Ptr<Typer>,
 }
+
+rt::derives!(TyperDecorator, base: GraphDecorator);
 
 impl TyperDecorator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphDecorator::destroy(this as *mut GraphDecorator); }
+    pub unsafe fn destroy(&self) { GraphDecorator::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(typer: *mut Typer) -> Self {
+    pub unsafe fn new(typer: Ptr<Typer>) -> Self {
         let mut this = Self { base: GraphDecorator::new(), typer };
-        this.base.vptr = rt::table!(TYPER_DECORATOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(TYPER_DECORATOR_VTABLE));
         this
     }
 }
@@ -147,58 +144,58 @@ pub static TYPER_DECORATOR_VTABLE: rt::Const<(rt::VTable<TyperDecoratorVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TyperDecoratorVtable {
-        destroy: TyperDecorator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TyperDecorator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<TyperDecorator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<TyperDecorator>());
         },
-        decorate: TyperDecorator::decorate,
+        decorate: |p0, p1| unsafe { (*p0).decorate(Ptr::new(p1)) },
     },
 },));
 
 impl Typer {
     pub unsafe fn construct(
-        this: *mut Self,
-        broker: *mut JSHeapBroker,
+        &self,
+        broker: Ptr<JSHeapBroker>,
         flags: Flags<TyperFlag, u8>,
-        graph: *mut TFGraph,
-        tick_counter: *mut TickCounter,
+        graph: Ptr<TFGraph>,
+        tick_counter: Ptr<TickCounter>,
     ) {
-        (*this).flags = flags;
-        (*this).graph = graph;
-        (*this).decorator = ptr::null_mut();
-        (*this).cache = TypeCache::get();
-        (*this).broker = broker;
-        OperationTyper::construct(&raw mut (*this).operation_typer, broker, Self::zone(this));
-        (*this).tick_counter = tick_counter;
-        (*this).singleton_false = Type::new();
-        (*this).singleton_true = Type::new();
-        (*this).singleton_false = OperationTyper::singleton_false(&raw const (*this).operation_typer);
-        (*this).singleton_true = OperationTyper::singleton_true(&raw const (*this).operation_typer);
-        (*this).decorator = Zone::make(Self::zone(this), TyperDecorator::new(this));
-        TFGraph::add_decorator((*this).graph, (*this).decorator as *mut GraphDecorator);
+        self.m().flags = flags;
+        self.m().graph = graph;
+        self.m().decorator = Ptr::null();
+        self.m().cache = TypeCache::get();
+        self.m().broker = broker;
+        self.operation_typer.construct(broker, self.zone());
+        self.m().tick_counter = tick_counter;
+        self.m().singleton_false = Type::new();
+        self.m().singleton_true = Type::new();
+        self.m().singleton_false = self.operation_typer.singleton_false();
+        self.m().singleton_true = self.operation_typer.singleton_true();
+        self.m().decorator = self.zone().make(TyperDecorator::new(self.p()));
+        self.graph.add_decorator(self.decorator.cast());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        TFGraph::remove_decorator((*this).graph, (*this).decorator as *mut GraphDecorator);
-    }
+    pub unsafe fn destroy(&self) { self.graph.remove_decorator(self.decorator.cast()); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TyperVisitor {
     pub base: Reducer,
-    pub typer: *mut Typer,
-    pub induction_vars: *mut LoopVariableOptimizer,
+    pub typer: Ptr<Typer>,
+    pub induction_vars: Ptr<LoopVariableOptimizer>,
     pub weakened_nodes: ZoneSetU32,
 }
 
+rt::derives!(TyperVisitor, base: Reducer);
+
 impl TyperVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(TYPER_VISITOR_VTABLE);
-        ZoneSetU32::destroy(&raw mut (*this).weakened_nodes);
-        Reducer::destroy(this as *mut Reducer);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TYPER_VISITOR_VTABLE));
+        self.weakened_nodes.destroy();
+        Reducer::destroy(self);
     }
 }
 
@@ -209,714 +206,552 @@ impl TyperVisitor {
     pub const COMPARISON_UNDEFINED: VisitorComparisonOutcomeFlags = 4;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, typer: *mut Typer, induction_vars: *mut LoopVariableOptimizer) {
-        *(this as *mut Reducer) = Reducer::new();
-        (*this).base.vptr = rt::table!(TYPER_VISITOR_VTABLE);
-        (*this).typer = typer;
-        (*this).induction_vars = induction_vars;
-        ZoneSetU32::construct(&raw mut (*this).weakened_nodes, Typer::zone(typer));
+    pub unsafe fn construct(&self, typer: Ptr<Typer>, induction_vars: Ptr<LoopVariableOptimizer>) {
+        *self.p().cast::<Reducer>().m() = Reducer::new();
+        self.m().vptr = Ptr::new(rt::table!(TYPER_VISITOR_VTABLE));
+        self.m().typer = typer;
+        self.m().induction_vars = induction_vars;
+        self.weakened_nodes.construct(typer.zone());
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"Typer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"Typer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        if Operator::value_output_count(Node::op(node)) == 0 {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        if node.op().value_output_count() == 0 {
             return Reducer::no_change();
         }
-        Self::update_type(this, node, Self::type_node(this, node))
+        self.update_type(node, self.type_node(node))
     }
 
     #[inline]
-    pub unsafe fn type_node(this: *mut Self, node: *mut Node) -> Type {
-        match Node::opcode(node) {
-            IrOpcodeValue::JSDecrement => Self::type_js_decrement(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSIncrement => Self::type_js_increment(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSBitwiseNot => Self::type_js_bitwise_not(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSNegate => Self::type_js_negate(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToLength => Self::type_js_to_length(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToName => Self::type_js_to_name(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToNumber => Self::type_js_to_number(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToNumberConvertBigInt => {
-                Self::type_js_to_number_convert_bigint(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::JSToBigInt => Self::type_js_to_bigint(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToBigIntConvertNumber => {
-                Self::type_js_to_bigint_convert_number(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::JSToNumeric => Self::type_js_to_numeric(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToObject => Self::type_js_to_object(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSToString => Self::type_js_to_string(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::JSParseInt => Self::type_js_parse_int(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAbs => Self::type_number_abs(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAcos => Self::type_number_acos(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAcosh => Self::type_number_acosh(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAsin => Self::type_number_asin(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAsinh => Self::type_number_asinh(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAtan => Self::type_number_atan(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberAtanh => Self::type_number_atanh(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberCbrt => Self::type_number_cbrt(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberCeil => Self::type_number_ceil(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberClz32 => Self::type_number_clz32(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberCos => Self::type_number_cos(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberCosh => Self::type_number_cosh(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberExp => Self::type_number_exp(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberExpm1 => Self::type_number_expm1(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberFloor => Self::type_number_floor(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberFround => Self::type_number_fround(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberLog => Self::type_number_log(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberLog1p => Self::type_number_log1p(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberLog2 => Self::type_number_log2(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberLog10 => Self::type_number_log10(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberRound => Self::type_number_round(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberSign => Self::type_number_sign(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberSin => Self::type_number_sin(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberSinh => Self::type_number_sinh(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberSqrt => Self::type_number_sqrt(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberTan => Self::type_number_tan(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberTanh => Self::type_number_tanh(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberTrunc => Self::type_number_trunc(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberToBoolean => Self::type_number_to_boolean(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberToInt32 => Self::type_number_to_int32(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberToString => Self::type_number_to_string(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberToUint32 => Self::type_number_to_uint32(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::NumberToUint8Clamped => {
-                Self::type_number_to_uint8_clamped(this, Self::operand(this, node, 0))
-            }
+    pub unsafe fn type_node(&self, node: Ptr<Node>) -> Type {
+        match node.opcode() {
+            IrOpcodeValue::JSDecrement => self.type_js_decrement(self.operand(node, 0)),
+            IrOpcodeValue::JSIncrement => self.type_js_increment(self.operand(node, 0)),
+            IrOpcodeValue::JSBitwiseNot => self.type_js_bitwise_not(self.operand(node, 0)),
+            IrOpcodeValue::JSNegate => self.type_js_negate(self.operand(node, 0)),
+            IrOpcodeValue::JSToLength => self.type_js_to_length(self.operand(node, 0)),
+            IrOpcodeValue::JSToName => self.type_js_to_name(self.operand(node, 0)),
+            IrOpcodeValue::JSToNumber => self.type_js_to_number(self.operand(node, 0)),
+            IrOpcodeValue::JSToNumberConvertBigInt => self.type_js_to_number_convert_bigint(self.operand(node, 0)),
+            IrOpcodeValue::JSToBigInt => self.type_js_to_bigint(self.operand(node, 0)),
+            IrOpcodeValue::JSToBigIntConvertNumber => self.type_js_to_bigint_convert_number(self.operand(node, 0)),
+            IrOpcodeValue::JSToNumeric => self.type_js_to_numeric(self.operand(node, 0)),
+            IrOpcodeValue::JSToObject => self.type_js_to_object(self.operand(node, 0)),
+            IrOpcodeValue::JSToString => self.type_js_to_string(self.operand(node, 0)),
+            IrOpcodeValue::JSParseInt => self.type_js_parse_int(self.operand(node, 0)),
+            IrOpcodeValue::NumberAbs => self.type_number_abs(self.operand(node, 0)),
+            IrOpcodeValue::NumberAcos => self.type_number_acos(self.operand(node, 0)),
+            IrOpcodeValue::NumberAcosh => self.type_number_acosh(self.operand(node, 0)),
+            IrOpcodeValue::NumberAsin => self.type_number_asin(self.operand(node, 0)),
+            IrOpcodeValue::NumberAsinh => self.type_number_asinh(self.operand(node, 0)),
+            IrOpcodeValue::NumberAtan => self.type_number_atan(self.operand(node, 0)),
+            IrOpcodeValue::NumberAtanh => self.type_number_atanh(self.operand(node, 0)),
+            IrOpcodeValue::NumberCbrt => self.type_number_cbrt(self.operand(node, 0)),
+            IrOpcodeValue::NumberCeil => self.type_number_ceil(self.operand(node, 0)),
+            IrOpcodeValue::NumberClz32 => self.type_number_clz32(self.operand(node, 0)),
+            IrOpcodeValue::NumberCos => self.type_number_cos(self.operand(node, 0)),
+            IrOpcodeValue::NumberCosh => self.type_number_cosh(self.operand(node, 0)),
+            IrOpcodeValue::NumberExp => self.type_number_exp(self.operand(node, 0)),
+            IrOpcodeValue::NumberExpm1 => self.type_number_expm1(self.operand(node, 0)),
+            IrOpcodeValue::NumberFloor => self.type_number_floor(self.operand(node, 0)),
+            IrOpcodeValue::NumberFround => self.type_number_fround(self.operand(node, 0)),
+            IrOpcodeValue::NumberLog => self.type_number_log(self.operand(node, 0)),
+            IrOpcodeValue::NumberLog1p => self.type_number_log1p(self.operand(node, 0)),
+            IrOpcodeValue::NumberLog2 => self.type_number_log2(self.operand(node, 0)),
+            IrOpcodeValue::NumberLog10 => self.type_number_log10(self.operand(node, 0)),
+            IrOpcodeValue::NumberRound => self.type_number_round(self.operand(node, 0)),
+            IrOpcodeValue::NumberSign => self.type_number_sign(self.operand(node, 0)),
+            IrOpcodeValue::NumberSin => self.type_number_sin(self.operand(node, 0)),
+            IrOpcodeValue::NumberSinh => self.type_number_sinh(self.operand(node, 0)),
+            IrOpcodeValue::NumberSqrt => self.type_number_sqrt(self.operand(node, 0)),
+            IrOpcodeValue::NumberTan => self.type_number_tan(self.operand(node, 0)),
+            IrOpcodeValue::NumberTanh => self.type_number_tanh(self.operand(node, 0)),
+            IrOpcodeValue::NumberTrunc => self.type_number_trunc(self.operand(node, 0)),
+            IrOpcodeValue::NumberToBoolean => self.type_number_to_boolean(self.operand(node, 0)),
+            IrOpcodeValue::NumberToInt32 => self.type_number_to_int32(self.operand(node, 0)),
+            IrOpcodeValue::NumberToString => self.type_number_to_string(self.operand(node, 0)),
+            IrOpcodeValue::NumberToUint32 => self.type_number_to_uint32(self.operand(node, 0)),
+            IrOpcodeValue::NumberToUint8Clamped => self.type_number_to_uint8_clamped(self.operand(node, 0)),
             IrOpcodeValue::Integral32OrMinusZeroToBigInt => {
-                Self::type_integral32_or_minus_zero_to_bigint(this, Self::operand(this, node, 0))
+                self.type_integral32_or_minus_zero_to_bigint(self.operand(node, 0))
             }
-            IrOpcodeValue::NumberSilenceNaN => Self::type_number_silence_nan(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::BigIntNegate => Self::type_bigint_negate(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::CheckBigInt => Self::type_check_bigint(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::CheckedBigIntToBigInt64 => {
-                Self::type_checked_bigint_to_bigint64(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::SpeculativeToNumber => Self::type_speculative_to_number(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::SpeculativeBigIntAsIntN => {
-                Self::type_speculative_bigint_as_int_n(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::SpeculativeBigIntAsUintN => {
-                Self::type_speculative_bigint_as_uint_n(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::SpeculativeBigIntNegate => {
-                Self::type_speculative_bigint_negate(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::SpeculativeToBigInt => Self::type_speculative_to_bigint(this, Self::operand(this, node, 0)),
-            IrOpcodeValue::ChangeUint32ToUint64 => {
-                Self::type_change_uint32_to_uint64(this, Self::operand(this, node, 0))
-            }
-            IrOpcodeValue::JSEqual => {
-                Self::type_js_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSStrictEqual => {
-                Self::type_js_strict_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSLessThan => {
-                Self::type_js_less_than(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSGreaterThan => {
-                Self::type_js_greater_than(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::NumberSilenceNaN => self.type_number_silence_nan(self.operand(node, 0)),
+            IrOpcodeValue::BigIntNegate => self.type_bigint_negate(self.operand(node, 0)),
+            IrOpcodeValue::CheckBigInt => self.type_check_bigint(self.operand(node, 0)),
+            IrOpcodeValue::CheckedBigIntToBigInt64 => self.type_checked_bigint_to_bigint64(self.operand(node, 0)),
+            IrOpcodeValue::SpeculativeToNumber => self.type_speculative_to_number(self.operand(node, 0)),
+            IrOpcodeValue::SpeculativeBigIntAsIntN => self.type_speculative_bigint_as_int_n(self.operand(node, 0)),
+            IrOpcodeValue::SpeculativeBigIntAsUintN => self.type_speculative_bigint_as_uint_n(self.operand(node, 0)),
+            IrOpcodeValue::SpeculativeBigIntNegate => self.type_speculative_bigint_negate(self.operand(node, 0)),
+            IrOpcodeValue::SpeculativeToBigInt => self.type_speculative_to_bigint(self.operand(node, 0)),
+            IrOpcodeValue::ChangeUint32ToUint64 => self.type_change_uint32_to_uint64(self.operand(node, 0)),
+            IrOpcodeValue::JSEqual => self.type_js_equal(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSStrictEqual => self.type_js_strict_equal(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSLessThan => self.type_js_less_than(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSGreaterThan => self.type_js_greater_than(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::JSLessThanOrEqual => {
-                Self::type_js_less_than_or_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_js_less_than_or_equal(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::JSGreaterThanOrEqual => {
-                Self::type_js_greater_than_or_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_js_greater_than_or_equal(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::JSBitwiseOr => {
-                Self::type_js_bitwise_or(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSBitwiseXor => {
-                Self::type_js_bitwise_xor(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSBitwiseAnd => {
-                Self::type_js_bitwise_and(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSShiftLeft => {
-                Self::type_js_shift_left(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSShiftRight => {
-                Self::type_js_shift_right(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::JSBitwiseOr => self.type_js_bitwise_or(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSBitwiseXor => self.type_js_bitwise_xor(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSBitwiseAnd => self.type_js_bitwise_and(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSShiftLeft => self.type_js_shift_left(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSShiftRight => self.type_js_shift_right(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::JSShiftRightLogical => {
-                Self::type_js_shift_right_logical(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_js_shift_right_logical(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::JSAdd => Self::type_js_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1)),
-            IrOpcodeValue::JSSubtract => {
-                Self::type_js_subtract(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSMultiply => {
-                Self::type_js_multiply(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSDivide => {
-                Self::type_js_divide(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSModulus => {
-                Self::type_js_modulus(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::JSExponentiate => {
-                Self::type_js_exponentiate(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::JSAdd => self.type_js_add(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSSubtract => self.type_js_subtract(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSMultiply => self.type_js_multiply(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSDivide => self.type_js_divide(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSModulus => self.type_js_modulus(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::JSExponentiate => self.type_js_exponentiate(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::JSHasInPrototypeChain => {
-                Self::type_js_has_in_prototype_chain(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_js_has_in_prototype_chain(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::JSInstanceOf => {
-                Self::type_js_instance_of(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::JSInstanceOf => self.type_js_instance_of(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::JSOrdinaryHasInstance => {
-                Self::type_js_ordinary_has_instance(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_js_ordinary_has_instance(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::NumberAdd => {
-                Self::type_number_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberSubtract => {
-                Self::type_number_subtract(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberMultiply => {
-                Self::type_number_multiply(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberDivide => {
-                Self::type_number_divide(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberModulus => {
-                Self::type_number_modulus(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberBitwiseOr => {
-                Self::type_number_bitwise_or(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::NumberAdd => self.type_number_add(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberSubtract => self.type_number_subtract(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberMultiply => self.type_number_multiply(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberDivide => self.type_number_divide(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberModulus => self.type_number_modulus(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberBitwiseOr => self.type_number_bitwise_or(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::NumberBitwiseXor => {
-                Self::type_number_bitwise_xor(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_number_bitwise_xor(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::NumberBitwiseAnd => {
-                Self::type_number_bitwise_and(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_number_bitwise_and(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::NumberShiftLeft => {
-                Self::type_number_shift_left(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::NumberShiftLeft => self.type_number_shift_left(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::NumberShiftRight => {
-                Self::type_number_shift_right(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_number_shift_right(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::NumberShiftRightLogical => {
-                Self::type_number_shift_right_logical(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_number_shift_right_logical(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::NumberAtan2 => {
-                Self::type_number_atan2(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberImul => {
-                Self::type_number_imul(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberMax => {
-                Self::type_number_max(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberMin => {
-                Self::type_number_min(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::NumberPow => {
-                Self::type_number_pow(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::BigIntAdd => {
-                Self::type_bigint_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::BigIntSubtract => {
-                Self::type_bigint_subtract(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::BigIntMultiply => {
-                Self::type_bigint_multiply(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::BigIntDivide => {
-                Self::type_bigint_divide(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::BigIntModulus => {
-                Self::type_bigint_modulus(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::NumberAtan2 => self.type_number_atan2(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberImul => self.type_number_imul(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberMax => self.type_number_max(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberMin => self.type_number_min(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::NumberPow => self.type_number_pow(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::BigIntAdd => self.type_bigint_add(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::BigIntSubtract => self.type_bigint_subtract(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::BigIntMultiply => self.type_bigint_multiply(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::BigIntDivide => self.type_bigint_divide(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::BigIntModulus => self.type_bigint_modulus(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::BigIntBitwiseAnd => {
-                Self::type_bigint_bitwise_and(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_bigint_bitwise_and(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::BigIntBitwiseOr => {
-                Self::type_bigint_bitwise_or(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::BigIntBitwiseOr => self.type_bigint_bitwise_or(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::BigIntBitwiseXor => {
-                Self::type_bigint_bitwise_xor(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_bigint_bitwise_xor(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::BigIntShiftLeft => {
-                Self::type_bigint_shift_left(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::BigIntShiftLeft => self.type_bigint_shift_left(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::BigIntShiftRight => {
-                Self::type_bigint_shift_right(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_bigint_shift_right(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeNumberAdd => {
-                Self::type_speculative_number_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_number_add(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeNumberSubtract => {
-                Self::type_speculative_number_subtract(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_number_subtract(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeNumberMultiply => {
-                Self::type_speculative_number_multiply(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_number_multiply(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeNumberPow => {
-                Self::type_speculative_number_pow(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_number_pow(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeNumberDivide => {
-                Self::type_speculative_number_divide(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_number_divide(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeNumberModulus => {
-                Self::type_speculative_number_modulus(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_number_modulus(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::SpeculativeNumberBitwiseAnd => Self::type_speculative_number_bitwise_and(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeNumberBitwiseOr => Self::type_speculative_number_bitwise_or(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeNumberBitwiseXor => Self::type_speculative_number_bitwise_xor(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeNumberShiftLeft => Self::type_speculative_number_shift_left(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeNumberShiftRight => Self::type_speculative_number_shift_right(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeNumberShiftRightLogical => Self::type_speculative_number_shift_right_logical(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd => Self::type_speculative_additive_safe_integer_add(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
+            IrOpcodeValue::SpeculativeNumberBitwiseAnd => {
+                self.type_speculative_number_bitwise_and(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeNumberBitwiseOr => {
+                self.type_speculative_number_bitwise_or(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeNumberBitwiseXor => {
+                self.type_speculative_number_bitwise_xor(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeNumberShiftLeft => {
+                self.type_speculative_number_shift_left(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeNumberShiftRight => {
+                self.type_speculative_number_shift_right(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeNumberShiftRightLogical => {
+                self.type_speculative_number_shift_right_logical(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd => {
+                self.type_speculative_additive_safe_integer_add(self.operand(node, 0), self.operand(node, 1))
+            }
             IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract => {
-                Self::type_speculative_additive_safe_integer_subtract(
-                    this,
-                    Self::operand(this, node, 0),
-                    Self::operand(this, node, 1),
-                )
+                self.type_speculative_additive_safe_integer_subtract(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::SpeculativeSmallIntegerAdd => Self::type_speculative_small_integer_add(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeSmallIntegerSubtract => Self::type_speculative_small_integer_subtract(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
+            IrOpcodeValue::SpeculativeSmallIntegerAdd => {
+                self.type_speculative_small_integer_add(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeSmallIntegerSubtract => {
+                self.type_speculative_small_integer_subtract(self.operand(node, 0), self.operand(node, 1))
+            }
             IrOpcodeValue::SpeculativeBigIntAdd => {
-                Self::type_speculative_bigint_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_bigint_add(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeBigIntSubtract => {
-                Self::type_speculative_bigint_subtract(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_bigint_subtract(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeBigIntMultiply => {
-                Self::type_speculative_bigint_multiply(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_bigint_multiply(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeBigIntDivide => {
-                Self::type_speculative_bigint_divide(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_bigint_divide(self.operand(node, 0), self.operand(node, 1))
             }
             IrOpcodeValue::SpeculativeBigIntModulus => {
-                Self::type_speculative_bigint_modulus(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_speculative_bigint_modulus(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::SpeculativeBigIntBitwiseAnd => Self::type_speculative_bigint_bitwise_and(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeBigIntBitwiseOr => Self::type_speculative_bigint_bitwise_or(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeBigIntBitwiseXor => Self::type_speculative_bigint_bitwise_xor(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeBigIntShiftLeft => Self::type_speculative_bigint_shift_left(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::SpeculativeBigIntShiftRight => Self::type_speculative_bigint_shift_right(
-                this,
-                Self::operand(this, node, 0),
-                Self::operand(this, node, 1),
-            ),
-            IrOpcodeValue::Int32Add => {
-                Self::type_int32_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+            IrOpcodeValue::SpeculativeBigIntBitwiseAnd => {
+                self.type_speculative_bigint_bitwise_and(self.operand(node, 0), self.operand(node, 1))
             }
+            IrOpcodeValue::SpeculativeBigIntBitwiseOr => {
+                self.type_speculative_bigint_bitwise_or(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeBigIntBitwiseXor => {
+                self.type_speculative_bigint_bitwise_xor(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeBigIntShiftLeft => {
+                self.type_speculative_bigint_shift_left(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::SpeculativeBigIntShiftRight => {
+                self.type_speculative_bigint_shift_right(self.operand(node, 0), self.operand(node, 1))
+            }
+            IrOpcodeValue::Int32Add => self.type_int32_add(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::Int32LessThanOrEqual => {
-                Self::type_int32_less_than_or_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_int32_less_than_or_equal(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::Int64Add => {
-                Self::type_int64_add(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Int32Sub => {
-                Self::type_int32_sub(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Int64Sub => {
-                Self::type_int64_sub(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Load => Self::type_load(this, Self::operand(this, node, 0), Self::operand(this, node, 1)),
-            IrOpcodeValue::Uint32Div => {
-                Self::type_uint32_div(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Uint64Div => {
-                Self::type_uint64_div(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Uint32LessThan => {
-                Self::type_uint32_less_than(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::Int64Add => self.type_int64_add(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Int32Sub => self.type_int32_sub(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Int64Sub => self.type_int64_sub(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Load => self.type_load(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Uint32Div => self.type_uint32_div(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Uint64Div => self.type_uint64_div(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Uint32LessThan => self.type_uint32_less_than(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::Uint32LessThanOrEqual => {
-                Self::type_uint32_less_than_or_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_uint32_less_than_or_equal(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::Uint64LessThan => {
-                Self::type_uint64_less_than(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
+            IrOpcodeValue::Uint64LessThan => self.type_uint64_less_than(self.operand(node, 0), self.operand(node, 1)),
             IrOpcodeValue::Uint64LessThanOrEqual => {
-                Self::type_uint64_less_than_or_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
+                self.type_uint64_less_than_or_equal(self.operand(node, 0), self.operand(node, 1))
             }
-            IrOpcodeValue::Word32And => {
-                Self::type_word32_and(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word32Equal => {
-                Self::type_word32_equal(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word32Or => {
-                Self::type_word32_or(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word32Shl => {
-                Self::type_word32_shl(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word32Shr => {
-                Self::type_word32_shr(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word64And => {
-                Self::type_word64_and(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word64Shl => {
-                Self::type_word64_shl(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Word64Shr => {
-                Self::type_word64_shr(this, Self::operand(this, node, 0), Self::operand(this, node, 1))
-            }
-            IrOpcodeValue::Start => Self::type_start(this, node),
-            IrOpcodeValue::IfException => Self::type_if_exception(this, node),
-            IrOpcodeValue::ExternalConstant => Self::type_external_constant(this, node),
-            IrOpcodeValue::NumberConstant => Self::type_number_constant(this, node),
-            IrOpcodeValue::PointerConstant => Self::type_pointer_constant(this, node),
-            IrOpcodeValue::HeapConstant => Self::type_heap_constant(this, node),
-            IrOpcodeValue::TrustedHeapConstant => Self::type_trusted_heap_constant(this, node),
-            IrOpcodeValue::Int32Constant => Self::type_int32_constant(this, node),
-            IrOpcodeValue::Int64Constant => Self::type_int64_constant(this, node),
-            IrOpcodeValue::TaggedIndexConstant => Self::type_tagged_index_constant(this, node),
-            IrOpcodeValue::Float32Constant => Self::type_float32_constant(this, node),
-            IrOpcodeValue::Float64Constant => Self::type_float64_constant(this, node),
-            IrOpcodeValue::CompressedHeapConstant => Self::type_compressed_heap_constant(this, node),
-            IrOpcodeValue::RelocatableInt32Constant => Self::type_relocatable_int32_constant(this, node),
-            IrOpcodeValue::RelocatableInt64Constant => Self::type_relocatable_int64_constant(this, node),
-            IrOpcodeValue::Select => Self::type_select(this, node),
-            IrOpcodeValue::Phi => Self::type_phi(this, node),
-            IrOpcodeValue::EffectPhi => Self::type_effect_phi(this, node),
-            IrOpcodeValue::InductionVariablePhi => Self::type_induction_variable_phi(this, node),
-            IrOpcodeValue::Checkpoint => Self::type_checkpoint(this, node),
-            IrOpcodeValue::BeginRegion => Self::type_begin_region(this, node),
-            IrOpcodeValue::FinishRegion => Self::type_finish_region(this, node),
-            IrOpcodeValue::FrameState => Self::type_frame_state(this, node),
-            IrOpcodeValue::StateValues => Self::type_state_values(this, node),
-            IrOpcodeValue::TypedStateValues => Self::type_typed_state_values(this, node),
-            IrOpcodeValue::ArgumentsElementsState => Self::type_arguments_elements_state(this, node),
-            IrOpcodeValue::ArgumentsLengthState => Self::type_arguments_length_state(this, node),
-            IrOpcodeValue::ObjectState => Self::type_object_state(this, node),
-            IrOpcodeValue::ObjectId => Self::type_object_id(this, node),
-            IrOpcodeValue::TypedObjectState => Self::type_typed_object_state(this, node),
-            IrOpcodeValue::Call => Self::type_call(this, node),
-            IrOpcodeValue::Parameter => Self::type_parameter(this, node),
-            IrOpcodeValue::OsrValue => Self::type_osr_value(this, node),
-            IrOpcodeValue::LoopExit => Self::type_loop_exit(this, node),
-            IrOpcodeValue::LoopExitValue => Self::type_loop_exit_value(this, node),
-            IrOpcodeValue::LoopExitEffect => Self::type_loop_exit_effect(this, node),
-            IrOpcodeValue::Projection => Self::type_projection(this, node),
-            IrOpcodeValue::Retain => Self::type_retain(this, node),
-            IrOpcodeValue::MapGuard => Self::type_map_guard(this, node),
-            IrOpcodeValue::TypeGuard => Self::type_type_guard(this, node),
-            IrOpcodeValue::EnterMachineGraph => Self::type_enter_machine_graph(this, node),
-            IrOpcodeValue::ExitMachineGraph => Self::type_exit_machine_graph(this, node),
-            IrOpcodeValue::Unreachable => Self::type_unreachable(this, node),
-            IrOpcodeValue::DeadValue => Self::type_dead_value(this, node),
-            IrOpcodeValue::Dead => Self::type_dead(this, node),
-            IrOpcodeValue::Plug => Self::type_plug(this, node),
-            IrOpcodeValue::SLVerifierHint => Self::type_sl_verifier_hint(this, node),
-            IrOpcodeValue::MajorGCForCompilerTesting => Self::type_major_gc_for_compiler_testing(this, node),
-            IrOpcodeValue::LoadTrustedPointer => Self::type_load_trusted_pointer(this, node),
-            IrOpcodeValue::StaticAssert => Self::type_static_assert(this, node),
-            IrOpcodeValue::NumberEqual => Self::type_number_equal(this, node),
-            IrOpcodeValue::NumberLessThan => Self::type_number_less_than(this, node),
-            IrOpcodeValue::NumberLessThanOrEqual => Self::type_number_less_than_or_equal(this, node),
-            IrOpcodeValue::SpeculativeNumberEqual => Self::type_speculative_number_equal(this, node),
-            IrOpcodeValue::SpeculativeNumberLessThan => Self::type_speculative_number_less_than(this, node),
-            IrOpcodeValue::SpeculativeNumberLessThanOrEqual => {
-                Self::type_speculative_number_less_than_or_equal(this, node)
-            }
-            IrOpcodeValue::ReferenceEqual => Self::type_reference_equal(this, node),
-            IrOpcodeValue::SameValue => Self::type_same_value(this, node),
-            IrOpcodeValue::SameValueNumbersOnly => Self::type_same_value_numbers_only(this, node),
-            IrOpcodeValue::NumberSameValue => Self::type_number_same_value(this, node),
-            IrOpcodeValue::StringEqual => Self::type_string_equal(this, node),
-            IrOpcodeValue::StringLessThan => Self::type_string_less_than(this, node),
-            IrOpcodeValue::StringLessThanOrEqual => Self::type_string_less_than_or_equal(this, node),
-            IrOpcodeValue::StringOrOddballStrictEqual => Self::type_string_or_oddball_strict_equal(this, node),
-            IrOpcodeValue::BigIntEqual => Self::type_bigint_equal(this, node),
-            IrOpcodeValue::BigIntLessThan => Self::type_bigint_less_than(this, node),
-            IrOpcodeValue::BigIntLessThanOrEqual => Self::type_bigint_less_than_or_equal(this, node),
-            IrOpcodeValue::SpeculativeBigIntEqual => Self::type_speculative_bigint_equal(this, node),
-            IrOpcodeValue::SpeculativeBigIntLessThan => Self::type_speculative_bigint_less_than(this, node),
-            IrOpcodeValue::SpeculativeBigIntLessThanOrEqual => {
-                Self::type_speculative_bigint_less_than_or_equal(this, node)
-            }
-            IrOpcodeValue::Allocate => Self::type_allocate(this, node),
-            IrOpcodeValue::AllocateRaw => Self::type_allocate_raw(this, node),
-            IrOpcodeValue::ArgumentsLength => Self::type_arguments_length(this, node),
-            IrOpcodeValue::AssertType => Self::type_assert_type(this, node),
-            IrOpcodeValue::BooleanNot => Self::type_boolean_not(this, node),
-            IrOpcodeValue::ChangeFloat64HoleToTagged => Self::type_change_float64_hole_to_tagged(this, node),
+            IrOpcodeValue::Word32And => self.type_word32_and(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word32Equal => self.type_word32_equal(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word32Or => self.type_word32_or(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word32Shl => self.type_word32_shl(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word32Shr => self.type_word32_shr(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word64And => self.type_word64_and(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word64Shl => self.type_word64_shl(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Word64Shr => self.type_word64_shr(self.operand(node, 0), self.operand(node, 1)),
+            IrOpcodeValue::Start => self.type_start(node),
+            IrOpcodeValue::IfException => self.type_if_exception(node),
+            IrOpcodeValue::ExternalConstant => self.type_external_constant(node),
+            IrOpcodeValue::NumberConstant => self.type_number_constant(node),
+            IrOpcodeValue::PointerConstant => self.type_pointer_constant(node),
+            IrOpcodeValue::HeapConstant => self.type_heap_constant(node),
+            IrOpcodeValue::TrustedHeapConstant => self.type_trusted_heap_constant(node),
+            IrOpcodeValue::Int32Constant => self.type_int32_constant(node),
+            IrOpcodeValue::Int64Constant => self.type_int64_constant(node),
+            IrOpcodeValue::TaggedIndexConstant => self.type_tagged_index_constant(node),
+            IrOpcodeValue::Float32Constant => self.type_float32_constant(node),
+            IrOpcodeValue::Float64Constant => self.type_float64_constant(node),
+            IrOpcodeValue::CompressedHeapConstant => self.type_compressed_heap_constant(node),
+            IrOpcodeValue::RelocatableInt32Constant => self.type_relocatable_int32_constant(node),
+            IrOpcodeValue::RelocatableInt64Constant => self.type_relocatable_int64_constant(node),
+            IrOpcodeValue::Select => self.type_select(node),
+            IrOpcodeValue::Phi => self.type_phi(node),
+            IrOpcodeValue::EffectPhi => self.type_effect_phi(node),
+            IrOpcodeValue::InductionVariablePhi => self.type_induction_variable_phi(node),
+            IrOpcodeValue::Checkpoint => self.type_checkpoint(node),
+            IrOpcodeValue::BeginRegion => self.type_begin_region(node),
+            IrOpcodeValue::FinishRegion => self.type_finish_region(node),
+            IrOpcodeValue::FrameState => self.type_frame_state(node),
+            IrOpcodeValue::StateValues => self.type_state_values(node),
+            IrOpcodeValue::TypedStateValues => self.type_typed_state_values(node),
+            IrOpcodeValue::ArgumentsElementsState => self.type_arguments_elements_state(node),
+            IrOpcodeValue::ArgumentsLengthState => self.type_arguments_length_state(node),
+            IrOpcodeValue::ObjectState => self.type_object_state(node),
+            IrOpcodeValue::ObjectId => self.type_object_id(node),
+            IrOpcodeValue::TypedObjectState => self.type_typed_object_state(node),
+            IrOpcodeValue::Call => self.type_call(node),
+            IrOpcodeValue::Parameter => self.type_parameter(node),
+            IrOpcodeValue::OsrValue => self.type_osr_value(node),
+            IrOpcodeValue::LoopExit => self.type_loop_exit(node),
+            IrOpcodeValue::LoopExitValue => self.type_loop_exit_value(node),
+            IrOpcodeValue::LoopExitEffect => self.type_loop_exit_effect(node),
+            IrOpcodeValue::Projection => self.type_projection(node),
+            IrOpcodeValue::Retain => self.type_retain(node),
+            IrOpcodeValue::MapGuard => self.type_map_guard(node),
+            IrOpcodeValue::TypeGuard => self.type_type_guard(node),
+            IrOpcodeValue::EnterMachineGraph => self.type_enter_machine_graph(node),
+            IrOpcodeValue::ExitMachineGraph => self.type_exit_machine_graph(node),
+            IrOpcodeValue::Unreachable => self.type_unreachable(node),
+            IrOpcodeValue::DeadValue => self.type_dead_value(node),
+            IrOpcodeValue::Dead => self.type_dead(node),
+            IrOpcodeValue::Plug => self.type_plug(node),
+            IrOpcodeValue::SLVerifierHint => self.type_sl_verifier_hint(node),
+            IrOpcodeValue::MajorGCForCompilerTesting => self.type_major_gc_for_compiler_testing(node),
+            IrOpcodeValue::LoadTrustedPointer => self.type_load_trusted_pointer(node),
+            IrOpcodeValue::StaticAssert => self.type_static_assert(node),
+            IrOpcodeValue::NumberEqual => self.type_number_equal(node),
+            IrOpcodeValue::NumberLessThan => self.type_number_less_than(node),
+            IrOpcodeValue::NumberLessThanOrEqual => self.type_number_less_than_or_equal(node),
+            IrOpcodeValue::SpeculativeNumberEqual => self.type_speculative_number_equal(node),
+            IrOpcodeValue::SpeculativeNumberLessThan => self.type_speculative_number_less_than(node),
+            IrOpcodeValue::SpeculativeNumberLessThanOrEqual => self.type_speculative_number_less_than_or_equal(node),
+            IrOpcodeValue::ReferenceEqual => self.type_reference_equal(node),
+            IrOpcodeValue::SameValue => self.type_same_value(node),
+            IrOpcodeValue::SameValueNumbersOnly => self.type_same_value_numbers_only(node),
+            IrOpcodeValue::NumberSameValue => self.type_number_same_value(node),
+            IrOpcodeValue::StringEqual => self.type_string_equal(node),
+            IrOpcodeValue::StringLessThan => self.type_string_less_than(node),
+            IrOpcodeValue::StringLessThanOrEqual => self.type_string_less_than_or_equal(node),
+            IrOpcodeValue::StringOrOddballStrictEqual => self.type_string_or_oddball_strict_equal(node),
+            IrOpcodeValue::BigIntEqual => self.type_bigint_equal(node),
+            IrOpcodeValue::BigIntLessThan => self.type_bigint_less_than(node),
+            IrOpcodeValue::BigIntLessThanOrEqual => self.type_bigint_less_than_or_equal(node),
+            IrOpcodeValue::SpeculativeBigIntEqual => self.type_speculative_bigint_equal(node),
+            IrOpcodeValue::SpeculativeBigIntLessThan => self.type_speculative_bigint_less_than(node),
+            IrOpcodeValue::SpeculativeBigIntLessThanOrEqual => self.type_speculative_bigint_less_than_or_equal(node),
+            IrOpcodeValue::Allocate => self.type_allocate(node),
+            IrOpcodeValue::AllocateRaw => self.type_allocate_raw(node),
+            IrOpcodeValue::ArgumentsLength => self.type_arguments_length(node),
+            IrOpcodeValue::AssertType => self.type_assert_type(node),
+            IrOpcodeValue::BooleanNot => self.type_boolean_not(node),
+            IrOpcodeValue::ChangeFloat64HoleToTagged => self.type_change_float64_hole_to_tagged(node),
             IrOpcodeValue::ChangeFloat64OrUndefinedOrHoleToTagged => {
-                Self::type_change_float64_or_undefined_or_hole_to_tagged(this, node)
+                self.type_change_float64_or_undefined_or_hole_to_tagged(node)
             }
-            IrOpcodeValue::CheckBounds => Self::type_check_bounds(this, node),
-            IrOpcodeValue::CheckClosure => Self::type_check_closure(this, node),
-            IrOpcodeValue::CheckEqualsInternalizedString => Self::type_check_equals_internalized_string(this, node),
-            IrOpcodeValue::CheckEqualsSymbol => Self::type_check_equals_symbol(this, node),
-            IrOpcodeValue::CheckFloat64Hole => Self::type_check_float64_hole(this, node),
-            IrOpcodeValue::CheckHeapObject => Self::type_check_heap_object(this, node),
-            IrOpcodeValue::CheckIf => Self::type_check_if(this, node),
-            IrOpcodeValue::CheckInternalizedString => Self::type_check_internalized_string(this, node),
-            IrOpcodeValue::CheckMaps => Self::type_check_maps(this, node),
-            IrOpcodeValue::CheckHomomorphic => Self::type_check_homomorphic(this, node),
-            IrOpcodeValue::CheckNotTaggedHole => Self::type_check_not_tagged_hole(this, node),
-            IrOpcodeValue::CheckNumber => Self::type_check_number(this, node),
-            IrOpcodeValue::CheckNumberOrUndefined => Self::type_check_number_or_undefined(this, node),
-            IrOpcodeValue::CheckNumberFitsInt32 => Self::type_check_number_fits_int32(this, node),
-            IrOpcodeValue::CheckReceiver => Self::type_check_receiver(this, node),
-            IrOpcodeValue::CheckReceiverOrNullOrUndefined => Self::type_check_receiver_or_null_or_undefined(this, node),
-            IrOpcodeValue::CheckSmi => Self::type_check_smi(this, node),
-            IrOpcodeValue::CheckString => Self::type_check_string(this, node),
-            IrOpcodeValue::CheckStringOrStringWrapper => Self::type_check_string_or_string_wrapper(this, node),
-            IrOpcodeValue::CheckStringOrOddball => Self::type_check_string_or_oddball(this, node),
-            IrOpcodeValue::CheckSymbol => Self::type_check_symbol(this, node),
-            IrOpcodeValue::CheckTurboshaftTypeOf => Self::type_check_turboshaft_type_of(this, node),
-            IrOpcodeValue::CompareMaps => Self::type_compare_maps(this, node),
-            IrOpcodeValue::ConvertReceiver => Self::type_convert_receiver(this, node),
-            IrOpcodeValue::ConvertTaggedHoleToUndefined => Self::type_convert_tagged_hole_to_undefined(this, node),
-            IrOpcodeValue::DateNow => Self::type_date_now(this, node),
-            IrOpcodeValue::DoubleArrayMax => Self::type_double_array_max(this, node),
-            IrOpcodeValue::DoubleArrayMin => Self::type_double_array_min(this, node),
-            IrOpcodeValue::EnsureWritableFastElements => Self::type_ensure_writable_fast_elements(this, node),
-            IrOpcodeValue::FastApiCall => Self::type_fast_api_call(this, node),
-            IrOpcodeValue::FindOrderedHashMapEntry => Self::type_find_ordered_hash_map_entry(this, node),
+            IrOpcodeValue::CheckBounds => self.type_check_bounds(node),
+            IrOpcodeValue::CheckClosure => self.type_check_closure(node),
+            IrOpcodeValue::CheckEqualsInternalizedString => self.type_check_equals_internalized_string(node),
+            IrOpcodeValue::CheckEqualsSymbol => self.type_check_equals_symbol(node),
+            IrOpcodeValue::CheckFloat64Hole => self.type_check_float64_hole(node),
+            IrOpcodeValue::CheckHeapObject => self.type_check_heap_object(node),
+            IrOpcodeValue::CheckIf => self.type_check_if(node),
+            IrOpcodeValue::CheckInternalizedString => self.type_check_internalized_string(node),
+            IrOpcodeValue::CheckMaps => self.type_check_maps(node),
+            IrOpcodeValue::CheckHomomorphic => self.type_check_homomorphic(node),
+            IrOpcodeValue::CheckNotTaggedHole => self.type_check_not_tagged_hole(node),
+            IrOpcodeValue::CheckNumber => self.type_check_number(node),
+            IrOpcodeValue::CheckNumberOrUndefined => self.type_check_number_or_undefined(node),
+            IrOpcodeValue::CheckNumberFitsInt32 => self.type_check_number_fits_int32(node),
+            IrOpcodeValue::CheckReceiver => self.type_check_receiver(node),
+            IrOpcodeValue::CheckReceiverOrNullOrUndefined => self.type_check_receiver_or_null_or_undefined(node),
+            IrOpcodeValue::CheckSmi => self.type_check_smi(node),
+            IrOpcodeValue::CheckString => self.type_check_string(node),
+            IrOpcodeValue::CheckStringOrStringWrapper => self.type_check_string_or_string_wrapper(node),
+            IrOpcodeValue::CheckStringOrOddball => self.type_check_string_or_oddball(node),
+            IrOpcodeValue::CheckSymbol => self.type_check_symbol(node),
+            IrOpcodeValue::CheckTurboshaftTypeOf => self.type_check_turboshaft_type_of(node),
+            IrOpcodeValue::CompareMaps => self.type_compare_maps(node),
+            IrOpcodeValue::ConvertReceiver => self.type_convert_receiver(node),
+            IrOpcodeValue::ConvertTaggedHoleToUndefined => self.type_convert_tagged_hole_to_undefined(node),
+            IrOpcodeValue::DateNow => self.type_date_now(node),
+            IrOpcodeValue::DoubleArrayMax => self.type_double_array_max(node),
+            IrOpcodeValue::DoubleArrayMin => self.type_double_array_min(node),
+            IrOpcodeValue::EnsureWritableFastElements => self.type_ensure_writable_fast_elements(node),
+            IrOpcodeValue::FastApiCall => self.type_fast_api_call(node),
+            IrOpcodeValue::FindOrderedHashMapEntry => self.type_find_ordered_hash_map_entry(node),
             IrOpcodeValue::FindOrderedHashMapEntryForInt32Key => {
-                Self::type_find_ordered_hash_map_entry_for_int32_key(this, node)
+                self.type_find_ordered_hash_map_entry_for_int32_key(node)
             }
-            IrOpcodeValue::FindOrderedHashSetEntry => Self::type_find_ordered_hash_set_entry(this, node),
-            IrOpcodeValue::WeakCollectionGet => Self::type_weak_collection_get(this, node),
-            IrOpcodeValue::InitializeImmutableInObject => Self::type_initialize_immutable_in_object(this, node),
-            IrOpcodeValue::LoadDataViewElement => Self::type_load_data_view_element(this, node),
-            IrOpcodeValue::LoadDictionaryField => Self::type_load_dictionary_field(this, node),
-            IrOpcodeValue::LoadElement => Self::type_load_element(this, node),
-            IrOpcodeValue::LoadField => Self::type_load_field(this, node),
-            IrOpcodeValue::LoadFieldByIndex => Self::type_load_field_by_index(this, node),
-            IrOpcodeValue::LoadFromObject => Self::type_load_from_object(this, node),
-            IrOpcodeValue::LoadImmutableFromObject => Self::type_load_immutable_from_object(this, node),
-            IrOpcodeValue::LoadMessage => Self::type_load_message(this, node),
-            IrOpcodeValue::LoadStackArgument => Self::type_load_stack_argument(this, node),
-            IrOpcodeValue::LoadTypedElement => Self::type_load_typed_element(this, node),
-            IrOpcodeValue::MaybeGrowFastElements => Self::type_maybe_grow_fast_elements(this, node),
-            IrOpcodeValue::NewArgumentsElements => Self::type_new_arguments_elements(this, node),
-            IrOpcodeValue::NewConsString => Self::type_new_cons_string(this, node),
-            IrOpcodeValue::NewDoubleElements => Self::type_new_double_elements(this, node),
-            IrOpcodeValue::NewSmiOrObjectElements => Self::type_new_smi_or_object_elements(this, node),
-            IrOpcodeValue::NumberIsFinite => Self::type_number_is_finite(this, node),
-            IrOpcodeValue::NumberIsFloat64Hole => Self::type_number_is_float64_hole(this, node),
-            IrOpcodeValue::NumberIsInteger => Self::type_number_is_integer(this, node),
-            IrOpcodeValue::NumberIsMinusZero => Self::type_number_is_minus_zero(this, node),
-            IrOpcodeValue::NumberIsNaN => Self::type_number_is_nan(this, node),
-            IrOpcodeValue::NumberIsSafeInteger => Self::type_number_is_safe_integer(this, node),
-            IrOpcodeValue::ObjectIsArrayBufferView => Self::type_object_is_array_buffer_view(this, node),
-            IrOpcodeValue::ObjectIsBigInt => Self::type_object_is_bigint(this, node),
-            IrOpcodeValue::ObjectIsCallable => Self::type_object_is_callable(this, node),
-            IrOpcodeValue::ObjectIsConstructor => Self::type_object_is_constructor(this, node),
-            IrOpcodeValue::ObjectIsDetectableCallable => Self::type_object_is_detectable_callable(this, node),
-            IrOpcodeValue::ObjectIsFiniteNumber => Self::type_object_is_finite_number(this, node),
-            IrOpcodeValue::ObjectIsInteger => Self::type_object_is_integer(this, node),
-            IrOpcodeValue::ObjectIsMinusZero => Self::type_object_is_minus_zero(this, node),
-            IrOpcodeValue::ObjectIsNaN => Self::type_object_is_nan(this, node),
-            IrOpcodeValue::ObjectIsNonCallable => Self::type_object_is_non_callable(this, node),
-            IrOpcodeValue::ObjectIsNumber => Self::type_object_is_number(this, node),
-            IrOpcodeValue::ObjectIsReceiver => Self::type_object_is_receiver(this, node),
-            IrOpcodeValue::ObjectIsSafeInteger => Self::type_object_is_safe_integer(this, node),
-            IrOpcodeValue::ObjectIsSmi => Self::type_object_is_smi(this, node),
-            IrOpcodeValue::ObjectIsString => Self::type_object_is_string(this, node),
-            IrOpcodeValue::ObjectIsSymbol => Self::type_object_is_symbol(this, node),
-            IrOpcodeValue::ObjectIsUndetectable => Self::type_object_is_undetectable(this, node),
-            IrOpcodeValue::PlainPrimitiveToFloat64 => Self::type_plain_primitive_to_float64(this, node),
-            IrOpcodeValue::PlainPrimitiveToNumber => Self::type_plain_primitive_to_number(this, node),
-            IrOpcodeValue::PlainPrimitiveToWord32 => Self::type_plain_primitive_to_word32(this, node),
-            IrOpcodeValue::RestLength => Self::type_rest_length(this, node),
-            IrOpcodeValue::RuntimeAbort => Self::type_runtime_abort(this, node),
-            IrOpcodeValue::StoreDataViewElement => Self::type_store_data_view_element(this, node),
-            IrOpcodeValue::StoreElement => Self::type_store_element(this, node),
-            IrOpcodeValue::StoreField => Self::type_store_field(this, node),
-            IrOpcodeValue::StoreMessage => Self::type_store_message(this, node),
-            IrOpcodeValue::StoreSignedSmallElement => Self::type_store_signed_small_element(this, node),
-            IrOpcodeValue::StoreToObject => Self::type_store_to_object(this, node),
-            IrOpcodeValue::StoreTypedElement => Self::type_store_typed_element(this, node),
-            IrOpcodeValue::StringCharCodeAt => Self::type_string_char_code_at(this, node),
-            IrOpcodeValue::StringCodePointAt => Self::type_string_code_point_at(this, node),
-            IrOpcodeValue::StringConcat => Self::type_string_concat(this, node),
-            IrOpcodeValue::StringFromCodePointAt => Self::type_string_from_code_point_at(this, node),
-            IrOpcodeValue::StringFromSingleCharCode => Self::type_string_from_single_char_code(this, node),
-            IrOpcodeValue::StringFromSingleCodePoint => Self::type_string_from_single_code_point(this, node),
-            IrOpcodeValue::StringIndexOf => Self::type_string_index_of(this, node),
-            IrOpcodeValue::StringLength => Self::type_string_length(this, node),
-            IrOpcodeValue::StringWrapperLength => Self::type_string_wrapper_length(this, node),
-            IrOpcodeValue::StringSubstring => Self::type_string_substring(this, node),
-            IrOpcodeValue::StringLocaleCompareIntl => Self::type_string_locale_compare_intl(this, node),
-            IrOpcodeValue::StringToLowerCaseIntl => Self::type_string_to_lower_case_intl(this, node),
-            IrOpcodeValue::StringToNumber => Self::type_string_to_number(this, node),
-            IrOpcodeValue::StringToUpperCaseIntl => Self::type_string_to_upper_case_intl(this, node),
-            IrOpcodeValue::ToBoolean => Self::type_to_boolean(this, node),
-            IrOpcodeValue::TransitionAndStoreElement => Self::type_transition_and_store_element(this, node),
+            IrOpcodeValue::FindOrderedHashSetEntry => self.type_find_ordered_hash_set_entry(node),
+            IrOpcodeValue::WeakCollectionGet => self.type_weak_collection_get(node),
+            IrOpcodeValue::InitializeImmutableInObject => self.type_initialize_immutable_in_object(node),
+            IrOpcodeValue::LoadDataViewElement => self.type_load_data_view_element(node),
+            IrOpcodeValue::LoadDictionaryField => self.type_load_dictionary_field(node),
+            IrOpcodeValue::LoadElement => self.type_load_element(node),
+            IrOpcodeValue::LoadField => self.type_load_field(node),
+            IrOpcodeValue::LoadFieldByIndex => self.type_load_field_by_index(node),
+            IrOpcodeValue::LoadFromObject => self.type_load_from_object(node),
+            IrOpcodeValue::LoadImmutableFromObject => self.type_load_immutable_from_object(node),
+            IrOpcodeValue::LoadMessage => self.type_load_message(node),
+            IrOpcodeValue::LoadStackArgument => self.type_load_stack_argument(node),
+            IrOpcodeValue::LoadTypedElement => self.type_load_typed_element(node),
+            IrOpcodeValue::MaybeGrowFastElements => self.type_maybe_grow_fast_elements(node),
+            IrOpcodeValue::NewArgumentsElements => self.type_new_arguments_elements(node),
+            IrOpcodeValue::NewConsString => self.type_new_cons_string(node),
+            IrOpcodeValue::NewDoubleElements => self.type_new_double_elements(node),
+            IrOpcodeValue::NewSmiOrObjectElements => self.type_new_smi_or_object_elements(node),
+            IrOpcodeValue::NumberIsFinite => self.type_number_is_finite(node),
+            IrOpcodeValue::NumberIsFloat64Hole => self.type_number_is_float64_hole(node),
+            IrOpcodeValue::NumberIsInteger => self.type_number_is_integer(node),
+            IrOpcodeValue::NumberIsMinusZero => self.type_number_is_minus_zero(node),
+            IrOpcodeValue::NumberIsNaN => self.type_number_is_nan(node),
+            IrOpcodeValue::NumberIsSafeInteger => self.type_number_is_safe_integer(node),
+            IrOpcodeValue::ObjectIsArrayBufferView => self.type_object_is_array_buffer_view(node),
+            IrOpcodeValue::ObjectIsBigInt => self.type_object_is_bigint(node),
+            IrOpcodeValue::ObjectIsCallable => self.type_object_is_callable(node),
+            IrOpcodeValue::ObjectIsConstructor => self.type_object_is_constructor(node),
+            IrOpcodeValue::ObjectIsDetectableCallable => self.type_object_is_detectable_callable(node),
+            IrOpcodeValue::ObjectIsFiniteNumber => self.type_object_is_finite_number(node),
+            IrOpcodeValue::ObjectIsInteger => self.type_object_is_integer(node),
+            IrOpcodeValue::ObjectIsMinusZero => self.type_object_is_minus_zero(node),
+            IrOpcodeValue::ObjectIsNaN => self.type_object_is_nan(node),
+            IrOpcodeValue::ObjectIsNonCallable => self.type_object_is_non_callable(node),
+            IrOpcodeValue::ObjectIsNumber => self.type_object_is_number(node),
+            IrOpcodeValue::ObjectIsReceiver => self.type_object_is_receiver(node),
+            IrOpcodeValue::ObjectIsSafeInteger => self.type_object_is_safe_integer(node),
+            IrOpcodeValue::ObjectIsSmi => self.type_object_is_smi(node),
+            IrOpcodeValue::ObjectIsString => self.type_object_is_string(node),
+            IrOpcodeValue::ObjectIsSymbol => self.type_object_is_symbol(node),
+            IrOpcodeValue::ObjectIsUndetectable => self.type_object_is_undetectable(node),
+            IrOpcodeValue::PlainPrimitiveToFloat64 => self.type_plain_primitive_to_float64(node),
+            IrOpcodeValue::PlainPrimitiveToNumber => self.type_plain_primitive_to_number(node),
+            IrOpcodeValue::PlainPrimitiveToWord32 => self.type_plain_primitive_to_word32(node),
+            IrOpcodeValue::RestLength => self.type_rest_length(node),
+            IrOpcodeValue::RuntimeAbort => self.type_runtime_abort(node),
+            IrOpcodeValue::StoreDataViewElement => self.type_store_data_view_element(node),
+            IrOpcodeValue::StoreElement => self.type_store_element(node),
+            IrOpcodeValue::StoreField => self.type_store_field(node),
+            IrOpcodeValue::StoreMessage => self.type_store_message(node),
+            IrOpcodeValue::StoreSignedSmallElement => self.type_store_signed_small_element(node),
+            IrOpcodeValue::StoreToObject => self.type_store_to_object(node),
+            IrOpcodeValue::StoreTypedElement => self.type_store_typed_element(node),
+            IrOpcodeValue::StringCharCodeAt => self.type_string_char_code_at(node),
+            IrOpcodeValue::StringCodePointAt => self.type_string_code_point_at(node),
+            IrOpcodeValue::StringConcat => self.type_string_concat(node),
+            IrOpcodeValue::StringFromCodePointAt => self.type_string_from_code_point_at(node),
+            IrOpcodeValue::StringFromSingleCharCode => self.type_string_from_single_char_code(node),
+            IrOpcodeValue::StringFromSingleCodePoint => self.type_string_from_single_code_point(node),
+            IrOpcodeValue::StringIndexOf => self.type_string_index_of(node),
+            IrOpcodeValue::StringLength => self.type_string_length(node),
+            IrOpcodeValue::StringWrapperLength => self.type_string_wrapper_length(node),
+            IrOpcodeValue::StringSubstring => self.type_string_substring(node),
+            IrOpcodeValue::StringLocaleCompareIntl => self.type_string_locale_compare_intl(node),
+            IrOpcodeValue::StringToLowerCaseIntl => self.type_string_to_lower_case_intl(node),
+            IrOpcodeValue::StringToNumber => self.type_string_to_number(node),
+            IrOpcodeValue::StringToUpperCaseIntl => self.type_string_to_upper_case_intl(node),
+            IrOpcodeValue::ToBoolean => self.type_to_boolean(node),
+            IrOpcodeValue::TransitionAndStoreElement => self.type_transition_and_store_element(node),
             IrOpcodeValue::TransitionAndStoreNonNumberElement => {
-                Self::type_transition_and_store_non_number_element(this, node)
+                self.type_transition_and_store_non_number_element(node)
             }
-            IrOpcodeValue::TransitionAndStoreNumberElement => {
-                Self::type_transition_and_store_number_element(this, node)
-            }
-            IrOpcodeValue::TransitionElementsKind => Self::type_transition_elements_kind(this, node),
-            IrOpcodeValue::TransitionElementsKindOrCheckMap => {
-                Self::type_transition_elements_kind_or_check_map(this, node)
-            }
-            IrOpcodeValue::TypedArrayLength => Self::type_typed_array_length(this, node),
-            IrOpcodeValue::TypeOf => Self::type_type_of(this, node),
-            IrOpcodeValue::Unsigned32Divide => Self::type_unsigned32_divide(this, node),
-            IrOpcodeValue::VerifyType => Self::type_verify_type(this, node),
+            IrOpcodeValue::TransitionAndStoreNumberElement => self.type_transition_and_store_number_element(node),
+            IrOpcodeValue::TransitionElementsKind => self.type_transition_elements_kind(node),
+            IrOpcodeValue::TransitionElementsKindOrCheckMap => self.type_transition_elements_kind_or_check_map(node),
+            IrOpcodeValue::TypedArrayLength => self.type_typed_array_length(node),
+            IrOpcodeValue::TypeOf => self.type_type_of(node),
+            IrOpcodeValue::Unsigned32Divide => self.type_unsigned32_divide(node),
+            IrOpcodeValue::VerifyType => self.type_verify_type(node),
             IrOpcodeValue::GetContinuationPreservedEmbedderData => {
-                Self::type_get_continuation_preserved_embedder_data(this, node)
+                self.type_get_continuation_preserved_embedder_data(node)
             }
             IrOpcodeValue::SetContinuationPreservedEmbedderData => {
-                Self::type_set_continuation_preserved_embedder_data(this, node)
+                self.type_set_continuation_preserved_embedder_data(node)
             }
-            IrOpcodeValue::JSCloneObject => Self::type_js_clone_object(this, node),
-            IrOpcodeValue::JSCreate => Self::type_js_create(this, node),
-            IrOpcodeValue::JSCreateArguments => Self::type_js_create_arguments(this, node),
-            IrOpcodeValue::JSCreateArray => Self::type_js_create_array(this, node),
-            IrOpcodeValue::JSCreateArrayFromIterable => Self::type_js_create_array_from_iterable(this, node),
-            IrOpcodeValue::JSCreateArrayIterator => Self::type_js_create_array_iterator(this, node),
-            IrOpcodeValue::JSCreateAsyncFunctionObject => Self::type_js_create_async_function_object(this, node),
-            IrOpcodeValue::JSCreateBoundFunction => Self::type_js_create_bound_function(this, node),
-            IrOpcodeValue::JSCreateClosure => Self::type_js_create_closure(this, node),
-            IrOpcodeValue::JSCreateCollectionIterator => Self::type_js_create_collection_iterator(this, node),
-            IrOpcodeValue::JSCreateEmptyLiteralArray => Self::type_js_create_empty_literal_array(this, node),
-            IrOpcodeValue::JSCreateEmptyLiteralObject => Self::type_js_create_empty_literal_object(this, node),
-            IrOpcodeValue::JSCreateGeneratorObject => Self::type_js_create_generator_object(this, node),
-            IrOpcodeValue::JSCreateIterResultObject => Self::type_js_create_iter_result_object(this, node),
-            IrOpcodeValue::JSCreateKeyValueArray => Self::type_js_create_key_value_array(this, node),
-            IrOpcodeValue::JSCreateLiteralArray => Self::type_js_create_literal_array(this, node),
-            IrOpcodeValue::JSCreateLiteralObject => Self::type_js_create_literal_object(this, node),
-            IrOpcodeValue::JSCreateLiteralRegExp => Self::type_js_create_literal_regexp(this, node),
-            IrOpcodeValue::JSCreateObject => Self::type_js_create_object(this, node),
-            IrOpcodeValue::JSCreateStringWrapper => Self::type_js_create_string_wrapper(this, node),
-            IrOpcodeValue::JSCreatePromise => Self::type_js_create_promise(this, node),
-            IrOpcodeValue::JSCreateStringIterator => Self::type_js_create_string_iterator(this, node),
-            IrOpcodeValue::JSCreateTypedArray => Self::type_js_create_typed_array(this, node),
-            IrOpcodeValue::JSGetTemplateObject => Self::type_js_get_template_object(this, node),
-            IrOpcodeValue::JSLoadProperty => Self::type_js_load_property(this, node),
-            IrOpcodeValue::JSLoadNamed => Self::type_js_load_named(this, node),
-            IrOpcodeValue::JSLoadNamedFromSuper => Self::type_js_load_named_from_super(this, node),
-            IrOpcodeValue::JSLoadGlobal => Self::type_js_load_global(this, node),
-            IrOpcodeValue::JSSetKeyedProperty => Self::type_js_set_keyed_property(this, node),
-            IrOpcodeValue::JSDefineKeyedOwnProperty => Self::type_js_define_keyed_own_property(this, node),
-            IrOpcodeValue::JSSetNamedProperty => Self::type_js_set_named_property(this, node),
-            IrOpcodeValue::JSSetPrototypeProperties => Self::type_js_set_prototype_properties(this, node),
-            IrOpcodeValue::JSDefineNamedOwnProperty => Self::type_js_define_named_own_property(this, node),
-            IrOpcodeValue::JSStoreGlobal => Self::type_js_store_global(this, node),
-            IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral => {
-                Self::type_js_define_keyed_own_property_in_literal(this, node)
-            }
-            IrOpcodeValue::JSStoreInArrayLiteral => Self::type_js_store_in_array_literal(this, node),
-            IrOpcodeValue::JSDeleteProperty => Self::type_js_delete_property(this, node),
-            IrOpcodeValue::JSHasProperty => Self::type_js_has_property(this, node),
-            IrOpcodeValue::JSGetSuperConstructor => Self::type_js_get_super_constructor(this, node),
+            IrOpcodeValue::JSCloneObject => self.type_js_clone_object(node),
+            IrOpcodeValue::JSCreate => self.type_js_create(node),
+            IrOpcodeValue::JSCreateArguments => self.type_js_create_arguments(node),
+            IrOpcodeValue::JSCreateArray => self.type_js_create_array(node),
+            IrOpcodeValue::JSCreateArrayFromIterable => self.type_js_create_array_from_iterable(node),
+            IrOpcodeValue::JSCreateArrayIterator => self.type_js_create_array_iterator(node),
+            IrOpcodeValue::JSCreateAsyncFunctionObject => self.type_js_create_async_function_object(node),
+            IrOpcodeValue::JSCreateBoundFunction => self.type_js_create_bound_function(node),
+            IrOpcodeValue::JSCreateClosure => self.type_js_create_closure(node),
+            IrOpcodeValue::JSCreateCollectionIterator => self.type_js_create_collection_iterator(node),
+            IrOpcodeValue::JSCreateEmptyLiteralArray => self.type_js_create_empty_literal_array(node),
+            IrOpcodeValue::JSCreateEmptyLiteralObject => self.type_js_create_empty_literal_object(node),
+            IrOpcodeValue::JSCreateGeneratorObject => self.type_js_create_generator_object(node),
+            IrOpcodeValue::JSCreateIterResultObject => self.type_js_create_iter_result_object(node),
+            IrOpcodeValue::JSCreateKeyValueArray => self.type_js_create_key_value_array(node),
+            IrOpcodeValue::JSCreateLiteralArray => self.type_js_create_literal_array(node),
+            IrOpcodeValue::JSCreateLiteralObject => self.type_js_create_literal_object(node),
+            IrOpcodeValue::JSCreateLiteralRegExp => self.type_js_create_literal_regexp(node),
+            IrOpcodeValue::JSCreateObject => self.type_js_create_object(node),
+            IrOpcodeValue::JSCreateStringWrapper => self.type_js_create_string_wrapper(node),
+            IrOpcodeValue::JSCreatePromise => self.type_js_create_promise(node),
+            IrOpcodeValue::JSCreateStringIterator => self.type_js_create_string_iterator(node),
+            IrOpcodeValue::JSCreateTypedArray => self.type_js_create_typed_array(node),
+            IrOpcodeValue::JSGetTemplateObject => self.type_js_get_template_object(node),
+            IrOpcodeValue::JSLoadProperty => self.type_js_load_property(node),
+            IrOpcodeValue::JSLoadNamed => self.type_js_load_named(node),
+            IrOpcodeValue::JSLoadNamedFromSuper => self.type_js_load_named_from_super(node),
+            IrOpcodeValue::JSLoadGlobal => self.type_js_load_global(node),
+            IrOpcodeValue::JSSetKeyedProperty => self.type_js_set_keyed_property(node),
+            IrOpcodeValue::JSDefineKeyedOwnProperty => self.type_js_define_keyed_own_property(node),
+            IrOpcodeValue::JSSetNamedProperty => self.type_js_set_named_property(node),
+            IrOpcodeValue::JSSetPrototypeProperties => self.type_js_set_prototype_properties(node),
+            IrOpcodeValue::JSDefineNamedOwnProperty => self.type_js_define_named_own_property(node),
+            IrOpcodeValue::JSStoreGlobal => self.type_js_store_global(node),
+            IrOpcodeValue::JSDefineKeyedOwnPropertyInLiteral => self.type_js_define_keyed_own_property_in_literal(node),
+            IrOpcodeValue::JSStoreInArrayLiteral => self.type_js_store_in_array_literal(node),
+            IrOpcodeValue::JSDeleteProperty => self.type_js_delete_property(node),
+            IrOpcodeValue::JSHasProperty => self.type_js_has_property(node),
+            IrOpcodeValue::JSGetSuperConstructor => self.type_js_get_super_constructor(node),
             IrOpcodeValue::JSFindNonDefaultConstructorOrConstruct => {
-                Self::type_js_find_non_default_constructor_or_construct(this, node)
+                self.type_js_find_non_default_constructor_or_construct(node)
             }
-            IrOpcodeValue::JSHasContextExtension => Self::type_js_has_context_extension(this, node),
-            IrOpcodeValue::JSLoadContextNoCell => Self::type_js_load_context_no_cell(this, node),
-            IrOpcodeValue::JSLoadContext => Self::type_js_load_context(this, node),
-            IrOpcodeValue::JSStoreContextNoCell => Self::type_js_store_context_no_cell(this, node),
-            IrOpcodeValue::JSStoreContext => Self::type_js_store_context(this, node),
-            IrOpcodeValue::JSCreateFunctionContext => Self::type_js_create_function_context(this, node),
-            IrOpcodeValue::JSCreateCatchContext => Self::type_js_create_catch_context(this, node),
-            IrOpcodeValue::JSCreateWithContext => Self::type_js_create_with_context(this, node),
-            IrOpcodeValue::JSCreateBlockContext => Self::type_js_create_block_context(this, node),
-            IrOpcodeValue::JSCall => Self::type_js_call(this, node),
-            IrOpcodeValue::JSCallForwardVarargs => Self::type_js_call_forward_varargs(this, node),
-            IrOpcodeValue::JSCallWithArrayLike => Self::type_js_call_with_array_like(this, node),
-            IrOpcodeValue::JSCallWithSpread => Self::type_js_call_with_spread(this, node),
-            IrOpcodeValue::JSWasmCall => Self::type_js_wasm_call(this, node),
-            IrOpcodeValue::JSConstructForwardVarargs => Self::type_js_construct_forward_varargs(this, node),
-            IrOpcodeValue::JSConstructForwardAllArgs => Self::type_js_construct_forward_all_args(this, node),
-            IrOpcodeValue::JSConstruct => Self::type_js_construct(this, node),
-            IrOpcodeValue::JSConstructWithArrayLike => Self::type_js_construct_with_array_like(this, node),
-            IrOpcodeValue::JSConstructWithSpread => Self::type_js_construct_with_spread(this, node),
-            IrOpcodeValue::JSAsyncFunctionAwait => Self::type_js_async_function_await(this, node),
-            IrOpcodeValue::JSAsyncFunctionEnter => Self::type_js_async_function_enter(this, node),
-            IrOpcodeValue::JSAsyncFunctionReject => Self::type_js_async_function_reject(this, node),
-            IrOpcodeValue::JSAsyncFunctionResolve => Self::type_js_async_function_resolve(this, node),
-            IrOpcodeValue::JSCallRuntime => Self::type_js_call_runtime(this, node),
-            IrOpcodeValue::JSDetachContextCell => Self::type_js_detach_context_cell(this, node),
-            IrOpcodeValue::JSForInEnumerate => Self::type_js_for_in_enumerate(this, node),
-            IrOpcodeValue::JSForInNext => Self::type_js_for_in_next(this, node),
-            IrOpcodeValue::JSForInPrepare => Self::type_js_for_in_prepare(this, node),
-            IrOpcodeValue::JSGetIterator => Self::type_js_get_iterator(this, node),
-            IrOpcodeValue::JSForOfNext => Self::type_js_for_of_next(this, node),
-            IrOpcodeValue::JSLoadMessage => Self::type_js_load_message(this, node),
-            IrOpcodeValue::JSStoreMessage => Self::type_js_store_message(this, node),
-            IrOpcodeValue::JSLoadModule => Self::type_js_load_module(this, node),
-            IrOpcodeValue::JSStoreModule => Self::type_js_store_module(this, node),
-            IrOpcodeValue::JSGetImportMeta => Self::type_js_get_import_meta(this, node),
-            IrOpcodeValue::JSGeneratorStore => Self::type_js_generator_store(this, node),
-            IrOpcodeValue::JSGeneratorRestoreContinuation => Self::type_js_generator_restore_continuation(this, node),
-            IrOpcodeValue::JSGeneratorRestoreContextNoCell => {
-                Self::type_js_generator_restore_context_no_cell(this, node)
-            }
-            IrOpcodeValue::JSGeneratorRestoreRegister => Self::type_js_generator_restore_register(this, node),
-            IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos => {
-                Self::type_js_generator_restore_input_or_debug_pos(this, node)
-            }
-            IrOpcodeValue::JSFulfillPromise => Self::type_js_fulfill_promise(this, node),
-            IrOpcodeValue::JSPerformPromiseThen => Self::type_js_perform_promise_then(this, node),
-            IrOpcodeValue::JSPromiseResolve => Self::type_js_promise_resolve(this, node),
-            IrOpcodeValue::JSRejectPromise => Self::type_js_reject_promise(this, node),
-            IrOpcodeValue::JSResolvePromise => Self::type_js_resolve_promise(this, node),
-            IrOpcodeValue::JSStackCheck => Self::type_js_stack_check(this, node),
-            IrOpcodeValue::JSObjectIsArray => Self::type_js_object_is_array(this, node),
-            IrOpcodeValue::JSRegExpTest => Self::type_js_regexp_test(this, node),
-            IrOpcodeValue::JSDebugger => Self::type_js_debugger(this, node),
+            IrOpcodeValue::JSHasContextExtension => self.type_js_has_context_extension(node),
+            IrOpcodeValue::JSLoadContextNoCell => self.type_js_load_context_no_cell(node),
+            IrOpcodeValue::JSLoadContext => self.type_js_load_context(node),
+            IrOpcodeValue::JSStoreContextNoCell => self.type_js_store_context_no_cell(node),
+            IrOpcodeValue::JSStoreContext => self.type_js_store_context(node),
+            IrOpcodeValue::JSCreateFunctionContext => self.type_js_create_function_context(node),
+            IrOpcodeValue::JSCreateCatchContext => self.type_js_create_catch_context(node),
+            IrOpcodeValue::JSCreateWithContext => self.type_js_create_with_context(node),
+            IrOpcodeValue::JSCreateBlockContext => self.type_js_create_block_context(node),
+            IrOpcodeValue::JSCall => self.type_js_call(node),
+            IrOpcodeValue::JSCallForwardVarargs => self.type_js_call_forward_varargs(node),
+            IrOpcodeValue::JSCallWithArrayLike => self.type_js_call_with_array_like(node),
+            IrOpcodeValue::JSCallWithSpread => self.type_js_call_with_spread(node),
+            IrOpcodeValue::JSWasmCall => self.type_js_wasm_call(node),
+            IrOpcodeValue::JSConstructForwardVarargs => self.type_js_construct_forward_varargs(node),
+            IrOpcodeValue::JSConstructForwardAllArgs => self.type_js_construct_forward_all_args(node),
+            IrOpcodeValue::JSConstruct => self.type_js_construct(node),
+            IrOpcodeValue::JSConstructWithArrayLike => self.type_js_construct_with_array_like(node),
+            IrOpcodeValue::JSConstructWithSpread => self.type_js_construct_with_spread(node),
+            IrOpcodeValue::JSAsyncFunctionAwait => self.type_js_async_function_await(node),
+            IrOpcodeValue::JSAsyncFunctionEnter => self.type_js_async_function_enter(node),
+            IrOpcodeValue::JSAsyncFunctionReject => self.type_js_async_function_reject(node),
+            IrOpcodeValue::JSAsyncFunctionResolve => self.type_js_async_function_resolve(node),
+            IrOpcodeValue::JSCallRuntime => self.type_js_call_runtime(node),
+            IrOpcodeValue::JSDetachContextCell => self.type_js_detach_context_cell(node),
+            IrOpcodeValue::JSForInEnumerate => self.type_js_for_in_enumerate(node),
+            IrOpcodeValue::JSForInNext => self.type_js_for_in_next(node),
+            IrOpcodeValue::JSForInPrepare => self.type_js_for_in_prepare(node),
+            IrOpcodeValue::JSGetIterator => self.type_js_get_iterator(node),
+            IrOpcodeValue::JSForOfNext => self.type_js_for_of_next(node),
+            IrOpcodeValue::JSLoadMessage => self.type_js_load_message(node),
+            IrOpcodeValue::JSStoreMessage => self.type_js_store_message(node),
+            IrOpcodeValue::JSLoadModule => self.type_js_load_module(node),
+            IrOpcodeValue::JSStoreModule => self.type_js_store_module(node),
+            IrOpcodeValue::JSGetImportMeta => self.type_js_get_import_meta(node),
+            IrOpcodeValue::JSGeneratorStore => self.type_js_generator_store(node),
+            IrOpcodeValue::JSGeneratorRestoreContinuation => self.type_js_generator_restore_continuation(node),
+            IrOpcodeValue::JSGeneratorRestoreContextNoCell => self.type_js_generator_restore_context_no_cell(node),
+            IrOpcodeValue::JSGeneratorRestoreRegister => self.type_js_generator_restore_register(node),
+            IrOpcodeValue::JSGeneratorRestoreInputOrDebugPos => self.type_js_generator_restore_input_or_debug_pos(node),
+            IrOpcodeValue::JSFulfillPromise => self.type_js_fulfill_promise(node),
+            IrOpcodeValue::JSPerformPromiseThen => self.type_js_perform_promise_then(node),
+            IrOpcodeValue::JSPromiseResolve => self.type_js_promise_resolve(node),
+            IrOpcodeValue::JSRejectPromise => self.type_js_reject_promise(node),
+            IrOpcodeValue::JSResolvePromise => self.type_js_resolve_promise(node),
+            IrOpcodeValue::JSStackCheck => self.type_js_stack_check(node),
+            IrOpcodeValue::JSObjectIsArray => self.type_js_object_is_array(node),
+            IrOpcodeValue::JSRegExpTest => self.type_js_regexp_test(node),
+            IrOpcodeValue::JSDebugger => self.type_js_debugger(node),
             IrOpcodeValue::Loop
             | IrOpcodeValue::Branch
             | IrOpcodeValue::IfTrue
@@ -1530,1819 +1365,1756 @@ impl TyperVisitor {
     }
 
     #[inline]
-    pub unsafe fn type_or_none(this: *mut Self, node: *mut Node) -> Type {
+    pub unsafe fn type_or_none(&self, node: Ptr<Node>) -> Type {
         if NodeProperties::is_typed(node) { NodeProperties::get_type(node) } else { Type::none() }
     }
 
     #[inline]
-    pub unsafe fn operand(this: *mut Self, node: *mut Node, i: i32) -> Type {
+    pub unsafe fn operand(&self, node: Ptr<Node>, i: i32) -> Type {
         let operand_node = NodeProperties::get_value_input(node, i);
-        Self::type_or_none(this, operand_node)
+        self.type_or_none(operand_node)
     }
 
     #[inline]
-    pub unsafe fn zone(this: *mut Self) -> *mut Zone { Typer::zone((*this).typer) }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.typer.zone() }
 
     #[inline]
-    pub unsafe fn broker(this: *mut Self) -> *mut JSHeapBroker { Typer::broker((*this).typer) }
+    pub unsafe fn broker(&self) -> Ptr<JSHeapBroker> { self.typer.broker() }
 
     #[inline]
-    pub unsafe fn set_weakened(this: *mut Self, node_id: u32) {
-        SetU32ZoneAllocator::insert_copy::<__tree_node_2<u32>, (), (), ()>(
-            &raw mut (*this).weakened_nodes.base,
-            &raw const node_id,
-        );
+    pub unsafe fn set_weakened(&self, node_id: u32) {
+        SetU32ZoneAllocator::insert_copy_2(&self.weakened_nodes, node_id.p());
     }
 
     #[inline]
-    pub unsafe fn is_weakened(this: *mut Self, node_id: u32) -> bool {
+    pub unsafe fn is_weakened(&self, node_id: u32) -> bool {
         ne_tree_const_iterator(
-            SetU32ZoneAllocator::find_mut::<__tree_node_2<u32>, (), ()>(
-                &raw mut (*this).weakened_nodes.base,
-                &raw const node_id,
-            ),
-            SetU32ZoneAllocator::end_mut_2(&raw mut (*this).weakened_nodes.base),
+            SetU32ZoneAllocator::find_mut(&self.weakened_nodes, node_id.p()),
+            SetU32ZoneAllocator::end_mut_2(&self.weakened_nodes),
         )
     }
 
     #[inline]
-    pub unsafe fn integral32_or_minus_zero_to_bigint(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::integral32_or_minus_zero_to_bigint(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn integral32_or_minus_zero_to_bigint(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.integral32_or_minus_zero_to_bigint(type_)
     }
 
     pub unsafe fn integral32_or_minus_zero_to_bigint_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::integral32_or_minus_zero_to_bigint(rt::same_bytes(p0), p1)
+        Self::integral32_or_minus_zero_to_bigint(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_abs(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_abs(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_abs(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_abs(type_) }
 
-    pub unsafe fn number_abs_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_abs(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_abs_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_abs(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_acos(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_acos(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_acos(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_acos(type_) }
 
-    pub unsafe fn number_acos_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_acos(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_acos_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_acos(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_acosh(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_acosh(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_acosh(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_acosh(type_) }
 
-    pub unsafe fn number_acosh_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_acosh(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_acosh_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_acosh(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_asin(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_asin(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_asin(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_asin(type_) }
 
-    pub unsafe fn number_asin_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_asin(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_asin_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_asin(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_asinh(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_asinh(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_asinh(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_asinh(type_) }
 
-    pub unsafe fn number_asinh_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_asinh(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_asinh_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_asinh(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_atan(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_atan(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_atan(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_atan(type_) }
 
-    pub unsafe fn number_atan_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_atan(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_atan_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_atan(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_atanh(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_atanh(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_atanh(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_atanh(type_) }
 
-    pub unsafe fn number_atanh_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_atanh(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_atanh_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_atanh(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_cbrt(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_cbrt(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_cbrt(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_cbrt(type_) }
 
-    pub unsafe fn number_cbrt_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_cbrt(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_cbrt_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_cbrt(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_ceil(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_ceil(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_ceil(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_ceil(type_) }
 
-    pub unsafe fn number_ceil_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_ceil(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_ceil_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_ceil(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_clz32(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_clz32(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_clz32(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_clz32(type_) }
 
-    pub unsafe fn number_clz32_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_clz32(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_clz32_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_clz32(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_cos(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_cos(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_cos(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_cos(type_) }
 
-    pub unsafe fn number_cos_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_cos(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_cos_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_cos(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_cosh(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_cosh(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_cosh(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_cosh(type_) }
 
-    pub unsafe fn number_cosh_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_cosh(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_cosh_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_cosh(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_exp(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_exp(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_exp(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_exp(type_) }
 
-    pub unsafe fn number_exp_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_exp(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_exp_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_exp(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_expm1(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_expm1(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_expm1(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_expm1(type_) }
 
-    pub unsafe fn number_expm1_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_expm1(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_expm1_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_expm1(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_floor(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_floor(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_floor(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_floor(type_) }
 
-    pub unsafe fn number_floor_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_floor(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_floor_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_floor(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_fround(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_fround(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_fround(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_fround(type_) }
 
-    pub unsafe fn number_fround_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_fround(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_fround_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_fround(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_log(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_log(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_log(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_log(type_) }
 
-    pub unsafe fn number_log_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_log(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_log_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_log(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_log10(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_log10(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_log10(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_log10(type_) }
 
-    pub unsafe fn number_log10_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_log10(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_log10_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_log10(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_log1p(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_log1p(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_log1p(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_log1p(type_) }
 
-    pub unsafe fn number_log1p_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_log1p(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_log1p_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_log1p(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_log2(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_log2(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_log2(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_log2(type_) }
 
-    pub unsafe fn number_log2_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_log2(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_log2_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_log2(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_round(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_round(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_round(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_round(type_) }
 
-    pub unsafe fn number_round_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_round(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_round_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_round(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_sign(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_sign(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_sign(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_sign(type_) }
 
-    pub unsafe fn number_sign_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_sign(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_sign_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_sign(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_silence_nan(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_silence_nan(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_silence_nan(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_silence_nan(type_) }
 
     pub unsafe fn number_silence_nan_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_silence_nan(rt::same_bytes(p0), p1)
+        Self::number_silence_nan(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_sin(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_sin(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_sin(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_sin(type_) }
 
-    pub unsafe fn number_sin_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_sin(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_sin_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_sin(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_sinh(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_sinh(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_sinh(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_sinh(type_) }
 
-    pub unsafe fn number_sinh_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_sinh(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_sinh_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_sinh(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_sqrt(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_sqrt(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_sqrt(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_sqrt(type_) }
 
-    pub unsafe fn number_sqrt_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_sqrt(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_sqrt_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_sqrt(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_tan(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_tan(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_tan(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_tan(type_) }
 
-    pub unsafe fn number_tan_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_tan(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_tan_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_tan(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_tanh(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_tanh(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_tanh(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_tanh(type_) }
 
-    pub unsafe fn number_tanh_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_tanh(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_tanh_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_tanh(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     #[inline]
-    pub unsafe fn number_to_boolean(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_to_boolean(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_to_boolean(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_to_boolean(type_) }
 
     pub unsafe fn number_to_boolean_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_to_boolean(rt::same_bytes(p0), p1)
+        Self::number_to_boolean(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_to_int32(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_to_int32(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_to_int32(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_to_int32(type_) }
 
     pub unsafe fn number_to_int32_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_to_int32(rt::same_bytes(p0), p1)
+        Self::number_to_int32(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_to_string(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_to_string(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_to_string(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_to_string(type_) }
 
     pub unsafe fn number_to_string_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_to_string(rt::same_bytes(p0), p1)
+        Self::number_to_string(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_to_uint32(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_to_uint32(&raw mut (*t).operation_typer, type_)
-    }
+    pub unsafe fn number_to_uint32(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_to_uint32(type_) }
 
     pub unsafe fn number_to_uint32_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_to_uint32(rt::same_bytes(p0), p1)
+        Self::number_to_uint32(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_to_uint8_clamped(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_to_uint8_clamped(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn number_to_uint8_clamped(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_to_uint8_clamped(type_)
     }
 
     pub unsafe fn number_to_uint8_clamped_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_to_uint8_clamped(rt::same_bytes(p0), p1)
+        Self::number_to_uint8_clamped(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_trunc(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_trunc(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn number_trunc(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_trunc(type_) }
+
+    pub unsafe fn number_trunc_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_trunc(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn number_trunc_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_trunc(rt::same_bytes(p0), p1) }
-
     #[inline]
-    pub unsafe fn bigint_negate(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_negate(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn bigint_negate(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.bigint_negate(type_) }
+
+    pub unsafe fn bigint_negate_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::bigint_negate(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn bigint_negate_plain(p0: usize, p1: *mut Typer) -> Type { Self::bigint_negate(rt::same_bytes(p0), p1) }
-
     #[inline]
-    pub unsafe fn check_bigint(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::check_bigint(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn check_bigint(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.check_bigint(type_) }
+
+    pub unsafe fn check_bigint_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::check_bigint(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn check_bigint_plain(p0: usize, p1: *mut Typer) -> Type { Self::check_bigint(rt::same_bytes(p0), p1) }
-
     #[inline]
-    pub unsafe fn checked_bigint_to_bigint64(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::checked_bigint_to_bigint64(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn checked_bigint_to_bigint64(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.checked_bigint_to_bigint64(type_)
     }
 
     pub unsafe fn checked_bigint_to_bigint64_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::checked_bigint_to_bigint64(rt::same_bytes(p0), p1)
+        Self::checked_bigint_to_bigint64(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn speculative_to_number(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_to_number(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn speculative_to_number(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_to_number(type_)
     }
 
     pub unsafe fn speculative_to_number_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::speculative_to_number(rt::same_bytes(p0), p1)
+        Self::speculative_to_number(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_as_int_n(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_as_int_n(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn speculative_bigint_as_int_n(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_as_int_n(type_)
     }
 
     pub unsafe fn speculative_bigint_as_int_n_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::speculative_bigint_as_int_n(rt::same_bytes(p0), p1)
+        Self::speculative_bigint_as_int_n(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_as_uint_n(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_as_uint_n(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn speculative_bigint_as_uint_n(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_as_uint_n(type_)
     }
 
     pub unsafe fn speculative_bigint_as_uint_n_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::speculative_bigint_as_uint_n(rt::same_bytes(p0), p1)
+        Self::speculative_bigint_as_uint_n(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_negate(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_negate(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn speculative_bigint_negate(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_negate(type_)
     }
 
     pub unsafe fn speculative_bigint_negate_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::speculative_bigint_negate(rt::same_bytes(p0), p1)
+        Self::speculative_bigint_negate(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn speculative_to_bigint(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_to_bigint(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn speculative_to_bigint(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_to_bigint(type_)
     }
 
     pub unsafe fn speculative_to_bigint_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::speculative_to_bigint(rt::same_bytes(p0), p1)
+        Self::speculative_to_bigint(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn change_uint32_to_uint64(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::change_uint32_to_uint64(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn change_uint32_to_uint64(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.change_uint32_to_uint64(type_)
     }
 
     pub unsafe fn change_uint32_to_uint64_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::change_uint32_to_uint64(rt::same_bytes(p0), p1)
+        Self::change_uint32_to_uint64(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn number_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_add(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn number_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_add(lhs, rhs) }
 
     pub unsafe fn number_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_atan2(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_atan2(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn number_atan2(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_atan2(lhs, rhs) }
 
     pub unsafe fn number_atan2_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_atan2(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_atan2(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_bitwise_and(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_bitwise_and(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_bitwise_and(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_bitwise_and(lhs, rhs)
     }
 
     pub unsafe fn number_bitwise_and_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_bitwise_or(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_bitwise_or(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_bitwise_or(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_bitwise_or(lhs, rhs)
     }
 
     pub unsafe fn number_bitwise_or_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_bitwise_xor(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_bitwise_xor(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_bitwise_xor(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_bitwise_xor(lhs, rhs)
     }
 
     pub unsafe fn number_bitwise_xor_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_divide(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_divide(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_divide(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_divide(lhs, rhs)
     }
 
     pub unsafe fn number_divide_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_divide(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_divide(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_imul(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_imul(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn number_imul(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_imul(lhs, rhs) }
 
     pub unsafe fn number_imul_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_imul(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_imul(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_max(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_max(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn number_max(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_max(lhs, rhs) }
 
     pub unsafe fn number_max_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_max(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_max(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_min(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_min(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn number_min(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_min(lhs, rhs) }
 
     pub unsafe fn number_min_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_min(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_min(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_modulus(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_modulus(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_modulus(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_modulus(lhs, rhs)
     }
 
     pub unsafe fn number_modulus_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_modulus(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_modulus(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_multiply(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_multiply(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_multiply(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_multiply(lhs, rhs)
     }
 
     pub unsafe fn number_multiply_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_multiply(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_multiply(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_pow(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_pow(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn number_pow(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.number_pow(lhs, rhs) }
 
     pub unsafe fn number_pow_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_pow(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_pow(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_shift_left(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_shift_left(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_shift_left(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_shift_left(lhs, rhs)
     }
 
     pub unsafe fn number_shift_left_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_shift_right(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_shift_right(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_shift_right(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_shift_right(lhs, rhs)
     }
 
     pub unsafe fn number_shift_right_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_shift_right_logical(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_shift_right_logical(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_shift_right_logical(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_shift_right_logical(lhs, rhs)
     }
 
     pub unsafe fn number_shift_right_logical_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_shift_right_logical(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_shift_right_logical(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn number_subtract(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::number_subtract(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn number_subtract(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.number_subtract(lhs, rhs)
     }
 
     pub unsafe fn number_subtract_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_subtract(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_subtract(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_add(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn bigint_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.bigint_add(lhs, rhs) }
 
     pub unsafe fn bigint_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_bitwise_and(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_bitwise_and(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_bitwise_and(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_bitwise_and(lhs, rhs)
     }
 
     pub unsafe fn bigint_bitwise_and_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_bitwise_or(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_bitwise_or(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_bitwise_or(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_bitwise_or(lhs, rhs)
     }
 
     pub unsafe fn bigint_bitwise_or_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_bitwise_xor(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_bitwise_xor(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_bitwise_xor(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_bitwise_xor(lhs, rhs)
     }
 
     pub unsafe fn bigint_bitwise_xor_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_divide(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_divide(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_divide(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_divide(lhs, rhs)
     }
 
     pub unsafe fn bigint_divide_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_divide(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_divide(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_modulus(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_modulus(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_modulus(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_modulus(lhs, rhs)
     }
 
     pub unsafe fn bigint_modulus_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_modulus(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_modulus(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_multiply(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_multiply(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_multiply(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_multiply(lhs, rhs)
     }
 
     pub unsafe fn bigint_multiply_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_multiply(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_multiply(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_shift_left(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_shift_left(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_shift_left(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_shift_left(lhs, rhs)
     }
 
     pub unsafe fn bigint_shift_left_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_shift_right(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_shift_right(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_shift_right(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_shift_right(lhs, rhs)
     }
 
     pub unsafe fn bigint_shift_right_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn bigint_subtract(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::bigint_subtract(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn bigint_subtract(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.bigint_subtract(lhs, rhs)
     }
 
     pub unsafe fn bigint_subtract_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_subtract(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_subtract(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_additive_safe_integer_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_additive_safe_integer_add(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_additive_safe_integer_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_additive_safe_integer_add(lhs, rhs)
     }
 
     pub unsafe fn speculative_additive_safe_integer_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_additive_safe_integer_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_additive_safe_integer_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_additive_safe_integer_subtract(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_additive_safe_integer_subtract(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_additive_safe_integer_subtract(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_additive_safe_integer_subtract(lhs, rhs)
     }
 
     pub unsafe fn speculative_additive_safe_integer_subtract_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_additive_safe_integer_subtract(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_additive_safe_integer_subtract(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_add(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_add(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_bitwise_and(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_bitwise_and(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_bitwise_and(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_bitwise_and(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_bitwise_and_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_bitwise_or(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_bitwise_or(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_bitwise_or(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_bitwise_or(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_bitwise_or_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_bitwise_xor(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_bitwise_xor(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_bitwise_xor(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_bitwise_xor(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_bitwise_xor_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_divide(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_divide(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_divide(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_divide(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_divide_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_divide(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_divide(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_modulus(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_modulus(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_modulus(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_modulus(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_modulus_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_modulus(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_modulus(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_multiply(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_multiply(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_multiply(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_multiply(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_multiply_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_multiply(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_multiply(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_pow(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_pow(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_pow(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_pow(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_pow_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_pow(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_pow(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_shift_left(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_shift_left(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_shift_left(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_shift_left(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_shift_left_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_shift_right(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_shift_right(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_shift_right(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_shift_right(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_shift_right_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_shift_right_logical(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_shift_right_logical(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_shift_right_logical(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_shift_right_logical(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_shift_right_logical_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_shift_right_logical(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_shift_right_logical(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_number_subtract(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_number_subtract(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_number_subtract(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_number_subtract(lhs, rhs)
     }
 
     pub unsafe fn speculative_number_subtract_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_number_subtract(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_number_subtract(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_small_integer_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_small_integer_add(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_small_integer_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_small_integer_add(lhs, rhs)
     }
 
     pub unsafe fn speculative_small_integer_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_small_integer_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_small_integer_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_small_integer_subtract(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_small_integer_subtract(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_small_integer_subtract(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_small_integer_subtract(lhs, rhs)
     }
 
     pub unsafe fn speculative_small_integer_subtract_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_small_integer_subtract(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_small_integer_subtract(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_add(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_add(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_bitwise_and(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_bitwise_and(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_bitwise_and(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_bitwise_and(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_bitwise_and_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_bitwise_and(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_bitwise_or(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_bitwise_or(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_bitwise_or(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_bitwise_or(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_bitwise_or_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_bitwise_or(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_bitwise_xor(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_bitwise_xor(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_bitwise_xor(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_bitwise_xor(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_bitwise_xor_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_bitwise_xor(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_divide(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_divide(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_divide(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_divide(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_divide_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_divide(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_divide(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_modulus(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_modulus(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_modulus(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_modulus(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_modulus_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_modulus(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_modulus(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_multiply(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_multiply(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_multiply(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_multiply(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_multiply_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_multiply(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_multiply(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_shift_left(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_shift_left(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_shift_left(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_shift_left(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_shift_left_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_shift_left(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_shift_right(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_shift_right(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_shift_right(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_shift_right(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_shift_right_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_shift_right(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn speculative_bigint_subtract(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::speculative_bigint_subtract(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn speculative_bigint_subtract(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.speculative_bigint_subtract(lhs, rhs)
     }
 
     pub unsafe fn speculative_bigint_subtract_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::speculative_bigint_subtract(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::speculative_bigint_subtract(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn int32_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::int32_add(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn int32_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.int32_add(lhs, rhs) }
 
     pub unsafe fn int32_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::int32_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::int32_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn int32_less_than_or_equal(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::int32_less_than_or_equal(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn int32_less_than_or_equal(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.int32_less_than_or_equal(lhs, rhs)
     }
 
     pub unsafe fn int32_less_than_or_equal_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::int32_less_than_or_equal(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::int32_less_than_or_equal(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn int32_sub(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::int32_sub(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn int32_sub(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.int32_sub(lhs, rhs) }
 
     pub unsafe fn int32_sub_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::int32_sub(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::int32_sub(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn int64_add(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::int64_add(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn int64_add(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.int64_add(lhs, rhs) }
 
     pub unsafe fn int64_add_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::int64_add(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::int64_add(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn int64_sub(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::int64_sub(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn int64_sub(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.int64_sub(lhs, rhs) }
 
     pub unsafe fn int64_sub_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::int64_sub(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::int64_sub(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn load(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::load(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn load(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.load(lhs, rhs) }
 
     pub unsafe fn load_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::load(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::load(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn uint32_div(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::uint32_div(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn uint32_div(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.uint32_div(lhs, rhs) }
 
     pub unsafe fn uint32_div_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::uint32_div(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::uint32_div(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn uint32_less_than(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::uint32_less_than(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn uint32_less_than(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.uint32_less_than(lhs, rhs)
     }
 
     pub unsafe fn uint32_less_than_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::uint32_less_than(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::uint32_less_than(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn uint32_less_than_or_equal(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::uint32_less_than_or_equal(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn uint32_less_than_or_equal(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.uint32_less_than_or_equal(lhs, rhs)
     }
 
     pub unsafe fn uint32_less_than_or_equal_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::uint32_less_than_or_equal(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::uint32_less_than_or_equal(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn uint64_div(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::uint64_div(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn uint64_div(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.uint64_div(lhs, rhs) }
 
     pub unsafe fn uint64_div_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::uint64_div(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::uint64_div(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn uint64_less_than(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::uint64_less_than(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn uint64_less_than(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.uint64_less_than(lhs, rhs)
     }
 
     pub unsafe fn uint64_less_than_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::uint64_less_than(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::uint64_less_than(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn uint64_less_than_or_equal(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::uint64_less_than_or_equal(&raw mut (*t).operation_typer, lhs, rhs)
+    pub unsafe fn uint64_less_than_or_equal(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.uint64_less_than_or_equal(lhs, rhs)
     }
 
     pub unsafe fn uint64_less_than_or_equal_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::uint64_less_than_or_equal(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::uint64_less_than_or_equal(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word32_and(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word32_and(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word32_and(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word32_and(lhs, rhs) }
 
     pub unsafe fn word32_and_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word32_and(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word32_and(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word32_equal(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word32_equal(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word32_equal(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word32_equal(lhs, rhs) }
 
     pub unsafe fn word32_equal_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word32_equal(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word32_equal(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word32_or(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word32_or(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word32_or(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word32_or(lhs, rhs) }
 
     pub unsafe fn word32_or_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word32_or(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word32_or(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word32_shl(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word32_shl(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word32_shl(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word32_shl(lhs, rhs) }
 
     pub unsafe fn word32_shl_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word32_shl(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word32_shl(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word32_shr(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word32_shr(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word32_shr(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word32_shr(lhs, rhs) }
 
     pub unsafe fn word32_shr_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word32_shr(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word32_shr(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word64_and(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word64_and(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word64_and(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word64_and(lhs, rhs) }
 
     pub unsafe fn word64_and_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word64_and(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word64_and(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word64_shl(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word64_shl(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word64_shl(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word64_shl(lhs, rhs) }
 
     pub unsafe fn word64_shl_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word64_shl(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word64_shl(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn word64_shr(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::word64_shr(&raw mut (*t).operation_typer, lhs, rhs)
-    }
+    pub unsafe fn word64_shr(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { t.operation_typer.word64_shr(lhs, rhs) }
 
     pub unsafe fn word64_shr_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::word64_shr(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::word64_shr(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn type_js_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_add_typer_plain))
+    pub unsafe fn type_js_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_add_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_bitwise_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_bitwise_and_typer_plain))
+    pub unsafe fn type_js_bitwise_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_bitwise_and_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_bitwise_or(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_bitwise_or_typer_plain))
+    pub unsafe fn type_js_bitwise_or(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_bitwise_or_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_bitwise_xor(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_bitwise_xor_typer_plain))
+    pub unsafe fn type_js_bitwise_xor(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_bitwise_xor_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_divide(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_divide_typer_plain))
+    pub unsafe fn type_js_divide(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_divide_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_equal_typer_plain))
+    pub unsafe fn type_js_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_exponentiate(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_exponentiate_typer_plain))
+    pub unsafe fn type_js_exponentiate(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_exponentiate_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_greater_than(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_greater_than_typer_plain))
+    pub unsafe fn type_js_greater_than(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_greater_than_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_greater_than_or_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_greater_than_or_equal_typer_plain))
+    pub unsafe fn type_js_greater_than_or_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_greater_than_or_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_has_in_prototype_chain(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_has_in_prototype_chain_typer_plain))
+    pub unsafe fn type_js_has_in_prototype_chain(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_has_in_prototype_chain_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_instance_of(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_instance_of_typer_plain))
+    pub unsafe fn type_js_instance_of(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_instance_of_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_less_than(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_less_than_typer_plain))
+    pub unsafe fn type_js_less_than(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_less_than_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_less_than_or_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_less_than_or_equal_typer_plain))
+    pub unsafe fn type_js_less_than_or_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_less_than_or_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_modulus(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_modulus_typer_plain))
+    pub unsafe fn type_js_modulus(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_modulus_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_multiply(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_multiply_typer_plain))
+    pub unsafe fn type_js_multiply(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_multiply_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_ordinary_has_instance(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_ordinary_has_instance_typer_plain))
+    pub unsafe fn type_js_ordinary_has_instance(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_ordinary_has_instance_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_shift_left(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_shift_left_typer_plain))
+    pub unsafe fn type_js_shift_left(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_shift_left_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_shift_right(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_shift_right_typer_plain))
+    pub unsafe fn type_js_shift_right(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_shift_right_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_shift_right_logical(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_shift_right_logical_typer_plain))
+    pub unsafe fn type_js_shift_right_logical(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_shift_right_logical_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_strict_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_strict_equal_typer_plain))
+    pub unsafe fn type_js_strict_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_strict_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::js_subtract_typer_plain))
+    pub unsafe fn type_js_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::js_subtract_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_add_plain))
+    pub unsafe fn type_number_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_atan2(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_atan2_plain))
+    pub unsafe fn type_number_atan2(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_atan2_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_bitwise_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_bitwise_and_plain))
+    pub unsafe fn type_number_bitwise_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_bitwise_and_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_bitwise_or(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_bitwise_or_plain))
+    pub unsafe fn type_number_bitwise_or(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_bitwise_or_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_bitwise_xor(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_bitwise_xor_plain))
+    pub unsafe fn type_number_bitwise_xor(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_bitwise_xor_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_divide(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_divide_plain))
+    pub unsafe fn type_number_divide(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_divide_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_imul(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_imul_plain))
+    pub unsafe fn type_number_imul(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_imul_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_max(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_max_plain))
+    pub unsafe fn type_number_max(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_max_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_min(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_min_plain))
+    pub unsafe fn type_number_min(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_min_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_modulus(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_modulus_plain))
+    pub unsafe fn type_number_modulus(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_modulus_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_multiply(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_multiply_plain))
+    pub unsafe fn type_number_multiply(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_multiply_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_pow(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_pow_plain))
+    pub unsafe fn type_number_pow(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_pow_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_shift_left(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_shift_left_plain))
+    pub unsafe fn type_number_shift_left(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_shift_left_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_shift_right(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_shift_right_plain))
+    pub unsafe fn type_number_shift_right(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_shift_right_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_shift_right_logical(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_shift_right_logical_plain))
+    pub unsafe fn type_number_shift_right_logical(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_shift_right_logical_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::number_subtract_plain))
+    pub unsafe fn type_number_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::number_subtract_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_add_plain))
+    pub unsafe fn type_bigint_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_bitwise_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_bitwise_and_plain))
+    pub unsafe fn type_bigint_bitwise_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_bitwise_and_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_bitwise_or(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_bitwise_or_plain))
+    pub unsafe fn type_bigint_bitwise_or(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_bitwise_or_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_bitwise_xor(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_bitwise_xor_plain))
+    pub unsafe fn type_bigint_bitwise_xor(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_bitwise_xor_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_divide(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_divide_plain))
+    pub unsafe fn type_bigint_divide(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_divide_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_modulus(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_modulus_plain))
+    pub unsafe fn type_bigint_modulus(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_modulus_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_multiply(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_multiply_plain))
+    pub unsafe fn type_bigint_multiply(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_multiply_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_shift_left(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_shift_left_plain))
+    pub unsafe fn type_bigint_shift_left(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_shift_left_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_shift_right(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_shift_right_plain))
+    pub unsafe fn type_bigint_shift_right(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_shift_right_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::bigint_subtract_plain))
+    pub unsafe fn type_bigint_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::bigint_subtract_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_additive_safe_integer_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_additive_safe_integer_add_plain))
+    pub unsafe fn type_speculative_additive_safe_integer_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_additive_safe_integer_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_additive_safe_integer_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_additive_safe_integer_subtract_plain))
+    pub unsafe fn type_speculative_additive_safe_integer_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_additive_safe_integer_subtract_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_add_plain))
+    pub unsafe fn type_speculative_number_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_bitwise_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_bitwise_and_plain))
+    pub unsafe fn type_speculative_number_bitwise_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_bitwise_and_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_bitwise_or(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_bitwise_or_plain))
+    pub unsafe fn type_speculative_number_bitwise_or(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_bitwise_or_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_bitwise_xor(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_bitwise_xor_plain))
+    pub unsafe fn type_speculative_number_bitwise_xor(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_bitwise_xor_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_divide(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_divide_plain))
+    pub unsafe fn type_speculative_number_divide(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_divide_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_modulus(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_modulus_plain))
+    pub unsafe fn type_speculative_number_modulus(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_modulus_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_multiply(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_multiply_plain))
+    pub unsafe fn type_speculative_number_multiply(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_multiply_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_pow(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_pow_plain))
+    pub unsafe fn type_speculative_number_pow(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_pow_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_shift_left(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_shift_left_plain))
+    pub unsafe fn type_speculative_number_shift_left(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_shift_left_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_shift_right(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_shift_right_plain))
+    pub unsafe fn type_speculative_number_shift_right(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_shift_right_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_shift_right_logical(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_shift_right_logical_plain))
+    pub unsafe fn type_speculative_number_shift_right_logical(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_shift_right_logical_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_number_subtract_plain))
+    pub unsafe fn type_speculative_number_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_number_subtract_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_small_integer_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_small_integer_add_plain))
+    pub unsafe fn type_speculative_small_integer_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_small_integer_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_small_integer_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_small_integer_subtract_plain))
+    pub unsafe fn type_speculative_small_integer_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_small_integer_subtract_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_add_plain))
+    pub unsafe fn type_speculative_bigint_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_bitwise_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_bitwise_and_plain))
+    pub unsafe fn type_speculative_bigint_bitwise_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_bitwise_and_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_bitwise_or(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_bitwise_or_plain))
+    pub unsafe fn type_speculative_bigint_bitwise_or(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_bitwise_or_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_bitwise_xor(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_bitwise_xor_plain))
+    pub unsafe fn type_speculative_bigint_bitwise_xor(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_bitwise_xor_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_divide(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_divide_plain))
+    pub unsafe fn type_speculative_bigint_divide(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_divide_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_modulus(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_modulus_plain))
+    pub unsafe fn type_speculative_bigint_modulus(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_modulus_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_multiply(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_multiply_plain))
+    pub unsafe fn type_speculative_bigint_multiply(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_multiply_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_shift_left(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_shift_left_plain))
+    pub unsafe fn type_speculative_bigint_shift_left(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_shift_left_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_shift_right(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_shift_right_plain))
+    pub unsafe fn type_speculative_bigint_shift_right(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_shift_right_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_subtract(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::speculative_bigint_subtract_plain))
+    pub unsafe fn type_speculative_bigint_subtract(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::speculative_bigint_subtract_plain))
     }
 
     #[inline]
-    pub unsafe fn type_int32_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::int32_add_plain))
+    pub unsafe fn type_int32_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::int32_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_int32_less_than_or_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::int32_less_than_or_equal_plain))
+    pub unsafe fn type_int32_less_than_or_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::int32_less_than_or_equal_plain))
     }
 
     #[inline]
-    pub unsafe fn type_int32_sub(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::int32_sub_plain))
+    pub unsafe fn type_int32_sub(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::int32_sub_plain))
     }
 
     #[inline]
-    pub unsafe fn type_int64_add(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::int64_add_plain))
+    pub unsafe fn type_int64_add(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::int64_add_plain))
     }
 
     #[inline]
-    pub unsafe fn type_int64_sub(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::int64_sub_plain))
+    pub unsafe fn type_int64_sub(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::int64_sub_plain))
     }
 
     #[inline]
-    pub unsafe fn type_load(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::load_plain))
+    pub unsafe fn type_load(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::load_plain))
     }
 
     #[inline]
-    pub unsafe fn type_uint32_div(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::uint32_div_plain))
+    pub unsafe fn type_uint32_div(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::uint32_div_plain))
     }
 
     #[inline]
-    pub unsafe fn type_uint32_less_than(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::uint32_less_than_plain))
+    pub unsafe fn type_uint32_less_than(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::uint32_less_than_plain))
     }
 
     #[inline]
-    pub unsafe fn type_uint32_less_than_or_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::uint32_less_than_or_equal_plain))
+    pub unsafe fn type_uint32_less_than_or_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::uint32_less_than_or_equal_plain))
     }
 
     #[inline]
-    pub unsafe fn type_uint64_div(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::uint64_div_plain))
+    pub unsafe fn type_uint64_div(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::uint64_div_plain))
     }
 
     #[inline]
-    pub unsafe fn type_uint64_less_than(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::uint64_less_than_plain))
+    pub unsafe fn type_uint64_less_than(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::uint64_less_than_plain))
     }
 
     #[inline]
-    pub unsafe fn type_uint64_less_than_or_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::uint64_less_than_or_equal_plain))
+    pub unsafe fn type_uint64_less_than_or_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::uint64_less_than_or_equal_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word32_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word32_and_plain))
+    pub unsafe fn type_word32_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word32_and_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word32_equal(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word32_equal_plain))
+    pub unsafe fn type_word32_equal(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word32_equal_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word32_or(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word32_or_plain))
+    pub unsafe fn type_word32_or(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word32_or_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word32_shl(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word32_shl_plain))
+    pub unsafe fn type_word32_shl(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word32_shl_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word32_shr(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word32_shr_plain))
+    pub unsafe fn type_word32_shr(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word32_shr_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word64_and(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word64_and_plain))
+    pub unsafe fn type_word64_and(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word64_and_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word64_shl(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word64_shl_plain))
+    pub unsafe fn type_word64_shl(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word64_shl_plain))
     }
 
     #[inline]
-    pub unsafe fn type_word64_shr(this: *mut Self, left: Type, right: Type) -> Type {
-        Self::type_binary_op_type(this, left, right, Some(Self::word64_shr_plain))
+    pub unsafe fn type_word64_shr(&self, left: Type, right: Type) -> Type {
+        self.type_binary_op_type(left, right, Some(Self::word64_shr_plain))
     }
 
     #[inline]
-    pub unsafe fn type_integral32_or_minus_zero_to_bigint(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::integral32_or_minus_zero_to_bigint_plain))
+    pub unsafe fn type_integral32_or_minus_zero_to_bigint(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::integral32_or_minus_zero_to_bigint_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_abs(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_abs_plain))
+    pub unsafe fn type_number_abs(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_abs_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_acos(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_acos_plain))
+    pub unsafe fn type_number_acos(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_acos_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_acosh(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_acosh_plain))
+    pub unsafe fn type_number_acosh(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_acosh_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_asin(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_asin_plain))
+    pub unsafe fn type_number_asin(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_asin_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_asinh(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_asinh_plain))
+    pub unsafe fn type_number_asinh(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_asinh_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_atan(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_atan_plain))
+    pub unsafe fn type_number_atan(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_atan_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_atanh(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_atanh_plain))
+    pub unsafe fn type_number_atanh(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_atanh_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_cbrt(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_cbrt_plain))
+    pub unsafe fn type_number_cbrt(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_cbrt_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_ceil(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_ceil_plain))
+    pub unsafe fn type_number_ceil(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_ceil_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_clz32(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_clz32_plain))
+    pub unsafe fn type_number_clz32(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_clz32_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_cos(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_cos_plain))
+    pub unsafe fn type_number_cos(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_cos_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_cosh(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_cosh_plain))
+    pub unsafe fn type_number_cosh(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_cosh_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_exp(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_exp_plain))
+    pub unsafe fn type_number_exp(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_exp_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_expm1(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_expm1_plain))
+    pub unsafe fn type_number_expm1(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_expm1_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_floor(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_floor_plain))
+    pub unsafe fn type_number_floor(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_floor_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_fround(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_fround_plain))
+    pub unsafe fn type_number_fround(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_fround_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_log(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_log_plain))
+    pub unsafe fn type_number_log(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_log_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_log10(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_log10_plain))
+    pub unsafe fn type_number_log10(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_log10_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_log1p(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_log1p_plain))
+    pub unsafe fn type_number_log1p(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_log1p_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_log2(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_log2_plain))
+    pub unsafe fn type_number_log2(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_log2_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_round(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_round_plain))
+    pub unsafe fn type_number_round(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_round_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_sign(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_sign_plain))
+    pub unsafe fn type_number_sign(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_sign_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_silence_nan(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_silence_nan_plain))
+    pub unsafe fn type_number_silence_nan(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_silence_nan_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_sin(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_sin_plain))
+    pub unsafe fn type_number_sin(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_sin_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_sinh(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_sinh_plain))
+    pub unsafe fn type_number_sinh(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_sinh_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_sqrt(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_sqrt_plain))
+    pub unsafe fn type_number_sqrt(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_sqrt_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_tan(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_tan_plain))
+    pub unsafe fn type_number_tan(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_tan_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_tanh(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_tanh_plain))
+    pub unsafe fn type_number_tanh(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_tanh_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_to_boolean(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_to_boolean_plain))
+    pub unsafe fn type_number_to_boolean(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_to_boolean_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_to_int32(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_to_int32_plain))
+    pub unsafe fn type_number_to_int32(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_to_int32_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_to_string(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_to_string_plain))
+    pub unsafe fn type_number_to_string(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_to_string_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_to_uint32(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_to_uint32_plain))
+    pub unsafe fn type_number_to_uint32(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_to_uint32_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_to_uint8_clamped(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_to_uint8_clamped_plain))
+    pub unsafe fn type_number_to_uint8_clamped(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_to_uint8_clamped_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_trunc(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::number_trunc_plain))
+    pub unsafe fn type_number_trunc(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::number_trunc_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_negate(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::bigint_negate_plain))
+    pub unsafe fn type_bigint_negate(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::bigint_negate_plain))
     }
 
     #[inline]
-    pub unsafe fn type_check_bigint(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::check_bigint_plain))
+    pub unsafe fn type_check_bigint(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::check_bigint_plain))
     }
 
     #[inline]
-    pub unsafe fn type_checked_bigint_to_bigint64(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::checked_bigint_to_bigint64_plain))
+    pub unsafe fn type_checked_bigint_to_bigint64(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::checked_bigint_to_bigint64_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_to_number(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::speculative_to_number_plain))
+    pub unsafe fn type_speculative_to_number(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::speculative_to_number_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_as_int_n(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::speculative_bigint_as_int_n_plain))
+    pub unsafe fn type_speculative_bigint_as_int_n(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::speculative_bigint_as_int_n_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_as_uint_n(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::speculative_bigint_as_uint_n_plain))
+    pub unsafe fn type_speculative_bigint_as_uint_n(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::speculative_bigint_as_uint_n_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_negate(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::speculative_bigint_negate_plain))
+    pub unsafe fn type_speculative_bigint_negate(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::speculative_bigint_negate_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_to_bigint(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::speculative_to_bigint_plain))
+    pub unsafe fn type_speculative_to_bigint(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::speculative_to_bigint_plain))
     }
 
     #[inline]
-    pub unsafe fn type_change_uint32_to_uint64(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::change_uint32_to_uint64_plain))
+    pub unsafe fn type_change_uint32_to_uint64(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::change_uint32_to_uint64_plain))
     }
 
     pub unsafe fn js_add_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_add_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_add_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_bitwise_and_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_bitwise_and_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_bitwise_and_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_bitwise_or_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_bitwise_or_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_bitwise_or_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_bitwise_xor_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_bitwise_xor_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_bitwise_xor_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_divide_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_divide_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_divide_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_exponentiate_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_exponentiate_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_exponentiate_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_greater_than_or_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_greater_than_or_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_greater_than_or_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_greater_than_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_greater_than_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_greater_than_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_has_in_prototype_chain_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_has_in_prototype_chain_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_has_in_prototype_chain_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_instance_of_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_instance_of_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_instance_of_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_less_than_or_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_less_than_or_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_less_than_or_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_less_than_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_less_than_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_less_than_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_modulus_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_modulus_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_modulus_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_multiply_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_multiply_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_multiply_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_ordinary_has_instance_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_ordinary_has_instance_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_ordinary_has_instance_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_shift_left_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_shift_left_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_shift_left_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_shift_right_logical_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_shift_right_logical_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_shift_right_logical_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_shift_right_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_shift_right_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_shift_right_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_strict_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_strict_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_strict_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     pub unsafe fn js_subtract_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::js_subtract_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::js_subtract_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn update_type(this: *mut Self, node: *mut Node, mut current: Type) -> Reduction {
+    pub unsafe fn update_type(&self, node: Ptr<Node>, mut current: Type) -> Reduction {
         if NodeProperties::is_typed(node) {
             // Widen the type of a previously typed node.
             let previous = NodeProperties::get_type(node);
-            if matches!(Node::opcode(node), IrOpcodeValue::Phi)
-                || matches!(Node::opcode(node), IrOpcodeValue::InductionVariablePhi)
+            if matches!(node.opcode(), IrOpcodeValue::Phi)
+                || matches!(node.opcode(), IrOpcodeValue::InductionVariablePhi)
             {
                 // Speed up termination in the presence of range types:
-                current = Self::weaken(this, node, current, previous);
+                current = self.weaken(node, current, previous);
             }
-            if !Type::is(&raw const previous, current) {
+            if !previous.is(current) {
                 rt::object!(ostream = ostringstream::construct());
-                Node::print_with_os(node, ostream as *mut ostream, 1);
-                fatal!(
-                    t,
-                    c"UpdateType error for node %s".as_ptr(),
-                    string::c_str_i8({
-                        ostringstream::str(t.p(), ostream);
-                        t.live()
-                    })
-                );
+                node.print_with_os(ostream.cast(), 1);
+                {
+                    rt::temp!(t, string);
+                    ostream.str(t.p());
+                    v8_fatal(c"UpdateType error for node %s".p(), rt::va!(t.live().c_str()))
+                }
             }
             NodeProperties::set_type(node, current);
-            if !Type::is(&raw const current, previous) {
+            if !current.is(previous) {
                 // If something changed, revisit all uses.
                 return Reducer::changed(node);
             }
@@ -3367,87 +3139,81 @@ pub struct TyperVisitorVtable {
 
 impl rt::Destroy for TyperVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TyperVisitor) { TyperVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut TyperVisitor) { TyperVisitor::destroy(&*this) }
 }
 
 pub static TYPER_VISITOR_VTABLE: rt::Const<(rt::VTable<TyperVisitorVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TyperVisitorVtable {
-        destroy: TyperVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TyperVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: TyperVisitor::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: TyperVisitor::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
 impl Typer {
-    pub unsafe fn run(this: *mut Self) {
-        Self::run_with_roots(this, &NodeVector::new(Self::zone(this)), ptr::null_mut());
-    }
+    pub unsafe fn run(&self) { self.run_with_roots(Ptr::to(&mut NodeVector::new(self.zone())), Ptr::null()); }
 
     /// TODO(bmeurer,jarin): Remove this once we have a notion of "roots" on
     /// TFGraph.
-    pub unsafe fn run_with_roots(
-        this: *mut Self,
-        roots: *const NodeVector,
-        induction_vars: *mut LoopVariableOptimizer,
-    ) {
+    pub unsafe fn run_with_roots(&self, roots: Ptr<NodeVector>, induction_vars: Ptr<LoopVariableOptimizer>) {
         if !induction_vars.is_null() {
-            LoopVariableOptimizer::change_to_induction_variable_phis(induction_vars);
+            induction_vars.change_to_induction_variable_phis();
         }
-        rt::object!(visitor = TyperVisitor::construct(this, induction_vars));
+        rt::object!(visitor = TyperVisitor::construct(self.p(), induction_vars));
         rt::object!(
             graph_reducer = GraphReducer::construct(
-                Self::zone(this),
-                Self::graph(this),
-                (*this).tick_counter,
-                Self::broker(this),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter,
+                self.broker(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(graph_reducer, visitor as *mut Reducer);
-        for root in rt::values(NodeVector::begin(roots), NodeVector::end(roots)) {
-            GraphReducer::reduce_node(graph_reducer, root);
+        graph_reducer.add_reducer(visitor.cast());
+        for root in rt::values(roots.begin(), roots.end()) {
+            graph_reducer.reduce_node(root);
         }
-        GraphReducer::reduce_graph(graph_reducer);
+        graph_reducer.reduce_graph();
         if !induction_vars.is_null() {
             // Validate the types computed by type_induction_variable_phi.
-            let range = LoopVariableOptimizer::induction_variables(induction_vars);
-            let mut begin = MapInductionVariable::begin(range as *const MapInductionVariable);
-            let end = MapInductionVariable::end(range as *const MapInductionVariable);
+            let range = induction_vars.induction_variables();
+            let begin = range.begin();
+            let end = range.end();
             while map::ne_tree_const_iterator(begin, end) {
-                let entry = *MapConstIteratorInductionVariable::deref(&raw const begin);
+                let entry = *begin.deref();
                 let induction_var = entry.second;
-                if matches!(Node::opcode(InductionVariable::phi(induction_var)), IrOpcodeValue::InductionVariablePhi) {
+                if matches!(induction_var.phi().opcode(), IrOpcodeValue::InductionVariablePhi) {
                     check!(
-                        TyperVisitor::induction_variable_phi_type_is_prefixed_point(visitor, induction_var),
+                        visitor.induction_variable_phi_type_is_prefixed_point(induction_var),
                         c"visitor.InductionVariablePhiTypeIsPrefixedPoint(induction_var)"
                     );
                 }
-                MapConstIteratorInductionVariable::inc(&raw mut begin);
+                begin.inc();
             }
-            LoopVariableOptimizer::change_to_phis_and_insert_guards(induction_vars);
+            induction_vars.change_to_phis_and_insert_guards();
         }
     }
 }
 
 impl TyperDecorator {
-    pub unsafe fn decorate(this: *mut Self, node: *mut Node) {
-        if Operator::value_output_count(Node::op(node)) > 0 {
+    pub unsafe fn decorate(&self, node: Ptr<Node>) {
+        if node.op().value_output_count() > 0 {
             // Only eagerly type-decorate nodes with known input types.
             // Other cases will generally require a proper fixpoint iteration with Run.
             let is_typed = NodeProperties::is_typed(node);
             if is_typed || NodeProperties::all_value_inputs_are_typed(node) {
-                rt::object!(typing = TyperVisitor::construct((*this).typer, ptr::null_mut()));
-                let mut type_ = TyperVisitor::type_node(typing, node);
+                rt::object!(typing = TyperVisitor::construct(self.typer, Ptr::null()));
+                let mut type_ = typing.type_node(node);
                 if is_typed {
-                    type_ = Type::intersect(type_, NodeProperties::get_type(node), Typer::zone((*this).typer));
+                    type_ = Type::intersect(type_, NodeProperties::get_type(node), self.typer.zone());
                 }
                 NodeProperties::set_type(node, type_);
             }
@@ -3463,38 +3229,30 @@ impl TyperVisitor {
     // as an argument.
 
     #[inline]
-    pub unsafe fn type_unary_op(
-        this: *mut Self,
-        node: *mut Node,
-        f: Option<unsafe fn(usize, *mut Typer) -> Type>,
-    ) -> Type {
-        let input = Self::operand(this, node, 0);
-        Self::type_unary_op_type(this, input, f)
+    pub unsafe fn type_unary_op(&self, node: Ptr<Node>, f: Option<unsafe fn(usize, *mut Typer) -> Type>) -> Type {
+        let input = self.operand(node, 0);
+        self.type_unary_op_type(input, f)
     }
 
     #[inline]
-    pub unsafe fn type_unary_op_type(
-        this: *mut Self,
-        input: Type,
-        f: Option<unsafe fn(usize, *mut Typer) -> Type>,
-    ) -> Type {
-        if input.is_none() { Type::none() } else { rt::known(f)(rt::same_bytes(input), (*this).typer) }
+    pub unsafe fn type_unary_op_type(&self, input: Type, f: Option<unsafe fn(usize, *mut Typer) -> Type>) -> Type {
+        if input.is_none() { Type::none() } else { rt::known(f)(rt::same_bytes(input), self.typer.raw()) }
     }
 
     #[inline]
     pub unsafe fn type_binary_op(
-        this: *mut Self,
-        node: *mut Node,
+        &self,
+        node: Ptr<Node>,
         f: Option<unsafe fn(usize, usize, *mut Typer) -> Type>,
     ) -> Type {
-        let left = Self::operand(this, node, 0);
-        let right = Self::operand(this, node, 1);
-        Self::type_binary_op_type(this, left, right, f)
+        let left = self.operand(node, 0);
+        let right = self.operand(node, 1);
+        self.type_binary_op_type(left, right, f)
     }
 
     #[inline]
     pub unsafe fn type_binary_op_type(
-        this: *mut Self,
+        &self,
         left: Type,
         right: Type,
         f: Option<unsafe fn(usize, usize, *mut Typer) -> Type>,
@@ -3502,14 +3260,14 @@ impl TyperVisitor {
         if left.is_none() || right.is_none() {
             Type::none()
         } else {
-            rt::known(f)(rt::same_bytes(left), rt::same_bytes(right), (*this).typer)
+            rt::known(f)(rt::same_bytes(left), rt::same_bytes(right), self.typer.raw())
         }
     }
 
     pub unsafe fn binary_number_op_typer(
         mut lhs: Type,
         mut rhs: Type,
-        t: *mut Typer,
+        t: Ptr<Typer>,
         f: Option<unsafe fn(usize, usize, *mut Typer) -> Type>,
     ) -> Type {
         lhs = Self::to_numeric(lhs, t);
@@ -3517,37 +3275,37 @@ impl TyperVisitor {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        let lhs_is_number = Type::is(&raw const lhs, Type::number());
-        let rhs_is_number = Type::is(&raw const rhs, Type::number());
+        let lhs_is_number = lhs.is(Type::number());
+        let rhs_is_number = rhs.is(Type::number());
         if lhs_is_number && rhs_is_number {
-            return rt::known(f)(rt::same_bytes(lhs), rt::same_bytes(rhs), t);
+            return rt::known(f)(rt::same_bytes(lhs), rt::same_bytes(rhs), t.raw());
         }
         // In order to maintain monotonicity, the following two conditions are
         // intentionally asymmetric.
         if lhs_is_number {
             return Type::number();
         }
-        if Type::is(&raw const lhs, Type::bigint()) {
+        if lhs.is(Type::bigint()) {
             return Type::bigint();
         }
         Type::numeric()
     }
 
-    pub unsafe fn invert(outcome: Flags<u32, u32, u32>, t: *mut Typer) -> Flags<u32, u32, u32> {
-        let mut result = Flags::<u32, u32, u32>::with_mask(0);
+    pub unsafe fn invert(outcome: Flags<u32, u32, u32>, t: Ptr<Typer>) -> Flags<u32, u32, u32> {
+        let result = Flags::<u32, u32, u32>::with_mask(0);
         if bitand_4(outcome, Self::COMPARISON_UNDEFINED).to_mask_type() != 0 {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+            result.bitor_assign(Self::COMPARISON_UNDEFINED);
         }
         if bitand_4(outcome, Self::COMPARISON_TRUE).to_mask_type() != 0 {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_FALSE);
+            result.bitor_assign(Self::COMPARISON_FALSE);
         }
         if bitand_4(outcome, Self::COMPARISON_FALSE).to_mask_type() != 0 {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_TRUE);
+            result.bitor_assign(Self::COMPARISON_TRUE);
         }
         result
     }
 
-    pub unsafe fn falsify_undefined(outcome: Flags<u32, u32, u32>, t: *mut Typer) -> Type {
+    pub unsafe fn falsify_undefined(outcome: Flags<u32, u32, u32>, t: Ptr<Typer>) -> Type {
         if outcome.to_mask_type() == 0 {
             return Type::none();
         }
@@ -3557,109 +3315,111 @@ impl TyperVisitor {
             return if bitand_4(outcome, Self::COMPARISON_TRUE).to_mask_type() != 0 {
                 Type::boolean()
             } else {
-                (*t).singleton_false
+                t.singleton_false
             };
         }
         // DCHECK_NE(0, outcome & COMPARISON_TRUE);
-        (*t).singleton_true
+        t.singleton_true
     }
 
-    pub unsafe fn bitwise_not(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn bitwise_not(mut type_: Type, t: Ptr<Typer>) -> Type {
         type_ = Self::to_numeric(type_, t);
-        if Type::is(&raw const type_, Type::number()) {
-            return Self::number_bitwise_xor(type_, (*(*t).cache).singleton_minus_one, t);
+        if type_.is(Type::number()) {
+            return Self::number_bitwise_xor(type_, t.cache.singleton_minus_one, t);
         }
-        if Type::is(&raw const type_, Type::bigint()) {
+        if type_.is(Type::bigint()) {
             return Type::bigint();
         }
         Type::numeric()
     }
 
-    pub unsafe fn bitwise_not_plain(p0: usize, p1: *mut Typer) -> Type { Self::bitwise_not(rt::same_bytes(p0), p1) }
+    pub unsafe fn bitwise_not_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::bitwise_not(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn decrement(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn decrement(mut type_: Type, t: Ptr<Typer>) -> Type {
         type_ = Self::to_numeric(type_, t);
-        if Type::is(&raw const type_, Type::number()) {
-            return Self::number_subtract(type_, (*(*t).cache).singleton_one, t);
+        if type_.is(Type::number()) {
+            return Self::number_subtract(type_, t.cache.singleton_one, t);
         }
-        if Type::is(&raw const type_, Type::bigint()) {
+        if type_.is(Type::bigint()) {
             return Type::bigint();
         }
         Type::numeric()
     }
 
-    pub unsafe fn decrement_plain(p0: usize, p1: *mut Typer) -> Type { Self::decrement(rt::same_bytes(p0), p1) }
+    pub unsafe fn decrement_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::decrement(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn increment(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn increment(mut type_: Type, t: Ptr<Typer>) -> Type {
         type_ = Self::to_numeric(type_, t);
-        if Type::is(&raw const type_, Type::number()) {
-            return Self::number_add(type_, (*(*t).cache).singleton_one, t);
+        if type_.is(Type::number()) {
+            return Self::number_add(type_, t.cache.singleton_one, t);
         }
-        if Type::is(&raw const type_, Type::bigint()) {
+        if type_.is(Type::bigint()) {
             return Type::bigint();
         }
         Type::numeric()
     }
 
-    pub unsafe fn increment_plain(p0: usize, p1: *mut Typer) -> Type { Self::increment(rt::same_bytes(p0), p1) }
+    pub unsafe fn increment_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::increment(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn negate(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn negate(mut type_: Type, t: Ptr<Typer>) -> Type {
         type_ = Self::to_numeric(type_, t);
-        if Type::is(&raw const type_, Type::number()) {
-            return Self::number_multiply(type_, (*(*t).cache).singleton_minus_one, t);
+        if type_.is(Type::number()) {
+            return Self::number_multiply(type_, t.cache.singleton_minus_one, t);
         }
-        if Type::is(&raw const type_, Type::bigint()) {
+        if type_.is(Type::bigint()) {
             return Type::bigint();
         }
         Type::numeric()
     }
 
-    pub unsafe fn negate_plain(p0: usize, p1: *mut Typer) -> Type { Self::negate(rt::same_bytes(p0), p1) }
+    pub unsafe fn negate_plain(p0: usize, p1: *mut Typer) -> Type { Self::negate(rt::same_bytes(p0), Ptr::new(p1)) }
 
     // Type conversion.
 
-    pub unsafe fn to_primitive(type_: Type, t: *mut Typer) -> Type {
-        if Type::is(&raw const type_, Type::primitive()) && !Type::maybe(&raw const type_, Type::receiver()) {
+    pub unsafe fn to_primitive(type_: Type, t: Ptr<Typer>) -> Type {
+        if type_.is(Type::primitive()) && !type_.maybe(Type::receiver()) {
             return type_;
         }
         Type::primitive()
     }
 
-    pub unsafe fn to_boolean_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_boolean(rt::same_bytes(p0), p1) }
-
-    pub unsafe fn to_boolean(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::to_boolean(Typer::operation_typer(t), type_)
+    pub unsafe fn to_boolean_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_boolean(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn to_integer(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn to_boolean(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer().to_boolean(type_) }
+
+    pub unsafe fn to_integer(mut type_: Type, t: Ptr<Typer>) -> Type {
         // ES6 section 7.1.4 ToInteger ( argument )
         type_ = Self::to_number(type_, t);
-        if Type::is(&raw const type_, (*(*t).cache).integer) {
+        if type_.is(t.cache.integer) {
             return type_;
         }
-        if Type::is(&raw const type_, (*(*t).cache).integer_or_minus_zero_or_nan) {
-            return Type::union_(
-                Type::intersect(type_, (*(*t).cache).integer, Typer::zone(t)),
-                (*(*t).cache).singleton_zero,
-                Typer::zone(t),
-            );
+        if type_.is(t.cache.integer_or_minus_zero_or_nan) {
+            return Type::union_(Type::intersect(type_, t.cache.integer, t.zone()), t.cache.singleton_zero, t.zone());
         }
-        (*(*t).cache).integer
+        t.cache.integer
     }
 
-    pub unsafe fn to_length(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn to_length(mut type_: Type, t: Ptr<Typer>) -> Type {
         // ES6 section 7.1.15 ToLength ( argument )
         type_ = Self::to_integer(type_, t);
         if type_.is_none() {
             return type_;
         }
-        let mut min = Type::min(&raw const type_);
-        let mut max = Type::max(&raw const type_);
+        let mut min = type_.min();
+        let mut max = type_.max();
         if max <= 0.0 {
-            return Type::constant(0.0, Typer::zone(t));
+            return Type::constant(0.0, t.zone());
         }
         if min >= MAX_SAFE_INTEGER {
-            return Type::constant(MAX_SAFE_INTEGER, Typer::zone(t));
+            return Type::constant(MAX_SAFE_INTEGER, t.zone());
         }
         if min <= 0.0 {
             min = 0.0;
@@ -3667,321 +3427,328 @@ impl TyperVisitor {
         if max >= MAX_SAFE_INTEGER {
             max = MAX_SAFE_INTEGER;
         }
-        Type::range_f64(min, max, Typer::zone(t))
+        Type::range_f64(min, max, t.zone())
     }
 
-    pub unsafe fn to_length_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_length(rt::same_bytes(p0), p1) }
+    pub unsafe fn to_length_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_length(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn to_name(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn to_name(mut type_: Type, t: Ptr<Typer>) -> Type {
         // ES6 section 7.1.14 ToPropertyKey ( argument )
         type_ = Self::to_primitive(type_, t);
-        if Type::is(&raw const type_, Type::name()) {
+        if type_.is(Type::name()) {
             return type_;
         }
-        if Type::maybe(&raw const type_, Type::symbol()) {
+        if type_.maybe(Type::symbol()) {
             return Type::name();
         }
         Self::to_string(type_, t)
     }
 
-    pub unsafe fn to_name_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_name(rt::same_bytes(p0), p1) }
+    pub unsafe fn to_name_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_name(rt::same_bytes(p0), Ptr::new(p1)) }
 
-    pub unsafe fn to_number_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_number(rt::same_bytes(p0), p1) }
-
-    pub unsafe fn to_number(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::to_number(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn to_number_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_number(rt::same_bytes(p0), Ptr::new(p1))
     }
+
+    pub unsafe fn to_number(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.to_number(type_) }
 
     pub unsafe fn to_number_convert_bigint_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::to_number_convert_bigint(rt::same_bytes(p0), p1)
+        Self::to_number_convert_bigint(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn to_number_convert_bigint(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::to_number_convert_bigint(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn to_number_convert_bigint(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.to_number_convert_bigint(type_)
     }
 
-    pub unsafe fn to_bigint_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_bigint(rt::same_bytes(p0), p1) }
-
-    pub unsafe fn to_bigint(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::to_bigint(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn to_bigint_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_bigint(rt::same_bytes(p0), Ptr::new(p1))
     }
+
+    pub unsafe fn to_bigint(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.to_bigint(type_) }
 
     pub unsafe fn to_bigint_convert_number_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::to_bigint_convert_number(rt::same_bytes(p0), p1)
+        Self::to_bigint_convert_number(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn to_bigint_convert_number(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::to_bigint_convert_number(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn to_bigint_convert_number(type_: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer.to_bigint_convert_number(type_)
     }
 
-    pub unsafe fn to_numeric_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_numeric(rt::same_bytes(p0), p1) }
-
-    pub unsafe fn to_numeric(type_: Type, t: *mut Typer) -> Type {
-        OperationTyper::to_numeric(&raw mut (*t).operation_typer, type_)
+    pub unsafe fn to_numeric_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_numeric(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn to_object_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_object(rt::same_bytes(p0), p1) }
+    pub unsafe fn to_numeric(type_: Type, t: Ptr<Typer>) -> Type { t.operation_typer.to_numeric(type_) }
 
-    pub unsafe fn to_object(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn to_object_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_object(rt::same_bytes(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn to_object(type_: Type, t: Ptr<Typer>) -> Type {
         // ES6 section 7.1.13 ToObject ( argument )
-        if Type::is(&raw const type_, Type::receiver()) {
+        if type_.is(Type::receiver()) {
             return type_;
         }
-        if Type::is(&raw const type_, Type::primitive()) {
+        if type_.is(Type::primitive()) {
             return Type::string_wrapper_or_other_object();
         }
-        if !Type::maybe(&raw const type_, Type::other_undetectable()) {
+        if !type_.maybe(Type::other_undetectable()) {
             return Type::detectable_receiver();
         }
         Type::receiver()
     }
 
-    pub unsafe fn to_string(mut type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn to_string(mut type_: Type, t: Ptr<Typer>) -> Type {
         // ES6 section 7.1.12 ToString ( argument )
         type_ = Self::to_primitive(type_, t);
-        if Type::is(&raw const type_, Type::string()) {
+        if type_.is(Type::string()) {
             return type_;
         }
         Type::string()
     }
 
-    pub unsafe fn to_string_plain(p0: usize, p1: *mut Typer) -> Type { Self::to_string(rt::same_bytes(p0), p1) }
+    pub unsafe fn to_string_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::to_string(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
     pub unsafe fn object_is_array_buffer_view_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_array_buffer_view(rt::same_bytes(p0), p1)
+        Self::object_is_array_buffer_view(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     // Type checks.
 
-    pub unsafe fn object_is_array_buffer_view(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_array_buffer_view(type_: Type, t: Ptr<Typer>) -> Type {
         // TODO(turbofan): Introduce a Type::ArrayBufferView?
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::typed_array()) {
-            return (*t).singleton_true;
+        if type_.is(Type::typed_array()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::typed_array()) && !Type::maybe(&raw const type_, Type::other_object()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::typed_array()) && !type_.maybe(Type::other_object()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_bigint_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_bigint(rt::same_bytes(p0), p1)
+        Self::object_is_bigint(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_bigint(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_bigint(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::bigint()) {
-            return (*t).singleton_true;
+        if type_.is(Type::bigint()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::bigint()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::bigint()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_callable_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_callable(rt::same_bytes(p0), p1)
+        Self::object_is_callable(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_callable(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_callable(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::callable()) {
-            return (*t).singleton_true;
+        if type_.is(Type::callable()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::callable()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::callable()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_constructor_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_constructor(rt::same_bytes(p0), p1)
+        Self::object_is_constructor(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_constructor(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_constructor(type_: Type, t: Ptr<Typer>) -> Type {
         // TODO(turbofan): Introduce a Type::Constructor?
         check!(!type_.is_none(), c"!type.IsNone()");
-        if type_.is_heap_constant()
-            && MapRef::is_constructor(&HeapObjectRef::map(
-                &HeapConstantType::ref_(Type::as_heap_constant(&raw const type_)),
-                Typer::broker(t),
-            ))
-        {
-            return (*t).singleton_true;
+        if type_.is_heap_constant() && type_.as_heap_constant().ref_().map(t.broker()).is_constructor() {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::callable()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::callable()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_detectable_callable_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_detectable_callable(rt::same_bytes(p0), p1)
+        Self::object_is_detectable_callable(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_detectable_callable(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_detectable_callable(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::detectable_callable()) {
-            return (*t).singleton_true;
+        if type_.is(Type::detectable_callable()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::detectable_callable()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::detectable_callable()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_minus_zero_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_minus_zero(rt::same_bytes(p0), p1)
+        Self::object_is_minus_zero(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_minus_zero(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_minus_zero(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::minus_zero()) {
-            return (*t).singleton_true;
+        if type_.is(Type::minus_zero()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::minus_zero()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::minus_zero()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn number_is_minus_zero_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::number_is_minus_zero(rt::same_bytes(p0), p1)
+        Self::number_is_minus_zero(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn number_is_minus_zero(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn number_is_minus_zero(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::minus_zero()) {
-            return (*t).singleton_true;
+        if type_.is(Type::minus_zero()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::minus_zero()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::minus_zero()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
-    pub unsafe fn object_is_nan_plain(p0: usize, p1: *mut Typer) -> Type { Self::object_is_nan(rt::same_bytes(p0), p1) }
+    pub unsafe fn object_is_nan_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::object_is_nan(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn object_is_nan(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_nan(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::nan()) {
-            return (*t).singleton_true;
+        if type_.is(Type::nan()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::nan()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::nan()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
-    pub unsafe fn number_is_nan_plain(p0: usize, p1: *mut Typer) -> Type { Self::number_is_nan(rt::same_bytes(p0), p1) }
+    pub unsafe fn number_is_nan_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::number_is_nan(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn number_is_nan(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn number_is_nan(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::nan()) {
-            return (*t).singleton_true;
+        if type_.is(Type::nan()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::nan()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::nan()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_non_callable_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_non_callable(rt::same_bytes(p0), p1)
+        Self::object_is_non_callable(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_non_callable(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_non_callable(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::non_callable()) {
-            return (*t).singleton_true;
+        if type_.is(Type::non_callable()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::non_callable()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::non_callable()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_number_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_number(rt::same_bytes(p0), p1)
+        Self::object_is_number(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_number(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_number(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::number()) {
-            return (*t).singleton_true;
+        if type_.is(Type::number()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::number()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::number()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_receiver_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_receiver(rt::same_bytes(p0), p1)
+        Self::object_is_receiver(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_receiver(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_receiver(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::receiver()) {
-            return (*t).singleton_true;
+        if type_.is(Type::receiver()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::receiver()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::receiver()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
-    pub unsafe fn object_is_smi_plain(p0: usize, p1: *mut Typer) -> Type { Self::object_is_smi(rt::same_bytes(p0), p1) }
+    pub unsafe fn object_is_smi_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::object_is_smi(rt::same_bytes(p0), Ptr::new(p1))
+    }
 
-    pub unsafe fn object_is_smi(type_: Type, t: *mut Typer) -> Type {
-        if !Type::maybe(&raw const type_, Type::signed_small()) {
-            return (*t).singleton_false;
+    pub unsafe fn object_is_smi(type_: Type, t: Ptr<Typer>) -> Type {
+        if !type_.maybe(Type::signed_small()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_string_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_string(rt::same_bytes(p0), p1)
+        Self::object_is_string(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_string(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_string(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::string()) {
-            return (*t).singleton_true;
+        if type_.is(Type::string()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::string()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::string()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_symbol_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_symbol(rt::same_bytes(p0), p1)
+        Self::object_is_symbol(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_symbol(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_symbol(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::symbol()) {
-            return (*t).singleton_true;
+        if type_.is(Type::symbol()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::symbol()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::symbol()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
 
     pub unsafe fn object_is_undetectable_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::object_is_undetectable(rt::same_bytes(p0), p1)
+        Self::object_is_undetectable(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn object_is_undetectable(type_: Type, t: *mut Typer) -> Type {
+    pub unsafe fn object_is_undetectable(type_: Type, t: Ptr<Typer>) -> Type {
         check!(!type_.is_none(), c"!type.IsNone()");
-        if Type::is(&raw const type_, Type::undetectable()) {
-            return (*t).singleton_true;
+        if type_.is(Type::undetectable()) {
+            return t.singleton_true;
         }
-        if !Type::maybe(&raw const type_, Type::undetectable()) {
-            return (*t).singleton_false;
+        if !type_.maybe(Type::undetectable()) {
+            return t.singleton_false;
         }
         Type::boolean()
     }
@@ -3991,44 +3758,44 @@ impl TyperVisitor {
     // Control operators.
 
     #[inline]
-    pub unsafe fn type_start(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_start(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_if_exception(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_if_exception(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     // Common operators.
 
     #[inline]
-    pub unsafe fn type_parameter(this: *mut Self, node: *mut Node) -> Type {
-        let start = StartNode::new(Node::input_at(node, 0));
-        let index = parameter_index_of(Node::op(node));
+    pub unsafe fn type_parameter(&self, node: Ptr<Node>) -> Type {
+        let start = StartNode::new(node.input_at(0));
+        let index = parameter_index_of(node.op());
         if index == Linkage::JS_CALL_CLOSURE_PARAM_INDEX {
             return Type::function();
         } else if index == 0 {
-            if bitand_4(Typer::flags((*this).typer), TyperFlag::ThisIsReceiver).to_mask_type() != 0 {
+            if bitand_4(self.typer.flags(), TyperFlag::ThisIsReceiver).to_mask_type() != 0 {
                 return Type::receiver();
             } else {
                 // Parameter[this] can be a hole type for derived class constructors.
-                return Type::union_(Type::hole(), Type::non_internal(), Typer::zone((*this).typer));
+                return Type::union_(Type::hole(), Type::non_internal(), self.typer.zone());
             }
         } else if index == start.new_target_parameter_index() {
-            if bitand_4(Typer::flags((*this).typer), TyperFlag::NewTargetIsReceiver).to_mask_type() != 0 {
+            if bitand_4(self.typer.flags(), TyperFlag::NewTargetIsReceiver).to_mask_type() != 0 {
                 return Type::receiver();
             } else {
-                return Type::union_(Type::receiver(), Type::undefined(), Typer::zone((*this).typer));
+                return Type::union_(Type::receiver(), Type::undefined(), self.typer.zone());
             }
         } else if index == start.arg_count_parameter_index() {
-            return Type::range_f64(0.0, FixedArray::MAX_LENGTH as f64, Typer::zone((*this).typer));
+            return Type::range_f64(0.0, FixedArray::MAX_LENGTH as f64, self.typer.zone());
         } else if index == start.context_parameter_index() {
             return Type::other_internal();
         }
         // Maglev parameter elision can insert OptimizedOut holes.
-        Type::union_(Type::non_internal(), Type::hole(), Typer::zone((*this).typer))
+        Type::union_(Type::non_internal(), Type::hole(), self.typer.zone())
     }
 
     #[inline]
-    pub unsafe fn type_osr_value(this: *mut Self, node: *mut Node) -> Type {
-        if osr_value_index_of(Node::op(node)) == Linkage::OSR_CONTEXT_SPILL_SLOT_INDEX {
+    pub unsafe fn type_osr_value(&self, node: Ptr<Node>) -> Type {
+        if osr_value_index_of(node.op()) == Linkage::OSR_CONTEXT_SPILL_SLOT_INDEX {
             Type::other_internal()
         } else {
             Type::any()
@@ -4036,84 +3803,84 @@ impl TyperVisitor {
     }
 
     #[inline]
-    pub unsafe fn type_retain(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_retain(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_int32_constant(this: *mut Self, node: *mut Node) -> Type { Type::machine() }
+    pub unsafe fn type_int32_constant(&self, node: Ptr<Node>) -> Type { Type::machine() }
 
     #[inline]
-    pub unsafe fn type_int64_constant(this: *mut Self, node: *mut Node) -> Type { Type::machine() }
+    pub unsafe fn type_int64_constant(&self, node: Ptr<Node>) -> Type { Type::machine() }
 
     #[inline]
-    pub unsafe fn type_tagged_index_constant(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_tagged_index_constant(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_relocatable_int32_constant(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_relocatable_int32_constant(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_relocatable_int64_constant(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_relocatable_int64_constant(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_float32_constant(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_float32_constant(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_float64_constant(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_float64_constant(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_number_constant(this: *mut Self, node: *mut Node) -> Type {
-        let number = *op_parameter::<f64, OpEqualToF64, OpHashF64>(Node::op(node));
-        Type::constant(number, Self::zone(this))
+    pub unsafe fn type_number_constant(&self, node: Ptr<Node>) -> Type {
+        let number = *op_parameter::<f64, OpEqualToF64, OpHashF64>(node.op());
+        Type::constant(number, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_heap_constant(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_constant(this, Handle::from_handle(heap_constant_of(Node::op(node))))
+    pub unsafe fn type_heap_constant(&self, node: Ptr<Node>) -> Type {
+        self.type_constant(Handle::from_handle(heap_constant_of(node.op())))
     }
 
     #[inline]
-    pub unsafe fn type_compressed_heap_constant(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_compressed_heap_constant(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_trusted_heap_constant(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_constant(this, Handle::from_handle(heap_constant_of(Node::op(node))))
+    pub unsafe fn type_trusted_heap_constant(&self, node: Ptr<Node>) -> Type {
+        self.type_constant(Handle::from_handle(heap_constant_of(node.op())))
     }
 
     #[inline]
-    pub unsafe fn type_external_constant(this: *mut Self, node: *mut Node) -> Type { Type::external_pointer() }
+    pub unsafe fn type_external_constant(&self, node: Ptr<Node>) -> Type { Type::external_pointer() }
 
     #[inline]
-    pub unsafe fn type_pointer_constant(this: *mut Self, node: *mut Node) -> Type { Type::external_pointer() }
+    pub unsafe fn type_pointer_constant(&self, node: Ptr<Node>) -> Type { Type::external_pointer() }
 
     #[inline]
-    pub unsafe fn type_select(this: *mut Self, node: *mut Node) -> Type {
-        Type::union_(Self::operand(this, node, 1), Self::operand(this, node, 2), Self::zone(this))
+    pub unsafe fn type_select(&self, node: Ptr<Node>) -> Type {
+        Type::union_(self.operand(node, 1), self.operand(node, 2), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_phi(this: *mut Self, node: *mut Node) -> Type {
-        let arity = Operator::value_input_count(Node::op(node));
-        let mut type_ = Self::operand(this, node, 0);
+    pub unsafe fn type_phi(&self, node: Ptr<Node>) -> Type {
+        let arity = node.op().value_input_count();
+        let mut type_ = self.operand(node, 0);
         for i in 1..arity {
-            type_ = Type::union_(type_, Self::operand(this, node, i), Self::zone(this));
+            type_ = Type::union_(type_, self.operand(node, i), self.zone());
         }
         type_
     }
 
     #[inline]
-    pub unsafe fn type_enter_machine_graph(this: *mut Self, node: *mut Node) -> Type { Type::machine() }
+    pub unsafe fn type_enter_machine_graph(&self, node: Ptr<Node>) -> Type { Type::machine() }
 
     #[inline]
-    pub unsafe fn type_exit_machine_graph(this: *mut Self, node: *mut Node) -> Type {
-        *ExitMachineGraphParameters::output_type(exit_machine_graph_parameters_of(Node::op(node)))
+    pub unsafe fn type_exit_machine_graph(&self, node: Ptr<Node>) -> Type {
+        *exit_machine_graph_parameters_of(node.op()).output_type()
     }
 
     #[inline]
-    pub unsafe fn type_induction_variable_phi(this: *mut Self, node: *mut Node) -> Type {
-        let arity = Operator::control_input_count(Node::op(NodeProperties::get_control_input(node, 0)));
-        rt::dcheck!(matches!(Node::opcode(NodeProperties::get_control_input(node, 0)), IrOpcodeValue::Loop));
-        rt::dcheck!(2 == Node::input_count(NodeProperties::get_control_input(node, 0)));
-        let initial_type = Self::operand(this, node, 0);
-        let increment_type = Self::operand(this, node, 2);
+    pub unsafe fn type_induction_variable_phi(&self, node: Ptr<Node>) -> Type {
+        let arity = NodeProperties::get_control_input(node, 0).op().control_input_count();
+        rt::dcheck!(matches!(NodeProperties::get_control_input(node, 0).opcode(), IrOpcodeValue::Loop));
+        rt::dcheck!(2 == NodeProperties::get_control_input(node, 0).input_count());
+        let initial_type = self.operand(node, 0);
+        let increment_type = self.operand(node, 2);
         // Fallback to normal phi typing in a variety of cases:
         // - when the induction variable is not initially of type Integer, because we
         //   want to work with ranges in the algorithm below.
@@ -4122,11 +3889,11 @@ impl TyperVisitor {
         // - when the induction variable can become NaN (through addition/subtraction
         //   of opposing infinities), because the code below can't handle that case.
         if initial_type.is_none()
-            || Type::is(&raw const increment_type, (*(*(*this).typer).cache).singleton_zero)
-            || !Type::is(&raw const initial_type, (*(*(*this).typer).cache).integer)
-            || !Type::is(&raw const increment_type, (*(*(*this).typer).cache).integer)
-            || Type::min(&raw const increment_type) == -f64::INFINITY
-            || Type::max(&raw const increment_type) == f64::INFINITY
+            || increment_type.is(self.typer.cache.singleton_zero)
+            || !initial_type.is(self.typer.cache.integer)
+            || !increment_type.is(self.typer.cache.integer)
+            || increment_type.min() == -f64::INFINITY
+            || increment_type.max() == f64::INFINITY
         {
             // Unfortunately, without baking in the previous type, monotonicity might be
             // violated because we might not yet have retyped the incrementing operation
@@ -4135,75 +3902,72 @@ impl TyperVisitor {
             let mut type_: Type =
                 if NodeProperties::is_typed(node) { NodeProperties::get_type(node) } else { Type::none() };
             for i in 0..arity {
-                type_ = Type::union_(type_, Self::operand(this, node, i), Self::zone(this));
+                type_ = Type::union_(type_, self.operand(node, i), self.zone());
             }
             return type_;
         }
-        let res = MapInductionVariable::find::<(), ()>(
-            LoopVariableOptimizer::induction_variables((*this).induction_vars) as *const MapInductionVariable,
-            &(Node::id(node) as i32),
-        );
+        let res = self.induction_vars.induction_variables().find(Ptr::to(&mut (node.id() as i32)));
         // DCHECK_NE(res, induction_vars->induction_variables().end());
-        let induction_var = (*MapConstIteratorInductionVariable::arrow(&raw const res)).second;
-        let arithmetic_type = InductionVariable::type_(induction_var);
+        let induction_var = res.arrow().second;
+        let arithmetic_type = induction_var.type_();
         let mut min: f64 = -f64::INFINITY;
         let mut max: f64 = f64::INFINITY;
         let increment_min: f64;
         let increment_max: f64;
         if matches!(arithmetic_type, ArithmeticType::Addition) {
-            increment_min = Type::min(&raw const increment_type);
-            increment_max = Type::max(&raw const increment_type);
+            increment_min = increment_type.min();
+            increment_max = increment_type.max();
         } else {
             rt::dcheck!(matches!(arithmetic_type, ArithmeticType::Subtraction));
-            increment_min = -Type::max(&raw const increment_type);
-            increment_max = -Type::min(&raw const increment_type);
+            increment_min = -increment_type.max();
+            increment_max = -increment_type.min();
         }
         if increment_min >= 0.0 {
             // Increasing sequence.
-            min = Type::min(&raw const initial_type);
-            let range = InductionVariable::upper_bounds(induction_var);
-            for bound in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
-                let bound_type = Self::type_or_none(this, bound.bound);
+            min = initial_type.min();
+            let range = induction_var.upper_bounds();
+            for bound in rt::values(range.begin(), range.end()) {
+                let bound_type = self.type_or_none(bound.bound);
                 // If the type is not an integer, just skip the bound.
-                if !Type::is(&raw const bound_type, (*(*(*this).typer).cache).integer) {
+                if !bound_type.is(self.typer.cache.integer) {
                     continue;
                 }
                 // If the type is not inhabited, then we can take the initial value.
                 if bound_type.is_none() {
-                    max = Type::max(&raw const initial_type);
+                    max = initial_type.max();
                     break;
                 }
-                let mut bound_max = Type::max(&raw const bound_type);
+                let mut bound_max = bound_type.max();
                 if matches!(bound.kind, ConstraintKind::Strict) {
                     bound_max -= 1.0;
                 }
                 max = rt::min(max, bound_max + increment_max);
             }
             // The upper bound must be at least the initial value's upper bound.
-            max = rt::max(max, Type::max(&raw const initial_type));
+            max = rt::max(max, initial_type.max());
         } else if increment_max <= 0.0 {
             // Decreasing sequence.
-            max = Type::max(&raw const initial_type);
-            let range = InductionVariable::lower_bounds(induction_var);
-            for bound in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
-                let bound_type = Self::type_or_none(this, bound.bound);
+            max = initial_type.max();
+            let range = induction_var.lower_bounds();
+            for bound in rt::values(range.begin(), range.end()) {
+                let bound_type = self.type_or_none(bound.bound);
                 // If the type is not an integer, just skip the bound.
-                if !Type::is(&raw const bound_type, (*(*(*this).typer).cache).integer) {
+                if !bound_type.is(self.typer.cache.integer) {
                     continue;
                 }
                 // If the type is not inhabited, then we can take the initial value.
                 if bound_type.is_none() {
-                    min = Type::min(&raw const initial_type);
+                    min = initial_type.min();
                     break;
                 }
-                let mut bound_min = Type::min(&raw const bound_type);
+                let mut bound_min = bound_type.min();
                 if matches!(bound.kind, ConstraintKind::Strict) {
                     bound_min += 1.0;
                 }
                 min = rt::max(min, bound_min + increment_min);
             }
             // The lower bound must be at most the initial value's lower bound.
-            min = rt::min(min, Type::min(&raw const initial_type));
+            min = rt::min(min, initial_type.min());
         } else {
             // If the increment can be both positive and negative, the variable can go
             // arbitrarily far. Use the maximal range in that case. Note that this may
@@ -4212,93 +3976,87 @@ impl TyperVisitor {
             max = f64::INFINITY;
         }
         if FlagValues::TRACE_TURBO_LOOP.to_value() {
-            {
-                rt::temp!(t, StdoutStream);
-                StdoutStream::construct(t.p());
-                shl(
-                    shl_2(
-                        shl(
-                            shl_2(
-                                shl(
-                                    shl_2(
-                                        shl(
-                                            shl_4::<_, *const i8, _>(
-                                                shl(
-                                                    shl_2(
-                                                        shl(
-                                                            shl_stdout_stream(t.live(), setprecision_2(10)),
-                                                            rt::literal(b"Loop (\0"),
-                                                        ),
-                                                        Node::id(NodeProperties::get_control_input(node, 0)),
+            rt::object!(t = StdoutStream::construct());
+            shl::<_, 3>(
+                shl_2(
+                    shl::<_, 3>(
+                        shl_2(
+                            shl::<_, 4>(
+                                shl_2(
+                                    shl::<_, 10>(
+                                        shl_4::<_, Ptr<i8>, _>(
+                                            shl::<_, 22>(
+                                                shl_2(
+                                                    shl::<_, 7>(
+                                                        shl_stdout_stream(t, setprecision_2(10)),
+                                                        Ptr::new(rt::literal(b"Loop (\0")),
                                                     ),
-                                                    rt::literal(b") variable bounds in \0"),
+                                                    NodeProperties::get_control_input(node, 0).id(),
                                                 ),
-                                                if matches!(arithmetic_type, ArithmeticType::Addition) {
-                                                    c"addition".as_ptr()
-                                                } else {
-                                                    c"subtraction".as_ptr()
-                                                },
+                                                Ptr::new(rt::literal(b") variable bounds in \0")),
                                             ),
-                                            rt::literal(b" for phi \0"),
+                                            if matches!(arithmetic_type, ArithmeticType::Addition) {
+                                                c"addition".p()
+                                            } else {
+                                                c"subtraction".p()
+                                            },
                                         ),
-                                        Node::id(node),
+                                        Ptr::new(rt::literal(b" for phi \0")),
                                     ),
-                                    rt::literal(b": (\0"),
+                                    node.id(),
                                 ),
-                                min,
+                                Ptr::new(rt::literal(b": (\0")),
                             ),
-                            rt::literal(b", \0"),
+                            min,
                         ),
-                        max,
+                        Ptr::new(rt::literal(b", \0")),
                     ),
-                    rt::literal(b")\n\0"),
-                );
-            }
+                    max,
+                ),
+                Ptr::new(rt::literal(b")\n\0")),
+            );
         }
-        Type::range_f64(min, max, Typer::zone((*this).typer))
+        Type::range_f64(min, max, self.typer.zone())
     }
 
-    pub unsafe fn induction_variable_phi_type_is_prefixed_point(
-        this: *mut Self,
-        induction_var: *mut InductionVariable,
-    ) -> bool {
-        let node = InductionVariable::phi(induction_var);
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::InductionVariablePhi));
-        let arith = Node::input_at(node, 1);
+    pub unsafe fn induction_variable_phi_type_is_prefixed_point(&self, induction_var: Ptr<InductionVariable>) -> bool {
+        let node = induction_var.phi();
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::InductionVariablePhi));
+        let arith = node.input_at(1);
         let mut type_ = NodeProperties::get_type(node);
-        let initial_type = Self::operand(this, node, 0);
-        let arith_type = Self::operand(this, node, 1);
-        let increment_type = Self::operand(this, node, 2);
+        let initial_type = self.operand(node, 0);
+        let arith_type = self.operand(node, 1);
+        let increment_type = self.operand(node, 2);
         // Intersect {type} with useful bounds.
-        let range = InductionVariable::upper_bounds(induction_var);
-        for bound in rt::values(ZoneVector::begin(range), ZoneVector::end(range)) {
-            let mut bound_type = Self::type_or_none(this, bound.bound);
-            if !Type::is(&raw const bound_type, (*(*(*this).typer).cache).integer) {
+        let range = induction_var.upper_bounds();
+        for bound in rt::values(range.begin(), range.end()) {
+            let mut bound_type = self.type_or_none(bound.bound);
+            if !bound_type.is(self.typer.cache.integer) {
                 continue;
             }
             if !bound_type.is_none() {
                 bound_type = Type::range_f64(
                     -f64::INFINITY,
-                    Type::max(&raw const bound_type) - matches!(bound.kind, ConstraintKind::Strict) as i32 as f64,
-                    Self::zone(this),
+                    bound_type.max() - matches!(bound.kind, ConstraintKind::Strict) as i32 as f64,
+                    self.zone(),
                 );
             }
-            type_ = Type::intersect(type_, bound_type, Typer::zone((*this).typer));
+            type_ = Type::intersect(type_, bound_type, self.typer.zone());
         }
-        let range_2 = InductionVariable::lower_bounds(induction_var);
-        for bound in rt::values(ZoneVector::begin(range_2), ZoneVector::end(range_2)) {
-            let mut bound_type = Self::type_or_none(this, bound.bound);
-            if !Type::is(&raw const bound_type, (*(*(*this).typer).cache).integer) {
+        let range_2 = induction_var.lower_bounds();
+        for bound in rt::values(range_2.begin(), range_2.end()) {
+            let mut bound_type = self.type_or_none(bound.bound);
+            if !bound_type.is(self.typer.cache.integer) {
                 continue;
             }
             if !bound_type.is_none() {
                 bound_type = Type::range_f64(
-                    Type::min(&raw const bound_type) + matches!(bound.kind, ConstraintKind::Strict) as i32 as f64,
+                    bound_type.min() + matches!(bound.kind, ConstraintKind::Strict) as i32 as f64,
                     f64::INFINITY,
-                    Typer::zone((*this).typer),
+                    self.typer.zone(),
                 );
             }
-            type_ = Type::intersect(type_, bound_type, Typer::zone((*this).typer));
+            type_ = Type::intersect(type_, bound_type, self.typer.zone());
         }
         if arith_type.is_none() {
             type_ = Type::none();
@@ -4306,51 +4064,51 @@ impl TyperVisitor {
             // We support a few additional type conversions on the lhs of the arithmetic
             // operation. This needs to be kept in sync with the corresponding code in
             // {LoopVariableOptimizer::try_get_induction_variable}.
-            let arith_input = Node::input_at(arith, 0);
-            match Node::opcode(arith_input) {
+            let arith_input = arith.input_at(0);
+            match arith_input.opcode() {
                 IrOpcodeValue::SpeculativeToNumber => {
-                    type_ = OperationTyper::speculative_to_number(&raw mut (*(*this).typer).operation_typer, type_);
+                    type_ = self.typer.operation_typer.speculative_to_number(type_);
                 }
                 IrOpcodeValue::JSToNumber => {
-                    type_ = OperationTyper::to_number(&raw mut (*(*this).typer).operation_typer, type_);
+                    type_ = self.typer.operation_typer.to_number(type_);
                 }
                 IrOpcodeValue::JSToNumberConvertBigInt => {
-                    type_ = OperationTyper::to_number_convert_bigint(&raw mut (*(*this).typer).operation_typer, type_);
+                    type_ = self.typer.operation_typer.to_number_convert_bigint(type_);
                 }
                 _ => {}
             }
             // Apply ordinary typing to the "increment" operation.
             // clang-format off
-            match Node::opcode(arith) {
+            match arith.opcode() {
                 IrOpcodeValue::JSAdd => {
-                    type_ = Self::type_js_add(this, type_, increment_type);
+                    type_ = self.type_js_add(type_, increment_type);
                 }
                 IrOpcodeValue::JSSubtract => {
-                    type_ = Self::type_js_subtract(this, type_, increment_type);
+                    type_ = self.type_js_subtract(type_, increment_type);
                 }
                 IrOpcodeValue::NumberAdd => {
-                    type_ = Self::type_number_add(this, type_, increment_type);
+                    type_ = self.type_number_add(type_, increment_type);
                 }
                 IrOpcodeValue::NumberSubtract => {
-                    type_ = Self::type_number_subtract(this, type_, increment_type);
+                    type_ = self.type_number_subtract(type_, increment_type);
                 }
                 IrOpcodeValue::SpeculativeNumberAdd => {
-                    type_ = Self::type_speculative_number_add(this, type_, increment_type);
+                    type_ = self.type_speculative_number_add(type_, increment_type);
                 }
                 IrOpcodeValue::SpeculativeNumberSubtract => {
-                    type_ = Self::type_speculative_number_subtract(this, type_, increment_type);
+                    type_ = self.type_speculative_number_subtract(type_, increment_type);
                 }
                 IrOpcodeValue::SpeculativeAdditiveSafeIntegerAdd => {
-                    type_ = Self::type_speculative_additive_safe_integer_add(this, type_, increment_type);
+                    type_ = self.type_speculative_additive_safe_integer_add(type_, increment_type);
                 }
                 IrOpcodeValue::SpeculativeAdditiveSafeIntegerSubtract => {
-                    type_ = Self::type_speculative_additive_safe_integer_subtract(this, type_, increment_type);
+                    type_ = self.type_speculative_additive_safe_integer_subtract(type_, increment_type);
                 }
                 IrOpcodeValue::SpeculativeSmallIntegerAdd => {
-                    type_ = Self::type_speculative_small_integer_add(this, type_, increment_type);
+                    type_ = self.type_speculative_small_integer_add(type_, increment_type);
                 }
                 IrOpcodeValue::SpeculativeSmallIntegerSubtract => {
-                    type_ = Self::type_speculative_small_integer_subtract(this, type_, increment_type);
+                    type_ = self.type_speculative_small_integer_subtract(type_, increment_type);
                 }
                 _ => {
                     unreachable!();
@@ -4358,102 +4116,96 @@ impl TyperVisitor {
             }
             // clang-format on
         }
-        type_ = Type::union_(initial_type, type_, Typer::zone((*this).typer));
-        Type::is(&raw const type_, NodeProperties::get_type(node))
+        type_ = Type::union_(initial_type, type_, self.typer.zone());
+        type_.is(NodeProperties::get_type(node))
     }
 
     #[inline]
-    pub unsafe fn type_effect_phi(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_effect_phi(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_loop_exit(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_loop_exit(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_loop_exit_value(this: *mut Self, node: *mut Node) -> Type { Self::operand(this, node, 0) }
+    pub unsafe fn type_loop_exit_value(&self, node: Ptr<Node>) -> Type { self.operand(node, 0) }
 
     #[inline]
-    pub unsafe fn type_loop_exit_effect(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_loop_exit_effect(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_ensure_writable_fast_elements(this: *mut Self, node: *mut Node) -> Type {
-        Self::operand(this, node, 1)
-    }
+    pub unsafe fn type_ensure_writable_fast_elements(&self, node: Ptr<Node>) -> Type { self.operand(node, 1) }
 
     #[inline]
-    pub unsafe fn type_maybe_grow_fast_elements(this: *mut Self, node: *mut Node) -> Type {
-        Self::operand(this, node, 1)
-    }
+    pub unsafe fn type_maybe_grow_fast_elements(&self, node: Ptr<Node>) -> Type { self.operand(node, 1) }
 
     #[inline]
-    pub unsafe fn type_transition_elements_kind(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_transition_elements_kind(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_transition_elements_kind_or_check_map(this: *mut Self, node: *mut Node) -> Type {
-        unreachable!()
-    }
+    pub unsafe fn type_transition_elements_kind_or_check_map(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_checkpoint(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_checkpoint(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_begin_region(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_begin_region(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_finish_region(this: *mut Self, node: *mut Node) -> Type { Self::operand(this, node, 0) }
+    pub unsafe fn type_finish_region(&self, node: Ptr<Node>) -> Type { self.operand(node, 0) }
 
     #[inline]
-    pub unsafe fn type_frame_state(this: *mut Self, node: *mut Node) -> Type {
+    pub unsafe fn type_frame_state(&self, node: Ptr<Node>) -> Type {
         // TODO(rossberg): Ideally FrameState wouldn't have a value output.
         Type::internal()
     }
 
     #[inline]
-    pub unsafe fn type_state_values(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_state_values(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_typed_state_values(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_typed_state_values(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_object_id(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_object_id(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_arguments_elements_state(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_arguments_elements_state(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_arguments_length_state(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_arguments_length_state(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_object_state(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_object_state(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_typed_object_state(this: *mut Self, node: *mut Node) -> Type { Type::internal() }
+    pub unsafe fn type_typed_object_state(&self, node: Ptr<Node>) -> Type { Type::internal() }
 
     #[inline]
-    pub unsafe fn type_call(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_call(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_fast_api_call(this: *mut Self, node: *mut Node) -> Type {
-        let op_params = fast_api_call_parameters_of(Node::op(node));
-        let c_signature = FastApiCallParameters::c_function(op_params).signature;
-        let return_type = *CFunctionInfo::return_info(c_signature);
+    pub unsafe fn type_fast_api_call(&self, node: Ptr<Node>) -> Type {
+        let op_params = fast_api_call_parameters_of(node.op());
+        let c_signature = op_params.c_function().signature;
+        let return_type = *c_signature.return_info();
         match return_type.get_type() {
             c_type_info_type::BOOL => return Type::boolean(),
             c_type_info_type::FLOAT32 | c_type_info_type::FLOAT64 => return Type::number(),
             c_type_info_type::INT32 => return Type::signed32(),
             c_type_info_type::INT64 => {
-                if matches!((*c_signature).get_int64_representation(), Int64Representation::BigInt) {
+                if matches!(c_signature.get_int64_representation(), Int64Representation::BigInt) {
                     return Type::signed_bigint64();
                 }
-                rt::dcheck!(matches!((*c_signature).get_int64_representation(), Int64Representation::Number));
+                rt::dcheck!(matches!(c_signature.get_int64_representation(), Int64Representation::Number));
                 return Type::number();
             }
             c_type_info_type::SEQ_ONE_BYTE_STRING => return Type::string(),
             c_type_info_type::UINT32 => return Type::unsigned32(),
             c_type_info_type::UINT64 => {
-                if matches!((*c_signature).get_int64_representation(), Int64Representation::BigInt) {
+                if matches!(c_signature.get_int64_representation(), Int64Representation::BigInt) {
                     return Type::unsigned_bigint64();
                 }
-                rt::dcheck!(matches!((*c_signature).get_int64_representation(), Int64Representation::Number));
+                rt::dcheck!(matches!(c_signature.get_int64_representation(), Int64Representation::Number));
                 return Type::number();
             }
             c_type_info_type::UINT8 => return Type::unsigned_small(),
@@ -4471,121 +4223,112 @@ impl TyperVisitor {
     }
 
     #[inline]
-    pub unsafe fn type_get_continuation_preserved_embedder_data(this: *mut Self, node: *mut Node) -> Type {
-        Type::any()
-    }
+    pub unsafe fn type_get_continuation_preserved_embedder_data(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_set_continuation_preserved_embedder_data(this: *mut Self, node: *mut Node) -> Type {
-        unreachable!()
-    }
+    pub unsafe fn type_set_continuation_preserved_embedder_data(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_wasm_call(this: *mut Self, node: *mut Node) -> Type {
-        let op_params = js_wasm_call_parameters_of(Node::op(node));
-        let module = NativeModule::module(JSWasmCallParameters::native_module(op_params));
-        let func =
-            vector::index(&raw const (*module).functions, JSWasmCallParameters::function_index(op_params) as usize);
-        if FunctionSig::return_count((*func).sig) == 0 {
+    pub unsafe fn type_js_wasm_call(&self, node: Ptr<Node>) -> Type {
+        let op_params = js_wasm_call_parameters_of(node.op());
+        let module = op_params.native_module().module();
+        let func = module.functions.index(op_params.function_index() as usize);
+        if func.sig.return_count() == 0 {
             return Type::any();
         }
         // DCHECK_EQ(1, func->sig->return_count());
-        let return_type = FunctionSig::get_return((*func).sig, 0);
+        let return_type = func.sig.get_return(0);
         rt::dcheck!(!return_type.base.is_ref() || return_type.base.is_reference_to(generic_kind::EXTERN));
-        JSWasmCallNode::type_for_wasm_return_kind(return_type.base.kind())
+        JSWasmCallNode::type_for_wasm_return_kind(return_type.kind())
     }
 
     #[inline]
-    pub unsafe fn type_projection(this: *mut Self, node: *mut Node) -> Type {
-        let type_ = Self::operand(this, node, 0);
-        if Type::is(&raw const type_, Type::none()) {
+    pub unsafe fn type_projection(&self, node: Ptr<Node>) -> Type {
+        let type_ = self.operand(node, 0);
+        if type_.is(Type::none()) {
             return Type::none();
         }
-        let index = projection_index_of(Node::op(node)) as i32;
-        if type_.is_tuple() && index < (*Type::as_tuple(&raw const type_)).arity() {
-            return (*Type::as_tuple(&raw const type_)).element(index);
+        let index = projection_index_of(node.op()) as i32;
+        if type_.is_tuple() && index < type_.as_tuple().arity() {
+            return type_.as_tuple().element(index);
         }
         Type::any()
     }
 
     #[inline]
-    pub unsafe fn type_map_guard(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_map_guard(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_type_guard(this: *mut Self, node: *mut Node) -> Type {
-        let type_ = Self::operand(this, node, 0);
-        OperationTyper::type_type_guard(Typer::operation_typer((*this).typer), Node::op(node), type_)
+    pub unsafe fn type_type_guard(&self, node: Ptr<Node>) -> Type {
+        let type_ = self.operand(node, 0);
+        self.typer.operation_typer().type_type_guard(node.op(), type_)
     }
 
     #[inline]
-    pub unsafe fn type_dead(this: *mut Self, node: *mut Node) -> Type { Type::none() }
+    pub unsafe fn type_dead(&self, node: Ptr<Node>) -> Type { Type::none() }
 
     #[inline]
-    pub unsafe fn type_dead_value(this: *mut Self, node: *mut Node) -> Type { Type::none() }
+    pub unsafe fn type_dead_value(&self, node: Ptr<Node>) -> Type { Type::none() }
 
     #[inline]
-    pub unsafe fn type_unreachable(this: *mut Self, node: *mut Node) -> Type { Type::none() }
+    pub unsafe fn type_unreachable(&self, node: Ptr<Node>) -> Type { Type::none() }
 
     #[inline]
-    pub unsafe fn type_plug(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_plug(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_major_gc_for_compiler_testing(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_major_gc_for_compiler_testing(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_static_assert(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_static_assert(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_load_trusted_pointer(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_load_trusted_pointer(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_sl_verifier_hint(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_sl_verifier_hint(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     // JS comparison operators.
 
-    pub unsafe fn js_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
-            return (*t).singleton_false;
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
+            return t.singleton_false;
         }
-        if Type::is(&raw const lhs, Type::null_or_undefined()) && Type::is(&raw const rhs, Type::null_or_undefined()) {
-            return (*t).singleton_true;
+        if lhs.is(Type::null_or_undefined()) && rhs.is(Type::null_or_undefined()) {
+            return t.singleton_true;
         }
-        if Type::is(&raw const lhs, Type::number())
-            && Type::is(&raw const rhs, Type::number())
-            && (Type::max(&raw const lhs) < Type::min(&raw const rhs)
-                || Type::min(&raw const lhs) > Type::max(&raw const rhs))
-        {
-            return (*t).singleton_false;
+        if lhs.is(Type::number()) && rhs.is(Type::number()) && (lhs.max() < rhs.min() || lhs.min() > rhs.max()) {
+            return t.singleton_false;
         }
-        if Type::is_singleton(&raw const lhs) && Type::is(&raw const rhs, lhs) {
+        if lhs.is_singleton() && rhs.is(lhs) {
             // Types are equal and are inhabited only by a single semantic value,
             // which is not nan due to the earlier check.
-            rt::dcheck!(Type::is(&raw const lhs, rhs));
-            return (*t).singleton_true;
+            rt::dcheck!(lhs.is(rhs));
+            return t.singleton_true;
         }
         Type::boolean()
     }
 
-    pub unsafe fn js_strict_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::strict_equal(Typer::operation_typer(t), lhs, rhs)
+    pub unsafe fn js_strict_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer().strict_equal(lhs, rhs)
     }
 
     /// The ECMAScript specification defines the four relational comparison operators
     /// (<, <=, >=, >) with the help of a single abstract one.  It behaves like <
     /// but returns undefined when the inputs cannot be compared.
     /// We implement the typing analogously.
-    pub unsafe fn js_compare_typer(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Flags<u32, u32, u32> {
+    pub unsafe fn js_compare_typer(mut lhs: Type, mut rhs: Type, t: Ptr<Typer>) -> Flags<u32, u32, u32> {
         lhs = Self::to_primitive(lhs, t);
         rhs = Self::to_primitive(rhs, t);
-        if Type::maybe(&raw const lhs, Type::string()) && Type::maybe(&raw const rhs, Type::string()) {
+        if lhs.maybe(Type::string()) && rhs.maybe(Type::string()) {
             return bitor_2(Flags::from_flag(Self::COMPARISON_TRUE), Flags::from_flag(Self::COMPARISON_FALSE));
         }
         lhs = Self::to_numeric(lhs, t);
         rhs = Self::to_numeric(rhs, t);
-        if Type::is(&raw const lhs, Type::number()) && Type::is(&raw const rhs, Type::number()) {
+        if lhs.is(Type::number()) && rhs.is(Type::number()) {
             return Self::number_compare_typer(lhs, rhs, t);
         }
         bitor_2(
@@ -4594,22 +4337,22 @@ impl TyperVisitor {
         )
     }
 
-    pub unsafe fn number_compare_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Flags<u32, u32, u32> {
-        rt::dcheck!(Type::is(&raw const lhs, Type::number()));
-        rt::dcheck!(Type::is(&raw const rhs, Type::number()));
+    pub unsafe fn number_compare_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Flags<u32, u32, u32> {
+        rt::dcheck!(lhs.is(Type::number()));
+        rt::dcheck!(rhs.is(Type::number()));
         if lhs.is_none() || rhs.is_none() {
             return Flags::<u32, u32, u32>::new();
         }
         // Shortcut for NaNs.
-        if Type::is(&raw const lhs, Type::nan()) || Type::is(&raw const rhs, Type::nan()) {
+        if lhs.is(Type::nan()) || rhs.is(Type::nan()) {
             return Flags::from_flag(Self::COMPARISON_UNDEFINED);
         }
-        let mut result: Flags<u32, u32, u32> = if lhs.is_heap_constant() && Type::is(&raw const rhs, lhs) {
+        let result: Flags<u32, u32, u32> = if lhs.is_heap_constant() && rhs.is(lhs) {
             // Types are equal and are inhabited only by a single semantic value.
             Flags::from_flag(Self::COMPARISON_FALSE)
-        } else if Type::min(&raw const lhs) >= Type::max(&raw const rhs) {
+        } else if lhs.min() >= rhs.max() {
             Flags::from_flag(Self::COMPARISON_FALSE)
-        } else if Type::max(&raw const lhs) < Type::min(&raw const rhs) {
+        } else if lhs.max() < rhs.min() {
             Flags::from_flag(Self::COMPARISON_TRUE)
         } else {
             return bitor_2(
@@ -4618,61 +4361,61 @@ impl TyperVisitor {
             );
         };
         // Add the undefined if we could see NaN.
-        if Type::maybe(&raw const lhs, Type::nan()) || Type::maybe(&raw const rhs, Type::nan()) {
-            Flags::bitor_assign(&raw mut result, Self::COMPARISON_UNDEFINED);
+        if lhs.maybe(Type::nan()) || rhs.maybe(Type::nan()) {
+            result.bitor_assign(Self::COMPARISON_UNDEFINED);
         }
         result
     }
 
-    pub unsafe fn js_less_than_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_less_than_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::falsify_undefined(Self::js_compare_typer(lhs, rhs, t), t)
     }
 
-    pub unsafe fn js_greater_than_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_greater_than_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::falsify_undefined(Self::js_compare_typer(rhs, lhs, t), t)
     }
 
-    pub unsafe fn js_less_than_or_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_less_than_or_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::falsify_undefined(Self::invert(Self::js_compare_typer(rhs, lhs, t), t), t)
     }
 
-    pub unsafe fn js_greater_than_or_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_greater_than_or_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::falsify_undefined(Self::invert(Self::js_compare_typer(lhs, rhs, t), t), t)
     }
 
     // JS bitwise operators.
 
-    pub unsafe fn js_bitwise_or_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_bitwise_or_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_bitwise_or_plain))
     }
 
-    pub unsafe fn js_bitwise_and_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_bitwise_and_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_bitwise_and_plain))
     }
 
-    pub unsafe fn js_bitwise_xor_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_bitwise_xor_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_bitwise_xor_plain))
     }
 
-    pub unsafe fn js_shift_left_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_shift_left_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_shift_left_plain))
     }
 
-    pub unsafe fn js_shift_right_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_shift_right_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_shift_right_plain))
     }
 
-    pub unsafe fn js_shift_right_logical_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_shift_right_logical_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::number_shift_right_logical(Self::to_number(lhs, t), Self::to_number(rhs, t), t)
     }
 
     // JS arithmetic operators.
 
-    pub unsafe fn js_add_typer(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_add_typer(mut lhs: Type, mut rhs: Type, t: Ptr<Typer>) -> Type {
         lhs = Self::to_primitive(lhs, t);
         rhs = Self::to_primitive(rhs, t);
-        if Type::maybe(&raw const lhs, Type::string()) || Type::maybe(&raw const rhs, Type::string()) {
-            if Type::is(&raw const lhs, Type::string()) || Type::is(&raw const rhs, Type::string()) {
+        if lhs.maybe(Type::string()) || rhs.maybe(Type::string()) {
+            if lhs.is(Type::string()) || rhs.is(Type::string()) {
                 return Type::string();
             } else {
                 return Type::numeric_or_string();
@@ -4682,241 +4425,235 @@ impl TyperVisitor {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_add_plain))
     }
 
-    pub unsafe fn js_subtract_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_subtract_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_subtract_plain))
     }
 
-    pub unsafe fn js_multiply_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_multiply_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_multiply_plain))
     }
 
-    pub unsafe fn js_divide_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_divide_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_divide_plain))
     }
 
-    pub unsafe fn js_modulus_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_modulus_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::binary_number_op_typer(lhs, rhs, t, Some(Self::number_modulus_plain))
     }
 
-    pub unsafe fn js_exponentiate_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn js_exponentiate_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         // TODO(neis): Refine using binary_number_op_typer?
         Type::numeric()
     }
 
     #[inline]
-    pub unsafe fn type_js_bitwise_not(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::bitwise_not_plain))
+    pub unsafe fn type_js_bitwise_not(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::bitwise_not_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_decrement(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::decrement_plain))
+    pub unsafe fn type_js_decrement(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::decrement_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_increment(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::increment_plain))
+    pub unsafe fn type_js_increment(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::increment_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_negate(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::negate_plain))
+    pub unsafe fn type_js_negate(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::negate_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_length(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_length_plain))
+    pub unsafe fn type_js_to_length(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_length_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_name(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_name_plain))
+    pub unsafe fn type_js_to_name(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_name_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_number(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_number_plain))
+    pub unsafe fn type_js_to_number(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_number_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_number_convert_bigint(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_number_convert_bigint_plain))
+    pub unsafe fn type_js_to_number_convert_bigint(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_number_convert_bigint_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_bigint(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_bigint_plain))
+    pub unsafe fn type_js_to_bigint(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_bigint_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_bigint_convert_number(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_bigint_convert_number_plain))
+    pub unsafe fn type_js_to_bigint_convert_number(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_bigint_convert_number_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_numeric(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_numeric_plain))
+    pub unsafe fn type_js_to_numeric(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_numeric_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_object(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_object_plain))
+    pub unsafe fn type_js_to_object(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_object_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_to_string(this: *mut Self, input: Type) -> Type {
-        Self::type_unary_op_type(this, input, Some(Self::to_string_plain))
+    pub unsafe fn type_js_to_string(&self, input: Type) -> Type {
+        self.type_unary_op_type(input, Some(Self::to_string_plain))
     }
 
     #[inline]
-    pub unsafe fn type_type_of(this: *mut Self, node: *mut Node) -> Type { Type::internalized_string() }
+    pub unsafe fn type_type_of(&self, node: Ptr<Node>) -> Type { Type::internalized_string() }
 
     // JS conversion operators.
 
     #[inline]
-    pub unsafe fn type_to_boolean(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::to_boolean_plain))
+    pub unsafe fn type_to_boolean(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::to_boolean_plain))
     }
 
     // JS object operators.
 
     #[inline]
-    pub unsafe fn type_js_create(this: *mut Self, node: *mut Node) -> Type { Type::object() }
+    pub unsafe fn type_js_create(&self, node: Ptr<Node>) -> Type { Type::object() }
 
     #[inline]
-    pub unsafe fn type_js_create_arguments(this: *mut Self, node: *mut Node) -> Type {
-        match *create_arguments_type_of(Node::op(node)) {
+    pub unsafe fn type_js_create_arguments(&self, node: Ptr<Node>) -> Type {
+        match *create_arguments_type_of(node.op()) {
             CreateArgumentsType::RestParameter => Type::array(),
             CreateArgumentsType::MappedArguments | CreateArgumentsType::UnmappedArguments => Type::other_object(),
         }
     }
 
     #[inline]
-    pub unsafe fn type_js_create_array(this: *mut Self, node: *mut Node) -> Type { Type::array() }
+    pub unsafe fn type_js_create_array(&self, node: Ptr<Node>) -> Type { Type::array() }
 
     #[inline]
-    pub unsafe fn type_js_create_array_iterator(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_array_iterator(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_async_function_object(this: *mut Self, node: *mut Node) -> Type {
-        Type::other_object()
-    }
+    pub unsafe fn type_js_create_async_function_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_collection_iterator(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_collection_iterator(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_bound_function(this: *mut Self, node: *mut Node) -> Type { Type::bound_function() }
+    pub unsafe fn type_js_create_bound_function(&self, node: Ptr<Node>) -> Type { Type::bound_function() }
 
     #[inline]
-    pub unsafe fn type_js_create_generator_object(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_generator_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_closure(this: *mut Self, node: *mut Node) -> Type {
+    pub unsafe fn type_js_create_closure(&self, node: Ptr<Node>) -> Type {
         let shared = JSCreateClosureNode::new(node).shared_info();
-        if is_class_constructor(SharedFunctionInfoRef::kind(&raw const shared)) {
-            Type::class_constructor()
-        } else {
-            Type::callable_function()
-        }
+        if is_class_constructor(shared.kind()) { Type::class_constructor() } else { Type::callable_function() }
     }
 
     #[inline]
-    pub unsafe fn type_js_create_iter_result_object(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_iter_result_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_string_iterator(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_string_iterator(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_key_value_array(this: *mut Self, node: *mut Node) -> Type { Type::array() }
+    pub unsafe fn type_js_create_key_value_array(&self, node: Ptr<Node>) -> Type { Type::array() }
 
     #[inline]
-    pub unsafe fn type_js_create_object(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_string_wrapper(this: *mut Self, node: *mut Node) -> Type { Type::string_wrapper() }
+    pub unsafe fn type_js_create_string_wrapper(&self, node: Ptr<Node>) -> Type { Type::string_wrapper() }
 
     #[inline]
-    pub unsafe fn type_js_create_promise(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_promise(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_typed_array(this: *mut Self, node: *mut Node) -> Type { Type::typed_array() }
+    pub unsafe fn type_js_create_typed_array(&self, node: Ptr<Node>) -> Type { Type::typed_array() }
 
     #[inline]
-    pub unsafe fn type_js_create_literal_array(this: *mut Self, node: *mut Node) -> Type { Type::array() }
+    pub unsafe fn type_js_create_literal_array(&self, node: Ptr<Node>) -> Type { Type::array() }
 
     #[inline]
-    pub unsafe fn type_js_create_empty_literal_array(this: *mut Self, node: *mut Node) -> Type { Type::array() }
+    pub unsafe fn type_js_create_empty_literal_array(&self, node: Ptr<Node>) -> Type { Type::array() }
 
     #[inline]
-    pub unsafe fn type_js_create_array_from_iterable(this: *mut Self, node: *mut Node) -> Type { Type::array() }
+    pub unsafe fn type_js_create_array_from_iterable(&self, node: Ptr<Node>) -> Type { Type::array() }
 
     #[inline]
-    pub unsafe fn type_js_create_literal_object(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_literal_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_empty_literal_object(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_empty_literal_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_clone_object(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_clone_object(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_create_literal_regexp(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_create_literal_regexp(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_get_template_object(this: *mut Self, node: *mut Node) -> Type { Type::array() }
+    pub unsafe fn type_js_get_template_object(&self, node: Ptr<Node>) -> Type { Type::array() }
 
     #[inline]
-    pub unsafe fn type_js_load_property(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_load_property(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_load_named(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_js_load_named(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     #[inline]
-    pub unsafe fn type_js_load_named_from_super(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_js_load_named_from_super(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     #[inline]
-    pub unsafe fn type_js_load_global(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_js_load_global(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     #[inline]
-    pub unsafe fn type_js_parse_int(this: *mut Self, input: Type) -> Type { Type::number() }
+    pub unsafe fn type_js_parse_int(&self, input: Type) -> Type { Type::number() }
 
     #[inline]
-    pub unsafe fn type_js_regexp_test(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_js_regexp_test(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     /// Returns a somewhat larger range if we previously assigned
     /// a (smaller) range to this node. This is used  to speed up
     /// the fixpoint calculation in case there appears to be a loop
     /// in the graph. In the current implementation, we are
     /// increasing the limits to the closest power of two.
-    pub unsafe fn weaken(this: *mut Self, node: *mut Node, current_type: Type, previous_type: Type) -> Type {
+    pub unsafe fn weaken(&self, node: Ptr<Node>, current_type: Type, previous_type: Type) -> Type {
         const { assert!(rt::len(WEAKEN_MIN_LIMITS.p()) == rt::len(WEAKEN_MAX_LIMITS.p())) };
         // If the types have nothing to do with integers, return the types.
-        let integer = (*(*(*this).typer).cache).integer;
-        if !Type::maybe(&raw const previous_type, integer) {
+        let integer = self.typer.cache.integer;
+        if !previous_type.maybe(integer) {
             return current_type;
         }
-        rt::dcheck!(Type::maybe(&raw const current_type, integer));
-        let current_integer = Type::intersect(current_type, integer, Self::zone(this));
-        let previous_integer = Type::intersect(previous_type, integer, Self::zone(this));
+        rt::dcheck!(current_type.maybe(integer));
+        let current_integer = Type::intersect(current_type, integer, self.zone());
+        let previous_integer = Type::intersect(previous_type, integer, self.zone());
         // Once we start weakening a node, we should always weaken.
-        if !Self::is_weakened(this, Node::id(node)) {
+        if !self.is_weakened(node.id()) {
             // Only weaken if there is range involved; we should converge quickly
             // for all other types (the exception is a union of many constants,
             // but we currently do not increase the number of constants in unions).
-            let previous = Type::get_range(&raw const previous_integer);
-            let current = Type::get_range(&raw const current_integer);
+            let previous = previous_integer.get_range();
+            let current = current_integer.get_range();
             if current.is_invalid() || previous.is_invalid() {
                 return current_type;
             }
             // Range is involved => we are weakening.
-            Self::set_weakened(this, Node::id(node));
+            self.set_weakened(node.id());
         }
-        let current_min = Type::min(&raw const current_integer);
+        let current_min = current_integer.min();
         let mut new_min = current_min;
         // Find the closest lower entry in the list of allowed
         // minima (or negative infinity if there is no such entry).
-        if current_min != Type::min(&raw const previous_integer) {
+        if current_min != previous_integer.min() {
             new_min = -f64::INFINITY;
             for min in rt::values_in(WEAKEN_MIN_LIMITS.p()) {
                 if min <= current_min {
@@ -4925,11 +4662,11 @@ impl TyperVisitor {
                 }
             }
         }
-        let current_max = Type::max(&raw const current_integer);
+        let current_max = current_integer.max();
         let mut new_max = current_max;
         // Find the closest greater entry in the list of allowed
         // maxima (or infinity if there is no such entry).
-        if current_max != Type::max(&raw const previous_integer) {
+        if current_max != previous_integer.max() {
             new_max = f64::INFINITY;
             for max in rt::values_in(WEAKEN_MAX_LIMITS.p()) {
                 if max >= current_max {
@@ -4938,11 +4675,7 @@ impl TyperVisitor {
                 }
             }
         }
-        Type::union_(
-            current_type,
-            Type::range_f64(new_min, new_max, Typer::zone((*this).typer)),
-            Typer::zone((*this).typer),
-        )
+        Type::union_(current_type, Type::range_f64(new_min, new_max, self.typer.zone()), self.typer.zone())
     }
 }
 
@@ -4996,145 +4729,141 @@ pub static WEAKEN_MAX_LIMITS: rt::Const<[f64; 21]> = rt::Const::new([
 
 impl TyperVisitor {
     #[inline]
-    pub unsafe fn type_js_set_prototype_properties(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_set_prototype_properties(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_set_keyed_property(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_set_keyed_property(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_define_keyed_own_property(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_define_keyed_own_property(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_set_named_property(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_set_named_property(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_store_global(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_store_global(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_define_named_own_property(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_define_named_own_property(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_define_keyed_own_property_in_literal(this: *mut Self, node: *mut Node) -> Type {
-        unreachable!()
-    }
+    pub unsafe fn type_js_define_keyed_own_property_in_literal(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_store_in_array_literal(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_store_in_array_literal(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_delete_property(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_js_delete_property(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_js_has_property(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_js_has_property(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     // JS instanceof operator.
 
-    pub unsafe fn js_has_in_prototype_chain_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type { Type::boolean() }
+    pub unsafe fn js_has_in_prototype_chain_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { Type::boolean() }
 
-    pub unsafe fn js_instance_of_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type { Type::boolean() }
+    pub unsafe fn js_instance_of_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { Type::boolean() }
 
-    pub unsafe fn js_ordinary_has_instance_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type { Type::boolean() }
-
-    #[inline]
-    pub unsafe fn type_js_get_super_constructor(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn js_ordinary_has_instance_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_js_find_non_default_constructor_or_construct(this: *mut Self, node: *mut Node) -> Type {
-        Type::tuple(Type::boolean(), Type::receiver_or_null(), Self::zone(this))
+    pub unsafe fn type_js_get_super_constructor(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
+
+    #[inline]
+    pub unsafe fn type_js_find_non_default_constructor_or_construct(&self, node: Ptr<Node>) -> Type {
+        Type::tuple(Type::boolean(), Type::receiver_or_null(), self.zone())
     }
 
     /// JS context operators.
     #[inline]
-    pub unsafe fn type_js_has_context_extension(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_js_has_context_extension(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_js_load_context_no_cell(this: *mut Self, node: *mut Node) -> Type {
-        let access = context_access_of(Node::op(node));
-        match (*access).index() {
+    pub unsafe fn type_js_load_context_no_cell(&self, node: Ptr<Node>) -> Type {
+        let access = context_access_of(node.op());
+        match access.index() {
             1 /* PREVIOUS_INDEX */ | 0 /* SCOPE_INFO_INDEX */ => Type::other_internal(),
             _ => Type::any(),
         }
     }
 
     #[inline]
-    pub unsafe fn type_js_load_context(this: *mut Self, node: *mut Node) -> Type {
-        let access = context_access_of(Node::op(node));
-        match (*access).index() {
+    pub unsafe fn type_js_load_context(&self, node: Ptr<Node>) -> Type {
+        let access = context_access_of(node.op());
+        match access.index() {
             1 /* PREVIOUS_INDEX */ | 0 /* SCOPE_INFO_INDEX */ => Type::other_internal(),
             _ => Type::any(),
         }
     }
 
     #[inline]
-    pub unsafe fn type_js_store_context_no_cell(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_store_context_no_cell(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_store_context(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_store_context(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_create_function_context(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_js_create_function_context(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
 
     #[inline]
-    pub unsafe fn type_js_create_catch_context(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_js_create_catch_context(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
 
     #[inline]
-    pub unsafe fn type_js_create_with_context(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_js_create_with_context(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
 
     #[inline]
-    pub unsafe fn type_js_create_block_context(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_js_create_block_context(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
 
     // JS other operators.
 
     #[inline]
-    pub unsafe fn type_js_construct_forward_varargs(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_construct_forward_varargs(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_construct_forward_all_args(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_construct_forward_all_args(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_construct(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_construct(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_construct_with_array_like(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_construct_with_array_like(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_construct_with_spread(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_construct_with_spread(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_object_is_array(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_js_object_is_array(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_date_now(this: *mut Self, node: *mut Node) -> Type { Type::number() }
+    pub unsafe fn type_date_now(&self, node: Ptr<Node>) -> Type { Type::number() }
 
     #[inline]
-    pub unsafe fn type_double_array_min(this: *mut Self, node: *mut Node) -> Type { Type::number() }
+    pub unsafe fn type_double_array_min(&self, node: Ptr<Node>) -> Type { Type::number() }
 
     #[inline]
-    pub unsafe fn type_double_array_max(this: *mut Self, node: *mut Node) -> Type { Type::number() }
+    pub unsafe fn type_double_array_max(&self, node: Ptr<Node>) -> Type { Type::number() }
 
     #[inline]
-    pub unsafe fn type_unsigned32_divide(this: *mut Self, node: *mut Node) -> Type {
-        let lhs = Self::operand(this, node, 0);
-        Type::range_f64(0.0, Type::max(&raw const lhs), Self::zone(this))
+    pub unsafe fn type_unsigned32_divide(&self, node: Ptr<Node>) -> Type {
+        let lhs = self.operand(node, 0);
+        Type::range_f64(0.0, lhs.max(), self.zone())
     }
 
-    pub unsafe fn js_call_typer(fun: Type, t: *mut Typer) -> Type {
-        if !fun.is_heap_constant()
-            || !ObjectRef::is_js_function(&HeapConstantType::ref_(Type::as_heap_constant(&raw const fun)).base)
-        {
+    pub unsafe fn js_call_typer(fun: Type, t: Ptr<Typer>) -> Type {
+        if !fun.is_heap_constant() || !fun.as_heap_constant().ref_().is_js_function() {
             return Type::non_internal();
         }
-        let function = ObjectRef::as_js_function(&HeapConstantType::ref_(Type::as_heap_constant(&raw const fun)).base);
-        if !SharedFunctionInfoRef::has_builtin_id(&JSFunctionRef::shared(&raw const function, Typer::broker(t))) {
+        let function = fun.as_heap_constant().ref_().as_js_function();
+        if !function.shared(t.broker()).has_builtin_id() {
             return Type::non_internal();
         }
-        match SharedFunctionInfoRef::builtin_id(&JSFunctionRef::shared(&raw const function, Typer::broker(t))) {
+        match function.shared(t.broker()).builtin_id() {
             builtin::MathRandom => Type::plain_number(),
             builtin::MathFloor | builtin::MathCeil | builtin::MathRound | builtin::MathTrunc => {
-                (*(*t).cache).integer_or_minus_zero_or_nan
+                t.cache.integer_or_minus_zero_or_nan
             }
             // Unary math functions.
-            builtin::MathAbs | builtin::MathExp => Type::union_(Type::plain_number(), Type::nan(), Typer::zone(t)),
+            builtin::MathAbs | builtin::MathExp => Type::union_(Type::plain_number(), Type::nan(), t.zone()),
             builtin::MathAcos
             | builtin::MathAcosh
             | builtin::MathAsin
@@ -5152,26 +4881,26 @@ impl TyperVisitor {
             | builtin::MathSin
             | builtin::MathSqrt
             | builtin::MathTan => Type::number(),
-            builtin::MathSign => (*(*t).cache).minus_one_to_one_or_minus_zero_or_nan,
+            builtin::MathSign => t.cache.minus_one_to_one_or_minus_zero_or_nan,
             // Binary math functions.
             builtin::MathAtan2 | builtin::MathPow | builtin::MathMax | builtin::MathMin | builtin::MathHypot => {
                 Type::number()
             }
             builtin::MathImul => Type::signed32(),
-            builtin::MathClz32 => (*(*t).cache).zero_to_thirty_two,
+            builtin::MathClz32 => t.cache.zero_to_thirty_two,
             // Date functions.
-            builtin::DateNow => (*(*t).cache).time_value_type,
-            builtin::DatePrototypeGetDate => (*(*t).cache).js_date_day_type,
-            builtin::DatePrototypeGetDay => (*(*t).cache).js_date_weekday_type,
-            builtin::DatePrototypeGetFullYear => (*(*t).cache).js_date_year_type,
-            builtin::DatePrototypeGetHours => (*(*t).cache).js_date_hour_type,
+            builtin::DateNow => t.cache.time_value_type,
+            builtin::DatePrototypeGetDate => t.cache.js_date_day_type,
+            builtin::DatePrototypeGetDay => t.cache.js_date_weekday_type,
+            builtin::DatePrototypeGetFullYear => t.cache.js_date_year_type,
+            builtin::DatePrototypeGetHours => t.cache.js_date_hour_type,
             builtin::DatePrototypeGetMilliseconds => {
-                Type::union_(Type::range_f64(0.0, 999.0, Typer::zone(t)), Type::nan(), Typer::zone(t))
+                Type::union_(Type::range_f64(0.0, 999.0, t.zone()), Type::nan(), t.zone())
             }
-            builtin::DatePrototypeGetMinutes => (*(*t).cache).js_date_minute_type,
-            builtin::DatePrototypeGetMonth => (*(*t).cache).js_date_month_type,
-            builtin::DatePrototypeGetSeconds => (*(*t).cache).js_date_second_type,
-            builtin::DatePrototypeGetTime => (*(*t).cache).js_date_value_type,
+            builtin::DatePrototypeGetMinutes => t.cache.js_date_minute_type,
+            builtin::DatePrototypeGetMonth => t.cache.js_date_month_type,
+            builtin::DatePrototypeGetSeconds => t.cache.js_date_second_type,
+            builtin::DatePrototypeGetTime => t.cache.js_date_value_type,
             // Symbol functions.
             builtin::SymbolConstructor => Type::symbol(),
             builtin::SymbolPrototypeToString => Type::string(),
@@ -5185,24 +4914,22 @@ impl TyperVisitor {
             | builtin::NumberIsNaN
             | builtin::NumberIsSafeInteger => Type::boolean(),
             builtin::NumberParseFloat => Type::number(),
-            builtin::NumberParseInt => (*(*t).cache).integer_or_minus_zero_or_nan,
+            builtin::NumberParseInt => t.cache.integer_or_minus_zero_or_nan,
             builtin::NumberToString => Type::string(),
             // String functions.
             builtin::StringConstructor => Type::string(),
             builtin::StringPrototypeCharCodeAt => {
-                Type::union_(Type::range_f64(0.0, MAX_UINT16 as f64, Typer::zone(t)), Type::nan(), Typer::zone(t))
+                Type::union_(Type::range_f64(0.0, MAX_UINT16 as f64, t.zone()), Type::nan(), t.zone())
             }
             builtin::StringCharAt => Type::string(),
-            builtin::StringPrototypeCodePointAt => Type::union_(
-                Type::range_f64(0.0, String::MAX_CODE_POINT as f64, Typer::zone(t)),
-                Type::undefined(),
-                Typer::zone(t),
-            ),
+            builtin::StringPrototypeCodePointAt => {
+                Type::union_(Type::range_f64(0.0, String::MAX_CODE_POINT as f64, t.zone()), Type::undefined(), t.zone())
+            }
             builtin::StringPrototypeConcat | builtin::StringFromCharCode | builtin::StringFromCodePoint => {
                 Type::string()
             }
             builtin::StringPrototypeIndexOf | builtin::StringPrototypeLastIndexOf => {
-                Type::range_f64(-1.0, String::MAX_LENGTH as f64, Typer::zone(t))
+                Type::range_f64(-1.0, String::MAX_LENGTH as f64, t.zone())
             }
             builtin::StringPrototypeEndsWith | builtin::StringPrototypeIncludes => Type::boolean(),
             builtin::StringRaw | builtin::StringRepeat | builtin::StringPrototypeSlice => Type::string(),
@@ -5227,25 +4954,25 @@ impl TyperVisitor {
             | builtin::MapIteratorPrototypeNext
             | builtin::SetIteratorPrototypeNext => Type::other_object(),
             builtin::TypedArrayPrototypeToStringTag => {
-                Type::union_(Type::internalized_string(), Type::undefined(), Typer::zone(t))
+                Type::union_(Type::internalized_string(), Type::undefined(), t.zone())
             }
             // Array functions.
             builtin::ArrayIsArray => Type::boolean(),
             builtin::ArrayConcat => Type::receiver(),
             builtin::ArrayEvery => Type::boolean(),
             builtin::ArrayPrototypeFill | builtin::ArrayFilter => Type::receiver(),
-            builtin::ArrayPrototypeFindIndex => Type::range_f64(-1.0, MAX_SAFE_INTEGER, Typer::zone(t)),
+            builtin::ArrayPrototypeFindIndex => Type::range_f64(-1.0, MAX_SAFE_INTEGER, t.zone()),
             builtin::ArrayForEach => Type::undefined(),
             builtin::ArrayIncludes => Type::boolean(),
-            builtin::ArrayIndexOf => Type::range_f64(-1.0, MAX_SAFE_INTEGER, Typer::zone(t)),
+            builtin::ArrayIndexOf => Type::range_f64(-1.0, MAX_SAFE_INTEGER, t.zone()),
             builtin::ArrayPrototypeJoin => Type::string(),
-            builtin::ArrayPrototypeLastIndexOf => Type::range_f64(-1.0, MAX_SAFE_INTEGER, Typer::zone(t)),
+            builtin::ArrayPrototypeLastIndexOf => Type::range_f64(-1.0, MAX_SAFE_INTEGER, t.zone()),
             builtin::ArrayMap => Type::receiver(),
-            builtin::ArrayPush => (*(*t).cache).positive_safe_integer,
+            builtin::ArrayPush => t.cache.positive_safe_integer,
             builtin::ArrayPrototypeReverse | builtin::ArrayPrototypeSlice => Type::receiver(),
             builtin::ArraySome => Type::boolean(),
             builtin::ArrayPrototypeSplice => Type::receiver(),
-            builtin::ArrayUnshift => (*(*t).cache).positive_safe_integer,
+            builtin::ArrayUnshift => t.cache.positive_safe_integer,
             // ArrayBuffer functions.
             builtin::ArrayBufferIsView => Type::boolean(),
             // Object functions.
@@ -5263,7 +4990,7 @@ impl TyperVisitor {
             builtin::PromiseResolveTrampoline => Type::receiver(),
             // RegExp functions.
             builtin::RegExpPrototypeCompile => Type::other_object(),
-            builtin::RegExpPrototypeExec => Type::union_(Type::array(), Type::null(), Typer::zone(t)),
+            builtin::RegExpPrototypeExec => Type::union_(Type::array(), Type::null(), t.zone()),
             builtin::RegExpPrototypeTest => Type::boolean(),
             builtin::RegExpPrototypeToString => Type::string(),
             // Function functions.
@@ -5300,33 +5027,35 @@ impl TyperVisitor {
         }
     }
 
-    pub unsafe fn js_call_typer_plain(p0: usize, p1: *mut Typer) -> Type { Self::js_call_typer(rt::same_bytes(p0), p1) }
-
-    #[inline]
-    pub unsafe fn type_js_call_forward_varargs(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::js_call_typer_plain))
+    pub unsafe fn js_call_typer_plain(p0: usize, p1: *mut Typer) -> Type {
+        Self::js_call_typer(rt::same_bytes(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn type_js_call(this: *mut Self, node: *mut Node) -> Type {
+    pub unsafe fn type_js_call_forward_varargs(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::js_call_typer_plain))
+    }
+
+    #[inline]
+    pub unsafe fn type_js_call(&self, node: Ptr<Node>) -> Type {
         // TODO(bmeurer): We could infer better types if we wouldn't ignore the
         // argument types for the js_call_typer above.
-        Self::type_unary_op(this, node, Some(Self::js_call_typer_plain))
+        self.type_unary_op(node, Some(Self::js_call_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_call_with_array_like(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::js_call_typer_plain))
+    pub unsafe fn type_js_call_with_array_like(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::js_call_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_call_with_spread(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::js_call_typer_plain))
+    pub unsafe fn type_js_call_with_spread(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::js_call_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_js_call_runtime(this: *mut Self, node: *mut Node) -> Type {
-        match (*call_runtime_parameters_of(Node::op(node))).id() {
+    pub unsafe fn type_js_call_runtime(&self, node: Ptr<Node>) -> Type {
+        match call_runtime_parameters_of(node.op()).id() {
             FunctionId::InlineCreateIterResultObject | FunctionId::InlineGeneratorYieldResult => {
                 return Type::other_object();
             }
@@ -5340,115 +5069,113 @@ impl TyperVisitor {
     }
 
     #[inline]
-    pub unsafe fn type_js_detach_context_cell(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_detach_context_cell(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_for_in_enumerate(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_js_for_in_enumerate(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
 
     #[inline]
-    pub unsafe fn type_js_for_in_next(this: *mut Self, node: *mut Node) -> Type {
-        Type::union_(Type::string(), Type::undefined(), Self::zone(this))
+    pub unsafe fn type_js_for_in_next(&self, node: Ptr<Node>) -> Type {
+        Type::union_(Type::string(), Type::undefined(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_js_for_in_prepare(this: *mut Self, node: *mut Node) -> Type {
+    pub unsafe fn type_js_for_in_prepare(&self, node: Ptr<Node>) -> Type {
         const { assert!(<BitField<i32, 0, 10>>::MAX <= FixedArray::MAX_LENGTH) };
-        let cache_type = Type::union_(Type::signed_small(), Type::other_internal(), Self::zone(this));
+        let cache_type = Type::union_(Type::signed_small(), Type::other_internal(), self.zone());
         let cache_array = Type::other_internal();
-        let cache_length = (*(*(*this).typer).cache).fixed_array_length_type;
-        Type::tuple_type(cache_type, cache_array, cache_length, Self::zone(this))
+        let cache_length = self.typer.cache.fixed_array_length_type;
+        Type::tuple_type(cache_type, cache_array, cache_length, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_js_for_of_next(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_for_of_next(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_load_message(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_load_message(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_store_message(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_store_message(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_load_module(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_load_module(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_store_module(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_store_module(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_get_import_meta(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_get_import_meta(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_generator_store(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_js_generator_store(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_js_generator_restore_continuation(this: *mut Self, node: *mut Node) -> Type {
-        Type::signed_small()
-    }
+    pub unsafe fn type_js_generator_restore_continuation(&self, node: Ptr<Node>) -> Type { Type::signed_small() }
 
     #[inline]
-    pub unsafe fn type_js_generator_restore_context_no_cell(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_generator_restore_context_no_cell(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_generator_restore_register(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_generator_restore_register(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_generator_restore_input_or_debug_pos(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_generator_restore_input_or_debug_pos(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_stack_check(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_stack_check(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_debugger(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_debugger(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_js_async_function_await(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_async_function_await(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_async_function_enter(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_async_function_enter(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_async_function_reject(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_async_function_reject(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_async_function_resolve(this: *mut Self, node: *mut Node) -> Type { Type::other_object() }
+    pub unsafe fn type_js_async_function_resolve(&self, node: Ptr<Node>) -> Type { Type::other_object() }
 
     #[inline]
-    pub unsafe fn type_js_fulfill_promise(this: *mut Self, node: *mut Node) -> Type { Type::undefined() }
+    pub unsafe fn type_js_fulfill_promise(&self, node: Ptr<Node>) -> Type { Type::undefined() }
 
     #[inline]
-    pub unsafe fn type_js_perform_promise_then(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_perform_promise_then(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_promise_resolve(this: *mut Self, node: *mut Node) -> Type { Type::receiver() }
+    pub unsafe fn type_js_promise_resolve(&self, node: Ptr<Node>) -> Type { Type::receiver() }
 
     #[inline]
-    pub unsafe fn type_js_reject_promise(this: *mut Self, node: *mut Node) -> Type { Type::undefined() }
+    pub unsafe fn type_js_reject_promise(&self, node: Ptr<Node>) -> Type { Type::undefined() }
 
     #[inline]
-    pub unsafe fn type_js_resolve_promise(this: *mut Self, node: *mut Node) -> Type { Type::undefined() }
+    pub unsafe fn type_js_resolve_promise(&self, node: Ptr<Node>) -> Type { Type::undefined() }
 
     // Simplified operators.
 
     #[inline]
-    pub unsafe fn type_boolean_not(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_boolean_not(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
-    pub unsafe fn number_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn number_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::js_equal_typer(Self::to_number(lhs, t), Self::to_number(rhs, t), t)
     }
 
     pub unsafe fn number_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
-    pub unsafe fn number_less_than_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn number_less_than_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::falsify_undefined(Self::number_compare_typer(Self::to_number(lhs, t), Self::to_number(rhs, t), t), t)
     }
 
     pub unsafe fn number_less_than_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_less_than_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_less_than_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
-    pub unsafe fn number_less_than_or_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn number_less_than_or_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         Self::falsify_undefined(
             Self::invert(Self::js_compare_typer(Self::to_number(rhs, t), Self::to_number(lhs, t), t), t),
             t,
@@ -5456,10 +5183,10 @@ impl TyperVisitor {
     }
 
     pub unsafe fn number_less_than_or_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::number_less_than_or_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::number_less_than_or_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
-    pub unsafe fn bigint_compare_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
+    pub unsafe fn bigint_compare_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
         if lhs.is_none() || rhs.is_none() {
             return Type::none();
         }
@@ -5467,337 +5194,323 @@ impl TyperVisitor {
     }
 
     pub unsafe fn bigint_compare_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::bigint_compare_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::bigint_compare_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn type_number_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::number_equal_typer_plain))
+    pub unsafe fn type_number_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::number_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_less_than(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::number_less_than_typer_plain))
+    pub unsafe fn type_number_less_than(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::number_less_than_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_less_than_or_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::number_less_than_or_equal_typer_plain))
+    pub unsafe fn type_number_less_than_or_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::number_less_than_or_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::number_equal_typer_plain))
+    pub unsafe fn type_speculative_number_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::number_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_less_than(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::number_less_than_typer_plain))
+    pub unsafe fn type_speculative_number_less_than(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::number_less_than_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_number_less_than_or_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::number_less_than_or_equal_typer_plain))
+    pub unsafe fn type_speculative_number_less_than_or_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::number_less_than_or_equal_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::bigint_compare_typer_plain))
+    pub unsafe fn type_bigint_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::bigint_compare_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_less_than(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::bigint_compare_typer_plain))
+    pub unsafe fn type_bigint_less_than(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::bigint_compare_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_bigint_less_than_or_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::bigint_compare_typer_plain))
+    pub unsafe fn type_bigint_less_than_or_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::bigint_compare_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::bigint_compare_typer_plain))
+    pub unsafe fn type_speculative_bigint_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::bigint_compare_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_less_than(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::bigint_compare_typer_plain))
+    pub unsafe fn type_speculative_bigint_less_than(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::bigint_compare_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_speculative_bigint_less_than_or_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::bigint_compare_typer_plain))
+    pub unsafe fn type_speculative_bigint_less_than_or_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::bigint_compare_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_string_concat(this: *mut Self, node: *mut Node) -> Type { Type::string() }
+    pub unsafe fn type_string_concat(&self, node: Ptr<Node>) -> Type { Type::string() }
 
     #[inline]
-    pub unsafe fn type_string_to_number(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::to_number_plain))
+    pub unsafe fn type_string_to_number(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::to_number_plain))
     }
 
     #[inline]
-    pub unsafe fn type_plain_primitive_to_number(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::to_number_plain))
+    pub unsafe fn type_plain_primitive_to_number(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::to_number_plain))
     }
 
     #[inline]
-    pub unsafe fn type_plain_primitive_to_word32(this: *mut Self, node: *mut Node) -> Type { Type::integral32() }
+    pub unsafe fn type_plain_primitive_to_word32(&self, node: Ptr<Node>) -> Type { Type::integral32() }
 
     #[inline]
-    pub unsafe fn type_plain_primitive_to_float64(this: *mut Self, node: *mut Node) -> Type { Type::number() }
+    pub unsafe fn type_plain_primitive_to_float64(&self, node: Ptr<Node>) -> Type { Type::number() }
 
-    pub unsafe fn reference_equal_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        if lhs.is_heap_constant() && Type::is(&raw const rhs, lhs) {
-            return (*t).singleton_true;
+    pub unsafe fn reference_equal_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        if lhs.is_heap_constant() && rhs.is(lhs) {
+            return t.singleton_true;
         }
         Type::boolean()
     }
 
     pub unsafe fn reference_equal_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::reference_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::reference_equal_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn type_reference_equal(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::reference_equal_typer_plain))
+    pub unsafe fn type_reference_equal(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::reference_equal_typer_plain))
     }
 
-    pub unsafe fn same_value_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::same_value(Typer::operation_typer(t), lhs, rhs)
+    pub unsafe fn same_value_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer().same_value(lhs, rhs)
     }
 
     pub unsafe fn same_value_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::same_value_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::same_value_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
-    pub unsafe fn same_value_numbers_only_typer(lhs: Type, rhs: Type, t: *mut Typer) -> Type {
-        OperationTyper::same_value_numbers_only(Typer::operation_typer(t), lhs, rhs)
+    pub unsafe fn same_value_numbers_only_typer(lhs: Type, rhs: Type, t: Ptr<Typer>) -> Type {
+        t.operation_typer().same_value_numbers_only(lhs, rhs)
     }
 
     pub unsafe fn same_value_numbers_only_typer_plain(p0: usize, p1: usize, p2: *mut Typer) -> Type {
-        Self::same_value_numbers_only_typer(rt::same_bytes(p0), rt::same_bytes(p1), p2)
+        Self::same_value_numbers_only_typer(rt::same_bytes(p0), rt::same_bytes(p1), Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn type_same_value(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::same_value_typer_plain))
+    pub unsafe fn type_same_value(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::same_value_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_same_value_numbers_only(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_binary_op(this, node, Some(Self::same_value_numbers_only_typer_plain))
+    pub unsafe fn type_same_value_numbers_only(&self, node: Ptr<Node>) -> Type {
+        self.type_binary_op(node, Some(Self::same_value_numbers_only_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_same_value(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_number_same_value(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_string_equal(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_string_equal(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_string_less_than(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_string_less_than(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_string_less_than_or_equal(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_string_less_than_or_equal(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_string_or_oddball_strict_equal(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_string_or_oddball_strict_equal(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     pub unsafe fn string_from_single_char_code_typer_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::string_from_single_char_code_typer(rt::same_bytes(p0), p1)
+        Self::string_from_single_char_code_typer(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn string_from_single_char_code_typer(type_: Type, t: *mut Typer) -> Type { Type::string() }
+    pub unsafe fn string_from_single_char_code_typer(type_: Type, t: Ptr<Typer>) -> Type { Type::string() }
 
     pub unsafe fn string_from_single_code_point_typer_plain(p0: usize, p1: *mut Typer) -> Type {
-        Self::string_from_single_code_point_typer(rt::same_bytes(p0), p1)
+        Self::string_from_single_code_point_typer(rt::same_bytes(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn string_from_single_code_point_typer(type_: Type, t: *mut Typer) -> Type { Type::string() }
+    pub unsafe fn string_from_single_code_point_typer(type_: Type, t: Ptr<Typer>) -> Type { Type::string() }
 
     #[inline]
-    pub unsafe fn type_string_to_lower_case_intl(this: *mut Self, node: *mut Node) -> Type { Type::string() }
+    pub unsafe fn type_string_to_lower_case_intl(&self, node: Ptr<Node>) -> Type { Type::string() }
 
     #[inline]
-    pub unsafe fn type_string_to_upper_case_intl(this: *mut Self, node: *mut Node) -> Type { Type::string() }
+    pub unsafe fn type_string_to_upper_case_intl(&self, node: Ptr<Node>) -> Type { Type::string() }
 
     #[inline]
-    pub unsafe fn type_string_locale_compare_intl(this: *mut Self, node: *mut Node) -> Type {
+    pub unsafe fn type_string_locale_compare_intl(&self, node: Ptr<Node>) -> Type {
         // ECMA-402 only requires negative/zero/positive; the tighter type
         // relies on V8's implementation always returning ICU's UCollationResult
         // enum {-1, 0, 1}. See DCHECKs in builtins-intl.cc.
-        (*(*(*this).typer).cache).minus_one_or_zero_or_one
+        self.typer.cache.minus_one_or_zero_or_one
     }
 
     #[inline]
-    pub unsafe fn type_string_char_code_at(this: *mut Self, node: *mut Node) -> Type {
-        (*(*(*this).typer).cache).uint16
+    pub unsafe fn type_string_char_code_at(&self, node: Ptr<Node>) -> Type { self.typer.cache.uint16 }
+
+    #[inline]
+    pub unsafe fn type_string_code_point_at(&self, node: Ptr<Node>) -> Type {
+        Type::range_f64(0.0, String::MAX_CODE_POINT as f64, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_string_code_point_at(this: *mut Self, node: *mut Node) -> Type {
-        Type::range_f64(0.0, String::MAX_CODE_POINT as f64, Self::zone(this))
+    pub unsafe fn type_string_from_single_char_code(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::string_from_single_char_code_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_string_from_single_char_code(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::string_from_single_char_code_typer_plain))
+    pub unsafe fn type_string_from_single_code_point(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::string_from_single_code_point_typer_plain))
     }
 
     #[inline]
-    pub unsafe fn type_string_from_single_code_point(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::string_from_single_code_point_typer_plain))
+    pub unsafe fn type_string_from_code_point_at(&self, node: Ptr<Node>) -> Type { Type::string() }
+
+    #[inline]
+    pub unsafe fn type_string_index_of(&self, node: Ptr<Node>) -> Type {
+        Type::range_f64(-1.0, String::MAX_LENGTH as f64, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_string_from_code_point_at(this: *mut Self, node: *mut Node) -> Type { Type::string() }
+    pub unsafe fn type_string_length(&self, node: Ptr<Node>) -> Type { self.typer.cache.string_length_type }
 
     #[inline]
-    pub unsafe fn type_string_index_of(this: *mut Self, node: *mut Node) -> Type {
-        Type::range_f64(-1.0, String::MAX_LENGTH as f64, Self::zone(this))
+    pub unsafe fn type_string_wrapper_length(&self, node: Ptr<Node>) -> Type { self.typer.cache.string_length_type }
+
+    #[inline]
+    pub unsafe fn type_string_substring(&self, node: Ptr<Node>) -> Type { Type::string() }
+
+    #[inline]
+    pub unsafe fn type_check_bounds(&self, node: Ptr<Node>) -> Type {
+        self.typer.operation_typer.check_bounds(self.operand(node, 0), self.operand(node, 1))
     }
 
     #[inline]
-    pub unsafe fn type_string_length(this: *mut Self, node: *mut Node) -> Type {
-        (*(*(*this).typer).cache).string_length_type
-    }
-
-    #[inline]
-    pub unsafe fn type_string_wrapper_length(this: *mut Self, node: *mut Node) -> Type {
-        (*(*(*this).typer).cache).string_length_type
-    }
-
-    #[inline]
-    pub unsafe fn type_string_substring(this: *mut Self, node: *mut Node) -> Type { Type::string() }
-
-    #[inline]
-    pub unsafe fn type_check_bounds(this: *mut Self, node: *mut Node) -> Type {
-        OperationTyper::check_bounds(
-            &raw mut (*(*this).typer).operation_typer,
-            Self::operand(this, node, 0),
-            Self::operand(this, node, 1),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn type_check_heap_object(this: *mut Self, node: *mut Node) -> Type {
-        let type_ = Self::operand(this, node, 0);
+    pub unsafe fn type_check_heap_object(&self, node: Ptr<Node>) -> Type {
+        let type_ = self.operand(node, 0);
         type_
     }
 
     #[inline]
-    pub unsafe fn type_check_if(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_check_if(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_check_internalized_string(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::internalized_string(), Self::zone(this))
+    pub unsafe fn type_check_internalized_string(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::internalized_string(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_maps(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_check_maps(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_check_homomorphic(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_check_homomorphic(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_compare_maps(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
+    pub unsafe fn type_compare_maps(&self, node: Ptr<Node>) -> Type { Type::boolean() }
 
     #[inline]
-    pub unsafe fn type_check_number(this: *mut Self, node: *mut Node) -> Type {
-        OperationTyper::check_number(&raw mut (*(*this).typer).operation_typer, Self::operand(this, node, 0))
+    pub unsafe fn type_check_number(&self, node: Ptr<Node>) -> Type {
+        self.typer.operation_typer.check_number(self.operand(node, 0))
     }
 
     #[inline]
-    pub unsafe fn type_check_number_or_undefined(this: *mut Self, node: *mut Node) -> Type {
-        OperationTyper::check_number_or_undefined(
-            &raw mut (*(*this).typer).operation_typer,
-            Self::operand(this, node, 0),
-        )
+    pub unsafe fn type_check_number_or_undefined(&self, node: Ptr<Node>) -> Type {
+        self.typer.operation_typer.check_number_or_undefined(self.operand(node, 0))
     }
 
     #[inline]
-    pub unsafe fn type_check_number_fits_int32(this: *mut Self, node: *mut Node) -> Type {
-        OperationTyper::check_number_fits_int32(&raw mut (*(*this).typer).operation_typer, Self::operand(this, node, 0))
+    pub unsafe fn type_check_number_fits_int32(&self, node: Ptr<Node>) -> Type {
+        self.typer.operation_typer.check_number_fits_int32(self.operand(node, 0))
     }
 
     #[inline]
-    pub unsafe fn type_check_receiver(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::receiver(), Self::zone(this))
+    pub unsafe fn type_check_receiver(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::receiver(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_receiver_or_null_or_undefined(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::receiver_or_null_or_undefined(), Self::zone(this))
+    pub unsafe fn type_check_receiver_or_null_or_undefined(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::receiver_or_null_or_undefined(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_smi(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::signed_small(), Self::zone(this))
+    pub unsafe fn type_check_smi(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::signed_small(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_string(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::string(), Self::zone(this))
+    pub unsafe fn type_check_string(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::string(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_string_or_string_wrapper(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::string_or_string_wrapper(), Self::zone(this))
+    pub unsafe fn type_check_string_or_string_wrapper(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::string_or_string_wrapper(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_string_or_oddball(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::string_or_oddball(), Self::zone(this))
+    pub unsafe fn type_check_string_or_oddball(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::string_or_oddball(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_symbol(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::symbol(), Self::zone(this))
+    pub unsafe fn type_check_symbol(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::symbol(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_float64_hole(this: *mut Self, node: *mut Node) -> Type {
-        OperationTyper::check_float64_hole(&raw mut (*(*this).typer).operation_typer, Self::operand(this, node, 0))
+    pub unsafe fn type_check_float64_hole(&self, node: Ptr<Node>) -> Type {
+        self.typer.operation_typer.check_float64_hole(self.operand(node, 0))
     }
 
     #[inline]
-    pub unsafe fn type_change_float64_hole_to_tagged(this: *mut Self, node: *mut Node) -> Type {
-        OperationTyper::check_float64_hole(&raw mut (*(*this).typer).operation_typer, Self::operand(this, node, 0))
+    pub unsafe fn type_change_float64_hole_to_tagged(&self, node: Ptr<Node>) -> Type {
+        self.typer.operation_typer.check_float64_hole(self.operand(node, 0))
     }
 
     #[inline]
-    pub unsafe fn type_change_float64_or_undefined_or_hole_to_tagged(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        Type::intersect(arg, Type::number_or_undefined_or_hole(), Self::zone(this))
+    pub unsafe fn type_change_float64_or_undefined_or_hole_to_tagged(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        Type::intersect(arg, Type::number_or_undefined_or_hole(), self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_check_not_tagged_hole(this: *mut Self, node: *mut Node) -> Type {
-        let mut type_ = Self::operand(this, node, 0);
-        type_ = Type::intersect(type_, Type::non_internal(), Self::zone(this));
+    pub unsafe fn type_check_not_tagged_hole(&self, node: Ptr<Node>) -> Type {
+        let mut type_ = self.operand(node, 0);
+        type_ = Type::intersect(type_, Type::non_internal(), self.zone());
         type_
     }
 
     #[inline]
-    pub unsafe fn type_check_closure(this: *mut Self, node: *mut Node) -> Type {
-        let cell =
-            make_ref_handle::<_, FeedbackCellRef>(Typer::broker((*this).typer), feedback_cell_of(Node::op(node)));
-        let shared = FeedbackCellRef::shared_function_info(&raw const cell, Self::broker(this));
+    pub unsafe fn type_check_closure(&self, node: Ptr<Node>) -> Type {
+        let cell = make_ref_handle::<_, FeedbackCellRef>(self.typer.broker(), feedback_cell_of(node.op()));
+        let shared = cell.shared_function_info(self.broker());
         if !shared.has_value() {
             return Type::function();
         }
-        if is_class_constructor(SharedFunctionInfoRef::kind(ArrowOperatorHelper::arrow(&mut shared.arrow()))) {
+        if is_class_constructor(Ptr::to(&mut shared.arrow()).arrow().kind()) {
             Type::class_constructor()
         } else {
             Type::callable_function()
@@ -5805,296 +5518,286 @@ impl TyperVisitor {
     }
 
     #[inline]
-    pub unsafe fn type_convert_receiver(this: *mut Self, node: *mut Node) -> Type {
-        let arg = Self::operand(this, node, 0);
-        OperationTyper::convert_receiver(&raw mut (*(*this).typer).operation_typer, arg)
+    pub unsafe fn type_convert_receiver(&self, node: Ptr<Node>) -> Type {
+        let arg = self.operand(node, 0);
+        self.typer.operation_typer.convert_receiver(arg)
     }
 
     #[inline]
-    pub unsafe fn type_convert_tagged_hole_to_undefined(this: *mut Self, node: *mut Node) -> Type {
-        let type_ = Self::operand(this, node, 0);
-        OperationTyper::convert_tagged_hole_to_undefined(Typer::operation_typer((*this).typer), type_)
+    pub unsafe fn type_convert_tagged_hole_to_undefined(&self, node: Ptr<Node>) -> Type {
+        let type_ = self.operand(node, 0);
+        self.typer.operation_typer().convert_tagged_hole_to_undefined(type_)
     }
 
     #[inline]
-    pub unsafe fn type_check_equals_internalized_string(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_check_equals_internalized_string(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_check_equals_symbol(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_check_equals_symbol(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_allocate(this: *mut Self, node: *mut Node) -> Type { allocate_type_of(Node::op(node)) }
+    pub unsafe fn type_allocate(&self, node: Ptr<Node>) -> Type { allocate_type_of(node.op()) }
 
     #[inline]
-    pub unsafe fn type_allocate_raw(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_allocate_raw(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_load_field_by_index(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_load_field_by_index(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     #[inline]
-    pub unsafe fn type_load_dictionary_field(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_load_dictionary_field(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     #[inline]
-    pub unsafe fn type_load_field(this: *mut Self, node: *mut Node) -> Type { (*field_access_of(Node::op(node))).type_ }
+    pub unsafe fn type_load_field(&self, node: Ptr<Node>) -> Type { field_access_of(node.op()).type_ }
 
     #[inline]
-    pub unsafe fn type_load_message(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_load_message(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_load_element(this: *mut Self, node: *mut Node) -> Type {
-        (*element_access_of(Node::op(node))).type_
-    }
+    pub unsafe fn type_load_element(&self, node: Ptr<Node>) -> Type { element_access_of(node.op()).type_ }
 
     #[inline]
-    pub unsafe fn type_load_stack_argument(this: *mut Self, node: *mut Node) -> Type { Type::non_internal() }
+    pub unsafe fn type_load_stack_argument(&self, node: Ptr<Node>) -> Type { Type::non_internal() }
 
     #[inline]
-    pub unsafe fn type_load_from_object(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_load_from_object(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_load_immutable_from_object(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_load_immutable_from_object(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_load_typed_element(this: *mut Self, node: *mut Node) -> Type {
-        match external_array_type_of(Node::op(node)) {
-            EXTERNAL_UINT8_ARRAY => return (*(*(*this).typer).cache).uint8,
-            EXTERNAL_INT8_ARRAY => return (*(*(*this).typer).cache).int8,
-            EXTERNAL_UINT16_ARRAY => return (*(*(*this).typer).cache).uint16,
-            EXTERNAL_INT16_ARRAY => return (*(*(*this).typer).cache).int16,
-            EXTERNAL_UINT32_ARRAY => return (*(*(*this).typer).cache).uint32,
-            EXTERNAL_INT32_ARRAY => return (*(*(*this).typer).cache).int32,
-            EXTERNAL_BIG_UINT64_ARRAY => return (*(*(*this).typer).cache).big_uint64,
-            EXTERNAL_BIGINT64_ARRAY => return (*(*(*this).typer).cache).bigint64,
-            EXTERNAL_UINT8_CLAMPED_ARRAY => return (*(*(*this).typer).cache).uint8_clamped,
-            EXTERNAL_FLOAT32_ARRAY => return (*(*(*this).typer).cache).float32,
-            EXTERNAL_FLOAT64_ARRAY => return (*(*(*this).typer).cache).float64,
-            EXTERNAL_FLOAT16_ARRAY => return (*(*(*this).typer).cache).float16,
+    pub unsafe fn type_load_typed_element(&self, node: Ptr<Node>) -> Type {
+        match external_array_type_of(node.op()) {
+            EXTERNAL_UINT8_ARRAY => return self.typer.cache.uint8,
+            EXTERNAL_INT8_ARRAY => return self.typer.cache.int8,
+            EXTERNAL_UINT16_ARRAY => return self.typer.cache.uint16,
+            EXTERNAL_INT16_ARRAY => return self.typer.cache.int16,
+            EXTERNAL_UINT32_ARRAY => return self.typer.cache.uint32,
+            EXTERNAL_INT32_ARRAY => return self.typer.cache.int32,
+            EXTERNAL_BIG_UINT64_ARRAY => return self.typer.cache.big_uint64,
+            EXTERNAL_BIGINT64_ARRAY => return self.typer.cache.bigint64,
+            EXTERNAL_UINT8_CLAMPED_ARRAY => return self.typer.cache.uint8_clamped,
+            EXTERNAL_FLOAT32_ARRAY => return self.typer.cache.float32,
+            EXTERNAL_FLOAT64_ARRAY => return self.typer.cache.float64,
+            EXTERNAL_FLOAT16_ARRAY => return self.typer.cache.float16,
             _ => {}
         }
         unreachable!()
     }
 
     #[inline]
-    pub unsafe fn type_load_data_view_element(this: *mut Self, node: *mut Node) -> Type {
-        match external_array_type_of(Node::op(node)) {
-            EXTERNAL_UINT8_ARRAY => return (*(*(*this).typer).cache).uint8,
-            EXTERNAL_INT8_ARRAY => return (*(*(*this).typer).cache).int8,
-            EXTERNAL_UINT16_ARRAY => return (*(*(*this).typer).cache).uint16,
-            EXTERNAL_INT16_ARRAY => return (*(*(*this).typer).cache).int16,
-            EXTERNAL_UINT32_ARRAY => return (*(*(*this).typer).cache).uint32,
-            EXTERNAL_INT32_ARRAY => return (*(*(*this).typer).cache).int32,
-            EXTERNAL_BIG_UINT64_ARRAY => return (*(*(*this).typer).cache).big_uint64,
-            EXTERNAL_BIGINT64_ARRAY => return (*(*(*this).typer).cache).bigint64,
-            EXTERNAL_UINT8_CLAMPED_ARRAY => return (*(*(*this).typer).cache).uint8_clamped,
-            EXTERNAL_FLOAT32_ARRAY => return (*(*(*this).typer).cache).float32,
-            EXTERNAL_FLOAT64_ARRAY => return (*(*(*this).typer).cache).float64,
-            EXTERNAL_FLOAT16_ARRAY => return (*(*(*this).typer).cache).float16,
+    pub unsafe fn type_load_data_view_element(&self, node: Ptr<Node>) -> Type {
+        match external_array_type_of(node.op()) {
+            EXTERNAL_UINT8_ARRAY => return self.typer.cache.uint8,
+            EXTERNAL_INT8_ARRAY => return self.typer.cache.int8,
+            EXTERNAL_UINT16_ARRAY => return self.typer.cache.uint16,
+            EXTERNAL_INT16_ARRAY => return self.typer.cache.int16,
+            EXTERNAL_UINT32_ARRAY => return self.typer.cache.uint32,
+            EXTERNAL_INT32_ARRAY => return self.typer.cache.int32,
+            EXTERNAL_BIG_UINT64_ARRAY => return self.typer.cache.big_uint64,
+            EXTERNAL_BIGINT64_ARRAY => return self.typer.cache.bigint64,
+            EXTERNAL_UINT8_CLAMPED_ARRAY => return self.typer.cache.uint8_clamped,
+            EXTERNAL_FLOAT32_ARRAY => return self.typer.cache.float32,
+            EXTERNAL_FLOAT64_ARRAY => return self.typer.cache.float64,
+            EXTERNAL_FLOAT16_ARRAY => return self.typer.cache.float16,
             _ => {}
         }
         unreachable!()
     }
 
     #[inline]
-    pub unsafe fn type_store_field(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_store_field(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_store_message(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_store_message(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_store_element(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_store_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_store_to_object(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_store_to_object(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_initialize_immutable_in_object(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_initialize_immutable_in_object(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_transition_and_store_element(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_transition_and_store_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_transition_and_store_number_element(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
+    pub unsafe fn type_transition_and_store_number_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_transition_and_store_non_number_element(this: *mut Self, node: *mut Node) -> Type {
-        unreachable!()
+    pub unsafe fn type_transition_and_store_non_number_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
+
+    #[inline]
+    pub unsafe fn type_store_signed_small_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
+
+    #[inline]
+    pub unsafe fn type_store_typed_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
+
+    #[inline]
+    pub unsafe fn type_store_data_view_element(&self, node: Ptr<Node>) -> Type { unreachable!() }
+
+    #[inline]
+    pub unsafe fn type_object_is_array_buffer_view(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_array_buffer_view_plain))
     }
 
     #[inline]
-    pub unsafe fn type_store_signed_small_element(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_store_typed_element(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_store_data_view_element(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_object_is_array_buffer_view(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_array_buffer_view_plain))
+    pub unsafe fn type_object_is_bigint(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_bigint_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_bigint(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_bigint_plain))
+    pub unsafe fn type_object_is_callable(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_callable_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_callable(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_callable_plain))
+    pub unsafe fn type_object_is_constructor(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_constructor_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_constructor(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_constructor_plain))
+    pub unsafe fn type_object_is_detectable_callable(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_detectable_callable_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_detectable_callable(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_detectable_callable_plain))
+    pub unsafe fn type_object_is_minus_zero(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_minus_zero_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_minus_zero(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_minus_zero_plain))
+    pub unsafe fn type_number_is_minus_zero(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::number_is_minus_zero_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_is_minus_zero(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::number_is_minus_zero_plain))
+    pub unsafe fn type_number_is_float64_hole(&self, node: Ptr<Node>) -> Type { Type::boolean() }
+
+    #[inline]
+    pub unsafe fn type_number_is_finite(&self, node: Ptr<Node>) -> Type { Type::boolean() }
+
+    #[inline]
+    pub unsafe fn type_object_is_finite_number(&self, node: Ptr<Node>) -> Type { Type::boolean() }
+
+    #[inline]
+    pub unsafe fn type_number_is_integer(&self, node: Ptr<Node>) -> Type { unreachable!() }
+
+    #[inline]
+    pub unsafe fn type_object_is_safe_integer(&self, node: Ptr<Node>) -> Type { Type::boolean() }
+
+    #[inline]
+    pub unsafe fn type_number_is_safe_integer(&self, node: Ptr<Node>) -> Type { unreachable!() }
+
+    #[inline]
+    pub unsafe fn type_object_is_integer(&self, node: Ptr<Node>) -> Type { Type::boolean() }
+
+    #[inline]
+    pub unsafe fn type_object_is_nan(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_nan_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_is_float64_hole(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
-
-    #[inline]
-    pub unsafe fn type_number_is_finite(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
-
-    #[inline]
-    pub unsafe fn type_object_is_finite_number(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
-
-    #[inline]
-    pub unsafe fn type_number_is_integer(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_object_is_safe_integer(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
-
-    #[inline]
-    pub unsafe fn type_number_is_safe_integer(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_object_is_integer(this: *mut Self, node: *mut Node) -> Type { Type::boolean() }
-
-    #[inline]
-    pub unsafe fn type_object_is_nan(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_nan_plain))
+    pub unsafe fn type_number_is_nan(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::number_is_nan_plain))
     }
 
     #[inline]
-    pub unsafe fn type_number_is_nan(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::number_is_nan_plain))
+    pub unsafe fn type_object_is_non_callable(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_non_callable_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_non_callable(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_non_callable_plain))
+    pub unsafe fn type_object_is_number(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_number_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_number(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_number_plain))
+    pub unsafe fn type_object_is_receiver(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_receiver_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_receiver(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_receiver_plain))
+    pub unsafe fn type_object_is_smi(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_smi_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_smi(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_smi_plain))
+    pub unsafe fn type_object_is_string(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_string_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_string(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_string_plain))
+    pub unsafe fn type_object_is_symbol(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_symbol_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_symbol(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_symbol_plain))
+    pub unsafe fn type_object_is_undetectable(&self, node: Ptr<Node>) -> Type {
+        self.type_unary_op(node, Some(Self::object_is_undetectable_plain))
     }
 
     #[inline]
-    pub unsafe fn type_object_is_undetectable(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_unary_op(this, node, Some(Self::object_is_undetectable_plain))
+    pub unsafe fn type_arguments_length(&self, node: Ptr<Node>) -> Type { TypeCache::get().arguments_length_type }
+
+    #[inline]
+    pub unsafe fn type_rest_length(&self, node: Ptr<Node>) -> Type { TypeCache::get().arguments_length_type }
+
+    #[inline]
+    pub unsafe fn type_typed_array_length(&self, node: Ptr<Node>) -> Type {
+        self.typer.cache.js_typed_array_length_type
     }
 
     #[inline]
-    pub unsafe fn type_arguments_length(this: *mut Self, node: *mut Node) -> Type {
-        (*TypeCache::get()).arguments_length_type
+    pub unsafe fn type_new_double_elements(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
+
+    #[inline]
+    pub unsafe fn type_new_smi_or_object_elements(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
+
+    #[inline]
+    pub unsafe fn type_new_arguments_elements(&self, node: Ptr<Node>) -> Type { Type::other_internal() }
+
+    #[inline]
+    pub unsafe fn type_new_cons_string(&self, node: Ptr<Node>) -> Type { Type::string() }
+
+    #[inline]
+    pub unsafe fn type_find_ordered_hash_map_entry(&self, node: Ptr<Node>) -> Type {
+        Type::range_f64(-1.0, FixedArray::MAX_LENGTH as f64, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_rest_length(this: *mut Self, node: *mut Node) -> Type {
-        (*TypeCache::get()).arguments_length_type
+    pub unsafe fn type_find_ordered_hash_map_entry_for_int32_key(&self, node: Ptr<Node>) -> Type {
+        Type::range_f64(-1.0, FixedArray::MAX_LENGTH as f64, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_typed_array_length(this: *mut Self, node: *mut Node) -> Type {
-        (*(*(*this).typer).cache).js_typed_array_length_type
+    pub unsafe fn type_find_ordered_hash_set_entry(&self, node: Ptr<Node>) -> Type {
+        Type::range_f64(-1.0, FixedArray::MAX_LENGTH as f64, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_new_double_elements(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_weak_collection_get(&self, node: Ptr<Node>) -> Type { Type::any() }
 
     #[inline]
-    pub unsafe fn type_new_smi_or_object_elements(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_runtime_abort(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_new_arguments_elements(this: *mut Self, node: *mut Node) -> Type { Type::other_internal() }
+    pub unsafe fn type_assert_type(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_new_cons_string(this: *mut Self, node: *mut Node) -> Type { Type::string() }
+    pub unsafe fn type_verify_type(&self, node: Ptr<Node>) -> Type { unreachable!() }
 
     #[inline]
-    pub unsafe fn type_find_ordered_hash_map_entry(this: *mut Self, node: *mut Node) -> Type {
-        Type::range_f64(-1.0, FixedArray::MAX_LENGTH as f64, Self::zone(this))
-    }
-
-    #[inline]
-    pub unsafe fn type_find_ordered_hash_map_entry_for_int32_key(this: *mut Self, node: *mut Node) -> Type {
-        Type::range_f64(-1.0, FixedArray::MAX_LENGTH as f64, Self::zone(this))
-    }
-
-    #[inline]
-    pub unsafe fn type_find_ordered_hash_set_entry(this: *mut Self, node: *mut Node) -> Type {
-        Type::range_f64(-1.0, FixedArray::MAX_LENGTH as f64, Self::zone(this))
-    }
-
-    #[inline]
-    pub unsafe fn type_weak_collection_get(this: *mut Self, node: *mut Node) -> Type { Type::any() }
-
-    #[inline]
-    pub unsafe fn type_runtime_abort(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_assert_type(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_verify_type(this: *mut Self, node: *mut Node) -> Type { unreachable!() }
-
-    #[inline]
-    pub unsafe fn type_check_turboshaft_type_of(this: *mut Self, node: *mut Node) -> Type {
-        Self::type_or_none(this, Node::input_at(node, 0))
-    }
+    pub unsafe fn type_check_turboshaft_type_of(&self, node: Ptr<Node>) -> Type { self.type_or_none(node.input_at(0)) }
 
     // Heap constants.
 
-    pub unsafe fn type_constant(this: *mut Self, value: Handle<Object>) -> Type {
-        Type::constant_js_heap_broker(Typer::broker((*this).typer), value, Self::zone(this))
+    pub unsafe fn type_constant(&self, value: Handle<Object>) -> Type {
+        Type::constant_js_heap_broker(self.typer.broker(), value, self.zone())
     }
 
     #[inline]
-    pub unsafe fn type_js_get_iterator(this: *mut Self, node: *mut Node) -> Type { Type::any() }
+    pub unsafe fn type_js_get_iterator(&self, node: Ptr<Node>) -> Type { Type::any() }
 }

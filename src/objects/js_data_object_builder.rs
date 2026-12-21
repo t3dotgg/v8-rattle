@@ -4,30 +4,26 @@
 //
 // From src/objects/js-data-object-builder-inl.h, src/objects/js-data-object-builder.cc, src/objects/js-data-object-builder.h
 
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::utility::exchange_2;
 use crate::src::base::numerics::safe_conversions::checked_cast_i32_usize;
 use crate::src::base::strong_alias::ClearFreedMemoryMode;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationAlignment, AllocationType, NewJSObjectType, TAGGED_SIZE};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, NULL_MAYBE_HANDLE};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::Heap;
 use crate::src::json::json_parser::{
     JsonParser, MAY_HAVE_DUPLICATE_KEYS, MakeString, NamedPropertyIterator, NamedPropertyValueIterator,
 };
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::casting::cast;
-use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::field_index::{FieldIndex, FieldIndexEncoding};
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
+use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::internal_index::InternalIndex;
@@ -39,24 +35,24 @@ use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::{is_number, is_smi_object};
 use crate::src::objects::objects::{EnforceDefineSemantics, Object, TransitionFlag, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::is_uninitialized_hole_object;
-use crate::src::objects::property_details::{NONE, PropertyConstness, Representation};
+use crate::src::objects::property_details::{NONE, PropertyConstness};
 use crate::src::objects::string::{CompareCharsEqual, InternalizedString, String};
-use crate::src::objects::tagged::{Tagged, TaggedObject};
+use crate::src::objects::tagged::Tagged;
 use crate::src::objects::transitions::TransitionsAccessor;
-use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime_literals::{ObjectBoilerplateDescriptionIterator, RevisitValueIterator};
 use crate::src::utils::boxed_float::Float64;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{
-    src::objects::heap_object::is_heap_number, src::objects::property_details::PropertyKind,
-    src::objects::property_details::PropertyLocation,
+    src::objects::fixed_primitive_array::PrimitiveArrayBase, src::objects::heap_object::is_heap_number,
+    src::objects::property_details::PropertyKind, src::objects::property_details::PropertyLocation,
 };
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSDataObjectBuilder {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub elements_kind: ElementsKind,
     pub expected_property_count: i32,
     pub heap_number_mode: HeapNumberMode,
@@ -64,7 +60,7 @@ pub struct JSDataObjectBuilder {
     pub map: DirectHandle<Map>,
     pub current_property_index: i32,
     pub extra_heap_numbers_needed: u32,
-    pub object: Handle<JSObject>,
+    pub object: Handle_2<JSObject>,
     pub expected_final_map: DirectHandle<Map>,
     pub property_count_in_expected_final_map: i32,
 }
@@ -79,87 +75,89 @@ pub enum HeapNumberMode {
     HeapNumbersGuaranteedUniquelyOwned,
 }
 
+impl HeapNumberMode {
+    // The one with this number. There has to be one.
+    #[inline(always)]
+    pub const fn from_raw(number: u32) -> Self {
+        if number > Self::HeapNumbersGuaranteedUniquelyOwned as u32 {
+            rt::no_enumerator();
+        }
+        unsafe { std::mem::transmute(number) }
+    }
+}
+
 // Include the non-inl header before the rest of the headers.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FoldedMutableHeapNumberAllocation {
-    pub raw_bytes: Handle<ByteArray>,
+    pub raw_bytes: Handle_2<ByteArray>,
 }
 
 impl FoldedMutableHeapNumberAllocation {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, count: u32) -> Self {
-        let mut this = Self { raw_bytes: Handle::new() };
+    pub unsafe fn new(isolate: Ptr<Isolate>, count: u32) -> Self {
+        let mut this = Self { raw_bytes: Handle_2::new() };
         if count == 0 {
             return this;
         }
         let size = count.wrapping_mul(size_of::<HeapNumber>() as u32);
-        this.raw_bytes = FactoryBase::<Factory>::new_byte_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            size,
-            AllocationType::Young,
-            AllocationAlignment::TaggedAligned,
-        );
+        this.raw_bytes =
+            isolate.factory().new_byte_array(size, AllocationType::Young, AllocationAlignment::TaggedAligned);
         this
     }
 
     #[inline]
-    pub unsafe fn raw_bytes(self) -> Handle<ByteArray> { self.raw_bytes }
+    pub unsafe fn raw_bytes(self) -> Handle_2<ByteArray> { self.raw_bytes }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FoldedMutableHeapNumberAllocator {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub roots: ReadOnlyRoots,
-    pub raw_bytes: Handle<ByteArray>,
+    pub raw_bytes: Handle_2<ByteArray>,
     pub mutable_double_address: usize,
 }
 
 impl FoldedMutableHeapNumberAllocator {
     #[inline]
     pub unsafe fn new(
-        isolate: *mut Isolate,
-        allocation: *mut FoldedMutableHeapNumberAllocation,
+        isolate: Ptr<Isolate>,
+        allocation: Ptr<FoldedMutableHeapNumberAllocation>,
         no_gc: DisallowGarbageCollection,
     ) -> Self {
         let mut this = Self {
             isolate,
             roots: ReadOnlyRoots::from_isolate(isolate),
-            raw_bytes: Handle::new(),
+            raw_bytes: Handle_2::new(),
             mutable_double_address: 0,
         };
-        if (*allocation).raw_bytes().base.is_null() {
+        if allocation.raw_bytes().base.is_null() {
             return this;
         }
-        this.raw_bytes = (*allocation).raw_bytes();
-        this.mutable_double_address = <PrimitiveArrayBase<ByteArray, u8>>::begin(
-            (*allocation).raw_bytes().arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
-        ) as usize;
+        this.raw_bytes = allocation.raw_bytes();
+        this.mutable_double_address = allocation.raw_bytes().begin().raw() as usize;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // Make all mutable HeapNumbers alive.
-        if (*this).mutable_double_address == 0 {
-            rt::dcheck!((*this).raw_bytes.base.is_null());
+        if self.mutable_double_address == 0 {
+            rt::dcheck!(self.raw_bytes.base.is_null());
             return;
         }
         // We should have calculated the exact correct number of mutable heap
         // numbers for the double fields we've seen, however nested value
         // allocations could have transitioned those double field to tagged.
-        let raw_bytes_end =
-            PrimitiveArrayBase::end((*this).raw_bytes.arrow().arrow() as *mut PrimitiveArrayBase<ByteArray, u8>)
-                as usize;
-        if (*this).mutable_double_address < raw_bytes_end {
-            Heap::create_filler_object_at(
-                Isolate::heap_mut((*this).isolate),
-                (*this).mutable_double_address,
-                checked_cast_i32_usize(raw_bytes_end.wrapping_sub((*this).mutable_double_address)),
+        let raw_bytes_end = self.raw_bytes.end().raw() as usize;
+        if self.mutable_double_address < raw_bytes_end {
+            self.isolate.heap_mut().create_filler_object_at(
+                self.mutable_double_address,
+                checked_cast_i32_usize(raw_bytes_end.wrapping_sub(self.mutable_double_address)),
                 ClearFreedMemoryMode::new(false),
-                optional::<AllocationType>::new_allocation_type(),
+                optional_2::new(),
             );
             // DCHECK_EQ(mutable_double_address, raw_bytes_end);
         }
@@ -167,42 +165,44 @@ impl FoldedMutableHeapNumberAllocator {
         // must ensure that the sweeper is not running or has already swept the
         // object's page. Otherwise the GC can add the contents of
         // mutable_double_buffer to the free list.
-        Heap::ensure_sweeping_completed_for_object(Isolate::heap_mut((*this).isolate), (*this).raw_bytes.deref().base);
-        FixedArrayBase::set_length((*this).raw_bytes.arrow().arrow() as *mut FixedArrayBase, 0);
+        self.isolate.heap_mut().ensure_sweeping_completed_for_object(self.raw_bytes.deref().base);
+        self.raw_bytes.set_length(0);
     }
 
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, value: Float64) -> Tagged<HeapNumber> {
-        let mut witness = rt::room!(AllocationWitness);
-        Self::allocate_raw(&raw mut witness, this);
-        let p = HeapObject::operator_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
-        HeapNumber::construct_float64(p, &raw const witness, value);
+    pub unsafe fn allocate(&self, value: Float64) -> Tagged<HeapNumber> {
+        rt::local!(AllocationWitness, mut witness = self.allocate_raw());
+        let p = HeapObject::operator_new(size_of::<HeapNumber>(), witness.p()).cast::<HeapNumber>();
+        p.construct_float64(witness.p(), value);
         Tagged::from_ptr(p)
     }
 
     #[inline]
-    pub unsafe fn allocate_uninitialized(this: *mut Self) -> Tagged<UninitializedHeapNumber> {
-        let mut witness = rt::room!(AllocationWitness);
-        Self::allocate_raw(&raw mut witness, this);
-        let p = HeapObject::operator_new(size_of::<UninitializedHeapNumber>(), &raw const witness)
-            as *mut UninitializedHeapNumber;
-        UninitializedHeapNumber::construct(p, &raw const witness);
+    pub unsafe fn allocate_uninitialized(&self) -> Tagged<UninitializedHeapNumber> {
+        rt::local!(AllocationWitness, mut witness = self.allocate_raw());
+        let p = HeapObject::operator_new(size_of::<UninitializedHeapNumber>(), witness.p())
+            .cast::<UninitializedHeapNumber>();
+        p.construct(witness.p());
         Tagged::from_ptr(p)
     }
 
     #[inline]
-    pub unsafe fn allocate_raw(ret: *mut AllocationWitness, this: *mut Self) {
-        // DCHECK_GE(mutable_double_address, reinterpret_cast<Address>(raw_bytes->begin()));
-        let obj = HeapObject::from_address((*this).mutable_double_address);
-        (*this).mutable_double_address = (*this).mutable_double_address.wrapping_add(size_of::<HeapNumber>());
-        // DCHECK_LE(mutable_double_address, reinterpret_cast<Address>(raw_bytes->end()));
-        *ret = AllocationWitness::with_write_barrier_mode(obj, (*this).roots, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+    pub unsafe fn allocate_raw(&self, ret: Ptr<AllocationWitness>) {
+        rt::dcheck!(
+            self.mutable_double_address >= <PrimitiveArrayBase<ByteArray, u8>>::begin(&self.raw_bytes).raw() as usize
+        );
+        let obj = HeapObject::from_address(self.mutable_double_address);
+        self.m().mutable_double_address = self.mutable_double_address.wrapping_add(size_of::<HeapNumber>());
+        rt::dcheck!(
+            self.mutable_double_address <= <PrimitiveArrayBase<ByteArray, u8>>::end(&self.raw_bytes).raw() as usize
+        );
+        *ret.m() = AllocationWitness::with_write_barrier_mode(obj, self.roots, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 }
 
 impl rt::Destroy for FoldedMutableHeapNumberAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FoldedMutableHeapNumberAllocator) { FoldedMutableHeapNumberAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut FoldedMutableHeapNumberAllocator) { FoldedMutableHeapNumberAllocator::destroy(&*this) }
 }
 
 impl JSDataObjectBuilder {
@@ -210,118 +210,259 @@ impl JSDataObjectBuilder {
     /// iterator.
     #[inline(always)]
     pub unsafe fn build_from_iterator<T: Copy>(
-        this: *mut Self,
-        it: *mut NamedPropertyIterator<T>,
+        &self,
+        it: Ptr<NamedPropertyIterator<T>>,
         maybe_elements: MaybeDirectHandle<FixedArrayBase>,
-    ) -> Handle<JSObject>
+    ) -> Handle_2<JSObject>
     where
-        *const u8: CompareCharsEqual<T>,
-        *const u16: CompareCharsEqual<T>,
+        Ptr<u8>: CompareCharsEqual<T>,
+        Ptr<u16>: CompareCharsEqual<T>,
         JsonParser<T>: MakeString,
     {
-        (*this).may_have_duplicate_keys = MAY_HAVE_DUPLICATE_KEYS;
-        let mut failed_property_add_key = DirectHandle::<InternalizedString>::new();
-        while !NamedPropertyIterator::done(it) {
-            let mut property_key = DirectHandle::<InternalizedString>::new();
-            if !Self::try_add_fast_property_for_value_vector(
-                this,
-                NamedPropertyIterator::get_key_chars(it),
-                move |expected_key: Handle<InternalizedString>| {
-                    NamedPropertyIterator::<T>::get_key(it, Handle::from_handle(expected_key))
-                },
-                move || NamedPropertyIterator::get_value(it, true),
-                &raw mut property_key,
+        self.m().may_have_duplicate_keys = MAY_HAVE_DUPLICATE_KEYS;
+        let mut failed_property_add_key = <DirectHandle<InternalizedString>>::new();
+        while !it.done() {
+            let mut property_key = <DirectHandle<InternalizedString>>::new();
+            if !self.try_add_fast_property_for_value_vector(
+                it.get_key_chars(),
+                move |expected_key: Handle_2<InternalizedString>| it.get_key(Handle_2::from_handle(expected_key)),
+                move || it.get_value(true),
+                property_key.p(),
             ) {
                 failed_property_add_key = property_key;
                 break;
             }
-            NamedPropertyIterator::advance(it);
+            it.advance();
         }
-        let mut elements = DirectHandle::<FixedArrayBase>::new();
-        if !maybe_elements.to_handle(&raw mut elements) {
+        let mut elements = <DirectHandle<FixedArrayBase>>::new();
+        if !maybe_elements.to_handle(elements.p()) {
             elements =
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                ));
+                <DirectHandle<FixedArrayBase>>::from_handle_fixed_array(self.isolate.factory().empty_fixed_array());
         }
-        let mut value_it = NamedPropertyIterator::revisit_values(it);
-        Self::create_and_initialise_object(this, &raw mut value_it, elements);
-        if !NamedPropertyIterator::done(it) {
+        let mut value_it = it.revisit_values();
+        self.create_and_initialise_object_named_property_value_iterator(value_it.p(), elements);
+        if !it.done() {
             // If we're not yet done, we must have failed to add a property.
             // This property's value will be in the value iterator, so get it from
             // there rather than it.GetValue().
-            let key = exchange_2(&raw mut failed_property_add_key, DirectHandle::<InternalizedString>::new());
+            let key = exchange_2(failed_property_add_key.p(), <DirectHandle<InternalizedString>>::new());
             // DCHECK(!key.is_null());
-            let value = Handle::<Object>::with_object_object(
-                NamedPropertyValueIterator::get_next(&raw mut value_it),
-                (*this).isolate,
-            );
-            Self::add_slow_property(this, key, value);
-            NamedPropertyIterator::advance(it);
+            let value = Handle::<Object>::with_object_object(value_it.get_next(), self.isolate);
+            self.add_slow_property(key, value);
+            it.advance();
         }
         // Slow path: define remaining named properties.
-        while !NamedPropertyIterator::done(it) {
+        while !it.done() {
             // DCHECK(failed_property_add_key.is_null());
-            let key = DirectHandle::from_handle(NamedPropertyIterator::<T>::get_key(it, Handle::new()));
-            let value = NamedPropertyIterator::get_value(it, false);
-            Self::add_slow_property(this, key, value);
-            NamedPropertyIterator::advance(it);
+            let key = <DirectHandle<InternalizedString>>::from_handle(it.get_key(Handle_2::new()));
+            let value = it.get_value(false);
+            self.add_slow_property(key, value);
+            it.advance();
         }
         // DCHECK(!object.is_null());
-        (*this).object
+        self.object
     }
 
     #[inline(always)]
     pub unsafe fn try_add_fast_property_for_value_vector<Char: Copy>(
-        this: *mut Self,
-        key_chars: ConstVector<Char>,
-        get_key: impl Fn(Handle<InternalizedString>) -> Handle<InternalizedString> + Copy,
+        &self,
+        key_chars: Vector<Char>,
+        get_key: impl Fn(Handle_2<InternalizedString>) -> Handle_2<InternalizedString> + Copy,
         get_value: impl Fn() -> Handle<Object> + Copy,
-        out_key: *mut DirectHandle<InternalizedString>,
+        out_key: Ptr<DirectHandle<InternalizedString>>,
     ) -> bool
     where
-        *const u8: CompareCharsEqual<Char>,
-        *const u16: CompareCharsEqual<Char>,
+        Ptr<u8>: CompareCharsEqual<Char>,
+        Ptr<u16>: CompareCharsEqual<Char>,
     {
         // The fast path is only valid as long as we haven't allocated an object
         // yet.
         // DCHECK(object.is_null());
-        let previous_map = (*this).map;
-        let existing_map_found = Self::try_fast_transition_to_property_key_vector(this, key_chars, get_key, out_key);
+        let previous_map = self.map;
+        let existing_map_found = self.try_fast_transition_to_property_key_vector(key_chars, get_key, out_key);
         // Unconditionally get the value after getting the transition result.
-        let value = DirectHandle::<Object>::from_handle(get_value());
+        let value = DirectHandle::<Object, Handle<Object>>::from_handle(get_value());
         if existing_map_found {
             // We found a map with a field for our value -- now make sure that field
             // is compatible with our value.
-            if Map::is_deprecated((*this).map.arrow().arrow().arrow())
-                || !Self::try_generalize_field_to_value(this, value)
-            {
+            if self.map.is_deprecated() || !self.try_generalize_field_to_value(value) {
                 // TODO(leszeks): Try to stay on the fast path if we just deprecate
                 // here.
-                (*this).map = previous_map;
+                self.m().map = previous_map;
                 return false;
             }
-            Self::advance_to_next_property(this);
+            self.advance_to_next_property();
             return true;
         }
-        Self::try_add_fast_property_transition_for_value(this, *out_key, value)
+        self.try_add_fast_property_transition_for_value(*out_key, value)
     }
 
     #[inline(always)]
-    pub unsafe fn create_and_initialise_object<T: Copy>(
-        this: *mut Self,
-        value_it: *mut T,
-        elements: DirectHandle<FixedArrayBase>,
-    ) where
-        T: GetNext,
+    pub unsafe fn try_fast_transition_to_property_key_vector<Char: Copy>(
+        &self,
+        key_chars: Vector<Char>,
+        get_key: impl Fn(Handle_2<InternalizedString>) -> Handle_2<InternalizedString> + Copy,
+        out_key: Ptr<DirectHandle<InternalizedString>>,
+    ) -> bool
+    where
+        Ptr<u8>: CompareCharsEqual<Char>,
+        Ptr<u16>: CompareCharsEqual<Char>,
     {
+        let mut expected_key = Handle_2::<InternalizedString>::new();
+        let mut target_map = <DirectHandle<Map>>::new();
+        let descriptor_index = InternalIndex::new(self.current_property_index as usize);
+        if self.is_on_expected_final_map_fast_path() {
+            expected_key = handle::<_, Handle_2<InternalizedString>>(
+                cast::<InternalizedString, Name, _, Tagged<InternalizedString>>(
+                    self.expected_final_map.instance_descriptors().get_key(descriptor_index),
+                ),
+                self.isolate,
+            );
+            target_map = self.expected_final_map;
+        } else if !key_chars.data().is_null() {
+            // The byte-compare transition fast path is only valid when `key_chars`
+            // faithfully represent the decoded key. Callers that cannot provide valid
+            // chars (the JSON parser passes an empty vector for escaped keys, whose raw
+            // source bytes differ from the decoded key) fall through to the
+            // decode-then-FindTransitionToField path below.
+            let transitions = TransitionsAccessor::new(self.isolate, self.map.deref(), false);
+            let expected_transition = transitions.expected_transition(key_chars);
+            if !expected_transition.first.base.is_null() {
+                // Directly read out the target while reading out the key, otherwise it
+                // might die if `get_key` can allocate.
+                target_map = <DirectHandle<Map>>::from_handle(expected_transition.second);
+                *out_key.m() =
+                    DirectHandle::from_handle(cast::<InternalizedString, String, _, Handle_2<InternalizedString>>(
+                        expected_transition.first,
+                    ));
+                // We were successful and we are done.
+                // DCHECK_EQ(target_map->instance_descriptors() ->get_details(descriptor_index) .location(),
+                //     PropertyLocation::kField);
+                self.m().map = target_map;
+                return true;
+            }
+        }
+        *out_key.m() = <DirectHandle<InternalizedString>>::from_handle(get_key(expected_key));
+        let key = <DirectHandle<String>>::from_direct_handle_internalized_string(*out_key);
+        if key.is_identical_to(expected_key) {
+            // We were successful and we are done.
+            // DCHECK_EQ(target_map->instance_descriptors() ->get_details(descriptor_index) .location(),
+            //     PropertyLocation::kField);
+            self.m().map = target_map;
+            return true;
+        }
+        if self.is_on_expected_final_map_fast_path() {
+            // We were on the expected map fast path, but this missed that fast
+            // path, so rewind the optimistic setting of the current map and disable
+            // this fast path.
+            self.rewind_expected_final_map_fast_path_to_before_current();
+            self.m().property_count_in_expected_final_map = 0;
+        }
+        let maybe_target =
+            Ptr::to(&mut TransitionsAccessor::new(self.isolate, self.map.deref(), false)).find_transition_to_field(key);
+        if !maybe_target.to_handle_direct_handle(target_map.p()) {
+            return false;
+        }
+        self.m().map = target_map;
+        true
+    }
+
+    #[inline(always)]
+    pub unsafe fn build_from_iterator_object_boilerplate_description_iterator(
+        &self,
+        it: Ptr<ObjectBoilerplateDescriptionIterator>,
+        maybe_elements: MaybeDirectHandle<FixedArrayBase>,
+    ) -> Handle_2<JSObject> {
+        self.m().may_have_duplicate_keys = ObjectBoilerplateDescriptionIterator::MAY_HAVE_DUPLICATE_KEYS;
+        while !it.done() {
+            if !self.try_add_fast_property_for_value(
+                DirectHandle::from_handle(it.get_key()),
+                DirectHandle::from_handle(it.get_value(true)),
+            ) {
+                break;
+            }
+            it.advance();
+        }
+        let mut elements = <DirectHandle<FixedArrayBase>>::new();
+        if !maybe_elements.to_handle(elements.p()) {
+            elements =
+                <DirectHandle<FixedArrayBase>>::from_handle_fixed_array(self.isolate.factory().empty_fixed_array());
+        }
+        let mut value_it = it.revisit_values();
+        self.create_and_initialise_object_revisit_value_iterator(value_it.p(), elements);
+        if !it.done() {
+            // If we're not yet done, we must have failed to add a property.
+            // This property's value will be in the value iterator, so get it from
+            // there rather than it.GetValue().
+            let key = <DirectHandle<InternalizedString>>::from_handle(it.get_key());
+            let value = Handle::<Object>::with_object_object(value_it.get_next(), self.isolate);
+            self.add_slow_property(key, value);
+            it.advance();
+        }
+        // Slow path: define remaining named properties.
+        while !it.done() {
+            let key = <DirectHandle<InternalizedString>>::from_handle(it.get_key());
+            let value = it.get_value(false);
+            self.add_slow_property(key, value);
+            it.advance();
+        }
+        // DCHECK(!object.is_null());
+        self.object
+    }
+
+    #[inline(always)]
+    pub unsafe fn try_add_fast_property_for_value(
+        &self,
+        key: DirectHandle<InternalizedString>,
+        value: DirectHandle<Object, Handle<Object>>,
+    ) -> bool {
+        if self.map.is_deprecated() {
+            // Normally previous try_add_fast_property_for_value wouldn't allow a deprecated
+            // map to reach here. However, we could get a deprecated map here if the
+            // property iterator's GetKey/GetValue calls deprecated the map (e.g.
+            // through recursive object literal building).
+            let new_map = Map::update(self.isolate, self.map);
+            // The migration target could be a dictionary map -- we can't rewind to a
+            // previous map here like we do in the GetValueFunction version of this
+            // function, or like in try_add_fast_property_transition_for_value, so we just
+            // have to bail out and force create_and_initialise_object deal with it.
+            if new_map.is_dictionary_map() {
+                return false;
+            }
+            self.m().map = new_map;
+            self.recalculate_extra_heap_numbers_needed();
+        }
+        rt::dcheck!(self.object.base.is_null());
+        let previous_map = self.map;
+        let existing_map_found = self.try_fast_transition_to_property_key(key);
+        if existing_map_found {
+            // We found a map with a field for our value -- now make sure that field
+            // is compatible with our value.
+            if self.map.is_deprecated() || !self.try_generalize_field_to_value(value) {
+                // TODO(leszeks): Try to stay on the fast path if we just deprecate
+                // here.
+                self.m().map = previous_map;
+                return false;
+            }
+            self.advance_to_next_property();
+            return true;
+        }
+        self.try_add_fast_property_transition_for_value(key, value)
+    }
+
+    #[inline(always)]
+    pub unsafe fn create_and_initialise_object_revisit_value_iterator(
+        &self,
+        value_it: Ptr<RevisitValueIterator>,
+        elements: DirectHandle<FixedArrayBase>,
+    ) {
         let mut needs_migration = false;
-        if Map::is_deprecated((*this).map.arrow().arrow().arrow()) {
+        if self.map.is_deprecated() {
             // We could get a deprecated map here if a GetKey/GetValue deprecated the
             // existing map. We ideally don't want to create deprecated objects and
             // then migrate them, so update the map first.
-            let new_map = Map::update((*this).isolate, (*this).map);
-            if (*this).current_property_index > 0 && Map::is_dictionary_map(new_map.arrow().arrow().arrow()) {
+            let new_map = Map::update(self.isolate, self.map);
+            if self.current_property_index > 0 && new_map.is_dictionary_map() {
                 // In edge cases, the migration target might be a dictionary map. We can't
                 // switch to a dictionary map when current_property_index > 0, because
                 // we'll have already iterated over some keys and we don't persist them
@@ -334,15 +475,15 @@ impl JSDataObjectBuilder {
                 // the keys -- this is probably overkill for this edge case though.
                 needs_migration = true;
             } else {
-                (*this).map = new_map;
-                Self::recalculate_extra_heap_numbers_needed(this);
+                self.m().map = new_map;
+                self.recalculate_extra_heap_numbers_needed();
             }
         }
         // We've created a map for the first `i` property stack values (which might
         // be all of them). We need to write these properties to a newly allocated
         // object.
         // DCHECK(object.is_null());
-        if (*this).current_property_index < (*this).property_count_in_expected_final_map {
+        if self.current_property_index < self.property_count_in_expected_final_map {
             // If we were on the expected map fast path all the way, but never reached
             // the expected final map itself, then finalize the map by rewinding to
             // the one whose property is the actual current property index.
@@ -350,23 +491,22 @@ impl JSDataObjectBuilder {
             // TODO(leszeks): Do we actually want to use the final map fast path when
             // we know that the current map _can't_ reach the final map? Will we even
             // hit this case given that we check for matching instance size?
-            Self::rewind_expected_final_map_fast_path_to_before_current(this);
+            self.rewind_expected_final_map_fast_path_to_before_current();
         }
-        if Map::is_dictionary_map((*this).map.arrow().arrow().arrow()) {
+        if self.map.is_dictionary_map() {
             // It's only safe to emit a dictionary map when we've not set up any
             // properties, as the caller assumes it can set up the first N properties
             // as fast data properties.
             // DCHECK_EQ(current_property_index, 0);
-            let object = Factory::new_slow_js_object_from_map_with_capacity(
-                Isolate::factory((*this).isolate),
-                (*this).map,
-                (*this).expected_property_count,
+            let object = self.isolate.factory().new_slow_js_object_from_map_with_capacity(
+                self.map,
+                self.expected_property_count,
                 AllocationType::Young,
                 MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                 NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
             );
-            JSObject::set_elements(object.arrow().arrow(), elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-            (*this).object = object;
+            object.set_elements(elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            self.m().object = object;
             return;
         }
         // The map should have as many own descriptors as the number of properties
@@ -378,59 +518,48 @@ impl JSDataObjectBuilder {
         // object -- this ensures that there is no allocation between the object
         // allocation and its initial fields being initialised, where the verifier
         // would see invalid double field state.
-        let mut hn_allocation =
-            FoldedMutableHeapNumberAllocation::new((*this).isolate, (*this).extra_heap_numbers_needed);
+        let mut hn_allocation = FoldedMutableHeapNumberAllocation::new(self.isolate, self.extra_heap_numbers_needed);
         // Allocate the object then immediately start a no_gc scope -- again, this
         // is so the verifier doesn't see invalid double field state.
-        let object = Factory::new_js_object_from_map(
-            Isolate::factory((*this).isolate),
-            (*this).map,
+        let object = self.isolate.factory().new_js_object_from_map(
+            self.map,
             AllocationType::Young,
-            MaybeDirectHandle::from_direct_handle(DirectHandle::<AllocationSite>::null()),
+            MaybeDirectHandle::from_direct_handle(<DirectHandle<AllocationSite>>::null()),
             NewJSObjectType::NoEmbedderFieldsAndNoApiWrapper,
         );
         {
             let no_gc = DisallowGarbageCollection::new();
             let raw_object = object.deref();
-            JSObject::set_elements(raw_object.arrow(), elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
-            let descriptors =
-                Map::instance_descriptors(HeapObject::map(raw_object.arrow() as *const HeapObject).arrow());
+            raw_object.set_elements(elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            let descriptors = raw_object.map().instance_descriptors();
             rt::scoped!(
                 FoldedMutableHeapNumberAllocator,
-                hn_allocator = FoldedMutableHeapNumberAllocator::new((*this).isolate, &raw mut hn_allocation, no_gc)
+                hn_allocator = FoldedMutableHeapNumberAllocator::new(self.isolate, hn_allocation.p(), no_gc)
             );
             // Initialize the in-object properties up to the last added property.
-            let mut current_property_offset = JSObject::get_in_object_property_offset(raw_object.arrow(), 0);
+            let mut current_property_offset = raw_object.get_in_object_property_offset(0);
             let mut i: i32 = 0;
-            while i < (*this).current_property_index {
+            while i < self.current_property_index {
                 let descriptor_index = InternalIndex::new(i as usize);
-                let mut value = <T as GetNext>::get_next(value_it);
+                let value = value_it.get_next();
                 // See comment in register_field_needs_fresh_heap_number, we need to allocate
                 // HeapNumbers for double representation fields when we can't make
                 // existing HeapNumbers mutable, or when we only have a Smi value.
-                if !matches!((*this).heap_number_mode, HeapNumberMode::HeapNumbersGuaranteedUniquelyOwned)
+                if !matches!(self.heap_number_mode, HeapNumberMode::HeapNumbersGuaranteedUniquelyOwned)
                     || is_smi_object(value)
                 {
-                    let details = DescriptorArray::get_details(descriptors.arrow(), descriptor_index);
+                    let details = descriptors.get_details(descriptor_index);
                     if details.representation().is_double() {
                         if is_number(value) {
-                            TaggedObject::assign(
-                                &raw mut value,
-                                FoldedMutableHeapNumberAllocator::allocate(
-                                    &raw mut hn_allocator,
-                                    Float64::from_maybe_nan(Object::number_value_object(value)),
-                                )
-                                .base
-                                .base,
-                            );
-                        } else {
-                            // DCHECK(is_uninitialized_hole(value));
-                            TaggedObject::assign(
-                                &raw mut value,
-                                FoldedMutableHeapNumberAllocator::allocate_uninitialized(&raw mut hn_allocator)
+                            value.assign(
+                                hn_allocator
+                                    .allocate(Float64::from_maybe_nan(Object::number_value_object(value)))
                                     .base
                                     .base,
                             );
+                        } else {
+                            // DCHECK(is_uninitialized_hole(value));
+                            value.assign(hn_allocator.allocate_uninitialized().base.base);
                         }
                     }
                 }
@@ -440,12 +569,7 @@ impl JSDataObjectBuilder {
                 let index = FieldIndex::for_in_object_offset(current_property_offset, FieldIndexEncoding::Tagged);
                 // Object is the most recent young allocation, so no write barrier
                 // required.
-                JSObject::raw_fast_inobject_property_at_put(
-                    raw_object.arrow(),
-                    index,
-                    value,
-                    WriteBarrierMode::SKIP_WRITE_BARRIER,
-                );
+                raw_object.raw_fast_inobject_property_at_put(index, value, WriteBarrierMode::SKIP_WRITE_BARRIER);
                 current_property_offset = current_property_offset.wrapping_add(TAGGED_SIZE);
                 i += 1;
             }
@@ -453,246 +577,204 @@ impl JSDataObjectBuilder {
         }
         if needs_migration {
             JSObject::migrate_to_map(
-                (*this).isolate,
+                self.isolate,
                 DirectHandle::from_handle(object),
-                Map::update((*this).isolate, (*this).map),
+                Map::update(self.isolate, self.map),
                 0,
             );
         }
-        (*this).object = object;
+        self.m().object = object;
     }
 
     #[inline(always)]
-    pub unsafe fn try_fast_transition_to_property_key_vector<Char: Copy>(
-        this: *mut Self,
-        key_chars: ConstVector<Char>,
-        get_key: impl Fn(Handle<InternalizedString>) -> Handle<InternalizedString> + Copy,
-        out_key: *mut DirectHandle<InternalizedString>,
-    ) -> bool
-    where
-        *const u8: CompareCharsEqual<Char>,
-        *const u16: CompareCharsEqual<Char>,
-    {
-        let mut expected_key = Handle::<InternalizedString>::new();
-        let mut target_map = DirectHandle::<Map>::new();
-        let descriptor_index = InternalIndex::new((*this).current_property_index as usize);
-        if Self::is_on_expected_final_map_fast_path(this) {
-            expected_key = handle::<InternalizedString, Tagged<InternalizedString>>(
-                cast::<InternalizedString, Name, _, Tagged<InternalizedString>>(DescriptorArray::get_key(
-                    Map::instance_descriptors((*this).expected_final_map.arrow().arrow().arrow()).arrow(),
-                    descriptor_index,
-                )),
-                (*this).isolate,
-            );
-            target_map = (*this).expected_final_map;
-        } else if !key_chars.data().is_null() {
-            // The byte-compare transition fast path is only valid when `key_chars`
-            // faithfully represent the decoded key. Callers that cannot provide valid
-            // chars (the JSON parser passes an empty vector for escaped keys, whose raw
-            // source bytes differ from the decoded key) fall through to the
-            // decode-then-FindTransitionToField path below.
-            let mut transitions = TransitionsAccessor::new((*this).isolate, (*this).map.deref(), false);
-            let expected_transition = TransitionsAccessor::expected_transition(&raw mut transitions, key_chars);
-            if !expected_transition.first.base.is_null() {
-                // Directly read out the target while reading out the key, otherwise it
-                // might die if `get_key` can allocate.
-                target_map = DirectHandle::from_handle(expected_transition.second);
-                *out_key = DirectHandle::from_handle(
-                    cast::<InternalizedString, String, _, Handle<InternalizedString>>(expected_transition.first),
-                );
-                // We were successful and we are done.
-                // DCHECK_EQ(target_map->instance_descriptors() ->get_details(descriptor_index) .location(),
-                //     PropertyLocation::kField);
-                (*this).map = target_map;
-                return true;
+    pub unsafe fn create_and_initialise_object_named_property_value_iterator(
+        &self,
+        value_it: Ptr<NamedPropertyValueIterator>,
+        elements: DirectHandle<FixedArrayBase>,
+    ) {
+        let mut needs_migration = false;
+        if self.map.is_deprecated() {
+            // We could get a deprecated map here if a GetKey/GetValue deprecated the
+            // existing map. We ideally don't want to create deprecated objects and
+            // then migrate them, so update the map first.
+            let new_map = Map::update(self.isolate, self.map);
+            if self.current_property_index > 0 && new_map.is_dictionary_map() {
+                // In edge cases, the migration target might be a dictionary map. We can't
+                // switch to a dictionary map when current_property_index > 0, because
+                // we'll have already iterated over some keys and we don't persist them
+                // anywhere but the map's descriptor array, so we have to use the
+                // deprecated map after all and migrate the object once we're done
+                // initializing it.
+                //
+                // TODO(leszeks): We _could_ immediately allocate a slow JSObject and
+                // populate it by walking the deprecated map's descriptor array to recover
+                // the keys -- this is probably overkill for this edge case though.
+                needs_migration = true;
+            } else {
+                self.m().map = new_map;
+                self.recalculate_extra_heap_numbers_needed();
             }
         }
-        *out_key = DirectHandle::from_handle(get_key(expected_key));
-        let key = DirectHandle::<String>::from_direct_handle_internalized_string(*out_key);
-        if key.is_identical_to(expected_key) {
-            // We were successful and we are done.
-            // DCHECK_EQ(target_map->instance_descriptors() ->get_details(descriptor_index) .location(),
-            //     PropertyLocation::kField);
-            (*this).map = target_map;
-            return true;
+        // We've created a map for the first `i` property stack values (which might
+        // be all of them). We need to write these properties to a newly allocated
+        // object.
+        // DCHECK(object.is_null());
+        if self.current_property_index < self.property_count_in_expected_final_map {
+            // If we were on the expected map fast path all the way, but never reached
+            // the expected final map itself, then finalize the map by rewinding to
+            // the one whose property is the actual current property index.
+            //
+            // TODO(leszeks): Do we actually want to use the final map fast path when
+            // we know that the current map _can't_ reach the final map? Will we even
+            // hit this case given that we check for matching instance size?
+            self.rewind_expected_final_map_fast_path_to_before_current();
         }
-        if Self::is_on_expected_final_map_fast_path(this) {
-            // We were on the expected map fast path, but this missed that fast
-            // path, so rewind the optimistic setting of the current map and disable
-            // this fast path.
-            Self::rewind_expected_final_map_fast_path_to_before_current(this);
-            (*this).property_count_in_expected_final_map = 0;
+        if self.map.is_dictionary_map() {
+            // It's only safe to emit a dictionary map when we've not set up any
+            // properties, as the caller assumes it can set up the first N properties
+            // as fast data properties.
+            // DCHECK_EQ(current_property_index, 0);
+            let object = self.isolate.factory().new_slow_js_object_from_map_with_capacity(
+                self.map,
+                self.expected_property_count,
+                AllocationType::Young,
+                MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
+                NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
+            );
+            object.set_elements(elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            self.m().object = object;
+            return;
         }
-        let maybe_target = TransitionsAccessor::find_transition_to_field(
-            &mut TransitionsAccessor::new((*this).isolate, (*this).map.deref(), false),
-            key,
+        // The map should have as many own descriptors as the number of properties
+        // we've created so far...
+        // DCHECK_EQ(current_property_index, map->number_of_own_descriptors());
+        // ... and all of those properties should be in-object data properties.
+        // DCHECK_EQ(current_property_index, map->get_in_object_properties() - map->unused_in_object_properties());
+        // Create a folded mutable HeapNumber allocation area before allocating the
+        // object -- this ensures that there is no allocation between the object
+        // allocation and its initial fields being initialised, where the verifier
+        // would see invalid double field state.
+        let mut hn_allocation = FoldedMutableHeapNumberAllocation::new(self.isolate, self.extra_heap_numbers_needed);
+        // Allocate the object then immediately start a no_gc scope -- again, this
+        // is so the verifier doesn't see invalid double field state.
+        let object = self.isolate.factory().new_js_object_from_map(
+            self.map,
+            AllocationType::Young,
+            MaybeDirectHandle::from_direct_handle(<DirectHandle<AllocationSite>>::null()),
+            NewJSObjectType::NoEmbedderFieldsAndNoApiWrapper,
         );
-        if !maybe_target.to_handle_direct_handle(&raw mut target_map) {
-            return false;
-        }
-        (*this).map = target_map;
-        true
-    }
-
-    #[inline(always)]
-    pub unsafe fn build_from_iterator_object_boilerplate_description_iterator(
-        this: *mut Self,
-        it: *mut ObjectBoilerplateDescriptionIterator,
-        maybe_elements: MaybeDirectHandle<FixedArrayBase>,
-    ) -> Handle<JSObject> {
-        (*this).may_have_duplicate_keys = ObjectBoilerplateDescriptionIterator::MAY_HAVE_DUPLICATE_KEYS;
-        while !ObjectBoilerplateDescriptionIterator::done(it) {
-            if !Self::try_add_fast_property_for_value(
-                this,
-                DirectHandle::from_handle(ObjectBoilerplateDescriptionIterator::get_key(it)),
-                DirectHandle::from_handle(ObjectBoilerplateDescriptionIterator::get_value(it, true)),
-            ) {
-                break;
-            }
-            ObjectBoilerplateDescriptionIterator::advance(it);
-        }
-        let mut elements = DirectHandle::<FixedArrayBase>::new();
-        if !maybe_elements.to_handle(&raw mut elements) {
-            elements =
-                DirectHandle::<FixedArrayBase>::from_handle_fixed_array(FactoryBase::<Factory>::empty_fixed_array(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                ));
-        }
-        let mut value_it = ObjectBoilerplateDescriptionIterator::revisit_values(it);
-        Self::create_and_initialise_object(this, &raw mut value_it, elements);
-        if !ObjectBoilerplateDescriptionIterator::done(it) {
-            // If we're not yet done, we must have failed to add a property.
-            // This property's value will be in the value iterator, so get it from
-            // there rather than it.GetValue().
-            let key = DirectHandle::from_handle(ObjectBoilerplateDescriptionIterator::get_key(it));
-            let value = Handle::<Object>::with_object_object(
-                RevisitValueIterator::get_next(&raw mut value_it),
-                (*this).isolate,
-            );
-            Self::add_slow_property(this, key, value);
-            ObjectBoilerplateDescriptionIterator::advance(it);
-        }
-        // Slow path: define remaining named properties.
-        while !ObjectBoilerplateDescriptionIterator::done(it) {
-            let key = DirectHandle::from_handle(ObjectBoilerplateDescriptionIterator::get_key(it));
-            let value = ObjectBoilerplateDescriptionIterator::get_value(it, false);
-            Self::add_slow_property(this, key, value);
-            ObjectBoilerplateDescriptionIterator::advance(it);
-        }
-        // DCHECK(!object.is_null());
-        (*this).object
-    }
-
-    #[inline(always)]
-    pub unsafe fn try_add_fast_property_for_value(
-        this: *mut Self,
-        key: DirectHandle<InternalizedString>,
-        value: DirectHandle<Object>,
-    ) -> bool {
-        if Map::is_deprecated((*this).map.arrow().arrow().arrow()) {
-            // Normally previous try_add_fast_property_for_value wouldn't allow a deprecated
-            // map to reach here. However, we could get a deprecated map here if the
-            // property iterator's GetKey/GetValue calls deprecated the map (e.g.
-            // through recursive object literal building).
-            let new_map = Map::update((*this).isolate, (*this).map);
-            // The migration target could be a dictionary map -- we can't rewind to a
-            // previous map here like we do in the GetValueFunction version of this
-            // function, or like in try_add_fast_property_transition_for_value, so we just
-            // have to bail out and force create_and_initialise_object deal with it.
-            if Map::is_dictionary_map(new_map.arrow().arrow().arrow()) {
-                return false;
-            }
-            (*this).map = new_map;
-            Self::recalculate_extra_heap_numbers_needed(this);
-        }
-        rt::dcheck!((*this).object.base.is_null());
-        let previous_map = (*this).map;
-        let existing_map_found = Self::try_fast_transition_to_property_key(this, key);
-        if existing_map_found {
-            // We found a map with a field for our value -- now make sure that field
-            // is compatible with our value.
-            if Map::is_deprecated((*this).map.arrow().arrow().arrow())
-                || !Self::try_generalize_field_to_value(this, value)
-            {
-                // TODO(leszeks): Try to stay on the fast path if we just deprecate
-                // here.
-                (*this).map = previous_map;
-                return false;
-            }
-            Self::advance_to_next_property(this);
-            return true;
-        }
-        Self::try_add_fast_property_transition_for_value(this, key, value)
-    }
-}
-
-pub trait GetNext: Sized {
-    unsafe fn get_next(this: *mut Self) -> TaggedObject;
-}
-
-impl JSDataObjectBuilder {
-    #[inline(always)]
-    pub unsafe fn try_fast_transition_to_property_key(this: *mut Self, key: DirectHandle<InternalizedString>) -> bool {
-        let mut expected_key = <Tagged<InternalizedString>>::new();
-        let mut target_map = DirectHandle::<Map>::new();
-        let descriptor_index = InternalIndex::new((*this).current_property_index as usize);
-        if Self::is_on_expected_final_map_fast_path(this) {
-            expected_key = cast::<InternalizedString, Name, _, Tagged<InternalizedString>>(DescriptorArray::get_key(
-                Map::instance_descriptors((*this).expected_final_map.arrow().arrow().arrow()).arrow(),
-                descriptor_index,
-            ));
-            target_map = (*this).expected_final_map;
-        }
-        if !expected_key.base.is_null()
-            && String::equals(key.arrow().arrow().arrow() as *const String, Tagged::from_tagged(expected_key))
         {
+            let no_gc = DisallowGarbageCollection::new();
+            let raw_object = object.deref();
+            raw_object.set_elements(elements.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+            let descriptors = raw_object.map().instance_descriptors();
+            rt::scoped!(
+                FoldedMutableHeapNumberAllocator,
+                hn_allocator = FoldedMutableHeapNumberAllocator::new(self.isolate, hn_allocation.p(), no_gc)
+            );
+            // Initialize the in-object properties up to the last added property.
+            let mut current_property_offset = raw_object.get_in_object_property_offset(0);
+            let mut i: i32 = 0;
+            while i < self.current_property_index {
+                let descriptor_index = InternalIndex::new(i as usize);
+                let value = value_it.get_next();
+                // See comment in register_field_needs_fresh_heap_number, we need to allocate
+                // HeapNumbers for double representation fields when we can't make
+                // existing HeapNumbers mutable, or when we only have a Smi value.
+                if !matches!(self.heap_number_mode, HeapNumberMode::HeapNumbersGuaranteedUniquelyOwned)
+                    || is_smi_object(value)
+                {
+                    let details = descriptors.get_details(descriptor_index);
+                    if details.representation().is_double() {
+                        if is_number(value) {
+                            value.assign(
+                                hn_allocator
+                                    .allocate(Float64::from_maybe_nan(Object::number_value_object(value)))
+                                    .base
+                                    .base,
+                            );
+                        } else {
+                            // DCHECK(is_uninitialized_hole(value));
+                            value.assign(hn_allocator.allocate_uninitialized().base.base);
+                        }
+                    }
+                }
+                // DCHECK(FieldIndex::for_property_index(object->map(), i).is_inobject());
+                // DCHECK_EQ(current_property_offset, FieldIndex::for_property_index(object->map(), i).offset());
+                // DCHECK_EQ(current_property_offset, object->map()->get_in_object_property_offset(i));
+                let index = FieldIndex::for_in_object_offset(current_property_offset, FieldIndexEncoding::Tagged);
+                // Object is the most recent young allocation, so no write barrier
+                // required.
+                raw_object.raw_fast_inobject_property_at_put(index, value, WriteBarrierMode::SKIP_WRITE_BARRIER);
+                current_property_offset = current_property_offset.wrapping_add(TAGGED_SIZE);
+                i += 1;
+            }
+            // DCHECK_EQ(current_property_offset, object->map()->get_in_object_property_offset(current_property_index));
+        }
+        if needs_migration {
+            JSObject::migrate_to_map(
+                self.isolate,
+                DirectHandle::from_handle(object),
+                Map::update(self.isolate, self.map),
+                0,
+            );
+        }
+        self.m().object = object;
+    }
+
+    #[inline(always)]
+    pub unsafe fn try_fast_transition_to_property_key(&self, key: DirectHandle<InternalizedString>) -> bool {
+        let mut expected_key = <Tagged<InternalizedString>>::new();
+        let mut target_map = <DirectHandle<Map>>::new();
+        let descriptor_index = InternalIndex::new(self.current_property_index as usize);
+        if self.is_on_expected_final_map_fast_path() {
+            expected_key = cast::<InternalizedString, Name, _, Tagged<InternalizedString>>(
+                self.expected_final_map.instance_descriptors().get_key(descriptor_index),
+            );
+            target_map = self.expected_final_map;
+        }
+        if !expected_key.base.is_null() && String::equals(&key, Tagged::from_tagged(expected_key)) {
             // DCHECK_EQ(target_map->instance_descriptors() ->get_details(descriptor_index) .location(),
             //     PropertyLocation::kField);
-            (*this).map = target_map;
+            self.m().map = target_map;
             return true;
         }
-        if Self::is_on_expected_final_map_fast_path(this) {
-            Self::rewind_expected_final_map_fast_path_to_before_current(this);
-            (*this).property_count_in_expected_final_map = 0;
+        if self.is_on_expected_final_map_fast_path() {
+            self.rewind_expected_final_map_fast_path_to_before_current();
+            self.m().property_count_in_expected_final_map = 0;
         }
-        let maybe_target = TransitionsAccessor::find_transition_to_field(
-            &mut TransitionsAccessor::new((*this).isolate, (*this).map.deref(), false),
-            DirectHandle::from_direct_handle_internalized_string(key),
-        );
-        if !maybe_target.to_handle_direct_handle(&raw mut target_map) {
+        let maybe_target = Ptr::to(&mut TransitionsAccessor::new(self.isolate, self.map.deref(), false))
+            .find_transition_to_field(DirectHandle::from_direct_handle_internalized_string(key));
+        if !maybe_target.to_handle_direct_handle(target_map.p()) {
             return false;
         }
-        (*this).map = target_map;
+        self.m().map = target_map;
         true
     }
 
     #[inline(always)]
     pub unsafe fn try_add_fast_property_transition_for_value(
-        this: *mut Self,
+        &self,
         key: DirectHandle<InternalizedString>,
-        value: DirectHandle<Object>,
+        value: DirectHandle<Object, Handle<Object>>,
     ) -> bool {
-        if (*this).may_have_duplicate_keys {
-            let descriptors = Map::instance_descriptors((*this).map.arrow().arrow().arrow());
-            let descriptor_number = DescriptorArray::search_with_cache(
-                descriptors.arrow(),
-                (*this).isolate,
-                Tagged::from_tagged(key.deref()),
-                (*this).map.deref(),
-            );
+        if self.may_have_duplicate_keys {
+            let descriptors = self.map.instance_descriptors();
+            let descriptor_number =
+                descriptors.search_with_cache(self.isolate, Tagged::from_tagged(key.deref()), self.map.deref());
             if descriptor_number.is_found() {
                 return false;
             }
             // DCHECK(map->instance_descriptors() ->search_with_cache(isolate, *key, *map) .is_not_found());
         }
-        if !TransitionsAccessor::can_have_more_transitions((*this).isolate, (*this).map) {
+        if !TransitionsAccessor::can_have_more_transitions(self.isolate, self.map) {
             return false;
         }
         let representation = Object::optimal_representation(value.deref_object());
-        let type_ = Object::optimal_type(value.deref_object(), (*this).isolate, representation);
+        let type_ = Object::optimal_type(value.deref_object(), self.isolate, representation);
         let maybe_map = Map::copy_with_field(
-            (*this).isolate,
-            (*this).map,
+            self.isolate,
+            self.map,
             DirectHandle::from_direct_handle_internalized_string(key),
             type_,
             NONE,
@@ -700,41 +782,38 @@ impl JSDataObjectBuilder {
             representation,
             TransitionFlag::INSERT_TRANSITION,
         );
-        let mut next_map = DirectHandle::<Map>::new();
-        if !maybe_map.to_handle_direct_handle(&raw mut next_map) {
+        let mut next_map = <DirectHandle<Map>>::new();
+        if !maybe_map.to_handle_direct_handle(next_map.p()) {
             return false;
         }
-        if Map::is_dictionary_map(next_map.arrow().arrow().arrow()) {
+        if next_map.is_dictionary_map() {
             return false;
         }
-        if Map::is_deprecated(next_map.arrow().arrow().arrow()) {
-            next_map = Map::update((*this).isolate, next_map);
+        if next_map.is_deprecated() {
+            next_map = Map::update(self.isolate, next_map);
             // If the migration target is a dictionary map, bail out so that we still
             // have a fast map (otherwise we'd lose its keys, since we don't persist
             // them anywhere else).
-            if Map::is_dictionary_map(next_map.arrow().arrow().arrow()) {
+            if next_map.is_dictionary_map() {
                 return false;
             }
-            (*this).map = next_map;
-            Self::recalculate_extra_heap_numbers_needed(this);
+            self.m().map = next_map;
+            self.recalculate_extra_heap_numbers_needed();
         } else {
-            (*this).map = next_map;
+            self.m().map = next_map;
         }
         if representation.is_double() {
-            Self::register_field_needs_fresh_heap_number_with_value(this, value);
+            self.register_field_needs_fresh_heap_number_with_value(value);
         }
-        Self::advance_to_next_property(this);
+        self.advance_to_next_property();
         true
     }
 
     #[inline(always)]
-    pub unsafe fn try_generalize_field_to_value(this: *mut Self, value: DirectHandle<Object>) -> bool {
+    pub unsafe fn try_generalize_field_to_value(&self, value: DirectHandle<Object, Handle<Object>>) -> bool {
         // DCHECK_LT(current_property_index, map->number_of_own_descriptors());
-        let descriptor_index = InternalIndex::new((*this).current_property_index as usize);
-        let current_details = DescriptorArray::get_details(
-            Map::instance_descriptors((*this).map.arrow().arrow().arrow()).arrow(),
-            descriptor_index,
-        );
+        let descriptor_index = InternalIndex::new(self.current_property_index as usize);
+        let current_details = self.map.instance_descriptors().get_details(descriptor_index);
         let expected_representation = current_details.representation();
         rt::dcheck!(matches!(current_details.kind(), PropertyKind::Data));
         rt::dcheck!(matches!(current_details.location(), PropertyLocation::Field));
@@ -743,16 +822,16 @@ impl JSDataObjectBuilder {
                 if expected_representation.is_double() {
                     // Value is uninitialized, so we'll unconditionally need a new box for
                     // double fields.
-                    Self::register_field_needs_fresh_heap_number(this);
+                    self.register_field_needs_fresh_heap_number();
                 }
                 return true;
             }
             let mut representation = Object::optimal_representation(value.deref_object());
-            representation = Representation::generalize(&raw mut representation, expected_representation);
+            representation = representation.generalize(expected_representation);
             if !expected_representation.can_be_in_place_changed_to(representation) {
                 // Reconfigure the map for the value, deprecating if necessary. This
                 // will only happen for double representation fields.
-                if Self::is_on_expected_final_map_fast_path(this) {
+                if self.is_on_expected_final_map_fast_path() {
                     // If we're on the fast path, we will have advanced the current map
                     // all the way to the final expected map. Make sure to rewind to the
                     // "real" current map if this happened.
@@ -763,33 +842,32 @@ impl JSDataObjectBuilder {
                     // representation) all the way between the current map and the new
                     // expected final map; if we later fall off the fast path anyway, then
                     // all those newly allocated maps will end up unused.
-                    Self::rewind_expected_final_map_fast_path_to_include_current(this);
-                    (*this).property_count_in_expected_final_map = 0;
+                    self.rewind_expected_final_map_fast_path_to_include_current();
+                    self.m().property_count_in_expected_final_map = 0;
                 }
-                rt::local!(mu = MapUpdater::construct((*this).isolate, (*this).map));
-                let new_map = MapUpdater::reconfigure_to_data_field(
-                    mu,
+                rt::local!(mu = MapUpdater::construct(self.isolate, self.map));
+                let new_map = mu.reconfigure_to_data_field(
                     descriptor_index,
                     current_details.attributes(),
                     current_details.constness(),
                     representation,
-                    FieldType::any_with_isolate((*this).isolate),
+                    FieldType::any_with_isolate(self.isolate),
                 );
                 // We only want to stay on the fast path if we got a fast map.
-                if Map::is_dictionary_map(new_map.arrow().arrow()) {
+                if new_map.is_dictionary_map() {
                     return false;
                 }
-                (*this).map = DirectHandle::from_handle(new_map);
+                self.m().map = <DirectHandle<Map>>::from_handle(new_map);
                 if representation.is_double() {
-                    Self::register_field_needs_fresh_heap_number_with_value(this, value);
+                    self.register_field_needs_fresh_heap_number_with_value(value);
                 }
             } else {
                 // Do the in-place reconfiguration.
                 rt::dcheck!(!representation.is_double() || expected_representation.is_double());
-                let value_type = Object::optimal_type(value.deref_object(), (*this).isolate, representation);
+                let value_type = Object::optimal_type(value.deref_object(), self.isolate, representation);
                 MapUpdater::generalize_field_isolate(
-                    (*this).isolate,
-                    (*this).map,
+                    self.isolate,
+                    self.map,
                     descriptor_index,
                     current_details.constness(),
                     representation,
@@ -797,25 +875,19 @@ impl JSDataObjectBuilder {
                 );
             }
         } else if expected_representation.is_heap_object()
-            && !FieldType::now_contains(
-                DescriptorArray::get_field_type(
-                    Map::instance_descriptors((*this).map.arrow().arrow().arrow()).arrow(),
-                    descriptor_index,
-                ),
-                value,
-            )
+            && !FieldType::now_contains(self.map.instance_descriptors().get_field_type(descriptor_index), value)
         {
-            let value_type = Object::optimal_type(value.deref_object(), (*this).isolate, expected_representation);
+            let value_type = Object::optimal_type(value.deref_object(), self.isolate, expected_representation);
             MapUpdater::generalize_field_isolate(
-                (*this).isolate,
-                (*this).map,
+                self.isolate,
+                self.map,
                 descriptor_index,
                 current_details.constness(),
                 expected_representation,
                 value_type,
             );
         } else if expected_representation.is_double() {
-            Self::register_field_needs_fresh_heap_number_with_value(this, value);
+            self.register_field_needs_fresh_heap_number_with_value(value);
         }
         // DCHECK(FieldType::now_contains(map->instance_descriptors()->get_field_type(descriptor_index), value));
         true
@@ -823,84 +895,84 @@ impl JSDataObjectBuilder {
 
     #[inline(always)]
     // DCHECK_IMPLIES(property_count_in_expected_final_map > 0, !expected_final_map.is_null());
-    pub unsafe fn is_on_expected_final_map_fast_path(this: *const Self) -> bool {
-        (*this).current_property_index < (*this).property_count_in_expected_final_map
+    pub unsafe fn is_on_expected_final_map_fast_path(&self) -> bool {
+        self.current_property_index < self.property_count_in_expected_final_map
     }
 
     #[inline(always)]
-    pub unsafe fn register_field_needs_fresh_heap_number(this: *mut Self) {
-        (*this).extra_heap_numbers_needed = (*this).extra_heap_numbers_needed.wrapping_add(1);
+    pub unsafe fn register_field_needs_fresh_heap_number(&self) {
+        self.m().extra_heap_numbers_needed = self.extra_heap_numbers_needed.wrapping_add(1);
     }
 
     #[inline(always)]
-    pub unsafe fn register_field_needs_fresh_heap_number_with_value(this: *mut Self, value: DirectHandle<Object>) {
+    pub unsafe fn register_field_needs_fresh_heap_number_with_value(
+        &self,
+        value: DirectHandle<Object, Handle<Object>>,
+    ) {
         // We need to allocate a new HeapNumber for double representation fields if
         // the HeapNumber values is not guaranteed to be uniquely owned by this
         // object (and therefore can't be made mutable), or if the value is a Smi
         // and there is no HeapNumber box for this value yet at all.
-        if matches!((*this).heap_number_mode, HeapNumberMode::HeapNumbersGuaranteedUniquelyOwned)
+        if matches!(self.heap_number_mode, HeapNumberMode::HeapNumbersGuaranteedUniquelyOwned)
             && !is_smi_object(value.deref_object())
         {
             rt::dcheck!(is_heap_number(value.deref_object()));
             return;
         }
-        (*this).extra_heap_numbers_needed = (*this).extra_heap_numbers_needed.wrapping_add(1);
+        self.m().extra_heap_numbers_needed = self.extra_heap_numbers_needed.wrapping_add(1);
     }
 
     #[inline(always)]
-    pub unsafe fn recalculate_extra_heap_numbers_needed(this: *mut Self) {
-        (*this).extra_heap_numbers_needed = 0;
-        let map_descriptors = Map::instance_descriptors((*this).map.arrow().arrow().arrow());
+    pub unsafe fn recalculate_extra_heap_numbers_needed(&self) {
+        self.m().extra_heap_numbers_needed = 0;
+        let map_descriptors = self.map.instance_descriptors();
         let mut i: i32 = 0;
-        while i < (*this).current_property_index {
-            if DescriptorArray::get_details(map_descriptors.arrow(), InternalIndex::new(i as usize))
-                .representation()
-                .is_double()
-            {
-                Self::register_field_needs_fresh_heap_number(this);
+        while i < self.current_property_index {
+            if map_descriptors.get_details(InternalIndex::new(i as usize)).representation().is_double() {
+                self.register_field_needs_fresh_heap_number();
             }
             i += 1;
         }
     }
 
     #[inline(always)]
-    pub unsafe fn advance_to_next_property(this: *mut Self) {
+    pub unsafe fn advance_to_next_property(&self) {
         // DCHECK(!map->is_deprecated());
-        (*this).current_property_index = (*this).current_property_index.wrapping_add(1);
+        self.m().current_property_index = self.current_property_index.wrapping_add(1);
     }
 
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         elements_kind: ElementsKind,
         expected_named_properties: i32,
         expected_final_map: DirectHandle<Map>,
         heap_number_mode: HeapNumberMode,
     ) {
-        (*this).isolate = isolate;
-        (*this).elements_kind = elements_kind;
-        (*this).expected_property_count = expected_named_properties;
-        (*this).heap_number_mode = heap_number_mode;
-        (*this).may_have_duplicate_keys = true;
-        (*this).map = DirectHandle::new();
-        (*this).current_property_index = 0;
-        (*this).extra_heap_numbers_needed = 0;
-        (*this).object = Handle::new();
-        (*this).expected_final_map = expected_final_map;
-        (*this).property_count_in_expected_final_map = 0;
-        if !Self::try_initialize_map_from_expected_final_map(this) {
-            Self::initialize_map_from_zero(this);
+        self.m().isolate = isolate;
+        self.m().elements_kind = elements_kind;
+        self.m().expected_property_count = expected_named_properties;
+        self.m().heap_number_mode = heap_number_mode;
+        self.m().may_have_duplicate_keys = true;
+        self.m().map = <DirectHandle<Map>>::new();
+        self.m().current_property_index = 0;
+        self.m().extra_heap_numbers_needed = 0;
+        self.m().object = Handle_2::<JSObject>::new();
+        self.m().expected_final_map = expected_final_map;
+        self.m().property_count_in_expected_final_map = 0;
+        if !self.try_initialize_map_from_expected_final_map() {
+            self.initialize_map_from_zero();
         }
     }
 
-    pub unsafe fn add_slow_property(this: *mut Self, key: DirectHandle<InternalizedString>, value: Handle<Object>) {
-        rt::dcheck!(!(*this).object.base.is_null());
+    pub unsafe fn add_slow_property(&self, key: DirectHandle<InternalizedString>, value: Handle<Object>) {
+        rt::dcheck!(!self.object.base.is_null());
         rt::local!(
             it = LookupIterator::construct_with_lookup_start_object(
-                (*this).isolate,
-                DirectHandle::<JSAny>::from_handle_js_object((*this).object),
-                DirectHandle::<Name>::from_direct_handle_internalized_string(key),
-                DirectHandle::<JSAny>::from_handle_js_object((*this).object),
+                self.isolate,
+                DirectHandle::from_handle_js_object(self.object),
+                DirectHandle::from_direct_handle_internalized_string(key),
+                DirectHandle::from_handle_js_object(self.object),
                 LookupIteratorConfiguration::OWN
             )
         );
@@ -914,65 +986,57 @@ impl JSDataObjectBuilder {
         .check();
     }
 
-    pub unsafe fn try_initialize_map_from_expected_final_map(this: *mut Self) -> bool {
-        if (*this).expected_final_map.is_null() {
+    pub unsafe fn try_initialize_map_from_expected_final_map(&self) -> bool {
+        if self.expected_final_map.is_null() {
             return false;
         }
-        if Map::elements_kind((*this).expected_final_map.arrow().arrow().arrow()) != (*this).elements_kind {
+        if self.expected_final_map.elements_kind() != self.elements_kind {
             return false;
         }
-        let property_count_in_expected_final_map =
-            Map::number_of_own_descriptors((*this).expected_final_map.arrow().arrow().arrow());
-        if property_count_in_expected_final_map < (*this).expected_property_count {
+        let property_count_in_expected_final_map = self.expected_final_map.number_of_own_descriptors();
+        if property_count_in_expected_final_map < self.expected_property_count {
             return false;
         }
-        (*this).map = (*this).expected_final_map;
-        (*this).property_count_in_expected_final_map = property_count_in_expected_final_map;
+        self.m().map = self.expected_final_map;
+        self.m().property_count_in_expected_final_map = property_count_in_expected_final_map;
         true
     }
 
-    pub unsafe fn initialize_map_from_zero(this: *mut Self) {
+    pub unsafe fn initialize_map_from_zero(&self) {
         // Must be called before any properties are registered.
-        rt::dcheck!((*this).current_property_index == 0);
-        (*this).map = DirectHandle::from_handle(Factory::object_literal_map_from_cache(
-            Isolate::factory((*this).isolate),
-            DirectHandle::from_handle(Isolate::native_context((*this).isolate)),
-            (*this).expected_property_count,
+        rt::dcheck!(self.current_property_index == 0);
+        self.m().map = <DirectHandle<Map>>::from_handle(self.isolate.factory().object_literal_map_from_cache(
+            DirectHandle::from_handle(self.isolate.native_context()),
+            self.expected_property_count,
         ));
-        if matches!((*this).elements_kind, ElementsKind::DICTIONARY_ELEMENTS) {
-            (*this).map =
-                DirectHandle::from_handle(Map::as_elements_kind((*this).isolate, (*this).map, (*this).elements_kind));
+        if matches!(self.elements_kind, ElementsKind::DICTIONARY_ELEMENTS) {
+            self.m().map =
+                <DirectHandle<Map>>::from_handle(Map::as_elements_kind(self.isolate, self.map, self.elements_kind));
             // DCHECK_EQ(map->elements_kind(), elements_kind);
         }
     }
 
-    pub unsafe fn rewind_expected_final_map_fast_path_to_before_current(this: *mut Self) {
-        rt::dcheck!((*this).property_count_in_expected_final_map > 0);
-        if (*this).current_property_index == 0 {
-            Self::initialize_map_from_zero(this);
+    pub unsafe fn rewind_expected_final_map_fast_path_to_before_current(&self) {
+        rt::dcheck!(self.property_count_in_expected_final_map > 0);
+        if self.current_property_index == 0 {
+            self.initialize_map_from_zero();
             // DCHECK_EQ(0, map->number_of_own_descriptors());
         }
-        if (*this).current_property_index == 0 {
+        if self.current_property_index == 0 {
             return;
         }
         // DCHECK_EQ(*map, *expected_final_map);
-        (*this).map = DirectHandle::from_handle(handle::<Map, Tagged<Map>>(
-            Map::find_field_owner(
-                (*this).map.arrow().arrow().arrow(),
-                InternalIndex::new((*this).current_property_index.wrapping_sub(1) as usize),
-            ),
-            (*this).isolate,
+        self.m().map = <DirectHandle<Map>>::from_handle(handle::<_, Handle_2<Map>>(
+            self.map.find_field_owner(InternalIndex::new(self.current_property_index.wrapping_sub(1) as usize)),
+            self.isolate,
         ));
     }
 
-    pub unsafe fn rewind_expected_final_map_fast_path_to_include_current(this: *mut Self) {
+    pub unsafe fn rewind_expected_final_map_fast_path_to_include_current(&self) {
         // DCHECK_EQ(*map, *expected_final_map);
-        (*this).map = DirectHandle::from_handle(handle::<Map, Tagged<Map>>(
-            Map::find_field_owner(
-                (*this).expected_final_map.arrow().arrow().arrow(),
-                InternalIndex::new((*this).current_property_index as usize),
-            ),
-            (*this).isolate,
+        self.m().map = <DirectHandle<Map>>::from_handle(handle::<_, Handle_2<Map>>(
+            self.expected_final_map.find_field_owner(InternalIndex::new(self.current_property_index as usize)),
+            self.isolate,
         ));
     }
 }

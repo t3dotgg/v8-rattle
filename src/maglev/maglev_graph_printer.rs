@@ -6,95 +6,79 @@
 
 use std::ptr;
 use crate::imports::cout;
-use crate::include::v8_maybe::Dtor;
 use crate::lib::fstream::ofstream;
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iomanip::{print___iom_t6, print_i8, setfill, setw};
 use crate::lib::ios::{IosVtable, ios, ios_base, ios_base_seekdir, streampos};
 use crate::lib::locale_dir::locale;
-use crate::lib::memory::{UniquePtrUsizeTreeNodeAllocator, allocator, default_delete, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::ostream::{OstreamVtable, ostream, print_str, print_string};
-use crate::lib::set::{SetBasicBlock, SetPropertyKey, SetUsizeAllocator, SetValueNodeTuple, SetValueNodeZoneAllocator};
+use crate::lib::set::{SetBasicBlock, SetUsizeAllocator};
 use crate::lib::streambuf::{StreambufVtable, streambuf};
 use crate::lib::string::string;
 use crate::lib::tree::{__tree_node, ne_tree_const_iterator};
 use crate::lib::vector::vector;
 use crate::src::base::logging::{check_not_null, unreachable};
 use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::source_position::ne;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::compiler::backend::instruction::{InstructionOperand, print_instruction_operand};
-use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
-use crate::src::compiler::heap_refs::{BytecodeArrayRef, SharedFunctionInfoRef};
-use crate::src::compiler::js_heap_broker::JSHeapBroker;
+use crate::src::compiler::backend::instruction::print_instruction_operand;
 use crate::src::copies::lib::algorithm::replace;
 use crate::src::copies::lib::math::log10;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::diagnostics::gdb_jit::get_maglev_graph_filename;
-use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
-use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
-use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::{
-    MaglevGraphLabeller, MaglevGraphLabellerProvenance, PrintNode, PrintNodeLabel, get_current_graph_labeller,
-    print_print_node, print_print_node_label,
+    MaglevGraphLabellerProvenance, PrintNode, PrintNodeLabel, get_current_graph_labeller, print_print_node,
+    print_print_node_label,
 };
-use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, GraphProcessor, ProcessNodeBase, ProcessResult, ProcessingState,
-};
-use crate::src::maglev::maglev_interpreter_frame_state::{
-    CompactInterpreterFrameState, LoopMergePointInterpreterFrameState, MergePointInterpreterFrameState,
-    MergePointRegisterState,
-};
+use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, GraphProcessor, ProcessResult, ProcessingState};
 use crate::src::maglev::maglev_ir::{
-    BasicBlockRef, BigIntBinaryOperation, BranchControlNode, BuiltinContinuationDeoptFrame, Call, CallBuiltin,
-    CallForwardVarargs, CallKnownApiFunction, CallKnownBuiltin, CallKnownJSFunction, CallRuntime, CallSelf,
-    CallWithArrayLike, CallWithSpread, CheckDerivedConstructResult, ConstInput, Construct, ConstructForwardVarargs,
-    ConstructInvokeStubDeoptFrame, ConstructWithSpread, ControlNode, CreateArrayLiteral, CreateFunctionContext,
-    CreateObjectLiteral, CreateRegExpLiteral, CreateShallowArrayLiteral, CreateShallowObjectLiteral,
-    DefineKeyedOwnGeneric, DefineNamedOwnGeneric, DeleteProperty, DeoptFrame, DeoptInfo, ExceptionHandlerInfo,
+    BigIntBinaryOperation, BranchControlNode, Call, CallBuiltin, CallForwardVarargs, CallKnownApiFunction,
+    CallKnownBuiltin, CallKnownJSFunction, CallRuntime, CallSelf, CallWithArrayLike, CallWithSpread,
+    CheckDerivedConstructResult, ConstInput, Construct, ConstructForwardVarargs, ConstructWithSpread, ControlNode,
+    CreateArrayLiteral, CreateFunctionContext, CreateObjectLiteral, CreateRegExpLiteral, CreateShallowArrayLiteral,
+    CreateShallowObjectLiteral, DefineKeyedOwnGeneric, DefineNamedOwnGeneric, DeleteProperty, DeoptFrame, DeoptInfo,
     FastCreateClosure, Field, FieldType, Float64ToString, ForEachSlotIterationMode, ForInNext, FrameType,
     FunctionEntryStackCheck, GenericAdd, GenericBitwiseAnd, GenericBitwiseNot, GenericBitwiseOr, GenericBitwiseXor,
     GenericDecrement, GenericDivide, GenericEqual, GenericExponentiate, GenericGreaterThan, GenericGreaterThanOrEqual,
     GenericIncrement, GenericLessThan, GenericLessThanOrEqual, GenericModulus, GenericMultiply, GenericNegate,
     GenericShiftLeft, GenericShiftRight, GenericShiftRightLogical, GenericStrictEqual, GenericSubtract, GetIterator,
     GetKeyedGeneric, GetTemplateObject, HandleNoHeapWritesInterrupt, HasInPrototypeChain, InlinedAllocation,
-    InlinedArgumentsDeoptFrame, Int32ToString, InterpretedDeoptFrame, JumpLoop, LazyDeoptInfo, LoadDictionaryField,
-    LoadGlobal, LoadNamedFromSuperGeneric, LoadNamedGeneric, Node, NodeBase, NumberToString, ObjectIsArray, Opcode,
-    Phi, ReduceInterruptBudgetForLoop, SetKeyedGeneric, SetNamedGeneric, SmiToString, StoreContextSlotWithWriteBarrier,
-    StoreGlobal, StoreInArrayLiteralGeneric, StringConcat, StringEqual, StringLocaleCompareIntl, Switch,
-    TestInstanceOf, Throw, ThrowIfNotCallable, ThrowIfNotSuperConstructor, ThrowReferenceErrorIfTdzHole,
-    ThrowSuperAlreadyCalledIfNotTdzHole, ThrowSuperNotCalledIfTdzHole, ToName, ToNumberOrNumeric, ToObject, ToString,
-    UnconditionalControlNode, ValueNode, ValueRepresentation, VirtualObject, VirtualObjectListIterator, is_dead,
+    Int32ToString, JumpLoop, LazyDeoptInfo, LoadDictionaryField, LoadGlobal, LoadNamedFromSuperGeneric,
+    LoadNamedGeneric, Node, NodeBase, NumberToString, ObjectIsArray, Opcode, Phi, ReduceInterruptBudgetForLoop,
+    SetKeyedGeneric, SetNamedGeneric, SmiToString, StoreContextSlotWithWriteBarrier, StoreGlobal,
+    StoreInArrayLiteralGeneric, StringConcat, StringEqual, StringLocaleCompareIntl, Switch, TestInstanceOf, Throw,
+    ThrowIfNotCallable, ThrowIfNotSuperConstructor, ThrowReferenceErrorIfTdzHole, ThrowSuperAlreadyCalledIfNotTdzHole,
+    ThrowSuperNotCalledIfTdzHole, ToName, ToNumberOrNumeric, ToObject, ToString, UnconditionalControlNode, ValueNode,
+    ValueRepresentation, VirtualObject, is_dead,
 };
 use crate::src::maglev::maglev_phase::MaglevPhase;
 use crate::src::maglev::maglev_regalloc_data::{RegisterMerge, load_merge_state_value_node};
-use crate::src::maglev::maglev_regalloc_node_info::{INVALID_NODE_ID, InputLocation, RegallocValueNodeInfo, ValueLocation};
+use crate::src::maglev::maglev_regalloc_node_info::{INVALID_NODE_ID, InputLocation};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::print_object;
 use crate::src::objects::script::{OffsetFlag, Script, ScriptPositionInfo};
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::utils::utils::print_bytecode_offset;
-use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevPrintingVisitor {
-    pub os: *mut ostream,
-    pub counting_stream: *mut LineCountingStream,
+    pub os: Ptr<ostream>,
+    pub counting_stream: Ptr<LineCountingStream>,
     pub os_for_additional_info: unique_ptr<ostream, default_delete<ostream>>,
     pub loop_headers: SetBasicBlock,
-    pub targets: vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+    pub targets: vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>,
     pub max_node_id: u32,
     pub existing_provenance: MaglevGraphLabellerProvenance,
     pub phase: MaglevPhase,
@@ -103,41 +87,37 @@ pub struct MaglevPrintingVisitor {
 
 impl MaglevPrintingVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).targets);
-        SetBasicBlock::destroy(&raw mut (*this).loop_headers);
-        unique_ptr::<ostream, default_delete<ostream>>::destroy_ostream(&raw mut (*this).os_for_additional_info);
+    pub unsafe fn destroy(&self) {
+        self.targets.destroy();
+        self.loop_headers.destroy();
+        self.os_for_additional_info.destroy::<(), (), (), ()>();
     }
-}
 
-rt::forward!(MaglevPrintingVisitor as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl MaglevPrintingVisitor {
     #[inline]
-    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn post_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn os(this: *mut Self) -> *mut ostream { (*this).os_for_additional_info.deref() }
+    pub unsafe fn os(&self) -> Ptr<ostream> { self.os_for_additional_info.deref() }
 
     #[inline]
-    pub unsafe fn has_regalloc_data(this: *const Self) -> bool {
-        (*this).is_maglev && (*this).phase as i32 >= MaglevPhase::AnyUseMarking as i32
+    pub unsafe fn has_regalloc_data(&self) -> bool {
+        self.is_maglev && self.phase as i32 >= MaglevPhase::AnyUseMarking as i32
     }
 
     #[inline]
-    pub unsafe fn print_sweepable_dead_phis(this: *const Self) -> bool {
+    pub unsafe fn print_sweepable_dead_phis(&self) -> bool {
         // The AnyUseMarking processor can keep phis in the graph but remove their
         // backedge, which leads to DCHECK failures when trying to print regalloc
         // data for the removed backedge when displaying phi gap moves. We thus use
         // the avoid printing regalloc data for dead phis' inputs after this phase.
-        if !(*this).is_maglev {
+        if !self.is_maglev {
             // Turbolev never has Maglev regalloc, so no issues there.
             return true;
         }
         // The regalloc data can be incomplete only after AnyUseMarking.
-        !matches!((*this).phase, MaglevPhase::AnyUseMarking)
+        !matches!(self.phase, MaglevPhase::AnyUseMarking)
     }
 }
 
@@ -149,7 +129,7 @@ pub unsafe fn int_width(val: i32) -> i32 {
 }
 
 pub unsafe fn max_id_width(max_node_id: u32, padding_adjustement: i32) -> i32 {
-    let mut max_width = int_width(MaglevGraphLabeller::max_node_id(get_current_graph_labeller()));
+    let mut max_width = int_width(get_current_graph_labeller().max_node_id());
     if max_node_id != INVALID_NODE_ID {
         max_width = max_width.wrapping_add(int_width(max_node_id as i32).wrapping_add(1));
     }
@@ -157,39 +137,36 @@ pub unsafe fn max_id_width(max_node_id: u32, padding_adjustement: i32) -> i32 {
 }
 
 pub unsafe fn print_padded_id(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     max_node_id: u32,
     has_regalloc_data: bool,
-    node: *mut NodeBase,
-    padding: *mut string,
+    node: Ptr<NodeBase>,
+    padding: Ptr<string>,
     padding_adjustement: i32,
 ) {
-    let id = MaglevGraphLabeller::node_id(get_current_graph_labeller(), node);
+    let id = get_current_graph_labeller().node_id(node);
     let id_width = int_width(id);
-    let other_id_width: i32 = if has_regalloc_data && NodeBase::has_id(node) {
-        1i32.wrapping_add(int_width(NodeBase::id(node) as i32))
-    } else {
-        0
-    };
+    let other_id_width: i32 =
+        if has_regalloc_data && node.has_id() { 1i32.wrapping_add(int_width(node.id() as i32)) } else { 0 };
     let max_width = max_id_width(max_node_id, padding_adjustement);
     let padding_width = max_width.wrapping_sub(id_width).wrapping_sub(other_id_width).max(0);
     for _ in 0..padding_width {
         print_string(os, padding);
     }
     if V8_FLAGS.log_colour.to_value() {
-        print_str(os, c"\x1b[0m".as_ptr());
+        print_str(os, c"\x1b[0m".p());
     }
-    if has_regalloc_data && NodeBase::has_id(node) {
-        print_str(ostream::shl_u32(os, NodeBase::id(node)), c"/".as_ptr());
+    if has_regalloc_data && node.has_id() {
+        print_str(os.shl_u32(node.id()), c"/".p());
     }
-    print_str(ostream::shl_i32(os, MaglevGraphLabeller::node_id(get_current_graph_labeller(), node)), c": ".as_ptr());
+    print_str(os.shl_i32(get_current_graph_labeller().node_id(node)), c": ".p());
 }
 
-pub unsafe fn print_padding(os: *mut ostream, size: i32) {
-    print_str(print___iom_t6(print_i8(os, setfill(b' ' as i8)), setw(size)), rt::EMPTY.as_ptr());
+pub unsafe fn print_padding(os: Ptr<ostream>, size: i32) {
+    print_str(print___iom_t6(print_i8(os, setfill(b' ' as i8)), setw(size)), Ptr::new(rt::EMPTY.as_ptr()));
 }
 
-pub unsafe fn print_padding_u32(os: *mut ostream, max_node_id: u32, padding_adjustement: i32) {
+pub unsafe fn print_padding_u32(os: Ptr<ostream>, max_node_id: u32, padding_adjustement: i32) {
     print_padding(os, max_id_width(max_node_id, padding_adjustement));
 }
 
@@ -210,90 +187,83 @@ impl Connection {
     pub unsafe fn new() -> Self { Self { connected: 0 } }
 
     #[inline]
-    pub unsafe fn connect(this: *mut Self, loc: ConnectionLocation) { (*this).connected |= loc as u8; }
+    pub unsafe fn connect(&self, loc: ConnectionLocation) { self.m().connected |= loc as u8; }
 
     #[inline]
-    pub unsafe fn add_horizontal(this: *mut Self) {
-        Self::connect(this, LEFT);
-        Self::connect(this, RIGHT);
+    pub unsafe fn add_horizontal(&self) {
+        self.connect(LEFT);
+        self.connect(RIGHT);
     }
 
     #[inline]
-    pub unsafe fn add_vertical(this: *mut Self) {
-        Self::connect(this, TOP);
-        Self::connect(this, BOTTOM);
+    pub unsafe fn add_vertical(&self) {
+        self.connect(TOP);
+        self.connect(BOTTOM);
     }
 
     #[inline]
-    pub unsafe fn to_string(self) -> *const i8 {
+    pub unsafe fn to_string(self) -> Ptr<i8> {
         match self.connected as ConnectionLocation {
-            0 => return c" ".as_ptr(),
-            TOP => return c"╵".as_ptr(),
-            LEFT => return c"╴".as_ptr(),
-            RIGHT => return c"╶".as_ptr(),
-            BOTTOM => return c"╷".as_ptr(),
-            3 => return c"╯".as_ptr(),
-            5 => return c"╰".as_ptr(),
-            10 => return c"╮".as_ptr(),
-            12 => return c"╭".as_ptr(),
-            9 => return c"│".as_ptr(),
-            6 => return c"─".as_ptr(),
-            11 => return c"┤".as_ptr(),
-            13 => return c"├".as_ptr(),
-            7 => return c"┴".as_ptr(),
-            14 => return c"┬".as_ptr(),
-            15 => return c"┼".as_ptr(),
+            0 => return c" ".p(),
+            TOP => return c"╵".p(),
+            LEFT => return c"╴".p(),
+            RIGHT => return c"╶".p(),
+            BOTTOM => return c"╷".p(),
+            3 => return c"╯".p(),
+            5 => return c"╰".p(),
+            10 => return c"╮".p(),
+            12 => return c"╭".p(),
+            9 => return c"│".p(),
+            6 => return c"─".p(),
+            11 => return c"┤".p(),
+            13 => return c"├".p(),
+            7 => return c"┴".p(),
+            14 => return c"┬".p(),
+            15 => return c"┼".p(),
             _ => {}
         }
         unreachable!()
     }
 }
 
-pub unsafe fn print_connection(os: *mut ostream, c: Connection) -> *mut ostream { print_str(os, c.to_string()) }
+pub unsafe fn print_connection(os: Ptr<ostream>, c: Connection) -> Ptr<ostream> { print_str(os, c.to_string()) }
 
 /// Print the vertical parts of connection arrows, optionally connecting arrows
 /// that were only first created on this line (passed in "arrows_starting_here")
 /// and should therefore connect rightwards instead of upwards.
 pub unsafe fn print_vertical_arrows(
-    os: *mut ostream,
-    targets: *const vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    arrows_starting_here: *mut SetUsizeAllocator,
-    targets_starting_here: *mut SetBasicBlock,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    arrows_starting_here: Ptr<SetUsizeAllocator>,
+    targets_starting_here: Ptr<SetBasicBlock>,
     is_loop: bool,
 ) {
     let mut saw_start = false;
     let mut line_color: i32 = -1;
     let mut current_color: i32 = -1;
     let mut i: usize = 0;
-    while i < vector::size(targets) {
+    while i < targets.size() {
         let mut desired_color = line_color;
-        let mut c = Connection::new();
+        let c = Connection::new();
         if saw_start {
-            Connection::add_horizontal(&raw mut c);
+            c.add_horizontal();
         }
-        if ne_tree_const_iterator(
-            SetUsizeAllocator::find_mut::<__tree_node<usize, usize>, (), ()>(arrows_starting_here, &raw const i),
-            SetUsizeAllocator::end_mut(arrows_starting_here),
-        ) || ne_tree_const_iterator(
-            SetBasicBlock::find_mut::<__tree_node<*mut BasicBlock, *mut BasicBlock>, (), ()>(
-                targets_starting_here,
-                vector::index(targets, i),
-            ),
-            SetBasicBlock::end_mut(targets_starting_here),
-        ) {
+        if ne_tree_const_iterator(arrows_starting_here.find_mut(i.p()), arrows_starting_here.end_mut())
+            || ne_tree_const_iterator(targets_starting_here.find_mut(targets.index(i)), targets_starting_here.end_mut())
+        {
             desired_color = (i % 6 + 1) as i32;
             line_color = desired_color;
-            Connection::connect(&raw mut c, RIGHT);
-            Connection::connect(&raw mut c, if is_loop { TOP } else { BOTTOM });
+            c.connect(RIGHT);
+            c.connect(if is_loop { TOP } else { BOTTOM });
             saw_start = true;
         }
         // Only add the vertical connection if there was no other connection.
-        if c.connected == 0 && !(*vector::index(targets, i)).is_null() {
+        if c.connected == 0 && !(*targets.index(i)).is_null() {
             desired_color = (i % 6 + 1) as i32;
-            Connection::add_vertical(&raw mut c);
+            c.add_vertical();
         }
         if V8_FLAGS.log_colour.to_value() && desired_color != current_color && desired_color != -1 {
-            print_str(ostream::shl_i32(print_str(os, c"\x1b[0;3".as_ptr()), desired_color), c"m".as_ptr());
+            print_str(print_str(os, c"\x1b[0;3".p()).shl_i32(desired_color), c"m".p());
             current_color = desired_color;
         }
         print_connection(os, c);
@@ -301,32 +271,29 @@ pub unsafe fn print_vertical_arrows(
     }
     // If there are no arrows starting here, clear the color. Otherwise,
     // print_padded_id will clear it.
-    if V8_FLAGS.log_colour.to_value()
-        && SetUsizeAllocator::empty(arrows_starting_here)
-        && SetBasicBlock::empty(targets_starting_here)
-    {
-        print_str(os, c"\x1b[0m".as_ptr());
+    if V8_FLAGS.log_colour.to_value() && arrows_starting_here.empty() && targets_starting_here.empty() {
+        print_str(os, c"\x1b[0m".p());
     }
 }
 
 /// Add a target to the target list in the first non-null position from the end.
 /// This might have to extend the target list if there is no free spot.
 pub unsafe fn add_target(
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    target: *mut BasicBlock,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    target: Ptr<BasicBlock>,
 ) -> usize {
-    if vector::size(targets) == 0 || !(*vector::back_mut(targets)).is_null() {
-        vector::push_back_copy(targets, target);
-        return vector::size(targets).wrapping_sub(1);
+    if targets.size() == 0 || !(*targets.back_mut()).is_null() {
+        targets.push_back_copy(target);
+        return targets.size().wrapping_sub(1);
     }
-    let mut i = vector::size(targets);
+    let mut i = targets.size();
     while i > 0 {
-        if !(*vector::index_mut(targets, i - 1)).is_null() {
+        if !(*targets.index_mut(i - 1)).is_null() {
             break;
         }
         i -= 1;
     }
-    *vector::index_mut(targets, i) = target;
+    *targets.index_mut(i).m() = target;
     i
 }
 
@@ -335,17 +302,17 @@ pub unsafe fn add_target(
 /// there is no free spot. Returns true if it was added, false if it was a
 /// fallthrough.
 pub unsafe fn add_target_if_not_next(
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    target: *mut BasicBlock,
-    next_block: *mut BasicBlock,
-    arrows_starting_here: *mut SetUsizeAllocator,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    target: Ptr<BasicBlock>,
+    next_block: Ptr<BasicBlock>,
+    arrows_starting_here: Ptr<SetUsizeAllocator>,
 ) -> bool {
     if next_block == target {
         return false;
     }
     let index = add_target(targets, target);
     if !arrows_starting_here.is_null() {
-        SetUsizeAllocator::insert_copy_3(arrows_starting_here, &raw const index);
+        arrows_starting_here.insert_copy_2(index.p());
     }
     true
 }
@@ -353,64 +320,66 @@ pub unsafe fn add_target_if_not_next(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevPrintingVisitorOstream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub base_basic_streambuf: streambuf,
-    pub os: *mut ostream,
-    pub targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+    pub os: Ptr<ostream>,
+    pub targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
     pub padding_size: i32,
     pub previous_was_new_line: bool,
     pub base_basic_ios: ios,
 }
 
+rt::derives!(MaglevPrintingVisitorOstream, base_basic_streambuf: streambuf);
+
 impl MaglevPrintingVisitorOstream {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        os: *mut ostream,
-        targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+        &self,
+        os: Ptr<ostream>,
+        targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
     ) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base_basic_ios)) as *mut ios);
-        Self::construct_base(this, MAGLEV_PRINTING_VISITOR_OSTREAM_VTT.p() as *const *const rt::Table, os, targets);
+        self.p().cast::<u8>().add(offset_of!(Self, base_basic_ios)).cast::<ios>().construct();
+        self.construct_base(MAGLEV_PRINTING_VISITOR_OSTREAM_VTT.p().cast(), os, targets);
     }
 
     #[inline]
     pub unsafe fn construct_base(
-        this: *mut Self,
-        vtt: *const *const rt::Table,
-        os: *mut ostream,
-        targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+        &self,
+        vtt: Ptr<Ptr<rt::Table>>,
+        os: Ptr<ostream>,
+        targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
     ) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).base_basic_streambuf.vptr = rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE, 1);
-        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), &raw mut (*this).base_basic_streambuf);
-        streambuf::construct(&raw mut (*this).base_basic_streambuf);
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).base_basic_streambuf.vptr = rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE, 1);
-        (*this).os = os;
-        (*this).targets = targets;
-        (*this).padding_size = 0;
-        (*this).previous_was_new_line = true;
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.m().base_basic_streambuf.vptr = Ptr::new(rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE, 1));
+        self.p().cast::<ostream>().construct_base_with_sb(vtt.add(1), self.base_basic_streambuf.p());
+        streambuf::construct(self);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.m().base_basic_streambuf.vptr = Ptr::new(rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE, 1));
+        self.m().os = os;
+        self.m().targets = targets;
+        self.m().padding_size = 0;
+        self.m().previous_was_new_line = true;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, MAGLEV_PRINTING_VISITOR_OSTREAM_VTT.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base_basic_ios)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(MAGLEV_PRINTING_VISITOR_OSTREAM_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_basic_ios)).cast::<ios>().destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        streambuf::destroy(&raw mut (*this).base_basic_streambuf);
-        ostream::destroy_base(this as *mut ostream, vtt.add(1));
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        streambuf::destroy(self);
+        self.p().cast::<ostream>().destroy_base(vtt.add(1));
     }
 
     #[inline]
-    pub unsafe fn cast(os: unique_ptr<ostream, default_delete<ostream>>) -> *mut Self { os.get() as *mut Self }
+    pub unsafe fn cast(os: unique_ptr<ostream, default_delete<ostream>>) -> Ptr<Self> { os.get().cast() }
 
     #[inline]
-    pub unsafe fn set_padding(this: *mut Self, padding_size: i32) { (*this).padding_size = padding_size; }
+    pub unsafe fn set_padding(&self, padding_size: i32) { self.m().padding_size = padding_size; }
 }
 
 #[repr(C)]
@@ -422,36 +391,39 @@ pub struct MaglevPrintingVisitorOstreamVtable {
 }
 
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_destroy(p0: *mut MaglevPrintingVisitorOstream) {
-    MaglevPrintingVisitorOstream::destroy(p0)
+    (*p0).destroy()
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_delete(p0: *mut MaglevPrintingVisitorOstream) {
-    MaglevPrintingVisitorOstream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_destroy_2(p0: *mut streambuf) {
-    MaglevPrintingVisitorOstream::destroy(
-        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
-            as *mut MaglevPrintingVisitorOstream,
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
+        .cast::<MaglevPrintingVisitorOstream>()
+        .destroy()
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_delete_2(p0: *mut streambuf) {
-    MaglevPrintingVisitorOstream::destroy(
-        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
-            as *mut MaglevPrintingVisitorOstream,
-    );
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
+        .cast::<MaglevPrintingVisitorOstream>()
+        .destroy();
     rt::operator_delete(
-        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf)) as *mut rt::c_void
+        Ptr::new(p0 as *mut u8)
+            .sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
+            .cast::<rt::c_void>(),
     );
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_imbue(p0: *mut streambuf, p1: *const locale) {
-    streambuf::imbue(p0, p1)
+    (*p0).imbue(Ptr::new(p1))
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_setbuf(
     p0: *mut streambuf,
     p1: *mut i8,
     p2: isize,
 ) -> *mut streambuf {
-    streambuf::setbuf(p0, p1, p2)
+    let p_ = (*p0).setbuf(Ptr::new(p1), p2);
+    p_.raw()
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_seekoff(
     p0: *mut streambuf,
@@ -459,58 +431,55 @@ unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_seekoff(
     p2: ios_base_seekdir,
     p3: u32,
 ) -> streampos {
-    streambuf::seekoff(p0, p1, p2, p3)
+    (*p0).seekoff(p1, p2, p3)
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_seekpos(
     p0: *mut streambuf,
     p1: streampos,
     p2: u32,
 ) -> streampos {
-    streambuf::seekpos(p0, p1, p2)
+    (*p0).seekpos(p1, p2)
 }
-unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_sync(p0: *mut streambuf) -> i32 { streambuf::sync(p0) }
-unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_showmanyc(p0: *mut streambuf) -> isize {
-    streambuf::showmanyc(p0)
-}
+unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_sync(p0: *mut streambuf) -> i32 { (*p0).sync() }
+unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_showmanyc(p0: *mut streambuf) -> isize { (*p0).showmanyc() }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_xsgetn(
     p0: *mut streambuf,
     p1: *mut i8,
     p2: isize,
 ) -> isize {
-    streambuf::xsgetn(p0, p1, p2)
+    (*p0).xsgetn(Ptr::new(p1), p2)
 }
-unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_underflow(p0: *mut streambuf) -> i32 {
-    streambuf::underflow(p0)
-}
-unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_uflow(p0: *mut streambuf) -> i32 { streambuf::uflow(p0) }
+unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_underflow(p0: *mut streambuf) -> i32 { (*p0).underflow() }
+unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_uflow(p0: *mut streambuf) -> i32 { (*p0).uflow() }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_pbackfail(p0: *mut streambuf, p1: i32) -> i32 {
-    streambuf::pbackfail(p0, p1)
+    (*p0).pbackfail(p1)
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_xsputn(
     p0: *mut streambuf,
     p1: *const i8,
     p2: isize,
 ) -> isize {
-    streambuf::xsputn(p0, p1, p2)
+    (*p0).xsputn(Ptr::new(p1), p2)
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_overflow(p0: *mut streambuf, p1: i32) -> i32 {
-    MaglevPrintingVisitorOstream::overflow(
-        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
-            as *mut MaglevPrintingVisitorOstream,
-        p1,
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_streambuf))
+        .cast::<MaglevPrintingVisitorOstream>()
+        .overflow(p1)
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_destroy_3(p0: *mut ios) {
-    MaglevPrintingVisitorOstream::destroy((p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_ios))
-        as *mut MaglevPrintingVisitorOstream)
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_ios))
+        .cast::<MaglevPrintingVisitorOstream>()
+        .destroy()
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtable_delete_3(p0: *mut ios) {
-    MaglevPrintingVisitorOstream::destroy(
-        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_ios))
-            as *mut MaglevPrintingVisitorOstream,
-    );
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_ios))
+        .cast::<MaglevPrintingVisitorOstream>()
+        .destroy();
     rt::operator_delete(
-        (p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_ios)) as *mut rt::c_void
+        Ptr::new(p0 as *mut u8).sub(offset_of!(MaglevPrintingVisitorOstream, base_basic_ios)).cast::<rt::c_void>(),
     );
 }
 pub static MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE: rt::Const<(
@@ -525,7 +494,7 @@ pub static MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE: rt::Const<(
         slots: MaglevPrintingVisitorOstreamVtable {
             destroy: maglev_printing_visitor_ostream_vtable_destroy,
             delete: maglev_printing_visitor_ostream_vtable_delete,
-            overflow: MaglevPrintingVisitorOstream::overflow,
+            overflow: |p0, p1| unsafe { (*p0).overflow(p1) },
         },
     },
     rt::VTable {
@@ -559,17 +528,17 @@ pub static MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE: rt::Const<(
     },
 ));
 
-unsafe extern "C" fn maglev_printing_visitor_ostream_vtt_destroy(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn maglev_printing_visitor_ostream_vtt_destroy(p0: *mut ostream) { (*p0).destroy() }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtt_delete(p0: *mut ostream) {
-    ostream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtt_destroy_2(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(96) as *mut ostream)
+    Ptr::new(p0 as *mut u8).sub(96).cast::<ostream>().destroy()
 }
 unsafe extern "C" fn maglev_printing_visitor_ostream_vtt_delete_2(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(96) as *mut ostream);
-    rt::operator_delete((p0 as *mut u8).sub(96) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(96).cast::<ostream>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(96).cast::<rt::c_void>());
 }
 static MAGLEV_PRINTING_VISITOR_OSTREAM_VTT_TABLES: rt::Const<(
     rt::VTableOf<OstreamVtable, 1>,
@@ -594,40 +563,30 @@ static MAGLEV_PRINTING_VISITOR_OSTREAM_VTT_TABLES: rt::Const<(
         },
     },
 ));
-pub static MAGLEV_PRINTING_VISITOR_OSTREAM_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
-    rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE),
-    rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTT_TABLES),
-    rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTT_TABLES, 1),
-    rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE, 2),
+pub static MAGLEV_PRINTING_VISITOR_OSTREAM_VTT: rt::Const<[Ptr<rt::Table>; 4]> = rt::Const::new([
+    Ptr::new(rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE)),
+    Ptr::new(rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTT_TABLES)),
+    Ptr::new(rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTT_TABLES, 1)),
+    Ptr::new(rt::table!(MAGLEV_PRINTING_VISITOR_OSTREAM_VTABLE, 2)),
 ]);
 
 impl MaglevPrintingVisitorOstream {
-    pub unsafe fn overflow(this: *mut Self, c: i32) -> i32 {
+    pub unsafe fn overflow(&self, c: i32) -> i32 {
         if c == -1 {
             return c;
         }
-        if (*this).previous_was_new_line {
+        if self.previous_was_new_line {
             {
-                rt::temp!(t, SetUsizeAllocator);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*this).os,
-                    (*this).targets,
-                    {
-                        SetUsizeAllocator::construct(t.p());
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct(t_2.p());
-                        t_2.live()
-                    },
-                    false,
-                );
+                let os = self.os;
+                let targets = self.targets;
+                rt::object!(t = SetUsizeAllocator::construct());
+                rt::object!(t_2 = SetBasicBlock::construct());
+                print_vertical_arrows(os, targets, t, t_2, false);
             }
-            print_padding((*this).os, (*this).padding_size);
+            print_padding(self.os, self.padding_size);
         }
-        streambuf::sputc(ios::rdbuf(rt::virtual_base_const::<ostream, ios>((*this).os, -3)), c as i8);
-        (*this).previous_was_new_line = c == b'\n' as i32;
+        rt::virtual_base::<ostream, ios>(self.os, -3).rdbuf().sputc(c as i8);
+        self.m().previous_was_new_line = c == b'\n' as i32;
         c
     }
 }
@@ -635,58 +594,60 @@ impl MaglevPrintingVisitorOstream {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LineCountingStream {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub base_basic_streambuf: streambuf,
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
     pub current_line: i32,
     pub base_basic_ios: ios,
 }
 
+rt::derives!(LineCountingStream, base_basic_streambuf: streambuf);
+
 impl LineCountingStream {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, LINE_COUNTING_STREAM_VTT.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base_basic_ios)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(LINE_COUNTING_STREAM_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_basic_ios)).cast::<ios>().destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        streambuf::destroy(&raw mut (*this).base_basic_streambuf);
-        ostream::destroy_base(this as *mut ostream, vtt.add(1));
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        streambuf::destroy(self);
+        self.p().cast::<ostream>().destroy_base(vtt.add(1));
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base_basic_ios)) as *mut ios);
-        Self::construct_base(this, LINE_COUNTING_STREAM_VTT.p() as *const *const rt::Table, os);
+    pub unsafe fn construct(&self, os: Ptr<ostream>) {
+        self.p().cast::<u8>().add(offset_of!(Self, base_basic_ios)).cast::<ios>().construct();
+        self.construct_base(LINE_COUNTING_STREAM_VTT.p().cast(), os);
     }
 
     #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table, os: *mut ostream) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).base_basic_streambuf.vptr = rt::table!(LINE_COUNTING_STREAM_VTABLE, 1);
-        ostream::construct_base_with_sb(this as *mut ostream, vtt.add(1), &raw mut (*this).base_basic_streambuf);
-        streambuf::construct(&raw mut (*this).base_basic_streambuf);
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).base_basic_streambuf.vptr = rt::table!(LINE_COUNTING_STREAM_VTABLE, 1);
-        (*this).os = os;
-        (*this).current_line = 1;
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>, os: Ptr<ostream>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.m().base_basic_streambuf.vptr = Ptr::new(rt::table!(LINE_COUNTING_STREAM_VTABLE, 1));
+        self.p().cast::<ostream>().construct_base_with_sb(vtt.add(1), self.base_basic_streambuf.p());
+        streambuf::construct(self);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(3);
+        self.m().base_basic_streambuf.vptr = Ptr::new(rt::table!(LINE_COUNTING_STREAM_VTABLE, 1));
+        self.m().os = os;
+        self.m().current_line = 1;
     }
 
     #[inline]
-    pub unsafe fn current_line(this: *const Self) -> i32 { (*this).current_line }
+    pub unsafe fn current_line(&self) -> i32 { self.current_line }
 
     #[inline]
-    pub unsafe fn overflow(this: *mut Self, c: i32) -> i32 {
+    pub unsafe fn overflow(&self, c: i32) -> i32 {
         if c == -1 {
             return c;
         }
         if c == b'\n' as i32 {
-            (*this).current_line = (*this).current_line.wrapping_add(1);
+            self.m().current_line = self.current_line.wrapping_add(1);
         }
-        streambuf::sputc(ios::rdbuf(rt::virtual_base_const::<ostream, ios>((*this).os, -3)), c as i8);
+        rt::virtual_base::<ostream, ios>(self.os, -3).rdbuf().sputc(c as i8);
         c
     }
 }
@@ -701,32 +662,35 @@ pub struct LineCountingStreamVtable {
 
 impl rt::Destroy for LineCountingStream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LineCountingStream) { LineCountingStream::destroy(this) }
+    unsafe fn destroy(this: *mut LineCountingStream) { LineCountingStream::destroy(&*this) }
 }
 
-unsafe extern "C" fn line_counting_stream_vtable_destroy(p0: *mut LineCountingStream) {
-    LineCountingStream::destroy(p0)
-}
+unsafe extern "C" fn line_counting_stream_vtable_destroy(p0: *mut LineCountingStream) { (*p0).destroy() }
 unsafe extern "C" fn line_counting_stream_vtable_delete(p0: *mut LineCountingStream) {
-    LineCountingStream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn line_counting_stream_vtable_destroy_2(p0: *mut streambuf) {
-    LineCountingStream::destroy(
-        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_streambuf)) as *mut LineCountingStream
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(LineCountingStream, base_basic_streambuf))
+        .cast::<LineCountingStream>()
+        .destroy()
 }
 unsafe extern "C" fn line_counting_stream_vtable_delete_2(p0: *mut streambuf) {
-    LineCountingStream::destroy(
-        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_streambuf)) as *mut LineCountingStream
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(LineCountingStream, base_basic_streambuf))
+        .cast::<LineCountingStream>()
+        .destroy();
+    rt::operator_delete(
+        Ptr::new(p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_streambuf)).cast::<rt::c_void>(),
     );
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_streambuf)) as *mut rt::c_void);
 }
 unsafe extern "C" fn line_counting_stream_vtable_imbue(p0: *mut streambuf, p1: *const locale) {
-    streambuf::imbue(p0, p1)
+    (*p0).imbue(Ptr::new(p1))
 }
 unsafe extern "C" fn line_counting_stream_vtable_setbuf(p0: *mut streambuf, p1: *mut i8, p2: isize) -> *mut streambuf {
-    streambuf::setbuf(p0, p1, p2)
+    let p_ = (*p0).setbuf(Ptr::new(p1), p2);
+    p_.raw()
 }
 unsafe extern "C" fn line_counting_stream_vtable_seekoff(
     p0: *mut streambuf,
@@ -734,40 +698,36 @@ unsafe extern "C" fn line_counting_stream_vtable_seekoff(
     p2: ios_base_seekdir,
     p3: u32,
 ) -> streampos {
-    streambuf::seekoff(p0, p1, p2, p3)
+    (*p0).seekoff(p1, p2, p3)
 }
 unsafe extern "C" fn line_counting_stream_vtable_seekpos(p0: *mut streambuf, p1: streampos, p2: u32) -> streampos {
-    streambuf::seekpos(p0, p1, p2)
+    (*p0).seekpos(p1, p2)
 }
-unsafe extern "C" fn line_counting_stream_vtable_sync(p0: *mut streambuf) -> i32 { streambuf::sync(p0) }
-unsafe extern "C" fn line_counting_stream_vtable_showmanyc(p0: *mut streambuf) -> isize { streambuf::showmanyc(p0) }
+unsafe extern "C" fn line_counting_stream_vtable_sync(p0: *mut streambuf) -> i32 { (*p0).sync() }
+unsafe extern "C" fn line_counting_stream_vtable_showmanyc(p0: *mut streambuf) -> isize { (*p0).showmanyc() }
 unsafe extern "C" fn line_counting_stream_vtable_xsgetn(p0: *mut streambuf, p1: *mut i8, p2: isize) -> isize {
-    streambuf::xsgetn(p0, p1, p2)
+    (*p0).xsgetn(Ptr::new(p1), p2)
 }
-unsafe extern "C" fn line_counting_stream_vtable_underflow(p0: *mut streambuf) -> i32 { streambuf::underflow(p0) }
-unsafe extern "C" fn line_counting_stream_vtable_uflow(p0: *mut streambuf) -> i32 { streambuf::uflow(p0) }
-unsafe extern "C" fn line_counting_stream_vtable_pbackfail(p0: *mut streambuf, p1: i32) -> i32 {
-    streambuf::pbackfail(p0, p1)
-}
+unsafe extern "C" fn line_counting_stream_vtable_underflow(p0: *mut streambuf) -> i32 { (*p0).underflow() }
+unsafe extern "C" fn line_counting_stream_vtable_uflow(p0: *mut streambuf) -> i32 { (*p0).uflow() }
+unsafe extern "C" fn line_counting_stream_vtable_pbackfail(p0: *mut streambuf, p1: i32) -> i32 { (*p0).pbackfail(p1) }
 unsafe extern "C" fn line_counting_stream_vtable_xsputn(p0: *mut streambuf, p1: *const i8, p2: isize) -> isize {
-    streambuf::xsputn(p0, p1, p2)
+    (*p0).xsputn(Ptr::new(p1), p2)
 }
 unsafe extern "C" fn line_counting_stream_vtable_overflow(p0: *mut streambuf, p1: i32) -> i32 {
-    LineCountingStream::overflow(
-        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_streambuf)) as *mut LineCountingStream,
-        p1,
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(LineCountingStream, base_basic_streambuf))
+        .cast::<LineCountingStream>()
+        .overflow(p1)
 }
 unsafe extern "C" fn line_counting_stream_vtable_destroy_3(p0: *mut ios) {
-    LineCountingStream::destroy(
-        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_ios)) as *mut LineCountingStream
-    )
+    Ptr::new(p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_ios)).cast::<LineCountingStream>().destroy()
 }
 unsafe extern "C" fn line_counting_stream_vtable_delete_3(p0: *mut ios) {
-    LineCountingStream::destroy(
-        (p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_ios)) as *mut LineCountingStream
+    Ptr::new(p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_ios)).cast::<LineCountingStream>().destroy();
+    rt::operator_delete(
+        Ptr::new(p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_ios)).cast::<rt::c_void>(),
     );
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(LineCountingStream, base_basic_ios)) as *mut rt::c_void);
 }
 pub static LINE_COUNTING_STREAM_VTABLE: rt::Const<(
     rt::VTableOf<LineCountingStreamVtable, 1>,
@@ -781,7 +741,7 @@ pub static LINE_COUNTING_STREAM_VTABLE: rt::Const<(
         slots: LineCountingStreamVtable {
             destroy: line_counting_stream_vtable_destroy,
             delete: line_counting_stream_vtable_delete,
-            overflow: LineCountingStream::overflow,
+            overflow: |p0, p1| unsafe { (*p0).overflow(p1) },
         },
     },
     rt::VTable {
@@ -815,17 +775,17 @@ pub static LINE_COUNTING_STREAM_VTABLE: rt::Const<(
     },
 ));
 
-unsafe extern "C" fn line_counting_stream_vtt_destroy(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn line_counting_stream_vtt_destroy(p0: *mut ostream) { (*p0).destroy() }
 unsafe extern "C" fn line_counting_stream_vtt_delete(p0: *mut ostream) {
-    ostream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn line_counting_stream_vtt_destroy_2(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(88) as *mut ostream)
+    Ptr::new(p0 as *mut u8).sub(88).cast::<ostream>().destroy()
 }
 unsafe extern "C" fn line_counting_stream_vtt_delete_2(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(88) as *mut ostream);
-    rt::operator_delete((p0 as *mut u8).sub(88) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(88).cast::<ostream>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(88).cast::<rt::c_void>());
 }
 static LINE_COUNTING_STREAM_VTT_TABLES: rt::Const<(rt::VTableOf<OstreamVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
@@ -842,124 +802,84 @@ static LINE_COUNTING_STREAM_VTT_TABLES: rt::Const<(rt::VTableOf<OstreamVtable, 1
             slots: IosVtable { destroy: line_counting_stream_vtt_destroy_2, delete: line_counting_stream_vtt_delete_2 },
         },
     ));
-pub static LINE_COUNTING_STREAM_VTT: rt::Const<[*const rt::Table; 4]> = rt::Const::new([
-    rt::table!(LINE_COUNTING_STREAM_VTABLE),
-    rt::table!(LINE_COUNTING_STREAM_VTT_TABLES),
-    rt::table!(LINE_COUNTING_STREAM_VTT_TABLES, 1),
-    rt::table!(LINE_COUNTING_STREAM_VTABLE, 2),
+pub static LINE_COUNTING_STREAM_VTT: rt::Const<[Ptr<rt::Table>; 4]> = rt::Const::new([
+    Ptr::new(rt::table!(LINE_COUNTING_STREAM_VTABLE)),
+    Ptr::new(rt::table!(LINE_COUNTING_STREAM_VTT_TABLES)),
+    Ptr::new(rt::table!(LINE_COUNTING_STREAM_VTT_TABLES, 1)),
+    Ptr::new(rt::table!(LINE_COUNTING_STREAM_VTABLE, 2)),
 ]);
 
 impl MaglevPrintingVisitor {
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream, graph: *mut Graph, phase: MaglevPhase) {
-        (*this).os = os;
-        (*this).counting_stream = os as *mut LineCountingStream;
-        let p = rt::operator_new(size_of::<MaglevPrintingVisitorOstream>()) as *mut MaglevPrintingVisitorOstream;
-        MaglevPrintingVisitorOstream::construct(p, (*this).os, &raw mut (*this).targets);
-        (*this).os_for_additional_info = unique_ptr::with_ptr(p as *mut ostream);
-        SetBasicBlock::construct(&raw mut (*this).loop_headers);
-        (*this).targets = vector::new();
-        (*this).max_node_id = INVALID_NODE_ID;
-        (*this).existing_provenance = MaglevGraphLabellerProvenance::new();
-        (*this).phase = phase;
-        (*this).is_maglev = !MaglevCompilationInfo::is_turbolev(Graph::compilation_info(graph));
+    pub unsafe fn construct(&self, os: Ptr<ostream>, graph: Ptr<Graph>, phase: MaglevPhase) {
+        self.m().os = os;
+        self.m().counting_stream = os.cast();
+        let p = rt::operator_new(size_of::<MaglevPrintingVisitorOstream>()).cast::<MaglevPrintingVisitorOstream>();
+        p.construct(self.os, self.targets.p());
+        self.m().os_for_additional_info = unique_ptr::<ostream, default_delete<ostream>>::with_ptr(p.cast());
+        self.loop_headers.construct();
+        self.m().targets = vector::<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>::new();
+        self.m().max_node_id = INVALID_NODE_ID;
+        self.m().existing_provenance = MaglevGraphLabellerProvenance::new();
+        self.m().phase = phase;
+        self.m().is_maglev = !graph.compilation_info().is_turbolev();
     }
 
-    pub unsafe fn pre_process_graph(this: *mut Self, graph: *mut Graph) {
-        print_str((*this).os, c"Graph\n\n".as_ptr());
-        for block in rt::values(Graph::begin(graph), Graph::end(graph)) {
-            if NodeBase::is::<{ NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>(
-                BasicBlock::control_node(block) as *const NodeBase
-            ) {
-                SetBasicBlock::insert_move(
-                    &raw mut (*this).loop_headers,
-                    &mut UnconditionalControlNode::target(NodeBase::cast_mut::<JumpLoop>(
-                        BasicBlock::control_node(block) as *mut NodeBase,
-                    ) as *const UnconditionalControlNode),
-                );
+    pub unsafe fn pre_process_graph(&self, graph: Ptr<Graph>) {
+        print_str(self.os, c"Graph\n\n".p());
+        for block in rt::values(graph.begin(), graph.end()) {
+            if block.control_node().is::<{ NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>() {
+                self.loop_headers.insert_move(Ptr::to(&mut (*block.control_node()).cast_mut::<JumpLoop>().target()));
             }
-            if (*this).max_node_id == INVALID_NODE_ID {
-                if Self::has_regalloc_data(this) && NodeBase::has_id(BasicBlock::control_node(block) as *const NodeBase)
-                {
-                    (*this).max_node_id = NodeBase::id(BasicBlock::control_node(block) as *const NodeBase);
+            if self.max_node_id == INVALID_NODE_ID {
+                if self.has_regalloc_data() && block.control_node().has_id() {
+                    self.m().max_node_id = block.control_node().id();
                 }
             } else {
-                (*this).max_node_id =
-                    (*this).max_node_id.max(NodeBase::id(BasicBlock::control_node(block) as *const NodeBase));
+                self.m().max_node_id = self.max_node_id.max(block.control_node().id());
             }
         }
         // Precalculate the maximum number of targets.
-        let mut block_it = Graph::begin(graph);
-        while block_it != Graph::end(graph) {
+        let mut block_it = graph.begin();
+        while block_it != graph.end() {
             let block = *block_it;
-            replace(
-                vector::begin_mut(&raw mut (*this).targets),
-                vector::end_mut(&raw mut (*this).targets),
-                &raw const block,
-                &ptr::null_mut::<BasicBlock>(),
-            );
-            if ne_tree_const_iterator(
-                SetBasicBlock::find_mut::<__tree_node<*mut BasicBlock, *mut BasicBlock>, (), ()>(
-                    &raw mut (*this).loop_headers,
-                    &raw const block,
-                ),
-                SetBasicBlock::end_mut(&raw mut (*this).loop_headers),
-            ) {
-                add_target(&raw mut (*this).targets, block);
+            replace(self.targets.begin_mut(), self.targets.end_mut(), block.p(), Ptr::to(&mut Ptr::null()));
+            if ne_tree_const_iterator(self.loop_headers.find_mut(block.p()), self.loop_headers.end_mut()) {
+                add_target(self.targets.p(), block);
             }
-            let node = BasicBlock::control_node(block);
-            if NodeBase::is::<{ NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>(node as *const NodeBase) {
-                let target = UnconditionalControlNode::target(
-                    NodeBase::cast_mut::<JumpLoop>(node as *mut NodeBase) as *const UnconditionalControlNode
-                );
-                replace(
-                    vector::begin_mut(&raw mut (*this).targets),
-                    vector::end_mut(&raw mut (*this).targets),
-                    &raw const target,
-                    &ptr::null_mut::<BasicBlock>(),
-                );
-            } else if NodeBase::is_unconditional_control_node(node as *const NodeBase) {
+            let node = block.control_node();
+            if node.is::<{ NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>() {
+                let target = (*node).cast_mut::<JumpLoop>().target();
+                replace(self.targets.begin_mut(), self.targets.end_mut(), target.p(), Ptr::to(&mut Ptr::null()));
+            } else if node.is_unconditional_control_node() {
                 add_target_if_not_next(
-                    &raw mut (*this).targets,
-                    UnconditionalControlNode::target(NodeBase::cast_mut::<UnconditionalControlNode>(
-                        node as *mut NodeBase,
-                    )),
+                    self.targets.p(),
+                    (*node).cast_mut::<UnconditionalControlNode>().target(),
                     *block_it.add(1),
-                    ptr::null_mut(),
+                    Ptr::null(),
                 );
-            } else if NodeBase::is_branch_control_node(node as *const NodeBase) {
+            } else if node.is_branch_control_node() {
                 add_target_if_not_next(
-                    &raw mut (*this).targets,
-                    BranchControlNode::if_true(NodeBase::cast_mut::<BranchControlNode>(node as *mut NodeBase)),
+                    self.targets.p(),
+                    (*node).cast_mut::<BranchControlNode>().if_true(),
                     *block_it.add(1),
-                    ptr::null_mut(),
+                    Ptr::null(),
                 );
                 add_target_if_not_next(
-                    &raw mut (*this).targets,
-                    BranchControlNode::if_false(NodeBase::cast_mut::<BranchControlNode>(node as *mut NodeBase)),
+                    self.targets.p(),
+                    (*node).cast_mut::<BranchControlNode>().if_false(),
                     *block_it.add(1),
-                    ptr::null_mut(),
+                    Ptr::null(),
                 );
-            } else if NodeBase::is::<{ NodeBase::OPCODE_OF_SWITCH as u16 }>(node as *const NodeBase) {
+            } else if node.is::<{ NodeBase::OPCODE_OF_SWITCH as u16 }>() {
                 let mut i: i32 = 0;
-                while i < Switch::size(NodeBase::cast_mut::<Switch>(node as *mut NodeBase)) {
-                    let target = Switch::targets(NodeBase::cast_mut::<Switch>(node as *mut NodeBase)).offset(i as isize)
-                        as *const BasicBlockRef;
-                    add_target_if_not_next(
-                        &raw mut (*this).targets,
-                        BasicBlockRef::block_ptr(target),
-                        *block_it.add(1),
-                        ptr::null_mut(),
-                    );
+                while i < (*node).cast_mut::<Switch>().size() {
+                    let target = (*node).cast_mut::<Switch>().targets().offset(i as isize);
+                    add_target_if_not_next(self.targets.p(), target.block_ptr(), *block_it.add(1), Ptr::null());
                     i += 1;
                 }
-                if Switch::has_fallthrough(NodeBase::cast_mut::<Switch>(node as *mut NodeBase)) {
-                    let fallthrough_target = Switch::fallthrough(NodeBase::cast_mut::<Switch>(node as *mut NodeBase));
-                    add_target_if_not_next(
-                        &raw mut (*this).targets,
-                        fallthrough_target,
-                        *block_it.add(1),
-                        ptr::null_mut(),
-                    );
+                if (*node).cast_mut::<Switch>().has_fallthrough() {
+                    let fallthrough_target = (*node).cast_mut::<Switch>().fallthrough();
+                    add_target_if_not_next(self.targets.p(), fallthrough_target, *block_it.add(1), Ptr::null());
                 }
             }
             block_it = block_it.add(1);
@@ -967,678 +887,531 @@ impl MaglevPrintingVisitor {
         // DCHECK(std::all_of(targets.begin(), targets.end(), [](BasicBlock* block) { return block == nullptr; }));
     }
 
-    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn pre_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         let mut loop_position: usize = usize::MAX;
-        if SetBasicBlock::erase_value::<
-            __tree_node<*mut BasicBlock, *mut BasicBlock>,
-            allocator<__tree_node<*mut BasicBlock, *mut BasicBlock>>,
-        >(&raw mut (*this).loop_headers, &raw const block)
-            > 0
-        {
-            loop_position = add_target(&raw mut (*this).targets, block);
+        if self.loop_headers.erase_value::<__tree_node<Ptr<BasicBlock>, Ptr<BasicBlock>>>(block.p()) > 0 {
+            loop_position = add_target(self.targets.p(), block);
         }
         let mut saw_start = false;
         let mut current_color: i32 = -1;
         let mut line_color: i32 = -1;
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).targets) {
+        while i < self.targets.size() {
             let mut desired_color = line_color;
-            let mut c = Connection::new();
+            let c = Connection::new();
             if saw_start {
-                Connection::add_horizontal(&raw mut c);
+                c.add_horizontal();
             }
             // If this is one of the arrows pointing to this block, terminate the
             // line by connecting it rightwards.
-            if *vector::index_mut(&raw mut (*this).targets, i) == block {
+            if *self.targets.index_mut(i) == block {
                 // Update the color of the line.
                 desired_color = (i % 6 + 1) as i32;
                 line_color = desired_color;
-                Connection::connect(&raw mut c, RIGHT);
+                c.connect(RIGHT);
                 // If this is the loop header, go down instead of up and don't clear
                 // the target.
                 if i == loop_position {
-                    Connection::connect(&raw mut c, BOTTOM);
+                    c.connect(BOTTOM);
                 } else {
-                    Connection::connect(&raw mut c, TOP);
-                    *vector::index_mut(&raw mut (*this).targets, i) = ptr::null_mut();
+                    c.connect(TOP);
+                    *self.targets.index_mut(i).m() = Ptr::null();
                 }
                 saw_start = true;
-            } else if c.connected == 0 && !(*vector::index_mut(&raw mut (*this).targets, i)).is_null() {
+            } else if c.connected == 0 && !(*self.targets.index_mut(i)).is_null() {
                 // If this is another arrow, connect it, but only if that doesn't
                 // clobber any existing drawing. Set the current color, but don't update
                 // the overall color.
                 desired_color = (i % 6 + 1) as i32;
-                Connection::add_vertical(&raw mut c);
+                c.add_vertical();
             }
             if V8_FLAGS.log_colour.to_value() && current_color != desired_color && desired_color != -1 {
-                print_str(ostream::shl_i32(print_str((*this).os, c"\x1b[0;3".as_ptr()), desired_color), c"m".as_ptr());
+                print_str(print_str(self.os, c"\x1b[0;3".p()).shl_i32(desired_color), c"m".p());
                 current_color = desired_color;
             }
-            print_connection((*this).os, c);
+            print_connection(self.os, c);
             i += 1;
         }
-        print_str((*this).os, if saw_start { c"►".as_ptr() } else { c" ".as_ptr() });
+        print_str(self.os, if saw_start { c"►".p() } else { c" ".p() });
         if V8_FLAGS.log_colour.to_value() {
-            print_str((*this).os, c"\x1b[0m".as_ptr());
+            print_str(self.os, c"\x1b[0m".p());
         }
-        ostream::shl_u32(print_str((*this).os, c"Block b".as_ptr()), BasicBlock::id(block));
-        if BasicBlock::has_state(block) && MergePointInterpreterFrameState::is_resumable_loop(BasicBlock::state(block))
-        {
-            print_str((*this).os, c" (resumable)".as_ptr());
+        print_str(self.os, c"Block b".p()).shl_u32(block.id());
+        if block.has_state() && block.state().is_resumable_loop() {
+            print_str(self.os, c" (resumable)".p());
         }
-        if BasicBlock::is_exception_handler_block(block) {
-            print_str((*this).os, c" (exception handler)".as_ptr());
+        if block.is_exception_handler_block() {
+            print_str(self.os, c" (exception handler)".p());
         }
-        if BasicBlock::is_loop(block) && BasicBlock::has_state(block) {
-            if MergePointInterpreterFrameState::is_loop_with_peeled_iteration(BasicBlock::state(block)) {
-                print_str((*this).os, c" peeled".as_ptr());
+        if block.is_loop() && block.has_state() {
+            if block.state().is_loop_with_peeled_iteration() {
+                print_str(self.os, c" peeled".p());
             }
-            let loop_effects = LoopMergePointInterpreterFrameState::loop_effects(
-                MergePointInterpreterFrameState::as_loop_header(BasicBlock::state(block)),
-            );
+            let loop_effects = block.state().as_loop_header().loop_effects();
             if !loop_effects.is_null() {
-                print_str((*this).os, c" (effects:".as_ptr());
-                if (*loop_effects).unstable_aspects_cleared {
-                    print_str((*this).os, c" ua".as_ptr());
+                print_str(self.os, c" (effects:".p());
+                if loop_effects.unstable_aspects_cleared {
+                    print_str(self.os, c" ua".p());
                 }
-                if (*loop_effects).elements_kind_transitioned {
-                    print_str((*this).os, c" et".as_ptr());
+                if loop_effects.elements_kind_transitioned {
+                    print_str(self.os, c" et".p());
                 }
-                if SetValueNodeTuple::size(&raw const (*loop_effects).context_slot_written.base) != 0 {
-                    ostream::shl_usize(
-                        print_str((*this).os, c" c".as_ptr()),
-                        SetValueNodeTuple::size(&raw const (*loop_effects).context_slot_written.base),
-                    );
+                if loop_effects.context_slot_written.size() != 0 {
+                    print_str(self.os, c" c".p()).shl_usize(loop_effects.context_slot_written.size());
                 }
-                if SetValueNodeZoneAllocator::size(&raw const (*loop_effects).objects_written.base) != 0 {
-                    ostream::shl_usize(
-                        print_str((*this).os, c" o".as_ptr()),
-                        SetValueNodeZoneAllocator::size(&raw const (*loop_effects).objects_written.base),
-                    );
+                if loop_effects.objects_written.size() != 0 {
+                    print_str(self.os, c" o".p()).shl_usize(loop_effects.objects_written.size());
                 }
-                if SetPropertyKey::size(&raw const (*loop_effects).keys_cleared.base) != 0 {
-                    ostream::shl_usize(
-                        print_str((*this).os, c" k".as_ptr()),
-                        SetPropertyKey::size(&raw const (*loop_effects).keys_cleared.base),
-                    );
+                if loop_effects.keys_cleared.size() != 0 {
+                    print_str(self.os, c" k".p()).shl_usize(loop_effects.keys_cleared.size());
                 }
-                print_str((*this).os, c")".as_ptr());
+                print_str(self.os, c")".p());
             }
         }
-        print_str((*this).os, c"\n".as_ptr());
-        MaglevPrintingVisitorOstream::set_padding(
-            MaglevPrintingVisitorOstream::cast((*this).os_for_additional_info),
-            1,
-        );
+        print_str(self.os, c"\n".p());
+        MaglevPrintingVisitorOstream::cast(self.os_for_additional_info).set_padding(1);
         BlockProcessResult::Continue
     }
 }
 
 pub unsafe fn print_input_location_and_advance(
-    os: *mut ostream,
-    node: *mut ValueNode,
-    input_location: *mut *mut InputLocation,
+    os: Ptr<ostream>,
+    node: Ptr<ValueNode>,
+    input_location: Ptr<Ptr<InputLocation>>,
 ) {
-    let allocation = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-        &raw mut (*node).base.base,
-    );
+    let allocation = node.try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>();
     if !allocation.is_null() {
-        if InlinedAllocation::has_been_analysed(allocation) && InlinedAllocation::has_been_elided(allocation) {
-            print_str(os, c"(elided)".as_ptr());
+        if allocation.has_been_analysed() && allocation.has_been_elided() {
+            print_str(os, c"(elided)".p());
             return;
         }
     }
     if !(*input_location).is_null() {
-        print_instruction_operand(os, ValueLocation::operand_mut(*input_location as *mut ValueLocation));
-        *input_location = (*input_location).add(1);
+        print_instruction_operand(os, (*input_location).operand_mut());
+        *input_location.m() = (*input_location).add(1);
     }
 }
 
 pub unsafe fn print_single_deopt_frame(
-    os: *mut ostream,
-    frame: *const DeoptFrame,
-    current_input_location: *mut *mut InputLocation,
-    lazy_deopt_info_if_top_frame: *mut LazyDeoptInfo,
+    os: Ptr<ostream>,
+    frame: Ptr<DeoptFrame>,
+    current_input_location: Ptr<Ptr<InputLocation>>,
+    lazy_deopt_info_if_top_frame: Ptr<LazyDeoptInfo>,
 ) {
-    match DeoptFrame::type_(frame) {
+    match frame.type_() {
         FrameType::InterpretedFrame => {
-            print_bytecode_offset(
-                print_str(os, c"@".as_ptr()),
-                InterpretedDeoptFrame::bytecode_position(DeoptFrame::as_interpreted(frame)),
-            );
+            print_bytecode_offset(print_str(os, c"@".p()), frame.as_interpreted().bytecode_position());
             if !V8_FLAGS.print_maglev_deopt_verbose.to_value() {
                 let mut count: i32 = 0;
-                CompactInterpreterFrameState::for_each_value(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    {
-                        let count = &raw mut count;
-                        move |node: *mut ValueNode, reg: Register| {
-                            *count = (*count).wrapping_add(1);
-                        }
-                    },
-                );
-                print_str(ostream::shl_i32(print_str(os, c" (".as_ptr()), count), c" live vars)".as_ptr());
+                frame.as_interpreted().frame_state().for_each_value(frame.as_interpreted().unit(), {
+                    let count = count.p();
+                    move |node: Ptr<ValueNode>, reg: Register| {
+                        *count.m() = (*count).wrapping_add(1);
+                    }
+                });
+                print_str(print_str(os, c" (".p()).shl_i32(count), c" live vars)".p());
                 return;
             }
-            print_str(os, c" : {".as_ptr());
+            print_str(os, c" : {".p());
             print_str(
                 print_print_node_label(
-                    print_str(os, c"<closure>:".as_ptr()),
-                    &PrintNodeLabel::new(
-                        &raw const (*InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame))).base.base,
-                    ),
+                    print_str(os, c"<closure>:".p()),
+                    Ptr::to(&mut PrintNodeLabel::new(frame.as_interpreted().closure().base.base.p())),
                 ),
-                c":".as_ptr(),
+                c":".p(),
             );
-            print_input_location_and_advance(
-                os,
-                InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)),
-                current_input_location,
-            );
-            CompactInterpreterFrameState::for_each_value(
-                InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                move |node: *mut ValueNode, reg: Register| {
+            print_input_location_and_advance(os, frame.as_interpreted().closure(), current_input_location);
+            frame.as_interpreted().frame_state().for_each_value(
+                frame.as_interpreted().unit(),
+                move |node: Ptr<ValueNode>, reg: Register| {
                     {
-                        rt::temp!(t, string);
-                        print_str(
-                            print_string(print_str(os, c", ".as_ptr()), {
-                                Register::to_string(t.p(), &raw const reg);
-                                t.live()
-                            }),
-                            c":".as_ptr(),
-                        );
+                        let a = print_str(os, c", ".p());
+                        rt::object!(string, t = reg.to_string());
+                        print_str(print_string(a, t), c":".p());
                     }
-                    if !lazy_deopt_info_if_top_frame.is_null()
-                        && LazyDeoptInfo::is_result_register(lazy_deopt_info_if_top_frame, reg)
-                    {
-                        print_str(os, c"<result>".as_ptr());
+                    if !lazy_deopt_info_if_top_frame.is_null() && lazy_deopt_info_if_top_frame.is_result_register(reg) {
+                        print_str(os, c"<result>".p());
                         if !(*current_input_location).is_null() {
-                            *current_input_location = (*current_input_location).add(1);
+                            *current_input_location.m() = (*current_input_location).add(1);
                         }
                     } else {
                         print_str(
-                            print_print_node_label(os, &PrintNodeLabel::new(&raw const (*node).base.base)),
-                            c":".as_ptr(),
+                            print_print_node_label(os, Ptr::to(&mut PrintNodeLabel::new(node.base.base.p()))),
+                            c":".p(),
                         );
                         print_input_location_and_advance(os, node, current_input_location);
                     }
                 },
             );
-            print_str(os, c"}".as_ptr());
+            print_str(os, c"}".p());
         }
         FrameType::ConstructInvokeStubFrame => {
-            print_str(os, c"@ConstructInvokeStub".as_ptr());
+            print_str(os, c"@ConstructInvokeStub".p());
             if !V8_FLAGS.print_maglev_deopt_verbose.to_value() {
                 return;
             }
-            print_str(os, c" : {".as_ptr());
+            print_str(os, c" : {".p());
             print_str(
                 print_print_node_label(
-                    print_str(os, c"<this>:".as_ptr()),
-                    &PrintNodeLabel::new(
-                        &raw const (*ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)))
-                            .base
-                            .base,
-                    ),
+                    print_str(os, c"<this>:".p()),
+                    Ptr::to(&mut PrintNodeLabel::new(frame.as_construct_stub().receiver().base.base.p())),
                 ),
-                c":".as_ptr(),
+                c":".p(),
             );
-            print_input_location_and_advance(
-                os,
-                ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)),
-                current_input_location,
-            );
+            print_input_location_and_advance(os, frame.as_construct_stub().receiver(), current_input_location);
             print_str(
                 print_print_node_label(
-                    print_str(os, c", <context>:".as_ptr()),
-                    &PrintNodeLabel::new(
-                        &raw const (*ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)))
-                            .base
-                            .base,
-                    ),
+                    print_str(os, c", <context>:".p()),
+                    Ptr::to(&mut PrintNodeLabel::new(frame.as_construct_stub().context().base.base.p())),
                 ),
-                c":".as_ptr(),
+                c":".p(),
             );
-            print_input_location_and_advance(
-                os,
-                ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)),
-                current_input_location,
-            );
-            print_str(os, c"}".as_ptr());
+            print_input_location_and_advance(os, frame.as_construct_stub().context(), current_input_location);
+            print_str(os, c"}".p());
         }
         FrameType::InlinedArgumentsFrame => {
-            print_bytecode_offset(
-                print_str(os, c"@".as_ptr()),
-                InlinedArgumentsDeoptFrame::bytecode_position(DeoptFrame::as_inlined_arguments(frame)),
-            );
+            print_bytecode_offset(print_str(os, c"@".p()), frame.as_inlined_arguments().bytecode_position());
             if !V8_FLAGS.print_maglev_deopt_verbose.to_value() {
                 return;
             }
-            print_str(os, c" : {".as_ptr());
-            let arguments = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
+            print_str(os, c" : {".p());
+            let arguments = frame.as_inlined_arguments().arguments();
             // DCHECK_GT(arguments.size(), 0);
             print_str(
                 print_print_node_label(
-                    print_str(os, c"<this>:".as_ptr()),
-                    &PrintNodeLabel::new(&raw const (**arguments.index(0)).base.base),
+                    print_str(os, c"<this>:".p()),
+                    Ptr::to(&mut PrintNodeLabel::new((*arguments.index(0)).base.base.p())),
                 ),
-                c":".as_ptr(),
+                c":".p(),
             );
             print_input_location_and_advance(os, *arguments.index(0), current_input_location);
             if arguments.size() > 1 {
-                print_str(os, c", ".as_ptr());
+                print_str(os, c", ".p());
             }
             for i in 1..arguments.size() {
                 print_str(
                     print_print_node_label(
-                        print_str(ostream::shl_usize(print_str(os, c"a".as_ptr()), i - 1), c":".as_ptr()),
-                        &PrintNodeLabel::new(&raw const (**arguments.index(i)).base.base),
+                        print_str(print_str(os, c"a".p()).shl_usize(i - 1), c":".p()),
+                        Ptr::to(&mut PrintNodeLabel::new((*arguments.index(i)).base.base.p())),
                     ),
-                    c":".as_ptr(),
+                    c":".p(),
                 );
                 print_input_location_and_advance(os, *arguments.index(i), current_input_location);
-                print_str(os, c", ".as_ptr());
+                print_str(os, c", ".p());
             }
-            print_str(os, c"}".as_ptr());
+            print_str(os, c"}".p());
         }
         FrameType::BuiltinContinuationFrame => {
-            print_str(
-                print_str(os, c"@".as_ptr()),
-                Builtins::name(*BuiltinContinuationDeoptFrame::builtin_id(DeoptFrame::as_builtin_continuation(frame))),
-            );
+            print_str(print_str(os, c"@".p()), Builtins::name(*frame.as_builtin_continuation().builtin_id()));
             if !V8_FLAGS.print_maglev_deopt_verbose.to_value() {
                 return;
             }
-            print_str(os, c" : {".as_ptr());
+            print_str(os, c" : {".p());
             let mut arg_index: i32 = 0;
-            let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
+            let range = frame.as_builtin_continuation().parameters();
             for node in rt::values(range.begin(), range.end()) {
                 print_str(
                     print_print_node_label(
-                        print_str(ostream::shl_i32(print_str(os, c"a".as_ptr()), arg_index), c":".as_ptr()),
-                        &PrintNodeLabel::new(&raw const (*node).base.base),
+                        print_str(print_str(os, c"a".p()).shl_i32(arg_index), c":".p()),
+                        Ptr::to(&mut PrintNodeLabel::new(node.base.base.p())),
                     ),
-                    c":".as_ptr(),
+                    c":".p(),
                 );
                 print_input_location_and_advance(os, node, current_input_location);
                 arg_index = arg_index.wrapping_add(1);
-                print_str(os, c", ".as_ptr());
+                print_str(os, c", ".p());
             }
             print_str(
                 print_print_node_label(
-                    print_str(os, c"<context>:".as_ptr()),
-                    &PrintNodeLabel::new(
-                        &raw const (*BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(
-                            frame,
-                        )))
-                        .base
-                        .base,
-                    ),
+                    print_str(os, c"<context>:".p()),
+                    Ptr::to(&mut PrintNodeLabel::new(frame.as_builtin_continuation().context().base.base.p())),
                 ),
-                c":".as_ptr(),
+                c":".p(),
             );
-            print_input_location_and_advance(
-                os,
-                BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)),
-                current_input_location,
-            );
-            print_str(os, c"}".as_ptr());
+            print_input_location_and_advance(os, frame.as_builtin_continuation().context(), current_input_location);
+            print_str(os, c"}".p());
         }
     }
     if V8_FLAGS.print_maglev_deopt_verbose.to_value() {
-        print_str(ostream::shl_void(print_str(os, c" (addr:".as_ptr()), frame as *const rt::c_void), c")".as_ptr());
+        print_str(print_str(os, c" (addr:".p()).shl_void(frame.cast()), c")".p());
     }
 }
 
-pub unsafe fn print_virtual_object(os: *mut ostream, vobj: *mut VirtualObject) {
-    print_str(os, c"[".as_ptr());
+pub unsafe fn print_virtual_object(os: Ptr<ostream>, vobj: Ptr<VirtualObject>) {
+    print_str(os, c"[".p());
     let mut is_first = true;
-    let is_first = &raw mut is_first;
-    VirtualObject::for_each_slot_closure_2::<ValueNode, Field>(
-        vobj,
-        move |value_node: *mut ValueNode, desc: Field| -> bool {
-            match desc.type_ {
-                FieldType::Tagged | FieldType::TrustedPointer | FieldType::Int32 | FieldType::Float64 => {
-                    if !*is_first {
-                        print_str(os, c",".as_ptr());
+    vobj.for_each_slot_closure_2::<ValueNode, Field>(
+        {
+            let is_first = is_first.p();
+            move |value_node: Ptr<ValueNode>, desc: Field| -> bool {
+                match desc.type_ {
+                    FieldType::Tagged | FieldType::TrustedPointer | FieldType::Int32 | FieldType::Float64 => {
+                        if !*is_first {
+                            print_str(os, c",".p());
+                        }
+                        *is_first.m() = false;
+                        print_print_node_label(os, Ptr::to(&mut PrintNodeLabel::new(value_node.base.base.p())));
+                        let nested =
+                            value_node.try_cast_mut::<VirtualObject, { NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>();
+                        if !nested.is_null() {
+                            print_str(os, c"=VO".p());
+                            print_virtual_object(os, nested);
+                        }
                     }
-                    *is_first = false;
-                    print_print_node_label(os, &PrintNodeLabel::new(&raw const (*value_node).base.base));
-                    let nested = NodeBase::try_cast_mut::<VirtualObject, { NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(
-                        &raw mut (*value_node).base.base,
-                    );
-                    if !nested.is_null() {
-                        print_str(os, c"=VO".as_ptr());
-                        print_virtual_object(os, nested);
+                    FieldType::None => {
+                        unreachable!();
                     }
                 }
-                FieldType::None => {
-                    unreachable!();
-                }
+                true
             }
-            true
         },
         ForEachSlotIterationMode::Default,
     );
-    print_str(os, c"]".as_ptr());
+    print_str(os, c"]".p());
 }
 
 pub unsafe fn print_virtual_objects(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    frame: *const DeoptFrame,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    frame: Ptr<DeoptFrame>,
     max_node_id: i32,
 ) {
     if !V8_FLAGS.trace_deopt_verbose.to_value() {
         return;
     }
     {
-        rt::temp!(t, SetUsizeAllocator);
-        rt::temp!(t_2, SetBasicBlock);
-        SetUsizeAllocator::construct(t.p());
-        print_vertical_arrows(
-            os,
-            targets,
-            t.live(),
-            {
-                SetBasicBlock::construct(t_2.p());
-                t_2.live()
-            },
-            false,
-        );
+        rt::object!(t = SetUsizeAllocator::construct());
+        rt::object!(t_2 = SetBasicBlock::construct());
+        print_vertical_arrows(os, targets, t, t_2, false);
     }
     print_padding_u32(os, max_node_id as u32, 0);
-    print_str(os, c"  │       VOs : { ".as_ptr());
-    let virtual_objects = DeoptFrame::get_virtual_objects(frame);
-    let mut begin = virtual_objects.begin();
+    print_str(os, c"  │       VOs : { ".p());
+    let virtual_objects = frame.get_virtual_objects();
+    let begin = virtual_objects.begin();
     let end = virtual_objects.end();
     while begin.ne(end) {
-        let vo = *VirtualObjectListIterator::deref(&raw mut begin);
-        print_str(print_print_node_label(os, &PrintNodeLabel::new(vo as *const NodeBase)), c"=".as_ptr());
+        let vo = *begin.deref();
+        print_str(print_print_node_label(os, Ptr::to(&mut PrintNodeLabel::new(vo.cast()))), c"=".p());
         print_virtual_object(os, vo);
-        print_str(os, c";".as_ptr());
-        VirtualObjectListIterator::inc(&raw mut begin);
+        print_str(os, c";".p());
+        begin.inc();
     }
-    print_str(os, c"}\n".as_ptr());
+    print_str(os, c"}\n".p());
 }
 
 pub unsafe fn print_deopt_info_input_location(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    deopt_info: *mut DeoptInfo,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    deopt_info: Ptr<DeoptInfo>,
     max_node_id: i32,
 ) {
 }
 
 pub unsafe fn recursive_print_eager_deopt(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    frame: *const DeoptFrame,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    frame: Ptr<DeoptFrame>,
     max_node_id: i32,
-    current_input_location: *mut *mut InputLocation,
+    current_input_location: Ptr<Ptr<InputLocation>>,
 ) {
-    if !DeoptFrame::parent(frame).is_null() {
+    if !frame.parent().is_null() {
         recursive_print_eager_deopt(
             os,
-            &mut rt::scoped(vector::new_copy(targets)).0,
-            DeoptFrame::parent(frame),
+            Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+            frame.parent(),
             max_node_id,
             current_input_location,
         );
     }
     {
-        rt::temp!(t, SetUsizeAllocator);
-        rt::temp!(t_2, SetBasicBlock);
-        SetUsizeAllocator::construct(t.p());
-        print_vertical_arrows(
-            os,
-            targets,
-            t.live(),
-            {
-                SetBasicBlock::construct(t_2.p());
-                t_2.live()
-            },
-            false,
-        );
+        rt::object!(t = SetUsizeAllocator::construct());
+        rt::object!(t_2 = SetBasicBlock::construct());
+        print_vertical_arrows(os, targets, t, t_2, false);
     }
     print_padding_u32(os, max_node_id as u32, 0);
-    if DeoptFrame::parent(frame).is_null() {
-        print_str(os, c"  ↱ eager ".as_ptr());
+    if frame.parent().is_null() {
+        print_str(os, c"  ↱ eager ".p());
     } else {
-        print_str(os, c"  │       ".as_ptr());
+        print_str(os, c"  │       ".p());
     }
-    print_single_deopt_frame(os, frame, current_input_location, ptr::null_mut());
-    print_str(os, c"\n".as_ptr());
-    print_virtual_objects(os, &mut rt::scoped(vector::new_copy(targets)).0, frame, max_node_id);
+    print_single_deopt_frame(os, frame, current_input_location, Ptr::null());
+    print_str(os, c"\n".p());
+    print_virtual_objects(os, Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0), frame, max_node_id);
 }
 
 pub unsafe fn print_eager_deopt(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    node: *mut NodeBase,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    node: Ptr<NodeBase>,
     max_node_id: i32,
 ) {
-    let deopt_info = NodeBase::eager_deopt_info_mut(node);
-    let mut current_input_location: *mut InputLocation = ptr::null_mut();
-    if DeoptInfo::has_input_locations(deopt_info as *const DeoptInfo) {
-        current_input_location = DeoptInfo::input_locations(deopt_info as *const DeoptInfo);
+    let deopt_info = node.eager_deopt_info_mut();
+    let mut current_input_location: Ptr<InputLocation> = Ptr::null();
+    if deopt_info.has_input_locations() {
+        current_input_location = deopt_info.input_locations();
     }
     print_deopt_info_input_location(
         os,
-        &mut rt::scoped(vector::new_copy(targets)).0,
-        deopt_info as *mut DeoptInfo,
+        Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+        deopt_info.cast(),
         max_node_id,
     );
     recursive_print_eager_deopt(
         os,
-        &mut rt::scoped(vector::new_copy(targets)).0,
-        DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo),
+        Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+        deopt_info.top_frame_mut(),
         max_node_id,
-        &raw mut current_input_location,
+        current_input_location.p(),
     );
 }
 
 pub unsafe fn maybe_print_eager_deopt(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    node: *mut NodeBase,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    node: Ptr<NodeBase>,
     max_node_id: i32,
 ) {
-    if NodeBase::properties(node).has_eager_deopt_info() {
-        print_eager_deopt(os, &mut rt::scoped(vector::new_copy(targets)).0, node, max_node_id);
+    if node.properties().has_eager_deopt_info() {
+        print_eager_deopt(os, Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0), node, max_node_id);
     }
 }
 
 pub unsafe fn recursive_print_lazy_deopt(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    frame: *const DeoptFrame,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    frame: Ptr<DeoptFrame>,
     max_node_id: i32,
-    current_input_location: *mut *mut InputLocation,
+    current_input_location: Ptr<Ptr<InputLocation>>,
 ) {
-    if !DeoptFrame::parent(frame).is_null() {
+    if !frame.parent().is_null() {
         recursive_print_lazy_deopt(
             os,
-            &mut rt::scoped(vector::new_copy(targets)).0,
-            DeoptFrame::parent(frame),
+            Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+            frame.parent(),
             max_node_id,
             current_input_location,
         );
     }
     {
-        rt::temp!(t, SetUsizeAllocator);
-        rt::temp!(t_2, SetBasicBlock);
-        SetUsizeAllocator::construct(t.p());
-        print_vertical_arrows(
-            os,
-            targets,
-            t.live(),
-            {
-                SetBasicBlock::construct(t_2.p());
-                t_2.live()
-            },
-            false,
-        );
+        rt::object!(t = SetUsizeAllocator::construct());
+        rt::object!(t_2 = SetBasicBlock::construct());
+        print_vertical_arrows(os, targets, t, t_2, false);
     }
     print_padding_u32(os, max_node_id as u32, 0);
-    print_str(os, c"  │      ".as_ptr());
-    print_single_deopt_frame(os, frame, current_input_location, ptr::null_mut());
-    print_str(os, c"\n".as_ptr());
-    print_virtual_objects(os, &mut rt::scoped(vector::new_copy(targets)).0, frame, max_node_id);
+    print_str(os, c"  │      ".p());
+    print_single_deopt_frame(os, frame, current_input_location, Ptr::null());
+    print_str(os, c"\n".p());
+    print_virtual_objects(os, Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0), frame, max_node_id);
 }
 
 pub unsafe fn print_lazy_deopt<NodeT: Copy>(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    node: *mut NodeT,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    node: Ptr<NodeT>,
     max_node_id: i32,
 ) {
-    let deopt_info = NodeBase::lazy_deopt_info_mut(node as *mut NodeBase);
-    let mut current_input_location: *mut InputLocation = ptr::null_mut();
-    if DeoptInfo::has_input_locations(deopt_info as *const DeoptInfo) {
-        current_input_location = DeoptInfo::input_locations(deopt_info as *const DeoptInfo);
+    let deopt_info = node.cast::<NodeBase>().lazy_deopt_info_mut();
+    let mut current_input_location: Ptr<InputLocation> = Ptr::null();
+    if deopt_info.has_input_locations() {
+        current_input_location = deopt_info.input_locations();
     }
     print_deopt_info_input_location(
         os,
-        &mut rt::scoped(vector::new_copy(targets)).0,
-        deopt_info as *mut DeoptInfo,
+        Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+        deopt_info.cast(),
         max_node_id,
     );
-    let top_frame = DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo) as *const DeoptFrame;
-    if !DeoptFrame::parent(top_frame).is_null() {
+    let top_frame = deopt_info.top_frame_mut();
+    if !top_frame.parent().is_null() {
         recursive_print_lazy_deopt(
             os,
-            &mut rt::scoped(vector::new_copy(targets)).0,
-            DeoptFrame::parent(top_frame),
+            Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+            top_frame.parent(),
             max_node_id,
-            &raw mut current_input_location,
+            current_input_location.p(),
         );
     }
     {
-        rt::temp!(t, SetUsizeAllocator);
-        rt::temp!(t_2, SetBasicBlock);
-        SetUsizeAllocator::construct(t.p());
-        print_vertical_arrows(
-            os,
-            targets,
-            t.live(),
-            {
-                SetBasicBlock::construct(t_2.p());
-                t_2.live()
-            },
-            false,
-        );
+        rt::object!(t = SetUsizeAllocator::construct());
+        rt::object!(t_2 = SetBasicBlock::construct());
+        print_vertical_arrows(os, targets, t, t_2, false);
     }
     print_padding_u32(os, max_node_id as u32, 0);
-    print_str(os, c"  ↳ lazy ".as_ptr());
-    print_single_deopt_frame(os, top_frame, &raw mut current_input_location, deopt_info);
-    print_str(os, c"\n".as_ptr());
-    print_virtual_objects(os, &mut rt::scoped(vector::new_copy(targets)).0, top_frame, max_node_id);
+    print_str(os, c"  ↳ lazy ".p());
+    print_single_deopt_frame(os, top_frame, current_input_location.p(), deopt_info);
+    print_str(os, c"\n".p());
+    print_virtual_objects(os, Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0), top_frame, max_node_id);
 }
 
 pub unsafe fn print_exception_handler_point<NodeT: Copy>(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    node: *mut NodeT,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    node: Ptr<NodeT>,
     max_node_id: i32,
 ) {
     // If no handler info, then we cannot throw.
-    let info = NodeBase::exception_handler_info_mut(node as *mut NodeBase);
-    if !ExceptionHandlerInfo::has_exception_handler(info) || ExceptionHandlerInfo::should_lazy_deopt(info) {
+    let info = node.cast::<NodeBase>().exception_handler_info_mut();
+    if !info.has_exception_handler() || info.should_lazy_deopt() {
         return;
     }
-    let block = ExceptionHandlerInfo::catch_block(info);
+    let block = info.catch_block();
     // DCHECK(block->is_exception_handler_block());
-    if !BasicBlock::has_phi(block) {
+    if !block.has_phi() {
         {
-            rt::temp!(t, SetUsizeAllocator);
-            rt::temp!(t_2, SetBasicBlock);
-            SetUsizeAllocator::construct(t.p());
-            print_vertical_arrows(
-                os,
-                targets,
-                t.live(),
-                {
-                    SetBasicBlock::construct(t_2.p());
-                    t_2.live()
-                },
-                false,
-            );
+            rt::object!(t = SetUsizeAllocator::construct());
+            rt::object!(t_2 = SetBasicBlock::construct());
+            print_vertical_arrows(os, targets, t, t_2, false);
         }
         print_padding_u32(os, max_node_id as u32, 0);
-        print_str(ostream::shl_u32(print_str(os, c"  ↳ throw (b".as_ptr()), BasicBlock::id(block)), c")\n".as_ptr());
+        print_str(print_str(os, c"  ↳ throw (b".p()).shl_u32(block.id()), c")\n".p());
         return;
     }
-    let first_phi = ThreadedListBase::first(BasicBlock::phis(block));
+    let first_phi = block.phis().first();
     check_not_null!(first_phi, c"(first_phi) != nullptr");
-    let handler_offset = MergePointInterpreterFrameState::merge_offset(Phi::merge_state_mut(first_phi));
+    let handler_offset = first_phi.merge_state_mut().merge_offset();
     // The exception handler liveness should be a subset of lazy_deopt_info one.
-    let liveness =
-        CompactInterpreterFrameState::liveness(MergePointInterpreterFrameState::frame_state(BasicBlock::state(block)));
-    let lazy_frame =
-        LazyDeoptInfo::get_frame_for_exception_handler(NodeBase::lazy_deopt_info_mut(node as *mut NodeBase), info);
+    let liveness = block.state().frame_state().liveness();
+    let lazy_frame = node.cast::<NodeBase>().lazy_deopt_info_mut().get_frame_for_exception_handler(info);
     {
-        rt::temp!(t, SetUsizeAllocator);
-        rt::temp!(t_2, SetBasicBlock);
-        SetUsizeAllocator::construct(t.p());
-        print_vertical_arrows(
-            os,
-            targets,
-            t.live(),
-            {
-                SetBasicBlock::construct(t_2.p());
-                t_2.live()
-            },
-            false,
-        );
+        rt::object!(t = SetUsizeAllocator::construct());
+        rt::object!(t_2 = SetBasicBlock::construct());
+        print_vertical_arrows(os, targets, t, t_2, false);
     }
     print_padding_u32(os, max_node_id as u32, 0);
     print_str(
-        ostream::shl_u32(
-            print_str(ostream::shl_i32(print_str(os, c"  ↳ throw @".as_ptr()), handler_offset), c" (b".as_ptr()),
-            BasicBlock::id(block),
-        ),
-        c") : {".as_ptr(),
+        print_str(print_str(os, c"  ↳ throw @".p()).shl_i32(handler_offset), c" (b".p()).shl_u32(block.id()),
+        c") : {".p(),
     );
     let mut first = true;
-    CompactInterpreterFrameState::for_each_value(
-        InterpretedDeoptFrame::frame_state(lazy_frame),
-        InterpretedDeoptFrame::unit(lazy_frame),
-        {
-            let first = &raw mut first;
-            move |node: *mut ValueNode, reg: Register| {
-                if !reg.is_parameter() && !BytecodeLivenessState::register_is_live(liveness, reg.index()) {
-                    // Skip, since not live at the handler offset.
-                    return;
-                }
-                if *first {
-                    *first = false;
-                } else {
-                    print_str(os, c", ".as_ptr());
-                }
-                {
-                    rt::temp!(t, string);
-                    Register::to_string(t.p(), &raw const reg);
-                    print_print_node_label(
-                        print_str(print_string(os, t.live()), c":".as_ptr()),
-                        &PrintNodeLabel::new(&raw const (*node).base.base),
-                    );
-                }
+    lazy_frame.frame_state().for_each_value(lazy_frame.unit(), {
+        let first = first.p();
+        move |node: Ptr<ValueNode>, reg: Register| {
+            if !reg.is_parameter() && !liveness.register_is_live(reg.index()) {
+                // Skip, since not live at the handler offset.
+                return;
             }
-        },
-    );
-    print_str(os, c"}\n".as_ptr());
+            if *first {
+                *first.m() = false;
+            } else {
+                print_str(os, c", ".p());
+            }
+            rt::object!(string, t = reg.to_string());
+            print_print_node_label(
+                print_str(print_string(os, t), c":".p()),
+                Ptr::to(&mut PrintNodeLabel::new(node.base.base.p())),
+            );
+        }
+    });
+    print_str(os, c"}\n".p());
 }
 
 pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
-    node: *mut NodeBase,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
+    node: Ptr<NodeBase>,
     max_node_id: i32,
 ) {
-    match NodeBase::opcode(node) {
+    match node.opcode() {
         Opcode::AssertInt32 => {}
         Opcode::AssertRangeInt32 => {}
         Opcode::AssertRangeFloat64 => {}
@@ -1682,8 +1455,8 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::FunctionEntryStackCheck => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<FunctionEntryStackCheck>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<FunctionEntryStackCheck>(),
                 max_node_id,
             );
         }
@@ -1710,8 +1483,8 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::StoreContextSlotWithWriteBarrier => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StoreContextSlotWithWriteBarrier>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StoreContextSlotWithWriteBarrier>(),
                 max_node_id,
             );
         }
@@ -1719,16 +1492,16 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::HandleNoHeapWritesInterrupt => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<HandleNoHeapWritesInterrupt>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<HandleNoHeapWritesInterrupt>(),
                 max_node_id,
             );
         }
         Opcode::ReduceInterruptBudgetForLoop => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ReduceInterruptBudgetForLoop>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ReduceInterruptBudgetForLoop>(),
                 max_node_id,
             );
         }
@@ -1736,70 +1509,70 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::ThrowReferenceErrorIfTdzHole => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowReferenceErrorIfTdzHole>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowReferenceErrorIfTdzHole>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowReferenceErrorIfTdzHole>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowReferenceErrorIfTdzHole>(),
                 max_node_id,
             );
         }
         Opcode::ThrowSuperNotCalledIfTdzHole => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowSuperNotCalledIfTdzHole>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowSuperNotCalledIfTdzHole>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowSuperNotCalledIfTdzHole>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowSuperNotCalledIfTdzHole>(),
                 max_node_id,
             );
         }
         Opcode::ThrowSuperAlreadyCalledIfNotTdzHole => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowSuperAlreadyCalledIfNotTdzHole>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowSuperAlreadyCalledIfNotTdzHole>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowSuperAlreadyCalledIfNotTdzHole>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowSuperAlreadyCalledIfNotTdzHole>(),
                 max_node_id,
             );
         }
         Opcode::ThrowIfNotCallable => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowIfNotCallable>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowIfNotCallable>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowIfNotCallable>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowIfNotCallable>(),
                 max_node_id,
             );
         }
         Opcode::ThrowIfNotSuperConstructor => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowIfNotSuperConstructor>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowIfNotSuperConstructor>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ThrowIfNotSuperConstructor>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ThrowIfNotSuperConstructor>(),
                 max_node_id,
             );
         }
@@ -1825,168 +1598,168 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::Call => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Call>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Call>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Call>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Call>(),
                 max_node_id,
             );
         }
         Opcode::CallBuiltin => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallBuiltin>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallBuiltin>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallBuiltin>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallBuiltin>(),
                 max_node_id,
             );
         }
         Opcode::CallForwardVarargs => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallForwardVarargs>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallForwardVarargs>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallForwardVarargs>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallForwardVarargs>(),
                 max_node_id,
             );
         }
         Opcode::CallRuntime => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallRuntime>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallRuntime>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallRuntime>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallRuntime>(),
                 max_node_id,
             );
         }
         Opcode::CallWithArrayLike => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallWithArrayLike>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallWithArrayLike>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallWithArrayLike>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallWithArrayLike>(),
                 max_node_id,
             );
         }
         Opcode::CallWithSpread => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallWithSpread>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallWithSpread>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallWithSpread>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallWithSpread>(),
                 max_node_id,
             );
         }
         Opcode::CallKnownApiFunction => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallKnownApiFunction>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallKnownApiFunction>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallKnownApiFunction>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallKnownApiFunction>(),
                 max_node_id,
             );
         }
         Opcode::CallKnownBuiltin => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallKnownBuiltin>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallKnownBuiltin>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallKnownBuiltin>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallKnownBuiltin>(),
                 max_node_id,
             );
         }
         Opcode::CallKnownJSFunction => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallKnownJSFunction>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallKnownJSFunction>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallKnownJSFunction>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallKnownJSFunction>(),
                 max_node_id,
             );
         }
         Opcode::CallSelf => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallSelf>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallSelf>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CallSelf>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CallSelf>(),
                 max_node_id,
             );
         }
         Opcode::Construct => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Construct>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Construct>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Construct>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Construct>(),
                 max_node_id,
             );
         }
         Opcode::ConstructForwardVarargs => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ConstructForwardVarargs>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ConstructForwardVarargs>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ConstructForwardVarargs>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ConstructForwardVarargs>(),
                 max_node_id,
             );
         }
@@ -1994,28 +1767,28 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::CheckDerivedConstructResult => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CheckDerivedConstructResult>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CheckDerivedConstructResult>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CheckDerivedConstructResult>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CheckDerivedConstructResult>(),
                 max_node_id,
             );
         }
         Opcode::ConstructWithSpread => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ConstructWithSpread>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ConstructWithSpread>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ConstructWithSpread>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ConstructWithSpread>(),
                 max_node_id,
             );
         }
@@ -2024,64 +1797,64 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::CreateArrayLiteral => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateArrayLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateArrayLiteral>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateArrayLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateArrayLiteral>(),
                 max_node_id,
             );
         }
         Opcode::CreateShallowArrayLiteral => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateShallowArrayLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateShallowArrayLiteral>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateShallowArrayLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateShallowArrayLiteral>(),
                 max_node_id,
             );
         }
         Opcode::CreateObjectLiteral => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateObjectLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateObjectLiteral>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateObjectLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateObjectLiteral>(),
                 max_node_id,
             );
         }
         Opcode::CreateShallowObjectLiteral => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateShallowObjectLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateShallowObjectLiteral>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateShallowObjectLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateShallowObjectLiteral>(),
                 max_node_id,
             );
         }
         Opcode::CreateFunctionContext => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateFunctionContext>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateFunctionContext>(),
                 max_node_id,
             );
         }
@@ -2089,36 +1862,36 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::FastCreateClosure => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<FastCreateClosure>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<FastCreateClosure>(),
                 max_node_id,
             );
         }
         Opcode::CreateRegExpLiteral => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateRegExpLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateRegExpLiteral>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<CreateRegExpLiteral>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<CreateRegExpLiteral>(),
                 max_node_id,
             );
         }
         Opcode::DeleteProperty => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<DeleteProperty>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<DeleteProperty>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<DeleteProperty>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<DeleteProperty>(),
                 max_node_id,
             );
         }
@@ -2129,14 +1902,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::ForInNext => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ForInNext>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ForInNext>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ForInNext>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ForInNext>(),
                 max_node_id,
             );
         }
@@ -2144,14 +1917,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::GetIterator => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GetIterator>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GetIterator>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GetIterator>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GetIterator>(),
                 max_node_id,
             );
         }
@@ -2159,28 +1932,28 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::GetTemplateObject => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GetTemplateObject>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GetTemplateObject>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GetTemplateObject>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GetTemplateObject>(),
                 max_node_id,
             );
         }
         Opcode::HasInPrototypeChain => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<HasInPrototypeChain>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<HasInPrototypeChain>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<HasInPrototypeChain>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<HasInPrototypeChain>(),
                 max_node_id,
             );
         }
@@ -2210,56 +1983,56 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::LoadGlobal => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadGlobal>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadGlobal>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadGlobal>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadGlobal>(),
                 max_node_id,
             );
         }
         Opcode::LoadNamedGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadNamedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadNamedGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadNamedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadNamedGeneric>(),
                 max_node_id,
             );
         }
         Opcode::LoadNamedFromSuperGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadNamedFromSuperGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadNamedFromSuperGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadNamedFromSuperGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadNamedFromSuperGeneric>(),
                 max_node_id,
             );
         }
         Opcode::LoadDictionaryField => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadDictionaryField>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadDictionaryField>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<LoadDictionaryField>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<LoadDictionaryField>(),
                 max_node_id,
             );
         }
@@ -2268,98 +2041,98 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::SetNamedGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<SetNamedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<SetNamedGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<SetNamedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<SetNamedGeneric>(),
                 max_node_id,
             );
         }
         Opcode::DefineNamedOwnGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<DefineNamedOwnGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<DefineNamedOwnGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<DefineNamedOwnGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<DefineNamedOwnGeneric>(),
                 max_node_id,
             );
         }
         Opcode::StoreInArrayLiteralGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StoreInArrayLiteralGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StoreInArrayLiteralGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StoreInArrayLiteralGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StoreInArrayLiteralGeneric>(),
                 max_node_id,
             );
         }
         Opcode::StoreGlobal => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StoreGlobal>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StoreGlobal>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StoreGlobal>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StoreGlobal>(),
                 max_node_id,
             );
         }
         Opcode::GetKeyedGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GetKeyedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GetKeyedGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GetKeyedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GetKeyedGeneric>(),
                 max_node_id,
             );
         }
         Opcode::SetKeyedGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<SetKeyedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<SetKeyedGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<SetKeyedGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<SetKeyedGeneric>(),
                 max_node_id,
             );
         }
         Opcode::DefineKeyedOwnGeneric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<DefineKeyedOwnGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<DefineKeyedOwnGeneric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<DefineKeyedOwnGeneric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<DefineKeyedOwnGeneric>(),
                 max_node_id,
             );
         }
@@ -2397,8 +2170,8 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::StringEqual => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StringEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StringEqual>(),
                 max_node_id,
             );
         }
@@ -2406,14 +2179,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::StringConcat => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StringConcat>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StringConcat>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StringConcat>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StringConcat>(),
                 max_node_id,
             );
         }
@@ -2421,14 +2194,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::StringLocaleCompareIntl => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StringLocaleCompareIntl>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StringLocaleCompareIntl>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<StringLocaleCompareIntl>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<StringLocaleCompareIntl>(),
                 max_node_id,
             );
         }
@@ -2442,14 +2215,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::TestInstanceOf => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<TestInstanceOf>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<TestInstanceOf>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<TestInstanceOf>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<TestInstanceOf>(),
                 max_node_id,
             );
         }
@@ -2458,56 +2231,56 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::ToName => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToName>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToName>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToName>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToName>(),
                 max_node_id,
             );
         }
         Opcode::ToNumberOrNumeric => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToNumberOrNumeric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToNumberOrNumeric>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToNumberOrNumeric>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToNumberOrNumeric>(),
                 max_node_id,
             );
         }
         Opcode::ToObject => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToObject>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToObject>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToObject>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToObject>(),
                 max_node_id,
             );
         }
         Opcode::ToString => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToString>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToString>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ToString>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ToString>(),
                 max_node_id,
             );
         }
@@ -2515,32 +2288,32 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::Int32ToString => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Int32ToString>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Int32ToString>(),
                 max_node_id,
             );
         }
         Opcode::Float64ToString => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Float64ToString>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Float64ToString>(),
                 max_node_id,
             );
         }
         Opcode::SmiToString => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<SmiToString>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<SmiToString>(),
                 max_node_id,
             );
         }
         Opcode::NumberToString => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<NumberToString>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<NumberToString>(),
                 max_node_id,
             );
         }
@@ -2651,316 +2424,316 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::GenericAdd => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericAdd>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericAdd>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericAdd>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericAdd>(),
                 max_node_id,
             );
         }
         Opcode::GenericSubtract => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericSubtract>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericSubtract>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericSubtract>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericSubtract>(),
                 max_node_id,
             );
         }
         Opcode::GenericMultiply => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericMultiply>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericMultiply>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericMultiply>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericMultiply>(),
                 max_node_id,
             );
         }
         Opcode::GenericDivide => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericDivide>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericDivide>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericDivide>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericDivide>(),
                 max_node_id,
             );
         }
         Opcode::GenericModulus => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericModulus>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericModulus>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericModulus>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericModulus>(),
                 max_node_id,
             );
         }
         Opcode::GenericExponentiate => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericExponentiate>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericExponentiate>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericExponentiate>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericExponentiate>(),
                 max_node_id,
             );
         }
         Opcode::GenericBitwiseAnd => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseAnd>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseAnd>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseAnd>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseAnd>(),
                 max_node_id,
             );
         }
         Opcode::GenericBitwiseOr => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseOr>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseOr>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseOr>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseOr>(),
                 max_node_id,
             );
         }
         Opcode::GenericBitwiseXor => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseXor>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseXor>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseXor>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseXor>(),
                 max_node_id,
             );
         }
         Opcode::GenericShiftLeft => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericShiftLeft>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericShiftLeft>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericShiftLeft>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericShiftLeft>(),
                 max_node_id,
             );
         }
         Opcode::GenericShiftRight => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericShiftRight>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericShiftRight>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericShiftRight>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericShiftRight>(),
                 max_node_id,
             );
         }
         Opcode::GenericShiftRightLogical => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericShiftRightLogical>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericShiftRightLogical>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericShiftRightLogical>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericShiftRightLogical>(),
                 max_node_id,
             );
         }
         Opcode::GenericBitwiseNot => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseNot>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseNot>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericBitwiseNot>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericBitwiseNot>(),
                 max_node_id,
             );
         }
         Opcode::GenericNegate => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericNegate>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericNegate>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericNegate>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericNegate>(),
                 max_node_id,
             );
         }
         Opcode::GenericIncrement => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericIncrement>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericIncrement>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericIncrement>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericIncrement>(),
                 max_node_id,
             );
         }
         Opcode::GenericDecrement => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericDecrement>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericDecrement>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericDecrement>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericDecrement>(),
                 max_node_id,
             );
         }
         Opcode::GenericEqual => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericEqual>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericEqual>(),
                 max_node_id,
             );
         }
         Opcode::GenericStrictEqual => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericStrictEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericStrictEqual>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericStrictEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericStrictEqual>(),
                 max_node_id,
             );
         }
         Opcode::GenericLessThan => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericLessThan>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericLessThan>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericLessThan>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericLessThan>(),
                 max_node_id,
             );
         }
         Opcode::GenericLessThanOrEqual => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericLessThanOrEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericLessThanOrEqual>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericLessThanOrEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericLessThanOrEqual>(),
                 max_node_id,
             );
         }
         Opcode::GenericGreaterThan => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericGreaterThan>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericGreaterThan>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericGreaterThan>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericGreaterThan>(),
                 max_node_id,
             );
         }
         Opcode::GenericGreaterThanOrEqual => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericGreaterThanOrEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericGreaterThanOrEqual>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<GenericGreaterThanOrEqual>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<GenericGreaterThanOrEqual>(),
                 max_node_id,
             );
         }
         Opcode::BigIntBinaryOperation => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<BigIntBinaryOperation>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<BigIntBinaryOperation>(),
                 max_node_id,
             );
         }
@@ -2977,14 +2750,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::ObjectIsArray => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ObjectIsArray>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ObjectIsArray>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<ObjectIsArray>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<ObjectIsArray>(),
                 max_node_id,
             );
         }
@@ -2995,14 +2768,14 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
         Opcode::Throw => {
             print_lazy_deopt(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Throw>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Throw>(),
                 max_node_id,
             );
             print_exception_handler_point(
                 os,
-                &mut rt::scoped(vector::new_copy(targets)).0,
-                NodeBase::cast_mut::<Throw>(node),
+                Ptr::to(&mut rt::scoped(vector::new_copy(targets)).0),
+                (*node).cast_mut::<Throw>(),
                 max_node_id,
             );
         }
@@ -3032,8 +2805,8 @@ pub unsafe fn maybe_print_lazy_deopt_or_exception_handler(
 }
 
 pub unsafe fn maybe_print_provenance(
-    os: *mut ostream,
-    targets: *mut vector<*mut BasicBlock, allocator<*mut BasicBlock>>,
+    os: Ptr<ostream>,
+    targets: Ptr<vector<Ptr<BasicBlock>, allocator<Ptr<BasicBlock>>>>,
     provenance: MaglevGraphLabellerProvenance,
     existing_provenance: MaglevGraphLabellerProvenance,
 ) {
@@ -3051,29 +2824,25 @@ pub unsafe fn maybe_print_provenance(
     if provenance.position.is_known()
         && (ne(provenance.position, existing_provenance.position) || provenance.unit != existing_provenance.unit)
     {
-        script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-            SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(provenance.unit))
-                .arrow()
-                .arrow(),
-        ));
+        script =
+            cast::<Script, HeapObject, _, Tagged<Script>>(provenance.unit.shared_function_info().object().script());
         // TODO(olivf): Make this background thread safe. Script::get_position_info
         // accesses string content without a guard, which is unsafe on background
         // threads.
         let mut skip_position_info = false;
         if !provenance.unit.is_null() {
-            let broker = MaglevCompilationUnit::broker(provenance.unit);
+            let broker = provenance.unit.broker();
             if !broker.is_null() {
-                let local_isolate = JSHeapBroker::local_isolate(broker);
-                if !local_isolate.is_null() && !LocalIsolate::is_main_thread(local_isolate) {
+                let local_isolate = broker.local_isolate();
+                if !local_isolate.is_null() && !local_isolate.is_main_thread() {
                     skip_position_info = true;
                 }
             }
         }
         if !skip_position_info {
-            has_position_info = Script::get_position_info(
-                script.arrow(),
+            has_position_info = script.get_position_info(
                 provenance.position.script_offset(),
-                &raw mut position_info,
+                position_info.p(),
                 OffsetFlag::WithOffset,
             );
         }
@@ -3082,56 +2851,35 @@ pub unsafe fn maybe_print_provenance(
     // Do the actual function + position print.
     if needs_function_print {
         if script.base.is_null() {
-            script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(provenance.unit))
-                    .arrow()
-                    .arrow(),
-            ));
+            script =
+                cast::<Script, HeapObject, _, Tagged<Script>>(provenance.unit.shared_function_info().object().script());
         }
         {
-            rt::temp!(t, SetUsizeAllocator);
-            rt::temp!(t_2, SetBasicBlock);
-            SetUsizeAllocator::construct(t.p());
-            print_vertical_arrows(
-                os,
-                targets,
-                t.live(),
-                {
-                    SetBasicBlock::construct(t_2.p());
-                    t_2.live()
-                },
-                false,
-            );
+            rt::object!(t = SetUsizeAllocator::construct());
+            rt::object!(t_2 = SetBasicBlock::construct());
+            print_vertical_arrows(os, targets, t, t_2, false);
         }
         if V8_FLAGS.log_colour.to_value() {
-            print_str(os, c"\x1b[1;34m".as_ptr());
+            print_str(os, c"\x1b[1;34m".p());
         }
         print_object(
             print_str(
                 print_object(
                     os,
-                    TaggedObject::from_tagged_impl(
-                        SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(provenance.unit))
-                            .deref()
-                            .base
-                            .base,
-                    ),
+                    TaggedObject::from_tagged_impl(provenance.unit.shared_function_info().object().deref().base.base),
                 ),
-                c" (".as_ptr(),
+                c" (".p(),
             ),
-            Script::get_name_or_source_url(script.arrow()),
+            script.get_name_or_source_url(),
         );
         if has_position_info {
-            ostream::shl_i32(
-                print_str(ostream::shl_i32(print_str(os, c":".as_ptr()), position_info.line), c":".as_ptr()),
-                position_info.column,
-            );
+            print_str(print_str(os, c":".p()).shl_i32(position_info.line), c":".p()).shl_i32(position_info.column);
         } else if provenance.position.is_known() {
-            ostream::shl_i32(print_str(os, c"@".as_ptr()), provenance.position.script_offset());
+            print_str(os, c"@".p()).shl_i32(provenance.position.script_offset());
         }
-        print_str(os, c")\n".as_ptr());
+        print_str(os, c")\n".p());
         if V8_FLAGS.log_colour.to_value() {
-            print_str(os, c"\x1b[m".as_ptr());
+            print_str(os, c"\x1b[m".p());
         }
     }
     // Print current bytecode every time the offset or current compilation unit
@@ -3141,744 +2889,504 @@ pub unsafe fn maybe_print_provenance(
             || provenance.unit != existing_provenance.unit)
     {
         {
-            rt::temp!(t, SetUsizeAllocator);
-            rt::temp!(t_2, SetBasicBlock);
-            SetUsizeAllocator::construct(t.p());
-            print_vertical_arrows(
-                os,
-                targets,
-                t.live(),
-                {
-                    SetBasicBlock::construct(t_2.p());
-                    t_2.live()
-                },
-                false,
-            );
+            rt::object!(t = SetUsizeAllocator::construct());
+            rt::object!(t_2 = SetBasicBlock::construct());
+            print_vertical_arrows(os, targets, t, t_2, false);
         }
         rt::object!(
             iterator = BytecodeArrayIterator::construct_with_no_gc(
-                BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(provenance.unit)),
+                provenance.unit.bytecode().object(),
                 provenance.bytecode_offset.to_int(),
-                &raw mut no_gc
+                no_gc.p()
             )
         );
         if V8_FLAGS.log_colour.to_value() {
-            print_str(os, c"\x1b[0;34m".as_ptr());
+            print_str(os, c"\x1b[0;34m".p());
         }
-        print_str(
-            ostream::shl_i32(print___iom_t6(os, setw(4)), BytecodeArrayIterator::current_offset(iterator)),
-            c" : ".as_ptr(),
-        );
-        BytecodeArrayIterator::print_current_bytecode_to(iterator, os);
-        print_str(os, c"\n".as_ptr());
+        print_str(print___iom_t6(os, setw(4)).shl_i32(iterator.current_offset()), c" : ".p());
+        iterator.print_current_bytecode_to(os);
+        print_str(os, c"\n".p());
         if V8_FLAGS.log_colour.to_value() {
-            print_str(os, c"\x1b[m".as_ptr());
+            print_str(os, c"\x1b[m".p());
         }
     }
 }
 
 impl MaglevPrintingVisitor {
-    pub unsafe fn process(this: *mut Self, phi: *mut Phi, state: *const ProcessingState) -> ProcessResult {
-        if !Self::print_sweepable_dead_phis(this) && is_dead(phi) {
+    pub unsafe fn process(&self, phi: Ptr<Phi>, state: Ptr<ProcessingState>) -> ProcessResult {
+        if !self.print_sweepable_dead_phis() && is_dead(phi) {
             return ProcessResult::Continue;
         }
         {
-            rt::temp!(t, SetUsizeAllocator);
-            rt::temp!(t_2, SetBasicBlock);
-            print_vertical_arrows(
-                (*this).os,
-                &raw const (*this).targets,
-                {
-                    SetUsizeAllocator::construct(t.p());
-                    t.live()
-                },
-                {
-                    SetBasicBlock::construct(t_2.p());
-                    t_2.live()
-                },
-                false,
-            );
+            let os = self.os;
+            rt::object!(t = SetUsizeAllocator::construct());
+            rt::object!(t_2 = SetBasicBlock::construct());
+            print_vertical_arrows(os, self.targets.p(), t, t_2, false);
         }
         print_padded_id(
-            (*this).os,
-            (*this).max_node_id,
-            Self::has_regalloc_data(this),
-            &raw mut (*phi).base.base,
-            &mut rt::scoped(string::with_value(c" ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self.os,
+            self.max_node_id,
+            self.has_regalloc_data(),
+            phi.base.base.p(),
+            Ptr::to(&mut rt::scoped(string::with_value(c" ".p(), rt::zeroed!(allocator<i8>))).0),
             0,
         );
-        print_str((*this).os, c"φ".as_ptr());
-        match ValueNode::value_representation(phi as *const ValueNode) {
+        print_str(self.os, c"φ".p());
+        match phi.cast::<ValueNode>().value_representation() {
             ValueRepresentation::Tagged => {
-                print_str((*this).os, c"ᵀ".as_ptr());
+                print_str(self.os, c"ᵀ".p());
             }
             ValueRepresentation::Int32 => {
-                print_str((*this).os, c"ᴵ".as_ptr());
+                print_str(self.os, c"ᴵ".p());
             }
             ValueRepresentation::Uint32 => {
-                print_str((*this).os, c"ᵁ".as_ptr());
+                print_str(self.os, c"ᵁ".p());
             }
             ValueRepresentation::Float64 => {
-                print_str((*this).os, c"ᶠ".as_ptr());
+                print_str(self.os, c"ᶠ".p());
             }
             ValueRepresentation::HoleyFloat64 => {
-                print_str((*this).os, c"ʰᶠ".as_ptr());
+                print_str(self.os, c"ʰᶠ".p());
             }
             ValueRepresentation::IntPtr | ValueRepresentation::RawPtr | ValueRepresentation::None => {
                 unreachable!();
             }
         }
-        if NodeBase::input_count(&raw const (*phi).base.base) == 0 {
-            {
-                let mut t = rt::room!(Register);
-                rt::temp!(t_2, string);
-                print_string(print_str((*this).os, c"ₑ ".as_ptr()), {
-                    if Phi::owner(phi).is_valid() {
-                        Register::to_string(t_2.p(), {
-                            t = Phi::owner(phi);
-                            &raw const t
-                        });
-                    } else {
-                        *t_2.p() = string::with_value(c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
-                    }
-                    t_2.live()
-                });
-            }
+        if phi.input_count() == 0 {
+            rt::temp!(t, string);
+            print_string(print_str(self.os, c"ₑ ".p()), {
+                if phi.owner().is_valid() {
+                    phi.owner().to_string(t.p());
+                } else {
+                    *t.p().m() = string::with_value(c"VO".p(), rt::zeroed!(allocator<i8>));
+                }
+                t.live()
+            });
         } else {
             {
-                let mut t = rt::room!(Register);
-                rt::temp!(t_2, string);
+                rt::temp!(t, string);
                 print_str(
-                    print_string(print_str((*this).os, c" ".as_ptr()), {
-                        if Phi::owner(phi).is_valid() {
-                            Register::to_string(t_2.p(), {
-                                t = Phi::owner(phi);
-                                &raw const t
-                            });
+                    print_string(print_str(self.os, c" ".p()), {
+                        if phi.owner().is_valid() {
+                            phi.owner().to_string(t.p());
                         } else {
-                            *t_2.p() = string::with_value(c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
+                            *t.p().m() = string::with_value(c"VO".p(), rt::zeroed!(allocator<i8>));
                         }
-                        t_2.live()
+                        t.live()
                     }),
-                    c" (".as_ptr(),
+                    c" (".p(),
                 );
             }
             // Manually walk Phi inputs to print just the node labels, without
             // input locations (which are shown in the predecessor block's gap
             // moves).
             let mut i: i32 = 0;
-            while i < NodeBase::input_count(&raw const (*phi).base.base) {
+            while i < phi.input_count() {
                 if i > 0 {
-                    print_str((*this).os, c", ".as_ptr());
+                    print_str(self.os, c", ".p());
                 }
                 print_print_node_label(
-                    (*this).os,
-                    &PrintNodeLabel::new(
-                        &raw const (*NodeBase::input_mut(&raw mut (*phi).base.base, i).node()).base.base,
-                    ),
+                    self.os,
+                    Ptr::to(&mut PrintNodeLabel::new(phi.input_mut(i).node().base.base.p())),
                 );
                 i += 1;
             }
-            print_str((*this).os, c")".as_ptr());
+            print_str(self.os, c")".p());
         }
-        if Self::has_regalloc_data(this) {
-            let node_info = ValueNode::regalloc_info(phi as *const ValueNode);
-            if ValueNode::is_tagged(phi as *const ValueNode)
-                && !(*ValueLocation::operand_mut(RegallocValueNodeInfo::result(node_info))).is_unallocated()
-            {
-                if ValueNode::decompresses_tagged_result(phi as *const ValueNode) {
-                    print_str((*this).os, c" (decompressed)".as_ptr());
+        if self.has_regalloc_data() {
+            let node_info = phi.cast::<ValueNode>().regalloc_info();
+            if phi.cast::<ValueNode>().is_tagged() && !node_info.result().operand_mut().is_unallocated() {
+                if phi.cast::<ValueNode>().decompresses_tagged_result() {
+                    print_str(self.os, c" (decompressed)".p());
                 } else {
-                    print_str((*this).os, c" (compressed)".as_ptr());
+                    print_str(self.os, c" (compressed)".p());
                 }
             }
-            print_instruction_operand(
-                print_str((*this).os, c" → ".as_ptr()),
-                ValueLocation::operand_mut(RegallocValueNodeInfo::result(node_info)),
-            );
-            if (*ValueLocation::operand_mut(RegallocValueNodeInfo::result(node_info))).is_allocated()
-                && RegallocValueNodeInfo::is_spilled(node_info)
-                && InstructionOperand::ne(
-                    &RegallocValueNodeInfo::spill_slot(node_info).base.base,
-                    ValueLocation::operand_mut(RegallocValueNodeInfo::result(node_info)),
-                )
+            print_instruction_operand(print_str(self.os, c" → ".p()), node_info.result().operand_mut());
+            if node_info.result().operand_mut().is_allocated()
+                && node_info.is_spilled()
+                && node_info.spill_slot().ne(node_info.result().operand_mut())
             {
                 print_str(
                     print_instruction_operand(
-                        print_str((*this).os, c" (spilled: ".as_ptr()),
-                        &RegallocValueNodeInfo::spill_slot(node_info).base.base,
+                        print_str(self.os, c" (spilled: ".p()),
+                        Ptr::to(&mut node_info.spill_slot().base.base),
                     ),
-                    c")".as_ptr(),
+                    c")".p(),
                 );
             }
-            if RegallocValueNodeInfo::has_valid_live_range(node_info) {
+            if node_info.has_valid_live_range() {
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            ostream::shl_u32(
-                                print_str((*this).os, c", live range: [".as_ptr()),
-                                RegallocValueNodeInfo::live_range(node_info).start,
-                            ),
-                            c"-".as_ptr(),
-                        ),
-                        RegallocValueNodeInfo::live_range(node_info).end,
-                    ),
-                    c"]".as_ptr(),
+                    print_str(
+                        print_str(self.os, c", live range: [".p()).shl_u32(node_info.live_range().start),
+                        c"-".p(),
+                    )
+                    .shl_u32(node_info.live_range().end),
+                    c"]".p(),
                 );
             }
-        } else if ValueNode::unused_inputs_were_visited(phi as *const ValueNode) {
+        } else if phi.cast::<ValueNode>().unused_inputs_were_visited() {
             // This node is dead, node sweeper will remove it.
-            print_str((*this).os, c"🪦".as_ptr());
+            print_str(self.os, c"🪦".p());
         } else {
-            print_str(
-                ostream::shl_i32(print_str((*this).os, c", ".as_ptr()), ValueNode::use_count(phi as *const ValueNode)),
-                c" uses".as_ptr(),
-            );
+            print_str(print_str(self.os, c", ".p()).shl_i32(phi.cast::<ValueNode>().use_count()), c" uses".p());
         }
-        print_str((*this).os, c"\n".as_ptr());
-        MaglevPrintingVisitorOstream::set_padding(
-            MaglevPrintingVisitorOstream::cast((*this).os_for_additional_info),
-            max_id_width((*this).max_node_id, 2),
-        );
+        print_str(self.os, c"\n".p());
+        MaglevPrintingVisitorOstream::cast(self.os_for_additional_info).set_padding(max_id_width(self.max_node_id, 2));
         ProcessResult::Continue
     }
 
-    pub unsafe fn process_node_base(
-        this: *mut Self,
-        node: *mut NodeBase,
-        state: *const ProcessingState,
-    ) -> ProcessResult {
-        if NodeBase::is_control_node(node) {
-            return Self::process_control_node(this, NodeBase::cast_mut::<ControlNode>(node), state);
+    pub unsafe fn process_node_base(&self, node: Ptr<NodeBase>, state: Ptr<ProcessingState>) -> ProcessResult {
+        if node.is_control_node() {
+            return self.process_control_node((*node).cast_mut::<ControlNode>(), state);
         }
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(node) {
-            return Self::process(this, NodeBase::cast_mut::<Phi>(node), state);
+        if node.is::<{ NodeBase::OPCODE_OF_PHI as u16 }>() {
+            return self.process((*node).cast_mut::<Phi>(), state);
         }
-        if NodeBase::is_node(node) {
-            return Self::process_node(this, NodeBase::cast_mut::<Node>(node), state);
+        if node.is_node() {
+            return self.process_node((*node).cast_mut::<Node>(), state);
         }
         unreachable!()
     }
 
-    pub unsafe fn process_node(this: *mut Self, node: *mut Node, state: *const ProcessingState) -> ProcessResult {
-        let provenance =
-            *MaglevGraphLabeller::get_node_provenance(get_current_graph_labeller(), node as *const NodeBase);
+    pub unsafe fn process_node(&self, node: Ptr<Node>, state: Ptr<ProcessingState>) -> ProcessResult {
+        let provenance = *get_current_graph_labeller().get_node_provenance(node.cast());
         if !provenance.unit.is_null() {
             maybe_print_provenance(
-                (*this).os,
-                &mut rt::scoped(vector::new_copy(&raw const (*this).targets)).0,
+                self.os,
+                Ptr::to(&mut rt::scoped(vector::new_copy(self.targets.p())).0),
                 provenance,
-                (*this).existing_provenance,
+                self.existing_provenance,
             );
-            (*this).existing_provenance = provenance;
+            self.m().existing_provenance = provenance;
         }
         maybe_print_eager_deopt(
-            (*this).os,
-            &mut rt::scoped(vector::new_copy(&raw const (*this).targets)).0,
-            node as *mut NodeBase,
-            (*this).max_node_id as i32,
+            self.os,
+            Ptr::to(&mut rt::scoped(vector::new_copy(self.targets.p())).0),
+            node.cast(),
+            self.max_node_id as i32,
         );
         {
-            rt::temp!(t, SetUsizeAllocator);
-            rt::temp!(t_2, SetBasicBlock);
-            print_vertical_arrows(
-                (*this).os,
-                &raw const (*this).targets,
-                {
-                    SetUsizeAllocator::construct(t.p());
-                    t.live()
-                },
-                {
-                    SetBasicBlock::construct(t_2.p());
-                    t_2.live()
-                },
-                false,
-            );
+            let os = self.os;
+            rt::object!(t = SetUsizeAllocator::construct());
+            rt::object!(t_2 = SetBasicBlock::construct());
+            print_vertical_arrows(os, self.targets.p(), t, t_2, false);
         }
         print_padded_id(
-            (*this).os,
-            (*this).max_node_id,
-            Self::has_regalloc_data(this),
-            node as *mut NodeBase,
-            &mut rt::scoped(string::with_value(c" ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self.os,
+            self.max_node_id,
+            self.has_regalloc_data(),
+            node.cast(),
+            Ptr::to(&mut rt::scoped(string::with_value(c" ".p(), rt::zeroed!(allocator<i8>))).0),
             0,
         );
-        if NodeBase::properties(node as *const NodeBase).is_call() {
-            print_str((*this).os, c"🐢 ".as_ptr());
+        if node.properties().is_call() {
+            print_str(self.os, c"🐢 ".p());
         }
-        let line: i32 = if !(*this).counting_stream.is_null() {
-            LineCountingStream::current_line((*this).counting_stream)
-        } else {
-            -1
-        };
+        let line: i32 = if !self.counting_stream.is_null() { self.counting_stream.current_line() } else { -1 };
         print_str(
-            print_print_node(
-                (*this).os,
-                &PrintNode::new(node as *const NodeBase, Self::has_regalloc_data(this), false),
-            ),
-            c"\n".as_ptr(),
+            print_print_node(self.os, Ptr::to(&mut PrintNode::new(node.cast(), self.has_regalloc_data(), false))),
+            c"\n".p(),
         );
-        if !(*this).counting_stream.is_null() {
-            MaglevGraphLabeller::set_node_line_number(get_current_graph_labeller(), node as *const NodeBase, line);
+        if !self.counting_stream.is_null() {
+            get_current_graph_labeller().set_node_line_number(node.cast(), line);
         }
-        MaglevPrintingVisitorOstream::set_padding(
-            MaglevPrintingVisitorOstream::cast((*this).os_for_additional_info),
-            max_id_width((*this).max_node_id, 2),
-        );
+        MaglevPrintingVisitorOstream::cast(self.os_for_additional_info).set_padding(max_id_width(self.max_node_id, 2));
         maybe_print_lazy_deopt_or_exception_handler(
-            (*this).os,
-            &mut rt::scoped(vector::new_copy(&raw const (*this).targets)).0,
-            node as *mut NodeBase,
-            (*this).max_node_id as i32,
+            self.os,
+            Ptr::to(&mut rt::scoped(vector::new_copy(self.targets.p())).0),
+            node.cast(),
+            self.max_node_id as i32,
         );
         ProcessResult::Continue
     }
-}
 
-rt::forward!(MaglevPrintingVisitor as ProcessNodeBase<Node>: process(this: *mut Self, node: *mut Node, state: *const ProcessingState) -> ProcessResult = Self::process_node);
-
-impl MaglevPrintingVisitor {
     pub unsafe fn process_control_node(
-        this: *mut Self,
-        control_node: *mut ControlNode,
-        state: *const ProcessingState,
+        &self,
+        control_node: Ptr<ControlNode>,
+        state: Ptr<ProcessingState>,
     ) -> ProcessResult {
-        let provenance =
-            *MaglevGraphLabeller::get_node_provenance(get_current_graph_labeller(), control_node as *const NodeBase);
+        let provenance = *get_current_graph_labeller().get_node_provenance(control_node.cast());
         if !provenance.unit.is_null() {
             maybe_print_provenance(
-                (*this).os,
-                &mut rt::scoped(vector::new_copy(&raw const (*this).targets)).0,
+                self.os,
+                Ptr::to(&mut rt::scoped(vector::new_copy(self.targets.p())).0),
                 provenance,
-                (*this).existing_provenance,
+                self.existing_provenance,
             );
-            (*this).existing_provenance = provenance;
+            self.m().existing_provenance = provenance;
         }
         maybe_print_eager_deopt(
-            (*this).os,
-            &mut rt::scoped(vector::new_copy(&raw const (*this).targets)).0,
-            control_node as *mut NodeBase,
-            (*this).max_node_id as i32,
+            self.os,
+            Ptr::to(&mut rt::scoped(vector::new_copy(self.targets.p())).0),
+            control_node.cast(),
+            self.max_node_id as i32,
         );
         let mut has_fallthrough = false;
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>(control_node as *const NodeBase) {
-            let target = UnconditionalControlNode::target(
-                NodeBase::cast_mut::<JumpLoop>(control_node as *mut NodeBase) as *const UnconditionalControlNode,
-            );
+        if control_node.is::<{ NodeBase::OPCODE_OF_JUMP_LOOP as u16 }>() {
+            let target = (*control_node).cast_mut::<JumpLoop>().target();
             {
                 rt::temp!(t, SetUsizeAllocator);
-                let mut t_3 = rt::room!([*mut BasicBlock; 1]);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*this).os,
-                    &raw const (*this).targets,
-                    {
-                        SetUsizeAllocator::construct(t.p());
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct_with_il_2(
-                            t_2.p(),
-                            initializer_list::<*mut BasicBlock>::of({
-                                t_3 = [target];
-                                &raw const t_3
-                            }),
-                            rt::zeroed!(less<*mut BasicBlock>),
-                        );
-                        t_2.live()
-                    },
-                    true,
+                let mut t_3 = rt::room!([Ptr<BasicBlock>; 1]);
+                let os = self.os;
+                t.p().construct();
+                let a = t.live();
+                rt::object!(
+                    t_2 = SetBasicBlock::construct_with_il(
+                        initializer_list::<Ptr<BasicBlock>>::of({
+                            t_3 = [target];
+                            t_3.p().raw()
+                        }),
+                        rt::zeroed!(less<Ptr<BasicBlock>>)
+                    )
                 );
+                print_vertical_arrows(os, self.targets.p(), a, t_2, true);
             }
-            print_str((*this).os, c"◄─".as_ptr());
+            print_str(self.os, c"◄─".p());
             print_padded_id(
-                (*this).os,
-                (*this).max_node_id,
-                Self::has_regalloc_data(this),
-                control_node as *mut NodeBase,
-                &mut rt::scoped(string::with_value(c"─".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                self.os,
+                self.max_node_id,
+                self.has_regalloc_data(),
+                control_node.cast(),
+                Ptr::to(&mut rt::scoped(string::with_value(c"─".p(), rt::zeroed!(allocator<i8>))).0),
                 -2,
             );
-            replace(
-                vector::begin_mut(&raw mut (*this).targets),
-                vector::end_mut(&raw mut (*this).targets),
-                &raw const target,
-                &ptr::null_mut::<BasicBlock>(),
-            );
-        } else if NodeBase::is_unconditional_control_node(control_node as *const NodeBase) {
-            let target = UnconditionalControlNode::target(NodeBase::cast_mut::<UnconditionalControlNode>(
-                control_node as *mut NodeBase,
-            ));
+            replace(self.targets.begin_mut(), self.targets.end_mut(), target.p(), Ptr::to(&mut Ptr::null()));
+        } else if control_node.is_unconditional_control_node() {
+            let target = (*control_node).cast_mut::<UnconditionalControlNode>().target();
             rt::object!(arrows_starting_here = SetUsizeAllocator::construct());
-            has_fallthrough |= !add_target_if_not_next(
-                &raw mut (*this).targets,
-                target,
-                ProcessingState::next_block(state),
-                arrows_starting_here,
-            );
+            has_fallthrough |=
+                !add_target_if_not_next(self.targets.p(), target, state.next_block(), arrows_starting_here);
             {
-                rt::temp!(t, SetUsizeAllocator);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*this).os,
-                    &raw const (*this).targets,
-                    {
-                        SetUsizeAllocator::construct_copy::<usize, UniquePtrUsizeTreeNodeAllocator>(
-                            t.p(),
-                            arrows_starting_here,
-                        );
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct(t_2.p());
-                        t_2.live()
-                    },
-                    false,
-                );
+                let os = self.os;
+                rt::object!(t = SetUsizeAllocator::construct_copy_usize(arrows_starting_here));
+                rt::object!(t_2 = SetBasicBlock::construct());
+                print_vertical_arrows(os, self.targets.p(), t, t_2, false);
             }
             print_padded_id(
-                (*this).os,
-                (*this).max_node_id,
-                Self::has_regalloc_data(this),
-                control_node as *mut NodeBase,
-                &mut rt::scoped(string::with_value(
-                    if has_fallthrough { c" ".as_ptr() } else { c"─".as_ptr() },
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
+                self.os,
+                self.max_node_id,
+                self.has_regalloc_data(),
+                control_node.cast(),
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        if has_fallthrough { c" ".p() } else { c"─".p() },
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
                 0,
             );
-        } else if NodeBase::is_branch_control_node(control_node as *const NodeBase) {
-            let true_target =
-                BranchControlNode::if_true(NodeBase::cast_mut::<BranchControlNode>(control_node as *mut NodeBase));
-            let false_target =
-                BranchControlNode::if_false(NodeBase::cast_mut::<BranchControlNode>(control_node as *mut NodeBase));
+        } else if control_node.is_branch_control_node() {
+            let true_target = (*control_node).cast_mut::<BranchControlNode>().if_true();
+            let false_target = (*control_node).cast_mut::<BranchControlNode>().if_false();
             rt::object!(arrows_starting_here = SetUsizeAllocator::construct());
-            has_fallthrough |= !add_target_if_not_next(
-                &raw mut (*this).targets,
-                false_target,
-                ProcessingState::next_block(state),
-                arrows_starting_here,
-            );
-            has_fallthrough |= !add_target_if_not_next(
-                &raw mut (*this).targets,
-                true_target,
-                ProcessingState::next_block(state),
-                arrows_starting_here,
-            );
+            has_fallthrough |=
+                !add_target_if_not_next(self.targets.p(), false_target, state.next_block(), arrows_starting_here);
+            has_fallthrough |=
+                !add_target_if_not_next(self.targets.p(), true_target, state.next_block(), arrows_starting_here);
             {
-                rt::temp!(t, SetUsizeAllocator);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*this).os,
-                    &raw const (*this).targets,
-                    {
-                        SetUsizeAllocator::construct_copy::<usize, UniquePtrUsizeTreeNodeAllocator>(
-                            t.p(),
-                            arrows_starting_here,
-                        );
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct(t_2.p());
-                        t_2.live()
-                    },
-                    false,
-                );
+                let os = self.os;
+                rt::object!(t = SetUsizeAllocator::construct_copy_usize(arrows_starting_here));
+                rt::object!(t_2 = SetBasicBlock::construct());
+                print_vertical_arrows(os, self.targets.p(), t, t_2, false);
             }
             print_padded_id(
-                (*this).os,
-                (*this).max_node_id,
-                Self::has_regalloc_data(this),
-                control_node as *mut NodeBase,
-                &mut rt::scoped(string::with_value(c"─".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                self.os,
+                self.max_node_id,
+                self.has_regalloc_data(),
+                control_node.cast(),
+                Ptr::to(&mut rt::scoped(string::with_value(c"─".p(), rt::zeroed!(allocator<i8>))).0),
                 0,
             );
-        } else if NodeBase::is::<{ NodeBase::OPCODE_OF_SWITCH as u16 }>(control_node as *const NodeBase) {
+        } else if control_node.is::<{ NodeBase::OPCODE_OF_SWITCH as u16 }>() {
             rt::object!(arrows_starting_here = SetUsizeAllocator::construct());
             let mut i: i32 = 0;
-            while i < Switch::size(NodeBase::cast_mut::<Switch>(control_node as *mut NodeBase)) {
-                let target = Switch::targets(NodeBase::cast_mut::<Switch>(control_node as *mut NodeBase))
-                    .offset(i as isize) as *const BasicBlockRef;
+            while i < (*control_node).cast_mut::<Switch>().size() {
+                let target = (*control_node).cast_mut::<Switch>().targets().offset(i as isize);
                 has_fallthrough |= !add_target_if_not_next(
-                    &raw mut (*this).targets,
-                    BasicBlockRef::block_ptr(target),
-                    ProcessingState::next_block(state),
+                    self.targets.p(),
+                    target.block_ptr(),
+                    state.next_block(),
                     arrows_starting_here,
                 );
                 i += 1;
             }
-            if Switch::has_fallthrough(NodeBase::cast_mut::<Switch>(control_node as *mut NodeBase)) {
-                let fallthrough_target =
-                    Switch::fallthrough(NodeBase::cast_mut::<Switch>(control_node as *mut NodeBase));
+            if (*control_node).cast_mut::<Switch>().has_fallthrough() {
+                let fallthrough_target = (*control_node).cast_mut::<Switch>().fallthrough();
                 has_fallthrough |= !add_target_if_not_next(
-                    &raw mut (*this).targets,
+                    self.targets.p(),
                     fallthrough_target,
-                    ProcessingState::next_block(state),
+                    state.next_block(),
                     arrows_starting_here,
                 );
             }
             {
-                rt::temp!(t, SetUsizeAllocator);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*this).os,
-                    &raw const (*this).targets,
-                    {
-                        SetUsizeAllocator::construct_copy::<usize, UniquePtrUsizeTreeNodeAllocator>(
-                            t.p(),
-                            arrows_starting_here,
-                        );
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct(t_2.p());
-                        t_2.live()
-                    },
-                    false,
-                );
+                let os = self.os;
+                rt::object!(t = SetUsizeAllocator::construct_copy_usize(arrows_starting_here));
+                rt::object!(t_2 = SetBasicBlock::construct());
+                print_vertical_arrows(os, self.targets.p(), t, t_2, false);
             }
             print_padded_id(
-                (*this).os,
-                (*this).max_node_id,
-                Self::has_regalloc_data(this),
-                control_node as *mut NodeBase,
-                &mut rt::scoped(string::with_value(c"─".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                self.os,
+                self.max_node_id,
+                self.has_regalloc_data(),
+                control_node.cast(),
+                Ptr::to(&mut rt::scoped(string::with_value(c"─".p(), rt::zeroed!(allocator<i8>))).0),
                 0,
             );
         } else {
             {
-                rt::temp!(t, SetUsizeAllocator);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*this).os,
-                    &raw const (*this).targets,
-                    {
-                        SetUsizeAllocator::construct(t.p());
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct(t_2.p());
-                        t_2.live()
-                    },
-                    false,
-                );
+                let os = self.os;
+                rt::object!(t = SetUsizeAllocator::construct());
+                rt::object!(t_2 = SetBasicBlock::construct());
+                print_vertical_arrows(os, self.targets.p(), t, t_2, false);
             }
             print_padded_id(
-                (*this).os,
-                (*this).max_node_id,
-                Self::has_regalloc_data(this),
-                control_node as *mut NodeBase,
-                &mut rt::scoped(string::with_value(c" ".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                self.os,
+                self.max_node_id,
+                self.has_regalloc_data(),
+                control_node.cast(),
+                Ptr::to(&mut rt::scoped(string::with_value(c" ".p(), rt::zeroed!(allocator<i8>))).0),
                 0,
             );
         }
-        let line: i32 = if !(*this).counting_stream.is_null() {
-            LineCountingStream::current_line((*this).counting_stream)
-        } else {
-            -1
-        };
+        let line: i32 = if !self.counting_stream.is_null() { self.counting_stream.current_line() } else { -1 };
         print_str(
             print_print_node(
-                (*this).os,
-                &PrintNode::new(control_node as *const NodeBase, Self::has_regalloc_data(this), false),
+                self.os,
+                Ptr::to(&mut PrintNode::new(control_node.cast(), self.has_regalloc_data(), false)),
             ),
-            c"\n".as_ptr(),
+            c"\n".p(),
         );
-        if !(*this).counting_stream.is_null() {
-            MaglevGraphLabeller::set_node_line_number(
-                get_current_graph_labeller(),
-                control_node as *const NodeBase,
-                line,
-            );
+        if !self.counting_stream.is_null() {
+            get_current_graph_labeller().set_node_line_number(control_node.cast(), line);
         }
         let mut printed_phis = false;
-        if NodeBase::is_unconditional_control_node(control_node as *const NodeBase) {
-            let target = UnconditionalControlNode::target(NodeBase::cast_mut::<UnconditionalControlNode>(
-                control_node as *mut NodeBase,
-            ));
-            if BasicBlock::has_phi(target) {
+        if control_node.is_unconditional_control_node() {
+            let target = (*control_node).cast_mut::<UnconditionalControlNode>().target();
+            if target.has_phi() {
                 printed_phis = true;
                 {
-                    rt::temp!(t, SetUsizeAllocator);
-                    rt::temp!(t_2, SetBasicBlock);
-                    print_vertical_arrows(
-                        (*this).os,
-                        &raw const (*this).targets,
-                        {
-                            SetUsizeAllocator::construct(t.p());
-                            t.live()
-                        },
-                        {
-                            SetBasicBlock::construct(t_2.p());
-                            t_2.live()
-                        },
-                        false,
-                    );
+                    let os = self.os;
+                    rt::object!(t = SetUsizeAllocator::construct());
+                    rt::object!(t_2 = SetBasicBlock::construct());
+                    print_vertical_arrows(os, self.targets.p(), t, t_2, false);
                 }
-                print_padding_u32((*this).os, (*this).max_node_id, -1);
-                print_str((*this).os, if has_fallthrough { c"│".as_ptr() } else { c" ".as_ptr() });
-                print_str((*this).os, c"  with gap moves:\n".as_ptr());
-                let mut pid = BasicBlock::predecessor_id(ProcessingState::block(state));
-                let range = BasicBlock::phis(target);
-                let mut begin = ThreadedListBase::begin_mut(range);
-                let end = ThreadedListBase::end_mut(range);
+                print_padding_u32(self.os, self.max_node_id, -1);
+                print_str(self.os, if has_fallthrough { c"│".p() } else { c" ".p() });
+                print_str(self.os, c"  with gap moves:\n".p());
+                let mut pid = state.block().predecessor_id();
+                let range = target.phis();
+                let begin = range.begin_mut();
+                let end = range.end_mut();
                 while !begin.eq(end) {
                     'next: {
-                        let phi = *ThreadedListBaseIterator::deref(&raw mut begin);
-                        if !Self::print_sweepable_dead_phis(this) && is_dead(phi) {
+                        let phi = *begin.deref();
+                        if !self.print_sweepable_dead_phis() && is_dead(phi) {
                             break 'next;
                         }
                         {
-                            rt::temp!(t, SetUsizeAllocator);
-                            rt::temp!(t_2, SetBasicBlock);
-                            print_vertical_arrows(
-                                (*this).os,
-                                &raw const (*this).targets,
-                                {
-                                    SetUsizeAllocator::construct(t.p());
-                                    t.live()
-                                },
-                                {
-                                    SetBasicBlock::construct(t_2.p());
-                                    t_2.live()
-                                },
-                                false,
-                            );
+                            let os = self.os;
+                            rt::object!(t = SetUsizeAllocator::construct());
+                            rt::object!(t_2 = SetBasicBlock::construct());
+                            print_vertical_arrows(os, self.targets.p(), t, t_2, false);
                         }
-                        print_padding_u32((*this).os, (*this).max_node_id, -1);
-                        print_str((*this).os, if has_fallthrough { c"│".as_ptr() } else { c" ".as_ptr() });
-                        print_str((*this).os, c"    - ".as_ptr());
-                        MaglevGraphLabeller::print_input(
-                            get_current_graph_labeller(),
-                            (*this).os,
-                            ConstInput::new(NodeBase::input_mut(&raw mut (*phi).base.base, pid)),
-                            Self::has_regalloc_data(this),
+                        print_padding_u32(self.os, self.max_node_id, -1);
+                        print_str(self.os, if has_fallthrough { c"│".p() } else { c" ".p() });
+                        print_str(self.os, c"    - ".p());
+                        get_current_graph_labeller().print_input(
+                            self.os,
+                            ConstInput::new(phi.input_mut(pid)),
+                            self.has_regalloc_data(),
                         );
                         print_str(
-                            ostream::shl_i32(
-                                print_str((*this).os, c" → ".as_ptr()),
-                                MaglevGraphLabeller::node_id(get_current_graph_labeller(), &raw const (*phi).base.base),
-                            ),
-                            c": φ".as_ptr(),
+                            print_str(self.os, c" → ".p())
+                                .shl_i32(get_current_graph_labeller().node_id(phi.base.base.p())),
+                            c": φ".p(),
                         );
-                        match ValueNode::value_representation(phi as *const ValueNode) {
+                        match phi.cast::<ValueNode>().value_representation() {
                             ValueRepresentation::Tagged => {
-                                print_str((*this).os, c"ᵀ".as_ptr());
+                                print_str(self.os, c"ᵀ".p());
                             }
                             ValueRepresentation::Int32 => {
-                                print_str((*this).os, c"ᴵ".as_ptr());
+                                print_str(self.os, c"ᴵ".p());
                             }
                             ValueRepresentation::Uint32 => {
-                                print_str((*this).os, c"ᵁ".as_ptr());
+                                print_str(self.os, c"ᵁ".p());
                             }
                             ValueRepresentation::Float64 => {
-                                print_str((*this).os, c"ᶠ".as_ptr());
+                                print_str(self.os, c"ᶠ".p());
                             }
                             ValueRepresentation::HoleyFloat64 => {
-                                print_str((*this).os, c"ʰᶠ".as_ptr());
+                                print_str(self.os, c"ʰᶠ".p());
                             }
                             ValueRepresentation::IntPtr | ValueRepresentation::RawPtr | ValueRepresentation::None => {
                                 unreachable!();
                             }
                         }
                         {
-                            let mut t = rt::room!(Register);
-                            rt::temp!(t_2, string);
-                            print_string(print_str((*this).os, c" ".as_ptr()), {
-                                if Phi::owner(phi).is_valid() {
-                                    Register::to_string(t_2.p(), {
-                                        t = Phi::owner(phi);
-                                        &raw const t
-                                    });
+                            rt::temp!(t, string);
+                            print_string(print_str(self.os, c" ".p()), {
+                                if phi.owner().is_valid() {
+                                    phi.owner().to_string(t.p());
                                 } else {
-                                    *t_2.p() = string::with_value(c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    *t.p().m() = string::with_value(c"VO".p(), rt::zeroed!(allocator<i8>));
                                 }
-                                t_2.live()
+                                t.live()
                             });
                         }
-                        if Self::has_regalloc_data(this) {
-                            print_instruction_operand(
-                                print_str((*this).os, c" ".as_ptr()),
-                                ValueLocation::operand_mut(Node::result(phi as *mut Node)),
-                            );
+                        if self.has_regalloc_data() {
+                            print_instruction_operand(print_str(self.os, c" ".p()), phi.result().operand_mut());
                         }
-                        print_str((*this).os, c"\n".as_ptr());
+                        print_str(self.os, c"\n".p());
                     }
-                    ThreadedListBaseIterator::inc(&raw mut begin);
+                    begin.inc();
                 }
-                if MergePointInterpreterFrameState::has_register_state(BasicBlock::state(target)) {
+                if target.state().has_register_state() {
                     {
-                        rt::temp!(t, SetUsizeAllocator);
-                        rt::temp!(t_2, SetBasicBlock);
-                        print_vertical_arrows(
-                            (*this).os,
-                            &raw const (*this).targets,
-                            {
-                                SetUsizeAllocator::construct(t.p());
-                                t.live()
-                            },
-                            {
-                                SetBasicBlock::construct(t_2.p());
-                                t_2.live()
-                            },
-                            false,
-                        );
+                        let os = self.os;
+                        rt::object!(t = SetUsizeAllocator::construct());
+                        rt::object!(t_2 = SetBasicBlock::construct());
+                        print_vertical_arrows(os, self.targets.p(), t, t_2, false);
                     }
-                    print_padding_u32((*this).os, (*this).max_node_id, -1);
-                    print_str((*this).os, if has_fallthrough { c"│".as_ptr() } else { c" ".as_ptr() });
-                    print_str((*this).os, c"  with register merges:\n".as_ptr());
+                    print_padding_u32(self.os, self.max_node_id, -1);
+                    print_str(self.os, if has_fallthrough { c"│".p() } else { c" ".p() });
+                    print_str(self.os, c"  with register merges:\n".p());
                     let mut print_register_merges =
-                        ProcessClosure { pid: &raw mut pid, this_: this, has_fallthrough: &raw mut has_fallthrough };
-                    MergePointRegisterState::for_each_general_register_process_closure(
-                        MergePointInterpreterFrameState::register_state(BasicBlock::state(target)),
-                        &raw mut print_register_merges,
-                    );
-                    MergePointRegisterState::for_each_double_register_process_closure(
-                        MergePointInterpreterFrameState::register_state(BasicBlock::state(target)),
-                        &raw mut print_register_merges,
-                    );
+                        ProcessClosure { pid: pid.p(), this_: self.p(), has_fallthrough: has_fallthrough.p() };
+                    target
+                        .state()
+                        .register_state()
+                        .for_each_general_register_process_closure(print_register_merges.p());
+                    target.state().register_state().for_each_double_register_process_closure(print_register_merges.p());
                 }
             }
         }
         maybe_print_lazy_deopt_or_exception_handler(
-            (*this).os,
-            &mut rt::scoped(vector::new_copy(&raw const (*this).targets)).0,
-            control_node as *mut NodeBase,
-            (*this).max_node_id as i32,
+            self.os,
+            Ptr::to(&mut rt::scoped(vector::new_copy(self.targets.p())).0),
+            control_node.cast(),
+            self.max_node_id as i32,
         );
         {
-            rt::temp!(t, SetUsizeAllocator);
-            rt::temp!(t_2, SetBasicBlock);
-            print_vertical_arrows(
-                (*this).os,
-                &raw const (*this).targets,
-                {
-                    SetUsizeAllocator::construct(t.p());
-                    t.live()
-                },
-                {
-                    SetBasicBlock::construct(t_2.p());
-                    t_2.live()
-                },
-                false,
-            );
+            let os = self.os;
+            rt::object!(t = SetUsizeAllocator::construct());
+            rt::object!(t_2 = SetBasicBlock::construct());
+            print_vertical_arrows(os, self.targets.p(), t, t_2, false);
         }
         if has_fallthrough {
-            print_padding_u32((*this).os, (*this).max_node_id, -1);
+            print_padding_u32(self.os, self.max_node_id, -1);
             if printed_phis {
-                print_str((*this).os, c"▼".as_ptr());
+                print_str(self.os, c"▼".p());
             } else {
-                print_str((*this).os, c"↓".as_ptr());
+                print_str(self.os, c"↓".p());
             }
         }
-        print_str((*this).os, c"\n".as_ptr());
+        print_str(self.os, c"\n".p());
         // TODO(leszeks): Allow MaglevPrintingVisitorOstream to print the arrowhead
         // so that it overlaps the fallthrough arrow.
-        MaglevPrintingVisitorOstream::set_padding(
-            MaglevPrintingVisitorOstream::cast((*this).os_for_additional_info),
-            max_id_width((*this).max_node_id, 2),
-        );
+        MaglevPrintingVisitorOstream::cast(self.os_for_additional_info).set_padding(max_id_width(self.max_node_id, 2));
         ProcessResult::Continue
     }
 }
@@ -3886,131 +3394,104 @@ impl MaglevPrintingVisitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ProcessClosure {
-    pub pid: *mut i32,
-    pub this_: *mut MaglevPrintingVisitor,
-    pub has_fallthrough: *mut bool,
+    pub pid: Ptr<i32>,
+    pub this_: Ptr<MaglevPrintingVisitor>,
+    pub has_fallthrough: Ptr<bool>,
 }
 
 impl ProcessClosure {
     #[inline]
-    pub unsafe fn call<reg_auto: Copy>(this: *const Self, reg: reg_auto, state: RegisterState)
+    pub unsafe fn call<reg_auto: Copy>(&self, reg: reg_auto, state: RegisterState)
     where
-        *mut ostream: OpShl<reg_auto>,
+        Ptr<ostream>: OpShl<reg_auto>,
     {
-        let mut node = ptr::null_mut::<ValueNode>();
-        let mut merge = ptr::null_mut::<RegisterMerge>();
-        if load_merge_state_value_node(state, &raw mut node, &raw mut merge) {
-            let source = *RegisterMerge::operand(merge, *(*this).pid as usize);
+        let mut node = Ptr::<ValueNode>::null();
+        let mut merge = Ptr::<RegisterMerge>::null();
+        if load_merge_state_value_node(state, node.p(), merge.p()) {
+            let source = *merge.operand(*self.pid as usize);
             {
-                rt::temp!(t, SetUsizeAllocator);
-                rt::temp!(t_2, SetBasicBlock);
-                print_vertical_arrows(
-                    (*(*this).this_).os,
-                    &raw const (*(*this).this_).targets,
-                    {
-                        SetUsizeAllocator::construct(t.p());
-                        t.live()
-                    },
-                    {
-                        SetBasicBlock::construct(t_2.p());
-                        t_2.live()
-                    },
-                    false,
-                );
+                let os = self.this_.os;
+                let targets = self.this_.targets.p();
+                rt::object!(t = SetUsizeAllocator::construct());
+                rt::object!(t_2 = SetBasicBlock::construct());
+                print_vertical_arrows(os, targets, t, t_2, false);
             }
-            print_padding_u32((*(*this).this_).os, (*(*this).this_).max_node_id, -1);
-            print_str((*(*this).this_).os, if *(*this).has_fallthrough { c"│".as_ptr() } else { c" ".as_ptr() });
+            print_padding_u32(self.this_.os, self.this_.max_node_id, -1);
+            print_str(self.this_.os, if *self.has_fallthrough { c"│".p() } else { c" ".p() });
             print_str(
-                <*mut ostream as OpShl<reg_auto>>::op_shl(
+                <Ptr<ostream> as OpShl<reg_auto>>::op_shl(
                     print_str(
-                        print_instruction_operand(
-                            print_str((*(*this).this_).os, c"    - ".as_ptr()),
-                            &raw const source,
-                        ),
-                        c" → ".as_ptr(),
+                        print_instruction_operand(print_str(self.this_.os, c"    - ".p()), source.p()),
+                        c" → ".p(),
                     ),
                     reg,
                 ),
-                c"\n".as_ptr(),
+                c"\n".p(),
             );
         }
     }
 }
 
 pub trait OpShl<RegType>: Sized {
-    unsafe fn op_shl(os: *mut ostream, reg: RegType) -> *mut ostream;
+    unsafe fn op_shl(os: Ptr<ostream>, reg: RegType) -> Ptr<ostream>;
 }
 
-pub unsafe fn print_graph(os: *mut ostream, graph: *mut Graph, phase: MaglevPhase) {
+pub unsafe fn print_graph(os: Ptr<ostream>, graph: Ptr<Graph>, phase: MaglevPhase) {
     rt::object!(counting_stream = LineCountingStream::construct(os));
-    rt::object!(
-        printer =
-            GraphProcessor::<MaglevPrintingVisitor>::construct_line_counting_stream(counting_stream, graph, phase)
-    );
-    GraphProcessor::<MaglevPrintingVisitor>::process_graph_maglev_printing_visitor(printer, graph);
+    rt::object!(printer = GraphProcessor::<MaglevPrintingVisitor>::construct(counting_stream, graph, phase));
+    printer.process_graph(graph);
 }
 
-pub unsafe fn print_graph_to_file(graph: *mut Graph, phase: MaglevPhase) {
-    rt::scoped!(
-        string,
-        func_name = string::new_copy(MaglevCompilationInfo::function_name(Graph::compilation_info(graph)))
-    );
-    let mut filename = rt::room!(string);
-    get_maglev_graph_filename(
-        &raw mut filename,
-        &raw const func_name,
-        MaglevCompilationInfo::optimization_id(Graph::compilation_info(graph)),
-    );
-    let _filename = rt::guard(&raw mut filename);
-    rt::object!(file = ofstream::construct_with_string(&raw const filename, ios_base::OUT));
-    if ofstream::is_open(file) {
-        print_graph(file as *mut ostream, graph, phase);
+pub unsafe fn print_graph_to_file(graph: Ptr<Graph>, phase: MaglevPhase) {
+    rt::scoped!(string, func_name = string::new_copy(graph.compilation_info().function_name()));
+    rt::object!(string, mut filename = get_maglev_graph_filename(func_name.p(), graph.compilation_info().optimization_id()));
+    rt::object!(file = ofstream::construct_with_string(filename.p(), ios_base::OUT));
+    if file.is_open() {
+        print_graph(file.cast(), graph, phase);
     } else {
-        ostream::shl(
-            print_str(
-                print_string(print_str(cout.p(), c"Warning: Failed to open file ".as_ptr()), &raw const filename),
-                c" for GDB JIT".as_ptr(),
-            ),
-            Some(endl),
-        );
+        print_str(
+            print_string(print_str(cout.p(), c"Warning: Failed to open file ".p()), filename.p()),
+            c" for GDB JIT".p(),
+        )
+        .shl(Some(endl_plain));
     }
 }
 
 impl PrintNode {
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        NodeBase::print_with_os((*this).node, os, (*this).has_regalloc_data, (*this).skip_targets);
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        self.node.print_with_os(os, self.has_regalloc_data, self.skip_targets);
     }
 }
 
 impl PrintNodeLabel {
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        MaglevGraphLabeller::print_node_label(get_current_graph_labeller(), os, (*this).node, false);
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        get_current_graph_labeller().print_node_label(os, self.node, false);
     }
 }
 
 impl BasicBlock {
-    /// For GDB: Print any basic block with `print bb->Print()`.
-    pub unsafe fn print(this: *const Self) {
-        print_str(cout.p(), c"Block".as_ptr());
-        if Self::is_loop(this) {
-            if MergePointInterpreterFrameState::is_loop_with_peeled_iteration(Self::state(this)) {
-                print_str(cout.p(), c" (peeled loop)".as_ptr());
-            } else if Self::has_state(this) && MergePointInterpreterFrameState::is_resumable_loop(Self::state(this)) {
-                print_str(cout.p(), c" (resumable loop)".as_ptr());
+    /// For GDB: Print any basic block with `print bb->print()`.
+    pub unsafe fn print(&self) {
+        print_str(cout.p(), c"Block".p());
+        if self.is_loop() {
+            if self.state().is_loop_with_peeled_iteration() {
+                print_str(cout.p(), c" (peeled loop)".p());
+            } else if self.has_state() && self.state().is_resumable_loop() {
+                print_str(cout.p(), c" (resumable loop)".p());
             } else {
-                print_str(cout.p(), c" (loop header)".as_ptr());
+                print_str(cout.p(), c" (loop header)".p());
             }
-        } else if Self::is_exception_handler_block(this) {
-            print_str(cout.p(), c" (exception handler)".as_ptr());
+        } else if self.is_exception_handler_block() {
+            print_str(cout.p(), c" (exception handler)".p());
         }
-        print_str(cout.p(), c"\n".as_ptr());
-        for node in rt::values(ZoneVector::begin(&raw const (*this).nodes), ZoneVector::end(&raw const (*this).nodes)) {
-            NodeBase::print(node as *const NodeBase);
+        print_str(cout.p(), c"\n".p());
+        for node in rt::values(self.nodes.begin(), self.nodes.end()) {
+            node.print();
         }
-        if !(*this).control_node.is_null() {
-            NodeBase::print((*this).control_node as *const NodeBase);
+        if !self.control_node.is_null() {
+            self.control_node.print();
         } else {
-            print_str(cout.p(), c" (missing control node)\n".as_ptr());
+            print_str(cout.p(), c" (missing control node)\n".p());
         }
     }
 }

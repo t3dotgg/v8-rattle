@@ -1,6 +1,5 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PlainDate.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/PlainDate.hpp
 
-use std::ptr;
 use crate::opaque;
 use crate::imports::{
     temporal_rs_plain_date_add, temporal_rs_plain_date_calendar, temporal_rs_plain_date_clone,
@@ -18,7 +17,7 @@ use crate::imports::{
     temporal_rs_plain_date_year_of_week,
 };
 use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2, optional_3};
 use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow,
@@ -39,8 +38,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 write_from_string};
 use crate::lib::variant::VariantIsize;
 use crate::opaque::{PlainDateTime, PlainMonthDay, PlainYearMonth, ZonedDateTime};
-use crate::src::objects::js_date_time_format;
-use crate::src::objects::js_temporal_objects::{Day, Month, With, Year};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -50,15 +48,31 @@ pub struct PlainDate {
 
 impl PlainDate {
     pub unsafe fn add_plain(p0: *mut ResultPlainDate, p1: *const Self, p2: *const Duration, p3: usize) {
-        Self::add(p0, p1, p2, rt::same_bytes(p3))
+        (*p1).add(Ptr::new(p0), Ptr::new(p2), rt::same_bytes(p3))
     }
 
     pub unsafe fn subtract_plain(p0: *mut ResultPlainDate, p1: *const Self, p2: *const Duration, p3: usize) {
-        Self::subtract(p0, p1, p2, rt::same_bytes(p3))
+        (*p1).subtract(Ptr::new(p0), Ptr::new(p2), rt::same_bytes(p3))
+    }
+
+    pub unsafe fn until_plain(p0: *mut ResultDuration, p1: *const Self, p2: *const Self, p3: DifferenceSettings) {
+        (*p1).until(Ptr::new(p0), Ptr::new(p2), p3)
+    }
+
+    pub unsafe fn since_plain(p0: *mut ResultDuration, p1: *const Self, p2: *const Self, p3: DifferenceSettings) {
+        (*p1).since(Ptr::new(p0), Ptr::new(p2), p3)
+    }
+
+    pub unsafe fn to_plain_month_day_plain(p0: *mut ResultPlainMonthDay, p1: *const Self) {
+        (*p1).to_plain_month_day(Ptr::new(p0))
+    }
+
+    pub unsafe fn to_plain_year_month_plain(p0: *mut ResultPlainYearMonth, p1: *const Self) {
+        (*p1).to_plain_year_month(Ptr::new(p0))
     }
 
     pub unsafe fn to_ixdtf_string_plain(p0: *mut string, p1: *const Self, p2: u32) {
-        Self::to_ixdtf_string(p0, p1, rt::same_bytes(p2))
+        (*p1).to_ixdtf_string(Ptr::new(p0), rt::same_bytes(p2))
     }
 }
 
@@ -71,10 +85,12 @@ pub struct TemporalRsPlainDateTryNewResult {
 
 impl TemporalRsPlainDateTryNewResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::PlainDate { &raw const self.bytes as *mut *mut opaque::PlainDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::PlainDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::PlainDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -86,10 +102,12 @@ pub struct TemporalRsPlainDateFromPartialResult {
 
 impl TemporalRsPlainDateFromPartialResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::PlainDate { &raw const self.bytes as *mut *mut opaque::PlainDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::PlainDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::PlainDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -101,10 +119,12 @@ pub struct TemporalRsPlainDateFromParsedResult {
 
 impl TemporalRsPlainDateFromParsedResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::PlainDate { &raw const self.bytes as *mut *mut opaque::PlainDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::PlainDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::PlainDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -116,10 +136,12 @@ pub struct TemporalRsPlainDateWithResult {
 
 impl TemporalRsPlainDateWithResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::PlainDate { &raw const self.bytes as *mut *mut opaque::PlainDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::PlainDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::PlainDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -131,10 +153,12 @@ pub struct TemporalRsPlainDateAddResult {
 
 impl TemporalRsPlainDateAddResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::PlainDate { &raw const self.bytes as *mut *mut opaque::PlainDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::PlainDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::PlainDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -146,10 +170,12 @@ pub struct TemporalRsPlainDateSubtractResult {
 
 impl TemporalRsPlainDateSubtractResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::PlainDate { &raw const self.bytes as *mut *mut opaque::PlainDate }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::PlainDate>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::PlainDate>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -161,10 +187,12 @@ pub struct TemporalRsPlainDateUntilResult {
 
 impl TemporalRsPlainDateUntilResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -176,10 +204,12 @@ pub struct TemporalRsPlainDateSinceResult {
 
 impl TemporalRsPlainDateSinceResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -212,10 +242,10 @@ pub struct TemporalRsPlainDateToPlainDateTimeResult {
 
 impl TemporalRsPlainDateToPlainDateTimeResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut PlainDateTime { &raw const self.bytes as *mut *mut PlainDateTime }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<PlainDateTime>> { Ptr::new(&raw const self.bytes as *mut Ptr<PlainDateTime>) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -227,10 +257,10 @@ pub struct TemporalRsPlainDateToPlainMonthDayResult {
 
 impl TemporalRsPlainDateToPlainMonthDayResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut PlainMonthDay { &raw const self.bytes as *mut *mut PlainMonthDay }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<PlainMonthDay>> { Ptr::new(&raw const self.bytes as *mut Ptr<PlainMonthDay>) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -242,10 +272,10 @@ pub struct TemporalRsPlainDateToPlainYearMonthResult {
 
 impl TemporalRsPlainDateToPlainYearMonthResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut PlainYearMonth { &raw const self.bytes as *mut *mut PlainYearMonth }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<PlainYearMonth>> { Ptr::new(&raw const self.bytes as *mut Ptr<PlainYearMonth>) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -257,10 +287,10 @@ pub struct TemporalRsPlainDateToZonedDateTimeWithProviderResult {
 
 impl TemporalRsPlainDateToZonedDateTimeWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut ZonedDateTime { &raw const self.bytes as *mut *mut ZonedDateTime }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<ZonedDateTime>> { Ptr::new(&raw const self.bytes as *mut Ptr<ZonedDateTime>) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -272,496 +302,478 @@ pub struct TemporalRsPlainDateEpochMsForUtcResult {
 
 impl TemporalRsPlainDateEpochMsForUtcResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut isize { &raw const self.bytes as *mut isize }
+    pub unsafe fn ok(&self) -> Ptr<isize> { Ptr::new(&raw const self.bytes as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 impl PlainDate {
     #[inline]
-    pub unsafe fn try_new(ret: *mut ResultPlainDate, year: i32, month: u8, day: u8, calendar: AnyCalendarKind) {
-        let mut result = temporal_rs_plain_date_try_new(year, month, day, calendar.as_ffi());
-        *ret = {
+    pub unsafe fn try_new(ret: Ptr<ResultPlainDate>, year: i32, month: u8, day: u8, calendar: AnyCalendarKind) {
+        let result: TemporalRsPlainDateTryNewResult =
+            rt::same_bytes(temporal_rs_plain_date_try_new(year, month, day, calendar.as_ffi()));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultPlainDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultPlainDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_partial(
-        ret: *mut ResultPlainDate,
+        ret: Ptr<ResultPlainDate>,
         partial: PartialDate,
-        mut overflow: optional<ArithmeticOverflow>,
+        overflow: optional_3<ArithmeticOverflow>,
     ) {
-        let mut result = temporal_rs_plain_date_from_partial(
-            PartialDate::as_ffi(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
+        let result: TemporalRsPlainDateFromPartialResult = rt::same_bytes(temporal_rs_plain_date_from_partial(
+            rt::same_bytes(partial.as_ffi()),
+            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
-        );
-        *ret = {
+        ));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultPlainDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultPlainDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_parsed(ret: *mut ResultPlainDate, parsed: *const ParsedDate) {
-        let mut result = temporal_rs_plain_date_from_parsed(ParsedDate::as_ffi(parsed));
-        *ret = {
+    pub unsafe fn from_parsed(ret: Ptr<ResultPlainDate>, parsed: Ptr<ParsedDate>) {
+        let result: TemporalRsPlainDateFromParsedResult =
+            rt::same_bytes(temporal_rs_plain_date_from_parsed(parsed.as_ffi().raw()));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultPlainDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultPlainDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn with(
-        ret: *mut ResultPlainDate,
-        this: *const Self,
+        &self,
+        ret: Ptr<ResultPlainDate>,
         partial: PartialDate,
-        mut overflow: optional<ArithmeticOverflow>,
+        overflow: optional_3<ArithmeticOverflow>,
     ) {
-        let mut result = temporal_rs_plain_date_with(
-            Self::as_ffi(this),
-            PartialDate::as_ffi(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
+        let result: TemporalRsPlainDateWithResult = rt::same_bytes(temporal_rs_plain_date_with(
+            self.as_ffi().raw(),
+            rt::same_bytes(partial.as_ffi()),
+            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
-        );
-        *ret = {
+        ));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultPlainDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultPlainDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
-}
 
-rt::forward!(PlainDate as With<PartialDate>: with(ret: *mut ResultPlainDate, this: *const Self, partial: PartialDate, overflow: optional<ArithmeticOverflow>) = Self::with);
-
-impl PlainDate {
     #[inline]
-    pub unsafe fn with_calendar(
-        this: *const Self,
-        calendar: AnyCalendarKind,
-    ) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_plain_date_with_calendar(Self::as_ffi(this), calendar.as_ffi());
+    pub unsafe fn with_calendar(&self, calendar: AnyCalendarKind) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_plain_date_with_calendar(self.as_ffi().raw(), calendar.as_ffi()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn calendar(this: *const Self) -> *const Calendar {
-        let result = temporal_rs_plain_date_calendar(Self::as_ffi(this));
+    pub unsafe fn calendar(&self) -> Ptr<Calendar> {
+        let result = Ptr::new(temporal_rs_plain_date_calendar(self.as_ffi().raw()));
         Calendar::from_ffi(result)
     }
-}
 
-rt::forward!(PlainDate as js_date_time_format::Calendar: calendar(this: *const Self) -> *const Calendar = Self::calendar);
-
-impl PlainDate {
     #[inline]
     pub unsafe fn add(
-        ret: *mut ResultPlainDate,
-        this: *const Self,
-        duration: *const Duration,
-        mut overflow: optional<ArithmeticOverflow>,
+        &self,
+        ret: Ptr<ResultPlainDate>,
+        duration: Ptr<Duration>,
+        overflow: optional_3<ArithmeticOverflow>,
     ) {
-        let mut result = temporal_rs_plain_date_add(
-            Self::as_ffi(this),
-            Duration::as_ffi(duration),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
+        let result: TemporalRsPlainDateAddResult = rt::same_bytes(temporal_rs_plain_date_add(
+            self.as_ffi().raw(),
+            duration.as_ffi().raw(),
+            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
-        );
-        *ret = {
+        ));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultPlainDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultPlainDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn subtract(
-        ret: *mut ResultPlainDate,
-        this: *const Self,
-        duration: *const Duration,
-        mut overflow: optional<ArithmeticOverflow>,
+        &self,
+        ret: Ptr<ResultPlainDate>,
+        duration: Ptr<Duration>,
+        overflow: optional_3<ArithmeticOverflow>,
     ) {
-        let mut result = temporal_rs_plain_date_subtract(
-            Self::as_ffi(this),
-            Duration::as_ffi(duration),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
+        let result: TemporalRsPlainDateSubtractResult = rt::same_bytes(temporal_rs_plain_date_subtract(
+            self.as_ffi().raw(),
+            duration.as_ffi().raw(),
+            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
             } else {
                 ArithmeticOverflowOption { ok: 0, is_ok: false }
             }),
-        );
-        *ret = {
+        ));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDate::new(
-                    &mut rt::scoped(Ok::new(
+                ResultPlainDate::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultPlainDate::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultPlainDate::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn until(ret: *mut ResultDuration, this: *const Self, other: *const Self, settings: DifferenceSettings) {
-        let mut result = temporal_rs_plain_date_until(
-            Self::as_ffi(this),
-            Self::as_ffi(other),
-            DifferenceSettings::as_ffi(&raw const settings),
-        );
-        *ret = {
+    pub unsafe fn until(&self, ret: Ptr<ResultDuration>, other: Ptr<Self>, settings: DifferenceSettings) {
+        let result: TemporalRsPlainDateUntilResult =
+            rt::same_bytes(temporal_rs_plain_date_until(self.as_ffi().raw(), other.as_ffi().raw(), settings.as_ffi()));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
                             Duration::from_ffi(*result.ok()),
                         ))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn since(ret: *mut ResultDuration, this: *const Self, other: *const Self, settings: DifferenceSettings) {
-        let mut result = temporal_rs_plain_date_since(
-            Self::as_ffi(this),
-            Self::as_ffi(other),
-            DifferenceSettings::as_ffi(&raw const settings),
-        );
-        *ret = {
+    pub unsafe fn since(&self, ret: Ptr<ResultDuration>, other: Ptr<Self>, settings: DifferenceSettings) {
+        let result: TemporalRsPlainDateSinceResult =
+            rt::same_bytes(temporal_rs_plain_date_since(self.as_ffi().raw(), other.as_ffi().raw(), settings.as_ffi()));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
                             Duration::from_ffi(*result.ok()),
                         ))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn equals(this: *const Self, other: *const Self) -> bool {
-        let result = temporal_rs_plain_date_equals(Self::as_ffi(this), Self::as_ffi(other));
+    pub unsafe fn equals(&self, other: Ptr<Self>) -> bool {
+        let result = temporal_rs_plain_date_equals(self.as_ffi().raw(), other.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn compare(one: *const Self, two: *const Self) -> i8 {
-        let result = temporal_rs_plain_date_compare(Self::as_ffi(one), Self::as_ffi(two));
+    pub unsafe fn compare(one: Ptr<Self>, two: Ptr<Self>) -> i8 {
+        let result = temporal_rs_plain_date_compare(one.as_ffi().raw(), two.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn year(this: *const Self) -> i32 {
-        let result = temporal_rs_plain_date_year(Self::as_ffi(this));
+    pub unsafe fn year(&self) -> i32 {
+        let result = temporal_rs_plain_date_year(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(PlainDate as Year: year(this: *const Self) -> i32 = Self::year);
-
-impl PlainDate {
     #[inline]
-    pub unsafe fn month(this: *const Self) -> u8 {
-        let result = temporal_rs_plain_date_month(Self::as_ffi(this));
+    pub unsafe fn month(&self) -> u8 {
+        let result = temporal_rs_plain_date_month(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(PlainDate as Month: month(this: *const Self) -> u8 = Self::month);
-
-impl PlainDate {
     #[inline]
-    pub unsafe fn month_code(ret: *mut string, this: *const Self) {
-        *ret = string::new();
+    pub unsafe fn month_code(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
-        temporal_rs_plain_date_month_code(Self::as_ffi(this), &raw mut write);
+        temporal_rs_plain_date_month_code(self.as_ffi().raw(), write.p().raw());
         core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn day(this: *const Self) -> u8 {
-        let result = temporal_rs_plain_date_day(Self::as_ffi(this));
-        result
-    }
-}
-
-rt::forward!(PlainDate as Day: day(this: *const Self) -> u8 = Self::day);
-
-impl PlainDate {
-    #[inline]
-    pub unsafe fn day_of_week(this: *const Self) -> u16 {
-        let result = temporal_rs_plain_date_day_of_week(Self::as_ffi(this));
+    pub unsafe fn day(&self) -> u8 {
+        let result = temporal_rs_plain_date_day(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn day_of_year(this: *const Self) -> u16 {
-        let result = temporal_rs_plain_date_day_of_year(Self::as_ffi(this));
+    pub unsafe fn day_of_week(&self) -> u16 {
+        let result = temporal_rs_plain_date_day_of_week(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn week_of_year(this: *const Self) -> optional<u8> {
+    pub unsafe fn day_of_year(&self) -> u16 {
+        let result = temporal_rs_plain_date_day_of_year(self.as_ffi().raw());
+        result
+    }
+
+    #[inline]
+    pub unsafe fn week_of_year(&self) -> optional_2<u8> {
         let result: TemporalRsPlainDateWeekOfYearResult =
-            rt::same_bytes(temporal_rs_plain_date_week_of_year(Self::as_ffi(this)));
-        if result.is_ok {
-            optional::from_value_ref(result.ok)
-        } else {
-            optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT)
-        }
+            rt::same_bytes(temporal_rs_plain_date_week_of_year(self.as_ffi().raw()));
+        if result.is_ok { optional_2::from_value_2(result.ok) } else { optional_2::<u8>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn year_of_week(this: *const Self) -> optional<i32> {
+    pub unsafe fn year_of_week(&self) -> optional_2<i32> {
         let result: TemporalRsPlainDateYearOfWeekResult =
-            rt::same_bytes(temporal_rs_plain_date_year_of_week(Self::as_ffi(this)));
-        if result.is_ok {
-            optional::from_value_ref(result.ok)
-        } else {
-            optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
-        }
+            rt::same_bytes(temporal_rs_plain_date_year_of_week(self.as_ffi().raw()));
+        if result.is_ok { optional_2::from_value_2(result.ok) } else { optional_2::<i32>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn days_in_week(this: *const Self) -> u16 {
-        let result = temporal_rs_plain_date_days_in_week(Self::as_ffi(this));
+    pub unsafe fn days_in_week(&self) -> u16 {
+        let result = temporal_rs_plain_date_days_in_week(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn days_in_month(this: *const Self) -> u16 {
-        let result = temporal_rs_plain_date_days_in_month(Self::as_ffi(this));
+    pub unsafe fn days_in_month(&self) -> u16 {
+        let result = temporal_rs_plain_date_days_in_month(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn days_in_year(this: *const Self) -> u16 {
-        let result = temporal_rs_plain_date_days_in_year(Self::as_ffi(this));
+    pub unsafe fn days_in_year(&self) -> u16 {
+        let result = temporal_rs_plain_date_days_in_year(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn months_in_year(this: *const Self) -> u16 {
-        let result = temporal_rs_plain_date_months_in_year(Self::as_ffi(this));
+    pub unsafe fn months_in_year(&self) -> u16 {
+        let result = temporal_rs_plain_date_months_in_year(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn in_leap_year(this: *const Self) -> bool {
-        let result = temporal_rs_plain_date_in_leap_year(Self::as_ffi(this));
+    pub unsafe fn in_leap_year(&self) -> bool {
+        let result = temporal_rs_plain_date_in_leap_year(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn era(ret: *mut string, this: *const Self) {
-        *ret = string::new();
+    pub unsafe fn era(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
-        temporal_rs_plain_date_era(Self::as_ffi(this), &raw mut write);
+        temporal_rs_plain_date_era(self.as_ffi().raw(), write.p().raw());
         core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn era_year(this: *const Self) -> optional<i32> {
+    pub unsafe fn era_year(&self) -> optional_2<i32> {
         let result: TemporalRsPlainDateEraYearResult =
-            rt::same_bytes(temporal_rs_plain_date_era_year(Self::as_ffi(this)));
-        if result.is_ok {
-            optional::from_value_ref(result.ok)
-        } else {
-            optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
-        }
+            rt::same_bytes(temporal_rs_plain_date_era_year(self.as_ffi().raw()));
+        if result.is_ok { optional_2::from_value_2(result.ok) } else { optional_2::<i32>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn to_plain_date_time(ret: *mut ResultPlainDateTime, this: *const Self, time: *const PlainTime) {
-        let mut result = temporal_rs_plain_date_to_plain_date_time(
-            Self::as_ffi(this),
-            if !time.is_null() { PlainTime::as_ffi(time) } else { ptr::null() },
-        );
-        *ret = {
+    pub unsafe fn to_plain_date_time(&self, ret: Ptr<ResultPlainDateTime>, time: Ptr<PlainTime>) {
+        let result: TemporalRsPlainDateToPlainDateTimeResult =
+            rt::same_bytes(temporal_rs_plain_date_to_plain_date_time(
+                self.as_ffi().raw(),
+                (if !time.is_null() { time.as_ffi() } else { Ptr::<opaque::PlainTime>::null() }).raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainDateTime::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime::from_ffi(*result.ok()))).0)).0)
+                ResultPlainDateTime::new(Ptr::to(&mut rt::scoped(Ok::new(Ptr::to(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime::from_ffi(*result.ok()))).0))).0))
             } else {
-                ResultPlainDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultPlainDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn to_plain_month_day(ret: *mut ResultPlainMonthDay, this: *const Self) {
-        let mut result = temporal_rs_plain_date_to_plain_month_day(Self::as_ffi(this));
-        *ret = {
+    pub unsafe fn to_plain_month_day(&self, ret: Ptr<ResultPlainMonthDay>) {
+        let result: TemporalRsPlainDateToPlainMonthDayResult =
+            rt::same_bytes(temporal_rs_plain_date_to_plain_month_day(self.as_ffi().raw()));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainMonthDay::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay::from_ffi(*result.ok()))).0)).0)
+                ResultPlainMonthDay::new(Ptr::to(&mut rt::scoped(Ok::new(Ptr::to(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay::from_ffi(*result.ok()))).0))).0))
             } else {
-                ResultPlainMonthDay::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultPlainMonthDay::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn to_plain_year_month(ret: *mut ResultPlainYearMonth, this: *const Self) {
-        let mut result = temporal_rs_plain_date_to_plain_year_month(Self::as_ffi(this));
-        *ret = {
+    pub unsafe fn to_plain_year_month(&self, ret: Ptr<ResultPlainYearMonth>) {
+        let result: TemporalRsPlainDateToPlainYearMonthResult =
+            rt::same_bytes(temporal_rs_plain_date_to_plain_year_month(self.as_ffi().raw()));
+        *ret.m() = {
             if result.is_ok {
-                ResultPlainYearMonth::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth::from_ffi(*result.ok()))).0)).0)
+                ResultPlainYearMonth::new(Ptr::to(&mut rt::scoped(Ok::new(Ptr::to(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth::from_ffi(*result.ok()))).0))).0))
             } else {
-                ResultPlainYearMonth::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultPlainYearMonth::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn to_zoned_date_time_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
         time_zone: TimeZone,
-        time: *const PlainTime,
-        p: *const Provider,
+        time: Ptr<PlainTime>,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_plain_date_to_zoned_date_time_with_provider(
-            Self::as_ffi(this),
-            TimeZone::as_ffi(&raw const time_zone),
-            if !time.is_null() { PlainTime::as_ffi(time) } else { ptr::null() },
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsPlainDateToZonedDateTimeWithProviderResult =
+            rt::same_bytes(temporal_rs_plain_date_to_zoned_date_time_with_provider(
+                self.as_ffi().raw(),
+                time_zone.as_ffi(),
+                (if !time.is_null() { time.as_ffi() } else { Ptr::<opaque::PlainTime>::null() }).raw(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(&mut rt::scoped(Ok::new(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0)).0)
+                ResultZonedDateTime::new(Ptr::to(&mut rt::scoped(Ok::new(Ptr::to(&mut rt::scoped(unique_ptr::<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime, default_delete<crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime>>::with_ptr(crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime::from_ffi(*result.ok()))).0))).0))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn epoch_ms_for_utc(this: *const Self) -> result<isize, TemporalError, VariantIsize> {
-        let mut result = temporal_rs_plain_date_epoch_ms_for_utc(Self::as_ffi(this));
+    pub unsafe fn epoch_ms_for_utc(&self) -> result<isize, TemporalError, VariantIsize> {
+        let result: TemporalRsPlainDateEpochMsForUtcResult =
+            rt::same_bytes(temporal_rs_plain_date_epoch_ms_for_utc(self.as_ffi().raw()));
         if result.is_ok {
             result::<isize, TemporalError, VariantIsize>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
-            result::<isize, TemporalError, VariantIsize>::from_err(&mut Err::<TemporalError>::new(
+            result::<isize, TemporalError, VariantIsize>::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
                 &mut TemporalError::from_ffi(*result.err()),
-            ))
+            ))))
         }
     }
 
     #[inline]
-    pub unsafe fn to_ixdtf_string(ret: *mut string, this: *const Self, display_calendar: DisplayCalendar) {
-        *ret = string::new();
+    pub unsafe fn to_ixdtf_string(&self, ret: Ptr<string>, display_calendar: DisplayCalendar) {
+        *ret.m() = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
-        temporal_rs_plain_date_to_ixdtf_string(Self::as_ffi(this), display_calendar.as_ffi(), &raw mut write);
+        temporal_rs_plain_date_to_ixdtf_string(self.as_ffi().raw(), display_calendar.as_ffi(), write.p().raw());
         core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_plain_date_clone(Self::as_ffi(this));
+    pub unsafe fn clone(&self) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_plain_date_clone(self.as_ffi().raw()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> *const opaque::PlainDate { this as *const opaque::PlainDate }
+    pub unsafe fn as_ffi(&self) -> Ptr<opaque::PlainDate> { self.p().cast() }
 
     #[inline]
-    pub unsafe fn from_ffi(ptr: *mut opaque::PlainDate) -> *mut Self { ptr as *mut Self }
+    pub unsafe fn from_ffi(ptr: Ptr<opaque::PlainDate>) -> Ptr<Self> { ptr.cast() }
 
     #[inline]
-    pub unsafe fn operator_delete(ptr: *mut rt::c_void) {
-        temporal_rs_plain_date_destroy(ptr as *mut opaque::PlainDate);
+    pub unsafe fn operator_delete(ptr: Ptr<rt::c_void>) {
+        temporal_rs_plain_date_destroy(ptr.raw() as *mut opaque::PlainDate);
     }
 }
 
-rt::forward!(PlainDate as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);
+rt::forward!(PlainDate as OperatorDelete: operator_delete(ptr: Ptr<rt::c_void>) = Self::operator_delete);

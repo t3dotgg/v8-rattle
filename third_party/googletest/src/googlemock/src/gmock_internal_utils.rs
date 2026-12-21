@@ -33,9 +33,9 @@ use std::ptr;
 use crate::imports::cout;
 use crate::lib::array::array;
 use crate::lib::ctype::isspace;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::eq_wrap_iter;
 use crate::lib::memory::allocator;
-use crate::lib::ostream::{flush, ostream, print_str, print_string};
+use crate::lib::ostream::{flush_plain, print_str, print_string};
 use crate::lib::string::{add_str, add_string, add_string_string_copy, eq_str, string};
 use crate::lib::vector::vector;
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::{
@@ -46,69 +46,55 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::Asse
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
-    GTestLog, GTestLogSeverity, GTestMutexLock, MutexBase, abort, is_al_num, is_alpha, is_digit, is_lower, is_upper,
-    to_lower,
+    GTestMutexLock, MutexBase, abort, gtest_check_, is_al_num, is_alpha, is_digit, is_lower, is_upper, to_lower,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{get_current_os_stack_trace_except_top, is_true};
+use crate::third_party::googletest::src::googletest::src::gtest::get_current_os_stack_trace_except_top;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn join_as_key_value_tuple(
-    ret: *mut string,
-    names: *const vector<*const i8, allocator<*const i8>>,
-    values: *const vector<string, allocator<string>>,
+    ret: Ptr<string>,
+    names: Ptr<vector<Ptr<i8>, allocator<Ptr<i8>>>>,
+    values: Ptr<vector<string, allocator<string>>>,
 ) {
-    if !is_true(vector::size(names) == vector::<string, allocator<string>>::size_string(values)) {
-        {
-            rt::temp!(t, GTestLog);
-            GTestLog::construct(
-                t.p(),
-                GTestLogSeverity::GTEST_FATAL,
-                c"../../third_party/googletest/src/googlemock/src/gmock-internal-utils.cc".as_ptr(),
-                61,
-            );
-            print_str(GTestLog::get_stream(t.live()), c"Condition names.size() == values.size() failed. ".as_ptr());
-        }
-    }
-    if vector::<string, allocator<string>>::empty_string(values) {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    gtest_check_!(
+        names.size() == values.size(),
+        c"../../third_party/googletest/src/googlemock/src/gmock-internal-utils.cc",
+        61,
+        c"Condition names.size() == values.size() failed. "
+    );
+    if values.empty() {
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
         return;
     }
-    let build_one = move |ret: *mut string, i: usize| {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        add_string(
-            t_2.p(),
-            {
-                *t.p() = string::with_value(*vector::index(names, i), rt::zeroed!(allocator<i8>));
-                t.live()
-            },
-            c": ".as_ptr(),
-        );
-        add_string_string_copy(ret, t_2.live(), vector::<string, allocator<string>>::index_string(values, i));
+    let build_one = move |ret: Ptr<string>, i: usize| {
+        rt::scoped!(string, t = string::with_value(*names.index(i), rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_string(t.p(), c": ".p()));
+        add_string_string_copy(ret, t_2, values.index(i));
     };
     {
         rt::temp!(t, string);
-        add_str(ret, c"(".as_ptr(), {
-            build_one(t.p(), 0);
-            t.live()
-        });
+        build_one(t.p(), 0);
+        add_str(ret, c"(".p(), t.live());
     }
     let _result = rt::guard(ret);
     let mut i: usize = 1;
-    while i < vector::<string, allocator<string>>::size_string(values) {
-        string::add_assign_2(ret, c", ".as_ptr());
+    while i < values.size() {
         {
+            ret.add_assign_2(c", ".p());
             rt::temp!(t, string);
-            build_one(t.p(), i);
-            string::add_assign(ret, t.live());
+            ret.add_assign({
+                build_one(t.p(), i);
+                t.live()
+            });
         }
         i += 1;
     }
-    string::add_assign_2(ret, c")".as_ptr());
+    ret.add_assign_2(c")".p());
     core::mem::forget(_result);
 }
 
-pub unsafe fn convert_identifier_name_to_words(ret: *mut string, id_name: *const i8) {
-    *ret = string::new();
+pub unsafe fn convert_identifier_name_to_words(ret: Ptr<string>, id_name: Ptr<i8>) {
+    *ret.m() = string::new();
     let _result = rt::guard(ret);
     let mut prev_char: i8 = 0;
     let mut p = id_name;
@@ -118,10 +104,10 @@ pub unsafe fn convert_identifier_name_to_words(ret: *mut string, id_name: *const
         let starts_new_word =
             is_upper(*p) || (!is_alpha(prev_char) && is_lower(*p)) || (!is_digit(prev_char) && is_digit(*p));
         if is_al_num(*p) {
-            if starts_new_word && !string::empty(ret) {
-                string::add_assign_i8(ret, b' ' as i8);
+            if starts_new_word && !ret.empty() {
+                ret.add_assign_i8(b' ' as i8);
             }
-            string::add_assign_i8(ret, to_lower(*p));
+            ret.add_assign_i8(to_lower(*p));
         }
         prev_char = *p;
         p = p.add(1);
@@ -138,42 +124,36 @@ pub struct GoogleTestFailureReporter {
     pub base: FailureReporterInterface,
 }
 
+rt::derives!(GoogleTestFailureReporter, base: FailureReporterInterface);
+
 impl GoogleTestFailureReporter {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: FailureReporterInterface::new() };
-        this.base.vptr = rt::table!(GOOGLE_TEST_FAILURE_REPORTER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(GOOGLE_TEST_FAILURE_REPORTER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { FailureReporterInterface::destroy(this as *mut FailureReporterInterface); }
+    pub unsafe fn destroy(&self) { FailureReporterInterface::destroy(self); }
 
     #[inline]
-    pub unsafe fn report_failure(
-        this: *mut Self,
-        type_: FailureType,
-        file: *const i8,
-        line: i32,
-        message: *const string,
-    ) {
+    pub unsafe fn report_failure(&self, type_: FailureType, file: Ptr<i8>, line: i32, message: Ptr<string>) {
         {
-            rt::temp!(t, Message);
-            rt::temp!(t_2, AssertHelper);
-            Message::construct(t.p());
-            let a = t.live() as *const Message;
-            AssertHelper::construct(
-                t_2.p(),
-                if matches!(type_, FailureType::Fatal) {
-                    TestPartResultType::FatalFailure
-                } else {
-                    TestPartResultType::NonFatalFailure
-                },
-                file,
-                line,
-                string::c_str_i8(message),
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    if matches!(type_, FailureType::Fatal) {
+                        TestPartResultType::FatalFailure
+                    } else {
+                        TestPartResultType::NonFatalFailure
+                    },
+                    file,
+                    line,
+                    message.c_str()
+                )
             );
-            AssertHelper::assign(t_2.live(), a);
+            t_2.assign(t);
         }
         if matches!(type_, FailureType::Fatal) {
             abort();
@@ -194,28 +174,29 @@ pub static GOOGLE_TEST_FAILURE_REPORTER_VTABLE: rt::Const<(rt::VTable<GoogleTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFailureReporterVtable {
-            destroy: GoogleTestFailureReporter::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFailureReporter::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             report_failure: |p0, p1, p2, p3, p4| unsafe {
-                GoogleTestFailureReporter::report_failure(p0, FailureType::from_raw(p1), p2, p3, p4)
+                (*p0).report_failure(FailureType::from_raw(p1), Ptr::new(p2), p3, Ptr::new(p4))
             },
         },
     },));
 
-pub unsafe fn get_failure_reporter() -> *mut FailureReporterInterface {
+pub unsafe fn get_failure_reporter() -> Ptr<FailureReporterInterface> {
     // Points to the global failure reporter used by Google Mock.  gcc
     // guarantees that the following use of failure_reporter is
     // thread-safe.  We may need to add additional synchronization to
     // protect failure_reporter if we port Google Mock to other
     // compilers.
     if FAILURE_REPORTER_GUARD.begin() {
-        *FAILURE_REPORTER.start() = rt::new_at(
-            rt::operator_new(size_of::<GoogleTestFailureReporter>()) as *mut GoogleTestFailureReporter,
+        *FAILURE_REPORTER.start().m() = rt::new_at(
+            rt::operator_new(size_of::<GoogleTestFailureReporter>()).cast::<GoogleTestFailureReporter>(),
             GoogleTestFailureReporter::new(),
-        ) as *mut FailureReporterInterface;
+        )
+        .cast();
         FAILURE_REPORTER_GUARD.end();
     }
     *FAILURE_REPORTER.p()
@@ -226,7 +207,7 @@ pub unsafe fn get_failure_reporter() -> *mut FailureReporterInterface {
 /// thread-safe.  We may need to add additional synchronization to
 /// protect failure_reporter if we port Google Mock to other
 /// compilers.
-pub static FAILURE_REPORTER: rt::Late<*mut FailureReporterInterface> = rt::Late::zeroed();
+pub static FAILURE_REPORTER: rt::Late<Ptr<FailureReporterInterface>> = rt::Late::zeroed();
 
 pub static FAILURE_REPORTER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -234,10 +215,10 @@ pub static FAILURE_REPORTER_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 pub static G_LOG_MUTEX: rt::Global<MutexBase> = rt::Global::zeroed();
 
 pub unsafe fn log_is_visible(severity: LogSeverity) -> bool {
-    if eq_str(FLAGS_GMOCK_VERBOSE.p(), INFO_VERBOSITY.p() as *const i8) {
+    if eq_str(FLAGS_GMOCK_VERBOSE.p(), INFO_VERBOSITY.p().cast()) {
         // Always show the log if --gmock_verbose=info.
         true
-    } else if eq_str(FLAGS_GMOCK_VERBOSE.p(), ERROR_VERBOSITY.p() as *const i8) {
+    } else if eq_str(FLAGS_GMOCK_VERBOSE.p(), ERROR_VERBOSITY.p().cast()) {
         // Always hide it if --gmock_verbose=error.
         false
     } else {
@@ -247,7 +228,7 @@ pub unsafe fn log_is_visible(severity: LogSeverity) -> bool {
     }
 }
 
-pub unsafe fn log(severity: LogSeverity, message: *const string, stack_frames_to_skip: i32) {
+pub unsafe fn log(severity: LogSeverity, message: Ptr<string>, stack_frames_to_skip: i32) {
     if !log_is_visible(severity) {
         return;
     }
@@ -255,58 +236,54 @@ pub unsafe fn log(severity: LogSeverity, message: *const string, stack_frames_to
     rt::object!(l = GTestMutexLock::construct(G_LOG_MUTEX.p()));
     if matches!(severity, LogSeverity::Warning) {
         // Prints a GMOCK WARNING marker to make the warnings easily searchable.
-        print_str(cout.p(), c"\nGMOCK WARNING:".as_ptr());
+        print_str(cout.p(), c"\nGMOCK WARNING:".p());
     }
     // Pre-pends a new-line to message if it doesn't start with one.
-    if string::empty(message) || *string::index(message, 0) as u8 != b'\n' {
-        print_str(cout.p(), c"\n".as_ptr());
+    if message.empty() || *message.index(0) as u8 != b'\n' {
+        print_str(cout.p(), c"\n".p());
     }
     print_string(cout.p(), message);
     if stack_frames_to_skip >= 0 {
         // In opt mode, we have to be conservative and skip no stack frame.
         let actual_to_skip: i32 = 0;
         // Appends a new-line to message if it doesn't end with one.
-        if !string::empty(message) && *string::rbegin(message).deref_2::<*const i8, 0>() as u8 != b'\n' {
-            print_str(cout.p(), c"\n".as_ptr());
+        if !message.empty() && *message.rbegin().deref() as u8 != b'\n' {
+            print_str(cout.p(), c"\n".p());
         }
-        {
-            rt::temp!(t, string);
-            print_string(print_str(cout.p(), c"Stack trace:\n".as_ptr()), {
-                get_current_os_stack_trace_except_top(t.p(), actual_to_skip);
-                t.live()
-            });
-        }
+        let a = print_str(cout.p(), c"Stack trace:\n".p());
+        rt::object!(string, t = get_current_os_stack_trace_except_top(actual_to_skip));
+        print_string(a, t);
     }
-    ostream::shl(cout.p(), Some(flush));
+    cout.p().shl(Some(flush_plain));
 }
 
 impl WithoutMatchers {
     pub unsafe fn get() -> Self { rt::zeroed!(Self) }
 }
 
-pub unsafe fn illegal_do_default(file: *const i8, line: i32) {
-    assert_(false, file, line, &rt::scoped(string::with_value(c"You are using DoDefault() inside a composite action like DoAll() or WithArgs().  This is not supported for technical reasons.  Please instead spell out the default action, or assign the default action to an Action variable and use the variable in various places.".as_ptr(), rt::zeroed!(allocator<i8>))).0);
+pub unsafe fn illegal_do_default(file: Ptr<i8>, line: i32) {
+    assert_(false, file, line, Ptr::to(&mut rt::scoped(string::with_value(c"You are using DoDefault() inside a composite action like DoAll() or WithArgs().  This is not supported for technical reasons.  Please instead spell out the default action, or assign the default action to an Action variable and use the variable in various places.".p(), rt::zeroed!(allocator<i8>))).0));
 }
 
 pub static UN_BASE64: rt::Const<array<i8, 256>> = rt::Const::new(array::<i8, 256> { __elems: rt::chars(b"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA>A>A?456789:;<=AAAAAAA\0\x01\x02\x03\x04\x05\x06\x07\x08\t\n\x0b\x0c\r\x0e\x0f\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19AAAA?A\x1a\x1b\x1c\x1d\x1e\x1f !\"#$%&'()*+,-./0123AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA") });
 
-pub unsafe fn base64_unescape(encoded: *const string, decoded: *mut string) -> bool {
-    string::clear(decoded);
-    let encoded_len = string::size(encoded);
-    string::reserve(decoded, 3 * (encoded_len / 4) + encoded_len % 4);
+pub unsafe fn base64_unescape(encoded: Ptr<string>, decoded: Ptr<string>) -> bool {
+    decoded.clear();
+    let encoded_len = encoded.size();
+    decoded.reserve(3 * (encoded_len / 4) + encoded_len % 4);
     let mut bit_pos: i32 = 0;
     let mut dst: i8 = 0;
-    let mut begin = string::begin(encoded);
-    let end = string::end(encoded);
-    while !eq_wrap_iter_wrap_iter(begin, end) {
+    let begin = encoded.begin();
+    let end = encoded.end();
+    while !eq_wrap_iter(begin, end) {
         'next: {
             let src = *begin.deref() as i32;
             if isspace(src) != 0 || src == b'=' as i32 {
                 break 'next;
             }
-            let src_bin = *array::<i8, 256>::index(UN_BASE64.p(), src as usize);
+            let src_bin = *UN_BASE64.p().index(src as usize);
             if src_bin >= 64 {
-                string::clear(decoded);
+                decoded.clear();
                 return false;
             }
             if bit_pos == 0 {
@@ -314,12 +291,12 @@ pub unsafe fn base64_unescape(encoded: *const string, decoded: *mut string) -> b
                 bit_pos = 6;
             } else {
                 dst |= (src_bin as i32).wrapping_shr(bit_pos.wrapping_sub(2) as u32) as i8;
-                string::push_back(decoded, dst);
+                decoded.push_back(dst);
                 dst = (src_bin as i32).wrapping_shl(10i32.wrapping_sub(bit_pos) as u32) as i8;
                 bit_pos = bit_pos.wrapping_add(6) % 8;
             }
         }
-        __wrap_iter::<*const i8>::inc(&raw mut begin);
+        begin.inc();
     }
     true
 }

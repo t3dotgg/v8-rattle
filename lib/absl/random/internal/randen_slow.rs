@@ -14,6 +14,8 @@
 //
 // From third_party/abseil-cpp/absl/random/internal/randen_slow.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// RANDen = RANDom generator or beetroots in Swiss High German.
 /// RandenSlow implements the basic state manipulation methods for
 /// architectures lacking AES hardware acceleration intrinsics.

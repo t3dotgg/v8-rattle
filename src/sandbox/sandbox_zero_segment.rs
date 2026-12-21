@@ -5,6 +5,9 @@
 // From src/sandbox/sandbox-zero-segment.h
 
 use crate::include::v8_internal::{GB, MB};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// The first 4GB of the process' address space are reserved by the
 /// platform/allocator as an inaccessible or read-only zero segment to mitigate

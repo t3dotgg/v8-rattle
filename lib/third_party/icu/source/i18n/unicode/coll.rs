@@ -22,6 +22,9 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucol::{
     UColAttribute, UColAttributeValue, UColReorderCode, UCollationResult,
 };
 use crate::opaque::CollationKey;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // The <code>Collator</code> class performs locale-sensitive string
 // comparison.<br>
@@ -107,6 +110,8 @@ use crate::opaque::CollationKey;
 pub struct Collator {
     pub base: UObject,
 }
+
+rt::derives!(Collator, base: UObject);
 
 // Collator public enums -----------------------------------------------
 

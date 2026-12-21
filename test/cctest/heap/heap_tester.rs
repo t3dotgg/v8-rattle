@@ -4,6 +4,8 @@
 //
 // From test/cctest/heap/heap-tester.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapTester {

@@ -25,6 +25,7 @@
 // What libv8.so has in another form than lib/absl/profiling/internal/sample_recorder.rs, or alone.
 
 use super::*;
+use crate::lib::atomic::__cxx_atomic_base_impl;
 
 /// Holds samples and their associated stack traces with a soft limit of
 /// `set_hashtablez_max_samples()`.
@@ -33,9 +34,9 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashtablezSampler {
-    pub dropped_samples: atomic<usize, AtomicBaseTrue<usize>>,
-    pub size_estimate: atomic<usize, AtomicBaseTrue<usize>>,
-    pub max_samples: atomic<usize, AtomicBaseTrue<usize>>,
+    pub dropped_samples: atomic<usize, __atomic_base<usize>>,
+    pub size_estimate: atomic<usize, __atomic_base<usize>>,
+    pub max_samples: atomic<usize, __atomic_base<usize>>,
     /// Intrusive lock free linked lists for tracking samples.
     ///
     /// `all` records all samples (they are never removed from this list) and is
@@ -60,7 +61,7 @@ pub struct HashtablezSampler {
     ///   +---+                                    |
     ///     ^                                      |
     ///     +--------------------------------------+
-    pub all: AtomicPtr<*mut HashtablezInfo, __cxx_atomic_base_impl<*mut HashtablezInfo>>,
+    pub all: AtomicPtr<Ptr<HashtablezInfo>, __cxx_atomic_base_impl<Ptr<HashtablezInfo>>>,
     pub graveyard: HashtablezInfo,
     pub dispose: AtomicPtr<
         Option<unsafe fn(*const HashtablezInfo)>,
@@ -69,18 +70,18 @@ pub struct HashtablezSampler {
 }
 
 impl HashtablezSampler {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).dropped_samples = atomic::from_value(0);
-        (*this).size_estimate = atomic::from_value(0);
-        (*this).max_samples = atomic::from_value((1i32 << 20) as usize);
-        (*this).all =
-            AtomicPtr::<*mut HashtablezInfo, __cxx_atomic_base_impl<*mut HashtablezInfo>>::from_value(ptr::null_mut());
-        HashtablezInfo::construct(&raw mut (*this).graveyard);
-        (*this).dispose = AtomicPtr::<
+    pub unsafe fn construct(&self) {
+        self.m().dropped_samples = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().size_estimate = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        self.m().max_samples = atomic::<usize, __atomic_base<usize>>::from_value((1i32 << 20) as usize);
+        self.m().all =
+            AtomicPtr::<Ptr<HashtablezInfo>, __cxx_atomic_base_impl<Ptr<HashtablezInfo>>>::from_value(Ptr::null());
+        self.graveyard.construct();
+        self.m().dispose = AtomicPtr::<
             Option<unsafe fn(*const HashtablezInfo)>,
             __cxx_atomic_base_impl<Option<unsafe fn(*const HashtablezInfo)>>,
         >::from_value(None);
-        rt::object!(l = MutexLock::construct(&raw mut (*(&raw mut (*this).graveyard as *mut Sample)).init_mu));
-        (*(&raw mut (*this).graveyard as *mut Sample)).dead = &raw mut (*this).graveyard;
+        rt::object!(l = MutexLock::construct(self.graveyard.init_mu.p()));
+        self.m().graveyard.dead = self.graveyard.p();
     }
 }

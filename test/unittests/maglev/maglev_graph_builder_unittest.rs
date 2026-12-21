@@ -8,7 +8,7 @@ use std::ptr;
 use crate::imports::strcmp;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::{
-    UniquePtrArray_2, UniquePtrMaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest,
+    DefaultDeleteArray, UniquePtrArray, UniquePtrMaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest,
     UniquePtrMaglevGraphBuilderTestLoopEffectEpochComparisonTest,
     UniquePtrMaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest,
     UniquePtrMaglevGraphBuilderTestTrailingArgumentsRemovalTest,
@@ -19,53 +19,37 @@ use crate::lib::memory::{
     unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::utility::PairMaglevCompilationInfo;
-use crate::src::base::logging::{check, check_eq, check_eq_4, check_not_null, check_null, v8_fatal};
+use crate::lib::utility::{PairMaglevCompilationInfo, make_pair};
+use crate::src::base::logging::{check, check_eq, check_not_null, check_null, v8_fatal};
 use crate::src::common::globals::AllocationType;
-use crate::src::compiler::heap_refs::SharedFunctionInfoRef;
-use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::HandleScope;
-use crate::src::handles::persistent_handles::{PersistentHandles, PersistentHandlesScope};
-use crate::src::maglev::maglev_basic_block::BasicBlock;
+use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 use crate::src::maglev::maglev_graph_labeller::{MaglevGraphLabeller, MaglevGraphLabellerScope};
-use crate::src::maglev::maglev_interpreter_frame_state::{
-    LoopMergePointInterpreterFrameState, MergePointInterpreterFrameState,
-};
 use crate::src::maglev::maglev_ir::{
-    CallKnownJSFunction, FIXED_INPUT_COUNT_4, InlinedAllocation, NodeBase, RootConstant, StoreMap,
+    AllocationBlock, CallKnownJSFunction, InlinedAllocation, NodeBase, RootConstant, StoreMap,
     VarargsNodeTMixinCallKnownJSFunction,
 };
-use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::string::String;
 use crate::src::roots::roots::RootIndex;
 use crate::src::utils::utils::BytecodeOffset;
-use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::common::flag_utils::FlagScope;
-use crate::test_::unittests::copies::lib::utility::make_pair;
-use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_root_index;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_maglev_graph_builder_test;
 use crate::test_::unittests::test_utils::{TestWithNativeContext, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, expect_eq, expect_eq_2,
+    expect_false, expect_ne, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -73,17 +57,17 @@ pub struct MaglevGraphBuilderTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(MaglevGraphBuilderTest, base: TestWithNativeContextAndZone);
+
 impl MaglevGraphBuilderTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_GRAPH_BUILDER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -102,15 +86,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_VTABLE: rt::Const<(rt::VTable<MaglevGraphBu
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MaglevGraphBuilderTestVtable {
-            destroy: MaglevGraphBuilderTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MaglevGraphBuilderTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -120,205 +107,109 @@ pub struct MaglevGraphBuilderTestLoopEffectEpochComparisonTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestLoopEffectEpochComparisonTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestLoopEffectEpochComparisonTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
+        rt::object!(allow_natives_syntax = FlagScope::<bool>::construct(V8_FLAGS.p().allow_natives_syntax.p(), true));
         rt::object!(
-            allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
+            non_eager_inlining = FlagScope::<bool>::construct(V8_FLAGS.p().maglev_non_eager_inlining.p(), true)
         );
         rt::object!(
-            non_eager_inlining = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).maglev_non_eager_inlining, true)
+            optimistic_loops = FlagScope::<bool>::construct(V8_FLAGS.p().maglev_optimistic_peeled_loops.p(), true)
         );
-        rt::object!(
-            optimistic_loops =
-                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).maglev_optimistic_peeled_loops, true)
-        );
-        {
-            let mut t = rt::room!([bool; 2]);
-            *(&raw mut t as *mut bool) = false;
-            *(&raw mut t as *mut bool).add(1) = true;
-            let range = initializer_list::<bool>::of(&raw mut t);
-            for peeling in rt::values(range.begin(), range.end()) {
-                rt::object!(
-                    loop_peeling = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).maglev_loop_peeling, peeling)
-                );
-                {
-                    let mut t_2 = rt::room!([bool; 2]);
-                    *(&raw mut t_2 as *mut bool) = false;
-                    *(&raw mut t_2 as *mut bool).add(1) = true;
-                    let range_2 = initializer_list::<bool>::of(&raw mut t_2);
-                    for has_effects in rt::values(range_2.begin(), range_2.end()) {
-                        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(
-                            this as *const TestWithNativeContext,
-                        )));
-                        rt::scoped!(string, script = string::with_value(c"\n        function f(object, n) {\n          let result = 0;\n          for (let i = 0; i < n; ++i) {\n            result += i;\n      ".as_ptr(), rt::zeroed!(allocator<i8>)));
-                        if has_effects {
-                            string::add_assign_2(&raw mut script, c"object.x = i;".as_ptr());
-                        }
-                        string::add_assign_2(&raw mut script, c"\n          }\n          return result;\n        }\n        %PrepareFunctionForOptimization(f);\n        f({x: 0}, 10);\n        (f)\n      ".as_ptr());
-                        let function = TestWithNativeContext::run_js_js_function(
-                            this as *mut TestWithNativeContext,
-                            string::c_str_i8(&raw const script),
-                        );
-                        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
-                        MaglevCompilationInfo::set_graph_labeller(
-                            info.arrow(),
-                            rt::new_at(
-                                rt::operator_new(size_of::<MaglevGraphLabeller>()) as *mut MaglevGraphLabeller,
-                                MaglevGraphLabeller::new(),
-                            ),
-                        );
-                        rt::object!(
-                            graph_labeller_scope = MaglevGraphLabellerScope::construct(
-                                MaglevCompilationInfo::graph_labeller(info.arrow())
-                            )
-                        );
-                        let graph = Graph::make(info.get());
-                        rt::object!(
-                            persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(
-                                this as *const TestWithNativeContext
-                            ))
-                        );
-                        rt::object!(
-                            graph_builder = MaglevGraphBuilder::construct(
-                                Isolate::as_local_isolate(TestWithNativeContext::isolate(
-                                    this as *const TestWithNativeContext
-                                )),
-                                MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
-                                graph,
-                                ptr::null_mut()
-                            )
-                        );
-                        {
-                            rt::scoped!(
-                                AssertionResultExpectation,
-                                gtest_are_ = AssertionResultExpectation {
-                                    assertion_result: AssertionResult::from_bool_2(MaglevGraphBuilder::build(
-                                        graph_builder
-                                    )),
-                                    expected_result: true
-                                }
-                            );
-                            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                {
-                                    rt::temp!(t_3, Message);
-                                    rt::temp!(t_4, string);
-                                    rt::temp!(t_5, AssertHelper);
-                                    Message::construct(t_3.p());
-                                    let a = t_3.live() as *const Message;
-                                    AssertHelper::construct_string_view(
-                                        t_5.p(),
-                                        TestPartResultType::FatalFailure,
-                                        string_view::of(
-                                            c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
-                                        ),
-                                        58,
-                                        string::to_basic_string_view({
-                                            get_bool_assertion_failure_message(
-                                                t_4.p(),
-                                                &raw const gtest_are_.assertion_result,
-                                                c"graph_builder.Build()".as_ptr(),
-                                                c"false".as_ptr(),
-                                                c"true".as_ptr(),
-                                            );
-                                            t_4.live()
-                                        }),
-                                    );
-                                    AssertHelper::assign(t_5.live(), a);
-                                }
-                                return;
-                            }
-                        }
-                        let mut loop_count: i32 = 0;
-                        let range_3 = Graph::blocks(graph);
-                        for block in rt::values(ZoneVector::begin_mut(range_3), ZoneVector::end_mut(range_3)) {
-                            if !BasicBlock::is_loop(block) {
-                                continue;
-                            }
-                            loop_count = loop_count.wrapping_add(1);
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"has_effects".as_ptr(),
-                                    c"block->state()->AsLoopHeader()->loop_has_effects()".as_ptr(),
-                                    &raw const has_effects,
-                                    &LoopMergePointInterpreterFrameState::loop_has_effects(
-                                        MergePointInterpreterFrameState::as_loop_header(BasicBlock::state(block)),
-                                    ),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t_3, Message);
-                                        rt::temp!(t_4, AssertHelper);
-                                        Message::construct(t_3.p());
-                                        let a = t_3.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_4.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
-                                            64,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_4.live(), a);
-                                    }
-                                }
-                            }
-                        }
-                        {
-                            let mut gtest_ar = rt::room!(AssertionResult);
-                            EqHelper::compare::<i32, _>(
-                                &raw mut gtest_ar,
-                                c"1".as_ptr(),
-                                c"loop_count".as_ptr(),
-                                &1,
-                                &raw const loop_count,
-                            );
-                            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                {
-                                    rt::temp!(t_3, Message);
-                                    rt::temp!(t_4, AssertHelper);
-                                    Message::construct(t_3.p());
-                                    let a = t_3.live() as *const Message;
-                                    AssertHelper::construct(
-                                        t_4.p(),
-                                        TestPartResultType::NonFatalFailure,
-                                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
-                                        66,
-                                        AssertionResult::failure_message(&raw const gtest_ar),
-                                    );
-                                    AssertHelper::assign(t_4.live(), a);
-                                }
-                            }
-                        }
-                        &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
-                            as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
-                    }
+        let mut t = rt::room!([bool; 2]);
+        *t.p().cast::<bool>().m() = false;
+        *t.p().cast::<bool>().add(1).m() = true;
+        let range = initializer_list::<bool>::of(t.p().raw());
+        for peeling in rt::values(range.begin(), range.end()) {
+            rt::object!(loop_peeling = FlagScope::<bool>::construct(V8_FLAGS.p().maglev_loop_peeling.p(), peeling));
+            let mut t_2 = rt::room!([bool; 2]);
+            *t_2.p().cast::<bool>().m() = false;
+            *t_2.p().cast::<bool>().add(1).m() = true;
+            let range_2 = initializer_list::<bool>::of(t_2.p().raw());
+            for has_effects in rt::values(range_2.begin(), range_2.end()) {
+                let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+                rt::scoped!(string, script = string::with_value(c"\n        function f(object, n) {\n          let result = 0;\n          for (let i = 0; i < n; ++i) {\n            result += i;\n      ".p(), rt::zeroed!(allocator<i8>)));
+                if has_effects {
+                    script.add_assign_2(c"object.x = i;".p());
                 }
+                script.add_assign_2(c"\n          }\n          return result;\n        }\n        %PrepareFunctionForOptimization(f);\n        f({x: 0}, 10);\n        (f)\n      ".p());
+                let function = TestWithNativeContext::run_js_js_function(self, script.c_str());
+                rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
+                info.set_graph_labeller(rt::new_at(
+                    rt::operator_new(size_of::<MaglevGraphLabeller>()).cast::<MaglevGraphLabeller>(),
+                    MaglevGraphLabeller::new(),
+                ));
+                rt::object!(graph_labeller_scope = MaglevGraphLabellerScope::construct(info.graph_labeller()));
+                let graph = Graph::make(info.get());
+                rt::object!(persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(self)));
+                rt::object!(
+                    graph_builder = MaglevGraphBuilder::construct(
+                        TestWithNativeContext::isolate(self).as_local_isolate(),
+                        info.toplevel_compilation_unit(),
+                        graph,
+                        Ptr::null()
+                    )
+                );
+                assert_true!(
+                    graph_builder.build(),
+                    c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+                    c"graph_builder.Build()",
+                    58
+                );
+                let mut loop_count: i32 = 0;
+                let range_3 = graph.blocks();
+                for block in rt::values(range_3.begin_mut(), range_3.end_mut()) {
+                    if !block.is_loop() {
+                        continue;
+                    }
+                    loop_count = loop_count.wrapping_add(1);
+                    expect_eq_2!(
+                        has_effects.p(),
+                        Ptr::to(&mut block.state().as_loop_header().loop_has_effects()),
+                        bool,
+                        bool,
+                        c"has_effects",
+                        c"block->state()->AsLoopHeader()->loop_has_effects()",
+                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+                        64
+                    );
+                }
+                expect_eq!(
+                    Ptr::to(&mut 1),
+                    loop_count.p(),
+                    i32,
+                    i32,
+                    c"1",
+                    c"loop_count",
+                    c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+                    66
+                );
+                Ptr::to(&mut rt::scoped(persistent_scope.detach()).0);
             }
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LoopEffectEpochComparison".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 23)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 23), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 23), UniquePtrMaglevGraphBuilderTestLoopEffectEpochComparisonTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestLoopEffectEpochComparisonTest>(TestFactoryImpl::<MaglevGraphBuilderTestLoopEffectEpochComparisonTest>::new_maglev_graph_builder_test_loop_effect_epoch_comparison_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"LoopEffectEpochComparison".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 23)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 23), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 23), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestLoopEffectEpochComparisonTest>(TestFactoryImpl::<MaglevGraphBuilderTestLoopEffectEpochComparisonTest>::new_maglev_graph_builder_test_loop_effect_epoch_comparison_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestLoopEffectEpochComparisonTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MAGLEV_GRAPH_BUILDER_TEST_LOOP_EFFECT_EPOCH_COMPARISON_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_LOOP_EFFECT_EPOCH_COMPARISON_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -339,27 +230,30 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_LOOP_EFFECT_EPOCH_COMPARISON_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestLoopEffectEpochComparisonTestVtable {
-        destroy: MaglevGraphBuilderTestLoopEffectEpochComparisonTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestLoopEffectEpochComparisonTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestLoopEffectEpochComparisonTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
-pub unsafe fn get_unique_node<T: Copy, const N: u16>(graph: *mut Graph) -> *mut T {
-    let mut target: *mut T = ptr::null_mut();
-    let range = Graph::blocks(graph);
-    for block in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
-        let range_2 = BasicBlock::nodes(block);
-        for node in rt::values(ZoneVector::begin_mut(range_2), ZoneVector::end_mut(range_2)) {
-            if NodeBase::is::<N>(node as *const NodeBase) {
+pub unsafe fn get_unique_node<T: Copy, const N: u16>(graph: Ptr<Graph>) -> Ptr<T> {
+    let mut target: Ptr<T> = Ptr::null();
+    let range = graph.blocks();
+    for block in rt::values(range.begin_mut(), range.end_mut()) {
+        let range_2 = block.nodes();
+        for node in rt::values(range_2.begin_mut(), range_2.end_mut()) {
+            if node.is::<N>() {
                 check_null!(target, c"(target) == nullptr");
-                target = NodeBase::cast_mut::<T>(node as *mut NodeBase);
+                target = (*node).cast_mut::<T>();
             }
         }
     }
@@ -367,13 +261,13 @@ pub unsafe fn get_unique_node<T: Copy, const N: u16>(graph: *mut Graph) -> *mut 
     target
 }
 
-pub unsafe fn count_nodes<const N: u16>(graph: *mut Graph) -> i32 {
+pub unsafe fn count_nodes<const N: u16>(graph: Ptr<Graph>) -> i32 {
     let mut count: i32 = 0;
-    let range = Graph::blocks(graph);
-    for block in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
-        let range_2 = BasicBlock::nodes(block);
-        for node in rt::values(ZoneVector::begin_mut(range_2), ZoneVector::end_mut(range_2)) {
-            if NodeBase::is::<N>(node as *const NodeBase) {
+    let range = graph.blocks();
+    for block in rt::values(range.begin_mut(), range.end_mut()) {
+        let range_2 = block.nodes();
+        for node in rt::values(range_2.begin_mut(), range_2.end_mut()) {
+            if node.is::<N>() {
                 count = count.wrapping_add(1);
             }
         }
@@ -387,84 +281,76 @@ pub struct MaglevGraphBuilderTestTrailingArgumentsRemovalTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestTrailingArgumentsRemovalTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestTrailingArgumentsRemovalTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        {
-            let mut t = rt::room!([bool; 2]);
-            *(&raw mut t as *mut bool) = true;
-            *(&raw mut t as *mut bool).add(1) = false;
-            let range = initializer_list::<bool>::of(&raw mut t);
-            for strict in rt::values(range.begin(), range.end()) {
-                let _scope =
-                    rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-                rt::scoped!(string, script = string::new());
-                if strict {
-                    string::add_assign_2(&raw mut script, c"'use strict'\n".as_ptr());
-                }
-                string::add_assign_2(&raw mut script, c"\n      function f(a, b) { return a + b; }\n      function g(a, b, c, d) { return f(a, b, c, d); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4);\n      (g)\n    ".as_ptr());
-                let function = TestWithNativeContext::run_js_js_function(
-                    this as *mut TestWithNativeContext,
-                    string::c_str_i8(&raw const script),
-                );
-                check_eq_4!(
-                    strict,
-                    SharedFunctionInfo::can_only_access_fixed_formal_parameters(
-                        JSFunction::shared(function.arrow().arrow()).arrow()
-                    ),
-                    c"strict == function->shared()->CanOnlyAccessFixedFormalParameters()"
-                );
-                rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
-                let graph = Graph::make(info.get());
-                rt::object!(
-                    persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(
-                        this as *const TestWithNativeContext
-                    ))
-                );
-                rt::object!(
-                    graph_builder = MaglevGraphBuilder::construct(
-                        Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                        MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
-                        graph,
-                        ptr::null_mut()
-                    )
-                );
-                check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
-                let func = get_unique_node::<CallKnownJSFunction, { NodeBase::OPCODE_OF_CALL_KNOWN_JS_FUNCTION as u16 }>(
-                    graph,
-                );
-                check_eq!(
-                    (if strict { 2 } else { 4 }),
-                    VarargsNodeTMixinCallKnownJSFunction::num_args(func as *const VarargsNodeTMixinCallKnownJSFunction),
-                    c"strict ? 2 : 4 == func->num_args()"
-                );
-                rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, callee = String::to_c_string(SharedFunctionInfo::name(SharedFunctionInfoRef::object(&CallKnownJSFunction::shared_function_info(func)).arrow().arrow()).arrow(), ptr::null_mut()));
-                check_eq!(0, strcmp(c"f".as_ptr(), callee.get()), c"0 == strcmp(\"f\", callee.get())");
-                &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
-                    as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let mut t = rt::room!([bool; 2]);
+        *t.p().cast::<bool>().m() = true;
+        *t.p().cast::<bool>().add(1).m() = false;
+        let range = initializer_list::<bool>::of(t.p().raw());
+        for strict in rt::values(range.begin(), range.end()) {
+            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+            rt::scoped!(string, script = string::new());
+            if strict {
+                script.add_assign_2(c"'use strict'\n".p());
             }
+            script.add_assign_2(c"\n      function f(a, b) { return a + b; }\n      function g(a, b, c, d) { return f(a, b, c, d); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4);\n      (g)\n    ".p());
+            let function = TestWithNativeContext::run_js_js_function(self, script.c_str());
+            check_eq!(
+                strict,
+                function.shared().can_only_access_fixed_formal_parameters(),
+                c"strict == function->shared()->CanOnlyAccessFixedFormalParameters()"
+            );
+            rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
+            let graph = Graph::make(info.get());
+            rt::object!(persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(self)));
+            rt::object!(
+                graph_builder = MaglevGraphBuilder::construct(
+                    TestWithNativeContext::isolate(self).as_local_isolate(),
+                    info.toplevel_compilation_unit(),
+                    graph,
+                    Ptr::null()
+                )
+            );
+            check!(graph_builder.build(), c"graph_builder.Build()");
+            let func =
+                get_unique_node::<CallKnownJSFunction, { NodeBase::OPCODE_OF_CALL_KNOWN_JS_FUNCTION as u16 }>(graph);
+            check_eq!(
+                (if strict { 2 } else { 4 }),
+                func.cast::<VarargsNodeTMixinCallKnownJSFunction>().num_args(),
+                c"strict ? 2 : 4 == func->num_args()"
+            );
+            rt::scoped!(
+                UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+                callee = func.shared_function_info().object().name().to_c_string(Ptr::null())
+            );
+            check_eq!(0, strcmp(c"f".as_ptr(), callee.get().raw()), c"0 == strcmp(\"f\", callee.get())");
+            Ptr::to(&mut rt::scoped(persistent_scope.detach()).0);
         }
     }
 }
 
-pub static MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_trailing_arguments_removal_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TrailingArgumentsRemoval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 100), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 100), UniquePtrMaglevGraphBuilderTestTrailingArgumentsRemovalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestTrailingArgumentsRemovalTest>(TestFactoryImpl::<MaglevGraphBuilderTestTrailingArgumentsRemovalTest>::new_maglev_graph_builder_test_trailing_arguments_removal_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"TrailingArgumentsRemoval".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 100)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 100), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 100), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestTrailingArgumentsRemovalTest>(TestFactoryImpl::<MaglevGraphBuilderTestTrailingArgumentsRemovalTest>::new_maglev_graph_builder_test_trailing_arguments_removal_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestTrailingArgumentsRemovalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -484,15 +370,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_TRAILING_ARGUMENTS_REMOVAL_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestTrailingArgumentsRemovalTestVtable {
-        destroy: MaglevGraphBuilderTestTrailingArgumentsRemovalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestTrailingArgumentsRemovalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestTrailingArgumentsRemovalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -502,75 +391,62 @@ pub struct MaglevGraphBuilderTestUnusedArgumentsRemovalTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestUnusedArgumentsRemovalTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(a, b) { return b; }\n      function g(a, b) { return f(a, b); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator<i8>)));
-        let function = TestWithNativeContext::run_js_js_function(
-            this as *mut TestWithNativeContext,
-            string::c_str_i8(&raw const script),
-        );
-        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(a, b) { return b; }\n      function g(a, b) { return f(a, b); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2);\n      (g)\n    ".p(), rt::zeroed!(allocator<i8>)));
+        let function = TestWithNativeContext::run_js_js_function(self, script.c_str());
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
         let graph = Graph::make(info.get());
-        rt::object!(
-            persistent_scope =
-                PersistentHandlesScope::construct(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
-        );
+        rt::object!(persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(self)));
         rt::object!(
             graph_builder = MaglevGraphBuilder::construct(
-                Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
+                TestWithNativeContext::isolate(self).as_local_isolate(),
+                info.toplevel_compilation_unit(),
                 graph,
-                ptr::null_mut()
+                Ptr::null()
             )
         );
-        check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
+        check!(graph_builder.build(), c"graph_builder.Build()");
         let func = get_unique_node::<CallKnownJSFunction, { NodeBase::OPCODE_OF_CALL_KNOWN_JS_FUNCTION as u16 }>(graph);
-        check_eq!(
-            2,
-            VarargsNodeTMixinCallKnownJSFunction::num_args(func as *const VarargsNodeTMixinCallKnownJSFunction),
-            c"2 == func->num_args()"
+        check_eq!(2, func.cast::<VarargsNodeTMixinCallKnownJSFunction>().num_args(), c"2 == func->num_args()");
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            callee = func.shared_function_info().object().name().to_c_string(Ptr::null())
         );
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, callee = String::to_c_string(SharedFunctionInfo::name(SharedFunctionInfoRef::object(&CallKnownJSFunction::shared_function_info(func)).arrow().arrow()).arrow(), ptr::null_mut()));
-        check_eq!(0, strcmp(c"f".as_ptr(), callee.get()), c"0 == strcmp(\"f\", callee.get())");
+        check_eq!(0, strcmp(c"f".as_ptr(), callee.get().raw()), c"0 == strcmp(\"f\", callee.get())");
         // First arg has been eliminated.
-        let _cmp = cmp_eq_impl_root_index(
-            RootConstant::index(NodeBase::cast_mut::<RootConstant>(
-                &raw mut (*VarargsNodeTMixinCallKnownJSFunction::arg::<{ FIXED_INPUT_COUNT_4 }>(
-                    func as *mut VarargsNodeTMixinCallKnownJSFunction,
-                    0,
-                )
-                .node())
-                .base
-                .base,
-            )),
-            RootIndex::OptimizedOut,
+        let _cmp = matches!(
+            (*func.cast::<VarargsNodeTMixinCallKnownJSFunction>().arg(0).node()).cast_mut::<RootConstant>().index(),
+            RootIndex::OptimizedOut
         );
         rt::check!(_cmp, v8_fatal, c"func->arg(0).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
-            as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
+        Ptr::to(&mut rt::scoped(persistent_scope.detach()).0);
     }
 }
 
-pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_unused_arguments_removal_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedArgumentsRemoval".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 133)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 133), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 133), UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalTest>::new_maglev_graph_builder_test_unused_arguments_removal_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"UnusedArgumentsRemoval".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 133)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 133), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 133), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalTest>::new_maglev_graph_builder_test_unused_arguments_removal_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) = rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -590,15 +466,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestUnusedArgumentsRemovalTestVtable {
-        destroy: MaglevGraphBuilderTestUnusedArgumentsRemovalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestUnusedArgumentsRemovalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestUnusedArgumentsRemovalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -611,81 +490,67 @@ pub struct MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
         // The 6th parameter (index 5) is unused; all others are used.
-        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(a, b, c, d, e, unused) { return a + b + c + d + e; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator<i8>)));
-        let function = TestWithNativeContext::run_js_js_function(
-            this as *mut TestWithNativeContext,
-            string::c_str_i8(&raw const script),
-        );
-        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
+        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(a, b, c, d, e, unused) { return a + b + c + d + e; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".p(), rt::zeroed!(allocator<i8>)));
+        let function = TestWithNativeContext::run_js_js_function(self, script.c_str());
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
         let graph = Graph::make(info.get());
-        rt::object!(
-            persistent_scope =
-                PersistentHandlesScope::construct(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
-        );
+        rt::object!(persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(self)));
         rt::object!(
             graph_builder = MaglevGraphBuilder::construct(
-                Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
+                TestWithNativeContext::isolate(self).as_local_isolate(),
+                info.toplevel_compilation_unit(),
                 graph,
-                ptr::null_mut()
+                Ptr::null()
             )
         );
-        check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
+        check!(graph_builder.build(), c"graph_builder.Build()");
         let func = get_unique_node::<CallKnownJSFunction, { NodeBase::OPCODE_OF_CALL_KNOWN_JS_FUNCTION as u16 }>(graph);
         // No trailing arguments to remove: all 6 are formal parameters.
-        check_eq!(
-            6,
-            VarargsNodeTMixinCallKnownJSFunction::num_args(func as *const VarargsNodeTMixinCallKnownJSFunction),
-            c"6 == func->num_args()"
+        check_eq!(6, func.cast::<VarargsNodeTMixinCallKnownJSFunction>().num_args(), c"6 == func->num_args()");
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            callee = func.shared_function_info().object().name().to_c_string(Ptr::null())
         );
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, callee = String::to_c_string(SharedFunctionInfo::name(SharedFunctionInfoRef::object(&CallKnownJSFunction::shared_function_info(func)).arrow().arrow()).arrow(), ptr::null_mut()));
-        check_eq!(0, strcmp(c"f".as_ptr(), callee.get()), c"0 == strcmp(\"f\", callee.get())");
+        check_eq!(0, strcmp(c"f".as_ptr(), callee.get().raw()), c"0 == strcmp(\"f\", callee.get())");
         // The unused parameter at index 5 must have been replaced.
-        let _cmp = cmp_eq_impl_root_index(
-            RootConstant::index(NodeBase::cast_mut::<RootConstant>(
-                &raw mut (*VarargsNodeTMixinCallKnownJSFunction::arg::<{ FIXED_INPUT_COUNT_4 }>(
-                    func as *mut VarargsNodeTMixinCallKnownJSFunction,
-                    5,
-                )
-                .node())
-                .base
-                .base,
-            )),
-            RootIndex::OptimizedOut,
+        let _cmp = matches!(
+            (*func.cast::<VarargsNodeTMixinCallKnownJSFunction>().arg(5).node()).cast_mut::<RootConstant>().index(),
+            RootIndex::OptimizedOut
         );
         rt::check!(_cmp, v8_fatal, c"func->arg(5).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
-            as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
+        Ptr::to(&mut rt::scoped(persistent_scope.detach()).0);
     }
 }
 
-pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_unused_arguments_removal_high_index_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedArgumentsRemovalHighIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 166), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 166), UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest>::new_maglev_graph_builder_test_unused_arguments_removal_high_index_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"UnusedArgumentsRemovalHighIndex".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 166)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 166), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 166), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest>::new_maglev_graph_builder_test_unused_arguments_removal_high_index_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_VTABLE));
         // Regression test for the unused-parameter replacement loop bounding on
         // `sizeof(unused_parameter_bits)` (== 4) instead of the highest set bit. An
         // unused parameter at an index >= 4 must still be replaced by OptimizedOut.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -706,15 +571,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_HIGH_INDEX_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTestVtable {
-        destroy: MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestUnusedArgumentsRemovalHighIndexTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -728,75 +596,61 @@ pub struct MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
         // `f` has 5 formal parameters; the 5th (index 4) is unused. It is called with
         // 6 arguments, so the call is truncated down to 5 arguments.
-        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(a, b, c, d, unused) { return a + b + c + d; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator<i8>)));
-        let function = TestWithNativeContext::run_js_js_function(
-            this as *mut TestWithNativeContext,
-            string::c_str_i8(&raw const script),
-        );
-        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
+        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(a, b, c, d, unused) { return a + b + c + d; }\n      function g(a, b, c, d, e, h) { return f(a, b, c, d, e, h); }\n      %PrepareFunctionForOptimization(g);\n      g(1, 2, 3, 4, 5, 6);\n      (g)\n    ".p(), rt::zeroed!(allocator<i8>)));
+        let function = TestWithNativeContext::run_js_js_function(self, script.c_str());
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
         let graph = Graph::make(info.get());
-        rt::object!(
-            persistent_scope =
-                PersistentHandlesScope::construct(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
-        );
+        rt::object!(persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(self)));
         rt::object!(
             graph_builder = MaglevGraphBuilder::construct(
-                Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
+                TestWithNativeContext::isolate(self).as_local_isolate(),
+                info.toplevel_compilation_unit(),
                 graph,
-                ptr::null_mut()
+                Ptr::null()
             )
         );
-        check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
+        check!(graph_builder.build(), c"graph_builder.Build()");
         let func = get_unique_node::<CallKnownJSFunction, { NodeBase::OPCODE_OF_CALL_KNOWN_JS_FUNCTION as u16 }>(graph);
         // The trailing 6th argument has been dropped, leaving the 5 formal params.
-        check_eq!(
-            5,
-            VarargsNodeTMixinCallKnownJSFunction::num_args(func as *const VarargsNodeTMixinCallKnownJSFunction),
-            c"5 == func->num_args()"
+        check_eq!(5, func.cast::<VarargsNodeTMixinCallKnownJSFunction>().num_args(), c"5 == func->num_args()");
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            callee = func.shared_function_info().object().name().to_c_string(Ptr::null())
         );
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, callee = String::to_c_string(SharedFunctionInfo::name(SharedFunctionInfoRef::object(&CallKnownJSFunction::shared_function_info(func)).arrow().arrow()).arrow(), ptr::null_mut()));
-        check_eq!(0, strcmp(c"f".as_ptr(), callee.get()), c"0 == strcmp(\"f\", callee.get())");
+        check_eq!(0, strcmp(c"f".as_ptr(), callee.get().raw()), c"0 == strcmp(\"f\", callee.get())");
         // The unused parameter at index 4 must have been replaced.
-        let _cmp = cmp_eq_impl_root_index(
-            RootConstant::index(NodeBase::cast_mut::<RootConstant>(
-                &raw mut (*VarargsNodeTMixinCallKnownJSFunction::arg::<{ FIXED_INPUT_COUNT_4 }>(
-                    func as *mut VarargsNodeTMixinCallKnownJSFunction,
-                    4,
-                )
-                .node())
-                .base
-                .base,
-            )),
-            RootIndex::OptimizedOut,
+        let _cmp = matches!(
+            (*func.cast::<VarargsNodeTMixinCallKnownJSFunction>().arg(4).node()).cast_mut::<RootConstant>().index(),
+            RootIndex::OptimizedOut
         );
         rt::check!(_cmp, v8_fatal, c"func->arg(4).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
-            as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
+        Ptr::to(&mut rt::scoped(persistent_scope.detach()).0);
     }
 }
 
-pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_unused_arguments_removal_with_truncation_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedArgumentsRemovalWithTruncation".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 202)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 202), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 202), UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest>::new_maglev_graph_builder_test_unused_arguments_removal_with_truncation_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"UnusedArgumentsRemovalWithTruncation".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 202)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 202), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 202), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest>::new_maglev_graph_builder_test_unused_arguments_removal_with_truncation_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TEST_VTABLE));
         // Regression test for the truncation path: when the callee is invoked with more
         // arguments than it has formal parameters, the trailing arguments are dropped
         // and unused parameters (including ones at high indices) must still be replaced
@@ -804,7 +658,7 @@ impl MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -826,15 +680,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_WITH_TRUNCATION_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTestVtable {
-        destroy: MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestUnusedArgumentsRemovalWithTruncationTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -849,89 +706,71 @@ pub struct MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
         // `f` has 32 parameters. Only the last one (index 31) is used; all of the
         // first 31 parameters (indices 0..30) are unused, yielding unused-parameter
         // bits of 0x7FFFFFFF. The used parameter at index 31 must NOT be replaced.
-        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13,\n                 p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25,\n                 p26, p27, p28, p29, p30, p31) {\n        return p31;\n      }\n      function g() {\n        return f(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,\n                 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31);\n      }\n      %PrepareFunctionForOptimization(g);\n      g();\n      (g)\n    ".as_ptr(), rt::zeroed!(allocator<i8>)));
-        let function = TestWithNativeContext::run_js_js_function(
-            this as *mut TestWithNativeContext,
-            string::c_str_i8(&raw const script),
-        );
-        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
+        rt::scoped!(string, script = string::with_value(c"\n      'use strict'\n      function f(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13,\n                 p14, p15, p16, p17, p18, p19, p20, p21, p22, p23, p24, p25,\n                 p26, p27, p28, p29, p30, p31) {\n        return p31;\n      }\n      function g() {\n        return f(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,\n                 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31);\n      }\n      %PrepareFunctionForOptimization(g);\n      g();\n      (g)\n    ".p(), rt::zeroed!(allocator<i8>)));
+        let function = TestWithNativeContext::run_js_js_function(self, script.c_str());
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
         let graph = Graph::make(info.get());
-        rt::object!(
-            persistent_scope =
-                PersistentHandlesScope::construct(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
-        );
+        rt::object!(persistent_scope = PersistentHandlesScope::construct(TestWithNativeContext::isolate(self)));
         rt::object!(
             graph_builder = MaglevGraphBuilder::construct(
-                Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
+                TestWithNativeContext::isolate(self).as_local_isolate(),
+                info.toplevel_compilation_unit(),
                 graph,
-                ptr::null_mut()
+                Ptr::null()
             )
         );
-        check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
+        check!(graph_builder.build(), c"graph_builder.Build()");
         let func = get_unique_node::<CallKnownJSFunction, { NodeBase::OPCODE_OF_CALL_KNOWN_JS_FUNCTION as u16 }>(graph);
-        check_eq!(
-            32,
-            VarargsNodeTMixinCallKnownJSFunction::num_args(func as *const VarargsNodeTMixinCallKnownJSFunction),
-            c"32 == func->num_args()"
+        check_eq!(32, func.cast::<VarargsNodeTMixinCallKnownJSFunction>().num_args(), c"32 == func->num_args()");
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            callee = func.shared_function_info().object().name().to_c_string(Ptr::null())
         );
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *mut i8>, callee = String::to_c_string(SharedFunctionInfo::name(SharedFunctionInfoRef::object(&CallKnownJSFunction::shared_function_info(func)).arrow().arrow()).arrow(), ptr::null_mut()));
-        check_eq!(0, strcmp(c"f".as_ptr(), callee.get()), c"0 == strcmp(\"f\", callee.get())");
+        check_eq!(0, strcmp(c"f".as_ptr(), callee.get().raw()), c"0 == strcmp(\"f\", callee.get())");
         // The used parameter at index 31 must NOT have been replaced.
-        let arg31 = NodeBase::try_cast_mut::<RootConstant, { NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 }>(
-            &raw mut (*VarargsNodeTMixinCallKnownJSFunction::arg::<{ FIXED_INPUT_COUNT_4 }>(
-                func as *mut VarargsNodeTMixinCallKnownJSFunction,
-                31,
-            )
-            .node())
-            .base
-            .base,
-        );
+        let arg31 = func
+            .cast::<VarargsNodeTMixinCallKnownJSFunction>()
+            .arg(31)
+            .node()
+            .try_cast_mut::<RootConstant, { NodeBase::OPCODE_OF_ROOT_CONSTANT as u16 }>();
         check!(
-            arg31.is_null() || !matches!(RootConstant::index(arg31), RootIndex::OptimizedOut),
+            arg31.is_null() || !matches!(arg31.index(), RootIndex::OptimizedOut),
             c"arg31 == nullptr || arg31->index() != RootIndex::kOptimizedOut"
         );
         // The unused parameter at index 30 must have been replaced.
-        let _cmp = cmp_eq_impl_root_index(
-            RootConstant::index(NodeBase::cast_mut::<RootConstant>(
-                &raw mut (*VarargsNodeTMixinCallKnownJSFunction::arg::<{ FIXED_INPUT_COUNT_4 }>(
-                    func as *mut VarargsNodeTMixinCallKnownJSFunction,
-                    30,
-                )
-                .node())
-                .base
-                .base,
-            )),
-            RootIndex::OptimizedOut,
+        let _cmp = matches!(
+            (*func.cast::<VarargsNodeTMixinCallKnownJSFunction>().arg(30).node()).cast_mut::<RootConstant>().index(),
+            RootIndex::OptimizedOut
         );
         rt::check!(_cmp, v8_fatal, c"func->arg(30).node()->Cast<RootConstant>()->index() == RootIndex::kOptimizedOut");
-        &mut rt::scoped(PersistentHandlesScope::detach(persistent_scope)).0
-            as *mut unique_ptr<PersistentHandles, default_delete<PersistentHandles>>;
+        Ptr::to(&mut rt::scoped(persistent_scope.detach()).0);
     }
 }
 
-pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_unused_arguments_removal_sign_extension_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedArgumentsRemovalSignExtension".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 240)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 240), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 240), UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest>::new_maglev_graph_builder_test_unused_arguments_removal_sign_extension_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"UnusedArgumentsRemovalSignExtension".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 240)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 240), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 240), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest>(TestFactoryImpl::<MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest>::new_maglev_graph_builder_test_unused_arguments_removal_sign_extension_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TEST_VTABLE));
         // Regression test for `unused_parameter_bits` being stored as a 31-bit pattern
         // in a Smi: reading it back used to sign-extend bit 30 into the upper bits.
         // With exactly 31 used-or-tracked parameters where the 31st parameter (index
@@ -940,7 +779,7 @@ impl MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -962,15 +801,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_UNUSED_ARGUMENTS_REMOVAL_SIGN_EXTENSION_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTestVtable {
-        destroy: MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestUnusedArgumentsRemovalSignExtensionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -980,303 +822,150 @@ pub struct MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::object!(
-            allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
-        );
-        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-        let function = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, c"\n      function f() { return {}; }\n      %PrepareFunctionForOptimization(f);\n      f();\n      (f)\n    ".as_ptr());
-        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
+    pub unsafe fn test_body(&self) {
+        rt::object!(allow_natives_syntax = FlagScope::<bool>::construct(V8_FLAGS.p().allow_natives_syntax.p(), true));
+        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+        let function = TestWithNativeContext::run_js_js_function(self, c"\n      function f() { return {}; }\n      %PrepareFunctionForOptimization(f);\n      f();\n      (f)\n    ".p());
+        rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
         let graph = Graph::make(info.get());
-        JSHeapBroker::attach_local_isolate_for_maglev(
-            MaglevCompilationInfo::broker(info.arrow()),
-            info.get(),
-            Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-        );
+        info.broker()
+            .attach_local_isolate_for_maglev(info.get(), TestWithNativeContext::isolate(self).as_local_isolate());
         rt::object!(
             graph_builder = MaglevGraphBuilder::construct(
-                Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
+                TestWithNativeContext::isolate(self).as_local_isolate(),
+                info.toplevel_compilation_unit(),
                 graph,
-                ptr::null_mut()
+                Ptr::null()
             )
         );
-        check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
-        let object_map = StoreMap::map(get_unique_node::<StoreMap, { NodeBase::OPCODE_OF_STORE_MAP as u16 }>(graph));
-        let block = *ZoneVector::back_mut(Graph::blocks(graph));
-        ZoneVector::clear(BasicBlock::nodes(block));
-        MaglevGraphBuilder::set_current_block(graph_builder, block);
+        check!(graph_builder.build(), c"graph_builder.Build()");
+        let object_map = get_unique_node::<StoreMap, { NodeBase::OPCODE_OF_STORE_MAP as u16 }>(graph).map();
+        let block = *graph.blocks().back_mut();
+        block.nodes().clear();
+        graph_builder.set_current_block(block);
         let allocate = move |type_: AllocationType| {
-            NodeBase::cast_mut::<InlinedAllocation>(
-                &raw mut (*MaglevGraphBuilder::build_inlined_allocation(
-                    graph_builder,
-                    MaglevGraphBuilder::create_js_object(graph_builder, object_map),
-                    type_,
-                )
-                .base
-                .value())
-                .base
-                .base,
-            )
+            (*graph_builder.build_inlined_allocation(graph_builder.create_js_object(object_map), type_).value())
+                .cast_mut::<InlinedAllocation>()
         };
-        let young_1: *mut InlinedAllocation = allocate(AllocationType::Young);
-        let young_2: *mut InlinedAllocation = allocate(AllocationType::Young);
+        let young_1: Ptr<InlinedAllocation> = allocate(AllocationType::Young);
+        let young_2: Ptr<InlinedAllocation> = allocate(AllocationType::Young);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"young_1->allocation_block()".as_ptr(),
-                c"young_2->allocation_block()".as_ptr(),
-                &InlinedAllocation::allocation_block_mut(young_1),
-                &InlinedAllocation::allocation_block_mut(young_2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<AllocationBlock>, Ptr<AllocationBlock>, ()>(c"young_1->allocation_block()".p(), c"young_2->allocation_block()".p(), Ptr::to(&mut young_1.allocation_block_mut()), Ptr::to(&mut young_2.allocation_block_mut())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
+                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(),
                         316,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_true!(
+            graph_builder.try_elide_write_barrier_for_allocation(
+                young_1.base.base.base.base.p(),
+                young_2.base.base.base.base.p()
+            ),
+            c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+            c"graph_builder.TryElideWriteBarrierForAllocation(young_1, young_2)",
+            318
+        );
+        let old_1: Ptr<InlinedAllocation> = allocate(AllocationType::Old);
+        let old_2: Ptr<InlinedAllocation> = allocate(AllocationType::Old);
+        expect_ne!(
+            Ptr::to(&mut young_2.allocation_block_mut()),
+            Ptr::to(&mut old_1.allocation_block_mut()),
+            AllocationBlock,
+            c"young_2->allocation_block()",
+            c"old_1->allocation_block()",
+            c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+            322
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        MaglevGraphBuilder::try_elide_write_barrier_for_allocation(
-                            graph_builder,
-                            &raw mut (*young_1).base.base.base.base,
-                            &raw mut (*young_2).base.base.base.base
-                        )
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<AllocationBlock>, Ptr<AllocationBlock>, ()>(c"old_1->allocation_block()".p(), c"old_2->allocation_block()".p(), Ptr::to(&mut old_1.allocation_block_mut()), Ptr::to(&mut old_2.allocation_block_mut())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc"),
-                        318,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"graph_builder.TryElideWriteBarrierForAllocation(young_1, young_2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let old_1: *mut InlinedAllocation = allocate(AllocationType::Old);
-        let old_2: *mut InlinedAllocation = allocate(AllocationType::Old);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(
-                &raw mut gtest_ar,
-                c"young_2->allocation_block()".as_ptr(),
-                c"old_1->allocation_block()".as_ptr(),
-                &InlinedAllocation::allocation_block_mut(young_2),
-                &InlinedAllocation::allocation_block_mut(old_1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
-                        322,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"old_1->allocation_block()".as_ptr(),
-                c"old_2->allocation_block()".as_ptr(),
-                &InlinedAllocation::allocation_block_mut(old_1),
-                &InlinedAllocation::allocation_block_mut(old_2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
+                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(),
                         323,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        MaglevGraphBuilder::try_elide_write_barrier_for_allocation(
-                            graph_builder,
-                            &raw mut (*old_1).base.base.base.base,
-                            &raw mut (*old_2).base.base.base.base
-                        )
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc"),
-                        324,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"graph_builder.TryElideWriteBarrierForAllocation(old_1, old_2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        MaglevGraphBuilder::flush_nodes_to_block(graph_builder);
+        expect_false!(
+            graph_builder
+                .try_elide_write_barrier_for_allocation(old_1.base.base.base.base.p(), old_2.base.base.base.base.p()),
+            c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+            c"graph_builder.TryElideWriteBarrierForAllocation(old_1, old_2)",
+            324
+        );
+        graph_builder.flush_nodes_to_block();
         let mut store_map_count: i32 = 0;
-        let range = BasicBlock::nodes(block);
-        for node in rt::values(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
-            let store_map =
-                NodeBase::try_cast_mut::<StoreMap, { NodeBase::OPCODE_OF_STORE_MAP as u16 }>(node as *mut NodeBase);
+        let range = block.nodes();
+        for node in rt::values(range.begin_mut(), range.end_mut()) {
+            let store_map = node.try_cast_mut::<StoreMap, { NodeBase::OPCODE_OF_STORE_MAP as u16 }>();
             if !store_map.is_null() {
                 store_map_count = store_map_count.wrapping_add(1);
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"store_map->ValueInput().node() == young_1 || store_map->ValueInput().node() == young_2"
-                            .as_ptr(),
-                        c"store_map->NoWriteBarrier()".as_ptr(),
-                        &(StoreMap::value_input_mut(store_map).node() == &raw mut (*young_1).base.base.base.base
-                            || StoreMap::value_input_mut(store_map).node() == &raw mut (*young_2).base.base.base.base),
-                        &StoreMap::no_write_barrier(store_map),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
-                                333,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_eq_2!(
+                    Ptr::to(
+                        &mut (store_map.value_input_mut().node() == young_1.base.base.base.base.p()
+                            || store_map.value_input_mut().node() == young_2.base.base.base.base.p())
+                    ),
+                    Ptr::to(&mut store_map.no_write_barrier()),
+                    bool,
+                    bool,
+                    c"store_map->ValueInput().node() == young_1 || store_map->ValueInput().node() == young_2",
+                    c"store_map->NoWriteBarrier()",
+                    c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+                    333
+                );
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"4".as_ptr(),
-                c"store_map_count".as_ptr(),
-                &4,
-                &raw const store_map_count,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(),
-                        336,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        JSHeapBroker::detach_local_isolate_for_maglev(MaglevCompilationInfo::broker(info.arrow()), info.get());
+        expect_eq!(
+            Ptr::to(&mut 4),
+            store_map_count.p(),
+            i32,
+            i32,
+            c"4",
+            c"store_map_count",
+            c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc",
+            336
+        );
+        info.broker().detach_local_isolate_for_maglev(info.get());
     }
 }
 
 pub static MAGLEV_GRAPH_BUILDER_TEST_OLD_INLINED_ALLOCATION_FOLDING_AND_WRITE_BARRIERS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_old_inlined_allocation_folding_and_write_barriers_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_OLD_INLINED_ALLOCATION_FOLDING_AND_WRITE_BARRIERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OldInlinedAllocationFoldingAndWriteBarriers".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 283)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 283), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 283), UniquePtrMaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest>(TestFactoryImpl::<MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest>::new_maglev_graph_builder_test_old_inlined_allocation_folding_and_write_barriers_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_OLD_INLINED_ALLOCATION_FOLDING_AND_WRITE_BARRIERS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"OldInlinedAllocationFoldingAndWriteBarriers".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 283)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 283), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 283), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest>(TestFactoryImpl::<MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest>::new_maglev_graph_builder_test_old_inlined_allocation_folding_and_write_barriers_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MAGLEV_GRAPH_BUILDER_TEST_OLD_INLINED_ALLOCATION_FOLDING_AND_WRITE_BARRIERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            MAGLEV_GRAPH_BUILDER_TEST_OLD_INLINED_ALLOCATION_FOLDING_AND_WRITE_BARRIERS_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1298,15 +987,18 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_OLD_INLINED_ALLOCATION_FOLDING_AND_WRITE_BA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTestVtable {
-        destroy: MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestOldInlinedAllocationFoldingAndWriteBarriersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1316,41 +1008,43 @@ pub struct MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest {
     pub base: MaglevGraphBuilderTest,
 }
 
+rt::derives!(MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest, base: MaglevGraphBuilderTest);
+
 impl MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
+        rt::object!(allow_natives_syntax = FlagScope::<bool>::construct(V8_FLAGS.p().allow_natives_syntax.p(), true));
         rt::object!(
-            allow_natives_syntax = FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true)
+            non_eager_inlining = FlagScope::<bool>::construct(V8_FLAGS.p().maglev_non_eager_inlining.p(), false)
         );
-        rt::object!(
-            non_eager_inlining =
-                FlagScope::<bool>::construct(&raw mut (*V8_FLAGS.p()).maglev_non_eager_inlining, false)
-        );
-        let build_graph_for = move |script: *const i8| -> PairMaglevCompilationInfo {
-            let function = TestWithNativeContext::run_js_js_function(this as *mut TestWithNativeContext, script);
-            rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(this as *const TestWithNativeContext), function, BytecodeOffset::none()));
-            JSHeapBroker::attach_local_isolate_for_maglev(
-                MaglevCompilationInfo::broker(info.arrow()),
-                info.get(),
-                Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-            );
+        let build_graph_for = move |script: Ptr<i8>| -> PairMaglevCompilationInfo {
+            let function = TestWithNativeContext::run_js_js_function(self, script);
+            rt::scoped!(unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>, info = MaglevCompilationInfo::make(TestWithNativeContext::isolate(self), function, BytecodeOffset::none()));
+            info.broker()
+                .attach_local_isolate_for_maglev(info.get(), TestWithNativeContext::isolate(self).as_local_isolate());
             let mut graph = Graph::make(info.get());
             rt::object!(
                 graph_builder = MaglevGraphBuilder::construct(
-                    Isolate::as_local_isolate(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-                    MaglevCompilationInfo::toplevel_compilation_unit(info.arrow()),
+                    TestWithNativeContext::isolate(self).as_local_isolate(),
+                    info.toplevel_compilation_unit(),
                     graph,
-                    ptr::null_mut()
+                    Ptr::null()
                 )
             );
-            check!(MaglevGraphBuilder::build(graph_builder), c"graph_builder.Build()");
-            JSHeapBroker::detach_local_isolate_for_maglev(MaglevCompilationInfo::broker(info.arrow()), info.get());
-            make_pair(&raw mut info, &raw mut graph)
+            check!(graph_builder.build(), c"graph_builder.Build()");
+            info.broker().detach_local_isolate_for_maglev(info.get());
+            make_pair::<
+                unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>,
+                Ptr<Ptr<Graph>>,
+                _,
+                _,
+                unique_ptr<MaglevCompilationInfo, default_delete<MaglevCompilationInfo>>,
+                Ptr<Graph>,
+            >(info.p(), graph.p())
         };
         {
-            let _scope =
-                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-            rt::scoped!(PairMaglevCompilationInfo, parts = build_graph_for(c"\n      class A {}\n      class B {}\n      class Base1 {\n        constructor(ctor) { return new ctor(); }\n      }\n      function f1(ctor) { return new Base1(ctor); }\n      %PrepareFunctionForOptimization(Base1);\n      %PrepareFunctionForOptimization(f1);\n      f1(A);\n      f1(B);\n      (f1)\n    ".as_ptr()));
-            let mut graph = &raw mut parts.second;
+            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+            rt::scoped!(PairMaglevCompilationInfo, parts = build_graph_for(c"\n      class A {}\n      class B {}\n      class Base1 {\n        constructor(ctor) { return new ctor(); }\n      }\n      function f1(ctor) { return new Base1(ctor); }\n      %PrepareFunctionForOptimization(Base1);\n      %PrepareFunctionForOptimization(f1);\n      f1(A);\n      f1(B);\n      (f1)\n    ".p()));
+            let mut graph = parts.second.p();
             check_eq!(
                 1,
                 count_nodes::<{ NodeBase::OPCODE_OF_CONSTRUCT as u16 }>(*graph),
@@ -1363,10 +1057,9 @@ impl MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest {
             );
         }
         {
-            let _scope =
-                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-            rt::scoped!(PairMaglevCompilationInfo, parts = build_graph_for(c"\n      class Base2 {\n        constructor(ctor, arr) { return new ctor(...arr); }\n      }\n      function f2(ctor, arr) { return new Base2(ctor, arr); }\n      %PrepareFunctionForOptimization(Base2);\n      %PrepareFunctionForOptimization(f2);\n      f2(A, [1]);\n      f2(B, [1, 2]);\n      (f2)\n    ".as_ptr()));
-            let mut graph = &raw mut parts.second;
+            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+            rt::scoped!(PairMaglevCompilationInfo, parts = build_graph_for(c"\n      class Base2 {\n        constructor(ctor, arr) { return new ctor(...arr); }\n      }\n      function f2(ctor, arr) { return new Base2(ctor, arr); }\n      %PrepareFunctionForOptimization(Base2);\n      %PrepareFunctionForOptimization(f2);\n      f2(A, [1]);\n      f2(B, [1, 2]);\n      (f2)\n    ".p()));
+            let mut graph = parts.second.p();
             check_eq!(
                 1,
                 count_nodes::<{ NodeBase::OPCODE_OF_CONSTRUCT_WITH_SPREAD as u16 }>(*graph),
@@ -1378,45 +1071,42 @@ impl MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest {
                 c"0 == countNodes<CheckConstructResult>(graph)"
             );
         }
-        {
-            let _scope =
-                rt::scoped(HandleScope::new(TestWithNativeContext::isolate(this as *const TestWithNativeContext)));
-            rt::scoped!(PairMaglevCompilationInfo, parts = build_graph_for(c"\n      class Base3 {\n        constructor(ctor, args) { return new ctor(...args); }\n      }\n      function f3(ctor, ...args) { return new Base3(ctor, args); }\n      %PrepareFunctionForOptimization(Base3);\n      %PrepareFunctionForOptimization(f3);\n      f3(A, 1);\n      f3(B, 1, 2);\n      (f3)\n    ".as_ptr()));
-            let mut graph = &raw mut parts.second;
-            check_eq!(
-                1,
-                count_nodes::<{ NodeBase::OPCODE_OF_CONSTRUCT_FORWARD_VARARGS as u16 }>(*graph),
-                c"1 == countNodes<ConstructForwardVarargs>(graph)"
-            );
-            check_eq!(
-                0,
-                count_nodes::<{ NodeBase::OPCODE_OF_CHECK_CONSTRUCT_RESULT as u16 }>(*graph),
-                c"0 == countNodes<CheckConstructResult>(graph)"
-            );
-        }
+        let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate(self)));
+        rt::scoped!(PairMaglevCompilationInfo, parts = build_graph_for(c"\n      class Base3 {\n        constructor(ctor, args) { return new ctor(...args); }\n      }\n      function f3(ctor, ...args) { return new Base3(ctor, args); }\n      %PrepareFunctionForOptimization(Base3);\n      %PrepareFunctionForOptimization(f3);\n      f3(A, 1);\n      f3(B, 1, 2);\n      (f3)\n    ".p()));
+        let mut graph = parts.second.p();
+        check_eq!(
+            1,
+            count_nodes::<{ NodeBase::OPCODE_OF_CONSTRUCT_FORWARD_VARARGS as u16 }>(*graph),
+            c"1 == countNodes<ConstructForwardVarargs>(graph)"
+        );
+        check_eq!(
+            0,
+            count_nodes::<{ NodeBase::OPCODE_OF_CHECK_CONSTRUCT_RESULT as u16 }>(*graph),
+            c"0 == countNodes<CheckConstructResult>(graph)"
+        );
     }
 }
 
 pub static MAGLEV_GRAPH_BUILDER_TEST_CONSTRUCT_NODES_HAVE_JS_RECEIVER_STATIC_TYPE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_maglev_graph_builder_test_construct_nodes_have_js_receiver_static_type_test_test_info() {
-    *MAGLEV_GRAPH_BUILDER_TEST_CONSTRUCT_NODES_HAVE_JS_RECEIVER_STATIC_TYPE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructNodesHaveJSReceiverStaticType".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 340)).0, get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 340), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".as_ptr(), 340), UniquePtrMaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest>(TestFactoryImpl::<MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest>::new_maglev_graph_builder_test_construct_nodes_have_js_receiver_static_type_test())).0) as *mut TestFactoryBase)
+    *MAGLEV_GRAPH_BUILDER_TEST_CONSTRUCT_NODES_HAVE_JS_RECEIVER_STATIC_TYPE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MaglevGraphBuilderTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConstructNodesHaveJSReceiverStaticType".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 340)).0), get_type_id_maglev_graph_builder_test(), SuiteApiResolver::<MaglevGraphBuilderTest>::get_set_up_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 340), SuiteApiResolver::<MaglevGraphBuilderTest>::get_tear_down_case_or_suite(c"../../test/unittests/maglev/maglev-graph-builder-unittest.cc".p(), 340), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest>(TestFactoryImpl::<MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest>::new_maglev_graph_builder_test_construct_nodes_have_js_receiver_static_type_test())).0).release().cast())
     };
 }
 
 impl MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        MaglevGraphBuilderTest::construct(this as *mut MaglevGraphBuilderTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(MAGLEV_GRAPH_BUILDER_TEST_CONSTRUCT_NODES_HAVE_JS_RECEIVER_STATIC_TYPE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        MaglevGraphBuilderTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(MAGLEV_GRAPH_BUILDER_TEST_CONSTRUCT_NODES_HAVE_JS_RECEIVER_STATIC_TYPE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MaglevGraphBuilderTest::destroy(this as *mut MaglevGraphBuilderTest); }
+    pub unsafe fn destroy(&self) { MaglevGraphBuilderTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1438,14 +1128,17 @@ pub static MAGLEV_GRAPH_BUILDER_TEST_CONSTRUCT_NODES_HAVE_JS_RECEIVER_STATIC_TYP
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTestVtable {
-        destroy: MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MaglevGraphBuilderTestConstructNodesHaveJSReceiverStaticTypeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -4,6 +4,10 @@
 //
 // From src/heap/cppgc-internal/globals.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub const KB: usize = 1024;
 
 pub const MB: usize = KB * 1024;

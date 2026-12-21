@@ -23,39 +23,23 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetIteratorUsizePair, RawHashSetUsize,
 };
 use crate::third_party::abseil_cpp::absl::container::node_hash_map::NodeHashMapPolicy;
+use rt::{Place as _, Ptr, Text as _};
 
 impl raw_hash_map<RawHashSetUsize> {
     #[inline]
-    pub unsafe fn destroy_usize(this: *mut Self) { RawHashSetUsize::destroy(this as *mut RawHashSetUsize); }
-
-    /// All `try_emplace()` overloads make the same guarantees regarding rvalue
-    /// arguments as `std::unordered_map::try_emplace()`, namely that these
-    /// functions will not move from rvalue arguments if insertions do not happen.
-    #[inline]
-    pub unsafe fn try_emplace(
-        this: *mut Self,
-        k: *mut pair<usize, *mut Symbol>,
-    ) -> pair<RawHashSetIteratorUsizePair, bool> {
-        Self::try_emplace_impl_usize(this, k)
-    }
-
-    #[inline]
-    pub unsafe fn index_usize(this: *mut Self, key: *mut pair<usize, *mut Symbol>) -> *mut SetItem {
+    pub unsafe fn index_usize(&self, key: Ptr<pair<usize, Ptr<Symbol>>>) -> Ptr<SetItem> {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        NodeHashMapPolicy::value(RawHashSetUsize::unchecked_deref(Self::try_emplace(this, key).first))
+        NodeHashMapPolicy::value(RawHashSetUsize::unchecked_deref(
+            self.try_emplace::<_, RawHashSetIteratorUsizePair, pair<usize, Ptr<Symbol>>>(key).first,
+        ))
     }
 
     #[inline]
-    pub unsafe fn try_emplace_impl_usize(
-        this: *mut Self,
-        k: *mut pair<usize, *mut Symbol>,
-    ) -> pair<RawHashSetIteratorUsizePair, bool> {
-        let res: PairUsizePairPtr = RawHashSetUsize::find_or_prepare_insert::<
-            _,
-            *mut pair<pair<usize, *mut Symbol>, SetItem>,
-        >(this as *mut RawHashSetUsize, k);
+    pub unsafe fn try_emplace_impl(&self, k: Ptr<pair<usize, Ptr<Symbol>>>) -> pair<RawHashSetIteratorUsizePair, bool> {
+        let res: PairUsizePairPtr =
+            self.find_or_prepare_insert::<pair<usize, Ptr<Symbol>>, Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>>(k);
         if res.second {
             // Try to avoid using std::tuple since that slows compilation.
             // (example: https://godbolt.org/z/nefW93T6K)
@@ -63,16 +47,10 @@ impl raw_hash_map<RawHashSetUsize> {
             // Trick to avoid unnecessary
             // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
-            RawHashSetUsize::emplace_at(
-                this as *mut RawHashSetUsize,
-                res.first,
-                PIECEWISE_CONSTRUCT,
-                forward_as_tuple_2::<pair<usize, *mut Symbol>, _, _>(k),
-                forward_as_tuple(),
-            );
+            self.emplace_at(res.first, PIECEWISE_CONSTRUCT, forward_as_tuple(k), forward_as_tuple_2());
         }
         pair::with_u1(
-            RawHashSetUsize::non_iterable_iterator_at_slot(this as *mut RawHashSetUsize, res.first),
+            self.non_iterable_iterator_at_slot::<Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>>(res.first),
             res.second,
         )
     }
@@ -80,5 +58,5 @@ impl raw_hash_map<RawHashSetUsize> {
 
 impl rt::Destroy for raw_hash_map<RawHashSetUsize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut raw_hash_map<RawHashSetUsize>) { raw_hash_map::<RawHashSetUsize>::destroy_usize(this) }
+    unsafe fn destroy(this: *mut raw_hash_map<RawHashSetUsize>) { raw_hash_map::<RawHashSetUsize>::destroy(&*this) }
 }

@@ -26,12 +26,13 @@ use crate::src::copies::lib::bit;
 use crate::src::copies::lib::bit::{
     __bit_ceil_u32, __bit_ceil_u8, __bit_ceil_usize, __invert_if_invert, __invert_if_no_invert, __popcount_u32,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn bit_cast<_ToType: Copy, _FromType: Copy>(__from: *const _FromType) -> _ToType { rt::bit_cast(*__from) }
+pub unsafe fn bit_cast<_ToType: Copy, _FromType: Copy>(__from: Ptr<_FromType>) -> _ToType { rt::bit_cast(*__from) }
 
 #[inline]
-pub unsafe fn bit_cast_2<_ToType: Copy>(__from: *const _ToType) -> _ToType { *__from }
+pub unsafe fn bit_cast_2<_ToType: Copy>(__from: Ptr<_ToType>) -> _ToType { *__from }
 
 #[cfg(feature = "v8")]
 rt::forward!(u8 as BitCeil: __bit_ceil(__t: Self) -> Self = __bit_ceil_u8);

@@ -5,6 +5,9 @@
 // From src/base/bits.h
 
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// count_population(value) returns the number of bits set in |value|.
 #[inline]

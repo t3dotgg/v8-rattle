@@ -7,9 +7,9 @@
 use std::ptr;
 use crate::include::v8_data;
 use crate::include::v8_internal::{MB, NULL_ADDRESS, NULL_ADDRESS_STATIC};
-use crate::include::v8_persistent_handle::{Global, Persistent, PersistentBase};
+use crate::include::v8_persistent_handle::{Global, Persistent};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::map::{MapIteratorMutablePage, MapMutablePage, ne};
+use crate::lib::map::{MapMutablePage, ne};
 use crate::lib::memory::{
     UniquePtrInnerPointerResolutionHeapTestLargePageAfterEndTest,
     UniquePtrInnerPointerResolutionHeapTestUnusedLargeYoungPageTest,
@@ -34,72 +34,59 @@ use crate::lib::memory::{
     UniquePtrInnerPointerResolutionTestTwoPagesTest,
     UniquePtrInnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest, allocator, make_unique,
 };
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::tree::TreeNodeMutablePage;
 use crate::lib::vector::vector;
 use crate::src::api::api::Utils;
 use crate::src::base::build_config::PAGE_SIZE_BITS;
-use crate::src::base::logging::check_eq_3;
+use crate::src::base::logging::check_eq;
 use crate::src::base::strong_alias::ClearFreedMemoryMode;
 use crate::src::common::globals::{
     AccessMode, AllocationHint, AllocationSpace, AllocationType, Executability, GarbageCollectionReason,
     GarbageCollector, PtrComprCageBase, TAGGED_SIZE, ZAP_VALUE,
 };
-use crate::src::execution::isolate;
-use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::handles::handles::HandleScope;
-use crate::src::heap::base_page::BasePage;
-use crate::src::heap::conservative_stack_visitor::{ConservativeStackVisitor, ConservativeStackVisitorBase};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::gc_tracer::{GCTracer, GCTracerMarkingType};
+use crate::src::heap::conservative_stack_visitor::ConservativeStackVisitor;
+use crate::src::heap::gc_tracer::GCTracerMarkingType;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, Heap};
-use crate::src::heap::heap_allocator::HeapAllocator;
-use crate::src::heap::incremental_marking::IncrementalMarking;
-use crate::src::heap::large_spaces::LargeObjectSpace;
-use crate::src::heap::main_allocator::MainAllocator;
+use crate::src::heap::large_page::LargePage;
+use crate::src::heap::large_spaces::OldLargeObjectSpace;
 use crate::src::heap::marking::MarkingBitmap;
-use crate::src::heap::marking_state::{MarkingState, MarkingStateBase};
 use crate::src::heap::memory_allocator::{AllocationMode, MemoryAllocator, MemoryAllocatorFreeMode};
 use crate::src::heap::memory_chunk::MemoryChunk;
 use crate::src::heap::mutable_page::{CastTraitsMutablePage, MutablePage};
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::safepoint::{GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE, SafepointScope};
-use crate::src::heap::spaces::Space;
 use crate::src::objects::casting::{cast, sbx_cast_ptr};
 use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::tagged::Tagged;
 use crate::src::roots::roots::ReadOnlyRoots;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_usize;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_inner_pointer_resolution_heap_test, get_type_id_inner_pointer_resolution_test,
 };
-use crate::test_::unittests::heap::cppgc_js::unified_heap_utils::Isolate;
 use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
-    CountersMode, InternalTestWithIsolate, TestWithHeapInternalsAndContext, TestWithPlatform, WithInternalIsolateMixin,
-    WithInternalIsolateMixinWithCppHeap, WithIsolateMixin, WithIsolateScopeMixin,
+    CountersMode, InternalTestWithIsolate, TestWithHeapInternalsAndContext, TestWithPlatform,
+    WithInternalIsolateMixinWithCppHeap, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_mutrtcvoid,
-    cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false,
+    expect_le, expect_le_2, expect_ne, expect_ne_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
+#[cfg(feature = "dchecks")]
+use crate::{src::heap::base_page::BasePage};
 
 pub const FULL_CELL: i32 = (MarkingBitmap::BITS_PER_CELL as i32).wrapping_mul(TAGGED_SIZE);
 
@@ -109,72 +96,54 @@ pub struct WithInnerPointerResolutionMixin<TMixin> {
     pub base: TMixin,
 }
 
+rt::derives!([TMixin: Copy] WithInnerPointerResolutionMixin<TMixin>, base: TMixin);
+
 pub type InnerPointerResolutionHeapTest = WithInnerPointerResolutionMixin<TestWithHeapInternalsAndContext>;
 
 impl InnerPointerResolutionHeapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(WITH_INNER_POINTER_RESOLUTION_MIXIN_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WITH_INNER_POINTER_RESOLUTION_MIXIN_TEST_WITH_HEAP_INTERNALS_AND_CONTEXT_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
+
+    #[inline]
+    pub unsafe fn resolve_inner_pointer(&self, maybe_inner_ptr: usize) -> usize {
+        // This can only resolve inner pointers in the regular cage.
+        let cage_base = PtrComprCageBase::from_isolate(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+        );
+        rt::scoped(ConservativeStackVisitor::new(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
+            Ptr::null(),
+        ))
+        .0
+        .find_base_ptr(maybe_inner_ptr, cage_base)
     }
 }
 
 impl WithInnerPointerResolutionMixin<InternalTestWithIsolate> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(WITH_INNER_POINTER_RESOLUTION_MIXIN_TEST_WITH_ISOLATE_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WITH_INNER_POINTER_RESOLUTION_MIXIN_TEST_WITH_ISOLATE_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
-}
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 
-impl<TMixin: Copy> WithInnerPointerResolutionMixin<TMixin> {
     #[inline]
-    pub unsafe fn resolve_inner_pointer<T: Copy>(this: *mut Self, maybe_inner_ptr: usize) -> usize
-    where
-        WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>>:
-            Isolate,
-    {
+    pub unsafe fn resolve_inner_pointer(&self, maybe_inner_ptr: usize) -> usize {
         // This can only resolve inner pointers in the regular cage.
-        let cage_base = PtrComprCageBase::from_isolate(<WithInternalIsolateMixin<
-            WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
-        > as Isolate>::isolate(
-            this as *const WithInternalIsolateMixin<
-                WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
-            >,
-        ));
-        ConservativeStackVisitorBase::find_base_ptr(
-            &rt::scoped(ConservativeStackVisitor::new(
-                <WithInternalIsolateMixin<
-                    WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
-                > as Isolate>::isolate(
-                    this as *const WithInternalIsolateMixin<
-                        WithIsolateScopeMixin<WithIsolateMixin<T, { CountersMode::NoCounters as u32 }>>,
-                    >,
-                ),
-                ptr::null_mut(),
-            ))
+        let cage_base = PtrComprCageBase::from_isolate(self.isolate());
+        rt::scoped(ConservativeStackVisitor::new(self.isolate(), Ptr::null()))
             .0
-            .base,
-            maybe_inner_ptr,
-            cage_base,
-        )
+            .find_base_ptr(maybe_inner_ptr, cage_base)
     }
 }
 
@@ -197,15 +166,18 @@ pub static WITH_INNER_POINTER_RESOLUTION_MIXIN_TEST_WITH_HEAP_INTERNALS_AND_CONT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionHeapTestVtable {
-        destroy: InnerPointerResolutionHeapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionHeapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -215,15 +187,18 @@ pub static WITH_INNER_POINTER_RESOLUTION_MIXIN_TEST_WITH_ISOLATE_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WithInnerPointerResolutionMixinVtable::<InternalTestWithIsolate> {
-        destroy: WithInnerPointerResolutionMixin::<InternalTestWithIsolate>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WithInnerPointerResolutionMixin::<InternalTestWithIsolate>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -235,6 +210,8 @@ pub struct InnerPointerResolutionTest {
     pub next_page_id: i32,
     pub objects: vector<ObjectRequest, allocator<ObjectRequest>>,
 }
+
+rt::derives!(InnerPointerResolutionTest, base: WithInnerPointerResolutionMixin<InternalTestWithIsolate>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -280,198 +257,120 @@ impl ObjectRequest {
 
 impl InnerPointerResolutionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithInnerPointerResolutionMixin::<InternalTestWithIsolate>::construct(
-            this as *mut WithInnerPointerResolutionMixin<InternalTestWithIsolate>,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_VTABLE);
-        MapMutablePage::construct(&raw mut (*this).pages);
-        (*this).next_page_id = 0;
-        (*this).objects = vector::new();
+    pub unsafe fn construct(&self) {
+        WithInnerPointerResolutionMixin::<InternalTestWithIsolate>::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_VTABLE));
+        self.pages.construct();
+        self.m().next_page_id = 0;
+        self.m().objects = vector::<ObjectRequest, allocator<ObjectRequest>>::new();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_VTABLE);
-        let mut begin = MapMutablePage::begin_mut(&raw mut (*this).pages);
-        let end = MapMutablePage::end_mut(&raw mut (*this).pages);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_VTABLE));
+        let begin = self.pages.begin_mut();
+        let end = self.pages.end_mut();
         while ne(begin, end) {
-            let page = (*MapIteratorMutablePage::deref(&raw const begin)).second;
-            MemoryAllocator::free(Self::allocator(this), MemoryAllocatorFreeMode::Immediately, page);
-            MapIteratorMutablePage::inc(&raw mut begin);
+            let page = begin.deref().second;
+            self.allocator().free(MemoryAllocatorFreeMode::Immediately, page);
+            begin.inc();
         }
-        vector::destroy(&raw mut (*this).objects);
-        MapMutablePage::destroy_2::<allocator<TreeNodeMutablePage>>(&raw mut (*this).pages);
-        WithInnerPointerResolutionMixin::<InternalTestWithIsolate>::destroy(
-            this as *mut WithInnerPointerResolutionMixin<InternalTestWithIsolate>,
-        );
+        self.objects.destroy();
+        self.pages.destroy_3::<allocator<TreeNodeMutablePage>>();
+        WithInnerPointerResolutionMixin::<InternalTestWithIsolate>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        isolate::Isolate::heap_mut(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
-    }
+    pub unsafe fn heap(&self) -> Ptr<Heap> { self.isolate().heap_mut() }
 
     #[inline]
-    pub unsafe fn allocator(this: *const Self) -> *mut MemoryAllocator { Heap::memory_allocator_mut(Self::heap(this)) }
+    pub unsafe fn allocator(&self) -> Ptr<MemoryAllocator> { self.heap().memory_allocator_mut() }
 
     // Create, free and lookup pages, normal or large.
 
     #[inline]
-    pub unsafe fn create_normal_page(this: *mut Self) -> i32 {
-        let old_space = Heap::old_space(Self::heap(this));
+    pub unsafe fn create_normal_page(&self) -> i32 {
+        let old_space = self.heap().old_space();
         rt::dcheck!(!old_space.is_null());
-        let page = MemoryAllocator::allocate_page(
-            Self::allocator(this),
-            AllocationMode::Regular,
-            old_space as *mut Space,
-            Executability::NOT_EXECUTABLE,
+        let page =
+            self.allocator().allocate_page(AllocationMode::Regular, old_space.cast(), Executability::NOT_EXECUTABLE);
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            page.p(),
+            NormalPage,
+            c"page",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            73
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"page".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const page,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let page_id = (*this).next_page_id;
-        (*this).next_page_id = page_id.wrapping_add(1);
+        let page_id = self.next_page_id;
+        self.m().next_page_id = page_id.wrapping_add(1);
         // DCHECK_EQ(pages.end(), pages.find(page_id));
-        *MapMutablePage::index_copy_3(&raw mut (*this).pages, &raw const page_id) = page as *mut MutablePage;
+        *self.pages.index_copy_3(page_id.p()).m() = page.cast();
         page_id
     }
 
     #[inline]
-    pub unsafe fn create_large_page(this: *mut Self, size: usize) -> i32 {
-        let lo_space = Heap::lo_space(Self::heap(this));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"lo_space".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const lo_space,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        82,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let page = MemoryAllocator::allocate_large_page(
-            Self::allocator(this),
-            lo_space as *mut LargeObjectSpace,
+    pub unsafe fn create_large_page(&self, size: usize) -> i32 {
+        let lo_space = self.heap().lo_space();
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            lo_space.p(),
+            OldLargeObjectSpace,
+            c"lo_space",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            82
+        );
+        let page = self.allocator().allocate_large_page(
+            lo_space.cast(),
             size,
             Executability::NOT_EXECUTABLE,
             AllocationHint::new(),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"page".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const page,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        85,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let page_id = (*this).next_page_id;
-        (*this).next_page_id = page_id.wrapping_add(1);
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            page.p(),
+            LargePage,
+            c"page",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            85
+        );
+        let page_id = self.next_page_id;
+        self.m().next_page_id = page_id.wrapping_add(1);
         // DCHECK_EQ(pages.end(), pages.find(page_id));
-        *MapMutablePage::index_copy_3(&raw mut (*this).pages, &raw const page_id) = page as *mut MutablePage;
+        *self.pages.index_copy_3(page_id.p()).m() = page.cast();
         page_id
     }
 
     #[inline]
-    pub unsafe fn free_page(this: *mut Self, page_id: i32) {
+    pub unsafe fn free_page(&self, page_id: i32) {
         rt::dcheck!(0 <= page_id);
-        let it = MapMutablePage::find_mut(&raw mut (*this).pages, &raw const page_id);
+        let it = self.pages.find_mut(page_id.p());
         // DCHECK_NE(pages.end(), it);
-        MemoryAllocator::free(
-            Self::allocator(this),
-            MemoryAllocatorFreeMode::Immediately,
-            (*MapIteratorMutablePage::arrow(&raw const it)).second,
-        );
-        MapMutablePage::erase_tree_iterator(&raw mut (*this).pages, it);
+        self.allocator().free(MemoryAllocatorFreeMode::Immediately, it.arrow().second);
+        self.pages.erase_tree_iterator_2(it);
     }
 
     #[inline]
-    pub unsafe fn lookup_page(this: *mut Self, page_id: i32) -> *mut MutablePage {
+    pub unsafe fn lookup_page(&self, page_id: i32) -> Ptr<MutablePage> {
         rt::dcheck!(0 <= page_id);
-        let it = MapMutablePage::find_mut(&raw mut (*this).pages, &raw const page_id);
+        let it = self.pages.find_mut(page_id.p());
         // DCHECK_NE(pages.end(), it);
-        (*MapIteratorMutablePage::arrow(&raw const it)).second
+        it.arrow().second
     }
 
     #[inline]
     // DCHECK_LE(0, page_id);
-    pub unsafe fn is_page_alive(this: *mut Self, page_id: i32) -> bool {
-        ne(
-            MapMutablePage::find_mut(&raw mut (*this).pages, &raw const page_id),
-            MapMutablePage::end_mut(&raw mut (*this).pages),
-        )
+    pub unsafe fn is_page_alive(&self, page_id: i32) -> bool {
+        ne(self.pages.find_mut(page_id.p()), self.pages.end_mut())
     }
 
     /// Creates a list of objects in a page and ensures that the page is iterable.
     #[inline]
-    pub unsafe fn create_objects_in_page(
-        this: *mut Self,
-        objects: *const vector<ObjectRequest, allocator<ObjectRequest>>,
-    ) -> i32 {
-        let page_id = Self::create_normal_page(this);
-        let page = Self::lookup_page(this, page_id);
-        let mut ptr = BasePage::area_start(page as *const BasePage);
-        for mut object in rt::values(vector::begin(objects).__i, vector::end(objects).__i) {
+    pub unsafe fn create_objects_in_page(&self, objects: Ptr<vector<ObjectRequest, allocator<ObjectRequest>>>) -> i32 {
+        let page_id = self.create_normal_page();
+        let page = self.lookup_page(page_id);
+        let mut ptr = page.area_start();
+        for mut object in rt::values(objects.begin().__i, objects.end().__i) {
             rt::dcheck!(ObjectRequest::LARGE != object.type_);
             rt::dcheck!(0 == object.size % TAGGED_SIZE);
             // Check if padding is needed.
@@ -501,50 +400,33 @@ impl InnerPointerResolutionTest {
                         address: ptr,
                     };
                     ptr = ptr.wrapping_add(needed_padding_size as usize);
-                    rt::dcheck!(ptr <= BasePage::area_end(page as *const BasePage));
-                    Self::create_object(this, &raw const pad);
+                    rt::dcheck!(ptr <= BasePage::area_end(&*page));
+                    self.create_object(pad.p());
                     index_in_cell = MarkingBitmap::index_in_cell(MarkingBitmap::address_to_index(ptr)) as i32;
                 }
             }
             // This will fail if the marking bitmap's implementation parameters change
             // (e.g., MarkingBitmap::BITS_PER_CELL) or the size of the page header
             // changes. In this case, the tests will need to be revised accordingly.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"index_in_cell".as_ptr(),
-                    c"object.index_in_cell".as_ptr(),
-                    &raw const index_in_cell,
-                    &raw const object.index_in_cell,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            155,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                index_in_cell.p(),
+                object.index_in_cell.p(),
+                i32,
+                i32,
+                c"index_in_cell",
+                c"object.index_in_cell",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                155
+            );
             object.page_id = page_id;
             object.address = ptr;
             ptr = ptr.wrapping_add(object.size as usize);
-            rt::dcheck!(ptr <= BasePage::area_end(page as *const BasePage));
-            Self::create_object(this, &raw const object);
+            rt::dcheck!(ptr <= BasePage::area_end(&*page));
+            self.create_object(object.p());
         }
         // Create one last object that uses the remaining space on the page; this
         // simulates freeing the page's LAB.
-        let remaining_size = BasePage::area_end(page as *const BasePage).wrapping_sub(ptr) as i32;
+        let remaining_size = page.area_end().wrapping_sub(ptr) as i32;
         let index = MarkingBitmap::address_to_index(ptr);
         let mut index_in_cell = MarkingBitmap::index_in_cell(index);
         let last = ObjectRequest {
@@ -556,86 +438,77 @@ impl InnerPointerResolutionTest {
             page_id,
             address: ptr,
         };
-        Self::create_object(this, &raw const last);
+        self.create_object(last.p());
         page_id
     }
 
     #[inline]
     pub unsafe fn create_large_objects(
-        ret: *mut vector<i32, allocator<i32>>,
-        this: *mut Self,
-        objects: *const vector<ObjectRequest, allocator<ObjectRequest>>,
+        &self,
+        ret: Ptr<vector<i32, allocator<i32>>>,
+        objects: Ptr<vector<ObjectRequest, allocator<ObjectRequest>>>,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _result = rt::guard(ret);
-        for mut object in rt::values(vector::begin(objects).__i, vector::end(objects).__i) {
+        for mut object in rt::values(objects.begin().__i, objects.end().__i) {
             rt::dcheck!(ObjectRequest::LARGE == object.type_);
-            let page_id = Self::create_large_page(this, object.size as usize);
-            let page = Self::lookup_page(this, page_id);
+            let page_id = self.create_large_page(object.size as usize);
+            let page = self.lookup_page(page_id);
             object.page_id = page_id;
-            object.address = BasePage::area_start(page as *const BasePage);
-            check_eq_3!(
+            object.address = page.area_start();
+            check_eq!(
                 object.address.wrapping_add(object.size as usize),
-                BasePage::area_end(page as *const BasePage),
+                page.area_end(),
                 c"object.address + object.size == page->area_end()"
             );
-            Self::create_object(this, &raw const object);
-            vector::push_back_copy(ret, page_id);
+            self.create_object(object.p());
+            ret.push_back_copy(page_id);
         }
         core::mem::forget(_result);
     }
 
     #[inline]
-    pub unsafe fn create_object(this: *mut Self, object: *const ObjectRequest) {
-        vector::push_back_copy_5(&raw mut (*this).objects, object);
+    pub unsafe fn create_object(&self, object: Ptr<ObjectRequest>) {
+        self.objects.push_back_copy_3(object);
         // "Allocate" (i.e., manually place) the object in the page, set the map
         // and the size.
-        match (*object).type_ {
+        match object.type_ {
             ObjectRequest::REGULAR | ObjectRequest::LARGE => {
-                rt::dcheck!(2 * TAGGED_SIZE <= (*object).size);
-                let roots = ReadOnlyRoots::from_heap(Self::heap(this));
-                let heap_object = HeapObject::from_address((*object).address);
-                HeapObject::set_map_after_allocation(
-                    heap_object.arrow(),
-                    Heap::isolate(Self::heap(this)),
+                rt::dcheck!(2 * TAGGED_SIZE <= object.size);
+                let roots = ReadOnlyRoots::from_heap(self.heap());
+                let heap_object = HeapObject::from_address(object.address);
+                heap_object.set_map_after_allocation(
+                    self.heap().isolate(),
                     Tagged::from_tagged_read_only(roots.unchecked_fixed_array_map()),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
                 let arr = cast::<FixedArray, HeapObject, _, Tagged<FixedArray>>(heap_object);
-                FixedArrayBase::set_length(
-                    arr.arrow() as *mut FixedArrayBase,
-                    ((*object).size.wrapping_sub(<TaggedArrayBase<FixedArray, Object>>::size_for(0)) / TAGGED_SIZE)
-                        as u32,
+                arr.set_length(
+                    (object.size.wrapping_sub(<TaggedArrayBase<FixedArray, Object>>::size_for(0)) / TAGGED_SIZE) as u32,
                 );
                 // DCHECK_EQ(object.size, arr->allocated_size());
             }
             ObjectRequest::FREE => {
-                Heap::create_filler_object_at(
-                    Self::heap(this),
-                    (*object).address,
-                    (*object).size,
+                self.heap().create_filler_object_at(
+                    object.address,
+                    object.size,
                     ClearFreedMemoryMode::new(false),
-                    optional::<AllocationType>::new_allocation_type(),
+                    optional_2::new(),
                 );
             }
             _ => {}
         }
         // Mark the object in the bitmap, if necessary.
-        match (*object).marked {
+        match object.marked {
             ObjectRequest::UNMARKED => {}
             ObjectRequest::MARKED => {
-                MarkingStateBase::<MarkingState, { AccessMode::ATOMIC as i32 }>::try_mark(
-                    Heap::marking_state(Self::heap(this))
-                        as *mut MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }>,
-                    HeapObject::from_address((*object).address),
-                );
+                self.heap().marking_state().try_mark(HeapObject::from_address(object.address));
             }
             ObjectRequest::MARKED_AREA => {
-                let page = Self::lookup_page(this, (*object).page_id);
-                MarkingBitmap::set_range::<{ AccessMode::NON_ATOMIC as i32 }>(
-                    MutablePage::marking_bitmap_mut(page),
-                    MarkingBitmap::address_to_index((*object).address),
-                    MarkingBitmap::limit_address_to_index((*object).address.wrapping_add((*object).size as usize)),
+                let page = self.lookup_page(object.page_id);
+                page.marking_bitmap_mut().set_range::<{ AccessMode::NON_ATOMIC as i32 }>(
+                    MarkingBitmap::address_to_index(object.address),
+                    MarkingBitmap::limit_address_to_index(object.address.wrapping_add(object.size as usize)),
                 );
             }
             _ => {}
@@ -644,139 +517,79 @@ impl InnerPointerResolutionTest {
 
     /// This must be called with a created object and an offset inside it.
     #[inline]
-    pub unsafe fn run_test_inside(this: *mut Self, object: *const ObjectRequest, offset: i32) {
+    pub unsafe fn run_test_inside(&self, object: Ptr<ObjectRequest>, offset: i32) {
         rt::dcheck!(0 <= offset);
-        rt::dcheck!((*object).size > offset);
-        let base_ptr = WithInnerPointerResolutionMixin::resolve_inner_pointer::<TestWithPlatform>(
-            this as *mut WithInnerPointerResolutionMixin<InternalTestWithIsolate>,
-            (*object).address.wrapping_add(offset as usize),
-        );
-        let should_return_null =
-            !Self::is_page_alive(this, (*object).page_id) || (*object).type_ == ObjectRequest::FREE;
+        rt::dcheck!(object.size > offset);
+        let base_ptr = self.resolve_inner_pointer(object.address.wrapping_add(offset as usize));
+        let should_return_null = !self.is_page_alive(object.page_id) || object.type_ == ObjectRequest::FREE;
         if should_return_null {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"kNullAddress".as_ptr(),
-                    c"base_ptr".as_ptr(),
-                    NULL_ADDRESS_STATIC.p(),
-                    &raw const base_ptr,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            247,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                NULL_ADDRESS_STATIC.p(),
+                base_ptr.p(),
+                usize,
+                usize,
+                c"kNullAddress",
+                c"base_ptr",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                247
+            );
         } else {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"object.address".as_ptr(),
-                    c"base_ptr".as_ptr(),
-                    &raw const (*object).address,
-                    &raw const base_ptr,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            249,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                object.address.p(),
+                base_ptr.p(),
+                usize,
+                usize,
+                c"object.address",
+                c"base_ptr",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                249
+            );
         }
     }
 
     /// This must be called with an address not contained in any created object.
     #[inline]
-    pub unsafe fn run_test_outside(this: *mut Self, ptr: usize) {
-        let base_ptr = WithInnerPointerResolutionMixin::resolve_inner_pointer::<TestWithPlatform>(
-            this as *mut WithInnerPointerResolutionMixin<InternalTestWithIsolate>,
-            ptr,
+    pub unsafe fn run_test_outside(&self, ptr: usize) {
+        let base_ptr = self.resolve_inner_pointer(ptr);
+        expect_eq_2!(
+            NULL_ADDRESS_STATIC.p(),
+            base_ptr.p(),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"base_ptr",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            256
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"base_ptr".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &raw const base_ptr,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        256,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
     }
 
     #[inline]
-    pub unsafe fn test_all(this: *mut Self) {
-        for object in
-            rt::values(vector::begin_mut(&raw mut (*this).objects).__i, vector::end_mut(&raw mut (*this).objects).__i)
-        {
-            Self::run_test_inside(this, &raw const object, 0);
-            Self::run_test_inside(this, &raw const object, 1);
-            Self::run_test_inside(this, &raw const object, object.size / 2);
-            Self::run_test_inside(this, &raw const object, object.size.wrapping_sub(1));
+    pub unsafe fn test_all(&self) {
+        for object in rt::values(self.objects.begin_mut().__i, self.objects.end_mut().__i) {
+            self.run_test_inside(object.p(), 0);
+            self.run_test_inside(object.p(), 1);
+            self.run_test_inside(object.p(), object.size / 2);
+            self.run_test_inside(object.p(), object.size.wrapping_sub(1));
         }
-        let mut begin = MapMutablePage::begin_mut(&raw mut (*this).pages);
-        let end = MapMutablePage::end_mut(&raw mut (*this).pages);
+        let begin = self.pages.begin_mut();
+        let end = self.pages.end_mut();
         while ne(begin, end) {
-            let page = (*MapIteratorMutablePage::deref(&raw const begin)).second;
-            let outside_ptr = BasePage::area_start(page as *const BasePage).wrapping_sub(3);
-            rt::dcheck!(BasePage::chunk_address(page as *const BasePage) <= outside_ptr);
-            Self::run_test_outside(this, outside_ptr);
-            MapIteratorMutablePage::inc(&raw mut begin);
+            let page = begin.deref().second;
+            let outside_ptr = page.area_start().wrapping_sub(3);
+            rt::dcheck!(BasePage::chunk_address(&*page) <= outside_ptr);
+            self.run_test_outside(outside_ptr);
+            begin.inc();
         }
-        Self::run_test_outside(this, NULL_ADDRESS);
-        Self::run_test_outside(this, 42);
-        if !Self::is_zap_page_allocated(this) {
-            Self::run_test_outside(this, ZAP_VALUE);
+        self.run_test_outside(NULL_ADDRESS);
+        self.run_test_outside(42);
+        if !self.is_zap_page_allocated() {
+            self.run_test_outside(ZAP_VALUE);
         }
     }
 
     #[inline]
-    pub unsafe fn is_zap_page_allocated(this: *const Self) -> bool {
-        !MemoryAllocator::lookup_chunk_containing_address(Self::allocator(this), ZAP_VALUE).is_null()
+    pub unsafe fn is_zap_page_allocated(&self) -> bool {
+        !self.allocator().lookup_chunk_containing_address(ZAP_VALUE).is_null()
     }
 }
 
@@ -796,15 +609,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_VTABLE: rt::Const<(rt::VTable<InnerPoin
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InnerPointerResolutionTestVtable {
-            destroy: InnerPointerResolutionTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InnerPointerResolutionTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -814,35 +630,35 @@ pub struct InnerPointerResolutionTestEmptyPageTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestEmptyPageTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestEmptyPageTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::<ObjectRequest, allocator<ObjectRequest>>::new()).0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::<ObjectRequest, allocator<ObjectRequest>>::new()).0,
+        ));
+        self.test_all();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EmptyPage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 291)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 291), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 291), UniquePtrInnerPointerResolutionTestEmptyPageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestEmptyPageTest>(TestFactoryImpl::<InnerPointerResolutionTestEmptyPageTest>::new_inner_pointer_resolution_test_empty_page_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"EmptyPage".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 291)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 291), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 291), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestEmptyPageTest>(TestFactoryImpl::<InnerPointerResolutionTestEmptyPageTest>::new_inner_pointer_resolution_test_empty_page_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestEmptyPageTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_EMPTY_PAGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_EMPTY_PAGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -862,15 +678,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_EMPTY_PAGE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestEmptyPageTestVtable {
-        destroy: InnerPointerResolutionTestEmptyPageTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestEmptyPageTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestEmptyPageTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -882,11 +701,12 @@ pub struct InnerPointerResolutionTestNothingMarkedTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestNothingMarkedTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestNothingMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -970,31 +790,30 @@ impl InnerPointerResolutionTestNothingMarkedTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_nothing_marked_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NothingMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 298)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 298), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 298), UniquePtrInnerPointerResolutionTestNothingMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestNothingMarkedTest>(TestFactoryImpl::<InnerPointerResolutionTestNothingMarkedTest>::new_inner_pointer_resolution_test_nothing_marked_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"NothingMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 298)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 298), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 298), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestNothingMarkedTest>(TestFactoryImpl::<InnerPointerResolutionTestNothingMarkedTest>::new_inner_pointer_resolution_test_nothing_marked_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestNothingMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_VTABLE));
         // Tests with some objects laid out randomly.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1014,15 +833,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_NOTHING_MARKED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestNothingMarkedTestVtable {
-        destroy: InnerPointerResolutionTestNothingMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestNothingMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestNothingMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1032,11 +854,12 @@ pub struct InnerPointerResolutionTestAllMarkedTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestAllMarkedTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestAllMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -1120,30 +943,29 @@ impl InnerPointerResolutionTestAllMarkedTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_all_marked_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 313)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 313), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 313), UniquePtrInnerPointerResolutionTestAllMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestAllMarkedTest>(TestFactoryImpl::<InnerPointerResolutionTestAllMarkedTest>::new_inner_pointer_resolution_test_all_marked_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 313)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 313), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 313), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestAllMarkedTest>(TestFactoryImpl::<InnerPointerResolutionTestAllMarkedTest>::new_inner_pointer_resolution_test_all_marked_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestAllMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1163,15 +985,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_ALL_MARKED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestAllMarkedTestVtable {
-        destroy: InnerPointerResolutionTestAllMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestAllMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestAllMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1181,11 +1006,12 @@ pub struct InnerPointerResolutionTestSomeMarkedTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestSomeMarkedTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestSomeMarkedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -1269,30 +1095,29 @@ impl InnerPointerResolutionTestSomeMarkedTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_some_marked_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SomeMarked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 328)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 328), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 328), UniquePtrInnerPointerResolutionTestSomeMarkedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSomeMarkedTest>(TestFactoryImpl::<InnerPointerResolutionTestSomeMarkedTest>::new_inner_pointer_resolution_test_some_marked_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"SomeMarked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 328)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 328), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 328), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSomeMarkedTest>(TestFactoryImpl::<InnerPointerResolutionTestSomeMarkedTest>::new_inner_pointer_resolution_test_some_marked_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestSomeMarkedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1312,15 +1137,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_SOME_MARKED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestSomeMarkedTestVtable {
-        destroy: InnerPointerResolutionTestSomeMarkedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestSomeMarkedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestSomeMarkedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1330,11 +1158,12 @@ pub struct InnerPointerResolutionTestMarkedAreasTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestMarkedAreasTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestMarkedAreasTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -1418,30 +1247,29 @@ impl InnerPointerResolutionTestMarkedAreasTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_marked_areas_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkedAreas".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 343)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 343), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 343), UniquePtrInnerPointerResolutionTestMarkedAreasTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestMarkedAreasTest>(TestFactoryImpl::<InnerPointerResolutionTestMarkedAreasTest>::new_inner_pointer_resolution_test_marked_areas_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"MarkedAreas".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 343)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 343), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 343), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestMarkedAreasTest>(TestFactoryImpl::<InnerPointerResolutionTestMarkedAreasTest>::new_inner_pointer_resolution_test_marked_areas_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestMarkedAreasTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1461,15 +1289,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREAS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestMarkedAreasTestVtable {
-        destroy: InnerPointerResolutionTestMarkedAreasTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestMarkedAreasTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestMarkedAreasTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1481,15 +1312,16 @@ pub struct InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Some initial large unmarked object, followed by a small marked object
         // towards the end of the cell.
         // Then three marked objects in the same cell.
         // This marked object is in the next cell.
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -1546,33 +1378,31 @@ impl InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_three_marked_objects_in_same_cell_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThreeMarkedObjectsInSameCell".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 360)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 360), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 360), UniquePtrInnerPointerResolutionTestThreeMarkedObjectsInSameCellTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestThreeMarkedObjectsInSameCellTest>(TestFactoryImpl::<InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest>::new_inner_pointer_resolution_test_three_marked_objects_in_same_cell_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"ThreeMarkedObjectsInSameCell".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 360)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 360), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 360), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestThreeMarkedObjectsInSameCellTest>(TestFactoryImpl::<InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest>::new_inner_pointer_resolution_test_three_marked_objects_in_same_cell_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_VTABLE));
         // Tests with specific object layout, to cover interesting and corner cases.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1594,15 +1424,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_OBJECTS_IN_SAME_CELL_TEST_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestThreeMarkedObjectsInSameCellTestVtable {
-        destroy: InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestThreeMarkedObjectsInSameCellTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1612,15 +1445,16 @@ pub struct InnerPointerResolutionTestThreeMarkedAreasInSameCellTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestThreeMarkedAreasInSameCellTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestThreeMarkedAreasInSameCellTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Some initial large unmarked object, followed by a small marked area
         // towards the end of the cell.
         // Then three marked areas in the same cell.
         // This marked area is in the next cell.
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -1677,32 +1511,30 @@ impl InnerPointerResolutionTestThreeMarkedAreasInSameCellTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_three_marked_areas_in_same_cell_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ThreeMarkedAreasInSameCell".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 379)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 379), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 379), UniquePtrInnerPointerResolutionTestThreeMarkedAreasInSameCellTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestThreeMarkedAreasInSameCellTest>(TestFactoryImpl::<InnerPointerResolutionTestThreeMarkedAreasInSameCellTest>::new_inner_pointer_resolution_test_three_marked_areas_in_same_cell_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"ThreeMarkedAreasInSameCell".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 379)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 379), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 379), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestThreeMarkedAreasInSameCellTest>(TestFactoryImpl::<InnerPointerResolutionTestThreeMarkedAreasInSameCellTest>::new_inner_pointer_resolution_test_three_marked_areas_in_same_cell_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestThreeMarkedAreasInSameCellTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1723,15 +1555,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_THREE_MARKED_AREAS_IN_SAME_CELL_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestThreeMarkedAreasInSameCellTestVtable {
-        destroy: InnerPointerResolutionTestThreeMarkedAreasInSameCellTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestThreeMarkedAreasInSameCellTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestThreeMarkedAreasInSameCellTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1741,11 +1576,12 @@ pub struct InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[ObjectRequest {
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[ObjectRequest {
                 size: 16 * TAGGED_SIZE,
                 type_: ObjectRequest::REGULAR,
                 marked: ObjectRequest::UNMARKED,
@@ -1755,32 +1591,30 @@ impl InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest {
                 address: NULL_ADDRESS,
             }])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_small_marked_area_at_page_start_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallMarkedAreaAtPageStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 399)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 399), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 399), UniquePtrInnerPointerResolutionTestSmallMarkedAreaAtPageStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaAtPageStartTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest>::new_inner_pointer_resolution_test_small_marked_area_at_page_start_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"SmallMarkedAreaAtPageStart".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 399)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 399), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 399), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaAtPageStartTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest>::new_inner_pointer_resolution_test_small_marked_area_at_page_start_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1801,15 +1635,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestSmallMarkedAreaAtPageStartTestVtable {
-        destroy: InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestSmallMarkedAreaAtPageStartTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1819,11 +1656,12 @@ pub struct InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundary
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 2 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -1844,33 +1682,32 @@ impl InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_small_marked_area_at_page_start_until_cell_boundary_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallMarkedAreaAtPageStartUntilCellBoundary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 408)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 408), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 408), UniquePtrInnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest>::new_inner_pointer_resolution_test_small_marked_area_at_page_start_until_cell_boundary_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"SmallMarkedAreaAtPageStartUntilCellBoundary".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 408)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 408), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 408), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest>::new_inner_pointer_resolution_test_small_marked_area_at_page_start_until_cell_boundary_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1892,15 +1729,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_AT_PAGE_START_UNTIL_C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTestVtable {
-        destroy: InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestSmallMarkedAreaAtPageStartUntilCellBoundaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1910,11 +1750,12 @@ pub struct InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 42 * FULL_CELL,
                     type_: ObjectRequest::REGULAR,
@@ -1935,32 +1776,30 @@ impl InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_large_marked_area_at_page_start_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeMarkedAreaAtPageStart".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 417)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 417), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 417), UniquePtrInnerPointerResolutionTestLargeMarkedAreaAtPageStartTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaAtPageStartTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest>::new_inner_pointer_resolution_test_large_marked_area_at_page_start_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargeMarkedAreaAtPageStart".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 417)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 417), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 417), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaAtPageStartTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest>::new_inner_pointer_resolution_test_large_marked_area_at_page_start_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1981,15 +1820,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestLargeMarkedAreaAtPageStartTestVtable {
-        destroy: InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestLargeMarkedAreaAtPageStartTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1999,11 +1841,12 @@ pub struct InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundary
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 42 * FULL_CELL,
                     type_: ObjectRequest::REGULAR,
@@ -2024,33 +1867,32 @@ impl InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_large_marked_area_at_page_start_until_cell_boundary_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeMarkedAreaAtPageStartUntilCellBoundary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 427)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 427), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 427), UniquePtrInnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest>::new_inner_pointer_resolution_test_large_marked_area_at_page_start_until_cell_boundary_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargeMarkedAreaAtPageStartUntilCellBoundary".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 427)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 427), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 427), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest>::new_inner_pointer_resolution_test_large_marked_area_at_page_start_until_cell_boundary_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_UNTIL_CELL_BOUNDARY_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2072,15 +1914,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_AT_PAGE_START_UNTIL_C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTestVtable {
-        destroy: InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestLargeMarkedAreaAtPageStartUntilCellBoundaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2090,11 +1935,12 @@ pub struct InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2115,33 +1961,31 @@ impl InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_small_marked_area_starting_at_cell_boundary_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallMarkedAreaStartingAtCellBoundary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 436)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 436), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 436), UniquePtrInnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest>::new_inner_pointer_resolution_test_small_marked_area_starting_at_cell_boundary_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"SmallMarkedAreaStartingAtCellBoundary".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 436)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 436), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 436), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest>::new_inner_pointer_resolution_test_small_marked_area_starting_at_cell_boundary_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2163,15 +2007,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_STARTING_AT_CELL_BOUN
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTestVtable {
-        destroy: InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestSmallMarkedAreaStartingAtCellBoundaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2181,11 +2028,12 @@ pub struct InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2206,33 +2054,31 @@ impl InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_large_marked_area_starting_at_cell_boundary_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeMarkedAreaStartingAtCellBoundary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 445)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 445), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 445), UniquePtrInnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest>::new_inner_pointer_resolution_test_large_marked_area_starting_at_cell_boundary_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargeMarkedAreaStartingAtCellBoundary".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 445)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 445), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 445), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest>::new_inner_pointer_resolution_test_large_marked_area_starting_at_cell_boundary_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_STARTING_AT_CELL_BOUNDARY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2254,15 +2100,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_STARTING_AT_CELL_BOUN
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTestVtable {
-        destroy: InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestLargeMarkedAreaStartingAtCellBoundaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2272,11 +2121,12 @@ pub struct InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2306,33 +2156,31 @@ impl InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_small_marked_area_ending_at_cell_boundary_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SmallMarkedAreaEndingAtCellBoundary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 454)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 454), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 454), UniquePtrInnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest>::new_inner_pointer_resolution_test_small_marked_area_ending_at_cell_boundary_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"SmallMarkedAreaEndingAtCellBoundary".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 454)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 454), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 454), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest>::new_inner_pointer_resolution_test_small_marked_area_ending_at_cell_boundary_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2354,15 +2202,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_SMALL_MARKED_AREA_ENDING_AT_CELL_BOUNDA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTestVtable {
-        destroy: InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestSmallMarkedAreaEndingAtCellBoundaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2372,11 +2223,12 @@ pub struct InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2406,33 +2258,31 @@ impl InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_large_marked_area_ending_at_cell_boundary_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargeMarkedAreaEndingAtCellBoundary".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 465)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 465), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 465), UniquePtrInnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest>::new_inner_pointer_resolution_test_large_marked_area_ending_at_cell_boundary_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargeMarkedAreaEndingAtCellBoundary".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 465)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 465), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 465), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest>(TestFactoryImpl::<InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest>::new_inner_pointer_resolution_test_large_marked_area_ending_at_cell_boundary_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_ENDING_AT_CELL_BOUNDARY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2454,15 +2304,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_LARGE_MARKED_AREA_ENDING_AT_CELL_BOUNDA
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTestVtable {
-        destroy: InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestLargeMarkedAreaEndingAtCellBoundaryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2472,11 +2325,12 @@ pub struct InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2515,33 +2369,31 @@ impl InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
 pub static INNER_POINTER_RESOLUTION_TEST_TWO_SMALL_MARKED_AREAS_AT_CELL_BOUNDARIES_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_two_small_marked_areas_at_cell_boundaries_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_TWO_SMALL_MARKED_AREAS_AT_CELL_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoSmallMarkedAreasAtCellBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 476)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 476), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 476), UniquePtrInnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest>(TestFactoryImpl::<InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest>::new_inner_pointer_resolution_test_two_small_marked_areas_at_cell_boundaries_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_TWO_SMALL_MARKED_AREAS_AT_CELL_BOUNDARIES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"TwoSmallMarkedAreasAtCellBoundaries".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 476)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 476), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 476), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest>(TestFactoryImpl::<InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest>::new_inner_pointer_resolution_test_two_small_marked_areas_at_cell_boundaries_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_TWO_SMALL_MARKED_AREAS_AT_CELL_BOUNDARIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_TWO_SMALL_MARKED_AREAS_AT_CELL_BOUNDARIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2563,15 +2415,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_TWO_SMALL_MARKED_AREAS_AT_CELL_BOUNDARI
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTestVtable {
-        destroy: InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestTwoSmallMarkedAreasAtCellBoundariesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2581,11 +2436,12 @@ pub struct InnerPointerResolutionTestMarkedAreaOfOneCellTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestMarkedAreaOfOneCellTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestMarkedAreaOfOneCellTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2606,32 +2462,30 @@ impl InnerPointerResolutionTestMarkedAreaOfOneCellTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_marked_area_of_one_cell_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkedAreaOfOneCell".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 489)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 489), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 489), UniquePtrInnerPointerResolutionTestMarkedAreaOfOneCellTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestMarkedAreaOfOneCellTest>(TestFactoryImpl::<InnerPointerResolutionTestMarkedAreaOfOneCellTest>::new_inner_pointer_resolution_test_marked_area_of_one_cell_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"MarkedAreaOfOneCell".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 489)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 489), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 489), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestMarkedAreaOfOneCellTest>(TestFactoryImpl::<InnerPointerResolutionTestMarkedAreaOfOneCellTest>::new_inner_pointer_resolution_test_marked_area_of_one_cell_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestMarkedAreaOfOneCellTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2651,15 +2505,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_ONE_CELL_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestMarkedAreaOfOneCellTestVtable {
-        destroy: InnerPointerResolutionTestMarkedAreaOfOneCellTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestMarkedAreaOfOneCellTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestMarkedAreaOfOneCellTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2669,11 +2526,12 @@ pub struct InnerPointerResolutionTestMarkedAreaOfManyCellsTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestMarkedAreaOfManyCellsTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestMarkedAreaOfManyCellsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2694,32 +2552,30 @@ impl InnerPointerResolutionTestMarkedAreaOfManyCellsTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_marked_area_of_many_cells_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MarkedAreaOfManyCells".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 498)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 498), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 498), UniquePtrInnerPointerResolutionTestMarkedAreaOfManyCellsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestMarkedAreaOfManyCellsTest>(TestFactoryImpl::<InnerPointerResolutionTestMarkedAreaOfManyCellsTest>::new_inner_pointer_resolution_test_marked_area_of_many_cells_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"MarkedAreaOfManyCells".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 498)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 498), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 498), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestMarkedAreaOfManyCellsTest>(TestFactoryImpl::<InnerPointerResolutionTestMarkedAreaOfManyCellsTest>::new_inner_pointer_resolution_test_marked_area_of_many_cells_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestMarkedAreaOfManyCellsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2740,15 +2596,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_MARKED_AREA_OF_MANY_CELLS_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestMarkedAreaOfManyCellsTestVtable {
-        destroy: InnerPointerResolutionTestMarkedAreaOfManyCellsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestMarkedAreaOfManyCellsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestMarkedAreaOfManyCellsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2760,11 +2619,12 @@ pub struct InnerPointerResolutionTestTwoPagesTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestTwoPagesTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestTwoPagesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2812,10 +2672,9 @@ impl InnerPointerResolutionTestTwoPagesTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+        ));
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -2890,31 +2749,30 @@ impl InnerPointerResolutionTestTwoPagesTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_two_pages_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TwoPages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 509)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 509), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 509), UniquePtrInnerPointerResolutionTestTwoPagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestTwoPagesTest>(TestFactoryImpl::<InnerPointerResolutionTestTwoPagesTest>::new_inner_pointer_resolution_test_two_pages_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"TwoPages".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 509)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 509), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 509), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestTwoPagesTest>(TestFactoryImpl::<InnerPointerResolutionTestTwoPagesTest>::new_inner_pointer_resolution_test_two_pages_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestTwoPagesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_VTABLE));
         // Test with more pages, normal and large.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2934,15 +2792,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_TWO_PAGES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestTwoPagesTestVtable {
-        destroy: InnerPointerResolutionTestTwoPagesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestTwoPagesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestTwoPagesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2952,50 +2813,45 @@ pub struct InnerPointerResolutionTestOneLargePageTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestOneLargePageTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestOneLargePageTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
-            let mut t = rt::room!([ObjectRequest; 1]);
-            rt::temp!(t_2, vector<ObjectRequest, allocator<ObjectRequest>>);
-            rt::temp!(t_3, vector<i32, allocator<i32>>);
-            InnerPointerResolutionTest::create_large_objects(t_3.p(), this as *mut InnerPointerResolutionTest, {
-                t = [ObjectRequest {
-                    size: 1 * MB,
-                    type_: ObjectRequest::LARGE,
-                    marked: ObjectRequest::UNMARKED,
-                    index_in_cell: -1,
-                    padding: ObjectRequest::CONSECUTIVE,
-                    page_id: -1,
-                    address: NULL_ADDRESS,
-                }];
-                *t_2.p() = vector::from_initializer_list(initializer_list::<ObjectRequest>::of(&raw const t));
-                t_2.live()
-            });
-            t_3.live();
+            let mut t: [ObjectRequest; 1] = [ObjectRequest {
+                size: 1 * MB,
+                type_: ObjectRequest::LARGE,
+                marked: ObjectRequest::UNMARKED,
+                index_in_cell: -1,
+                padding: ObjectRequest::CONSECUTIVE,
+                page_id: -1,
+                address: NULL_ADDRESS,
+            }];
+            rt::scoped!(vector<ObjectRequest, allocator<ObjectRequest>>, t_2 = vector::from_initializer_list(initializer_list::<ObjectRequest>::of(t.p().raw())));
+            rt::object!(vector<i32, allocator<i32>>, t_3 = self.create_large_objects(t_2.p()));
         }
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_one_large_page_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OneLargePage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 530)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 530), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 530), UniquePtrInnerPointerResolutionTestOneLargePageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestOneLargePageTest>(TestFactoryImpl::<InnerPointerResolutionTestOneLargePageTest>::new_inner_pointer_resolution_test_one_large_page_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"OneLargePage".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 530)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 530), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 530), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestOneLargePageTest>(TestFactoryImpl::<InnerPointerResolutionTestOneLargePageTest>::new_inner_pointer_resolution_test_one_large_page_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestOneLargePageTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3015,15 +2871,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_ONE_LARGE_PAGE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestOneLargePageTestVtable {
-        destroy: InnerPointerResolutionTestOneLargePageTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestOneLargePageTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestOneLargePageTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3033,62 +2892,57 @@ pub struct InnerPointerResolutionTestSeveralLargePagesTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestSeveralLargePagesTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestSeveralLargePagesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
-            let mut t = rt::room!([ObjectRequest; 2]);
-            rt::temp!(t_2, vector<ObjectRequest, allocator<ObjectRequest>>);
-            rt::temp!(t_3, vector<i32, allocator<i32>>);
-            InnerPointerResolutionTest::create_large_objects(t_3.p(), this as *mut InnerPointerResolutionTest, {
-                t = [
-                    ObjectRequest {
-                        size: 1 * MB,
-                        type_: ObjectRequest::LARGE,
-                        marked: ObjectRequest::UNMARKED,
-                        index_in_cell: -1,
-                        padding: ObjectRequest::CONSECUTIVE,
-                        page_id: -1,
-                        address: NULL_ADDRESS,
-                    },
-                    ObjectRequest {
-                        size: 32 * MB,
-                        type_: ObjectRequest::LARGE,
-                        marked: ObjectRequest::MARKED,
-                        index_in_cell: -1,
-                        padding: ObjectRequest::CONSECUTIVE,
-                        page_id: -1,
-                        address: NULL_ADDRESS,
-                    },
-                ];
-                *t_2.p() = vector::from_initializer_list(initializer_list::<ObjectRequest>::of(&raw const t));
-                t_2.live()
-            });
-            t_3.live();
+            let mut t: [ObjectRequest; 2] = [
+                ObjectRequest {
+                    size: 1 * MB,
+                    type_: ObjectRequest::LARGE,
+                    marked: ObjectRequest::UNMARKED,
+                    index_in_cell: -1,
+                    padding: ObjectRequest::CONSECUTIVE,
+                    page_id: -1,
+                    address: NULL_ADDRESS,
+                },
+                ObjectRequest {
+                    size: 32 * MB,
+                    type_: ObjectRequest::LARGE,
+                    marked: ObjectRequest::MARKED,
+                    index_in_cell: -1,
+                    padding: ObjectRequest::CONSECUTIVE,
+                    page_id: -1,
+                    address: NULL_ADDRESS,
+                },
+            ];
+            rt::scoped!(vector<ObjectRequest, allocator<ObjectRequest>>, t_2 = vector::from_initializer_list(initializer_list::<ObjectRequest>::of(t.p().raw())));
+            rt::object!(vector<i32, allocator<i32>>, t_3 = self.create_large_objects(t_2.p()));
         }
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_several_large_pages_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SeveralLargePages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 537)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 537), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 537), UniquePtrInnerPointerResolutionTestSeveralLargePagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSeveralLargePagesTest>(TestFactoryImpl::<InnerPointerResolutionTestSeveralLargePagesTest>::new_inner_pointer_resolution_test_several_large_pages_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"SeveralLargePages".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 537)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 537), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 537), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestSeveralLargePagesTest>(TestFactoryImpl::<InnerPointerResolutionTestSeveralLargePagesTest>::new_inner_pointer_resolution_test_several_large_pages_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestSeveralLargePagesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3108,15 +2962,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_SEVERAL_LARGE_PAGES_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestSeveralLargePagesTestVtable {
-        destroy: InnerPointerResolutionTestSeveralLargePagesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestSeveralLargePagesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestSeveralLargePagesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3126,11 +2983,12 @@ pub struct InnerPointerResolutionTestPagesOfBothKindTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestPagesOfBothKindTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestPagesOfBothKindTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -3178,10 +3036,9 @@ impl InnerPointerResolutionTestPagesOfBothKindTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+        ));
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -3256,61 +3113,54 @@ impl InnerPointerResolutionTestPagesOfBothKindTest {
                 },
             ])))
             .0,
-        );
+        ));
         {
-            let mut t = rt::room!([ObjectRequest; 2]);
-            rt::temp!(t_2, vector<ObjectRequest, allocator<ObjectRequest>>);
-            rt::temp!(t_3, vector<i32, allocator<i32>>);
-            InnerPointerResolutionTest::create_large_objects(t_3.p(), this as *mut InnerPointerResolutionTest, {
-                t = [
-                    ObjectRequest {
-                        size: 1 * MB,
-                        type_: ObjectRequest::LARGE,
-                        marked: ObjectRequest::UNMARKED,
-                        index_in_cell: -1,
-                        padding: ObjectRequest::CONSECUTIVE,
-                        page_id: -1,
-                        address: NULL_ADDRESS,
-                    },
-                    ObjectRequest {
-                        size: 32 * MB,
-                        type_: ObjectRequest::LARGE,
-                        marked: ObjectRequest::MARKED,
-                        index_in_cell: -1,
-                        padding: ObjectRequest::CONSECUTIVE,
-                        page_id: -1,
-                        address: NULL_ADDRESS,
-                    },
-                ];
-                *t_2.p() = vector::from_initializer_list(initializer_list::<ObjectRequest>::of(&raw const t));
-                t_2.live()
-            });
-            t_3.live();
+            let mut t: [ObjectRequest; 2] = [
+                ObjectRequest {
+                    size: 1 * MB,
+                    type_: ObjectRequest::LARGE,
+                    marked: ObjectRequest::UNMARKED,
+                    index_in_cell: -1,
+                    padding: ObjectRequest::CONSECUTIVE,
+                    page_id: -1,
+                    address: NULL_ADDRESS,
+                },
+                ObjectRequest {
+                    size: 32 * MB,
+                    type_: ObjectRequest::LARGE,
+                    marked: ObjectRequest::MARKED,
+                    index_in_cell: -1,
+                    padding: ObjectRequest::CONSECUTIVE,
+                    page_id: -1,
+                    address: NULL_ADDRESS,
+                },
+            ];
+            rt::scoped!(vector<ObjectRequest, allocator<ObjectRequest>>, t_2 = vector::from_initializer_list(initializer_list::<ObjectRequest>::of(t.p().raw())));
+            rt::object!(vector<i32, allocator<i32>>, t_3 = self.create_large_objects(t_2.p()));
         }
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_pages_of_both_kind_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PagesOfBothKind".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 545)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 545), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 545), UniquePtrInnerPointerResolutionTestPagesOfBothKindTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestPagesOfBothKindTest>(TestFactoryImpl::<InnerPointerResolutionTestPagesOfBothKindTest>::new_inner_pointer_resolution_test_pages_of_both_kind_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"PagesOfBothKind".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 545)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 545), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 545), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestPagesOfBothKindTest>(TestFactoryImpl::<InnerPointerResolutionTestPagesOfBothKindTest>::new_inner_pointer_resolution_test_pages_of_both_kind_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestPagesOfBothKindTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3330,15 +3180,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_PAGES_OF_BOTH_KIND_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestPagesOfBothKindTestVtable {
-        destroy: InnerPointerResolutionTestPagesOfBothKindTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestPagesOfBothKindTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestPagesOfBothKindTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3348,11 +3201,12 @@ pub struct InnerPointerResolutionTestFreePagesTest {
     pub base: InnerPointerResolutionTest,
 }
 
+rt::derives!(InnerPointerResolutionTestFreePagesTest, base: InnerPointerResolutionTest);
+
 impl InnerPointerResolutionTestFreePagesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let some_normal_page = InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn test_body(&self) {
+        let some_normal_page = self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 16 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -3400,10 +3254,9 @@ impl InnerPointerResolutionTestFreePagesTest {
                 },
             ])))
             .0,
-        );
-        InnerPointerResolutionTest::create_objects_in_page(
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+        ));
+        self.create_objects_in_page(Ptr::to(
+            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
                 ObjectRequest {
                     size: 128 * TAGGED_SIZE,
                     type_: ObjectRequest::REGULAR,
@@ -3478,64 +3331,34 @@ impl InnerPointerResolutionTestFreePagesTest {
                 },
             ])))
             .0,
-        );
-        let mut large_pages = rt::room!(vector<i32, allocator<i32>>);
-        InnerPointerResolutionTest::create_large_objects(
-            &raw mut large_pages,
-            this as *mut InnerPointerResolutionTest,
-            &rt::scoped(vector::from_initializer_list(initializer_list::of(&[
-                ObjectRequest {
-                    size: 1 * MB,
-                    type_: ObjectRequest::LARGE,
-                    marked: ObjectRequest::UNMARKED,
-                    index_in_cell: -1,
-                    padding: ObjectRequest::CONSECUTIVE,
-                    page_id: -1,
-                    address: NULL_ADDRESS,
-                },
-                ObjectRequest {
-                    size: 32 * MB,
-                    type_: ObjectRequest::LARGE,
-                    marked: ObjectRequest::MARKED,
-                    index_in_cell: -1,
-                    padding: ObjectRequest::CONSECUTIVE,
-                    page_id: -1,
-                    address: NULL_ADDRESS,
-                },
-            ])))
-            .0,
-        );
-        let _large_pages = rt::guard(&raw mut large_pages);
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
-        InnerPointerResolutionTest::free_page(this as *mut InnerPointerResolutionTest, some_normal_page);
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
-        InnerPointerResolutionTest::free_page(
-            this as *mut InnerPointerResolutionTest,
-            *vector::index_mut(&raw mut large_pages, 0),
-        );
-        InnerPointerResolutionTest::test_all(this as *mut InnerPointerResolutionTest);
+        ));
+        rt::object!(vector<i32, allocator<i32>>, mut large_pages = self.create_large_objects(Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[ObjectRequest { size: 1 * MB, type_: ObjectRequest::LARGE, marked: ObjectRequest::UNMARKED, index_in_cell: -1, padding: ObjectRequest::CONSECUTIVE, page_id: -1, address: NULL_ADDRESS }, ObjectRequest { size: 32 * MB, type_: ObjectRequest::LARGE, marked: ObjectRequest::MARKED, index_in_cell: -1, padding: ObjectRequest::CONSECUTIVE, page_id: -1, address: NULL_ADDRESS }]))).0)));
+        self.test_all();
+        self.free_page(some_normal_page);
+        self.test_all();
+        self.free_page(*large_pages.index_mut(0));
+        self.test_all();
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_test_free_pages_test_test_info() {
-    *INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FreePages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 570)).0, get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 570), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 570), UniquePtrInnerPointerResolutionTestFreePagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestFreePagesTest>(TestFactoryImpl::<InnerPointerResolutionTestFreePagesTest>::new_inner_pointer_resolution_test_free_pages_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionTest".p(), rt::zeroed!(allocator<i8>))).0), c"FreePages".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 570)).0), get_type_id_inner_pointer_resolution_test(), SuiteApiResolver::<InnerPointerResolutionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 570), SuiteApiResolver::<InnerPointerResolutionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 570), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionTestFreePagesTest>(TestFactoryImpl::<InnerPointerResolutionTestFreePagesTest>::new_inner_pointer_resolution_test_free_pages_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionTestFreePagesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionTest::construct(this as *mut InnerPointerResolutionTest);
-        *(this as *mut *const rt::Table) = rt::table!(INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionTest::destroy(this as *mut InnerPointerResolutionTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3555,15 +3378,18 @@ pub static INNER_POINTER_RESOLUTION_TEST_FREE_PAGES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionTestFreePagesTestVtable {
-        destroy: InnerPointerResolutionTestFreePagesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionTestFreePagesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionTestFreePagesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3573,1490 +3399,544 @@ pub struct InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest {
     pub base: InnerPointerResolutionHeapTest,
 }
 
+rt::derives!(InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest, base: InnerPointerResolutionHeapTest);
+
 impl InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         // Use predictable mode to prevent shrinking new space and releasing unused
         // pages, which this test expects will remain allocated.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).predictable, true);
+        V8_FLAGS.predictable.set(true);
         rt::object!(
             manual_gc_scope = ManualGCScope::construct(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                )
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self)
             )
         );
         rt::object!(
-            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-            )
+            no_stack_scanning =
+                DisableConservativeStackScanningScopeForTesting::construct(TestWithHeapInternals::heap(self))
         );
         rt::scoped!(Persistent<v8_data::FixedArray>, weak1 = Persistent::<v8_data::FixedArray>::new());
         rt::scoped!(Persistent<v8_data::FixedArray>, weak2 = Persistent::<v8_data::FixedArray>::new());
         rt::scoped!(Persistent<v8_data::FixedArray>, strong = Persistent::<v8_data::FixedArray>::new());
-        let allocator = Heap::memory_allocator_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+        let allocator = TestWithHeapInternals::heap(self).memory_allocator_mut();
         let inner_ptr1: usize;
         let inner_ptr2: usize;
         let inner_ptr3: usize;
         let outside_ptr1: usize;
         let outside_ptr2: usize;
-        let page1: *mut MemoryChunk;
-        let page2: *mut MemoryChunk;
+        let page1: Ptr<MemoryChunk>;
+        let page2: Ptr<MemoryChunk>;
         {
             let _handle_scope = rt::scoped(HandleScope::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
             ));
             // Allocate two objects, large enough that they fall in two different young
             // generation pages. Keep weak references to these objects.
-            let length = Heap::max_regular_heap_object_size(
-                TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-                AllocationType::Young,
-            )
-            .wrapping_sub(<TaggedArrayBase<FixedArray, Object>>::size_for(0))
+            let length = TestWithHeapInternals::heap(self)
+                .max_regular_heap_object_size(AllocationType::Young)
+                .wrapping_sub(<TaggedArrayBase<FixedArray, Object>>::size_for(0))
                 / TAGGED_SIZE;
-            let h1 = FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
+            let h1 = WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
                 length as u32,
                 AllocationType::Young,
                 AllocationHint::new(),
             );
-            let h2 = FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
+            let h2 = WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
                 length as u32,
                 AllocationType::Young,
                 AllocationHint::new(),
             );
-            PersistentBase::reset_with_isolate(
-                &raw mut weak1.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            weak1.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
                 ),
-                &Utils::fixed_array_to_local(h1),
+                Ptr::to(&mut Utils::fixed_array_to_local(h1)),
             );
-            PersistentBase::reset_with_isolate(
-                &raw mut weak2.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            weak2.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
                 ),
-                &Utils::fixed_array_to_local(h2),
+                Ptr::to(&mut Utils::fixed_array_to_local(h2)),
             );
-            PersistentBase::set_weak(&raw mut weak1.base);
-            PersistentBase::set_weak(&raw mut weak2.base);
+            weak1.set_weak();
+            weak2.set_weak();
             let obj1 = h1.deref();
             let obj2 = h2.deref();
             page1 = MemoryChunk::from_heap_object(obj1);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(!BasePage::is_large(MemoryChunk::metadata(
-                            page1
-                        ))),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            636,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"!page1->Metadata()->is_large()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(
-                            V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_to_page(page1)
-                        ),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            637,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"v8_flags.minor_ms || page1->IsToPage()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true!(
+                !page1.metadata().is_large(),
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"!page1->Metadata()->is_large()",
+                636
+            );
+            expect_true!(
+                V8_FLAGS.minor_ms.to_value() || page1.is_to_page(),
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"v8_flags.minor_ms || page1->IsToPage()",
+                637
+            );
             page2 = MemoryChunk::from_heap_object(obj2);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(!BasePage::is_large(MemoryChunk::metadata(
-                            page2
-                        ))),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            639,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"!page2->Metadata()->is_large()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(
-                            V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_to_page(page2)
-                        ),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            640,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"v8_flags.minor_ms || page2->IsToPage()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_ptr_ptr(
-                    &raw mut gtest_ar,
-                    c"page1".as_ptr(),
-                    c"page2".as_ptr(),
-                    &raw const page1,
-                    &raw const page2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            641,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_true!(
+                !page2.metadata().is_large(),
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"!page2->Metadata()->is_large()",
+                639
+            );
+            expect_true!(
+                V8_FLAGS.minor_ms.to_value() || page2.is_to_page(),
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"v8_flags.minor_ms || page2->IsToPage()",
+                640
+            );
+            expect_ne!(
+                page1.p(),
+                page2.p(),
+                MemoryChunk,
+                c"page1",
+                c"page2",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                641
+            );
             // Allocate one more object, small enough that it fits in either page1 or
             // page2. Keep a strong reference to this object.
-            let h3 = FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
+            let h3 = WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
                 16,
                 AllocationType::Young,
                 AllocationHint::new(),
             );
-            PersistentBase::reset_with_isolate(
-                &raw mut strong.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            strong.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
                 ),
-                &Utils::fixed_array_to_local(h3),
+                Ptr::to(&mut Utils::fixed_array_to_local(h3)),
             );
             let obj3 = h3.deref();
             let page3 = MemoryChunk::from_heap_object(obj3);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(page3 == page1 || page3 == page2),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            649,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"page3 == page1 || page3 == page2".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true!(
+                page3 == page1 || page3 == page2,
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"page3 == page1 || page3 == page2",
+                649
+            );
             if page3 == page1 {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"obj3.address()".as_ptr(),
-                        c"obj1.address() + obj1->Size()".as_ptr(),
-                        &obj3.base.address(),
-                        &obj1.base.address().wrapping_add(HeapObject::size(obj1.arrow() as *const HeapObject) as usize),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                                651,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_eq_2!(
+                    Ptr::to(&mut obj3.base.address()),
+                    Ptr::to(&mut obj1.base.address().wrapping_add(obj1.size() as usize)),
+                    usize,
+                    usize,
+                    c"obj3.address()",
+                    c"obj1.address() + obj1->Size()",
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                    651
+                );
             } else {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"obj3.address()".as_ptr(),
-                        c"obj2.address() + obj2->Size()".as_ptr(),
-                        &obj3.base.address(),
-                        &obj2.base.address().wrapping_add(HeapObject::size(obj2.arrow() as *const HeapObject) as usize),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                                653,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_eq_2!(
+                    Ptr::to(&mut obj3.base.address()),
+                    Ptr::to(&mut obj2.base.address().wrapping_add(obj2.size() as usize)),
+                    usize,
+                    usize,
+                    c"obj3.address()",
+                    c"obj2.address() + obj2->Size()",
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                    653
+                );
             }
             // Keep inner pointers to all objects.
             inner_ptr1 = obj1.base.address().wrapping_add((17 * TAGGED_SIZE) as usize);
             inner_ptr2 = obj2.base.address().wrapping_add((37 * TAGGED_SIZE) as usize);
             inner_ptr3 = obj3.base.address().wrapping_add((7 * TAGGED_SIZE) as usize);
             // Keep pointers to the end of the pages, after the objects.
-            outside_ptr1 = BasePage::area_end(MemoryChunk::metadata(page1)).wrapping_sub((3 * TAGGED_SIZE) as usize);
-            outside_ptr2 = BasePage::area_end(MemoryChunk::metadata(page2)).wrapping_sub((2 * TAGGED_SIZE) as usize);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_le_usize(
-                    &raw mut gtest_ar,
-                    c"obj1.address() + obj1->Size()".as_ptr(),
-                    c"outside_ptr1".as_ptr(),
-                    &obj1.base.address().wrapping_add(HeapObject::size(obj1.arrow() as *const HeapObject) as usize),
-                    &raw const outside_ptr1,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            664,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_le_usize(
-                    &raw mut gtest_ar,
-                    c"obj2.address() + obj2->Size()".as_ptr(),
-                    c"outside_ptr2".as_ptr(),
-                    &obj2.base.address().wrapping_add(HeapObject::size(obj2.arrow() as *const HeapObject) as usize),
-                    &raw const outside_ptr2,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            665,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            outside_ptr1 = page1.metadata().area_end().wrapping_sub((3 * TAGGED_SIZE) as usize);
+            outside_ptr2 = page2.metadata().area_end().wrapping_sub((2 * TAGGED_SIZE) as usize);
+            expect_le!(
+                Ptr::to(&mut obj1.base.address().wrapping_add(obj1.size() as usize)),
+                outside_ptr1.p(),
+                c"obj1.address() + obj1->Size()",
+                c"outside_ptr1",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                664
+            );
+            expect_le!(
+                Ptr::to(&mut obj2.base.address().wrapping_add(obj2.size() as usize)),
+                outside_ptr2.p(),
+                c"obj2.address() + obj2->Size()",
+                c"outside_ptr2",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                665
+            );
             if page3 == page1 {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    cmp_helper_le_usize(
-                        &raw mut gtest_ar,
-                        c"obj3.address() + obj3->Size()".as_ptr(),
-                        c"outside_ptr1".as_ptr(),
-                        &obj3.base.address().wrapping_add(HeapObject::size(obj3.arrow() as *const HeapObject) as usize),
-                        &raw const outside_ptr1,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                                667,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_le_2!(
+                    Ptr::to(&mut obj3.base.address().wrapping_add(obj3.size() as usize)),
+                    outside_ptr1.p(),
+                    c"obj3.address() + obj3->Size()",
+                    c"outside_ptr1",
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                    667
+                );
             } else {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    cmp_helper_le_usize(
-                        &raw mut gtest_ar,
-                        c"obj3.address() + obj3->Size()".as_ptr(),
-                        c"outside_ptr2".as_ptr(),
-                        &obj3.base.address().wrapping_add(HeapObject::size(obj3.arrow() as *const HeapObject) as usize),
-                        &raw const outside_ptr2,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                                669,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_le_2!(
+                    Ptr::to(&mut obj3.base.address().wrapping_add(obj3.size() as usize)),
+                    outside_ptr2.p(),
+                    c"obj3.address() + obj3->Size()",
+                    c"outside_ptr2",
+                    c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                    669
+                );
             }
             // Ensure the young generation space is iterable.
-            MainAllocator::make_linear_allocation_area_iterable(HeapAllocator::new_space_allocator(Heap::allocator(
-                TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-            )));
+            TestWithHeapInternals::heap(self).allocator().new_space_allocator().make_linear_allocation_area_iterable();
             // Inner pointer resolution should work now, finding the objects in the
             // case of the inner pointers.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"obj1.address()".as_ptr(),
-                    c"ResolveInnerPointer(inner_ptr1)".as_ptr(),
-                    &obj1.base.address(),
-                    &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        inner_ptr1,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            680,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"obj2.address()".as_ptr(),
-                    c"ResolveInnerPointer(inner_ptr2)".as_ptr(),
-                    &obj2.base.address(),
-                    &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        inner_ptr2,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            681,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"obj3.address()".as_ptr(),
-                    c"ResolveInnerPointer(inner_ptr3)".as_ptr(),
-                    &obj3.base.address(),
-                    &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        inner_ptr3,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            682,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"kNullAddress".as_ptr(),
-                    c"ResolveInnerPointer(outside_ptr1)".as_ptr(),
-                    NULL_ADDRESS_STATIC.p(),
-                    &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        outside_ptr1,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            683,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<usize, _>(
-                    &raw mut gtest_ar,
-                    c"kNullAddress".as_ptr(),
-                    c"ResolveInnerPointer(outside_ptr2)".as_ptr(),
-                    NULL_ADDRESS_STATIC.p(),
-                    &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        outside_ptr2,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            684,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut obj1.base.address()),
+                Ptr::to(&mut self.resolve_inner_pointer(inner_ptr1)),
+                usize,
+                usize,
+                c"obj1.address()",
+                c"ResolveInnerPointer(inner_ptr1)",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                680
+            );
+            expect_eq!(
+                Ptr::to(&mut obj2.base.address()),
+                Ptr::to(&mut self.resolve_inner_pointer(inner_ptr2)),
+                usize,
+                usize,
+                c"obj2.address()",
+                c"ResolveInnerPointer(inner_ptr2)",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                681
+            );
+            expect_eq!(
+                Ptr::to(&mut obj3.base.address()),
+                Ptr::to(&mut self.resolve_inner_pointer(inner_ptr3)),
+                usize,
+                usize,
+                c"obj3.address()",
+                c"ResolveInnerPointer(inner_ptr3)",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                682
+            );
+            expect_eq!(
+                NULL_ADDRESS_STATIC.p(),
+                Ptr::to(&mut self.resolve_inner_pointer(outside_ptr1)),
+                usize,
+                usize,
+                c"kNullAddress",
+                c"ResolveInnerPointer(outside_ptr1)",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                683
+            );
+            expect_eq!(
+                NULL_ADDRESS_STATIC.p(),
+                Ptr::to(&mut self.resolve_inner_pointer(outside_ptr2)),
+                usize,
+                usize,
+                c"kNullAddress",
+                c"ResolveInnerPointer(outside_ptr2)",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                684
+            );
             // Start incremental marking and mark the third object.
-            let marking = Heap::incremental_marking(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-            if IncrementalMarking::is_stopped(marking) {
+            let marking = TestWithHeapInternals::heap(self).incremental_marking();
+            if marking.is_stopped() {
                 rt::object!(
                     scope = SafepointScope::construct_global_safepoint_for_shared_space_isolate_tag(
-                        Heap::isolate(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
+                        TestWithHeapInternals::heap(self).isolate(),
                         GLOBAL_SAFEPOINT_FOR_SHARED_SPACE_ISOLATE
                     )
                 );
-                GCTracer::start_cycle(
-                    Heap::tracer(TestWithHeapInternals::heap(this as *const TestWithHeapInternals)),
+                TestWithHeapInternals::heap(self).tracer().start_cycle(
                     GarbageCollector::MARK_COMPACTOR,
                     GarbageCollectionReason::Testing,
-                    c"unit test".as_ptr(),
+                    c"unit test".p(),
                     GCTracerMarkingType::Incremental,
                 );
-                IncrementalMarking::start(
-                    marking,
-                    GarbageCollector::MARK_COMPACTOR,
-                    GarbageCollectionReason::Testing,
-                    c"testing".as_ptr(),
-                );
+                marking.start(GarbageCollector::MARK_COMPACTOR, GarbageCollectionReason::Testing, c"testing".p());
             }
-            let marking_state = Heap::marking_state(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-            MarkingStateBase::<MarkingState, { AccessMode::ATOMIC as i32 }>::try_mark_and_account_live_bytes(
-                marking_state as *mut MarkingStateBase<MarkingState, { AccessMode::ATOMIC as i32 }>,
-                obj3.base,
-            );
+            let marking_state = TestWithHeapInternals::heap(self).marking_state();
+            marking_state.try_mark_and_account_live_bytes(obj3.base);
         }
         // Garbage collection should reclaim the two large objects with the weak
         // references, but not the small one with the strong reference.
-        TestWithHeapInternals::invoke_atomic_minor_gc(this as *mut TestWithHeapInternals);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak1.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        704,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak1.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak2.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        705,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak2.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(!strong.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        706,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"!strong.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        TestWithHeapInternals::invoke_atomic_minor_gc(self);
+        expect_true!(
+            weak1.is_empty(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"weak1.IsEmpty()",
+            704
+        );
+        expect_true!(
+            weak2.is_empty(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"weak2.IsEmpty()",
+            705
+        );
+        expect_true!(
+            !strong.is_empty(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"!strong.IsEmpty()",
+            706
+        );
         // The two pages should still be around, in the new space.
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"page1".as_ptr(),
-                c"allocator->LookupChunkContainingAddress(inner_ptr1)".as_ptr(),
-                &raw const page1,
-                &MemoryAllocator::lookup_chunk_containing_address(allocator, inner_ptr1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<MemoryChunk>, Ptr<MemoryChunk>, ()>(c"page1".p(), c"allocator->LookupChunkContainingAddress(inner_ptr1)".p(), page1.p(), Ptr::to(&mut allocator.lookup_chunk_containing_address(inner_ptr1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(),
                         708,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"page2".as_ptr(),
-                c"allocator->LookupChunkContainingAddress(inner_ptr2)".as_ptr(),
-                &raw const page2,
-                &MemoryAllocator::lookup_chunk_containing_address(allocator, inner_ptr2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<MemoryChunk>, Ptr<MemoryChunk>, ()>(c"page2".p(), c"allocator->LookupChunkContainingAddress(inner_ptr2)".p(), page2.p(), Ptr::to(&mut allocator.lookup_chunk_containing_address(inner_ptr2))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(),
                         709,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"AllocationSpace::NEW_SPACE".as_ptr(),
-                c"SbxCast<MutablePage>(page1->Metadata())->owner_identity()".as_ptr(),
-                &AllocationSpace::NEW_SPACE,
-                &BasePage::owner_identity(sbx_cast_ptr::<MutablePage, BasePage, CastTraitsMutablePage>(
-                    MemoryChunk::metadata(page1),
-                ) as *const BasePage),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        711,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"AllocationSpace::NEW_SPACE".as_ptr(),
-                c"SbxCast<MutablePage>(page2->Metadata())->owner_identity()".as_ptr(),
-                &AllocationSpace::NEW_SPACE,
-                &BasePage::owner_identity(sbx_cast_ptr::<MutablePage, BasePage, CastTraitsMutablePage>(
-                    MemoryChunk::metadata(page2),
-                ) as *const BasePage),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        713,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_from_page(page1)
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        714,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v8_flags.minor_ms || page1->IsFromPage()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_from_page(page2)
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        715,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v8_flags.minor_ms || page2->IsFromPage()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut AllocationSpace::NEW_SPACE),
+            Ptr::to(&mut sbx_cast_ptr::<MutablePage, _, CastTraitsMutablePage>(page1.metadata()).owner_identity()),
+            AllocationSpace,
+            AllocationSpace,
+            c"AllocationSpace::NEW_SPACE",
+            c"SbxCast<MutablePage>(page1->Metadata())->owner_identity()",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            711
+        );
+        expect_eq!(
+            Ptr::to(&mut AllocationSpace::NEW_SPACE),
+            Ptr::to(&mut sbx_cast_ptr::<MutablePage, _, CastTraitsMutablePage>(page2.metadata()).owner_identity()),
+            AllocationSpace,
+            AllocationSpace,
+            c"AllocationSpace::NEW_SPACE",
+            c"SbxCast<MutablePage>(page2->Metadata())->owner_identity()",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            713
+        );
+        expect_true!(
+            V8_FLAGS.minor_ms.to_value() || page1.is_from_page(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"v8_flags.minor_ms || page1->IsFromPage()",
+            714
+        );
+        expect_true!(
+            V8_FLAGS.minor_ms.to_value() || page2.is_from_page(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"v8_flags.minor_ms || page2->IsFromPage()",
+            715
+        );
         // Inner pointer resolution should work with pointers to unused young
         // generation pages (in case of the scavenger, the two pages are now in the
         // "from" semispace). There are no objects to be found.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr1)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        720,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr2)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr2,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        721,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr3)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr3,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        722,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(outside_ptr1)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        723,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(outside_ptr2)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr2,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        724,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr1)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr1)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            720
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr2)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr2)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            721
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr3)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr3)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            722
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(outside_ptr1)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(outside_ptr1)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            723
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(outside_ptr2)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(outside_ptr2)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            724
+        );
         // Garbage collection once more.
-        TestWithHeapInternals::invoke_atomic_minor_gc(this as *mut TestWithHeapInternals);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"AllocationSpace::NEW_SPACE".as_ptr(),
-                c"SbxCast<MutablePage>(page1->Metadata())->owner_identity()".as_ptr(),
-                &AllocationSpace::NEW_SPACE,
-                &BasePage::owner_identity(sbx_cast_ptr::<MutablePage, BasePage, CastTraitsMutablePage>(
-                    MemoryChunk::metadata(page1),
-                ) as *const BasePage),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        729,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"AllocationSpace::NEW_SPACE".as_ptr(),
-                c"SbxCast<MutablePage>(page2->Metadata())->owner_identity()".as_ptr(),
-                &AllocationSpace::NEW_SPACE,
-                &BasePage::owner_identity(sbx_cast_ptr::<MutablePage, BasePage, CastTraitsMutablePage>(
-                    MemoryChunk::metadata(page2),
-                ) as *const BasePage),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        731,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        TestWithHeapInternals::invoke_atomic_minor_gc(self);
+        expect_eq!(
+            Ptr::to(&mut AllocationSpace::NEW_SPACE),
+            Ptr::to(&mut sbx_cast_ptr::<MutablePage, _, CastTraitsMutablePage>(page1.metadata()).owner_identity()),
+            AllocationSpace,
+            AllocationSpace,
+            c"AllocationSpace::NEW_SPACE",
+            c"SbxCast<MutablePage>(page1->Metadata())->owner_identity()",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            729
+        );
+        expect_eq!(
+            Ptr::to(&mut AllocationSpace::NEW_SPACE),
+            Ptr::to(&mut sbx_cast_ptr::<MutablePage, _, CastTraitsMutablePage>(page2.metadata()).owner_identity()),
+            AllocationSpace,
+            AllocationSpace,
+            c"AllocationSpace::NEW_SPACE",
+            c"SbxCast<MutablePage>(page2->Metadata())->owner_identity()",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            731
+        );
         // The two pages should still be around, in the new space.
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"page1".as_ptr(),
-                c"allocator->LookupChunkContainingAddress(inner_ptr1)".as_ptr(),
-                &raw const page1,
-                &MemoryAllocator::lookup_chunk_containing_address(allocator, inner_ptr1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<MemoryChunk>, Ptr<MemoryChunk>, ()>(c"page1".p(), c"allocator->LookupChunkContainingAddress(inner_ptr1)".p(), page1.p(), Ptr::to(&mut allocator.lookup_chunk_containing_address(inner_ptr1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(),
                         733,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"page2".as_ptr(),
-                c"allocator->LookupChunkContainingAddress(inner_ptr2)".as_ptr(),
-                &raw const page2,
-                &MemoryAllocator::lookup_chunk_containing_address(allocator, inner_ptr2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<MemoryChunk>, Ptr<MemoryChunk>, ()>(c"page2".p(), c"allocator->LookupChunkContainingAddress(inner_ptr2)".p(), page2.p(), Ptr::to(&mut allocator.lookup_chunk_containing_address(inner_ptr2))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(),
                         734,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_to_page(page1)
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        735,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v8_flags.minor_ms || page1->IsToPage()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_to_page(page2)
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        736,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"v8_flags.minor_ms || page2->IsToPage()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            V8_FLAGS.minor_ms.to_value() || page1.is_to_page(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"v8_flags.minor_ms || page1->IsToPage()",
+            735
+        );
+        expect_true!(
+            V8_FLAGS.minor_ms.to_value() || page2.is_to_page(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"v8_flags.minor_ms || page2->IsToPage()",
+            736
+        );
         // Inner pointer resolution should work with pointers to unused young
         // generation pages (in case of the scavenger, the two pages are now in the
         // "to" semispace). There are no objects to be found.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr1)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        741,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr2)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr2,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        742,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr3)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr3,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        743,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(outside_ptr1)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr1,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        744,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(outside_ptr2)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    outside_ptr2,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        745,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr1)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr1)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            741
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr2)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr2)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            742
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr3)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr3)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            743
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(outside_ptr1)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(outside_ptr1)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            744
+        );
+        expect_eq_2!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(outside_ptr2)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(outside_ptr2)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            745
+        );
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_heap_test_unused_regular_young_pages_test_test_info() {
-    *INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedRegularYoungPages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 602)).0, get_type_id_inner_pointer_resolution_heap_test(), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 602), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 602), UniquePtrInnerPointerResolutionHeapTestUnusedRegularYoungPagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionHeapTestUnusedRegularYoungPagesTest>(TestFactoryImpl::<InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest>::new_inner_pointer_resolution_heap_test_unused_regular_young_pages_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"UnusedRegularYoungPages".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 602)).0), get_type_id_inner_pointer_resolution_heap_test(), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 602), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 602), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionHeapTestUnusedRegularYoungPagesTest>(TestFactoryImpl::<InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest>::new_inner_pointer_resolution_heap_test_unused_regular_young_pages_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionHeapTest::construct(this as *mut InnerPointerResolutionHeapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionHeapTest::destroy(this as *mut InnerPointerResolutionHeapTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5077,15 +3957,18 @@ pub static INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_REGULAR_YOUNG_PAGES_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionHeapTestUnusedRegularYoungPagesTestVtable {
-        destroy: InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionHeapTestUnusedRegularYoungPagesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -5095,282 +3978,125 @@ pub struct InnerPointerResolutionHeapTestUnusedLargeYoungPageTest {
     pub base: InnerPointerResolutionHeapTest,
 }
 
+rt::derives!(InnerPointerResolutionHeapTestUnusedLargeYoungPageTest, base: InnerPointerResolutionHeapTest);
+
 impl InnerPointerResolutionHeapTestUnusedLargeYoungPageTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
         rt::object!(
             manual_gc_scope = ManualGCScope::construct(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                )
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self)
             )
         );
         rt::object!(
-            no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-            )
+            no_stack_scanning =
+                DisableConservativeStackScanningScopeForTesting::construct(TestWithHeapInternals::heap(self))
         );
         rt::scoped!(Global<v8_data::FixedArray>, weak = Global::<v8_data::FixedArray>::new());
         let inner_ptr: usize;
         {
             let _scope = rt::scoped(HandleScope::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self),
             ));
             // Allocate a large object in the young generation.
-            let length: i32 = (1i32 << PAGE_SIZE_BITS).max(2i32.wrapping_mul(Heap::max_regular_heap_object_size(
-                TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-                AllocationType::Young,
-            ))) / TAGGED_SIZE;
-            let h = FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
+            let length: i32 =
+                (1i32 << PAGE_SIZE_BITS).max(2i32.wrapping_mul(
+                    TestWithHeapInternals::heap(self).max_regular_heap_object_size(AllocationType::Young),
+                )) / TAGGED_SIZE;
+            let h = WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
                 length as u32,
                 AllocationType::Young,
                 AllocationHint::new(),
             );
-            PersistentBase::reset_with_isolate(
-                &raw mut weak.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            weak.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
                 ),
-                &Utils::fixed_array_to_local(h),
+                Ptr::to(&mut Utils::fixed_array_to_local(h)),
             );
-            PersistentBase::set_weak(&raw mut weak.base);
+            weak.set_weak();
             let obj = h.deref();
             let page = MemoryChunk::from_heap_object(obj);
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(BasePage::is_large(MemoryChunk::metadata(page))),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            770,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"page->Metadata()->is_large()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"AllocationSpace::NEW_LO_SPACE".as_ptr(),
-                    c"SbxCast<MutablePage>(page->Metadata())->owner_identity()".as_ptr(),
-                    &AllocationSpace::NEW_LO_SPACE,
-                    &BasePage::owner_identity(sbx_cast_ptr::<MutablePage, BasePage, CastTraitsMutablePage>(
-                        MemoryChunk::metadata(page),
-                    ) as *const BasePage),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            772,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(
-                            V8_FLAGS.minor_ms.to_value() || MemoryChunk::is_to_page(page)
-                        ),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                            773,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"v8_flags.minor_ms || page->IsToPage()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_true!(
+                page.metadata().is_large(),
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"page->Metadata()->is_large()",
+                770
+            );
+            expect_eq!(
+                Ptr::to(&mut AllocationSpace::NEW_LO_SPACE),
+                Ptr::to(&mut sbx_cast_ptr::<MutablePage, _, CastTraitsMutablePage>(page.metadata()).owner_identity()),
+                AllocationSpace,
+                AllocationSpace,
+                c"AllocationSpace::NEW_LO_SPACE",
+                c"SbxCast<MutablePage>(page->Metadata())->owner_identity()",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                772
+            );
+            expect_true!(
+                V8_FLAGS.minor_ms.to_value() || page.is_to_page(),
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                c"v8_flags.minor_ms || page->IsToPage()",
+                773
+            );
             // Keep inner pointer.
             inner_ptr = obj.base.address().wrapping_add((17 * TAGGED_SIZE) as usize);
             // Inner pointer resolution should work now, finding the object.
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"obj.address()".as_ptr(),
-                    c"ResolveInnerPointer(inner_ptr)".as_ptr(),
-                    &obj.base.address(),
-                    &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                        this as *mut InnerPointerResolutionHeapTest,
-                        inner_ptr,
-                    ),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                            779,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                Ptr::to(&mut obj.base.address()),
+                Ptr::to(&mut self.resolve_inner_pointer(inner_ptr)),
+                usize,
+                usize,
+                c"obj.address()",
+                c"ResolveInnerPointer(inner_ptr)",
+                c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+                779
+            );
         }
         // Garbage collection should reclaim the object.
-        TestWithHeapInternals::invoke_atomic_minor_gc(this as *mut TestWithHeapInternals);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        784,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        TestWithHeapInternals::invoke_atomic_minor_gc(self);
+        expect_true!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"weak.IsEmpty()",
+            784
+        );
         // Inner pointer resolution should work with a pointer to an unused young
         // generation large page. There is no object to be found.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        788,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            788
+        );
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_heap_test_unused_large_young_page_test_test_info() {
-    *INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"UnusedLargeYoungPage".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 748)).0, get_type_id_inner_pointer_resolution_heap_test(), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 748), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 748), UniquePtrInnerPointerResolutionHeapTestUnusedLargeYoungPageTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionHeapTestUnusedLargeYoungPageTest>(TestFactoryImpl::<InnerPointerResolutionHeapTestUnusedLargeYoungPageTest>::new_inner_pointer_resolution_heap_test_unused_large_young_page_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"UnusedLargeYoungPage".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 748)).0), get_type_id_inner_pointer_resolution_heap_test(), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 748), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 748), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionHeapTestUnusedLargeYoungPageTest>(TestFactoryImpl::<InnerPointerResolutionHeapTestUnusedLargeYoungPageTest>::new_inner_pointer_resolution_heap_test_unused_large_young_page_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionHeapTestUnusedLargeYoungPageTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionHeapTest::construct(this as *mut InnerPointerResolutionHeapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionHeapTest::destroy(this as *mut InnerPointerResolutionHeapTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5391,15 +4117,18 @@ pub static INNER_POINTER_RESOLUTION_HEAP_TEST_UNUSED_LARGE_YOUNG_PAGE_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionHeapTestUnusedLargeYoungPageTestVtable {
-        destroy: InnerPointerResolutionHeapTestUnusedLargeYoungPageTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionHeapTestUnusedLargeYoungPageTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionHeapTestUnusedLargeYoungPageTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -5409,205 +4138,86 @@ pub struct InnerPointerResolutionHeapTestLargePageAfterEndTest {
     pub base: InnerPointerResolutionHeapTest,
 }
 
+rt::derives!(InnerPointerResolutionHeapTestLargePageAfterEndTest, base: InnerPointerResolutionHeapTest);
+
 impl InnerPointerResolutionHeapTestLargePageAfterEndTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let allocator = Heap::memory_allocator_mut(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+    pub unsafe fn test_body(&self) {
+        let allocator = TestWithHeapInternals::heap(self).memory_allocator_mut();
         // Allocate a large page.
-        let lo_space = Heap::lo_space(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"lo_space".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const lo_space,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        796,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let lo_space = TestWithHeapInternals::heap(self).lo_space();
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            lo_space.p(),
+            OldLargeObjectSpace,
+            c"lo_space",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            796
+        );
         let size: i32 = 3 * (1 << PAGE_SIZE_BITS) / 2;
-        let page = MemoryAllocator::allocate_large_page(
-            allocator,
-            lo_space as *mut LargeObjectSpace,
+        let page = allocator.allocate_large_page(
+            lo_space.cast(),
             size as usize,
             Executability::NOT_EXECUTABLE,
             AllocationHint::new(),
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"page".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const page,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        800,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_ne_2!(
+            Ptr::to(&mut Ptr::null()),
+            page.p(),
+            LargePage,
+            c"page",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            800
+        );
         // The end of the page area is expected not to coincide with the beginning of
         // the next page.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(NormalPage::is_aligned_to_page_size(
-                        BasePage::area_end(page as *const BasePage)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        804,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NormalPage::IsAlignedToPageSize(page->area_end())".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            NormalPage::is_aligned_to_page_size(page.area_end()),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"NormalPage::IsAlignedToPageSize(page->area_end())",
+            804
+        );
         // Inner pointer resolution after the end of the pare area should work.
-        let inner_ptr = BasePage::area_end(page as *const BasePage).wrapping_add(TAGGED_SIZE as usize);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(NormalPage::is_aligned_to_page_size(inner_ptr)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc"),
-                        808,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NormalPage::IsAlignedToPageSize(inner_ptr)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kNullAddress".as_ptr(),
-                c"ResolveInnerPointer(inner_ptr)".as_ptr(),
-                NULL_ADDRESS_STATIC.p(),
-                &InnerPointerResolutionHeapTest::resolve_inner_pointer::<WithCppHeap<TestWithPlatform>>(
-                    this as *mut InnerPointerResolutionHeapTest,
-                    inner_ptr,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(),
-                        809,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let inner_ptr = page.area_end().wrapping_add(TAGGED_SIZE as usize);
+        expect_false!(
+            NormalPage::is_aligned_to_page_size(inner_ptr),
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            c"NormalPage::IsAlignedToPageSize(inner_ptr)",
+            808
+        );
+        expect_eq!(
+            NULL_ADDRESS_STATIC.p(),
+            Ptr::to(&mut self.resolve_inner_pointer(inner_ptr)),
+            usize,
+            usize,
+            c"kNullAddress",
+            c"ResolveInnerPointer(inner_ptr)",
+            c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc",
+            809
+        );
         // Deallocate the page.
-        MemoryAllocator::free(allocator, MemoryAllocatorFreeMode::Immediately, page as *mut MutablePage);
+        allocator.free(MemoryAllocatorFreeMode::Immediately, page.cast());
     }
 }
 
-pub static INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_inner_pointer_resolution_heap_test_large_page_after_end_test_test_info() {
-    *INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"InnerPointerResolutionHeapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LargePageAfterEnd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 791)).0, get_type_id_inner_pointer_resolution_heap_test(), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 791), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".as_ptr(), 791), UniquePtrInnerPointerResolutionHeapTestLargePageAfterEndTest::release(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionHeapTestLargePageAfterEndTest>(TestFactoryImpl::<InnerPointerResolutionHeapTestLargePageAfterEndTest>::new_inner_pointer_resolution_heap_test_large_page_after_end_test())).0) as *mut TestFactoryBase)
+    *INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"InnerPointerResolutionHeapTest".p(), rt::zeroed!(allocator<i8>))).0), c"LargePageAfterEnd".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 791)).0), get_type_id_inner_pointer_resolution_heap_test(), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 791), SuiteApiResolver::<InnerPointerResolutionHeapTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/inner-pointer-resolution-unittest.cc".p(), 791), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrInnerPointerResolutionHeapTestLargePageAfterEndTest>(TestFactoryImpl::<InnerPointerResolutionHeapTestLargePageAfterEndTest>::new_inner_pointer_resolution_heap_test_large_page_after_end_test())).0).release().cast())
     };
 }
 
 impl InnerPointerResolutionHeapTestLargePageAfterEndTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InnerPointerResolutionHeapTest::construct(this as *mut InnerPointerResolutionHeapTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InnerPointerResolutionHeapTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InnerPointerResolutionHeapTest::destroy(this as *mut InnerPointerResolutionHeapTest);
-    }
+    pub unsafe fn destroy(&self) { InnerPointerResolutionHeapTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5628,14 +4238,17 @@ pub static INNER_POINTER_RESOLUTION_HEAP_TEST_LARGE_PAGE_AFTER_END_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InnerPointerResolutionHeapTestLargePageAfterEndTestVtable {
-        destroy: InnerPointerResolutionHeapTestLargePageAfterEndTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InnerPointerResolutionHeapTestLargePageAfterEndTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: InnerPointerResolutionHeapTestLargePageAfterEndTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

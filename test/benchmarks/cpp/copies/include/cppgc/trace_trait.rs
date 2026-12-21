@@ -7,21 +7,16 @@
 use crate::include::cppgc::trace_trait::TraceTraitBase;
 use crate::include::cppgc::visitor::Visitor;
 use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableBase, ManagedWrappableValue};
+use rt::{Place as _, Ptr, Text as _};
 
 impl TraceTraitBase<ManagedGlobalWrappable> {
-    /// Function invoking the tracing for an object of type T.
-    ///
-    /// \param visitor The visitor to dispatch to.
-    /// \param self The object to invoke tracing on.
-    #[inline]
-    pub unsafe fn trace_managed_global_wrappable(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ManagedWrappableBase::trace(self_ as *const ManagedWrappableBase, visitor);
+    pub unsafe fn trace_plain_managed_global_wrappable(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_visitor::<ManagedWrappableBase>(Ptr::new(p0), Ptr::new(p1))
     }
 }
 
 impl TraceTraitBase<ManagedWrappableValue> {
-    #[inline]
-    pub unsafe fn trace_managed_wrappable_value(visitor: *mut Visitor, self_: *const rt::c_void) {
-        ManagedWrappableBase::trace(self_ as *const ManagedWrappableBase, visitor);
+    pub unsafe fn trace_plain_managed_wrappable_value(p0: *mut Visitor, p1: *const rt::c_void) {
+        Self::trace_visitor::<ManagedWrappableBase>(Ptr::new(p0), Ptr::new(p1))
     }
 }

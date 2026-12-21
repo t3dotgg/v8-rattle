@@ -5,10 +5,11 @@
 // From experimental/redline/fast/lexer.cc, experimental/redline/fast/lexer.h
 
 use crate::lib::memory::allocator;
-use crate::lib::string::{add, eq_str, string};
+use crate::lib::string::{BasicStringShortI8, CharTraitsI8, add, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::src::numbers::conversions::{ConversionFlag, string_to_double};
 use crate::src::strings::char_predicates::{is_identifier_part, is_identifier_start, is_white_space};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -171,64 +172,64 @@ impl Token {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            type_: (*other).type_,
-            start: (*other).start,
-            end: (*other).end,
-            newline_before: (*other).newline_before,
-            has_escape: (*other).has_escape,
-            legacy_octal: (*other).legacy_octal,
-            legacy_octal_escape: (*other).legacy_octal_escape,
-            cooked_valid: (*other).cooked_valid,
-            number_value: (*other).number_value,
-            value: string::new_copy(&raw const (*other).value),
-            flags: string::new_copy(&raw const (*other).flags),
+            type_: other.type_,
+            start: other.start,
+            end: other.end,
+            newline_before: other.newline_before,
+            has_escape: other.has_escape,
+            legacy_octal: other.legacy_octal,
+            legacy_octal_escape: other.legacy_octal_escape,
+            cooked_valid: other.cooked_valid,
+            number_value: other.number_value,
+            value: string::new_copy(other.value.p()),
+            flags: string::new_copy(other.flags.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).type_ = (*other).type_;
-        (*this).start = (*other).start;
-        (*this).end = (*other).end;
-        (*this).newline_before = (*other).newline_before;
-        (*this).has_escape = (*other).has_escape;
-        (*this).legacy_octal = (*other).legacy_octal;
-        (*this).legacy_octal_escape = (*other).legacy_octal_escape;
-        (*this).cooked_valid = (*other).cooked_valid;
-        (*this).number_value = (*other).number_value;
-        string::assign_str_str_2(&raw mut (*this).value, &raw const (*other).value);
-        string::assign_str_str_2(&raw mut (*this).flags, &raw const (*other).flags);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().type_ = other.type_;
+        self.m().start = other.start;
+        self.m().end = other.end;
+        self.m().newline_before = other.newline_before;
+        self.m().has_escape = other.has_escape;
+        self.m().legacy_octal = other.legacy_octal;
+        self.m().legacy_octal_escape = other.legacy_octal_escape;
+        self.m().cooked_valid = other.cooked_valid;
+        self.m().number_value = other.number_value;
+        self.value.assign_move(other.value.p());
+        self.flags.assign_move(other.flags.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).type_ = (*other).type_;
-        (*this).start = (*other).start;
-        (*this).end = (*other).end;
-        (*this).newline_before = (*other).newline_before;
-        (*this).has_escape = (*other).has_escape;
-        (*this).legacy_octal = (*other).legacy_octal;
-        (*this).legacy_octal_escape = (*other).legacy_octal_escape;
-        (*this).cooked_valid = (*other).cooked_valid;
-        (*this).number_value = (*other).number_value;
-        string::assign_move(&raw mut (*this).value, &raw mut (*other).value);
-        string::assign_move(&raw mut (*this).flags, &raw mut (*other).flags);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().type_ = other.type_;
+        self.m().start = other.start;
+        self.m().end = other.end;
+        self.m().newline_before = other.newline_before;
+        self.m().has_escape = other.has_escape;
+        self.m().legacy_octal = other.legacy_octal;
+        self.m().legacy_octal_escape = other.legacy_octal_escape;
+        self.m().cooked_valid = other.cooked_valid;
+        self.m().number_value = other.number_value;
+        self.value.assign_str_str_2(other.value.p());
+        self.flags.assign_str_str_2(other.flags.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).flags);
-        string::destroy(&raw mut (*this).value);
+    pub unsafe fn destroy(&self) {
+        self.flags.destroy();
+        self.value.destroy();
     }
 }
 
 impl rt::Destroy for Token {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Token) { Token::destroy(this) }
+    unsafe fn destroy(this: *mut Token) { Token::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -245,9 +246,9 @@ pub struct Lexer {
 
 impl Lexer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).error);
-        Token::destroy(&raw mut (*this).token);
+    pub unsafe fn destroy(&self) {
+        self.error.destroy();
+        self.token.destroy();
     }
 }
 
@@ -261,48 +262,45 @@ pub struct LexerState {
 
 impl rt::Destroy for LexerState {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LexerState) { LexerState::destroy(this) }
+    unsafe fn destroy(this: *mut LexerState) { LexerState::destroy(&*this) }
 }
 
 impl Lexer {
     #[inline]
-    pub unsafe fn current(this: *const Self) -> *const Token { &raw const (*this).token }
+    pub unsafe fn current(&self) -> Ptr<Token> { self.token.p() }
 }
 
 impl LexerState {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Token::destroy(&raw mut (*this).token); }
+    pub unsafe fn destroy(&self) { self.token.destroy(); }
 }
 
 impl Lexer {
     #[inline]
-    pub unsafe fn save(ret: *mut LexerState, this: *const Self) {
-        *ret = LexerState {
-            pos: (*this).pos,
-            token: Token::new_copy(&raw const (*this).token),
-            at_line_start: (*this).at_line_start,
-        };
+    pub unsafe fn save(&self, ret: Ptr<LexerState>) {
+        *ret.m() =
+            LexerState { pos: self.pos, token: Token::new_copy(self.token.p()), at_line_start: self.at_line_start };
     }
 
     #[inline]
-    pub unsafe fn restore(this: *mut Self, state: *const LexerState) {
-        (*this).pos = (*state).pos;
-        Token::assign(&raw mut (*this).token, &raw const (*state).token);
-        (*this).at_line_start = (*state).at_line_start;
+    pub unsafe fn restore(&self, state: Ptr<LexerState>) {
+        self.m().pos = state.pos;
+        self.token.assign(state.token.p());
+        self.m().at_line_start = state.at_line_start;
     }
 
     #[inline]
-    pub unsafe fn has_error(this: *const Self) -> bool { !string::empty(&raw const (*this).error) }
+    pub unsafe fn has_error(&self) -> bool { !self.error.empty() }
 
     #[inline]
-    pub unsafe fn error(this: *const Self) -> *const string { &raw const (*this).error }
+    pub unsafe fn error(&self) -> Ptr<string> { self.error.p() }
 
     #[inline]
-    pub unsafe fn error_pos(this: *const Self) -> i32 { (*this).error_pos }
+    pub unsafe fn error_pos(&self) -> i32 { self.error_pos }
 
     #[inline]
-    pub unsafe fn token_text(this: *const Self, token: *const Token) -> string_view {
-        (*this).source.substr_i8((*token).start as usize, (*token).end.wrapping_sub((*token).start) as usize)
+    pub unsafe fn token_text(&self, token: Ptr<Token>) -> string_view {
+        self.source.substr_i8(token.start as usize, token.end.wrapping_sub(token.start) as usize)
     }
 }
 
@@ -367,47 +365,47 @@ pub unsafe fn hex_value(c: u32) -> i32 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct KeywordEntry {
-    pub text: *const i8,
+    pub text: Ptr<i8>,
     pub tok: Tok,
 }
 
 pub static KEYWORDS: rt::Const<[KeywordEntry; 36]> = rt::Const::new([
-    KeywordEntry { text: c"break".as_ptr(), tok: Tok::Break },
-    KeywordEntry { text: c"case".as_ptr(), tok: Tok::Case },
-    KeywordEntry { text: c"catch".as_ptr(), tok: Tok::Catch },
-    KeywordEntry { text: c"class".as_ptr(), tok: Tok::Class },
-    KeywordEntry { text: c"const".as_ptr(), tok: Tok::Const },
-    KeywordEntry { text: c"continue".as_ptr(), tok: Tok::Continue },
-    KeywordEntry { text: c"debugger".as_ptr(), tok: Tok::Debugger },
-    KeywordEntry { text: c"default".as_ptr(), tok: Tok::Default },
-    KeywordEntry { text: c"delete".as_ptr(), tok: Tok::Delete },
-    KeywordEntry { text: c"do".as_ptr(), tok: Tok::Do },
-    KeywordEntry { text: c"else".as_ptr(), tok: Tok::Else },
-    KeywordEntry { text: c"enum".as_ptr(), tok: Tok::Enum },
-    KeywordEntry { text: c"export".as_ptr(), tok: Tok::Export },
-    KeywordEntry { text: c"extends".as_ptr(), tok: Tok::Extends },
-    KeywordEntry { text: c"false".as_ptr(), tok: Tok::False },
-    KeywordEntry { text: c"finally".as_ptr(), tok: Tok::Finally },
-    KeywordEntry { text: c"for".as_ptr(), tok: Tok::For },
-    KeywordEntry { text: c"function".as_ptr(), tok: Tok::Function },
-    KeywordEntry { text: c"if".as_ptr(), tok: Tok::If },
-    KeywordEntry { text: c"import".as_ptr(), tok: Tok::Import },
-    KeywordEntry { text: c"in".as_ptr(), tok: Tok::In },
-    KeywordEntry { text: c"instanceof".as_ptr(), tok: Tok::Instanceof },
-    KeywordEntry { text: c"new".as_ptr(), tok: Tok::New },
-    KeywordEntry { text: c"null".as_ptr(), tok: Tok::Null },
-    KeywordEntry { text: c"return".as_ptr(), tok: Tok::Return },
-    KeywordEntry { text: c"super".as_ptr(), tok: Tok::Super },
-    KeywordEntry { text: c"switch".as_ptr(), tok: Tok::Switch },
-    KeywordEntry { text: c"this".as_ptr(), tok: Tok::This },
-    KeywordEntry { text: c"throw".as_ptr(), tok: Tok::Throw },
-    KeywordEntry { text: c"true".as_ptr(), tok: Tok::True },
-    KeywordEntry { text: c"try".as_ptr(), tok: Tok::Try },
-    KeywordEntry { text: c"typeof".as_ptr(), tok: Tok::Typeof },
-    KeywordEntry { text: c"var".as_ptr(), tok: Tok::Var },
-    KeywordEntry { text: c"void".as_ptr(), tok: Tok::Void },
-    KeywordEntry { text: c"while".as_ptr(), tok: Tok::While },
-    KeywordEntry { text: c"with".as_ptr(), tok: Tok::With },
+    KeywordEntry { text: Ptr::new(c"break".as_ptr()), tok: Tok::Break },
+    KeywordEntry { text: Ptr::new(c"case".as_ptr()), tok: Tok::Case },
+    KeywordEntry { text: Ptr::new(c"catch".as_ptr()), tok: Tok::Catch },
+    KeywordEntry { text: Ptr::new(c"class".as_ptr()), tok: Tok::Class },
+    KeywordEntry { text: Ptr::new(c"const".as_ptr()), tok: Tok::Const },
+    KeywordEntry { text: Ptr::new(c"continue".as_ptr()), tok: Tok::Continue },
+    KeywordEntry { text: Ptr::new(c"debugger".as_ptr()), tok: Tok::Debugger },
+    KeywordEntry { text: Ptr::new(c"default".as_ptr()), tok: Tok::Default },
+    KeywordEntry { text: Ptr::new(c"delete".as_ptr()), tok: Tok::Delete },
+    KeywordEntry { text: Ptr::new(c"do".as_ptr()), tok: Tok::Do },
+    KeywordEntry { text: Ptr::new(c"else".as_ptr()), tok: Tok::Else },
+    KeywordEntry { text: Ptr::new(c"enum".as_ptr()), tok: Tok::Enum },
+    KeywordEntry { text: Ptr::new(c"export".as_ptr()), tok: Tok::Export },
+    KeywordEntry { text: Ptr::new(c"extends".as_ptr()), tok: Tok::Extends },
+    KeywordEntry { text: Ptr::new(c"false".as_ptr()), tok: Tok::False },
+    KeywordEntry { text: Ptr::new(c"finally".as_ptr()), tok: Tok::Finally },
+    KeywordEntry { text: Ptr::new(c"for".as_ptr()), tok: Tok::For },
+    KeywordEntry { text: Ptr::new(c"function".as_ptr()), tok: Tok::Function },
+    KeywordEntry { text: Ptr::new(c"if".as_ptr()), tok: Tok::If },
+    KeywordEntry { text: Ptr::new(c"import".as_ptr()), tok: Tok::Import },
+    KeywordEntry { text: Ptr::new(c"in".as_ptr()), tok: Tok::In },
+    KeywordEntry { text: Ptr::new(c"instanceof".as_ptr()), tok: Tok::Instanceof },
+    KeywordEntry { text: Ptr::new(c"new".as_ptr()), tok: Tok::New },
+    KeywordEntry { text: Ptr::new(c"null".as_ptr()), tok: Tok::Null },
+    KeywordEntry { text: Ptr::new(c"return".as_ptr()), tok: Tok::Return },
+    KeywordEntry { text: Ptr::new(c"super".as_ptr()), tok: Tok::Super },
+    KeywordEntry { text: Ptr::new(c"switch".as_ptr()), tok: Tok::Switch },
+    KeywordEntry { text: Ptr::new(c"this".as_ptr()), tok: Tok::This },
+    KeywordEntry { text: Ptr::new(c"throw".as_ptr()), tok: Tok::Throw },
+    KeywordEntry { text: Ptr::new(c"true".as_ptr()), tok: Tok::True },
+    KeywordEntry { text: Ptr::new(c"try".as_ptr()), tok: Tok::Try },
+    KeywordEntry { text: Ptr::new(c"typeof".as_ptr()), tok: Tok::Typeof },
+    KeywordEntry { text: Ptr::new(c"var".as_ptr()), tok: Tok::Var },
+    KeywordEntry { text: Ptr::new(c"void".as_ptr()), tok: Tok::Void },
+    KeywordEntry { text: Ptr::new(c"while".as_ptr()), tok: Tok::While },
+    KeywordEntry { text: Ptr::new(c"with".as_ptr()), tok: Tok::With },
 ]);
 
 pub unsafe fn lookup_keyword(text: string_view) -> Tok {
@@ -415,120 +413,118 @@ pub unsafe fn lookup_keyword(text: string_view) -> Tok {
         return Tok::Name;
     }
     for entry in rt::each_in(KEYWORDS.p()) {
-        if eq(text, string_view::from_value((*entry).text)) {
-            return (*entry).tok;
+        if eq(text, string_view::from_value(entry.text)) {
+            return entry.tok;
         }
     }
     Tok::Name
 }
 
-pub unsafe fn tok_name(tok: Tok) -> *const i8 {
+pub unsafe fn tok_name(tok: Tok) -> Ptr<i8> {
     match tok {
-        Tok::LeftBrace => c"{".as_ptr(),
-        Tok::RightBrace => c"}".as_ptr(),
-        Tok::LeftParen => c"(".as_ptr(),
-        Tok::RightParen => c")".as_ptr(),
-        Tok::LeftBracket => c"[".as_ptr(),
-        Tok::RightBracket => c"]".as_ptr(),
-        Tok::Period => c".".as_ptr(),
-        Tok::Ellipsis => c"...".as_ptr(),
-        Tok::Semicolon => c";".as_ptr(),
-        Tok::Comma => c",".as_ptr(),
-        Tok::LessThan => c"<".as_ptr(),
-        Tok::GreaterThan => c">".as_ptr(),
-        Tok::LessThanEq => c"<=".as_ptr(),
-        Tok::GreaterThanEq => c">=".as_ptr(),
-        Tok::Eq => c"==".as_ptr(),
-        Tok::NotEq => c"!=".as_ptr(),
-        Tok::StrictEq => c"===".as_ptr(),
-        Tok::StrictNotEq => c"!==".as_ptr(),
-        Tok::Add => c"+".as_ptr(),
-        Tok::Sub => c"-".as_ptr(),
-        Tok::Mul => c"*".as_ptr(),
-        Tok::Div => c"/".as_ptr(),
-        Tok::Mod => c"%".as_ptr(),
-        Tok::Exp => c"**".as_ptr(),
-        Tok::Inc => c"++".as_ptr(),
-        Tok::Dec => c"--".as_ptr(),
-        Tok::Shl => c"<<".as_ptr(),
-        Tok::Sar => c">>".as_ptr(),
-        Tok::Shr => c">>>".as_ptr(),
-        Tok::BitAnd => c"&".as_ptr(),
-        Tok::BitOr => c"|".as_ptr(),
-        Tok::BitXor => c"^".as_ptr(),
-        Tok::Not => c"!".as_ptr(),
-        Tok::BitNot => c"~".as_ptr(),
-        Tok::And => c"&&".as_ptr(),
-        Tok::Or => c"||".as_ptr(),
-        Tok::Nullish => c"??".as_ptr(),
-        Tok::Question => c"?".as_ptr(),
-        Tok::QuestionPeriod => c"?.".as_ptr(),
-        Tok::Colon => c":".as_ptr(),
-        Tok::Assign => c"=".as_ptr(),
-        Tok::AssignAdd => c"+=".as_ptr(),
-        Tok::AssignSub => c"-=".as_ptr(),
-        Tok::AssignMul => c"*=".as_ptr(),
-        Tok::AssignDiv => c"/=".as_ptr(),
-        Tok::AssignMod => c"%=".as_ptr(),
-        Tok::AssignExp => c"**=".as_ptr(),
-        Tok::AssignShl => c"<<=".as_ptr(),
-        Tok::AssignSar => c">>=".as_ptr(),
-        Tok::AssignShr => c">>>=".as_ptr(),
-        Tok::AssignBitAnd => c"&=".as_ptr(),
-        Tok::AssignBitOr => c"|=".as_ptr(),
-        Tok::AssignBitXor => c"^=".as_ptr(),
-        Tok::AssignAnd => c"&&=".as_ptr(),
-        Tok::AssignOr => c"||=".as_ptr(),
-        Tok::AssignNullish => c"??=".as_ptr(),
-        Tok::Arrow => c"=>".as_ptr(),
-        Tok::At => c"@".as_ptr(),
-        Tok::Break => c"break".as_ptr(),
-        Tok::Case => c"case".as_ptr(),
-        Tok::Catch => c"catch".as_ptr(),
-        Tok::Class => c"class".as_ptr(),
-        Tok::Const => c"const".as_ptr(),
-        Tok::Continue => c"continue".as_ptr(),
-        Tok::Debugger => c"debugger".as_ptr(),
-        Tok::Default => c"default".as_ptr(),
-        Tok::Delete => c"delete".as_ptr(),
-        Tok::Do => c"do".as_ptr(),
-        Tok::Else => c"else".as_ptr(),
-        Tok::Enum => c"enum".as_ptr(),
-        Tok::Export => c"export".as_ptr(),
-        Tok::Extends => c"extends".as_ptr(),
-        Tok::False => c"false".as_ptr(),
-        Tok::Finally => c"finally".as_ptr(),
-        Tok::For => c"for".as_ptr(),
-        Tok::Function => c"function".as_ptr(),
-        Tok::If => c"if".as_ptr(),
-        Tok::Import => c"import".as_ptr(),
-        Tok::In => c"in".as_ptr(),
-        Tok::Instanceof => c"instanceof".as_ptr(),
-        Tok::New => c"new".as_ptr(),
-        Tok::Null => c"null".as_ptr(),
-        Tok::Return => c"return".as_ptr(),
-        Tok::Super => c"super".as_ptr(),
-        Tok::Switch => c"switch".as_ptr(),
-        Tok::This => c"this".as_ptr(),
-        Tok::Throw => c"throw".as_ptr(),
-        Tok::True => c"true".as_ptr(),
-        Tok::Try => c"try".as_ptr(),
-        Tok::Typeof => c"typeof".as_ptr(),
-        Tok::Var => c"var".as_ptr(),
-        Tok::Void => c"void".as_ptr(),
-        Tok::While => c"while".as_ptr(),
-        Tok::With => c"with".as_ptr(),
-        Tok::Name => c"identifier".as_ptr(),
-        Tok::PrivateName => c"private name".as_ptr(),
-        Tok::Number => c"number".as_ptr(),
-        Tok::BigInt => c"bigint".as_ptr(),
-        Tok::String => c"string".as_ptr(),
-        Tok::TemplateHead | Tok::NoSubstitutionTemplate | Tok::TemplateMiddle | Tok::TemplateTail => {
-            c"template".as_ptr()
-        }
-        Tok::RegExp => c"regexp".as_ptr(),
-        Tok::EOF => c"end of input".as_ptr(),
-        Tok::Illegal => c"illegal token".as_ptr(),
+        Tok::LeftBrace => c"{".p(),
+        Tok::RightBrace => c"}".p(),
+        Tok::LeftParen => c"(".p(),
+        Tok::RightParen => c")".p(),
+        Tok::LeftBracket => c"[".p(),
+        Tok::RightBracket => c"]".p(),
+        Tok::Period => c".".p(),
+        Tok::Ellipsis => c"...".p(),
+        Tok::Semicolon => c";".p(),
+        Tok::Comma => c",".p(),
+        Tok::LessThan => c"<".p(),
+        Tok::GreaterThan => c">".p(),
+        Tok::LessThanEq => c"<=".p(),
+        Tok::GreaterThanEq => c">=".p(),
+        Tok::Eq => c"==".p(),
+        Tok::NotEq => c"!=".p(),
+        Tok::StrictEq => c"===".p(),
+        Tok::StrictNotEq => c"!==".p(),
+        Tok::Add => c"+".p(),
+        Tok::Sub => c"-".p(),
+        Tok::Mul => c"*".p(),
+        Tok::Div => c"/".p(),
+        Tok::Mod => c"%".p(),
+        Tok::Exp => c"**".p(),
+        Tok::Inc => c"++".p(),
+        Tok::Dec => c"--".p(),
+        Tok::Shl => c"<<".p(),
+        Tok::Sar => c">>".p(),
+        Tok::Shr => c">>>".p(),
+        Tok::BitAnd => c"&".p(),
+        Tok::BitOr => c"|".p(),
+        Tok::BitXor => c"^".p(),
+        Tok::Not => c"!".p(),
+        Tok::BitNot => c"~".p(),
+        Tok::And => c"&&".p(),
+        Tok::Or => c"||".p(),
+        Tok::Nullish => c"??".p(),
+        Tok::Question => c"?".p(),
+        Tok::QuestionPeriod => c"?.".p(),
+        Tok::Colon => c":".p(),
+        Tok::Assign => c"=".p(),
+        Tok::AssignAdd => c"+=".p(),
+        Tok::AssignSub => c"-=".p(),
+        Tok::AssignMul => c"*=".p(),
+        Tok::AssignDiv => c"/=".p(),
+        Tok::AssignMod => c"%=".p(),
+        Tok::AssignExp => c"**=".p(),
+        Tok::AssignShl => c"<<=".p(),
+        Tok::AssignSar => c">>=".p(),
+        Tok::AssignShr => c">>>=".p(),
+        Tok::AssignBitAnd => c"&=".p(),
+        Tok::AssignBitOr => c"|=".p(),
+        Tok::AssignBitXor => c"^=".p(),
+        Tok::AssignAnd => c"&&=".p(),
+        Tok::AssignOr => c"||=".p(),
+        Tok::AssignNullish => c"??=".p(),
+        Tok::Arrow => c"=>".p(),
+        Tok::At => c"@".p(),
+        Tok::Break => c"break".p(),
+        Tok::Case => c"case".p(),
+        Tok::Catch => c"catch".p(),
+        Tok::Class => c"class".p(),
+        Tok::Const => c"const".p(),
+        Tok::Continue => c"continue".p(),
+        Tok::Debugger => c"debugger".p(),
+        Tok::Default => c"default".p(),
+        Tok::Delete => c"delete".p(),
+        Tok::Do => c"do".p(),
+        Tok::Else => c"else".p(),
+        Tok::Enum => c"enum".p(),
+        Tok::Export => c"export".p(),
+        Tok::Extends => c"extends".p(),
+        Tok::False => c"false".p(),
+        Tok::Finally => c"finally".p(),
+        Tok::For => c"for".p(),
+        Tok::Function => c"function".p(),
+        Tok::If => c"if".p(),
+        Tok::Import => c"import".p(),
+        Tok::In => c"in".p(),
+        Tok::Instanceof => c"instanceof".p(),
+        Tok::New => c"new".p(),
+        Tok::Null => c"null".p(),
+        Tok::Return => c"return".p(),
+        Tok::Super => c"super".p(),
+        Tok::Switch => c"switch".p(),
+        Tok::This => c"this".p(),
+        Tok::Throw => c"throw".p(),
+        Tok::True => c"true".p(),
+        Tok::Try => c"try".p(),
+        Tok::Typeof => c"typeof".p(),
+        Tok::Var => c"var".p(),
+        Tok::Void => c"void".p(),
+        Tok::While => c"while".p(),
+        Tok::With => c"with".p(),
+        Tok::Name => c"identifier".p(),
+        Tok::PrivateName => c"private name".p(),
+        Tok::Number => c"number".p(),
+        Tok::BigInt => c"bigint".p(),
+        Tok::String => c"string".p(),
+        Tok::TemplateHead | Tok::NoSubstitutionTemplate | Tok::TemplateMiddle | Tok::TemplateTail => c"template".p(),
+        Tok::RegExp => c"regexp".p(),
+        Tok::EOF => c"end of input".p(),
+        Tok::Illegal => c"illegal token".p(),
     }
 }
 
@@ -539,35 +535,35 @@ pub unsafe fn is_assignment_operator(tok: Tok) -> bool {
 }
 
 /// UTF-8 helpers shared with the printer.
-pub unsafe fn append_utf8(out: *mut string, c: u32) {
+pub unsafe fn append_utf8(out: Ptr<string>, c: u32) {
     if c < 0x80 {
-        string::push_back(out, c as i8);
+        out.push_back(c as i8);
     } else if c < 0x800 {
-        string::push_back(out, (0xC0 | (c >> 6)) as i8);
-        string::push_back(out, (0x80 | (c & 0x3F)) as i8);
+        out.push_back((0xC0 | (c >> 6)) as i8);
+        out.push_back((0x80 | (c & 0x3F)) as i8);
     } else if c < 0x10000 {
         // Includes lone surrogates (WTF-8).
-        string::push_back(out, (0xE0 | (c >> 12)) as i8);
-        string::push_back(out, (0x80 | ((c >> 6) & 0x3F)) as i8);
-        string::push_back(out, (0x80 | (c & 0x3F)) as i8);
+        out.push_back((0xE0 | (c >> 12)) as i8);
+        out.push_back((0x80 | ((c >> 6) & 0x3F)) as i8);
+        out.push_back((0x80 | (c & 0x3F)) as i8);
     } else {
-        string::push_back(out, (0xF0 | (c >> 18)) as i8);
-        string::push_back(out, (0x80 | ((c >> 12) & 0x3F)) as i8);
-        string::push_back(out, (0x80 | ((c >> 6) & 0x3F)) as i8);
-        string::push_back(out, (0x80 | (c & 0x3F)) as i8);
+        out.push_back((0xF0 | (c >> 18)) as i8);
+        out.push_back((0x80 | ((c >> 12) & 0x3F)) as i8);
+        out.push_back((0x80 | ((c >> 6) & 0x3F)) as i8);
+        out.push_back((0x80 | (c & 0x3F)) as i8);
     }
 }
 
 /// Decodes one code point at `pos` (returns U+FFFD for malformed input and
 /// consumes one byte).
-pub unsafe fn decode_utf8(text: string_view, pos: usize, length: *mut usize) -> u32 {
+pub unsafe fn decode_utf8(text: string_view, pos: usize, length: Ptr<usize>) -> u32 {
     if pos >= text.size() {
-        *length = 0;
+        *length.m() = 0;
         return END_OF_INPUT;
     }
     let b0 = *text.index(pos) as u8;
     if b0 < 0x80 {
-        *length = 1;
+        *length.m() = 1;
         return b0 as u32;
     }
     let extra: i32;
@@ -582,18 +578,18 @@ pub unsafe fn decode_utf8(text: string_view, pos: usize, length: *mut usize) -> 
         extra = 3;
         c = (b0 & 7) as u32;
     } else {
-        *length = 1;
+        *length.m() = 1;
         return 0xFFFD;
     }
     let mut i: i32 = 1;
     while i <= extra {
         if pos.wrapping_add(i as usize) >= text.size() {
-            *length = 1;
+            *length.m() = 1;
             return 0xFFFD;
         }
         let b = *text.index(pos.wrapping_add(i as usize)) as u8;
         if (b & 0xC0) != 0x80 {
-            *length = 1;
+            *length.m() = 1;
             return 0xFFFD;
         }
         c = (c << 6) | (b & 0x3F) as u32;
@@ -607,115 +603,112 @@ pub unsafe fn decode_utf8(text: string_view, pos: usize, length: *mut usize) -> 
         0x10000
     };
     if c < min_code || c > 0x10FFFF {
-        *length = 1;
+        *length.m() = 1;
         return 0xFFFD;
     }
-    *length = (extra as usize).wrapping_add(1);
+    *length.m() = (extra as usize).wrapping_add(1);
     c
 }
 
 impl Lexer {
-    pub unsafe fn construct(this: *mut Self, source: string_view) {
-        (*this).source = source;
-        (*this).pos = 0;
-        (*this).token_start = 0;
-        (*this).at_line_start = true;
-        (*this).token = Token::new();
-        (*this).error = string::new();
-        (*this).error_pos = -1;
+    pub unsafe fn construct(&self, source: string_view) {
+        self.m().source = source;
+        self.m().pos = 0;
+        self.m().token_start = 0;
+        self.m().at_line_start = true;
+        self.m().token = Token::new();
+        self.m().error = string::new();
+        self.m().error_pos = -1;
         // Skip a UTF-8 BOM.
-        if (*this).source.size() >= 3
-            && *(*this).source.index(0) as u8 == 0xEF
-            && *(*this).source.index(1) as u8 == 0xBB
-            && *(*this).source.index(2) as u8 == 0xBF
+        if self.source.size() >= 3
+            && *self.source.index(0) as u8 == 0xEF
+            && *self.source.index(1) as u8 == 0xBB
+            && *self.source.index(2) as u8 == 0xBF
         {
-            (*this).pos = 3;
+            self.m().pos = 3;
         }
         // Hashbang comment.
-        if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"#!")) {
+        if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"#!")) {
             let mut len: usize = 0;
-            while (*this).pos < (*this).source.size() {
-                let c = Self::peek(this, &raw mut len);
+            while self.pos < self.source.size() {
+                let c = self.peek(len.p());
                 if is_line_terminator(c) {
                     break;
                 }
-                (*this).pos = (*this).pos.wrapping_add(len);
+                self.m().pos = self.pos.wrapping_add(len);
             }
         }
     }
 
     /// Returns the code point at pos and its length in bytes (0 at EOF).
-    pub unsafe fn peek(this: *const Self, length: *mut usize) -> u32 {
-        decode_utf8((*this).source, (*this).pos, length)
-    }
+    pub unsafe fn peek(&self, length: Ptr<usize>) -> u32 { decode_utf8(self.source, self.pos, length) }
 
-    pub unsafe fn peek_at(this: *const Self, pos: usize, length: *mut usize) -> u32 {
-        decode_utf8((*this).source, pos, length)
-    }
+    pub unsafe fn peek_at(&self, pos: usize, length: Ptr<usize>) -> u32 { decode_utf8(self.source, pos, length) }
 
-    pub unsafe fn set_error(this: *mut Self, message: *const string, pos: usize) {
-        if string::empty(&raw const (*this).error) {
-            string::assign_str_str_2(&raw mut (*this).error, message);
-            (*this).error_pos = pos as i32;
+    pub unsafe fn set_error(&self, message: Ptr<string>, pos: usize) {
+        if self.error.empty() {
+            self.error.assign_str_str_2(message);
+            self.m().error_pos = pos as i32;
         }
     }
 
-    pub unsafe fn skip_whitespace_and_comments(this: *mut Self, newline_seen: *mut bool) {
+    pub unsafe fn skip_whitespace_and_comments(&self, newline_seen: Ptr<bool>) {
         let mut len: usize = 0;
-        while (*this).pos < (*this).source.size() {
-            let mut c = Self::peek(this, &raw mut len);
+        while self.pos < self.source.size() {
+            let mut c = self.peek(len.p());
             if is_line_terminator(c) {
-                *newline_seen = true;
-                (*this).at_line_start = true;
-                (*this).pos = (*this).pos.wrapping_add(len);
+                *newline_seen.m() = true;
+                self.m().at_line_start = true;
+                self.m().pos = self.pos.wrapping_add(len);
                 continue;
             }
             if is_js_white_space(c) || c == 0xA0 || c == 0xFEFF {
-                (*this).pos = (*this).pos.wrapping_add(len);
+                self.m().pos = self.pos.wrapping_add(len);
                 continue;
             }
             if c == b'/' as u32 {
                 let mut len2: usize = 0;
-                let c2 = Self::peek_at(this, (*this).pos.wrapping_add(1), &raw mut len2);
+                let c2 = self.peek_at(self.pos.wrapping_add(1), len2.p());
                 if c2 == b'/' as u32 {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    while (*this).pos < (*this).source.size() {
-                        c = Self::peek(this, &raw mut len);
+                    self.m().pos = self.pos.wrapping_add(2);
+                    while self.pos < self.source.size() {
+                        c = self.peek(len.p());
                         if is_line_terminator(c) {
                             break;
                         }
-                        (*this).pos = (*this).pos.wrapping_add(len);
+                        self.m().pos = self.pos.wrapping_add(len);
                     }
                     continue;
                 }
                 if c2 == b'*' as u32 {
-                    let comment_start = (*this).pos;
-                    (*this).pos = (*this).pos.wrapping_add(2);
+                    let comment_start = self.pos;
+                    self.m().pos = self.pos.wrapping_add(2);
                     let mut closed = false;
-                    while (*this).pos < (*this).source.size() {
-                        c = Self::peek(this, &raw mut len);
+                    while self.pos < self.source.size() {
+                        c = self.peek(len.p());
                         if c == b'*' as u32
-                            && (*this).pos.wrapping_add(1) < (*this).source.size()
-                            && *(*this).source.index((*this).pos.wrapping_add(1)) as u8 == b'/'
+                            && self.pos.wrapping_add(1) < self.source.size()
+                            && *self.source.index(self.pos.wrapping_add(1)) as u8 == b'/'
                         {
-                            (*this).pos = (*this).pos.wrapping_add(2);
+                            self.m().pos = self.pos.wrapping_add(2);
                             closed = true;
                             break;
                         }
                         if is_line_terminator(c) {
-                            *newline_seen = true;
-                            (*this).at_line_start = true;
+                            *newline_seen.m() = true;
+                            self.m().at_line_start = true;
                         }
-                        (*this).pos = (*this).pos.wrapping_add(len);
+                        self.m().pos = self.pos.wrapping_add(len);
                     }
                     if !closed {
-                        Self::set_error(
-                            this,
-                            &rt::scoped(string::with_value(
-                                c"Unterminated comment".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            ))
-                            .0,
+                        self.set_error(
+                            Ptr::to(
+                                &mut rt::scoped(string::with_value(
+                                    c"Unterminated comment".p(),
+                                    rt::zeroed!(allocator<i8>),
+                                ))
+                                .0,
+                            ),
                             comment_start,
                         );
                     }
@@ -724,28 +717,26 @@ impl Lexer {
                 return;
             }
             // Annex B HTML-like comments (script goal only).
-            if c == b'<' as u32 && eq((*this).source.substr_i8((*this).pos, 4), string_view::of(c"<!--")) {
-                (*this).pos = (*this).pos.wrapping_add(4);
-                while (*this).pos < (*this).source.size() {
-                    c = Self::peek(this, &raw mut len);
+            if c == b'<' as u32 && eq(self.source.substr_i8(self.pos, 4), string_view::of(c"<!--")) {
+                self.m().pos = self.pos.wrapping_add(4);
+                while self.pos < self.source.size() {
+                    c = self.peek(len.p());
                     if is_line_terminator(c) {
                         break;
                     }
-                    (*this).pos = (*this).pos.wrapping_add(len);
+                    self.m().pos = self.pos.wrapping_add(len);
                 }
                 continue;
             }
-            if c == b'-' as u32
-                && (*this).at_line_start
-                && eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"-->"))
+            if c == b'-' as u32 && self.at_line_start && eq(self.source.substr_i8(self.pos, 3), string_view::of(c"-->"))
             {
-                (*this).pos = (*this).pos.wrapping_add(3);
-                while (*this).pos < (*this).source.size() {
-                    c = Self::peek(this, &raw mut len);
+                self.m().pos = self.pos.wrapping_add(3);
+                while self.pos < self.source.size() {
+                    c = self.peek(len.p());
                     if is_line_terminator(c) {
                         break;
                     }
-                    (*this).pos = (*this).pos.wrapping_add(len);
+                    self.m().pos = self.pos.wrapping_add(len);
                 }
                 continue;
             }
@@ -754,390 +745,390 @@ impl Lexer {
     }
 
     /// Scans the next token; '/' and '/=' are returned as division operators.
-    pub unsafe fn next(this: *mut Self) -> *const Token {
+    pub unsafe fn next(&self) -> Ptr<Token> {
         let mut newline_seen = false;
-        Self::skip_whitespace_and_comments(this, &raw mut newline_seen);
-        Token::assign_move(&raw mut (*this).token, &mut rt::scoped(Token::new()).0);
-        (*this).token.newline_before = newline_seen;
-        (*this).token_start = (*this).pos;
-        (*this).token.start = (*this).pos as i32;
-        if (*this).pos >= (*this).source.size() {
-            (*this).token.type_ = Tok::EOF;
-            (*this).token.end = (*this).token.start;
-            return &raw const (*this).token;
+        self.skip_whitespace_and_comments(newline_seen.p());
+        self.token.assign_move(Ptr::to(&mut rt::scoped(Token::new()).0));
+        self.m().token.newline_before = newline_seen;
+        self.m().token_start = self.pos;
+        self.m().token.start = self.pos as i32;
+        if self.pos >= self.source.size() {
+            self.m().token.type_ = Tok::EOF;
+            self.m().token.end = self.token.start;
+            return self.token.p();
         }
-        Self::scan_token(this);
-        (*this).at_line_start = false;
-        &raw const (*this).token
+        self.scan_token();
+        self.m().at_line_start = false;
+        self.token.p()
     }
 
-    pub unsafe fn finish(this: *mut Self, type_: Tok) {
-        (*this).token.type_ = type_;
-        (*this).token.end = (*this).pos as i32;
+    pub unsafe fn finish(&self, type_: Tok) {
+        self.m().token.type_ = type_;
+        self.m().token.end = self.pos as i32;
     }
 
-    pub unsafe fn scan_token(this: *mut Self) {
+    pub unsafe fn scan_token(&self) {
         let mut len: usize = 0;
-        let c = Self::peek(this, &raw mut len);
+        let c = self.peek(len.p());
         match c {
             123 /* '{' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::LeftBrace);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::LeftBrace);
                 return;
             }
             125 /* '}' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::RightBrace);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::RightBrace);
                 return;
             }
             40 /* '(' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::LeftParen);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::LeftParen);
                 return;
             }
             41 /* ')' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::RightParen);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::RightParen);
                 return;
             }
             91 /* '[' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::LeftBracket);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::LeftBracket);
                 return;
             }
             93 /* ']' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::RightBracket);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::RightBracket);
                 return;
             }
             59 /* ';' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Semicolon);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Semicolon);
                 return;
             }
             44 /* ',' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Comma);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Comma);
                 return;
             }
             58 /* ':' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Colon);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Colon);
                 return;
             }
             126 /* '~' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::BitNot);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::BitNot);
                 return;
             }
             64 /* '@' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::At);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::At);
                 return;
             }
             46 /* '.' */ => {
                 let mut l2: usize = 0;
-                let c2 = Self::peek_at(this, (*this).pos.wrapping_add(1), &raw mut l2);
+                let c2 = self.peek_at(self.pos.wrapping_add(1), l2.p());
                 if c2 >= b'0' as u32 && c2 <= b'9' as u32 {
-                    Self::scan_number(this, c);
+                    self.scan_number(c);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"...")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::Ellipsis);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"...")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::Ellipsis);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Period);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Period);
                 return;
             }
             63 /* '?' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"??=")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::AssignNullish);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"??=")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::AssignNullish);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"??")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Nullish);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"??")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Nullish);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"?.")) {
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"?.")) {
                     let mut l2: usize = 0;
-                    let c2 = Self::peek_at(this, (*this).pos.wrapping_add(2), &raw mut l2);
+                    let c2 = self.peek_at(self.pos.wrapping_add(2), l2.p());
                     if !(c2 >= b'0' as u32 && c2 <= b'9' as u32) {
-                        (*this).pos = (*this).pos.wrapping_add(2);
-                        Self::finish(this, Tok::QuestionPeriod);
+                        self.m().pos = self.pos.wrapping_add(2);
+                        self.finish(Tok::QuestionPeriod);
                         return;
                     }
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Question);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Question);
                 return;
             }
             60 /* '<' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"<<=")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::AssignShl);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"<<=")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::AssignShl);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"<<")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Shl);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"<<")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Shl);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"<=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::LessThanEq);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"<=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::LessThanEq);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::LessThan);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::LessThan);
                 return;
             }
             62 /* '>' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 4), string_view::of(c">>>=")) {
-                    (*this).pos = (*this).pos.wrapping_add(4);
-                    Self::finish(this, Tok::AssignShr);
+                if eq(self.source.substr_i8(self.pos, 4), string_view::of(c">>>=")) {
+                    self.m().pos = self.pos.wrapping_add(4);
+                    self.finish(Tok::AssignShr);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c">>>")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::Shr);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c">>>")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::Shr);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c">>=")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::AssignSar);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c">>=")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::AssignSar);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c">>")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Sar);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c">>")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Sar);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c">=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::GreaterThanEq);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c">=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::GreaterThanEq);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::GreaterThan);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::GreaterThan);
                 return;
             }
             61 /* '=' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"===")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::StrictEq);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"===")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::StrictEq);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"==")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Eq);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"==")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Eq);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"=>")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Arrow);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"=>")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Arrow);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Assign);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Assign);
                 return;
             }
             33 /* '!' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"!==")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::StrictNotEq);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"!==")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::StrictNotEq);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"!=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::NotEq);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"!=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::NotEq);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Not);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Not);
                 return;
             }
             43 /* '+' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"++")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Inc);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"++")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Inc);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"+=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignAdd);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"+=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignAdd);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Add);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Add);
                 return;
             }
             45 /* '-' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"--")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Dec);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"--")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Dec);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"-=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignSub);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"-=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignSub);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Sub);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Sub);
                 return;
             }
             42 /* '*' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"**=")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::AssignExp);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"**=")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::AssignExp);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"**")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Exp);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"**")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Exp);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"*=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignMul);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"*=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignMul);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Mul);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Mul);
                 return;
             }
             47 /* '/' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"/=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignDiv);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"/=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignDiv);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Div);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Div);
                 return;
             }
             37 /* '%' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"%=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignMod);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"%=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignMod);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::Mod);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::Mod);
                 return;
             }
             38 /* '&' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"&&=")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::AssignAnd);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"&&=")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::AssignAnd);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"&&")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::And);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"&&")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::And);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"&=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignBitAnd);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"&=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignBitAnd);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::BitAnd);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::BitAnd);
                 return;
             }
             124 /* '|' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 3), string_view::of(c"||=")) {
-                    (*this).pos = (*this).pos.wrapping_add(3);
-                    Self::finish(this, Tok::AssignOr);
+                if eq(self.source.substr_i8(self.pos, 3), string_view::of(c"||=")) {
+                    self.m().pos = self.pos.wrapping_add(3);
+                    self.finish(Tok::AssignOr);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"||")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::Or);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"||")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::Or);
                     return;
                 }
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"|=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignBitOr);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"|=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignBitOr);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::BitOr);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::BitOr);
                 return;
             }
             94 /* '^' */ => {
-                if eq((*this).source.substr_i8((*this).pos, 2), string_view::of(c"^=")) {
-                    (*this).pos = (*this).pos.wrapping_add(2);
-                    Self::finish(this, Tok::AssignBitXor);
+                if eq(self.source.substr_i8(self.pos, 2), string_view::of(c"^=")) {
+                    self.m().pos = self.pos.wrapping_add(2);
+                    self.finish(Tok::AssignBitXor);
                     return;
                 }
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::finish(this, Tok::BitXor);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.finish(Tok::BitXor);
                 return;
             }
             34 /* '"' */ | 39 /* '\'' */ => {
-                Self::scan_string(this, c);
+                self.scan_string(c);
                 return;
             }
             96 /* '`' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                Self::scan_template_span(this, true);
+                self.m().pos = self.pos.wrapping_add(1);
+                self.scan_template_span(true);
                 return;
             }
             35 /* '#' */ => {
-                (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
                 let mut l2: usize = 0;
-                let c2 = Self::peek(this, &raw mut l2);
+                let c2 = self.peek(l2.p());
                 if is_id_start(c2) || c2 == 92 {
-                    Self::scan_identifier_or_keyword(this, c2, l2, true);
+                    self.scan_identifier_or_keyword(c2, l2, true);
                     return;
                 }
-                Self::set_error(this, &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0, (*this).token_start);
-                Self::finish(this, Tok::Illegal);
+                self.set_error(Ptr::to(&mut rt::scoped(string::with_value(c"Invalid or unexpected token".p(), rt::zeroed!(allocator<i8>))).0), self.token_start);
+                self.finish(Tok::Illegal);
                 return;
             }
             92 /* '\\' */ => {
-                Self::scan_identifier_or_keyword(this, c, len, false);
+                self.scan_identifier_or_keyword(c, len, false);
                 return;
             }
             _ => {}
         }
         if c >= b'0' as u32 && c <= b'9' as u32 {
-            Self::scan_number(this, c);
+            self.scan_number(c);
             return;
         }
         if is_id_start(c) {
-            Self::scan_identifier_or_keyword(this, c, len, false);
+            self.scan_identifier_or_keyword(c, len, false);
             return;
         }
-        Self::set_error(
-            this,
-            &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            (*this).token_start,
+        self.set_error(
+            Ptr::to(
+                &mut rt::scoped(string::with_value(c"Invalid or unexpected token".p(), rt::zeroed!(allocator<i8>))).0,
+            ),
+            self.token_start,
         );
-        (*this).pos = (*this).pos.wrapping_add(if len == 0 { 1 } else { len });
-        Self::finish(this, Tok::Illegal);
+        self.m().pos = self.pos.wrapping_add(if len == 0 { 1 } else { len });
+        self.finish(Tok::Illegal);
     }
 
-    pub unsafe fn scan_unicode_escape_in_identifier(this: *mut Self, code_point: *mut u32) -> bool {
+    pub unsafe fn scan_unicode_escape_in_identifier(&self, code_point: Ptr<u32>) -> bool {
         // pos is at the backslash.
-        if (*this).pos.wrapping_add(1) >= (*this).source.size()
-            || *(*this).source.index((*this).pos.wrapping_add(1)) as u8 != b'u'
+        if self.pos.wrapping_add(1) >= self.source.size() || *self.source.index(self.pos.wrapping_add(1)) as u8 != b'u'
         {
             return false;
         }
-        let mut p = (*this).pos.wrapping_add(2);
+        let mut p = self.pos.wrapping_add(2);
         let mut value: u32 = 0;
-        if p < (*this).source.size() && *(*this).source.index(p) as u8 == b'{' {
+        if p < self.source.size() && *self.source.index(p) as u8 == b'{' {
             p += 1;
             let mut digits: i32 = 0;
-            while p < (*this).source.size() && *(*this).source.index(p) as u8 != b'}' {
-                let h = hex_value(*(*this).source.index(p) as u8 as u32);
+            while p < self.source.size() && *self.source.index(p) as u8 != b'}' {
+                let h = hex_value(*self.source.index(p) as u8 as u32);
                 if h < 0 {
                     return false;
                 }
@@ -1148,16 +1139,16 @@ impl Lexer {
                 digits = digits.wrapping_add(1);
                 p += 1;
             }
-            if p >= (*this).source.size() || digits == 0 {
+            if p >= self.source.size() || digits == 0 {
                 return false;
             }
             p += 1; // '}'
         } else {
             for _ in 0..4i32 {
-                if p >= (*this).source.size() {
+                if p >= self.source.size() {
                     return false;
                 }
-                let h = hex_value(*(*this).source.index(p) as u8 as u32);
+                let h = hex_value(*self.source.index(p) as u8 as u32);
                 if h < 0 {
                     return false;
                 }
@@ -1165,86 +1156,84 @@ impl Lexer {
                 p += 1;
             }
         }
-        (*this).pos = p;
-        *code_point = value;
+        self.m().pos = p;
+        *code_point.m() = value;
         true
     }
 
-    pub unsafe fn scan_identifier_or_keyword(this: *mut Self, first: u32, first_len: usize, is_private: bool) {
+    pub unsafe fn scan_identifier_or_keyword(&self, first: u32, first_len: usize, is_private: bool) {
         rt::scoped!(string, name = string::new());
         let mut has_escape = false;
         let mut is_first = true;
-        while (*this).pos < (*this).source.size() {
+        while self.pos < self.source.size() {
             let mut len: usize = 0;
-            let c = Self::peek(this, &raw mut len);
+            let c = self.peek(len.p());
             if c == 92 {
                 let mut code_point: u32 = 0;
-                if !Self::scan_unicode_escape_in_identifier(this, &raw mut code_point)
+                if !self.scan_unicode_escape_in_identifier(code_point.p())
                     || !if is_first { is_id_start(code_point) } else { is_id_part(code_point) }
                 {
-                    Self::set_error(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Invalid Unicode escape sequence".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        (*this).pos,
+                    self.set_error(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Invalid Unicode escape sequence".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        self.pos,
                     );
-                    (*this).pos = (*this).pos.wrapping_add(1);
-                    Self::finish(this, Tok::Illegal);
+                    self.m().pos = self.pos.wrapping_add(1);
+                    self.finish(Tok::Illegal);
                     return;
                 }
                 has_escape = true;
-                append_utf8(&raw mut name, code_point);
+                append_utf8(name.p(), code_point);
             } else if if is_first { is_id_start(c) } else { is_id_part(c) } {
-                string::append_string_view(&raw mut name, (*this).source.substr_i8((*this).pos, len));
-                (*this).pos = (*this).pos.wrapping_add(len);
+                name.append_string_view(self.source.substr_i8(self.pos, len));
+                self.m().pos = self.pos.wrapping_add(len);
             } else {
                 break;
             }
             is_first = false;
         }
-        (*this).token.has_escape = has_escape;
-        string::assign_move(&raw mut (*this).token.value, &raw mut name);
+        self.m().token.has_escape = has_escape;
+        self.token.value.assign_move(name.p());
         if is_private {
-            Self::finish(this, Tok::PrivateName);
+            self.finish(Tok::PrivateName);
             return;
         }
-        let keyword: Tok = if has_escape {
-            Tok::Name
-        } else {
-            lookup_keyword(string::to_basic_string_view(&raw const (*this).token.value))
-        };
-        Self::finish(this, keyword);
+        let keyword: Tok = if has_escape { Tok::Name } else { lookup_keyword(self.token.value.to_basic_string_view()) };
+        self.finish(keyword);
     }
 
-    pub unsafe fn scan_number(this: *mut Self, first: u32) {
-        let start = (*this).pos;
+    pub unsafe fn scan_number(&self, first: u32) {
+        let start = self.pos;
         rt::scoped!(string, digits = string::new()); // cleaned text for conversion
         let is_digit = |c: u32| c >= b'0' as u32 && c <= b'9' as u32;
-        let scan_digits = ScanNumberClosure { this_: this, digits: &raw mut digits };
+        let scan_digits = ScanNumberClosure { this_: self.p(), digits: digits.p() };
         let check_no_trailing_id_or_digit = move || -> bool {
             let mut len: usize = 0;
-            let next = Self::peek(this, &raw mut len);
+            let next = self.peek(len.p());
             if is_id_start(next) || (next >= b'0' as u32 && next <= b'9' as u32) {
-                Self::set_error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid or unexpected token".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*this).pos,
+                self.set_error(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid or unexpected token".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.pos,
                 );
-                Self::finish(this, Tok::Illegal);
+                self.finish(Tok::Illegal);
                 return false;
             }
             true
         };
         let mut is_bigint_allowed = true;
-        if first == b'0' as u32 && (*this).pos.wrapping_add(1) < (*this).source.size() {
-            let p = *(*this).source.index((*this).pos.wrapping_add(1));
+        if first == b'0' as u32 && self.pos.wrapping_add(1) < self.source.size() {
+            let p = *self.source.index(self.pos.wrapping_add(1));
             let mut radix: i32 = 0;
             if p as u8 == b'x' || p as u8 == b'X' {
                 radix = 16;
@@ -1256,10 +1245,9 @@ impl Lexer {
                 radix = 2;
             }
             if radix != 0 {
-                string::append_string_view(&raw mut digits, (*this).source.substr_i8((*this).pos, 2));
-                (*this).pos = (*this).pos.wrapping_add(2);
-                let ok = ScanNumberClosure::call_2(
-                    &raw const scan_digits,
+                digits.append_string_view(self.source.substr_i8(self.pos, 2));
+                self.m().pos = self.pos.wrapping_add(2);
+                let ok = scan_digits.call_2(
                     move |c: u8| -> bool {
                         let h = hex_value(c as u32);
                         h >= 0 && h < radix
@@ -1267,208 +1255,209 @@ impl Lexer {
                     true,
                 );
                 if !ok {
-                    Self::set_error(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Invalid or unexpected token".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
+                    self.set_error(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Invalid or unexpected token".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
                         start,
                     );
-                    Self::finish(this, Tok::Illegal);
+                    self.finish(Tok::Illegal);
                     return;
                 }
-                if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'n' {
-                    (*this).pos = (*this).pos.wrapping_add(1);
+                if self.pos < self.source.size() && *self.source.index(self.pos) as u8 == b'n' {
+                    self.m().pos = self.pos.wrapping_add(1);
                     if !check_no_trailing_id_or_digit() {
                         return;
                     }
-                    string::assign_str_str_2(&raw mut (*this).token.value, &raw const digits);
-                    Self::finish(this, Tok::BigInt);
+                    self.token.value.assign_str_str_2(digits.p());
+                    self.finish(Tok::BigInt);
                     return;
                 }
                 if !check_no_trailing_id_or_digit() {
                     return;
                 }
                 // The const char* overload is the exported one (component builds).
-                (*this).token.number_value = string_to_double(
-                    string::c_str_i8(&raw const digits),
-                    ConversionFlag::ALLOW_NON_DECIMAL_PREFIX,
-                    0.0,
-                );
-                Self::finish(this, Tok::Number);
+                self.m().token.number_value =
+                    string_to_double(digits.c_str(), ConversionFlag::ALLOW_NON_DECIMAL_PREFIX, 0.0);
+                self.finish(Tok::Number);
                 return;
             }
             if p as u8 == b'_' {
-                Self::set_error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Numeric separator can not be used after leading 0".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*this).pos.wrapping_add(1),
+                self.set_error(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Numeric separator can not be used after leading 0".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.pos.wrapping_add(1),
                 );
-                Self::finish(this, Tok::Illegal);
+                self.finish(Tok::Illegal);
                 return;
             }
             if is_digit(p as u8 as u32) {
                 // Legacy octal (017) or legacy decimal with leading zero (089).
-                (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
                 let mut octal = true;
                 rt::scoped!(string, legacy = string::new());
-                while (*this).pos < (*this).source.size() && is_digit(*(*this).source.index((*this).pos) as u8 as u32) {
-                    if *(*this).source.index((*this).pos) >= b'8' as i8 {
+                while self.pos < self.source.size() && is_digit(*self.source.index(self.pos) as u8 as u32) {
+                    if *self.source.index(self.pos) >= b'8' as i8 {
                         octal = false;
                     }
-                    string::push_back(&raw mut legacy, *(*this).source.index((*this).pos));
-                    (*this).pos = (*this).pos.wrapping_add(1);
+                    legacy.push_back(*self.source.index(self.pos));
+                    self.m().pos = self.pos.wrapping_add(1);
                 }
-                if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'_' {
-                    Self::set_error(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Numeric separator can not be used after leading 0".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        (*this).pos,
+                if self.pos < self.source.size() && *self.source.index(self.pos) as u8 == b'_' {
+                    self.set_error(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Numeric separator can not be used after leading 0".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        self.pos,
                     );
-                    Self::finish(this, Tok::Illegal);
+                    self.finish(Tok::Illegal);
                     return;
                 }
-                (*this).token.legacy_octal = true;
+                self.m().token.legacy_octal = true;
                 is_bigint_allowed = false;
                 if octal {
                     if !check_no_trailing_id_or_digit() {
                         return;
                     }
                     let mut value: f64 = 0.0;
-                    for d in rt::values(string::begin_mut(&raw mut legacy).__i, string::end_mut(&raw mut legacy).__i) {
+                    for d in rt::values(legacy.begin_mut().__i, legacy.end_mut().__i) {
                         value = value * 8.0 + (d as i32 - b'0' as i32) as f64;
                     }
-                    (*this).token.number_value = value;
-                    Self::finish(this, Tok::Number);
+                    self.m().token.number_value = value;
+                    self.finish(Tok::Number);
                     return;
                 }
                 // Legacy decimal: may continue with a fraction/exponent.
-                string::assign_str_str_2(&raw mut digits, &raw const legacy);
+                digits.assign_str_str_2(legacy.p());
             }
         }
-        if string::empty(&raw const digits) && first != b'.' as u32 {
-            ScanNumberClosure::call(&raw const scan_digits, is_digit, true);
+        if digits.empty() && first != b'.' as u32 {
+            scan_digits.call(is_digit, true);
         }
         let mut integer_only = true;
-        if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'.' {
+        if self.pos < self.source.size() && *self.source.index(self.pos) as u8 == b'.' {
             integer_only = false;
-            string::push_back(&raw mut digits, b'.' as i8);
-            (*this).pos = (*this).pos.wrapping_add(1);
-            ScanNumberClosure::call(&raw const scan_digits, is_digit, true);
+            digits.push_back(b'.' as i8);
+            self.m().pos = self.pos.wrapping_add(1);
+            scan_digits.call(is_digit, true);
         }
-        if (*this).pos < (*this).source.size()
-            && (*(*this).source.index((*this).pos) as u8 == b'e' || *(*this).source.index((*this).pos) as u8 == b'E')
+        if self.pos < self.source.size()
+            && (*self.source.index(self.pos) as u8 == b'e' || *self.source.index(self.pos) as u8 == b'E')
         {
-            let save = (*this).pos;
-            rt::scoped!(string, exponent = string::with_value(c"e".as_ptr(), rt::zeroed!(allocator<i8>)));
-            (*this).pos = (*this).pos.wrapping_add(1);
-            if (*this).pos < (*this).source.size()
-                && (*(*this).source.index((*this).pos) as u8 == b'+'
-                    || *(*this).source.index((*this).pos) as u8 == b'-')
+            let save = self.pos;
+            rt::scoped!(string, exponent = string::with_value(c"e".p(), rt::zeroed!(allocator<i8>)));
+            self.m().pos = self.pos.wrapping_add(1);
+            if self.pos < self.source.size()
+                && (*self.source.index(self.pos) as u8 == b'+' || *self.source.index(self.pos) as u8 == b'-')
             {
-                string::push_back(&raw mut exponent, *(*this).source.index((*this).pos));
-                (*this).pos = (*this).pos.wrapping_add(1);
+                exponent.push_back(*self.source.index(self.pos));
+                self.m().pos = self.pos.wrapping_add(1);
             }
-            rt::scoped!(string, saved_digits = string::new_copy(&raw const digits));
-            string::clear(&raw mut digits);
-            if !ScanNumberClosure::call(&raw const scan_digits, is_digit, true) {
-                Self::set_error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid or unexpected token".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
+            rt::scoped!(string, saved_digits = string::new_copy(digits.p()));
+            digits.clear();
+            if !scan_digits.call(is_digit, true) {
+                self.set_error(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid or unexpected token".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
                     save,
                 );
-                Self::finish(this, Tok::Illegal);
+                self.finish(Tok::Illegal);
                 return;
             }
-            string::add_assign(&raw mut exponent, &raw const digits);
+            exponent.add_assign(digits.p());
             {
-                rt::temp!(t, string);
-                add(t.p(), &raw const saved_digits, &raw const exponent);
-                string::assign_move(&raw mut digits, t.live());
+                rt::object!(string, t = add::<i8, CharTraitsI8, BasicStringShortI8>(saved_digits.p(), exponent.p()));
+                digits.assign_move(t);
             }
             integer_only = false;
         }
         if integer_only
             && is_bigint_allowed
-            && (*this).pos < (*this).source.size()
-            && *(*this).source.index((*this).pos) as u8 == b'n'
+            && self.pos < self.source.size()
+            && *self.source.index(self.pos) as u8 == b'n'
         {
-            (*this).pos = (*this).pos.wrapping_add(1);
+            self.m().pos = self.pos.wrapping_add(1);
             if !check_no_trailing_id_or_digit() {
                 return;
             }
-            string::assign_str_str_2(&raw mut (*this).token.value, &raw const digits);
-            Self::finish(this, Tok::BigInt);
+            self.token.value.assign_str_str_2(digits.p());
+            self.finish(Tok::BigInt);
             return;
         }
-        if string::empty(&raw const digits) || eq_str(&raw const digits, c".".as_ptr()) {
-            Self::set_error(
-                this,
-                &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+        if digits.empty() || eq_str(digits.p(), c".".p()) {
+            self.set_error(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Invalid or unexpected token".p(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                ),
                 start,
             );
-            Self::finish(this, Tok::Illegal);
+            self.finish(Tok::Illegal);
             return;
         }
         if !check_no_trailing_id_or_digit() {
             return;
         }
         // The const char* overload is the exported one (component builds).
-        (*this).token.number_value =
-            string_to_double(string::c_str_i8(&raw const digits), ConversionFlag::NO_CONVERSION_FLAG, 0.0);
-        Self::finish(this, Tok::Number);
+        self.m().token.number_value = string_to_double(digits.c_str(), ConversionFlag::NO_CONVERSION_FLAG, 0.0);
+        self.finish(Tok::Number);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScanNumberClosure {
-    pub this_: *mut Lexer,
-    pub digits: *mut string,
+    pub this_: Ptr<Lexer>,
+    pub digits: Ptr<string>,
 }
 
 impl ScanNumberClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, predicate: impl Fn(u32) -> bool + Copy, allow_separator: bool) -> bool {
+    pub unsafe fn call(&self, predicate: impl Fn(u32) -> bool + Copy, allow_separator: bool) -> bool {
         let mut any = false;
         let mut last_was_separator = false;
-        while (*(*this).this_).pos < (*(*this).this_).source.size() {
-            let c = *(*(*this).this_).source.index((*(*this).this_).pos) as u8;
+        while self.this_.pos < self.this_.source.size() {
+            let c = *self.this_.source.index(self.this_.pos) as u8;
             if predicate(c as u32) {
-                string::push_back((*this).digits, c as i8);
+                self.digits.push_back(c as i8);
                 any = true;
                 last_was_separator = false;
-                (*(*this).this_).pos = (*(*this).this_).pos.wrapping_add(1);
+                self.this_.m().pos = self.this_.pos.wrapping_add(1);
             } else if c == b'_' && allow_separator && any && !last_was_separator {
                 last_was_separator = true;
-                (*(*this).this_).pos = (*(*this).this_).pos.wrapping_add(1);
+                self.this_.m().pos = self.this_.pos.wrapping_add(1);
             } else {
                 break;
             }
         }
         if last_was_separator {
-            Lexer::set_error(
-                (*this).this_,
-                &rt::scoped(string::with_value(
-                    c"Numeric separators are not allowed at the end of numeric literals".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                (*(*this).this_).pos.wrapping_sub(1),
+            self.this_.set_error(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Numeric separators are not allowed at the end of numeric literals".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                self.this_.pos.wrapping_sub(1),
             );
             return false;
         }
@@ -1476,32 +1465,33 @@ impl ScanNumberClosure {
     }
 
     #[inline]
-    pub unsafe fn call_2(this: *const Self, predicate: impl Fn(u8) -> bool + Copy, allow_separator: bool) -> bool {
+    pub unsafe fn call_2(&self, predicate: impl Fn(u8) -> bool + Copy, allow_separator: bool) -> bool {
         let mut any = false;
         let mut last_was_separator = false;
-        while (*(*this).this_).pos < (*(*this).this_).source.size() {
-            let c = *(*(*this).this_).source.index((*(*this).this_).pos) as u8;
+        while self.this_.pos < self.this_.source.size() {
+            let c = *self.this_.source.index(self.this_.pos) as u8;
             if predicate(c) {
-                string::push_back((*this).digits, c as i8);
+                self.digits.push_back(c as i8);
                 any = true;
                 last_was_separator = false;
-                (*(*this).this_).pos = (*(*this).this_).pos.wrapping_add(1);
+                self.this_.m().pos = self.this_.pos.wrapping_add(1);
             } else if c == b'_' && allow_separator && any && !last_was_separator {
                 last_was_separator = true;
-                (*(*this).this_).pos = (*(*this).this_).pos.wrapping_add(1);
+                self.this_.m().pos = self.this_.pos.wrapping_add(1);
             } else {
                 break;
             }
         }
         if last_was_separator {
-            Lexer::set_error(
-                (*this).this_,
-                &rt::scoped(string::with_value(
-                    c"Numeric separators are not allowed at the end of numeric literals".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                (*(*this).this_).pos.wrapping_sub(1),
+            self.this_.set_error(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Numeric separators are not allowed at the end of numeric literals".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                self.this_.pos.wrapping_sub(1),
             );
             return false;
         }
@@ -1513,107 +1503,112 @@ impl Lexer {
     /// Scans an escape sequence; pos is at the backslash. Appends the cooked
     /// value to `out`. In templates, invalid escapes clear *cooked_valid instead of
     /// raising an error.
-    pub unsafe fn scan_escape(this: *mut Self, out: *mut string, in_template: bool, cooked_valid: *mut bool) -> bool {
-        let escape_start = (*this).pos;
-        (*this).pos = (*this).pos.wrapping_add(1); // backslash
+    pub unsafe fn scan_escape(&self, out: Ptr<string>, in_template: bool, cooked_valid: Ptr<bool>) -> bool {
+        let escape_start = self.pos;
+        self.m().pos = self.pos.wrapping_add(1); // backslash
         let mut len: usize = 0;
-        let c = Self::peek(this, &raw mut len);
-        let invalid = move |message: *const i8| -> bool {
+        let c = self.peek(len.p());
+        let invalid = move |message: Ptr<i8>| -> bool {
             if in_template {
-                *cooked_valid = false;
+                *cooked_valid.m() = false;
                 return true;
             }
-            Self::set_error(this, &rt::scoped(string::with_value(message, rt::zeroed!(allocator<i8>))).0, escape_start);
+            self.set_error(
+                Ptr::to(&mut rt::scoped(string::with_value(message, rt::zeroed!(allocator<i8>))).0),
+                escape_start,
+            );
             false
         };
         if c == END_OF_INPUT {
-            Self::set_error(
-                this,
-                &rt::scoped(string::with_value(c"Invalid or unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            self.set_error(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Invalid or unexpected token".p(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                ),
                 escape_start,
             );
             return false;
         }
-        (*this).pos = (*this).pos.wrapping_add(len);
+        self.m().pos = self.pos.wrapping_add(len);
         match c {
             110 /* 'n' */ => {
-                string::push_back(out, b'\n' as i8);
+                out.push_back(b'\n' as i8);
                 true
             }
             116 /* 't' */ => {
-                string::push_back(out, 9);
+                out.push_back(9);
                 true
             }
             114 /* 'r' */ => {
-                string::push_back(out, 13);
+                out.push_back(13);
                 true
             }
             98 /* 'b' */ => {
-                string::push_back(out, 8);
+                out.push_back(8);
                 true
             }
             102 /* 'f' */ => {
-                string::push_back(out, 12);
+                out.push_back(12);
                 true
             }
             118 /* 'v' */ => {
-                string::push_back(out, 11);
+                out.push_back(11);
                 true
             }
             13 /* '\r' */ => {
                 // Line continuation; \r\n counts as one terminator.
-                if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'\n' {
-                    (*this).pos = (*this).pos.wrapping_add(1);
+                if self.pos < self.source.size() && *self.source.index(self.pos) as u8 == b'\n' {
+                    self.m().pos = self.pos.wrapping_add(1);
                 }
                 true
             }
             10 /* '\n' */ | 8232 | 8233 => true,
             120 /* 'x' */ => {
-                let h1: i32 = if (*this).pos < (*this).source.size() { hex_value(*(*this).source.index((*this).pos) as u8 as u32) } else { -1 };
-                let h2: i32 = if (*this).pos.wrapping_add(1) < (*this).source.size() { hex_value(*(*this).source.index((*this).pos.wrapping_add(1)) as u8 as u32) } else { -1 };
+                let h1: i32 = if self.pos < self.source.size() { hex_value(*self.source.index(self.pos) as u8 as u32) } else { -1 };
+                let h2: i32 = if self.pos.wrapping_add(1) < self.source.size() { hex_value(*self.source.index(self.pos.wrapping_add(1)) as u8 as u32) } else { -1 };
                 if h1 < 0 || h2 < 0 {
-                    return invalid(c"Invalid hexadecimal escape sequence".as_ptr());
+                    return invalid(c"Invalid hexadecimal escape sequence".p());
                 }
-                (*this).pos = (*this).pos.wrapping_add(2);
+                self.m().pos = self.pos.wrapping_add(2);
                 append_utf8(out, h1.wrapping_mul(16).wrapping_add(h2) as u32);
                 true
             }
             117 /* 'u' */ => {
                 let mut value: u32 = 0;
-                if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'{' {
-                    (*this).pos = (*this).pos.wrapping_add(1);
+                if self.pos < self.source.size() && *self.source.index(self.pos) as u8 == b'{' {
+                    self.m().pos = self.pos.wrapping_add(1);
                     let mut digits: i32 = 0;
-                    while (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 != b'}' {
-                        let h = hex_value(*(*this).source.index((*this).pos) as u8 as u32);
+                    while self.pos < self.source.size() && *self.source.index(self.pos) as u8 != b'}' {
+                        let h = hex_value(*self.source.index(self.pos) as u8 as u32);
                         if h < 0 {
-                            return invalid(c"Invalid Unicode escape sequence".as_ptr());
+                            return invalid(c"Invalid Unicode escape sequence".p());
                         }
                         value = value.wrapping_mul(16).wrapping_add(h as u32);
                         if value > 0x10FFFF {
-                            return invalid(c"Undefined Unicode code-point".as_ptr());
+                            return invalid(c"Undefined Unicode code-point".p());
                         }
                         digits = digits.wrapping_add(1);
-                        (*this).pos = (*this).pos.wrapping_add(1);
+                        self.m().pos = self.pos.wrapping_add(1);
                     }
-                    if (*this).pos >= (*this).source.size() || digits == 0 {
-                        return invalid(c"Invalid Unicode escape sequence".as_ptr());
+                    if self.pos >= self.source.size() || digits == 0 {
+                        return invalid(c"Invalid Unicode escape sequence".p());
                     }
-                    (*this).pos = (*this).pos.wrapping_add(1);
+                    self.m().pos = self.pos.wrapping_add(1);
                 } else {
                     for _ in 0..4i32 {
-                        let h: i32 = if (*this).pos < (*this).source.size() { hex_value(*(*this).source.index((*this).pos) as u8 as u32) } else { -1 };
+                        let h: i32 = if self.pos < self.source.size() { hex_value(*self.source.index(self.pos) as u8 as u32) } else { -1 };
                         if h < 0 {
-                            return invalid(c"Invalid Unicode escape sequence".as_ptr());
+                            return invalid(c"Invalid Unicode escape sequence".p());
                         }
                         value = value.wrapping_mul(16).wrapping_add(h as u32);
-                        (*this).pos = (*this).pos.wrapping_add(1);
+                        self.m().pos = self.pos.wrapping_add(1);
                     }
                     // Combine surrogate pairs written as two escapes.
-                    if value >= 0xD800 && value <= 0xDBFF && (*this).pos.wrapping_add(5) < (*this).source.size() && *(*this).source.index((*this).pos) == 92 && *(*this).source.index((*this).pos.wrapping_add(1)) as u8 == b'u' {
+                    if value >= 0xD800 && value <= 0xDBFF && self.pos.wrapping_add(5) < self.source.size() && *self.source.index(self.pos) == 92 && *self.source.index(self.pos.wrapping_add(1)) as u8 == b'u' {
                         let mut low: u32 = 0;
                         let mut ok = true;
                         for i in 0..4i32 {
-                            let h = hex_value(*(*this).source.index((*this).pos.wrapping_add(2).wrapping_add(i as usize)) as u8 as u32);
+                            let h = hex_value(*self.source.index(self.pos.wrapping_add(2).wrapping_add(i as usize)) as u8 as u32);
                             if h < 0 {
                                 ok = false;
                                 break;
@@ -1621,7 +1616,7 @@ impl Lexer {
                             low = low.wrapping_mul(16).wrapping_add(h as u32);
                         }
                         if ok && low >= 0xDC00 && low <= 0xDFFF {
-                            (*this).pos = (*this).pos.wrapping_add(6);
+                            self.m().pos = self.pos.wrapping_add(6);
                             value = 0x10000u32.wrapping_add(value.wrapping_sub(0xD800) << 10).wrapping_add(low - 0xDC00);
                         }
                     }
@@ -1632,23 +1627,23 @@ impl Lexer {
             48 /* '0' */ | 49 /* '1' */ | 50 /* '2' */ | 51 /* '3' */ | 52 /* '4' */ | 53 /* '5' */ | 54 /* '6' */ | 55 /* '7' */ => {
                 // \0 not followed by a digit is the null character; everything else is
                 // a legacy octal escape (sloppy mode only, never in templates).
-                let next_is_digit = (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) >= b'0' as i8 && *(*this).source.index((*this).pos) <= b'9' as i8;
+                let next_is_digit = self.pos < self.source.size() && *self.source.index(self.pos) >= b'0' as i8 && *self.source.index(self.pos) <= b'9' as i8;
                 if c == b'0' as u32 && !next_is_digit {
-                    string::push_back(out, 0);
+                    out.push_back(0);
                     return true;
                 }
                 if in_template {
-                    *cooked_valid = false;
+                    *cooked_valid.m() = false;
                     return true;
                 }
-                (*this).token.legacy_octal_escape = true;
+                self.m().token.legacy_octal_escape = true;
                 let mut value = c.wrapping_sub(b'0' as u32);
                 // Up to two more octal digits (three total, max \377).
                 let max_more: i32 = if c <= b'3' as u32 { 2 } else { 1 };
                 for _ in 0..max_more {
-                    if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) >= b'0' as i8 && *(*this).source.index((*this).pos) <= b'7' as i8 {
-                        value = value.wrapping_mul(8).wrapping_add((*(*this).source.index((*this).pos) as u32).wrapping_sub(b'0' as u32));
-                        (*this).pos = (*this).pos.wrapping_add(1);
+                    if self.pos < self.source.size() && *self.source.index(self.pos) >= b'0' as i8 && *self.source.index(self.pos) <= b'7' as i8 {
+                        value = value.wrapping_mul(8).wrapping_add((*self.source.index(self.pos) as u32).wrapping_sub(b'0' as u32));
+                        self.m().pos = self.pos.wrapping_add(1);
                     } else {
                         break;
                     }
@@ -1658,11 +1653,11 @@ impl Lexer {
             }
             56 /* '8' */ | 57 /* '9' */ => {
                 if in_template {
-                    *cooked_valid = false;
+                    *cooked_valid.m() = false;
                     return true;
                 }
-                (*this).token.legacy_octal_escape = true;
-                string::push_back(out, c as i8);
+                self.m().token.legacy_octal_escape = true;
+                out.push_back(c as i8);
                 true
             }
             _ => {
@@ -1672,168 +1667,172 @@ impl Lexer {
         }
     }
 
-    pub unsafe fn scan_string(this: *mut Self, quote: u32) {
-        (*this).pos = (*this).pos.wrapping_add(1); // opening quote
+    pub unsafe fn scan_string(&self, quote: u32) {
+        self.m().pos = self.pos.wrapping_add(1); // opening quote
         rt::scoped!(string, value = string::new());
         loop {
             let mut len: usize = 0;
-            let c = Self::peek(this, &raw mut len);
+            let c = self.peek(len.p());
             if c == END_OF_INPUT || c == b'\n' as u32 || c == 13 {
-                Self::set_error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid or unexpected token".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*this).token_start,
+                self.set_error(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid or unexpected token".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.token_start,
                 );
-                Self::finish(this, Tok::Illegal);
+                self.finish(Tok::Illegal);
                 return;
             }
             if c == quote {
-                (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
                 break;
             }
             if c == 92 {
                 let mut cooked_valid = true;
-                if !Self::scan_escape(this, &raw mut value, false, &raw mut cooked_valid) {
-                    Self::finish(this, Tok::Illegal);
+                if !self.scan_escape(value.p(), false, cooked_valid.p()) {
+                    self.finish(Tok::Illegal);
                     return;
                 }
                 continue;
             }
-            string::append_string_view(&raw mut value, (*this).source.substr_i8((*this).pos, len));
-            (*this).pos = (*this).pos.wrapping_add(len);
+            value.append_string_view(self.source.substr_i8(self.pos, len));
+            self.m().pos = self.pos.wrapping_add(len);
         }
-        string::assign_move(&raw mut (*this).token.value, &raw mut value);
-        Self::finish(this, Tok::String);
+        self.token.value.assign_move(value.p());
+        self.finish(Tok::String);
     }
 
     /// Scans a template span; pos is just after the opening '`' or the '}' that
     /// closes a substitution.
-    pub unsafe fn scan_template_span(this: *mut Self, is_head: bool) {
+    pub unsafe fn scan_template_span(&self, is_head: bool) {
         rt::scoped!(string, cooked = string::new());
         let mut cooked_valid = true;
         loop {
             let mut len: usize = 0;
-            let c = Self::peek(this, &raw mut len);
+            let c = self.peek(len.p());
             if c == END_OF_INPUT {
-                Self::set_error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Unterminated template literal".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*this).token_start,
+                self.set_error(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Unterminated template literal".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.token_start,
                 );
-                Self::finish(this, Tok::Illegal);
+                self.finish(Tok::Illegal);
                 return;
             }
             if c == b'`' as u32 {
-                (*this).pos = (*this).pos.wrapping_add(1);
-                string::assign_move(&raw mut (*this).token.value, &raw mut cooked);
-                (*this).token.cooked_valid = cooked_valid;
-                Self::finish(this, if is_head { Tok::NoSubstitutionTemplate } else { Tok::TemplateTail });
+                self.m().pos = self.pos.wrapping_add(1);
+                self.token.value.assign_move(cooked.p());
+                self.m().token.cooked_valid = cooked_valid;
+                self.finish(if is_head { Tok::NoSubstitutionTemplate } else { Tok::TemplateTail });
                 return;
             }
             if c == b'$' as u32
-                && (*this).pos.wrapping_add(1) < (*this).source.size()
-                && *(*this).source.index((*this).pos.wrapping_add(1)) as u8 == b'{'
+                && self.pos.wrapping_add(1) < self.source.size()
+                && *self.source.index(self.pos.wrapping_add(1)) as u8 == b'{'
             {
-                (*this).pos = (*this).pos.wrapping_add(2);
-                string::assign_move(&raw mut (*this).token.value, &raw mut cooked);
-                (*this).token.cooked_valid = cooked_valid;
-                Self::finish(this, if is_head { Tok::TemplateHead } else { Tok::TemplateMiddle });
+                self.m().pos = self.pos.wrapping_add(2);
+                self.token.value.assign_move(cooked.p());
+                self.m().token.cooked_valid = cooked_valid;
+                self.finish(if is_head { Tok::TemplateHead } else { Tok::TemplateMiddle });
                 return;
             }
             if c == 92 {
-                if !Self::scan_escape(this, &raw mut cooked, true, &raw mut cooked_valid) {
-                    Self::finish(this, Tok::Illegal);
+                if !self.scan_escape(cooked.p(), true, cooked_valid.p()) {
+                    self.finish(Tok::Illegal);
                     return;
                 }
                 continue;
             }
             if c == 13 {
                 // Normalize CRLF / CR to LF in the cooked value.
-                (*this).pos = (*this).pos.wrapping_add(1);
-                if (*this).pos < (*this).source.size() && *(*this).source.index((*this).pos) as u8 == b'\n' {
-                    (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
+                if self.pos < self.source.size() && *self.source.index(self.pos) as u8 == b'\n' {
+                    self.m().pos = self.pos.wrapping_add(1);
                 }
-                string::push_back(&raw mut cooked, b'\n' as i8);
+                cooked.push_back(b'\n' as i8);
                 continue;
             }
-            string::append_string_view(&raw mut cooked, (*this).source.substr_i8((*this).pos, len));
-            (*this).pos = (*this).pos.wrapping_add(len);
+            cooked.append_string_view(self.source.substr_i8(self.pos, len));
+            self.m().pos = self.pos.wrapping_add(len);
         }
     }
 
     /// Called by the parser when the current token is RightBrace closing a
     /// template substitution.
-    pub unsafe fn rescan_as_template_continuation(this: *mut Self) -> bool {
-        if !matches!((*this).token.type_, Tok::RightBrace) {
+    pub unsafe fn rescan_as_template_continuation(&self) -> bool {
+        if !matches!(self.token.type_, Tok::RightBrace) {
             return false;
         }
-        (*this).pos = ((*this).token.start as usize).wrapping_add(1);
-        (*this).token_start = (*this).token.start as usize;
-        let newline_before = (*this).token.newline_before;
-        Token::assign_move(&raw mut (*this).token, &mut rt::scoped(Token::new()).0);
-        (*this).token.newline_before = newline_before;
-        (*this).token.start = (*this).token_start as i32;
-        Self::scan_template_span(this, false);
-        !matches!((*this).token.type_, Tok::Illegal)
+        self.m().pos = (self.token.start as usize).wrapping_add(1);
+        self.m().token_start = self.token.start as usize;
+        let newline_before = self.token.newline_before;
+        self.token.assign_move(Ptr::to(&mut rt::scoped(Token::new()).0));
+        self.m().token.newline_before = newline_before;
+        self.m().token.start = self.token_start as i32;
+        self.scan_template_span(false);
+        !matches!(self.token.type_, Tok::Illegal)
     }
 
     /// Called by the parser when the current token is Div or AssignDiv in a
     /// position where a regular expression literal is allowed.
-    pub unsafe fn rescan_as_regexp(this: *mut Self) -> bool {
-        if !matches!((*this).token.type_, Tok::Div | Tok::AssignDiv) {
+    pub unsafe fn rescan_as_regexp(&self) -> bool {
+        if !matches!(self.token.type_, Tok::Div | Tok::AssignDiv) {
             return false;
         }
-        (*this).pos = ((*this).token.start as usize).wrapping_add(1);
-        (*this).token_start = (*this).token.start as usize;
-        let newline_before = (*this).token.newline_before;
-        Token::assign_move(&raw mut (*this).token, &mut rt::scoped(Token::new()).0);
-        (*this).token.newline_before = newline_before;
-        (*this).token.start = (*this).token_start as i32;
+        self.m().pos = (self.token.start as usize).wrapping_add(1);
+        self.m().token_start = self.token.start as usize;
+        let newline_before = self.token.newline_before;
+        self.token.assign_move(Ptr::to(&mut rt::scoped(Token::new()).0));
+        self.m().token.newline_before = newline_before;
+        self.m().token.start = self.token_start as i32;
         rt::scoped!(string, pattern = string::new());
         let mut in_class = false;
         loop {
             let mut len: usize = 0;
-            let mut c = Self::peek(this, &raw mut len);
+            let mut c = self.peek(len.p());
             if c == END_OF_INPUT || is_line_terminator(c) {
-                Self::set_error(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid regular expression: missing /".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*this).token_start,
-                );
-                Self::finish(this, Tok::Illegal);
-                return false;
-            }
-            if c == 92 {
-                string::push_back(&raw mut pattern, 92);
-                (*this).pos = (*this).pos.wrapping_add(1);
-                c = Self::peek(this, &raw mut len);
-                if c == END_OF_INPUT || is_line_terminator(c) {
-                    Self::set_error(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Invalid regular expression: missing /".as_ptr(),
+                self.set_error(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid regular expression: missing /".p(),
                             rt::zeroed!(allocator<i8>),
                         ))
                         .0,
-                        (*this).token_start,
+                    ),
+                    self.token_start,
+                );
+                self.finish(Tok::Illegal);
+                return false;
+            }
+            if c == 92 {
+                pattern.push_back(92);
+                self.m().pos = self.pos.wrapping_add(1);
+                c = self.peek(len.p());
+                if c == END_OF_INPUT || is_line_terminator(c) {
+                    self.set_error(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Invalid regular expression: missing /".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        self.token_start,
                     );
-                    Self::finish(this, Tok::Illegal);
+                    self.finish(Tok::Illegal);
                     return false;
                 }
-                string::append_string_view(&raw mut pattern, (*this).source.substr_i8((*this).pos, len));
-                (*this).pos = (*this).pos.wrapping_add(len);
+                pattern.append_string_view(self.source.substr_i8(self.pos, len));
+                self.m().pos = self.pos.wrapping_add(len);
                 continue;
             }
             if c == b'[' as u32 {
@@ -1841,25 +1840,25 @@ impl Lexer {
             } else if c == b']' as u32 {
                 in_class = false;
             } else if c == b'/' as u32 && !in_class {
-                (*this).pos = (*this).pos.wrapping_add(1);
+                self.m().pos = self.pos.wrapping_add(1);
                 break;
             }
-            string::append_string_view(&raw mut pattern, (*this).source.substr_i8((*this).pos, len));
-            (*this).pos = (*this).pos.wrapping_add(len);
+            pattern.append_string_view(self.source.substr_i8(self.pos, len));
+            self.m().pos = self.pos.wrapping_add(len);
         }
         rt::scoped!(string, flags = string::new());
-        while (*this).pos < (*this).source.size() {
+        while self.pos < self.source.size() {
             let mut len: usize = 0;
-            let mut c = Self::peek(this, &raw mut len);
+            let mut c = self.peek(len.p());
             if !is_id_part(c) {
                 break;
             }
-            string::append_string_view(&raw mut flags, (*this).source.substr_i8((*this).pos, len));
-            (*this).pos = (*this).pos.wrapping_add(len);
+            flags.append_string_view(self.source.substr_i8(self.pos, len));
+            self.m().pos = self.pos.wrapping_add(len);
         }
-        string::assign_move(&raw mut (*this).token.value, &raw mut pattern);
-        string::assign_move(&raw mut (*this).token.flags, &raw mut flags);
-        Self::finish(this, Tok::RegExp);
+        self.token.value.assign_move(pattern.p());
+        self.token.flags.assign_move(flags.p());
+        self.finish(Tok::RegExp);
         true
     }
 }

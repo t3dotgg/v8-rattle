@@ -19,6 +19,7 @@
 // From third_party/abseil-cpp/absl/strings/internal/stringify_stream.h
 
 use crate::lib::ostream::ostream;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,12 +32,12 @@ pub struct StringifyStream {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringifyStreamSink {
-    pub os: *mut ostream,
+    pub os: Ptr<ostream>,
 }
 
 impl StringifyStream {
     /// Constructor: adapts (but does not take ownership of) some underlying
     /// std::ostream instance.
     #[inline]
-    pub unsafe fn new(os: *mut ostream) -> Self { Self { sink: StringifyStreamSink { os } } }
+    pub unsafe fn new(os: Ptr<ostream>) -> Self { Self { sink: StringifyStreamSink { os } } }
 }

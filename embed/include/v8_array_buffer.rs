@@ -31,7 +31,7 @@ impl BackingStoreOnFailureMode {
 
 impl BackingStore {
     pub unsafe extern "C" fn empty_deleter_c(p0: *mut rt::c_void, p1: usize, p2: *mut rt::c_void) {
-        Self::empty_deleter(p0, p1, p2)
+        Self::empty_deleter(Ptr::new(p0), p1, Ptr::new(p2))
     }
 }
 
@@ -47,13 +47,11 @@ pub struct ArrayBufferAllocatorVtable {
     pub get_page_allocator: unsafe extern "C" fn(*mut ArrayBufferAllocator) -> *mut PageAllocator,
 }
 
-unsafe extern "C" fn array_buffer_allocator_vtable_destroy(p0: *mut ArrayBufferAllocator) {
-    ArrayBufferAllocator::destroy(p0)
-}
+unsafe extern "C" fn array_buffer_allocator_vtable_destroy(p0: *mut ArrayBufferAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn array_buffer_allocator_vtable_delete(p0: *mut ArrayBufferAllocator) {
-    ArrayBufferAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn array_buffer_allocator_vtable_allocate(
@@ -75,13 +73,14 @@ unsafe extern "C" fn array_buffer_allocator_vtable_free(p0: *mut ArrayBufferAllo
 }
 
 unsafe extern "C" fn array_buffer_allocator_vtable_max_allocation_size(p0: *const ArrayBufferAllocator) -> usize {
-    ArrayBufferAllocator::max_allocation_size(p0)
+    (*p0).max_allocation_size()
 }
 
 unsafe extern "C" fn array_buffer_allocator_vtable_get_page_allocator(
     p0: *mut ArrayBufferAllocator,
 ) -> *mut PageAllocator {
-    ArrayBufferAllocator::get_page_allocator(p0)
+    let p_ = (*p0).get_page_allocator();
+    p_.raw()
 }
 
 pub static ARRAY_BUFFER_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ArrayBufferAllocatorVtable>,)> =

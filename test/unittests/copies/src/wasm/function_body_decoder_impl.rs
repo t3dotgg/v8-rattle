@@ -9,27 +9,24 @@ use std::ptr;
 use crate::lib::array::array_256_3;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::string;
-use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::vector::vector_of_initializer_list;
 use crate::src::codegen::atomic_memory_order::atomic_memory_order;
 use crate::src::codegen::machine_type::{MachineType, element_size_log2_of};
-use crate::src::codegen::signature::FunctionSig;
-use crate::src::wasm::decoder::{Decoder, FullValidationTag};
+use crate::src::wasm::decoder::FullValidationTag;
 use crate::src::wasm::function_body_decoder::FunctionBody;
 use crate::src::wasm::function_body_decoder_impl::{
     ArrayIndexImmediate, ControlBaseFullValidationTag, DecodingMode, FastZoneVector, FieldImmediate,
-    MemoryAccessImmediateKind, MemoryOrderImmediate, Merge, MergeUnion, PcForErrorsValidate, SimdLaneImmediate,
-    StackElementsCountMode, StructIndexImmediate, TraceLine, ValueBaseFullValidationTag,
-    WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG, WasmDecoder, WasmFullDecoder, WasmFullDecoderVtable,
+    MemoryAccessImmediateKind, MemoryOrderImmediate, Merge, MergeUnion, SimdLaneImmediate, StackElementsCountMode,
+    ValueBaseFullValidationTag, WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG, WasmDecoder, WasmFullDecoder,
+    WasmFullDecoderVtable, call_interface_if_ok_and_reachable,
 };
-use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{
-    RefTypeKind, ValueType, ValueTypeBase, WASM_ANY_REF, WASM_BOTTOM, WASM_EQ_REF, WASM_EQ_REF_STATIC, WASM_I16,
+    ModuleTypeIndex, RefTypeKind, ValueType, WASM_ANY_REF, WASM_BOTTOM, WASM_EQ_REF, WASM_EQ_REF_STATIC, WASM_I16,
     WASM_I32, WASM_I64, WASM_I8, WASM_S128, WASM_SHARED_ANY_REF, WASM_SHARED_EQ_REF_STATIC, WASM_WAITQUEUE_REF,
     generic_kind,
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{WasmMemory, WasmModule};
+use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_opcodes::{
     ATOMIC_PREFIX, EXPR_ARRAY_ATOMIC_ADD, EXPR_ARRAY_ATOMIC_AND, EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE,
     EXPR_ARRAY_ATOMIC_EXCHANGE, EXPR_ARRAY_ATOMIC_GET, EXPR_ARRAY_ATOMIC_GET_S, EXPR_ARRAY_ATOMIC_GET_U,
@@ -57,2102 +54,972 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::src::wasm::wasm_subtyping::is_subtype_of_value_type;
 use crate::src::zone::zone::Zone;
-use crate::test_::unittests::wasm::function_body_decoder_unittest::{EmptyInterfaceBase, PublishTrackingInterface};
+use crate::test_::unittests::wasm::function_body_decoder_unittest::PublishTrackingInterface;
+use rt::{Place as _, Ptr, Text as _};
 
 impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }> {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        zone: *mut Zone,
-        module: *const WasmModule,
+        &self,
+        zone: Ptr<Zone>,
+        module: Ptr<WasmModule>,
         enabled: WasmEnabledFeatures,
-        detected: *mut WasmDetectedFeatures,
-        body: *const FunctionBody,
+        detected: Ptr<WasmDetectedFeatures>,
+        body: Ptr<FunctionBody>,
     ) {
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::construct_full_validation_tag_function_body(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>, zone, module, enabled, detected, (*body).sig, (*body).start, (*body).end, (*body).offset);
-        (*this).base.base.vptr = rt::table!(WASM_FULL_DECODER_VTABLE);
-        (*this).locals_offset = 0;
-        (*this).interface = PublishTrackingInterface::new();
-        (*this).stack = FastZoneVector::with_initial_size(16, zone);
-        (*this).locals_initializers_stack = FastZoneVector::<u32>::new();
-        (*this).control = FastZoneVector::with_initial_size(16, zone);
-        (*this).current_code_reachable_and_ok = true;
-        (*this).has_nondefaultable_locals = true;
-        (*this).current_catch = -1;
+        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::construct_full_validation_tag_function_body(self, zone, module, enabled, detected, body.sig, body.start, body.end, body.offset);
+        self.m().vptr = Ptr::new(rt::table!(WASM_FULL_DECODER_VTABLE));
+        self.m().locals_offset = 0;
+        self.m().interface = PublishTrackingInterface::new();
+        self.m().stack = FastZoneVector::<ValueBaseFullValidationTag>::with_initial_size(16, zone);
+        self.m().locals_initializers_stack = FastZoneVector::<u32>::new();
+        self.m().control =
+            FastZoneVector::<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>::with_initial_size(16, zone);
+        self.m().current_code_reachable_and_ok = true;
+        self.m().has_nondefaultable_locals = true;
+        self.m().current_catch = -1;
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(WASM_FULL_DECODER_VTABLE);
-        FastZoneVector::reset(&raw mut (*this).control, (*this).base.zone);
-        FastZoneVector::reset(&raw mut (*this).stack, (*this).base.zone);
-        FastZoneVector::reset(&raw mut (*this).locals_initializers_stack, (*this).base.zone);
-        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::destroy_full_validation_tag_function_body(this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(WASM_FULL_DECODER_VTABLE));
+        self.control.reset(self.zone);
+        self.stack.reset(self.zone);
+        self.locals_initializers_stack.reset(self.zone);
+        WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::destroy(self);
     }
 
-    #[inline]
-    pub unsafe fn decode_nop(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_nop_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_nop_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_nop(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_nop_for_testing_unsupported_in_liftoff(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_nop_for_testing_unsupported_in_liftoff_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_nop_for_testing_unsupported_in_liftoff_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_nop_for_testing_unsupported_in_liftoff(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_abs(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_abs_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_abs_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_abs(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_add(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_add_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_add_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_add(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_ceil(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_ceil_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_ceil_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_ceil(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_convert_f64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_convert_f64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_convert_f64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_convert_f64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_copy_sign(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_copy_sign_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_copy_sign_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_copy_sign(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_div(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_div_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_div_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_div(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_eq_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_eq_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_eq(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_floor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_floor_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_floor_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_floor(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_ge(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_ge_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_ge_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_ge(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_gt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_gt_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_gt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_gt(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_le(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_le_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_le_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_le(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_lt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_lt_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_lt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_lt(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_max(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_max_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_max_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_max(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_min(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_min_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_min_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_min(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_mul(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_mul_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_mul_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_mul(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_ne_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_ne_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_ne(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_nearest_int(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_nearest_int_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_nearest_int_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_nearest_int(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_neg(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_neg_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_neg_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_neg(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_reinterpret_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_reinterpret_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_reinterpret_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_reinterpret_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_s_convert_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_s_convert_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_s_convert_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_s_convert_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_s_convert_i64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_s_convert_i64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_s_convert_i64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_s_convert_i64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_sqrt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_sqrt_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_sqrt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_sqrt(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_sub(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_sub_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f32_sub_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f32_sub(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f32_trunc(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_trunc_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_trunc_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_trunc(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_u_convert_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_u_convert_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_u_convert_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_u_convert_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_u_convert_i64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_u_convert_i64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_u_convert_i64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_u_convert_i64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_abs(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_abs_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_abs_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_abs(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_add(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_add_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_add_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_add(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_ceil(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_ceil_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_ceil_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_ceil(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_convert_f32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_convert_f32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_convert_f32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_convert_f32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_copy_sign(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_copy_sign_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_copy_sign_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_copy_sign(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_div(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_div_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_div_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_div(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_eq_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_eq_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_eq(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_floor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_floor_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_floor_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_floor(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_ge(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_ge_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_ge_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_ge(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_gt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_gt_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_gt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_gt(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_le(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_le_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_le_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_le(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_lt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_lt_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_lt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_lt(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_max(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_max_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_max_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_max(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_min(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_min_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_min_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_min(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_mul(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_mul_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_mul_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_mul(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_ne_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_ne_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_ne(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_nearest_int(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_nearest_int_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_nearest_int_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_nearest_int(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_neg(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_neg_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_neg_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_neg(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_reinterpret_i64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_reinterpret_i64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_reinterpret_i64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_reinterpret_i64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_s_convert_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_s_convert_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_s_convert_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_s_convert_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_s_convert_i64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_s_convert_i64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_s_convert_i64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_s_convert_i64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_sqrt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_sqrt_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_sqrt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_sqrt(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_sub(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_sub_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_f64_sub_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_f64_sub(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_f64_trunc(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_trunc_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_trunc_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_trunc(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_u_convert_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_u_convert_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_u_convert_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_u_convert_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_u_convert_i64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_u_convert_i64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_u_convert_i64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_u_convert_i64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_and(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_and_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_and_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_and(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_clz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_clz_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_clz_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_clz(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_convert_i64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_convert_i64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_convert_i64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_convert_i64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_ctz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_ctz_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_ctz_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_ctz(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_div_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_div_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_div_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_div_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_div_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_div_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_div_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_div_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_eq_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_eq_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_eq(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_eqz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_eqz_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_eqz_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_eqz(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_ge_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_ge_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_ge_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_ge_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_ge_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_ge_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_ge_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_ge_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_gt_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_gt_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_gt_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_gt_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_gt_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_gt_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_gt_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_gt_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_ior(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_ior_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_ior_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_ior(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_le_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_le_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_le_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_le_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_le_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_le_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_le_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_le_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_lt_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_lt_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_lt_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_lt_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_lt_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_lt_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_lt_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_lt_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_ne_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_ne_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_ne(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_popcnt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_popcnt_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_popcnt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_popcnt(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_reinterpret_f32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_reinterpret_f32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_reinterpret_f32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_reinterpret_f32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_rem_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_rem_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_rem_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_rem_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_rem_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_rem_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_rem_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_rem_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_rol(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_rol_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_rol_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_rol(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_ror(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_ror_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_ror_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_ror(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_s_convert_f32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_s_convert_f32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_s_convert_f32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_s_convert_f32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_s_convert_f64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_s_convert_f64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_s_convert_f64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_s_convert_f64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_shl(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_shl_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_shl_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_shl(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_shr_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_shr_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_shr_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_shr_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_shr_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_shr_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_shr_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_shr_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_u_convert_f32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_u_convert_f32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_u_convert_f32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_u_convert_f32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_u_convert_f64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_u_convert_f64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_u_convert_f64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_u_convert_f64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_xor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_xor_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_xor_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_xor(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_and(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_and_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_and_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_and(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_clz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_clz_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_clz_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_clz(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_ctz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_ctz_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_ctz_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_ctz(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_div_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_div_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_div_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_div_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_div_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_div_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_div_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_div_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_eq_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_eq_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_eq(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_eqz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_eqz_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_eqz_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_eqz(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_ge_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_ge_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_ge_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_ge_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_ge_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_ge_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_ge_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_ge_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_gt_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_gt_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_gt_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_gt_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_gt_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_gt_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_gt_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_gt_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_ior(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_ior_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_ior_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_ior(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_le_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_le_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_le_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_le_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_le_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_le_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_le_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_le_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_lt_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_lt_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_lt_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_lt_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_lt_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_lt_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_lt_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_lt_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_ne_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_ne_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_ne(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_popcnt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_popcnt_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_popcnt_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_popcnt(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_reinterpret_f64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_reinterpret_f64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_reinterpret_f64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_reinterpret_f64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_rem_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_rem_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_rem_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_rem_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_rem_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_rem_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_rem_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_rem_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_rol(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_rol_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_rol_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_rol(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_ror(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_ror_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_ror_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_ror(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_s_convert_f32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_s_convert_f32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_s_convert_f32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_s_convert_f32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_s_convert_f64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_s_convert_f64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_s_convert_f64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_s_convert_f64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_s_convert_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_s_convert_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_s_convert_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_s_convert_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_shl(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_shl_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_shl_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_shl(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_shr_s(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_shr_s_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_shr_s_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_shr_s(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_shr_u(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_shr_u_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_shr_u_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_shr_u(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_u_convert_f32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_u_convert_f32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_u_convert_f32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_u_convert_f32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_u_convert_f64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_u_convert_f64_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_u_convert_f64_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_u_convert_f64(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_u_convert_i32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_u_convert_i32_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_u_convert_i32_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_u_convert_i32(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_xor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_xor_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_xor_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_xor(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_add(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_add_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_add_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_add(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_mul(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_mul_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_mul_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_mul(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i32_sub(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_sub_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i32_sub_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i32_sub(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_add(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_add_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_add_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_add(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_mul(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_mul_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_mul_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_mul(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_i64_sub(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_sub_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_i64_sub_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_i64_sub(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_block(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_block_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_block_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_block(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_rethrow(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_rethrow_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_rethrow_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_rethrow(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_throw(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_throw_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_throw_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_throw(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_try(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_try_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_try_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_try(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_catch(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_catch_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_catch_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_catch(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_delegate(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_delegate_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_delegate_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_delegate(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_catch_all(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_catch_all_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_catch_all_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_catch_all(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_try_table(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_try_table_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_try_table_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_try_table(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_throw_ref(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_throw_ref_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_throw_ref_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_throw_ref(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_br_on_null(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_br_on_null_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_br_on_null_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_br_on_null(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_br_on_non_null(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_br_on_non_null_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_br_on_non_null_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_br_on_non_null(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_loop(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_loop_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_loop_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_loop(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_if(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_if_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_if_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_if(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_else(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_else_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_else_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_else(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_end(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_end_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_end_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_end(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_select(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_select_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_select_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_select(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_select_with_type(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_select_with_type_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_select_with_type_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_select_with_type(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_br(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_br_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_br_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_br(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_br_if(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_br_if_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_br_if_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_br_if(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_br_table(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_br_table_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_br_table_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_br_table(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_return(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_return_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_return_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_return(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_unreachable(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_unreachable_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_unreachable_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_unreachable(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i32_const(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i32_const_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i32_const_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i32_const(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_i64_const(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_i64_const_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_i64_const_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_i64_const(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f32_const(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f32_const_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f32_const_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f32_const(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_f64_const(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_f64_const_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_f64_const_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_f64_const(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_ref_null(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_ref_null_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_ref_null_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_ref_null(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_ref_is_null(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_ref_is_null_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_ref_is_null_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_ref_is_null(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_ref_func(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_ref_func_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_ref_func_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_ref_func(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_ref_as_non_null(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_ref_as_non_null_impl(decoder, &raw mut trace_msg, opcode)
-    }
-
-    #[inline(always)]
-    pub unsafe fn decode_local_get(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_local_get_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_ref_as_non_null_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_ref_as_non_null(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_local_set(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_local_set_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_local_get_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_local_get(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_local_tee(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_local_tee_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_local_set_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_local_set(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_drop(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_drop_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_local_tee_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_local_tee(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_global_get(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_global_get_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_drop_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_drop(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_global_set(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_global_set_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_global_get_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_global_get(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_table_get(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_table_get_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_global_set_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_global_set(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_table_set(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_table_set_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_table_get_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_table_get(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_load_mem(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_load_mem_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_table_set_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_table_set(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_store_mem(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_store_mem_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_load_mem_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_load_mem(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_memory_grow(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_memory_grow_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_store_mem_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_store_mem(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_memory_size(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_memory_size_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_memory_grow_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_memory_grow(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_call_function(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_call_function_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_memory_size_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_memory_size(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_call_indirect(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_call_indirect_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_call_function_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_call_function(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_return_call(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_return_call_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_call_indirect_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_call_indirect(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_return_call_indirect(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_return_call_indirect_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_return_call_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_return_call(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_call_ref(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_call_ref_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_return_call_indirect_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_return_call_indirect(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_return_call_ref(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_return_call_ref_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_call_ref_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_call_ref(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_ref_eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_ref_eq_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_return_call_ref_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_return_call_ref(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_cont_new(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_cont_new_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_ref_eq_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_ref_eq(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_cont_bind(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_cont_bind_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_cont_new_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_cont_new(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_resume(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_resume_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_cont_bind_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_cont_bind(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_resume_throw(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_resume_throw_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_resume_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_resume(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_resume_throw_ref(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_resume_throw_ref_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_resume_throw_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_resume_throw(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_suspend(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_suspend_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_resume_throw_ref_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_resume_throw_ref(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_switch(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_switch_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_suspend_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_suspend(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_numeric(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_numeric_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_switch_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_switch(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_simd(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_simd_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_numeric_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_numeric(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_atomic(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_atomic_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_simd_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_simd(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_gc(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_gc_impl(decoder, &raw mut trace_msg, opcode)
-    }
+    pub unsafe fn decode_atomic_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_atomic(Ptr::new(p0), p1) }
 
-    #[inline]
-    pub unsafe fn decode_sign_extension_i_i(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_sign_extension_i_i_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_gc_plain(p0: *mut Self, p1: WasmOpcode) -> i32 { Self::decode_gc(Ptr::new(p0), p1) }
+
+    pub unsafe fn decode_sign_extension_i_i_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_sign_extension_i_i(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn decode_sign_extension_l_l(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg =
-            TraceLine::<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>::new(
-                decoder,
-            );
-        Self::decode_sign_extension_l_l_impl(decoder, &raw mut trace_msg, opcode)
+    pub unsafe fn decode_sign_extension_l_l_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::decode_sign_extension_l_l(Ptr::new(p0), p1)
     }
 
-    #[inline]
-    pub unsafe fn unknown_opcode_error(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        WasmDecoder::decode_error(
-            decoder as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            c"Invalid opcode 0x%x".as_ptr(),
-            opcode,
-        );
-        0
+    pub unsafe fn unknown_opcode_error_plain(p0: *mut Self, p1: WasmOpcode) -> i32 {
+        Self::unknown_opcode_error(Ptr::new(p0), p1)
     }
 
     #[inline]
-    pub unsafe fn get_opcode_handler(this: *mut Self, opcode: u8) -> Option<unsafe fn(*mut Self, WasmOpcode) -> i32> {
-        *array_256_3::index(OPCODE_HANDLERS.p(), opcode as usize)
+    pub unsafe fn get_opcode_handler(&self, opcode: u8) -> Option<unsafe fn(*mut Self, WasmOpcode) -> i32> {
+        *OPCODE_HANDLERS.p().index(opcode as usize)
     }
 
     #[inline]
-    pub unsafe fn simd_extract_lane_full_validation_tag(
-        this: *mut Self,
-        opcode: WasmOpcode,
-        type_: ValueType,
-        opcode_length: u32,
-    ) -> u32 {
-        let mut imm = SimdLaneImmediate::new_full_validation_tag(
-            this as *mut Decoder,
-            (*this).base.base.pc.offset(opcode_length as isize),
-        );
-        if !WasmDecoder::validate_wasm_opcode::<{ FullValidationTag::VALIDATE }>(
-            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            (*this).base.base.pc.offset(opcode_length as isize),
-            opcode,
-            &raw mut imm,
-        ) {
+    pub unsafe fn simd_extract_lane(&self, opcode: WasmOpcode, type_: ValueType, opcode_length: u32) -> u32 {
+        let mut imm =
+            SimdLaneImmediate::new_full_validation_tag(self.p().cast(), self.pc.offset(opcode_length as isize));
+        if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_wasm_opcode::<
+            { FullValidationTag::VALIDATE },
+        >(self, self.pc.offset(opcode_length as isize), opcode, imm.p())
+        {
             return 0;
         }
-        let input = Self::pop_with_expected_type(this, WASM_S128);
-        let result = Self::push_value_type_value_type(this, type_);
-        // DCHECK(!control.empty());
-        // DCHECK_EQ(current_code_reachable_and_ok, this->ok() && control.back().reachable());
-        if (*this).current_code_reachable_and_ok {
-            EmptyInterfaceBase::simd_lane_op(
-                &raw mut (*this).interface as *mut EmptyInterfaceBase,
-                this,
-                opcode,
-                &raw const imm,
-                vector_of_initializer_list(initializer_list::of(&[input])),
-                result,
-            );
-        }
+        let input = self.pop_with_expected_type(WASM_S128);
+        let result = self.push_value_type(type_);
+        call_interface_if_ok_and_reachable!(
+            self,
+            opcode,
+            imm.p(),
+            vector_of_initializer_list(initializer_list::of(&[input])),
+            result
+        );
         opcode_length.wrapping_add(imm.length)
     }
 
     #[inline]
-    pub unsafe fn simd_replace_lane_full_validation_tag(
-        this: *mut Self,
-        opcode: WasmOpcode,
-        type_: ValueType,
-        opcode_length: u32,
-    ) -> u32 {
-        let mut imm = SimdLaneImmediate::new_full_validation_tag(
-            this as *mut Decoder,
-            (*this).base.base.pc.offset(opcode_length as isize),
-        );
-        if !WasmDecoder::validate_wasm_opcode::<{ FullValidationTag::VALIDATE }>(
-            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            (*this).base.base.pc.offset(opcode_length as isize),
-            opcode,
-            &raw mut imm,
-        ) {
+    pub unsafe fn simd_replace_lane(&self, opcode: WasmOpcode, type_: ValueType, opcode_length: u32) -> u32 {
+        let mut imm =
+            SimdLaneImmediate::new_full_validation_tag(self.p().cast(), self.pc.offset(opcode_length as isize));
+        if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_wasm_opcode::<
+            { FullValidationTag::VALIDATE },
+        >(self, self.pc.offset(opcode_length as isize), opcode, imm.p())
+        {
             return 0;
         }
-        let [v128, lane_val] = Self::pop_with_expected_types_independent_value_type(this, WASM_S128, type_).__elems;
-        let result = Self::push_value_type_value_type(this, WASM_S128.to_value_type());
-        // DCHECK(!control.empty());
-        // DCHECK_EQ(current_code_reachable_and_ok, this->ok() && control.back().reachable());
-        if (*this).current_code_reachable_and_ok {
-            EmptyInterfaceBase::simd_lane_op(
-                &raw mut (*this).interface as *mut EmptyInterfaceBase,
-                this,
-                opcode,
-                &raw const imm,
-                vector_of_initializer_list(initializer_list::of(&[v128, lane_val])),
-                result,
-            );
-        }
+        let [v128, lane_val] = self.pop_with_expected_types_independent_value_type(WASM_S128, type_).__elems;
+        let result = self.push_value_type(WASM_S128.to_value_type());
+        call_interface_if_ok_and_reachable!(
+            self,
+            opcode,
+            imm.p(),
+            vector_of_initializer_list(initializer_list::of(&[v128, lane_val])),
+            result
+        );
         opcode_length.wrapping_add(imm.length)
     }
 
     #[inline]
-    pub unsafe fn decode_atomic_opcode(this: *mut Self, opcode: WasmOpcode, opcode_length: u32) -> u32 {
+    pub unsafe fn decode_atomic_opcode(&self, opcode: WasmOpcode, opcode_length: u32) -> u32 {
         // Fast check for out-of-range opcodes (only allow 0xfeXX).
         if !(!FullValidationTag::VALIDATE || opcode as i32 >> 8 == ATOMIC_PREFIX as i32) {
-            WasmDecoder::decode_error(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"invalid atomic opcode: 0x%x".as_ptr(),
-                opcode,
-            );
+            self.decode_error(c"invalid atomic opcode: 0x%x".p(), opcode);
             return 0;
         }
         let memtype: MachineType = match opcode {
             EXPR_I32_ATOMIC_STORE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_STORE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_STORE8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_STORE16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_STORE8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_STORE16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_STORE32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_ATOMIC_NOTIFY => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_WAIT => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_WAIT => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_LOAD => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_LOAD => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_LOAD8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_LOAD16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_LOAD8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_LOAD16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_LOAD32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_ADD => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_ADD8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_ADD16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_ADD => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I64_ATOMIC_ADD8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_ADD16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_ADD32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_SUB => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_SUB => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_SUB8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_SUB16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_SUB8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_SUB16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_SUB32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_AND => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_AND => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_AND8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_AND16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_AND8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_AND16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_AND32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_OR => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_OR => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_OR8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_OR16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_OR8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_OR16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_OR32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_XOR => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_XOR => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_XOR8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_XOR16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_XOR8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_XOR16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_XOR32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_EXCHANGE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_EXCHANGE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_EXCHANGE8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_EXCHANGE16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_EXCHANGE8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_EXCHANGE16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_EXCHANGE32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I32_ATOMIC_COMPARE_EXCHANGE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_I64_ATOMIC_COMPARE_EXCHANGE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint64()
             }
             EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint8()
             }
             EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint16()
             }
             EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 MachineType::Uint32()
             }
             EXPR_ATOMIC_FENCE => {
-                WasmDetectedFeatures::add_threads((*this).base.detected);
+                self.detected.add_threads();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
-                if (*memory_order).order == atomic_memory_order::ACQ_REL {
-                    if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_acquire_release()) {
-                        WasmDecoder::decode_error_with_2_args(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            (*this).base.base.pc.offset(opcode_length as isize),
-                            c"invalid memory ordering: acquire-release requires --wasm-acquire-release flag".as_ptr(),
+                if memory_order.order == atomic_memory_order::ACQ_REL {
+                    if !(!FullValidationTag::VALIDATE || self.enabled.has_acquire_release()) {
+                        self.decode_error_with_2_args(
+                            self.pc.offset(opcode_length as isize),
+                            c"invalid memory ordering: acquire-release requires --wasm-acquire-release flag".p(),
                         );
                         return 0;
                     }
@@ -2160,141 +1027,122 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH);
             }
             EXPR_PAUSE => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 return opcode_length;
             }
             EXPR_STRUCT_ATOMIC_GET_S | EXPR_STRUCT_ATOMIC_GET_U => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut field = FieldImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut field,
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
+                    { FullValidationTag::VALIDATE },
+                >(
+                    self,
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    field.p(),
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
-                if !(!FullValidationTag::VALIDATE || field_type.base.is_packed()) {
+                let field_type = field.struct_imm.struct_type.field(field.field_imm.index);
+                if !(!FullValidationTag::VALIDATE || field_type.is_packed()) {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::decode_error_u32_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"%s: Field %d of type %d has type %s. Use struct.atomic.get instead.".as_ptr(),
+                        self.decode_error_u32_u32(
+                            c"%s: Field %d of type %d has type %s. Use struct.atomic.get instead.".p(),
                             WasmOpcodes::opcode_name(opcode),
                             field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const field_type.base);
+                            field.struct_imm.index.index,
+                            ({
+                                field_type.name(t.p());
                                 t.live()
-                            }),
+                            })
+                            .c_str(),
                         );
                     }
                     return 0;
                 }
-                let struct_obj = Self::pop_with_expected_type_2(
-                    this,
-                    ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
-                );
-                Self::push_value_type_value_type(this, field_type.unpacked());
-                if *SharedFlag::to_ref(&struct_obj.type_.base.is_shared()) {}
+                let struct_obj = self.pop_with_expected_type_2(ValueType::ref_null(field.struct_imm.heap_type()));
+                self.push_value_type(field_type.unpacked());
+                if *struct_obj.type_.is_shared().to_ref() {}
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(field.length);
             }
             EXPR_STRUCT_ATOMIC_GET => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut field = FieldImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut field,
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
+                    { FullValidationTag::VALIDATE },
+                >(
+                    self,
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    field.p(),
                 ) {
                     return 0;
                 }
-                let field_type = StructType::field(field.struct_imm.struct_type, field.field_imm.index);
+                let field_type = field.struct_imm.struct_type.field(field.field_imm.index);
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(field_type)
                         || WASM_I64.eq(field_type)
-                        || (field_type.base.is_ref()
-                            && (is_subtype_of_value_type(
-                                field_type,
-                                WASM_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            ) || is_subtype_of_value_type(
-                                field_type,
-                                WASM_SHARED_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            )))))
+                        || (field_type.is_ref()
+                            && (is_subtype_of_value_type(field_type, WASM_ANY_REF.to_value_type(), self.module)
+                                || is_subtype_of_value_type(
+                                    field_type,
+                                    WASM_SHARED_ANY_REF.to_value_type(),
+                                    self.module,
+                                )))))
                 {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"struct.atomic.get: Field %d of type %d has invalid type %s ".as_ptr(),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const field_type.base);
-                                t.live()
-                            }),
+                        let index = field.field_imm.index;
+                        let index_2 = field.struct_imm.index.index;
+                        rt::object!(string, t = field_type.name());
+                        self.decode_error_2::<u32, u32, Ptr<i8>>(
+                            c"struct.atomic.get: Field %d of type %d has invalid type %s ".p(),
+                            index,
+                            index_2,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                let struct_obj = Self::pop_with_expected_type_2(
-                    this,
-                    ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
-                );
-                Self::push_value_type_value_type(this, field_type.unpacked());
-                if !*SharedFlag::to_ref(&struct_obj.type_.base.is_shared()) {
+                let struct_obj = self.pop_with_expected_type_2(ValueType::ref_null(field.struct_imm.heap_type()));
+                self.push_value_type(field_type.unpacked());
+                if !*struct_obj.type_.is_shared().to_ref() {
                     // Emitting atomic operations for unshared types as well would require
                     // aligning all i64 fields in them, potentially regressing memory
                     // usage.
@@ -2302,87 +1150,77 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(field.length);
             }
             EXPR_STRUCT_ATOMIC_SET => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut field = FieldImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut field,
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
+                    { FullValidationTag::VALIDATE },
+                >(
+                    self,
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    field.p(),
                 ) {
                     return 0;
                 }
                 let struct_type = field.struct_imm.struct_type;
-                if !(!FullValidationTag::VALIDATE
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
-                {
-                    WasmDecoder::decode_error_str_2(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"struct.atomic.set: Field %d of type %d is immutable.".as_ptr(),
+                if !(!FullValidationTag::VALIDATE || struct_type.mutability(field.field_imm.index)) {
+                    self.decode_error_str_2::<u32, u32>(
+                        c"struct.atomic.set: Field %d of type %d is immutable.".p(),
                         field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        field.struct_imm.index.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = struct_type.field(field.field_imm.index);
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I8.eq(field_type)
                         || WASM_I16.eq(field_type)
                         || WASM_I32.eq(field_type)
                         || WASM_I64.eq(field_type)
-                        || (field_type.base.is_ref()
-                            && (is_subtype_of_value_type(
-                                field_type,
-                                WASM_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            ) || is_subtype_of_value_type(
-                                field_type,
-                                WASM_SHARED_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            )))))
+                        || (field_type.is_ref()
+                            && (is_subtype_of_value_type(field_type, WASM_ANY_REF.to_value_type(), self.module)
+                                || is_subtype_of_value_type(
+                                    field_type,
+                                    WASM_SHARED_ANY_REF.to_value_type(),
+                                    self.module,
+                                )))))
                 {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"struct.atomic.set: Field %d of type %d has invalid type %s ".as_ptr(),
-                            field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const field_type.base);
-                                t.live()
-                            }),
+                        let index = field.field_imm.index;
+                        let index_2 = field.struct_imm.index.index;
+                        rt::object!(string, t = field_type.name());
+                        self.decode_error_2::<u32, u32, Ptr<i8>>(
+                            c"struct.atomic.set: Field %d of type %d has invalid type %s ".p(),
+                            index,
+                            index_2,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                let struct_obj = Self::pop_with_2_expected_types_2(
-                    this,
-                    ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
-                    field_type.unpacked(),
-                )
-                .__elems[0];
-                if *SharedFlag::to_ref(&struct_obj.type_.base.is_shared()) {}
+                let struct_obj = self
+                    .pop_with_2_expected_types_2(
+                        ValueType::ref_null(field.struct_imm.heap_type()),
+                        field_type.unpacked(),
+                    )
+                    .__elems[0];
+                if *struct_obj.type_.is_shared().to_ref() {}
                 return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::LENGTH);
             }
             EXPR_STRUCT_ATOMIC_ADD
@@ -2391,578 +1229,474 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             | EXPR_STRUCT_ATOMIC_OR
             | EXPR_STRUCT_ATOMIC_XOR
             | EXPR_STRUCT_ATOMIC_EXCHANGE => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut field = FieldImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut field,
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
+                    { FullValidationTag::VALIDATE },
+                >(
+                    self,
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    field.p(),
                 ) {
                     return 0;
                 }
                 let struct_type = field.struct_imm.struct_type;
-                if !(!FullValidationTag::VALIDATE
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
-                {
-                    WasmDecoder::decode_error_2(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"%s: Field %d of type %d is immutable.".as_ptr(),
+                if !(!FullValidationTag::VALIDATE || struct_type.mutability(field.field_imm.index)) {
+                    self.decode_error_2::<Ptr<i8>, u32, u32>(
+                        c"%s: Field %d of type %d is immutable.".p(),
                         WasmOpcodes::opcode_name(opcode),
                         field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        field.struct_imm.index.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = struct_type.field(field.field_imm.index);
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(field_type)
                         || WASM_I64.eq(field_type)
                         || (opcode == EXPR_STRUCT_ATOMIC_EXCHANGE
                             && is_subtype_of_value_type(
                                 field_type.as_non_shared(),
-                                WASM_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
+                                WASM_ANY_REF.to_value_type(),
+                                self.module,
                             ))))
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::decode_error_u32_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
+                        self.decode_error_u32_u32(
+                            c"%s: Field %d of type %d has invalid type %s ".p(),
                             WasmOpcodes::opcode_name(opcode),
                             field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const field_type.base);
+                            field.struct_imm.index.index,
+                            ({
+                                field_type.name(t.p());
                                 t.live()
-                            }),
+                            })
+                            .c_str(),
                         );
                     }
                     return 0;
                 }
-                Self::pop_with_2_expected_types_2(
-                    this,
-                    ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                self.pop_with_2_expected_types_2(
+                    ValueType::ref_null(field.struct_imm.heap_type()),
                     field_type.unpacked(),
                 );
-                Self::push_value_type_value_type(this, field_type.unpacked());
+                self.push_value_type(field_type.unpacked());
                 return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::LENGTH);
             }
             EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut field = FieldImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut field,
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
+                    { FullValidationTag::VALIDATE },
+                >(
+                    self,
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    field.p(),
                 ) {
                     return 0;
                 }
                 let struct_type = field.struct_imm.struct_type;
-                if !(!FullValidationTag::VALIDATE
-                    || StructTypeBase::mutability(struct_type as *const StructTypeBase, field.field_imm.index))
-                {
-                    WasmDecoder::decode_error_2(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"%s: Field %d of type %d is immutable.".as_ptr(),
+                if !(!FullValidationTag::VALIDATE || struct_type.mutability(field.field_imm.index)) {
+                    self.decode_error_2::<Ptr<i8>, u32, u32>(
+                        c"%s: Field %d of type %d is immutable.".p(),
                         WasmOpcodes::opcode_name(opcode),
                         field.field_imm.index,
-                        field.struct_imm.base.index.base.index,
+                        field.struct_imm.index.index,
                     );
                     return 0;
                 }
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = struct_type.field(field.field_imm.index);
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(field_type)
                         || WASM_I64.eq(field_type)
                         || is_subtype_of_value_type(
                             field_type.as_non_shared(),
-                            WASM_EQ_REF.base.to_value_type(),
-                            (*this).base.module,
+                            WASM_EQ_REF.to_value_type(),
+                            self.module,
                         )))
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::decode_error_u32_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
+                        self.decode_error_u32_u32(
+                            c"%s: Field %d of type %d has invalid type %s ".p(),
                             WasmOpcodes::opcode_name(opcode),
                             field.field_imm.index,
-                            field.struct_imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const field_type.base);
+                            field.struct_imm.index.index,
+                            ({
+                                field_type.name(t.p());
                                 t.live()
-                            }),
+                            })
+                            .c_str(),
                         );
                     }
                     return 0;
                 }
-                Self::pop_with_3_expected_types(
-                    this,
-                    ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                self.pop_with_3_expected_types(
+                    ValueType::ref_null(field.struct_imm.heap_type()),
                     field_type.unpacked(),
                     field_type.unpacked(),
                 );
-                Self::push_value_type_value_type(this, field_type.unpacked());
+                self.push_value_type(field_type.unpacked());
                 return opcode_length.wrapping_add(field.length).wrapping_add(MemoryOrderImmediate::LENGTH);
             }
             EXPR_STRUCT_WAIT => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 let mut field = FieldImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_field_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize),
-                    &raw mut field,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_field_immediate::<
+                    { FullValidationTag::VALIDATE },
+                >(self, self.pc.offset(opcode_length as isize), field.p())
+                {
                     return 0;
                 }
                 let struct_type = field.struct_imm.struct_type;
-                let field_type = StructType::field(struct_type, field.field_imm.index);
+                let field_type = struct_type.field(field.field_imm.index);
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(field_type)
                         || WASM_I64.eq(field_type)
                         || is_subtype_of_value_type(
                             field_type.as_non_shared(),
-                            WASM_EQ_REF.base.to_value_type(),
-                            (*this).base.module,
+                            WASM_EQ_REF.to_value_type(),
+                            self.module,
                         )))
                 {
                     {
                         rt::temp!(t, string);
-                        WasmDecoder::decode_error_u32_module_type_index(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                        self.decode_error_u32_module_type_index(
                             c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead"
-                                .as_ptr(),
+                                .p(),
                             WasmOpcodes::opcode_name(opcode),
-                            field.struct_imm.base.index,
+                            field.struct_imm.index,
                             field.field_imm.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const field_type.base);
+                            ({
+                                field_type.name(t.p());
                                 t.live()
-                            }),
+                            })
+                            .c_str(),
                         );
                     }
                     return 0;
                 }
-                let expected_type: ValueType = if field_type.base.is_ref() {
-                    (*if *SharedFlag::to_ref(&field_type.base.is_shared()) {
+                let expected_type: ValueType = if field_type.is_ref() {
+                    (if *field_type.is_shared().to_ref() {
                         WASM_SHARED_EQ_REF_STATIC.p()
                     } else {
                         WASM_EQ_REF_STATIC.p()
                     })
-                    .base
                     .to_value_type()
                 } else {
                     field_type
                 };
-                Self::pop_with_expected_types_value_type_independent_heap_type(
-                    this,
-                    ValueType::ref_null(StructIndexImmediate::heap_type(&raw const field.struct_imm)),
+                self.pop_with_expected_types_value_type_independent_heap_type(
+                    ValueType::ref_null(field.struct_imm.heap_type()),
                     WASM_WAITQUEUE_REF,
                     expected_type,
                     WASM_I64,
                 );
-                Self::push_value_type_value_type(this, WASM_I32.to_value_type());
+                self.push_value_type(WASM_I32.to_value_type());
                 return opcode_length.wrapping_add(field.length);
             }
             EXPR_ARRAY_WAIT => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 let mut imm = ArrayIndexImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize),
-                    &raw mut imm,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(self, self.pc.offset(opcode_length as isize), imm.p()) {
                     return 0;
                 }
-                let element_type = (*imm.array_type).element_type();
+                let element_type = imm.array_type.element_type();
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(element_type)
                         || WASM_I64.eq(element_type)
                         || is_subtype_of_value_type(
                             element_type.as_non_shared(),
-                            WASM_EQ_REF.base.to_value_type(),
-                            (*this).base.module,
+                            WASM_EQ_REF.to_value_type(),
+                            self.module,
                         )))
                 {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
+                        let a = WasmOpcodes::opcode_name(opcode);
+                        let index = imm.index.index;
+                        rt::object!(string, t = element_type.name());
+                        self.decode_error_2::<Ptr<i8>, u32, Ptr<i8>>(
                             c"%s: Array type %d must have element type i32, i64, or subtype of eqref, found %s instead"
-                                .as_ptr(),
-                            WasmOpcodes::opcode_name(opcode),
-                            imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const element_type.base);
-                                t.live()
-                            }),
+                                .p(),
+                            a,
+                            index,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                let expected_type: ValueType = if element_type.base.is_ref() {
-                    (*if *SharedFlag::to_ref(&element_type.base.is_shared()) {
+                let expected_type: ValueType = if element_type.is_ref() {
+                    (if *element_type.is_shared().to_ref() {
                         WASM_SHARED_EQ_REF_STATIC.p()
                     } else {
                         WASM_EQ_REF_STATIC.p()
                     })
-                    .base
                     .to_value_type()
                 } else {
                     element_type
                 };
-                Self::pop_with_expected_types_independent_value_type_independent_value_type_value_type_2(
-                    this,
-                    ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
+                self.pop_with_expected_types_independent_value_type_independent_value_type_value_type_2(
+                    ValueType::ref_null(imm.heap_type()),
                     WASM_WAITQUEUE_REF,
                     WASM_I32,
                     expected_type,
                     WASM_I64,
                 );
-                Self::push_value_type_value_type(this, WASM_I32.to_value_type());
-                return opcode_length.wrapping_add(imm.base.length);
+                self.push_value_type(WASM_I32.to_value_type());
+                return opcode_length.wrapping_add(imm.length);
             }
             EXPR_WAITQUEUE_NOTIFY => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
-                Self::pop_with_expected_types_independent_heap_type_independent_value_type(
-                    this,
-                    WASM_WAITQUEUE_REF,
-                    WASM_I32,
-                );
-                Self::push_value_type_value_type(this, WASM_I32.to_value_type());
+                self.detected.add_shared();
+                self.pop_with_expected_types_independent_heap_type_independent_value_type(WASM_WAITQUEUE_REF, WASM_I32);
+                self.push_value_type(WASM_I32.to_value_type());
                 return opcode_length;
             }
             EXPR_WAITQUEUE_NEW => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
-                Self::push_value_type_value_type(this, WASM_WAITQUEUE_REF.as_non_null().base.to_value_type());
+                self.detected.add_shared();
+                self.push_value_type(WASM_WAITQUEUE_REF.as_non_null().to_value_type());
                 return opcode_length;
             }
             EXPR_PUBLISH => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
-                let value = Self::peek(this, 0);
-                if !(!FullValidationTag::VALIDATE || (value.type_.base.is_ref() || WASM_BOTTOM.base.eq(value.type_))) {
-                    Self::pop_type_error(this, 0, value, c"reference type".as_ptr());
+                self.detected.add_shared();
+                let value = self.peek(0);
+                if !(!FullValidationTag::VALIDATE || (value.type_.is_ref() || WASM_BOTTOM.eq(value.type_))) {
+                    self.pop_type_error(0, value, c"reference type".p());
                     return 0;
                 }
                 // No-op for unshared types.
-                if !*SharedFlag::to_ref(&value.type_.base.is_shared()) {
+                if !*value.type_.is_shared().to_ref() {
                     return opcode_length;
                 }
                 // No-op for references to anything that cannot be a struct or array.
-                let kind = value.type_.base.ref_type_kind();
+                let kind = value.type_.ref_type_kind();
                 if matches!(kind, RefTypeKind::Struct | RefTypeKind::Array)
-                    || value.type_.base.is_reference_to(generic_kind::EQ)
-                    || value.type_.base.is_reference_to(generic_kind::ANY)
+                    || value.type_.is_reference_to(generic_kind::EQ)
+                    || value.type_.is_reference_to(generic_kind::ANY)
                 {
-                    // DCHECK(!control.empty());
-                    // DCHECK_EQ(current_code_reachable_and_ok, this->ok() && control.back().reachable());
-                    if (*this).current_code_reachable_and_ok {
-                        PublishTrackingInterface::publish(&raw mut (*this).interface, this, &raw const value);
+                    if self.current_code_reachable_and_ok {
+                        self.interface.publish(self.p(), value.p());
                     }
                 }
                 return opcode_length;
             }
             EXPR_ARRAY_ATOMIC_GET => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut imm = ArrayIndexImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
+                    self.p().cast(),
+                    self.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
-                    &raw mut imm,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(self, self.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize), imm.p()) {
                     return 0;
                 }
-                let element_type = (*imm.array_type).element_type();
+                let element_type = imm.array_type.element_type();
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(element_type)
                         || WASM_I64.eq(element_type)
-                        || (element_type.base.is_ref()
-                            && (is_subtype_of_value_type(
-                                element_type,
-                                WASM_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            ) || is_subtype_of_value_type(
-                                element_type,
-                                WASM_SHARED_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            )))))
+                        || (element_type.is_ref()
+                            && (is_subtype_of_value_type(element_type, WASM_ANY_REF.to_value_type(), self.module)
+                                || is_subtype_of_value_type(
+                                    element_type,
+                                    WASM_SHARED_ANY_REF.to_value_type(),
+                                    self.module,
+                                )))))
                 {
                     {
-                        let mut t = rt::room!(ValueType);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"array.atomic.get: Array %d has invalid element type %s ".as_ptr(),
-                            imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), {
-                                    t = (*imm.array_type).element_type();
-                                    &raw const t.base
-                                });
-                                t_2.live()
-                            }),
+                        let index = imm.index.index;
+                        rt::object!(string, t = imm.array_type.element_type().name());
+                        self.decode_error_str_2::<u32, Ptr<i8>>(
+                            c"array.atomic.get: Array %d has invalid element type %s ".p(),
+                            index,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                let array_obj = Self::pop_with_expected_types_value_type(
-                    this,
-                    ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
-                    WASM_I32,
-                )
-                .__elems[0];
-                Self::push_value_type_value_type(this, element_type.unpacked());
-                if *SharedFlag::to_ref(&array_obj.type_.base.is_shared()) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
+                let array_obj =
+                    self.pop_with_expected_types_value_type(ValueType::ref_null(imm.heap_type()), WASM_I32).__elems[0];
+                self.push_value_type(element_type.unpacked());
+                if *array_obj.type_.is_shared().to_ref() {}
+                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.length);
             }
             EXPR_ARRAY_ATOMIC_GET_S | EXPR_ARRAY_ATOMIC_GET_U => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut imm = ArrayIndexImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
+                    self.p().cast(),
+                    self.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize),
-                    &raw mut imm,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(self, self.pc.offset(MemoryOrderImmediate::LENGTH as isize).offset(opcode_length as isize), imm.p()) {
                     return 0;
                 }
-                let element_type = (*imm.array_type).element_type();
-                if !(!FullValidationTag::VALIDATE || element_type.base.is_packed()) {
+                let element_type = imm.array_type.element_type();
+                if !(!FullValidationTag::VALIDATE || element_type.is_packed()) {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"%s: Array type %d has type %s. Use array.atomic.get instead.".as_ptr(),
-                            WasmOpcodes::opcode_name(opcode),
-                            imm.base.index.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const element_type.base);
-                                t.live()
-                            }),
+                        let a = WasmOpcodes::opcode_name(opcode);
+                        let index = imm.index.index;
+                        rt::object!(string, t = element_type.name());
+                        self.decode_error_2::<Ptr<i8>, u32, Ptr<i8>>(
+                            c"%s: Array type %d has type %s. Use array.atomic.get instead.".p(),
+                            a,
+                            index,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                let array_obj = Self::pop_with_expected_types_value_type(
-                    this,
-                    ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
-                    WASM_I32,
-                )
-                .__elems[0];
-                Self::push_value_type_value_type(this, element_type.unpacked());
-                if *SharedFlag::to_ref(&array_obj.type_.base.is_shared()) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
+                let array_obj =
+                    self.pop_with_expected_types_value_type(ValueType::ref_null(imm.heap_type()), WASM_I32).__elems[0];
+                self.push_value_type(element_type.unpacked());
+                if *array_obj.type_.is_shared().to_ref() {}
+                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.length);
             }
             EXPR_ARRAY_ATOMIC_SET => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut imm = ArrayIndexImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut imm,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(self, self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize), imm.p()) {
                     return 0;
                 }
-                if !(!FullValidationTag::VALIDATE || (*imm.array_type).base.mutability()) {
-                    WasmDecoder::decode_error_3(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"array.atomic.set: Array type %d is immutable".as_ptr(),
-                        imm.base.index.base.index,
-                    );
+                if !(!FullValidationTag::VALIDATE || imm.array_type.mutability()) {
+                    self.decode_error_3::<u32>(c"array.atomic.set: Array type %d is immutable".p(), imm.index.index);
                     return 0;
                 }
-                let element_type = (*imm.array_type).element_type();
+                let element_type = imm.array_type.element_type();
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I8.eq(element_type)
                         || WASM_I16.eq(element_type)
                         || WASM_I32.eq(element_type)
                         || WASM_I64.eq(element_type)
-                        || (element_type.base.is_ref()
-                            && (is_subtype_of_value_type(
-                                element_type,
-                                WASM_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            ) || is_subtype_of_value_type(
-                                element_type,
-                                WASM_SHARED_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
-                            )))))
+                        || (element_type.is_ref()
+                            && (is_subtype_of_value_type(element_type, WASM_ANY_REF.to_value_type(), self.module)
+                                || is_subtype_of_value_type(
+                                    element_type,
+                                    WASM_SHARED_ANY_REF.to_value_type(),
+                                    self.module,
+                                )))))
                 {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_str_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"array.atomic.set: Array type %d has invalid type %s ".as_ptr(),
-                            imm.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const element_type.base);
-                                t.live()
-                            }),
+                        let index = imm.index;
+                        rt::object!(string, t = element_type.name());
+                        self.decode_error_str_2::<ModuleTypeIndex, Ptr<i8>>(
+                            c"array.atomic.set: Array type %d has invalid type %s ".p(),
+                            index,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_value_type_value_type(
-                    this,
-                    ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
+                self.pop_with_expected_types_value_type_value_type_value_type(
+                    ValueType::ref_null(imm.heap_type()),
                     WASM_I32,
                     element_type.unpacked(),
                 );
-                if *SharedFlag::to_ref(&ArrayIndexImmediate::heap_type(&raw const imm).base.is_shared()) {}
-                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
+                if *imm.heap_type().is_shared().to_ref() {}
+                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.length);
             }
             EXPR_ARRAY_ATOMIC_ADD
             | EXPR_ARRAY_ATOMIC_SUB
@@ -2970,162 +1704,134 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             | EXPR_ARRAY_ATOMIC_OR
             | EXPR_ARRAY_ATOMIC_XOR
             | EXPR_ARRAY_ATOMIC_EXCHANGE => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut imm = ArrayIndexImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut imm,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(self, self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize), imm.p()) {
                     return 0;
                 }
-                if !(!FullValidationTag::VALIDATE || (*imm.array_type).base.mutability()) {
-                    WasmDecoder::decode_error_str_2(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"%s: Array type %d is immutable".as_ptr(),
+                if !(!FullValidationTag::VALIDATE || imm.array_type.mutability()) {
+                    self.decode_error_str_2::<Ptr<i8>, u32>(
+                        c"%s: Array type %d is immutable".p(),
                         WasmOpcodes::opcode_name(opcode),
-                        imm.base.index.base.index,
+                        imm.index.index,
                     );
                     return 0;
                 }
-                let element_type = (*imm.array_type).element_type();
+                let element_type = imm.array_type.element_type();
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(element_type)
                         || WASM_I64.eq(element_type)
                         || (opcode == EXPR_ARRAY_ATOMIC_EXCHANGE
                             && is_subtype_of_value_type(
                                 element_type.as_non_shared(),
-                                WASM_ANY_REF.base.to_value_type(),
-                                (*this).base.module,
+                                WASM_ANY_REF.to_value_type(),
+                                self.module,
                             ))))
                 {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"%s: Array type %d has invalid type %s ".as_ptr(),
-                            WasmOpcodes::opcode_name(opcode),
-                            imm.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const element_type.base);
-                                t.live()
-                            }),
+                        let a = WasmOpcodes::opcode_name(opcode);
+                        let index = imm.index;
+                        rt::object!(string, t = element_type.name());
+                        self.decode_error_2::<Ptr<i8>, ModuleTypeIndex, Ptr<i8>>(
+                            c"%s: Array type %d has invalid type %s ".p(),
+                            a,
+                            index,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_value_type_value_type(
-                    this,
-                    ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
+                self.pop_with_expected_types_value_type_value_type_value_type(
+                    ValueType::ref_null(imm.heap_type()),
                     WASM_I32,
                     element_type,
                 );
-                Self::push_value_type_value_type(this, element_type);
-                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
+                self.push_value_type(element_type);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.length);
             }
             EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => {
-                if !(!FullValidationTag::VALIDATE || (*this).base.enabled.has_shared()) {
-                    WasmDecoder::decode_error(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
-                        opcode,
-                    );
+                if !(!FullValidationTag::VALIDATE || self.enabled.has_shared()) {
+                    self.decode_error(c"Invalid opcode 0x%02x (enable with --wasm-shared)".p(), opcode);
                     return 0;
                 }
-                WasmDetectedFeatures::add_shared((*this).base.detected);
+                self.detected.add_shared();
                 rt::local!(
                     memory_order = MemoryOrderImmediate::construct_full_validation_tag(
-                        this as *mut Decoder,
-                        (*this).base.base.pc.offset(opcode_length as isize)
+                        self.p().cast(),
+                        self.pc.offset(opcode_length as isize)
                     )
                 );
-                if !(!FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)) {
+                if !(!FullValidationTag::VALIDATE || self.ok()) {
                     return 0;
                 }
                 let mut imm = ArrayIndexImmediate::new(
-                    this as *mut Decoder,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
+                    self.p().cast(),
+                    self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
                     WASM_FULL_DECODER_VALIDATE_FULL_VALIDATION_TAG,
                 );
-                if !WasmDecoder::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    (*this).base.base.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize),
-                    &raw mut imm,
-                ) {
+                if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_array_index_immediate::<{ FullValidationTag::VALIDATE }>(self, self.pc.offset(opcode_length as isize).offset(MemoryOrderImmediate::LENGTH as isize), imm.p()) {
                     return 0;
                 }
-                if !(!FullValidationTag::VALIDATE || (*imm.array_type).base.mutability()) {
-                    WasmDecoder::decode_error_str_2(
-                        this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                        c"%s: Array type %d is immutable".as_ptr(),
+                if !(!FullValidationTag::VALIDATE || imm.array_type.mutability()) {
+                    self.decode_error_str_2::<Ptr<i8>, u32>(
+                        c"%s: Array type %d is immutable".p(),
                         WasmOpcodes::opcode_name(opcode),
-                        imm.base.index.base.index,
+                        imm.index.index,
                     );
                     return 0;
                 }
-                let element_type = (*imm.array_type).element_type();
+                let element_type = imm.array_type.element_type();
                 if !(!FullValidationTag::VALIDATE
                     || (WASM_I32.eq(element_type)
                         || WASM_I64.eq(element_type)
                         || is_subtype_of_value_type(
                             element_type.as_non_shared(),
-                            WASM_EQ_REF.base.to_value_type(),
-                            (*this).base.module,
+                            WASM_EQ_REF.to_value_type(),
+                            self.module,
                         )))
                 {
                     {
-                        rt::temp!(t, string);
-                        WasmDecoder::decode_error_2(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"%s: Array type %d has invalid type %s ".as_ptr(),
-                            WasmOpcodes::opcode_name(opcode),
-                            imm.base.index,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const element_type.base);
-                                t.live()
-                            }),
+                        let a = WasmOpcodes::opcode_name(opcode);
+                        let index = imm.index;
+                        rt::object!(string, t = element_type.name());
+                        self.decode_error_2::<Ptr<i8>, ModuleTypeIndex, Ptr<i8>>(
+                            c"%s: Array type %d has invalid type %s ".p(),
+                            a,
+                            index,
+                            t.c_str(),
                         );
                     }
                     return 0;
                 }
-                Self::pop_with_expected_types_value_type_independent_value_type_value_type(
-                    this,
-                    ValueType::ref_null(ArrayIndexImmediate::heap_type(&raw const imm)),
+                self.pop_with_expected_types_value_type_independent_value_type_value_type(
+                    ValueType::ref_null(imm.heap_type()),
                     WASM_I32,
                     element_type,
                     element_type,
                 );
-                Self::push_value_type_value_type(this, element_type);
-                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.base.length);
+                self.push_value_type(element_type);
+                return opcode_length.wrapping_add(MemoryOrderImmediate::LENGTH).wrapping_add(imm.length);
             }
             _ => {
                 // This path is only possible if we are validating.
-                WasmDecoder::decode_error(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"invalid atomic opcode: 0x%x".as_ptr(),
-                    opcode,
-                );
+                self.decode_error(c"invalid atomic opcode: 0x%x".p(), opcode);
                 return 0;
             }
         };
@@ -3135,30 +1841,28 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         } else {
             MemoryAccessImmediateKind::Atomic
         };
-        let mut imm = Self::make_memory_access_immediate(this, opcode_length, element_size_log2, kind);
-        if !WasmDecoder::validate_memory_access_immediate::<{ FullValidationTag::VALIDATE }>(
-            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-            (*this).base.base.pc.offset(opcode_length as isize),
-            &raw mut imm,
-        ) {
+        let mut imm = self.make_memory_access_immediate(opcode_length, element_size_log2, kind);
+        if !WasmDecoder::<FullValidationTag, { DecodingMode::FunctionBody as u32 }>::validate_memory_access_immediate::<
+            { FullValidationTag::VALIDATE },
+        >(self, self.pc.offset(opcode_length as isize), imm.p())
+        {
             return false as u32;
         }
         if !(!FullValidationTag::VALIDATE || imm.alignment == element_size_log2) {
-            WasmDecoder::decode_error_str(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                (*this).base.base.pc,
-                c"invalid alignment for atomic operation; expected alignment is %u, actual alignment is %u".as_ptr(),
+            self.decode_error_str::<u32, u32>(
+                self.pc,
+                c"invalid alignment for atomic operation; expected alignment is %u, actual alignment is %u".p(),
                 element_size_log2,
                 imm.alignment,
             );
         }
-        let sig = WasmOpcodes::signature_for_atomic_op(opcode, WasmMemory::is_memory64(imm.memory));
-        Self::pop_args_function_sig(this, sig);
-        if FunctionSig::return_count(sig) != 0 {
-            Self::push_value_type_value_type(this, FunctionSig::get_return(sig, 0));
+        let sig = WasmOpcodes::signature_for_atomic_op(opcode, imm.memory.is_memory64());
+        self.pop_args_function_sig(sig);
+        if sig.return_count() != 0 {
+            self.push_value_type(sig.get_return(0));
         } else {
         }
-        if !Self::check_statically_out_of_bounds_2(this, imm.memory, memtype.MemSize() as usize, imm.offset) {}
+        if !self.check_statically_out_of_bounds(imm.memory, memtype.MemSize() as usize, imm.offset) {}
         opcode_length.wrapping_add(imm.length)
     }
 
@@ -3176,12 +1880,11 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     ///   introduction of subtyping.
     #[inline(always)]
     pub unsafe fn type_check_stack_against_merge_publish_tracking_interface_branch_merge_no(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3203,21 +1906,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
+            if self.stack.back().type_.eq(merge.vals.first.type_) {
                 return true;
             }
         }
-        Self::type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_no(this, merge)
+        self.type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_no(merge)
     }
 
     #[inline(always)]
     pub unsafe fn type_check_stack_against_merge_publish_tracking_interface_return_merge(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3239,21 +1941,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
+            if self.stack.back().type_.eq(merge.vals.first.type_) {
                 return true;
             }
         }
-        Self::type_check_stack_against_merge_slow_publish_tracking_interface_return_merge(this, merge)
+        self.type_check_stack_against_merge_slow_publish_tracking_interface_return_merge(merge)
     }
 
     #[inline(always)]
     pub unsafe fn type_check_stack_against_merge_publish_tracking_interface_branch_merge_yes(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3275,21 +1976,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
+            if self.stack.back().type_.eq(merge.vals.first.type_) {
                 return true;
             }
         }
-        Self::type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_yes(this, merge)
+        self.type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_yes(merge)
     }
 
     #[inline(always)]
     pub unsafe fn type_check_stack_against_merge_publish_tracking_interface_branch_merge_yes_2(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3311,25 +2011,21 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
-                PcForErrorsValidate::set_pc_for_errors(
-                    FastZoneVector::back(&raw mut (*this).stack) as *mut PcForErrorsValidate,
-                    (*this).base.base.pc,
-                );
+            if self.stack.back().type_.eq(merge.vals.first.type_) {
+                self.stack.back().set_pc_for_errors(self.pc);
                 return true;
             }
         }
-        Self::type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_yes_2(this, merge)
+        self.type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_yes_2(merge)
     }
 
     #[inline(always)]
     pub unsafe fn type_check_stack_against_merge_publish_tracking_interface_fallthrough_merge_no(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3351,21 +2047,20 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
+            if self.stack.back().type_.eq(merge.vals.first.type_) {
                 return true;
             }
         }
-        Self::type_check_stack_against_merge_slow_publish_tracking_interface_fallthrough_merge_no(this, merge)
+        self.type_check_stack_against_merge_slow_publish_tracking_interface_fallthrough_merge_no(merge)
     }
 
     #[inline(always)]
     pub unsafe fn type_check_stack_against_merge_publish_tracking_interface_fallthrough_merge_yes(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Handle trivial cases first. Arity 0 is the most common case.
         if arity == 0
             && (matches!(
@@ -3387,28 +2082,25 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 actual >= arity
             }
         {
-            if (*FastZoneVector::back(&raw mut (*this).stack)).type_.eq((*merge).vals.first.type_) {
+            if self.stack.back().type_.eq(merge.vals.first.type_) {
                 return true;
             }
         }
-        Self::type_check_stack_against_merge_slow_publish_tracking_interface_fallthrough_merge_yes(this, merge)
+        self.type_check_stack_against_merge_slow_publish_tracking_interface_fallthrough_merge_yes(merge)
     }
 
     /// Slow path for {TypeCheckStackAgainstMerge}.
     #[inline(never)]
     pub unsafe fn type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_no(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let merge_description: *const i8 = c"branch".as_ptr();
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let merge_description = c"branch".p();
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
-        {
+        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression || !self.control.back().unreachable() {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
                 StackElementsCountMode::NonStrictCounting
@@ -3417,9 +2109,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::decode_error_2(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"expected %u elements on the stack for %s, found %u".as_ptr(),
+                self.decode_error_2::<u32, Ptr<i8>, u32>(
+                    c"expected %u elements on the stack for %s, found %u".p(),
                     arity,
                     merge_description,
                     actual,
@@ -3427,27 +2118,21 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
+            let stack_values = self.stack.end().offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
-                let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
-                if !is_subtype_of_value_type((*val).type_, (*old).type_, (*this).base.module) {
+                let old = merge.index(i);
+                if !is_subtype_of_value_type(val.type_, old.type_, self.module) {
                     {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_str_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
+                        rt::object!(string, t = old.type_.name());
+                        let a = t.c_str();
+                        rt::object!(string, t_2 = val.type_.name());
+                        self.decode_error_str_str_u32(
+                            c"type error in %s[%u] (expected %s, got %s)".p(),
                             merge_description,
                             i,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
-                                t.live()
-                            }),
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
-                                t_2.live()
-                            }),
+                            a,
+                            t_2.c_str(),
                         );
                     }
                     return false;
@@ -3461,9 +2146,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::decode_error_2(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"expected %u elements on the stack for %s, found %u".as_ptr(),
+            self.decode_error_2::<u32, Ptr<i8>, u32>(
+                c"expected %u elements on the stack for %s, found %u".p(),
                 arity,
                 merge_description,
                 actual,
@@ -3474,33 +2158,24 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         let mut i = arity.wrapping_sub(1) as i32;
         let mut depth: i32 = 0;
         while i >= 0 {
-            Self::peek_with_index(
-                this,
-                depth,
-                i,
-                (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i as u32))
-                    .type_,
-            );
+            self.peek_with_index(depth, i, merge.index(i as u32).type_);
             i -= 1;
             depth = depth.wrapping_add(1);
         }
-        !FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)
+        !FullValidationTag::VALIDATE || self.ok()
     }
 
     #[inline(never)]
     pub unsafe fn type_check_stack_against_merge_slow_publish_tracking_interface_return_merge(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let merge_description: *const i8 = c"return".as_ptr();
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let merge_description = c"return".p();
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
-        {
+        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression || !self.control.back().unreachable() {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
                 StackElementsCountMode::NonStrictCounting
@@ -3509,9 +2184,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::decode_error_2(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"expected %u elements on the stack for %s, found %u".as_ptr(),
+                self.decode_error_2::<u32, Ptr<i8>, u32>(
+                    c"expected %u elements on the stack for %s, found %u".p(),
                     arity,
                     merge_description,
                     actual,
@@ -3519,27 +2193,21 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
+            let stack_values = self.stack.end().offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
-                let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
-                if !is_subtype_of_value_type((*val).type_, (*old).type_, (*this).base.module) {
+                let old = merge.index(i);
+                if !is_subtype_of_value_type(val.type_, old.type_, self.module) {
                     {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_str_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
+                        rt::object!(string, t = old.type_.name());
+                        let a = t.c_str();
+                        rt::object!(string, t_2 = val.type_.name());
+                        self.decode_error_str_str_u32(
+                            c"type error in %s[%u] (expected %s, got %s)".p(),
                             merge_description,
                             i,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
-                                t.live()
-                            }),
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
-                                t_2.live()
-                            }),
+                            a,
+                            t_2.c_str(),
                         );
                     }
                     return false;
@@ -3553,9 +2221,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::decode_error_2(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"expected %u elements on the stack for %s, found %u".as_ptr(),
+            self.decode_error_2::<u32, Ptr<i8>, u32>(
+                c"expected %u elements on the stack for %s, found %u".p(),
                 arity,
                 merge_description,
                 actual,
@@ -3566,33 +2233,24 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         let mut i = arity.wrapping_sub(1) as i32;
         let mut depth: i32 = 0;
         while i >= 0 {
-            Self::peek_with_index(
-                this,
-                depth,
-                i,
-                (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i as u32))
-                    .type_,
-            );
+            self.peek_with_index(depth, i, merge.index(i as u32).type_);
             i -= 1;
             depth = depth.wrapping_add(1);
         }
-        !FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)
+        !FullValidationTag::VALIDATE || self.ok()
     }
 
     #[inline(never)]
     pub unsafe fn type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_yes(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let merge_description: *const i8 = c"branch".as_ptr();
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let merge_description = c"branch".p();
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
-        {
+        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression || !self.control.back().unreachable() {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
                 StackElementsCountMode::NonStrictCounting
@@ -3601,9 +2259,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::decode_error_2(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"expected %u elements on the stack for %s, found %u".as_ptr(),
+                self.decode_error_2::<u32, Ptr<i8>, u32>(
+                    c"expected %u elements on the stack for %s, found %u".p(),
                     arity,
                     merge_description,
                     actual,
@@ -3611,27 +2268,21 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
+            let stack_values = self.stack.end().offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
-                let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
-                if !is_subtype_of_value_type((*val).type_, (*old).type_, (*this).base.module) {
+                let old = merge.index(i);
+                if !is_subtype_of_value_type(val.type_, old.type_, self.module) {
                     {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_str_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
+                        rt::object!(string, t = old.type_.name());
+                        let a = t.c_str();
+                        rt::object!(string, t_2 = val.type_.name());
+                        self.decode_error_str_str_u32(
+                            c"type error in %s[%u] (expected %s, got %s)".p(),
                             merge_description,
                             i,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
-                                t.live()
-                            }),
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
-                                t_2.live()
-                            }),
+                            a,
+                            t_2.c_str(),
                         );
                     }
                     return false;
@@ -3645,9 +2296,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::decode_error_2(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"expected %u elements on the stack for %s, found %u".as_ptr(),
+            self.decode_error_2::<u32, Ptr<i8>, u32>(
+                c"expected %u elements on the stack for %s, found %u".p(),
                 arity,
                 merge_description,
                 actual,
@@ -3658,50 +2308,39 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         let mut i = arity.wrapping_sub(1) as i32;
         let mut depth: i32 = 0;
         while i >= 0 {
-            Self::peek_with_index(
-                this,
-                depth,
-                i,
-                (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i as u32))
-                    .type_,
-            );
+            self.peek_with_index(depth, i, merge.index(i as u32).type_);
             i -= 1;
             depth = depth.wrapping_add(1);
         }
-        let inserted_value_count = Self::ensure_stack_arguments(this, arity as i32) as u32;
+        let inserted_value_count = self.ensure_stack_arguments(arity as i32) as u32;
         if inserted_value_count > 0 {
             // stack.ensure_more_capacity() may have inserted unreachable values into
             // the bottom of the stack. If so, mark them with the correct type. If
             // drop values were also inserted, disregard them, as they will be
             // dropped anyway.
-            let stack_base = Self::stack_value(this, arity);
+            let stack_base = self.stack_value(arity);
             let mut i: u32 = 0;
             while i < arity.min(inserted_value_count) {
-                if WASM_BOTTOM.base.eq((*stack_base.offset(i as isize)).type_) {
-                    (*stack_base.offset(i as isize)).type_ =
-                        (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i))
-                            .type_;
+                if WASM_BOTTOM.eq(stack_base.offset(i as isize).type_) {
+                    stack_base.offset(i as isize).m().type_ = merge.index(i).type_;
                 }
                 i += 1;
             }
         }
-        !FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)
+        !FullValidationTag::VALIDATE || self.ok()
     }
 
     #[inline(never)]
     pub unsafe fn type_check_stack_against_merge_slow_publish_tracking_interface_branch_merge_yes_2(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let merge_description: *const i8 = c"branch".as_ptr();
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let merge_description = c"branch".p();
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
-        {
+        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression || !self.control.back().unreachable() {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(false as u8),
                 StackElementsCountMode::NonStrictCounting
@@ -3710,9 +2349,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::decode_error_2(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"expected %u elements on the stack for %s, found %u".as_ptr(),
+                self.decode_error_2::<u32, Ptr<i8>, u32>(
+                    c"expected %u elements on the stack for %s, found %u".p(),
                     arity,
                     merge_description,
                     actual,
@@ -3720,34 +2358,28 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
+            let stack_values = self.stack.end().offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
-                let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
-                if !is_subtype_of_value_type((*val).type_, (*old).type_, (*this).base.module) {
+                let old = merge.index(i);
+                if !is_subtype_of_value_type(val.type_, old.type_, self.module) {
                     {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_str_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
+                        rt::object!(string, t = old.type_.name());
+                        let a = t.c_str();
+                        rt::object!(string, t_2 = val.type_.name());
+                        self.decode_error_str_str_u32(
+                            c"type error in %s[%u] (expected %s, got %s)".p(),
                             merge_description,
                             i,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
-                                t.live()
-                            }),
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
-                                t_2.live()
-                            }),
+                            a,
+                            t_2.c_str(),
                         );
                     }
                     return false;
                 }
                 // Upcast type on the stack to the target type of the label.
-                (*val).type_ = (*old).type_;
-                PcForErrorsValidate::set_pc_for_errors(val as *mut PcForErrorsValidate, (*this).base.base.pc);
+                val.m().type_ = old.type_;
+                val.set_pc_for_errors(self.pc);
             }
             return true;
         }
@@ -3757,9 +2389,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::decode_error_2(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"expected %u elements on the stack for %s, found %u".as_ptr(),
+            self.decode_error_2::<u32, Ptr<i8>, u32>(
+                c"expected %u elements on the stack for %s, found %u".p(),
                 arity,
                 merge_description,
                 actual,
@@ -3770,54 +2401,40 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         let mut i = arity.wrapping_sub(1) as i32;
         let mut depth: i32 = 0;
         while i >= 0 {
-            Self::peek_with_index(
-                this,
-                depth,
-                i,
-                (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i as u32))
-                    .type_,
-            );
+            self.peek_with_index(depth, i, merge.index(i as u32).type_);
             i -= 1;
             depth = depth.wrapping_add(1);
         }
-        let inserted_value_count = Self::ensure_stack_arguments(this, arity as i32) as u32;
+        let inserted_value_count = self.ensure_stack_arguments(arity as i32) as u32;
         if inserted_value_count > 0 {
             // stack.ensure_more_capacity() may have inserted unreachable values into
             // the bottom of the stack. If so, mark them with the correct type. If
             // drop values were also inserted, disregard them, as they will be
             // dropped anyway.
-            let stack_base = Self::stack_value(this, arity);
+            let stack_base = self.stack_value(arity);
             let mut i: u32 = 0;
             while i < arity.min(inserted_value_count) {
-                if WASM_BOTTOM.base.eq((*stack_base.offset(i as isize)).type_) {
-                    (*stack_base.offset(i as isize)).type_ =
-                        (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i))
-                            .type_;
-                    PcForErrorsValidate::set_pc_for_errors(
-                        stack_base.offset(i as isize) as *mut PcForErrorsValidate,
-                        (*this).base.base.pc,
-                    );
+                if WASM_BOTTOM.eq(stack_base.offset(i as isize).type_) {
+                    stack_base.offset(i as isize).m().type_ = merge.index(i).type_;
+                    stack_base.offset(i as isize).set_pc_for_errors(self.pc);
                 }
                 i += 1;
             }
         }
-        !FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)
+        !FullValidationTag::VALIDATE || self.ok()
     }
 
     #[inline(never)]
     pub unsafe fn type_check_stack_against_merge_slow_publish_tracking_interface_fallthrough_merge_no(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let merge_description: *const i8 = c"fallthru".as_ptr();
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let merge_description = c"fallthru".p();
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
-        {
+        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression || !self.control.back().unreachable() {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(true as u8),
                 StackElementsCountMode::NonStrictCounting
@@ -3826,9 +2443,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::decode_error_2(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"expected %u elements on the stack for %s, found %u".as_ptr(),
+                self.decode_error_2::<u32, Ptr<i8>, u32>(
+                    c"expected %u elements on the stack for %s, found %u".p(),
                     arity,
                     merge_description,
                     actual,
@@ -3836,27 +2452,21 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
+            let stack_values = self.stack.end().offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
-                let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
-                if !is_subtype_of_value_type((*val).type_, (*old).type_, (*this).base.module) {
+                let old = merge.index(i);
+                if !is_subtype_of_value_type(val.type_, old.type_, self.module) {
                     {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_str_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
+                        rt::object!(string, t = old.type_.name());
+                        let a = t.c_str();
+                        rt::object!(string, t_2 = val.type_.name());
+                        self.decode_error_str_str_u32(
+                            c"type error in %s[%u] (expected %s, got %s)".p(),
                             merge_description,
                             i,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
-                                t.live()
-                            }),
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
-                                t_2.live()
-                            }),
+                            a,
+                            t_2.c_str(),
                         );
                     }
                     return false;
@@ -3870,9 +2480,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::decode_error_2(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"expected %u elements on the stack for %s, found %u".as_ptr(),
+            self.decode_error_2::<u32, Ptr<i8>, u32>(
+                c"expected %u elements on the stack for %s, found %u".p(),
                 arity,
                 merge_description,
                 actual,
@@ -3883,33 +2492,24 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         let mut i = arity.wrapping_sub(1) as i32;
         let mut depth: i32 = 0;
         while i >= 0 {
-            Self::peek_with_index(
-                this,
-                depth,
-                i,
-                (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i as u32))
-                    .type_,
-            );
+            self.peek_with_index(depth, i, merge.index(i as u32).type_);
             i -= 1;
             depth = depth.wrapping_add(1);
         }
-        !FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)
+        !FullValidationTag::VALIDATE || self.ok()
     }
 
     #[inline(never)]
     pub unsafe fn type_check_stack_against_merge_slow_publish_tracking_interface_fallthrough_merge_yes(
-        this: *mut Self,
-        merge: *mut Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>,
+        &self,
+        merge: Ptr<Merge<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>>,
     ) -> bool {
-        let merge_description: *const i8 = c"fallthru".as_ptr();
-        let arity = (*merge).arity;
-        let actual = FastZoneVector::size(&raw const (*this).stack)
-            .wrapping_sub((*FastZoneVector::back(&raw mut (*this).control)).stack_depth);
+        let merge_description = c"fallthru".p();
+        let arity = merge.arity;
+        let actual = self.stack.size().wrapping_sub(self.control.back().stack_depth);
         // Here we have to check for !unreachable(), because we need to typecheck as
         // if the current code is reachable even if it is spec-only reachable.
-        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression
-            || !ControlBaseFullValidationTag::unreachable(FastZoneVector::back(&raw mut (*this).control))
-        {
+        if DecodingMode::FunctionBody == DecodingMode::ConstantExpression || !self.control.back().unreachable() {
             if if !matches!(
                 StackElementsCountMode::from_raw_publish_tracking_interface(true as u8),
                 StackElementsCountMode::NonStrictCounting
@@ -3918,9 +2518,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             } else {
                 actual < arity
             } {
-                WasmDecoder::decode_error_2(
-                    this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                    c"expected %u elements on the stack for %s, found %u".as_ptr(),
+                self.decode_error_2::<u32, Ptr<i8>, u32>(
+                    c"expected %u elements on the stack for %s, found %u".p(),
                     arity,
                     merge_description,
                     actual,
@@ -3928,27 +2527,21 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
                 return false;
             }
             // Typecheck the topmost {merge->arity} values on the stack.
-            let stack_values = FastZoneVector::end(&raw const (*this).stack).offset((arity as isize).wrapping_neg());
+            let stack_values = self.stack.end().offset((arity as isize).wrapping_neg());
             for i in 0..arity {
                 let val = stack_values.offset(i as isize);
-                let old = Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i);
-                if !is_subtype_of_value_type((*val).type_, (*old).type_, (*this).base.module) {
+                let old = merge.index(i);
+                if !is_subtype_of_value_type(val.type_, old.type_, self.module) {
                     {
-                        rt::temp!(t, string);
-                        rt::temp!(t_2, string);
-                        WasmDecoder::decode_error_str_str_u32(
-                            this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                            c"type error in %s[%u] (expected %s, got %s)".as_ptr(),
+                        rt::object!(string, t = old.type_.name());
+                        let a = t.c_str();
+                        rt::object!(string, t_2 = val.type_.name());
+                        self.decode_error_str_str_u32(
+                            c"type error in %s[%u] (expected %s, got %s)".p(),
                             merge_description,
                             i,
-                            string::c_str_i8({
-                                ValueTypeBase::name(t.p(), &raw const (*old).type_.base);
-                                t.live()
-                            }),
-                            string::c_str_i8({
-                                ValueTypeBase::name(t_2.p(), &raw const (*val).type_.base);
-                                t_2.live()
-                            }),
+                            a,
+                            t_2.c_str(),
                         );
                     }
                     return false;
@@ -3962,9 +2555,8 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
             StackElementsCountMode::NonStrictCounting
         ) && actual > arity
         {
-            WasmDecoder::decode_error_2(
-                this as *mut WasmDecoder<FullValidationTag, { DecodingMode::FunctionBody as u32 }>,
-                c"expected %u elements on the stack for %s, found %u".as_ptr(),
+            self.decode_error_2::<u32, Ptr<i8>, u32>(
+                c"expected %u elements on the stack for %s, found %u".p(),
                 arity,
                 merge_description,
                 actual,
@@ -3975,47 +2567,38 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
         let mut i = arity.wrapping_sub(1) as i32;
         let mut depth: i32 = 0;
         while i >= 0 {
-            Self::peek_with_index(
-                this,
-                depth,
-                i,
-                (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i as u32))
-                    .type_,
-            );
+            self.peek_with_index(depth, i, merge.index(i as u32).type_);
             i -= 1;
             depth = depth.wrapping_add(1);
         }
-        let inserted_value_count = Self::ensure_stack_arguments(this, arity as i32) as u32;
+        let inserted_value_count = self.ensure_stack_arguments(arity as i32) as u32;
         if inserted_value_count > 0 {
             // stack.ensure_more_capacity() may have inserted unreachable values into
             // the bottom of the stack. If so, mark them with the correct type. If
             // drop values were also inserted, disregard them, as they will be
             // dropped anyway.
-            let stack_base = Self::stack_value(this, arity);
+            let stack_base = self.stack_value(arity);
             let mut i: u32 = 0;
             while i < arity.min(inserted_value_count) {
-                if WASM_BOTTOM.base.eq((*stack_base.offset(i as isize)).type_) {
-                    (*stack_base.offset(i as isize)).type_ =
-                        (*Merge::<ValueBaseFullValidationTag, MergeUnion<ValueBaseFullValidationTag>>::index(merge, i))
-                            .type_;
+                if WASM_BOTTOM.eq(stack_base.offset(i as isize).type_) {
+                    stack_base.offset(i as isize).m().type_ = merge.index(i).type_;
                 }
                 i += 1;
             }
         }
-        !FullValidationTag::VALIDATE || Decoder::ok(this as *const Decoder)
+        !FullValidationTag::VALIDATE || self.ok()
     }
 
     #[inline]
-    pub unsafe fn do_return_publish_tracking_interface(this: *mut Self) -> bool {
+    pub unsafe fn do_return_publish_tracking_interface(&self) -> bool {
         if !(!FullValidationTag::VALIDATE
-            || Self::type_check_stack_against_merge_publish_tracking_interface_fallthrough_merge_no(
-                this,
-                &raw mut (*FastZoneVector::front(&raw mut (*this).control)).end_merge,
+            || self.type_check_stack_against_merge_publish_tracking_interface_fallthrough_merge_no(
+                self.control.front().end_merge.p(),
             ))
         {
             return false;
         }
-        Self::end_control(this);
+        self.end_control();
         true
     }
 
@@ -4028,27 +2611,19 @@ impl WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode
     /// the outer control finds enough values on the stack).
     #[inline]
     pub unsafe fn type_check_branch_publish_tracking_interface_no(
-        this: *mut Self,
-        c: *mut ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
+        &self,
+        c: Ptr<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>,
     ) -> bool {
-        Self::type_check_stack_against_merge_publish_tracking_interface_branch_merge_yes(
-            this,
-            ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::br_merge(c),
-        )
+        self.type_check_stack_against_merge_publish_tracking_interface_branch_merge_yes(c.br_merge())
     }
 
     #[inline]
     pub unsafe fn type_check_branch_publish_tracking_interface_yes(
-        this: *mut Self,
-        c: *mut ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
+        &self,
+        c: Ptr<ControlBaseFullValidationTag<ValueBaseFullValidationTag>>,
     ) -> bool {
-        Self::type_check_stack_against_merge_publish_tracking_interface_branch_merge_yes_2(
-            this,
-            ControlBaseFullValidationTag::<ValueBaseFullValidationTag>::br_merge(c),
-        )
+        self.type_check_stack_against_merge_publish_tracking_interface_branch_merge_yes_2(c.br_merge())
     }
-
-    pub unsafe fn on_first_error_by_pointer(this: *mut Self) { Self::on_first_error(this) }
 }
 
 pub static OPCODE_HANDLERS: rt::Const<array_256_3> =
@@ -4061,1792 +2636,1792 @@ pub static OPCODE_HANDLERS: rt::Const<array_256_3> =
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_unreachable,
+                        >>::decode_unreachable_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_nop,
+                        >>::decode_nop_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_block,
+                        >>::decode_block_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_loop,
+                        >>::decode_loop_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_if,
+                        >>::decode_if_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_else,
+                        >>::decode_else_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_try,
+                        >>::decode_try_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_catch,
+                        >>::decode_catch_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_throw,
+                        >>::decode_throw_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_rethrow,
+                        >>::decode_rethrow_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_throw_ref,
+                        >>::decode_throw_ref_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_end,
+                        >>::decode_end_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_br,
+                        >>::decode_br_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_br_if,
+                        >>::decode_br_if_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_br_table,
+                        >>::decode_br_table_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_return,
+                        >>::decode_return_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_call_function,
+                        >>::decode_call_function_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_call_indirect,
+                        >>::decode_call_indirect_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_return_call,
+                        >>::decode_return_call_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_return_call_indirect,
+                        >>::decode_return_call_indirect_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_call_ref,
+                        >>::decode_call_ref_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_return_call_ref,
+                        >>::decode_return_call_ref_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_nop_for_testing_unsupported_in_liftoff,
+                        >>::decode_nop_for_testing_unsupported_in_liftoff_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_delegate,
+                        >>::decode_delegate_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_catch_all,
+                        >>::decode_catch_all_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_drop,
+                        >>::decode_drop_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_select,
+                        >>::decode_select_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_select_with_type,
+                        >>::decode_select_with_type_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_try_table,
+                        >>::decode_try_table_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_local_get,
+                        >>::decode_local_get_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_local_set,
+                        >>::decode_local_set_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_local_tee,
+                        >>::decode_local_tee_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_global_get,
+                        >>::decode_global_get_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_global_set,
+                        >>::decode_global_set_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_table_get,
+                        >>::decode_table_get_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_table_set,
+                        >>::decode_table_set_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_load_mem,
+                        >>::decode_load_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_store_mem,
+                        >>::decode_store_mem_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_memory_size,
+                        >>::decode_memory_size_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_memory_grow,
+                        >>::decode_memory_grow_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_const,
+                        >>::decode_i32_const_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_const,
+                        >>::decode_i64_const_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_const,
+                        >>::decode_f32_const_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_const,
+                        >>::decode_f64_const_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_eqz,
+                        >>::decode_i32_eqz_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_eq,
+                        >>::decode_i32_eq_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_ne,
+                        >>::decode_i32_ne_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_lt_s,
+                        >>::decode_i32_lt_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_lt_u,
+                        >>::decode_i32_lt_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_gt_s,
+                        >>::decode_i32_gt_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_gt_u,
+                        >>::decode_i32_gt_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_le_s,
+                        >>::decode_i32_le_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_le_u,
+                        >>::decode_i32_le_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_ge_s,
+                        >>::decode_i32_ge_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_ge_u,
+                        >>::decode_i32_ge_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_eqz,
+                        >>::decode_i64_eqz_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_eq,
+                        >>::decode_i64_eq_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_ne,
+                        >>::decode_i64_ne_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_lt_s,
+                        >>::decode_i64_lt_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_lt_u,
+                        >>::decode_i64_lt_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_gt_s,
+                        >>::decode_i64_gt_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_gt_u,
+                        >>::decode_i64_gt_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_le_s,
+                        >>::decode_i64_le_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_le_u,
+                        >>::decode_i64_le_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_ge_s,
+                        >>::decode_i64_ge_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_ge_u,
+                        >>::decode_i64_ge_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_eq,
+                        >>::decode_f32_eq_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_ne,
+                        >>::decode_f32_ne_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_lt,
+                        >>::decode_f32_lt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_gt,
+                        >>::decode_f32_gt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_le,
+                        >>::decode_f32_le_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_ge,
+                        >>::decode_f32_ge_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_eq,
+                        >>::decode_f64_eq_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_ne,
+                        >>::decode_f64_ne_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_lt,
+                        >>::decode_f64_lt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_gt,
+                        >>::decode_f64_gt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_le,
+                        >>::decode_f64_le_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_ge,
+                        >>::decode_f64_ge_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_clz,
+                        >>::decode_i32_clz_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_ctz,
+                        >>::decode_i32_ctz_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_popcnt,
+                        >>::decode_i32_popcnt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_add,
+                        >>::decode_i32_add_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_sub,
+                        >>::decode_i32_sub_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_mul,
+                        >>::decode_i32_mul_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_div_s,
+                        >>::decode_i32_div_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_div_u,
+                        >>::decode_i32_div_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_rem_s,
+                        >>::decode_i32_rem_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_rem_u,
+                        >>::decode_i32_rem_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_and,
+                        >>::decode_i32_and_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_ior,
+                        >>::decode_i32_ior_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_xor,
+                        >>::decode_i32_xor_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_shl,
+                        >>::decode_i32_shl_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_shr_s,
+                        >>::decode_i32_shr_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_shr_u,
+                        >>::decode_i32_shr_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_rol,
+                        >>::decode_i32_rol_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_ror,
+                        >>::decode_i32_ror_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_clz,
+                        >>::decode_i64_clz_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_ctz,
+                        >>::decode_i64_ctz_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_popcnt,
+                        >>::decode_i64_popcnt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_add,
+                        >>::decode_i64_add_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_sub,
+                        >>::decode_i64_sub_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_mul,
+                        >>::decode_i64_mul_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_div_s,
+                        >>::decode_i64_div_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_div_u,
+                        >>::decode_i64_div_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_rem_s,
+                        >>::decode_i64_rem_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_rem_u,
+                        >>::decode_i64_rem_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_and,
+                        >>::decode_i64_and_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_ior,
+                        >>::decode_i64_ior_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_xor,
+                        >>::decode_i64_xor_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_shl,
+                        >>::decode_i64_shl_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_shr_s,
+                        >>::decode_i64_shr_s_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_shr_u,
+                        >>::decode_i64_shr_u_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_rol,
+                        >>::decode_i64_rol_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_ror,
+                        >>::decode_i64_ror_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_abs,
+                        >>::decode_f32_abs_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_neg,
+                        >>::decode_f32_neg_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_ceil,
+                        >>::decode_f32_ceil_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_floor,
+                        >>::decode_f32_floor_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_trunc,
+                        >>::decode_f32_trunc_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_nearest_int,
+                        >>::decode_f32_nearest_int_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_sqrt,
+                        >>::decode_f32_sqrt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_add,
+                        >>::decode_f32_add_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_sub,
+                        >>::decode_f32_sub_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_mul,
+                        >>::decode_f32_mul_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_div,
+                        >>::decode_f32_div_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_min,
+                        >>::decode_f32_min_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_max,
+                        >>::decode_f32_max_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_copy_sign,
+                        >>::decode_f32_copy_sign_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_abs,
+                        >>::decode_f64_abs_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_neg,
+                        >>::decode_f64_neg_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_ceil,
+                        >>::decode_f64_ceil_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_floor,
+                        >>::decode_f64_floor_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_trunc,
+                        >>::decode_f64_trunc_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_nearest_int,
+                        >>::decode_f64_nearest_int_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_sqrt,
+                        >>::decode_f64_sqrt_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_add,
+                        >>::decode_f64_add_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_sub,
+                        >>::decode_f64_sub_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_mul,
+                        >>::decode_f64_mul_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_div,
+                        >>::decode_f64_div_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_min,
+                        >>::decode_f64_min_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_max,
+                        >>::decode_f64_max_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_copy_sign,
+                        >>::decode_f64_copy_sign_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_convert_i64,
+                        >>::decode_i32_convert_i64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_s_convert_f32,
+                        >>::decode_i32_s_convert_f32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_u_convert_f32,
+                        >>::decode_i32_u_convert_f32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_s_convert_f64,
+                        >>::decode_i32_s_convert_f64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_u_convert_f64,
+                        >>::decode_i32_u_convert_f64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_s_convert_i32,
+                        >>::decode_i64_s_convert_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_u_convert_i32,
+                        >>::decode_i64_u_convert_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_s_convert_f32,
+                        >>::decode_i64_s_convert_f32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_u_convert_f32,
+                        >>::decode_i64_u_convert_f32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_s_convert_f64,
+                        >>::decode_i64_s_convert_f64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_u_convert_f64,
+                        >>::decode_i64_u_convert_f64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_s_convert_i32,
+                        >>::decode_f32_s_convert_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_u_convert_i32,
+                        >>::decode_f32_u_convert_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_s_convert_i64,
+                        >>::decode_f32_s_convert_i64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_u_convert_i64,
+                        >>::decode_f32_u_convert_i64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_convert_f64,
+                        >>::decode_f32_convert_f64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_s_convert_i32,
+                        >>::decode_f64_s_convert_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_u_convert_i32,
+                        >>::decode_f64_u_convert_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_s_convert_i64,
+                        >>::decode_f64_s_convert_i64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_u_convert_i64,
+                        >>::decode_f64_u_convert_i64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_convert_f32,
+                        >>::decode_f64_convert_f32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i32_reinterpret_f32,
+                        >>::decode_i32_reinterpret_f32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_i64_reinterpret_f64,
+                        >>::decode_i64_reinterpret_f64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f32_reinterpret_i32,
+                        >>::decode_f32_reinterpret_i32_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_f64_reinterpret_i64,
+                        >>::decode_f64_reinterpret_i64_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_sign_extension_i_i,
+                        >>::decode_sign_extension_i_i_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_sign_extension_i_i,
+                        >>::decode_sign_extension_i_i_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_sign_extension_l_l,
+                        >>::decode_sign_extension_l_l_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_sign_extension_l_l,
+                        >>::decode_sign_extension_l_l_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_sign_extension_l_l,
+                        >>::decode_sign_extension_l_l_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_ref_null,
+                        >>::decode_ref_null_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_ref_is_null,
+                        >>::decode_ref_is_null_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_ref_func,
+                        >>::decode_ref_func_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_ref_eq,
+                        >>::decode_ref_eq_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_ref_as_non_null,
+                        >>::decode_ref_as_non_null_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_br_on_null,
+                        >>::decode_br_on_null_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_br_on_non_null,
+                        >>::decode_br_on_non_null_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_cont_new,
+                        >>::decode_cont_new_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_cont_bind,
+                        >>::decode_cont_bind_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_suspend,
+                        >>::decode_suspend_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_resume,
+                        >>::decode_resume_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_resume_throw,
+                        >>::decode_resume_throw_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_resume_throw_ref,
+                        >>::decode_resume_throw_ref_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_switch,
+                        >>::decode_switch_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_gc,
+                        >>::decode_gc_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_numeric,
+                        >>::decode_numeric_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_simd,
+                        >>::decode_simd_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::decode_atomic,
+                        >>::decode_atomic_plain,
                     ),
                     Some(
                         <WasmFullDecoder<
                             FullValidationTag,
                             PublishTrackingInterface,
                             { DecodingMode::FunctionBody as u32 },
-                        >>::unknown_opcode_error,
+                        >>::unknown_opcode_error_plain,
                     ),
                 ],
         },
@@ -5871,7 +4446,7 @@ impl rt::Destroy
         this: *mut WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>,
     ) {
         <WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>>::destroy(
-            this,
+            &*this,
         )
     }
 }
@@ -5883,28 +4458,19 @@ pub static WASM_FULL_DECODER_VTABLE: rt::Const<(
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots:
-        WasmFullDecoderVtable::<
-            FullValidationTag,
-            PublishTrackingInterface,
-            { DecodingMode::FunctionBody as u32 },
-            ValueBaseFullValidationTag,
-            ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
-        > {
-            destroy: <WasmFullDecoder<
-                FullValidationTag,
-                PublishTrackingInterface,
-                { DecodingMode::FunctionBody as u32 },
-            >>::destroy,
-            delete: |p0| unsafe {
-                <WasmFullDecoder<FullValidationTag, PublishTrackingInterface, { DecodingMode::FunctionBody as u32 }>>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            on_first_error: <WasmFullDecoder<
-                FullValidationTag,
-                PublishTrackingInterface,
-                { DecodingMode::FunctionBody as u32 },
-            >>::on_first_error_by_pointer,
-            _of: PhantomData,
+    slots: WasmFullDecoderVtable::<
+        FullValidationTag,
+        PublishTrackingInterface,
+        { DecodingMode::FunctionBody as u32 },
+        ValueBaseFullValidationTag,
+        ControlBaseFullValidationTag<ValueBaseFullValidationTag>,
+    > {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
+        on_first_error: |p0| unsafe { (*p0).on_first_error() },
+        _of: PhantomData,
+    },
 },));

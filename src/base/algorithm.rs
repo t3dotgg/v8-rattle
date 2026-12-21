@@ -6,14 +6,15 @@
 
 use crate::lib::iterator::distance;
 use crate::src::base::memcopy::mem_copy;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Version of `std::copy()` that delegates to `base::mem_copy()` when possible.
 /// Unlike `std::copy()` we don't allow any overlaps as our implementation
 /// assumes `std::execution::par_unseq` execution policy under the hood.
-pub unsafe fn copy<T: Copy>(first: *const T, last: *const T, d_first: *mut T) -> *mut T {
+pub unsafe fn copy<T: Copy>(first: Ptr<T>, last: Ptr<T>, d_first: Ptr<T>) -> Ptr<T> {
     let count = distance(first, last);
     let src_ptr = first;
     let dest_ptr = d_first;
-    mem_copy(dest_ptr as *mut rt::c_void, src_ptr as *const rt::c_void, (count as usize).wrapping_mul(size_of::<T>()));
+    mem_copy(dest_ptr.cast(), src_ptr.cast(), (count as usize).wrapping_mul(size_of::<T>()));
     d_first.offset(count)
 }

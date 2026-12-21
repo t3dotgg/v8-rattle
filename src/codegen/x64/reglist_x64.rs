@@ -4,8 +4,11 @@
 //
 // From src/codegen/x64/reglist-x64.h
 
-use std::marker::PhantomData;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::Register;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub const CALLER_SAVED: RegListBase<Register> = RegListBase::<Register> { regs: 4039, _of: PhantomData };

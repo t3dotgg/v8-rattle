@@ -11,6 +11,10 @@
 //
 // From third_party/icu/source/common/unicode/enumset.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// Can't use #ifndef U_HIDE_INTERNAL_API for the entire EnumSet class, needed in .h file declarations */
 /// *
 /// enum bitset for boolean fields. Similar to Java EnumSet<>.

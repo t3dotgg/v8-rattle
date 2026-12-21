@@ -4,6 +4,10 @@
 //
 // From src/base/template-meta-programming/list.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// list1 is a version of list that holds 1-ary template types.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,13 +23,13 @@ pub struct List1RequiredOptimizationReducer {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List1 {
+pub struct List1AssemblerOpInterface {
     pub _empty: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct List1GraphEmitter {
+pub struct List1 {
     pub _empty: u8,
 }
 

@@ -10,8 +10,9 @@
 // From third_party/libc++/src/include/ios
 
 use crate::lib::ios::{ios, ios_base};
+use rt::{Place as _, Ptr, Text as _};
 
 impl ios {
     #[inline]
-    pub unsafe fn bad(this: *const Self) -> bool { ios_base::bad(this as *const ios_base) }
+    pub unsafe fn bad(&self) -> bool { ios_base::bad(self) }
 }

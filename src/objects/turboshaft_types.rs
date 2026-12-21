@@ -9,6 +9,7 @@ use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 // Has to be the last include (doesn't have include guards):
 
@@ -17,6 +18,8 @@ use rt::offset_of;
 pub struct TurboshaftFloatSpecialValues {
     pub base: BitFieldGroup<TurboshaftFloatSpecialValues, u32>,
 }
+
+rt::derives!(TurboshaftFloatSpecialValues, base: BitFieldGroup<TurboshaftFloatSpecialValues, u32>);
 
 impl TurboshaftFloatSpecialValues {
     #[inline]
@@ -29,11 +32,15 @@ pub struct TurboshaftType {
     pub base: HeapObject,
 }
 
+rt::derives!(TurboshaftType, base: HeapObject);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftWord32Type {
     pub base: TurboshaftType,
 }
+
+rt::derives!(TurboshaftWord32Type, base: TurboshaftType);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,6 +49,8 @@ pub struct TurboshaftWord32RangeType {
     pub from: u32,
     pub to: u32,
 }
+
+rt::derives!(TurboshaftWord32RangeType, base: TurboshaftWord32Type);
 
 impl TurboshaftWord32RangeType {
     #[inline]
@@ -56,12 +65,14 @@ pub struct TurboshaftWord32SetType {
     pub flexible_array_member_data: [u32; 0],
 }
 
+rt::derives!(TurboshaftWord32SetType, base: TurboshaftWord32Type);
+
 impl TurboshaftWord32SetType {
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut [u32; 0] { &raw mut (*this).flexible_array_member_data }
+    pub unsafe fn elements(&self) -> Ptr<[u32; 0]> { self.flexible_array_member_data.p() }
 
     #[inline]
     pub unsafe fn size_for(set_size: i32) -> i32 {
@@ -78,6 +89,8 @@ pub struct TurboshaftWord64Type {
     pub base: TurboshaftType,
 }
 
+rt::derives!(TurboshaftWord64Type, base: TurboshaftType);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftWord64RangeType {
@@ -87,6 +100,8 @@ pub struct TurboshaftWord64RangeType {
     pub to_high: u32,
     pub to_low: u32,
 }
+
+rt::derives!(TurboshaftWord64RangeType, base: TurboshaftWord64Type);
 
 impl TurboshaftWord64RangeType {
     #[inline]
@@ -101,12 +116,14 @@ pub struct TurboshaftWord64SetType {
     pub flexible_array_member_data: [u32; 0],
 }
 
+rt::derives!(TurboshaftWord64SetType, base: TurboshaftWord64Type);
+
 impl TurboshaftWord64SetType {
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut [u32; 0] { &raw mut (*this).flexible_array_member_data }
+    pub unsafe fn elements(&self) -> Ptr<[u32; 0]> { self.flexible_array_member_data.p() }
 
     #[inline]
     pub unsafe fn size_for(set_size: i32) -> i32 {
@@ -124,6 +141,8 @@ pub struct TurboshaftFloat64Type {
     pub special_values: TurboshaftFloatSpecialValues,
 }
 
+rt::derives!(TurboshaftFloat64Type, base: TurboshaftType);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftFloat64RangeType {
@@ -136,6 +155,8 @@ pub struct TurboshaftFloat64RangeType {
     pub min: UnalignedDoubleMember,
     pub max: UnalignedDoubleMember,
 }
+
+rt::derives!(TurboshaftFloat64RangeType, base: TurboshaftFloat64Type);
 
 impl TurboshaftFloat64RangeType {
     #[inline]
@@ -150,14 +171,14 @@ pub struct TurboshaftFloat64SetType {
     pub flexible_array_member_data: [UnalignedDoubleMember; 0],
 }
 
+rt::derives!(TurboshaftFloat64SetType, base: TurboshaftFloat64Type);
+
 impl TurboshaftFloat64SetType {
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut [UnalignedDoubleMember; 0] {
-        &raw mut (*this).flexible_array_member_data
-    }
+    pub unsafe fn elements(&self) -> Ptr<[UnalignedDoubleMember; 0]> { self.flexible_array_member_data.p() }
 
     #[inline]
     pub unsafe fn size_for(set_size: i32) -> i32 {
@@ -167,99 +188,90 @@ impl TurboshaftFloat64SetType {
 
 impl TurboshaftWord32RangeType {
     #[inline]
-    pub unsafe fn set_from(this: *mut Self, value: u32) { (*this).from = value; }
+    pub unsafe fn set_from(&self, value: u32) { self.m().from = value; }
 
     #[inline]
-    pub unsafe fn set_to(this: *mut Self, value: u32) { (*this).to = value; }
+    pub unsafe fn set_to(&self, value: u32) { self.m().to = value; }
 }
 
 impl TurboshaftWord32SetType {
     /// TurboshaftWord32SetType
     #[inline]
-    pub unsafe fn set_size(this: *const Self) -> u32 { (*this).set_size }
+    pub unsafe fn set_size(&self) -> u32 { self.set_size }
 
     #[inline]
-    pub unsafe fn set_set_size(this: *mut Self, value: u32) { (*this).set_size = value; }
+    pub unsafe fn set_set_size(&self, value: u32) { self.m().set_size = value; }
 
     #[inline]
-    pub unsafe fn set_elements(this: *mut Self, i: i32, value: u32) {
+    pub unsafe fn set_elements(&self, i: i32, value: u32) {
         rt::dcheck!(i >= 0);
-        rt::dcheck!(i < Self::set_size(this) as i32);
-        *(Self::elements(this) as *mut u32).offset(i as isize) = value;
+        rt::dcheck!(i < self.set_size() as i32);
+        *self.elements().cast::<u32>().offset(i as isize).m() = value;
     }
 }
 
 impl TurboshaftWord64RangeType {
     #[inline]
-    pub unsafe fn set_from_high(this: *mut Self, value: u32) { (*this).from_high = value; }
+    pub unsafe fn set_from_high(&self, value: u32) { self.m().from_high = value; }
 
     #[inline]
-    pub unsafe fn set_from_low(this: *mut Self, value: u32) { (*this).from_low = value; }
+    pub unsafe fn set_from_low(&self, value: u32) { self.m().from_low = value; }
 
     #[inline]
-    pub unsafe fn set_to_high(this: *mut Self, value: u32) { (*this).to_high = value; }
+    pub unsafe fn set_to_high(&self, value: u32) { self.m().to_high = value; }
 
     #[inline]
-    pub unsafe fn set_to_low(this: *mut Self, value: u32) { (*this).to_low = value; }
+    pub unsafe fn set_to_low(&self, value: u32) { self.m().to_low = value; }
 }
 
 impl TurboshaftWord64SetType {
     /// TurboshaftWord64SetType
     #[inline]
-    pub unsafe fn set_size(this: *const Self) -> u32 { (*this).set_size }
+    pub unsafe fn set_size(&self) -> u32 { self.set_size }
 
     #[inline]
-    pub unsafe fn set_set_size(this: *mut Self, value: u32) { (*this).set_size = value; }
+    pub unsafe fn set_set_size(&self, value: u32) { self.m().set_size = value; }
 
     #[inline]
-    pub unsafe fn set_elements_high(this: *mut Self, i: i32, value: u32) {
+    pub unsafe fn set_elements_high(&self, i: i32, value: u32) {
         rt::dcheck!(i >= 0);
-        rt::dcheck!(i < Self::set_size(this) as i32);
-        *(Self::elements(this) as *mut u32).offset(i as isize) = value;
+        rt::dcheck!(i < self.set_size() as i32);
+        *self.elements().cast::<u32>().offset(i as isize).m() = value;
     }
 
     #[inline]
-    pub unsafe fn set_elements_low(this: *mut Self, i: i32, value: u32) {
+    pub unsafe fn set_elements_low(&self, i: i32, value: u32) {
         rt::dcheck!(i >= 0);
-        rt::dcheck!(i < Self::set_size(this) as i32);
-        *(Self::elements(this) as *mut u32).offset(Self::set_size(this).wrapping_add(i as u32) as isize) = value;
+        rt::dcheck!(i < self.set_size() as i32);
+        *self.elements().cast::<u32>().offset(self.set_size().wrapping_add(i as u32) as isize).m() = value;
     }
 }
 
 impl TurboshaftFloat64Type {
     #[inline]
-    pub unsafe fn set_special_values(this: *mut Self, value: TurboshaftFloatSpecialValues) {
-        (*this).special_values = value;
-    }
+    pub unsafe fn set_special_values(&self, value: TurboshaftFloatSpecialValues) { self.m().special_values = value; }
 }
 
 impl TurboshaftFloat64RangeType {
     #[inline]
-    pub unsafe fn set_min(this: *mut Self, value: f64) {
-        UnalignedDoubleMember::set_value(&raw mut (*this).min, value);
-    }
+    pub unsafe fn set_min(&self, value: f64) { self.min.set_value(value); }
 
     #[inline]
-    pub unsafe fn set_max(this: *mut Self, value: f64) {
-        UnalignedDoubleMember::set_value(&raw mut (*this).max, value);
-    }
+    pub unsafe fn set_max(&self, value: f64) { self.max.set_value(value); }
 }
 
 impl TurboshaftFloat64SetType {
     /// TurboshaftFloat64SetType
     #[inline]
-    pub unsafe fn set_size(this: *const Self) -> u32 { (*this).set_size }
+    pub unsafe fn set_size(&self) -> u32 { self.set_size }
 
     #[inline]
-    pub unsafe fn set_set_size(this: *mut Self, value: u32) { (*this).set_size = value; }
+    pub unsafe fn set_set_size(&self, value: u32) { self.m().set_size = value; }
 
     #[inline]
-    pub unsafe fn set_elements(this: *mut Self, i: i32, value: f64) {
+    pub unsafe fn set_elements(&self, i: i32, value: f64) {
         rt::dcheck!(i >= 0);
-        rt::dcheck!(i < Self::set_size(this) as i32);
-        UnalignedDoubleMember::set_value(
-            (Self::elements(this) as *mut UnalignedDoubleMember).offset(i as isize),
-            value,
-        );
+        rt::dcheck!(i < self.set_size() as i32);
+        self.elements().cast::<UnalignedDoubleMember>().offset(i as isize).set_value(value);
     }
 }

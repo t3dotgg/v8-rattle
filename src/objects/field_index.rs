@@ -7,7 +7,6 @@
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_13, BIT_FIELD_SHIFT_16, BIT_FIELD_SHIFT_26, BitField};
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{ACQUIRE_LOAD, TAGGED_SIZE};
-use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
@@ -15,6 +14,9 @@ use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{FieldStorageLocation, PropertyDetails, Representation, RepresentationKind};
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::utils::printf;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Wrapper class to hold a field index, usually but not necessarily generated
 /// from a property index. When available, the wrapper class captures additional
@@ -146,7 +148,7 @@ impl FieldIndex {
             RepresentationKind::Double => return FieldIndexEncoding::Double,
             _ => {}
         }
-        printf(c"%s\n".as_ptr(), rt::va!(representation.mnemonic()));
+        printf(c"%s\n".p(), rt::va!(representation.mnemonic()));
         unreachable!()
     }
 
@@ -174,13 +176,13 @@ impl FieldIndex {
         representation: Representation,
     ) -> Self {
         // DCHECK(map->instance_type() >= FIRST_NONSTRING_TYPE);
-        let inobject_property_count = Map::get_in_object_properties(map.arrow());
+        let inobject_property_count = map.get_in_object_properties();
         let is_inobject = property_index < inobject_property_count;
         let first_field_offset_in_storage: i32;
         let offset: i32;
         if is_inobject {
-            first_field_offset_in_storage = Map::get_in_object_property_offset(map.arrow(), 0);
-            offset = Map::get_in_object_property_offset(map.arrow(), property_index);
+            first_field_offset_in_storage = map.get_in_object_property_offset(0);
+            offset = map.get_in_object_property_offset(property_index);
         } else {
             // Have to have these static asserts somewhere, why not here.
             first_field_offset_in_storage = PropertyArray::offset_of_data_start();
@@ -215,10 +217,7 @@ impl FieldIndex {
 
     #[inline]
     pub unsafe fn for_descriptor(map: Tagged<Map>, descriptor_index: InternalIndex) -> Self {
-        let details = DescriptorArray::get_details(
-            Map::instance_descriptors_with_acquire_load_tag(map.arrow(), ACQUIRE_LOAD).arrow(),
-            descriptor_index,
-        );
+        let details = map.instance_descriptors_with_acquire_load_tag(ACQUIRE_LOAD).get_details(descriptor_index);
         Self::for_details(map, details)
     }
 
@@ -227,12 +226,9 @@ impl FieldIndex {
         let is_inobject = details.is_in_object();
         let offset = details.field_offset() as i32 * TAGGED_SIZE;
         let encoding = Self::field_encoding(details.representation());
-        let inobject_property_count = Map::get_in_object_properties(map.arrow());
-        let first_field_offset_in_storage: i32 = if is_inobject {
-            Map::get_in_object_property_offset(map.arrow(), 0)
-        } else {
-            PropertyArray::offset_of_data_start()
-        };
+        let inobject_property_count = map.get_in_object_properties();
+        let first_field_offset_in_storage: i32 =
+            if is_inobject { map.get_in_object_property_offset(0) } else { PropertyArray::offset_of_data_start() };
         Self::with_is_inobject(is_inobject, offset, encoding, inobject_property_count, first_field_offset_in_storage)
     }
 }

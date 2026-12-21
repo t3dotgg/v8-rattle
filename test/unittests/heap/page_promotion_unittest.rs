@@ -5,27 +5,16 @@
 // From test/unittests/heap/page-promotion-unittest.cc
 
 use std::ptr;
-use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::iterator::{__wrap_iter, ne_wrap_iter, reverse_iterator};
+use crate::lib::iterator::ne_ptr___wrap_iter;
 use crate::lib::memory::{UniquePtrPagePromotionTestPagePromotionNewToOldTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::vector::VectorFixedArrayHandle;
-use crate::src::base::iterator::reversed;
-use crate::src::base::logging::{check, check_ge_4, check_not_null, v8_fatal};
-use crate::src::copies::base::logging::cmp_gt_impl_lhs_usize;
-use crate::src::execution::isolate;
-use crate::src::flags::flags::{FlagValue, FlagValues, V8_FLAGS};
-use crate::src::handles::handles::Handle;
-use crate::src::heap::base_page::BasePage;
-use crate::src::heap::heap::Heap;
-use crate::src::heap::memory_chunk::MemoryChunk;
+use crate::src::base::iterator::reversed_vector;
+use crate::src::base::logging::{check, check_ge_2, check_gt, check_not_null};
+use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::heap::memory_chunk_layout::MemoryChunkLayout;
-use crate::src::heap::mutable_page::MutablePage;
-use crate::src::heap::new_spaces::NewSpace;
 use crate::src::heap::normal_page::NormalPage;
-use crate::src::heap::paged_spaces::PagedSpaceBase;
-use crate::src::objects::fixed_array::FixedArray;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_page_promotion_test;
 use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals};
 use crate::test_::unittests::test_utils::{TestWithHeapInternalsAndContext, WithInternalIsolateMixinWithCppHeap};
@@ -33,9 +22,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 // Tests don't work when --optimize-for-size is set.
 
@@ -45,19 +35,17 @@ pub struct PagePromotionTest {
     pub base: TestWithHeapInternalsAndContext,
 }
 
+rt::derives!(PagePromotionTest, base: TestWithHeapInternalsAndContext);
+
 impl PagePromotionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(
-            this as *mut TestWithHeapInternalsAndContext,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(PAGE_PROMOTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternalsAndContext::construct_test_with_heap_internals(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(PAGE_PROMOTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(this as *mut TestWithHeapInternalsAndContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapInternalsAndContext::destroy_test_with_heap_internals(self); }
 }
 
 #[repr(C)]
@@ -76,37 +64,36 @@ pub static PAGE_PROMOTION_TEST_VTABLE: rt::Const<(rt::VTable<PagePromotionTestVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PagePromotionTestVtable {
-            destroy: PagePromotionTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PagePromotionTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
-pub unsafe fn find_page_in_new_space(handles: *const VectorFixedArrayHandle) -> *mut NormalPage {
-    let range = reversed::<_, __wrap_iter<*const Handle<FixedArray>>, _>(handles);
-    let mut begin = range.begin();
-    let end = range.end();
-    while ne_wrap_iter(begin, end) {
-        let handle = *begin.deref_2::<*const Handle<FixedArray>, 0>();
+pub unsafe fn find_page_in_new_space(handles: Ptr<VectorFixedArrayHandle>) -> Ptr<NormalPage> {
+    let range = reversed_vector(handles);
+    let begin = range.begin_2();
+    let end = range.end_2();
+    while ne_ptr___wrap_iter(begin, end) {
+        let handle = *begin.deref();
         // One deref gets the Handle, the second deref gets the FixedArray.
         let candidate = NormalPage::from_heap_object(handle.deref().base);
-        if MemoryChunk::in_new_space(BasePage::chunk_mut(candidate as *mut BasePage))
-            && NewSpace::is_promotion_candidate(
-                Heap::new_space(BasePage::heap(candidate as *const BasePage)),
-                candidate as *const MutablePage,
-            )
+        if candidate.chunk_mut().in_new_space() && candidate.heap().new_space().is_promotion_candidate(candidate.cast())
         {
             return candidate;
         }
-        reverse_iterator::inc(&raw mut begin);
+        begin.inc();
     }
-    ptr::null_mut()
+    Ptr::null()
 }
 
 #[repr(C)]
@@ -115,8 +102,10 @@ pub struct PagePromotionTestPagePromotionNewToOldTest {
     pub base: PagePromotionTest,
 }
 
+rt::derives!(PagePromotionTestPagePromotionNewToOldTest, base: PagePromotionTest);
+
 impl PagePromotionTestPagePromotionNewToOldTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if FlagValues::SINGLE_GENERATION.to_value() {
             return;
         }
@@ -126,117 +115,91 @@ impl PagePromotionTestPagePromotionNewToOldTest {
         if !V8_FLAGS.page_promotion.to_value() {
             return;
         }
-        FlagValue::<i32>::set(&raw mut (*V8_FLAGS.p()).page_promotion_threshold, 0);
+        V8_FLAGS.page_promotion_threshold.set(0);
         // Parallel evacuation messes with fragmentation in a way that objects that
         // should be copied in semi space are promoted to old space because of
         // fragmentation.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).parallel_compaction, false);
+        V8_FLAGS.parallel_compaction.set(false);
         // Parallel scavenge introduces too much fragmentation.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).parallel_scavenge, false);
+        V8_FLAGS.parallel_scavenge.set(false);
         // We cannot optimize for size as we require a new space with more than one
         // page.
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).optimize_for_size, false);
+        V8_FLAGS.optimize_for_size.set(false);
         rt::object!(
             manual_gc_scope = ManualGCScope::construct(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap
-                )
+                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self)
             )
         );
-        {
-            let _handle_scope = rt::scoped(HandleScope::new(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut Isolate,
-            ));
-            let heap = isolate::Isolate::heap_mut(
-                WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ),
-            );
-            // Ensure that the new space is empty so that the page to be promoted
-            // does not contain the age mark.
-            TestWithHeapInternals::empty_new_space_using_gc(this as *mut TestWithHeapInternals);
-            rt::scoped!(VectorFixedArrayHandle, handles = VectorFixedArrayHandle::new());
-            TestWithHeapInternals::simulate_full_space_new_space(
-                this as *mut TestWithHeapInternals,
-                Heap::new_space(heap),
-                &raw mut handles,
-            );
-            if V8_FLAGS.minor_ms.to_value() {
-                TestWithHeapInternals::invoke_minor_gc(this as *mut TestWithHeapInternals);
-            }
-            let _cmp = cmp_gt_impl_lhs_usize(VectorFixedArrayHandle::size(&raw const handles), 0);
-            rt::check!(_cmp, v8_fatal, c"handles.size() > 0u");
-            let to_be_promoted_page = find_page_in_new_space(&raw const handles);
-            check_not_null!(to_be_promoted_page, c"(to_be_promoted_page) != nullptr");
-            check!(
-                NewSpace::is_promotion_candidate(Heap::new_space(heap), to_be_promoted_page as *const MutablePage),
-                c"heap->new_space()->IsPromotionCandidate(to_be_promoted_page)"
-            );
-            // To perform a sanity check on live bytes we need to mark the heap.
-            TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, true);
-            // Sanity check that the page meets the requirements for promotion.
-            let threshold_bytes = ((V8_FLAGS.page_promotion_threshold.to_value() as usize)
-                .wrapping_mul(MemoryChunkLayout::allocatable_memory_in_data_page())
-                / 100) as i32;
-            check_ge_4!(
-                MutablePage::live_bytes(to_be_promoted_page as *const MutablePage),
-                threshold_bytes,
-                c"to_be_promoted_page->live_bytes() >= threshold_bytes"
-            );
-            // Actual checks: The page is in new space first, but is moved to old space
-            // during a full GC.
-            check!(
-                NewSpace::contains_slow(
-                    Heap::new_space(heap),
-                    BasePage::chunk_address(to_be_promoted_page as *const BasePage)
-                ),
-                c"heap->new_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
-            );
-            check!(
-                !PagedSpaceBase::contains_slow(
-                    Heap::old_space(heap) as *const PagedSpaceBase,
-                    BasePage::chunk_address(to_be_promoted_page as *const BasePage)
-                ),
-                c"!heap->old_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
-            );
-            TestWithHeapInternals::empty_new_space_using_gc(this as *mut TestWithHeapInternals);
-            check!(
-                !NewSpace::contains_slow(
-                    Heap::new_space(heap),
-                    BasePage::chunk_address(to_be_promoted_page as *const BasePage)
-                ),
-                c"!heap->new_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
-            );
-            check!(
-                PagedSpaceBase::contains_slow(
-                    Heap::old_space(heap) as *const PagedSpaceBase,
-                    BasePage::chunk_address(to_be_promoted_page as *const BasePage)
-                ),
-                c"heap->old_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
-            );
+        let _handle_scope = rt::scoped(HandleScope::new(
+            WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self).cast(),
+        ));
+        let heap = WithInternalIsolateMixinWithCppHeap::isolate_test_with_platform_with_cpp_heap(self).heap_mut();
+        // Ensure that the new space is empty so that the page to be promoted
+        // does not contain the age mark.
+        TestWithHeapInternals::empty_new_space_using_gc(self);
+        rt::scoped!(VectorFixedArrayHandle, handles = VectorFixedArrayHandle::new());
+        TestWithHeapInternals::simulate_full_space_new_space(self, heap.new_space(), handles.p());
+        if V8_FLAGS.minor_ms.to_value() {
+            TestWithHeapInternals::invoke_minor_gc(self);
         }
+        check_gt!(handles.size(), 0, c"handles.size() > 0u");
+        let to_be_promoted_page = find_page_in_new_space(handles.p());
+        check_not_null!(to_be_promoted_page, c"(to_be_promoted_page) != nullptr");
+        check!(
+            heap.new_space().is_promotion_candidate(to_be_promoted_page.cast()),
+            c"heap->new_space()->IsPromotionCandidate(to_be_promoted_page)"
+        );
+        // To perform a sanity check on live bytes we need to mark the heap.
+        TestWithHeapInternals::simulate_incremental_marking(self, true);
+        // Sanity check that the page meets the requirements for promotion.
+        let threshold_bytes = ((V8_FLAGS.page_promotion_threshold.to_value() as usize)
+            .wrapping_mul(MemoryChunkLayout::allocatable_memory_in_data_page())
+            / 100) as i32;
+        check_ge_2!(
+            to_be_promoted_page.live_bytes(),
+            threshold_bytes,
+            c"to_be_promoted_page->live_bytes() >= threshold_bytes"
+        );
+        // Actual checks: The page is in new space first, but is moved to old space
+        // during a full GC.
+        check!(
+            heap.new_space().contains_slow(to_be_promoted_page.chunk_address()),
+            c"heap->new_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
+        );
+        check!(
+            !heap.old_space().contains_slow(to_be_promoted_page.chunk_address()),
+            c"!heap->old_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
+        );
+        TestWithHeapInternals::empty_new_space_using_gc(self);
+        check!(
+            !heap.new_space().contains_slow(to_be_promoted_page.chunk_address()),
+            c"!heap->new_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
+        );
+        check!(
+            heap.old_space().contains_slow(to_be_promoted_page.chunk_address()),
+            c"heap->old_space()->ContainsSlow(to_be_promoted_page->ChunkAddress())"
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PagePromotionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PagePromotion_NewToOld".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 35)).0, get_type_id_page_promotion_test(), SuiteApiResolver::<PagePromotionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), 35), SuiteApiResolver::<PagePromotionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".as_ptr(), 35), UniquePtrPagePromotionTestPagePromotionNewToOldTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPagePromotionTestPagePromotionNewToOldTest>(TestFactoryImpl::<PagePromotionTestPagePromotionNewToOldTest>::new_page_promotion_test_page_promotion_new_to_old_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PagePromotionTest".p(), rt::zeroed!(allocator<i8>))).0), c"PagePromotion_NewToOld".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/page-promotion-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 35)).0), get_type_id_page_promotion_test(), SuiteApiResolver::<PagePromotionTest>::get_set_up_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".p(), 35), SuiteApiResolver::<PagePromotionTest>::get_tear_down_case_or_suite(c"../../test/unittests/heap/page-promotion-unittest.cc".p(), 35), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPagePromotionTestPagePromotionNewToOldTest>(TestFactoryImpl::<PagePromotionTestPagePromotionNewToOldTest>::new_page_promotion_test_page_promotion_new_to_old_test())).0).release().cast())
     };
 }
 
 impl PagePromotionTestPagePromotionNewToOldTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        PagePromotionTest::construct(this as *mut PagePromotionTest);
-        *(this as *mut *const rt::Table) = rt::table!(PAGE_PROMOTION_TEST_PAGE_PROMOTION_NEW_TO_OLD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        PagePromotionTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(PAGE_PROMOTION_TEST_PAGE_PROMOTION_NEW_TO_OLD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PagePromotionTest::destroy(this as *mut PagePromotionTest); }
+    pub unsafe fn destroy(&self) { PagePromotionTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -256,14 +219,17 @@ pub static PAGE_PROMOTION_TEST_PAGE_PROMOTION_NEW_TO_OLD_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PagePromotionTestPagePromotionNewToOldTestVtable {
-        destroy: PagePromotionTestPagePromotionNewToOldTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PagePromotionTestPagePromotionNewToOldTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PagePromotionTestPagePromotionNewToOldTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

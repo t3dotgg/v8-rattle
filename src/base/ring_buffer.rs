@@ -5,6 +5,7 @@
 // From src/base/ring-buffer.h
 
 use crate::src::heap::base::bytes::BytesAndDuration;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -23,36 +24,36 @@ impl RingBuffer<f64> {
     pub unsafe fn new() -> Self { Self { elements: [0.0; 10], pos: 0, is_full: false } }
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, value: f64) {
-        let v = (*this).pos;
-        (*this).pos = v.wrapping_add(1);
-        *(&raw mut (*this).elements as *mut f64).offset(v as isize) = value;
-        if (*this).pos == RING_BUFFER_SIZE {
-            (*this).pos = 0;
-            (*this).is_full = true;
+    pub unsafe fn push(&self, value: f64) {
+        let v = self.pos;
+        self.m().pos = v.wrapping_add(1);
+        *self.elements.p().cast::<f64>().offset(v as isize).m() = value;
+        if self.pos == RING_BUFFER_SIZE {
+            self.m().pos = 0;
+            self.m().is_full = true;
         }
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> u8 { if (*this).is_full { RING_BUFFER_SIZE } else { (*this).pos } }
+    pub unsafe fn size(&self) -> u8 { if self.is_full { RING_BUFFER_SIZE } else { self.pos } }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+    pub unsafe fn empty(&self) -> bool { self.size() == 0 }
 
     #[inline]
-    pub unsafe fn reduce(this: *const Self, callback: impl Fn(f64, f64) -> f64 + Copy, initial: f64) -> f64 {
+    pub unsafe fn reduce(&self, callback: impl Fn(f64, f64) -> f64 + Copy, initial: f64) -> f64 {
         let mut result = initial;
-        let mut i = (*this).pos;
+        let mut i = self.pos;
         while i > 0 {
-            result = callback(result, *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize));
+            result = callback(result, *self.elements.p().cast::<f64>().offset((i as i32 - 1) as isize));
             i -= 1;
         }
-        if !(*this).is_full {
+        if !self.is_full {
             return result;
         }
         let mut i = RING_BUFFER_SIZE;
-        while i > (*this).pos {
-            result = callback(result, *(&raw const (*this).elements as *const f64).offset((i as i32 - 1) as isize));
+        while i > self.pos {
+            result = callback(result, *self.elements.p().cast::<f64>().offset((i as i32 - 1) as isize));
             i -= 1;
         }
         result
@@ -61,52 +62,44 @@ impl RingBuffer<f64> {
 
 impl BytesAndDurationBuffer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        rt::construct_array(
-            &raw mut (*this).elements as *mut BytesAndDuration,
-            rt::len(&raw const (*this).elements),
-            |e_1| *e_1 = BytesAndDuration::new(),
-        );
-        (*this).pos = 0;
-        (*this).is_full = false;
+    pub unsafe fn construct(&self) {
+        rt::construct_array(self.elements.p().cast::<BytesAndDuration>(), rt::len(self.elements.p()), |e_1| {
+            *e_1.m() = BytesAndDuration::new()
+        });
+        self.m().pos = 0;
+        self.m().is_full = false;
     }
 
     #[inline]
-    pub unsafe fn push(this: *mut Self, value: *const BytesAndDuration) {
-        let v = (*this).pos;
-        (*this).pos = v.wrapping_add(1);
-        let to = (&raw mut (*this).elements as *mut BytesAndDuration).offset(v as isize);
-        *to = *value;
-        if (*this).pos == RING_BUFFER_SIZE {
-            (*this).pos = 0;
-            (*this).is_full = true;
+    pub unsafe fn push(&self, value: Ptr<BytesAndDuration>) {
+        let v = self.pos;
+        self.m().pos = v.wrapping_add(1);
+        let to = self.elements.p().cast::<BytesAndDuration>().offset(v as isize);
+        *to.m() = *value;
+        if self.pos == RING_BUFFER_SIZE {
+            self.m().pos = 0;
+            self.m().is_full = true;
         }
     }
 
     #[inline]
     pub unsafe fn reduce(
-        this: *const Self,
-        callback: impl Fn(*const BytesAndDuration, *const BytesAndDuration) -> BytesAndDuration + Copy,
+        &self,
+        callback: impl Fn(Ptr<BytesAndDuration>, Ptr<BytesAndDuration>) -> BytesAndDuration + Copy,
         initial: BytesAndDuration,
     ) -> BytesAndDuration {
         let mut result = initial;
-        let mut i = (*this).pos;
+        let mut i = self.pos;
         while i > 0 {
-            result = callback(
-                &raw const result,
-                (&raw const (*this).elements as *const BytesAndDuration).offset((i as i32 - 1) as isize),
-            );
+            result = callback(result.p(), self.elements.p().cast::<BytesAndDuration>().offset((i as i32 - 1) as isize));
             i -= 1;
         }
-        if !(*this).is_full {
+        if !self.is_full {
             return result;
         }
         let mut i = RING_BUFFER_SIZE;
-        while i > (*this).pos {
-            result = callback(
-                &raw const result,
-                (&raw const (*this).elements as *const BytesAndDuration).offset((i as i32 - 1) as isize),
-            );
+        while i > self.pos {
+            result = callback(result.p(), self.elements.p().cast::<BytesAndDuration>().offset((i as i32 - 1) as isize));
             i -= 1;
         }
         result
@@ -115,8 +108,8 @@ impl BytesAndDurationBuffer {
 
 impl<T: Copy> RingBuffer<T> {
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        (*this).pos = 0;
-        (*this).is_full = false;
+    pub unsafe fn clear(&self) {
+        self.m().pos = 0;
+        self.m().is_full = false;
     }
 }

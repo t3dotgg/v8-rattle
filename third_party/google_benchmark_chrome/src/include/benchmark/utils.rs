@@ -15,9 +15,10 @@
 // From third_party/google_benchmark_chrome/src/include/benchmark/utils.h
 
 use crate::lib::atomic::{MEMORY_ORDER_ACQ_REL, atomic_signal_fence};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
 pub unsafe fn clobber_memory() { atomic_signal_fence(MEMORY_ORDER_ACQ_REL); }
 
 #[inline(always)]
-pub unsafe fn do_not_optimize<Tp: Copy>(value: *mut Tp) { rt::atomic_signal_fence(5i32); }
+pub unsafe fn do_not_optimize<Tp: Copy>(value: Ptr<Tp>) { rt::atomic_signal_fence(5i32); }

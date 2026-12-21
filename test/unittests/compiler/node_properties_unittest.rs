@@ -12,7 +12,7 @@ use crate::lib::memory::{
     UniquePtrNodePropertiesTestReplaceUsesTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::tuple::{tuple_1_2, tuple_2};
+use crate::lib::tuple::{tuple_1, tuple_2};
 use crate::src::base::flags::Flags;
 use crate::src::base::macros::{arraysize, arraysize_2};
 use crate::src::common::globals::BranchHint;
@@ -24,20 +24,20 @@ use crate::src::compiler::operator::{Operator, OperatorProperty};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_node_properties_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, IsNullMatcher, PredicateFormatterFromMatcher, VariadicMatcher, any_of,
-    elements_are_with_matcher, is_null, make_predicate_formatter_from_matcher_2,
+    any_of, elements_are_with_matcher, is_null, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_4, expect_eq_5,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{Matcher, PolymorphicMatcher};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,50 +45,33 @@ pub struct NodePropertiesTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(NodePropertiesTest, base: TestWithZone);
+
 impl NodePropertiesTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(NODE_PROPERTIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(NODE_PROPERTIES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn new_mock_node(this: *mut Self, op: *const Operator) -> *mut Node {
-        Node::make(TestWithZone::zone(this as *mut TestWithZone), 0, op, 0, ptr::null(), false)
+    pub unsafe fn new_mock_node(&self, op: Ptr<Operator>) -> Ptr<Node> {
+        Node::make(self.zone(), 0, op, 0, Ptr::null(), false)
     }
 
     #[inline]
-    pub unsafe fn new_mock_node_with_n1(this: *mut Self, op: *const Operator, n1: *mut Node) -> *mut Node {
-        let mut nodes: [*mut Node; 1] = [n1];
-        Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            op,
-            arraysize_2!(nodes),
-            &raw mut nodes as *const *mut Node,
-            false,
-        )
+    pub unsafe fn new_mock_node_with_n1(&self, op: Ptr<Operator>, n1: Ptr<Node>) -> Ptr<Node> {
+        let mut nodes: [Ptr<Node>; 1] = [n1];
+        Node::make(self.zone(), 0, op, arraysize_2!(nodes), nodes.p().cast(), false)
     }
 
     #[inline]
-    pub unsafe fn new_mock_node_with_n1_and_n2(
-        this: *mut Self,
-        op: *const Operator,
-        n1: *mut Node,
-        n2: *mut Node,
-    ) -> *mut Node {
-        let mut nodes: [*mut Node; 2] = [n1, n2];
-        Node::make(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            op,
-            arraysize_2!(nodes),
-            &raw mut nodes as *const *mut Node,
-            false,
-        )
+    pub unsafe fn new_mock_node_with_n1_and_n2(&self, op: Ptr<Operator>, n1: Ptr<Node>, n2: Ptr<Node>) -> Ptr<Node> {
+        let mut nodes: [Ptr<Node>; 2] = [n1, n2];
+        Node::make(self.zone(), 0, op, arraysize_2!(nodes), nodes.p().cast(), false)
     }
 }
 
@@ -108,26 +91,28 @@ pub static NODE_PROPERTIES_TEST_VTABLE: rt::Const<(rt::VTable<NodePropertiesTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NodePropertiesTestVtable {
-            destroy: NodePropertiesTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NodePropertiesTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
 pub static MOCK_OPERATOR: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_mock_operator() {
-    Operator::construct(
-        MOCK_OPERATOR.start(),
+    MOCK_OPERATOR.start().construct(
         IrOpcodeValue::Dead as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockOperator".as_ptr(),
+        c"MockOperator".p(),
         0,
         0,
         0,
@@ -140,11 +125,10 @@ pub unsafe fn start_mock_operator() {
 pub static MOCK_CALL_OPERATOR: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_mock_call_operator() {
-    Operator::construct(
-        MOCK_CALL_OPERATOR.start(),
+    MOCK_CALL_OPERATOR.start().construct(
         IrOpcodeValue::Call as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockCallOperator".as_ptr(),
+        c"MockCallOperator".p(),
         0,
         0,
         0,
@@ -160,465 +144,217 @@ pub struct NodePropertiesTestReplaceUsesTest {
     pub base: NodePropertiesTest,
 }
 
+rt::derives!(NodePropertiesTestReplaceUsesTest, base: NodePropertiesTest);
+
 impl NodePropertiesTestReplaceUsesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let node = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_OPERATOR.p());
-        let effect = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_OPERATOR.p());
-        let use_value = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::return_(common, 1),
-            node,
-        );
-        let use_effect = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::effect_phi(common, 1),
-            node,
-        );
-        let use_success = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_success(common),
-            node,
-        );
-        let use_exception = NodePropertiesTest::new_mock_node_with_n1_and_n2(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_exception(common),
-            effect,
-            node,
-        );
-        let r_value = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_OPERATOR.p());
-        let r_effect = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_OPERATOR.p());
-        let r_success = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_OPERATOR.p());
-        let r_exception = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_OPERATOR.p());
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let node = self.new_mock_node(MOCK_OPERATOR.p());
+        let effect = self.new_mock_node(MOCK_OPERATOR.p());
+        let use_value = self.new_mock_node_with_n1(common.return_(1), node);
+        let use_effect = self.new_mock_node_with_n1(common.effect_phi(1), node);
+        let use_success = self.new_mock_node_with_n1(common.if_success(), node);
+        let use_exception = self.new_mock_node_with_n1_and_n2(common.if_exception(), effect, node);
+        let r_value = self.new_mock_node(MOCK_OPERATOR.p());
+        let r_effect = self.new_mock_node(MOCK_OPERATOR.p());
+        let r_success = self.new_mock_node(MOCK_OPERATOR.p());
+        let r_exception = self.new_mock_node(MOCK_OPERATOR.p());
         NodeProperties::replace_uses(node, r_value, r_effect, r_success, r_exception);
+        expect_eq_4!(
+            r_value.p(),
+            Ptr::to(&mut use_value.input_at(0)),
+            c"r_value",
+            c"use_value->InputAt(0)",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            60
+        );
+        expect_eq_4!(
+            r_effect.p(),
+            Ptr::to(&mut use_effect.input_at(0)),
+            c"r_effect",
+            c"use_effect->InputAt(0)",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            61
+        );
+        expect_eq_4!(
+            r_success.p(),
+            Ptr::to(&mut use_success.input_at(0)),
+            c"r_success",
+            c"use_success->InputAt(0)",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            62
+        );
+        expect_eq_4!(
+            r_exception.p(),
+            Ptr::to(&mut use_exception.input_at(1)),
+            c"r_exception",
+            c"use_exception->InputAt(1)",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            63
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut node.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"node->UseCount()",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            64
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut r_value.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"r_value->UseCount()",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            65
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut r_effect.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"r_effect->UseCount()",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            66
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut r_success.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"r_success->UseCount()",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            67
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut r_exception.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"r_exception->UseCount()",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            68
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"r_value".as_ptr(),
-                c"use_value->InputAt(0)".as_ptr(),
-                &raw const r_value,
-                &Node::input_at(use_value, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(use_value)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"r_value->uses()".p(), Ptr::to(&mut r_value.uses())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        60,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"r_effect".as_ptr(),
-                c"use_effect->InputAt(0)".as_ptr(),
-                &raw const r_effect,
-                &Node::input_at(use_effect, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        61,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"r_success".as_ptr(),
-                c"use_success->InputAt(0)".as_ptr(),
-                &raw const r_success,
-                &Node::input_at(use_success, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"r_exception".as_ptr(),
-                c"use_exception->InputAt(1)".as_ptr(),
-                &raw const r_exception,
-                &Node::input_at(use_exception, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        63,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"node->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        64,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"r_value->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(r_value),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        65,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"r_effect->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(r_effect),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        66,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"r_success->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(r_success),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"r_exception->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(r_exception),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    use_value,
-                )),
-                c"r_value->uses()".as_ptr(),
-                &Node::uses(r_value),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                         69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    use_effect,
-                )),
-                c"r_effect->uses()".as_ptr(),
-                &Node::uses(r_effect),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(use_effect)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"r_effect->uses()".p(), Ptr::to(&mut r_effect.uses())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                         70,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    use_success,
-                )),
-                c"r_success->uses()".as_ptr(),
-                &Node::uses(r_success),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(use_success)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"r_success->uses()".p(), Ptr::to(&mut r_success.uses())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                         71,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    use_exception,
-                )),
-                c"r_exception->uses()".as_ptr(),
-                &Node::uses(r_exception),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(use_exception)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"r_exception->uses()".p(), Ptr::to(&mut r_exception.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
+                    72,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        72,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ReplaceUses".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"NodePropertiesTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ReplaceUses".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    47,
                 ))
                 .0,
-                47,
-            ))
-            .0,
+            ),
             get_type_id_node_properties_test(),
             SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                 47,
             ),
             SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                 47,
             ),
-            UniquePtrNodePropertiesTestReplaceUsesTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestReplaceUsesTest>(
                     TestFactoryImpl::<NodePropertiesTestReplaceUsesTest>::new_node_properties_test_replace_uses_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl NodePropertiesTestReplaceUsesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NodePropertiesTest::construct(this as *mut NodePropertiesTest);
-        *(this as *mut *const rt::Table) = rt::table!(NODE_PROPERTIES_TEST_REPLACE_USES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NodePropertiesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(NODE_PROPERTIES_TEST_REPLACE_USES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NodePropertiesTest::destroy(this as *mut NodePropertiesTest); }
+    pub unsafe fn destroy(&self) { NodePropertiesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -638,15 +374,18 @@ pub static NODE_PROPERTIES_TEST_REPLACE_USES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NodePropertiesTestReplaceUsesTestVtable {
-        destroy: NodePropertiesTestReplaceUsesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NodePropertiesTestReplaceUsesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NodePropertiesTestReplaceUsesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -656,159 +395,78 @@ pub struct NodePropertiesTestFindProjectionTest {
     pub base: NodePropertiesTest,
 }
 
+rt::derives!(NodePropertiesTestFindProjectionTest, base: NodePropertiesTest);
+
 impl NodePropertiesTestFindProjectionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let start =
-            NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, CommonOperatorBuilder::start(common, 1));
-        let proj0 = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::projection(common, 0),
-            start,
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let start = self.new_mock_node(common.start(1));
+        let proj0 = self.new_mock_node_with_n1(common.projection(0), start);
+        let proj1 = self.new_mock_node_with_n1(common.projection(1), start);
+        expect_eq_4!(
+            proj0.p(),
+            Ptr::to(&mut NodeProperties::find_projection(start, 0)),
+            c"proj0",
+            c"NodeProperties::FindProjection(start, 0)",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            81
         );
-        let proj1 = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::projection(common, 1),
-            start,
+        expect_eq_4!(
+            proj1.p(),
+            Ptr::to(&mut NodeProperties::find_projection(start, 1)),
+            c"proj1",
+            c"NodeProperties::FindProjection(start, 1)",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            82
         );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"proj0".as_ptr(),
-                c"NodeProperties::FindProjection(start, 0)".as_ptr(),
-                &raw const proj0,
-                &NodeProperties::find_projection(start, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(is_null()).call_2::<Ptr<Node>, (), (), 0>(c"NodeProperties::FindProjection(start, 2)".p(), Ptr::to(&mut NodeProperties::find_projection(start, 2))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"proj1".as_ptr(),
-                c"NodeProperties::FindProjection(start, 1)".as_ptr(),
-                &raw const proj1,
-                &NodeProperties::find_projection(start, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        82,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
-                *mut Node,
-                PolymorphicMatcher<IsNullMatcher>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(is_null()),
-                c"NodeProperties::FindProjection(start, 2)".as_ptr(),
-                &NodeProperties::find_projection(start, 2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                         83,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
-                *mut Node,
-                PolymorphicMatcher<IsNullMatcher>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(is_null()),
-                c"NodeProperties::FindProjection(start, 1234567890)".as_ptr(),
-                &NodeProperties::find_projection(start, 1234567890),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(is_null()).call_2::<Ptr<Node>, (), (), 0>(c"NodeProperties::FindProjection(start, 1234567890)".p(), Ptr::to(&mut NodeProperties::find_projection(start, 1234567890))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
+                    84,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        84,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_node_properties_test_find_projection_test_test_info() {
-    *NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"FindProjection".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 76)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 76), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 76), UniquePtrNodePropertiesTestFindProjectionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestFindProjectionTest>(TestFactoryImpl::<NodePropertiesTestFindProjectionTest>::new_node_properties_test_find_projection_test())).0) as *mut TestFactoryBase)
+    *NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"NodePropertiesTest".p(), rt::zeroed!(allocator<i8>))).0), c"FindProjection".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 76)).0), get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 76), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 76), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestFindProjectionTest>(TestFactoryImpl::<NodePropertiesTestFindProjectionTest>::new_node_properties_test_find_projection_test())).0).release().cast())
     };
 }
 
 impl NodePropertiesTestFindProjectionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NodePropertiesTest::construct(this as *mut NodePropertiesTest);
-        *(this as *mut *const rt::Table) = rt::table!(NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NodePropertiesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NodePropertiesTest::destroy(this as *mut NodePropertiesTest); }
+    pub unsafe fn destroy(&self) { NodePropertiesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -828,15 +486,18 @@ pub static NODE_PROPERTIES_TEST_FIND_PROJECTION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NodePropertiesTestFindProjectionTestVtable {
-        destroy: NodePropertiesTestFindProjectionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NodePropertiesTestFindProjectionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NodePropertiesTestFindProjectionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -846,101 +507,54 @@ pub struct NodePropertiesTestCollectControlProjectionsBranchTest {
     pub base: NodePropertiesTest,
 }
 
+rt::derives!(NodePropertiesTestCollectControlProjectionsBranchTest, base: NodePropertiesTest);
+
 impl NodePropertiesTestCollectControlProjectionsBranchTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result = rt::room!([*mut Node; 2]);
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let branch = NodePropertiesTest::new_mock_node(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::branch(common, BranchHint::None, BranchSemantics::Unspecified),
+    pub unsafe fn test_body(&self) {
+        let mut result = rt::room!([Ptr<Node>; 2]);
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let branch = self.new_mock_node(common.branch(BranchHint::None, BranchSemantics::Unspecified));
+        let if_false = self.new_mock_node_with_n1(common.if_false(), branch);
+        let if_true = self.new_mock_node_with_n1(common.if_true(), branch);
+        NodeProperties::collect_control_projections(branch, result.p().cast(), arraysize!(result));
+        expect_eq_4!(
+            if_true.p(),
+            result[0].p(),
+            c"if_true",
+            c"result[0]",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            95
         );
-        let if_false = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_false(common),
-            branch,
+        expect_eq_5!(
+            if_false.p(),
+            result[1].p(),
+            c"if_false",
+            c"result[1]",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            96
         );
-        let if_true = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_true(common),
-            branch,
-        );
-        NodeProperties::collect_control_projections(branch, &raw mut result as *mut *mut Node, arraysize!(result));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"if_true".as_ptr(),
-                c"result[0]".as_ptr(),
-                &raw const if_true,
-                &raw const result[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        95,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"if_false".as_ptr(),
-                c"result[1]".as_ptr(),
-                &raw const if_false,
-                &raw const result[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        96,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_node_properties_test_collect_control_projections_branch_test_test_info() {
-    *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectControlProjections_Branch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 88)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 88), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 88), UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsBranchTest>::new_node_properties_test_collect_control_projections_branch_test())).0) as *mut TestFactoryBase)
+    *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"NodePropertiesTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectControlProjections_Branch".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 88)).0), get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 88), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 88), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsBranchTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsBranchTest>::new_node_properties_test_collect_control_projections_branch_test())).0).release().cast())
     };
 }
 
 impl NodePropertiesTestCollectControlProjectionsBranchTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NodePropertiesTest::construct(this as *mut NodePropertiesTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NodePropertiesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NodePropertiesTest::destroy(this as *mut NodePropertiesTest); }
+    pub unsafe fn destroy(&self) { NodePropertiesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -961,15 +575,18 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_BRANCH_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NodePropertiesTestCollectControlProjectionsBranchTestVtable {
-        destroy: NodePropertiesTestCollectControlProjectionsBranchTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NodePropertiesTestCollectControlProjectionsBranchTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NodePropertiesTestCollectControlProjectionsBranchTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -979,99 +596,54 @@ pub struct NodePropertiesTestCollectControlProjectionsCallTest {
     pub base: NodePropertiesTest,
 }
 
+rt::derives!(NodePropertiesTestCollectControlProjectionsCallTest, base: NodePropertiesTest);
+
 impl NodePropertiesTestCollectControlProjectionsCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result = rt::room!([*mut Node; 2]);
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let call = NodePropertiesTest::new_mock_node(this as *mut NodePropertiesTest, MOCK_CALL_OPERATOR.p());
-        let if_ex = NodePropertiesTest::new_mock_node_with_n1_and_n2(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_exception(common),
-            call,
-            call,
+    pub unsafe fn test_body(&self) {
+        let mut result = rt::room!([Ptr<Node>; 2]);
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let call = self.new_mock_node(MOCK_CALL_OPERATOR.p());
+        let if_ex = self.new_mock_node_with_n1_and_n2(common.if_exception(), call, call);
+        let if_ok = self.new_mock_node_with_n1(common.if_success(), call);
+        NodeProperties::collect_control_projections(call, result.p().cast(), arraysize!(result));
+        expect_eq_4!(
+            if_ok.p(),
+            result[0].p(),
+            c"if_ok",
+            c"result[0]",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            107
         );
-        let if_ok = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_success(common),
-            call,
+        expect_eq_5!(
+            if_ex.p(),
+            result[1].p(),
+            c"if_ex",
+            c"result[1]",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            108
         );
-        NodeProperties::collect_control_projections(call, &raw mut result as *mut *mut Node, arraysize!(result));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"if_ok".as_ptr(),
-                c"result[0]".as_ptr(),
-                &raw const if_ok,
-                &raw const result[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        107,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"if_ex".as_ptr(),
-                c"result[1]".as_ptr(),
-                &raw const if_ex,
-                &raw const result[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        108,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_node_properties_test_collect_control_projections_call_test_test_info() {
-    *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectControlProjections_Call".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 100), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 100), UniquePtrNodePropertiesTestCollectControlProjectionsCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsCallTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsCallTest>::new_node_properties_test_collect_control_projections_call_test())).0) as *mut TestFactoryBase)
+    *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"NodePropertiesTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectControlProjections_Call".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 100)).0), get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 100), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 100), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsCallTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsCallTest>::new_node_properties_test_collect_control_projections_call_test())).0).release().cast())
     };
 }
 
 impl NodePropertiesTestCollectControlProjectionsCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NodePropertiesTest::construct(this as *mut NodePropertiesTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NodePropertiesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NodePropertiesTest::destroy(this as *mut NodePropertiesTest); }
+    pub unsafe fn destroy(&self) { NodePropertiesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1092,15 +664,18 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_CALL_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NodePropertiesTestCollectControlProjectionsCallTestVtable {
-        destroy: NodePropertiesTestCollectControlProjectionsCallTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NodePropertiesTestCollectControlProjectionsCallTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NodePropertiesTestCollectControlProjectionsCallTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1110,147 +685,77 @@ pub struct NodePropertiesTestCollectControlProjectionsSwitchTest {
     pub base: NodePropertiesTest,
 }
 
+rt::derives!(NodePropertiesTestCollectControlProjectionsSwitchTest, base: NodePropertiesTest);
+
 impl NodePropertiesTestCollectControlProjectionsSwitchTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut result = rt::room!([*mut Node; 3]);
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let sw = NodePropertiesTest::new_mock_node(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::switch(common, 3),
-        );
-        let if_default = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_default(common, BranchHint::None),
-            sw,
-        );
-        let if_value1 = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_value(common, 1, 0, BranchHint::None),
-            sw,
-        );
-        let if_value2 = NodePropertiesTest::new_mock_node_with_n1(
-            this as *mut NodePropertiesTest,
-            CommonOperatorBuilder::if_value(common, 2, 0, BranchHint::None),
-            sw,
-        );
-        NodeProperties::collect_control_projections(sw, &raw mut result as *mut *mut Node, arraysize!(result));
+    pub unsafe fn test_body(&self) {
+        let mut result = rt::room!([Ptr<Node>; 3]);
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let sw = self.new_mock_node(common.switch(3));
+        let if_default = self.new_mock_node_with_n1(common.if_default(BranchHint::None), sw);
+        let if_value1 = self.new_mock_node_with_n1(common.if_value(1, 0, BranchHint::None), sw);
+        let if_value2 = self.new_mock_node_with_n1(common.if_value(2, 0, BranchHint::None), sw);
+        NodeProperties::collect_control_projections(sw, result.p().cast(), arraysize!(result));
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<VariadicMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                *mut Node,
-                VariadicMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(any_of::<_, tuple_2<*mut Node, *mut Node>>(
-                    if_value1, if_value2,
-                )),
-                c"result[0]".as_ptr(),
-                &raw const result[0],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(any_of::<_, tuple_2<Ptr<Node>, Ptr<Node>>>(if_value1, if_value2)).call_2::<Ptr<Node>, (), (), 0>(c"result[0]".p(), result[0].p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                         120,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<VariadicMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                *mut Node,
-                VariadicMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(any_of::<_, tuple_2<*mut Node, *mut Node>>(
-                    if_value1, if_value2,
-                )),
-                c"result[1]".as_ptr(),
-                &raw const result[1],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(any_of::<_, tuple_2<Ptr<Node>, Ptr<Node>>>(if_value1, if_value2)).call_2::<Ptr<Node>, (), (), 0>(c"result[1]".p(), result[1].p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/node-properties-unittest.cc".p(),
                         121,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"if_default".as_ptr(),
-                c"result[2]".as_ptr(),
-                &raw const if_default,
-                &raw const result[2],
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(),
-                        122,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_5!(
+            if_default.p(),
+            result[2].p(),
+            c"if_default",
+            c"result[2]",
+            c"../../test/unittests/compiler/node-properties-unittest.cc",
+            122
+        );
     }
 }
 
-pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_node_properties_test_collect_control_projections_switch_test_test_info() {
-    *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"NodePropertiesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectControlProjections_Switch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 112)).0, get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 112), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".as_ptr(), 112), UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsSwitchTest>::new_node_properties_test_collect_control_projections_switch_test())).0) as *mut TestFactoryBase)
+    *NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"NodePropertiesTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectControlProjections_Switch".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 112)).0), get_type_id_node_properties_test(), SuiteApiResolver::<NodePropertiesTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 112), SuiteApiResolver::<NodePropertiesTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/node-properties-unittest.cc".p(), 112), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrNodePropertiesTestCollectControlProjectionsSwitchTest>(TestFactoryImpl::<NodePropertiesTestCollectControlProjectionsSwitchTest>::new_node_properties_test_collect_control_projections_switch_test())).0).release().cast())
     };
 }
 
 impl NodePropertiesTestCollectControlProjectionsSwitchTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        NodePropertiesTest::construct(this as *mut NodePropertiesTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        NodePropertiesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NodePropertiesTest::destroy(this as *mut NodePropertiesTest); }
+    pub unsafe fn destroy(&self) { NodePropertiesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1271,14 +776,17 @@ pub static NODE_PROPERTIES_TEST_COLLECT_CONTROL_PROJECTIONS_SWITCH_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NodePropertiesTestCollectControlProjectionsSwitchTestVtable {
-        destroy: NodePropertiesTestCollectControlProjectionsSwitchTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NodePropertiesTestCollectControlProjectionsSwitchTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: NodePropertiesTestCollectControlProjectionsSwitchTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -36,13 +36,14 @@ use crate::src::wasm::value_type::{CanonicalTypeIndex, print_type_index};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::copies::lib::ostream::print_i8;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Message {
     /// Streams a non-pointer value to this object. If building a version of
     /// GoogleTest with ABSL, this overload is only enabled if the value does not
     /// have an AbslStringify definition.
     #[inline]
-    pub unsafe fn shl_i8(this: *mut Self, val: i8) -> *mut Self {
+    pub unsafe fn shl_i8(&self, val: i8) -> Ptr<Self> {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -57,12 +58,12 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_i8(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
+        print_i8(self.ss.deref().cast::<u8>().add(16).cast(), val);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_path(this: *mut Self, val: *const path) -> *mut Self {
+    pub unsafe fn shl_path(&self, val: Ptr<path>) -> Ptr<Self> {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -77,12 +78,12 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_path(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val);
-        this
+        print_path(self.ss.deref().cast::<u8>().add(16).cast(), val);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_canonical_type_index(this: *mut Self, val: CanonicalTypeIndex) -> *mut Self {
+    pub unsafe fn shl_canonical_type_index(&self, val: CanonicalTypeIndex) -> Ptr<Self> {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -97,12 +98,12 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        print_type_index(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val.base);
-        this
+        print_type_index(self.ss.deref().cast::<u8>().add(16).cast(), val.base);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn shl_wasm_opcode(this: *mut Self, val: WasmOpcode) -> *mut Self {
+    pub unsafe fn shl_wasm_opcode(&self, val: WasmOpcode) -> Ptr<Self> {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -117,8 +118,8 @@ impl Message {
         // from the global namespace.  With this using declaration,
         // overloads of << defined in the global namespace and those
         // visible via Koenig lookup are both exposed in this function.
-        ostream::shl_i32(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, val as i32);
-        this
+        self.ss.deref().cast::<u8>().add(16).cast::<ostream>().shl_i32(val as i32);
+        self.p()
     }
 
     /// Streams a pointer value to this object.
@@ -135,13 +136,13 @@ impl Message {
     /// ensure consistent result across compilers, we always treat NULL
     /// as "(null)".
     #[inline]
-    pub unsafe fn shl_operator(this: *mut Self, pointer: *const Operator) -> *mut Self {
+    pub unsafe fn shl_operator(&self, pointer: Ptr<Operator>) -> Ptr<Self> {
         // NOLINT
         if pointer.is_null() {
-            print_str(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, c"(null)".as_ptr());
+            print_str(self.ss.deref().cast::<u8>().add(16).cast(), c"(null)".p());
         } else {
-            ostream::shl_void(((*this).ss.deref() as *mut u8).add(16) as *mut ostream, pointer as *const rt::c_void);
+            self.ss.deref().cast::<u8>().add(16).cast::<ostream>().shl_void(pointer.cast());
         }
-        this
+        self.p()
     }
 }

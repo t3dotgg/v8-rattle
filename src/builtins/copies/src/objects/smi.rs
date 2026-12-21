@@ -8,6 +8,7 @@ use crate::src::common::operation::Operation;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::TaggedSmi;
 use crate::src::runtime::runtime::DebugPrintValueType;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Smi {
     #[inline]

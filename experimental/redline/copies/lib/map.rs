@@ -10,55 +10,53 @@
 // From third_party/libc++/src/include/map
 
 use crate::lib::map::{
-    MapConstIteratorStringConst, MapHit, MapI32StringView, MapStringConst, MapStringMapUsize, MapUsizeVector,
+    MapConstIteratorStringConst, MapHit, MapI32StringView, MapStringConst, MapUsizeVector,
     MapValueCompareI8CharTraitsStringConst,
 };
 use crate::lib::memory::allocator;
-use crate::lib::tree::{
-    TreeHit, TreeNodeI32StringView, TreeNodeStringConst, TreeStringConst, TreeStringMapUsize, __tree_node,
-};
-use crate::lib::utility::PairUsizeConstUsize;
-use crate::opaque::ValueTypeUsize;
+use crate::lib::string::string;
+use crate::lib::tree::{TreeNodeI32StringView, TreeNodeStringConst};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2};
+use crate::lib::utility::PIECEWISE_CONSTRUCT_STATIC;
+use rt::{Place as _, Ptr, Text as _};
 
 impl MapValueCompareI8CharTraitsStringConst {
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self { this }
-}
-
-impl MapStringMapUsize {
-    #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) { TreeStringMapUsize::destroy_string(&raw mut (*this).__tree); }
-}
-
-impl MapHit {
-    #[inline]
-    pub unsafe fn destroy_hit(this: *mut Self) { TreeHit::destroy_hit(&raw mut (*this).__tree); }
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> { self.p() }
 }
 
 impl MapStringConst {
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> MapConstIteratorStringConst {
-        MapConstIteratorStringConst::from___value_type(TreeStringConst::begin::<TreeNodeStringConst>(
-            &raw const (*this).__tree,
-        ))
+    pub unsafe fn begin(&self) -> MapConstIteratorStringConst {
+        MapConstIteratorStringConst::from___value_type(self.__tree.begin::<TreeNodeStringConst>())
+    }
+
+    pub unsafe fn index(&self, __k: Ptr<string>) -> Ptr<string> {
+        self.__tree
+            .__emplace_unique_tuple_tuple(
+                PIECEWISE_CONSTRUCT_STATIC.p(),
+                Ptr::to(&mut forward_as_tuple(__k)),
+                Ptr::to(&mut forward_as_tuple_2()),
+            )
+            .first
+            .second
+            .p()
     }
 }
 
 impl rt::Destroy for MapHit {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapHit) { MapHit::destroy_hit(this) }
+    unsafe fn destroy(this: *mut MapHit) { MapHit::destroy(&*this) }
 }
 
 impl rt::Destroy for MapI32StringView {
     #[inline(always)]
     unsafe fn destroy(this: *mut MapI32StringView) {
-        MapI32StringView::destroy_2::<allocator<TreeNodeI32StringView>>(this)
+        MapI32StringView::destroy_3::<allocator<TreeNodeI32StringView>>(&*this)
     }
 }
 
 impl rt::Destroy for MapUsizeVector {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapUsizeVector) {
-        MapUsizeVector::destroy::<__tree_node<ValueTypeUsize, PairUsizeConstUsize>, ()>(this)
-    }
+    unsafe fn destroy(this: *mut MapUsizeVector) { MapUsizeVector::destroy(&*this) }
 }

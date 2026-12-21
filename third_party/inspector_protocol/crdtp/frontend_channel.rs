@@ -7,6 +7,7 @@
 use std::ptr;
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
+use rt::{Place as _, Ptr, Text as _};
 
 /// =============================================================================
 /// FrontendChannel - For sending notifications and responses to protocol clients
@@ -14,15 +15,15 @@ use crate::third_party::inspector_protocol::crdtp::serializable::Serializable;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FrontendChannel {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl FrontendChannel {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(FRONTEND_CHANNEL_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(FRONTEND_CHANNEL_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Sends protocol responses and notifications. The |call_id| parameter is
     /// seemingly redundant because it's also included in the message, but
@@ -32,30 +33,30 @@ impl FrontendChannel {
     /// message.
     #[inline(always)]
     pub unsafe fn send_protocol_response(
-        this: *mut Self,
+        &self,
         call_id: i32,
         message: unique_ptr<Serializable, default_delete<Serializable>>,
     ) {
-        ((**(this as *const *const FrontendChannelVtable)).send_protocol_response)(
-            this,
+        ((*self.p().cast::<Ptr<FrontendChannelVtable>>()).send_protocol_response)(
+            self.p().raw(),
             call_id,
             rt::same_bytes(message),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn send_protocol_notification(
-        this: *mut Self,
-        message: unique_ptr<Serializable, default_delete<Serializable>>,
-    ) {
-        ((**(this as *const *const FrontendChannelVtable)).send_protocol_notification)(this, rt::same_bytes(message))
+    pub unsafe fn send_protocol_notification(&self, message: unique_ptr<Serializable, default_delete<Serializable>>) {
+        ((*self.p().cast::<Ptr<FrontendChannelVtable>>()).send_protocol_notification)(
+            self.p().raw(),
+            rt::same_bytes(message),
+        )
     }
 
     /// Session implementations may queue notifications for performance or
     /// other considerations; this is a hook for domain handlers to manually flush.
     #[inline(always)]
-    pub unsafe fn flush_protocol_notifications(this: *mut Self) {
-        ((**(this as *const *const FrontendChannelVtable)).flush_protocol_notifications)(this)
+    pub unsafe fn flush_protocol_notifications(&self) {
+        ((*self.p().cast::<Ptr<FrontendChannelVtable>>()).flush_protocol_notifications)(self.p().raw())
     }
 }
 
@@ -73,10 +74,10 @@ pub static FRONTEND_CHANNEL_VTABLE: rt::Const<(rt::VTable<FrontendChannelVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FrontendChannelVtable {
-        destroy: FrontendChannel::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FrontendChannel::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         send_protocol_response: |p0, p1, p2| rt::pure_virtual(),
         send_protocol_notification: |p0, p1| rt::pure_virtual(),

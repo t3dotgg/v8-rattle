@@ -4,11 +4,9 @@
 //
 // From include/cppgc/internal/name-trait.h
 
-use std::ptr;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::name_trait::{HeapObjectName, HeapObjectNameForUnnamedObject, NameBuffer, NameTrait};
-use crate::include::cppgc::name_provider::{HIDDEN_NAME, NameProvider};
-use crate::test_::unittests::copies::heap::cppgc::minor_gc_unittest::NestedInConstructionWithYoungRef;
+use crate::include::cppgc::name_provider::HIDDEN_NAME;
 use crate::test_::unittests::execution::thread_termination_unittest::ConsoleImpl;
 use crate::test_::unittests::heap::cppgc::{
     allocation_unittest, concurrent_marking_unittest, cross_thread_persistent_unittest, custom_spaces_unittest,
@@ -57,7 +55,8 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
 };
 use crate::test_::unittests::heap::cppgc::member_unittest::{GCedWithConstWeakMember, GCedWithMembers};
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
-    GCType, GCedWithInlinedArray, InConstructionWithYoungRef, Large, SimpleGCed, Small,
+    GCType, GCedWithInlinedArray, InConstructionWithYoungRef, Large, NestedInConstructionWithYoungRef, SimpleGCed,
+    Small,
 };
 use crate::test_::unittests::heap::cppgc::name_trait_unittest::{ClassWithName, NoName, OtherNoName};
 use crate::test_::unittests::heap::cppgc::persistent_family_unittest::{DerivedGCed, DestructionCounter, TraceCounter};
@@ -89,150 +88,150 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     WrappedData, WrappedWithConservativeGCInCtor,
 };
 use crate::test_::unittests::snapshot::serialize_unittest::DummyWrappable;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn get_typename_large_normal_object() -> *const i8 {
+pub unsafe fn get_typename_large_normal_object() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_LARGE_NORMAL_OBJECT.p()).name as *const i8
+    GET_TYPENAME_BUFFER_LARGE_NORMAL_OBJECT.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_movable_sampled_holder() -> *const i8 {
+pub unsafe fn get_typename_movable_sampled_holder() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_MOVABLE_SAMPLED_HOLDER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_MOVABLE_SAMPLED_HOLDER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_check_g_ced_with_mixin_in_construction_before_initializer_list() -> *const i8 {
+pub unsafe fn get_typename_check_g_ced_with_mixin_in_construction_before_initializer_list() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST.p()).name
-        as *const i8
+    GET_TYPENAME_BUFFER_CHECK_G_CED_WITH_MIXIN_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_check_object_in_construction_before_initializer_list() -> *const i8 {
+pub unsafe fn get_typename_check_object_in_construction_before_initializer_list() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_CHECK_OBJECT_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST.p()).name as *const i8
+    GET_TYPENAME_BUFFER_CHECK_OBJECT_IN_CONSTRUCTION_BEFORE_INITIALIZER_LIST.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_cloner() -> *const i8 {
+pub unsafe fn get_typename_cloner() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_CLONER_4.p()).name as *const i8
+    GET_TYPENAME_BUFFER_CLONER_4.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_concurrently_traceable() -> *const i8 {
+pub unsafe fn get_typename_concurrently_traceable() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_CONCURRENTLY_TRACEABLE_G_CED_HOLDER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_CONCURRENTLY_TRACEABLE_G_CED_HOLDER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_g_ced_holder() -> *const i8 {
+pub unsafe fn get_typename_g_ced_g_ced_holder() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_G_CED_HOLDER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_G_CED_HOLDER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_callback() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_callback() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_CALLBACK_G_CED_HOLDER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_CALLBACK_G_CED_HOLDER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_mixin() -> *const i8 {
+pub unsafe fn get_typename_mixin() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_MIXIN.p()).name as *const i8
+    GET_TYPENAME_BUFFER_MIXIN.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_composite_with_vtable() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_composite_with_vtable() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_COMPOSITE_WITH_VTABLE.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_COMPOSITE_WITH_VTABLE.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_in_construction_callback() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_in_construction_callback() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_IN_CONSTRUCTION_CALLBACK.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_IN_CONSTRUCTION_CALLBACK.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_large() -> *const i8 {
+pub unsafe fn get_typename_large() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_LARGE_G_CED_WITH_INLINED_ARRAY.p()).name as *const i8
+    GET_TYPENAME_BUFFER_LARGE_G_CED_WITH_INLINED_ARRAY.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_mixin_with_post_construction_callback() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_mixin_with_post_construction_callback() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_MIXIN_WITH_POST_CONSTRUCTION_CALLBACK.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_MIXIN_WITH_POST_CONSTRUCTION_CALLBACK.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_multiple_member() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_multiple_member() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_MULTIPLE_MEMBER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_MULTIPLE_MEMBER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_multiple_member_2() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_multiple_member_2() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_MULTIPLE_MEMBER_2.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_MULTIPLE_MEMBER_2.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_callback_and_child() -> *const i8 {
+pub unsafe fn get_typename_g_ced_with_callback_and_child() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_WITH_CALLBACK_AND_CHILD_HOLDER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_WITH_CALLBACK_AND_CHILD_HOLDER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_nested_in_construction_with_young_ref() -> *const i8 {
+pub unsafe fn get_typename_nested_in_construction_with_young_ref() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_NESTED_IN_CONSTRUCTION_WITH_YOUNG_REF.p()).name as *const i8
+    GET_TYPENAME_BUFFER_NESTED_IN_CONSTRUCTION_WITH_YOUNG_REF.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_inherited() -> *const i8 {
+pub unsafe fn get_typename_g_ced_inherited() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_INHERITED.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_INHERITED.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_console_impl() -> *const i8 {
+pub unsafe fn get_typename_console_impl() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_CONSOLE_IMPL.p()).name as *const i8
+    GET_TYPENAME_BUFFER_CONSOLE_IMPL.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced() -> *const i8 {
+pub unsafe fn get_typename_g_ced() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_G_CED_9.p()).name as *const i8
+    GET_TYPENAME_BUFFER_G_CED_9.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_wrapped_with_conservative_gc_in_ctor() -> *const i8 {
+pub unsafe fn get_typename_wrapped_with_conservative_gc_in_ctor() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR.p()).name as *const i8
+    GET_TYPENAME_BUFFER_WRAPPED_WITH_CONSERVATIVE_GC_IN_CTOR.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_ephemeron_container() -> *const i8 {
+pub unsafe fn get_typename_ephemeron_container() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_EPHEMERON_CONTAINER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_EPHEMERON_CONTAINER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_ephemeron_container_backing() -> *const i8 {
+pub unsafe fn get_typename_ephemeron_container_backing() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_EPHEMERON_CONTAINER_BACKING.p()).name as *const i8
+    GET_TYPENAME_BUFFER_EPHEMERON_CONTAINER_BACKING.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_ephemeron_key() -> *const i8 {
+pub unsafe fn get_typename_ephemeron_key() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_EPHEMERON_KEY.p()).name as *const i8
+    GET_TYPENAME_BUFFER_EPHEMERON_KEY.p().name.p().cast()
 }
 
 /// NameBuffer is an indirection that is needed to make sure that only a
@@ -793,23 +792,23 @@ pub static GET_TYPENAME_BUFFER_LARGE_FINALIZABLE: rt::Const<NameBuffer<59, 60>> 
 impl NameTrait<LargeNormalObject> {
     #[inline]
     pub unsafe fn get_name_large_normal_object(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_large_normal_object(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_large_normal_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_large_normal_object(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_large_normal_object(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_large_normal_object(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_large_normal_object(), name_was_hidden: false }
     }
@@ -817,30 +816,30 @@ impl NameTrait<LargeNormalObject> {
 
 impl NameTrait<MovableSampledGCed> {
     pub unsafe fn get_name_plain_movable_sampled_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_24(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_24(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<MovableSampledHolder> {
     #[inline]
     pub unsafe fn get_name_movable_sampled_holder(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_movable_sampled_holder(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_movable_sampled_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_movable_sampled_holder(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_movable_sampled_holder(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_movable_sampled_holder(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_movable_sampled_holder(), name_was_hidden: false }
     }
@@ -848,38 +847,38 @@ impl NameTrait<MovableSampledHolder> {
 
 impl NameTrait<AlignedCustomPadding> {
     pub unsafe fn get_name_plain_aligned_custom_padding(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_18(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_18(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<AllocatingFinalizer> {
     pub unsafe fn get_name_plain_allocating_finalizer(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_25(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_25(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<BaseWithVirtualDestructor> {
     pub unsafe fn get_name_plain_base_with_virtual_destructor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_12(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_12(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<BasicType> {
     pub unsafe fn get_name_plain_basic_type(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CallbackInCtor> {
     pub unsafe fn get_name_plain_callback_in_ctor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_13(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_13(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> {
     #[inline]
     pub unsafe fn get_name_check_g_ced_with_mixin_in_construction_before_initializer_list(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_check_g_ced_with_mixin_in_construction_before_initializer_list(obj, name_retrieval_mode)
@@ -890,18 +889,18 @@ impl NameTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> {
         p1: u8,
     ) -> HeapObjectName {
         Self::get_name_check_g_ced_with_mixin_in_construction_before_initializer_list(
-            p0,
+            Ptr::new(p0),
             HeapObjectNameForUnnamedObject::from_raw(p1),
         )
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_check_g_ced_with_mixin_in_construction_before_initializer_list(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName {
             value: get_typename_check_g_ced_with_mixin_in_construction_before_initializer_list(),
@@ -913,7 +912,7 @@ impl NameTrait<CheckGCedWithMixinInConstructionBeforeInitializerList> {
 impl NameTrait<CheckObjectInConstructionBeforeInitializerList> {
     #[inline]
     pub unsafe fn get_name_check_object_in_construction_before_initializer_list(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_check_object_in_construction_before_initializer_list(obj, name_retrieval_mode)
@@ -924,18 +923,18 @@ impl NameTrait<CheckObjectInConstructionBeforeInitializerList> {
         p1: u8,
     ) -> HeapObjectName {
         Self::get_name_check_object_in_construction_before_initializer_list(
-            p0,
+            Ptr::new(p0),
             HeapObjectNameForUnnamedObject::from_raw(p1),
         )
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_check_object_in_construction_before_initializer_list(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName {
             value: get_typename_check_object_in_construction_before_initializer_list(),
@@ -946,13 +945,13 @@ impl NameTrait<CheckObjectInConstructionBeforeInitializerList> {
 
 impl NameTrait<Child> {
     pub unsafe fn get_name_plain_child(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_26(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_26(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<persistent_family_unittest::Child> {
     pub unsafe fn get_name_plain_child(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_26(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_26(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -961,48 +960,48 @@ impl NameTrait<ChildOfBaseWithVirtualDestructor> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_19(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_19(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ClassWithName> {
     pub unsafe fn get_name_plain_class_with_name(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Cloner> {
     pub unsafe fn get_name_plain_cloner_persistent(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_12(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_12(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     pub unsafe fn get_name_plain_cloner_weak_persistent(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_27(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_27(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     pub unsafe fn get_name_plain_cloner_cross_thread_persistent(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_28(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_28(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_cloner(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_cloner(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_cloner_weak_cross_thread_persistent(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_cloner(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_cloner(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_cloner(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_cloner(), name_was_hidden: false }
     }
@@ -1010,61 +1009,61 @@ impl NameTrait<Cloner> {
 
 impl NameTrait<CompactableGCed> {
     pub unsafe fn get_name_plain_compactable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<custom_spaces_unittest::CompactableGCed> {
     pub unsafe fn get_name_plain_compactable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CompactableHolder<10, 10>> {
     pub unsafe fn get_name_plain_compactable_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_29(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_29(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CompactableHolder<1, 1>> {
     pub unsafe fn get_name_plain_compactable_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_14(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_14(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CompactableHolder<3, 3>> {
     pub unsafe fn get_name_plain_compactable_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_14(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_14(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ConcurrentlyTraceable> {
     pub unsafe fn get_name_plain_concurrently_traceable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_29(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_29(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CustomGCed1> {
     pub unsafe fn get_name_plain_custom_g_ced1(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CustomGCed2> {
     pub unsafe fn get_name_plain_custom_g_ced2(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CustomGCedFinal1> {
     pub unsafe fn get_name_plain_custom_g_ced_final1(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CustomGCedFinal2> {
     pub unsafe fn get_name_plain_custom_g_ced_final2(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -1073,61 +1072,61 @@ impl NameTrait<CustomGCedWithDoubleWordAlignment> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_30(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_30(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CustomPadding> {
     pub unsafe fn get_name_plain_custom_padding(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_16(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_16(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DefaultCompactableGCed> {
     pub unsafe fn get_name_plain_default_compactable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_17(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_17(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DerivedGCed> {
     pub unsafe fn get_name_plain_derived_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<member_unittest::DerivedGCed> {
     pub unsafe fn get_name_plain_derived_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DestructionCounter> {
     pub unsafe fn get_name_plain_destruction_counter(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DoubleWordAligned> {
     pub unsafe fn get_name_plain_double_word_aligned(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_16(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_16(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DynamicallySized> {
     pub unsafe fn get_name_plain_dynamically_sized(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DynamicallySizedObject> {
     pub unsafe fn get_name_plain_dynamically_sized_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_17(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_17(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<EphemeronHolder> {
     pub unsafe fn get_name_plain_ephemeron_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -1136,271 +1135,271 @@ impl NameTrait<EphemeronHolderForKeyWithCallback> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_30(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_30(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<EphemeronHolderWithMixins> {
     pub unsafe fn get_name_plain_ephemeron_holder_with_mixins(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_12(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_12(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ExpectAtomicPause> {
     pub unsafe fn get_name_plain_expect_atomic_pause(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_16(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_16(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LargeFinalizable> {
     pub unsafe fn get_name_plain_large_finalizable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_25(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_25(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<NormalFinalizable> {
     pub unsafe fn get_name_plain_normal_finalizable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Foo> {
     pub unsafe fn get_name_plain_foo(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_20(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_20(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCInDestructor> {
     pub unsafe fn get_name_plain_gc_in_destructor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_13(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_13(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCed<128>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<128>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_page_unittest::GCed<128>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<131072>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCed<131072>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_page_unittest::GCed<131072>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_statistics_collector_unittest::GCed<1>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCed<1>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_page_unittest::GCed<1>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<1>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<240>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<256>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_page_unittest::GCed<32>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<32>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCed<32>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_page_unittest::GCed<64>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<64>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCed<64>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_statistics_collector_unittest::GCed<65536>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::GCed<8>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_page_unittest::GCed<8>> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<marker_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<marking_visitor_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<heap_registry_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<prefinalizer_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<testing_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<allocation_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<liveness_broker_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<cross_thread_persistent_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ephemeron_pair_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<visitor_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<concurrent_marking_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<persistent_family_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<marking_verifier_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<object_size_trait_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<member_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<garbage_collected_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<write_barrier_unittest::GCed> {
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -1409,30 +1408,30 @@ impl NameTrait<GCedExpectSweepingOnOwningThread> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_19(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_19(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedHolder<ConcurrentlyTraceable>> {
     #[inline]
     pub unsafe fn get_name_concurrently_traceable(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_concurrently_traceable(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_concurrently_traceable_g_ced_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_concurrently_traceable(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_concurrently_traceable(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_concurrently_traceable(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_concurrently_traceable(), name_was_hidden: false }
     }
@@ -1441,23 +1440,23 @@ impl NameTrait<GCedHolder<ConcurrentlyTraceable>> {
 impl NameTrait<GCedHolder<concurrent_marking_unittest::GCed>> {
     #[inline]
     pub unsafe fn get_name_g_ced_g_ced_holder(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_g_ced_holder(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_g_ced_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_g_ced_holder(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_g_ced_holder(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_g_ced_holder(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_g_ced_holder(), name_was_hidden: false }
     }
@@ -1466,23 +1465,23 @@ impl NameTrait<GCedHolder<concurrent_marking_unittest::GCed>> {
 impl NameTrait<GCedHolder<GCedWithCallback>> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_callback(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_callback(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_with_callback_g_ced_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_with_callback(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_with_callback(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_callback(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_callback(), name_was_hidden: false }
     }
@@ -1491,23 +1490,23 @@ impl NameTrait<GCedHolder<GCedWithCallback>> {
 impl NameTrait<GCedHolder<Mixin>> {
     #[inline]
     pub unsafe fn get_name_mixin(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_mixin(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_mixin(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_mixin(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_mixin(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_mixin(), name_was_hidden: false }
     }
@@ -1518,66 +1517,66 @@ impl NameTrait<GCedHolder<NotConcurrentlyTraceable>> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_31(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_31(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedMixinApplication> {
     pub unsafe fn get_name_plain_g_ced_mixin_application(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_14(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_14(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithCallback> {
     pub unsafe fn get_name_plain_g_ced_with_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<marker_unittest::GCedWithCallback> {
     pub unsafe fn get_name_plain_g_ced_with_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<marking_verifier_unittest::GCedWithCallback> {
     pub unsafe fn get_name_plain_g_ced_with_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithCallbackAndChild> {
     pub unsafe fn get_name_plain_g_ced_with_callback_and_child(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_18(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_18(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithComposite> {
     pub unsafe fn get_name_plain_g_ced_with_composite(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_16(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_16(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithCompositeWithVtable> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_composite_with_vtable(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_composite_with_vtable(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_with_composite_with_vtable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_with_composite_with_vtable(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_with_composite_with_vtable(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_composite_with_vtable(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_composite_with_vtable(), name_was_hidden: false }
     }
@@ -1585,54 +1584,54 @@ impl NameTrait<GCedWithCompositeWithVtable> {
 
 impl NameTrait<GCedWithConstWeakMember> {
     pub unsafe fn get_name_plain_g_ced_with_const_weak_member(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_21(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_21(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithCustomWeakCallback> {
     pub unsafe fn get_name_plain_g_ced_with_custom_weak_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_32(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_32(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<minor_gc_unittest::GCedWithCustomWeakCallback> {
     pub unsafe fn get_name_plain_g_ced_with_custom_weak_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_32(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_32(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithDestructor> {
     pub unsafe fn get_name_plain_g_ced_with_destructor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithFinalizer> {
     pub unsafe fn get_name_plain_g_ced_with_finalizer(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_16(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_16(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithInConstructionCallback> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_in_construction_callback(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_in_construction_callback(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_with_in_construction_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_with_in_construction_callback(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_with_in_construction_callback(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_in_construction_callback(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_in_construction_callback(), name_was_hidden: false }
     }
@@ -1643,30 +1642,30 @@ impl NameTrait<GCedWithInConstructionCallbackWithMember> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_33(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_33(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithInlinedArray<Large>> {
     #[inline]
     pub unsafe fn get_name_large(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_large(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_large_g_ced_with_inlined_array(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_large(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_large(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_large(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_large(), name_was_hidden: false }
     }
@@ -1674,55 +1673,55 @@ impl NameTrait<GCedWithInlinedArray<Large>> {
 
 impl NameTrait<GCedWithInlinedArray<Small>> {
     pub unsafe fn get_name_plain_small_g_ced_with_inlined_array(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_31(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_31(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<write_barrier_unittest::GCedWithInlinedArray> {
     pub unsafe fn get_name_plain_g_ced_with_inlined_array(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_14(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_14(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithMembers> {
     pub unsafe fn get_name_plain_g_ced_with_members(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<object_size_trait_unittest::GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<prefinalizer_unittest::GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<concurrent_marking_unittest::GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ephemeron_pair_unittest::GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<marking_visitor_unittest::GCedWithMixin> {
     pub unsafe fn get_name_plain_g_ced_with_mixin(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -1731,14 +1730,14 @@ impl NameTrait<GCedWithMixinWithInConstructionCallback> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_34(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_34(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithMixinWithPostConstructionCallback> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_mixin_with_post_construction_callback(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_mixin_with_post_construction_callback(obj, name_retrieval_mode)
@@ -1749,18 +1748,18 @@ impl NameTrait<GCedWithMixinWithPostConstructionCallback> {
         p1: u8,
     ) -> HeapObjectName {
         Self::get_name_g_ced_with_mixin_with_post_construction_callback(
-            p0,
+            Ptr::new(p0),
             HeapObjectNameForUnnamedObject::from_raw(p1),
         )
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_mixin_with_post_construction_callback(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName {
             value: get_typename_g_ced_with_mixin_with_post_construction_callback(),
@@ -1771,13 +1770,13 @@ impl NameTrait<GCedWithMixinWithPostConstructionCallback> {
 
 impl NameTrait<GCedWithMixins> {
     pub unsafe fn get_name_plain_g_ced_with_mixins(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_13(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_13(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithMultipleComposite> {
     pub unsafe fn get_name_plain_g_ced_with_multiple_composite(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_12(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_12(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -1786,30 +1785,30 @@ impl NameTrait<GCedWithMultipleCompositeUninitializedVtable> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_28(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_28(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithMultipleMember<CompressedPointer>> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_multiple_member(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_multiple_member(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_with_multiple_member(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_with_multiple_member(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_with_multiple_member(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_multiple_member(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_multiple_member(), name_was_hidden: false }
     }
@@ -1818,23 +1817,23 @@ impl NameTrait<GCedWithMultipleMember<CompressedPointer>> {
 impl NameTrait<GCedWithMultipleMember<RawPointer>> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_multiple_member(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_multiple_member(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_with_multiple_member(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_with_multiple_member(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_with_multiple_member(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_multiple_member(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_multiple_member_2(), name_was_hidden: false }
     }
@@ -1845,36 +1844,36 @@ impl NameTrait<GCedWithPostConstructionCallback> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_19(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_19(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<HeapAllocatedArray> {
     pub unsafe fn get_name_plain_heap_allocated_array(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Holder> {
     #[inline]
     pub unsafe fn get_name_g_ced_with_callback_and_child(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_with_callback_and_child(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_with_callback_and_child_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_with_callback_and_child(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_with_callback_and_child(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_with_callback_and_child(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_callback_and_child(), name_was_hidden: false }
     }
@@ -1882,37 +1881,37 @@ impl NameTrait<Holder> {
 
 impl NameTrait<marker_unittest::Holder> {
     pub unsafe fn get_name_plain_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_8(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_8(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<sweeper_unittest::Holder> {
     pub unsafe fn get_name_plain_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_8(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_8(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<InConstructionWithYoungRef<{ GCType::Major as i32 }>> {
     pub unsafe fn get_name_plain_in_construction_with_young_ref_major(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_35(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_35(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<InConstructionWithYoungRef<{ GCType::Minor as i32 }>> {
     pub unsafe fn get_name_plain_in_construction_with_young_ref_minor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_35(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_35(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<KeyWithCallback> {
     pub unsafe fn get_name_plain_key_with_callback(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LargeDoubleWordAligned> {
     pub unsafe fn get_name_plain_large_double_word_aligned(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_17(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_17(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -1921,44 +1920,44 @@ impl NameTrait<LargeObjectCheckingPayloadForZeroMemory> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_34(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_34(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LargeObjectGCDuringCtor> {
     pub unsafe fn get_name_plain_large_object_gc_during_ctor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_21(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_21(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LargeSampledObject> {
     pub unsafe fn get_name_plain_large_sampled_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LinkedNode> {
     pub unsafe fn get_name_plain_linked_node(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_15(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_15(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<MixinInstanceWithoutTrace> {
     pub unsafe fn get_name_plain_mixin_instance_without_trace(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_12(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_12(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<MutatingPrefinalizer> {
     pub unsafe fn get_name_plain_mutating_prefinalizer(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_14(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_14(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<NestedInConstructionWithYoungRef> {
     #[inline]
     pub unsafe fn get_name_nested_in_construction_with_young_ref(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_nested_in_construction_with_young_ref(obj, name_retrieval_mode)
@@ -1968,16 +1967,16 @@ impl NameTrait<NestedInConstructionWithYoungRef> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_nested_in_construction_with_young_ref(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_nested_in_construction_with_young_ref(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_nested_in_construction_with_young_ref(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_nested_in_construction_with_young_ref(), name_was_hidden: false }
     }
@@ -1985,168 +1984,168 @@ impl NameTrait<NestedInConstructionWithYoungRef> {
 
 impl NameTrait<NoName> {
     pub unsafe fn get_name_plain_no_name(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_8(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_8(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<LargeNonFinalizable> {
     pub unsafe fn get_name_plain_large_non_finalizable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_17(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_17(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<NormalNonFinalizable> {
     pub unsafe fn get_name_plain_normal_non_finalizable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<NonTraceableGCed> {
     pub unsafe fn get_name_plain_non_traceable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<NotCompactableGCed> {
     pub unsafe fn get_name_plain_not_compactable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<NotConcurrentlyTraceable> {
     pub unsafe fn get_name_plain_not_concurrently_traceable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_18(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_18(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ObjectWithEphemeronPair> {
     pub unsafe fn get_name_plain_object_with_ephemeron_pair(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_21(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_21(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<OtherBasicType> {
     pub unsafe fn get_name_plain_other_basic_type(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_13(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_13(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<OtherNoName> {
     pub unsafe fn get_name_plain_other_no_name(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ParentWithMixinPointer> {
     pub unsafe fn get_name_plain_parent_with_mixin_pointer(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_17(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_17(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<PointsBack> {
     pub unsafe fn get_name_plain_points_back(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_15(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_15(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<RegularGCed> {
     pub unsafe fn get_name_plain_regular_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<SampledObject> {
     pub unsafe fn get_name_plain_sampled_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Large> {
     pub unsafe fn get_name_plain_large_simple_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<SimpleGCed<16>> {
     pub unsafe fn get_name_plain_simple_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_13(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_13(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Small> {
     pub unsafe fn get_name_plain_small_simple_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_13(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_13(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<SimpleObject> {
     pub unsafe fn get_name_plain_simple_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<SubClass> {
     pub unsafe fn get_name_plain_sub_class(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<SubData> {
     pub unsafe fn get_name_plain_sub_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<SuperClass> {
     pub unsafe fn get_name_plain_super_class(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_15(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_15(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<TraceCounter> {
     pub unsafe fn get_name_plain_trace_counter(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<TraceableGCed> {
     pub unsafe fn get_name_plain_traceable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_4(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_4(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<WeakTableBacking> {
     pub unsafe fn get_name_plain_weak_table_backing(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_5(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_5(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<WeakTableHolder> {
     pub unsafe fn get_name_plain_weak_table_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_10(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_10(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedInherited> {
     #[inline]
     pub unsafe fn get_name_g_ced_inherited(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced_inherited(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced_inherited(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced_inherited(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced_inherited(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced_inherited(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_inherited(), name_was_hidden: false }
     }
@@ -2155,23 +2154,23 @@ impl NameTrait<GCedInherited> {
 impl NameTrait<ConsoleImpl> {
     #[inline]
     pub unsafe fn get_name_console_impl(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_console_impl(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_console_impl(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_console_impl(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_console_impl(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_console_impl(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_console_impl(), name_was_hidden: false }
     }
@@ -2179,63 +2178,63 @@ impl NameTrait<ConsoleImpl> {
 
 impl NameTrait<BaseWithoutName> {
     pub unsafe fn get_name_plain_base_without_name(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ExternalData> {
     pub unsafe fn get_name_plain_external_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_9(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_9(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ExternalDataWithJSRef> {
     pub unsafe fn get_name_plain_external_data_with_js_ref(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<unified_heap_snapshot_unittest::GCed> {
     #[inline]
     pub unsafe fn get_name_g_ced(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for(
-            if (obj as *const unified_heap_snapshot_unittest::GCed).is_null() {
-                ptr::null()
+            if obj.cast::<unified_heap_snapshot_unittest::GCed>().is_null() {
+                Ptr::null()
             } else {
-                (obj as *const u8).add(size_of::<BaseWithoutName>()) as *const NameProvider
+                obj.cast::<u8>().add(size_of::<BaseWithoutName>()).cast()
             },
             name_retrieval_mode,
         )
     }
 
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<unified_heap_unittest::GCed> {
     #[inline]
     pub unsafe fn get_name_g_ced(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_g_ced(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_g_ced(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_g_ced(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_g_ced(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced(), name_was_hidden: false }
     }
@@ -2243,31 +2242,31 @@ impl NameTrait<unified_heap_unittest::GCed> {
 
 impl NameTrait<GCedWithCppHeapExternalJSRef> {
     pub unsafe fn get_name_plain_g_ced_with_cpp_heap_external_js_ref(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_12(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_12(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithDynamicName> {
     pub unsafe fn get_name_plain_g_ced_with_dynamic_name(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithHeapRef> {
     pub unsafe fn get_name_plain_g_ced_with_heap_ref(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_11(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_11(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithJSRef> {
     pub unsafe fn get_name_plain_g_ced_with_js_ref(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_15(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_15(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithTracedReference> {
     pub unsafe fn get_name_plain_g_ced_with_traced_reference(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_14(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_14(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
@@ -2276,66 +2275,66 @@ impl NameTrait<InConstructionObjectReferringToGlobalHandle> {
         p0: *const rt::c_void,
         p1: u8,
     ) -> HeapObjectName {
-        Self::get_name_void_33(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_33(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ResetReferenceInDestructorObject> {
     pub unsafe fn get_name_plain_reset_reference_in_destructor_object(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_27(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_27(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<ResettingPreFinalizer> {
     pub unsafe fn get_name_plain_resetting_pre_finalizer(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_3(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_3(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<Wrappable> {
     pub unsafe fn get_name_plain_wrappable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_8(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_8(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<young_unified_heap_unittest::Wrappable> {
     pub unsafe fn get_name_plain_wrappable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_8(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_8(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<WrappedContext> {
     pub unsafe fn get_name_plain_wrapped_context(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<WrappedData> {
     pub unsafe fn get_name_plain_wrapped_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_7(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_7(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<WrappedWithConservativeGCInCtor> {
     #[inline]
     pub unsafe fn get_name_wrapped_with_conservative_gc_in_ctor(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_wrapped_with_conservative_gc_in_ctor(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_wrapped_with_conservative_gc_in_ctor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_wrapped_with_conservative_gc_in_ctor(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_wrapped_with_conservative_gc_in_ctor(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_wrapped_with_conservative_gc_in_ctor(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_wrapped_with_conservative_gc_in_ctor(), name_was_hidden: false }
     }
@@ -2343,36 +2342,36 @@ impl NameTrait<WrappedWithConservativeGCInCtor> {
 
 impl NameTrait<unified_heap_snapshot_unittest::CompactableGCed> {
     pub unsafe fn get_name_plain_compactable_g_ced(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<unified_heap_snapshot_unittest::CompactableHolder> {
     pub unsafe fn get_name_plain_compactable_holder(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_22(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_22(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<EphemeronContainer> {
     #[inline]
     pub unsafe fn get_name_ephemeron_container(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_ephemeron_container(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_ephemeron_container(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_ephemeron_container(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_ephemeron_container(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_ephemeron_container(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_ephemeron_container(), name_was_hidden: false }
     }
@@ -2381,23 +2380,23 @@ impl NameTrait<EphemeronContainer> {
 impl NameTrait<EphemeronContainerBacking> {
     #[inline]
     pub unsafe fn get_name_ephemeron_container_backing(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_ephemeron_container_backing(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_ephemeron_container_backing(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_ephemeron_container_backing(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_ephemeron_container_backing(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_ephemeron_container_backing(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_ephemeron_container_backing(), name_was_hidden: false }
     }
@@ -2406,23 +2405,23 @@ impl NameTrait<EphemeronContainerBacking> {
 impl NameTrait<EphemeronKey> {
     #[inline]
     pub unsafe fn get_name_ephemeron_key(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_ephemeron_key(obj, name_retrieval_mode)
     }
 
     pub unsafe fn get_name_plain_ephemeron_key(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_ephemeron_key(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_ephemeron_key(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_ephemeron_key(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_ephemeron_key(), name_was_hidden: false }
     }
@@ -2430,18 +2429,18 @@ impl NameTrait<EphemeronKey> {
 
 impl NameTrait<EphemeronValue> {
     pub unsafe fn get_name_plain_ephemeron_value(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_23(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_23(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<GCedWithWeakMember> {
     pub unsafe fn get_name_plain_g_ced_with_weak_member(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<DummyWrappable> {
     pub unsafe fn get_name_plain_dummy_wrappable(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }

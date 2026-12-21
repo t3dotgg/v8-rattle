@@ -8,13 +8,13 @@
 use super::*;
 
 pub unsafe fn delegate_destroy_for_cxx(i0: usize) -> usize {
-    ValueSerializerDelegate::destroy(i0 as *mut ValueSerializerDelegate);
+    ValueSerializerDelegate::destroy(rt::this(Ptr::new(i0 as *mut ValueSerializerDelegate)));
     0
 }
 
 pub unsafe fn delegate_destroy_delete_for_cxx(i0: usize) -> usize {
-    ValueSerializerDelegate::destroy(i0 as *mut ValueSerializerDelegate);
-    rt::operator_delete(i0 as *mut ValueSerializerDelegate as *mut rt::c_void);
+    Ptr::new(i0 as *mut ValueSerializerDelegate).destroy();
+    rt::operator_delete(Ptr::new(i0 as *mut ValueSerializerDelegate).cast::<rt::c_void>());
     0
 }
 
@@ -23,12 +23,12 @@ pub unsafe fn delegate_destroy_delete_for_cxx(i0: usize) -> usize {
 pub struct ValueSerializerDelegateVtable {
     pub destroy: unsafe extern "C" fn(*mut ValueSerializerDelegate),
     pub delete: unsafe extern "C" fn(*mut ValueSerializerDelegate),
-    pub throw_data_clone_error: unsafe extern "C" fn(*mut ValueSerializerDelegate, usize),
+    pub throw_data_clone_error: unsafe extern "C" fn(*mut ValueSerializerDelegate, u64),
     pub has_custom_host_object: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate) -> bool,
-    pub is_host_object: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> u16,
-    pub write_host_object: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> u16,
-    pub get_shared_array_buffer_id: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> usize,
-    pub get_wasm_module_transfer_id: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, usize) -> usize,
+    pub is_host_object: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, u64) -> u16,
+    pub write_host_object: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, u64) -> u16,
+    pub get_shared_array_buffer_id: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, u64) -> usize,
+    pub get_wasm_module_transfer_id: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, u64) -> usize,
     pub adopt_shared_value_conveyor:
         unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut Isolate, *mut SharedValueConveyor) -> bool,
     pub reallocate_buffer_memory:
@@ -36,18 +36,16 @@ pub struct ValueSerializerDelegateVtable {
     pub free_buffer_memory: unsafe extern "C" fn(*mut ValueSerializerDelegate, *mut rt::c_void),
 }
 
-unsafe extern "C" fn value_serializer_delegate_vtable_destroy(p0: *mut ValueSerializerDelegate) {
-    ValueSerializerDelegate::destroy(p0)
-}
+unsafe extern "C" fn value_serializer_delegate_vtable_destroy(p0: *mut ValueSerializerDelegate) { (*p0).destroy() }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_delete(p0: *mut ValueSerializerDelegate) {
-    ValueSerializerDelegate::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_throw_data_clone_error(
     p0: *mut ValueSerializerDelegate,
-    p1: usize,
+    p1: u64,
 ) {
     rt::pure_virtual()
 }
@@ -56,39 +54,39 @@ unsafe extern "C" fn value_serializer_delegate_vtable_has_custom_host_object(
     p0: *mut ValueSerializerDelegate,
     p1: *mut Isolate,
 ) -> bool {
-    ValueSerializerDelegate::has_custom_host_object(p0, p1)
+    (*p0).has_custom_host_object(Ptr::new(p1))
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_is_host_object(
     p0: *mut ValueSerializerDelegate,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
 ) -> u16 {
-    rt::same_bytes(ValueSerializerDelegate::is_host_object(p0, p1, rt::same_bytes(p2)))
+    rt::same_bytes((*p0).is_host_object(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_write_host_object(
     p0: *mut ValueSerializerDelegate,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
 ) -> u16 {
-    rt::same_bytes(ValueSerializerDelegate::write_host_object(p0, p1, rt::same_bytes(p2)))
+    rt::same_bytes((*p0).write_host_object(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_get_shared_array_buffer_id(
     p0: *mut ValueSerializerDelegate,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
 ) -> usize {
-    rt::same_bytes(ValueSerializerDelegate::get_shared_array_buffer_id(p0, p1, rt::same_bytes(p2)))
+    rt::same_bytes((*p0).get_shared_array_buffer_id(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_get_wasm_module_transfer_id(
     p0: *mut ValueSerializerDelegate,
     p1: *mut Isolate,
-    p2: usize,
+    p2: u64,
 ) -> usize {
-    rt::same_bytes(ValueSerializerDelegate::get_wasm_module_transfer_id(p0, p1, rt::same_bytes(p2)))
+    rt::same_bytes((*p0).get_wasm_module_transfer_id(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_adopt_shared_value_conveyor(
@@ -96,7 +94,7 @@ unsafe extern "C" fn value_serializer_delegate_vtable_adopt_shared_value_conveyo
     p1: *mut Isolate,
     p2: *mut SharedValueConveyor,
 ) -> bool {
-    ValueSerializerDelegate::adopt_shared_value_conveyor(p0, p1, p2)
+    (*p0).adopt_shared_value_conveyor(Ptr::new(p1), Ptr::new(p2))
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_reallocate_buffer_memory(
@@ -105,14 +103,14 @@ unsafe extern "C" fn value_serializer_delegate_vtable_reallocate_buffer_memory(
     p2: usize,
     p3: *mut usize,
 ) -> *mut rt::c_void {
-    ValueSerializerDelegate::reallocate_buffer_memory(p0, p1, p2, p3)
+    (*p0).reallocate_buffer_memory(Ptr::new(p1), p2, Ptr::new(p3)).raw()
 }
 
 unsafe extern "C" fn value_serializer_delegate_vtable_free_buffer_memory(
     p0: *mut ValueSerializerDelegate,
     p1: *mut rt::c_void,
 ) {
-    ValueSerializerDelegate::free_buffer_memory(p0, p1)
+    (*p0).free_buffer_memory(Ptr::new(p1))
 }
 
 pub static VALUE_SERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueSerializerDelegateVtable>,)> =
@@ -146,13 +144,13 @@ impl SharedImmutableArrayBufferMode {
 }
 
 pub unsafe fn dispose_2(i0: usize) -> usize {
-    ValueDeserializerDelegate::destroy(i0 as *mut ValueDeserializerDelegate);
+    ValueDeserializerDelegate::destroy(rt::this(Ptr::new(i0 as *mut ValueDeserializerDelegate)));
     0
 }
 
 pub unsafe fn dispose(i0: usize) -> usize {
-    ValueDeserializerDelegate::destroy(i0 as *mut ValueDeserializerDelegate);
-    rt::operator_delete(i0 as *mut ValueDeserializerDelegate as *mut rt::c_void);
+    Ptr::new(i0 as *mut ValueDeserializerDelegate).destroy();
+    rt::operator_delete(Ptr::new(i0 as *mut ValueDeserializerDelegate).cast::<rt::c_void>());
     0
 }
 
@@ -161,51 +159,49 @@ pub unsafe fn dispose(i0: usize) -> usize {
 pub struct ValueDeserializerDelegateVtable {
     pub destroy: unsafe extern "C" fn(*mut ValueDeserializerDelegate),
     pub delete: unsafe extern "C" fn(*mut ValueDeserializerDelegate),
-    pub read_host_object: unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate) -> usize,
-    pub get_wasm_module_from_id: unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate, u32) -> usize,
-    pub get_shared_array_buffer_from_id:
-        unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate, u32) -> usize,
+    pub read_host_object: unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate) -> u64,
+    pub get_wasm_module_from_id: unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate, u32) -> u64,
+    pub get_shared_array_buffer_from_id: unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate, u32) -> u64,
     pub get_shared_value_conveyor:
         unsafe extern "C" fn(*mut ValueDeserializerDelegate, *mut Isolate) -> *const SharedValueConveyor,
 }
 
-unsafe extern "C" fn value_deserializer_delegate_vtable_destroy(p0: *mut ValueDeserializerDelegate) {
-    ValueDeserializerDelegate::destroy(p0)
-}
+unsafe extern "C" fn value_deserializer_delegate_vtable_destroy(p0: *mut ValueDeserializerDelegate) { (*p0).destroy() }
 
 unsafe extern "C" fn value_deserializer_delegate_vtable_delete(p0: *mut ValueDeserializerDelegate) {
-    ValueDeserializerDelegate::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn value_deserializer_delegate_vtable_read_host_object(
     p0: *mut ValueDeserializerDelegate,
     p1: *mut Isolate,
-) -> usize {
-    rt::same_bytes(ValueDeserializerDelegate::read_host_object(p0, p1))
+) -> u64 {
+    rt::same_bytes((*p0).read_host_object(Ptr::new(p1)))
 }
 
 unsafe extern "C" fn value_deserializer_delegate_vtable_get_wasm_module_from_id(
     p0: *mut ValueDeserializerDelegate,
     p1: *mut Isolate,
     p2: u32,
-) -> usize {
-    rt::same_bytes(ValueDeserializerDelegate::get_wasm_module_from_id(p0, p1, p2))
+) -> u64 {
+    rt::same_bytes((*p0).get_wasm_module_from_id(Ptr::new(p1), p2))
 }
 
 unsafe extern "C" fn value_deserializer_delegate_vtable_get_shared_array_buffer_from_id(
     p0: *mut ValueDeserializerDelegate,
     p1: *mut Isolate,
     p2: u32,
-) -> usize {
-    rt::same_bytes(ValueDeserializerDelegate::get_shared_array_buffer_from_id(p0, p1, p2))
+) -> u64 {
+    rt::same_bytes((*p0).get_shared_array_buffer_from_id(Ptr::new(p1), p2))
 }
 
 unsafe extern "C" fn value_deserializer_delegate_vtable_get_shared_value_conveyor(
     p0: *mut ValueDeserializerDelegate,
     p1: *mut Isolate,
 ) -> *const SharedValueConveyor {
-    ValueDeserializerDelegate::get_shared_value_conveyor(p0, p1)
+    let p_ = (*p0).get_shared_value_conveyor(Ptr::new(p1));
+    p_.raw()
 }
 
 pub static VALUE_DESERIALIZER_DELEGATE_VTABLE: rt::Const<(rt::VTable<ValueDeserializerDelegateVtable>,)> =

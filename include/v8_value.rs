@@ -7,6 +7,7 @@
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, StaticReadOnlyRoot, ValueHelper};
 use crate::include::v8_local_handle::Local;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The superclass of all JavaScript values and objects.
 #[repr(C)]
@@ -14,6 +15,8 @@ use crate::include::v8_local_handle::Local;
 pub struct Value {
     pub _empty: u8,
 }
+
+rt::derives!(Value as Data);
 
 /// Can be used to avoid repeated expensive type checks for groups of objects
 /// that are expected to be similar (e.g. when Blink converts a bunch of
@@ -35,18 +38,18 @@ pub struct TypecheckWitness {
 
 impl Value {
     #[inline(always)]
-    pub unsafe fn cast(value: *mut Data) -> *mut Self { value as *mut Self }
+    pub unsafe fn cast(value: Ptr<Data>) -> Ptr<Self> { value.cast() }
 
     /// Returns true if this value is the undefined value.  See ECMA-262
     /// 4.3.10.
     ///
     /// This is equivalent to `value === undefined` in JS.
     #[inline(always)]
-    pub unsafe fn is_undefined(this: *const Self) -> bool { Self::quick_is_undefined(this) }
+    pub unsafe fn is_undefined(&self) -> bool { self.quick_is_undefined() }
 
     #[inline(always)]
-    pub unsafe fn quick_is_undefined(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address(this);
+    pub unsafe fn quick_is_undefined(&self) -> bool {
+        let obj = ValueHelper::value_as_address(self.p());
         Internals::is_identical(obj, crate::static_roots::UndefinedValue)
     }
 
@@ -55,11 +58,11 @@ impl Value {
     ///
     /// This is equivalent to `value === null` in JS.
     #[inline(always)]
-    pub unsafe fn is_null(this: *const Self) -> bool { Self::quick_is_null(this) }
+    pub unsafe fn is_null(&self) -> bool { self.quick_is_null() }
 
     #[inline(always)]
-    pub unsafe fn quick_is_null(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address(this);
+    pub unsafe fn quick_is_null(&self) -> bool {
+        let obj = ValueHelper::value_as_address(self.p());
         Internals::is_identical(obj, crate::static_roots::NullValue)
     }
 
@@ -69,12 +72,10 @@ impl Value {
     ///
     /// This is equivalent to `value == null` in JS.
     #[inline(always)]
-    pub unsafe fn is_null_or_undefined(this: *const Self) -> bool { Self::quick_is_null_or_undefined(this) }
+    pub unsafe fn is_null_or_undefined(&self) -> bool { self.quick_is_null_or_undefined() }
 
     #[inline(always)]
-    pub unsafe fn quick_is_null_or_undefined(this: *const Self) -> bool {
-        Self::quick_is_null(this) || Self::quick_is_undefined(this)
-    }
+    pub unsafe fn quick_is_null_or_undefined(&self) -> bool { self.quick_is_null() || self.quick_is_undefined() }
 
     /// Returns true if this value is true.
     ///
@@ -82,11 +83,11 @@ impl Value {
     /// conversion to boolean, i.e. the result of `Boolean(value)` in JS, whereas
     /// this checks `value === true`.
     #[inline(always)]
-    pub unsafe fn is_true(this: *const Self) -> bool { Self::quick_is_true(this) }
+    pub unsafe fn is_true(&self) -> bool { self.quick_is_true() }
 
     #[inline(always)]
-    pub unsafe fn quick_is_true(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address(this);
+    pub unsafe fn quick_is_true(&self) -> bool {
+        let obj = ValueHelper::value_as_address(self.p());
         Internals::is_identical(obj, crate::static_roots::TrueValue)
     }
 
@@ -96,11 +97,11 @@ impl Value {
     /// conversion to boolean, i.e. the result of `!Boolean(value)` in JS, whereas
     /// this checks `value === false`.
     #[inline(always)]
-    pub unsafe fn is_false(this: *const Self) -> bool { Self::quick_is_false(this) }
+    pub unsafe fn is_false(&self) -> bool { self.quick_is_false() }
 
     #[inline(always)]
-    pub unsafe fn quick_is_false(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address(this);
+    pub unsafe fn quick_is_false(&self) -> bool {
+        let obj = ValueHelper::value_as_address(self.p());
         Internals::is_identical(obj, crate::static_roots::FalseValue)
     }
 
@@ -109,11 +110,11 @@ impl Value {
     ///
     /// This is equivalent to `typeof value === 'string'` in JS.
     #[inline(always)]
-    pub unsafe fn is_string(this: *const Self) -> bool { Self::quick_is_string(this) }
+    pub unsafe fn is_string(&self) -> bool { self.quick_is_string() }
 
     #[inline(always)]
-    pub unsafe fn quick_is_string(this: *const Self) -> bool {
-        let obj = ValueHelper::value_as_address(this);
+    pub unsafe fn quick_is_string(&self) -> bool {
+        let obj = ValueHelper::value_as_address(self.p());
         if !Internals::has_heap_object_tag(obj) {
             return false;
         }
@@ -132,10 +133,10 @@ impl TypecheckWitness {
     /// it will then return {false} for any input.
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn matches(this: *const Self, candidate: Local<Value>) -> bool {
-        let obj = ValueHelper::value_as_address(Local::deref(&raw const candidate));
+    pub unsafe fn matches(&self, candidate: Local<Value>) -> bool {
+        let obj = ValueHelper::value_as_address(candidate.deref());
         let obj_map = Internals::load_map(obj);
-        let cached = ValueHelper::value_as_address(Local::deref(&raw const (*this).cached_map));
+        let cached = ValueHelper::value_as_address(self.cached_map.deref());
         obj_map == cached
     }
 }

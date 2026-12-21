@@ -29,52 +29,44 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-printers.h
 
-use std::ptr;
 use crate::include::cppgc::heap_statistics::DetailLevel;
 use crate::include::cppgc::internal::gc_info::GCInfo;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::include::v8_promise::PromiseState;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::tree;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, __cxx_atomic_base_impl, atomic};
-use crate::lib::hash_table::{__hash_const_iterator, ne_hash_const_iterator};
-use crate::lib::map::{
-    MapConstIteratorI32I32, MapConstIteratorI32UseCounterFeature, MapI32I32Allocator, MapI32UseCounterFeature,
-    ne_tree_const_iterator,
-};
-use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value, shared_ptr, unique_ptr};
+use crate::lib::atomic::{__atomic_base, atomic};
+use crate::lib::hash_table::ne_hash_const_iterator;
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, eq_value_ptrrtcvoid, shared_ptr, unique_ptr};
 use crate::lib::optional::{NULLOPT, OptionalStringBasicString};
 use crate::lib::ostream::{ostream, print_i8, print_str, print_u8};
 use crate::lib::set::SetVoid;
-use crate::lib::span::span;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{CharTraitsI8, string};
+use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tree::__tree_const_iterator;
+use crate::lib::tree::ne_tree_const_iterator;
 use crate::lib::tuple::{
-    TupleTask, get_copy_0_3, get_copy_0_tuple, get_copy_1_3, get_copy_1_tuple, get_copy_2_2, get_copy_2_4,
-    get_copy_2_tuple, get_copy_3_2, get_copy_ptr_1, get_copy_tuple_4, get_copy_tuple_5, tuple, tuple_0, tuple_1,
-    tuple_1_4, tuple_2, tuple_4,
+    TupleTask, get_copy_0_2, get_copy_0_tuple, get_copy_1_tuple, get_copy_2_2, get_copy_2_4, get_copy_ptr_0,
+    get_copy_ptr_1, get_copy_tuple_5, tuple, tuple_0, tuple_1_3, tuple_2, tuple_4,
 };
 use crate::lib::type_traits::integral_constant;
 use crate::lib::unordered_set::UnorderedSetString;
 use crate::lib::utility::pair;
 use crate::lib::vector::{VectorI32PairI32, vector};
 use crate::src::base::flags::Flags;
+use crate::src::base::platform::memory_protection_key::MemoryProtectionKeyPermission;
 use crate::src::base::platform::platform::StackSlot;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::vector::{ConstVector, Vector};
-use crate::src::codegen::machine_type::MachineRepresentation;
+use crate::src::base::vector::Vector;
 use crate::src::codegen::x64::assembler_x64::RoundingMode;
 use crate::src::common::globals::{ParseRestriction, VariableLocation};
 use crate::src::compiler::backend::instruction::InstructionOperandKind;
-use crate::src::compiler::node::Node;
+use crate::src::compiler::node::{Node, NodeInputs, NodeUses};
 use crate::src::compiler::node_matchers::DisplacementMode;
 use crate::src::compiler::operator::OperatorProperty;
+use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::turboshaft::representations::{RegisterRepresentation, print_maybe_register_representation};
-use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 use crate::src::diagnostics::eh_frame::DwarfEncodingSpecifiers;
 use crate::src::flags::flags::FlagValue;
 use crate::src::heap::memory_reducer::MemoryReducerId;
@@ -87,52 +79,53 @@ use crate::src::wasm::value_type::{
     CanonicalTypeIndex, IndependentHeapType, IndependentValueType, ValueType, print_type_index, print_value_type,
 };
 use crate::src::wasm::wasm_module::{WasmDebugSymbolsType, WasmModule};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::universal_print_string;
 use crate::test_::unittests::test_utils;
 use crate::test_::unittests::base::atomic_utils_unittest::TestFlag;
 use crate::test_::unittests::base::flags_unittest::{Flag1, Option_};
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleBoolBool, TupleF64, TupleI32TestCaseData, TupleIsolateU32, TupleMachineRepresentationMachineRepresentation,
-    TupleParameterType, get_copy_bool_0_bool, get_copy_bool_1_bool, get_copy_f64_tuple, get_copy_i32_parameter_type_0,
-    get_copy_i32_parameter_type_1, get_copy_machine_representation_tuple_1, get_copy_test_case_data_0,
-    get_copy_test_case_data_1, get_copy_u32_1,
+    TupleF32, TupleF64, TupleI32TestCaseData, TupleIsolateU32, TupleMachineRepresentationMachineRepresentation,
+    TupleParameterType, get_copy_f32, get_copy_f64_tuple, get_copy_i32_parameter_type_0, get_copy_i32_parameter_type_1,
+    get_copy_machine_representation_tuple_1, get_copy_test_case_data_0, get_copy_test_case_data_1, get_copy_u32_1,
 };
 use crate::test_::unittests::heap::cppgc::heap_unittest::Foo;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
 use crate::test_::unittests::test_utils::print_to_smi;
 use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyle;
 use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     ContainerPrinter, ConvertibleToIntegerPrinter, FormatForComparison, FunctionPointerPrinter, PointerPrinter,
     StreamPrinter, UniversalPrinter, UniversalPrinterNulloptT, UniversalPrinterOptional, UniversalTersePrinter,
-    UniversalTersePrinterStr, print_to_i8_ptr, print_to_string_view, print_tuple_to, print_tuple_to_tuple_1,
-    universal_print, universal_print_2, universal_print_3, universal_print_4,
+    print_to_i8_ptr, print_to_string_view, print_to_u8, print_tuple_to_isolate_1, print_tuple_to_tuple_1_2,
+    print_tuple_to_tuple_2, universal_print, universal_print_2, universal_print_3, universal_print_4,
+    universal_print_ptr,
 };
-use crate::third_party::googletest::src::googletest::src::gtest_printers::{print_to, print_to_i8, print_to_str};
+use crate::third_party::googletest::src::googletest::src::gtest_printers::{print_to_i8, print_to_str};
 use crate::third_party::inspector_protocol::crdtp::status_test_support;
 use crate::third_party::inspector_protocol::crdtp::status::Status;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ContainerPrinter {
     #[inline]
-    pub unsafe fn print_value_i8_array(container: *const array<i8, 4>, os: *mut ostream) {
+    pub unsafe fn print_value_i8_array(container: Ptr<array<i8, 4>>, os: Ptr<ostream>) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(array::begin(container).__i, array::end(container).__i) {
+        for elem in rt::each(container.begin().__i, container.end().__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            gtest_printers::universal_print_i8(*elem, os);
+            universal_print::<_, UniversalPrinter>(*elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -142,28 +135,28 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_i32_map(container: *const MapI32I32Allocator, os: *mut ostream) {
+    pub unsafe fn print_value_void(container: Ptr<SetVoid>, os: Ptr<ostream>) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        let mut begin = MapI32I32Allocator::begin_2(container);
-        let end = MapI32I32Allocator::end_3(container);
+        let begin = container.begin();
+        let end = container.end();
         while ne_tree_const_iterator(begin, end) {
-            let elem = MapConstIteratorI32I32::deref(&raw const begin);
+            let elem = begin.deref();
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_3(elem, os);
+            universal_print::<_, UniversalPrinter>(*elem, os);
             count = count.wrapping_add(1);
-            MapConstIteratorI32I32::inc(&raw mut begin);
+            begin.inc();
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -172,131 +165,19 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_use_counter_feature(container: *const MapI32UseCounterFeature, os: *mut ostream) {
+    pub unsafe fn print_value_string_unordered_set(container: Ptr<UnorderedSetString>, os: Ptr<ostream>) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        let mut begin = MapI32UseCounterFeature::begin_3(container);
-        let end = MapI32UseCounterFeature::end_4(container);
-        while ne_tree_const_iterator(begin, end) {
-            let elem = MapConstIteratorI32UseCounterFeature::deref(&raw const begin);
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print_3(elem, os);
-            count = count.wrapping_add(1);
-            MapConstIteratorI32UseCounterFeature::inc(&raw mut begin);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_void(container: *const SetVoid, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        let mut begin = SetVoid::begin(container);
-        let end = SetVoid::end(container);
-        while tree::ne_tree_const_iterator(begin, end) {
-            let elem = __tree_const_iterator::deref::<*mut rt::c_void>(&raw const begin);
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            gtest_printers::universal_print_void(*elem, os);
-            count = count.wrapping_add(1);
-            __tree_const_iterator::inc(&raw mut begin);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_i32_span(container: *const span<i32, *const i32>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        for elem in rt::each((*container).begin().__i, (*container).end().__i) {
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print(*elem, os);
-            count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_i32_span_2(container: *const span<i32>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        for elem in rt::each((*container).begin().__i, (*container).end().__i) {
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print(*elem, os);
-            count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_string_unordered_set(container: *const UnorderedSetString, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        let mut begin = UnorderedSetString::begin(container);
-        let end = UnorderedSetString::end(container);
+        let begin = container.begin();
+        let end = container.end();
         while ne_hash_const_iterator(begin, end) {
             let elem = begin.deref();
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
@@ -305,7 +186,7 @@ impl ContainerPrinter {
             // handle `elem` being a native array.
             universal_print_string(elem, os);
             count = count.wrapping_add(1);
-            __hash_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -314,71 +195,16 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_i32_pair(container: *const VectorI32PairI32, os: *mut ostream) {
+    pub unsafe fn print_value_i32_pair(container: Ptr<VectorI32PairI32>, os: Ptr<ostream>) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(VectorI32PairI32::begin(container).__i, VectorI32PairI32::end(container).__i) {
+        for elem in rt::each(container.begin().__i, container.end().__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print_3(elem, os);
-            count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_string_vector(container: *const vector<string, allocator<string>>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print_string(elem, os);
-            count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_snapshot_scope_id(
-        container: *const vector<SnapshotScopeId, allocator<SnapshotScopeId>>,
-        os: *mut ostream,
-    ) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
@@ -395,26 +221,23 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_object(
-        container: *const vector<TaggedObject, allocator<TaggedObject>>,
-        os: *mut ostream,
-    ) {
+    pub unsafe fn print_value_string_vector(container: Ptr<vector<string, allocator<string>>>, os: Ptr<ostream>) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each(vector::begin(container).__i, vector::end(container).__i) {
+        for elem in rt::each(container.begin().__i, container.end().__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print_object(*elem, os);
+            universal_print_string(elem, os);
             count = count.wrapping_add(1);
         }
         if count > 0 {
@@ -424,68 +247,16 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_i8_vector(container: *const ConstVector<i8>, os: *mut ostream) {
+    pub unsafe fn print_value_u8_vector_2(container: Ptr<vector<u8, allocator<u8>>>, os: Ptr<ostream>) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each((*container).begin(), (*container).end()) {
+        for elem in rt::each(container.begin().__i, container.end().__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            gtest_printers::universal_print_i8(*elem, os);
-            count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_i32_vector(container: *const ConstVector<i32>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        for elem in rt::each((*container).begin(), (*container).end()) {
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
-                    break;
-                }
-            }
-            print_i8(os, b' ' as i8);
-            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
-            // handle `elem` being a native array.
-            universal_print(*elem, os);
-            count = count.wrapping_add(1);
-        }
-        if count > 0 {
-            print_i8(os, b' ' as i8);
-        }
-        print_i8(os, b'}' as i8);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_u8(container: *const ConstVector<u8>, os: *mut ostream) {
-        let max_count: usize = 32; // The maximum number of elements to print.
-        print_i8(os, b'{' as i8);
-        let mut count: usize = 0;
-        for elem in rt::each((*container).begin(), (*container).end()) {
-            if count > 0 {
-                print_i8(os, b',' as i8);
-                if count == max_count {
-                    // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
@@ -502,24 +273,191 @@ impl ContainerPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_value_i32_vector_2(container: *const Vector<i32>, os: *mut ostream) {
+    pub unsafe fn print_value_snapshot_scope_id(
+        container: Ptr<vector<SnapshotScopeId, allocator<SnapshotScopeId>>>,
+        os: Ptr<ostream>,
+    ) {
         let max_count: usize = 32; // The maximum number of elements to print.
         print_i8(os, b'{' as i8);
         let mut count: usize = 0;
-        for elem in rt::each((*container).begin(), (*container).end()) {
+        for elem in rt::each(container.begin().__i, container.end().__i) {
             if count > 0 {
                 print_i8(os, b',' as i8);
                 if count == max_count {
                     // Enough has been printed.
-                    print_str(os, c" ...".as_ptr());
+                    print_str(os, c" ...".p());
                     break;
                 }
             }
             print_i8(os, b' ' as i8);
             // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
             // handle `elem` being a native array.
-            universal_print(*elem, os);
+            universal_print_3(elem, os);
             count = count.wrapping_add(1);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_object(container: Ptr<vector<TaggedObject, allocator<TaggedObject>>>, os: Ptr<ostream>) {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        for elem in rt::each(container.begin().__i, container.end().__i) {
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".p());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print::<_, UniversalPrinter>(*elem, os);
+            count = count.wrapping_add(1);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_i8_vector(container: Ptr<Vector<i8>>, os: Ptr<ostream>) {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        for elem in rt::each(container.begin(), container.end()) {
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".p());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print::<_, UniversalPrinter>(*elem, os);
+            count = count.wrapping_add(1);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_u8_vector(container: Ptr<Vector<u8>>, os: Ptr<ostream>) {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        for elem in rt::each(container.begin(), container.end()) {
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".p());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print_u8(*elem, os);
+            count = count.wrapping_add(1);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_basic_block(container: Ptr<BasicBlock>, os: Ptr<ostream>) {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        for elem in rt::each(container.begin(), container.end()) {
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".p());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print_ptr(*elem, os);
+            count = count.wrapping_add(1);
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_node_inputs(container: Ptr<NodeInputs>, os: Ptr<ostream>) {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        let begin = container.begin();
+        let end = container.end();
+        while begin.ne(end) {
+            let elem = begin.deref();
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".p());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print_ptr(elem, os);
+            count = count.wrapping_add(1);
+            begin.inc();
+        }
+        if count > 0 {
+            print_i8(os, b' ' as i8);
+        }
+        print_i8(os, b'}' as i8);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_node_uses(container: Ptr<NodeUses>, os: Ptr<ostream>) {
+        let max_count: usize = 32; // The maximum number of elements to print.
+        print_i8(os, b'{' as i8);
+        let mut count: usize = 0;
+        let begin = container.begin();
+        let end = container.end();
+        while begin.ne(end) {
+            let elem = begin.deref();
+            if count > 0 {
+                print_i8(os, b',' as i8);
+                if count == max_count {
+                    // Enough has been printed.
+                    print_str(os, c" ...".p());
+                    break;
+                }
+            }
+            print_i8(os, b' ' as i8);
+            // We cannot call PrintTo(elem, os) here as PrintTo() doesn't
+            // handle `elem` being a native array.
+            universal_print_ptr(elem, os);
+            count = count.wrapping_add(1);
+            begin.inc();
         }
         if count > 0 {
             print_i8(os, b' ' as i8);
@@ -530,251 +468,239 @@ impl ContainerPrinter {
 
 impl FunctionPointerPrinter {
     #[inline]
-    pub unsafe fn print_value(p: Option<unsafe fn(*mut Visitor, *const rt::c_void)>, os: *mut ostream) {
+    pub unsafe fn print_value(p: Option<unsafe fn(*mut Visitor, *const rt::c_void)>, os: Ptr<ostream>) {
         if p.is_none() {
-            print_str(os, c"NULL".as_ptr());
+            print_str(os, c"NULL".p());
         } else {
             // T is a function type, so '*os << p' doesn't do what we want
             // (it just prints p as bool).  We want to print p as a const
             // void*.
-            ostream::shl_void(os, rt::fn_address(p) as *const rt::c_void);
+            os.shl_void(Ptr::new(rt::fn_address(p) as *mut rt::c_void));
         }
     }
 
     #[inline]
-    pub unsafe fn print_value_2(p: Option<unsafe fn(*mut rt::c_void)>, os: *mut ostream) {
+    pub unsafe fn print_value_2(p: Option<unsafe fn(*mut rt::c_void)>, os: Ptr<ostream>) {
         if p.is_none() {
-            print_str(os, c"NULL".as_ptr());
+            print_str(os, c"NULL".p());
         } else {
             // T is a function type, so '*os << p' doesn't do what we want
             // (it just prints p as bool).  We want to print p as a const
             // void*.
-            ostream::shl_void(os, rt::fn_address(p) as *const rt::c_void);
-        }
-    }
-}
-
-impl PointerPrinter {
-    #[inline]
-    pub unsafe fn print_value_void_const(p: *const rt::c_void, os: *mut ostream) {
-        if p.is_null() {
-            print_str(os, c"NULL".as_ptr());
-        } else {
-            // T is not a function type.  We just call << to print p,
-            // relying on ADL to pick up user-defined << for their pointer
-            // types, if any.
-            ostream::shl_void(os, p);
+            os.shl_void(Ptr::new(rt::fn_address(p) as *mut rt::c_void));
         }
     }
 }
 
 impl StreamPrinter {
     #[inline]
-    pub unsafe fn print_value_detail_level(value: DetailLevel, os: *mut ostream) {
+    pub unsafe fn print_value_detail_level(value: DetailLevel, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_u8(os, value as u8);
     }
 
     #[inline]
-    pub unsafe fn print_value_usize(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
+    pub unsafe fn print_value_usize(value: Ptr<atomic<usize, __atomic_base<usize>>>, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_usize(
-            os,
-            __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::to_usize(
-                value as *const __atomic_base<usize, __cxx_atomic_base_impl<usize>>,
-            ),
-        );
+        os.shl_usize(value.to_value());
     }
 
     #[inline]
-    pub unsafe fn print_value_use_counter_feature(value: UseCounterFeature, os: *mut ostream) {
+    pub unsafe fn print_value_use_counter_feature(value: UseCounterFeature, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_promise_state(value: PromiseState, os: *mut ostream) {
+    pub unsafe fn print_value_promise_state(value: PromiseState, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_source_location(value: SourceLocation, os: *mut ostream) {
+    pub unsafe fn print_value_source_location(value: SourceLocation, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_bool(os, value.to_bool());
+        os.shl_bool(value.to_bool());
     }
 
     #[inline]
-    pub unsafe fn print_value_flag1(value: Flag1, os: *mut ostream) {
+    pub unsafe fn print_value_flag1(value: Flag1, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_test_flag(value: TestFlag, os: *mut ostream) {
+    pub unsafe fn print_value_test_flag(value: TestFlag, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_isize(os, value as isize);
+        os.shl_isize(value as isize);
     }
 
     #[inline]
-    pub unsafe fn print_value_option(value: Option_, os: *mut ostream) {
+    pub unsafe fn print_value_option(value: Option_, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_operator_property_flags(value: Flags<OperatorProperty, u8>, os: *mut ostream) {
+    pub unsafe fn print_value_operator_property_flags(value: Flags<OperatorProperty, u8>, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_u8(os, value.to_mask_type());
     }
 
     #[inline]
-    pub unsafe fn print_value_u32(value: FlagValue<u32>, os: *mut ostream) {
+    pub unsafe fn print_value_memory_protection_key_permission(value: MemoryProtectionKeyPermission, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_u32(os, value.to_value());
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_heap_entry_type(value: HeapEntryType, os: *mut ostream) {
+    pub unsafe fn print_value_u32(value: FlagValue<u32>, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_u32(value.to_value());
     }
 
     #[inline]
-    pub unsafe fn print_value_heap_graph_edge_type(value: HeapGraphEdgeType, os: *mut ostream) {
+    pub unsafe fn print_value_heap_entry_type(value: HeapEntryType, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_memory_reducer_id(value: MemoryReducerId, os: *mut ostream) {
+    pub unsafe fn print_value_heap_graph_edge_type(value: HeapGraphEdgeType, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_parse_restriction(value: ParseRestriction, os: *mut ostream) {
+    pub unsafe fn print_value_memory_reducer_id(value: MemoryReducerId, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_bool(os, !matches!(value, ParseRestriction::NO_PARSE_RESTRICTION));
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_rounding_mode(value: RoundingMode, os: *mut ostream) {
+    pub unsafe fn print_value_parse_restriction(value: ParseRestriction, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_bool(!matches!(value, ParseRestriction::NO_PARSE_RESTRICTION));
     }
 
     #[inline]
-    pub unsafe fn print_value_scope_info_flags(value: ScopeInfoFlags, os: *mut ostream) {
+    pub unsafe fn print_value_rounding_mode(value: RoundingMode, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_u32(os, value.base.to_value());
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_heap_object(value: TaggedHeapObject, os: *mut ostream) {
+    pub unsafe fn print_value_scope_info_flags(value: ScopeInfoFlags, os: Ptr<ostream>) {
+        // Call streaming operator found by ADL, possibly with implicit conversions
+        // of the arguments.
+        os.shl_u32(value.to_value());
+    }
+
+    #[inline]
+    pub unsafe fn print_value_heap_object(value: TaggedHeapObject, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_object(os, TaggedObject::from_tagged_impl(value.base));
     }
 
     #[inline]
-    pub unsafe fn print_value_number(value: TaggedUnion<Number, TaggedObject>, os: *mut ostream) {
+    pub unsafe fn print_value_number(value: TaggedUnion<Number, TaggedObject>, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_object(os, value.base);
     }
 
     #[inline]
-    pub unsafe fn print_value_variable_location(value: VariableLocation, os: *mut ostream) {
+    pub unsafe fn print_value_variable_location(value: VariableLocation, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_u8(os, value as u8);
     }
 
     #[inline]
-    pub unsafe fn print_value_displacement_mode(value: DisplacementMode, os: *mut ostream) {
+    pub unsafe fn print_value_displacement_mode(value: DisplacementMode, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_instruction_operand_kind(value: InstructionOperandKind, os: *mut ostream) {
+    pub unsafe fn print_value_instruction_operand_kind(value: InstructionOperandKind, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_operator_property(value: OperatorProperty, os: *mut ostream) {
+    pub unsafe fn print_value_operator_property(value: OperatorProperty, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_u8(os, value as u8);
     }
 
     #[inline]
-    pub unsafe fn print_value_register_representation(value: RegisterRepresentation, os: *mut ostream) {
+    pub unsafe fn print_value_register_representation(value: RegisterRepresentation, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_maybe_register_representation(os, value.base);
     }
 
     #[inline]
-    pub unsafe fn print_value_canonical_type_index(value: CanonicalTypeIndex, os: *mut ostream) {
+    pub unsafe fn print_value_canonical_type_index(value: CanonicalTypeIndex, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_type_index(os, value.base);
     }
 
     #[inline]
-    pub unsafe fn print_value_compile_type(value: CompileType, os: *mut ostream) {
+    pub unsafe fn print_value_compile_type(value: CompileType, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
     }
 
     #[inline]
-    pub unsafe fn print_value_independent_heap_type(value: IndependentHeapType, os: *mut ostream) {
-        // Call streaming operator found by ADL, possibly with implicit conversions
-        // of the arguments.
-        print_value_type(os, value.base.to_value_type());
-    }
-
-    #[inline]
-    pub unsafe fn print_value_independent_value_type(value: IndependentValueType, os: *mut ostream) {
+    pub unsafe fn print_value_independent_heap_type(value: IndependentHeapType, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
         print_value_type(os, value.to_value_type());
     }
 
     #[inline]
-    pub unsafe fn print_value_trap_handler_style(value: TrapHandlerStyle, os: *mut ostream) {
+    pub unsafe fn print_value_independent_value_type(value: IndependentValueType, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        print_value_type(os, value.to_value_type());
     }
 
     #[inline]
-    pub unsafe fn print_value_wasm_debug_symbols_type(value: WasmDebugSymbolsType, os: *mut ostream) {
+    pub unsafe fn print_value_trap_handler_style(value: TrapHandlerStyle, os: Ptr<ostream>) {
         // Call streaming operator found by ADL, possibly with implicit conversions
         // of the arguments.
-        ostream::shl_i32(os, value as i32);
+        os.shl_i32(value as i32);
+    }
+
+    #[inline]
+    pub unsafe fn print_value_wasm_debug_symbols_type(value: WasmDebugSymbolsType, os: Ptr<ostream>) {
+        // Call streaming operator found by ADL, possibly with implicit conversions
+        // of the arguments.
+        os.shl_i32(value as i32);
     }
 }
 
@@ -787,215 +713,26 @@ impl StreamPrinter {
 ///  - Print types convertible to intmax_t.
 ///  - Print types convertible to StringView, if available.
 ///  - Fallback to printing the raw bytes of the object.
-pub unsafe fn print_with_fallback_void(value: *const rt::c_void, os: *mut ostream) {
-    PointerPrinter::print_value_void_const(value, os);
+pub unsafe fn print_with_fallback_foo(value: Ptr<Ptr<Foo>>, os: Ptr<ostream>) {
+    PointerPrinter::print_value::<Foo>(rt::load_volatile::<Ptr<Foo>>(value), os);
 }
 
-pub unsafe fn print_with_fallback_detail_level(value: DetailLevel, os: *mut ostream) {
-    StreamPrinter::print_value_detail_level(value, os);
+pub unsafe fn print_with_fallback_gc_info(value: Ptr<[GCInfo; 0]>, os: Ptr<ostream>) {
+    PointerPrinter::print_value::<GCInfo>(value.cast(), os);
 }
 
-pub unsafe fn print_with_fallback_foo(value: *const *mut Foo, os: *mut ostream) {
-    PointerPrinter::print_value::<Foo>(rt::load_volatile::<*mut Foo>(value), os);
-}
-
-pub unsafe fn print_with_fallback_gc_info(value: *const [GCInfo; 0], os: *mut ostream) {
-    PointerPrinter::print_value_const(value as *const GCInfo, os);
-}
-
-pub unsafe fn print_with_fallback_i8_array(value: *const array<i8, 4>, os: *mut ostream) {
-    ContainerPrinter::print_value_i8_array(value, os);
-}
-
-pub unsafe fn print_with_fallback_usize(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
-    StreamPrinter::print_value_usize(value, os);
-}
-
-pub unsafe fn print_with_fallback_i32_map(value: *const MapI32I32Allocator, os: *mut ostream) {
-    ContainerPrinter::print_value_i32_map(value, os);
-}
-
-pub unsafe fn print_with_fallback_use_counter_feature_map(value: *const MapI32UseCounterFeature, os: *mut ostream) {
-    ContainerPrinter::print_value_use_counter_feature(value, os);
-}
-
-pub unsafe fn print_with_fallback_void_set(value: *const SetVoid, os: *mut ostream) {
-    ContainerPrinter::print_value_void(value, os);
-}
-
-pub unsafe fn print_with_fallback_i32_span(value: *const span<i32, *const i32>, os: *mut ostream) {
-    ContainerPrinter::print_value_i32_span(value, os);
-}
-
-pub unsafe fn print_with_fallback_i32_span_2(value: *const span<i32>, os: *mut ostream) {
-    ContainerPrinter::print_value_i32_span_2(value, os);
-}
-
-pub unsafe fn print_with_fallback_string_unordered_set(value: *const UnorderedSetString, os: *mut ostream) {
-    ContainerPrinter::print_value_string_unordered_set(value, os);
-}
-
-pub unsafe fn print_with_fallback_i32_pair(value: *const VectorI32PairI32, os: *mut ostream) {
-    ContainerPrinter::print_value_i32_pair(value, os);
-}
-
-pub unsafe fn print_with_fallback_string_vector(value: *const vector<string, allocator<string>>, os: *mut ostream) {
-    ContainerPrinter::print_value_string_vector(value, os);
-}
-
-pub unsafe fn print_with_fallback_snapshot_scope_id(
-    value: *const vector<SnapshotScopeId, allocator<SnapshotScopeId>>,
-    os: *mut ostream,
-) {
-    ContainerPrinter::print_value_snapshot_scope_id(value, os);
-}
-
-pub unsafe fn print_with_fallback_object(
-    value: *const vector<TaggedObject, allocator<TaggedObject>>,
-    os: *mut ostream,
-) {
-    ContainerPrinter::print_value_object(value, os);
-}
-
-pub unsafe fn print_with_fallback_use_counter_feature(value: UseCounterFeature, os: *mut ostream) {
-    StreamPrinter::print_value_use_counter_feature(value, os);
-}
-
-pub unsafe fn print_with_fallback_promise_state(value: PromiseState, os: *mut ostream) {
-    StreamPrinter::print_value_promise_state(value, os);
-}
-
-pub unsafe fn print_with_fallback_source_location(value: SourceLocation, os: *mut ostream) {
-    StreamPrinter::print_value_source_location(value, os);
-}
-
-pub unsafe fn print_with_fallback_flag1(value: Flag1, os: *mut ostream) { StreamPrinter::print_value_flag1(value, os); }
-
-pub unsafe fn print_with_fallback_test_flag(value: TestFlag, os: *mut ostream) {
-    StreamPrinter::print_value_test_flag(value, os);
-}
-
-pub unsafe fn print_with_fallback_option(value: Option_, os: *mut ostream) {
-    StreamPrinter::print_value_option(value, os);
-}
-
-pub unsafe fn print_with_fallback_operator_property_flags(value: Flags<OperatorProperty, u8>, os: *mut ostream) {
-    StreamPrinter::print_value_operator_property_flags(value, os);
-}
-
-pub unsafe fn print_with_fallback_stack_slot(value: StackSlot, os: *mut ostream) {
+pub unsafe fn print_with_fallback_stack_slot(value: StackSlot, os: Ptr<ostream>) {
     ConvertibleToIntegerPrinter::print_value(value.to_usize() as isize, os);
-}
-
-pub unsafe fn print_with_fallback_i8_vector(value: *const ConstVector<i8>, os: *mut ostream) {
-    ContainerPrinter::print_value_i8_vector(value, os);
-}
-
-pub unsafe fn print_with_fallback_i32_vector(value: *const ConstVector<i32>, os: *mut ostream) {
-    ContainerPrinter::print_value_i32_vector(value, os);
-}
-
-pub unsafe fn print_with_fallback_u8(value: *const ConstVector<u8>, os: *mut ostream) {
-    ContainerPrinter::print_value_u8(value, os);
-}
-
-pub unsafe fn print_with_fallback_i32_vector_2(value: *const Vector<i32>, os: *mut ostream) {
-    ContainerPrinter::print_value_i32_vector_2(value, os);
-}
-
-pub unsafe fn print_with_fallback_u32(value: FlagValue<u32>, os: *mut ostream) {
-    StreamPrinter::print_value_u32(value, os);
-}
-
-pub unsafe fn print_with_fallback_heap_entry_type(value: HeapEntryType, os: *mut ostream) {
-    StreamPrinter::print_value_heap_entry_type(value, os);
-}
-
-pub unsafe fn print_with_fallback_heap_graph_edge_type(value: HeapGraphEdgeType, os: *mut ostream) {
-    StreamPrinter::print_value_heap_graph_edge_type(value, os);
-}
-
-pub unsafe fn print_with_fallback_memory_reducer_id(value: MemoryReducerId, os: *mut ostream) {
-    StreamPrinter::print_value_memory_reducer_id(value, os);
-}
-
-pub unsafe fn print_with_fallback_parse_restriction(value: ParseRestriction, os: *mut ostream) {
-    StreamPrinter::print_value_parse_restriction(value, os);
-}
-
-pub unsafe fn print_with_fallback_rounding_mode(value: RoundingMode, os: *mut ostream) {
-    StreamPrinter::print_value_rounding_mode(value, os);
-}
-
-pub unsafe fn print_with_fallback_scope_info_flags(value: ScopeInfoFlags, os: *mut ostream) {
-    StreamPrinter::print_value_scope_info_flags(value, os);
-}
-
-pub unsafe fn print_with_fallback_heap_object(value: TaggedHeapObject, os: *mut ostream) {
-    StreamPrinter::print_value_heap_object(value, os);
-}
-
-pub unsafe fn print_with_fallback_number(value: TaggedUnion<Number, TaggedObject>, os: *mut ostream) {
-    StreamPrinter::print_value_number(value, os);
-}
-
-pub unsafe fn print_with_fallback_variable_location(value: VariableLocation, os: *mut ostream) {
-    StreamPrinter::print_value_variable_location(value, os);
-}
-
-pub unsafe fn print_with_fallback_displacement_mode(value: DisplacementMode, os: *mut ostream) {
-    StreamPrinter::print_value_displacement_mode(value, os);
-}
-
-pub unsafe fn print_with_fallback_instruction_operand_kind(value: InstructionOperandKind, os: *mut ostream) {
-    StreamPrinter::print_value_instruction_operand_kind(value, os);
-}
-
-pub unsafe fn print_with_fallback_operator_property(value: OperatorProperty, os: *mut ostream) {
-    StreamPrinter::print_value_operator_property(value, os);
-}
-
-pub unsafe fn print_with_fallback_register_representation(value: RegisterRepresentation, os: *mut ostream) {
-    StreamPrinter::print_value_register_representation(value, os);
-}
-
-pub unsafe fn print_with_fallback_canonical_type_index(value: CanonicalTypeIndex, os: *mut ostream) {
-    StreamPrinter::print_value_canonical_type_index(value, os);
-}
-
-pub unsafe fn print_with_fallback_compile_type(value: CompileType, os: *mut ostream) {
-    StreamPrinter::print_value_compile_type(value, os);
-}
-
-pub unsafe fn print_with_fallback_independent_heap_type(value: IndependentHeapType, os: *mut ostream) {
-    StreamPrinter::print_value_independent_heap_type(value, os);
-}
-
-pub unsafe fn print_with_fallback_independent_value_type(value: IndependentValueType, os: *mut ostream) {
-    StreamPrinter::print_value_independent_value_type(value, os);
-}
-
-pub unsafe fn print_with_fallback_trap_handler_style(value: TrapHandlerStyle, os: *mut ostream) {
-    StreamPrinter::print_value_trap_handler_style(value, os);
-}
-
-pub unsafe fn print_with_fallback_wasm_debug_symbols_type(value: WasmDebugSymbolsType, os: *mut ostream) {
-    StreamPrinter::print_value_wasm_debug_symbols_type(value, os);
 }
 
 impl FormatForComparison {
     #[inline]
-    pub unsafe fn format_wasm_module(ret: *mut string, value: *const shared_ptr<WasmModule, *const WasmModule>) {
+    pub unsafe fn format_wasm_module(ret: Ptr<string>, value: Ptr<shared_ptr<WasmModule>>) {
         print_to_string_wasm_module(ret, value);
     }
 
     #[inline]
-    pub unsafe fn format_i32(ret: *mut string, value: *const unique_ptr<i32, default_delete<i32>>) {
-        print_to_string_i32_unique_ptr(ret, value);
-    }
-
-    #[inline]
-    pub unsafe fn format_dwarf_encoding_specifiers(ret: *mut string, value: *const DwarfEncodingSpecifiers) {
+    pub unsafe fn format_dwarf_encoding_specifiers(ret: Ptr<string>, value: Ptr<DwarfEncodingSpecifiers>) {
         print_to_string_dwarf_encoding_specifiers(ret, value);
     }
 }
@@ -1009,207 +746,19 @@ impl FormatForComparison {
 ///
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 pub unsafe fn format_for_comparison_failure_message_wasm_module(
-    ret: *mut string,
-    value: *const shared_ptr<WasmModule, *const WasmModule>,
-    p2: *const *mut rt::c_void,
+    ret: Ptr<string>,
+    value: Ptr<shared_ptr<WasmModule>>,
+    p2: Ptr<Ptr<rt::c_void>>,
 ) {
     FormatForComparison::format_wasm_module(ret, value);
 }
 
-pub unsafe fn format_for_comparison_failure_message_i32(
-    ret: *mut string,
-    value: *const unique_ptr<i32, default_delete<i32>>,
-    p2: *const *mut rt::c_void,
-) {
-    FormatForComparison::format_i32(ret, value);
-}
-
 pub unsafe fn format_for_comparison_failure_message_dwarf_encoding_specifiers(
-    ret: *mut string,
-    value: *const DwarfEncodingSpecifiers,
-    p2: *const u8,
+    ret: Ptr<string>,
+    value: Ptr<DwarfEncodingSpecifiers>,
+    p2: Ptr<u8>,
 ) {
     FormatForComparison::format_dwarf_encoding_specifiers(ret, value);
-}
-
-/// Prints the given value using the << operator if it has one;
-/// otherwise prints the bytes in it.  This is what
-/// UniversalPrinter<T>::Print() does when PrintTo() is not specialized
-/// or overloaded for type T.
-///
-/// A user can override this behavior for a class type Foo by defining
-/// an overload of PrintTo() in the namespace where Foo is defined.  We
-/// give the user this option as sometimes defining a << operator for
-/// Foo is not desirable (e.g. the coding style may prevent doing it,
-/// or there is already a << operator but it doesn't do what the user
-/// wants).
-pub unsafe fn print_to_void(value: *const rt::c_void, os: *mut ostream) { print_with_fallback_void(value, os); }
-
-pub unsafe fn print_to_detail_level(value: DetailLevel, os: *mut ostream) {
-    print_with_fallback_detail_level(value, os);
-}
-
-pub unsafe fn print_to_i8_array(value: *const array<i8, 4>, os: *mut ostream) {
-    print_with_fallback_i8_array(value, os);
-}
-
-pub unsafe fn print_to_usize(value: *const atomic<usize, AtomicBaseTrue<usize>>, os: *mut ostream) {
-    print_with_fallback_usize(value, os);
-}
-
-pub unsafe fn print_to_i32_map(value: *const MapI32I32Allocator, os: *mut ostream) {
-    print_with_fallback_i32_map(value, os);
-}
-
-pub unsafe fn print_to_use_counter_feature_map(value: *const MapI32UseCounterFeature, os: *mut ostream) {
-    print_with_fallback_use_counter_feature_map(value, os);
-}
-
-pub unsafe fn print_to_void_set(value: *const SetVoid, os: *mut ostream) { print_with_fallback_void_set(value, os); }
-
-pub unsafe fn print_to_i32_span(value: *const span<i32, *const i32>, os: *mut ostream) {
-    print_with_fallback_i32_span(value, os);
-}
-
-pub unsafe fn print_to_i32_span_2(value: *const span<i32>, os: *mut ostream) {
-    print_with_fallback_i32_span_2(value, os);
-}
-
-pub unsafe fn print_to_string_unordered_set(value: *const UnorderedSetString, os: *mut ostream) {
-    print_with_fallback_string_unordered_set(value, os);
-}
-
-pub unsafe fn print_to_i32_pair(value: *const VectorI32PairI32, os: *mut ostream) {
-    print_with_fallback_i32_pair(value, os);
-}
-
-pub unsafe fn print_to_string_vector(value: *const vector<string, allocator<string>>, os: *mut ostream) {
-    print_with_fallback_string_vector(value, os);
-}
-
-pub unsafe fn print_to_snapshot_scope_id(
-    value: *const vector<SnapshotScopeId, allocator<SnapshotScopeId>>,
-    os: *mut ostream,
-) {
-    print_with_fallback_snapshot_scope_id(value, os);
-}
-
-pub unsafe fn print_to_object(value: *const vector<TaggedObject, allocator<TaggedObject>>, os: *mut ostream) {
-    print_with_fallback_object(value, os);
-}
-
-pub unsafe fn print_to_use_counter_feature(value: UseCounterFeature, os: *mut ostream) {
-    print_with_fallback_use_counter_feature(value, os);
-}
-
-pub unsafe fn print_to_promise_state(value: PromiseState, os: *mut ostream) {
-    print_with_fallback_promise_state(value, os);
-}
-
-pub unsafe fn print_to_source_location(value: SourceLocation, os: *mut ostream) {
-    print_with_fallback_source_location(value, os);
-}
-
-pub unsafe fn print_to_flag1(value: Flag1, os: *mut ostream) { print_with_fallback_flag1(value, os); }
-
-pub unsafe fn print_to_test_flag(value: TestFlag, os: *mut ostream) { print_with_fallback_test_flag(value, os); }
-
-pub unsafe fn print_to_option(value: Option_, os: *mut ostream) { print_with_fallback_option(value, os); }
-
-pub unsafe fn print_to_operator_property_flags(value: Flags<OperatorProperty, u8>, os: *mut ostream) {
-    print_with_fallback_operator_property_flags(value, os);
-}
-
-pub unsafe fn print_to_i8_vector(value: *const ConstVector<i8>, os: *mut ostream) {
-    print_with_fallback_i8_vector(value, os);
-}
-
-pub unsafe fn print_to_i32_vector(value: *const ConstVector<i32>, os: *mut ostream) {
-    print_with_fallback_i32_vector(value, os);
-}
-
-pub unsafe fn print_to_u8(value: *const ConstVector<u8>, os: *mut ostream) { print_with_fallback_u8(value, os); }
-
-pub unsafe fn print_to_i32_vector_2(value: *const Vector<i32>, os: *mut ostream) {
-    print_with_fallback_i32_vector_2(value, os);
-}
-
-pub unsafe fn print_to_u32(value: FlagValue<u32>, os: *mut ostream) { print_with_fallback_u32(value, os); }
-
-pub unsafe fn print_to_heap_entry_type(value: HeapEntryType, os: *mut ostream) {
-    print_with_fallback_heap_entry_type(value, os);
-}
-
-pub unsafe fn print_to_heap_graph_edge_type(value: HeapGraphEdgeType, os: *mut ostream) {
-    print_with_fallback_heap_graph_edge_type(value, os);
-}
-
-pub unsafe fn print_to_memory_reducer_id(value: MemoryReducerId, os: *mut ostream) {
-    print_with_fallback_memory_reducer_id(value, os);
-}
-
-pub unsafe fn print_to_parse_restriction(value: ParseRestriction, os: *mut ostream) {
-    print_with_fallback_parse_restriction(value, os);
-}
-
-pub unsafe fn print_to_rounding_mode(value: RoundingMode, os: *mut ostream) {
-    print_with_fallback_rounding_mode(value, os);
-}
-
-pub unsafe fn print_to_scope_info_flags(value: ScopeInfoFlags, os: *mut ostream) {
-    print_with_fallback_scope_info_flags(value, os);
-}
-
-pub unsafe fn print_to_heap_object(value: TaggedHeapObject, os: *mut ostream) {
-    print_with_fallback_heap_object(value, os);
-}
-
-pub unsafe fn print_to_number(value: TaggedUnion<Number, TaggedObject>, os: *mut ostream) {
-    print_with_fallback_number(value, os);
-}
-
-pub unsafe fn print_to_variable_location(value: VariableLocation, os: *mut ostream) {
-    print_with_fallback_variable_location(value, os);
-}
-
-pub unsafe fn print_to_displacement_mode(value: DisplacementMode, os: *mut ostream) {
-    print_with_fallback_displacement_mode(value, os);
-}
-
-pub unsafe fn print_to_instruction_operand_kind(value: InstructionOperandKind, os: *mut ostream) {
-    print_with_fallback_instruction_operand_kind(value, os);
-}
-
-pub unsafe fn print_to_operator_property(value: OperatorProperty, os: *mut ostream) {
-    print_with_fallback_operator_property(value, os);
-}
-
-pub unsafe fn print_to_register_representation(value: RegisterRepresentation, os: *mut ostream) {
-    print_with_fallback_register_representation(value, os);
-}
-
-pub unsafe fn print_to_canonical_type_index(value: CanonicalTypeIndex, os: *mut ostream) {
-    print_with_fallback_canonical_type_index(value, os);
-}
-
-pub unsafe fn print_to_compile_type(value: CompileType, os: *mut ostream) {
-    print_with_fallback_compile_type(value, os);
-}
-
-pub unsafe fn print_to_independent_heap_type(value: IndependentHeapType, os: *mut ostream) {
-    print_with_fallback_independent_heap_type(value, os);
-}
-
-pub unsafe fn print_to_independent_value_type(value: IndependentValueType, os: *mut ostream) {
-    print_with_fallback_independent_value_type(value, os);
-}
-
-pub unsafe fn print_to_trap_handler_style(value: TrapHandlerStyle, os: *mut ostream) {
-    print_with_fallback_trap_handler_style(value, os);
-}
-
-pub unsafe fn print_to_wasm_debug_symbols_type(value: WasmDebugSymbolsType, os: *mut ostream) {
-    print_with_fallback_wasm_debug_symbols_type(value, os);
 }
 
 // Overload for C arrays.  Multi-dimensional arrays are printed
@@ -1217,315 +766,197 @@ pub unsafe fn print_to_wasm_debug_symbols_type(value: WasmDebugSymbolsType, os: 
 
 /// Prints the given number of elements in an array, without printing
 /// the curly braces.
-pub unsafe fn print_raw_array_to(a: *const u32, count: usize, os: *mut ostream) {
-    universal_print(*a.add(0), os);
+pub unsafe fn print_raw_array_to(a: Ptr<u32>, count: usize, os: Ptr<ostream>) {
+    universal_print_2(*a.add(0), os);
     let mut i: usize = 1;
     while i != count {
-        print_str(os, c", ".as_ptr());
-        universal_print(*a.add(i), os);
+        print_str(os, c", ".p());
+        universal_print_2(*a.add(i), os);
         i = i.wrapping_add(1);
     }
 }
 
-pub unsafe fn print_smart_pointer_wasm_module(
-    ptr: *const shared_ptr<WasmModule, *const WasmModule>,
-    os: *mut ostream,
-    p3: i32,
-) {
-    if eq_value(*ptr, ptr::null_mut()) {
-        print_str(os, c"(nullptr)".as_ptr());
+pub unsafe fn print_smart_pointer_wasm_module(ptr: Ptr<shared_ptr<WasmModule>>, os: Ptr<ostream>, p3: i32) {
+    if eq_value_ptrrtcvoid(*ptr, Ptr::null()) {
+        print_str(os, c"(nullptr)".p());
     } else {
-        print_str(
-            ostream::shl_void(print_str(os, c"(ptr = ".as_ptr()), (*ptr).get() as *const rt::c_void),
-            c", value = ".as_ptr(),
-        );
-        UniversalPrinter::print_2((*ptr).deref(), os);
-        print_str(os, c")".as_ptr());
+        print_str(print_str(os, c"(ptr = ".p()).shl_void(ptr.get().cast()), c", value = ".p());
+        UniversalPrinter::print_3((*ptr).deref(), os);
+        print_str(os, c")".p());
     }
 }
 
-pub unsafe fn print_smart_pointer_i32(ptr: *const unique_ptr<i32, default_delete<i32>>, os: *mut ostream, p3: i32) {
-    if eq_unique_ptr(*ptr, ptr::null_mut()) {
-        print_str(os, c"(nullptr)".as_ptr());
+pub unsafe fn print_smart_pointer_i32(ptr: Ptr<unique_ptr<i32, default_delete<i32>>>, os: Ptr<ostream>, p3: i32) {
+    if eq_unique_ptr(*ptr, Ptr::null()) {
+        print_str(os, c"(nullptr)".p());
     } else {
-        print_str(
-            ostream::shl_void(print_str(os, c"(ptr = ".as_ptr()), (*ptr).get() as *const rt::c_void),
-            c", value = ".as_ptr(),
-        );
-        UniversalPrinter::print(*(*ptr).deref(), os);
-        print_str(os, c")".as_ptr());
+        print_str(print_str(os, c"(ptr = ".p()).shl_void(ptr.get().cast()), c", value = ".p());
+        UniversalPrinter::print_2(*(*ptr).deref(), os);
+        print_str(os, c")".p());
     }
 }
 
-pub unsafe fn print_to_i32(ptr: *const unique_ptr<i32, default_delete<i32>>, os: *mut ostream) {
-    print_smart_pointer_i32(ptr, os, 0);
-}
-
-pub unsafe fn print_to_wasm_module(ptr: *const shared_ptr<WasmModule, *const WasmModule>, os: *mut ostream) {
+pub unsafe fn print_to(ptr: Ptr<shared_ptr<WasmModule>>, os: Ptr<ostream>) {
     print_smart_pointer_wasm_module(ptr, os, 0);
 }
 
-pub unsafe fn print_tuple_to_bool_1(t: *const TupleBoolBool, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print_bool(*get_copy_bool_0_bool(t), os);
-}
-
-pub unsafe fn print_tuple_to_bool_2(t: *const TupleBoolBool, p2: integral_constant<usize>, os: *mut ostream) {
-    print_tuple_to_bool_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_bool(*get_copy_bool_1_bool(t), os);
-}
-
-pub unsafe fn print_tuple_to_f64(t: *const TupleF64, p2: integral_constant<usize>, os: *mut ostream) {
+pub unsafe fn print_tuple_to_f64(t: Ptr<TupleF64>, p2: integral_constant<usize>, os: Ptr<ostream>) {
     UniversalPrinter::print_f64(*get_copy_f64_tuple(t), os);
 }
 
-pub unsafe fn print_tuple_to_i32_1(t: *const TupleI32TestCaseData, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print(*get_copy_test_case_data_0(t), os);
+pub unsafe fn print_tuple_to_i32_1(t: Ptr<TupleI32TestCaseData>, p2: integral_constant<usize>, os: Ptr<ostream>) {
+    UniversalPrinter::print_2(*get_copy_test_case_data_0(t), os);
 }
 
-pub unsafe fn print_tuple_to_i32_2(t: *const TupleI32TestCaseData, p2: integral_constant<usize>, os: *mut ostream) {
+pub unsafe fn print_tuple_to_i32_2(t: Ptr<TupleI32TestCaseData>, p2: integral_constant<usize>, os: Ptr<ostream>) {
     print_tuple_to_i32_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_2(get_copy_test_case_data_1(t), os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_3(get_copy_test_case_data_1(t), os);
 }
 
-pub unsafe fn print_tuple_to_task_1(t: *const TupleTask, p2: integral_constant<usize>, os: *mut ostream) {
+pub unsafe fn print_tuple_to_task_1(t: Ptr<TupleTask>, p2: integral_constant<usize>, os: Ptr<ostream>) {
     UniversalPrinter::print_4(get_copy_0_tuple(t), os);
 }
 
-pub unsafe fn print_tuple_to_task_2(t: *const TupleTask, p2: integral_constant<usize>, os: *mut ostream) {
-    print_tuple_to_task_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_f64(*get_copy_1_tuple(t), os);
-}
-
-pub unsafe fn print_tuple_to_task_3(t: *const TupleTask, p2: integral_constant<usize>, os: *mut ostream) {
-    print_tuple_to_task_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
+pub unsafe fn print_tuple_to_task_3(t: Ptr<TupleTask>, p2: integral_constant<usize>, os: Ptr<ostream>) {
+    print_tuple_to_tuple_2(t, rt::zeroed!(integral_constant<usize>), os);
+    print_str(os, c", ".p());
     UniversalPrinterRef::print(get_copy_2_4(t), os);
 }
 
-pub unsafe fn print_tuple_to_usize(t: *const tuple_1_4, p2: integral_constant<usize>, os: *mut ostream) {
-    UniversalPrinter::print(*get_copy_tuple_5(t), os);
+pub unsafe fn print_tuple_to_usize(t: Ptr<tuple_1_3>, p2: integral_constant<usize>, os: Ptr<ostream>) {
+    UniversalPrinter::print_2(*get_copy_tuple_5(t), os);
 }
 
-pub unsafe fn print_tuple_to_isolate(t: *const TupleIsolateU32, p2: integral_constant<usize>, os: *mut ostream) {
-    print_tuple_to(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print(*get_copy_u32_1(t), os);
+pub unsafe fn print_tuple_to_isolate(t: Ptr<TupleIsolateU32>, p2: integral_constant<usize>, os: Ptr<ostream>) {
+    print_tuple_to_isolate_1(t, rt::zeroed!(integral_constant<usize>), os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_2(*get_copy_u32_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_machine_representation(
-    t: *const TupleMachineRepresentationMachineRepresentation,
+    t: Ptr<TupleMachineRepresentationMachineRepresentation>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
-    print_tuple_to_tuple_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_tuple::<_, _, MachineRepresentation, WriteBarrierKind>(
-        get_copy_machine_representation_tuple_1(t),
-        os,
-    );
+    print_tuple_to_tuple_1_2(t, rt::zeroed!(integral_constant<usize>), os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_tuple(get_copy_machine_representation_tuple_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_parameter_type_1(
-    t: *const TupleParameterType,
+    t: Ptr<TupleParameterType>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
-    UniversalPrinter::print_2(get_copy_i32_parameter_type_0(t), os);
+    UniversalPrinter::print_3(get_copy_i32_parameter_type_0(t), os);
 }
 
 pub unsafe fn print_tuple_to_parameter_type_2(
-    t: *const TupleParameterType,
+    t: Ptr<TupleParameterType>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
     print_tuple_to_parameter_type_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print(*get_copy_i32_parameter_type_1(t), os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_2(*get_copy_i32_parameter_type_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_1(
-    t: *const tuple<*mut Node, *mut Node, u32>,
+    t: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
     UniversalPrinter::print_ptr(*get_copy_0_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_2(
-    t: *const tuple<*mut Node, *mut Node, u32>,
+    t: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
     print_tuple_to_node_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
+    print_str(os, c", ".p());
     UniversalPrinter::print_ptr(*get_copy_1_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_3(
-    t: *const tuple<*mut Node, *mut Node, u32>,
+    t: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
     print_tuple_to_node_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print(*get_copy_2_2(t), os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_2(*get_copy_2_2(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_1_2(
-    t: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
+    t: Ptr<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
-    UniversalPrinter::print_ptr(*get_copy_0_3(t), os);
+    UniversalPrinter::print_ptr(*get_copy_0_2(t), os);
+}
+
+pub unsafe fn print_tuple_to_node_1_3(
+    t: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>,
+    p2: integral_constant<usize>,
+    os: Ptr<ostream>,
+) {
+    UniversalPrinter::print_ptr(*get_copy_ptr_0(t), os);
 }
 
 pub unsafe fn print_tuple_to_node_2_2(
-    t: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
+    t: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
-    print_tuple_to_node_1_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr(*get_copy_1_3(t), os);
-}
-
-pub unsafe fn print_tuple_to_node_3_2(
-    t: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
-    p2: integral_constant<usize>,
-    os: *mut ostream,
-) {
-    print_tuple_to_node_2_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr(*get_copy_2_tuple(t), os);
-}
-
-pub unsafe fn print_tuple_to_node_4(
-    t: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
-    p2: integral_constant<usize>,
-    os: *mut ostream,
-) {
-    print_tuple_to_node_3_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_ptr(*get_copy_3_2(t), os);
-}
-
-pub unsafe fn print_tuple_to_node_2_3(
-    t: *const tuple_2<*mut Node, *mut Node>,
-    p2: integral_constant<usize>,
-    os: *mut ostream,
-) {
-    print_tuple_to(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
+    print_tuple_to_node_1_3(t, rt::zeroed!(integral_constant<usize>), os);
+    print_str(os, c", ".p());
     UniversalPrinter::print_ptr(*get_copy_ptr_1(t), os);
 }
 
 pub unsafe fn print_tuple_to_value_type_1(
-    t: *const tuple<ValueType, bool, SharedFlag>,
+    t: Ptr<tuple<ValueType, bool, SharedFlag>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
-    UniversalPrinter::print_3(*get_copy_0_tuple(t), os);
-}
-
-pub unsafe fn print_tuple_to_value_type_2(
-    t: *const tuple<ValueType, bool, SharedFlag>,
-    p2: integral_constant<usize>,
-    os: *mut ostream,
-) {
-    print_tuple_to_value_type_1(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_bool(*get_copy_1_tuple(t), os);
+    UniversalPrinter::print::<ValueType, _, StreamPrinter>(*get_copy_0_tuple(t), os);
 }
 
 pub unsafe fn print_tuple_to_value_type_3(
-    t: *const tuple<ValueType, bool, SharedFlag>,
+    t: Ptr<tuple<ValueType, bool, SharedFlag>>,
     p2: integral_constant<usize>,
-    os: *mut ostream,
+    os: Ptr<ostream>,
 ) {
-    print_tuple_to_value_type_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_3(*get_copy_2_2(t), os);
+    print_tuple_to_tuple_2(t, rt::zeroed!(integral_constant<usize>), os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print::<SharedFlag, _, StreamPrinter>(*get_copy_2_2(t), os);
 }
 
-pub unsafe fn print_to_tuple(t: *const tuple_0, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_bool(t: *const TupleBoolBool, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_bool_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_ostream(t: *const TupleF64, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_f64(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_i32(t: *const TupleI32TestCaseData, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_i32_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_isolate(t: *const TupleIsolateU32, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_isolate(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_machine_representation(
-    t: *const TupleMachineRepresentationMachineRepresentation,
-    os: *mut ostream,
-) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_machine_representation(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_parameter_type(t: *const TupleParameterType, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_parameter_type_2(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_u32(t: *const tuple<*mut Node, *mut Node, u32>, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_node_3(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_node(t: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_node_4(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_node_tuple(t: *const tuple_2<*mut Node, *mut Node>, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_node_2_3(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
-}
-
-pub unsafe fn print_to_tuple_shared_flag(t: *const tuple<ValueType, bool, SharedFlag>, os: *mut ostream) {
-    print_str(os, c"(".as_ptr());
-    print_tuple_to_value_type_3(t, rt::zeroed!(integral_constant<usize>), os);
-    print_str(os, c")".as_ptr());
+pub unsafe fn print_to_tuple(t: Ptr<tuple_0>, os: Ptr<ostream>) {
+    print_str(os, c"(".p());
+    print_str(os, c")".p());
 }
 
 /// Overload for std::pair.
-pub unsafe fn print_to_u32_2(value: *const pair<u32, u8>, os: *mut ostream) {
+pub unsafe fn print_to_pair_i32(value: Ptr<pair<i32, pair<i32, i32>>>, os: Ptr<ostream>) {
     print_i8(os, b'(' as i8);
     // We cannot use universal_print(value.first, os) here, as T1 may be
     // a reference type.  The same for printing value.second.
-    UniversalPrinter::print((*value).first, os);
-    print_str(os, c", ".as_ptr());
-    UniversalPrinter::print_u8((*value).second, os);
+    UniversalPrinter::print_2(value.first, os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_4(value.second.p(), os);
+    print_i8(os, b')' as i8);
+}
+
+pub unsafe fn print_to_pair_u32(value: Ptr<pair<u32, u8>>, os: Ptr<ostream>) {
+    print_i8(os, b'(' as i8);
+    // We cannot use universal_print(value.first, os) here, as T1 may be
+    // a reference type.  The same for printing value.second.
+    UniversalPrinter::print_2(value.first, os);
+    print_str(os, c", ".p());
+    UniversalPrinter::print_u8(value.second, os);
     print_i8(os, b')' as i8);
 }
 
@@ -1534,7 +965,7 @@ impl UniversalPrinter {
     /// conflicts with ::testing::internal::PrintTo in the body of the
     /// function.
     #[inline]
-    pub unsafe fn print_i8_ptr(value: *mut i8, os: *mut ostream) {
+    pub unsafe fn print_i8_ptr(value: Ptr<i8>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1547,7 +978,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_str(value: *const i8, os: *mut ostream) {
+    pub unsafe fn print_str(value: Ptr<i8>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1560,7 +991,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_str_2(value: *const u8, os: *mut ostream) {
+    pub unsafe fn print_str_2(value: Ptr<u8>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1569,24 +1000,11 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::print_to_str(value, os);
+        gtest_printers::print_to_str(value, os);
     }
 
     #[inline]
-    pub unsafe fn print_void(value: *const rt::c_void, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_void(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_i8_2(value: i8, os: *mut ostream) {
+    pub unsafe fn print_i8_2(value: i8, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1599,205 +1017,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_wasm_module(value: *const shared_ptr<WasmModule, *const WasmModule>, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_wasm_module(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_string_view(value: string_view, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_string_view(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_tuple_3(value: *const tuple_0, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_bool_tuple(value: *const TupleBoolBool, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_bool(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_f64_tuple(value: *const TupleF64, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_ostream(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_i32_tuple(value: *const TupleI32TestCaseData, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_i32(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_isolate_isolate(value: *const TupleIsolateU32, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_isolate(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_machine_representation(
-        value: *const TupleMachineRepresentationMachineRepresentation,
-        os: *mut ostream,
-    ) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_machine_representation(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_parameter_type(value: *const TupleParameterType, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_parameter_type(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_node_u32(value: *const tuple<*mut Node, *mut Node, u32>, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_u32(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_node_node(value: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_node(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_node_node_tuple(value: *const tuple_2<*mut Node, *mut Node>, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_node_tuple(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_type(value: *const tuple<ValueType, bool, SharedFlag>, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_tuple_shared_flag(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_i32_unique_ptr(value: *const unique_ptr<i32, default_delete<i32>>, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to_i32(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_u8_ptr(value: *mut u8, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::print_to_u8(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_u8(value: u8, os: *mut ostream) {
+    pub unsafe fn print_wasm_module(value: Ptr<shared_ptr<WasmModule>>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1810,7 +1030,59 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_object(value: TaggedObject, os: *mut ostream) {
+    pub unsafe fn print_string_view(value: string_view, os: Ptr<ostream>) {
+        // By default, ::testing::internal::PrintTo() is used for printing
+        // the value.
+        //
+        // Thanks to Koenig look-up, if T is a class and has its own
+        // PrintTo() function defined in its namespace, that function will
+        // be visible here.  Since it is more specific than the generic ones
+        // in ::testing::internal, it will be picked by the compiler in the
+        // following statement - exactly what we want.
+        print_to_string_view(value, os);
+    }
+
+    #[inline]
+    pub unsafe fn print_tuple_2(value: Ptr<tuple_0>, os: Ptr<ostream>) {
+        // By default, ::testing::internal::PrintTo() is used for printing
+        // the value.
+        //
+        // Thanks to Koenig look-up, if T is a class and has its own
+        // PrintTo() function defined in its namespace, that function will
+        // be visible here.  Since it is more specific than the generic ones
+        // in ::testing::internal, it will be picked by the compiler in the
+        // following statement - exactly what we want.
+        print_to_tuple(value, os);
+    }
+
+    #[inline]
+    pub unsafe fn print_u8_ptr(value: Ptr<u8>, os: Ptr<ostream>) {
+        // By default, ::testing::internal::PrintTo() is used for printing
+        // the value.
+        //
+        // Thanks to Koenig look-up, if T is a class and has its own
+        // PrintTo() function defined in its namespace, that function will
+        // be visible here.  Since it is more specific than the generic ones
+        // in ::testing::internal, it will be picked by the compiler in the
+        // following statement - exactly what we want.
+        print_to_u8(value, os);
+    }
+
+    #[inline]
+    pub unsafe fn print_u8(value: u8, os: Ptr<ostream>) {
+        // By default, ::testing::internal::PrintTo() is used for printing
+        // the value.
+        //
+        // Thanks to Koenig look-up, if T is a class and has its own
+        // PrintTo() function defined in its namespace, that function will
+        // be visible here.  Since it is more specific than the generic ones
+        // in ::testing::internal, it will be picked by the compiler in the
+        // following statement - exactly what we want.
+        crate::third_party::googletest::src::googletest::src::gtest_printers::print_to(value, os);
+    }
+
+    #[inline]
+    pub unsafe fn print_object(value: TaggedObject, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1823,7 +1095,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_smi(value: TaggedSmi, os: *mut ostream) {
+    pub unsafe fn print_smi(value: TaggedSmi, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1836,7 +1108,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_status(value: *const Status, os: *mut ostream) {
+    pub unsafe fn print_status(value: Ptr<Status>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -1851,12 +1123,12 @@ impl UniversalPrinter {
 
 impl UniversalPrinterOptional<OptionalStringBasicString> {
     #[inline]
-    pub unsafe fn print(value: *const OptionalStringBasicString, os: *mut ostream) {
-        if !OptionalStringBasicString::to_bool(value) {
-            universal_print_2::<_, UniversalPrinterNulloptT>(NULLOPT, os);
+    pub unsafe fn print(value: Ptr<OptionalStringBasicString>, os: Ptr<ostream>) {
+        if !value.to_bool() {
+            universal_print::<_, UniversalPrinterNulloptT>(NULLOPT, os);
         } else {
             print_i8(os, b'(' as i8);
-            universal_print_string(OptionalStringBasicString::deref(value), os);
+            universal_print_string((*value).deref(), os);
             print_i8(os, b')' as i8);
         }
     }
@@ -1864,11 +1136,11 @@ impl UniversalPrinterOptional<OptionalStringBasicString> {
 
 /// universal_print_array(begin, len, os) prints an array of 'len'
 /// elements, starting at address 'begin'.
-pub unsafe fn universal_print_array(begin: *const u32, len: usize, os: *mut ostream) {
+pub unsafe fn universal_print_array(begin: Ptr<u32>, len: usize, os: Ptr<ostream>) {
     if len == 0 {
-        print_str(os, c"{}".as_ptr());
+        print_str(os, c"{}".p());
     } else {
-        print_str(os, c"{ ".as_ptr());
+        print_str(os, c"{ ".p());
         let threshold: usize = 18;
         let chunk_size: usize = 8;
         // If the array has more than kThreshold elements, we'll have to
@@ -1878,10 +1150,10 @@ pub unsafe fn universal_print_array(begin: *const u32, len: usize, os: *mut ostr
             print_raw_array_to(begin, len, os);
         } else {
             print_raw_array_to(begin, chunk_size, os);
-            print_str(os, c", ..., ".as_ptr());
+            print_str(os, c", ..., ".p());
             print_raw_array_to(begin.add(len).offset((chunk_size as isize).wrapping_neg()), chunk_size, os);
         }
-        print_str(os, c" }".as_ptr());
+        print_str(os, c" }".p());
     }
 }
 
@@ -1896,7 +1168,7 @@ impl UniversalPrinterArray {
     /// Prints the given array, omitting some elements when there are too
     /// many.
     #[inline]
-    pub unsafe fn print(a: *const [u32; 4], os: *mut ostream) { universal_print_array(a as *const u32, 4, os); }
+    pub unsafe fn print(a: Ptr<[u32; 4]>, os: Ptr<ostream>) { universal_print_array(a.cast(), 4, os); }
 }
 
 /// Implements printing a reference type T&.
@@ -1908,89 +1180,38 @@ pub struct UniversalPrinterRef {
 
 impl UniversalPrinterRef {
     #[inline]
-    pub unsafe fn print(value: *const SourceLocation, os: *mut ostream) {
+    pub unsafe fn print(value: Ptr<SourceLocation>, os: Ptr<ostream>) {
         // Prints the address of the value.  We use reinterpret_cast here
         // as static_cast doesn't compile when T is a function type.
-        print_str(ostream::shl_void(print_str(os, c"@".as_ptr()), value as *const rt::c_void), c" ".as_ptr());
+        print_str(print_str(os, c"@".p()).shl_void(value.cast()), c" ".p());
         // Then prints the value itself.
-        universal_print_2::<_, UniversalPrinter>(*value, os);
+        universal_print::<_, UniversalPrinter>(*value, os);
     }
 }
 
 impl UniversalTersePrinter {
     #[inline]
-    pub unsafe fn print_str(value: *const u8, os: *mut ostream) { universal_print_str_2(value, os); }
+    pub unsafe fn print_str(value: Ptr<u8>, os: Ptr<ostream>) { universal_print_str(value, os); }
 
     #[inline]
-    pub unsafe fn print_void(value: *const rt::c_void, os: *mut ostream) { universal_print_void(value, os); }
+    pub unsafe fn print_i8(value: i8, os: Ptr<ostream>) { universal_print_i8(value, os); }
 
     #[inline]
-    pub unsafe fn print_i8_2(value: i8, os: *mut ostream) { universal_print_i8(value, os); }
-
-    #[inline]
-    pub unsafe fn print_wasm_module(value: *const shared_ptr<WasmModule, *const WasmModule>, os: *mut ostream) {
+    pub unsafe fn print_wasm_module(value: Ptr<shared_ptr<WasmModule>>, os: Ptr<ostream>) {
         universal_print_wasm_module(value, os);
     }
 
     #[inline]
-    pub unsafe fn print_string(value: *const string, os: *mut ostream) { universal_print_string(value, os); }
+    pub unsafe fn print_string(value: Ptr<string>, os: Ptr<ostream>) { universal_print_string(value, os); }
 
     #[inline]
-    pub unsafe fn print_string_view(value: string_view, os: *mut ostream) { universal_print_string_view(value, os); }
+    pub unsafe fn print_u8_ptr(value: Ptr<u8>, os: Ptr<ostream>) { universal_print_u8_ptr(value, os); }
 
     #[inline]
-    pub unsafe fn print_bool_tuple(value: *const TupleBoolBool, os: *mut ostream) { universal_print_bool(value, os); }
-
-    #[inline]
-    pub unsafe fn print_i32_tuple(value: *const TupleI32TestCaseData, os: *mut ostream) {
-        universal_print_i32_tuple(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_machine_representation(
-        value: *const TupleMachineRepresentationMachineRepresentation,
-        os: *mut ostream,
-    ) {
-        universal_print_machine_representation(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_parameter_type(value: *const TupleParameterType, os: *mut ostream) {
-        universal_print_parameter_type(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_value_type(value: *const tuple<ValueType, bool, SharedFlag>, os: *mut ostream) {
-        universal_print_value_type(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_i32_unique_ptr(value: *const unique_ptr<i32, default_delete<i32>>, os: *mut ostream) {
-        universal_print_i32_unique_ptr(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_u8_ptr(value: *mut u8, os: *mut ostream) { universal_print_u8_ptr(value, os); }
-
-    #[inline]
-    pub unsafe fn print_u8(value: u8, os: *mut ostream) { universal_print_u8(value, os); }
-
-    #[inline]
-    pub unsafe fn print_object(value: TaggedObject, os: *mut ostream) { universal_print_object(value, os); }
-
-    #[inline]
-    pub unsafe fn print_smi(value: TaggedSmi, os: *mut ostream) { universal_print_smi(value, os); }
+    pub unsafe fn print_u8(value: u8, os: Ptr<ostream>) { universal_print_u8(value, os); }
 }
 
-pub unsafe fn universal_terse_print_str(value: *const i8, os: *mut ostream) {
-    UniversalTersePrinterStr::print(value, os);
-}
-
-pub unsafe fn universal_terse_print_f64(value: f64, os: *mut ostream) { UniversalTersePrinter::print_f64(value, os); }
-
-pub unsafe fn universal_terse_print_f32(value: f32, os: *mut ostream) { UniversalTersePrinter::print_f32(value, os); }
-
-pub unsafe fn universal_terse_print_i32(value: i32, os: *mut ostream) { UniversalTersePrinter::print_2(value, os); }
+pub unsafe fn universal_terse_print(value: i32, os: Ptr<ostream>) { UniversalTersePrinter::print_2(value, os); }
 
 // Google Test - The Google C++ Testing and Mocking Framework
 //
@@ -2030,7 +1251,7 @@ pub unsafe fn universal_terse_print_i32(value: i32, os: *mut ostream) { Universa
 //   // Prints a value to a string.  For a (const or not) char
 //   // pointer, the NUL-terminated string (but not the pointer) is
 //   // printed.
-//   std::string ::testing::PrintToString(const T& value);
+//   std::string ::testing::print_to_string(const T& value);
 //
 //   // Prints a value tersely: for a reference type, the referenced
 //   // value (but not the address) is printed; for a (const or not) char
@@ -2073,335 +1294,108 @@ pub unsafe fn universal_terse_print_i32(value: i32, os: *mut ostream) { Universa
 /// difference between this and UniversalTersePrint() is that for a
 /// (const) char pointer, this prints both the pointer and the
 /// NUL-terminated string.
-pub unsafe fn universal_print_i8_ptr(value: *mut i8, os: *mut ostream) {
+pub unsafe fn universal_print_i8_ptr(value: Ptr<i8>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_i8_ptr(value, os);
 }
 
-pub unsafe fn universal_print_str(value: *const i8, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_str(value, os);
-}
-
-pub unsafe fn universal_print_str_2(value: *const u8, os: *mut ostream) {
+pub unsafe fn universal_print_str(value: Ptr<u8>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_str_2(value, os);
 }
 
-pub unsafe fn universal_print_void(value: *const rt::c_void, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_void(value, os);
-}
-
-pub unsafe fn universal_print_i8(value: i8, os: *mut ostream) {
+pub unsafe fn universal_print_i8(value: i8, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_i8_2(value, os);
 }
 
-pub unsafe fn universal_print_wasm_module(value: *const shared_ptr<WasmModule, *const WasmModule>, os: *mut ostream) {
+pub unsafe fn universal_print_wasm_module(value: Ptr<shared_ptr<WasmModule>>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_wasm_module(value, os);
 }
 
-pub unsafe fn universal_print_string_view(value: string_view, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_string_view(value, os);
-}
-
-pub unsafe fn universal_print_tuple(value: *const tuple_0, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_tuple_3(value, os);
-}
-
-pub unsafe fn universal_print_bool(value: *const TupleBoolBool, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_bool_tuple(value, os);
-}
-
-pub unsafe fn universal_print_f64(value: *const TupleF64, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_f64_tuple(value, os);
-}
-
-pub unsafe fn universal_print_i32_tuple(value: *const TupleI32TestCaseData, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_i32_tuple(value, os);
-}
-
-pub unsafe fn universal_print_isolate(value: *const TupleIsolateU32, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_isolate_isolate(value, os);
-}
-
-pub unsafe fn universal_print_machine_representation(
-    value: *const TupleMachineRepresentationMachineRepresentation,
-    os: *mut ostream,
-) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_machine_representation(value, os);
-}
-
-pub unsafe fn universal_print_parameter_type(value: *const TupleParameterType, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_parameter_type(value, os);
-}
-
-pub unsafe fn universal_print_node(value: *const tuple<*mut Node, *mut Node, u32>, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_node_u32(value, os);
-}
-
-pub unsafe fn universal_print_node_2(
-    value: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
-    os: *mut ostream,
-) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_node_node(value, os);
-}
-
-pub unsafe fn universal_print_node_3(value: *const tuple_2<*mut Node, *mut Node>, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_node_node_tuple(value, os);
-}
-
-pub unsafe fn universal_print_value_type(value: *const tuple<ValueType, bool, SharedFlag>, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_value_type(value, os);
-}
-
-pub unsafe fn universal_print_i32_unique_ptr(value: *const unique_ptr<i32, default_delete<i32>>, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_i32_unique_ptr(value, os);
-}
-
-pub unsafe fn universal_print_u8_ptr(value: *mut u8, os: *mut ostream) {
+pub unsafe fn universal_print_u8_ptr(value: Ptr<u8>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_u8_ptr(value, os);
 }
 
-pub unsafe fn universal_print_u8(value: u8, os: *mut ostream) {
+pub unsafe fn universal_print_u8(value: u8, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_u8(value, os);
 }
 
-pub unsafe fn universal_print_object(value: TaggedObject, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_object(value, os);
-}
-
-pub unsafe fn universal_print_smi(value: TaggedSmi, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_smi(value, os);
-}
-
-pub unsafe fn universal_print_status(value: *const Status, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_status(value, os);
-}
-
-pub unsafe fn terse_print_prefix_to_strings(
-    t: *const tuple_1<*const i8>,
+pub unsafe fn terse_print_prefix_to_strings_f64(
+    t: Ptr<TupleF64>,
     p2: integral_constant<usize>,
-    strings: *mut vector<string, allocator<string>>,
+    strings: Ptr<vector<string, allocator<string>>>,
 ) {
     rt::object!(ss = stringstream::construct());
-    universal_terse_print_str(
-        *get_copy_tuple_4(t),
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    gtest_printers::universal_terse_print::<_, UniversalTersePrinter, UniversalPrinter>(
+        *get_copy_f64_tuple(t),
+        ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
     );
-    {
-        rt::temp!(t_2, string);
-        stringstream::str(t_2.p(), ss);
-        vector::<string, allocator<string>>::push_back_string_basic_string(strings, t_2.live());
-    }
+    rt::object!(string, t_2 = ss.str());
+    strings.push_back(t_2);
 }
 
-/// Prints the fields of a tuple tersely to a string vector, one
-/// element for each field.  See the comment before
-/// UniversalTersePrint() for how we define "tersely".
-pub unsafe fn universal_terse_print_tuple_fields_to_strings(
-    ret: *mut vector<string, allocator<string>>,
-    value: *const tuple_1<*const i8>,
-) {
-    *ret = vector::new();
-    let _result = rt::guard(ret);
-    terse_print_prefix_to_strings(value, rt::zeroed!(integral_constant<usize>), ret);
-    core::mem::forget(_result);
-}
-
-pub unsafe fn print_to_string_i8_ptr(ret: *mut string, value: *const *mut i8) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinterStr::print(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_str(ret: *mut string, value: *const *const u8) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_str(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_void(ret: *mut string, value: *const *const rt::c_void) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_void(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_i8(ret: *mut string, value: *const i8) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_i8_2(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_wasm_module(ret: *mut string, value: *const shared_ptr<WasmModule, *const WasmModule>) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_wasm_module(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_string(ret: *mut string, value: *const string) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_string(value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_string_view(ret: *mut string, value: *const string_view) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_string_view(
-        *value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_bool(ret: *mut string, value: *const TupleBoolBool) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_bool_tuple(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_i32_tuple(ret: *mut string, value: *const TupleI32TestCaseData) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_i32_tuple(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_machine_representation(
-    ret: *mut string,
-    value: *const TupleMachineRepresentationMachineRepresentation,
+pub unsafe fn terse_print_prefix_to_strings_f32(
+    t: Ptr<TupleF32>,
+    p2: integral_constant<usize>,
+    strings: Ptr<vector<string, allocator<string>>>,
 ) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_machine_representation(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+    gtest_printers::universal_terse_print::<_, UniversalTersePrinter, UniversalPrinter>(
+        *get_copy_f32(t),
+        ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
     );
-    stringstream::str(ret, ss);
+    rt::object!(string, t_2 = ss.str());
+    strings.push_back(t_2);
 }
 
-pub unsafe fn print_to_string_parameter_type(ret: *mut string, value: *const TupleParameterType) {
+pub unsafe fn print_to_string_str(ret: Ptr<string>, value: Ptr<Ptr<u8>>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_parameter_type(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_str(*value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_value_type(ret: *mut string, value: *const tuple<ValueType, bool, SharedFlag>) {
+pub unsafe fn print_to_string_i8(ret: Ptr<string>, value: Ptr<i8>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_value_type(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_i8(*value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_i32_unique_ptr(ret: *mut string, value: *const unique_ptr<i32, default_delete<i32>>) {
+pub unsafe fn print_to_string_wasm_module(ret: Ptr<string>, value: Ptr<shared_ptr<WasmModule>>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_i32_unique_ptr(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_wasm_module(value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_u8_ptr(ret: *mut string, value: *const *mut u8) {
+pub unsafe fn print_to_string_string(ret: Ptr<string>, value: Ptr<string>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_u8_ptr(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_string(value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_u8(ret: *mut string, value: *const u8) {
+pub unsafe fn print_to_string_u8_ptr(ret: Ptr<string>, value: Ptr<Ptr<u8>>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_u8(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_u8_ptr(*value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_stack_slot(ret: *mut string, value: *const StackSlot) {
+pub unsafe fn print_to_string_u8(ret: Ptr<string>, value: Ptr<u8>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_4(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_u8(*value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_dwarf_encoding_specifiers(ret: *mut string, value: *const DwarfEncodingSpecifiers) {
+pub unsafe fn print_to_string_dwarf_encoding_specifiers(ret: Ptr<string>, value: Ptr<DwarfEncodingSpecifiers>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_3::<_, CharTraitsI8>(
-        *value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_object(ret: *mut string, value: *const TaggedObject) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_object(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_smi(ret: *mut string, value: *const TaggedSmi) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_smi(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_fn(ret: *mut string, value: Option<unsafe fn(*mut Visitor, *const rt::c_void)>) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_fn::<unsafe fn(*mut Visitor, *const rt::c_void)>(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_3(*value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }

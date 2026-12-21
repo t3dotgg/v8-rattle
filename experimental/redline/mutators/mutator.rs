@@ -5,18 +5,17 @@
 // From experimental/redline/mutators/mutator.h
 
 use std::ptr;
-use crate::experimental::redline::core_::adaptive_selector::Weight;
 use crate::experimental::redline::core_::builder::Builder;
 use crate::experimental::redline::core_::component::Component;
 use crate::experimental::redline::core_::environment::Environment;
 use crate::experimental::redline::core_::selection::Selector;
 use crate::experimental::redline::generators::generator::GeneratorSet;
 use crate::experimental::redline::mutators::explore::ExploreProbe;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::memory::{Delete, ProgramPtr, UniquePtrMutatorSelector, allocator};
+use crate::lib::memory::{ProgramPtr, UniquePtrMutatorSelector, allocator};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::{VectorMutator, vector};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -26,8 +25,8 @@ pub struct MutationContext {
     pub parent: ProgramPtr,
     /// A second program for splicing/combining; null if none available.
     pub partner: ProgramPtr,
-    pub env: *const Environment,
-    pub generators: *const GeneratorSet,
+    pub env: Ptr<Environment>,
+    pub generators: Ptr<GeneratorSet>,
     /// Out: a short human-readable description of what was changed.
     pub detail: string,
     /// Out, for runtime-assisted mutators: the probes they inserted. The
@@ -38,7 +37,7 @@ pub struct MutationContext {
 
 impl rt::Destroy for MutationContext {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MutationContext) { MutationContext::destroy(this) }
+    unsafe fn destroy(this: *mut MutationContext) { MutationContext::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -51,77 +50,75 @@ pub struct Mutator {
     pub max_simultaneous: i32,
 }
 
+rt::derives!(Mutator, base: Component);
+
 impl Mutator {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MutatorVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<MutatorVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Component::destroy(this as *mut Component); }
-}
+    pub unsafe fn destroy(&self) { Component::destroy(self); }
 
-rt::forward!(Mutator as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl Mutator {
     /// `max_simultaneous` is the largest number of sub-mutations one
     /// application may perform (Fuzzilli's maxSimultaneousMutations: 7 for
     /// instruction-level mutators, 3 for code generation, 1 for everything
     /// else); the engine draws the actual number uniformly from 1..max.
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        name: *mut string,
+        &self,
+        name: Ptr<string>,
         description: string_view,
         weight: f64,
         needs_partner: bool,
         max_simultaneous: i32,
     ) {
-        Component::construct(this as *mut Component, &mut rt::scoped(string::new_move(name)).0);
-        (*this).base.vptr = rt::table!(MUTATOR_VTABLE);
-        (*this).description = description;
-        (*this).weight = weight;
-        (*this).needs_partner = needs_partner;
-        (*this).max_simultaneous = max_simultaneous;
+        Component::construct(self, Ptr::to(&mut rt::scoped(string::new_move(name)).0));
+        self.m().vptr = Ptr::new(rt::table!(MUTATOR_VTABLE));
+        self.m().description = description;
+        self.m().weight = weight;
+        self.m().needs_partner = needs_partner;
+        self.m().max_simultaneous = max_simultaneous;
     }
 
     #[inline]
-    pub unsafe fn description(this: *const Self) -> string_view { (*this).description }
+    pub unsafe fn description(&self) -> string_view { self.description }
 
     #[inline]
-    pub unsafe fn weight(this: *const Self) -> f64 { (*this).weight }
+    pub unsafe fn weight(&self) -> f64 { self.weight }
 
     #[inline]
-    pub unsafe fn needs_partner(this: *const Self) -> bool { (*this).needs_partner }
+    pub unsafe fn needs_partner(&self) -> bool { self.needs_partner }
 
     #[inline]
-    pub unsafe fn max_simultaneous(this: *const Self) -> i32 { (*this).max_simultaneous }
+    pub unsafe fn max_simultaneous(&self) -> i32 { self.max_simultaneous }
 
     /// Mutates the Builder's tree in place. Returns false if the mutator could
     /// not find anything to do (the tree is then unchanged).
     #[inline(always)]
-    pub unsafe fn mutate(this: *mut Self, builder: *mut Builder, ctx: *mut MutationContext) -> bool {
-        ((**(this as *const *const MutatorVtable)).mutate)(this, builder, ctx)
+    pub unsafe fn mutate(&self, builder: Ptr<Builder>, ctx: Ptr<MutationContext>) -> bool {
+        ((*self.p().cast::<Ptr<MutatorVtable>>()).mutate)(self.p().raw(), builder.raw(), ctx.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_runtime_assisted(this: *const Self) -> bool {
-        ((**(this as *const *const MutatorVtable)).runtime_assisted)(this)
+    pub unsafe fn dyn_runtime_assisted(&self) -> bool {
+        ((*self.p().cast::<Ptr<MutatorVtable>>()).runtime_assisted)(self.p().raw())
     }
 
     /// True if Mutate() only instruments the program and the worker must run
     /// it and apply the target's answers to obtain the real mutation.
     #[inline]
-    pub unsafe fn runtime_assisted(this: *const Self) -> bool { false }
+    pub unsafe fn runtime_assisted(&self) -> bool { false }
 
     #[inline(always)]
-    pub unsafe fn dyn_set_insert_counts(this: *mut Self, min_count: i32, extra_count: i32) -> bool {
-        ((**(this as *const *const MutatorVtable)).set_insert_counts)(this, min_count, extra_count)
+    pub unsafe fn dyn_set_insert_counts(&self, min_count: i32, extra_count: i32) -> bool {
+        ((*self.p().cast::<Ptr<MutatorVtable>>()).set_insert_counts)(self.p().raw(), min_count, extra_count)
     }
 
     /// For mutators that insert generated code: how many generator outputs
     /// one application inserts (min_count plus 0..extra_count). Others
     /// return false.
     #[inline]
-    pub unsafe fn set_insert_counts(this: *mut Self, min_count: i32, extra_count: i32) -> bool { false }
+    pub unsafe fn set_insert_counts(&self, min_count: i32, extra_count: i32) -> bool { false }
 }
 
 #[repr(C)]
@@ -139,19 +136,17 @@ pub static MUTATOR_VTABLE: rt::Const<(rt::VTable<MutatorVtable>,)> = rt::Const::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MutatorVtable {
-        destroy: Mutator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Mutator::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        description: Mutator::description,
+        description: |p0| unsafe { (*p0).description() },
         mutate: |p0, p1, p2| rt::pure_virtual(),
-        runtime_assisted: Mutator::runtime_assisted,
-        set_insert_counts: Mutator::set_insert_counts,
+        runtime_assisted: |p0| unsafe { (*p0).runtime_assisted() },
+        set_insert_counts: |p0, p1, p2| unsafe { (*p0).set_insert_counts(p1, p2) },
     },
 },));
-
-rt::forward!(Mutator as Weight: weight(this: *const Self) -> f64 = Self::weight);
 
 /// All mutators, and the strategy that picks among them (core/selection.h).
 /// CreateDefault() installs the built-in mutators with the default `weighted`
@@ -161,7 +156,7 @@ rt::forward!(Mutator as Weight: weight(this: *const Self) -> f64 = Self::weight)
 #[derive(Clone, Copy)]
 pub struct MutatorSet {
     pub mutators: VectorMutator,
-    pub candidates: vector<*mut Mutator, allocator<*mut Mutator>>,
+    pub candidates: vector<Ptr<Mutator>, allocator<Ptr<Mutator>>>,
     pub selector: UniquePtrMutatorSelector,
 }
 
@@ -172,26 +167,20 @@ impl MutatorSet {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UniquePtrMutatorSelector::destroy::<*mut Mutator, (), ()>(&raw mut (*this).selector);
-        vector::destroy(&raw mut (*this).candidates);
-        VectorMutator::destroy_2(&raw mut (*this).mutators);
+    pub unsafe fn destroy(&self) {
+        self.selector.destroy::<*mut Mutator, (), (), *mut Mutator>();
+        self.candidates.destroy();
+        self.mutators.destroy_2();
     }
-}
 
-rt::forward!(MutatorSet as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl MutatorSet {
     #[inline]
-    pub unsafe fn all(this: *const Self) -> *const VectorMutator { &raw const (*this).mutators }
+    pub unsafe fn all(&self) -> Ptr<VectorMutator> { self.mutators.p() }
 
     /// The same mutators as plain pointers, in the same order: what the
     /// selector sees.
     #[inline]
-    pub unsafe fn candidates(this: *const Self) -> *const vector<*mut Mutator, allocator<*mut Mutator>> {
-        &raw const (*this).candidates
-    }
+    pub unsafe fn candidates(&self) -> Ptr<vector<Ptr<Mutator>, allocator<Ptr<Mutator>>>> { self.candidates.p() }
 
     #[inline]
-    pub unsafe fn selector(this: *const Self) -> *mut Selector<Mutator> { (*this).selector.deref() }
+    pub unsafe fn selector(&self) -> Ptr<Selector<Mutator>> { self.selector.deref() }
 }

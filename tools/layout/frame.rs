@@ -13,6 +13,7 @@
 
 use crate::code::{Change, Function, Next, length};
 use crate::garbage::fill;
+use crate::last::turn;
 use crate::lift::{Circles, lift};
 use crate::object::Relocation;
 use crate::polish::{Instruction, Kind, NONE, RSP, read};
@@ -618,8 +619,8 @@ pub fn with_distance(own: &[u8], form: usize, base: u8, distance: i32) -> Vec<u8
 pub enum Way {
     /// They lose the bytes that nothing uses.
     Smaller,
-    /// And functions that are called run over parts of them (lift.rs).
-    Lifted(Circles),
+    /// And functions that are called run over parts of them (lift.rs). If the second is true, last calls are jumps, so that nothing of the frame is left (last.rs).
+    Lifted(Circles, bool),
     /// They stay as they are, for a test (garbage.rs).
     Garbage(Circles),
 }
@@ -634,6 +635,8 @@ pub struct Sums {
     names: Vec<String>,
     /// Functions, calls and bytes of lift.rs.
     lifted: (usize, usize, i64),
+    /// Calls that are jumps now (last.rs).
+    jumps: usize,
     /// Words that garbage.rs writes.
     garbage: usize,
 }
@@ -644,9 +647,14 @@ impl Sums {
         let Some(map) = map else {
             return false;
         };
+        let mut jumps = 0;
         match way {
             Way::Smaller => {}
-            Way::Lifted(circles) => {
+            Way::Lifted(circles, are_jumps) => {
+                if *are_jumps {
+                    jumps = turn(function, map, circles, id);
+                    self.jumps += jumps;
+                }
                 // If it refuses, the other one says why.
                 if let Ok(Some(won)) = lift(function, map, circles, id) {
                     (self.functions, self.bytes) = (self.functions + 1, self.bytes + won.bytes as i64);
@@ -661,7 +669,7 @@ impl Sums {
             }
         }
         match shrink(function, map) {
-            Ok(0) => false,
+            Ok(0) => jumps > 0,
             Ok(bytes) => {
                 (self.functions, self.bytes) = (self.functions + 1, self.bytes + bytes as i64);
                 true
@@ -672,7 +680,7 @@ impl Sums {
                 if why == Refusal::Used && self.names.len() < 8 {
                     self.names.push(String::from_utf8_lossy(name).to_string());
                 }
-                false
+                jumps > 0
             }
         }
     }
@@ -686,6 +694,9 @@ impl std::fmt::Display for Sums {
         }
         if self.lifted.0 > 0 {
             write!(out, "; {} calls in {} functions that come back to them run over {} bytes of their frames", self.lifted.1, self.lifted.0, self.lifted.2)?;
+        }
+        if self.jumps > 0 {
+            write!(out, "; {} last calls are jumps", self.jumps)?;
         }
         if self.garbage > 0 {
             write!(out, "; garbage in {} words before calls", self.garbage)?;

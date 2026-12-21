@@ -7,13 +7,13 @@
 use crate::include::v8_fast_api_calls::{CTypeInfo, c_type_info_type};
 use crate::include::v8_maybe::New;
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::base::flags::Eq;
 use crate::src::base::hashing::HashValueWithId;
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::{
     BITS_PER_BYTE, INT_SIZE, SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2,
 };
 use crate::src::compiler::operator::OpShl;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -415,7 +415,6 @@ impl MachineType {
 }
 
 rt::forward!(MachineType as New: new() -> Self = Self::new);
-rt::forward!(MachineType as Eq<MachineType>: eq(this: Self, other: Self) -> bool = Self::eq);
 
 #[inline(always)]
 pub unsafe fn hash_value(rep: MachineRepresentation) -> usize { rep as usize }
@@ -529,55 +528,55 @@ pub unsafe fn is_subtype(rep1: MachineRepresentation, rep2: MachineRepresentatio
     }
 }
 
-pub unsafe fn print_machine_representation(os: *mut ostream, rep: MachineRepresentation) -> *mut ostream {
+pub unsafe fn print_machine_representation(os: Ptr<ostream>, rep: MachineRepresentation) -> Ptr<ostream> {
     print_str(os, machine_repr_to_string(rep))
 }
 
-rt::forward!(*mut ostream as OpShl<MachineRepresentation>: op_shl(os: Self, rep: MachineRepresentation) -> Self = print_machine_representation);
+rt::forward!(Ptr<ostream> as OpShl<MachineRepresentation>: op_shl(os: Self, rep: MachineRepresentation) -> Self = print_machine_representation);
 
-pub unsafe fn machine_repr_to_string(rep: MachineRepresentation) -> *const i8 {
+pub unsafe fn machine_repr_to_string(rep: MachineRepresentation) -> Ptr<i8> {
     match rep {
-        MachineRepresentation::None => c"kMachNone".as_ptr(),
-        MachineRepresentation::Bit => c"kRepBit".as_ptr(),
-        MachineRepresentation::Word8 => c"kRepWord8".as_ptr(),
-        MachineRepresentation::Word16 => c"kRepWord16".as_ptr(),
-        MachineRepresentation::Word32 => c"kRepWord32".as_ptr(),
-        MachineRepresentation::Word64 => c"kRepWord64".as_ptr(),
-        MachineRepresentation::Float16 => c"kRepFloat16".as_ptr(),
-        MachineRepresentation::Float16RawBits => c"kRepFloat16RawBits".as_ptr(),
-        MachineRepresentation::Float32 => c"kRepFloat32".as_ptr(),
-        MachineRepresentation::Float64 => c"kRepFloat64".as_ptr(),
-        MachineRepresentation::Simd128 => c"kRepSimd128".as_ptr(),
-        MachineRepresentation::Simd256 => c"kRepSimd256".as_ptr(),
-        MachineRepresentation::TaggedSigned => c"kRepTaggedSigned".as_ptr(),
-        MachineRepresentation::TaggedPointer => c"kRepTaggedPointer".as_ptr(),
-        MachineRepresentation::Tagged => c"kRepTagged".as_ptr(),
-        MachineRepresentation::CompressedPointer => c"kRepCompressedPointer".as_ptr(),
-        MachineRepresentation::Compressed => c"kRepCompressed".as_ptr(),
-        MachineRepresentation::ProtectedPointer => c"kRepProtectedPointer".as_ptr(),
-        MachineRepresentation::TrustedPointer => c"kRepTrustedPointer".as_ptr(),
-        MachineRepresentation::MapWord => c"kRepMapWord".as_ptr(),
-        MachineRepresentation::SandboxedPointer => c"kRepSandboxedPointer".as_ptr(),
+        MachineRepresentation::None => c"kMachNone".p(),
+        MachineRepresentation::Bit => c"kRepBit".p(),
+        MachineRepresentation::Word8 => c"kRepWord8".p(),
+        MachineRepresentation::Word16 => c"kRepWord16".p(),
+        MachineRepresentation::Word32 => c"kRepWord32".p(),
+        MachineRepresentation::Word64 => c"kRepWord64".p(),
+        MachineRepresentation::Float16 => c"kRepFloat16".p(),
+        MachineRepresentation::Float16RawBits => c"kRepFloat16RawBits".p(),
+        MachineRepresentation::Float32 => c"kRepFloat32".p(),
+        MachineRepresentation::Float64 => c"kRepFloat64".p(),
+        MachineRepresentation::Simd128 => c"kRepSimd128".p(),
+        MachineRepresentation::Simd256 => c"kRepSimd256".p(),
+        MachineRepresentation::TaggedSigned => c"kRepTaggedSigned".p(),
+        MachineRepresentation::TaggedPointer => c"kRepTaggedPointer".p(),
+        MachineRepresentation::Tagged => c"kRepTagged".p(),
+        MachineRepresentation::CompressedPointer => c"kRepCompressedPointer".p(),
+        MachineRepresentation::Compressed => c"kRepCompressed".p(),
+        MachineRepresentation::ProtectedPointer => c"kRepProtectedPointer".p(),
+        MachineRepresentation::TrustedPointer => c"kRepTrustedPointer".p(),
+        MachineRepresentation::MapWord => c"kRepMapWord".p(),
+        MachineRepresentation::SandboxedPointer => c"kRepSandboxedPointer".p(),
     }
 }
 
-pub unsafe fn print_machine_semantic(os: *mut ostream, type_: MachineSemantic) -> *mut ostream {
+pub unsafe fn print_machine_semantic(os: Ptr<ostream>, type_: MachineSemantic) -> Ptr<ostream> {
     match type_ {
-        MachineSemantic::None => print_str(os, c"kMachNone".as_ptr()),
-        MachineSemantic::Bool => print_str(os, c"kTypeBool".as_ptr()),
-        MachineSemantic::Int32 => print_str(os, c"kTypeInt32".as_ptr()),
-        MachineSemantic::Uint32 => print_str(os, c"kTypeUint32".as_ptr()),
-        MachineSemantic::Int64 => print_str(os, c"kTypeInt64".as_ptr()),
-        MachineSemantic::Uint64 => print_str(os, c"kTypeUint64".as_ptr()),
-        MachineSemantic::SignedBigInt64 => print_str(os, c"kTypeSignedBigInt64".as_ptr()),
-        MachineSemantic::UnsignedBigInt64 => print_str(os, c"kTypeUnsignedBigInt64".as_ptr()),
-        MachineSemantic::Number => print_str(os, c"kTypeNumber".as_ptr()),
-        MachineSemantic::HoleyFloat64 => print_str(os, c"kTypeHoleyFloat64".as_ptr()),
-        MachineSemantic::Any => print_str(os, c"kTypeAny".as_ptr()),
+        MachineSemantic::None => print_str(os, c"kMachNone".p()),
+        MachineSemantic::Bool => print_str(os, c"kTypeBool".p()),
+        MachineSemantic::Int32 => print_str(os, c"kTypeInt32".p()),
+        MachineSemantic::Uint32 => print_str(os, c"kTypeUint32".p()),
+        MachineSemantic::Int64 => print_str(os, c"kTypeInt64".p()),
+        MachineSemantic::Uint64 => print_str(os, c"kTypeUint64".p()),
+        MachineSemantic::SignedBigInt64 => print_str(os, c"kTypeSignedBigInt64".p()),
+        MachineSemantic::UnsignedBigInt64 => print_str(os, c"kTypeUnsignedBigInt64".p()),
+        MachineSemantic::Number => print_str(os, c"kTypeNumber".p()),
+        MachineSemantic::HoleyFloat64 => print_str(os, c"kTypeHoleyFloat64".p()),
+        MachineSemantic::Any => print_str(os, c"kTypeAny".p()),
     }
 }
 
-pub unsafe fn print_machine_type(os: *mut ostream, type_: MachineType) -> *mut ostream {
+pub unsafe fn print_machine_type(os: Ptr<ostream>, type_: MachineType) -> Ptr<ostream> {
     if type_.eq(MachineType::None_()) {
         os
     } else if matches!(type_.representation(), MachineRepresentation::None) {
@@ -586,10 +585,10 @@ pub unsafe fn print_machine_type(os: *mut ostream, type_: MachineType) -> *mut o
         print_machine_representation(os, type_.representation())
     } else {
         print_machine_semantic(
-            print_str(print_machine_representation(os, type_.representation()), c"|".as_ptr()),
+            print_str(print_machine_representation(os, type_.representation()), c"|".p()),
             type_.semantic(),
         )
     }
 }
 
-rt::forward!(*mut ostream as OpShl<MachineType>: op_shl(os: Self, type_: MachineType) -> Self = print_machine_type);
+rt::forward!(Ptr<ostream> as OpShl<MachineType>: op_shl(os: Self, type_: MachineType) -> Self = print_machine_type);

@@ -5,6 +5,7 @@
 // From experimental/redline/engine/prelude.cc
 
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Keep this small: it runs before every execution. The functions evaluate
 /// their arguments (so that the values flow) but never throw, except
@@ -16,4 +17,4 @@ pub static DEFAULT_PRELUDE: rt::Const<[i8; 3478]> = rt::Const::new(rt::chars(b"\
 /// assertion API as non-throwing stubs so that imported mjsunit tests and
 /// their descendants keep running (and covering code) instead of failing on
 /// the first assertion.
-pub unsafe fn default_prelude() -> string_view { string_view::from_value(DEFAULT_PRELUDE.p() as *const i8) }
+pub unsafe fn default_prelude() -> string_view { string_view::from_value(DEFAULT_PRELUDE.p().cast()) }

@@ -4,11 +4,11 @@
 //
 // From src/wasm/string-builder-multiline.h
 
-use std::ptr;
 use crate::lib::memory::{NewWith3Values, allocator};
 use crate::lib::ostream::ostream;
 use crate::lib::vector::vector;
 use crate::src::wasm::string_builder::{OnGrowth, StringBuilder};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Computes the number of decimal digits required to print {value}.
 #[inline]
@@ -28,18 +28,18 @@ pub struct LabelInfo {
     pub name_section_index: u32,
     pub line_number: usize,
     pub offset: usize,
-    pub start: *const i8,
+    pub start: Ptr<i8>,
     pub length: usize,
 }
 
 impl LabelInfo {
     #[inline]
     pub unsafe fn new(line_number: usize, offset: usize, index_by_occurrence_order: u32) -> Self {
-        Self { name_section_index: index_by_occurrence_order, line_number, offset, start: ptr::null(), length: 0 }
+        Self { name_section_index: index_by_occurrence_order, line_number, offset, start: Ptr::null(), length: 0 }
     }
 }
 
-rt::forward!(LabelInfo as NewWith3Values<usize, usize, u32, (), ()>: new(line_number: usize, offset: usize, index_by_occurrence_order: u32) -> Self = Self::new);
+rt::forward!(LabelInfo as NewWith3Values<usize, usize, u32>: new(line_number: usize, offset: usize, index_by_occurrence_order: u32) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -49,61 +49,56 @@ pub struct MultiLineStringBuilder {
     pub pending_bytecode_offset: u32,
 }
 
+rt::derives!(MultiLineStringBuilder, base: StringBuilder);
+
 impl MultiLineStringBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).lines);
-        StringBuilder::destroy(this as *mut StringBuilder);
+    pub unsafe fn destroy(&self) {
+        self.lines.destroy();
+        StringBuilder::destroy(self);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MultiLineStringBuilderLine {
-    pub data: *const i8,
+    pub data: Ptr<i8>,
     pub len: usize,
     pub bytecode_offset: u32,
 }
 
 impl MultiLineStringBuilderLine {
     #[inline]
-    pub unsafe fn new(d: *const i8, length: usize, bytecode_offset: u32) -> Self {
+    pub unsafe fn new(d: Ptr<i8>, length: usize, bytecode_offset: u32) -> Self {
         Self { data: d, len: length, bytecode_offset }
     }
 }
 
 impl MultiLineStringBuilder {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StringBuilder::construct_with_on_growth(this as *mut StringBuilder, OnGrowth::KeepOldChunks);
-        (*this).lines = vector::new();
-        (*this).pending_bytecode_offset = 0;
+    pub unsafe fn construct(&self) {
+        StringBuilder::construct_with_on_growth(self, OnGrowth::KeepOldChunks);
+        self.m().lines = vector::<MultiLineStringBuilderLine, allocator<MultiLineStringBuilderLine>>::new();
+        self.m().pending_bytecode_offset = 0;
     }
 
     #[inline]
-    pub unsafe fn next_line(this: *mut Self, byte_offset: u32) {
-        *StringBuilder::allocate(this as *mut StringBuilder, 1) = b'\n' as i8;
-        let len = StringBuilder::length(this as *const StringBuilder);
-        vector::emplace_back_with_3_args(
-            &raw mut (*this).lines,
-            StringBuilder::start(this as *const StringBuilder),
-            len,
-            (*this).pending_bytecode_offset,
-        );
-        StringBuilder::start_here(this as *mut StringBuilder);
-        (*this).pending_bytecode_offset = byte_offset;
+    pub unsafe fn next_line(&self, byte_offset: u32) {
+        *self.allocate(1).m() = b'\n' as i8;
+        let len = self.length();
+        self.lines.emplace_back_with_3_args(self.start(), len, self.pending_bytecode_offset);
+        self.start_here();
+        self.m().pending_bytecode_offset = byte_offset;
     }
 
     #[inline]
-    pub unsafe fn line_number(this: *mut Self) -> usize { vector::size(&raw const (*this).lines) }
+    pub unsafe fn line_number(&self) -> usize { self.lines.size() }
 
     #[inline]
-    pub unsafe fn set_current_line_bytecode_offset(this: *mut Self, offset: u32) {
-        (*this).pending_bytecode_offset = offset;
-    }
+    pub unsafe fn set_current_line_bytecode_offset(&self, offset: u32) { self.m().pending_bytecode_offset = offset; }
 
     #[inline]
-    pub unsafe fn current_line_bytecode_offset(this: *mut Self) -> u32 { (*this).pending_bytecode_offset }
+    pub unsafe fn current_line_bytecode_offset(&self) -> u32 { self.pending_bytecode_offset }
 
     /// Label backpatching support. Parameters:
     /// {label}: Information about where to insert the label. Fields {line_number},
@@ -114,82 +109,80 @@ impl MultiLineStringBuilder {
     /// be inserted into the position described by {label}. The length of this
     /// snippet is passed in {label.length}.
     #[inline]
-    pub unsafe fn patch_label(this: *mut Self, label: *mut LabelInfo, mut label_source: *const i8) {
-        rt::dcheck!((*label).length > 0);
+    pub unsafe fn patch_label(&self, label: Ptr<LabelInfo>, mut label_source: Ptr<i8>) {
+        rt::dcheck!(label.length > 0);
         // DCHECK_LT(label.line_number, lines.size());
         // Step 1: Patching a line makes it longer, and we can't grow it in-place
         // because it's boxed in, so allocate space for its patched copy.
-        let l = vector::index_mut(&raw mut (*this).lines, (*label).line_number);
+        let l = self.lines.index_mut(label.line_number);
         // +1 because we add a space before the label: "block" -> "block $label0",
         // "block i32" -> "block $label0 i32".
-        let patched_length = (*l).len.wrapping_add((*label).length).wrapping_add(1);
-        let patched_line: *mut i8;
-        if StringBuilder::length(this as *const StringBuilder) == 0 {
+        let patched_length = l.len.wrapping_add(label.length).wrapping_add(1);
+        let patched_line: Ptr<i8>;
+        if self.length() == 0 {
             // No current unfinished line. Allocate the patched line as if it was
             // the next line.
-            patched_line = StringBuilder::allocate(this as *mut StringBuilder, patched_length);
-            StringBuilder::start_here(this as *mut StringBuilder);
+            patched_line = self.allocate(patched_length);
+            self.start_here();
         } else {
             // Shift the current unfinished line out of the way.
             // TODO(jkummerow): This approach ends up being O(n²) for a `br_table`
             // with `n` labels. If that ever becomes a problem, we could allocate a
             // separate new chunk for patched copies of old lines, then we wouldn't
             // need to shift the unfinished line around.
-            let unfinished_start = StringBuilder::start(this as *const StringBuilder); // Remember the unfinished
-            let unfinished_length = StringBuilder::length(this as *const StringBuilder); // line, and...
-            StringBuilder::rewind_to_start(this as *mut StringBuilder); // ...free up its space.
-            patched_line = StringBuilder::allocate(this as *mut StringBuilder, patched_length);
+            let unfinished_start = self.start(); // Remember the unfinished
+            let unfinished_length = self.length(); // line, and...
+            self.rewind_to_start(); // ...free up its space.
+            patched_line = self.allocate(patched_length);
             // Write the unfinished line into its new location.
-            StringBuilder::start_here(this as *mut StringBuilder);
-            let new_location = StringBuilder::allocate(this as *mut StringBuilder, unfinished_length);
-            rt::memmove(new_location as *mut rt::c_void, unfinished_start as *const rt::c_void, unfinished_length);
+            self.start_here();
+            let new_location = self.allocate(unfinished_length);
+            rt::memmove(new_location.cast::<rt::c_void>(), unfinished_start.cast::<rt::c_void>(), unfinished_length);
             if label_source >= unfinished_start && label_source < unfinished_start.add(unfinished_length) {
                 label_source = new_location.offset(rt::ptr_diff(label_source, unfinished_start));
             }
         }
         // Step 2: Write the patched copy of the line to be patched.
         let mut cursor = patched_line;
-        rt::memcpy(cursor as *mut rt::c_void, (*l).data as *const rt::c_void, (*label).offset);
-        cursor = cursor.add((*label).offset);
+        rt::memcpy(cursor.cast::<rt::c_void>(), l.data.cast::<rt::c_void>(), label.offset);
+        cursor = cursor.add(label.offset);
         let v = cursor;
         cursor = v.add(1);
-        *v = b' ' as i8;
-        (*label).start = cursor;
-        rt::memcpy(cursor as *mut rt::c_void, label_source as *const rt::c_void, (*label).length);
-        cursor = cursor.add((*label).length);
+        *v.m() = b' ' as i8;
+        label.m().start = cursor;
+        rt::memcpy(cursor.cast::<rt::c_void>(), label_source.cast::<rt::c_void>(), label.length);
+        cursor = cursor.add(label.length);
         rt::memcpy(
-            cursor as *mut rt::c_void,
-            (*l).data.add((*label).offset) as *const rt::c_void,
-            (*l).len.wrapping_sub((*label).offset),
+            cursor.cast::<rt::c_void>(),
+            l.data.add(label.offset).cast::<rt::c_void>(),
+            l.len.wrapping_sub(label.offset),
         );
-        (*l).data = patched_line;
-        (*l).len = patched_length;
+        l.m().data = patched_line;
+        l.m().len = patched_length;
     }
 
     #[inline]
     pub unsafe fn write_to(
-        this: *mut Self,
-        out: *mut ostream,
+        &self,
+        out: Ptr<ostream>,
         print_offsets: bool,
-        collect_offsets: *mut vector<u32, allocator<u32>>,
+        collect_offsets: Ptr<vector<u32, allocator<u32>>>,
     ) {
-        if StringBuilder::length(this as *const StringBuilder) != 0 {
-            Self::next_line(this, 0);
+        if self.length() != 0 {
+            self.next_line(0);
         }
-        if vector::size(&raw const (*this).lines) == 0 {
+        if self.lines.size() == 0 {
             return;
         }
         if print_offsets {
             // The last offset is expected to be the largest. However, when callers
             // emit multiple snippets (such as wami's --single-wat mode), this is
             // not always true. Approximate detection of that case.
-            let mut largest_offset = (*vector::back_mut(&raw mut (*this).lines)).bytecode_offset;
-            if (*vector::index_mut(&raw mut (*this).lines, 0)).bytecode_offset > largest_offset {
-                for l in
-                    rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i)
-                {
-                    if (*l).bytecode_offset > largest_offset {
-                        largest_offset = (*l).bytecode_offset;
+            let mut largest_offset = self.lines.back_mut().bytecode_offset;
+            if self.lines.index_mut(0).bytecode_offset > largest_offset {
+                for l in rt::each(self.lines.begin_mut().__i, self.lines.end_mut().__i) {
+                    if l.bytecode_offset > largest_offset {
+                        largest_offset = l.bytecode_offset;
                     }
                 }
             }
@@ -197,71 +190,65 @@ impl MultiLineStringBuilder {
             // We could have used std::setw(width), but this is faster.
             let buf_size: i32 = 12; // Enough for any uint32 plus '|'.
             let mut buffer: [i8; 12] = [32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, b'|' as i8];
-            let buffer_end = (&raw mut buffer as *mut i8).offset(buf_size as isize).sub(1);
+            let buffer_end = buffer.p().cast::<i8>().offset(buf_size as isize).sub(1);
             let buffer_start = buffer_end.offset((width as isize).wrapping_neg());
             let mut prev_offset: u32 = 0;
-            for l in
-                rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i)
-            {
-                let mut offset = (*l).bytecode_offset;
+            for l in rt::each(self.lines.begin_mut().__i, self.lines.end_mut().__i) {
+                let mut offset = l.bytecode_offset;
                 // We usually encounter offsets in ascending order, so we can just
                 // overwrite the previous value without clearing it first; unless we
                 // just skipped to a new snippet with a smaller offset.
                 if offset < prev_offset {
-                    rt::memset(buffer_start as *mut rt::c_void, 32i32, width as usize);
+                    rt::memset(buffer_start.cast::<rt::c_void>(), 32i32, width as usize);
                 }
                 prev_offset = offset;
                 let mut ptr = buffer_end;
                 loop {
                     ptr = ptr.sub(1);
-                    *ptr = (b'0' as u32 + offset % 10) as i8;
+                    *ptr.m() = (b'0' as u32 + offset % 10) as i8;
                     offset /= 10;
                     if offset <= 0 {
                         break;
                     }
                 }
-                ostream::write(out, buffer_start, width.wrapping_add(1) as isize); // +1 for the '|'.
-                ostream::write(out, (*l).data, (*l).len as isize);
+                out.write(buffer_start, width.wrapping_add(1) as isize); // +1 for the '|'.
+                out.write(l.data, l.len as isize);
             }
             return;
         }
         // In the name of speed, batch up lines that happen to be stored
         // consecutively.
-        let first = vector::index_mut(&raw mut (*this).lines, 0) as *const MultiLineStringBuilderLine;
-        let mut last_start = (*first).data;
-        let mut len = (*first).len;
+        let first = self.lines.index_mut(0);
+        let mut last_start = first.data;
+        let mut len = first.len;
         let mut i: usize = 1;
-        while i < vector::size(&raw const (*this).lines) {
-            let l = vector::index_mut(&raw mut (*this).lines, i) as *const MultiLineStringBuilderLine;
-            if last_start.add(len) == (*l).data {
-                len = len.wrapping_add((*l).len);
+        while i < self.lines.size() {
+            let l = self.lines.index_mut(i);
+            if last_start.add(len) == l.data {
+                len = len.wrapping_add(l.len);
             } else {
-                ostream::write(out, last_start, len as isize);
-                last_start = (*l).data;
-                len = (*l).len;
+                out.write(last_start, len as isize);
+                last_start = l.data;
+                len = l.len;
             }
             i += 1;
         }
-        ostream::write(out, last_start, len as isize);
+        out.write(last_start, len as isize);
         if !collect_offsets.is_null() {
-            vector::<u32, allocator<u32>>::reserve_u32(collect_offsets, vector::size(&raw const (*this).lines));
-            for l in
-                rt::each(vector::begin_mut(&raw mut (*this).lines).__i, vector::end_mut(&raw mut (*this).lines).__i)
-            {
-                vector::<u32, allocator<u32>>::push_back_copy_u32(collect_offsets, (*l).bytecode_offset);
+            collect_offsets.reserve(self.lines.size());
+            for l in rt::each(self.lines.begin_mut().__i, self.lines.end_mut().__i) {
+                collect_offsets.push_back_copy(l.bytecode_offset);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn approximate_size_mb(this: *mut Self) -> usize {
-        StringBuilder::approximate_size_mb(this as *mut StringBuilder)
-    }
+    pub unsafe fn approximate_size_mb(&self) -> usize { StringBuilder::approximate_size_mb(self) }
 }
 
 impl rt::Destroy for MultiLineStringBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MultiLineStringBuilder) { MultiLineStringBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut MultiLineStringBuilder) { MultiLineStringBuilder::destroy(&*this) }
 }
 
-rt::forward!(MultiLineStringBuilderLine as NewWith3Values<*const i8, usize, u32, (), ()>: new(d: *const i8, length: usize, bytecode_offset: u32) -> Self = Self::new);
+rt::forward!(MultiLineStringBuilderLine as NewWith3Values<Ptr<i8>, usize, u32>: new(d: Ptr<i8>, length: usize, bytecode_offset: u32) -> Self = Self::new);

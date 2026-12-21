@@ -14,7 +14,7 @@ impl HeapConsistency {
     /// \param params The parameters retrieved from `get_write_barrier_type()`.
     /// \param first_element Pointer to the first element that should be processed.
     ///  The slot itself must reside in an object that has been allocated using
-    ///  `MakeGarbageCollected()`.
+    ///  `make_garbage_collected()`.
     /// \param element_size Size of the element in bytes.
     /// \param number_of_elements Number of elements that should be processed,
     ///  starting with `first_element`.
@@ -22,8 +22,8 @@ impl HeapConsistency {
     ///  element if necessary.
     #[inline(always)]
     pub unsafe fn dijkstra_write_barrier_range(
-        params: *const WriteBarrierParams,
-        first_element: *const rt::c_void,
+        params: Ptr<WriteBarrierParams>,
+        first_element: Ptr<rt::c_void>,
         element_size: usize,
         number_of_elements: usize,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,

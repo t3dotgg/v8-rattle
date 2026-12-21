@@ -19,6 +19,9 @@
 
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// can't be #ifndef U_HIDE_INTERNAL_API; needed for char[] field size
 /// Size of a numbering system name.
@@ -48,6 +51,8 @@ pub struct NumberingSystem {
     pub algorithmic: i8,
     pub name: [i8; INTERNAL_NUM_SYS_NAME_CAPACITY + 1],
 }
+
+rt::derives!(NumberingSystem, base: UObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

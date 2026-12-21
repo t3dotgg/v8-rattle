@@ -19,6 +19,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/struct_rusage.h
 
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
+use rt::{Place as _, Ptr, Text as _};
 
 // Structure which says how much of each resource has been used.  If
 // the system does not keep track of a particular value, the struct
@@ -53,44 +54,44 @@ pub struct rusage {
 
 impl rusage {
     #[inline(always)]
-    pub unsafe fn __ru_maxrss_word(&self) -> *mut isize { &raw const self.ru_maxrss as *mut isize }
+    pub unsafe fn __ru_maxrss_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_maxrss as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_ixrss_word(&self) -> *mut isize { &raw const self.ru_ixrss as *mut isize }
+    pub unsafe fn __ru_ixrss_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_ixrss as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_idrss_word(&self) -> *mut isize { &raw const self.ru_idrss as *mut isize }
+    pub unsafe fn __ru_idrss_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_idrss as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_isrss_word(&self) -> *mut isize { &raw const self.ru_isrss as *mut isize }
+    pub unsafe fn __ru_isrss_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_isrss as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_minflt_word(&self) -> *mut isize { &raw const self.ru_minflt as *mut isize }
+    pub unsafe fn __ru_minflt_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_minflt as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_majflt_word(&self) -> *mut isize { &raw const self.ru_majflt as *mut isize }
+    pub unsafe fn __ru_majflt_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_majflt as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_nswap_word(&self) -> *mut isize { &raw const self.ru_nswap as *mut isize }
+    pub unsafe fn __ru_nswap_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_nswap as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_inblock_word(&self) -> *mut isize { &raw const self.ru_inblock as *mut isize }
+    pub unsafe fn __ru_inblock_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_inblock as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_oublock_word(&self) -> *mut isize { &raw const self.ru_oublock as *mut isize }
+    pub unsafe fn __ru_oublock_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_oublock as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_msgsnd_word(&self) -> *mut isize { &raw const self.ru_msgsnd as *mut isize }
+    pub unsafe fn __ru_msgsnd_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_msgsnd as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_msgrcv_word(&self) -> *mut isize { &raw const self.ru_msgrcv as *mut isize }
+    pub unsafe fn __ru_msgrcv_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_msgrcv as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_nsignals_word(&self) -> *mut isize { &raw const self.ru_nsignals as *mut isize }
+    pub unsafe fn __ru_nsignals_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_nsignals as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_nvcsw_word(&self) -> *mut isize { &raw const self.ru_nvcsw as *mut isize }
+    pub unsafe fn __ru_nvcsw_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_nvcsw as *mut isize) }
 
     #[inline(always)]
-    pub unsafe fn __ru_nivcsw_word(&self) -> *mut isize { &raw const self.ru_nivcsw as *mut isize }
+    pub unsafe fn __ru_nivcsw_word(&self) -> Ptr<isize> { Ptr::new(&raw const self.ru_nivcsw as *mut isize) }
 }

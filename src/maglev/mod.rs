@@ -42,10 +42,10 @@ pub mod maglev_inlining;
 pub mod maglev_interpreter_frame_state;
 #[cfg(feature = "v8")]
 pub mod maglev_ir;
-#[cfg(feature = "v8")]
 pub mod maglev_kna_map;
 #[cfg(feature = "v8")]
 pub mod maglev_kna_processor;
+#[cfg(feature = "v8")]
 pub mod maglev_known_node_aspects;
 #[cfg(feature = "v8")]
 pub mod maglev_loop_peeler;
@@ -82,6 +82,8 @@ pub mod maglev_register_frame_array;
 pub mod maglev_tracer;
 #[cfg(feature = "v8")]
 pub mod maglev_truncation;
+#[cfg(feature = "v8")]
+pub mod turbolev_branch_threading;
 #[cfg(feature = "v8")]
 pub mod turbolev_escape_analysis;
 #[cfg(feature = "v8")]

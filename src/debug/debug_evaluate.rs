@@ -5,18 +5,16 @@
 // From src/debug/debug-evaluate.cc, src/debug/debug-evaluate.h
 
 use crate::builtin_definitions::builtin;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_message::ScriptOriginOptions;
 use crate::include::v8_script::{CompilationDetails, NoCacheReason, ScriptCompiler};
-use crate::lib::iterator::{WrapIterStringHandle, __wrap_iter, eq_wrap_iter, ne_wrap_iter, reverse_iterator};
+use crate::lib::iterator::{eq_wrap_iter, ne_ptr___wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::optional::{__optional_storage_base, optional};
-use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairHandle, vector};
 use crate::src::base::iterator::reversed;
 use crate::src::base::logging::check;
-use crate::src::base::strong_alias::{AllowAllocation, SafeHeapObjectSize};
-use crate::src::base::vector::ConstVector;
+use crate::src::base::strong_alias::AllowAllocation;
+use crate::src::base::vector::Vector;
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::compiler::Compiler;
@@ -24,33 +22,28 @@ use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::globals::{
     LanguageMode, NO_SOURCE_POSITION, NativesFlag, ParseRestriction, ParsingWhileDebugging, REPLMode, StackFrameId,
 };
-use crate::src::debug::debug::{Debug, DisableBreak};
+use crate::src::debug::debug::DisableBreak;
 use crate::src::debug::debug_block_list::{calculate_scope_block_list, ensure_locals_block_list};
 use crate::src::debug::debug_frames::FrameInspector;
 use crate::src::debug::debug_interface::EvaluateGlobalMode;
-use crate::src::debug::debug_scope_info::DebugScriptScope;
 use crate::src::debug::debug_scopes::{ScopeIterator, ScopeIteratorMode, ScopeIteratorScopeType};
 use crate::src::debug::debug_wasm_objects::get_wasm_debug_proxy;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::frames::{
-    CommonFrame, CommonFrameWithJSLinkage, DebuggableStackFrameIterator, JavaScriptFrame, JavaScriptStackFrameIterator,
-    StackFrame, WasmFrame,
+    DebuggableStackFrameIterator, JavaScriptFrame, JavaScriptStackFrameIterator, WasmFrame,
 };
 use crate::src::execution::isolate::{Isolate, assign_return_on_exception};
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2, direct_handle_tagged, handle};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
-use crate::src::heap::factory::{Factory, JSFunctionBuilder};
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::factory::JSFunctionBuilder;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
-use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::debug_objects::SideEffectState;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{HeapObject, is_native_context_heap_object};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
@@ -68,8 +61,12 @@ use crate::src::objects::tagged::Tagged;
 use crate::src::objects::tagged_impl::print;
 use crate::src::runtime::runtime::{FunctionId, Runtime};
 use crate::src::utils::utils::printf;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{src::objects::oddball_predicates::is_the_hole_object};
+use crate::{
+    src::objects::fixed_array::TaggedArrayBase, src::objects::heap_object::is_string,
+    src::objects::oddball_predicates::is_the_hole_object,
+};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -98,9 +95,9 @@ pub struct DebugEvaluate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextBuilder {
-    pub evaluation_context: Handle<Context>,
+    pub evaluation_context: Handle_2<Context>,
     pub context_chain: vector<ContextChainElement, allocator<ContextChainElement>>,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub frame_inspector: FrameInspector,
     pub scope_iterator: ScopeIterator,
     pub scope_index: i32,
@@ -109,21 +106,21 @@ pub struct ContextBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContextChainElement {
-    pub wrapped_context: Handle<Context>,
-    pub materialized_object: Handle<JSObject>,
-    pub blocklist: Handle<StringSet>,
+    pub wrapped_context: Handle_2<Context>,
+    pub materialized_object: Handle_2<JSObject>,
+    pub blocklist: Handle_2<StringSet>,
     pub original_values: VectorStringPairHandle,
 }
 
 impl rt::Destroy for ContextChainElement {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextChainElement) { ContextChainElement::destroy(this) }
+    unsafe fn destroy(this: *mut ContextChainElement) { ContextChainElement::destroy(&*this) }
 }
 
 impl ContextBuilder {
     #[inline]
-    pub unsafe fn evaluation_context(this: *const Self) -> DirectHandle<Context> {
-        DirectHandle::from_handle((*this).evaluation_context)
+    pub unsafe fn evaluation_context(&self) -> DirectHandle<Context> {
+        DirectHandle::from_handle(self.evaluation_context)
     }
 }
 
@@ -131,64 +128,60 @@ impl ContextChainElement {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            wrapped_context: Handle::new(),
-            materialized_object: Handle::new(),
-            blocklist: Handle::new(),
+            wrapped_context: Handle_2::new(),
+            materialized_object: Handle_2::new(),
+            blocklist: Handle_2::new(),
             original_values: VectorStringPairHandle::new(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            wrapped_context: (*other).wrapped_context,
-            materialized_object: (*other).materialized_object,
-            blocklist: (*other).blocklist,
-            original_values: VectorStringPairHandle::new_copy_vector_3(&raw const (*other).original_values),
+            wrapped_context: other.wrapped_context,
+            materialized_object: other.materialized_object,
+            blocklist: other.blocklist,
+            original_values: VectorStringPairHandle::new_move(other.original_values.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            wrapped_context: (*other).wrapped_context,
-            materialized_object: (*other).materialized_object,
-            blocklist: (*other).blocklist,
-            original_values: VectorStringPairHandle::new_move(&raw mut (*other).original_values),
+            wrapped_context: other.wrapped_context,
+            materialized_object: other.materialized_object,
+            blocklist: other.blocklist,
+            original_values: VectorStringPairHandle::new_copy_vector_3(other.original_values.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorStringPairHandle::destroy(&raw mut (*this).original_values); }
+    pub unsafe fn destroy(&self) { self.original_values.destroy(); }
 }
 
 impl rt::Destroy for ContextBuilder {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextBuilder) { ContextBuilder::destroy(this) }
+    unsafe fn destroy(this: *mut ContextBuilder) { ContextBuilder::destroy(&*this) }
 }
 
 impl ContextBuilder {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ScopeIterator::destroy(&raw mut (*this).scope_iterator);
-        FrameInspector::destroy(&raw mut (*this).frame_inspector);
-        vector::destroy_2(&raw mut (*this).context_chain);
+    pub unsafe fn destroy(&self) {
+        self.scope_iterator.destroy();
+        self.frame_inspector.destroy();
+        self.context_chain.destroy_2();
     }
 }
 
-rt::forward!(ContextChainElement as NewWithZone<*const ContextChainElement, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(ContextChainElement as NewWithZone<*mut ContextChainElement, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(ContextChainElement as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(ContextChainElement as NewWithZone<Ptr<ContextChainElement>, false, (), (), (), false>: new(other: Ptr<ContextChainElement>) -> Self = Self::new_copy);
 
 pub unsafe fn get_function_info(
-    isolate: *mut Isolate,
-    source: Handle<String>,
+    isolate: Ptr<Isolate>,
+    source: Handle_2<String>,
     repl_mode: REPLMode,
 ) -> MaybeDirectHandle<SharedFunctionInfo> {
     let mut script_details = ScriptDetails::with_script_name(
-        Handle::from_handle(FactoryBase::<Factory>::empty_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        )),
+        Handle::from_handle(isolate.factory().empty_string()),
         ScriptOriginOptions::with_is_shared_cross_origin(true, true, false, false),
     );
     script_details.repl_mode = repl_mode;
@@ -196,64 +189,59 @@ pub unsafe fn get_function_info(
     Compiler::get_shared_function_info_for_script(
         isolate,
         source,
-        &raw const script_details,
+        script_details.p(),
         ScriptCompiler::NO_COMPILE_OPTIONS,
         NoCacheReason::NoCacheNoReason,
         NativesFlag::NOT_NATIVES_CODE,
-        &raw mut compilation_details,
+        compilation_details.p(),
     )
 }
 
 impl DebugEvaluate {
     pub unsafe fn global(
-        isolate: *mut Isolate,
-        source: Handle<String>,
+        isolate: Ptr<Isolate>,
+        source: Handle_2<String>,
         mode: EvaluateGlobalMode,
         repl_mode: REPLMode,
     ) -> MaybeDirectHandle<Object> {
-        let mut shared_info = DirectHandle::<SharedFunctionInfo>::new();
-        if !get_function_info(isolate, source, repl_mode).to_handle(&raw mut shared_info) {
+        let mut shared_info = <DirectHandle<SharedFunctionInfo>>::new();
+        if !get_function_info(isolate, source, repl_mode).to_handle(shared_info.p()) {
             return MaybeDirectHandle::new();
         }
-        let context = DirectHandle::from_handle(Isolate::native_context(isolate));
+        let context = <DirectHandle<NativeContext>>::from_handle(isolate.native_context());
         let function: DirectHandle<JSFunction> = {
             rt::local!(
                 t = JSFunctionBuilder::construct(
                     isolate,
                     shared_info,
-                    DirectHandle::<Context>::from_direct_handle_native_context(context)
+                    DirectHandle::from_direct_handle_native_context(context)
                 )
             );
-            DirectHandle::from_handle(JSFunctionBuilder::build(t))
+            <DirectHandle<JSFunction>>::from_handle(t.build())
         };
         let _disable_break_scope = rt::scoped(DisableBreak::new(
-            Isolate::debug(isolate),
+            isolate.debug(),
             matches!(mode, EvaluateGlobalMode::DisableBreaks | EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect),
         ));
         if matches!(mode, EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect) {
-            Debug::start_side_effect_check_mode(Isolate::debug(isolate));
+            isolate.debug().start_side_effect_check_mode();
         }
         // TODO(cbruni, 1244145): Use host-defined options from script context.
-        let host_defined_options = DirectHandle::with_object(
-            Script::host_defined_options(
-                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                    JSFunction::shared(function.arrow().arrow().arrow()).arrow(),
-                ))
-                .arrow(),
-            ),
+        let host_defined_options = <DirectHandle<FixedArray>>::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(function.shared().script()).host_defined_options(),
             isolate,
         );
         let result = MaybeDirectHandle::from_maybe_handle(Execution::call_script(
             isolate,
             function,
-            DirectHandle::from_direct_handle_js_object(DirectHandle::with_object(
-                <Tagged<JSObject>>::from_tagged(NativeContext::global_proxy(context.arrow().arrow().arrow())),
+            DirectHandle::from_direct_handle_js_object(<DirectHandle<JSObject>>::with_object(
+                <Tagged<JSObject>>::from_tagged(context.global_proxy()),
                 isolate,
             )),
             DirectHandle::from_direct_handle_fixed_array(host_defined_options),
         ));
         if matches!(mode, EvaluateGlobalMode::DisableBreaksAndThrowOnSideEffect) {
-            Debug::stop_side_effect_check_mode(Isolate::debug(isolate));
+            isolate.debug().stop_side_effect_check_mode();
         }
         result
     }
@@ -267,7 +255,7 @@ impl DebugEvaluate {
     /// stack frame. In the latter case, a special Debug Proxy API is
     /// provided to peek into the Wasm state.
     pub unsafe fn local(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         frame_id: StackFrameId,
         inlined_jsframe_index: i32,
         source: DirectHandle<String>,
@@ -275,23 +263,22 @@ impl DebugEvaluate {
         scope_index: i32,
     ) -> MaybeDirectHandle<Object> {
         // Handle the processing of break.
-        let _disable_break_scope = rt::scoped(DisableBreak::new(Isolate::debug(isolate), true));
+        let _disable_break_scope = rt::scoped(DisableBreak::new(isolate.debug(), true));
         // Get the frame where the debugging is performed.
         rt::local!(it = DebuggableStackFrameIterator::construct_with_id(isolate, frame_id));
-        if DebuggableStackFrameIterator::is_wasm(it) {
-            let frame = WasmFrame::cast(DebuggableStackFrameIterator::frame(it) as *mut StackFrame);
-            let outer_info = DirectHandle::with_object(
-                JSFunction::shared(
-                    Context::empty_function(Isolate::native_context(isolate).arrow().arrow() as *const Context).arrow(),
-                ),
+        if it.is_wasm() {
+            let frame = WasmFrame::cast(it.frame().cast());
+            let outer_info = <DirectHandle<SharedFunctionInfo>>::with_object(
+                isolate.native_context().empty_function().shared(),
                 isolate,
             );
             let context_extension = get_wasm_debug_proxy(frame);
-            let scope_info =
-                ScopeInfo::create_for_with_scope(isolate, MaybeDirectHandle::from_handle(Handle::<ScopeInfo>::null()));
-            let context = DirectHandle::from_handle(Factory::new_with_context(
-                Isolate::factory(isolate),
-                DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate)),
+            let scope_info = ScopeInfo::create_for_with_scope(
+                isolate,
+                MaybeDirectHandle::from_handle::<ScopeInfo, _>(Handle_2::<ScopeInfo>::null()),
+            );
+            let context = <DirectHandle<Context>>::from_handle(isolate.factory().new_with_context(
+                <DirectHandle<Context>>::from_handle_native_context(isolate.native_context()),
                 scope_info,
                 DirectHandle::from_direct_handle_js_object(context_extension),
             ));
@@ -304,8 +291,8 @@ impl DebugEvaluate {
                 throw_on_side_effect,
             );
         }
-        check!(DebuggableStackFrameIterator::is_javascript(it), c"it.is_javascript()");
-        let frame = DebuggableStackFrameIterator::javascript_frame(it);
+        check!(it.is_javascript(), c"it.is_javascript()");
+        let frame = it.javascript_frame();
         // This is not a lot different than DebugEvaluate::Global, except that
         // variables accessible by the function we are evaluating from are
         // materialized and included on top of the native context. Changes to
@@ -313,27 +300,25 @@ impl DebugEvaluate {
         // Note that the native context is taken from the original context chain,
         // which may not be the current native context of the isolate.
         rt::object!(context_builder = ContextBuilder::construct(isolate, frame, inlined_jsframe_index, scope_index));
-        if Isolate::has_exception(isolate) {
+        if isolate.has_exception() {
             return MaybeDirectHandle::new();
         }
-        let context = ContextBuilder::evaluation_context(context_builder);
+        let context = context_builder.evaluation_context();
         if context.is_null() {
             return MaybeDirectHandle::new();
         }
-        let receiver = DirectHandle::with_object(
-            <Tagged<JSObject>>::from_tagged(Context::global_proxy(context.arrow().arrow().arrow())),
-            isolate,
-        );
+        let receiver =
+            <DirectHandle<JSObject>>::with_object(<Tagged<JSObject>>::from_tagged(context.global_proxy()), isolate);
         let maybe_result = Self::evaluate(
             isolate,
-            ContextBuilder::outer_info(context_builder),
+            context_builder.outer_info(),
             context,
             DirectHandle::from_direct_handle_js_object(receiver),
             source,
             throw_on_side_effect,
         );
         if !maybe_result.is_null() {
-            ContextBuilder::update_values(context_builder);
+            context_builder.update_values();
         }
         maybe_result
     }
@@ -342,55 +327,36 @@ impl DebugEvaluate {
     /// Evaluate a piece of JavaScript in the native context, but with the
     /// materialized arguments object and receiver of the current call.
     pub unsafe fn with_topmost_arguments(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         source: DirectHandle<String>,
     ) -> MaybeDirectHandle<Object> {
         // Handle the processing of break.
-        let _disable_break_scope = rt::scoped(DisableBreak::new(Isolate::debug(isolate), true));
-        let factory = Isolate::factory(isolate);
+        let _disable_break_scope = rt::scoped(DisableBreak::new(isolate.debug(), true));
+        let factory = isolate.factory();
         rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
         // Get context and receiver.
-        let native_context = DirectHandle::with_object(
-            <Tagged<Context>>::from_tagged(Context::native_context(
-                cast::<Context, Object, _, Tagged<Context>>(JavaScriptFrame::context(
-                    JavaScriptStackFrameIterator::frame(it),
-                ))
-                .arrow(),
-            )),
+        let native_context = <DirectHandle<Context>>::with_object(
+            <Tagged<Context>>::from_tagged(
+                cast::<Context, Object, _, Tagged<Context>>(it.frame().context()).native_context(),
+            ),
             isolate,
         );
         // Materialize arguments as property on an extension object.
-        let materialized = DirectHandle::from_handle(Factory::new_slow_js_object_with_null_proto(factory));
-        let arguments_str =
-            DirectHandle::<String>::from_handle_internalized_string(FactoryBase::arguments_string_2::<Isolate>(
-                factory as *mut FactoryBase<Factory>,
-            ));
+        let materialized = <DirectHandle<JSObject>>::from_handle(factory.new_slow_js_object_with_null_proto());
+        let arguments_str = <DirectHandle<String>>::from_handle_internalized_string(factory.arguments_string_2());
         JSObject::set_own_property_ignore_attributes(
             materialized,
             DirectHandle::from_direct_handle(arguments_str),
-            DirectHandle::from_handle_js_object(Accessors::function_get_arguments(
-                JavaScriptStackFrameIterator::frame(it),
-                0,
-            )),
+            DirectHandle::from_handle_js_object(Accessors::function_get_arguments(it.frame(), 0)),
             NONE,
         )
         .check();
         // Materialize receiver.
-        let this_value = DirectHandle::<Object>::with_object_object(
-            CommonFrameWithJSLinkage::receiver(
-                JavaScriptStackFrameIterator::frame(it) as *const CommonFrameWithJSLinkage
-            ),
-            isolate,
-        );
+        let this_value = DirectHandle::<Object, Handle<Object>>::with_object_object(it.frame().receiver(), isolate);
         rt::dcheck!(!is_the_hole_object(this_value.deref_object()));
-        rt::dcheck!(
-            JavaScriptFrame::is_constructor(JavaScriptStackFrameIterator::frame(it))
-                == is_tdz_hole_object(this_value.deref_object())
-        );
+        rt::dcheck!(it.frame().is_constructor() == is_tdz_hole_object(this_value.deref_object()));
         if !is_tdz_hole_object(this_value.deref_object()) {
-            let this_str = DirectHandle::<String>::from_handle_internalized_string(
-                FactoryBase::this_string::<Isolate>(factory as *mut FactoryBase<Factory>),
-            );
+            let this_str = <DirectHandle<String>>::from_handle_internalized_string(factory.this_string());
             JSObject::set_own_property_ignore_attributes(
                 materialized,
                 DirectHandle::from_direct_handle(this_str),
@@ -400,22 +366,21 @@ impl DebugEvaluate {
             .check();
         }
         // Use extension object in a debug-evaluate scope.
-        let scope_info =
-            ScopeInfo::create_for_with_scope(isolate, MaybeDirectHandle::from_handle(Handle::<ScopeInfo>::null()));
-        ScopeInfo::set_is_debug_evaluate_scope(scope_info.arrow().arrow().arrow());
-        let evaluation_context = DirectHandle::from_handle(Factory::new_debug_evaluate_context(
-            factory,
+        let scope_info = ScopeInfo::create_for_with_scope(
+            isolate,
+            MaybeDirectHandle::from_handle::<ScopeInfo, _>(Handle_2::<ScopeInfo>::null()),
+        );
+        scope_info.set_is_debug_evaluate_scope();
+        let evaluation_context = <DirectHandle<Context>>::from_handle(factory.new_debug_evaluate_context(
             native_context,
             scope_info,
             DirectHandle::from_direct_handle_js_object(materialized),
             DirectHandle::new(),
         ));
-        let outer_info = DirectHandle::with_object(
-            JSFunction::shared(Context::empty_function(native_context.arrow().arrow().arrow()).arrow()),
-            isolate,
-        );
-        let receiver = DirectHandle::with_object(
-            <Tagged<JSObject>>::from_tagged(Context::global_proxy(native_context.arrow().arrow().arrow())),
+        let outer_info =
+            <DirectHandle<SharedFunctionInfo>>::with_object(native_context.empty_function().shared(), isolate);
+        let receiver = <DirectHandle<JSObject>>::with_object(
+            <Tagged<JSObject>>::from_tagged(native_context.global_proxy()),
             isolate,
         );
         let throw_on_side_effect = false;
@@ -432,16 +397,16 @@ impl DebugEvaluate {
 
     /// Compile and evaluate source for the given context.
     pub unsafe fn evaluate(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         outer_info: DirectHandle<SharedFunctionInfo>,
         context: DirectHandle<Context>,
-        receiver: DirectHandle<Object>,
+        receiver: DirectHandle<Object, Handle<Object>>,
         source: DirectHandle<String>,
         throw_on_side_effect: bool,
     ) -> MaybeDirectHandle<Object> {
-        let mut eval_fun = DirectHandle::<JSFunction>::new();
+        let mut eval_fun = <DirectHandle<JSFunction>>::new();
         assign_return_on_exception!(
-            &raw mut eval_fun,
+            eval_fun.p(),
             Compiler::get_function_from_eval(
                 isolate,
                 source,
@@ -457,21 +422,17 @@ impl DebugEvaluate {
         );
         let mut result = Handle::<Object>::new();
         if throw_on_side_effect {
-            Debug::start_side_effect_check_mode(Isolate::debug(isolate));
+            isolate.debug().start_side_effect_check_mode();
         }
-        let success = Execution::call(
-            isolate,
-            DirectHandle::from_direct_handle_js_function(eval_fun),
-            receiver,
-            ConstVector::new(),
-        )
-        .to_handle(&raw mut result);
+        let success =
+            Execution::call(isolate, DirectHandle::from_direct_handle_js_function(eval_fun), receiver, Vector::new())
+                .to_handle_2(result.p());
         if throw_on_side_effect {
-            Debug::stop_side_effect_check_mode(Isolate::debug(isolate));
+            isolate.debug().stop_side_effect_check_mode();
             // DCHECK(isolate->has_exception());
         }
         MaybeDirectHandle::from_maybe_handle(if success {
-            MaybeHandle::<Object>::from_handle(result)
+            MaybeHandle::from_handle_2(result)
         } else {
             MaybeHandle::<Object>::new()
         })
@@ -479,42 +440,32 @@ impl DebugEvaluate {
 }
 
 impl ContextBuilder {
-    pub unsafe fn outer_info(this: *const Self) -> DirectHandle<SharedFunctionInfo> {
-        direct_handle_tagged::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
-            JSFunction::shared(FrameInspector::get_function(&raw const (*this).frame_inspector).arrow().arrow()),
-            (*this).isolate,
-        )
+    pub unsafe fn outer_info(&self) -> DirectHandle<SharedFunctionInfo> {
+        direct_handle_tagged(self.frame_inspector.get_function().shared(), self.isolate)
     }
 
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        frame: *mut JavaScriptFrame,
+        &self,
+        isolate: Ptr<Isolate>,
+        frame: Ptr<JavaScriptFrame>,
         inlined_jsframe_index: i32,
         scope_index: i32,
     ) {
-        (*this).evaluation_context = Handle::new();
-        (*this).context_chain = vector::new();
-        (*this).isolate = isolate;
-        FrameInspector::construct(
-            &raw mut (*this).frame_inspector,
-            frame as *mut CommonFrame,
-            inlined_jsframe_index,
-            isolate,
-        );
-        ScopeIterator::construct(&raw mut (*this).scope_iterator, isolate, &raw mut (*this).frame_inspector);
-        (*this).scope_index = scope_index;
-        let factory = Isolate::factory(isolate);
-        if !ScopeIterator::advance_to_scope_number(&raw mut (*this).scope_iterator, scope_index) {
+        self.m().evaluation_context = Handle_2::<Context>::new();
+        self.m().context_chain = vector::<ContextChainElement, allocator<ContextChainElement>>::new();
+        self.m().isolate = isolate;
+        self.frame_inspector.construct(frame.cast(), inlined_jsframe_index, isolate);
+        self.scope_iterator.construct(isolate, self.frame_inspector.p());
+        self.m().scope_index = scope_index;
+        let factory = isolate.factory();
+        if !self.scope_iterator.advance_to_scope_number(scope_index) {
             return;
         }
-        if ScopeIterator::in_inner_scope(&raw const (*this).scope_iterator) {
-            (*this).evaluation_context = handle::<Context, Tagged<Context>>(
-                JSFunction::context(FrameInspector::get_function(&raw const (*this).frame_inspector).arrow().arrow()),
-                isolate,
-            );
+        if self.scope_iterator.in_inner_scope() {
+            self.m().evaluation_context =
+                handle::<_, Handle_2<Context>>(self.frame_inspector.get_function().context(), isolate);
         } else {
-            (*this).evaluation_context = ScopeIterator::evaluation_context(&raw const (*this).scope_iterator);
+            self.m().evaluation_context = self.scope_iterator.evaluation_context();
         }
         // To evaluate as if we were running eval at the point of the debug break,
         // we reconstruct the context chain as follows:
@@ -533,21 +484,21 @@ impl ContextBuilder {
         //  - Look up in the original context.
         //  - Once we have seen a debug-evaluate context we start to take the
         //    block lists into account before moving up the context chain.
-        while ScopeIterator::in_inner_scope(&raw const (*this).scope_iterator) {
+        while self.scope_iterator.in_inner_scope() {
             {
-                let scope_type = ScopeIterator::type_(&raw const (*this).scope_iterator);
+                let scope_type = self.scope_iterator.type_();
                 if matches!(scope_type, ScopeIteratorScopeType::ScopeTypeScript) {
                     break;
                 }
                 rt::scoped!(ContextChainElement, context_chain_element = ContextChainElement::new());
                 if matches!(scope_type, ScopeIteratorScopeType::ScopeTypeLocal)
-                    || ScopeIterator::declares_locals(&raw const (*this).scope_iterator, ScopeIteratorMode::STACK)
+                    || self.scope_iterator.declares_locals(ScopeIteratorMode::STACK)
                 {
                     context_chain_element.materialized_object =
-                        ScopeIterator::scope_object(&raw mut (*this).scope_iterator, ScopeIteratorMode::STACK);
-                    let keys = DirectHandle::from_handle(
+                        self.scope_iterator.scope_object(ScopeIteratorMode::STACK);
+                    let keys = <DirectHandle<FixedArray>>::from_handle(
                         KeyAccumulator::get_keys_isolate(
-                            (*this).isolate,
+                            self.isolate,
                             DirectHandle::from_handle_js_object(context_chain_element.materialized_object),
                             KeyCollectionMode::OwnOnly,
                             ENUMERABLE_STRINGS,
@@ -557,110 +508,88 @@ impl ContextBuilder {
                         )
                         .to_handle_checked(),
                     );
-                    let keys_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                        keys.arrow().arrow().arrow() as *const FixedArrayBase,
-                    ));
-                    VectorStringPairHandle::reserve(&raw mut context_chain_element.original_values, keys_len as usize);
+                    let keys_len = *Ptr::to(&mut keys.ulength()).value_move();
+                    context_chain_element.original_values.reserve(keys_len as usize);
                     for i in 0..keys_len {
-                        // DCHECK(IsString(keys->get(i)));
-                        let key = Handle::with_object(
-                            cast::<String, Object, _, Tagged<String>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                                keys.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                                i,
-                            )),
-                            (*this).isolate,
-                        );
+                        rt::dcheck!(is_string(<TaggedArrayBase<FixedArray, Object>>::get(&keys, i)));
+                        let key =
+                            Handle_2::with_object(cast::<String, Object, _, Tagged<String>>(keys.get(i)), self.isolate);
                         rt::local!(it, LookupIterator);
                         {
                             rt::local!(t, PropertyKey);
-                            LookupIterator::construct_with_key(
-                                it,
-                                (*this).isolate,
+                            it.construct_with_key(
+                                self.isolate,
                                 DirectHandle::from_handle_js_object(context_chain_element.materialized_object),
                                 *{
-                                    PropertyKey::construct(t, (*this).isolate, key);
+                                    t.construct::<String, _>(self.isolate, key);
                                     t
                                 },
                                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR,
                             );
                         }
-                        if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
+                        if !matches!(it.state(), LookupIteratorState::DATA) {
                             continue;
                         }
-                        let a = LookupIterator::get_data_value(it, AllowAllocation::new(true));
-                        VectorStringPairHandle::emplace_back_with_2_args::<
-                            *mut Handle<String>,
-                            Handle<Object>,
-                            Handle<String>,
-                            Handle<Object>,
-                        >(&raw mut context_chain_element.original_values, key, a);
+                        let a = LookupIterator::get_data_value(it.raw(), AllowAllocation::new(true));
+                        context_chain_element
+                            .original_values
+                            .emplace_back_with_2_args::<Ptr<Handle_2<String>>, Handle<Object>, _, _>(key, a);
                     }
                 }
-                if ScopeIterator::has_context(&raw const (*this).scope_iterator) {
-                    context_chain_element.wrapped_context =
-                        ScopeIterator::current_context(&raw const (*this).scope_iterator);
+                if self.scope_iterator.has_context() {
+                    context_chain_element.wrapped_context = self.scope_iterator.current_context();
                 }
-                vector::push_back_copy_3(&raw mut (*this).context_chain, &raw const context_chain_element);
+                self.context_chain.push_back_copy_2(context_chain_element.p());
             }
-            ScopeIterator::next(&raw mut (*this).scope_iterator);
+            self.scope_iterator.next();
         }
         let mut scope_info: DirectHandle<ScopeInfo> =
-            if is_native_context_heap_object((*this).evaluation_context.deref().base) {
-                DirectHandle::<ScopeInfo>::null()
+            if is_native_context_heap_object(self.evaluation_context.deref().base) {
+                <DirectHandle<ScopeInfo>>::null()
             } else {
-                direct_handle_tagged::<ScopeInfo, Tagged<ScopeInfo>>(
-                    Context::scope_info((*this).evaluation_context.arrow().arrow()),
-                    isolate,
-                )
+                direct_handle_tagged::<ScopeInfo, _, Handle_2<ScopeInfo>>(self.evaluation_context.scope_info(), isolate)
             };
         let mut first = true;
-        let range = reversed::<_, __wrap_iter<*mut ContextChainElement>, _>(&raw mut (*this).context_chain);
-        let mut begin = range.begin();
-        let end = range.end();
-        while ne_wrap_iter(begin, end) {
+        let range = reversed(self.context_chain.p());
+        let begin = range.begin_2();
+        let end = range.end_2();
+        while ne_ptr___wrap_iter(begin, end) {
             {
-                rt::scoped!(
-                    ContextChainElement,
-                    element = ContextChainElement::new_copy(begin.deref_2::<*mut ContextChainElement, 0>())
-                );
+                rt::scoped!(ContextChainElement, element = ContextChainElement::new_copy(begin.deref()));
                 scope_info =
                     ScopeInfo::create_for_with_scope(isolate, MaybeDirectHandle::from_direct_handle(scope_info));
-                ScopeInfo::set_is_debug_evaluate_scope(scope_info.arrow().arrow().arrow());
+                scope_info.set_is_debug_evaluate_scope();
                 // In the case where the "paused function scope" is the script scope
                 // itself, we don't need (and don't have) a blocklist.
-                let paused_scope_is_script_scope = ScopeIterator::done(&raw const (*this).scope_iterator)
-                    || ScopeIterator::in_inner_scope(&raw const (*this).scope_iterator);
+                let paused_scope_is_script_scope = self.scope_iterator.done() || self.scope_iterator.in_inner_scope();
                 if first && !paused_scope_is_script_scope {
                     // The DebugEvaluateContext we create for the closure scope is the only
                     // DebugEvaluateContext with a block list. This means we'll retrieve
                     // the existing block list from the paused function scope (calculating
                     // it if needed) and also associate the temporary scope_info we create
                     // here with that blocklist.
-                    let block_list = ensure_locals_block_list((*this).isolate, Self::outer_info(this));
-                    Isolate::locals_block_list_cache_set(
-                        (*this).isolate,
+                    let block_list = ensure_locals_block_list(self.isolate, self.outer_info());
+                    self.isolate.locals_block_list_cache_set(
                         scope_info,
                         DirectHandle::new(),
                         DirectHandle::from_handle(block_list),
                     );
                 }
                 first = false;
-                (*this).evaluation_context = Factory::new_debug_evaluate_context(
-                    factory,
-                    DirectHandle::from_handle((*this).evaluation_context),
+                self.m().evaluation_context = factory.new_debug_evaluate_context(
+                    DirectHandle::from_handle(self.evaluation_context),
                     scope_info,
                     DirectHandle::from_handle_js_object(element.materialized_object),
                     DirectHandle::from_handle(element.wrapped_context),
                 );
             }
-            reverse_iterator::inc(&raw mut begin);
+            begin.inc();
         }
-        let mut target_scope = ScopeIterator::current_debug_scope(&raw const (*this).scope_iterator);
+        let target_scope = self.scope_iterator.current_debug_scope();
         let target_scope_is_contextless =
-            __optional_storage_base::has_value_2(&raw const target_scope.base.base.base.base.base)
-                && !DebugScriptScope::needs_context(optional::arrow_mut(&raw mut target_scope));
-        if vector::empty(&raw const (*this).context_chain)
-            && (!is_native_context_heap_object((*this).evaluation_context.deref().base) || target_scope_is_contextless)
+            target_scope.base.has_value_2() && !target_scope.arrow_mut_2().needs_context();
+        if self.context_chain.empty()
+            && (!is_native_context_heap_object(self.evaluation_context.deref().base) || target_scope_is_contextless)
         {
             // When evaluating in an outer scope (!in_inner_scope()), context_chain is
             // empty. We must still wrap evaluation_context in a DebugEvaluateContext
@@ -670,22 +599,19 @@ impl ContextBuilder {
             // calculate its [S_eval, K) blocklist on the fly and attach it to the
             // synthetic scope_info. This is also required if the closest outer
             // context is the native context.
-            ensure_locals_block_list((*this).isolate, Self::outer_info(this));
+            ensure_locals_block_list(self.isolate, self.outer_info());
             scope_info = ScopeInfo::create_for_with_scope(isolate, MaybeDirectHandle::from_direct_handle(scope_info));
-            ScopeInfo::set_is_debug_evaluate_scope(scope_info.arrow().arrow().arrow());
+            scope_info.set_is_debug_evaluate_scope();
             if target_scope_is_contextless {
-                let block_list =
-                    calculate_scope_block_list((*this).isolate, *optional::deref_mut_2(&raw mut target_scope));
-                Isolate::locals_block_list_cache_set(
-                    (*this).isolate,
+                let block_list = calculate_scope_block_list(self.isolate, *target_scope.deref_mut());
+                self.isolate.locals_block_list_cache_set(
                     scope_info,
                     DirectHandle::new(),
                     DirectHandle::from_handle(block_list),
                 );
             }
-            (*this).evaluation_context = Factory::new_debug_evaluate_context(
-                factory,
-                DirectHandle::from_handle((*this).evaluation_context),
+            self.m().evaluation_context = factory.new_debug_evaluate_context(
+                DirectHandle::from_handle(self.evaluation_context),
                 scope_info,
                 DirectHandle::new(),
                 DirectHandle::new(),
@@ -693,49 +619,46 @@ impl ContextBuilder {
         }
     }
 
-    pub unsafe fn update_values(this: *mut Self) {
-        ScopeIterator::restart(&raw mut (*this).scope_iterator);
-        ScopeIterator::advance_to_scope_number(&raw mut (*this).scope_iterator, (*this).scope_index);
-        for element in rt::each(
-            vector::begin_mut(&raw mut (*this).context_chain).__i,
-            vector::end_mut(&raw mut (*this).context_chain).__i,
-        ) {
-            if !(*element).materialized_object.base.is_null() {
-                let mut begin = VectorStringPairHandle::begin_mut(&raw mut (*element).original_values);
-                let end = VectorStringPairHandle::end_mut(&raw mut (*element).original_values);
+    pub unsafe fn update_values(&self) {
+        self.scope_iterator.restart();
+        self.scope_iterator.advance_to_scope_number(self.scope_index);
+        for element in rt::each(self.context_chain.begin_mut().__i, self.context_chain.end_mut().__i) {
+            if !element.materialized_object.base.is_null() {
+                let begin = element.original_values.begin_mut();
+                let end = element.original_values.end_mut();
                 while !eq_wrap_iter(begin, end) {
                     'next: {
-                        let parts = begin.deref() as *const pair<Handle<String>, Handle<Object>>;
-                        let key = &raw const (*parts).first;
-                        let original_value = &raw const (*parts).second;
+                        let parts = begin.deref();
+                        let key = parts.first.p();
+                        let original_value = parts.second.p();
                         rt::local!(it, LookupIterator);
                         {
                             rt::local!(t, PropertyKey);
-                            LookupIterator::construct_with_key(
-                                it,
-                                (*this).isolate,
-                                DirectHandle::from_handle_js_object((*element).materialized_object),
+                            it.construct_with_key(
+                                self.isolate,
+                                DirectHandle::from_handle_js_object(element.materialized_object),
                                 *{
-                                    PropertyKey::construct(t, (*this).isolate, *key);
+                                    t.construct::<String, _>(self.isolate, *key);
                                     t
                                 },
                                 LookupIteratorConfiguration::OWN_SKIP_INTERCEPTOR,
                             );
                         }
-                        if !matches!(LookupIterator::state(it), LookupIteratorState::DATA) {
+                        if !matches!(it.state(), LookupIteratorState::DATA) {
                             break 'next;
                         }
-                        let new_value =
-                            DirectHandle::from_handle(LookupIterator::get_data_value(it, AllowAllocation::new(true)));
+                        let new_value = DirectHandle::<Object, Handle<Object>>::from_handle(
+                            LookupIterator::get_data_value(it.raw(), AllowAllocation::new(true)),
+                        );
                         if Object::same_value(new_value.deref_object(), (*original_value).deref_object()) {
                             break 'next;
                         }
-                        ScopeIterator::set_variable_value(&raw mut (*this).scope_iterator, *key, new_value);
+                        self.scope_iterator.set_variable_value(*key, new_value);
                     }
-                    WrapIterStringHandle::inc(&raw mut begin);
+                    begin.inc();
                 }
             }
-            ScopeIterator::next(&raw mut (*this).scope_iterator);
+            self.scope_iterator.next();
         }
     }
 }
@@ -829,8 +752,8 @@ impl DebugEvaluate {
             _ => {
                 if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_value() {
                     printf(
-                        c"[debug-evaluate] intrinsic %s may cause side effect.\n".as_ptr(),
-                        rt::va!((*Runtime::function_for_id(id)).name),
+                        c"[debug-evaluate] intrinsic %s may cause side effect.\n".p(),
+                        rt::va!(Runtime::function_for_id(id).name),
                     );
                 }
                 false
@@ -1696,7 +1619,7 @@ pub unsafe fn builtin_get_side_effect_state(id: Builtin) -> SideEffectState {
         | builtin::DatePrototypeToTemporalInstant => SideEffectState::HasNoSideEffect,
         _ => {
             if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_value() {
-                printf(c"[debug-evaluate] built-in %s may cause side effect.\n".as_ptr(), rt::va!(Builtins::name(id)));
+                printf(c"[debug-evaluate] built-in %s may cause side effect.\n".p(), rt::va!(Builtins::name(id)));
             }
             SideEffectState::HasSideEffects
         }
@@ -1719,32 +1642,29 @@ pub unsafe fn bytecode_requires_runtime_check(bytecode: Bytecode) -> bool {
 
 impl DebugEvaluate {
     pub unsafe fn function_get_side_effect_state(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         info: DirectHandle<SharedFunctionInfo>,
     ) -> SideEffectState {
         if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_value() {
             printf(
-                c"[debug-evaluate] Checking function %s for side effect.\n".as_ptr(),
-                rt::va!(rt::scoped(SharedFunctionInfo::debug_name_c_str(info.arrow().arrow().arrow())).0.get()),
+                c"[debug-evaluate] Checking function %s for side effect.\n".p(),
+                rt::va!(rt::scoped(info.debug_name_c_str()).0.get()),
             );
         }
         // DCHECK(info->is_compiled());
         // DCHECK(!info->needs_script_context());
-        if SharedFunctionInfo::has_bytecode_array(info.arrow().arrow().arrow()) {
+        if info.has_bytecode_array() {
             // Check bytecodes against allowlist.
-            let bytecode_array = Handle::with_object(
-                SharedFunctionInfo::get_bytecode_array_isolate(info.arrow().arrow().arrow(), isolate),
-                isolate,
-            );
+            let bytecode_array = Handle_2::with_object(info.get_bytecode_array_isolate(isolate), isolate);
             if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_value() {
                 print(bytecode_array.deref().base.base);
             }
             let mut requires_runtime_checks = false;
             {
                 rt::object!(it = BytecodeArrayIterator::construct(bytecode_array, 0));
-                while !BytecodeArrayIterator::done(it) {
+                while !it.done() {
                     'next: {
-                        let bytecode = BytecodeArrayIterator::current_bytecode(it);
+                        let bytecode = it.current_bytecode();
                         if bytecode_has_no_side_effect(bytecode) {
                             break 'next;
                         }
@@ -1754,14 +1674,14 @@ impl DebugEvaluate {
                         }
                         if V8_FLAGS.trace_side_effect_free_debug_evaluate.to_value() {
                             printf(
-                                c"[debug-evaluate] bytecode %s may cause side effect.\n".as_ptr(),
+                                c"[debug-evaluate] bytecode %s may cause side effect.\n".p(),
                                 rt::va!(Bytecodes::to_string(bytecode)),
                             );
                         }
                         // Did not match allowlist.
                         return SideEffectState::HasSideEffects;
                     }
-                    BytecodeArrayIterator::advance(it);
+                    it.advance();
                 }
             }
             return if requires_runtime_checks {
@@ -1769,10 +1689,10 @@ impl DebugEvaluate {
             } else {
                 SideEffectState::HasNoSideEffect
             };
-        } else if SharedFunctionInfo::is_api_function(info.arrow().arrow().arrow()) {
-            let code = SharedFunctionInfo::get_code(info.arrow().arrow().arrow(), isolate);
-            if Code::is_builtin(code.arrow()) {
-                return if Code::builtin_id(code.arrow()) == builtin::HandleApiCallOrConstruct {
+        } else if info.is_api_function() {
+            let code = info.get_code(isolate);
+            if code.is_builtin() {
+                return if code.builtin_id() == builtin::HandleApiCallOrConstruct {
                     SideEffectState::HasNoSideEffect
                 } else {
                     SideEffectState::HasSideEffects
@@ -1780,11 +1700,7 @@ impl DebugEvaluate {
             }
         } else {
             // Check built-ins against allowlist.
-            let builtin: Builtin = if SharedFunctionInfo::has_builtin_id(info.arrow().arrow().arrow()) {
-                SharedFunctionInfo::builtin_id(info.arrow().arrow().arrow())
-            } else {
-                builtin::NoBuiltinId
-            };
+            let builtin: Builtin = if info.has_builtin_id() { info.builtin_id() } else { builtin::NoBuiltinId };
             if !Builtins::IsBuiltinId(builtin) {
                 return SideEffectState::HasSideEffects;
             }
@@ -1794,16 +1710,14 @@ impl DebugEvaluate {
         SideEffectState::HasSideEffects
     }
 
-    pub unsafe fn apply_side_effect_checks(bytecode_array: Handle<BytecodeArray>) {
-        {
-            rt::object!(it = BytecodeArrayIterator::construct(bytecode_array, 0));
-            while !BytecodeArrayIterator::done(it) {
-                let bytecode = BytecodeArrayIterator::current_bytecode(it);
-                if bytecode_requires_runtime_check(bytecode) {
-                    BytecodeArrayIterator::apply_debug_break(it);
-                }
-                BytecodeArrayIterator::advance(it);
+    pub unsafe fn apply_side_effect_checks(bytecode_array: Handle_2<BytecodeArray>) {
+        rt::object!(it = BytecodeArrayIterator::construct(bytecode_array, 0));
+        while !it.done() {
+            let bytecode = it.current_bytecode();
+            if bytecode_requires_runtime_check(bytecode) {
+                it.apply_debug_break();
             }
+            it.advance();
         }
     }
 }

@@ -5,6 +5,7 @@
 // From src/base/template-meta-programming/string-literal.h
 
 use crate::lib::array::array;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class provides a way to pass compile time string literals to templates
 /// using extended non-type template parameters.
@@ -17,7 +18,7 @@ pub struct StringLiteral<const N: usize> {
 
 impl<const N: usize> StringLiteral<N> {
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { array::data(&raw const (*this).data) }
+    pub unsafe fn c_str(&self) -> Ptr<i8> { self.data.data() }
 }
 
 pub static STRING_LITERAL_11_VALUE: rt::Const<StringLiteral<11>> =

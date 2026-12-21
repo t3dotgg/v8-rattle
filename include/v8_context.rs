@@ -8,8 +8,8 @@ use std::ptr;
 use crate::include::v8_data::Data;
 use crate::include::v8_internal::{Internals, VALUE_HELPER_EMPTY, ValueHelper};
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::Dtor;
 use crate::include::v8_object::Object;
+use rt::{Place as _, Ptr, Text as _};
 
 // Defined using gn arg `v8_embedder_data_array_size`.
 
@@ -18,21 +18,21 @@ use crate::include::v8_object::Object;
 #[derive(Clone, Copy)]
 pub struct ExtensionConfiguration {
     pub name_count: i32,
-    pub names: *mut *const i8,
+    pub names: Ptr<Ptr<i8>>,
 }
 
 impl ExtensionConfiguration {
     #[inline]
-    pub unsafe fn new() -> Self { Self { name_count: 0, names: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { name_count: 0, names: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn with_name_count(name_count: i32, names: *mut *const i8) -> Self { Self { name_count, names } }
+    pub unsafe fn with_name_count(name_count: i32, names: Ptr<Ptr<i8>>) -> Self { Self { name_count, names } }
 
     #[inline]
-    pub unsafe fn begin(self) -> *mut *const i8 { self.names.add(0) }
+    pub unsafe fn begin(self) -> Ptr<Ptr<i8>> { self.names.add(0) }
 
     #[inline]
-    pub unsafe fn end(self) -> *mut *const i8 { self.names.offset(self.name_count as isize) }
+    pub unsafe fn end(self) -> Ptr<Ptr<i8>> { self.names.offset(self.name_count as isize) }
 }
 
 /// A sandboxed execution context with its own set of built-in objects
@@ -48,7 +48,7 @@ pub struct Context {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeepFreezeDelegate {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -62,14 +62,14 @@ impl DeepFreezeDelegate {
     /// parameter. Returns true if the operation completed successfully.
     #[inline(always)]
     pub unsafe fn freeze_embedder_object_and_get_children(
-        this: *mut Self,
+        &self,
         obj: Local<Object>,
-        children_out: *mut LocalVector<Object>,
+        children_out: Ptr<LocalVector<Object>>,
     ) -> bool {
-        ((**(this as *const *const DeepFreezeDelegateVtable)).freeze_embedder_object_and_get_children)(
-            this,
+        ((*self.p().cast::<Ptr<DeepFreezeDelegateVtable>>()).freeze_embedder_object_and_get_children)(
+            self.p().raw(),
             rt::same_bytes(obj),
-            children_out,
+            children_out.raw(),
         )
     }
 }
@@ -92,18 +92,18 @@ pub struct ContextScope {
 
 impl ContextScope {
     #[inline(always)]
-    pub unsafe fn construct(this: *mut Self, context: Local<Context>) {
-        (*this).context = context;
-        Context::enter(Local::arrow(&raw const (*this).context));
+    pub unsafe fn construct(&self, context: Local<Context>) {
+        self.m().context = context;
+        self.context.enter();
     }
 
     #[inline(always)]
-    pub unsafe fn destroy(this: *mut Self) { Context::exit(Local::arrow(&raw const (*this).context)); }
+    pub unsafe fn destroy(&self) { self.context.exit(); }
 }
 
 impl rt::Destroy for ContextScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ContextScope) { ContextScope::destroy(this) }
+    unsafe fn destroy(this: *mut ContextScope) { ContextScope::destroy(&*this) }
 }
 
 /// Stack-allocated class to support the backup incumbent settings object
@@ -114,24 +114,22 @@ impl rt::Destroy for ContextScope {
 pub struct BackupIncumbentScope {
     pub backup_incumbent_context: Local<Context>,
     pub js_stack_comparable_address: usize,
-    pub prev: *const BackupIncumbentScope,
+    pub prev: Ptr<BackupIncumbentScope>,
 }
 
 impl BackupIncumbentScope {
     #[inline]
-    pub unsafe fn js_stack_comparable_address_private(this: *const Self) -> usize {
-        (*this).js_stack_comparable_address
-    }
+    pub unsafe fn js_stack_comparable_address_private(&self) -> usize { self.js_stack_comparable_address }
 }
 
 impl rt::Destroy for BackupIncumbentScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BackupIncumbentScope) { BackupIncumbentScope::destroy(this) }
+    unsafe fn destroy(this: *mut BackupIncumbentScope) { BackupIncumbentScope::destroy(&*this) }
 }
 
 impl DeepFreezeDelegate {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DEEP_FREEZE_DELEGATE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(DEEP_FREEZE_DELEGATE_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -142,14 +140,12 @@ pub static DEEP_FREEZE_DELEGATE_VTABLE: rt::Const<(rt::VTable<DeepFreezeDelegate
         slots: DeepFreezeDelegateVtable { freeze_embedder_object_and_get_children: |p0, p1, p2| rt::pure_virtual() },
     },));
 
-rt::forward!(ContextScope as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
 impl Context {
     /// Gets the embedder data with the given index, which must have been set by a
     /// previous call to set_embedder_data with the same index.
     #[inline(always)]
-    pub unsafe fn get_embedder_data_v2(this: *mut Self, index: i32) -> Local<Data> {
-        let ctx = ValueHelper::value_as_address(this);
+    pub unsafe fn get_embedder_data_v2(&self, index: i32) -> Local<Data> {
+        let ctx = ValueHelper::value_as_address(self.p());
         let embedder_data = Internals::read_tagged_pointer_field(ctx, Internals::NATIVE_CONTEXT_EMBEDDER_DATA_OFFSET);
         let value_offset = Internals::EMBEDDER_DATA_ARRAY_HEADER_SIZE
             .wrapping_add(Internals::EMBEDDER_DATA_SLOT_SIZE.wrapping_mul(index));
@@ -167,8 +163,8 @@ impl Context {
     /// SnapshotCreator, and removes the reference to it.
     /// Repeated call with the same index returns an empty MaybeLocal.
     #[inline(always)]
-    pub unsafe fn get_data_from_snapshot_once_as<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
-        let repr = Self::get_data_from_snapshot_once(this, index);
+    pub unsafe fn get_data_from_snapshot_once_as<T: Copy>(&self, index: usize) -> MaybeLocal<T> {
+        let repr = self.get_data_from_snapshot_once(index);
         if repr != *VALUE_HELPER_EMPTY.p() {
             return MaybeLocal::from_local(Local::<T>::from_repr(repr));
         }

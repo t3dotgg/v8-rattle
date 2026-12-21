@@ -18,6 +18,7 @@ use std::marker::PhantomData;
 use crate::imports::nan;
 use crate::lib::array::array;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::Get;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

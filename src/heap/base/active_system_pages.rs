@@ -6,6 +6,9 @@
 
 use crate::lib::bitset::{__bitset_1, bitand, bitset};
 use crate::src::base::macros::{round_down_usize, round_up_usize};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Class implements a bitset of system pages on a heap page.
 #[repr(C)]
@@ -22,12 +25,12 @@ impl ActiveSystemPages {
     /// instance.
     pub const MAX_PAGES: usize = 64;
 
-    pub unsafe fn init(this: *mut Self, header_size: usize, page_size_bits: usize, user_page_size: usize) -> usize {
-        Self::clear(this);
-        Self::add(this, 0, header_size, page_size_bits)
+    pub unsafe fn init(&self, header_size: usize, page_size_bits: usize, user_page_size: usize) -> usize {
+        self.clear();
+        self.add(0, header_size, page_size_bits)
     }
 
-    pub unsafe fn add(this: *mut Self, start: usize, end: usize, page_size_bits: usize) -> usize {
+    pub unsafe fn add(&self, start: usize, end: usize, page_size_bits: usize) -> usize {
         let page_size = 1i32.wrapping_shl(page_size_bits as u32) as usize;
         rt::dcheck!(start <= end);
         rt::dcheck!(end <= Self::MAX_PAGES.wrapping_mul(page_size));
@@ -43,27 +46,27 @@ impl ActiveSystemPages {
         } else {
             1usize.wrapping_shl(bits as u32).wrapping_sub(1).wrapping_shl(start_page_bit as u32)
         } as u64);
-        let added_pages = bitand((*this).value.bitnot(), mask);
-        bitset::<64, __bitset_1<64>>::bitor_assign(&raw mut (*this).value, mask);
+        let added_pages = bitand(self.value.bitnot(), mask);
+        self.value.bitor_assign(mask);
         added_pages.count()
     }
 
-    pub unsafe fn reduce(this: *mut Self, updated_value: Self) -> usize {
+    pub unsafe fn reduce(&self, updated_value: Self) -> usize {
         // DCHECK_EQ(~value & updated_value.value, 0);
-        let removed_pages = bitand((*this).value, updated_value.value.bitnot());
-        (*this).value = updated_value.value;
+        let removed_pages = bitand(self.value, updated_value.value.bitnot());
+        self.m().value = updated_value.value;
         removed_pages.count()
     }
 
-    pub unsafe fn clear(this: *mut Self) -> usize {
-        let removed_pages = (*this).value.count();
-        (*this).value = bitset::<64, __bitset_1<64>>::from_u64(0);
+    pub unsafe fn clear(&self) -> usize {
+        let removed_pages = self.value.count();
+        self.m().value = bitset::<64, __bitset_1<64>>::from_u64(0);
         removed_pages
     }
 
-    pub unsafe fn size(this: *const Self, page_size_bits: usize) -> usize {
+    pub unsafe fn size(&self, page_size_bits: usize) -> usize {
         // Make sure we don't get the full page size as argument.
         rt::dcheck!(page_size_bits < size_of::<usize>() * 8);
-        (*this).value.count().wrapping_mul(1usize.wrapping_shl(page_size_bits as u32))
+        self.value.count().wrapping_mul(1usize.wrapping_shl(page_size_bits as u32))
     }
 }

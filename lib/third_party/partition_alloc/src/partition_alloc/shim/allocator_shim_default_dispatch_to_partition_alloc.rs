@@ -13,6 +13,7 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::shim::alloca
 use crate::lib::third_party::partition_alloc::src::partition_alloc::tagging::{
     TagViolationReportingMode, tag_violation_reporting_mode,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 pub const DEFAULT_PARTITION_INDEX: usize = 0;
 
@@ -40,12 +41,11 @@ pub unsafe fn configure_partitions_for_testing() {
     let enable_memory_tagging = EnableMemoryTagging::new(false);
     // Since the only user of this function is a test function, we use
     // synchronous reporting mode, if MTE is enabled.
-    let memory_tagging_reporting_mode: TagViolationReportingMode =
-        if *EnableMemoryTagging::to_ref(&raw const enable_memory_tagging) {
-            tag_violation_reporting_mode::SYNCHRONOUS
-        } else {
-            tag_violation_reporting_mode::DISABLED
-        };
+    let memory_tagging_reporting_mode: TagViolationReportingMode = if *enable_memory_tagging.to_ref() {
+        tag_violation_reporting_mode::SYNCHRONOUS
+    } else {
+        tag_violation_reporting_mode::DISABLED
+    };
     let distribution = bucket_distribution::NEUTRAL;
     let scheduler_loop_quarantine_global_config = SchedulerLoopQuarantineConfig::new();
     let scheduler_loop_quarantine_thread_local_config = SchedulerLoopQuarantineConfig::new();

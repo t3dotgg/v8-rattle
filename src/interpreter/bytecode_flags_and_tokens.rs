@@ -10,6 +10,7 @@ use crate::src::ast::ast_value_factory::AstStringConstants;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_5, BitField};
 use crate::src::common::globals::{LanguageMode, LookupHoistingMode};
 use crate::src::compiler::operator::OpShl;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -118,23 +119,23 @@ impl CreateClosureFlags {
 }
 
 impl TestTypeOfFlags {
-    pub unsafe fn get_flag_for_literal(ast_constants: *const AstStringConstants, literal: *mut Literal) -> LiteralFlag {
-        let raw_literal = Literal::as_raw_string(literal);
-        if raw_literal == AstStringConstants::number_string(ast_constants) {
+    pub unsafe fn get_flag_for_literal(ast_constants: Ptr<AstStringConstants>, literal: Ptr<Literal>) -> LiteralFlag {
+        let raw_literal = literal.as_raw_string();
+        if raw_literal == ast_constants.number_string() {
             LiteralFlag::Number
-        } else if raw_literal == AstStringConstants::string_string(ast_constants) {
+        } else if raw_literal == ast_constants.string_string() {
             LiteralFlag::String
-        } else if raw_literal == AstStringConstants::symbol_string(ast_constants) {
+        } else if raw_literal == ast_constants.symbol_string() {
             LiteralFlag::Symbol
-        } else if raw_literal == AstStringConstants::boolean_string(ast_constants) {
+        } else if raw_literal == ast_constants.boolean_string() {
             LiteralFlag::Boolean
-        } else if raw_literal == AstStringConstants::bigint_string(ast_constants) {
+        } else if raw_literal == ast_constants.bigint_string() {
             LiteralFlag::BigInt
-        } else if raw_literal == AstStringConstants::undefined_string(ast_constants) {
+        } else if raw_literal == ast_constants.undefined_string() {
             LiteralFlag::Undefined
-        } else if raw_literal == AstStringConstants::function_string(ast_constants) {
+        } else if raw_literal == ast_constants.function_string() {
             LiteralFlag::Function
-        } else if raw_literal == AstStringConstants::object_string(ast_constants) {
+        } else if raw_literal == ast_constants.object_string() {
             LiteralFlag::Object
         } else {
             LiteralFlag::Other
@@ -146,26 +147,26 @@ impl TestTypeOfFlags {
     // DCHECK_LE(raw_flag, static_cast<uint8_t>(LiteralFlag::kOther));
     pub unsafe fn decode(raw_flag: u8) -> LiteralFlag { LiteralFlag::from_raw(raw_flag) }
 
-    pub unsafe fn to_string(literal_flag: LiteralFlag) -> *const i8 {
+    pub unsafe fn to_string(literal_flag: LiteralFlag) -> Ptr<i8> {
         match literal_flag {
-            LiteralFlag::Number => c"number".as_ptr(),
-            LiteralFlag::String => c"string".as_ptr(),
-            LiteralFlag::Symbol => c"symbol".as_ptr(),
-            LiteralFlag::Boolean => c"boolean".as_ptr(),
-            LiteralFlag::BigInt => c"bigint".as_ptr(),
-            LiteralFlag::Undefined => c"undefined".as_ptr(),
-            LiteralFlag::Function => c"function".as_ptr(),
-            LiteralFlag::Object => c"object".as_ptr(),
-            LiteralFlag::Other => c"other".as_ptr(),
+            LiteralFlag::Number => c"number".p(),
+            LiteralFlag::String => c"string".p(),
+            LiteralFlag::Symbol => c"symbol".p(),
+            LiteralFlag::Boolean => c"boolean".p(),
+            LiteralFlag::BigInt => c"bigint".p(),
+            LiteralFlag::Undefined => c"undefined".p(),
+            LiteralFlag::Function => c"function".p(),
+            LiteralFlag::Object => c"object".p(),
+            LiteralFlag::Other => c"other".p(),
         }
     }
 }
 
-pub unsafe fn print_literal_flag(os: *mut ostream, type_: LiteralFlag) -> *mut ostream {
+pub unsafe fn print_literal_flag(os: Ptr<ostream>, type_: LiteralFlag) -> Ptr<ostream> {
     print_str(os, TestTypeOfFlags::to_string(type_))
 }
 
-rt::forward!(*mut ostream as OpShl<LiteralFlag>: op_shl(os: Self, type_: LiteralFlag) -> Self = print_literal_flag);
+rt::forward!(Ptr<ostream> as OpShl<LiteralFlag>: op_shl(os: Self, type_: LiteralFlag) -> Self = print_literal_flag);
 
 impl StoreLookupSlotFlags {
     // DCHECK_IMPLIES(lookup_hoisting_mode == LookupHoistingMode::LegacySloppy, language_mode ==

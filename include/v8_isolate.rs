@@ -4,7 +4,6 @@
 //
 // From include/v8-isolate.h
 
-use std::ptr;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_callbacks::{JitCodeEvent, OOMDetails};
 use crate::include::v8_cppgc::CppHeap;
@@ -17,6 +16,7 @@ use crate::lib::memory::shared_ptr;
 use crate::src::execution::isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::init::isolate_group;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A set of constraints that specifies the limits of the runtime's memory use.
 /// You must set the heap size before initializing the VM - the size cannot be
@@ -39,7 +39,7 @@ pub struct ResourceConstraints {
     pub initial_old_generation_size: usize,
     pub initial_young_generation_size: usize,
     pub physical_memory_size: usize,
-    pub stack_limit: *mut u32,
+    pub stack_limit: Ptr<u32>,
 }
 
 impl ResourceConstraints {
@@ -52,13 +52,13 @@ impl ResourceConstraints {
             initial_old_generation_size: 0,
             initial_young_generation_size: 0,
             physical_memory_size: 0,
-            stack_limit: ptr::null_mut(),
+            stack_limit: Ptr::null(),
         }
     }
 
     /// The address beyond which the VM's stack may not grow.
     #[inline]
-    pub unsafe fn stack_limit(this: *const Self) -> *mut u32 { (*this).stack_limit }
+    pub unsafe fn stack_limit(&self) -> Ptr<u32> { self.stack_limit }
 
     /// The amount of virtual memory reserved for generated code. This is relevant
     /// for 64-bit architectures that rely on code range for calls in code.
@@ -68,10 +68,10 @@ impl ResourceConstraints {
     /// configure that shared code range when the first Isolate is
     /// created. Subsequent Isolates ignore this value.
     #[inline]
-    pub unsafe fn code_range_size_in_bytes(this: *const Self) -> usize { (*this).code_range_size }
+    pub unsafe fn code_range_size_in_bytes(&self) -> usize { self.code_range_size }
 
     #[inline]
-    pub unsafe fn set_code_range_size_in_bytes(this: *mut Self, limit: usize) { (*this).code_range_size = limit; }
+    pub unsafe fn set_code_range_size_in_bytes(&self, limit: usize) { self.m().code_range_size = limit; }
 
     /// The maximum size of the old generation.
     /// When the old generation approaches this limit, V8 will perform series of
@@ -79,46 +79,42 @@ impl ResourceConstraints {
     /// If the garbage collections do not help and the callback does not
     /// increase the limit, then V8 will crash with V8::fatal_process_out_of_memory.
     #[inline]
-    pub unsafe fn max_old_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_old_generation_size }
+    pub unsafe fn max_old_generation_size_in_bytes(&self) -> usize { self.max_old_generation_size }
 
     #[inline]
-    pub unsafe fn set_max_old_generation_size_in_bytes(this: *mut Self, limit: usize) {
-        (*this).max_old_generation_size = limit;
+    pub unsafe fn set_max_old_generation_size_in_bytes(&self, limit: usize) {
+        self.m().max_old_generation_size = limit;
     }
 
     /// The maximum size of the young generation, which consists of two semi-spaces
     /// and a large object space. This affects frequency of Scavenge garbage
     /// collections and should be typically much smaller that the old generation.
     #[inline]
-    pub unsafe fn max_young_generation_size_in_bytes(this: *const Self) -> usize { (*this).max_young_generation_size }
+    pub unsafe fn max_young_generation_size_in_bytes(&self) -> usize { self.max_young_generation_size }
 
     #[inline]
-    pub unsafe fn set_max_young_generation_size_in_bytes(this: *mut Self, limit: usize) {
-        (*this).max_young_generation_size = limit;
+    pub unsafe fn set_max_young_generation_size_in_bytes(&self, limit: usize) {
+        self.m().max_young_generation_size = limit;
     }
 
     #[inline]
-    pub unsafe fn initial_old_generation_size_in_bytes(this: *const Self) -> usize {
-        (*this).initial_old_generation_size
+    pub unsafe fn initial_old_generation_size_in_bytes(&self) -> usize { self.initial_old_generation_size }
+
+    #[inline]
+    pub unsafe fn set_initial_old_generation_size_in_bytes(&self, initial_size: usize) {
+        self.m().initial_old_generation_size = initial_size;
     }
 
     #[inline]
-    pub unsafe fn set_initial_old_generation_size_in_bytes(this: *mut Self, initial_size: usize) {
-        (*this).initial_old_generation_size = initial_size;
+    pub unsafe fn initial_young_generation_size_in_bytes(&self) -> usize { self.initial_young_generation_size }
+
+    #[inline]
+    pub unsafe fn set_initial_young_generation_size_in_bytes(&self, initial_size: usize) {
+        self.m().initial_young_generation_size = initial_size;
     }
 
     #[inline]
-    pub unsafe fn initial_young_generation_size_in_bytes(this: *const Self) -> usize {
-        (*this).initial_young_generation_size
-    }
-
-    #[inline]
-    pub unsafe fn set_initial_young_generation_size_in_bytes(this: *mut Self, initial_size: usize) {
-        (*this).initial_young_generation_size = initial_size;
-    }
-
-    #[inline]
-    pub unsafe fn physical_memory_size_in_bytes(this: *const Self) -> usize { (*this).physical_memory_size }
+    pub unsafe fn physical_memory_size_in_bytes(&self) -> usize { self.physical_memory_size }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -172,17 +168,17 @@ pub enum ContextDependants {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGroup {
-    pub isolate_group: *mut isolate_group::IsolateGroup,
+    pub isolate_group: Ptr<isolate_group::IsolateGroup>,
 }
 
 impl IsolateGroup {
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool { (*this).isolate_group == (*other).isolate_group }
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool { self.isolate_group == other.isolate_group }
 }
 
 impl rt::Destroy for IsolateGroup {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IsolateGroup) { IsolateGroup::destroy(this) }
+    unsafe fn destroy(this: *mut IsolateGroup) { IsolateGroup::destroy(&*this) }
 }
 
 /// Isolate represents an isolated instance of the V8 engine.  V8 isolates have
@@ -209,7 +205,7 @@ pub struct CreateParams {
     pub constraints: ResourceConstraints,
     /// Explicitly specify a startup snapshot blob. The embedder owns the blob.
     /// The embedder *must* ensure that the snapshot is from a trusted source.
-    pub snapshot_blob: *const StartupData,
+    pub snapshot_blob: Ptr<StartupData>,
     /// Enables the host application to provide a mechanism for recording
     /// statistics counters.
     pub counter_lookup_callback: Option<unsafe fn(*const i8) -> *mut i32>,
@@ -226,13 +222,13 @@ pub struct CreateParams {
     /// |BackingStore| allocated using this allocator hold a std::shared_ptr
     /// to the allocator, in order to facilitate lifetime
     /// management for the allocator instance.
-    pub array_buffer_allocator: *mut ArrayBufferAllocator,
+    pub array_buffer_allocator: Ptr<ArrayBufferAllocator>,
     pub array_buffer_allocator_shared: shared_ptr<ArrayBufferAllocator>,
     /// Specifies an optional nullptr-terminated array of raw addresses in the
     /// embedder that V8 can match against during serialization and use for
     /// deserialization. This array and its content must stay valid for the
     /// entire lifetime of the isolate.
-    pub external_references: *const isize,
+    pub external_references: Ptr<isize>,
     /// Whether calling Atomics.wait (a function that may block) is allowed in
     /// this isolate. This can also be configured via set_allow_atomics_wait.
     pub allow_atomics_wait: bool,
@@ -241,89 +237,85 @@ pub struct CreateParams {
     pub oom_error_callback: Option<unsafe fn(*const i8, *const OOMDetails)>,
     /// A CppHeap used to construct the Isolate. V8 takes ownership of the
     /// CppHeap passed this way.
-    pub cpp_heap: *mut CppHeap,
+    pub cpp_heap: Ptr<CppHeap>,
 }
 
 impl CreateParams {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).code_event_handler = (*other).code_event_handler;
-        (*this).constraints = (*other).constraints;
-        (*this).snapshot_blob = (*other).snapshot_blob;
-        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
-        (*this).create_histogram_callback = (*other).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        (*this).array_buffer_allocator_shared = shared_ptr::new_copy((*other).array_buffer_allocator_shared);
-        (*this).external_references = (*other).external_references;
-        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
-        (*this).fatal_error_callback = (*other).fatal_error_callback;
-        (*this).oom_error_callback = (*other).oom_error_callback;
-        (*this).cpp_heap = (*other).cpp_heap;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().code_event_handler = other.code_event_handler;
+        self.m().constraints = other.constraints;
+        self.m().snapshot_blob = other.snapshot_blob;
+        self.m().counter_lookup_callback = other.counter_lookup_callback;
+        self.m().create_histogram_callback = other.create_histogram_callback;
+        self.m().add_histogram_sample_callback = other.add_histogram_sample_callback;
+        self.m().array_buffer_allocator = other.array_buffer_allocator;
+        self.m().array_buffer_allocator_shared = shared_ptr::new_move(other.array_buffer_allocator_shared.p());
+        self.m().external_references = other.external_references;
+        self.m().allow_atomics_wait = other.allow_atomics_wait;
+        self.m().fatal_error_callback = other.fatal_error_callback;
+        self.m().oom_error_callback = other.oom_error_callback;
+        self.m().cpp_heap = other.cpp_heap;
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).code_event_handler = (*other).code_event_handler;
-        (*this).constraints = (*other).constraints;
-        (*this).snapshot_blob = (*other).snapshot_blob;
-        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
-        (*this).create_histogram_callback = (*other).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        (*this).array_buffer_allocator_shared =
-            <shared_ptr<ArrayBufferAllocator>>::new_move(&raw mut (*other).array_buffer_allocator_shared);
-        (*this).external_references = (*other).external_references;
-        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
-        (*this).fatal_error_callback = (*other).fatal_error_callback;
-        (*this).oom_error_callback = (*other).oom_error_callback;
-        (*this).cpp_heap = (*other).cpp_heap;
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().code_event_handler = other.code_event_handler;
+        self.m().constraints = other.constraints;
+        self.m().snapshot_blob = other.snapshot_blob;
+        self.m().counter_lookup_callback = other.counter_lookup_callback;
+        self.m().create_histogram_callback = other.create_histogram_callback;
+        self.m().add_histogram_sample_callback = other.add_histogram_sample_callback;
+        self.m().array_buffer_allocator = other.array_buffer_allocator;
+        self.m().array_buffer_allocator_shared = shared_ptr::new_copy(other.array_buffer_allocator_shared);
+        self.m().external_references = other.external_references;
+        self.m().allow_atomics_wait = other.allow_atomics_wait;
+        self.m().fatal_error_callback = other.fatal_error_callback;
+        self.m().oom_error_callback = other.oom_error_callback;
+        self.m().cpp_heap = other.cpp_heap;
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().code_event_handler = other.code_event_handler;
+        self.m().constraints = other.constraints;
+        self.m().snapshot_blob = other.snapshot_blob;
+        self.m().counter_lookup_callback = other.counter_lookup_callback;
+        self.m().create_histogram_callback = other.create_histogram_callback;
+        self.m().add_histogram_sample_callback = other.add_histogram_sample_callback;
+        self.m().array_buffer_allocator = other.array_buffer_allocator;
+        self.array_buffer_allocator_shared.assign_move(other.array_buffer_allocator_shared.p());
+        self.m().external_references = other.external_references;
+        self.m().allow_atomics_wait = other.allow_atomics_wait;
+        self.m().fatal_error_callback = other.fatal_error_callback;
+        self.m().oom_error_callback = other.oom_error_callback;
+        self.m().cpp_heap = other.cpp_heap;
+        self.p()
     }
 
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).code_event_handler = (*other).code_event_handler;
-        (*this).constraints = (*other).constraints;
-        (*this).snapshot_blob = (*other).snapshot_blob;
-        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
-        (*this).create_histogram_callback = (*other).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        shared_ptr::assign(&raw mut (*this).array_buffer_allocator_shared, (*other).array_buffer_allocator_shared);
-        (*this).external_references = (*other).external_references;
-        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
-        (*this).fatal_error_callback = (*other).fatal_error_callback;
-        (*this).oom_error_callback = (*other).oom_error_callback;
-        (*this).cpp_heap = (*other).cpp_heap;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).code_event_handler = (*other).code_event_handler;
-        (*this).constraints = (*other).constraints;
-        (*this).snapshot_blob = (*other).snapshot_blob;
-        (*this).counter_lookup_callback = (*other).counter_lookup_callback;
-        (*this).create_histogram_callback = (*other).create_histogram_callback;
-        (*this).add_histogram_sample_callback = (*other).add_histogram_sample_callback;
-        (*this).array_buffer_allocator = (*other).array_buffer_allocator;
-        shared_ptr::assign_move(
-            &raw mut (*this).array_buffer_allocator_shared,
-            &raw mut (*other).array_buffer_allocator_shared,
-        );
-        (*this).external_references = (*other).external_references;
-        (*this).allow_atomics_wait = (*other).allow_atomics_wait;
-        (*this).fatal_error_callback = (*other).fatal_error_callback;
-        (*this).oom_error_callback = (*other).oom_error_callback;
-        (*this).cpp_heap = (*other).cpp_heap;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().code_event_handler = other.code_event_handler;
+        self.m().constraints = other.constraints;
+        self.m().snapshot_blob = other.snapshot_blob;
+        self.m().counter_lookup_callback = other.counter_lookup_callback;
+        self.m().create_histogram_callback = other.create_histogram_callback;
+        self.m().add_histogram_sample_callback = other.add_histogram_sample_callback;
+        self.m().array_buffer_allocator = other.array_buffer_allocator;
+        self.array_buffer_allocator_shared.assign(other.array_buffer_allocator_shared);
+        self.m().external_references = other.external_references;
+        self.m().allow_atomics_wait = other.allow_atomics_wait;
+        self.m().fatal_error_callback = other.fatal_error_callback;
+        self.m().oom_error_callback = other.oom_error_callback;
+        self.m().cpp_heap = other.cpp_heap;
+        self.p()
     }
 }
 
 impl rt::Destroy for CreateParams {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CreateParams) { CreateParams::destroy(this) }
+    unsafe fn destroy(this: *mut CreateParams) { CreateParams::destroy(&*this) }
 }
 
 /// Stack-allocated class which sets the isolate for all operations
@@ -331,31 +323,31 @@ impl rt::Destroy for CreateParams {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateScope {
-    pub v8_isolate: *mut Isolate,
+    pub v8_isolate: Ptr<Isolate>,
 }
 
 impl IsolateScope {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
         let this = Self { v8_isolate: isolate };
-        Isolate::enter(this.v8_isolate);
+        this.v8_isolate.enter();
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Isolate::exit((*this).v8_isolate); }
+    pub unsafe fn destroy(&self) { self.v8_isolate.exit(); }
 }
 
 impl rt::Destroy for IsolateScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IsolateScope) { IsolateScope::destroy(this) }
+    unsafe fn destroy(this: *mut IsolateScope) { IsolateScope::destroy(&*this) }
 }
 
 /// Assert that no Javascript code is invoked.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowJavascriptExecutionScope {
-    pub v8_isolate: *mut Isolate,
+    pub v8_isolate: Ptr<Isolate>,
     pub on_failure: OnFailure,
     pub was_execution_allowed: bool,
 }
@@ -370,14 +362,14 @@ pub enum OnFailure {
 
 impl rt::Destroy for DisallowJavascriptExecutionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisallowJavascriptExecutionScope) { DisallowJavascriptExecutionScope::destroy(this) }
+    unsafe fn destroy(this: *mut DisallowJavascriptExecutionScope) { DisallowJavascriptExecutionScope::destroy(&*this) }
 }
 
 /// Introduce exception to DisallowJavascriptExecutionScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowJavascriptExecutionScope {
-    pub v8_isolate: *mut Isolate,
+    pub v8_isolate: Ptr<Isolate>,
     pub was_execution_allowed_assert: bool,
     pub was_execution_allowed_throws: bool,
     pub was_execution_allowed_dump: bool,
@@ -385,7 +377,7 @@ pub struct AllowJavascriptExecutionScope {
 
 impl rt::Destroy for AllowJavascriptExecutionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllowJavascriptExecutionScope) { AllowJavascriptExecutionScope::destroy(this) }
+    unsafe fn destroy(this: *mut AllowJavascriptExecutionScope) { AllowJavascriptExecutionScope::destroy(&*this) }
 }
 
 /// Do not run microtasks while this scope is active, even if microtasks are
@@ -393,14 +385,14 @@ impl rt::Destroy for AllowJavascriptExecutionScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SuppressMicrotaskExecutionScope {
-    pub i_isolate: *mut isolate::Isolate,
-    pub microtask_queue: *mut MicrotaskQueue,
+    pub i_isolate: Ptr<isolate::Isolate>,
+    pub microtask_queue: Ptr<MicrotaskQueue>,
     pub previous_stack_height: usize,
 }
 
 impl rt::Destroy for SuppressMicrotaskExecutionScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SuppressMicrotaskExecutionScope) { SuppressMicrotaskExecutionScope::destroy(this) }
+    unsafe fn destroy(this: *mut SuppressMicrotaskExecutionScope) { SuppressMicrotaskExecutionScope::destroy(&*this) }
 }
 
 /// Types of garbage collections that can be requested via
@@ -681,22 +673,20 @@ impl Isolate {
     /// See throw_exception for more details. Templatized to provide compile-time
     /// errors in case of too long strings (see v8::String::new_from_utf8_literal).
     #[inline]
-    pub unsafe fn throw_error<const N_2: i32, const N: usize>(
-        this: *mut Self,
-        message: *const [i8; N],
-    ) -> Local<Value> {
-        Self::throw_error_string(
-            this,
-            String::new_from_utf8_literal_with_type::<N_2, _>(this, message, NewStringType::Normal),
-        )
+    pub unsafe fn throw_error<const N_2: i32, const N: usize>(&self, message: Ptr<[i8; N]>) -> Local<Value> {
+        self.throw_error_string(String::new_from_utf8_literal_with_type::<N_2, _>(
+            self.p(),
+            message,
+            NewStringType::Normal,
+        ))
     }
 
     /// Return data that was previously attached to the isolate snapshot via
     /// SnapshotCreator, and removes the reference to it.
     /// Repeated call with the same index returns an empty MaybeLocal.
     #[inline(always)]
-    pub unsafe fn get_data_from_snapshot_once_as<T: Copy>(this: *mut Self, index: usize) -> MaybeLocal<T> {
-        let repr = Self::get_data_from_snapshot_once(this, index);
+    pub unsafe fn get_data_from_snapshot_once_as<T: Copy>(&self, index: usize) -> MaybeLocal<T> {
+        let repr = self.get_data_from_snapshot_once(index);
         if repr != *VALUE_HELPER_EMPTY.p() {
             return MaybeLocal::from_local(Local::<T>::from_repr(repr));
         }
@@ -708,14 +698,14 @@ impl Isolate {
     /// Associate embedder-specific data with the isolate. |slot| has to be
     /// between 0 and get_number_of_data_slots() - 1.
     #[inline(always)]
-    pub unsafe fn set_data(this: *mut Self, slot: u32, data: *mut rt::c_void) {
-        Internals::set_embedder_data(this, slot, data);
+    pub unsafe fn set_data(&self, slot: u32, data: Ptr<rt::c_void>) {
+        Internals::set_embedder_data(self.p(), slot, data);
     }
 
     /// Retrieve embedder-specific data from the isolate.
     /// Returns NULL if set_data has never been called for the given |slot|.
     #[inline(always)]
-    pub unsafe fn get_data(this: *mut Self, slot: u32) -> *mut rt::c_void { Internals::get_embedder_data(this, slot) }
+    pub unsafe fn get_data(&self, slot: u32) -> Ptr<rt::c_void> { Internals::get_embedder_data(self.p(), slot) }
 
     /// Returns the maximum number of available embedder data slots. Valid slots
     /// are in the range of 0 - get_number_of_data_slots() - 1.

@@ -4,6 +4,8 @@
 //
 // From src/wasm/leb-helper.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub const PADDED_VAR_INT32_SIZE: usize = 5;
 
 pub const MAX_VAR_INT32_SIZE: usize = 5;
@@ -20,101 +22,101 @@ impl LEBHelper {
     /// Write a 32-bit unsigned LEB to {dest}, updating {dest} to point after
     /// the last uint8_t written. No safety checks.
     #[inline]
-    pub unsafe fn write_u32v(dest: *mut *mut u8, mut val: u32) {
+    pub unsafe fn write_u32v(dest: Ptr<Ptr<u8>>, mut val: u32) {
         while val >= 0x80 {
             let v = *dest;
-            *dest = v.add(1);
-            *v = (0x80 | (val & 0x7F)) as u8;
+            *dest.m() = v.add(1);
+            *v.m() = (0x80 | (val & 0x7F)) as u8;
             val >>= 7;
         }
         let v = *dest;
-        *dest = v.add(1);
-        *v = (val & 0x7F) as u8;
+        *dest.m() = v.add(1);
+        *v.m() = (val & 0x7F) as u8;
     }
 
     /// Write a 32-bit signed LEB to {dest}, updating {dest} to point after
     /// the last uint8_t written. No safety checks.
     #[inline]
-    pub unsafe fn write_i32v(dest: *mut *mut u8, mut val: i32) {
+    pub unsafe fn write_i32v(dest: Ptr<Ptr<u8>>, mut val: i32) {
         if val >= 0 {
             while val >= 0x40 {
                 // prevent sign extension.
                 let v = *dest;
-                *dest = v.add(1);
-                *v = (0x80 | (val & 0x7F)) as u8;
+                *dest.m() = v.add(1);
+                *v.m() = (0x80 | (val & 0x7F)) as u8;
                 val >>= 7;
             }
             let v = *dest;
-            *dest = v.add(1);
-            *v = (val & 0xFF) as u8;
+            *dest.m() = v.add(1);
+            *v.m() = (val & 0xFF) as u8;
         } else {
             while val >> 6 != -1 {
                 let v = *dest;
-                *dest = v.add(1);
-                *v = (0x80 | (val & 0x7F)) as u8;
+                *dest.m() = v.add(1);
+                *v.m() = (0x80 | (val & 0x7F)) as u8;
                 val >>= 7;
             }
             let v = *dest;
-            *dest = v.add(1);
-            *v = (val & 0x7F) as u8;
+            *dest.m() = v.add(1);
+            *v.m() = (val & 0x7F) as u8;
         }
     }
 
     /// Write a 64-bit unsigned LEB to {dest}, updating {dest} to point after
     /// the last uint8_t written. No safety checks.
     #[inline]
-    pub unsafe fn write_u64v(dest: *mut *mut u8, mut val: usize) {
+    pub unsafe fn write_u64v(dest: Ptr<Ptr<u8>>, mut val: usize) {
         while val >= 0x80 {
             let v = *dest;
-            *dest = v.add(1);
-            *v = (0x80 | (val & 0x7F)) as u8;
+            *dest.m() = v.add(1);
+            *v.m() = (0x80 | (val & 0x7F)) as u8;
             val >>= 7;
         }
         let v = *dest;
-        *dest = v.add(1);
-        *v = (val & 0x7F) as u8;
+        *dest.m() = v.add(1);
+        *v.m() = (val & 0x7F) as u8;
     }
 
     /// Write a 64-bit signed LEB to {dest}, updating {dest} to point after
     /// the last uint8_t written. No safety checks.
     #[inline]
-    pub unsafe fn write_i64v(dest: *mut *mut u8, mut val: isize) {
+    pub unsafe fn write_i64v(dest: Ptr<Ptr<u8>>, mut val: isize) {
         if val >= 0 {
             while val >= 0x40 {
                 // prevent sign extension.
                 let v = *dest;
-                *dest = v.add(1);
-                *v = (0x80 | (val & 0x7F)) as u8;
+                *dest.m() = v.add(1);
+                *v.m() = (0x80 | (val & 0x7F)) as u8;
                 val >>= 7;
             }
             let v = *dest;
-            *dest = v.add(1);
-            *v = (val & 0xFF) as u8;
+            *dest.m() = v.add(1);
+            *v.m() = (val & 0xFF) as u8;
         } else {
             while val >> 6 != -1 {
                 let v = *dest;
-                *dest = v.add(1);
-                *v = (0x80 | (val & 0x7F)) as u8;
+                *dest.m() = v.add(1);
+                *v.m() = (0x80 | (val & 0x7F)) as u8;
                 val >>= 7;
             }
             let v = *dest;
-            *dest = v.add(1);
-            *v = (val & 0x7F) as u8;
+            *dest.m() = v.add(1);
+            *v.m() = (val & 0x7F) as u8;
         }
     }
 
     /// Read a 32-bit unsigned LEB from {src}, updating {src} to point after
     /// the last uint8_t read. No safety checks.
     #[inline]
-    pub unsafe fn read_u32v(src: *mut *const u8) -> u32 {
+    pub unsafe fn read_u32v(src: Ptr<Ptr<u8>>) -> u32 {
         let mut shift: u32 = 0;
         let v = *src;
-        *src = v.add(1);
+        *src.m() = v.add(1);
         let mut byte = *v;
         let mut result = (byte & 0x7f) as u32;
         while (byte & 0x80) != 0 {
             let v_2 = *src;
-            *src = v_2.add(1);
+            *src.m() = v_2.add(1);
             byte = *v_2;
             shift = shift.wrapping_add(7);
             rt::dcheck!(shift <= 28);

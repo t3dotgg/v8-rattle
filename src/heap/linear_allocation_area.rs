@@ -6,6 +6,7 @@
 
 use crate::include::v8_internal::NULL_ADDRESS;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 // This header file is included outside of src/heap/.
 // Avoid including src/heap/ internals.
@@ -32,33 +33,31 @@ impl LinearAllocationArea {
     pub unsafe fn new() -> Self { Self { start: NULL_ADDRESS, top: NULL_ADDRESS, limit: NULL_ADDRESS } }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self, top: usize, limit: usize) {
-        (*this).start = top;
-        (*this).top = top;
-        (*this).limit = limit;
+    pub unsafe fn reset(&self, top: usize, limit: usize) {
+        self.m().start = top;
+        self.m().top = top;
+        self.m().limit = limit;
     }
 
     #[inline]
-    pub unsafe fn reset_start(this: *mut Self) { (*this).start = (*this).top; }
+    pub unsafe fn reset_start(&self) { self.m().start = self.top; }
 
     #[inline(always)]
-    pub unsafe fn can_increment_top(this: *const Self, bytes: usize) -> bool {
-        (*this).top.wrapping_add(bytes) <= (*this).limit
-    }
+    pub unsafe fn can_increment_top(&self, bytes: usize) -> bool { self.top.wrapping_add(bytes) <= self.limit }
 
     #[inline(always)]
-    pub unsafe fn increment_top(this: *mut Self, bytes: usize) -> usize {
-        let old_top = (*this).top;
-        (*this).top = (*this).top.wrapping_add(bytes);
+    pub unsafe fn increment_top(&self, bytes: usize) -> usize {
+        let old_top = self.top;
+        self.m().top = self.top.wrapping_add(bytes);
         old_top
     }
 
     #[inline(always)]
-    pub unsafe fn decrement_top_if_adjacent(this: *mut Self, new_top: usize, bytes: usize) -> bool {
-        if new_top.wrapping_add(bytes) == (*this).top {
-            (*this).top = new_top;
-            if (*this).start > (*this).top {
-                Self::reset_start(this);
+    pub unsafe fn decrement_top_if_adjacent(&self, new_top: usize, bytes: usize) -> bool {
+        if new_top.wrapping_add(bytes) == self.top {
+            self.m().top = new_top;
+            if self.start > self.top {
+                self.reset_start();
             }
             return true;
         }
@@ -66,19 +65,19 @@ impl LinearAllocationArea {
     }
 
     #[inline(always)]
-    pub unsafe fn set_limit(this: *mut Self, limit: usize) { (*this).limit = limit; }
+    pub unsafe fn set_limit(&self, limit: usize) { self.m().limit = limit; }
 
     #[inline(always)]
-    pub unsafe fn start(this: *const Self) -> usize { (*this).start }
+    pub unsafe fn start(&self) -> usize { self.start }
 
     #[inline(always)]
-    pub unsafe fn top(this: *const Self) -> usize { (*this).top }
+    pub unsafe fn top(&self) -> usize { self.top }
 
     #[inline(always)]
-    pub unsafe fn limit(this: *const Self) -> usize { (*this).limit }
+    pub unsafe fn limit(&self) -> usize { self.limit }
 
     #[inline]
-    pub unsafe fn top_address(this: *mut Self) -> *mut usize { &raw mut (*this).top }
+    pub unsafe fn top_address(&self) -> Ptr<usize> { self.top.p() }
 
     #[inline]
     pub unsafe fn start_offset() -> i32 { offset_of!(Self, start) as i32 }

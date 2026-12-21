@@ -27,6 +27,7 @@
 // From third_party/abseil-cpp/absl/flags/commandlineflag.h
 
 use crate::imports::command_line_flag_vtable;
+use rt::{Place as _, Ptr, Text as _};
 
 // CommandLineFlag
 //
@@ -54,12 +55,10 @@ use crate::imports::command_line_flag_vtable;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CommandLineFlag {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl CommandLineFlag {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: (command_line_flag_vtable.p() as *const usize).add(2) as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: command_line_flag_vtable.p().cast::<usize>().add(2).cast() } }
 }

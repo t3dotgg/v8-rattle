@@ -4,12 +4,15 @@
 //
 // From include/cppgc/garbage-collected.h
 
-use std::marker::PhantomData;
-use std::ptr;
 use crate::include::cppgc::visitor::Visitor;
+use rt::{Place as _, Ptr, Text as _};
+use std::ptr;
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::cppgc::trace_trait::Trace;
 
 /// Base class for managed objects. Only descendent types of `GarbageCollected`
-/// can be constructed using `MakeGarbageCollected()`. Must be inherited from as
+/// can be constructed using `make_garbage_collected()`. Must be inherited from as
 /// left-most base class.
 ///
 /// Types inheriting from GarbageCollected must provide a method of
@@ -52,7 +55,7 @@ impl<T: Copy> GarbageCollected<T> {
     /// The garbage collector is taking care of reclaiming the object. Also,
     /// virtual destructor requires an unambiguous, accessible 'operator delete'.
     #[inline]
-    pub unsafe fn operator_delete(p1: *mut rt::c_void) {}
+    pub unsafe fn operator_delete(p1: Ptr<rt::c_void>) {}
 }
 
 /// Base class for managed mixin objects. Such objects cannot be constructed
@@ -74,23 +77,23 @@ impl<T: Copy> GarbageCollected<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GarbageCollectedMixin {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl GarbageCollectedMixin {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(GARBAGE_COLLECTED_MIXIN_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(GARBAGE_COLLECTED_MIXIN_VTABLE)) } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_trace(this: *const Self, p1: *mut Visitor) {
-        ((**(this as *const *const GarbageCollectedMixinVtable)).trace)(this, p1)
+    pub unsafe fn dyn_trace(&self, p1: Ptr<Visitor>) {
+        ((*self.p().cast::<Ptr<GarbageCollectedMixinVtable>>()).trace)(self.p().raw(), p1.raw())
     }
 
     /// This Trace method must be overriden by objects inheriting from
     /// GarbageCollectedMixin.
     #[inline]
-    pub unsafe fn trace(this: *const Self, p1: *mut Visitor) {}
+    pub unsafe fn trace(&self, p1: Ptr<Visitor>) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -105,8 +108,11 @@ pub static GARBAGE_COLLECTED_MIXIN_VTABLE: rt::Const<(rt::VTable<GarbageCollecte
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: GarbageCollectedMixinVtable { trace: GarbageCollectedMixin::trace },
+        slots: GarbageCollectedMixinVtable { trace: |p0, p1| unsafe { (*p0).trace(Ptr::new(p1)) } },
     },));
+
+#[cfg(not(feature = "libv8.so"))]
+rt::forward!(GarbageCollectedMixin as Trace: trace(&self, p1: Ptr<Visitor>) = Self::trace);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../embed/include/cppgc/garbage_collected.rs"]

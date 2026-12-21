@@ -34,70 +34,70 @@ pub struct OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base> 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_destroy(
     p0: *mut OwningExternalOneByteStringResource,
 ) {
-    OwningExternalOneByteStringResource::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_delete(
     p0: *mut OwningExternalOneByteStringResource,
 ) {
-    OwningExternalOneByteStringResource::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_is_cacheable(
     p0: *const OwningExternalOneByteStringResource,
 ) -> bool {
-    ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_unaccount(
     p0: *mut OwningExternalOneByteStringResource,
     p1: *mut Isolate,
 ) {
-    ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1))
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_estimate_memory_usage(
     p0: *const OwningExternalOneByteStringResource,
 ) -> usize {
-    ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_estimate_shared_memory_usage(
     p0: *const OwningExternalOneByteStringResource,
     p1: *mut SharedMemoryUsageRecorder,
 ) {
-    ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_dispose(
     p0: *mut OwningExternalOneByteStringResource,
 ) {
-    ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).dispose()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_lock(
     p0: *const OwningExternalOneByteStringResource,
 ) {
-    ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).lock()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_unlock(
     p0: *const OwningExternalOneByteStringResource,
 ) {
-    ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unlock()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_data(
     p0: *const OwningExternalOneByteStringResource,
 ) -> *const i8 {
-    OwningExternalOneByteStringResource::data(p0)
+    (*p0).data().raw()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_i8_vtable_length(
     p0: *const OwningExternalOneByteStringResource,
 ) -> usize {
-    OwningExternalOneByteStringResource::length(p0)
+    (*p0).length()
 }
 
 pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
@@ -122,62 +122,62 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_destroy(p0: *mut OwningExternalStringResource) {
-    OwningExternalStringResource::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_delete(p0: *mut OwningExternalStringResource) {
-    OwningExternalStringResource::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_is_cacheable(
     p0: *const OwningExternalStringResource,
 ) -> bool {
-    ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_unaccount(
     p0: *mut OwningExternalStringResource,
     p1: *mut Isolate,
 ) {
-    ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1))
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_estimate_memory_usage(
     p0: *const OwningExternalStringResource,
 ) -> usize {
-    ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_estimate_shared_memory_usage(
     p0: *const OwningExternalStringResource,
     p1: *mut SharedMemoryUsageRecorder,
 ) {
-    ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_dispose(p0: *mut OwningExternalStringResource) {
-    ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).dispose()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_lock(p0: *const OwningExternalStringResource) {
-    ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).lock()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_unlock(p0: *const OwningExternalStringResource) {
-    ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase)
+    Ptr::new(p0 as *mut ExternalStringResourceBase).unlock()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_data(
     p0: *const OwningExternalStringResource,
 ) -> *const u16 {
-    OwningExternalStringResource::data(p0)
+    (*p0).data().raw()
 }
 
 unsafe extern "C" fn owning_external_string_resource_impl_u16_vtable_length(
     p0: *const OwningExternalStringResource,
 ) -> usize {
-    OwningExternalStringResource::length(p0)
+    (*p0).length()
 }
 
 pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE: rt::Const<(

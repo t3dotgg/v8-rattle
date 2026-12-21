@@ -16,6 +16,7 @@
 
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
+use rt::{Place as _, Ptr, Text as _};
 
 /// RandomMockingAccess must be a friend of any class which exposes an invoke_mock
 /// method. All calls to invoke_mock should be made through RandomMockingAccess.
@@ -41,11 +42,11 @@ impl RandomMockingAccess {
     /// invoke_mock is private; calls to invoke_mock are proxied by MockingAccess.
     #[inline]
     pub unsafe fn invoke_mock(
-        urbg: *mut BitGenRef,
+        urbg: Ptr<BitGenRef>,
         key_id: FastTypeIdType,
-        args_tuple: *mut rt::c_void,
-        result: *mut rt::c_void,
+        args_tuple: Ptr<rt::c_void>,
+        result: Ptr<rt::c_void>,
     ) -> bool {
-        BitGenRef::invoke_mock(urbg, key_id, args_tuple, result)
+        urbg.invoke_mock(key_id, args_tuple, result)
     }
 }

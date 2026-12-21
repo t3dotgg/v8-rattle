@@ -19,36 +19,32 @@ use crate::lib::absl::random::distributions::{bernoulli, uniform_bit_gen_ref};
 use crate::lib::absl::random::uniform_int_distribution::uniform_int_distribution;
 use crate::lib::json::value::Value;
 use crate::lib::list::list;
-use crate::lib::map::MapValueString;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    OptionalCopyableAny, OptionalCopyableAnyListTuple, OptionalCopyableAnyVariant,
-    OptionalElementOfImplCorpusTypeTupleU8U8, OptionalElementOfImplCorpusTypeVariantI32,
-    OptionalElementOfImplCorpusTypeVariantU32, OptionalElementOfImplCorpusTypeVariant_3, OptionalFlag,
-    OptionalI8Variant, OptionalList, OptionalMoveBaseCopyableAnyVariant, OptionalMoveBaseElementOfImplCorpusTypeTuple,
+    OptionalCopyableAny, OptionalCopyableAnyListTuple, OptionalCopyableAnyVariant, OptionalDestructBaseTrue,
+    OptionalElementOfImplCorpusTypeVariantI32, OptionalElementOfImplCorpusTypeVariantU32, OptionalFlag,
+    OptionalI8Variant, OptionalList, OptionalMoveBaseCopyableAnyVariant,
     OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
     OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalStorageBaseCopyableAnyListTuple,
     OptionalStorageBaseElementOfImplCorpusTypeTupleU8U8, OptionalStorageBaseStringTuple, OptionalStringTupleList,
-    OptionalTupleList, __optional_destruct_base, __optional_storage_base, optional, optional_2,
+    OptionalTupleList, __optional_destruct_base, __optional_storage_base, optional,
 };
 use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleElementOfImplArbitraryImpl, TupleElementOfImplCorpusTypeVariantList, TupleElementOfImplU32,
-    TupleFuzzExtMulPairwiseTree, TupleList, TupleTuple, TupleValueDomainDomain, get_copy_0_3, get_copy_0_tuple_2,
-    get_copy_1_3, get_copy_1_tuple_2, get_copy_2_3, get_copy_2_tuple, get_copy_3_2, get_copy_arbitrary_impl_0,
-    get_copy_arbitrary_impl_1, get_copy_u32_0, get_copy_u32_1, get_mut_0_2, get_mut_0_tuple, get_mut_1_2,
-    get_mut_1_tuple, get_mut_2, get_mut_2_tuple, get_mut_3_tuple, get_mut_arbitrary_impl_0, get_mut_arbitrary_impl_1,
-    get_mut_u32_in_range_impl_0, get_mut_u32_in_range_impl_1, tuple, tuple_13, tuple_1_4,
+    TupleElementOfImplArbitraryImpl, TupleElementOfImplU32, TupleList, TupleTuple, get_copy_0_2, get_copy_0_tuple_2,
+    get_copy_1_2, get_copy_1_tuple_2, get_copy_2_3, get_copy_2_tuple, get_copy_3_2, get_copy_arbitrary_impl_0,
+    get_copy_arbitrary_impl_1, get_copy_u32_0, get_copy_u32_1, get_mut_0_3, get_mut_0_tuple, get_mut_1_3,
+    get_mut_1_tuple, get_mut_2_3, get_mut_2_tuple, get_mut_3_tuple, get_mut_arbitrary_impl_0, get_mut_arbitrary_impl_1,
+    get_mut_u32_in_range_impl_0, get_mut_u32_in_range_impl_1, tuple_13, tuple_1_3,
 };
 use crate::lib::type_traits::integral_constant;
+use crate::lib::utility::in_place_index_t;
 use crate::lib::variant::{
     CopyAssignmentElementOfImplCorpusTypeTuple, CopyConstructorElementOfImplCorpusType, CopyConstructorStringTuple,
     TraitsElementOfImplCorpusType, TraitsString, UnionCopyableAnyList, UnionElementOfImplCorpusTypeI32,
-    UnionElementOfImplCorpusTypeTuple2, UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, UnionTriviallyAvailable_3,
-    VariantCopyableAny, VariantVariant, __copy_assignment, __impl, __traits, __union_0, get_2, get_mut,
-    get_mut_variant_0, get_mut_variant_0_2, get_mut_variant_1, get_mut_variant_1_2, variant, variant_2, variant_3,
+    UnionElementOfImplCorpusTypeU32, UnionFlag, UnionI8, UnionTriviallyAvailable_3, VariantCopyableAny, VariantVariant,
+    __traits_2, get, get_mut, variant, variant_2, variant_3,
 };
-use crate::lib::vector::vector;
 use crate::src::copies::lib::utility::{IN_PLACE_INDEX_0, IN_PLACE_INDEX_1, IN_PLACE_INDEX_2, IN_PLACE_INDEX_3};
 use crate::src::regexp::regexp_flags::Flag;
 use crate::test_::unittests::copies::lib::tuple::{
@@ -63,10 +59,8 @@ use crate::test_::unittests::copies::lib::tuple::{
 use crate::test_::unittests::copies::lib::utility::{
     IN_PLACE_INDEX_0_STATIC, IN_PLACE_INDEX_1_STATIC, IN_PLACE_INDEX_2_STATIC, IN_PLACE_INDEX_3_STATIC,
 };
-use crate::test_::unittests::copies::lib::variant::get;
-use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::CONTAINER_HAS_MEMORY_DICT;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzExtMulPairwiseTree;
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{NumType, RecursionGroup, ValType};
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{RecursionGroup, ValType};
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
@@ -74,14 +68,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, SequenceContainerOfImplValue,
-};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
-    DomainBase, DomainBaseConstructorOfClosureOneOfImpl, DomainBaseFlag, DomainBaseFlagOneOfImpl,
-    DomainBaseFuzzExtMulPairwiseTree, DomainBaseI32ArbitraryImpl, DomainBaseI32ElementOfImpl, DomainBaseI8InRangeImpl,
-    DomainBaseI8OneOfImpl, DomainBaseU32ElementOfImpl, DomainBaseU32InRangeImpl, DomainBaseValueDomain,
+    DomainBase, DomainBaseConstructorOfClosureOneOfImpl, DomainBaseFlagOneOfImpl, DomainBaseFuzzExtMulPairwiseTree,
+    DomainBaseI32ElementOfImpl, DomainBaseI8OneOfImpl, DomainBaseU32ElementOfImpl, DomainBaseValueDomain,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
@@ -89,7 +79,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_i
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImplNumType, MapImplNumTypeVariant, MapImplStringMap, MapImplValueVector, MapImplWasmOpcode,
+    MapImplNumType, MapImplNumTypeVariant, MapImplStringMap, MapImplValueVector,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
@@ -102,66 +92,37 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl:
     OneOfImplMutateClosure, OneOfImplMutateClosureFlag, OneOfImplMutateClosureFlag_2, OneOfImplMutateClosureI32,
     OneOfImplMutateClosureI32_2, OneOfImplMutateClosureI8, OneOfImplMutateClosureI8_2, OneOfImplMutateClosureU32,
     OneOfImplMutateClosureU32_2, OneOfImplMutateClosureValue, OneOfImplMutateClosureValue_2, OneOfImplMutateClosure_2,
-    OneOfImplU16, OneOfImplU8, OneOfImplValidateCorpusValueClosure, OneOfImplValidateCorpusValueClosureFlag,
+    OneOfImplValidateCorpusValueClosure, OneOfImplValidateCorpusValueClosureFlag,
     OneOfImplValidateCorpusValueClosureI32, OneOfImplValidateCorpusValueClosureI8,
     OneOfImplValidateCorpusValueClosureU32, OneOfImplValidateCorpusValueClosureValue, OneOfImplValue,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
     parse_with_domain_variant, parse_with_domain_variant_2, serialize_with_domain_variant,
-    serialize_with_domain_variant_2,
+    serialize_with_domain_variant_tuple, serialize_with_domain_variant_variant,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    apply_index_from_value_closure_2, apply_index_from_value_closure_2_2, apply_index_from_value_closure_2_3,
-    apply_index_from_value_closure_2_4, apply_index_from_value_closure_2_5, apply_index_from_value_closure_2_6,
-    apply_index_from_value_closure_3_2, apply_index_from_value_closure_3_3, switch, switch_2, switch_3,
+    apply_index_3, apply_index_from_value_closure, apply_index_from_value_closure_2, apply_index_from_value_closure_3,
+    apply_index_from_value_closure_4, apply_index_from_value_closure_5, apply_index_from_value_closure_6, switch,
+    switch_2, switch_3,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{VariantPrinter, VariantPrinterI32};
-
-impl OneOfImplValue {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleValueDomainDomain::destroy(&raw mut (*this).domains);
-        DomainBase::destroy_2(this as *mut DomainBase<Self, Value, VariantCopyableAny>);
-    }
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseValueDomain) =
-            DomainBaseValueDomain::new_copy_domain_base(other as *const DomainBaseValueDomain);
-        tuple::<Domain<Value>, MapImplValueVector, MapImplStringMap>::construct_copy_value(
-            &raw mut (*this).domains,
-            &raw const (*other).domains,
-        );
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseValueDomain::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        tuple::<Domain<Value>, MapImplValueVector, MapImplStringMap>::destroy_fn_map_impl(&raw mut (*this).domains);
-        DomainBaseValueDomain::destroy_2(this as *mut DomainBaseValueDomain);
-    }
-
-    #[inline]
-    pub unsafe fn init(
-        ret: *mut variant<TraitsString, CopyConstructorStringTuple>,
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) {
+    pub unsafe fn init(&self, ret: Ptr<variant<TraitsString, CopyConstructorStringTuple>>, mut prng: BitGenRef) {
         {
-            let mut seed = rt::room!(
-                optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>
-            );
-            DomainBaseValueDomain::maybe_get_random_seed_bit_gen_ref::<()>(
-                &raw mut seed,
-                this as *mut DomainBaseValueDomain,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if optional_2::<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>::to_bool(&raw const seed) {
-                variant::construct_copy(ret, optional_2::<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>::deref_mut(&raw mut seed));
+            rt::object!(optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool() {
+                ret.construct_copy(seed.deref_mut());
                 return;
             }
         }
@@ -169,46 +130,38 @@ impl OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> {
         // them.
         switch_2::<3, _, _>(
             ret,
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS_MAP_IMPL),
-            OneOfImplInitClosureValue { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS_MAP_IMPL),
+            OneOfImplInitClosureValue { this_: self.p(), prng: prng.p() },
         );
     }
 
     #[inline]
-    pub unsafe fn get_value(
-        ret: *mut Value,
-        this: *const Self,
-        v: *const variant<TraitsString, CopyConstructorStringTuple>,
-    ) {
-        switch_2::<3, _, _>(
-            ret,
-            variant::<TraitsString, CopyConstructorStringTuple>::index(v),
-            OneOfImplGetValueClosureValue { this_: this, v },
-        );
+    pub unsafe fn get_value(&self, ret: Ptr<Value>, v: Ptr<variant<TraitsString, CopyConstructorStringTuple>>) {
+        switch_2::<3, _, _>(ret, v.index(), OneOfImplGetValueClosureValue { this_: self.p(), v });
     }
 
     #[inline]
     pub unsafe fn from_value(
-        ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>,
-        this: *const Self,
-        v: *const Value,
+        &self,
+        ret: Ptr<optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>>,
+        v: Ptr<Value>,
     ) {
-        *ret = optional_2::new();
+        *ret.m() = optional::new();
         let _res = rt::guard(ret);
-        let try_one_corpus = OneOfImplFromValueClosureValue { this_: this, v, res: ret };
-        apply_index_from_value_closure_3_3(OneOfImplFromValueClosureValue_2 {
-            try_one_corpus: &raw const try_one_corpus,
-        });
+        let try_one_corpus = OneOfImplFromValueClosureValue { this_: self.p(), v, res: ret };
+        apply_index_3::<_, (), (), (), 0, (), (), (), (), (), (), (), (), (), (), (), 0, 0>(
+            OneOfImplFromValueClosureValue_2 { try_one_corpus: try_one_corpus.p() },
+        );
         core::mem::forget(_res);
     }
 
     #[inline]
     pub unsafe fn parse_corpus(
-        ret: *mut optional_2<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>,
-        this: *const Self,
-        obj: *const IRObject,
+        &self,
+        ret: Ptr<optional<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>>,
+        obj: Ptr<IRObject>,
     ) {
-        parse_with_domain_variant_2::<_, _, 3>(ret, &raw const (*this).domains, obj);
+        parse_with_domain_variant_2::<_, _, 3>(ret, self.domains.p(), obj);
     }
 }
 
@@ -219,49 +172,39 @@ pub struct OneOfImplRecursionGroup {
     pub domains: TupleRecursionGroup,
 }
 
+rt::derives!(OneOfImplRecursionGroup, base: DomainBase<OneOfImplRecursionGroup, RecursionGroup, VariantVariant>);
+
 impl OneOfImplRecursionGroup {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBase<Self, RecursionGroup, VariantVariant>) =
-            DomainBase::new_copy_domain_base(other as *const DomainBase<Self, RecursionGroup, VariantVariant>);
-        TupleRecursionGroup::construct_copy(&raw mut (*this).domains, &raw const (*other).domains);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBase<Self, RecursionGroup, VariantVariant>>().m() = DomainBase::new_move(other.cast());
+        self.domains.construct_move(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBase<Self, RecursionGroup, VariantVariant>) =
-            DomainBase::new_move(other as *mut DomainBase<Self, RecursionGroup, VariantVariant>);
-        TupleRecursionGroup::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBase<Self, RecursionGroup, VariantVariant>>().m() = DomainBase::new_copy(other.cast());
+        self.domains.construct_copy(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleRecursionGroup::destroy(&raw mut (*this).domains);
-        DomainBase::destroy_2(this as *mut DomainBase<Self, RecursionGroup, VariantVariant>);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        <DomainBase<Self, RecursionGroup, VariantVariant>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        domains: *mut AggregateOfImplSubType,
-        domains_2: *mut AggregateOfImplSubType,
-    ) {
-        *(this as *mut DomainBase<Self, RecursionGroup, VariantVariant>) = DomainBase::new();
-        TupleRecursionGroup::construct(&raw mut (*this).domains, domains, domains_2);
+    pub unsafe fn construct(&self, domains: Ptr<AggregateOfImplSubType>, domains_2: Ptr<AggregateOfImplSubType>) {
+        *self.p().cast::<DomainBase<Self, RecursionGroup, VariantVariant>>().m() = DomainBase::new();
+        self.domains.construct(domains, domains_2);
     }
 
     #[inline]
-    pub unsafe fn init(ret: *mut VariantVariant, this: *mut Self, mut prng: BitGenRef) {
+    pub unsafe fn init(&self, ret: Ptr<VariantVariant>, mut prng: BitGenRef) {
         {
-            let mut seed = rt::room!(OptionalList);
-            DomainBase::maybe_get_random_seed_bit_gen_ref::<()>(
-                &raw mut seed,
-                this as *mut DomainBase<Self, RecursionGroup, VariantVariant>,
-                prng,
-            );
-            let _seed = rt::guard(&raw mut seed);
-            if OptionalList::to_bool(&raw const seed) {
-                VariantVariant::construct_copy(ret, OptionalList::deref_mut(&raw mut seed));
+            rt::object!(OptionalList, mut seed = self.maybe_get_random_seed(prng));
+            if seed.to_bool() {
+                ret.construct_copy(seed.deref_mut());
                 return;
             }
         }
@@ -269,88 +212,84 @@ impl OneOfImplRecursionGroup {
         // them.
         switch_2::<2, _, _>(
             ret,
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         );
     }
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut VariantVariant,
+        &self,
+        val: Ptr<VariantVariant>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) {
         // Switch to another domain 1% of the time when not reducing.
-        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
+        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(prng.p(), 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS);
-            let mut index = VariantVariant::index(val);
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 1, NUM_DOMAINS);
+            let mut index = val.index();
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS {
                 index = index.wrapping_sub(NUM_DOMAINS);
             }
             switch::<2, _>(
                 index,
-                OneOfImplMutateClosure_2::<Self, VariantVariant> { this_: this, val, prng: &raw mut prng },
+                OneOfImplMutateClosure::<Self, VariantVariant> { this_: self.p(), val, prng: prng.p() },
             );
         } else {
             switch::<2, _>(
-                VariantVariant::index(val),
-                OneOfImplMutateClosure::<Self, VariantVariant> {
-                    this_: this,
+                val.index(),
+                OneOfImplMutateClosure_2::<Self, VariantVariant> {
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                     metadata,
-                    only_shrink: &raw mut only_shrink,
+                    only_shrink: only_shrink.p(),
                 },
             );
         }
     }
 
     #[inline]
-    pub unsafe fn get_value(ret: *mut RecursionGroup, this: *const Self, v: *const VariantVariant) {
-        switch_2::<2, _, _>(
-            ret,
-            VariantVariant::index(v),
-            OneOfImplGetValueClosure::<Self, VariantVariant> { this_: this, v },
-        );
+    pub unsafe fn get_value(&self, ret: Ptr<RecursionGroup>, v: Ptr<VariantVariant>) {
+        switch_2::<2, _, _>(ret, v.index(), OneOfImplGetValueClosure::<Self, VariantVariant> { this_: self.p(), v });
     }
 
     #[inline]
-    pub unsafe fn from_value(ret: *mut OptionalList, this: *const Self, v: *const RecursionGroup) {
-        *ret = OptionalList::new();
+    pub unsafe fn from_value(&self, ret: Ptr<OptionalList>, v: Ptr<RecursionGroup>) {
+        *ret.m() = OptionalList::new();
         let _res = rt::guard(ret);
         let try_one_corpus =
-            OneOfImplFromValueClosure::<Self, RecursionGroup, OptionalList> { this_: this, v, res: ret };
-        apply_index_from_value_closure_2_6(OneOfImplFromValueClosure_2::<Self, RecursionGroup, OptionalList> {
-            try_one_corpus: &raw const try_one_corpus,
+            OneOfImplFromValueClosure::<Self, RecursionGroup, OptionalList> { this_: self.p(), v, res: ret };
+        apply_index_from_value_closure_6(OneOfImplFromValueClosure_2::<Self, RecursionGroup, OptionalList> {
+            try_one_corpus: try_one_corpus.p(),
         });
         core::mem::forget(_res);
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<TupleRecursionGroup> {
-        VariantPrinter::<TupleRecursionGroup> { inner: &raw const (*this).domains }
+    pub unsafe fn get_printer(&self) -> VariantPrinter<TupleRecursionGroup> {
+        VariantPrinter::<TupleRecursionGroup> { inner: self.domains.p() }
     }
 
     #[inline]
-    pub unsafe fn parse_corpus(ret: *mut OptionalList, this: *const Self, obj: *const IRObject) {
-        parse_with_domain_variant_2::<_, _, 2>(ret, &raw const (*this).domains, obj);
+    pub unsafe fn parse_corpus(&self, ret: Ptr<OptionalList>, obj: Ptr<IRObject>) {
+        parse_with_domain_variant_2::<_, _, 2>(ret, self.domains.p(), obj);
     }
 
     #[inline]
-    pub unsafe fn serialize_corpus(ret: *mut IRObject, this: *const Self, v: *const VariantVariant) {
-        serialize_with_domain_variant::<_, _, 2>(ret, &raw const (*this).domains, v);
+    pub unsafe fn serialize_corpus(&self, ret: Ptr<IRObject>, v: Ptr<VariantVariant>) {
+        serialize_with_domain_variant_variant::<_, _, _, 2>(ret, self.domains.p(), v);
     }
 
     #[inline]
-    pub unsafe fn validate_corpus_value(ret: *mut Status, this: *const Self, corpus_value: *const VariantVariant) {
+    pub unsafe fn validate_corpus_value(&self, ret: Ptr<Status>, corpus_value: Ptr<VariantVariant>) {
         switch_2::<2, _, _>(
             ret,
-            VariantVariant::index(corpus_value),
-            OneOfImplValidateCorpusValueClosure::<Self, VariantVariant> { this_: this, corpus_value },
+            corpus_value.index(),
+            OneOfImplValidateCorpusValueClosure::<Self, VariantVariant> { this_: self.p(), corpus_value },
         );
     }
 }
@@ -362,129 +301,120 @@ pub struct OneOfImplFlag {
     pub domains: TupleFlagBitFlagCombinationOfImpl,
 }
 
+rt::derives!(OneOfImplFlag, base: DomainBaseFlagOneOfImpl);
+
 impl OneOfImplFlag {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseFlagOneOfImpl) =
-            DomainBaseFlagOneOfImpl::new_copy_domain_base_6(other as *const DomainBaseFlagOneOfImpl);
-        TupleFlagBitFlagCombinationOfImpl::construct_copy(&raw mut (*this).domains, &raw const (*other).domains);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseFlagOneOfImpl>().m() = DomainBaseFlagOneOfImpl::new_copy_domain_base_3(other.cast());
+        self.domains.construct_copy(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBaseFlagOneOfImpl) =
-            DomainBaseFlagOneOfImpl::new_move_domain_base_move(other as *mut DomainBaseFlagOneOfImpl);
-        TupleFlagBitFlagCombinationOfImpl::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseFlagOneOfImpl>().m() =
+            DomainBaseFlagOneOfImpl::new_move_domain_base_move(other.cast());
+        self.domains.construct_move(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleFlagBitFlagCombinationOfImpl::destroy(&raw mut (*this).domains);
-        DomainBaseFlagOneOfImpl::destroy_4(this as *mut DomainBaseFlagOneOfImpl);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseFlagOneOfImpl::destroy_3(self);
     }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        domains: *mut BitFlagCombinationOfImpl,
-        domains_2: *mut BitFlagCombinationOfImpl,
-    ) {
-        *(this as *mut DomainBaseFlagOneOfImpl) = DomainBaseFlagOneOfImpl::new_flag_one_of_impl();
-        TupleFlagBitFlagCombinationOfImpl::construct(&raw mut (*this).domains, domains, domains_2);
+    pub unsafe fn construct(&self, domains: Ptr<BitFlagCombinationOfImpl>, domains_2: Ptr<BitFlagCombinationOfImpl>) {
+        *self.p().cast::<DomainBaseFlagOneOfImpl>().m() = DomainBaseFlagOneOfImpl::new_flag_one_of_impl();
+        self.domains.construct(domains, domains_2);
     }
 
     #[inline]
-    pub unsafe fn init(this: *mut Self, mut prng: BitGenRef) -> variant_2<__traits<Flag, Flag>, UnionFlag> {
-        let mut seed =
-            DomainBaseFlagOneOfImpl::maybe_get_random_seed_flag_one_of_impl(this as *mut DomainBaseFlagOneOfImpl, prng);
+    pub unsafe fn init(&self, mut prng: BitGenRef) -> variant_3<__traits_2<Flag, Flag>, UnionFlag> {
+        let seed = self.maybe_get_random_seed_flag_one_of_impl(prng);
         if seed.to_bool() {
-            return *OptionalFlag::deref_mut(&raw mut seed);
+            return *seed.deref_mut_2();
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
         switch_3::<2, _, _>(
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         )
     }
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut variant_2<__traits<Flag, Flag>, UnionFlag>,
+        &self,
+        val: Ptr<variant_3<__traits_2<Flag, Flag>, UnionFlag>>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) {
         // Switch to another domain 1% of the time when not reducing.
-        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
+        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(prng.p(), 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS);
-            let mut index = (*val).index();
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 1, NUM_DOMAINS);
+            let mut index = val.index();
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS {
                 index = index.wrapping_sub(NUM_DOMAINS);
             }
-            switch::<2, _>(index, OneOfImplMutateClosureFlag { this_: this, val, prng: &raw mut prng });
+            switch::<2, _>(index, OneOfImplMutateClosureFlag { this_: self.p(), val, prng: prng.p() });
         } else {
             switch::<2, _>(
-                (*val).index(),
+                val.index(),
                 OneOfImplMutateClosureFlag_2 {
-                    this_: this,
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                     metadata,
-                    only_shrink: &raw mut only_shrink,
+                    only_shrink: only_shrink.p(),
                 },
             );
         }
     }
 
     #[inline]
-    pub unsafe fn get_value(this: *const Self, v: *const variant_2<__traits<Flag, Flag>, UnionFlag>) -> Flag {
-        switch_3::<2, _, _>((*v).index(), OneOfImplGetValueClosureFlag { this_: this, v })
+    pub unsafe fn get_value(&self, v: Ptr<variant_3<__traits_2<Flag, Flag>, UnionFlag>>) -> Flag {
+        switch_3::<2, _, _>(v.index(), OneOfImplGetValueClosureFlag { this_: self.p(), v })
     }
 
     #[inline]
-    pub unsafe fn from_value(this: *const Self, v: *const Flag) -> OptionalFlag {
+    pub unsafe fn from_value(&self, v: Ptr<Flag>) -> OptionalFlag {
         let mut res = OptionalFlag::new();
-        let try_one_corpus =
-            OneOfImplFromValueClosure::<Self, Flag, OptionalFlag> { this_: this, v, res: &raw mut res };
-        apply_index_from_value_closure_2_4(OneOfImplFromValueClosure_2::<Self, Flag, OptionalFlag> {
-            try_one_corpus: &raw const try_one_corpus,
+        let try_one_corpus = OneOfImplFromValueClosure::<Self, Flag, OptionalFlag> { this_: self.p(), v, res: res.p() };
+        apply_index_from_value_closure_4(OneOfImplFromValueClosure_2::<Self, Flag, OptionalFlag> {
+            try_one_corpus: try_one_corpus.p(),
         });
         res
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<TupleFlagBitFlagCombinationOfImpl> {
-        VariantPrinter::<TupleFlagBitFlagCombinationOfImpl> { inner: &raw const (*this).domains }
+    pub unsafe fn get_printer(&self) -> VariantPrinter<TupleFlagBitFlagCombinationOfImpl> {
+        VariantPrinter::<TupleFlagBitFlagCombinationOfImpl> { inner: self.domains.p() }
     }
 
     #[inline]
-    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalFlag {
-        parse_with_domain_variant::<_, _, 2>(&raw const (*this).domains, obj)
+    pub unsafe fn parse_corpus(&self, obj: Ptr<IRObject>) -> OptionalFlag {
+        parse_with_domain_variant::<_, _, 2>(self.domains.p(), obj)
     }
 
     #[inline]
-    pub unsafe fn serialize_corpus(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const variant_2<__traits<Flag, Flag>, UnionFlag>,
-    ) {
-        serialize_with_domain_variant_2(ret, &raw const (*this).domains, v);
+    pub unsafe fn serialize_corpus(&self, ret: Ptr<IRObject>, v: Ptr<variant_3<__traits_2<Flag, Flag>, UnionFlag>>) {
+        serialize_with_domain_variant(ret, self.domains.p(), v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const variant_2<__traits<Flag, Flag>, UnionFlag>,
+        &self,
+        ret: Ptr<Status>,
+        corpus_value: Ptr<variant_3<__traits_2<Flag, Flag>, UnionFlag>>,
     ) {
         switch_2::<2, _, _>(
             ret,
-            (*corpus_value).index(),
-            OneOfImplValidateCorpusValueClosureFlag { this_: this, corpus_value },
+            corpus_value.index(),
+            OneOfImplValidateCorpusValueClosureFlag { this_: self.p(), corpus_value },
         );
     }
 }
@@ -496,79 +426,78 @@ pub struct OneOfImplI32 {
     pub domains: TupleElementOfImplArbitraryImpl<ElementOfImpl<i32>, ArbitraryImpl<i32>>,
 }
 
+rt::derives!(OneOfImplI32, base: DomainBaseI32ElementOfImpl);
+
 impl OneOfImplI32 {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseI32ElementOfImpl) =
-            DomainBaseI32ElementOfImpl::new_copy(other as *const DomainBaseI32ElementOfImpl);
-        TupleElementOfImplArbitraryImpl::construct_copy(&raw mut (*this).domains, &raw const (*other).domains);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseI32ElementOfImpl>().m() =
+            DomainBaseI32ElementOfImpl::new_copy_domain_base(other.cast());
+        self.domains.construct_copy(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBaseI32ElementOfImpl) =
-            DomainBaseI32ElementOfImpl::new_move(other as *mut DomainBaseI32ElementOfImpl);
-        TupleElementOfImplArbitraryImpl::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseI32ElementOfImpl>().m() = DomainBaseI32ElementOfImpl::new_move(other.cast());
+        self.domains.construct_move(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleElementOfImplArbitraryImpl::destroy(&raw mut (*this).domains);
-        DomainBaseI32ElementOfImpl::destroy(this as *mut DomainBaseI32ElementOfImpl);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseI32ElementOfImpl::destroy_2(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, domains: *mut ElementOfImpl<i32>, domains_2: *mut ArbitraryImpl<i32>) {
-        *(this as *mut DomainBaseI32ElementOfImpl) = DomainBaseI32ElementOfImpl::new();
-        TupleElementOfImplArbitraryImpl::construct(&raw mut (*this).domains, domains, domains_2);
+    pub unsafe fn construct(&self, domains: Ptr<ElementOfImpl<i32>>, domains_2: Ptr<ArbitraryImpl<i32>>) {
+        *self.p().cast::<DomainBaseI32ElementOfImpl>().m() = DomainBaseI32ElementOfImpl::new();
+        self.domains.construct(domains, domains_2);
     }
 
     #[inline]
     pub unsafe fn init(
-        this: *mut Self,
+        &self,
         mut prng: BitGenRef,
-    ) -> variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> {
-        let mut seed = DomainBaseI32ElementOfImpl::maybe_get_random_seed_bit_gen_ref_2::<
-            OptionalElementOfImplCorpusTypeVariantI32,
-        >(this as *mut DomainBaseI32ElementOfImpl, prng);
-        if OptionalElementOfImplCorpusTypeVariantI32::to_bool_2(&raw const seed) {
-            return *OptionalElementOfImplCorpusTypeVariantI32::deref_mut_2(&raw mut seed);
+    ) -> variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> {
+        let seed = self.maybe_get_random_seed_bit_gen_ref_5(prng);
+        if seed.to_bool_2() {
+            return *seed.deref_mut();
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
         switch_3::<2, _, _>(
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         )
     }
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+        &self,
+        val: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) {
         // Switch to another domain 1% of the time when not reducing.
-        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
+        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(prng.p(), 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS);
-            let mut index = (*val).index();
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 1, NUM_DOMAINS);
+            let mut index = val.index();
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS {
                 index = index.wrapping_sub(NUM_DOMAINS);
             }
-            switch::<2, _>(index, OneOfImplMutateClosureI32 { this_: this, val, prng: &raw mut prng });
+            switch::<2, _>(index, OneOfImplMutateClosureI32 { this_: self.p(), val, prng: prng.p() });
         } else {
             switch::<2, _>(
-                (*val).index(),
+                val.index(),
                 OneOfImplMutateClosureI32_2 {
-                    this_: this,
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                     metadata,
-                    only_shrink: &raw mut only_shrink,
+                    only_shrink: only_shrink.p(),
                 },
             );
         }
@@ -576,59 +505,57 @@ impl OneOfImplI32 {
 
     #[inline]
     pub unsafe fn get_value(
-        this: *const Self,
-        v: *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+        &self,
+        v: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>,
     ) -> i32 {
-        switch_3::<2, _, _>((*v).index(), OneOfImplGetValueClosureI32 { this_: this, v })
+        switch_3::<2, _, _>(v.index(), OneOfImplGetValueClosureI32 { this_: self.p(), v })
     }
 
     #[inline]
-    pub unsafe fn from_value(this: *const Self, v: *const i32) -> OptionalElementOfImplCorpusTypeVariantI32 {
+    pub unsafe fn from_value(&self, v: Ptr<i32>) -> OptionalElementOfImplCorpusTypeVariantI32 {
         let mut res = OptionalElementOfImplCorpusTypeVariantI32::new();
         let try_one_corpus = OneOfImplFromValueClosure::<Self, i32, OptionalElementOfImplCorpusTypeVariantI32> {
-            this_: this,
+            this_: self.p(),
             v,
-            res: &raw mut res,
+            res: res.p(),
         };
-        apply_index_from_value_closure_2_3(OneOfImplFromValueClosure_2::<
+        apply_index_from_value_closure_3(OneOfImplFromValueClosure_2::<
             Self,
             i32,
             OptionalElementOfImplCorpusTypeVariantI32,
         > {
-            try_one_corpus: &raw const try_one_corpus,
+            try_one_corpus: try_one_corpus.p(),
         });
         res
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinterI32 {
-        VariantPrinterI32 { inner: &raw const (*this).domains }
-    }
+    pub unsafe fn get_printer(&self) -> VariantPrinterI32 { VariantPrinterI32 { inner: self.domains.p() } }
 
     #[inline]
-    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariantI32 {
-        parse_with_domain_variant::<_, _, 2>(&raw const (*this).domains, obj)
+    pub unsafe fn parse_corpus(&self, obj: Ptr<IRObject>) -> OptionalElementOfImplCorpusTypeVariantI32 {
+        parse_with_domain_variant::<_, _, 2>(self.domains.p(), obj)
     }
 
     #[inline]
     pub unsafe fn serialize_corpus(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+        &self,
+        ret: Ptr<IRObject>,
+        v: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>,
     ) {
-        serialize_with_domain_variant_2(ret, &raw const (*this).domains, v);
+        serialize_with_domain_variant(ret, self.domains.p(), v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
+        &self,
+        ret: Ptr<Status>,
+        corpus_value: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>,
     ) {
         switch_2::<2, _, _>(
             ret,
-            (*corpus_value).index(),
-            OneOfImplValidateCorpusValueClosureI32 { this_: this, corpus_value },
+            corpus_value.index(),
+            OneOfImplValidateCorpusValueClosureI32 { this_: self.p(), corpus_value },
         );
     }
 }
@@ -640,83 +567,78 @@ pub struct OneOfImplU32 {
     pub domains: TupleElementOfImplU32<ElementOfImpl<u32>>,
 }
 
+rt::derives!(OneOfImplU32, base: DomainBaseU32ElementOfImpl);
+
 impl OneOfImplU32 {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseU32ElementOfImpl) =
-            DomainBaseU32ElementOfImpl::new_copy(other as *const DomainBaseU32ElementOfImpl);
-        TupleElementOfImplU32::<ElementOfImpl<u32>>::construct_copy(
-            &raw mut (*this).domains,
-            &raw const (*other).domains,
-        );
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseU32ElementOfImpl>().m() =
+            DomainBaseU32ElementOfImpl::new_copy_domain_base(other.cast());
+        self.domains.construct_copy(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBaseU32ElementOfImpl) =
-            DomainBaseU32ElementOfImpl::new_move(other as *mut DomainBaseU32ElementOfImpl);
-        TupleElementOfImplU32::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseU32ElementOfImpl>().m() = DomainBaseU32ElementOfImpl::new_move(other.cast());
+        self.domains.construct_move(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleElementOfImplU32::destroy(&raw mut (*this).domains);
-        DomainBaseU32ElementOfImpl::destroy(this as *mut DomainBaseU32ElementOfImpl);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseU32ElementOfImpl::destroy_2(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, domains: *mut ElementOfImpl<u32>, domains_2: *mut InRangeImpl<u32>) {
-        *(this as *mut DomainBaseU32ElementOfImpl) = DomainBaseU32ElementOfImpl::new();
-        TupleElementOfImplU32::construct(&raw mut (*this).domains, domains, domains_2);
+    pub unsafe fn construct(&self, domains: Ptr<ElementOfImpl<u32>>, domains_2: Ptr<InRangeImpl<u32>>) {
+        *self.p().cast::<DomainBaseU32ElementOfImpl>().m() = DomainBaseU32ElementOfImpl::new();
+        self.domains.construct(domains, domains_2);
     }
 
     #[inline]
     pub unsafe fn init(
-        this: *mut Self,
+        &self,
         mut prng: BitGenRef,
-    ) -> variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> {
-        let mut seed = DomainBaseU32ElementOfImpl::maybe_get_random_seed_u32_one_of_impl(
-            this as *mut DomainBaseU32ElementOfImpl,
-            prng,
-        );
-        if OptionalElementOfImplCorpusTypeVariantU32::to_bool_2(&raw const seed) {
-            return *OptionalElementOfImplCorpusTypeVariantU32::deref_mut_2(&raw mut seed);
+    ) -> variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> {
+        let seed = self.maybe_get_random_seed_bit_gen_ref_5(prng);
+        if seed.to_bool_2() {
+            return *seed.deref_mut();
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
         switch_3::<2, _, _>(
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         )
     }
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+        &self,
+        val: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) {
         // Switch to another domain 1% of the time when not reducing.
-        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
+        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(prng.p(), 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS);
-            let mut index = (*val).index();
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 1, NUM_DOMAINS);
+            let mut index = val.index();
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS {
                 index = index.wrapping_sub(NUM_DOMAINS);
             }
-            switch::<2, _>(index, OneOfImplMutateClosureU32 { this_: this, val, prng: &raw mut prng });
+            switch::<2, _>(index, OneOfImplMutateClosureU32 { this_: self.p(), val, prng: prng.p() });
         } else {
             switch::<2, _>(
-                (*val).index(),
+                val.index(),
                 OneOfImplMutateClosureU32_2 {
-                    this_: this,
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                     metadata,
-                    only_shrink: &raw mut only_shrink,
+                    only_shrink: only_shrink.p(),
                 },
             );
         }
@@ -724,109 +646,99 @@ impl OneOfImplU32 {
 
     #[inline]
     pub unsafe fn get_value(
-        this: *const Self,
-        v: *const variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+        &self,
+        v: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>,
     ) -> u32 {
-        switch_3::<2, _, _>((*v).index(), OneOfImplGetValueClosureU32 { this_: this, v })
+        switch_3::<2, _, _>(v.index(), OneOfImplGetValueClosureU32 { this_: self.p(), v })
     }
 
     #[inline]
-    pub unsafe fn from_value(this: *const Self, v: *const u32) -> OptionalElementOfImplCorpusTypeVariantU32 {
+    pub unsafe fn from_value(&self, v: Ptr<u32>) -> OptionalElementOfImplCorpusTypeVariantU32 {
         let mut res = OptionalElementOfImplCorpusTypeVariantU32::new();
         let try_one_corpus = OneOfImplFromValueClosure::<Self, u32, OptionalElementOfImplCorpusTypeVariantU32> {
-            this_: this,
+            this_: self.p(),
             v,
-            res: &raw mut res,
+            res: res.p(),
         };
-        apply_index_from_value_closure_2_2(OneOfImplFromValueClosure_2::<
+        apply_index_from_value_closure_2(OneOfImplFromValueClosure_2::<
             Self,
             u32,
             OptionalElementOfImplCorpusTypeVariantU32,
         > {
-            try_one_corpus: &raw const try_one_corpus,
+            try_one_corpus: try_one_corpus.p(),
         });
         res
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<TupleElementOfImplU32<ElementOfImpl<u32>>> {
-        VariantPrinter::<TupleElementOfImplU32<ElementOfImpl<u32>>> { inner: &raw const (*this).domains }
+    pub unsafe fn get_printer(&self) -> VariantPrinter<TupleElementOfImplU32<ElementOfImpl<u32>>> {
+        VariantPrinter::<TupleElementOfImplU32<ElementOfImpl<u32>>> { inner: self.domains.p() }
     }
 
     #[inline]
-    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalElementOfImplCorpusTypeVariantU32 {
-        parse_with_domain_variant::<_, _, 2>(&raw const (*this).domains, obj)
+    pub unsafe fn parse_corpus(&self, obj: Ptr<IRObject>) -> OptionalElementOfImplCorpusTypeVariantU32 {
+        parse_with_domain_variant::<_, _, 2>(self.domains.p(), obj)
     }
 
     #[inline]
     pub unsafe fn serialize_corpus(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+        &self,
+        ret: Ptr<IRObject>,
+        v: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>,
     ) {
-        serialize_with_domain_variant_2(ret, &raw const (*this).domains, v);
+        serialize_with_domain_variant(ret, self.domains.p(), v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+        &self,
+        ret: Ptr<Status>,
+        corpus_value: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>,
     ) {
         switch_2::<2, _, _>(
             ret,
-            (*corpus_value).index(),
-            OneOfImplValidateCorpusValueClosureU32 { this_: this, corpus_value },
+            corpus_value.index(),
+            OneOfImplValidateCorpusValueClosureU32 { this_: self.p(), corpus_value },
         );
     }
 }
 
 impl OneOfImplExtMulPairwiseTreeClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseFuzzExtMulPairwiseTree) =
-            DomainBaseFuzzExtMulPairwiseTree::new_copy_domain_base_3(other as *const DomainBaseFuzzExtMulPairwiseTree);
-        TupleFuzzExtMulPairwiseTree::construct_copy_tuple_3(&raw mut (*this).domains, &raw const (*other).domains);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleFuzzExtMulPairwiseTree::destroy_2(&raw mut (*this).domains);
-        DomainBaseFuzzExtMulPairwiseTree::destroy(this as *mut DomainBaseFuzzExtMulPairwiseTree);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseFuzzExtMulPairwiseTree::destroy_2(self);
     }
 
     #[inline]
     pub unsafe fn init(
-        this: *mut Self,
+        &self,
         mut prng: BitGenRef,
     ) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> {
-        let mut seed = DomainBaseFuzzExtMulPairwiseTree::maybe_get_random_seed_bit_gen_ref_5::<(), ()>(
-            this as *mut DomainBaseFuzzExtMulPairwiseTree,
-            prng,
-        );
-        if optional_2::to_bool_3(&raw const seed) {
-            return *optional_2::deref_mut_3(&raw mut seed);
+        let seed = DomainBaseFuzzExtMulPairwiseTree::maybe_get_random_seed_bit_gen_ref(self, prng);
+        if seed.to_bool_3() {
+            return *seed.deref_mut_3();
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
         switch_3::<3, _, _>(
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS_MAP_IMPL),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS_MAP_IMPL),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         )
     }
 
     #[inline]
     pub unsafe fn get_value(
-        this: *const Self,
-        v: *const variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+        &self,
+        v: Ptr<variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>,
     ) -> FuzzExtMulPairwiseTree {
         switch_3::<3, _, _>(
-            variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::index(v),
+            v.index(),
             OneOfImplGetValueClosure::<
                 Self,
                 variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
             > {
-                this_: this,
+                this_: self.p(),
                 v,
             },
         )
@@ -834,32 +746,30 @@ impl OneOfImplExtMulPairwiseTreeClosure {
 
     #[inline]
     pub unsafe fn from_value(
-        this: *const Self,
-        v: *const FuzzExtMulPairwiseTree,
-    ) -> optional_2<
+        &self,
+        v: Ptr<FuzzExtMulPairwiseTree>,
+    ) -> optional<
         variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
     > {
-        let mut res = optional_2::<
+        let mut res = optional::<
             variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
             OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
         >::new();
-        let try_one_corpus = OneOfImplFromValueClosureFuzzExtMulPairwiseTree { this_: this, v, res: &raw mut res };
-        apply_index_from_value_closure_3_2(OneOfImplFromValueClosureFuzzExtMulPairwiseTree_2 {
-            try_one_corpus: &raw const try_one_corpus,
-        });
+        let try_one_corpus = OneOfImplFromValueClosureFuzzExtMulPairwiseTree { this_: self.p(), v, res: res.p() };
+        apply_index_3(OneOfImplFromValueClosureFuzzExtMulPairwiseTree_2 { try_one_corpus: try_one_corpus.p() });
         res
     }
 
     #[inline]
     pub unsafe fn parse_corpus(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_2<
+        &self,
+        obj: Ptr<IRObject>,
+    ) -> optional<
         variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
     > {
-        parse_with_domain_variant::<_, _, 3>(&raw const (*this).domains, obj)
+        parse_with_domain_variant::<_, _, 3>(self.domains.p(), obj)
     }
 }
 
@@ -870,131 +780,124 @@ pub struct OneOfImplI8 {
     pub domains: TupleI8InRangeImpl,
 }
 
+rt::derives!(OneOfImplI8, base: DomainBaseI8OneOfImpl);
+
 impl OneOfImplI8 {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseI8OneOfImpl) = DomainBaseI8OneOfImpl::new_copy(other as *const DomainBaseI8OneOfImpl);
-        TupleI8InRangeImpl::construct_copy(&raw mut (*this).domains, &raw const (*other).domains);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseI8OneOfImpl>().m() = DomainBaseI8OneOfImpl::new_move(other.cast());
+        self.domains.construct_move(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBaseI8OneOfImpl) = DomainBaseI8OneOfImpl::new_move(other as *mut DomainBaseI8OneOfImpl);
-        TupleI8InRangeImpl::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseI8OneOfImpl>().m() = DomainBaseI8OneOfImpl::new_copy_domain_base(other.cast());
+        self.domains.construct_copy(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleI8InRangeImpl::destroy(&raw mut (*this).domains);
-        DomainBaseI8OneOfImpl::destroy(this as *mut DomainBaseI8OneOfImpl);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseI8OneOfImpl::destroy_2(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, domains: *mut InRangeImpl<i8>, domains_2: *mut ElementOfImpl<i8>) {
-        *(this as *mut DomainBaseI8OneOfImpl) = DomainBaseI8OneOfImpl::new();
-        TupleI8InRangeImpl::construct(&raw mut (*this).domains, domains, domains_2);
+    pub unsafe fn construct(&self, domains: Ptr<InRangeImpl<i8>>, domains_2: Ptr<ElementOfImpl<i8>>) {
+        *self.p().cast::<DomainBaseI8OneOfImpl>().m() = DomainBaseI8OneOfImpl::new();
+        self.domains.construct(domains, domains_2);
     }
 
     #[inline]
-    pub unsafe fn init(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8> {
-        let mut seed = DomainBaseI8OneOfImpl::maybe_get_random_seed_bit_gen_ref_2::<OptionalI8Variant>(
-            this as *mut DomainBaseI8OneOfImpl,
-            prng,
-        );
-        if OptionalI8Variant::to_bool_2(&raw const seed) {
-            return *OptionalI8Variant::deref_mut_2(&raw mut seed);
+    pub unsafe fn init(&self, mut prng: BitGenRef) -> variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8> {
+        let seed = self.maybe_get_random_seed_bit_gen_ref_5(prng);
+        if seed.to_bool_2() {
+            return *seed.deref_mut();
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
         switch_3::<2, _, _>(
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         )
     }
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>,
+        &self,
+        val: Ptr<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) {
         // Switch to another domain 1% of the time when not reducing.
-        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
+        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(prng.p(), 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS);
-            let mut index = (*val).index();
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 1, NUM_DOMAINS);
+            let mut index = val.index();
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS {
                 index = index.wrapping_sub(NUM_DOMAINS);
             }
-            switch::<2, _>(index, OneOfImplMutateClosureI8 { this_: this, val, prng: &raw mut prng });
+            switch::<2, _>(index, OneOfImplMutateClosureI8 { this_: self.p(), val, prng: prng.p() });
         } else {
             switch::<2, _>(
-                (*val).index(),
+                val.index(),
                 OneOfImplMutateClosureI8_2 {
-                    this_: this,
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                     metadata,
-                    only_shrink: &raw mut only_shrink,
+                    only_shrink: only_shrink.p(),
                 },
             );
         }
     }
 
     #[inline]
-    pub unsafe fn get_value(
-        this: *const Self,
-        v: *const variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>,
-    ) -> i8 {
-        switch_3::<2, _, _>((*v).index(), OneOfImplGetValueClosureI8 { this_: this, v })
+    pub unsafe fn get_value(&self, v: Ptr<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>) -> i8 {
+        switch_3::<2, _, _>(v.index(), OneOfImplGetValueClosureI8 { this_: self.p(), v })
     }
 
     #[inline]
-    pub unsafe fn from_value(this: *const Self, v: *const i8) -> OptionalI8Variant {
+    pub unsafe fn from_value(&self, v: Ptr<i8>) -> OptionalI8Variant {
         let mut res = OptionalI8Variant::new();
         let try_one_corpus =
-            OneOfImplFromValueClosure::<Self, i8, OptionalI8Variant> { this_: this, v, res: &raw mut res };
-        apply_index_from_value_closure_2(OneOfImplFromValueClosure_2::<Self, i8, OptionalI8Variant> {
-            try_one_corpus: &raw const try_one_corpus,
+            OneOfImplFromValueClosure::<Self, i8, OptionalI8Variant> { this_: self.p(), v, res: res.p() };
+        apply_index_from_value_closure(OneOfImplFromValueClosure_2::<Self, i8, OptionalI8Variant> {
+            try_one_corpus: try_one_corpus.p(),
         });
         res
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<TupleI8InRangeImpl> {
-        VariantPrinter::<TupleI8InRangeImpl> { inner: &raw const (*this).domains }
+    pub unsafe fn get_printer(&self) -> VariantPrinter<TupleI8InRangeImpl> {
+        VariantPrinter::<TupleI8InRangeImpl> { inner: self.domains.p() }
     }
 
     #[inline]
-    pub unsafe fn parse_corpus(this: *const Self, obj: *const IRObject) -> OptionalI8Variant {
-        parse_with_domain_variant::<_, _, 2>(&raw const (*this).domains, obj)
+    pub unsafe fn parse_corpus(&self, obj: Ptr<IRObject>) -> OptionalI8Variant {
+        parse_with_domain_variant::<_, _, 2>(self.domains.p(), obj)
     }
 
     #[inline]
     pub unsafe fn serialize_corpus(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>,
+        &self,
+        ret: Ptr<IRObject>,
+        v: Ptr<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>,
     ) {
-        serialize_with_domain_variant_2(ret, &raw const (*this).domains, v);
+        serialize_with_domain_variant(ret, self.domains.p(), v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8>,
+        &self,
+        ret: Ptr<Status>,
+        corpus_value: Ptr<variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8>>,
     ) {
         switch_2::<2, _, _>(
             ret,
-            (*corpus_value).index(),
-            OneOfImplValidateCorpusValueClosureI8 { this_: this, corpus_value },
+            corpus_value.index(),
+            OneOfImplValidateCorpusValueClosureI8 { this_: self.p(), corpus_value },
         );
     }
 }
@@ -1006,103 +909,95 @@ pub struct OneOfImplConstructorOfClosure {
     pub domains: TupleConstructorOfClosure,
 }
 
+rt::derives!(OneOfImplConstructorOfClosure, base: DomainBaseConstructorOfClosureOneOfImpl);
+
 impl OneOfImplConstructorOfClosure {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut DomainBaseConstructorOfClosureOneOfImpl) =
-            DomainBaseConstructorOfClosureOneOfImpl::new_copy_domain_base_3(
-                other as *const DomainBaseConstructorOfClosureOneOfImpl,
-            );
-        TupleConstructorOfClosure::construct_copy(&raw mut (*this).domains, &raw const (*other).domains);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseConstructorOfClosureOneOfImpl>().m() =
+            DomainBaseConstructorOfClosureOneOfImpl::new_move(other.cast());
+        self.domains.construct_move(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut DomainBaseConstructorOfClosureOneOfImpl) =
-            DomainBaseConstructorOfClosureOneOfImpl::new_move(other as *mut DomainBaseConstructorOfClosureOneOfImpl);
-        TupleConstructorOfClosure::construct_move(&raw mut (*this).domains, &raw mut (*other).domains);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<DomainBaseConstructorOfClosureOneOfImpl>().m() =
+            DomainBaseConstructorOfClosureOneOfImpl::new_copy(other.cast());
+        self.domains.construct_copy(other.domains.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleConstructorOfClosure::destroy(&raw mut (*this).domains);
-        DomainBaseConstructorOfClosureOneOfImpl::destroy(this as *mut DomainBaseConstructorOfClosureOneOfImpl);
+    pub unsafe fn destroy(&self) {
+        self.domains.destroy();
+        DomainBaseConstructorOfClosureOneOfImpl::destroy_2(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, domains: *mut MapImplNumTypeVariant, domains_2: *mut MapImplNumType) {
-        *(this as *mut DomainBaseConstructorOfClosureOneOfImpl) = DomainBaseConstructorOfClosureOneOfImpl::new();
-        TupleConstructorOfClosure::construct(&raw mut (*this).domains, domains, domains_2);
+    pub unsafe fn construct(&self, domains: Ptr<MapImplNumTypeVariant>, domains_2: Ptr<MapImplNumType>) {
+        *self.p().cast::<DomainBaseConstructorOfClosureOneOfImpl>().m() =
+            DomainBaseConstructorOfClosureOneOfImpl::new();
+        self.domains.construct(domains, domains_2);
     }
 
     #[inline]
-    pub unsafe fn init(
-        this: *mut Self,
-        mut prng: BitGenRef,
-    ) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
-        let mut seed = DomainBaseConstructorOfClosureOneOfImpl::maybe_get_random_seed_bit_gen_ref_5::<(), ()>(
-            this as *mut DomainBaseConstructorOfClosureOneOfImpl,
-            prng,
-        );
-        if optional_2::to_bool_3(&raw const seed) {
-            return *optional_2::deref_mut_3(&raw mut seed);
+    pub unsafe fn init(&self, mut prng: BitGenRef) -> variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
+        let seed = self.maybe_get_random_seed_bit_gen_ref(prng);
+        if seed.to_bool_3() {
+            return *seed.deref_mut_3();
         }
         // TODO(b/191368509): Consider the cardinality of the subdomains to weight
         // them.
         switch_3::<2, _, _>(
-            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 0, NUM_DOMAINS),
-            OneOfImplInitClosure::<Self> { this_: this, prng: &raw mut prng },
+            uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 0, NUM_DOMAINS),
+            OneOfImplInitClosure::<Self> { this_: self.p(), prng: prng.p() },
         )
     }
 
     #[inline]
     pub unsafe fn mutate(
-        this: *mut Self,
-        val: *mut variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        &self,
+        val: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
         mut only_shrink: bool,
     ) {
         // Switch to another domain 1% of the time when not reducing.
-        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(&raw mut prng, 0.01) {
+        if NUM_DOMAINS > 1 && !only_shrink && bernoulli(prng.p(), 0.01) {
             // Choose a different index.
-            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(&raw mut prng, 1, NUM_DOMAINS);
-            let mut index = variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::index(val);
+            let offset = uniform_bit_gen_ref::<_, uniform_int_distribution<usize>>(prng.p(), 1, NUM_DOMAINS);
+            let mut index = val.index();
             index = index.wrapping_add(offset);
             if index >= NUM_DOMAINS {
                 index = index.wrapping_sub(NUM_DOMAINS);
             }
             switch::<2, _>(
                 index,
-                OneOfImplMutateClosure_2::<Self, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
-                    this_: this,
+                OneOfImplMutateClosure::<Self, variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                 },
             );
         } else {
             switch::<2, _>(
-                variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::index(val),
-                OneOfImplMutateClosure::<Self, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
-                    this_: this,
+                val.index(),
+                OneOfImplMutateClosure_2::<Self, variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
+                    this_: self.p(),
                     val,
-                    prng: &raw mut prng,
+                    prng: prng.p(),
                     metadata,
-                    only_shrink: &raw mut only_shrink,
+                    only_shrink: only_shrink.p(),
                 },
             );
         }
     }
 
     #[inline]
-    pub unsafe fn get_value(
-        this: *const Self,
-        v: *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-    ) -> ValType {
+    pub unsafe fn get_value(&self, v: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>) -> ValType {
         switch_3::<2, _, _>(
-            variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::index(v),
-            OneOfImplGetValueClosure::<Self, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
-                this_: this,
+            v.index(),
+            OneOfImplGetValueClosure::<Self, variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
+                this_: self.p(),
                 v,
             },
         )
@@ -1110,59 +1005,59 @@ impl OneOfImplConstructorOfClosure {
 
     #[inline]
     pub unsafe fn from_value(
-        this: *const Self,
-        v: *const ValType,
-    ) -> optional_2<
-        variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        &self,
+        v: Ptr<ValType>,
+    ) -> optional<
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
     > {
-        let mut res = optional_2::<
-            variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        let mut res = optional::<
+            variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
             OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
         >::new();
-        let try_one_corpus = OneOfImplFromValueClosureConstructorOfClosure { this_: this, v, res: &raw mut res };
-        apply_index_from_value_closure_2_5(OneOfImplFromValueClosureConstructorOfClosure_2 {
-            try_one_corpus: &raw const try_one_corpus,
+        let try_one_corpus = OneOfImplFromValueClosureConstructorOfClosure { this_: self.p(), v, res: res.p() };
+        apply_index_from_value_closure_5(OneOfImplFromValueClosureConstructorOfClosure_2 {
+            try_one_corpus: try_one_corpus.p(),
         });
         res
     }
 
     #[inline]
-    pub unsafe fn get_printer(this: *const Self) -> VariantPrinter<TupleConstructorOfClosure> {
-        VariantPrinter::<TupleConstructorOfClosure> { inner: &raw const (*this).domains }
+    pub unsafe fn get_printer(&self) -> VariantPrinter<TupleConstructorOfClosure> {
+        VariantPrinter::<TupleConstructorOfClosure> { inner: self.domains.p() }
     }
 
     #[inline]
     pub unsafe fn parse_corpus(
-        this: *const Self,
-        obj: *const IRObject,
-    ) -> optional_2<
-        variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        &self,
+        obj: Ptr<IRObject>,
+    ) -> optional<
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
         OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
     > {
-        parse_with_domain_variant::<_, _, 2>(&raw const (*this).domains, obj)
+        parse_with_domain_variant::<_, _, 2>(self.domains.p(), obj)
     }
 
     #[inline]
     pub unsafe fn serialize_corpus(
-        ret: *mut IRObject,
-        this: *const Self,
-        v: *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        &self,
+        ret: Ptr<IRObject>,
+        v: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
     ) {
-        serialize_with_domain_variant::<_, _, 2>(ret, &raw const (*this).domains, v);
+        serialize_with_domain_variant_tuple::<_, _, _, 2>(ret, self.domains.p(), v);
     }
 
     #[inline]
     pub unsafe fn validate_corpus_value(
-        ret: *mut Status,
-        this: *const Self,
-        corpus_value: *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        &self,
+        ret: Ptr<Status>,
+        corpus_value: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
     ) {
         switch_2::<2, _, _>(
             ret,
-            variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::index(corpus_value),
-            OneOfImplValidateCorpusValueClosure::<Self, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
-                this_: this,
+            corpus_value.index(),
+            OneOfImplValidateCorpusValueClosure::<Self, variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
+                this_: self.p(),
                 corpus_value,
             },
         );
@@ -1171,38 +1066,34 @@ impl OneOfImplConstructorOfClosure {
 
 impl OneOfImplInitClosure<OneOfImplValue> {
     #[inline]
-    pub unsafe fn call(ret: *mut VariantCopyableAny, this: *const Self, i: integral_constant<usize>) {
-        *ret = {
-            rt::temp!(t, CopyableAny);
-            Domain::init(t.p(), get_mut_0_tuple(&raw mut (*(*this).this_).domains), *(*this).prng);
-            VariantCopyableAny::with_in_place_index_t::<CopyableAny, *mut CopyableAny>(IN_PLACE_INDEX_0, t.live())
+    pub unsafe fn call(&self, ret: Ptr<VariantCopyableAny>, i: integral_constant<usize>) {
+        *ret.m() = {
+            rt::object!(CopyableAny, t = get_mut_0_tuple(self.this_.domains.p()).init(*self.prng));
+            VariantCopyableAny::with_in_place_index_t::<CopyableAny, _>(IN_PLACE_INDEX_0, t)
         };
     }
 
     #[inline]
-    pub unsafe fn call_value(ret: *mut VariantCopyableAny, this: *const Self, i: integral_constant<usize>) {
-        *ret = {
-            rt::temp!(t, CopyableAny);
-            Domain::init(t.p(), get_mut_1_tuple(&raw mut (*(*this).this_).domains), *(*this).prng);
-            VariantCopyableAny::with_in_place_index_t_1::<CopyableAny, *mut CopyableAny>(IN_PLACE_INDEX_1, t.live())
+    pub unsafe fn call_value(&self, ret: Ptr<VariantCopyableAny>, i: integral_constant<usize>) {
+        *ret.m() = {
+            rt::object!(CopyableAny, t = get_mut_1_tuple(self.this_.domains.p()).init(*self.prng));
+            VariantCopyableAny::with_in_place_index_t_1::<CopyableAny, _>(IN_PLACE_INDEX_1, t)
         };
     }
 
     #[inline]
-    pub unsafe fn call_value_2(ret: *mut VariantCopyableAny, this: *const Self, i: integral_constant<usize>) {
-        *ret = {
-            rt::temp!(t, CopyableAny);
-            Domain::init(t.p(), get_mut_2_tuple(&raw mut (*(*this).this_).domains), *(*this).prng);
-            VariantCopyableAny::with_in_place_index_t_2::<CopyableAny>(IN_PLACE_INDEX_2, t.live())
+    pub unsafe fn call_value_2(&self, ret: Ptr<VariantCopyableAny>, i: integral_constant<usize>) {
+        *ret.m() = {
+            rt::object!(CopyableAny, t = get_mut_2_tuple(self.this_.domains.p()).init(*self.prng));
+            VariantCopyableAny::with_in_place_index_t_2(IN_PLACE_INDEX_2, t)
         };
     }
 
     #[inline]
-    pub unsafe fn call_value_3(ret: *mut VariantCopyableAny, this: *const Self, i: integral_constant<usize>) {
-        *ret = {
-            rt::temp!(t, CopyableAny);
-            Domain::init(t.p(), get_mut_3_tuple(&raw mut (*(*this).this_).domains), *(*this).prng);
-            VariantCopyableAny::with_in_place_index_t_3(IN_PLACE_INDEX_3, t.live())
+    pub unsafe fn call_value_3(&self, ret: Ptr<VariantCopyableAny>, i: integral_constant<usize>) {
+        *ret.m() = {
+            rt::object!(CopyableAny, t = get_mut_3_tuple(self.this_.domains.p()).init(*self.prng));
+            VariantCopyableAny::with_in_place_index_t_3(IN_PLACE_INDEX_3, t)
         };
     }
 }
@@ -1210,126 +1101,95 @@ impl OneOfImplInitClosure<OneOfImplValue> {
 impl OneOfImplInitClosureValue {
     #[inline]
     pub unsafe fn call(
-        ret: *mut variant<TraitsString, CopyConstructorStringTuple>,
-        this: *const Self,
+        &self,
+        ret: Ptr<variant<TraitsString, CopyConstructorStringTuple>>,
         i: integral_constant<usize>,
     ) {
-        *ret = {
-            rt::temp!(t, CopyableAny);
-            Domain::init(t.p(), get_mut_0_2(&raw mut (*(*this).this_).domains), *(*this).prng);
-            variant::<TraitsString, CopyConstructorStringTuple>::with_in_place_index_t_0(IN_PLACE_INDEX_0, t.live())
+        *ret.m() = {
+            rt::object!(CopyableAny, t = get_mut_0_3(self.this_.domains.p()).init(*self.prng));
+            variant::<TraitsString, CopyConstructorStringTuple>::with_in_place_index_t_0(IN_PLACE_INDEX_0, t)
         };
     }
 
     #[inline]
     pub unsafe fn call_fn(
-        ret: *mut variant<TraitsString, CopyConstructorStringTuple>,
-        this: *const Self,
+        &self,
+        ret: Ptr<variant<TraitsString, CopyConstructorStringTuple>>,
         i: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, TupleList<list<CopyableAny, allocator<CopyableAny>>>);
-            MapImplValueVector::init_bit_gen_ref::<Domain<Value>>(
-                t.p(),
-                get_mut_1_2(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            );
-            variant::construct::<TupleList<list<CopyableAny, allocator<CopyableAny>>>>(ret, IN_PLACE_INDEX_1, t.live());
-        }
+        rt::object!(
+            TupleList<list<CopyableAny, allocator<CopyableAny>>>,
+            t = get_mut_1_3(self.this_.domains.p()).init_2(*self.prng)
+        );
+        ret.construct(IN_PLACE_INDEX_1, t);
     }
 
     #[inline]
     pub unsafe fn call_fn_2(
-        ret: *mut variant<TraitsString, CopyConstructorStringTuple>,
-        this: *const Self,
+        &self,
+        ret: Ptr<variant<TraitsString, CopyConstructorStringTuple>>,
         i: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(
-                t,
-                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>
-            );
-            MapImplStringMap::init_bit_gen_ref::<AggregateOfImplStringValue>(
-                t.p(),
-                get_mut_2::<2, _, _, _, 232>(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            );
-            variant::construct_2::<
-                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-            >(ret, IN_PLACE_INDEX_2, t.live());
-        }
+        rt::object!(
+            TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+            t = get_mut_2_3::<_, _, _, 232>(self.this_.domains.p()).init_2(*self.prng)
+        );
+        ret.construct_2(IN_PLACE_INDEX_2, t);
     }
 }
 
 impl OneOfImplInitClosure<OneOfImplRecursionGroup> {
     #[inline]
-    pub unsafe fn call(ret: *mut VariantVariant, this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, TupleVariant);
-            AggregateOfImplSubType::init_bit_gen_ref(
-                t.p(),
-                get_mut_recursion_group_0(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            );
-            VariantVariant::construct_0(ret, IN_PLACE_INDEX_0, t.live());
-        }
+    pub unsafe fn call(&self, ret: Ptr<VariantVariant>, i: integral_constant<usize>) {
+        rt::object!(
+            TupleVariant,
+            t = get_mut_recursion_group_0(self.this_.domains.p()).init_recursion_group(*self.prng)
+        );
+        ret.construct_0(IN_PLACE_INDEX_0, t);
     }
 
     #[inline]
-    pub unsafe fn call_recursion_group(ret: *mut VariantVariant, this: *const Self, i: integral_constant<usize>) {
-        {
-            rt::temp!(t, TupleVariant);
-            AggregateOfImplSubType::init_bit_gen_ref(
-                t.p(),
-                get_mut_recursion_group_1(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            );
-            VariantVariant::construct::<TupleVariant>(ret, IN_PLACE_INDEX_1, t.live());
-        }
+    pub unsafe fn call_recursion_group(&self, ret: Ptr<VariantVariant>, i: integral_constant<usize>) {
+        rt::object!(
+            TupleVariant,
+            t = get_mut_recursion_group_1(self.this_.domains.p()).init_recursion_group(*self.prng)
+        );
+        ret.construct(IN_PLACE_INDEX_1, t);
     }
 }
 
 impl OneOfImplInitClosure<OneOfImplFlag> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> variant_2<__traits<Flag, Flag>, UnionFlag> {
-        variant_2::new_in_place_index_t(
-            IN_PLACE_INDEX_0,
-            BitFlagCombinationOfImpl::init(get_mut_flag_0(&raw mut (*(*this).this_).domains), *(*this).prng),
-        )
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> variant_3<__traits_2<Flag, Flag>, UnionFlag> {
+        variant_3::new_in_place_index_t(IN_PLACE_INDEX_0, get_mut_flag_0(self.this_.domains.p()).init(*self.prng))
     }
 
     #[inline]
-    pub unsafe fn call_flag(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> variant_2<__traits<Flag, Flag>, UnionFlag> {
-        variant_2::new_in_place_index_t_1(
-            IN_PLACE_INDEX_1,
-            BitFlagCombinationOfImpl::init(get_mut_flag_1(&raw mut (*(*this).this_).domains), *(*this).prng),
-        )
+    pub unsafe fn call_flag(&self, i: integral_constant<usize>) -> variant_3<__traits_2<Flag, Flag>, UnionFlag> {
+        variant_3::new_in_place_index_t_1(IN_PLACE_INDEX_1, get_mut_flag_1(self.this_.domains.p()).init(*self.prng))
     }
 }
 
 impl OneOfImplInitClosure<OneOfImplI32> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> {
-        variant_2::new_in_place_index_t(
+    ) -> variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> {
+        variant_3::new_in_place_index_t(
             IN_PLACE_INDEX_0,
-            ElementOfImpl::init(get_mut_arbitrary_impl_0(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_arbitrary_impl_0(self.this_.domains.p()).init(*self.prng),
         )
     }
 
     #[inline]
     pub unsafe fn call_i32(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> {
-        variant_2::new_in_place_index_t_1(
+    ) -> variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32> {
+        variant_3::new_in_place_index_t_1(
             IN_PLACE_INDEX_1,
-            ArbitraryImpl::init(get_mut_arbitrary_impl_1(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_arbitrary_impl_1(self.this_.domains.p()).init(*self.prng),
         )
     }
 }
@@ -1337,26 +1197,23 @@ impl OneOfImplInitClosure<OneOfImplI32> {
 impl OneOfImplInitClosure<OneOfImplU32> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> {
-        variant_2::new_in_place_index_t(
+    ) -> variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> {
+        variant_3::new_in_place_index_t(
             IN_PLACE_INDEX_0,
-            <ElementOfImpl<u32>>::init_u32(
-                get_mut_u32_in_range_impl_0(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            ),
+            get_mut_u32_in_range_impl_0(self.this_.domains.p()).init(*self.prng),
         )
     }
 
     #[inline]
     pub unsafe fn call_u32(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> {
-        variant_2::new_in_place_index_t_1(
+    ) -> variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32> {
+        variant_3::new_in_place_index_t_1(
             IN_PLACE_INDEX_1,
-            InRangeImpl::<u32>::init(get_mut_u32_in_range_impl_1(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_u32_in_range_impl_1(self.this_.domains.p()).init(*self.prng),
         )
     }
 }
@@ -1364,37 +1221,34 @@ impl OneOfImplInitClosure<OneOfImplU32> {
 impl OneOfImplInitClosure<OneOfImplExtMulPairwiseTreeClosure> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> {
         variant::with_in_place_index_t::<ElementOfImplCorpusType, _>(
             IN_PLACE_INDEX_0,
-            ElementOfImpl::init_bit_gen_ref(get_mut_0_2(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_0_3(self.this_.domains.p()).init_2(*self.prng),
         )
     }
 
     #[inline]
     pub unsafe fn call_fuzz_ext_mul_pairwise_tree(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> {
         variant::with_in_place_index_t_1::<ElementOfImplCorpusType, _>(
             IN_PLACE_INDEX_1,
-            ElementOfImpl::init_bit_gen_ref(get_mut_1_2(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_1_3(self.this_.domains.p()).init_2(*self.prng),
         )
     }
 
     #[inline]
     pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
     ) -> variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType> {
         variant::with_in_place_index_t_2(
             IN_PLACE_INDEX_2,
-            &mut MapImplWasmOpcode::init(
-                get_mut_2::<2, _, _, _, 160>(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            ),
+            Ptr::to(&mut get_mut_2_3::<_, _, _, 160>(self.this_.domains.p()).init(*self.prng)),
         )
     }
 }
@@ -1402,291 +1256,145 @@ impl OneOfImplInitClosure<OneOfImplExtMulPairwiseTreeClosure> {
 impl OneOfImplInitClosure<OneOfImplI8> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8> {
-        variant_2::new_in_place_index_t(
+    ) -> variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8> {
+        variant_3::new_in_place_index_t(
             IN_PLACE_INDEX_0,
-            InRangeImpl::<i8>::init(get_mut_i8_element_of_impl_0(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_i8_element_of_impl_0(self.this_.domains.p()).init(*self.prng),
         )
     }
 
     #[inline]
     pub unsafe fn call_i8(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_2<__traits<i8, ElementOfImplCorpusType>, UnionI8> {
-        variant_2::new_in_place_index_t_1(
+    ) -> variant_3<__traits_2<i8, ElementOfImplCorpusType>, UnionI8> {
+        variant_3::new_in_place_index_t_1(
             IN_PLACE_INDEX_1,
-            ElementOfImpl::init(get_mut_i8_element_of_impl_1(&raw mut (*(*this).this_).domains), *(*this).prng),
+            get_mut_i8_element_of_impl_1(self.this_.domains.p()).init(*self.prng),
         )
     }
 }
 
 impl OneOfImplInitClosure<OneOfImplConstructorOfClosure> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
-        variant_3::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::new_in_place_index_t_element_of_impl_corpus_type_tuple(IN_PLACE_INDEX_0, &mut MapImplNumTypeVariant::init_constructor_of_closure(get_mut_constructor_of_closure_0_constructor_of_closure(&raw mut (*(*this).this_).domains), *(*this).prng))
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
+        variant_2::<8, CopyAssignmentElementOfImplCorpusTypeTuple>::new_in_place_index_t_element_of_impl_corpus_type_tuple(IN_PLACE_INDEX_0, Ptr::to(&mut get_mut_constructor_of_closure_0_constructor_of_closure(self.this_.domains.p()).init(*self.prng)))
     }
 
     #[inline]
     pub unsafe fn call_constructor_of_closure(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
-    ) -> variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
-        variant_3::new_in_place_index_t_1::<TupleTuple<tuple_1_4>, _>(
+    ) -> variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
+        variant_2::new_in_place_index_t_1::<TupleTuple<tuple_1_3>, _>(
             IN_PLACE_INDEX_1,
-            MapImplNumType::init::<tuple_1_4>(
-                get_mut_constructor_of_closure_1_constructor_of_closure(&raw mut (*(*this).this_).domains),
-                *(*this).prng,
-            ),
+            get_mut_constructor_of_closure_1_constructor_of_closure(self.this_.domains.p()).init(*self.prng),
         )
-    }
-}
-
-impl OneOfImplMutateClosureValue {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_0_2(&raw mut (*(*this).this_).domains);
-        {
-            rt::temp!(t, CopyableAny);
-            variant::<TraitsString, CopyConstructorStringTuple>::emplace_with_args::<CopyableAny, 0>((*this).val, {
-                Domain::init(t.p(), domain, *(*this).prng);
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_value(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_1_2(&raw mut (*(*this).this_).domains);
-        {
-            rt::temp!(t, TupleList<list<CopyableAny, allocator<CopyableAny>>>);
-            variant::emplace_with_args_1::<
-                TupleList<list<CopyableAny, allocator<CopyableAny>>>,
-                *mut UnionCopyableAnyList,
-            >((*this).val, {
-                MapImplValueVector::init_bit_gen_ref::<Domain<Value>>(t.p(), domain, *(*this).prng);
-                t.live()
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_value_2(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_2::<2, _, _, _, 232>(&raw mut (*(*this).this_).domains);
-        {
-            rt::temp!(
-                t,
-                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>
-            );
-            variant::emplace_with_args_2::<
-                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-            >((*this).val, {
-                MapImplStringMap::init_bit_gen_ref::<AggregateOfImplStringValue>(t.p(), domain, *(*this).prng);
-                t.live()
-            });
-        }
-    }
-}
-
-impl
-    OneOfImplMutateClosure_2<
-        OneOfImplExtMulPairwiseTreeClosure,
-        variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
-    >
-{
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_0_2(&raw mut (*(*this).this_).domains);
-        variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::emplace_with_args::<
-            ElementOfImplCorpusType,
-            0,
-        >((*this).val, &mut ElementOfImpl::init_bit_gen_ref(domain, *(*this).prng));
-    }
-
-    #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_1_2(&raw mut (*(*this).this_).domains);
-        variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::emplace_with_args::<
-            ElementOfImplCorpusType,
-            1,
-        >((*this).val, &mut ElementOfImpl::init_bit_gen_ref(domain, *(*this).prng));
-    }
-
-    #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_2::<2, _, _, _, 160>(&raw mut (*(*this).this_).domains);
-        variant::<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>::emplace_with_args::<
-            tuple_13<ElementOfImplCorpusType, u8, bool>,
-            2,
-        >((*this).val, &mut MapImplWasmOpcode::init(domain, *(*this).prng));
     }
 }
 
 impl OneOfImplMutateClosure<OneOfImplValue, VariantCopyableAny> {
     #[inline]
-    pub unsafe fn call_value(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_1_tuple(&raw mut (*(*this).this_).domains);
-        Domain::mutate(domain, get_mut_variant_1_2((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_0_tuple(self.this_.domains.p());
+        rt::temp!(t, CopyableAny);
+        self.val.emplace_with_args_0({
+            domain.init(t.p(), *self.prng);
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_value(&self, i: integral_constant<usize>) {
+        let domain = get_mut_1_tuple(self.this_.domains.p());
+        rt::temp!(t, CopyableAny);
+        self.val.emplace_with_args::<CopyableAny, 1>({
+            domain.init(t.p(), *self.prng);
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_value_2(&self, i: integral_constant<usize>) {
+        let domain = get_mut_2_tuple(self.this_.domains.p());
+        rt::temp!(t, CopyableAny);
+        self.val.emplace_with_args::<CopyableAny, 2>({
+            domain.init(t.p(), *self.prng);
+            t.live()
+        });
+    }
+
+    #[inline]
+    pub unsafe fn call_value_3(&self, i: integral_constant<usize>) {
+        let domain = get_mut_3_tuple(self.this_.domains.p());
+        rt::temp!(t, CopyableAny);
+        self.val.emplace_with_args::<CopyableAny, 3>({
+            domain.init(t.p(), *self.prng);
+            t.live()
+        });
     }
 }
 
-impl OneOfImplMutateClosureValue_2 {
+impl OneOfImplMutateClosureValue {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_0_2(&raw mut (*(*this).this_).domains);
-        Domain::mutate(domain, get_mut_variant_0_2((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_0_3(self.this_.domains.p());
+        rt::temp!(t, CopyableAny);
+        self.val.emplace_with_args_0({
+            domain.init(t.p(), *self.prng);
+            t.live()
+        });
     }
 
     #[inline]
-    pub unsafe fn call_fn(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_1_2(&raw mut (*(*this).this_).domains);
-        MapImplValueVector::mutate::<
-            SequenceContainerOfImplValue,
-            vector<Value, allocator<Value>>,
-            Domain<Value>,
-            list<CopyableAny, allocator<CopyableAny>>,
-            bool,
-            optional<bool>,
-            false,
-        >(
-            domain,
-            get_mut_variant_1_2::<TupleList<list<CopyableAny, allocator<CopyableAny>>>, _, _, *mut UnionCopyableAnyList>(
-                (*this).val,
-            ),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
+    pub unsafe fn call_fn(&self, i: integral_constant<usize>) {
+        let domain = get_mut_1_3(self.this_.domains.p());
+        rt::temp!(t, TupleList<list<CopyableAny, allocator<CopyableAny>>>);
+        self.val
+            .emplace_with_args_1::<TupleList<list<CopyableAny, allocator<CopyableAny>>>, Ptr<UnionCopyableAnyList>>({
+                domain.init_2(t.p(), *self.prng);
+                t.live()
+            });
     }
 
     #[inline]
-    pub unsafe fn call_fn_2(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_2::<2, _, _, _, 232>(&raw mut (*(*this).this_).domains);
-        MapImplStringMap::mutate::<
-            AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>,
-            MapValueString,
-            AggregateOfImplStringValue,
-            list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
-            bool,
-            optional<bool>,
-            { CONTAINER_HAS_MEMORY_DICT },
-        >(
-            domain,
-            get_mut::<
-                2,
-                _,
-                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-                *mut __impl<__copy_assignment<TraitsString, CopyConstructorStringTuple>>,
-                *mut UnionCopyableAnyList,
-                (),
-            >((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
+    pub unsafe fn call_fn_2(&self, i: integral_constant<usize>) {
+        let domain = get_mut_2_3::<_, _, _, 232>(self.this_.domains.p());
+        rt::temp!(t, TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>);
+        self.val.emplace_with_args_2::<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>>({
+            domain.init_2(t.p(), *self.prng);
+            t.live()
+        });
     }
 }
 
-impl OneOfImplMutateClosure<OneOfImplRecursionGroup, VariantVariant> {
+impl OneOfImplMutateClosureI32 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_recursion_group_0(&raw mut (*(*this).this_).domains);
-        AggregateOfImplSubType::mutate::<
-            list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
-            ElementOfImplCorpusType,
-        >(domain, get_mut_variant_0_2((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_arbitrary_impl_0(self.this_.domains.p());
+        self.val.emplace::<0, _, ()>(Ptr::to(&mut domain.init(*self.prng)));
     }
 
     #[inline]
-    pub unsafe fn call_recursion_group(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_recursion_group_1(&raw mut (*(*this).this_).domains);
-        AggregateOfImplSubType::mutate::<
-            list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
-            ElementOfImplCorpusType,
-        >(domain, get_mut_variant_1_2((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+    pub unsafe fn call_i32(&self, i: integral_constant<usize>) {
+        let domain = get_mut_arbitrary_impl_1(self.this_.domains.p());
+        self.val.emplace::<1, _, ()>(Ptr::to(&mut domain.init(*self.prng)));
     }
 }
 
-impl OneOfImplMutateClosureFlag_2 {
+impl OneOfImplMutateClosureU32 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_flag_0(&raw mut (*(*this).this_).domains);
-        BitFlagCombinationOfImpl::mutate(
-            domain,
-            get_mut_variant_0((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_u32_in_range_impl_0(self.this_.domains.p());
+        self.val.emplace::<0, _, ()>(Ptr::to(&mut domain.init(*self.prng)));
     }
 
     #[inline]
-    pub unsafe fn call_flag(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_flag_1(&raw mut (*(*this).this_).domains);
-        BitFlagCombinationOfImpl::mutate(
-            domain,
-            get_mut_variant_1((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl OneOfImplMutateClosureI32_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_arbitrary_impl_0(&raw mut (*(*this).this_).domains);
-        ElementOfImpl::mutate(
-            domain,
-            get_mut_variant_0((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_i32(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_arbitrary_impl_1(&raw mut (*(*this).this_).domains);
-        ArbitraryImpl::<i32>::mutate(
-            domain,
-            get_mut_variant_1((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-}
-
-impl OneOfImplMutateClosureU32_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_u32_in_range_impl_0(&raw mut (*(*this).this_).domains);
-        <ElementOfImpl<u32>>::mutate_u32(
-            domain,
-            get_mut_variant_0((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_u32_in_range_impl_1(&raw mut (*(*this).this_).domains);
-        InRangeImpl::<u32>::mutate(
-            domain,
-            get_mut_variant_1((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
+    pub unsafe fn call_u32(&self, i: integral_constant<usize>) {
+        let domain = get_mut_u32_in_range_impl_1(self.this_.domains.p());
+        self.val.emplace::<1, _, ()>(Ptr::to(&mut domain.init(*self.prng)));
     }
 }
 
@@ -1697,144 +1405,264 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_0_2(&raw mut (*(*this).this_).domains);
-        ElementOfImpl::mutate(
-            domain,
-            get_mut::<
-                0,
-                _,
-                ElementOfImplCorpusType,
-                *mut __impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>,
-                __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
-                *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
-            >((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_0_3(self.this_.domains.p());
+        self.val.emplace_with_args::<_, 0>(Ptr::to(&mut domain.init_2(*self.prng)));
+    }
+
+    #[inline]
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(&self, i: integral_constant<usize>) {
+        let domain = get_mut_1_3(self.this_.domains.p());
+        self.val.emplace_with_args::<_, 1>(Ptr::to(&mut domain.init_2(*self.prng)));
+    }
+
+    #[inline]
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(&self, i: integral_constant<usize>) {
+        let domain = get_mut_2_3::<_, _, _, 160>(self.this_.domains.p());
+        self.val.emplace_with_args::<_, 2>(Ptr::to(&mut domain.init(*self.prng)));
+    }
+}
+
+impl OneOfImplMutateClosureI8 {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_i8_element_of_impl_0(self.this_.domains.p());
+        self.val.emplace::<0, _, ()>(Ptr::to(&mut domain.init(*self.prng)));
+    }
+
+    #[inline]
+    pub unsafe fn call_i8(&self, i: integral_constant<usize>) {
+        let domain = get_mut_i8_element_of_impl_1(self.this_.domains.p());
+        self.val.emplace::<1, _, Ptr<UnionTriviallyAvailable_3<1, ElementOfImplCorpusType, 2>>>(Ptr::to(
+            &mut domain.init(*self.prng),
+        ));
+    }
+}
+
+impl OneOfImplMutateClosure_2<OneOfImplValue, VariantCopyableAny> {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_0_tuple(self.this_.domains.p());
+        domain.mutate(get_mut::<0, _, CopyableAny, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+
+    #[inline]
+    pub unsafe fn call_value(&self, i: integral_constant<usize>) {
+        let domain = get_mut_1_tuple(self.this_.domains.p());
+        domain.mutate(get_mut::<1, _, CopyableAny, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+
+    #[inline]
+    pub unsafe fn call_value_2(&self, i: integral_constant<usize>) {
+        let domain = get_mut_2_tuple(self.this_.domains.p());
+        domain.mutate(get_mut::<2, _, CopyableAny, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+
+    #[inline]
+    pub unsafe fn call_value_3(&self, i: integral_constant<usize>) {
+        let domain = get_mut_3_tuple(self.this_.domains.p());
+        domain.mutate(get_mut::<3, _, CopyableAny, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+}
+
+impl OneOfImplMutateClosureValue_2 {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_0_3(self.this_.domains.p());
+        domain.mutate(get_mut::<0, _, CopyableAny, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+
+    #[inline]
+    pub unsafe fn call_fn(&self, i: integral_constant<usize>) {
+        let domain = get_mut_1_3(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<1, _, TupleList<list<CopyableAny, allocator<CopyableAny>>>, Ptr<UnionCopyableAnyList>>(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_1_2(&raw mut (*(*this).this_).domains);
-        ElementOfImpl::mutate(
-            domain,
+    pub unsafe fn call_fn_2(&self, i: integral_constant<usize>) {
+        let domain = get_mut_2_3::<_, _, _, 232>(self.this_.domains.p());
+        domain.mutate(
             get_mut::<
-                1,
+                2,
                 _,
-                ElementOfImplCorpusType,
-                *mut __impl<__copy_assignment<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>>,
-                __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
-                *mut __union_0<UnionElementOfImplCorpusTypeTuple2, ElementOfImplCorpusType, ElementOfImplCorpusType>,
-            >((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+                TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
+                Ptr<UnionCopyableAnyList>,
+            >(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+}
+
+impl OneOfImplMutateClosureI32_2 {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_arbitrary_impl_0(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<0, _, ElementOfImplCorpusType, ()>(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_2::<2, _, _, _, 160>(&raw mut (*(*this).this_).domains);
-        MapImplWasmOpcode::mutate(domain, get((*this).val), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+    pub unsafe fn call_i32(&self, i: integral_constant<usize>) {
+        let domain = get_mut_arbitrary_impl_1(self.this_.domains.p());
+        domain.mutate(get_mut::<1, _, i32, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+}
+
+impl OneOfImplMutateClosureU32_2 {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_u32_in_range_impl_0(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<0, _, ElementOfImplCorpusType, ()>(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_u32(&self, i: integral_constant<usize>) {
+        let domain = get_mut_u32_in_range_impl_1(self.this_.domains.p());
+        domain.mutate(get_mut::<1, _, u32, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
+    }
+}
+
+impl
+    OneOfImplMutateClosure_2<
+        OneOfImplExtMulPairwiseTreeClosure,
+        variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
+    >
+{
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_0_3(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<0, _, ElementOfImplCorpusType, ()>(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(&self, i: integral_constant<usize>) {
+        let domain = get_mut_1_3(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<1, _, ElementOfImplCorpusType, ()>(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(&self, i: integral_constant<usize>) {
+        let domain = get_mut_2_3::<_, _, _, 160>(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<2, _, tuple_13<ElementOfImplCorpusType, u8, bool>, ()>(self.val),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
+        );
     }
 }
 
 impl OneOfImplMutateClosureI8_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_i8_element_of_impl_0(&raw mut (*(*this).this_).domains);
-        InRangeImpl::<i8>::mutate(
-            domain,
-            get_mut_variant_0((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
-        );
+    pub unsafe fn call(&self, i: integral_constant<usize>) {
+        let domain = get_mut_i8_element_of_impl_0(self.this_.domains.p());
+        domain.mutate(get_mut::<0, _, i8, ()>(self.val), *self.prng, self.metadata, *self.only_shrink);
     }
 
     #[inline]
-    pub unsafe fn call_i8(this: *const Self, i: integral_constant<usize>) {
-        let domain = get_mut_i8_element_of_impl_1(&raw mut (*(*this).this_).domains);
-        ElementOfImpl::mutate(
-            domain,
-            get_mut_variant_1::<
-                ElementOfImplCorpusType,
-                _,
-                _,
-                *mut UnionTriviallyAvailable_3<1, ElementOfImplCorpusType, 2>,
-            >((*this).val),
-            *(*this).prng,
-            (*this).metadata,
-            *(*this).only_shrink,
+    pub unsafe fn call_i8(&self, i: integral_constant<usize>) {
+        let domain = get_mut_i8_element_of_impl_1(self.this_.domains.p());
+        domain.mutate(
+            get_mut::<1, _, ElementOfImplCorpusType, Ptr<UnionTriviallyAvailable_3<1, ElementOfImplCorpusType, 2>>>(
+                self.val,
+            ),
+            *self.prng,
+            self.metadata,
+            *self.only_shrink,
         );
+    }
+}
+
+impl OneOfImplGetValueClosure<OneOfImplValue, VariantCopyableAny> {
+    #[inline]
+    pub unsafe fn call_value(&self, ret: Ptr<Value>, i: integral_constant<usize>) {
+        let domain = get_copy_0_2(self.this_.domains.p());
+        domain.get_value_copyable_any(ret, get::<0, _, CopyableAny, ()>(self.v));
     }
 }
 
 impl OneOfImplGetValueClosureValue {
     #[inline]
-    pub unsafe fn call(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
-        let domain = get_copy_0_tuple_2(&raw const (*(*this).this_).domains);
-        Domain::get_value_copyable_any(ret, domain, crate::lib::variant::get::<0, _, CopyableAny>((*this).v));
+    pub unsafe fn call(&self, ret: Ptr<Value>, i: integral_constant<usize>) {
+        let domain = get_copy_0_tuple_2(self.this_.domains.p());
+        domain.get_value_copyable_any(ret, get::<0, _, CopyableAny, ()>(self.v));
     }
 
     #[inline]
-    pub unsafe fn call_value(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
-        let domain = get_copy_1_tuple_2(&raw const (*(*this).this_).domains);
-        MapImplValueVector::get_value_tuple::<Domain<Value>>(
+    pub unsafe fn call_fn(&self, ret: Ptr<Value>, i: integral_constant<usize>) {
+        let domain = get_copy_1_tuple_2(self.this_.domains.p());
+        domain.get_value_2::<Domain<Value>>(
             ret,
-            domain,
-            crate::lib::variant::get::<1, _, TupleList<list<CopyableAny, allocator<CopyableAny>>>>((*this).v),
+            get::<1, _, TupleList<list<CopyableAny, allocator<CopyableAny>>>, Ptr<UnionCopyableAnyList>>(self.v),
         );
     }
 
     #[inline]
-    pub unsafe fn call_value_2(ret: *mut Value, this: *const Self, i: integral_constant<usize>) {
-        let domain = get_copy_2_3::<_, _, _, 232>(&raw const (*(*this).this_).domains);
-        MapImplStringMap::get_value_tuple::<AggregateOfImplStringValue>(
+    pub unsafe fn call_fn_2(&self, ret: Ptr<Value>, i: integral_constant<usize>) {
+        let domain = get_copy_2_3::<_, _, _, 232>(self.this_.domains.p());
+        domain.get_value_2::<AggregateOfImplStringValue>(
             ret,
-            domain,
-            crate::lib::variant::get::<
+            get::<
                 2,
                 _,
                 TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-            >((*this).v),
+                Ptr<UnionCopyableAnyList>,
+            >(self.v),
         );
     }
 }
 
 impl OneOfImplGetValueClosureI32 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> i32 {
-        let domain = get_copy_arbitrary_impl_0(&raw const (*(*this).this_).domains);
-        <ElementOfImpl<i32>>::get_value(domain, *get_2::<0, _, _, ElementOfImplCorpusType>((*this).v))
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> i32 {
+        let domain = get_copy_arbitrary_impl_0(self.this_.domains.p());
+        domain.get_value(*get::<0, _, ElementOfImplCorpusType, ()>(self.v))
     }
 
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, i: integral_constant<usize>) -> i32 {
-        let domain = get_copy_arbitrary_impl_1(&raw const (*(*this).this_).domains);
-        DomainBaseI32ArbitraryImpl::get_value(
-            domain as *const DomainBaseI32ArbitraryImpl,
-            *get_2::<1, _, _, i32>((*this).v),
-        )
+    pub unsafe fn call_i32(&self, i: integral_constant<usize>) -> i32 {
+        let domain = get_copy_arbitrary_impl_1(self.this_.domains.p());
+        domain.get_value(*get::<1, _, i32, ()>(self.v))
     }
 }
 
 impl OneOfImplGetValueClosureU32 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> u32 {
-        let domain = get_copy_u32_0(&raw const (*(*this).this_).domains);
-        <ElementOfImpl<u32>>::get_value_u32(domain, *get_2::<0, _, _, ElementOfImplCorpusType>((*this).v))
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> u32 {
+        let domain = get_copy_u32_0(self.this_.domains.p());
+        domain.get_value(*get::<0, _, ElementOfImplCorpusType, ()>(self.v))
     }
 
     #[inline]
-    pub unsafe fn call_u32(this: *const Self, i: integral_constant<usize>) -> u32 {
-        let domain = get_copy_u32_1(&raw const (*(*this).this_).domains);
-        DomainBaseU32InRangeImpl::get_value(
-            domain as *const DomainBaseU32InRangeImpl,
-            *get_2::<1, _, _, u32>((*this).v),
-        )
+    pub unsafe fn call_u32(&self, i: integral_constant<usize>) -> u32 {
+        let domain = get_copy_u32_1(self.this_.domains.p());
+        domain.get_value(*get::<1, _, u32, ()>(self.v))
     }
 }
 
@@ -1845,404 +1673,215 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> FuzzExtMulPairwiseTree {
-        let domain = get_copy_0_tuple_2(&raw const (*(*this).this_).domains);
-        <ElementOfImpl<FuzzExtMulPairwiseTree>>::get_value(domain, *crate::lib::variant::get::<0, _, _>((*this).v))
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> FuzzExtMulPairwiseTree {
+        let domain = get_copy_0_tuple_2(self.this_.domains.p());
+        domain.get_value(*get::<0, _, ElementOfImplCorpusType, ()>(self.v))
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> FuzzExtMulPairwiseTree {
-        let domain = get_copy_1_tuple_2(&raw const (*(*this).this_).domains);
-        <ElementOfImpl<FuzzExtMulPairwiseTree>>::get_value(domain, *crate::lib::variant::get::<1, _, _>((*this).v))
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(&self, i: integral_constant<usize>) -> FuzzExtMulPairwiseTree {
+        let domain = get_copy_1_tuple_2(self.this_.domains.p());
+        domain.get_value(*get::<1, _, ElementOfImplCorpusType, ()>(self.v))
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) -> FuzzExtMulPairwiseTree {
-        let domain = get_copy_2_3::<_, _, _, 160>(&raw const (*(*this).this_).domains);
-        MapImplWasmOpcode::get_value(domain, crate::lib::variant::get::<2, _, _>((*this).v))
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(&self, i: integral_constant<usize>) -> FuzzExtMulPairwiseTree {
+        let domain = get_copy_2_3::<_, _, _, 160>(self.this_.domains.p());
+        domain.get_value(get::<2, _, tuple_13<ElementOfImplCorpusType, u8, bool>, ()>(self.v))
     }
 }
 
 impl OneOfImplGetValueClosureI8 {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> i8 {
-        let domain = get_copy_i8_element_of_impl_0(&raw const (*(*this).this_).domains);
-        DomainBaseI8InRangeImpl::get_value(domain as *const DomainBaseI8InRangeImpl, *get_2::<0, _, _, i8>((*this).v))
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> i8 {
+        let domain = get_copy_i8_element_of_impl_0(self.this_.domains.p());
+        domain.get_value(*get::<0, _, i8, ()>(self.v))
     }
 
     #[inline]
-    pub unsafe fn call_i8(this: *const Self, i: integral_constant<usize>) -> i8 {
-        let domain = get_copy_i8_element_of_impl_1(&raw const (*(*this).this_).domains);
-        <ElementOfImpl<i8>>::get_value(domain, *get_2::<1, _, _, ElementOfImplCorpusType>((*this).v))
-    }
-}
-
-impl OneOfImplGetValueClosure<OneOfImplConstructorOfClosure, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> ValType {
-        let domain = get_copy_constructor_of_closure_0_constructor_of_closure(&raw const (*(*this).this_).domains);
-        MapImplNumTypeVariant::get_value(
-            domain,
-            crate::lib::variant::get::<0, _, TupleElementOfImplCorpusTypeVariant>((*this).v),
-        )
-    }
-
-    #[inline]
-    pub unsafe fn call_constructor_of_closure(this: *const Self, i: integral_constant<usize>) -> ValType {
-        let domain = get_copy_constructor_of_closure_1_constructor_of_closure(&raw const (*(*this).this_).domains);
-        MapImplNumType::get_value_tuple_2::<NumType, tuple_1_4>(
-            domain,
-            crate::lib::variant::get::<1, _, TupleTuple<tuple_1_4>>((*this).v),
-        )
+    pub unsafe fn call_i8(&self, i: integral_constant<usize>) -> i8 {
+        let domain = get_copy_i8_element_of_impl_1(self.this_.domains.p());
+        domain.get_value(*get::<
+            1,
+            _,
+            ElementOfImplCorpusType,
+            Ptr<UnionTriviallyAvailable_3<1, ElementOfImplCorpusType, 2>>,
+        >(self.v))
     }
 }
 
 impl OneOfImplFromValueClosure<OneOfImplValue, Value, OptionalCopyableAnyVariant> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalCopyableAny);
-        Domain::from_value_2::<
-            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
-            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
-        >(&raw mut corpus_value, get_copy_0_3(&raw const (*(*this).this_).domains), (*this).v);
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
-        ) {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalCopyableAny, mut corpus_value = get_copy_0_2(self.this_.domains.p()).from_value_2::<unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef), unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny)>(self.v));
+        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&corpus_value.base)
+        {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        Domain::validate_corpus_value(
-            &raw mut valid,
-            get_copy_0_3(&raw const (*(*this).this_).domains),
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_0_2(self.this_.domains.p()).validate_corpus_value_2(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalCopyableAnyVariant::emplace_in_place_index_t::<CopyableAny, 0>(
-            (*this).res,
-            IN_PLACE_INDEX_0_STATIC.p(),
-            OptionalCopyableAny::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace_in_place_index_t::<_, 0>(IN_PLACE_INDEX_0_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_value(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalCopyableAny);
-        Domain::from_value_2::<
-            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
-            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
-        >(&raw mut corpus_value, get_copy_1_3(&raw const (*(*this).this_).domains), (*this).v);
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
-        ) {
+    pub unsafe fn call_value(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalCopyableAny, mut corpus_value = get_copy_1_2(self.this_.domains.p()).from_value_2::<unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef), unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny)>(self.v));
+        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&corpus_value.base)
+        {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        Domain::validate_corpus_value(
-            &raw mut valid,
-            get_copy_1_3(&raw const (*(*this).this_).domains),
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_1_2(self.this_.domains.p()).validate_corpus_value_2(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalCopyableAnyVariant::emplace_in_place_index_t::<CopyableAny, 1>(
-            (*this).res,
-            IN_PLACE_INDEX_1_STATIC.p(),
-            OptionalCopyableAny::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace_in_place_index_t::<_, 1>(IN_PLACE_INDEX_1_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_value_2(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalCopyableAny);
-        Domain::from_value_2::<
-            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
-            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
-        >(&raw mut corpus_value, get_copy_2_tuple(&raw const (*(*this).this_).domains), (*this).v);
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
-        ) {
+    pub unsafe fn call_value_2(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalCopyableAny, mut corpus_value = get_copy_2_tuple(self.this_.domains.p()).from_value_2::<unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef), unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny)>(self.v));
+        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&corpus_value.base)
+        {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        Domain::validate_corpus_value(
-            &raw mut valid,
-            get_copy_2_tuple(&raw const (*(*this).this_).domains),
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_2_tuple(self.this_.domains.p()).validate_corpus_value_2(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalCopyableAnyVariant::emplace_in_place_index_t::<CopyableAny, 2>(
-            (*this).res,
-            IN_PLACE_INDEX_2_STATIC.p(),
-            OptionalCopyableAny::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace_in_place_index_t::<_, 2>(IN_PLACE_INDEX_2_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_value_3(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalCopyableAny);
-        Domain::from_value_2::<
-            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
-            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
-        >(&raw mut corpus_value, get_copy_3_2(&raw const (*(*this).this_).domains), (*this).v);
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
-        ) {
+    pub unsafe fn call_value_3(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalCopyableAny, mut corpus_value = get_copy_3_2(self.this_.domains.p()).from_value_2::<unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef), unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny)>(self.v));
+        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&corpus_value.base)
+        {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        Domain::validate_corpus_value(
-            &raw mut valid,
-            get_copy_3_2(&raw const (*(*this).this_).domains),
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_3_2(self.this_.domains.p()).validate_corpus_value_2(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalCopyableAnyVariant::emplace_in_place_index_t::<CopyableAny, 3>(
-            (*this).res,
-            IN_PLACE_INDEX_3_STATIC.p(),
-            OptionalCopyableAny::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace_in_place_index_t::<_, 3>(IN_PLACE_INDEX_3_STATIC.p(), corpus_value.deref_move());
         true
     }
 }
 
 impl OneOfImplFromValueClosureValue {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalCopyableAny);
-        Domain::from_value_2::<
-            unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef),
-            unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny),
-        >(&raw mut corpus_value, get_copy_0_tuple_2(&raw const (*(*this).this_).domains), (*this).v);
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
-        ) {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalCopyableAny, mut corpus_value = get_copy_0_tuple_2(self.this_.domains.p()).from_value_2::<unsafe fn(*mut Value, *mut TypedDomainConcept<Value>, BitGenRef), unsafe fn(*mut Value, *const TypedDomainConcept<Value>, *const CopyableAny)>(self.v));
+        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&corpus_value.base)
+        {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        Domain::validate_corpus_value(
-            &raw mut valid,
-            get_copy_0_tuple_2(&raw const (*(*this).this_).domains),
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_0_tuple_2(self.this_.domains.p()).validate_corpus_value_2(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>::emplace_in_place_index_t::<CopyableAny, 0>((*this).res, IN_PLACE_INDEX_0_STATIC.p(), OptionalCopyableAny::deref_move(&raw mut corpus_value));
+        self.res.emplace_in_place_index_t::<_, 0>(IN_PLACE_INDEX_0_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_fn(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalCopyableAnyListTuple);
-        MapImplValueVector::from_value_2(
-            &raw mut corpus_value,
-            get_copy_1_tuple_2(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !OptionalStorageBaseCopyableAnyListTuple::has_value(&raw const corpus_value.base.base.base.base.base) {
+    pub unsafe fn call_fn(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalCopyableAnyListTuple, mut corpus_value = get_copy_1_tuple_2(self.this_.domains.p()).from_value_2(self.v));
+        if !OptionalStorageBaseCopyableAnyListTuple::has_value(&corpus_value.base) {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        MapImplValueVector::validate_corpus_value::<
-            SequenceContainerOfImplValue,
-            vector<Value, allocator<Value>>,
-            Domain<Value>,
-            list<CopyableAny, allocator<CopyableAny>>,
-            bool,
-            optional<bool>,
-            (),
-        >(
-            &raw mut valid,
-            get_copy_1_tuple_2(&raw const (*(*this).this_).domains),
-            OptionalCopyableAnyListTuple::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_1_tuple_2(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>::emplace_in_place_index_t::<TupleList<list<CopyableAny, allocator<CopyableAny>>>, 1>((*this).res, IN_PLACE_INDEX_1_STATIC.p(), OptionalCopyableAnyListTuple::deref_move(&raw mut corpus_value));
+        self.res.emplace::<_, 1>(IN_PLACE_INDEX_1_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_fn_2(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalStringTupleList);
-        MapImplStringMap::from_value_2(
-            &raw mut corpus_value,
-            get_copy_2_3::<_, _, _, 232>(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !OptionalStorageBaseStringTuple::has_value(&raw const corpus_value.base.base.base.base.base) {
+    pub unsafe fn call_fn_2(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalStringTupleList, mut corpus_value = get_copy_2_3::<_, _, _, 232>(self.this_.domains.p()).from_value_2(self.v));
+        if !OptionalStorageBaseStringTuple::has_value(&corpus_value.base) {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        MapImplStringMap::validate_corpus_value::<
-            AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>,
-            MapValueString,
-            AggregateOfImplStringValue,
-            list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>,
-            bool,
-            optional<bool>,
-            (),
-        >(
-            &raw mut valid,
-            get_copy_2_3::<_, _, _, 232>(&raw const (*(*this).this_).domains),
-            OptionalStringTupleList::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_2_3::<_, _, _, 232>(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<variant<TraitsString, CopyConstructorStringTuple>, OptionalMoveBaseCopyableAnyVariant>::emplace_in_place_index_t::<TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, 2>((*this).res, IN_PLACE_INDEX_2_STATIC.p(), OptionalStringTupleList::deref_move(&raw mut corpus_value));
+        self.res.emplace::<_, 2>(IN_PLACE_INDEX_2_STATIC.p(), corpus_value.deref_move());
         true
     }
 }
 
 impl OneOfImplFromValueClosure<OneOfImplRecursionGroup, RecursionGroup, OptionalList> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalTupleList);
-        AggregateOfImplSubType::from_value::<(), ()>(
-            &raw mut corpus_value,
-            get_copy_recursion_group_0(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
-        let _corpus_value = rt::guard(&raw mut corpus_value);
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalTupleList, mut corpus_value = get_copy_recursion_group_0(self.this_.domains.p()).from_value::<(), ()>(self.v));
         if !__optional_storage_base::<TupleVariant, __optional_destruct_base<TupleVariant>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
+            &corpus_value.base,
         ) {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        AggregateOfImplSubType::validate_corpus_value_recursion_group(
-            &raw mut valid,
-            get_copy_recursion_group_0(&raw const (*(*this).this_).domains),
-            OptionalTupleList::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_recursion_group_0(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalList::emplace_in_place_index_t::<TupleVariant, 0>(
-            (*this).res,
-            IN_PLACE_INDEX_0_STATIC.p(),
-            OptionalTupleList::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace::<_, 0>(IN_PLACE_INDEX_0_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_recursion_group(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = rt::room!(OptionalTupleList);
-        AggregateOfImplSubType::from_value::<(), ()>(
-            &raw mut corpus_value,
-            get_copy_recursion_group_1(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
-        let _corpus_value = rt::guard(&raw mut corpus_value);
+    pub unsafe fn call_recursion_group(&self, i: integral_constant<usize>) -> bool {
+        rt::object!(OptionalTupleList, mut corpus_value = get_copy_recursion_group_1(self.this_.domains.p()).from_value::<(), ()>(self.v));
         if !__optional_storage_base::<TupleVariant, __optional_destruct_base<TupleVariant>>::has_value(
-            &raw const corpus_value.base.base.base.base.base,
+            &corpus_value.base,
         ) {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        AggregateOfImplSubType::validate_corpus_value_recursion_group(
-            &raw mut valid,
-            get_copy_recursion_group_1(&raw const (*(*this).this_).domains),
-            OptionalTupleList::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_recursion_group_1(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalList::emplace_in_place_index_t::<TupleVariant, 1>(
-            (*this).res,
-            IN_PLACE_INDEX_1_STATIC.p(),
-            OptionalTupleList::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace::<_, 1>(IN_PLACE_INDEX_1_STATIC.p(), corpus_value.deref_move());
         true
     }
 }
 
 impl OneOfImplFromValueClosure<OneOfImplFlag, Flag, OptionalFlag> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = DomainBaseFlag::from_value(
-            get_copy_flag_0(&raw const (*(*this).this_).domains) as *const DomainBaseFlag,
-            *(*this).v,
-        );
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_flag_0(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        BitFlagCombinationOfImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_flag_0(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_flag_0(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalFlag::emplace_in_place_index_t::<_, 0>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<0>>, _, in_place_index_t<0>>(
             IN_PLACE_INDEX_0_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
 
     #[inline]
-    pub unsafe fn call_flag(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = DomainBaseFlag::from_value(
-            get_copy_flag_1(&raw const (*(*this).this_).domains) as *const DomainBaseFlag,
-            *(*this).v,
-        );
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call_flag(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_flag_1(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        BitFlagCombinationOfImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_flag_1(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_flag_1(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalFlag::emplace_in_place_index_t::<_, 1>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<1>>, _, in_place_index_t<1>>(
             IN_PLACE_INDEX_1_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
@@ -2250,53 +1889,35 @@ impl OneOfImplFromValueClosure<OneOfImplFlag, Flag, OptionalFlag> {
 
 impl OneOfImplFromValueClosure<OneOfImplI32, i32, OptionalElementOfImplCorpusTypeVariantI32> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value =
-            ElementOfImpl::from_value_3(get_copy_arbitrary_impl_0(&raw const (*(*this).this_).domains), *(*this).v);
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_arbitrary_impl_0(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_arbitrary_impl_0(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_arbitrary_impl_0(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalElementOfImplCorpusTypeVariantI32::emplace_in_place_index_t::<_, 0>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<0>>, _, in_place_index_t<0>>(
             IN_PLACE_INDEX_0_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
 
     #[inline]
-    pub unsafe fn call_i32(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = DomainBaseI32ArbitraryImpl::from_value(
-            get_copy_arbitrary_impl_1(&raw const (*(*this).this_).domains) as *const DomainBaseI32ArbitraryImpl,
-            *(*this).v,
-        );
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call_i32(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_arbitrary_impl_1(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        ArbitraryImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_arbitrary_impl_1(&raw const (*(*this).this_).domains),
-            optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_arbitrary_impl_1(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalElementOfImplCorpusTypeVariantI32::emplace_in_place_index_t::<_, 1>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<1>>, _, in_place_index_t<1>>(
             IN_PLACE_INDEX_1_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
@@ -2304,53 +1925,35 @@ impl OneOfImplFromValueClosure<OneOfImplI32, i32, OptionalElementOfImplCorpusTyp
 
 impl OneOfImplFromValueClosure<OneOfImplU32, u32, OptionalElementOfImplCorpusTypeVariantU32> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value =
-            ElementOfImpl::from_value_3(get_copy_u32_0(&raw const (*(*this).this_).domains), *(*this).v);
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_u32_0(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        <ElementOfImpl<u32>>::validate_corpus_value_u32(
-            &raw mut valid,
-            get_copy_u32_0(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_u32_0(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalElementOfImplCorpusTypeVariantU32::emplace_in_place_index_t::<_, 0>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<0>>, _, in_place_index_t<0>>(
             IN_PLACE_INDEX_0_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
 
     #[inline]
-    pub unsafe fn call_u32(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = DomainBaseU32InRangeImpl::from_value(
-            get_copy_u32_1(&raw const (*(*this).this_).domains) as *const DomainBaseU32InRangeImpl,
-            *(*this).v,
-        );
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call_u32(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_u32_1(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        InRangeImpl::<u32>::validate_corpus_value(
-            &raw mut valid,
-            get_copy_u32_1(&raw const (*(*this).this_).domains),
-            optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_u32_1(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalElementOfImplCorpusTypeVariantU32::emplace_in_place_index_t::<_, 1>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<1>>, _, in_place_index_t<1>>(
             IN_PLACE_INDEX_1_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
@@ -2358,143 +1961,79 @@ impl OneOfImplFromValueClosure<OneOfImplU32, u32, OptionalElementOfImplCorpusTyp
 
 impl OneOfImplFromValueClosureFuzzExtMulPairwiseTree {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value =
-            ElementOfImpl::from_value_2(get_copy_0_tuple_2(&raw const (*(*this).this_).domains), (*this).v);
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_0_tuple_2(self.this_.domains.p()).from_value_2(self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_0_tuple_2(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_0_tuple_2(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<
-            variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
-        >::emplace_in_place_index_t::<ElementOfImplCorpusType, 0>(
-            (*this).res,
-            IN_PLACE_INDEX_0_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace::<_, 0>(IN_PLACE_INDEX_0_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value =
-            ElementOfImpl::from_value_2(get_copy_1_tuple_2(&raw const (*(*this).this_).domains), (*this).v);
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_1_tuple_2(self.this_.domains.p()).from_value_2(self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_1_tuple_2(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_1_tuple_2(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<
-            variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
-        >::emplace_in_place_index_t::<ElementOfImplCorpusType, 1>(
-            (*this).res,
-            IN_PLACE_INDEX_1_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace::<_, 1>(IN_PLACE_INDEX_1_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value =
-            MapImplWasmOpcode::from_value(get_copy_2_3::<_, _, _, 160>(&raw const (*(*this).this_).domains), (*this).v);
-        if !OptionalStorageBaseElementOfImplCorpusTypeTupleU8U8::has_value_2(
-            &raw const corpus_value.base.base.base.base.base,
-        ) {
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_2_3::<_, _, _, 160>(self.this_.domains.p()).from_value(self.v);
+        if !OptionalStorageBaseElementOfImplCorpusTypeTupleU8U8::has_value_2(&corpus_value.base) {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        MapImplWasmOpcode::validate_corpus_value(
-            &raw mut valid,
-            get_copy_2_3::<_, _, _, 160>(&raw const (*(*this).this_).domains),
-            OptionalElementOfImplCorpusTypeTupleU8U8::deref_mut_3(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_2_3::<_, _, _, 160>(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut_3()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<
-            variant<TraitsElementOfImplCorpusType, CopyConstructorElementOfImplCorpusType>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariantElementOfImplCorpusType,
-        >::emplace_in_place_index_t_tuple::<tuple_13<ElementOfImplCorpusType, u8, bool>, 2>(
-            (*this).res,
-            IN_PLACE_INDEX_2_STATIC.p(),
-            OptionalElementOfImplCorpusTypeTupleU8U8::deref_move_3(&raw mut corpus_value),
-        );
+        self.res.emplace_in_place_index_t_tuple::<_, 2>(IN_PLACE_INDEX_2_STATIC.p(), corpus_value.deref_move_3());
         true
     }
 }
 
 impl OneOfImplFromValueClosure<OneOfImplI8, i8, OptionalI8Variant> {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = DomainBaseI8InRangeImpl::from_value(
-            get_copy_i8_element_of_impl_0(&raw const (*(*this).this_).domains) as *const DomainBaseI8InRangeImpl,
-            *(*this).v,
-        );
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_i8_element_of_impl_0(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        InRangeImpl::<i8>::validate_corpus_value(
-            &raw mut valid,
-            get_copy_i8_element_of_impl_0(&raw const (*(*this).this_).domains),
-            optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_i8_element_of_impl_0(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalI8Variant::emplace_in_place_index_t::<_, 0>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<0>>, _, in_place_index_t<0>>(
             IN_PLACE_INDEX_0_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
 
     #[inline]
-    pub unsafe fn call_i8(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = <ElementOfImpl<i8>>::from_value_i8(
-            get_copy_i8_element_of_impl_1(&raw const (*(*this).this_).domains),
-            *(*this).v,
-        );
-        if !corpus_value.base.base.base.base.base.has_value() {
+    pub unsafe fn call_i8(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value = get_copy_i8_element_of_impl_1(self.this_.domains.p()).from_value(*self.v);
+        if !corpus_value.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut valid,
-            get_copy_i8_element_of_impl_1(&raw const (*(*this).this_).domains),
-            *optional::deref_mut(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_i8_element_of_impl_1(self.this_.domains.p()).validate_corpus_value(*corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        OptionalI8Variant::emplace_in_place_index_t::<_, 1>(
-            (*this).res,
+        self.res.emplace_3::<Ptr<in_place_index_t<1>>, _, in_place_index_t<1>>(
             IN_PLACE_INDEX_1_STATIC.p(),
-            optional::deref_move(&raw mut corpus_value),
+            corpus_value.deref_move(),
         );
         true
     }
@@ -2502,155 +2041,93 @@ impl OneOfImplFromValueClosure<OneOfImplI8, i8, OptionalI8Variant> {
 
 impl OneOfImplFromValueClosureConstructorOfClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = MapImplNumTypeVariant::from_value(
-            get_copy_constructor_of_closure_0_constructor_of_closure(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
-        if !__optional_storage_base::has_value_2(&raw const corpus_value.base.base.base.base.base) {
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value =
+            get_copy_constructor_of_closure_0_constructor_of_closure(self.this_.domains.p()).from_value(self.v);
+        if !__optional_storage_base::<
+            TupleElementOfImplCorpusTypeVariant,
+            OptionalDestructBaseTrue<TupleElementOfImplCorpusTypeVariant>,
+        >::has_value_2(&corpus_value.base)
+        {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        MapImplNumTypeVariant::validate_corpus_value(
-            &raw mut valid,
-            get_copy_constructor_of_closure_0_constructor_of_closure(&raw const (*(*this).this_).domains),
-            OptionalElementOfImplCorpusTypeVariant_3::deref_mut_2(&raw mut corpus_value),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_constructor_of_closure_0_constructor_of_closure(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut_2()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<
-            variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-        >::emplace_in_place_index_t_tuple::<TupleElementOfImplCorpusTypeVariant, 0>(
-            (*this).res,
-            IN_PLACE_INDEX_0_STATIC.p(),
-            OptionalElementOfImplCorpusTypeVariant_3::deref_move(&raw mut corpus_value),
-        );
+        self.res.emplace_in_place_index_t_tuple::<_, 0>(IN_PLACE_INDEX_0_STATIC.p(), corpus_value.deref_move());
         true
     }
 
     #[inline]
-    pub unsafe fn call_constructor_of_closure(this: *const Self, i: integral_constant<usize>) -> bool {
-        let mut corpus_value = MapImplNumType::from_value(
-            get_copy_constructor_of_closure_1_constructor_of_closure(&raw const (*(*this).this_).domains),
-            (*this).v,
-        );
+    pub unsafe fn call_constructor_of_closure(&self, i: integral_constant<usize>) -> bool {
+        let corpus_value =
+            get_copy_constructor_of_closure_1_constructor_of_closure(self.this_.domains.p()).from_value(self.v);
         if !corpus_value.base.base.base.base.base.has_value() {
             return false;
         }
-        let mut valid = rt::room!(Status);
-        MapImplNumType::validate_corpus_value(
-            &raw mut valid,
-            get_copy_constructor_of_closure_1_constructor_of_closure(&raw const (*(*this).this_).domains),
-            optional_2::<TupleTuple<tuple_1_4>, OptionalMoveBaseElementOfImplCorpusTypeTuple>::deref_mut(
-                &raw mut corpus_value,
-            ),
-        );
-        let _valid = rt::guard(&raw mut valid);
-        if !Status::ok(&raw const valid) {
+        rt::object!(Status, mut valid = get_copy_constructor_of_closure_1_constructor_of_closure(self.this_.domains.p()).validate_corpus_value(corpus_value.deref_mut()));
+        if !valid.ok() {
             return false;
         }
-        optional_2::<
-            variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-            OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
-        >::emplace_in_place_index_t::<TupleTuple<tuple_1_4>, 1>(
-            (*this).res,
-            IN_PLACE_INDEX_1_STATIC.p(),
-            optional_2::<TupleTuple<tuple_1_4>, OptionalMoveBaseElementOfImplCorpusTypeTuple>::deref_move_2(
-                &raw mut corpus_value,
-            ),
-        );
+        self.res.emplace::<_, 1>(IN_PLACE_INDEX_1_STATIC.p(), corpus_value.deref_move_2());
         true
+    }
+}
+
+impl OneOfImplValidateCorpusValueClosure<OneOfImplValue, VariantCopyableAny> {
+    #[inline]
+    pub unsafe fn call_value(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_0_2(self.this_.domains.p()).validate_corpus_value_2(get::<0, _, CopyableAny, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 }
 
 impl OneOfImplValidateCorpusValueClosureValue {
     #[inline]
-    pub unsafe fn call_value(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        Domain::validate_corpus_value(
-            &raw mut s,
-            get_copy_0_tuple_2(&raw const (*(*this).this_).domains),
-            crate::lib::variant::get::<0, _, CopyableAny>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_0_tuple_2(self.this_.domains.p()).validate_corpus_value_2(get::<0, _, CopyableAny, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 
     #[inline]
-    pub unsafe fn call_value_2(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        MapImplValueVector::validate_corpus_value::<
-            SequenceContainerOfImplValue,
-            vector<Value, allocator<Value>>,
-            Domain<Value>,
-            list<CopyableAny, allocator<CopyableAny>>,
-            bool,
-            optional<bool>,
-            (),
-        >(
-            &raw mut s,
-            get_copy_1_tuple_2(&raw const (*(*this).this_).domains),
-            crate::lib::variant::get::<1, _, TupleList<list<CopyableAny, allocator<CopyableAny>>>>(
-                (*this).corpus_value,
-            ),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call_fn(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_1_tuple_2(self.this_.domains.p()).validate_corpus_value(get::<1, _, TupleList<list<CopyableAny, allocator<CopyableAny>>>, Ptr<UnionCopyableAnyList>>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
+    }
+
+    #[inline]
+    pub unsafe fn call_fn_2(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_2_3::<_, _, _, 232>(self.this_.domains.p()).validate_corpus_value(get::<2, _, TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>, Ptr<UnionCopyableAnyList>>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 }
 
 impl OneOfImplValidateCorpusValueClosureI32 {
     #[inline]
-    pub unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut s,
-            get_copy_arbitrary_impl_0(&raw const (*(*this).this_).domains),
-            *get_2::<0, _, _, ElementOfImplCorpusType>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_arbitrary_impl_0(self.this_.domains.p()).validate_corpus_value(*get::<0, _, ElementOfImplCorpusType, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 
     #[inline]
-    pub unsafe fn call_i32(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        ArbitraryImpl::validate_corpus_value(
-            &raw mut s,
-            get_copy_arbitrary_impl_1(&raw const (*(*this).this_).domains),
-            get_2::<1, _, _, i32>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call_i32(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_arbitrary_impl_1(self.this_.domains.p()).validate_corpus_value(get::<1, _, i32, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 }
 
 impl OneOfImplValidateCorpusValueClosureU32 {
     #[inline]
-    pub unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        <ElementOfImpl<u32>>::validate_corpus_value_u32(
-            &raw mut s,
-            get_copy_u32_0(&raw const (*(*this).this_).domains),
-            *get_2::<0, _, _, ElementOfImplCorpusType>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_u32_0(self.this_.domains.p()).validate_corpus_value(*get::<0, _, ElementOfImplCorpusType, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 
     #[inline]
-    pub unsafe fn call_u32(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        InRangeImpl::<u32>::validate_corpus_value(
-            &raw mut s,
-            get_copy_u32_1(&raw const (*(*this).this_).domains),
-            get_2::<1, _, _, u32>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call_u32(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_u32_1(self.this_.domains.p()).validate_corpus_value(get::<1, _, u32, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 }
 
@@ -2661,53 +2138,35 @@ impl
     >
 {
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut s,
-            get_copy_0_tuple_2(&raw const (*(*this).this_).domains),
-            *crate::lib::variant::get::<0, _, _>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_0_tuple_2(self.this_.domains.p()).validate_corpus_value(*get::<0, _, ElementOfImplCorpusType, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 
     #[inline]
-    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut s,
-            get_copy_1_tuple_2(&raw const (*(*this).this_).domains),
-            *crate::lib::variant::get::<1, _, _>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_1_tuple_2(self.this_.domains.p()).validate_corpus_value(*get::<1, _, ElementOfImplCorpusType, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
+    }
+
+    #[inline]
+    pub unsafe fn call_fuzz_ext_mul_pairwise_tree_2(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_2_3::<_, _, _, 160>(self.this_.domains.p()).validate_corpus_value(get::<2, _, tuple_13<ElementOfImplCorpusType, u8, bool>, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 }
 
 impl OneOfImplValidateCorpusValueClosureI8 {
     #[inline]
-    pub unsafe fn call(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        InRangeImpl::<i8>::validate_corpus_value(
-            &raw mut s,
-            get_copy_i8_element_of_impl_0(&raw const (*(*this).this_).domains),
-            get_2::<0, _, _, i8>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_i8_element_of_impl_0(self.this_.domains.p()).validate_corpus_value(get::<0, _, i8, ()>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 
     #[inline]
-    pub unsafe fn call_i8(ret: *mut Status, this: *const Self, i: integral_constant<usize>) {
-        let mut s = rt::room!(Status);
-        ElementOfImpl::validate_corpus_value(
-            &raw mut s,
-            get_copy_i8_element_of_impl_1(&raw const (*(*this).this_).domains),
-            *get_2::<1, _, _, ElementOfImplCorpusType>((*this).corpus_value),
-        );
-        let _s = rt::guard(&raw mut s);
-        prefix(ret, &raw const s, string_view::of(c"Invalid value for OneOf() domain"));
+    pub unsafe fn call_i8(&self, ret: Ptr<Status>, i: integral_constant<usize>) {
+        rt::object!(Status, mut s = get_copy_i8_element_of_impl_1(self.this_.domains.p()).validate_corpus_value(*get::<1, _, ElementOfImplCorpusType, Ptr<UnionTriviallyAvailable_3<1, ElementOfImplCorpusType, 2>>>(self.corpus_value)));
+        prefix(ret, s.p(), string_view::of(c"Invalid value for OneOf() domain"));
     }
 }
 
@@ -2717,61 +2176,46 @@ pub const NUM_DOMAINS_MAP_IMPL: usize = 3;
 
 pub const NUM_DOMAINS: usize = 2;
 
-impl rt::Destroy for OneOfImplValue {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplValue) { OneOfImplValue::destroy(this) }
-}
-
 impl rt::Destroy for OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap> {
     #[inline(always)]
     unsafe fn destroy(this: *mut OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>) {
-        <OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>::destroy(this)
+        <OneOfImplMapImpl<Domain<Value>, MapImplValueVector, MapImplStringMap>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OneOfImplRecursionGroup {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplRecursionGroup) { OneOfImplRecursionGroup::destroy(this) }
+    unsafe fn destroy(this: *mut OneOfImplRecursionGroup) { OneOfImplRecursionGroup::destroy(&*this) }
 }
 
 impl rt::Destroy for OneOfImplFlag {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplFlag) { OneOfImplFlag::destroy(this) }
+    unsafe fn destroy(this: *mut OneOfImplFlag) { OneOfImplFlag::destroy(&*this) }
 }
 
 impl rt::Destroy for OneOfImplI32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplI32) { OneOfImplI32::destroy(this) }
-}
-
-impl rt::Destroy for OneOfImplU8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplU8) { OneOfImplU8::destroy(this) }
-}
-
-impl rt::Destroy for OneOfImplU16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplU16) { OneOfImplU16::destroy(this) }
+    unsafe fn destroy(this: *mut OneOfImplI32) { OneOfImplI32::destroy(&*this) }
 }
 
 impl rt::Destroy for OneOfImplU32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplU32) { OneOfImplU32::destroy(this) }
+    unsafe fn destroy(this: *mut OneOfImplU32) { OneOfImplU32::destroy(&*this) }
 }
 
 impl rt::Destroy for OneOfImplExtMulPairwiseTreeClosure {
     #[inline(always)]
     unsafe fn destroy(this: *mut OneOfImplExtMulPairwiseTreeClosure) {
-        OneOfImplExtMulPairwiseTreeClosure::destroy(this)
+        OneOfImplExtMulPairwiseTreeClosure::destroy(&*this)
     }
 }
 
 impl rt::Destroy for OneOfImplI8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplI8) { OneOfImplI8::destroy(this) }
+    unsafe fn destroy(this: *mut OneOfImplI8) { OneOfImplI8::destroy(&*this) }
 }
 
 impl rt::Destroy for OneOfImplConstructorOfClosure {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OneOfImplConstructorOfClosure) { OneOfImplConstructorOfClosure::destroy(this) }
+    unsafe fn destroy(this: *mut OneOfImplConstructorOfClosure) { OneOfImplConstructorOfClosure::destroy(&*this) }
 }

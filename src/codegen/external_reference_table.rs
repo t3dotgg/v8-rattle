@@ -11,17 +11,17 @@ use crate::include::v8_value::Value;
 use crate::lib::algorithm::copy;
 use crate::lib::array::array;
 use crate::lib::span::span;
-use crate::src::base::logging::{check_eq, cmp_eq_impl_i32, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, unreachable, v8_fatal};
 use crate::src::builtins::accessors::Accessors;
 use crate::src::builtins::builtins::{Builtins, inc};
 use crate::src::codegen::external_reference::{ExternalReference, ExternalReferenceType};
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, UINT32_SIZE};
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::isolate_data::IsolateData;
 use crate::src::execution::isolate_data_fields::{IsolateFieldId, NUM_ISOLATE_FIELD_IDS};
 use crate::src::ic::stub_cache::{StubCache, StubCacheTable};
-use crate::src::logging::counters::{Counters, StatsCounter};
+use crate::src::logging::counters::StatsCounter;
 use crate::src::runtime::runtime::{FunctionId, Runtime};
+use rt::{Place as _, Ptr, Text as _};
 
 /// ExternalReferenceTable is a helper class that defines the relationship
 /// between external references and their encodings. It is used to build
@@ -91,9 +91,7 @@ impl ExternalReferenceTable {
     pub const SIZE_IN_BYTES: u32 = Self::SIZE as u32 * Self::ENTRY_SIZE + (2 * UINT32_SIZE) as u32;
 
     #[inline]
-    pub unsafe fn address(this: *const Self, i: u32) -> usize {
-        *(&raw const (*this).ref_addr as *const usize).offset(i as isize)
-    }
+    pub unsafe fn address(&self, i: u32) -> usize { *self.ref_addr.p().cast::<usize>().offset(i as isize) }
 
     #[inline]
     pub unsafe fn offset_of_entry(i: u32) -> u32 {
@@ -102,9 +100,9 @@ impl ExternalReferenceTable {
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).is_initialized = ExternalReferenceTableInitializationState::Uninitialized;
-        (*this).dummy_stats_counter = 0;
+    pub unsafe fn construct(&self) {
+        self.m().is_initialized = ExternalReferenceTableInitializationState::Uninitialized;
+        self.m().dummy_stats_counter = 0;
     }
 }
 
@@ -112,1190 +110,1195 @@ const _: () = assert!(ExternalReferenceTable::SIZE_IN_BYTES as usize == size_of:
 
 /// clang-format off
 pub static OTHER_NAMES: rt::Const<
-    [*const i8; (ExternalReferenceTable::SIZE - crate::builtin_definitions::CPP_COUNT) as usize],
+    [Ptr<i8>; (ExternalReferenceTable::SIZE - crate::builtin_definitions::CPP_COUNT) as usize],
 > = rt::Const::new([
-    c"nullptr".as_ptr(),
-    c"abort_with_reason".as_ptr(),
-    c"abort_with_sandbox_violation".as_ptr(),
-    c"v8_flags.log_or_trace_osr".as_ptr(),
-    c"v8_flags.builtin_subclassing".as_ptr(),
-    c"double_absolute_constant".as_ptr(),
-    c"double_negate_constant".as_ptr(),
-    c"address_of_enable_experimental_regexp_engine".as_ptr(),
-    c"fp16_absolute_constant".as_ptr(),
-    c"fp16_negate_constant".as_ptr(),
-    c"float_absolute_constant".as_ptr(),
-    c"float_negate_constant".as_ptr(),
-    c"log10_offset_table".as_ptr(),
-    c"LDoubleConstant::min_int".as_ptr(),
-    c"v8_flags.js_pr_3883".as_ptr(),
-    c"v8_flags.mock_arraybuffer_allocator".as_ptr(),
-    c"LDoubleConstant::one_half".as_ptr(),
-    c"TracingFlags::runtime_stats".as_ptr(),
-    c"the_hole_nan".as_ptr(),
-    c"v8_flags.track_array_buffer_view".as_ptr(),
-    c"uint32_bias".as_ptr(),
-    c"AllocateAndInitializeYoungExternalPointerTableEntry".as_ptr(),
-    c"BaselinePCForNextExecutedBytecode".as_ptr(),
-    c"Bytecodes::bytecode_size_table_address".as_ptr(),
-    c"check_object_type".as_ptr(),
-    c"ComputeSeededHash".as_ptr(),
-    c"Deoptimizer::ComputeOutputFrames()".as_ptr(),
-    c"copy_fast_number_jsarray_elements_to_typed_array".as_ptr(),
-    c"copy_typed_array_elements_slice".as_ptr(),
-    c"copy_typed_array_elements_to_typed_array".as_ptr(),
-    c"cpu_features".as_ptr(),
-    c"DebugBreakAtEntry".as_ptr(),
-    c"DebugGetCoverageInfo".as_ptr(),
-    c"HandleScope::DeleteExtensions".as_ptr(),
-    c"Heap::EphemeronKeyWriteBarrierFromCode".as_ptr(),
-    c"JSDate::GetField".as_ptr(),
-    c"get_or_create_hash_raw".as_ptr(),
-    c"GsabByteLength".as_ptr(),
-    c"ieee754_fp64_to_fp16_raw_bits".as_ptr(),
-    c"ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch".as_ptr(),
-    c"ieee754_fp16_raw_bits_to_fp32_raw_bits".as_ptr(),
-    c"base::ieee754::acos".as_ptr(),
-    c"base::ieee754::acosh".as_ptr(),
-    c"base::ieee754::asin".as_ptr(),
-    c"base::ieee754::asinh".as_ptr(),
-    c"base::ieee754::atan".as_ptr(),
-    c"base::ieee754::atan2".as_ptr(),
-    c"base::ieee754::atanh".as_ptr(),
-    c"base::ieee754::cbrt".as_ptr(),
-    c"base::ieee754::cos".as_ptr(),
-    c"base::ieee754::cosh".as_ptr(),
-    c"base::ieee754::exp".as_ptr(),
-    c"base::ieee754::expm1".as_ptr(),
-    c"base::ieee754::log".as_ptr(),
-    c"base::ieee754::log10".as_ptr(),
-    c"base::ieee754::log1p".as_ptr(),
-    c"base::ieee754::log2".as_ptr(),
-    c"math::pow".as_ptr(),
-    c"base::ieee754::sin".as_ptr(),
-    c"base::ieee754::sinh".as_ptr(),
-    c"base::ieee754::tan".as_ptr(),
-    c"base::ieee754::tanh".as_ptr(),
-    c"Heap::InsertIntoRememberedSetFromCode".as_ptr(),
-    c"JSObject::InvalidatePrototypeChains()".as_ptr(),
-    c"InvokeAccessorGetterCallback".as_ptr(),
-    c"InvokeNamedInterceptorGetterCallback".as_ptr(),
-    c"InvokeNamedInterceptorSetterCallback".as_ptr(),
-    c"InvokeFunctionCallbackGeneric".as_ptr(),
-    c"InvokeFunctionCallbackOptimized".as_ptr(),
-    c"jsarray_array_join_concat_to_sequential_string".as_ptr(),
-    c"jsreceiver_create_identity_hash".as_ptr(),
-    c"libc_memchr".as_ptr(),
-    c"libc_memcpy".as_ptr(),
-    c"libc_memmove".as_ptr(),
-    c"libc_memset".as_ptr(),
-    c"relaxed_memcpy".as_ptr(),
-    c"relaxed_memmove".as_ptr(),
-    c"mod_two_doubles".as_ptr(),
-    c"MutableBigInt_AbsoluteAddAndCanonicalize".as_ptr(),
-    c"MutableBigInt_AbsoluteSubAndCanonicalize".as_ptr(),
-    c"MutableBigInt_AbsoluteMulAndCanonicalize".as_ptr(),
-    c"MutableBigInt_AbsoluteDivAndCanonicalize".as_ptr(),
-    c"MutableBigInt_AbsoluteModAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseAndPosPosAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseAndNegNegAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseAndPosNegAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseOrPosPosAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseOrNegNegAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseOrPosNegAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseXorPosPosAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseXorNegNegAndCanonicalize".as_ptr(),
-    c"MutableBigInt_BitwiseXorPosNegAndCanonicalize".as_ptr(),
-    c"MutableBigInt_LeftShiftAndCanonicalize".as_ptr(),
-    c"RightShiftResultLength".as_ptr(),
-    c"MutableBigInt_RightShiftAndCanonicalize".as_ptr(),
-    c"Deoptimizer::New()".as_ptr(),
-    c"orderedhashmap_gethash_raw".as_ptr(),
-    c"printf".as_ptr(),
-    c"MathRandom::InitializeAndMaybeRefillCache".as_ptr(),
-    c"search_string_raw_one_one".as_ptr(),
-    c"search_string_raw_one_two".as_ptr(),
-    c"search_string_raw_two_one".as_ptr(),
-    c"search_string_raw_two_two".as_ptr(),
-    c"string_write_to_flat_one_byte".as_ptr(),
-    c"string_write_to_flat_two_byte".as_ptr(),
-    c"v8_flags.additive_safe_int_feedback".as_ptr(),
-    c"external_one_byte_string_get_chars".as_ptr(),
-    c"external_two_byte_string_get_chars".as_ptr(),
-    c"smi_lexicographic_compare_function".as_ptr(),
-    c"String::ToArrayIndex".as_ptr(),
-    c"array_indexof_includes_smi_or_object".as_ptr(),
-    c"array_indexof_includes_double".as_ptr(),
-    c"Utf16::HasUnpairedSurrogate".as_ptr(),
-    c"Utf16::ReplaceUnpairedSurrogates".as_ptr(),
-    c"try_string_to_index_or_lookup_existing".as_ptr(),
-    c"Heap::VerifySkippedTrustedWriteBarrier".as_ptr(),
-    c"Heap::VerifySkippedWriteBarrier".as_ptr(),
-    c"wasm_start_stack".as_ptr(),
-    c"wasm_suspender_has_js_frames".as_ptr(),
-    c"wasm_suspend_stack".as_ptr(),
-    c"wasm_resume_jspi_stack".as_ptr(),
-    c"wasm_resume_wasmfx_stack".as_ptr(),
-    c"wasm_suspend_wasmfx_stack".as_ptr(),
-    c"wasm_switch_wasmfx_stack".as_ptr(),
-    c"wasm_return_jspi_stack".as_ptr(),
-    c"wasm_return_wasmfx_stack".as_ptr(),
-    c"wasm_retire_stack".as_ptr(),
-    c"wasmfx_set_wasm_code".as_ptr(),
-    c"wasm_cont_bind".as_ptr(),
-    c"wasm::switch_to_the_central_stack".as_ptr(),
-    c"wasm::switch_from_the_central_stack".as_ptr(),
-    c"wasm::switch_to_the_central_stack_for_js".as_ptr(),
-    c"wasm::switch_from_the_central_stack_for_js".as_ptr(),
-    c"GetProcessWideWasmCodePointerTable()".as_ptr(),
-    c"wasm::grow_stack".as_ptr(),
-    c"wasm::shrink_stack".as_ptr(),
-    c"wasm::f32_ceil_wrapper".as_ptr(),
-    c"wasm::f32_floor_wrapper".as_ptr(),
-    c"wasm::f32_nearest_int_wrapper".as_ptr(),
-    c"wasm::f32_trunc_wrapper".as_ptr(),
-    c"wasm::f64_ceil_wrapper".as_ptr(),
-    c"wasm::f64_floor_wrapper".as_ptr(),
-    c"wasm::f64_nearest_int_wrapper".as_ptr(),
-    c"wasm::f64_trunc_wrapper".as_ptr(),
-    c"wasm::float32_to_int64_wrapper".as_ptr(),
-    c"wasm::float32_to_uint64_wrapper".as_ptr(),
-    c"wasm::float32_to_int64_sat_wrapper".as_ptr(),
-    c"wasm::float32_to_uint64_sat_wrapper".as_ptr(),
-    c"wasm::float64_pow".as_ptr(),
-    c"wasm::float64_to_int64_wrapper".as_ptr(),
-    c"wasm::float64_to_uint64_wrapper".as_ptr(),
-    c"wasm::float64_to_int64_sat_wrapper".as_ptr(),
-    c"wasm::float64_to_uint64_sat_wrapper".as_ptr(),
-    c"wasm::float16_to_float32_wrapper".as_ptr(),
-    c"wasm::float32_to_float16_wrapper".as_ptr(),
-    c"wasm::int64_to_float32_wrapper".as_ptr(),
-    c"wasm::int64_to_float64_wrapper".as_ptr(),
-    c"wasm::uint64_to_float32_wrapper".as_ptr(),
-    c"wasm::uint64_to_float64_wrapper".as_ptr(),
-    c"wasm::word32_ctz".as_ptr(),
-    c"wasm::word32_popcnt".as_ptr(),
-    c"wasm::word32_rol".as_ptr(),
-    c"wasm::word32_ror".as_ptr(),
-    c"wasm::word64_rol".as_ptr(),
-    c"wasm::word64_ror".as_ptr(),
-    c"wasm::wasm_int128_add_wrapper".as_ptr(),
-    c"wasm::wasm_int128_sub_wrapper".as_ptr(),
-    c"wasm::wasm_int64_mul_wide_s_wrapper".as_ptr(),
-    c"wasm::wasm_int64_mul_wide_u_wrapper".as_ptr(),
-    c"wasm::word64_ctz".as_ptr(),
-    c"wasm::word64_popcnt".as_ptr(),
-    c"wasm::f64x2_ceil_wrapper".as_ptr(),
-    c"wasm::f64x2_floor_wrapper".as_ptr(),
-    c"wasm::f64x2_trunc_wrapper".as_ptr(),
-    c"wasm::f64x2_nearest_int_wrapper".as_ptr(),
-    c"wasm::f32x4_ceil_wrapper".as_ptr(),
-    c"wasm::f32x4_floor_wrapper".as_ptr(),
-    c"wasm::f32x4_trunc_wrapper".as_ptr(),
-    c"wasm::f32x4_nearest_int_wrapper".as_ptr(),
-    c"wasm::f16x8_abs_wrapper".as_ptr(),
-    c"wasm::f16x8_neg_wrapper".as_ptr(),
-    c"wasm::f16x8_sqrt_wrapper".as_ptr(),
-    c"wasm::f16x8_ceil_wrapper".as_ptr(),
-    c"wasm::f16x8_floor_wrapper".as_ptr(),
-    c"wasm::f16x8_trunc_wrapper".as_ptr(),
-    c"wasm::f16x8_nearest_int_wrapper".as_ptr(),
-    c"wasm::f16x8_eq_wrapper".as_ptr(),
-    c"wasm::f16x8_ne_wrapper".as_ptr(),
-    c"wasm::f16x8_lt_wrapper".as_ptr(),
-    c"wasm::f16x8_le_wrapper".as_ptr(),
-    c"wasm::f16x8_add_wrapper".as_ptr(),
-    c"wasm::f16x8_sub_wrapper".as_ptr(),
-    c"wasm::f16x8_mul_wrapper".as_ptr(),
-    c"wasm::f16x8_div_wrapper".as_ptr(),
-    c"wasm::f16x8_min_wrapper".as_ptr(),
-    c"wasm::f16x8_max_wrapper".as_ptr(),
-    c"wasm::f16x8_pmin_wrapper".as_ptr(),
-    c"wasm::f16x8_pmax_wrapper".as_ptr(),
-    c"wasm::i16x8_sconvert_f16x8_wrapper".as_ptr(),
-    c"wasm::i16x8_uconvert_f16x8_wrapper".as_ptr(),
-    c"wasm::f16x8_sconvert_i16x8_wrapper".as_ptr(),
-    c"wasm::f16x8_uconvert_i16x8_wrapper".as_ptr(),
-    c"wasm::f32x4_promote_low_f16x8_wrapper".as_ptr(),
-    c"wasm::f16x8_demote_f32x4_zero_wrapper".as_ptr(),
-    c"wasm::f16x8_demote_f64x2_zero_wrapper".as_ptr(),
-    c"wasm::f16x8_qfma_wrapper".as_ptr(),
-    c"wasm::f16x8_qfms_wrapper".as_ptr(),
-    c"wasm::data_drop".as_ptr(),
-    c"wasm::memory_init".as_ptr(),
-    c"wasm::memory_copy".as_ptr(),
-    c"wasm::memory_fill".as_ptr(),
-    c"wasm::array_copy".as_ptr(),
-    c"wasm::array_fill".as_ptr(),
-    c"wasm_string_to_f64".as_ptr(),
-    c"wasm_atomic_notify".as_ptr(),
-    c"wasm_waitqueue_notify".as_ptr(),
-    c"wasm::WebAssemblyCompile".as_ptr(),
-    c"wasm::WebAssemblyExceptionGetArg".as_ptr(),
-    c"wasm::WebAssemblyExceptionIs".as_ptr(),
-    c"wasm::WebAssemblyExceptionGetStack".as_ptr(),
-    c"wasm::WebAssemblyGlobalGetValue".as_ptr(),
-    c"wasm::WebAssemblyGlobalSetValue".as_ptr(),
-    c"wasm::WebAssemblyGlobalValueOf".as_ptr(),
-    c"wasm::WebAssemblyInstanceGetExports".as_ptr(),
-    c"wasm::WebAssemblyInstantiate".as_ptr(),
-    c"wasm::WebAssemblyMemoryMapDescriptor".as_ptr(),
-    c"wasm::WebAssemblyMemoryGetBuffer".as_ptr(),
-    c"wasm::WebAssemblyMemoryGrow".as_ptr(),
-    c"wasm::WebAssemblyMemoryMapDescriptorMap".as_ptr(),
-    c"wasm::WebAssemblyMemoryMapDescriptorUnmap".as_ptr(),
-    c"wasm::WebAssemblyMemoryToFixedLengthBuffer".as_ptr(),
-    c"wasm::WebAssemblyMemoryToResizableBuffer".as_ptr(),
-    c"wasm::WebAssemblyModuleCustomSections".as_ptr(),
-    c"wasm::WebAssemblyModuleExports".as_ptr(),
-    c"wasm::WebAssemblyModuleImports".as_ptr(),
-    c"wasm::WebAssemblyTableGet".as_ptr(),
-    c"wasm::WebAssemblyTableGetLength".as_ptr(),
-    c"wasm::WebAssemblyTableGrow".as_ptr(),
-    c"wasm::WebAssemblyTableSet".as_ptr(),
-    c"wasm::WebAssemblyValidate".as_ptr(),
-    c"wasm_i8x16_swizzle_mask".as_ptr(),
-    c"wasm_i8x16_popcnt_mask".as_ptr(),
-    c"wasm_i8x16_splat_0x01".as_ptr(),
-    c"wasm_i8x16_splat_0x0f".as_ptr(),
-    c"wasm_i8x16_splat_0x33".as_ptr(),
-    c"wasm_i8x16_splat_0x55".as_ptr(),
-    c"wasm_16x8_splat_0x0001".as_ptr(),
-    c"wasm_f64x2_convert_low_i32x4_u_int_mask".as_ptr(),
-    c"CpuFeatures::supports_simd_128_address".as_ptr(),
-    c"wasm_double_2_power_52".as_ptr(),
-    c"wasm_int32_max_as_double".as_ptr(),
-    c"wasm_uint32_max_as_double".as_ptr(),
-    c"wasm_int32_overflow_as_float".as_ptr(),
-    c"wasm_i32x8_int32_overflow_as_float".as_ptr(),
-    c"CpuFeatures::supports_cetss_address".as_ptr(),
-    c"WriteBarrier::MarkingFromCode".as_ptr(),
-    c"WriteBarrier::TrustedPointerMarkingFromCode".as_ptr(),
-    c"WriteBarrier::SharedMarkingFromCode".as_ptr(),
-    c"WriteBarrier::SharedFromCode".as_ptr(),
-    c"MicrotaskQueue::CallEnqueueMicrotask".as_ptr(),
-    c"call_enter_context_function".as_ptr(),
-    c"int64_mul_high_function".as_ptr(),
-    c"atomic_pair_load_function".as_ptr(),
-    c"atomic_pair_store_function".as_ptr(),
-    c"atomic_pair_add_function".as_ptr(),
-    c"atomic_pair_sub_function".as_ptr(),
-    c"atomic_pair_and_function".as_ptr(),
-    c"atomic_pair_or_function".as_ptr(),
-    c"atomic_pair_xor_function".as_ptr(),
-    c"atomic_pair_exchange_function".as_ptr(),
-    c"atomic_pair_compare_exchange_function".as_ptr(),
-    c"regexp::RegExpMacroAssembler::CaseInsensitiveCompareUnicode()".as_ptr(),
-    c"regexp::RegExpMacroAssembler::CaseInsensitiveCompareNonUnicode()".as_ptr(),
-    c"regexp::RegExpMacroAssembler::IsCharacterInRangeArray()".as_ptr(),
-    c"regexp::RegExpMacroAssembler*::CheckStackGuardState()".as_ptr(),
-    c"NativeRegExpMacroAssembler::GrowStack()".as_ptr(),
-    c"regexp::RegExpMacroAssembler::word_character_map".as_ptr(),
-    c"IrregexpInterpreter::MatchForCallFromJs".as_ptr(),
-    c"ExperimentalRegExp::MatchForCallFromJs".as_ptr(),
-    c"RegExp::AtomExecRaw".as_ptr(),
-    c"regexp::ResultsCache::EnterRaw".as_ptr(),
-    c"regexp::ResultVector::Allocate".as_ptr(),
-    c"regexp::ResultVector::Free".as_ptr(),
-    c"TypedArrayAndRabGsabTypedArrayElementsKindShifts".as_ptr(),
-    c"TypedArrayAndRabGsabTypedArrayElementsKindSizes".as_ptr(),
-    c"AllocateBuffer".as_ptr(),
-    c"compare_operation_feedback_transition_table".as_ptr(),
-    c"compare_operation_feedback_encode_table".as_ptr(),
-    c"binary_operation_feedback_transition_table".as_ptr(),
-    c"binary_operation_feedback_encode_table".as_ptr(),
-    c"intl_convert_one_byte_to_lower".as_ptr(),
-    c"intl_to_latin1_lower_table".as_ptr(),
-    c"Intl::AsciiCollationWeightsL1".as_ptr(),
-    c"Intl::AsciiCollationWeightsL3".as_ptr(),
-    c"Sandbox::base()".as_ptr(),
-    c"Sandbox::end()".as_ptr(),
-    c"SandboxHardwareSupport::sandboxed_mode_pkey_mask()".as_ptr(),
-    c"EmptyBackingStoreBuffer()".as_ptr(),
-    c"BasePage::Table()".as_ptr(),
-    c"Runtime::DebugBreakOnBytecode".as_ptr(),
-    c"Runtime::LoadLookupSlotForCall".as_ptr(),
-    c"Runtime::ArrayIncludes_Slow".as_ptr(),
-    c"Runtime::ArrayIndexOf".as_ptr(),
-    c"Runtime::ArrayIsArray".as_ptr(),
-    c"Runtime::ArraySpeciesConstructor".as_ptr(),
-    c"Runtime::GrowArrayElements".as_ptr(),
-    c"Runtime::IsArray".as_ptr(),
-    c"Runtime::NewArray".as_ptr(),
-    c"Runtime::NormalizeElements".as_ptr(),
-    c"Runtime::TransitionElementsKind".as_ptr(),
-    c"Runtime::TransitionElementsKindWithKind".as_ptr(),
-    c"Runtime::AtomicsLoad64".as_ptr(),
-    c"Runtime::AtomicsStore64".as_ptr(),
-    c"Runtime::AtomicsAdd".as_ptr(),
-    c"Runtime::AtomicsAnd".as_ptr(),
-    c"Runtime::AtomicsCompareExchange".as_ptr(),
-    c"Runtime::AtomicsExchange".as_ptr(),
-    c"Runtime::AtomicsNumWaitersForTesting".as_ptr(),
-    c"Runtime::AtomicsNumUnresolvedAsyncPromisesForTesting".as_ptr(),
-    c"Runtime::AtomicsOr".as_ptr(),
-    c"Runtime::AtomicsSub".as_ptr(),
-    c"Runtime::AtomicsXor".as_ptr(),
-    c"Runtime::SetAllowAtomicsWait".as_ptr(),
-    c"Runtime::BigIntCompareToNumber".as_ptr(),
-    c"Runtime::BigIntCompareToString".as_ptr(),
-    c"Runtime::BigIntEqualToBigInt".as_ptr(),
-    c"Runtime::BigIntEqualToNumber".as_ptr(),
-    c"Runtime::BigIntEqualToString".as_ptr(),
-    c"Runtime::BigIntExponentiate".as_ptr(),
-    c"Runtime::BigIntToNumber".as_ptr(),
-    c"Runtime::BigIntUnaryOp".as_ptr(),
-    c"Runtime::ToBigInt".as_ptr(),
-    c"Runtime::ToBigIntConvertNumber".as_ptr(),
-    c"Runtime::ThrowConstructorNonCallableError".as_ptr(),
-    c"Runtime::ThrowNotSuperConstructor".as_ptr(),
-    c"Runtime::ThrowStaticPrototypeError".as_ptr(),
-    c"Runtime::ThrowSuperAlreadyCalledError".as_ptr(),
-    c"Runtime::ThrowSuperNotCalled".as_ptr(),
-    c"Runtime::ThrowUnsupportedSuperError".as_ptr(),
-    c"Runtime::DefineClass".as_ptr(),
-    c"Runtime::LoadFromSuper".as_ptr(),
-    c"Runtime::LoadKeyedFromSuper".as_ptr(),
-    c"Runtime::StoreKeyedToSuper".as_ptr(),
-    c"Runtime::StoreToSuper".as_ptr(),
-    c"Runtime::MapGrow".as_ptr(),
-    c"Runtime::MapShrink".as_ptr(),
-    c"Runtime::OrderedHashSetGrow".as_ptr(),
-    c"Runtime::SetGrow".as_ptr(),
-    c"Runtime::SetShrink".as_ptr(),
-    c"Runtime::OrderedHashSetShrink".as_ptr(),
-    c"Runtime::TheHole".as_ptr(),
-    c"Runtime::WeakCollectionDelete".as_ptr(),
-    c"Runtime::WeakCollectionSet".as_ptr(),
-    c"Runtime::OrderedHashMapGrow".as_ptr(),
-    c"Runtime::CompileOptimizedOSR".as_ptr(),
-    c"Runtime::CompileOptimizedOSRFromMaglev".as_ptr(),
-    c"Runtime::CompileOptimizedOSRFromMaglevInlined".as_ptr(),
-    c"Runtime::LogOrTraceOptimizedOSREntry".as_ptr(),
-    c"Runtime::CompileLazy".as_ptr(),
-    c"Runtime::InstallBaselineCode".as_ptr(),
-    c"Runtime::InstallSFICode".as_ptr(),
-    c"Runtime::NotifyDeoptimized".as_ptr(),
-    c"Runtime::ObserveNode".as_ptr(),
-    c"Runtime::ResolvePossiblyDirectEval".as_ptr(),
-    c"Runtime::VerifyType".as_ptr(),
-    c"Runtime::CheckTurboshaftTypeOf".as_ptr(),
-    c"Runtime::PatchCompareOpBaselineCode".as_ptr(),
-    c"Runtime::PatchCompareOpBaselineCodeAndThrow".as_ptr(),
-    c"Runtime::PatchBinopBaselineCode".as_ptr(),
-    c"Runtime::PatchBinopBaselineCodeAndThrow".as_ptr(),
-    c"Runtime::PatchUnaryOpBaselineCode".as_ptr(),
-    c"Runtime::PatchUnaryOpBaselineCodeAndThrow".as_ptr(),
-    c"Runtime::FunctionLogNextExecution".as_ptr(),
-    c"Runtime::OptimizeMaglevEager".as_ptr(),
-    c"Runtime::StartMaglevOptimizeJob".as_ptr(),
-    c"Runtime::OptimizeTurbofanEager".as_ptr(),
-    c"Runtime::StartTurbofanOptimizeJob".as_ptr(),
-    c"Runtime::MarkLazyDeoptimizedOrFlushed".as_ptr(),
-    c"Runtime::DateCurrentTime".as_ptr(),
-    c"Runtime::ClearStepping".as_ptr(),
-    c"Runtime::CollectGarbage".as_ptr(),
-    c"Runtime::DebugAsyncFunctionSuspended".as_ptr(),
-    c"Runtime::DebugBreakAtEntry".as_ptr(),
-    c"Runtime::DebugCollectCoverage".as_ptr(),
-    c"Runtime::DebugGetLoadedScriptIds".as_ptr(),
-    c"Runtime::DebugOnFunctionCall".as_ptr(),
-    c"Runtime::DebugPrepareStepInSuspendedGenerator".as_ptr(),
-    c"Runtime::DebugPromiseThen".as_ptr(),
-    c"Runtime::DebugToggleBlockCoverage".as_ptr(),
-    c"Runtime::DebugTogglePreciseCoverage".as_ptr(),
-    c"Runtime::FunctionGetInferredName".as_ptr(),
-    c"Runtime::GetBreakLocations".as_ptr(),
-    c"Runtime::GetGeneratorScopeCount".as_ptr(),
-    c"Runtime::GetGeneratorScopeDetails".as_ptr(),
-    c"Runtime::HandleDebuggerStatement".as_ptr(),
-    c"Runtime::IsBreakOnException".as_ptr(),
-    c"Runtime::IterableForEach".as_ptr(),
-    c"Runtime::ProfileCreateSnapshotDataBlob".as_ptr(),
-    c"Runtime::ScheduleBreak".as_ptr(),
-    c"Runtime::ScriptLocationFromLine2".as_ptr(),
-    c"Runtime::SetGeneratorScopeVariableValue".as_ptr(),
-    c"Runtime::IncBlockCounter".as_ptr(),
-    c"Runtime::ForInEnumerate".as_ptr(),
-    c"Runtime::ForInHasProperty".as_ptr(),
-    c"Runtime::Call".as_ptr(),
-    c"Runtime::FunctionGetScriptSource".as_ptr(),
-    c"Runtime::FunctionGetScriptId".as_ptr(),
-    c"Runtime::FunctionGetScriptSourcePosition".as_ptr(),
-    c"Runtime::FunctionGetSourceCode".as_ptr(),
-    c"Runtime::FunctionIsAPIFunction".as_ptr(),
-    c"Runtime::AsyncFunctionAwait".as_ptr(),
-    c"Runtime::AsyncFunctionEnter".as_ptr(),
-    c"Runtime::AsyncFunctionReject".as_ptr(),
-    c"Runtime::AsyncFunctionResolve".as_ptr(),
-    c"Runtime::AsyncGeneratorAwait".as_ptr(),
-    c"Runtime::AsyncGeneratorReject".as_ptr(),
-    c"Runtime::AsyncGeneratorResolve".as_ptr(),
-    c"Runtime::AsyncGeneratorYieldWithAwait".as_ptr(),
-    c"Runtime::CreateJSGeneratorObject".as_ptr(),
-    c"Runtime::GeneratorClose".as_ptr(),
-    c"Runtime::GeneratorGetFunction".as_ptr(),
-    c"Runtime::GeneratorGetResumeMode".as_ptr(),
-    c"Runtime::ElementsTransitionAndStoreIC_Miss".as_ptr(),
-    c"Runtime::KeyedLoadIC_Miss".as_ptr(),
-    c"Runtime::KeyedStoreIC_Miss".as_ptr(),
-    c"Runtime::DefineKeyedOwnIC_Miss".as_ptr(),
-    c"Runtime::StoreInArrayLiteralIC_Miss".as_ptr(),
-    c"Runtime::DefineNamedOwnIC_Slow".as_ptr(),
-    c"Runtime::KeyedStoreIC_Slow".as_ptr(),
-    c"Runtime::DefineKeyedOwnIC_Slow".as_ptr(),
-    c"Runtime::LoadElementWithInterceptor".as_ptr(),
-    c"Runtime::LoadGlobalIC_Miss".as_ptr(),
-    c"Runtime::LoadGlobalIC_Slow".as_ptr(),
-    c"Runtime::LoadIC_Miss".as_ptr(),
-    c"Runtime::LoadIC_Miss_FromBaseline".as_ptr(),
-    c"Runtime::PatchLoadICUninitializedBaseline".as_ptr(),
-    c"Runtime::GetStringLengthAndUpdateFeedback".as_ptr(),
-    c"Runtime::LoadNoFeedbackIC_Miss".as_ptr(),
-    c"Runtime::LoadWithReceiverIC_Miss".as_ptr(),
-    c"Runtime::LoadWithReceiverNoFeedbackIC_Miss".as_ptr(),
-    c"Runtime::LoadPropertyPastInterceptor".as_ptr(),
-    c"Runtime::StoreCallbackProperty".as_ptr(),
-    c"Runtime::StoreGlobalIC_Miss".as_ptr(),
-    c"Runtime::StoreGlobalICNoFeedback_Miss".as_ptr(),
-    c"Runtime::StoreGlobalIC_Slow".as_ptr(),
-    c"Runtime::StoreIC_Miss".as_ptr(),
-    c"Runtime::DefineNamedOwnIC_Miss".as_ptr(),
-    c"Runtime::StoreInArrayLiteralIC_Slow".as_ptr(),
-    c"Runtime::StorePropertyPastInterceptor".as_ptr(),
-    c"Runtime::CloneObjectIC_Slow".as_ptr(),
-    c"Runtime::CloneObjectIC_Miss".as_ptr(),
-    c"Runtime::KeyedHasIC_Miss".as_ptr(),
-    c"Runtime::HasElementWithInterceptor".as_ptr(),
-    c"Runtime::ObjectAssignTryFastcase".as_ptr(),
-    c"Runtime::Throw".as_ptr(),
-    c"Runtime::ThrowTargetNonFunction".as_ptr(),
-    c"Runtime::ThrowCalledNonCallable".as_ptr(),
-    c"Runtime::ThrowConstructedNonConstructable".as_ptr(),
-    c"Runtime::ThrowConstructorReturnedNonObject".as_ptr(),
-    c"Runtime::ThrowInvalidStringLength".as_ptr(),
-    c"Runtime::ThrowInvalidTypedArrayAlignment".as_ptr(),
-    c"Runtime::ThrowIteratorError".as_ptr(),
-    c"Runtime::ThrowSpreadArgError".as_ptr(),
-    c"Runtime::ThrowIteratorResultNotAnObject".as_ptr(),
-    c"Runtime::ThrowNoAccess".as_ptr(),
-    c"Runtime::ThrowNotConstructor".as_ptr(),
-    c"Runtime::ThrowPatternAssignmentNonCoercible".as_ptr(),
-    c"Runtime::ThrowRangeError".as_ptr(),
-    c"Runtime::ThrowReferenceError".as_ptr(),
-    c"Runtime::ThrowAccessedUninitializedVariable".as_ptr(),
-    c"Runtime::VarargStackOverflow".as_ptr(),
-    c"Runtime::ThrowStackOverflow".as_ptr(),
-    c"Runtime::ThrowSymbolAsyncIteratorInvalid".as_ptr(),
-    c"Runtime::ThrowSymbolIteratorInvalid".as_ptr(),
-    c"Runtime::ThrowThrowMethodMissing".as_ptr(),
-    c"Runtime::ThrowTypeError".as_ptr(),
-    c"Runtime::ThrowTypeErrorIfStrict".as_ptr(),
-    c"Runtime::ReThrow".as_ptr(),
-    c"Runtime::ReThrowWithMessage".as_ptr(),
-    c"Runtime::AccessCheck".as_ptr(),
-    c"Runtime::AllocateByteArray".as_ptr(),
-    c"Runtime::AllocateInYoungGeneration".as_ptr(),
-    c"Runtime::AllocateInOldGeneration".as_ptr(),
-    c"Runtime::AllocateInSharedHeap".as_ptr(),
-    c"Runtime::AllowDynamicFunction".as_ptr(),
-    c"Runtime::CreateAsyncFromSyncIterator".as_ptr(),
-    c"Runtime::CreateListFromArrayLike".as_ptr(),
-    c"Runtime::DoubleToStringWithRadix".as_ptr(),
-    c"Runtime::FatalProcessOutOfMemoryInAllocateRaw".as_ptr(),
-    c"Runtime::FatalProcessOutOfMemoryInvalidArrayLength".as_ptr(),
-    c"Runtime::FatalInvalidSize".as_ptr(),
-    c"Runtime::GetAndResetRuntimeCallStats".as_ptr(),
-    c"Runtime::GetAndResetTurboProfilingData".as_ptr(),
-    c"Runtime::GetTemplateObject".as_ptr(),
-    c"Runtime::IncrementUseCounter".as_ptr(),
-    c"Runtime::InvalidateStringWrapperToPrimitiveProtector".as_ptr(),
-    c"Runtime::BytecodeBudgetInterrupt_Ignition".as_ptr(),
-    c"Runtime::BytecodeBudgetInterruptWithStackCheck_Ignition".as_ptr(),
-    c"Runtime::BytecodeBudgetInterrupt_Sparkplug".as_ptr(),
-    c"Runtime::BytecodeBudgetInterruptWithStackCheck_Sparkplug".as_ptr(),
-    c"Runtime::BytecodeBudgetInterrupt_Maglev".as_ptr(),
-    c"Runtime::BytecodeBudgetLoopInterrupt_Maglev".as_ptr(),
-    c"Runtime::NotifyContextCellStateWillChange".as_ptr(),
-    c"Runtime::NewError".as_ptr(),
-    c"Runtime::NewReferenceError".as_ptr(),
-    c"Runtime::NewTypeError".as_ptr(),
-    c"Runtime::OrdinaryHasInstance".as_ptr(),
-    c"Runtime::PropagateException".as_ptr(),
-    c"Runtime::ReportMessageFromMicrotask".as_ptr(),
-    c"Runtime::RunMicrotaskCallback".as_ptr(),
-    c"Runtime::PerformMicrotaskCheckpoint".as_ptr(),
-    c"Runtime::StackGuard".as_ptr(),
-    c"Runtime::HandleNoHeapWritesInterrupts".as_ptr(),
-    c"Runtime::StackGuardWithGap".as_ptr(),
-    c"Runtime::TerminateExecution".as_ptr(),
-    c"Runtime::Typeof".as_ptr(),
-    c"Runtime::UnwindAndFindExceptionHandler".as_ptr(),
-    c"Runtime::AddLhsIsStringConstantInternalize".as_ptr(),
-    c"Runtime::AddRhsIsStringConstantInternalize".as_ptr(),
-    c"Runtime::FormatList".as_ptr(),
-    c"Runtime::FormatListToParts".as_ptr(),
-    c"Runtime::StringToLowerCaseIntl".as_ptr(),
-    c"Runtime::StringToLocaleLowerCase".as_ptr(),
-    c"Runtime::StringToUpperCaseIntl".as_ptr(),
-    c"Runtime::CreateArrayLiteral".as_ptr(),
-    c"Runtime::CreateObjectLiteral".as_ptr(),
-    c"Runtime::SetPrototypeProperties".as_ptr(),
-    c"Runtime::CreateRegExpLiteral".as_ptr(),
-    c"Runtime::DynamicImportCall".as_ptr(),
-    c"Runtime::GetImportMetaObject".as_ptr(),
-    c"Runtime::GetModuleNamespace".as_ptr(),
-    c"Runtime::GetModuleNamespaceExport".as_ptr(),
-    c"Runtime::ArrayBufferMaxByteLength".as_ptr(),
-    c"Runtime::IsSmi".as_ptr(),
-    c"Runtime::MaxSmi".as_ptr(),
-    c"Runtime::NumberToStringSlow".as_ptr(),
-    c"Runtime::Float64ToStringSlow".as_ptr(),
-    c"Runtime::StringParseFloat".as_ptr(),
-    c"Runtime::StringParseInt".as_ptr(),
-    c"Runtime::StringToNumber".as_ptr(),
-    c"Runtime::AddAsyncDisposableValue".as_ptr(),
-    c"Runtime::AddDictionaryProperty".as_ptr(),
-    c"Runtime::AddDisposableValue".as_ptr(),
-    c"Runtime::AddPrivateBrand".as_ptr(),
-    c"Runtime::AllocateHeapNumber".as_ptr(),
-    c"Runtime::CompleteInobjectSlackTrackingForMap".as_ptr(),
-    c"Runtime::CopyDataProperties".as_ptr(),
-    c"Runtime::CopyDataPropertiesWithExcludedPropertiesOnStack".as_ptr(),
-    c"Runtime::CreateDataProperty".as_ptr(),
-    c"Runtime::CreateIterResultObject".as_ptr(),
-    c"Runtime::IterableToListWithInterceptor".as_ptr(),
-    c"Runtime::CheckFastIterableToListPrototype".as_ptr(),
-    c"Runtime::CreatePrivateAccessors".as_ptr(),
-    c"Runtime::DefineAccessorPropertyUnchecked".as_ptr(),
-    c"Runtime::DefineKeyedOwnPropertyInLiteral".as_ptr(),
-    c"Runtime::DefineGetterPropertyUnchecked".as_ptr(),
-    c"Runtime::DefineSetterPropertyUnchecked".as_ptr(),
-    c"Runtime::DeleteProperty".as_ptr(),
-    c"Runtime::DisposeDisposableStack".as_ptr(),
-    c"Runtime::GeneratorYieldResult".as_ptr(),
-    c"Runtime::GetDerivedMap".as_ptr(),
-    c"Runtime::GetFunctionName".as_ptr(),
-    c"Runtime::GetOwnPropertyDescriptorObject".as_ptr(),
-    c"Runtime::GetOwnPropertyKeys".as_ptr(),
-    c"Runtime::GetPrivateMember".as_ptr(),
-    c"Runtime::GetProperty".as_ptr(),
-    c"Runtime::HandleExceptionsInDisposeDisposableStack".as_ptr(),
-    c"Runtime::HasFastPackedElements".as_ptr(),
-    c"Runtime::HasInPrototypeChain".as_ptr(),
-    c"Runtime::HasPrivateMember".as_ptr(),
-    c"Runtime::HasProperty".as_ptr(),
-    c"Runtime::InitializeDisposableStack".as_ptr(),
-    c"Runtime::InternalSetPrototype".as_ptr(),
-    c"Runtime::IsJSReceiver".as_ptr(),
-    c"Runtime::JSReceiverPreventExtensionsDontThrow".as_ptr(),
-    c"Runtime::JSReceiverPreventExtensionsThrow".as_ptr(),
-    c"Runtime::JSReceiverGetPrototypeOf".as_ptr(),
-    c"Runtime::JSReceiverSetPrototypeOfDontThrow".as_ptr(),
-    c"Runtime::JSReceiverSetPrototypeOfThrow".as_ptr(),
-    c"Runtime::LoadPrivateGetter".as_ptr(),
-    c"Runtime::LoadPrivateSetter".as_ptr(),
-    c"Runtime::NewObject".as_ptr(),
-    c"Runtime::ObjectCreate".as_ptr(),
-    c"Runtime::ObjectEntries".as_ptr(),
-    c"Runtime::ObjectEntriesSkipFastPath".as_ptr(),
-    c"Runtime::ObjectGetOwnPropertyNames".as_ptr(),
-    c"Runtime::ObjectGetOwnPropertyNamesTryFast".as_ptr(),
-    c"Runtime::ObjectHasOwnProperty".as_ptr(),
-    c"Runtime::HasOwnConstDataProperty".as_ptr(),
-    c"Runtime::ObjectIsExtensible".as_ptr(),
-    c"Runtime::ObjectKeys".as_ptr(),
-    c"Runtime::ObjectValues".as_ptr(),
-    c"Runtime::ObjectValuesSkipFastPath".as_ptr(),
-    c"Runtime::OptimizeObjectForAddingMultipleProperties".as_ptr(),
-    c"Runtime::SetDataProperties".as_ptr(),
-    c"Runtime::SetFunctionName".as_ptr(),
-    c"Runtime::SetKeyedProperty".as_ptr(),
-    c"Runtime::DefineObjectOwnProperty".as_ptr(),
-    c"Runtime::SetNamedProperty".as_ptr(),
-    c"Runtime::SetOwnPropertyIgnoreAttributes".as_ptr(),
-    c"Runtime::ShrinkNameDictionary".as_ptr(),
-    c"Runtime::ShrinkSwissNameDictionary".as_ptr(),
-    c"Runtime::ToFastProperties".as_ptr(),
-    c"Runtime::ToLength".as_ptr(),
-    c"Runtime::ToName".as_ptr(),
-    c"Runtime::ToNumber".as_ptr(),
-    c"Runtime::ToNumeric".as_ptr(),
-    c"Runtime::ToObject".as_ptr(),
-    c"Runtime::ToString".as_ptr(),
-    c"Runtime::TryMigrateInstance".as_ptr(),
-    c"Runtime::TryMigrateInstanceAndMarkMapAsMigrationTarget".as_ptr(),
-    c"Runtime::SetPrivateMember".as_ptr(),
-    c"Runtime::SwissTableAdd".as_ptr(),
-    c"Runtime::SwissTableAllocate".as_ptr(),
-    c"Runtime::SwissTableDelete".as_ptr(),
-    c"Runtime::SwissTableDetailsAt".as_ptr(),
-    c"Runtime::SwissTableElementsCount".as_ptr(),
-    c"Runtime::SwissTableEquals".as_ptr(),
-    c"Runtime::SwissTableFindEntry".as_ptr(),
-    c"Runtime::SwissTableUpdate".as_ptr(),
-    c"Runtime::SwissTableValueAt".as_ptr(),
-    c"Runtime::SwissTableKeyAt".as_ptr(),
-    c"Runtime::Add".as_ptr(),
-    c"Runtime::Equal".as_ptr(),
-    c"Runtime::GreaterThan".as_ptr(),
-    c"Runtime::GreaterThanOrEqual".as_ptr(),
-    c"Runtime::LessThan".as_ptr(),
-    c"Runtime::LessThanOrEqual".as_ptr(),
-    c"Runtime::NotEqual".as_ptr(),
-    c"Runtime::StrictEqual".as_ptr(),
-    c"Runtime::StrictNotEqual".as_ptr(),
-    c"Runtime::ReferenceEqual".as_ptr(),
-    c"Runtime::EnqueueMicrotask".as_ptr(),
-    c"Runtime::PromiseHookAfter".as_ptr(),
-    c"Runtime::PromiseHookBefore".as_ptr(),
-    c"Runtime::PromiseHookInit".as_ptr(),
-    c"Runtime::PromiseRejectEventFromStack".as_ptr(),
-    c"Runtime::PromiseRevokeReject".as_ptr(),
-    c"Runtime::RejectPromise".as_ptr(),
-    c"Runtime::ResolvePromise".as_ptr(),
-    c"Runtime::ConstructSuppressedError".as_ptr(),
-    c"Runtime::ConstructAggregateErrorHelper".as_ptr(),
-    c"Runtime::ConstructInternalAggregateErrorHelper".as_ptr(),
-    c"Runtime::CheckProxyGetSetTrapResult".as_ptr(),
-    c"Runtime::CheckProxyHasTrapResult".as_ptr(),
-    c"Runtime::CheckProxyDeleteTrapResult".as_ptr(),
-    c"Runtime::GetPropertyWithReceiver".as_ptr(),
-    c"Runtime::IsJSProxy".as_ptr(),
-    c"Runtime::JSProxyGetHandler".as_ptr(),
-    c"Runtime::JSProxyGetTarget".as_ptr(),
-    c"Runtime::SetPropertyWithReceiver".as_ptr(),
-    c"Runtime::RegExpBuildIndices".as_ptr(),
-    c"Runtime::RegExpGrowRegExpMatchInfo".as_ptr(),
-    c"Runtime::RegExpExecMultiple".as_ptr(),
-    c"Runtime::RegExpInitializeAndCompile".as_ptr(),
-    c"Runtime::RegExpMatchGlobalAtom".as_ptr(),
-    c"Runtime::RegExpReplaceRT".as_ptr(),
-    c"Runtime::RegExpSplit".as_ptr(),
-    c"Runtime::RegExpStringFromFlags".as_ptr(),
-    c"Runtime::StringReplaceNonGlobalRegExpWithFunction".as_ptr(),
-    c"Runtime::StringSplit".as_ptr(),
-    c"Runtime::RegExpExec".as_ptr(),
-    c"Runtime::RegExpExperimentalOneshotExec".as_ptr(),
-    c"Runtime::ThrowConstAssignError".as_ptr(),
-    c"Runtime::ThrowUsingAssignError".as_ptr(),
-    c"Runtime::ThrowAwaitUsingAssignError".as_ptr(),
-    c"Runtime::DeclareEvalFunction".as_ptr(),
-    c"Runtime::DeclareEvalVar".as_ptr(),
-    c"Runtime::DeclareGlobals".as_ptr(),
-    c"Runtime::DeclareModuleExports".as_ptr(),
-    c"Runtime::DeleteLookupSlot".as_ptr(),
-    c"Runtime::LoadLookupSlot".as_ptr(),
-    c"Runtime::LoadLookupSlotInsideTypeof".as_ptr(),
-    c"Runtime::LoadLookupSlotForCall_Baseline".as_ptr(),
-    c"Runtime::NewClosure".as_ptr(),
-    c"Runtime::NewFunctionContext".as_ptr(),
-    c"Runtime::NewRestParameter".as_ptr(),
-    c"Runtime::NewSloppyArguments".as_ptr(),
-    c"Runtime::NewStrictArguments".as_ptr(),
-    c"Runtime::PushBlockContext".as_ptr(),
-    c"Runtime::PushCatchContext".as_ptr(),
-    c"Runtime::PushWithContext".as_ptr(),
-    c"Runtime::StoreGlobalNoHoleCheckForReplLetOrConst".as_ptr(),
-    c"Runtime::StoreLookupSlot_Sloppy".as_ptr(),
-    c"Runtime::StoreLookupSlot_SloppyHoisting".as_ptr(),
-    c"Runtime::StoreLookupSlot_Strict".as_ptr(),
-    c"Runtime::ShadowRealmWrappedFunctionCreate".as_ptr(),
-    c"Runtime::ShadowRealmImportValue".as_ptr(),
-    c"Runtime::ShadowRealmThrow".as_ptr(),
-    c"Runtime::FlattenString".as_ptr(),
-    c"Runtime::GetSubstitution".as_ptr(),
-    c"Runtime::InternalizeString".as_ptr(),
-    c"Runtime::StringAdd".as_ptr(),
-    c"Runtime::StringAdd_LhsIsStringConstant_Internalize".as_ptr(),
-    c"Runtime::StringAdd_RhsIsStringConstant_Internalize".as_ptr(),
-    c"Runtime::StringBuilderConcat".as_ptr(),
-    c"Runtime::StringCharCodeAt".as_ptr(),
-    c"Runtime::StringCodePointAt".as_ptr(),
-    c"Runtime::StringCompare".as_ptr(),
-    c"Runtime::StringEqual".as_ptr(),
-    c"Runtime::StringEscapeQuotes".as_ptr(),
-    c"Runtime::StringGreaterThan".as_ptr(),
-    c"Runtime::StringGreaterThanOrEqual".as_ptr(),
-    c"Runtime::StringIsWellFormed".as_ptr(),
-    c"Runtime::StringLastIndexOf".as_ptr(),
-    c"Runtime::StringLessThan".as_ptr(),
-    c"Runtime::StringLessThanOrEqual".as_ptr(),
-    c"Runtime::StringMaxLength".as_ptr(),
-    c"Runtime::StringReplaceOneCharWithString".as_ptr(),
-    c"Runtime::StringSubstring".as_ptr(),
-    c"Runtime::StringToArray".as_ptr(),
-    c"Runtime::StringToWellFormed".as_ptr(),
-    c"Runtime::CreatePrivateNameSymbol".as_ptr(),
-    c"Runtime::CreatePrivateBrandSymbol".as_ptr(),
-    c"Runtime::CreatePrivateSymbol".as_ptr(),
-    c"Runtime::SymbolDescriptiveString".as_ptr(),
-    c"Runtime::SymbolIsPrivate".as_ptr(),
-    c"Runtime::Abort".as_ptr(),
-    c"Runtime::AbortCSADcheck".as_ptr(),
-    c"Runtime::AbortJS".as_ptr(),
-    c"Runtime::ActiveTierIsIgnition".as_ptr(),
-    c"Runtime::ActiveTierIsSparkplug".as_ptr(),
-    c"Runtime::ActiveTierIsMaglev".as_ptr(),
-    c"Runtime::ActiveTierIsTurbofan".as_ptr(),
-    c"Runtime::AllocateHeapNumberWithValue".as_ptr(),
-    c"Runtime::ArrayBufferDetachForceWasm".as_ptr(),
-    c"Runtime::ArrayIteratorProtector".as_ptr(),
-    c"Runtime::ArraySpeciesProtector".as_ptr(),
-    c"Runtime::AssertNotPeeled".as_ptr(),
-    c"Runtime::AssertPeeled".as_ptr(),
-    c"Runtime::BaselineOsr".as_ptr(),
-    c"Runtime::BenchMaglev".as_ptr(),
-    c"Runtime::BenchTurbofan".as_ptr(),
-    c"Runtime::BigIntMaxBits".as_ptr(),
-    c"Runtime::BlockAt".as_ptr(),
-    c"Runtime::VerifyGetJSBuiltinState".as_ptr(),
-    c"Runtime::ClearFunctionFeedback".as_ptr(),
-    c"Runtime::ClearMegamorphicStubCache".as_ptr(),
-    c"Runtime::CompileBaseline".as_ptr(),
-    c"Runtime::CompleteInobjectSlackTracking".as_ptr(),
-    c"Runtime::ConstructConsString".as_ptr(),
-    c"Runtime::ConstructDouble".as_ptr(),
-    c"Runtime::ConstructInternalizedString".as_ptr(),
-    c"Runtime::ConstructSlicedString".as_ptr(),
-    c"Runtime::ConstructThinString".as_ptr(),
-    c"Runtime::ConsumeCodeCache".as_ptr(),
-    c"Runtime::CurrentFrameIsTurbofan".as_ptr(),
-    c"Runtime::DebugPrint".as_ptr(),
-    c"Runtime::DebugPrintCppHeapPointerTable".as_ptr(),
-    c"Runtime::DebugPrintCppHeapPointerTableFilterTag".as_ptr(),
-    c"Runtime::DebugPrintExternalPointerTable".as_ptr(),
-    c"Runtime::DebugPrintExternalPointerTableFilterTag".as_ptr(),
-    c"Runtime::DebugPrintGeneric".as_ptr(),
-    c"Runtime::DebugPrintFloat".as_ptr(),
-    c"Runtime::DebugPrintPtr".as_ptr(),
-    c"Runtime::DebugPrintWord".as_ptr(),
-    c"Runtime::DebugTrace".as_ptr(),
-    c"Runtime::DebugTraceMinimal".as_ptr(),
-    c"Runtime::DeoptimizeFunction".as_ptr(),
-    c"Runtime::DisableEagerInlining".as_ptr(),
-    c"Runtime::DisableOptimizationFinalization".as_ptr(),
-    c"Runtime::DisallowCodegenFromStrings".as_ptr(),
-    c"Runtime::DisassembleFunction".as_ptr(),
-    c"Runtime::EnableCodeLoggingForTesting".as_ptr(),
-    c"Runtime::EnsureFeedbackVectorForFunction".as_ptr(),
-    c"Runtime::FinalizeOptimization".as_ptr(),
-    c"Runtime::ForceFlush".as_ptr(),
-    c"Runtime::MajorGCForCompilerTesting".as_ptr(),
-    c"Runtime::GetAbstractModuleSource".as_ptr(),
-    c"Runtime::GetBytecode".as_ptr(),
-    c"Runtime::ExhaustInterruptBudget".as_ptr(),
-    c"Runtime::GetCallable".as_ptr(),
-    c"Runtime::GetCodeCache".as_ptr(),
-    c"Runtime::GetFeedback".as_ptr(),
-    c"Runtime::GetFunctionForCurrentFrame".as_ptr(),
-    c"Runtime::GetInitializerFunction".as_ptr(),
-    c"Runtime::GetOptimizationStatus".as_ptr(),
-    c"Runtime::GetUndetectable".as_ptr(),
-    c"Runtime::GetWeakCollectionSize".as_ptr(),
-    c"Runtime::GlobalPrint".as_ptr(),
-    c"Runtime::HasCowElements".as_ptr(),
-    c"Runtime::HasDictionaryElements".as_ptr(),
-    c"Runtime::HasDoubleElements".as_ptr(),
-    c"Runtime::HasElementsInALargeObjectSpace".as_ptr(),
-    c"Runtime::HasFastElements".as_ptr(),
-    c"Runtime::HasFastProperties".as_ptr(),
-    c"Runtime::HasFixedBigInt64Elements".as_ptr(),
-    c"Runtime::HasFixedBigUint64Elements".as_ptr(),
-    c"Runtime::HasFixedFloat16Elements".as_ptr(),
-    c"Runtime::HasFixedFloat32Elements".as_ptr(),
-    c"Runtime::HasFixedFloat64Elements".as_ptr(),
-    c"Runtime::HasFixedInt16Elements".as_ptr(),
-    c"Runtime::HasFixedInt32Elements".as_ptr(),
-    c"Runtime::HasFixedInt8Elements".as_ptr(),
-    c"Runtime::HasFixedUint16Elements".as_ptr(),
-    c"Runtime::HasFixedUint32Elements".as_ptr(),
-    c"Runtime::HasFixedUint8ClampedElements".as_ptr(),
-    c"Runtime::HasFixedUint8Elements".as_ptr(),
-    c"Runtime::HasHoleyElements".as_ptr(),
-    c"Runtime::HasObjectElements".as_ptr(),
-    c"Runtime::HasPackedElements".as_ptr(),
-    c"Runtime::HasSloppyArgumentsElements".as_ptr(),
-    c"Runtime::HasSmiElements".as_ptr(),
-    c"Runtime::HasSmiOrObjectElements".as_ptr(),
-    c"Runtime::HaveSameMap".as_ptr(),
-    c"Runtime::HeapObjectVerify".as_ptr(),
-    c"Runtime::ICsAreEnabled".as_ptr(),
-    c"Runtime::InLargeObjectSpace".as_ptr(),
-    c"Runtime::InstallBytecode".as_ptr(),
-    c"Runtime::InYoungGeneration".as_ptr(),
-    c"Runtime::Is64Bit".as_ptr(),
-    c"Runtime::IsAtomicsWaitAllowed".as_ptr(),
-    c"Runtime::IsBeingInterpreted".as_ptr(),
-    c"Runtime::IsConcatSpreadableProtector".as_ptr(),
-    c"Runtime::IsConcurrentRecompilationSupported".as_ptr(),
-    c"Runtime::IsDictPropertyConstTrackingEnabled".as_ptr(),
-    c"Runtime::IsEfficiencyModeEnabled".as_ptr(),
-    c"Runtime::IsInPlaceInternalizableString".as_ptr(),
-    c"Runtime::IsInternalizedString".as_ptr(),
-    c"Runtime::StringToCString".as_ptr(),
-    c"Runtime::StringUtf8Value".as_ptr(),
-    c"Runtime::IsUndefinedDoubleEnabled".as_ptr(),
-    c"Runtime::IsMaglevEnabled".as_ptr(),
-    c"Runtime::IsSameHeapObject".as_ptr(),
-    c"Runtime::IsSharedString".as_ptr(),
-    c"Runtime::IsInWritableSharedSpace".as_ptr(),
-    c"Runtime::IsSparkplugEnabled".as_ptr(),
-    c"Runtime::IsTurbofanEnabled".as_ptr(),
-    c"Runtime::IsWasmTieringPredictable".as_ptr(),
-    c"Runtime::MapIteratorProtector".as_ptr(),
-    c"Runtime::NeverOptimizeFunction".as_ptr(),
-    c"Runtime::NewRegExpWithBacktrackLimit".as_ptr(),
-    c"Runtime::NoElementsProtector".as_ptr(),
-    c"Runtime::NotifyContextDisposed".as_ptr(),
-    c"Runtime::SetPriorityBestEffort".as_ptr(),
-    c"Runtime::SetPriorityUserVisible".as_ptr(),
-    c"Runtime::SetPriorityUserBlocking".as_ptr(),
-    c"Runtime::OptimizeMaglevOnNextCall".as_ptr(),
-    c"Runtime::OptimizeFunctionOnNextCall".as_ptr(),
-    c"Runtime::OptimizeOsr".as_ptr(),
-    c"Runtime::PrepareFunctionForOptimization".as_ptr(),
-    c"Runtime::PrintWithNameForAssert".as_ptr(),
-    c"Runtime::PromiseSpeciesProtector".as_ptr(),
-    c"Runtime::RegExpSpeciesProtector".as_ptr(),
-    c"Runtime::RegexpHasBytecode".as_ptr(),
-    c"Runtime::RegexpHasNativeCode".as_ptr(),
-    c"Runtime::RegexpIsUnmodified".as_ptr(),
-    c"Runtime::RegexpQuickCheckRejects".as_ptr(),
-    c"Runtime::RegexpTypeTag".as_ptr(),
-    c"Runtime::Resume".as_ptr(),
-    c"Runtime::RunningInSimulator".as_ptr(),
-    c"Runtime::RuntimeEvaluateREPL".as_ptr(),
-    c"Runtime::ScheduleGCInStackCheck".as_ptr(),
-    c"Runtime::SerializeDeserializeNow".as_ptr(),
-    c"Runtime::SetAllocationTimeout".as_ptr(),
-    c"Runtime::SetDispatchTableGCInterval".as_ptr(),
-    c"Runtime::SetBatterySaverMode".as_ptr(),
-    c"Runtime::SetForceSlowPath".as_ptr(),
-    c"Runtime::SetIteratorProtector".as_ptr(),
-    c"Runtime::SharedGC".as_ptr(),
-    c"Runtime::ShareObject".as_ptr(),
-    c"Runtime::SimulateNewspaceFull".as_ptr(),
-    c"Runtime::StringIsFlat".as_ptr(),
-    c"Runtime::StringIsOneByteRepresentation".as_ptr(),
-    c"Runtime::StringIteratorProtector".as_ptr(),
-    c"Runtime::StringWrapperToPrimitiveProtector".as_ptr(),
-    c"Runtime::SystemBreak".as_ptr(),
-    c"Runtime::TakeHeapSnapshot".as_ptr(),
-    c"Runtime::TraceEnter".as_ptr(),
-    c"Runtime::TraceExit".as_ptr(),
-    c"Runtime::TurbofanStaticAssert".as_ptr(),
-    c"Runtime::AssertEscapeAnalysisElided".as_ptr(),
-    c"Runtime::TypedArraySpeciesProtector".as_ptr(),
-    c"Runtime::WaitForBackgroundOptimization".as_ptr(),
-    c"Runtime::WaitUntilBlocked".as_ptr(),
-    c"Runtime::DeoptimizeNow".as_ptr(),
-    c"Runtime::LeakHole".as_ptr(),
-    c"Runtime::GetHoleNaNLower".as_ptr(),
-    c"Runtime::GetHoleNaNUpper".as_ptr(),
-    c"Runtime::GetHoleNaN".as_ptr(),
-    c"Runtime::GetUndefinedNaN".as_ptr(),
-    c"Runtime::ArrayBufferDetach".as_ptr(),
-    c"Runtime::ArrayBufferSetDetachKey".as_ptr(),
-    c"Runtime::GrowableSharedArrayBufferByteLength".as_ptr(),
-    c"Runtime::TypedArrayCopyElements".as_ptr(),
-    c"Runtime::TypedArrayGetBuffer".as_ptr(),
-    c"Runtime::TypedArraySet".as_ptr(),
-    c"Runtime::TypedArraySortFast".as_ptr(),
-    c"Runtime::ThrowWasmJSPISuspendError".as_ptr(),
-    c"Runtime::ThrowWasmFXSuspendError".as_ptr(),
-    c"Runtime::ThrowWasmError".as_ptr(),
-    c"Runtime::ThrowWasmStackOverflow".as_ptr(),
-    c"Runtime::WasmI32AtomicWait".as_ptr(),
-    c"Runtime::WasmI64AtomicWait".as_ptr(),
-    c"Runtime::WasmManagedObjectWait32".as_ptr(),
-    c"Runtime::WasmManagedObjectWait64".as_ptr(),
-    c"Runtime::WasmManagedObjectWaitRef".as_ptr(),
-    c"Runtime::WasmWaitqueueNew".as_ptr(),
-    c"Runtime::WasmMemoryGrow".as_ptr(),
-    c"Runtime::WasmStackGuard".as_ptr(),
-    c"Runtime::WasmStackGuardLoop".as_ptr(),
-    c"Runtime::WasmThrow".as_ptr(),
-    c"Runtime::WasmReThrow".as_ptr(),
-    c"Runtime::WasmThrowJSTypeError".as_ptr(),
-    c"Runtime::WasmThrowTypeError".as_ptr(),
-    c"Runtime::WasmThrowRangeError".as_ptr(),
-    c"Runtime::WasmThrowDataViewTypeError".as_ptr(),
-    c"Runtime::WasmThrowDataViewDetachedError".as_ptr(),
-    c"Runtime::WasmRefFunc".as_ptr(),
-    c"Runtime::WasmInternalFunctionCreateExternal".as_ptr(),
-    c"Runtime::WasmFunctionTableGet".as_ptr(),
-    c"Runtime::WasmFunctionTableSet".as_ptr(),
-    c"Runtime::WasmTableInit".as_ptr(),
-    c"Runtime::WasmTableCopy".as_ptr(),
-    c"Runtime::WasmTableGrow".as_ptr(),
-    c"Runtime::WasmTableFill".as_ptr(),
-    c"Runtime::WasmJSToWasmObject".as_ptr(),
-    c"Runtime::WasmWasmToJSObject".as_ptr(),
-    c"Runtime::WasmExternConvertAny".as_ptr(),
-    c"Runtime::WasmCompileLazy".as_ptr(),
-    c"Runtime::WasmAllocateFeedbackVector".as_ptr(),
-    c"Runtime::WasmLiftoffDeoptFinish".as_ptr(),
-    c"Runtime::TierUpJSToWasmWrapper".as_ptr(),
-    c"Runtime::IsWasmExternalFunction".as_ptr(),
-    c"Runtime::TierUpWasmToJSWrapper".as_ptr(),
-    c"Runtime::WasmTriggerTierUp".as_ptr(),
-    c"Runtime::WasmDebugBreak".as_ptr(),
-    c"Runtime::WasmAllocateDescriptorStruct".as_ptr(),
-    c"Runtime::WasmArrayCopy".as_ptr(),
-    c"Runtime::WasmArrayNewSegment".as_ptr(),
-    c"Runtime::WasmArrayInitSegment".as_ptr(),
-    c"Runtime::WasmAllocateSuspender".as_ptr(),
-    c"Runtime::WasmSuspended".as_ptr(),
-    c"Runtime::WasmAllocateContinuation".as_ptr(),
-    c"Runtime::ClearWasmSuspenderResumeField".as_ptr(),
-    c"Runtime::WasmCastToSpecialPrimitiveArray".as_ptr(),
-    c"Runtime::WasmStringAdd_NoMapCheck_Shared".as_ptr(),
-    c"Runtime::WasmStringNewSegmentWtf8".as_ptr(),
-    c"Runtime::WasmStringNewWtf8".as_ptr(),
-    c"Runtime::WasmStringNewWtf8Array".as_ptr(),
-    c"Runtime::WasmStringNewWtf16".as_ptr(),
-    c"Runtime::WasmStringNewWtf16Array".as_ptr(),
-    c"Runtime::WasmStringConst".as_ptr(),
-    c"Runtime::WasmStringMeasureUtf8".as_ptr(),
-    c"Runtime::WasmStringMeasureWtf8".as_ptr(),
-    c"Runtime::WasmStringEncodeWtf8".as_ptr(),
-    c"Runtime::WasmStringEncodeWtf16".as_ptr(),
-    c"Runtime::WasmStringEncodeWtf8Array".as_ptr(),
-    c"Runtime::WasmStringToUtf8Array".as_ptr(),
-    c"Runtime::WasmStringAsWtf8".as_ptr(),
-    c"Runtime::WasmStringViewWtf8Encode".as_ptr(),
-    c"Runtime::WasmStringViewWtf8Slice".as_ptr(),
-    c"Runtime::WasmStringFromCodePoint".as_ptr(),
-    c"Runtime::WasmStringHash".as_ptr(),
-    c"Runtime::WasmSubstring".as_ptr(),
-    c"Runtime::WasmSubstringShared".as_ptr(),
-    c"Runtime::WasmConfigureAllPrototypes".as_ptr(),
-    c"Runtime::WasmConfigureAllPrototypesOpt".as_ptr(),
-    c"Runtime::DebugCollectWasmCoverage".as_ptr(),
-    c"Runtime::WasmTypeAssertionFailed".as_ptr(),
-    c"Runtime::BuildRefTypeBitfield".as_ptr(),
-    c"Runtime::CheckIsOnCentralStack".as_ptr(),
-    c"Runtime::CountUnoptimizedWasmToJSWrapper".as_ptr(),
-    c"Runtime::DisallowWasmCodegen".as_ptr(),
-    c"Runtime::EstimateCurrentMemoryConsumption".as_ptr(),
-    c"Runtime::FlushLiftoffCode".as_ptr(),
-    c"Runtime::FreezeWasmLazyCompilation".as_ptr(),
-    c"Runtime::GenerateWasmCompilationHints".as_ptr(),
-    c"Runtime::GetWasmExceptionTagId".as_ptr(),
-    c"Runtime::GetWasmExceptionValues".as_ptr(),
-    c"Runtime::GetWasmRecoveredTrapCount".as_ptr(),
-    c"Runtime::HasUnoptimizedWasmToJSWrapper".as_ptr(),
-    c"Runtime::IsLiftoffFunction".as_ptr(),
-    c"Runtime::IsTurboFanFunction".as_ptr(),
-    c"Runtime::IsUncompiledWasmFunction".as_ptr(),
-    c"Runtime::IsWasmCode".as_ptr(),
-    c"Runtime::IsWasmDebugFunction".as_ptr(),
-    c"Runtime::IsWasmPartialOOBWriteNoop".as_ptr(),
-    c"Runtime::IsWasmTrapHandlerEnabled".as_ptr(),
-    c"Runtime::SetWasmCompileControls".as_ptr(),
-    c"Runtime::SetWasmInstantiateControls".as_ptr(),
-    c"Runtime::WasmArray".as_ptr(),
-    c"Runtime::WasmCompiledExportWrappersCount".as_ptr(),
-    c"Runtime::WasmDeoptsExecutedCount".as_ptr(),
-    c"Runtime::WasmDeoptsExecutedForFunction".as_ptr(),
-    c"Runtime::WasmEnterDebugging".as_ptr(),
-    c"Runtime::WasmGenerateRandomModule".as_ptr(),
-    c"Runtime::WasmGetNumberOfInstances".as_ptr(),
-    c"Runtime::WasmLeaveDebugging".as_ptr(),
-    c"Runtime::WasmNumCodeSpaces".as_ptr(),
-    c"Runtime::WasmStruct".as_ptr(),
-    c"Runtime::WasmSwitchToTheCentralStackCount".as_ptr(),
-    c"Runtime::WasmTierUpFunction".as_ptr(),
-    c"Runtime::WasmTraceEnter".as_ptr(),
-    c"Runtime::WasmTraceExit".as_ptr(),
-    c"Runtime::WasmTraceMemory".as_ptr(),
-    c"Runtime::WasmTriggerCodeGC".as_ptr(),
-    c"Runtime::WasmTraceGlobal".as_ptr(),
-    c"Runtime::WasmTriggerTierUpForTesting".as_ptr(),
-    c"Runtime::JSFinalizationRegistryRegisterWeakCellWithUnregisterToken".as_ptr(),
-    c"Runtime::JSWeakRefAddToKeptObjects".as_ptr(),
-    c"Accessors::ArgumentsIteratorGetter".as_ptr(),
-    c"Accessors::ArrayLengthGetter".as_ptr(),
-    c"Accessors::BoundFunctionLengthGetter".as_ptr(),
-    c"Accessors::BoundFunctionNameGetter".as_ptr(),
-    c"Accessors::FunctionNameGetter".as_ptr(),
-    c"Accessors::FunctionLengthGetter".as_ptr(),
-    c"Accessors::FunctionPrototypeGetter".as_ptr(),
-    c"Accessors::ModuleNamespaceEntryGetter".as_ptr(),
-    c"Accessors::StringLengthGetter".as_ptr(),
-    c"Accessors::ValueUnavailableGetter".as_ptr(),
-    c"Accessors::WrappedFunctionLengthGetter".as_ptr(),
-    c"Accessors::WrappedFunctionNameGetter".as_ptr(),
-    c"Accessors::InstantiateLazyClosureGetter".as_ptr(),
-    c"Accessors::ArrayLengthSetter".as_ptr(),
-    c"Accessors::FunctionPrototypeSetter".as_ptr(),
-    c"Accessors::ModuleNamespaceEntrySetter".as_ptr(),
-    c"Accessors::ReconfigureToDataProperty".as_ptr(),
-    c"Accessors::ValueUnavailableSetter".as_ptr(),
-    c"Accessors::ErrorStackGetter".as_ptr(),
-    c"Accessors::ErrorStackSetter".as_ptr(),
-    c"isolate".as_ptr(),
-    c"Address of the InterpreterEntryTrampoline instruction start".as_ptr(),
-    c"Interpreter::dispatch_table_address".as_ptr(),
-    c"Isolate::force_slow_path_address()".as_ptr(),
-    c"Isolate::isolate_root()".as_ptr(),
-    c"StackGuard::address_of_jslimit()".as_ptr(),
-    c"StackGuard::address_of_interrupt_request(StackGuard::InterruptLevel::kNoHeapWrites)".as_ptr(),
-    c"StackGuard::address_of_real_jslimit()".as_ptr(),
-    c"heap_is_marking_flag_address".as_ptr(),
-    c"is_shared_space_isolate_flag_address".as_ptr(),
-    c"last_young_allocation_address".as_ptr(),
-    c"Heap::ArrayBufferMaxAllocationAddress".as_ptr(),
-    c"HandleScope::level".as_ptr(),
-    c"HandleScope::next".as_ptr(),
-    c"HandleScope::limit".as_ptr(),
-    c"Isolate::exception".as_ptr(),
-    c"address_of_pending_message".as_ptr(),
-    c"Isolate::promise_hook_flags_address()".as_ptr(),
-    c"Isolate::promise_hook_address()".as_ptr(),
-    c"Isolate::async_event_delegate_address()".as_ptr(),
-    c"Debug::is_active_address()".as_ptr(),
-    c"Debug::hook_on_function_call_address()".as_ptr(),
-    c"Runtime::runtime_function_table_address()".as_ptr(),
-    c"Debug::step_suspended_generator_address()".as_ptr(),
-    c"Isolate::context_address()".as_ptr(),
-    c"regexp::Stack::thread_local_address()".as_ptr(),
-    c"Isolate::address_of_regexp_static_result_offsets_vector".as_ptr(),
-    c"Isolate::Current()->js_dispatch_table()".as_ptr(),
-    c"IsolateData::cage_base_".as_ptr(),
-    c"IsolateData::stack_guard_".as_ptr(),
-    c"IsolateData::is_marking_flag_".as_ptr(),
-    c"IsolateData::is_marking_flag_padding_".as_ptr(),
-    c"IsolateData::is_shared_space_isolate_flag_".as_ptr(),
-    c"IsolateData::uses_shared_heap_flag_".as_ptr(),
-    c"IsolateData::execution_mode_".as_ptr(),
-    c"IsolateData::stack_is_iterable_".as_ptr(),
-    c"IsolateData::error_message_param_".as_ptr(),
-    c"IsolateData::has_lazy_closures_".as_ptr(),
-    c"IsolateData::tables_alignment_padding_".as_ptr(),
-    c"IsolateData::regexp_static_result_offsets_vector_".as_ptr(),
-    c"IsolateData::builtin_tier0_entry_table_".as_ptr(),
-    c"IsolateData::builtin_tier0_table_".as_ptr(),
-    c"IsolateData::new_allocation_info_".as_ptr(),
-    c"IsolateData::old_allocation_info_".as_ptr(),
-    c"IsolateData::last_young_allocation_".as_ptr(),
-    c"IsolateData::fast_c_call_alignment_padding_".as_ptr(),
-    c"IsolateData::fast_c_call_caller_pc_".as_ptr(),
-    c"IsolateData::fast_c_call_caller_fp_".as_ptr(),
-    c"IsolateData::fast_api_call_target_".as_ptr(),
-    c"IsolateData::long_task_stats_counter_".as_ptr(),
-    c"IsolateData::thread_local_top_".as_ptr(),
-    c"IsolateData::handle_scope_data_".as_ptr(),
-    c"IsolateData::handle_scope_implementer_".as_ptr(),
-    c"IsolateData::embedder_data_".as_ptr(),
-    c"IsolateData::external_pointer_table_".as_ptr(),
-    c"IsolateData::shared_external_pointer_table_".as_ptr(),
-    c"IsolateData::cpp_heap_pointer_table_".as_ptr(),
-    c"IsolateData::trusted_cage_base_".as_ptr(),
-    c"IsolateData::trusted_pointer_table_".as_ptr(),
-    c"IsolateData::shared_trusted_pointer_table_".as_ptr(),
-    c"IsolateData::trusted_pointer_publishing_scope_".as_ptr(),
-    c"IsolateData::js_dispatch_table_".as_ptr(),
-    c"IsolateData::api_callback_thunk_argument_".as_ptr(),
-    c"IsolateData::regexp_exec_vector_argument_".as_ptr(),
-    c"IsolateData::continuation_preserved_embedder_data_".as_ptr(),
-    c"IsolateData::current_microtask_queue_".as_ptr(),
-    c"IsolateData::current_microtask_native_context_".as_ptr(),
-    c"IsolateData::allocation_site_cache_".as_ptr(),
-    c"IsolateData::roots_table_".as_ptr(),
-    c"IsolateData::external_reference_table_".as_ptr(),
-    c"IsolateData::builtin_entry_table_".as_ptr(),
-    c"IsolateData::builtin_table_".as_ptr(),
-    c"IsolateData::active_stack_".as_ptr(),
-    c"IsolateData::active_suspender_".as_ptr(),
-    c"IsolateData::date_cache_stamp_".as_ptr(),
-    c"IsolateData::is_date_cache_used_".as_ptr(),
-    c"IsolateData::default_locale_may_require_special_case_mapping_".as_ptr(),
-    c"IsolateData::raw_arguments_padding_".as_ptr(),
-    c"IsolateData::raw_arguments_".as_ptr(),
-    c"IsolateData::stress_deopt_count_".as_ptr(),
-    c"IsolateData::cpu_features_".as_ptr(),
-    c"IsolateData::isolate_address_address()".as_ptr(),
-    c"IsolateData::context_address()".as_ptr(),
-    c"IsolateData::last_entered_context_address()".as_ptr(),
-    c"IsolateData::exception_address()".as_ptr(),
-    c"IsolateData::pending_message_address()".as_ptr(),
-    c"IsolateData::topmost_script_having_context_address()".as_ptr(),
-    c"IsolateData::c_entry_fp_address()".as_ptr(),
-    c"IsolateData::handler_address()".as_ptr(),
-    c"IsolateData::c_function_address()".as_ptr(),
-    c"IsolateData::pending_handler_context_address()".as_ptr(),
-    c"IsolateData::pending_handler_entrypoint_address()".as_ptr(),
-    c"IsolateData::pending_handler_constant_pool_address()".as_ptr(),
-    c"IsolateData::pending_handler_fp_address()".as_ptr(),
-    c"IsolateData::pending_handler_sp_address()".as_ptr(),
-    c"IsolateData::num_frames_above_pending_handler_address()".as_ptr(),
-    c"IsolateData::is_on_central_stack_flag_address()".as_ptr(),
-    c"IsolateData::central_stack_sp_address()".as_ptr(),
-    c"IsolateData::central_stack_limit_address()".as_ptr(),
-    c"IsolateData::js_entry_sp_address()".as_ptr(),
-    c"IsolateData::handle_scope_level_address()".as_ptr(),
-    c"IsolateData::handle_scope_next_address()".as_ptr(),
-    c"IsolateData::handle_scope_limit_address()".as_ptr(),
-    c"IsolateData::entered_context_count_address()".as_ptr(),
-    c"IsolateData::entered_context_capacity_address()".as_ptr(),
-    c"IsolateData::entered_context_data_address()".as_ptr(),
-    c"IsolateData::new_allocation_info_start_address()".as_ptr(),
-    c"IsolateData::new_allocation_info_top_address()".as_ptr(),
-    c"IsolateData::new_allocation_info_limit_address()".as_ptr(),
-    c"IsolateData::old_allocation_info_start_address()".as_ptr(),
-    c"IsolateData::old_allocation_info_top_address()".as_ptr(),
-    c"IsolateData::old_allocation_info_limit_address()".as_ptr(),
-    c"IsolateData::jslimit_address()".as_ptr(),
-    c"IsolateData::real_jslimit_address()".as_ptr(),
-    c"IsolateData::no_heap_write_interrupt_request_address()".as_ptr(),
-    c"Load StubCache::primary_->key".as_ptr(),
-    c"Load StubCache::primary_->value".as_ptr(),
-    c"Load StubCache::primary_->map".as_ptr(),
-    c"Load StubCache::secondary_->key".as_ptr(),
-    c"Load StubCache::secondary_->value".as_ptr(),
-    c"Load StubCache::secondary_->map".as_ptr(),
-    c"Store StubCache::primary_->key".as_ptr(),
-    c"Store StubCache::primary_->value".as_ptr(),
-    c"Store StubCache::primary_->map".as_ptr(),
-    c"Store StubCache::secondary_->key".as_ptr(),
-    c"Store StubCache::secondary_->value".as_ptr(),
-    c"Store StubCache::secondary_->map".as_ptr(),
-    c"DefineOwn StubCache::primary_->key".as_ptr(),
-    c"DefineOwn StubCache::primary_->value".as_ptr(),
-    c"DefineOwn StubCache::primary_->map".as_ptr(),
-    c"DefineOwn StubCache::secondary_->key".as_ptr(),
-    c"DefineOwn StubCache::secondary_->value".as_ptr(),
-    c"DefineOwn StubCache::secondary_->map".as_ptr(),
-    c"Has StubCache::primary_->key".as_ptr(),
-    c"Has StubCache::primary_->value".as_ptr(),
-    c"Has StubCache::primary_->map".as_ptr(),
-    c"Has StubCache::secondary_->key".as_ptr(),
-    c"Has StubCache::secondary_->value".as_ptr(),
-    c"Has StubCache::secondary_->map".as_ptr(),
-    c"StatsCounter::write_barriers".as_ptr(),
-    c"StatsCounter::regexp_entry_native".as_ptr(),
-    c"StatsCounter::megamorphic_stub_cache_probes".as_ptr(),
-    c"StatsCounter::megamorphic_stub_cache_misses".as_ptr(),
-    c"StatsCounter::number_string_cache_smi_probes".as_ptr(),
-    c"StatsCounter::number_string_cache_smi_misses".as_ptr(),
-    c"StatsCounter::number_string_cache_double_probes".as_ptr(),
-    c"StatsCounter::number_string_cache_double_misses".as_ptr(),
+    Ptr::new(c"nullptr".as_ptr()),
+    Ptr::new(c"abort_with_reason".as_ptr()),
+    Ptr::new(c"abort_with_sandbox_violation".as_ptr()),
+    Ptr::new(c"v8_flags.log_or_trace_osr".as_ptr()),
+    Ptr::new(c"v8_flags.builtin_subclassing".as_ptr()),
+    Ptr::new(c"double_absolute_constant".as_ptr()),
+    Ptr::new(c"double_negate_constant".as_ptr()),
+    Ptr::new(c"address_of_enable_experimental_regexp_engine".as_ptr()),
+    Ptr::new(c"fp16_absolute_constant".as_ptr()),
+    Ptr::new(c"fp16_negate_constant".as_ptr()),
+    Ptr::new(c"float_absolute_constant".as_ptr()),
+    Ptr::new(c"float_negate_constant".as_ptr()),
+    Ptr::new(c"log10_offset_table".as_ptr()),
+    Ptr::new(c"LDoubleConstant::min_int".as_ptr()),
+    Ptr::new(c"v8_flags.js_pr_3883".as_ptr()),
+    Ptr::new(c"v8_flags.mock_arraybuffer_allocator".as_ptr()),
+    Ptr::new(c"LDoubleConstant::one_half".as_ptr()),
+    Ptr::new(c"TracingFlags::runtime_stats".as_ptr()),
+    Ptr::new(c"the_hole_nan".as_ptr()),
+    Ptr::new(c"v8_flags.track_array_buffer_view".as_ptr()),
+    Ptr::new(c"uint32_bias".as_ptr()),
+    Ptr::new(c"AllocateAndInitializeYoungExternalPointerTableEntry".as_ptr()),
+    Ptr::new(c"BaselinePCForNextExecutedBytecode".as_ptr()),
+    Ptr::new(c"Bytecodes::bytecode_size_table_address".as_ptr()),
+    Ptr::new(c"check_object_type".as_ptr()),
+    Ptr::new(c"ComputeSeededHash".as_ptr()),
+    Ptr::new(c"Deoptimizer::ComputeOutputFrames()".as_ptr()),
+    Ptr::new(c"copy_fast_number_jsarray_elements_to_typed_array".as_ptr()),
+    Ptr::new(c"copy_typed_array_elements_slice".as_ptr()),
+    Ptr::new(c"copy_typed_array_elements_to_typed_array".as_ptr()),
+    Ptr::new(c"cpu_features".as_ptr()),
+    Ptr::new(c"DebugBreakAtEntry".as_ptr()),
+    Ptr::new(c"DebugGetCoverageInfo".as_ptr()),
+    Ptr::new(c"HandleScope::DeleteExtensions".as_ptr()),
+    Ptr::new(c"Heap::EphemeronKeyWriteBarrierFromCode".as_ptr()),
+    Ptr::new(c"JSDate::GetField".as_ptr()),
+    Ptr::new(c"get_or_create_hash_raw".as_ptr()),
+    Ptr::new(c"GsabByteLength".as_ptr()),
+    Ptr::new(c"ieee754_fp64_to_fp16_raw_bits".as_ptr()),
+    Ptr::new(c"ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch".as_ptr()),
+    Ptr::new(c"ieee754_fp16_raw_bits_to_fp32_raw_bits".as_ptr()),
+    Ptr::new(c"base::ieee754::acos".as_ptr()),
+    Ptr::new(c"base::ieee754::acosh".as_ptr()),
+    Ptr::new(c"base::ieee754::asin".as_ptr()),
+    Ptr::new(c"base::ieee754::asinh".as_ptr()),
+    Ptr::new(c"base::ieee754::atan".as_ptr()),
+    Ptr::new(c"base::ieee754::atan2".as_ptr()),
+    Ptr::new(c"base::ieee754::atanh".as_ptr()),
+    Ptr::new(c"base::ieee754::cbrt".as_ptr()),
+    Ptr::new(c"base::ieee754::cos".as_ptr()),
+    Ptr::new(c"base::ieee754::cosh".as_ptr()),
+    Ptr::new(c"base::ieee754::exp".as_ptr()),
+    Ptr::new(c"base::ieee754::expm1".as_ptr()),
+    Ptr::new(c"base::ieee754::log".as_ptr()),
+    Ptr::new(c"base::ieee754::log10".as_ptr()),
+    Ptr::new(c"base::ieee754::log1p".as_ptr()),
+    Ptr::new(c"base::ieee754::log2".as_ptr()),
+    Ptr::new(c"math::pow".as_ptr()),
+    Ptr::new(c"base::ieee754::sin".as_ptr()),
+    Ptr::new(c"base::ieee754::sinh".as_ptr()),
+    Ptr::new(c"base::ieee754::tan".as_ptr()),
+    Ptr::new(c"base::ieee754::tanh".as_ptr()),
+    Ptr::new(c"Heap::InsertIntoRememberedSetFromCode".as_ptr()),
+    Ptr::new(c"JSObject::InvalidatePrototypeChains()".as_ptr()),
+    Ptr::new(c"InvokeAccessorGetterCallback".as_ptr()),
+    Ptr::new(c"InvokeNamedInterceptorGetterCallback".as_ptr()),
+    Ptr::new(c"InvokeNamedInterceptorSetterCallback".as_ptr()),
+    Ptr::new(c"InvokeFunctionCallbackGeneric".as_ptr()),
+    Ptr::new(c"InvokeFunctionCallbackOptimized".as_ptr()),
+    Ptr::new(c"jsarray_array_join_concat_to_sequential_string".as_ptr()),
+    Ptr::new(c"jsreceiver_create_identity_hash".as_ptr()),
+    Ptr::new(c"libc_memchr".as_ptr()),
+    Ptr::new(c"libc_memcpy".as_ptr()),
+    Ptr::new(c"libc_memmove".as_ptr()),
+    Ptr::new(c"libc_memset".as_ptr()),
+    Ptr::new(c"relaxed_memcpy".as_ptr()),
+    Ptr::new(c"relaxed_memmove".as_ptr()),
+    Ptr::new(c"mod_two_doubles".as_ptr()),
+    Ptr::new(c"MutableBigInt_AbsoluteAddAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_AbsoluteSubAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_AbsoluteMulAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_AbsoluteDivAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_AbsoluteModAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseAndPosPosAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseAndNegNegAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseAndPosNegAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseOrPosPosAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseOrNegNegAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseOrPosNegAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseXorPosPosAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseXorNegNegAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_BitwiseXorPosNegAndCanonicalize".as_ptr()),
+    Ptr::new(c"MutableBigInt_LeftShiftAndCanonicalize".as_ptr()),
+    Ptr::new(c"RightShiftResultLength".as_ptr()),
+    Ptr::new(c"MutableBigInt_RightShiftAndCanonicalize".as_ptr()),
+    Ptr::new(c"Deoptimizer::New()".as_ptr()),
+    Ptr::new(c"orderedhashmap_gethash_raw".as_ptr()),
+    Ptr::new(c"printf".as_ptr()),
+    Ptr::new(c"MathRandom::InitializeAndMaybeRefillCache".as_ptr()),
+    Ptr::new(c"search_string_raw_one_one".as_ptr()),
+    Ptr::new(c"search_string_raw_one_two".as_ptr()),
+    Ptr::new(c"search_string_raw_two_one".as_ptr()),
+    Ptr::new(c"search_string_raw_two_two".as_ptr()),
+    Ptr::new(c"string_write_to_flat_one_byte".as_ptr()),
+    Ptr::new(c"string_write_to_flat_two_byte".as_ptr()),
+    Ptr::new(c"v8_flags.additive_safe_int_feedback".as_ptr()),
+    Ptr::new(c"external_one_byte_string_get_chars".as_ptr()),
+    Ptr::new(c"external_two_byte_string_get_chars".as_ptr()),
+    Ptr::new(c"smi_lexicographic_compare_function".as_ptr()),
+    Ptr::new(c"String::ToArrayIndex".as_ptr()),
+    Ptr::new(c"array_indexof_includes_smi_or_object".as_ptr()),
+    Ptr::new(c"array_indexof_includes_double".as_ptr()),
+    Ptr::new(c"Utf16::HasUnpairedSurrogate".as_ptr()),
+    Ptr::new(c"Utf16::ReplaceUnpairedSurrogates".as_ptr()),
+    Ptr::new(c"try_string_to_index_or_lookup_existing".as_ptr()),
+    Ptr::new(c"StringTable::LookupExisting".as_ptr()),
+    Ptr::new(c"Heap::VerifySkippedTrustedWriteBarrier".as_ptr()),
+    Ptr::new(c"Heap::VerifySkippedWriteBarrier".as_ptr()),
+    Ptr::new(c"wasm_start_stack".as_ptr()),
+    Ptr::new(c"wasm_suspender_has_js_frames".as_ptr()),
+    Ptr::new(c"wasm_suspend_stack".as_ptr()),
+    Ptr::new(c"wasm_resume_jspi_stack".as_ptr()),
+    Ptr::new(c"wasm_resume_wasmfx_stack".as_ptr()),
+    Ptr::new(c"wasm_suspend_wasmfx_stack".as_ptr()),
+    Ptr::new(c"wasm_switch_wasmfx_stack".as_ptr()),
+    Ptr::new(c"wasm_return_jspi_stack".as_ptr()),
+    Ptr::new(c"wasm_return_wasmfx_stack".as_ptr()),
+    Ptr::new(c"wasm_retire_stack".as_ptr()),
+    Ptr::new(c"wasmfx_set_wasm_code".as_ptr()),
+    Ptr::new(c"wasm_cont_bind".as_ptr()),
+    Ptr::new(c"wasm::switch_to_the_central_stack".as_ptr()),
+    Ptr::new(c"wasm::switch_from_the_central_stack".as_ptr()),
+    Ptr::new(c"wasm::switch_to_the_central_stack_for_js".as_ptr()),
+    Ptr::new(c"wasm::switch_from_the_central_stack_for_js".as_ptr()),
+    Ptr::new(c"GetProcessWideWasmCodePointerTable()".as_ptr()),
+    Ptr::new(c"wasm::grow_stack".as_ptr()),
+    Ptr::new(c"wasm::shrink_stack".as_ptr()),
+    Ptr::new(c"wasm::f32_ceil_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32_floor_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32_nearest_int_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32_trunc_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64_ceil_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64_floor_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64_nearest_int_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64_trunc_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float32_to_int64_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float32_to_uint64_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float32_to_int64_sat_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float32_to_uint64_sat_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float64_pow".as_ptr()),
+    Ptr::new(c"wasm::float64_to_int64_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float64_to_uint64_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float64_to_int64_sat_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float64_to_uint64_sat_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float16_to_float32_wrapper".as_ptr()),
+    Ptr::new(c"wasm::float32_to_float16_wrapper".as_ptr()),
+    Ptr::new(c"wasm::int64_to_float32_wrapper".as_ptr()),
+    Ptr::new(c"wasm::int64_to_float64_wrapper".as_ptr()),
+    Ptr::new(c"wasm::uint64_to_float32_wrapper".as_ptr()),
+    Ptr::new(c"wasm::uint64_to_float64_wrapper".as_ptr()),
+    Ptr::new(c"wasm::word32_ctz".as_ptr()),
+    Ptr::new(c"wasm::word32_popcnt".as_ptr()),
+    Ptr::new(c"wasm::word32_rol".as_ptr()),
+    Ptr::new(c"wasm::word32_ror".as_ptr()),
+    Ptr::new(c"wasm::word64_rol".as_ptr()),
+    Ptr::new(c"wasm::word64_ror".as_ptr()),
+    Ptr::new(c"wasm::wasm_int128_add_wrapper".as_ptr()),
+    Ptr::new(c"wasm::wasm_int128_sub_wrapper".as_ptr()),
+    Ptr::new(c"wasm::wasm_int64_mul_wide_s_wrapper".as_ptr()),
+    Ptr::new(c"wasm::wasm_int64_mul_wide_u_wrapper".as_ptr()),
+    Ptr::new(c"wasm::word64_ctz".as_ptr()),
+    Ptr::new(c"wasm::word64_popcnt".as_ptr()),
+    Ptr::new(c"wasm::f64x2_ceil_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64x2_floor_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64x2_trunc_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f64x2_nearest_int_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32x4_ceil_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32x4_floor_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32x4_trunc_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32x4_nearest_int_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_abs_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_neg_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_sqrt_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_ceil_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_floor_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_trunc_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_nearest_int_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_eq_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_ne_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_lt_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_le_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_add_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_sub_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_mul_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_div_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_min_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_max_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_pmin_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_pmax_wrapper".as_ptr()),
+    Ptr::new(c"wasm::i16x8_sconvert_f16x8_wrapper".as_ptr()),
+    Ptr::new(c"wasm::i16x8_uconvert_f16x8_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_sconvert_i16x8_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_uconvert_i16x8_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f32x4_promote_low_f16x8_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_demote_f32x4_zero_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_demote_f64x2_zero_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_qfma_wrapper".as_ptr()),
+    Ptr::new(c"wasm::f16x8_qfms_wrapper".as_ptr()),
+    Ptr::new(c"wasm::data_drop".as_ptr()),
+    Ptr::new(c"wasm::memory_init".as_ptr()),
+    Ptr::new(c"wasm::memory_copy".as_ptr()),
+    Ptr::new(c"wasm::memory_fill".as_ptr()),
+    Ptr::new(c"wasm::array_copy".as_ptr()),
+    Ptr::new(c"wasm::array_fill".as_ptr()),
+    Ptr::new(c"wasm_string_to_f64".as_ptr()),
+    Ptr::new(c"wasm_atomic_notify".as_ptr()),
+    Ptr::new(c"wasm_waitqueue_notify".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyCompile".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyExceptionGetArg".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyExceptionIs".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyExceptionGetStack".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyGlobalGetValue".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyGlobalSetValue".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyGlobalValueOf".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyInstanceGetExports".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyInstantiate".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryMapDescriptor".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryGetBuffer".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryGrow".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryMapDescriptorMap".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryMapDescriptorUnmap".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryToFixedLengthBuffer".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyMemoryToResizableBuffer".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyModuleCustomSections".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyModuleExports".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyModuleImports".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyTableGet".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyTableGetLength".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyTableGrow".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyTableSet".as_ptr()),
+    Ptr::new(c"wasm::WebAssemblyValidate".as_ptr()),
+    Ptr::new(c"wasm_i8x16_swizzle_mask".as_ptr()),
+    Ptr::new(c"wasm_i8x16_popcnt_mask".as_ptr()),
+    Ptr::new(c"wasm_i8x16_splat_0x01".as_ptr()),
+    Ptr::new(c"wasm_i8x16_splat_0x0f".as_ptr()),
+    Ptr::new(c"wasm_i8x16_splat_0x33".as_ptr()),
+    Ptr::new(c"wasm_i8x16_splat_0x55".as_ptr()),
+    Ptr::new(c"wasm_16x8_splat_0x0001".as_ptr()),
+    Ptr::new(c"wasm_f64x2_convert_low_i32x4_u_int_mask".as_ptr()),
+    Ptr::new(c"CpuFeatures::supports_simd_128_address".as_ptr()),
+    Ptr::new(c"wasm_double_2_power_52".as_ptr()),
+    Ptr::new(c"wasm_int32_max_as_double".as_ptr()),
+    Ptr::new(c"wasm_uint32_max_as_double".as_ptr()),
+    Ptr::new(c"wasm_int32_overflow_as_float".as_ptr()),
+    Ptr::new(c"wasm_i32x8_int32_overflow_as_float".as_ptr()),
+    Ptr::new(c"CpuFeatures::supports_cetss_address".as_ptr()),
+    Ptr::new(c"WriteBarrier::MarkingFromCode".as_ptr()),
+    Ptr::new(c"WriteBarrier::TrustedPointerMarkingFromCode".as_ptr()),
+    Ptr::new(c"WriteBarrier::SharedMarkingFromCode".as_ptr()),
+    Ptr::new(c"WriteBarrier::SharedFromCode".as_ptr()),
+    Ptr::new(c"MicrotaskQueue::CallEnqueueMicrotask".as_ptr()),
+    Ptr::new(c"call_enter_context_function".as_ptr()),
+    Ptr::new(c"int64_mul_high_function".as_ptr()),
+    Ptr::new(c"atomic_pair_load_function".as_ptr()),
+    Ptr::new(c"atomic_pair_store_function".as_ptr()),
+    Ptr::new(c"atomic_pair_add_function".as_ptr()),
+    Ptr::new(c"atomic_pair_sub_function".as_ptr()),
+    Ptr::new(c"atomic_pair_and_function".as_ptr()),
+    Ptr::new(c"atomic_pair_or_function".as_ptr()),
+    Ptr::new(c"atomic_pair_xor_function".as_ptr()),
+    Ptr::new(c"atomic_pair_exchange_function".as_ptr()),
+    Ptr::new(c"atomic_pair_compare_exchange_function".as_ptr()),
+    Ptr::new(c"regexp::RegExpMacroAssembler::CaseInsensitiveCompareUnicode()".as_ptr()),
+    Ptr::new(c"regexp::RegExpMacroAssembler::CaseInsensitiveCompareNonUnicode()".as_ptr()),
+    Ptr::new(c"regexp::RegExpMacroAssembler::IsCharacterInRangeArray()".as_ptr()),
+    Ptr::new(c"regexp::RegExpMacroAssembler*::CheckStackGuardState()".as_ptr()),
+    Ptr::new(c"NativeRegExpMacroAssembler::GrowStack()".as_ptr()),
+    Ptr::new(c"regexp::RegExpMacroAssembler::word_character_map".as_ptr()),
+    Ptr::new(c"IrregexpInterpreter::MatchForCallFromJs".as_ptr()),
+    Ptr::new(c"ExperimentalRegExp::MatchForCallFromJs".as_ptr()),
+    Ptr::new(c"RegExp::AtomExecRaw".as_ptr()),
+    Ptr::new(c"regexp::ResultsCache::EnterRaw".as_ptr()),
+    Ptr::new(c"regexp::ResultVector::Allocate".as_ptr()),
+    Ptr::new(c"regexp::ResultVector::Free".as_ptr()),
+    Ptr::new(c"TypedArrayAndRabGsabTypedArrayElementsKindShifts".as_ptr()),
+    Ptr::new(c"TypedArrayAndRabGsabTypedArrayElementsKindSizes".as_ptr()),
+    Ptr::new(c"AllocateBuffer".as_ptr()),
+    Ptr::new(c"compare_operation_feedback_transition_table".as_ptr()),
+    Ptr::new(c"compare_operation_feedback_encode_table".as_ptr()),
+    Ptr::new(c"binary_operation_feedback_transition_table".as_ptr()),
+    Ptr::new(c"binary_operation_feedback_encode_table".as_ptr()),
+    Ptr::new(c"intl_convert_one_byte_to_lower".as_ptr()),
+    Ptr::new(c"intl_to_latin1_lower_table".as_ptr()),
+    Ptr::new(c"Intl::AsciiCollationWeightsL1".as_ptr()),
+    Ptr::new(c"Intl::AsciiCollationWeightsL3".as_ptr()),
+    Ptr::new(c"Sandbox::base()".as_ptr()),
+    Ptr::new(c"Sandbox::end()".as_ptr()),
+    Ptr::new(c"SandboxHardwareSupport::sandboxed_mode_pkey_mask()".as_ptr()),
+    Ptr::new(c"EmptyBackingStoreBuffer()".as_ptr()),
+    Ptr::new(c"BasePage::Table()".as_ptr()),
+    Ptr::new(c"Runtime::DebugBreakOnBytecode".as_ptr()),
+    Ptr::new(c"Runtime::LoadLookupSlotForCall".as_ptr()),
+    Ptr::new(c"Runtime::ArrayIncludes_Slow".as_ptr()),
+    Ptr::new(c"Runtime::ArrayIndexOf".as_ptr()),
+    Ptr::new(c"Runtime::ArrayIsArray".as_ptr()),
+    Ptr::new(c"Runtime::ArraySpeciesConstructor".as_ptr()),
+    Ptr::new(c"Runtime::GrowArrayElements".as_ptr()),
+    Ptr::new(c"Runtime::IsArray".as_ptr()),
+    Ptr::new(c"Runtime::NewArray".as_ptr()),
+    Ptr::new(c"Runtime::NormalizeElements".as_ptr()),
+    Ptr::new(c"Runtime::TransitionElementsKind".as_ptr()),
+    Ptr::new(c"Runtime::TransitionElementsKindWithKind".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsLoad64".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsStore64".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsAdd".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsAnd".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsCompareExchange".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsExchange".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsNumWaitersForTesting".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsNumUnresolvedAsyncPromisesForTesting".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsOr".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsSub".as_ptr()),
+    Ptr::new(c"Runtime::AtomicsXor".as_ptr()),
+    Ptr::new(c"Runtime::SetAllowAtomicsWait".as_ptr()),
+    Ptr::new(c"Runtime::BigIntCompareToNumber".as_ptr()),
+    Ptr::new(c"Runtime::BigIntCompareToString".as_ptr()),
+    Ptr::new(c"Runtime::BigIntEqualToBigInt".as_ptr()),
+    Ptr::new(c"Runtime::BigIntEqualToNumber".as_ptr()),
+    Ptr::new(c"Runtime::BigIntEqualToString".as_ptr()),
+    Ptr::new(c"Runtime::BigIntExponentiate".as_ptr()),
+    Ptr::new(c"Runtime::BigIntToNumber".as_ptr()),
+    Ptr::new(c"Runtime::BigIntUnaryOp".as_ptr()),
+    Ptr::new(c"Runtime::ToBigInt".as_ptr()),
+    Ptr::new(c"Runtime::ToBigIntConvertNumber".as_ptr()),
+    Ptr::new(c"Runtime::ThrowConstructorNonCallableError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowNotSuperConstructor".as_ptr()),
+    Ptr::new(c"Runtime::ThrowStaticPrototypeError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowSuperAlreadyCalledError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowSuperNotCalled".as_ptr()),
+    Ptr::new(c"Runtime::ThrowUnsupportedSuperError".as_ptr()),
+    Ptr::new(c"Runtime::DefineClass".as_ptr()),
+    Ptr::new(c"Runtime::LoadFromSuper".as_ptr()),
+    Ptr::new(c"Runtime::LoadKeyedFromSuper".as_ptr()),
+    Ptr::new(c"Runtime::StoreKeyedToSuper".as_ptr()),
+    Ptr::new(c"Runtime::StoreToSuper".as_ptr()),
+    Ptr::new(c"Runtime::MapGrow".as_ptr()),
+    Ptr::new(c"Runtime::MapShrink".as_ptr()),
+    Ptr::new(c"Runtime::OrderedHashSetGrow".as_ptr()),
+    Ptr::new(c"Runtime::SetGrow".as_ptr()),
+    Ptr::new(c"Runtime::SetShrink".as_ptr()),
+    Ptr::new(c"Runtime::OrderedHashSetShrink".as_ptr()),
+    Ptr::new(c"Runtime::TheHole".as_ptr()),
+    Ptr::new(c"Runtime::WeakCollectionDelete".as_ptr()),
+    Ptr::new(c"Runtime::WeakCollectionSet".as_ptr()),
+    Ptr::new(c"Runtime::OrderedHashMapGrow".as_ptr()),
+    Ptr::new(c"Runtime::CompileOptimizedOSR".as_ptr()),
+    Ptr::new(c"Runtime::CompileOptimizedOSRFromMaglev".as_ptr()),
+    Ptr::new(c"Runtime::CompileOptimizedOSRFromMaglevInlined".as_ptr()),
+    Ptr::new(c"Runtime::LogOrTraceOptimizedOSREntry".as_ptr()),
+    Ptr::new(c"Runtime::CompileLazy".as_ptr()),
+    Ptr::new(c"Runtime::InstallBaselineCode".as_ptr()),
+    Ptr::new(c"Runtime::InstallSFICode".as_ptr()),
+    Ptr::new(c"Runtime::NotifyDeoptimized".as_ptr()),
+    Ptr::new(c"Runtime::ObserveNode".as_ptr()),
+    Ptr::new(c"Runtime::ResolvePossiblyDirectEval".as_ptr()),
+    Ptr::new(c"Runtime::VerifyType".as_ptr()),
+    Ptr::new(c"Runtime::CheckTurboshaftTypeOf".as_ptr()),
+    Ptr::new(c"Runtime::PatchCompareOpBaselineCode".as_ptr()),
+    Ptr::new(c"Runtime::PatchCompareOpBaselineCodeAndThrow".as_ptr()),
+    Ptr::new(c"Runtime::PatchBinopBaselineCode".as_ptr()),
+    Ptr::new(c"Runtime::PatchBinopBaselineCodeAndThrow".as_ptr()),
+    Ptr::new(c"Runtime::PatchUnaryOpBaselineCode".as_ptr()),
+    Ptr::new(c"Runtime::PatchUnaryOpBaselineCodeAndThrow".as_ptr()),
+    Ptr::new(c"Runtime::FunctionLogNextExecution".as_ptr()),
+    Ptr::new(c"Runtime::OptimizeMaglevEager".as_ptr()),
+    Ptr::new(c"Runtime::StartMaglevOptimizeJob".as_ptr()),
+    Ptr::new(c"Runtime::OptimizeTurbofanEager".as_ptr()),
+    Ptr::new(c"Runtime::StartTurbofanOptimizeJob".as_ptr()),
+    Ptr::new(c"Runtime::MarkLazyDeoptimizedOrFlushed".as_ptr()),
+    Ptr::new(c"Runtime::DateCurrentTime".as_ptr()),
+    Ptr::new(c"Runtime::ClearStepping".as_ptr()),
+    Ptr::new(c"Runtime::CollectGarbage".as_ptr()),
+    Ptr::new(c"Runtime::DebugAsyncFunctionSuspended".as_ptr()),
+    Ptr::new(c"Runtime::DebugBreakAtEntry".as_ptr()),
+    Ptr::new(c"Runtime::DebugCollectCoverage".as_ptr()),
+    Ptr::new(c"Runtime::DebugGetLoadedScriptIds".as_ptr()),
+    Ptr::new(c"Runtime::DebugOnFunctionCall".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrepareStepInSuspendedGenerator".as_ptr()),
+    Ptr::new(c"Runtime::DebugPromiseThen".as_ptr()),
+    Ptr::new(c"Runtime::DebugToggleBlockCoverage".as_ptr()),
+    Ptr::new(c"Runtime::DebugTogglePreciseCoverage".as_ptr()),
+    Ptr::new(c"Runtime::FunctionGetInferredName".as_ptr()),
+    Ptr::new(c"Runtime::GetBreakLocations".as_ptr()),
+    Ptr::new(c"Runtime::GetGeneratorScopeCount".as_ptr()),
+    Ptr::new(c"Runtime::GetGeneratorScopeDetails".as_ptr()),
+    Ptr::new(c"Runtime::HandleDebuggerStatement".as_ptr()),
+    Ptr::new(c"Runtime::IsBreakOnException".as_ptr()),
+    Ptr::new(c"Runtime::IterableForEach".as_ptr()),
+    Ptr::new(c"Runtime::ProfileCreateSnapshotDataBlob".as_ptr()),
+    Ptr::new(c"Runtime::ScheduleBreak".as_ptr()),
+    Ptr::new(c"Runtime::ScriptLocationFromLine2".as_ptr()),
+    Ptr::new(c"Runtime::SetGeneratorScopeVariableValue".as_ptr()),
+    Ptr::new(c"Runtime::IncBlockCounter".as_ptr()),
+    Ptr::new(c"Runtime::ForInEnumerate".as_ptr()),
+    Ptr::new(c"Runtime::ForInHasProperty".as_ptr()),
+    Ptr::new(c"Runtime::Call".as_ptr()),
+    Ptr::new(c"Runtime::FunctionGetScriptSource".as_ptr()),
+    Ptr::new(c"Runtime::FunctionGetScriptId".as_ptr()),
+    Ptr::new(c"Runtime::FunctionGetScriptSourcePosition".as_ptr()),
+    Ptr::new(c"Runtime::FunctionGetSourceCode".as_ptr()),
+    Ptr::new(c"Runtime::FunctionIsAPIFunction".as_ptr()),
+    Ptr::new(c"Runtime::AsyncFunctionAwait".as_ptr()),
+    Ptr::new(c"Runtime::AsyncFunctionEnter".as_ptr()),
+    Ptr::new(c"Runtime::AsyncFunctionReject".as_ptr()),
+    Ptr::new(c"Runtime::AsyncFunctionResolve".as_ptr()),
+    Ptr::new(c"Runtime::AsyncGeneratorAwait".as_ptr()),
+    Ptr::new(c"Runtime::AsyncGeneratorReject".as_ptr()),
+    Ptr::new(c"Runtime::AsyncGeneratorResolve".as_ptr()),
+    Ptr::new(c"Runtime::AsyncGeneratorYieldWithAwait".as_ptr()),
+    Ptr::new(c"Runtime::CreateJSGeneratorObject".as_ptr()),
+    Ptr::new(c"Runtime::GeneratorClose".as_ptr()),
+    Ptr::new(c"Runtime::GeneratorGetFunction".as_ptr()),
+    Ptr::new(c"Runtime::GeneratorGetResumeMode".as_ptr()),
+    Ptr::new(c"Runtime::ElementsTransitionAndStoreIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::KeyedLoadIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::KeyedStoreIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::DefineKeyedOwnIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::StoreInArrayLiteralIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::DefineNamedOwnIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::KeyedStoreIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::DefineKeyedOwnIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::LoadElementWithInterceptor".as_ptr()),
+    Ptr::new(c"Runtime::LoadGlobalIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::LoadGlobalIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::LoadIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::LoadIC_Miss_FromBaseline".as_ptr()),
+    Ptr::new(c"Runtime::PatchLoadICUninitializedBaseline".as_ptr()),
+    Ptr::new(c"Runtime::GetStringLengthAndUpdateFeedback".as_ptr()),
+    Ptr::new(c"Runtime::LoadNoFeedbackIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::LoadWithReceiverIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::LoadWithReceiverNoFeedbackIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::LoadPropertyPastInterceptor".as_ptr()),
+    Ptr::new(c"Runtime::StoreCallbackProperty".as_ptr()),
+    Ptr::new(c"Runtime::StoreGlobalIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::StoreGlobalICNoFeedback_Miss".as_ptr()),
+    Ptr::new(c"Runtime::StoreGlobalIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::StoreIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::DefineNamedOwnIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::StoreInArrayLiteralIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::StorePropertyPastInterceptor".as_ptr()),
+    Ptr::new(c"Runtime::CloneObjectIC_Slow".as_ptr()),
+    Ptr::new(c"Runtime::CloneObjectIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::KeyedHasIC_Miss".as_ptr()),
+    Ptr::new(c"Runtime::HasElementWithInterceptor".as_ptr()),
+    Ptr::new(c"Runtime::ObjectAssignTryFastcase".as_ptr()),
+    Ptr::new(c"Runtime::Throw".as_ptr()),
+    Ptr::new(c"Runtime::ThrowTargetNonFunction".as_ptr()),
+    Ptr::new(c"Runtime::ThrowCalledNonCallable".as_ptr()),
+    Ptr::new(c"Runtime::ThrowConstructedNonConstructable".as_ptr()),
+    Ptr::new(c"Runtime::ThrowConstructorReturnedNonObject".as_ptr()),
+    Ptr::new(c"Runtime::ThrowInvalidStringLength".as_ptr()),
+    Ptr::new(c"Runtime::ThrowInvalidTypedArrayAlignment".as_ptr()),
+    Ptr::new(c"Runtime::ThrowIteratorError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowSpreadArgError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowIteratorResultNotAnObject".as_ptr()),
+    Ptr::new(c"Runtime::ThrowNoAccess".as_ptr()),
+    Ptr::new(c"Runtime::ThrowNotConstructor".as_ptr()),
+    Ptr::new(c"Runtime::ThrowPatternAssignmentNonCoercible".as_ptr()),
+    Ptr::new(c"Runtime::ThrowRangeError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowReferenceError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowAccessedUninitializedVariable".as_ptr()),
+    Ptr::new(c"Runtime::VarargStackOverflow".as_ptr()),
+    Ptr::new(c"Runtime::ThrowStackOverflow".as_ptr()),
+    Ptr::new(c"Runtime::ThrowSymbolAsyncIteratorInvalid".as_ptr()),
+    Ptr::new(c"Runtime::ThrowSymbolIteratorInvalid".as_ptr()),
+    Ptr::new(c"Runtime::ThrowThrowMethodMissing".as_ptr()),
+    Ptr::new(c"Runtime::ThrowTypeError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowTypeErrorIfStrict".as_ptr()),
+    Ptr::new(c"Runtime::ReThrow".as_ptr()),
+    Ptr::new(c"Runtime::ReThrowWithMessage".as_ptr()),
+    Ptr::new(c"Runtime::AccessCheck".as_ptr()),
+    Ptr::new(c"Runtime::AllocateByteArray".as_ptr()),
+    Ptr::new(c"Runtime::AllocateInYoungGeneration".as_ptr()),
+    Ptr::new(c"Runtime::AllocateInOldGeneration".as_ptr()),
+    Ptr::new(c"Runtime::AllocateInSharedHeap".as_ptr()),
+    Ptr::new(c"Runtime::AllowDynamicFunction".as_ptr()),
+    Ptr::new(c"Runtime::CreateAsyncFromSyncIterator".as_ptr()),
+    Ptr::new(c"Runtime::CreateListFromArrayLike".as_ptr()),
+    Ptr::new(c"Runtime::DoubleToStringWithRadix".as_ptr()),
+    Ptr::new(c"Runtime::FatalProcessOutOfMemoryInAllocateRaw".as_ptr()),
+    Ptr::new(c"Runtime::FatalProcessOutOfMemoryInvalidArrayLength".as_ptr()),
+    Ptr::new(c"Runtime::FatalInvalidSize".as_ptr()),
+    Ptr::new(c"Runtime::GetAndResetRuntimeCallStats".as_ptr()),
+    Ptr::new(c"Runtime::GetAndResetTurboProfilingData".as_ptr()),
+    Ptr::new(c"Runtime::GetTemplateObject".as_ptr()),
+    Ptr::new(c"Runtime::IncrementUseCounter".as_ptr()),
+    Ptr::new(c"Runtime::InvalidateStringWrapperToPrimitiveProtector".as_ptr()),
+    Ptr::new(c"Runtime::BytecodeBudgetInterrupt_Ignition".as_ptr()),
+    Ptr::new(c"Runtime::BytecodeBudgetInterruptWithStackCheck_Ignition".as_ptr()),
+    Ptr::new(c"Runtime::BytecodeBudgetInterrupt_Sparkplug".as_ptr()),
+    Ptr::new(c"Runtime::BytecodeBudgetInterruptWithStackCheck_Sparkplug".as_ptr()),
+    Ptr::new(c"Runtime::BytecodeBudgetInterrupt_Maglev".as_ptr()),
+    Ptr::new(c"Runtime::BytecodeBudgetLoopInterrupt_Maglev".as_ptr()),
+    Ptr::new(c"Runtime::NotifyContextCellStateWillChange".as_ptr()),
+    Ptr::new(c"Runtime::NewError".as_ptr()),
+    Ptr::new(c"Runtime::NewReferenceError".as_ptr()),
+    Ptr::new(c"Runtime::NewTypeError".as_ptr()),
+    Ptr::new(c"Runtime::OrdinaryHasInstance".as_ptr()),
+    Ptr::new(c"Runtime::PropagateException".as_ptr()),
+    Ptr::new(c"Runtime::ReportMessageFromMicrotask".as_ptr()),
+    Ptr::new(c"Runtime::RunMicrotaskCallback".as_ptr()),
+    Ptr::new(c"Runtime::PerformMicrotaskCheckpoint".as_ptr()),
+    Ptr::new(c"Runtime::StackGuard".as_ptr()),
+    Ptr::new(c"Runtime::HandleNoHeapWritesInterrupts".as_ptr()),
+    Ptr::new(c"Runtime::StackGuardWithGap".as_ptr()),
+    Ptr::new(c"Runtime::TerminateExecution".as_ptr()),
+    Ptr::new(c"Runtime::Typeof".as_ptr()),
+    Ptr::new(c"Runtime::UnwindAndFindExceptionHandler".as_ptr()),
+    Ptr::new(c"Runtime::AddLhsIsStringConstantInternalize".as_ptr()),
+    Ptr::new(c"Runtime::AddRhsIsStringConstantInternalize".as_ptr()),
+    Ptr::new(c"Runtime::FormatList".as_ptr()),
+    Ptr::new(c"Runtime::FormatListToParts".as_ptr()),
+    Ptr::new(c"Runtime::StringToLowerCaseIntl".as_ptr()),
+    Ptr::new(c"Runtime::StringToLocaleLowerCase".as_ptr()),
+    Ptr::new(c"Runtime::StringToUpperCaseIntl".as_ptr()),
+    Ptr::new(c"Runtime::CreateArrayLiteral".as_ptr()),
+    Ptr::new(c"Runtime::CreateObjectLiteral".as_ptr()),
+    Ptr::new(c"Runtime::SetPrototypeProperties".as_ptr()),
+    Ptr::new(c"Runtime::CreateRegExpLiteral".as_ptr()),
+    Ptr::new(c"Runtime::DynamicImportCall".as_ptr()),
+    Ptr::new(c"Runtime::GetImportMetaObject".as_ptr()),
+    Ptr::new(c"Runtime::GetModuleNamespace".as_ptr()),
+    Ptr::new(c"Runtime::GetModuleNamespaceExport".as_ptr()),
+    Ptr::new(c"Runtime::ArrayBufferMaxByteLength".as_ptr()),
+    Ptr::new(c"Runtime::IsSmi".as_ptr()),
+    Ptr::new(c"Runtime::MaxSmi".as_ptr()),
+    Ptr::new(c"Runtime::NumberToStringSlow".as_ptr()),
+    Ptr::new(c"Runtime::Float64ToStringSlow".as_ptr()),
+    Ptr::new(c"Runtime::StringParseFloat".as_ptr()),
+    Ptr::new(c"Runtime::StringParseInt".as_ptr()),
+    Ptr::new(c"Runtime::StringToNumber".as_ptr()),
+    Ptr::new(c"Runtime::AddAsyncDisposableValue".as_ptr()),
+    Ptr::new(c"Runtime::AddDictionaryProperty".as_ptr()),
+    Ptr::new(c"Runtime::AddDisposableValue".as_ptr()),
+    Ptr::new(c"Runtime::AddPrivateBrand".as_ptr()),
+    Ptr::new(c"Runtime::AllocateHeapNumber".as_ptr()),
+    Ptr::new(c"Runtime::CompleteInobjectSlackTrackingForMap".as_ptr()),
+    Ptr::new(c"Runtime::CopyDataProperties".as_ptr()),
+    Ptr::new(c"Runtime::CopyDataPropertiesWithExcludedPropertiesOnStack".as_ptr()),
+    Ptr::new(c"Runtime::CreateDataProperty".as_ptr()),
+    Ptr::new(c"Runtime::CreateIterResultObject".as_ptr()),
+    Ptr::new(c"Runtime::IterableToListWithInterceptor".as_ptr()),
+    Ptr::new(c"Runtime::CheckFastIterableToListPrototype".as_ptr()),
+    Ptr::new(c"Runtime::CreatePrivateAccessors".as_ptr()),
+    Ptr::new(c"Runtime::DefineAccessorPropertyUnchecked".as_ptr()),
+    Ptr::new(c"Runtime::DefineKeyedOwnPropertyInLiteral".as_ptr()),
+    Ptr::new(c"Runtime::DefineGetterPropertyUnchecked".as_ptr()),
+    Ptr::new(c"Runtime::DefineSetterPropertyUnchecked".as_ptr()),
+    Ptr::new(c"Runtime::DeleteProperty".as_ptr()),
+    Ptr::new(c"Runtime::DisposeDisposableStack".as_ptr()),
+    Ptr::new(c"Runtime::GeneratorYieldResult".as_ptr()),
+    Ptr::new(c"Runtime::GetDerivedMap".as_ptr()),
+    Ptr::new(c"Runtime::GetFunctionName".as_ptr()),
+    Ptr::new(c"Runtime::GetOwnPropertyDescriptorObject".as_ptr()),
+    Ptr::new(c"Runtime::GetOwnPropertyKeys".as_ptr()),
+    Ptr::new(c"Runtime::GetPrivateMember".as_ptr()),
+    Ptr::new(c"Runtime::GetProperty".as_ptr()),
+    Ptr::new(c"Runtime::HandleExceptionsInDisposeDisposableStack".as_ptr()),
+    Ptr::new(c"Runtime::HasFastPackedElements".as_ptr()),
+    Ptr::new(c"Runtime::HasInPrototypeChain".as_ptr()),
+    Ptr::new(c"Runtime::HasPrivateMember".as_ptr()),
+    Ptr::new(c"Runtime::HasProperty".as_ptr()),
+    Ptr::new(c"Runtime::InitializeDisposableStack".as_ptr()),
+    Ptr::new(c"Runtime::InternalSetPrototype".as_ptr()),
+    Ptr::new(c"Runtime::IsJSReceiver".as_ptr()),
+    Ptr::new(c"Runtime::JSReceiverPreventExtensionsDontThrow".as_ptr()),
+    Ptr::new(c"Runtime::JSReceiverPreventExtensionsThrow".as_ptr()),
+    Ptr::new(c"Runtime::JSReceiverGetPrototypeOf".as_ptr()),
+    Ptr::new(c"Runtime::JSReceiverSetPrototypeOfDontThrow".as_ptr()),
+    Ptr::new(c"Runtime::JSReceiverSetPrototypeOfThrow".as_ptr()),
+    Ptr::new(c"Runtime::LoadPrivateGetter".as_ptr()),
+    Ptr::new(c"Runtime::LoadPrivateSetter".as_ptr()),
+    Ptr::new(c"Runtime::NewObject".as_ptr()),
+    Ptr::new(c"Runtime::ObjectCreate".as_ptr()),
+    Ptr::new(c"Runtime::ObjectEntries".as_ptr()),
+    Ptr::new(c"Runtime::ObjectEntriesSkipFastPath".as_ptr()),
+    Ptr::new(c"Runtime::ObjectGetOwnPropertyNames".as_ptr()),
+    Ptr::new(c"Runtime::ObjectGetOwnPropertyNamesTryFast".as_ptr()),
+    Ptr::new(c"Runtime::ObjectHasOwnProperty".as_ptr()),
+    Ptr::new(c"Runtime::HasOwnConstDataProperty".as_ptr()),
+    Ptr::new(c"Runtime::ObjectIsExtensible".as_ptr()),
+    Ptr::new(c"Runtime::ObjectKeys".as_ptr()),
+    Ptr::new(c"Runtime::ObjectValues".as_ptr()),
+    Ptr::new(c"Runtime::ObjectValuesSkipFastPath".as_ptr()),
+    Ptr::new(c"Runtime::OptimizeObjectForAddingMultipleProperties".as_ptr()),
+    Ptr::new(c"Runtime::SetDataProperties".as_ptr()),
+    Ptr::new(c"Runtime::SetFunctionName".as_ptr()),
+    Ptr::new(c"Runtime::SetKeyedProperty".as_ptr()),
+    Ptr::new(c"Runtime::DefineObjectOwnProperty".as_ptr()),
+    Ptr::new(c"Runtime::SetNamedProperty".as_ptr()),
+    Ptr::new(c"Runtime::SetOwnPropertyIgnoreAttributes".as_ptr()),
+    Ptr::new(c"Runtime::ShrinkNameDictionary".as_ptr()),
+    Ptr::new(c"Runtime::ShrinkSwissNameDictionary".as_ptr()),
+    Ptr::new(c"Runtime::ToFastProperties".as_ptr()),
+    Ptr::new(c"Runtime::ToLength".as_ptr()),
+    Ptr::new(c"Runtime::ToName".as_ptr()),
+    Ptr::new(c"Runtime::ToNumber".as_ptr()),
+    Ptr::new(c"Runtime::ToNumeric".as_ptr()),
+    Ptr::new(c"Runtime::ToObject".as_ptr()),
+    Ptr::new(c"Runtime::ToString".as_ptr()),
+    Ptr::new(c"Runtime::TryMigrateInstance".as_ptr()),
+    Ptr::new(c"Runtime::TryMigrateInstanceAndMarkMapAsMigrationTarget".as_ptr()),
+    Ptr::new(c"Runtime::SetPrivateMember".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableAdd".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableAllocate".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableDelete".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableDetailsAt".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableElementsCount".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableEquals".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableFindEntry".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableUpdate".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableValueAt".as_ptr()),
+    Ptr::new(c"Runtime::SwissTableKeyAt".as_ptr()),
+    Ptr::new(c"Runtime::Add".as_ptr()),
+    Ptr::new(c"Runtime::Equal".as_ptr()),
+    Ptr::new(c"Runtime::GreaterThan".as_ptr()),
+    Ptr::new(c"Runtime::GreaterThanOrEqual".as_ptr()),
+    Ptr::new(c"Runtime::LessThan".as_ptr()),
+    Ptr::new(c"Runtime::LessThanOrEqual".as_ptr()),
+    Ptr::new(c"Runtime::NotEqual".as_ptr()),
+    Ptr::new(c"Runtime::StrictEqual".as_ptr()),
+    Ptr::new(c"Runtime::StrictNotEqual".as_ptr()),
+    Ptr::new(c"Runtime::ReferenceEqual".as_ptr()),
+    Ptr::new(c"Runtime::EnqueueMicrotask".as_ptr()),
+    Ptr::new(c"Runtime::PromiseHookAfter".as_ptr()),
+    Ptr::new(c"Runtime::PromiseHookBefore".as_ptr()),
+    Ptr::new(c"Runtime::PromiseHookInit".as_ptr()),
+    Ptr::new(c"Runtime::PromiseRejectEventFromStack".as_ptr()),
+    Ptr::new(c"Runtime::PromiseRevokeReject".as_ptr()),
+    Ptr::new(c"Runtime::RejectPromise".as_ptr()),
+    Ptr::new(c"Runtime::ResolvePromise".as_ptr()),
+    Ptr::new(c"Runtime::ConstructSuppressedError".as_ptr()),
+    Ptr::new(c"Runtime::ConstructAggregateErrorHelper".as_ptr()),
+    Ptr::new(c"Runtime::ConstructInternalAggregateErrorHelper".as_ptr()),
+    Ptr::new(c"Runtime::CheckProxyGetSetTrapResult".as_ptr()),
+    Ptr::new(c"Runtime::CheckProxyHasTrapResult".as_ptr()),
+    Ptr::new(c"Runtime::CheckProxyDeleteTrapResult".as_ptr()),
+    Ptr::new(c"Runtime::GetPropertyWithReceiver".as_ptr()),
+    Ptr::new(c"Runtime::IsJSProxy".as_ptr()),
+    Ptr::new(c"Runtime::JSProxyGetHandler".as_ptr()),
+    Ptr::new(c"Runtime::JSProxyGetTarget".as_ptr()),
+    Ptr::new(c"Runtime::SetPropertyWithReceiver".as_ptr()),
+    Ptr::new(c"Runtime::RegExpBuildIndices".as_ptr()),
+    Ptr::new(c"Runtime::RegExpGrowRegExpMatchInfo".as_ptr()),
+    Ptr::new(c"Runtime::RegExpExecMultiple".as_ptr()),
+    Ptr::new(c"Runtime::RegExpInitializeAndCompile".as_ptr()),
+    Ptr::new(c"Runtime::RegExpMatchGlobalAtom".as_ptr()),
+    Ptr::new(c"Runtime::RegExpReplaceRT".as_ptr()),
+    Ptr::new(c"Runtime::RegExpSplit".as_ptr()),
+    Ptr::new(c"Runtime::RegExpStringFromFlags".as_ptr()),
+    Ptr::new(c"Runtime::StringReplaceNonGlobalRegExpWithFunction".as_ptr()),
+    Ptr::new(c"Runtime::StringSplit".as_ptr()),
+    Ptr::new(c"Runtime::RegExpExec".as_ptr()),
+    Ptr::new(c"Runtime::RegExpExperimentalOneshotExec".as_ptr()),
+    Ptr::new(c"Runtime::ThrowConstAssignError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowUsingAssignError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowAwaitUsingAssignError".as_ptr()),
+    Ptr::new(c"Runtime::DeclareEvalFunction".as_ptr()),
+    Ptr::new(c"Runtime::DeclareEvalVar".as_ptr()),
+    Ptr::new(c"Runtime::DeclareGlobals".as_ptr()),
+    Ptr::new(c"Runtime::DeclareModuleExports".as_ptr()),
+    Ptr::new(c"Runtime::DeleteLookupSlot".as_ptr()),
+    Ptr::new(c"Runtime::LoadLookupSlot".as_ptr()),
+    Ptr::new(c"Runtime::LoadLookupSlotInsideTypeof".as_ptr()),
+    Ptr::new(c"Runtime::LoadLookupSlotForCall_Baseline".as_ptr()),
+    Ptr::new(c"Runtime::NewClosure".as_ptr()),
+    Ptr::new(c"Runtime::NewFunctionContext".as_ptr()),
+    Ptr::new(c"Runtime::NewRestParameter".as_ptr()),
+    Ptr::new(c"Runtime::NewSloppyArguments".as_ptr()),
+    Ptr::new(c"Runtime::NewStrictArguments".as_ptr()),
+    Ptr::new(c"Runtime::PushBlockContext".as_ptr()),
+    Ptr::new(c"Runtime::PushCatchContext".as_ptr()),
+    Ptr::new(c"Runtime::PushWithContext".as_ptr()),
+    Ptr::new(c"Runtime::StoreGlobalNoHoleCheckForReplLetOrConst".as_ptr()),
+    Ptr::new(c"Runtime::StoreLookupSlot_Sloppy".as_ptr()),
+    Ptr::new(c"Runtime::StoreLookupSlot_SloppyHoisting".as_ptr()),
+    Ptr::new(c"Runtime::StoreLookupSlot_Strict".as_ptr()),
+    Ptr::new(c"Runtime::ShadowRealmWrappedFunctionCreate".as_ptr()),
+    Ptr::new(c"Runtime::ShadowRealmImportValue".as_ptr()),
+    Ptr::new(c"Runtime::ShadowRealmThrow".as_ptr()),
+    Ptr::new(c"Runtime::FlattenString".as_ptr()),
+    Ptr::new(c"Runtime::GetSubstitution".as_ptr()),
+    Ptr::new(c"Runtime::InternalizeString".as_ptr()),
+    Ptr::new(c"Runtime::StringAdd".as_ptr()),
+    Ptr::new(c"Runtime::StringAdd_LhsIsStringConstant_Internalize".as_ptr()),
+    Ptr::new(c"Runtime::StringAdd_RhsIsStringConstant_Internalize".as_ptr()),
+    Ptr::new(c"Runtime::StringBuilderConcat".as_ptr()),
+    Ptr::new(c"Runtime::StringCharCodeAt".as_ptr()),
+    Ptr::new(c"Runtime::StringCodePointAt".as_ptr()),
+    Ptr::new(c"Runtime::StringCompare".as_ptr()),
+    Ptr::new(c"Runtime::StringEqual".as_ptr()),
+    Ptr::new(c"Runtime::StringEscapeQuotes".as_ptr()),
+    Ptr::new(c"Runtime::StringGreaterThan".as_ptr()),
+    Ptr::new(c"Runtime::StringGreaterThanOrEqual".as_ptr()),
+    Ptr::new(c"Runtime::StringIsWellFormed".as_ptr()),
+    Ptr::new(c"Runtime::StringLastIndexOf".as_ptr()),
+    Ptr::new(c"Runtime::StringLessThan".as_ptr()),
+    Ptr::new(c"Runtime::StringLessThanOrEqual".as_ptr()),
+    Ptr::new(c"Runtime::StringMaxLength".as_ptr()),
+    Ptr::new(c"Runtime::StringReplaceOneCharWithString".as_ptr()),
+    Ptr::new(c"Runtime::StringSubstring".as_ptr()),
+    Ptr::new(c"Runtime::StringToArray".as_ptr()),
+    Ptr::new(c"Runtime::StringToWellFormed".as_ptr()),
+    Ptr::new(c"Runtime::CreatePrivateNameSymbol".as_ptr()),
+    Ptr::new(c"Runtime::CreatePrivateBrandSymbol".as_ptr()),
+    Ptr::new(c"Runtime::CreatePrivateSymbol".as_ptr()),
+    Ptr::new(c"Runtime::SymbolDescriptiveString".as_ptr()),
+    Ptr::new(c"Runtime::SymbolIsPrivate".as_ptr()),
+    Ptr::new(c"Runtime::Abort".as_ptr()),
+    Ptr::new(c"Runtime::AbortCSADcheck".as_ptr()),
+    Ptr::new(c"Runtime::AbortJS".as_ptr()),
+    Ptr::new(c"Runtime::ActiveTierIsIgnition".as_ptr()),
+    Ptr::new(c"Runtime::ActiveTierIsSparkplug".as_ptr()),
+    Ptr::new(c"Runtime::ActiveTierIsMaglev".as_ptr()),
+    Ptr::new(c"Runtime::ActiveTierIsTurbofan".as_ptr()),
+    Ptr::new(c"Runtime::AllocateHeapNumberWithValue".as_ptr()),
+    Ptr::new(c"Runtime::ArrayBufferDetachForceWasm".as_ptr()),
+    Ptr::new(c"Runtime::ArrayIteratorProtector".as_ptr()),
+    Ptr::new(c"Runtime::ArraySpeciesProtector".as_ptr()),
+    Ptr::new(c"Runtime::AssertNotPeeled".as_ptr()),
+    Ptr::new(c"Runtime::AssertPeeled".as_ptr()),
+    Ptr::new(c"Runtime::BaselineOsr".as_ptr()),
+    Ptr::new(c"Runtime::BenchMaglev".as_ptr()),
+    Ptr::new(c"Runtime::BenchTurbofan".as_ptr()),
+    Ptr::new(c"Runtime::BigIntMaxBits".as_ptr()),
+    Ptr::new(c"Runtime::BlockAt".as_ptr()),
+    Ptr::new(c"Runtime::VerifyGetJSBuiltinState".as_ptr()),
+    Ptr::new(c"Runtime::ClearFunctionFeedback".as_ptr()),
+    Ptr::new(c"Runtime::ClearMegamorphicStubCache".as_ptr()),
+    Ptr::new(c"Runtime::CompileBaseline".as_ptr()),
+    Ptr::new(c"Runtime::CompleteInobjectSlackTracking".as_ptr()),
+    Ptr::new(c"Runtime::ConstructConsString".as_ptr()),
+    Ptr::new(c"Runtime::ConstructDouble".as_ptr()),
+    Ptr::new(c"Runtime::ConstructInternalizedString".as_ptr()),
+    Ptr::new(c"Runtime::ConstructSlicedString".as_ptr()),
+    Ptr::new(c"Runtime::ConstructThinString".as_ptr()),
+    Ptr::new(c"Runtime::ConsumeCodeCache".as_ptr()),
+    Ptr::new(c"Runtime::CurrentFrameIsTurbofan".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrint".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintCppHeapPointerTable".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintCppHeapPointerTableFilterTag".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintExternalPointerTable".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintExternalPointerTableFilterTag".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintGeneric".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintFloat".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintPtr".as_ptr()),
+    Ptr::new(c"Runtime::DebugPrintWord".as_ptr()),
+    Ptr::new(c"Runtime::DebugTrace".as_ptr()),
+    Ptr::new(c"Runtime::DebugTraceMinimal".as_ptr()),
+    Ptr::new(c"Runtime::DeoptimizeFunction".as_ptr()),
+    Ptr::new(c"Runtime::DisableEagerInlining".as_ptr()),
+    Ptr::new(c"Runtime::DisableOptimizationFinalization".as_ptr()),
+    Ptr::new(c"Runtime::DisallowCodegenFromStrings".as_ptr()),
+    Ptr::new(c"Runtime::DisassembleFunction".as_ptr()),
+    Ptr::new(c"Runtime::EnableCodeLoggingForTesting".as_ptr()),
+    Ptr::new(c"Runtime::EnsureFeedbackVectorForFunction".as_ptr()),
+    Ptr::new(c"Runtime::FinalizeOptimization".as_ptr()),
+    Ptr::new(c"Runtime::ForceFlush".as_ptr()),
+    Ptr::new(c"Runtime::MajorGCForCompilerTesting".as_ptr()),
+    Ptr::new(c"Runtime::GetAbstractModuleSource".as_ptr()),
+    Ptr::new(c"Runtime::GetBytecode".as_ptr()),
+    Ptr::new(c"Runtime::ExhaustInterruptBudget".as_ptr()),
+    Ptr::new(c"Runtime::GetCallable".as_ptr()),
+    Ptr::new(c"Runtime::GetCodeCache".as_ptr()),
+    Ptr::new(c"Runtime::GetFeedback".as_ptr()),
+    Ptr::new(c"Runtime::GetFunctionForCurrentFrame".as_ptr()),
+    Ptr::new(c"Runtime::GetInitializerFunction".as_ptr()),
+    Ptr::new(c"Runtime::GetOptimizationStatus".as_ptr()),
+    Ptr::new(c"Runtime::GetUndetectable".as_ptr()),
+    Ptr::new(c"Runtime::GetWeakCollectionSize".as_ptr()),
+    Ptr::new(c"Runtime::GlobalPrint".as_ptr()),
+    Ptr::new(c"Runtime::HasCowElements".as_ptr()),
+    Ptr::new(c"Runtime::HasDictionaryElements".as_ptr()),
+    Ptr::new(c"Runtime::HasDoubleElements".as_ptr()),
+    Ptr::new(c"Runtime::HasElementsInALargeObjectSpace".as_ptr()),
+    Ptr::new(c"Runtime::HasFastElements".as_ptr()),
+    Ptr::new(c"Runtime::HasFastProperties".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedBigInt64Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedBigUint64Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedFloat16Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedFloat32Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedFloat64Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedInt16Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedInt32Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedInt8Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedUint16Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedUint32Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedUint8ClampedElements".as_ptr()),
+    Ptr::new(c"Runtime::HasFixedUint8Elements".as_ptr()),
+    Ptr::new(c"Runtime::HasHoleyElements".as_ptr()),
+    Ptr::new(c"Runtime::HasObjectElements".as_ptr()),
+    Ptr::new(c"Runtime::HasPackedElements".as_ptr()),
+    Ptr::new(c"Runtime::HasSloppyArgumentsElements".as_ptr()),
+    Ptr::new(c"Runtime::HasSmiElements".as_ptr()),
+    Ptr::new(c"Runtime::HasSmiOrObjectElements".as_ptr()),
+    Ptr::new(c"Runtime::HaveSameMap".as_ptr()),
+    Ptr::new(c"Runtime::HeapObjectVerify".as_ptr()),
+    Ptr::new(c"Runtime::ICsAreEnabled".as_ptr()),
+    Ptr::new(c"Runtime::InLargeObjectSpace".as_ptr()),
+    Ptr::new(c"Runtime::InstallBytecode".as_ptr()),
+    Ptr::new(c"Runtime::InYoungGeneration".as_ptr()),
+    Ptr::new(c"Runtime::Is64Bit".as_ptr()),
+    Ptr::new(c"Runtime::IsAtomicsWaitAllowed".as_ptr()),
+    Ptr::new(c"Runtime::IsBeingInterpreted".as_ptr()),
+    Ptr::new(c"Runtime::IsConcatSpreadableProtector".as_ptr()),
+    Ptr::new(c"Runtime::IsConcurrentRecompilationSupported".as_ptr()),
+    Ptr::new(c"Runtime::IsDictPropertyConstTrackingEnabled".as_ptr()),
+    Ptr::new(c"Runtime::IsEfficiencyModeEnabled".as_ptr()),
+    Ptr::new(c"Runtime::IsInPlaceInternalizableString".as_ptr()),
+    Ptr::new(c"Runtime::IsInternalizedString".as_ptr()),
+    Ptr::new(c"Runtime::StringToCString".as_ptr()),
+    Ptr::new(c"Runtime::StringUtf8Value".as_ptr()),
+    Ptr::new(c"Runtime::IsUndefinedDoubleEnabled".as_ptr()),
+    Ptr::new(c"Runtime::IsMaglevEnabled".as_ptr()),
+    Ptr::new(c"Runtime::IsSameHeapObject".as_ptr()),
+    Ptr::new(c"Runtime::IsSharedString".as_ptr()),
+    Ptr::new(c"Runtime::IsInWritableSharedSpace".as_ptr()),
+    Ptr::new(c"Runtime::IsSparkplugEnabled".as_ptr()),
+    Ptr::new(c"Runtime::IsTurbofanEnabled".as_ptr()),
+    Ptr::new(c"Runtime::IsWasmTieringPredictable".as_ptr()),
+    Ptr::new(c"Runtime::MapIteratorProtector".as_ptr()),
+    Ptr::new(c"Runtime::NeverOptimizeFunction".as_ptr()),
+    Ptr::new(c"Runtime::NewRegExpWithBacktrackLimit".as_ptr()),
+    Ptr::new(c"Runtime::NoElementsProtector".as_ptr()),
+    Ptr::new(c"Runtime::NotifyContextDisposed".as_ptr()),
+    Ptr::new(c"Runtime::SetPriorityBestEffort".as_ptr()),
+    Ptr::new(c"Runtime::SetPriorityUserVisible".as_ptr()),
+    Ptr::new(c"Runtime::SetPriorityUserBlocking".as_ptr()),
+    Ptr::new(c"Runtime::OptimizeMaglevOnNextCall".as_ptr()),
+    Ptr::new(c"Runtime::OptimizeFunctionOnNextCall".as_ptr()),
+    Ptr::new(c"Runtime::OptimizeOsr".as_ptr()),
+    Ptr::new(c"Runtime::PrepareFunctionForOptimization".as_ptr()),
+    Ptr::new(c"Runtime::PrintWithNameForAssert".as_ptr()),
+    Ptr::new(c"Runtime::PromiseSpeciesProtector".as_ptr()),
+    Ptr::new(c"Runtime::RegExpSpeciesProtector".as_ptr()),
+    Ptr::new(c"Runtime::RegexpHasBytecode".as_ptr()),
+    Ptr::new(c"Runtime::RegexpHasNativeCode".as_ptr()),
+    Ptr::new(c"Runtime::RegexpIsUnmodified".as_ptr()),
+    Ptr::new(c"Runtime::RegexpQuickCheckRejects".as_ptr()),
+    Ptr::new(c"Runtime::RegexpTypeTag".as_ptr()),
+    Ptr::new(c"Runtime::Resume".as_ptr()),
+    Ptr::new(c"Runtime::RunningInSimulator".as_ptr()),
+    Ptr::new(c"Runtime::RuntimeEvaluateREPL".as_ptr()),
+    Ptr::new(c"Runtime::ScheduleGCInStackCheck".as_ptr()),
+    Ptr::new(c"Runtime::SerializeDeserializeNow".as_ptr()),
+    Ptr::new(c"Runtime::SetAllocationTimeout".as_ptr()),
+    Ptr::new(c"Runtime::SetDispatchTableGCInterval".as_ptr()),
+    Ptr::new(c"Runtime::SetBatterySaverMode".as_ptr()),
+    Ptr::new(c"Runtime::SetForceSlowPath".as_ptr()),
+    Ptr::new(c"Runtime::SetIteratorProtector".as_ptr()),
+    Ptr::new(c"Runtime::SharedGC".as_ptr()),
+    Ptr::new(c"Runtime::ShareObject".as_ptr()),
+    Ptr::new(c"Runtime::SimulateNewspaceFull".as_ptr()),
+    Ptr::new(c"Runtime::StringIsFlat".as_ptr()),
+    Ptr::new(c"Runtime::StringIsOneByteRepresentation".as_ptr()),
+    Ptr::new(c"Runtime::StringIteratorProtector".as_ptr()),
+    Ptr::new(c"Runtime::StringWrapperToPrimitiveProtector".as_ptr()),
+    Ptr::new(c"Runtime::SystemBreak".as_ptr()),
+    Ptr::new(c"Runtime::TakeHeapSnapshot".as_ptr()),
+    Ptr::new(c"Runtime::TraceEnter".as_ptr()),
+    Ptr::new(c"Runtime::TraceExit".as_ptr()),
+    Ptr::new(c"Runtime::TurbofanStaticAssert".as_ptr()),
+    Ptr::new(c"Runtime::AssertEscapeAnalysisElided".as_ptr()),
+    Ptr::new(c"Runtime::TypedArraySpeciesProtector".as_ptr()),
+    Ptr::new(c"Runtime::WaitForBackgroundOptimization".as_ptr()),
+    Ptr::new(c"Runtime::WaitUntilBlocked".as_ptr()),
+    Ptr::new(c"Runtime::DeoptimizeNow".as_ptr()),
+    Ptr::new(c"Runtime::LeakHole".as_ptr()),
+    Ptr::new(c"Runtime::GetHoleNaNLower".as_ptr()),
+    Ptr::new(c"Runtime::GetHoleNaNUpper".as_ptr()),
+    Ptr::new(c"Runtime::GetHoleNaN".as_ptr()),
+    Ptr::new(c"Runtime::GetUndefinedNaN".as_ptr()),
+    Ptr::new(c"Runtime::ArrayBufferDetach".as_ptr()),
+    Ptr::new(c"Runtime::ArrayBufferSetDetachKey".as_ptr()),
+    Ptr::new(c"Runtime::GrowableSharedArrayBufferByteLength".as_ptr()),
+    Ptr::new(c"Runtime::TypedArrayCopyElements".as_ptr()),
+    Ptr::new(c"Runtime::TypedArrayGetBuffer".as_ptr()),
+    Ptr::new(c"Runtime::TypedArraySet".as_ptr()),
+    Ptr::new(c"Runtime::TypedArraySortFast".as_ptr()),
+    Ptr::new(c"Runtime::ThrowWasmJSPISuspendError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowWasmFXSuspendError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowWasmError".as_ptr()),
+    Ptr::new(c"Runtime::ThrowWasmStackOverflow".as_ptr()),
+    Ptr::new(c"Runtime::WasmI32AtomicWait".as_ptr()),
+    Ptr::new(c"Runtime::WasmI64AtomicWait".as_ptr()),
+    Ptr::new(c"Runtime::WasmManagedObjectWait32".as_ptr()),
+    Ptr::new(c"Runtime::WasmManagedObjectWait64".as_ptr()),
+    Ptr::new(c"Runtime::WasmManagedObjectWaitRef".as_ptr()),
+    Ptr::new(c"Runtime::WasmWaitqueueNew".as_ptr()),
+    Ptr::new(c"Runtime::WasmMemoryGrow".as_ptr()),
+    Ptr::new(c"Runtime::WasmStackGuard".as_ptr()),
+    Ptr::new(c"Runtime::WasmStackGuardLoop".as_ptr()),
+    Ptr::new(c"Runtime::WasmThrow".as_ptr()),
+    Ptr::new(c"Runtime::WasmReThrow".as_ptr()),
+    Ptr::new(c"Runtime::WasmThrowJSTypeError".as_ptr()),
+    Ptr::new(c"Runtime::WasmThrowTypeError".as_ptr()),
+    Ptr::new(c"Runtime::WasmThrowRangeError".as_ptr()),
+    Ptr::new(c"Runtime::WasmThrowDataViewTypeError".as_ptr()),
+    Ptr::new(c"Runtime::WasmThrowDataViewDetachedError".as_ptr()),
+    Ptr::new(c"Runtime::WasmRefFunc".as_ptr()),
+    Ptr::new(c"Runtime::WasmInternalFunctionCreateExternal".as_ptr()),
+    Ptr::new(c"Runtime::WasmFunctionTableGet".as_ptr()),
+    Ptr::new(c"Runtime::WasmFunctionTableSet".as_ptr()),
+    Ptr::new(c"Runtime::WasmTableInit".as_ptr()),
+    Ptr::new(c"Runtime::WasmTableCopy".as_ptr()),
+    Ptr::new(c"Runtime::WasmTableGrow".as_ptr()),
+    Ptr::new(c"Runtime::WasmTableFill".as_ptr()),
+    Ptr::new(c"Runtime::WasmJSToWasmObject".as_ptr()),
+    Ptr::new(c"Runtime::WasmWasmToJSObject".as_ptr()),
+    Ptr::new(c"Runtime::WasmExternConvertAny".as_ptr()),
+    Ptr::new(c"Runtime::WasmCompileLazy".as_ptr()),
+    Ptr::new(c"Runtime::WasmAllocateFeedbackVector".as_ptr()),
+    Ptr::new(c"Runtime::WasmLiftoffDeoptFinish".as_ptr()),
+    Ptr::new(c"Runtime::TierUpJSToWasmWrapper".as_ptr()),
+    Ptr::new(c"Runtime::IsWasmExternalFunction".as_ptr()),
+    Ptr::new(c"Runtime::TierUpWasmToJSWrapper".as_ptr()),
+    Ptr::new(c"Runtime::WasmTriggerTierUp".as_ptr()),
+    Ptr::new(c"Runtime::WasmDebugBreak".as_ptr()),
+    Ptr::new(c"Runtime::WasmAllocateDescriptorStruct".as_ptr()),
+    Ptr::new(c"Runtime::WasmArrayCopy".as_ptr()),
+    Ptr::new(c"Runtime::WasmArrayNewSegment".as_ptr()),
+    Ptr::new(c"Runtime::WasmArrayInitSegment".as_ptr()),
+    Ptr::new(c"Runtime::WasmAllocateSuspender".as_ptr()),
+    Ptr::new(c"Runtime::WasmSuspended".as_ptr()),
+    Ptr::new(c"Runtime::WasmAllocateContinuation".as_ptr()),
+    Ptr::new(c"Runtime::ClearWasmSuspenderResumeField".as_ptr()),
+    Ptr::new(c"Runtime::WasmCastToSpecialPrimitiveArray".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringAdd_NoMapCheck_Shared".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringNewSegmentWtf8".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringNewWtf8".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringNewWtf8Array".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringNewWtf16".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringNewWtf16Array".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringConst".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringMeasureUtf8".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringMeasureWtf8".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringEncodeWtf8".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringEncodeWtf16".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringEncodeWtf8Array".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringToUtf8Array".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringAsWtf8".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringViewWtf8Encode".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringViewWtf8Slice".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringFromCodePoint".as_ptr()),
+    Ptr::new(c"Runtime::WasmStringHash".as_ptr()),
+    Ptr::new(c"Runtime::WasmSubstring".as_ptr()),
+    Ptr::new(c"Runtime::WasmSubstringShared".as_ptr()),
+    Ptr::new(c"Runtime::WasmConfigureAllPrototypes".as_ptr()),
+    Ptr::new(c"Runtime::WasmConfigureAllPrototypesOpt".as_ptr()),
+    Ptr::new(c"Runtime::DebugCollectWasmCoverage".as_ptr()),
+    Ptr::new(c"Runtime::WasmTypeAssertionFailed".as_ptr()),
+    Ptr::new(c"Runtime::BuildRefTypeBitfield".as_ptr()),
+    Ptr::new(c"Runtime::CheckIsOnCentralStack".as_ptr()),
+    Ptr::new(c"Runtime::CountUnoptimizedWasmToJSWrapper".as_ptr()),
+    Ptr::new(c"Runtime::DisallowWasmCodegen".as_ptr()),
+    Ptr::new(c"Runtime::EstimateCurrentMemoryConsumption".as_ptr()),
+    Ptr::new(c"Runtime::FlushLiftoffCode".as_ptr()),
+    Ptr::new(c"Runtime::FreezeWasmLazyCompilation".as_ptr()),
+    Ptr::new(c"Runtime::GenerateWasmCompilationHints".as_ptr()),
+    Ptr::new(c"Runtime::GetWasmExceptionTagId".as_ptr()),
+    Ptr::new(c"Runtime::GetWasmExceptionValues".as_ptr()),
+    Ptr::new(c"Runtime::GetWasmRecoveredTrapCount".as_ptr()),
+    Ptr::new(c"Runtime::HasUnoptimizedWasmToJSWrapper".as_ptr()),
+    Ptr::new(c"Runtime::IsLiftoffFunction".as_ptr()),
+    Ptr::new(c"Runtime::IsTurboFanFunction".as_ptr()),
+    Ptr::new(c"Runtime::IsUncompiledWasmFunction".as_ptr()),
+    Ptr::new(c"Runtime::IsWasmCode".as_ptr()),
+    Ptr::new(c"Runtime::IsWasmDebugFunction".as_ptr()),
+    Ptr::new(c"Runtime::IsWasmPartialOOBWriteNoop".as_ptr()),
+    Ptr::new(c"Runtime::IsWasmTrapHandlerEnabled".as_ptr()),
+    Ptr::new(c"Runtime::SetWasmCompileControls".as_ptr()),
+    Ptr::new(c"Runtime::SetWasmInstantiateControls".as_ptr()),
+    Ptr::new(c"Runtime::WasmArray".as_ptr()),
+    Ptr::new(c"Runtime::WasmCompiledExportWrappersCount".as_ptr()),
+    Ptr::new(c"Runtime::WasmDeoptsExecutedCount".as_ptr()),
+    Ptr::new(c"Runtime::WasmDeoptsExecutedForFunction".as_ptr()),
+    Ptr::new(c"Runtime::WasmEnterDebugging".as_ptr()),
+    Ptr::new(c"Runtime::WasmGenerateRandomModule".as_ptr()),
+    Ptr::new(c"Runtime::WasmGetNumberOfInstances".as_ptr()),
+    Ptr::new(c"Runtime::WasmLeaveDebugging".as_ptr()),
+    Ptr::new(c"Runtime::WasmNumCodeSpaces".as_ptr()),
+    Ptr::new(c"Runtime::WasmStruct".as_ptr()),
+    Ptr::new(c"Runtime::WasmSwitchToTheCentralStackCount".as_ptr()),
+    Ptr::new(c"Runtime::WasmTierUpFunction".as_ptr()),
+    Ptr::new(c"Runtime::WasmTraceEnter".as_ptr()),
+    Ptr::new(c"Runtime::WasmTraceExit".as_ptr()),
+    Ptr::new(c"Runtime::WasmTraceMemory".as_ptr()),
+    Ptr::new(c"Runtime::WasmTriggerCodeGC".as_ptr()),
+    Ptr::new(c"Runtime::WasmTraceGlobal".as_ptr()),
+    Ptr::new(c"Runtime::WasmTriggerTierUpForTesting".as_ptr()),
+    Ptr::new(c"Runtime::JSFinalizationRegistryRegisterWeakCellWithUnregisterToken".as_ptr()),
+    Ptr::new(c"Runtime::JSWeakRefAddToKeptObjects".as_ptr()),
+    Ptr::new(c"Accessors::ArgumentsIteratorGetter".as_ptr()),
+    Ptr::new(c"Accessors::ArrayLengthGetter".as_ptr()),
+    Ptr::new(c"Accessors::BoundFunctionLengthGetter".as_ptr()),
+    Ptr::new(c"Accessors::BoundFunctionNameGetter".as_ptr()),
+    Ptr::new(c"Accessors::FunctionNameGetter".as_ptr()),
+    Ptr::new(c"Accessors::FunctionLengthGetter".as_ptr()),
+    Ptr::new(c"Accessors::FunctionPrototypeGetter".as_ptr()),
+    Ptr::new(c"Accessors::ModuleNamespaceEntryGetter".as_ptr()),
+    Ptr::new(c"Accessors::StringLengthGetter".as_ptr()),
+    Ptr::new(c"Accessors::ValueUnavailableGetter".as_ptr()),
+    Ptr::new(c"Accessors::WrappedFunctionLengthGetter".as_ptr()),
+    Ptr::new(c"Accessors::WrappedFunctionNameGetter".as_ptr()),
+    Ptr::new(c"Accessors::InstantiateLazyClosureGetter".as_ptr()),
+    Ptr::new(c"Accessors::ArrayLengthSetter".as_ptr()),
+    Ptr::new(c"Accessors::FunctionPrototypeSetter".as_ptr()),
+    Ptr::new(c"Accessors::ModuleNamespaceEntrySetter".as_ptr()),
+    Ptr::new(c"Accessors::ReconfigureToDataProperty".as_ptr()),
+    Ptr::new(c"Accessors::ValueUnavailableSetter".as_ptr()),
+    Ptr::new(c"Accessors::ErrorStackGetter".as_ptr()),
+    Ptr::new(c"Accessors::ErrorStackSetter".as_ptr()),
+    Ptr::new(c"isolate".as_ptr()),
+    Ptr::new(c"Address of the InterpreterEntryTrampoline instruction start".as_ptr()),
+    Ptr::new(c"Interpreter::dispatch_table_address".as_ptr()),
+    Ptr::new(c"Isolate::force_slow_path_address()".as_ptr()),
+    Ptr::new(c"Isolate::isolate_root()".as_ptr()),
+    Ptr::new(c"StackGuard::address_of_jslimit()".as_ptr()),
+    Ptr::new(c"StackGuard::address_of_interrupt_request(StackGuard::InterruptLevel::kNoHeapWrites)".as_ptr()),
+    Ptr::new(c"StackGuard::address_of_real_jslimit()".as_ptr()),
+    Ptr::new(c"heap_is_marking_flag_address".as_ptr()),
+    Ptr::new(c"is_shared_space_isolate_flag_address".as_ptr()),
+    Ptr::new(c"last_young_allocation_address".as_ptr()),
+    Ptr::new(c"Heap::ArrayBufferMaxAllocationAddress".as_ptr()),
+    Ptr::new(c"HandleScope::level".as_ptr()),
+    Ptr::new(c"HandleScope::next".as_ptr()),
+    Ptr::new(c"HandleScope::limit".as_ptr()),
+    Ptr::new(c"Isolate::exception".as_ptr()),
+    Ptr::new(c"address_of_pending_message".as_ptr()),
+    Ptr::new(c"Isolate::promise_hook_flags_address()".as_ptr()),
+    Ptr::new(c"Isolate::promise_hook_address()".as_ptr()),
+    Ptr::new(c"Isolate::async_event_delegate_address()".as_ptr()),
+    Ptr::new(c"Debug::is_active_address()".as_ptr()),
+    Ptr::new(c"Debug::hook_on_function_call_address()".as_ptr()),
+    Ptr::new(c"Runtime::runtime_function_table_address()".as_ptr()),
+    Ptr::new(c"Debug::step_suspended_generator_address()".as_ptr()),
+    Ptr::new(c"Isolate::context_address()".as_ptr()),
+    Ptr::new(c"Isolate::descriptor_lookup_cache()".as_ptr()),
+    Ptr::new(c"regexp::Stack::thread_local_address()".as_ptr()),
+    Ptr::new(c"Isolate::address_of_regexp_static_result_offsets_vector".as_ptr()),
+    Ptr::new(c"Isolate::Current()->js_dispatch_table()".as_ptr()),
+    Ptr::new(c"IsolateData::cage_base_".as_ptr()),
+    Ptr::new(c"IsolateData::stack_guard_".as_ptr()),
+    Ptr::new(c"IsolateData::is_marking_flag_".as_ptr()),
+    Ptr::new(c"IsolateData::is_marking_flag_padding_".as_ptr()),
+    Ptr::new(c"IsolateData::is_shared_space_isolate_flag_".as_ptr()),
+    Ptr::new(c"IsolateData::uses_shared_heap_flag_".as_ptr()),
+    Ptr::new(c"IsolateData::execution_mode_".as_ptr()),
+    Ptr::new(c"IsolateData::stack_is_iterable_".as_ptr()),
+    Ptr::new(c"IsolateData::error_message_param_".as_ptr()),
+    Ptr::new(c"IsolateData::has_lazy_closures_".as_ptr()),
+    Ptr::new(c"IsolateData::tables_alignment_padding_".as_ptr()),
+    Ptr::new(c"IsolateData::regexp_static_result_offsets_vector_".as_ptr()),
+    Ptr::new(c"IsolateData::builtin_tier0_entry_table_".as_ptr()),
+    Ptr::new(c"IsolateData::builtin_tier0_table_".as_ptr()),
+    Ptr::new(c"IsolateData::new_allocation_info_".as_ptr()),
+    Ptr::new(c"IsolateData::old_allocation_info_".as_ptr()),
+    Ptr::new(c"IsolateData::last_young_allocation_".as_ptr()),
+    Ptr::new(c"IsolateData::fast_c_call_alignment_padding_".as_ptr()),
+    Ptr::new(c"IsolateData::fast_c_call_caller_pc_".as_ptr()),
+    Ptr::new(c"IsolateData::fast_c_call_caller_fp_".as_ptr()),
+    Ptr::new(c"IsolateData::fast_api_call_target_".as_ptr()),
+    Ptr::new(c"IsolateData::long_task_stats_counter_".as_ptr()),
+    Ptr::new(c"IsolateData::thread_local_top_".as_ptr()),
+    Ptr::new(c"IsolateData::handle_scope_data_".as_ptr()),
+    Ptr::new(c"IsolateData::handle_scope_implementer_".as_ptr()),
+    Ptr::new(c"IsolateData::embedder_data_".as_ptr()),
+    Ptr::new(c"IsolateData::external_pointer_table_".as_ptr()),
+    Ptr::new(c"IsolateData::shared_external_pointer_table_".as_ptr()),
+    Ptr::new(c"IsolateData::cpp_heap_pointer_table_".as_ptr()),
+    Ptr::new(c"IsolateData::trusted_cage_base_".as_ptr()),
+    Ptr::new(c"IsolateData::trusted_pointer_table_".as_ptr()),
+    Ptr::new(c"IsolateData::shared_trusted_pointer_table_".as_ptr()),
+    Ptr::new(c"IsolateData::trusted_pointer_publishing_scope_".as_ptr()),
+    Ptr::new(c"IsolateData::js_dispatch_table_".as_ptr()),
+    Ptr::new(c"IsolateData::api_callback_thunk_argument_".as_ptr()),
+    Ptr::new(c"IsolateData::regexp_exec_vector_argument_".as_ptr()),
+    Ptr::new(c"IsolateData::continuation_preserved_embedder_data_".as_ptr()),
+    Ptr::new(c"IsolateData::current_microtask_queue_".as_ptr()),
+    Ptr::new(c"IsolateData::current_microtask_native_context_".as_ptr()),
+    Ptr::new(c"IsolateData::allocation_site_cache_".as_ptr()),
+    Ptr::new(c"IsolateData::roots_table_".as_ptr()),
+    Ptr::new(c"IsolateData::external_reference_table_".as_ptr()),
+    Ptr::new(c"IsolateData::builtin_entry_table_".as_ptr()),
+    Ptr::new(c"IsolateData::builtin_table_".as_ptr()),
+    Ptr::new(c"IsolateData::active_stack_".as_ptr()),
+    Ptr::new(c"IsolateData::active_suspender_".as_ptr()),
+    Ptr::new(c"IsolateData::date_cache_stamp_".as_ptr()),
+    Ptr::new(c"IsolateData::is_date_cache_used_".as_ptr()),
+    Ptr::new(c"IsolateData::debug_hook_on_function_call_".as_ptr()),
+    Ptr::new(c"IsolateData::default_locale_may_require_special_case_mapping_".as_ptr()),
+    Ptr::new(c"IsolateData::raw_arguments_padding_".as_ptr()),
+    Ptr::new(c"IsolateData::raw_arguments_".as_ptr()),
+    Ptr::new(c"IsolateData::stress_deopt_count_".as_ptr()),
+    Ptr::new(c"IsolateData::cpu_features_".as_ptr()),
+    Ptr::new(c"IsolateData::isolate_address_address()".as_ptr()),
+    Ptr::new(c"IsolateData::context_address()".as_ptr()),
+    Ptr::new(c"IsolateData::last_entered_context_address()".as_ptr()),
+    Ptr::new(c"IsolateData::exception_address()".as_ptr()),
+    Ptr::new(c"IsolateData::pending_message_address()".as_ptr()),
+    Ptr::new(c"IsolateData::topmost_script_having_context_address()".as_ptr()),
+    Ptr::new(c"IsolateData::c_entry_fp_address()".as_ptr()),
+    Ptr::new(c"IsolateData::handler_address()".as_ptr()),
+    Ptr::new(c"IsolateData::c_function_address()".as_ptr()),
+    Ptr::new(c"IsolateData::pending_handler_context_address()".as_ptr()),
+    Ptr::new(c"IsolateData::pending_handler_entrypoint_address()".as_ptr()),
+    Ptr::new(c"IsolateData::pending_handler_constant_pool_address()".as_ptr()),
+    Ptr::new(c"IsolateData::pending_handler_fp_address()".as_ptr()),
+    Ptr::new(c"IsolateData::pending_handler_sp_address()".as_ptr()),
+    Ptr::new(c"IsolateData::num_frames_above_pending_handler_address()".as_ptr()),
+    Ptr::new(c"IsolateData::is_on_central_stack_flag_address()".as_ptr()),
+    Ptr::new(c"IsolateData::central_stack_sp_address()".as_ptr()),
+    Ptr::new(c"IsolateData::central_stack_limit_address()".as_ptr()),
+    Ptr::new(c"IsolateData::js_entry_sp_address()".as_ptr()),
+    Ptr::new(c"IsolateData::handle_scope_level_address()".as_ptr()),
+    Ptr::new(c"IsolateData::handle_scope_next_address()".as_ptr()),
+    Ptr::new(c"IsolateData::handle_scope_limit_address()".as_ptr()),
+    Ptr::new(c"IsolateData::entered_context_count_address()".as_ptr()),
+    Ptr::new(c"IsolateData::entered_context_capacity_address()".as_ptr()),
+    Ptr::new(c"IsolateData::entered_context_data_address()".as_ptr()),
+    Ptr::new(c"IsolateData::new_allocation_info_start_address()".as_ptr()),
+    Ptr::new(c"IsolateData::new_allocation_info_top_address()".as_ptr()),
+    Ptr::new(c"IsolateData::new_allocation_info_limit_address()".as_ptr()),
+    Ptr::new(c"IsolateData::old_allocation_info_start_address()".as_ptr()),
+    Ptr::new(c"IsolateData::old_allocation_info_top_address()".as_ptr()),
+    Ptr::new(c"IsolateData::old_allocation_info_limit_address()".as_ptr()),
+    Ptr::new(c"IsolateData::jslimit_address()".as_ptr()),
+    Ptr::new(c"IsolateData::real_jslimit_address()".as_ptr()),
+    Ptr::new(c"IsolateData::no_heap_write_interrupt_request_address()".as_ptr()),
+    Ptr::new(c"Load StubCache::primary_->key".as_ptr()),
+    Ptr::new(c"Load StubCache::primary_->value".as_ptr()),
+    Ptr::new(c"Load StubCache::primary_->map".as_ptr()),
+    Ptr::new(c"Load StubCache::secondary_->key".as_ptr()),
+    Ptr::new(c"Load StubCache::secondary_->value".as_ptr()),
+    Ptr::new(c"Load StubCache::secondary_->map".as_ptr()),
+    Ptr::new(c"Store StubCache::primary_->key".as_ptr()),
+    Ptr::new(c"Store StubCache::primary_->value".as_ptr()),
+    Ptr::new(c"Store StubCache::primary_->map".as_ptr()),
+    Ptr::new(c"Store StubCache::secondary_->key".as_ptr()),
+    Ptr::new(c"Store StubCache::secondary_->value".as_ptr()),
+    Ptr::new(c"Store StubCache::secondary_->map".as_ptr()),
+    Ptr::new(c"DefineOwn StubCache::primary_->key".as_ptr()),
+    Ptr::new(c"DefineOwn StubCache::primary_->value".as_ptr()),
+    Ptr::new(c"DefineOwn StubCache::primary_->map".as_ptr()),
+    Ptr::new(c"DefineOwn StubCache::secondary_->key".as_ptr()),
+    Ptr::new(c"DefineOwn StubCache::secondary_->value".as_ptr()),
+    Ptr::new(c"DefineOwn StubCache::secondary_->map".as_ptr()),
+    Ptr::new(c"Has StubCache::primary_->key".as_ptr()),
+    Ptr::new(c"Has StubCache::primary_->value".as_ptr()),
+    Ptr::new(c"Has StubCache::primary_->map".as_ptr()),
+    Ptr::new(c"Has StubCache::secondary_->key".as_ptr()),
+    Ptr::new(c"Has StubCache::secondary_->value".as_ptr()),
+    Ptr::new(c"Has StubCache::secondary_->map".as_ptr()),
+    Ptr::new(c"StatsCounter::write_barriers".as_ptr()),
+    Ptr::new(c"StatsCounter::regexp_entry_native".as_ptr()),
+    Ptr::new(c"StatsCounter::megamorphic_stub_cache_probes".as_ptr()),
+    Ptr::new(c"StatsCounter::megamorphic_stub_cache_misses".as_ptr()),
+    Ptr::new(c"StatsCounter::number_string_cache_smi_probes".as_ptr()),
+    Ptr::new(c"StatsCounter::number_string_cache_smi_misses".as_ptr()),
+    Ptr::new(c"StatsCounter::number_string_cache_double_probes".as_ptr()),
+    Ptr::new(c"StatsCounter::number_string_cache_double_misses".as_ptr()),
 ]);
 
 impl ExternalReferenceTable {
     // clang-format on
 
-    pub unsafe fn name(i: u32) -> *const i8 {
+    pub unsafe fn name(i: u32) -> Ptr<i8> {
         let first_builtin = (Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT) as u32;
         if i < first_builtin {
-            return *(OTHER_NAMES.p() as *const *const i8).offset(i as isize);
+            return *OTHER_NAMES.p().cast::<Ptr<i8>>().offset(i as isize);
         }
         if i >= (Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT) as u32
             + crate::builtin_definitions::CPP_COUNT as u32
         {
-            return *(OTHER_NAMES.p() as *const *const i8)
+            return *OTHER_NAMES
+                .p()
+                .cast::<Ptr<i8>>()
                 .offset((i - crate::builtin_definitions::CPP_COUNT as u32) as isize);
         }
         let mut next = first_builtin;
@@ -1307,1567 +1310,1484 @@ impl ExternalReferenceTable {
                 v
             } == i
             {
-                return crate::builtin_table::ReferenceName(builtin);
+                return Ptr::new(crate::builtin_table::ReferenceName(builtin));
             }
-            inc(&raw mut builtin);
+            inc(builtin.p());
         }
         unreachable!()
     }
 
     /// Step 1.
-    pub unsafe fn init_isolate_independent(this: *mut Self, shared_external_references: span<usize>) {
-        rt::dcheck!(matches!((*this).is_initialized, ExternalReferenceTableInitializationState::Uninitialized));
+    pub unsafe fn init_isolate_independent(&self, shared_external_references: span<usize>) {
+        rt::dcheck!(matches!(self.is_initialized, ExternalReferenceTableInitializationState::Uninitialized));
         let mut index: i32 = 0;
-        Self::copy_isolate_independent_references(this, &raw mut index, shared_external_references);
-        let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, index);
+        self.copy_isolate_independent_references(index.p(), shared_external_references);
+        let _cmp = Self::SIZE_ISOLATE_INDEPENDENT == index;
         rt::check!(_cmp, v8_fatal, c"kSizeIsolateIndependent == index");
-        (*this).is_initialized = ExternalReferenceTableInitializationState::InitializedIsolateIndependent;
+        self.m().is_initialized = ExternalReferenceTableInitializationState::InitializedIsolateIndependent;
     }
 
     /// Step 2.
-    pub unsafe fn init(this: *mut Self, isolate: *mut Isolate) {
+    pub unsafe fn init(&self, isolate: Ptr<Isolate>) {
         rt::dcheck!(matches!(
-            (*this).is_initialized,
+            self.is_initialized,
             ExternalReferenceTableInitializationState::InitializedIsolateIndependent
         ));
         let mut index = Self::SIZE_ISOLATE_INDEPENDENT;
-        Self::add_isolate_dependent_references(this, isolate, &raw mut index);
-        Self::add_isolate_fields(this, isolate, &raw mut index);
-        Self::add_stub_cache(this, isolate, &raw mut index);
-        Self::add_native_code_stats_counters(this, isolate, &raw mut index);
-        let _cmp = cmp_eq_impl_i32(Self::SIZE, index);
+        self.add_isolate_dependent_references(isolate, index.p());
+        self.add_isolate_fields(isolate, index.p());
+        self.add_stub_cache(isolate, index.p());
+        self.add_native_code_stats_counters(isolate, index.p());
+        let _cmp = Self::SIZE == index;
         rt::check!(_cmp, v8_fatal, c"kSize == index");
-        (*this).is_initialized = ExternalReferenceTableInitializationState::Initialized;
+        self.m().is_initialized = ExternalReferenceTableInitializationState::Initialized;
     }
 
-    pub unsafe fn resolve_symbol(address: *mut rt::c_void) -> *const i8 { c"<unresolved>".as_ptr() }
+    pub unsafe fn resolve_symbol(address: Ptr<rt::c_void>) -> Ptr<i8> { c"<unresolved>".p() }
 
     pub unsafe fn initialize_once_per_isolate_group(shared_external_references: span<usize>) {
         let mut index: i32 = 0;
         // NULL_ADDRESS is preserved through serialization/deserialization.
-        Self::add_isolate_independent(NULL_ADDRESS, &raw mut index, shared_external_references);
-        Self::add_isolate_independent_references(&raw mut index, shared_external_references);
-        Self::add_builtins(&raw mut index, shared_external_references);
-        Self::add_runtime_functions(&raw mut index, shared_external_references);
-        Self::add_accessors(&raw mut index, shared_external_references);
-        let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, index);
+        Self::add_isolate_independent(NULL_ADDRESS, index.p(), shared_external_references);
+        Self::add_isolate_independent_references(index.p(), shared_external_references);
+        Self::add_builtins(index.p(), shared_external_references);
+        Self::add_runtime_functions(index.p(), shared_external_references);
+        Self::add_accessors(index.p(), shared_external_references);
+        let _cmp = Self::SIZE_ISOLATE_INDEPENDENT == index;
         rt::check!(_cmp, v8_fatal, c"kSizeIsolateIndependent == index");
     }
 
     pub unsafe fn name_of_isolate_independent_address(
         address: usize,
         shared_external_references: span<usize>,
-    ) -> *const i8 {
+    ) -> Ptr<i8> {
         for i in 0..Self::SIZE_ISOLATE_INDEPENDENT {
             if *shared_external_references.index(i as usize) == address {
                 return Self::name(i as u32);
             }
         }
-        c"<unknown>".as_ptr()
+        c"<unknown>".p()
     }
 
-    pub unsafe fn add(this: *mut Self, address: usize, index: *mut i32) {
+    pub unsafe fn add(&self, address: usize, index: Ptr<i32>) {
         let v = *index;
-        *index = v.wrapping_add(1);
-        *(&raw mut (*this).ref_addr as *mut usize).offset(v as isize) = address;
+        *index.m() = v.wrapping_add(1);
+        *self.ref_addr.p().cast::<usize>().offset(v as isize).m() = address;
     }
 
-    pub unsafe fn add_isolate_independent(address: usize, index: *mut i32, shared_external_references: span<usize>) {
+    pub unsafe fn add_isolate_independent(address: usize, index: Ptr<i32>, shared_external_references: span<usize>) {
         let v = *index;
-        *index = v.wrapping_add(1);
-        *shared_external_references.index(v as usize) = address;
+        *index.m() = v.wrapping_add(1);
+        *shared_external_references.index(v as usize).m() = address;
     }
 
-    pub unsafe fn add_isolate_independent_references(index: *mut i32, shared_external_references: span<usize>) {
-        let _cmp = cmp_eq_impl_i32(Self::SPECIAL_REFERENCE_COUNT, *index);
+    pub unsafe fn add_isolate_independent_references(index: Ptr<i32>, shared_external_references: span<usize>) {
+        let _cmp = Self::SPECIAL_REFERENCE_COUNT == *index;
         rt::check!(_cmp, v8_fatal, c"kSpecialReferenceCount == *index");
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::abort_with_reason()),
+            ExternalReference::abort_with_reason().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::abort_with_sandbox_violation()),
+            ExternalReference::abort_with_sandbox_violation().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_log_or_trace_osr()),
+            ExternalReference::address_of_log_or_trace_osr().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_builtin_subclassing_flag()),
+            ExternalReference::address_of_builtin_subclassing_flag().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_double_abs_constant()),
+            ExternalReference::address_of_double_abs_constant().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_double_neg_constant()),
+            ExternalReference::address_of_double_neg_constant().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_enable_experimental_regexp_engine()),
+            ExternalReference::address_of_enable_experimental_regexp_engine().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_fp16_abs_constant()),
+            ExternalReference::address_of_fp16_abs_constant().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_fp16_neg_constant()),
+            ExternalReference::address_of_fp16_neg_constant().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_float_abs_constant()),
+            ExternalReference::address_of_float_abs_constant().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_float_neg_constant()),
+            ExternalReference::address_of_float_neg_constant().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_log10_offset_table()),
+            ExternalReference::address_of_log10_offset_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_min_int()),
+            ExternalReference::address_of_min_int().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_js_pr_3883_flag()),
+            ExternalReference::address_of_js_pr_3883_flag().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_mock_arraybuffer_allocator_flag()),
+            ExternalReference::address_of_mock_arraybuffer_allocator_flag().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_one_half()),
+            ExternalReference::address_of_one_half().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_runtime_stats_flag()),
+            ExternalReference::address_of_runtime_stats_flag().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_the_hole_nan()),
+            ExternalReference::address_of_the_hole_nan().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_track_array_buffer_views_flag()),
+            ExternalReference::address_of_track_array_buffer_views_flag().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_uint32_bias()),
+            ExternalReference::address_of_uint32_bias().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::allocate_and_initialize_young_external_pointer_table_entry()),
+            ExternalReference::allocate_and_initialize_young_external_pointer_table_entry().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::baseline_pc_for_next_executed_bytecode()),
+            ExternalReference::baseline_pc_for_next_executed_bytecode().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::bytecode_size_table_address()),
+            ExternalReference::bytecode_size_table_address().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::check_object_type()),
+            ExternalReference::check_object_type().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::compute_integer_hash()),
+            ExternalReference::compute_integer_hash().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::compute_output_frames_function()),
+            ExternalReference::compute_output_frames_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::copy_fast_number_jsarray_elements_to_typed_array()),
+            ExternalReference::copy_fast_number_jsarray_elements_to_typed_array().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::copy_typed_array_elements_slice()),
+            ExternalReference::copy_typed_array_elements_slice().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::copy_typed_array_elements_to_typed_array()),
+            ExternalReference::copy_typed_array_elements_to_typed_array().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::cpu_features().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::cpu_features()),
+            ExternalReference::debug_break_at_entry_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::debug_break_at_entry_function()),
+            ExternalReference::debug_get_coverage_info_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::debug_get_coverage_info_function()),
+            ExternalReference::delete_handle_scope_extensions().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::delete_handle_scope_extensions()),
+            ExternalReference::ephemeron_key_write_barrier_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ephemeron_key_write_barrier_function()),
+            ExternalReference::get_date_field_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::get_date_field_function()),
+            ExternalReference::get_or_create_hash_raw().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::get_or_create_hash_raw()),
+            ExternalReference::gsab_byte_length().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::gsab_byte_length()),
+            ExternalReference::ieee754_fp64_to_fp16_raw_bits().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_fp64_to_fp16_raw_bits()),
+            ExternalReference::ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_fp64_raw_bits_to_fp16_raw_bits_for_32bit_arch()),
+            ExternalReference::ieee754_fp16_raw_bits_to_fp32_raw_bits().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_fp16_raw_bits_to_fp32_raw_bits()),
+            ExternalReference::ieee754_acos_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_acos_function()),
+            ExternalReference::ieee754_acosh_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_acosh_function()),
+            ExternalReference::ieee754_asin_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_asin_function()),
+            ExternalReference::ieee754_asinh_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_asinh_function()),
+            ExternalReference::ieee754_atan_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_atan_function()),
+            ExternalReference::ieee754_atan2_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_atan2_function()),
+            ExternalReference::ieee754_atanh_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_atanh_function()),
+            ExternalReference::ieee754_cbrt_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_cbrt_function()),
+            ExternalReference::ieee754_cos_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_cos_function()),
+            ExternalReference::ieee754_cosh_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_cosh_function()),
+            ExternalReference::ieee754_exp_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_exp_function()),
+            ExternalReference::ieee754_expm1_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_expm1_function()),
+            ExternalReference::ieee754_log_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_log_function()),
+            ExternalReference::ieee754_log10_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_log10_function()),
+            ExternalReference::ieee754_log1p_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_log1p_function()),
+            ExternalReference::ieee754_log2_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_log2_function()),
+            ExternalReference::ieee754_pow_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_pow_function()),
+            ExternalReference::ieee754_sin_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_sin_function()),
+            ExternalReference::ieee754_sinh_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_sinh_function()),
+            ExternalReference::ieee754_tan_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_tan_function()),
+            ExternalReference::ieee754_tanh_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::ieee754_tanh_function()),
+            ExternalReference::insert_remembered_set_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::insert_remembered_set_function()),
+            ExternalReference::invalidate_prototype_chains_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::invalidate_prototype_chains_function()),
+            ExternalReference::invoke_accessor_getter_callback().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::invoke_accessor_getter_callback()),
+            ExternalReference::invoke_named_interceptor_getter_callback().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::invoke_named_interceptor_getter_callback()),
+            ExternalReference::invoke_named_interceptor_setter_callback().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::invoke_named_interceptor_setter_callback()),
+            ExternalReference::invoke_function_callback_generic().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::invoke_function_callback_generic()),
+            ExternalReference::invoke_function_callback_optimized().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::invoke_function_callback_optimized()),
+            ExternalReference::jsarray_array_join_concat_to_sequential_string().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::jsarray_array_join_concat_to_sequential_string()),
+            ExternalReference::jsreceiver_create_identity_hash().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::jsreceiver_create_identity_hash()),
+            ExternalReference::libc_memchr_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::libc_memchr_function()),
+            ExternalReference::libc_memcpy_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::libc_memcpy_function()),
+            ExternalReference::libc_memmove_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::libc_memmove_function()),
+            ExternalReference::libc_memset_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::libc_memset_function()),
+            ExternalReference::relaxed_memcpy_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::relaxed_memcpy_function()),
+            ExternalReference::relaxed_memmove_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::relaxed_memmove_function()),
+            ExternalReference::mod_two_doubles_operation().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mod_two_doubles_operation()),
+            ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_absolute_add_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_absolute_sub_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_absolute_mul_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_absolute_mul_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_absolute_div_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_absolute_div_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_absolute_mod_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_absolute_mod_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_and_pp_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_and_nn_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_and_pn_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_or_pp_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_or_nn_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_or_pn_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_xor_pp_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_xor_nn_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_bitwise_xor_pn_and_canonicalize_function()),
+            ExternalReference::mutable_big_int_left_shift_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_left_shift_and_canonicalize_function()),
+            ExternalReference::big_int_right_shift_result_length_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::big_int_right_shift_result_length_function()),
+            ExternalReference::mutable_big_int_right_shift_and_canonicalize_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::mutable_big_int_right_shift_and_canonicalize_function()),
+            ExternalReference::new_deoptimizer_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::new_deoptimizer_function()),
+            ExternalReference::orderedhashmap_gethash_raw().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::orderedhashmap_gethash_raw()),
+            ExternalReference::printf_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::printf_function()),
+            ExternalReference::initialize_and_maybe_refill_math_random().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::initialize_and_maybe_refill_math_random()),
+            ExternalReference::search_string_raw_one_one().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::search_string_raw_one_one()),
+            ExternalReference::search_string_raw_one_two().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::search_string_raw_one_two()),
+            ExternalReference::search_string_raw_two_one().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::search_string_raw_two_one()),
+            ExternalReference::search_string_raw_two_two().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::search_string_raw_two_two()),
+            ExternalReference::string_write_to_flat_one_byte().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::string_write_to_flat_one_byte()),
+            ExternalReference::string_write_to_flat_two_byte().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::string_write_to_flat_two_byte()),
+            ExternalReference::additive_safe_int_feedback_flag().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::additive_safe_int_feedback_flag()),
+            ExternalReference::external_one_byte_string_get_chars().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::external_one_byte_string_get_chars()),
+            ExternalReference::external_two_byte_string_get_chars().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::external_two_byte_string_get_chars()),
+            ExternalReference::smi_lexicographic_compare_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::smi_lexicographic_compare_function()),
+            ExternalReference::string_to_array_index_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::string_to_array_index_function()),
+            ExternalReference::array_indexof_includes_smi_or_object().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::array_indexof_includes_smi_or_object()),
+            ExternalReference::array_indexof_includes_double().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::array_indexof_includes_double()),
+            ExternalReference::has_unpaired_surrogate().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::has_unpaired_surrogate()),
+            ExternalReference::replace_unpaired_surrogates().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::replace_unpaired_surrogates()),
+            ExternalReference::try_string_to_index_or_lookup_existing().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::try_string_to_index_or_lookup_existing()),
+            ExternalReference::string_table_lookup_existing().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::verify_skipped_trusted_write_barrier()),
+            ExternalReference::verify_skipped_trusted_write_barrier().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::verify_skipped_write_barrier()),
+            ExternalReference::verify_skipped_write_barrier().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_start_stack()),
+            ExternalReference::wasm_start_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_suspender_has_js_frames()),
+            ExternalReference::wasm_suspender_has_js_frames().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_suspend_stack()),
+            ExternalReference::wasm_suspend_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_resume_jspi_stack()),
+            ExternalReference::wasm_resume_jspi_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_resume_wasmfx_stack()),
+            ExternalReference::wasm_resume_wasmfx_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_suspend_wasmfx_stack()),
+            ExternalReference::wasm_suspend_wasmfx_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_switch_wasmfx_stack()),
+            ExternalReference::wasm_switch_wasmfx_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_return_jspi_stack()),
+            ExternalReference::wasm_return_jspi_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_return_wasmfx_stack()),
+            ExternalReference::wasm_return_wasmfx_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_retire_stack()),
+            ExternalReference::wasm_retire_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasmfx_set_wasm_code()),
+            ExternalReference::wasmfx_set_wasm_code().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_cont_bind().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_cont_bind()),
+            ExternalReference::wasm_switch_to_the_central_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_switch_to_the_central_stack()),
+            ExternalReference::wasm_switch_from_the_central_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_switch_from_the_central_stack()),
+            ExternalReference::wasm_switch_to_the_central_stack_for_js().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_switch_to_the_central_stack_for_js()),
+            ExternalReference::wasm_switch_from_the_central_stack_for_js().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_switch_from_the_central_stack_for_js()),
+            ExternalReference::wasm_code_pointer_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_code_pointer_table()),
+            ExternalReference::wasm_grow_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_grow_stack()),
+            ExternalReference::wasm_shrink_stack().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_f32_ceil().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f32_floor().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_shrink_stack()),
+            ExternalReference::wasm_f32_nearest_int().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_f32_trunc().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f64_ceil().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f64_floor().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32_ceil()),
+            ExternalReference::wasm_f64_nearest_int().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_f64_trunc().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32_floor()),
+            ExternalReference::wasm_float32_to_int64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32_nearest_int()),
+            ExternalReference::wasm_float32_to_uint64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32_trunc()),
+            ExternalReference::wasm_float32_to_int64_sat().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64_ceil()),
+            ExternalReference::wasm_float32_to_uint64_sat().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64_floor()),
+            ExternalReference::wasm_float64_pow().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64_nearest_int()),
+            ExternalReference::wasm_float64_to_int64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64_trunc()),
+            ExternalReference::wasm_float64_to_uint64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float32_to_int64()),
+            ExternalReference::wasm_float64_to_int64_sat().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float32_to_uint64()),
+            ExternalReference::wasm_float64_to_uint64_sat().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float32_to_int64_sat()),
+            ExternalReference::wasm_float16_to_float32().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float32_to_uint64_sat()),
+            ExternalReference::wasm_float32_to_float16().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float64_pow()),
+            ExternalReference::wasm_int64_to_float32().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float64_to_int64()),
+            ExternalReference::wasm_int64_to_float64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float64_to_uint64()),
+            ExternalReference::wasm_uint64_to_float32().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float64_to_int64_sat()),
+            ExternalReference::wasm_uint64_to_float64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float64_to_uint64_sat()),
+            ExternalReference::wasm_word32_ctz().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float16_to_float32()),
+            ExternalReference::wasm_word32_popcnt().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_float32_to_float16()),
+            ExternalReference::wasm_word32_rol().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_int64_to_float32()),
+            ExternalReference::wasm_word32_ror().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_int64_to_float64()),
+            ExternalReference::wasm_word64_rol().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_uint64_to_float32()),
+            ExternalReference::wasm_word64_ror().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_uint64_to_float64()),
+            ExternalReference::wasm_int128_add().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word32_ctz()),
+            ExternalReference::wasm_int128_sub().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word32_popcnt()),
+            ExternalReference::wasm_int64_mul_wide_s().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word32_rol()),
+            ExternalReference::wasm_int64_mul_wide_u().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word32_ror()),
+            ExternalReference::wasm_word64_ctz().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word64_rol()),
+            ExternalReference::wasm_word64_popcnt().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word64_ror()),
+            ExternalReference::wasm_f64x2_ceil().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_int128_add()),
+            ExternalReference::wasm_f64x2_floor().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_int128_sub()),
+            ExternalReference::wasm_f64x2_trunc().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_int64_mul_wide_s()),
+            ExternalReference::wasm_f64x2_nearest_int().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_int64_mul_wide_u()),
+            ExternalReference::wasm_f32x4_ceil().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word64_ctz()),
+            ExternalReference::wasm_f32x4_floor().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_word64_popcnt()),
+            ExternalReference::wasm_f32x4_trunc().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64x2_ceil()),
+            ExternalReference::wasm_f32x4_nearest_int().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_abs().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_neg().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64x2_floor()),
+            ExternalReference::wasm_f16x8_sqrt().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64x2_trunc()),
+            ExternalReference::wasm_f16x8_ceil().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f64x2_nearest_int()),
+            ExternalReference::wasm_f16x8_floor().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32x4_ceil()),
+            ExternalReference::wasm_f16x8_trunc().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32x4_floor()),
+            ExternalReference::wasm_f16x8_nearest_int().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_eq().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_ne().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_lt().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_le().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_add().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_sub().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_mul().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_div().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_min().address(), index, shared_external_references);
+        Self::add_isolate_independent(ExternalReference::wasm_f16x8_max().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32x4_trunc()),
+            ExternalReference::wasm_f16x8_pmin().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32x4_nearest_int()),
+            ExternalReference::wasm_f16x8_pmax().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_abs()),
+            ExternalReference::wasm_i16x8_sconvert_f16x8().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_neg()),
+            ExternalReference::wasm_i16x8_uconvert_f16x8().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_sqrt()),
+            ExternalReference::wasm_f16x8_sconvert_i16x8().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_ceil()),
+            ExternalReference::wasm_f16x8_uconvert_i16x8().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_floor()),
+            ExternalReference::wasm_f32x4_promote_low_f16x8().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_trunc()),
+            ExternalReference::wasm_f16x8_demote_f32x4_zero().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_nearest_int()),
+            ExternalReference::wasm_f16x8_demote_f64x2_zero().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_eq()),
+            ExternalReference::wasm_f16x8_qfma().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_ne()),
+            ExternalReference::wasm_f16x8_qfms().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::wasm_data_drop().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_lt()),
+            ExternalReference::wasm_memory_init().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_le()),
+            ExternalReference::wasm_memory_copy().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_add()),
+            ExternalReference::wasm_memory_fill().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_sub()),
+            ExternalReference::wasm_array_copy().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_mul()),
+            ExternalReference::wasm_array_fill().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_div()),
+            ExternalReference::wasm_string_to_f64().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_min()),
+            ExternalReference::wasm_atomic_notify().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_max()),
+            ExternalReference::wasm_waitqueue_notify().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_pmin()),
+            ExternalReference::wasm_web_assembly_compile().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_pmax()),
+            ExternalReference::wasm_web_assembly_exception_get_arg().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_i16x8_sconvert_f16x8()),
+            ExternalReference::wasm_web_assembly_exception_is().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_i16x8_uconvert_f16x8()),
+            ExternalReference::wasm_web_assembly_exception_get_stack().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_sconvert_i16x8()),
+            ExternalReference::wasm_web_assembly_global_get_value().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_uconvert_i16x8()),
+            ExternalReference::wasm_web_assembly_global_set_value().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f32x4_promote_low_f16x8()),
+            ExternalReference::wasm_web_assembly_global_value_of().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_demote_f32x4_zero()),
+            ExternalReference::wasm_web_assembly_instance_get_exports().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_demote_f64x2_zero()),
+            ExternalReference::wasm_web_assembly_instantiate().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_qfma()),
+            ExternalReference::wasm_web_assembly_memory_map_descriptor().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_f16x8_qfms()),
+            ExternalReference::wasm_web_assembly_memory_get_buffer().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_data_drop()),
+            ExternalReference::wasm_web_assembly_memory_grow().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_memory_init()),
+            ExternalReference::wasm_web_assembly_memory_map_descriptor_map().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_memory_copy()),
+            ExternalReference::wasm_web_assembly_memory_map_descriptor_unmap().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_memory_fill()),
+            ExternalReference::wasm_web_assembly_memory_to_fixed_length_buffer().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_array_copy()),
+            ExternalReference::wasm_web_assembly_memory_to_resizable_buffer().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_array_fill()),
+            ExternalReference::wasm_web_assembly_module_custom_sections().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_string_to_f64()),
+            ExternalReference::wasm_web_assembly_module_exports().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_atomic_notify()),
+            ExternalReference::wasm_web_assembly_module_imports().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_waitqueue_notify()),
+            ExternalReference::wasm_web_assembly_table_get().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_compile()),
+            ExternalReference::wasm_web_assembly_table_get_length().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_get_arg()),
+            ExternalReference::wasm_web_assembly_table_grow().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_is()),
+            ExternalReference::wasm_web_assembly_table_set().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_exception_get_stack()),
+            ExternalReference::wasm_web_assembly_validate().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_get_value()),
+            ExternalReference::address_of_wasm_i8x16_swizzle_mask().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_set_value()),
+            ExternalReference::address_of_wasm_i8x16_popcnt_mask().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_global_value_of()),
+            ExternalReference::address_of_wasm_i8x16_splat_0x01().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_instance_get_exports()),
+            ExternalReference::address_of_wasm_i8x16_splat_0x0f().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_instantiate()),
+            ExternalReference::address_of_wasm_i8x16_splat_0x33().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor()),
+            ExternalReference::address_of_wasm_i8x16_splat_0x55().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_get_buffer()),
+            ExternalReference::address_of_wasm_i16x8_splat_0x0001().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_grow()),
+            ExternalReference::address_of_wasm_f64x2_convert_low_i32x4_u_int_mask().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor_map()),
+            ExternalReference::supports_simd_128_address().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_map_descriptor_unmap()),
+            ExternalReference::address_of_wasm_double_2_power_52().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_to_fixed_length_buffer()),
+            ExternalReference::address_of_wasm_int32_max_as_double().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_memory_to_resizable_buffer()),
+            ExternalReference::address_of_wasm_uint32_max_as_double().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_custom_sections()),
+            ExternalReference::address_of_wasm_int32_overflow_as_float().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_exports()),
+            ExternalReference::address_of_wasm_i32x8_int32_overflow_as_float().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_module_imports()),
+            ExternalReference::supports_cetss_address().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_get()),
+            ExternalReference::write_barrier_marking_from_code_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_get_length()),
+            ExternalReference::write_barrier_trusted_pointer_marking_from_code_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_grow()),
+            ExternalReference::write_barrier_shared_marking_from_code_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_table_set()),
+            ExternalReference::shared_barrier_from_code_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::wasm_web_assembly_validate()),
+            ExternalReference::call_enqueue_microtask_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_swizzle_mask()),
+            ExternalReference::call_enter_context_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_popcnt_mask()),
+            ExternalReference::int64_mul_high_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x01()),
+            ExternalReference::atomic_pair_load_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x0f()),
+            ExternalReference::atomic_pair_store_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x33()),
+            ExternalReference::atomic_pair_add_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i8x16_splat_0x55()),
+            ExternalReference::atomic_pair_sub_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i16x8_splat_0x0001()),
+            ExternalReference::atomic_pair_and_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_f64x2_convert_low_i32x4_u_int_mask()),
+            ExternalReference::atomic_pair_or_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::supports_simd_128_address()),
+            ExternalReference::atomic_pair_xor_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_double_2_power_52()),
+            ExternalReference::atomic_pair_exchange_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_int32_max_as_double()),
+            ExternalReference::atomic_pair_compare_exchange_function().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_uint32_max_as_double()),
+            ExternalReference::re_case_insensitive_compare_unicode().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_int32_overflow_as_float()),
+            ExternalReference::re_case_insensitive_compare_non_unicode().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::address_of_wasm_i32x8_int32_overflow_as_float()),
+            ExternalReference::re_is_character_in_range_array().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::supports_cetss_address()),
+            ExternalReference::re_check_stack_guard_state().address(),
             index,
             shared_external_references,
         );
+        Self::add_isolate_independent(ExternalReference::re_grow_stack().address(), index, shared_external_references);
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::write_barrier_marking_from_code_function()),
+            ExternalReference::re_word_character_map().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::write_barrier_trusted_pointer_marking_from_code_function()),
+            ExternalReference::re_match_for_call_from_js().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::write_barrier_shared_marking_from_code_function()),
+            ExternalReference::re_experimental_match_for_call_from_js().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::shared_barrier_from_code_function()),
+            ExternalReference::re_atom_exec_raw().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::call_enqueue_microtask_function()),
+            ExternalReference::re_split_cache_enter().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::call_enter_context_function()),
+            ExternalReference::allocate_regexp_result_vector().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::int64_mul_high_function()),
+            ExternalReference::free_regexp_result_vector().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_load_function()),
+            ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_shifts().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_store_function()),
+            ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_sizes().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_add_function()),
+            ExternalReference::allocate_buffer().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_sub_function()),
+            ExternalReference::compare_operation_feedback_transition_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_and_function()),
+            ExternalReference::compare_operation_feedback_encode_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_or_function()),
+            ExternalReference::binary_operation_feedback_transition_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_xor_function()),
+            ExternalReference::binary_operation_feedback_encode_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_exchange_function()),
+            ExternalReference::intl_convert_one_byte_to_lower().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::atomic_pair_compare_exchange_function()),
+            ExternalReference::intl_to_latin1_lower_table().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_case_insensitive_compare_unicode()),
+            ExternalReference::intl_ascii_collation_weights_l1().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_case_insensitive_compare_non_unicode()),
+            ExternalReference::intl_ascii_collation_weights_l3().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_is_character_in_range_array()),
+            ExternalReference::sandbox_base_address().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_check_stack_guard_state()),
+            ExternalReference::sandbox_end_address().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_grow_stack()),
+            ExternalReference::sandboxed_mode_pkey_mask_address().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_word_character_map()),
+            ExternalReference::empty_backing_store_buffer().address(),
             index,
             shared_external_references,
         );
         Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_match_for_call_from_js()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_experimental_match_for_call_from_js()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_atom_exec_raw()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::re_split_cache_enter()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::allocate_regexp_result_vector()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::free_regexp_result_vector()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_shifts()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::typed_array_and_rab_gsab_typed_array_elements_kind_sizes()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::allocate_buffer()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::compare_operation_feedback_transition_table()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::compare_operation_feedback_encode_table()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::binary_operation_feedback_transition_table()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::binary_operation_feedback_encode_table()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::intl_convert_one_byte_to_lower()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::intl_to_latin1_lower_table()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::intl_ascii_collation_weights_l1()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::intl_ascii_collation_weights_l3()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::sandbox_base_address()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::sandbox_end_address()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::sandboxed_mode_pkey_mask_address()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::empty_backing_store_buffer()),
-            index,
-            shared_external_references,
-        );
-        Self::add_isolate_independent(
-            ExternalReference::address(&ExternalReference::memory_chunk_metadata_table_address()),
+            ExternalReference::memory_chunk_metadata_table_address().address(),
             index,
             shared_external_references,
         );
@@ -2878,75 +2798,41 @@ impl ExternalReferenceTable {
         );
     }
 
-    pub unsafe fn add_isolate_dependent_references(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
-        let _cmp = cmp_eq_impl_i32(Self::SIZE_ISOLATE_INDEPENDENT, *index);
+    pub unsafe fn add_isolate_dependent_references(&self, isolate: Ptr<Isolate>, index: Ptr<i32>) {
+        let _cmp = Self::SIZE_ISOLATE_INDEPENDENT == *index;
         rt::check!(_cmp, v8_fatal, c"kSizeIsolateIndependent == *index");
-        Self::add(this, ExternalReference::address(&ExternalReference::isolate_address_with_isolate(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::address_of_interpreter_entry_trampoline_instruction_start(
-                isolate,
-            )),
+        self.add(ExternalReference::isolate_address_with_isolate(isolate).address(), index);
+        self.add(
+            ExternalReference::address_of_interpreter_entry_trampoline_instruction_start(isolate).address(),
             index,
         );
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::interpreter_dispatch_table_address(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::force_slow_path(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::isolate_root(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::address_of_jslimit(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::address_of_no_heap_write_interrupt_request(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::address_of_real_jslimit(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::heap_is_marking_flag_address(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::is_shared_space_isolate_flag_address(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::last_young_allocation_address(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::array_buffer_max_allocation_address(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::handle_scope_level_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::handle_scope_next_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::handle_scope_limit_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::exception_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::address_of_pending_message(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::promise_hook_flags_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::promise_hook_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::async_event_delegate_address(isolate)), index);
-        Self::add(this, ExternalReference::address(&ExternalReference::debug_is_active_address(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::debug_hook_on_function_call_address(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::runtime_function_table_address(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::debug_suspended_generator_address(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::context_address(isolate)), index);
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::address_of_regexp_stack_thread_local(isolate)),
-            index,
-        );
-        Self::add(
-            this,
-            ExternalReference::address(&ExternalReference::address_of_regexp_static_result_offsets_vector(isolate)),
-            index,
-        );
-        Self::add(this, ExternalReference::address(&ExternalReference::js_dispatch_table_address(isolate)), index);
+        self.add(ExternalReference::interpreter_dispatch_table_address(isolate).address(), index);
+        self.add(ExternalReference::force_slow_path(isolate).address(), index);
+        self.add(ExternalReference::isolate_root(isolate).address(), index);
+        self.add(ExternalReference::address_of_jslimit(isolate).address(), index);
+        self.add(ExternalReference::address_of_no_heap_write_interrupt_request(isolate).address(), index);
+        self.add(ExternalReference::address_of_real_jslimit(isolate).address(), index);
+        self.add(ExternalReference::heap_is_marking_flag_address(isolate).address(), index);
+        self.add(ExternalReference::is_shared_space_isolate_flag_address(isolate).address(), index);
+        self.add(ExternalReference::last_young_allocation_address(isolate).address(), index);
+        self.add(ExternalReference::array_buffer_max_allocation_address(isolate).address(), index);
+        self.add(ExternalReference::handle_scope_level_address(isolate).address(), index);
+        self.add(ExternalReference::handle_scope_next_address(isolate).address(), index);
+        self.add(ExternalReference::handle_scope_limit_address(isolate).address(), index);
+        self.add(ExternalReference::exception_address(isolate).address(), index);
+        self.add(ExternalReference::address_of_pending_message(isolate).address(), index);
+        self.add(ExternalReference::promise_hook_flags_address(isolate).address(), index);
+        self.add(ExternalReference::promise_hook_address(isolate).address(), index);
+        self.add(ExternalReference::async_event_delegate_address(isolate).address(), index);
+        self.add(ExternalReference::debug_is_active_address(isolate).address(), index);
+        self.add(ExternalReference::debug_hook_on_function_call_address(isolate).address(), index);
+        self.add(ExternalReference::runtime_function_table_address(isolate).address(), index);
+        self.add(ExternalReference::debug_suspended_generator_address(isolate).address(), index);
+        self.add(ExternalReference::context_address(isolate).address(), index);
+        self.add(ExternalReference::descriptor_lookup_cache_address(isolate).address(), index);
+        self.add(ExternalReference::address_of_regexp_stack_thread_local(isolate).address(), index);
+        self.add(ExternalReference::address_of_regexp_static_result_offsets_vector(isolate).address(), index);
+        self.add(ExternalReference::js_dispatch_table_address(isolate).address(), index);
         check_eq!(
             Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT,
             *index,
@@ -2954,7 +2840,7 @@ impl ExternalReferenceTable {
         );
     }
 
-    pub unsafe fn add_builtins(index: *mut i32, shared_external_references: span<usize>) {
+    pub unsafe fn add_builtins(index: Ptr<i32>, shared_external_references: span<usize>) {
         check_eq!(
             Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT,
             *index,
@@ -2968,15 +2854,12 @@ impl ExternalReferenceTable {
                 }
                 let entry = Builtins::CppEntryOf(builtin);
                 Self::add_isolate_independent(
-                    ExternalReference::address(&ExternalReference::create_usize(
-                        entry,
-                        ExternalReferenceType::BUILTIN_CALL,
-                    )),
+                    ExternalReference::create_usize(entry, ExternalReferenceType::BUILTIN_CALL).address(),
                     index,
                     shared_external_references,
                 );
             }
-            inc(&raw mut builtin);
+            inc(builtin.p());
         }
         check_eq!(
             Self::SPECIAL_REFERENCE_COUNT
@@ -2987,7 +2870,7 @@ impl ExternalReferenceTable {
         );
     }
 
-    pub unsafe fn add_runtime_functions(index: *mut i32, shared_external_references: span<usize>) {
+    pub unsafe fn add_runtime_functions(index: Ptr<i32>, shared_external_references: span<usize>) {
         check_eq!(
             Self::SPECIAL_REFERENCE_COUNT
                 + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT
@@ -2997,7 +2880,7 @@ impl ExternalReferenceTable {
         );
         for f_id in rt::values_in(RUNTIME_FUNCTIONS.p()) {
             Self::add_isolate_independent(
-                ExternalReference::address(&ExternalReference::create_function_id(f_id)),
+                ExternalReference::create_function_id(f_id).address(),
                 index,
                 shared_external_references,
             );
@@ -3712,22 +3595,18 @@ pub static RUNTIME_FUNCTIONS: rt::Const<[FunctionId; 702]> = rt::Const::new([
 ]);
 
 impl ExternalReferenceTable {
-    pub unsafe fn copy_isolate_independent_references(
-        this: *mut Self,
-        index: *mut i32,
-        shared_external_references: span<usize>,
-    ) {
+    pub unsafe fn copy_isolate_independent_references(&self, index: Ptr<i32>, shared_external_references: span<usize>) {
         check_eq!(0, *index, c"0 == *index");
         // DCHECK_GE(shared_external_references.size(), SIZE_ISOLATE_INDEPENDENT);
-        copy::<_, _, *mut usize>(
+        copy::<_, Ptr<usize>, usize>(
             shared_external_references.data(),
             shared_external_references.data().offset(Self::SIZE_ISOLATE_INDEPENDENT as isize),
-            &raw mut (*this).ref_addr as *mut usize,
+            self.ref_addr.p().cast(),
         );
-        *index = (*index).wrapping_add(Self::SIZE_ISOLATE_INDEPENDENT);
+        *index.m() = (*index).wrapping_add(Self::SIZE_ISOLATE_INDEPENDENT);
     }
 
-    pub unsafe fn add_isolate_fields(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+    pub unsafe fn add_isolate_fields(&self, isolate: Ptr<Isolate>, index: Ptr<i32>) {
         check_eq!(
             Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT,
             *index,
@@ -3735,12 +3614,12 @@ impl ExternalReferenceTable {
         );
         for i in 0..NUM_ISOLATE_FIELD_IDS as i32 {
             let field_id = IsolateFieldId::from_raw(i as u8);
-            Self::add(this, IsolateData::get_address(Isolate::isolate_data_mut(isolate), field_id), index);
+            self.add(isolate.isolate_data_mut().get_address(field_id), index);
         }
         check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
     }
 
-    pub unsafe fn add_accessors(index: *mut i32, shared_external_references: span<usize>) {
+    pub unsafe fn add_accessors(index: Ptr<i32>, shared_external_references: span<usize>) {
         check_eq!(Self::SPECIAL_REFERENCE_COUNT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_INDEPENDENT + crate::builtin_definitions::CPP_COUNT + Self::RUNTIME_REFERENCE_COUNT, *index, c"kSpecialReferenceCount + kExternalReferenceCountIsolateIndependent + kBuiltinsReferenceCount + kRuntimeReferenceCount == *index");
         for addr in rt::values_in(ADD_ACCESSORS_ACCESSORS.p()) {
             Self::add_isolate_independent(addr, index, shared_external_references);
@@ -3777,80 +3656,54 @@ pub static ADD_ACCESSORS_ACCESSORS: rt::ConstWords<[usize; 20], 20> = rt::ConstW
     rt::word(
         Accessors::value_unavailable_setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>),
     ),
-    rt::word(Accessors::error_stack_getter as unsafe fn(*const FunctionCallbackInfo<Value>)),
-    rt::word(Accessors::error_stack_setter as unsafe fn(*const FunctionCallbackInfo<Value>)),
+    rt::word(Accessors::error_stack_getter_plain as unsafe fn(*const FunctionCallbackInfo<Value>)),
+    rt::word(Accessors::error_stack_setter_plain as unsafe fn(*const FunctionCallbackInfo<Value>)),
 ]);
 
 impl ExternalReferenceTable {
-    pub unsafe fn add_stub_cache(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+    pub unsafe fn add_stub_cache(&self, isolate: Ptr<Isolate>, index: Ptr<i32>) {
         check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount == *index");
         // Stub cache tables
-        let mut stub_caches = array::<*mut StubCache, 4> {
+        let stub_caches = array::<Ptr<StubCache>, 4> {
             __elems: [
-                Isolate::load_stub_cache(isolate),
-                Isolate::store_stub_cache(isolate),
-                Isolate::define_own_stub_cache(isolate),
-                Isolate::has_stub_cache(isolate),
+                isolate.load_stub_cache(),
+                isolate.store_stub_cache(),
+                isolate.define_own_stub_cache(),
+                isolate.has_stub_cache(),
             ],
         };
-        for stub_cache in
-            rt::values(array::begin_mut(&raw mut stub_caches).__i, array::end_mut(&raw mut stub_caches).__i)
-        {
-            Self::add(this, StubCache::key_reference(stub_cache, StubCacheTable::Primary).address(), index);
-            Self::add(this, StubCache::value_reference(stub_cache, StubCacheTable::Primary).address(), index);
-            Self::add(this, StubCache::map_reference(stub_cache, StubCacheTable::Primary).address(), index);
-            Self::add(this, StubCache::key_reference(stub_cache, StubCacheTable::Secondary).address(), index);
-            Self::add(this, StubCache::value_reference(stub_cache, StubCacheTable::Secondary).address(), index);
-            Self::add(this, StubCache::map_reference(stub_cache, StubCacheTable::Secondary).address(), index);
+        for stub_cache in rt::values(stub_caches.begin_mut().__i, stub_caches.end_mut().__i) {
+            self.add(stub_cache.key_reference(StubCacheTable::Primary).address(), index);
+            self.add(stub_cache.value_reference(StubCacheTable::Primary).address(), index);
+            self.add(stub_cache.map_reference(StubCacheTable::Primary).address(), index);
+            self.add(stub_cache.key_reference(StubCacheTable::Secondary).address(), index);
+            self.add(stub_cache.value_reference(StubCacheTable::Secondary).address(), index);
+            self.add(stub_cache.map_reference(StubCacheTable::Secondary).address(), index);
         }
         check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT + Self::STUB_CACHE_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount == *index");
     }
 
-    pub unsafe fn get_stats_counter_address(this: *mut Self, counter: *mut StatsCounter) -> usize {
-        if !StatsCounter::enabled(counter) {
-            return &raw mut (*this).dummy_stats_counter as usize;
+    pub unsafe fn get_stats_counter_address(&self, counter: Ptr<StatsCounter>) -> usize {
+        if !counter.enabled() {
+            return self.dummy_stats_counter.p().raw() as usize;
         }
-        let address = StatsCounter::get_internal_pointer(counter);
-        address as usize
+        let address = counter.get_internal_pointer();
+        address.raw() as usize
     }
 
-    pub unsafe fn add_native_code_stats_counters(this: *mut Self, isolate: *mut Isolate, index: *mut i32) {
+    pub unsafe fn add_native_code_stats_counters(&self, isolate: Ptr<Isolate>, index: Ptr<i32>) {
         check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT + Self::STUB_CACHE_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount == *index");
-        let counters = Isolate::counters(isolate);
-        Self::add(this, Self::get_stats_counter_address(this, Counters::write_barriers(counters)), index);
-        Self::add(this, Self::get_stats_counter_address(this, Counters::regexp_entry_native(counters)), index);
-        Self::add(
-            this,
-            Self::get_stats_counter_address(this, Counters::megamorphic_stub_cache_probes(counters)),
-            index,
-        );
-        Self::add(
-            this,
-            Self::get_stats_counter_address(this, Counters::megamorphic_stub_cache_misses(counters)),
-            index,
-        );
-        Self::add(
-            this,
-            Self::get_stats_counter_address(this, Counters::number_string_cache_smi_probes(counters)),
-            index,
-        );
-        Self::add(
-            this,
-            Self::get_stats_counter_address(this, Counters::number_string_cache_smi_misses(counters)),
-            index,
-        );
-        Self::add(
-            this,
-            Self::get_stats_counter_address(this, Counters::number_string_cache_double_probes(counters)),
-            index,
-        );
-        Self::add(
-            this,
-            Self::get_stats_counter_address(this, Counters::number_string_cache_double_misses(counters)),
-            index,
-        );
+        let counters = isolate.counters();
+        self.add(self.get_stats_counter_address(counters.write_barriers()), index);
+        self.add(self.get_stats_counter_address(counters.regexp_entry_native()), index);
+        self.add(self.get_stats_counter_address(counters.megamorphic_stub_cache_probes()), index);
+        self.add(self.get_stats_counter_address(counters.megamorphic_stub_cache_misses()), index);
+        self.add(self.get_stats_counter_address(counters.number_string_cache_smi_probes()), index);
+        self.add(self.get_stats_counter_address(counters.number_string_cache_smi_misses()), index);
+        self.add(self.get_stats_counter_address(counters.number_string_cache_double_probes()), index);
+        self.add(self.get_stats_counter_address(counters.number_string_cache_double_misses()), index);
         check_eq!(Self::SIZE_ISOLATE_INDEPENDENT + Self::EXTERNAL_REFERENCE_COUNT_ISOLATE_DEPENDENT + Self::ISOLATE_FIELD_REFERENCE_COUNT + Self::STUB_CACHE_REFERENCE_COUNT + Self::STATS_COUNTERS_REFERENCE_COUNT, *index, c"kSizeIsolateIndependent + kExternalReferenceCountIsolateDependent + kIsolateFieldReferenceCount + kStubCacheReferenceCount + kStatsCountersReferenceCount == *index");
-        let _cmp = cmp_eq_impl_i32(Self::SIZE, *index);
+        let _cmp = Self::SIZE == *index;
         rt::check!(_cmp, v8_fatal, c"kSize == *index");
     }
 }

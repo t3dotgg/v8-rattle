@@ -9,6 +9,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// How a script execution in the target ended. The classification follows
 /// Fuzzilli's so that numbers are directly comparable:
@@ -59,52 +60,52 @@ impl Execution {
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).outcome = (*other).outcome;
-        (*this).exit_code = (*other).exit_code;
-        (*this).signal = (*other).signal;
-        (*this).exec_time_us = (*other).exec_time_us;
-        string::assign_move(&raw mut (*this).fuzzout, &raw mut (*other).fuzzout);
-        string::assign_move(&raw mut (*this).stdout_output, &raw mut (*other).stdout_output);
-        string::assign_move(&raw mut (*this).stderr_output, &raw mut (*other).stderr_output);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().outcome = other.outcome;
+        self.m().exit_code = other.exit_code;
+        self.m().signal = other.signal;
+        self.m().exec_time_us = other.exec_time_us;
+        self.fuzzout.assign_move(other.fuzzout.p());
+        self.stdout_output.assign_move(other.stdout_output.p());
+        self.stderr_output.assign_move(other.stderr_output.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).stderr_output);
-        string::destroy(&raw mut (*this).stdout_output);
-        string::destroy(&raw mut (*this).fuzzout);
+    pub unsafe fn destroy(&self) {
+        self.stderr_output.destroy();
+        self.stdout_output.destroy();
+        self.fuzzout.destroy();
     }
 
     #[inline]
-    pub unsafe fn succeeded(this: *const Self) -> bool { matches!((*this).outcome, Outcome::Succeeded) }
+    pub unsafe fn succeeded(&self) -> bool { matches!(self.outcome, Outcome::Succeeded) }
 
     #[inline]
-    pub unsafe fn crashed(this: *const Self) -> bool { matches!((*this).outcome, Outcome::Crashed) }
+    pub unsafe fn crashed(&self) -> bool { matches!(self.outcome, Outcome::Crashed) }
 
     #[inline]
-    pub unsafe fn timed_out(this: *const Self) -> bool { matches!((*this).outcome, Outcome::TimedOut) }
+    pub unsafe fn timed_out(&self) -> bool { matches!(self.outcome, Outcome::TimedOut) }
 }
 
 impl rt::Destroy for Execution {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Execution) { Execution::destroy(this) }
+    unsafe fn destroy(this: *mut Execution) { Execution::destroy(&*this) }
 }
 
-pub unsafe fn outcome_name(outcome: Outcome) -> *const i8 {
+pub unsafe fn outcome_name(outcome: Outcome) -> Ptr<i8> {
     match outcome {
-        Outcome::Succeeded => c"succeeded".as_ptr(),
-        Outcome::Failed => c"failed".as_ptr(),
-        Outcome::Crashed => c"crashed".as_ptr(),
-        Outcome::TimedOut => c"timed_out".as_ptr(),
+        Outcome::Succeeded => c"succeeded".p(),
+        Outcome::Failed => c"failed".p(),
+        Outcome::Crashed => c"crashed".p(),
+        Outcome::TimedOut => c"timed_out".p(),
     }
 }
 
 /// Finds "<Name>Error: ..." in `line` (d8 prints "file:line: type_error: msg"
 /// first, then the source line, then the bare "TypeError: msg" + stack).
 pub unsafe fn error_in(line: string_view) -> string_view {
-    let pos = line.find_str_2(c"Error: ".as_ptr(), 0);
+    let pos = line.find_str_2(c"Error: ".p(), 0);
     if pos == usize::MAX {
         return string_view::new();
     }
@@ -124,51 +125,51 @@ impl Execution {
     /// "TypeError: Cannot read properties of undefined (reading 'length')"
     /// (the first "<Name>Error: <message>" line of the output, without the
     /// "file:line:" prefix). Empty if no such line was captured.
-    pub unsafe fn exception_signature(ret: *mut string, this: *const Self) {
+    pub unsafe fn exception_signature(&self, ret: Ptr<string>) {
         {
-            let mut t = rt::room!([*const string; 2]);
-            *(&raw mut t as *mut *const string) = &raw const (*this).stdout_output;
-            *(&raw mut t as *mut *const string).add(1) = &raw const (*this).stderr_output;
-            let range = initializer_list::<*const string>::of(&raw mut t);
+            let mut t = rt::room!([Ptr<string>; 2]);
+            *t.p().cast::<Ptr<string>>().m() = self.stdout_output.p();
+            *t.p().cast::<Ptr<string>>().add(1).m() = self.stderr_output.p();
+            let range = initializer_list::<Ptr<string>>::of(t.p().raw());
             for output in rt::values(range.begin(), range.end()) {
-                let mut rest = string::to_basic_string_view(output);
+                let rest = output.to_basic_string_view();
                 while !rest.empty() {
                     let newline = rest.find_i8(b'\n' as i8, 0);
                     let line = rest.substr_i8(0, newline);
                     let error = error_in(line);
                     if !error.empty() {
-                        *ret = string::with_string_view(error, rt::zeroed!(allocator<i8>));
+                        *ret.m() = string::with_string_view(error, rt::zeroed!(allocator<i8>));
                         return;
                     }
                     if newline == usize::MAX {
                         break;
                     }
-                    string_view::remove_prefix(&raw mut rest, newline.wrapping_add(1));
+                    rest.remove_prefix(newline.wrapping_add(1));
                 }
             }
         }
-        *ret = string::new();
+        *ret.m() = string::new();
     }
 
     /// True if the target rejected the script itself as invalid JavaScript:
     /// an uncaught syntax_error reported without any stack frame. (A
     /// syntax_error thrown while running, by JSON.parse, new RegExp or eval,
     /// comes with "    at ..." frames.) Needs the output to be captured.
-    pub unsafe fn is_parse_error(this: *const Self) -> bool {
-        if !matches!((*this).outcome, Outcome::Failed) {
+    pub unsafe fn is_parse_error(&self) -> bool {
+        if !matches!(self.outcome, Outcome::Failed) {
             return false;
         }
-        rt::object!(string, signature = Self::exception_signature(this));
-        if !string::to_basic_string_view(signature).starts_with_str_2(c"SyntaxError".as_ptr()) {
+        rt::object!(string, signature = self.exception_signature());
+        if !signature.to_basic_string_view().starts_with_str_2(c"SyntaxError".p()) {
             return false;
         }
         {
-            let mut t = rt::room!([*const string; 2]);
-            *(&raw mut t as *mut *const string) = &raw const (*this).stdout_output;
-            *(&raw mut t as *mut *const string).add(1) = &raw const (*this).stderr_output;
-            let range = initializer_list::<*const string>::of(&raw mut t);
+            let mut t = rt::room!([Ptr<string>; 2]);
+            *t.p().cast::<Ptr<string>>().m() = self.stdout_output.p();
+            *t.p().cast::<Ptr<string>>().add(1).m() = self.stderr_output.p();
+            let range = initializer_list::<Ptr<string>>::of(t.p().raw());
             for output in rt::values(range.begin(), range.end()) {
-                if string::find_str(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
+                if output.find_str(c"\n    at ".p(), 0) != usize::MAX {
                     return false;
                 }
             }

@@ -25,18 +25,19 @@ use crate::src::wasm::wasm_constants::{
     WASM_VERSION,
 };
 use crate::src::wasm::wasm_features::{WasmDetectedFeature, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_module::{WasmModule, WasmTable};
-use crate::src::wasm::wasm_result::{Result, WasmError};
+use crate::src::wasm::wasm_module::WasmModule;
+use crate::src::wasm::wasm_result::Result;
 use crate::test_::common::wasm::wasm_macro_gen::entry_count;
 use crate::test_::unittests::copies::src::base::logging::cmp_eq_impl_wasm_detected_features;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::HasSubstrMatcher;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_table64_decoding_test;
 use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, has_substr, make_predicate_formatter_from_matcher,
+    PredicateFormatterFromMatcher, has_substr, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq, expect_eq, expect_eq_2, expect_eq_3,
+    expect_false, expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
@@ -45,11 +46,12 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, make_and_register_test_info,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -60,38 +62,36 @@ pub struct Table64DecodingTest {
     pub enabled_features: WasmEnabledFeatures,
 }
 
+rt::derives!(Table64DecodingTest, base: TestWithIsolateAndZone);
+
 impl Table64DecodingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(TABLE64_DECODING_TEST_VTABLE);
-        (*this).enabled_features = WasmEnabledFeatures::new();
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TABLE64_DECODING_TEST_VTABLE));
+        self.m().enabled_features = WasmEnabledFeatures::new();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 
     #[inline]
     pub unsafe fn decode_module(
-        ret: *mut Result<shared_ptr<WasmModule>>,
-        this: *mut Self,
+        &self,
+        ret: Ptr<Result<shared_ptr<WasmModule>>>,
         module_body_bytes: initializer_list<u8>,
     ) {
         // Add the wasm magic and version number automatically.
         rt::scoped!(vector<u8, allocator<u8>>, module_bytes = vector::from_initializer_list(initializer_list::of(&[WASM_MAGIC as u8, (WASM_MAGIC >> 8) as u8, (WASM_MAGIC >> 16) as u8, (WASM_MAGIC >> 24) as u8, WASM_VERSION as u8, (WASM_VERSION >> 8) as u8, (WASM_VERSION >> 16) as u8, (WASM_VERSION >> 24) as u8])));
-        vector::<u8, allocator<u8>>::insert_str(
-            &raw mut module_bytes,
-            __wrap_iter::from_ptr(vector::end_mut(&raw mut module_bytes)),
-            module_body_bytes,
-        );
+        module_bytes.insert_str(__wrap_iter::from_ptr(module_bytes.end_mut()), module_body_bytes);
         let validate_functions = true;
         let mut detected_features = WasmDetectedFeatures::new();
         decode_wasm_module(
             ret,
-            (*this).enabled_features,
-            vector_of(&raw mut module_bytes).to_vector(),
+            self.enabled_features,
+            vector_of(module_bytes.p()).to_vector(),
             validate_functions,
-            &raw mut detected_features,
+            detected_features.p(),
         );
         let _result = rt::guard(ret);
         let _cmp = cmp_eq_impl_wasm_detected_features(
@@ -122,15 +122,18 @@ pub static TABLE64_DECODING_TEST_VTABLE: rt::Const<(rt::VTable<Table64DecodingTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: Table64DecodingTestVtable {
-            destroy: Table64DecodingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                Table64DecodingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -140,199 +143,81 @@ pub struct Table64DecodingTestTableLimitLEB64Test {
     pub base: Table64DecodingTest,
 }
 
+rt::derives!(Table64DecodingTestTableLimitLEB64Test, base: Table64DecodingTest);
+
 impl Table64DecodingTestTableLimitLEB64Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // 2 bytes LEB (32-bit range), no maximum.
-        let mut module = rt::room!(Result<shared_ptr<WasmModule>>);
-        Table64DecodingTest::decode_module(
-            &raw mut module,
-            this as *mut Table64DecodingTest,
-            initializer_list::of(&[
-                TABLE_SECTION_CODE as u8,
-                5,
-                entry_count!(),
-                FUNC_REF_CODE,
-                LimitsFlags::Memory64NoMaximum as u8,
-                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((5i32 >> 7) & ((1 << 7) - 1)) as u8,
-            ]),
-        );
-        let _module = rt::guard(&raw mut module);
+        rt::object!(Result<shared_ptr<WasmModule>>, mut module = self.decode_module(initializer_list::of(&[TABLE_SECTION_CODE as u8, 5, entry_count!(), FUNC_REF_CODE, LimitsFlags::Memory64NoMaximum as u8, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((5i32 >> 7) & ((1 << 7) - 1)) as u8])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         53,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        54,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        let mut table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
-        ) as *const WasmTable;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"5u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &5,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        57,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        58,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            54
+        );
+        let mut table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 5),
+            table.initial_size.p(),
+            c"5u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            56
+        );
+        expect_false!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            57
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            58
+        );
         // 3 bytes LEB (32-bit range), with maximum.
         {
             let mut t = rt::room!([u8; 11]);
-            rt::temp!(t_2, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_2.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_2 = self.decode_module(initializer_list::<u8>::of({
                     t = [
                         TABLE_SECTION_CODE as u8,
                         9,
@@ -346,213 +231,90 @@ impl Table64DecodingTestTableLimitLEB64Test {
                         (((123i32 >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((123i32 >> 14) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t
-                }),
+                    t.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_2.live());
+            module.assign_move(t_2);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         64,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        65,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            65
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"12u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &12,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        68,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"123u".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                &123,
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        70,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 12),
+            table.initial_size.p(),
+            c"12u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            67
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            68
+        );
+        expect_eq!(
+            Ptr::to(&mut 123),
+            table.maximum_size.p(),
+            u32,
+            usize,
+            c"123u",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            69
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            70
+        );
         // 5 bytes LEB (32-bit range), no maximum.
         {
             let mut t = rt::room!([u8; 10]);
-            rt::temp!(t_2, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_2.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_2 = self.decode_module(initializer_list::<u8>::of({
                     t = [
                         TABLE_SECTION_CODE as u8,
                         8,
@@ -565,186 +327,80 @@ impl Table64DecodingTestTableLimitLEB64Test {
                         (((7usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((7usize >> 28) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t
-                }),
+                    t.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_2.live());
+            module.assign_move(t_2);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         75,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        76,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            76
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"7u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &7,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        78,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        79,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        80,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 7),
+            table.initial_size.p(),
+            c"7u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            78
+        );
+        expect_false!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            79
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            80
+        );
         // 10 bytes LEB (32-bit range), with maximum.
         {
             let mut t = rt::room!([u8; 25]);
-            rt::temp!(t_2, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_2.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_2 = self.decode_module(initializer_list::<u8>::of({
                     t = [
                         TABLE_SECTION_CODE as u8,
                         23,
@@ -772,213 +428,90 @@ impl Table64DecodingTestTableLimitLEB64Test {
                         (((1234usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((1234usize >> 63) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t
-                }),
+                    t.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_2.live());
+            module.assign_move(t_2);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         86,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            87
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &4,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        90,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1234u".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                &1234,
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        91,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        92,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 4),
+            table.initial_size.p(),
+            c"4u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            89
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            90
+        );
+        expect_eq!(
+            Ptr::to(&mut 1234),
+            table.maximum_size.p(),
+            u32,
+            usize,
+            c"1234u",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            91
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            92
+        );
         // 5 bytes LEB maximum, outside 32-bit range (2^32).
         {
             let mut t = rt::room!([u8; 11]);
-            rt::temp!(t_2, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_2.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_2 = self.decode_module(initializer_list::<u8>::of({
                     t = [
                         TABLE_SECTION_CODE as u8,
                         9,
@@ -992,213 +525,90 @@ impl Table64DecodingTestTableLimitLEB64Test {
                         ((((1usize << 32) >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1usize << 32) >> 28) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t
-                }),
+                    t.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_2.live());
+            module.assign_move(t_2);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         98,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        99,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            99
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &0,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        101,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        102,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"uint64_t{1} << 32".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                &(1 << 32),
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        103,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        104,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            table.initial_size.p(),
+            c"0u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            101
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            102
+        );
+        expect_eq!(
+            Ptr::to(&mut (1 << 32)),
+            table.maximum_size.p(),
+            usize,
+            usize,
+            c"uint64_t{1} << 32",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            103
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            104
+        );
         // 10 bytes LEB maximum, maximum 64-bit value.
         {
             let mut t = rt::room!([u8; 16]);
-            rt::temp!(t_2, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_2.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_2 = self.decode_module(initializer_list::<u8>::of({
                     t = [
                         TABLE_SECTION_CODE as u8,
                         14,
@@ -1217,225 +627,106 @@ impl Table64DecodingTestTableLimitLEB64Test {
                         (((MAX_UINT64 >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((MAX_UINT64 >> 63) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t
-                }),
+                    t.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_2.live());
+            module.assign_move(t_2);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = Message::shl_string(t.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = t.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         110,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        111,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            111
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &0,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        113,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        114,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kMaxUInt64".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                MAX_UINT64_STATIC.p(),
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        115,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        116,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            table.initial_size.p(),
+            c"0u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            113
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            114
+        );
+        expect_eq!(
+            MAX_UINT64_STATIC.p(),
+            table.maximum_size.p(),
+            usize,
+            usize,
+            c"kMaxUInt64",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            115
+        );
+        expect_true!(
+            gtest_are_,
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            116
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TableLimitLEB64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 49)).0, get_type_id_table64_decoding_test(), SuiteApiResolver::<Table64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), 49), SuiteApiResolver::<Table64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), 49), UniquePtrTable64DecodingTestTableLimitLEB64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTable64DecodingTestTableLimitLEB64Test>(TestFactoryImpl::<Table64DecodingTestTableLimitLEB64Test>::new_table64_decoding_test_table_limit_leb64_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"Table64DecodingTest".p(), rt::zeroed!(allocator<i8>))).0), c"TableLimitLEB64".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 49)).0), get_type_id_table64_decoding_test(), SuiteApiResolver::<Table64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), 49), SuiteApiResolver::<Table64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), 49), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTable64DecodingTestTableLimitLEB64Test>(TestFactoryImpl::<Table64DecodingTestTableLimitLEB64Test>::new_table64_decoding_test_table_limit_leb64_test())).0).release().cast())
     };
 }
 
 impl Table64DecodingTestTableLimitLEB64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Table64DecodingTest::construct(this as *mut Table64DecodingTest);
-        *(this as *mut *const rt::Table) = rt::table!(TABLE64_DECODING_TEST_TABLE_LIMIT_LEB64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Table64DecodingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TABLE64_DECODING_TEST_TABLE_LIMIT_LEB64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Table64DecodingTest::destroy(this as *mut Table64DecodingTest); }
+    pub unsafe fn destroy(&self) { Table64DecodingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1455,15 +746,18 @@ pub static TABLE64_DECODING_TEST_TABLE_LIMIT_LEB64_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: Table64DecodingTestTableLimitLEB64TestVtable {
-        destroy: Table64DecodingTestTableLimitLEB64Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Table64DecodingTestTableLimitLEB64Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: Table64DecodingTestTableLimitLEB64Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1473,115 +767,91 @@ pub struct Table64DecodingTestInvalidTableLimitsTest {
     pub base: Table64DecodingTest,
 }
 
+rt::derives!(Table64DecodingTestInvalidTableLimitsTest, base: Table64DecodingTest);
+
 impl Table64DecodingTestInvalidTableLimitsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let invalid_limits: u8 = 0x15;
-        let mut module = rt::room!(Result<shared_ptr<WasmModule>>);
-        Table64DecodingTest::decode_module(
-            &raw mut module,
-            this as *mut Table64DecodingTest,
-            initializer_list::of(&[
-                TABLE_SECTION_CODE as u8,
-                5,
-                entry_count!(),
-                FUNC_REF_CODE,
-                invalid_limits,
-                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                ((5i32 >> 7) & ((1 << 7) - 1)) as u8,
-            ]),
-        );
-        let _module = rt::guard(&raw mut module);
+        rt::object!(Result<shared_ptr<WasmModule>>, mut module = self.decode_module(initializer_list::of(&[TABLE_SECTION_CODE as u8, 5, entry_count!(), FUNC_REF_CODE, invalid_limits, (5 & (1u8 << 7).wrapping_sub(1)) | 0x80, ((5i32 >> 7) & ((1 << 7) - 1)) as u8])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: false
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"true".p(),
+                        c"false".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a,
                         123,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
-        if !Result::ok(&raw const module) {
+        if !module.ok() {
+            let mut gtest_ar = rt::room!(AssertionResult);
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                {
-                    rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                    rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                    make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                        has_substr(t.p(), rt::literal(b"invalid table limits flags\0"));
-                        t.live()
-                    });
-                    PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                        &raw mut gtest_ar,
-                        t_2.live(),
-                        c"module.error().message()".as_ptr(),
-                        WasmError::message(Result::error(&raw const module)),
-                    );
-                }
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                            123,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                rt::object!(
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    t = has_substr::<27>(Ptr::new(rt::literal(b"invalid table limits flags\0")))
+                );
+                rt::object!(
+                    PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                    t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+                );
+                t_2.call_string::<false>(gtest_ar.p(), c"module.error().message()".p(), module.error().message());
+            }
+            let _gtest_ar = rt::guard(gtest_ar.p());
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(),
+                        123,
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
     }
 }
 
-pub static TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_table64_decoding_test_invalid_table_limits_test_test_info() {
-    *TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InvalidTableLimits".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_type_id_table64_decoding_test(), SuiteApiResolver::<Table64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), 119), SuiteApiResolver::<Table64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), 119), UniquePtrTable64DecodingTestInvalidTableLimitsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTable64DecodingTestInvalidTableLimitsTest>(TestFactoryImpl::<Table64DecodingTestInvalidTableLimitsTest>::new_table64_decoding_test_invalid_table_limits_test())).0) as *mut TestFactoryBase)
+    *TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"Table64DecodingTest".p(), rt::zeroed!(allocator<i8>))).0), c"InvalidTableLimits".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 119)).0), get_type_id_table64_decoding_test(), SuiteApiResolver::<Table64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), 119), SuiteApiResolver::<Table64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), 119), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTable64DecodingTestInvalidTableLimitsTest>(TestFactoryImpl::<Table64DecodingTestInvalidTableLimitsTest>::new_table64_decoding_test_invalid_table_limits_test())).0).release().cast())
     };
 }
 
 impl Table64DecodingTestInvalidTableLimitsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Table64DecodingTest::construct(this as *mut Table64DecodingTest);
-        *(this as *mut *const rt::Table) = rt::table!(TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Table64DecodingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Table64DecodingTest::destroy(this as *mut Table64DecodingTest); }
+    pub unsafe fn destroy(&self) { Table64DecodingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1601,15 +871,18 @@ pub static TABLE64_DECODING_TEST_INVALID_TABLE_LIMITS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: Table64DecodingTestInvalidTableLimitsTestVtable {
-        destroy: Table64DecodingTestInvalidTableLimitsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Table64DecodingTestInvalidTableLimitsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: Table64DecodingTestInvalidTableLimitsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1619,212 +892,102 @@ pub struct Table64DecodingTestImportedTable64Test {
     pub base: Table64DecodingTest,
 }
 
+rt::derives!(Table64DecodingTestImportedTable64Test, base: Table64DecodingTest);
+
 impl Table64DecodingTestImportedTable64Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // 10 bytes LEB (32-bit range), no maximum.
-        let mut module = rt::room!(Result<shared_ptr<WasmModule>>);
-        Table64DecodingTest::decode_module(
-            &raw mut module,
-            this as *mut Table64DecodingTest,
-            initializer_list::of(&[
-                IMPORT_SECTION_CODE as u8,
-                18,
-                entry_count!(),
-                1,
-                b'm',
-                1,
-                b't',
-                EXTERNAL_TABLE,
-                FUNC_REF_CODE,
-                LimitsFlags::Memory64NoMaximum as u8,
-                (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
-                (((5usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
-                (((5usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
-                ((5usize >> 63) & ((1 << 7) - 1)) as u8,
-            ]),
-        );
-        let _module = rt::guard(&raw mut module);
+        rt::object!(Result<shared_ptr<WasmModule>>, mut module = self.decode_module(initializer_list::of(&[
+            IMPORT_SECTION_CODE as u8,
+            18,
+            entry_count!(),
+            1,
+            b'm',
+            1,
+            b't',
+            EXTERNAL_TABLE,
+            FUNC_REF_CODE,
+            LimitsFlags::Memory64NoMaximum as u8,
+            (5 & (1u8 << 7).wrapping_sub(1)) | 0x80,
+            (((5usize >> 7) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 14) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 28) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 35) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 42) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 49) & ((1 << 7) - 1)) | 0x80) as u8,
+            (((5usize >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
+            ((5usize >> 63) & ((1 << 7) - 1)) as u8,
+        ])));
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = Message::shl_string(t_2.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t_2 = Message::construct());
+                let a = t_2.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_4 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         131,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_4.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_4.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_4.to_basic_string_view()
+                    )
+                );
+                t_3.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        132,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let mut table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
-        ) as *const WasmTable;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"5u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &5,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        135,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        136,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            132
+        );
+        let mut table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 5),
+            table.initial_size.p(),
+            c"5u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            134
+        );
+        expect_false!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            135
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            136
+        );
         // 5 bytes LEB (32-bit range), with maximum.
         {
             let mut t_2 = rt::room!([u8; 20]);
-            rt::temp!(t_3, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_3.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_3 = self.decode_module(initializer_list::<u8>::of({
                     t_2 = [
                         IMPORT_SECTION_CODE as u8,
                         18,
@@ -1847,213 +1010,90 @@ impl Table64DecodingTestImportedTable64Test {
                         (((225usize >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((225usize >> 28) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t_2
-                }),
+                    t_2.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_3.live());
+            module.assign_move(t_3);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = Message::shl_string(t_2.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t_2 = Message::construct());
+                let a = t_2.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_3 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_4 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         142,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
+                        t_3.to_basic_string_view()
+                    )
+                );
+                t_4.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        143,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            143
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"123u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &123,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        146,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        147,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"225u".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                &225,
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        148,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 123),
+            table.initial_size.p(),
+            c"123u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            145
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            146
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            147
+        );
+        expect_eq!(
+            Ptr::to(&mut 225),
+            table.maximum_size.p(),
+            u32,
+            usize,
+            c"225u",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            148
+        );
         // 5 bytes LEB maximum, outside 32-bit range.
         {
             let mut t_2 = rt::room!([u8; 20]);
-            rt::temp!(t_3, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_3.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_3 = self.decode_module(initializer_list::<u8>::of({
                     t_2 = [
                         IMPORT_SECTION_CODE as u8,
                         18,
@@ -2076,213 +1116,90 @@ impl Table64DecodingTestImportedTable64Test {
                         ((((1usize << 32) >> 21) & ((1 << 7) - 1)) | 0x80) as u8,
                         (((1usize << 32) >> 28) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t_2
-                }),
+                    t_2.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_3.live());
+            module.assign_move(t_3);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = Message::shl_string(t_2.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t_2 = Message::construct());
+                let a = t_2.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_3 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_4 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         155,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
+                        t_3.to_basic_string_view()
+                    )
+                );
+                t_4.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            156
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &0,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        159,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        160,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"uint64_t{1} << 32".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                &(1 << 32),
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            table.initial_size.p(),
+            c"0u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            158
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            159
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            160
+        );
+        expect_eq!(
+            Ptr::to(&mut (1 << 32)),
+            table.maximum_size.p(),
+            usize,
+            usize,
+            c"uint64_t{1} << 32",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            161
+        );
         // 10 bytes LEB maximum, maximum u64.
         {
             let mut t_2 = rt::room!([u8; 25]);
-            rt::temp!(t_3, Result<shared_ptr<WasmModule>>);
-            Table64DecodingTest::decode_module(
-                t_3.p(),
-                this as *mut Table64DecodingTest,
-                initializer_list::<u8>::of({
+            rt::object!(
+                Result<shared_ptr<WasmModule>>,
+                t_3 = self.decode_module(initializer_list::<u8>::of({
                     t_2 = [
                         IMPORT_SECTION_CODE as u8,
                         23,
@@ -2310,225 +1227,105 @@ impl Table64DecodingTestImportedTable64Test {
                         (((MAX_UINT64 >> 56) & ((1 << 7) - 1)) | 0x80) as u8,
                         ((MAX_UINT64 >> 63) & ((1 << 7) - 1)) as u8,
                     ];
-                    &raw const t_2
-                }),
+                    t_2.p().raw()
+                }))
             );
-            Result::<shared_ptr<WasmModule>>::assign_move(&raw mut module, t_3.live());
+            module.assign_move(t_3);
         }
         {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Result::ok(&raw const module)),
+                    assertion_result: AssertionResult::from_bool(module.ok()),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = Message::shl_string(t_2.live(), WasmError::message(Result::error(&raw const module)))
-                        as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t_2 = Message::construct());
+                let a = t_2.shl_string(module.error().message());
+                let a_2 = string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc");
+                rt::object!(
+                    string,
+                    t_3 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"module.ok()".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_4 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
+                        a_2,
                         167,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"module.ok()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
+                        t_3.to_basic_string_view()
+                    )
+                );
+                t_4.assign(a);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"module.value()->tables.size()".as_ptr(),
-                &1,
-                &vector::size(
-                    &raw const (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-                ),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        table = vector::index_mut(
-            &raw mut (*(*Result::<shared_ptr<WasmModule>>::value(&raw const module)).arrow()).tables,
-            0,
+        assert_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut module.value().tables.size()),
+            u32,
+            usize,
+            c"1u",
+            c"module.value()->tables.size()",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            168
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"table->initial_size".as_ptr(),
-                &0,
-                &raw const (*table).initial_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        170,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2((*table).has_maximum_size),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        171,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->has_maximum_size".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(WasmTable::is_table64(table)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_4.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc"),
-                        172,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_3.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"table->is_table64()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_3.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_4.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"kMaxUInt64".as_ptr(),
-                c"table->maximum_size".as_ptr(),
-                MAX_UINT64_STATIC.p(),
-                &raw const (*table).maximum_size,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(),
-                        173,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        table = module.value().tables.index_mut(0);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            table.initial_size.p(),
+            c"0u",
+            c"table->initial_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            170
+        );
+        expect_true!(
+            table.has_maximum_size,
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->has_maximum_size",
+            171
+        );
+        expect_true!(
+            table.is_table64(),
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            c"table->is_table64()",
+            172
+        );
+        expect_eq_2!(
+            MAX_UINT64_STATIC.p(),
+            table.maximum_size.p(),
+            usize,
+            usize,
+            c"kMaxUInt64",
+            c"table->maximum_size",
+            c"../../test/unittests/wasm/module-decoder-table64-unittest.cc",
+            173
+        );
     }
 }
 
-pub static TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_table64_decoding_test_imported_table64_test_test_info() {
-    *TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"Table64DecodingTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ImportedTable64".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 126)).0, get_type_id_table64_decoding_test(), SuiteApiResolver::<Table64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), 126), SuiteApiResolver::<Table64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".as_ptr(), 126), UniquePtrTable64DecodingTestImportedTable64Test::release(&mut rt::scoped(make_unique::<_, UniquePtrTable64DecodingTestImportedTable64Test>(TestFactoryImpl::<Table64DecodingTestImportedTable64Test>::new_table64_decoding_test_imported_table64_test())).0) as *mut TestFactoryBase)
+    *TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"Table64DecodingTest".p(), rt::zeroed!(allocator<i8>))).0), c"ImportedTable64".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 126)).0), get_type_id_table64_decoding_test(), SuiteApiResolver::<Table64DecodingTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), 126), SuiteApiResolver::<Table64DecodingTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/module-decoder-table64-unittest.cc".p(), 126), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTable64DecodingTestImportedTable64Test>(TestFactoryImpl::<Table64DecodingTestImportedTable64Test>::new_table64_decoding_test_imported_table64_test())).0).release().cast())
     };
 }
 
 impl Table64DecodingTestImportedTable64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Table64DecodingTest::construct(this as *mut Table64DecodingTest);
-        *(this as *mut *const rt::Table) = rt::table!(TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Table64DecodingTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Table64DecodingTest::destroy(this as *mut Table64DecodingTest); }
+    pub unsafe fn destroy(&self) { Table64DecodingTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2548,14 +1345,17 @@ pub static TABLE64_DECODING_TEST_IMPORTED_TABLE64_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: Table64DecodingTestImportedTable64TestVtable {
-        destroy: Table64DecodingTestImportedTable64Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Table64DecodingTestImportedTable64Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: Table64DecodingTestImportedTable64Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

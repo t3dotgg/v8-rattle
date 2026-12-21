@@ -17,9 +17,9 @@ use crate::src::codegen::assembler::AssemblerBase;
 use crate::src::codegen::code_desc::CodeDesc;
 use crate::src::codegen::macro_assembler_base::MacroAssemblerBase;
 use crate::src::codegen::safepoint_table::{SafepointTableBuilder, SafepointTableBuilderSafepoint};
-use crate::src::codegen::x64::assembler_x64::{Assembler, Immediate};
+use crate::src::codegen::x64::assembler_x64::Immediate;
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
-use crate::src::codegen::x64::register_x64::{R11, R8, R9, RAX, RBP, RCX, RDX, RSP, XMM0};
+use crate::src::codegen::x64::register_x64::{R11, R8, R9, RAX, RBP, RCX, RDX, RSP, Register, XMM0};
 use crate::src::common::globals::{SIMD128_SIZE, SYSTEM_POINTER_SIZE};
 use crate::src::copies::base::macros::round_up_value_i32;
 use crate::src::execution::frames::StackFrame;
@@ -35,15 +35,13 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,15 +49,17 @@ pub struct WasmRegisterTest {
     pub base: Test,
 }
 
+rt::derives!(WasmRegisterTest, base: Test);
+
 impl WasmRegisterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(WASM_REGISTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(WASM_REGISTER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -77,15 +77,18 @@ pub static WASM_REGISTER_TEST_VTABLE: rt::Const<(rt::VTable<WasmRegisterTestVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmRegisterTestVtable {
-        destroy: WasmRegisterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmRegisterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -95,8 +98,10 @@ pub struct WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest {
     pub base: WasmRegisterTest,
 }
 
+rt::derives!(WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest, base: WasmRegisterTest);
+
 impl WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // GP reg selection criteria: an even and an odd register belonging to
         // separate adjacent pairs, and contained in kLiftoffAssemblerGpCacheRegs
         // for the given platform.
@@ -111,53 +116,36 @@ impl WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest {
             LiftoffRegister::from_code(RegClass::FpReg, 5),
         ));
         let actual = input.spread_set_bits_to_adjacent_fp_regs();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"actual".as_ptr(),
-                &raw const expected,
-                &raw const actual,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                        78,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_2!(
+            expected.p(),
+            actual.p(),
+            LiftoffRegList,
+            LiftoffRegList,
+            c"expected",
+            c"actual",
+            c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+            78
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmRegisterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SpreadSetBitsToAdjacentFpRegs".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 48)).0, get_type_id_wasm_register_test(), SuiteApiResolver::<WasmRegisterTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 48), SuiteApiResolver::<WasmRegisterTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 48), UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>(TestFactoryImpl::<WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>::new_wasm_register_test_spread_set_bits_to_adjacent_fp_regs_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmRegisterTest".p(), rt::zeroed!(allocator<i8>))).0), c"SpreadSetBitsToAdjacentFpRegs".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), rt::zeroed!(allocator<i8>))).0), 48)).0), get_type_id_wasm_register_test(), SuiteApiResolver::<WasmRegisterTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 48), SuiteApiResolver::<WasmRegisterTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 48), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>(TestFactoryImpl::<WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest>::new_wasm_register_test_spread_set_bits_to_adjacent_fp_regs_test())).0).release().cast())
     };
 }
 
 impl WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmRegisterTest::construct(this as *mut WasmRegisterTest);
-        (*this).base.base.vptr = rt::table!(WASM_REGISTER_TEST_SPREAD_SET_BITS_TO_ADJACENT_FP_REGS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmRegisterTest::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(WASM_REGISTER_TEST_SPREAD_SET_BITS_TO_ADJACENT_FP_REGS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmRegisterTest::destroy(this as *mut WasmRegisterTest); }
+    pub unsafe fn destroy(&self) { WasmRegisterTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -177,15 +165,18 @@ pub static WASM_REGISTER_TEST_SPREAD_SET_BITS_TO_ADJACENT_FP_REGS_TEST_VTABLE: r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTestVtable {
-        destroy: WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: WasmRegisterTestSpreadSetBitsToAdjacentFpRegsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -195,21 +186,15 @@ pub struct LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest 
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest, base: TestWithIsolateAndZone);
+
 impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let check_frame_alignment = move |feedback_vector_slot: bool, used_spill_offset: i32| {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
-            rt::object!(
-                assm = LiftoffAssembler::construct(
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    TestingAssemblerBuffer::create_view(buffer.arrow())
-                )
-            );
-            MacroAssemblerBase::set_root_array_available(assm as *mut MacroAssemblerBase, false);
-            rt::object!(
-                safepoint_table_builder =
-                    SafepointTableBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
-            );
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, Ptr::null(), JitPermission::MapAsJittable));
+            rt::object!(assm = LiftoffAssembler::construct(self.zone(), buffer.create_view()));
+            assm.cast::<MacroAssemblerBase>().set_root_array_available(false);
+            rt::object!(safepoint_table_builder = SafepointTableBuilder::construct(self.zone()));
             // Set up the fixed header slots below rbp the same way Liftoff does:
             // - Without feedback_vector_slot: enter_frame(StackFrame::WASM) pushes 2
             //   slots (frame type marker and instance data).
@@ -217,144 +202,102 @@ impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
             //   type marker, instance data, and feedback vector), plus a zero into the
             //   4th slot (the OSR target slot at rbp - OSR_TARGET_OFFSET) when
             //   V8_X64_16BYTE_STACK_ALIGNMENT_BOOL is enabled.
-            MacroAssembler::enter_frame(assm as *mut MacroAssembler, StackFrame::WASM);
+            assm.cast::<MacroAssembler>().enter_frame(StackFrame::WASM);
             if feedback_vector_slot {
-                MacroAssembler::push_immediate(assm as *mut MacroAssembler, Immediate::new(0));
+                assm.cast::<MacroAssembler>().push_immediate(Immediate::new(0));
             }
-            let prepare_offset = LiftoffAssembler::prepare_stack_frame(assm);
-            LiftoffAssembler::record_used_spill_offset(assm, used_spill_offset);
-            LiftoffAssembler::align_frame_size(assm);
-            LiftoffAssembler::patch_prepare_stack_frame(
-                assm,
+            let prepare_offset = assm.prepare_stack_frame();
+            assm.record_used_spill_offset(used_spill_offset);
+            assm.align_frame_size();
+            assm.patch_prepare_stack_frame(
                 prepare_offset,
                 safepoint_table_builder,
                 feedback_vector_slot,
                 /* stack_param_slots= */ 0,
                 /* stack_return_slots= */ 0,
             );
-            Assembler::movq(assm as *mut Assembler, RAX, RBP);
-            Assembler::subq_ps_register_register(assm as *mut Assembler, RAX, RSP);
-            Assembler::movq(assm as *mut Assembler, RCX, RSP);
-            Assembler::andq_register_immediate(assm as *mut Assembler, RCX, Immediate::new(0xF));
-            Assembler::shlq_register(assm as *mut Assembler, RCX, Immediate::new(32));
-            Assembler::orq_register_register(assm as *mut Assembler, RAX, RCX);
-            MacroAssembler::leave_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-            Assembler::ret(assm as *mut Assembler, 0);
+            assm.movq::<Register, Register>(RAX, RBP);
+            assm.subq_ps::<Register, Register>(RAX, RSP);
+            assm.movq::<Register, Register>(RCX, RSP);
+            assm.andq_register::<Immediate>(RCX, Immediate::new(0xF));
+            assm.shlq_register(RCX, Immediate::new(32));
+            assm.orq_register::<Register>(RAX, RCX);
+            assm.cast::<MacroAssembler>().leave_frame(StackFrame::WASM);
+            assm.ret(0);
             let mut desc = CodeDesc::new();
-            Assembler::get_code_isolate(
-                assm as *mut Assembler,
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                &raw mut desc,
-            );
-            TestingAssemblerBuffer::make_executable(buffer.arrow());
+            assm.get_code_isolate(InternalTestWithIsolate::isolate(self), desc.p());
+            buffer.make_executable();
             let mut fn_ = GeneratedCode::<unsafe fn() -> isize>::from_buffer_isolate_isize(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                TestingAssemblerBuffer::start(buffer.arrow()),
+                InternalTestWithIsolate::isolate(self).raw(),
+                buffer.start().raw(),
             );
-            let result = GeneratedCode::<unsafe fn() -> isize>::call_isize(&raw mut fn_);
+            let result = GeneratedCode::<unsafe fn() -> isize>::call_isize(fn_.p().raw());
             let allocated_bytes_below_rbp = (result & 0xFFFFFFFF) as i32;
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"allocated_bytes_below_rbp".as_ptr(),
-                    c"assm.GetTotalFrameSize()".as_ptr(),
-                    &raw const allocated_bytes_below_rbp,
-                    &LiftoffAssembler::get_total_frame_size(assm),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                            132,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                allocated_bytes_below_rbp.p(),
+                Ptr::to(&mut assm.get_total_frame_size()),
+                i32,
+                i32,
+                c"allocated_bytes_below_rbp",
+                c"assm.GetTotalFrameSize()",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                132
+            );
             let expected_bytes = round_up_value_i32(used_spill_offset, SYSTEM_POINTER_SIZE as isize);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"expected_bytes".as_ptr(),
-                    c"assm.GetTotalFrameSize()".as_ptr(),
-                    &raw const expected_bytes,
-                    &LiftoffAssembler::get_total_frame_size(assm),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                            140,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_2!(
+                expected_bytes.p(),
+                Ptr::to(&mut assm.get_total_frame_size()),
+                i32,
+                i32,
+                c"expected_bytes",
+                c"assm.GetTotalFrameSize()",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                140
+            );
         };
         // Test spill offsets spanning even, odd, and sub-slot (4-byte) boundaries:
         // 32 bytes (4 slots), 36 bytes (4.5 slots), 40 bytes (5 slots, odd),
         // 44 bytes (5.5 slots), 48 bytes (6 slots, even).
-        {
-            let mut t = rt::room!([bool; 2]);
-            *(&raw mut t as *mut bool) = false;
-            *(&raw mut t as *mut bool).add(1) = true;
-            let range = initializer_list::<bool>::of(&raw mut t);
-            for feedback_vector_slot in rt::values(range.begin(), range.end()) {
-                {
-                    rt::local!(t_2, [i32; 5]);
-                    *(t_2 as *mut i32) = 32;
-                    *(t_2 as *mut i32).add(1) = 36;
-                    *(t_2 as *mut i32).add(2) = 40;
-                    *(t_2 as *mut i32).add(3) = 44;
-                    *(t_2 as *mut i32).add(4) = 48;
-                    let range_2 = initializer_list::<i32>::of(t_2);
-                    for spill_offset in rt::values(range_2.begin(), range_2.end()) {
-                        check_frame_alignment(feedback_vector_slot, spill_offset);
-                    }
-                }
+        let mut t = rt::room!([bool; 2]);
+        *t.p().cast::<bool>().m() = false;
+        *t.p().cast::<bool>().add(1).m() = true;
+        let range = initializer_list::<bool>::of(t.p().raw());
+        for feedback_vector_slot in rt::values(range.begin(), range.end()) {
+            rt::local!(t_2, [i32; 5]);
+            *t_2.cast::<i32>().m() = 32;
+            *t_2.cast::<i32>().add(1).m() = 36;
+            *t_2.cast::<i32>().add(2).m() = 40;
+            *t_2.cast::<i32>().add(3).m() = 44;
+            *t_2.cast::<i32>().add(4).m() = 48;
+            let range_2 = initializer_list::<i32>::of(t_2.raw());
+            for spill_offset in rt::values(range_2.begin(), range_2.end()) {
+                check_frame_alignment(feedback_vector_slot, spill_offset);
             }
         }
     }
 }
 
 pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK_FRAME_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_liftoff_frame_alignment_test_align_frame_size_and_patch_prepare_stack_frame_test_test_info() {
-    *LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK_FRAME_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignFrameSizeAndPatchPrepareStackFrame".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 84)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 84), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 84), UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>::new_liftoff_frame_alignment_test_align_frame_size_and_patch_prepare_stack_frame_test())).0) as *mut TestFactoryBase)
+    *LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK_FRAME_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".p(), rt::zeroed!(allocator<i8>))).0), c"AlignFrameSizeAndPatchPrepareStackFrame".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), rt::zeroed!(allocator<i8>))).0), 84)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 84), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 84), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest>::new_liftoff_frame_alignment_test_align_frame_size_and_patch_prepare_stack_frame_test())).0).release().cast())
     };
 }
 
 impl LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK_FRAME_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK_FRAME_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -376,15 +319,18 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALIGN_FRAME_SIZE_AND_PATCH_PREPARE_STACK
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTestVtable {
-        destroy: LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LiftoffFrameAlignmentTestAlignFrameSizeAndPatchPrepareStackFrameTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -394,144 +340,83 @@ pub struct LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest, base: TestWithIsolateAndZone);
+
 impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let check_push_pop = move |regs: LiftoffRegList| {
-            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
-            rt::object!(
-                assm = LiftoffAssembler::construct(
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    TestingAssemblerBuffer::create_view(buffer.arrow())
-                )
-            );
-            MacroAssemblerBase::set_root_array_available(assm as *mut MacroAssemblerBase, false);
-            rt::object!(
-                safepoint_table_builder =
-                    SafepointTableBuilder::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
-            );
-            MacroAssembler::enter_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-            Assembler::movq(assm as *mut Assembler, R8, RSP);
-            LiftoffAssembler::push_registers(assm, regs);
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, Ptr::null(), JitPermission::MapAsJittable));
+            rt::object!(assm = LiftoffAssembler::construct(self.zone(), buffer.create_view()));
+            assm.cast::<MacroAssemblerBase>().set_root_array_available(false);
+            rt::object!(safepoint_table_builder = SafepointTableBuilder::construct(self.zone()));
+            assm.cast::<MacroAssembler>().enter_frame(StackFrame::WASM);
+            assm.movq::<Register, Register>(R8, RSP);
+            assm.push_registers(regs);
             rt::object!(
                 SafepointTableBuilderSafepoint,
-                safepoint = SafepointTableBuilder::define_safepoint(safepoint_table_builder, assm as *mut Assembler, 0)
+                safepoint = safepoint_table_builder.define_safepoint(assm.cast(), 0)
             );
-            LiftoffAssembler::record_spills_in_safepoint(assm, safepoint, regs, LiftoffRegList::new(), 0);
+            assm.record_spills_in_safepoint(safepoint, regs, LiftoffRegList::new(), 0);
             // Measure how many bytes push_registers allocated on the stack and check
             // {rsp & 15 == 0} while registers are pushed.
-            Assembler::movq(assm as *mut Assembler, R9, R8);
-            Assembler::subq_ps_register_register(assm as *mut Assembler, R9, RSP);
-            Assembler::movq(assm as *mut Assembler, R11, RSP);
-            Assembler::andq_register_immediate(assm as *mut Assembler, R11, Immediate::new(0xF));
-            LiftoffAssembler::pop_registers(assm, regs);
+            assm.movq::<Register, Register>(R9, R8);
+            assm.subq_ps::<Register, Register>(R9, RSP);
+            assm.movq::<Register, Register>(R11, RSP);
+            assm.andq_register::<Immediate>(R11, Immediate::new(0xF));
+            assm.pop_registers(regs);
             // Verify pop_registers restored rsp back to r8.
-            Assembler::subq_ps_register_register(assm as *mut Assembler, R8, RSP);
-            Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(16));
-            Assembler::orq_register_register(assm as *mut Assembler, R8, R11);
-            Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(32));
-            Assembler::orq_register_register(assm as *mut Assembler, R9, R8);
-            Assembler::movq(assm as *mut Assembler, RAX, R9);
-            MacroAssembler::leave_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-            Assembler::ret(assm as *mut Assembler, 0);
+            assm.subq_ps::<Register, Register>(R8, RSP);
+            assm.shlq_register(R8, Immediate::new(16));
+            assm.orq_register::<Register>(R8, R11);
+            assm.shlq_register(R8, Immediate::new(32));
+            assm.orq_register::<Register>(R9, R8);
+            assm.movq::<Register, Register>(RAX, R9);
+            assm.cast::<MacroAssembler>().leave_frame(StackFrame::WASM);
+            assm.ret(0);
             let mut desc = CodeDesc::new();
-            Assembler::get_code_isolate(
-                assm as *mut Assembler,
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                &raw mut desc,
-            );
-            TestingAssemblerBuffer::make_executable(buffer.arrow());
+            assm.get_code_isolate(InternalTestWithIsolate::isolate(self), desc.p());
+            buffer.make_executable();
             let mut fn_ = GeneratedCode::<unsafe fn() -> isize>::from_buffer_isolate_isize(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                TestingAssemblerBuffer::start(buffer.arrow()),
+                InternalTestWithIsolate::isolate(self).raw(),
+                buffer.start().raw(),
             );
-            let result = GeneratedCode::<unsafe fn() -> isize>::call_isize(&raw mut fn_);
+            let result = GeneratedCode::<unsafe fn() -> isize>::call_isize(fn_.p().raw());
             let pushed_bytes = (result & 0xFFFFFFFF) as i32;
             let leftover_bytes = (result >> 48) as i32;
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, _>(
-                    &raw mut gtest_ar,
-                    c"0".as_ptr(),
-                    c"leftover_bytes".as_ptr(),
-                    &0,
-                    &raw const leftover_bytes,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                            193,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut 0),
+                leftover_bytes.p(),
+                i32,
+                i32,
+                c"0",
+                c"leftover_bytes",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                193
+            );
             let expected_gp_slots = regs.bitand(GP_CACHE_REG_LIST).get_num_regs_set() as i32;
             let expected_fp_bytes =
                 (regs.bitand(FP_CACHE_REG_LIST).get_num_regs_set() as i32).wrapping_mul(SIMD128_SIZE);
             let expected_bytes = expected_gp_slots.wrapping_mul(SYSTEM_POINTER_SIZE).wrapping_add(expected_fp_bytes);
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"expected_bytes".as_ptr(),
-                    c"pushed_bytes".as_ptr(),
-                    &raw const expected_bytes,
-                    &raw const pushed_bytes,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                            202,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"expected_bytes / kSystemPointerSize".as_ptr(),
-                    c"assm.OolSpillCount()".as_ptr(),
-                    &(expected_bytes / SYSTEM_POINTER_SIZE),
-                    &LiftoffAssembler::ool_spill_count(assm),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                            203,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                expected_bytes.p(),
+                pushed_bytes.p(),
+                i32,
+                i32,
+                c"expected_bytes",
+                c"pushed_bytes",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                202
+            );
+            expect_eq_2!(
+                Ptr::to(&mut (expected_bytes / SYSTEM_POINTER_SIZE)),
+                Ptr::to(&mut assm.ool_spill_count()),
+                i32,
+                i32,
+                c"expected_bytes / kSystemPointerSize",
+                c"assm.OolSpillCount()",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                203
+            );
         };
         let gp0 = LiftoffRegister::new(RAX);
         let gp1 = LiftoffRegister::new(RCX);
@@ -545,25 +430,25 @@ impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
     }
 }
 
-pub static LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_liftoff_frame_alignment_test_push_and_pop_registers_alignment_test_test_info() {
-    *LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PushAndPopRegistersAlignment".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 154)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 154), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 154), UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>::new_liftoff_frame_alignment_test_push_and_pop_registers_alignment_test())).0) as *mut TestFactoryBase)
+    *LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".p(), rt::zeroed!(allocator<i8>))).0), c"PushAndPopRegistersAlignment".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), rt::zeroed!(allocator<i8>))).0), 154)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 154), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 154), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest>::new_liftoff_frame_alignment_test_push_and_pop_registers_alignment_test())).0).release().cast())
     };
 }
 
 impl LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -584,15 +469,18 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_PUSH_AND_POP_REGISTERS_ALIGNMENT_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTestVtable {
-        destroy: LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LiftoffFrameAlignmentTestPushAndPopRegistersAlignmentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -602,131 +490,88 @@ pub struct LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest 
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest, base: TestWithIsolateAndZone);
+
 impl LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut t = rt::room!([u32; 3]);
-            *(&raw mut t as *mut u32) = 8;
-            *(&raw mut t as *mut u32).add(1) = 16;
-            *(&raw mut t as *mut u32).add(2) = 40;
-            let range = initializer_list::<u32>::of(&raw mut t);
-            for size in rt::values(range.begin(), range.end()) {
-                rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, ptr::null_mut(), JitPermission::MapAsJittable));
-                rt::object!(
-                    assm = LiftoffAssembler::construct(
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                        TestingAssemblerBuffer::create_view(buffer.arrow())
-                    )
-                );
-                MacroAssemblerBase::set_root_array_available(assm as *mut MacroAssemblerBase, false);
-                MacroAssembler::enter_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-                Assembler::movq(assm as *mut Assembler, R8, RSP);
-                LiftoffAssembler::allocate_stack_slot(assm, RCX, size);
-                Assembler::movq(assm as *mut Assembler, RAX, R8);
-                Assembler::subq_ps_register_register(assm as *mut Assembler, RAX, RSP);
-                Assembler::movq(assm as *mut Assembler, R9, RSP);
-                Assembler::andq_register_immediate(assm as *mut Assembler, R9, Immediate::new(0xF));
-                LiftoffAssembler::deallocate_stack_slot(assm, size);
-                Assembler::subq_ps_register_register(assm as *mut Assembler, R8, RSP);
-                Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(16));
-                Assembler::orq_register_register(assm as *mut Assembler, R8, R9);
-                Assembler::shlq_register(assm as *mut Assembler, R8, Immediate::new(32));
-                Assembler::orq_register_register(assm as *mut Assembler, RAX, R8);
-                MacroAssembler::leave_frame(assm as *mut MacroAssembler, StackFrame::WASM);
-                Assembler::ret(assm as *mut Assembler, 0);
-                let mut desc = CodeDesc::new();
-                Assembler::get_code_isolate(
-                    assm as *mut Assembler,
-                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                    &raw mut desc,
-                );
-                TestingAssemblerBuffer::make_executable(buffer.arrow());
-                let mut fn_ = GeneratedCode::<unsafe fn() -> isize>::from_buffer_isolate_isize(
-                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                    TestingAssemblerBuffer::start(buffer.arrow()),
-                );
-                let result = GeneratedCode::<unsafe fn() -> isize>::call_isize(&raw mut fn_);
-                let allocated_bytes = (result & 0xFFFFFFFF) as i32;
-                let leftover_bytes = (result >> 48) as i32;
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(
-                        &raw mut gtest_ar,
-                        c"0".as_ptr(),
-                        c"leftover_bytes".as_ptr(),
-                        &0,
-                        &raw const leftover_bytes,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t_2, Message);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t_2.p());
-                            let a = t_2.live() as *const Message;
-                            AssertHelper::construct(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                                253,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"static_cast<int32_t>(size)".as_ptr(),
-                        c"allocated_bytes".as_ptr(),
-                        &(size as i32),
-                        &raw const allocated_bytes,
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t_2, Message);
-                            rt::temp!(t_3, AssertHelper);
-                            Message::construct(t_2.p());
-                            let a = t_2.live() as *const Message;
-                            AssertHelper::construct(
-                                t_3.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(),
-                                260,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_3.live(), a);
-                        }
-                    }
-                }
-            }
+    pub unsafe fn test_body(&self) {
+        let mut t = rt::room!([u32; 3]);
+        *t.p().cast::<u32>().m() = 8;
+        *t.p().cast::<u32>().add(1).m() = 16;
+        *t.p().cast::<u32>().add(2).m() = 40;
+        let range = initializer_list::<u32>::of(t.p().raw());
+        for size in rt::values(range.begin(), range.end()) {
+            rt::scoped!(unique_ptr<TestingAssemblerBuffer, default_delete<TestingAssemblerBuffer>>, buffer = allocate_assembler_buffer(AssemblerBase::DEFAULT_BUFFER_SIZE as usize, Ptr::null(), JitPermission::MapAsJittable));
+            rt::object!(assm = LiftoffAssembler::construct(self.zone(), buffer.create_view()));
+            assm.cast::<MacroAssemblerBase>().set_root_array_available(false);
+            assm.cast::<MacroAssembler>().enter_frame(StackFrame::WASM);
+            assm.movq::<Register, Register>(R8, RSP);
+            assm.allocate_stack_slot(RCX, size);
+            assm.movq::<Register, Register>(RAX, R8);
+            assm.subq_ps::<Register, Register>(RAX, RSP);
+            assm.movq::<Register, Register>(R9, RSP);
+            assm.andq_register::<Immediate>(R9, Immediate::new(0xF));
+            assm.deallocate_stack_slot(size);
+            assm.subq_ps::<Register, Register>(R8, RSP);
+            assm.shlq_register(R8, Immediate::new(16));
+            assm.orq_register::<Register>(R8, R9);
+            assm.shlq_register(R8, Immediate::new(32));
+            assm.orq_register::<Register>(RAX, R8);
+            assm.cast::<MacroAssembler>().leave_frame(StackFrame::WASM);
+            assm.ret(0);
+            let mut desc = CodeDesc::new();
+            assm.get_code_isolate(InternalTestWithIsolate::isolate(self), desc.p());
+            buffer.make_executable();
+            let mut fn_ = GeneratedCode::<unsafe fn() -> isize>::from_buffer_isolate_isize(
+                InternalTestWithIsolate::isolate(self).raw(),
+                buffer.start().raw(),
+            );
+            let result = GeneratedCode::<unsafe fn() -> isize>::call_isize(fn_.p().raw());
+            let allocated_bytes = (result & 0xFFFFFFFF) as i32;
+            let leftover_bytes = (result >> 48) as i32;
+            expect_eq!(
+                Ptr::to(&mut 0),
+                leftover_bytes.p(),
+                i32,
+                i32,
+                c"0",
+                c"leftover_bytes",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                253
+            );
+            expect_eq_2!(
+                Ptr::to(&mut (size as i32)),
+                allocated_bytes.p(),
+                i32,
+                i32,
+                c"static_cast<int32_t>(size)",
+                c"allocated_bytes",
+                c"../../test/unittests/wasm/liftoff-register-unittests.cc",
+                260
+            );
         }
     }
 }
 
 pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGNMENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_liftoff_frame_alignment_test_allocate_and_deallocate_stack_slot_alignment_test_test_info() {
-    *LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGNMENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateAndDeallocateStackSlotAlignment".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 222)).0, get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 222), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".as_ptr(), 222), UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>::new_liftoff_frame_alignment_test_allocate_and_deallocate_stack_slot_alignment_test())).0) as *mut TestFactoryBase)
+    *LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGNMENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LiftoffFrameAlignmentTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateAndDeallocateStackSlotAlignment".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), rt::zeroed!(allocator<i8>))).0), 222)).0), get_type_id_test_with_isolate_and_zone(), SuiteApiResolver::<TestWithIsolateAndZone>::get_set_up_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 222), SuiteApiResolver::<TestWithIsolateAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/liftoff-register-unittests.cc".p(), 222), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>(TestFactoryImpl::<LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest>::new_liftoff_frame_alignment_test_allocate_and_deallocate_stack_slot_alignment_test())).0).release().cast())
     };
 }
 
 impl LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) =
-            rt::table!(LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGNMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGNMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -748,14 +593,17 @@ pub static LIFTOFF_FRAME_ALIGNMENT_TEST_ALLOCATE_AND_DEALLOCATE_STACK_SLOT_ALIGN
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTestVtable {
-        destroy: LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LiftoffFrameAlignmentTestAllocateAndDeallocateStackSlotAlignmentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

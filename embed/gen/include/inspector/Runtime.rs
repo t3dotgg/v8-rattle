@@ -19,11 +19,11 @@ unsafe extern "C" fn exported_vtable_append_serialized(p0: *const Exported, p1: 
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn exported_vtable_destroy(p0: *mut Exported) { Exported::destroy(p0) }
+unsafe extern "C" fn exported_vtable_destroy(p0: *mut Exported) { (*p0).destroy() }
 
 unsafe extern "C" fn exported_vtable_delete(p0: *mut Exported) {
-    Exported::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static EXPORTED_VTABLE: rt::Const<(rt::VTable<ExportedVtable>,)> = rt::Const::new((rt::VTable {
@@ -51,11 +51,11 @@ unsafe extern "C" fn remote_object_vtable_append_serialized(
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn remote_object_vtable_destroy(p0: *mut RemoteObject) { RemoteObject::destroy(p0) }
+unsafe extern "C" fn remote_object_vtable_destroy(p0: *mut RemoteObject) { (*p0).destroy() }
 
 unsafe extern "C" fn remote_object_vtable_delete(p0: *mut RemoteObject) {
-    RemoteObject::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static REMOTE_OBJECT_VTABLE: rt::Const<(rt::VTable<RemoteObjectVtable>,)> = rt::Const::new((rt::VTable {
@@ -80,11 +80,11 @@ unsafe extern "C" fn stack_trace_vtable_append_serialized(p0: *const StackTrace,
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn stack_trace_vtable_destroy(p0: *mut StackTrace) { StackTrace::destroy(p0) }
+unsafe extern "C" fn stack_trace_vtable_destroy(p0: *mut StackTrace) { (*p0).destroy() }
 
 unsafe extern "C" fn stack_trace_vtable_delete(p0: *mut StackTrace) {
-    StackTrace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static STACK_TRACE_VTABLE: rt::Const<(rt::VTable<StackTraceVtable>,)> = rt::Const::new((rt::VTable {
@@ -112,11 +112,11 @@ unsafe extern "C" fn stack_trace_id_vtable_append_serialized(
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn stack_trace_id_vtable_destroy(p0: *mut StackTraceId) { StackTraceId::destroy(p0) }
+unsafe extern "C" fn stack_trace_id_vtable_destroy(p0: *mut StackTraceId) { (*p0).destroy() }
 
 unsafe extern "C" fn stack_trace_id_vtable_delete(p0: *mut StackTraceId) {
-    StackTraceId::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 pub static STACK_TRACE_ID_VTABLE: rt::Const<(rt::VTable<StackTraceIdVtable>,)> = rt::Const::new((rt::VTable {

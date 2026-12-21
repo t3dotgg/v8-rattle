@@ -22,19 +22,24 @@
 //
 // From third_party/abseil-cpp/absl/memory/memory.h
 
-use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::memory::{ConstructAt, allocator, allocator_traits};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn construct_range<T: Copy>(alloc_: *mut allocator<T>, first: *mut T, last: *mut T)
-where
-    allocator_traits<allocator<T>>: Construct<allocator<T>, T>,
-{
+pub unsafe fn construct_range_i32(alloc_: Ptr<allocator<i32>>, first: Ptr<i32>, last: Ptr<i32>, args: Ptr<i32>) {
     let mut cur = first;
     while cur != last {
-        <allocator_traits<allocator<T>> as Construct<allocator<T>, T>>::construct(*alloc_, cur);
+        allocator_traits::<allocator<i32>>::construct_with_arg::<_, Ptr<i32>, _, _, 0, 0, false>(*alloc_, cur, *args);
         cur = cur.add(1);
     }
 }
 
-pub trait Construct<T, _Tp>: Sized {
-    unsafe fn construct(p1: T, __p: *mut _Tp);
+pub unsafe fn construct_range<T: Copy>(alloc_: Ptr<allocator<T>>, first: Ptr<T>, last: Ptr<T>)
+where
+    Ptr<T>: ConstructAt,
+{
+    let mut cur = first;
+    while cur != last {
+        allocator_traits::<allocator<T>>::construct::<T, allocator<T>>(*alloc_, cur);
+        cur = cur.add(1);
+    }
 }

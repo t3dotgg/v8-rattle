@@ -24,8 +24,9 @@
 // From third_party/abseil-cpp/absl/random/bit_gen_ref.h
 
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
-use crate::lib::absl::random::internal::fast_uniform_bits::{Call, FastUniformBits};
+use crate::lib::absl::random::internal::fast_uniform_bits::FastUniformBits;
 use crate::lib::random::Mt19937;
+use rt::{Place as _, Ptr, Text as _};
 
 /// -----------------------------------------------------------------------------
 /// absl::BitGenRef
@@ -53,15 +54,15 @@ use crate::lib::random::Mt19937;
 #[derive(Clone, Copy)]
 pub struct BitGenRef {
     pub t_erased_gen_ptr: usize,
-    pub mock_call: Option<unsafe extern "C" fn(usize, usize, *mut rt::c_void, *mut rt::c_void) -> bool>,
+    pub mock_call: Option<unsafe extern "C" fn(usize, u64, *mut rt::c_void, *mut rt::c_void) -> bool>,
     pub generate_impl_fn: Option<unsafe extern "C" fn(usize) -> usize>,
 }
 
 impl BitGenRef {
     #[inline]
-    pub unsafe fn new(gen_: *mut Mt19937) -> Self {
+    pub unsafe fn new(gen_: Ptr<Mt19937>) -> Self {
         Self {
-            t_erased_gen_ptr: gen_ as usize,
+            t_erased_gen_ptr: gen_.raw() as usize,
             mock_call: rt::c_callback(Some(
                 Self::not_a_mock_plain as unsafe fn(usize, usize, *mut rt::c_void, *mut rt::c_void) -> bool,
             )),
@@ -70,34 +71,34 @@ impl BitGenRef {
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> usize { rt::known((*this).generate_impl_fn)((*this).t_erased_gen_ptr) }
+    pub unsafe fn call(&self) -> usize { rt::known(self.generate_impl_fn)(self.t_erased_gen_ptr) }
 
     #[inline]
     pub unsafe fn impl_fn(ptr: usize) -> usize {
         // Ensure that the return values from operator() fill the entire
         // range promised by result_type, min() and max().
-        let mut fast_uniform_bits = rt::room!(FastUniformBits<usize>);
-        FastUniformBits::call(&raw mut fast_uniform_bits, ptr as *mut Mt19937)
+        let fast_uniform_bits = rt::room!(FastUniformBits<usize>);
+        fast_uniform_bits.call::<Mt19937>(Ptr::new(ptr as *mut Mt19937))
     }
 
     #[inline]
-    pub unsafe fn not_a_mock(p1: usize, p2: FastTypeIdType, p3: *mut rt::c_void, p4: *mut rt::c_void) -> bool { false }
+    pub unsafe fn not_a_mock(p1: usize, p2: FastTypeIdType, p3: Ptr<rt::c_void>, p4: Ptr<rt::c_void>) -> bool { false }
 
     pub unsafe fn not_a_mock_plain(p0: usize, p1: usize, p2: *mut rt::c_void, p3: *mut rt::c_void) -> bool {
-        Self::not_a_mock(p0, rt::same_bytes(p1), p2, p3)
+        Self::not_a_mock(p0, rt::same_bytes(p1), Ptr::new(p2), Ptr::new(p3))
     }
 
     #[inline]
     pub unsafe fn invoke_mock(
-        this: *mut Self,
+        &self,
         key_id: FastTypeIdType,
-        args_tuple: *mut rt::c_void,
-        result: *mut rt::c_void,
+        args_tuple: Ptr<rt::c_void>,
+        result: Ptr<rt::c_void>,
     ) -> bool {
         if rt::fn_address(rt::plain_callback::<
             _,
             Option<unsafe fn(usize, usize, *mut rt::c_void, *mut rt::c_void) -> bool>,
-        >((*this).mock_call))
+        >(self.mock_call))
             == rt::fn_address(
                 Self::not_a_mock_plain as unsafe fn(usize, usize, *mut rt::c_void, *mut rt::c_void) -> bool,
             )
@@ -105,8 +106,6 @@ impl BitGenRef {
             // avoids an indirect call.
             return false;
         }
-        rt::known((*this).mock_call)((*this).t_erased_gen_ptr, rt::same_bytes(key_id), args_tuple, result)
+        rt::known(self.mock_call)(self.t_erased_gen_ptr, rt::same_bytes(key_id), args_tuple.raw(), result.raw())
     }
 }
-
-rt::forward!(BitGenRef as Call: call(this: *mut Self) -> usize = Self::call);

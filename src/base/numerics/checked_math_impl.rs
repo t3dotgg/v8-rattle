@@ -15,6 +15,7 @@ use crate::src::base::numerics::safe_conversions_impl::{
     DstRangeRelationToSrcRangeImpl_2, IntegerRepresentation, as_unsigned_i32, is_value_negative_i32,
 };
 use crate::src::base::numerics::safe_math_clang_gcc_impl::{CheckedAddFastOp, CheckedMulFastOp};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,7 +26,7 @@ pub struct CheckedAddOp<U> {
 
 impl<U: Copy> CheckedAddOp<U> {
     #[inline]
-    pub unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool
+    pub unsafe fn do_(x: i32, y: U, result: Ptr<i32>) -> bool
     where
         CheckedAddFastOp<U>: Do<U>,
     {
@@ -34,7 +35,7 @@ impl<U: Copy> CheckedAddOp<U> {
 }
 
 pub trait Do<U>: Sized {
-    unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool;
+    unsafe fn do_(x: i32, y: U, result: Ptr<i32>) -> bool;
 }
 
 impl<U: Copy> checked_math::Do<i32, U, i32> for CheckedAddOp<U>
@@ -42,7 +43,7 @@ where
     CheckedAddFastOp<U>: Do<U>,
 {
     #[inline(always)]
-    unsafe fn do_(x: i32, y: U, result: *mut i32) -> bool { CheckedAddOp::<U>::do_(x, y, result) }
+    unsafe fn do_(x: i32, y: U, result: Ptr<i32>) -> bool { CheckedAddOp::<U>::do_(x, y, result) }
 }
 
 #[repr(C)]
@@ -54,7 +55,7 @@ pub struct CheckedMulOp<T, U> {
 
 impl<T: Copy, U: Copy> CheckedMulOp<T, U> {
     #[inline]
-    pub unsafe fn do_<V: Copy>(x: T, y: U, result: *mut V) -> bool
+    pub unsafe fn do_<V: Copy>(x: T, y: U, result: Ptr<V>) -> bool
     where
         CheckedMulFastOp<T, U>: Do_2<T, U, V>,
     {
@@ -63,7 +64,7 @@ impl<T: Copy, U: Copy> CheckedMulOp<T, U> {
 }
 
 pub trait Do_2<T, U, V>: Sized {
-    unsafe fn do_(x: T, y: U, result: *mut V) -> bool;
+    unsafe fn do_(x: T, y: U, result: Ptr<V>) -> bool;
 }
 
 impl<T: Copy, U: Copy, V: Copy> checked_math::Do<T, U, V> for CheckedMulOp<T, U>
@@ -71,7 +72,7 @@ where
     CheckedMulFastOp<T, U>: Do_2<T, U, V>,
 {
     #[inline(always)]
-    unsafe fn do_(x: T, y: U, result: *mut V) -> bool { CheckedMulOp::<T, U>::do_::<V>(x, y, result) }
+    unsafe fn do_(x: T, y: U, result: Ptr<V>) -> bool { CheckedMulOp::<T, U>::do_::<V>(x, y, result) }
 }
 
 /// Left shift. Shifts less than 0 or greater than or equal to the number
@@ -85,11 +86,11 @@ pub struct CheckedLshOp {
 
 impl CheckedLshOp {
     #[inline]
-    pub unsafe fn do_(x: i32, shift: i32, result: *mut i32) -> bool {
+    pub unsafe fn do_(x: i32, shift: i32, result: Ptr<i32>) -> bool {
         // Disallow negative numbers and verify the shift is in bounds.
         if !is_value_negative_i32(x) && as_unsigned_i32(shift) < as_unsigned_i32(31) {
             // Shift as unsigned to avoid undefined behavior.
-            *result = as_unsigned_i32(x).wrapping_shl(shift as u32) as i32;
+            *result.m() = as_unsigned_i32(x).wrapping_shl(shift as u32) as i32;
             // If the shift can be reversed, we know it was valid.
             return (*result).wrapping_shr(shift as u32) == x;
         }
@@ -97,12 +98,12 @@ impl CheckedLshOp {
         if x != 0 || as_unsigned_i32(shift) != as_unsigned_i32(31) {
             return false;
         }
-        *result = 0;
+        *result.m() = 0;
         true
     }
 }
 
-rt::forward!(CheckedLshOp as checked_math::Do<i32, i32, i32>: do_(x: i32, shift: i32, result: *mut i32) -> bool = Self::do_);
+rt::forward!(CheckedLshOp as checked_math::Do<i32, i32, i32>: do_(x: i32, shift: i32, result: Ptr<i32>) -> bool = Self::do_);
 
 /// Integrals require quite a bit of additional housekeeping to manage state.
 #[repr(C)]

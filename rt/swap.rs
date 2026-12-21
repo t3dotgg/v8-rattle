@@ -10,7 +10,7 @@
 //! A C function that takes and gives only words is called as a function of Rattle: both have the same registers for them, and the same place on the stack.
 //! Where floats are among them, a stub is between the two (tools/swap/link.py).
 
-use crate::{c_void, plain};
+use crate::{Made, MadeConst, c_void, made, made_const, plain};
 use core::marker::PhantomData;
 
 /// Where tools/swap/native.c puts the addresses of the functions that this crate calls.
@@ -82,8 +82,8 @@ impl<T> Place<T> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *mut T {
-        self.0 as *mut T
+    pub const fn p(&self) -> Made<T> {
+        made(self.0 as *mut T)
     }
 }
 
@@ -98,8 +98,8 @@ impl<T> ConstPlace<T> {
     }
 
     #[inline(always)]
-    pub const fn p(&self) -> *const T {
-        self.0 as *const T
+    pub const fn p(&self) -> MadeConst<T> {
+        made_const(self.0 as *const T)
     }
 
     /// For the code that gives it its value.
@@ -120,8 +120,8 @@ impl<T> Far<T> {
     }
 
     #[inline(always)]
-    pub fn p(&self) -> *mut T {
-        unsafe { *(self.0 as *const *mut T) }
+    pub fn p(&self) -> Made<T> {
+        made(unsafe { *(self.0 as *const *mut T) })
     }
 }
 
@@ -136,8 +136,8 @@ impl<T> Local<T> {
     }
 
     #[inline(always)]
-    pub fn p(&self) -> *mut T {
-        unsafe { code_in::<unsafe fn() -> usize>(helper(0))().wrapping_add_signed(self.0) as *mut T }
+    pub fn p(&self) -> Made<T> {
+        made(unsafe { code_in::<unsafe fn() -> usize>(helper(0))().wrapping_add_signed(self.0) as *mut T })
     }
 }
 
@@ -152,8 +152,8 @@ impl<T> Wrapped<T> {
     }
 
     #[inline(always)]
-    pub fn p(&self) -> *mut T {
-        unsafe { crate::call_code!(self.0, unsafe fn() -> usize) as *mut T }
+    pub fn p(&self) -> Made<T> {
+        made(unsafe { crate::call_code!(self.0, unsafe fn() -> usize) as *mut T })
     }
 }
 

@@ -4,7 +4,10 @@
 //
 // From src/base/division-by-constant.cc, src/base/division-by-constant.h
 
-use crate::src::base::flags::Eq;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::Eq;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // ----------------------------------------------------------------------------
 
@@ -37,8 +40,8 @@ impl MagicNumbersForDivision<usize> {
     }
 }
 
-rt::forward!(MagicNumbersForDivision<u32> as Eq<MagicNumbersForDivision<u32>>: eq(this: Self, rhs: Self) -> bool = Self::eq);
-rt::forward!(MagicNumbersForDivision<usize> as Eq<MagicNumbersForDivision<usize>>: eq(this: Self, rhs: Self) -> bool = Self::eq);
+rt::forward!(MagicNumbersForDivision<u32> as Eq: eq(self, rhs: Self) -> bool = Self::eq);
+rt::forward!(MagicNumbersForDivision<usize> as Eq: eq(self, rhs: Self) -> bool = Self::eq);
 
 /// Calculate the multiplier and shift for signed division via multiplication.
 /// The divisor must not be -1, 0 or 1 when interpreted as a signed value.

@@ -4,10 +4,11 @@
 //
 // From src/ic/call-optimization.cc, src/ic/call-optimization.h
 
-use crate::lib::optional::optional;
-use crate::src::ast::{ast, modules};
-use crate::src::codegen::compiler::New;
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::lib::optional::optional_3;
+use crate::src::base::small_vector::NewWithObject;
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
+use crate::src::heap::factory_base;
+use crate::src::heap::factory_base::{DirectHandleAbstractCode, New};
 use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::{HeapObject, is_function_template_info, is_js_function, is_js_object};
@@ -17,11 +18,11 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball_predicates::{is_null, is_null_object, is_undefined};
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::JSPrototype;
-use crate::src::sandbox::isolate::{ForSandbox, IsolateForSandbox};
+use crate::src::sandbox::isolate::IsolateForSandbox;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_native_context, src::objects::heap_object::is_native_context_heap_object};
 
@@ -29,9 +30,9 @@ use crate::{src::objects::heap_object::is_native_context, src::objects::heap_obj
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallOptimization {
-    pub constant_function: Handle<JSFunction>,
-    pub expected_receiver_type: Handle<FunctionTemplateInfo>,
-    pub api_call_info: Handle<FunctionTemplateInfo>,
+    pub constant_function: Handle_2<JSFunction>,
+    pub expected_receiver_type: Handle_2<FunctionTemplateInfo>,
+    pub api_call_info: Handle_2<FunctionTemplateInfo>,
     /// TODO(gsathya): Change these to be a bitfield and do a single fast check
     /// rather than two checks.
     pub is_simple_api_call: bool,
@@ -48,193 +49,185 @@ pub enum HolderLookup {
 
 impl CallOptimization {
     #[inline]
-    pub unsafe fn is_constant_call(this: *const Self) -> bool { !(*this).constant_function.base.is_null() }
+    pub unsafe fn is_constant_call(&self) -> bool { !self.constant_function.base.is_null() }
 
     #[inline]
-    pub unsafe fn accept_any_receiver(this: *const Self) -> bool { (*this).accept_any_receiver }
+    pub unsafe fn accept_any_receiver(&self) -> bool { self.accept_any_receiver }
 
     #[inline]
-    pub unsafe fn requires_signature_check(this: *const Self) -> bool { !(*this).expected_receiver_type.base.is_null() }
+    pub unsafe fn requires_signature_check(&self) -> bool { !self.expected_receiver_type.base.is_null() }
 
     #[inline]
-    pub unsafe fn is_simple_api_call(this: *const Self) -> bool { (*this).is_simple_api_call }
+    pub unsafe fn is_simple_api_call(&self) -> bool { self.is_simple_api_call }
 
     #[inline]
     // DCHECK(is_simple_api_call());
-    pub unsafe fn api_call_info(this: *const Self) -> DirectHandle<FunctionTemplateInfo> {
-        DirectHandle::from_handle((*this).api_call_info)
+    pub unsafe fn api_call_info(&self) -> DirectHandle<FunctionTemplateInfo> {
+        DirectHandle::from_handle(self.api_call_info)
     }
 
-    pub unsafe fn construct<IsolateT: Copy>(this: *mut Self, isolate: *mut IsolateT, function: Handle<Object>)
+    pub unsafe fn construct<IsolateT: Copy>(&self, isolate: Ptr<IsolateT>, function: Handle<Object>)
     where
-        IsolateT: ForSandbox,
-        Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
-        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
+        IsolateForSandbox: New<IsolateT>,
+        Handle_2<FunctionTemplateInfo>: NewWithObject<Tagged<FunctionTemplateInfo>, Ptr<IsolateT>>,
+        Tagged<FunctionTemplateInfo>:
+            factory_base::Handle<IsolateT, Handle_2<FunctionTemplateInfo>, FunctionTemplateInfo>,
     {
-        (*this).constant_function = Handle::new();
-        (*this).expected_receiver_type = Handle::new();
-        (*this).api_call_info = Handle::new();
-        (*this).is_simple_api_call = false;
-        (*this).accept_any_receiver = false;
+        self.m().constant_function = Handle_2::<JSFunction>::new();
+        self.m().expected_receiver_type = Handle_2::<FunctionTemplateInfo>::new();
+        self.m().api_call_info = Handle_2::<FunctionTemplateInfo>::new();
+        self.m().is_simple_api_call = false;
+        self.m().accept_any_receiver = false;
         if is_js_function(function.deref_object()) {
-            Self::initialize_js_function::<IsolateT>(this, isolate, cast::<JSFunction, Object, _, _>(function));
+            self.initialize_js_function(isolate, cast::<JSFunction, Object, _, _>(function));
         } else if is_function_template_info(function.deref_object()) {
-            Self::initialize::<IsolateT>(this, isolate, cast::<FunctionTemplateInfo, Object, _, _>(function));
+            self.initialize(isolate, cast::<FunctionTemplateInfo, Object, _, _>(function));
         }
     }
 
     pub unsafe fn lookup_holder_of_expected_type<IsolateT: Copy>(
-        this: *const Self,
-        isolate: *mut IsolateT,
+        &self,
+        isolate: Ptr<IsolateT>,
         mut object_map: DirectHandle<Map>,
-        holder_lookup: *mut HolderLookup,
-    ) -> Handle<JSObject>
+        holder_lookup: Ptr<HolderLookup>,
+    ) -> Handle_2<JSObject>
     where
-        Handle<JSObject>: New<Tagged<JSObject>, *mut IsolateT>,
-        Tagged<Map>: ast::DirectHandle<IsolateT, Map>,
+        Handle_2<JSObject>: NewWithObject<Tagged<JSObject>, Ptr<IsolateT>>,
+        Tagged<Map>: DirectHandleAbstractCode<IsolateT, Map, Handle_2<Map>>,
     {
         // DCHECK(is_simple_api_call());
         if !is_js_object_map(object_map.deref()) {
-            *holder_lookup = HolderLookup::HolderNotFound;
-            return Handle::null();
+            *holder_lookup.m() = HolderLookup::HolderNotFound;
+            return Handle_2::null();
         }
-        if (*this).expected_receiver_type.base.is_null()
-            || FunctionTemplateInfo::is_template_for_map(
-                (*this).expected_receiver_type.arrow().arrow(),
-                object_map.deref(),
-            )
+        if self.expected_receiver_type.base.is_null()
+            || self.expected_receiver_type.is_template_for_map(object_map.deref())
         {
-            *holder_lookup = HolderLookup::HolderIsReceiver;
-            return Handle::null();
+            *holder_lookup.m() = HolderLookup::HolderIsReceiver;
+            return Handle_2::null();
         }
-        if is_js_global_proxy_map(object_map.deref())
-            && !is_null(Map::prototype(object_map.arrow().arrow().arrow()).base)
-        {
-            let raw_prototype =
-                cast::<JSObject, JSPrototype, _, Tagged<JSObject>>(Map::prototype(object_map.arrow().arrow().arrow()));
-            let prototype = <Handle<JSObject> as New<Tagged<JSObject>, *mut IsolateT>>::new(raw_prototype, isolate);
-            object_map = <Tagged<Map> as ast::DirectHandle<IsolateT, Map>>::direct_handle(
-                HeapObject::map(prototype.arrow().arrow() as *const HeapObject),
+        if is_js_global_proxy_map(object_map.deref()) && !is_null(object_map.prototype().base) {
+            let raw_prototype = cast::<JSObject, JSPrototype, _, Tagged<JSObject>>(object_map.prototype());
+            let prototype =
+                <Handle_2<JSObject> as NewWithObject<Tagged<JSObject>, Ptr<IsolateT>>>::new(raw_prototype, isolate);
+            object_map = <Tagged<Map> as DirectHandleAbstractCode<IsolateT, Map, Handle_2<Map>>>::direct_handle(
+                prototype.map(),
                 isolate,
             );
-            if FunctionTemplateInfo::is_template_for_map(
-                (*this).expected_receiver_type.arrow().arrow(),
-                object_map.deref(),
-            ) {
-                *holder_lookup = HolderLookup::HolderFound;
+            if self.expected_receiver_type.is_template_for_map(object_map.deref()) {
+                *holder_lookup.m() = HolderLookup::HolderFound;
                 return prototype;
             }
         }
-        *holder_lookup = HolderLookup::HolderNotFound;
-        Handle::null()
+        *holder_lookup.m() = HolderLookup::HolderNotFound;
+        Handle_2::null()
     }
 
     pub unsafe fn initialize<IsolateT: Copy>(
-        this: *mut Self,
-        isolate: *mut IsolateT,
-        function_template_info: Handle<FunctionTemplateInfo>,
+        &self,
+        isolate: Ptr<IsolateT>,
+        function_template_info: Handle_2<FunctionTemplateInfo>,
     ) where
-        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
+        Tagged<FunctionTemplateInfo>:
+            factory_base::Handle<IsolateT, Handle_2<FunctionTemplateInfo>, FunctionTemplateInfo>,
     {
-        if !FunctionTemplateInfo::has_callback(function_template_info.arrow().arrow(), isolate) {
+        if !function_template_info.has_callback(isolate) {
             return;
         }
-        (*this).api_call_info = function_template_info;
-        let signature = FunctionTemplateInfo::signature(function_template_info.arrow().arrow()).base;
+        self.m().api_call_info = function_template_info;
+        let signature = function_template_info.signature().base;
         if !is_undefined(signature) {
-            (*this).expected_receiver_type =
-                <Tagged<FunctionTemplateInfo> as modules::Handle<IsolateT, FunctionTemplateInfo>>::handle(
-                    cast::<FunctionTemplateInfo, HeapObject, _, Tagged<FunctionTemplateInfo>>(signature),
-                    isolate,
-                );
+            self.m().expected_receiver_type = <Tagged<FunctionTemplateInfo> as factory_base::Handle<
+                IsolateT,
+                Handle_2<FunctionTemplateInfo>,
+                FunctionTemplateInfo,
+            >>::handle(
+                cast::<FunctionTemplateInfo, HeapObject, _, Tagged<FunctionTemplateInfo>>(signature),
+                isolate,
+            );
         }
-        (*this).is_simple_api_call = true;
-        (*this).accept_any_receiver = FunctionTemplateInfo::accept_any_receiver(function_template_info.arrow().arrow());
+        self.m().is_simple_api_call = true;
+        self.m().accept_any_receiver = function_template_info.accept_any_receiver();
     }
 
-    pub unsafe fn initialize_js_function<IsolateT: Copy>(
-        this: *mut Self,
-        isolate: *mut IsolateT,
-        function: Handle<JSFunction>,
-    ) where
-        IsolateT: ForSandbox,
-        Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
-        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
+    pub unsafe fn initialize_js_function<IsolateT: Copy>(&self, isolate: Ptr<IsolateT>, function: Handle_2<JSFunction>)
+    where
+        IsolateForSandbox: New<IsolateT>,
+        Handle_2<FunctionTemplateInfo>: NewWithObject<Tagged<FunctionTemplateInfo>, Ptr<IsolateT>>,
+        Tagged<FunctionTemplateInfo>:
+            factory_base::Handle<IsolateT, Handle_2<FunctionTemplateInfo>, FunctionTemplateInfo>,
     {
-        if function.base.is_null()
-            || !JSFunction::is_compiled(function.arrow().arrow(), IsolateForSandbox::new(isolate))
-        {
+        if function.base.is_null() || !function.is_compiled(<IsolateForSandbox as New<IsolateT>>::new(isolate)) {
             return;
         }
-        (*this).constant_function = function;
-        Self::analyze_possible_api_function::<IsolateT>(this, isolate, DirectHandle::from_handle(function));
+        self.m().constant_function = function;
+        self.analyze_possible_api_function(isolate, DirectHandle::from_handle(function));
     }
 
     /// Determines whether the given function can be called using the
     /// fast api call builtin.
     pub unsafe fn analyze_possible_api_function<IsolateT: Copy>(
-        this: *mut Self,
-        isolate: *mut IsolateT,
+        &self,
+        isolate: Ptr<IsolateT>,
         function: DirectHandle<JSFunction>,
     ) where
-        Handle<FunctionTemplateInfo>: New<Tagged<FunctionTemplateInfo>, *mut IsolateT>,
-        Tagged<FunctionTemplateInfo>: modules::Handle<IsolateT, FunctionTemplateInfo>,
+        Handle_2<FunctionTemplateInfo>: NewWithObject<Tagged<FunctionTemplateInfo>, Ptr<IsolateT>>,
+        Tagged<FunctionTemplateInfo>:
+            factory_base::Handle<IsolateT, Handle_2<FunctionTemplateInfo>, FunctionTemplateInfo>,
     {
-        if !SharedFunctionInfo::is_api_function(JSFunction::shared(function.arrow().arrow().arrow()).arrow()) {
+        if !function.shared().is_api_function() {
             return;
         }
-        let function_template_info =
-            <Handle<FunctionTemplateInfo> as New<Tagged<FunctionTemplateInfo>, *mut IsolateT>>::new(
-                SharedFunctionInfo::api_func_data(JSFunction::shared(function.arrow().arrow().arrow()).arrow()),
-                isolate,
-            );
-        Self::initialize::<IsolateT>(this, isolate, function_template_info);
+        let function_template_info = <Handle_2<FunctionTemplateInfo> as NewWithObject<
+            Tagged<FunctionTemplateInfo>,
+            Ptr<IsolateT>,
+        >>::new(function.shared().api_func_data(), isolate);
+        self.initialize(isolate, function_template_info);
     }
 
     /// Gets accessor context by given holder map via holder's constructor.
     /// If the holder is a remote object returns empty optional.
     /// This method must not be called for holder maps with null constructor
     /// because they can't be holders for lazy accessor pairs anyway.
-    pub unsafe fn get_accessor_context(this: *const Self, holder_map: Tagged<Map>) -> optional<Tagged<NativeContext>> {
-        if Self::is_constant_call(this) {
-            return optional::from_value(JSFunction::native_context((*this).constant_function.arrow().arrow()));
+    pub unsafe fn get_accessor_context(&self, holder_map: Tagged<Map>) -> optional_3<Tagged<NativeContext>> {
+        if self.is_constant_call() {
+            return optional_3::from_value(self.constant_function.native_context());
         }
-        let maybe_native_context =
-            Map::native_context_or_null(HeapObject::map(holder_map.arrow() as *const HeapObject).arrow());
+        let maybe_native_context = holder_map.map().native_context_or_null();
         if is_null_object(maybe_native_context) {
             // The holder is a remote object which doesn't have a creation context.
-            return optional::new();
+            return optional_3::new();
         }
         rt::dcheck!(is_native_context(maybe_native_context));
-        optional::from_value(cast::<NativeContext, Object, _, Tagged<NativeContext>>(maybe_native_context))
+        optional_3::from_value(cast::<NativeContext, Object, _, Tagged<NativeContext>>(maybe_native_context))
     }
 
     /// Return true if the accessor context for given holder doesn't match
     /// given native context of if the holder is a remote object.
     pub unsafe fn is_cross_context_lazy_accessor_pair(
-        this: *const Self,
+        &self,
         native_context: Tagged<NativeContext>,
         holder_map: Tagged<Map>,
     ) -> bool {
         rt::dcheck!(is_native_context_heap_object(native_context.base));
-        if Self::is_constant_call(this) {
+        if self.is_constant_call() {
             return false;
         }
-        let mut maybe_context = Self::get_accessor_context(this, holder_map);
+        let maybe_context = self.get_accessor_context(holder_map);
         if !maybe_context.base.base.base.base.base.has_value() {
             // The holder is a remote object which doesn't have a creation context.
             return true;
         }
-        native_context.base.base.ne((*optional::value_mut(&raw mut maybe_context)).base.base)
+        native_context.base.base.ne(maybe_context.value_mut().base.base)
     }
 
     pub unsafe fn is_compatible_receiver_map(
-        this: *const Self,
+        &self,
         api_holder: DirectHandle<JSObject>,
-        holder: Handle<JSObject>,
+        holder: Handle_2<JSObject>,
         holder_lookup: HolderLookup,
     ) -> bool {
-        rt::dcheck!(Self::is_simple_api_call(this));
+        rt::dcheck!(self.is_simple_api_call());
         match holder_lookup {
             HolderLookup::HolderNotFound => false,
             HolderLookup::HolderIsReceiver => true,
@@ -245,13 +238,11 @@ impl CallOptimization {
                 // Check if holder is in prototype chain of api_holder.
                 let mut object = api_holder.deref();
                 loop {
-                    let prototype = TaggedObject::from_tagged_impl(
-                        Map::prototype(HeapObject::map(object.arrow() as *const HeapObject).arrow()).base.base,
-                    );
+                    let prototype = TaggedObject::from_tagged_impl(object.map().prototype().base.base);
                     if !is_js_object(prototype) {
                         return false;
                     }
-                    if prototype.base.eq(holder.deref().base.base) {
+                    if prototype.eq(holder.deref().base.base) {
                         return true;
                     }
                     object = cast::<JSObject, Object, _, Tagged<JSObject>>(prototype);

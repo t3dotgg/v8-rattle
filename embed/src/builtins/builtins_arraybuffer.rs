@@ -12,42 +12,41 @@ use crate::include::v8_array_buffer::ArrayBufferAllocatorVtable;
 /// returns the BackingStore or a message template that should be thrown as
 /// range_error.
 pub unsafe fn try_allocate_backing_store(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     shared: SharedFlag,
     resizable: ResizableFlag,
-    length: DirectHandle<Object>,
-    max_length: DirectHandle<Object>,
+    length: DirectHandle<Object, Handle<Object>>,
+    max_length: DirectHandle<Object, Handle<Object>>,
     initialized: InitializedFlag,
 ) -> PairBackingStore {
     rt::object!(no_js = DisallowJavascriptExecution::construct_with_isolate(isolate));
     let mut byte_length: usize = 0;
     let mut max_byte_length: usize = 0;
     rt::scoped!(unique_ptr<BackingStore, default_delete<BackingStore>>, backing_store = unique_ptr::<BackingStore, default_delete<BackingStore>>::new());
-    let object = Isolate::array_buffer_allocator(isolate) as *const ArrayBufferAllocator;
-    let max_allocatable: usize = ((**(object as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(object);
+    let object = isolate.array_buffer_allocator();
+    let max_allocatable: usize =
+        ((*object.cast::<Ptr<ArrayBufferAllocatorVtable>>()).max_allocation_size)(object.raw());
     const { assert!(JSArrayBuffer::MAX_BYTE_LENGTH == JSTypedArray::MAX_BYTE_LENGTH) };
-    if !try_number_to_size(length.deref_object(), &raw mut byte_length) || byte_length > max_allocatable {
-        return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
-            &mut ptr::null_mut::<rt::c_void>(),
+    if !try_number_to_size(length.deref_object(), byte_length.p()) || byte_length > max_allocatable {
+        return PairBackingStore::with_u1_backing_store_move(
+            Ptr::to(&mut Ptr::null()),
             MessageTemplate::InvalidArrayBufferLength,
         );
     }
-    if !*ResizableFlag::to_ref(&raw const resizable) {
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut backing_store,
+    if !*resizable.to_ref() {
+        backing_store.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(BackingStore::allocate(isolate, byte_length, shared, initialized)).0,
-        );
+        ));
     } else {
-        if !try_number_to_size(max_length.deref_object(), &raw mut max_byte_length) || max_byte_length > max_allocatable
-        {
-            return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
-                &mut ptr::null_mut::<rt::c_void>(),
+        if !try_number_to_size(max_length.deref_object(), max_byte_length.p()) || max_byte_length > max_allocatable {
+            return PairBackingStore::with_u1_backing_store_move(
+                Ptr::to(&mut Ptr::null()),
                 MessageTemplate::InvalidArrayBufferMaxLength,
             );
         }
         if byte_length > max_byte_length {
-            return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
-                &mut ptr::null_mut::<rt::c_void>(),
+            return PairBackingStore::with_u1_backing_store_move(
+                Ptr::to(&mut Ptr::null()),
                 MessageTemplate::InvalidArrayBufferMaxLength,
             );
         }
@@ -58,18 +57,14 @@ pub unsafe fn try_allocate_backing_store(
             isolate,
             byte_length,
             max_byte_length,
-            &raw mut page_size,
-            &raw mut initial_pages,
-            &raw mut max_pages,
+            page_size.p(),
+            initial_pages.p(),
+            max_pages.p(),
         );
-        if maybe_range_error.base.base.base.base.base.has_value() {
-            return PairBackingStore::with_u1_mutrtcvoid_message_template(
-                &mut ptr::null_mut::<rt::c_void>(),
-                *optional::value(&raw const maybe_range_error),
-            );
+        if maybe_range_error.has_value() {
+            return PairBackingStore::with_u1_backing_store(Ptr::to(&mut Ptr::null()), *maybe_range_error.value());
         }
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut backing_store,
+        backing_store.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(BackingStore::try_allocate_and_partially_commit_memory(
                 isolate,
                 byte_length,
@@ -82,49 +77,46 @@ pub unsafe fn try_allocate_backing_store(
                 HasGuardRegions::new(false),
             ))
             .0,
-        );
+        ));
     }
     // Range errors bailed out earlier; only the failing allocation needs to be
     // caught here.
     if !backing_store.to_bool() {
-        return PairBackingStore::with_u1_mutrtcvoid_message_template_move(
-            &mut ptr::null_mut::<rt::c_void>(),
+        return PairBackingStore::with_u1_backing_store_move(
+            Ptr::to(&mut Ptr::null()),
             MessageTemplate::ArrayBufferAllocationFailed,
         );
     }
-    PairBackingStore::with_u1_backing_store(&raw mut backing_store, NULLOPT_STATIC.p())
+    PairBackingStore::with_u1_nullopt_t(backing_store.p(), NULLOPT_STATIC.p())
 }
 
 pub unsafe fn array_buffer_transfer(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     array_buffer: DirectHandle<JSArrayBuffer>,
-    new_length: DirectHandle<Object>,
+    new_length: DirectHandle<Object, Handle<Object>>,
     preserve_resizability: PreserveResizability,
-    method_name: *const i8,
+    method_name: Ptr<i8>,
 ) -> TaggedObject {
-    let object = Isolate::array_buffer_allocator(isolate) as *const ArrayBufferAllocator;
-    let max_allocatable: usize = ((**(object as *const *const ArrayBufferAllocatorVtable)).max_allocation_size)(object);
+    let object = isolate.array_buffer_allocator();
+    let max_allocatable: usize =
+        ((*object.cast::<Ptr<ArrayBufferAllocatorVtable>>()).max_allocation_size)(object.raw());
     // 2. If IsSharedArrayBuffer(arrayBuffer) is true, throw a TypeError
     // exception.
-    if *SharedFlag::value_move(&mut JSArrayBuffer::is_shared(array_buffer.arrow().arrow().arrow())) != false {
-        return Isolate::throw(
-            isolate,
+    if *Ptr::to(&mut array_buffer.is_shared()).value_move() != false {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_array_buffer_direct_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        method_name,
-                        AllocationType::Young,
-                    ),
-                    array_buffer,
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_array_buffer_direct_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate.factory().new_string_from_ascii_checked(method_name, AllocationType::Young),
+                        array_buffer,
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
@@ -132,71 +124,59 @@ pub unsafe fn array_buffer_transfer(
     if is_undefined_object(new_length.deref_object()) {
         // 3. If newLength is undefined, then
         //   a. Let newByteLength be arrayBuffer.[[ArrayBufferByteLength]].
-        new_byte_length = JSArrayBuffer::get_byte_length(array_buffer.arrow().arrow().arrow());
+        new_byte_length = array_buffer.get_byte_length();
     } else {
         // 4. Else,
         //   a. Let newByteLength be ? ToIndex(newLength).
-        let mut number_new_byte_length = DirectHandle::<Object>::new();
+        let mut number_new_byte_length = DirectHandle::<Object, Handle<Object>>::new();
         assign_return_failure_on_exception_3!(
             isolate,
-            &raw mut number_new_byte_length,
+            number_new_byte_length.p(),
             Object::to_integer_direct_handle(isolate, new_length)
         );
         if Object::number_value_object(number_new_byte_length.deref_object()) < 0.0 {
             throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::InvalidArrayBufferLength));
         }
-        if !try_number_to_size(number_new_byte_length.deref_object(), &raw mut new_byte_length)
+        if !try_number_to_size(number_new_byte_length.deref_object(), new_byte_length.p())
             || new_byte_length > max_allocatable
         {
             throw_new_error_return_failure!(
                 isolate,
                 new_range_error_with_args_string_handle(
                     MessageTemplate::InvalidArrayBufferResizeLength,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        method_name,
-                        AllocationType::Young
-                    )
+                    isolate.factory().new_string_from_ascii_checked(method_name, AllocationType::Young)
                 )
             );
         }
     }
     // 5. If IsDetachedBuffer(arrayBuffer) is true, throw a TypeError exception.
-    if JSArrayBuffer::was_detached(array_buffer.arrow().arrow().arrow()) {
+    if array_buffer.was_detached() {
         throw_new_error_return_failure!(
             isolate,
             new_type_error_with_args_string_handle(
                 MessageTemplate::TypedArrayDetachedErrorOperation,
-                FactoryBase::new_string_from_ascii_checked(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    method_name,
-                    AllocationType::Young
-                )
+                isolate.factory().new_string_from_ascii_checked(method_name, AllocationType::Young)
             )
         );
     }
-    if JSArrayBuffer::is_immutable(array_buffer.arrow().arrow().arrow()) {
+    if array_buffer.is_immutable() {
         throw_new_error_return_failure!(
             isolate,
             new_type_error_with_args_string_handle(
                 MessageTemplate::TypedArrayImmutableBufferErrorOperation,
-                FactoryBase::new_string_from_ascii_checked(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    method_name,
-                    AllocationType::Young
-                )
+                isolate.factory().new_string_from_ascii_checked(method_name, AllocationType::Young)
             )
         );
     }
     let resizable: ResizableFlag;
     let new_max_byte_length: usize;
     if matches!(preserve_resizability, PreserveResizability::PreserveResizability)
-        && *ResizableFlag::to_ref(&JSArrayBuffer::is_resizable_by_js(array_buffer.arrow().arrow().arrow()))
+        && *array_buffer.is_resizable_by_js().to_ref()
     {
         // 6. If preserveResizability is preserve-resizability and
         //    IsResizableArrayBuffer(arrayBuffer) is true, then
         //   a. Let newMaxByteLength be arrayBuffer.[[ArrayBufferMaxByteLength]].
-        new_max_byte_length = JSArrayBuffer::max_byte_length(array_buffer.arrow().arrow().arrow());
+        new_max_byte_length = array_buffer.max_byte_length();
         resizable = ResizableFlag::new(true);
     } else {
         // 7. Else,
@@ -206,9 +186,7 @@ pub unsafe fn array_buffer_transfer(
     }
     // 8. If arrayBuffer.[[ArrayBufferDetachKey]] is not undefined, throw a
     //     type_error exception.
-    if !is_undefined_object(JSArrayBuffer::detach_key_with_isolate(array_buffer.arrow().arrow().arrow(), isolate))
-        || !JSArrayBuffer::is_detachable(array_buffer.arrow().arrow().arrow())
-    {
+    if !is_undefined_object(array_buffer.detach_key_with_isolate(isolate)) || !array_buffer.is_detachable() {
         throw_new_error_return_failure!(
             isolate,
             new_type_error(MessageTemplate::DataCloneErrorNonDetachableArrayBuffer)
@@ -218,36 +196,32 @@ pub unsafe fn array_buffer_transfer(
     // spec order.
 
     // Case 1: We don't need a BackingStore.
-    let result_buffer: DirectHandle<JSArrayBuffer> = if new_byte_length == 0
-        && !*ResizableFlag::to_ref(&raw const resizable)
-    {
+    let result_buffer: DirectHandle<JSArrayBuffer> = if new_byte_length == 0 && !*resizable.to_ref() {
         // 15. Perform ! DetachArrayBuffer(arrayBuffer).
         JSArrayBuffer::detach(array_buffer, false, DirectHandle::new()).check();
         // 9. Let newBuffer be ? AllocateArrayBuffer(%ArrayBuffer%, newByteLength,
         //    newMaxByteLength).
         //
         // Nothing to do for steps 10-14.
-        DirectHandle::from_handle(
-            Factory::new_js_array_buffer_and_backing_store_usize(
-                Isolate::factory(isolate),
-                0,
-                new_max_byte_length,
-                InitializedFlag::new(false),
-                resizable,
-                AllocationType::Young,
-            )
-            .to_handle_checked(),
+        <DirectHandle<JSArrayBuffer>>::from_handle(
+            isolate
+                .factory()
+                .new_js_array_buffer_and_backing_store_usize(
+                    0,
+                    new_max_byte_length,
+                    InitializedFlag::new(false),
+                    resizable,
+                    AllocationType::Young,
+                )
+                .to_handle_checked(),
         )
     } else {
         // Case 2: We can reuse the same BackingStore.
-        rt::scoped!(
-            shared_ptr<BackingStore>,
-            from_backing_store = JSArrayBuffer::get_backing_store(array_buffer.arrow().arrow().arrow())
-        );
+        rt::scoped!(shared_ptr<BackingStore>, from_backing_store = array_buffer.get_backing_store());
         if from_backing_store.to_bool()
-            && !*ResizableFlag::to_ref(&BackingStore::is_resizable_by_js(from_backing_store.arrow()))
-            && !*ResizableFlag::to_ref(&raw const resizable)
-            && new_byte_length == JSArrayBuffer::get_byte_length(array_buffer.arrow().arrow().arrow())
+            && !*from_backing_store.is_resizable_by_js().to_ref()
+            && !*resizable.to_ref()
+            && new_byte_length == array_buffer.get_byte_length()
         {
             // TODO(syg): Consider realloc when the default ArrayBuffer allocator's
             // Reallocate does better than copy.
@@ -258,11 +232,11 @@ pub unsafe fn array_buffer_transfer(
             JSArrayBuffer::detach(array_buffer, false, DirectHandle::new()).check();
             // 9. Let newBuffer be ? AllocateArrayBuffer(%ArrayBuffer%, newByteLength,
             //    newMaxByteLength).
-            DirectHandle::from_handle(Factory::new_js_array_buffer(
-                Isolate::factory(isolate),
-                <shared_ptr<BackingStore>>::new_move(&raw mut from_backing_store),
-                AllocationType::Young,
-            ))
+            <DirectHandle<JSArrayBuffer>>::from_handle(
+                isolate
+                    .factory()
+                    .new_js_array_buffer(shared_ptr::new_move(from_backing_store.p()), AllocationType::Young),
+            )
         } else {
             // Case 3: We can't reuse the same BackingStore. Copy the buffer.
 
@@ -271,16 +245,16 @@ pub unsafe fn array_buffer_transfer(
             }
             // 9. Let newBuffer be ? AllocateArrayBuffer(%ArrayBuffer%, newByteLength,
             //    newMaxByteLength).
-            let mut new_buffer = DirectHandle::<JSArrayBuffer>::new();
-            let result = MaybeDirectHandle::from_maybe_handle(Factory::new_js_array_buffer_and_backing_store_usize(
-                Isolate::factory(isolate),
-                new_byte_length,
-                new_max_byte_length,
-                InitializedFlag::new(false),
-                resizable,
-                AllocationType::Young,
-            ));
-            if !result.to_handle(&raw mut new_buffer) {
+            let mut new_buffer = <DirectHandle<JSArrayBuffer>>::new();
+            let result =
+                MaybeDirectHandle::from_maybe_handle(isolate.factory().new_js_array_buffer_and_backing_store_usize(
+                    new_byte_length,
+                    new_max_byte_length,
+                    InitializedFlag::new(false),
+                    resizable,
+                    AllocationType::Young,
+                ));
+            if !result.to_handle(new_buffer.p()) {
                 throw_new_error_return_failure!(isolate, new_range_error(MessageTemplate::ArrayBufferAllocationFailed));
             }
             // 10. Let copyLength be min(newByteLength,
@@ -289,21 +263,21 @@ pub unsafe fn array_buffer_transfer(
             // (Size comparison is done manually below instead of using min.)
 
             // 11. Let fromBlock be arrayBuffer.[[ArrayBufferData]].
-            let from_data = JSArrayBuffer::backing_store(array_buffer.arrow().arrow().arrow()) as *mut u8;
+            let from_data = array_buffer.backing_store().cast::<u8>();
             // 12. Let toBlock be newBuffer.[[ArrayBufferData]].
-            let to_data = JSArrayBuffer::backing_store(new_buffer.arrow().arrow().arrow()) as *mut u8;
+            let to_data = new_buffer.backing_store().cast::<u8>();
             // 13. Perform CopyDataBlockBytes(toBlock, 0, fromBlock, 0, copyLength).
             // 14. NOTE: Neither creation of the new Data Block nor copying from the
             // old
             //     Data Block are observable. Implementations reserve the right to
             //     implement this method as a zero-copy move or a realloc.
-            let from_byte_length = JSArrayBuffer::get_byte_length(array_buffer.arrow().arrow().arrow());
+            let from_byte_length = array_buffer.get_byte_length();
             if new_byte_length <= from_byte_length {
                 copy_bytes(to_data, from_data, new_byte_length);
             } else {
                 copy_bytes(to_data, from_data, from_byte_length);
                 rt::memset(
-                    to_data.add(from_byte_length) as *mut rt::c_void,
+                    to_data.add(from_byte_length).cast::<rt::c_void>(),
                     0i32,
                     new_byte_length.wrapping_sub(from_byte_length),
                 );
@@ -314,7 +288,7 @@ pub unsafe fn array_buffer_transfer(
         }
     };
     if matches!(preserve_resizability, PreserveResizability::ToImmutable) {
-        JSArrayBuffer::make_immutable(result_buffer.arrow().arrow().arrow(), isolate);
+        result_buffer.make_immutable(isolate);
     }
     // 16. Return newBuffer.
     TaggedObject::from_tagged_impl(result_buffer.deref().base.base)

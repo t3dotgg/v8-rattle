@@ -6,22 +6,21 @@
 
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::marking_worklists::ExternalMarkingWorklist;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne, raw_hash_set_2};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::ne_2;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ExternalMarkingWorklist {
-    pub unsafe fn contains_non_atomic(this: *mut Self, object: *mut HeapObjectHeader) -> bool {
-        ne(
-            &raw_hash_set_2::find_mut::<
-                _,
-                *mut HeapObjectHeader,
-                *mut HeapObjectHeader,
-                *mut HeapObjectHeader,
-                FlatHashSetPolicy<*mut HeapObjectHeader>,
-                HashEqHash<*mut HeapObjectHeader>,
-            >(&raw mut (*this).objects.base, &raw const object),
-            &raw_hash_set_2::end_mut::<*mut HeapObjectHeader>(&raw mut (*this).objects.base),
+    pub unsafe fn contains_non_atomic(&self, object: Ptr<HeapObjectHeader>) -> bool {
+        ne_2(
+            Ptr::to(
+                &mut self
+                    .objects
+                    .find_mut::<Ptr<HeapObjectHeader>, Ptr<HeapObjectHeader>, HashEqHash<Ptr<HeapObjectHeader>>>(
+                        object.p(),
+                    ),
+            ),
+            Ptr::to(&mut self.objects.end_mut::<Ptr<HeapObjectHeader>>()),
         )
     }
 }

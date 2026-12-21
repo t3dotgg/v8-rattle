@@ -4,6 +4,9 @@
 //
 // From include/v8-initialization.h
 
+use crate::include::v8_snapshot::StartupData;
+use rt::{Place as _, Ptr, Text as _};
+
 /// Container class for static utility functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -53,6 +56,8 @@ impl V8 {
     pub const SANDBOX: BuildConfigurationFeatures = 1 << 2;
     pub const TARGET_OS_IS_ANDROID: BuildConfigurationFeatures = 1 << 3;
     pub const ENABLE_CHECKS: BuildConfigurationFeatures = 1 << 4;
+
+    pub unsafe fn set_snapshot_data_blob_plain(p0: *mut StartupData) { Self::set_snapshot_data_blob(Ptr::new(p0)) }
 
     /// Initializes V8. This function needs to be called before the first Isolate
     /// is created. It always returns true.

@@ -5,7 +5,7 @@
 // From src/base/enum-set.h
 
 use std::marker::PhantomData;
-use crate::lib::atomic::New_2;
+use crate::lib::atomic::New_3;
 use crate::lib::compare::{CmpUnspecifiedParam, eq_strong_ordering_2, strong_ordering};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ostream::{ostream, print_str};
@@ -34,6 +34,7 @@ use crate::src::wasm::wasm_features::{CompileTimeImport, WasmDetectedFeature, Wa
 use crate::test_::cctest::cctest::CcTestExtensionId;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::parser::parsing_unittest::ParserFlag;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A poor man's version of STL's bitset: A bit set of enums E (without explicit
 /// values), fitting into an integral type T.
@@ -88,22 +89,22 @@ impl<E: Copy> EnumSet<E> {
     pub unsafe fn contains_any(self, set: Self) -> bool { (self.bits & set.bits) != 0 }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, element: E)
+    pub unsafe fn add(&self, element: E)
     where
         Self: Mask<E>,
     {
-        (*this).bits |= <Self as Mask<E>>::mask(element);
+        self.m().bits |= <Self as Mask<E>>::mask(element);
     }
 
     #[inline]
-    pub unsafe fn add_2(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
+    pub unsafe fn add_2(&self, set: Self) { self.m().bits |= set.bits; }
 
     #[inline]
-    pub unsafe fn remove(this: *mut Self, element: E)
+    pub unsafe fn remove(&self, element: E)
     where
         Self: Mask<E>,
     {
-        (*this).bits &= !<Self as Mask<E>>::mask(element);
+        self.m().bits &= !<Self as Mask<E>>::mask(element);
     }
 
     #[inline]
@@ -138,7 +139,7 @@ impl EnumSet<BackingStoreFlag, u16> {
     pub unsafe fn contains(self, element: BackingStoreFlag) -> bool { (self.bits & Self::mask(element)) != 0 }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, element: BackingStoreFlag) { (*this).bits |= Self::mask(element); }
+    pub unsafe fn add(&self, element: BackingStoreFlag) { self.m().bits |= Self::mask(element); }
 
     #[inline]
     pub unsafe fn bitor(self, element: BackingStoreFlag) -> Self { Self::with_bits(self.bits | Self::mask(element)) }
@@ -159,10 +160,10 @@ impl CpuFeatureSet {
     pub unsafe fn contains(self, element: CpuFeature) -> bool { (self.bits & Self::mask(element)) != 0 }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, element: CpuFeature) { (*this).bits |= Self::mask(element); }
+    pub unsafe fn add(&self, element: CpuFeature) { self.m().bits |= Self::mask(element); }
 
     #[inline]
-    pub unsafe fn remove(this: *mut Self, element: CpuFeature) { (*this).bits &= !Self::mask(element); }
+    pub unsafe fn remove(&self, element: CpuFeature) { self.m().bits &= !Self::mask(element); }
 
     #[inline]
     // DCHECK_GT(sizeof(T) * 8, static_cast<size_t>(element));
@@ -177,7 +178,7 @@ impl EnumSet<MoveOperandKind, u8> {
     pub unsafe fn empty(self) -> bool { self.bits == 0 }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, element: MoveOperandKind) { (*this).bits |= Self::mask(element); }
+    pub unsafe fn add(&self, element: MoveOperandKind) { self.m().bits |= Self::mask(element); }
 
     #[inline]
     pub unsafe fn bitand(self, set: Self) -> Self { Self::with_bits(self.bits & set.bits) }
@@ -206,11 +207,11 @@ impl<E: Copy> EnumSet<E, i8> {
     pub unsafe fn contains_any(self, set: Self) -> bool { (self.bits & set.bits) != 0 }
 
     #[inline]
-    pub unsafe fn remove(this: *mut Self, element: E)
+    pub unsafe fn remove(&self, element: E)
     where
         Self: MaskConfigFlags<E>,
     {
-        (*this).bits &= !<Self as MaskConfigFlags<E>>::mask(element);
+        self.m().bits &= !<Self as MaskConfigFlags<E>>::mask(element);
     }
 }
 
@@ -222,10 +223,10 @@ impl EnumSet<WasmDetectedFeature, usize> {
     pub unsafe fn empty(self) -> bool { self.bits == 0 }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, element: WasmDetectedFeature) { (*this).bits |= Self::mask(element); }
+    pub unsafe fn add(&self, element: WasmDetectedFeature) { self.m().bits |= Self::mask(element); }
 
     #[inline]
-    pub unsafe fn add_2(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
+    pub unsafe fn add_2(&self, set: Self) { self.m().bits |= set.bits; }
 
     #[inline]
     pub unsafe fn sub(self, set: Self) -> Self { Self::with_bits(self.bits & !set.bits) }
@@ -251,12 +252,9 @@ impl EnumSet<MachineOperatorBuilderFlag, usize> {
     }
 
     #[inline]
-    pub unsafe fn bitor_assign_machine_operator_builder_flag(
-        this: *mut Self,
-        element: MachineOperatorBuilderFlag,
-    ) -> *mut Self {
-        *this = (*this).bitor_2(element);
-        this
+    pub unsafe fn bitor_assign_machine_operator_builder_flag(&self, element: MachineOperatorBuilderFlag) -> Ptr<Self> {
+        *self.m() = self.bitor_2(element);
+        self.p()
     }
 
     #[inline]
@@ -281,7 +279,7 @@ impl UseRepresentationSet {
     pub unsafe fn is_subset_of(self, set: Self) -> bool { (self.bits & set.bits) == self.bits }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
+    pub unsafe fn add(&self, set: Self) { self.m().bits |= set.bits; }
 
     #[inline]
     // DCHECK_GT(sizeof(T) * 8, static_cast<size_t>(element));
@@ -303,10 +301,10 @@ impl<E: Copy> EnumSet<E, usize> {
 
 impl ValueRepresentationSet {
     #[inline]
-    pub unsafe fn add(this: *mut Self, element: ValueRepresentation) { (*this).bits |= Self::mask(element); }
+    pub unsafe fn add(&self, element: ValueRepresentation) { self.m().bits |= Self::mask(element); }
 
     #[inline]
-    pub unsafe fn remove_all(this: *mut Self) { (*this).bits = 0; }
+    pub unsafe fn remove_all(&self) { self.m().bits = 0; }
 
     #[inline]
     pub unsafe fn bitand(self, set: Self) -> Self { Self::with_bits(self.bits & set.bits) }
@@ -321,12 +319,12 @@ impl<E: Copy, T: Copy> EnumSet<E, T> {
     pub unsafe fn to_integral(self) -> T { self.bits }
 
     #[inline]
-    pub unsafe fn bitor_assign(this: *mut Self, set: Self) -> *mut Self
+    pub unsafe fn bitor_assign(&self, set: Self) -> Ptr<Self>
     where
         Self: Bitor,
     {
-        *this = <Self as Bitor>::bitor(*this, set);
-        this
+        *self.m() = <Self as Bitor>::bitor(self, set);
+        self.p()
     }
 
     #[inline]
@@ -349,9 +347,9 @@ impl EnumSet<CompilationEvent> {
     pub unsafe fn sub(self, set: Self) -> Self { Self::with_bits(self.bits & !set.bits) }
 
     #[inline]
-    pub unsafe fn sub_assign(this: *mut Self, set: Self) -> *mut Self {
-        *this = (*this).sub(set);
-        this
+    pub unsafe fn sub_assign(&self, set: Self) -> Ptr<Self> {
+        *self.m() = (*self).sub(set);
+        self.p()
     }
 
     #[inline]
@@ -419,7 +417,7 @@ impl EnumSet<WasmModuleGenerationOption> {
     pub unsafe fn mask(element: WasmModuleGenerationOption) -> i32 { 1i32.wrapping_shl(element as u32) }
 }
 
-rt::forward!(EnumSet<BackingStoreFlag, u16> as New_2: new() -> Self = Self::new);
+rt::forward!(EnumSet<BackingStoreFlag, u16> as New_3: new() -> Self = Self::new);
 
 pub trait Mask<E>: Sized {
     unsafe fn mask(element: E) -> i32;
@@ -435,18 +433,18 @@ pub trait MaskConfigFlags<E>: Sized {
 
 impl<E: Copy> Bitor for EnumSet<E, u32> {
     #[inline(always)]
-    unsafe fn bitor(this: Self, set: Self) -> Self { EnumSet::<E, u32>::bitor(this, set) }
+    unsafe fn bitor(&self, set: Self) -> Self { EnumSet::<E, u32>::bitor(*self, set) }
 }
 
 impl<E: Copy> Bitor for EnumSet<E, usize> {
     #[inline(always)]
-    unsafe fn bitor(this: Self, set: Self) -> Self { EnumSet::<E, usize>::bitor(this, set) }
+    unsafe fn bitor(&self, set: Self) -> Self { EnumSet::<E, usize>::bitor(*self, set) }
 }
 
-rt::forward!(EnumSet<CompilationEvent> as Bitor: bitor(this: Self, set: Self) -> Self = Self::bitor);
+rt::forward!(EnumSet<CompilationEvent> as Bitor: bitor(self, set: Self) -> Self = Self::bitor);
 
 pub trait Bitor: Sized {
-    unsafe fn bitor(this: Self, set: Self) -> Self;
+    unsafe fn bitor(&self, set: Self) -> Self;
 }
 
 #[cfg(feature = "cctest")]
@@ -469,39 +467,39 @@ rt::forward!(EnumSet<WasmDetectedFeature, usize> as MaskMachineOperatorBuilderFl
 rt::forward!(EnumSet<WasmEnabledFeature> as Mask<WasmEnabledFeature>: mask(element: WasmEnabledFeature) -> i32 = Self::mask);
 rt::forward!(EnumSet<WasmModuleGenerationOption> as Mask<WasmModuleGenerationOption>: mask(element: WasmModuleGenerationOption) -> i32 = Self::mask);
 
-pub unsafe fn print_use_representation_set(os: *mut ostream, mut set: UseRepresentationSet) -> *mut ostream {
-    print_str(os, c"{".as_ptr());
+pub unsafe fn print_use_representation_set(os: Ptr<ostream>, set: UseRepresentationSet) -> Ptr<ostream> {
+    print_str(os, c"{".p());
     let mut first = true;
     while !set.empty() {
         if !first {
-            print_str(os, c", ".as_ptr());
+            print_str(os, c", ".p());
         }
         first = false;
         let bits = set.to_integral();
         let element = UseRepresentation::from_raw(count_trailing_zeros_non_zero_i8(bits) as u8);
         print_use_representation(os, element);
-        UseRepresentationSet::remove(&raw mut set, element);
+        set.remove(element);
     }
-    print_str(os, c"}".as_ptr());
+    print_str(os, c"}".p());
     os
 }
 
-pub unsafe fn print_value_representation_set(os: *mut ostream, mut set: ValueRepresentationSet) -> *mut ostream {
-    print_str(os, c"{".as_ptr());
+pub unsafe fn print_value_representation_set(os: Ptr<ostream>, set: ValueRepresentationSet) -> Ptr<ostream> {
+    print_str(os, c"{".p());
     let mut first = true;
     while !set.empty() {
         if !first {
-            print_str(os, c", ".as_ptr());
+            print_str(os, c", ".p());
         }
         first = false;
         let bits = set.to_integral();
         let element = ValueRepresentation::from_raw(count_trailing_zeros_non_zero_i8(bits) as u8);
         print_value_representation(os, element);
-        ValueRepresentationSet::remove(&raw mut set, element);
+        set.remove(element);
     }
-    print_str(os, c"}".as_ptr());
+    print_str(os, c"}".p());
     os
 }
 
-rt::forward!(*mut ostream as OpShl<UseRepresentationSet, UseRepresentation, i8>: op_shl(os: Self, set: UseRepresentationSet) -> Self = print_use_representation_set);
-rt::forward!(*mut ostream as OpShl<ValueRepresentationSet, ValueRepresentation, i8>: op_shl(os: Self, set: ValueRepresentationSet) -> Self = print_value_representation_set);
+rt::forward!(Ptr<ostream> as OpShl<UseRepresentationSet, UseRepresentation, i8>: op_shl(os: Self, set: UseRepresentationSet) -> Self = print_use_representation_set);
+rt::forward!(Ptr<ostream> as OpShl<ValueRepresentationSet, ValueRepresentation, i8>: op_shl(os: Self, set: ValueRepresentationSet) -> Self = print_value_representation_set);

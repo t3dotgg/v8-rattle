@@ -7,13 +7,14 @@
 use crate::lib::iomanip;
 use crate::lib::ctype::isprint;
 use crate::lib::iomanip::{print___iom_t6, setfill, setw};
-use crate::lib::ios::{dec, hex};
+use crate::lib::ios::{dec_plain, hex_plain};
 use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::src::base::bit_field::{BIT_FIELD_MASK_2, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_2, BitField};
 use crate::src::base::logging::unreachable;
-use crate::src::base::vector::ConstVector;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::base::vector::Vector;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::regexp::regexp_ast::{AssertionType, LookaroundType};
+use rt::{Place as _, Ptr, Text as _};
 
 // ----------------------------------------------------------------------------
 // Definition and semantics of the EXPERIMENTAL bytecode.
@@ -149,8 +150,12 @@ impl LookaroundPayload {
     #[inline]
     pub unsafe fn new(lookaround_index: u32, is_positive: bool, type_: LookaroundType) -> Self {
         Self {
-            payload: <BitField<LookaroundType, 1, 1>>::update_1(
-                <BitField<bool, 0, 1>>::update::<{ <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0>(
+            payload: <BitField<LookaroundType, 1, 1>>::update::<
+                { <BitField<LookaroundType, 1, 1>>::MASK_LOOKAROUND_TYPE },
+                0,
+                0,
+            >(
+                <BitField<bool, 0, 1>>::update::<{ <BitField<bool, 0, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_0 }>(
                     BitField::<u32, 2, 30, u32>::encode::<{ BitField::<u32, 2, 30, u32>::MAX }, { BIT_FIELD_SHIFT_2 }>(
                         lookaround_index,
                     ),
@@ -185,36 +190,40 @@ pub struct InstructionUnion {
 impl InstructionUnion {
     /// Payload of CONSUME_RANGE:
     #[inline(always)]
-    pub unsafe fn consume_range(&self) -> *mut Uc16Range { &raw const self.num_ranges as *mut Uc16Range }
+    pub unsafe fn consume_range(&self) -> Ptr<Uc16Range> { Ptr::new(&raw const self.num_ranges as *mut Uc16Range) }
 
     /// Payload of FORK, JMP and FILTER_CHILD, the next/forked program counter
     /// (pc):
     #[inline(always)]
-    pub unsafe fn pc(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
+    pub unsafe fn pc(&self) -> Ptr<i32> { Ptr::new(&raw const self.num_ranges as *mut i32) }
 
     /// Payload of SET_REGISTER_TO_CP and CLEAR_REGISTER:
     #[inline(always)]
-    pub unsafe fn register_index(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
+    pub unsafe fn register_index(&self) -> Ptr<i32> { Ptr::new(&raw const self.num_ranges as *mut i32) }
 
     /// Payload of ASSERTION:
     #[inline(always)]
-    pub unsafe fn assertion_type(&self) -> *mut AssertionType { &raw const self.num_ranges as *mut AssertionType }
+    pub unsafe fn assertion_type(&self) -> Ptr<AssertionType> {
+        Ptr::new(&raw const self.num_ranges as *mut AssertionType)
+    }
 
     /// Payload of SET_QUANTIFIER_TO_CLOCK and FILTER_QUANTIFIER:
     #[inline(always)]
-    pub unsafe fn quantifier_id(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
+    pub unsafe fn quantifier_id(&self) -> Ptr<i32> { Ptr::new(&raw const self.num_ranges as *mut i32) }
 
     /// Payload of FILTER_GROUP:
     #[inline(always)]
-    pub unsafe fn group_id(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
+    pub unsafe fn group_id(&self) -> Ptr<i32> { Ptr::new(&raw const self.num_ranges as *mut i32) }
 
     /// Payload of WRITE_LOOKAROUND_TABLE and FILTER_LOOKAROUND:
     #[inline(always)]
-    pub unsafe fn lookaround_id(&self) -> *mut i32 { &raw const self.num_ranges as *mut i32 }
+    pub unsafe fn lookaround_id(&self) -> Ptr<i32> { Ptr::new(&raw const self.num_ranges as *mut i32) }
 
     /// Payload of READ_LOOKAROUND_TABLE and START_LOOKAROUND:
     #[inline(always)]
-    pub unsafe fn lookaround(&self) -> *mut LookaroundPayload { &raw const self.num_ranges as *mut LookaroundPayload }
+    pub unsafe fn lookaround(&self) -> Ptr<LookaroundPayload> {
+        Ptr::new(&raw const self.num_ranges as *mut LookaroundPayload)
+    }
 }
 
 impl Instruction {
@@ -222,7 +231,7 @@ impl Instruction {
     pub unsafe fn consume_range(min: u16, max: u16) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::CONSUME_RANGE;
-        *result.payload.consume_range() = Uc16Range { min, max };
+        *result.payload.consume_range().m() = Uc16Range { min, max };
         result
     }
 
@@ -255,7 +264,7 @@ impl Instruction {
     pub unsafe fn set_register_to_cp(register_index: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::SET_REGISTER_TO_CP;
-        *result.payload.register_index() = register_index;
+        *result.payload.register_index().m() = register_index;
         result
     }
 
@@ -263,7 +272,7 @@ impl Instruction {
     pub unsafe fn assertion(t: AssertionType) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::ASSERTION;
-        *result.payload.assertion_type() = t;
+        *result.payload.assertion_type().m() = t;
         result
     }
 
@@ -271,7 +280,7 @@ impl Instruction {
     pub unsafe fn clear_register(register_index: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::CLEAR_REGISTER;
-        *result.payload.register_index() = register_index;
+        *result.payload.register_index().m() = register_index;
         result
     }
 
@@ -279,7 +288,7 @@ impl Instruction {
     pub unsafe fn set_quantifier_to_clock(quantifier_id: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::SET_QUANTIFIER_TO_CLOCK;
-        *result.payload.quantifier_id() = quantifier_id;
+        *result.payload.quantifier_id().m() = quantifier_id;
         result
     }
 
@@ -287,7 +296,7 @@ impl Instruction {
     pub unsafe fn filter_quantifier(quantifier_id: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::FILTER_QUANTIFIER;
-        *result.payload.quantifier_id() = quantifier_id;
+        *result.payload.quantifier_id().m() = quantifier_id;
         result
     }
 
@@ -295,7 +304,7 @@ impl Instruction {
     pub unsafe fn filter_group(group_id: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::FILTER_GROUP;
-        *result.payload.group_id() = group_id;
+        *result.payload.group_id().m() = group_id;
         result
     }
 
@@ -303,7 +312,7 @@ impl Instruction {
     pub unsafe fn filter_lookaround(lookaround_id: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::FILTER_LOOKAROUND;
-        *result.payload.lookaround_id() = lookaround_id;
+        *result.payload.lookaround_id().m() = lookaround_id;
         result
     }
 
@@ -325,7 +334,7 @@ impl Instruction {
     pub unsafe fn start_lookaround(lookaround_index: i32, is_positive: bool, type_: LookaroundType) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::START_LOOKAROUND;
-        *result.payload.lookaround() = LookaroundPayload::new(lookaround_index as u32, is_positive, type_);
+        *result.payload.lookaround().m() = LookaroundPayload::new(lookaround_index as u32, is_positive, type_);
         result
     }
 
@@ -340,7 +349,7 @@ impl Instruction {
     pub unsafe fn write_look_table(index: i32) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::WRITE_LOOKAROUND_TABLE;
-        *result.payload.lookaround_id() = index;
+        *result.payload.lookaround_id().m() = index;
         result
     }
 
@@ -348,7 +357,7 @@ impl Instruction {
     pub unsafe fn read_look_table(index: i32, is_positive: bool, type_: LookaroundType) -> Self {
         let mut result = rt::room!(Self);
         result.opcode = InstructionOpcode::READ_LOOKAROUND_TABLE;
-        *result.payload.lookaround() = LookaroundPayload::new(index as u32, is_positive, type_);
+        *result.payload.lookaround().m() = LookaroundPayload::new(index as u32, is_positive, type_);
         result
     }
 
@@ -365,11 +374,11 @@ impl Instruction {
 
 const _: () = assert!(size_of::<Instruction>() == 8);
 
-pub unsafe fn print_ascii_or_hex(os: *mut ostream, c: u16) -> *mut ostream {
+pub unsafe fn print_ascii_or_hex(os: Ptr<ostream>, c: u16) -> Ptr<ostream> {
     if c < 128 && isprint(c as i32) != 0 {
         print_i8(os, c as i8);
     } else {
-        ostream::shl_2(ostream::shl_i32(ostream::shl_2(print_str(os, c"0x".as_ptr()), Some(hex)), c as i32), Some(dec));
+        print_str(os, c"0x".p()).shl_2(Some(hex_plain)).shl_i32(c as i32).shl_2(Some(dec_plain));
     }
     os
 }
@@ -396,26 +405,26 @@ pub unsafe fn print_ascii_or_hex(os: *mut ostream, c: u16) -> *mut ostream {
 // and then still have almost 2^30 instructions left over for something like
 // zero-width assertions and captures.
 
-pub unsafe fn print_instruction(os: *mut ostream, inst: *const Instruction) -> *mut ostream {
-    match (*inst).opcode {
+pub unsafe fn print_instruction(os: Ptr<ostream>, inst: Ptr<Instruction>) -> Ptr<ostream> {
+    match inst.opcode {
         InstructionOpcode::CONSUME_RANGE => {
-            print_str(os, c"CONSUME_RANGE [".as_ptr());
-            print_ascii_or_hex(os, (*(*inst).payload.consume_range()).min);
-            print_str(os, c", ".as_ptr());
-            print_ascii_or_hex(os, (*(*inst).payload.consume_range()).max);
-            print_str(os, c"]".as_ptr());
+            print_str(os, c"CONSUME_RANGE [".p());
+            print_ascii_or_hex(os, inst.payload.consume_range().min);
+            print_str(os, c", ".p());
+            print_ascii_or_hex(os, inst.payload.consume_range().max);
+            print_str(os, c"]".p());
         }
         InstructionOpcode::RANGE_COUNT => {
-            ostream::shl_i32(print_str(os, c"RANGE_COUNT ".as_ptr()), (*inst).payload.num_ranges);
+            print_str(os, c"RANGE_COUNT ".p()).shl_i32(inst.payload.num_ranges);
         }
         InstructionOpcode::ASSERTION => {
-            print_str(os, c"ASSERTION ".as_ptr());
-            match *(*inst).payload.assertion_type() {
+            print_str(os, c"ASSERTION ".p());
+            match *inst.payload.assertion_type() {
                 AssertionType::START_OF_INPUT => {
-                    print_str(os, c"START_OF_INPUT".as_ptr());
+                    print_str(os, c"START_OF_INPUT".p());
                 }
                 AssertionType::END_OF_INPUT => {
-                    print_str(os, c"END_OF_INPUT".as_ptr());
+                    print_str(os, c"END_OF_INPUT".p());
                 }
                 AssertionType::END_OF_BUFFER => {
                     // \Z requires /u, which the experimental engine doesn't accept,
@@ -423,66 +432,66 @@ pub unsafe fn print_instruction(os: *mut ostream, inst: *const Instruction) -> *
                     unreachable!();
                 }
                 AssertionType::START_OF_LINE => {
-                    print_str(os, c"START_OF_LINE".as_ptr());
+                    print_str(os, c"START_OF_LINE".p());
                 }
                 AssertionType::END_OF_LINE => {
-                    print_str(os, c"END_OF_LINE".as_ptr());
+                    print_str(os, c"END_OF_LINE".p());
                 }
                 AssertionType::BOUNDARY => {
-                    print_str(os, c"BOUNDARY".as_ptr());
+                    print_str(os, c"BOUNDARY".p());
                 }
                 AssertionType::NON_BOUNDARY => {
-                    print_str(os, c"NON_BOUNDARY".as_ptr());
+                    print_str(os, c"NON_BOUNDARY".p());
                 }
             }
         }
         InstructionOpcode::FORK => {
-            ostream::shl_i32(print_str(os, c"FORK ".as_ptr()), *(*inst).payload.pc());
+            print_str(os, c"FORK ".p()).shl_i32(*inst.payload.pc());
         }
         InstructionOpcode::JMP => {
-            ostream::shl_i32(print_str(os, c"JMP ".as_ptr()), *(*inst).payload.pc());
+            print_str(os, c"JMP ".p()).shl_i32(*inst.payload.pc());
         }
         InstructionOpcode::ACCEPT => {
-            print_str(os, c"ACCEPT".as_ptr());
+            print_str(os, c"ACCEPT".p());
         }
         InstructionOpcode::SET_REGISTER_TO_CP => {
-            ostream::shl_i32(print_str(os, c"SET_REGISTER_TO_CP ".as_ptr()), *(*inst).payload.register_index());
+            print_str(os, c"SET_REGISTER_TO_CP ".p()).shl_i32(*inst.payload.register_index());
         }
         InstructionOpcode::CLEAR_REGISTER => {
-            ostream::shl_i32(print_str(os, c"CLEAR_REGISTER ".as_ptr()), *(*inst).payload.register_index());
+            print_str(os, c"CLEAR_REGISTER ".p()).shl_i32(*inst.payload.register_index());
         }
         InstructionOpcode::SET_QUANTIFIER_TO_CLOCK => {
-            ostream::shl_i32(print_str(os, c"SET_QUANTIFIER_TO_CLOCK ".as_ptr()), *(*inst).payload.quantifier_id());
+            print_str(os, c"SET_QUANTIFIER_TO_CLOCK ".p()).shl_i32(*inst.payload.quantifier_id());
         }
         InstructionOpcode::FILTER_QUANTIFIER => {
-            ostream::shl_i32(print_str(os, c"FILTER_QUANTIFIER ".as_ptr()), *(*inst).payload.quantifier_id());
+            print_str(os, c"FILTER_QUANTIFIER ".p()).shl_i32(*inst.payload.quantifier_id());
         }
         InstructionOpcode::FILTER_GROUP => {
-            ostream::shl_i32(print_str(os, c"FILTER_GROUP ".as_ptr()), *(*inst).payload.group_id());
+            print_str(os, c"FILTER_GROUP ".p()).shl_i32(*inst.payload.group_id());
         }
         InstructionOpcode::FILTER_LOOKAROUND => {
-            ostream::shl_i32(print_str(os, c"FILTER_LOOKAROUND ".as_ptr()), *(*inst).payload.lookaround_id());
+            print_str(os, c"FILTER_LOOKAROUND ".p()).shl_i32(*inst.payload.lookaround_id());
         }
         InstructionOpcode::FILTER_CHILD => {
-            ostream::shl_i32(print_str(os, c"FILTER_CHILD ".as_ptr()), *(*inst).payload.pc());
+            print_str(os, c"FILTER_CHILD ".p()).shl_i32(*inst.payload.pc());
         }
         InstructionOpcode::BEGIN_LOOP => {
-            print_str(os, c"BEGIN_LOOP".as_ptr());
+            print_str(os, c"BEGIN_LOOP".p());
         }
         InstructionOpcode::END_LOOP => {
-            print_str(os, c"END_LOOP".as_ptr());
+            print_str(os, c"END_LOOP".p());
         }
         InstructionOpcode::START_LOOKAROUND => {
-            print_lookaround_payload(print_str(os, c"START_LOOKAROUND ".as_ptr()), (*inst).payload.lookaround());
+            print_lookaround_payload(print_str(os, c"START_LOOKAROUND ".p()), inst.payload.lookaround());
         }
         InstructionOpcode::END_LOOKAROUND => {
-            print_str(os, c"END_LOOKAROUND".as_ptr());
+            print_str(os, c"END_LOOKAROUND".p());
         }
         InstructionOpcode::WRITE_LOOKAROUND_TABLE => {
-            ostream::shl_i32(print_str(os, c"WRITE_LOOKAROUND_TABLE ".as_ptr()), *(*inst).payload.lookaround_id());
+            print_str(os, c"WRITE_LOOKAROUND_TABLE ".p()).shl_i32(*inst.payload.lookaround_id());
         }
         InstructionOpcode::READ_LOOKAROUND_TABLE => {
-            print_lookaround_payload(print_str(os, c"READ_LOOKAROUND_TABLE ".as_ptr()), (*inst).payload.lookaround());
+            print_lookaround_payload(print_str(os, c"READ_LOOKAROUND_TABLE ".p()), inst.payload.lookaround());
         }
     }
     os
@@ -501,46 +510,42 @@ pub unsafe fn digits_required_below(n: i32) -> i32 {
     result
 }
 
-pub unsafe fn print_instruction_vector(os: *mut ostream, insts: ConstVector<Instruction>) -> *mut ostream {
+pub unsafe fn print_instruction_vector(os: Ptr<ostream>, insts: Vector<Instruction>) -> Ptr<ostream> {
     let inst_num = insts.length();
     let line_digit_num = digits_required_below(inst_num);
     let mut i: i32 = 0;
     while i != inst_num {
         let inst = insts.index(i as usize);
-        ostream::shl(
-            print_instruction(
-                print_str(
-                    ostream::shl_i32(
-                        print___iom_t6(iomanip::print_i8(os, setfill(b'0' as i8)), setw(line_digit_num)),
-                        i,
-                    ),
-                    c": ".as_ptr(),
-                ),
-                inst,
+        print_instruction(
+            print_str(
+                print___iom_t6(iomanip::print_i8(os, setfill(b'0' as i8)), setw(line_digit_num)).shl_i32(i),
+                c": ".p(),
             ),
-            Some(endl),
-        );
+            inst,
+        )
+        .shl(Some(endl_plain));
         i = i.wrapping_add(1);
     }
     os
 }
 
-pub unsafe fn print_lookaround_payload(os: *mut ostream, payload: *const LookaroundPayload) -> *mut ostream {
+pub unsafe fn print_lookaround_payload(os: Ptr<ostream>, payload: Ptr<LookaroundPayload>) -> Ptr<ostream> {
     print_str(
         print_str(
             print_str(
                 print_str(
-                    print_str(ostream::shl_u32(os, (*payload).index()), c" (".as_ptr()),
-                    if matches!((*payload).type_(), LookaroundType::LOOKAHEAD) {
-                        c"ahead".as_ptr()
-                    } else {
-                        c"behind".as_ptr()
-                    },
+                    print_str(os.shl_u32(payload.index()), c" (".p()),
+                    if matches!(payload.type_(), LookaroundType::LOOKAHEAD) { c"ahead".p() } else { c"behind".p() },
                 ),
-                c", ".as_ptr(),
+                c", ".p(),
             ),
-            if (*payload).is_positive() { rt::literal(b"positive\0") } else { rt::literal(b"negative\0") } as *const i8,
+            (if payload.is_positive() {
+                Ptr::new(rt::literal(b"positive\0"))
+            } else {
+                Ptr::new(rt::literal(b"negative\0"))
+            })
+            .cast(),
         ),
-        c")".as_ptr(),
+        c")".p(),
     )
 }

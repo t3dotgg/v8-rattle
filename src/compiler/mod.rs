@@ -68,6 +68,7 @@ pub mod frame_states;
 pub mod functional_list;
 #[cfg(feature = "v8")]
 pub mod globals;
+#[cfg(feature = "v8")]
 pub mod graph_assembler;
 #[cfg(feature = "v8")]
 pub mod graph_reducer;
@@ -202,7 +203,6 @@ pub mod turbofan_graph_visualizer;
 pub mod turbofan_typer;
 #[cfg(feature = "v8")]
 pub mod turbofan_types;
-#[cfg(feature = "v8")]
 pub mod turboshaft;
 #[cfg(feature = "v8")]
 pub mod type_cache;

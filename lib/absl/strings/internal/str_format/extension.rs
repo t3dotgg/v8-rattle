@@ -18,7 +18,7 @@
 use crate::lib::absl::strings::str_format::{FormatConversionChar, FormatConversionCharSet};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _, offset_of};
 #[cfg(feature = "unittests")]
 use crate::lib::absl::strings::internal::str_format::output::{AbslFormatFlush, invoke_flush};
 #[cfg(feature = "unittests")]
@@ -45,32 +45,32 @@ pub mod length_mod {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatRawSinkImpl {
-    pub sink: *mut rt::c_void,
-    pub write: Option<unsafe extern "C" fn(*mut rt::c_void, string_view)>,
+    pub sink: Ptr<rt::c_void>,
+    pub write: Option<unsafe extern "C" fn(*mut rt::c_void, rt::Words<u64, u64>)>,
 }
 
 impl FormatRawSinkImpl {
     #[inline]
-    pub unsafe fn write(this: *mut Self, s: string_view) { rt::known((*this).write)((*this).sink, s); }
+    pub unsafe fn write(&self, s: string_view) { rt::known(self.write)(self.sink.raw(), rt::same_bytes(s)); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn flush<T: Copy>(r: *mut rt::c_void, s: string_view)
+    pub unsafe fn flush<T: Copy>(r: Ptr<rt::c_void>, s: string_view)
     where
-        *mut T: AbslFormatFlush,
+        Ptr<T>: AbslFormatFlush,
     {
-        invoke_flush(r as *mut T, s);
+        invoke_flush::<T>(r.cast(), s);
     }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(FormatRawSinkImpl as NewWithRaw<FormatSink>: new(raw: *mut FormatSink) -> Self = Self::from_format_sink);
+rt::forward!(FormatRawSinkImpl as NewWithRaw<FormatSink>: new(raw: Ptr<FormatSink>) -> Self = Self::from_format_sink);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatRawSinkImpl as NewWithRaw<FILESink>: new(raw: *mut FILESink) -> Self = Self::from_file_sink);
+rt::forward!(FormatRawSinkImpl as NewWithRaw<FILESink>: new(raw: Ptr<FILESink>) -> Self = Self::from_file_sink);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatRawSinkImpl as NewWithRaw<ostream>: new(raw: *mut ostream) -> Self = Self::from_ostream);
+rt::forward!(FormatRawSinkImpl as NewWithRaw<ostream>: new(raw: Ptr<ostream>) -> Self = Self::from_ostream);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatRawSinkImpl as NewWithRaw<string>: new(raw: *mut string) -> Self = Self::from_string);
+rt::forward!(FormatRawSinkImpl as NewWithRaw<string>: new(raw: Ptr<string>) -> Self = Self::from_string);
 
 /// An abstraction to which conversions write their string data.
 #[repr(C)]
@@ -78,42 +78,39 @@ rt::forward!(FormatRawSinkImpl as NewWithRaw<string>: new(raw: *mut string) -> S
 pub struct FormatSinkImpl {
     pub raw: FormatRawSinkImpl,
     pub size: usize,
-    pub pos: *mut i8,
+    pub pos: Ptr<i8>,
     pub buf: [i8; 1024],
 }
 
 impl FormatSinkImpl {
     #[inline]
-    pub unsafe fn flush(this: *mut Self) {
-        FormatRawSinkImpl::write(
-            &raw mut (*this).raw,
-            string_view::with_value(
-                &raw mut (*this).buf as *const i8,
-                rt::ptr_diff((*this).pos, &raw mut (*this).buf as *const i8) as usize,
-            ),
-        );
-        (*this).pos = &raw mut (*this).buf as *mut i8;
+    pub unsafe fn flush(&self) {
+        self.raw.write(string_view::with_value(
+            self.buf.p().cast(),
+            rt::ptr_diff(self.pos, self.buf.p().cast::<i8>()) as usize,
+        ));
+        self.m().pos = self.buf.p().cast();
     }
 
     #[inline]
-    pub unsafe fn append(this: *mut Self, v: string_view) {
+    pub unsafe fn append(&self, v: string_view) {
         let n = v.size();
         if n == 0 {
             return;
         }
-        (*this).size = (*this).size.wrapping_add(n);
-        if n >= Self::avail(this) {
-            Self::flush(this);
-            FormatRawSinkImpl::write(&raw mut (*this).raw, v);
+        self.m().size = self.size.wrapping_add(n);
+        if n >= self.avail() {
+            self.flush();
+            self.raw.write(v);
             return;
         }
-        rt::memcpy((*this).pos as *mut rt::c_void, v.data() as *const rt::c_void, n);
-        (*this).pos = (*this).pos.add(n);
+        rt::memcpy(self.pos.cast::<rt::c_void>(), v.data().cast::<rt::c_void>(), n);
+        self.m().pos = self.pos.add(n);
     }
 
     #[inline]
-    pub unsafe fn avail(this: *const Self) -> usize {
-        rt::ptr_diff((&raw const (*this).buf as *const i8).add(rt::len(&raw const (*this).buf)), (*this).pos) as usize
+    pub unsafe fn avail(&self) -> usize {
+        rt::ptr_diff(self.buf.p().cast::<i8>().add(rt::len(self.buf.p())), self.pos) as usize
     }
 }
 

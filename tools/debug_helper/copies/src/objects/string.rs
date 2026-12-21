@@ -8,6 +8,7 @@ use crate::src::objects::instance_type::{InstanceType, STRING_REPRESENTATION_AND
 use crate::src::objects::string::String;
 use crate::tools::debug_helper::debug_helper::TypeCheckResult;
 use crate::tools::debug_helper::get_object_properties::{StringGetDispatcher, TypedObject};
+use rt::{Place as _, Ptr, Text as _};
 
 impl String {
     /// Similar to the above, but using instance type. Since there is no
@@ -16,10 +17,10 @@ impl String {
     /// TODO(leszeks): Remove this, preferring DispatchToSpecificType instead.
     #[inline]
     pub unsafe fn dispatch_to_specific_type_without_cast(
-        ret: *mut TypedObject,
+        ret: Ptr<TypedObject>,
         instance_type: InstanceType,
-        args: *mut usize,
-        args_2: *mut TypeCheckResult,
+        args: Ptr<usize>,
+        args_2: Ptr<TypeCheckResult>,
     ) {
         match instance_type as u32 & STRING_REPRESENTATION_AND_ENCODING_MASK {
             8 => {

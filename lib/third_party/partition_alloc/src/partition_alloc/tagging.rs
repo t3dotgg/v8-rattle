@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/tagging.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // This file contains method definitions to support Armv8.5-A's memory tagging
 // extension.
 

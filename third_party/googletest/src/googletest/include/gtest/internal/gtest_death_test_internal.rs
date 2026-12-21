@@ -30,34 +30,33 @@
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-death-test-internal.h
 
 use std::ptr;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::memory::Delete;
 use crate::lib::string::string;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{MatcherString, PolymorphicMatcher};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::close;
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::DeathTestImpl;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     contains_regex_str, contains_regex_string,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn make_death_test_matcher(ret: *mut MatcherString, regex: *const i8) {
-    PolymorphicMatcher::to_matcher::<_, string>(ret, &rt::scoped(contains_regex_str(regex)).0);
+pub unsafe fn make_death_test_matcher(ret: Ptr<MatcherString>, regex: Ptr<i8>) {
+    rt::scoped(contains_regex_str(regex)).0.to_matcher_string(ret);
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn make_death_test_matcher_string(ret: *mut MatcherString, regex: *const string) {
-    PolymorphicMatcher::to_matcher::<_, string>(ret, &rt::scoped(contains_regex_string(regex)).0);
+pub unsafe fn make_death_test_matcher_string(ret: Ptr<MatcherString>, regex: Ptr<string>) {
+    rt::scoped(contains_regex_string(regex)).0.to_matcher_string(ret);
 }
 
 /// If a Matcher<const ::std::string&> is passed to EXPECT_DEATH (etc.), it's
 /// used directly.
 #[inline]
-pub unsafe fn make_death_test_matcher_string_matcher(ret: *mut MatcherString, matcher: *mut MatcherString) {
-    *ret = MatcherString::new_move(matcher);
+pub unsafe fn make_death_test_matcher_string_matcher(ret: Ptr<MatcherString>, matcher: Ptr<MatcherString>) {
+    *ret.m() = MatcherString::new_move(matcher);
 }
 
 // DeathTest is a class that hides much of the complexity of the
@@ -76,32 +75,29 @@ pub unsafe fn make_death_test_matcher_string_matcher(ret: *mut MatcherString, ma
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeathTest {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 /// A helper class that aborts a death test when it's deleted.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReturnSentinel {
-    pub test: *mut DeathTest,
+    pub test: Ptr<DeathTest>,
 }
 
 impl ReturnSentinel {
     #[inline]
-    pub unsafe fn new(test: *mut DeathTest) -> Self { Self { test } }
+    pub unsafe fn new(test: Ptr<DeathTest>) -> Self { Self { test } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DeathTestImpl::abort(
-            (*this).test as *mut DeathTestImpl,
-            DeathTestAbortReason::TEST_ENCOUNTERED_RETURN_STATEMENT,
-        );
+    pub unsafe fn destroy(&self) {
+        self.test.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_ENCOUNTERED_RETURN_STATEMENT);
     }
 }
 
 impl rt::Destroy for ReturnSentinel {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReturnSentinel) { ReturnSentinel::destroy(this) }
+    unsafe fn destroy(this: *mut ReturnSentinel) { ReturnSentinel::destroy(&*this) }
 }
 
 /// An enumeration of possible roles that may be taken when a death
@@ -127,10 +123,10 @@ pub enum DeathTestAbortReason {
 
 impl DeathTest {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DeathTestVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DeathTestVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 impl TestRole {
@@ -157,8 +153,8 @@ impl DeathTestAbortReason {
 impl DeathTest {
     /// Assumes one of the above roles.
     #[inline(always)]
-    pub unsafe fn assume_role(this: *mut Self) -> TestRole {
-        TestRole::from_raw(((**(this as *const *const DeathTestVtable)).assume_role)(this))
+    pub unsafe fn assume_role(&self) -> TestRole {
+        TestRole::from_raw(((*self.p().cast::<Ptr<DeathTestVtable>>()).assume_role)(self.p().raw()))
     }
 }
 
@@ -177,10 +173,10 @@ pub static DEATH_TEST_VTABLE: rt::Const<(rt::VTable<DeathTestVtable>,)> = rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeathTestVtable {
-        destroy: DeathTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeathTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         assume_role: |p0| rt::pure_virtual(),
         wait: |p0| rt::pure_virtual(),
@@ -189,24 +185,22 @@ pub static DEATH_TEST_VTABLE: rt::Const<(rt::VTable<DeathTestVtable>,)> = rt::Co
     },
 },));
 
-rt::forward!(DeathTest as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 /// Factory interface for death tests.  May be mocked out for testing.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeathTestFactory {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl DeathTestFactory {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(DEATH_TEST_FACTORY_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(DEATH_TEST_FACTORY_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const DeathTestFactoryVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<DeathTestFactoryVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -215,23 +209,21 @@ pub struct DeathTestFactoryVtable {
     pub destroy: unsafe fn(*mut DeathTestFactory),
     pub delete: unsafe fn(*mut DeathTestFactory),
     pub create:
-        unsafe fn(*mut DeathTestFactory, *const i8, *mut MatcherString, *const i8, i32, *mut *mut DeathTest) -> bool,
+        unsafe fn(*mut DeathTestFactory, *const i8, *mut MatcherString, *const i8, i32, *mut Ptr<DeathTest>) -> bool,
 }
 
 pub static DEATH_TEST_FACTORY_VTABLE: rt::Const<(rt::VTable<DeathTestFactoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DeathTestFactoryVtable {
-        destroy: DeathTestFactory::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DeathTestFactory::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         create: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
     },
 },));
-
-rt::forward!(DeathTestFactory as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// A concrete DeathTestFactory implementation for normal use.
 #[repr(C)]
@@ -240,16 +232,18 @@ pub struct DefaultDeathTestFactory {
     pub base: DeathTestFactory,
 }
 
+rt::derives!(DefaultDeathTestFactory, base: DeathTestFactory);
+
 impl DefaultDeathTestFactory {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: DeathTestFactory::new() };
-        this.base.vptr = rt::table!(DEFAULT_DEATH_TEST_FACTORY_VTABLE);
+        this.vptr = Ptr::new(rt::table!(DEFAULT_DEATH_TEST_FACTORY_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DeathTestFactory::destroy(this as *mut DeathTestFactory); }
+    pub unsafe fn destroy(&self) { DeathTestFactory::destroy(self); }
 }
 
 #[repr(C)]
@@ -263,7 +257,7 @@ pub struct DefaultDeathTestFactoryVtable {
         *mut MatcherString,
         *const i8,
         i32,
-        *mut *mut DeathTest,
+        *mut Ptr<DeathTest>,
     ) -> bool,
 }
 
@@ -272,12 +266,14 @@ pub static DEFAULT_DEATH_TEST_FACTORY_VTABLE: rt::Const<(rt::VTable<DefaultDeath
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DefaultDeathTestFactoryVtable {
-            destroy: DefaultDeathTestFactory::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DefaultDeathTestFactory::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            create: DefaultDeathTestFactory::create,
+            create: |p0, p1, p2, p3, p4, p5| unsafe {
+                (*p0).create(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, Ptr::new(p5))
+            },
         },
     },));
 
@@ -295,29 +291,27 @@ pub struct InternalRunDeathTestFlag {
 
 impl InternalRunDeathTestFlag {
     #[inline]
-    pub unsafe fn new(a_file: *const string, a_line: i32, an_index: i32, a_write_fd: i32) -> Self {
+    pub unsafe fn new(a_file: Ptr<string>, a_line: i32, an_index: i32, a_write_fd: i32) -> Self {
         Self { file: string::new_copy(a_file), line: a_line, index: an_index, write_fd: a_write_fd }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        if (*this).write_fd >= 0 {
-            close((*this).write_fd);
+    pub unsafe fn destroy(&self) {
+        if self.write_fd >= 0 {
+            close(self.write_fd);
         }
-        string::destroy(&raw mut (*this).file);
+        self.file.destroy();
     }
 
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *const string { &raw const (*this).file }
+    pub unsafe fn file(&self) -> Ptr<string> { self.file.p() }
 
     #[inline]
-    pub unsafe fn line(this: *const Self) -> i32 { (*this).line }
+    pub unsafe fn line(&self) -> i32 { self.line }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { (*this).index }
+    pub unsafe fn index(&self) -> i32 { self.index }
 
     #[inline]
-    pub unsafe fn write_fd(this: *const Self) -> i32 { (*this).write_fd }
+    pub unsafe fn write_fd(&self) -> i32 { self.write_fd }
 }
-
-rt::forward!(InternalRunDeathTestFlag as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);

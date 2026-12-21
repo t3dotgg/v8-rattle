@@ -61,8 +61,7 @@ use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector;
 use crate::third_party::abseil_cpp::absl::container::internal::inlined_vector::StorageDataSourceLocation;
-use std::ptr;
-use std::marker::PhantomData;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::absl::types::span::absl_hash_value;
 #[cfg(not(feature = "libv8.so"))]
@@ -148,30 +147,25 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::{AbslHashValueWi
 ///   MyRoutine(absl::Span<const int>(my_array, 10));
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Span<T, U = *const T> {
-    pub ptr: U,
+pub struct Span<T> {
+    pub ptr: Ptr<T>,
     pub len: usize,
-    pub _of: PhantomData<T>,
-}
-
-impl Span<SourceLocation, *mut SourceLocation> {
-    #[inline]
-    pub unsafe fn new() -> Self { Self::with_array(ptr::null_mut(), 0) }
 }
 
 impl<T: Copy> Span<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_array(ptr::null(), 0) }
+    pub unsafe fn new() -> Self { Self::with_array(Ptr::null(), 0) }
+
+    #[inline]
+    pub unsafe fn with_array(array: Ptr<T>, length: usize) -> Self { Self { ptr: array, len: length } }
 
     /// Implicit conversion constructors
     #[inline]
-    pub unsafe fn from_wasm_opcode<const N: usize>(a: *const [T; N]) -> Self { Self::with_array(a as *const T, N) }
+    pub unsafe fn from_wasm_opcode<const N: usize>(a: Ptr<[T; N]>) -> Self { Self::with_array(a.cast(), N) }
 
     /// Implicit reference constructor for a read-only `Span<const T>` type
     #[inline]
-    pub unsafe fn from_vector(v: *const vector<T, allocator<T>>) -> Self {
-        Self::with_array(get_data(v), vector::size(v))
-    }
+    pub unsafe fn from_vector(v: Ptr<vector<T, allocator<T>>>) -> Self { Self::with_array(get_data(v), v.size()) }
 
     /// Implicit constructor from an initializer list, making it possible to pass a
     /// brace-enclosed initializer list to a function expecting a `Span`. Such
@@ -210,6 +204,21 @@ impl<T: Copy> Span<T> {
     #[inline]
     pub unsafe fn from_initializer_list(v: initializer_list<T>) -> Self { Self::with_array(v.begin(), v.size()) }
 
+    // Accessors
+
+    /// Span::data()
+    ///
+    /// Returns a pointer to the span's underlying array of data (which is held
+    /// outside the span).
+    #[inline]
+    pub unsafe fn data(self) -> Ptr<T> { self.ptr }
+
+    /// Span::size()
+    ///
+    /// Returns the size of this span.
+    #[inline]
+    pub unsafe fn size(self) -> usize { self.len }
+
     /// Span::empty()
     ///
     /// Returns a boolean indicating whether or not this span is considered empty.
@@ -220,7 +229,7 @@ impl<T: Copy> Span<T> {
     ///
     /// Returns a reference to the i'th element of this span.
     #[inline]
-    pub unsafe fn index(self, i: usize) -> *const T {
+    pub unsafe fn index(self, i: usize) -> Ptr<T> {
         hardening_assert_lt_usize(i, self.size());
         self.ptr.add(i)
     }
@@ -230,7 +239,7 @@ impl<T: Copy> Span<T> {
     /// Returns an iterator pointing to the first element of this span, or `end()`
     /// if the span is empty.
     #[inline]
-    pub unsafe fn begin(self) -> *const T { self.data() }
+    pub unsafe fn begin(self) -> Ptr<T> { self.data() }
 
     /// Span::end()
     ///
@@ -238,27 +247,7 @@ impl<T: Copy> Span<T> {
     /// end of this span. This iterator acts as a placeholder; attempting to
     /// access it results in undefined behavior.
     #[inline]
-    pub unsafe fn end(self) -> *const T { self.data().add(self.size()) }
-}
-
-impl<T: Copy, U: Copy> Span<T, U> {
-    #[inline]
-    pub unsafe fn with_array(array: U, length: usize) -> Self { Self { ptr: array, len: length, _of: PhantomData } }
-
-    // Accessors
-
-    /// Span::data()
-    ///
-    /// Returns a pointer to the span's underlying array of data (which is held
-    /// outside the span).
-    #[inline]
-    pub unsafe fn data(self) -> U { self.ptr }
-
-    /// Span::size()
-    ///
-    /// Returns the size of this span.
-    #[inline]
-    pub unsafe fn size(self) -> usize { self.len }
+    pub unsafe fn end(self) -> Ptr<T> { self.data().add(self.size()) }
 }
 
 #[cfg(feature = "unittests")]
@@ -303,11 +292,11 @@ rt::forward!(MixingHashState as AbslHashValueWithHashState<Span<i32>, i32, Mixin
 /// NOTE: To avoid undefined behavior if the container is empty, use `.data()`
 /// or pass the container directly instead of using `&v[0]` or `&v[v.size()]`.
 #[inline]
-pub unsafe fn make_span_ptr(ptr: *const SourceLocation, size: usize) -> Span<SourceLocation> {
+pub unsafe fn make_span_ptr(ptr: Ptr<SourceLocation>, size: usize) -> Span<SourceLocation> {
     Span::with_array(ptr, size)
 }
 
 #[inline]
-pub unsafe fn make_span(c: *const InlinedVector<SourceLocation, 1, StorageDataSourceLocation>) -> Span<SourceLocation> {
-    make_span_ptr(get_data(c), InlinedVector::size(c))
+pub unsafe fn make_span(c: Ptr<InlinedVector<SourceLocation, 1, StorageDataSourceLocation>>) -> Span<SourceLocation> {
+    make_span_ptr(get_data(c), c.size())
 }

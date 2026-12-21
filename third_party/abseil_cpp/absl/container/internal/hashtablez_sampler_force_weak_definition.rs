@@ -14,4 +14,8 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/hashtablez_sampler_force_weak_definition.cc
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub unsafe fn absl_container_internal_sample_everything() -> bool { false }

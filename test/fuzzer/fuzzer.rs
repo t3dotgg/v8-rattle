@@ -5,77 +5,78 @@
 // From test/fuzzer/fuzzer.cc
 
 #[cfg(feature = "v8_simple_inspector_fuzzer")]
-use crate::test_::fuzzer::inspector_fuzzer::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::inspector_fuzzer::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_json_fuzzer")]
-use crate::test_::fuzzer::json::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::json::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_multi_return_fuzzer")]
-use crate::test_::fuzzer::multi_return::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::multi_return::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_parser_fuzzer")]
-use crate::test_::fuzzer::parser::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::parser::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
-use crate::test_::fuzzer::regexp::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::regexp::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]
-use crate::test_::fuzzer::wasm::async_::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::async_::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_code_fuzzer")]
-use crate::test_::fuzzer::wasm::code::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::code::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_compile_fuzzer")]
-use crate::test_::fuzzer::wasm::compile::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::compile::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_all::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::compile_all::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_compile_revec_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_revec::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::compile_revec::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_compile_simd_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_simd::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::compile_simd::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_compile_wasmgc_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_wasmgc::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::compile_wasmgc::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_deopt_fuzzer")]
-use crate::test_::fuzzer::wasm::deopt::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::deopt::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_init_expr_fuzzer")]
-use crate::test_::fuzzer::wasm::init_expr::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::init_expr::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_module_fuzzer")]
-use crate::test_::fuzzer::wasm::module::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::module::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
-use crate::test_::fuzzer::wasm::streaming::llvm_fuzzer_initialize;
+use crate::test_::fuzzer::wasm::streaming::llvm_fuzzer_initialize as llvm_fuzzer_initialize_;
 #[cfg(feature = "v8_simple_inspector_fuzzer")]
-use crate::test_::fuzzer::inspector_fuzzer::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::inspector_fuzzer::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_json_fuzzer")]
-use crate::test_::fuzzer::json::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::json::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_multi_return_fuzzer")]
-use crate::test_::fuzzer::multi_return::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::multi_return::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_parser_fuzzer")]
-use crate::test_::fuzzer::parser::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::parser::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_regexp_fuzzer")]
-use crate::test_::fuzzer::regexp::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::regexp::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_async_fuzzer")]
-use crate::test_::fuzzer::wasm::async_::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::async_::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_code_fuzzer")]
-use crate::test_::fuzzer::wasm::code::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::code::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_compile_fuzzer")]
-use crate::test_::fuzzer::wasm::compile::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::compile::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_compile_all_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_all::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::compile_all::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_compile_revec_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_revec::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::compile_revec::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_compile_simd_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_simd::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::compile_simd::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_compile_wasmgc_fuzzer")]
-use crate::test_::fuzzer::wasm::compile_wasmgc::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::compile_wasmgc::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_deopt_fuzzer")]
-use crate::test_::fuzzer::wasm::deopt::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::deopt::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_init_expr_fuzzer")]
-use crate::test_::fuzzer::wasm::init_expr::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::init_expr::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_module_fuzzer")]
-use crate::test_::fuzzer::wasm::module::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::module::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 #[cfg(feature = "v8_simple_wasm_streaming_fuzzer")]
-use crate::test_::fuzzer::wasm::streaming::llvm_fuzzer_test_one_input;
+use crate::test_::fuzzer::wasm::streaming::llvm_fuzzer_test_one_input as llvm_fuzzer_test_one_input_;
 use crate::imports::{fclose, fopen, fseek, ftell, stderr};
 use crate::lib::memory::allocator;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
-    if llvm_fuzzer_initialize(&raw mut argc, &raw mut argv) != 0 {
-        rt::fprintf(*stderr.p(), c"Failed to initialize fuzzer target\n".as_ptr(), rt::va!());
+pub unsafe fn main_(mut argc: i32, mut argv: Ptr<Ptr<i8>>) -> i32 {
+    if llvm_fuzzer_initialize_(argc.p(), argv.p()) != 0 {
+        rt::fprintf(*stderr.p(), c"Failed to initialize fuzzer target\n".p(), rt::va!());
         return 1;
     }
     rt::scoped!(vector<u8, allocator<u8>>, input_data = vector::<u8, allocator<u8>>::new());
@@ -83,27 +84,26 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
     let mut arg_idx: i32 = 1;
     while arg_idx < argc {
         'next: {
-            let arg = *argv.offset(arg_idx as isize) as *const i8;
+            let arg = *argv.offset(arg_idx as isize);
             // Ignore first '--' argument.
             if !after_dash_dash && *arg.add(0) as u8 == b'-' && *arg.add(1) as u8 == b'-' && *arg.add(2) == 0 {
                 after_dash_dash = true;
                 break 'next;
             }
-            let input = fopen(arg, c"rb".as_ptr());
+            let input = Ptr::new(fopen(arg.raw(), c"rb".as_ptr()));
             if input.is_null() {
-                rt::fprintf(*stderr.p(), c"Failed to open '%s'\n".as_ptr(), rt::va!(arg));
+                rt::fprintf(*stderr.p(), c"Failed to open '%s'\n".p(), rt::va!(arg));
                 return 1;
             }
-            fseek(input, 0, 2);
-            let size = ftell(input) as usize;
-            fseek(input, 0, 0);
-            let old_size = vector::size(&raw const input_data);
-            vector::resize(&raw mut input_data, old_size.wrapping_add(size));
-            let bytes_read =
-                fread(vector::data_mut(&raw mut input_data).add(old_size) as *mut rt::c_void, 1, size, input);
-            fclose(input);
+            fseek(input.raw(), 0, 2);
+            let size = ftell(input.raw()) as usize;
+            fseek(input.raw(), 0, 0);
+            let old_size = input_data.size();
+            input_data.resize(old_size.wrapping_add(size));
+            let bytes_read = fread(input_data.data_mut().add(old_size).raw() as *mut rt::c_void, 1, size, input.raw());
+            fclose(input.raw());
             if bytes_read != size {
-                rt::fprintf(*stderr.p(), c"Failed to read %zu bytes from %s\n".as_ptr(), rt::va!(size, arg));
+                rt::fprintf(*stderr.p(), c"Failed to read %zu bytes from %s\n".p(), rt::va!(size, arg));
                 return 1;
             }
         }
@@ -111,8 +111,8 @@ pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
     }
     // Ensure that {input_data.data()} is not {nullptr} to avoid having to handle
     // this in specific fuzzers.
-    if vector::empty(&raw const input_data) {
-        vector::reserve(&raw mut input_data, 1);
+    if input_data.empty() {
+        input_data.reserve(1);
     }
-    llvm_fuzzer_test_one_input(vector::data_mut(&raw mut input_data), vector::size(&raw const input_data))
+    llvm_fuzzer_test_one_input_(input_data.data_mut(), input_data.size())
 }

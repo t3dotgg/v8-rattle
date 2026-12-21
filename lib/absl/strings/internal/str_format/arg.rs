@@ -25,13 +25,12 @@ use crate::lib::absl::strings::internal::str_format::extension::{
 use crate::lib::absl::strings::str_format::{FormatConversionCharSet, FormatSink, New};
 use crate::lib::string::string;
 use crate::lib::type_traits::false_type;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "unittests")]
 use crate::experimental::fuzztests::modules_fuzztest::{
-    DriverActionSpec, EdgeSpec, ModuleGraphSpec, Print, SourceModuleSpec, StmtSpec, ThenExportSpec, absl_stringify,
+    DriverActionSpec, EdgeSpec, ModuleGraphSpec, SourceModuleSpec, StmtSpec, ThenExportSpec,
 };
-#[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::dfa::DFAState;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::prog::ProgMatchKind;
 #[cfg(not(feature = "libv8.so"))]
@@ -62,20 +61,24 @@ pub type FloatingConvertResult = ArgConvertResult<0x9fe00>;
 pub type IntegralConvertResult = ArgConvertResult<655355>;
 
 pub trait AbslStringify<T>: Sized {
-    unsafe fn absl_stringify(sink: *mut FormatSink, value: T);
+    unsafe fn absl_stringify(sink: Ptr<FormatSink>, t: Ptr<T>);
+}
+
+pub trait AbslStringifyWithValue<T>: Sized {
+    unsafe fn absl_stringify(sink: Ptr<FormatSink>, value: T);
 }
 
 #[cfg(feature = "unittests")]
 pub unsafe fn format_convert_impl<T: Copy>(
-    v: *const T,
+    v: Ptr<T>,
     p2: FormatConversionSpecImpl,
-    sink: *mut FormatSinkImpl,
+    sink: Ptr<FormatSinkImpl>,
 ) -> ArgConvertResult<{ format_conversion_char_set::V }>
 where
-    T: Print,
+    Ptr<FormatSink>: AbslStringify<T>,
 {
-    let mut fs = FormatSinkImpl::wrap(sink);
-    absl_stringify(&raw mut fs, v);
+    let mut fs = sink.wrap();
+    <Ptr<FormatSink> as AbslStringify<T>>::absl_stringify(fs.p(), v);
     ArgConvertResult::<{ format_conversion_char_set::V }> { value: true }
 }
 
@@ -83,13 +86,13 @@ where
 pub unsafe fn format_convert_impl_2<T: Copy>(
     v: T,
     p2: FormatConversionSpecImpl,
-    sink: *mut FormatSinkImpl,
+    sink: Ptr<FormatSinkImpl>,
 ) -> ArgConvertResult<{ format_conversion_char_set::V }>
 where
-    *mut FormatSink: AbslStringify<T>,
+    Ptr<FormatSink>: AbslStringifyWithValue<T>,
 {
-    let mut fs = FormatSinkImpl::wrap(sink);
-    <*mut FormatSink as AbslStringify<T>>::absl_stringify(&raw mut fs, v);
+    let mut fs = sink.wrap();
+    <Ptr<FormatSink> as AbslStringifyWithValue<T>>::absl_stringify(fs.p(), v);
     ArgConvertResult::<{ format_conversion_char_set::V }> { value: true }
 }
 
@@ -142,21 +145,21 @@ pub unsafe fn argument_to_conv_3() -> FormatConversionCharSet {
 #[derive(Clone, Copy)]
 pub struct FormatArgImpl {
     pub data: FormatArgImplData,
-    pub dispatcher: Option<unsafe extern "C" fn(usize, FormatConversionSpecImpl, *mut rt::c_void) -> bool>,
+    pub dispatcher: Option<unsafe extern "C" fn(u64, FormatConversionSpecImpl, *mut rt::c_void) -> bool>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormatArgImplData {
-    pub ptr: *const rt::c_void,
+    pub ptr: Ptr<rt::c_void>,
 }
 
 impl FormatArgImplData {
     #[inline(always)]
-    pub unsafe fn volatile_ptr(&self) -> *mut *const rt::c_void { &raw const self.ptr as *mut *const rt::c_void }
+    pub unsafe fn volatile_ptr(&self) -> Ptr<Ptr<rt::c_void>> { Ptr::new(&raw const self.ptr as *mut Ptr<rt::c_void>) }
 
     #[inline(always)]
-    pub unsafe fn buf(&self) -> *mut [i8; 8] { &raw const self.ptr as *mut [i8; 8] }
+    pub unsafe fn buf(&self) -> Ptr<[i8; 8]> { Ptr::new(&raw const self.ptr as *mut [i8; 8]) }
 }
 
 #[repr(C)]
@@ -168,14 +171,14 @@ pub struct FormatArgImplManagerByPointer<T> {
 
 impl<T: Copy> FormatArgImplManagerByPointer<T> {
     #[inline]
-    pub unsafe fn set_value(value: *const T) -> FormatArgImplData {
+    pub unsafe fn set_value(value: Ptr<T>) -> FormatArgImplData {
         let mut data = rt::room!(FormatArgImplData);
-        data.ptr = value as *const rt::c_void;
+        data.ptr = value.cast();
         data
     }
 
     #[inline]
-    pub unsafe fn value(arg: FormatArgImplData) -> *const T { arg.ptr as *const T }
+    pub unsafe fn value(arg: FormatArgImplData) -> Ptr<T> { arg.ptr.cast() }
 }
 
 #[repr(C)]
@@ -187,41 +190,48 @@ pub struct FormatArgImplManager<T> {
 
 impl<T: Copy> FormatArgImplManager<T> {
     #[inline]
-    pub unsafe fn set_value_2(value: *const T) -> FormatArgImplData {
-        let mut data = rt::room!(FormatArgImplData);
-        rt::memcpy_inline(data.buf() as *mut rt::c_void, value as *const rt::c_void, size_of::<T>());
+    pub unsafe fn set_value_2(value: Ptr<T>) -> FormatArgImplData {
+        let data = rt::room!(FormatArgImplData);
+        rt::memcpy_inline(data.buf().cast::<rt::c_void>(), value.cast::<rt::c_void>(), size_of::<T>());
         data
     }
 
     #[inline]
-    pub unsafe fn set_value(value: *const T) -> FormatArgImplData {
-        let mut data = rt::room!(FormatArgImplData);
-        (data.buf() as *mut T).write_unaligned(*value);
+    pub unsafe fn set_value(value: Ptr<T>) -> FormatArgImplData {
+        let data = rt::room!(FormatArgImplData);
+        data.buf().cast::<T>().write_unaligned(*value);
         data
     }
 
     #[inline]
-    pub unsafe fn value(mut arg: FormatArgImplData) -> T {
-        let value: T = (arg.buf() as *const T).read_unaligned();
+    pub unsafe fn value(arg: FormatArgImplData) -> T {
+        let value: T = arg.buf().cast::<T>().read_unaligned();
         value
     }
 }
 
 impl FormatArgImpl {
     #[inline]
-    pub unsafe fn new<T: Copy>(value: *const T) -> Self
+    pub unsafe fn new<T: Copy>(value: Ptr<T>) -> Self
     where
         Self: Init<T>,
     {
-        let mut this = Self { data: rt::room!(FormatArgImplData), dispatcher: None };
-        <Self as Init<T>>::init(&raw mut this, value);
+        let this = Self { data: rt::room!(FormatArgImplData), dispatcher: None };
+        <Self as Init<T>>::init(&this, value);
         this
     }
 
     #[inline]
-    pub unsafe fn from_i8_array<const N: usize>(value: *const [i8; N]) -> Self {
-        let mut this = Self { data: rt::room!(FormatArgImplData), dispatcher: None };
-        Self::init_str(&raw mut this, &(value as *const i8));
+    pub unsafe fn new_2(value: Ptr<i8>) -> Self {
+        let this = Self { data: rt::room!(FormatArgImplData), dispatcher: None };
+        this.init_str(Ptr::to(&mut { value }));
+        this
+    }
+
+    #[inline]
+    pub unsafe fn from_i8_array<const N: usize>(value: Ptr<[i8; N]>) -> Self {
+        let this = Self { data: rt::room!(FormatArgImplData), dispatcher: None };
+        this.init_str(Ptr::to(&mut value.cast()));
         this
     }
 
@@ -236,16 +246,16 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn to_int<T: Copy>(arg: FormatArgImplData, out: *mut i32, p3: false_type, p4: false_type) -> bool
+    pub unsafe fn to_int<T: Copy>(arg: FormatArgImplData, out: Ptr<i32>, p3: false_type, p4: false_type) -> bool
     where
         Self: ToIntVal<T>,
     {
-        *out = <Self as ToIntVal<T>>::to_int_val(FormatArgImplManager::<T>::value(arg));
+        *out.m() = <Self as ToIntVal<T>>::to_int_val(FormatArgImplManager::<T>::value(arg));
         true
     }
 
     #[inline]
-    pub unsafe fn to_int_false_type(p1: FormatArgImplData, p2: *mut i32, p3: false_type, p4: false_type) -> bool {
+    pub unsafe fn to_int_false_type(p1: FormatArgImplData, p2: Ptr<i32>, p3: false_type, p4: false_type) -> bool {
         false
     }
 
@@ -254,16 +264,16 @@ impl FormatArgImpl {
     pub unsafe fn dispatch<T: Copy>(
         arg: FormatArgImplData,
         spec_: FormatConversionSpecImpl,
-        out: *mut rt::c_void,
+        out: Ptr<rt::c_void>,
     ) -> bool
     where
-        T: Print,
+        Ptr<FormatSink>: AbslStringify<T>,
     {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int_false_type(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -271,7 +281,7 @@ impl FormatArgImpl {
         if !contains(argument_to_conv_2::<{ format_conversion_char_set::V }>(), spec_.conversion_char()) {
             return false;
         }
-        format_convert_impl(FormatArgImplManagerByPointer::<T>::value(arg), spec_, out as *mut FormatSinkImpl).value
+        format_convert_impl(FormatArgImplManagerByPointer::<T>::value(arg), spec_, out.cast()).value
     }
 
     #[cfg(feature = "unittests")]
@@ -279,16 +289,16 @@ impl FormatArgImpl {
     pub unsafe fn dispatch_2<T: Copy>(
         arg: FormatArgImplData,
         spec_: FormatConversionSpecImpl,
-        out: *mut rt::c_void,
+        out: Ptr<rt::c_void>,
     ) -> bool
     where
-        *mut FormatSink: AbslStringify<T>,
+        Ptr<FormatSink>: AbslStringifyWithValue<T>,
     {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int_false_type(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -296,68 +306,61 @@ impl FormatArgImpl {
         if !contains(argument_to_conv_2::<{ format_conversion_char_set::V }>(), spec_.conversion_char()) {
             return false;
         }
-        format_convert_impl_2(*FormatArgImplManagerByPointer::<T>::value(arg), spec_, out as *mut FormatSinkImpl).value
+        format_convert_impl_2(*FormatArgImplManagerByPointer::<T>::value(arg), spec_, out.cast()).value
     }
 
     #[inline]
-    pub unsafe fn from_str(value: *const i8) -> Self {
-        let mut this = Self { data: rt::room!(FormatArgImplData), dispatcher: None };
-        Self::init_str(&raw mut this, &{ value });
-        this
+    pub unsafe fn init_str(&self, value: Ptr<Ptr<i8>>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_str);
     }
 
     #[inline]
-    pub unsafe fn init_str(this: *mut Self, value: *const *const i8) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_str);
+    pub unsafe fn init_f64(&self, value: Ptr<f64>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_f64);
     }
 
     #[inline]
-    pub unsafe fn init_f64(this: *mut Self, value: *const f64) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_f64);
+    pub unsafe fn init_f32(&self, value: Ptr<f32>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_f32);
     }
 
     #[inline]
-    pub unsafe fn init_f32(this: *mut Self, value: *const f32) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_f32);
+    pub unsafe fn init_i32(&self, value: Ptr<i32>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_i32);
     }
 
     #[inline]
-    pub unsafe fn init_i32(this: *mut Self, value: *const i32) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_i32);
+    pub unsafe fn init_string(&self, value: Ptr<string>) {
+        self.m().data = FormatArgImplManagerByPointer::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_string);
     }
 
     #[inline]
-    pub unsafe fn init_string(this: *mut Self, value: *const string) {
-        (*this).data = FormatArgImplManagerByPointer::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_string);
+    pub unsafe fn init_u8(&self, value: Ptr<u8>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_u8);
     }
 
     #[inline]
-    pub unsafe fn init_u8(this: *mut Self, value: *const u8) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_u8);
+    pub unsafe fn init_u32(&self, value: Ptr<u32>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_u32);
     }
 
     #[inline]
-    pub unsafe fn init_u32(this: *mut Self, value: *const u32) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_u32);
+    pub unsafe fn init_usize(&self, value: Ptr<usize>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_usize);
     }
 
     #[inline]
-    pub unsafe fn init_usize(this: *mut Self, value: *const usize) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_usize);
-    }
-
-    #[inline]
-    pub unsafe fn init_u16(this: *mut Self, value: *const u16) {
-        (*this).data = FormatArgImplManager::set_value(value);
-        (*this).dispatcher = Some(Self::dispatch_c_u16);
+    pub unsafe fn init_u16(&self, value: Ptr<u16>) {
+        self.m().data = FormatArgImplManager::set_value(value);
+        self.m().dispatcher = Some(Self::dispatch_c_u16);
     }
 
     #[inline]
@@ -403,12 +406,12 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn dispatch_str(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_str(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int_false_type(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -417,24 +420,24 @@ impl FormatArgImpl {
             return false;
         }
         rt::same_bytes::<_, StringPtrConvertResult>(format_convert_impl_str(
-            FormatArgImplManager::<*const i8>::value(arg),
+            FormatArgImplManager::<Ptr<i8>>::value(arg).raw(),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_str(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_str(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_str(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_str(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn dispatch_f64(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_f64(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int_false_type(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -445,22 +448,22 @@ impl FormatArgImpl {
         rt::same_bytes::<_, FloatingConvertResult>(format_convert_impl_f64(
             FormatArgImplManager::<f64>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_f64(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_f64(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_f64(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_f64(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn dispatch_f32(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_f32(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int_false_type(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -471,22 +474,22 @@ impl FormatArgImpl {
         rt::same_bytes::<_, FloatingConvertResult>(format_convert_impl_f32(
             FormatArgImplManager::<f32>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_f32(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_f32(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_f32(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_f32(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn dispatch_i32(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_i32(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int::<i32>(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -497,26 +500,26 @@ impl FormatArgImpl {
         rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_i32(
             FormatArgImplManager::<i32>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_i32(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_i32(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_i32(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_i32(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
     pub unsafe fn dispatch_string(
         arg: FormatArgImplData,
         spec_: FormatConversionSpecImpl,
-        out: *mut rt::c_void,
+        out: Ptr<rt::c_void>,
     ) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int_false_type(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -525,24 +528,24 @@ impl FormatArgImpl {
             return false;
         }
         rt::same_bytes::<_, StringConvertResult>(format_convert_impl_string(
-            FormatArgImplManagerByPointer::<string>::value(arg),
+            FormatArgImplManagerByPointer::<string>::value(arg).raw(),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_string(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_string(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_string(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_string(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn dispatch_u8(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_u8(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int::<u8>(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -553,22 +556,22 @@ impl FormatArgImpl {
         rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_u8(
             FormatArgImplManager::<u8>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_u8(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_u8(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_u8(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_u8(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn dispatch_u32(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_u32(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int::<u32>(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -579,26 +582,26 @@ impl FormatArgImpl {
         rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_u32(
             FormatArgImplManager::<u32>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_u32(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_u32(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_u32(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_u32(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
     pub unsafe fn dispatch_usize(
         arg: FormatArgImplData,
         spec_: FormatConversionSpecImpl,
-        out: *mut rt::c_void,
+        out: Ptr<rt::c_void>,
     ) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int::<usize>(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -609,22 +612,22 @@ impl FormatArgImpl {
         rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_usize(
             FormatArgImplManager::<usize>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_usize(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_usize(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_usize(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_usize(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 
     #[inline]
-    pub unsafe fn dispatch_u16(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: *mut rt::c_void) -> bool {
+    pub unsafe fn dispatch_u16(arg: FormatArgImplData, spec_: FormatConversionSpecImpl, out: Ptr<rt::c_void>) -> bool {
         // A `none` conv indicates that we want the `int` conversion.
         if spec_.conversion_char() == FormatConversionCharInternal::NONE {
             return Self::to_int::<u16>(
                 arg,
-                out as *mut i32,
+                out.cast(),
                 false_type { _empty: 0, _of: PhantomData },
                 false_type { _empty: 0, _of: PhantomData },
             );
@@ -635,72 +638,70 @@ impl FormatArgImpl {
         rt::same_bytes::<_, IntegralConvertResult>(format_convert_impl_u16(
             FormatArgImplManager::<u16>::value(arg),
             spec_,
-            out as *mut FormatSinkImpl,
+            out.raw() as *mut FormatSinkImpl,
         ))
         .value
     }
 
-    pub unsafe extern "C" fn dispatch_c_u16(p0: usize, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
-        Self::dispatch_u16(rt::same_bytes(p0), p1, p2)
+    pub unsafe extern "C" fn dispatch_c_u16(p0: u64, p1: FormatConversionSpecImpl, p2: *mut rt::c_void) -> bool {
+        Self::dispatch_u16(rt::same_bytes(p0), p1, Ptr::new(p2))
     }
 }
 
 pub trait Init<T>: Sized {
-    unsafe fn init(this: *mut FormatArgImpl, value: *const T);
+    unsafe fn init(&self, value: Ptr<T>);
 }
 
-impl<T: Copy> New<*const T, T> for FormatArgImpl
+impl<T: Copy> New<Ptr<T>, T> for FormatArgImpl
 where
     Self: Init<T>,
 {
     #[inline(always)]
-    unsafe fn new(value: *const T) -> Self { FormatArgImpl::new::<T>(value) }
+    unsafe fn new(value: Ptr<T>) -> Self { FormatArgImpl::new::<T>(value) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as New<*mut DFAState, *mut DFAState>: new(value: *mut DFAState) -> Self = Self::from_dfa_state);
-#[cfg(feature = "unittests")]
 rt::forward!(FormatArgImpl as New<ProgMatchKind, ProgMatchKind>: new(value: ProgMatchKind) -> Self = Self::from_match_kind);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<Int128>: init(this: *mut Self, value: *const Int128) = Self::init_int128);
+rt::forward!(FormatArgImpl as Init<Int128>: init(&self, value: Ptr<Int128>) = Self::init_int128);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<Uint128>: init(this: *mut Self, value: *const Uint128) = Self::init_uint128);
+rt::forward!(FormatArgImpl as Init<Uint128>: init(&self, value: Ptr<Uint128>) = Self::init_uint128);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<bool>: init(this: *mut Self, value: *const bool) = Self::init_bool);
+rt::forward!(FormatArgImpl as Init<bool>: init(&self, value: Ptr<bool>) = Self::init_bool);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<i8>: init(this: *mut Self, value: *const i8) = Self::init_i8);
-rt::forward!(FormatArgImpl as Init<f64>: init(this: *mut Self, value: *const f64) = Self::init_f64);
-rt::forward!(FormatArgImpl as Init<f32>: init(this: *mut Self, value: *const f32) = Self::init_f32);
-rt::forward!(FormatArgImpl as Init<i32>: init(this: *mut Self, value: *const i32) = Self::init_i32);
+rt::forward!(FormatArgImpl as Init<i8>: init(&self, value: Ptr<i8>) = Self::init_i8);
+rt::forward!(FormatArgImpl as Init<f64>: init(&self, value: Ptr<f64>) = Self::init_f64);
+rt::forward!(FormatArgImpl as Init<f32>: init(&self, value: Ptr<f32>) = Self::init_f32);
+rt::forward!(FormatArgImpl as Init<i32>: init(&self, value: Ptr<i32>) = Self::init_i32);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<rt::f80>: init(this: *mut Self, value: *const rt::f80) = Self::init_rtf80);
+rt::forward!(FormatArgImpl as Init<rt::f80>: init(&self, value: Ptr<rt::f80>) = Self::init_rtf80);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<isize>: init(this: *mut Self, value: *const isize) = Self::init_isize);
+rt::forward!(FormatArgImpl as Init<isize>: init(&self, value: Ptr<isize>) = Self::init_isize);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<i16>: init(this: *mut Self, value: *const i16) = Self::init_i16);
-rt::forward!(FormatArgImpl as Init<string>: init(this: *mut Self, value: *const string) = Self::init_string);
+rt::forward!(FormatArgImpl as Init<i16>: init(&self, value: Ptr<i16>) = Self::init_i16);
+rt::forward!(FormatArgImpl as Init<string>: init(&self, value: Ptr<string>) = Self::init_string);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<string_view>: init(this: *mut Self, value: *const string_view) = Self::init_string_view);
-rt::forward!(FormatArgImpl as Init<u8>: init(this: *mut Self, value: *const u8) = Self::init_u8);
-rt::forward!(FormatArgImpl as Init<u32>: init(this: *mut Self, value: *const u32) = Self::init_u32);
-rt::forward!(FormatArgImpl as Init<usize>: init(this: *mut Self, value: *const usize) = Self::init_usize);
-rt::forward!(FormatArgImpl as Init<u16>: init(this: *mut Self, value: *const u16) = Self::init_u16);
+rt::forward!(FormatArgImpl as Init<string_view>: init(&self, value: Ptr<string_view>) = Self::init_string_view);
+rt::forward!(FormatArgImpl as Init<u8>: init(&self, value: Ptr<u8>) = Self::init_u8);
+rt::forward!(FormatArgImpl as Init<u32>: init(&self, value: Ptr<u32>) = Self::init_u32);
+rt::forward!(FormatArgImpl as Init<usize>: init(&self, value: Ptr<usize>) = Self::init_usize);
+rt::forward!(FormatArgImpl as Init<u16>: init(&self, value: Ptr<u16>) = Self::init_u16);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<DriverActionSpec>: init(this: *mut Self, value: *const DriverActionSpec) = Self::init_driver_action_spec);
+rt::forward!(FormatArgImpl as Init<DriverActionSpec>: init(&self, value: Ptr<DriverActionSpec>) = Self::init_driver_action_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<EdgeSpec>: init(this: *mut Self, value: *const EdgeSpec) = Self::init_edge_spec);
+rt::forward!(FormatArgImpl as Init<EdgeSpec>: init(&self, value: Ptr<EdgeSpec>) = Self::init_edge_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<ModuleGraphSpec>: init(this: *mut Self, value: *const ModuleGraphSpec) = Self::init_module_graph_spec);
+rt::forward!(FormatArgImpl as Init<ModuleGraphSpec>: init(&self, value: Ptr<ModuleGraphSpec>) = Self::init_module_graph_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<SourceModuleSpec>: init(this: *mut Self, value: *const SourceModuleSpec) = Self::init_source_module_spec);
+rt::forward!(FormatArgImpl as Init<SourceModuleSpec>: init(&self, value: Ptr<SourceModuleSpec>) = Self::init_source_module_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<StmtSpec>: init(this: *mut Self, value: *const StmtSpec) = Self::init_stmt_spec);
+rt::forward!(FormatArgImpl as Init<StmtSpec>: init(&self, value: Ptr<StmtSpec>) = Self::init_stmt_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<ThenExportSpec>: init(this: *mut Self, value: *const ThenExportSpec) = Self::init_then_export_spec);
+rt::forward!(FormatArgImpl as Init<ThenExportSpec>: init(&self, value: Ptr<ThenExportSpec>) = Self::init_then_export_spec);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<Float32>: init(this: *mut Self, value: *const Float32) = Self::init_float32);
+rt::forward!(FormatArgImpl as Init<Float32>: init(&self, value: Ptr<Float32>) = Self::init_float32);
 #[cfg(feature = "unittests")]
-rt::forward!(FormatArgImpl as Init<Simd128>: init(this: *mut Self, value: *const Simd128) = Self::init_simd128);
+rt::forward!(FormatArgImpl as Init<Simd128>: init(&self, value: Ptr<Simd128>) = Self::init_simd128);
 
 impl ToIntVal<i8> for FormatArgImpl {
     #[inline(always)]

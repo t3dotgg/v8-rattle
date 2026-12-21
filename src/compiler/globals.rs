@@ -16,6 +16,7 @@ use crate::src::common::globals::{
 use crate::src::compiler::operator::OpShl;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::js_objects::JSObject;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -38,30 +39,23 @@ impl StackCheckKind {
 }
 
 #[inline]
-pub unsafe fn print_lazy_deopt_on_throw(os: *mut ostream, lazy_deopt_on_throw: LazyDeoptOnThrow) -> *mut ostream {
-    print_str(
-        os,
-        if *LazyDeoptOnThrow::to_ref(&raw const lazy_deopt_on_throw) {
-            c"LazyDeoptOnThrow".as_ptr()
-        } else {
-            c"DoNOTLazyDeoptOnThrow".as_ptr()
-        },
-    )
+pub unsafe fn print_lazy_deopt_on_throw(os: Ptr<ostream>, lazy_deopt_on_throw: LazyDeoptOnThrow) -> Ptr<ostream> {
+    print_str(os, if *lazy_deopt_on_throw.to_ref() { c"LazyDeoptOnThrow".p() } else { c"DoNOTLazyDeoptOnThrow".p() })
 }
 
-rt::forward!(*mut ostream as OpShl<LazyDeoptOnThrow>: op_shl(os: Self, lazy_deopt_on_throw: LazyDeoptOnThrow) -> Self = print_lazy_deopt_on_throw);
+rt::forward!(Ptr<ostream> as OpShl<LazyDeoptOnThrow>: op_shl(os: Self, lazy_deopt_on_throw: LazyDeoptOnThrow) -> Self = print_lazy_deopt_on_throw);
 
 #[inline]
-pub unsafe fn print_stack_check_kind(os: *mut ostream, kind: StackCheckKind) -> *mut ostream {
+pub unsafe fn print_stack_check_kind(os: Ptr<ostream>, kind: StackCheckKind) -> Ptr<ostream> {
     match kind {
-        StackCheckKind::JSFunctionEntry => print_str(os, c"JSFunctionEntry".as_ptr()),
-        StackCheckKind::JSIterationBody => print_str(os, c"JSIterationBody".as_ptr()),
-        StackCheckKind::CodeStubAssembler => print_str(os, c"CodeStubAssembler".as_ptr()),
-        StackCheckKind::Wasm => print_str(os, c"Wasm".as_ptr()),
+        StackCheckKind::JSFunctionEntry => print_str(os, c"JSFunctionEntry".p()),
+        StackCheckKind::JSIterationBody => print_str(os, c"JSIterationBody".p()),
+        StackCheckKind::CodeStubAssembler => print_str(os, c"CodeStubAssembler".p()),
+        StackCheckKind::Wasm => print_str(os, c"Wasm".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<StackCheckKind>: op_shl(os: Self, kind: StackCheckKind) -> Self = print_stack_check_kind);
+rt::forward!(Ptr<ostream> as OpShl<StackCheckKind>: op_shl(os: Self, kind: StackCheckKind) -> Self = print_stack_check_kind);
 
 #[inline]
 pub unsafe fn hash_value(kind: StackCheckKind) -> usize { kind as usize }
@@ -81,14 +75,14 @@ pub unsafe fn hash_value_check_for_minus_zero_mode(mode: CheckForMinusZeroMode) 
 rt::forward!(CheckForMinusZeroMode as HashValueWithId: hash_value(mode: Self) -> usize = hash_value_check_for_minus_zero_mode);
 
 #[inline]
-pub unsafe fn print_check_for_minus_zero_mode(os: *mut ostream, mode: CheckForMinusZeroMode) -> *mut ostream {
+pub unsafe fn print_check_for_minus_zero_mode(os: Ptr<ostream>, mode: CheckForMinusZeroMode) -> Ptr<ostream> {
     match mode {
-        CheckForMinusZeroMode::CheckForMinusZero => print_str(os, c"check-for-minus-zero".as_ptr()),
-        CheckForMinusZeroMode::DontCheckForMinusZero => print_str(os, c"dont-check-for-minus-zero".as_ptr()),
+        CheckForMinusZeroMode::CheckForMinusZero => print_str(os, c"check-for-minus-zero".p()),
+        CheckForMinusZeroMode::DontCheckForMinusZero => print_str(os, c"dont-check-for-minus-zero".p()),
     }
 }
 
-rt::forward!(*mut ostream as OpShl<CheckForMinusZeroMode>: op_shl(os: Self, mode: CheckForMinusZeroMode) -> Self = print_check_for_minus_zero_mode);
+rt::forward!(Ptr<ostream> as OpShl<CheckForMinusZeroMode>: op_shl(os: Self, mode: CheckForMinusZeroMode) -> Self = print_check_for_minus_zero_mode);
 
 impl CallFeedbackRelation {
     // The one with this number. There has to be one.
@@ -111,13 +105,13 @@ pub enum CallFeedbackRelation {
 
 #[inline]
 pub unsafe fn print_call_feedback_relation(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     call_feedback_relation: CallFeedbackRelation,
-) -> *mut ostream {
+) -> Ptr<ostream> {
     match call_feedback_relation {
-        CallFeedbackRelation::Receiver => print_str(os, c"CallFeedbackRelation::kReceiver".as_ptr()),
-        CallFeedbackRelation::Target => print_str(os, c"CallFeedbackRelation::kTarget".as_ptr()),
-        CallFeedbackRelation::Unrelated => print_str(os, c"CallFeedbackRelation::kUnrelated".as_ptr()),
+        CallFeedbackRelation::Receiver => print_str(os, c"CallFeedbackRelation::kReceiver".p()),
+        CallFeedbackRelation::Target => print_str(os, c"CallFeedbackRelation::kTarget".p()),
+        CallFeedbackRelation::Unrelated => print_str(os, c"CallFeedbackRelation::kUnrelated".p()),
     }
 }
 

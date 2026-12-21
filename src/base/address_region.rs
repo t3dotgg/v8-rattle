@@ -5,10 +5,9 @@
 // From src/base/address-region.h
 
 use crate::lib::ostream::{ostream, print_str};
-use crate::src::base::flags::Eq;
-use crate::src::base::small_map::Call;
-use crate::src::codegen::compiler::New;
+use crate::src::base::small_vector::NewWithObject;
 use crate::src::compiler::operator::OpShl;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper class representing an address region of certain size.
 #[repr(C)]
@@ -48,7 +47,7 @@ impl AddressRegion {
     pub unsafe fn size(self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn set_size(this: *mut Self, size: usize) { (*this).size = size; }
+    pub unsafe fn set_size(&self, size: usize) { self.m().size = size; }
 
     #[inline]
     pub unsafe fn is_empty(self) -> bool { self.size == 0 }
@@ -78,22 +77,15 @@ impl AddressRegion {
     pub unsafe fn eq(self, other: Self) -> bool { self.address == other.address && self.size == other.size }
 }
 
-rt::forward!(StartAddressLess as Call<AddressRegion, AddressRegion>: call(this: Self, a: AddressRegion, b: AddressRegion) -> bool = Self::call);
-rt::forward!(AddressRegion as New<usize, usize>: new(address: usize, size: usize) -> Self = Self::with_address);
-rt::forward!(AddressRegion as Eq<AddressRegion>: eq(this: Self, other: Self) -> bool = Self::eq);
+rt::forward!(AddressRegion as NewWithObject<usize, usize>: new(address: usize, size: usize) -> Self = Self::with_address);
 
 #[inline]
-pub unsafe fn print_address_region(out: *mut ostream, region: AddressRegion) -> *mut ostream {
+pub unsafe fn print_address_region(out: Ptr<ostream>, region: AddressRegion) -> Ptr<ostream> {
     print_str(
-        ostream::shl_usize(
-            print_str(
-                ostream::shl_void(print_str(out, c"[".as_ptr()), region.begin() as *mut rt::c_void),
-                c"+".as_ptr(),
-            ),
-            region.size(),
-        ),
-        c"]".as_ptr(),
+        print_str(print_str(out, c"[".p()).shl_void(Ptr::new(region.begin() as *mut rt::c_void)), c"+".p())
+            .shl_usize(region.size()),
+        c"]".p(),
     )
 }
 
-rt::forward!(*mut ostream as OpShl<AddressRegion>: op_shl(out: Self, region: AddressRegion) -> Self = print_address_region);
+rt::forward!(Ptr<ostream> as OpShl<AddressRegion>: op_shl(out: Self, region: AddressRegion) -> Self = print_address_region);

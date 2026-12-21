@@ -16,23 +16,23 @@
 
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::absl::base::no_destructor::NoDestructor;
-use crate::lib::absl::functional::function_ref::{FunctionRef, FunctionRef_5};
+use crate::lib::absl::functional::function_ref::FunctionRef_5;
 use crate::lib::absl::numeric::int128::{Uint128, add, make_uint128, mul, uint128_high64, uint128_low64};
 use crate::lib::absl::types::span::Span;
 use crate::lib::bit::rotr_usize;
 use crate::lib::initializer_list::initializer_list;
-use crate::src::baseline::baseline_compiler::Call;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapFn;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetFastTypeIdType, eq_const_iterator_2, raw_hash_set_const_iterator,
+    RawHashSetFastTypeIdType, RawHashSetIteratorFastTypeIdType, eq_const_iterator_2,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::{
     FuzzingMockStream, FuzzingMockStreamInstruction,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::register_absl_fuzzing_mocks::register_absl_random_fuzzing_mocks;
+use rt::{Place as _, Ptr, Text as _};
 
 /// FuzzingBitGen is a BitGen instance which uses the Abseil mock mechanisms
 /// to return distribution-specific variates based on the underlying control
@@ -85,51 +85,51 @@ pub unsafe fn mix(state: Uint128) -> usize {
 }
 
 #[inline]
-pub unsafe fn get_seed_from_data_stream(data_stream: *mut Span<u8>) -> usize {
+pub unsafe fn get_seed_from_data_stream(data_stream: Ptr<Span<u8>>) -> usize {
     // Seed the internal URBG with the first 8 bytes of the data stream.
     let mut stream_seed: usize = 0x6C7FD535EDC7A62D;
-    if !(*data_stream).empty() {
-        let num_bytes: usize = size_of::<usize>().min((*data_stream).size());
-        rt::memcpy(&raw mut stream_seed as *mut rt::c_void, (*data_stream).data() as *const rt::c_void, num_bytes);
-        <Span<u8>>::remove_prefix(data_stream, num_bytes);
+    if !data_stream.empty() {
+        let num_bytes: usize = size_of::<usize>().min(data_stream.size());
+        rt::memcpy(stream_seed.p().cast::<rt::c_void>(), data_stream.data().cast::<rt::c_void>(), num_bytes);
+        data_stream.remove_prefix(num_bytes);
     }
     stream_seed
 }
 
 impl FuzzingBitGen {
-    pub unsafe fn construct(this: *mut Self, data_stream: Span<u8>) {
-        (*this).urbg_state = Uint128::new(0);
-        (*this).control_stream = Span::from_initializer_list(initializer_list::<u8>::new());
-        (*this).data_stream = data_stream;
-        Self::seed(this, get_seed_from_data_stream(&raw mut (*this).data_stream));
+    pub unsafe fn construct(&self, data_stream: Span<u8>) {
+        self.m().urbg_state = Uint128::new(0);
+        self.m().control_stream = Span::from_initializer_list(initializer_list::<u8>::new());
+        self.m().data_stream = data_stream;
+        self.seed(get_seed_from_data_stream(self.data_stream.p()));
     }
 
     /// Create a FuzzingBitGen from an unowned fuzzed `data_stream` source, an
     /// optional `control_stream` source, and an optional `seed_value`.
     /// Both streams must outlive the FuzzingBitGen.
     pub unsafe fn construct_with_control_stream(
-        this: *mut Self,
+        &self,
         data_stream: Span<u8>,
         control_stream: Span<u8>,
         seed_value: usize,
     ) {
-        (*this).urbg_state = Uint128::new(0);
-        (*this).control_stream = control_stream;
-        (*this).data_stream = data_stream;
-        Self::seed(this, seed_value);
+        self.m().urbg_state = Uint128::new(0);
+        self.m().control_stream = control_stream;
+        self.m().data_stream = data_stream;
+        self.seed(seed_value);
     }
 
     /// Consumes up to x bytes from the data stream, or if there are no remaining
     /// bytes, returns bytes from the internal LCG PRNG.
     /// `result` points to a buffer that is pre-initialized as the entire buffer
     /// may not be overwritten.
-    pub unsafe fn data_stream_fn(this: *mut Self, use_lcg: bool, result: *mut rt::c_void, result_size: usize) {
-        if !use_lcg && !(*this).data_stream.empty() {
+    pub unsafe fn data_stream_fn(&self, use_lcg: bool, result: Ptr<rt::c_void>, result_size: usize) {
+        if !use_lcg && !self.data_stream.empty() {
             // Consume up to result_size bytes from the data stream and copy to result.
             // leaving the remaining bytes unchanged.
-            let n = result_size.min((*this).data_stream.size());
-            rt::memcpy(result, (*this).data_stream.data() as *const rt::c_void, n);
-            <Span<u8>>::remove_prefix(&raw mut (*this).data_stream, n);
+            let n = result_size.min(self.data_stream.size());
+            rt::memcpy(result, self.data_stream.data().cast::<rt::c_void>(), n);
+            self.data_stream.remove_prefix(n);
             return;
         }
         // The stream is expired. Generate up to 16 bytes from the LCG, and copy to
@@ -137,23 +137,23 @@ impl FuzzingBitGen {
         //
         // NOTE: This will satisfy uniform values up to uint128, however it
         // will not fill longer string values.
-        (*this).urbg_state = lcg((*this).urbg_state);
-        let mut x = mix((*this).urbg_state);
-        rt::memcpy(result, &raw mut x as *const rt::c_void, result_size.min(size_of::<usize>()));
+        self.m().urbg_state = lcg(self.urbg_state);
+        let mut x = mix(self.urbg_state);
+        rt::memcpy(result, x.p().cast::<rt::c_void>(), result_size.min(size_of::<usize>()));
         if result_size > size_of::<usize>() {
-            (*this).urbg_state = lcg((*this).urbg_state);
-            x = mix((*this).urbg_state);
+            self.m().urbg_state = lcg(self.urbg_state);
+            x = mix(self.urbg_state);
             rt::memcpy(
-                (result as *mut u8).add(size_of::<usize>()) as *mut rt::c_void,
-                &raw mut x as *const rt::c_void,
+                rt::base_after!(result, usize, rt::c_void),
+                x.p().cast::<rt::c_void>(),
                 result_size.wrapping_sub(size_of::<usize>()).min(size_of::<usize>()),
             );
         }
     }
 
-    pub unsafe fn call(this: *mut Self) -> usize {
+    pub unsafe fn call(&self) -> usize {
         // Use the control stream to determine the return value.
-        let instruction = FuzzingMockStream::get_next_instruction(&raw mut (*this).control_stream);
+        let instruction = FuzzingMockStream::get_next_instruction(self.control_stream.p());
         match instruction {
             FuzzingMockStreamInstruction::Min => return 0,
             FuzzingMockStreamInstruction::Max => return usize::MAX,
@@ -161,41 +161,39 @@ impl FuzzingBitGen {
             _ => {}
         }
         let mut x: usize = 0;
-        Self::data_stream_fn(
-            this,
+        self.data_stream_fn(
             matches!(instruction, FuzzingMockStreamInstruction::LCGVariate),
-            &raw mut x as *mut rt::c_void,
+            x.p().cast(),
             size_of::<usize>(),
         );
         x
     }
 
-    pub unsafe fn seed(this: *mut Self, seed_value: usize) {
+    pub unsafe fn seed(&self, seed_value: usize) {
         let tmp = Uint128::from_usize(seed_value);
-        (*this).urbg_state = lcg(add(tmp, increment()));
+        self.m().urbg_state = lcg(add(tmp, increment()));
     }
 
     /// invoke_mock meets the requirements of absl::BitGenRef::invoke_mock.
     /// This method detects whether the key has been registered as supported,
     /// and, if so, returns a value derived from `data_stream`.
     pub unsafe fn invoke_mock(
-        this: *mut Self,
+        &self,
         key_id: FastTypeIdType,
-        args_tuple: *mut rt::c_void,
-        result: *mut rt::c_void,
+        args_tuple: Ptr<rt::c_void>,
+        result: Ptr<rt::c_void>,
     ) -> bool {
         if FUZZING_MAP_GUARD.begin() {
             {
                 rt::temp!(t, FlatHashMapFn);
-                NoDestructor::<FlatHashMapFn>::construct_with_fast_type_id_type(FUZZING_MAP.start(), {
-                    (|ret: *mut FlatHashMapFn| {
-                        *ret = FlatHashMapFn::new();
+                FUZZING_MAP.start().construct_with_fast_type_id_type({
+                    (|ret: Ptr<FlatHashMapFn>| {
+                        *ret.m() = FlatHashMapFn::new();
                         let _map = rt::guard(ret);
-                        let mut register_fn = FuzzingBitGenInvokeMockClosure_2 { map: ret };
-                        register_absl_random_fuzzing_mocks(FunctionRef_5::new::<
-                            *mut FuzzingBitGenInvokeMockClosure_2,
-                            _,
-                        >(&raw mut register_fn));
+                        let mut register_fn = InvokeMockClosure { map: ret };
+                        register_absl_random_fuzzing_mocks(FunctionRef_5::new::<Ptr<InvokeMockClosure>, _>(
+                            register_fn.p(),
+                        ));
                         core::mem::forget(_map);
                     })(t.p());
                     t.live()
@@ -204,41 +202,29 @@ impl FuzzingBitGen {
             FUZZING_MAP_GUARD.end();
         }
         let it = RawHashSetFastTypeIdType::find::<
-            _,
+            FastTypeIdType,
             map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-            (),
-            (),
-            (),
             Hash<FastTypeIdType>,
-        >(
-            NoDestructor::<FlatHashMapFn>::arrow(FUZZING_MAP.p()) as *const RawHashSetFastTypeIdType,
-            &raw const key_id,
-        );
+        >(&FUZZING_MAP.p(), key_id.p());
         if eq_const_iterator_2(
-            &raw const it,
-            &RawHashSetFastTypeIdType::end::<
+            it.p(),
+            Ptr::to(&mut RawHashSetFastTypeIdType::end::<
                 map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-            >(NoDestructor::<FlatHashMapFn>::arrow(FUZZING_MAP.p()) as *const RawHashSetFastTypeIdType),
+            >(&FUZZING_MAP.p())),
         ) {
             return false;
         }
-        let instruction = FuzzingMockStream::get_next_instruction(&raw mut (*this).control_stream);
+        let instruction = FuzzingMockStream::get_next_instruction(self.control_stream.p());
         let use_lcg = matches!(instruction, FuzzingMockStreamInstruction::LCGVariate);
-        rt::known(
-            (*raw_hash_set_const_iterator::arrow::<
-                FastTypeIdType,
-                Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-            >(&raw const it))
-            .second,
-        )(
+        rt::known(it.arrow().second)(
             FuzzingMockStream::new(
-                FunctionRef::new::<FuzzingBitGenInvokeMockClosure, *mut FuzzingBitGenInvokeMockClosure>(
-                    &mut FuzzingBitGenInvokeMockClosure { this_: this, use_lcg },
-                ),
+                rt::function_ref!(move |result: Ptr<rt::c_void>, n: usize| {
+                    self.data_stream_fn(use_lcg, result, n);
+                }),
                 instruction,
             ),
-            args_tuple,
-            result,
+            args_tuple.raw(),
+            result.raw(),
         );
         true
     }
@@ -250,36 +236,23 @@ pub static FUZZING_MAP_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FuzzingBitGenInvokeMockClosure_2 {
-    pub map: *mut FlatHashMapFn,
+pub struct InvokeMockClosure {
+    pub map: Ptr<FlatHashMapFn>,
 }
 
-impl FuzzingBitGenInvokeMockClosure_2 {
+impl InvokeMockClosure {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         key: FastTypeIdType,
         fn_: Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
     ) {
-        *raw_hash_map::<RawHashSetFastTypeIdType>::index_flat_hash_map_policy_fast_type_id_type(
-            (*this).map as *mut raw_hash_map<RawHashSetFastTypeIdType>,
-            &raw const key,
-        ) = fn_;
+        *raw_hash_map::<RawHashSetFastTypeIdType>::index_flat_hash_map_policy::<
+            FastTypeIdType,
+            Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
+            FastTypeIdType,
+            RawHashSetIteratorFastTypeIdType,
+        >(&*self.map, key.p())
+        .m() = fn_;
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct FuzzingBitGenInvokeMockClosure {
-    pub this_: *mut FuzzingBitGen,
-    pub use_lcg: bool,
-}
-
-impl FuzzingBitGenInvokeMockClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, result: *mut rt::c_void, n: usize) {
-        FuzzingBitGen::data_stream_fn((*this).this_, (*this).use_lcg, result, n);
-    }
-}
-
-rt::forward!(FuzzingBitGenInvokeMockClosure as Call<*mut rt::c_void, usize>: call(this: *const Self, result: *mut rt::c_void, n: usize) = Self::call);

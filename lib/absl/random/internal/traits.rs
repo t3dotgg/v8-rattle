@@ -15,6 +15,7 @@
 // From third_party/abseil-cpp/absl/random/internal/traits.h
 
 use crate::test_::unittests::copies::lib::bit;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn bit_width_u8(v: u8) -> i32 {
     // Workaround for bit_width not supporting int128.

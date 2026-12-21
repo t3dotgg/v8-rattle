@@ -4,8 +4,7 @@
 //
 // From src/torque/source-positions.cc, src/torque/source-positions.h
 
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
-use crate::lib::compare::Lt;
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::memory::allocator;
@@ -19,8 +18,8 @@ use crate::src::torque::copies::src::base::contextual::{
     CONTEXTUAL_VARIABLE_TOP_CURRENT_SOURCE_FILE, CONTEXTUAL_VARIABLE_TOP_SOURCE_FILE_MAP,
 };
 use crate::src::torque::utils::{MessageBuilder, error_2, string_ends_with, string_starts_with};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::Eq_2;
 use crate::third_party::libc__::src::src::string::to_string;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,8 +44,6 @@ impl SourceId {
     pub unsafe fn new(id: i32) -> Self { Self { id } }
 }
 
-rt::forward!(SourceId as Lt: lt(this: Self, s: Self) -> bool = Self::lt);
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LineAndColumn {
@@ -67,19 +64,17 @@ impl LineAndColumn {
     }
 
     #[inline]
-    pub unsafe fn eq(self, other: *const Self) -> bool {
-        if self.offset == Self::UNKNOWN_OFFSET || (*other).offset == Self::UNKNOWN_OFFSET {
-            return self.line == (*other).line && self.column == (*other).column;
+    pub unsafe fn eq(self, other: Ptr<Self>) -> bool {
+        if self.offset == Self::UNKNOWN_OFFSET || other.offset == Self::UNKNOWN_OFFSET {
+            return self.line == other.line && self.column == other.column;
         }
-        rt::dcheck!((self.offset == (*other).offset) == (self.line == (*other).line && self.column == (*other).column));
-        self.offset == (*other).offset
+        rt::dcheck!((self.offset == other.offset) == (self.line == other.line && self.column == other.column));
+        self.offset == other.offset
     }
 
     #[inline]
-    pub unsafe fn ne(self, other: *const Self) -> bool { !self.eq(other) }
+    pub unsafe fn ne(self, other: Ptr<Self>) -> bool { !self.eq(other) }
 }
-
-rt::forward!(LineAndColumn as Eq_2<LineAndColumn>: eq(this: Self, other: *const Self) -> bool = Self::eq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -97,34 +92,30 @@ impl SourcePosition {
     }
 
     #[inline]
-    pub unsafe fn is_valid(this: *const Self) -> bool {
-        (*this).source.is_valid() && (*this).start.offset >= 0 && (*this).end.offset >= 0
+    pub unsafe fn is_valid(&self) -> bool { self.source.is_valid() && self.start.offset >= 0 && self.end.offset >= 0 }
+
+    #[inline]
+    pub unsafe fn compare_start_ignore_column(&self, pos: Ptr<Self>) -> bool {
+        self.start.line == pos.start.line && self.source.eq(pos.source) != 0
     }
 
     #[inline]
-    pub unsafe fn compare_start_ignore_column(this: *const Self, pos: *const Self) -> bool {
-        (*this).start.line == (*pos).start.line && (*this).source.eq((*pos).source) != 0
-    }
-
-    #[inline]
-    pub unsafe fn contains(this: *const Self, pos: LineAndColumn) -> bool {
-        if pos.line < (*this).start.line || pos.line > (*this).end.line {
+    pub unsafe fn contains(&self, pos: LineAndColumn) -> bool {
+        if pos.line < self.start.line || pos.line > self.end.line {
             return false;
         }
-        if pos.line == (*this).start.line && pos.column < (*this).start.column {
+        if pos.line == self.start.line && pos.column < self.start.column {
             return false;
         }
-        if pos.line == (*this).end.line && pos.column >= (*this).end.column {
+        if pos.line == self.end.line && pos.column >= self.end.column {
             return false;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, pos: *const Self) -> bool {
-        (*this).source.eq((*pos).source) != 0
-            && (*this).start.eq(&raw const (*pos).start)
-            && (*this).end.eq(&raw const (*pos).end)
+    pub unsafe fn eq(&self, pos: Ptr<Self>) -> bool {
+        self.source.eq(pos.source) != 0 && self.start.eq(pos.start.p()) && self.end.eq(pos.end.p())
     }
 }
 
@@ -149,54 +140,45 @@ pub struct SourceFileMap {
 
 impl SourceFileMap {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            sources: vector::new_copy_3(&raw const (*other).sources),
-            v8_root: string::new_copy(&raw const (*other).v8_root),
-        }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { sources: vector::new_copy_3(other.sources.p()), v8_root: string::new_copy(other.v8_root.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            sources: vector::new_move(&raw mut (*other).sources),
-            v8_root: string::new_move(&raw mut (*other).v8_root),
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { sources: vector::new_move(other.sources.p()), v8_root: string::new_move(other.v8_root.p()) }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        vector::assign_value_vector(&raw mut (*this).sources, &raw const (*other).sources);
-        string::assign_str_str_2(&raw mut (*this).v8_root, &raw const (*other).v8_root);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.sources.assign_value_vector_3(other.sources.p());
+        self.v8_root.assign_str_str_2(other.v8_root.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).v8_root);
-        vector::destroy_4(&raw mut (*this).sources);
+    pub unsafe fn destroy(&self) {
+        self.v8_root.destroy();
+        self.sources.destroy_4();
     }
 }
 
-rt::forward!(SourceFileMap as NewWithZone<*const SourceFileMap, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(SourceFileMap as NewWithZone<*mut SourceFileMap, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SourceFileMap as OpAssign<*const SourceFileMap, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(SourceFileMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(SourceFileMap as NewWithZone<Ptr<SourceFileMap>, false, (), (), (), false>: new(other: Ptr<SourceFileMap>) -> Self = Self::new_copy);
 
 impl SourceFileMap {
     #[inline]
-    pub unsafe fn new(v8_root: *mut string) -> Self {
+    pub unsafe fn new(v8_root: Ptr<string>) -> Self {
         Self { sources: vector::new(), v8_root: string::new_move(v8_root) }
     }
 }
 
 impl rt::Destroy for SourceFileMap {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SourceFileMap) { SourceFileMap::destroy(this) }
+    unsafe fn destroy(this: *mut SourceFileMap) { SourceFileMap::destroy(&*this) }
 }
 
 #[inline]
-pub unsafe fn position_as_string(ret: *mut string, pos: SourcePosition) {
+pub unsafe fn position_as_string(ret: Ptr<string>, pos: SourcePosition) {
     {
         rt::temp!(t, string);
         rt::temp!(t_3, string);
@@ -212,22 +194,22 @@ pub unsafe fn position_as_string(ret: *mut string, pos: SourcePosition) {
                         add_string_string(
                             t_2.p(),
                             {
-                                add_string_copy(t.p(), SourceFileMap::path_from_v8_root(pos.source), c":".as_ptr());
+                                add_string_copy(t.p(), SourceFileMap::path_from_v8_root(pos.source), c":".p());
                                 t.live()
                             },
                             {
-                                to_string(t_3.p(), pos.start.line.wrapping_add(1));
+                                to_string(t_3.p().raw(), pos.start.line.wrapping_add(1));
                                 t_3.live()
                             },
                         );
                         t_2.live()
                     },
-                    c":".as_ptr(),
+                    c":".p(),
                 );
                 t_4.live()
             },
             {
-                to_string(t_5.p(), pos.start.column.wrapping_add(1));
+                to_string(t_5.p().raw(), pos.start.column.wrapping_add(1));
                 t_5.live()
             },
         );
@@ -235,32 +217,25 @@ pub unsafe fn position_as_string(ret: *mut string, pos: SourcePosition) {
 }
 
 #[inline]
-pub unsafe fn print_source_position(out: *mut ostream, pos: SourcePosition) -> *mut ostream {
-    ostream::shl_i32(
+pub unsafe fn print_source_position(out: Ptr<ostream>, pos: SourcePosition) -> Ptr<ostream> {
+    print_str(
         print_str(
-            ostream::shl_i32(
-                print_str(
-                    print_string(
-                        print_str(out, c"https://crsrc.org/c/v8/".as_ptr()),
-                        SourceFileMap::path_from_v8_root(pos.source),
-                    ),
-                    c"?l=".as_ptr(),
-                ),
-                pos.start.line.wrapping_add(1),
-            ),
-            c"&c=".as_ptr(),
-        ),
-        pos.start.column.wrapping_add(1),
+            print_string(print_str(out, c"https://crsrc.org/c/v8/".p()), SourceFileMap::path_from_v8_root(pos.source)),
+            c"?l=".p(),
+        )
+        .shl_i32(pos.start.line.wrapping_add(1)),
+        c"&c=".p(),
     )
+    .shl_i32(pos.start.column.wrapping_add(1))
 }
 
-rt::forward!(*mut ostream as OpShl<SourcePosition>: op_shl(out: Self, pos: SourcePosition) -> Self = print_source_position);
+rt::forward!(Ptr<ostream> as OpShl<SourcePosition>: op_shl(out: Self, pos: SourcePosition) -> Self = print_source_position);
 
 impl ContextualVariable<CurrentSourceFile, SourceId> {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
     /// If there is a linking error for `exported_top()`, then the contextual
     /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
-    pub unsafe fn exported_top() -> *mut *mut ContextualVariableScope<CurrentSourceFile, SourceId> {
+    pub unsafe fn exported_top() -> Ptr<Ptr<ContextualVariableScope<CurrentSourceFile, SourceId>>> {
         CONTEXTUAL_VARIABLE_TOP_CURRENT_SOURCE_FILE.p()
     }
 }
@@ -269,24 +244,24 @@ impl ContextualVariable<SourceFileMap, SourceFileMap> {
     /// Same as `Top()`, but non-inline and exported to DLLs/libraries.
     /// If there is a linking error for `exported_top()`, then the contextual
     /// variable probably needs to be exported using EXPORT_CONTEXTUAL_VARIABLE.
-    pub unsafe fn exported_top() -> *mut *mut ContextualVariableScope<SourceFileMap, SourceFileMap> {
+    pub unsafe fn exported_top() -> Ptr<Ptr<ContextualVariableScope<SourceFileMap, SourceFileMap>>> {
         CONTEXTUAL_VARIABLE_TOP_SOURCE_FILE_MAP.p()
     }
 }
 
 impl SourceFileMap {
-    pub unsafe fn path_from_v8_root(file: SourceId) -> *const string {
+    pub unsafe fn path_from_v8_root(file: SourceId) -> Ptr<string> {
         check!(file.is_valid(), c"file.IsValid()");
-        vector::index_mut(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, file.id as usize)
+        ContextualVariable::<Self, Self>::get().sources.index_mut(file.id as usize)
     }
 
-    pub unsafe fn absolute_path(ret: *mut string, file: SourceId) {
-        let root_path: *const string = Self::path_from_v8_root(file);
+    pub unsafe fn absolute_path(ret: Ptr<string>, file: SourceId) {
+        let root_path: Ptr<string> = Self::path_from_v8_root(file);
         if string_starts_with(
             root_path,
-            &rt::scoped(string::with_value(c"file://".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+            Ptr::to(&mut rt::scoped(string::with_value(c"file://".p(), rt::zeroed!(allocator<i8>))).0),
         ) {
-            *ret = string::new_copy(root_path);
+            *ret.m() = string::new_copy(root_path);
             return;
         }
         {
@@ -294,11 +269,7 @@ impl SourceFileMap {
             add_string_string_copy(
                 ret,
                 {
-                    add_string_copy(
-                        t.p(),
-                        &raw const (*ContextualVariable::<Self, Self>::get()).v8_root,
-                        c"/".as_ptr(),
-                    );
+                    add_string_copy(t.p(), ContextualVariable::<Self, Self>::get().v8_root.p(), c"/".p());
                     t.live()
                 },
                 Self::path_from_v8_root(file),
@@ -306,84 +277,82 @@ impl SourceFileMap {
         }
     }
 
-    pub unsafe fn path_from_v8_root_without_extension(ret: *mut string, file: SourceId) {
-        *ret = string::new_copy(Self::path_from_v8_root(file));
+    pub unsafe fn path_from_v8_root_without_extension(ret: Ptr<string>, file: SourceId) {
+        *ret.m() = string::new_copy(Self::path_from_v8_root(file));
         let _path_from_root = rt::guard(ret);
-        if !string_ends_with(ret, &rt::scoped(string::with_value(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0) {
+        if !string_ends_with(
+            ret,
+            Ptr::to(&mut rt::scoped(string::with_value(c".tq".p(), rt::zeroed!(allocator<i8>))).0),
+        ) {
             {
                 rt::temp!(t, MessageBuilder);
                 {
-                    MessageBuilder::throw({
-                        error_2::<*mut string, _, _>(t.p(), rt::literal(b"Not a .tq file: \0"), ret);
+                    ({
+                        error_2::<Ptr<string>, 17, _>(t.p(), Ptr::new(rt::literal(b"Not a .tq file: \0")), ret);
                         t.live()
-                    });
+                    })
+                    .throw();
                     return rt::nothing();
                 }
             }
         }
-        string::resize(ret, string::size(ret).wrapping_sub(3));
+        ret.resize(ret.size().wrapping_sub(3));
         core::mem::forget(_path_from_root);
     }
 
-    pub unsafe fn add_source(path: *mut string) -> SourceId {
-        vector::push_back_move_4(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, path);
-        SourceId::new(
-            (vector::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources) as i32).wrapping_sub(1),
-        )
+    pub unsafe fn add_source(path: Ptr<string>) -> SourceId {
+        ContextualVariable::<Self, Self>::get().sources.push_back_move_3(path);
+        SourceId::new((ContextualVariable::<Self, Self>::get().sources.size() as i32).wrapping_sub(1))
     }
 
-    pub unsafe fn get_source_id(path: *const string) -> SourceId {
-        for i in 0..vector::size(&raw const (*ContextualVariable::<Self, Self>::get()).sources) {
-            if eq(vector::index_mut(&raw mut (*ContextualVariable::<Self, Self>::get()).sources, i), path) {
+    pub unsafe fn get_source_id(path: Ptr<string>) -> SourceId {
+        for i in 0..ContextualVariable::<Self, Self>::get().sources.size() {
+            if eq(ContextualVariable::<Self, Self>::get().sources.index_mut(i), path) {
                 return SourceId::new(i as i32);
             }
         }
         SourceId::invalid()
     }
 
-    pub unsafe fn all_sources(ret: *mut vector<SourceId, allocator<SourceId>>) {
+    pub unsafe fn all_sources(ret: Ptr<vector<SourceId, allocator<SourceId>>>) {
         // The layout loader registers C++ headers to locate Torque snippets in
         // V8_TQ_* annotation arguments, such as type overrides, array extents, and
         // tail sections. They provide diagnostic positions, not Torque compilation
         // units, and must not produce per-source generated files.
-        let self_: *mut Self = ContextualVariable::<Self, Self>::get();
-        *ret = vector::new();
+        let self_: Ptr<Self> = ContextualVariable::<Self, Self>::get();
+        *ret.m() = vector::new();
         let _result = rt::guard(ret);
-        vector::reserve_4(ret, vector::size(&raw const (*self_).sources) as i32 as usize);
+        ret.reserve_3(self_.sources.size() as i32 as usize);
         let mut i: i32 = 0;
-        while i < vector::size(&raw const (*self_).sources) as i32 {
+        while i < self_.sources.size() as i32 {
             if string_ends_with(
-                vector::index_mut(&raw mut (*self_).sources, i as usize),
-                &rt::scoped(string::with_value(c".tq".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                self_.sources.index_mut(i as usize),
+                Ptr::to(&mut rt::scoped(string::with_value(c".tq".p(), rt::zeroed!(allocator<i8>))).0),
             ) {
-                vector::<SourceId, allocator<SourceId>>::push_back_move_6(ret, SourceId::new(i));
+                ret.push_back_move_4(SourceId::new(i));
             }
             i += 1;
         }
         core::mem::forget(_result);
     }
 
-    pub unsafe fn file_relative_to_v8_root_exists(path: *const string) -> bool {
+    pub unsafe fn file_relative_to_v8_root_exists(path: Ptr<string>) -> bool {
         let mut file = rt::room!(string);
         {
             rt::temp!(t, string);
             add_string_string_copy(
-                &raw mut file,
+                file.p(),
                 {
-                    add_string_copy(
-                        t.p(),
-                        &raw const (*ContextualVariable::<Self, Self>::get()).v8_root,
-                        c"/".as_ptr(),
-                    );
+                    add_string_copy(t.p(), ContextualVariable::<Self, Self>::get().v8_root.p(), c"/".p());
                     t.live()
                 },
                 path,
             );
         }
-        let _file = rt::guard(&raw mut file);
+        let _file = rt::guard(file.p());
         rt::local!(stream, ifstream);
-        ifstream::construct_with_value_string(stream, &raw const file, ios_base::IN);
+        stream.construct_with_value_string(file.p(), ios_base::IN);
         let _stream = rt::guard(stream);
-        ios::good(rt::virtual_base_const::<ifstream, ios>(stream, -3))
+        rt::virtual_base::<ifstream, ios>(stream, -3).good()
     }
 }

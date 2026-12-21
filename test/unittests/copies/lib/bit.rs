@@ -10,6 +10,7 @@
 
 use crate::lib::bit::__bit_log2;
 use crate::src::copies::lib::bit::__bit_log2_u32;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn bit_width_u32(__t: u32) -> i32 {

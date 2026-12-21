@@ -9,6 +9,7 @@ use crate::lib::span::span;
 use crate::src::base::hashing::Hasher;
 use crate::src::base::strings::snprintf;
 use crate::src::base::vector::{Vector, one_byte_vector};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -31,13 +32,13 @@ impl Version {
     pub unsafe fn get_patch() -> i32 { *VERSION_PATCH.p() }
 
     #[inline]
-    pub unsafe fn get_embedder() -> *const i8 { *VERSION_EMBEDDER.p() }
+    pub unsafe fn get_embedder() -> Ptr<i8> { *VERSION_EMBEDDER.p() }
 
     #[inline]
     pub unsafe fn is_candidate() -> bool { *VERSION_CANDIDATE.p() }
 
     #[inline]
-    pub unsafe fn get_version() -> *const i8 { *VERSION_STRING.p() }
+    pub unsafe fn get_version() -> Ptr<i8> { *VERSION_STRING.p() }
 }
 
 // Define SONAME to have the build system put a specific SONAME into the
@@ -52,35 +53,30 @@ pub static VERSION_BUILD: rt::Global<i32> = rt::Global::new(128);
 
 pub static VERSION_PATCH: rt::Global<i32> = rt::Global::new(73);
 
-pub static VERSION_EMBEDDER: rt::Global<*const i8> = rt::Global::new(rt::EMPTY.as_ptr());
+pub static VERSION_EMBEDDER: rt::Global<Ptr<i8>> = rt::Global::new(Ptr::new(rt::EMPTY.as_ptr()));
 
 pub static VERSION_CANDIDATE: rt::Global<bool> = rt::Global::new(false);
 
-pub static VERSION_SONAME: rt::Global<*const i8> = rt::Global::new(rt::EMPTY.as_ptr());
+pub static VERSION_SONAME: rt::Global<Ptr<i8>> = rt::Global::new(Ptr::new(rt::EMPTY.as_ptr()));
 
-pub static VERSION_STRING: rt::Global<*const i8> = rt::Global::new(c"15.9.128.73".as_ptr());
+pub static VERSION_STRING: rt::Global<Ptr<i8>> = rt::Global::new(Ptr::new(c"15.9.128.73".as_ptr()));
 
 impl Version {
     pub unsafe fn hash() -> u32 {
-        let mut hasher = Hasher::new();
-        Hasher::add_i32(
-            Hasher::add_i32(
-                Hasher::add_i32(Hasher::add_i32(&raw mut hasher, *VERSION_MAJOR.p()), *VERSION_MINOR.p()),
-                *VERSION_BUILD.p(),
-            ),
-            *VERSION_PATCH.p(),
-        );
-        Hasher::add_range_vector(&raw mut hasher, one_byte_vector(*VERSION_EMBEDDER.p()));
+        let hasher = Hasher::new();
+        (*(*(*hasher.add_i32(*VERSION_MAJOR.p())).add_i32(*VERSION_MINOR.p())).add_i32(*VERSION_BUILD.p()))
+            .add_i32(*VERSION_PATCH.p());
+        hasher.add_range(one_byte_vector(*VERSION_EMBEDDER.p()));
         hasher.hash() as u32
     }
 
     /// Calculate the V8 version string.
     pub unsafe fn get_string(str_: Vector<i8>) {
-        let candidate: *const i8 = if Self::is_candidate() { c" (candidate)".as_ptr() } else { rt::EMPTY.as_ptr() };
+        let candidate: Ptr<i8> = if Self::is_candidate() { c" (candidate)".p() } else { Ptr::new(rt::EMPTY.as_ptr()) };
         if Self::get_patch() > 0 {
             snprintf(
-                <span<i8>>::from_value(str_),
-                c"%d.%d.%d.%d%s%s".as_ptr(),
+                span::from_value(str_),
+                c"%d.%d.%d.%d%s%s".p(),
                 rt::va!(
                     Self::get_major(),
                     Self::get_minor(),
@@ -92,8 +88,8 @@ impl Version {
             );
         } else {
             snprintf(
-                <span<i8>>::from_value(str_),
-                c"%d.%d.%d%s%s".as_ptr(),
+                span::from_value(str_),
+                c"%d.%d.%d%s%s".p(),
                 rt::va!(Self::get_major(), Self::get_minor(), Self::get_build(), Self::get_embedder(), candidate),
             );
         }
@@ -103,11 +99,12 @@ impl Version {
     pub unsafe fn get_soname(str_: Vector<i8>) {
         if (*VERSION_SONAME.p()).is_null() || **VERSION_SONAME.p() == 0 {
             // Generate generic SONAME if no specific SONAME is defined.
-            let candidate: *const i8 = if Self::is_candidate() { c"-candidate".as_ptr() } else { rt::EMPTY.as_ptr() };
+            let candidate: Ptr<i8> =
+                if Self::is_candidate() { c"-candidate".p() } else { Ptr::new(rt::EMPTY.as_ptr()) };
             if Self::get_patch() > 0 {
                 snprintf(
-                    <span<i8>>::from_value(str_),
-                    c"libv8-%d.%d.%d.%d%s%s.so".as_ptr(),
+                    span::from_value(str_),
+                    c"libv8-%d.%d.%d.%d%s%s.so".p(),
                     rt::va!(
                         Self::get_major(),
                         Self::get_minor(),
@@ -119,14 +116,14 @@ impl Version {
                 );
             } else {
                 snprintf(
-                    <span<i8>>::from_value(str_),
-                    c"libv8-%d.%d.%d%s%s.so".as_ptr(),
+                    span::from_value(str_),
+                    c"libv8-%d.%d.%d%s%s.so".p(),
                     rt::va!(Self::get_major(), Self::get_minor(), Self::get_build(), Self::get_embedder(), candidate),
                 );
             }
         } else {
             // Use specific SONAME.
-            snprintf(<span<i8>>::from_value(str_), c"%s".as_ptr(), rt::va!(*VERSION_SONAME.p()));
+            snprintf(span::from_value(str_), c"%s".p(), rt::va!(*VERSION_SONAME.p()));
         }
     }
 }

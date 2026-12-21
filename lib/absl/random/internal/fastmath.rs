@@ -15,6 +15,7 @@
 // From third_party/abseil-cpp/absl/random/internal/fastmath.h
 
 use crate::imports::log_with_f64;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn stirling_log_factorial(n: f64) -> f64 {

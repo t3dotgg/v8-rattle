@@ -8,6 +8,10 @@
 //
 // From third_party/llvm-libc/src/src/__support/CPP/utility/in_place.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// in_place
 #[repr(C)]
 #[derive(Clone, Copy)]

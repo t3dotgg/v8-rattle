@@ -4,8 +4,6 @@
 //
 // From src/execution/thread-local-top.cc, src/execution/thread-local-top.h
 
-use std::ptr;
-use crate::include::v8_isolate;
 use crate::include::v8_context::BackupIncumbentScope;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_internal::{Internals, NULL_ADDRESS};
@@ -23,6 +21,7 @@ use crate::src::init::bootstrapper::TryCallScope;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedObject};
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -83,9 +82,9 @@ pub struct ThreadLocalTop {
     /// This field is not guaranteed to hold an address that can be
     /// used for comparison with addresses into the JS stack. If such
     /// an address is needed, use try_catch_handler_address.
-    pub try_catch_handler: *mut TryCatch,
+    pub try_catch_handler: Ptr<TryCatch>,
     /// These two fields are updated rarely (on every thread restore).
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub thread_id: AtomicThreadId,
     /// TODO(all): Combine into a bitfield.
     pub num_frames_above_pending_handler: usize,
@@ -98,15 +97,15 @@ pub struct ThreadLocalTop {
     /// Try-blocks are chained through the stack.
     pub handler: usize,
     /// Simulator field is always present to get predictable layout.
-    pub simulator: *mut Simulator,
+    pub simulator: Ptr<Simulator>,
     /// The stack pointer of the bottom JS entry frame.
     pub js_entry_sp: usize,
     /// The external callback we're currently in.
-    pub external_callback_scope: *mut ExternalCallbackScope,
+    pub external_callback_scope: Ptr<ExternalCallbackScope>,
     pub current_vm_state: StateTag,
-    pub current_embedder_state: *mut EmbedderState,
+    pub current_embedder_state: Ptr<EmbedderState>,
     /// The top entry of the v8::Context::BackupIncumbentScope stack.
-    pub top_backup_incumbent_scope: *const BackupIncumbentScope,
+    pub top_backup_incumbent_scope: Ptr<BackupIncumbentScope>,
     /// Call back function to report unsafe JS accesses.
     pub failed_access_check_callback: Option<unsafe fn(usize, u32, usize)>,
     /// On switching from the central stack these fields are set
@@ -125,15 +124,15 @@ impl ThreadLocalTop {
     /// Does early low-level initialization that does not depend on the
     /// isolate being present.
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).context = Tagged::new();
-        (*this).topmost_script_having_context = Tagged::new();
-        (*this).last_entered_context = Tagged::new();
-        (*this).exception = TaggedObject::from_tagged_impl(Smi::zero().base);
-        (*this).pending_handler_context = Tagged::new();
-        (*this).thread_id = AtomicThreadId::from_value(ThreadId::invalid());
-        (*this).pending_message = TaggedObject::from_tagged_impl(Smi::zero().base);
-        Self::clear(this);
+    pub unsafe fn construct(&self) {
+        self.m().context = <Tagged<Context>>::new();
+        self.m().topmost_script_having_context = <Tagged<Context>>::new();
+        self.m().last_entered_context = <Tagged<NativeContext>>::new();
+        self.m().exception = TaggedObject::from_tagged_impl(Smi::zero().base);
+        self.m().pending_handler_context = <Tagged<Context>>::new();
+        self.m().thread_id = AtomicThreadId::from_value(ThreadId::invalid());
+        self.m().pending_message = TaggedObject::from_tagged_impl(Smi::zero().base);
+        self.clear();
     }
 
     /// Get the address of the top C++ try catch handler or nullptr if
@@ -147,9 +146,9 @@ impl ThreadLocalTop {
     /// corresponds to the place on the JS stack where the C++ handler
     /// would have been if the stack were not separate.
     #[inline]
-    pub unsafe fn try_catch_handler_address(this: *mut Self) -> usize {
-        if !(*this).try_catch_handler.is_null() {
-            return TryCatch::js_stack_comparable_address_private((*this).try_catch_handler);
+    pub unsafe fn try_catch_handler_address(&self) -> usize {
+        if !self.try_catch_handler.is_null() {
+            return self.try_catch_handler.js_stack_comparable_address_private();
         }
         NULL_ADDRESS
     }
@@ -160,112 +159,106 @@ impl ThreadLocalTop {
     /// break at a function entry.
     #[inline]
     pub unsafe fn increment_call_depth_call_depth_scope_no_clear_exception(
-        this: *mut Self,
-        stack_allocated_scope: *mut CallDepthScope<false>,
+        &self,
+        stack_allocated_scope: Ptr<CallDepthScope<false>>,
     ) {
-        (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
-        (*this).last_api_entry = stack_allocated_scope as usize;
+        stack_allocated_scope.m().previous_stack_height = self.last_api_entry;
+        self.m().last_api_entry = stack_allocated_scope.raw() as usize;
     }
 
     #[inline]
     pub unsafe fn increment_call_depth_call_depth_scope_clear_exception(
-        this: *mut Self,
-        stack_allocated_scope: *mut CallDepthScope<true>,
+        &self,
+        stack_allocated_scope: Ptr<CallDepthScope<true>>,
     ) {
-        (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
-        (*this).last_api_entry = stack_allocated_scope as usize;
-        (*this).exception = TaggedObject::with_usize(Internals::get_root(
-            (*this).isolate as *mut v8_isolate::Isolate,
-            Internals::THE_HOLE_VALUE_ROOT_INDEX,
-        ));
+        stack_allocated_scope.m().previous_stack_height = self.last_api_entry;
+        self.m().last_api_entry = stack_allocated_scope.raw() as usize;
+        self.m().exception =
+            TaggedObject::with_usize(Internals::get_root(self.isolate.cast(), Internals::THE_HOLE_VALUE_ROOT_INDEX));
     }
 
     #[inline]
     pub unsafe fn increment_call_depth_suppress_microtask_execution_scope(
-        this: *mut Self,
-        stack_allocated_scope: *mut SuppressMicrotaskExecutionScope,
+        &self,
+        stack_allocated_scope: Ptr<SuppressMicrotaskExecutionScope>,
     ) {
-        (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
-        (*this).last_api_entry = stack_allocated_scope as usize;
-        (*this).exception = TaggedObject::with_usize(Internals::get_root(
-            (*this).isolate as *mut v8_isolate::Isolate,
-            Internals::THE_HOLE_VALUE_ROOT_INDEX,
-        ));
+        stack_allocated_scope.m().previous_stack_height = self.last_api_entry;
+        self.m().last_api_entry = stack_allocated_scope.raw() as usize;
+        self.m().exception =
+            TaggedObject::with_usize(Internals::get_root(self.isolate.cast(), Internals::THE_HOLE_VALUE_ROOT_INDEX));
     }
 
     #[inline]
-    pub unsafe fn increment_call_depth_try_call_scope(this: *mut Self, stack_allocated_scope: *mut TryCallScope) {
-        (*stack_allocated_scope).previous_stack_height = (*this).last_api_entry;
-        (*this).last_api_entry = stack_allocated_scope as usize;
-        (*this).exception = TaggedObject::with_usize(Internals::get_root(
-            (*this).isolate as *mut v8_isolate::Isolate,
-            Internals::THE_HOLE_VALUE_ROOT_INDEX,
-        ));
+    pub unsafe fn increment_call_depth_try_call_scope(&self, stack_allocated_scope: Ptr<TryCallScope>) {
+        stack_allocated_scope.m().previous_stack_height = self.last_api_entry;
+        self.m().last_api_entry = stack_allocated_scope.raw() as usize;
+        self.m().exception =
+            TaggedObject::with_usize(Internals::get_root(self.isolate.cast(), Internals::THE_HOLE_VALUE_ROOT_INDEX));
     }
 
     #[inline]
-    pub unsafe fn decrement_call_depth<const N: bool>(this: *mut Self, stack_allocated_scope: *mut CallDepthScope<N>) {
-        (*this).last_api_entry = (*stack_allocated_scope).previous_stack_height;
+    pub unsafe fn decrement_call_depth<const N: bool>(&self, stack_allocated_scope: Ptr<CallDepthScope<N>>) {
+        self.m().last_api_entry = stack_allocated_scope.previous_stack_height;
     }
 
     #[inline]
     pub unsafe fn decrement_call_depth_suppress_microtask_execution_scope(
-        this: *mut Self,
-        stack_allocated_scope: *mut SuppressMicrotaskExecutionScope,
+        &self,
+        stack_allocated_scope: Ptr<SuppressMicrotaskExecutionScope>,
     ) {
-        (*this).last_api_entry = (*stack_allocated_scope).previous_stack_height;
+        self.m().last_api_entry = stack_allocated_scope.previous_stack_height;
     }
 
     #[inline]
-    pub unsafe fn decrement_call_depth_try_call_scope(this: *mut Self, stack_allocated_scope: *mut TryCallScope) {
-        (*this).last_api_entry = (*stack_allocated_scope).previous_stack_height;
+    pub unsafe fn decrement_call_depth_try_call_scope(&self, stack_allocated_scope: Ptr<TryCallScope>) {
+        self.m().last_api_entry = stack_allocated_scope.previous_stack_height;
     }
 
     #[inline]
-    pub unsafe fn call_depth_is_zero(this: *const Self) -> bool { (*this).last_api_entry == NULL_ADDRESS }
+    pub unsafe fn call_depth_is_zero(&self) -> bool { self.last_api_entry == NULL_ADDRESS }
 }
 
 const _: () = assert!(ThreadLocalTop::SIZE_IN_BYTES as usize == size_of::<ThreadLocalTop>());
 
 impl ThreadLocalTop {
-    pub unsafe fn clear(this: *mut Self) {
-        (*this).try_catch_handler = ptr::null_mut();
-        (*this).isolate = ptr::null_mut();
-        (*this).c_entry_fp = NULL_ADDRESS;
-        (*this).c_function = NULL_ADDRESS;
-        (*this).context = Tagged::new();
-        (*this).last_entered_context = Tagged::new();
-        (*this).topmost_script_having_context = Tagged::new();
-        AtomicThreadId::assign(&raw mut (*this).thread_id, ThreadId::invalid());
-        (*this).pending_handler_entrypoint = NULL_ADDRESS;
-        (*this).pending_handler_constant_pool = NULL_ADDRESS;
-        (*this).pending_handler_fp = NULL_ADDRESS;
-        (*this).pending_handler_sp = NULL_ADDRESS;
-        (*this).num_frames_above_pending_handler = 0;
-        (*this).last_api_entry = NULL_ADDRESS;
-        (*this).pending_message = TaggedObject::new();
-        (*this).rethrowing_message = false as u8;
-        (*this).handler = NULL_ADDRESS;
-        (*this).simulator = ptr::null_mut();
-        (*this).js_entry_sp = NULL_ADDRESS;
-        (*this).external_callback_scope = ptr::null_mut();
-        (*this).current_vm_state = StateTag::IDLE;
-        (*this).current_embedder_state = ptr::null_mut();
-        (*this).top_backup_incumbent_scope = ptr::null();
-        (*this).failed_access_check_callback = None;
-        (*this).central_stack_limit = NULL_ADDRESS;
-        (*this).central_stack_sp = NULL_ADDRESS;
+    pub unsafe fn clear(&self) {
+        self.m().try_catch_handler = Ptr::null();
+        self.m().isolate = Ptr::null();
+        self.m().c_entry_fp = NULL_ADDRESS;
+        self.m().c_function = NULL_ADDRESS;
+        self.m().context = <Tagged<Context>>::new();
+        self.m().last_entered_context = <Tagged<NativeContext>>::new();
+        self.m().topmost_script_having_context = <Tagged<Context>>::new();
+        self.thread_id.assign(ThreadId::invalid());
+        self.m().pending_handler_entrypoint = NULL_ADDRESS;
+        self.m().pending_handler_constant_pool = NULL_ADDRESS;
+        self.m().pending_handler_fp = NULL_ADDRESS;
+        self.m().pending_handler_sp = NULL_ADDRESS;
+        self.m().num_frames_above_pending_handler = 0;
+        self.m().last_api_entry = NULL_ADDRESS;
+        self.m().pending_message = TaggedObject::new();
+        self.m().rethrowing_message = false as u8;
+        self.m().handler = NULL_ADDRESS;
+        self.m().simulator = Ptr::null();
+        self.m().js_entry_sp = NULL_ADDRESS;
+        self.m().external_callback_scope = Ptr::null();
+        self.m().current_vm_state = StateTag::IDLE;
+        self.m().current_embedder_state = Ptr::null();
+        self.m().top_backup_incumbent_scope = Ptr::null();
+        self.m().failed_access_check_callback = None;
+        self.m().central_stack_limit = NULL_ADDRESS;
+        self.m().central_stack_sp = NULL_ADDRESS;
     }
 
     /// Initialize the thread data.
-    pub unsafe fn initialize(this: *mut Self, isolate: *mut Isolate) {
-        Self::clear(this);
-        (*this).isolate = isolate;
-        AtomicThreadId::assign(&raw mut (*this).thread_id, ThreadId::current());
-        (*this).is_on_central_stack_flag = true as u8;
+    pub unsafe fn initialize(&self, isolate: Ptr<Isolate>) {
+        self.clear();
+        self.m().isolate = isolate;
+        self.thread_id.assign(ThreadId::current());
+        self.m().is_on_central_stack_flag = true as u8;
     }
 
-    pub unsafe fn free(this: *mut Self) {}
+    pub unsafe fn free(&self) {}
 }
 
 #[cfg(feature = "libv8.so")]

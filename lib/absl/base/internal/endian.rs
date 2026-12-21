@@ -18,6 +18,7 @@
 // From third_party/abseil-cpp/absl/base/internal/endian.h
 
 use crate::lib::absl::base::internal::unaligned_access::{unaligned_load64, unaligned_store64};
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn gbswap_64(x: usize) -> usize { x.swap_bytes() }
@@ -26,7 +27,7 @@ pub unsafe fn gbswap_64(x: usize) -> usize { x.swap_bytes() }
 pub unsafe fn gbswap_32(x: u32) -> u32 { x.swap_bytes() }
 
 #[inline]
-pub unsafe fn load64(p: *const rt::c_void) -> usize { unaligned_load64(p) }
+pub unsafe fn load64(p: Ptr<rt::c_void>) -> usize { unaligned_load64(p) }
 
 #[inline]
-pub unsafe fn store64(p: *mut rt::c_void, v: usize) { unaligned_store64(p, v); }
+pub unsafe fn store64(p: Ptr<rt::c_void>, v: usize) { unaligned_store64(p, v); }

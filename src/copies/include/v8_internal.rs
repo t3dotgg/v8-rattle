@@ -5,9 +5,10 @@
 // From include/v8-internal.h
 
 use crate::include::v8_internal::{Internals, PlatformSmiTagging, WrappedIterator};
-use crate::lib::optional::optional;
+use crate::lib::optional::optional_2;
 use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
 use crate::src::objects::js_generator::JSGeneratorObject;
+use rt::{Place as _, Ptr, Text as _};
 
 impl PlatformSmiTagging {
     #[inline(always)]
@@ -31,35 +32,35 @@ impl Internals {
     pub unsafe fn integral_to_smi_u32(value: u32) -> usize { Self::address_to_smi(value as usize) }
 
     #[inline]
-    pub unsafe fn try_integral_to_smi_i32(value: i32) -> optional<usize> {
+    pub unsafe fn try_integral_to_smi_i32(value: i32) -> optional_2<usize> {
         if PlatformSmiTagging::is_valid_smi(value) {
-            return optional::from_value(Self::address_to_smi(value as usize));
+            return optional_2::from_value(Self::address_to_smi(value as usize));
         }
-        optional::<usize>::new_2()
+        optional_2::new()
     }
 
     #[inline]
-    pub unsafe fn try_integral_to_smi_isize(value: isize) -> optional<usize> {
+    pub unsafe fn try_integral_to_smi_isize(value: isize) -> optional_2<usize> {
         if PlatformSmiTagging::is_valid_smi_isize(value) {
-            return optional::from_value(Self::address_to_smi(value as usize));
+            return optional_2::from_value(Self::address_to_smi(value as usize));
         }
-        optional::<usize>::new_2()
+        optional_2::new()
     }
 
     #[inline]
-    pub unsafe fn try_integral_to_smi_u32(value: u32) -> optional<usize> {
+    pub unsafe fn try_integral_to_smi_u32(value: u32) -> optional_2<usize> {
         if PlatformSmiTagging::is_valid_smi_u32(value) {
-            return optional::from_value(Self::address_to_smi(value as usize));
+            return optional_2::from_value(Self::address_to_smi(value as usize));
         }
-        optional::<usize>::new_2()
+        optional_2::new()
     }
 }
 
-impl WrappedIterator<*mut DirectHandleUnchecked<JSGeneratorObject>, DirectHandle<JSGeneratorObject>> {
+impl WrappedIterator<Ptr<DirectHandleUnchecked<JSGeneratorObject>>, DirectHandle<JSGeneratorObject>> {
     #[inline]
-    pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self {
-        let result = *this;
-        Self::inc(this);
+    pub unsafe fn post_inc(&self, p1: i32) -> Self {
+        let result = *self;
+        self.inc();
         result
     }
 }

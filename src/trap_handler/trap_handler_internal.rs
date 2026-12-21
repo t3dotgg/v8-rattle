@@ -6,6 +6,7 @@
 
 use crate::src::trap_handler::handler_shared::IS_ACTIVE;
 use crate::src::trap_handler::trap_handler::TrappingInstructionData;
+use rt::{Place as _, Ptr, Text as _};
 
 // This file should not be included (even transitively) by files outside of
 // src/trap-handler.
@@ -34,10 +35,10 @@ impl TrapHandlerGuard {
     pub unsafe fn new() -> Self {
         let this = Self { _empty: 0 };
         if !!*IS_ACTIVE.p() {
-            TrapHandlerGuardClosure::call(&TrapHandlerGuardClosure { _empty: 0 });
+            TrapHandlerGuardClosure { _empty: 0 }.call();
             rt::unreachable();
         }
-        *IS_ACTIVE.p() = true;
+        *IS_ACTIVE.p().m() = true;
         this
     }
 }
@@ -50,7 +51,7 @@ pub struct TrapHandlerGuardClosure {
 
 impl TrapHandlerGuardClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         rt::debug_break();
         rt::trap();
     }
@@ -58,7 +59,7 @@ impl TrapHandlerGuardClosure {
 
 impl TrapHandlerGuard {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *IS_ACTIVE.p() = false; }
+    pub unsafe fn destroy(&self) { *IS_ACTIVE.p().m() = false; }
 
     #[inline]
     pub unsafe fn is_active_on_current_thread() -> bool { *IS_ACTIVE.p() }
@@ -66,7 +67,7 @@ impl TrapHandlerGuard {
 
 impl rt::Destroy for TrapHandlerGuard {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TrapHandlerGuard) { TrapHandlerGuard::destroy(this) }
+    unsafe fn destroy(this: *mut TrapHandlerGuard) { TrapHandlerGuard::destroy(&*this) }
 }
 
 /// This describes a chunk of code that the trap handler will be able to handle
@@ -91,7 +92,7 @@ pub struct MetadataLock {
 
 impl rt::Destroy for MetadataLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MetadataLock) { MetadataLock::destroy(this) }
+    unsafe fn destroy(this: *mut MetadataLock) { MetadataLock::destroy(&*this) }
 }
 
 /// To enable constant time registration of handler data, we keep a free list of
@@ -104,7 +105,7 @@ impl rt::Destroy for MetadataLock {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeProtectionInfoListEntry {
-    pub code_info: *mut CodeProtectionInfo,
+    pub code_info: Ptr<CodeProtectionInfo>,
     pub next_free: usize,
 }
 
@@ -114,7 +115,7 @@ pub struct CodeProtectionInfoListEntry {
 pub struct SandboxRecord {
     pub base: usize,
     pub size: usize,
-    pub next: *mut SandboxRecord,
+    pub next: Ptr<SandboxRecord>,
 }
 
 #[repr(C)]
@@ -122,7 +123,7 @@ pub struct SandboxRecord {
 pub struct CoveredMemoryRecord {
     pub base: usize,
     pub size: usize,
-    pub next: *mut CoveredMemoryRecord,
+    pub next: Ptr<CoveredMemoryRecord>,
 }
 
 #[repr(C)]
@@ -133,7 +134,7 @@ pub struct SandboxRecordsLock {
 
 impl rt::Destroy for SandboxRecordsLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SandboxRecordsLock) { SandboxRecordsLock::destroy(this) }
+    unsafe fn destroy(this: *mut SandboxRecordsLock) { SandboxRecordsLock::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -144,5 +145,5 @@ pub struct CoveredMemoryRecordsLock {
 
 impl rt::Destroy for CoveredMemoryRecordsLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CoveredMemoryRecordsLock) { CoveredMemoryRecordsLock::destroy(this) }
+    unsafe fn destroy(this: *mut CoveredMemoryRecordsLock) { CoveredMemoryRecordsLock::destroy(&*this) }
 }

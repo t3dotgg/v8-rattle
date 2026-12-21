@@ -37,6 +37,7 @@
 
 use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, Splitter};
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// ByChar
 ///

@@ -18,19 +18,10 @@ use std::ptr;
 use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest;
 use crate::test_::unittests::compiler::simplified_lowering_unittest::SimplifiedLoweringTest;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithNativeContext, TestWithPlatform, TestWithZone};
-use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{
-    PerFuzzTestFixture, PerFuzzTestFixtureVtable, SetUp, TearDown,
-};
+use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{PerFuzzTestFixture, PerFuzzTestFixtureVtable};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestSetupShouldBeSpelledSetUp};
 use rt::offset_of;
-
-pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self);
-}
-
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -39,194 +30,163 @@ pub struct GoogleTestFixtureAdapter<Fixture> {
     pub base_instantiation_type: PerFuzzTestFixture,
 }
 
-impl<Fixture: Copy> GoogleTestFixtureAdapter<Fixture> {
-    #[inline]
-    pub unsafe fn construct_base(this: *mut Self, vtt: *const *const rt::Table)
-    where
-        Fixture: Construct,
-    {
-        <Fixture as Construct>::construct(this as *mut Fixture);
-        *(this as *mut *const rt::Table) = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
-    }
-
-    #[inline]
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table)
-    where
-        Fixture: Destroy,
-    {
-        <Fixture as Destroy>::destroy(this as *mut Fixture);
-    }
-}
+rt::derives!([Fixture: Copy] GoogleTestFixtureAdapter<Fixture>, base_fixture: Fixture);
 
 impl GoogleTestFixtureAdapter<ModuleGraphTest> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        ModuleGraphTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) { Test::set_up(this as *mut Test); }
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
+    }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) { Test::tear_down(this as *mut Test); }
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) { ModuleGraphTest::destroy(self); }
 
     #[inline]
     pub unsafe fn set_up_test_suite() {}
 
     #[inline]
     pub unsafe fn tear_down_test_suite() {}
-
-    #[inline]
-    pub unsafe fn test_body(this: *mut Self) {}
 }
 
 impl GoogleTestFixtureAdapter<TestWithContext> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) { Test::set_up(this as *mut Test); }
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
+    }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) { Test::tear_down(this as *mut Test); }
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self);
+    }
 
     #[inline]
     pub unsafe fn set_up_test_suite() {}
 
     #[inline]
     pub unsafe fn tear_down_test_suite() {}
-
-    #[inline]
-    pub unsafe fn test_body(this: *mut Self) {}
 }
 
 impl GoogleTestFixtureAdapter<TestWithPlatform> {
     #[inline]
-    pub unsafe fn construct_base_test_with_platform(this: *mut Self, vtt: *const *const rt::Table) {
-        TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base_fixture.base.vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        TestWithPlatform::construct(self);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) { Test::set_up(this as *mut Test); }
-
-    #[inline]
-    pub unsafe fn tear_down(this: *mut Self) { Test::tear_down(this as *mut Test); }
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) { TestWithPlatform::destroy(self); }
 
     #[inline]
     pub unsafe fn set_up_test_suite() {}
 
     #[inline]
     pub unsafe fn tear_down_test_suite() {}
-
-    #[inline]
-    pub unsafe fn test_body(this: *mut Self) {}
 }
 
 impl GoogleTestFixtureAdapter<TestWithNativeContext> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(
-            this,
-            GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTT.p() as *const *const rt::Table,
-        );
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) { Test::set_up(this as *mut Test); }
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
+    }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) { Test::tear_down(this as *mut Test); }
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) { TestWithNativeContext::destroy(self); }
 
     #[inline]
     pub unsafe fn set_up_test_suite() {}
 
     #[inline]
     pub unsafe fn tear_down_test_suite() {}
-
-    #[inline]
-    pub unsafe fn test_body(this: *mut Self) {}
 }
 
 impl GoogleTestFixtureAdapter<TestWithZone> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTT.p() as *const *const rt::Table);
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) { Test::set_up(this as *mut Test); }
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
+    }
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) { Test::tear_down(this as *mut Test); }
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) { TestWithZone::destroy(self); }
 
     #[inline]
     pub unsafe fn set_up_test_suite() {}
 
     #[inline]
     pub unsafe fn tear_down_test_suite() {}
-
-    #[inline]
-    pub unsafe fn test_body(this: *mut Self) {}
 }
 
 impl GoogleTestFixtureAdapter<SimplifiedLoweringTest> {
     #[inline]
-    pub unsafe fn construct_base_simplified_lowering_test(this: *mut Self, vtt: *const *const rt::Table) {
-        SimplifiedLoweringTest::construct(this as *mut SimplifiedLoweringTest, 1);
-        *(this as *mut *const rt::Table) = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(1);
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        SimplifiedLoweringTest::construct(self, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(1);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(
-            this,
-            GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTT.p() as *const *const rt::Table,
-        );
-        PerFuzzTestFixture::destroy(
-            (this as *mut u8).add(offset_of!(Self, base_instantiation_type)) as *mut PerFuzzTestFixture
-        );
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base_instantiation_type)).cast::<PerFuzzTestFixture>().destroy();
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) { Test::set_up(this as *mut Test); }
-
-    #[inline]
-    pub unsafe fn tear_down(this: *mut Self) { Test::tear_down(this as *mut Test); }
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) { SimplifiedLoweringTest::destroy(self); }
 
     #[inline]
     pub unsafe fn set_up_test_suite() {}
 
     #[inline]
     pub unsafe fn tear_down_test_suite() {}
+}
+
+impl<Fixture: Copy> GoogleTestFixtureAdapter<Fixture> {
+    #[inline]
+    pub unsafe fn set_up(&self) { self.p().cast::<Test>().set_up(); }
 
     #[inline]
-    pub unsafe fn test_body(this: *mut Self) {}
+    pub unsafe fn tear_down(&self) { self.p().cast::<Test>().tear_down(); }
+
+    #[inline]
+    pub unsafe fn test_body(&self) {}
 }
 
 #[repr(C)]
@@ -249,15 +209,18 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<ModuleGraphTest> {
-            destroy: GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<ModuleGraphTest>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
@@ -270,40 +233,41 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::set_up(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<ModuleGraphTest>::tear_down(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<ModuleGraphTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<ModuleGraphTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<ModuleGraphTest>>()
+                    .tear_down()
             },
         },
     },
 ));
 
-pub static GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTT: rt::Const<[*const rt::Table; 2]> = rt::Const::new([
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTABLE),
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTABLE, 1),
+pub static GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTT: rt::Const<[Ptr<rt::Table>; 2]> = rt::Const::new([
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTABLE)),
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_MODULE_GRAPH_TEST_VTABLE, 1)),
 ]);
 
 pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE: rt::Const<(
@@ -315,15 +279,18 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithContext> {
-            destroy: GoogleTestFixtureAdapter::<TestWithContext>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithContext>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<TestWithContext>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<TestWithContext>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<TestWithContext>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
@@ -336,40 +303,41 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithContext>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithContext>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithContext>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithContext>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithContext>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithContext>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithContext>::set_up(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithContext>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithContext>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithContext>::tear_down(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithContext>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithContext>>()
+                    .tear_down()
             },
         },
     },
 ));
 
-pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTT: rt::Const<[*const rt::Table; 2]> = rt::Const::new([
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE),
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE, 1),
+pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTT: rt::Const<[Ptr<rt::Table>; 2]> = rt::Const::new([
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE)),
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_CONTEXT_VTABLE, 1)),
 ]);
 
 pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
@@ -381,15 +349,18 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithPlatform> {
-            destroy: GoogleTestFixtureAdapter::<TestWithPlatform>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithPlatform>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<TestWithPlatform>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<TestWithPlatform>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<TestWithPlatform>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
@@ -402,40 +373,41 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithPlatform>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithPlatform>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithPlatform>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithPlatform>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithPlatform>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithPlatform>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithPlatform>::set_up(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithPlatform>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithPlatform>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithPlatform>::tear_down(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithPlatform>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithPlatform>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithPlatform>>()
+                    .tear_down()
             },
         },
     },
 ));
 
-pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTT: rt::Const<[*const rt::Table; 2]> = rt::Const::new([
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE),
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE, 1),
+pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTT: rt::Const<[Ptr<rt::Table>; 2]> = rt::Const::new([
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE)),
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_PLATFORM_VTABLE, 1)),
 ]);
 
 pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE: rt::Const<(
@@ -447,15 +419,18 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE: rt::Cons
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithNativeContext> {
-            destroy: GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<TestWithNativeContext>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
@@ -468,47 +443,42 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE: rt::Cons
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithNativeContext>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithNativeContext>::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithNativeContext>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithNativeContext>::set_up(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithNativeContext>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithNativeContext>::tear_down(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithNativeContext>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithNativeContext>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithNativeContext>>()
+                    .tear_down()
             },
         },
     },
 ));
 
-pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTT: rt::Const<[*const rt::Table; 2]> =
-    rt::Const::new([
-        rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE),
-        rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE, 1),
-    ]);
+pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTT: rt::Const<[Ptr<rt::Table>; 2]> = rt::Const::new([
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE)),
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_NATIVE_CONTEXT_VTABLE, 1)),
+]);
 
 pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE: rt::Const<(
     rt::VTableOf<GoogleTestFixtureAdapterVtable<TestWithZone>, 1>,
@@ -519,15 +489,18 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<TestWithZone> {
-            destroy: GoogleTestFixtureAdapter::<TestWithZone>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithZone>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<TestWithZone>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<TestWithZone>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<TestWithZone>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
@@ -540,40 +513,41 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithZone>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithZone>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithZone>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithZone>::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithZone>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithZone>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithZone>::set_up(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithZone>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithZone>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<TestWithZone>::tear_down(
-                    (p0 as *mut u8).sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<TestWithZone>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<TestWithZone>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<TestWithZone>>()
+                    .tear_down()
             },
         },
     },
 ));
 
-pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTT: rt::Const<[*const rt::Table; 2]> = rt::Const::new([
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE),
-    rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE, 1),
+pub static GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTT: rt::Const<[Ptr<rt::Table>; 2]> = rt::Const::new([
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE)),
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_TEST_WITH_ZONE_VTABLE, 1)),
 ]);
 
 pub static GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE: rt::Const<(
@@ -585,15 +559,18 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE: rt::Cons
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GoogleTestFixtureAdapterVtable::<SimplifiedLoweringTest> {
-            destroy: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up,
-            tear_down: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down,
-            test_body: GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTableOf {
@@ -607,57 +584,39 @@ pub static GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE: rt::Cons
         type_info: ptr::null(),
         slots: PerFuzzTestFixtureVtable {
             destroy: |p0| unsafe {
-                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<SimplifiedLoweringTest>>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<SimplifiedLoweringTest>>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             set_up: |p0| unsafe {
-                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::set_up(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<SimplifiedLoweringTest>>()
+                    .set_up()
             },
             tear_down: |p0| unsafe {
-                GoogleTestFixtureAdapter::<SimplifiedLoweringTest>::tear_down(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
-                        as *mut GoogleTestFixtureAdapter<SimplifiedLoweringTest>,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GoogleTestFixtureAdapter<SimplifiedLoweringTest>, base_instantiation_type))
+                    .cast::<GoogleTestFixtureAdapter<SimplifiedLoweringTest>>()
+                    .tear_down()
             },
         },
     },
 ));
 
-pub static GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTT: rt::Const<[*const rt::Table; 2]> =
-    rt::Const::new([
-        rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE),
-        rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE, 1),
-    ]);
-
-rt::forward!(GoogleTestFixtureAdapter<ModuleGraphTest> as SetUp: set_up(this: *mut Self) = Self::set_up);
-rt::forward!(GoogleTestFixtureAdapter<TestWithContext> as SetUp: set_up(this: *mut Self) = Self::set_up);
-rt::forward!(GoogleTestFixtureAdapter<TestWithPlatform> as SetUp: set_up(this: *mut Self) = Self::set_up);
-rt::forward!(GoogleTestFixtureAdapter<TestWithNativeContext> as SetUp: set_up(this: *mut Self) = Self::set_up);
-rt::forward!(GoogleTestFixtureAdapter<TestWithZone> as SetUp: set_up(this: *mut Self) = Self::set_up);
-rt::forward!(GoogleTestFixtureAdapter<SimplifiedLoweringTest> as SetUp: set_up(this: *mut Self) = Self::set_up);
-rt::forward!(GoogleTestFixtureAdapter<ModuleGraphTest> as TearDown: tear_down(this: *mut Self) = Self::tear_down);
-rt::forward!(GoogleTestFixtureAdapter<TestWithContext> as TearDown: tear_down(this: *mut Self) = Self::tear_down);
-rt::forward!(GoogleTestFixtureAdapter<TestWithPlatform> as TearDown: tear_down(this: *mut Self) = Self::tear_down);
-rt::forward!(GoogleTestFixtureAdapter<TestWithNativeContext> as TearDown: tear_down(this: *mut Self) = Self::tear_down);
-rt::forward!(GoogleTestFixtureAdapter<TestWithZone> as TearDown: tear_down(this: *mut Self) = Self::tear_down);
-rt::forward!(GoogleTestFixtureAdapter<SimplifiedLoweringTest> as TearDown: tear_down(this: *mut Self) = Self::tear_down);
+pub static GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTT: rt::Const<[Ptr<rt::Table>; 2]> = rt::Const::new([
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE)),
+    Ptr::new(rt::table!(GOOGLE_TEST_FIXTURE_ADAPTER_SIMPLIFIED_LOWERING_TEST_VTABLE, 1)),
+]);

@@ -14,10 +14,9 @@
 //
 // From third_party/google_benchmark_chrome/src/src/counter.cc
 
-use crate::lib::map::{
-    MapConstIteratorCounter, MapIteratorCounter, UserCounters, eq, eq_tree_const_iterator, ne, ne_tree_const_iterator,
-};
+use crate::lib::map::{UserCounters, eq, eq_tree_const_iterator, ne, ne_tree_const_iterator};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::{Counter, CounterFlags};
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: f64) -> f64 {
     let mut v = c.value;
@@ -40,58 +39,57 @@ pub unsafe fn finish(c: Counter, iterations: isize, cpu_time: f64, num_threads: 
     v
 }
 
-pub unsafe fn finish_user_counters(l: *mut UserCounters, iterations: isize, cpu_time: f64, num_threads: f64) {
-    let mut begin = UserCounters::begin_mut(l);
-    let end = UserCounters::end_mut(l);
+pub unsafe fn finish_user_counters(l: Ptr<UserCounters>, iterations: isize, cpu_time: f64, num_threads: f64) {
+    let begin = l.begin_mut();
+    let end = l.end_mut();
     while ne(begin, end) {
-        let c = MapIteratorCounter::deref(&raw const begin);
-        (*c).second.value = finish((*c).second, iterations, cpu_time, num_threads);
-        MapIteratorCounter::inc(&raw mut begin);
+        let c = begin.deref();
+        c.m().second.value = finish(c.second, iterations, cpu_time, num_threads);
+        begin.inc();
     }
 }
 
-pub unsafe fn increment(l: *mut UserCounters, r: *const UserCounters) {
+pub unsafe fn increment(l: Ptr<UserCounters>, r: Ptr<UserCounters>) {
     // add counters present in both or just in *l
-    let mut begin = UserCounters::begin_mut(l);
-    let end = UserCounters::end_mut(l);
+    let begin = l.begin_mut();
+    let end = l.end_mut();
     while ne(begin, end) {
-        let c = MapIteratorCounter::deref(&raw const begin);
-        let it = UserCounters::find(r, &raw const (*c).first);
-        if ne_tree_const_iterator(it, UserCounters::end(r)) {
-            (*c).second.value = *Counter::to_f64_ref(&raw mut (*c).second)
-                + *Counter::to_f64(&raw const (*MapConstIteratorCounter::arrow(&raw const it)).second);
+        let c = begin.deref();
+        let it = r.find(c.first.p());
+        if ne_tree_const_iterator(it, r.end()) {
+            c.m().second.value = *c.second.to_f64_ref() + *it.arrow().second.to_f64();
         }
-        MapIteratorCounter::inc(&raw mut begin);
+        begin.inc();
     }
     // add counters present in r, but not in *l
-    let mut begin_2 = UserCounters::begin(r);
-    let end_2 = UserCounters::end(r);
+    let begin_2 = r.begin();
+    let end_2 = r.end();
     while ne_tree_const_iterator(begin_2, end_2) {
-        let tc = MapConstIteratorCounter::deref(&raw const begin_2);
-        let it = UserCounters::find_mut(l, &raw const (*tc).first);
-        if eq(it, UserCounters::end_mut(l)) {
-            let to = UserCounters::index_copy_string_3(l, &raw const (*tc).first);
-            *to = (*tc).second;
+        let tc = begin_2.deref();
+        let it = l.find_mut(tc.first.p());
+        if eq(it, l.end_mut()) {
+            let to = l.index_copy(tc.first.p());
+            *to.m() = tc.second;
         }
-        MapConstIteratorCounter::inc(&raw mut begin_2);
+        begin_2.inc();
     }
 }
 
-pub unsafe fn same_names(l: *const UserCounters, r: *const UserCounters) -> bool {
+pub unsafe fn same_names(l: Ptr<UserCounters>, r: Ptr<UserCounters>) -> bool {
     if l == r {
         return true;
     }
-    if UserCounters::size(l) != UserCounters::size(r) {
+    if l.size() != r.size() {
         return false;
     }
-    let mut begin = UserCounters::begin(l);
-    let end = UserCounters::end(l);
+    let begin = l.begin();
+    let end = l.end();
     while ne_tree_const_iterator(begin, end) {
-        let c = MapConstIteratorCounter::deref(&raw const begin);
-        if eq_tree_const_iterator(UserCounters::find(r, &raw const (*c).first), UserCounters::end(r)) {
+        let c = begin.deref();
+        if eq_tree_const_iterator(r.find(c.first.p()), r.end()) {
             return false;
         }
-        MapConstIteratorCounter::inc(&raw mut begin);
+        begin.inc();
     }
     true
 }

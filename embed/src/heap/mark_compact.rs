@@ -7,90 +7,52 @@
 
 use super::*;
 use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable, PlatformVtable};
-use crate::lib::functional::__policy_func;
 
 pub unsafe fn number_of_available_cores() -> i32 {
     if NUM_CORES_GUARD.begin() {
         let object = V8::get_current_platform();
-        *NUM_CORES.p() =
-            ((**(object as *const *const PlatformVtable)).number_of_worker_threads)(object).wrapping_add(1);
+        *NUM_CORES.p().m() =
+            ((*object.cast::<Ptr<PlatformVtable>>()).number_of_worker_threads)(object.raw()).wrapping_add(1);
         NUM_CORES_GUARD.end();
     }
     // This number of cores should be greater than zero and never change.
     *NUM_CORES.p()
 }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParallelItem {
-    pub name: *const i8,
-    pub successors: ParallelItemList,
-    pub predecessors: ParallelItemList,
-    pub finished_predecessors: usize,
-    pub trace_id: usize,
-    pub action: function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>,
-    pub is_done: bool,
-}
-
-impl ParallelItem {
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        name: *const i8,
-        action: *mut function_5<__policy_func<unsafe fn(*const __policy_storage, *mut Self, *mut JobDelegate)>>,
-        dependencies: *mut ParallelItemList,
-    ) {
-        (*this).name = name;
-        ParallelItemList::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).successors);
-        ParallelItemList::construct_move::<{ INLINE_SIZE_4 }, 32>(&raw mut (*this).predecessors, dependencies);
-        (*this).finished_predecessors = 0;
-        (*this).trace_id = this as usize;
-        (*this).action = function_5::new_move(action);
-        (*this).is_done = false;
-        for item in rt::values(
-            ParallelItemList::begin_mut(&raw mut (*this).predecessors),
-            ParallelItemList::end_mut(&raw mut (*this).predecessors),
-        ) {
-            Self::add_successor(item, this);
-        }
-    }
-}
-
 impl ParallelClearingJob {
     /// v8::JobTask overrides.
     #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
-        let item: *mut ParallelItem;
+    pub unsafe fn run(&self, delegate: Ptr<JobDelegate>) {
+        let item: Ptr<ParallelItem>;
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).ready_items_mutex));
-            if vector::empty(&raw const (*this).ready_items) {
+            let _guard = rt::scoped(MutexGuard::new(self.ready_items_mutex.p()));
+            if self.ready_items.empty() {
                 return;
             }
-            item = *vector::back_mut(&raw mut (*this).ready_items);
-            check!(!ParallelItem::is_done(item), c"!item->is_done()");
-            vector::pop_back(&raw mut (*this).ready_items);
-            let range = ParallelItem::predecessors(item);
-            for dependency in rt::values(ParallelItemList::begin(range), ParallelItemList::end(range)) {
-                check!(ParallelItem::is_done(dependency), c"dependency->is_done()");
+            item = *self.ready_items.back_mut();
+            check!(!item.is_done(), c"!item->is_done()");
+            self.ready_items.pop_back();
+            let range = item.predecessors();
+            for dependency in rt::values(range.begin(), range.end()) {
+                check!(dependency.is_done(), c"dependency->is_done()");
             }
         }
-        let _isolate_scope =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(MarkCompactCollector::heap_mut((*this).collector))));
-        ParallelItem::run(item, delegate);
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(self.collector.heap_mut().isolate()));
+        item.run(delegate);
         let mut added_to_ready = false;
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).ready_items_mutex));
-            ParallelItem::set_done(item);
-            let range = ParallelItem::successors(item);
-            for dependent_item in rt::values(ParallelItemList::begin(range), ParallelItemList::end(range)) {
-                if ParallelItem::all_predecessor_finished(dependent_item) {
-                    vector::push_back_copy(&raw mut (*this).ready_items, dependent_item);
+            let _guard = rt::scoped(MutexGuard::new(self.ready_items_mutex.p()));
+            item.set_done();
+            let range = item.successors();
+            for dependent_item in rt::values(range.begin(), range.end()) {
+                if dependent_item.all_predecessor_finished() {
+                    self.ready_items.push_back_copy(dependent_item);
                     added_to_ready = true;
                 }
             }
         }
         if added_to_ready {
-            ((**(delegate as *const *const JobDelegateVtable)).notify_concurrency_increase)(delegate);
+            ((*delegate.cast::<Ptr<JobDelegateVtable>>()).notify_concurrency_increase)(delegate.raw());
         }
     }
 }
@@ -104,24 +66,22 @@ pub struct ParallelClearingJobVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const ParallelClearingJob, usize) -> usize,
 }
 
-unsafe extern "C" fn parallel_clearing_job_vtable_destroy(p0: *mut ParallelClearingJob) {
-    ParallelClearingJob::destroy(p0)
-}
+unsafe extern "C" fn parallel_clearing_job_vtable_destroy(p0: *mut ParallelClearingJob) { (*p0).destroy() }
 
 unsafe extern "C" fn parallel_clearing_job_vtable_delete(p0: *mut ParallelClearingJob) {
-    ParallelClearingJob::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn parallel_clearing_job_vtable_run(p0: *mut ParallelClearingJob, p1: *mut JobDelegate) {
-    ParallelClearingJob::run(p0, p1)
+    (*p0).run(Ptr::new(p1))
 }
 
 unsafe extern "C" fn parallel_clearing_job_vtable_get_max_concurrency(
     p0: *const ParallelClearingJob,
     p1: usize,
 ) -> usize {
-    ParallelClearingJob::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static PARALLEL_CLEARING_JOB_VTABLE: rt::Const<(rt::VTable<ParallelClearingJobVtable>,)> =
@@ -136,80 +96,47 @@ pub static PARALLEL_CLEARING_JOB_VTABLE: rt::Const<(rt::VTable<ParallelClearingJ
         },
     },));
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct ParallelItemBuilder {
-    pub name: *const i8,
-    pub action: function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>,
-    pub dependencies: ParallelItemList,
-}
-
-impl ParallelItemBuilder {
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        name: *const i8,
-        action: *mut function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>,
-    ) {
-        (*this).name = name;
-        (*this).action = function_5::new_copy(action);
-        ParallelItemList::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).dependencies);
-    }
-}
-
-pub unsafe fn make_parallel_item(
-    ret: *mut ParallelItemBuilder,
-    name: *const i8,
-    action: *mut function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>,
-) {
-    ParallelItemBuilder::construct(ret, name, &mut rt::scoped(function_5::new_copy(action)).0);
-}
-
 impl MarkCompactCollector {
     /// Clear non-live references in weak cells, transition and descriptor arrays,
     /// and deoptimize dependent code of non-live maps.
-    pub unsafe fn clear_non_live_references(this: *mut Self) {
-        let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-            Heap::tracer((*this).heap),
-            ScopeId::MC_CLEAR,
-            ThreadKind::Main,
-        ));
-        rt::scoped!(unique_ptr<ParallelClearingJob, default_delete<ParallelClearingJob>>, parallel_clearing_job = make_unique_parallel_clearing_job(this));
-        let isolate = Heap::isolate((*this).heap);
-        let mut string_table_removed_count = atomic::<i32, AtomicBaseTrue<i32>>::from_value(0);
+    pub unsafe fn clear_non_live_references(&self) {
+        let _gc_tracer_scope =
+            rt::scoped(GCTracerScope::with_thread_kind(self.heap.tracer(), ScopeId::MC_CLEAR, ThreadKind::Main));
+        rt::scoped!(unique_ptr<ParallelClearingJob, default_delete<ParallelClearingJob>>, parallel_clearing_job = make_unique_parallel_clearing_job(self.p()));
+        let isolate = self.heap.isolate();
+        let mut string_table_removed_count = atomic::<i32, __atomic_base<i32>>::from_value(0);
         // Clear Isolate::topmost_script_having_context slot if it's not alive.
-        let maybe_caller_context =
-            TaggedObject::from_tagged_impl(Isolate::topmost_script_having_context(isolate).base.base);
-        if maybe_caller_context.base.is_heap_object_strong()
+        let maybe_caller_context = TaggedObject::from_tagged_impl(isolate.topmost_script_having_context().base.base);
+        if maybe_caller_context.is_heap_object_strong()
             && MarkingHelper::is_unmarked_and_not_always_live_marking_state(
-                (*this).heap,
-                (*this).marking_state,
+                self.heap,
+                self.marking_state,
                 cast::<HeapObject, Object, _, _>(maybe_caller_context),
             )
         {
-            Isolate::clear_topmost_script_having_context(isolate);
+            isolate.clear_topmost_script_having_context();
         }
         // Clear the enqueue_microtask cache if the NativeContext is not alive.
-        let cached_context = Isolate::current_microtask_native_context(isolate);
-        if cached_context.base.is_heap_object_strong()
+        let cached_context = isolate.current_microtask_native_context();
+        if cached_context.is_heap_object_strong()
             && MarkingHelper::is_unmarked_and_not_always_live_marking_state(
-                (*this).heap,
-                (*this).marking_state,
+                self.heap,
+                self.marking_state,
                 cast::<HeapObject, Object, _, _>(cached_context),
             )
         {
-            Isolate::set_current_microtask_native_context(isolate, TaggedObject::from_tagged_impl(Smi::zero().base));
-            IsolateData::set_current_microtask_queue(Isolate::isolate_data_mut(isolate), ptr::null_mut());
+            isolate.set_current_microtask_native_context(TaggedObject::from_tagged_impl(Smi::zero().base));
+            isolate.isolate_data_mut().set_current_microtask_queue(Ptr::null());
         }
-        if Isolate::owns_string_tables(isolate) {
-            let string_table = Isolate::string_table(isolate);
-            StringTable::drop_old_data(string_table);
+        if isolate.owns_string_tables() {
+            let string_table = isolate.string_table();
+            string_table.drop_old_data();
             // Splitting the string table into chunks for parallel processing. Never
             // choose more than kMaxStringTableChunks and each chunk should have at
             // least kMinStringTableChunkSize entries.
             let max_string_table_chunks: i32 = 8;
             let min_string_table_chunk_size: i32 = 1024;
-            let capacity = StringTable::capacity(string_table);
+            let capacity = string_table.capacity();
             let target_chunk_count =
                 capacity.wrapping_add(min_string_table_chunk_size).wrapping_sub(1) / min_string_table_chunk_size;
             let chunk_count = max_string_table_chunks.min(target_chunk_count).max(1);
@@ -217,215 +144,270 @@ impl MarkCompactCollector {
             for chunk in 0..chunk_count {
                 let start = chunk.wrapping_mul(chunk_size);
                 let end = capacity.min(start.wrapping_add(chunk_size));
-                {
-                    rt::temp!(
-                        t,
-                        function_5<
-                            __policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>,
-                        >
-                    );
-                    rt::temp!(t_2, ParallelItemBuilder);
-                    make_parallel_item(t_2.p(), c"ClearStringTable".as_ptr(), {
-                        function_5::<
-                            __policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>,
-                        >::construct(
-                            t.p(),
-                            MarkCompactCollectorClearNonLiveReferencesClosure {
-                                this_: this,
-                                isolate,
-                                start,
-                                end,
-                                string_table_removed_count: &raw mut string_table_removed_count,
-                            },
-                        );
-                        t.live()
+                rt::temp!(t, function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>);
+                rt::temp!(t_2, ParallelItemBuilder);
+                ({
+                    let string_table_removed_count = string_table_removed_count.p();
+                    *t.p().m() = rt::function!(move |item: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                        let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::new(
+                            self.heap_mut().tracer(),
+                            ScopeId::MC_CLEAR_STRING_TABLE,
+                            delegate,
+                        ));
+                        // Prune the string table removing all strings only pointed to
+                        // by the string table.  Cannot use string_table() here because
+                        // the string table is marked.
+                        let string_table = isolate.string_table();
+                        let mut internalized_visitor = InternalizedStringTableCleaner::new(self.heap_mut());
+                        string_table.iterate_elements_range(internalized_visitor.p().cast(), start, end);
+                        let removed = internalized_visitor.pointers_removed();
+                        if removed > 0 {
+                            string_table_removed_count.fetch_add(removed, MEMORY_ORDER_RELAXED);
+                        }
                     });
-                    ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job);
-                }
+                    make_parallel_item(t_2.p(), c"ClearStringTable".p(), t.live());
+                    t_2.live()
+                })
+                .enqueue(parallel_clearing_job.p());
             }
         }
-        let clear_external_string_table: *mut ParallelItem = {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+        let clear_external_string_table: Ptr<ParallelItem> = {
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_3 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_EXTERNAL_STRING_TABLE,
+                        delegate,
+                    ));
+                    let mut external_visitor = ExternalStringTableCleanerVisitor::new(self.heap);
+                    self.heap.external_string_table.iterate(external_visitor.p().cast());
+                    self.heap.external_string_table.clean_up();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearExternalStringTable".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_2 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job)
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearExternalStringTable".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p())
         };
-        let clear_weak_global_handles: *mut ParallelItem = {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+        let clear_weak_global_handles: Ptr<ParallelItem> = {
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_4 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_WEAK_GLOBAL_HANDLES,
+                        delegate,
+                    ));
+                    isolate
+                        .global_handles()
+                        .iterate_weak_roots_for_phantom_handles(Some(Self::is_unmarked_heap_object_plain));
+                    isolate.traced_handles().reset_dead_nodes(Some(Self::is_unmarked_heap_object_plain));
+                    if isolate.is_shared_space_isolate() {
+                        isolate.global_safepoint().iterate_client_isolates(|client: Ptr<Isolate>| {
+                            client.global_handles().iterate_weak_roots_for_phantom_handles(Some(
+                                Self::is_unmarked_shared_heap_object_plain,
+                            ));
+                            // No need to reset traced handles since they are always strong.
+                        });
+                    }
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearWeakGlobalHandles".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_16 { this_: this, isolate });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job)
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearWeakGlobalHandles".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p())
         };
         // We depend on `iterate_weak_roots_for_phantom_handles()` being called
         // before `process_old_code_candidates()` in order to identify flushed
         // bytecode in the CPU profiler.
-        let process_old_code_candidates_item: *mut ParallelItem = {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+        let process_old_code_candidates_item: Ptr<ParallelItem> = {
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_5 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_FLUSHABLE_BYTECODE,
+                        delegate,
+                    ));
+                    self.process_old_code_candidates();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ProcessOldCodeCandidates".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_3 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(t_2.live(), clear_weak_global_handles, true),
-                &raw const parallel_clearing_job,
-            )
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ProcessOldCodeCandidates".p(), t.p()));
+            t_2.depends_on(clear_weak_global_handles, true).enqueue(parallel_clearing_job.p())
         };
-        let mark_dependent_code_for_deopt: *mut ParallelItem = {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+        let mark_dependent_code_for_deopt: Ptr<ParallelItem> = {
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    // This method may be called from within a DisallowDeoptimizations
+                    // scope. Temporarily allow deopts for marking code for deopt. This
+                    // is not doing the deopt yet and the actual deopts will be bailed
+                    // out on later if the current safepoint is not safe for deopts.
+                    // TODO(357636610): Reconsider whether the DisallowDeoptimization
+                    // scopes are truly needed.
+                    rt::object!(
+                        allow_deoptimization = AllowDeoptimization::construct_with_isolate(self.heap.isolate())
+                    );
+                    self.mark_dependent_code_for_deoptimization();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"MarkDependentCodeForDeoptimization".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_4 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job)
+            rt::object!(
+                ParallelItemBuilder,
+                t_2 = make_parallel_item(c"MarkDependentCodeForDeoptimization".p(), t.p())
+            );
+            t_2.enqueue(parallel_clearing_job.p())
         };
         // mark_dependent_code_for_deoptimization updates dispatch table entries.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_6 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_SWEEP_JS_DISPATCH_TABLE,
+                        delegate,
+                    ));
+                    let jdt = isolate.js_dispatch_table();
+                    let compile_lazy = self.heap.isolate().builtins().code(builtin::CompileLazy);
+                    let mark_flushed = self.heap.isolate().builtins().code(builtin::MarkFlushed);
+                    jdt.sweep(
+                        self.heap.js_dispatch_table_space(),
+                        self.heap.isolate().counters(),
+                        move |entry: Ptr<JSDispatchEntry>| {
+                            let code = entry.get_code();
+                            if MarkingHelper::is_unmarked_and_not_always_live_marking_state(
+                                self.heap,
+                                self.marking_state,
+                                code.base,
+                            ) {
+                                // Baseline flushing: if the Code object is no longer
+                                // alive, it must have been flushed and so we replace it
+                                // with the compile_lazy builtin. Once we use leaptiering
+                                // on all platforms, we can probably simplify the other
+                                // code related to baseline flushing.
+
+                                // Currently, we can also see optimized code here. This
+                                // happens when a FeedbackCell for which no JSFunctions
+                                // remain references optimized code. However, in that
+                                // case we probably do want to delete the optimized code,
+                                // so that is working as intended. It does mean, however,
+                                // that we cannot DCHECK here that we only see baseline
+                                // code.
+                                entry.set_code_and_entrypoint_pointer(
+                                    compile_lazy.base.base.ptr(),
+                                    mark_flushed.instruction_start(),
+                                    isolate,
+                                );
+                            }
+                        },
+                    );
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"SweepJSDispatchTable".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_17 { this_: this, isolate });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(t_2.live(), mark_dependent_code_for_deopt, true),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"SweepJSDispatchTable".p(), t.p()));
+            t_2.depends_on(mark_dependent_code_for_deopt, true).enqueue(parallel_clearing_job.p());
         }
         // TODO(olivf, 42204201): If we make the bytecode accessible from the dispatch
         // table this could also be implemented during JSDispatchTable::sweep.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_7 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_FLUSHED_JS_FUNCTIONS,
+                        delegate,
+                    ));
+                    self.clear_flushed_js_functions();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearFlushedJsFunctions".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_5 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job);
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearFlushedJsFunctions".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p());
         }
-        let process_all_weak_references: *mut ParallelItem = {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+        let process_all_weak_references: Ptr<ParallelItem> = {
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_8 =
+                        rt::scoped(GCTracerScope::new(self.heap.tracer(), ScopeId::MC_CLEAR_WEAK_LISTS, delegate));
+                    // Process the weak references.
+                    let mut mark_compact_object_retainer =
+                        MarkCompactWeakObjectRetainer::new(self.p(), self.marking_state);
+                    self.heap.process_all_weak_references(mark_compact_object_retainer.p().cast());
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ProcessAllWeakReferences".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_6 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job)
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ProcessAllWeakReferences".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p())
         };
-        let clear_maps_items: *mut ParallelItem = {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+        let clear_maps_items: Ptr<ParallelItem> = {
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_9 =
+                        rt::scoped(GCTracerScope::new(self.heap.tracer(), ScopeId::MC_CLEAR_MAPS, delegate));
+                    // clear_full_map_transitions must be called before weak references are
+                    // cleared.
+                    self.clear_full_map_transitions();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearMaps".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_7 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job)
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearMaps".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p())
         };
-        // Do not run before these items finished, these may change
-        // the value of weak references.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            // Do not run before these items finished, these may change
+            // the value of weak references.
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |item: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_10 = rt::scoped(GCTracerScope::new(
+                        self.heap_mut().tracer(),
+                        ScopeId::MC_CLEAR_WEAK_REFERENCES_TRIVIAL,
+                        delegate,
+                    ));
+                    self.clear_trivial_weak_references();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearTrivialWeakRefs".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_8 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(
-                    ParallelItemBuilder::depends_on(
-                        ParallelItemBuilder::depends_on(t_2.live(), process_old_code_candidates_item, true),
-                        process_all_weak_references,
-                        true,
-                    ),
-                    clear_maps_items,
-                    true,
-                ),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearTrivialWeakRefs".p(), t.p()));
+            t_2.depends_on(process_old_code_candidates_item, true)
+                .depends_on(process_all_weak_references, true)
+                .depends_on(clear_maps_items, true)
+                .enqueue(parallel_clearing_job.p());
         }
-        // Do not run before these items finished, these may change
-        // the value of weak references.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            // Do not run before these items finished, these may change
+            // the value of weak references.
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |item: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_11 = rt::scoped(GCTracerScope::new(
+                        self.heap_mut().tracer(),
+                        ScopeId::MC_CLEAR_WEAK_REFERENCES_TRUSTED,
+                        delegate,
+                    ));
+                    self.clear_trusted_weak_references();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearTrustedWeakRefs".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_9 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(
-                    ParallelItemBuilder::depends_on(
-                        ParallelItemBuilder::depends_on(t_2.live(), process_old_code_candidates_item, true),
-                        process_all_weak_references,
-                        true,
-                    ),
-                    clear_maps_items,
-                    true,
-                ),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearTrustedWeakRefs".p(), t.p()));
+            t_2.depends_on(process_old_code_candidates_item, true)
+                .depends_on(process_all_weak_references, true)
+                .depends_on(clear_maps_items, true)
+                .enqueue(parallel_clearing_job.p());
         }
-        // Do not run before these items finished, these may change
-        // the value of weak references.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            // Do not run before these items finished, these may change
+            // the value of weak references.
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |item: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_12 = rt::scoped(GCTracerScope::new(
+                        self.heap_mut().tracer(),
+                        ScopeId::MC_CLEAR_WEAK_REFERENCES_NON_TRIVIAL,
+                        delegate,
+                    ));
+                    self.clear_non_trivial_weak_references();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearNonTrivialWeakRefs".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_10 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(
-                    ParallelItemBuilder::depends_on(
-                        ParallelItemBuilder::depends_on(t_2.live(), process_old_code_candidates_item, true),
-                        process_all_weak_references,
-                        true,
-                    ),
-                    clear_maps_items,
-                    true,
-                ),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearNonTrivialWeakRefs".p(), t.p()));
+            t_2.depends_on(process_old_code_candidates_item, true)
+                .depends_on(process_all_weak_references, true)
+                .depends_on(clear_maps_items, true)
+                .enqueue(parallel_clearing_job.p());
         }
         // The external string table needs to be processed first. Dropping
         // external strings also updates their entries in the external pointer
@@ -433,137 +415,168 @@ impl MarkCompactCollector {
         // collect_phantom_callback_data() accesses the external pointer table for
         // embedder fields.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_13 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_SWEEP_EXTERNAL_POINTER_TABLE,
+                        delegate,
+                    ));
+                    let isolate = self.heap.isolate();
+                    // External pointer table sweeping needs to happen before evacuating
+                    // live objects as it may perform table compaction, which requires
+                    // objects to still be at the same location as during marking.
+                    //
+                    // Note we explicitly do NOT run sweep_and_compact on
+                    // read_only_external_pointer_space since these entries are all immortal
+                    // by definition.
+                    isolate.external_pointer_table().evacuate_and_sweep_and_compact(
+                        isolate.heap_mut().old_external_pointer_space(),
+                        isolate.heap_mut().young_external_pointer_space(),
+                        isolate.counters(),
+                    );
+                    isolate.heap_mut().young_external_pointer_space().assert_empty();
+                    if isolate.owns_shareable_data() {
+                        isolate
+                            .shared_external_pointer_table()
+                            .sweep_and_compact(isolate.shared_external_pointer_space(), isolate.counters());
+                    }
+                    isolate
+                        .cpp_heap_pointer_table()
+                        .sweep_and_compact(isolate.heap_mut().cpp_heap_pointer_space(), isolate.counters());
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"SweepExternalPointerTable".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_11 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(
-                    ParallelItemBuilder::depends_on(t_2.live(), clear_external_string_table, true),
-                    clear_weak_global_handles,
-                    true,
-                ),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"SweepExternalPointerTable".p(), t.p()));
+            t_2.depends_on(clear_external_string_table, true)
+                .depends_on(clear_weak_global_handles, true)
+                .enqueue(parallel_clearing_job.p());
         }
         // Flushing old SFIs modifies trusted pointer table.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_14 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_SWEEP_TRUSTED_POINTER_TABLE,
+                        delegate,
+                    ));
+                    let isolate = self.heap.isolate();
+                    isolate.trusted_pointer_table().sweep(self.heap.trusted_pointer_space(), isolate.counters());
+                    if isolate.owns_shareable_data() {
+                        isolate
+                            .shared_trusted_pointer_table()
+                            .sweep(isolate.shared_trusted_pointer_space(), isolate.counters());
+                    }
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"SweepTrustedPointerTable".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_12 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(t_2.live(), process_old_code_candidates_item, true),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"SweepTrustedPointerTable".p(), t.p()));
+            t_2.depends_on(process_old_code_candidates_item, true).enqueue(parallel_clearing_job.p());
         }
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_15 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_SWEEP_WASM_CODE_POINTER_TABLE,
+                        delegate,
+                    ));
+                    get_process_wide_wasm_code_pointer_table().sweep_segments(
+                        2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT,
+                    );
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"SweepWasmCodePointerTable".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_13 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job);
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"SweepWasmCodePointerTable".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p());
         }
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_16 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_WEAK_COLLECTIONS,
+                        delegate,
+                    ));
+                    self.clear_weak_collections();
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ClearWeakCollections".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_14 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(t_2.live(), &raw const parallel_clearing_job);
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ClearWeakCollections".p(), t.p()));
+            t_2.enqueue(parallel_clearing_job.p());
         }
         // Both tasks access the dirty_js_finalization_registries_list.
         // process_all_weak_references() iterates/updates it and process_js_weak_refs()
         // loads it for posting the cleanup task.
         {
-            rt::temp!(
-                t,
-                function_5<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>
+            rt::scoped!(
+                function_5<*const __policy_storage, *mut ParallelItem, *mut JobDelegate>,
+                t = rt::function!(move |_: Ptr<ParallelItem>, delegate: Ptr<JobDelegate>| {
+                    let _gc_tracer_scope_17 = rt::scoped(GCTracerScope::new(
+                        self.heap.tracer(),
+                        ScopeId::MC_CLEAR_JS_WEAK_REFERENCES,
+                        delegate,
+                    ));
+                    self.process_js_weak_refs(delegate);
+                })
             );
-            rt::temp!(t_2, ParallelItemBuilder);
-            make_parallel_item(t_2.p(), c"ProcessJSWeakRefs".as_ptr(), {
-                function_5::<__policy_func<unsafe fn(*const __policy_storage, *mut ParallelItem, *mut JobDelegate)>>::construct(t.p(), MarkCompactCollectorClearNonLiveReferencesClosure_15 { this_: this });
-                t.live()
-            });
-            ParallelItemBuilder::enqueue(
-                ParallelItemBuilder::depends_on(t_2.live(), process_all_weak_references, true),
-                &raw const parallel_clearing_job,
-            );
+            rt::object!(ParallelItemBuilder, t_2 = make_parallel_item(c"ProcessJSWeakRefs".p(), t.p()));
+            t_2.depends_on(process_all_weak_references, true).enqueue(parallel_clearing_job.p());
         }
         if V8_FLAGS.print_gc_clearing_dependency_graph.to_value() {
-            ParallelClearingJob::dump_graph(parallel_clearing_job.arrow());
+            parallel_clearing_job.dump_graph();
         }
         {
-            let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer((*this).heap),
+            let _gc_tracer_scope_18 = rt::scoped(GCTracerScope::with_thread_kind(
+                self.heap.tracer(),
                 ScopeId::MC_CLEAR_JOIN_JOB,
                 ThreadKind::Main,
             ));
-            rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job = Platform::create_job(V8::get_current_platform(), TaskPriority::UserBlocking, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&raw mut parallel_clearing_job), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_592_VALUE.p() })));
+            rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, job = V8::get_current_platform().create_job(TaskPriority::UserBlocking, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(parallel_clearing_job.p()), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_176_VALUE.p() })));
             let object = job.arrow();
-            ((**(object as *const *const JobHandleVtable)).join)(object);
+            ((*object.cast::<Ptr<JobHandleVtable>>()).join)(object.raw());
         }
         // Finish clearing the string table after all parallel jobs have completed.
-        if Isolate::owns_string_tables(isolate) {
-            let removed = __atomic_base::load(&raw const string_table_removed_count.base.base, MEMORY_ORDER_RELAXED);
+        if isolate.owns_string_tables() {
+            let removed = string_table_removed_count.load(MEMORY_ORDER_RELAXED);
             if removed > 0 {
-                StringTable::notify_elements_removed(Isolate::string_table(isolate), removed);
+                isolate.string_table().notify_elements_removed(removed);
             }
         }
-        Logger::weak_code_clear_event(Isolate::logger(Heap::isolate((*this).heap)));
+        self.heap.isolate().logger().weak_code_clear_event();
         if FlagValues::STICKY_MARK_BITS.to_value() {
             // TODO(333906585): Consider adjusting the dchecks that happen on clearing
             // and move this phase into MarkingBarrier::deactivate_all.
-            Heap::deactivate_major_gc_in_progress_flag(Self::heap_mut(this));
+            self.heap_mut().deactivate_major_gc_in_progress_flag();
         }
     }
 }
 
 impl PageEvacuationJob {
     #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(&self, delegate: Ptr<JobDelegate>) {
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
-        let _isolate_scope =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(MarkCompactCollector::heap_mut((*this).collector))));
-        let evacuator = (*VectorEvacuator::index_mut(
-            (*this).evacuators,
-            ((**(delegate as *const *const JobDelegateVtable)).get_task_id)(delegate) as usize,
-        ))
-        .get();
-        if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(self.collector.heap_mut().isolate()));
+        let evacuator = self
+            .evacuators
+            .index_mut(((*delegate.cast::<Ptr<JobDelegateVtable>>()).get_task_id)(delegate.raw()) as usize)
+            .get();
+        if ((*delegate.cast::<Ptr<JobDelegateVtable>>()).is_joining_thread)(delegate.raw()) {
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                (*this).tracer,
+                self.tracer,
                 ScopeId::MC_EVACUATE_COPY_PARALLEL,
                 ThreadKind::Main,
             ));
-            Self::process_items(this, delegate, evacuator);
+            self.process_items(delegate, evacuator);
         } else {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                (*this).tracer,
+                self.tracer,
                 ScopeId::MC_BACKGROUND_EVACUATE_COPY,
                 ThreadKind::Background,
             ));
-            Self::process_items(this, delegate, evacuator);
+            self.process_items(delegate, evacuator);
         }
     }
 }
@@ -577,19 +590,19 @@ pub struct PageEvacuationJobVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const PageEvacuationJob, usize) -> usize,
 }
 
-unsafe extern "C" fn page_evacuation_job_vtable_destroy(p0: *mut PageEvacuationJob) { PageEvacuationJob::destroy(p0) }
+unsafe extern "C" fn page_evacuation_job_vtable_destroy(p0: *mut PageEvacuationJob) { (*p0).destroy() }
 
 unsafe extern "C" fn page_evacuation_job_vtable_delete(p0: *mut PageEvacuationJob) {
-    PageEvacuationJob::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn page_evacuation_job_vtable_run(p0: *mut PageEvacuationJob, p1: *mut JobDelegate) {
-    PageEvacuationJob::run(p0, p1)
+    (*p0).run(Ptr::new(p1))
 }
 
 unsafe extern "C" fn page_evacuation_job_vtable_get_max_concurrency(p0: *const PageEvacuationJob, p1: usize) -> usize {
-    PageEvacuationJob::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static PAGE_EVACUATION_JOB_VTABLE: rt::Const<(rt::VTable<PageEvacuationJobVtable>,)> =
@@ -605,80 +618,68 @@ pub static PAGE_EVACUATION_JOB_VTABLE: rt::Const<(rt::VTable<PageEvacuationJobVt
     },));
 
 pub unsafe fn create_and_execute_evacuation_tasks(
-    mut heap: *mut Heap,
-    collector: *mut MarkCompactCollector,
-    evacuation_items: *mut VectorParallelWorkItem,
+    mut heap: Ptr<Heap>,
+    collector: Ptr<MarkCompactCollector>,
+    evacuation_items: Ptr<VectorParallelWorkItem>,
 ) -> usize {
     rt::scoped!(OptionalProfilingMigrationObserver, profiling_observer = OptionalProfilingMigrationObserver::new());
-    if Isolate::log_object_relocation(Heap::isolate(heap)) {
-        OptionalProfilingMigrationObserver::emplace_ref_0(&raw mut profiling_observer, &raw mut heap);
+    if heap.isolate().log_object_relocation() {
+        profiling_observer.emplace_with_arg_2::<Ptr<Ptr<Heap>>, Ptr<Heap>>(heap.p());
     }
     rt::scoped!(VectorEvacuator, evacuators = VectorEvacuator::new());
     let wanted_num_tasks = number_of_parallel_compaction_tasks(heap);
     for _ in 0..wanted_num_tasks {
-        rt::scoped!(unique_ptr<Evacuator, default_delete<Evacuator>>, evacuator = make_unique_heap::<Evacuator>(heap));
-        if OptionalProfilingMigrationObserver::to_bool(&raw const profiling_observer) {
-            Evacuator::add_observer(
-                evacuator.arrow(),
-                OptionalProfilingMigrationObserver::value_mut(&raw mut profiling_observer) as *mut MigrationObserver,
-            );
+        rt::scoped!(unique_ptr<Evacuator, default_delete<Evacuator>>, evacuator = make_unique_evacuator(heap));
+        if profiling_observer.to_bool() {
+            evacuator.add_observer(profiling_observer.value_mut().cast());
         }
-        VectorEvacuator::push_back_move(&raw mut evacuators, &raw mut evacuator);
+        evacuators.push_back(evacuator.p());
     }
-    rt::scoped!(unique_ptr<PageEvacuationJob, default_delete<PageEvacuationJob>>, page_evacuation_job = make_unique_page_evacuation_job(Heap::isolate(heap), collector, &raw mut evacuators, evacuation_items));
+    rt::scoped!(unique_ptr<PageEvacuationJob, default_delete<PageEvacuationJob>>, page_evacuation_job = make_unique_with_args_page_evacuation_job(heap.isolate(), collector, evacuators.p(), evacuation_items));
     {
-        rt::temp!(t, unique_ptr<JobHandle, default_delete<JobHandle>>);
-        *t.p() = Platform::create_job(
-            V8::get_current_platform(),
-            TaskPriority::UserBlocking,
-            unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&raw mut page_evacuation_job),
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_140_VALUE.p() }),
-        );
-        let object = (*t.live()).arrow();
-        ((**(object as *const *const JobHandleVtable)).join)(object);
+        rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, t = V8::get_current_platform().create_job(TaskPriority::UserBlocking, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(page_evacuation_job.p()), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_55_VALUE.p() })));
+        let object = t.arrow();
+        ((*object.cast::<Ptr<JobHandleVtable>>()).join)(object.raw());
     }
-    for evacuator in
-        rt::each(VectorEvacuator::begin_mut(&raw mut evacuators).__i, VectorEvacuator::end_mut(&raw mut evacuators).__i)
-    {
-        Evacuator::finalize((*evacuator).arrow());
+    for evacuator in rt::each(evacuators.begin_mut().__i, evacuators.end_mut().__i) {
+        evacuator.finalize();
     }
     wanted_num_tasks as usize
 }
 
 pub unsafe fn trace_evacuation(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     pages_count: usize,
     wanted_num_tasks: usize,
     live_bytes: usize,
     aborted_pages: usize,
 ) {
-    print_isolate(isolate as *mut rt::c_void, c"%8.0f ms: evacuation-summary: parallel=%s pages=%zu wanted_tasks=%zu cores=%d live_bytes=%ld compaction_speed=%.f aborted=%zu\n".as_ptr(), rt::va!(Isolate::time_millis_since_init(isolate), if V8_FLAGS.parallel_compaction.to_value() { c"yes".as_ptr() } else { c"no".as_ptr() }, pages_count, wanted_num_tasks, ({
+    print_isolate(isolate.cast(), c"%8.0f ms: evacuation-summary: parallel=%s pages=%zu wanted_tasks=%zu cores=%d live_bytes=%ld compaction_speed=%.f aborted=%zu\n".p(), rt::va!(isolate.time_millis_since_init(), if V8_FLAGS.parallel_compaction.to_value() { c"yes".p() } else { c"no".p() }, pages_count, wanted_num_tasks, ({
         let object = V8::get_current_platform();
-        ((**(object as *const *const PlatformVtable)).number_of_worker_threads)(object)
-    }).wrapping_add(1), live_bytes, optional::<f64>::value_or_move_f64(&mut GCTracer::compaction_speed_in_bytes_per_millisecond(Heap::tracer(Isolate::heap_mut(isolate))), &mut 0), aborted_pages));
+        ((*object.cast::<Ptr<PlatformVtable>>()).number_of_worker_threads)(object.raw())
+    }).wrapping_add(1), live_bytes, Ptr::to(&mut isolate.heap_mut().tracer().compaction_speed_in_bytes_per_millisecond()).value_or_move_i32(Ptr::to(&mut 0)), aborted_pages));
 }
 
 impl PointersUpdatingJob {
     #[inline]
-    pub unsafe fn run(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn run(&self, delegate: Ptr<JobDelegate>) {
         // Set the current isolate such that trusted pointer tables etc are
         // available and the cage base is set correctly for multi-cage mode.
-        let _isolate_scope =
-            rt::scoped(SetCurrentIsolateScope::new(Heap::isolate(MarkCompactCollector::heap_mut((*this).collector))));
-        if ((**(delegate as *const *const JobDelegateVtable)).is_joining_thread)(delegate) {
+        let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new(self.collector.heap_mut().isolate()));
+        if ((*delegate.cast::<Ptr<JobDelegateVtable>>()).is_joining_thread)(delegate.raw()) {
             let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-                (*this).tracer,
+                self.tracer,
                 ScopeId::MC_EVACUATE_UPDATE_POINTERS_PARALLEL,
                 ThreadKind::Main,
             ));
-            Self::update_pointers(this, delegate);
+            self.update_pointers(delegate);
         } else {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                (*this).tracer,
+                self.tracer,
                 ScopeId::MC_BACKGROUND_EVACUATE_UPDATE_POINTERS,
                 ThreadKind::Background,
             ));
-            Self::update_pointers(this, delegate);
+            self.update_pointers(delegate);
         }
     }
 }
@@ -692,24 +693,22 @@ pub struct PointersUpdatingJobVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const PointersUpdatingJob, usize) -> usize,
 }
 
-unsafe extern "C" fn pointers_updating_job_vtable_destroy(p0: *mut PointersUpdatingJob) {
-    PointersUpdatingJob::destroy(p0)
-}
+unsafe extern "C" fn pointers_updating_job_vtable_destroy(p0: *mut PointersUpdatingJob) { (*p0).destroy() }
 
 unsafe extern "C" fn pointers_updating_job_vtable_delete(p0: *mut PointersUpdatingJob) {
-    PointersUpdatingJob::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn pointers_updating_job_vtable_run(p0: *mut PointersUpdatingJob, p1: *mut JobDelegate) {
-    PointersUpdatingJob::run(p0, p1)
+    (*p0).run(Ptr::new(p1))
 }
 
 unsafe extern "C" fn pointers_updating_job_vtable_get_max_concurrency(
     p0: *const PointersUpdatingJob,
     p1: usize,
 ) -> usize {
-    PointersUpdatingJob::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static POINTERS_UPDATING_JOB_VTABLE: rt::Const<(rt::VTable<PointersUpdatingJobVtable>,)> =
@@ -725,148 +724,96 @@ pub static POINTERS_UPDATING_JOB_VTABLE: rt::Const<(rt::VTable<PointersUpdatingJ
     },));
 
 impl MarkCompactCollector {
-    pub unsafe fn update_pointers_after_evacuation(this: *mut Self) {
+    pub unsafe fn update_pointers_after_evacuation(&self) {
         let _gc_tracer_scope = rt::scoped(GCTracerScope::with_thread_kind(
-            Heap::tracer((*this).heap),
+            self.heap.tracer(),
             ScopeId::MC_EVACUATE_UPDATE_POINTERS,
             ThreadKind::Main,
         ));
         {
             let _gc_tracer_scope_2 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer((*this).heap),
+                self.heap.tracer(),
                 ScopeId::MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS,
                 ThreadKind::Main,
             ));
             // The external string table is updated at the end.
-            let mut updating_visitor = PointersUpdatingVisitor::new((*this).heap);
-            Heap::iterate_roots_including_clients(
-                (*this).heap,
-                &raw mut updating_visitor.base_root_visitor,
+            let mut updating_visitor = PointersUpdatingVisitor::new(self.heap);
+            self.heap.iterate_roots_including_clients(
+                updating_visitor.base_root_visitor.p(),
                 EnumSet::<SkipRoot, i32> { bits: 769, _of: PhantomData },
             );
         }
         {
             let _gc_tracer_scope_3 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer((*this).heap),
+                self.heap.tracer(),
                 ScopeId::MC_EVACUATE_UPDATE_POINTERS_CLIENT_HEAPS,
                 ThreadKind::Main,
             ));
-            Self::update_pointers_in_client_heaps(this);
+            self.update_pointers_in_client_heaps();
         }
         {
             let _gc_tracer_scope_4 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer((*this).heap),
+                self.heap.tracer(),
                 ScopeId::MC_EVACUATE_UPDATE_POINTERS_SLOTS_MAIN,
                 ThreadKind::Main,
             ));
             rt::scoped!(VectorUpdatingItem, updating_items = VectorUpdatingItem::new());
-            collect_remembered_set_updating_items::<_, PagedSpaceBase, _>(
-                &raw mut updating_items,
-                Heap::old_space((*this).heap),
-            );
-            collect_remembered_set_updating_items::<_, PagedSpaceBase, _>(
-                &raw mut updating_items,
-                Heap::code_space((*this).heap),
-            );
-            if !Heap::shared_space((*this).heap).is_null() {
-                collect_remembered_set_updating_items::<_, PagedSpaceBase, _>(
-                    &raw mut updating_items,
-                    Heap::shared_space((*this).heap),
-                );
+            collect_remembered_set_updating_items_2(updating_items.p(), self.heap.old_space());
+            collect_remembered_set_updating_items_2(updating_items.p(), self.heap.code_space());
+            if !self.heap.shared_space().is_null() {
+                collect_remembered_set_updating_items_2(updating_items.p(), self.heap.shared_space());
             }
-            collect_remembered_set_updating_items::<_, LargeObjectSpace, _>(
-                &raw mut updating_items,
-                Heap::lo_space((*this).heap),
-            );
-            collect_remembered_set_updating_items::<_, LargeObjectSpace, _>(
-                &raw mut updating_items,
-                Heap::code_lo_space((*this).heap),
-            );
-            if !Heap::shared_lo_space((*this).heap).is_null() {
-                collect_remembered_set_updating_items::<_, LargeObjectSpace, _>(
-                    &raw mut updating_items,
-                    Heap::shared_lo_space((*this).heap),
-                );
+            collect_remembered_set_updating_items(updating_items.p(), self.heap.lo_space());
+            collect_remembered_set_updating_items(updating_items.p(), self.heap.code_lo_space());
+            if !self.heap.shared_lo_space().is_null() {
+                collect_remembered_set_updating_items(updating_items.p(), self.heap.shared_lo_space());
             }
-            collect_remembered_set_updating_items::<_, PagedSpaceBase, _>(
-                &raw mut updating_items,
-                Heap::trusted_space((*this).heap),
-            );
-            collect_remembered_set_updating_items::<_, LargeObjectSpace, _>(
-                &raw mut updating_items,
-                Heap::trusted_lo_space((*this).heap),
-            );
-            if !Heap::shared_trusted_space((*this).heap).is_null() {
-                collect_remembered_set_updating_items::<_, PagedSpaceBase, _>(
-                    &raw mut updating_items,
-                    Heap::shared_trusted_space((*this).heap),
-                );
+            collect_remembered_set_updating_items_2(updating_items.p(), self.heap.trusted_space());
+            collect_remembered_set_updating_items(updating_items.p(), self.heap.trusted_lo_space());
+            if !self.heap.shared_trusted_space().is_null() {
+                collect_remembered_set_updating_items_2(updating_items.p(), self.heap.shared_trusted_space());
             }
-            if !Heap::shared_trusted_lo_space((*this).heap).is_null() {
-                collect_remembered_set_updating_items::<_, LargeObjectSpace, _>(
-                    &raw mut updating_items,
-                    Heap::shared_trusted_lo_space((*this).heap),
-                );
+            if !self.heap.shared_trusted_lo_space().is_null() {
+                collect_remembered_set_updating_items(updating_items.p(), self.heap.shared_trusted_lo_space());
             }
             for page in rt::values(
-                vector::begin_mut(&raw mut (*this).new_space_evacuation_pages).__i,
-                vector::end_mut(&raw mut (*this).new_space_evacuation_pages).__i,
+                self.new_space_evacuation_pages.begin_mut().__i,
+                self.new_space_evacuation_pages.end_mut().__i,
             ) {
-                if BasePage::evacuation_was_aborted(page as *const BasePage)
-                    && MutablePage::contains_any_slots(page as *const MutablePage)
-                {
-                    VectorUpdatingItem::emplace_back_remembered_set_updating_item(
-                        &raw mut updating_items,
-                        &mut rt::scoped(make_unique::<
-                            _,
-                            unique_ptr<RememberedSetUpdatingItem, default_delete<RememberedSetUpdatingItem>>,
-                        >(RememberedSetUpdatingItem::new(
-                            (*this).heap,
-                            page as *mut MutablePage,
-                        )))
-                        .0,
-                    );
+                if page.evacuation_was_aborted() && page.contains_any_slots() {
+                    updating_items.emplace_back_with_arg::<unique_ptr<RememberedSetUpdatingItem, default_delete<RememberedSetUpdatingItem>>, Ptr<unique_ptr<RememberedSetUpdatingItem, default_delete<RememberedSetUpdatingItem>>>>(Ptr::to(&mut rt::scoped(make_unique::<_, unique_ptr<RememberedSetUpdatingItem, default_delete<RememberedSetUpdatingItem>>>(RememberedSetUpdatingItem::new(self.heap, page.cast()))).0));
                 }
             }
             // Iterating to space may require a valid body descriptor for e.g.
             // WasmStruct which races with updating a slot in Map. Since to space is
             // empty after a full GC, such races can't happen.
-            rt::scoped!(unique_ptr<PointersUpdatingJob, default_delete<PointersUpdatingJob>>, pointers_updating_job = make_unique_pointers_updating_job(Heap::isolate((*this).heap), this, &raw mut updating_items));
-            {
-                rt::temp!(t, unique_ptr<JobHandle, default_delete<JobHandle>>);
-                *t.p() = Platform::create_job(
-                    V8::get_current_platform(),
-                    TaskPriority::UserBlocking,
-                    unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(&raw mut pointers_updating_job),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_630_VALUE.p() }),
-                );
-                let object = (*t.live()).arrow();
-                ((**(object as *const *const JobHandleVtable)).join)(object);
-            }
+            rt::scoped!(unique_ptr<PointersUpdatingJob, default_delete<PointersUpdatingJob>>, pointers_updating_job = make_unique_with_args_pointers_updating_job(self.heap.isolate(), self.p(), updating_items.p()));
+            rt::scoped!(unique_ptr<JobHandle, default_delete<JobHandle>>, t = V8::get_current_platform().create_job(TaskPriority::UserBlocking, unique_ptr::<JobTask, default_delete<JobTask>>::from_unique_ptr(pointers_updating_job.p()), SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_291_VALUE.p() })));
+            let object = t.arrow();
+            ((*object.cast::<Ptr<JobHandleVtable>>()).join)(object.raw());
         }
         {
             let _gc_tracer_scope_5 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer((*this).heap),
+                self.heap.tracer(),
                 ScopeId::MC_EVACUATE_UPDATE_POINTERS_WEAK,
                 ThreadKind::Main,
             ));
             // Update pointers from external string table.
-            ExternalStringTable::update_references(
-                &raw mut (*(*this).heap).external_string_table,
-                Some(update_reference_in_external_string_table_entry_plain),
-            );
+            self.heap
+                .external_string_table
+                .update_references(Some(update_reference_in_external_string_table_entry_plain));
             let mut evacuation_object_retainer = EvacuationWeakObjectRetainer::new();
-            Heap::process_weak_list_roots((*this).heap, &raw mut evacuation_object_retainer as *mut WeakObjectRetainer);
+            self.heap.process_weak_list_roots(evacuation_object_retainer.p().cast());
         }
         {
             let _gc_tracer_scope_6 = rt::scoped(GCTracerScope::with_thread_kind(
-                Heap::tracer((*this).heap),
+                self.heap.tracer(),
                 ScopeId::MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES,
                 ThreadKind::Main,
             ));
-            Self::update_pointers_in_pointer_tables(this);
+            self.update_pointers_in_pointer_tables();
         }
         // Flush the inner_pointer_to_code_cache which may now have stale contents.
-        InnerPointerToCodeCache::flush(Isolate::inner_pointer_to_code_cache(Heap::isolate((*this).heap)));
+        self.heap.isolate().inner_pointer_to_code_cache().flush();
     }
 }

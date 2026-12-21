@@ -5,7 +5,6 @@
 // From test/unittests/heap/cppgc/page-memory-unittest.cc
 
 use std::ptr;
-use crate::include::v8_platform;
 use crate::lib::memory::{
     UniquePtrMemoryRegionTestConstructTest, UniquePtrMemoryRegionTestContainsAddressTest,
     UniquePtrMemoryRegionTestContainsMemoryRegionTest,
@@ -19,20 +18,17 @@ use crate::lib::memory::{
     UniquePtrPageBackendTreeTestAddNormalLookupRemoveTest, allocator, default_delete, make_unique, unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::vector::vector;
 use crate::src::base::macros::round_up_usize;
 use crate::src::base::page_allocator::PageAllocator;
 use crate::src::heap::cppgc_internal::globals::PAGE_SIZE;
-use crate::src::heap::cppgc_internal::page_memory::{
-    MemoryRegion, NormalPageMemoryPool, PageBackend, PageMemoryRegion, PageMemoryRegionTree,
-};
+use crate::src::heap::cppgc_internal::page_memory::{MemoryRegion, PageBackend, PageMemoryRegion};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_ne_u8_u8;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_4, cmp_helper_ne_5,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq_3, assert_eq_4, expect_eq,
+    expect_eq_2, expect_false, expect_false_2, expect_ne_3, expect_true, expect_true_3,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::expect_death_if_supported;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
@@ -40,14 +36,15 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
-    always_true, get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
+    always_true, get_test_type_id, make_and_register_test_info,
 };
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
     DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -55,135 +52,106 @@ pub struct MemoryRegionTestConstructTest {
     pub base: Test,
 }
 
+rt::derives!(MemoryRegionTestConstructTest, base: Test);
+
 impl MemoryRegionTestConstructTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let size: usize = 17;
         rt::local!(dummy, [u8; 17]);
-        let region = MemoryRegion::new(dummy as *mut u8, size);
+        let region = MemoryRegion::new(dummy.cast(), size);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(&raw mut gtest_ar, c"dummy".as_ptr(), c"region.base()".as_ptr(), dummy, &region.base());
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_array(c"dummy".p(), c"region.base()".p(), dummy, Ptr::to(&mut region.base())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         20,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"kSize".as_ptr(),
-                c"region.size()".as_ptr(),
-                &raw const size,
-                &region.size(),
+        expect_eq!(
+            size.p(),
+            Ptr::to(&mut region.size()),
+            usize,
+            usize,
+            c"kSize",
+            c"region.size()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            21
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"dummy + kSize".p(), c"region.end()".p(), Ptr::to(&mut dummy.cast::<u8>().add(size)), Ptr::to(&mut region.end())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                    22,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        21,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dummy + kSize".as_ptr(),
-                c"region.end()".as_ptr(),
-                &(dummy as *mut u8).add(size),
-                &region.end(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        22,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Construct".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"MemoryRegionTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Construct".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    16,
                 ))
                 .0,
-                16,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 16,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 16,
             ),
-            UniquePtrMemoryRegionTestConstructTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrMemoryRegionTestConstructTest>(
                     TestFactoryImpl::<MemoryRegionTestConstructTest>::new_memory_region_test_construct_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl MemoryRegionTestConstructTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MEMORY_REGION_TEST_CONSTRUCT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MEMORY_REGION_TEST_CONSTRUCT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -202,20 +170,23 @@ pub static MEMORY_REGION_TEST_CONSTRUCT_TEST_VTABLE: rt::Const<(rt::VTable<Memor
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MemoryRegionTestConstructTestVtable {
-            destroy: MemoryRegionTestConstructTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MemoryRegionTestConstructTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: MemoryRegionTestConstructTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
-pub unsafe fn at_offset(base: *mut u8, offset: isize) -> *mut u8 {
-    (base as usize as isize).wrapping_add(offset) as usize as *mut u8
+pub unsafe fn at_offset(base: Ptr<u8>, offset: isize) -> Ptr<u8> {
+    Ptr::new((base.raw() as usize as isize).wrapping_add(offset) as usize as *mut u8)
 }
 
 #[repr(C)]
@@ -224,175 +195,57 @@ pub struct MemoryRegionTestContainsAddressTest {
     pub base: Test,
 }
 
+rt::derives!(MemoryRegionTestContainsAddressTest, base: Test);
+
 impl MemoryRegionTestContainsAddressTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let size: usize = 7;
         rt::local!(dummy, [u8; 7]);
-        let region = MemoryRegion::new(dummy as *mut u8, size);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(region.contains(at_offset(dummy as *mut u8, -1))),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        37,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(AtOffset(dummy, -1))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(region.contains(dummy as *const u8)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        38,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(dummy)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        region.contains((dummy as *mut u8).add(size).sub(1))
-                    ),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        39,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(dummy + kSize - 1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        region.contains(at_offset(dummy as *mut u8, size as isize))
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        40,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(AtOffset(dummy, kSize))".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let region = MemoryRegion::new(dummy.cast(), size);
+        expect_false!(
+            region.contains(at_offset(dummy.cast(), -1)),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(AtOffset(dummy, -1))",
+            37
+        );
+        expect_true!(
+            region.contains(dummy.cast()),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(dummy)",
+            38
+        );
+        expect_true!(
+            region.contains(dummy.cast::<u8>().add(size).sub(1)),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(dummy + kSize - 1)",
+            39
+        );
+        expect_false_2!(
+            region.contains(at_offset(dummy.cast(), size as isize)),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(AtOffset(dummy, kSize))",
+            40
+        );
     }
 }
 
-pub static MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_memory_region_test_contains_address_test_test_info() {
-    *MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsAddress".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 33), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 33), UniquePtrMemoryRegionTestContainsAddressTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryRegionTestContainsAddressTest>(TestFactoryImpl::<MemoryRegionTestContainsAddressTest>::new_memory_region_test_contains_address_test())).0) as *mut TestFactoryBase)
+    *MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MemoryRegionTest".p(), rt::zeroed!(allocator<i8>))).0), c"ContainsAddress".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 33)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 33), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 33), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMemoryRegionTestContainsAddressTest>(TestFactoryImpl::<MemoryRegionTestContainsAddressTest>::new_memory_region_test_contains_address_test())).0).release().cast())
     };
 }
 
 impl MemoryRegionTestContainsAddressTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -412,15 +265,18 @@ pub static MEMORY_REGION_TEST_CONTAINS_ADDRESS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MemoryRegionTestContainsAddressTestVtable {
-        destroy: MemoryRegionTestContainsAddressTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MemoryRegionTestContainsAddressTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MemoryRegionTestContainsAddressTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -430,179 +286,61 @@ pub struct MemoryRegionTestContainsMemoryRegionTest {
     pub base: Test,
 }
 
+rt::derives!(MemoryRegionTestContainsMemoryRegionTest, base: Test);
+
 impl MemoryRegionTestContainsMemoryRegionTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let size: usize = 7;
         rt::local!(dummy, [u8; 7]);
-        let region = MemoryRegion::new(dummy as *mut u8, size);
-        let contained_region1 = MemoryRegion::new(dummy as *mut u8, 7 - 1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(region.contains_memory_region(contained_region1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        48,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(contained_region1)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let contained_region2 = MemoryRegion::new((dummy as *mut u8).add(1), 7 - 1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(region.contains_memory_region(contained_region2)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        50,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(contained_region2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let not_contained_region1 = MemoryRegion::new(at_offset(dummy as *mut u8, -1), size);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        region.contains_memory_region(not_contained_region1)
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        52,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(not_contained_region1)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let not_contained_region2 = MemoryRegion::new(at_offset(dummy as *mut u8, size as isize), 1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        region.contains_memory_region(not_contained_region2)
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        54,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"region.Contains(not_contained_region2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let region = MemoryRegion::new(dummy.cast(), size);
+        let contained_region1 = MemoryRegion::new(dummy.cast(), 7 - 1);
+        expect_true!(
+            region.contains_memory_region(contained_region1),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(contained_region1)",
+            48
+        );
+        let contained_region2 = MemoryRegion::new(dummy.cast::<u8>().add(1), 7 - 1);
+        expect_true!(
+            region.contains_memory_region(contained_region2),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(contained_region2)",
+            50
+        );
+        let not_contained_region1 = MemoryRegion::new(at_offset(dummy.cast(), -1), size);
+        expect_false!(
+            region.contains_memory_region(not_contained_region1),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(not_contained_region1)",
+            52
+        );
+        let not_contained_region2 = MemoryRegion::new(at_offset(dummy.cast(), size as isize), 1);
+        expect_false_2!(
+            region.contains_memory_region(not_contained_region2),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"region.Contains(not_contained_region2)",
+            54
+        );
     }
 }
 
-pub static MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_memory_region_test_contains_memory_region_test_test_info() {
-    *MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ContainsMemoryRegion".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 43)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 43), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 43), UniquePtrMemoryRegionTestContainsMemoryRegionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrMemoryRegionTestContainsMemoryRegionTest>(TestFactoryImpl::<MemoryRegionTestContainsMemoryRegionTest>::new_memory_region_test_contains_memory_region_test())).0) as *mut TestFactoryBase)
+    *MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"MemoryRegionTest".p(), rt::zeroed!(allocator<i8>))).0), c"ContainsMemoryRegion".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 43)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 43), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 43), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrMemoryRegionTestContainsMemoryRegionTest>(TestFactoryImpl::<MemoryRegionTestContainsMemoryRegionTest>::new_memory_region_test_contains_memory_region_test())).0).release().cast())
     };
 }
 
 impl MemoryRegionTestContainsMemoryRegionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -622,20 +360,23 @@ pub static MEMORY_REGION_TEST_CONTAINS_MEMORY_REGION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MemoryRegionTestContainsMemoryRegionTestVtable {
-        destroy: MemoryRegionTestContainsMemoryRegionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MemoryRegionTestContainsMemoryRegionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: MemoryRegionTestContainsMemoryRegionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 #[inline(never)]
-pub unsafe fn access(u: *const u8) -> u8 { rt::load_volatile(u) }
+pub unsafe fn access(u: Ptr<u8>) -> u8 { rt::load_volatile(u) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -643,21 +384,20 @@ pub struct PageBackendDeathTestReservationIsFreedTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendDeathTestReservationIsFreedTest, base: Test);
+
 impl PageBackendDeathTestReservationIsFreedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
         // Full sequence as part of the death test macro as otherwise, the macro
         // may expand to statements that re-purpose the previously freed memory
         // and thus not crash.
         loop {
             if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
+                let mut gtest_dt = Ptr::<DeathTest>::null();
                 if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(c"v8::base::PageAllocator allocator; Address base; { PageBackend backend(allocator, allocator); base = backend.TryAllocateLargePageMemory(1024); } access(*base);".as_ptr(), {
-                        make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                        t.live()
-                    }, c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 72, &raw mut gtest_dt)
+                    rt::object!(MatcherString, t = make_death_test_matcher(Ptr::new(rt::EMPTY.as_ptr())));
+                    !DeathTest::create(c"v8::base::PageAllocator allocator; Address base; { PageBackend backend(allocator, allocator); base = backend.TryAllocateLargePageMemory(1024); } access(*base);".p(), t, c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 72, gtest_dt.p())
                 } {
                     jump = 1;
                     continue;
@@ -665,12 +405,12 @@ impl PageBackendDeathTestReservationIsFreedTest {
                 if !gtest_dt.is_null() {
                     let _gtest_dt_ptr =
                         rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
+                    match gtest_dt.assume_role() {
                         TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
+                            if !gtest_dt
+                                .cast::<DeathTestImpl>()
+                                .passed(exited_unsuccessfully(gtest_dt.cast::<ForkingDeathTest>().wait()))
+                            {
                                 jump = 1;
                                 continue;
                             }
@@ -679,63 +419,51 @@ impl PageBackendDeathTestReservationIsFreedTest {
                             let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
                             if always_true() {
                                 rt::local!(allocator = PageAllocator::construct());
-                                let base: *mut u8 = {
-                                    rt::object!(
-                                        backend = PageBackend::construct(
-                                            allocator as *mut v8_platform::PageAllocator,
-                                            allocator as *mut v8_platform::PageAllocator
-                                        )
-                                    );
-                                    PageBackend::try_allocate_large_page_memory(backend, 1024)
+                                let base: Ptr<u8> = {
+                                    rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+                                    backend.try_allocate_large_page_memory(1024)
                                 };
                                 access(base);
                             }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
+                            gtest_dt.cast::<DeathTestImpl>().abort(DeathTestAbortReason::TEST_DID_NOT_DIE);
                         }
                     }
                 }
             } else {
                 jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         72,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        DeathTest::last_message()
+                    )
+                );
+                t_2.assign(t);
             }
             break;
         }
     }
 }
 
-pub static PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_death_test_reservation_is_freed_test_test_info() {
-    *PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReservationIsFreed".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 63)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 63), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 63), UniquePtrPageBackendDeathTestReservationIsFreedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendDeathTestReservationIsFreedTest>(TestFactoryImpl::<PageBackendDeathTestReservationIsFreedTest>::new_page_backend_death_test_reservation_is_freed_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReservationIsFreed".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 63)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 63), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 63), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendDeathTestReservationIsFreedTest>(TestFactoryImpl::<PageBackendDeathTestReservationIsFreedTest>::new_page_backend_death_test_reservation_is_freed_test())).0).release().cast())
     };
 }
 
 impl PageBackendDeathTestReservationIsFreedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -755,15 +483,18 @@ pub static PAGE_BACKEND_DEATH_TEST_RESERVATION_IS_FREED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendDeathTestReservationIsFreedTestVtable {
-        destroy: PageBackendDeathTestReservationIsFreedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendDeathTestReservationIsFreedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendDeathTestReservationIsFreedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -773,208 +504,66 @@ pub struct PageBackendTreeTestAddNormalLookupRemoveTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTreeTestAddNormalLookupRemoveTest, base: Test);
+
 impl PageBackendTreeTestAddNormalLookupRemoveTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
-        );
-        let writable_base = PageBackend::try_allocate_normal_page_memory(backend);
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let writable_base = backend.try_allocate_normal_page_memory();
         let reserved_base = writable_base;
-        let tree = PageBackend::get_page_memory_region_tree_for_testing(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_base".as_ptr(),
-                c"tree.Lookup(reserved_base)->region().base()".as_ptr(),
-                &raw const reserved_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(tree, reserved_base)).base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_base".as_ptr(),
-                c"tree.Lookup(reserved_base + kPageSize - 1)->region().base()".as_ptr(),
-                &raw const reserved_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(tree, reserved_base.add(PAGE_SIZE).sub(1)))
-                    .base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        83,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base.sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        84,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base + kPageSize)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base.add(PAGE_SIZE)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        85,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        PageBackend::free_normal_page_memory(backend, writable_base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base + kPageSize - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base.add(PAGE_SIZE).sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        88,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        let tree = backend.get_page_memory_region_tree_for_testing();
+        assert_eq_4!(
+            reserved_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_base).region().base()),
+            c"reserved_base",
+            c"tree.Lookup(reserved_base)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            81
+        );
+        assert_eq_4!(
+            reserved_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_base.add(PAGE_SIZE).sub(1)).region().base()),
+            c"reserved_base",
+            c"tree.Lookup(reserved_base + kPageSize - 1)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            83
+        );
+        assert_eq_3!(Ptr::null(), tree.lookup(reserved_base.sub(1)), c"tree.Lookup(reserved_base - 1)", 84);
+        assert_eq_3!(
+            Ptr::null(),
+            tree.lookup(reserved_base.add(PAGE_SIZE)),
+            c"tree.Lookup(reserved_base + kPageSize)",
+            85
+        );
+        backend.free_normal_page_memory(writable_base);
+        assert_eq_3!(Ptr::null(), tree.lookup(reserved_base), c"tree.Lookup(reserved_base)", 87);
+        assert_eq_4!(
+            Ptr::null(),
+            tree.lookup(reserved_base.add(PAGE_SIZE).sub(1)),
+            c"tree.Lookup(reserved_base + kPageSize - 1)",
+            88
+        );
     }
 }
 
-pub static PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_tree_test_add_normal_lookup_remove_test_test_info() {
-    *PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddNormalLookupRemove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 75), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 75), UniquePtrPageBackendTreeTestAddNormalLookupRemoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTreeTestAddNormalLookupRemoveTest>(TestFactoryImpl::<PageBackendTreeTestAddNormalLookupRemoveTest>::new_page_backend_tree_test_add_normal_lookup_remove_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTreeTest".p(), rt::zeroed!(allocator<i8>))).0), c"AddNormalLookupRemove".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 75)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 75), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 75), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTreeTestAddNormalLookupRemoveTest>(TestFactoryImpl::<PageBackendTreeTestAddNormalLookupRemoveTest>::new_page_backend_tree_test_add_normal_lookup_remove_test())).0).release().cast())
     };
 }
 
 impl PageBackendTreeTestAddNormalLookupRemoveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -994,15 +583,18 @@ pub static PAGE_BACKEND_TREE_TEST_ADD_NORMAL_LOOKUP_REMOVE_TEST_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendTreeTestAddNormalLookupRemoveTestVtable {
-        destroy: PageBackendTreeTestAddNormalLookupRemoveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendTreeTestAddNormalLookupRemoveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendTreeTestAddNormalLookupRemoveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1012,213 +604,68 @@ pub struct PageBackendTreeTestAddLargeLookupRemoveTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTreeTestAddLargeLookupRemoveTest, base: Test);
+
 impl PageBackendTreeTestAddLargeLookupRemoveTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
         let large_size: usize = 5012;
-        let allocated_page_size = round_up_usize(large_size, PageAllocator::allocate_page_size(allocator) as isize);
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
-        );
-        let writable_base = PageBackend::try_allocate_large_page_memory(backend, large_size);
+        let allocated_page_size = round_up_usize(large_size, allocator.allocate_page_size() as isize);
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let writable_base = backend.try_allocate_large_page_memory(large_size);
         let reserved_base = writable_base;
-        let tree = PageBackend::get_page_memory_region_tree_for_testing(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_base".as_ptr(),
-                c"tree.Lookup(reserved_base)->region().base()".as_ptr(),
-                &raw const reserved_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(tree, reserved_base)).base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        100,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_base".as_ptr(),
-                c"tree.Lookup(reserved_base + allocated_page_size - 1)->region().base()".as_ptr(),
-                &raw const reserved_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(
-                    tree,
-                    reserved_base.add(allocated_page_size).sub(1),
-                ))
-                .base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        103,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base.sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        104,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base + allocated_page_size)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base.add(allocated_page_size)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        105,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        PageBackend::free_large_page_memory(backend, writable_base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        107,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_base + allocated_page_size - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_base.add(allocated_page_size).sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        108,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        let tree = backend.get_page_memory_region_tree_for_testing();
+        assert_eq_4!(
+            reserved_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_base).region().base()),
+            c"reserved_base",
+            c"tree.Lookup(reserved_base)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            100
+        );
+        assert_eq_4!(
+            reserved_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_base.add(allocated_page_size).sub(1)).region().base()),
+            c"reserved_base",
+            c"tree.Lookup(reserved_base + allocated_page_size - 1)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            103
+        );
+        assert_eq_3!(Ptr::null(), tree.lookup(reserved_base.sub(1)), c"tree.Lookup(reserved_base - 1)", 104);
+        assert_eq_3!(
+            Ptr::null(),
+            tree.lookup(reserved_base.add(allocated_page_size)),
+            c"tree.Lookup(reserved_base + allocated_page_size)",
+            105
+        );
+        backend.free_large_page_memory(writable_base);
+        assert_eq_3!(Ptr::null(), tree.lookup(reserved_base), c"tree.Lookup(reserved_base)", 107);
+        assert_eq_4!(
+            Ptr::null(),
+            tree.lookup(reserved_base.add(allocated_page_size).sub(1)),
+            c"tree.Lookup(reserved_base + allocated_page_size - 1)",
+            108
+        );
     }
 }
 
-pub static PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_tree_test_add_large_lookup_remove_test_test_info() {
-    *PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddLargeLookupRemove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 91)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 91), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 91), UniquePtrPageBackendTreeTestAddLargeLookupRemoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTreeTestAddLargeLookupRemoveTest>(TestFactoryImpl::<PageBackendTreeTestAddLargeLookupRemoveTest>::new_page_backend_tree_test_add_large_lookup_remove_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTreeTest".p(), rt::zeroed!(allocator<i8>))).0), c"AddLargeLookupRemove".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 91)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 91), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 91), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTreeTestAddLargeLookupRemoveTest>(TestFactoryImpl::<PageBackendTreeTestAddLargeLookupRemoveTest>::new_page_backend_tree_test_add_large_lookup_remove_test())).0).release().cast())
     };
 }
 
 impl PageBackendTreeTestAddLargeLookupRemoveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1238,15 +685,18 @@ pub static PAGE_BACKEND_TREE_TEST_ADD_LARGE_LOOKUP_REMOVE_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendTreeTestAddLargeLookupRemoveTestVtable {
-        destroy: PageBackendTreeTestAddLargeLookupRemoveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendTreeTestAddLargeLookupRemoveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendTreeTestAddLargeLookupRemoveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1256,281 +706,97 @@ pub struct PageBackendTreeTestAddLookupRemoveMultipleTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTreeTestAddLookupRemoveMultipleTest, base: Test);
+
 impl PageBackendTreeTestAddLookupRemoveMultipleTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
         let large_size: usize = 3127;
-        let allocated_page_size = round_up_usize(large_size, PageAllocator::allocate_page_size(allocator) as isize);
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
-        );
-        let tree = PageBackend::get_page_memory_region_tree_for_testing(backend);
-        let writable_normal_base = PageBackend::try_allocate_normal_page_memory(backend);
+        let allocated_page_size = round_up_usize(large_size, allocator.allocate_page_size() as isize);
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let tree = backend.get_page_memory_region_tree_for_testing();
+        let writable_normal_base = backend.try_allocate_normal_page_memory();
         let reserved_normal_base = writable_normal_base;
-        let writable_large_base = PageBackend::try_allocate_large_page_memory(backend, large_size);
+        let writable_large_base = backend.try_allocate_large_page_memory(large_size);
         let reserved_large_base = writable_large_base;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_normal_base".as_ptr(),
-                c"tree.Lookup(reserved_normal_base)->region().base()".as_ptr(),
-                &raw const reserved_normal_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(tree, reserved_normal_base)).base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        126,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_normal_base".as_ptr(),
-                c"tree.Lookup(reserved_normal_base + kPageSize - 1)->region().base()".as_ptr(),
-                &raw const reserved_normal_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(
-                    tree,
-                    reserved_normal_base.add(PAGE_SIZE).sub(1),
-                ))
-                .base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        128,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_large_base".as_ptr(),
-                c"tree.Lookup(reserved_large_base)->region().base()".as_ptr(),
-                &raw const reserved_large_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(tree, reserved_large_base)).base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        130,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_large_base".as_ptr(),
-                c"tree.Lookup(reserved_large_base + allocated_page_size - 1) ->region() .base()".as_ptr(),
-                &raw const reserved_large_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(
-                    tree,
-                    reserved_large_base.add(allocated_page_size).sub(1),
-                ))
-                .base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        PageBackend::free_normal_page_memory(backend, writable_normal_base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_large_base".as_ptr(),
-                c"tree.Lookup(reserved_large_base)->region().base()".as_ptr(),
-                &raw const reserved_large_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(tree, reserved_large_base)).base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        139,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reserved_large_base".as_ptr(),
-                c"tree.Lookup(reserved_large_base + allocated_page_size - 1) ->region() .base()".as_ptr(),
-                &raw const reserved_large_base,
-                &PageMemoryRegion::region(PageMemoryRegionTree::lookup(
-                    tree,
-                    reserved_large_base.add(allocated_page_size).sub(1),
-                ))
-                .base(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        143,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        PageBackend::free_large_page_memory(backend, writable_large_base);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_large_base)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_large_base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"tree.Lookup(reserved_large_base + allocated_page_size - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageMemoryRegionTree::lookup(tree, reserved_large_base.add(allocated_page_size).sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        assert_eq_4!(
+            reserved_normal_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_normal_base).region().base()),
+            c"reserved_normal_base",
+            c"tree.Lookup(reserved_normal_base)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            126
+        );
+        assert_eq_4!(
+            reserved_normal_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_normal_base.add(PAGE_SIZE).sub(1)).region().base()),
+            c"reserved_normal_base",
+            c"tree.Lookup(reserved_normal_base + kPageSize - 1)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            128
+        );
+        assert_eq_4!(
+            reserved_large_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_large_base).region().base()),
+            c"reserved_large_base",
+            c"tree.Lookup(reserved_large_base)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            130
+        );
+        assert_eq_4!(
+            reserved_large_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_large_base.add(allocated_page_size).sub(1)).region().base()),
+            c"reserved_large_base",
+            c"tree.Lookup(reserved_large_base + allocated_page_size - 1) ->region() .base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            134
+        );
+        backend.free_normal_page_memory(writable_normal_base);
+        assert_eq_4!(
+            reserved_large_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_large_base).region().base()),
+            c"reserved_large_base",
+            c"tree.Lookup(reserved_large_base)->region().base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            139
+        );
+        assert_eq_4!(
+            reserved_large_base.p(),
+            Ptr::to(&mut tree.lookup(reserved_large_base.add(allocated_page_size).sub(1)).region().base()),
+            c"reserved_large_base",
+            c"tree.Lookup(reserved_large_base + allocated_page_size - 1) ->region() .base()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            143
+        );
+        backend.free_large_page_memory(writable_large_base);
+        assert_eq_3!(Ptr::null(), tree.lookup(reserved_large_base), c"tree.Lookup(reserved_large_base)", 147);
+        assert_eq_4!(
+            Ptr::null(),
+            tree.lookup(reserved_large_base.add(allocated_page_size).sub(1)),
+            c"tree.Lookup(reserved_large_base + allocated_page_size - 1)",
+            149
+        );
     }
 }
 
-pub static PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_tree_test_add_lookup_remove_multiple_test_test_info() {
-    *PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddLookupRemoveMultiple".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 111)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 111), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 111), UniquePtrPageBackendTreeTestAddLookupRemoveMultipleTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTreeTestAddLookupRemoveMultipleTest>(TestFactoryImpl::<PageBackendTreeTestAddLookupRemoveMultipleTest>::new_page_backend_tree_test_add_lookup_remove_multiple_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTreeTest".p(), rt::zeroed!(allocator<i8>))).0), c"AddLookupRemoveMultiple".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 111)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 111), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 111), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTreeTestAddLookupRemoveMultipleTest>(TestFactoryImpl::<PageBackendTreeTestAddLookupRemoveMultipleTest>::new_page_backend_tree_test_add_lookup_remove_multiple_test())).0).release().cast())
     };
 }
 
 impl PageBackendTreeTestAddLookupRemoveMultipleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1550,15 +816,18 @@ pub static PAGE_BACKEND_TREE_TEST_ADD_LOOKUP_REMOVE_MULTIPLE_TEST_VTABLE: rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendTreeTestAddLookupRemoveMultipleTestVtable {
-        destroy: PageBackendTreeTestAddLookupRemoveMultipleTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendTreeTestAddLookupRemoveMultipleTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendTreeTestAddLookupRemoveMultipleTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1568,63 +837,46 @@ pub struct PageBackendPoolTestConstructorEmptyTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendPoolTestConstructorEmptyTest, base: Test);
+
 impl PageBackendPoolTestConstructorEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
-        );
-        let pool = PageBackend::page_pool(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"pool.Take()".as_ptr(),
-                ptr::null_mut(),
-                NormalPageMemoryPool::take(pool),
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let pool = backend.page_pool();
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptrrtcvoid::<PageMemoryRegion>(c"nullptr".p(), c"pool.Take()".p(), Ptr::null(), pool.take()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                    156,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        156,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_pool_test_constructor_empty_test_test_info() {
-    *PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConstructorEmpty".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 152)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 152), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 152), UniquePtrPageBackendPoolTestConstructorEmptyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestConstructorEmptyTest>(TestFactoryImpl::<PageBackendPoolTestConstructorEmptyTest>::new_page_backend_pool_test_constructor_empty_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConstructorEmpty".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 152)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 152), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 152), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestConstructorEmptyTest>(TestFactoryImpl::<PageBackendPoolTestConstructorEmptyTest>::new_page_backend_pool_test_constructor_empty_test())).0).release().cast())
     };
 }
 
 impl PageBackendPoolTestConstructorEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1644,15 +896,18 @@ pub static PAGE_BACKEND_POOL_TEST_CONSTRUCTOR_EMPTY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendPoolTestConstructorEmptyTestVtable {
-        destroy: PageBackendPoolTestConstructorEmptyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendPoolTestConstructorEmptyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendPoolTestConstructorEmptyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1662,298 +917,130 @@ pub struct PageBackendPoolTestAddTakeTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendPoolTestAddTakeTest, base: Test);
+
 impl PageBackendPoolTestAddTakeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let pool = backend.page_pool();
+        let raw_pool = pool.get_raw_pool_for_testing();
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            165
         );
-        let pool = PageBackend::page_pool(backend);
-        let raw_pool = NormalPageMemoryPool::get_raw_pool_for_testing(pool);
+        let writable_base1 = backend.try_allocate_normal_page_memory();
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            167
+        );
+        backend.free_normal_page_memory(writable_base1);
+        expect_false!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            170
+        );
+        expect_true_3!(
+            *raw_pool.index_mut(0),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool[0]",
+            171
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"raw_pool[0]->region().base()".p(), c"writable_base1".p(), Ptr::to(&mut (*raw_pool.index_mut(0)).region().base()), writable_base1.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        165,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let writable_base1 = PageBackend::try_allocate_normal_page_memory(backend);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        167,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        PageBackend::free_normal_page_memory(backend, writable_base1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        170,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(*vector::index_mut(raw_pool, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        171,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool[0]".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"raw_pool[0]->region().base()".as_ptr(),
-                c"writable_base1".as_ptr(),
-                &PageMemoryRegion::region(*vector::index_mut(raw_pool, 0)).base(),
-                &raw const writable_base1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         172,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let writable_base2 = PageBackend::try_allocate_normal_page_memory(backend);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
+        let writable_base2 = backend.try_allocate_normal_page_memory();
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            175
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"writable_base1".p(), c"writable_base2".p(), writable_base1.p(), writable_base2.p()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                    176,
+                    gtest_ar.failure_message()
+                )
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        175,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"writable_base1".as_ptr(),
-                c"writable_base2".as_ptr(),
-                &raw const writable_base1,
-                &raw const writable_base2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_pool_test_add_take_test_test_info() {
-    *PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_TEST_INFO.start() = {
+    *PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AddTake".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AddTake".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    159,
                 ))
                 .0,
-                159,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 159,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 159,
             ),
-            UniquePtrPageBackendPoolTestAddTakeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestAddTakeTest>(
                     TestFactoryImpl::<PageBackendPoolTestAddTakeTest>::new_page_backend_pool_test_add_take_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl PageBackendPoolTestAddTakeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1972,15 +1059,18 @@ pub static PAGE_BACKEND_POOL_TEST_ADD_TAKE_TEST_VTABLE: rt::Const<(rt::VTable<Pa
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PageBackendPoolTestAddTakeTestVtable {
-            destroy: PageBackendPoolTestAddTakeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PageBackendPoolTestAddTakeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: PageBackendPoolTestAddTakeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1990,421 +1080,144 @@ pub struct PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest, base: Test);
+
 impl PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let pool = backend.page_pool();
+        let raw_pool = pool.get_raw_pool_for_testing();
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            185
         );
-        let pool = PageBackend::page_pool(backend);
-        let raw_pool = NormalPageMemoryPool::get_raw_pool_for_testing(pool);
+        let writable_base1 = backend.try_allocate_normal_page_memory();
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            187
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut pool.pooled_memory()),
+            u32,
+            usize,
+            c"0u",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            188
+        );
+        backend.free_normal_page_memory(writable_base1);
+        expect_false!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            191
+        );
+        expect_true_3!(
+            *raw_pool.index_mut(0),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool[0]",
+            192
+        );
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"raw_pool[0]->region().base()".p(), c"writable_base1".p(), Ptr::to(&mut (*raw_pool.index_mut(0)).region().base()), writable_base1.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        185,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let writable_base1 = PageBackend::try_allocate_normal_page_memory(backend);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        187,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &0,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        188,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        PageBackend::free_normal_page_memory(backend, writable_base1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        191,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::new_3(*vector::index_mut(raw_pool, 0)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        192,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool[0]".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"raw_pool[0]->region().base()".as_ptr(),
-                c"writable_base1".as_ptr(),
-                &PageMemoryRegion::region(*vector::index_mut(raw_pool, 0)).base(),
-                &raw const writable_base1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         193,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let size = PageMemoryRegion::region(*vector::index_mut(raw_pool, 0)).size();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"size".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &raw const size,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        195,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        PageBackend::release_pooled_pages(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &0,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        198,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        199,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let writable_base2 = PageBackend::try_allocate_normal_page_memory(backend);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(vector::empty(raw_pool)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc"),
-                        202,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"raw_pool.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &0,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        203,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let size = (*raw_pool.index_mut(0)).region().size();
+        expect_eq!(
+            size.p(),
+            Ptr::to(&mut pool.pooled_memory()),
+            usize,
+            usize,
+            c"size",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            195
+        );
+        backend.release_pooled_pages();
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut pool.pooled_memory()),
+            u32,
+            usize,
+            c"0u",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            198
+        );
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            199
+        );
+        let writable_base2 = backend.try_allocate_normal_page_memory();
+        expect_true!(
+            raw_pool.empty(),
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            c"raw_pool.empty()",
+            202
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut pool.pooled_memory()),
+            u32,
+            usize,
+            c"0u",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            203
+        );
         // After release_pooled_pages() the memory is returned to the OS.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"writable_base2".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const writable_base2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        205,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_ne_3!(
+            Ptr::to(&mut Ptr::null()),
+            writable_base2.p(),
+            c"writable_base2",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            205
+        );
         // Should not die: memory is writable.
-        rt::memset(writable_base2 as *mut rt::c_void, 12i32, size);
-        PageBackend::free_normal_page_memory(backend, writable_base2);
+        rt::memset(writable_base2.cast::<rt::c_void>(), 12i32, size);
+        backend.free_normal_page_memory(writable_base2);
     }
 }
 
 pub static PAGE_BACKEND_POOL_TEST_ADD_TAKE_WITH_RELEASE_POOLED_PAGES_IN_BETWEEN_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_pool_test_add_take_with_release_pooled_pages_in_between_test_test_info() {
-    *PAGE_BACKEND_POOL_TEST_ADD_TAKE_WITH_RELEASE_POOLED_PAGES_IN_BETWEEN_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddTakeWithReleasePooledPagesInBetween".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 179)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 179), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 179), UniquePtrPageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest>(TestFactoryImpl::<PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest>::new_page_backend_pool_test_add_take_with_release_pooled_pages_in_between_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_POOL_TEST_ADD_TAKE_WITH_RELEASE_POOLED_PAGES_IN_BETWEEN_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"AddTakeWithReleasePooledPagesInBetween".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 179)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 179), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 179), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest>(TestFactoryImpl::<PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest>::new_page_backend_pool_test_add_take_with_release_pooled_pages_in_between_test())).0).release().cast())
     };
 }
 
 impl PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            rt::table!(PAGE_BACKEND_POOL_TEST_ADD_TAKE_WITH_RELEASE_POOLED_PAGES_IN_BETWEEN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(PAGE_BACKEND_POOL_TEST_ADD_TAKE_WITH_RELEASE_POOLED_PAGES_IN_BETWEEN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2426,15 +1239,18 @@ pub static PAGE_BACKEND_POOL_TEST_ADD_TAKE_WITH_RELEASE_POOLED_PAGES_IN_BETWEEN_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTestVtable {
-        destroy: PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendPoolTestAddTakeWithReleasePooledPagesInBetweenTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2444,155 +1260,82 @@ pub struct PageBackendPoolTestPoolMemoryAccountingTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendPoolTestPoolMemoryAccountingTest, base: Test);
+
 impl PageBackendPoolTestPoolMemoryAccountingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let pool = backend.page_pool();
+        let writable_base1 = backend.try_allocate_normal_page_memory();
+        let writable_base2 = backend.try_allocate_normal_page_memory();
+        backend.free_normal_page_memory(writable_base1);
+        backend.free_normal_page_memory(writable_base2);
+        let normal_page_size = (*pool.get_raw_pool_for_testing().index_mut(0)).region().size();
+        expect_eq!(
+            Ptr::to(&mut 2usize.wrapping_mul(normal_page_size)),
+            Ptr::to(&mut pool.pooled_memory()),
+            usize,
+            usize,
+            c"2 * normal_page_size",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            222
         );
-        let pool = PageBackend::page_pool(backend);
-        let writable_base1 = PageBackend::try_allocate_normal_page_memory(backend);
-        let writable_base2 = PageBackend::try_allocate_normal_page_memory(backend);
-        PageBackend::free_normal_page_memory(backend, writable_base1);
-        PageBackend::free_normal_page_memory(backend, writable_base2);
-        let normal_page_size =
-            PageMemoryRegion::region(*vector::index_mut(NormalPageMemoryPool::get_raw_pool_for_testing(pool), 0))
-                .size();
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"2 * normal_page_size".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &2usize.wrapping_mul(normal_page_size),
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        222,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        PageBackend::release_pooled_pages(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &0,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        224,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let writable_base3 = PageBackend::try_allocate_normal_page_memory(backend);
-        PageBackend::free_normal_page_memory(backend, writable_base3);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"normal_page_size".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &raw const normal_page_size,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        228,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        PageBackend::release_pooled_pages(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"pool.PooledMemory()".as_ptr(),
-                &0,
-                &NormalPageMemoryPool::pooled_memory(pool),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        230,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        backend.release_pooled_pages();
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut pool.pooled_memory()),
+            u32,
+            usize,
+            c"0u",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            224
+        );
+        let writable_base3 = backend.try_allocate_normal_page_memory();
+        backend.free_normal_page_memory(writable_base3);
+        expect_eq!(
+            normal_page_size.p(),
+            Ptr::to(&mut pool.pooled_memory()),
+            usize,
+            usize,
+            c"normal_page_size",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            228
+        );
+        backend.release_pooled_pages();
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut pool.pooled_memory()),
+            u32,
+            usize,
+            c"0u",
+            c"pool.PooledMemory()",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            230
+        );
     }
 }
 
-pub static PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_pool_test_pool_memory_accounting_test_test_info() {
-    *PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PoolMemoryAccounting".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 211)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 211), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 211), UniquePtrPageBackendPoolTestPoolMemoryAccountingTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestPoolMemoryAccountingTest>(TestFactoryImpl::<PageBackendPoolTestPoolMemoryAccountingTest>::new_page_backend_pool_test_pool_memory_accounting_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendPoolTest".p(), rt::zeroed!(allocator<i8>))).0), c"PoolMemoryAccounting".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 211)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 211), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 211), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendPoolTestPoolMemoryAccountingTest>(TestFactoryImpl::<PageBackendPoolTestPoolMemoryAccountingTest>::new_page_backend_pool_test_pool_memory_accounting_test())).0).release().cast())
     };
 }
 
 impl PageBackendPoolTestPoolMemoryAccountingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2612,15 +1355,18 @@ pub static PAGE_BACKEND_POOL_TEST_POOL_MEMORY_ACCOUNTING_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendPoolTestPoolMemoryAccountingTestVtable {
-        destroy: PageBackendPoolTestPoolMemoryAccountingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendPoolTestPoolMemoryAccountingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendPoolTestPoolMemoryAccountingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2630,119 +1376,62 @@ pub struct PageBackendTestAllocateNormalUsesPoolTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTestAllocateNormalUsesPoolTest, base: Test);
+
 impl PageBackendTestAllocateNormalUsesPoolTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let writeable_base1 = backend.try_allocate_normal_page_memory();
+        expect_ne_3!(
+            Ptr::to(&mut Ptr::null()),
+            writeable_base1.p(),
+            c"writeable_base1",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            237
         );
-        let writeable_base1 = PageBackend::try_allocate_normal_page_memory(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"writeable_base1".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const writeable_base1,
+        backend.free_normal_page_memory(writeable_base1);
+        let writeable_base2 = backend.try_allocate_normal_page_memory();
+        expect_ne_3!(
+            Ptr::to(&mut Ptr::null()),
+            writeable_base2.p(),
+            c"writeable_base2",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            240
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"writeable_base1".p(), c"writeable_base2".p(), writeable_base1.p(), writeable_base2.p()));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                    241,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        237,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        PageBackend::free_normal_page_memory(backend, writeable_base1);
-        let writeable_base2 = PageBackend::try_allocate_normal_page_memory(backend);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"writeable_base2".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const writeable_base2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        240,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"writeable_base1".as_ptr(),
-                c"writeable_base2".as_ptr(),
-                &raw const writeable_base1,
-                &raw const writeable_base2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        241,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_test_allocate_normal_uses_pool_test_test_info() {
-    *PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateNormalUsesPool".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 233)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 233), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 233), UniquePtrPageBackendTestAllocateNormalUsesPoolTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTestAllocateNormalUsesPoolTest>(TestFactoryImpl::<PageBackendTestAllocateNormalUsesPoolTest>::new_page_backend_test_allocate_normal_uses_pool_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateNormalUsesPool".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 233)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 233), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 233), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendTestAllocateNormalUsesPoolTest>(TestFactoryImpl::<PageBackendTestAllocateNormalUsesPoolTest>::new_page_backend_test_allocate_normal_uses_pool_test())).0).release().cast())
     };
 }
 
 impl PageBackendTestAllocateNormalUsesPoolTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2762,15 +1451,18 @@ pub static PAGE_BACKEND_TEST_ALLOCATE_NORMAL_USES_POOL_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendTestAllocateNormalUsesPoolTestVtable {
-        destroy: PageBackendTestAllocateNormalUsesPoolTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendTestAllocateNormalUsesPoolTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendTestAllocateNormalUsesPoolTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2780,149 +1472,100 @@ pub struct PageBackendTestAllocateLargeTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTestAllocateLargeTest, base: Test);
+
 impl PageBackendTestAllocateLargeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let writeable_base1 = backend.try_allocate_large_page_memory(13731);
+        expect_ne_3!(
+            Ptr::to(&mut Ptr::null()),
+            writeable_base1.p(),
+            c"writeable_base1",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            248
         );
-        let writeable_base1 = PageBackend::try_allocate_large_page_memory(backend, 13731);
+        let writeable_base2 = backend.try_allocate_large_page_memory(9478);
+        expect_ne_3!(
+            Ptr::to(&mut Ptr::null()),
+            writeable_base2.p(),
+            c"writeable_base2",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            250
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"writeable_base1".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const writeable_base1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_u8_u8(c"writeable_base1".p(), c"writeable_base2".p(), writeable_base1.p(), writeable_base2.p()));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        248,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let writeable_base2 = PageBackend::try_allocate_large_page_memory(backend, 9478);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_4(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"writeable_base2".as_ptr(),
-                &ptr::null_mut::<rt::c_void>(),
-                &raw const writeable_base2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        250,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5(
-                &raw mut gtest_ar,
-                c"writeable_base1".as_ptr(),
-                c"writeable_base2".as_ptr(),
-                &raw const writeable_base1,
-                &raw const writeable_base2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         251,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        PageBackend::free_large_page_memory(backend, writeable_base1);
-        PageBackend::free_large_page_memory(backend, writeable_base2);
+        backend.free_large_page_memory(writeable_base1);
+        backend.free_large_page_memory(writeable_base2);
     }
 }
 
-pub static PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_test_allocate_large_test_test_info() {
-    *PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_TEST_INFO.start() = {
+    *PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"AllocateLarge".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"AllocateLarge".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    244,
                 ))
                 .0,
-                244,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 244,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 244,
             ),
-            UniquePtrPageBackendTestAllocateLargeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrPageBackendTestAllocateLargeTest>(
                     TestFactoryImpl::<PageBackendTestAllocateLargeTest>::new_page_backend_test_allocate_large_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl PageBackendTestAllocateLargeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2942,15 +1585,18 @@ pub static PAGE_BACKEND_TEST_ALLOCATE_LARGE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendTestAllocateLargeTestVtable {
-        destroy: PageBackendTestAllocateLargeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendTestAllocateLargeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendTestAllocateLargeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2960,173 +1606,126 @@ pub struct PageBackendTestLookupNormalTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTestLookupNormalTest, base: Test);
+
 impl PageBackendTestLookupNormalTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
-        );
-        let writeable_base = PageBackend::try_allocate_normal_page_memory(backend);
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+        let writeable_base = backend.try_allocate_normal_page_memory();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"backend.Lookup(writeable_base - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageBackend::lookup(backend, writeable_base.sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptrrtcvoid_u8(c"nullptr".p(), c"backend.Lookup(writeable_base - 1)".p(), Ptr::null(), backend.lookup(writeable_base.sub(1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         260,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"writeable_base".as_ptr(),
-                c"backend.Lookup(writeable_base)".as_ptr(),
-                &raw const writeable_base,
-                &PageBackend::lookup(backend, writeable_base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"writeable_base".p(), c"backend.Lookup(writeable_base)".p(), writeable_base.p(), Ptr::to(&mut backend.lookup(writeable_base))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         261,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"writeable_base".as_ptr(),
-                c"backend.Lookup(writeable_base + kPageSize - 1)".as_ptr(),
-                &raw const writeable_base,
-                &PageBackend::lookup(backend, writeable_base.add(PAGE_SIZE).sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"writeable_base".p(), c"backend.Lookup(writeable_base + kPageSize - 1)".p(), writeable_base.p(), Ptr::to(&mut backend.lookup(writeable_base.add(PAGE_SIZE).sub(1)))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         262,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"backend.Lookup(writeable_base + kPageSize)".as_ptr(),
-                ptr::null_mut(),
-                PageBackend::lookup(backend, writeable_base.add(PAGE_SIZE)),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptrrtcvoid_u8(c"nullptr".p(), c"backend.Lookup(writeable_base + kPageSize)".p(), Ptr::null(), backend.lookup(writeable_base.add(PAGE_SIZE))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                    263,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        263,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_test_lookup_normal_test_test_info() {
-    *PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_TEST_INFO.start() = {
+    *PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LookupNormal".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LookupNormal".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    256,
                 ))
                 .0,
-                256,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 256,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 256,
             ),
-            UniquePtrPageBackendTestLookupNormalTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrPageBackendTestLookupNormalTest>(
                     TestFactoryImpl::<PageBackendTestLookupNormalTest>::new_page_backend_test_lookup_normal_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl PageBackendTestLookupNormalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3146,15 +1745,18 @@ pub static PAGE_BACKEND_TEST_LOOKUP_NORMAL_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendTestLookupNormalTestVtable {
-        destroy: PageBackendTestLookupNormalTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendTestLookupNormalTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendTestLookupNormalTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3164,147 +1766,112 @@ pub struct PageBackendTestLookupLargeTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendTestLookupLargeTest, base: Test);
+
 impl PageBackendTestLookupLargeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(allocator = PageAllocator::construct());
-        rt::object!(
-            backend = PageBackend::construct(
-                allocator as *mut v8_platform::PageAllocator,
-                allocator as *mut v8_platform::PageAllocator
-            )
-        );
+        rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
         let size: usize = 7934;
-        let writeable_base = PageBackend::try_allocate_large_page_memory(backend, size);
+        let writeable_base = backend.try_allocate_large_page_memory(size);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_mutrtcvoid(
-                &raw mut gtest_ar,
-                c"nullptr".as_ptr(),
-                c"backend.Lookup(writeable_base - 1)".as_ptr(),
-                ptr::null_mut(),
-                PageBackend::lookup(backend, writeable_base.sub(1)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptrrtcvoid_u8(c"nullptr".p(), c"backend.Lookup(writeable_base - 1)".p(), Ptr::null(), backend.lookup(writeable_base.sub(1))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         271,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"writeable_base".as_ptr(),
-                c"backend.Lookup(writeable_base)".as_ptr(),
-                &raw const writeable_base,
-                &PageBackend::lookup(backend, writeable_base),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"writeable_base".p(), c"backend.Lookup(writeable_base)".p(), writeable_base.p(), Ptr::to(&mut backend.lookup(writeable_base))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                         272,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"writeable_base".as_ptr(),
-                c"backend.Lookup(writeable_base + kSize - 1)".as_ptr(),
-                &raw const writeable_base,
-                &PageBackend::lookup(backend, writeable_base.add(size).sub(1)),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u8_ptr_u8(c"writeable_base".p(), c"backend.Lookup(writeable_base + kSize - 1)".p(), writeable_base.p(), Ptr::to(&mut backend.lookup(writeable_base.add(size).sub(1)))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                    273,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        273,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_test_lookup_large_test_test_info() {
-    *PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_TEST_INFO.start() = {
+    *PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LookupLarge".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LookupLarge".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    266,
                 ))
                 .0,
-                266,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 266,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(),
                 266,
             ),
-            UniquePtrPageBackendTestLookupLargeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrPageBackendTestLookupLargeTest>(
                     TestFactoryImpl::<PageBackendTestLookupLargeTest>::new_page_backend_test_lookup_large_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl PageBackendTestLookupLargeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3323,15 +1890,18 @@ pub static PAGE_BACKEND_TEST_LOOKUP_LARGE_TEST_VTABLE: rt::Const<(rt::VTable<Pag
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: PageBackendTestLookupLargeTestVtable {
-            destroy: PageBackendTestLookupLargeTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                PageBackendTestLookupLargeTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: PageBackendTestLookupLargeTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3341,103 +1911,46 @@ pub struct PageBackendDeathTestDestructingBackendDestroysPageMemoryTest {
     pub base: Test,
 }
 
+rt::derives!(PageBackendDeathTestDestructingBackendDestroysPageMemoryTest, base: Test);
+
 impl PageBackendDeathTestDestructingBackendDestroysPageMemoryTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
         rt::local!(allocator = PageAllocator::construct());
-        let base: *mut u8 = {
-            rt::object!(
-                backend = PageBackend::construct(
-                    allocator as *mut v8_platform::PageAllocator,
-                    allocator as *mut v8_platform::PageAllocator
-                )
-            );
-            PageBackend::try_allocate_normal_page_memory(backend)
+        let base: Ptr<u8> = {
+            rt::object!(backend = PageBackend::construct(allocator.cast(), allocator.cast()));
+            backend.try_allocate_normal_page_memory()
         };
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"access(base[0])".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        283,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                access(base.add(0));
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
-                        283,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
+        expect_death_if_supported!(
+            access(base.add(0)),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            jump,
+            c"access(base[0])",
+            c"../../test/unittests/heap/cppgc/page-memory-unittest.cc",
+            283
+        );
     }
 }
 
-pub static PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_page_backend_death_test_destructing_backend_destroys_page_memory_test_test_info() {
-    *PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"PageBackendDeathTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DestructingBackendDestroysPageMemory".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 276)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 276), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(), 276), UniquePtrPageBackendDeathTestDestructingBackendDestroysPageMemoryTest::release(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendDeathTestDestructingBackendDestroysPageMemoryTest>(TestFactoryImpl::<PageBackendDeathTestDestructingBackendDestroysPageMemoryTest>::new_page_backend_death_test_destructing_backend_destroys_page_memory_test())).0) as *mut TestFactoryBase)
+    *PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"PageBackendDeathTest".p(), rt::zeroed!(allocator<i8>))).0), c"DestructingBackendDestroysPageMemory".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 276)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 276), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".p(), 276), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrPageBackendDeathTestDestructingBackendDestroysPageMemoryTest>(TestFactoryImpl::<PageBackendDeathTestDestructingBackendDestroysPageMemoryTest>::new_page_backend_death_test_destructing_backend_destroys_page_memory_test())).0).release().cast())
     };
 }
 
 impl PageBackendDeathTestDestructingBackendDestroysPageMemoryTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr =
+            Ptr::new(rt::table!(PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3459,14 +1972,17 @@ pub static PAGE_BACKEND_DEATH_TEST_DESTRUCTING_BACKEND_DESTROYS_PAGE_MEMORY_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PageBackendDeathTestDestructingBackendDestroysPageMemoryTestVtable {
-        destroy: PageBackendDeathTestDestructingBackendDestroysPageMemoryTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PageBackendDeathTestDestructingBackendDestroysPageMemoryTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: PageBackendDeathTestDestructingBackendDestroysPageMemoryTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

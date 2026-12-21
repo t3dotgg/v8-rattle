@@ -6,6 +6,7 @@
 
 use crate::lib::variant::VariantI8I32;
 use crate::test_::fuzzer::copies::lib::variant::eq;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl(lhs: *const VariantI8I32, rhs: *const VariantI8I32) -> bool { eq(lhs, rhs) }
+pub unsafe fn cmp_eq_impl(lhs: Ptr<VariantI8I32>, rhs: Ptr<VariantI8I32>) -> bool { eq(lhs, rhs) }

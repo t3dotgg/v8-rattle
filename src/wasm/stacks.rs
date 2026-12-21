@@ -5,25 +5,27 @@
 //
 // From src/wasm/stacks.cc, src/wasm/stacks.h
 
+use std::marker::PhantomData;
+use std::ptr;
 use crate::include::v8_internal::{HEAP_OBJECT_TAG, HEAP_OBJECT_TAG_MASK, KB, MB, NULL_ADDRESS};
 use crate::include::v8_platform::PageAllocatorPermission;
 use crate::lib::absl::functional::function_ref;
 use crate::lib::absl::functional::function_ref::New;
 use crate::lib::algorithm::clamp;
 use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
+    AtomicBaseFalse, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, __cxx_atomic_impl, atomic,
 };
-use crate::lib::memory::{Destroy, default_delete, unique_ptr};
+use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::type_traits::CallWithIndex;
 use crate::lib::utility::pair;
 use crate::lib::vector::VectorStackMemory;
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::{round_down_usize, round_up_usize};
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::copies::base::macros::round_up_value_i32;
-use crate::src::execution::frames::{FirstStackOnly, StackFrame, StackFrameIterator, StackFrameIteratorBase};
+use crate::src::execution::frames::{FirstStackOnly, StackFrameIterator};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::simulator::SimulatorStack;
 use crate::src::execution::thread_local_top::ThreadLocalTop;
@@ -31,7 +33,7 @@ use crate::src::flags::flags::{FlagValues, V8_FLAGS};
 use crate::src::heap::heap::{Heap, HeapState};
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::init::v8::{NO_OOM_DETAILS, V8};
-use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE, SlotBase};
+use crate::src::objects::slots::{FullObjectSlot, SLOT_DATA_SIZE_USIZE};
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::sandbox::external_pointer_table::ManagedResource;
@@ -43,10 +45,7 @@ use crate::src::wasm::wasm_constants::INVALID_CANONICAL_INDEX;
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_FUNCTION_PARAMS;
 use crate::src::wasm::wasm_objects::{WasmContinuationObject, WasmFuncRef, WasmStackObject};
 use rt::offset_of;
-use std::ptr;
-use std::marker::PhantomData;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::PageAllocator;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,8 +53,8 @@ pub struct JumpBuffer {
     pub sp: usize,
     pub fp: usize,
     pub pc: usize,
-    pub stack_limit: *mut rt::c_void,
-    pub parent: *mut StackMemory,
+    pub stack_limit: Ptr<rt::c_void>,
+    pub parent: Ptr<StackMemory>,
     pub is_on_central_stack: bool,
     pub state: StackState,
 }
@@ -67,8 +66,8 @@ impl JumpBuffer {
             sp: 0,
             fp: 0,
             pc: 0,
-            stack_limit: ptr::null_mut(),
-            parent: ptr::null_mut(),
+            stack_limit: Ptr::null(),
+            parent: Ptr::null(),
             is_on_central_stack: false,
             state: StackState::Active,
         }
@@ -104,7 +103,7 @@ pub enum StackState {
 #[derive(Clone, Copy)]
 pub struct StackMemory {
     pub base: ManagedResource,
-    pub limit: *mut u8,
+    pub limit: Ptr<u8>,
     pub size: usize,
     pub owned: bool,
     pub jmpbuf: JumpBuffer,
@@ -117,8 +116,8 @@ pub struct StackMemory {
     /// Top of the central stack when this stack becomes inactive.
     pub central_stack_sp: usize,
     pub stack_switch_info: StackSwitchInfo,
-    pub first_segment: *mut StackMemoryStackSegment,
-    pub active_segment: *mut StackMemoryStackSegment,
+    pub first_segment: Ptr<StackMemoryStackSegment>,
+    pub active_segment: Ptr<StackMemoryStackSegment>,
     /// WasmFX specific fields below.
     /// Last continuation object created from this stack. The code traps if we
     /// attempt to resume it with any other continuation object.
@@ -127,7 +126,7 @@ pub struct StackMemory {
     pub stack_obj: Tagged<WasmStackObject>,
     /// Param type vector, to know which bound arguments are references and need to
     /// be visited by the GC. The memory is owned by the type canonicalizer.
-    pub param_types: ConstVector<CanonicalValueType>,
+    pub param_types: Vector<CanonicalValueType>,
     pub arg_buffer: usize,
     pub num_bound_args: i32,
     /// Signature of {current_cont}. This field is set when the stack is suspended
@@ -143,26 +142,28 @@ pub struct StackMemory {
     /// need to track it explicitly here.
     /// The pointer is cleared when we return/suspend back to this stack to avoid
     /// keeping a dangling pointer if the frame is popped.
-    pub wasm_code: *mut WasmCode,
+    pub wasm_code: Ptr<WasmCode>,
     /// Generational state for optimizing minor GC root iteration on suspended
     /// stacks.
     pub contains_only_old_pointers: bool,
 }
 
+rt::derives!(StackMemory, base: ManagedResource);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackMemoryStackSegment {
-    pub limit: *mut u8,
+    pub limit: Ptr<u8>,
     pub size: usize,
     /// References to segments of segmented stack
-    pub next_segment: *mut StackMemoryStackSegment,
-    pub prev_segment: *mut StackMemoryStackSegment,
+    pub next_segment: Ptr<StackMemoryStackSegment>,
+    pub prev_segment: Ptr<StackMemoryStackSegment>,
     pub parent_frame_fp: usize,
 }
 
 impl StackMemoryStackSegment {
     #[inline]
-    pub unsafe fn base(this: *const Self) -> usize { (*this).limit.add((*this).size) as usize }
+    pub unsafe fn base(&self) -> usize { self.limit.add(self.size).raw() as usize }
 }
 
 #[repr(C)]
@@ -185,74 +186,74 @@ impl StackSwitchInfo {
 impl StackMemory {
     #[inline]
     pub unsafe fn make() -> unique_ptr<Self, default_delete<Self>> {
-        let p = Malloced::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct(p);
+        let p = Malloced::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct();
         unique_ptr::with_ptr(p)
     }
 
     #[inline]
-    pub unsafe fn base(this: *const Self) -> usize {
-        let memory_limit: usize = if !(*this).active_segment.is_null() {
-            StackMemoryStackSegment::base((*this).active_segment)
+    pub unsafe fn base(&self) -> usize {
+        let memory_limit: usize = if !self.active_segment.is_null() {
+            self.active_segment.base()
         } else {
-            (*this).limit.add((*this).size) as usize
+            self.limit.add(self.size).raw() as usize
         };
         let stack_base_safety_offset: i32 = 0;
         memory_limit - stack_base_safety_offset as usize
     }
 
     #[inline]
-    pub unsafe fn set_current_continuation(this: *mut Self, cont: Tagged<WasmContinuationObject>) {
-        (*this).current_cont = cont;
-        (*this).contains_only_old_pointers = false;
+    pub unsafe fn set_current_continuation(&self, cont: Tagged<WasmContinuationObject>) {
+        self.m().current_cont = cont;
+        self.m().contains_only_old_pointers = false;
     }
 
     #[inline]
-    pub unsafe fn set_stack_obj(this: *mut Self, stack: Tagged<WasmStackObject>) { (*this).stack_obj = stack; }
+    pub unsafe fn set_stack_obj(&self, stack: Tagged<WasmStackObject>) { self.m().stack_obj = stack; }
 
     #[inline]
-    pub unsafe fn stack_obj(this: *mut Self) -> Tagged<WasmStackObject> { (*this).stack_obj }
+    pub unsafe fn stack_obj(&self) -> Tagged<WasmStackObject> { self.stack_obj }
 
     #[inline]
-    pub unsafe fn jmpbuf(this: *mut Self) -> *mut JumpBuffer { &raw mut (*this).jmpbuf }
+    pub unsafe fn jmpbuf(&self) -> Ptr<JumpBuffer> { self.jmpbuf.p() }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, addr: usize) -> bool {
-        if !(*this).owned {
-            return (*this).limit as usize <= addr && addr <= Self::base(this);
+    pub unsafe fn contains(&self, addr: usize) -> bool {
+        if !self.owned {
+            return self.limit.raw() as usize <= addr && addr <= self.base();
         }
-        let mut segment = (*this).first_segment;
+        let mut segment = self.first_segment;
         while !segment.is_null() {
-            if (*segment).limit as usize <= addr && addr <= StackMemoryStackSegment::base(segment) {
+            if segment.limit.raw() as usize <= addr && addr <= segment.base() {
                 return true;
             }
-            if segment == (*this).active_segment {
+            if segment == self.active_segment {
                 break;
             }
-            segment = (*segment).next_segment;
+            segment = segment.next_segment;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn id(this: *mut Self) -> i32 { (*this).id }
+    pub unsafe fn id(&self) -> i32 { self.id }
 
     #[inline]
-    pub unsafe fn is_active(this: *mut Self) -> bool { matches!((*this).jmpbuf.state, StackState::Active) }
+    pub unsafe fn is_active(&self) -> bool { matches!(self.jmpbuf.state, StackState::Active) }
 
     #[inline]
-    pub unsafe fn set_index(this: *mut Self, index: usize) { (*this).index = index; }
+    pub unsafe fn set_index(&self, index: usize) { self.m().index = index; }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self) -> usize { (*this).index }
+    pub unsafe fn index(&self) -> usize { self.index }
 
     #[inline]
-    pub unsafe fn allocated_size(this: *mut Self) -> usize {
+    pub unsafe fn allocated_size(&self) -> usize {
         let mut size: usize = 0;
-        let mut segment = (*this).first_segment;
+        let mut segment = self.first_segment;
         while !segment.is_null() {
-            size = size.wrapping_add((*segment).size);
-            segment = (*segment).next_segment;
+            size = size.wrapping_add(segment.size);
+            segment = segment.next_segment;
         }
         size
     }
@@ -260,12 +261,10 @@ impl StackMemory {
     /// We record the fp of the segment's parent frame (relocated to just below the
     /// return slots) to facilitate shrinking the current segment on return.
     #[inline]
-    pub unsafe fn parent_frame_fp(this: *const Self) -> usize { (*(*this).active_segment).parent_frame_fp }
+    pub unsafe fn parent_frame_fp(&self) -> usize { self.active_segment.parent_frame_fp }
 
     #[inline]
-    pub unsafe fn set_contains_only_old_pointers(this: *mut Self, value: bool) {
-        (*this).contains_only_old_pointers = value;
-    }
+    pub unsafe fn set_contains_only_old_pointers(&self, value: bool) { self.m().contains_only_old_pointers = value; }
 }
 
 impl StackSwitchInfo {
@@ -275,20 +274,18 @@ impl StackSwitchInfo {
 
 impl StackMemory {
     #[inline]
-    pub unsafe fn stack_switch_info(this: *const Self) -> *const StackSwitchInfo {
-        &raw const (*this).stack_switch_info
+    pub unsafe fn stack_switch_info(&self) -> Ptr<StackSwitchInfo> { self.stack_switch_info.p() }
+
+    #[inline]
+    pub unsafe fn set_stack_switch_info(&self, fp: usize, sp: usize) {
+        self.m().stack_switch_info = StackSwitchInfo { source_fp: fp, target_sp: sp };
     }
 
     #[inline]
-    pub unsafe fn set_stack_switch_info(this: *mut Self, fp: usize, sp: usize) {
-        (*this).stack_switch_info = StackSwitchInfo { source_fp: fp, target_sp: sp };
-    }
+    pub unsafe fn clear_stack_switch_info(&self) { self.m().stack_switch_info.source_fp = NULL_ADDRESS; }
 
     #[inline]
-    pub unsafe fn clear_stack_switch_info(this: *mut Self) { (*this).stack_switch_info.source_fp = NULL_ADDRESS; }
-
-    #[inline]
-    pub unsafe fn set_func_ref(this: *mut Self, func_ref: Tagged<WasmFuncRef>) { (*this).func_ref = func_ref; }
+    pub unsafe fn set_func_ref(&self, func_ref: Tagged<WasmFuncRef>) { self.m().func_ref = func_ref; }
 
     #[inline]
     pub unsafe fn func_ref_offset() -> i32 { offset_of!(Self, func_ref) as i32 }
@@ -325,51 +322,49 @@ impl StackMemory {
     pub unsafe fn signature_id_offset() -> u32 { offset_of!(Self, signature_id) as u32 }
 
     #[inline]
-    pub unsafe fn set_signature_id(this: *mut Self, id: CanonicalTypeIndex) { (*this).signature_id = id; }
+    pub unsafe fn set_signature_id(&self, id: CanonicalTypeIndex) { self.m().signature_id = id; }
 
     #[inline]
     pub unsafe fn wasm_code_offset() -> u32 { offset_of!(Self, wasm_code) as u32 }
 
     #[inline]
-    pub unsafe fn wasm_code(this: *const Self) -> *mut WasmCode { (*this).wasm_code }
+    pub unsafe fn wasm_code(&self) -> Ptr<WasmCode> { self.wasm_code }
 
     #[inline]
-    pub unsafe fn set_wasm_code(this: *mut Self, code: *mut WasmCode) { (*this).wasm_code = code; }
+    pub unsafe fn set_wasm_code(&self, code: Ptr<WasmCode>) { self.m().wasm_code = code; }
 
     #[inline]
     pub unsafe fn arg_buffer_offset() -> u32 { offset_of!(Self, arg_buffer) as u32 }
 
     #[inline]
-    pub unsafe fn set_arg_buffer(this: *mut Self, addr: usize) { (*this).arg_buffer = addr; }
+    pub unsafe fn set_arg_buffer(&self, addr: usize) { self.m().arg_buffer = addr; }
 
     #[inline]
-    pub unsafe fn set_param_types(this: *mut Self, types: ConstVector<CanonicalValueType>) {
-        (*this).param_types = types;
-    }
+    pub unsafe fn set_param_types(&self, types: Vector<CanonicalValueType>) { self.m().param_types = types; }
 
     #[inline]
-    pub unsafe fn bind_arguments(this: *mut Self, count: i32) {
-        (*this).num_bound_args = (*this).num_bound_args.wrapping_add(count);
+    pub unsafe fn bind_arguments(&self, count: i32) {
+        self.m().num_bound_args = self.num_bound_args.wrapping_add(count);
         // DCHECK_LE(num_bound_args, param_types.size());
     }
 
     #[inline]
-    pub unsafe fn clear_bound_args(this: *mut Self) {
-        (*this).param_types = ConstVector::new();
-        (*this).arg_buffer = NULL_ADDRESS;
-        (*this).num_bound_args = 0;
+    pub unsafe fn clear_bound_args(&self) {
+        self.m().param_types = Vector::<CanonicalValueType>::new();
+        self.m().arg_buffer = NULL_ADDRESS;
+        self.m().num_bound_args = 0;
     }
 
     #[inline]
-    pub unsafe fn central_stack_sp(this: *const Self) -> usize { (*this).central_stack_sp }
+    pub unsafe fn central_stack_sp(&self) -> usize { self.central_stack_sp }
 
     #[inline]
-    pub unsafe fn set_central_stack_sp(this: *mut Self, sp: usize) { (*this).central_stack_sp = sp; }
+    pub unsafe fn set_central_stack_sp(&self, sp: usize) { self.m().central_stack_sp = sp; }
 
     #[inline]
-    pub unsafe fn has_frames(this: *const Self) -> bool {
-        !((matches!((*this).jmpbuf.state, StackState::Suspended) && (*this).jmpbuf.fp == NULL_ADDRESS)
-            || matches!((*this).jmpbuf.state, StackState::Retired))
+    pub unsafe fn has_frames(&self) -> bool {
+        !((matches!(self.jmpbuf.state, StackState::Suspended) && self.jmpbuf.fp == NULL_ADDRESS)
+            || matches!(self.jmpbuf.state, StackState::Retired))
     }
 }
 
@@ -396,11 +391,11 @@ impl StackPool {
     pub unsafe fn new() -> Self { Self { freelist: VectorStackMemory::new(), size: 0 } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorStackMemory::destroy_7(&raw mut (*this).freelist); }
+    pub unsafe fn destroy(&self) { self.freelist.destroy_2(); }
 }
 
 pub unsafe fn iterate_wasm_fx_arg_buffer_canonical_value_type(
-    types: ConstVector<CanonicalValueType>,
+    types: Vector<CanonicalValueType>,
     callback: FunctionRef<unsafe fn(usize, usize, i32)>,
 ) -> i32 {
     let mut offset: i32 = 0;
@@ -409,7 +404,7 @@ pub unsafe fn iterate_wasm_fx_arg_buffer_canonical_value_type(
     // offsets only depend on the remaining unbound arguments.
     let mut i = (types.size() as i32).wrapping_sub(1);
     while i >= 0 {
-        let param_size = (*types.index(i as usize)).base.value_kind_full_size();
+        let param_size = types.index(i as usize).value_kind_full_size();
         offset = round_up_value_i32(offset, param_size as isize);
         callback.call_usize(i as usize, offset);
         offset = offset.wrapping_add(param_size);
@@ -419,7 +414,7 @@ pub unsafe fn iterate_wasm_fx_arg_buffer_canonical_value_type(
 }
 
 pub unsafe fn iterate_wasm_fx_arg_buffer_value_type(
-    types: ConstVector<ValueType>,
+    types: Vector<ValueType>,
     callback: FunctionRef<unsafe fn(usize, usize, i32)>,
 ) -> i32 {
     let mut offset: i32 = 0;
@@ -428,7 +423,7 @@ pub unsafe fn iterate_wasm_fx_arg_buffer_value_type(
     // offsets only depend on the remaining unbound arguments.
     let mut i = (types.size() as i32).wrapping_sub(1);
     while i >= 0 {
-        let param_size = (*types.index(i as usize)).base.value_kind_full_size();
+        let param_size = types.index(i as usize).value_kind_full_size();
         offset = round_up_value_i32(offset, param_size as isize);
         callback.call_usize(i as usize, offset);
         offset = offset.wrapping_add(param_size);
@@ -437,25 +432,25 @@ pub unsafe fn iterate_wasm_fx_arg_buffer_value_type(
     offset
 }
 
-rt::forward!(ConstVector<CanonicalValueType> as IterateWasmFxArgBuffer: iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32 = iterate_wasm_fx_arg_buffer_canonical_value_type);
-rt::forward!(ConstVector<ValueType> as IterateWasmFxArgBuffer: iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32 = iterate_wasm_fx_arg_buffer_value_type);
+rt::forward!(Vector<CanonicalValueType> as IterateWasmFxArgBuffer: iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32 = iterate_wasm_fx_arg_buffer_canonical_value_type);
+rt::forward!(Vector<ValueType> as IterateWasmFxArgBuffer: iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32 = iterate_wasm_fx_arg_buffer_value_type);
 
 pub trait IterateWasmFxArgBuffer: Sized {
     unsafe fn iterate_wasm_fx_arg_buffer(types: Self, callback: FunctionRef<unsafe fn(usize, usize, i32)>) -> i32;
 }
 
-pub unsafe fn get_buffer_size_and_alignment_for<T: Copy>(mut types: ConstVector<T>) -> pair<i32, i32>
+pub unsafe fn get_buffer_size_and_alignment_for<T: Copy>(mut types: Vector<T>) -> pair<i32, i32>
 where
-    ConstVector<T>: IterateWasmFxArgBuffer,
+    Vector<T>: IterateWasmFxArgBuffer,
     function_ref::FunctionRef<unsafe fn(usize, usize, i32)>:
-        New<*const GetBufferSizeAndAlignmentForClosure<T>, *const GetBufferSizeAndAlignmentForClosure<T>>,
+        New<GetBufferSizeAndAlignmentForClosure<T>, Ptr<GetBufferSizeAndAlignmentForClosure<T>>>,
 {
     let mut alignment = SYSTEM_POINTER_SIZE;
-    let size = <ConstVector<T> as IterateWasmFxArgBuffer>::iterate_wasm_fx_arg_buffer(
+    let size = <Vector<T> as IterateWasmFxArgBuffer>::iterate_wasm_fx_arg_buffer(
         types,
-        FunctionRef::<unsafe fn(usize, usize, i32)>::new::<GetBufferSizeAndAlignmentForClosure<T>>(
-            &GetBufferSizeAndAlignmentForClosure::<T> { alignment: &raw mut alignment, types: &raw mut types },
-        ),
+        FunctionRef::<unsafe fn(usize, usize, i32)>::new::<GetBufferSizeAndAlignmentForClosure<T>>(Ptr::to(
+            &mut GetBufferSizeAndAlignmentForClosure::<T> { alignment: alignment.p(), types: types.p() },
+        )),
     );
     pair::with_u1(size, alignment)
 }
@@ -463,26 +458,26 @@ where
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GetBufferSizeAndAlignmentForClosure<T> {
-    pub alignment: *mut i32,
-    pub types: *mut ConstVector<T>,
+    pub alignment: Ptr<i32>,
+    pub types: Ptr<Vector<T>>,
 }
 
 impl GetBufferSizeAndAlignmentForClosure<CanonicalValueType> {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: usize, offset: i32) {
-        *(*this).alignment = (*(*this).alignment).max((*(*(*this).types).index(index)).base.value_kind_full_size());
+    pub unsafe fn call(&self, index: usize, offset: i32) {
+        *self.alignment.m() = (*self.alignment).max(self.types.index(index).value_kind_full_size());
     }
 }
 
 impl GetBufferSizeAndAlignmentForClosure<ValueType> {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: usize, offset: i32) {
-        *(*this).alignment = (*(*this).alignment).max((*(*(*this).types).index(index)).base.value_kind_full_size());
+    pub unsafe fn call(&self, index: usize, offset: i32) {
+        *self.alignment.m() = (*self.alignment).max(self.types.index(index).value_kind_full_size());
     }
 }
 
-rt::forward!(GetBufferSizeAndAlignmentForClosure<CanonicalValueType> as CallWithIndex<usize, i32>: call(this: *const Self, index: usize, offset: i32) = Self::call);
-rt::forward!(GetBufferSizeAndAlignmentForClosure<ValueType> as CallWithIndex<usize, i32>: call(this: *const Self, index: usize, offset: i32) = Self::call);
+rt::forward!(GetBufferSizeAndAlignmentForClosure<CanonicalValueType> as CallWithIndex: call(&self, index: usize, offset: i32) = Self::call);
+rt::forward!(GetBufferSizeAndAlignmentForClosure<ValueType> as CallWithIndex: call(&self, index: usize, offset: i32) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -491,45 +486,47 @@ pub struct YoungPointerTrackingVisitor {
     pub found_young: bool,
 }
 
+rt::derives!(YoungPointerTrackingVisitor, base: RootVisitor);
+
 impl YoungPointerTrackingVisitor {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: RootVisitor::new(), found_young: false };
-        this.base.vptr = rt::table!(YOUNG_POINTER_TRACKING_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(YOUNG_POINTER_TRACKING_VISITOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitor::destroy(this as *mut RootVisitor); }
+    pub unsafe fn destroy(&self) { RootVisitor::destroy(self); }
 
     #[inline]
     pub unsafe fn visit_root_pointers(
-        this: *mut Self,
+        &self,
         root: Root,
-        description: *const i8,
+        description: Ptr<i8>,
         start: FullObjectSlot,
         end: FullObjectSlot,
     ) {
-        if (*this).found_young {
+        if self.found_young {
             return;
         }
-        let mut slot = start;
-        while slot.base.lt(end.base) {
+        let slot = start;
+        while slot.lt(end.base) {
             let obj = slot.deref();
             // Stack slots only hold strong references or Smis; weak references
             // cannot appear on the execution stack.
-            if (obj.base.ptr() as u32 as isize & HEAP_OBJECT_TAG_MASK) == HEAP_OBJECT_TAG as isize
+            if (obj.ptr() as u32 as isize & HEAP_OBJECT_TAG_MASK) == HEAP_OBJECT_TAG as isize
                 && HeapLayout::in_young_generation(obj)
             {
-                (*this).found_young = true;
+                self.m().found_young = true;
                 return;
             }
-            SlotBase::inc::<{ SLOT_DATA_SIZE_USIZE }>(&raw mut slot.base);
+            slot.inc::<{ SLOT_DATA_SIZE_USIZE }>();
         }
     }
 
     #[inline]
-    pub unsafe fn found_young(this: *const Self) -> bool { (*this).found_young }
+    pub unsafe fn found_young(&self) -> bool { self.found_young }
 }
 
 #[repr(C)]
@@ -550,275 +547,247 @@ pub static YOUNG_POINTER_TRACKING_VISITOR_VTABLE: rt::Const<(rt::VTable<YoungPoi
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: YoungPointerTrackingVisitorVtable {
-            destroy: YoungPointerTrackingVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                YoungPointerTrackingVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                YoungPointerTrackingVisitor::visit_root_pointers(
-                    p0,
-                    Root::from_raw(p1),
-                    p2,
-                    rt::same_bytes(p3),
-                    rt::same_bytes(p4),
-                )
+                (*p0).visit_root_pointers(Root::from_raw(p1), Ptr::new(p2), rt::same_bytes(p3), rt::same_bytes(p4))
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+                Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(
+                    Root::from_raw(p1),
+                    Ptr::new(p2),
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                RootVisitor::visit_compressed_root_pointers(
-                    p0 as *mut RootVisitor,
+                Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_running_code: |p0, p1, p2| unsafe {
-                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+            synchronize: |p0, p1| unsafe { Ptr::new(p0 as *mut RootVisitor).synchronize(SyncTag::from_raw(p1)) },
+            collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
         },
     },));
 
 impl StackMemory {
     /// Returns a non-owning view of the central stack. This may be
     /// the simulator's stack when running on the simulator.
-    pub unsafe fn get_central_stack_view(isolate: *mut Isolate) -> *mut Self {
+    pub unsafe fn get_central_stack_view(isolate: Ptr<Isolate>) -> Ptr<Self> {
         let view = SimulatorStack::get_central_stack_view(isolate);
-        let p = Malloced::operator_new(size_of::<Self>()) as *mut Self;
-        Self::construct_with_limit(p, view.begin(), view.size());
+        let p = Malloced::operator_new(size_of::<Self>()).cast::<Self>();
+        p.construct_with_limit(view.begin(), view.size());
         p
     }
 
-    pub unsafe fn update_central_stack_limit(this: *mut Self, isolate: *mut Isolate) {
-        rt::dcheck!(!(*this).owned);
+    pub unsafe fn update_central_stack_limit(&self, isolate: Ptr<Isolate>) {
+        rt::dcheck!(!self.owned);
         let view = SimulatorStack::get_central_stack_view(isolate);
-        (*this).limit = view.begin();
-        (*this).size = view.size();
+        self.m().limit = view.begin();
+        self.m().size = view.size();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
-            printf(c"Delete stack #%d\n".as_ptr(), rt::va!((*this).id));
+            printf(c"Delete stack #%d\n".p(), rt::va!(self.id));
         }
-        let mut segment = (*this).first_segment;
+        let mut segment = self.first_segment;
         while !segment.is_null() {
-            let next_segment = (*segment).next_segment;
+            let next_segment = segment.next_segment;
             if !segment.is_null() {
-                StackMemoryStackSegment::destroy(segment);
-                rt::operator_delete(segment as *mut rt::c_void);
+                segment.destroy();
+                rt::operator_delete(segment.cast::<rt::c_void>());
             }
             segment = next_segment;
         }
     }
-}
 
-rt::forward!(StackMemory as Destroy: destroy(this: *mut Self) = Self::destroy);
-
-impl StackMemory {
-    pub unsafe fn limit(this: *const Self) -> usize {
-        (if !(*this).active_segment.is_null() { (*(*this).active_segment).limit } else { (*this).limit }) as usize
+    pub unsafe fn limit(&self) -> usize {
+        (if !self.active_segment.is_null() { self.active_segment.limit } else { self.limit }).raw() as usize
     }
 
-    pub unsafe fn jslimit(this: *const Self) -> *mut rt::c_void {
-        (if !(*this).active_segment.is_null() { (*(*this).active_segment).limit } else { (*this).limit })
-            .offset(if (*this).owned { Self::js_growable_stack_limit_margin_kb().wrapping_mul(KB) } else { 40 * KB }
-                as isize) as *mut rt::c_void
+    pub unsafe fn jslimit(&self) -> Ptr<rt::c_void> {
+        (if !self.active_segment.is_null() { self.active_segment.limit } else { self.limit })
+            .offset(
+                if self.owned { Self::js_growable_stack_limit_margin_kb().wrapping_mul(KB) } else { 40 * KB } as isize
+            )
+            .cast()
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// This constructor allocates a new stack segment.
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut ManagedResource) = ManagedResource::new();
-        (*this).owned = true;
-        (*this).jmpbuf = JumpBuffer::new();
-        (*this).central_stack_sp = NULL_ADDRESS;
-        (*this).stack_switch_info = StackSwitchInfo::new();
-        (*this).first_segment = ptr::null_mut();
-        (*this).active_segment = ptr::null_mut();
-        (*this).current_cont = Tagged::new();
-        (*this).func_ref = Tagged::new();
-        (*this).stack_obj = Tagged::new();
-        (*this).param_types = ConstVector::new();
-        (*this).arg_buffer = NULL_ADDRESS;
-        (*this).num_bound_args = 0;
-        (*this).signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
-        (*this).wasm_code = ptr::null_mut();
-        (*this).contains_only_old_pointers = false;
-        (*this).id = AtomicBaseTrue::fetch_add(NEXT_ID.p() as *mut AtomicBaseTrue<i32>, 1, MEMORY_ORDER_SEQ_CST);
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<ManagedResource>().m() = ManagedResource::new();
+        self.m().owned = true;
+        self.m().jmpbuf = JumpBuffer::new();
+        self.m().central_stack_sp = NULL_ADDRESS;
+        self.m().stack_switch_info = StackSwitchInfo::new();
+        self.m().first_segment = Ptr::null();
+        self.m().active_segment = Ptr::null();
+        self.m().current_cont = <Tagged<WasmContinuationObject>>::new();
+        self.m().func_ref = <Tagged<WasmFuncRef>>::new();
+        self.m().stack_obj = <Tagged<WasmStackObject>>::new();
+        self.m().param_types = Vector::<CanonicalValueType>::new();
+        self.m().arg_buffer = NULL_ADDRESS;
+        self.m().num_bound_args = 0;
+        self.m().signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
+        self.m().wasm_code = Ptr::null();
+        self.m().contains_only_old_pointers = false;
+        self.m().id = NEXT_ID.p().fetch_add(1, MEMORY_ORDER_SEQ_CST);
         let js_stack_size_kb = V8_FLAGS.wasm_stack_switching_stack_size.to_value() as usize;
         // v8_flags.stack_size is a size of the central stack and maximum
         // size of a secondary stack to grow.
         let size_limit = V8_FLAGS.stack_size.to_value() as usize;
         let allocator = get_platform_page_allocator();
-        let page_size = PageAllocator::allocate_page_size(allocator);
+        let page_size = allocator.allocate_page_size();
         let initial_size = size_limit
             .min(js_stack_size_kb.wrapping_add(Self::js_growable_stack_limit_margin_kb() as usize))
             .wrapping_mul(KB as usize);
-        let p = rt::operator_new(size_of::<StackMemoryStackSegment>()) as *mut StackMemoryStackSegment;
-        StackMemoryStackSegment::construct(p, rt::div(round_up_usize(initial_size, page_size as isize), page_size));
-        (*this).first_segment = p;
-        (*this).active_segment = (*this).first_segment;
-        (*this).size = (*(*this).first_segment).size;
-        (*this).limit = (*(*this).first_segment).limit;
+        let p = rt::operator_new(size_of::<StackMemoryStackSegment>()).cast::<StackMemoryStackSegment>();
+        p.construct(rt::div(round_up_usize(initial_size, page_size as isize), page_size));
+        self.m().first_segment = p;
+        self.m().active_segment = self.first_segment;
+        self.m().size = self.first_segment.size;
+        self.m().limit = self.first_segment.limit;
         if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
             printf(
-                c"Allocate stack #%d (limit: %p, base: %p, size: %zu)\n".as_ptr(),
-                rt::va!((*this).id, (*this).limit, (*this).limit.add((*this).size), (*this).size),
+                c"Allocate stack #%d (limit: %p, base: %p, size: %zu)\n".p(),
+                rt::va!(self.id, self.limit, self.limit.add(self.size), self.size),
             );
         }
     }
 }
 
-pub static NEXT_ID: rt::Global<atomic<i32, AtomicBaseTrue<i32>>> =
-    rt::Global::new(atomic::<i32, AtomicBaseTrue<i32>> {
-        base: AtomicBaseTrue::<i32> {
-            base: __atomic_base::<i32, __cxx_atomic_base_impl<i32>> {
-                __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
-                    base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
-                    _of: PhantomData,
-                },
+pub static NEXT_ID: rt::Global<atomic<i32, __atomic_base<i32>>> = rt::Global::new(atomic::<i32, __atomic_base<i32>> {
+    base: __atomic_base::<i32> {
+        base: AtomicBaseFalse::<i32, __cxx_atomic_base_impl<i32>> {
+            __a: __cxx_atomic_impl::<i32, __cxx_atomic_base_impl<i32>> {
+                base: __cxx_atomic_base_impl::<i32> { __a_value: 1 },
                 _of: PhantomData,
             },
+            _of: PhantomData,
         },
-        _of: PhantomData,
-    });
+    },
+    _of: PhantomData,
+});
 
 impl StackMemory {
     /// Overload to represent a view of the libc stack.
-    pub unsafe fn construct_with_limit(this: *mut Self, limit: *mut u8, size: usize) {
-        *(this as *mut ManagedResource) = ManagedResource::new();
-        (*this).limit = limit;
-        (*this).size = size;
-        (*this).owned = false;
-        (*this).jmpbuf = JumpBuffer::new();
-        (*this).central_stack_sp = NULL_ADDRESS;
-        (*this).stack_switch_info = StackSwitchInfo::new();
-        (*this).first_segment = ptr::null_mut();
-        (*this).active_segment = ptr::null_mut();
-        (*this).current_cont = Tagged::new();
-        (*this).func_ref = Tagged::new();
-        (*this).stack_obj = Tagged::new();
-        (*this).param_types = ConstVector::new();
-        (*this).arg_buffer = NULL_ADDRESS;
-        (*this).num_bound_args = 0;
-        (*this).signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
-        (*this).wasm_code = ptr::null_mut();
-        (*this).contains_only_old_pointers = false;
-        (*this).id = 0;
+    pub unsafe fn construct_with_limit(&self, limit: Ptr<u8>, size: usize) {
+        *self.p().cast::<ManagedResource>().m() = ManagedResource::new();
+        self.m().limit = limit;
+        self.m().size = size;
+        self.m().owned = false;
+        self.m().jmpbuf = JumpBuffer::new();
+        self.m().central_stack_sp = NULL_ADDRESS;
+        self.m().stack_switch_info = StackSwitchInfo::new();
+        self.m().first_segment = Ptr::null();
+        self.m().active_segment = Ptr::null();
+        self.m().current_cont = <Tagged<WasmContinuationObject>>::new();
+        self.m().func_ref = <Tagged<WasmFuncRef>>::new();
+        self.m().stack_obj = <Tagged<WasmStackObject>>::new();
+        self.m().param_types = Vector::<CanonicalValueType>::new();
+        self.m().arg_buffer = NULL_ADDRESS;
+        self.m().num_bound_args = 0;
+        self.m().signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
+        self.m().wasm_code = Ptr::null();
+        self.m().contains_only_old_pointers = false;
+        self.m().id = 0;
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl StackMemoryStackSegment {
-    pub unsafe fn construct(this: *mut Self, pages: usize) {
-        (*this).next_segment = ptr::null_mut();
-        (*this).prev_segment = ptr::null_mut();
-        (*this).parent_frame_fp = 0;
+    pub unsafe fn construct(&self, pages: usize) {
+        self.m().next_segment = Ptr::null();
+        self.m().prev_segment = Ptr::null();
+        self.m().parent_frame_fp = 0;
         rt::dcheck!(pages >= 1);
         let allocator = get_platform_page_allocator();
-        let page_size = PageAllocator::allocate_page_size(allocator);
-        (*this).size = pages.wrapping_mul(page_size);
+        let page_size = allocator.allocate_page_size();
+        self.m().size = pages.wrapping_mul(page_size);
         // Reserve one guard page before and after the stack memory.
-        (*this).limit = PageAllocator::allocate_pages(
-            allocator,
-            ptr::null_mut(),
-            (*this).size.wrapping_add(2usize.wrapping_mul(page_size)),
-            PageAllocator::allocate_page_size(allocator),
-            PageAllocatorPermission::NoAccess,
-        ) as *mut u8;
-        if (*this).limit.is_null()
+        self.m().limit = allocator
+            .allocate_pages(
+                Ptr::null(),
+                self.size.wrapping_add(2usize.wrapping_mul(page_size)),
+                allocator.allocate_page_size(),
+                PageAllocatorPermission::NoAccess,
+            )
+            .cast();
+        if self.limit.is_null()
             || !set_permissions_void(
                 allocator,
-                (*this).limit.add(page_size) as *mut rt::c_void,
-                (*this).size,
+                self.limit.add(page_size).cast(),
+                self.size,
                 PageAllocatorPermission::ReadWrite,
             )
         {
             V8::fatal_process_out_of_memory(
-                ptr::null_mut(),
-                c"StackMemory::StackSegment::StackSegment".as_ptr(),
+                Ptr::null(),
+                c"StackMemory::StackSegment::StackSegment".p(),
                 NO_OOM_DETAILS.p(),
             );
         }
-        (*this).limit = (*this).limit.add(page_size);
+        self.m().limit = self.limit.add(page_size);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         let allocator = get_platform_page_allocator();
-        let page_size = PageAllocator::allocate_page_size(allocator);
-        if !PageAllocator::decommit_pages(
-            allocator,
-            (*this).limit.offset((page_size as isize).wrapping_neg()) as *mut rt::c_void,
-            (*this).size.wrapping_add(2usize.wrapping_mul(page_size)),
+        let page_size = allocator.allocate_page_size();
+        if !allocator.decommit_pages(
+            self.limit.offset((page_size as isize).wrapping_neg()).cast(),
+            self.size.wrapping_add(2usize.wrapping_mul(page_size)),
         ) {
-            V8::fatal_process_out_of_memory(ptr::null_mut(), c"Decommit stack memory".as_ptr(), NO_OOM_DETAILS.p());
+            V8::fatal_process_out_of_memory(Ptr::null(), c"Decommit stack memory".p(), NO_OOM_DETAILS.p());
         }
     }
 }
 
 impl StackMemory {
-    pub unsafe fn iterate_wasm_fx_roots(this: *mut Self, v: *mut RootVisitor) {
+    pub unsafe fn iterate_wasm_fx_roots(&self, v: Ptr<RootVisitor>) {
         if !V8_FLAGS.wasm_wasmfx.to_value() {
             return;
         }
-        RootVisitor::dyn_visit_root_pointer(
-            v,
+        v.dyn_visit_root_pointer(
             Root::StackRoots,
-            ptr::null(),
-            FullObjectSlot::with_ptr(&raw mut (*this).current_cont as usize),
+            Ptr::null(),
+            FullObjectSlot::with_ptr(self.current_cont.p().raw() as usize),
         );
-        RootVisitor::dyn_visit_root_pointer(
-            v,
+        v.dyn_visit_root_pointer(
             Root::StackRoots,
-            ptr::null(),
-            FullObjectSlot::with_ptr(&raw mut (*this).func_ref as usize),
+            Ptr::null(),
+            FullObjectSlot::with_ptr(self.func_ref.p().raw() as usize),
         );
-        RootVisitor::dyn_visit_root_pointer(
-            v,
+        v.dyn_visit_root_pointer(
             Root::StackRoots,
-            ptr::null(),
-            FullObjectSlot::with_ptr(&raw mut (*this).stack_obj as usize),
+            Ptr::null(),
+            FullObjectSlot::with_ptr(self.stack_obj.p().raw() as usize),
         );
         iterate_wasm_fx_arg_buffer_canonical_value_type(
-            (*this).param_types,
-            FunctionRef::new(&IterateWasmFXRootsClosure { this_: this, v }),
+            self.param_types,
+            rt::function_ref!(move |index: usize, offset: i32| {
+                if (index as i32) < self.num_bound_args && self.param_types.index(index).is_ref() {
+                    v.dyn_visit_root_pointer(
+                        Root::StackRoots,
+                        c"wasm cont ref bound argument".p(),
+                        FullObjectSlot::with_ptr(self.arg_buffer.wrapping_add(offset as usize)),
+                    );
+                }
+            }),
         );
     }
-}
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct IterateWasmFXRootsClosure {
-    pub this_: *mut StackMemory,
-    pub v: *mut RootVisitor,
-}
-
-impl IterateWasmFXRootsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: usize, offset: i32) {
-        if (index as i32) < (*(*this).this_).num_bound_args
-            && (*(*(*this).this_).param_types.index(index)).base.is_ref()
-        {
-            RootVisitor::dyn_visit_root_pointer(
-                (*this).v,
-                Root::StackRoots,
-                c"wasm cont ref bound argument".as_ptr(),
-                FullObjectSlot::with_ptr((*(*this).this_).arg_buffer.wrapping_add(offset as usize)),
-            );
-        }
-    }
-}
-
-rt::forward!(IterateWasmFXRootsClosure as CallWithIndex<usize, i32>: call(this: *const Self, index: usize, offset: i32) = Self::call);
-
-impl StackMemory {
-    pub unsafe fn iterate(this: *mut Self, v: *mut RootVisitor, isolate: *mut Isolate, thread: *mut ThreadLocalTop) {
-        if Self::is_active(this) {
+    pub unsafe fn iterate(&self, v: Ptr<RootVisitor>, isolate: Ptr<Isolate>, thread: Ptr<ThreadLocalTop>) {
+        if self.is_active() {
             rt::local!(
                 it = StackFrameIterator::construct_with_thread_local_top_and_first_stack_only(
                     isolate,
@@ -826,215 +795,201 @@ impl StackMemory {
                     FirstStackOnly { _empty: 0 }
                 )
             );
-            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
-                StackFrame::iterate(StackFrameIterator::frame(it), v);
-                StackFrameIterator::advance(it);
+            while !it.done() {
+                it.frame().iterate(v);
+                it.advance();
             }
-            Self::iterate_wasm_fx_roots(this, v);
-        } else if Heap::is_young_generation_collector(RootVisitor::dyn_collector(v)) {
-            if (*this).contains_only_old_pointers {
+            self.iterate_wasm_fx_roots(v);
+        } else if Heap::is_young_generation_collector(v.dyn_collector()) {
+            if self.contains_only_old_pointers {
                 return;
             }
             let mut tracking_visitor = YoungPointerTrackingVisitor::new();
-            rt::local!(it = StackFrameIterator::construct_with_stack(isolate, this));
-            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
-                StackFrame::iterate(StackFrameIterator::frame(it), v);
-                StackFrame::iterate(StackFrameIterator::frame(it), &raw mut tracking_visitor as *mut RootVisitor);
-                StackFrameIterator::advance(it);
+            rt::local!(it = StackFrameIterator::construct_with_stack(isolate, self.p()));
+            while !it.done() {
+                it.frame().iterate(v);
+                it.frame().iterate(tracking_visitor.p().cast());
+                it.advance();
             }
-            Self::iterate_wasm_fx_roots(this, v);
-            Self::iterate_wasm_fx_roots(this, &raw mut tracking_visitor as *mut RootVisitor);
-            (*this).contains_only_old_pointers = !YoungPointerTrackingVisitor::found_young(&raw const tracking_visitor);
+            self.iterate_wasm_fx_roots(v);
+            self.iterate_wasm_fx_roots(tracking_visitor.p().cast());
+            self.m().contains_only_old_pointers = !tracking_visitor.found_young();
         } else {
-            rt::local!(it = StackFrameIterator::construct_with_stack(isolate, this));
-            while !StackFrameIteratorBase::done(it as *const StackFrameIteratorBase) {
-                StackFrame::iterate(StackFrameIterator::frame(it), v);
-                StackFrameIterator::advance(it);
+            rt::local!(it = StackFrameIterator::construct_with_stack(isolate, self.p()));
+            while !it.done() {
+                it.frame().iterate(v);
+                it.advance();
             }
-            Self::iterate_wasm_fx_roots(this, v);
+            self.iterate_wasm_fx_roots(v);
             // Non-GC passes (e.g. Heap::verify under --verify-heap) also use
             // non-young-generation visitors. Only set contains_only_old_pointers to
             // true during an actual Major GC (Mark-Compact), after which the young
             // generation is guaranteed to be empty.
-            if matches!(Heap::gc_state(Isolate::heap_mut(isolate)), HeapState::MARK_COMPACT) {
-                (*this).contains_only_old_pointers = true;
+            if matches!(isolate.heap_mut().gc_state(), HeapState::MARK_COMPACT) {
+                self.m().contains_only_old_pointers = true;
             }
         }
     }
 
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn grow(this: *mut Self, parent_frame_fp: usize, mut min_size: usize) -> bool {
-        rt::dcheck!((*this).owned);
-        while !(*(*this).active_segment).next_segment.is_null()
-            && (*(*(*this).active_segment).next_segment).size < min_size
-        {
+    pub unsafe fn grow(&self, parent_frame_fp: usize, mut min_size: usize) -> bool {
+        rt::dcheck!(self.owned);
+        while !self.active_segment.next_segment.is_null() && self.active_segment.next_segment.size < min_size {
             // If the next segment is too small to fit the evicted frame, remove it.
-            let to_delete = (*(*this).active_segment).next_segment;
-            (*(*this).active_segment).next_segment = (*(*(*this).active_segment).next_segment).next_segment;
-            if !(*(*this).active_segment).next_segment.is_null() {
-                (*(*(*this).active_segment).next_segment).prev_segment = (*this).active_segment;
+            let to_delete = self.active_segment.next_segment;
+            self.active_segment.m().next_segment = self.active_segment.next_segment.next_segment;
+            if !self.active_segment.next_segment.is_null() {
+                self.active_segment.next_segment.m().prev_segment = self.active_segment;
             }
             if !to_delete.is_null() {
-                StackMemoryStackSegment::destroy(to_delete);
-                rt::operator_delete(to_delete as *mut rt::c_void);
+                to_delete.destroy();
+                rt::operator_delete(to_delete.cast::<rt::c_void>());
             }
         }
-        if !(*(*this).active_segment).next_segment.is_null() {
-            (*this).active_segment = (*(*this).active_segment).next_segment;
+        if !self.active_segment.next_segment.is_null() {
+            self.m().active_segment = self.active_segment.next_segment;
         } else {
             let allocator = get_platform_page_allocator();
-            let page_size = PageAllocator::allocate_page_size(allocator);
+            let page_size = allocator.allocate_page_size();
             let size_limit =
                 round_up_value_i32(V8_FLAGS.stack_size.to_value().wrapping_mul(KB), page_size as isize) as usize;
-            rt::dcheck!(size_limit >= (*this).size);
-            let room_to_grow = round_down_usize(size_limit.wrapping_sub((*this).size), page_size as isize);
+            rt::dcheck!(size_limit >= self.size);
+            let room_to_grow = round_down_usize(size_limit.wrapping_sub(self.size), page_size as isize);
             min_size = round_up_usize(min_size, page_size as isize);
             if room_to_grow < min_size {
                 if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
-                    printf(c"Stack #%d reached the grow limit %zu bytes\n".as_ptr(), rt::va!((*this).id, size_limit));
+                    printf(c"Stack #%d reached the grow limit %zu bytes\n".p(), rt::va!(self.id, size_limit));
                 }
                 return false;
             }
-            let new_size = *clamp(
-                &2usize.wrapping_mul((*(*this).active_segment).size),
-                &raw const min_size,
-                &raw const room_to_grow,
-            );
+            let new_size =
+                *clamp(Ptr::to(&mut 2usize.wrapping_mul(self.active_segment.size)), min_size.p(), room_to_grow.p());
             rt::dcheck!(rt::rem(new_size, page_size) == 0);
-            let new_segment = rt::operator_new(size_of::<StackMemoryStackSegment>()) as *mut StackMemoryStackSegment;
-            StackMemoryStackSegment::construct(new_segment, rt::div(new_size, page_size));
-            (*new_segment).prev_segment = (*this).active_segment;
-            (*(*this).active_segment).next_segment = new_segment;
-            (*this).active_segment = new_segment;
+            let new_segment = rt::operator_new(size_of::<StackMemoryStackSegment>()).cast::<StackMemoryStackSegment>();
+            new_segment.construct(rt::div(new_size, page_size));
+            new_segment.m().prev_segment = self.active_segment;
+            self.active_segment.m().next_segment = new_segment;
+            self.m().active_segment = new_segment;
         }
-        (*(*this).active_segment).parent_frame_fp = parent_frame_fp;
-        (*this).size = (*this).size.wrapping_add((*(*this).active_segment).size);
+        self.active_segment.m().parent_frame_fp = parent_frame_fp;
+        self.m().size = self.size.wrapping_add(self.active_segment.size);
         if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
             printf(
-                c"Grow stack #%d by %zu bytes (limit: %p, base: %p)\n".as_ptr(),
+                c"Grow stack #%d by %zu bytes (limit: %p, base: %p)\n".p(),
                 rt::va!(
-                    (*this).id,
-                    (*(*this).active_segment).size,
-                    (*(*this).active_segment).limit,
-                    (*(*this).active_segment).limit.add((*(*this).active_segment).size)
+                    self.id,
+                    self.active_segment.size,
+                    self.active_segment.limit,
+                    self.active_segment.limit.add(self.active_segment.size)
                 ),
             );
         }
         true
     }
 
-    pub unsafe fn shrink(this: *mut Self) -> usize {
-        rt::dcheck!((*this).owned);
-        rt::dcheck!(!(*(*this).active_segment).prev_segment.is_null());
-        let parent_frame_fp = (*(*this).active_segment).parent_frame_fp;
-        (*this).size = (*this).size.wrapping_sub((*(*this).active_segment).size);
-        (*(*this).active_segment).parent_frame_fp = 0;
-        (*this).active_segment = (*(*this).active_segment).prev_segment;
+    pub unsafe fn shrink(&self) -> usize {
+        rt::dcheck!(self.owned);
+        rt::dcheck!(!self.active_segment.prev_segment.is_null());
+        let parent_frame_fp = self.active_segment.parent_frame_fp;
+        self.m().size = self.size.wrapping_sub(self.active_segment.size);
+        self.active_segment.m().parent_frame_fp = 0;
+        self.m().active_segment = self.active_segment.prev_segment;
         if FlagValues::TRACE_WASM_STACK_SWITCHING.to_value() {
             printf(
-                c"Shrink stack #%d (limit: %p, base: %p)\n".as_ptr(),
-                rt::va!(
-                    (*this).id,
-                    (*(*this).active_segment).limit,
-                    (*(*this).active_segment).limit.add((*(*this).active_segment).size)
-                ),
+                c"Shrink stack #%d (limit: %p, base: %p)\n".p(),
+                rt::va!(self.id, self.active_segment.limit, self.active_segment.limit.add(self.active_segment.size)),
             );
         }
         parent_frame_fp
     }
 
-    pub unsafe fn shrink_to(this: *mut Self, stack_address: usize) {
-        rt::dcheck!(!(*this).active_segment.is_null());
-        while !(*this).active_segment.is_null() {
-            if stack_address <= StackMemoryStackSegment::base((*this).active_segment)
-                && stack_address >= (*(*this).active_segment).limit as usize
+    pub unsafe fn shrink_to(&self, stack_address: usize) {
+        rt::dcheck!(!self.active_segment.is_null());
+        while !self.active_segment.is_null() {
+            if stack_address <= self.active_segment.base() && stack_address >= self.active_segment.limit.raw() as usize
             {
                 return;
             }
-            Self::shrink(this);
+            self.shrink();
         }
         unreachable!()
     }
 
-    pub unsafe fn reset(this: *mut Self) {
-        (*this).active_segment = (*this).first_segment;
-        (*this).size = (*(*this).active_segment).size;
-        Self::clear_stack_switch_info(this);
-        (*this).current_cont = Tagged::new();
-        (*this).stack_obj = Tagged::new();
-        (*this).func_ref = Tagged::new();
-        (*this).arg_buffer = NULL_ADDRESS;
-        (*this).num_bound_args = 0;
-        (*this).param_types = ConstVector::new();
-        (*this).signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
-        (*this).wasm_code = ptr::null_mut();
-        (*this).contains_only_old_pointers = false;
+    pub unsafe fn reset(&self) {
+        self.m().active_segment = self.first_segment;
+        self.m().size = self.active_segment.size;
+        self.clear_stack_switch_info();
+        self.m().current_cont = <Tagged<WasmContinuationObject>>::new();
+        self.m().stack_obj = <Tagged<WasmStackObject>>::new();
+        self.m().func_ref = <Tagged<WasmFuncRef>>::new();
+        self.m().arg_buffer = NULL_ADDRESS;
+        self.m().num_bound_args = 0;
+        self.m().param_types = Vector::<CanonicalValueType>::new();
+        self.m().signature_id = CanonicalTypeIndex { base: TypeIndex { index: INVALID_CANONICAL_INDEX } };
+        self.m().wasm_code = Ptr::null();
+        self.m().contains_only_old_pointers = false;
     }
 
-    pub unsafe fn is_valid_continuation(this: *mut Self, cont: Tagged<WasmContinuationObject>) -> bool {
-        (*this).current_cont.base.base.eq(cont.base.base)
+    pub unsafe fn is_valid_continuation(&self, cont: Tagged<WasmContinuationObject>) -> bool {
+        self.current_cont.base.base.eq(cont.base.base)
     }
 }
 
 impl StackPool {
     /// Gets a stack from the free list if one exists, else allocates it.
-    pub unsafe fn get_or_allocate(this: *mut Self) -> unique_ptr<StackMemory, default_delete<StackMemory>> {
+    pub unsafe fn get_or_allocate(&self) -> unique_ptr<StackMemory, default_delete<StackMemory>> {
         while V8_FLAGS.wasm_stack_pool_capacity_mb.to_value() >= 0
-            && (*this).size > (V8_FLAGS.wasm_stack_pool_capacity_mb.to_value() as usize).wrapping_mul(MB as usize)
+            && self.size > (V8_FLAGS.wasm_stack_pool_capacity_mb.to_value() as usize).wrapping_mul(MB as usize)
         {
-            (*this).size = (*this).size.wrapping_sub(StackMemory::allocated_size(
-                (*VectorStackMemory::back_mut(&raw mut (*this).freelist)).arrow(),
-            ));
-            VectorStackMemory::pop_back_stack_memory(&raw mut (*this).freelist);
+            self.m().size = self.size.wrapping_sub(self.freelist.back_mut().allocated_size());
+            self.freelist.pop_back_2();
         }
         let mut stack = unique_ptr::<StackMemory, default_delete<StackMemory>>::new();
-        let _stack = rt::guard(&raw mut stack);
-        if VectorStackMemory::empty(&raw const (*this).freelist) {
-            unique_ptr::assign_move_unique_ptr_4::<Malloced>(&raw mut stack, &mut rt::scoped(StackMemory::make()).0);
+        let _stack = rt::guard(stack.p());
+        if self.freelist.empty() {
+            stack.assign_move::<(), (), ()>(Ptr::to(&mut rt::scoped(StackMemory::make()).0));
         } else {
-            unique_ptr::assign_move_unique_ptr_4::<Malloced>(
-                &raw mut stack,
-                VectorStackMemory::back_mut(&raw mut (*this).freelist),
-            );
-            VectorStackMemory::pop_back_stack_memory(&raw mut (*this).freelist);
-            (*this).size = (*this).size.wrapping_sub(StackMemory::allocated_size(stack.arrow()));
+            stack.assign_move::<(), (), ()>(self.freelist.back_mut());
+            self.freelist.pop_back_2();
+            self.m().size = self.size.wrapping_sub(stack.allocated_size());
         }
         core::mem::forget(_stack);
         stack
     }
 
     /// Adds a finished stack to the free list.
-    pub unsafe fn add(this: *mut Self, mut stack: unique_ptr<StackMemory, default_delete<StackMemory>>) {
-        let _stack = rt::guard(&raw mut stack);
+    pub unsafe fn add(&self, mut stack: unique_ptr<StackMemory, default_delete<StackMemory>>) {
+        let _stack = rt::guard(stack.p());
         // Add the stack to the pool regardless of MAX_SIZE, because the stack might
         // still be in use by the unwinder.
         // Shrink the freelist lazily when we get the next stack instead.
-        (*this).size = (*this).size.wrapping_add(StackMemory::allocated_size(stack.arrow()));
-        StackMemory::reset(stack.arrow());
-        VectorStackMemory::push_back_move(&raw mut (*this).freelist, &raw mut stack);
+        self.m().size = self.size.wrapping_add(stack.allocated_size());
+        stack.arrow().reset();
+        self.freelist.push_back(stack.p());
     }
 
     /// Decommit the stack memories and empty the freelist.
-    pub unsafe fn release_finished_stacks(this: *mut Self) {
-        (*this).size = 0;
-        VectorStackMemory::clear_7(&raw mut (*this).freelist);
+    pub unsafe fn release_finished_stacks(&self) {
+        self.m().size = 0;
+        self.freelist.clear_2();
     }
 
-    pub unsafe fn size(this: *const Self) -> usize {
-        VectorStackMemory::size(&raw const (*this).freelist)
+    pub unsafe fn size(&self) -> usize {
+        self.freelist
+            .size()
             .wrapping_mul(size_of::<unique_ptr<StackMemory, default_delete<StackMemory>>>())
-            .wrapping_add((*this).size)
+            .wrapping_add(self.size)
     }
 }
 
 impl StackMemory {
-    pub unsafe fn get_parent_segment_old_fp(this: *const Self, child_fp: usize) -> usize {
-        let mut segment = (*this).active_segment;
+    pub unsafe fn get_parent_segment_old_fp(&self, child_fp: usize) -> usize {
+        let mut segment = self.active_segment;
         while !segment.is_null() {
-            if (*segment).limit as usize <= child_fp && child_fp <= StackMemoryStackSegment::base(segment) {
-                return (*segment).parent_frame_fp;
+            if segment.limit.raw() as usize <= child_fp && child_fp <= segment.base() {
+                return segment.parent_frame_fp;
             }
-            segment = (*segment).prev_segment;
+            segment = segment.prev_segment;
         }
         0
     }

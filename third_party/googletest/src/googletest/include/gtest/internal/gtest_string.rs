@@ -29,6 +29,8 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-string.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // The Google C++ Testing and Mocking Framework (Google Test)
 //
 // This header file declares the String class and functions used internally by

@@ -15,43 +15,41 @@ use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::__input_arithmetic;
 use crate::lib::iterator::istreambuf_iterator;
 use crate::lib::locale_dir::locale;
-use crate::test_::common::copies::lib::locale_dir::{num_get, use_facet};
+use crate::test_::common::copies::lib::locale_dir::use_facet;
+use rt::{Place as _, Ptr, Text as _};
 
 impl istream {
-    pub unsafe fn shr(this: *mut Self, __n: *mut isize) -> *mut Self { __input_arithmetic(this, __n) }
+    pub unsafe fn shr(&self, __n: Ptr<isize>) -> Ptr<Self> { __input_arithmetic(self.p(), __n) }
 
-    pub unsafe fn shr_i32(this: *mut Self, __n: *mut i32) -> *mut Self {
-        __input_arithmetic_with_numeric_limits(this, __n)
-    }
+    pub unsafe fn shr_i32(&self, __n: Ptr<i32>) -> Ptr<Self> { __input_arithmetic_with_numeric_limits(self.p(), __n) }
 }
 
-pub unsafe fn __input_arithmetic_with_numeric_limits(__is: *mut istream, __n: *mut i32) -> *mut istream {
+pub unsafe fn __input_arithmetic_with_numeric_limits(__is: Ptr<istream>, __n: Ptr<i32>) -> Ptr<istream> {
     let mut state = ios_base::GOODBIT;
     let s = basic_istream_sentry::new(__is, false);
-    if basic_istream_sentry::to_bool(&raw const s) {
+    if s.to_bool() {
         let mut temp: isize = 0;
         {
             rt::temp!(t, locale);
-            getloc(t.p(), rt::virtual_base_const::<istream, ios_base>(__is, -3));
-            num_get::get(
-                use_facet(t.live()),
+            getloc(t.p().raw(), rt::virtual_base::<istream, ios_base>(__is, -3).raw());
+            use_facet(t.live()).get(
                 istreambuf_iterator::from_istream(__is),
                 istreambuf_iterator::new(),
                 rt::virtual_base::<istream, ios_base>(__is, -3),
-                &raw mut state,
-                &raw mut temp,
+                state.p(),
+                temp.p(),
             );
         }
         if temp < i32::MIN as isize {
             state |= ios_base::FAILBIT;
-            *__n = i32::MIN;
+            *__n.m() = i32::MIN;
         } else if temp > i32::MAX as isize {
             state |= ios_base::FAILBIT;
-            *__n = i32::MAX;
+            *__n.m() = i32::MAX;
         } else {
-            *__n = temp as i32;
+            *__n.m() = temp as i32;
         }
-        ios::setstate(rt::virtual_base::<istream, ios>(__is, -3), state);
+        rt::virtual_base::<istream, ios>(__is, -3).setstate(state);
     }
     __is
 }

@@ -7,6 +7,7 @@
 use std::marker::PhantomData;
 use crate::src::base::flags::ApiCheckerResultFlags;
 use crate::test_::cctest::cctest::ApiCheckerResult;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ApiCheckerResultFlags {
     #[inline]

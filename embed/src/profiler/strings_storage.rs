@@ -9,10 +9,10 @@ use super::*;
 
 impl StringsStorage {
     /// Returns a formatted string, de-duplicated via the storage.
-    pub unsafe fn get_formatted(this: *mut Self, format: *const i8, va_: rt::Varargs) -> *const i8 {
+    pub unsafe fn get_formatted(&self, format: Ptr<i8>, va_: rt::Varargs) -> Ptr<i8> {
         let mut args = rt::room!([__va_list_tag; 1]);
-        rt::va_start_of_any(&raw mut args as *mut rt::VaList, va_);
-        let result = Self::get_v_formatted(this, format, &raw mut args as *mut __va_list_tag);
+        rt::va_start_of_any(args.p().cast::<rt::VaList>(), va_);
+        let result = self.get_v_formatted(format, args.p().cast());
         result
     }
 }

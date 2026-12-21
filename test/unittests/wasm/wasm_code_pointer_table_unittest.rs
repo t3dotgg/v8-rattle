@@ -5,7 +5,7 @@
 // From test/unittests/wasm/wasm-code-pointer-table-unittest.cc
 
 use std::ptr;
-use crate::lib::atomic::{AtomicBool, MEMORY_ORDER_SEQ_CST, __atomic_base};
+use crate::lib::atomic::{AtomicBaseFalse, AtomicBool, MEMORY_ORDER_SEQ_CST, __cxx_atomic_base_impl};
 use crate::lib::memory::{UniquePtrWasmCodePointerTableTestConcurrentSweepTest, allocator, make_unique};
 use crate::lib::string::string;
 use crate::lib::vector::vector;
@@ -21,9 +21,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,51 +34,50 @@ pub struct BackgroundThread<FunctionType> {
     pub should_stop: AtomicBool,
 }
 
-impl BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure> {
+rt::derives!([FunctionType: Copy] BackgroundThread<FunctionType>, base: Thread);
+
+impl<FunctionType: Copy> BackgroundThread<FunctionType> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, function: WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"BackgroundThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(BACKGROUND_THREAD_VTABLE);
-        (*this).function = function;
-        (*this).should_stop = AtomicBool::from_value(false);
+    pub unsafe fn stop(&self) {
+        self.should_stop.store(true, MEMORY_ORDER_SEQ_CST);
+        self.join();
+    }
+}
+
+impl BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure> {
+    #[inline]
+    pub unsafe fn construct(&self, function: WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"BackgroundThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(BACKGROUND_THREAD_VTABLE));
+        self.m().function = function;
+        self.m().should_stop = AtomicBool::from_value(false);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        while !__atomic_base::load(&raw const (*this).should_stop.base, MEMORY_ORDER_SEQ_CST) {
-            WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure::call(&raw const (*this).function);
+    pub unsafe fn run(&self) {
+        while !AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.should_stop, MEMORY_ORDER_SEQ_CST) {
+            self.function.call();
         }
     }
 }
 
 impl BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, function: WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"BackgroundThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(BACKGROUND_THREAD_2_VTABLE);
-        (*this).function = function;
-        (*this).should_stop = AtomicBool::from_value(false);
+    pub unsafe fn construct(&self, function: WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"BackgroundThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(BACKGROUND_THREAD_2_VTABLE));
+        self.m().function = function;
+        self.m().should_stop = AtomicBool::from_value(false);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        while !__atomic_base::load(&raw const (*this).should_stop.base, MEMORY_ORDER_SEQ_CST) {
-            WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2::call(&raw const (*this).function);
+    pub unsafe fn run(&self) {
+        while !AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.should_stop, MEMORY_ORDER_SEQ_CST) {
+            self.function.call();
         }
-    }
-}
-
-impl<FunctionType: Copy> BackgroundThread<FunctionType> {
-    #[inline]
-    pub unsafe fn stop(this: *mut Self) {
-        __atomic_base::store(&raw mut (*this).should_stop.base, true, MEMORY_ORDER_SEQ_CST);
-        Thread::join(this as *mut Thread);
     }
 }
 
@@ -91,11 +91,9 @@ pub struct BackgroundThreadVtable<FunctionType> {
     pub dispatch: unsafe fn(*mut BackgroundThread<FunctionType>),
 }
 
-impl rt::Destroy for BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure> {
+impl<FunctionType: Copy> rt::Destroy for BackgroundThread<FunctionType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure>) {
-        BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure>::destroy(this)
-    }
+    unsafe fn destroy(this: *mut BackgroundThread<FunctionType>) { BackgroundThread::<FunctionType>::destroy(&*this) }
 }
 
 pub static BACKGROUND_THREAD_VTABLE: rt::Const<(
@@ -104,23 +102,16 @@ pub static BACKGROUND_THREAD_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackgroundThreadVtable::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure> {
-        destroy: BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure>::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
-
-impl rt::Destroy for BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut BackgroundThread<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>) {
-        BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>::destroy(this)
-    }
-}
 
 pub static BACKGROUND_THREAD_2_VTABLE: rt::Const<(
     rt::VTable<BackgroundThreadVtable<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>>,
@@ -128,14 +119,14 @@ pub static BACKGROUND_THREAD_2_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BackgroundThreadVtable::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2> {
-        destroy: BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
@@ -143,76 +134,59 @@ pub static BACKGROUND_THREAD_2_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableTest {
     pub base: TestWithPlatform,
-    pub code_pointer_table: *mut WasmCodePointerTable,
+    pub code_pointer_table: Ptr<WasmCodePointerTable>,
     pub handles: vector<WasmCodePointer, allocator<WasmCodePointer>>,
 }
 
+rt::derives!(WasmCodePointerTableTest, base: TestWithPlatform);
+
 impl WasmCodePointerTableTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(WASM_CODE_POINTER_TABLE_TEST_VTABLE);
-        vector::destroy(&raw mut (*this).handles);
-        TestWithPlatform::destroy(this as *mut TestWithPlatform);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(WASM_CODE_POINTER_TABLE_TEST_VTABLE));
+        self.handles.destroy();
+        TestWithPlatform::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = rt::table!(WASM_CODE_POINTER_TABLE_TEST_VTABLE);
-        (*this).code_pointer_table = get_process_wide_wasm_code_pointer_table();
-        (*this).handles = vector::new();
+    pub unsafe fn construct(&self) {
+        TestWithPlatform::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(WASM_CODE_POINTER_TABLE_TEST_VTABLE));
+        self.m().code_pointer_table = get_process_wide_wasm_code_pointer_table();
+        self.m().handles = vector::<WasmCodePointer, allocator<WasmCodePointer>>::new();
     }
 
     #[inline]
-    pub unsafe fn set_up(this: *mut Self) {}
+    pub unsafe fn set_up(&self) {}
 
     #[inline]
-    pub unsafe fn tear_down(this: *mut Self) {
-        for handle in
-            rt::values(vector::begin_mut(&raw mut (*this).handles).__i, vector::end_mut(&raw mut (*this).handles).__i)
-        {
-            WasmCodePointerTable::free_entry((*this).code_pointer_table, handle);
+    pub unsafe fn tear_down(&self) {
+        for handle in rt::values(self.handles.begin_mut().__i, self.handles.end_mut().__i) {
+            self.code_pointer_table.free_entry(handle);
         }
-        vector::clear(&raw mut (*this).handles);
+        self.handles.clear();
     }
 
     #[inline]
-    pub unsafe fn create_holey_segments(this: *mut Self) {
+    pub unsafe fn create_holey_segments(&self) {
         rt::scoped!(vector<WasmCodePointer, allocator<WasmCodePointer>>, to_free_handles = vector::<WasmCodePointer, allocator<WasmCodePointer>>::new());
         for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT + 1337 {
-            vector::push_back(
-                &raw mut (*this).handles,
-                WasmCodePointerTable::allocate_uninitialized_entry((*this).code_pointer_table),
-            );
+            self.handles.push_back_move(self.code_pointer_table.allocate_uninitialized_entry());
         }
         for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT {
-            vector::push_back(
-                &raw mut to_free_handles,
-                WasmCodePointerTable::allocate_uninitialized_entry((*this).code_pointer_table),
-            );
+            to_free_handles.push_back_move(self.code_pointer_table.allocate_uninitialized_entry());
         }
         for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT + 1337 {
-            vector::push_back(
-                &raw mut (*this).handles,
-                WasmCodePointerTable::allocate_uninitialized_entry((*this).code_pointer_table),
-            );
+            self.handles.push_back_move(self.code_pointer_table.allocate_uninitialized_entry());
         }
         for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT {
-            vector::push_back(
-                &raw mut to_free_handles,
-                WasmCodePointerTable::allocate_uninitialized_entry((*this).code_pointer_table),
-            );
+            to_free_handles.push_back_move(self.code_pointer_table.allocate_uninitialized_entry());
         }
         for _ in 0..3 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT + 1337 {
-            vector::push_back(
-                &raw mut (*this).handles,
-                WasmCodePointerTable::allocate_uninitialized_entry((*this).code_pointer_table),
-            );
+            self.handles.push_back_move(self.code_pointer_table.allocate_uninitialized_entry());
         }
-        for to_free_handle in
-            rt::values(vector::begin_mut(&raw mut to_free_handles).__i, vector::end_mut(&raw mut to_free_handles).__i)
-        {
-            WasmCodePointerTable::free_entry((*this).code_pointer_table, to_free_handle);
+        for to_free_handle in rt::values(to_free_handles.begin_mut().__i, to_free_handles.end_mut().__i) {
+            self.code_pointer_table.free_entry(to_free_handle);
         }
     }
 }
@@ -233,15 +207,18 @@ pub static WASM_CODE_POINTER_TABLE_TEST_VTABLE: rt::Const<(rt::VTable<WasmCodePo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmCodePointerTableTestVtable {
-            destroy: WasmCodePointerTableTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmCodePointerTableTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: WasmCodePointerTableTest::set_up,
-            tear_down: WasmCodePointerTableTest::tear_down,
+            set_up: |p0| unsafe { (*p0).set_up() },
+            tear_down: |p0| unsafe { (*p0).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -251,76 +228,77 @@ pub struct WasmCodePointerTableTestConcurrentSweepTest {
     pub base: WasmCodePointerTableTest,
 }
 
+rt::derives!(WasmCodePointerTableTestConcurrentSweepTest, base: WasmCodePointerTableTest);
+
 impl WasmCodePointerTableTestConcurrentSweepTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             sweep_thread1 = BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure>::construct(
-                WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure { this_: this }
+                WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure { this_: self.p() }
             )
         );
         rt::object!(
             sweep_thread2 = BackgroundThread::<WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2>::construct(
-                WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2 { this_: this }
+                WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2 { this_: self.p() }
             )
         );
-        WasmCodePointerTableTest::create_holey_segments(this as *mut WasmCodePointerTableTest);
-        Thread::start_synchronously(sweep_thread1 as *mut Thread);
-        Thread::start_synchronously(sweep_thread2 as *mut Thread);
-        WasmCodePointerTableTest::create_holey_segments(this as *mut WasmCodePointerTableTest);
-        BackgroundThread::stop(sweep_thread1);
-        BackgroundThread::stop(sweep_thread2);
+        self.create_holey_segments();
+        sweep_thread1.start_synchronously();
+        sweep_thread2.start_synchronously();
+        self.create_holey_segments();
+        sweep_thread1.stop();
+        sweep_thread2.stop();
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"WasmCodePointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ConcurrentSweep".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 92)).0, get_type_id_wasm_code_pointer_table_test(), SuiteApiResolver::<WasmCodePointerTableTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(), 92), SuiteApiResolver::<WasmCodePointerTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(), 92), UniquePtrWasmCodePointerTableTestConcurrentSweepTest::release(&mut rt::scoped(make_unique::<_, UniquePtrWasmCodePointerTableTestConcurrentSweepTest>(TestFactoryImpl::<WasmCodePointerTableTestConcurrentSweepTest>::new_wasm_code_pointer_table_test_concurrent_sweep_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"WasmCodePointerTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"ConcurrentSweep".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 92)).0), get_type_id_wasm_code_pointer_table_test(), SuiteApiResolver::<WasmCodePointerTableTest>::get_set_up_case_or_suite(c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".p(), 92), SuiteApiResolver::<WasmCodePointerTableTest>::get_tear_down_case_or_suite(c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".p(), 92), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrWasmCodePointerTableTestConcurrentSweepTest>(TestFactoryImpl::<WasmCodePointerTableTestConcurrentSweepTest>::new_wasm_code_pointer_table_test_concurrent_sweep_test())).0).release().cast())
     };
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure {
-    pub this_: *mut WasmCodePointerTableTestConcurrentSweepTest,
+    pub this_: Ptr<WasmCodePointerTableTestConcurrentSweepTest>,
 }
 
 impl WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        WasmCodePointerTable::sweep_segments(
-            (*(*this).this_).base.code_pointer_table,
-            2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT,
-        );
+    pub unsafe fn call(&self) {
+        self.this_
+            .code_pointer_table
+            .sweep_segments(2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2 {
-    pub this_: *mut WasmCodePointerTableTestConcurrentSweepTest,
+    pub this_: Ptr<WasmCodePointerTableTestConcurrentSweepTest>,
 }
 
 impl WasmCodePointerTableTestConcurrentSweepTestTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        WasmCodePointerTable::sweep_segments(
-            (*(*this).this_).base.code_pointer_table,
-            2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT,
-        );
+    pub unsafe fn call(&self) {
+        self.this_
+            .code_pointer_table
+            .sweep_segments(2 * SegmentedTable::<WasmCodePointerTableEntry, 134217728>::ENTRIES_PER_SEGMENT);
     }
 }
 
 impl WasmCodePointerTableTestConcurrentSweepTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmCodePointerTableTest::construct(this as *mut WasmCodePointerTableTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_CODE_POINTER_TABLE_TEST_CONCURRENT_SWEEP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        WasmCodePointerTableTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_CODE_POINTER_TABLE_TEST_CONCURRENT_SWEEP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmCodePointerTableTest::destroy(this as *mut WasmCodePointerTableTest); }
+    pub unsafe fn destroy(&self) { WasmCodePointerTableTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -340,14 +318,17 @@ pub static WASM_CODE_POINTER_TABLE_TEST_CONCURRENT_SWEEP_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: WasmCodePointerTableTestConcurrentSweepTestVtable {
-        destroy: WasmCodePointerTableTestConcurrentSweepTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            WasmCodePointerTableTestConcurrentSweepTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { WasmCodePointerTableTest::set_up(p0 as *mut WasmCodePointerTableTest) },
-        tear_down: |p0| unsafe { WasmCodePointerTableTest::tear_down(p0 as *mut WasmCodePointerTableTest) },
-        test_body: WasmCodePointerTableTestConcurrentSweepTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut WasmCodePointerTableTest).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut WasmCodePointerTableTest).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

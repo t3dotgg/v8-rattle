@@ -4,8 +4,7 @@
 //
 // From test/cctest/compiler/function-tester.cc, test/cctest/compiler/function-tester.h
 
-use std::ptr;
-use crate::include::{v8_isolate, v8_object};
+use crate::include::v8_object;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
@@ -14,16 +13,15 @@ use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::api::api::Utils;
-use crate::src::base::logging::{check, check_eq_2, check_le_2};
-use crate::src::base::vector::ConstVector;
+use crate::src::base::logging::{check, check_eq, check_le};
+use crate::src::base::vector::Vector;
+use crate::src::builtins::builtins_utils::New;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::flags::flags::V8_FLAGS;
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::fixed_array::FixedArray;
@@ -43,239 +41,247 @@ use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::union::Number;
 use crate::src::zone::zone::Zone;
 use crate::test_::cctest::cctest::{InitializedHandleScope, compile_run_str, optimize};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionTester {
     pub base: InitializedHandleScope,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
     pub flags: u32,
 }
 
+rt::derives!(FunctionTester, base: InitializedHandleScope);
+
 impl FunctionTester {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InitializedHandleScope::destroy(this as *mut InitializedHandleScope); }
+    pub unsafe fn destroy(&self) { InitializedHandleScope::destroy(self); }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> MaybeHandle<Object> {
+    pub unsafe fn call(&self) -> MaybeHandle<Object> {
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::new(),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_false(this: *mut Self, arg1: Handle<False>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_false(&self, arg1: Handle_2<False>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_false(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_false(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_2_args_fixed_array(
-        this: *mut Self,
-        arg1: Handle<FixedArray>,
+        &self,
+        arg1: Handle_2<FixedArray>,
         args: Handle<Smi>,
         args_2: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (2usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 3] = [
-            DirectHandle::<Object>::from_handle_fixed_array(arg1),
-            DirectHandle::<Object>::from_handle_smi(args),
-            DirectHandle::<Object>::from_handle_smi(args_2),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 3] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_fixed_array(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_2),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_fixed_array(this: *mut Self, arg1: Handle<FixedArray>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_fixed_array(&self, arg1: Handle_2<FixedArray>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_fixed_array(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_fixed_array(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_2_args_fixed_double_array(
-        this: *mut Self,
-        arg1: Handle<FixedDoubleArray>,
+        &self,
+        arg1: Handle_2<FixedDoubleArray>,
         args: Handle<Smi>,
         args_2: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (2usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 3] = [
-            DirectHandle::<Object>::from_handle_fixed_double_array(arg1),
-            DirectHandle::<Object>::from_handle_smi(args),
-            DirectHandle::<Object>::from_handle_smi(args_2),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 3] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_fixed_double_array(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_2),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_heap_number(this: *mut Self, arg1: Handle<HeapNumber>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_heap_number(&self, arg1: Handle_2<HeapNumber>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_heap_number(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_heap_number(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_internalized_string(
-        this: *mut Self,
-        arg1: Handle<InternalizedString>,
-    ) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_internalized_string(&self, arg1: Handle_2<InternalizedString>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_internalized_string(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_internalized_string(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_js_function(this: *mut Self, arg1: Handle<JSFunction>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_js_function(&self, arg1: Handle_2<JSFunction>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_js_function(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_js_function(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_js_object(
-        this: *mut Self,
-        arg1: Handle<JSObject>,
-        args: Handle<Name>,
+        &self,
+        arg1: Handle_2<JSObject>,
+        args: Handle_2<Name>,
     ) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::<Object>::from_handle_js_object(arg1), DirectHandle::<Object>::from_handle_name(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_js_object(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_name(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_js_proxy(
-        this: *mut Self,
-        arg1: Handle<JSProxy>,
-        args: Handle<Name>,
-    ) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_js_proxy(&self, arg1: Handle_2<JSProxy>, args: Handle_2<Name>) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::<Object>::from_handle_js_proxy(arg1), DirectHandle::<Object>::from_handle_name(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_js_proxy(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_name(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_map_fixed_array(
-        this: *mut Self,
-        arg1: Handle<Map>,
-        args: Handle<FixedArray>,
-        args_2: Handle<FixedArray>,
+        &self,
+        arg1: Handle_2<Map>,
+        args: Handle_2<FixedArray>,
+        args_2: Handle_2<FixedArray>,
     ) -> MaybeHandle<Object> {
         let nof_args = (2usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 3] = [
-            DirectHandle::<Object>::from_handle_map(arg1),
-            DirectHandle::<Object>::from_handle_fixed_array(args),
-            DirectHandle::<Object>::from_handle_fixed_array(args_2),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 3] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_map(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_fixed_array(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_fixed_array(args_2),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_map_heap_object(
-        this: *mut Self,
-        arg1: Handle<Map>,
-        args: Handle<HeapObject>,
-        args_2: Handle<FixedArrayBase>,
+        &self,
+        arg1: Handle_2<Map>,
+        args: Handle_2<HeapObject>,
+        args_2: Handle_2<FixedArrayBase>,
     ) -> MaybeHandle<Object> {
         let nof_args = (2usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 3] = [
-            DirectHandle::<Object>::from_handle_map(arg1),
-            DirectHandle::<Object>::from_handle_heap_object(args),
-            DirectHandle::<Object>::from_handle_fixed_array_base(args_2),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 3] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_map(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_heap_object(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_fixed_array_base(args_2),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_name(this: *mut Self, arg1: Handle<Name>, args: Handle<Map>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_name(&self, arg1: Handle_2<Name>, args: Handle_2<Map>) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::<Object>::from_handle_name(arg1), DirectHandle::<Object>::from_handle_map(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_name(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_map(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_null(this: *mut Self, arg1: Handle<Null>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_null(&self, arg1: Handle_2<Null>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_null(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_null(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_4_args(
-        this: *mut Self,
+        &self,
         arg1: Handle<Object>,
         args: Handle<Object>,
         args_2: Handle<Object>,
@@ -283,110 +289,113 @@ impl FunctionTester {
         args_4: Handle<Object>,
     ) -> MaybeHandle<Object> {
         let nof_args = (4usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 5] = [
-            DirectHandle::from_handle(arg1),
-            DirectHandle::from_handle(args),
-            DirectHandle::from_handle(args_2),
-            DirectHandle::from_handle(args_3),
-            DirectHandle::from_handle(args_4),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 5] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args_3),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args_4),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_3_args(
-        this: *mut Self,
+        &self,
         arg1: Handle<Object>,
         args: Handle<Object>,
         args_2: Handle<Object>,
         args_3: Handle<Object>,
     ) -> MaybeHandle<Object> {
         let nof_args = (3usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 4] = [
-            DirectHandle::from_handle(arg1),
-            DirectHandle::from_handle(args),
-            DirectHandle::from_handle(args_2),
-            DirectHandle::from_handle(args_3),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 4] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args_3),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_arg_object(
-        this: *mut Self,
+        &self,
         arg1: Handle<Object>,
         args: Handle<Object>,
     ) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::from_handle(arg1), DirectHandle::from_handle(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_arg_object_2(
-        this: *mut Self,
+        &self,
         arg1: Handle<Object>,
         args: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::from_handle(arg1), DirectHandle::<Object>::from_handle_smi(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_object(this: *mut Self, arg1: Handle<Object>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_object(&self, arg1: Handle<Object>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::from_handle(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_with_arg_smi(
-        this: *mut Self,
-        arg1: Handle<Smi>,
-        args: Handle<Object>,
-    ) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_with_arg_smi(&self, arg1: Handle<Smi>, args: Handle<Object>) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::<Object>::from_handle_smi(arg1), DirectHandle::from_handle(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_7_args(
-        this: *mut Self,
+        &self,
         arg1: Handle<Smi>,
         args: Handle<Smi>,
         args_2: Handle<Smi>,
@@ -397,265 +406,270 @@ impl FunctionTester {
         args_7: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (7usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 8] = [
-            DirectHandle::<Object>::from_handle_smi(arg1),
-            DirectHandle::<Object>::from_handle_smi(args),
-            DirectHandle::<Object>::from_handle_smi(args_2),
-            DirectHandle::<Object>::from_handle_smi(args_3),
-            DirectHandle::<Object>::from_handle_smi(args_4),
-            DirectHandle::<Object>::from_handle_smi(args_5),
-            DirectHandle::<Object>::from_handle_smi(args_6),
-            DirectHandle::<Object>::from_handle_smi(args_7),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 8] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_2),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_3),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_4),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_5),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_6),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_7),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_3_args_2(
-        this: *mut Self,
+        &self,
         arg1: Handle<Smi>,
         args: Handle<Smi>,
         args_2: Handle<Smi>,
         args_3: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (3usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 4] = [
-            DirectHandle::<Object>::from_handle_smi(arg1),
-            DirectHandle::<Object>::from_handle_smi(args),
-            DirectHandle::<Object>::from_handle_smi(args_2),
-            DirectHandle::<Object>::from_handle_smi(args_3),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 4] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_2),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_3),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_with_2_args_smi(
-        this: *mut Self,
+        &self,
         arg1: Handle<Smi>,
         args: Handle<Smi>,
         args_2: Handle<Smi>,
     ) -> MaybeHandle<Object> {
         let nof_args = (2usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 3] = [
-            DirectHandle::<Object>::from_handle_smi(arg1),
-            DirectHandle::<Object>::from_handle_smi(args),
-            DirectHandle::<Object>::from_handle_smi(args_2),
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 3] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args_2),
         ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_with_arg_smi_2(
-        this: *mut Self,
-        arg1: Handle<Smi>,
-        args: Handle<Smi>,
-    ) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_with_arg_smi_2(&self, arg1: Handle<Smi>, args: Handle<Smi>) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::<Object>::from_handle_smi(arg1), DirectHandle::<Object>::from_handle_smi(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_smi(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_smi(this: *mut Self, arg1: Handle<Smi>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_smi(&self, arg1: Handle<Smi>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_smi(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_smi(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
     pub unsafe fn call_with_arg1_string_string(
-        this: *mut Self,
-        arg1: Handle<String>,
-        args: Handle<String>,
+        &self,
+        arg1: Handle_2<String>,
+        args: Handle_2<String>,
     ) -> MaybeHandle<Object> {
         let nof_args = (1usize + 1) as i32;
-        let mut call_args: [DirectHandle<Object>; 2] =
-            [DirectHandle::<Object>::from_handle_string(arg1), DirectHandle::<Object>::from_handle_string(args)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+            DirectHandle::<Object, Handle<Object>>::from_handle_string(arg1),
+            DirectHandle::<Object, Handle<Object>>::from_handle_string(args),
+        ];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_string(this: *mut Self, arg1: Handle<String>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_string(&self, arg1: Handle_2<String>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_string(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_string(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_symbol(this: *mut Self, arg1: Handle<Symbol>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_symbol(&self, arg1: Handle_2<Symbol>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_symbol(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_symbol(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_true(this: *mut Self, arg1: Handle<True>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_true(&self, arg1: Handle_2<True>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_true(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_true(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_undefined(this: *mut Self, arg1: Handle<Undefined>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_undefined(&self, arg1: Handle_2<Undefined>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_undefined(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_undefined(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_with_arg1_number(this: *mut Self, arg1: Handle<Number>) -> MaybeHandle<Object> {
+    pub unsafe fn call_with_arg1_number(&self, arg1: Handle<Number>) -> MaybeHandle<Object> {
         let nof_args: i32 = 1;
-        let mut call_args: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::from_handle_number(arg1)];
+        let mut call_args: [DirectHandle<Object, Handle<Object>>; 1] =
+            [DirectHandle::<Object, Handle<Object>>::from_handle_number(arg1)];
         Execution::call(
-            (*this).isolate,
-            DirectHandle::from_handle_js_function((*this).function),
-            DirectHandle::from_handle(Self::undefined(this)),
-            ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+            self.isolate,
+            DirectHandle::from_handle_js_function(self.function),
+            DirectHandle::from_handle(self.undefined()),
+            Vector::with_data(call_args.p().cast(), nof_args as usize),
         )
     }
 
     #[inline]
-    pub unsafe fn call_checked<T_2: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
+    pub unsafe fn call_checked<T_2: Copy, T: Copy, U: Copy, V: Copy>(
+        &self,
         args: Handle<T>,
         args_2: Handle<U>,
-    ) -> DirectHandle<T_2>
+    ) -> DirectHandle<T_2, V>
     where
         Self: Call<T, U, Handle<T>, Handle<U>>,
+        V: New,
     {
-        let result = DirectHandle::from_handle(
-            <Self as Call<T, U, Handle<T>, Handle<U>>>::call(this, args, args_2).to_handle_checked(),
+        let result = DirectHandle::<Object, Handle<Object>>::from_handle(
+            <Self as Call<T, U, Handle<T>, Handle<U>>>::call(self, args, args_2).to_handle_checked_2(),
         );
         cast::<T_2, Object, _, _>(result)
     }
 
     #[inline]
-    pub unsafe fn call_checked_smi<T: Copy>(this: *mut Self, args: Handle<Smi>) -> DirectHandle<T> {
-        let result = DirectHandle::from_handle(Self::call_with_arg1_smi(this, args).to_handle_checked());
+    pub unsafe fn call_checked_smi<T: Copy, U: Copy>(&self, args: Handle<Smi>) -> DirectHandle<T, U>
+    where
+        U: New,
+    {
+        let result =
+            DirectHandle::<Object, Handle<Object>>::from_handle(self.call_with_arg1_smi(args).to_handle_checked_2());
         cast::<T, Object, _, _>(result)
     }
 
     #[inline]
-    pub unsafe fn call_checked_object(this: *mut Self, args: Handle<Object>) -> DirectHandle<Smi> {
-        let result = DirectHandle::from_handle(Self::call_with_arg1_object(this, args).to_handle_checked());
+    pub unsafe fn call_checked_object(&self, args: Handle<Object>) -> DirectHandle<Smi, Handle<Smi>> {
+        let result =
+            DirectHandle::<Object, Handle<Object>>::from_handle(self.call_with_arg1_object(args).to_handle_checked_2());
         cast::<Smi, Object, _, _>(result)
     }
 
     #[inline]
-    pub unsafe fn call_checked_2(this: *mut Self) -> DirectHandle<Smi> {
-        let result = DirectHandle::from_handle(Self::call(this).to_handle_checked());
+    pub unsafe fn call_checked_2(&self) -> DirectHandle<Smi, Handle<Smi>> {
+        let result = DirectHandle::<Object, Handle<Object>>::from_handle(self.call().to_handle_checked_2());
         cast::<Smi, Object, _, _>(result)
     }
 
     #[inline]
     pub unsafe fn check_call_with_object_and_object_and_object(
-        this: *mut Self,
-        expected: DirectHandle<Object>,
+        &self,
+        expected: DirectHandle<Object, Handle<Object>>,
         a: Handle<Object>,
         b: Handle<Object>,
         c: Handle<Object>,
     ) {
-        Self::check_call_with_object_and_object_and_object_and_object(this, expected, a, b, c, Self::undefined(this));
+        self.check_call_with_object_and_object_and_object_and_object(expected, a, b, c, self.undefined());
     }
 
     #[inline]
     pub unsafe fn check_call_with_object_and_object(
-        this: *mut Self,
-        expected: DirectHandle<Object>,
+        &self,
+        expected: DirectHandle<Object, Handle<Object>>,
         a: Handle<Object>,
         b: Handle<Object>,
     ) {
-        Self::check_call_with_object_and_object_and_object(this, expected, a, b, Self::undefined(this));
+        self.check_call_with_object_and_object_and_object(expected, a, b, self.undefined());
     }
 
     #[inline]
-    pub unsafe fn check_call_with_object(this: *mut Self, expected: DirectHandle<Object>, a: Handle<Object>) {
-        Self::check_call_with_object_and_object(this, expected, a, Self::undefined(this));
+    pub unsafe fn check_call_with_object(&self, expected: DirectHandle<Object, Handle<Object>>, a: Handle<Object>) {
+        self.check_call_with_object_and_object(expected, a, self.undefined());
     }
 
     #[inline]
-    pub unsafe fn check_call(this: *mut Self, expected: DirectHandle<Object>) {
-        Self::check_call_with_object(this, expected, Self::undefined(this));
+    pub unsafe fn check_call(&self, expected: DirectHandle<Object, Handle<Object>>) {
+        self.check_call_with_object(expected, self.undefined());
     }
 
     #[inline]
-    pub unsafe fn check_true(this: *mut Self, a: Handle<Object>, b: Handle<Object>) {
-        Self::check_call_with_object_and_object(this, DirectHandle::from_handle(Self::true_value(this)), a, b);
+    pub unsafe fn check_true(&self, a: Handle<Object>, b: Handle<Object>) {
+        self.check_call_with_object_and_object(DirectHandle::from_handle(self.true_value()), a, b);
     }
 
     #[inline]
-    pub unsafe fn check_true_with_object(this: *mut Self, a: Handle<Object>, b: Handle<Object>, c: Handle<Object>) {
-        Self::check_call_with_object_and_object_and_object(
-            this,
-            DirectHandle::from_handle(Self::true_value(this)),
-            a,
-            b,
-            c,
-        );
+    pub unsafe fn check_true_with_object(&self, a: Handle<Object>, b: Handle<Object>, c: Handle<Object>) {
+        self.check_call_with_object_and_object_and_object(DirectHandle::from_handle(self.true_value()), a, b, c);
     }
 
     #[inline]
     pub unsafe fn check_true_with_object_and_object(
-        this: *mut Self,
+        &self,
         a: Handle<Object>,
         b: Handle<Object>,
         c: Handle<Object>,
         d: Handle<Object>,
     ) {
-        Self::check_call_with_object_and_object_and_object_and_object(
-            this,
-            DirectHandle::from_handle(Self::true_value(this)),
+        self.check_call_with_object_and_object_and_object_and_object(
+            DirectHandle::from_handle(self.true_value()),
             a,
             b,
             c,
@@ -664,181 +678,156 @@ impl FunctionTester {
     }
 
     #[inline]
-    pub unsafe fn check_false(this: *mut Self, a: Handle<Object>, b: Handle<Object>) {
-        Self::check_call_with_object_and_object(this, DirectHandle::from_handle(Self::false_value(this)), a, b);
+    pub unsafe fn check_false(&self, a: Handle<Object>, b: Handle<Object>) {
+        self.check_call_with_object_and_object(DirectHandle::from_handle(self.false_value()), a, b);
     }
 
     #[inline]
-    pub unsafe fn build_function(ret: *mut string, this: *mut Self, param_count: i32) {
-        *ret = string::with_value(c"(function(".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn build_function(&self, ret: Ptr<string>, param_count: i32) {
+        *ret.m() = string::with_value(c"(function(".p(), rt::zeroed!(allocator<i8>));
         let _function_string = rt::guard(ret);
         if param_count > 0 {
-            string::add_assign_i8(ret, b'a' as i8);
+            ret.add_assign_i8(b'a' as i8);
             for i in 1..param_count {
-                string::add_assign_i8(ret, b',' as i8);
-                string::add_assign_i8(ret, (b'a' as i32).wrapping_add(i) as i8);
+                ret.add_assign_i8(b',' as i8);
+                ret.add_assign_i8((b'a' as i32).wrapping_add(i) as i8);
             }
         }
-        string::add_assign_2(ret, c"){})".as_ptr());
+        ret.add_assign_2(c"){})".p());
         core::mem::forget(_function_string);
     }
 }
 
 impl rt::Destroy for FunctionTester {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FunctionTester) { FunctionTester::destroy(this) }
+    unsafe fn destroy(this: *mut FunctionTester) { FunctionTester::destroy(&*this) }
 }
 
-rt::forward!(FunctionTester as Call<Object, Object, Handle<Object>, Handle<Object>>: call(this: *mut Self, arg1: Handle<Object>, args: Handle<Object>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_object);
-rt::forward!(FunctionTester as Call<Object, Smi, Handle<Object>, Handle<Smi>>: call(this: *mut Self, arg1: Handle<Object>, args: Handle<Smi>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_object_2);
-rt::forward!(FunctionTester as Call<Smi, Object, Handle<Smi>, Handle<Object>>: call(this: *mut Self, arg1: Handle<Smi>, args: Handle<Object>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_smi);
-rt::forward!(FunctionTester as Call<Smi, Smi, Handle<Smi>, Handle<Smi>>: call(this: *mut Self, arg1: Handle<Smi>, args: Handle<Smi>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_smi_2);
+rt::forward!(FunctionTester as Call<Object, Object, Handle<Object>, Handle<Object>>: call(&self, arg1: Handle<Object>, args: Handle<Object>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_object);
+rt::forward!(FunctionTester as Call<Object, Smi, Handle<Object>, Handle<Smi>>: call(&self, arg1: Handle<Object>, args: Handle<Smi>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_object_2);
+rt::forward!(FunctionTester as Call<Smi, Object, Handle<Smi>, Handle<Object>>: call(&self, arg1: Handle<Smi>, args: Handle<Object>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_smi);
+rt::forward!(FunctionTester as Call<Smi, Smi, Handle<Smi>, Handle<Smi>>: call(&self, arg1: Handle<Smi>, args: Handle<Smi>) -> MaybeHandle<Object> = Self::call_with_arg1_with_arg_smi_2);
 
 pub trait Call<T, U, Arg1, Args0>: Sized {
-    unsafe fn call(this: *mut FunctionTester, arg1: Arg1, args: Args0) -> MaybeHandle<Object>;
+    unsafe fn call(&self, arg1: Arg1, args: Args0) -> MaybeHandle<Object>;
 }
 
 impl FunctionTester {
-    pub unsafe fn construct(this: *mut Self, source: *const i8, flags: u32) {
-        InitializedHandleScope::construct(this as *mut InitializedHandleScope, ptr::null_mut());
-        (*this).isolate = InitializedHandleScope::main_isolate(this as *mut InitializedHandleScope);
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        (*this).function = Self::new_function(this, source);
-        (*this).flags = flags;
-        Self::compile(this, (*this).function);
+    pub unsafe fn construct(&self, source: Ptr<i8>, flags: u32) {
+        InitializedHandleScope::construct(self, Ptr::null());
+        self.m().isolate = self.main_isolate();
+        V8_FLAGS.allow_natives_syntax.set(true);
+        self.m().function = self.new_function(source);
+        self.m().flags = flags;
+        self.compile(self.function);
         let supported_flags = OptimizedCompilationInfo::INLINING;
-        check_eq_2!(0, (*this).flags & !supported_flags, c"0u == flags_ & ~supported_flags");
+        check_eq!(0, self.flags & !supported_flags, c"0u == flags_ & ~supported_flags");
     }
 
     /// Assumes JSTrampolineDescriptor call interface.
     /// TODO(ishell): deduce param count from Code object and make sure it works
     /// for kDontAdaptArgumentsSentinel.
-    pub unsafe fn construct_with_code(this: *mut Self, code: DirectHandle<Code>, param_count: i32) {
-        InitializedHandleScope::construct(this as *mut InitializedHandleScope, ptr::null_mut());
-        (*this).isolate = InitializedHandleScope::main_isolate(this as *mut InitializedHandleScope);
-        (*this).function = {
-            rt::temp!(t, string);
-            FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-            Self::build_function(t.p(), this, param_count);
-            Self::new_function(this, string::c_str_i8(t.live()))
+    pub unsafe fn construct_with_code(&self, code: DirectHandle<Code>, param_count: i32) {
+        InitializedHandleScope::construct(self, Ptr::null());
+        self.m().isolate = self.main_isolate();
+        self.m().function = {
+            V8_FLAGS.allow_natives_syntax.set(true);
+            rt::object!(string, t = self.build_function(param_count));
+            self.new_function(t.c_str())
         };
-        (*this).flags = 0;
-        check_le_2!(0, param_count, c"0 <= param_count");
-        Self::compile(this, (*this).function);
-        JSFunction::update_code(
-            (*this).function.arrow().arrow(),
-            (*this).isolate,
-            code.deref(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        self.m().flags = 0;
+        check_le!(0, param_count, c"0 <= param_count");
+        self.compile(self.function);
+        self.function.update_code(self.isolate, code.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
-    pub unsafe fn check_throws(this: *mut Self, a: Handle<Object>) {
-        rt::object!(try_catch = TryCatch::construct((*this).isolate as *mut v8_isolate::Isolate));
-        let no_result = MaybeDirectHandle::from_maybe_handle(Self::call_with_arg1_object(this, a));
-        check!(Isolate::has_exception((*this).isolate), c"isolate->has_exception()");
-        check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+    pub unsafe fn check_throws(&self, a: Handle<Object>) {
+        rt::object!(try_catch = TryCatch::construct(self.isolate.cast()));
+        let no_result = MaybeDirectHandle::from_maybe_handle(self.call_with_arg1_object(a));
+        check!(self.isolate.has_exception(), c"isolate->has_exception()");
+        check!(try_catch.has_caught(), c"try_catch.HasCaught()");
         check!(no_result.is_null(), c"no_result.is_null()");
     }
 
-    pub unsafe fn check_throws_with_object(this: *mut Self, a: Handle<Object>, b: Handle<Object>) {
-        rt::object!(try_catch = TryCatch::construct((*this).isolate as *mut v8_isolate::Isolate));
-        let no_result = MaybeDirectHandle::from_maybe_handle(Self::call_with_arg1_with_arg_object(this, a, b));
-        check!(Isolate::has_exception((*this).isolate), c"isolate->has_exception()");
-        check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+    pub unsafe fn check_throws_with_object(&self, a: Handle<Object>, b: Handle<Object>) {
+        rt::object!(try_catch = TryCatch::construct(self.isolate.cast()));
+        let no_result = MaybeDirectHandle::from_maybe_handle(self.call_with_arg1_with_arg_object(a, b));
+        check!(self.isolate.has_exception(), c"isolate->has_exception()");
+        check!(try_catch.has_caught(), c"try_catch.HasCaught()");
         check!(no_result.is_null(), c"no_result.is_null()");
     }
 
-    pub unsafe fn check_throws_return_message(this: *mut Self, a: Handle<Object>, b: Handle<Object>) -> Local<Message> {
-        rt::object!(try_catch = TryCatch::construct((*this).isolate as *mut v8_isolate::Isolate));
-        let no_result = MaybeDirectHandle::from_maybe_handle(Self::call_with_arg1_with_arg_object(this, a, b));
-        check!(Isolate::has_exception((*this).isolate), c"isolate->has_exception()");
-        check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+    pub unsafe fn check_throws_return_message(&self, a: Handle<Object>, b: Handle<Object>) -> Local<Message> {
+        rt::object!(try_catch = TryCatch::construct(self.isolate.cast()));
+        let no_result = MaybeDirectHandle::from_maybe_handle(self.call_with_arg1_with_arg_object(a, b));
+        check!(self.isolate.has_exception(), c"isolate->has_exception()");
+        check!(try_catch.has_caught(), c"try_catch.HasCaught()");
         check!(no_result.is_null(), c"no_result.is_null()");
-        check!(!TryCatch::message(try_catch).base.base.is_empty(), c"!try_catch.Message().IsEmpty()");
-        TryCatch::message(try_catch)
+        check!(!try_catch.message().base.is_empty(), c"!try_catch.Message().IsEmpty()");
+        try_catch.message()
     }
 
     pub unsafe fn check_call_with_object_and_object_and_object_and_object(
-        this: *mut Self,
-        expected: DirectHandle<Object>,
+        &self,
+        expected: DirectHandle<Object, Handle<Object>>,
         a: Handle<Object>,
         b: Handle<Object>,
         c: Handle<Object>,
         d: Handle<Object>,
     ) {
-        let result = DirectHandle::from_handle(Self::call_with_arg1_with_3_args(this, a, b, c, d).to_handle_checked());
+        let result = DirectHandle::<Object, Handle<Object>>::from_handle(
+            self.call_with_arg1_with_3_args(a, b, c, d).to_handle_checked_2(),
+        );
         check!(
             Object::same_value(expected.deref_object(), result.deref_object()),
             c"Object::SameValue(*expected, *result)"
         );
     }
 
-    pub unsafe fn new_function(this: *mut Self, source: *const i8) -> Handle<JSFunction> {
-        cast::<JSFunction, JSReceiver, _, _>(Utils::open_handle_function(Local::deref(&Local::<Function>::cast(
-            compile_run_str(source),
-        ))))
+    pub unsafe fn new_function(&self, source: Ptr<i8>) -> Handle_2<JSFunction> {
+        cast::<JSFunction, JSReceiver, _, _>(Utils::open_handle_function(
+            Local::<Function>::cast(compile_run_str(source)).deref(),
+        ))
     }
 
-    pub unsafe fn new_object(this: *mut Self, source: *const i8) -> DirectHandle<JSObject> {
-        DirectHandle::from_handle(cast::<JSObject, JSReceiver, _, Handle<JSObject>>(Utils::open_handle_object(
-            Local::deref(&Local::<v8_object::Object>::cast(compile_run_str(source))),
+    pub unsafe fn new_object(&self, source: Ptr<i8>) -> DirectHandle<JSObject> {
+        DirectHandle::from_handle(cast::<JSObject, JSReceiver, _, Handle_2<JSObject>>(Utils::open_handle_object(
+            Local::<v8_object::Object>::cast(compile_run_str(source)).deref(),
         )))
     }
 
-    pub unsafe fn val(this: *mut Self, string: *const i8) -> Handle<String> {
-        Factory::internalize_utf8_string(Isolate::factory((*this).isolate), string_view::from_value(string))
+    pub unsafe fn val(&self, string: Ptr<i8>) -> Handle_2<String> {
+        self.isolate.factory().internalize_utf8_string(string_view::from_value(string))
     }
 
-    pub unsafe fn val_f64(this: *mut Self, value: f64) -> Handle<Object> {
-        Handle::from_handle(FactoryBase::<Factory>::new_number_young(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-            value,
-        ))
+    pub unsafe fn val_f64(&self, value: f64) -> Handle<Object> {
+        Handle::from_handle_number(self.isolate.factory().new_number_young(value))
     }
 
-    pub unsafe fn infinity(this: *mut Self) -> DirectHandle<Object> {
-        DirectHandle::from_handle_heap_number(FactoryBase::infinity_value::<Isolate>(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
+    pub unsafe fn infinity(&self) -> DirectHandle<Object, Handle<Object>> {
+        DirectHandle::from_handle_heap_number(self.isolate.factory().infinity_value())
     }
 
-    pub unsafe fn minus_infinity(this: *mut Self) -> DirectHandle<Object> {
-        DirectHandle::from_handle(Self::val_f64(this, -f64::INFINITY))
+    pub unsafe fn minus_infinity(&self) -> DirectHandle<Object, Handle<Object>> {
+        DirectHandle::from_handle(self.val_f64(-f64::INFINITY))
     }
 
-    pub unsafe fn nan(this: *mut Self) -> DirectHandle<Object> {
-        DirectHandle::from_handle_heap_number(FactoryBase::<Factory>::nan_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
+    pub unsafe fn nan(&self) -> DirectHandle<Object, Handle<Object>> {
+        DirectHandle::from_handle_heap_number(self.isolate.factory().nan_value())
     }
 
-    pub unsafe fn undefined(this: *mut Self) -> Handle<Object> {
-        Handle::from_handle(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
+    pub unsafe fn undefined(&self) -> Handle<Object> { Handle::from_handle(self.isolate.factory().undefined_value()) }
+
+    pub unsafe fn null(&self) -> DirectHandle<Object, Handle<Object>> {
+        DirectHandle::from_handle_null(self.isolate.factory().null_value())
     }
 
-    pub unsafe fn null(this: *mut Self) -> DirectHandle<Object> {
-        DirectHandle::from_handle_null(FactoryBase::<Factory>::null_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
-    }
+    pub unsafe fn true_value(&self) -> Handle<Object> { Handle::from_handle(self.isolate.factory().true_value()) }
 
-    pub unsafe fn true_value(this: *mut Self) -> Handle<Object> {
-        Handle::from_handle(FactoryBase::<Factory>::true_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
-    }
+    pub unsafe fn false_value(&self) -> Handle<Object> { Handle::from_handle(self.isolate.factory().false_value()) }
 
-    pub unsafe fn false_value(this: *mut Self) -> Handle<Object> {
-        Handle::from_handle(FactoryBase::<Factory>::false_value(
-            Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-        ))
-    }
-
-    pub unsafe fn compile(this: *mut Self, f: Handle<JSFunction>) -> Handle<JSFunction> {
-        rt::object!(zone = Zone::construct(Isolate::allocator((*this).isolate), c"Compile".as_ptr()));
-        optimize(f, zone, (*this).isolate, (*this).flags)
+    pub unsafe fn compile(&self, f: Handle_2<JSFunction>) -> Handle_2<JSFunction> {
+        rt::object!(zone = Zone::construct(self.isolate.allocator(), c"Compile".p()));
+        optimize(f, zone, self.isolate, self.flags)
     }
 }

@@ -8,26 +8,26 @@
 use super::*;
 
 pub unsafe fn heap_state_is_marking_for_cxx(i0: usize) -> usize {
-    let r = HeapState::is_marking(i0 as *const HeapHandle);
+    let r = HeapState::is_marking(Ptr::new(i0 as *mut HeapHandle));
     r as usize
 }
 
 pub unsafe fn heap_state_is_sweeping_for_cxx(i0: usize) -> usize {
-    let r = HeapState::is_sweeping(i0 as *const HeapHandle);
+    let r = HeapState::is_sweeping(Ptr::new(i0 as *mut HeapHandle));
     r as usize
 }
 
 pub unsafe fn heap_state_is_sweeping_on_owning_thread_for_cxx(i0: usize) -> usize {
-    let r = HeapState::is_sweeping_on_owning_thread(i0 as *const HeapHandle);
+    let r = HeapState::is_sweeping_on_owning_thread(Ptr::new(i0 as *mut HeapHandle));
     r as usize
 }
 
 pub unsafe fn heap_state_is_in_atomic_pause_for_cxx(i0: usize) -> usize {
-    let r = HeapState::is_in_atomic_pause(i0 as *const HeapHandle);
+    let r = HeapState::is_in_atomic_pause(Ptr::new(i0 as *mut HeapHandle));
     r as usize
 }
 
 pub unsafe fn heap_state_previous_gc_was_conservative_for_cxx(i0: usize) -> usize {
-    let r = HeapState::previous_gc_was_conservative(i0 as *const HeapHandle);
+    let r = HeapState::previous_gc_was_conservative(Ptr::new(i0 as *mut HeapHandle));
     r as usize
 }

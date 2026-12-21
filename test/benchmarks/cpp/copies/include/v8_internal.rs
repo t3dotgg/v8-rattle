@@ -5,6 +5,7 @@
 // From include/v8-internal.h
 
 use crate::include::v8_internal::Internals;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Internals {
     #[inline(always)]

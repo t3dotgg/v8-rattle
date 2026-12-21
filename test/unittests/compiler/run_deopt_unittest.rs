@@ -5,12 +5,10 @@
 // From test/unittests/compiler/run-deopt-unittest.cc
 
 use std::ptr;
-use crate::include::v8_isolate;
-use crate::include::v8_context::Context;
-use crate::include::v8_function_callback::{FunctionCallbackInfo, ReturnValue};
-use crate::include::v8_local_handle::{Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_function_callback::FunctionCallbackInfo;
+use crate::include::v8_isolate::Isolate;
+use crate::include::v8_local_handle::Local;
+use crate::include::v8_object::SideEffectType;
 use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
 use crate::lib::memory::{
@@ -21,9 +19,8 @@ use crate::lib::memory::{
 use crate::lib::string::string;
 use crate::src::api::api::validate_callback_info_value;
 use crate::src::base::logging::check;
-use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator};
-use crate::src::execution::isolate::Isolate;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::execution::frames::JavaScriptStackFrameIterator;
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_run_deopt_test;
@@ -34,21 +31,19 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn is_optimized(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn is_optimized(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    rt::local!(
-        it = JavaScriptStackFrameIterator::construct(FunctionCallbackInfo::<Value>::get_isolate(info) as *mut Isolate)
-    );
-    let frame = JavaScriptStackFrameIterator::frame(it);
-    ReturnValue::set_bool(
-        &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-        JavaScriptFrame::is_turbofan(frame),
-    );
+    rt::local!(it = JavaScriptStackFrameIterator::construct(info.get_isolate().cast()));
+    let frame = it.frame();
+    Ptr::to(&mut info.get_return_value()).set_bool(frame.is_turbofan());
 }
+
+pub unsafe fn is_optimized_plain(p0: *const FunctionCallbackInfo<Value>) { is_optimized(Ptr::new(p0)) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -56,35 +51,35 @@ pub struct RunDeoptTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunDeoptTest, base: TestWithContext);
+
 impl RunDeoptTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_DEOPT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_DEOPT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 
     #[inline]
-    pub unsafe fn install_is_optimized_helper(this: *mut Self, isolate: *mut v8_isolate::Isolate) {
-        let context = v8_isolate::Isolate::get_current_context(isolate);
+    pub unsafe fn install_is_optimized_helper(&self, isolate: Ptr<Isolate>) {
+        let context = isolate.get_current_context();
         let t = FunctionTemplate::make(
             isolate,
-            Some(is_optimized),
+            Some(is_optimized_plain),
             Local::new(),
             Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         );
-        check!(Maybe::from_just_move(&mut Object::set(Local::arrow(&Context::global(Local::arrow(&raw const context))), context, Local::from_local(TestWithIsolate::new_string(this as *mut TestWithIsolate, c"IsOptimized".as_ptr())), Local::from_local_function(MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(Local::arrow(&raw const t), context))))), c"context->Global() ->Set(context, NewString(\"IsOptimized\"), t->GetFunction(context).ToLocalChecked()) .FromJust()");
+        check!(Ptr::to(&mut context.global().set(context, Local::from_local(TestWithIsolate::new_string(self, c"IsOptimized".p())), Local::from_local_function(Ptr::to(&mut t.get_function(context)).to_local_checked()))).from_just_move(), c"context->Global() ->Set(context, NewString(\"IsOptimized\"), t->GetFunction(context).ToLocalChecked()) .FromJust()");
     }
 }
 
@@ -103,15 +98,18 @@ pub static RUN_DEOPT_TEST_VTABLE: rt::Const<(rt::VTable<RunDeoptTestVtable>,)> =
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunDeoptTestVtable {
-        destroy: RunDeoptTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunDeoptTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -121,70 +119,74 @@ pub struct RunDeoptTestDeoptSimpleTest {
     pub base: RunDeoptTest,
 }
 
+rt::derives!(RunDeoptTestDeoptSimpleTest, base: RunDeoptTest);
+
 impl RunDeoptTestDeoptSimpleTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f(a) {  var b = 1;  if (!IsOptimized()) return 0;  %DeoptimizeFunction(f);  if (IsOptimized()) return 0;  return a + b;})".as_ptr(), 0));
-        RunDeoptTest::install_is_optimized_helper(
-            this as *mut RunDeoptTest,
-            WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(self), c"(function f(a) {  var b = 1;  if (!IsOptimized()) return 0;  %DeoptimizeFunction(f);  if (IsOptimized()) return 0;  return a + b;})".p(), 0));
+        self.install_is_optimized_helper(
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(self),
         );
-        FunctionTester::check_call_with_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 2.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)),
+        t.check_call_with_object(
+            DirectHandle::from_handle(t.new_number(2.0)),
+            DirectHandle::from_handle(t.new_number(1.0)),
         );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeoptSimple".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunDeoptTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DeoptSimple".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    35,
                 ))
                 .0,
-                35,
-            ))
-            .0,
+            ),
             get_type_id_run_deopt_test(),
             SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
                 35,
             ),
             SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
                 35,
             ),
-            UniquePtrRunDeoptTestDeoptSimpleTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptSimpleTest>(
                     TestFactoryImpl::<RunDeoptTestDeoptSimpleTest>::new_run_deopt_test_deopt_simple_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunDeoptTestDeoptSimpleTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RunDeoptTest::construct(this as *mut RunDeoptTest);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_DEOPT_TEST_DEOPT_SIMPLE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RunDeoptTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_DEOPT_TEST_DEOPT_SIMPLE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RunDeoptTest::destroy(this as *mut RunDeoptTest); }
+    pub unsafe fn destroy(&self) { RunDeoptTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -203,15 +205,18 @@ pub static RUN_DEOPT_TEST_DEOPT_SIMPLE_TEST_VTABLE: rt::Const<(rt::VTable<RunDeo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunDeoptTestDeoptSimpleTestVtable {
-            destroy: RunDeoptTestDeoptSimpleTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunDeoptTestDeoptSimpleTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunDeoptTestDeoptSimpleTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -221,71 +226,75 @@ pub struct RunDeoptTestDeoptSimpleInExprTest {
     pub base: RunDeoptTest,
 }
 
+rt::derives!(RunDeoptTestDeoptSimpleInExprTest, base: RunDeoptTest);
+
 impl RunDeoptTestDeoptSimpleInExprTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f(a) {  var b = 1;  var c = 2;  if (!IsOptimized()) return 0;  var d = b + (%DeoptimizeFunction(f), c);  if (IsOptimized()) return 0;  return d + a;})".as_ptr(), 0));
-        RunDeoptTest::install_is_optimized_helper(
-            this as *mut RunDeoptTest,
-            WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(self), c"(function f(a) {  var b = 1;  var c = 2;  if (!IsOptimized()) return 0;  var d = b + (%DeoptimizeFunction(f), c);  if (IsOptimized()) return 0;  return d + a;})".p(), 0));
+        self.install_is_optimized_helper(
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(self),
         );
-        FunctionTester::check_call_with_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 6.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object(
+            DirectHandle::from_handle(t.new_number(6.0)),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
     }
 }
 
-pub static RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_deopt_test_deopt_simple_in_expr_test_test_info() {
-    *RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_TEST_INFO.start() = {
+    *RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeoptSimpleInExpr".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunDeoptTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DeoptSimpleInExpr".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    51,
                 ))
                 .0,
-                51,
-            ))
-            .0,
+            ),
             get_type_id_run_deopt_test(),
             SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
                 51,
             ),
             SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
                 51,
             ),
-            UniquePtrRunDeoptTestDeoptSimpleInExprTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptSimpleInExprTest>(
                     TestFactoryImpl::<RunDeoptTestDeoptSimpleInExprTest>::new_run_deopt_test_deopt_simple_in_expr_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunDeoptTestDeoptSimpleInExprTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RunDeoptTest::construct(this as *mut RunDeoptTest);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RunDeoptTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RunDeoptTest::destroy(this as *mut RunDeoptTest); }
+    pub unsafe fn destroy(&self) { RunDeoptTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -305,15 +314,18 @@ pub static RUN_DEOPT_TEST_DEOPT_SIMPLE_IN_EXPR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunDeoptTestDeoptSimpleInExprTestVtable {
-        destroy: RunDeoptTestDeoptSimpleInExprTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunDeoptTestDeoptSimpleInExprTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunDeoptTestDeoptSimpleInExprTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -323,41 +335,38 @@ pub struct RunDeoptTestDeoptExceptionHandlerCatchTest {
     pub base: RunDeoptTest,
 }
 
+rt::derives!(RunDeoptTestDeoptExceptionHandlerCatchTest, base: RunDeoptTest);
+
 impl RunDeoptTestDeoptExceptionHandlerCatchTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } catch (e) {    return is_opt();  }})".as_ptr(), 0));
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(self), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } catch (e) {    return is_opt();  }})".p(), 0));
+        TestWithIsolate::try_run_js(self, c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".p());
+        self.install_is_optimized_helper(
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(self),
         );
-        RunDeoptTest::install_is_optimized_helper(
-            this as *mut RunDeoptTest,
-            WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ),
-        );
-        FunctionTester::check_call(t, DirectHandle::from_handle(FunctionTester::false_value(t)));
+        t.check_call(DirectHandle::from_handle(t.false_value()));
     }
 }
 
-pub static RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_deopt_test_deopt_exception_handler_catch_test_test_info() {
-    *RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptExceptionHandlerCatch".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 68)).0, get_type_id_run_deopt_test(), SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(), 68), SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(), 68), UniquePtrRunDeoptTestDeoptExceptionHandlerCatchTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptExceptionHandlerCatchTest>(TestFactoryImpl::<RunDeoptTestDeoptExceptionHandlerCatchTest>::new_run_deopt_test_deopt_exception_handler_catch_test())).0) as *mut TestFactoryBase)
+    *RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunDeoptTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeoptExceptionHandlerCatch".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-deopt-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 68)).0), get_type_id_run_deopt_test(), SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".p(), 68), SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".p(), 68), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptExceptionHandlerCatchTest>(TestFactoryImpl::<RunDeoptTestDeoptExceptionHandlerCatchTest>::new_run_deopt_test_deopt_exception_handler_catch_test())).0).release().cast())
     };
 }
 
 impl RunDeoptTestDeoptExceptionHandlerCatchTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RunDeoptTest::construct(this as *mut RunDeoptTest);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RunDeoptTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RunDeoptTest::destroy(this as *mut RunDeoptTest); }
+    pub unsafe fn destroy(&self) { RunDeoptTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -377,15 +386,18 @@ pub static RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_CATCH_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunDeoptTestDeoptExceptionHandlerCatchTestVtable {
-        destroy: RunDeoptTestDeoptExceptionHandlerCatchTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunDeoptTestDeoptExceptionHandlerCatchTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunDeoptTestDeoptExceptionHandlerCatchTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -395,41 +407,38 @@ pub struct RunDeoptTestDeoptExceptionHandlerFinallyTest {
     pub base: RunDeoptTest,
 }
 
+rt::derives!(RunDeoptTestDeoptExceptionHandlerFinallyTest, base: RunDeoptTest);
+
 impl RunDeoptTestDeoptExceptionHandlerFinallyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
-        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } finally {    return is_opt();  }})".as_ptr(), 0));
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".as_ptr(),
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
+        rt::local!(t = FunctionTester::construct(TestWithIsolate::i_isolate(self), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } finally {    return is_opt();  }})".p(), 0));
+        TestWithIsolate::try_run_js(self, c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".p());
+        self.install_is_optimized_helper(
+            WithIsolateMixin::<TestWithPlatform, { CountersMode::NoCounters as u32 }>::v8_isolate(self),
         );
-        RunDeoptTest::install_is_optimized_helper(
-            this as *mut RunDeoptTest,
-            WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<TestWithPlatform, { CountersMode::NoCounters as u32 }>,
-            ),
-        );
-        FunctionTester::check_call(t, DirectHandle::from_handle(FunctionTester::false_value(t)));
+        t.check_call(DirectHandle::from_handle(t.false_value()));
     }
 }
 
-pub static RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_deopt_test_deopt_exception_handler_finally_test_test_info() {
-    *RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeoptExceptionHandlerFinally".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 86)).0, get_type_id_run_deopt_test(), SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(), 86), SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(), 86), UniquePtrRunDeoptTestDeoptExceptionHandlerFinallyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptExceptionHandlerFinallyTest>(TestFactoryImpl::<RunDeoptTestDeoptExceptionHandlerFinallyTest>::new_run_deopt_test_deopt_exception_handler_finally_test())).0) as *mut TestFactoryBase)
+    *RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunDeoptTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeoptExceptionHandlerFinally".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-deopt-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 86)).0), get_type_id_run_deopt_test(), SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".p(), 86), SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-deopt-unittest.cc".p(), 86), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptExceptionHandlerFinallyTest>(TestFactoryImpl::<RunDeoptTestDeoptExceptionHandlerFinallyTest>::new_run_deopt_test_deopt_exception_handler_finally_test())).0).release().cast())
     };
 }
 
 impl RunDeoptTestDeoptExceptionHandlerFinallyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RunDeoptTest::construct(this as *mut RunDeoptTest);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RunDeoptTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RunDeoptTest::destroy(this as *mut RunDeoptTest); }
+    pub unsafe fn destroy(&self) { RunDeoptTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -449,15 +458,18 @@ pub static RUN_DEOPT_TEST_DEOPT_EXCEPTION_HANDLER_FINALLY_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunDeoptTestDeoptExceptionHandlerFinallyTestVtable {
-        destroy: RunDeoptTestDeoptExceptionHandlerFinallyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunDeoptTestDeoptExceptionHandlerFinallyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunDeoptTestDeoptExceptionHandlerFinallyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -467,66 +479,74 @@ pub struct RunDeoptTestDeoptTrivialTest {
     pub base: RunDeoptTest,
 }
 
+rt::derives!(RunDeoptTestDeoptTrivialTest, base: RunDeoptTest);
+
 impl RunDeoptTestDeoptTrivialTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function foo() {  %DeoptimizeFunction(foo);  return 1;})".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function foo() {  %DeoptimizeFunction(foo);  return 1;})".p(),
                 0
             )
         );
-        FunctionTester::check_call(t, DirectHandle::from_handle(FunctionTester::new_number(t, 1.0)));
+        t.check_call(DirectHandle::from_handle(t.new_number(1.0)));
     }
 }
 
-pub static RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_deopt_test_deopt_trivial_test_test_info() {
-    *RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_TEST_INFO.start() = {
+    *RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"DeoptTrivial".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunDeoptTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"DeoptTrivial".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    104,
                 ))
                 .0,
-                104,
-            ))
-            .0,
+            ),
             get_type_id_run_deopt_test(),
             SuiteApiResolver::<RunDeoptTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
                 104,
             ),
             SuiteApiResolver::<RunDeoptTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-deopt-unittest.cc".p(),
                 104,
             ),
-            UniquePtrRunDeoptTestDeoptTrivialTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunDeoptTestDeoptTrivialTest>(
                     TestFactoryImpl::<RunDeoptTestDeoptTrivialTest>::new_run_deopt_test_deopt_trivial_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunDeoptTestDeoptTrivialTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        RunDeoptTest::construct(this as *mut RunDeoptTest);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        RunDeoptTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RunDeoptTest::destroy(this as *mut RunDeoptTest); }
+    pub unsafe fn destroy(&self) { RunDeoptTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -545,14 +565,17 @@ pub static RUN_DEOPT_TEST_DEOPT_TRIVIAL_TEST_VTABLE: rt::Const<(rt::VTable<RunDe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunDeoptTestDeoptTrivialTestVtable {
-            destroy: RunDeoptTestDeoptTrivialTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunDeoptTestDeoptTrivialTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunDeoptTestDeoptTrivialTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

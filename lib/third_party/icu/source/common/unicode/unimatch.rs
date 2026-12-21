@@ -10,11 +10,13 @@
 //
 // From third_party/icu/source/common/unicode/unimatch.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// <code>UnicodeMatcher</code> defines a protocol for objects that can
 /// match a range of characters in a Replaceable string.
 /// @stable ICU 2.4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnicodeMatcher {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }

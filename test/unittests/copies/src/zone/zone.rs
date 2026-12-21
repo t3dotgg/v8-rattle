@@ -19,6 +19,7 @@ use crate::test_::unittests::compiler::sloppy_equality_unittest::{
     TestSloppyEqualityFactoryOperatorChangeClosure, TestSloppyEqualityFactoryOperatorChangeClosure_2,
 };
 use crate::test_::unittests::compiler::value_numbering_reducer_unittest::TestOperator;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Zone {
     /// Allocates memory for T instance and constructs object by calling respective
@@ -28,49 +29,53 @@ impl Zone {
     /// associated with the T type.
     #[inline]
     pub unsafe fn make_optimized_compilation_info(
-        this: *mut Self,
+        &self,
         debug_name: string_view,
-        zone: *mut Self,
+        zone: Ptr<Self>,
         code_kind: CodeKind,
         builtin: Builtin,
-    ) -> *mut OptimizedCompilationInfo {
-        let memory = Self::allocate(this, size_of::<OptimizedCompilationInfo>());
-        let p = memory as *mut OptimizedCompilationInfo;
-        OptimizedCompilationInfo::construct(p, debug_name, zone, code_kind, builtin);
+    ) -> Ptr<OptimizedCompilationInfo> {
+        let memory = self.allocate(size_of::<OptimizedCompilationInfo>());
+        let p = memory.cast::<OptimizedCompilationInfo>();
+        p.construct(debug_name, zone, code_kind, builtin);
         p
     }
 
     #[inline]
     pub unsafe fn make_with_args_modification_observer(
-        this: *mut Self,
-        args: *mut TestSloppyEqualityFactoryOperatorChangeClosure,
-        args_2: *mut TestSloppyEqualityFactoryOperatorChangeClosure_2,
-    ) -> *mut ModificationObserver {
-        let memory = Self::allocate(this, size_of::<ModificationObserver>());
-        {
-            rt::temp!(t, function<*const __policy_storage, *const Node>);
-            rt::temp!(t_2, function_4<*const Node, *const ObservableNodeState, i32>);
-            let p = memory as *mut ModificationObserver;
-            function::<*const __policy_storage, *const Node>::construct(t.p(), *args);
-            ModificationObserver::construct(p, t.live(), {
-                function_4::<*const Node, *const ObservableNodeState, i32>::construct(t_2.p(), *args_2);
-                t_2.live()
-            });
-            p
-        }
+        &self,
+        args: Ptr<TestSloppyEqualityFactoryOperatorChangeClosure>,
+        args_2: Ptr<TestSloppyEqualityFactoryOperatorChangeClosure_2>,
+    ) -> Ptr<ModificationObserver> {
+        let memory = self.allocate(size_of::<ModificationObserver>());
+        let p = memory.cast::<ModificationObserver>();
+        rt::object!(
+            function<*const __policy_storage, *const Node>,
+            t = function::<*const __policy_storage, *const Node>::construct::<
+                TestSloppyEqualityFactoryOperatorChangeClosure,
+            >(*args)
+        );
+        rt::object!(
+            function_4<*const Node, *const ObservableNodeState, i32>,
+            t_2 = function_4::<*const Node, *const ObservableNodeState, i32>::construct::<
+                TestSloppyEqualityFactoryOperatorChangeClosure_2,
+            >(*args_2)
+        );
+        p.construct(t, t_2);
+        p
     }
 
     #[inline]
     pub unsafe fn make_test_operator(
-        this: *mut Self,
+        &self,
         opcode: u16,
         properties: Flags<OperatorProperty, u8>,
         value_in: usize,
         value_out: usize,
-    ) -> *mut TestOperator {
-        let memory = Self::allocate(this, size_of::<TestOperator>());
-        let p = memory as *mut TestOperator;
-        TestOperator::construct(p, opcode, properties, value_in, value_out);
+    ) -> Ptr<TestOperator> {
+        let memory = self.allocate(size_of::<TestOperator>());
+        let p = memory.cast::<TestOperator>();
+        p.construct(opcode, properties, value_in, value_out);
         p
     }
 }

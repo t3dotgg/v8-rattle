@@ -4,9 +4,7 @@
 //
 // From experimental/redline/fast/parser.cc, experimental/redline/fast/parser.h
 
-use std::ptr;
 use crate::experimental::redline::base::log::string_printf;
-use crate::experimental::redline::fast::arena::{Destroy, New, New_2};
 use crate::experimental::redline::fast::ast::{
     ArrayExpression, ArrayPattern, ArrowFunctionExpression, AssignOp, AssignmentExpression, AssignmentPattern,
     AwaitExpression, BigIntLiteral, BinaryExpression, BinaryOp, BlockStatement, BooleanLiteral, BreakStatement,
@@ -29,6 +27,7 @@ use crate::lib::memory::{allocator, default_delete, make_unique, unique_ptr};
 use crate::lib::string::{add_str_copy, add_string, add_string_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -61,21 +60,21 @@ impl ParseError {
     pub unsafe fn new() -> Self { Self { message: string::new(), position: -1, line: 0, column: 0 } }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        string::assign_str_str_2(&raw mut (*this).message, &raw const (*other).message);
-        (*this).position = (*other).position;
-        (*this).line = (*other).line;
-        (*this).column = (*other).column;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.message.assign_str_str_2(other.message.p());
+        self.m().position = other.position;
+        self.m().line = other.line;
+        self.m().column = other.column;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).message); }
+    pub unsafe fn destroy(&self) { self.message.destroy(); }
 }
 
 impl rt::Destroy for ParseError {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParseError) { ParseError::destroy(this) }
+    unsafe fn destroy(this: *mut ParseError) { ParseError::destroy(&*this) }
 }
 
 /// A recursive-descent parser for ECMAScript scripts (ES2024 plus the V8
@@ -87,7 +86,7 @@ impl rt::Destroy for ParseError {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Parser {
-    pub tree: *mut Tree,
+    pub tree: Ptr<Tree>,
     pub source: string_view,
     pub options: ParseOptions,
     pub lexer: Lexer,
@@ -102,10 +101,10 @@ pub struct Parser {
 
 impl Parser {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).function_stack);
-        ParseError::destroy(&raw mut (*this).error);
-        Lexer::destroy(&raw mut (*this).lexer);
+    pub unsafe fn destroy(&self) {
+        self.function_stack.destroy();
+        self.error.destroy();
+        self.lexer.destroy();
     }
 }
 
@@ -140,74 +139,470 @@ impl ParserFunctionState {
 impl Parser {
     /// --- token helpers ---
     #[inline]
-    pub unsafe fn cur(this: *const Self) -> *const Token { Lexer::current(&raw const (*this).lexer) }
+    pub unsafe fn cur(&self) -> Ptr<Token> { self.lexer.current() }
 
     #[inline]
-    pub unsafe fn peek_type(this: *const Self) -> Tok { (*Lexer::current(&raw const (*this).lexer)).type_ }
+    pub unsafe fn peek_type(&self) -> Tok { self.lexer.current().type_ }
 
     #[inline]
-    pub unsafe fn check(this: *const Self, type_: Tok) -> bool { Self::peek_type(this) == type_ }
+    pub unsafe fn check(&self, type_: Tok) -> bool { self.peek_type() == type_ }
 
     #[inline]
-    pub unsafe fn check_name(this: *const Self, name: string_view) -> bool {
-        matches!(Self::peek_type(this), Tok::Name)
-            && !(*Self::cur(this)).has_escape
-            && eq(name, string::to_basic_string_view(&raw const (*Self::cur(this)).value))
+    pub unsafe fn check_name(&self, name: string_view) -> bool {
+        matches!(self.peek_type(), Tok::Name)
+            && !self.cur().has_escape
+            && eq(name, self.cur().value.to_basic_string_view())
     }
 
     #[inline]
-    pub unsafe fn has_error(this: *const Self) -> bool { (*this).failed }
+    pub unsafe fn has_error(&self) -> bool { self.failed }
 
     #[inline]
-    pub unsafe fn start_pos(this: *const Self) -> i32 { (*Self::cur(this)).start }
+    pub unsafe fn start_pos(&self) -> i32 { self.cur().start }
 
     #[inline]
-    pub unsafe fn prev_end(this: *const Self) -> i32 { (*this).prev_token_end }
+    pub unsafe fn prev_end(&self) -> i32 { self.prev_token_end }
 
     /// True if `e` is an arrow function that was not wrapped in parentheses:
     /// nothing (no operator, subscript or `?`) may follow it. A parenthesized
     /// arrow ends before the `)` that was consumed after it.
     #[inline]
-    pub unsafe fn is_bare_arrow(this: *const Self, e: *const Expression) -> bool {
-        (*e).base.is::<{ ArrowFunctionExpression::KIND as u8 }>() && (*e).base.end == Self::prev_end(this)
+    pub unsafe fn is_bare_arrow(&self, e: Ptr<Expression>) -> bool {
+        e.is::<{ ArrowFunctionExpression::KIND as u8 }>() && e.end == self.prev_end()
     }
 
     #[inline]
-    pub unsafe fn make_2<T: Copy>(this: *mut Self, start: i32) -> *mut T
+    pub unsafe fn make<T: Copy>(&self, start: i32) -> Ptr<T>
     where
-        T: New_2 + Destroy,
+        Tree: Make<T>,
     {
-        Tree::make_2::<T>((*this).tree, start, -1)
+        <Tree as Make<T>>::make(&self.tree, start, -1)
     }
 
     #[inline]
-    pub unsafe fn make<T: Copy>(this: *mut Self, start: i32) -> *mut T
-    where
-        T: New,
-    {
-        Tree::make::<T>((*this).tree, start, -1)
-    }
-
-    #[inline]
-    pub unsafe fn finish<T: Copy>(this: *mut Self, node: *mut T) -> *mut T {
-        (*(node as *mut Node)).end = Self::prev_end(this);
+    pub unsafe fn finish_array_expression(&self, node: Ptr<ArrayExpression>) -> Ptr<ArrayExpression> {
+        node.m().end = self.prev_end();
         node
     }
 
     #[inline]
-    pub unsafe fn intern(this: *mut Self, text: *const string) -> string_view {
-        Tree::intern((*this).tree, string::to_basic_string_view(text))
+    pub unsafe fn finish_array_pattern(&self, node: Ptr<ArrayPattern>) -> Ptr<ArrayPattern> {
+        node.m().end = self.prev_end();
+        node
     }
 
     #[inline]
-    pub unsafe fn slice(this: *const Self, start: i32, end: i32) -> string_view {
-        (*this).source.substr_i8(start as usize, end.wrapping_sub(start) as usize)
+    pub unsafe fn finish_arrow_function_expression(
+        &self,
+        node: Ptr<ArrowFunctionExpression>,
+    ) -> Ptr<ArrowFunctionExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_assignment_expression(&self, node: Ptr<AssignmentExpression>) -> Ptr<AssignmentExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_assignment_pattern(&self, node: Ptr<AssignmentPattern>) -> Ptr<AssignmentPattern> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_await_expression(&self, node: Ptr<AwaitExpression>) -> Ptr<AwaitExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_bigint_literal(&self, node: Ptr<BigIntLiteral>) -> Ptr<BigIntLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_binary_expression(&self, node: Ptr<BinaryExpression>) -> Ptr<BinaryExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_block_statement(&self, node: Ptr<BlockStatement>) -> Ptr<BlockStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_boolean_literal(&self, node: Ptr<BooleanLiteral>) -> Ptr<BooleanLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_break_statement(&self, node: Ptr<BreakStatement>) -> Ptr<BreakStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_call_expression(&self, node: Ptr<CallExpression>) -> Ptr<CallExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_catch_clause(&self, node: Ptr<CatchClause>) -> Ptr<CatchClause> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_chain_expression(&self, node: Ptr<ChainExpression>) -> Ptr<ChainExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_class_body(&self, node: Ptr<ClassBody>) -> Ptr<ClassBody> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_class_declaration(&self, node: Ptr<ClassDeclaration>) -> Ptr<ClassDeclaration> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_class_expression(&self, node: Ptr<ClassExpression>) -> Ptr<ClassExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_conditional_expression(&self, node: Ptr<ConditionalExpression>) -> Ptr<ConditionalExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_continue_statement(&self, node: Ptr<ContinueStatement>) -> Ptr<ContinueStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_debugger_statement(&self, node: Ptr<DebuggerStatement>) -> Ptr<DebuggerStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_do_while_statement(&self, node: Ptr<DoWhileStatement>) -> Ptr<DoWhileStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_empty_statement(&self, node: Ptr<EmptyStatement>) -> Ptr<EmptyStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_expression_statement(&self, node: Ptr<ExpressionStatement>) -> Ptr<ExpressionStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_for_in_statement(&self, node: Ptr<ForInStatement>) -> Ptr<ForInStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_for_of_statement(&self, node: Ptr<ForOfStatement>) -> Ptr<ForOfStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_for_statement(&self, node: Ptr<ForStatement>) -> Ptr<ForStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_function_declaration(&self, node: Ptr<FunctionDeclaration>) -> Ptr<FunctionDeclaration> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_function_expression(&self, node: Ptr<FunctionExpression>) -> Ptr<FunctionExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_identifier(&self, node: Ptr<Identifier>) -> Ptr<Identifier> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_if_statement(&self, node: Ptr<IfStatement>) -> Ptr<IfStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_import_expression(&self, node: Ptr<ImportExpression>) -> Ptr<ImportExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_labeled_statement(&self, node: Ptr<LabeledStatement>) -> Ptr<LabeledStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_logical_expression(&self, node: Ptr<LogicalExpression>) -> Ptr<LogicalExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_member_expression(&self, node: Ptr<MemberExpression>) -> Ptr<MemberExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_meta_property(&self, node: Ptr<MetaProperty>) -> Ptr<MetaProperty> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_method_definition(&self, node: Ptr<MethodDefinition>) -> Ptr<MethodDefinition> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_native_call_expression(&self, node: Ptr<NativeCallExpression>) -> Ptr<NativeCallExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_new_expression(&self, node: Ptr<NewExpression>) -> Ptr<NewExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_null_literal(&self, node: Ptr<NullLiteral>) -> Ptr<NullLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_numeric_literal(&self, node: Ptr<NumericLiteral>) -> Ptr<NumericLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_object_expression(&self, node: Ptr<ObjectExpression>) -> Ptr<ObjectExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_object_pattern(&self, node: Ptr<ObjectPattern>) -> Ptr<ObjectPattern> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_private_identifier(&self, node: Ptr<PrivateIdentifier>) -> Ptr<PrivateIdentifier> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_property(&self, node: Ptr<Property>) -> Ptr<Property> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_property_definition(&self, node: Ptr<PropertyDefinition>) -> Ptr<PropertyDefinition> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_regexp_literal(&self, node: Ptr<RegExpLiteral>) -> Ptr<RegExpLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_rest_element(&self, node: Ptr<RestElement>) -> Ptr<RestElement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_return_statement(&self, node: Ptr<ReturnStatement>) -> Ptr<ReturnStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_sequence_expression(&self, node: Ptr<SequenceExpression>) -> Ptr<SequenceExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_spread_element(&self, node: Ptr<SpreadElement>) -> Ptr<SpreadElement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_static_block(&self, node: Ptr<StaticBlock>) -> Ptr<StaticBlock> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_string_literal(&self, node: Ptr<StringLiteral>) -> Ptr<StringLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_super(&self, node: Ptr<Super>) -> Ptr<Super> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_switch_case(&self, node: Ptr<SwitchCase>) -> Ptr<SwitchCase> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_switch_statement(&self, node: Ptr<SwitchStatement>) -> Ptr<SwitchStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_tagged_template_expression(
+        &self,
+        node: Ptr<TaggedTemplateExpression>,
+    ) -> Ptr<TaggedTemplateExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_template_literal(&self, node: Ptr<TemplateLiteral>) -> Ptr<TemplateLiteral> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_this_expression(&self, node: Ptr<ThisExpression>) -> Ptr<ThisExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_throw_statement(&self, node: Ptr<ThrowStatement>) -> Ptr<ThrowStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_try_statement(&self, node: Ptr<TryStatement>) -> Ptr<TryStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_unary_expression(&self, node: Ptr<UnaryExpression>) -> Ptr<UnaryExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_update_expression(&self, node: Ptr<UpdateExpression>) -> Ptr<UpdateExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_variable_declaration(&self, node: Ptr<VariableDeclaration>) -> Ptr<VariableDeclaration> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_variable_declarator(&self, node: Ptr<VariableDeclarator>) -> Ptr<VariableDeclarator> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_while_statement(&self, node: Ptr<WhileStatement>) -> Ptr<WhileStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_with_statement(&self, node: Ptr<WithStatement>) -> Ptr<WithStatement> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn finish_yield_expression(&self, node: Ptr<YieldExpression>) -> Ptr<YieldExpression> {
+        node.m().end = self.prev_end();
+        node
+    }
+
+    #[inline]
+    pub unsafe fn intern(&self, text: Ptr<string>) -> string_view { self.tree.intern(text.to_basic_string_view()) }
+
+    #[inline]
+    pub unsafe fn slice(&self, start: i32, end: i32) -> string_view {
+        self.source.substr_i8(start as usize, end.wrapping_sub(start) as usize)
     }
 }
 
 impl rt::Destroy for Parser {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Parser) { Parser::destroy(this) }
+    unsafe fn destroy(this: *mut Parser) { Parser::destroy(&*this) }
+}
+
+pub trait Make<T>: Sized {
+    unsafe fn make(&self, start: i32, end: i32) -> Ptr<T>;
 }
 
 pub const MAX_DEPTH: i32 = 1200;
@@ -215,24 +610,24 @@ pub const MAX_DEPTH: i32 = 1200;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DepthGuard {
-    pub depth: *mut i32,
+    pub depth: Ptr<i32>,
 }
 
 impl DepthGuard {
     #[inline]
-    pub unsafe fn new(depth: *mut i32) -> Self {
+    pub unsafe fn new(depth: Ptr<i32>) -> Self {
         let this = Self { depth };
-        *this.depth = (*this.depth).wrapping_add(1);
+        *this.depth.m() = (*this.depth).wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *(*this).depth = (*(*this).depth).wrapping_sub(1); }
+    pub unsafe fn destroy(&self) { *self.depth.m() = (*self.depth).wrapping_sub(1); }
 }
 
 impl rt::Destroy for DepthGuard {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DepthGuard) { DepthGuard::destroy(this) }
+    unsafe fn destroy(this: *mut DepthGuard) { DepthGuard::destroy(&*this) }
 }
 
 pub unsafe fn is_strict_reserved_word(name: string_view) -> bool {
@@ -249,186 +644,186 @@ pub unsafe fn is_strict_reserved_word(name: string_view) -> bool {
 pub unsafe fn binary_precedence_of_token(
     tok: Tok,
     no_in: bool,
-    bin_op: *mut BinaryOp,
-    log_op: *mut LogicalOp,
-    is_logical: *mut bool,
+    bin_op: Ptr<BinaryOp>,
+    log_op: Ptr<LogicalOp>,
+    is_logical: Ptr<bool>,
 ) -> i32 {
-    *is_logical = false;
+    *is_logical.m() = false;
     match tok {
         Tok::Nullish => {
-            *is_logical = true;
-            *log_op = LogicalOp::Nullish;
+            *is_logical.m() = true;
+            *log_op.m() = LogicalOp::Nullish;
             1
         }
         Tok::Or => {
-            *is_logical = true;
-            *log_op = LogicalOp::Or;
+            *is_logical.m() = true;
+            *log_op.m() = LogicalOp::Or;
             2
         }
         Tok::And => {
-            *is_logical = true;
-            *log_op = LogicalOp::And;
+            *is_logical.m() = true;
+            *log_op.m() = LogicalOp::And;
             3
         }
         Tok::BitOr => {
-            *bin_op = BinaryOp::BitOr;
+            *bin_op.m() = BinaryOp::BitOr;
             4
         }
         Tok::BitXor => {
-            *bin_op = BinaryOp::BitXor;
+            *bin_op.m() = BinaryOp::BitXor;
             5
         }
         Tok::BitAnd => {
-            *bin_op = BinaryOp::BitAnd;
+            *bin_op.m() = BinaryOp::BitAnd;
             6
         }
         Tok::Eq => {
-            *bin_op = BinaryOp::Eq;
+            *bin_op.m() = BinaryOp::Eq;
             7
         }
         Tok::NotEq => {
-            *bin_op = BinaryOp::NotEq;
+            *bin_op.m() = BinaryOp::NotEq;
             7
         }
         Tok::StrictEq => {
-            *bin_op = BinaryOp::StrictEq;
+            *bin_op.m() = BinaryOp::StrictEq;
             7
         }
         Tok::StrictNotEq => {
-            *bin_op = BinaryOp::StrictNotEq;
+            *bin_op.m() = BinaryOp::StrictNotEq;
             7
         }
         Tok::LessThan => {
-            *bin_op = BinaryOp::LessThan;
+            *bin_op.m() = BinaryOp::LessThan;
             8
         }
         Tok::LessThanEq => {
-            *bin_op = BinaryOp::LessThanEq;
+            *bin_op.m() = BinaryOp::LessThanEq;
             8
         }
         Tok::GreaterThan => {
-            *bin_op = BinaryOp::GreaterThan;
+            *bin_op.m() = BinaryOp::GreaterThan;
             8
         }
         Tok::GreaterThanEq => {
-            *bin_op = BinaryOp::GreaterThanEq;
+            *bin_op.m() = BinaryOp::GreaterThanEq;
             8
         }
         Tok::Instanceof => {
-            *bin_op = BinaryOp::Instanceof;
+            *bin_op.m() = BinaryOp::Instanceof;
             8
         }
         Tok::In => {
             if no_in {
                 return 0;
             }
-            *bin_op = BinaryOp::In;
+            *bin_op.m() = BinaryOp::In;
             8
         }
         Tok::Shl => {
-            *bin_op = BinaryOp::ShiftLeft;
+            *bin_op.m() = BinaryOp::ShiftLeft;
             9
         }
         Tok::Sar => {
-            *bin_op = BinaryOp::ShiftRight;
+            *bin_op.m() = BinaryOp::ShiftRight;
             9
         }
         Tok::Shr => {
-            *bin_op = BinaryOp::ShiftRightLogical;
+            *bin_op.m() = BinaryOp::ShiftRightLogical;
             9
         }
         Tok::Add => {
-            *bin_op = BinaryOp::Add;
+            *bin_op.m() = BinaryOp::Add;
             10
         }
         Tok::Sub => {
-            *bin_op = BinaryOp::Sub;
+            *bin_op.m() = BinaryOp::Sub;
             10
         }
         Tok::Mul => {
-            *bin_op = BinaryOp::Mul;
+            *bin_op.m() = BinaryOp::Mul;
             11
         }
         Tok::Div => {
-            *bin_op = BinaryOp::Div;
+            *bin_op.m() = BinaryOp::Div;
             11
         }
         Tok::Mod => {
-            *bin_op = BinaryOp::Mod;
+            *bin_op.m() = BinaryOp::Mod;
             11
         }
         Tok::Exp => {
-            *bin_op = BinaryOp::Exp;
+            *bin_op.m() = BinaryOp::Exp;
             12
         }
         _ => 0,
     }
 }
 
-pub unsafe fn assign_op_of_token(tok: Tok, op: *mut AssignOp) -> bool {
+pub unsafe fn assign_op_of_token(tok: Tok, op: Ptr<AssignOp>) -> bool {
     match tok {
         Tok::Assign => {
-            *op = AssignOp::Assign;
+            *op.m() = AssignOp::Assign;
             true
         }
         Tok::AssignAdd => {
-            *op = AssignOp::AddAssign;
+            *op.m() = AssignOp::AddAssign;
             true
         }
         Tok::AssignSub => {
-            *op = AssignOp::SubAssign;
+            *op.m() = AssignOp::SubAssign;
             true
         }
         Tok::AssignMul => {
-            *op = AssignOp::MulAssign;
+            *op.m() = AssignOp::MulAssign;
             true
         }
         Tok::AssignDiv => {
-            *op = AssignOp::DivAssign;
+            *op.m() = AssignOp::DivAssign;
             true
         }
         Tok::AssignMod => {
-            *op = AssignOp::ModAssign;
+            *op.m() = AssignOp::ModAssign;
             true
         }
         Tok::AssignExp => {
-            *op = AssignOp::ExpAssign;
+            *op.m() = AssignOp::ExpAssign;
             true
         }
         Tok::AssignShl => {
-            *op = AssignOp::ShiftLeftAssign;
+            *op.m() = AssignOp::ShiftLeftAssign;
             true
         }
         Tok::AssignSar => {
-            *op = AssignOp::ShiftRightAssign;
+            *op.m() = AssignOp::ShiftRightAssign;
             true
         }
         Tok::AssignShr => {
-            *op = AssignOp::ShiftRightLogicalAssign;
+            *op.m() = AssignOp::ShiftRightLogicalAssign;
             true
         }
         Tok::AssignBitAnd => {
-            *op = AssignOp::BitAndAssign;
+            *op.m() = AssignOp::BitAndAssign;
             true
         }
         Tok::AssignBitOr => {
-            *op = AssignOp::BitOrAssign;
+            *op.m() = AssignOp::BitOrAssign;
             true
         }
         Tok::AssignBitXor => {
-            *op = AssignOp::BitXorAssign;
+            *op.m() = AssignOp::BitXorAssign;
             true
         }
         Tok::AssignAnd => {
-            *op = AssignOp::AndAssign;
+            *op.m() = AssignOp::AndAssign;
             true
         }
         Tok::AssignOr => {
-            *op = AssignOp::OrAssign;
+            *op.m() = AssignOp::OrAssign;
             true
         }
         Tok::AssignNullish => {
-            *op = AssignOp::NullishAssign;
+            *op.m() = AssignOp::NullishAssign;
             true
         }
         _ => false,
@@ -439,30 +834,26 @@ pub unsafe fn assign_op_of_token(tok: Tok, op: *mut AssignOp) -> bool {
 // ParseError
 
 /// Computes line/column for a byte offset.
-pub unsafe fn compute_line_column(source: string_view, position: i32, line: *mut i32, column: *mut i32) {
-    *line = 1;
-    *column = 1;
+pub unsafe fn compute_line_column(source: string_view, position: i32, line: Ptr<i32>, column: Ptr<i32>) {
+    *line.m() = 1;
+    *column.m() = 1;
     if position < 0 {
         return;
     }
     let limit = (position as usize).min(source.size());
     for i in 0..limit {
         if *source.index(i) as u8 == b'\n' {
-            *line = (*line).wrapping_add(1);
-            *column = 1;
+            *line.m() = (*line).wrapping_add(1);
+            *column.m() = 1;
         } else {
-            *column = (*column).wrapping_add(1);
+            *column.m() = (*column).wrapping_add(1);
         }
     }
 }
 
 impl ParseError {
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
-        string_printf(
-            ret,
-            c"%d:%d: %s".as_ptr(),
-            rt::va!((*this).line, (*this).column, string::c_str_i8(&raw const (*this).message)),
-        );
+    pub unsafe fn to_string(&self, ret: Ptr<string>) {
+        string_printf(ret, c"%d:%d: %s".p(), rt::va!(self.line, self.column, self.message.c_str()));
     }
 }
 
@@ -473,232 +864,206 @@ impl Parser {
     /// Parses a script. Returns nullptr and fills `error` on failure.
     pub unsafe fn parse_script(
         source: string_view,
-        options: *const ParseOptions,
-        error: *mut ParseError,
+        options: Ptr<ParseOptions>,
+        error: Ptr<ParseError>,
     ) -> unique_ptr<Tree, default_delete<Tree>> {
         rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = make_unique::<_, unique_ptr<Tree, default_delete<Tree>>>(Tree::new()));
-        Tree::set_source(tree.arrow(), source);
-        rt::object!(parser = Self::construct(tree.get(), Tree::source(tree.arrow()), options));
-        let program = Self::parse_program(parser);
-        if program.is_null() || Self::has_error(parser) {
+        tree.set_source(source);
+        rt::object!(parser = Self::construct(tree.get(), tree.source(), options));
+        let program = parser.parse_program();
+        if program.is_null() || parser.has_error() {
             if !error.is_null() {
-                ParseError::assign(error, &raw const (*parser).error);
+                error.assign(parser.error.p());
             }
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        Tree::set_root(tree.arrow(), program);
-        unique_ptr::new_move(&raw mut tree)
+        tree.set_root(program);
+        unique_ptr::new_move(tree.p())
     }
 
     /// Parses a single expression (for the shell). Returns nullptr on failure.
     pub unsafe fn parse_expression_into(
-        tree: *mut Tree,
+        tree: Ptr<Tree>,
         source: string_view,
-        options: *const ParseOptions,
-        error: *mut ParseError,
-    ) -> *mut Expression {
-        let interned = Tree::intern(tree, source);
+        options: Ptr<ParseOptions>,
+        error: Ptr<ParseError>,
+    ) -> Ptr<Expression> {
+        let interned = tree.intern(source);
         rt::object!(parser = Self::construct(tree, interned, options));
-        Self::advance(parser);
-        let expression = Self::parse_expression(parser, false);
-        if !expression.is_null() && !Self::has_error(parser) && !Self::check(parser, Tok::EOF) {
-            Self::fail_unexpected(parser);
+        parser.advance();
+        let expression = parser.parse_expression(false);
+        if !expression.is_null() && !parser.has_error() && !parser.check(Tok::EOF) {
+            parser.fail_unexpected();
         }
-        if expression.is_null() || Self::has_error(parser) {
+        if expression.is_null() || parser.has_error() {
             if !error.is_null() {
-                ParseError::assign(error, &raw const (*parser).error);
+                error.assign(parser.error.p());
             }
-            return ptr::null_mut();
+            return Ptr::null();
         }
         expression
     }
 
-    pub unsafe fn construct(this: *mut Self, tree: *mut Tree, source: string_view, options: *const ParseOptions) {
-        (*this).tree = tree;
-        (*this).source = source;
-        (*this).options = *options;
-        Lexer::construct(&raw mut (*this).lexer, source);
-        (*this).prev_token_end = 0;
-        (*this).failed = false;
-        (*this).error = ParseError::new();
-        (*this).function_state = ParserFunctionState::new();
-        (*this).function_stack = vector::new();
-        (*this).depth = 0;
-        (*this).function_state.strict = (*options).strict;
+    pub unsafe fn construct(&self, tree: Ptr<Tree>, source: string_view, options: Ptr<ParseOptions>) {
+        self.m().tree = tree;
+        self.m().source = source;
+        self.m().options = *options;
+        self.lexer.construct(source);
+        self.m().prev_token_end = 0;
+        self.m().failed = false;
+        self.m().error = ParseError::new();
+        self.m().function_state = ParserFunctionState::new();
+        self.m().function_stack = vector::<ParserFunctionState, allocator<ParserFunctionState>>::new();
+        self.m().depth = 0;
+        self.m().function_state.strict = options.strict;
     }
 
     // ---------------------------------------------------------------------------
     // Token helpers
 
-    pub unsafe fn advance(this: *mut Self) {
-        (*this).prev_token_end = (*Self::cur(this)).end;
-        Lexer::next(&raw mut (*this).lexer);
-        if Lexer::has_error(&raw const (*this).lexer) && !(*this).failed {
-            Self::fail(this, Lexer::error(&raw const (*this).lexer), Lexer::error_pos(&raw const (*this).lexer));
+    pub unsafe fn advance(&self) {
+        self.m().prev_token_end = self.cur().end;
+        self.lexer.next();
+        if self.lexer.has_error() && !self.failed {
+            self.fail(self.lexer.error(), self.lexer.error_pos());
         }
     }
 
-    pub unsafe fn eat(this: *mut Self, type_: Tok) -> bool {
-        if !Self::check(this, type_) {
+    pub unsafe fn eat(&self, type_: Tok) -> bool {
+        if !self.check(type_) {
             return false;
         }
-        Self::advance(this);
+        self.advance();
         true
     }
 
-    pub unsafe fn eat_name(this: *mut Self, name: string_view) -> bool {
-        if !Self::check_name(this, name) {
+    pub unsafe fn eat_name(&self, name: string_view) -> bool {
+        if !self.check_name(name) {
             return false;
         }
-        Self::advance(this);
+        self.advance();
         true
     }
 
-    pub unsafe fn expect(this: *mut Self, type_: Tok) -> bool {
-        if Self::check(this, type_) {
-            Self::advance(this);
+    pub unsafe fn expect(&self, type_: Tok) -> bool {
+        if self.check(type_) {
+            self.advance();
             return true;
         }
-        Self::fail_unexpected(this)
+        self.fail_unexpected()
     }
 
-    pub unsafe fn expect_name(this: *mut Self, name: string_view) -> bool {
-        if Self::check_name(this, name) {
-            Self::advance(this);
+    pub unsafe fn expect_name(&self, name: string_view) -> bool {
+        if self.check_name(name) {
+            self.advance();
             return true;
         }
-        Self::fail_unexpected(this)
+        self.fail_unexpected()
     }
 
-    pub unsafe fn can_insert_semicolon(this: *const Self) -> bool {
-        Self::check(this, Tok::EOF) || Self::check(this, Tok::RightBrace) || (*Self::cur(this)).newline_before
+    pub unsafe fn can_insert_semicolon(&self) -> bool {
+        self.check(Tok::EOF) || self.check(Tok::RightBrace) || self.cur().newline_before
     }
 
-    pub unsafe fn consume_semicolon(this: *mut Self) -> bool {
-        if Self::eat(this, Tok::Semicolon) {
+    pub unsafe fn consume_semicolon(&self) -> bool {
+        if self.eat(Tok::Semicolon) {
             return true;
         }
-        if Self::can_insert_semicolon(this) {
+        if self.can_insert_semicolon() {
             return true;
         }
-        Self::fail_unexpected(this)
+        self.fail_unexpected()
     }
 
     /// Looks at the token after the current one without consuming anything.
-    pub unsafe fn peek_next(ret: *mut Token, this: *mut Self) {
-        let mut state = rt::room!(LexerState);
-        Lexer::save(&raw mut state, &raw const (*this).lexer);
-        let _state = rt::guard(&raw mut state);
-        *ret = Token::new_copy(Lexer::next(&raw mut (*this).lexer));
+    pub unsafe fn peek_next(&self, ret: Ptr<Token>) {
+        rt::object!(LexerState, mut state = self.lexer.save());
+        *ret.m() = Token::new_copy(self.lexer.next());
         let _next = rt::guard(ret);
-        Lexer::restore(&raw mut (*this).lexer, &raw const state);
+        self.lexer.restore(state.p());
         core::mem::forget(_next);
     }
 
-    pub unsafe fn peek_next2(ret: *mut Token, this: *mut Self) {
-        let mut state = rt::room!(LexerState);
-        Lexer::save(&raw mut state, &raw const (*this).lexer);
-        let _state = rt::guard(&raw mut state);
-        Lexer::next(&raw mut (*this).lexer);
-        *ret = Token::new_copy(Lexer::next(&raw mut (*this).lexer));
+    pub unsafe fn peek_next2(&self, ret: Ptr<Token>) {
+        rt::object!(LexerState, mut state = self.lexer.save());
+        self.lexer.next();
+        *ret.m() = Token::new_copy(self.lexer.next());
         let _next2 = rt::guard(ret);
-        Lexer::restore(&raw mut (*this).lexer, &raw const state);
+        self.lexer.restore(state.p());
         core::mem::forget(_next2);
     }
 
     /// Errors.
-    pub unsafe fn fail(this: *mut Self, message: *const string, position: i32) -> bool {
-        if !(*this).failed {
-            (*this).failed = true;
-            string::assign_str_str_2(&raw mut (*this).error.message, message);
-            (*this).error.position = position;
-            compute_line_column((*this).source, position, &raw mut (*this).error.line, &raw mut (*this).error.column);
+    pub unsafe fn fail(&self, message: Ptr<string>, position: i32) -> bool {
+        if !self.failed {
+            self.m().failed = true;
+            self.error.message.assign_str_str_2(message);
+            self.m().error.position = position;
+            compute_line_column(self.source, position, self.error.line.p(), self.error.column.p());
         }
         false
     }
 
-    pub unsafe fn fail_unexpected(this: *mut Self) -> bool {
-        if (*this).failed {
+    pub unsafe fn fail_unexpected(&self) -> bool {
+        if self.failed {
             return false;
         }
-        let token = Self::cur(this);
+        let token = self.cur();
         rt::scoped!(string, message = string::new());
-        match (*token).type_ {
+        match token.type_ {
             Tok::EOF => {
-                string::assign_str_2(&raw mut message, c"Unexpected end of input".as_ptr());
+                message.assign_str_2(c"Unexpected end of input".p());
             }
             Tok::Number | Tok::BigInt => {
-                string::assign_str_2(&raw mut message, c"Unexpected number".as_ptr());
+                message.assign_str_2(c"Unexpected number".p());
             }
             Tok::String => {
-                string::assign_str_2(&raw mut message, c"Unexpected string".as_ptr());
+                message.assign_str_2(c"Unexpected string".p());
             }
             Tok::TemplateHead | Tok::NoSubstitutionTemplate | Tok::TemplateMiddle | Tok::TemplateTail => {
-                string::assign_str_2(&raw mut message, c"Unexpected template string".as_ptr());
+                message.assign_str_2(c"Unexpected template string".p());
             }
             Tok::Name => {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                if Self::is_reserved_word_in_context(this, string::to_basic_string_view(&raw const (*token).value)) {
-                    *t_2.p() = string::with_value(c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
-                } else {
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str_copy(t.p(), c"Unexpected identifier '".as_ptr(), &raw const (*token).value);
-                            t.live()
-                        },
-                        c"'".as_ptr(),
-                    );
-                }
-                string::assign_move(&raw mut message, t_2.live());
+                message.assign_move({
+                    if self.is_reserved_word_in_context(token.value.to_basic_string_view()) {
+                        *t_2.p().m() = string::with_value(c"Unexpected reserved word".p(), rt::zeroed!(allocator<i8>));
+                    } else {
+                        add_str_copy(t.p(), c"Unexpected identifier '".p(), token.value.p());
+                        add_string(t_2.p(), t.live(), c"'".p());
+                    }
+                    t_2.live()
+                });
             }
             Tok::Illegal => {
-                string::assign_str_2(&raw mut message, c"Invalid or unexpected token".as_ptr());
+                message.assign_str_2(c"Invalid or unexpected token".p());
             }
             _ => {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                add_string(
-                    t_3.p(),
-                    {
-                        add_string_string(
-                            t_4.p(),
-                            {
-                                *t.p() = string::with_value(c"Unexpected token '".as_ptr(), rt::zeroed!(allocator<i8>));
-                                t.live()
-                            },
-                            {
-                                *t_2.p() = string::with_string_view(
-                                    Lexer::token_text(&raw const (*this).lexer, token),
-                                    rt::zeroed!(allocator<i8>),
-                                );
-                                t_2.live()
-                            },
-                        );
-                        t_4.live()
-                    },
-                    c"'".as_ptr(),
+                rt::scoped!(string, t = string::with_value(c"Unexpected token '".p(), rt::zeroed!(allocator<i8>)));
+                rt::scoped!(
+                    string,
+                    t_2 = string::with_string_view(self.lexer.token_text(token), rt::zeroed!(allocator<i8>))
                 );
-                string::assign_move(&raw mut message, t_3.live());
+                rt::object!(string, t_4 = add_string_string(t.p(), t_2.p()));
+                rt::object!(string, t_3 = add_string(t_4, c"'".p()));
+                message.assign_move(t_3);
             }
         }
-        Self::fail(this, &raw const message, (*token).start)
+        self.fail(message.p(), token.start)
     }
 
     // ---------------------------------------------------------------------------
     // Identifier classification
 
-    pub unsafe fn is_reserved_word_in_context(this: *const Self, name: string_view) -> bool {
+    pub unsafe fn is_reserved_word_in_context(&self, name: string_view) -> bool {
         if eq(name, string_view::of(c"yield")) {
-            return (*this).function_state.strict || (*this).function_state.is_generator;
+            return self.function_state.strict || self.function_state.is_generator;
         }
         if eq(name, string_view::of(c"await")) {
-            return (*this).function_state.is_async || (*this).function_state.in_static_block;
+            return self.function_state.is_async || self.function_state.in_static_block;
         }
-        if (*this).function_state.strict && is_strict_reserved_word(name) {
+        if self.function_state.strict && is_strict_reserved_word(name) {
             return true;
         }
         false
@@ -706,15 +1071,15 @@ impl Parser {
 
     /// Identifier classification.
     /// Name usable as a binding/reference
-    pub unsafe fn is_identifier_token(this: *const Self) -> bool {
-        if !Self::check(this, Tok::Name) {
+    pub unsafe fn is_identifier_token(&self) -> bool {
+        if !self.check(Tok::Name) {
             return false;
         }
-        if (*Self::cur(this)).has_escape {
+        if self.cur().has_escape {
             // lenient
             return true;
         }
-        !Self::is_reserved_word_in_context(this, string::to_basic_string_view(&raw const (*Self::cur(this)).value))
+        !self.is_reserved_word_in_context(self.cur().value.to_basic_string_view())
     }
 
     pub unsafe fn token_can_start_property_name(type_: Tok) -> bool {
@@ -724,16 +1089,16 @@ impl Parser {
         }
     }
 
-    pub unsafe fn is_let_declaration_start(this: *mut Self) -> bool {
+    pub unsafe fn is_let_declaration_start(&self) -> bool {
         // Current token is the name `let`.
-        if (*this).function_state.strict {
+        if self.function_state.strict {
             return true;
         }
-        rt::object!(Token, next = Self::peek_next(this));
-        if matches!((*next).type_, Tok::LeftBracket | Tok::LeftBrace) {
+        rt::object!(Token, next = self.peek_next());
+        if matches!(next.type_, Tok::LeftBracket | Tok::LeftBrace) {
             return true;
         }
-        if matches!((*next).type_, Tok::Name) {
+        if matches!(next.type_, Tok::Name) {
             // `let` followed by an identifier (on any line) is a declaration; `let`
             // followed by a keyword such as `in` or `instanceof` is an identifier.
             return true;
@@ -741,31 +1106,29 @@ impl Parser {
         false
     }
 
-    pub unsafe fn is_using_declaration_start(this: *mut Self) -> bool {
+    pub unsafe fn is_using_declaration_start(&self) -> bool {
         // Current token is the name `using`; a declaration if followed on the
         // same line by a binding identifier that is not `in`/`of`.
-        rt::object!(Token, next = Self::peek_next(this));
-        if (*next).newline_before {
+        rt::object!(Token, next = self.peek_next());
+        if next.newline_before {
             return false;
         }
-        if !matches!((*next).type_, Tok::Name) {
+        if !matches!(next.type_, Tok::Name) {
             return false;
         }
-        if eq_str(&raw const (*next).value, c"of".as_ptr()) && !(*next).has_escape {
+        if eq_str(next.value.p(), c"of".p()) && !next.has_escape {
             // `for (using of x)` iterates with the identifier `using`, but V8 (and
             // the spec) accept `using of = 1` as a declaration of `of` in C-style
             // for loops and plain statements, and `for (using of of x)` declares `of`.
-            rt::object!(Token, next2 = Self::peek_next2(this));
-            return matches!((*next2).type_, Tok::Assign)
-                || (matches!((*next2).type_, Tok::Name)
-                    && !(*next2).has_escape
-                    && eq_str(&raw const (*next2).value, c"of".as_ptr()));
+            rt::object!(Token, next2 = self.peek_next2());
+            return matches!(next2.type_, Tok::Assign)
+                || (matches!(next2.type_, Tok::Name) && !next2.has_escape && eq_str(next2.value.p(), c"of".p()));
         }
         true
     }
 
-    pub unsafe fn token_starts_expression(this: *const Self) -> bool {
-        match Self::peek_type(this) {
+    pub unsafe fn token_starts_expression(&self) -> bool {
+        match self.peek_type() {
             Tok::Name
             | Tok::PrivateName
             | Tok::Number
@@ -806,830 +1169,827 @@ impl Parser {
     // Program and statements
 
     /// --- program & statements ---
-    pub unsafe fn parse_program(this: *mut Self) -> *mut Program {
-        let program = Self::make_2::<Program>(this, 0);
-        Self::advance(this);
-        if Self::has_error(this) {
-            return ptr::null_mut();
+    pub unsafe fn parse_program(&self) -> Ptr<Program> {
+        let program = self.make::<Program>(0);
+        self.advance();
+        if self.has_error() {
+            return Ptr::null();
         }
-        let mut strict = (*this).function_state.strict;
-        if !Self::parse_directive_prologue(this, &raw mut (*program).body, &raw mut strict) {
-            return ptr::null_mut();
+        let mut strict = self.function_state.strict;
+        if !self.parse_directive_prologue(program.body.p(), strict.p()) {
+            return Ptr::null();
         }
-        (*program).strict = strict;
-        while !Self::check(this, Tok::EOF) {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+        program.m().strict = strict;
+        while !self.check(Tok::EOF) {
+            if self.has_error() {
+                return Ptr::null();
             }
-            let statement = Self::parse_statement_list_item(this);
+            let statement = self.parse_statement_list_item();
             if statement.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut (*program).body, statement);
+            program.body.push_back_copy(statement);
         }
-        (*program).base.end = (*this).source.size() as i32;
+        program.m().end = self.source.size() as i32;
         program
     }
 
     /// Parses leading string-literal expression statements. Sets *strict when a
     /// "use strict" directive is found (and switches the parser to strict mode).
     pub unsafe fn parse_directive_prologue(
-        this: *mut Self,
-        body: *mut vector<*mut Statement, allocator<*mut Statement>>,
-        strict: *mut bool,
+        &self,
+        body: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+        strict: Ptr<bool>,
     ) -> bool {
-        while Self::check(this, Tok::String) {
-            rt::scoped!(Token, string_token = Token::new_copy(Self::cur(this)));
-            let start = Self::start_pos(this);
-            let statement = Self::parse_statement_list_item(this);
+        while self.check(Tok::String) {
+            rt::scoped!(Token, string_token = Token::new_copy(self.cur()));
+            let start = self.start_pos();
+            let statement = self.parse_statement_list_item();
             if statement.is_null() {
                 return false;
             }
-            vector::push_back_copy(body, statement);
-            let expression_statement =
-                Node::as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(statement as *mut Node);
+            body.push_back_copy(statement);
+            let expression_statement = statement.as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>();
             if expression_statement.is_null() {
                 return true;
             }
-            let literal = Node::as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>(
-                (*expression_statement).expression as *mut Node,
-            );
-            if literal.is_null()
-                || (*(literal as *mut Node)).start != start
-                || (*(literal as *mut Node)).end != string_token.end
-            {
+            let literal = expression_statement.expression.as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>();
+            if literal.is_null() || literal.start != start || literal.end != string_token.end {
                 // e.g. "a" + b; or "a".length; -- not a directive
                 return true;
             }
-            (*expression_statement).is_directive = true;
-            (*expression_statement).directive =
-                Self::slice(this, string_token.start.wrapping_add(1), string_token.end.wrapping_sub(1));
-            if eq((*expression_statement).directive, string_view::of(c"use strict")) {
-                *strict = true;
-                (*this).function_state.strict = true;
+            expression_statement.m().is_directive = true;
+            expression_statement.m().directive =
+                self.slice(string_token.start.wrapping_add(1), string_token.end.wrapping_sub(1));
+            if eq(expression_statement.directive, string_view::of(c"use strict")) {
+                *strict.m() = true;
+                self.m().function_state.strict = true;
             }
         }
         true
     }
 
-    pub unsafe fn parse_statement_list_item(this: *mut Self) -> *mut Statement { Self::parse_statement(this, false) }
+    pub unsafe fn parse_statement_list_item(&self) -> Ptr<Statement> { self.parse_statement(false) }
 
     /// `single_statement` is true for the body of if/loops/with/labels, where
     /// declarations are not allowed (`if (x) let y;` is `let` the identifier
     /// followed by an error, `if (x) const y = 1;` is a syntax_error). Annex B
     /// allows plain function declarations there in sloppy mode.
-    pub unsafe fn parse_statement(this: *mut Self, single_statement: bool) -> *mut Statement {
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
-                    .0,
-                Self::start_pos(this),
-            );
-            return ptr::null_mut();
-        }
-        if Self::has_error(this) {
-            return ptr::null_mut();
-        }
-        let start = Self::start_pos(this);
-        match Self::peek_type(this) {
-            Tok::LeftBrace => Self::parse_block(this) as *mut Statement,
-            Tok::Semicolon => {
-                Self::advance(this);
-                Self::finish(this, Self::make::<EmptyStatement>(this, start)) as *mut Statement
-            }
-            Tok::Var => Self::parse_variable_statement(this, VariableKind::Var, start),
-            Tok::Const => {
-                if single_statement {
-                    Self::fail(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Lexical declaration cannot appear in a single-statement context".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        start,
-                    );
-                    return ptr::null_mut();
-                }
-                Self::parse_variable_statement(this, VariableKind::Const, start)
-            }
-            Tok::If => Self::parse_if_statement(this),
-            Tok::For => Self::parse_for_statement(this),
-            Tok::While => Self::parse_while_statement(this),
-            Tok::Do => Self::parse_do_while_statement(this),
-            Tok::Continue => Self::parse_break_continue(this, false),
-            Tok::Break => Self::parse_break_continue(this, true),
-            Tok::Return => Self::parse_return_statement(this),
-            Tok::With => Self::parse_with_statement(this),
-            Tok::Switch => Self::parse_switch_statement(this),
-            Tok::Throw => Self::parse_throw_statement(this),
-            Tok::Try => Self::parse_try_statement(this),
-            Tok::Debugger => {
-                Self::advance(this);
-                if !Self::consume_semicolon(this) {
-                    return ptr::null_mut();
-                }
-                Self::finish(this, Self::make::<DebuggerStatement>(this, start)) as *mut Statement
-            }
-            Tok::Function => {
-                if {
-                    rt::temp!(t, Token);
-                    single_statement
-                        && ((*this).function_state.strict
-                            || matches!(
-                                (*{
-                                    Self::peek_next(t.p(), this);
-                                    t.live()
-                                })
-                                .type_,
-                                Tok::Mul
-                            ))
-                } {
-                    Self::fail(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Function declarations are not allowed in a single-statement context".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        start,
-                    );
-                    return ptr::null_mut();
-                }
-                Self::parse_function_declaration(this, start, false)
-            }
-            Tok::Class => {
-                if single_statement {
-                    Self::fail(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Class declaration cannot appear in a single-statement context".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        start,
-                    );
-                    return ptr::null_mut();
-                }
-                Self::parse_class_declaration(this)
-            }
-            Tok::Import => {
-                rt::object!(Token, next = Self::peek_next(this));
-                if matches!((*next).type_, Tok::LeftParen | Tok::Period) {
-                    return Self::parse_expression_or_labeled_statement(this);
-                }
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Cannot use import statement outside a module".as_ptr(),
+    pub unsafe fn parse_statement(&self, single_statement: bool) -> Ptr<Statement> {
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
+                ),
+                self.start_pos(),
+            );
+            return Ptr::null();
+        }
+        if self.has_error() {
+            return Ptr::null();
+        }
+        let start = self.start_pos();
+        match self.peek_type() {
+            Tok::LeftBrace => self.parse_block().cast(),
+            Tok::Semicolon => {
+                self.advance();
+                self.finish_empty_statement(self.make::<EmptyStatement>(start)).cast()
+            }
+            Tok::Var => self.parse_variable_statement(VariableKind::Var, start),
+            Tok::Const => {
+                if single_statement {
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Lexical declaration cannot appear in a single-statement context".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        start,
+                    );
+                    return Ptr::null();
+                }
+                self.parse_variable_statement(VariableKind::Const, start)
+            }
+            Tok::If => self.parse_if_statement(),
+            Tok::For => self.parse_for_statement(),
+            Tok::While => self.parse_while_statement(),
+            Tok::Do => self.parse_do_while_statement(),
+            Tok::Continue => self.parse_break_continue(false),
+            Tok::Break => self.parse_break_continue(true),
+            Tok::Return => self.parse_return_statement(),
+            Tok::With => self.parse_with_statement(),
+            Tok::Switch => self.parse_switch_statement(),
+            Tok::Throw => self.parse_throw_statement(),
+            Tok::Try => self.parse_try_statement(),
+            Tok::Debugger => {
+                self.advance();
+                if !self.consume_semicolon() {
+                    return Ptr::null();
+                }
+                self.finish_debugger_statement(self.make::<DebuggerStatement>(start)).cast()
+            }
+            Tok::Function => {
+                if single_statement
+                    && (self.function_state.strict || {
+                        rt::object!(Token, t = self.peek_next());
+                        matches!(t.type_, Tok::Mul)
+                    })
+                {
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Function declarations are not allowed in a single-statement context".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        start,
+                    );
+                    return Ptr::null();
+                }
+                self.parse_function_declaration(start, false)
+            }
+            Tok::Class => {
+                if single_statement {
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Class declaration cannot appear in a single-statement context".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        start,
+                    );
+                    return Ptr::null();
+                }
+                self.parse_class_declaration()
+            }
+            Tok::Import => {
+                rt::object!(Token, next = self.peek_next());
+                if matches!(next.type_, Tok::LeftParen | Tok::Period) {
+                    return self.parse_expression_or_labeled_statement();
+                }
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Cannot use import statement outside a module".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
                     start,
                 );
-                ptr::null_mut()
+                Ptr::null()
             }
             Tok::Export => {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(c"Unexpected token 'export'".as_ptr(), rt::zeroed!(allocator<i8>)))
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Unexpected token 'export'".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
                         .0,
+                    ),
                     start,
                 );
-                ptr::null_mut()
+                Ptr::null()
             }
             Tok::Name => {
-                if (*Self::cur(this)).has_escape {
-                    return Self::parse_expression_or_labeled_statement(this);
+                if self.cur().has_escape {
+                    return self.parse_expression_or_labeled_statement();
                 }
-                let name = &raw const (*Self::cur(this)).value;
-                if eq_str(name, c"let".as_ptr()) {
+                let name = self.cur().value.p();
+                if eq_str(name, c"let".p()) {
                     if single_statement {
                         // ExpressionStatement has a [lookahead != `let [`] restriction;
                         // any other `let` here is an identifier (and `let x` is an error
                         // reported when the `x` is not followed by a terminator).
                         if {
-                            rt::temp!(t, Token);
-                            Self::peek_next(t.p(), this);
-                            matches!((*t.live()).type_, Tok::LeftBracket)
+                            rt::object!(Token, t = self.peek_next());
+                            matches!(t.type_, Tok::LeftBracket)
                         } {
-                            Self::fail(
-                                this,
-                                &rt::scoped(string::with_value(
-                                    c"Lexical declaration cannot appear in a single-statement context".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                ))
-                                .0,
+                            self.fail(
+                                Ptr::to(
+                                    &mut rt::scoped(string::with_value(
+                                        c"Lexical declaration cannot appear in a single-statement context".p(),
+                                        rt::zeroed!(allocator<i8>),
+                                    ))
+                                    .0,
+                                ),
                                 start,
                             );
-                            return ptr::null_mut();
+                            return Ptr::null();
                         }
-                    } else if Self::is_let_declaration_start(this) {
-                        return Self::parse_variable_statement(this, VariableKind::Let, start);
+                    } else if self.is_let_declaration_start() {
+                        return self.parse_variable_statement(VariableKind::Let, start);
                     }
                 }
-                if eq_str(name, c"async".as_ptr()) {
-                    rt::object!(Token, next = Self::peek_next(this));
-                    if matches!((*next).type_, Tok::Function) && !(*next).newline_before {
+                if eq_str(name, c"async".p()) {
+                    rt::object!(Token, next = self.peek_next());
+                    if matches!(next.type_, Tok::Function) && !next.newline_before {
                         if single_statement {
-                            Self::fail(
-                                this,
-                                &rt::scoped(string::with_value(
-                                    c"Async functions can only be declared at the top level or inside a block".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                ))
-                                .0,
+                            self.fail(
+                                Ptr::to(
+                                    &mut rt::scoped(string::with_value(
+                                        c"Async functions can only be declared at the top level or inside a block".p(),
+                                        rt::zeroed!(allocator<i8>),
+                                    ))
+                                    .0,
+                                ),
                                 start,
                             );
-                            return ptr::null_mut();
+                            return Ptr::null();
                         }
-                        Self::advance(this);
-                        return Self::parse_function_declaration(this, start, true);
+                        self.advance();
+                        return self.parse_function_declaration(start, true);
                     }
                 }
-                if eq_str(name, c"using".as_ptr()) && !single_statement && Self::is_using_declaration_start(this) {
-                    return Self::parse_variable_statement(this, VariableKind::Using, start);
+                if eq_str(name, c"using".p()) && !single_statement && self.is_using_declaration_start() {
+                    return self.parse_variable_statement(VariableKind::Using, start);
                 }
-                if eq_str(name, c"await".as_ptr()) && !single_statement && (*this).function_state.is_async {
-                    rt::object!(Token, next = Self::peek_next(this));
-                    if matches!((*next).type_, Tok::Name)
-                        && !(*next).has_escape
-                        && eq_str(&raw const (*next).value, c"using".as_ptr())
-                        && !(*next).newline_before
+                if eq_str(name, c"await".p()) && !single_statement && self.function_state.is_async {
+                    rt::object!(Token, next = self.peek_next());
+                    if matches!(next.type_, Tok::Name)
+                        && !next.has_escape
+                        && eq_str(next.value.p(), c"using".p())
+                        && !next.newline_before
                     {
-                        rt::object!(Token, next2 = Self::peek_next2(this));
-                        if matches!((*next2).type_, Tok::Name) && !(*next2).newline_before {
-                            Self::advance(this); // await
-                            return Self::parse_variable_statement(this, VariableKind::AwaitUsing, start);
+                        rt::object!(Token, next2 = self.peek_next2());
+                        if matches!(next2.type_, Tok::Name) && !next2.newline_before {
+                            self.advance(); // await
+                            return self.parse_variable_statement(VariableKind::AwaitUsing, start);
                         }
                     }
                 }
-                Self::parse_expression_or_labeled_statement(this)
+                self.parse_expression_or_labeled_statement()
             }
-            _ => Self::parse_expression_or_labeled_statement(this),
+            _ => self.parse_expression_or_labeled_statement(),
         }
     }
 
-    pub unsafe fn parse_block(this: *mut Self) -> *mut BlockStatement {
-        let block = Self::make_2::<BlockStatement>(this, Self::start_pos(this));
-        if !Self::expect(this, Tok::LeftBrace) {
-            return ptr::null_mut();
+    pub unsafe fn parse_block(&self) -> Ptr<BlockStatement> {
+        let block = self.make::<BlockStatement>(self.start_pos());
+        if !self.expect(Tok::LeftBrace) {
+            return Ptr::null();
         }
-        while !Self::check(this, Tok::RightBrace) {
-            if Self::has_error(this) || Self::check(this, Tok::EOF) {
-                Self::fail_unexpected(this);
-                return ptr::null_mut();
+        while !self.check(Tok::RightBrace) {
+            if self.has_error() || self.check(Tok::EOF) {
+                self.fail_unexpected();
+                return Ptr::null();
             }
-            let statement = Self::parse_statement_list_item(this);
+            let statement = self.parse_statement_list_item();
             if statement.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut (*block).body, statement);
+            block.body.push_back_copy(statement);
         }
-        Self::advance(this);
-        Self::finish(this, block)
+        self.advance();
+        self.finish_block_statement(block)
     }
 
-    pub unsafe fn parse_variable_statement(this: *mut Self, kind: VariableKind, start: i32) -> *mut Statement {
-        Self::advance(this); // var / let / const / using
-        let declaration = Self::parse_variable_declaration_list(this, kind, start, false, false);
+    pub unsafe fn parse_variable_statement(&self, kind: VariableKind, start: i32) -> Ptr<Statement> {
+        self.advance(); // var / let / const / using
+        let declaration = self.parse_variable_declaration_list(kind, start, false, false);
         if declaration.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Self::consume_semicolon(this) {
-            return ptr::null_mut();
+        if !self.consume_semicolon() {
+            return Ptr::null();
         }
-        Self::finish(this, declaration) as *mut Statement
+        self.finish_variable_declaration(declaration).cast()
     }
 
     pub unsafe fn parse_variable_declaration_list(
-        this: *mut Self,
+        &self,
         kind: VariableKind,
         start: i32,
         no_in: bool,
         for_init: bool,
-    ) -> *mut VariableDeclaration {
-        let declaration = Self::make_2::<VariableDeclaration>(this, start);
-        (*declaration).declaration_kind = kind;
+    ) -> Ptr<VariableDeclaration> {
+        let declaration = self.make::<VariableDeclaration>(start);
+        declaration.m().declaration_kind = kind;
         loop {
-            let declarator = Self::make::<VariableDeclarator>(this, Self::start_pos(this));
-            (*declarator).target = Self::parse_binding_pattern(this);
-            if (*declarator).target.is_null() {
-                return ptr::null_mut();
+            let declarator = self.make::<VariableDeclarator>(self.start_pos());
+            declarator.m().target = self.parse_binding_pattern();
+            if declarator.target.is_null() {
+                return Ptr::null();
             }
-            if Self::eat(this, Tok::Assign) {
-                (*declarator).init = Self::parse_assignment(this, no_in);
-                if (*declarator).init.is_null() {
-                    return ptr::null_mut();
+            if self.eat(Tok::Assign) {
+                declarator.m().init = self.parse_assignment(no_in);
+                if declarator.init.is_null() {
+                    return Ptr::null();
                 }
             } else if !for_init
-                && (matches!(kind, VariableKind::Const)
-                    || !(*(*declarator).target).base.is::<{ Identifier::KIND as u8 }>())
+                && (matches!(kind, VariableKind::Const) || !declarator.target.is::<{ Identifier::KIND as u8 }>())
             {
                 // `const x;` and `let {a};` are errors; the target rejects them too,
                 // but a missing initializer makes the tree lie about the semantics.
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Missing initializer in declaration".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    Self::prev_end(this),
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Missing initializer in declaration".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.prev_end(),
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            Self::finish(this, declarator);
-            vector::push_back_copy(&raw mut (*declaration).declarations, declarator);
-            if !Self::eat(this, Tok::Comma) {
+            self.finish_variable_declarator(declarator);
+            declaration.declarations.push_back_copy(declarator);
+            if !self.eat(Tok::Comma) {
                 break;
             }
         }
-        Self::finish(this, declaration)
+        self.finish_variable_declaration(declaration)
     }
 
-    pub unsafe fn parse_if_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<IfStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+    pub unsafe fn parse_if_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<IfStatement>(self.start_pos());
+        self.advance();
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        (*statement).test = Self::parse_expression(this, false);
-        if (*statement).test.is_null() {
-            return ptr::null_mut();
+        statement.m().test = self.parse_expression(false);
+        if statement.test.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        (*statement).consequent = Self::parse_statement(this, true);
-        if (*statement).consequent.is_null() {
-            return ptr::null_mut();
+        statement.m().consequent = self.parse_statement(true);
+        if statement.consequent.is_null() {
+            return Ptr::null();
         }
-        if Self::eat(this, Tok::Else) {
-            (*statement).alternate = Self::parse_statement(this, true);
-            if (*statement).alternate.is_null() {
-                return ptr::null_mut();
+        if self.eat(Tok::Else) {
+            statement.m().alternate = self.parse_statement(true);
+            if statement.alternate.is_null() {
+                return Ptr::null();
             }
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_if_statement(statement).cast()
     }
 
-    pub unsafe fn parse_for_statement(this: *mut Self) -> *mut Statement {
-        let start = Self::start_pos(this);
-        Self::advance(this); // for
+    pub unsafe fn parse_for_statement(&self) -> Ptr<Statement> {
+        let start = self.start_pos();
+        self.advance(); // for
         let mut is_await = false;
-        if Self::check_name(this, string_view::of(c"await")) {
+        if self.check_name(string_view::of(c"await")) {
             is_await = true;
-            Self::advance(this);
+            self.advance();
         }
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        let mut init: *mut Node = ptr::null_mut();
-        let mut left: *mut Node = ptr::null_mut();
+        let mut init: Ptr<Node> = Ptr::null();
+        let mut left: Ptr<Node> = Ptr::null();
         let mut is_declaration = false;
         let mut kind = VariableKind::Var;
-        if Self::check(this, Tok::Var) {
+        if self.check(Tok::Var) {
             is_declaration = true;
             kind = VariableKind::Var;
-        } else if Self::check(this, Tok::Const) {
+        } else if self.check(Tok::Const) {
             is_declaration = true;
             kind = VariableKind::Const;
-        } else if Self::check_name(this, string_view::of(c"let")) && Self::is_let_declaration_start(this) {
+        } else if self.check_name(string_view::of(c"let")) && self.is_let_declaration_start() {
             is_declaration = true;
             kind = VariableKind::Let;
-        } else if Self::check_name(this, string_view::of(c"using")) && Self::is_using_declaration_start(this) {
+        } else if self.check_name(string_view::of(c"using")) && self.is_using_declaration_start() {
             is_declaration = true;
             kind = VariableKind::Using;
-        } else if Self::check_name(this, string_view::of(c"await")) && (*this).function_state.is_async {
-            rt::object!(Token, next = Self::peek_next(this));
-            if matches!((*next).type_, Tok::Name)
-                && !(*next).has_escape
-                && eq_str(&raw const (*next).value, c"using".as_ptr())
-                && !(*next).newline_before
+        } else if self.check_name(string_view::of(c"await")) && self.function_state.is_async {
+            rt::object!(Token, next = self.peek_next());
+            if matches!(next.type_, Tok::Name)
+                && !next.has_escape
+                && eq_str(next.value.p(), c"using".p())
+                && !next.newline_before
             {
-                rt::object!(Token, next2 = Self::peek_next2(this));
-                if matches!((*next2).type_, Tok::Name) && !(*next2).newline_before {
-                    Self::advance(this);
+                rt::object!(Token, next2 = self.peek_next2());
+                if matches!(next2.type_, Tok::Name) && !next2.newline_before {
+                    self.advance();
                     is_declaration = true;
                     kind = VariableKind::AwaitUsing;
                 }
             }
         }
-        if Self::check(this, Tok::Semicolon) {
+        if self.check(Tok::Semicolon) {
             // for (;;)
         } else if is_declaration {
-            let declaration_start = Self::start_pos(this);
-            Self::advance(this); // var / let / const / using
-            let declaration = Self::parse_variable_declaration_list(this, kind, declaration_start, true, true);
+            let declaration_start = self.start_pos();
+            self.advance(); // var / let / const / using
+            let declaration = self.parse_variable_declaration_list(kind, declaration_start, true, true);
             if declaration.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            if Self::check(this, Tok::In) || Self::check_name(this, string_view::of(c"of")) {
-                left = &raw mut (*declaration).base.base;
+            if self.check(Tok::In) || self.check_name(string_view::of(c"of")) {
+                left = declaration.base.base.p();
             } else {
-                init = &raw mut (*declaration).base.base;
+                init = declaration.base.base.p();
             }
         } else {
-            let mut expression = Self::parse_expression(this, true);
+            let mut expression = self.parse_expression(true);
             if expression.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            if Self::check(this, Tok::In) || Self::check_name(this, string_view::of(c"of")) {
-                if (*expression).base.is::<{ ObjectExpression::KIND as u8 }>()
-                    || (*expression).base.is::<{ ArrayExpression::KIND as u8 }>()
+            if self.check(Tok::In) || self.check_name(string_view::of(c"of")) {
+                if expression.is::<{ ObjectExpression::KIND as u8 }>()
+                    || expression.is::<{ ArrayExpression::KIND as u8 }>()
                 {
-                    expression = Self::to_pattern(this, expression, false);
+                    expression = self.to_pattern(expression, false);
                     if expression.is_null() {
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                } else if !Self::is_valid_simple_assignment_target(this, expression) {
-                    Self::fail(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Invalid left-hand side in for-loop".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        (*expression).base.start,
+                } else if !self.is_valid_simple_assignment_target(expression) {
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Invalid left-hand side in for-loop".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        expression.start,
                     );
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                left = expression as *mut Node;
+                left = expression.cast();
             } else {
-                init = expression as *mut Node;
+                init = expression.cast();
             }
         }
         if !left.is_null() {
-            let is_of = Self::check_name(this, string_view::of(c"of"));
-            Self::advance(this); // in / of
-            let right: *mut Expression =
-                if is_of { Self::parse_assignment(this, false) } else { Self::parse_expression(this, false) };
+            let is_of = self.check_name(string_view::of(c"of"));
+            self.advance(); // in / of
+            let right: Ptr<Expression> =
+                if is_of { self.parse_assignment(false) } else { self.parse_expression(false) };
             if right.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            if !Self::expect(this, Tok::RightParen) {
-                return ptr::null_mut();
+            if !self.expect(Tok::RightParen) {
+                return Ptr::null();
             }
-            let body = Self::parse_statement(this, true);
+            let body = self.parse_statement(true);
             if body.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
             if is_of {
-                let statement = Self::make::<ForOfStatement>(this, start);
-                (*statement).left = left;
-                (*statement).right = right;
-                (*statement).body = body;
-                (*statement).is_await = is_await;
-                return Self::finish(this, statement) as *mut Statement;
+                let statement = self.make::<ForOfStatement>(start);
+                statement.m().left = left;
+                statement.m().right = right;
+                statement.m().body = body;
+                statement.m().is_await = is_await;
+                return self.finish_for_of_statement(statement).cast();
             }
             if is_await {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(c"Unexpected token 'in'".as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(c"Unexpected token 'in'".p(), rt::zeroed!(allocator<i8>))).0,
+                    ),
                     start,
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            let statement = Self::make::<ForInStatement>(this, start);
-            (*statement).left = left;
-            (*statement).right = right;
-            (*statement).body = body;
-            return Self::finish(this, statement) as *mut Statement;
+            let statement = self.make::<ForInStatement>(start);
+            statement.m().left = left;
+            statement.m().right = right;
+            statement.m().body = body;
+            return self.finish_for_in_statement(statement).cast();
         }
         if is_await {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        let statement = Self::make::<ForStatement>(this, start);
-        (*statement).init = init;
-        if !Self::expect(this, Tok::Semicolon) {
-            return ptr::null_mut();
+        let statement = self.make::<ForStatement>(start);
+        statement.m().init = init;
+        if !self.expect(Tok::Semicolon) {
+            return Ptr::null();
         }
-        if !Self::check(this, Tok::Semicolon) {
-            (*statement).test = Self::parse_expression(this, false);
-            if (*statement).test.is_null() {
-                return ptr::null_mut();
+        if !self.check(Tok::Semicolon) {
+            statement.m().test = self.parse_expression(false);
+            if statement.test.is_null() {
+                return Ptr::null();
             }
         }
-        if !Self::expect(this, Tok::Semicolon) {
-            return ptr::null_mut();
+        if !self.expect(Tok::Semicolon) {
+            return Ptr::null();
         }
-        if !Self::check(this, Tok::RightParen) {
-            (*statement).update = Self::parse_expression(this, false);
-            if (*statement).update.is_null() {
-                return ptr::null_mut();
+        if !self.check(Tok::RightParen) {
+            statement.m().update = self.parse_expression(false);
+            if statement.update.is_null() {
+                return Ptr::null();
             }
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        (*statement).body = Self::parse_statement(this, true);
-        if (*statement).body.is_null() {
-            return ptr::null_mut();
+        statement.m().body = self.parse_statement(true);
+        if statement.body.is_null() {
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_for_statement(statement).cast()
     }
 
-    pub unsafe fn parse_while_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<WhileStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+    pub unsafe fn parse_while_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<WhileStatement>(self.start_pos());
+        self.advance();
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        (*statement).test = Self::parse_expression(this, false);
-        if (*statement).test.is_null() {
-            return ptr::null_mut();
+        statement.m().test = self.parse_expression(false);
+        if statement.test.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        (*statement).body = Self::parse_statement(this, true);
-        if (*statement).body.is_null() {
-            return ptr::null_mut();
+        statement.m().body = self.parse_statement(true);
+        if statement.body.is_null() {
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_while_statement(statement).cast()
     }
 
-    pub unsafe fn parse_do_while_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<DoWhileStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        (*statement).body = Self::parse_statement(this, true);
-        if (*statement).body.is_null() {
-            return ptr::null_mut();
+    pub unsafe fn parse_do_while_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<DoWhileStatement>(self.start_pos());
+        self.advance();
+        statement.m().body = self.parse_statement(true);
+        if statement.body.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::While) {
-            return ptr::null_mut();
+        if !self.expect(Tok::While) {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        (*statement).test = Self::parse_expression(this, false);
-        if (*statement).test.is_null() {
-            return ptr::null_mut();
+        statement.m().test = self.parse_expression(false);
+        if statement.test.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
         // A semicolon after do-while is optional even without a newline.
-        Self::eat(this, Tok::Semicolon);
-        Self::finish(this, statement) as *mut Statement
+        self.eat(Tok::Semicolon);
+        self.finish_do_while_statement(statement).cast()
     }
 
-    pub unsafe fn parse_break_continue(this: *mut Self, is_break: bool) -> *mut Statement {
-        let start = Self::start_pos(this);
-        Self::advance(this);
-        let mut label: *mut Identifier = ptr::null_mut();
-        if Self::check(this, Tok::Name) && !(*Self::cur(this)).newline_before && Self::is_identifier_token(this) {
-            label = Self::parse_binding_identifier(this);
+    pub unsafe fn parse_break_continue(&self, is_break: bool) -> Ptr<Statement> {
+        let start = self.start_pos();
+        self.advance();
+        let mut label: Ptr<Identifier> = Ptr::null();
+        if self.check(Tok::Name) && !self.cur().newline_before && self.is_identifier_token() {
+            label = self.parse_binding_identifier();
             if label.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
         }
-        if !Self::consume_semicolon(this) {
-            return ptr::null_mut();
+        if !self.consume_semicolon() {
+            return Ptr::null();
         }
         if is_break {
-            let statement = Self::make::<BreakStatement>(this, start);
-            (*statement).label = label;
-            return Self::finish(this, statement) as *mut Statement;
+            let statement = self.make::<BreakStatement>(start);
+            statement.m().label = label;
+            return self.finish_break_statement(statement).cast();
         }
-        let statement = Self::make::<ContinueStatement>(this, start);
-        (*statement).label = label;
-        Self::finish(this, statement) as *mut Statement
+        let statement = self.make::<ContinueStatement>(start);
+        statement.m().label = label;
+        self.finish_continue_statement(statement).cast()
     }
 
-    pub unsafe fn parse_return_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<ReturnStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        if !Self::check(this, Tok::Semicolon) && !Self::can_insert_semicolon(this) {
-            (*statement).argument = Self::parse_expression(this, false);
-            if (*statement).argument.is_null() {
-                return ptr::null_mut();
+    pub unsafe fn parse_return_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<ReturnStatement>(self.start_pos());
+        self.advance();
+        if !self.check(Tok::Semicolon) && !self.can_insert_semicolon() {
+            statement.m().argument = self.parse_expression(false);
+            if statement.argument.is_null() {
+                return Ptr::null();
             }
         }
-        if !Self::consume_semicolon(this) {
-            return ptr::null_mut();
+        if !self.consume_semicolon() {
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_return_statement(statement).cast()
     }
 
-    pub unsafe fn parse_with_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<WithStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+    pub unsafe fn parse_with_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<WithStatement>(self.start_pos());
+        self.advance();
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        (*statement).object = Self::parse_expression(this, false);
-        if (*statement).object.is_null() {
-            return ptr::null_mut();
+        statement.m().object = self.parse_expression(false);
+        if statement.object.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        (*statement).body = Self::parse_statement(this, true);
-        if (*statement).body.is_null() {
-            return ptr::null_mut();
+        statement.m().body = self.parse_statement(true);
+        if statement.body.is_null() {
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_with_statement(statement).cast()
     }
 
-    pub unsafe fn parse_switch_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make_2::<SwitchStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+    pub unsafe fn parse_switch_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<SwitchStatement>(self.start_pos());
+        self.advance();
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        (*statement).discriminant = Self::parse_expression(this, false);
-        if (*statement).discriminant.is_null() {
-            return ptr::null_mut();
+        statement.m().discriminant = self.parse_expression(false);
+        if statement.discriminant.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::LeftBrace) {
-            return ptr::null_mut();
+        if !self.expect(Tok::LeftBrace) {
+            return Ptr::null();
         }
-        while !Self::check(this, Tok::RightBrace) {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+        while !self.check(Tok::RightBrace) {
+            if self.has_error() {
+                return Ptr::null();
             }
-            let switch_case = Self::make_2::<SwitchCase>(this, Self::start_pos(this));
-            if Self::eat(this, Tok::Case) {
-                (*switch_case).test = Self::parse_expression(this, false);
-                if (*switch_case).test.is_null() {
-                    return ptr::null_mut();
+            let switch_case = self.make::<SwitchCase>(self.start_pos());
+            if self.eat(Tok::Case) {
+                switch_case.m().test = self.parse_expression(false);
+                if switch_case.test.is_null() {
+                    return Ptr::null();
                 }
-            } else if !Self::expect(this, Tok::Default) {
-                return ptr::null_mut();
+            } else if !self.expect(Tok::Default) {
+                return Ptr::null();
             }
-            if !Self::expect(this, Tok::Colon) {
-                return ptr::null_mut();
+            if !self.expect(Tok::Colon) {
+                return Ptr::null();
             }
-            while !Self::check(this, Tok::Case)
-                && !Self::check(this, Tok::Default)
-                && !Self::check(this, Tok::RightBrace)
-            {
-                if Self::has_error(this) || Self::check(this, Tok::EOF) {
-                    Self::fail_unexpected(this);
-                    return ptr::null_mut();
+            while !self.check(Tok::Case) && !self.check(Tok::Default) && !self.check(Tok::RightBrace) {
+                if self.has_error() || self.check(Tok::EOF) {
+                    self.fail_unexpected();
+                    return Ptr::null();
                 }
-                let consequent = Self::parse_statement_list_item(this);
+                let consequent = self.parse_statement_list_item();
                 if consequent.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                vector::push_back_copy(&raw mut (*switch_case).consequent, consequent);
+                switch_case.consequent.push_back_copy(consequent);
             }
-            vector::push_back(&raw mut (*statement).cases, Self::finish(this, switch_case));
+            statement.cases.push_back_move(self.finish_switch_case(switch_case));
         }
-        Self::advance(this);
-        Self::finish(this, statement) as *mut Statement
+        self.advance();
+        self.finish_switch_statement(statement).cast()
     }
 
-    pub unsafe fn parse_throw_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<ThrowStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        if (*Self::cur(this)).newline_before {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Illegal newline after throw".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                Self::start_pos(this),
+    pub unsafe fn parse_throw_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<ThrowStatement>(self.start_pos());
+        self.advance();
+        if self.cur().newline_before {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Illegal newline after throw".p(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        (*statement).argument = Self::parse_expression(this, false);
-        if (*statement).argument.is_null() {
-            return ptr::null_mut();
+        statement.m().argument = self.parse_expression(false);
+        if statement.argument.is_null() {
+            return Ptr::null();
         }
-        if !Self::consume_semicolon(this) {
-            return ptr::null_mut();
+        if !self.consume_semicolon() {
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_throw_statement(statement).cast()
     }
 
-    pub unsafe fn parse_try_statement(this: *mut Self) -> *mut Statement {
-        let statement = Self::make::<TryStatement>(this, Self::start_pos(this));
-        Self::advance(this);
-        (*statement).block = Self::parse_block(this);
-        if (*statement).block.is_null() {
-            return ptr::null_mut();
+    pub unsafe fn parse_try_statement(&self) -> Ptr<Statement> {
+        let statement = self.make::<TryStatement>(self.start_pos());
+        self.advance();
+        statement.m().block = self.parse_block();
+        if statement.block.is_null() {
+            return Ptr::null();
         }
-        if Self::check(this, Tok::Catch) {
-            let handler = Self::make::<CatchClause>(this, Self::start_pos(this));
-            Self::advance(this);
-            if Self::eat(this, Tok::LeftParen) {
-                (*handler).param = Self::parse_binding_pattern(this);
-                if (*handler).param.is_null() {
-                    return ptr::null_mut();
+        if self.check(Tok::Catch) {
+            let handler = self.make::<CatchClause>(self.start_pos());
+            self.advance();
+            if self.eat(Tok::LeftParen) {
+                handler.m().param = self.parse_binding_pattern();
+                if handler.param.is_null() {
+                    return Ptr::null();
                 }
-                if !Self::expect(this, Tok::RightParen) {
-                    return ptr::null_mut();
+                if !self.expect(Tok::RightParen) {
+                    return Ptr::null();
                 }
             }
-            (*handler).body = Self::parse_block(this);
-            if (*handler).body.is_null() {
-                return ptr::null_mut();
+            handler.m().body = self.parse_block();
+            if handler.body.is_null() {
+                return Ptr::null();
             }
-            (*statement).handler = Self::finish(this, handler);
+            statement.m().handler = self.finish_catch_clause(handler);
         }
-        if Self::eat(this, Tok::Finally) {
-            (*statement).finalizer = Self::parse_block(this);
-            if (*statement).finalizer.is_null() {
-                return ptr::null_mut();
+        if self.eat(Tok::Finally) {
+            statement.m().finalizer = self.parse_block();
+            if statement.finalizer.is_null() {
+                return Ptr::null();
             }
         }
-        if (*statement).handler.is_null() && (*statement).finalizer.is_null() {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(
-                    c"Missing catch or finally after try".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                Self::start_pos(this),
+        if statement.handler.is_null() && statement.finalizer.is_null() {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Missing catch or finally after try".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_try_statement(statement).cast()
     }
 
-    pub unsafe fn parse_expression_or_labeled_statement(this: *mut Self) -> *mut Statement {
-        let start = Self::start_pos(this);
-        if Self::check(this, Tok::Name) && Self::is_identifier_token(this) {
-            rt::object!(Token, next = Self::peek_next(this));
-            if matches!((*next).type_, Tok::Colon) {
-                let statement = Self::make::<LabeledStatement>(this, start);
-                (*statement).label = Self::parse_binding_identifier(this);
-                if (*statement).label.is_null() {
-                    return ptr::null_mut();
+    pub unsafe fn parse_expression_or_labeled_statement(&self) -> Ptr<Statement> {
+        let start = self.start_pos();
+        if self.check(Tok::Name) && self.is_identifier_token() {
+            rt::object!(Token, next = self.peek_next());
+            if matches!(next.type_, Tok::Colon) {
+                let statement = self.make::<LabeledStatement>(start);
+                statement.m().label = self.parse_binding_identifier();
+                if statement.label.is_null() {
+                    return Ptr::null();
                 }
-                Self::advance(this); // ':'
-                (*statement).body = Self::parse_statement(this, true);
-                if (*statement).body.is_null() {
-                    return ptr::null_mut();
+                self.advance(); // ':'
+                statement.m().body = self.parse_statement(true);
+                if statement.body.is_null() {
+                    return Ptr::null();
                 }
-                return Self::finish(this, statement) as *mut Statement;
+                return self.finish_labeled_statement(statement).cast();
             }
         }
-        let statement = Self::make::<ExpressionStatement>(this, start);
-        (*statement).expression = Self::parse_expression(this, false);
-        if (*statement).expression.is_null() {
-            return ptr::null_mut();
+        let statement = self.make::<ExpressionStatement>(start);
+        statement.m().expression = self.parse_expression(false);
+        if statement.expression.is_null() {
+            return Ptr::null();
         }
-        if !Self::consume_semicolon(this) {
-            return ptr::null_mut();
+        if !self.consume_semicolon() {
+            return Ptr::null();
         }
-        Self::finish(this, statement) as *mut Statement
+        self.finish_expression_statement(statement).cast()
     }
 
-    pub unsafe fn parse_function_declaration(this: *mut Self, start: i32, is_async: bool) -> *mut Statement {
-        let fn_ = Self::make_2::<FunctionDeclaration>(this, start);
-        (*fn_).base_function_data.is_async = is_async;
-        Self::advance(this); // function
-        (*fn_).base_function_data.is_generator = Self::eat(this, Tok::Mul);
-        (*fn_).base_function_data.name = Self::parse_binding_identifier(this);
-        if (*fn_).base_function_data.name.is_null() {
-            return ptr::null_mut();
+    pub unsafe fn parse_function_declaration(&self, start: i32, is_async: bool) -> Ptr<Statement> {
+        let fn_ = self.make::<FunctionDeclaration>(start);
+        fn_.m().base_function_data.is_async = is_async;
+        self.advance(); // function
+        fn_.m().base_function_data.is_generator = self.eat(Tok::Mul);
+        fn_.m().base_function_data.name = self.parse_binding_identifier();
+        if fn_.base_function_data.name.is_null() {
+            return Ptr::null();
         }
-        if !Self::parse_function_rest(
-            this,
-            if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Statement, _, _>(fn_) },
+        if !self.parse_function_rest(
+            if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Statement>()).cast() },
             start,
             false,
             false,
             false,
             false,
         ) {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::finish(this, fn_) as *mut Statement
+        self.finish_function_declaration(fn_).cast()
     }
 
-    pub unsafe fn parse_class_declaration(this: *mut Self) -> *mut Statement {
-        let cls = Self::make::<ClassDeclaration>(this, Self::start_pos(this));
-        if !Self::parse_class(
-            this,
-            if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
-            (*cls).base_statement.base.start,
-            false,
-        ) {
-            return ptr::null_mut();
+    pub unsafe fn parse_class_declaration(&self) -> Ptr<Statement> {
+        let cls = self.make::<ClassDeclaration>(self.start_pos());
+        if !self.parse_class(if cls.is_null() { Ptr::null() } else { cls.base_class_data.p() }, cls.start, false) {
+            return Ptr::null();
         }
-        if (*cls).base_class_data.name.is_null() {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(
-                    c"Class declarations require a name".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                (*cls).base_statement.base.start,
+        if cls.base_class_data.name.is_null() {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Class declarations require a name".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                cls.start,
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::finish(this, cls) as *mut Statement
+        self.finish_class_declaration(cls).cast()
     }
 
     // ---------------------------------------------------------------------------
@@ -1637,424 +1997,429 @@ impl Parser {
 
     /// --- functions & classes ---
     pub unsafe fn parse_function_rest(
-        this: *mut Self,
-        fn_: *mut FunctionData,
+        &self,
+        fn_: Ptr<FunctionData>,
         p2: i32,
         p3: bool,
         p4: bool,
         p5: bool,
         p6: bool,
     ) -> bool {
-        vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
+        self.function_stack.push_back_copy(self.function_state);
         let mut state = ParserFunctionState::new();
-        state.is_async = (*fn_).is_async;
-        state.is_generator = (*fn_).is_generator;
+        state.is_async = fn_.is_async;
+        state.is_generator = fn_.is_generator;
         state.is_arrow = false;
         state.in_function = true;
-        state.strict = (*this).function_state.strict;
-        (*this).function_state = state;
-        let ok = Self::parse_formal_parameters(this, fn_) && Self::parse_function_body(this, fn_);
-        (*fn_).strict = (*this).function_state.strict;
-        (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
-        vector::pop_back(&raw mut (*this).function_stack);
+        state.strict = self.function_state.strict;
+        self.m().function_state = state;
+        let ok = self.parse_formal_parameters(fn_) && self.parse_function_body(fn_);
+        fn_.m().strict = self.function_state.strict;
+        self.m().function_state = *self.function_stack.back_mut();
+        self.function_stack.pop_back();
         ok
     }
 
-    pub unsafe fn parse_formal_parameters(this: *mut Self, fn_: *mut FunctionData) -> bool {
-        if !Self::expect(this, Tok::LeftParen) {
+    pub unsafe fn parse_formal_parameters(&self, fn_: Ptr<FunctionData>) -> bool {
+        if !self.expect(Tok::LeftParen) {
             return false;
         }
-        while !Self::check(this, Tok::RightParen) {
-            if Self::has_error(this) {
+        while !self.check(Tok::RightParen) {
+            if self.has_error() {
                 return false;
             }
-            if Self::check(this, Tok::Ellipsis) {
-                let rest = Self::make::<RestElement>(this, Self::start_pos(this));
-                Self::advance(this);
-                (*rest).argument = Self::parse_binding_pattern(this);
-                if (*rest).argument.is_null() {
+            if self.check(Tok::Ellipsis) {
+                let rest = self.make::<RestElement>(self.start_pos());
+                self.advance();
+                rest.m().argument = self.parse_binding_pattern();
+                if rest.argument.is_null() {
                     return false;
                 }
-                vector::push_back(&raw mut (*fn_).params, Self::finish(this, rest) as *mut Expression);
-                if !Self::check(this, Tok::RightParen) {
-                    return Self::fail_unexpected(this);
+                fn_.params.push_back_move(self.finish_rest_element(rest).cast());
+                if !self.check(Tok::RightParen) {
+                    return self.fail_unexpected();
                 }
                 break;
             }
-            let param = Self::parse_binding_element(this);
+            let param = self.parse_binding_element();
             if param.is_null() {
                 return false;
             }
-            vector::push_back_copy(&raw mut (*fn_).params, param);
-            if !Self::check(this, Tok::RightParen) && !Self::expect(this, Tok::Comma) {
+            fn_.params.push_back_copy(param);
+            if !self.check(Tok::RightParen) && !self.expect(Tok::Comma) {
                 return false;
             }
         }
-        Self::expect(this, Tok::RightParen)
+        self.expect(Tok::RightParen)
     }
 
-    pub unsafe fn parse_function_body(this: *mut Self, fn_: *mut FunctionData) -> bool {
-        let body = Self::make_2::<BlockStatement>(this, Self::start_pos(this));
-        if !Self::expect(this, Tok::LeftBrace) {
+    pub unsafe fn parse_function_body(&self, fn_: Ptr<FunctionData>) -> bool {
+        let body = self.make::<BlockStatement>(self.start_pos());
+        if !self.expect(Tok::LeftBrace) {
             return false;
         }
-        let mut strict = (*this).function_state.strict;
-        if !Self::parse_directive_prologue(this, &raw mut (*body).body, &raw mut strict) {
+        let mut strict = self.function_state.strict;
+        if !self.parse_directive_prologue(body.body.p(), strict.p()) {
             return false;
         }
-        while !Self::check(this, Tok::RightBrace) {
-            if Self::has_error(this) || Self::check(this, Tok::EOF) {
-                return Self::fail_unexpected(this);
+        while !self.check(Tok::RightBrace) {
+            if self.has_error() || self.check(Tok::EOF) {
+                return self.fail_unexpected();
             }
-            let statement = Self::parse_statement_list_item(this);
+            let statement = self.parse_statement_list_item();
             if statement.is_null() {
                 return false;
             }
-            vector::push_back_copy(&raw mut (*body).body, statement);
+            body.body.push_back_copy(statement);
         }
-        Self::advance(this);
-        (*fn_).body = Self::finish(this, body);
+        self.advance();
+        fn_.m().body = self.finish_block_statement(body);
         true
     }
 
-    pub unsafe fn parse_arrow_body(this: *mut Self, arrow: *mut ArrowFunctionExpression) -> bool {
-        if Self::check(this, Tok::LeftBrace) {
-            return Self::parse_function_body(
-                this,
-                if arrow.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(arrow) },
-            );
+    pub unsafe fn parse_arrow_body(&self, arrow: Ptr<ArrowFunctionExpression>) -> bool {
+        if self.check(Tok::LeftBrace) {
+            return self.parse_function_body(if arrow.is_null() {
+                Ptr::null()
+            } else {
+                arrow.cast::<u8>().add(size_of::<Expression>()).cast()
+            });
         }
-        (*arrow).base_function_data.expression_body = Self::parse_assignment(this, false);
-        !(*arrow).base_function_data.expression_body.is_null()
+        arrow.m().base_function_data.expression_body = self.parse_assignment(false);
+        !arrow.base_function_data.expression_body.is_null()
     }
 
     pub unsafe fn parse_arrow_from_params(
-        this: *mut Self,
-        params: *mut vector<*mut Expression, allocator<*mut Expression>>,
+        &self,
+        params: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
         start: i32,
         is_async: bool,
-    ) -> *mut Expression {
-        let arrow = Self::make_2::<ArrowFunctionExpression>(this, start);
-        (*arrow).base_function_data.is_arrow = true;
-        (*arrow).base_function_data.is_async = is_async;
+    ) -> Ptr<Expression> {
+        let arrow = self.make::<ArrowFunctionExpression>(start);
+        arrow.m().base_function_data.is_arrow = true;
+        arrow.m().base_function_data.is_async = is_async;
         let mut i: usize = 0;
-        while i < vector::size(params) {
-            let mut param = *vector::index_mut(params, i);
-            let spread = Node::as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>(param as *mut Node);
+        while i < params.size() {
+            let mut param = *params.index_mut(i);
+            let spread = param.as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>();
             if !spread.is_null() {
-                if i + 1 != vector::size(params) {
-                    Self::fail(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Rest parameter must be last formal parameter".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        (*(spread as *mut Node)).start,
+                if i + 1 != params.size() {
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Rest parameter must be last formal parameter".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        spread.start,
                     );
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                let rest = Self::make::<RestElement>(this, (*(spread as *mut Node)).start);
-                (*rest).argument = Self::to_pattern(this, (*spread).argument, true);
-                if (*rest).argument.is_null() {
-                    return ptr::null_mut();
+                let rest = self.make::<RestElement>(spread.start);
+                rest.m().argument = self.to_pattern(spread.argument, true);
+                if rest.argument.is_null() {
+                    return Ptr::null();
                 }
-                (*rest).base.base.end = (*(spread as *mut Node)).end;
-                param = rest as *mut Expression;
+                rest.m().end = spread.end;
+                param = rest.cast();
             } else {
-                param = Self::to_pattern(this, param, true);
+                param = self.to_pattern(param, true);
                 if param.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
             }
-            vector::push_back_copy(&raw mut (*arrow).base_function_data.params, param);
+            arrow.base_function_data.params.push_back_copy(param);
             i += 1;
         }
-        vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
+        self.function_stack.push_back_copy(self.function_state);
         let mut state = ParserFunctionState::new();
         state.is_async = is_async;
         state.is_generator = false;
         state.is_arrow = true;
         state.in_function = true;
-        state.strict = (*this).function_state.strict;
-        (*this).function_state = state;
-        let ok = Self::parse_arrow_body(this, arrow);
-        (*arrow).base_function_data.strict = (*this).function_state.strict;
-        (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
-        vector::pop_back(&raw mut (*this).function_stack);
+        state.strict = self.function_state.strict;
+        self.m().function_state = state;
+        let ok = self.parse_arrow_body(arrow);
+        arrow.m().base_function_data.strict = self.function_state.strict;
+        self.m().function_state = *self.function_stack.back_mut();
+        self.function_stack.pop_back();
         if !ok {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::finish(this, arrow) as *mut Expression
+        self.finish_arrow_function_expression(arrow).cast()
     }
 
-    pub unsafe fn parse_class(this: *mut Self, cls: *mut ClassData, p2: i32, p3: bool) -> bool {
+    pub unsafe fn parse_class(&self, cls: Ptr<ClassData>, p2: i32, p3: bool) -> bool {
         // A class expression in the heritage clause recurses into parse_class
         // through parse_left_hand_side and parse_primary, which have no guard.
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                Self::start_pos(this),
+                ),
+                self.start_pos(),
             );
             return false;
         }
-        Self::advance(this); // class
-        let saved_strict = (*this).function_state.strict;
-        (*this).function_state.strict = true;
-        if Self::check(this, Tok::Name) && !Self::check_name(this, string_view::of(c"extends")) {
-            (*cls).name = Self::parse_binding_identifier(this);
-            if (*cls).name.is_null() {
+        self.advance(); // class
+        let saved_strict = self.function_state.strict;
+        self.m().function_state.strict = true;
+        if self.check(Tok::Name) && !self.check_name(string_view::of(c"extends")) {
+            cls.m().name = self.parse_binding_identifier();
+            if cls.name.is_null() {
                 return false;
             }
         }
-        if Self::eat(this, Tok::Extends) {
-            (*cls).super_class = Self::parse_left_hand_side(this);
-            if (*cls).super_class.is_null() {
+        if self.eat(Tok::Extends) {
+            cls.m().super_class = self.parse_left_hand_side();
+            if cls.super_class.is_null() {
                 return false;
             }
         }
-        let body = Self::make_2::<ClassBody>(this, Self::start_pos(this));
-        if !Self::expect(this, Tok::LeftBrace) {
+        let body = self.make::<ClassBody>(self.start_pos());
+        if !self.expect(Tok::LeftBrace) {
             return false;
         }
-        while !Self::check(this, Tok::RightBrace) {
-            if Self::has_error(this) || Self::check(this, Tok::EOF) {
-                return Self::fail_unexpected(this);
+        while !self.check(Tok::RightBrace) {
+            if self.has_error() || self.check(Tok::EOF) {
+                return self.fail_unexpected();
             }
-            if Self::eat(this, Tok::Semicolon) {
+            if self.eat(Tok::Semicolon) {
                 continue;
             }
-            let member = Self::parse_class_member(this);
+            let member = self.parse_class_member();
             if member.is_null() {
                 return false;
             }
-            vector::push_back_copy(&raw mut (*body).members, member);
+            body.members.push_back_copy(member);
         }
-        Self::advance(this);
-        (*cls).body = Self::finish(this, body);
-        (*this).function_state.strict = saved_strict;
+        self.advance();
+        cls.m().body = self.finish_class_body(body);
+        self.m().function_state.strict = saved_strict;
         true
     }
 
-    pub unsafe fn parse_class_member(this: *mut Self) -> *mut Node {
-        let start = Self::start_pos(this);
+    pub unsafe fn parse_class_member(&self) -> Ptr<Node> {
+        let start = self.start_pos();
         let mut is_static = false;
-        if Self::check_name(this, string_view::of(c"static")) {
-            rt::object!(Token, next = Self::peek_next(this));
-            if matches!((*next).type_, Tok::LeftBrace) {
+        if self.check_name(string_view::of(c"static")) {
+            rt::object!(Token, next = self.peek_next());
+            if matches!(next.type_, Tok::LeftBrace) {
                 // static { ... }
-                Self::advance(this);
-                let block = Self::make_2::<StaticBlock>(this, start);
-                Self::advance(this); // '{'
-                vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
+                self.advance();
+                let block = self.make::<StaticBlock>(start);
+                self.advance(); // '{'
+                self.function_stack.push_back_copy(self.function_state);
                 let mut state = ParserFunctionState::new();
                 state.in_function = true;
                 state.in_static_block = true;
                 state.strict = true;
-                (*this).function_state = state;
+                self.m().function_state = state;
                 let mut ok = true;
-                while !Self::check(this, Tok::RightBrace) {
-                    if Self::has_error(this) || Self::check(this, Tok::EOF) {
-                        ok = Self::fail_unexpected(this);
+                while !self.check(Tok::RightBrace) {
+                    if self.has_error() || self.check(Tok::EOF) {
+                        ok = self.fail_unexpected();
                         break;
                     }
-                    let statement = Self::parse_statement_list_item(this);
+                    let statement = self.parse_statement_list_item();
                     if statement.is_null() {
                         ok = false;
                         break;
                     }
-                    vector::push_back_copy(&raw mut (*block).body, statement);
+                    block.body.push_back_copy(statement);
                 }
-                (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
-                vector::pop_back(&raw mut (*this).function_stack);
+                self.m().function_state = *self.function_stack.back_mut();
+                self.function_stack.pop_back();
                 if !ok {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                Self::advance(this); // '}'
-                return Self::finish(this, block) as *mut Node;
+                self.advance(); // '}'
+                return self.finish_static_block(block).cast();
             }
             let mut is_modifier =
-                !matches!((*next).type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace);
+                !matches!(next.type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace);
             if is_modifier {
                 is_static = true;
-                Self::advance(this);
+                self.advance();
             }
         }
         let mut method_kind = MethodKind::Method;
         let mut is_async = false;
         let mut is_generator = false;
         let mut is_accessor = false;
-        if Self::check_name(this, string_view::of(c"get"))
-            || Self::check_name(this, string_view::of(c"set"))
-            || Self::check_name(this, string_view::of(c"async"))
+        if self.check_name(string_view::of(c"get"))
+            || self.check_name(string_view::of(c"set"))
+            || self.check_name(string_view::of(c"async"))
         {
-            rt::object!(Token, next = Self::peek_next(this));
+            rt::object!(Token, next = self.peek_next());
             let mut is_modifier =
-                !(matches!((*next).type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace)
-                    || (eq_str(&raw const (*Self::cur(this)).value, c"async".as_ptr()) && (*next).newline_before));
+                !(matches!(next.type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace)
+                    || (eq_str(self.cur().value.p(), c"async".p()) && next.newline_before));
             // `get`/`set` must be followed by a property name; `get\n*m() {}` is a
             // field named `get` (ASI) followed by a generator method.
             if is_modifier
-                && !eq_str(&raw const (*Self::cur(this)).value, c"async".as_ptr())
-                && !Self::token_can_start_property_name((*next).type_)
+                && !eq_str(self.cur().value.p(), c"async".p())
+                && !Self::token_can_start_property_name(next.type_)
             {
                 is_modifier = false;
             }
             if is_modifier {
-                if eq_str(&raw const (*Self::cur(this)).value, c"get".as_ptr()) {
+                if eq_str(self.cur().value.p(), c"get".p()) {
                     method_kind = MethodKind::Get;
                     is_accessor = true;
-                } else if eq_str(&raw const (*Self::cur(this)).value, c"set".as_ptr()) {
+                } else if eq_str(self.cur().value.p(), c"set".p()) {
                     method_kind = MethodKind::Set;
                     is_accessor = true;
                 } else {
                     is_async = true;
                 }
-                Self::advance(this);
+                self.advance();
             }
         }
-        if Self::check(this, Tok::Mul) {
+        if self.check(Tok::Mul) {
             is_generator = true;
-            Self::advance(this);
+            self.advance();
         }
         // `accessor` [no LineTerminator here] ClassElementName: an auto-accessor
         // field. Otherwise `accessor` is an ordinary field or method name.
         let mut is_auto_accessor = false;
-        if !is_accessor && !is_async && !is_generator && Self::check_name(this, string_view::of(c"accessor")) {
-            rt::object!(Token, next = Self::peek_next(this));
+        if !is_accessor && !is_async && !is_generator && self.check_name(string_view::of(c"accessor")) {
+            rt::object!(Token, next = self.peek_next());
             let mut is_modifier =
-                !(matches!((*next).type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace)
-                    || (*next).newline_before);
+                !(matches!(next.type_, Tok::LeftParen | Tok::Assign | Tok::Semicolon | Tok::RightBrace)
+                    || next.newline_before);
             if is_modifier {
                 is_auto_accessor = true;
-                Self::advance(this);
+                self.advance();
             }
         }
         let mut computed = false;
-        let key_start = Self::start_pos(this);
-        let key = Self::parse_property_key(this, &raw mut computed, true);
+        let key_start = self.start_pos();
+        let key = self.parse_property_key(computed.p(), true);
         if key.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !is_auto_accessor && (Self::check(this, Tok::LeftParen) || is_accessor || is_async || is_generator) {
-            let method = Self::make::<MethodDefinition>(this, start);
-            (*method).key = key;
-            (*method).computed = computed;
-            (*method).is_static = is_static;
-            (*method).method_kind = method_kind;
+        if !is_auto_accessor && (self.check(Tok::LeftParen) || is_accessor || is_async || is_generator) {
+            let method = self.make::<MethodDefinition>(start);
+            method.m().key = key;
+            method.m().computed = computed;
+            method.m().is_static = is_static;
+            method.m().method_kind = method_kind;
             if !is_static && !computed && matches!(method_kind, MethodKind::Method) {
                 let mut is_constructor = false;
-                let id = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>(key as *mut Node);
+                let id = key.as_mut::<Identifier, { Identifier::KIND as u8 }>();
                 if !id.is_null() {
-                    is_constructor = eq((*id).name, string_view::of(c"constructor"));
+                    is_constructor = eq(id.name, string_view::of(c"constructor"));
                 } else {
-                    let str_ = Node::as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>(key as *mut Node);
+                    let str_ = key.as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>();
                     if !str_.is_null() {
-                        is_constructor = eq_str(&raw const (*str_).value, c"constructor".as_ptr());
+                        is_constructor = eq_str(str_.value.p(), c"constructor".p());
                     }
                 }
                 if is_constructor {
-                    (*method).method_kind = MethodKind::Constructor;
+                    method.m().method_kind = MethodKind::Constructor;
                 }
             }
-            let fn_ = Self::make_2::<FunctionExpression>(this, key_start);
-            (*fn_).base_function_data.is_async = is_async;
-            (*fn_).base_function_data.is_generator = is_generator;
-            if !Self::parse_function_rest(
-                this,
-                if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
+            let fn_ = self.make::<FunctionExpression>(key_start);
+            fn_.m().base_function_data.is_async = is_async;
+            fn_.m().base_function_data.is_generator = is_generator;
+            if !self.parse_function_rest(
+                if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Expression>()).cast() },
                 key_start,
                 true,
                 matches!(method_kind, MethodKind::Get),
                 matches!(method_kind, MethodKind::Set),
-                matches!((*method).method_kind, MethodKind::Constructor),
+                matches!(method.method_kind, MethodKind::Constructor),
             ) {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            (*method).value = Self::finish(this, fn_);
-            return Self::finish(this, method) as *mut Node;
+            method.m().value = self.finish_function_expression(fn_);
+            return self.finish_method_definition(method).cast();
         }
         // Field definition.
-        let field = Self::make::<PropertyDefinition>(this, start);
-        (*field).key = key;
-        (*field).computed = computed;
-        (*field).is_static = is_static;
-        (*field).is_auto_accessor = is_auto_accessor;
-        if Self::eat(this, Tok::Assign) {
-            vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
+        let field = self.make::<PropertyDefinition>(start);
+        field.m().key = key;
+        field.m().computed = computed;
+        field.m().is_static = is_static;
+        field.m().is_auto_accessor = is_auto_accessor;
+        if self.eat(Tok::Assign) {
+            self.function_stack.push_back_copy(self.function_state);
             let mut state = ParserFunctionState::new();
             state.in_function = true;
             state.in_class_field_init = true;
             state.strict = true;
-            (*this).function_state = state;
-            (*field).value = Self::parse_assignment(this, false);
-            (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
-            vector::pop_back(&raw mut (*this).function_stack);
-            if (*field).value.is_null() {
-                return ptr::null_mut();
+            self.m().function_state = state;
+            field.m().value = self.parse_assignment(false);
+            self.m().function_state = *self.function_stack.back_mut();
+            self.function_stack.pop_back();
+            if field.value.is_null() {
+                return Ptr::null();
             }
         }
-        if !Self::consume_semicolon(this) {
-            return ptr::null_mut();
+        if !self.consume_semicolon() {
+            return Ptr::null();
         }
-        Self::finish(this, field) as *mut Node
+        self.finish_property_definition(field).cast()
     }
 
-    pub unsafe fn parse_property_key(this: *mut Self, computed: *mut bool, allow_private: bool) -> *mut Expression {
-        *computed = false;
-        let start = Self::start_pos(this);
-        match Self::peek_type(this) {
+    pub unsafe fn parse_property_key(&self, computed: Ptr<bool>, allow_private: bool) -> Ptr<Expression> {
+        *computed.m() = false;
+        let start = self.start_pos();
+        match self.peek_type() {
             Tok::String => {
-                let literal = Self::make_2::<StringLiteral>(this, start);
-                string::assign_str_str_2(&raw mut (*literal).value, &raw const (*Self::cur(this)).value);
-                (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<StringLiteral>(start);
+                literal.value.assign_str_str_2(self.cur().value.p());
+                literal.m().raw = self.slice(self.cur().start, self.cur().end);
+                self.advance();
+                self.finish_string_literal(literal).cast()
             }
             Tok::Number => {
-                let literal = Self::make::<NumericLiteral>(this, start);
-                (*literal).value = (*Self::cur(this)).number_value;
-                (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<NumericLiteral>(start);
+                literal.m().value = self.cur().number_value;
+                literal.m().raw = self.slice(self.cur().start, self.cur().end);
+                self.advance();
+                self.finish_numeric_literal(literal).cast()
             }
             Tok::BigInt => {
-                let literal = Self::make::<BigIntLiteral>(this, start);
-                (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<BigIntLiteral>(start);
+                literal.m().raw = self.slice(self.cur().start, self.cur().end);
+                self.advance();
+                self.finish_bigint_literal(literal).cast()
             }
             Tok::LeftBracket => {
-                Self::advance(this);
-                *computed = true;
-                let key = Self::parse_assignment(this, false);
+                self.advance();
+                *computed.m() = true;
+                let key = self.parse_assignment(false);
                 if key.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                if !Self::expect(this, Tok::RightBracket) {
-                    return ptr::null_mut();
+                if !self.expect(Tok::RightBracket) {
+                    return Ptr::null();
                 }
                 key
             }
             Tok::PrivateName => {
                 if !allow_private {
-                    Self::fail_unexpected(this);
-                    return ptr::null_mut();
+                    self.fail_unexpected();
+                    return Ptr::null();
                 }
-                let id = Self::make::<PrivateIdentifier>(this, start);
-                (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-                Self::advance(this);
-                Self::finish(this, id) as *mut Expression
+                let id = self.make::<PrivateIdentifier>(start);
+                id.m().name = self.intern(self.cur().value.p());
+                self.advance();
+                self.finish_private_identifier(id).cast()
             }
             _ => {
-                if Self::check(this, Tok::Name) || is_keyword(Self::peek_type(this)) {
-                    return Self::parse_identifier_name(this) as *mut Expression;
+                if self.check(Tok::Name) || is_keyword(self.peek_type()) {
+                    return self.parse_identifier_name().cast();
                 }
-                Self::fail_unexpected(this);
-                ptr::null_mut()
+                self.fail_unexpected();
+                Ptr::null()
             }
         }
     }
@@ -2063,242 +2428,243 @@ impl Parser {
     // Expressions
 
     /// --- expressions ---
-    pub unsafe fn parse_expression(this: *mut Self, no_in: bool) -> *mut Expression {
-        let start = Self::start_pos(this);
-        let expression = Self::parse_assignment(this, no_in);
+    pub unsafe fn parse_expression(&self, no_in: bool) -> Ptr<Expression> {
+        let start = self.start_pos();
+        let expression = self.parse_assignment(no_in);
         if expression.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Self::check(this, Tok::Comma) {
+        if !self.check(Tok::Comma) {
             return expression;
         }
-        let sequence = Self::make_2::<SequenceExpression>(this, start);
-        vector::push_back_copy(&raw mut (*sequence).expressions, expression);
-        while Self::eat(this, Tok::Comma) {
-            let next = Self::parse_assignment(this, no_in);
+        let sequence = self.make::<SequenceExpression>(start);
+        sequence.expressions.push_back_copy(expression);
+        while self.eat(Tok::Comma) {
+            let next = self.parse_assignment(no_in);
             if next.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut (*sequence).expressions, next);
+            sequence.expressions.push_back_copy(next);
         }
-        Self::finish(this, sequence) as *mut Expression
+        self.finish_sequence_expression(sequence).cast()
     }
 
-    pub unsafe fn parse_assignment(this: *mut Self, no_in: bool) -> *mut Expression {
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+    pub unsafe fn parse_assignment(&self, no_in: bool) -> Ptr<Expression> {
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                Self::start_pos(this),
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if Self::has_error(this) {
-            return ptr::null_mut();
+        if self.has_error() {
+            return Ptr::null();
         }
-        if Self::check_name(this, string_view::of(c"yield"))
-            && ((*this).function_state.is_generator || (*this).function_state.strict)
+        if self.check_name(string_view::of(c"yield"))
+            && (self.function_state.is_generator || self.function_state.strict)
         {
-            if (*this).function_state.is_generator {
-                return Self::parse_yield(this, no_in);
+            if self.function_state.is_generator {
+                return self.parse_yield(no_in);
             }
             // `yield` in strict non-generator code is a reserved word.
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        let start = Self::start_pos(this);
+        let start = self.start_pos();
         // Single-identifier arrow function: x => ...
-        if Self::check(this, Tok::Name)
-            && Self::is_identifier_token(this)
-            && !Self::check_name(this, string_view::of(c"async"))
-        {
-            rt::object!(Token, next = Self::peek_next(this));
-            if matches!((*next).type_, Tok::Arrow) && !(*next).newline_before {
-                let param = Self::parse_binding_identifier(this);
+        if self.check(Tok::Name) && self.is_identifier_token() && !self.check_name(string_view::of(c"async")) {
+            rt::object!(Token, next = self.peek_next());
+            if matches!(next.type_, Tok::Arrow) && !next.newline_before {
+                let param = self.parse_binding_identifier();
                 if param.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                Self::advance(this); // =>
-                return Self::parse_arrow_from_params(
-                    this,
-                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param as *mut Expression]))).0,
+                self.advance(); // =>
+                return self.parse_arrow_from_params(
+                    Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param.cast()]))).0),
                     start,
                     false,
                 );
             }
         }
-        if Self::check_name(this, string_view::of(c"async")) {
+        if self.check_name(string_view::of(c"async")) {
             // async x => ... (async function/arrow with parens are handled by the
             // primary expression parser), or `async => ...` with async as the
             // parameter name.
-            rt::object!(Token, next = Self::peek_next(this));
-            if matches!((*next).type_, Tok::Arrow) && !(*next).newline_before {
-                let param = Self::parse_binding_identifier(this);
+            rt::object!(Token, next = self.peek_next());
+            if matches!(next.type_, Tok::Arrow) && !next.newline_before {
+                let param = self.parse_binding_identifier();
                 if param.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                Self::advance(this); // =>
-                return Self::parse_arrow_from_params(
-                    this,
-                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param as *mut Expression]))).0,
+                self.advance(); // =>
+                return self.parse_arrow_from_params(
+                    Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param.cast()]))).0),
                     start,
                     false,
                 );
             }
-            if matches!((*next).type_, Tok::Name) && !(*next).newline_before {
-                rt::object!(Token, next2 = Self::peek_next2(this));
-                if matches!((*next2).type_, Tok::Arrow) && !(*next2).newline_before {
-                    Self::advance(this); // async
-                    vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
-                    (*this).function_state.is_async = true;
-                    let param = Self::parse_binding_identifier(this);
-                    (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
-                    vector::pop_back(&raw mut (*this).function_stack);
+            if matches!(next.type_, Tok::Name) && !next.newline_before {
+                rt::object!(Token, next2 = self.peek_next2());
+                if matches!(next2.type_, Tok::Arrow) && !next2.newline_before {
+                    self.advance(); // async
+                    self.function_stack.push_back_copy(self.function_state);
+                    self.m().function_state.is_async = true;
+                    let param = self.parse_binding_identifier();
+                    self.m().function_state = *self.function_stack.back_mut();
+                    self.function_stack.pop_back();
                     if param.is_null() {
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    Self::advance(this); // =>
-                    return Self::parse_arrow_from_params(
-                        this,
-                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
-                            param as *mut Expression
-                        ])))
-                        .0,
+                    self.advance(); // =>
+                    return self.parse_arrow_from_params(
+                        Ptr::to(
+                            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[param.cast()]))).0,
+                        ),
                         start,
                         true,
                     );
                 }
             }
         }
-        let mut left = Self::parse_conditional(this, no_in);
+        let mut left = self.parse_conditional(no_in);
         if left.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         let mut op = AssignOp::Assign;
-        if !assign_op_of_token(Self::peek_type(this), &raw mut op) {
+        if !assign_op_of_token(self.peek_type(), op.p()) {
             return left;
         }
-        if Self::is_bare_arrow(this, left) {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+        if self.is_bare_arrow(left) {
+            self.fail_unexpected();
+            return Ptr::null();
         }
         if matches!(op, AssignOp::Assign)
-            && ((*left).base.is::<{ ObjectExpression::KIND as u8 }>()
-                || (*left).base.is::<{ ArrayExpression::KIND as u8 }>())
+            && (left.is::<{ ObjectExpression::KIND as u8 }>() || left.is::<{ ArrayExpression::KIND as u8 }>())
         {
-            left = Self::to_pattern(this, left, false);
+            left = self.to_pattern(left, false);
             if left.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-        } else if !Self::is_valid_simple_assignment_target(this, left) {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(
-                    c"Invalid left-hand side in assignment".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                (*left).base.start,
+        } else if !self.is_valid_simple_assignment_target(left) {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Invalid left-hand side in assignment".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                left.start,
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::advance(this); // operator
-        let assignment = Self::make::<AssignmentExpression>(this, (*left).base.start);
-        (*assignment).op = op;
-        (*assignment).left = left;
-        (*assignment).right = Self::parse_assignment(this, no_in);
-        if (*assignment).right.is_null() {
-            return ptr::null_mut();
+        self.advance(); // operator
+        let assignment = self.make::<AssignmentExpression>(left.start);
+        assignment.m().op = op;
+        assignment.m().left = left;
+        assignment.m().right = self.parse_assignment(no_in);
+        if assignment.right.is_null() {
+            return Ptr::null();
         }
-        Self::finish(this, assignment) as *mut Expression
+        self.finish_assignment_expression(assignment).cast()
     }
 
-    pub unsafe fn parse_yield(this: *mut Self, no_in: bool) -> *mut Expression {
-        let yield_ = Self::make::<YieldExpression>(this, Self::start_pos(this));
-        Self::advance(this); // yield
-        if (*Self::cur(this)).newline_before {
-            return Self::finish(this, yield_) as *mut Expression;
+    pub unsafe fn parse_yield(&self, no_in: bool) -> Ptr<Expression> {
+        let yield_ = self.make::<YieldExpression>(self.start_pos());
+        self.advance(); // yield
+        if self.cur().newline_before {
+            return self.finish_yield_expression(yield_).cast();
         }
-        if Self::eat(this, Tok::Mul) {
-            (*yield_).delegate = true;
-            (*yield_).argument = Self::parse_assignment(this, no_in);
-            if (*yield_).argument.is_null() {
-                return ptr::null_mut();
+        if self.eat(Tok::Mul) {
+            yield_.m().delegate = true;
+            yield_.m().argument = self.parse_assignment(no_in);
+            if yield_.argument.is_null() {
+                return Ptr::null();
             }
-            return Self::finish(this, yield_) as *mut Expression;
+            return self.finish_yield_expression(yield_).cast();
         }
-        if Self::token_starts_expression(this) {
-            (*yield_).argument = Self::parse_assignment(this, no_in);
-            if (*yield_).argument.is_null() {
-                return ptr::null_mut();
+        if self.token_starts_expression() {
+            yield_.m().argument = self.parse_assignment(no_in);
+            if yield_.argument.is_null() {
+                return Ptr::null();
             }
         }
-        Self::finish(this, yield_) as *mut Expression
+        self.finish_yield_expression(yield_).cast()
     }
 
-    pub unsafe fn parse_conditional(this: *mut Self, no_in: bool) -> *mut Expression {
-        let start = Self::start_pos(this);
-        let test = Self::parse_binary(this, 0, no_in);
+    pub unsafe fn parse_conditional(&self, no_in: bool) -> Ptr<Expression> {
+        let start = self.start_pos();
+        let test = self.parse_binary(0, no_in);
         if test.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Self::check(this, Tok::Question) {
+        if !self.check(Tok::Question) {
             return test;
         }
-        if Self::is_bare_arrow(this, test) {
+        if self.is_bare_arrow(test) {
             return test;
         }
-        Self::advance(this);
-        let conditional = Self::make::<ConditionalExpression>(this, start);
-        (*conditional).test = test;
-        (*conditional).consequent = Self::parse_assignment(this, false);
-        if (*conditional).consequent.is_null() {
-            return ptr::null_mut();
+        self.advance();
+        let conditional = self.make::<ConditionalExpression>(start);
+        conditional.m().test = test;
+        conditional.m().consequent = self.parse_assignment(false);
+        if conditional.consequent.is_null() {
+            return Ptr::null();
         }
-        if !Self::expect(this, Tok::Colon) {
-            return ptr::null_mut();
+        if !self.expect(Tok::Colon) {
+            return Ptr::null();
         }
-        (*conditional).alternate = Self::parse_assignment(this, no_in);
-        if (*conditional).alternate.is_null() {
-            return ptr::null_mut();
+        conditional.m().alternate = self.parse_assignment(no_in);
+        if conditional.alternate.is_null() {
+            return Ptr::null();
         }
-        Self::finish(this, conditional) as *mut Expression
+        self.finish_conditional_expression(conditional).cast()
     }
 
-    pub unsafe fn parse_binary(this: *mut Self, min_precedence: i32, no_in: bool) -> *mut Expression {
+    pub unsafe fn parse_binary(&self, min_precedence: i32, no_in: bool) -> Ptr<Expression> {
         // The right operand of a right-associative operator (`**`) recurses into
         // parse_binary, so this frame counts toward the nesting depth.
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                Self::start_pos(this),
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let start = Self::start_pos(this);
-        let mut left: *mut Expression;
-        if Self::check(this, Tok::PrivateName) {
+        let start = self.start_pos();
+        let mut left: Ptr<Expression>;
+        if self.check(Tok::PrivateName) {
             // `#x in obj`
-            rt::object!(Token, next = Self::peek_next(this));
-            if !matches!((*next).type_, Tok::In) || no_in {
-                Self::fail_unexpected(this);
-                return ptr::null_mut();
+            rt::object!(Token, next = self.peek_next());
+            if !matches!(next.type_, Tok::In) || no_in {
+                self.fail_unexpected();
+                return Ptr::null();
             }
-            let id = Self::make::<PrivateIdentifier>(this, start);
-            (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-            Self::advance(this);
-            left = Self::finish(this, id) as *mut Expression;
+            let id = self.make::<PrivateIdentifier>(start);
+            id.m().name = self.intern(self.cur().value.p());
+            self.advance();
+            left = self.finish_private_identifier(id).cast();
         } else {
-            left = Self::parse_unary(this);
+            left = self.parse_unary();
             if left.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            if Self::is_bare_arrow(this, left) {
+            if self.is_bare_arrow(left) {
                 return left;
             }
         }
@@ -2307,69 +2673,69 @@ impl Parser {
             let mut bin_op = BinaryOp::Add;
             let mut log_op = LogicalOp::And;
             let mut is_logical = false;
-            let precedence = binary_precedence_of_token(
-                Self::peek_type(this),
-                no_in,
-                &raw mut bin_op,
-                &raw mut log_op,
-                &raw mut is_logical,
-            );
+            let precedence =
+                binary_precedence_of_token(self.peek_type(), no_in, bin_op.p(), log_op.p(), is_logical.p());
             if precedence == 0 || precedence <= min_precedence {
                 break;
             }
             chain_depth = chain_depth.wrapping_add(1);
-            if (*this).depth.wrapping_add(chain_depth) > MAX_DEPTH {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Maximum nesting depth exceeded".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    Self::start_pos(this),
+            if self.depth.wrapping_add(chain_depth) > MAX_DEPTH {
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Maximum nesting depth exceeded".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.start_pos(),
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            Self::advance(this);
+            self.advance();
             // `**` is right-associative.
             let right_min: i32 =
                 if matches!(bin_op, BinaryOp::Exp) && !is_logical { precedence - 1 } else { precedence };
-            let right = Self::parse_binary(this, right_min, no_in);
+            let right = self.parse_binary(right_min, no_in);
             if right.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
             if is_logical {
-                let logical = Self::make::<LogicalExpression>(this, start);
-                (*logical).op = log_op;
-                (*logical).left = left;
-                (*logical).right = right;
-                left = Self::finish(this, logical) as *mut Expression;
+                let logical = self.make::<LogicalExpression>(start);
+                logical.m().op = log_op;
+                logical.m().left = left;
+                logical.m().right = right;
+                left = self.finish_logical_expression(logical).cast();
             } else {
-                let binary = Self::make::<BinaryExpression>(this, start);
-                (*binary).op = bin_op;
-                (*binary).left = left;
-                (*binary).right = right;
-                left = Self::finish(this, binary) as *mut Expression;
+                let binary = self.make::<BinaryExpression>(start);
+                binary.m().op = bin_op;
+                binary.m().left = left;
+                binary.m().right = right;
+                left = self.finish_binary_expression(binary).cast();
             }
         }
         left
     }
 
-    pub unsafe fn parse_unary(this: *mut Self) -> *mut Expression {
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+    pub unsafe fn parse_unary(&self) -> Ptr<Expression> {
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                Self::start_pos(this),
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let start = Self::start_pos(this);
+        let start = self.start_pos();
         let mut op = UnaryOp::Minus;
         let mut is_unary = true;
-        match Self::peek_type(this) {
+        match self.peek_type() {
             Tok::Sub => {
                 op = UnaryOp::Minus;
             }
@@ -2397,1058 +2763,1049 @@ impl Parser {
             }
         }
         if is_unary {
-            Self::advance(this);
-            let unary = Self::make::<UnaryExpression>(this, start);
-            (*unary).op = op;
-            (*unary).argument = Self::parse_unary(this);
-            if (*unary).argument.is_null() {
-                return ptr::null_mut();
+            self.advance();
+            let unary = self.make::<UnaryExpression>(start);
+            unary.m().op = op;
+            unary.m().argument = self.parse_unary();
+            if unary.argument.is_null() {
+                return Ptr::null();
             }
-            return Self::finish(this, unary) as *mut Expression;
+            return self.finish_unary_expression(unary).cast();
         }
-        if Self::check(this, Tok::Inc) || Self::check(this, Tok::Dec) {
-            let update = Self::make::<UpdateExpression>(this, start);
-            (*update).op = if Self::check(this, Tok::Inc) { UpdateOp::Increment } else { UpdateOp::Decrement };
-            (*update).prefix = true;
-            Self::advance(this);
-            (*update).argument = Self::parse_unary(this);
-            if (*update).argument.is_null() {
-                return ptr::null_mut();
+        if self.check(Tok::Inc) || self.check(Tok::Dec) {
+            let update = self.make::<UpdateExpression>(start);
+            update.m().op = if self.check(Tok::Inc) { UpdateOp::Increment } else { UpdateOp::Decrement };
+            update.m().prefix = true;
+            self.advance();
+            update.m().argument = self.parse_unary();
+            if update.argument.is_null() {
+                return Ptr::null();
             }
-            if !Self::is_valid_simple_assignment_target(this, (*update).argument) {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid left-hand side expression in prefix operation".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*(*update).argument).base.start,
+            if !self.is_valid_simple_assignment_target(update.argument) {
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid left-hand side expression in prefix operation".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    update.argument.start,
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            return Self::finish(this, update) as *mut Expression;
+            return self.finish_update_expression(update).cast();
         }
-        if Self::check_name(this, string_view::of(c"await")) && (*this).function_state.is_async {
-            let await_expression = Self::make::<AwaitExpression>(this, start);
-            Self::advance(this);
-            (*await_expression).argument = Self::parse_unary(this);
-            if (*await_expression).argument.is_null() {
-                return ptr::null_mut();
+        if self.check_name(string_view::of(c"await")) && self.function_state.is_async {
+            let await_expression = self.make::<AwaitExpression>(start);
+            self.advance();
+            await_expression.m().argument = self.parse_unary();
+            if await_expression.argument.is_null() {
+                return Ptr::null();
             }
-            return Self::finish(this, await_expression) as *mut Expression;
+            return self.finish_await_expression(await_expression).cast();
         }
-        Self::parse_postfix(this)
+        self.parse_postfix()
     }
 
-    pub unsafe fn parse_postfix(this: *mut Self) -> *mut Expression {
-        let start = Self::start_pos(this);
-        let expression = Self::parse_left_hand_side(this);
+    pub unsafe fn parse_postfix(&self) -> Ptr<Expression> {
+        let start = self.start_pos();
+        let expression = self.parse_left_hand_side();
         if expression.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (Self::check(this, Tok::Inc) || Self::check(this, Tok::Dec)) && !(*Self::cur(this)).newline_before {
-            if !Self::is_valid_simple_assignment_target(this, expression) {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid left-hand side expression in postfix operation".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*expression).base.start,
+        if (self.check(Tok::Inc) || self.check(Tok::Dec)) && !self.cur().newline_before {
+            if !self.is_valid_simple_assignment_target(expression) {
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid left-hand side expression in postfix operation".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    expression.start,
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            let update = Self::make::<UpdateExpression>(this, start);
-            (*update).op = if Self::check(this, Tok::Inc) { UpdateOp::Increment } else { UpdateOp::Decrement };
-            (*update).prefix = false;
-            (*update).argument = expression;
-            Self::advance(this);
-            return Self::finish(this, update) as *mut Expression;
+            let update = self.make::<UpdateExpression>(start);
+            update.m().op = if self.check(Tok::Inc) { UpdateOp::Increment } else { UpdateOp::Decrement };
+            update.m().prefix = false;
+            update.m().argument = expression;
+            self.advance();
+            return self.finish_update_expression(update).cast();
         }
         expression
     }
 
-    pub unsafe fn parse_left_hand_side(this: *mut Self) -> *mut Expression {
-        let start = Self::start_pos(this);
-        let base = Self::parse_primary(this);
+    pub unsafe fn parse_left_hand_side(&self) -> Ptr<Expression> {
+        let start = self.start_pos();
+        let base = self.parse_primary();
         if base.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if Self::is_bare_arrow(this, base) {
+        if self.is_bare_arrow(base) {
             return base;
         }
-        Self::parse_subscripts(this, base, start, false)
+        self.parse_subscripts(base, start, false)
     }
 
-    pub unsafe fn parse_subscripts(
-        this: *mut Self,
-        mut base: *mut Expression,
-        start: i32,
-        no_calls: bool,
-    ) -> *mut Expression {
+    pub unsafe fn parse_subscripts(&self, mut base: Ptr<Expression>, start: i32, no_calls: bool) -> Ptr<Expression> {
         let mut maybe_async_arrow = false;
-        let id = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>(base as *mut Node);
+        let id = base.as_mut::<Identifier, { Identifier::KIND as u8 }>();
         if !id.is_null() {
-            maybe_async_arrow = eq((*id).name, string_view::of(c"async"))
-                && !(*Self::cur(this)).newline_before
-                && (*base).base.end == Self::prev_end(this);
+            maybe_async_arrow =
+                eq(id.name, string_view::of(c"async")) && !self.cur().newline_before && base.end == self.prev_end();
         }
         let mut optional_chained = false;
         let mut chain_depth: i32 = 0;
         loop {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+            if self.has_error() {
+                return Ptr::null();
             }
-            if Self::check(this, Tok::Period) {
-                Self::advance(this);
-                let member = Self::make::<MemberExpression>(this, start);
-                (*member).object = base;
-                if Self::check(this, Tok::PrivateName) {
-                    let id = Self::make::<PrivateIdentifier>(this, Self::start_pos(this));
-                    (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-                    Self::advance(this);
-                    (*member).property = Self::finish(this, id) as *mut Expression;
+            if self.check(Tok::Period) {
+                self.advance();
+                let member = self.make::<MemberExpression>(start);
+                member.m().object = base;
+                if self.check(Tok::PrivateName) {
+                    let id = self.make::<PrivateIdentifier>(self.start_pos());
+                    id.m().name = self.intern(self.cur().value.p());
+                    self.advance();
+                    member.m().property = self.finish_private_identifier(id).cast();
                 } else {
-                    (*member).property = Self::parse_identifier_name(this) as *mut Expression;
-                    if (*member).property.is_null() {
-                        return ptr::null_mut();
+                    member.m().property = self.parse_identifier_name().cast();
+                    if member.property.is_null() {
+                        return Ptr::null();
                     }
                 }
-                base = Self::finish(this, member) as *mut Expression;
-            } else if Self::check(this, Tok::QuestionPeriod) {
-                Self::advance(this);
+                base = self.finish_member_expression(member).cast();
+            } else if self.check(Tok::QuestionPeriod) {
+                self.advance();
                 optional_chained = true;
-                if Self::check(this, Tok::LeftParen) {
+                if self.check(Tok::LeftParen) {
                     if no_calls {
-                        Self::fail_unexpected(this);
-                        return ptr::null_mut();
+                        self.fail_unexpected();
+                        return Ptr::null();
                     }
-                    let call = Self::make_2::<CallExpression>(this, start);
-                    (*call).callee = base;
-                    (*call).optional = true;
-                    if !Self::parse_arguments(this, &raw mut (*call).arguments) {
-                        return ptr::null_mut();
+                    let call = self.make::<CallExpression>(start);
+                    call.m().callee = base;
+                    call.m().optional = true;
+                    if !self.parse_arguments(call.arguments.p()) {
+                        return Ptr::null();
                     }
-                    base = Self::finish(this, call) as *mut Expression;
-                } else if Self::check(this, Tok::LeftBracket) {
-                    Self::advance(this);
-                    let member = Self::make::<MemberExpression>(this, start);
-                    (*member).object = base;
-                    (*member).computed = true;
-                    (*member).optional = true;
-                    (*member).property = Self::parse_expression(this, false);
-                    if (*member).property.is_null() {
-                        return ptr::null_mut();
+                    base = self.finish_call_expression(call).cast();
+                } else if self.check(Tok::LeftBracket) {
+                    self.advance();
+                    let member = self.make::<MemberExpression>(start);
+                    member.m().object = base;
+                    member.m().computed = true;
+                    member.m().optional = true;
+                    member.m().property = self.parse_expression(false);
+                    if member.property.is_null() {
+                        return Ptr::null();
                     }
-                    if !Self::expect(this, Tok::RightBracket) {
-                        return ptr::null_mut();
+                    if !self.expect(Tok::RightBracket) {
+                        return Ptr::null();
                     }
-                    base = Self::finish(this, member) as *mut Expression;
-                } else if Self::check(this, Tok::PrivateName) {
-                    let member = Self::make::<MemberExpression>(this, start);
-                    (*member).object = base;
-                    (*member).optional = true;
-                    let id = Self::make::<PrivateIdentifier>(this, Self::start_pos(this));
-                    (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-                    Self::advance(this);
-                    (*member).property = Self::finish(this, id) as *mut Expression;
-                    base = Self::finish(this, member) as *mut Expression;
+                    base = self.finish_member_expression(member).cast();
+                } else if self.check(Tok::PrivateName) {
+                    let member = self.make::<MemberExpression>(start);
+                    member.m().object = base;
+                    member.m().optional = true;
+                    let id = self.make::<PrivateIdentifier>(self.start_pos());
+                    id.m().name = self.intern(self.cur().value.p());
+                    self.advance();
+                    member.m().property = self.finish_private_identifier(id).cast();
+                    base = self.finish_member_expression(member).cast();
                 } else {
-                    let member = Self::make::<MemberExpression>(this, start);
-                    (*member).object = base;
-                    (*member).optional = true;
-                    (*member).property = Self::parse_identifier_name(this) as *mut Expression;
-                    if (*member).property.is_null() {
-                        return ptr::null_mut();
+                    let member = self.make::<MemberExpression>(start);
+                    member.m().object = base;
+                    member.m().optional = true;
+                    member.m().property = self.parse_identifier_name().cast();
+                    if member.property.is_null() {
+                        return Ptr::null();
                     }
-                    base = Self::finish(this, member) as *mut Expression;
+                    base = self.finish_member_expression(member).cast();
                 }
-            } else if Self::check(this, Tok::LeftBracket) {
-                Self::advance(this);
-                let member = Self::make::<MemberExpression>(this, start);
-                (*member).object = base;
-                (*member).computed = true;
-                (*member).property = Self::parse_expression(this, false);
-                if (*member).property.is_null() {
-                    return ptr::null_mut();
+            } else if self.check(Tok::LeftBracket) {
+                self.advance();
+                let member = self.make::<MemberExpression>(start);
+                member.m().object = base;
+                member.m().computed = true;
+                member.m().property = self.parse_expression(false);
+                if member.property.is_null() {
+                    return Ptr::null();
                 }
-                if !Self::expect(this, Tok::RightBracket) {
-                    return ptr::null_mut();
+                if !self.expect(Tok::RightBracket) {
+                    return Ptr::null();
                 }
-                base = Self::finish(this, member) as *mut Expression;
-            } else if !no_calls && Self::check(this, Tok::LeftParen) {
+                base = self.finish_member_expression(member).cast();
+            } else if !no_calls && self.check(Tok::LeftParen) {
                 rt::scoped!(
-                    vector<*mut Expression, allocator<*mut Expression>>,
-                    arguments = vector::<*mut Expression, allocator<*mut Expression>>::new()
+                    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+                    arguments = vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()
                 );
-                if !Self::parse_arguments(this, &raw mut arguments) {
-                    return ptr::null_mut();
+                if !self.parse_arguments(arguments.p()) {
+                    return Ptr::null();
                 }
-                if maybe_async_arrow && Self::check(this, Tok::Arrow) && !(*Self::cur(this)).newline_before {
-                    Self::advance(this); // =>
-                    return Self::parse_arrow_from_params(
-                        this,
-                        &mut rt::scoped(vector::new_move(&raw mut arguments)).0,
+                if maybe_async_arrow && self.check(Tok::Arrow) && !self.cur().newline_before {
+                    self.advance(); // =>
+                    return self.parse_arrow_from_params(
+                        Ptr::to(&mut rt::scoped(vector::new_move(arguments.p())).0),
                         start,
                         true,
                     );
                 }
-                let call = Self::make_2::<CallExpression>(this, start);
-                (*call).callee = base;
-                vector::assign_move(&raw mut (*call).arguments, &raw mut arguments);
-                base = Self::finish(this, call) as *mut Expression;
-            } else if Self::check(this, Tok::TemplateHead) || Self::check(this, Tok::NoSubstitutionTemplate) {
+                let call = self.make::<CallExpression>(start);
+                call.m().callee = base;
+                call.arguments.assign_move(arguments.p());
+                base = self.finish_call_expression(call).cast();
+            } else if self.check(Tok::TemplateHead) || self.check(Tok::NoSubstitutionTemplate) {
                 if optional_chained {
-                    Self::fail(
-                        this,
-                        &rt::scoped(string::with_value(
-                            c"Invalid tagged template on optional chain".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        ))
-                        .0,
-                        Self::start_pos(this),
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"Invalid tagged template on optional chain".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        self.start_pos(),
                     );
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                let tagged = Self::make::<TaggedTemplateExpression>(this, start);
-                (*tagged).tag = base;
-                let quasi = Self::parse_template_literal(this, true);
+                let tagged = self.make::<TaggedTemplateExpression>(start);
+                tagged.m().tag = base;
+                let quasi = self.parse_template_literal(true);
                 if quasi.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                (*tagged).quasi = Node::cast_mut::<TemplateLiteral>(quasi as *mut Node);
-                base = Self::finish(this, tagged) as *mut Expression;
+                tagged.m().quasi = (*quasi).cast_mut::<TemplateLiteral>();
+                base = self.finish_tagged_template_expression(tagged).cast();
             } else {
                 break;
             }
             chain_depth = chain_depth.wrapping_add(1);
-            if (*this).depth.wrapping_add(chain_depth) > MAX_DEPTH {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Maximum nesting depth exceeded".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    Self::start_pos(this),
+            if self.depth.wrapping_add(chain_depth) > MAX_DEPTH {
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Maximum nesting depth exceeded".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    self.start_pos(),
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
             maybe_async_arrow = false;
         }
         if optional_chained {
-            let chain = Self::make::<ChainExpression>(this, start);
-            (*chain).expression = base;
-            return Self::finish(this, chain) as *mut Expression;
+            let chain = self.make::<ChainExpression>(start);
+            chain.m().expression = base;
+            return self.finish_chain_expression(chain).cast();
         }
         base
     }
 
-    pub unsafe fn parse_arguments(
-        this: *mut Self,
-        arguments: *mut vector<*mut Expression, allocator<*mut Expression>>,
-    ) -> bool {
-        if !Self::expect(this, Tok::LeftParen) {
+    pub unsafe fn parse_arguments(&self, arguments: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>) -> bool {
+        if !self.expect(Tok::LeftParen) {
             return false;
         }
-        while !Self::check(this, Tok::RightParen) {
-            if Self::has_error(this) {
+        while !self.check(Tok::RightParen) {
+            if self.has_error() {
                 return false;
             }
-            let argument = Self::parse_spread_or_assignment(this);
+            let argument = self.parse_spread_or_assignment();
             if argument.is_null() {
                 return false;
             }
-            vector::push_back_copy(arguments, argument);
-            if !Self::check(this, Tok::RightParen) && !Self::expect(this, Tok::Comma) {
+            arguments.push_back_copy(argument);
+            if !self.check(Tok::RightParen) && !self.expect(Tok::Comma) {
                 return false;
             }
         }
-        Self::expect(this, Tok::RightParen)
+        self.expect(Tok::RightParen)
     }
 
-    pub unsafe fn parse_spread_or_assignment(this: *mut Self) -> *mut Expression {
-        if Self::check(this, Tok::Ellipsis) {
-            let spread = Self::make::<SpreadElement>(this, Self::start_pos(this));
-            Self::advance(this);
-            (*spread).argument = Self::parse_assignment(this, false);
-            if (*spread).argument.is_null() {
-                return ptr::null_mut();
+    pub unsafe fn parse_spread_or_assignment(&self) -> Ptr<Expression> {
+        if self.check(Tok::Ellipsis) {
+            let spread = self.make::<SpreadElement>(self.start_pos());
+            self.advance();
+            spread.m().argument = self.parse_assignment(false);
+            if spread.argument.is_null() {
+                return Ptr::null();
             }
-            return Self::finish(this, spread) as *mut Expression;
+            return self.finish_spread_element(spread).cast();
         }
-        Self::parse_assignment(this, false)
+        self.parse_assignment(false)
     }
 
-    pub unsafe fn parse_new_expression(this: *mut Self) -> *mut Expression {
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+    pub unsafe fn parse_new_expression(&self) -> Ptr<Expression> {
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                Self::start_pos(this),
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let start = Self::start_pos(this);
-        Self::advance(this); // new
-        if Self::eat(this, Tok::Period) {
-            if !Self::check_name(this, string_view::of(c"target")) {
-                Self::fail_unexpected(this);
-                return ptr::null_mut();
+        let start = self.start_pos();
+        self.advance(); // new
+        if self.eat(Tok::Period) {
+            if !self.check_name(string_view::of(c"target")) {
+                self.fail_unexpected();
+                return Ptr::null();
             }
-            Self::advance(this);
-            let meta = Self::make::<MetaProperty>(this, start);
-            (*meta).meta_kind = MetaPropertyKind::NewTarget;
-            return Self::finish(this, meta) as *mut Expression;
+            self.advance();
+            let meta = self.make::<MetaProperty>(start);
+            meta.m().meta_kind = MetaPropertyKind::NewTarget;
+            return self.finish_meta_property(meta).cast();
         }
-        let new_expression = Self::make_2::<NewExpression>(this, start);
-        let callee_start = Self::start_pos(this);
-        let mut callee: *mut Expression = if Self::check(this, Tok::New) {
-            Self::parse_new_expression(this)
-        } else if Self::check(this, Tok::Import) {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Cannot use new with import".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                Self::start_pos(this),
+        let new_expression = self.make::<NewExpression>(start);
+        let callee_start = self.start_pos();
+        let mut callee: Ptr<Expression> = if self.check(Tok::New) {
+            self.parse_new_expression()
+        } else if self.check(Tok::Import) {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Cannot use new with import".p(), rt::zeroed!(allocator<i8>)))
+                        .0,
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         } else {
-            Self::parse_primary(this)
+            self.parse_primary()
         };
         if callee.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        callee = Self::parse_subscripts(this, callee, callee_start, true);
+        callee = self.parse_subscripts(callee, callee_start, true);
         if callee.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if (*callee).base.is::<{ ChainExpression::KIND as u8 }>() {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(
-                    c"Invalid optional chain from new expression".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                (*callee).base.start,
+        if callee.is::<{ ChainExpression::KIND as u8 }>() {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Invalid optional chain from new expression".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                callee.start,
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        (*new_expression).callee = callee;
-        if Self::check(this, Tok::LeftParen) && !Self::parse_arguments(this, &raw mut (*new_expression).arguments) {
-            return ptr::null_mut();
+        new_expression.m().callee = callee;
+        if self.check(Tok::LeftParen) && !self.parse_arguments(new_expression.arguments.p()) {
+            return Ptr::null();
         }
-        Self::finish(this, new_expression) as *mut Expression
+        self.finish_new_expression(new_expression).cast()
     }
 
-    pub unsafe fn parse_super(this: *mut Self) -> *mut Expression {
-        let super_ = Self::make::<Super>(this, Self::start_pos(this));
-        Self::advance(this);
-        if !Self::check(this, Tok::LeftParen) && !Self::check(this, Tok::Period) && !Self::check(this, Tok::LeftBracket)
-        {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(
-                    c"'super' keyword unexpected here".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                (*super_).base.base.start,
+    pub unsafe fn parse_super(&self) -> Ptr<Expression> {
+        let super_ = self.make::<Super>(self.start_pos());
+        self.advance();
+        if !self.check(Tok::LeftParen) && !self.check(Tok::Period) && !self.check(Tok::LeftBracket) {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"'super' keyword unexpected here".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
+                    .0,
+                ),
+                super_.start,
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::finish(this, super_) as *mut Expression
+        self.finish_super(super_).cast()
     }
 
-    pub unsafe fn parse_import_expression_or_meta(this: *mut Self) -> *mut Expression {
-        let start = Self::start_pos(this);
-        Self::advance(this); // import
+    pub unsafe fn parse_import_expression_or_meta(&self) -> Ptr<Expression> {
+        let start = self.start_pos();
+        self.advance(); // import
         let mut is_defer = false;
-        if Self::eat(this, Tok::Period) {
-            if Self::check_name(this, string_view::of(c"defer")) {
-                Self::advance(this);
+        if self.eat(Tok::Period) {
+            if self.check_name(string_view::of(c"defer")) {
+                self.advance();
                 is_defer = true;
             } else {
-                if !Self::expect_name(this, string_view::of(c"meta")) {
-                    return ptr::null_mut();
+                if !self.expect_name(string_view::of(c"meta")) {
+                    return Ptr::null();
                 }
-                let meta = Self::make::<MetaProperty>(this, start);
-                (*meta).meta_kind = MetaPropertyKind::ImportMeta;
-                return Self::finish(this, meta) as *mut Expression;
+                let meta = self.make::<MetaProperty>(start);
+                meta.m().meta_kind = MetaPropertyKind::ImportMeta;
+                return self.finish_meta_property(meta).cast();
             }
         }
-        let import = Self::make::<ImportExpression>(this, start);
-        (*import).is_defer = is_defer;
-        if !Self::expect(this, Tok::LeftParen) {
-            return ptr::null_mut();
+        let import = self.make::<ImportExpression>(start);
+        import.m().is_defer = is_defer;
+        if !self.expect(Tok::LeftParen) {
+            return Ptr::null();
         }
-        (*import).source = Self::parse_assignment(this, false);
-        if (*import).source.is_null() {
-            return ptr::null_mut();
+        import.m().source = self.parse_assignment(false);
+        if import.source.is_null() {
+            return Ptr::null();
         }
-        if Self::eat(this, Tok::Comma) && !Self::check(this, Tok::RightParen) {
-            (*import).options = Self::parse_assignment(this, false);
-            if (*import).options.is_null() {
-                return ptr::null_mut();
+        if self.eat(Tok::Comma) && !self.check(Tok::RightParen) {
+            import.m().options = self.parse_assignment(false);
+            if import.options.is_null() {
+                return Ptr::null();
             }
-            Self::eat(this, Tok::Comma);
+            self.eat(Tok::Comma);
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        Self::finish(this, import) as *mut Expression
+        self.finish_import_expression(import).cast()
     }
 
-    pub unsafe fn parse_native_call(this: *mut Self) -> *mut Expression {
-        let call = Self::make_2::<NativeCallExpression>(this, Self::start_pos(this));
-        Self::advance(this); // %
-        if !Self::check(this, Tok::Name) && !is_keyword(Self::peek_type(this)) {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+    pub unsafe fn parse_native_call(&self) -> Ptr<Expression> {
+        let call = self.make::<NativeCallExpression>(self.start_pos());
+        self.advance(); // %
+        if !self.check(Tok::Name) && !is_keyword(self.peek_type()) {
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        (*call).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-        Self::advance(this);
-        if !Self::parse_arguments(this, &raw mut (*call).arguments) {
-            return ptr::null_mut();
+        call.m().name = self.intern(self.cur().value.p());
+        self.advance();
+        if !self.parse_arguments(call.arguments.p()) {
+            return Ptr::null();
         }
-        Self::finish(this, call) as *mut Expression
+        self.finish_native_call_expression(call).cast()
     }
 
-    pub unsafe fn parse_primary(this: *mut Self) -> *mut Expression {
-        let start = Self::start_pos(this);
-        match Self::peek_type(this) {
+    pub unsafe fn parse_primary(&self) -> Ptr<Expression> {
+        let start = self.start_pos();
+        match self.peek_type() {
             Tok::This => {
-                Self::advance(this);
-                Self::finish(this, Self::make::<ThisExpression>(this, start)) as *mut Expression
+                self.advance();
+                self.finish_this_expression(self.make::<ThisExpression>(start)).cast()
             }
             Tok::Null => {
-                Self::advance(this);
-                Self::finish(this, Self::make::<NullLiteral>(this, start)) as *mut Expression
+                self.advance();
+                self.finish_null_literal(self.make::<NullLiteral>(start)).cast()
             }
             Tok::True | Tok::False => {
-                let literal = Self::make::<BooleanLiteral>(this, start);
-                (*literal).value = Self::check(this, Tok::True);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<BooleanLiteral>(start);
+                literal.m().value = self.check(Tok::True);
+                self.advance();
+                self.finish_boolean_literal(literal).cast()
             }
             Tok::Number => {
-                let literal = Self::make::<NumericLiteral>(this, start);
-                (*literal).value = (*Self::cur(this)).number_value;
-                (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<NumericLiteral>(start);
+                literal.m().value = self.cur().number_value;
+                literal.m().raw = self.slice(self.cur().start, self.cur().end);
+                self.advance();
+                self.finish_numeric_literal(literal).cast()
             }
             Tok::BigInt => {
-                let literal = Self::make::<BigIntLiteral>(this, start);
-                (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<BigIntLiteral>(start);
+                literal.m().raw = self.slice(self.cur().start, self.cur().end);
+                self.advance();
+                self.finish_bigint_literal(literal).cast()
             }
             Tok::String => {
-                let literal = Self::make_2::<StringLiteral>(this, start);
-                string::assign_str_str_2(&raw mut (*literal).value, &raw const (*Self::cur(this)).value);
-                (*literal).raw = Self::slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<StringLiteral>(start);
+                literal.value.assign_str_str_2(self.cur().value.p());
+                literal.m().raw = self.slice(self.cur().start, self.cur().end);
+                self.advance();
+                self.finish_string_literal(literal).cast()
             }
             Tok::Div | Tok::AssignDiv => {
-                if !Lexer::rescan_as_regexp(&raw mut (*this).lexer) {
-                    Self::fail(
-                        this,
-                        &rt::scoped(if Lexer::has_error(&raw const (*this).lexer) {
-                            string::new_copy(Lexer::error(&raw const (*this).lexer))
-                        } else {
-                            string::with_value(c"Invalid regular expression".as_ptr(), rt::zeroed!(allocator<i8>))
-                        })
-                        .0,
+                if !self.lexer.rescan_as_regexp() {
+                    self.fail(
+                        Ptr::to(
+                            &mut rt::scoped(if self.lexer.has_error() {
+                                string::new_copy(self.lexer.error())
+                            } else {
+                                string::with_value(c"Invalid regular expression".p(), rt::zeroed!(allocator<i8>))
+                            })
+                            .0,
+                        ),
                         start,
                     );
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                let literal = Self::make::<RegExpLiteral>(this, start);
-                (*literal).pattern = Self::intern(this, &raw const (*Self::cur(this)).value);
-                (*literal).regexp_flags = Self::intern(this, &raw const (*Self::cur(this)).flags);
-                Self::advance(this);
-                Self::finish(this, literal) as *mut Expression
+                let literal = self.make::<RegExpLiteral>(start);
+                literal.m().pattern = self.intern(self.cur().value.p());
+                literal.m().regexp_flags = self.intern(self.cur().flags.p());
+                self.advance();
+                self.finish_regexp_literal(literal).cast()
             }
-            Tok::TemplateHead | Tok::NoSubstitutionTemplate => Self::parse_template_literal(this, false),
-            Tok::LeftParen => Self::parse_parenthesized(this),
-            Tok::LeftBracket => Self::parse_array_literal(this),
-            Tok::LeftBrace => Self::parse_object_literal(this),
-            Tok::Function => Self::parse_function_expression(this, start, false),
+            Tok::TemplateHead | Tok::NoSubstitutionTemplate => self.parse_template_literal(false),
+            Tok::LeftParen => self.parse_parenthesized(),
+            Tok::LeftBracket => self.parse_array_literal(),
+            Tok::LeftBrace => self.parse_object_literal(),
+            Tok::Function => self.parse_function_expression(start, false),
             Tok::Class => {
-                let cls = Self::make::<ClassExpression>(this, start);
-                if !Self::parse_class(
-                    this,
-                    if cls.is_null() { ptr::null_mut() } else { &raw mut (*cls).base_class_data },
-                    start,
-                    true,
-                ) {
-                    return ptr::null_mut();
+                let cls = self.make::<ClassExpression>(start);
+                if !self.parse_class(if cls.is_null() { Ptr::null() } else { cls.base_class_data.p() }, start, true) {
+                    return Ptr::null();
                 }
-                Self::finish(this, cls) as *mut Expression
+                self.finish_class_expression(cls).cast()
             }
-            Tok::New => Self::parse_new_expression(this),
-            Tok::Super => Self::parse_super(this),
-            Tok::Import => Self::parse_import_expression_or_meta(this),
+            Tok::New => self.parse_new_expression(),
+            Tok::Super => self.parse_super(),
+            Tok::Import => self.parse_import_expression_or_meta(),
             Tok::Mod => {
-                if (*this).options.allow_natives_syntax {
-                    return Self::parse_native_call(this);
+                if self.options.allow_natives_syntax {
+                    return self.parse_native_call();
                 }
-                Self::fail_unexpected(this);
-                ptr::null_mut()
+                self.fail_unexpected();
+                Ptr::null()
             }
             Tok::Name => {
-                if Self::check_name(this, string_view::of(c"async")) {
-                    rt::object!(Token, next = Self::peek_next(this));
-                    if matches!((*next).type_, Tok::Function) && !(*next).newline_before {
-                        Self::advance(this); // async
-                        return Self::parse_function_expression(this, start, true);
+                if self.check_name(string_view::of(c"async")) {
+                    rt::object!(Token, next = self.peek_next());
+                    if matches!(next.type_, Tok::Function) && !next.newline_before {
+                        self.advance(); // async
+                        return self.parse_function_expression(start, true);
                     }
                 }
-                Self::parse_identifier_reference(this)
+                self.parse_identifier_reference()
             }
             _ => {
-                Self::fail_unexpected(this);
-                ptr::null_mut()
+                self.fail_unexpected();
+                Ptr::null()
             }
         }
     }
 
-    pub unsafe fn parse_identifier_reference(this: *mut Self) -> *mut Expression {
-        if !Self::is_identifier_token(this) {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+    pub unsafe fn parse_identifier_reference(&self) -> Ptr<Expression> {
+        if !self.is_identifier_token() {
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        let id = Self::make::<Identifier>(this, Self::start_pos(this));
-        (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-        Self::advance(this);
-        Self::finish(this, id) as *mut Expression
+        let id = self.make::<Identifier>(self.start_pos());
+        id.m().name = self.intern(self.cur().value.p());
+        self.advance();
+        self.finish_identifier(id).cast()
     }
 
     /// any name incl. reserved words
-    pub unsafe fn parse_identifier_name(this: *mut Self) -> *mut Identifier {
-        if !Self::check(this, Tok::Name) && !is_keyword(Self::peek_type(this)) {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+    pub unsafe fn parse_identifier_name(&self) -> Ptr<Identifier> {
+        if !self.check(Tok::Name) && !is_keyword(self.peek_type()) {
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        let id = Self::make::<Identifier>(this, Self::start_pos(this));
-        (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-        Self::advance(this);
-        Self::finish(this, id)
+        let id = self.make::<Identifier>(self.start_pos());
+        id.m().name = self.intern(self.cur().value.p());
+        self.advance();
+        self.finish_identifier(id)
     }
 
-    pub unsafe fn parse_binding_identifier(this: *mut Self) -> *mut Identifier {
-        if !Self::is_identifier_token(this) {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+    pub unsafe fn parse_binding_identifier(&self) -> Ptr<Identifier> {
+        if !self.is_identifier_token() {
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        let id = Self::make::<Identifier>(this, Self::start_pos(this));
-        (*id).name = Self::intern(this, &raw const (*Self::cur(this)).value);
-        Self::advance(this);
-        Self::finish(this, id)
+        let id = self.make::<Identifier>(self.start_pos());
+        id.m().name = self.intern(self.cur().value.p());
+        self.advance();
+        self.finish_identifier(id)
     }
 
     /// Identifier / ObjectPattern / ArrayPattern
-    pub unsafe fn parse_binding_pattern(this: *mut Self) -> *mut Expression {
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+    pub unsafe fn parse_binding_pattern(&self) -> Ptr<Expression> {
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                Self::start_pos(this),
+                ),
+                self.start_pos(),
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let start = Self::start_pos(this);
-        if Self::check(this, Tok::LeftBracket) {
-            let pattern = Self::make_2::<ArrayPattern>(this, start);
-            Self::advance(this);
-            while !Self::check(this, Tok::RightBracket) {
-                if Self::has_error(this) {
-                    return ptr::null_mut();
+        let start = self.start_pos();
+        if self.check(Tok::LeftBracket) {
+            let pattern = self.make::<ArrayPattern>(start);
+            self.advance();
+            while !self.check(Tok::RightBracket) {
+                if self.has_error() {
+                    return Ptr::null();
                 }
-                if Self::check(this, Tok::Comma) {
-                    Self::advance(this);
-                    vector::<*mut Expression, allocator<*mut Expression>>::push_back(
-                        &raw mut (*pattern).elements,
-                        ptr::null_mut(),
-                    );
+                if self.check(Tok::Comma) {
+                    self.advance();
+                    pattern.elements.push_back_move(Ptr::null());
                     continue;
                 }
-                if Self::check(this, Tok::Ellipsis) {
-                    let rest = Self::make::<RestElement>(this, Self::start_pos(this));
-                    Self::advance(this);
-                    (*rest).argument = Self::parse_binding_pattern(this);
-                    if (*rest).argument.is_null() {
-                        return ptr::null_mut();
+                if self.check(Tok::Ellipsis) {
+                    let rest = self.make::<RestElement>(self.start_pos());
+                    self.advance();
+                    rest.m().argument = self.parse_binding_pattern();
+                    if rest.argument.is_null() {
+                        return Ptr::null();
                     }
-                    vector::push_back(&raw mut (*pattern).elements, Self::finish(this, rest) as *mut Expression);
-                    if !Self::check(this, Tok::RightBracket) {
-                        Self::fail_unexpected(this);
-                        return ptr::null_mut();
+                    pattern.elements.push_back_move(self.finish_rest_element(rest).cast());
+                    if !self.check(Tok::RightBracket) {
+                        self.fail_unexpected();
+                        return Ptr::null();
                     }
                     break;
                 }
-                let element = Self::parse_binding_element(this);
+                let element = self.parse_binding_element();
                 if element.is_null() {
-                    return ptr::null_mut();
+                    return Ptr::null();
                 }
-                vector::push_back_copy(&raw mut (*pattern).elements, element);
-                if !Self::check(this, Tok::RightBracket) && !Self::expect(this, Tok::Comma) {
-                    return ptr::null_mut();
+                pattern.elements.push_back_copy(element);
+                if !self.check(Tok::RightBracket) && !self.expect(Tok::Comma) {
+                    return Ptr::null();
                 }
             }
-            if !Self::expect(this, Tok::RightBracket) {
-                return ptr::null_mut();
+            if !self.expect(Tok::RightBracket) {
+                return Ptr::null();
             }
-            return Self::finish(this, pattern) as *mut Expression;
+            return self.finish_array_pattern(pattern).cast();
         }
-        if Self::check(this, Tok::LeftBrace) {
-            let pattern = Self::make_2::<ObjectPattern>(this, start);
-            Self::advance(this);
-            while !Self::check(this, Tok::RightBrace) {
-                if Self::has_error(this) {
-                    return ptr::null_mut();
+        if self.check(Tok::LeftBrace) {
+            let pattern = self.make::<ObjectPattern>(start);
+            self.advance();
+            while !self.check(Tok::RightBrace) {
+                if self.has_error() {
+                    return Ptr::null();
                 }
-                if Self::check(this, Tok::Ellipsis) {
-                    let rest = Self::make::<RestElement>(this, Self::start_pos(this));
-                    Self::advance(this);
-                    (*rest).argument = Self::parse_binding_identifier(this) as *mut Expression;
-                    if (*rest).argument.is_null() {
-                        return ptr::null_mut();
+                if self.check(Tok::Ellipsis) {
+                    let rest = self.make::<RestElement>(self.start_pos());
+                    self.advance();
+                    rest.m().argument = self.parse_binding_identifier().cast();
+                    if rest.argument.is_null() {
+                        return Ptr::null();
                     }
-                    vector::push_back(&raw mut (*pattern).properties, Self::finish(this, rest) as *mut Node);
-                    if !Self::check(this, Tok::RightBrace) {
-                        Self::fail_unexpected(this);
-                        return ptr::null_mut();
+                    pattern.properties.push_back_move(self.finish_rest_element(rest).cast());
+                    if !self.check(Tok::RightBrace) {
+                        self.fail_unexpected();
+                        return Ptr::null();
                     }
                     break;
                 }
-                let property = Self::make::<Property>(this, Self::start_pos(this));
+                let property = self.make::<Property>(self.start_pos());
                 let mut computed = false;
-                let key_is_plain_name = Self::check(this, Tok::Name);
-                (*property).key = Self::parse_property_key(this, &raw mut computed, false);
-                if (*property).key.is_null() {
-                    return ptr::null_mut();
+                let key_is_plain_name = self.check(Tok::Name);
+                property.m().key = self.parse_property_key(computed.p(), false);
+                if property.key.is_null() {
+                    return Ptr::null();
                 }
-                (*property).computed = computed;
-                if Self::eat(this, Tok::Colon) {
-                    (*property).value = Self::parse_binding_element(this);
-                    if (*property).value.is_null() {
-                        return ptr::null_mut();
+                property.m().computed = computed;
+                if self.eat(Tok::Colon) {
+                    property.m().value = self.parse_binding_element();
+                    if property.value.is_null() {
+                        return Ptr::null();
                     }
                 } else {
                     if !key_is_plain_name || computed {
-                        Self::fail_unexpected(this);
-                        return ptr::null_mut();
+                        self.fail_unexpected();
+                        return Ptr::null();
                     }
-                    let key = Node::cast_mut::<Identifier>((*property).key as *mut Node);
-                    if Self::is_reserved_word_in_context(this, (*key).name) {
-                        Self::fail(
-                            this,
-                            &rt::scoped(string::with_value(
-                                c"Unexpected reserved word".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            ))
-                            .0,
-                            (*(key as *mut Node)).start,
+                    let key = (*property.key).cast_mut::<Identifier>();
+                    if self.is_reserved_word_in_context(key.name) {
+                        self.fail(
+                            Ptr::to(
+                                &mut rt::scoped(string::with_value(
+                                    c"Unexpected reserved word".p(),
+                                    rt::zeroed!(allocator<i8>),
+                                ))
+                                .0,
+                            ),
+                            key.start,
                         );
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    (*property).shorthand = true;
-                    let value = Self::make::<Identifier>(this, (*(key as *mut Node)).start);
-                    (*value).name = (*key).name;
-                    (*value).base.base.end = (*(key as *mut Node)).end;
-                    if Self::check(this, Tok::Assign) {
-                        Self::advance(this);
-                        let with_default = Self::make::<AssignmentPattern>(this, (*(key as *mut Node)).start);
-                        (*with_default).left = value as *mut Expression;
-                        (*with_default).right = Self::parse_assignment(this, false);
-                        if (*with_default).right.is_null() {
-                            return ptr::null_mut();
+                    property.m().shorthand = true;
+                    let value = self.make::<Identifier>(key.start);
+                    value.m().name = key.name;
+                    value.m().end = key.end;
+                    if self.check(Tok::Assign) {
+                        self.advance();
+                        let with_default = self.make::<AssignmentPattern>(key.start);
+                        with_default.m().left = value.cast();
+                        with_default.m().right = self.parse_assignment(false);
+                        if with_default.right.is_null() {
+                            return Ptr::null();
                         }
-                        (*property).value = Self::finish(this, with_default) as *mut Expression;
+                        property.m().value = self.finish_assignment_pattern(with_default).cast();
                     } else {
-                        (*property).value = value as *mut Expression;
+                        property.m().value = value.cast();
                     }
                 }
-                vector::push_back(&raw mut (*pattern).properties, Self::finish(this, property) as *mut Node);
-                if !Self::check(this, Tok::RightBrace) && !Self::expect(this, Tok::Comma) {
-                    return ptr::null_mut();
+                pattern.properties.push_back_move(self.finish_property(property).cast());
+                if !self.check(Tok::RightBrace) && !self.expect(Tok::Comma) {
+                    return Ptr::null();
                 }
             }
-            if !Self::expect(this, Tok::RightBrace) {
-                return ptr::null_mut();
+            if !self.expect(Tok::RightBrace) {
+                return Ptr::null();
             }
-            return Self::finish(this, pattern) as *mut Expression;
+            return self.finish_object_pattern(pattern).cast();
         }
-        Self::parse_binding_identifier(this) as *mut Expression
+        self.parse_binding_identifier().cast()
     }
 
     /// pattern with optional default
-    pub unsafe fn parse_binding_element(this: *mut Self) -> *mut Expression {
-        let start = Self::start_pos(this);
-        let target = Self::parse_binding_pattern(this);
+    pub unsafe fn parse_binding_element(&self) -> Ptr<Expression> {
+        let start = self.start_pos();
+        let target = self.parse_binding_pattern();
         if target.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        if !Self::check(this, Tok::Assign) {
+        if !self.check(Tok::Assign) {
             return target;
         }
-        Self::advance(this);
-        let pattern = Self::make::<AssignmentPattern>(this, start);
-        (*pattern).left = target;
-        (*pattern).right = Self::parse_assignment(this, false);
-        if (*pattern).right.is_null() {
-            return ptr::null_mut();
+        self.advance();
+        let pattern = self.make::<AssignmentPattern>(start);
+        pattern.m().left = target;
+        pattern.m().right = self.parse_assignment(false);
+        if pattern.right.is_null() {
+            return Ptr::null();
         }
-        Self::finish(this, pattern) as *mut Expression
+        self.finish_assignment_pattern(pattern).cast()
     }
 
-    pub unsafe fn parse_parenthesized(this: *mut Self) -> *mut Expression {
-        let start = Self::start_pos(this);
-        Self::advance(this); // (
+    pub unsafe fn parse_parenthesized(&self) -> Ptr<Expression> {
+        let start = self.start_pos();
+        self.advance(); // (
         rt::scoped!(
-            vector<*mut Expression, allocator<*mut Expression>>,
-            items = vector::<*mut Expression, allocator<*mut Expression>>::new()
+            vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+            items = vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()
         );
         let mut has_rest = false;
         let mut trailing_comma = false;
         let mut trailing_comma_pos: i32 = -1;
-        while !Self::check(this, Tok::RightParen) {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+        while !self.check(Tok::RightParen) {
+            if self.has_error() {
+                return Ptr::null();
             }
-            if Self::check(this, Tok::Ellipsis) {
-                let spread = Self::make::<SpreadElement>(this, Self::start_pos(this));
-                Self::advance(this);
-                (*spread).argument = Self::parse_binding_pattern(this);
-                if (*spread).argument.is_null() {
-                    return ptr::null_mut();
+            if self.check(Tok::Ellipsis) {
+                let spread = self.make::<SpreadElement>(self.start_pos());
+                self.advance();
+                spread.m().argument = self.parse_binding_pattern();
+                if spread.argument.is_null() {
+                    return Ptr::null();
                 }
-                vector::push_back(&raw mut items, Self::finish(this, spread) as *mut Expression);
+                items.push_back_move(self.finish_spread_element(spread).cast());
                 has_rest = true;
-                if !Self::check(this, Tok::RightParen) {
-                    Self::fail_unexpected(this);
-                    return ptr::null_mut();
+                if !self.check(Tok::RightParen) {
+                    self.fail_unexpected();
+                    return Ptr::null();
                 }
                 break;
             }
-            let item = Self::parse_assignment(this, false);
+            let item = self.parse_assignment(false);
             if item.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut items, item);
-            if Self::check(this, Tok::RightParen) {
+            items.push_back_copy(item);
+            if self.check(Tok::RightParen) {
                 break;
             }
-            trailing_comma_pos = Self::start_pos(this);
-            if !Self::expect(this, Tok::Comma) {
-                return ptr::null_mut();
+            trailing_comma_pos = self.start_pos();
+            if !self.expect(Tok::Comma) {
+                return Ptr::null();
             }
-            trailing_comma = Self::check(this, Tok::RightParen);
+            trailing_comma = self.check(Tok::RightParen);
         }
-        if !Self::expect(this, Tok::RightParen) {
-            return ptr::null_mut();
+        if !self.expect(Tok::RightParen) {
+            return Ptr::null();
         }
-        if Self::check(this, Tok::Arrow) && !(*Self::cur(this)).newline_before {
-            Self::advance(this); // =>
-            return Self::parse_arrow_from_params(
-                this,
-                &mut rt::scoped(vector::new_move(&raw mut items)).0,
-                start,
-                false,
+        if self.check(Tok::Arrow) && !self.cur().newline_before {
+            self.advance(); // =>
+            return self.parse_arrow_from_params(Ptr::to(&mut rt::scoped(vector::new_move(items.p())).0), start, false);
+        }
+        if items.empty() || has_rest || trailing_comma {
+            self.fail(
+                Ptr::to(&mut rt::scoped(string::with_value(c"Unexpected token".p(), rt::zeroed!(allocator<i8>))).0),
+                if has_rest || items.empty() { self.prev_end() } else { trailing_comma_pos },
             );
+            return Ptr::null();
         }
-        if vector::empty(&raw const items) || has_rest || trailing_comma {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Unexpected token".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                if has_rest || vector::empty(&raw const items) { Self::prev_end(this) } else { trailing_comma_pos },
-            );
-            return ptr::null_mut();
+        if items.size() == 1 {
+            return *items.index_mut(0);
         }
-        if vector::size(&raw const items) == 1 {
-            return *vector::index_mut(&raw mut items, 0);
-        }
-        let sequence = Self::make_2::<SequenceExpression>(this, (**vector::index_mut(&raw mut items, 0)).base.start);
-        vector::assign_move(&raw mut (*sequence).expressions, &raw mut items);
-        (*sequence).base.base.end = (**vector::back_mut(&raw mut (*sequence).expressions)).base.end;
-        sequence as *mut Expression
+        let sequence = self.make::<SequenceExpression>((*items.index_mut(0)).start);
+        sequence.expressions.assign_move(items.p());
+        sequence.m().end = (*sequence.expressions.back_mut()).end;
+        sequence.cast()
     }
 
-    pub unsafe fn parse_array_literal(this: *mut Self) -> *mut Expression {
-        let array = Self::make_2::<ArrayExpression>(this, Self::start_pos(this));
-        Self::advance(this); // [
-        while !Self::check(this, Tok::RightBracket) {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+    pub unsafe fn parse_array_literal(&self) -> Ptr<Expression> {
+        let array = self.make::<ArrayExpression>(self.start_pos());
+        self.advance(); // [
+        while !self.check(Tok::RightBracket) {
+            if self.has_error() {
+                return Ptr::null();
             }
-            if Self::check(this, Tok::Comma) {
-                Self::advance(this);
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back(
-                    &raw mut (*array).elements,
-                    ptr::null_mut(),
-                );
+            if self.check(Tok::Comma) {
+                self.advance();
+                array.elements.push_back_move(Ptr::null());
                 continue;
             }
-            let element = Self::parse_spread_or_assignment(this);
+            let element = self.parse_spread_or_assignment();
             if element.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut (*array).elements, element);
-            if !Self::check(this, Tok::RightBracket) && !Self::expect(this, Tok::Comma) {
-                return ptr::null_mut();
+            array.elements.push_back_copy(element);
+            if !self.check(Tok::RightBracket) && !self.expect(Tok::Comma) {
+                return Ptr::null();
             }
         }
-        Self::advance(this); // ]
-        Self::finish(this, array) as *mut Expression
+        self.advance(); // ]
+        self.finish_array_expression(array).cast()
     }
 
-    pub unsafe fn parse_object_literal(this: *mut Self) -> *mut Expression {
-        let object = Self::make_2::<ObjectExpression>(this, Self::start_pos(this));
-        Self::advance(this); // {
-        while !Self::check(this, Tok::RightBrace) {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+    pub unsafe fn parse_object_literal(&self) -> Ptr<Expression> {
+        let object = self.make::<ObjectExpression>(self.start_pos());
+        self.advance(); // {
+        while !self.check(Tok::RightBrace) {
+            if self.has_error() {
+                return Ptr::null();
             }
-            let property = Self::parse_object_property(this);
+            let property = self.parse_object_property();
             if property.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut (*object).properties, property);
-            if !Self::check(this, Tok::RightBrace) && !Self::expect(this, Tok::Comma) {
-                return ptr::null_mut();
+            object.properties.push_back_copy(property);
+            if !self.check(Tok::RightBrace) && !self.expect(Tok::Comma) {
+                return Ptr::null();
             }
         }
-        Self::advance(this); // }
-        Self::finish(this, object) as *mut Expression
+        self.advance(); // }
+        self.finish_object_expression(object).cast()
     }
 
-    pub unsafe fn parse_object_property(this: *mut Self) -> *mut Node {
-        let start = Self::start_pos(this);
-        if Self::check(this, Tok::Ellipsis) {
-            let spread = Self::make::<SpreadElement>(this, start);
-            Self::advance(this);
-            (*spread).argument = Self::parse_assignment(this, false);
-            if (*spread).argument.is_null() {
-                return ptr::null_mut();
+    pub unsafe fn parse_object_property(&self) -> Ptr<Node> {
+        let start = self.start_pos();
+        if self.check(Tok::Ellipsis) {
+            let spread = self.make::<SpreadElement>(start);
+            self.advance();
+            spread.m().argument = self.parse_assignment(false);
+            if spread.argument.is_null() {
+                return Ptr::null();
             }
-            return Self::finish(this, spread) as *mut Node;
+            return self.finish_spread_element(spread).cast();
         }
-        let property = Self::make::<Property>(this, start);
+        let property = self.make::<Property>(start);
         let mut is_async = false;
         let mut is_generator = false;
-        if Self::check_name(this, string_view::of(c"get"))
-            || Self::check_name(this, string_view::of(c"set"))
-            || Self::check_name(this, string_view::of(c"async"))
+        if self.check_name(string_view::of(c"get"))
+            || self.check_name(string_view::of(c"set"))
+            || self.check_name(string_view::of(c"async"))
         {
-            rt::object!(Token, next = Self::peek_next(this));
+            rt::object!(Token, next = self.peek_next());
             let is_modifier =
-                !(matches!((*next).type_, Tok::Comma | Tok::Colon | Tok::LeftParen | Tok::RightBrace | Tok::Assign)
-                    || (eq_str(&raw const (*Self::cur(this)).value, c"async".as_ptr()) && (*next).newline_before));
+                !(matches!(next.type_, Tok::Comma | Tok::Colon | Tok::LeftParen | Tok::RightBrace | Tok::Assign)
+                    || (eq_str(self.cur().value.p(), c"async".p()) && next.newline_before));
             if is_modifier {
-                if eq_str(&raw const (*Self::cur(this)).value, c"get".as_ptr()) {
-                    (*property).property_kind = PropertyKind::Get;
-                } else if eq_str(&raw const (*Self::cur(this)).value, c"set".as_ptr()) {
-                    (*property).property_kind = PropertyKind::Set;
+                if eq_str(self.cur().value.p(), c"get".p()) {
+                    property.m().property_kind = PropertyKind::Get;
+                } else if eq_str(self.cur().value.p(), c"set".p()) {
+                    property.m().property_kind = PropertyKind::Set;
                 } else {
                     is_async = true;
                 }
-                Self::advance(this);
+                self.advance();
             }
         }
-        if Self::check(this, Tok::Mul) {
+        if self.check(Tok::Mul) {
             is_generator = true;
-            Self::advance(this);
+            self.advance();
         }
         let mut computed = false;
-        let key_is_plain_name = Self::check(this, Tok::Name);
-        let key_start = Self::start_pos(this);
-        (*property).key = Self::parse_property_key(this, &raw mut computed, false);
-        if (*property).key.is_null() {
-            return ptr::null_mut();
+        let key_is_plain_name = self.check(Tok::Name);
+        let key_start = self.start_pos();
+        property.m().key = self.parse_property_key(computed.p(), false);
+        if property.key.is_null() {
+            return Ptr::null();
         }
-        (*property).computed = computed;
-        let is_accessor = !matches!((*property).property_kind, PropertyKind::Init);
-        if Self::check(this, Tok::LeftParen) || is_accessor || is_async || is_generator {
-            let fn_ = Self::make_2::<FunctionExpression>(this, key_start);
-            (*fn_).base_function_data.is_async = is_async;
-            (*fn_).base_function_data.is_generator = is_generator;
-            if !Self::parse_function_rest(
-                this,
-                if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
+        property.m().computed = computed;
+        let is_accessor = !matches!(property.property_kind, PropertyKind::Init);
+        if self.check(Tok::LeftParen) || is_accessor || is_async || is_generator {
+            let fn_ = self.make::<FunctionExpression>(key_start);
+            fn_.m().base_function_data.is_async = is_async;
+            fn_.m().base_function_data.is_generator = is_generator;
+            if !self.parse_function_rest(
+                if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Expression>()).cast() },
                 key_start,
                 true,
-                matches!((*property).property_kind, PropertyKind::Get),
-                matches!((*property).property_kind, PropertyKind::Set),
+                matches!(property.property_kind, PropertyKind::Get),
+                matches!(property.property_kind, PropertyKind::Set),
                 false,
             ) {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            (*property).value = Self::finish(this, fn_) as *mut Expression;
-            (*property).method = !is_accessor;
-            return Self::finish(this, property) as *mut Node;
+            property.m().value = self.finish_function_expression(fn_).cast();
+            property.m().method = !is_accessor;
+            return self.finish_property(property).cast();
         }
-        if Self::eat(this, Tok::Colon) {
-            (*property).value = Self::parse_assignment(this, false);
-            if (*property).value.is_null() {
-                return ptr::null_mut();
+        if self.eat(Tok::Colon) {
+            property.m().value = self.parse_assignment(false);
+            if property.value.is_null() {
+                return Ptr::null();
             }
-            return Self::finish(this, property) as *mut Node;
+            return self.finish_property(property).cast();
         }
         // Shorthand `{a}` or cover-initialized `{a = 1}` (only valid as a pattern).
         if !key_is_plain_name || computed {
-            Self::fail_unexpected(this);
-            return ptr::null_mut();
+            self.fail_unexpected();
+            return Ptr::null();
         }
-        let key = Node::cast_mut::<Identifier>((*property).key as *mut Node);
-        if Self::is_reserved_word_in_context(this, (*key).name) {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                (*(key as *mut Node)).start,
+        let key = (*property.key).cast_mut::<Identifier>();
+        if self.is_reserved_word_in_context(key.name) {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(c"Unexpected reserved word".p(), rt::zeroed!(allocator<i8>))).0,
+                ),
+                key.start,
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        (*property).shorthand = true;
-        let value = Self::make::<Identifier>(this, (*(key as *mut Node)).start);
-        (*value).name = (*key).name;
-        (*value).base.base.end = (*(key as *mut Node)).end;
-        if Self::check(this, Tok::Assign) {
-            Self::advance(this);
-            let with_default = Self::make::<AssignmentPattern>(this, (*(key as *mut Node)).start);
-            (*with_default).left = value as *mut Expression;
-            (*with_default).right = Self::parse_assignment(this, false);
-            if (*with_default).right.is_null() {
-                return ptr::null_mut();
+        property.m().shorthand = true;
+        let value = self.make::<Identifier>(key.start);
+        value.m().name = key.name;
+        value.m().end = key.end;
+        if self.check(Tok::Assign) {
+            self.advance();
+            let with_default = self.make::<AssignmentPattern>(key.start);
+            with_default.m().left = value.cast();
+            with_default.m().right = self.parse_assignment(false);
+            if with_default.right.is_null() {
+                return Ptr::null();
             }
-            (*property).value = Self::finish(this, with_default) as *mut Expression;
+            property.m().value = self.finish_assignment_pattern(with_default).cast();
         } else {
-            (*property).value = value as *mut Expression;
+            property.m().value = value.cast();
         }
-        Self::finish(this, property) as *mut Node
+        self.finish_property(property).cast()
     }
 
-    pub unsafe fn parse_template_literal(this: *mut Self, tagged: bool) -> *mut Expression {
-        let literal = Self::make_2::<TemplateLiteral>(this, Self::start_pos(this));
-        let add_quasi = move |token: *const Token| -> bool {
-            let element = Self::make_2::<TemplateElement>(this, (*token).start);
-            let is_tail = matches!((*token).type_, Tok::NoSubstitutionTemplate | Tok::TemplateTail);
+    pub unsafe fn parse_template_literal(&self, tagged: bool) -> Ptr<Expression> {
+        let literal = self.make::<TemplateLiteral>(self.start_pos());
+        let add_quasi = move |token: Ptr<Token>| -> bool {
+            let element = self.make::<TemplateElement>(token.start);
+            let is_tail = matches!(token.type_, Tok::NoSubstitutionTemplate | Tok::TemplateTail);
             // Strip the delimiters: a leading '`' or '}' and a trailing '`' or '${'.
-            let raw_start = (*token).start.wrapping_add(1);
-            let raw_end = (*token).end.wrapping_sub(if is_tail { 1 } else { 2 });
-            (*element).raw = Self::slice(this, raw_start, raw_end);
-            string::assign_str_str_2(&raw mut (*element).cooked, &raw const (*token).value);
-            (*element).cooked_valid = (*token).cooked_valid;
-            (*element).tail = is_tail;
-            if !tagged && !(*token).cooked_valid {
-                Self::fail(
-                    this,
-                    &rt::scoped(string::with_value(
-                        c"Invalid escape sequence in template".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                    (*token).start,
+            let raw_start = token.start.wrapping_add(1);
+            let raw_end = token.end.wrapping_sub(if is_tail { 1 } else { 2 });
+            element.m().raw = self.slice(raw_start, raw_end);
+            element.cooked.assign_str_str_2(token.value.p());
+            element.m().cooked_valid = token.cooked_valid;
+            element.m().tail = is_tail;
+            if !tagged && !token.cooked_valid {
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"Invalid escape sequence in template".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    token.start,
                 );
                 return false;
             }
-            (*element).base.end = (*token).end;
-            vector::push_back_copy(&raw mut (*literal).quasis, element);
+            element.m().end = token.end;
+            literal.quasis.push_back_copy(element);
             true
         };
-        rt::scoped!(Token, token = Token::new_copy(Self::cur(this)));
-        if !add_quasi(&raw const token) {
-            return ptr::null_mut();
+        rt::scoped!(Token, token = Token::new_copy(self.cur()));
+        if !add_quasi(token.p()) {
+            return Ptr::null();
         }
         if matches!(token.type_, Tok::NoSubstitutionTemplate) {
-            Self::advance(this);
-            return Self::finish(this, literal) as *mut Expression;
+            self.advance();
+            return self.finish_template_literal(literal).cast();
         }
-        Self::advance(this); // past the head
+        self.advance(); // past the head
         loop {
-            if Self::has_error(this) {
-                return ptr::null_mut();
+            if self.has_error() {
+                return Ptr::null();
             }
-            let expression = Self::parse_expression(this, false);
+            let expression = self.parse_expression(false);
             if expression.is_null() {
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            vector::push_back_copy(&raw mut (*literal).expressions, expression);
-            if !Self::check(this, Tok::RightBrace) {
-                Self::fail_unexpected(this);
-                return ptr::null_mut();
+            literal.expressions.push_back_copy(expression);
+            if !self.check(Tok::RightBrace) {
+                self.fail_unexpected();
+                return Ptr::null();
             }
-            if !Lexer::rescan_as_template_continuation(&raw mut (*this).lexer) {
-                Self::fail(
-                    this,
-                    &rt::scoped(if Lexer::has_error(&raw const (*this).lexer) {
-                        string::new_copy(Lexer::error(&raw const (*this).lexer))
-                    } else {
-                        string::with_value(c"Unterminated template".as_ptr(), rt::zeroed!(allocator<i8>))
-                    })
-                    .0,
-                    Self::start_pos(this),
+            if !self.lexer.rescan_as_template_continuation() {
+                self.fail(
+                    Ptr::to(
+                        &mut rt::scoped(if self.lexer.has_error() {
+                            string::new_copy(self.lexer.error())
+                        } else {
+                            string::with_value(c"Unterminated template".p(), rt::zeroed!(allocator<i8>))
+                        })
+                        .0,
+                    ),
+                    self.start_pos(),
                 );
-                return ptr::null_mut();
+                return Ptr::null();
             }
-            Token::assign(&raw mut token, Self::cur(this));
-            if !add_quasi(&raw const token) {
-                return ptr::null_mut();
+            token.assign(self.cur());
+            if !add_quasi(token.p()) {
+                return Ptr::null();
             }
-            Self::advance(this);
+            self.advance();
             if matches!(token.type_, Tok::TemplateTail) {
                 break;
             }
         }
-        Self::finish(this, literal) as *mut Expression
+        self.finish_template_literal(literal).cast()
     }
 
-    pub unsafe fn parse_function_expression(this: *mut Self, start: i32, is_async: bool) -> *mut Expression {
-        let fn_ = Self::make_2::<FunctionExpression>(this, start);
-        (*fn_).base_function_data.is_async = is_async;
-        Self::advance(this); // function
-        (*fn_).base_function_data.is_generator = Self::eat(this, Tok::Mul);
-        if !Self::check(this, Tok::LeftParen) {
+    pub unsafe fn parse_function_expression(&self, start: i32, is_async: bool) -> Ptr<Expression> {
+        let fn_ = self.make::<FunctionExpression>(start);
+        fn_.m().base_function_data.is_async = is_async;
+        self.advance(); // function
+        fn_.m().base_function_data.is_generator = self.eat(Tok::Mul);
+        if !self.check(Tok::LeftParen) {
             // The name of a function expression is bound inside the function, so
             // yield/await keyword-ness follows the function's own kind.
-            vector::push_back_copy(&raw mut (*this).function_stack, (*this).function_state);
-            (*this).function_state.is_async = is_async;
-            (*this).function_state.is_generator = (*fn_).base_function_data.is_generator;
-            (*this).function_state.in_static_block = false;
-            (*fn_).base_function_data.name = Self::parse_binding_identifier(this);
-            (*this).function_state = *vector::back_mut(&raw mut (*this).function_stack);
-            vector::pop_back(&raw mut (*this).function_stack);
-            if (*fn_).base_function_data.name.is_null() {
-                return ptr::null_mut();
+            self.function_stack.push_back_copy(self.function_state);
+            self.m().function_state.is_async = is_async;
+            self.m().function_state.is_generator = fn_.base_function_data.is_generator;
+            self.m().function_state.in_static_block = false;
+            fn_.m().base_function_data.name = self.parse_binding_identifier();
+            self.m().function_state = *self.function_stack.back_mut();
+            self.function_stack.pop_back();
+            if fn_.base_function_data.name.is_null() {
+                return Ptr::null();
             }
         }
-        if !Self::parse_function_rest(
-            this,
-            if fn_.is_null() { ptr::null_mut() } else { rt::base_after::<Expression, _, _>(fn_) },
+        if !self.parse_function_rest(
+            if fn_.is_null() { Ptr::null() } else { fn_.cast::<u8>().add(size_of::<Expression>()).cast() },
             start,
             false,
             false,
             false,
             false,
         ) {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        Self::finish(this, fn_) as *mut Expression
+        self.finish_function_expression(fn_).cast()
     }
 
     // ---------------------------------------------------------------------------
     // Cover grammar
 
-    pub unsafe fn is_valid_simple_assignment_target(this: *const Self, expression: *mut Expression) -> bool {
-        match (*expression).base.kind {
+    pub unsafe fn is_valid_simple_assignment_target(&self, expression: Ptr<Expression>) -> bool {
+        match expression.kind {
             // Web compat: V8 accepts `f() = 1`, `f() += 1`, `f()++` and
             // `for (f() in o)` in any mode and throws a reference_error at runtime.
             NodeKind::Identifier | NodeKind::MemberExpression | NodeKind::CallExpression => true,
@@ -3458,18 +3815,22 @@ impl Parser {
 
     /// Cover grammar: reinterprets an expression as an assignment/binding
     /// pattern. Returns nullptr (with an error) if that is not possible.
-    pub unsafe fn to_pattern(this: *mut Self, expression: *mut Expression, binding: bool) -> *mut Expression {
-        let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth));
-        if (*this).depth > MAX_DEPTH {
-            Self::fail(
-                this,
-                &rt::scoped(string::with_value(c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>)))
+    pub unsafe fn to_pattern(&self, expression: Ptr<Expression>, binding: bool) -> Ptr<Expression> {
+        let _guard = rt::scoped(DepthGuard::new(self.depth.p()));
+        if self.depth > MAX_DEPTH {
+            self.fail(
+                Ptr::to(
+                    &mut rt::scoped(string::with_value(
+                        c"Maximum nesting depth exceeded".p(),
+                        rt::zeroed!(allocator<i8>),
+                    ))
                     .0,
-                (*expression).base.start,
+                ),
+                expression.start,
             );
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        match (*expression).base.kind {
+        match expression.kind {
             NodeKind::Identifier => return expression,
             NodeKind::MemberExpression => 'switch: {
                 if binding {
@@ -3481,136 +3842,137 @@ impl Parser {
                 return expression;
             }
             NodeKind::ObjectExpression => {
-                let object = Node::cast_mut::<ObjectExpression>(expression as *mut Node);
-                let pattern = Self::make_2::<ObjectPattern>(this, (*(object as *mut Node)).start);
-                (*pattern).base.base.end = (*(object as *mut Node)).end;
+                let object = (*expression).cast_mut::<ObjectExpression>();
+                let pattern = self.make::<ObjectPattern>(object.start);
+                pattern.m().end = object.end;
                 let mut i: usize = 0;
-                while i < vector::size(&raw const (*object).properties) {
+                while i < object.properties.size() {
                     'next: {
-                        let entry = *vector::index_mut(&raw mut (*object).properties, i);
-                        let spread = Node::as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>(entry);
+                        let entry = *object.properties.index_mut(i);
+                        let spread = entry.as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>();
                         if !spread.is_null() {
-                            if i + 1 != vector::size(&raw const (*object).properties) {
-                                Self::fail(
-                                    this,
-                                    &rt::scoped(string::with_value(
-                                        c"Rest element must be last element".as_ptr(),
+                            if i + 1 != object.properties.size() {
+                                self.fail(
+                                    Ptr::to(
+                                        &mut rt::scoped(string::with_value(
+                                            c"Rest element must be last element".p(),
+                                            rt::zeroed!(allocator<i8>),
+                                        ))
+                                        .0,
+                                    ),
+                                    spread.start,
+                                );
+                                return Ptr::null();
+                            }
+                            let rest = self.make::<RestElement>(spread.start);
+                            rest.m().end = spread.end;
+                            rest.m().argument = self.to_pattern(spread.argument, binding);
+                            if rest.argument.is_null() {
+                                return Ptr::null();
+                            }
+                            pattern.properties.push_back_move(rest.base.base.p());
+                            break 'next;
+                        }
+                        let property = (*entry).cast_mut::<Property>();
+                        if property.method || !matches!(property.property_kind, PropertyKind::Init) {
+                            self.fail(
+                                Ptr::to(
+                                    &mut rt::scoped(string::with_value(
+                                        c"Invalid destructuring assignment target".p(),
                                         rt::zeroed!(allocator<i8>),
                                     ))
                                     .0,
-                                    (*(spread as *mut Node)).start,
-                                );
-                                return ptr::null_mut();
-                            }
-                            let rest = Self::make::<RestElement>(this, (*(spread as *mut Node)).start);
-                            (*rest).base.base.end = (*(spread as *mut Node)).end;
-                            (*rest).argument = Self::to_pattern(this, (*spread).argument, binding);
-                            if (*rest).argument.is_null() {
-                                return ptr::null_mut();
-                            }
-                            vector::push_back(&raw mut (*pattern).properties, &raw mut (*rest).base.base);
-                            break 'next;
-                        }
-                        let property = Node::cast_mut::<Property>(entry);
-                        if (*property).method || !matches!((*property).property_kind, PropertyKind::Init) {
-                            Self::fail(
-                                this,
-                                &rt::scoped(string::with_value(
-                                    c"Invalid destructuring assignment target".as_ptr(),
-                                    rt::zeroed!(allocator<i8>),
-                                ))
-                                .0,
-                                (*(property as *mut Node)).start,
+                                ),
+                                property.start,
                             );
-                            return ptr::null_mut();
+                            return Ptr::null();
                         }
-                        (*property).value = Self::to_pattern(this, (*property).value, binding);
-                        if (*property).value.is_null() {
-                            return ptr::null_mut();
+                        property.m().value = self.to_pattern(property.value, binding);
+                        if property.value.is_null() {
+                            return Ptr::null();
                         }
-                        vector::push_back(&raw mut (*pattern).properties, property as *mut Node);
+                        pattern.properties.push_back_move(property.cast());
                     }
                     i += 1;
                 }
-                return pattern as *mut Expression;
+                return pattern.cast();
             }
             NodeKind::ArrayExpression => {
-                let array = Node::cast_mut::<ArrayExpression>(expression as *mut Node);
-                let pattern = Self::make_2::<ArrayPattern>(this, (*(array as *mut Node)).start);
-                (*pattern).base.base.end = (*(array as *mut Node)).end;
+                let array = (*expression).cast_mut::<ArrayExpression>();
+                let pattern = self.make::<ArrayPattern>(array.start);
+                pattern.m().end = array.end;
                 let mut i: usize = 0;
-                while i < vector::size(&raw const (*array).elements) {
+                while i < array.elements.size() {
                     'next: {
-                        let element = *vector::index_mut(&raw mut (*array).elements, i);
+                        let element = *array.elements.index_mut(i);
                         if element.is_null() {
-                            vector::<*mut Expression, allocator<*mut Expression>>::push_back(
-                                &raw mut (*pattern).elements,
-                                ptr::null_mut(),
-                            );
+                            pattern.elements.push_back_move(Ptr::null());
                             break 'next;
                         }
-                        let spread = Node::as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>(element as *mut Node);
+                        let spread = element.as_mut::<SpreadElement, { SpreadElement::KIND as u8 }>();
                         if !spread.is_null() {
-                            if i + 1 != vector::size(&raw const (*array).elements) {
-                                Self::fail(
-                                    this,
-                                    &rt::scoped(string::with_value(
-                                        c"Rest element must be last element".as_ptr(),
-                                        rt::zeroed!(allocator<i8>),
-                                    ))
-                                    .0,
-                                    (*(spread as *mut Node)).start,
+                            if i + 1 != array.elements.size() {
+                                self.fail(
+                                    Ptr::to(
+                                        &mut rt::scoped(string::with_value(
+                                            c"Rest element must be last element".p(),
+                                            rt::zeroed!(allocator<i8>),
+                                        ))
+                                        .0,
+                                    ),
+                                    spread.start,
                                 );
-                                return ptr::null_mut();
+                                return Ptr::null();
                             }
-                            let rest = Self::make::<RestElement>(this, (*(spread as *mut Node)).start);
-                            (*rest).base.base.end = (*(spread as *mut Node)).end;
-                            (*rest).argument = Self::to_pattern(this, (*spread).argument, binding);
-                            if (*rest).argument.is_null() {
-                                return ptr::null_mut();
+                            let rest = self.make::<RestElement>(spread.start);
+                            rest.m().end = spread.end;
+                            rest.m().argument = self.to_pattern(spread.argument, binding);
+                            if rest.argument.is_null() {
+                                return Ptr::null();
                             }
-                            vector::push_back(&raw mut (*pattern).elements, rest as *mut Expression);
+                            pattern.elements.push_back_move(rest.cast());
                             break 'next;
                         }
-                        let converted = Self::to_pattern(this, element, binding);
+                        let converted = self.to_pattern(element, binding);
                         if converted.is_null() {
-                            return ptr::null_mut();
+                            return Ptr::null();
                         }
-                        vector::push_back_copy(&raw mut (*pattern).elements, converted);
+                        pattern.elements.push_back_copy(converted);
                     }
                     i += 1;
                 }
-                return pattern as *mut Expression;
+                return pattern.cast();
             }
             NodeKind::AssignmentExpression => 'switch: {
-                let assignment = Node::cast_mut::<AssignmentExpression>(expression as *mut Node);
-                if !matches!((*assignment).op, AssignOp::Assign) {
+                let assignment = (*expression).cast_mut::<AssignmentExpression>();
+                if !matches!(assignment.op, AssignOp::Assign) {
                     break 'switch;
                 }
-                let pattern = Self::make::<AssignmentPattern>(this, (*(assignment as *mut Node)).start);
-                (*pattern).base.base.end = (*(assignment as *mut Node)).end;
-                (*pattern).left = Self::to_pattern(this, (*assignment).left, binding);
-                if (*pattern).left.is_null() {
-                    return ptr::null_mut();
+                let pattern = self.make::<AssignmentPattern>(assignment.start);
+                pattern.m().end = assignment.end;
+                pattern.m().left = self.to_pattern(assignment.left, binding);
+                if pattern.left.is_null() {
+                    return Ptr::null();
                 }
-                (*pattern).right = (*assignment).right;
-                return pattern as *mut Expression;
+                pattern.m().right = assignment.right;
+                return pattern.cast();
             }
             _ => {}
         }
-        Self::fail(
-            this,
-            &rt::scoped(string::with_value(
-                if binding {
-                    c"Invalid destructuring assignment target".as_ptr()
-                } else {
-                    c"Invalid left-hand side in assignment".as_ptr()
-                },
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            (*expression).base.start,
+        self.fail(
+            Ptr::to(
+                &mut rt::scoped(string::with_value(
+                    if binding {
+                        c"Invalid destructuring assignment target".p()
+                    } else {
+                        c"Invalid left-hand side in assignment".p()
+                    },
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            expression.start,
         );
-        ptr::null_mut()
+        Ptr::null()
     }
 }

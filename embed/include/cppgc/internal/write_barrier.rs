@@ -10,14 +10,14 @@ use super::*;
 impl WriteBarrier {
     #[inline(always)]
     pub unsafe fn dijkstra_marking_barrier_range(
-        params: *const WriteBarrierParams,
-        first_element: *const rt::c_void,
+        params: Ptr<WriteBarrierParams>,
+        first_element: Ptr<rt::c_void>,
         element_size: usize,
         number_of_elements: usize,
         trace_callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     ) {
         Self::dijkstra_marking_barrier_range_slow(
-            (*params).heap,
+            params.heap,
             first_element,
             element_size,
             number_of_elements,

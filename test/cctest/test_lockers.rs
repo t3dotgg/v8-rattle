@@ -33,70 +33,69 @@ use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_isolate::{CreateParams, Isolate, IsolateScope};
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
 use crate::include::v8_locker::{Locker, Unlocker};
-use crate::include::v8_maybe::Maybe;
-use crate::include::v8_object::{Object, SideEffectType};
+use crate::include::v8_object::SideEffectType;
 use crate::include::v8_persistent_handle::Persistent;
 use crate::include::v8_primitive::Utf8Value;
 use crate::include::v8_script::Script;
 use crate::include::v8_snapshot::{
     DeserializeAPIWrapperCallback, DeserializeContextDataCallback, DeserializeInternalFieldsCallback,
 };
-use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate, ObjectTemplate};
+use crate::include::v8_template::{ConstructorBehavior, FunctionTemplate};
 use crate::include::v8_value::Value;
-use crate::lib::memory::{Delete, allocator, default_delete, unique_ptr};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::vector::vector;
 use crate::src::api::api::{register_extension, validate_callback_info_value};
 use crate::src::base::logging::{check, check_eq};
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::base::platform::semaphore::Semaphore;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::test_::cctest::cctest::{CcTest, LocalContext, compile_run_str, v8_str};
 use crate::test_::shared::copies::lib::memory::make_unique;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizeCodeThread {
     pub base: SandboxableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub context: Persistent<Context>,
     /// The code that triggers the deoptimization.
-    pub source: *const i8,
+    pub source: Ptr<i8>,
 }
+
+rt::derives!(DeoptimizeCodeThread, base: SandboxableThread);
 
 impl DeoptimizeCodeThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_CODE_THREAD_VTABLE);
-        Persistent::destroy(&raw mut (*this).context);
-        SandboxableThread::destroy(this as *mut SandboxableThread);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_CODE_THREAD_VTABLE));
+        self.context.destroy();
+        SandboxableThread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>, trigger: *const i8) {
-        SandboxableThread::construct(
-            this as *mut SandboxableThread,
-            &ThreadOptions::with_name(c"DeoptimizeCodeThread".as_ptr(), 0),
-        );
-        (*this).base.base.vptr = rt::table!(DEOPTIMIZE_CODE_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).context = Persistent::with_isolate(isolate, context);
-        (*this).source = trigger;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, context: Local<Context>, trigger: Ptr<i8>) {
+        SandboxableThread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"DeoptimizeCodeThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(DEOPTIMIZE_CODE_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().context = Persistent::with_isolate(isolate, context);
+        self.m().source = trigger;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(locker = Locker::construct((*this).isolate));
-        Isolate::enter((*this).isolate);
+    pub unsafe fn run(&self) {
+        rt::object!(locker = Locker::construct(self.isolate));
+        self.isolate.enter();
         {
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-            let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
+            let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+            let context = Local::make_persistent_base(self.isolate, self.context.base.p());
             rt::object!(context_scope = ContextScope::construct(context));
             // This code triggers deoptimization of some function that will be
             // used in a different thread.
-            compile_run_str((*this).source);
+            compile_run_str(self.source);
         }
-        Isolate::exit((*this).isolate);
+        self.isolate.exit();
     }
 }
 
@@ -112,7 +111,7 @@ pub struct DeoptimizeCodeThreadVtable {
 
 impl rt::Destroy for DeoptimizeCodeThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DeoptimizeCodeThread) { DeoptimizeCodeThread::destroy(this) }
+    unsafe fn destroy(this: *mut DeoptimizeCodeThread) { DeoptimizeCodeThread::destroy(&*this) }
 }
 
 pub static DEOPTIMIZE_CODE_THREAD_VTABLE: rt::Const<(rt::VTable<DeoptimizeCodeThreadVtable>,)> =
@@ -120,66 +119,74 @@ pub static DEOPTIMIZE_CODE_THREAD_VTABLE: rt::Const<(rt::VTable<DeoptimizeCodeTh
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DeoptimizeCodeThreadVtable {
-            destroy: DeoptimizeCodeThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DeoptimizeCodeThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: DeoptimizeCodeThread::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { SandboxableThread::dispatch(p0 as *mut SandboxableThread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut SandboxableThread).dispatch() },
         },
     },));
 
-pub unsafe fn unlock_for_deoptimization(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn unlock_for_deoptimization(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    let isolate = info.get_isolate();
     // Gets the pointer to the thread that will trigger the deoptimization of the
     // code.
-    let deoptimizer = Isolate::get_data(isolate, 0) as *mut DeoptimizeCodeThread;
+    let deoptimizer = isolate.get_data(0).cast::<DeoptimizeCodeThread>();
     {
         // Exits and unlocks the isolate.
-        Isolate::exit(isolate);
+        isolate.exit();
         rt::object!(unlocker = Unlocker::construct(isolate));
         // Starts the deoptimizing thread.
-        check!(Thread::start(deoptimizer as *mut Thread), c"deoptimizer->Start()");
+        check!(deoptimizer.start(), c"deoptimizer->Start()");
         // Waits for deoptimization to finish.
-        Thread::join(deoptimizer as *mut Thread);
+        deoptimizer.join();
     }
     // The deoptimizing thread has finished its work, and the isolate
     // will now be used by the current thread.
-    Isolate::enter(isolate);
+    isolate.enter();
 }
 
-pub unsafe fn unlock_for_deoptimization_if_ready(info: *const FunctionCallbackInfo<Value>) {
+pub unsafe fn unlock_for_deoptimization_plain(p0: *const FunctionCallbackInfo<Value>) {
+    unlock_for_deoptimization(Ptr::new(p0))
+}
+
+pub unsafe fn unlock_for_deoptimization_if_ready(info: Ptr<FunctionCallbackInfo<Value>>) {
     check!(validate_callback_info_value(info), c"i::ValidateCallbackInfo(info)");
-    let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
-    let ready_to_deoptimize = Isolate::get_data(isolate, 1) as *mut bool;
+    let isolate = info.get_isolate();
+    let ready_to_deoptimize = isolate.get_data(1).cast::<bool>();
     if *ready_to_deoptimize {
         // The test should enter here only once, so put the flag back to false.
-        *ready_to_deoptimize = false;
+        *ready_to_deoptimize.m() = false;
         // Gets the pointer to the thread that will trigger the deoptimization of
         // the code.
-        let deoptimizer = Isolate::get_data(isolate, 0) as *mut DeoptimizeCodeThread;
+        let deoptimizer = isolate.get_data(0).cast::<DeoptimizeCodeThread>();
         {
             // Exits and unlocks the thread.
-            Isolate::exit(isolate);
+            isolate.exit();
             rt::object!(unlocker = Unlocker::construct(isolate));
             // Starts the thread that deoptimizes the function.
-            check!(Thread::start(deoptimizer as *mut Thread), c"deoptimizer->Start()");
+            check!(deoptimizer.start(), c"deoptimizer->Start()");
             // Waits for the deoptimizing thread to finish.
-            Thread::join(deoptimizer as *mut Thread);
+            deoptimizer.join();
         }
         // The deoptimizing thread has finished its work, and the isolate
         // will now be used by the current thread.
-        Isolate::enter(isolate);
+        isolate.enter();
     }
 }
 
+pub unsafe fn unlock_for_deoptimization_if_ready_plain(p0: *const FunctionCallbackInfo<Value>) {
+    unlock_for_deoptimization_if_ready(Ptr::new(p0))
+}
+
 pub unsafe fn test_lazy_deoptimization_multithread() {
-    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    V8_FLAGS.allow_natives_syntax.set(true);
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     {
         rt::object!(locker = Locker::construct(isolate));
@@ -187,89 +194,85 @@ pub unsafe fn test_lazy_deoptimization_multithread() {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        let trigger_deopt: *const i8 = c"obj = { y: 0, x: 1 };".as_ptr();
+        let trigger_deopt = c"obj = { y: 0, x: 1 };".p();
         // We use the isolate to pass arguments to the unlock_for_deoptimization
         // function. Namely, we pass a pointer to the deoptimizing thread.
         rt::object!(deoptimize_thread = DeoptimizeCodeThread::construct(isolate, context, trigger_deopt));
-        Isolate::set_data(isolate, 0, deoptimize_thread as *mut rt::c_void);
+        isolate.set_data(0, deoptimize_thread.cast());
         rt::object!(context_scope = ContextScope::construct(context));
         // Create the function templace for C++ code that is invoked from
         // JavaScript code.
         let fun_templ = FunctionTemplate::make(
             isolate,
-            Some(unlock_for_deoptimization),
+            Some(unlock_for_deoptimization_plain),
             Local::new(),
             Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         );
-        let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::arrow(&raw const fun_templ),
-            context,
-        ));
+        let fun = Ptr::to(&mut fun_templ.get_function(context)).to_local_checked();
         check!(
-            Maybe::from_just_move(&mut Object::set(
-                Local::arrow(&Context::global(Local::arrow(&raw const context))),
+            Ptr::to(&mut context.global().set(
                 context,
-                Local::from_local(v8_str(c"unlock_for_deoptimization".as_ptr())),
+                Local::from_local(v8_str(c"unlock_for_deoptimization".p())),
                 Local::from_local_function(fun)
-            )),
+            ))
+            .from_just_move(),
             c"context->Global() ->Set(context, v8_str(\"unlock_for_deoptimization\"), fun) .FromJust()"
         );
         // Optimizes a function f, which will be deoptimized in another
         // thread.
-        compile_run_str(c"var b = false; var obj = { x: 1 };function f() { g(); return obj.x; }function g() { if (b) { unlock_for_deoptimization(); } }%NeverOptimizeFunction(g);%PrepareFunctionForOptimization(f);f(); f(); %OptimizeFunctionOnNextCall(f);f();".as_ptr());
+        compile_run_str(c"var b = false; var obj = { x: 1 };function f() { g(); return obj.x; }function g() { if (b) { unlock_for_deoptimization(); } }%NeverOptimizeFunction(g);%PrepareFunctionForOptimization(f);f(); f(); %OptimizeFunctionOnNextCall(f);f();".p());
         // Trigger the unlocking.
-        let v = compile_run_str(c"b = true; f();".as_ptr());
+        let v = compile_run_str(c"b = true; f();".p());
         // Once the isolate has been unlocked, the thread will wait for the
         // other thread to finish its task. Once this happens, this thread
         // continues with its execution, that is, with the execution of the
         // function g, which then returns to f. The function f should have
         // also been deoptimized. If the replacement did not happen on this
         // thread's stack, then the test will fail here.
-        check!(Value::is_number(Local::arrow(&raw const v)), c"v->IsNumber()");
+        check!(v.is_number(), c"v->IsNumber()");
         check_eq!(
             1,
-            rt::f64_to_i32(Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const v), context))),
+            rt::f64_to_i32(Ptr::to(&mut v.number_value(context)).from_just_move()),
             c"1 == static_cast<int>(v->NumberValue(context).FromJust())"
         );
     }
-    Isolate::dispose(isolate);
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_lazy_deoptimization_multithread() {
-    CcTest::construct(
-        REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD.p(),
+    REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD.p().construct(
         Some(test_lazy_deoptimization_multithread),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LazyDeoptimizationMultithread".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LazyDeoptimizationMultithread".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD.p());
 }
 
 pub unsafe fn test_lazy_deoptimization_multithread_with_natives() {
-    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    V8_FLAGS.allow_natives_syntax.set(true);
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     {
         rt::object!(locker = Locker::construct(isolate));
@@ -277,92 +280,88 @@ pub unsafe fn test_lazy_deoptimization_multithread_with_natives() {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        let trigger_deopt: *const i8 = c"%DeoptimizeFunction(f);".as_ptr();
+        let trigger_deopt = c"%DeoptimizeFunction(f);".p();
         // We use the isolate to pass arguments to the unlock_for_deoptimization
         // function. Namely, we pass a pointer to the deoptimizing thread.
         rt::object!(deoptimize_thread = DeoptimizeCodeThread::construct(isolate, context, trigger_deopt));
-        Isolate::set_data(isolate, 0, deoptimize_thread as *mut rt::c_void);
+        isolate.set_data(0, deoptimize_thread.cast());
         let mut ready_to_deopt = false;
-        Isolate::set_data(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
+        isolate.set_data(1, ready_to_deopt.p().cast());
         rt::object!(context_scope = ContextScope::construct(context));
         // Create the function templace for C++ code that is invoked from
         // JavaScript code.
         let fun_templ = FunctionTemplate::make(
             isolate,
-            Some(unlock_for_deoptimization_if_ready),
+            Some(unlock_for_deoptimization_if_ready_plain),
             Local::new(),
             Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         );
-        let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::arrow(&raw const fun_templ),
-            context,
-        ));
+        let fun = Ptr::to(&mut fun_templ.get_function(context)).to_local_checked();
         check!(
-            Maybe::from_just_move(&mut Object::set(
-                Local::arrow(&Context::global(Local::arrow(&raw const context))),
+            Ptr::to(&mut context.global().set(
                 context,
-                Local::from_local(v8_str(c"unlock_for_deoptimization".as_ptr())),
+                Local::from_local(v8_str(c"unlock_for_deoptimization".p())),
                 Local::from_local_function(fun)
-            )),
+            ))
+            .from_just_move(),
             c"context->Global() ->Set(context, v8_str(\"unlock_for_deoptimization\"), fun) .FromJust()"
         );
         // Optimizes a function f, which will be deoptimized in another
         // thread.
-        compile_run_str(c"var obj = { x: 1 };function f() { g(); return obj.x;}function g() {   unlock_for_deoptimization(); }%NeverOptimizeFunction(g);%PrepareFunctionForOptimization(f);f(); f(); %OptimizeFunctionOnNextCall(f);".as_ptr());
+        compile_run_str(c"var obj = { x: 1 };function f() { g(); return obj.x;}function g() {   unlock_for_deoptimization(); }%NeverOptimizeFunction(g);%PrepareFunctionForOptimization(f);f(); f(); %OptimizeFunctionOnNextCall(f);".p());
         // Trigger the unlocking.
         ready_to_deopt = true;
-        Isolate::set_data(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
-        let v = compile_run_str(c"f();".as_ptr());
+        isolate.set_data(1, ready_to_deopt.p().cast());
+        let v = compile_run_str(c"f();".p());
         // Once the isolate has been unlocked, the thread will wait for the
         // other thread to finish its task. Once this happens, this thread
         // continues with its execution, that is, with the execution of the
         // function g, which then returns to f. The function f should have
         // also been deoptimized. Otherwise, the test will fail here.
-        check!(Value::is_number(Local::arrow(&raw const v)), c"v->IsNumber()");
+        check!(v.is_number(), c"v->IsNumber()");
         check_eq!(
             1,
-            rt::f64_to_i32(Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const v), context))),
+            rt::f64_to_i32(Ptr::to(&mut v.number_value(context)).from_just_move()),
             c"1 == static_cast<int>(v->NumberValue(context).FromJust())"
         );
     }
-    Isolate::dispose(isolate);
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD_WITH_NATIVES: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_lazy_deoptimization_multithread_with_natives() {
-    CcTest::construct(
-        REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD_WITH_NATIVES.p(),
+    REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD_WITH_NATIVES.p().construct(
         Some(test_lazy_deoptimization_multithread_with_natives),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LazyDeoptimizationMultithreadWithNatives".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LazyDeoptimizationMultithreadWithNatives".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LAZY_DEOPTIMIZATION_MULTITHREAD_WITH_NATIVES.p());
 }
 
 pub unsafe fn test_eager_deoptimization_multithread() {
-    FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    V8_FLAGS.allow_natives_syntax.set(true);
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     {
         rt::object!(locker = Locker::construct(isolate));
@@ -370,82 +369,78 @@ pub unsafe fn test_eager_deoptimization_multithread() {
         let _scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        let trigger_deopt: *const i8 = c"f({y: 0, x: 1});".as_ptr();
+        let trigger_deopt = c"f({y: 0, x: 1});".p();
         // We use the isolate to pass arguments to the unlock_for_deoptimization
         // function. Namely, we pass a pointer to the deoptimizing thread.
         rt::object!(deoptimize_thread = DeoptimizeCodeThread::construct(isolate, context, trigger_deopt));
-        Isolate::set_data(isolate, 0, deoptimize_thread as *mut rt::c_void);
+        isolate.set_data(0, deoptimize_thread.cast());
         let mut ready_to_deopt = false;
-        Isolate::set_data(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
+        isolate.set_data(1, ready_to_deopt.p().cast());
         rt::object!(context_scope = ContextScope::construct(context));
         // Create the function templace for C++ code that is invoked from
         // JavaScript code.
         let fun_templ = FunctionTemplate::make(
             isolate,
-            Some(unlock_for_deoptimization_if_ready),
+            Some(unlock_for_deoptimization_if_ready_plain),
             Local::new(),
             Local::new(),
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         );
-        let fun = MaybeLocal::to_local_checked(&mut FunctionTemplate::get_function(
-            Local::arrow(&raw const fun_templ),
-            context,
-        ));
+        let fun = Ptr::to(&mut fun_templ.get_function(context)).to_local_checked();
         check!(
-            Maybe::from_just_move(&mut Object::set(
-                Local::arrow(&Context::global(Local::arrow(&raw const context))),
+            Ptr::to(&mut context.global().set(
                 context,
-                Local::from_local(v8_str(c"unlock_for_deoptimization".as_ptr())),
+                Local::from_local(v8_str(c"unlock_for_deoptimization".p())),
                 Local::from_local_function(fun)
-            )),
+            ))
+            .from_just_move(),
             c"context->Global() ->Set(context, v8_str(\"unlock_for_deoptimization\"), fun) .FromJust()"
         );
         // Optimizes a function f, which will be deoptimized by another thread.
-        compile_run_str(c"function f(obj) { unlock_for_deoptimization(); return obj.x; }%PrepareFunctionForOptimization(f);f({x: 1}); f({x: 1});%OptimizeFunctionOnNextCall(f);f({x: 1});".as_ptr());
+        compile_run_str(c"function f(obj) { unlock_for_deoptimization(); return obj.x; }%PrepareFunctionForOptimization(f);f({x: 1}); f({x: 1});%OptimizeFunctionOnNextCall(f);f({x: 1});".p());
         // Trigger the unlocking.
         ready_to_deopt = true;
-        Isolate::set_data(isolate, 1, &raw mut ready_to_deopt as *mut rt::c_void);
-        let v = compile_run_str(c"f({x: 1});".as_ptr());
+        isolate.set_data(1, ready_to_deopt.p().cast());
+        let v = compile_run_str(c"f({x: 1});".p());
         // Once the isolate has been unlocked, the thread will wait for the
         // other thread to finish its task. Once this happens, this thread
         // continues with its execution, that is, with the execution of the
         // function g, which then returns to f. The function f should have
         // also been deoptimized. Otherwise, the test will fail here.
-        check!(Value::is_number(Local::arrow(&raw const v)), c"v->IsNumber()");
+        check!(v.is_number(), c"v->IsNumber()");
         check_eq!(
             1,
-            rt::f64_to_i32(Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const v), context))),
+            rt::f64_to_i32(Ptr::to(&mut v.number_value(context)).from_just_move()),
             c"1 == static_cast<int>(v->NumberValue(context).FromJust())"
         );
     }
-    Isolate::dispose(isolate);
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_EAGER_DEOPTIMIZATION_MULTITHREAD: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_eager_deoptimization_multithread() {
-    CcTest::construct(
-        REGISTER_TEST_EAGER_DEOPTIMIZATION_MULTITHREAD.p(),
+    REGISTER_TEST_EAGER_DEOPTIMIZATION_MULTITHREAD.p().construct(
         Some(test_eager_deoptimization_multithread),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"EagerDeoptimizationMultithread".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"EagerDeoptimizationMultithread".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EAGER_DEOPTIMIZATION_MULTITHREAD.p());
@@ -456,67 +451,62 @@ pub unsafe fn start_register_test_eager_deoptimization_multithread() {
 #[derive(Clone, Copy)]
 pub struct KangarooThread {
     pub base: SandboxableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub context: Persistent<Context>,
 }
 
+rt::derives!(KangarooThread, base: SandboxableThread);
+
 impl KangarooThread {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const KangarooThreadVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<KangarooThreadVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(KANGAROO_THREAD_VTABLE);
-        Persistent::destroy(&raw mut (*this).context);
-        SandboxableThread::destroy(this as *mut SandboxableThread);
-    }
-}
-
-rt::forward!(KangarooThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl KangarooThread {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
-        SandboxableThread::construct(
-            this as *mut SandboxableThread,
-            &ThreadOptions::with_name(c"KangarooThread".as_ptr(), 0),
-        );
-        (*this).base.base.vptr = rt::table!(KANGAROO_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).context = Persistent::with_isolate(isolate, context);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(KANGAROO_THREAD_VTABLE));
+        self.context.destroy();
+        SandboxableThread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, context: Local<Context>) {
+        SandboxableThread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"KangarooThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(KANGAROO_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().context = Persistent::with_isolate(isolate, context);
+    }
+
+    #[inline]
+    pub unsafe fn run(&self) {
         {
-            rt::object!(locker = Locker::construct((*this).isolate));
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            let _scope = rt::scoped(HandleScope::new((*this).isolate));
-            let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
+            rt::object!(locker = Locker::construct(self.isolate));
+            let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+            let _scope = rt::scoped(HandleScope::new(self.isolate));
+            let context = Local::make_persistent_base(self.isolate, self.context.base.p());
             rt::object!(context_scope = ContextScope::construct(context));
-            let v = compile_run_str(c"getValue()".as_ptr());
-            check!(Value::is_number(Local::arrow(&raw const v)), c"v->IsNumber()");
+            let v = compile_run_str(c"getValue()".p());
+            check!(v.is_number(), c"v->IsNumber()");
             check_eq!(
                 30,
-                rt::f64_to_i32(Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const v), context))),
+                rt::f64_to_i32(Ptr::to(&mut v.number_value(context)).from_just_move()),
                 c"30 == static_cast<int>(v->NumberValue(context).FromJust())"
             );
         }
         {
-            rt::object!(locker = Locker::construct((*this).isolate));
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            let _scope = rt::scoped(HandleScope::new((*this).isolate));
-            let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
+            rt::object!(locker = Locker::construct(self.isolate));
+            let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+            let _scope = rt::scoped(HandleScope::new(self.isolate));
+            let context = Local::make_persistent_base(self.isolate, self.context.base.p());
             rt::object!(context_scope = ContextScope::construct(context));
-            let v = compile_run_str(c"getValue()".as_ptr());
-            check!(Value::is_number(Local::arrow(&raw const v)), c"v->IsNumber()");
+            let v = compile_run_str(c"getValue()".p());
+            check!(v.is_number(), c"v->IsNumber()");
             check_eq!(
                 30,
-                rt::f64_to_i32(Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const v), context))),
+                rt::f64_to_i32(Ptr::to(&mut v.number_value(context)).from_just_move()),
                 c"30 == static_cast<int>(v->NumberValue(context).FromJust())"
             );
         }
-        Isolate::dispose((*this).isolate);
+        self.isolate.dispose();
     }
 }
 
@@ -534,21 +524,21 @@ pub static KANGAROO_THREAD_VTABLE: rt::Const<(rt::VTable<KangarooThreadVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: KangarooThreadVtable {
-        destroy: KangarooThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            KangarooThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: KangarooThread::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { SandboxableThread::dispatch(p0 as *mut SandboxableThread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut SandboxableThread).dispatch() },
     },
 },));
 
 /// Migrates an isolate from one thread to another
 pub unsafe fn test_kangaroo_isolates() {
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     rt::scoped!(unique_ptr<KangarooThread, default_delete<KangarooThread>>, thread1 = unique_ptr::<KangarooThread, default_delete<KangarooThread>>::new());
     {
@@ -557,46 +547,47 @@ pub unsafe fn test_kangaroo_isolates() {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         rt::object!(context_scope = ContextScope::construct(context));
-        compile_run_str(c"function getValue() { return 30; }".as_ptr());
-        let p = rt::operator_new(size_of::<KangarooThread>()) as *mut KangarooThread;
-        KangarooThread::construct(p, isolate, context);
-        unique_ptr::<KangarooThread, default_delete<KangarooThread>>::reset_ptr::<(), (), ()>(&raw mut thread1, p);
+        compile_run_str(c"function getValue() { return 30; }".p());
+        thread1.reset::<(), (), (), ()>({
+            let p = rt::operator_new(size_of::<KangarooThread>()).cast::<KangarooThread>();
+            p.construct(isolate, context);
+            p
+        });
     }
-    check!(Thread::start(&raw mut (*thread1.arrow()).base.base), c"thread1->Start()");
-    Thread::join(&raw mut (*thread1.arrow()).base.base);
+    check!(thread1.start(), c"thread1->Start()");
+    thread1.join();
 }
 
 pub static REGISTER_TEST_KANGAROO_ISOLATES: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_kangaroo_isolates() {
-    CcTest::construct(
-        REGISTER_TEST_KANGAROO_ISOLATES.p(),
+    REGISTER_TEST_KANGAROO_ISOLATES.p().construct(
         Some(test_kangaroo_isolates),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"KangarooIsolates".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"KangarooIsolates".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_KANGAROO_ISOLATES.p());
 }
 
 pub unsafe fn calc_fib_and_check(context: Local<Context>) {
-    let v = compile_run_str(c"function fib(n) {  if (n <= 2) return 1;  return fib(n-1) + fib(n-2);}fib(10)".as_ptr());
-    check!(Value::is_number(Local::arrow(&raw const v)), c"v->IsNumber()");
+    let v = compile_run_str(c"function fib(n) {  if (n <= 2) return 1;  return fib(n-1) + fib(n-2);}fib(10)".p());
+    check!(v.is_number(), c"v->IsNumber()");
     check_eq!(
         55,
-        rt::f64_to_i32(Maybe::from_just_move(&mut Value::number_value(Local::arrow(&raw const v), context))),
+        rt::f64_to_i32(Ptr::to(&mut v.number_value(context)).from_just_move()),
         c"55 == static_cast<int>(v->NumberValue(context).FromJust())"
     );
 }
@@ -604,8 +595,8 @@ pub unsafe fn calc_fib_and_check(context: Local<Context>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JoinableThread {
-    pub vptr: *const rt::Table,
-    pub name: *const i8,
+    pub vptr: Ptr<rt::Table>,
+    pub name: Ptr<i8>,
     pub semaphore: Semaphore,
     pub thread: ThreadWithSemaphore,
 }
@@ -614,24 +605,23 @@ pub struct JoinableThread {
 #[derive(Clone, Copy)]
 pub struct ThreadWithSemaphore {
     pub base: SandboxableThread,
-    pub joinable_thread: *mut JoinableThread,
+    pub joinable_thread: Ptr<JoinableThread>,
 }
+
+rt::derives!(ThreadWithSemaphore, base: SandboxableThread);
 
 impl ThreadWithSemaphore {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, joinable_thread: *mut JoinableThread) {
-        SandboxableThread::construct(
-            this as *mut SandboxableThread,
-            &ThreadOptions::with_name((*joinable_thread).name, 0),
-        );
-        (*this).base.base.vptr = rt::table!(THREAD_WITH_SEMAPHORE_VTABLE);
-        (*this).joinable_thread = joinable_thread;
+    pub unsafe fn construct(&self, joinable_thread: Ptr<JoinableThread>) {
+        SandboxableThread::construct(self, Ptr::to(&mut ThreadOptions::with_name(joinable_thread.name, 0)));
+        self.m().vptr = Ptr::new(rt::table!(THREAD_WITH_SEMAPHORE_VTABLE));
+        self.m().joinable_thread = joinable_thread;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        JoinableThread::run((*this).joinable_thread);
-        Semaphore::signal(&raw mut (*(*this).joinable_thread).semaphore);
+    pub unsafe fn run(&self) {
+        self.joinable_thread.run();
+        self.joinable_thread.semaphore.signal();
     }
 }
 
@@ -647,41 +637,41 @@ pub struct ThreadWithSemaphoreVtable {
 
 impl JoinableThread {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, name: *const i8) {
-        (*this).vptr = rt::table!(JOINABLE_THREAD_VTABLE);
-        (*this).name = name;
-        Semaphore::construct(&raw mut (*this).semaphore, 0);
-        ThreadWithSemaphore::construct(&raw mut (*this).thread, this);
+    pub unsafe fn construct(&self, name: Ptr<i8>) {
+        self.m().vptr = Ptr::new(rt::table!(JOINABLE_THREAD_VTABLE));
+        self.m().name = name;
+        self.semaphore.construct(0);
+        self.thread.construct(self.p());
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const JoinableThreadVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<JoinableThreadVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).vptr = rt::table!(JOINABLE_THREAD_VTABLE);
-        ThreadWithSemaphore::destroy(&raw mut (*this).thread);
-        Semaphore::destroy(&raw mut (*this).semaphore);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(JOINABLE_THREAD_VTABLE));
+        self.thread.destroy();
+        self.semaphore.destroy();
     }
 
     #[inline]
-    pub unsafe fn start(this: *mut Self) {
-        check!(Thread::start(&raw mut (*this).thread.base.base), c"thread_.Start()");
+    pub unsafe fn start(&self) {
+        check!(self.thread.start(), c"thread_.Start()");
     }
 
     #[inline]
-    pub unsafe fn join(this: *mut Self) {
-        Semaphore::wait(&raw mut (*this).semaphore);
-        Thread::join(&raw mut (*this).thread.base.base);
+    pub unsafe fn join(&self) {
+        self.semaphore.wait();
+        self.thread.join();
     }
 
     #[inline(always)]
-    pub unsafe fn run(this: *mut Self) { ((**(this as *const *const JoinableThreadVtable)).run)(this) }
+    pub unsafe fn run(&self) { ((*self.p().cast::<Ptr<JoinableThreadVtable>>()).run)(self.p().raw()) }
 }
 
 impl ThreadWithSemaphore {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { SandboxableThread::destroy(this as *mut SandboxableThread); }
+    pub unsafe fn destroy(&self) { SandboxableThread::destroy(self); }
 }
 
 pub static THREAD_WITH_SEMAPHORE_VTABLE: rt::Const<(rt::VTable<ThreadWithSemaphoreVtable>,)> =
@@ -689,14 +679,14 @@ pub static THREAD_WITH_SEMAPHORE_VTABLE: rt::Const<(rt::VTable<ThreadWithSemapho
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ThreadWithSemaphoreVtable {
-            destroy: ThreadWithSemaphore::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ThreadWithSemaphore::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: ThreadWithSemaphore::run,
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: |p0| unsafe { SandboxableThread::dispatch(p0 as *mut SandboxableThread) },
+            run: |p0| unsafe { (*p0).run() },
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { Ptr::new(p0 as *mut SandboxableThread).dispatch() },
         },
     },));
 
@@ -712,10 +702,10 @@ pub static JOINABLE_THREAD_VTABLE: rt::Const<(rt::VTable<JoinableThreadVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JoinableThreadVtable {
-        destroy: JoinableThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JoinableThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         run: |p0| rt::pure_virtual(),
     },
@@ -725,34 +715,31 @@ pub static JOINABLE_THREAD_VTABLE: rt::Const<(rt::VTable<JoinableThreadVtable>,)
 #[derive(Clone, Copy)]
 pub struct IsolateLockingThreadWithLocalContext {
     pub base: JoinableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
+
+rt::derives!(IsolateLockingThreadWithLocalContext, base: JoinableThread);
 
 impl IsolateLockingThreadWithLocalContext {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        JoinableThread::construct(this as *mut JoinableThread, c"IsolateLockingThread".as_ptr());
-        (*this).base.vptr = rt::table!(ISOLATE_LOCKING_THREAD_WITH_LOCAL_CONTEXT_VTABLE);
-        (*this).isolate = isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        JoinableThread::construct(self, c"IsolateLockingThread".p());
+        self.m().vptr = Ptr::new(rt::table!(ISOLATE_LOCKING_THREAD_WITH_LOCAL_CONTEXT_VTABLE));
+        self.m().isolate = isolate;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(locker = Locker::construct((*this).isolate));
-        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
+    pub unsafe fn run(&self) {
+        rt::object!(locker = Locker::construct(self.isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
         rt::object!(
-            local_context = LocalContext::construct_with_isolate(
-                (*this).isolate,
-                ptr::null_mut(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            local_context = LocalContext::construct_with_isolate(self.isolate, Ptr::null(), Local::new(), Local::new())
         );
-        calc_fib_and_check(LocalContext::local(local_context));
+        calc_fib_and_check(local_context.local());
     }
 }
 
@@ -767,7 +754,7 @@ pub struct IsolateLockingThreadWithLocalContextVtable {
 impl rt::Destroy for IsolateLockingThreadWithLocalContext {
     #[inline(always)]
     unsafe fn destroy(this: *mut IsolateLockingThreadWithLocalContext) {
-        IsolateLockingThreadWithLocalContext::destroy(this)
+        IsolateLockingThreadWithLocalContext::destroy(&*this)
     }
 }
 
@@ -777,27 +764,25 @@ pub static ISOLATE_LOCKING_THREAD_WITH_LOCAL_CONTEXT_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IsolateLockingThreadWithLocalContextVtable {
-        destroy: IsolateLockingThreadWithLocalContext::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IsolateLockingThreadWithLocalContext::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: IsolateLockingThreadWithLocalContext::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
-pub unsafe fn start_join_and_delete_threads(
-    threads: *const vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-) {
-    for thread in rt::each(vector::begin(threads).__i, vector::end(threads).__i) {
-        JoinableThread::start(*thread);
+pub unsafe fn start_join_and_delete_threads(threads: Ptr<vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>>) {
+    for thread in rt::each(threads.begin().__i, threads.end().__i) {
+        (*thread).start();
     }
-    for thread in rt::each(vector::begin(threads).__i, vector::end(threads).__i) {
-        JoinableThread::join(*thread);
+    for thread in rt::each(threads.begin().__i, threads.end().__i) {
+        (*thread).join();
     }
-    for thread in rt::each(vector::begin(threads).__i, vector::end(threads).__i) {
+    for thread in rt::each(threads.begin().__i, threads.end().__i) {
         if !(*thread).is_null() {
-            JoinableThread::delete(*thread);
+            (*thread).delete();
         }
     }
 }
@@ -806,34 +791,38 @@ pub unsafe fn start_join_and_delete_threads(
 pub unsafe fn test_isolate_locking_stress() {
     let n_threads: i32 = 100;
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     for _ in 0..n_threads {
-        let p = rt::operator_new(size_of::<IsolateLockingThreadWithLocalContext>())
-            as *mut IsolateLockingThreadWithLocalContext;
-        IsolateLockingThreadWithLocalContext::construct(p, isolate);
-        vector::push_back(&raw mut threads, p as *mut JoinableThread);
+        threads.push_back_move(
+            ({
+                let p = rt::operator_new(size_of::<IsolateLockingThreadWithLocalContext>())
+                    .cast::<IsolateLockingThreadWithLocalContext>();
+                p.construct(isolate);
+                p
+            })
+            .cast(),
+        );
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::dispose(isolate);
+    start_join_and_delete_threads(threads.p());
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_ISOLATE_LOCKING_STRESS: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_isolate_locking_stress() {
-    CcTest::construct(
-        REGISTER_TEST_ISOLATE_LOCKING_STRESS.p(),
+    REGISTER_TEST_ISOLATE_LOCKING_STRESS.p().construct(
         Some(test_isolate_locking_stress),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"IsolateLockingStress".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"IsolateLockingStress".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ISOLATE_LOCKING_STRESS.p());
@@ -843,41 +832,36 @@ pub unsafe fn start_register_test_isolate_locking_stress() {
 #[derive(Clone, Copy)]
 pub struct IsolateNestedLockingThread {
     pub base: JoinableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
+
+rt::derives!(IsolateNestedLockingThread, base: JoinableThread);
 
 impl IsolateNestedLockingThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        JoinableThread::construct(this as *mut JoinableThread, c"IsolateNestedLocking".as_ptr());
-        (*this).base.vptr = rt::table!(ISOLATE_NESTED_LOCKING_THREAD_VTABLE);
-        (*this).isolate = isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        JoinableThread::construct(self, c"IsolateNestedLocking".p());
+        self.m().vptr = Ptr::new(rt::table!(ISOLATE_NESTED_LOCKING_THREAD_VTABLE));
+        self.m().isolate = isolate;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(lock = Locker::construct((*this).isolate));
-        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
+    pub unsafe fn run(&self) {
+        rt::object!(lock = Locker::construct(self.isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
         rt::object!(
-            local_context = LocalContext::construct_with_isolate(
-                (*this).isolate,
-                ptr::null_mut(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            local_context = LocalContext::construct_with_isolate(self.isolate, Ptr::null(), Local::new(), Local::new())
         );
         {
-            rt::object!(another_lock = Locker::construct((*this).isolate));
-            calc_fib_and_check(LocalContext::local(local_context));
+            rt::object!(another_lock = Locker::construct(self.isolate));
+            calc_fib_and_check(local_context.local());
         }
-        {
-            rt::object!(another_lock = Locker::construct((*this).isolate));
-            calc_fib_and_check(LocalContext::local(local_context));
-        }
+        rt::object!(another_lock = Locker::construct(self.isolate));
+        calc_fib_and_check(local_context.local());
     }
 }
 
@@ -894,12 +878,12 @@ pub static ISOLATE_NESTED_LOCKING_THREAD_VTABLE: rt::Const<(rt::VTable<IsolateNe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IsolateNestedLockingThreadVtable {
-            destroy: IsolateNestedLockingThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IsolateNestedLockingThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: IsolateNestedLockingThread::run,
+            run: |p0| unsafe { (*p0).run() },
         },
     },));
 
@@ -907,33 +891,37 @@ pub static ISOLATE_NESTED_LOCKING_THREAD_VTABLE: rt::Const<(rt::VTable<IsolateNe
 pub unsafe fn test_isolate_nested_locking() {
     let n_threads: i32 = 100;
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     for _ in 0..n_threads {
-        let p = rt::operator_new(size_of::<IsolateNestedLockingThread>()) as *mut IsolateNestedLockingThread;
-        IsolateNestedLockingThread::construct(p, isolate);
-        vector::push_back(&raw mut threads, p as *mut JoinableThread);
+        threads.push_back_move(
+            ({
+                let p = rt::operator_new(size_of::<IsolateNestedLockingThread>()).cast::<IsolateNestedLockingThread>();
+                p.construct(isolate);
+                p
+            })
+            .cast(),
+        );
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::dispose(isolate);
+    start_join_and_delete_threads(threads.p());
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_ISOLATE_NESTED_LOCKING: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_isolate_nested_locking() {
-    CcTest::construct(
-        REGISTER_TEST_ISOLATE_NESTED_LOCKING.p(),
+    REGISTER_TEST_ISOLATE_NESTED_LOCKING.p().construct(
         Some(test_isolate_nested_locking),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"IsolateNestedLocking".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"IsolateNestedLocking".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_ISOLATE_NESTED_LOCKING.p());
@@ -943,39 +931,37 @@ pub unsafe fn start_register_test_isolate_nested_locking() {
 #[derive(Clone, Copy)]
 pub struct SeparateIsolatesLocksNonexclusiveThread {
     pub base: JoinableThread,
-    pub isolate1: *mut Isolate,
-    pub isolate2: *mut Isolate,
+    pub isolate1: Ptr<Isolate>,
+    pub isolate2: Ptr<Isolate>,
 }
+
+rt::derives!(SeparateIsolatesLocksNonexclusiveThread, base: JoinableThread);
 
 impl SeparateIsolatesLocksNonexclusiveThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate1: *mut Isolate, isolate2: *mut Isolate) {
-        JoinableThread::construct(this as *mut JoinableThread, c"SeparateIsolatesLocksNonexclusiveThread".as_ptr());
-        (*this).base.vptr = rt::table!(SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE_THREAD_VTABLE);
-        (*this).isolate1 = isolate1;
-        (*this).isolate2 = isolate2;
+    pub unsafe fn construct(&self, isolate1: Ptr<Isolate>, isolate2: Ptr<Isolate>) {
+        JoinableThread::construct(self, c"SeparateIsolatesLocksNonexclusiveThread".p());
+        self.m().vptr = Ptr::new(rt::table!(SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE_THREAD_VTABLE));
+        self.m().isolate1 = isolate1;
+        self.m().isolate2 = isolate2;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(lock = Locker::construct((*this).isolate1));
-        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate1));
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate1));
+    pub unsafe fn run(&self) {
+        rt::object!(lock = Locker::construct(self.isolate1));
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate1));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate1));
         rt::object!(
-            local_context = LocalContext::construct_with_isolate(
-                (*this).isolate1,
-                ptr::null_mut(),
-                Local::<ObjectTemplate>::new(),
-                Local::<Value>::new()
-            )
+            local_context =
+                LocalContext::construct_with_isolate(self.isolate1, Ptr::null(), Local::new(), Local::new())
         );
-        rt::object!(thread_b = IsolateLockingThreadWithLocalContext::construct((*this).isolate2));
-        JoinableThread::start(thread_b as *mut JoinableThread);
-        calc_fib_and_check(LocalContext::local(local_context));
-        JoinableThread::join(thread_b as *mut JoinableThread);
+        rt::object!(thread_b = IsolateLockingThreadWithLocalContext::construct(self.isolate2));
+        thread_b.start();
+        calc_fib_and_check(local_context.local());
+        thread_b.join();
     }
 }
 
@@ -993,12 +979,12 @@ pub static SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE_THREAD_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SeparateIsolatesLocksNonexclusiveThreadVtable {
-        destroy: SeparateIsolatesLocksNonexclusiveThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SeparateIsolatesLocksNonexclusiveThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: SeparateIsolatesLocksNonexclusiveThread::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
@@ -1006,36 +992,40 @@ pub static SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE_THREAD_VTABLE: rt::Const<(
 pub unsafe fn test_separate_isolates_locks_nonexclusive() {
     let n_threads: i32 = 100;
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate1 = Isolate::make(create_params);
     let isolate2 = Isolate::make(create_params);
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     for _ in 0..n_threads {
-        let p = rt::operator_new(size_of::<SeparateIsolatesLocksNonexclusiveThread>())
-            as *mut SeparateIsolatesLocksNonexclusiveThread;
-        SeparateIsolatesLocksNonexclusiveThread::construct(p, isolate1, isolate2);
-        vector::push_back(&raw mut threads, p as *mut JoinableThread);
+        threads.push_back_move(
+            ({
+                let p = rt::operator_new(size_of::<SeparateIsolatesLocksNonexclusiveThread>())
+                    .cast::<SeparateIsolatesLocksNonexclusiveThread>();
+                p.construct(isolate1, isolate2);
+                p
+            })
+            .cast(),
+        );
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::dispose(isolate2);
-    Isolate::dispose(isolate1);
+    start_join_and_delete_threads(threads.p());
+    isolate2.dispose();
+    isolate1.dispose();
 }
 
 pub static REGISTER_TEST_SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_separate_isolates_locks_nonexclusive() {
-    CcTest::construct(
-        REGISTER_TEST_SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE.p(),
+    REGISTER_TEST_SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE.p().construct(
         Some(test_separate_isolates_locks_nonexclusive),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"SeparateIsolatesLocksNonexclusive".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"SeparateIsolatesLocksNonexclusive".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_SEPARATE_ISOLATES_LOCKS_NONEXCLUSIVE.p());
@@ -1045,41 +1035,39 @@ pub unsafe fn start_register_test_separate_isolates_locks_nonexclusive() {
 #[derive(Clone, Copy)]
 pub struct LockIsolateAndCalculateFibSharedContextThread {
     pub base: JoinableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub context: Persistent<Context>,
 }
 
+rt::derives!(LockIsolateAndCalculateFibSharedContextThread, base: JoinableThread);
+
 impl LockIsolateAndCalculateFibSharedContextThread {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const LockIsolateAndCalculateFibSharedContextThreadVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<LockIsolateAndCalculateFibSharedContextThreadVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE);
-        Persistent::destroy(&raw mut (*this).context);
-        JoinableThread::destroy(this as *mut JoinableThread);
-    }
-}
-
-rt::forward!(LockIsolateAndCalculateFibSharedContextThread as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl LockIsolateAndCalculateFibSharedContextThread {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
-        JoinableThread::construct(this as *mut JoinableThread, c"LockIsolateAndCalculateFibThread".as_ptr());
-        (*this).base.vptr = rt::table!(LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).context = Persistent::with_isolate(isolate, context);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE));
+        self.context.destroy();
+        JoinableThread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(lock = Locker::construct((*this).isolate));
-        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-        let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, context: Local<Context>) {
+        JoinableThread::construct(self, c"LockIsolateAndCalculateFibThread".p());
+        self.m().vptr = Ptr::new(rt::table!(LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().context = Persistent::with_isolate(isolate, context);
+    }
+
+    #[inline]
+    pub unsafe fn run(&self) {
+        rt::object!(lock = Locker::construct(self.isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+        let context = Local::make_persistent_base(self.isolate, self.context.base.p());
         rt::object!(context_scope = ContextScope::construct(context));
         calc_fib_and_check(context);
     }
@@ -1096,7 +1084,7 @@ pub struct LockIsolateAndCalculateFibSharedContextThreadVtable {
 impl rt::Destroy for LockIsolateAndCalculateFibSharedContextThread {
     #[inline(always)]
     unsafe fn destroy(this: *mut LockIsolateAndCalculateFibSharedContextThread) {
-        LockIsolateAndCalculateFibSharedContextThread::destroy(this)
+        LockIsolateAndCalculateFibSharedContextThread::destroy(&*this)
     }
 }
 
@@ -1106,12 +1094,12 @@ pub static LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE: rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LockIsolateAndCalculateFibSharedContextThreadVtable {
-        destroy: LockIsolateAndCalculateFibSharedContextThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LockIsolateAndCalculateFibSharedContextThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: LockIsolateAndCalculateFibSharedContextThread::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
@@ -1119,58 +1107,56 @@ pub static LOCK_ISOLATE_AND_CALCULATE_FIB_SHARED_CONTEXT_THREAD_VTABLE: rt::Cons
 #[derive(Clone, Copy)]
 pub struct LockerUnlockerThread {
     pub base: JoinableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
+
+rt::derives!(LockerUnlockerThread, base: JoinableThread);
 
 impl LockerUnlockerThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        JoinableThread::construct(this as *mut JoinableThread, c"LockerUnlockerThread".as_ptr());
-        (*this).base.vptr = rt::table!(LOCKER_UNLOCKER_THREAD_VTABLE);
-        (*this).isolate = isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        JoinableThread::construct(self, c"LockerUnlockerThread".p());
+        self.m().vptr = Ptr::new(rt::table!(LOCKER_UNLOCKER_THREAD_VTABLE));
+        self.m().isolate = isolate;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        Isolate::discard_thread_specific_metadata((*this).isolate); // No-op
+    pub unsafe fn run(&self) {
+        self.isolate.discard_thread_specific_metadata(); // No-op
         {
-            rt::object!(lock = Locker::construct((*this).isolate));
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
+            rt::object!(lock = Locker::construct(self.isolate));
+            let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+            let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
             let context = Context::make(
-                (*this).isolate,
-                ptr::null_mut(),
+                self.isolate,
+                Ptr::null(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             {
                 rt::object!(context_scope = ContextScope::construct(context));
                 calc_fib_and_check(context);
             }
             {
-                rt::object!(
-                    thread = LockIsolateAndCalculateFibSharedContextThread::construct((*this).isolate, context)
-                );
-                Isolate::exit((*this).isolate);
-                rt::object!(unlocker = Unlocker::construct((*this).isolate));
-                JoinableThread::start(thread as *mut JoinableThread);
-                JoinableThread::join(thread as *mut JoinableThread);
+                rt::object!(thread = LockIsolateAndCalculateFibSharedContextThread::construct(self.isolate, context));
+                self.isolate.exit();
+                rt::object!(unlocker = Unlocker::construct(self.isolate));
+                thread.start();
+                thread.join();
             }
-            Isolate::enter((*this).isolate);
-            {
-                rt::object!(context_scope = ContextScope::construct(context));
-                calc_fib_and_check(context);
-            }
+            self.isolate.enter();
+            rt::object!(context_scope = ContextScope::construct(context));
+            calc_fib_and_check(context);
         }
-        Isolate::discard_thread_specific_metadata((*this).isolate);
-        Isolate::discard_thread_specific_metadata((*this).isolate); // No-op
+        self.isolate.discard_thread_specific_metadata();
+        self.isolate.discard_thread_specific_metadata(); // No-op
     }
 }
 
@@ -1187,12 +1173,12 @@ pub static LOCKER_UNLOCKER_THREAD_VTABLE: rt::Const<(rt::VTable<LockerUnlockerTh
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LockerUnlockerThreadVtable {
-            destroy: LockerUnlockerThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LockerUnlockerThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: LockerUnlockerThread::run,
+            run: |p0| unsafe { (*p0).run() },
         },
     },));
 
@@ -1200,33 +1186,37 @@ pub static LOCKER_UNLOCKER_THREAD_VTABLE: rt::Const<(rt::VTable<LockerUnlockerTh
 pub unsafe fn test_locker_unlocker() {
     let n_threads: i32 = 100;
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     for _ in 0..n_threads {
-        let p = rt::operator_new(size_of::<LockerUnlockerThread>()) as *mut LockerUnlockerThread;
-        LockerUnlockerThread::construct(p, isolate);
-        vector::push_back(&raw mut threads, p as *mut JoinableThread);
+        threads.push_back_move(
+            ({
+                let p = rt::operator_new(size_of::<LockerUnlockerThread>()).cast::<LockerUnlockerThread>();
+                p.construct(isolate);
+                p
+            })
+            .cast(),
+        );
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::dispose(isolate);
+    start_join_and_delete_threads(threads.p());
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_LOCKER_UNLOCKER: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_locker_unlocker() {
-    CcTest::construct(
-        REGISTER_TEST_LOCKER_UNLOCKER.p(),
+    REGISTER_TEST_LOCKER_UNLOCKER.p().construct(
         Some(test_locker_unlocker),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LockerUnlocker".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LockerUnlocker".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOCKER_UNLOCKER.p());
@@ -1236,56 +1226,52 @@ pub unsafe fn start_register_test_locker_unlocker() {
 #[derive(Clone, Copy)]
 pub struct LockTwiceAndUnlockThread {
     pub base: JoinableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
+
+rt::derives!(LockTwiceAndUnlockThread, base: JoinableThread);
 
 impl LockTwiceAndUnlockThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        JoinableThread::construct(this as *mut JoinableThread, c"LockTwiceAndUnlockThread".as_ptr());
-        (*this).base.vptr = rt::table!(LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE);
-        (*this).isolate = isolate;
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        JoinableThread::construct(self, c"LockTwiceAndUnlockThread".p());
+        self.m().vptr = Ptr::new(rt::table!(LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE));
+        self.m().isolate = isolate;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(lock = Locker::construct((*this).isolate));
-        let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-        let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
+    pub unsafe fn run(&self) {
+        rt::object!(lock = Locker::construct(self.isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
         let context = Context::make(
-            (*this).isolate,
-            ptr::null_mut(),
+            self.isolate,
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         {
             rt::object!(context_scope = ContextScope::construct(context));
             calc_fib_and_check(context);
         }
         {
-            rt::object!(second_lock = Locker::construct((*this).isolate));
-            {
-                rt::object!(
-                    thread = LockIsolateAndCalculateFibSharedContextThread::construct((*this).isolate, context)
-                );
-                Isolate::exit((*this).isolate);
-                rt::object!(unlocker = Unlocker::construct((*this).isolate));
-                JoinableThread::start(thread as *mut JoinableThread);
-                JoinableThread::join(thread as *mut JoinableThread);
-            }
+            rt::object!(second_lock = Locker::construct(self.isolate));
+            rt::object!(thread = LockIsolateAndCalculateFibSharedContextThread::construct(self.isolate, context));
+            self.isolate.exit();
+            rt::object!(unlocker = Unlocker::construct(self.isolate));
+            thread.start();
+            thread.join();
         }
-        Isolate::enter((*this).isolate);
-        {
-            rt::object!(context_scope = ContextScope::construct(context));
-            calc_fib_and_check(context);
-        }
+        self.isolate.enter();
+        rt::object!(context_scope = ContextScope::construct(context));
+        calc_fib_and_check(context);
     }
 }
 
@@ -1302,12 +1288,12 @@ pub static LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE: rt::Const<(rt::VTable<LockTwiceA
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LockTwiceAndUnlockThreadVtable {
-            destroy: LockTwiceAndUnlockThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LockTwiceAndUnlockThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: LockTwiceAndUnlockThread::run,
+            run: |p0| unsafe { (*p0).run() },
         },
     },));
 
@@ -1315,33 +1301,37 @@ pub static LOCK_TWICE_AND_UNLOCK_THREAD_VTABLE: rt::Const<(rt::VTable<LockTwiceA
 pub unsafe fn test_lock_twice_and_unlock() {
     let n_threads: i32 = 100;
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     for _ in 0..n_threads {
-        let p = rt::operator_new(size_of::<LockTwiceAndUnlockThread>()) as *mut LockTwiceAndUnlockThread;
-        LockTwiceAndUnlockThread::construct(p, isolate);
-        vector::push_back(&raw mut threads, p as *mut JoinableThread);
+        threads.push_back_move(
+            ({
+                let p = rt::operator_new(size_of::<LockTwiceAndUnlockThread>()).cast::<LockTwiceAndUnlockThread>();
+                p.construct(isolate);
+                p
+            })
+            .cast(),
+        );
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::dispose(isolate);
+    start_join_and_delete_threads(threads.p());
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_LOCK_TWICE_AND_UNLOCK: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_lock_twice_and_unlock() {
-    CcTest::construct(
-        REGISTER_TEST_LOCK_TWICE_AND_UNLOCK.p(),
+    REGISTER_TEST_LOCK_TWICE_AND_UNLOCK.p().construct(
         Some(test_lock_twice_and_unlock),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LockTwiceAndUnlock".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LockTwiceAndUnlock".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOCK_TWICE_AND_UNLOCK.p());
@@ -1351,81 +1341,80 @@ pub unsafe fn start_register_test_lock_twice_and_unlock() {
 #[derive(Clone, Copy)]
 pub struct LockAndUnlockDifferentIsolatesThread {
     pub base: JoinableThread,
-    pub isolate1: *mut Isolate,
-    pub isolate2: *mut Isolate,
+    pub isolate1: Ptr<Isolate>,
+    pub isolate2: Ptr<Isolate>,
 }
+
+rt::derives!(LockAndUnlockDifferentIsolatesThread, base: JoinableThread);
 
 impl LockAndUnlockDifferentIsolatesThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate1: *mut Isolate, isolate2: *mut Isolate) {
-        JoinableThread::construct(this as *mut JoinableThread, c"LockAndUnlockDifferentIsolatesThread".as_ptr());
-        (*this).base.vptr = rt::table!(LOCK_AND_UNLOCK_DIFFERENT_ISOLATES_THREAD_VTABLE);
-        (*this).isolate1 = isolate1;
-        (*this).isolate2 = isolate2;
+    pub unsafe fn construct(&self, isolate1: Ptr<Isolate>, isolate2: Ptr<Isolate>) {
+        JoinableThread::construct(self, c"LockAndUnlockDifferentIsolatesThread".p());
+        self.m().vptr = Ptr::new(rt::table!(LOCK_AND_UNLOCK_DIFFERENT_ISOLATES_THREAD_VTABLE));
+        self.m().isolate1 = isolate1;
+        self.m().isolate2 = isolate2;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         rt::scoped!(unique_ptr<LockIsolateAndCalculateFibSharedContextThread, default_delete<LockIsolateAndCalculateFibSharedContextThread>>, thread = unique_ptr::<LockIsolateAndCalculateFibSharedContextThread, default_delete<LockIsolateAndCalculateFibSharedContextThread>>::new());
-        rt::object!(lock1 = Locker::construct((*this).isolate1));
-        check!(Locker::is_locked((*this).isolate1), c"v8::Locker::IsLocked(isolate1_)");
-        check!(!Locker::is_locked((*this).isolate2), c"!v8::Locker::IsLocked(isolate2_)");
+        rt::object!(lock1 = Locker::construct(self.isolate1));
+        check!(Locker::is_locked(self.isolate1), c"v8::Locker::IsLocked(isolate1_)");
+        check!(!Locker::is_locked(self.isolate2), c"!v8::Locker::IsLocked(isolate2_)");
         {
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate1));
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate1));
+            let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate1));
+            let _handle_scope = rt::scoped(HandleScope::new(self.isolate1));
             let context1 = Context::make(
-                (*this).isolate1,
-                ptr::null_mut(),
+                self.isolate1,
+                Ptr::null(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             {
                 rt::object!(context_scope = ContextScope::construct(context1));
                 calc_fib_and_check(context1);
             }
-            let p = rt::operator_new(size_of::<LockIsolateAndCalculateFibSharedContextThread>())
-                as *mut LockIsolateAndCalculateFibSharedContextThread;
-            LockIsolateAndCalculateFibSharedContextThread::construct(p, (*this).isolate1, context1);
-            unique_ptr::<
-                LockIsolateAndCalculateFibSharedContextThread,
-                default_delete<LockIsolateAndCalculateFibSharedContextThread>,
-            >::reset_ptr::<(), (), ()>(&raw mut thread, p);
+            thread.reset::<(), (), (), ()>({
+                let p = rt::operator_new(size_of::<LockIsolateAndCalculateFibSharedContextThread>())
+                    .cast::<LockIsolateAndCalculateFibSharedContextThread>();
+                p.construct(self.isolate1, context1);
+                p
+            });
         }
+        rt::object!(unlock1 = Unlocker::construct(self.isolate1));
+        rt::object!(lock2 = Locker::construct(self.isolate2));
+        check!(!Locker::is_locked(self.isolate1), c"!v8::Locker::IsLocked(isolate1_)");
+        check!(Locker::is_locked(self.isolate2), c"v8::Locker::IsLocked(isolate2_)");
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate2));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate2));
+        let context2 = Context::make(
+            self.isolate2,
+            Ptr::null(),
+            MaybeLocal::new(),
+            MaybeLocal::new(),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
+        );
         {
-            rt::object!(unlock1 = Unlocker::construct((*this).isolate1));
-            rt::object!(lock2 = Locker::construct((*this).isolate2));
-            check!(!Locker::is_locked((*this).isolate1), c"!v8::Locker::IsLocked(isolate1_)");
-            check!(Locker::is_locked((*this).isolate2), c"v8::Locker::IsLocked(isolate2_)");
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate2));
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate2));
-            let context2 = Context::make(
-                (*this).isolate2,
-                ptr::null_mut(),
-                MaybeLocal::new(),
-                MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
-            );
-            {
-                rt::object!(context_scope = ContextScope::construct(context2));
-                calc_fib_and_check(context2);
-            }
-            check!(!Locker::is_locked((*this).isolate1), c"!v8::Locker::IsLocked(isolate1_)");
-            check!(Locker::is_locked((*this).isolate2), c"v8::Locker::IsLocked(isolate2_)");
             rt::object!(context_scope = ContextScope::construct(context2));
-            JoinableThread::start(thread.arrow() as *mut JoinableThread);
             calc_fib_and_check(context2);
-            JoinableThread::join(thread.arrow() as *mut JoinableThread);
         }
+        check!(!Locker::is_locked(self.isolate1), c"!v8::Locker::IsLocked(isolate1_)");
+        check!(Locker::is_locked(self.isolate2), c"v8::Locker::IsLocked(isolate2_)");
+        rt::object!(context_scope = ContextScope::construct(context2));
+        thread.start();
+        calc_fib_and_check(context2);
+        thread.join();
     }
 }
 
@@ -1440,7 +1429,7 @@ pub struct LockAndUnlockDifferentIsolatesThreadVtable {
 impl rt::Destroy for LockAndUnlockDifferentIsolatesThread {
     #[inline(always)]
     unsafe fn destroy(this: *mut LockAndUnlockDifferentIsolatesThread) {
-        LockAndUnlockDifferentIsolatesThread::destroy(this)
+        LockAndUnlockDifferentIsolatesThread::destroy(&*this)
     }
 }
 
@@ -1450,39 +1439,38 @@ pub static LOCK_AND_UNLOCK_DIFFERENT_ISOLATES_THREAD_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LockAndUnlockDifferentIsolatesThreadVtable {
-        destroy: LockAndUnlockDifferentIsolatesThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LockAndUnlockDifferentIsolatesThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: LockAndUnlockDifferentIsolatesThread::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
 /// Lock two isolates and unlock one of them.
 pub unsafe fn test_lock_and_unlock_different_isolates() {
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate1 = Isolate::make(create_params);
     let isolate2 = Isolate::make(create_params);
     rt::object!(thread = LockAndUnlockDifferentIsolatesThread::construct(isolate1, isolate2));
-    JoinableThread::start(thread as *mut JoinableThread);
-    JoinableThread::join(thread as *mut JoinableThread);
-    Isolate::dispose(isolate2);
-    Isolate::dispose(isolate1);
+    thread.start();
+    thread.join();
+    isolate2.dispose();
+    isolate1.dispose();
 }
 
 pub static REGISTER_TEST_LOCK_AND_UNLOCK_DIFFERENT_ISOLATES: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_lock_and_unlock_different_isolates() {
-    CcTest::construct(
-        REGISTER_TEST_LOCK_AND_UNLOCK_DIFFERENT_ISOLATES.p(),
+    REGISTER_TEST_LOCK_AND_UNLOCK_DIFFERENT_ISOLATES.p().construct(
         Some(test_lock_and_unlock_different_isolates),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LockAndUnlockDifferentIsolates".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LockAndUnlockDifferentIsolates".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOCK_AND_UNLOCK_DIFFERENT_ISOLATES.p());
@@ -1492,53 +1480,51 @@ pub unsafe fn start_register_test_lock_and_unlock_different_isolates() {
 #[derive(Clone, Copy)]
 pub struct LockUnlockLockThread {
     pub base: JoinableThread,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub context: Persistent<Context>,
 }
 
+rt::derives!(LockUnlockLockThread, base: JoinableThread);
+
 impl LockUnlockLockThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_THREAD_VTABLE);
-        Persistent::destroy(&raw mut (*this).context);
-        JoinableThread::destroy(this as *mut JoinableThread);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(LOCK_UNLOCK_LOCK_THREAD_VTABLE));
+        self.context.destroy();
+        JoinableThread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, context: Local<Context>) {
-        JoinableThread::construct(this as *mut JoinableThread, c"LockUnlockLockThread".as_ptr());
-        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_THREAD_VTABLE);
-        (*this).isolate = isolate;
-        (*this).context = Persistent::with_isolate(isolate, context);
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, context: Local<Context>) {
+        JoinableThread::construct(self, c"LockUnlockLockThread".p());
+        self.m().vptr = Ptr::new(rt::table!(LOCK_UNLOCK_LOCK_THREAD_VTABLE));
+        self.m().isolate = isolate;
+        self.m().context = Persistent::with_isolate(isolate, context);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        rt::object!(lock1 = Locker::construct((*this).isolate));
-        check!(Locker::is_locked((*this).isolate), c"v8::Locker::IsLocked(isolate_)");
+    pub unsafe fn run(&self) {
+        rt::object!(lock1 = Locker::construct(self.isolate));
+        check!(Locker::is_locked(self.isolate), c"v8::Locker::IsLocked(isolate_)");
         check!(!Locker::is_locked(CcTest::isolate()), c"!v8::Locker::IsLocked(CcTest::isolate())");
         {
-            let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-            let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-            let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
+            let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+            let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+            let context = Local::make_persistent_base(self.isolate, self.context.base.p());
             rt::object!(context_scope = ContextScope::construct(context));
             calc_fib_and_check(context);
         }
-        {
-            rt::object!(unlock1 = Unlocker::construct((*this).isolate));
-            check!(!Locker::is_locked((*this).isolate), c"!v8::Locker::IsLocked(isolate_)");
-            check!(!Locker::is_locked(CcTest::isolate()), c"!v8::Locker::IsLocked(CcTest::isolate())");
-            {
-                rt::object!(lock2 = Locker::construct((*this).isolate));
-                let _isolate_scope = rt::scoped(IsolateScope::new((*this).isolate));
-                let _handle_scope = rt::scoped(HandleScope::new((*this).isolate));
-                check!(Locker::is_locked((*this).isolate), c"v8::Locker::IsLocked(isolate_)");
-                check!(!Locker::is_locked(CcTest::isolate()), c"!v8::Locker::IsLocked(CcTest::isolate())");
-                let context = Local::make_persistent_base((*this).isolate, &raw const (*this).context.base);
-                rt::object!(context_scope = ContextScope::construct(context));
-                calc_fib_and_check(context);
-            }
-        }
+        rt::object!(unlock1 = Unlocker::construct(self.isolate));
+        check!(!Locker::is_locked(self.isolate), c"!v8::Locker::IsLocked(isolate_)");
+        check!(!Locker::is_locked(CcTest::isolate()), c"!v8::Locker::IsLocked(CcTest::isolate())");
+        rt::object!(lock2 = Locker::construct(self.isolate));
+        let _isolate_scope = rt::scoped(IsolateScope::new(self.isolate));
+        let _handle_scope = rt::scoped(HandleScope::new(self.isolate));
+        check!(Locker::is_locked(self.isolate), c"v8::Locker::IsLocked(isolate_)");
+        check!(!Locker::is_locked(CcTest::isolate()), c"!v8::Locker::IsLocked(CcTest::isolate())");
+        let context = Local::make_persistent_base(self.isolate, self.context.base.p());
+        rt::object!(context_scope = ContextScope::construct(context));
+        calc_fib_and_check(context);
     }
 }
 
@@ -1555,12 +1541,12 @@ pub static LOCK_UNLOCK_LOCK_THREAD_VTABLE: rt::Const<(rt::VTable<LockUnlockLockT
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LockUnlockLockThreadVtable {
-            destroy: LockUnlockLockThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LockUnlockLockThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: LockUnlockLockThread::run,
+            run: |p0| unsafe { (*p0).run() },
         },
     },));
 
@@ -1568,48 +1554,52 @@ pub static LOCK_UNLOCK_LOCK_THREAD_VTABLE: rt::Const<(rt::VTable<LockUnlockLockT
 pub unsafe fn test_lock_unlock_lock_multithreaded() {
     let n_threads: i32 = 100;
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+    create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
     let isolate = Isolate::make(create_params);
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     {
         rt::object!(locker_ = Locker::construct(isolate));
         let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let context = Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         for _ in 0..n_threads {
-            let p = rt::operator_new(size_of::<LockUnlockLockThread>()) as *mut LockUnlockLockThread;
-            LockUnlockLockThread::construct(p, isolate, context);
-            vector::push_back(&raw mut threads, p as *mut JoinableThread);
+            threads.push_back_move(
+                ({
+                    let p = rt::operator_new(size_of::<LockUnlockLockThread>()).cast::<LockUnlockLockThread>();
+                    p.construct(isolate, context);
+                    p
+                })
+                .cast(),
+            );
         }
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::dispose(isolate);
+    start_join_and_delete_threads(threads.p());
+    isolate.dispose();
 }
 
 pub static REGISTER_TEST_LOCK_UNLOCK_LOCK_MULTITHREADED: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_lock_unlock_lock_multithreaded() {
-    CcTest::construct(
-        REGISTER_TEST_LOCK_UNLOCK_LOCK_MULTITHREADED.p(),
+    REGISTER_TEST_LOCK_UNLOCK_LOCK_MULTITHREADED.p().construct(
         Some(test_lock_unlock_lock_multithreaded),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LockUnlockLockMultithreaded".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LockUnlockLockMultithreaded".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOCK_UNLOCK_LOCK_MULTITHREADED.p());
@@ -1622,42 +1612,40 @@ pub struct LockUnlockLockDefaultIsolateThread {
     pub context: Persistent<Context>,
 }
 
+rt::derives!(LockUnlockLockDefaultIsolateThread, base: JoinableThread);
+
 impl LockUnlockLockDefaultIsolateThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE);
-        Persistent::destroy(&raw mut (*this).context);
-        JoinableThread::destroy(this as *mut JoinableThread);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE));
+        self.context.destroy();
+        JoinableThread::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, context: Local<Context>) {
-        JoinableThread::construct(this as *mut JoinableThread, c"LockUnlockLockDefaultIsolateThread".as_ptr());
-        (*this).base.vptr = rt::table!(LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE);
-        (*this).context = Persistent::with_isolate(CcTest::isolate(), context);
+    pub unsafe fn construct(&self, context: Local<Context>) {
+        JoinableThread::construct(self, c"LockUnlockLockDefaultIsolateThread".p());
+        self.m().vptr = Ptr::new(rt::table!(LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE));
+        self.m().context = Persistent::with_isolate(CcTest::isolate(), context);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         rt::object!(lock1 = Locker::construct(CcTest::isolate()));
         {
             let _isolate_scope = rt::scoped(IsolateScope::new(CcTest::isolate()));
             let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-            let context = Local::make_persistent_base(CcTest::isolate(), &raw const (*this).context.base);
+            let context = Local::make_persistent_base(CcTest::isolate(), self.context.base.p());
             rt::object!(context_scope = ContextScope::construct(context));
             calc_fib_and_check(context);
         }
-        {
-            rt::object!(unlock1 = Unlocker::construct(CcTest::isolate()));
-            {
-                rt::object!(lock2 = Locker::construct(CcTest::isolate()));
-                let _isolate_scope = rt::scoped(IsolateScope::new(CcTest::isolate()));
-                let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
-                let context = Local::make_persistent_base(CcTest::isolate(), &raw const (*this).context.base);
-                rt::object!(context_scope = ContextScope::construct(context));
-                calc_fib_and_check(context);
-            }
-        }
+        rt::object!(unlock1 = Unlocker::construct(CcTest::isolate()));
+        rt::object!(lock2 = Locker::construct(CcTest::isolate()));
+        let _isolate_scope = rt::scoped(IsolateScope::new(CcTest::isolate()));
+        let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
+        let context = Local::make_persistent_base(CcTest::isolate(), self.context.base.p());
+        rt::object!(context_scope = ContextScope::construct(context));
+        calc_fib_and_check(context);
     }
 }
 
@@ -1675,12 +1663,12 @@ pub static LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LockUnlockLockDefaultIsolateThreadVtable {
-        destroy: LockUnlockLockDefaultIsolateThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LockUnlockLockDefaultIsolateThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: LockUnlockLockDefaultIsolateThread::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
@@ -1688,47 +1676,51 @@ pub static LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_THREAD_VTABLE: rt::Const<(
 pub unsafe fn test_lock_unlock_lock_default_isolate_multithreaded() {
     let n_threads: i32 = 100;
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
-    Isolate::exit(CcTest::isolate());
+    threads.reserve(n_threads as usize);
+    CcTest::isolate().exit();
     {
         rt::object!(locker_ = Locker::construct(CcTest::isolate()));
         let _isolate_scope = rt::scoped(IsolateScope::new(CcTest::isolate()));
         let _handle_scope = rt::scoped(HandleScope::new(CcTest::isolate()));
         let context = Context::make(
             CcTest::isolate(),
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
         for _ in 0..n_threads {
-            let p = rt::operator_new(size_of::<LockUnlockLockDefaultIsolateThread>())
-                as *mut LockUnlockLockDefaultIsolateThread;
-            LockUnlockLockDefaultIsolateThread::construct(p, context);
-            vector::push_back(&raw mut threads, p as *mut JoinableThread);
+            threads.push_back_move(
+                ({
+                    let p = rt::operator_new(size_of::<LockUnlockLockDefaultIsolateThread>())
+                        .cast::<LockUnlockLockDefaultIsolateThread>();
+                    p.construct(context);
+                    p
+                })
+                .cast(),
+            );
         }
     }
-    start_join_and_delete_threads(&raw const threads);
-    Isolate::enter(CcTest::isolate());
+    start_join_and_delete_threads(threads.p());
+    CcTest::isolate().enter();
 }
 
 pub static REGISTER_TEST_LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_MULTITHREADED: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_lock_unlock_lock_default_isolate_multithreaded() {
-    CcTest::construct(
-        REGISTER_TEST_LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_MULTITHREADED.p(),
+    REGISTER_TEST_LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_MULTITHREADED.p().construct(
         Some(test_lock_unlock_lock_default_isolate_multithreaded),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"LockUnlockLockDefaultIsolateMultithreaded".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"LockUnlockLockDefaultIsolateMultithreaded".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_LOCK_UNLOCK_LOCK_DEFAULT_ISOLATE_MULTITHREADED.p());
@@ -1737,7 +1729,7 @@ pub unsafe fn start_register_test_lock_unlock_lock_default_isolate_multithreaded
 pub unsafe fn test_regress1433() {
     for _ in 0..10i32 {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+        create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
         let isolate = Isolate::make(create_params);
         {
             rt::object!(lock = Locker::construct(isolate));
@@ -1745,86 +1737,85 @@ pub unsafe fn test_regress1433() {
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             let context = Context::make(
                 isolate,
-                ptr::null_mut(),
+                Ptr::null(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
             rt::object!(context_scope = ContextScope::construct(context));
-            let source = v8_str(c"1+1".as_ptr());
-            let script =
-                MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(context, source, ptr::null_mut()));
-            let result =
-                MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script), context));
+            let source = v8_str(c"1+1".p());
+            let script = Ptr::to(&mut Script::compile(context, source, Ptr::null())).to_local_checked();
+            let result = Ptr::to(&mut script.run(context)).to_local_checked();
             rt::object!(utf8 = Utf8Value::construct(isolate, result));
         }
-        Isolate::dispose(isolate);
+        isolate.dispose();
     }
 }
 
 pub static REGISTER_TEST_REGRESS1433: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_regress1433() {
-    CcTest::construct(
-        REGISTER_TEST_REGRESS1433.p(),
+    REGISTER_TEST_REGRESS1433.p().construct(
         Some(test_regress1433),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"Regress1433".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"Regress1433".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_REGRESS1433.p());
 }
 
-pub static SIMPLE_EXTENSION_SOURCE: rt::Global<*const i8> =
-    rt::Global::new(c"(function Foo() {  return 4;})() ".as_ptr());
+pub static SIMPLE_EXTENSION_SOURCE: rt::Global<Ptr<i8>> =
+    rt::Global::new(Ptr::new(c"(function Foo() {  return 4;})() ".as_ptr()));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsolateGenesisThread {
     pub base: JoinableThread,
     pub count: i32,
-    pub extension_names: *mut *const i8,
+    pub extension_names: Ptr<Ptr<i8>>,
 }
+
+rt::derives!(IsolateGenesisThread, base: JoinableThread);
 
 impl IsolateGenesisThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JoinableThread::destroy(this as *mut JoinableThread); }
+    pub unsafe fn destroy(&self) { JoinableThread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, count: i32, extension_names: *mut *const i8) {
-        JoinableThread::construct(this as *mut JoinableThread, c"IsolateGenesisThread".as_ptr());
-        (*this).base.vptr = rt::table!(ISOLATE_GENESIS_THREAD_VTABLE);
-        (*this).count = count;
-        (*this).extension_names = extension_names;
+    pub unsafe fn construct(&self, count: i32, extension_names: Ptr<Ptr<i8>>) {
+        JoinableThread::construct(self, c"IsolateGenesisThread".p());
+        self.m().vptr = Ptr::new(rt::table!(ISOLATE_GENESIS_THREAD_VTABLE));
+        self.m().count = count;
+        self.m().extension_names = extension_names;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         rt::object!(create_params = CreateParams::construct());
-        (*create_params).array_buffer_allocator = CcTest::array_buffer_allocator();
+        create_params.m().array_buffer_allocator = CcTest::array_buffer_allocator();
         let isolate = Isolate::make(create_params);
         {
             let _isolate_scope = rt::scoped(IsolateScope::new(isolate));
-            let mut extensions = ExtensionConfiguration::with_name_count((*this).count, (*this).extension_names);
+            let mut extensions = ExtensionConfiguration::with_name_count(self.count, self.extension_names);
             let _handle_scope = rt::scoped(HandleScope::new(isolate));
             Context::make(
                 isolate,
-                &raw mut extensions,
+                extensions.p(),
                 MaybeLocal::new(),
                 MaybeLocal::new(),
-                DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                ptr::null_mut(),
-                DeserializeContextDataCallback::new(None, ptr::null_mut()),
-                DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+                Ptr::null(),
+                DeserializeContextDataCallback::new(None, Ptr::null()),
+                DeserializeAPIWrapperCallback::new(None, Ptr::null()),
             );
         }
-        Isolate::dispose(isolate);
+        isolate.dispose();
     }
 }
 
@@ -1841,12 +1832,12 @@ pub static ISOLATE_GENESIS_THREAD_VTABLE: rt::Const<(rt::VTable<IsolateGenesisTh
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: IsolateGenesisThreadVtable {
-            destroy: IsolateGenesisThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                IsolateGenesisThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: IsolateGenesisThread::run,
+            run: |p0| unsafe { (*p0).run() },
         },
     },));
 
@@ -1854,43 +1845,47 @@ pub static ISOLATE_GENESIS_THREAD_VTABLE: rt::Const<(rt::VTable<IsolateGenesisTh
 /// http://code.google.com/p/v8/issues/detail?id=1821
 pub unsafe fn test_extensions_registration() {
     let n_threads: i32 = 40;
-    let mut extension_names: [*const i8; 8] = [
-        c"test0".as_ptr(),
-        c"test1".as_ptr(),
-        c"test2".as_ptr(),
-        c"test3".as_ptr(),
-        c"test4".as_ptr(),
-        c"test5".as_ptr(),
-        c"test6".as_ptr(),
-        c"test7".as_ptr(),
+    let mut extension_names: [Ptr<i8>; 8] = [
+        c"test0".p(),
+        c"test1".p(),
+        c"test2".p(),
+        c"test3".p(),
+        c"test4".p(),
+        c"test5".p(),
+        c"test6".p(),
+        c"test7".p(),
     ];
-    for name in rt::values_in(&raw const extension_names) {
-        register_extension(make_unique(name, *SIMPLE_EXTENSION_SOURCE.p(), 0, ptr::null_mut(), -1));
+    for name in rt::values_in(extension_names.p()) {
+        register_extension(make_unique(name, *SIMPLE_EXTENSION_SOURCE.p(), 0, Ptr::null(), -1));
     }
     rt::scoped!(
-        vector<*mut JoinableThread, allocator<*mut JoinableThread>>,
-        threads = vector::<*mut JoinableThread, allocator<*mut JoinableThread>>::new()
+        vector<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>,
+        threads = vector::<Ptr<JoinableThread>, allocator<Ptr<JoinableThread>>>::new()
     );
-    vector::reserve(&raw mut threads, n_threads as usize);
+    threads.reserve(n_threads as usize);
     for _ in 0..n_threads {
-        let p = rt::operator_new(size_of::<IsolateGenesisThread>()) as *mut IsolateGenesisThread;
-        IsolateGenesisThread::construct(p, 8, &raw mut extension_names as *mut *const i8);
-        vector::push_back(&raw mut threads, p as *mut JoinableThread);
+        threads.push_back_move(
+            ({
+                let p = rt::operator_new(size_of::<IsolateGenesisThread>()).cast::<IsolateGenesisThread>();
+                p.construct(8, extension_names.p().cast());
+                p
+            })
+            .cast(),
+        );
     }
-    start_join_and_delete_threads(&raw const threads);
+    start_join_and_delete_threads(threads.p());
 }
 
 pub static REGISTER_TEST_EXTENSIONS_REGISTRATION: rt::Global<CcTest> = rt::Global::zeroed();
 
 pub unsafe fn start_register_test_extensions_registration() {
-    CcTest::construct(
-        REGISTER_TEST_EXTENSIONS_REGISTRATION.p(),
+    REGISTER_TEST_EXTENSIONS_REGISTRATION.p().construct(
         Some(test_extensions_registration),
-        c"../../test/cctest/test-lockers.cc".as_ptr(),
-        c"ExtensionsRegistration".as_ptr(),
+        c"../../test/cctest/test-lockers.cc".p(),
+        c"ExtensionsRegistration".p(),
         true,
         true,
-        ptr::null(),
+        Ptr::null(),
         None,
     );
     rt::at_exit!(REGISTER_TEST_EXTENSIONS_REGISTRATION.p());

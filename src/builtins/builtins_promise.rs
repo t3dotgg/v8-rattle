@@ -5,6 +5,9 @@
 // From src/builtins/builtins-promise.h
 
 use crate::src::objects::contexts::ContextField;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

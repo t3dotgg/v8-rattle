@@ -8,7 +8,7 @@ use crate::src::base::atomic_utils::{AsAtomic32, AsAtomicImplCastHelper};
 use crate::src::common::globals::TAGGED_SIZE;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
 use crate::src::objects::slots::{New, SlotBase};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Deref;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This class is intended to be used as a wrapper for elements of an array
 /// that is passed in to STL functions such as std::sort. It ensures that
@@ -30,31 +30,33 @@ pub struct AtomicSlot {
     pub base: SlotBase<AtomicSlot, u32, 4>,
 }
 
+rt::derives!(AtomicSlot, base: SlotBase<AtomicSlot, u32, 4>);
+
 /// This class is a stand-in for "Address&" that uses custom atomic
 /// read/write operations for the actual memory accesses.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicSlotReference {
-    pub address: *mut u32,
+    pub address: Ptr<u32>,
 }
 
 impl AtomicSlotReference {
     #[inline]
-    pub unsafe fn new(address: *mut u32) -> Self { Self { address } }
+    pub unsafe fn new(address: Ptr<u32>) -> Self { Self { address } }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: Self) -> *mut Self {
+    pub unsafe fn assign(&self, other: Self) -> Ptr<Self> {
         AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(
-            (*this).address,
+            self.address,
             AsAtomic32::relaxed_load_u32(other.address),
         );
-        this
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_u32(this: *mut Self, value: u32) -> *mut Self {
-        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>((*this).address, value);
-        this
+    pub unsafe fn assign_u32(&self, value: u32) -> Ptr<Self> {
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.address, value);
+        self.p()
     }
 
     /// Values of type AtomicSlot::reference must be implicitly convertible
@@ -63,10 +65,10 @@ impl AtomicSlotReference {
     pub unsafe fn to_u32(self) -> u32 { AsAtomic32::relaxed_load_u32(self.address) }
 
     #[inline]
-    pub unsafe fn swap(this: *mut Self, other: *mut Self) {
-        let tmp = (*this).value();
-        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>((*this).address, (*other).value());
-        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>((*other).address, tmp);
+    pub unsafe fn swap(&self, other: Ptr<Self>) {
+        let tmp = self.value();
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(self.address, other.value());
+        AsAtomic32::relaxed_store::<_, AsAtomicImplCastHelper<i32, u32>>(other.address, tmp);
     }
 
     #[inline]
@@ -79,32 +81,29 @@ impl AtomicSlot {
 
     #[inline]
     pub unsafe fn from_compressed_object_slot(slot: CompressedObjectSlot) -> Self {
-        Self { base: SlotBase::new(slot.base.address()) }
+        Self { base: SlotBase::new(slot.address()) }
     }
 
     #[inline]
     pub unsafe fn from_compressed_maybe_object_slot(slot: CompressedMaybeObjectSlot) -> Self {
-        Self { base: SlotBase::new(slot.base.address()) }
+        Self { base: SlotBase::new(slot.address()) }
     }
 
     #[inline]
-    pub unsafe fn deref(self) -> AtomicSlotReference { AtomicSlotReference::new(self.base.address() as *mut u32) }
+    pub unsafe fn deref(self) -> AtomicSlotReference { AtomicSlotReference::new(Ptr::new(self.address() as *mut u32)) }
 
     #[inline]
     pub unsafe fn index(self, i: i32) -> AtomicSlotReference {
-        AtomicSlotReference::new(self.base.address().wrapping_add(i.wrapping_mul(TAGGED_SIZE) as usize) as *mut u32)
+        AtomicSlotReference::new(
+            Ptr::new(self.address().wrapping_add(i.wrapping_mul(TAGGED_SIZE) as usize) as *mut u32),
+        )
     }
 }
 
 #[inline]
-pub unsafe fn swap(mut lhs: AtomicSlotReference, mut rhs: AtomicSlotReference) {
-    AtomicSlotReference::swap(&raw mut lhs, &raw mut rhs);
-}
+pub unsafe fn swap(lhs: AtomicSlotReference, mut rhs: AtomicSlotReference) { lhs.swap(rhs.p()); }
 
 #[inline]
-pub unsafe fn sub(a: AtomicSlot, b: AtomicSlot) -> i32 {
-    a.base.address().wrapping_sub(b.base.address()) as i32 / TAGGED_SIZE
-}
+pub unsafe fn sub(a: AtomicSlot, b: AtomicSlot) -> i32 { a.address().wrapping_sub(b.address()) as i32 / TAGGED_SIZE }
 
 rt::forward!(AtomicSlot as New: new(address: usize) -> Self = Self::new);
-rt::forward!(AtomicSlot as Deref<AtomicSlotReference, 0>: deref(this: Self) -> AtomicSlotReference = Self::deref);

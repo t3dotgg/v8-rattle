@@ -4,19 +4,24 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
-use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl};
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImplDestructor};
 use crate::test_::benchmarks::cpp::bindings::{ManagedGlobalWrappable, ManagedWrappableValue};
+use rt::{Place as _, Ptr, Text as _};
+
+impl FinalizerTraitImplDestructor<ManagedGlobalWrappable> {
+    #[inline]
+    pub unsafe fn call(obj: Ptr<rt::c_void>) { obj.cast::<ManagedGlobalWrappable>().dyn_destroy(); }
+}
+
+impl FinalizerTraitImplDestructor<ManagedWrappableValue> {
+    #[inline]
+    pub unsafe fn call(obj: Ptr<rt::c_void>) { obj.cast::<ManagedWrappableValue>().dyn_destroy(); }
+}
 
 impl FinalizerTrait<ManagedGlobalWrappable> {
-    #[inline]
-    pub unsafe fn finalize_managed_global_wrappable(obj: *mut rt::c_void) {
-        FinalizerTraitImpl::<ManagedGlobalWrappable>::finalize(obj);
-    }
+    pub unsafe fn finalize_plain_managed_global_wrappable(p0: *mut rt::c_void) { Self::finalize(Ptr::new(p0)) }
 }
 
 impl FinalizerTrait<ManagedWrappableValue> {
-    #[inline]
-    pub unsafe fn finalize_managed_wrappable_value(obj: *mut rt::c_void) {
-        FinalizerTraitImpl::<ManagedWrappableValue>::finalize(obj);
-    }
+    pub unsafe fn finalize_plain_managed_wrappable_value(p0: *mut rt::c_void) { Self::finalize(Ptr::new(p0)) }
 }

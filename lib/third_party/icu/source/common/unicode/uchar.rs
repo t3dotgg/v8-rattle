@@ -24,6 +24,10 @@
 //
 // From third_party/icu/source/common/unicode/uchar.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UProperty = i32;
 // Note: UProperty constants are parsed by preparseucd.py.
 // It matches lines like

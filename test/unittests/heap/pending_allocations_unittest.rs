@@ -7,25 +7,18 @@
 use std::ptr;
 use crate::lib::memory::{UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest, allocator, make_unique};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::heap::pending_allocations::{YoungPendingAllocations, YoungPendingAllocationsSnapshot};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals;
 use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -33,710 +26,180 @@ pub struct YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(YoungPendingAllocationsTestBasicTrackingAndSnapshotTest, base: TestWithHeapInternals);
+
 impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         if !V8_FLAGS.incremental_marking.to_value() {
             return;
         }
-        TestWithHeapInternals::simulate_incremental_marking(this as *mut TestWithHeapInternals, false);
-        rt::object!(
-            young =
-                YoungPendingAllocations::construct(TestWithHeapInternals::heap(this as *const TestWithHeapInternals))
-        );
+        self.simulate_incremental_marking(false);
+        rt::object!(young = YoungPendingAllocations::construct(self.heap()));
         let mut snap = YoungPendingAllocationsSnapshot::new();
-        YoungPendingAllocations::update_snapshot_if_outdated(young, &raw mut snap);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        100
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        26,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(100)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
-                        young, 100
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        27,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"young.ContainsSynchronized(100)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"snap.version".as_ptr(),
-                c"1u".as_ptr(),
-                &raw const snap.version,
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                        28,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        YoungPendingAllocations::update_lab(young, 100, 200);
-        YoungPendingAllocations::update_snapshot_if_outdated(young, &raw mut snap);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        100
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        32,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(100)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        150
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        33,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(150)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        200
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        34,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(200)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
-                        young, 150
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        35,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"young.ContainsSynchronized(150)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"snap.version".as_ptr(),
-                c"2u".as_ptr(),
-                &raw const snap.version,
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                        36,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        YoungPendingAllocations::update_large_object(young, 300);
-        YoungPendingAllocations::update_snapshot_if_outdated(young, &raw mut snap);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        150
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        40,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(150)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        300
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        41,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(300)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        301
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        42,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(301)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
-                        young, 300
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        43,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"young.ContainsSynchronized(300)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"snap.version".as_ptr(),
-                c"3u".as_ptr(),
-                &raw const snap.version,
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        YoungPendingAllocations::remove_lab(young);
-        YoungPendingAllocations::update_snapshot_if_outdated(young, &raw mut snap);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        150
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        48,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(150)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        300
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        49,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(300)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"snap.version".as_ptr(),
-                c"4u".as_ptr(),
-                &raw const snap.version,
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                        50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        YoungPendingAllocations::remove_large_object(young);
-        YoungPendingAllocations::update_snapshot_if_outdated(young, &raw mut snap);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocationsSnapshot::contains(
-                        &raw const snap,
-                        300
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        54,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"snap.Contains(300)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(YoungPendingAllocations::contains_synchronized(
-                        young, 300
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/pending-allocations-unittest.cc"),
-                        55,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"young.ContainsSynchronized(300)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, u32>(
-                &raw mut gtest_ar,
-                c"snap.version".as_ptr(),
-                c"5u".as_ptr(),
-                &raw const snap.version,
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        young.update_snapshot_if_outdated(snap.p());
+        expect_false!(
+            snap.contains(100),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(100)",
+            26
+        );
+        expect_false!(
+            young.contains_synchronized(100),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"young.ContainsSynchronized(100)",
+            27
+        );
+        expect_eq!(
+            snap.version.p(),
+            Ptr::to(&mut 1),
+            usize,
+            u32,
+            c"snap.version",
+            c"1u",
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            28
+        );
+        young.update_lab(100, 200);
+        young.update_snapshot_if_outdated(snap.p());
+        expect_true!(
+            snap.contains(100),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(100)",
+            32
+        );
+        expect_true!(
+            snap.contains(150),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(150)",
+            33
+        );
+        expect_false!(
+            snap.contains(200),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(200)",
+            34
+        );
+        expect_true!(
+            young.contains_synchronized(150),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"young.ContainsSynchronized(150)",
+            35
+        );
+        expect_eq!(
+            snap.version.p(),
+            Ptr::to(&mut 2),
+            usize,
+            u32,
+            c"snap.version",
+            c"2u",
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            36
+        );
+        young.update_large_object(300);
+        young.update_snapshot_if_outdated(snap.p());
+        expect_true!(
+            snap.contains(150),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(150)",
+            40
+        );
+        expect_true!(
+            snap.contains(300),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(300)",
+            41
+        );
+        expect_false!(
+            snap.contains(301),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(301)",
+            42
+        );
+        expect_true!(
+            young.contains_synchronized(300),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"young.ContainsSynchronized(300)",
+            43
+        );
+        expect_eq!(
+            snap.version.p(),
+            Ptr::to(&mut 3),
+            usize,
+            u32,
+            c"snap.version",
+            c"3u",
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            44
+        );
+        young.remove_lab();
+        young.update_snapshot_if_outdated(snap.p());
+        expect_false!(
+            snap.contains(150),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(150)",
+            48
+        );
+        expect_true!(
+            snap.contains(300),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(300)",
+            49
+        );
+        expect_eq!(
+            snap.version.p(),
+            Ptr::to(&mut 4),
+            usize,
+            u32,
+            c"snap.version",
+            c"4u",
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            50
+        );
+        young.remove_large_object();
+        young.update_snapshot_if_outdated(snap.p());
+        expect_false!(
+            snap.contains(300),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"snap.Contains(300)",
+            54
+        );
+        expect_false!(
+            young.contains_synchronized(300),
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            c"young.ContainsSynchronized(300)",
+            55
+        );
+        expect_eq_2!(
+            snap.version.p(),
+            Ptr::to(&mut 5),
+            usize,
+            u32,
+            c"snap.version",
+            c"5u",
+            c"../../test/unittests/heap/pending-allocations-unittest.cc",
+            56
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"YoungPendingAllocationsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"BasicTrackingAndSnapshot".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(), 17), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/pending-allocations-unittest.cc".as_ptr(), 17), UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest::release(&mut rt::scoped(make_unique::<_, UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest>(TestFactoryImpl::<YoungPendingAllocationsTestBasicTrackingAndSnapshotTest>::new_young_pending_allocations_test_basic_tracking_and_snapshot_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"YoungPendingAllocationsTest".p(), rt::zeroed!(allocator<i8>))).0), c"BasicTrackingAndSnapshot".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/pending-allocations-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 17)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/pending-allocations-unittest.cc".p(), 17), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/pending-allocations-unittest.cc".p(), 17), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrYoungPendingAllocationsTestBasicTrackingAndSnapshotTest>(TestFactoryImpl::<YoungPendingAllocationsTestBasicTrackingAndSnapshotTest>::new_young_pending_allocations_test_basic_tracking_and_snapshot_test())).0).release().cast())
     };
 }
 
 impl YoungPendingAllocationsTestBasicTrackingAndSnapshotTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) =
-            rt::table!(YOUNG_PENDING_ALLOCATIONS_TEST_BASIC_TRACKING_AND_SNAPSHOT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(YOUNG_PENDING_ALLOCATIONS_TEST_BASIC_TRACKING_AND_SNAPSHOT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -757,14 +220,17 @@ pub static YOUNG_PENDING_ALLOCATIONS_TEST_BASIC_TRACKING_AND_SNAPSHOT_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: YoungPendingAllocationsTestBasicTrackingAndSnapshotTestVtable {
-        destroy: YoungPendingAllocationsTestBasicTrackingAndSnapshotTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            YoungPendingAllocationsTestBasicTrackingAndSnapshotTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: YoungPendingAllocationsTestBasicTrackingAndSnapshotTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

@@ -5,9 +5,8 @@
 // From include/v8-internal.h
 
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::src::base::flags::Eq;
-use crate::src::base::hashing::HashValue_2;
-use std::ptr;
+use crate::lib::memory::allocator;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "v8")]
 use crate::include::v8_object;
@@ -20,7 +19,7 @@ use crate::include::v8_local_handle::{Local, LocalUnchecked};
 #[cfg(feature = "v8")]
 use crate::include::v8_persistent_handle::PersistentBase;
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked};
+use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked, Handle};
 #[cfg(feature = "v8")]
 use crate::src::heap::heap::Heap;
 #[cfg(feature = "v8")]
@@ -38,10 +37,15 @@ use crate::src::objects::source_text_module::SourceTextModule;
 #[cfg(feature = "v8")]
 use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
+use crate::src::objects::union::JSAny;
+#[cfg(feature = "v8")]
 use crate::src::wasm::wasm_objects::WasmModuleObject;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::heap::StrongRootAllocatorUsize;
+#[cfg(feature = "v8")]
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::fixed_array::FixedArray;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::heap_number::HeapNumber;
@@ -60,7 +64,7 @@ pub const MB: i32 = KB * 1024;
 pub const GB: i32 = MB * 1024;
 
 /// Configuration of tagging scheme.
-pub const API_SYSTEM_POINTER_SIZE: i32 = size_of::<*mut rt::c_void>() as i32;
+pub const API_SYSTEM_POINTER_SIZE: i32 = size_of::<Ptr<rt::c_void>>() as i32;
 
 pub const API_INT32_SIZE: i32 = size_of::<i32>() as i32;
 
@@ -424,16 +428,6 @@ impl CppHeapPointerTagRange {
     pub unsafe fn hash_value(self) -> usize { ((self.first as usize) << 16) | self.last as usize }
 }
 
-impl Eq<CppHeapPointerTagRange> for CppHeapPointerTagRange {
-    #[inline(always)]
-    unsafe fn eq(this: Self, other: Self) -> bool { CppHeapPointerTagRange::eq(this, other) }
-}
-
-impl HashValue_2 for CppHeapPointerTagRange {
-    #[inline(always)]
-    unsafe fn hash_value(this: Self) -> usize { CppHeapPointerTagRange::hash_value(this) }
-}
-
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum ManagedTypeId {
@@ -600,30 +594,30 @@ pub const LAST_EXTERNAL_POINTER_TAG: ExternalPointerTag = 0x7f;
 const _: () = assert!(LAST_EXTERNAL_POINTER_TAG as i32 <= 0x7f);
 
 #[inline]
-pub unsafe fn to_string(tag: ExternalPointerTag) -> *const i8 {
+pub unsafe fn to_string(tag: ExternalPointerTag) -> Ptr<i8> {
     match tag {
-        GENERIC_FOREIGN_TAG => c"GenericForeignTag".as_ptr(),
-        API_ACCESS_CHECK_CALLBACK_TAG => c"ApiAccessCheckCallbackTag".as_ptr(),
-        API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG => c"ApiAbortScriptExecutionCallbackTag".as_ptr(),
+        GENERIC_FOREIGN_TAG => c"GenericForeignTag".p(),
+        API_ACCESS_CHECK_CALLBACK_TAG => c"ApiAccessCheckCallbackTag".p(),
+        API_ABORT_SCRIPT_EXECUTION_CALLBACK_TAG => c"ApiAbortScriptExecutionCallbackTag".p(),
         API_TEMPORAL_HOST_SYSTEM_UTC_EPOCH_NANOSECONDS_CALLBACK_TAG => {
-            c"ApiTemporalHostSystemUTCEpochNanosecondsCallbackTag".as_ptr()
+            c"ApiTemporalHostSystemUTCEpochNanosecondsCallbackTag".p()
         }
-        C_FUNCTION_TAG => c"CFunctionTag".as_ptr(),
-        SYNTHETIC_MODULE_TAG => c"SyntheticModuleTag".as_ptr(),
-        MICROTASK_CALLBACK_TAG => c"MicrotaskCallbackTag".as_ptr(),
-        MICROTASK_CALLBACK_DATA_TAG => c"MicrotaskCallbackDataTag".as_ptr(),
-        MESSAGE_LISTENER_TAG => c"MessageListenerTag".as_ptr(),
-        WAITER_QUEUE_FOREIGN_TAG => c"WaiterQueueForeignTag".as_ptr(),
-        WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG => c"WasmFutexManagedObjectWaitListTag".as_ptr(),
-        ICU_BREAK_ITERATOR_TAG => c"IcuBreakIteratorTag".as_ptr(),
-        ICU_LIST_FORMATTER_TAG => c"IcuListFormatterTag".as_ptr(),
-        ICU_LOCALE_TAG => c"IcuLocaleTag".as_ptr(),
-        ICU_SIMPLE_DATE_FORMAT_TAG => c"IcuSimpleDateFormatTag".as_ptr(),
-        ICU_DATE_INTERVAL_FORMAT_TAG => c"IcuDateIntervalFormatTag".as_ptr(),
-        ICU_RELATIVE_DATE_TIME_FORMATTER_TAG => c"IcuRelativeDateTimeFormatterTag".as_ptr(),
-        ICU_LOCALIZED_NUMBER_FORMATTER_TAG => c"IcuLocalizedNumberFormatterTag".as_ptr(),
-        ICU_COLLATOR_TAG => c"IcuCollatorTag".as_ptr(),
-        _ => c"Unknown tag".as_ptr(),
+        C_FUNCTION_TAG => c"CFunctionTag".p(),
+        SYNTHETIC_MODULE_TAG => c"SyntheticModuleTag".p(),
+        MICROTASK_CALLBACK_TAG => c"MicrotaskCallbackTag".p(),
+        MICROTASK_CALLBACK_DATA_TAG => c"MicrotaskCallbackDataTag".p(),
+        MESSAGE_LISTENER_TAG => c"MessageListenerTag".p(),
+        WAITER_QUEUE_FOREIGN_TAG => c"WaiterQueueForeignTag".p(),
+        WASM_FUTEX_MANAGED_OBJECT_WAIT_LIST_TAG => c"WasmFutexManagedObjectWaitListTag".p(),
+        ICU_BREAK_ITERATOR_TAG => c"IcuBreakIteratorTag".p(),
+        ICU_LIST_FORMATTER_TAG => c"IcuListFormatterTag".p(),
+        ICU_LOCALE_TAG => c"IcuLocaleTag".p(),
+        ICU_SIMPLE_DATE_FORMAT_TAG => c"IcuSimpleDateFormatTag".p(),
+        ICU_DATE_INTERVAL_FORMAT_TAG => c"IcuDateIntervalFormatTag".p(),
+        ICU_RELATIVE_DATE_TIME_FORMATTER_TAG => c"IcuRelativeDateTimeFormatterTag".p(),
+        ICU_LOCALIZED_NUMBER_FORMATTER_TAG => c"IcuLocalizedNumberFormatterTag".p(),
+        ICU_COLLATOR_TAG => c"IcuCollatorTag".p(),
+        _ => c"Unknown tag".p(),
     }
 }
 
@@ -758,8 +752,8 @@ pub const WASM_CODE_POINTER_TABLE_RESERVATION_SIZE: usize = (128 * MB) as usize;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleScopeData {
-    pub next: *mut usize,
-    pub limit: *mut usize,
+    pub next: Ptr<usize>,
+    pub limit: Ptr<usize>,
     pub level_: i32,
     pub sealed_level: i32,
 }
@@ -768,11 +762,11 @@ impl HandleScopeData {
     pub const SIZE_IN_BYTES: u32 = (2 * API_SYSTEM_POINTER_SIZE + 2 * API_INT32_SIZE) as u32;
 
     #[inline]
-    pub unsafe fn initialize(this: *mut Self) {
-        (*this).limit = ptr::null_mut();
-        (*this).next = ptr::null_mut();
-        (*this).level_ = 0;
-        (*this).sealed_level = 0;
+    pub unsafe fn initialize(&self) {
+        self.m().limit = Ptr::null();
+        self.m().next = Ptr::null();
+        self.m().level_ = 0;
+        self.m().sealed_level = 0;
     }
 }
 
@@ -1031,7 +1025,7 @@ impl Internals {
     #[inline(always)]
     pub unsafe fn read_raw_field<T: Copy>(heap_object_ptr: usize, offset: i32) -> T {
         let addr = heap_object_ptr.wrapping_add(offset as usize).wrapping_sub(HEAP_OBJECT_TAG as usize);
-        *(addr as *const T)
+        *Ptr::new(addr as *mut T)
     }
 
     #[inline(always)]
@@ -1091,56 +1085,56 @@ impl Internals {
     }
 
     #[inline(always)]
-    pub unsafe fn get_node_state(obj: *mut usize) -> u8 {
-        let addr = (obj as *mut u8).offset(Self::NODE_FLAGS_OFFSET as isize);
+    pub unsafe fn get_node_state(obj: Ptr<usize>) -> u8 {
+        let addr = obj.cast::<u8>().offset(Self::NODE_FLAGS_OFFSET as isize);
         *addr & Self::NODE_STATE_MASK as u8
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn set_embedder_data(isolate: *mut Isolate, slot: u32, data: *mut rt::c_void) {
-        let addr = (isolate as usize)
+    pub unsafe fn set_embedder_data(isolate: Ptr<Isolate>, slot: u32, data: Ptr<rt::c_void>) {
+        let addr = (isolate.raw() as usize)
             .wrapping_add(Self::ISOLATE_EMBEDDER_DATA_OFFSET as usize)
             .wrapping_add(slot.wrapping_mul(API_SYSTEM_POINTER_SIZE as u32) as usize);
-        *(addr as *mut *mut rt::c_void) = data;
+        *Ptr::new(addr as *mut Ptr<rt::c_void>).m() = data;
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn get_embedder_data(isolate: *const Isolate, slot: u32) -> *mut rt::c_void {
-        let addr = (isolate as usize)
+    pub unsafe fn get_embedder_data(isolate: Ptr<Isolate>, slot: u32) -> Ptr<rt::c_void> {
+        let addr = (isolate.raw() as usize)
             .wrapping_add(Self::ISOLATE_EMBEDDER_DATA_OFFSET as usize)
             .wrapping_add(slot.wrapping_mul(API_SYSTEM_POINTER_SIZE as u32) as usize);
-        *(addr as *const *mut rt::c_void)
+        *Ptr::new(addr as *mut Ptr<rt::c_void>)
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn get_handle_scope_data(isolate: *mut Isolate) -> *mut HandleScopeData {
-        let addr = (isolate as usize).wrapping_add(Self::ISOLATE_HANDLE_SCOPE_DATA_OFFSET as usize);
-        addr as *mut HandleScopeData
+    pub unsafe fn get_handle_scope_data(isolate: Ptr<Isolate>) -> Ptr<HandleScopeData> {
+        let addr = (isolate.raw() as usize).wrapping_add(Self::ISOLATE_HANDLE_SCOPE_DATA_OFFSET as usize);
+        Ptr::new(addr as *mut HandleScopeData)
     }
 
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn increment_long_tasks_stats_counter(isolate: *mut Isolate) {
-        let addr = (isolate as usize).wrapping_add(Self::ISOLATE_LONG_TASK_STATS_COUNTER_OFFSET as usize);
-        *(addr as *mut usize) = (*(addr as *mut usize)).wrapping_add(1);
+    pub unsafe fn increment_long_tasks_stats_counter(isolate: Ptr<Isolate>) {
+        let addr = (isolate.raw() as usize).wrapping_add(Self::ISOLATE_LONG_TASK_STATS_COUNTER_OFFSET as usize);
+        *Ptr::new(addr as *mut usize).m() = (*Ptr::new(addr as *mut usize)).wrapping_add(1);
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn get_root_slot(isolate: *mut Isolate, index: i32) -> *mut usize {
-        let addr = (isolate as usize)
+    pub unsafe fn get_root_slot(isolate: Ptr<Isolate>, index: i32) -> Ptr<usize> {
+        let addr = (isolate.raw() as usize)
             .wrapping_add(Self::ISOLATE_ROOTS_OFFSET as usize)
             .wrapping_add(index.wrapping_mul(API_SYSTEM_POINTER_SIZE) as usize);
-        addr as *mut usize
+        Ptr::new(addr as *mut usize)
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn get_root(isolate: *mut Isolate, index: i32) -> usize {
-        let base = *((isolate as usize + Self::ISOLATE_CAGE_BASE_OFFSET as usize) as *mut usize);
+    pub unsafe fn get_root(isolate: Ptr<Isolate>, index: i32) -> usize {
+        let base = *Ptr::new((isolate.raw() as usize + Self::ISOLATE_CAGE_BASE_OFFSET as usize) as *mut usize);
         match index {
             Self::UNDEFINED_VALUE_ROOT_INDEX => return base.wrapping_add(crate::static_roots::UndefinedValue as usize),
             Self::NULL_VALUE_ROOT_INDEX => return base.wrapping_add(crate::static_roots::NullValue as usize),
@@ -1198,16 +1192,16 @@ pub const GARBAGE_COLLECTION_REASON_MAX_VALUE: i32 = 30;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrongRootAllocatorBase {
-    pub heap: *mut Heap,
+    pub heap: Ptr<Heap>,
 }
 
 #[cfg(feature = "v8")]
 impl StrongRootAllocatorBase {
     #[inline]
-    pub unsafe fn heap(self) -> *mut Heap { self.heap }
+    pub unsafe fn heap(self) -> Ptr<Heap> { self.heap }
 
     #[inline]
-    pub unsafe fn new(heap: *mut Heap) -> Self { Self { heap } }
+    pub unsafe fn new(heap: Ptr<Heap>) -> Self { Self { heap } }
 }
 
 /// The general version of this template behaves just as std::allocator, with
@@ -1226,12 +1220,14 @@ pub struct StrongRootAllocator<T> {
 impl<T: Copy> StrongRootAllocator<T> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new(p1: *mut Heap) -> Self { Self { _empty: 0, _of: PhantomData } }
+    pub unsafe fn new(p1: Ptr<Heap>) -> Self { Self { _empty: 0, _of: PhantomData } }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn from_usize(other: *const StrongRootAllocatorUsize) -> Self { Self { _empty: 0, _of: PhantomData } }
+    pub unsafe fn from_usize(other: Ptr<StrongRootAllocatorUsize>) -> Self { Self { _empty: 0, _of: PhantomData } }
 }
+
+rt::derives!([T: Copy] StrongRootAllocator<T> as allocator<T>);
 
 /// A class of iterators that wrap some different iterator type.
 /// If specified, ElementType is the type of element accessed by the wrapper
@@ -1246,87 +1242,97 @@ pub struct WrappedIterator<Iterator_, ElementType> {
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorAccessorPair =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<AccessorPair>>, DirectHandle<AccessorPair>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<AccessorPair>>>, DirectHandle<AccessorPair>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorFeedbackVector =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<FeedbackVector>>, DirectHandle<FeedbackVector>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<FeedbackVector>>>, DirectHandle<FeedbackVector>>;
+
+#[cfg(feature = "unittests")]
+pub type WrappedIteratorFixedArray =
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<FixedArray>>>, DirectHandle<FixedArray>>;
 
 #[cfg(feature = "unittests")]
 pub type WrappedIteratorHeapNumber =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<HeapNumber>>, DirectHandle<HeapNumber>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<HeapNumber>>>, DirectHandle<HeapNumber>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorHeapObject =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<HeapObject>>, DirectHandle<HeapObject>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<HeapObject>>>, DirectHandle<HeapObject>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorJSMessageObject =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<JSMessageObject>>, DirectHandle<JSMessageObject>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<JSMessageObject>>>, DirectHandle<JSMessageObject>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorJSReceiver =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<JSReceiver>>, DirectHandle<JSReceiver>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<JSReceiver>>>, DirectHandle<JSReceiver>>;
 
 #[cfg(feature = "v8")]
-pub type WrappedIteratorMap = WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Map>>, DirectHandle<Map>>;
+pub type WrappedIteratorMap = WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<Map>>>, DirectHandle<Map>>;
 
 #[cfg(feature = "unittests")]
-pub type WrappedIteratorObjectDirectHandleUnchecked =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<Object>>, DirectHandle<Object>>;
+pub type WrappedIteratorObjectDirectHandleUnchecked = WrappedIterator<
+    __wrap_iter<Ptr<DirectHandleUnchecked<Object, Handle<Object>>>>,
+    DirectHandle<Object, Handle<Object>>,
+>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorSourceTextModule =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<SourceTextModule>>, DirectHandle<SourceTextModule>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<SourceTextModule>>>, DirectHandle<SourceTextModule>>;
 
 #[cfg(feature = "unittests")]
-pub type WrappedIteratorString = WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<String>>, DirectHandle<String>>;
+pub type WrappedIteratorString = WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<String>>>, DirectHandle<String>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorWasmModuleObject =
-    WrappedIterator<__wrap_iter<*mut DirectHandleUnchecked<WasmModuleObject>>, DirectHandle<WasmModuleObject>>;
+    WrappedIterator<__wrap_iter<Ptr<DirectHandleUnchecked<WasmModuleObject>>>, DirectHandle<WasmModuleObject>>;
 
 #[cfg(feature = "v8")]
-pub type WrappedIteratorArray = WrappedIterator<__wrap_iter<*mut LocalUnchecked<Array>>, Local<Array>>;
+pub type WrappedIteratorArray = WrappedIterator<__wrap_iter<Ptr<LocalUnchecked<Array>>>, Local<Array>>;
 
 #[cfg(feature = "v8")]
 pub type WrappedIteratorObjectLocalUnchecked =
-    WrappedIterator<__wrap_iter<*mut LocalUnchecked<v8_object::Object>>, Local<v8_object::Object>>;
+    WrappedIterator<__wrap_iter<Ptr<LocalUnchecked<v8_object::Object>>>, Local<v8_object::Object>>;
+
+#[cfg(feature = "v8")]
+pub type WrappedIteratorJSAny =
+    WrappedIterator<Ptr<DirectHandleUnchecked<JSAny, Handle<JSAny>>>, DirectHandle<JSAny, Handle<JSAny>>>;
 
 impl<Iterator_: Copy, ElementType: Copy> WrappedIterator<Iterator_, ElementType> {
     #[inline]
     pub unsafe fn new(it: Iterator_) -> Self { Self { it, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn base(this: *const Self) -> *const Iterator_ { &raw const (*this).it }
+    pub unsafe fn base(&self) -> Ptr<Iterator_> { self.it.p() }
 }
 
-impl<T: Copy, ElementType: Copy> WrappedIterator<__wrap_iter<*mut T>, ElementType> {
+impl<T: Copy, ElementType: Copy> WrappedIterator<__wrap_iter<Ptr<T>>, ElementType> {
     #[inline]
-    pub unsafe fn deref(self) -> *mut ElementType { self.it.deref() as *mut ElementType }
+    pub unsafe fn deref(self) -> Ptr<ElementType> { self.it.deref().cast() }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool { eq_wrap_iter((*this).it, *Self::base(other)) }
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool { eq_wrap_iter(self.it, *other.base()) }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        __wrap_iter::<*mut T>::inc(&raw mut (*this).it);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.it.inc();
+        self.p()
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> WrappedIterator<*mut DirectHandleUnchecked<T>, DirectHandle<T>> {
+impl<T: Copy, U: Copy> WrappedIterator<Ptr<DirectHandleUnchecked<T, U>>, DirectHandle<T, U>> {
     #[inline]
-    pub unsafe fn deref(self) -> *mut DirectHandle<T> { self.it as *mut DirectHandle<T> }
+    pub unsafe fn deref(self) -> Ptr<DirectHandle<T, U>> { self.it.cast() }
 
     #[inline]
-    pub unsafe fn eq(self, other: *const Self) -> bool { self.it == *Self::base(other) }
+    pub unsafe fn eq(self, other: Ptr<Self>) -> bool { self.it == *other.base() }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).it = (*this).it.add(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().it = self.it.add(1);
+        self.p()
     }
 }
 
@@ -1339,20 +1345,20 @@ pub struct ValueHelper {
     pub _empty: u8,
 }
 
-pub static VALUE_HELPER_EMPTY: rt::Const<*mut usize> = rt::Const::new(ptr::null_mut());
+pub static VALUE_HELPER_EMPTY: rt::Const<Ptr<usize>> = rt::Const::new(Ptr::null());
 
 impl ValueHelper {
     #[inline(always)]
-    pub unsafe fn is_empty<T: Copy>(value: *mut T) -> bool { Self::value_as_repr(value) == *VALUE_HELPER_EMPTY.p() }
+    pub unsafe fn is_empty<T: Copy>(value: Ptr<T>) -> bool { Self::value_as_repr(value) == *VALUE_HELPER_EMPTY.p() }
 
     #[inline(always)]
-    pub unsafe fn value_as_address<T: Copy>(value: *const T) -> usize { *(value as *const usize) }
+    pub unsafe fn value_as_address<T: Copy>(value: Ptr<T>) -> usize { *value.cast::<usize>() }
 
     #[inline(always)]
-    pub unsafe fn slot_as_value<T: Copy>(slot: *mut usize) -> *mut T { slot as *mut T }
+    pub unsafe fn slot_as_value<T: Copy>(slot: Ptr<usize>) -> Ptr<T> { slot.cast() }
 
     #[inline(always)]
-    pub unsafe fn value_as_repr<T: Copy>(value: *const T) -> *mut usize { value as *mut usize }
+    pub unsafe fn value_as_repr<T: Copy>(value: Ptr<T>) -> Ptr<usize> { value.cast() }
 }
 
 /// Helper functions about handles.
@@ -1373,52 +1379,52 @@ impl HandleHelper {
     /// Use `Value::strict_equals()` to check primitives for equality.
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn equal_handles<T: Copy, U: Copy>(lhs: Local<T>, rhs: *const Local<U>) -> bool {
-        if lhs.base.base.is_empty() {
-            return (*rhs).base.base.is_empty();
+    pub unsafe fn equal_handles<T: Copy, U: Copy>(lhs: Local<T>, rhs: Ptr<Local<U>>) -> bool {
+        if lhs.base.is_empty() {
+            return rhs.base.is_empty();
         }
-        if (*rhs).base.base.is_empty() {
+        if rhs.base.is_empty() {
             return false;
         }
-        lhs.base.base.ptr() == (*rhs).base.base.ptr()
+        lhs.base.ptr() == rhs.base.ptr()
     }
 
     #[cfg(feature = "cctest")]
     #[inline(always)]
-    pub unsafe fn equal_handles_persistent_base_local<T: Copy>(lhs: Local<T>, rhs: *const PersistentBase<T>) -> bool {
-        if lhs.base.base.is_empty() {
-            return (*rhs).base.is_empty();
+    pub unsafe fn equal_handles_persistent_base_local<T: Copy>(lhs: Local<T>, rhs: Ptr<PersistentBase<T>>) -> bool {
+        if lhs.base.is_empty() {
+            return rhs.is_empty();
         }
-        if (*rhs).base.is_empty() {
+        if rhs.is_empty() {
             return false;
         }
-        lhs.base.base.ptr() == (*rhs).base.ptr()
+        lhs.base.ptr() == rhs.ptr()
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn equal_handles_local<T: Copy>(lhs: *const PersistentBase<T>, rhs: *const Local<T>) -> bool {
-        if (*lhs).base.is_empty() {
-            return (*rhs).base.base.is_empty();
+    pub unsafe fn equal_handles_local<T: Copy>(lhs: Ptr<PersistentBase<T>>, rhs: Ptr<Local<T>>) -> bool {
+        if lhs.is_empty() {
+            return rhs.base.is_empty();
         }
-        if (*rhs).base.base.is_empty() {
+        if rhs.base.is_empty() {
             return false;
         }
-        (*lhs).base.ptr() == (*rhs).base.base.ptr()
+        lhs.ptr() == rhs.base.ptr()
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn equal_handles_persistent_base_persistent_base<T: Copy>(
-        lhs: *const PersistentBase<T>,
-        rhs: *const PersistentBase<T>,
+        lhs: Ptr<PersistentBase<T>>,
+        rhs: Ptr<PersistentBase<T>>,
     ) -> bool {
-        if (*lhs).base.is_empty() {
-            return (*rhs).base.is_empty();
+        if lhs.is_empty() {
+            return rhs.is_empty();
         }
-        if (*rhs).base.is_empty() {
+        if rhs.is_empty() {
             return false;
         }
-        (*lhs).base.ptr() == (*rhs).base.ptr()
+        lhs.ptr() == rhs.ptr()
     }
 }

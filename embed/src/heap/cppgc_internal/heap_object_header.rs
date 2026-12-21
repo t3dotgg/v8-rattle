@@ -9,19 +9,29 @@ use super::*;
 use crate::src::heap::cppgc_internal::marking_state::TraceImpl;
 
 impl HeapObjectHeader {
-    pub unsafe fn trace_impl(this: *const Self, visitor: *mut Visitor) {
-        let gc_info =
-            GlobalGCInfoTable::gc_info_from_index(Self::get_gc_info_index::<{ AccessMode::Atomic as u8 }>(this));
-        rt::known((*gc_info).trace)(visitor, Self::object_start(this) as *const rt::c_void);
+    pub unsafe fn trace_impl(&self, visitor: Ptr<Visitor>) {
+        let gc_info = GlobalGCInfoTable::gc_info_from_index(self.get_gc_info_index::<{ AccessMode::Atomic as u8 }>());
+        rt::known(gc_info.trace)(visitor.raw(), self.object_start().raw() as *const rt::c_void);
     }
 
-    pub unsafe fn trace_impl_non_atomic(this: *const Self, visitor: *mut Visitor) {
+    pub unsafe fn trace_impl_non_atomic(&self, visitor: Ptr<Visitor>) {
         let gc_info =
-            GlobalGCInfoTable::gc_info_from_index(Self::get_gc_info_index::<{ AccessMode::NonAtomic as u8 }>(this));
-        rt::known((*gc_info).trace)(visitor, Self::object_start(this) as *const rt::c_void);
+            GlobalGCInfoTable::gc_info_from_index(self.get_gc_info_index::<{ AccessMode::NonAtomic as u8 }>());
+        rt::known(gc_info.trace)(visitor.raw(), self.object_start().raw() as *const rt::c_void);
     }
 }
 
-rt::forward!(HeapObjectHeader as TraceImpl<{ AccessMode::Atomic as u8 }>: trace_impl(this: *const Self, visitor: *mut Visitor) = Self::trace_impl);
+rt::forward!(HeapObjectHeader as TraceImpl<{ AccessMode::Atomic as u8 }>: trace_impl(&self, visitor: Ptr<Visitor>) = Self::trace_impl);
 
-rt::forward!(HeapObjectHeader as TraceImpl<{ AccessMode::NonAtomic as u8 }>: trace_impl(this: *const Self, visitor: *mut Visitor) = Self::trace_impl_non_atomic);
+rt::forward!(HeapObjectHeader as TraceImpl<{ AccessMode::NonAtomic as u8 }>: trace_impl(&self, visitor: Ptr<Visitor>) = Self::trace_impl_non_atomic);
+
+impl HeapObjectHeader {
+    pub unsafe fn get_name_with_heap_object_name(
+        &self,
+        heap_object_name: HeapObjectNameForUnnamedObject,
+    ) -> HeapObjectName {
+        let gc_info =
+            GlobalGCInfoTable::gc_info_from_index(self.get_gc_info_index::<{ AccessMode::NonAtomic as u8 }>());
+        rt::same_bytes(rt::known(gc_info.name)(self.object_start().raw() as *const rt::c_void, heap_object_name as u8))
+    }
+}

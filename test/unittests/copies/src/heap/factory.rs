@@ -4,14 +4,13 @@
 //
 // From src/heap/factory-inl.h
 
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle, indirect_handle_with_isolate};
+use crate::src::handles::handles::{DirectHandle, Handle_2, indirect_handle_with_isolate};
 use crate::src::heap::factory::Factory;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::is_internalized_string_heap_object;
 use crate::src::objects::name::{Name, is_unique_name_heap_object};
-use crate::src::objects::string::{ExternalString, String};
-use crate::src::objects::string_table::StringTable;
+use crate::src::objects::string::{ExternalString, SeqOneByteString, SeqTwoByteString, String};
+use rt::{Place as _, Ptr, Text as _};
 
 impl Factory {
     /// Internalized strings are created in the old generation (data space).
@@ -24,39 +23,84 @@ impl Factory {
     /// these functions can accept simply a DirectHandle<String> or
     /// DirectHandle<Name>.
     #[inline]
-    pub unsafe fn internalize_string_external_string(
-        this: *mut Self,
-        string: Handle<ExternalString>,
-    ) -> Handle<String> {
+    pub unsafe fn internalize_string_external_string(&self, string: Handle_2<ExternalString>) -> Handle_2<String> {
         // T should be a subtype of String, which is enforced by the second template
         // argument.
         if is_internalized_string_heap_object(string.deref().base) {
-            return Handle::from_handle(string);
+            return Handle_2::from_handle(string);
         }
-        Handle::from_handle(indirect_handle_with_isolate(
-            StringTable::lookup_string(
-                Isolate::string_table(Self::isolate(this)),
-                Self::isolate(this),
-                DirectHandle::<String>::from_handle_external_string(string),
-            ),
-            Self::isolate(this),
+        Handle_2::from_handle(indirect_handle_with_isolate(
+            self.isolate()
+                .string_table()
+                .lookup_string(self.isolate(), <DirectHandle<String>>::from_handle_external_string(string)),
+            self.isolate(),
         ))
     }
 
     #[inline]
-    pub unsafe fn internalize_name_string(this: *mut Self, name: Handle<String>) -> Handle<Name> {
+    pub unsafe fn internalize_name_string(&self, name: Handle_2<String>) -> Handle_2<Name> {
         // T should be a subtype of Name, which is enforced by the second template
         // argument.
         if is_unique_name_heap_object(name.deref().base) {
-            return Handle::from_handle(name);
+            return Handle_2::from_handle(name);
         }
-        Handle::from_handle(indirect_handle_with_isolate(
-            StringTable::lookup_string(
-                Isolate::string_table(Self::isolate(this)),
-                Self::isolate(this),
-                DirectHandle::from_handle(cast::<String, String, _, Handle<String>>(name)),
+        Handle_2::from_handle(indirect_handle_with_isolate(
+            self.isolate().string_table().lookup_string(
+                self.isolate(),
+                DirectHandle::from_handle(cast::<String, String, _, Handle_2<String>>(name)),
             ),
-            Self::isolate(this),
+            self.isolate(),
         ))
+    }
+
+    #[inline]
+    pub unsafe fn internalize_string_direct_handle_external_string(
+        &self,
+        string: DirectHandle<ExternalString>,
+    ) -> DirectHandle<String> {
+        // T should be a subtype of String, which is enforced by the second template
+        // argument.
+        if is_internalized_string_heap_object(string.deref().base) {
+            return <DirectHandle<String>>::from_direct_handle_external_string(string);
+        }
+        DirectHandle::from_direct_handle_internalized_string(
+            self.isolate()
+                .string_table()
+                .lookup_string(self.isolate(), <DirectHandle<String>>::from_direct_handle_external_string(string)),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internalize_string_direct_handle_seq_one_byte_string(
+        &self,
+        string: DirectHandle<SeqOneByteString>,
+    ) -> DirectHandle<String> {
+        // T should be a subtype of String, which is enforced by the second template
+        // argument.
+        if is_internalized_string_heap_object(string.deref().base) {
+            return DirectHandle::from_direct_handle_seq_one_byte_string(string);
+        }
+        DirectHandle::from_direct_handle_internalized_string(
+            self.isolate()
+                .string_table()
+                .lookup_string(self.isolate(), DirectHandle::from_direct_handle_seq_one_byte_string(string)),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn internalize_string_direct_handle_seq_two_byte_string(
+        &self,
+        string: DirectHandle<SeqTwoByteString>,
+    ) -> DirectHandle<String> {
+        // T should be a subtype of String, which is enforced by the second template
+        // argument.
+        if is_internalized_string_heap_object(string.deref().base) {
+            return DirectHandle::from_direct_handle_seq_two_byte_string(string);
+        }
+        DirectHandle::from_direct_handle_internalized_string(
+            self.isolate()
+                .string_table()
+                .lookup_string(self.isolate(), DirectHandle::from_direct_handle_seq_two_byte_string(string)),
+        )
     }
 }

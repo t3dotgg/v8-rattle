@@ -5,12 +5,11 @@
 // From include/cppgc/internal/write-barrier.h
 
 use crate::include::cppgc::heap_handle::HeapHandle;
-use crate::include::cppgc::internal::atomic_entry_flag::AtomicEntryFlag;
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
-use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, AgeTableAge, CagedHeapLocalData};
+use crate::include::cppgc::internal::caged_heap_local_data::{AgeTableAge, CagedHeapLocalData};
 use crate::include::cppgc::visitor::Visitor;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::heap::cppgc_internal::write_barrier::WRITE_BARRIER_ENABLED;
 #[cfg(feature = "libv8.so")]
@@ -33,7 +32,7 @@ pub enum WriteBarrierType {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WriteBarrierParams {
-    pub heap: *mut HeapHandle,
+    pub heap: Ptr<HeapHandle>,
     pub slot_offset: usize,
     pub value_offset: usize,
 }
@@ -51,16 +50,16 @@ impl WriteBarrierType {
 
 impl WriteBarrierParams {
     #[inline]
-    pub unsafe fn new() -> Self { Self { heap: ptr::null_mut(), slot_offset: 0, value_offset: 0 } }
+    pub unsafe fn new() -> Self { Self { heap: Ptr::null(), slot_offset: 0, value_offset: 0 } }
 }
 
 impl WriteBarrier {
     #[inline]
-    pub unsafe fn is_enabled() -> bool { AtomicEntryFlag::might_be_entered(WRITE_BARRIER_ENABLED.p()) }
+    pub unsafe fn is_enabled() -> bool { WRITE_BARRIER_ENABLED.p().might_be_entered() }
 }
 
 #[inline(always)]
-pub unsafe fn set_and_return_type<const TYPE: u8>(params: *mut WriteBarrierParams) -> WriteBarrierType {
+pub unsafe fn set_and_return_type<const TYPE: u8>(params: Ptr<WriteBarrierParams>) -> WriteBarrierType {
     WriteBarrierType::from_raw(TYPE)
 }
 
@@ -73,9 +72,9 @@ pub struct WriteBarrierTypeForCagedHeapPolicy {
 impl WriteBarrierTypeForCagedHeapPolicy {
     #[inline(always)]
     pub unsafe fn get_void(
-        slot: *const rt::c_void,
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
+        slot: Ptr<rt::c_void>,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
         callback: impl Fn() + Copy,
     ) -> WriteBarrierType {
         ValueModeDispatchValuePresent::get_void(slot, value, params, callback)
@@ -83,12 +82,12 @@ impl WriteBarrierTypeForCagedHeapPolicy {
 
     #[inline(always)]
     pub unsafe fn get_value(
-        slot: *const rt::c_void,
-        value: *mut rt::c_void,
-        params: *mut WriteBarrierParams,
-        callback: impl Fn() -> *mut HeapHandle + Copy,
+        slot: Ptr<rt::c_void>,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
+        callback: impl Fn() -> Ptr<HeapHandle> + Copy,
     ) -> WriteBarrierType {
-        ValueModeDispatchNoValuePresent::get(slot, ptr::null(), params, callback)
+        ValueModeDispatchNoValuePresent::get(slot, Ptr::null(), params, callback)
     }
 }
 
@@ -101,9 +100,9 @@ pub struct ValueModeDispatchValuePresent {
 impl ValueModeDispatchValuePresent {
     #[inline(always)]
     pub unsafe fn get_void(
-        slot: *const rt::c_void,
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
+        slot: Ptr<rt::c_void>,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
         p4: impl Fn() + Copy,
     ) -> WriteBarrierType {
         if !WriteBarrier::is_enabled() {
@@ -114,9 +113,9 @@ impl ValueModeDispatchValuePresent {
 
     #[inline(always)]
     pub unsafe fn barrier_enabled_get(
-        slot: *const rt::c_void,
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
+        slot: Ptr<rt::c_void>,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
     ) -> WriteBarrierType {
         let within_cage = CagedHeapBase::are_within_cage(slot, value);
         if !within_cage {
@@ -124,19 +123,19 @@ impl ValueModeDispatchValuePresent {
         }
         // We know that |value| points either within the normal page or to the
         // beginning of large-page, so extract the page header by bitmasking.
-        let page = BasePageHandle::from_payload_mut(value as *mut rt::c_void);
-        let heap_handle = BasePageHandle::heap_handle_mut(page);
-        if !HeapHandle::is_incremental_marking_in_progress(heap_handle) {
-            if !HeapHandle::is_young_generation_enabled(heap_handle) {
+        let page = BasePageHandle::from_payload_mut(value);
+        let heap_handle = page.heap_handle_mut();
+        if !heap_handle.is_incremental_marking_in_progress() {
+            if !heap_handle.is_young_generation_enabled() {
                 return WriteBarrierType::None;
             }
-            (*params).heap = heap_handle;
-            (*params).slot_offset = CagedHeapBase::offset_from_address(slot);
-            (*params).value_offset = CagedHeapBase::offset_from_address(value);
+            params.m().heap = heap_handle;
+            params.m().slot_offset = CagedHeapBase::offset_from_address(slot);
+            params.m().value_offset = CagedHeapBase::offset_from_address(value);
             return set_and_return_type::<{ WriteBarrierType::Generational as u8 }>(params);
         }
         // Use marking barrier.
-        (*params).heap = heap_handle;
+        params.m().heap = heap_handle;
         set_and_return_type::<{ WriteBarrierType::Marking as u8 }>(params)
     }
 }
@@ -150,28 +149,28 @@ pub struct ValueModeDispatchNoValuePresent {
 impl ValueModeDispatchNoValuePresent {
     #[inline(always)]
     pub unsafe fn get(
-        slot: *const rt::c_void,
-        p2: *const rt::c_void,
-        params: *mut WriteBarrierParams,
-        callback: impl Fn() -> *mut HeapHandle + Copy,
+        slot: Ptr<rt::c_void>,
+        p2: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
+        callback: impl Fn() -> Ptr<HeapHandle> + Copy,
     ) -> WriteBarrierType {
         if !WriteBarrier::is_enabled() {
             return set_and_return_type::<{ WriteBarrierType::None as u8 }>(params);
         }
-        let handle: *mut HeapHandle = callback();
-        if !HeapHandle::is_incremental_marking_in_progress(handle) {
-            if !HeapHandle::is_young_generation_enabled(handle) {
+        let handle: Ptr<HeapHandle> = callback();
+        if !handle.is_incremental_marking_in_progress() {
+            if !handle.is_young_generation_enabled() {
                 return WriteBarrierType::None;
             }
-            (*params).heap = handle;
+            params.m().heap = handle;
             // Check if slot is on stack.
             if !CagedHeapBase::is_within_cage(slot) {
                 return set_and_return_type::<{ WriteBarrierType::None as u8 }>(params);
             }
-            (*params).slot_offset = CagedHeapBase::offset_from_address(slot);
+            params.m().slot_offset = CagedHeapBase::offset_from_address(slot);
             return set_and_return_type::<{ WriteBarrierType::Generational as u8 }>(params);
         }
-        (*params).heap = handle;
+        params.m().heap = handle;
         set_and_return_type::<{ WriteBarrierType::Marking as u8 }>(params)
     }
 }
@@ -180,9 +179,9 @@ impl WriteBarrier {
     /// Returns the required write barrier for a given `slot` and `value`.
     #[inline(always)]
     pub unsafe fn get_write_barrier_type_void(
-        slot: *const rt::c_void,
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
+        slot: Ptr<rt::c_void>,
+        value: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
     ) -> WriteBarrierType {
         WriteBarrierTypeForCagedHeapPolicy::get_void(slot, value, params, || {})
     }
@@ -190,25 +189,22 @@ impl WriteBarrier {
     /// Returns the required write barrier for a given `slot`.
     #[inline(always)]
     pub unsafe fn get_write_barrier_type_with_callback(
-        slot: *const rt::c_void,
-        params: *mut WriteBarrierParams,
-        callback: impl Fn() -> *mut HeapHandle + Copy,
+        slot: Ptr<rt::c_void>,
+        params: Ptr<WriteBarrierParams>,
+        callback: impl Fn() -> Ptr<HeapHandle> + Copy,
     ) -> WriteBarrierType {
-        WriteBarrierTypeForCagedHeapPolicy::get_value(slot, ptr::null_mut(), params, callback)
+        WriteBarrierTypeForCagedHeapPolicy::get_value(slot, Ptr::null(), params, callback)
     }
 
     /// Returns the required write barrier for a given  `value`.
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn get_write_barrier_type(
-        value: *const rt::c_void,
-        params: *mut WriteBarrierParams,
-    ) -> WriteBarrierType {
+    pub unsafe fn get_write_barrier_type(value: Ptr<rt::c_void>, params: Ptr<WriteBarrierParams>) -> WriteBarrierType {
         WriteBarrierTypeForCagedHeapPolicy::get(value, params, || {})
     }
 
     #[inline(always)]
-    pub unsafe fn dijkstra_marking_barrier(params: *const WriteBarrierParams, object: *const rt::c_void) {
+    pub unsafe fn dijkstra_marking_barrier(params: Ptr<WriteBarrierParams>, object: Ptr<rt::c_void>) {
         // Caged heap already filters out sentinels.
         Self::dijkstra_marking_barrier_slow(object);
     }
@@ -216,14 +212,14 @@ impl WriteBarrier {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dijkstra_marking_barrier_range(
-        params: *const WriteBarrierParams,
-        first_element: *const rt::c_void,
+        params: Ptr<WriteBarrierParams>,
+        first_element: Ptr<rt::c_void>,
         element_size: usize,
         number_of_elements: usize,
         trace_callback: Option<unsafe fn(*mut Visitor, *const rt::c_void)>,
     ) {
         Self::dijkstra_marking_barrier_range_slow(
-            (*params).heap,
+            params.heap,
             first_element,
             element_size,
             number_of_elements,
@@ -232,23 +228,23 @@ impl WriteBarrier {
     }
 
     #[inline(always)]
-    pub unsafe fn steele_marking_barrier(params: *const WriteBarrierParams, object: *const rt::c_void) {
+    pub unsafe fn steele_marking_barrier(params: Ptr<WriteBarrierParams>, object: Ptr<rt::c_void>) {
         // Caged heap already filters out sentinels.
         Self::steele_marking_barrier_slow(object);
     }
 
     #[inline(always)]
-    pub unsafe fn generational_barrier_precise_slot(params: *const WriteBarrierParams, slot: *const rt::c_void) {
-        let local_data = CagedHeapLocalData::get() as *const CagedHeapLocalData;
-        let age_table = &raw const (*local_data).age_table;
+    pub unsafe fn generational_barrier_precise_slot(params: Ptr<WriteBarrierParams>, slot: Ptr<rt::c_void>) {
+        let local_data = CagedHeapLocalData::get();
+        let age_table = local_data.age_table.p();
         // Bail out if the slot (precise or imprecise) is in young generation.
-        if matches!(AgeTable::get_age(age_table, (*params).slot_offset), AgeTableAge::Young) {
+        if matches!(age_table.get_age(params.slot_offset), AgeTableAge::Young) {
             return;
         }
         // Dispatch between different types of barriers.
         // TODO(chromium:1029379): Consider reload local_data in the slow path to
         // reduce register pressure.
-        Self::generational_barrier_slow(local_data, age_table, slot, (*params).value_offset, (*params).heap);
+        Self::generational_barrier_slow(local_data, age_table, slot, params.value_offset, params.heap);
     }
 }
 

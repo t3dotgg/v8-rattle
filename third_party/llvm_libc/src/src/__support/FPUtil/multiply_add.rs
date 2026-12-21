@@ -12,6 +12,9 @@
 //===----------------------------------------------------------------------===//
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/multiply_add.h
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline]
 pub unsafe fn multiply_add(x: f64, y: f64, z: f64) -> f64 { rt::math::fma(x, y, z) }

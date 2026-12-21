@@ -8,12 +8,11 @@
 //
 // From src/base/debug/stack_trace.cc, src/base/debug/stack_trace.h
 
-use std::ptr;
-use crate::lib::ostream::ostream;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use crate::src::base::macros::arraysize;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A stacktrace can be helpful in debugging. For example, you can include a
 /// stacktrace member in an object (probably around #ifndef NDEBUG) so that you
@@ -21,7 +20,7 @@ use rt::offset_of;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackTrace {
-    pub trace: [*mut rt::c_void; StackTrace::MAX_TRACES as usize],
+    pub trace: [Ptr<rt::c_void>; StackTrace::MAX_TRACES as usize],
     /// The number of valid frames in |trace|.
     pub count: usize,
 }
@@ -36,44 +35,44 @@ impl StackTrace {
 
 impl rt::Destroy for StackTrace {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StackTrace) { StackTrace::destroy(this) }
+    unsafe fn destroy(this: *mut StackTrace) { StackTrace::destroy(&*this) }
 }
 
 impl StackTrace {
     /// Creates a stacktrace from an existing array of instruction
     /// pointers (such as returned by addresses()).  |count| will be
     /// trimmed to |MAX_TRACES|.
-    pub unsafe fn construct_with_trace(this: *mut Self, trace: *const *const rt::c_void, mut count: usize) {
-        (*this).count = 0;
-        count = count.min(arraysize!((*this).trace));
+    pub unsafe fn construct_with_trace(&self, trace: Ptr<Ptr<rt::c_void>>, mut count: usize) {
+        self.m().count = 0;
+        count = count.min(arraysize!(self.trace));
         if count != 0 {
             rt::memcpy(
-                &raw mut (*this).trace as *mut rt::c_void,
-                trace as *const rt::c_void,
-                count.wrapping_mul(size_of::<*mut rt::c_void>()),
+                self.trace.p().cast::<rt::c_void>(),
+                trace.cast::<rt::c_void>(),
+                count.wrapping_mul(size_of::<Ptr<rt::c_void>>()),
             );
         }
-        (*this).count = count;
+        self.m().count = count;
     }
 
     // Copying and assignment are allowed with the default functions.
 
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     /// Gets an array of instruction pointer values. |*count| will be set to the
     /// number of elements in the returned array.
-    pub unsafe fn addresses(this: *const Self, count: *mut usize) -> *const *const rt::c_void {
-        *count = (*this).count;
-        if (*this).count != 0 {
-            return &raw const (*this).trace as *const *const rt::c_void;
+    pub unsafe fn addresses(&self, count: Ptr<usize>) -> Ptr<Ptr<rt::c_void>> {
+        *count.m() = self.count;
+        if self.count != 0 {
+            return self.trace.p().cast();
         }
-        ptr::null()
+        Ptr::null()
     }
 
     /// Resolves backtrace to symbols and returns as string.
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
+    pub unsafe fn to_string(&self, ret: Ptr<string>) {
         rt::object!(stream = stringstream::construct());
-        Self::output_to_stream(this, (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-        stringstream::str(ret, stream);
+        self.output_to_stream(stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+        stream.str(ret);
     }
 }

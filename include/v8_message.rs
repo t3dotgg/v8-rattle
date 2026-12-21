@@ -7,6 +7,9 @@
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_value::Value;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// The optional attributes of ScriptOrigin.
 #[repr(C)]
@@ -80,7 +83,7 @@ pub struct ScriptOrigin {
 impl ScriptOrigin {
     #[inline(always)]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         resource_name: Local<Value>,
         resource_line_offset: i32,
         resource_column_offset: i32,
@@ -92,23 +95,23 @@ impl ScriptOrigin {
         is_module: bool,
         host_defined_options: Local<Data>,
     ) {
-        (*this).resource_name = resource_name;
-        (*this).resource_line_offset = resource_line_offset;
-        (*this).resource_column_offset = resource_column_offset;
-        (*this).options = ScriptOriginOptions::with_is_shared_cross_origin(
+        self.m().resource_name = resource_name;
+        self.m().resource_line_offset = resource_line_offset;
+        self.m().resource_column_offset = resource_column_offset;
+        self.m().options = ScriptOriginOptions::with_is_shared_cross_origin(
             resource_is_shared_cross_origin,
             resource_is_opaque,
             is_wasm,
             is_module,
         );
-        (*this).script_id = script_id;
-        (*this).source_map_url = source_map_url;
-        (*this).host_defined_options = host_defined_options;
-        Self::verify_host_defined_options(this);
+        self.m().script_id = script_id;
+        self.m().source_map_url = source_map_url;
+        self.m().host_defined_options = host_defined_options;
+        self.verify_host_defined_options();
     }
 
     #[inline(always)]
-    pub unsafe fn options(this: *const Self) -> ScriptOriginOptions { (*this).options }
+    pub unsafe fn options(&self) -> ScriptOriginOptions { self.options }
 }
 
 /// An error message.
@@ -130,20 +133,20 @@ impl Message {
 
 impl ScriptOrigin {
     #[inline(always)]
-    pub unsafe fn resource_name(this: *const Self) -> Local<Value> { (*this).resource_name }
+    pub unsafe fn resource_name(&self) -> Local<Value> { self.resource_name }
 
     #[inline(always)]
-    pub unsafe fn get_host_defined_options(this: *const Self) -> Local<Data> { (*this).host_defined_options }
+    pub unsafe fn get_host_defined_options(&self) -> Local<Data> { self.host_defined_options }
 
     #[inline(always)]
-    pub unsafe fn line_offset(this: *const Self) -> i32 { (*this).resource_line_offset }
+    pub unsafe fn line_offset(&self) -> i32 { self.resource_line_offset }
 
     #[inline(always)]
-    pub unsafe fn column_offset(this: *const Self) -> i32 { (*this).resource_column_offset }
+    pub unsafe fn column_offset(&self) -> i32 { self.resource_column_offset }
 
     #[inline(always)]
-    pub unsafe fn script_id(this: *const Self) -> i32 { (*this).script_id }
+    pub unsafe fn script_id(&self) -> i32 { self.script_id }
 
     #[inline(always)]
-    pub unsafe fn source_map_url(this: *const Self) -> Local<Value> { (*this).source_map_url }
+    pub unsafe fn source_map_url(&self) -> Local<Value> { self.source_map_url }
 }

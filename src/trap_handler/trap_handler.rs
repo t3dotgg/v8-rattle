@@ -4,8 +4,11 @@
 //
 // From src/trap-handler/trap-handler.h
 
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, __cxx_atomic_base_impl};
+use crate::lib::atomic::{AtomicBaseFalse, MEMORY_ORDER_RELAXED, __cxx_atomic_base_impl};
 use crate::src::trap_handler::handler_outside::{G_CAN_ENABLE_TRAP_HANDLER, G_IS_TRAP_HANDLER_ENABLED};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -23,12 +26,12 @@ pub unsafe fn is_trap_handler_enabled() -> bool {
     // Re-enabling them late can produce issues because code or objects might have
     // been generated under the assumption that trap handlers are disabled.
     // Note: We test before setting to avoid contention by an unconditional write.
-    if __atomic_base::load(
-        G_CAN_ENABLE_TRAP_HANDLER.p() as *const __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+    if AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(
+        &*G_CAN_ENABLE_TRAP_HANDLER.p(),
         MEMORY_ORDER_RELAXED,
     ) {
-        __atomic_base::store(
-            G_CAN_ENABLE_TRAP_HANDLER.p() as *mut __atomic_base<bool, __cxx_atomic_base_impl<bool>>,
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &*G_CAN_ENABLE_TRAP_HANDLER.p(),
             false,
             MEMORY_ORDER_RELAXED,
         );

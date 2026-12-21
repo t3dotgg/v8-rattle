@@ -484,6 +484,12 @@ pub fn prepare_thread() {
     #[cfg(feature = "heap")]
     crate::heap::prepare();
     crate::direct::prepare();
+    // By rustc: Rust's library gives the first thread a stack of its own for signals, so that it can say that the other one is full. It is too small for V8's profiler, which takes
+    // the thread's stack if there is no other. A sanitizer has a larger one.
+    #[cfg(not(any(feature = "rattle", feature = "interpret", sanitizer)))]
+    unsafe {
+        crate::libc::sigaltstack(&crate::libc::stack_t { ss_sp: core::ptr::null_mut(), ss_flags: crate::libc::SS_DISABLE, ss_size: 0 }, core::ptr::null_mut());
+    }
 }
 
 /// What fits in a register.

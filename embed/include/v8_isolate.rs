@@ -48,7 +48,7 @@ pub struct CreateParams {
     pub constraints: ResourceConstraints,
     /// Explicitly specify a startup snapshot blob. The embedder owns the blob.
     /// The embedder *must* ensure that the snapshot is from a trusted source.
-    pub snapshot_blob: *const StartupData,
+    pub snapshot_blob: Ptr<StartupData>,
     /// Enables the host application to provide a mechanism for recording
     /// statistics counters.
     pub counter_lookup_callback: Option<unsafe extern "C" fn(*const i8) -> *mut i32>,
@@ -65,13 +65,13 @@ pub struct CreateParams {
     /// |BackingStore| allocated using this allocator hold a std::shared_ptr
     /// to the allocator, in order to facilitate lifetime
     /// management for the allocator instance.
-    pub array_buffer_allocator: *mut ArrayBufferAllocator,
+    pub array_buffer_allocator: Ptr<ArrayBufferAllocator>,
     pub array_buffer_allocator_shared: shared_ptr<ArrayBufferAllocator>,
     /// Specifies an optional nullptr-terminated array of raw addresses in the
     /// embedder that V8 can match against during serialization and use for
     /// deserialization. This array and its content must stay valid for the
     /// entire lifetime of the isolate.
-    pub external_references: *const isize,
+    pub external_references: Ptr<isize>,
     /// Whether calling Atomics.wait (a function that may block) is allowed in
     /// this isolate. This can also be configured via set_allow_atomics_wait.
     pub allow_atomics_wait: bool,
@@ -80,7 +80,7 @@ pub struct CreateParams {
     pub oom_error_callback: Option<unsafe extern "C" fn(*const i8, *const OOMDetails)>,
     /// A CppHeap used to construct the Isolate. V8 takes ownership of the
     /// CppHeap passed this way.
-    pub cpp_heap: *mut CppHeap,
+    pub cpp_heap: Ptr<CppHeap>,
 }
 
 impl OnFailure {

@@ -7,6 +7,9 @@
 use crate::src::base::logging::unreachable;
 use crate::src::common::globals::MAX_UINT8;
 use crate::src::runtime::runtime::FunctionId;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -6,7 +6,7 @@
 
 use crate::imports::free_inline;
 use crate::lib::array::array;
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketDistribution;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PoolOffsetLookup;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc_public_constants::pool_handle;
@@ -23,6 +23,7 @@ use crate::lib::third_party::partition_alloc::src::partition_alloc::tagging::{
 use crate::lib::third_party::partition_alloc::src::partition_alloc::thread_cache::INVALID_THREAD_CACHE_INDEX;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::thread_isolation::thread_isolation::ThreadIsolationOption;
 use crate::opaque::{PartitionDirectMapExtent, PartitionSuperPageExtentEntry, SlotSpanMetadata};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Options struct used to configure PartitionRoot and PartitionAllocator.
 #[repr(C)]
@@ -107,42 +108,42 @@ impl PartitionOptions {
     /// the constructor is explicitly marked "inline". Note that this is a false
     /// positive of the plugin, since constexpr implies inline.
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).thread_cache = Self::DISABLED;
-        (*this).thread_cache_index = INVALID_THREAD_CACHE_INDEX;
-        (*this).use_cookie_if_supported = Self::ENABLED;
-        (*this).backup_ref_ptr = Self::DISABLED;
-        (*this).use_configurable_pool = Self::DISALLOWED;
-        (*this).backup_ref_ptr_extra_extras_size = 0;
-        (*this).scheduler_loop_quarantine_global_config = SchedulerLoopQuarantineConfig::new();
-        (*this).scheduler_loop_quarantine_thread_local_config = SchedulerLoopQuarantineConfig::new();
-        (*this).scheduler_loop_quarantine_for_sanitized_object_config = SchedulerLoopQuarantineConfig::new();
-        (*this).eventually_zero_freed_memory = Self::DISABLED;
-        (*this).memory_tagging = PartitionOptionsStruct::new();
-        (*this).thread_isolation = ThreadIsolationOption::new();
-        (*this).tighter_aligned_alloc_bound = Self::DISABLED;
-        (*this).intended_leak = Self::DISABLED;
-        (*this).allow_giga_allocations = Self::DISALLOWED;
+    pub unsafe fn construct(&self) {
+        self.m().thread_cache = Self::DISABLED;
+        self.m().thread_cache_index = INVALID_THREAD_CACHE_INDEX;
+        self.m().use_cookie_if_supported = Self::ENABLED;
+        self.m().backup_ref_ptr = Self::DISABLED;
+        self.m().use_configurable_pool = Self::DISALLOWED;
+        self.m().backup_ref_ptr_extra_extras_size = 0;
+        self.m().scheduler_loop_quarantine_global_config = SchedulerLoopQuarantineConfig::new();
+        self.m().scheduler_loop_quarantine_thread_local_config = SchedulerLoopQuarantineConfig::new();
+        self.m().scheduler_loop_quarantine_for_sanitized_object_config = SchedulerLoopQuarantineConfig::new();
+        self.m().eventually_zero_freed_memory = Self::DISABLED;
+        self.m().memory_tagging = PartitionOptionsStruct::new();
+        self.m().thread_isolation = ThreadIsolationOption::new();
+        self.m().tighter_aligned_alloc_bound = Self::DISABLED;
+        self.m().intended_leak = Self::DISABLED;
+        self.m().allow_giga_allocations = Self::DISALLOWED;
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).thread_cache = (*other).thread_cache;
-        (*this).thread_cache_index = (*other).thread_cache_index;
-        (*this).use_cookie_if_supported = (*other).use_cookie_if_supported;
-        (*this).backup_ref_ptr = (*other).backup_ref_ptr;
-        (*this).use_configurable_pool = (*other).use_configurable_pool;
-        (*this).backup_ref_ptr_extra_extras_size = (*other).backup_ref_ptr_extra_extras_size;
-        (*this).scheduler_loop_quarantine_global_config = (*other).scheduler_loop_quarantine_global_config;
-        (*this).scheduler_loop_quarantine_thread_local_config = (*other).scheduler_loop_quarantine_thread_local_config;
-        (*this).scheduler_loop_quarantine_for_sanitized_object_config =
-            (*other).scheduler_loop_quarantine_for_sanitized_object_config;
-        (*this).eventually_zero_freed_memory = (*other).eventually_zero_freed_memory;
-        (*this).memory_tagging = (*other).memory_tagging;
-        (*this).thread_isolation = (*other).thread_isolation;
-        (*this).tighter_aligned_alloc_bound = (*other).tighter_aligned_alloc_bound;
-        (*this).intended_leak = (*other).intended_leak;
-        (*this).allow_giga_allocations = (*other).allow_giga_allocations;
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().thread_cache = other.thread_cache;
+        self.m().thread_cache_index = other.thread_cache_index;
+        self.m().use_cookie_if_supported = other.use_cookie_if_supported;
+        self.m().backup_ref_ptr = other.backup_ref_ptr;
+        self.m().use_configurable_pool = other.use_configurable_pool;
+        self.m().backup_ref_ptr_extra_extras_size = other.backup_ref_ptr_extra_extras_size;
+        self.m().scheduler_loop_quarantine_global_config = other.scheduler_loop_quarantine_global_config;
+        self.m().scheduler_loop_quarantine_thread_local_config = other.scheduler_loop_quarantine_thread_local_config;
+        self.m().scheduler_loop_quarantine_for_sanitized_object_config =
+            other.scheduler_loop_quarantine_for_sanitized_object_config;
+        self.m().eventually_zero_freed_memory = other.eventually_zero_freed_memory;
+        self.m().memory_tagging = other.memory_tagging;
+        self.m().thread_isolation = other.thread_isolation;
+        self.m().tighter_aligned_alloc_bound = other.tighter_aligned_alloc_bound;
+        self.m().intended_leak = other.intended_leak;
+        self.m().allow_giga_allocations = other.allow_giga_allocations;
     }
 }
 
@@ -177,21 +178,21 @@ pub struct PartitionRoot {
     /// Invariant: max_size_of_allocated_bytes <= max_size_of_committed_pages.
     /// Since all operations on the atomic variables have relaxed semantics, we
     /// don't check these invariants with DCHECKs.
-    pub total_size_of_committed_pages: atomic<usize, AtomicBaseTrue<usize>>,
-    pub max_size_of_committed_pages: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_size_of_super_pages: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_size_of_direct_mapped_pages: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_size_of_allocated_bytes: atomic<usize, AtomicBaseTrue<usize>>,
-    pub max_size_of_allocated_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_size_of_committed_pages: atomic<usize, __atomic_base<usize>>,
+    pub max_size_of_committed_pages: atomic<usize, __atomic_base<usize>>,
+    pub total_size_of_super_pages: atomic<usize, __atomic_base<usize>>,
+    pub total_size_of_direct_mapped_pages: atomic<usize, __atomic_base<usize>>,
+    pub total_size_of_allocated_bytes: atomic<usize, __atomic_base<usize>>,
+    pub max_size_of_allocated_bytes: atomic<usize, __atomic_base<usize>>,
     /// Atomic, because system calls can be made without the lock held.
-    pub syscall_count: atomic<usize, AtomicBaseTrue<usize>>,
-    pub syscall_total_time_ns: atomic<usize, AtomicBaseTrue<usize>>,
+    pub syscall_count: atomic<usize, __atomic_base<usize>>,
+    pub syscall_total_time_ns: atomic<usize, __atomic_base<usize>>,
     /// TODO(https://crbug.com/475729821): Remove PDFium reference to this variable
     /// and rename this to `total_size_of_brp_quarantined_bytes`.
-    pub total_size_of_brp_quarantined_bytes: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_count_of_brp_quarantined_slots: atomic<usize, AtomicBaseTrue<usize>>,
-    pub cumulative_size_of_brp_quarantined_bytes: atomic<usize, AtomicBaseTrue<usize>>,
-    pub cumulative_count_of_brp_quarantined_slots: atomic<usize, AtomicBaseTrue<usize>>,
+    pub total_size_of_brp_quarantined_bytes: atomic<usize, __atomic_base<usize>>,
+    pub total_count_of_brp_quarantined_slots: atomic<usize, __atomic_base<usize>>,
+    pub cumulative_size_of_brp_quarantined_bytes: atomic<usize, __atomic_base<usize>>,
+    pub cumulative_count_of_brp_quarantined_slots: atomic<usize, __atomic_base<usize>>,
     /// Slot span memory which has been provisioned, and is currently unused as
     /// it's part of an empty SlotSpan. This is not clean memory, since it has
     /// either been used for a memory allocation, and/or contains freelist
@@ -208,10 +209,10 @@ pub struct PartitionRoot {
     pub next_super_page: usize,
     pub next_partition_page: usize,
     pub next_partition_page_end: usize,
-    pub current_extent: *mut PartitionSuperPageExtentEntry,
-    pub first_extent: *mut PartitionSuperPageExtentEntry,
-    pub direct_map_list: *mut PartitionDirectMapExtent,
-    pub global_empty_slot_span_ring: array<*mut SlotSpanMetadata, 1024>,
+    pub current_extent: Ptr<PartitionSuperPageExtentEntry>,
+    pub first_extent: Ptr<PartitionSuperPageExtentEntry>,
+    pub direct_map_list: Ptr<PartitionDirectMapExtent>,
+    pub global_empty_slot_span_ring: array<Ptr<SlotSpanMetadata>, 1024>,
     pub global_empty_slot_span_ring_index: i16,
     pub global_empty_slot_span_ring_size: i16,
     /// Integrity check = ~reinterpret_cast<uintptr_t>(this).
@@ -226,10 +227,10 @@ pub struct PartitionRoot {
     pub scheduler_loop_quarantine_for_sanitized_object: SanitizedObjectSchedulerLoopQuarantineBranch,
     /// Not overriding the global one to only change it for this partition.
     pub now_maybe_overridden_for_testing: Option<unsafe extern "C" fn() -> usize>,
-    pub next_root: *mut PartitionRoot,
-    pub prev_root: *mut PartitionRoot,
-    pub intended_leak_size: atomic<usize, AtomicBaseTrue<usize>>,
-    pub total_aligned_alloc_wasted_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub next_root: Ptr<PartitionRoot>,
+    pub prev_root: Ptr<PartitionRoot>,
+    pub intended_leak_size: atomic<usize, __atomic_base<usize>>,
+    pub total_aligned_alloc_wasted_bytes: atomic<usize, __atomic_base<usize>>,
 }
 
 /// Root settings accessed on fast paths.
@@ -261,8 +262,8 @@ pub struct PartitionRootSettings {
 }
 
 impl PartitionRoot {
-    /// Because clients directly invoke free_inline(), temporary keep Free()
+    /// Because clients directly invoke free_inline(), temporary keep free()
     /// PA_ALWAYS_INLINE. Instead, free_inline() is PA_NOINLINE.
     #[inline(always)]
-    pub unsafe fn free(this: *mut Self, object: *mut rt::c_void) { free_inline(this, object); }
+    pub unsafe fn free(&self, object: Ptr<rt::c_void>) { free_inline(self.p().raw(), object.raw()); }
 }

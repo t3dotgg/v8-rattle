@@ -16,7 +16,7 @@
 // What libv8.so has in another form than lib/absl/base/internal/atomic_hook.rs, or alone.
 
 use super::*;
-use crate::lib::atomic::__cxx_atomic_base_impl;
+use crate::lib::atomic::{AtomicBaseFn, __cxx_atomic_base_impl};
 
 /// `AtomicHook` is a helper class, templatized on a raw function pointer type,
 /// for implementing Abseil customization hooks.  It is a callable object that
@@ -40,4 +40,25 @@ use crate::lib::atomic::__cxx_atomic_base_impl;
 pub struct AtomicHook<T> {
     pub hook: AtomicPtr<T, __cxx_atomic_base_impl<T>>,
     pub default_fn: T,
+}
+
+impl AtomicHook<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>> {
+    /// Store the given value.  Returns false if a different value was already
+    /// stored to this object.
+    #[inline]
+    pub unsafe fn do_store(
+        &self,
+        fn_: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
+    ) -> bool {
+        let mut expected = self.default_fn;
+        let store_succeeded = AtomicBaseFn::compare_exchange_strong_with_memory_order(
+            &self.hook,
+            expected.p(),
+            fn_,
+            MEMORY_ORDER_ACQ_REL,
+            MEMORY_ORDER_ACQUIRE,
+        );
+        let same_value_already_stored = rt::fn_address(expected) == rt::fn_address(fn_);
+        store_succeeded || same_value_already_stored
+    }
 }

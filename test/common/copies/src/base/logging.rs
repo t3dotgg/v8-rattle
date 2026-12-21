@@ -5,15 +5,7 @@
 // From src/base/logging.h
 
 use crate::src::codegen::machine_type::MachineType;
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_f64(lhs: f64, rhs: f64) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_f32(lhs: f32, rhs: f32) -> bool { lhs == rhs }
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl(lhs: MachineType, rhs: MachineType) -> bool { lhs.ne(rhs) }
-
-#[inline(always)]
-pub unsafe fn cmp_ge_impl(lhs: usize, rhs: u32) -> bool { lhs >= rhs as usize }

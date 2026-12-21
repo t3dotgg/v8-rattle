@@ -5,13 +5,14 @@
 // From include/cppgc/internal/gc-info.h
 
 use crate::include::cppgc::internal::gc_info::{GCInfo, GC_INFO_MANAGED_GLOBAL_WRAPPABLE};
+use rt::{Place as _, Ptr, Text as _};
 
 pub static GC_INFO_TREE_NODE: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 2);
 
 pub static GC_INFO_G_CED_WITH_MIXIN: rt::InSection<GCInfo> =
-    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 120);
+    rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 116);
 
-pub static GC_INFO_HOLDER: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 132);
+pub static GC_INFO_HOLDER: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 131);
 
 pub static GC_INFO_LARGE_OBJECT: rt::InSection<GCInfo> = rt::InSection::new(GC_INFO_MANAGED_GLOBAL_WRAPPABLE.p(), 138);
 

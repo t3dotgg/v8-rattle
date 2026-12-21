@@ -29,11 +29,11 @@ pub struct RecorderVtable {
     pub notify_isolate_disposal: unsafe extern "C" fn(*mut Recorder),
 }
 
-unsafe extern "C" fn recorder_vtable_destroy(p0: *mut Recorder) { Recorder::destroy(p0) }
+unsafe extern "C" fn recorder_vtable_destroy(p0: *mut Recorder) { (*p0).destroy() }
 
 unsafe extern "C" fn recorder_vtable_delete(p0: *mut Recorder) {
-    Recorder::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event(
@@ -41,7 +41,7 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event(
     p1: *const GarbageCollectionFullCycle,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event_2(
@@ -49,7 +49,7 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_2(
     p1: *const GarbageCollectionFullMainThreadIncrementalMark,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_garbage_collection_full_main_thread_incremental_mark(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event_garbage_collection_full_main_thread_incremental_mark(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event_3(
@@ -57,9 +57,8 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_3(
     p1: *const GarbageCollectionFullMainThreadBatchedIncrementalMark,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
-        p0,
-        p1,
+    (*p0).add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_mark(
+        Ptr::new(p1),
         rt::same_bytes(p2),
     )
 }
@@ -69,7 +68,7 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_4(
     p1: *const GarbageCollectionFullMainThreadIncrementalSweep,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_garbage_collection_full_main_thread_incremental_sweep(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event_garbage_collection_full_main_thread_incremental_sweep(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event_5(
@@ -77,9 +76,8 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_5(
     p1: *const GarbageCollectionFullMainThreadBatchedIncrementalSweep,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
-        p0,
-        p1,
+    (*p0).add_main_thread_event_garbage_collection_full_main_thread_batched_incremental_sweep(
+        Ptr::new(p1),
         rt::same_bytes(p2),
     )
 }
@@ -89,7 +87,7 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_6(
     p1: *const GarbageCollectionYoungCycle,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_garbage_collection_young_cycle(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event_garbage_collection_young_cycle(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event_7(
@@ -97,7 +95,7 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_7(
     p1: *const WasmModuleDecoded,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_wasm_module_decoded(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event_wasm_module_decoded(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event_8(
@@ -105,7 +103,7 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_8(
     p1: *const WasmModuleCompiled,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_wasm_module_compiled(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event_wasm_module_compiled(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_main_thread_event_9(
@@ -113,16 +111,14 @@ unsafe extern "C" fn recorder_vtable_add_main_thread_event_9(
     p1: *const WasmModuleInstantiated,
     p2: usize,
 ) {
-    Recorder::add_main_thread_event_wasm_module_instantiated(p0, p1, rt::same_bytes(p2))
+    (*p0).add_main_thread_event_wasm_module_instantiated(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn recorder_vtable_add_thread_safe_event(p0: *mut Recorder, p1: *const WasmModulesPerIsolate) {
-    Recorder::add_thread_safe_event(p0, p1)
+    (*p0).add_thread_safe_event(Ptr::new(p1))
 }
 
-unsafe extern "C" fn recorder_vtable_notify_isolate_disposal(p0: *mut Recorder) {
-    Recorder::notify_isolate_disposal(p0)
-}
+unsafe extern "C" fn recorder_vtable_notify_isolate_disposal(p0: *mut Recorder) { (*p0).notify_isolate_disposal() }
 
 pub static RECORDER_VTABLE: rt::Const<(rt::VTable<RecorderVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,

@@ -11,8 +11,6 @@ use crate::src::ast::ast_value_factory::AstValueFactory;
 use crate::src::base::logging::check;
 use crate::src::codegen::source_position_table::RecordingMode;
 use crate::src::common::globals::{FEEDBACK_IS_EMBEDDED, TypeofMode};
-use crate::src::execution::isolate::Isolate;
-use crate::src::heap::factory::Factory;
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::interpreter::bytecode_operands::operand_scale;
@@ -22,21 +20,20 @@ use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::feedback_vector::FeedbackVectorSpec;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::TaggedSmi;
 use crate::src::parsing::token::TokenValue;
 use crate::src::runtime::runtime::FunctionId;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_bytecode_array_iterator_test;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{InternalTestWithIsolate, TestWithIsolateAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_3, expect_eq_4,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -44,15 +41,17 @@ pub struct BytecodeArrayIteratorTest {
     pub base: TestWithIsolateAndZone,
 }
 
+rt::derives!(BytecodeArrayIteratorTest, base: TestWithIsolateAndZone);
+
 impl BytecodeArrayIteratorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_ITERATOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BYTECODE_ARRAY_ITERATOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -71,15 +70,18 @@ pub static BYTECODE_ARRAY_ITERATOR_TEST_VTABLE: rt::Const<(rt::VTable<BytecodeAr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BytecodeArrayIteratorTestVtable {
-            destroy: BytecodeArrayIteratorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BytecodeArrayIteratorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -89,17 +91,16 @@ pub struct BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
     pub base: BytecodeArrayIteratorTest,
 }
 
+rt::derives!(BytecodeArrayIteratorTestIteratesBytecodeArrayTest, base: BytecodeArrayIteratorTest);
+
 impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Use a builder to create an array with containing multiple bytecodes
         // with 0, 1 and 2 operands.
-        rt::local!(
-            feedback_spec =
-                FeedbackVectorSpec::construct(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone))
-        );
+        rt::local!(feedback_spec = FeedbackVectorSpec::construct(self.zone()));
         rt::object!(
             builder = BytecodeArrayBuilder::construct_with_zone(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                self.zone(),
                 3,
                 17,
                 feedback_spec,
@@ -108,9 +109,9 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         );
         rt::object!(
             ast_factory = AstValueFactory::construct(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                Isolate::ast_string_constants(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
-                HashSeed::from_isolate(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate))
+                self.zone(),
+                InternalTestWithIsolate::isolate(self).ast_string_constants(),
+                HashSeed::from_isolate(InternalTestWithIsolate::isolate(self))
             )
         );
         let heap_num_0: f64 = 2.718;
@@ -123,2777 +124,1019 @@ impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
         let pair = BytecodeUtils::new_register_list(0, 2);
         let triple = BytecodeUtils::new_register_list(0, 3);
         let param = Register::from_parameter_index(2);
-        let name = AstValueFactory::get_one_byte_string_str(ast_factory, c"abc".as_ptr());
+        let name = ast_factory.get_one_byte_string_str(c"abc".p());
         let name_index: u32 = 2;
-        let load_feedback_slot = FeedbackVectorSpec::add_load_ic_slot(feedback_spec).to_int() as u32;
-        let forin_feedback_slot = FeedbackVectorSpec::add_for_in_slot(feedback_spec).to_int() as u32;
-        let load_global_feedback_slot =
-            FeedbackVectorSpec::add_load_global_ic_slot(feedback_spec, TypeofMode::NotInside).to_int() as u32;
-        BytecodeArrayBuilder::return_(BytecodeArrayBuilder::load_global(BytecodeArrayBuilder::debugger(BytecodeArrayBuilder::call_runtime_with_arg(BytecodeArrayBuilder::for_in_prepare(BytecodeArrayBuilder::call_runtime_for_pair_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_named_property(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::binary_operation(BytecodeArrayBuilder::load_accumulator_with_register(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(BytecodeArrayBuilder::store_accumulator_in_register(BytecodeArrayBuilder::load_literal_f64(builder, heap_num_0), reg_0), heap_num_1), reg_0), zero), reg_0), smi_0), reg_0), smi_1), reg_16), reg_0), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), reg_16), reg_16, name, load_feedback_slot as i32), TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED), param), FunctionId::LoadLookupSlotForCall, param, pair), triple, forin_feedback_slot as i32), FunctionId::LoadIC_Miss, reg_0)), name, load_global_feedback_slot as i32, TypeofMode::NotInside));
+        let load_feedback_slot = feedback_spec.add_load_ic_slot().to_int() as u32;
+        let forin_feedback_slot = feedback_spec.add_for_in_slot().to_int() as u32;
+        let load_global_feedback_slot = feedback_spec.add_load_global_ic_slot(TypeofMode::NotInside).to_int() as u32;
+        builder
+            .load_literal_f64(heap_num_0)
+            .store_accumulator_in_register(reg_0)
+            .load_literal_f64(heap_num_1)
+            .store_accumulator_in_register(reg_0)
+            .load_literal(zero)
+            .store_accumulator_in_register(reg_0)
+            .load_literal(smi_0)
+            .store_accumulator_in_register(reg_0)
+            .load_literal(smi_1)
+            .store_accumulator_in_register(reg_16)
+            .load_accumulator_with_register(reg_0)
+            .binary_operation(TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED)
+            .store_accumulator_in_register(reg_16)
+            .load_named_property(reg_16, name, load_feedback_slot as i32)
+            .binary_operation(TokenValue::Add, reg_0, FEEDBACK_IS_EMBEDDED)
+            .store_accumulator_in_register(param)
+            .call_runtime_for_pair_register(FunctionId::LoadLookupSlotForCall, param, pair)
+            .for_in_prepare(triple, forin_feedback_slot as i32)
+            .call_runtime_with_arg(FunctionId::LoadIC_Miss, reg_0)
+            .debugger()
+            .load_global(name, load_global_feedback_slot as i32, TypeofMode::NotInside)
+            .return_();
         // Test iterator sees the expected output from the builder.
-        AstValueFactory::internalize::<Isolate, Factory>(
-            ast_factory,
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-        );
+        ast_factory.internalize(InternalTestWithIsolate::isolate(self));
         rt::object!(
-            iterator = BytecodeArrayIterator::construct(
-                BytecodeArrayBuilder::to_bytecode_array::<Isolate, Factory>(
-                    builder,
-                    InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)
-                ),
-                0
-            )
+            iterator =
+                BytecodeArrayIterator::construct(builder.to_bytecode_array(InternalTestWithIsolate::isolate(self)), 0)
         );
         let prefix_byte_size: i32 = 1;
         let mut offset: i32 = 0;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::LdaConstant,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        79,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        80,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
-                c"heap_num_0".as_ptr(),
-                &Object::number_value_object(
-                    BytecodeArrayIterator::get_constant_for_operand(
-                        iterator,
-                        0,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                    )
-                    .deref_object(),
-                ),
-                &raw const heap_num_0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        83,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::LdaConstant),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdaConstant",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            79
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            80
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            81
+        );
+        expect_eq!(
+            Ptr::to(&mut Object::number_value_object(
+                iterator.get_constant_for_operand(0, InternalTestWithIsolate::isolate(self)).deref_object()
+            )),
+            heap_num_0.p(),
+            f64,
+            f64,
+            c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))",
+            c"heap_num_0",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            83
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::LdaConstant, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        88,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        90,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star0),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar0",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            88
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            89
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            90
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdaConstant".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::LdaConstant,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        95,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        96,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        97,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))".as_ptr(),
-                c"heap_num_1".as_ptr(),
-                &Object::number_value_object(
-                    BytecodeArrayIterator::get_constant_for_operand(
-                        iterator,
-                        0,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                    )
-                    .deref_object(),
-                ),
-                &raw const heap_num_1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        99,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::LdaConstant),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdaConstant",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            95
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            96
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            97
+        );
+        expect_eq!(
+            Ptr::to(&mut Object::number_value_object(
+                iterator.get_constant_for_operand(0, InternalTestWithIsolate::isolate(self)).deref_object()
+            )),
+            heap_num_1.p(),
+            f64,
+            f64,
+            c"Object::NumberValue(*iterator.GetConstantForOperand(0, isolate()))",
+            c"heap_num_1",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            99
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::LdaConstant, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        104,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        105,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        106,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star0),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar0",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            104
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            105
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            106
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdaZero".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::LdaZero,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        111,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        112,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        113,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::LdaZero),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdaZero",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            111
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            112
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            113
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::LdaZero, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        118,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        119,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        120,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star0),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar0",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            118
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            119
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            120
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdaSmi".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::LdaSmi,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        125,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        126,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        127,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
-                c"smi_0".as_ptr(),
-                &Smi::from_int(BytecodeArrayIterator::get_immediate_operand(iterator, 0)),
-                &raw const smi_0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        128,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::LdaSmi),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdaSmi",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            125
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            126
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            127
+        );
+        expect_eq!(
+            Ptr::to(&mut Smi::from_int(iterator.get_immediate_operand(0))),
+            smi_0.p(),
+            TaggedSmi,
+            TaggedSmi,
+            c"Smi::FromInt(iterator.GetImmediateOperand(0))",
+            c"smi_0",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            128
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::LdaSmi, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar0".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        133,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        134,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        135,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star0),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar0",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            133
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            134
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            135
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star0, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdaSmi".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::LdaSmi,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        140,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        141,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kQuadruple".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::QUADRUPLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        142,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Smi::FromInt(iterator.GetImmediateOperand(0))".as_ptr(),
-                c"smi_1".as_ptr(),
-                &Smi::from_int(BytecodeArrayIterator::get_immediate_operand(iterator, 0)),
-                &raw const smi_1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        143,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::LdaSmi),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdaSmi",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            140
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            141
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::QUADRUPLE),
+            c"OperandScale::kQuadruple",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            142
+        );
+        expect_eq!(
+            Ptr::to(&mut Smi::from_int(iterator.get_immediate_operand(0))),
+            smi_1.p(),
+            TaggedSmi,
+            TaggedSmi,
+            c"Smi::FromInt(iterator.GetImmediateOperand(0))",
+            c"smi_1",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            143
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset
             .wrapping_add(Bytecodes::size(Bytecode::LdaSmi, operand_scale::QUADRUPLE).wrapping_add(prefix_byte_size));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        149,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        150,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        151,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_16.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        152,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(0)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 0),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        153,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            149
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            150
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            151
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_16.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_16.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            152
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(0)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterOperandRange(0)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            153
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Ldar,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        158,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        160,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_0.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Ldar),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdar",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            158
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            159
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            160
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_0.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_0.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            161
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Ldar, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Add,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        166,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        167,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        168,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_0.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        169,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(0)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 0),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        170,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Add),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kAdd",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            166
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            167
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            168
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_0.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_0.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            169
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(0)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterOperandRange(0)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            170
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Add, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        175,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        176,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        177,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_16.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        178,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(0)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 0),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        179,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            175
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            176
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            177
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_16.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_16.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            178
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(0)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterOperandRange(0)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            179
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kGetNamedProperty".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::GetNamedProperty,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        184,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        185,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        186,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_16.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_16.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        187,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetConstantPoolIndexOperand(1)".as_ptr(),
-                c"name_index".as_ptr(),
-                &BytecodeArrayIterator::get_constant_pool_index_operand(iterator, 1),
-                &raw const name_index,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        188,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetFeedbackSlotOperand(2)".as_ptr(),
-                c"load_feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::get_feedback_slot_operand(iterator, 2),
-                &raw const load_feedback_slot,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        189,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::GetNamedProperty),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kGetNamedProperty",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            184
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            185
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            186
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_16.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_16.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            187
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_constant_pool_index_operand(1)),
+            name_index.p(),
+            c"iterator.GetConstantPoolIndexOperand(1)",
+            c"name_index",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            188
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_feedback_slot_operand(2)),
+            load_feedback_slot.p(),
+            c"iterator.GetFeedbackSlotOperand(2)",
+            c"load_feedback_slot",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            189
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::GetNamedProperty, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kAdd".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Add,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        194,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        195,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        196,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_0.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        197,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(0)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 0),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        198,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Add),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kAdd",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            194
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            195
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            196
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_0.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_0.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            197
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(0)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterOperandRange(0)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            198
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Add, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kStar".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Star,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        203,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        204,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        205,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &param.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(0)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 0),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        207,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Star),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kStar",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            203
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            204
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            205
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut param.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"param.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            206
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(0)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterOperandRange(0)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            207
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Star, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kCallRuntimeForPair".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::CallRuntimeForPair,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        212,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        213,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        214,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
-                c"Runtime::kLoadLookupSlotForCall".as_ptr(),
-                &BytecodeArrayIterator::get_runtime_id_operand(iterator, 0),
-                &FunctionId::LoadLookupSlotForCall,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        215,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(1).index()".as_ptr(),
-                c"param.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 1).index(),
-                &param.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        216,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(1)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 1),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        217,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterCountOperand(2)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_count_operand(iterator, 2),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        218,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(3).index()".as_ptr(),
-                c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 3).index(),
-                &reg_0.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        219,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(3)".as_ptr(),
-                c"2u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 3),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        220,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::CallRuntimeForPair),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kCallRuntimeForPair",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            212
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            213
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            214
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_runtime_id_operand(0)),
+            Ptr::to(&mut FunctionId::LoadLookupSlotForCall),
+            FunctionId,
+            FunctionId,
+            c"iterator.GetRuntimeIdOperand(0)",
+            c"Runtime::kLoadLookupSlotForCall",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            215
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(1).index()),
+            Ptr::to(&mut param.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(1).index()",
+            c"param.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            216
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(1)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterOperandRange(1)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            217
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_count_operand(2)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterCountOperand(2)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            218
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(3).index()),
+            Ptr::to(&mut reg_0.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(3).index()",
+            c"reg_0.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            219
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(3)),
+            Ptr::to(&mut 2),
+            c"iterator.GetRegisterOperandRange(3)",
+            c"2u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            220
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::CallRuntimeForPair, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kForInPrepare".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::ForInPrepare,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        226,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        227,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        228,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(0).index()".as_ptr(),
-                c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 0).index(),
-                &reg_0.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        229,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperandRange(0)".as_ptr(),
-                c"3u".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand_range(iterator, 0),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        230,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetFeedbackSlotOperand(1)".as_ptr(),
-                c"forin_feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::get_feedback_slot_operand(iterator, 1),
-                &raw const forin_feedback_slot,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        231,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::ForInPrepare),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kForInPrepare",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            226
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            227
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            228
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(0).index()),
+            Ptr::to(&mut reg_0.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(0).index()",
+            c"reg_0.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            229
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_operand_range(0)),
+            Ptr::to(&mut 3),
+            c"iterator.GetRegisterOperandRange(0)",
+            c"3u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            230
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_feedback_slot_operand(1)),
+            forin_feedback_slot.p(),
+            c"iterator.GetFeedbackSlotOperand(1)",
+            c"forin_feedback_slot",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            231
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::ForInPrepare, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kCallRuntime".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::CallRuntime,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        236,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        237,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        238,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRuntimeIdOperand(0)".as_ptr(),
-                c"Runtime::kLoadIC_Miss".as_ptr(),
-                &BytecodeArrayIterator::get_runtime_id_operand(iterator, 0),
-                &FunctionId::LoadIC_Miss,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        239,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterOperand(1).index()".as_ptr(),
-                c"reg_0.index()".as_ptr(),
-                &BytecodeArrayIterator::get_register_operand(iterator, 1).index(),
-                &reg_0.index(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        240,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetRegisterCountOperand(2)".as_ptr(),
-                c"1u".as_ptr(),
-                &BytecodeArrayIterator::get_register_count_operand(iterator, 2),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        241,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::CallRuntime),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kCallRuntime",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            236
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            237
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            238
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_runtime_id_operand(0)),
+            Ptr::to(&mut FunctionId::LoadIC_Miss),
+            FunctionId,
+            FunctionId,
+            c"iterator.GetRuntimeIdOperand(0)",
+            c"Runtime::kLoadIC_Miss",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            239
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.get_register_operand(1).index()),
+            Ptr::to(&mut reg_0.index()),
+            i32,
+            i32,
+            c"iterator.GetRegisterOperand(1).index()",
+            c"reg_0.index()",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            240
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_register_count_operand(2)),
+            Ptr::to(&mut 1),
+            c"iterator.GetRegisterCountOperand(2)",
+            c"1u",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            241
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::CallRuntime, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kDebugger".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Debugger,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        246,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        247,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        248,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Debugger),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kDebugger",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            246
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            247
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            248
+        );
+        check!(!iterator.done(), c"!iterator.done()");
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::Debugger, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kLdaGlobal".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::LdaGlobal,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        253,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        254,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        255,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode_size()".as_ptr(),
-                c"3".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode_size(iterator),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        256,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"iterator.GetFeedbackSlotOperand(1)".as_ptr(),
-                c"load_global_feedback_slot".as_ptr(),
-                &BytecodeArrayIterator::get_feedback_slot_operand(iterator, 1),
-                &raw const load_global_feedback_slot,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        257,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::LdaGlobal),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kLdaGlobal",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            253
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            254
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            255
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode_size()),
+            Ptr::to(&mut 3),
+            i32,
+            i32,
+            c"iterator.current_bytecode_size()",
+            c"3",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            256
+        );
+        expect_eq_3!(
+            Ptr::to(&mut iterator.get_feedback_slot_operand(1)),
+            load_global_feedback_slot.p(),
+            c"iterator.GetFeedbackSlotOperand(1)",
+            c"load_global_feedback_slot",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            257
+        );
         offset = offset.wrapping_add(Bytecodes::size(Bytecode::LdaGlobal, operand_scale::SINGLE));
-        BytecodeArrayIterator::advance(iterator);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_bytecode()".as_ptr(),
-                c"Bytecode::kReturn".as_ptr(),
-                &BytecodeArrayIterator::current_bytecode(iterator),
-                &Bytecode::Return,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        261,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"iterator.current_offset()".as_ptr(),
-                c"offset".as_ptr(),
-                &BytecodeArrayIterator::current_offset(iterator),
-                &raw const offset,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        262,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_operand_scale(
-                &raw mut gtest_ar,
-                c"iterator.current_operand_scale()".as_ptr(),
-                c"OperandScale::kSingle".as_ptr(),
-                &BytecodeArrayIterator::current_operand_scale(iterator),
-                &operand_scale::SINGLE,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(),
-                        263,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        check!(!BytecodeArrayIterator::done(iterator), c"!iterator.done()");
-        BytecodeArrayIterator::advance(iterator);
-        check!(BytecodeArrayIterator::done(iterator), c"iterator.done()");
+        iterator.advance();
+        expect_eq!(
+            Ptr::to(&mut iterator.current_bytecode()),
+            Ptr::to(&mut Bytecode::Return),
+            Bytecode,
+            Bytecode,
+            c"iterator.current_bytecode()",
+            c"Bytecode::kReturn",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            261
+        );
+        expect_eq!(
+            Ptr::to(&mut iterator.current_offset()),
+            offset.p(),
+            i32,
+            i32,
+            c"iterator.current_offset()",
+            c"offset",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            262
+        );
+        expect_eq_4!(
+            Ptr::to(&mut iterator.current_operand_scale()),
+            Ptr::to(&mut operand_scale::SINGLE),
+            c"OperandScale::kSingle",
+            c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc",
+            263
+        );
+        check!(!iterator.done(), c"!iterator.done()");
+        iterator.advance();
+        check!(iterator.done(), c"iterator.done()");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"BytecodeArrayIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratesBytecodeArray".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 26)).0, get_type_id_bytecode_array_iterator_test(), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".as_ptr(), 26), UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest::release(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_iterator_test_iterates_bytecode_array_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"BytecodeArrayIteratorTest".p(), rt::zeroed!(allocator<i8>))).0), c"IteratesBytecodeArray".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 26)).0), get_type_id_bytecode_array_iterator_test(), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_set_up_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".p(), 26), SuiteApiResolver::<BytecodeArrayIteratorTest>::get_tear_down_case_or_suite(c"../../test/unittests/interpreter/bytecode-array-iterator-unittest.cc".p(), 26), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrBytecodeArrayIteratorTestIteratesBytecodeArrayTest>(TestFactoryImpl::<BytecodeArrayIteratorTestIteratesBytecodeArrayTest>::new_bytecode_array_iterator_test_iterates_bytecode_array_test())).0).release().cast())
     };
 }
 
 impl BytecodeArrayIteratorTestIteratesBytecodeArrayTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BytecodeArrayIteratorTest::construct(this as *mut BytecodeArrayIteratorTest);
-        *(this as *mut *const rt::Table) = rt::table!(BYTECODE_ARRAY_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        BytecodeArrayIteratorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(BYTECODE_ARRAY_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        BytecodeArrayIteratorTest::destroy(this as *mut BytecodeArrayIteratorTest);
-    }
+    pub unsafe fn destroy(&self) { BytecodeArrayIteratorTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2913,14 +1156,17 @@ pub static BYTECODE_ARRAY_ITERATOR_TEST_ITERATES_BYTECODE_ARRAY_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BytecodeArrayIteratorTestIteratesBytecodeArrayTestVtable {
-        destroy: BytecodeArrayIteratorTestIteratesBytecodeArrayTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BytecodeArrayIteratorTestIteratesBytecodeArrayTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: BytecodeArrayIteratorTestIteratesBytecodeArrayTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

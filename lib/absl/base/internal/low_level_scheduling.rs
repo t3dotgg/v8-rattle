@@ -18,7 +18,8 @@
 // From third_party/abseil-cpp/absl/base/internal/low_level_scheduling.h
 
 use crate::imports::current_thread_identity_if_present;
-use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base};
+use crate::lib::atomic::MEMORY_ORDER_RELAXED;
+use rt::{Place as _, Ptr, Text as _};
 
 /// SchedulingGuard
 /// Provides guard semantics that may be used to disable cooperative rescheduling
@@ -51,20 +52,13 @@ impl SchedulingGuard {
     /// FinishPotentiallyBlockingRegion()) cannot yet properly consume it.
     #[inline]
     pub unsafe fn disable_rescheduling() -> bool {
-        let identity = current_thread_identity_if_present();
+        let identity = Ptr::new(current_thread_identity_if_present());
         if !identity.is_null() {
             // The depth is accessed concurrently from other threads, so it must be
             // atomic, but it's only mutated from this thread, so we don't need an
             // atomic increment.
-            let old_val = __atomic_base::load(
-                &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
-                MEMORY_ORDER_RELAXED,
-            );
-            __atomic_base::store(
-                &raw mut (*identity).scheduler_state.scheduling_disabled_depth.base.base,
-                old_val.wrapping_add(1),
-                MEMORY_ORDER_RELAXED,
-            );
+            let old_val = identity.scheduler_state.scheduling_disabled_depth.load(MEMORY_ORDER_RELAXED);
+            identity.scheduler_state.scheduling_disabled_depth.store(old_val.wrapping_add(1), MEMORY_ORDER_RELAXED);
             true
         } else {
             false
@@ -84,18 +78,11 @@ impl SchedulingGuard {
             return;
         }
         // A thread identity exists, see above
-        let identity = current_thread_identity_if_present();
+        let identity = Ptr::new(current_thread_identity_if_present());
         // The depth is accessed concurrently from other threads, so it must be
         // atomic, but it's only mutated from this thread, so we don't need an atomic
         // decrement.
-        let old_val = __atomic_base::load(
-            &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
-            MEMORY_ORDER_RELAXED,
-        );
-        __atomic_base::store(
-            &raw mut (*identity).scheduler_state.scheduling_disabled_depth.base.base,
-            old_val.wrapping_sub(1),
-            MEMORY_ORDER_RELAXED,
-        );
+        let old_val = identity.scheduler_state.scheduling_disabled_depth.load(MEMORY_ORDER_RELAXED);
+        identity.scheduler_state.scheduling_disabled_depth.store(old_val.wrapping_sub(1), MEMORY_ORDER_RELAXED);
     }
 }

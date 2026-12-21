@@ -4,12 +4,13 @@
 //
 // From src/base/sanitizer/lsan-page-allocator.cc, src/base/sanitizer/lsan-page-allocator.h
 
-use std::ptr;
-use crate::include::v8_platform::{
-    PageAllocator, PageAllocatorAllocationHint, PageAllocatorPermission, PageAllocatorSharedMemory,
-};
+use crate::include::v8_platform::{PageAllocator, PageAllocatorPermission, PageAllocatorSharedMemory};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::src::base::logging::check;
+use rt::{Place as _, Ptr, Text as _};
+use std::ptr;
+#[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_platform::PageAllocatorAllocationHint;
 
 /// This is a v8::PageAllocator implementation that decorates provided page
 /// allocator object with leak sanitizer notifications when LEAK_SANITIZER
@@ -18,65 +19,63 @@ use crate::src::base::logging::check;
 #[derive(Clone, Copy)]
 pub struct LsanPageAllocator {
     pub base: PageAllocator,
-    pub page_allocator: *mut PageAllocator,
+    pub page_allocator: Ptr<PageAllocator>,
     pub allocate_page_size: usize,
     pub commit_page_size: usize,
 }
 
+rt::derives!(LsanPageAllocator, base: PageAllocator);
+
 impl LsanPageAllocator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PageAllocator::destroy(this as *mut PageAllocator); }
+    pub unsafe fn destroy(&self) { PageAllocator::destroy(self); }
 
     #[inline]
-    pub unsafe fn allocate_page_size(this: *mut Self) -> usize { (*this).allocate_page_size }
+    pub unsafe fn allocate_page_size(&self) -> usize { self.allocate_page_size }
 
     #[inline]
-    pub unsafe fn commit_page_size(this: *mut Self) -> usize { (*this).commit_page_size }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn set_random_mmap_seed(this: *mut Self, seed: isize) {
-        PageAllocator::set_random_mmap_seed((*this).page_allocator, seed);
-    }
+    pub unsafe fn commit_page_size(&self) -> usize { self.commit_page_size }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn get_random_mmap_addr(this: *mut Self) -> *mut rt::c_void {
-        PageAllocator::get_random_mmap_addr((*this).page_allocator)
-    }
+    pub unsafe fn set_random_mmap_seed(&self, seed: isize) { self.page_allocator.set_random_mmap_seed(seed); }
+
+    #[cfg(not(feature = "libv8.so"))]
+    #[inline]
+    pub unsafe fn get_random_mmap_addr(&self) -> Ptr<rt::c_void> { self.page_allocator.get_random_mmap_addr() }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn set_permissions(
-        this: *mut Self,
-        address: *mut rt::c_void,
+        &self,
+        address: Ptr<rt::c_void>,
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        PageAllocator::set_permissions((*this).page_allocator, address, size, access)
+        self.page_allocator.set_permissions(address, size, access)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn recommit_pages(
-        this: *mut Self,
-        address: *mut rt::c_void,
+        &self,
+        address: Ptr<rt::c_void>,
         size: usize,
         access: PageAllocatorPermission,
     ) -> bool {
-        PageAllocator::dyn_recommit_pages((*this).page_allocator, address, size, access)
+        self.page_allocator.dyn_recommit_pages(address, size, access)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn discard_system_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        PageAllocator::dyn_discard_system_pages((*this).page_allocator, address, size)
+    pub unsafe fn discard_system_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
+        self.page_allocator.dyn_discard_system_pages(address, size)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn decommit_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        PageAllocator::decommit_pages((*this).page_allocator, address, size)
+    pub unsafe fn decommit_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
+        self.page_allocator.decommit_pages(address, size)
     }
 }
 
@@ -117,103 +116,93 @@ pub static LSAN_PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<LsanPageAllocatorVt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LsanPageAllocatorVtable {
-            destroy: LsanPageAllocator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LsanPageAllocator::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            allocate_page_size: LsanPageAllocator::allocate_page_size,
-            commit_page_size: LsanPageAllocator::commit_page_size,
-            set_random_mmap_seed: LsanPageAllocator::set_random_mmap_seed,
-            get_random_mmap_addr: LsanPageAllocator::get_random_mmap_addr,
+            allocate_page_size: |p0| unsafe { (*p0).allocate_page_size() },
+            commit_page_size: |p0| unsafe { (*p0).commit_page_size() },
+            set_random_mmap_seed: |p0, p1| unsafe { (*p0).set_random_mmap_seed(p1) },
+            get_random_mmap_addr: |p0| unsafe { (*p0).get_random_mmap_addr().raw() },
             allocate_pages: |p0, p1, p2, p3, p4| unsafe {
-                LsanPageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
+                (*p0).allocate_pages(Ptr::new(p1), p2, p3, PageAllocatorPermission::from_raw(p4)).raw()
             },
             allocate_pages_2: |p0, p1, p2, p3, p4| unsafe {
-                PageAllocator::allocate_pages_usize(
-                    p0 as *mut PageAllocator,
-                    p1,
-                    p2,
-                    PageAllocatorPermission::from_raw(p3),
-                    p4,
-                )
+                Ptr::new(p0 as *mut PageAllocator)
+                    .allocate_pages_usize(p1, p2, PageAllocatorPermission::from_raw(p3), p4)
+                    .raw()
             },
             resize_allocation_at: |p0, p1, p2, p3, p4| unsafe {
-                PageAllocator::resize_allocation_at(
-                    p0 as *mut PageAllocator,
-                    p1,
+                Ptr::new(p0 as *mut PageAllocator).resize_allocation_at(
+                    Ptr::new(p1),
                     p2,
                     p3,
                     PageAllocatorPermission::from_raw(p4),
                 )
             },
-            free_pages: LsanPageAllocator::free_pages,
-            release_pages: LsanPageAllocator::release_pages,
+            free_pages: |p0, p1, p2| unsafe { (*p0).free_pages(Ptr::new(p1), p2) },
+            release_pages: |p0, p1, p2, p3| unsafe { (*p0).release_pages(Ptr::new(p1), p2, p3) },
             set_permissions: |p0, p1, p2, p3| unsafe {
-                LsanPageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+                (*p0).set_permissions(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
             },
             recommit_pages: |p0, p1, p2, p3| unsafe {
-                LsanPageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+                (*p0).recommit_pages(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
             },
-            discard_system_pages: LsanPageAllocator::discard_system_pages,
-            decommit_pages: LsanPageAllocator::decommit_pages,
-            seal_pages: |p0, p1, p2| unsafe { PageAllocator::seal_pages(p0 as *mut PageAllocator, p1, p2) },
+            discard_system_pages: |p0, p1, p2| unsafe { (*p0).discard_system_pages(Ptr::new(p1), p2) },
+            decommit_pages: |p0, p1, p2| unsafe { (*p0).decommit_pages(Ptr::new(p1), p2) },
+            seal_pages: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut PageAllocator).seal_pages(Ptr::new(p1), p2) },
             reserve_for_shared_memory_mapping: |p0, p1, p2| unsafe {
-                PageAllocator::reserve_for_shared_memory_mapping(p0 as *mut PageAllocator, p1, p2)
+                Ptr::new(p0 as *mut PageAllocator).reserve_for_shared_memory_mapping(Ptr::new(p1), p2)
             },
-            allocate_shared_pages: LsanPageAllocator::allocate_shared_pages,
-            can_allocate_shared_pages: LsanPageAllocator::can_allocate_shared_pages,
+            allocate_shared_pages: |p0, p1, p2| unsafe { (*p0).allocate_shared_pages(p1, Ptr::new(p2)) },
+            can_allocate_shared_pages: |p0| unsafe { (*p0).can_allocate_shared_pages() },
         },
     },));
 
 #[cfg(not(feature = "libv8.so"))]
 impl LsanPageAllocator {
-    pub unsafe fn construct(this: *mut Self, page_allocator: *mut PageAllocator) {
-        *(this as *mut PageAllocator) = PageAllocator::new();
-        (*this).base.vptr = rt::table!(LSAN_PAGE_ALLOCATOR_VTABLE);
-        (*this).page_allocator = page_allocator;
-        (*this).allocate_page_size = PageAllocator::allocate_page_size((*this).page_allocator);
-        (*this).commit_page_size = PageAllocator::commit_page_size((*this).page_allocator);
+    pub unsafe fn construct(&self, page_allocator: Ptr<PageAllocator>) {
+        *self.p().cast::<PageAllocator>().m() = PageAllocator::new();
+        self.m().vptr = Ptr::new(rt::table!(LSAN_PAGE_ALLOCATOR_VTABLE));
+        self.m().page_allocator = page_allocator;
+        self.m().allocate_page_size = self.page_allocator.allocate_page_size();
+        self.m().commit_page_size = self.page_allocator.commit_page_size();
         rt::dcheck!(!page_allocator.is_null());
     }
 
     pub unsafe fn allocate_pages(
-        this: *mut Self,
-        hint: *mut rt::c_void,
+        &self,
+        hint: Ptr<rt::c_void>,
         size: usize,
         alignment: usize,
         access: PageAllocatorPermission,
-    ) -> *mut rt::c_void {
-        let result = PageAllocator::allocate_pages((*this).page_allocator, hint, size, alignment, access);
+    ) -> Ptr<rt::c_void> {
+        let result = self.page_allocator.allocate_pages(hint, size, alignment, access);
         result
     }
 
     pub unsafe fn allocate_shared_pages(
-        this: *mut Self,
+        &self,
         size: usize,
-        original_address: *const rt::c_void,
+        original_address: Ptr<rt::c_void>,
     ) -> unique_ptr<PageAllocatorSharedMemory, default_delete<PageAllocatorSharedMemory>> {
-        let mut result = PageAllocator::dyn_allocate_shared_pages((*this).page_allocator, size, original_address);
-        let _result = rt::guard(&raw mut result);
+        let mut result = self.page_allocator.dyn_allocate_shared_pages(size, original_address);
+        let _result = rt::guard(result.p());
         core::mem::forget(_result);
         result
     }
 
-    pub unsafe fn can_allocate_shared_pages(this: *mut Self) -> bool {
-        PageAllocator::dyn_can_allocate_shared_pages((*this).page_allocator)
-    }
+    pub unsafe fn can_allocate_shared_pages(&self) -> bool { self.page_allocator.dyn_can_allocate_shared_pages() }
 
-    pub unsafe fn free_pages(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        check!(
-            PageAllocator::free_pages((*this).page_allocator, address, size),
-            c"page_allocator_->FreePages(address, size)"
-        );
+    pub unsafe fn free_pages(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
+        check!(self.page_allocator.free_pages(address, size), c"page_allocator_->FreePages(address, size)");
         true
     }
 
-    pub unsafe fn release_pages(this: *mut Self, address: *mut rt::c_void, size: usize, new_size: usize) -> bool {
+    pub unsafe fn release_pages(&self, address: Ptr<rt::c_void>, size: usize, new_size: usize) -> bool {
         check!(
-            PageAllocator::release_pages((*this).page_allocator, address, size, new_size),
+            self.page_allocator.release_pages(address, size, new_size),
             c"page_allocator_->ReleasePages(address, size, new_size)"
         );
         true

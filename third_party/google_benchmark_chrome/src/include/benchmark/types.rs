@@ -14,6 +14,8 @@
 //
 // From third_party/google_benchmark_chrome/src/include/benchmark/types.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum TimeUnit {

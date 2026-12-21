@@ -10,22 +10,15 @@ use crate::lib::memory::{
     UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::profiler::output_stream_writer::OutputStreamWriter;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_2, expect_false, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, get_type_id_test,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -34,28 +27,30 @@ pub struct AbortingOutputStream {
     pub eos_count: i32,
 }
 
+rt::derives!(AbortingOutputStream, base: OutputStream);
+
 impl AbortingOutputStream {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: OutputStream::new(), eos_count: 0 };
-        this.base.vptr = rt::table!(ABORTING_OUTPUT_STREAM_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ABORTING_OUTPUT_STREAM_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OutputStream::destroy(this as *mut OutputStream); }
+    pub unsafe fn destroy(&self) { OutputStream::destroy(self); }
 
     #[inline]
-    pub unsafe fn end_of_stream(this: *mut Self) { (*this).eos_count = (*this).eos_count.wrapping_add(1); }
+    pub unsafe fn end_of_stream(&self) { self.m().eos_count = self.eos_count.wrapping_add(1); }
 
     #[inline]
-    pub unsafe fn get_chunk_size(this: *mut Self) -> i32 { 8 }
+    pub unsafe fn get_chunk_size(&self) -> i32 { 8 }
 
     #[inline]
-    pub unsafe fn write_ascii_chunk(this: *mut Self, p1: *mut i8, p2: i32) -> WriteResult { WriteResult::Abort }
+    pub unsafe fn write_ascii_chunk(&self, p1: Ptr<i8>, p2: i32) -> WriteResult { WriteResult::Abort }
 
     #[inline]
-    pub unsafe fn eos_count(this: *const Self) -> i32 { (*this).eos_count }
+    pub unsafe fn eos_count(&self) -> i32 { self.eos_count }
 }
 
 #[repr(C)]
@@ -74,16 +69,16 @@ pub static ABORTING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<AbortingOutputSt
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AbortingOutputStreamVtable {
-            destroy: AbortingOutputStream::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AbortingOutputStream::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            end_of_stream: AbortingOutputStream::end_of_stream,
-            get_chunk_size: AbortingOutputStream::get_chunk_size,
-            write_ascii_chunk: |p0, p1, p2| unsafe { AbortingOutputStream::write_ascii_chunk(p0, p1, p2) as u32 },
+            end_of_stream: |p0| unsafe { (*p0).end_of_stream() },
+            get_chunk_size: |p0| unsafe { (*p0).get_chunk_size() },
+            write_ascii_chunk: |p0, p1, p2| unsafe { (*p0).write_ascii_chunk(Ptr::new(p1), p2) as u32 },
             write_heap_stats_chunk: |p0, p1, p2| unsafe {
-                OutputStream::write_heap_stats_chunk(p0 as *mut OutputStream, p1, p2) as u32
+                Ptr::new(p0 as *mut OutputStream).write_heap_stats_chunk(Ptr::new(p1), p2) as u32
             },
         },
     },));
@@ -94,130 +89,58 @@ pub struct OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTe
     pub base: Test,
 }
 
+rt::derives!(OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest, base: Test);
+
 impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut stream = AbortingOutputStream::new();
-        rt::scoped!(OutputStreamWriter, writer = OutputStreamWriter::new(&raw mut stream as *mut OutputStream));
-        OutputStreamWriter::add_string(&raw mut writer, c"abc".as_ptr());
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(OutputStreamWriter::aborted(&raw mut writer)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/profiler/output-stream-writer-unittest.cc"),
-                        34,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"writer.aborted()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        OutputStreamWriter::finalize(&raw mut writer);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(OutputStreamWriter::aborted(&raw mut writer)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/profiler/output-stream-writer-unittest.cc"),
-                        38,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"writer.aborted()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"stream.eos_count()".as_ptr(),
-                &0,
-                &AbortingOutputStream::eos_count(&raw const stream),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(),
-                        39,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        rt::scoped!(OutputStreamWriter, writer = OutputStreamWriter::new(stream.p().cast()));
+        writer.add_string(c"abc".p());
+        expect_false!(
+            writer.aborted(),
+            c"../../test/unittests/profiler/output-stream-writer-unittest.cc",
+            c"writer.aborted()",
+            34
+        );
+        writer.finalize();
+        expect_true!(
+            writer.aborted(),
+            c"../../test/unittests/profiler/output-stream-writer-unittest.cc",
+            c"writer.aborted()",
+            38
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut stream.eos_count()),
+            i32,
+            i32,
+            c"0",
+            c"stream.eos_count()",
+            c"../../test/unittests/profiler/output-stream-writer-unittest.cc",
+            39
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"OutputStreamWriterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AbortOnFinalPartialChunkSuppressesEndOfStream".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 30)).0, get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".as_ptr(), 30), UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::release(&mut rt::scoped(make_unique::<_, UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>(TestFactoryImpl::<OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>::new_output_stream_writer_test_abort_on_final_partial_chunk_suppresses_end_of_stream_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"OutputStreamWriterTest".p(), rt::zeroed!(allocator<i8>))).0), c"AbortOnFinalPartialChunkSuppressesEndOfStream".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 30)).0), get_type_id_test(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".p(), 30), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/profiler/output-stream-writer-unittest.cc".p(), 30), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrOutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>(TestFactoryImpl::<OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest>::new_output_stream_writer_test_abort_on_final_partial_chunk_suppresses_end_of_stream_test())).0).release().cast())
     };
 }
 
 impl OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr =
-            rt::table!(OUTPUT_STREAM_WRITER_TEST_ABORT_ON_FINAL_PARTIAL_CHUNK_SUPPRESSES_END_OF_STREAM_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(
+            OUTPUT_STREAM_WRITER_TEST_ABORT_ON_FINAL_PARTIAL_CHUNK_SUPPRESSES_END_OF_STREAM_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -239,14 +162,17 @@ pub static OUTPUT_STREAM_WRITER_TEST_ABORT_ON_FINAL_PARTIAL_CHUNK_SUPPRESSES_END
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTestVtable {
-        destroy: OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: OutputStreamWriterTestAbortOnFinalPartialChunkSuppressesEndOfStreamTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

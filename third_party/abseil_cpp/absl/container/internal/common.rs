@@ -15,17 +15,16 @@
 // From third_party/abseil-cpp/absl/container/internal/common.h
 
 use std::marker::PhantomData;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::memory::{ConstructAtChunkSourceChunk, Destroy, allocator};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::utility::pair;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
-use crate::src::heap::memory_pool::Ctor;
 use crate::src::maglev::maglev_code_generator::{GapMoveTargets, GapMoveTargetsRegister};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The node_handle concept from C++17.
 /// We specialize node_handle for sets and maps. node_handle_base holds the
@@ -33,7 +32,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_trait
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct node_handle_base<T> {
-    pub alloc_: optional<allocator<pair<i32, T>>>,
+    pub alloc_: optional_3<allocator<pair<i32, T>>>,
     pub slot_space: rt::Room<map_slot_type<i32, T>>,
 }
 
@@ -46,60 +45,58 @@ pub struct transfer_tag_t<PolicyTraits, Alloc> {
 
 impl<T: Copy> node_handle_base<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { alloc_: optional::new(), slot_space: rt::bit_cast([0u8; 48]) } }
+    pub unsafe fn new() -> Self { Self { alloc_: optional_3::new(), slot_space: rt::bit_cast([0u8; 48]) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        pair<i32, T>: Destroy + Destroy,
     {
-        Self::dispose(this);
+        self.dispose();
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { !(*this).alloc_.to_bool() }
+    pub unsafe fn empty(&self) -> bool { !self.alloc_.to_bool() }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: transfer_tag_t<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>,
         a: allocator<pair<i32, T>>,
-        s: *mut map_slot_type<i32, T>,
+        s: Ptr<map_slot_type<i32, T>>,
     ) where
-        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<pair<i32, T>>: ConstructAtChunkSourceChunk<Ptr<pair<i32, T>>, pair<i32, T>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<pair<i32, T>>, pair<i32, T>, 0, 0, false>,
+        pair<i32, T>: Destroy + Destroy,
     {
-        (*this).alloc_ = optional::from_value_2(a);
-        *(&raw mut (*this).slot_space as *mut [u8; 48]) = [0; 48];
-        common_policy_traits::<FlatHashMapPolicy<i32, T>>::transfer_allocator::<0>(
-            Self::alloc(this),
-            Self::slot(this),
+        self.m().alloc_ = optional_3::from_value_2(a);
+        *self.slot_space.p().cast::<[u8; 48]>().m() = [0; 48];
+        common_policy_traits::<FlatHashMapPolicy<i32, T>>::transfer_ptr::<pair<i32, T>, 0, 0>(
+            self.alloc(),
+            self.slot(),
             s,
         );
     }
 
     #[inline]
-    pub unsafe fn dispose(this: *mut Self)
+    pub unsafe fn dispose(&self)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        pair<i32, T>: Destroy + Destroy,
     {
-        if !Self::empty(this) {
-            common_policy_traits::<FlatHashMapPolicy<i32, T>>::destroy(Self::alloc(this), Self::slot(this));
-            Self::reset(this);
+        if !self.empty() {
+            common_policy_traits::<FlatHashMapPolicy<i32, T>>::destroy(self.alloc(), self.slot());
+            self.reset();
         }
     }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) { optional::assign(&raw mut (*this).alloc_, NULLOPT); }
+    pub unsafe fn reset(&self) { self.alloc_.assign(NULLOPT); }
 
     #[inline]
-    pub unsafe fn slot(this: *const Self) -> *mut map_slot_type<i32, T> {
-        &raw mut (*(this as *mut Self)).slot_space as *mut map_slot_type<i32, T>
-    }
+    pub unsafe fn slot(&self) -> Ptr<map_slot_type<i32, T>> { self.slot_space.p().cast() }
 
     #[inline]
-    pub unsafe fn alloc(this: *mut Self) -> *mut allocator<pair<i32, T>> {
-        optional::deref_mut(&raw mut (*this).alloc_)
-    }
+    pub unsafe fn alloc(&self) -> Ptr<allocator<pair<i32, T>>> { self.alloc_.deref_mut_2() }
 }
 
 pub type transfer_tag_t_2 = transfer_tag_t<
@@ -124,46 +121,50 @@ pub struct node_handle<T> {
     pub base: node_handle_base<T>,
 }
 
+rt::derives!([T: Copy] node_handle<T>, base: node_handle_base<T>);
+
 impl<T: Copy> node_handle<T> {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: transfer_tag_t<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>>,
         p2: allocator<pair<i32, T>>,
-        p3: *mut map_slot_type<i32, T>,
+        p3: Ptr<map_slot_type<i32, T>>,
     ) where
-        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<pair<i32, T>>: ConstructAtChunkSourceChunk<Ptr<pair<i32, T>>, pair<i32, T>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<pair<i32, T>>, pair<i32, T>, 0, 0, false>,
+        pair<i32, T>: Destroy + Destroy,
     {
-        node_handle_base::<T>::construct(this as *mut node_handle_base<T>, p1, p2, p3);
+        node_handle_base::<T>::construct(self, p1, p2, p3);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Dtor<(), (), (), 0, 0, 0>,
+        pair<i32, T>: Destroy + Destroy,
     {
-        node_handle_base::<T>::destroy(this as *mut node_handle_base<T>);
+        node_handle_base::<T>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: node_handle_base::new() } }
 
     #[inline]
-    pub unsafe fn mapped(this: *const Self) -> *mut T {
+    pub unsafe fn mapped(&self) -> Ptr<T> {
         hash_policy_traits::value(common_policy_traits::<FlatHashMapPolicy<i32, T>>::element::<
             _,
             pair<i32, T>,
             FlatHashMapPolicy<i32, T>,
-        >(node_handle_base::slot(this as *const node_handle_base<T>)))
+        >(self.slot()))
     }
 }
 
 impl<T: Copy> rt::Destroy for node_handle<T>
 where
-    T: Dtor<(), (), (), 0, 0, 0>,
+    pair<i32, T>: Destroy + Destroy,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut node_handle<T>) { node_handle::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut node_handle<T>) { node_handle::<T>::destroy(&*this) }
 }
 
 /// Provide access to non-public node-handle functions.
@@ -176,14 +177,15 @@ pub struct CommonAccess {
 impl CommonAccess {
     #[inline]
     pub unsafe fn transfer<T: Copy>(
-        ret: *mut node_handle<T>,
+        ret: Ptr<node_handle<T>>,
         args: allocator<pair<i32, T>>,
-        args_2: *mut map_slot_type<i32, T>,
+        args_2: Ptr<map_slot_type<i32, T>>,
     ) where
-        T: Ctor<*mut T, 0, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<pair<i32, T>>: ConstructAtChunkSourceChunk<Ptr<pair<i32, T>>, pair<i32, T>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<pair<i32, T>>, pair<i32, T>, 0, 0, false>,
+        pair<i32, T>: Destroy + Destroy,
     {
-        node_handle::<T>::construct(
-            ret,
+        ret.construct(
             transfer_tag_t::<hash_policy_traits<FlatHashMapPolicy<i32, T>>, allocator<pair<i32, T>>> {
                 _empty: 0,
                 _of: PhantomData,

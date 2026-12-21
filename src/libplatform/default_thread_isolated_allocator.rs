@@ -11,6 +11,7 @@ use crate::include::v8_platform::{ThreadIsolatedAllocator, ThreadIsolatedAllocat
 use crate::lib::x86_64_linux_gnu::sys::utsname::utsname;
 use crate::src::base::logging::check_eq;
 use crate::src::base::platform::memory_protection_key::pkey_alloc_plain;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -18,6 +19,8 @@ pub struct DefaultThreadIsolatedAllocator {
     pub base: ThreadIsolatedAllocator,
     pub pkey: i32,
 }
+
+rt::derives!(DefaultThreadIsolatedAllocator, base: ThreadIsolatedAllocator);
 
 #[cfg(not(feature = "libv8.so"))]
 #[repr(C)]
@@ -37,15 +40,15 @@ pub static DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<Defau
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DefaultThreadIsolatedAllocatorVtable {
-            destroy: DefaultThreadIsolatedAllocator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DefaultThreadIsolatedAllocator::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            allocate: DefaultThreadIsolatedAllocator::allocate,
-            free: DefaultThreadIsolatedAllocator::free,
-            type_: |p0| unsafe { DefaultThreadIsolatedAllocator::type_(p0) as i32 },
-            pkey: DefaultThreadIsolatedAllocator::pkey,
+            allocate: |p0, p1| unsafe { (*p0).allocate(p1).raw() },
+            free: |p0, p1| unsafe { (*p0).free(Ptr::new(p1)) },
+            type_: |p0| unsafe { (*p0).type_() as i32 },
+            pkey: |p0| unsafe { (*p0).pkey() },
         },
     },));
 
@@ -57,16 +60,13 @@ pub unsafe fn kernel_has_pkru_fix() -> bool {
     // Thus check the kernel version we are running on, and bail out if does not
     // contain the fix.
     rt::local!(uname_buffer, utsname);
-    check_eq!(0, uname(uname_buffer), c"0 == uname(&uname_buffer)");
+    check_eq!(0, uname(uname_buffer.raw()), c"0 == uname(&uname_buffer)");
     let mut kernel: i32 = 0;
     let mut major: i32 = 0;
     let mut minor: i32 = 0;
     // Conservatively return if the release does not match the format we expect.
-    if rt::sscanf(
-        &raw mut (*uname_buffer).release as *const i8,
-        c"%d.%d.%d".as_ptr(),
-        rt::va!(&raw mut kernel, &raw mut major, &raw mut minor),
-    ) != 3
+    if rt::sscanf(uname_buffer.release.p().cast::<i8>(), c"%d.%d.%d".p(), rt::va!(kernel.p(), major.p(), minor.p()))
+        != 3
     {
         return false;
     }
@@ -84,7 +84,7 @@ pub unsafe fn pkey_alloc() -> i32 {
         return -1;
     }
     if KERNEL_HAS_PKRU_FIX_GUARD.begin() {
-        *KERNEL_HAS_PKRU_FIX.p() = kernel_has_pkru_fix();
+        *KERNEL_HAS_PKRU_FIX.p().m() = kernel_has_pkru_fix();
         KERNEL_HAS_PKRU_FIX_GUARD.end();
     }
     if !*KERNEL_HAS_PKRU_FIX.p() {
@@ -101,31 +101,31 @@ pub static KERNEL_HAS_PKRU_FIX_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 pub unsafe fn pkey_free(pkey: i32) -> i32 { imports::pkey_free(pkey) }
 
 impl DefaultThreadIsolatedAllocator {
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut ThreadIsolatedAllocator) = ThreadIsolatedAllocator::new();
-        (*this).base.vptr = rt::table!(DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE);
-        (*this).pkey = pkey_alloc();
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<ThreadIsolatedAllocator>().m() = ThreadIsolatedAllocator::new();
+        self.m().vptr = Ptr::new(rt::table!(DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE));
+        self.m().pkey = pkey_alloc();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE);
-        if (*this).pkey != -1 {
-            pkey_free((*this).pkey);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(DEFAULT_THREAD_ISOLATED_ALLOCATOR_VTABLE));
+        if self.pkey != -1 {
+            pkey_free(self.pkey);
         }
-        ThreadIsolatedAllocator::destroy(this as *mut ThreadIsolatedAllocator);
+        ThreadIsolatedAllocator::destroy(self);
     }
 
     /// TODO(sroettger): this should return thread isolated (e.g. pkey-tagged) memory
     ///                  for testing.
-    pub unsafe fn allocate(this: *mut Self, size: usize) -> *mut rt::c_void { rt::malloc(size) }
+    pub unsafe fn allocate(&self, size: usize) -> Ptr<rt::c_void> { rt::malloc(size) }
 
-    pub unsafe fn free(this: *mut Self, object: *mut rt::c_void) { rt::free(object); }
+    pub unsafe fn free(&self, object: Ptr<rt::c_void>) { rt::free(object); }
 
-    pub unsafe fn type_(this: *const Self) -> ThreadIsolatedAllocatorType { ThreadIsolatedAllocatorType::Pkey }
+    pub unsafe fn type_(&self) -> ThreadIsolatedAllocatorType { ThreadIsolatedAllocatorType::Pkey }
 
-    pub unsafe fn pkey(this: *const Self) -> i32 { (*this).pkey }
+    pub unsafe fn pkey(&self) -> i32 { self.pkey }
 
-    pub unsafe fn valid(this: *const Self) -> bool { (*this).pkey != -1 }
+    pub unsafe fn valid(&self) -> bool { self.pkey != -1 }
 }
 
 #[cfg(feature = "libv8.so")]

@@ -9,24 +9,26 @@ use super::*;
 
 impl UserResolveCallbacks {
     #[inline(always)]
-    pub unsafe fn module_callback(&self) -> *mut Option<unsafe extern "C" fn(usize, usize, usize, usize) -> usize> {
-        &raw const self.module_callback_bytes as *mut Option<unsafe extern "C" fn(usize, usize, usize, usize) -> usize>
+    pub unsafe fn module_callback(&self) -> Ptr<Option<unsafe extern "C" fn(u64, u64, u64, u64) -> u64>> {
+        Ptr::new(&raw const self.module_callback_bytes as *mut Option<unsafe extern "C" fn(u64, u64, u64, u64) -> u64>)
     }
 
     #[inline(always)]
-    pub unsafe fn source_callback(&self) -> *mut Option<unsafe extern "C" fn(usize, usize, usize, usize) -> usize> {
-        &raw const self.source_callback_bytes as *mut Option<unsafe extern "C" fn(usize, usize, usize, usize) -> usize>
+    pub unsafe fn source_callback(&self) -> Ptr<Option<unsafe extern "C" fn(u64, u64, u64, u64) -> u64>> {
+        Ptr::new(&raw const self.source_callback_bytes as *mut Option<unsafe extern "C" fn(u64, u64, u64, u64) -> u64>)
     }
 
     #[inline(always)]
-    pub unsafe fn module_callback_by_index(&self) -> *mut Option<unsafe extern "C" fn(usize, usize, usize) -> usize> {
-        &raw const self.module_callback_by_index_bytes
-            as *mut Option<unsafe extern "C" fn(usize, usize, usize) -> usize>
+    pub unsafe fn module_callback_by_index(&self) -> Ptr<Option<unsafe extern "C" fn(u64, usize, u64) -> u64>> {
+        Ptr::new(
+            &raw const self.module_callback_by_index_bytes as *mut Option<unsafe extern "C" fn(u64, usize, u64) -> u64>,
+        )
     }
 
     #[inline(always)]
-    pub unsafe fn source_callback_by_index(&self) -> *mut Option<unsafe extern "C" fn(usize, usize, usize) -> usize> {
-        &raw const self.source_callback_by_index_bytes
-            as *mut Option<unsafe extern "C" fn(usize, usize, usize) -> usize>
+    pub unsafe fn source_callback_by_index(&self) -> Ptr<Option<unsafe extern "C" fn(u64, usize, u64) -> u64>> {
+        Ptr::new(
+            &raw const self.source_callback_by_index_bytes as *mut Option<unsafe extern "C" fn(u64, usize, u64) -> u64>,
+        )
     }
 }

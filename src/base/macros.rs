@@ -5,6 +5,7 @@
 // From src/base/macros.h
 
 use crate::lib::bit;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "v8")]
 use crate::src::copies::base::macros::{
     round_down_1048576, round_down_16, round_down_2, round_down_4294967296, round_down_64_usize, round_down_8,
@@ -19,14 +20,14 @@ use crate::src::codegen::tnode::TNode;
 // a pointer by mistake, you will get a compile-time error.
 macro_rules! arraysize {
     ($array:expr) => {
-        rt::len(&raw const $array)
+        rt::len($array.p())
     };
 }
 pub(crate) use arraysize;
 
 macro_rules! arraysize_2 {
     ($array:expr) => {
-        rt::len(&raw const $array) as i32
+        rt::len($array.p()) as i32
     };
 }
 pub(crate) use arraysize_2;
@@ -45,10 +46,10 @@ pub(crate) use arraysize_2;
 // probably UB also.
 
 #[inline(always)]
-pub unsafe fn bit_cast<Dest: Copy, Source: Copy>(source: *const Source) -> Dest { bit::bit_cast(source) }
+pub unsafe fn bit_cast<Dest: Copy, Source: Copy>(source: Ptr<Source>) -> Dest { bit::bit_cast(source) }
 
 #[inline(always)]
-pub unsafe fn bit_cast_2<Dest: Copy>(source: *const Dest) -> Dest { bit::bit_cast_2(source) }
+pub unsafe fn bit_cast_2<Dest: Copy>(source: Ptr<Dest>) -> Dest { bit::bit_cast_2(source) }
 
 /// The USE(x, ...) template is used to silence C++ compiler warnings
 /// issued for (yet) unused variables (typically parameters).
@@ -62,13 +63,13 @@ pub struct Use {
 impl Use {
     /// NOLINT(runtime/explicit)
     #[inline]
-    pub unsafe fn new<T: Copy>(p1: *mut T) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new<T: Copy>(p1: Ptr<T>) -> Self { Self { _empty: 0 } }
 }
 
 macro_rules! use_ {
-    ($a:expr) => {{
+    ($a:expr) => {
         let unused_tmp_array_for_use_macro: [crate::src::base::macros::Use; 1] = [$a];
-    }};
+    };
     ($a:expr, $a_2:expr) => {{
         let unused_tmp_array_for_use_macro: [crate::src::base::macros::Use; 2] = [$a, $a_2];
     }};
@@ -76,9 +77,9 @@ macro_rules! use_ {
 pub(crate) use use_;
 
 macro_rules! use_2 {
-    ($a:expr) => {
+    ($a:expr) => {{
         let unused_tmp_array_for_use_macro: [crate::src::base::macros::Use; 1] = [$a];
-    };
+    }};
 }
 pub(crate) use use_2;
 
@@ -161,6 +162,6 @@ pub unsafe fn round_up_i32<const M: isize, const N: i32>(x: i32) -> i32 {
 pub unsafe fn is_aligned(value: usize, alignment: usize) -> bool { (value & alignment.wrapping_sub(1)) == 0 }
 
 #[inline]
-pub unsafe fn aligned_address(address: *mut rt::c_void, alignment: usize) -> *mut rt::c_void {
-    round_down_usize(address as usize, alignment as isize) as *mut rt::c_void
+pub unsafe fn aligned_address(address: Ptr<rt::c_void>, alignment: usize) -> Ptr<rt::c_void> {
+    Ptr::new(round_down_usize(address.raw() as usize, alignment as isize) as *mut rt::c_void)
 }

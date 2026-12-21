@@ -6,18 +6,17 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::functional::function_2;
-use crate::lib::optional::optional;
+use crate::lib::functional::function_3;
+use crate::lib::optional::optional_3;
 use crate::lib::source_location::source_location;
-use crate::lib::type_traits::Call;
 use crate::src::builtins::builtins::Generate;
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1093_VALUE, SOURCE_LOCATION_IMPL_1157_VALUE, SOURCE_LOCATION_IMPL_1332_VALUE,
-    SOURCE_LOCATION_IMPL_1397_VALUE, SOURCE_LOCATION_IMPL_1410_VALUE, SOURCE_LOCATION_IMPL_1598_VALUE,
-    SOURCE_LOCATION_IMPL_1711_VALUE, SOURCE_LOCATION_IMPL_1831_VALUE, SOURCE_LOCATION_IMPL_1894_VALUE,
-    SOURCE_LOCATION_IMPL_193_VALUE, SOURCE_LOCATION_IMPL_1967_VALUE, SOURCE_LOCATION_IMPL_288_VALUE,
-    SOURCE_LOCATION_IMPL_448_VALUE, SOURCE_LOCATION_IMPL_503_VALUE, SOURCE_LOCATION_IMPL_506_VALUE,
-    SOURCE_LOCATION_IMPL_709_VALUE, SOURCE_LOCATION_IMPL_793_VALUE, SOURCE_LOCATION_IMPL_87_VALUE,
+    SOURCE_LOCATION_IMPL_1029_VALUE, SOURCE_LOCATION_IMPL_1045_VALUE, SOURCE_LOCATION_IMPL_1075_VALUE,
+    SOURCE_LOCATION_IMPL_1423_VALUE, SOURCE_LOCATION_IMPL_1508_VALUE, SOURCE_LOCATION_IMPL_1903_VALUE,
+    SOURCE_LOCATION_IMPL_2008_VALUE, SOURCE_LOCATION_IMPL_2030_VALUE, SOURCE_LOCATION_IMPL_2082_VALUE,
+    SOURCE_LOCATION_IMPL_274_VALUE, SOURCE_LOCATION_IMPL_404_VALUE, SOURCE_LOCATION_IMPL_571_VALUE,
+    SOURCE_LOCATION_IMPL_585_VALUE, SOURCE_LOCATION_IMPL_756_VALUE, SOURCE_LOCATION_IMPL_777_VALUE,
+    SOURCE_LOCATION_IMPL_863_VALUE, SOURCE_LOCATION_IMPL_915_VALUE, SOURCE_LOCATION_IMPL_994_VALUE,
 };
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_SMI;
 use crate::src::codegen::code_stub_assembler::{BigIntHandling, CodeStubAssembler};
@@ -28,28 +27,24 @@ use crate::src::codegen::interface_descriptors::{
 };
 use crate::src::codegen::tnode::{TNode, UintPtrT};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState, TypedCodeAssemblerVariable, cast,
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::objects::{Object, ObjectConversion};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::union::{Number, Numeric};
+use rt::{Place as _, Ptr, Text as _};
 
 impl Generate {
     /// ES6 section 7.1.3 ToNumber ( argument )
     pub unsafe fn ToNumber(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // ES6 section 7.1.3 ToNumber ( argument )
         rt::object!(assembler = ToNumberAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToNumber".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
-            18,
-        );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ToNumber);
-        ToNumberAssembler::generate_to_number_impl(assembler);
+        state.set_initial_debug_information(c"ToNumber".p(), c"../../src/builtins/builtins-conversion-gen.cc".p(), 18);
+        assembler.emit_builtin_prolog(builtin::ToNumber);
+        assembler.generate_to_number_impl();
     }
 }
 
@@ -59,65 +54,53 @@ pub struct ToNumberAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToNumberAssembler, base: CodeStubAssembler);
+
 impl ToNumberAssembler {
-    pub unsafe fn generate_to_number_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_to_number_impl(&self) {
+        let context = self.parameter::<Context>(
             TypeConversionDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1831_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_404_VALUE.p() }),
         );
-        let input = Self::parameter::<Object>(
-            this,
+        let input = self.parameter::<Object>(
             TypeConversionDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1397_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_915_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::to_number(
-                this as *mut CodeStubAssembler,
-                context,
-                input,
-                BigIntHandling::Throw,
-            )),
-        );
+        self.return_(TNode::from_t_node_number(self.to_number(context, input, BigIntHandling::Throw)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: TypeConversionDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
         // ES6 section 7.1.3 ToNumber ( argument )
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // ES6 section 7.1.3 ToNumber ( argument )
     }
 }
 
 impl rt::Destroy for ToNumberAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNumberAssembler) { ToNumberAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNumberAssembler) { ToNumberAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn ToBigInt(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ToBigIntAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToBigInt".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
-            25,
-        );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ToBigInt);
-        ToBigIntAssembler::generate_to_bigint_impl(assembler);
+        state.set_initial_debug_information(c"ToBigInt".p(), c"../../src/builtins/builtins-conversion-gen.cc".p(), 25);
+        assembler.emit_builtin_prolog(builtin::ToBigInt);
+        assembler.generate_to_bigint_impl();
     }
 }
 
@@ -127,58 +110,53 @@ pub struct ToBigIntAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToBigIntAssembler, base: CodeStubAssembler);
+
 impl ToBigIntAssembler {
-    pub unsafe fn generate_to_bigint_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_to_bigint_impl(&self) {
+        let context = self.parameter::<Context>(
             TypeConversionDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1332_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1508_VALUE.p() }),
         );
-        let input = Self::parameter::<Object>(
-            this,
+        let input = self.parameter::<Object>(
             TypeConversionDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_709_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1903_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_bigint(CodeStubAssembler::to_bigint(this as *mut CodeStubAssembler, context, input)),
-        );
+        self.return_(TNode::from_t_node_bigint(self.to_bigint(context, input)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: TypeConversionDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for ToBigIntAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToBigIntAssembler) { ToBigIntAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToBigIntAssembler) { ToBigIntAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn ToNumber_Baseline(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ToNumberBaselineAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToNumber_Baseline".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToNumber_Baseline".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             32,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ToNumber_Baseline);
-        ToNumberBaselineAssembler::generate_to_number_baseline_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ToNumber_Baseline);
+        assembler.generate_to_number_baseline_impl();
     }
 }
 
@@ -188,106 +166,79 @@ pub struct ToNumberBaselineAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToNumberBaselineAssembler, base: CodeStubAssembler);
+
 impl ToNumberBaselineAssembler {
-    pub unsafe fn generate_to_number_baseline_impl(this: *mut Self) {
-        let input = Self::parameter(
-            this,
+    pub unsafe fn generate_to_number_baseline_impl(&self) {
+        let input = self.parameter(
             TypeConversionBaselineDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_288_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_777_VALUE.p() }),
         );
-        let slot = Self::unchecked_parameter(this, TypeConversionBaselineDescriptorParameterIndices::Slot);
-        let context = GenerateToNumberBaselineImplClosure { this_: this };
+        let slot = self.unchecked_parameter(TypeConversionBaselineDescriptorParameterIndices::Slot);
+        let context = move || self.load_context_from_baseline();
         rt::object!(
             TypedCodeAssemblerVariable<Smi>,
             var_type_feedback = TypedCodeAssemblerVariable::<Smi>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_SMI as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        let result: TNode<Number> = {
-            rt::temp!(t, function_2<TNode<Context>>);
-            function_2::<TNode<Context>>::construct(t.p(), context);
-            CodeAssemblerCheckedNode::to_t_node::<Number>(&mut CodeAssembler::cast_t_node(
-                &raw mut (*this).base.base_code_assembler,
-                CodeStubAssembler::to_number_or_numeric(
-                    this as *mut CodeStubAssembler,
-                    t.live(),
-                    input,
-                    var_type_feedback,
-                    ObjectConversion::ToNumber,
-                    BigIntHandling::Throw,
-                ),
-                rt::EMPTY.as_ptr(),
-            ))
-        };
-        let feedback_vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
-        CodeStubAssembler::update_feedback(
-            this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
-            feedback_vector,
-            slot,
+        let result = cast!(
+            self,
+            self.to_number_or_numeric(
+                Ptr::to(&mut rt::scoped::<function_3<TNode<Context>>>(rt::function!(context())).0),
+                input,
+                var_type_feedback,
+                ObjectConversion::ToNumber,
+                BigIntHandling::Throw
+            ),
+            Numeric,
+            Number
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_number(result));
+        let feedback_vector = self.load_feedback_vector_from_baseline();
+        self.update_feedback(var_type_feedback.value(), feedback_vector, slot);
+        self.return_(TNode::from_t_node_number(result));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
-}
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenerateToNumberBaselineImplClosure {
-    pub this_: *mut ToNumberBaselineAssembler,
-}
-
-impl GenerateToNumberBaselineImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> {
-        CodeStubAssembler::load_context_from_baseline((*this).this_ as *mut CodeStubAssembler)
-    }
-}
-
-impl ToNumberBaselineAssembler {
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: TypeConversionBaselineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn unchecked_parameter(
-        this: *mut Self,
+        &self,
         index: TypeConversionBaselineDescriptorParameterIndices,
     ) -> TNode<UintPtrT> {
-        CodeAssembler::unchecked_parameter::<UintPtrT>(&raw mut (*this).base.base_code_assembler, index as i32)
+        CodeAssembler::unchecked_parameter::<UintPtrT>(self, index as i32)
     }
 }
 
 impl rt::Destroy for ToNumberBaselineAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNumberBaselineAssembler) { ToNumberBaselineAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNumberBaselineAssembler) { ToNumberBaselineAssembler::destroy(&*this) }
 }
-
-rt::forward!(GenerateToNumberBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn ToNumeric_Baseline(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ToNumericBaselineAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToNumeric_Baseline".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToNumeric_Baseline".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             46,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ToNumeric_Baseline);
-        ToNumericBaselineAssembler::generate_to_numeric_baseline_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ToNumeric_Baseline);
+        assembler.generate_to_numeric_baseline_impl();
     }
 }
 
@@ -297,102 +248,74 @@ pub struct ToNumericBaselineAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToNumericBaselineAssembler, base: CodeStubAssembler);
+
 impl ToNumericBaselineAssembler {
-    pub unsafe fn generate_to_numeric_baseline_impl(this: *mut Self) {
-        let input = Self::parameter(
-            this,
+    pub unsafe fn generate_to_numeric_baseline_impl(&self) {
+        let input = self.parameter(
             TypeConversionBaselineDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1967_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2008_VALUE.p() }),
         );
-        let slot = Self::unchecked_parameter(this, TypeConversionBaselineDescriptorParameterIndices::Slot);
-        let context = GenerateToNumericBaselineImplClosure { this_: this };
+        let slot = self.unchecked_parameter(TypeConversionBaselineDescriptorParameterIndices::Slot);
+        let context = move || self.load_context_from_baseline();
         rt::object!(
             TypedCodeAssemblerVariable<Smi>,
             var_type_feedback = TypedCodeAssemblerVariable::<Smi>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_SMI as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        let result: TNode<Numeric> = {
-            rt::temp!(t, function_2<TNode<Context>>);
-            function_2::<TNode<Context>>::construct(t.p(), context);
-            CodeStubAssembler::to_number_or_numeric(
-                this as *mut CodeStubAssembler,
-                t.live(),
-                input,
-                var_type_feedback,
-                ObjectConversion::ToNumeric,
-                BigIntHandling::Throw,
-            )
-        };
-        let feedback_vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
-        CodeStubAssembler::update_feedback(
-            this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::<Smi>::value_smi(var_type_feedback),
-            feedback_vector,
-            slot,
+        let result = self.to_number_or_numeric(
+            Ptr::to(&mut rt::scoped::<function_3<TNode<Context>>>(rt::function!(context())).0),
+            input,
+            var_type_feedback,
+            ObjectConversion::ToNumeric,
+            BigIntHandling::Throw,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_numeric(result));
+        let feedback_vector = self.load_feedback_vector_from_baseline();
+        self.update_feedback(var_type_feedback.value(), feedback_vector, slot);
+        self.return_(TNode::from_t_node_numeric(result));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
-}
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct GenerateToNumericBaselineImplClosure {
-    pub this_: *mut ToNumericBaselineAssembler,
-}
-
-impl GenerateToNumericBaselineImplClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self) -> TNode<Context> {
-        CodeStubAssembler::load_context_from_baseline((*this).this_ as *mut CodeStubAssembler)
-    }
-}
-
-impl ToNumericBaselineAssembler {
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: TypeConversionBaselineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn unchecked_parameter(
-        this: *mut Self,
+        &self,
         index: TypeConversionBaselineDescriptorParameterIndices,
     ) -> TNode<UintPtrT> {
-        CodeAssembler::unchecked_parameter::<UintPtrT>(&raw mut (*this).base.base_code_assembler, index as i32)
+        CodeAssembler::unchecked_parameter::<UintPtrT>(self, index as i32)
     }
 }
 
 impl rt::Destroy for ToNumericBaselineAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNumericBaselineAssembler) { ToNumericBaselineAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNumericBaselineAssembler) { ToNumericBaselineAssembler::destroy(&*this) }
 }
-
-rt::forward!(GenerateToNumericBaselineImplClosure as Call<TNode<Context>, 0>: call(this: *const Self) -> TNode<Context> = Self::call);
 
 impl Generate {
     pub unsafe fn PlainPrimitiveToNumber(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = PlainPrimitiveToNumberAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"PlainPrimitiveToNumber".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"PlainPrimitiveToNumber".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             60,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::PlainPrimitiveToNumber);
-        PlainPrimitiveToNumberAssembler::generate_plain_primitive_to_number_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::PlainPrimitiveToNumber);
+        assembler.generate_plain_primitive_to_number_impl();
     }
 }
 
@@ -402,58 +325,51 @@ pub struct PlainPrimitiveToNumberAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(PlainPrimitiveToNumberAssembler, base: CodeStubAssembler);
+
 impl PlainPrimitiveToNumberAssembler {
-    pub unsafe fn generate_plain_primitive_to_number_impl(this: *mut Self) {
-        let input = Self::parameter(
-            this,
+    pub unsafe fn generate_plain_primitive_to_number_impl(&self) {
+        let input = self.parameter(
             TypeConversionNoContextDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1598_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1045_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::plain_primitive_to_number(
-                this as *mut CodeStubAssembler,
-                input,
-            )),
-        );
+        self.return_(TNode::from_t_node_number(self.plain_primitive_to_number(input)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: TypeConversionNoContextDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for PlainPrimitiveToNumberAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PlainPrimitiveToNumberAssembler) { PlainPrimitiveToNumberAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut PlainPrimitiveToNumberAssembler) { PlainPrimitiveToNumberAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// Like ToNumber, but also converts BigInts.
     pub unsafe fn ToNumberConvertBigInt(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // Like ToNumber, but also converts BigInts.
         rt::object!(assembler = ToNumberConvertBigIntAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToNumberConvertBigInt".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToNumberConvertBigInt".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             67,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ToNumberConvertBigInt);
-        ToNumberConvertBigIntAssembler::generate_to_number_convert_bigint_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ToNumberConvertBigInt);
+        assembler.generate_to_number_convert_bigint_impl();
     }
 }
 
@@ -463,65 +379,57 @@ pub struct ToNumberConvertBigIntAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToNumberConvertBigIntAssembler, base: CodeStubAssembler);
+
 impl ToNumberConvertBigIntAssembler {
-    pub unsafe fn generate_to_number_convert_bigint_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_to_number_convert_bigint_impl(&self) {
+        let context = self.parameter::<Context>(
             TypeConversionDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1410_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2030_VALUE.p() }),
         );
-        let input = Self::parameter::<Object>(
-            this,
+        let input = self.parameter::<Object>(
             TypeConversionDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_506_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2082_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::to_number(
-                this as *mut CodeStubAssembler,
-                context,
-                input,
-                BigIntHandling::ConvertToNumber,
-            )),
-        );
+        self.return_(TNode::from_t_node_number(self.to_number(context, input, BigIntHandling::ConvertToNumber)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: TypeConversionDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
         // Like ToNumber, but also converts BigInts.
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // Like ToNumber, but also converts BigInts.
     }
 }
 
 impl rt::Destroy for ToNumberConvertBigIntAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToNumberConvertBigIntAssembler) { ToNumberConvertBigIntAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToNumberConvertBigIntAssembler) { ToNumberConvertBigIntAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn ToBigIntConvertNumber(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ToBigIntConvertNumberAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToBigIntConvertNumber".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToBigIntConvertNumber".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             74,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ToBigIntConvertNumber);
-        ToBigIntConvertNumberAssembler::generate_to_bigint_convert_number_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ToBigIntConvertNumber);
+        assembler.generate_to_bigint_convert_number_impl();
     }
 }
 
@@ -531,49 +439,40 @@ pub struct ToBigIntConvertNumberAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToBigIntConvertNumberAssembler, base: CodeStubAssembler);
+
 impl ToBigIntConvertNumberAssembler {
-    pub unsafe fn generate_to_bigint_convert_number_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_to_bigint_convert_number_impl(&self) {
+        let context = self.parameter::<Context>(
             TypeConversionDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1093_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_756_VALUE.p() }),
         );
-        let input = Self::parameter::<Object>(
-            this,
+        let input = self.parameter::<Object>(
             TypeConversionDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1157_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_863_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_bigint(CodeStubAssembler::to_bigint_convert_number(
-                this as *mut CodeStubAssembler,
-                context,
-                input,
-            )),
-        );
+        self.return_(TNode::from_t_node_bigint(self.to_bigint_convert_number(context, input)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: TypeConversionDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 }
 
 impl rt::Destroy for ToBigIntConvertNumberAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ToBigIntConvertNumberAssembler) { ToBigIntConvertNumberAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ToBigIntConvertNumberAssembler) { ToBigIntConvertNumberAssembler::destroy(&*this) }
 }
 
 impl Generate {
@@ -581,21 +480,18 @@ impl Generate {
     /// Requires parameter on stack so that it can be used as a continuation from a
     /// LAZY deopt.
     pub unsafe fn ToBooleanLazyDeoptContinuation(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // ES6 section 7.1.2 ToBoolean ( argument )
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
         rt::object!(assembler = ToBooleanLazyDeoptContinuationAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ToBooleanLazyDeoptContinuation".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"ToBooleanLazyDeoptContinuation".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             84,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ToBooleanLazyDeoptContinuation,
-        );
-        ToBooleanLazyDeoptContinuationAssembler::generate_to_boolean_lazy_deopt_continuation_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ToBooleanLazyDeoptContinuation);
+        assembler.generate_to_boolean_lazy_deopt_continuation_impl();
     }
 }
 
@@ -605,61 +501,47 @@ pub struct ToBooleanLazyDeoptContinuationAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(ToBooleanLazyDeoptContinuationAssembler, base: CodeStubAssembler);
+
 impl ToBooleanLazyDeoptContinuationAssembler {
-    pub unsafe fn generate_to_boolean_lazy_deopt_continuation_impl(this: *mut Self) {
-        let value = Self::parameter(
-            this,
+    pub unsafe fn generate_to_boolean_lazy_deopt_continuation_impl(&self) {
+        let value = self.parameter(
             SingleParameterOnStackDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_448_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_994_VALUE.p() }),
         );
         rt::object!(
-            return_true = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_true =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_false = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_false =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeStubAssembler::branch_if_to_boolean_is_true(
-            this as *mut CodeStubAssembler,
-            value,
-            return_true,
-            return_false,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_true);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_false);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-        );
+        self.branch_if_to_boolean_is_true(value, return_true, return_false);
+        self.bind(return_true);
+        self.return_(TNode::from_t_node_true_read_only(self.true_constant()));
+        self.bind(return_false);
+        self.return_(TNode::from_t_node_false_read_only(self.false_constant()));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: SingleParameterOnStackDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
         // ES6 section 7.1.2 ToBoolean ( argument )
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
-        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // ES6 section 7.1.2 ToBoolean ( argument )
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
@@ -669,21 +551,21 @@ impl ToBooleanLazyDeoptContinuationAssembler {
 impl rt::Destroy for ToBooleanLazyDeoptContinuationAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ToBooleanLazyDeoptContinuationAssembler) {
-        ToBooleanLazyDeoptContinuationAssembler::destroy(this)
+        ToBooleanLazyDeoptContinuationAssembler::destroy(&*this)
     }
 }
 
 impl Generate {
     pub unsafe fn MathClz32Continuation(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = MathClz32ContinuationAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MathClz32Continuation".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MathClz32Continuation".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             97,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::MathClz32Continuation);
-        MathClz32ContinuationAssembler::generate_math_clz32_continuation_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MathClz32Continuation);
+        assembler.generate_math_clz32_continuation_impl();
     }
 }
 
@@ -693,60 +575,55 @@ pub struct MathClz32ContinuationAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(MathClz32ContinuationAssembler, base: CodeStubAssembler);
+
 impl MathClz32ContinuationAssembler {
-    pub unsafe fn generate_math_clz32_continuation_impl(this: *mut Self) {
-        let input = Self::parameter(
-            this,
+    pub unsafe fn generate_math_clz32_continuation_impl(&self) {
+        let input = self.parameter(
             SingleParameterOnStackDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_87_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1075_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::change_int32_to_tagged_no_overflow(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::number_to_math_clz32(this as *mut CodeStubAssembler, input),
-            )),
-        );
+        self.return_(TNode::from_t_node_number(
+            self.change_int32_to_tagged_no_overflow(self.number_to_math_clz32(input)),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: SingleParameterOnStackDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Number> {
-        CodeAssembler::parameter::<Number>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Number>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for MathClz32ContinuationAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MathClz32ContinuationAssembler) { MathClz32ContinuationAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MathClz32ContinuationAssembler) { MathClz32ContinuationAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// Requires parameter on stack so that it can be used as a continuation from a
     /// LAZY deopt.
     pub unsafe fn MathRoundContinuation(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
         rt::object!(assembler = MathRoundContinuationAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MathRoundContinuation".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MathRoundContinuation".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             104,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::MathRoundContinuation);
-        MathRoundContinuationAssembler::generate_math_round_continuation_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MathRoundContinuation);
+        assembler.generate_math_round_continuation_impl();
     }
 }
 
@@ -756,67 +633,61 @@ pub struct MathRoundContinuationAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(MathRoundContinuationAssembler, base: CodeStubAssembler);
+
 impl MathRoundContinuationAssembler {
-    pub unsafe fn generate_math_round_continuation_impl(this: *mut Self) {
-        let value = Self::parameter(
-            this,
+    pub unsafe fn generate_math_round_continuation_impl(&self) {
+        let value = self.parameter(
             SingleParameterOnStackDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_793_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1029_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::float64_round(
-                    this as *mut CodeStubAssembler,
-                    CodeStubAssembler::change_number_to_float64(this as *mut CodeStubAssembler, value),
-                ),
-            )),
-        );
+        self.return_(TNode::from_t_node_number(
+            self.change_float64_to_tagged(self.float64_round(self.change_number_to_float64(value))),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
     }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: SingleParameterOnStackDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Number> {
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
-        CodeAssembler::parameter::<Number>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Number>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for MathRoundContinuationAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MathRoundContinuationAssembler) { MathRoundContinuationAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MathRoundContinuationAssembler) { MathRoundContinuationAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// Requires parameter on stack so that it can be used as a continuation from a
     /// LAZY deopt.
     pub unsafe fn MathFloorContinuation(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
         rt::object!(assembler = MathFloorContinuationAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MathFloorContinuation".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MathFloorContinuation".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             111,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::MathFloorContinuation);
-        MathFloorContinuationAssembler::generate_math_floor_continuation_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MathFloorContinuation);
+        assembler.generate_math_floor_continuation_impl();
     }
 }
 
@@ -826,67 +697,61 @@ pub struct MathFloorContinuationAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(MathFloorContinuationAssembler, base: CodeStubAssembler);
+
 impl MathFloorContinuationAssembler {
-    pub unsafe fn generate_math_floor_continuation_impl(this: *mut Self) {
-        let value = Self::parameter(
-            this,
+    pub unsafe fn generate_math_floor_continuation_impl(&self) {
+        let value = self.parameter(
             SingleParameterOnStackDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_503_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1423_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::float64_floor(
-                    this as *mut CodeStubAssembler,
-                    CodeStubAssembler::change_number_to_float64(this as *mut CodeStubAssembler, value),
-                ),
-            )),
-        );
+        self.return_(TNode::from_t_node_number(
+            self.change_float64_to_tagged(self.float64_floor(self.change_number_to_float64(value))),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
     }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: SingleParameterOnStackDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Number> {
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
-        CodeAssembler::parameter::<Number>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Number>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for MathFloorContinuationAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MathFloorContinuationAssembler) { MathFloorContinuationAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MathFloorContinuationAssembler) { MathFloorContinuationAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// Requires parameter on stack so that it can be used as a continuation from a
     /// LAZY deopt.
     pub unsafe fn MathCeilContinuation(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
         rt::object!(assembler = MathCeilContinuationAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"MathCeilContinuation".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"MathCeilContinuation".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             118,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::MathCeilContinuation);
-        MathCeilContinuationAssembler::generate_math_ceil_continuation_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::MathCeilContinuation);
+        assembler.generate_math_ceil_continuation_impl();
     }
 }
 
@@ -896,65 +761,55 @@ pub struct MathCeilContinuationAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(MathCeilContinuationAssembler, base: CodeStubAssembler);
+
 impl MathCeilContinuationAssembler {
-    pub unsafe fn generate_math_ceil_continuation_impl(this: *mut Self) {
-        let value = Self::parameter(
-            this,
+    pub unsafe fn generate_math_ceil_continuation_impl(&self) {
+        let value = self.parameter(
             SingleParameterOnStackDescriptorParameterIndices::Argument,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_193_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_274_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_number(CodeStubAssembler::change_float64_to_tagged(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::float64_ceil(
-                    this as *mut CodeStubAssembler,
-                    CodeStubAssembler::change_number_to_float64(this as *mut CodeStubAssembler, value),
-                ),
-            )),
-        );
+        self.return_(TNode::from_t_node_number(
+            self.change_float64_to_tagged(self.float64_ceil(self.change_number_to_float64(value))),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
     }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: SingleParameterOnStackDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Number> {
         // Requires parameter on stack so that it can be used as a continuation from a
         // LAZY deopt.
-        CodeAssembler::parameter::<Number>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Number>(self, index as i32, loc)
     }
 }
 
 impl rt::Destroy for MathCeilContinuationAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MathCeilContinuationAssembler) { MathCeilContinuationAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut MathCeilContinuationAssembler) { MathCeilContinuationAssembler::destroy(&*this) }
 }
 
 impl Generate {
     /// ES6 section 12.5.5 typeof operator
     pub unsafe fn Typeof(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // ES6 section 12.5.5 typeof operator
         rt::object!(assembler = TypeofAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Typeof".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
-            124,
-        );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::Typeof);
-        TypeofAssembler::generate_typeof_impl(assembler);
+        state.set_initial_debug_information(c"Typeof".p(), c"../../src/builtins/builtins-conversion-gen.cc".p(), 124);
+        assembler.emit_builtin_prolog(builtin::Typeof);
+        assembler.generate_typeof_impl();
     }
 }
 
@@ -964,60 +819,49 @@ pub struct TypeofAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(TypeofAssembler, base: CodeStubAssembler);
+
 impl TypeofAssembler {
-    pub unsafe fn generate_typeof_impl(this: *mut Self) {
-        let object = Self::parameter(
-            this,
+    pub unsafe fn generate_typeof_impl(&self) {
+        let object = self.parameter(
             TypeofDescriptorParameterIndices::Object,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1894_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_571_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_string(CodeStubAssembler::typeof_(
-                this as *mut CodeStubAssembler,
-                object,
-                optional::new(),
-                optional::new(),
-            )),
-        );
+        self.return_(TNode::from_t_node_string(self.typeof_(object, optional_3::new(), optional_3::new())));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn parameter(
-        this: *mut Self,
-        index: TypeofDescriptorParameterIndices,
-        loc: SourceLocation,
-    ) -> TNode<Object> {
+    pub unsafe fn parameter(&self, index: TypeofDescriptorParameterIndices, loc: SourceLocation) -> TNode<Object> {
         // ES6 section 12.5.5 typeof operator
-        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // ES6 section 12.5.5 typeof operator
     }
 }
 
 impl rt::Destroy for TypeofAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypeofAssembler) { TypeofAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TypeofAssembler) { TypeofAssembler::destroy(&*this) }
 }
 
 impl Generate {
     pub unsafe fn Typeof_Baseline(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = TypeofBaselineAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"Typeof_Baseline".as_ptr(),
-            c"../../src/builtins/builtins-conversion-gen.cc".as_ptr(),
+        state.set_initial_debug_information(
+            c"Typeof_Baseline".p(),
+            c"../../src/builtins/builtins-conversion-gen.cc".p(),
             130,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::Typeof_Baseline);
-        TypeofBaselineAssembler::generate_typeof_baseline_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::Typeof_Baseline);
+        assembler.generate_typeof_baseline_impl();
     }
 }
 
@@ -1027,53 +871,45 @@ pub struct TypeofBaselineAssembler {
     pub base: CodeStubAssembler,
 }
 
+rt::derives!(TypeofBaselineAssembler, base: CodeStubAssembler);
+
 impl TypeofBaselineAssembler {
-    pub unsafe fn generate_typeof_baseline_impl(this: *mut Self) {
-        let object = Self::parameter(
-            this,
+    pub unsafe fn generate_typeof_baseline_impl(&self) {
+        let object = self.parameter(
             UnaryOpBaselineDescriptorParameterIndices::Value,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1711_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_585_VALUE.p() }),
         );
-        let slot = Self::unchecked_parameter(this, UnaryOpBaselineDescriptorParameterIndices::Slot);
-        let feedback_vector = CodeStubAssembler::load_feedback_vector_from_baseline(this as *mut CodeStubAssembler);
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_string(CodeStubAssembler::typeof_(
-                this as *mut CodeStubAssembler,
-                object,
-                optional::from_value_ref(slot),
-                optional::from_value_3::<_, FeedbackVector>(feedback_vector),
-            )),
-        );
+        let slot = self.unchecked_parameter(UnaryOpBaselineDescriptorParameterIndices::Slot);
+        let feedback_vector = self.load_feedback_vector_from_baseline();
+        self.return_(TNode::from_t_node_string(self.typeof_(
+            object,
+            optional_3::from_value_2(slot),
+            optional_3::from_value_3::<_, FeedbackVector>(feedback_vector),
+        )));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
     pub unsafe fn parameter(
-        this: *mut Self,
+        &self,
         index: UnaryOpBaselineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<Object> {
-        CodeAssembler::parameter::<Object>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<Object>(self, index as i32, loc)
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 
     #[inline]
-    pub unsafe fn unchecked_parameter(
-        this: *mut Self,
-        index: UnaryOpBaselineDescriptorParameterIndices,
-    ) -> TNode<UintPtrT> {
-        CodeAssembler::unchecked_parameter::<UintPtrT>(&raw mut (*this).base.base_code_assembler, index as i32)
+    pub unsafe fn unchecked_parameter(&self, index: UnaryOpBaselineDescriptorParameterIndices) -> TNode<UintPtrT> {
+        CodeAssembler::unchecked_parameter::<UintPtrT>(self, index as i32)
     }
 }
 
 impl rt::Destroy for TypeofBaselineAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypeofBaselineAssembler) { TypeofBaselineAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TypeofBaselineAssembler) { TypeofBaselineAssembler::destroy(&*this) }
 }

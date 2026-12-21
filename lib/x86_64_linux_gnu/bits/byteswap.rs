@@ -18,6 +18,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/byteswap.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[inline]
 pub unsafe fn __bswap_16(__bsx: u16) -> u16 { ((__bsx as i32 >> 8) as u16 & 0xff) | ((__bsx & 0xff) << 8) }
 

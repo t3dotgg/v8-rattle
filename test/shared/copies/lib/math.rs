@@ -8,5 +8,7 @@
 //
 // From third_party/libc++/src/include/__math/traits.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[inline]
 pub unsafe fn signbit(__x: rt::f80) -> bool { rt::math::signbit(__x) }

@@ -6,7 +6,7 @@
 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
-use crate::lib::optional::{OptionalUsizeTuple, __optional_destruct_base, __optional_storage_base, optional};
+use crate::lib::optional::{OptionalUsizeTuple, __optional_destruct_base, __optional_storage_base, optional_2};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::set::SetCppInclude;
 use crate::lib::sstream::stringstream;
@@ -17,18 +17,17 @@ use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterato
 use crate::lib::unordered_set::UnorderedSetClassType;
 use crate::lib::vector::vector;
 use crate::src::base::logging::unreachable;
-use crate::src::torque::copies::lib::tuple::{TupleUsizeString, get_0};
+use crate::src::torque::copies::lib::tuple::{TupleUsizeString, get_mut_0};
 use crate::src::torque::global_context::{CppInclude, GlobalContext, TargetArchitecture};
 use crate::src::torque::implementation_visitor::ImplementationVisitor;
 use crate::src::torque::source_positions::SourcePosition;
 use crate::src::torque::type_oracle::TypeOracle;
-use crate::src::torque::types::{
-    AggregateType, BitField, BitFieldStructType, ClassType, Field, NameAndType, StructType, Type, TypeBase, size_of_,
-};
+use crate::src::torque::types::{BitField, BitFieldStructType, ClassType, Field, NameAndType, StructType, Type, size_of_};
 use crate::src::torque::utils::{
     IncludeGuardScope, MessageBuilder, NamespaceScope, camelify_string, error_2, string_literal_quote,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static TQ_OBJECT_OVERRIDE_DECLS: rt::Const<[i8; 269]> = rt::Const::new(rt::chars(b"  std::vector<std::unique_ptr<ObjectProperty>> GetProperties(\n      d::MemoryAccessor accessor) const override;\n  const char* GetName() const override;\n  void Visit(TqObjectVisitor* visitor) const override;\n  bool IsSuperclassOf(const TqObject* other) const override;\n"));
 
@@ -43,7 +42,7 @@ pub enum TypeStorage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTypeFieldIterator {
-    pub type_: *const Type,
+    pub type_: Ptr<Type>,
     pub index: usize,
 }
 
@@ -59,58 +58,51 @@ pub struct ValueTypeFieldIteratorResult {
 
 impl rt::Destroy for ValueTypeFieldIteratorResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ValueTypeFieldIteratorResult) { ValueTypeFieldIteratorResult::destroy(this) }
+    unsafe fn destroy(this: *mut ValueTypeFieldIteratorResult) { ValueTypeFieldIteratorResult::destroy(&*this) }
 }
 
 impl ValueTypeFieldIterator {
     #[inline]
-    pub unsafe fn new(type_: *const Type, index: usize) -> Self { Self { type_, index } }
+    pub unsafe fn new(type_: Ptr<Type>, index: usize) -> Self { Self { type_, index } }
 }
 
 impl ValueTypeFieldIteratorResult {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NameAndType::destroy(&raw mut (*this).name_and_type); }
+    pub unsafe fn destroy(&self) { self.name_and_type.destroy(); }
 }
 
 impl ValueTypeFieldIterator {
     #[inline]
-    pub unsafe fn deref(ret: *mut ValueTypeFieldIteratorResult, this: *const Self) {
-        let mut struct_type: optional<*const StructType> = Type::struct_supertype((*this).type_);
+    pub unsafe fn deref(&self, ret: Ptr<ValueTypeFieldIteratorResult>) {
+        let struct_type: optional_2<Ptr<StructType>> = self.type_.struct_supertype();
         if struct_type.to_bool() {
-            let field: *const Field = vector::<Field, allocator<Field>>::index(
-                rt::ok!(AggregateType::fields(*optional::deref_mut(&raw mut struct_type) as *const AggregateType)),
-                (*this).index,
-            );
-            *ret = ValueTypeFieldIteratorResult {
-                name_and_type: NameAndType::new_copy(&raw const (*field).name_and_type),
-                pos: (*field).pos,
-                offset_bytes: *optional::deref(&raw const (*field).offset),
+            let field: Ptr<Field> = rt::ok!((*struct_type.deref_mut()).fields()).index(self.index);
+            *ret.m() = ValueTypeFieldIteratorResult {
+                name_and_type: NameAndType::new_copy(field.name_and_type.p()),
+                pos: field.pos,
+                offset_bytes: *field.offset.deref(),
                 num_bits: 0,
                 shift_bits: 0,
             };
             return;
         }
-        let mut type_ = (*this).type_;
+        let mut type_ = self.type_;
         let mut bitfield_start_offset: i32 = 0;
-        let type_wrapped_in_smi: optional<*const Type> =
-            Type::match_unary_generic((*this).type_, rt::ok!(TypeOracle::get_smi_tagged_generic()));
+        let type_wrapped_in_smi: optional_2<Ptr<Type>> =
+            Type::match_unary_generic(self.type_, rt::ok!(TypeOracle::get_smi_tagged_generic()));
         if type_wrapped_in_smi.to_bool() {
-            type_ = *optional::deref(&raw const type_wrapped_in_smi);
+            type_ = *type_wrapped_in_smi.deref();
             bitfield_start_offset = TargetArchitecture::smi_tag_and_shift_size();
         }
-        let bit_field_struct_type: *const BitFieldStructType =
-            BitFieldStructType::dynamic_cast(type_ as *const TypeBase);
+        let bit_field_struct_type: Ptr<BitFieldStructType> = BitFieldStructType::dynamic_cast(type_.cast());
         if !bit_field_struct_type.is_null() {
-            let field: *const BitField = vector::<BitField, allocator<BitField>>::index(
-                BitFieldStructType::fields(bit_field_struct_type),
-                (*this).index,
-            );
-            *ret = ValueTypeFieldIteratorResult {
-                name_and_type: NameAndType::new_copy(&raw const (*field).name_and_type),
-                pos: (*field).pos,
+            let field: Ptr<BitField> = bit_field_struct_type.fields().index(self.index);
+            *ret.m() = ValueTypeFieldIteratorResult {
+                name_and_type: NameAndType::new_copy(field.name_and_type.p()),
+                pos: field.pos,
                 offset_bytes: 0,
-                num_bits: (*field).num_bits,
-                shift_bits: (*field).offset.wrapping_add(bitfield_start_offset),
+                num_bits: field.num_bits,
+                shift_bits: field.offset.wrapping_add(bitfield_start_offset),
             };
             return;
         }
@@ -118,9 +110,9 @@ impl ValueTypeFieldIterator {
     }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).index = (*this).index.wrapping_add(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().index = self.index.wrapping_add(1);
+        self.p()
     }
 
     #[inline]
@@ -135,41 +127,36 @@ impl ValueTypeFieldIterator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueTypeFieldsRange {
-    pub type_: *const Type,
+    pub type_: Ptr<Type>,
 }
 
 impl ValueTypeFieldsRange {
     #[inline]
-    pub unsafe fn new(type_: *const Type) -> Self { Self { type_ } }
+    pub unsafe fn new(type_: Ptr<Type>) -> Self { Self { type_ } }
 
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> ValueTypeFieldIterator { ValueTypeFieldIterator::new((*this).type_, 0) }
+    pub unsafe fn begin(&self) -> ValueTypeFieldIterator { ValueTypeFieldIterator::new(self.type_, 0) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> ValueTypeFieldIterator {
+    pub unsafe fn end(&self) -> ValueTypeFieldIterator {
         let mut index: usize = 0;
-        let mut struct_type: optional<*const StructType> = Type::struct_supertype((*this).type_);
+        let struct_type: optional_2<Ptr<StructType>> = self.type_.struct_supertype();
         if struct_type.to_bool()
-            && *optional::deref_mut(&raw mut struct_type) as *const Type
-                != rt::ok!(TypeOracle::get_float64_or_undefined_or_hole_type())
+            && (*struct_type.deref_mut()).cast() != rt::ok!(TypeOracle::get_float64_or_undefined_or_hole_type())
         {
-            index = vector::<Field, allocator<Field>>::size(rt::ok!(AggregateType::fields(*optional::deref_mut(
-                &raw mut struct_type
-            )
-                as *const AggregateType)));
+            index = rt::ok!((*struct_type.deref_mut()).fields()).size();
         }
-        let mut type_ = (*this).type_;
-        let type_wrapped_in_smi: optional<*const Type> =
-            Type::match_unary_generic((*this).type_, rt::ok!(TypeOracle::get_smi_tagged_generic()));
+        let mut type_ = self.type_;
+        let type_wrapped_in_smi: optional_2<Ptr<Type>> =
+            Type::match_unary_generic(self.type_, rt::ok!(TypeOracle::get_smi_tagged_generic()));
         if type_wrapped_in_smi.to_bool() {
-            type_ = *optional::deref(&raw const type_wrapped_in_smi);
+            type_ = *type_wrapped_in_smi.deref();
         }
-        let bit_field_struct_type: *const BitFieldStructType =
-            BitFieldStructType::dynamic_cast(type_ as *const TypeBase);
+        let bit_field_struct_type: Ptr<BitFieldStructType> = BitFieldStructType::dynamic_cast(type_.cast());
         if !bit_field_struct_type.is_null() {
-            index = vector::<BitField, allocator<BitField>>::size(BitFieldStructType::fields(bit_field_struct_type));
+            index = bit_field_struct_type.fields().size();
         }
-        ValueTypeFieldIterator::new((*this).type_, index)
+        ValueTypeFieldIterator::new(self.type_, index)
     }
 }
 
@@ -184,21 +171,21 @@ pub struct DebugFieldType {
 
 impl DebugFieldType {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NameAndType::destroy(&raw mut (*this).name_and_type); }
+    pub unsafe fn destroy(&self) { self.name_and_type.destroy(); }
 
     #[inline]
-    pub unsafe fn new(field: *const Field) -> Self {
-        Self { name_and_type: NameAndType::new_copy(&raw const (*field).name_and_type), pos: (*field).pos }
+    pub unsafe fn new(field: Ptr<Field>) -> Self {
+        Self { name_and_type: NameAndType::new_copy(field.name_and_type.p()), pos: field.pos }
     }
 
     #[inline]
-    pub unsafe fn with_name_and_type(name_and_type: *const NameAndType, pos: *const SourcePosition) -> Self {
+    pub unsafe fn with_name_and_type(name_and_type: Ptr<NameAndType>, pos: Ptr<SourcePosition>) -> Self {
         Self { name_and_type: NameAndType::new_copy(name_and_type), pos: *pos }
     }
 
     #[inline]
-    pub unsafe fn is_tagged(this: *const Self) -> bool {
-        Type::dyn_is_subtype_of((*this).name_and_type.type_, rt::ok!(TypeOracle::get_tagged_type()))
+    pub unsafe fn is_tagged(&self) -> bool {
+        self.name_and_type.type_.dyn_is_subtype_of(rt::ok!(TypeOracle::get_tagged_type()))
     }
 
     /// Returns the type that should be used for this field's value within code
@@ -206,14 +193,10 @@ impl DebugFieldType {
     /// simplifies any tagged type to a plain uintptr_t because the debug helper
     /// compiles without most of the V8 runtime code.
     #[inline]
-    pub unsafe fn get_value_type(ret: *mut string, this: *const Self, storage: TypeStorage) {
-        if rt::ok!(Self::is_tagged(this)) {
-            *ret = string::with_value(
-                if matches!(storage, TypeStorage::AsStoredInHeap) {
-                    c"i::Tagged_t".as_ptr()
-                } else {
-                    c"uintptr_t".as_ptr()
-                },
+    pub unsafe fn get_value_type(&self, ret: Ptr<string>, storage: TypeStorage) {
+        if rt::ok!(self.is_tagged()) {
+            *ret.m() = string::with_value(
+                if matches!(storage, TypeStorage::AsStoredInHeap) { c"i::Tagged_t".p() } else { c"uintptr_t".p() },
                 rt::zeroed!(allocator<i8>),
             );
             return;
@@ -225,11 +208,11 @@ impl DebugFieldType {
             add_string(
                 ret,
                 {
-                    rt::ok!(Self::get_original_type(t.p(), this, storage));
+                    rt::ok!(self.get_original_type(t.p(), storage));
                     t.live()
                 },
                 c" /*Failing? Ensure constexpr type name is correct, and the necessary #include is in any .tq file*/"
-                    .as_ptr(),
+                    .p(),
             );
         }
     }
@@ -240,25 +223,22 @@ impl DebugFieldType {
     /// object types that are not included in the compilation of the debug helper
     /// library.
     #[inline]
-    pub unsafe fn get_original_type(ret: *mut string, this: *const Self, storage: TypeStorage) {
-        if Type::struct_supertype((*this).name_and_type.type_).to_bool() {
+    pub unsafe fn get_original_type(&self, ret: Ptr<string>, storage: TypeStorage) {
+        if self.name_and_type.type_.struct_supertype().to_bool() {
             // There's no meaningful type we could use here, because the V8 symbols
             // don't have any definition of a C++ struct matching this struct type.
-            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
             return;
         }
-        if rt::ok!(Self::is_tagged(this)) {
-            let mut field_class_type: optional<*const ClassType> = Type::class_supertype((*this).name_and_type.type_);
+        if rt::ok!(self.is_tagged()) {
+            let field_class_type: optional_2<Ptr<ClassType>> = self.name_and_type.type_.class_supertype();
             {
                 rt::temp!(t, string);
-                add_str(ret, c"v8::internal::".as_ptr(), {
-                    if field_class_type.base.base.base.base.base.has_value() {
-                        rt::ok!(Type::get_generated_t_node_type_name(
-                            t.p(),
-                            *optional::deref_mut(&raw mut field_class_type) as *const Type
-                        ));
+                add_str(ret, c"v8::internal::".p(), {
+                    if field_class_type.has_value() {
+                        rt::ok!((*field_class_type.deref_mut()).get_generated_t_node_type_name(t.p()));
                     } else {
-                        *t.p() = string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>));
+                        *t.p().m() = string::with_value(c"Object".p(), rt::zeroed!(allocator<i8>));
                     }
                     t.live()
                 });
@@ -268,14 +248,14 @@ impl DebugFieldType {
                 {
                     rt::temp!(t, string);
                     rt::temp!(t_2, string);
-                    string::assign_move(ret, {
+                    ret.assign_move({
                         add_string(
                             t_2.p(),
                             {
-                                add_str_copy(t.p(), c"v8::internal::TaggedMember<".as_ptr(), ret);
+                                add_str_copy(t.p(), c"v8::internal::TaggedMember<".p(), ret);
                                 t.live()
                             },
-                            c">".as_ptr(),
+                            c">".p(),
                         );
                         t_2.live()
                     });
@@ -284,7 +264,7 @@ impl DebugFieldType {
             core::mem::forget(_result);
             return;
         }
-        rt::ok!(Type::dyn_get_constexpr_generated_type_name(ret, (*this).name_and_type.type_));
+        rt::ok!(self.name_and_type.type_.dyn_get_constexpr_generated_type_name(ret));
     }
 
     /// Returns a C++ expression that evaluates to a string (type `const char*`)
@@ -293,8 +273,8 @@ impl DebugFieldType {
     /// object types that are not included in the compilation of the debug helper
     /// library.
     #[inline]
-    pub unsafe fn get_type_string(ret: *mut string, this: *const Self, storage: TypeStorage) {
-        if rt::ok!(Self::is_tagged(this)) || TypeBase::is_struct_type((*this).name_and_type.type_ as *const TypeBase) {
+    pub unsafe fn get_type_string(&self, ret: Ptr<string>, storage: TypeStorage) {
+        if rt::ok!(self.is_tagged()) || self.name_and_type.type_.is_struct_type() {
             // Wrap up the original type in a string literal.
             {
                 rt::temp!(t, string);
@@ -302,13 +282,13 @@ impl DebugFieldType {
                 add_string(
                     ret,
                     {
-                        add_str(t_2.p(), c"\"".as_ptr(), {
-                            rt::ok!(Self::get_original_type(t.p(), this, storage));
+                        add_str(t_2.p(), c"\"".p(), {
+                            rt::ok!(self.get_original_type(t.p(), storage));
                             t.live()
                         });
                         t_2.live()
                     },
-                    c"\"".as_ptr(),
+                    c"\"".p(),
                 );
             }
             return;
@@ -333,72 +313,70 @@ impl DebugFieldType {
                             add_string(
                                 t_4.p(),
                                 {
-                                    add_str(t_2.p(), c"CheckTypeName<".as_ptr(), {
-                                        rt::ok!(Self::get_value_type(t.p(), this, storage));
+                                    add_str(t_2.p(), c"CheckTypeName<".p(), {
+                                        rt::ok!(self.get_value_type(t.p(), storage));
                                         t.live()
                                     });
                                     t_2.live()
                                 },
-                                c">(\"".as_ptr(),
+                                c">(\"".p(),
                             );
                             t_4.live()
                         },
                         {
-                            rt::ok!(Self::get_original_type(t_5.p(), this, storage));
+                            rt::ok!(self.get_original_type(t_5.p(), storage));
                             t_5.live()
                         },
                     );
                     t_3.live()
                 },
-                c"\")".as_ptr(),
+                c"\")".p(),
             );
         }
     }
 
     /// Returns the field's size in bytes.
     #[inline]
-    pub unsafe fn get_size(this: *const Self) -> usize {
+    pub unsafe fn get_size(&self) -> usize {
         rt::local!(opt_size, OptionalUsizeTuple);
-        rt::ok!(size_of_(opt_size, (*this).name_and_type.type_));
+        rt::ok!(size_of_(opt_size, self.name_and_type.type_));
         let _opt_size = rt::guard(opt_size);
         if !__optional_storage_base::<TupleUsizeString, __optional_destruct_base<TupleUsizeString>>::has_value(
-            &raw const (*opt_size).base.base.base.base.base,
+            &opt_size.base,
         ) {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, MessageBuilder);
-                MessageBuilder::position(
-                    {
-                        error_2::<string, _, *mut string>(t_2.p(), rt::literal(b"Size required for type \0"), {
-                            rt::ok!(Type::to_string(t.p(), (*this).name_and_type.type_));
-                            t.live()
-                        });
-                        t_2.live()
-                    },
-                    (*this).pos,
-                );
+                ({
+                    error_2::<string, 24, string>(t_2.p(), Ptr::new(rt::literal(b"Size required for type \0")), {
+                        rt::ok!(self.name_and_type.type_.to_string(t.p()));
+                        t.live()
+                    });
+                    t_2.live()
+                })
+                .position(self.pos);
             }
             return 0;
         }
-        *get_0(OptionalUsizeTuple::deref_mut(opt_size))
+        *get_mut_0((*opt_size).deref_mut())
     }
 
     /// Returns the name of the function for getting this field's address.
     #[inline]
-    pub unsafe fn get_address_getter(ret: *mut string, this: *mut Self) {
+    pub unsafe fn get_address_getter(&self, ret: Ptr<string>) {
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
             add_string(
                 ret,
                 {
-                    add_str(t_2.p(), c"Get".as_ptr(), {
-                        camelify_string(t.p(), &raw const (*this).name_and_type.name);
+                    add_str(t_2.p(), c"Get".p(), {
+                        camelify_string(t.p(), self.name_and_type.name.p());
                         t.live()
                     });
                     t_2.live()
                 },
-                c"Address".as_ptr(),
+                c"Address".p(),
             );
         }
     }
@@ -406,7 +384,7 @@ impl DebugFieldType {
 
 impl rt::Destroy for DebugFieldType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DebugFieldType) { DebugFieldType::destroy(this) }
+    unsafe fn destroy(this: *mut DebugFieldType) { DebugFieldType::destroy(&*this) }
 }
 
 /// Emits a function to get the address of a field within a class, based on the
@@ -417,34 +395,28 @@ impl rt::Destroy for DebugFieldType {
 ///   return address - i::HEAP_OBJECT_TAG + 16;
 /// }
 pub unsafe fn generate_field_address_accessor(
-    field: *const Field,
-    class_name: *const string,
-    h_contents: *mut ostream,
-    cc_contents: *mut ostream,
+    field: Ptr<Field>,
+    class_name: Ptr<string>,
+    h_contents: Ptr<ostream>,
+    cc_contents: Ptr<ostream>,
 ) {
     rt::scoped!(DebugFieldType, debug_field_type = DebugFieldType::new(field));
     let mut address_getter = rt::room!(string);
-    DebugFieldType::get_address_getter(&raw mut address_getter, &raw mut debug_field_type);
-    let _address_getter = rt::guard(&raw mut address_getter);
-    print_str(
-        print_string(print_str(h_contents, c"  uintptr_t ".as_ptr()), &raw const address_getter),
-        c"() const;\n".as_ptr(),
-    );
+    debug_field_type.get_address_getter(address_getter.p());
+    let _address_getter = rt::guard(address_getter.p());
+    print_str(print_string(print_str(h_contents, c"  uintptr_t ".p()), address_getter.p()), c"() const;\n".p());
     print_str(
         print_string(
-            print_str(print_string(print_str(cc_contents, c"\nuintptr_t Tq".as_ptr()), class_name), c"::".as_ptr()),
-            &raw const address_getter,
+            print_str(print_string(print_str(cc_contents, c"\nuintptr_t Tq".p()), class_name), c"::".p()),
+            address_getter.p(),
         ),
-        c"() const {\n".as_ptr(),
+        c"() const {\n".p(),
     );
     print_str(
-        ostream::shl_usize(
-            print_str(cc_contents, c"  return address_ - i::kHeapObjectTag + ".as_ptr()),
-            *optional::deref(&raw const (*field).offset),
-        ),
-        c";\n".as_ptr(),
+        print_str(cc_contents, c"  return address_ - i::kHeapObjectTag + ".p()).shl_usize(*field.offset.deref()),
+        c";\n".p(),
     );
-    print_str(cc_contents, c"}\n".as_ptr());
+    print_str(cc_contents, c"}\n".p());
 }
 
 /// Emits a function to get the value of a field, or the value from an indexed
@@ -476,64 +448,57 @@ pub unsafe fn generate_field_address_accessor(
 ///   return {validity, ensure_decompressed(value, address)};
 /// }
 pub unsafe fn generate_field_value_accessor(
-    field: *const Field,
-    class_name: *const string,
-    h_contents: *mut ostream,
-    cc_contents: *mut ostream,
+    field: Ptr<Field>,
+    class_name: Ptr<string>,
+    h_contents: Ptr<ostream>,
+    cc_contents: Ptr<ostream>,
 ) {
     // Currently not implemented for struct fields.
-    if Type::struct_supertype((*field).name_and_type.type_).to_bool() {
+    if field.name_and_type.type_.struct_supertype().to_bool() {
         return;
     }
     rt::scoped!(DebugFieldType, debug_field_type = DebugFieldType::new(field));
     let mut address_getter = rt::room!(string);
-    DebugFieldType::get_address_getter(&raw mut address_getter, &raw mut debug_field_type);
-    let _address_getter = rt::guard(&raw mut address_getter);
+    debug_field_type.get_address_getter(address_getter.p());
+    let _address_getter = rt::guard(address_getter.p());
     let mut field_getter = rt::room!(string);
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
         add_string(
-            &raw mut field_getter,
+            field_getter.p(),
             {
-                add_str(t_2.p(), c"Get".as_ptr(), {
-                    camelify_string(t.p(), &raw const (*field).name_and_type.name);
+                add_str(t_2.p(), c"Get".p(), {
+                    camelify_string(t.p(), field.name_and_type.name.p());
                     t.live()
                 });
                 t_2.live()
             },
-            c"Value".as_ptr(),
+            c"Value".p(),
         );
     }
-    let _field_getter = rt::guard(&raw mut field_getter);
+    let _field_getter = rt::guard(field_getter.p());
     rt::scoped!(string, index_param = string::new());
     rt::scoped!(string, index_offset = string::new());
-    if optional::to_bool_2(&raw const (*field).index) {
-        string::assign_str_2(&raw mut index_param, c", size_t offset".as_ptr());
-        string::assign_str_2(&raw mut index_offset, c" + offset * sizeof(value)".as_ptr());
+    if field.index.to_bool_2() {
+        index_param.assign_str_2(c", size_t offset".p());
+        index_offset.assign_str_2(c" + offset * sizeof(value)".p());
     }
     let mut field_value_type = rt::room!(string);
-    rt::ok!(DebugFieldType::get_value_type(
-        &raw mut field_value_type,
-        &raw const debug_field_type,
-        TypeStorage::Uncompressed
-    ));
-    let _field_value_type = rt::guard(&raw mut field_value_type);
+    rt::ok!(debug_field_type.get_value_type(field_value_type.p(), TypeStorage::Uncompressed));
+    let _field_value_type = rt::guard(field_value_type.p());
     print_str(
         print_string(
             print_str(
                 print_string(
-                    print_str(
-                        print_string(print_str(h_contents, c"  Value<".as_ptr()), &raw const field_value_type),
-                        c"> ".as_ptr(),
-                    ),
-                    &raw const field_getter,
+                    print_str(print_string(print_str(h_contents, c"  Value<".p()), field_value_type.p()), c"> ".p()),
+                    field_getter.p(),
                 ),
-                c"(d::MemoryAccessor accessor ".as_ptr(),
+                c"(d::MemoryAccessor accessor ".p(),
             ),
-            &raw const index_param,
+            index_param.p(),
         ),
-        c") const;\n".as_ptr(),
+        c") const;\n".p(),
     );
     print_str(
         print_string(
@@ -542,60 +507,56 @@ pub unsafe fn generate_field_value_accessor(
                     print_str(
                         print_string(
                             print_str(
-                                print_string(print_str(cc_contents, c"\nValue<".as_ptr()), &raw const field_value_type),
-                                c"> Tq".as_ptr(),
+                                print_string(print_str(cc_contents, c"\nValue<".p()), field_value_type.p()),
+                                c"> Tq".p(),
                             ),
                             class_name,
                         ),
-                        c"::".as_ptr(),
+                        c"::".p(),
                     ),
-                    &raw const field_getter,
+                    field_getter.p(),
                 ),
-                c"(d::MemoryAccessor accessor".as_ptr(),
+                c"(d::MemoryAccessor accessor".p(),
             ),
-            &raw const index_param,
+            index_param.p(),
         ),
-        c") const {\n".as_ptr(),
+        c") const {\n".p(),
     );
     {
         rt::temp!(t, string);
         print_str(
-            print_string(print_str(cc_contents, c"  ".as_ptr()), {
-                rt::ok!(DebugFieldType::get_value_type(
-                    t.p(),
-                    &raw const debug_field_type,
-                    TypeStorage::AsStoredInHeap
-                ));
+            print_string(print_str(cc_contents, c"  ".p()), {
+                rt::ok!(debug_field_type.get_value_type(t.p(), TypeStorage::AsStoredInHeap));
                 t.live()
             }),
-            c" value{};\n".as_ptr(),
+            c" value{};\n".p(),
         );
     }
     print_str(
         print_string(
             print_str(
                 print_string(
-                    print_str(cc_contents, c"  d::MemoryAccessResult validity = accessor(".as_ptr()),
-                    &raw const address_getter,
+                    print_str(cc_contents, c"  d::MemoryAccessResult validity = accessor(".p()),
+                    address_getter.p(),
                 ),
-                c"()".as_ptr(),
+                c"()".p(),
             ),
-            &raw const index_offset,
+            index_offset.p(),
         ),
-        c", reinterpret_cast<uint8_t*>(&value), sizeof(value));\n".as_ptr(),
+        c", reinterpret_cast<uint8_t*>(&value), sizeof(value));\n".p(),
     );
     print_str(
         print_str(
-            print_str(cc_contents, c"  return {validity, ".as_ptr()),
-            if rt::ok!(DebugFieldType::is_tagged(&raw const debug_field_type)) {
-                c"EnsureDecompressed(value, address_)".as_ptr()
+            print_str(cc_contents, c"  return {validity, ".p()),
+            if rt::ok!(debug_field_type.is_tagged()) {
+                c"EnsureDecompressed(value, address_)".p()
             } else {
-                c"value".as_ptr()
+                c"value".p()
             },
         ),
-        c"};\n".as_ptr(),
+        c"};\n".p(),
     );
-    print_str(cc_contents, c"}\n".as_ptr());
+    print_str(cc_contents, c"}\n".p());
 }
 
 /// Emits a portion of the member function get_properties that is responsible for
@@ -655,119 +616,103 @@ pub unsafe fn generate_field_value_accessor(
 ///     get_array_kind(indexed_field_slice_descriptors.validity)));  // Field kind
 /// }
 pub unsafe fn generate_get_props_chunk_for_field(
-    field: *const Field,
-    get_props_impl: *mut ostream,
-    class_name: *mut string,
+    field: Ptr<Field>,
+    get_props_impl: Ptr<ostream>,
+    class_name: Ptr<string>,
 ) {
     rt::scoped!(DebugFieldType, debug_field_type = DebugFieldType::new(field));
     // If the current field is a struct or bitfield struct, create a vector
     // describing its fields. Otherwise this vector will be empty.
     let mut struct_field_list = rt::room!(string);
-    add_string_copy(&raw mut struct_field_list, &raw const (*field).name_and_type.name, c"_struct_field_list".as_ptr());
-    let _struct_field_list = rt::guard(&raw mut struct_field_list);
+    add_string_copy(struct_field_list.p(), field.name_and_type.name.p(), c"_struct_field_list".p());
+    let _struct_field_list = rt::guard(struct_field_list.p());
     print_str(
         print_string(
-            print_str(get_props_impl, c"  std::vector<std::unique_ptr<StructProperty>> ".as_ptr()),
-            &raw const struct_field_list,
+            print_str(get_props_impl, c"  std::vector<std::unique_ptr<StructProperty>> ".p()),
+            struct_field_list.p(),
         ),
-        c";\n".as_ptr(),
+        c";\n".p(),
     );
-    let mut range: ValueTypeFieldsRange = ValueTypeFieldsRange::new((*field).name_and_type.type_);
-    let mut begin: ValueTypeFieldIterator = ValueTypeFieldsRange::begin(&raw mut range);
-    let end: ValueTypeFieldIterator = rt::ok!(ValueTypeFieldsRange::end(&raw mut range));
+    let range: ValueTypeFieldsRange = ValueTypeFieldsRange::new(field.name_and_type.type_);
+    let begin: ValueTypeFieldIterator = range.begin();
+    let end: ValueTypeFieldIterator = rt::ok!(range.end());
     while begin.ne(end) {
         {
             let mut struct_field = rt::room!(ValueTypeFieldIteratorResult);
-            rt::ok!(ValueTypeFieldIterator::deref(&raw mut struct_field, &raw const begin));
-            let _struct_field = rt::guard(&raw mut struct_field);
+            rt::ok!(begin.deref(struct_field.p()));
+            let _struct_field = rt::guard(struct_field.p());
             rt::scoped!(
                 DebugFieldType,
-                struct_field_type = DebugFieldType::with_name_and_type(
-                    &raw const struct_field.name_and_type,
-                    &raw const struct_field.pos
-                )
+                struct_field_type =
+                    DebugFieldType::with_name_and_type(struct_field.name_and_type.p(), struct_field.pos.p())
             );
             {
                 rt::temp!(t, string);
                 print_str(
-                    ostream::shl_i32(
+                    print_str(
                         print_str(
-                            ostream::shl_i32(
-                                print_str(
-                                    ostream::shl_usize(
-                                        print_str(
-                                            print_string(
-                                                print_str(
-                                                    print_string(
-                                                        print_str(
-                                                            print_string(
-                                                                print_str(get_props_impl, c"  ".as_ptr()),
-                                                                &raw const struct_field_list,
-                                                            ),
-                                                            c".push_back(std::make_unique<StructProperty>(\"".as_ptr(),
-                                                        ),
-                                                        &raw const struct_field.name_and_type.name,
-                                                    ),
-                                                    c"\", ".as_ptr(),
+                            print_str(
+                                print_string(
+                                    print_str(
+                                        print_string(
+                                            print_str(
+                                                print_string(
+                                                    print_str(get_props_impl, c"  ".p()),
+                                                    struct_field_list.p(),
                                                 ),
-                                                {
-                                                    rt::ok!(DebugFieldType::get_type_string(
-                                                        t.p(),
-                                                        &raw const struct_field_type,
-                                                        TypeStorage::AsStoredInHeap
-                                                    ));
-                                                    t.live()
-                                                },
+                                                c".push_back(std::make_unique<StructProperty>(\"".p(),
                                             ),
-                                            c", ".as_ptr(),
+                                            struct_field.name_and_type.name.p(),
                                         ),
-                                        struct_field.offset_bytes,
+                                        c"\", ".p(),
                                     ),
-                                    c", ".as_ptr(),
+                                    {
+                                        rt::ok!(struct_field_type.get_type_string(t.p(), TypeStorage::AsStoredInHeap));
+                                        t.live()
+                                    },
                                 ),
-                                struct_field.num_bits,
-                            ),
-                            c", ".as_ptr(),
-                        ),
-                        struct_field.shift_bits,
-                    ),
-                    c"));\n".as_ptr(),
+                                c", ".p(),
+                            )
+                            .shl_usize(struct_field.offset_bytes),
+                            c", ".p(),
+                        )
+                        .shl_i32(struct_field.num_bits),
+                        c", ".p(),
+                    )
+                    .shl_i32(struct_field.shift_bits),
+                    c"));\n".p(),
                 );
             }
         }
-        ValueTypeFieldIterator::inc(&raw mut begin);
+        begin.inc();
     }
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        string::assign_move(&raw mut struct_field_list, {
+        struct_field_list.assign_move({
             add_string(
                 t_2.p(),
                 {
-                    add_str_copy(t.p(), c"std::move(".as_ptr(), &raw const struct_field_list);
+                    add_str_copy(t.p(), c"std::move(".p(), struct_field_list.p());
                     t.live()
                 },
-                c")".as_ptr(),
+                c")".p(),
             );
             t_2.live()
         });
     }
     // The number of values and property kind for non-indexed properties:
-    rt::scoped!(string, count_value = string::with_value(c"1".as_ptr(), rt::zeroed!(allocator<i8>)));
+    rt::scoped!(string, count_value = string::with_value(c"1".p(), rt::zeroed!(allocator<i8>)));
     rt::scoped!(
         string,
-        property_kind = string::with_value(c"d::PropertyKind::kSingle".as_ptr(), rt::zeroed!(allocator<i8>))
+        property_kind = string::with_value(c"d::PropertyKind::kSingle".p(), rt::zeroed!(allocator<i8>))
     );
     // If the field is indexed, emit a fetch of the array length, and change
     // count_value and property_kind to be the correct values for an array.
-    if optional::to_bool_2(&raw const (*field).index) {
+    if field.index.to_bool_2() {
         let mut indexed_field_slice = rt::room!(string);
-        add_str_copy(
-            &raw mut indexed_field_slice,
-            c"indexed_field_slice_".as_ptr(),
-            &raw const (*field).name_and_type.name,
-        );
-        let _indexed_field_slice = rt::guard(&raw mut indexed_field_slice);
+        add_str_copy(indexed_field_slice.p(), c"indexed_field_slice_".p(), field.name_and_type.name.p());
+        let _indexed_field_slice = rt::guard(indexed_field_slice.p());
         {
             rt::temp!(t, string);
             print_str(
@@ -775,64 +720,61 @@ pub unsafe fn generate_get_props_chunk_for_field(
                     print_string(
                         print_str(
                             print_str(
-                                print_string(
-                                    print_str(get_props_impl, c"  auto ".as_ptr()),
-                                    &raw const indexed_field_slice,
-                                ),
-                                c" = ".as_ptr(),
+                                print_string(print_str(get_props_impl, c"  auto ".p()), indexed_field_slice.p()),
+                                c" = ".p(),
                             ),
-                            c"TqDebugFieldSlice".as_ptr(),
+                            c"TqDebugFieldSlice".p(),
                         ),
                         class_name,
                     ),
                     {
-                        camelify_string(t.p(), &raw const (*field).name_and_type.name);
+                        camelify_string(t.p(), field.name_and_type.name.p());
                         t.live()
                     },
                 ),
-                c"(accessor, address_);\n".as_ptr(),
+                c"(accessor, address_);\n".p(),
             );
         }
         let mut validity = rt::room!(string);
-        add_string_copy(&raw mut validity, &raw const indexed_field_slice, c".validity".as_ptr());
-        let _validity = rt::guard(&raw mut validity);
+        add_string_copy(validity.p(), indexed_field_slice.p(), c".validity".p());
+        let _validity = rt::guard(validity.p());
         let mut value = rt::room!(string);
-        add_string_copy(&raw mut value, &raw const indexed_field_slice, c".value".as_ptr());
-        let _value = rt::guard(&raw mut value);
+        add_string_copy(value.p(), indexed_field_slice.p(), c".value".p());
+        let _value = rt::guard(value.p());
         {
             rt::temp!(t, string);
             rt::temp!(t_2, string);
-            string::assign_move(&raw mut property_kind, {
+            property_kind.assign_move({
                 add_string(
                     t_2.p(),
                     {
-                        add_str_copy(t.p(), c"GetArrayKind(".as_ptr(), &raw const validity);
+                        add_str_copy(t.p(), c"GetArrayKind(".p(), validity.p());
                         t.live()
                     },
-                    c")".as_ptr(),
+                    c")".p(),
                 );
                 t_2.live()
             });
         }
         {
             rt::temp!(t, string);
-            print_str(print_str(print_string(print_str(print_string(print_str(ostream::shl_usize(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_string(print_str(print_str(print_string(print_str(get_props_impl, c"  if (".as_ptr()), &raw const validity), c" == d::MemoryAccessResult::kOk) {\n".as_ptr()), c"    result.push_back(std::make_unique<ObjectProperty>(\"".as_ptr()), &raw const (*field).name_and_type.name), c"\", ".as_ptr()), {
-                rt::ok!(DebugFieldType::get_type_string(t.p(), &raw const debug_field_type, TypeStorage::AsStoredInHeap));
+            print_str(print_str(print_string(print_str(print_string(print_str(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_str(print_string(print_str(print_string(print_str(print_str(print_string(print_str(get_props_impl, c"  if (".p()), validity.p()), c" == d::MemoryAccessResult::kOk) {\n".p()), c"    result.push_back(std::make_unique<ObjectProperty>(\"".p()), field.name_and_type.name.p()), c"\", ".p()), {
+                rt::ok!(debug_field_type.get_type_string(t.p(), TypeStorage::AsStoredInHeap));
                 t.live()
-            }), c", ".as_ptr()), c"address_ - i::kHeapObjectTag + std::get<1>(".as_ptr()), &raw const value), c"), ".as_ptr()), c"std::get<2>(".as_ptr()), &raw const value), c")".as_ptr()), c", ".as_ptr()), rt::ok!(DebugFieldType::get_size(&raw const debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), &raw const property_kind), c"));\n".as_ptr()), c"  }\n".as_ptr());
+            }), c", ".p()), c"address_ - i::kHeapObjectTag + std::get<1>(".p()), value.p()), c"), ".p()), c"std::get<2>(".p()), value.p()), c")".p()), c", ".p()).shl_usize(rt::ok!(debug_field_type.get_size())), c", ".p()), struct_field_list.p()), c", ".p()), property_kind.p()), c"));\n".p()), c"  }\n".p());
         }
         return;
     }
     {
         rt::temp!(t, string);
         rt::temp!(t_2, string);
-        print_str(print_string(print_str(print_string(print_str(ostream::shl_usize(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(get_props_impl, c"  result.push_back(std::make_unique<ObjectProperty>(\"".as_ptr()), &raw const (*field).name_and_type.name), c"\", ".as_ptr()), {
-            rt::ok!(DebugFieldType::get_type_string(t.p(), &raw const debug_field_type, TypeStorage::AsStoredInHeap));
+        print_str(print_string(print_str(print_string(print_str(print_str(print_string(print_str(print_string(print_str(print_string(print_str(print_string(print_str(get_props_impl, c"  result.push_back(std::make_unique<ObjectProperty>(\"".p()), field.name_and_type.name.p()), c"\", ".p()), {
+            rt::ok!(debug_field_type.get_type_string(t.p(), TypeStorage::AsStoredInHeap));
             t.live()
-        }), c", ".as_ptr()), {
-            DebugFieldType::get_address_getter(t_2.p(), &raw mut debug_field_type);
+        }), c", ".p()), {
+            debug_field_type.get_address_getter(t_2.p());
             t_2.live()
-        }), c"(), ".as_ptr()), &raw const count_value), c", ".as_ptr()), rt::ok!(DebugFieldType::get_size(&raw const debug_field_type))), c", ".as_ptr()), &raw const struct_field_list), c", ".as_ptr()), &raw const property_kind), c"));\n".as_ptr());
+        }), c"(), ".p()), count_value.p()), c", ".p()).shl_usize(rt::ok!(debug_field_type.get_size())), c", ".p()), struct_field_list.p()), c", ".p()), property_kind.p()), c"));\n".p());
     }
 }
 
@@ -870,17 +812,17 @@ pub unsafe fn generate_get_props_chunk_for_field(
 ///              TqObjectVisitor. Each class Foo gets its own virtual method
 ///              VisitFoo in TqObjectVisitor.
 pub unsafe fn generate_class_debug_reader(
-    type_: *const ClassType,
-    h_contents: *mut ostream,
-    cc_contents: *mut ostream,
-    visitor: *mut ostream,
-    done: *mut UnorderedSetClassType,
+    type_: Ptr<ClassType>,
+    h_contents: Ptr<ostream>,
+    cc_contents: Ptr<ostream>,
+    visitor: Ptr<ostream>,
+    done: Ptr<UnorderedSetClassType>,
 ) {
     // Make sure each class only gets generated once.
-    if !UnorderedSetClassType::insert_class_type(done, &mut { type_ }).second {
+    if !done.insert_2(Ptr::to(&mut { type_ })).second {
         return;
     }
-    let super_type: *const ClassType = ClassType::get_super_class(type_);
+    let super_type: Ptr<ClassType> = type_.get_super_class();
     // We must emit the classes in dependency order. If the super class hasn't
     // been emitted yet, go handle it first.
     if !super_type.is_null() {
@@ -888,310 +830,271 @@ pub unsafe fn generate_class_debug_reader(
     }
     // Classes with undefined layout don't grant any particular value here and may
     // not correspond with actual C++ classes, so skip them.
-    if ClassType::has_undefined_layout(type_) {
+    if type_.has_undefined_layout() {
         return;
     }
-    rt::scoped!(string, name = string::new_copy(AggregateType::name(type_ as *const AggregateType)));
+    rt::scoped!(string, name = string::new_copy(type_.name()));
     rt::scoped!(
         string,
         super_name = if super_type.is_null() {
-            string::with_value(c"Object".as_ptr(), rt::zeroed!(allocator<i8>))
+            string::with_value(c"Object".p(), rt::zeroed!(allocator<i8>))
         } else {
-            string::new_copy(AggregateType::name(super_type as *const AggregateType))
+            string::new_copy(super_type.name())
         }
     );
     print_str(
         print_string(
-            print_str(
-                print_string(print_str(h_contents, c"\nclass Tq".as_ptr()), &raw const name),
-                c" : public Tq".as_ptr(),
-            ),
-            &raw const super_name,
+            print_str(print_string(print_str(h_contents, c"\nclass Tq".p()), name.p()), c" : public Tq".p()),
+            super_name.p(),
         ),
-        c" {\n".as_ptr(),
+        c" {\n".p(),
     );
-    print_str(h_contents, c" public:\n".as_ptr());
+    print_str(h_contents, c" public:\n".p());
     print_str(
         print_string(
             print_str(
-                print_string(print_str(h_contents, c"  inline Tq".as_ptr()), &raw const name),
-                c"(uintptr_t address) : Tq".as_ptr(),
+                print_string(print_str(h_contents, c"  inline Tq".p()), name.p()),
+                c"(uintptr_t address) : Tq".p(),
             ),
-            &raw const super_name,
+            super_name.p(),
         ),
-        c"(address) {}\n".as_ptr(),
+        c"(address) {}\n".p(),
     );
-    print_str(h_contents, TQ_OBJECT_OVERRIDE_DECLS.p() as *const i8);
+    print_str(h_contents, TQ_OBJECT_OVERRIDE_DECLS.p().cast());
+    print_str(print_string(print_str(cc_contents, c"\nconst char* Tq".p()), name.p()), c"::GetName() const {\n".p());
+    print_str(print_string(print_str(cc_contents, c"  return \"v8::internal::".p()), name.p()), c"\";\n".p());
+    print_str(cc_contents, c"}\n".p());
     print_str(
-        print_string(print_str(cc_contents, c"\nconst char* Tq".as_ptr()), &raw const name),
-        c"::GetName() const {\n".as_ptr(),
+        print_string(print_str(cc_contents, c"\nvoid Tq".p()), name.p()),
+        c"::Visit(TqObjectVisitor* visitor) const {\n".p(),
     );
+    print_str(print_string(print_str(cc_contents, c"  visitor->Visit".p()), name.p()), c"(this);\n".p());
+    print_str(cc_contents, c"}\n".p());
     print_str(
-        print_string(print_str(cc_contents, c"  return \"v8::internal::".as_ptr()), &raw const name),
-        c"\";\n".as_ptr(),
-    );
-    print_str(cc_contents, c"}\n".as_ptr());
-    print_str(
-        print_string(print_str(cc_contents, c"\nvoid Tq".as_ptr()), &raw const name),
-        c"::Visit(TqObjectVisitor* visitor) const {\n".as_ptr(),
-    );
-    print_str(
-        print_string(print_str(cc_contents, c"  visitor->Visit".as_ptr()), &raw const name),
-        c"(this);\n".as_ptr(),
-    );
-    print_str(cc_contents, c"}\n".as_ptr());
-    print_str(
-        print_string(print_str(cc_contents, c"\nbool Tq".as_ptr()), &raw const name),
-        c"::IsSuperclassOf(const TqObject* other) const {\n".as_ptr(),
+        print_string(print_str(cc_contents, c"\nbool Tq".p()), name.p()),
+        c"::IsSuperclassOf(const TqObject* other) const {\n".p(),
     );
     print_str(
         print_string(
-            print_str(cc_contents, c"  return GetName() != other->GetName() && dynamic_cast<const Tq".as_ptr()),
-            &raw const name,
+            print_str(cc_contents, c"  return GetName() != other->GetName() && dynamic_cast<const Tq".p()),
+            name.p(),
         ),
-        c"*>(other) != nullptr;\n".as_ptr(),
+        c"*>(other) != nullptr;\n".p(),
     );
-    print_str(cc_contents, c"}\n".as_ptr());
+    print_str(cc_contents, c"}\n".p());
     // By default, the visitor method for this class just calls the visitor method
     // for this class's parent. This allows custom visitors to only override a few
     // classes they care about without needing to know about the entire hierarchy.
     print_str(
         print_string(
-            print_str(
-                print_string(print_str(visitor, c"  virtual void Visit".as_ptr()), &raw const name),
-                c"(const Tq".as_ptr(),
-            ),
-            &raw const name,
+            print_str(print_string(print_str(visitor, c"  virtual void Visit".p()), name.p()), c"(const Tq".p()),
+            name.p(),
         ),
-        c"* object) {\n".as_ptr(),
+        c"* object) {\n".p(),
     );
-    print_str(print_string(print_str(visitor, c"    Visit".as_ptr()), &raw const super_name), c"(object);\n".as_ptr());
-    print_str(visitor, c"  }\n".as_ptr());
+    print_str(print_string(print_str(visitor, c"    Visit".p()), super_name.p()), c"(object);\n".p());
+    print_str(visitor, c"  }\n".p());
     rt::local!(get_props_impl, stringstream);
-    stringstream::construct(get_props_impl);
+    get_props_impl.construct();
     let _get_props_impl = rt::guard(get_props_impl);
-    let range: *const vector<Field, allocator<Field>> = rt::ok!(AggregateType::fields(type_ as *const AggregateType));
-    for field in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-        if (*field).name_and_type.type_ == rt::ok!(TypeOracle::get_void_type()) {
+    let range: Ptr<vector<Field, allocator<Field>>> = rt::ok!(type_.fields());
+    for field in rt::each(range.begin().__i, range.end().__i) {
+        if field.name_and_type.type_ == rt::ok!(TypeOracle::get_void_type()) {
             continue;
         }
-        if (*field).offset.base.base.base.base.base.has_value() {
-            generate_field_address_accessor(field, &raw const name, h_contents, cc_contents);
-            rt::ok!(generate_field_value_accessor(field, &raw const name, h_contents, cc_contents));
+        if field.offset.has_value() {
+            generate_field_address_accessor(field, name.p(), h_contents, cc_contents);
+            rt::ok!(generate_field_value_accessor(field, name.p(), h_contents, cc_contents));
         }
         rt::ok!(generate_get_props_chunk_for_field(
             field,
-            (get_props_impl as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            &mut rt::scoped(string::new_copy(&raw const name)).0
+            get_props_impl.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            Ptr::to(&mut rt::scoped(string::new_copy(name.p())).0)
         ));
     }
-    print_str(h_contents, c"};\n".as_ptr());
+    print_str(h_contents, c"};\n".p());
     print_str(
-        print_string(
-            print_str(cc_contents, c"\nstd::vector<std::unique_ptr<ObjectProperty>> Tq".as_ptr()),
-            &raw const name,
-        ),
-        c"::GetProperties(d::MemoryAccessor accessor) const {\n".as_ptr(),
+        print_string(print_str(cc_contents, c"\nstd::vector<std::unique_ptr<ObjectProperty>> Tq".p()), name.p()),
+        c"::GetProperties(d::MemoryAccessor accessor) const {\n".p(),
     );
     // Start by getting the fields from the parent class.
     print_str(
         print_string(
-            print_str(cc_contents, c"  std::vector<std::unique_ptr<ObjectProperty>> result = Tq".as_ptr()),
-            &raw const super_name,
+            print_str(cc_contents, c"  std::vector<std::unique_ptr<ObjectProperty>> result = Tq".p()),
+            super_name.p(),
         ),
-        c"::GetProperties(accessor);\n".as_ptr(),
+        c"::GetProperties(accessor);\n".p(),
     );
     // Then add the fields from this class.
     {
         rt::temp!(t, string);
         print_string(cc_contents, {
-            stringstream::str(t.p(), get_props_impl);
+            get_props_impl.str(t.p());
             t.live()
         });
     }
-    print_str(cc_contents, c"  return result;\n".as_ptr());
-    print_str(cc_contents, c"}\n".as_ptr());
+    print_str(cc_contents, c"  return result;\n".p());
+    print_str(cc_contents, c"}\n".p());
 }
 
 impl ImplementationVisitor {
-    pub unsafe fn generate_class_debug_readers(this: *mut Self, output_directory: *const string) {
-        rt::scoped!(
-            string,
-            file_name = string::with_value(c"class-debug-readers".as_ptr(), rt::zeroed!(allocator<i8>))
-        );
+    pub unsafe fn generate_class_debug_readers(&self, output_directory: Ptr<string>) {
+        rt::scoped!(string, file_name = string::with_value(c"class-debug-readers".p(), rt::zeroed!(allocator<i8>)));
         rt::local!(h_contents, stringstream);
-        stringstream::construct(h_contents);
+        h_contents.construct();
         let _h_contents = rt::guard(h_contents);
         rt::local!(cc_contents, stringstream);
-        stringstream::construct(cc_contents);
+        cc_contents.construct();
         let _cc_contents = rt::guard(cc_contents);
         print_str(
-            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"// Provides the ability to read object properties in\n".as_ptr(),
+            h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            c"// Provides the ability to read object properties in\n".p(),
         );
         print_str(
-            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"// postmortem or remote scenarios, where the debuggee's\n".as_ptr(),
+            h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            c"// postmortem or remote scenarios, where the debuggee's\n".p(),
         );
         print_str(
-            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"// memory is not part of the current process's address\n".as_ptr(),
+            h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            c"// memory is not part of the current process's address\n".p(),
         );
         print_str(
-            (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"// space and must be read using a callback function.\n\n".as_ptr(),
+            h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            c"// space and must be read using a callback function.\n\n".p(),
         );
         {
             rt::local!(include_guard, IncludeGuardScope);
             {
                 rt::temp!(t, string);
-                IncludeGuardScope::construct(
-                    include_guard,
-                    (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    {
-                        add_string_copy(t.p(), &raw const file_name, c".h".as_ptr());
-                        t.live()
-                    },
-                );
+                include_guard.construct(h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), {
+                    add_string_copy(t.p(), file_name.p(), c".h".p());
+                    t.live()
+                });
             }
             let _include_guard = rt::guard(include_guard);
             print_str(
-                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"#include <cstdint>\n".as_ptr(),
+                h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"#include <cstdint>\n".p(),
             );
             print_str(
-                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"#include <vector>\n\n".as_ptr(),
+                h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"#include <vector>\n\n".p(),
             );
             {
-                let range: *const SetCppInclude = GlobalContext::cpp_includes();
-                let mut begin: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
-                    SetCppInclude::begin(range);
-                let end: __tree_const_iterator<CppInclude, *mut __tree_node<CppInclude, CppInclude>> =
-                    SetCppInclude::end(range);
+                let range: Ptr<SetCppInclude> = GlobalContext::cpp_includes();
+                let begin: __tree_const_iterator<CppInclude, Ptr<__tree_node<CppInclude, CppInclude>>> = range.begin();
+                let end: __tree_const_iterator<CppInclude, Ptr<__tree_node<CppInclude, CppInclude>>> = range.end();
                 while ne_tree_const_iterator(begin, end) {
-                    let include: *const CppInclude = __tree_const_iterator::deref::<CppInclude>(&raw const begin);
-                    if CppInclude::csa_selected(include) {
+                    let include: Ptr<CppInclude> = begin.deref();
+                    if include.csa_selected() {
                         {
                             rt::temp!(t, string);
                             print_str(
                                 print_string(
                                     print_str(
-                                        (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                                        c"#include ".as_ptr(),
+                                        h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                                        c"#include ".p(),
                                     ),
                                     {
-                                        string_literal_quote(t.p(), &raw const (*include).include_path);
+                                        string_literal_quote(t.p(), include.include_path.p());
                                         t.live()
                                     },
                                 ),
-                                c"\n".as_ptr(),
+                                c"\n".p(),
                             );
                         }
                     }
-                    __tree_const_iterator::inc(&raw mut begin);
+                    begin.inc();
                 }
             }
             print_str(
-                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"\n#include \"tools/debug_helper/debug-helper-internal.h\"\n\n".as_ptr(),
+                h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"\n#include \"tools/debug_helper/debug-helper-internal.h\"\n\n".p(),
             );
-            let wingdi_workaround: *const i8 =
-                c"// Unset a wingdi.h macro that causes conflicts.\n#ifdef GetBValue\n#undef GetBValue\n#endif\n\n"
-                    .as_ptr();
-            print_str(
-                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                wingdi_workaround,
-            );
+            let wingdi_workaround =
+                c"// Unset a wingdi.h macro that causes conflicts.\n#ifdef GetBValue\n#undef GetBValue\n#endif\n\n".p();
+            print_str(h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), wingdi_workaround);
             print_str(
                 print_string(
                     print_str(
-                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"#include \"torque-generated/".as_ptr(),
+                        cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        c"#include \"torque-generated/".p(),
                     ),
-                    &raw const file_name,
+                    file_name.p(),
                 ),
-                c".h\"\n\n".as_ptr(),
+                c".h\"\n\n".p(),
             );
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"#include \"src/objects/all-objects-inl.h\"\n".as_ptr(),
+                cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"#include \"src/objects/all-objects-inl.h\"\n".p(),
             );
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"#include \"torque-generated/debug-macros.h\"\n\n".as_ptr(),
+                cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"#include \"torque-generated/debug-macros.h\"\n\n".p(),
             );
+            print_str(cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), wingdi_workaround);
             print_str(
-                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                wingdi_workaround,
-            );
-            print_str(
-                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"namespace i = v8::internal;\n\n".as_ptr(),
+                cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"namespace i = v8::internal;\n\n".p(),
             );
             rt::local!(h_namespaces, NamespaceScope);
-            NamespaceScope::construct(
-                h_namespaces,
-                (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            h_namespaces.construct(
+                h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"debug_helper_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".p(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".p(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"debug_helper_internal".p(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
             );
             let _h_namespaces = rt::guard(h_namespaces);
             rt::local!(cc_namespaces, NamespaceScope);
-            NamespaceScope::construct(
-                cc_namespaces,
-                (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+            cc_namespaces.construct(
+                cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 initializer_list::<string>::of(
                     &rt::scoped([
-                        string::with_value(c"v8".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"internal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                        string::with_value(c"debug_helper_internal".as_ptr(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"v8".p(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"internal".p(), rt::zeroed!(allocator<i8>)),
+                        string::with_value(c"debug_helper_internal".p(), rt::zeroed!(allocator<i8>)),
                     ])
                     .0,
                 ),
             );
             let _cc_namespaces = rt::guard(cc_namespaces);
             rt::local!(visitor, stringstream);
-            stringstream::construct(visitor);
+            visitor.construct();
             let _visitor = rt::guard(visitor);
             print_str(
-                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"\nclass TqObjectVisitor {\n".as_ptr(),
+                visitor.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"\nclass TqObjectVisitor {\n".p(),
             );
+            print_str(visitor.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c" public:\n".p());
             print_str(
-                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c" public:\n".as_ptr(),
-            );
-            print_str(
-                (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"  virtual void VisitObject(const TqObject* object) {}\n".as_ptr(),
+                visitor.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"  virtual void VisitObject(const TqObject* object) {}\n".p(),
             );
             rt::scoped!(UnorderedSetClassType, done = UnorderedSetClassType::new());
             {
-                rt::local!(range, vector<*const ClassType, allocator<*const ClassType>>);
+                rt::local!(range, vector<Ptr<ClassType>, allocator<Ptr<ClassType>>>);
                 TypeOracle::get_classes(range);
                 let _range = rt::guard(range);
-                for type_ in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+                for type_ in rt::values(range.begin_mut().__i, range.end_mut().__i) {
                     rt::ok!(generate_class_debug_reader(
                         type_,
-                        (h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        (cc_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        (visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        &raw mut done
+                        h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        cc_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        visitor.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        done.p()
                     ));
                 }
             }
-            print_str((visitor as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"};\n".as_ptr());
+            print_str(visitor.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"};\n".p());
             {
                 rt::temp!(t, string);
-                print_string((h_contents as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, {
-                    stringstream::str(t.p(), visitor);
+                print_string(h_contents.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), {
+                    visitor.str(t.p());
                     t.live()
                 });
             }
@@ -1201,8 +1104,7 @@ impl ImplementationVisitor {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            Self::write_file(
-                this,
+            self.write_file(
                 {
                     add_string(
                         t_3.p(),
@@ -1210,19 +1112,19 @@ impl ImplementationVisitor {
                             add_string_string_copy(
                                 t_2.p(),
                                 {
-                                    add_string_copy(t.p(), output_directory, c"/".as_ptr());
+                                    add_string_copy(t.p(), output_directory, c"/".p());
                                     t.live()
                                 },
-                                &raw const file_name,
+                                file_name.p(),
                             );
                             t_2.live()
                         },
-                        c".h".as_ptr(),
+                        c".h".p(),
                     );
                     t_3.live()
                 },
                 {
-                    stringstream::str(t_4.p(), h_contents);
+                    h_contents.str(t_4.p());
                     t_4.live()
                 },
             );
@@ -1232,8 +1134,7 @@ impl ImplementationVisitor {
             rt::temp!(t_2, string);
             rt::temp!(t_3, string);
             rt::temp!(t_4, string);
-            Self::write_file(
-                this,
+            self.write_file(
                 {
                     add_string(
                         t_3.p(),
@@ -1241,19 +1142,19 @@ impl ImplementationVisitor {
                             add_string_string_copy(
                                 t_2.p(),
                                 {
-                                    add_string_copy(t.p(), output_directory, c"/".as_ptr());
+                                    add_string_copy(t.p(), output_directory, c"/".p());
                                     t.live()
                                 },
-                                &raw const file_name,
+                                file_name.p(),
                             );
                             t_2.live()
                         },
-                        c".cc".as_ptr(),
+                        c".cc".p(),
                     );
                     t_3.live()
                 },
                 {
-                    stringstream::str(t_4.p(), cc_contents);
+                    cc_contents.str(t_4.p());
                     t_4.live()
                 },
             );

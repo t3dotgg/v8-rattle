@@ -18,6 +18,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/netinet/in.h
 
 use crate::lib::x86_64_linux_gnu::bits::socket::sockaddr;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

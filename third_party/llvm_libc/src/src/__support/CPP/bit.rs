@@ -10,10 +10,12 @@
 //
 // From third_party/llvm-libc/src/src/__support/CPP/bit.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// This implementation of bit_cast requires trivially-constructible To, to avoid
 /// UB in the implementation.
 #[inline]
-pub unsafe fn bit_cast<To: Copy, From: Copy>(from: *const From) -> To { rt::bit_cast(*from) }
+pub unsafe fn bit_cast<To: Copy, From: Copy>(from: Ptr<From>) -> To { rt::bit_cast(*from) }
 
 #[inline]
 pub unsafe fn has_single_bit(value: u32) -> bool { value != 0 && (value & (value - 1)) == 0 }

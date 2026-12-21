@@ -11,18 +11,11 @@
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::lib::vector::VectorObjectProperty;
-
-impl pair<string, VectorObjectProperty> {
-    #[inline]
-    pub unsafe fn destroy_object_property(this: *mut Self) {
-        VectorObjectProperty::destroy_5(&raw mut (*this).second);
-        string::destroy(&raw mut (*this).first);
-    }
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl rt::Destroy for pair<string, VectorObjectProperty> {
     #[inline(always)]
     unsafe fn destroy(this: *mut pair<string, VectorObjectProperty>) {
-        pair::<string, VectorObjectProperty>::destroy_object_property(this)
+        pair::<string, VectorObjectProperty>::destroy_5(&*this)
     }
 }

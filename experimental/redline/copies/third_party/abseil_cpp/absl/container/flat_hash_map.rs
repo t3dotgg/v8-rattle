@@ -40,6 +40,7 @@ use crate::lib::utility::pair;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapNode, FlatHashMapPolicy};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{map_slot_policy, map_slot_type};
+use rt::{Place as _, Ptr, Text as _};
 
 /// -----------------------------------------------------------------------------
 /// absl::flat_hash_map
@@ -127,38 +128,38 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 ///   }
 impl rt::Destroy for FlatHashMapNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlatHashMapNode) { FlatHashMapNode::destroy::<16>(this) }
+    unsafe fn destroy(this: *mut FlatHashMapNode) { FlatHashMapNode::destroy::<16>(&*this) }
 }
 
-impl FlatHashMapPolicy<*const Node, *mut Node> {
+impl FlatHashMapPolicy<Ptr<Node>, Ptr<Node>> {
     #[inline]
     pub unsafe fn transfer_node(
-        alloc_: *mut allocator<pair<*const Node, *mut Node>>,
-        new_slot: *mut map_slot_type<*const Node, *mut Node>,
-        old_slot: *mut map_slot_type<*const Node, *mut Node>,
+        alloc_: Ptr<allocator<pair<Ptr<Node>, Ptr<Node>>>>,
+        new_slot: Ptr<map_slot_type<Ptr<Node>, Ptr<Node>>>,
+        old_slot: Ptr<map_slot_type<Ptr<Node>, Ptr<Node>>>,
     ) -> false_type {
-        map_slot_policy::<*const Node, *mut Node>::transfer_node(alloc_, new_slot, old_slot)
+        map_slot_policy::<Ptr<Node>, Ptr<Node>>::transfer_node(alloc_, new_slot, old_slot)
     }
 }
 
-impl FlatHashMapPolicy<*mut Scope, FlatHashSetStringView> {
+impl FlatHashMapPolicy<Ptr<Scope>, FlatHashSetStringView> {
     #[inline]
     pub unsafe fn transfer_scope(
-        alloc_: *mut allocator<pair<*mut Scope, FlatHashSetStringView>>,
-        new_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
-        old_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
+        alloc_: Ptr<allocator<pair<Ptr<Scope>, FlatHashSetStringView>>>,
+        new_slot: Ptr<map_slot_type<Ptr<Scope>, FlatHashSetStringView>>,
+        old_slot: Ptr<map_slot_type<Ptr<Scope>, FlatHashSetStringView>>,
     ) -> false_type {
-        map_slot_policy::<*mut Scope, FlatHashSetStringView>::transfer_scope(alloc_, new_slot, old_slot)
+        map_slot_policy::<Ptr<Scope>, FlatHashSetStringView>::transfer_scope(alloc_, new_slot, old_slot)
     }
 }
 
-impl FlatHashMapPolicy<string_view, *mut Binding> {
+impl FlatHashMapPolicy<string_view, Ptr<Binding>> {
     #[inline]
     pub unsafe fn transfer_string_view(
-        alloc_: *mut allocator<pair<string_view, *mut Binding>>,
-        new_slot: *mut map_slot_type<string_view, *mut Binding>,
-        old_slot: *mut map_slot_type<string_view, *mut Binding>,
+        alloc_: Ptr<allocator<pair<string_view, Ptr<Binding>>>>,
+        new_slot: Ptr<map_slot_type<string_view, Ptr<Binding>>>,
+        old_slot: Ptr<map_slot_type<string_view, Ptr<Binding>>>,
     ) -> false_type {
-        map_slot_policy::<string_view, *mut Binding>::transfer_string_view(alloc_, new_slot, old_slot)
+        map_slot_policy::<string_view, Ptr<Binding>>::transfer_string_view(alloc_, new_slot, old_slot)
     }
 }

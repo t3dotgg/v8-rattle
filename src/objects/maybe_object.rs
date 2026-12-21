@@ -6,11 +6,15 @@
 
 use crate::src::common::globals::{CLEARED_WEAK_HEAP_OBJECT_LOWER32, HeapObjectReferenceType, WEAK_HEAP_OBJECT_MASK};
 use crate::src::common::ptr_compr::{TrustedSpaceCompressionScheme, V8HeapCompressionScheme};
-use crate::src::heap::scavenger::Deref;
 use crate::src::objects::casting::cast;
+use crate::src::objects::compressed_slots::CompressedHeapObjectSlot;
+use crate::src::objects::slots::FullHeapObjectSlot;
 use crate::src::objects::tagged::{TaggedClearedWeakValue, TaggedHeapObject, TaggedUnion};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{HeapObjectReference, MaybeObject};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Cleared weak value with unset upper part, i.e. which does not belong to
 /// any particular pointer compression cage.
@@ -32,31 +36,36 @@ pub unsafe fn cleared_trusted_value() -> TaggedClearedWeakValue {
     TaggedClearedWeakValue::new(TrustedSpaceCompressionScheme::decompress_tagged(CLEARED_WEAK_HEAP_OBJECT_LOWER32))
 }
 
-pub trait Store: Sized {
-    unsafe fn store(
-        this: Self,
-        value: TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-    );
-}
-
 #[inline]
-pub unsafe fn update_heap_object_reference_slot<THeapObjectSlot: Copy>(slot: THeapObjectSlot, value: TaggedHeapObject)
-where
-    THeapObjectSlot: Deref + Store,
-{
-    let old_value = <THeapObjectSlot as Deref>::deref(slot).base.ptr();
+pub unsafe fn update_heap_object_reference_slot_compressed_heap_object_slot(
+    slot: CompressedHeapObjectSlot,
+    value: TaggedHeapObject,
+) {
+    let old_value = slot.deref().ptr();
     // DCHECK(!HAS_SMI_TAG(old_value));
     let new_value = value.base.ptr();
     // DCHECK(Internals::has_heap_object_tag(new_value));
-    <THeapObjectSlot as Store>::store(
-        slot,
-        cast::<
-            HeapObjectReference,
-            MaybeObject,
-            _,
-            TaggedUnion<HeapObjectReference, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >(TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::with_ptr(
-            new_value | (old_value & WEAK_HEAP_OBJECT_MASK),
-        )),
-    );
+    slot.store(cast::<HeapObjectReference, MaybeObject, _, _>(TaggedUnion::<
+        MaybeObject,
+        TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+    >::with_ptr(
+        new_value | (old_value & WEAK_HEAP_OBJECT_MASK)
+    )));
+}
+
+#[inline]
+pub unsafe fn update_heap_object_reference_slot_full_heap_object_slot(
+    slot: FullHeapObjectSlot,
+    value: TaggedHeapObject,
+) {
+    let old_value = slot.deref().ptr();
+    // DCHECK(!HAS_SMI_TAG(old_value));
+    let new_value = value.base.ptr();
+    // DCHECK(Internals::has_heap_object_tag(new_value));
+    slot.store(cast::<HeapObjectReference, MaybeObject, _, _>(TaggedUnion::<
+        MaybeObject,
+        TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>,
+    >::with_ptr(
+        new_value | (old_value & WEAK_HEAP_OBJECT_MASK)
+    )));
 }

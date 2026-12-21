@@ -6,50 +6,42 @@
 
 use std::ptr;
 use crate::include::v8_internal::KB;
-use crate::include::v8_maybe::Dtor;
 use crate::include::v8_platform::Allocator;
 use crate::include::v8_snapshot::StartupData;
 use crate::lib::absl::functional::function_ref::{FunctionRef, New};
 use crate::lib::memory::{default_delete, unique_ptr};
 use crate::lib::optional::OptionalMutexGuard;
 use crate::lib::string::string;
-use crate::src::ast::ast_value_factory::{AstStringConstants, Factory};
+use crate::src::ast::ast_value_factory::AstStringConstants;
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::mutex::Mutex;
 use crate::src::base::platform::platform::StackSlot;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::bigint::bigint::{Platform, Processor};
-use crate::src::codegen::compiler::AsLocalIsolate;
 use crate::src::common::globals::ThreadKind;
 use crate::src::compiler_dispatcher::lazy_compile_dispatcher::LazyCompileDispatcher;
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
-use crate::src::execution::stack_guard::StackGuard;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::Handle;
-use crate::src::heap::factory_base;
-use crate::src::heap::factory_base::{GetAndIncNextUniqueSfiId, Heap};
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::heap::local_heap::{
-    ExecuteBackgroundThreadWhileParkedClosure, ExecuteMainThreadWhileParkedClosure, LocalHeap,
-};
+use crate::src::heap::local_heap::{ExecuteMainThreadWhileParkedClosure, LocalHeap};
 use crate::src::init::isolate_group::IsolateGroup;
+use crate::src::interpreter::interpreter::ExecuteJobImplClosure;
 use crate::src::logging::local_logger::LocalLogger;
 use crate::src::logging::log::V8FileLogger;
 use crate::src::logging::runtime_call_stats::RuntimeCallStats;
-use crate::src::numbers::conversions::BigintProcessor;
-use crate::src::objects::intl_objects::DefaultLocale;
-use crate::src::objects::objects::{AsIsolate, Object};
+use crate::src::objects::objects::Object;
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::tagged::TaggedObject;
+use crate::src::parsing::parser::ParseOnBackgroundClosure;
 use crate::src::roots::roots::{RootIndex, RootsTable};
 use crate::src::sandbox::check::sbxcheck;
 use crate::src::sandbox::external_entity_table::ExternalEntityTableSpace;
-use crate::src::sandbox::isolate::ForSandbox;
 use crate::src::sandbox::js_dispatch_table::{JSDispatchEntry, JSDispatchTable};
-use crate::src::snapshot::deserializer::Root;
 use crate::src::utils::utils::get_current_stack_position;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
+use rt::{Place as _, Ptr, Text as _};
 
 /// HiddenLocalFactory parallels Isolate's HiddenFactory
 #[repr(C)]
@@ -58,11 +50,11 @@ pub struct HiddenLocalFactory {
     pub base: LocalFactory,
 }
 
+rt::derives!(HiddenLocalFactory, base: LocalFactory);
+
 impl HiddenLocalFactory {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, p1: *mut Isolate) {
-        LocalFactory::construct(this as *mut LocalFactory, p1);
-    }
+    pub unsafe fn construct(&self, p1: Ptr<Isolate>) { LocalFactory::construct(self, p1); }
 }
 
 /// And Isolate-like class that can be passed in to templated methods that need
@@ -78,151 +70,131 @@ pub struct LocalIsolate {
     pub heap: LocalHeap,
     /// TODO(leszeks): Extract out the fields of the Isolate we want and store
     /// those instead of the whole thing.
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub logger: unique_ptr<LocalLogger, default_delete<LocalLogger>>,
     pub thread_id: ThreadId,
     pub stack_limit: usize,
-    pub bigint_processor: *mut Processor,
+    pub bigint_processor: Ptr<Processor>,
     pub default_locale: string,
 }
 
+rt::derives!(LocalIsolate, base: HiddenLocalFactory);
+
 impl LocalIsolate {
     #[inline]
-    pub unsafe fn is_main_thread(this: *const Self) -> bool { LocalHeap::is_main_thread(Self::heap(this)) }
+    pub unsafe fn is_main_thread(&self) -> bool { self.heap().is_main_thread() }
 
     #[inline]
-    pub unsafe fn heap_mut(this: *mut Self) -> *mut LocalHeap { &raw mut (*this).heap }
+    pub unsafe fn heap_mut(&self) -> Ptr<LocalHeap> { self.heap.p() }
 
     #[inline]
-    pub unsafe fn heap(this: *const Self) -> *const LocalHeap { &raw const (*this).heap }
+    pub unsafe fn heap(&self) -> Ptr<LocalHeap> { self.heap.p() }
 
     #[inline]
-    pub unsafe fn fuzzer_rng(this: *const Self) -> *mut RandomNumberGenerator { Isolate::fuzzer_rng((*this).isolate) }
+    pub unsafe fn fuzzer_rng(&self) -> Ptr<RandomNumberGenerator> { self.isolate.fuzzer_rng() }
 
     #[inline]
-    pub unsafe fn string_table(this: *const Self) -> *mut StringTable { Isolate::string_table((*this).isolate) }
+    pub unsafe fn string_table(&self) -> Ptr<StringTable> { self.isolate.string_table() }
 
     #[inline]
-    pub unsafe fn internalized_string_access(this: *mut Self) -> *mut Mutex {
-        Isolate::internalized_string_access((*this).isolate)
+    pub unsafe fn internalized_string_access(&self) -> Ptr<Mutex> { self.isolate.internalized_string_access() }
+
+    #[inline]
+    pub unsafe fn shared_function_info_access(&self) -> Ptr<Mutex> { self.isolate.shared_function_info_access() }
+
+    #[inline]
+    pub unsafe fn ast_string_constants(&self) -> Ptr<AstStringConstants> { self.isolate.ast_string_constants() }
+
+    #[inline]
+    pub unsafe fn lazy_compile_dispatcher(&self) -> Ptr<LazyCompileDispatcher> {
+        self.isolate.lazy_compile_dispatcher()
     }
 
     #[inline]
-    pub unsafe fn shared_function_info_access(this: *mut Self) -> *mut Mutex {
-        Isolate::shared_function_info_access((*this).isolate)
-    }
-
-    #[inline]
-    pub unsafe fn ast_string_constants(this: *mut Self) -> *const AstStringConstants {
-        Isolate::ast_string_constants((*this).isolate)
-    }
-
-    #[inline]
-    pub unsafe fn lazy_compile_dispatcher(this: *mut Self) -> *mut LazyCompileDispatcher {
-        Isolate::lazy_compile_dispatcher((*this).isolate)
-    }
-
-    #[inline]
-    pub unsafe fn main_thread_logger(this: *mut Self) -> *mut V8FileLogger {
+    pub unsafe fn main_thread_logger(&self) -> Ptr<V8FileLogger> {
         // TODO(leszeks): This is needed for logging in ParseInfo. Figure out a way
         // to use the LocalLogger for this instead.
-        Isolate::v8_file_logger((*this).isolate)
+        self.isolate.v8_file_logger()
     }
 
     #[inline]
-    pub unsafe fn is_precise_binary_code_coverage(this: *const Self) -> bool {
-        Isolate::is_precise_binary_code_coverage((*this).isolate)
-    }
+    pub unsafe fn is_precise_binary_code_coverage(&self) -> bool { self.isolate.is_precise_binary_code_coverage() }
 
     #[inline]
-    pub unsafe fn factory(this: *mut Self) -> *mut LocalFactory {
+    pub unsafe fn factory(&self) -> Ptr<LocalFactory> {
         // Upcast to the privately inherited base-class using c-style casts to avoid
         // undefined behavior (as static_cast cannot cast across private bases).
-        this as *mut LocalFactory
+        self.p().cast()
     }
 
     #[inline]
-    pub unsafe fn allocator(this: *mut Self) -> *mut AccountingAllocator { Isolate::allocator((*this).isolate) }
+    pub unsafe fn allocator(&self) -> Ptr<AccountingAllocator> { self.isolate.allocator() }
 
     #[inline]
-    pub unsafe fn throw(this: *mut Self, exception: TaggedObject) { unreachable!() }
+    pub unsafe fn throw(&self, exception: TaggedObject) { unreachable!() }
 
     #[inline]
-    pub unsafe fn fatal_process_out_of_heap_memory(this: *mut Self, location: *const i8) -> ! { unreachable!() }
+    pub unsafe fn fatal_process_out_of_heap_memory(&self, location: Ptr<i8>) -> ! { unreachable!() }
 
     #[inline]
-    pub unsafe fn js_dispatch_table(this: *const Self) -> *mut JSDispatchTable {
-        Isolate::js_dispatch_table((*this).isolate)
-    }
+    pub unsafe fn js_dispatch_table(&self) -> Ptr<JSDispatchTable> { self.isolate.js_dispatch_table() }
 
     #[inline]
-    pub unsafe fn get_and_inc_next_unique_sfi_id(this: *mut Self) -> u32 {
-        Isolate::get_and_inc_next_unique_sfi_id((*this).isolate)
-    }
+    pub unsafe fn get_and_inc_next_unique_sfi_id(&self) -> u32 { self.isolate.get_and_inc_next_unique_sfi_id() }
 
     /// TODO(cbruni): rename this back to logger() once the V8FileLogger
     /// refactoring is completed.
     #[inline]
-    pub unsafe fn v8_file_logger(this: *const Self) -> *mut LocalLogger { (*this).logger.get() }
+    pub unsafe fn v8_file_logger(&self) -> Ptr<LocalLogger> { self.logger.get() }
 
     #[inline]
-    pub unsafe fn stack_limit(this: *const Self) -> usize { (*this).stack_limit }
+    pub unsafe fn stack_limit(&self) -> usize { self.stack_limit }
 
     #[inline]
-    pub unsafe fn runtime_call_stats(this: *const Self) -> *mut RuntimeCallStats { ptr::null_mut() }
+    pub unsafe fn runtime_call_stats(&self) -> Ptr<RuntimeCallStats> { Ptr::null() }
 
     #[inline]
-    pub unsafe fn bigint_processor(this: *mut Self) -> *mut Processor {
-        if (*this).bigint_processor.is_null() {
-            Self::initialize_bigint_processor(this);
+    pub unsafe fn bigint_processor(&self) -> Ptr<Processor> {
+        if self.bigint_processor.is_null() {
+            self.initialize_bigint_processor();
         }
-        (*this).bigint_processor
+        self.bigint_processor
     }
 
     #[inline]
     pub unsafe fn get_js_dispatch_table_space_for(
-        this: *mut Self,
+        &self,
         owning_slot: usize,
-    ) -> *mut ExternalEntityTableSpace<JSDispatchEntry, 536870912> {
-        Isolate::get_js_dispatch_table_space_for((*this).isolate, owning_slot)
+    ) -> Ptr<ExternalEntityTableSpace<JSDispatchEntry, 536870912>> {
+        self.isolate.get_js_dispatch_table_space_for(owning_slot)
     }
 
     #[inline]
-    pub unsafe fn as_local_isolate(this: *mut Self) -> *mut Self { this }
+    pub unsafe fn as_local_isolate(&self) -> Ptr<Self> { self.p() }
 
     /// TODO(victorgomes): Remove this when/if MacroAssembler supports LocalIsolate
     /// only constructor.
     #[inline]
-    pub unsafe fn get_main_thread_isolate_unsafe(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn get_main_thread_isolate_unsafe(&self) -> Ptr<Isolate> { self.isolate }
 
     #[inline]
-    pub unsafe fn snapshot_blob(this: *const Self) -> *const StartupData { Isolate::snapshot_blob((*this).isolate) }
+    pub unsafe fn snapshot_blob(&self) -> Ptr<StartupData> { self.isolate.snapshot_blob() }
 
     #[inline]
-    pub unsafe fn pending_message_address(this: *mut Self) -> *mut TaggedObject {
-        Isolate::pending_message_address((*this).isolate)
-    }
+    pub unsafe fn pending_message_address(&self) -> Ptr<TaggedObject> { self.isolate.pending_message_address() }
 
     #[inline]
-    pub unsafe fn next_optimization_id(this: *mut Self) -> i32 { Isolate::next_optimization_id((*this).isolate) }
+    pub unsafe fn next_optimization_id(&self) -> i32 { self.isolate.next_optimization_id() }
 
     /// See IsolateForSandbox.
     #[inline]
-    pub unsafe fn for_sandbox(this: *mut Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn for_sandbox(&self) -> Ptr<Isolate> { self.isolate }
 }
 
 impl rt::Destroy for LocalIsolate {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LocalIsolate) { LocalIsolate::destroy(this) }
+    unsafe fn destroy(this: *mut LocalIsolate) { LocalIsolate::destroy(&*this) }
 }
-
-rt::forward!(LocalIsolate as Heap<LocalHeap>: heap(this: *mut Self) -> *mut LocalHeap = Self::heap_mut);
-rt::forward!(LocalIsolate as factory_base::StringTable: string_table(this: *const Self) -> *mut StringTable = Self::string_table);
-rt::forward!(LocalIsolate as Factory<LocalFactory>: factory(this: *mut Self) -> *mut LocalFactory = Self::factory);
-rt::forward!(LocalIsolate as GetAndIncNextUniqueSfiId: get_and_inc_next_unique_sfi_id(this: *mut Self) -> u32 = Self::get_and_inc_next_unique_sfi_id);
-rt::forward!(LocalIsolate as BigintProcessor: bigint_processor(this: *mut Self) -> *mut Processor = Self::bigint_processor);
-rt::forward!(LocalIsolate as AsLocalIsolate: as_local_isolate(this: *mut Self) -> *mut Self = Self::as_local_isolate);
-rt::forward!(LocalIsolate as ForSandbox: for_sandbox(this: *mut Self) -> *mut Isolate = Self::for_sandbox);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -232,186 +204,155 @@ pub struct MutexGuardIfOffThread {
 
 impl MutexGuardIfOffThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { OptionalMutexGuard::destroy(&raw mut (*this).mutex_guard); }
+    pub unsafe fn destroy(&self) { self.mutex_guard.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut mutex: *mut Mutex, isolate: *mut LocalIsolate) {
-        (*this).mutex_guard = OptionalMutexGuard::new();
+    pub unsafe fn construct(&self, mut mutex: Ptr<Mutex>, isolate: Ptr<LocalIsolate>) {
+        self.m().mutex_guard = OptionalMutexGuard::new();
         rt::dcheck!(!mutex.is_null());
         rt::dcheck!(!isolate.is_null());
-        if !LocalIsolate::is_main_thread(isolate) {
-            OptionalMutexGuard::emplace_with_arg(&raw mut (*this).mutex_guard, &raw mut mutex);
+        if !isolate.is_main_thread() {
+            self.mutex_guard.emplace_with_arg_2::<Ptr<Ptr<Mutex>>, Ptr<Mutex>>(mutex.p());
         }
     }
 }
 
 impl rt::Destroy for MutexGuardIfOffThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MutexGuardIfOffThread) { MutexGuardIfOffThread::destroy(this) }
+    unsafe fn destroy(this: *mut MutexGuardIfOffThread) { MutexGuardIfOffThread::destroy(&*this) }
 }
 
 impl LocalIsolate {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn cage_base(this: *const Self) -> usize { Isolate::cage_base((*this).isolate) }
+    pub unsafe fn cage_base(&self) -> usize { self.isolate.cage_base() }
 
     #[inline]
-    pub unsafe fn code_cage_base(this: *const Self) -> usize { Isolate::code_cage_base((*this).isolate) }
+    pub unsafe fn code_cage_base(&self) -> usize { self.isolate.code_cage_base() }
 
     #[inline]
-    pub unsafe fn is_short_builtin_calls_enabled(this: *const Self) -> bool {
-        Isolate::is_short_builtin_calls_enabled((*this).isolate)
-    }
+    pub unsafe fn is_short_builtin_calls_enabled(&self) -> bool { self.isolate.is_short_builtin_calls_enabled() }
 
     #[inline]
-    pub unsafe fn roots_table(this: *mut Self) -> *mut RootsTable { Isolate::roots_table((*this).isolate) }
-}
+    pub unsafe fn roots_table(&self) -> Ptr<RootsTable> { self.isolate.roots_table() }
 
-rt::forward!(LocalIsolate as factory_base::RootsTable: roots_table(this: *mut Self) -> *mut RootsTable = Self::roots_table);
-
-impl LocalIsolate {
     #[inline]
     // DCHECK(RootsTable::is_immortal_immovable(index));
-    pub unsafe fn root(this: *const Self, index: RootIndex) -> TaggedObject { Isolate::root((*this).isolate, index) }
-}
+    pub unsafe fn root(&self, index: RootIndex) -> TaggedObject { self.isolate.root(index) }
 
-rt::forward!(LocalIsolate as Root: root(this: *const Self, index: RootIndex) -> TaggedObject = Self::root);
-
-impl LocalIsolate {
     #[inline]
     // DCHECK(RootsTable::is_immortal_immovable(index));
-    pub unsafe fn root_handle(this: *const Self, index: RootIndex) -> Handle<Object> {
-        Isolate::root_handle((*this).isolate, index)
-    }
+    pub unsafe fn root_handle(&self, index: RootIndex) -> Handle<Object> { self.isolate.root_handle(index) }
 
     #[inline(always)]
-    pub unsafe fn execute_main_thread_while_parked<Callback: Copy>(this: *mut Self, callback: Callback)
+    pub unsafe fn execute_main_thread_while_parked<Callback: Copy>(&self, callback: Callback)
     where
         FunctionRef<unsafe fn(usize)>:
-            New<*mut ExecuteMainThreadWhileParkedClosure<Callback>, ExecuteMainThreadWhileParkedClosure<Callback>>,
+            New<ExecuteMainThreadWhileParkedClosure<Callback>, ExecuteMainThreadWhileParkedClosure<Callback>>,
     {
-        LocalHeap::execute_main_thread_while_parked(&raw mut (*this).heap, callback);
+        self.heap.execute_main_thread_while_parked(callback);
     }
 
     #[inline(always)]
-    pub unsafe fn park_if_on_background_and_execute<Callback: Copy>(this: *mut Self, callback: Callback)
-    where
-        Callback: Call,
-        FunctionRef<unsafe fn(usize)>: New<
-                *mut ExecuteBackgroundThreadWhileParkedClosure<Callback>,
-                ExecuteBackgroundThreadWhileParkedClosure<Callback>,
-            >,
-    {
-        if Self::is_main_thread(this) {
-            <Callback as Call>::call(&raw const callback);
+    pub unsafe fn park_if_on_background_and_execute_execute_job_impl_closure(&self, callback: ExecuteJobImplClosure) {
+        if self.is_main_thread() {
+            callback.call();
         } else {
-            LocalHeap::execute_background_thread_while_parked(&raw mut (*this).heap, callback);
+            self.heap.execute_background_thread_while_parked(callback);
         }
     }
-}
 
-pub trait Call: Sized {
-    unsafe fn call(this: *const Self);
-}
+    #[inline(always)]
+    pub unsafe fn park_if_on_background_and_execute_parse_on_background_closure(
+        &self,
+        callback: ParseOnBackgroundClosure,
+    ) {
+        if self.is_main_thread() {
+            callback.call();
+        } else {
+            self.heap.execute_background_thread_while_parked(callback);
+        }
+    }
 
-impl LocalIsolate {
     /// The parameter `stack_start` is only used for stack-allocated instances,
     /// where `kind == ThreadKind::Background`.
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, kind: ThreadKind, stack_start: StackSlot) {
-        HiddenLocalFactory::construct(this as *mut HiddenLocalFactory, isolate);
-        LocalHeap::construct(
-            &raw mut (*this).heap,
-            Isolate::heap_mut(isolate),
-            kind,
-            unique_ptr::from_mutrtcvoid(ptr::null_mut()),
-            stack_start,
-        );
-        (*this).isolate = isolate;
-        let p = rt::operator_new(size_of::<LocalLogger>()) as *mut LocalLogger;
-        LocalLogger::construct(p, isolate);
-        (*this).logger = unique_ptr::with_ptr(p);
-        (*this).thread_id = ThreadId::current();
-        (*this).stack_limit = if matches!(kind, ThreadKind::Main) {
-            StackGuard::real_climit(Isolate::stack_guard(isolate))
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, kind: ThreadKind, stack_start: StackSlot) {
+        HiddenLocalFactory::construct(self, isolate);
+        self.heap.construct(isolate.heap_mut(), kind, unique_ptr::from_ptrrtcvoid(Ptr::null()), stack_start);
+        self.m().isolate = isolate;
+        let p = rt::operator_new(size_of::<LocalLogger>()).cast::<LocalLogger>();
+        p.construct(isolate);
+        self.m().logger = unique_ptr::<LocalLogger, default_delete<LocalLogger>>::with_ptr(p);
+        self.m().thread_id = ThreadId::current();
+        self.m().stack_limit = if matches!(kind, ThreadKind::Main) {
+            isolate.stack_guard().real_climit()
         } else {
             get_current_stack_position().wrapping_sub(V8_FLAGS.stack_size.to_value().wrapping_mul(KB) as usize)
         };
-        (*this).bigint_processor = ptr::null_mut();
-        (*this).default_locale = string::new_copy(Isolate::default_locale(isolate));
+        self.m().bigint_processor = Ptr::null();
+        self.m().default_locale = string::new_copy(isolate.default_locale());
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).bigint_processor.is_null() {
-            Processor::dispose((*this).bigint_processor);
+    pub unsafe fn destroy(&self) {
+        if !self.bigint_processor.is_null() {
+            self.bigint_processor.dispose();
         }
-        string::destroy(&raw mut (*this).default_locale);
-        unique_ptr::destroy_3(&raw mut (*this).logger);
-        LocalHeap::destroy(&raw mut (*this).heap);
-    }
-}
-
-rt::forward!(LocalIsolate as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl LocalIsolate {
-    pub unsafe fn register_deserializer_started(this: *mut Self) {
-        Isolate::register_deserializer_started((*this).isolate);
+        self.default_locale.destroy();
+        self.logger.destroy_2();
+        self.heap.destroy();
     }
 
-    pub unsafe fn register_deserializer_finished(this: *mut Self) {
-        Isolate::register_deserializer_finished((*this).isolate);
-    }
+    pub unsafe fn register_deserializer_started(&self) { self.isolate.register_deserializer_started(); }
 
-    pub unsafe fn has_active_deserializer(this: *const Self) -> bool {
-        Isolate::has_active_deserializer((*this).isolate)
-    }
+    pub unsafe fn register_deserializer_finished(&self) { self.isolate.register_deserializer_finished(); }
 
-    pub unsafe fn get_next_script_id(this: *mut Self) -> i32 { Isolate::get_next_script_id((*this).isolate) }
+    pub unsafe fn has_active_deserializer(&self) -> bool { self.isolate.has_active_deserializer() }
 
-    /// AsIsolate is only allowed on the main-thread. Kept out-of-line to avoid
+    pub unsafe fn get_next_script_id(&self) -> i32 { self.isolate.get_next_script_id() }
+
+    /// as_isolate is only allowed on the main-thread. Kept out-of-line to avoid
     /// inlining the SBXCHECK into cold deserializer paths.
     #[inline(never)]
-    pub unsafe fn as_isolate(this: *mut Self) -> *mut Isolate {
-        sbxcheck!(Self::is_main_thread(this), c"is_main_thread()");
-        rt::dcheck!(ThreadId::current().eq(Isolate::thread_id((*this).isolate)));
-        (*this).isolate
+    pub unsafe fn as_isolate(&self) -> Ptr<Isolate> {
+        sbxcheck!(self.is_main_thread(), c"is_main_thread()");
+        rt::dcheck!(ThreadId::current().eq(self.isolate.thread_id()));
+        self.isolate
     }
 }
-
-rt::forward!(LocalIsolate as AsIsolate: as_isolate(this: *mut Self) -> *mut Isolate = Self::as_isolate);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalBigIntPlatform {
     pub base: Platform,
-    pub allocator: *mut Allocator,
+    pub allocator: Ptr<Allocator>,
 }
+
+rt::derives!(LocalBigIntPlatform, base: Platform);
 
 impl LocalBigIntPlatform {
     #[inline]
-    pub unsafe fn interrupt_requested(this: *mut Self) -> bool { false }
+    pub unsafe fn interrupt_requested(&self) -> bool { false }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Platform::destroy(this as *mut Platform); }
+    pub unsafe fn destroy(&self) { Platform::destroy(self); }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this =
-            Self { base: Platform::new(), allocator: IsolateGroup::get_in_sandbox_allocator(IsolateGroup::current()) };
-        this.base.vptr = rt::table!(LOCAL_BIGINT_PLATFORM_VTABLE);
+        let mut this = Self { base: Platform::new(), allocator: IsolateGroup::current().get_in_sandbox_allocator() };
+        this.vptr = Ptr::new(rt::table!(LOCAL_BIGINT_PLATFORM_VTABLE));
         this
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, count: usize) -> *mut usize {
-        Allocator::allocate_uninitialized_or_crash((*this).allocator, count.wrapping_mul(size_of::<usize>()))
-            as *mut usize
+    pub unsafe fn allocate(&self, count: usize) -> Ptr<usize> {
+        self.allocator.allocate_uninitialized_or_crash(count.wrapping_mul(size_of::<usize>())).cast()
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn free(this: *mut Self, ptr: *mut usize) { Allocator::free((*this).allocator, ptr as *mut rt::c_void); }
+    pub unsafe fn free(&self, ptr: Ptr<usize>) { self.allocator.free(ptr.cast()); }
 }
 
 #[repr(C)]
@@ -429,48 +370,46 @@ pub static LOCAL_BIGINT_PLATFORM_VTABLE: rt::Const<(rt::VTable<LocalBigIntPlatfo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: LocalBigIntPlatformVtable {
-            destroy: LocalBigIntPlatform::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                LocalBigIntPlatform::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            allocate: LocalBigIntPlatform::allocate,
-            free: LocalBigIntPlatform::free,
-            interrupt_requested: LocalBigIntPlatform::interrupt_requested,
+            allocate: |p0, p1| unsafe { (*p0).allocate(p1).raw() },
+            free: |p0, p1| unsafe { (*p0).free(Ptr::new(p1)) },
+            interrupt_requested: |p0| unsafe { (*p0).interrupt_requested() },
         },
     },));
 
 impl LocalIsolate {
     /// Used for lazy initialization, based on an assumption that most
     /// LocalIsolates won't be used to parse any BigInt literals.
-    pub unsafe fn initialize_bigint_processor(this: *mut Self) {
-        (*this).bigint_processor = Processor::make(rt::new_at(
-            rt::operator_new(size_of::<LocalBigIntPlatform>()) as *mut LocalBigIntPlatform,
-            LocalBigIntPlatform::new(),
-        ) as *mut Platform);
+    pub unsafe fn initialize_bigint_processor(&self) {
+        self.m().bigint_processor = Processor::make(
+            rt::new_at(
+                rt::operator_new(size_of::<LocalBigIntPlatform>()).cast::<LocalBigIntPlatform>(),
+                LocalBigIntPlatform::new(),
+            )
+            .cast(),
+        );
     }
 }
 
 impl StackLimitCheck {
-    pub unsafe fn has_overflowed_with_local_isolate(local_isolate: *mut LocalIsolate) -> bool {
-        get_current_stack_position() < LocalIsolate::stack_limit(local_isolate)
+    pub unsafe fn has_overflowed_with_local_isolate(local_isolate: Ptr<LocalIsolate>) -> bool {
+        get_current_stack_position() < local_isolate.stack_limit()
     }
 }
 
 impl LocalIsolate {
     /// WARNING: This might be out-of-sync with the main-thread.
-    pub unsafe fn default_locale(this: *mut Self) -> *const string {
-        let res: *const string = if Self::is_main_thread(this) {
-            Isolate::default_locale((*this).isolate)
-        } else {
-            &raw const (*this).default_locale
-        };
+    pub unsafe fn default_locale(&self) -> Ptr<string> {
+        let res: Ptr<string> =
+            if self.is_main_thread() { self.isolate.default_locale() } else { self.default_locale.p() };
         // DCHECK(!res.empty());
         res
     }
 }
-
-rt::forward!(LocalIsolate as DefaultLocale: default_locale(this: *mut Self) -> *const string = Self::default_locale);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../embed/src/execution/local_isolate.rs"]

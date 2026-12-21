@@ -7,6 +7,7 @@
 use crate::builtin::__va_list_tag;
 use crate::lib::span::span;
 use crate::src::base::platform::platform::OS;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const UC16_SIZE: i32 = size_of::<u16>() as i32;
 
@@ -34,19 +35,19 @@ pub unsafe fn hex_char_of_value(value: i32) -> i8 {
     (value - 10).wrapping_add(b'A' as i32) as i8
 }
 
-pub unsafe fn vsnprintf(str_: span<i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
+pub unsafe fn vsnprintf(str_: span<i8>, format: Ptr<i8>, args: Ptr<__va_list_tag>) -> i32 {
     OS::vsnprintf(str_.data(), str_.size(), format, args)
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn snprintf(str_: span<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
+pub unsafe fn snprintf(str_: span<i8>, format: Ptr<i8>, va_: rt::Varargs) -> i32 {
     let mut args = rt::room!([__va_list_tag; 1]);
-    rt::va_start(&raw mut args as *mut rt::VaList, va_);
-    let result = vsnprintf(str_, format, &raw mut args as *mut __va_list_tag);
+    rt::va_start(args.p().cast::<rt::VaList>(), va_);
+    let result = vsnprintf(str_, format, args.p().cast());
     result
 }
 
-pub unsafe fn str_n_cpy(dest: span<i8>, src: *const i8, n: u32) {
+pub unsafe fn str_n_cpy(dest: span<i8>, src: Ptr<i8>, n: u32) {
     OS::str_n_cpy(dest.data(), dest.size(), src, n as usize);
 }
 

@@ -17,20 +17,19 @@
 use crate::lib::absl::types::span::Span;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Wraps a container's data into a `byte_span`. The lifetime of `blob` should be
 /// >= that of the returned object.
-pub unsafe fn as_byte_span_string(blob: *const string) -> Span<u8> {
-    Span::with_array(string::data(blob) as *const u8, string::size(blob).wrapping_mul(size_of::<i8>()))
+pub unsafe fn as_byte_span_string(blob: Ptr<string>) -> Span<u8> {
+    Span::with_array(blob.data().cast(), blob.size().wrapping_mul(size_of::<i8>()))
 }
 
 pub unsafe fn as_byte_span_string_view(blob: string_view) -> Span<u8> {
-    Span::with_array(blob.data() as *const u8, blob.size().wrapping_mul(size_of::<i8>()))
+    Span::with_array(blob.data().cast(), blob.size().wrapping_mul(size_of::<i8>()))
 }
 
 /// Reinterprets a `byte_span` as a string_view pointing at the same data. The
 /// lifetime of `str` should be >= that of the returned object.
 #[inline]
-pub unsafe fn as_string_view(str_: Span<u8>) -> string_view {
-    string_view::with_value(str_.data() as *const i8, str_.size())
-}
+pub unsafe fn as_string_view(str_: Span<u8>) -> string_view { string_view::with_value(str_.data().cast(), str_.size()) }

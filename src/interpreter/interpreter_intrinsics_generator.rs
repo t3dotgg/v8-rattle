@@ -10,183 +10,137 @@ use crate::lib::source_location::source_location;
 use crate::src::base::logging::unreachable;
 use crate::src::base::macros::arraysize;
 use crate::src::builtins::builtins::Builtin;
-use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_311_VALUE;
+use crate::src::builtins::copies::lib::source_location::SOURCE_LOCATION_IMPL_1877_VALUE;
 use crate::src::codegen::bailout_reason::AbortReason;
-use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
-use crate::src::codegen::tnode::{MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, Uint32T, Word32T};
-use crate::src::common::globals::GotoHint;
-use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable,
+use crate::src::codegen::tnode::{
+    IntPtrT, MachineRepresentationOf, PHI_MACHINE_REPRESENTATION_OF_OBJECT, TNode, Uint32T, Word32T,
 };
+use crate::src::common::globals::GotoHint;
+use crate::src::compiler::code_assembler::{CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::FlagValues;
 use crate::src::interpreter::interpreter_assembler::{InterpreterAssembler, RegListNodePair};
 use crate::src::interpreter::interpreter_intrinsics::IntrinsicId;
 use crate::src::objects::contexts::Context;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_generator::{JSGeneratorObject, ResumeMode};
 use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::False;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged::ReadOnly;
 use crate::src::objects::union::JSAny;
 use crate::src::zone::zone::Zone;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IntrinsicsGenerator {
-    pub isolate: *mut Isolate,
-    pub zone: *mut Zone,
-    pub assembler: *mut InterpreterAssembler,
+    pub isolate: Ptr<Isolate>,
+    pub zone: Ptr<Zone>,
+    pub assembler: Ptr<InterpreterAssembler>,
 }
 
 impl IntrinsicsGenerator {
     #[inline]
-    pub unsafe fn new(assembler: *mut InterpreterAssembler) -> Self {
-        Self {
-            isolate: CodeAssembler::isolate(assembler as *const CodeAssembler),
-            zone: CodeAssembler::zone(assembler as *const CodeAssembler),
-            assembler,
-        }
+    pub unsafe fn new(assembler: Ptr<InterpreterAssembler>) -> Self {
+        Self { isolate: assembler.isolate(), zone: assembler.zone(), assembler }
     }
 }
 
 pub unsafe fn generate_invoke_intrinsic(
-    assembler: *mut InterpreterAssembler,
+    assembler: Ptr<InterpreterAssembler>,
     function_id: TNode<Uint32T>,
     context: TNode<Context>,
-    args: *const RegListNodePair,
+    args: Ptr<RegListNodePair>,
 ) -> TNode<Object> {
-    let mut generator = IntrinsicsGenerator::new(assembler);
-    IntrinsicsGenerator::invoke_intrinsic(&raw mut generator, function_id, context, args)
+    let generator = IntrinsicsGenerator::new(assembler);
+    generator.invoke_intrinsic(function_id, context, args)
 }
 
 impl IntrinsicsGenerator {
     pub unsafe fn invoke_intrinsic(
-        this: *mut Self,
+        &self,
         function_id: TNode<Uint32T>,
         context: TNode<Context>,
-        args: *const RegListNodePair,
+        args: Ptr<RegListNodePair>,
     ) -> TNode<Object> {
-        rt::object!(
-            abort = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        rt::object!(
-            end = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
+        rt::object!(abort = CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(end = CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred));
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             result = TypedCodeAssemblerVariable::<Object>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                (*this).assembler as *mut CodeAssembler
+                self.assembler.cast()
             )
         );
         rt::object!(
-            async_function_await_caught = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_function_await_caught =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_function_enter = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_function_enter =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_function_reject = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_function_reject =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_function_resolve = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_function_resolve =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_generator_await_caught = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_generator_await_caught =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_generator_reject = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_generator_reject =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_generator_resolve = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_generator_resolve =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            async_generator_yield_with_await = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            async_generator_yield_with_await =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            create_js_generator_object = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            create_js_generator_object =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            generator_get_resume_mode = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            generator_get_resume_mode =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            generator_close = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            generator_close = CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            get_import_meta_object = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            get_import_meta_object =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            copy_data_properties = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            copy_data_properties =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            copy_data_properties_with_excluded_properties_on_stack = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            copy_data_properties_with_excluded_properties_on_stack =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            create_iter_result_object = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            create_iter_result_object =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            generator_yield_result = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            generator_yield_result =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            create_async_from_sync_iterator = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            create_async_from_sync_iterator =
+                CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        let mut labels: [*mut CodeAssemblerLabel; 17] = [
+        let mut labels: [Ptr<CodeAssemblerLabel>; 17] = [
             async_function_await_caught,
             async_function_enter,
             async_function_reject,
@@ -224,390 +178,333 @@ impl IntrinsicsGenerator {
             IntrinsicId::GeneratorYieldResult as i32,
             IntrinsicId::CreateAsyncFromSyncIterator as i32,
         ];
-        CodeAssembler::switch_i32(
-            (*this).assembler as *mut CodeAssembler,
+        self.assembler.switch_i32(
             function_id.to_node_ptr(),
             abort,
-            &raw mut cases as *const i32,
-            &raw mut labels as *mut *mut CodeAssemblerLabel,
+            cases.p().cast(),
+            labels.p().cast(),
             arraysize!(cases),
         );
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_function_await_caught);
+        self.assembler.bind(async_function_await_caught);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_function_await(this, args, context, 2);
+        let value = self.async_function_await(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_function_enter);
+        self.assembler.bind(async_function_enter);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_function_enter(this, args, context, 2);
+        let value = self.async_function_enter(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_function_reject);
+        self.assembler.bind(async_function_reject);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_function_reject(this, args, context, 2);
+        let value = self.async_function_reject(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_function_resolve);
+        self.assembler.bind(async_function_resolve);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_function_resolve(this, args, context, 2);
+        let value = self.async_function_resolve(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_generator_await_caught);
+        self.assembler.bind(async_generator_await_caught);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_generator_await(this, args, context, 2);
+        let value = self.async_generator_await(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_generator_reject);
+        self.assembler.bind(async_generator_reject);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_generator_reject(this, args, context, 2);
+        let value = self.async_generator_reject(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_generator_resolve);
+        self.assembler.bind(async_generator_resolve);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 3, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(3, args.reg_count());
         }
-        let value = Self::async_generator_resolve(this, args, context, 3);
+        let value = self.async_generator_resolve(args, context, 3);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, async_generator_yield_with_await);
+        self.assembler.bind(async_generator_yield_with_await);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::async_generator_yield_with_await(this, args, context, 2);
+        let value = self.async_generator_yield_with_await(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, create_js_generator_object);
+        self.assembler.bind(create_js_generator_object);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::create_js_generator_object(this, args, context, 2);
+        let value = self.create_js_generator_object(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, generator_get_resume_mode);
+        self.assembler.bind(generator_get_resume_mode);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 1, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(1, args.reg_count());
         }
-        let value = Self::generator_get_resume_mode(this, args, context, 1);
+        let value = self.generator_get_resume_mode(args, context, 1);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, generator_close);
+        self.assembler.bind(generator_close);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 1, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(1, args.reg_count());
         }
-        let value = Self::generator_close(this, args, context, 1);
+        let value = self.generator_close(args, context, 1);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, get_import_meta_object);
+        self.assembler.bind(get_import_meta_object);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 0, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(0, args.reg_count());
         }
-        let value = Self::get_import_meta_object(this, args, context, 0);
+        let value = self.get_import_meta_object(args, context, 0);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, copy_data_properties);
+        self.assembler.bind(copy_data_properties);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::copy_data_properties(this, args, context, 2);
+        let value = self.copy_data_properties(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind(
-            (*this).assembler as *mut CodeStubAssembler,
-            copy_data_properties_with_excluded_properties_on_stack,
-        );
-        let value = Self::copy_data_properties_with_excluded_properties_on_stack(this, args, context, -1);
+        self.assembler.bind(copy_data_properties_with_excluded_properties_on_stack);
+        let value = self.copy_data_properties_with_excluded_properties_on_stack(args, context, -1);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, create_iter_result_object);
+        self.assembler.bind(create_iter_result_object);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::create_iter_result_object(this, args, context, 2);
+        let value = self.create_iter_result_object(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, generator_yield_result);
+        self.assembler.bind(generator_yield_result);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 2, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(2, args.reg_count());
         }
-        let value = Self::generator_yield_result(this, args, context, 2);
+        let value = self.generator_yield_result(args, context, 2);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, create_async_from_sync_iterator);
+        self.assembler.bind(create_async_from_sync_iterator);
         if FlagValues::DEBUG_CODE.to_value() {
-            Self::abort_if_arg_count_mismatch(this, 1, (*args).reg_count());
+            self.abort_if_arg_count_mismatch(1, args.reg_count());
         }
-        let value = Self::create_async_from_sync_iterator(this, args, context, 1);
+        let value = self.create_async_from_sync_iterator(args, context, 1);
         if value.to_bool() {
-            TypedCodeAssemblerVariable::assign(result, value);
-            CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
+            result.assign(value);
+            self.assembler.goto(end);
         }
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, abort);
-        InterpreterAssembler::abort((*this).assembler, AbortReason::UnexpectedFunctionIDForInvokeIntrinsic);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                (*this).assembler as *mut CodeStubAssembler,
-            )),
-        );
-        CodeAssembler::goto((*this).assembler as *mut CodeAssembler, end);
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, end);
-        TypedCodeAssemblerVariable::<Object>::value_object(result)
+        self.assembler.bind(abort);
+        self.assembler.abort(AbortReason::UnexpectedFunctionIDForInvokeIntrinsic);
+        result.assign(TNode::<Object>::from_t_node_undefined_read_only(self.assembler.undefined_constant()));
+        self.assembler.goto(end);
+        self.assembler.bind(end);
+        result.value()
     }
 
     pub unsafe fn intrinsic_as_builtin_call(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         builtin: Builtin,
         arg_count: i32,
     ) -> TNode<Object> {
         match arg_count {
-            1 => CodeAssembler::call_builtin_with_arg(
-                (*this).assembler as *mut CodeAssembler,
+            1 => self.assembler.call_builtin_with_arg::<Object, Object>(
                 builtin,
                 TNode::from_t_node_context(context),
-                InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
+                self.assembler.load_register_from_register_list(args, 0),
             ),
-            2 => CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
-                (*this).assembler as *mut CodeAssembler,
+            2 => self.assembler.call_builtin_with_2_args::<Object, Object, Object>(
                 builtin,
                 TNode::from_t_node_context(context),
-                InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
-                InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 1),
+                self.assembler.load_register_from_register_list(args, 0),
+                self.assembler.load_register_from_register_list(args, 1),
             ),
-            3 => CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
-                (*this).assembler as *mut CodeAssembler,
+            3 => self.assembler.call_builtin_with_3_args::<Object, Object, Object, Object>(
                 builtin,
                 TNode::from_t_node_context(context),
-                InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
-                InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 1),
-                InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 2),
+                self.assembler.load_register_from_register_list(args, 0),
+                self.assembler.load_register_from_register_list(args, 1),
+                self.assembler.load_register_from_register_list(args, 2),
             ),
             _ => unreachable!(),
         }
     }
 
     pub unsafe fn copy_data_properties(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::CopyDataProperties, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::CopyDataProperties, arg_count)
     }
 
     pub unsafe fn copy_data_properties_with_excluded_properties_on_stack(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let offset = CodeStubAssembler::times_system_pointer_size(
-            (*this).assembler as *mut CodeStubAssembler,
-            CodeAssembler::int_ptr_constant((*this).assembler as *mut CodeAssembler, 1),
-        );
-        let base = CodeAssembler::signed_word_t(
-            (*this).assembler as *mut CodeAssembler,
-            TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_sub(
-                (*this).assembler as *mut CodeAssembler,
-                (*args).base_reg_location(),
-                offset,
-            )),
-        );
-        let excluded_property_count = CodeAssembler::int_ptr_sub(
-            (*this).assembler as *mut CodeAssembler,
-            CodeAssembler::change_int32_to_int_ptr((*this).assembler as *mut CodeAssembler, (*args).reg_count()),
-            CodeAssembler::int_ptr_constant((*this).assembler as *mut CodeAssembler, 1),
-        );
-        CodeAssembler::call_builtin_with_3_args::<Object, _, _, _>(
-            (*this).assembler as *mut CodeAssembler,
+        let offset = self.assembler.times_system_pointer_size(self.assembler.int_ptr_constant(1));
+        let base = self
+            .assembler
+            .signed_word_t(TNode::from_t_node_int_ptr_t(self.assembler.int_ptr_sub(args.base_reg_location(), offset)));
+        let excluded_property_count = self
+            .assembler
+            .int_ptr_sub(self.assembler.change_int32_to_int_ptr(args.reg_count()), self.assembler.int_ptr_constant(1));
+        self.assembler.call_builtin_with_3_args::<Object, Object, IntPtrT, IntPtrT>(
             builtin::CopyDataPropertiesWithExcludedPropertiesOnStack,
             TNode::from_t_node_context(context),
-            InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
+            self.assembler.load_register_from_register_list(args, 0),
             excluded_property_count,
             base,
         )
     }
 
     pub unsafe fn generator_yield_result(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let value = InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0);
-        let generator = InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 1);
+        let value = self.assembler.load_register_from_register_list(args, 0);
+        let generator = self.assembler.load_register_from_register_list(args, 1);
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             result = TypedCodeAssemblerVariable::<Object>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                (*this).assembler as *mut CodeAssembler
+                self.assembler.cast()
             )
         );
         rt::object!(
-            allocate = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            allocate = CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            allocate_done = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            allocate_done = CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred)
         );
         // Check whether the caller asked to skip result allocation
         // (resume_mode == NextTrySkipAlloc).
-        let mode = CodeStubAssembler::load_object_field(
-            (*this).assembler as *mut CodeStubAssembler,
-            CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
-                (*this).assembler as *mut CodeAssembler,
-                generator,
-                rt::EMPTY.as_ptr(),
-            )),
+        let mode = self.assembler.load_object_field(
+            Ptr::to(&mut (*self.assembler).cast_t_node::<Object>(generator, Ptr::new(rt::EMPTY.as_ptr())))
+                .to_t_node::<HeapObject>(),
             offset_of!(JSGeneratorObject, resume_mode) as i32,
         );
-        CodeAssembler::goto_if(
-            (*this).assembler as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
-                (*this).assembler as *mut CodeStubAssembler,
+        self.assembler.goto_if(
+            TNode::from_t_node(self.assembler.tagged_not_equal(
                 TNode::from_t_node_object(mode),
-                TNode::from_t_node_smi(CodeAssembler::smi_constant_resume_mode(
-                    (*this).assembler as *mut CodeAssembler,
-                    ResumeMode::NextTrySkipAlloc,
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_311_VALUE.p() }),
+                TNode::from_t_node_smi(self.assembler.smi_constant_resume_mode(ResumeMode::NextTrySkipAlloc)),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1877_VALUE.p() }),
             )),
             allocate,
             GotoHint::None,
         );
         // Skip allocation: ack handshake and return bare value.
-        CodeStubAssembler::store_object_field(
-            (*this).assembler as *mut CodeStubAssembler,
-            CodeAssemblerCheckedNode::to_t_node(&mut CodeAssembler::cast_t_node(
-                (*this).assembler as *mut CodeAssembler,
-                generator,
-                rt::EMPTY.as_ptr(),
-            )),
+        self.assembler.store_object_field(
+            Ptr::to(&mut (*self.assembler).cast_t_node::<Object>(generator, Ptr::new(rt::EMPTY.as_ptr())))
+                .to_t_node::<HeapObject>(),
             offset_of!(JSGeneratorObject, resume_mode) as i32,
-            CodeAssembler::smi_constant_resume_mode(
-                (*this).assembler as *mut CodeAssembler,
-                ResumeMode::NextAllocSkipped,
-            ),
+            self.assembler.smi_constant_resume_mode(ResumeMode::NextAllocSkipped),
         );
-        TypedCodeAssemblerVariable::assign(result, value);
-        CodeAssembler::goto((*this).assembler as *mut CodeAssembler, allocate_done);
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, allocate);
-        TypedCodeAssemblerVariable::assign(
-            result,
-            CodeAssembler::call_builtin_with_2_args::<Object, _, _>(
-                (*this).assembler as *mut CodeAssembler,
-                builtin::CreateIterResultObject,
-                TNode::from_t_node_context(context),
-                value,
-                CodeStubAssembler::false_constant((*this).assembler as *mut CodeStubAssembler),
-            ),
-        );
-        CodeAssembler::goto((*this).assembler as *mut CodeAssembler, allocate_done);
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, allocate_done);
-        CodeAssembler::unchecked_cast_t_node::<Object, _>(
-            (*this).assembler as *mut CodeAssembler,
-            TypedCodeAssemblerVariable::<Object>::value_object(result),
-        )
+        result.assign(value);
+        self.assembler.goto(allocate_done);
+        self.assembler.bind(allocate);
+        result.assign(self.assembler.call_builtin_with_2_args::<Object, Object, ReadOnly<False>>(
+            builtin::CreateIterResultObject,
+            TNode::from_t_node_context(context),
+            value,
+            self.assembler.false_constant(),
+        ));
+        self.assembler.goto(allocate_done);
+        self.assembler.bind(allocate_done);
+        self.assembler.unchecked_cast_t_node::<Object, Object>(result.value())
     }
 
     pub unsafe fn create_iter_result_object(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::CreateIterResultObject, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::CreateIterResultObject, arg_count)
     }
 
     pub unsafe fn create_async_from_sync_iterator(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let sync_iterator = CodeAssemblerCheckedNode::to_t_node::<JSAny>(&mut CodeAssembler::cast_t_node(
-            (*this).assembler as *mut CodeAssembler,
-            InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
-            rt::EMPTY.as_ptr(),
-        ));
-        TNode::from_t_node_js_any(CodeStubAssembler::create_async_from_sync_iterator(
-            (*this).assembler as *mut CodeStubAssembler,
-            context,
-            sync_iterator,
+        let sync_iterator = Ptr::to(&mut (*self.assembler).cast_t_node::<Object>(
+            self.assembler.load_register_from_register_list(args, 0),
+            Ptr::new(rt::EMPTY.as_ptr()),
         ))
+        .to_t_node::<JSAny>();
+        TNode::from_t_node_js_any(self.assembler.create_async_from_sync_iterator(context, sync_iterator))
     }
 
     pub unsafe fn create_js_generator_object(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::CreateGeneratorObject, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::CreateGeneratorObject, arg_count)
     }
 
     pub unsafe fn generator_get_resume_mode(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let generator = CodeAssemblerCheckedNode::to_t_node::<JSGeneratorObject>(&mut CodeAssembler::cast_t_node(
-            (*this).assembler as *mut CodeAssembler,
-            InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
-            rt::EMPTY.as_ptr(),
-        ));
-        let value = CodeStubAssembler::load_object_field(
-            (*this).assembler as *mut CodeStubAssembler,
+        let generator = Ptr::to(&mut (*self.assembler).cast_t_node::<Object>(
+            self.assembler.load_register_from_register_list(args, 0),
+            Ptr::new(rt::EMPTY.as_ptr()),
+        ))
+        .to_t_node::<JSGeneratorObject>();
+        let value = self.assembler.load_object_field(
             TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, resume_mode) as i32,
         );
@@ -615,134 +512,113 @@ impl IntrinsicsGenerator {
     }
 
     pub unsafe fn generator_close(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        let generator = CodeAssemblerCheckedNode::to_t_node::<JSGeneratorObject>(&mut CodeAssembler::cast_t_node(
-            (*this).assembler as *mut CodeAssembler,
-            InterpreterAssembler::load_register_from_register_list((*this).assembler, args, 0),
-            rt::EMPTY.as_ptr(),
-        ));
-        CodeStubAssembler::store_object_field_no_write_barrier_i32::<_, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
-            (*this).assembler as *mut CodeStubAssembler,
+        let generator = Ptr::to(&mut (*self.assembler).cast_t_node::<Object>(
+            self.assembler.load_register_from_register_list(args, 0),
+            Ptr::new(rt::EMPTY.as_ptr()),
+        ))
+        .to_t_node::<JSGeneratorObject>();
+        self.assembler.store_object_field_no_write_barrier_i32::<Smi, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
             TNode::from_t_node_js_generator_object(generator),
             offset_of!(JSGeneratorObject, continuation) as i32,
-            CodeAssembler::smi_constant_i32(
-                (*this).assembler as *mut CodeAssembler,
-                JSGeneratorObject::GENERATOR_CLOSED,
-            ),
+            self.assembler.smi_constant_i32(JSGeneratorObject::GENERATOR_CLOSED),
         );
-        TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            (*this).assembler as *mut CodeStubAssembler,
-        ))
+        TNode::from_t_node_undefined_read_only(self.assembler.undefined_constant())
     }
 
     pub unsafe fn get_import_meta_object(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        CodeStubAssembler::get_import_meta_object((*this).assembler as *mut CodeStubAssembler, context)
+        self.assembler.get_import_meta_object(context)
     }
 
     pub unsafe fn async_function_await(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncFunctionAwait, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncFunctionAwait, arg_count)
     }
 
     pub unsafe fn async_function_enter(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncFunctionEnter, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncFunctionEnter, arg_count)
     }
 
     pub unsafe fn async_function_reject(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncFunctionReject, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncFunctionReject, arg_count)
     }
 
     pub unsafe fn async_function_resolve(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncFunctionResolve, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncFunctionResolve, arg_count)
     }
 
     pub unsafe fn async_generator_await(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncGeneratorAwait, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncGeneratorAwait, arg_count)
     }
 
     pub unsafe fn async_generator_reject(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncGeneratorReject, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncGeneratorReject, arg_count)
     }
 
     pub unsafe fn async_generator_resolve(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncGeneratorResolve, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncGeneratorResolve, arg_count)
     }
 
     pub unsafe fn async_generator_yield_with_await(
-        this: *mut Self,
-        args: *const RegListNodePair,
+        &self,
+        args: Ptr<RegListNodePair>,
         context: TNode<Context>,
         arg_count: i32,
     ) -> TNode<Object> {
-        Self::intrinsic_as_builtin_call(this, args, context, builtin::AsyncGeneratorYieldWithAwait, arg_count)
+        self.intrinsic_as_builtin_call(args, context, builtin::AsyncGeneratorYieldWithAwait, arg_count)
     }
 
-    pub unsafe fn abort_if_arg_count_mismatch(this: *mut Self, expected: i32, actual: TNode<Word32T>) {
-        rt::object!(
-            match_ = CodeAssemblerLabel::construct(
-                (*this).assembler as *mut CodeAssembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
-        );
-        let comparison = CodeAssembler::word32_equal_word32_t(
-            (*this).assembler as *mut CodeAssembler,
-            actual,
-            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                (*this).assembler as *mut CodeAssembler,
-                expected,
-            )),
-        );
-        CodeAssembler::goto_if(
-            (*this).assembler as *mut CodeAssembler,
-            TNode::from_t_node(comparison),
-            match_,
-            GotoHint::None,
-        );
-        InterpreterAssembler::abort((*this).assembler, AbortReason::WrongArgumentCountForInvokeIntrinsic);
-        CodeAssembler::goto((*this).assembler as *mut CodeAssembler, match_);
-        CodeStubAssembler::bind((*this).assembler as *mut CodeStubAssembler, match_);
+    pub unsafe fn abort_if_arg_count_mismatch(&self, expected: i32, actual: TNode<Word32T>) {
+        rt::object!(match_ = CodeAssemblerLabel::construct(self.assembler.cast(), CodeAssemblerLabelType::NonDeferred));
+        let comparison = self
+            .assembler
+            .word32_equal_word32_t(actual, TNode::from_t_node_int32_t(self.assembler.int32_constant(expected)));
+        self.assembler.goto_if(TNode::from_t_node(comparison), match_, GotoHint::None);
+        self.assembler.abort(AbortReason::WrongArgumentCountForInvokeIntrinsic);
+        self.assembler.goto(match_);
+        self.assembler.bind(match_);
     }
 }

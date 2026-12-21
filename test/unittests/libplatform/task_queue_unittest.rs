@@ -16,23 +16,19 @@ use crate::lib::tuple::tuple_0;
 use crate::src::base::logging::check;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
 use crate::src::libplatform::task_queue::TaskQueue;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    IsNullMatcher, PredicateFormatterFromMatcher, is_null, make_predicate_formatter_from_matcher_2,
-};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, UntypedFunctionMockerBase,
-};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{expect_that_5, is_null};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::FunctionMocker;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -41,29 +37,27 @@ pub struct MockTask {
     pub gmock00_run_21: FunctionMocker,
 }
 
+rt::derives!(MockTask, base: Task);
+
 impl MockTask {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Task) = Task::new();
-        (*this).base.vptr = rt::table!(MOCK_TASK_VTABLE);
-        FunctionMocker::construct_12(&raw mut (*this).gmock00_run_21);
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Task>().m() = Task::new();
+        self.m().vptr = Ptr::new(rt::table!(MOCK_TASK_VTABLE));
+        self.gmock00_run_21.construct_12();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MOCK_TASK_VTABLE);
-        FunctionMocker::destroy::<tuple_0, tuple_0, function_6>(&raw mut (*this).gmock00_run_21);
-        Task::destroy(this as *mut Task);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MOCK_TASK_VTABLE));
+        self.gmock00_run_21.destroy::<tuple_0, tuple_0, function_6>();
+        Task::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*this).gmock00_run_21.base,
-            this as *const rt::c_void,
-            c"Run".as_ptr(),
-        );
-        FunctionMocker::invoke_fn(&raw mut (*this).gmock00_run_21);
+    pub unsafe fn run(&self) {
+        self.gmock00_run_21.set_owner_and_name(self.p().cast(), c"Run".p());
+        self.gmock00_run_21.invoke_fn();
     }
 }
 
@@ -79,12 +73,12 @@ pub static MOCK_TASK_VTABLE: rt::Const<(rt::VTable<MockTaskVtable>,)> = rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MockTaskVtable {
-        destroy: MockTask::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MockTask::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: MockTask::run,
+        run: |p0| unsafe { (*p0).run() },
     },
 },));
 
@@ -92,54 +86,25 @@ pub static MOCK_TASK_VTABLE: rt::Const<(rt::VTable<MockTaskVtable>,)> = rt::Cons
 #[derive(Clone, Copy)]
 pub struct TaskQueueThread {
     pub base: Thread,
-    pub queue: *mut TaskQueue,
+    pub queue: Ptr<TaskQueue>,
 }
+
+rt::derives!(TaskQueueThread, base: Thread);
 
 impl TaskQueueThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, queue: *mut TaskQueue) {
-        Thread::construct(this as *mut Thread, &ThreadOptions::with_name(c"libplatform TaskQueueThread".as_ptr(), 0));
-        (*this).base.vptr = rt::table!(TASK_QUEUE_THREAD_VTABLE);
-        (*this).queue = queue;
+    pub unsafe fn construct(&self, queue: Ptr<TaskQueue>) {
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"libplatform TaskQueueThread".p(), 0)));
+        self.m().vptr = Ptr::new(rt::table!(TASK_QUEUE_THREAD_VTABLE));
+        self.m().queue = queue;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
-                unique_ptr<Task, default_delete<Task>>,
-                PolymorphicMatcher<IsNullMatcher>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(is_null()),
-                c"queue_->GetNext()".as_ptr(),
-                &rt::scoped(TaskQueue::get_next((*this).queue)).0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
-                        30,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn run(&self) {
+        expect_that_5!(Ptr::to(&mut rt::scoped(self.queue.get_next()).0), is_null(), unique_ptr<Task, default_delete<Task>>, c"queue_->GetNext()", c"../../test/unittests/libplatform/task-queue-unittest.cc", 30);
     }
 }
 
@@ -155,21 +120,21 @@ pub struct TaskQueueThreadVtable {
 
 impl rt::Destroy for TaskQueueThread {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TaskQueueThread) { TaskQueueThread::destroy(this) }
+    unsafe fn destroy(this: *mut TaskQueueThread) { TaskQueueThread::destroy(&*this) }
 }
 
 pub static TASK_QUEUE_THREAD_VTABLE: rt::Const<(rt::VTable<TaskQueueThreadVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TaskQueueThreadVtable {
-        destroy: TaskQueueThread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TaskQueueThread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: TaskQueueThread::run,
-        notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-        dispatch: |p0| unsafe { Thread::dispatch(p0 as *mut Thread) },
+        run: |p0| unsafe { (*p0).run() },
+        notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).dispatch() },
     },
 },));
 
@@ -179,125 +144,90 @@ pub struct TaskQueueTestBasicTest {
     pub base: Test,
 }
 
+rt::derives!(TaskQueueTestBasicTest, base: Test);
+
 impl TaskQueueTestBasicTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(queue = TaskQueue::construct());
-        let p = rt::operator_new(size_of::<MockTask>()) as *mut MockTask;
-        *p = rt::zeroed!(MockTask);
-        MockTask::construct(p);
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_ptr(p as *mut Task));
+        let p = rt::operator_new(size_of::<MockTask>()).cast::<MockTask>();
+        *p.m() = rt::zeroed!(MockTask);
+        p.construct();
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = unique_ptr::<Task, default_delete<Task>>::with_ptr(p.cast()));
         let ptr = task.get();
-        TaskQueue::append(queue, unique_ptr::new_move(&raw mut task));
+        queue.append(unique_ptr::new_move(task.p()));
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"ptr".as_ptr(),
-                c"queue.GetNext().get()".as_ptr(),
-                &raw const ptr,
-                &rt::scoped(TaskQueue::get_next(queue)).0.get(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Task>, Ptr<Task>, ()>(c"ptr".p(), c"queue.GetNext().get()".p(), ptr.p(), Ptr::to(&mut rt::scoped(queue.get_next()).0.get())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
+                        c"../../test/unittests/libplatform/task-queue-unittest.cc".p(),
                         44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        TaskQueue::terminate(queue);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<PolymorphicMatcher<IsNullMatcher>>::call::<
-                unique_ptr<Task, default_delete<Task>>,
-                PolymorphicMatcher<IsNullMatcher>,
-                (),
-                0,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(is_null()),
-                c"queue.GetNext()".as_ptr(),
-                &rt::scoped(TaskQueue::get_next(queue)).0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
-                        46,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        queue.terminate();
+        expect_that_5!(Ptr::to(&mut rt::scoped(queue.get_next()).0), is_null(), unique_ptr<Task, default_delete<Task>>, c"queue.GetNext()", c"../../test/unittests/libplatform/task-queue-unittest.cc", 46);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Basic".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"TaskQueueTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Basic".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/libplatform/task-queue-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    39,
                 ))
                 .0,
-                39,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
+                c"../../test/unittests/libplatform/task-queue-unittest.cc".p(),
                 39,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(),
+                c"../../test/unittests/libplatform/task-queue-unittest.cc".p(),
                 39,
             ),
-            UniquePtrTaskQueueTestBasicTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrTaskQueueTestBasicTest>(TestFactoryImpl::<
                     TaskQueueTestBasicTest,
                 >::new_task_queue_test_basic_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl TaskQueueTestBasicTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(TASK_QUEUE_TEST_BASIC_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(TASK_QUEUE_TEST_BASIC_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -316,15 +246,18 @@ pub static TASK_QUEUE_TEST_BASIC_TEST_VTABLE: rt::Const<(rt::VTable<TaskQueueTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TaskQueueTestBasicTestVtable {
-            destroy: TaskQueueTestBasicTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TaskQueueTestBasicTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: TaskQueueTestBasicTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -334,36 +267,38 @@ pub struct TaskQueueTestTerminateMultipleReadersTest {
     pub base: Test,
 }
 
+rt::derives!(TaskQueueTestTerminateMultipleReadersTest, base: Test);
+
 impl TaskQueueTestTerminateMultipleReadersTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(queue = TaskQueue::construct());
         rt::object!(thread1 = TaskQueueThread::construct(queue));
         rt::object!(thread2 = TaskQueueThread::construct(queue));
-        check!(Thread::start(thread1 as *mut Thread), c"thread1.Start()");
-        check!(Thread::start(thread2 as *mut Thread), c"thread2.Start()");
-        TaskQueue::terminate(queue);
-        Thread::join(thread1 as *mut Thread);
-        Thread::join(thread2 as *mut Thread);
+        check!(thread1.start(), c"thread1.Start()");
+        check!(thread2.start(), c"thread2.Start()");
+        queue.terminate();
+        thread1.join();
+        thread2.join();
     }
 }
 
-pub static TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_task_queue_test_terminate_multiple_readers_test_test_info() {
-    *TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TaskQueueTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TerminateMultipleReaders".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 50)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), 50), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".as_ptr(), 50), UniquePtrTaskQueueTestTerminateMultipleReadersTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTaskQueueTestTerminateMultipleReadersTest>(TestFactoryImpl::<TaskQueueTestTerminateMultipleReadersTest>::new_task_queue_test_terminate_multiple_readers_test())).0) as *mut TestFactoryBase)
+    *TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TaskQueueTest".p(), rt::zeroed!(allocator<i8>))).0), c"TerminateMultipleReaders".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/libplatform/task-queue-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 50)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".p(), 50), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/libplatform/task-queue-unittest.cc".p(), 50), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTaskQueueTestTerminateMultipleReadersTest>(TestFactoryImpl::<TaskQueueTestTerminateMultipleReadersTest>::new_task_queue_test_terminate_multiple_readers_test())).0).release().cast())
     };
 }
 
 impl TaskQueueTestTerminateMultipleReadersTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -383,14 +318,17 @@ pub static TASK_QUEUE_TEST_TERMINATE_MULTIPLE_READERS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TaskQueueTestTerminateMultipleReadersTestVtable {
-        destroy: TaskQueueTestTerminateMultipleReadersTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TaskQueueTestTerminateMultipleReadersTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TaskQueueTestTerminateMultipleReadersTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

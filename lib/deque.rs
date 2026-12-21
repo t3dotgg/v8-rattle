@@ -10,77 +10,27 @@
 // From third_party/libc++/src/include/deque
 
 use crate::imports::__libcpp_verbose_abort;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::include::v8_platform::{IdleTask, Task};
-use crate::lib::absl::memory::memory::Construct;
 use crate::lib::compare::strong_ordering;
-use crate::lib::iterator::{AddAssign, PushBack};
 use crate::lib::memory::{
-    ConstructAt, ConstructAtI32WithNa, __allocator_destructor, allocator, allocator_traits, default_delete, unique_ptr,
-    unique_ptr_2,
+    ConstructAt, ConstructAtChunkSourceChunk, ConstructAtF64, ConstructAtJsonObject, DestroyAt, __allocator_destructor,
+    allocator, allocator_traits, default_delete, unique_ptr, unique_ptr_2,
 };
-use crate::lib::split_buffer::{SplitBufferAllocator, SplitBufferConstructTransaction, __split_buffer_pointer_layout};
-use crate::lib::stack::{Back, NewMove};
+use crate::lib::split_buffer::{SplitBufferAllocator, SplitBufferConstructTransaction};
+use crate::lib::stack::NewMove;
 use crate::lib::utility::{pair, swap_mut};
-use crate::lib::vector::vector;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::Deref;
-use std::ptr;
+use crate::src::base::iterator::New;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::core_::environment::ArgSpec;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::cfg::Block;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
-    SnapshotTableTestKeyDataTestTestBodyData, TestBodyKeyData,
-};
-#[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::compile::Frag;
-#[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::prefilter::PrefilterInfo;
-#[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::regexp::Regexp;
-#[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::walker::WalkState;
 #[cfg(feature = "v8")]
-use crate::include::v8_inspector::V8StackTraceId;
-#[cfg(feature = "v8")]
-use crate::include::v8_isolate::Isolate;
-#[cfg(feature = "v8")]
-use crate::lib::split_buffer::{SplitBufferPointerLayoutPtrRecyclingZoneAllocator, SplitBufferRecyclingZoneAllocator};
+use crate::lib::split_buffer::SplitBufferRecyclingZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::lib::utility::PairDefaultForegroundTaskRunnerNestability;
 #[cfg(feature = "v8")]
-use crate::src::codegen::compiler::TurbofanCompilationJob;
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTableSnapshotData;
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::register_allocator_verifier::PendingAssessment;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::wasm_load_elimination_reducer;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::index::OpIndex;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::operations::VariableData;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableEntry, SnapshotTableEntryNoKeyData, SnapshotTableSnapshotData,
-};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::types::Type;
-#[cfg(feature = "v8")]
-use crate::src::handles::handles::Handle;
-#[cfg(feature = "v8")]
-use crate::src::inspector::v8_console_message::V8ConsoleMessage;
-#[cfg(feature = "v8")]
-use crate::src::logging::metrics::DelayedEventBase;
-#[cfg(feature = "v8")]
-use crate::src::maglev::maglev_ir::ValueNode;
-#[cfg(feature = "v8")]
-use crate::src::maglev::turbolev_escape_analysis::ObjectField;
+use crate::src::handles::handles::Handle_2;
 #[cfg(feature = "v8")]
 use crate::src::objects::module::{InState2, ModuleStatus};
 #[cfg(feature = "v8")]
@@ -90,13 +40,7 @@ use crate::src::objects::string::String;
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged::Tagged;
 #[cfg(feature = "v8")]
-use crate::src::objects::trusted_object::TrustedObject;
-#[cfg(feature = "v8")]
 use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapGraphEdgeType};
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_serialization::DeserializationUnit;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
 #[cfg(not(feature = "libv8.so"))]
@@ -104,436 +48,105 @@ use crate::lib::string::string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __deque_iterator<_ValueType, _Pointer, _MapPointer> {
-    pub __m_iter: *const *mut _ValueType,
-    pub __ptr: _Pointer,
-    pub _of: PhantomData<_MapPointer>,
+pub struct __deque_iterator<_ValueType> {
+    pub __m_iter: Ptr<Ptr<_ValueType>>,
+    pub __ptr: Ptr<_ValueType>,
 }
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorBoolWalkState =
-    __deque_iterator<WalkState<bool>, *mut WalkState<bool>, *mut *mut WalkState<bool>>;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorI32WalkState = __deque_iterator<WalkState<i32>, *mut WalkState<i32>, *mut *mut WalkState<i32>>;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorFrag = __deque_iterator<WalkState<Frag>, *mut WalkState<Frag>, *mut *mut WalkState<Frag>>;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorPrefilterInfo = __deque_iterator<
-    WalkState<*mut PrefilterInfo>,
-    *mut WalkState<*mut PrefilterInfo>,
-    *mut *mut WalkState<*mut PrefilterInfo>,
->;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorRegexp =
-    __deque_iterator<WalkState<*mut Regexp>, *mut WalkState<*mut Regexp>, *mut *mut WalkState<*mut Regexp>>;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorPendingAssessment = __deque_iterator<
-    pair<*const PendingAssessment, i32>,
-    *mut pair<*const PendingAssessment, i32>,
-    *mut *mut pair<*const PendingAssessment, i32>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorI32 = __deque_iterator<
-    pair<i32, V8StackTraceId>,
-    *const pair<i32, V8StackTraceId>,
-    *const *const pair<i32, V8StackTraceId>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorI32Pair =
-    __deque_iterator<pair<i32, V8StackTraceId>, *mut pair<i32, V8StackTraceId>, *mut *mut pair<i32, V8StackTraceId>>;
-
-pub type DequeIteratorUsize =
-    __deque_iterator<pair<usize, usize>, *mut pair<usize, usize>, *mut *mut pair<usize, usize>>;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorString =
-    __deque_iterator<pair<Tagged<String>, i32>, *mut pair<Tagged<String>, i32>, *mut *mut pair<Tagged<String>, i32>>;
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-pub type DequeIteratorFn = __deque_iterator<
-    pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-    *mut pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
-    *mut *mut pair<Option<unsafe fn(*mut Isolate, *mut rt::c_void)>, *mut rt::c_void>,
->;
-
-pub type DequeIteratorIdleTask = __deque_iterator<
-    unique_ptr<IdleTask, default_delete<IdleTask>>,
-    *mut unique_ptr<IdleTask, default_delete<IdleTask>>,
-    *mut *mut unique_ptr<IdleTask, default_delete<IdleTask>>,
->;
-
-pub type DequeIteratorTask = __deque_iterator<
-    unique_ptr<Task, default_delete<Task>>,
-    *mut unique_ptr<Task, default_delete<Task>>,
-    *mut *mut unique_ptr<Task, default_delete<Task>>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorTurbofanCompilationJob = __deque_iterator<
-    unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
-    *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
-    *mut *mut unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorDelayedEventBase = __deque_iterator<
-    unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>,
-    *mut unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>,
-    *mut *mut unique_ptr<DelayedEventBase, default_delete<DelayedEventBase>>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorV8ConsoleMessage = __deque_iterator<
-    unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>,
-    *mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>,
-    *mut *mut unique_ptr<V8ConsoleMessage, default_delete<V8ConsoleMessage>>,
->;
-
-#[cfg(feature = "redline")]
-pub type DequeIteratorArgSpec = __deque_iterator<
-    vector<ArgSpec, allocator<ArgSpec>>,
-    *mut vector<ArgSpec, allocator<ArgSpec>>,
-    *mut *mut vector<ArgSpec, allocator<ArgSpec>>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorDeserializationUnit = __deque_iterator<
-    vector<DeserializationUnit, allocator<DeserializationUnit>>,
-    *mut vector<DeserializationUnit, allocator<DeserializationUnit>>,
-    *mut *mut vector<DeserializationUnit, allocator<DeserializationUnit>>,
->;
 
 #[cfg(feature = "v8")]
 pub type DequeIteratorSourceTextModule = __deque_iterator<
-    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
-    *mut Handle<
-        InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
-    >,
-    *mut *mut Handle<
-        InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>,
-    >,
+    Handle_2<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
 >;
 
-#[cfg(feature = "v8")]
-pub type DequeIteratorTrustedObject =
-    __deque_iterator<Handle<TrustedObject>, *mut Handle<TrustedObject>, *mut *mut Handle<TrustedObject>>;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorSnapshotData = __deque_iterator<
-    SnapshotTableSnapshotData<bool, TestBodyKeyData>,
-    *mut SnapshotTableSnapshotData<bool, TestBodyKeyData>,
-    *mut *mut SnapshotTableSnapshotData<bool, TestBodyKeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_2 = __deque_iterator<
-    SnapshotTableSnapshotData<bool>,
-    *mut SnapshotTableSnapshotData<bool>,
-    *mut *mut SnapshotTableSnapshotData<bool>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_3 = __deque_iterator<
-    SnapshotTableSnapshotData<*const ValueNode>,
-    *mut SnapshotTableSnapshotData<*const ValueNode>,
-    *mut *mut SnapshotTableSnapshotData<*const ValueNode>,
->;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorSnapshotData_4 = __deque_iterator<
-    SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>,
-    *mut SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>,
-    *mut *mut SnapshotTableSnapshotData<i32, SnapshotTableTestKeyDataTestTestBodyData>,
->;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorSnapshotData_5 = __deque_iterator<
-    SnapshotTableSnapshotData<i32>,
-    *mut SnapshotTableSnapshotData<i32>,
-    *mut *mut SnapshotTableSnapshotData<i32>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_6 = __deque_iterator<
-    SnapshotTableSnapshotData<MapMaskAndOr>,
-    *mut SnapshotTableSnapshotData<MapMaskAndOr>,
-    *mut *mut SnapshotTableSnapshotData<MapMaskAndOr>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_7 = __deque_iterator<
-    SnapshotTableSnapshotData<OpIndex, KeyData>,
-    *mut SnapshotTableSnapshotData<OpIndex, KeyData>,
-    *mut *mut SnapshotTableSnapshotData<OpIndex, KeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_8 = __deque_iterator<
-    SnapshotTableSnapshotData<OpIndex, VariableData>,
-    *mut SnapshotTableSnapshotData<OpIndex, VariableData>,
-    *mut *mut SnapshotTableSnapshotData<OpIndex, VariableData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_9 = __deque_iterator<
-    SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>,
-    *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>,
-    *mut *mut SnapshotTableSnapshotData<OpIndex, wasm_load_elimination_reducer::KeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_10 = __deque_iterator<
-    SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>,
-    *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>,
-    *mut *mut SnapshotTableSnapshotData<StoreObservability, MaybeRedundantStoresKeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_11 = __deque_iterator<
-    SnapshotTableSnapshotData<Type>,
-    *mut SnapshotTableSnapshotData<Type>,
-    *mut *mut SnapshotTableSnapshotData<Type>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_12 = __deque_iterator<
-    SnapshotTableSnapshotData<*mut ValueNode>,
-    *mut SnapshotTableSnapshotData<*mut ValueNode>,
-    *mut *mut SnapshotTableSnapshotData<*mut ValueNode>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_13 = __deque_iterator<
-    SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
-    *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
-    *mut *mut SnapshotTableSnapshotData<*mut ValueNode, ObjectField>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorSnapshotData_14 = __deque_iterator<
-    SnapshotTableSnapshotData<ValueType>,
-    *mut SnapshotTableSnapshotData<ValueType>,
-    *mut *mut SnapshotTableSnapshotData<ValueType>,
->;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorBoolSnapshotTableEntryKeyData = __deque_iterator<
-    SnapshotTableEntry<bool, TestBodyKeyData>,
-    *mut SnapshotTableEntry<bool, TestBodyKeyData>,
-    *mut *mut SnapshotTableEntry<bool, TestBodyKeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorBoolSnapshotTableEntryNoKeyData = __deque_iterator<
-    SnapshotTableEntryNoKeyData<bool>,
-    *mut SnapshotTableEntryNoKeyData<bool>,
-    *mut *mut SnapshotTableEntryNoKeyData<bool>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorValueNodeNoKeyData = __deque_iterator<
-    SnapshotTableEntryNoKeyData<*const ValueNode>,
-    *mut SnapshotTableEntryNoKeyData<*const ValueNode>,
-    *mut *mut SnapshotTableEntryNoKeyData<*const ValueNode>,
->;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorI32SnapshotTableEntryTestBodyData = __deque_iterator<
-    SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>,
-    *mut SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>,
-    *mut *mut SnapshotTableEntry<i32, SnapshotTableTestKeyDataTestTestBodyData>,
->;
-
-#[cfg(feature = "unittests")]
-pub type DequeIteratorI32SnapshotTableEntryNoKeyData = __deque_iterator<
-    SnapshotTableEntryNoKeyData<i32>,
-    *mut SnapshotTableEntryNoKeyData<i32>,
-    *mut *mut SnapshotTableEntryNoKeyData<i32>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorMapMaskAndOr = __deque_iterator<
-    SnapshotTableEntryNoKeyData<MapMaskAndOr>,
-    *mut SnapshotTableEntryNoKeyData<MapMaskAndOr>,
-    *mut *mut SnapshotTableEntryNoKeyData<MapMaskAndOr>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorOpIndexKeyData = __deque_iterator<
-    SnapshotTableEntry<OpIndex, KeyData>,
-    *mut SnapshotTableEntry<OpIndex, KeyData>,
-    *mut *mut SnapshotTableEntry<OpIndex, KeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorOpIndexVariableData = __deque_iterator<
-    SnapshotTableEntry<OpIndex, VariableData>,
-    *mut SnapshotTableEntry<OpIndex, VariableData>,
-    *mut *mut SnapshotTableEntry<OpIndex, VariableData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorOpIndexKeyData_2 = __deque_iterator<
-    SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
-    *mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
-    *mut *mut SnapshotTableEntry<OpIndex, wasm_load_elimination_reducer::KeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorStoreObservability = __deque_iterator<
-    SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
-    *mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
-    *mut *mut SnapshotTableEntry<StoreObservability, MaybeRedundantStoresKeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorType = __deque_iterator<
-    SnapshotTableEntryNoKeyData<Type>,
-    *mut SnapshotTableEntryNoKeyData<Type>,
-    *mut *mut SnapshotTableEntryNoKeyData<Type>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorValueNodeNoKeyData_2 = __deque_iterator<
-    SnapshotTableEntryNoKeyData<*mut ValueNode>,
-    *mut SnapshotTableEntryNoKeyData<*mut ValueNode>,
-    *mut *mut SnapshotTableEntryNoKeyData<*mut ValueNode>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorValueNodeObjectField = __deque_iterator<
-    SnapshotTableEntry<*mut ValueNode, ObjectField>,
-    *mut SnapshotTableEntry<*mut ValueNode, ObjectField>,
-    *mut *mut SnapshotTableEntry<*mut ValueNode, ObjectField>,
->;
-
-#[cfg(feature = "v8")]
-pub type DequeIteratorValueType = __deque_iterator<
-    SnapshotTableEntryNoKeyData<ValueType>,
-    *mut SnapshotTableEntryNoKeyData<ValueType>,
-    *mut *mut SnapshotTableEntryNoKeyData<ValueType>,
->;
-
-impl<_ValueType: Copy> __deque_iterator<_ValueType, *const _ValueType, *const *const _ValueType> {
+impl<_ValueType: Copy> __deque_iterator<_ValueType> {
     #[inline]
-    pub unsafe fn new(__it: __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType>) -> Self {
-        Self { __m_iter: __it.__m_iter, __ptr: __it.__ptr, _of: PhantomData }
-    }
+    pub unsafe fn new(__it: Self) -> Self { Self { __m_iter: __it.__m_iter, __ptr: __it.__ptr } }
 
     #[inline]
-    pub unsafe fn inc<const N: isize>(this: *mut Self) -> *mut Self {
-        (*this).__ptr = (*this).__ptr.add(1);
-        if rt::ptr_diff((*this).__ptr, *(*this).__m_iter) == N {
-            (*this).__m_iter = (*this).__m_iter.add(1);
-            (*this).__ptr = *(*this).__m_iter;
+    pub unsafe fn deref(self) -> Ptr<_ValueType> { self.__ptr }
+
+    #[inline]
+    pub unsafe fn arrow(self) -> Ptr<_ValueType> { self.__ptr }
+
+    #[inline]
+    pub unsafe fn inc<const N: isize>(&self) -> Ptr<Self> {
+        self.m().__ptr = self.__ptr.add(1);
+        if rt::ptr_diff(self.__ptr, *self.__m_iter) == N {
+            self.m().__m_iter = self.__m_iter.add(1);
+            self.m().__ptr = *self.__m_iter;
         }
-        this
+        self.p()
     }
-}
-
-impl<_ValueType: Copy, _Pointer: Copy, _MapPointer: Copy> __deque_iterator<_ValueType, _Pointer, _MapPointer> {
-    #[inline]
-    pub unsafe fn deref(self) -> _Pointer { self.__ptr }
 
     #[inline]
-    pub unsafe fn arrow(self) -> _Pointer { self.__ptr }
-
-    #[inline]
-    pub unsafe fn with_value(__m: *const *mut _ValueType, __p: _Pointer) -> Self {
-        Self { __m_iter: __m, __ptr: __p, _of: PhantomData }
-    }
-}
-
-impl<_ValueType: Copy> __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType> {
-    #[inline]
-    pub unsafe fn inc<const N: isize>(this: *mut Self) -> *mut Self {
-        (*this).__ptr = (*this).__ptr.add(1);
-        if rt::ptr_diff((*this).__ptr, *(*this).__m_iter) == N {
-            (*this).__m_iter = (*this).__m_iter.add(1);
-            (*this).__ptr = *(*this).__m_iter;
+    pub unsafe fn dec<const N: usize>(&self) -> Ptr<Self> {
+        if self.__ptr == *self.__m_iter {
+            self.m().__m_iter = self.__m_iter.sub(1);
+            self.m().__ptr = (*self.__m_iter).add(N);
         }
-        this
+        self.m().__ptr = self.__ptr.sub(1);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn dec<const N: usize>(this: *mut Self) -> *mut Self {
-        if (*this).__ptr == *(*this).__m_iter {
-            (*this).__m_iter = (*this).__m_iter.sub(1);
-            (*this).__ptr = (*(*this).__m_iter).add(N);
-        }
-        (*this).__ptr = (*this).__ptr.sub(1);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn add_assign<const N: isize>(this: *mut Self, mut __n: isize) -> *mut Self {
+    pub unsafe fn add_assign<const N: isize>(&self, mut __n: isize) -> Ptr<Self> {
         if __n != 0 {
-            __n = __n.wrapping_add(rt::ptr_diff((*this).__ptr, *(*this).__m_iter));
+            __n = __n.wrapping_add(rt::ptr_diff(self.__ptr, *self.__m_iter));
             // (__n < 0)
             if __n > 0 {
-                (*this).__m_iter = (*this).__m_iter.offset(__n / N);
-                (*this).__ptr = (*(*this).__m_iter).offset(__n % N);
+                self.m().__m_iter = self.__m_iter.offset(__n / N);
+                self.m().__ptr = (*self.__m_iter).offset(__n % N);
             } else {
                 let z: isize = (N - 1).wrapping_sub(__n);
-                (*this).__m_iter = (*this).__m_iter.offset((z / N).wrapping_neg());
-                (*this).__ptr = (*(*this).__m_iter).offset((N - 1).wrapping_sub(z % N));
+                self.m().__m_iter = self.__m_iter.offset((z / N).wrapping_neg());
+                self.m().__ptr = (*self.__m_iter).offset((N - 1).wrapping_sub(z % N));
             }
         }
-        this
+        self.p()
     }
 
     #[inline]
     pub unsafe fn add<const N: isize>(self, __n: isize) -> Self {
-        let mut t = self;
-        Self::add_assign::<N>(&raw mut t, __n);
+        let t = self;
+        t.add_assign::<N>(__n);
         t
+    }
+
+    #[inline]
+    pub unsafe fn with_value(__m: Ptr<Ptr<_ValueType>>, __p: Ptr<_ValueType>) -> Self {
+        Self { __m_iter: __m, __ptr: __p }
     }
 }
 
 #[cfg(feature = "v8")]
-impl<_Pointer: Copy, _MapPointer: Copy>
-    __deque_iterator<PairDefaultForegroundTaskRunnerNestability, _Pointer, _MapPointer>
-{
+impl __deque_iterator<PairDefaultForegroundTaskRunnerNestability> {
     #[inline]
-    pub unsafe fn post_inc(this: *mut Self, p1: i32) -> Self
-    where
-        Self: Inc<32>,
-    {
-        let tmp = *this;
-        <Self as Inc<32>>::inc(this);
+    pub unsafe fn post_inc(&self, p1: i32) -> Self {
+        let tmp = *self;
+        self.inc::<32>();
         tmp
     }
 }
 
-impl<T: Copy> __deque_iterator<*mut T, *mut *mut T, *mut *mut *mut T> {
+impl<T: Copy> __deque_iterator<Ptr<T>> {
     #[inline]
-    pub unsafe fn sub_assign(this: *mut Self, __n: isize) -> *mut Self {
-        Self::add_assign::<64>(this, __n.wrapping_neg())
-    }
+    pub unsafe fn sub_assign(&self, __n: isize) -> Ptr<Self> { self.add_assign::<64>(__n.wrapping_neg()) }
 
     #[inline]
     pub unsafe fn sub(self, __n: isize) -> Self {
-        let mut t = self;
-        Self::sub_assign(&raw mut t, __n);
+        let t = self;
+        t.sub_assign(__n);
         t
     }
 
     #[inline]
-    pub unsafe fn index(self, __n: isize) -> *mut *mut T { self.add::<64>(__n).deref() }
+    pub unsafe fn index(self, __n: isize) -> Ptr<Ptr<T>> { self.add::<64>(__n).deref() }
 }
 
 #[inline]
 pub unsafe fn sub<_ValueType: Copy, const N: isize>(
-    __x: __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType>,
-    __y: __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType>,
+    __x: __deque_iterator<_ValueType>,
+    __y: __deque_iterator<_ValueType>,
 ) -> isize {
     if !eq(__x, __y) {
         return rt::ptr_diff(__x.__m_iter, __y.__m_iter)
@@ -545,40 +158,12 @@ pub unsafe fn sub<_ValueType: Copy, const N: isize>(
 }
 
 #[inline]
-pub unsafe fn sub_2<_ValueType: Copy, const N: isize>(
-    __x: __deque_iterator<_ValueType, *const _ValueType, *const *const _ValueType>,
-    __y: __deque_iterator<_ValueType, *const _ValueType, *const *const _ValueType>,
-) -> isize {
-    if !eq_2(__x, __y) {
-        return rt::ptr_diff(__x.__m_iter, __y.__m_iter)
-            .wrapping_mul(N)
-            .wrapping_add(rt::ptr_diff(__x.__ptr, *__x.__m_iter))
-            .wrapping_sub(rt::ptr_diff(__y.__ptr, *__y.__m_iter));
-    }
-    0
-}
-
-#[inline]
-pub unsafe fn eq<_ValueType: Copy>(
-    __x: __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType>,
-    __y: __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType>,
-) -> bool {
+pub unsafe fn eq<_ValueType: Copy>(__x: __deque_iterator<_ValueType>, __y: __deque_iterator<_ValueType>) -> bool {
     __x.__ptr == __y.__ptr
 }
 
 #[inline]
-pub unsafe fn eq_2<_ValueType: Copy>(
-    __x: __deque_iterator<_ValueType, *const _ValueType, *const *const _ValueType>,
-    __y: __deque_iterator<_ValueType, *const _ValueType, *const *const _ValueType>,
-) -> bool {
-    __x.__ptr == __y.__ptr
-}
-
-#[inline]
-pub unsafe fn cmp<T: Copy>(
-    __x: __deque_iterator<*mut T, *mut *mut T, *mut *mut *mut T>,
-    __y: __deque_iterator<*mut T, *mut *mut T, *mut *mut *mut T>,
-) -> strong_ordering {
+pub unsafe fn cmp<T: Copy>(__x: __deque_iterator<Ptr<T>>, __y: __deque_iterator<Ptr<T>>) -> strong_ordering {
     if __x.__m_iter < __y.__m_iter {
         return strong_ordering::LESS;
     }
@@ -594,41 +179,7 @@ pub unsafe fn cmp<T: Copy>(
     strong_ordering::GREATER
 }
 
-impl<_Pointer: Copy, _ValueType: Copy, _MapPointer: Copy> Deref<_Pointer, 0>
-    for __deque_iterator<_ValueType, _Pointer, _MapPointer>
-{
-    #[inline(always)]
-    unsafe fn deref(this: Self) -> _Pointer { __deque_iterator::<_ValueType, _Pointer, _MapPointer>::deref(this) }
-}
-
-impl<_ValueType: Copy, const N: isize> Inc<N> for __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType> {
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut Self {
-        __deque_iterator::<_ValueType, *mut _ValueType, *mut *mut _ValueType>::inc::<N>(this)
-    }
-}
-
-impl<_ValueType: Copy, const N: isize> Inc<N>
-    for __deque_iterator<_ValueType, *const _ValueType, *const *const _ValueType>
-{
-    #[inline(always)]
-    unsafe fn inc(this: *mut Self) -> *mut Self {
-        __deque_iterator::<_ValueType, *const _ValueType, *const *const _ValueType>::inc::<N>(this)
-    }
-}
-
-pub trait Inc<const N: isize>: Sized {
-    unsafe fn inc(this: *mut Self) -> *mut Self;
-}
-
-impl<_ValueType: Copy, const N: isize> AddAssign<N>
-    for __deque_iterator<_ValueType, *mut _ValueType, *mut *mut _ValueType>
-{
-    #[inline(always)]
-    unsafe fn add_assign(this: *mut Self, __n: isize) -> *mut Self {
-        __deque_iterator::<_ValueType, *mut _ValueType, *mut *mut _ValueType>::add_assign::<N>(this, __n)
-    }
-}
+rt::leads!([_ValueType: Copy] __deque_iterator<_ValueType> => _ValueType, |this| this.arrow());
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -637,24 +188,21 @@ pub struct __segmented_iterator_traits<_Iterator> {
     pub _of: PhantomData<_Iterator>,
 }
 
-impl<T: Copy> __segmented_iterator_traits<__deque_iterator<T, *mut T, *mut *mut T>> {
+impl<T: Copy> __segmented_iterator_traits<__deque_iterator<T>> {
     #[inline]
-    pub unsafe fn __segment(__iter: __deque_iterator<T, *mut T, *mut *mut T>) -> *const *mut T { __iter.__m_iter }
+    pub unsafe fn __segment(__iter: __deque_iterator<T>) -> Ptr<Ptr<T>> { __iter.__m_iter }
 
     #[inline]
-    pub unsafe fn __local(__iter: __deque_iterator<T, *mut T, *mut *mut T>) -> *mut T { __iter.__ptr }
+    pub unsafe fn __local(__iter: __deque_iterator<T>) -> Ptr<T> { __iter.__ptr }
 
     #[inline]
-    pub unsafe fn __begin(__iter: *const *mut T) -> *mut T { *__iter }
+    pub unsafe fn __begin(__iter: Ptr<Ptr<T>>) -> Ptr<T> { *__iter }
 
     #[inline]
-    pub unsafe fn __end<const N: usize>(__iter: *const *mut T) -> *mut T { (*__iter).add(N) }
+    pub unsafe fn __end<const N: usize>(__iter: Ptr<Ptr<T>>) -> Ptr<T> { (*__iter).add(N) }
 
     #[inline]
-    pub unsafe fn __compose<const N: usize>(
-        mut __segment: *const *mut T,
-        __local: *mut T,
-    ) -> __deque_iterator<T, *mut T, *mut *mut T> {
+    pub unsafe fn __compose<const N: usize>(mut __segment: Ptr<Ptr<T>>, __local: Ptr<T>) -> __deque_iterator<T> {
         if !__segment.is_null() && __local == Self::__end::<N>(__segment) {
             __segment = __segment.add(1);
             return __deque_iterator::with_value(__segment, *__segment);
@@ -666,7 +214,7 @@ impl<T: Copy> __segmented_iterator_traits<__deque_iterator<T, *mut T, *mut *mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct deque<_Tp> {
-    pub __map: SplitBufferAllocator<*mut _Tp>,
+    pub __map: SplitBufferAllocator<Ptr<_Tp>>,
     pub __start: usize,
     pub __size: usize,
 }
@@ -675,7 +223,7 @@ pub struct deque<_Tp> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DequeRecyclingZoneAllocator<_Tp> {
-    pub __map: SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+    pub __map: SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
     pub __start: usize,
     pub __size: usize,
     pub __alloc: RecyclingZoneAllocator<_Tp>,
@@ -683,7 +231,7 @@ pub struct DequeRecyclingZoneAllocator<_Tp> {
 
 #[cfg(feature = "v8")]
 pub type DequeSourceTextModule = DequeRecyclingZoneAllocator<
-    Handle<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
+    Handle_2<InState2<SourceTextModule, { ModuleStatus::EvaluatingAsync as i32 }, { ModuleStatus::Evaluated as i32 }>>,
 >;
 
 impl<_Tp: Copy> deque<_Tp> {
@@ -692,177 +240,133 @@ impl<_Tp: Copy> deque<_Tp> {
     pub unsafe fn new() -> Self { Self { __map: SplitBufferAllocator::new(), __start: 0, __size: 0 } }
 
     #[inline]
-    pub unsafe fn destroy<const N: usize, const M: isize>(this: *mut Self) {
-        Self::clear_2::<N, M>(this);
-        let mut i = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base);
-        let e = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
+    pub unsafe fn destroy<const N: usize, const M: isize>(&self) {
+        self.clear_2::<N, M>();
+        let mut i = self.__map.begin_mut();
+        let e = self.__map.end();
         while i != e {
-            allocator_traits::deallocate(Self::__alloc(this), *i, N);
+            allocator_traits::<allocator<_Tp>>::deallocate(self.__alloc(), *i, N);
             i = i.add(1);
         }
-        SplitBufferAllocator::destroy(&raw mut (*this).__map);
+        self.__map.destroy();
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn destroy_2<const N: usize, const M: isize>(this: *mut Self)
+    pub unsafe fn destroy_2<const N: usize, const M: isize>(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        Self::clear::<N, M>(this);
-        let mut i = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base);
-        let e = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
+        self.clear::<N, M>();
+        let mut i = self.__map.begin_mut();
+        let e = self.__map.end();
         while i != e {
-            allocator_traits::deallocate(Self::__alloc(this), *i, N);
+            allocator_traits::<allocator<_Tp>>::deallocate(self.__alloc(), *i, N);
             i = i.add(1);
         }
-        SplitBufferAllocator::destroy(&raw mut (*this).__map);
+        self.__map.destroy();
     }
 
     #[inline]
-    pub unsafe fn destroy_3<const N: usize>(this: *mut Self)
+    pub unsafe fn destroy_3<const N: usize>(&self)
     where
         Self: Clear,
     {
-        <Self as Clear>::clear(this);
-        let mut i: *mut *mut _Tp = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base);
-        let e: *mut *mut _Tp = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
+        <Self as Clear>::clear(self);
+        let mut i: Ptr<Ptr<_Tp>> = self.__map.begin_mut();
+        let e: Ptr<Ptr<_Tp>> = self.__map.end();
         while i != e {
-            allocator_traits::deallocate_allocator(Self::__alloc(this), *i, N);
+            allocator_traits::deallocate_2(self.__alloc(), *i, N);
             i = i.add(1);
         }
-        SplitBufferAllocator::destroy_2(&raw mut (*this).__map);
+        self.__map.destroy_2();
     }
 
     #[inline]
-    pub unsafe fn __alloc(this: *mut Self) -> *mut allocator<_Tp> { &raw mut (*this).__map as *mut allocator<_Tp> }
+    pub unsafe fn __alloc(&self) -> Ptr<allocator<_Tp>> { self.__map.p().cast() }
 
     // iterators:
 
     #[inline]
-    pub unsafe fn begin_mut<const N: usize>(this: *mut Self) -> __deque_iterator<_Tp, *mut _Tp, *mut *mut _Tp> {
-        let mp = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add((*this).__start / N);
-        __deque_iterator::with_value(
-            mp,
-            if __split_buffer_pointer_layout::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add((*this).__start % N)
-            },
-        )
+    pub unsafe fn begin_mut<const N: usize>(&self) -> __deque_iterator<_Tp> {
+        let mp = self.__map.begin_mut().add(self.__start / N);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(self.__start % N) })
     }
 
     #[inline]
-    pub unsafe fn begin<const N: usize>(this: *const Self) -> __deque_iterator<_Tp, *const _Tp, *const *const _Tp> {
-        let mp = __split_buffer_pointer_layout::begin(&raw const (*this).__map.base).add((*this).__start / N);
-        __deque_iterator::with_value(
-            mp,
-            if __split_buffer_pointer_layout::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add((*this).__start % N)
-            },
-        )
+    pub unsafe fn begin<const N: usize>(&self) -> __deque_iterator<_Tp> {
+        let mp = self.__map.begin().add(self.__start / N);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(self.__start % N) })
     }
 
     #[inline]
-    pub unsafe fn end_mut<const N: usize>(this: *mut Self) -> __deque_iterator<_Tp, *mut _Tp, *mut *mut _Tp> {
-        let p = Self::size(this).wrapping_add((*this).__start);
-        let mp = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / N);
-        __deque_iterator::with_value(
-            mp,
-            if __split_buffer_pointer_layout::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add(p % N)
-            },
-        )
+    pub unsafe fn end_mut<const N: usize>(&self) -> __deque_iterator<_Tp> {
+        let p = self.size().wrapping_add(self.__start);
+        let mp = self.__map.begin_mut().add(p / N);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(p % N) })
     }
 
     #[inline]
-    pub unsafe fn end_mut_2<const N: usize>(this: *mut Self) -> __deque_iterator<_Tp, *mut _Tp, *mut *mut _Tp> {
-        let p: usize = Self::size(this).wrapping_add((*this).__start);
-        let mp: *mut *mut _Tp = __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / N);
-        __deque_iterator::with_value(
-            mp,
-            if __split_buffer_pointer_layout::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add(p % N)
-            },
-        )
+    pub unsafe fn end_mut_2<const N: usize>(&self) -> __deque_iterator<_Tp> {
+        let p: usize = self.size().wrapping_add(self.__start);
+        let mp: Ptr<Ptr<_Tp>> = self.__map.begin_mut().add(p / N);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(p % N) })
     }
 
     #[inline]
-    pub unsafe fn end<const N: usize>(this: *const Self) -> __deque_iterator<_Tp, *const _Tp, *const *const _Tp> {
-        let p = Self::size(this).wrapping_add((*this).__start);
-        let mp = __split_buffer_pointer_layout::begin(&raw const (*this).__map.base).add(p / N);
-        __deque_iterator::with_value(
-            mp,
-            if __split_buffer_pointer_layout::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add(p % N)
-            },
-        )
+    pub unsafe fn end<const N: usize>(&self) -> __deque_iterator<_Tp> {
+        let p = self.size().wrapping_add(self.__start);
+        let mp = self.__map.begin().add(p / N);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(p % N) })
     }
 
     /// capacity:
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { *Self::__size(this) }
+    pub unsafe fn size(&self) -> usize { *self.__size() }
 
     #[inline]
-    pub unsafe fn __size_mut(this: *mut Self) -> *mut usize { &raw mut (*this).__size }
+    pub unsafe fn __size_mut(&self) -> Ptr<usize> { self.__size.p() }
 
     #[inline]
-    pub unsafe fn __size(this: *const Self) -> *const usize { &raw const (*this).__size }
+    pub unsafe fn __size(&self) -> Ptr<usize> { self.__size.p() }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
+    pub unsafe fn empty(&self) -> bool { self.size() == 0 }
 
     #[inline]
-    pub unsafe fn __capacity<const N: usize>(this: *const Self) -> usize {
-        if __split_buffer_pointer_layout::size(&raw const (*this).__map.base) == 0 {
-            0
-        } else {
-            __split_buffer_pointer_layout::size(&raw const (*this).__map.base).wrapping_mul(N).wrapping_sub(1)
-        }
+    pub unsafe fn __capacity<const N: usize>(&self) -> usize {
+        if self.__map.size() == 0 { 0 } else { self.__map.size().wrapping_mul(N).wrapping_sub(1) }
     }
 
     #[inline]
-    pub unsafe fn __front_spare(this: *const Self) -> usize { (*this).__start }
+    pub unsafe fn __front_spare(&self) -> usize { self.__start }
 
     #[inline]
-    pub unsafe fn __front_spare_blocks<const N: usize>(this: *const Self) -> usize { Self::__front_spare(this) / N }
+    pub unsafe fn __front_spare_blocks<const N: usize>(&self) -> usize { self.__front_spare() / N }
 
     #[inline]
-    pub unsafe fn __back_spare<const N: usize>(this: *const Self) -> usize {
-        Self::__capacity::<N>(this).wrapping_sub((*this).__start.wrapping_add(Self::size(this)))
+    pub unsafe fn __back_spare<const N: usize>(&self) -> usize {
+        self.__capacity::<N>().wrapping_sub(self.__start.wrapping_add(self.size()))
     }
 
     #[inline]
-    pub unsafe fn __back_spare_blocks<const N: usize>(this: *const Self) -> usize { Self::__back_spare::<N>(this) / N }
+    pub unsafe fn __back_spare_blocks<const N: usize>(&self) -> usize { self.__back_spare::<N>() / N }
 
     #[inline]
-    pub unsafe fn __maybe_remove_front_spare<const N: usize>(this: *mut Self, __keep_one: bool) -> bool {
-        if Self::__front_spare_blocks::<N>(this) >= 2 || (!__keep_one && Self::__front_spare_blocks::<N>(this) != 0) {
-            allocator_traits::deallocate(Self::__alloc(this), *SplitBufferAllocator::front(&raw mut (*this).__map), N);
-            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
-            (*this).__start = (*this).__start.wrapping_sub(N);
+    pub unsafe fn __maybe_remove_front_spare<const N: usize>(&self, __keep_one: bool) -> bool {
+        if self.__front_spare_blocks::<N>() >= 2 || (!__keep_one && self.__front_spare_blocks::<N>() != 0) {
+            allocator_traits::<allocator<_Tp>>::deallocate(self.__alloc(), *self.__map.front(), N);
+            self.__map.pop_front();
+            self.m().__start = self.__start.wrapping_sub(N);
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn __maybe_remove_back_spare<const N: usize>(this: *mut Self, __keep_one: bool) -> bool {
-        if Self::__back_spare_blocks::<N>(this) >= 2 || (!__keep_one && Self::__back_spare_blocks::<N>(this) != 0) {
-            allocator_traits::deallocate(
-                Self::__alloc(this),
-                *__split_buffer_pointer_layout::back(&raw mut (*this).__map.base),
-                N,
-            );
-            SplitBufferAllocator::pop_back(&raw mut (*this).__map);
+    pub unsafe fn __maybe_remove_back_spare<const N: usize>(&self, __keep_one: bool) -> bool {
+        if self.__back_spare_blocks::<N>() >= 2 || (!__keep_one && self.__back_spare_blocks::<N>() != 0) {
+            allocator_traits::<allocator<_Tp>>::deallocate(self.__alloc(), *self.__map.back(), N);
+            self.__map.pop_back();
             return true;
         }
         false
@@ -870,394 +374,394 @@ impl<_Tp: Copy> deque<_Tp> {
 
     /// element access:
     #[inline]
-    pub unsafe fn index_mut<const N: usize>(this: *mut Self, __i: usize) -> *mut _Tp {
+    pub unsafe fn index_mut<const N: usize>(&self, __i: usize) -> Ptr<_Tp> {
         rt::check!(
-            __i < Self::size(this),
+            __i < self.size(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1539: libc++ Hardening assertion __i < size() failed: deque::operator[] index out of bounds\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = (*this).__start.wrapping_add(__i);
-        (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / N)).add(p % N)
+        let p = self.__start.wrapping_add(__i);
+        (*self.__map.begin_mut().add(p / N)).add(p % N)
     }
 
     #[inline]
-    pub unsafe fn index<const N: usize>(this: *const Self, __i: usize) -> *const _Tp {
+    pub unsafe fn index<const N: usize>(&self, __i: usize) -> Ptr<_Tp> {
         rt::check!(
-            __i < Self::size(this),
+            __i < self.size(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1547: libc++ Hardening assertion __i < size() failed: deque::operator[] index out of bounds\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = (*this).__start.wrapping_add(__i);
-        (*__split_buffer_pointer_layout::begin(&raw const (*this).__map.base).add(p / N)).add(p % N)
+        let p = self.__start.wrapping_add(__i);
+        (*self.__map.begin().add(p / N)).add(p % N)
     }
 
     #[inline]
-    pub unsafe fn front<const N: usize>(this: *mut Self) -> *mut _Tp {
+    pub unsafe fn front<const N: usize>(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1570: libc++ Hardening assertion !empty() failed: deque::front called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add((*this).__start / N))
-            .add((*this).__start % N)
+        (*self.__map.begin_mut().add(self.__start / N)).add(self.__start % N)
     }
 
     #[inline]
-    pub unsafe fn back_mut<const N: usize>(this: *mut Self) -> *mut _Tp {
+    pub unsafe fn back_mut<const N: usize>(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1582: libc++ Hardening assertion !empty() failed: deque::back called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add(p / N)).add(p % N)
+        let p = self.size().wrapping_add(self.__start).wrapping_sub(1);
+        (*self.__map.begin_mut().add(p / N)).add(p % N)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
-    pub unsafe fn push_back_copy<const N: usize>(this: *mut Self, __v: *const _Tp)
+    pub unsafe fn push_back_copy<const N: usize>(&self, __v: Ptr<_Tp>)
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(*a, Self::end_mut::<N>(this).deref(), *__v);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    pub unsafe fn push_back_move<const N: usize>(this: *mut Self, __v: *mut _Tp)
-    where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
-    {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
-        }
-        // __back_spare() >= 1
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref(*a, Self::end_mut::<N>(this).deref(), *__v);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[cfg(feature = "v8")]
-    pub unsafe fn push_back<const N: usize>(this: *mut Self, __v: *mut _Tp)
-    where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
-        _Tp: NewWithZone<*mut _Tp, (), false, (), (), false>,
-    {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
-        }
-        // __back_spare() >= 1
-        allocator_traits::construct_with_arg::<_, _, (), false, (), (), false>(
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, Ptr<_Tp>, _, _, 0, 0, false>(
             *a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
+            *__v,
+        );
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn push_back_move<const N: usize>(&self, __v: Ptr<_Tp>)
+    where
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>,
+    {
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
+        }
+        // __back_spare() >= 1
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
+            *a,
+            self.end_mut::<N>().deref(),
+            *__v,
+        );
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+    }
+
+    #[cfg(feature = "v8")]
+    pub unsafe fn push_back<const N: usize>(&self, __v: Ptr<_Tp>)
+    where
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
+    {
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
+        }
+        // __back_spare() >= 1
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
+            *a,
+            self.end_mut::<N>().deref(),
             __v,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
-    pub unsafe fn push_back_move_2<const N: usize>(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn emplace_back<const N: usize>(&self) -> Ptr<_Tp>
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAt,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<_Tp>>::construct_with_arg_ref_2(*a, Self::end_mut::<N>(this).deref(), __v);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
+        allocator_traits::<allocator<_Tp>>::construct::<_Tp, allocator<_Tp>>(*a, self.end_mut::<N>().deref());
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<N>()).dec::<N>()).deref()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[cfg(feature = "v8")]
-    pub unsafe fn emplace_back<const N: usize>(this: *mut Self) -> *mut _Tp
+    pub unsafe fn emplace_back_2<_Args0: Copy, T: Copy, const N: usize>(&self, __args: Ptr<T>) -> Ptr<_Tp>
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
-        allocator_traits<allocator<_Tp>>: Construct<allocator<_Tp>, _Tp>,
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<T, _Args0, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        <allocator_traits<allocator<_Tp>> as Construct<allocator<_Tp>, _Tp>>::construct(
+        allocator_traits::<allocator<_Tp>>::construct_with_arg::<_, _Args0, _, _, 0, 0, false>(
             *a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
+            *__args,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*__deque_iterator::dec::<N>(&mut Self::end_mut::<N>(this))).deref()
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<N>()).dec::<N>()).deref()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     /// Create back capacity for one block of elements.
     /// Strong guarantee.  Either do it or don't touch anything.
     #[cfg(feature = "v8")]
-    pub unsafe fn __add_back_capacity<const N: usize>(this: *mut Self)
+    pub unsafe fn __add_back_capacity<const N: usize>(&self)
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
+        let a = self.__alloc();
         // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
         // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
-        if Self::__front_spare(this) >= N {
-            (*this).__start = (*this).__start.wrapping_sub(N);
-            let mut pt = *SplitBufferAllocator::front(&raw mut (*this).__map);
-            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
-            SplitBufferAllocator::emplace_back(&raw mut (*this).__map, &raw mut pt);
-        } else if __split_buffer_pointer_layout::size(&raw const (*this).__map.base)
-            < __split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)
-        {
+        if self.__front_spare() >= N {
+            self.m().__start = self.__start.wrapping_sub(N);
+            let mut pt = *self.__map.front();
+            self.__map.pop_front();
+            self.__map.emplace_back::<Ptr<_Tp>>(pt.p());
+        } else if self.__map.size() < self.__map.capacity() {
             // we can put the new buffer into the map, but don't shift things around
             // until it is allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
-            if __split_buffer_pointer_layout::__back_spare(&raw const (*this).__map.base) != 0 {
-                SplitBufferAllocator::emplace_back(
-                    &raw mut (*this).__map,
-                    &mut allocator_traits::allocate::<_Tp>(a, N),
-                );
+            if self.__map.__back_spare() != 0 {
+                self.__map.emplace_back::<_Tp>(Ptr::to(&mut allocator_traits::<allocator<_Tp>>::allocate(a, N)));
             } else {
-                SplitBufferAllocator::emplace_front(
-                    &raw mut (*this).__map,
-                    &mut allocator_traits::allocate::<_Tp>(a, N),
-                );
+                self.__map.emplace_front::<_Tp>(Ptr::to(&mut allocator_traits::<allocator<_Tp>>::allocate(a, N)));
                 // Done allocating, reorder capacity
-                let mut pt = *SplitBufferAllocator::front(&raw mut (*this).__map);
-                SplitBufferAllocator::pop_front(&raw mut (*this).__map);
-                SplitBufferAllocator::emplace_back(&raw mut (*this).__map, &raw mut pt);
+                let mut pt = *self.__map.front();
+                self.__map.pop_front();
+                self.__map.emplace_back::<Ptr<_Tp>>(pt.p());
             }
         } else {
             rt::scoped!(
-                SplitBufferAllocator<*mut _Tp>,
+                SplitBufferAllocator<Ptr<_Tp>>,
                 buf = SplitBufferAllocator::with_cap(
-                    2usize.wrapping_mul(__split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)).max(1),
-                    __split_buffer_pointer_layout::size(&raw const (*this).__map.base),
-                    *__split_buffer_pointer_layout::__get_allocator(&raw mut (*this).__map.base)
+                    2usize.wrapping_mul(self.__map.capacity()).max(1),
+                    self.__map.size(),
+                    *self.__map.__get_allocator()
                 )
             );
             rt::scoped!(
-                unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>,
-                hold = unique_ptr_2::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::with_ptr_move(
-                    allocator_traits::allocate::<_Tp>(a, N),
+                unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>,
+                hold = unique_ptr_2::<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>::with_ptr_move(
+                    allocator_traits::<allocator<_Tp>>::allocate(a, N),
                     __allocator_destructor::new(a, N)
                 )
             );
-            SplitBufferAllocator::emplace_back(&raw mut buf, &mut unique_ptr_2::get(&raw const hold));
-            unique_ptr_2::release(&raw mut hold);
-            let mut i = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
-            while i != __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base) {
+            buf.emplace_back::<_Tp>(Ptr::to(&mut hold.get()));
+            hold.release();
+            let mut i = self.__map.end();
+            while i != self.__map.begin_mut() {
                 i = i.sub(1);
-                SplitBufferAllocator::emplace_front(&raw mut buf, i);
+                buf.emplace_front::<Ptr<_Tp>>(i);
             }
-            SplitBufferAllocator::__swap_without_allocator(&raw mut (*this).__map, &raw mut buf);
+            self.__map.__swap_without_allocator(buf.p());
         }
     }
 
-    pub unsafe fn __add_back_capacity_2<const N: usize>(this: *mut Self)
+    pub unsafe fn __add_back_capacity_2<const N: usize>(&self)
     where
-        SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-        SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        SplitBufferConstructTransaction<Ptr<_Tp>, allocator<Ptr<_Tp>>, SplitBufferAllocator<Ptr<_Tp>>>: rt::Destroy,
+        SplitBufferAllocator<Ptr<_Tp>>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtJsonObject<Ptr<_Tp>, Ptr<_Tp>>,
     {
-        let a: *mut allocator<_Tp> = Self::__alloc(this);
+        let a: Ptr<allocator<_Tp>> = self.__alloc();
         // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
         // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
-        if Self::__front_spare(this) >= N {
-            (*this).__start = (*this).__start.wrapping_sub(N);
-            let mut pt = *SplitBufferAllocator::front(&raw mut (*this).__map);
-            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
-            SplitBufferAllocator::emplace_back_2(&raw mut (*this).__map, &raw mut pt);
-        } else if __split_buffer_pointer_layout::size(&raw const (*this).__map.base)
-            < __split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)
-        {
+        if self.__front_spare() >= N {
+            self.m().__start = self.__start.wrapping_sub(N);
+            let mut pt = *self.__map.front();
+            self.__map.pop_front();
+            SplitBufferAllocator::<Ptr<_Tp>>::emplace_back_2::<Ptr<_Tp>>(&self.__map, pt.p());
+        } else if self.__map.size() < self.__map.capacity() {
             // we can put the new buffer into the map, but don't shift things around
             // until it is allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
-            if __split_buffer_pointer_layout::__back_spare(&raw const (*this).__map.base) != 0 {
-                SplitBufferAllocator::emplace_back_2(
-                    &raw mut (*this).__map,
-                    &mut allocator_traits::allocate_allocator(a, N),
-                );
+            if self.__map.__back_spare() != 0 {
+                self.__map.emplace_back_2::<_Tp>(Ptr::to(&mut allocator_traits::allocate_2(a, N)));
             } else {
-                SplitBufferAllocator::emplace_front_2(
-                    &raw mut (*this).__map,
-                    &mut allocator_traits::allocate_allocator(a, N),
-                );
+                self.__map.emplace_front_2::<_Tp>(Ptr::to(&mut allocator_traits::allocate_2(a, N)));
                 // Done allocating, reorder capacity
-                let mut pt = *SplitBufferAllocator::front(&raw mut (*this).__map);
-                SplitBufferAllocator::pop_front(&raw mut (*this).__map);
-                SplitBufferAllocator::emplace_back_2(&raw mut (*this).__map, &raw mut pt);
+                let mut pt = *self.__map.front();
+                self.__map.pop_front();
+                SplitBufferAllocator::<Ptr<_Tp>>::emplace_back_2::<Ptr<_Tp>>(&self.__map, pt.p());
             }
         } else {
             rt::scoped!(
-                SplitBufferAllocator<*mut _Tp>,
+                SplitBufferAllocator<Ptr<_Tp>>,
                 buf = SplitBufferAllocator::with_cap_2(
-                    2usize.wrapping_mul(__split_buffer_pointer_layout::capacity(&raw const (*this).__map.base)).max(1),
-                    __split_buffer_pointer_layout::size(&raw const (*this).__map.base),
-                    *__split_buffer_pointer_layout::__get_allocator(&raw mut (*this).__map.base)
+                    2usize.wrapping_mul(self.__map.capacity()).max(1),
+                    self.__map.size(),
+                    *self.__map.__get_allocator()
                 )
             );
             rt::scoped!(
-                unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>,
-                hold = unique_ptr_2::<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>::with_ptr_move(
-                    allocator_traits::allocate_allocator(a, N),
+                unique_ptr_2<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>,
+                hold = unique_ptr_2::<Ptr<_Tp>, __allocator_destructor<allocator<_Tp>>, _Tp>::with_ptr_move(
+                    allocator_traits::allocate_2(a, N),
                     __allocator_destructor::new(a, N)
                 )
             );
-            SplitBufferAllocator::emplace_back_2(&raw mut buf, &mut unique_ptr_2::get(&raw const hold));
-            unique_ptr_2::release(&raw mut hold);
-            let mut i: *mut *mut _Tp = __split_buffer_pointer_layout::end(&raw mut (*this).__map.base);
-            while i != __split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base) {
+            buf.emplace_back_2::<_Tp>(Ptr::to(&mut hold.get()));
+            hold.release();
+            let mut i: Ptr<Ptr<_Tp>> = self.__map.end();
+            while i != self.__map.begin_mut() {
                 i = i.sub(1);
-                SplitBufferAllocator::emplace_front_2(&raw mut buf, i);
+                SplitBufferAllocator::<Ptr<_Tp>>::emplace_front_2::<Ptr<_Tp>>(&buf, i);
             }
-            SplitBufferAllocator::__swap_without_allocator(&raw mut (*this).__map, &raw mut buf);
+            self.__map.__swap_without_allocator(buf.p());
         }
     }
 
-    pub unsafe fn pop_front<const N: usize>(this: *mut Self) {
+    pub unsafe fn pop_front_2<const N: usize>(&self) {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:2192: libc++ Hardening assertion !empty() failed: deque::pop_front called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_sub(1);
-        (*this).__start = (*this).__start.wrapping_add(1);
-        Self::__maybe_remove_front_spare::<N>(this, true);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_sub(1);
+        self.m().__start = self.__start.wrapping_add(1);
+        self.__maybe_remove_front_spare::<N>(true);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn pop_front_2<const N: usize>(this: *mut Self)
+    pub unsafe fn pop_front<const N: usize>(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:2192: libc++ Hardening assertion !empty() failed: deque::pop_front called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let a = Self::__alloc(this);
-        allocator_traits::<allocator<_Tp>>::destroy::<_, (), (), 0>(
+        let a = self.__alloc();
+        allocator_traits::<allocator<_Tp>>::destroy::<_Tp, allocator<_Tp>, ()>(
             *a,
-            (*__split_buffer_pointer_layout::begin_mut(&raw mut (*this).__map.base).add((*this).__start / N))
-                .add((*this).__start % N),
+            (*self.__map.begin_mut().add(self.__start / N)).add(self.__start % N),
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_sub(1);
-        (*this).__start = (*this).__start.wrapping_add(1);
-        Self::__maybe_remove_front_spare::<N>(this, true);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_sub(1);
+        self.m().__start = self.__start.wrapping_add(1);
+        self.__maybe_remove_front_spare::<N>(true);
     }
 
-    pub unsafe fn pop_back<const N: usize>(this: *mut Self) {
+    pub unsafe fn pop_back<const N: usize>(&self) {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:2206: libc++ Hardening assertion !empty() failed: deque::pop_back called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_sub(1);
-        Self::__maybe_remove_back_spare::<N>(this, true);
+        self.size().wrapping_add(self.__start).wrapping_sub(1);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_sub(1);
+        self.__maybe_remove_back_spare::<N>(true);
     }
 
     #[inline]
-    pub unsafe fn swap(this: *mut Self, __c: *mut Self) {
-        SplitBufferAllocator::swap(&raw mut (*this).__map, &raw mut (*__c).__map);
-        swap_mut(&raw mut (*this).__start, &raw mut (*__c).__start);
-        swap_mut(Self::__size_mut(this), Self::__size_mut(__c));
+    pub unsafe fn swap(&self, __c: Ptr<Self>) {
+        self.__map.swap(__c.__map.p());
+        swap_mut(self.__start.p(), __c.__start.p());
+        swap_mut(self.__size_mut(), __c.__size_mut());
     }
 
     #[inline]
-    pub unsafe fn clear_2<const N: usize, const M: isize>(this: *mut Self) {
-        let a = Self::__alloc(this);
-        *Self::__size_mut(this) = 0;
-        while __split_buffer_pointer_layout::size(&raw const (*this).__map.base) > 2 {
-            allocator_traits::deallocate(a, *SplitBufferAllocator::front(&raw mut (*this).__map), N);
-            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
+    pub unsafe fn clear_2<const N: usize, const M: isize>(&self) {
+        let a = self.__alloc();
+        *self.__size_mut().m() = 0;
+        while self.__map.size() > 2 {
+            allocator_traits::<allocator<_Tp>>::deallocate(a, *self.__map.front(), N);
+            self.__map.pop_front();
         }
-        match __split_buffer_pointer_layout::size(&raw const (*this).__map.base) {
+        match self.__map.size() {
             1 => {
-                (*this).__start = (M / 2) as usize;
+                self.m().__start = (M / 2) as usize;
             }
             2 => {
-                (*this).__start = N;
+                self.m().__start = N;
             }
             _ => {}
         }
     }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn clear<const N: usize, const M: isize>(this: *mut Self)
+    pub unsafe fn clear<const N: usize, const M: isize>(&self)
     where
-        _Tp: Dtor<(), (), (), 0, 0, 0>,
+        Ptr<_Tp>: DestroyAt<()>,
     {
-        let a = Self::__alloc(this);
-        let mut i = Self::begin_mut::<N>(this);
-        let e = Self::end_mut::<N>(this);
+        let a = self.__alloc();
+        let i = self.begin_mut::<N>();
+        let e = self.end_mut::<N>();
         while !eq(i, e) {
-            allocator_traits::<allocator<_Tp>>::destroy::<_, (), (), 0>(*a, i.deref());
-            __deque_iterator::<_Tp, *mut _Tp, *mut *mut _Tp>::inc::<M>(&raw mut i);
+            allocator_traits::<allocator<_Tp>>::destroy::<_Tp, allocator<_Tp>, ()>(*a, i.deref());
+            i.inc::<M>();
         }
-        *Self::__size_mut(this) = 0;
-        while __split_buffer_pointer_layout::size(&raw const (*this).__map.base) > 2 {
-            allocator_traits::deallocate(a, *SplitBufferAllocator::front(&raw mut (*this).__map), N);
-            SplitBufferAllocator::pop_front(&raw mut (*this).__map);
+        *self.__size_mut().m() = 0;
+        while self.__map.size() > 2 {
+            allocator_traits::<allocator<_Tp>>::deallocate(a, *self.__map.front(), N);
+            self.__map.pop_front();
         }
-        match __split_buffer_pointer_layout::size(&raw const (*this).__map.base) {
+        match self.__map.size() {
             1 => {
-                (*this).__start = (M / 2) as usize;
+                self.m().__start = (M / 2) as usize;
             }
             2 => {
-                (*this).__start = N;
+                self.m().__start = N;
             }
             _ => {}
         }
@@ -1267,571 +771,506 @@ impl<_Tp: Copy> deque<_Tp> {
 #[cfg(feature = "v8")]
 impl<_Tp: Copy> DequeRecyclingZoneAllocator<_Tp> {
     #[inline]
-    pub unsafe fn destroy<const N: usize, const M: isize>(this: *mut Self) {
-        Self::clear::<N, M>(this);
-        let mut i = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base);
-        let e = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(&raw mut (*this).__map.base);
+    pub unsafe fn destroy<const N: usize, const M: isize>(&self) {
+        self.clear::<N, M>();
+        let mut i = self.__map.begin_mut();
+        let e = self.__map.end();
         while i != e {
-            allocator_traits::deallocate(Self::__alloc(this), *i, N);
+            allocator_traits::<RecyclingZoneAllocator<_Tp>>::deallocate(self.__alloc(), *i, N);
             i = i.add(1);
         }
-        SplitBufferRecyclingZoneAllocator::destroy(&raw mut (*this).__map);
+        self.__map.destroy();
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __a: RecyclingZoneAllocator<_Tp>) {
-        (*this).__map = SplitBufferRecyclingZoneAllocator::new(
-            RecyclingZoneAllocator::<*mut _Tp>::from_recycling_zone_allocator(__a),
+    pub unsafe fn construct(&self, __a: RecyclingZoneAllocator<_Tp>) {
+        self.m().__map = SplitBufferRecyclingZoneAllocator::new(
+            RecyclingZoneAllocator::<Ptr<_Tp>>::from_recycling_zone_allocator(__a),
         );
-        (*this).__start = 0;
-        (*this).__size = 0;
-        (*this).__alloc = __a;
+        self.m().__start = 0;
+        self.m().__size = 0;
+        self.m().__alloc = __a;
     }
 
     #[inline]
-    pub unsafe fn __alloc(this: *mut Self) -> *mut RecyclingZoneAllocator<_Tp> { &raw mut (*this).__alloc }
+    pub unsafe fn __alloc(&self) -> Ptr<RecyclingZoneAllocator<_Tp>> { self.__alloc.p() }
 
     #[inline]
-    pub unsafe fn begin_mut<const N: usize>(this: *mut Self) -> __deque_iterator<_Tp, *mut _Tp, *mut *mut _Tp> {
-        let mp = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base)
-            .add((*this).__start / N);
-        __deque_iterator::with_value(
-            mp,
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add((*this).__start % N)
-            },
-        )
+    pub unsafe fn end_mut<const N: usize>(&self) -> __deque_iterator<_Tp> {
+        let p = self.size().wrapping_add(self.__start);
+        let mp = self.__map.begin_mut().add(p / N);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(p % N) })
     }
 
     #[inline]
-    pub unsafe fn end_mut<const N: usize>(this: *mut Self) -> __deque_iterator<_Tp, *mut _Tp, *mut *mut _Tp> {
-        let p = Self::size(this).wrapping_add((*this).__start);
-        let mp = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base).add(p / N);
-        __deque_iterator::with_value(
-            mp,
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::empty(&raw const (*this).__map.base) {
-                ptr::null_mut()
-            } else {
-                (*mp).add(p % N)
-            },
-        )
+    pub unsafe fn size(&self) -> usize { *self.__size() }
+
+    #[inline]
+    pub unsafe fn __size_mut(&self) -> Ptr<usize> { self.__size.p() }
+
+    #[inline]
+    pub unsafe fn __size(&self) -> Ptr<usize> { self.__size.p() }
+
+    #[inline]
+    pub unsafe fn empty(&self) -> bool { self.size() == 0 }
+
+    #[inline]
+    pub unsafe fn __capacity<const N: usize>(&self) -> usize {
+        if self.__map.size() == 0 { 0 } else { self.__map.size().wrapping_mul(N).wrapping_sub(1) }
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { *Self::__size(this) }
+    pub unsafe fn __front_spare(&self) -> usize { self.__start }
 
     #[inline]
-    pub unsafe fn __size_mut(this: *mut Self) -> *mut usize { &raw mut (*this).__size }
+    pub unsafe fn __front_spare_blocks<const N: usize>(&self) -> usize { self.__front_spare() / N }
 
     #[inline]
-    pub unsafe fn __size(this: *const Self) -> *const usize { &raw const (*this).__size }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { Self::size(this) == 0 }
-
-    #[inline]
-    pub unsafe fn __capacity<const N: usize>(this: *const Self) -> usize {
-        if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(&raw const (*this).__map.base) == 0 {
-            0
-        } else {
-            SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(&raw const (*this).__map.base)
-                .wrapping_mul(N)
-                .wrapping_sub(1)
-        }
+    pub unsafe fn __back_spare<const N: usize>(&self) -> usize {
+        self.__capacity::<N>().wrapping_sub(self.__start.wrapping_add(self.size()))
     }
 
     #[inline]
-    pub unsafe fn __front_spare(this: *const Self) -> usize { (*this).__start }
+    pub unsafe fn __back_spare_blocks<const N: usize>(&self) -> usize { self.__back_spare::<N>() / N }
 
     #[inline]
-    pub unsafe fn __front_spare_blocks<const N: usize>(this: *const Self) -> usize { Self::__front_spare(this) / N }
-
-    #[inline]
-    pub unsafe fn __back_spare<const N: usize>(this: *const Self) -> usize {
-        Self::__capacity::<N>(this).wrapping_sub((*this).__start.wrapping_add(Self::size(this)))
-    }
-
-    #[inline]
-    pub unsafe fn __back_spare_blocks<const N: usize>(this: *const Self) -> usize { Self::__back_spare::<N>(this) / N }
-
-    #[inline]
-    pub unsafe fn __maybe_remove_front_spare<const N: usize>(this: *mut Self, __keep_one: bool) -> bool {
-        if Self::__front_spare_blocks::<N>(this) >= 2 || (!__keep_one && Self::__front_spare_blocks::<N>(this) != 0) {
-            allocator_traits::deallocate(
-                Self::__alloc(this),
-                *SplitBufferRecyclingZoneAllocator::front(&raw mut (*this).__map),
-                N,
-            );
-            SplitBufferRecyclingZoneAllocator::pop_front(&raw mut (*this).__map);
-            (*this).__start = (*this).__start.wrapping_sub(N);
+    pub unsafe fn __maybe_remove_front_spare<const N: usize>(&self, __keep_one: bool) -> bool {
+        if self.__front_spare_blocks::<N>() >= 2 || (!__keep_one && self.__front_spare_blocks::<N>() != 0) {
+            allocator_traits::<RecyclingZoneAllocator<_Tp>>::deallocate(self.__alloc(), *self.__map.front(), N);
+            self.__map.pop_front();
+            self.m().__start = self.__start.wrapping_sub(N);
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn __maybe_remove_back_spare<const N: usize>(this: *mut Self, __keep_one: bool) -> bool {
-        if Self::__back_spare_blocks::<N>(this) >= 2 || (!__keep_one && Self::__back_spare_blocks::<N>(this) != 0) {
-            allocator_traits::deallocate(
-                Self::__alloc(this),
-                *SplitBufferPointerLayoutPtrRecyclingZoneAllocator::back(&raw mut (*this).__map.base),
-                N,
-            );
-            SplitBufferRecyclingZoneAllocator::pop_back(&raw mut (*this).__map);
+    pub unsafe fn __maybe_remove_back_spare<const N: usize>(&self, __keep_one: bool) -> bool {
+        if self.__back_spare_blocks::<N>() >= 2 || (!__keep_one && self.__back_spare_blocks::<N>() != 0) {
+            allocator_traits::<RecyclingZoneAllocator<_Tp>>::deallocate(self.__alloc(), *self.__map.back(), N);
+            self.__map.pop_back();
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, __c: *mut Self) {
-        (*this).__map = SplitBufferRecyclingZoneAllocator::new_move(&raw mut (*__c).__map);
-        (*this).__start = (*__c).__start;
-        (*this).__size = (*__c).__size;
-        (*this).__alloc = (*__c).__alloc;
-        (*__c).__start = 0;
-        *Self::__size_mut(__c) = 0;
+    pub unsafe fn construct_move(&self, __c: Ptr<Self>) {
+        self.m().__map = SplitBufferRecyclingZoneAllocator::new_move(__c.__map.p());
+        self.m().__start = __c.__start;
+        self.m().__size = __c.__size;
+        self.m().__alloc = __c.__alloc;
+        __c.m().__start = 0;
+        *__c.__size_mut().m() = 0;
     }
 
     #[inline]
-    pub unsafe fn index_mut<const N: usize>(this: *mut Self, __i: usize) -> *mut _Tp {
+    pub unsafe fn index_mut(&self, __i: usize) -> Ptr<_Tp> {
         rt::check!(
-            __i < Self::size(this),
+            __i < self.size(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1539: libc++ Hardening assertion __i < size() failed: deque::operator[] index out of bounds\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = (*this).__start.wrapping_add(__i);
-        (*SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base).add(p / N))
-            .add(p % N)
+        let p = self.__start.wrapping_add(__i);
+        (*self.__map.begin_mut().add(p / 64)).add(p % 64)
     }
 
     #[inline]
-    pub unsafe fn front<const N: usize>(this: *mut Self) -> *mut _Tp {
+    pub unsafe fn front<const N: usize>(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1570: libc++ Hardening assertion !empty() failed: deque::front called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        (*SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base)
-            .add((*this).__start / N))
-        .add((*this).__start % N)
+        (*self.__map.begin_mut().add(self.__start / N)).add(self.__start % N)
     }
 
     #[inline]
-    pub unsafe fn back<const N: usize>(this: *mut Self) -> *mut _Tp {
+    pub unsafe fn back<const N: usize>(&self) -> Ptr<_Tp> {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:1582: libc++ Hardening assertion !empty() failed: deque::back called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        (*SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base).add(p / N))
-            .add(p % N)
+        let p = self.size().wrapping_add(self.__start).wrapping_sub(1);
+        (*self.__map.begin_mut().add(p / N)).add(p % N)
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn push_back_copy<const N: usize>(this: *mut Self, __v: *const _Tp)
+    pub unsafe fn push_back_copy<const N: usize>(&self, __v: Ptr<_Tp>)
     where
         SplitBufferConstructTransaction<
-            *mut _Tp,
-            RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+            Ptr<_Tp>,
+            RecyclingZoneAllocator<Ptr<_Tp>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
         >: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, Ptr<_Tp>, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg_ref(
+        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg::<_, Ptr<_Tp>, _, _, 0, 0, false>(
             a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
             *__v,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn push_back<const N: usize>(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn push_back<const N: usize>(&self, __v: Ptr<_Tp>)
     where
         SplitBufferConstructTransaction<
-            *mut _Tp,
-            RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+            Ptr<_Tp>,
+            RecyclingZoneAllocator<Ptr<_Tp>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
         >: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg_ref(
+        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
             a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
             *__v,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn push_back_2<const N: usize>(this: *mut Self, __v: *mut _Tp)
+    pub unsafe fn push_back_2<const N: usize>(&self, __v: Ptr<_Tp>)
     where
         SplitBufferConstructTransaction<
-            *mut _Tp,
-            RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+            Ptr<_Tp>,
+            RecyclingZoneAllocator<Ptr<_Tp>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
         >: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg_ref_2(
+        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
             a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
             __v,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn emplace_back_snapshot_table_entry<const N: usize>(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_snapshot_table_entry<const N: usize>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         SplitBufferConstructTransaction<
-            *mut _Tp,
-            RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+            Ptr<_Tp>,
+            RecyclingZoneAllocator<Ptr<_Tp>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
         >: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<_Tp, _Tp, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg_ref(
+        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
             a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
             *__args,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*__deque_iterator::dec::<N>(&mut Self::end_mut::<N>(this))).deref()
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<N>()).dec::<N>()).deref()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn emplace_back_snapshot_table_entry_2<const N: usize>(this: *mut Self, __args: *mut _Tp) -> *mut _Tp
+    pub unsafe fn emplace_back_snapshot_table_entry_2<const N: usize>(&self, __args: Ptr<_Tp>) -> Ptr<_Tp>
     where
         SplitBufferConstructTransaction<
-            *mut _Tp,
-            RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+            Ptr<_Tp>,
+            RecyclingZoneAllocator<Ptr<_Tp>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
         >: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
+        Ptr<_Tp>: ConstructAtChunkSourceChunk<Ptr<_Tp>, _Tp, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<N>(this) == 0 {
-            Self::__add_back_capacity::<N>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<N>() == 0 {
+            self.__add_back_capacity::<N>();
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg_ref_2(
+        allocator_traits::<RecyclingZoneAllocator<_Tp>>::construct_with_arg::<_, _Tp, _, _, 0, 0, false>(
             a,
-            Self::end_mut::<N>(this).deref(),
+            self.end_mut::<N>().deref(),
             __args,
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*__deque_iterator::dec::<N>(&mut Self::end_mut::<N>(this))).deref()
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<N>()).dec::<N>()).deref()
     }
 
-    #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn __add_back_capacity<const N: usize>(this: *mut Self)
+    pub unsafe fn __add_back_capacity<const N: usize>(&self)
     where
         SplitBufferConstructTransaction<
-            *mut _Tp,
-            RecyclingZoneAllocator<*mut _Tp>,
-            SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+            Ptr<_Tp>,
+            RecyclingZoneAllocator<Ptr<_Tp>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
         >: rt::Destroy,
-        unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>: rt::Destroy,
+        Ptr<Ptr<_Tp>>: ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<_Tp>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<_Tp>, Ptr<Ptr<_Tp>>, 0, 0, false>,
     {
-        let a = Self::__alloc(this);
+        let a = self.__alloc();
         // Else if __nb <= __map_.capacity() - __map_.size() then we need to allocate __nb buffers
         // Else need to allocate 1 buffer, *and* we need to reallocate __map_.
-        if Self::__front_spare(this) >= N {
-            (*this).__start = (*this).__start.wrapping_sub(N);
-            let mut pt = *SplitBufferRecyclingZoneAllocator::front(&raw mut (*this).__map);
-            SplitBufferRecyclingZoneAllocator::pop_front(&raw mut (*this).__map);
-            SplitBufferRecyclingZoneAllocator::emplace_back(&raw mut (*this).__map, &raw mut pt);
-        } else if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(&raw const (*this).__map.base)
-            < SplitBufferPointerLayoutPtrRecyclingZoneAllocator::capacity(&raw const (*this).__map.base)
-        {
+        if self.__front_spare() >= N {
+            self.m().__start = self.__start.wrapping_sub(N);
+            let mut pt = *self.__map.front();
+            self.__map.pop_front();
+            self.__map.emplace_back::<Ptr<_Tp>>(pt.p());
+        } else if self.__map.size() < self.__map.capacity() {
             // we can put the new buffer into the map, but don't shift things around
             // until it is allocated.  If we throw, we don't need to fix
             // anything up (any added buffers are undetectible)
-            if SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__back_spare(&raw const (*this).__map.base) != 0 {
-                SplitBufferRecyclingZoneAllocator::emplace_back(
-                    &raw mut (*this).__map,
-                    &mut allocator_traits::allocate::<_Tp>(a, N),
-                );
+            if self.__map.__back_spare() != 0 {
+                self.__map
+                    .emplace_back::<_Tp>(Ptr::to(&mut allocator_traits::<RecyclingZoneAllocator<_Tp>>::allocate(a, N)));
             } else {
-                SplitBufferRecyclingZoneAllocator::emplace_front(
-                    &raw mut (*this).__map,
-                    &mut allocator_traits::allocate::<_Tp>(a, N),
-                );
+                self.__map.emplace_front::<_Tp>(Ptr::to(
+                    &mut allocator_traits::<RecyclingZoneAllocator<_Tp>>::allocate(a, N),
+                ));
                 // Done allocating, reorder capacity
-                let mut pt = *SplitBufferRecyclingZoneAllocator::front(&raw mut (*this).__map);
-                SplitBufferRecyclingZoneAllocator::pop_front(&raw mut (*this).__map);
-                SplitBufferRecyclingZoneAllocator::emplace_back(&raw mut (*this).__map, &raw mut pt);
+                let mut pt = *self.__map.front();
+                self.__map.pop_front();
+                self.__map.emplace_back::<Ptr<_Tp>>(pt.p());
             }
         } else {
             rt::scoped!(
-                SplitBufferRecyclingZoneAllocator<*mut _Tp>,
+                SplitBufferRecyclingZoneAllocator<Ptr<_Tp>>,
                 buf = SplitBufferRecyclingZoneAllocator::with_cap(
-                    2usize
-                        .wrapping_mul(SplitBufferPointerLayoutPtrRecyclingZoneAllocator::capacity(
-                            &raw const (*this).__map.base
-                        ))
-                        .max(1),
-                    SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(&raw const (*this).__map.base),
-                    *SplitBufferPointerLayoutPtrRecyclingZoneAllocator::__get_allocator(&raw mut (*this).__map.base)
+                    2usize.wrapping_mul(self.__map.capacity()).max(1),
+                    self.__map.size(),
+                    *self.__map.__get_allocator()
                 )
             );
             rt::scoped!(
-                unique_ptr_2<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>,
+                unique_ptr_2<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>,
                 hold =
-                    unique_ptr_2::<*mut _Tp, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>::with_ptr_move(
-                        allocator_traits::allocate::<_Tp>(a, N),
+                    unique_ptr_2::<Ptr<_Tp>, __allocator_destructor<RecyclingZoneAllocator<_Tp>>, _Tp>::with_ptr_move(
+                        allocator_traits::<RecyclingZoneAllocator<_Tp>>::allocate(a, N),
                         __allocator_destructor::new(a, N)
                     )
             );
-            SplitBufferRecyclingZoneAllocator::emplace_back(&raw mut buf, &mut unique_ptr_2::get(&raw const hold));
-            unique_ptr_2::release(&raw mut hold);
-            let mut i = SplitBufferPointerLayoutPtrRecyclingZoneAllocator::end(&raw mut (*this).__map.base);
-            while i != SplitBufferPointerLayoutPtrRecyclingZoneAllocator::begin_mut(&raw mut (*this).__map.base) {
+            buf.emplace_back::<_Tp>(Ptr::to(&mut hold.get()));
+            hold.release();
+            let mut i = self.__map.end();
+            while i != self.__map.begin_mut() {
                 i = i.sub(1);
-                SplitBufferRecyclingZoneAllocator::emplace_front(&raw mut buf, i);
+                buf.emplace_front::<Ptr<_Tp>>(i);
             }
-            SplitBufferRecyclingZoneAllocator::__swap_without_allocator(&raw mut (*this).__map, &raw mut buf);
+            self.__map.__swap_without_allocator(buf.p());
         }
     }
 
-    pub unsafe fn pop_front<const N: usize>(this: *mut Self) {
+    pub unsafe fn pop_front<const N: usize>(&self) {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:2192: libc++ Hardening assertion !empty() failed: deque::pop_front called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_sub(1);
-        (*this).__start = (*this).__start.wrapping_add(1);
-        Self::__maybe_remove_front_spare::<N>(this, true);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_sub(1);
+        self.m().__start = self.__start.wrapping_add(1);
+        self.__maybe_remove_front_spare::<N>(true);
     }
 
-    pub unsafe fn pop_back<const N: usize>(this: *mut Self) {
+    pub unsafe fn pop_back<const N: usize>(&self) {
         rt::check!(
-            !Self::empty(this),
+            !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"deque:2206: libc++ Hardening assertion !empty() failed: deque::pop_back called on an empty deque\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
-        Self::size(this).wrapping_add((*this).__start).wrapping_sub(1);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_sub(1);
-        Self::__maybe_remove_back_spare::<N>(this, true);
+        self.size().wrapping_add(self.__start).wrapping_sub(1);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_sub(1);
+        self.__maybe_remove_back_spare::<N>(true);
     }
 
     #[inline]
-    pub unsafe fn clear<const N: usize, const M: isize>(this: *mut Self) {
-        let a = Self::__alloc(this);
-        *Self::__size_mut(this) = 0;
-        while SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(&raw const (*this).__map.base) > 2 {
-            allocator_traits::deallocate(a, *SplitBufferRecyclingZoneAllocator::front(&raw mut (*this).__map), N);
-            SplitBufferRecyclingZoneAllocator::pop_front(&raw mut (*this).__map);
+    pub unsafe fn clear<const N: usize, const M: isize>(&self) {
+        let a = self.__alloc();
+        *self.__size_mut().m() = 0;
+        while self.__map.size() > 2 {
+            allocator_traits::<RecyclingZoneAllocator<_Tp>>::deallocate(a, *self.__map.front(), N);
+            self.__map.pop_front();
         }
-        match SplitBufferPointerLayoutPtrRecyclingZoneAllocator::size(&raw const (*this).__map.base) {
+        match self.__map.size() {
             1 => {
-                (*this).__start = (M / 2) as usize;
+                self.m().__start = (M / 2) as usize;
             }
             2 => {
-                (*this).__start = N;
+                self.m().__start = N;
             }
             _ => {}
         }
     }
 }
 
+#[cfg(feature = "v8")]
+impl<T: Copy> DequeRecyclingZoneAllocator<Ptr<T>> {
+    #[inline]
+    pub unsafe fn begin_mut(&self) -> __deque_iterator<Ptr<T>> {
+        let mp = self.__map.begin_mut().add(self.__start / 64);
+        __deque_iterator::with_value(mp, if self.__map.empty() { Ptr::null() } else { (*mp).add(self.__start % 64) })
+    }
+}
+
 pub trait Clear: Sized {
-    unsafe fn clear(this: *mut Self);
-}
-
-impl<_Tp: Copy, const N: usize, const M: isize> Dtor<(), (), (), N, M, 0> for deque<_Tp> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { deque::<_Tp>::destroy::<N, M>(this) }
-}
-
-impl<_Tp: Copy> Size for deque<_Tp> {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { deque::<_Tp>::size(this) }
+    unsafe fn clear(&self);
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(deque<pair<Tagged<String>, i32>> as NewMove: new_move(__c: *mut Self) -> Self = Self::new_move);
-
-impl<_Tp: Copy, const N: usize> Back<_Tp, N> for deque<_Tp> {
-    #[inline(always)]
-    unsafe fn back(this: *mut Self) -> *mut _Tp { deque::<_Tp>::back_mut::<N>(this) }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-#[cfg(feature = "v8")]
-impl<_Tp: Copy, const N: usize> PushBack<*mut _Tp, N> for deque<_Tp>
-where
-    SplitBufferConstructTransaction<*mut _Tp, allocator<*mut _Tp>, SplitBufferAllocator<*mut _Tp>>: rt::Destroy,
-    SplitBufferAllocator<*mut _Tp>: rt::Destroy,
-    unique_ptr_2<*mut _Tp, __allocator_destructor<allocator<_Tp>>, _Tp>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn push_back(this: *mut Self, __v: *mut _Tp) { deque::<_Tp>::push_back_move_2::<N>(this, __v) }
-}
+rt::forward!(deque<pair<Tagged<String>, i32>> as NewMove: new_move(__c: Ptr<deque<pair<Tagged<String>, i32>>>) -> Self = Self::new_move);
 
 impl deque<pair<usize, usize>> {
     #[cfg(feature = "v8")]
-    pub unsafe fn emplace_back_2<_Args0: Copy, T: Copy>(
-        this: *mut Self,
-        __args: *mut T,
-        __args_2: *mut usize,
-    ) -> *mut pair<usize, usize>
+    pub unsafe fn emplace_back_usize<_Args0: Copy, T: Copy>(
+        &self,
+        __args: Ptr<T>,
+        __args_2: Ptr<usize>,
+    ) -> Ptr<pair<usize, usize>>
     where
-        *mut pair<usize, usize>: ConstructAt<T, usize, _Args0, *mut usize>,
+        pair<usize, usize>: New<T, usize, _Args0, Ptr<usize>>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<32>(this) == 0 {
-            Self::__add_back_capacity::<32>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<32>() == 0 {
+            self.__add_back_capacity::<32>();
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<pair<usize, usize>>>::construct_with_2_args::<
-            pair<usize, usize>,
-            _Args0,
-            *mut usize,
-            allocator<pair<usize, usize>>,
-            T,
-            usize,
-        >(*a, Self::end_mut::<32>(this).deref(), *__args, *__args_2);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*DequeIteratorUsize::dec::<32>(&mut Self::end_mut::<32>(this))).deref()
+        allocator_traits::<allocator<pair<usize, usize>>>::construct_with_2_args::<_, _Args0, Ptr<usize>, _, _, _>(
+            *a,
+            self.end_mut::<32>().deref(),
+            *__args,
+            *__args_2,
+        );
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<32>()).dec::<32>()).deref()
     }
 }
 
 #[cfg(feature = "v8")]
 impl deque<HeapGraphEdge> {
-    pub unsafe fn emplace_back_heap_graph_edge_type<T: Copy>(
-        this: *mut Self,
-        __args: *mut HeapGraphEdgeType,
-        __args_2: *mut T,
-        __args_3: *mut *mut HeapEntry,
-        __args_4: *mut *mut HeapEntry,
-    ) -> *mut HeapGraphEdge
+    pub unsafe fn emplace_back_ref<T: Copy>(
+        &self,
+        __args: Ptr<HeapGraphEdgeType>,
+        __args_2: Ptr<T>,
+        __args_3: Ptr<Ptr<HeapEntry>>,
+        __args_4: Ptr<Ptr<HeapEntry>>,
+    ) -> Ptr<HeapGraphEdge>
     where
-        *mut HeapGraphEdge: ConstructAtI32WithNa<HeapGraphEdgeType, T, *mut HeapEntry, *mut HeapEntry, (), (), 0>,
+        Ptr<HeapGraphEdge>: ConstructAtF64<HeapGraphEdgeType, T, Ptr<HeapEntry>, Ptr<HeapEntry>, (), (), ()>,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<21>(this) == 0 {
-            Self::__add_back_capacity::<21>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<21>() == 0 {
+            self.__add_back_capacity::<21>();
         }
         // __back_spare() >= 1
         allocator_traits::<allocator<HeapGraphEdge>>::construct_with_4_args_allocator_ref::<
-            *mut HeapGraphEdgeType,
-            *mut T,
-            *mut HeapEntry,
-            *mut *mut HeapEntry,
+            Ptr<HeapGraphEdgeType>,
+            Ptr<T>,
+            Ptr<HeapEntry>,
+            Ptr<Ptr<HeapEntry>>,
             HeapGraphEdgeType,
             T,
-            *mut HeapEntry,
-            *mut HeapEntry,
-        >(*a, Self::end_mut::<21>(this).deref(), *__args, *__args_2, *__args_3, *__args_4);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*__deque_iterator::dec::<21>(&mut Self::end_mut::<21>(this))).deref()
+            Ptr<HeapEntry>,
+            Ptr<HeapEntry>,
+        >(*a, self.end_mut::<21>().deref(), *__args, *__args_2, *__args_3, *__args_4);
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<21>()).dec::<21>()).deref()
     }
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy> DequeRecyclingZoneAllocator<SnapshotTableSnapshotData<T, U>> {
     pub unsafe fn emplace_back(
-        this: *mut Self,
-        __args: *mut *mut SnapshotTableSnapshotData<T, U>,
-        __args_2: *mut usize,
-    ) -> *mut SnapshotTableSnapshotData<T, U>
+        &self,
+        __args: Ptr<Ptr<SnapshotTableSnapshotData<T, U>>>,
+        __args_2: Ptr<usize>,
+    ) -> Ptr<SnapshotTableSnapshotData<T, U>>
     where
         SplitBufferConstructTransaction<
-            *mut SnapshotTableSnapshotData<T, U>,
-            RecyclingZoneAllocator<*mut SnapshotTableSnapshotData<T, U>>,
-            SplitBufferRecyclingZoneAllocator<*mut SnapshotTableSnapshotData<T, U>>,
+            Ptr<SnapshotTableSnapshotData<T, U>>,
+            RecyclingZoneAllocator<Ptr<SnapshotTableSnapshotData<T, U>>>,
+            SplitBufferRecyclingZoneAllocator<Ptr<SnapshotTableSnapshotData<T, U>>>,
         >: rt::Destroy,
         unique_ptr_2<
-            *mut SnapshotTableSnapshotData<T, U>,
+            Ptr<SnapshotTableSnapshotData<T, U>>,
             __allocator_destructor<RecyclingZoneAllocator<SnapshotTableSnapshotData<T, U>>>,
             SnapshotTableSnapshotData<T, U>,
         >: rt::Destroy,
     {
-        let a = Self::__alloc(this);
-        if Self::__back_spare::<16>(this) == 0 {
-            Self::__add_back_capacity::<16>(this);
+        let a = self.__alloc();
+        if self.__back_spare::<16>() == 0 {
+            self.__add_back_capacity::<16>();
         }
         // __back_spare() >= 1
-        allocator_traits::<RecyclingZoneAllocator<SnapshotTableSnapshotData<T, U>>>::construct_with_2_args::<
-            SnapshotTableSnapshotData<T, U>,
-            *mut *mut SnapshotTableSnapshotData<T, U>,
-            usize,
-            *mut RecyclingZoneAllocator<SnapshotTableSnapshotData<T, U>>,
-            *mut SnapshotTableSnapshotData<T, U>,
-            usize,
-        >(a, Self::end_mut::<16>(this).deref(), *__args, *__args_2);
-        let p = Self::__size_mut(this);
-        *p = (*p).wrapping_add(1);
-        (*__deque_iterator::dec::<16>(&mut Self::end_mut::<16>(this))).deref()
+        allocator_traits::<RecyclingZoneAllocator<SnapshotTableSnapshotData<T, U>>>::construct_with_2_args_ref(
+            a,
+            self.end_mut::<16>().deref(),
+            *__args,
+            *__args_2,
+        );
+        let p = self.__size_mut();
+        *p.m() = (*p).wrapping_add(1);
+        (*Ptr::to(&mut self.end_mut::<16>()).dec::<16>()).deref()
     }
 }
 
 #[cfg(feature = "torque_base")]
-rt::forward!(deque<string> as Clear: clear(this: *mut Self) = Self::clear_string);
+rt::forward!(deque<string> as Clear: clear(&self) = Self::clear_string);
 #[cfg(feature = "torque_base")]
-rt::forward!(deque<*mut Block> as Clear: clear(this: *mut Self) = Self::clear_block);
+rt::forward!(deque<Ptr<Block>> as Clear: clear(&self) = Self::clear_block);
 
 #[inline]
 pub unsafe fn swap<T: Copy>(
-    __x: *mut deque<unique_ptr<T, default_delete<T>>>,
-    __y: *mut deque<unique_ptr<T, default_delete<T>>>,
+    __x: Ptr<deque<unique_ptr<T, default_delete<T>>>>,
+    __y: Ptr<deque<unique_ptr<T, default_delete<T>>>>,
 ) {
-    deque::swap(__x, __y);
+    __x.swap(__y);
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../embed/lib/deque.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

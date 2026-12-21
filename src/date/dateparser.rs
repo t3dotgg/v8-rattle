@@ -5,13 +5,14 @@
 // From src/date/dateparser-inl.h, src/date/dateparser.cc, src/date/dateparser.h
 
 use crate::include::v8_isolate::UseCounterFeature;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::common::globals::MAX_INT;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::smi::Smi;
 use crate::src::strings::char_predicates::{
     ascii_alpha_to_lower, is_decimal_digit, is_white_space, is_white_space_or_line_terminator,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -37,45 +38,45 @@ impl DateParser {
 #[derive(Clone, Copy)]
 pub struct InputReader<Char> {
     pub index: i32,
-    pub buffer: ConstVector<Char>,
+    pub buffer: Vector<Char>,
     pub ch: u32,
 }
 
 impl<Char: Copy> InputReader<Char> {
     #[inline]
-    pub unsafe fn new(s: ConstVector<Char>) -> Self
+    pub unsafe fn new(s: Vector<Char>) -> Self
     where
         Self: Next,
     {
-        let mut this = Self { index: 0, buffer: s, ch: 0 };
-        <Self as Next>::next(&raw mut this);
+        let this = Self { index: 0, buffer: s, ch: 0 };
+        <Self as Next>::next(&this);
         this
     }
 
     #[inline]
-    pub unsafe fn position(this: *mut Self) -> i32 { (*this).index }
+    pub unsafe fn position(&self) -> i32 { self.index }
 
     /// Read a string of digits as an unsigned number. Cap value at
     /// MAX_SIGNIFICANT_DIGITS, but skip remaining digits if the numeral
     /// is longer.
     #[inline]
-    pub unsafe fn read_unsigned_numeral(this: *mut Self) -> i32
+    pub unsafe fn read_unsigned_numeral(&self) -> i32
     where
         Self: Next,
     {
         let mut n: i32 = 0;
         let mut i: i32 = 0;
         // First, skip leading zeros
-        while (*this).ch == b'0' as u32 {
-            <Self as Next>::next(this);
+        while self.ch == b'0' as u32 {
+            <Self as Next>::next(self);
         }
         // And then, do the conversion
-        while Self::is_ascii_digit(this) {
+        while self.is_ascii_digit() {
             if i < DateParser::MAX_SIGNIFICANT_DIGITS {
-                n = n.wrapping_mul(10).wrapping_add((*this).ch as i32).wrapping_sub(b'0' as i32);
+                n = n.wrapping_mul(10).wrapping_add(self.ch as i32).wrapping_sub(b'0' as i32);
             }
             i = i.wrapping_add(1);
-            <Self as Next>::next(this);
+            <Self as Next>::next(self);
         }
         n
     }
@@ -84,78 +85,78 @@ impl<Char: Copy> InputReader<Char> {
     /// lower-case prefix, and pad any remainder of the buffer with zeroes.
     /// Return word length.
     #[inline]
-    pub unsafe fn read_word(this: *mut Self, prefix: *mut u32, prefix_size: i32) -> i32
+    pub unsafe fn read_word(&self, prefix: Ptr<u32>, prefix_size: i32) -> i32
     where
         Self: Next,
     {
         let mut len: i32 = 0;
-        while Self::is_ascii_alpha_or_above(this) && !Self::is_white_space_char(this) {
+        while self.is_ascii_alpha_or_above() && !self.is_white_space_char() {
             if len < prefix_size {
-                *prefix.offset(len as isize) = ascii_alpha_to_lower((*this).ch) as u32;
+                *prefix.offset(len as isize).m() = ascii_alpha_to_lower(self.ch) as u32;
             }
-            <Self as Next>::next(this);
+            <Self as Next>::next(self);
             len = len.wrapping_add(1);
         }
         for i in len..prefix_size {
-            *prefix.offset(i as isize) = 0;
+            *prefix.offset(i as isize).m() = 0;
         }
         len
     }
 
     /// The skip methods return whether they actually skipped something.
     #[inline]
-    pub unsafe fn skip(this: *mut Self, c: u32) -> bool
+    pub unsafe fn skip(&self, c: u32) -> bool
     where
         Self: Next,
     {
-        if (*this).ch == c {
-            <Self as Next>::next(this);
+        if self.ch == c {
+            <Self as Next>::next(self);
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn is_end(this: *const Self) -> bool { (*this).ch == 0 }
+    pub unsafe fn is_end(&self) -> bool { self.ch == 0 }
 
     #[inline]
-    pub unsafe fn is_ascii_digit(this: *const Self) -> bool { is_decimal_digit((*this).ch) }
+    pub unsafe fn is_ascii_digit(&self) -> bool { is_decimal_digit(self.ch) }
 
     #[inline]
-    pub unsafe fn is_ascii_alpha_or_above(this: *const Self) -> bool { (*this).ch >= b'A' as u32 }
+    pub unsafe fn is_ascii_alpha_or_above(&self) -> bool { self.ch >= b'A' as u32 }
 
     #[inline]
-    pub unsafe fn is_white_space_char(this: *const Self) -> bool { is_white_space((*this).ch) }
+    pub unsafe fn is_white_space_char(&self) -> bool { is_white_space(self.ch) }
 
     #[inline]
-    pub unsafe fn skip_white_space(this: *mut Self) -> bool
+    pub unsafe fn skip_white_space(&self) -> bool
     where
         Self: Next,
     {
-        if is_white_space_or_line_terminator((*this).ch) {
-            <Self as Next>::next(this);
+        if is_white_space_or_line_terminator(self.ch) {
+            <Self as Next>::next(self);
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn skip_parentheses(this: *mut Self) -> bool
+    pub unsafe fn skip_parentheses(&self) -> bool
     where
         Self: Next,
     {
-        if (*this).ch != b'(' as u32 {
+        if self.ch != b'(' as u32 {
             return false;
         }
         let mut balance: i32 = 0;
         loop {
-            if (*this).ch == b')' as u32 {
+            if self.ch == b')' as u32 {
                 balance = balance.wrapping_sub(1);
-            } else if (*this).ch == b'(' as u32 {
+            } else if self.ch == b'(' as u32 {
                 balance = balance.wrapping_add(1);
             }
-            <Self as Next>::next(this);
-            if !(balance > 0 && (*this).ch != 0) {
+            <Self as Next>::next(self);
+            if !(balance > 0 && self.ch != 0) {
                 break;
             }
         }
@@ -166,25 +167,21 @@ impl<Char: Copy> InputReader<Char> {
 impl InputReader<u8> {
     /// Advance to the next character of the string.
     #[inline]
-    pub unsafe fn next(this: *mut Self) {
-        (*this).ch = if (*this).index < (*this).buffer.length() {
-            *(*this).buffer.index((*this).index as usize) as i32
-        } else {
-            0i32
-        } as u32;
-        (*this).index = (*this).index.wrapping_add(1);
+    pub unsafe fn next(&self) {
+        self.m().ch =
+            if self.index < self.buffer.length() { *self.buffer.index(self.index as usize) as i32 } else { 0i32 }
+                as u32;
+        self.m().index = self.index.wrapping_add(1);
     }
 }
 
 impl InputReader<u16> {
     #[inline]
-    pub unsafe fn next(this: *mut Self) {
-        (*this).ch = if (*this).index < (*this).buffer.length() {
-            *(*this).buffer.index((*this).index as usize) as i32
-        } else {
-            0i32
-        } as u32;
-        (*this).index = (*this).index.wrapping_add(1);
+    pub unsafe fn next(&self) {
+        self.m().ch =
+            if self.index < self.buffer.length() { *self.buffer.index(self.index as usize) as i32 } else { 0i32 }
+                as u32;
+        self.m().index = self.index.wrapping_add(1);
     }
 }
 
@@ -221,67 +218,63 @@ pub enum TagType {
 
 impl DateToken {
     #[inline]
-    pub unsafe fn is_invalid(this: *mut Self) -> bool { (*this).tag == TagType::InvalidTokenTag as i32 }
+    pub unsafe fn is_invalid(&self) -> bool { self.tag == TagType::InvalidTokenTag as i32 }
 
     #[inline]
-    pub unsafe fn is_number(this: *mut Self) -> bool { (*this).tag == TagType::NumberTag as i32 }
+    pub unsafe fn is_number(&self) -> bool { self.tag == TagType::NumberTag as i32 }
 
     #[inline]
-    pub unsafe fn is_symbol(this: *mut Self) -> bool { (*this).tag == TagType::SymbolTag as i32 }
+    pub unsafe fn is_symbol(&self) -> bool { self.tag == TagType::SymbolTag as i32 }
 
     #[inline]
-    pub unsafe fn is_white_space(this: *mut Self) -> bool { (*this).tag == TagType::WhiteSpaceTag as i32 }
+    pub unsafe fn is_white_space(&self) -> bool { self.tag == TagType::WhiteSpaceTag as i32 }
 
     #[inline]
-    pub unsafe fn is_end_of_input(this: *mut Self) -> bool { (*this).tag == TagType::EndOfInputTag as i32 }
+    pub unsafe fn is_end_of_input(&self) -> bool { self.tag == TagType::EndOfInputTag as i32 }
 
     #[inline]
-    pub unsafe fn is_keyword(this: *mut Self) -> bool { (*this).tag >= TagType::KeywordTagStart as i32 }
+    pub unsafe fn is_keyword(&self) -> bool { self.tag >= TagType::KeywordTagStart as i32 }
 
     #[inline]
-    pub unsafe fn length(this: *mut Self) -> i32 { (*this).length }
+    pub unsafe fn length(&self) -> i32 { self.length }
 
     #[inline]
     // DCHECK(is_number());
-    pub unsafe fn number(this: *mut Self) -> i32 { (*this).value }
+    pub unsafe fn number(&self) -> i32 { self.value }
 
     #[inline]
     // DCHECK(is_keyword());
-    pub unsafe fn keyword_type(this: *mut Self) -> KeywordType { KeywordType::from_raw((*this).tag as u32) }
+    pub unsafe fn keyword_type(&self) -> KeywordType { KeywordType::from_raw(self.tag as u32) }
 
     #[inline]
     // DCHECK(is_keyword());
-    pub unsafe fn keyword_value(this: *mut Self) -> i32 { (*this).value }
+    pub unsafe fn keyword_value(&self) -> i32 { self.value }
 
     #[inline]
     // DCHECK(is_symbol());
-    pub unsafe fn symbol(this: *mut Self) -> i8 { (*this).value as i8 }
+    pub unsafe fn symbol(&self) -> i8 { self.value as i8 }
 
     #[inline]
-    pub unsafe fn is_symbol_with_symbol(this: *mut Self, symbol: i8) -> bool {
-        Self::is_symbol(this) && Self::symbol(this) == symbol
-    }
+    pub unsafe fn is_symbol_with_symbol(&self, symbol: i8) -> bool { self.is_symbol() && self.symbol() == symbol }
 
     #[inline]
-    pub unsafe fn is_keyword_type(this: *mut Self, tag: KeywordType) -> bool { (*this).tag == tag as i32 }
+    pub unsafe fn is_keyword_type(&self, tag: KeywordType) -> bool { self.tag == tag as i32 }
 
     #[inline]
-    pub unsafe fn is_fixed_length_number(this: *mut Self, length: i32) -> bool {
-        Self::is_number(this) && (*this).length == length
-    }
+    pub unsafe fn is_fixed_length_number(&self, length: i32) -> bool { self.is_number() && self.length == length }
 
     #[inline]
-    pub unsafe fn is_ascii_sign(this: *mut Self) -> bool {
-        (*this).tag == TagType::SymbolTag as i32 && ((*this).value == b'-' as i32 || (*this).value == b'+' as i32)
+    pub unsafe fn is_ascii_sign(&self) -> bool {
+        self.tag == TagType::SymbolTag as i32 && (self.value == b'-' as i32 || self.value == b'+' as i32)
     }
 
     #[inline]
     // DCHECK(is_ascii_sign());
-    pub unsafe fn ascii_sign(this: *mut Self) -> i32 { 44i32.wrapping_sub((*this).value) }
+    pub unsafe fn ascii_sign(&self) -> i32 { 44i32.wrapping_sub(self.value) }
 
     #[inline]
-    pub unsafe fn is_keyword_z(this: *mut Self) -> bool {
-        Self::is_keyword_type(this, KeywordType::TIME_ZONE_NAME) && (*this).length == 1 && (*this).value == 0
+    pub unsafe fn is_keyword_z(&self) -> bool {
+        self.is_keyword_type(KeywordType::TIME_ZONE_NAME) && self.length == 1 && self.value == 0
     }
 
     /// Factory functions.
@@ -315,88 +308,92 @@ impl DateToken {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DateStringTokenizer<Char> {
-    pub in_: *mut InputReader<Char>,
+    pub in_: Ptr<InputReader<Char>>,
     pub next: DateToken,
 }
 
 impl<Char: Copy> DateStringTokenizer<Char> {
     #[inline]
-    pub unsafe fn new(in_: *mut InputReader<Char>) -> Self
+    pub unsafe fn new(in_: Ptr<InputReader<Char>>) -> Self
     where
         InputReader<Char>: Next,
     {
         let mut this = Self { in_, next: rt::room!(DateToken) };
-        this.next = Self::scan(&raw mut this);
+        this.next = this.scan();
         this
     }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) -> DateToken
+    pub unsafe fn next(&self) -> DateToken
     where
         InputReader<Char>: Next,
     {
-        let result = (*this).next;
-        (*this).next = Self::scan(this);
+        let result = self.next;
+        self.m().next = self.scan();
         result
     }
 
     #[inline]
-    pub unsafe fn peek(this: *mut Self) -> DateToken { (*this).next }
+    pub unsafe fn peek(&self) -> DateToken { self.next }
 
     #[inline]
-    pub unsafe fn skip_symbol(this: *mut Self, symbol: i8) -> bool
+    pub unsafe fn skip_symbol(&self, symbol: i8) -> bool
     where
         InputReader<Char>: Next,
     {
-        if DateToken::is_symbol_with_symbol(&raw mut (*this).next, symbol) {
-            (*this).next = Self::scan(this);
+        if self.next.is_symbol_with_symbol(symbol) {
+            self.m().next = self.scan();
             return true;
         }
         false
     }
 
-    pub unsafe fn scan(this: *mut Self) -> DateToken
+    pub unsafe fn scan(&self) -> DateToken
     where
         InputReader<Char>: Next,
     {
-        let pre_pos = InputReader::position((*this).in_);
-        if InputReader::is_end((*this).in_) {
+        let pre_pos = self.in_.position();
+        if self.in_.is_end() {
             return DateToken::end_of_input();
         }
-        if InputReader::is_ascii_digit((*this).in_) {
-            let n = InputReader::<Char>::read_unsigned_numeral((*this).in_);
-            let length = InputReader::position((*this).in_).wrapping_sub(pre_pos);
+        if self.in_.is_ascii_digit() {
+            let n = self.in_.read_unsigned_numeral();
+            let length = self.in_.position().wrapping_sub(pre_pos);
             return DateToken::number_with_value(n, length);
         }
-        if InputReader::<Char>::skip((*this).in_, b':' as u32) {
+        if self.in_.skip(b':' as u32) {
             return DateToken::symbol_with_symbol(b':' as i8);
         }
-        if InputReader::<Char>::skip((*this).in_, b'-' as u32) {
+        if self.in_.skip(b'-' as u32) {
             return DateToken::symbol_with_symbol(b'-' as i8);
         }
-        if InputReader::<Char>::skip((*this).in_, b'+' as u32) {
+        if self.in_.skip(b'+' as u32) {
             return DateToken::symbol_with_symbol(b'+' as i8);
         }
-        if InputReader::<Char>::skip((*this).in_, b'.' as u32) {
+        if self.in_.skip(b'.' as u32) {
             return DateToken::symbol_with_symbol(b'.' as i8);
         }
-        if InputReader::<Char>::skip((*this).in_, b')' as u32) {
+        if self.in_.skip(b')' as u32) {
             return DateToken::symbol_with_symbol(b')' as i8);
         }
-        if InputReader::is_ascii_alpha_or_above((*this).in_) && !InputReader::is_white_space_char((*this).in_) {
+        if self.in_.is_ascii_alpha_or_above() && !self.in_.is_white_space_char() {
             // DCHECK_EQ(KeywordTable::PREFIX_LENGTH, 3);
             let mut buffer: [u32; 3] = [0, 0, 0];
-            let length = InputReader::<Char>::read_word((*this).in_, &raw mut buffer as *mut u32, 3);
-            let index = KeywordTable::lookup(&raw mut buffer as *const u32, length);
-            return DateToken::keyword(KeywordTable::get_type(index), KeywordTable::get_value(index), length);
+            let length = self.in_.read_word(buffer.p().cast(), 3);
+            let index = DateParserKeywordTable::lookup(buffer.p().cast(), length);
+            return DateToken::keyword(
+                DateParserKeywordTable::get_type(index),
+                DateParserKeywordTable::get_value(index),
+                length,
+            );
         }
-        if InputReader::<Char>::skip_white_space((*this).in_) {
-            return DateToken::white_space(InputReader::position((*this).in_).wrapping_sub(pre_pos));
+        if self.in_.skip_white_space() {
+            return DateToken::white_space(self.in_.position().wrapping_sub(pre_pos));
         }
-        if InputReader::<Char>::skip_parentheses((*this).in_) {
+        if self.in_.skip_parentheses() {
             return DateToken::unknown();
         }
-        <InputReader<Char> as Next>::next((*this).in_);
+        <InputReader<Char> as Next>::next(&self.in_);
         DateToken::unknown()
     }
 }
@@ -404,23 +401,23 @@ impl<Char: Copy> DateStringTokenizer<Char> {
 /// KeywordTable maps names of months, time zones, am/pm to numbers.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KeywordTable {
+pub struct DateParserKeywordTable {
     pub _empty: u8,
 }
 
-impl KeywordTable {
+impl DateParserKeywordTable {
     /// Get the type of the keyword at index i.
     #[inline]
     pub unsafe fn get_type(i: i32) -> KeywordType {
         KeywordType::from_raw(
-            (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[Self::TYPE_OFFSET as usize] as u32,
+            KEYWORD_TABLE_ARRAY.p().cast::<[i8; 5]>().offset(i as isize)[Self::TYPE_OFFSET as usize] as u32,
         )
     }
 
     /// Get the value of the keyword at index i.
     #[inline]
     pub unsafe fn get_value(i: i32) -> i32 {
-        (*(KEYWORD_TABLE_ARRAY.p() as *const [i8; 5]).offset(i as isize))[Self::VALUE_OFFSET as usize] as i32
+        KEYWORD_TABLE_ARRAY.p().cast::<[i8; 5]>().offset(i as isize)[Self::VALUE_OFFSET as usize] as i32
     }
 
     pub const PREFIX_LENGTH: i32 = 3;
@@ -443,20 +440,20 @@ impl TimeZoneComposer {
     pub unsafe fn new() -> Self { Self { sign: DateParser::NONE, hour: DateParser::NONE, minute: DateParser::NONE } }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, offset_in_hours: i32) {
-        (*this).sign = if offset_in_hours < 0 { -1 } else { 1 };
-        (*this).hour = offset_in_hours.wrapping_mul((*this).sign);
-        (*this).minute = 0;
+    pub unsafe fn set(&self, offset_in_hours: i32) {
+        self.m().sign = if offset_in_hours < 0 { -1 } else { 1 };
+        self.m().hour = offset_in_hours.wrapping_mul(self.sign);
+        self.m().minute = 0;
     }
 
     #[inline]
-    pub unsafe fn set_sign(this: *mut Self, sign: i32) { (*this).sign = if sign < 0 { -1 } else { 1 }; }
+    pub unsafe fn set_sign(&self, sign: i32) { self.m().sign = if sign < 0 { -1 } else { 1 }; }
 
     #[inline]
-    pub unsafe fn set_absolute_hour(this: *mut Self, hour: i32) { (*this).hour = hour; }
+    pub unsafe fn set_absolute_hour(&self, hour: i32) { self.m().hour = hour; }
 
     #[inline]
-    pub unsafe fn set_absolute_minute(this: *mut Self, minute: i32) { (*this).minute = minute; }
+    pub unsafe fn set_absolute_minute(&self, minute: i32) { self.m().minute = minute; }
 
     #[inline]
     pub unsafe fn is_expecting(self, n: i32) -> bool {
@@ -467,7 +464,7 @@ impl TimeZoneComposer {
     pub unsafe fn is_utc(self) -> bool { self.hour == 0 && self.minute == 0 }
 
     #[inline]
-    pub unsafe fn is_empty(this: *mut Self) -> bool { (*this).hour == DateParser::NONE }
+    pub unsafe fn is_empty(&self) -> bool { self.hour == DateParser::NONE }
 }
 
 #[repr(C)]
@@ -483,21 +480,21 @@ impl TimeComposer {
     pub unsafe fn new() -> Self { Self { comp: rt::room!([i32; 4]), index: 0, hour_offset: DateParser::NONE } }
 
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { (*this).index == 0 }
+    pub unsafe fn is_empty(&self) -> bool { self.index == 0 }
 
     #[inline]
-    pub unsafe fn is_expecting(this: *const Self, n: i32) -> bool {
-        ((*this).index == 1 && Self::is_minute(n))
-            || ((*this).index == 2 && Self::is_second(n))
-            || ((*this).index == 3 && Self::is_millisecond(n))
+    pub unsafe fn is_expecting(&self, n: i32) -> bool {
+        (self.index == 1 && Self::is_minute(n))
+            || (self.index == 2 && Self::is_second(n))
+            || (self.index == 3 && Self::is_millisecond(n))
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, n: i32) -> bool {
-        if (*this).index < Self::SIZE {
-            let v = (*this).index;
-            (*this).index = v.wrapping_add(1);
-            *(&raw mut (*this).comp as *mut i32).offset(v as isize) = n;
+    pub unsafe fn add(&self, n: i32) -> bool {
+        if self.index < Self::SIZE {
+            let v = self.index;
+            self.m().index = v.wrapping_add(1);
+            *self.comp.p().cast::<i32>().offset(v as isize).m() = n;
             true
         } else {
             false
@@ -505,20 +502,20 @@ impl TimeComposer {
     }
 
     #[inline]
-    pub unsafe fn add_final(this: *mut Self, n: i32) -> bool {
-        if !Self::add(this, n) {
+    pub unsafe fn add_final(&self, n: i32) -> bool {
+        if !self.add(n) {
             return false;
         }
-        while (*this).index < Self::SIZE {
-            let v = (*this).index;
-            (*this).index = v.wrapping_add(1);
-            *(&raw mut (*this).comp as *mut i32).offset(v as isize) = 0;
+        while self.index < Self::SIZE {
+            let v = self.index;
+            self.m().index = v.wrapping_add(1);
+            *self.comp.p().cast::<i32>().offset(v as isize).m() = 0;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn set_hour_offset(this: *mut Self, n: i32) { (*this).hour_offset = n; }
+    pub unsafe fn set_hour_offset(&self, n: i32) { self.m().hour_offset = n; }
 
     #[inline]
     pub unsafe fn is_minute(x: i32) -> bool { DateParser::between(x, 0, 59) }
@@ -555,23 +552,23 @@ impl DayComposer {
     }
 
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { (*this).index == 0 }
+    pub unsafe fn is_empty(&self) -> bool { self.index == 0 }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, n: i32) -> bool {
-        if (*this).index < Self::SIZE {
-            *(&raw mut (*this).comp as *mut i32).offset((*this).index as isize) = n;
-            (*this).index = (*this).index.wrapping_add(1);
+    pub unsafe fn add(&self, n: i32) -> bool {
+        if self.index < Self::SIZE {
+            *self.comp.p().cast::<i32>().offset(self.index as isize).m() = n;
+            self.m().index = self.index.wrapping_add(1);
             return true;
         }
         false
     }
 
     #[inline]
-    pub unsafe fn set_named_month(this: *mut Self, n: i32) { (*this).named_month = n; }
+    pub unsafe fn set_named_month(&self, n: i32) { self.m().named_month = n; }
 
     #[inline]
-    pub unsafe fn set_iso_date(this: *mut Self) { (*this).is_iso_date = true; }
+    pub unsafe fn set_iso_date(&self) { self.m().is_iso_date = true; }
 
     #[inline]
     pub unsafe fn is_month(x: i32) -> bool { DateParser::between(x, 1, 12) }
@@ -606,8 +603,8 @@ impl KeywordType {
     }
 }
 
-rt::forward!(InputReader<u8> as Next: next(this: *mut Self) = Self::next);
-rt::forward!(InputReader<u16> as Next: next(this: *mut Self) = Self::next);
+rt::forward!(InputReader<u8> as Next: next(&self) = Self::next);
+rt::forward!(InputReader<u16> as Next: next(&self) = Self::next);
 
 impl DateParser {
     // Include the non-inl header before the rest of the headers.
@@ -623,12 +620,12 @@ impl DateParser {
     /// [6]: millisecond
     /// [7]: UTC offset in seconds, or null value if no timezone specified
     /// If parsing fails, return false (content of output array is not defined).
-    pub unsafe fn parse<Char: Copy>(isolate: *mut Isolate, str_: ConstVector<Char>, out: *mut f64) -> bool
+    pub unsafe fn parse<Char: Copy>(isolate: Ptr<Isolate>, str_: Vector<Char>, out: Ptr<f64>) -> bool
     where
         InputReader<Char>: Next,
     {
         let mut in_ = InputReader::<Char>::new(str_);
-        let mut scanner = DateStringTokenizer::<Char>::new(&raw mut in_);
+        let mut scanner = DateStringTokenizer::<Char>::new(in_.p());
         let mut tz = TimeZoneComposer::new();
         let mut time = TimeComposer::new();
         let mut day = DayComposer::new();
@@ -681,84 +678,78 @@ impl DateParser {
         //  garbage string after a number has been read.
 
         // First try getting as far as possible with as ES5 Date Time String.
-        let mut next_unhandled_token =
-            Self::parse_es5_date_time(&raw mut scanner, &raw mut day, &raw mut time, &raw mut tz);
-        if DateToken::is_invalid(&raw mut next_unhandled_token) {
+        let next_unhandled_token = Self::parse_es5_date_time(scanner.p(), day.p(), time.p(), tz.p());
+        if next_unhandled_token.is_invalid() {
             return false;
         }
-        let mut has_read_number = !DayComposer::is_empty(&raw const day);
+        let mut has_read_number = !day.is_empty();
         // If there's anything left, continue with the legacy parser.
         let mut legacy_parser = false;
         let mut token = next_unhandled_token;
-        while !DateToken::is_end_of_input(&raw mut token) {
-            if DateToken::is_number(&raw mut token) {
+        while !token.is_end_of_input() {
+            if token.is_number() {
                 legacy_parser = true;
                 has_read_number = true;
-                let mut n = DateToken::number(&raw mut token);
-                if DateStringTokenizer::<Char>::skip_symbol(&raw mut scanner, b':' as i8) {
-                    if DateStringTokenizer::<Char>::skip_symbol(&raw mut scanner, b':' as i8) {
+                let mut n = token.number();
+                if scanner.skip_symbol(b':' as i8) {
+                    if scanner.skip_symbol(b':' as i8) {
                         // n + "::"
-                        if !TimeComposer::is_empty(&raw const time) {
+                        if !time.is_empty() {
                             return false;
                         }
-                        TimeComposer::add(&raw mut time, n);
-                        TimeComposer::add(&raw mut time, 0);
+                        time.add(n);
+                        time.add(0);
                     } else {
                         // n + ":"
-                        if !TimeComposer::add(&raw mut time, n) {
+                        if !time.add(n) {
                             return false;
                         }
-                        if DateToken::is_symbol_with_symbol(
-                            &mut DateStringTokenizer::peek(&raw mut scanner),
-                            b'.' as i8,
-                        ) {
-                            DateStringTokenizer::<Char>::next(&raw mut scanner);
+                        if Ptr::to(&mut scanner.peek()).is_symbol_with_symbol(b'.' as i8) {
+                            scanner.next();
                         }
                     }
-                } else if DateStringTokenizer::<Char>::skip_symbol(&raw mut scanner, b'.' as i8)
-                    && TimeComposer::is_expecting(&raw const time, n)
-                {
-                    TimeComposer::add(&raw mut time, n);
-                    if !DateToken::is_number(&mut DateStringTokenizer::peek(&raw mut scanner)) {
+                } else if scanner.skip_symbol(b'.' as i8) && time.is_expecting(n) {
+                    time.add(n);
+                    if !Ptr::to(&mut scanner.peek()).is_number() {
                         return false;
                     }
-                    let ms = Self::read_milliseconds(DateStringTokenizer::<Char>::next(&raw mut scanner));
+                    let ms = Self::read_milliseconds(scanner.next());
                     if ms < 0 {
                         return false;
                     }
-                    TimeComposer::add_final(&raw mut time, ms);
+                    time.add_final(ms);
                 } else if tz.is_expecting(n) {
-                    TimeZoneComposer::set_absolute_minute(&raw mut tz, n);
-                } else if TimeComposer::is_expecting(&raw const time, n) {
-                    TimeComposer::add_final(&raw mut time, n);
+                    tz.set_absolute_minute(n);
+                } else if time.is_expecting(n) {
+                    time.add_final(n);
                     // Require end, white space, "Z", "+" or "-" immediately after
                     // finalizing time.
-                    let mut peek = DateStringTokenizer::peek(&raw mut scanner);
-                    if !DateToken::is_end_of_input(&raw mut peek)
-                        && !DateToken::is_white_space(&raw mut peek)
-                        && !DateToken::is_keyword_z(&raw mut peek)
-                        && !DateToken::is_ascii_sign(&raw mut peek)
+                    let peek = scanner.peek();
+                    if !peek.is_end_of_input()
+                        && !peek.is_white_space()
+                        && !peek.is_keyword_z()
+                        && !peek.is_ascii_sign()
                     {
                         return false;
                     }
                 } else {
-                    if !DayComposer::add(&raw mut day, n) {
+                    if !day.add(n) {
                         return false;
                     }
-                    DateStringTokenizer::<Char>::skip_symbol(&raw mut scanner, b'-' as i8);
+                    scanner.skip_symbol(b'-' as i8);
                 }
-            } else if DateToken::is_keyword(&raw mut token) {
+            } else if token.is_keyword() {
                 legacy_parser = true;
                 // Parse a "word" (sequence of chars. >= 'A').
-                let type_ = DateToken::keyword_type(&raw mut token);
-                let value = DateToken::keyword_value(&raw mut token);
-                if matches!(type_, KeywordType::AM_PM) && !TimeComposer::is_empty(&raw const time) {
-                    TimeComposer::set_hour_offset(&raw mut time, value);
+                let type_ = token.keyword_type();
+                let value = token.keyword_value();
+                if matches!(type_, KeywordType::AM_PM) && !time.is_empty() {
+                    time.set_hour_offset(value);
                 } else if matches!(type_, KeywordType::MONTH_NAME) {
-                    DayComposer::set_named_month(&raw mut day, value);
-                    DateStringTokenizer::<Char>::skip_symbol(&raw mut scanner, b'-' as i8);
+                    day.set_named_month(value);
+                    scanner.skip_symbol(b'-' as i8);
                 } else if matches!(type_, KeywordType::TIME_ZONE_NAME) && has_read_number {
-                    TimeZoneComposer::set(&raw mut tz, value);
+                    tz.set(value);
                 } else {
                     // Garbage words are illegal if a number has been read.
                     if has_read_number {
@@ -766,57 +757,50 @@ impl DateParser {
                     }
                     // The first number has to be separated from garbage words by
                     // whitespace or other separators.
-                    if DateToken::is_number(&mut DateStringTokenizer::peek(&raw mut scanner)) {
+                    if Ptr::to(&mut scanner.peek()).is_number() {
                         return false;
                     }
                 }
-            } else if DateToken::is_ascii_sign(&raw mut token)
-                && (tz.is_utc() || !TimeComposer::is_empty(&raw const time))
-            {
+            } else if token.is_ascii_sign() && (tz.is_utc() || !time.is_empty()) {
                 legacy_parser = true;
                 // Parse UTC offset (only after UTC or time).
-                TimeZoneComposer::set_sign(&raw mut tz, DateToken::ascii_sign(&raw mut token));
+                tz.set_sign(token.ascii_sign());
                 // The following number may be empty.
                 let mut n: i32 = 0;
                 let mut length: i32 = 0;
-                if DateToken::is_number(&mut DateStringTokenizer::peek(&raw mut scanner)) {
-                    let mut next_token = DateStringTokenizer::<Char>::next(&raw mut scanner);
-                    length = DateToken::length(&raw mut next_token);
-                    n = DateToken::number(&raw mut next_token);
+                if Ptr::to(&mut scanner.peek()).is_number() {
+                    let next_token = scanner.next();
+                    length = next_token.length();
+                    n = next_token.number();
                 }
                 has_read_number = true;
-                if DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::peek(&raw mut scanner), b':' as i8) {
-                    TimeZoneComposer::set_absolute_hour(&raw mut tz, n);
+                if Ptr::to(&mut scanner.peek()).is_symbol_with_symbol(b':' as i8) {
+                    tz.set_absolute_hour(n);
                     // TODO(littledan): Use minutes as part of timezone?
-                    TimeZoneComposer::set_absolute_minute(&raw mut tz, Self::NONE);
+                    tz.set_absolute_minute(Self::NONE);
                 } else if length == 2 || length == 1 {
                     // Handle time zones like GMT-8
-                    TimeZoneComposer::set_absolute_hour(&raw mut tz, n);
-                    TimeZoneComposer::set_absolute_minute(&raw mut tz, 0);
+                    tz.set_absolute_hour(n);
+                    tz.set_absolute_minute(0);
                 } else if length == 4 || length == 3 {
                     // Looks like the hhmm format
-                    TimeZoneComposer::set_absolute_hour(&raw mut tz, n / 100);
-                    TimeZoneComposer::set_absolute_minute(&raw mut tz, n % 100);
+                    tz.set_absolute_hour(n / 100);
+                    tz.set_absolute_minute(n % 100);
                 } else {
                     // No need to accept time zones like GMT-12345
                     return false;
                 }
-            } else if (DateToken::is_ascii_sign(&raw mut token)
-                || DateToken::is_symbol_with_symbol(&raw mut token, b')' as i8))
-                && has_read_number
-            {
+            } else if (token.is_ascii_sign() || token.is_symbol_with_symbol(b')' as i8)) && has_read_number {
                 // Extra sign or ')' is illegal if a number has been read.
                 return false;
             } else {
                 // Ignore other characters and whitespace.
             }
-            token = DateStringTokenizer::<Char>::next(&raw mut scanner);
+            token = scanner.next();
         }
-        let success = DayComposer::write(&raw mut day, out)
-            && TimeComposer::write(&raw mut time, out)
-            && TimeZoneComposer::write(&raw mut tz, out);
+        let success = day.write(out) && time.write(out) && tz.write(out);
         if legacy_parser && success {
-            Isolate::count_usage(isolate, UseCounterFeature::LegacyDateParser);
+            isolate.count_usage(UseCounterFeature::LegacyDateParser);
         }
         success
     }
@@ -827,147 +811,134 @@ impl DateParser {
     /// returns DateToken::invalid(). Otherwise parsing continues in the
     /// legacy parser.
     pub unsafe fn parse_es5_date_time<Char: Copy>(
-        scanner: *mut DateStringTokenizer<Char>,
-        day: *mut DayComposer,
-        time: *mut TimeComposer,
-        tz: *mut TimeZoneComposer,
+        scanner: Ptr<DateStringTokenizer<Char>>,
+        day: Ptr<DayComposer>,
+        time: Ptr<TimeComposer>,
+        tz: Ptr<TimeZoneComposer>,
     ) -> DateToken
     where
         InputReader<Char>: Next,
     {
-        // DCHECK(day->IsEmpty());
-        // DCHECK(time->IsEmpty());
-        // DCHECK(tz->IsEmpty());
+        // DCHECK(day->is_empty());
+        // DCHECK(time->is_empty());
+        // DCHECK(tz->is_empty());
         // Parse mandatory date string: [('-'|'+')yy]yyyy[':'MM[':'DD]]
-        if DateToken::is_ascii_sign(&mut DateStringTokenizer::peek(scanner)) {
+        if Ptr::to(&mut scanner.peek()).is_ascii_sign() {
             // Keep the sign token, so we can pass it back to the legacy
             // parser if we don't use it.
-            let mut sign_token = DateStringTokenizer::<Char>::next(scanner);
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 6) {
+            let sign_token = scanner.next();
+            if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(6) {
                 return sign_token;
             }
-            let sign = DateToken::ascii_sign(&raw mut sign_token);
-            let year = DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner));
+            let sign = sign_token.ascii_sign();
+            let year = Ptr::to(&mut scanner.next()).number();
             if sign < 0 && year == 0 {
                 return sign_token;
             }
-            DayComposer::add(day, sign.wrapping_mul(year));
-        } else if DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 4) {
-            DayComposer::add(day, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
+            (*day).add(sign.wrapping_mul(year));
+        } else if Ptr::to(&mut scanner.peek()).is_fixed_length_number(4) {
+            (*day).add(Ptr::to(&mut scanner.next()).number());
         } else {
-            return DateStringTokenizer::<Char>::next(scanner);
+            return scanner.next();
         }
-        if DateStringTokenizer::<Char>::skip_symbol(scanner, b'-' as i8) {
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                || !DayComposer::is_month(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
+        if scanner.skip_symbol(b'-' as i8) {
+            if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                || !DayComposer::is_month(Ptr::to(&mut scanner.peek()).number())
             {
-                return DateStringTokenizer::<Char>::next(scanner);
+                return scanner.next();
             }
-            DayComposer::add(day, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
-            if DateStringTokenizer::<Char>::skip_symbol(scanner, b'-' as i8) {
-                if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                    || !DayComposer::is_day(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
+            (*day).add(Ptr::to(&mut scanner.next()).number());
+            if scanner.skip_symbol(b'-' as i8) {
+                if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                    || !DayComposer::is_day(Ptr::to(&mut scanner.peek()).number())
                 {
-                    return DateStringTokenizer::<Char>::next(scanner);
+                    return scanner.next();
                 }
-                DayComposer::add(day, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
+                (*day).add(Ptr::to(&mut scanner.next()).number());
             }
         }
         // Check for optional time string: 'T'HH':'mm[':'ss['.'sss]]Z
-        if !DateToken::is_keyword_type(&mut DateStringTokenizer::peek(scanner), KeywordType::TIME_SEPARATOR) {
-            if !DateToken::is_end_of_input(&mut DateStringTokenizer::peek(scanner)) {
-                return DateStringTokenizer::<Char>::next(scanner);
+        if !Ptr::to(&mut scanner.peek()).is_keyword_type(KeywordType::TIME_SEPARATOR) {
+            if !Ptr::to(&mut scanner.peek()).is_end_of_input() {
+                return scanner.next();
             }
         } else {
             // ES5 Date Time String time part is present.
-            DateStringTokenizer::<Char>::next(scanner);
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                || !Self::between(DateToken::number(&mut DateStringTokenizer::peek(scanner)), 0, 24)
+            scanner.next();
+            if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                || !Self::between(Ptr::to(&mut scanner.peek()).number(), 0, 24)
             {
                 return DateToken::invalid();
             }
             // Allow 24:00[:00[.000]], but no other time starting with 24.
-            let hour_is_24 = DateToken::number(&mut DateStringTokenizer::peek(scanner)) == 24;
-            TimeComposer::add(time, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
-            if !DateStringTokenizer::<Char>::skip_symbol(scanner, b':' as i8) {
+            let hour_is_24 = Ptr::to(&mut scanner.peek()).number() == 24;
+            (*time).add(Ptr::to(&mut scanner.next()).number());
+            if !scanner.skip_symbol(b':' as i8) {
                 return DateToken::invalid();
             }
-            if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                || !TimeComposer::is_minute(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
-                || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::peek(scanner)) > 0)
+            if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                || !TimeComposer::is_minute(Ptr::to(&mut scanner.peek()).number())
+                || (hour_is_24 && Ptr::to(&mut scanner.peek()).number() > 0)
             {
                 return DateToken::invalid();
             }
-            TimeComposer::add(time, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
-            if DateStringTokenizer::<Char>::skip_symbol(scanner, b':' as i8) {
-                if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                    || !TimeComposer::is_second(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
-                    || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::peek(scanner)) > 0)
+            (*time).add(Ptr::to(&mut scanner.next()).number());
+            if scanner.skip_symbol(b':' as i8) {
+                if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                    || !TimeComposer::is_second(Ptr::to(&mut scanner.peek()).number())
+                    || (hour_is_24 && Ptr::to(&mut scanner.peek()).number() > 0)
                 {
                     return DateToken::invalid();
                 }
-                TimeComposer::add(time, DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)));
-                if DateStringTokenizer::<Char>::skip_symbol(scanner, b'.' as i8) {
-                    if !DateToken::is_number(&mut DateStringTokenizer::peek(scanner))
-                        || (hour_is_24 && DateToken::number(&mut DateStringTokenizer::peek(scanner)) > 0)
+                (*time).add(Ptr::to(&mut scanner.next()).number());
+                if scanner.skip_symbol(b'.' as i8) {
+                    if !Ptr::to(&mut scanner.peek()).is_number()
+                        || (hour_is_24 && Ptr::to(&mut scanner.peek()).number() > 0)
                     {
                         return DateToken::invalid();
                     }
                     // Allow more or less than the mandated three digits.
-                    TimeComposer::add(time, Self::read_milliseconds(DateStringTokenizer::<Char>::next(scanner)));
+                    (*time).add(Self::read_milliseconds(scanner.next()));
                 }
             }
             // Check for optional timezone designation: 'Z' | ('+'|'-')hh':'mm
-            if DateToken::is_keyword_z(&mut DateStringTokenizer::peek(scanner)) {
-                DateStringTokenizer::<Char>::next(scanner);
-                TimeZoneComposer::set(tz, 0);
-            } else if DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::peek(scanner), b'+' as i8)
-                || DateToken::is_symbol_with_symbol(&mut DateStringTokenizer::peek(scanner), b'-' as i8)
+            if Ptr::to(&mut scanner.peek()).is_keyword_z() {
+                scanner.next();
+                tz.set(0);
+            } else if Ptr::to(&mut scanner.peek()).is_symbol_with_symbol(b'+' as i8)
+                || Ptr::to(&mut scanner.peek()).is_symbol_with_symbol(b'-' as i8)
             {
-                TimeZoneComposer::set_sign(
-                    tz,
-                    if DateToken::symbol(&mut DateStringTokenizer::<Char>::next(scanner)) as u8 == b'+' {
-                        1
-                    } else {
-                        -1
-                    },
-                );
-                if DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 4) {
+                tz.set_sign(if Ptr::to(&mut scanner.next()).symbol() as u8 == b'+' { 1 } else { -1 });
+                if Ptr::to(&mut scanner.peek()).is_fixed_length_number(4) {
                     // hhmm extension syntax.
-                    let hourmin = DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner));
+                    let hourmin = Ptr::to(&mut scanner.next()).number();
                     let hour = hourmin / 100;
                     let min = hourmin % 100;
                     if !TimeComposer::is_hour(hour) || !TimeComposer::is_minute(min) {
                         return DateToken::invalid();
                     }
-                    TimeZoneComposer::set_absolute_hour(tz, hour);
-                    TimeZoneComposer::set_absolute_minute(tz, min);
+                    tz.set_absolute_hour(hour);
+                    tz.set_absolute_minute(min);
                 } else {
                     // hh:mm standard syntax.
-                    if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                        || !TimeComposer::is_hour(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
+                    if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                        || !TimeComposer::is_hour(Ptr::to(&mut scanner.peek()).number())
                     {
                         return DateToken::invalid();
                     }
-                    TimeZoneComposer::set_absolute_hour(
-                        tz,
-                        DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)),
-                    );
-                    if !DateStringTokenizer::<Char>::skip_symbol(scanner, b':' as i8) {
+                    tz.set_absolute_hour(Ptr::to(&mut scanner.next()).number());
+                    if !scanner.skip_symbol(b':' as i8) {
                         return DateToken::invalid();
                     }
-                    if !DateToken::is_fixed_length_number(&mut DateStringTokenizer::peek(scanner), 2)
-                        || !TimeComposer::is_minute(DateToken::number(&mut DateStringTokenizer::peek(scanner)))
+                    if !Ptr::to(&mut scanner.peek()).is_fixed_length_number(2)
+                        || !TimeComposer::is_minute(Ptr::to(&mut scanner.peek()).number())
                     {
                         return DateToken::invalid();
                     }
-                    TimeZoneComposer::set_absolute_minute(
-                        tz,
-                        DateToken::number(&mut DateStringTokenizer::<Char>::next(scanner)),
-                    );
+                    tz.set_absolute_minute(Ptr::to(&mut scanner.next()).number());
                 }
             }
-            if !DateToken::is_end_of_input(&mut DateStringTokenizer::peek(scanner)) {
+            if !Ptr::to(&mut scanner.peek()).is_end_of_input() {
                 return DateToken::invalid();
             }
         }
@@ -976,62 +947,62 @@ impl DateParser {
         // Format "When the time zone offset is absent, date-only forms are
         // interpreted
         //  as a UTC time and date-time forms are interpreted as a local time."
-        if TimeZoneComposer::is_empty(tz) && TimeComposer::is_empty(time) {
-            TimeZoneComposer::set(tz, 0);
+        if tz.is_empty() && time.is_empty() {
+            tz.set(0);
         }
-        DayComposer::set_iso_date(day);
+        day.set_iso_date();
         DateToken::end_of_input()
     }
 }
 
 pub trait Next: Sized {
-    unsafe fn next(this: *mut Self);
+    unsafe fn next(&self);
 }
 
 impl DayComposer {
-    pub unsafe fn write(this: *mut Self, output: *mut f64) -> bool {
-        if (*this).index < 1 {
+    pub unsafe fn write(&self, output: Ptr<f64>) -> bool {
+        if self.index < 1 {
             return false;
         }
         // Day and month defaults to 1.
-        while (*this).index < Self::SIZE {
-            let v = (*this).index;
-            (*this).index = v.wrapping_add(1);
-            *(&raw mut (*this).comp as *mut i32).offset(v as isize) = 1;
+        while self.index < Self::SIZE {
+            let v = self.index;
+            self.m().index = v.wrapping_add(1);
+            *self.comp.p().cast::<i32>().offset(v as isize).m() = 1;
         }
         let mut year: i32 = 0; // Default year is 0 (=> 2000) for KJS compatibility.
         let month: i32;
         let day: i32;
-        if (*this).named_month == DateParser::NONE {
-            if (*this).is_iso_date || ((*this).index == 3 && !Self::is_day((*this).comp[0])) {
+        if self.named_month == DateParser::NONE {
+            if self.is_iso_date || (self.index == 3 && !Self::is_day(self.comp[0])) {
                 // YMD
-                year = (*this).comp[0];
-                month = (*this).comp[1];
-                day = (*this).comp[2];
+                year = self.comp[0];
+                month = self.comp[1];
+                day = self.comp[2];
             } else {
                 // MD(Y)
-                month = (*this).comp[0];
-                day = (*this).comp[1];
-                if (*this).index == 3 {
-                    year = (*this).comp[2];
+                month = self.comp[0];
+                day = self.comp[1];
+                if self.index == 3 {
+                    year = self.comp[2];
                 }
             }
         } else {
-            month = (*this).named_month;
-            if (*this).index == 1 {
+            month = self.named_month;
+            if self.index == 1 {
                 // MD or DM
-                day = (*this).comp[0];
-            } else if !Self::is_day((*this).comp[0]) {
+                day = self.comp[0];
+            } else if !Self::is_day(self.comp[0]) {
                 // YMD, MYD, or YDM
-                year = (*this).comp[0];
-                day = (*this).comp[1];
+                year = self.comp[0];
+                day = self.comp[1];
             } else {
                 // DMY, MDY, or DYM
-                day = (*this).comp[0];
-                year = (*this).comp[1];
+                day = self.comp[0];
+                year = self.comp[1];
             }
         }
-        if !(*this).is_iso_date {
+        if !self.is_iso_date {
             if DateParser::between(year, 0, 49) {
                 year = year.wrapping_add(2000);
             } else if DateParser::between(year, 50, 99) {
@@ -1041,31 +1012,31 @@ impl DayComposer {
         if !Smi::is_valid(year) || !Self::is_month(month) || !Self::is_day(day) {
             return false;
         }
-        *output.offset(DateParser::YEAR as isize) = year as f64;
-        *output.offset(DateParser::MONTH as isize) = month.wrapping_sub(1) as f64; // 0-based
-        *output.offset(DateParser::DAY as isize) = day as f64;
+        *output.offset(DateParser::YEAR as isize).m() = year as f64;
+        *output.offset(DateParser::MONTH as isize).m() = month.wrapping_sub(1) as f64; // 0-based
+        *output.offset(DateParser::DAY as isize).m() = day as f64;
         true
     }
 }
 
 impl TimeComposer {
-    pub unsafe fn write(this: *mut Self, output: *mut f64) -> bool {
+    pub unsafe fn write(&self, output: Ptr<f64>) -> bool {
         // All time slots default to 0
-        while (*this).index < Self::SIZE {
-            let v = (*this).index;
-            (*this).index = v.wrapping_add(1);
-            *(&raw mut (*this).comp as *mut i32).offset(v as isize) = 0;
+        while self.index < Self::SIZE {
+            let v = self.index;
+            self.m().index = v.wrapping_add(1);
+            *self.comp.p().cast::<i32>().offset(v as isize).m() = 0;
         }
-        let hour = &raw mut (*this).comp[0];
-        let minute = &raw mut (*this).comp[1];
-        let second = &raw mut (*this).comp[2];
-        let millisecond = &raw mut (*this).comp[3];
-        if (*this).hour_offset != DateParser::NONE {
+        let hour = self.comp[0].p();
+        let minute = self.comp[1].p();
+        let second = self.comp[2].p();
+        let millisecond = self.comp[3].p();
+        if self.hour_offset != DateParser::NONE {
             if !Self::is_hour12(*hour) {
                 return false;
             }
-            *hour %= 12;
-            *hour = (*hour).wrapping_add((*this).hour_offset);
+            *hour.m() %= 12;
+            *hour.m() = (*hour).wrapping_add(self.hour_offset);
         }
         if !Self::is_hour(*hour)
             || !Self::is_minute(*minute)
@@ -1077,38 +1048,38 @@ impl TimeComposer {
                 return false;
             }
         }
-        *output.offset(DateParser::HOUR as isize) = *hour as f64;
-        *output.offset(DateParser::MINUTE as isize) = *minute as f64;
-        *output.offset(DateParser::SECOND as isize) = *second as f64;
-        *output.offset(DateParser::MILLISECOND as isize) = *millisecond as f64;
+        *output.offset(DateParser::HOUR as isize).m() = *hour as f64;
+        *output.offset(DateParser::MINUTE as isize).m() = *minute as f64;
+        *output.offset(DateParser::SECOND as isize).m() = *second as f64;
+        *output.offset(DateParser::MILLISECOND as isize).m() = *millisecond as f64;
         true
     }
 }
 
 impl TimeZoneComposer {
-    pub unsafe fn write(this: *mut Self, output: *mut f64) -> bool {
-        if (*this).sign != DateParser::NONE {
-            if (*this).hour == DateParser::NONE {
-                (*this).hour = 0;
+    pub unsafe fn write(&self, output: Ptr<f64>) -> bool {
+        if self.sign != DateParser::NONE {
+            if self.hour == DateParser::NONE {
+                self.m().hour = 0;
             }
-            if (*this).minute == DateParser::NONE {
-                (*this).minute = 0;
+            if self.minute == DateParser::NONE {
+                self.m().minute = 0;
             }
             // Avoid signed integer overflow (undefined behavior) by doing unsigned
             // arithmetic.
             let total_seconds_unsigned =
-                ((*this).hour as u32).wrapping_mul(3600).wrapping_add(((*this).minute as u32).wrapping_mul(60));
+                (self.hour as u32).wrapping_mul(3600).wrapping_add((self.minute as u32).wrapping_mul(60));
             if total_seconds_unsigned > Smi::MAX_VALUE as u32 {
                 return false;
             }
             let mut total_seconds = total_seconds_unsigned as i32;
-            if (*this).sign < 0 {
+            if self.sign < 0 {
                 total_seconds = total_seconds.wrapping_neg();
             }
             // DCHECK(Smi::is_valid(total_seconds));
-            *output.offset(DateParser::UTC_OFFSET as isize) = total_seconds as f64;
+            *output.offset(DateParser::UTC_OFFSET as isize).m() = total_seconds as f64;
         } else {
-            *output.offset(DateParser::UTC_OFFSET as isize) = f64::NAN;
+            *output.offset(DateParser::UTC_OFFSET as isize).m() = f64::NAN;
         }
         true
     }
@@ -1145,21 +1116,20 @@ pub static KEYWORD_TABLE_ARRAY: rt::Const<[[i8; 5]; 28]> = rt::Const::new([
     [0, 0, 0, KeywordType::INVALID as i8, 0],
 ]);
 
-impl KeywordTable {
+impl DateParserKeywordTable {
     /// Look up a word in the keyword table and return an index.
     /// 'pre' contains a prefix of the word, zero-padded to size PREFIX_LENGTH
     /// and 'len' is the word length.
     /// We could use perfect hashing here, but this is not a bottleneck.
-    pub unsafe fn lookup(pre: *const u32, len: i32) -> i32 {
+    pub unsafe fn lookup(pre: Ptr<u32>, len: i32) -> i32 {
         let mut i: i32 = 0;
-        while (*(&raw const (*KEYWORD_TABLE_ARRAY.p())[0]).offset(i as isize))[Self::TYPE_OFFSET as usize] as i32
+        while KEYWORD_TABLE_ARRAY.p()[0].p().offset(i as isize)[Self::TYPE_OFFSET as usize] as i32
             != KeywordType::INVALID as i32
         {
             let mut j: i32 = 0;
             while j < Self::PREFIX_LENGTH
                 && *pre.offset(j as isize)
-                    == *((&raw const (*KEYWORD_TABLE_ARRAY.p())[0]).offset(i as isize) as *const i8).offset(j as isize)
-                        as u32
+                    == *KEYWORD_TABLE_ARRAY.p()[0].p().offset(i as isize).cast::<i8>().offset(j as isize) as u32
             {
                 j += 1;
             }
@@ -1167,8 +1137,7 @@ impl KeywordTable {
             // Word longer than keyword is only allowed for month names.
             if j == Self::PREFIX_LENGTH
                 && (len <= Self::PREFIX_LENGTH
-                    || (*(&raw const (*KEYWORD_TABLE_ARRAY.p())[0]).offset(i as isize))[Self::TYPE_OFFSET as usize]
-                        as i32
+                    || KEYWORD_TABLE_ARRAY.p()[0].p().offset(i as isize)[Self::TYPE_OFFSET as usize] as i32
                         == KeywordType::MONTH_NAME as i32)
             {
                 return i;
@@ -1180,13 +1149,13 @@ impl KeywordTable {
 }
 
 impl DateParser {
-    pub unsafe fn read_milliseconds(mut token: DateToken) -> i32 {
+    pub unsafe fn read_milliseconds(token: DateToken) -> i32 {
         // Read first three significant digits of the original numeral,
         // as inferred from the value and the number of digits.
         // I.e., use the number of digits to see if there were
         // leading zeros.
-        let mut number = DateToken::number(&raw mut token);
-        let mut length = DateToken::length(&raw mut token);
+        let mut number = token.number();
+        let mut length = token.length();
         if length < 3 {
             // Less than three digits. Multiply to put most significant digit
             // in hundreds position.

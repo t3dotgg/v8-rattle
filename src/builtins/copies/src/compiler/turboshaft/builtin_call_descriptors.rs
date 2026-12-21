@@ -9,16 +9,17 @@ use crate::src::compiler::turboshaft::builtin_call_descriptors::NonNumberToNumer
 use crate::src::compiler::turboshaft::call_descriptors_util::IndexTag0;
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::objects::union::JSAnyNotNumber;
+use rt::{Place as _, Ptr, Text as _};
 
 impl NonNumberToNumericArguments {
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<JSAnyNotNumber>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }

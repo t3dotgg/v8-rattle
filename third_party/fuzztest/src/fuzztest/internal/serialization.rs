@@ -15,10 +15,9 @@
 // From third_party/fuzztest/src/fuzztest/internal/serialization.cc, third_party/fuzztest/src/fuzztest/internal/serialization.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::imports::{simple_atod, str_append, str_append_with_alpha_num, str_cat};
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::Dtor;
+use crate::lib::optional;
 use crate::lib::absl::strings::internal::str_format::bind::{FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3};
 use crate::lib::absl::strings::numbers::simple_atoi;
 use crate::lib::absl::strings::str_cat::AlphaNum;
@@ -32,26 +31,24 @@ use crate::lib::memory::allocator;
 use crate::lib::optional::{
     NULLOPT, OptionalI32Tuple, OptionalI32TupleBool, OptionalI32TupleU8, OptionalI32Vector, OptionalI32VectorTuple,
     OptionalIRObject, OptionalStringBasicString, OptionalStringTupleI8, OptionalStringTupleString, OptionalU16,
-    OptionalU8Vector, __optional_destruct_base, __optional_move_base, optional, optional_2,
+    OptionalU8Vector, __optional_destruct_base, __optional_move_assign_base, __optional_move_base, optional_2,
+    optional_3,
 };
-use crate::lib::split_buffer::{SplitBufferConstructTransaction, __split_buffer};
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::tuple::{
     TupleI32I32U8, TupleI32I32U8Allocator, TupleI32OptionalBool, TupleI32OptionalI32, TupleI32OptionalI32Optional,
-    TupleOptional, TupleOptionalOptional, TupleOptionalOptional_2, TupleOptional_2, apply_4, apply_move_4,
-    apply_move_ref, tuple_16, tuple_1_3,
+    TupleOptional, TupleOptionalOptional, TupleOptionalOptional_2, TupleOptional_2, apply, apply_6,
+    apply_move_tuple_ref, tuple_16, tuple_1_2,
 };
 use crate::lib::type_traits::{
-    CallWith16Inner, CallWith2Ops, CallWith3Inner, CallWith4Inner, CallWith4Ops, CallWithArgs, CallWithArgsAndArgs,
-    CallWithAs, integral_constant,
+    CallWith2Elem, CallWith2Part, CallWith4Elem, CallWithElem, CallWithValue, CallWithValueIrObject, integral_constant,
 };
 use crate::lib::variant::{
-    AccessBase, GetAltElementOfImplCorpusType, ImplUsize, UnionStringBasicString, __copy_constructor, get_if_2,
-    get_mut_2, get_mut_monostate, holds_alternative, monostate, variant,
+    AccessBase, GetAlt, ImplUsize, UnionStringBasicString, __copy_assignment, __copy_constructor, get_if_2, get_mut_2,
+    holds_alternative, monostate, variant,
 };
-use crate::lib::vector::{VectorConstructTransaction, vector};
-use crate::src::heap::memory_pool::Ctor;
+use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::absl::strings::str_format::{
     str_append_format_f64, str_append_format_i8, str_append_format_str,
 };
@@ -61,13 +58,12 @@ use crate::test_::unittests::copies::lib::tuple::{
 use crate::test_::unittests::copies::lib::variant::{TraitsF64, UnionMonostateAvailable};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::ApplyIndex;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::Apply;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::FromCorpus;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::ToCorpus;
 use crate::third_party::fuzztest::src::fuzztest::internal::meta::{
-    Call, CallWith15Values_2, CallWith3Values, CallWith3Values_3, CallWithIs, CallWithIsAndIs, Call_2, apply_index_1,
-    apply_index_16_3, apply_index_4_2,
+    CallWithUsize_11, apply_index_1, apply_index_16_3, apply_index_4_3,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 // Simple intermediate representation object and ParseInput/SerializeInput
 // functions for it.
@@ -96,53 +92,69 @@ pub struct IRObject {
 
 impl IRObject {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        variant::construct_copy(&raw mut (*this).value, &raw const (*other).value);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.value.construct_copy(other.value.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        variant::construct_move(&raw mut (*this).value, &raw mut (*other).value);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.value.construct_move(other.value.p()); }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { variant::destroy(&raw mut (*this).value); }
-}
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
 
-rt::forward!(IRObject as Ctor<*const IRObject, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(IRObject as Ctor<*mut IRObject, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(IRObject as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl IRObject {
     #[inline]
     pub unsafe fn new() -> Self { Self { value: variant::new() } }
 
     #[inline]
-    pub unsafe fn with_value_bool(v: bool) -> Self { Self { value: variant::from_arg::<usize, _>(v as usize) } }
+    pub unsafe fn with_value_bool(v: bool) -> Self { Self { value: variant::from_arg_1::<_, usize>(v as usize) } }
 
     #[inline]
-    pub unsafe fn with_value_i8(v: i8) -> Self { Self { value: variant::from_arg::<usize, _>(v as usize) } }
+    pub unsafe fn with_value_i8(v: i8) -> Self { Self { value: variant::from_arg_1::<_, usize>(v as usize) } }
 
     #[inline]
-    pub unsafe fn with_value(v: usize) -> Self { Self { value: variant::from_arg::<usize, _>(v) } }
+    pub unsafe fn with_value(v: usize) -> Self { Self { value: variant::from_arg_1::<_, usize>(v) } }
 
     #[inline]
-    pub unsafe fn with_value_2(v: i32) -> Self { Self { value: variant::from_arg::<usize, _>(v as usize) } }
+    pub unsafe fn with_value_2(v: i32) -> Self { Self { value: variant::from_arg_1::<_, usize>(v as usize) } }
+
+    /// Accessors for scalars to simplify their use, and hide conversions when
+    /// needed.
+    /// Returns optional<T>, except when T is std::string it returns
+    /// std::optional<absl::string_view> to avoid a copy.
+    #[inline]
+    pub unsafe fn get_scalar<T: Copy, const N: usize>(&self) -> optional_2<T>
+    where
+        AccessBase: GetAlt<
+                __copy_assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+                N,
+                T,
+                Ptr<ImplUsize>,
+                (),
+            >,
+        __optional_move_assign_base<T>: optional::New,
+    {
+        let i = get_if_2::<T, _, N, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i) } else { optional_2::<T>::from_nullopt_t(NULLOPT) }
+    }
 
     /// Sets this node have the Scalar type T, and returns a mutable reference to
     /// the value.
     #[inline]
-    pub unsafe fn mutable_scalar<T: Copy, const N: usize, U: Copy>(this: *mut Self) -> *mut T
+    pub unsafe fn mutable_scalar<T: Copy, const N: usize, U: Copy>(&self) -> Ptr<T>
     where
         variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>: Emplace<T, N>,
-        AccessBase: GetAltElementOfImplCorpusType<ImplUsize, N, T, *mut ImplUsize, U, (), ()>,
+        AccessBase: GetAlt<
+                __copy_assignment<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+                N,
+                T,
+                Ptr<ImplUsize>,
+                U,
+            >,
     {
-        if !holds_alternative::<_, N>(&raw const (*this).value) {
+        if !holds_alternative::<_, N>(self.value.p()) {
             <variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>> as Emplace<T, N>>::emplace(
-                &raw mut (*this).value,
+                &self.value,
             );
         }
-        get_mut_2::<T, _, N, *mut ImplUsize, U>(&raw mut (*this).value)
+        get_mut_2::<T, _, N, U>(self.value.p())
     }
 
     /// Conversion functions to map IRObject to/from corpus values.
@@ -157,302 +169,256 @@ impl IRObject {
     ///  - A protobuf message object.
     ///  - An IRObject itself.
     #[inline]
-    pub unsafe fn from_corpus<T: Copy>(ret: *mut Self, value: T)
+    pub unsafe fn from_corpus<T: Copy>(ret: Ptr<Self>, value: T)
     where
         Self: New<T>,
     {
-        *ret = <Self as New<T>>::new(value);
+        *ret.m() = <Self as New<T>>::new(value);
     }
 
     #[inline]
-    pub unsafe fn from_corpus_2<T: Copy>(ret: *mut Self, value: *const T)
+    pub unsafe fn from_corpus_2<T: Copy>(ret: Ptr<Self>, value: Ptr<T>)
     where
-        *mut Self: Apply<FromCorpusClosure<T>, *const T, 0>,
+        Ptr<Self>: Apply<FromCorpusClosure<T>, T, Ptr<T>, 0, 0>,
     {
         // Must be a tuple like object.
-        <*mut Self as Apply<FromCorpusClosure<T>, *const T, 0>>::apply(
+        <Ptr<Self> as Apply<FromCorpusClosure<T>, T, Ptr<T>, 0, 0>>::apply(
             ret,
-            &mut FromCorpusClosure::<T> { _empty: 0, _of: PhantomData },
+            Ptr::to(&mut FromCorpusClosure::<T> { _empty: 0, _of: PhantomData }),
             value,
         );
     }
 
     #[inline]
-    pub unsafe fn from_corpus_vector<T: Copy>(ret: *mut Self, value: *const vector<T, allocator<T>>)
+    pub unsafe fn from_corpus_vector<T: Copy>(ret: Ptr<Self>, value: Ptr<vector<T, allocator<T>>>)
     where
         Self: New<T>,
     {
-        *ret = Self::new();
+        *ret.m() = Self::new();
         let _obj = rt::guard(ret);
-        let v = Self::mutable_subs(ret);
-        vector::reserve_3(v, vector::size(value));
-        for elem in rt::each(vector::begin(value).__i, vector::end(value).__i) {
-            {
-                rt::temp!(t, Self);
-                Self::from_corpus(t.p(), *elem);
-                vector::push_back_move_2(v, t.live());
-            }
+        let v = ret.mutable_subs();
+        v.reserve_2(value.size());
+        for elem in rt::each(value.begin().__i, value.end().__i) {
+            rt::object!(Self, t = Self::from_corpus::<T>(*elem));
+            v.push_back_move_2(t);
         }
         core::mem::forget(_obj);
     }
 
     #[inline]
-    pub unsafe fn to_corpus<T: Copy, const N: usize, U: Copy>(
-        ret: *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>,
-        this: *const Self,
+    pub unsafe fn to_corpus<T: Copy>(&self) -> optional_2<T>
+    where
+        Self: GetScalar<T>,
+        __optional_move_assign_base<T>: optional::New,
+    {
+        let v = <Self as GetScalar<T>>::get_scalar(self);
+        if v.to_bool() {
+            return optional_2::from_value(*v.deref_mut());
+        }
+        optional_2::<T>::from_nullopt_t(NULLOPT)
+    }
+
+    #[inline]
+    pub unsafe fn to_corpus_tuple<T: Copy, const N: usize, U: Copy>(
+        &self,
+        ret: Ptr<optional::optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>,
     ) where
         U: rt::Destroy,
-        *mut U: ApplyIndex<IRObjectToCorpusClosure_2<T>, N, (), (), (), (), (), (), ()>,
-        *mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>>:
-            Apply<IRObjectToCorpusClosure<T>, *mut U, 0>,
+        Ptr<U>: ApplyIndex<IRObjectToCorpusClosure_2<T>, N, (), (), ()>,
+        Ptr<optional::optional<T, __optional_move_base<T, __optional_destruct_base<T>>>>:
+            Apply<IRObjectToCorpusClosure<T>, U, Ptr<U>, 0, 0>,
     {
         // Must be a tuple like object.
-        let mut elems = Self::subs(this);
-        if !optional::to_bool_2(&raw const elems) || (*optional::arrow_mut(&raw mut elems)).size() != N {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        let elems = self.subs();
+        if !elems.to_bool_2() || elems.arrow_mut_2().size() != N {
+            *ret.m() = optional::optional::from_nullopt_t(NULLOPT);
             return;
         }
-        let mut it = (*optional::arrow_mut(&raw mut elems)).begin();
-        let mut parts = rt::room::<U>();
-        <*mut U as ApplyIndex<IRObjectToCorpusClosure_2<T>, N, (), (), (), (), (), (), ()>>::apply_index(
-            &raw mut parts,
-            IRObjectToCorpusClosure_2::<T> { it: &raw mut it, _of: PhantomData },
-        );
-        let _parts = rt::guard(&raw mut parts);
-        <*mut optional_2<T, __optional_move_base<T, __optional_destruct_base<T>>> as Apply<
+        let mut it = elems.arrow_mut_2().begin();
+        rt::object!(U, mut parts = <Ptr<U> as ApplyIndex<IRObjectToCorpusClosure_2<T>, N, (), (), ()>>::apply_index(IRObjectToCorpusClosure_2::<T> { it: it.p(), _of: PhantomData }));
+        <Ptr<optional::optional<T, __optional_move_base<T, __optional_destruct_base<T>>>> as Apply<
             IRObjectToCorpusClosure<T>,
-            *mut U,
+            U,
+            Ptr<U>,
             0,
-        >>::apply(ret, &mut IRObjectToCorpusClosure::<T> { _empty: 0, _of: PhantomData }, &raw mut parts);
+            0,
+        >>::apply(ret, Ptr::to(&mut IRObjectToCorpusClosure::<T> { _empty: 0, _of: PhantomData }), parts.p());
     }
 
     #[inline]
     pub unsafe fn to_corpus_vector<T: Copy>(
-        ret: *mut optional_2<
-            vector<T, allocator<T>>,
-            __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+        &self,
+        ret: Ptr<
+            optional::optional<
+                vector<T, allocator<T>>,
+                __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
+            >,
         >,
-        this: *const Self,
     ) where
-        VectorConstructTransaction<T, allocator<T>, vector<T, allocator<T>>>: rt::Destroy,
-        SplitBufferConstructTransaction<T, allocator<T>, __split_buffer<T>>: rt::Destroy,
-        __split_buffer<T>: rt::Destroy,
-        vector<T, allocator<T>>: rt::Destroy,
+        vector<T, allocator<T>>: rt::Destroy + crate::lib::vector::Emplace<T, T>,
         Self: ToCorpus<T>,
     {
-        let mut elems = Self::subs(this);
-        if !optional::to_bool_2(&raw const elems) {
-            *ret = optional_2::from_nullopt_t(NULLOPT);
+        let elems = self.subs();
+        if !elems.to_bool_2() {
+            *ret.m() = optional::optional::from_nullopt_t(NULLOPT);
             return;
         }
         rt::scoped!(vector<T, allocator<T>>, out = vector::<T, allocator<T>>::new());
-        let range = optional::deref_mut_2(&raw mut elems);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            let mut inner = <Self as ToCorpus<T>>::to_corpus(elem);
+        let range = elems.deref_mut();
+        for elem in rt::each(range.begin(), range.end()) {
+            let inner = <Self as ToCorpus<T>>::to_corpus(&elem);
             if inner.to_bool() {
-                vector::insert(
-                    &raw mut out,
-                    __wrap_iter::from_ptr(vector::end_mut(&raw mut out)),
-                    optional::deref_move(&raw mut inner),
-                );
+                out.insert(__wrap_iter::from_ptr(out.end_mut()), inner.deref_move());
             } else {
-                *ret = optional_2::from_nullopt_t(NULLOPT);
+                *ret.m() = optional::optional::from_nullopt_t(NULLOPT);
                 return;
             }
         }
-        *ret = optional_2::<
+        *ret.m() = optional::optional::<
             vector<T, allocator<T>>,
             __optional_move_base<vector<T, allocator<T>>, __optional_destruct_base<vector<T, allocator<T>>>>,
-        >::from_value(&raw mut out);
+        >::from_value(out.p());
     }
 
     #[inline]
-    pub unsafe fn visit<F: Copy>(this: *const Self, visitor: *mut F)
+    pub unsafe fn visit<F: Copy>(&self, visitor: Ptr<F>)
     where
-        *mut F: Visit,
+        Ptr<F>: Visit,
     {
-        <*mut F as Visit>::visit(visitor, &raw const (*this).value);
+        <Ptr<F> as Visit>::visit(visitor, self.value.p());
     }
 
     #[inline]
-    pub unsafe fn with_value_u8(v: u8) -> Self { Self { value: variant::from_arg::<usize, _>(v as usize) } }
+    pub unsafe fn with_value_u8(v: u8) -> Self { Self { value: variant::from_arg_1::<_, usize>(v as usize) } }
 
     #[inline]
-    pub unsafe fn with_value_u32(v: u32) -> Self { Self { value: variant::from_arg::<usize, _>(v as usize) } }
+    pub unsafe fn with_value_u32(v: u32) -> Self { Self { value: variant::from_arg_1::<_, usize>(v as usize) } }
 
     #[inline]
-    pub unsafe fn with_value_u16(v: u16) -> Self { Self { value: variant::from_arg::<usize, _>(v as usize) } }
+    pub unsafe fn with_value_u16(v: u16) -> Self { Self { value: variant::from_arg_1::<_, usize>(v as usize) } }
 
     #[inline]
-    pub unsafe fn with_f64(v: f64) -> Self {
-        Self { value: variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::from_arg_f64(v) }
-    }
+    pub unsafe fn with_f64(v: f64) -> Self { Self { value: variant::from_arg::<_, f64>(v) } }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        v: *mut variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
-    ) {
-        variant::construct_move(&raw mut (*this).value, v);
+    pub unsafe fn construct(&self, v: Ptr<variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>>) {
+        self.value.construct_move(v);
     }
 
     /// Returns true if it has subs, false otherwise.
     #[inline]
-    pub unsafe fn has_subs(this: *const Self) -> bool { holds_alternative::<_, 4>(&raw const (*this).value) }
+    pub unsafe fn has_subs(&self) -> bool { holds_alternative::<_, 4>(self.value.p()) }
 
-    /// Accessors for scalars to simplify their use, and hide conversions when
-    /// needed.
-    /// Returns optional<T>, except when T is std::string it returns
-    /// std::optional<absl::string_view> to avoid a copy.
     #[inline]
-    pub unsafe fn get_scalar_bool(this: *const Self) -> optional<bool> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i != 0) } else { optional::<bool>::from_nullopt_t_bool(NULLOPT) }
+    pub unsafe fn get_scalar_bool(&self) -> optional_2<bool> {
+        let i = get_if_2::<usize, _, 1, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i != 0) } else { optional_2::<bool>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_i8(this: *const Self) -> optional<i8> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i as i8) } else { optional::<i8>::from_nullopt_t_nullopt_t(NULLOPT) }
+    pub unsafe fn get_scalar_i8(&self) -> optional_2<i8> {
+        let i = get_if_2::<usize, _, 1, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i as i8) } else { optional_2::<i8>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_f64(this: *const Self) -> optional<f64> {
-        let i = get_if_2::<f64, _, 2>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i) } else { optional::<f64>::from_nullopt_t_f64(NULLOPT) }
-    }
-
-    #[inline]
-    pub unsafe fn get_scalar_element_of_impl_corpus_type(this: *const Self) -> optional<usize> {
-        let mut inner = Self::get_scalar_usize(this);
+    pub unsafe fn get_scalar_element_of_impl_corpus_type(&self) -> optional_2<usize> {
+        let inner = self.get_scalar::<usize, 1>();
         if inner.to_bool() {
-            optional::from_value(*optional::deref_mut(&raw mut inner))
+            optional_2::from_value(*inner.deref_mut())
         } else {
-            optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
+            optional_2::<usize>::from_nullopt_t(NULLOPT)
         }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_i32(this: *const Self) -> optional<i32> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i as i32) } else { optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT) }
+    pub unsafe fn get_scalar_i32(&self) -> optional_2<i32> {
+        let i = get_if_2::<usize, _, 1, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i as i32) } else { optional_2::<i32>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_string(this: *const Self) -> optional<string_view> {
-        let mut out = optional::<string_view>::new();
-        let s = get_if_2::<string, _, 3>(&raw const (*this).value);
+    pub unsafe fn get_scalar_string(&self) -> optional_3<string_view> {
+        let out = optional_3::<string_view>::new();
+        let s = get_if_2::<string, _, 3, Ptr<UnionStringBasicString>, _>(self.value.p());
         if !s.is_null() {
-            optional::<string_view>::assign_value_string_view(&raw mut out, s);
+            out.assign_value_5(s);
         }
         out
     }
 
     #[inline]
-    pub unsafe fn get_scalar_u8(this: *const Self) -> optional<u8> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i as u8) } else { optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT) }
+    pub unsafe fn get_scalar_u8(&self) -> optional_2<u8> {
+        let i = get_if_2::<usize, _, 1, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i as u8) } else { optional_2::<u8>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_u32(this: *const Self) -> optional<u32> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i as u32) } else { optional::<u32>::from_nullopt_t_u32(NULLOPT) }
+    pub unsafe fn get_scalar_u32(&self) -> optional_2<u32> {
+        let i = get_if_2::<usize, _, 1, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i as u32) } else { optional_2::<u32>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_usize(this: *const Self) -> optional<usize> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i) } else { optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT) }
+    pub unsafe fn get_scalar_u16(&self) -> optional_2<u16> {
+        let i = get_if_2::<usize, _, 1, (), _>(self.value.p());
+        if !i.is_null() { optional_2::from_value(*i as u16) } else { optional_2::<u16>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn get_scalar_u16(this: *const Self) -> optional<u16> {
-        let i = get_if_2::<usize, _, 1>(&raw const (*this).value);
-        if !i.is_null() { optional::from_value(*i as u16) } else { optional::<u16>::from_nullopt_t_u16(NULLOPT) }
-    }
-
-    #[inline]
-    pub unsafe fn get_scalar_flag(this: *const Self) -> optional<i32> {
-        let mut inner = Self::get_scalar_i32(this);
+    pub unsafe fn get_scalar_flag(&self) -> optional_2<i32> {
+        let inner = self.get_scalar_i32();
         if inner.to_bool() {
-            optional::from_value(*optional::deref_mut(&raw mut inner))
+            optional_2::from_value(*inner.deref_mut())
         } else {
-            optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
+            optional_2::<i32>::from_nullopt_t(NULLOPT)
         }
-    }
-
-    #[inline]
-    pub unsafe fn mutable_scalar_usize(this: *mut Self) -> *mut usize {
-        if !holds_alternative::<_, 1>(&raw const (*this).value) {
-            variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::emplace_usize(
-                &raw mut (*this).value,
-            );
-        }
-        get_mut_monostate::<usize, _, _, _>(&raw mut (*this).value)
     }
 
     /// If this node contains subs, return it as a Span. Otherwise, nullopt.
     #[inline]
-    pub unsafe fn subs(this: *const Self) -> optional<Span<Self>> {
-        let i = get_if_2::<vector<Self, allocator<Self>>, _, 4>(&raw const (*this).value);
+    pub unsafe fn subs(&self) -> optional_3<Span<Self>> {
+        let i = get_if_2::<vector<Self, allocator<Self>>, _, 4, (), _>(self.value.p());
         if !i.is_null() {
-            return optional::<Span<Self>>::from_value_ir_object(i);
+            return optional_3::<Span<Self>>::from_value_ir_object(i);
         }
         // The empty vector is serialized the same way as the monostate: nothing.
         // Handle that case too.
-        if holds_alternative::<_, 0>(&raw const (*this).value) {
-            return optional::from_value(<Span<Self>>::new());
+        if holds_alternative::<_, 0>(self.value.p()) {
+            return optional_3::from_value(Span::<Self>::new());
         }
-        optional::from_nullopt_t(NULLOPT)
+        optional_3::from_nullopt_t(NULLOPT)
     }
 
     /// Set this node to contain subs, and return a reference to the vector of
     /// them.
     /// Overwrites any existing data.
     #[inline]
-    pub unsafe fn mutable_subs(this: *mut Self) -> *mut vector<Self, allocator<Self>> {
-        if !holds_alternative::<_, 4>(&raw const (*this).value) {
-            variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::emplace_ir_object(
-                &raw mut (*this).value,
-            );
+    pub unsafe fn mutable_subs(&self) -> Ptr<vector<Self, allocator<Self>>> {
+        if !holds_alternative::<_, 4>(self.value.p()) {
+            self.value.emplace_ir_object();
         }
-        get_mut_2::<vector<Self, allocator<Self>>, _, 4, *mut ImplUsize, ()>(&raw mut (*this).value)
+        get_mut_2::<vector<Self, allocator<Self>>, _, 4, ()>(self.value.p())
     }
 
     #[inline]
-    pub unsafe fn from_corpus_string(ret: *mut Self, value: *const string) {
-        Self::construct(
-            ret,
-            &mut rt::scoped(
-                variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::from_arg_string::<
-                    *const string,
-                    *const string,
-                >(value),
-            )
-            .0,
-        );
+    pub unsafe fn from_corpus_string(ret: Ptr<Self>, value: Ptr<string>) {
+        ret.construct(Ptr::to(&mut rt::scoped(variant::from_arg_3::<Ptr<string>>(value)).0));
     }
 
     #[inline]
-    pub unsafe fn from_corpus_u8(ret: *mut Self, value: *const vector<u8, allocator<u8>>) {
-        Self::construct(
-            ret,
-            &mut rt::scoped(
-                variant::<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>::from_arg_string::<
-                    string,
-                    *mut string,
-                >(
-                    &mut rt::scoped(string::with_value_and_n(
-                        vector::data(value) as *const i8,
-                        vector::size(value),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                ),
-            )
+    pub unsafe fn from_corpus_u8(ret: Ptr<Self>, value: Ptr<vector<u8, allocator<u8>>>) {
+        ret.construct(Ptr::to(
+            &mut rt::scoped(variant::from_arg_3::<string>(Ptr::to(
+                &mut rt::scoped(string::with_value_and_n(
+                    value.data().cast(),
+                    value.size(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            )))
             .0,
-        );
+        ));
     }
 }
 
@@ -466,449 +432,340 @@ pub struct FromCorpusClosure<T> {
 impl FromCorpusClosure<array<i32, 4>> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut IRObject,
-        this: *const Self,
-        elem: *const i32,
-        elem_2: *const i32,
-        elem_3: *const i32,
-        elem_4: *const i32,
+        &self,
+        ret: Ptr<IRObject>,
+        elem: Ptr<i32>,
+        elem_2: Ptr<i32>,
+        elem_3: Ptr<i32>,
+        elem_4: Ptr<i32>,
     ) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 4);
+        let v = obj.mutable_subs();
+        v.reserve_2(4);
         {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            IRObject::from_corpus(t.p(), *elem);
-            vector::push_back_move_2(v, t.live());
-            IRObject::from_corpus(t_2.p(), *elem_2);
-            vector::push_back_move_2(v, t_2.live());
-            IRObject::from_corpus(t_3.p(), *elem_3);
-            vector::push_back_move_2(v, t_3.live());
-            IRObject::from_corpus(t_4.p(), *elem_4);
-            vector::push_back_move_2(v, t_4.live());
+            rt::object!(IRObject, t = IRObject::from_corpus::<i32>(*elem));
+            v.push_back_move_2(t);
+            rt::object!(IRObject, t_2 = IRObject::from_corpus::<i32>(*elem_2));
+            v.push_back_move_2(t_2);
+            rt::object!(IRObject, t_3 = IRObject::from_corpus::<i32>(*elem_3));
+            v.push_back_move_2(t_3);
+            rt::object!(IRObject, t_4 = IRObject::from_corpus::<i32>(*elem_4));
+            v.push_back_move_2(t_4);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl FromCorpusClosure<array<u8, 16>> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut IRObject,
-        this: *const Self,
-        elem: *const u8,
-        elem_2: *const u8,
-        elem_3: *const u8,
-        elem_4: *const u8,
-        elem_5: *const u8,
-        elem_6: *const u8,
-        elem_7: *const u8,
-        elem_8: *const u8,
-        elem_9: *const u8,
-        elem_10: *const u8,
-        elem_11: *const u8,
-        elem_12: *const u8,
-        elem_13: *const u8,
-        elem_14: *const u8,
-        elem_15: *const u8,
-        elem_16: *const u8,
+        &self,
+        ret: Ptr<IRObject>,
+        elem: Ptr<u8>,
+        elem_2: Ptr<u8>,
+        elem_3: Ptr<u8>,
+        elem_4: Ptr<u8>,
+        elem_5: Ptr<u8>,
+        elem_6: Ptr<u8>,
+        elem_7: Ptr<u8>,
+        elem_8: Ptr<u8>,
+        elem_9: Ptr<u8>,
+        elem_10: Ptr<u8>,
+        elem_11: Ptr<u8>,
+        elem_12: Ptr<u8>,
+        elem_13: Ptr<u8>,
+        elem_14: Ptr<u8>,
+        elem_15: Ptr<u8>,
+        elem_16: Ptr<u8>,
     ) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 16);
+        let v = obj.mutable_subs();
+        v.reserve_2(16);
         {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            rt::temp!(t_5, IRObject);
-            rt::temp!(t_6, IRObject);
-            rt::temp!(t_7, IRObject);
-            rt::temp!(t_8, IRObject);
-            rt::temp!(t_9, IRObject);
-            rt::temp!(t_10, IRObject);
-            rt::temp!(t_11, IRObject);
-            rt::temp!(t_12, IRObject);
-            rt::temp!(t_13, IRObject);
-            rt::temp!(t_14, IRObject);
-            rt::temp!(t_15, IRObject);
-            rt::temp!(t_16, IRObject);
-            IRObject::from_corpus(t.p(), *elem);
-            vector::push_back_move_2(v, t.live());
-            IRObject::from_corpus(t_2.p(), *elem_2);
-            vector::push_back_move_2(v, t_2.live());
-            IRObject::from_corpus(t_3.p(), *elem_3);
-            vector::push_back_move_2(v, t_3.live());
-            IRObject::from_corpus(t_4.p(), *elem_4);
-            vector::push_back_move_2(v, t_4.live());
-            IRObject::from_corpus(t_5.p(), *elem_5);
-            vector::push_back_move_2(v, t_5.live());
-            IRObject::from_corpus(t_6.p(), *elem_6);
-            vector::push_back_move_2(v, t_6.live());
-            IRObject::from_corpus(t_7.p(), *elem_7);
-            vector::push_back_move_2(v, t_7.live());
-            IRObject::from_corpus(t_8.p(), *elem_8);
-            vector::push_back_move_2(v, t_8.live());
-            IRObject::from_corpus(t_9.p(), *elem_9);
-            vector::push_back_move_2(v, t_9.live());
-            IRObject::from_corpus(t_10.p(), *elem_10);
-            vector::push_back_move_2(v, t_10.live());
-            IRObject::from_corpus(t_11.p(), *elem_11);
-            vector::push_back_move_2(v, t_11.live());
-            IRObject::from_corpus(t_12.p(), *elem_12);
-            vector::push_back_move_2(v, t_12.live());
-            IRObject::from_corpus(t_13.p(), *elem_13);
-            vector::push_back_move_2(v, t_13.live());
-            IRObject::from_corpus(t_14.p(), *elem_14);
-            vector::push_back_move_2(v, t_14.live());
-            IRObject::from_corpus(t_15.p(), *elem_15);
-            vector::push_back_move_2(v, t_15.live());
-            IRObject::from_corpus(t_16.p(), *elem_16);
-            vector::push_back_move_2(v, t_16.live());
+            rt::object!(IRObject, t = IRObject::from_corpus::<u8>(*elem));
+            v.push_back_move_2(t);
+            rt::object!(IRObject, t_2 = IRObject::from_corpus::<u8>(*elem_2));
+            v.push_back_move_2(t_2);
+            rt::object!(IRObject, t_3 = IRObject::from_corpus::<u8>(*elem_3));
+            v.push_back_move_2(t_3);
+            rt::object!(IRObject, t_4 = IRObject::from_corpus::<u8>(*elem_4));
+            v.push_back_move_2(t_4);
+            rt::object!(IRObject, t_5 = IRObject::from_corpus::<u8>(*elem_5));
+            v.push_back_move_2(t_5);
+            rt::object!(IRObject, t_6 = IRObject::from_corpus::<u8>(*elem_6));
+            v.push_back_move_2(t_6);
+            rt::object!(IRObject, t_7 = IRObject::from_corpus::<u8>(*elem_7));
+            v.push_back_move_2(t_7);
+            rt::object!(IRObject, t_8 = IRObject::from_corpus::<u8>(*elem_8));
+            v.push_back_move_2(t_8);
+            rt::object!(IRObject, t_9 = IRObject::from_corpus::<u8>(*elem_9));
+            v.push_back_move_2(t_9);
+            rt::object!(IRObject, t_10 = IRObject::from_corpus::<u8>(*elem_10));
+            v.push_back_move_2(t_10);
+            rt::object!(IRObject, t_11 = IRObject::from_corpus::<u8>(*elem_11));
+            v.push_back_move_2(t_11);
+            rt::object!(IRObject, t_12 = IRObject::from_corpus::<u8>(*elem_12));
+            v.push_back_move_2(t_12);
+            rt::object!(IRObject, t_13 = IRObject::from_corpus::<u8>(*elem_13));
+            v.push_back_move_2(t_13);
+            rt::object!(IRObject, t_14 = IRObject::from_corpus::<u8>(*elem_14));
+            v.push_back_move_2(t_14);
+            rt::object!(IRObject, t_15 = IRObject::from_corpus::<u8>(*elem_15));
+            v.push_back_move_2(t_15);
+            rt::object!(IRObject, t_16 = IRObject::from_corpus::<u8>(*elem_16));
+            v.push_back_move_2(t_16);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl FromCorpusClosure<TupleI32I32U8Allocator> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut IRObject,
-        this: *const Self,
-        elem: *const i32,
-        elem_2: *const i32,
-        elem_3: *const vector<u8, allocator<u8>>,
-        elem_4: *const bool,
+        &self,
+        ret: Ptr<IRObject>,
+        elem: Ptr<i32>,
+        elem_2: Ptr<i32>,
+        elem_3: Ptr<vector<u8, allocator<u8>>>,
+        elem_4: Ptr<bool>,
     ) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 4);
+        let v = obj.mutable_subs();
+        v.reserve_2(4);
         {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            rt::temp!(t_4, IRObject);
-            IRObject::from_corpus(t.p(), *elem);
-            vector::push_back_move_2(v, t.live());
-            IRObject::from_corpus(t_2.p(), *elem_2);
-            vector::push_back_move_2(v, t_2.live());
-            IRObject::from_corpus_u8(t_3.p(), elem_3);
-            vector::push_back_move_2(v, t_3.live());
-            IRObject::from_corpus(t_4.p(), *elem_4);
-            vector::push_back_move_2(v, t_4.live());
+            rt::object!(IRObject, t = IRObject::from_corpus::<i32>(*elem));
+            v.push_back_move_2(t);
+            rt::object!(IRObject, t_2 = IRObject::from_corpus::<i32>(*elem_2));
+            v.push_back_move_2(t_2);
+            rt::object!(t_3 = IRObject::from_corpus_u8(elem_3));
+            v.push_back_move_2(t_3);
+            rt::object!(IRObject, t_4 = IRObject::from_corpus::<bool>(*elem_4));
+            v.push_back_move_2(t_4);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl FromCorpusClosure<TupleI32I32U8> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut IRObject,
-        this: *const Self,
-        elem: *const i32,
-        elem_2: *const i32,
-        elem_3: *const vector<u8, allocator<u8>>,
+        &self,
+        ret: Ptr<IRObject>,
+        elem: Ptr<i32>,
+        elem_2: Ptr<i32>,
+        elem_3: Ptr<vector<u8, allocator<u8>>>,
     ) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 3);
+        let v = obj.mutable_subs();
+        v.reserve_2(3);
         {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            rt::temp!(t_3, IRObject);
-            IRObject::from_corpus(t.p(), *elem);
-            vector::push_back_move_2(v, t.live());
-            IRObject::from_corpus(t_2.p(), *elem_2);
-            vector::push_back_move_2(v, t_2.live());
-            IRObject::from_corpus_u8(t_3.p(), elem_3);
-            vector::push_back_move_2(v, t_3.live());
+            rt::object!(IRObject, t = IRObject::from_corpus::<i32>(*elem));
+            v.push_back_move_2(t);
+            rt::object!(IRObject, t_2 = IRObject::from_corpus::<i32>(*elem_2));
+            v.push_back_move_2(t_2);
+            rt::object!(t_3 = IRObject::from_corpus_u8(elem_3));
+            v.push_back_move_2(t_3);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
-impl FromCorpusClosure<tuple_1_3> {
+impl FromCorpusClosure<tuple_1_2> {
     #[inline]
-    pub unsafe fn call(ret: *mut IRObject, this: *const Self, elem: *const i32) {
+    pub unsafe fn call(&self, ret: Ptr<IRObject>, elem: Ptr<i32>) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 1);
+        let v = obj.mutable_subs();
+        v.reserve_2(1);
         {
-            rt::temp!(t, IRObject);
-            IRObject::from_corpus(t.p(), *elem);
-            vector::push_back_move_2(v, t.live());
+            rt::object!(IRObject, t = IRObject::from_corpus::<i32>(*elem));
+            v.push_back_move_2(t);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl FromCorpusClosure<TupleStringBasicStringString> {
     #[inline]
-    pub unsafe fn call(ret: *mut IRObject, this: *const Self, elem: *const string, elem_2: *const string) {
+    pub unsafe fn call(&self, ret: Ptr<IRObject>, elem: Ptr<string>, elem_2: Ptr<string>) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 2);
+        let v = obj.mutable_subs();
+        v.reserve_2(2);
         {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            IRObject::from_corpus_string(t.p(), elem);
-            vector::push_back_move_2(v, t.live());
-            IRObject::from_corpus_string(t_2.p(), elem_2);
-            vector::push_back_move_2(v, t_2.live());
+            rt::object!(t = IRObject::from_corpus_string(elem));
+            v.push_back_move_2(t);
+            rt::object!(t_2 = IRObject::from_corpus_string(elem_2));
+            v.push_back_move_2(t_2);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl FromCorpusClosure<TupleStringBasicStringI8> {
     #[inline]
-    pub unsafe fn call(ret: *mut IRObject, this: *const Self, elem: *const string) {
+    pub unsafe fn call(&self, ret: Ptr<IRObject>, elem: Ptr<string>) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 1);
+        let v = obj.mutable_subs();
+        v.reserve_2(1);
         {
-            rt::temp!(t, IRObject);
-            IRObject::from_corpus_string(t.p(), elem);
-            vector::push_back_move_2(v, t.live());
+            rt::object!(t = IRObject::from_corpus_string(elem));
+            v.push_back_move_2(t);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl FromCorpusClosure<TupleI32VectorI32> {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut IRObject,
-        this: *const Self,
-        elem: *const vector<i32, allocator<i32>>,
-        elem_2: *const i32,
-    ) {
+    pub unsafe fn call(&self, ret: Ptr<IRObject>, elem: Ptr<vector<i32, allocator<i32>>>, elem_2: Ptr<i32>) {
         rt::scoped!(IRObject, obj = IRObject::new());
-        let v = IRObject::mutable_subs(&raw mut obj);
-        vector::reserve_3(v, 2);
+        let v = obj.mutable_subs();
+        v.reserve_2(2);
         {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, IRObject);
-            IRObject::from_corpus_vector(t.p(), elem);
-            vector::push_back_move_2(v, t.live());
-            IRObject::from_corpus(t_2.p(), *elem_2);
-            vector::push_back_move_2(v, t_2.live());
+            rt::object!(IRObject, t = IRObject::from_corpus_vector::<i32>(elem));
+            v.push_back_move_2(t);
+            rt::object!(IRObject, t_2 = IRObject::from_corpus::<i32>(*elem_2));
+            v.push_back_move_2(t_2);
         }
-        IRObject::construct_move(ret, &raw mut obj);
+        ret.construct_move(obj.p());
     }
 }
 
 impl IRObject {
     #[inline]
-    pub unsafe fn to_corpus_bool(this: *const Self) -> optional<bool> {
-        let mut v = Self::get_scalar_bool(this);
+    pub unsafe fn to_corpus_element_of_impl_corpus_type(&self) -> optional_2<usize> {
+        let v = self.get_scalar_element_of_impl_corpus_type();
         if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
+            return optional_2::from_value(*v.deref_mut());
         }
-        optional::<bool>::from_nullopt_t_bool(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
-    pub unsafe fn to_corpus_i8(this: *const Self) -> optional<i8> {
-        let mut v = Self::get_scalar_i8(this);
+    pub unsafe fn to_corpus_i32(&self) -> optional_2<i32> {
+        let v = self.get_scalar_i32();
         if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
+            return optional_2::from_value(*v.deref_mut());
         }
-        optional::<i8>::from_nullopt_t_nullopt_t(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 
     #[inline]
-    pub unsafe fn to_corpus_f64(this: *const Self) -> optional<f64> {
-        let mut v = Self::get_scalar_f64(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<f64>::from_nullopt_t_f64(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_element_of_impl_corpus_type(this: *const Self) -> optional<usize> {
-        let mut v = Self::get_scalar_element_of_impl_corpus_type(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_i32(this: *const Self) -> optional<i32> {
-        let mut v = Self::get_scalar_i32(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_i32_array(this: *const Self) -> optional<array<i32, 4>> {
+    pub unsafe fn to_corpus_i32_array(&self) -> optional_3<array<i32, 4>> {
         // Must be a tuple like object.
-        let mut elems = Self::subs(this);
-        if !optional::to_bool_2(&raw const elems) || (*optional::arrow_mut(&raw mut elems)).size() != 4 {
-            return optional::from_nullopt_t(NULLOPT);
+        let elems = self.subs();
+        if !elems.to_bool_2() || elems.arrow_mut_2().size() != 4 {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        let mut it = (*optional::arrow_mut(&raw mut elems)).begin();
-        let mut parts = apply_index_4_2::<_, TupleI32OptionalI32Optional>(IRObjectToCorpusClosure_2::<array<i32, 4>> {
-            it: &raw mut it,
+        let mut it = elems.arrow_mut_2().begin();
+        let mut parts = apply_index_4_3::<_, TupleI32OptionalI32Optional>(IRObjectToCorpusClosure_2::<array<i32, 4>> {
+            it: it.p(),
             _of: PhantomData,
         });
-        apply_4::<_, _, *mut IRObjectToCorpusClosure<array<i32, 4>>, _, _, _, _, _, _, _, 0, 0>(
-            &mut IRObjectToCorpusClosure::<array<i32, 4>> { _empty: 0, _of: PhantomData },
-            &raw mut parts,
+        apply_6::<_, _, Ptr<IRObjectToCorpusClosure<array<i32, 4>>>, _, _, _, _>(
+            Ptr::to(&mut IRObjectToCorpusClosure::<array<i32, 4>> { _empty: 0, _of: PhantomData }),
+            parts.p(),
         )
     }
 
     #[inline]
-    pub unsafe fn to_corpus_u8_array(this: *const Self) -> optional<array<u8, 16>> {
+    pub unsafe fn to_corpus_u8_array(&self) -> optional_3<array<u8, 16>> {
         // Must be a tuple like object.
-        let mut elems = Self::subs(this);
-        if !optional::to_bool_2(&raw const elems) || (*optional::arrow_mut(&raw mut elems)).size() != 16 {
-            return optional::from_nullopt_t(NULLOPT);
+        let elems = self.subs();
+        if !elems.to_bool_2() || elems.arrow_mut_2().size() != 16 {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        let mut it = (*optional::arrow_mut(&raw mut elems)).begin();
-        let mut parts =
-            apply_index_16_3(IRObjectToCorpusClosure_2::<array<u8, 16>> { it: &raw mut it, _of: PhantomData });
-        apply_move_ref(&mut IRObjectToCorpusClosure::<array<u8, 16>> { _empty: 0, _of: PhantomData }, &raw mut parts)
+        let mut it = elems.arrow_mut_2().begin();
+        let mut parts = apply_index_16_3(IRObjectToCorpusClosure_2::<array<u8, 16>> { it: it.p(), _of: PhantomData });
+        apply_move_tuple_ref(
+            Ptr::to(&mut IRObjectToCorpusClosure::<array<u8, 16>> { _empty: 0, _of: PhantomData }),
+            parts.p(),
+        )
     }
 
     #[inline]
-    pub unsafe fn to_corpus_string(ret: *mut OptionalStringBasicString, this: *const Self) {
-        let mut v = Self::get_scalar_string(this);
-        if optional::to_bool_2(&raw const v) {
-            *ret = {
-                OptionalStringBasicString::from_value(
-                    &mut rt::scoped(string::with_string_view(
-                        *optional::deref_mut_2(&raw mut v),
-                        rt::zeroed!(allocator<i8>),
-                    ))
-                    .0,
-                )
+    pub unsafe fn to_corpus_string(&self, ret: Ptr<OptionalStringBasicString>) {
+        let v = self.get_scalar_string();
+        if v.to_bool_2() {
+            *ret.m() = {
+                OptionalStringBasicString::from_value(Ptr::to(
+                    &mut rt::scoped(string::with_string_view(*v.deref_mut(), rt::zeroed!(allocator<i8>))).0,
+                ))
             };
             return;
         }
-        *ret = OptionalStringBasicString::from_nullopt_t(NULLOPT);
+        *ret.m() = OptionalStringBasicString::from_nullopt_t(NULLOPT);
     }
 
     #[inline]
-    pub unsafe fn to_corpus_i32_tuple(this: *const Self) -> OptionalI32Tuple {
+    pub unsafe fn to_corpus_i32_tuple(&self) -> OptionalI32Tuple {
         // Must be a tuple like object.
-        let mut elems = Self::subs(this);
-        if !optional::to_bool_2(&raw const elems) || (*optional::arrow_mut(&raw mut elems)).size() != 1 {
+        let elems = self.subs();
+        if !elems.to_bool_2() || elems.arrow_mut_2().size() != 1 {
             return OptionalI32Tuple::from_nullopt_t(NULLOPT);
         }
-        let mut it = (*optional::arrow_mut(&raw mut elems)).begin();
-        let mut parts =
-            apply_index_1::<_, TupleOptional_2<optional<i32>>, (), (), ()>(IRObjectToCorpusClosure_2::<tuple_1_3> {
-                it: &raw mut it,
-                _of: PhantomData,
-            });
-        apply_move_4(&mut IRObjectToCorpusClosure::<tuple_1_3> { _empty: 0, _of: PhantomData }, &raw mut parts)
+        let mut it = elems.arrow_mut_2().begin();
+        let mut parts = apply_index_1::<_, TupleOptional_2<optional_2<i32>>>(IRObjectToCorpusClosure_2::<tuple_1_2> {
+            it: it.p(),
+            _of: PhantomData,
+        });
+        apply::<_, _, _, _, optional_2<i32>, (), _>(
+            Ptr::to(&mut IRObjectToCorpusClosure::<tuple_1_2> { _empty: 0, _of: PhantomData }),
+            parts.p(),
+        )
     }
 
     #[inline]
-    pub unsafe fn to_corpus_u8_vector(ret: *mut OptionalU8Vector, this: *const Self) {
-        let v = get_if_2::<string, _, 3>(&raw const (*this).value);
+    pub unsafe fn to_corpus_u8_vector(&self, ret: Ptr<OptionalU8Vector>) {
+        let v = get_if_2::<string, _, 3, Ptr<UnionStringBasicString>, _>(self.value.p());
         if !v.is_null() {
             rt::scoped!(vector<u8, allocator<u8>>, out = vector::<u8, allocator<u8>>::new());
-            vector::resize(&raw mut out, string::size(v));
-            if !string::empty(v) {
-                rt::memcpy(
-                    vector::data_mut(&raw mut out) as *mut rt::c_void,
-                    string::data(v) as *const rt::c_void,
-                    string::size(v),
-                );
+            out.resize(v.size());
+            if !v.empty() {
+                rt::memcpy(out.data_mut().cast::<rt::c_void>(), v.data().cast::<rt::c_void>(), v.size());
             }
-            *ret = OptionalU8Vector::from_value(&raw mut out);
+            *ret.m() = OptionalU8Vector::from_value(out.p());
             return;
         }
-        let mut elems = Self::subs(this);
-        if !optional::to_bool_2(&raw const elems) {
-            *ret = OptionalU8Vector::from_nullopt_t(NULLOPT);
+        let elems = self.subs();
+        if !elems.to_bool_2() {
+            *ret.m() = OptionalU8Vector::from_nullopt_t(NULLOPT);
             return;
         }
         rt::scoped!(vector<u8, allocator<u8>>, out = vector::<u8, allocator<u8>>::new());
-        let range = optional::deref_mut_2(&raw mut elems);
-        for elem in rt::each((*range).begin(), (*range).end()) {
-            let mut inner = Self::to_corpus_u8(elem);
+        let range = elems.deref_mut();
+        for elem in rt::each(range.begin(), range.end()) {
+            let inner = elem.to_corpus::<u8>();
             if inner.to_bool() {
-                vector::insert(
-                    &raw mut out,
-                    __wrap_iter::from_ptr(vector::end_mut(&raw mut out)),
-                    optional::deref_move(&raw mut inner),
-                );
+                out.insert(__wrap_iter::from_ptr(out.end_mut()), inner.deref_move());
             } else {
-                *ret = OptionalU8Vector::from_nullopt_t(NULLOPT);
+                *ret.m() = OptionalU8Vector::from_nullopt_t(NULLOPT);
                 return;
             }
         }
-        *ret = OptionalU8Vector::from_value(&raw mut out);
+        *ret.m() = OptionalU8Vector::from_value(out.p());
     }
 
     #[inline]
-    pub unsafe fn to_corpus_u8(this: *const Self) -> optional<u8> {
-        let mut v = Self::get_scalar_u8(this);
+    pub unsafe fn to_corpus_flag(&self) -> optional_2<i32> {
+        let v = self.get_scalar_flag();
         if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
+            return optional_2::from_value(*v.deref_mut());
         }
-        optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_u32(this: *const Self) -> optional<u32> {
-        let mut v = Self::get_scalar_u32(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<u32>::from_nullopt_t_u32(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_usize(this: *const Self) -> optional<usize> {
-        let mut v = Self::get_scalar_usize(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_u16(this: *const Self) -> optional<u16> {
-        let mut v = Self::get_scalar_u16(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<u16>::from_nullopt_t_u16(NULLOPT)
-    }
-
-    #[inline]
-    pub unsafe fn to_corpus_flag(this: *const Self) -> optional<i32> {
-        let mut v = Self::get_scalar_flag(this);
-        if v.to_bool() {
-            return optional::from_value(*optional::deref_mut(&raw mut v));
-        }
-        optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
+        optional_2::from_nullopt_t(NULLOPT)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IRObjectToCorpusClosure_2<T> {
-    pub it: *mut *const IRObject,
+    pub it: Ptr<Ptr<IRObject>>,
     pub _of: PhantomData<T>,
 }
 
 impl IRObjectToCorpusClosure_2<array<u8, 16>> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
+        &self,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
@@ -925,86 +782,136 @@ impl IRObjectToCorpusClosure_2<array<u8, 16>> {
         i_14: integral_constant<usize>,
         i_15: integral_constant<usize>,
         i_16: integral_constant<usize>,
-    ) -> tuple_16<optional<u8>> {
-        let v = *(*this).it;
-        *(*this).it = v.add(1);
-        tuple_16::<optional<u8>>::with_16_values_and_value(
-            IRObject::to_corpus_u8(v),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+    ) -> tuple_16<optional_2<u8>> {
+        let v = *self.it;
+        *self.it.m() = v.add(1);
+        tuple_16::<optional_2<u8>>::with_16_values_and_value(
+            v.to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
-            IRObject::to_corpus_u8({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
+            })
+            .to_corpus::<u8>(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
                 v_2
-            }),
+            })
+            .to_corpus::<u8>(),
+        )
+    }
+}
+
+impl IRObjectToCorpusClosure_2<array<i32, 4>> {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        i: integral_constant<usize>,
+        i_2: integral_constant<usize>,
+        i_3: integral_constant<usize>,
+        i_4: integral_constant<usize>,
+    ) -> TupleI32OptionalI32Optional {
+        let v = *self.it;
+        *self.it.m() = v.add(1);
+        TupleI32OptionalI32Optional::with_4_values_0(
+            v.to_corpus_i32(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
+                v_2
+            })
+            .to_corpus_i32(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
+                v_2
+            })
+            .to_corpus_i32(),
+            ({
+                let v_2 = *self.it;
+                *self.it.m() = v_2.add(1);
+                v_2
+            })
+            .to_corpus_i32(),
         )
     }
 }
@@ -1012,190 +919,137 @@ impl IRObjectToCorpusClosure_2<array<u8, 16>> {
 impl IRObjectToCorpusClosure_2<TupleI32I32U8Allocator> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut TupleI32OptionalBool,
-        this: *const Self,
+        &self,
+        ret: Ptr<TupleI32OptionalBool>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
         i_4: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalU8Vector);
-            let v = *(*this).it;
-            *(*this).it = v.add(1);
-            TupleI32OptionalBool::construct::<optional<i32>, optional<i32>>(
-                ret,
-                IRObject::to_corpus_i32(v),
-                IRObject::to_corpus_i32({
-                    let v_2 = *(*this).it;
-                    *(*this).it = v_2.add(1);
-                    v_2
-                }),
-                {
-                    IRObject::to_corpus_u8_vector(t.p(), {
-                        let v_2 = *(*this).it;
-                        *(*this).it = v_2.add(1);
-                        v_2
-                    });
-                    t.live()
-                },
-                &mut IRObject::to_corpus_bool({
-                    let v_2 = *(*this).it;
-                    *(*this).it = v_2.add(1);
-                    v_2
-                }),
-            );
-        }
-    }
-}
-
-impl IRObjectToCorpusClosure_2<array<i32, 4>> {
-    #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        i: integral_constant<usize>,
-        i_2: integral_constant<usize>,
-        i_3: integral_constant<usize>,
-        i_4: integral_constant<usize>,
-    ) -> TupleI32OptionalI32Optional {
-        let v = *(*this).it;
-        *(*this).it = v.add(1);
-        TupleI32OptionalI32Optional::with_4_values_0(
-            IRObject::to_corpus_i32(v),
-            IRObject::to_corpus_i32({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
-                v_2
-            }),
-            IRObject::to_corpus_i32({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
-                v_2
-            }),
-            IRObject::to_corpus_i32({
-                let v_2 = *(*this).it;
-                *(*this).it = v_2.add(1);
-                v_2
-            }),
-        )
+        rt::temp!(t, OptionalU8Vector);
+        ret.construct(
+            ({
+                let v = *self.it;
+                *self.it.m() = v.add(1);
+                v
+            })
+            .to_corpus_i32(),
+            ({
+                let v = *self.it;
+                *self.it.m() = v.add(1);
+                v
+            })
+            .to_corpus_i32(),
+            {
+                let v = *self.it;
+                *self.it.m() = v.add(1);
+                v.to_corpus_u8_vector(t.p());
+                t.live()
+            },
+            Ptr::to(
+                &mut ({
+                    let v = *self.it;
+                    *self.it.m() = v.add(1);
+                    v
+                })
+                .to_corpus::<bool>(),
+            ),
+        );
     }
 }
 
 impl IRObjectToCorpusClosure_2<TupleI32I32U8> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut TupleI32OptionalI32,
-        this: *const Self,
+        &self,
+        ret: Ptr<TupleI32OptionalI32>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
         i_3: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalU8Vector);
-            let v = *(*this).it;
-            *(*this).it = v.add(1);
-            TupleI32OptionalI32::construct_with_3_values::<optional<i32>, _, _>(
-                ret,
-                IRObject::to_corpus_i32(v),
-                IRObject::to_corpus_i32({
-                    let v_2 = *(*this).it;
-                    *(*this).it = v_2.add(1);
-                    v_2
-                }),
-                {
-                    IRObject::to_corpus_u8_vector(t.p(), {
-                        let v_2 = *(*this).it;
-                        *(*this).it = v_2.add(1);
-                        v_2
-                    });
-                    t.live()
-                },
-            );
-        }
+        rt::temp!(t, OptionalU8Vector);
+        ret.construct_with_3_values::<optional_2<i32>, _, _>(
+            ({
+                let v = *self.it;
+                *self.it.m() = v.add(1);
+                v
+            })
+            .to_corpus_i32(),
+            ({
+                let v = *self.it;
+                *self.it.m() = v.add(1);
+                v
+            })
+            .to_corpus_i32(),
+            {
+                let v = *self.it;
+                *self.it.m() = v.add(1);
+                v.to_corpus_u8_vector(t.p());
+                t.live()
+            },
+        );
     }
 }
 
 impl IRObjectToCorpusClosure_2<TupleI32VectorI32> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<TupleOptionalOptional_2<OptionalI32Vector, optional_2<i32>>>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalI32Vector);
-            IRObject::to_corpus_vector::<i32>(t.p(), {
-                let v = *(*this).it;
-                *(*this).it = v.add(1);
-                v
-            });
-            TupleOptionalOptional_2::<OptionalI32Vector, optional<i32>>::construct(
-                ret,
-                t.live(),
-                &mut IRObject::to_corpus_i32({
-                    let v = *(*this).it;
-                    *(*this).it = v.add(1);
-                    v
-                }),
-            );
-        }
+        let v = *self.it;
+        *self.it.m() = v.add(1);
+        rt::object!(OptionalI32Vector, t = v.to_corpus_vector::<i32>());
+        ret.construct(
+            t,
+            Ptr::to(
+                &mut ({
+                    let v_2 = *self.it;
+                    *self.it.m() = v_2.add(1);
+                    v_2
+                })
+                .to_corpus_i32(),
+            ),
+        );
     }
 }
 
 impl IRObjectToCorpusClosure_2<TupleStringBasicStringString> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>,
-        this: *const Self,
+        &self,
+        ret: Ptr<TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>>,
         i: integral_constant<usize>,
         i_2: integral_constant<usize>,
     ) {
-        {
-            rt::temp!(t, OptionalStringBasicString);
-            rt::temp!(t_2, OptionalStringBasicString);
-            IRObject::to_corpus_string(t.p(), {
-                let v = *(*this).it;
-                *(*this).it = v.add(1);
-                v
-            });
-            TupleOptionalOptional::<OptionalStringBasicString, OptionalStringBasicString>::construct(ret, t.live(), {
-                IRObject::to_corpus_string(t_2.p(), {
-                    let v = *(*this).it;
-                    *(*this).it = v.add(1);
-                    v
-                });
-                t_2.live()
-            });
-        }
+        let v = *self.it;
+        *self.it.m() = v.add(1);
+        rt::object!(OptionalStringBasicString, t = v.to_corpus_string());
+        let v_2 = *self.it;
+        *self.it.m() = v_2.add(1);
+        rt::object!(OptionalStringBasicString, t_2 = v_2.to_corpus_string());
+        ret.construct(t, t_2);
+    }
+}
+
+impl IRObjectToCorpusClosure_2<tuple_1_2> {
+    #[inline]
+    pub unsafe fn call(&self, i: integral_constant<usize>) -> TupleOptional_2<optional_2<i32>> {
+        let v = *self.it;
+        *self.it.m() = v.add(1);
+        TupleOptional_2::from_optional(v.to_corpus_i32())
     }
 }
 
 impl IRObjectToCorpusClosure_2<TupleStringBasicStringI8> {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut TupleOptional<OptionalStringBasicString>,
-        this: *const Self,
-        i: integral_constant<usize>,
-    ) {
-        {
-            rt::temp!(t, OptionalStringBasicString);
-            IRObject::to_corpus_string(t.p(), {
-                let v = *(*this).it;
-                *(*this).it = v.add(1);
-                v
-            });
-            TupleOptional::<OptionalStringBasicString>::construct(ret, t.live());
-        }
-    }
-}
-
-impl IRObjectToCorpusClosure_2<tuple_1_3> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, i: integral_constant<usize>) -> TupleOptional_2<optional<i32>> {
-        let v = *(*this).it;
-        *(*this).it = v.add(1);
-        TupleOptional_2::from_optional(IRObject::to_corpus_i32(v))
+    pub unsafe fn call(&self, ret: Ptr<TupleOptional<OptionalStringBasicString>>, i: integral_constant<usize>) {
+        let v = *self.it;
+        *self.it.m() = v.add(1);
+        rt::object!(OptionalStringBasicString, t = v.to_corpus_string());
+        ret.construct(t);
     }
 }
 
@@ -1209,22 +1063,17 @@ pub struct IRObjectToCorpusClosure<T> {
 impl IRObjectToCorpusClosure<array<i32, 4>> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        part: *mut optional<i32>,
-        part_2: *mut optional<i32>,
-        part_3: *mut optional<i32>,
-        part_4: *mut optional<i32>,
-    ) -> optional<array<i32, 4>> {
-        if !(*part).to_bool() || (!(*part_2).to_bool() || (!(*part_3).to_bool() || !(*part_4).to_bool())) {
-            return optional::from_nullopt_t(NULLOPT);
+        &self,
+        part: Ptr<optional_2<i32>>,
+        part_2: Ptr<optional_2<i32>>,
+        part_3: Ptr<optional_2<i32>>,
+        part_4: Ptr<optional_2<i32>>,
+    ) -> optional_3<array<i32, 4>> {
+        if !part.to_bool() || (!part_2.to_bool() || (!part_3.to_bool() || !part_4.to_bool())) {
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(array::<i32, 4> {
-            __elems: [
-                *optional::deref_move(part),
-                *optional::deref_move(part_2),
-                *optional::deref_move(part_3),
-                *optional::deref_move(part_4),
-            ],
+        optional_3::from_value(array::<i32, 4> {
+            __elems: [*(*part).deref_move(), *(*part_2).deref_move(), *(*part_3).deref_move(), *(*part_4).deref_move()],
         })
     }
 }
@@ -1232,28 +1081,27 @@ impl IRObjectToCorpusClosure<array<i32, 4>> {
 impl IRObjectToCorpusClosure<TupleI32I32U8Allocator> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalI32TupleBool,
-        this: *const Self,
-        part: *mut optional<i32>,
-        part_2: *mut optional<i32>,
-        part_3: *mut OptionalU8Vector,
-        part_4: *mut optional<bool>,
+        &self,
+        ret: Ptr<OptionalI32TupleBool>,
+        part: Ptr<optional_2<i32>>,
+        part_2: Ptr<optional_2<i32>>,
+        part_3: Ptr<OptionalU8Vector>,
+        part_4: Ptr<optional_2<bool>>,
     ) {
-        if !(*part).to_bool() || (!(*part_2).to_bool() || (!OptionalU8Vector::to_bool(part_3) || !(*part_4).to_bool()))
-        {
-            *ret = OptionalI32TupleBool::from_nullopt_t(NULLOPT);
+        if !part.to_bool() || (!part_2.to_bool() || (!part_3.to_bool() || !part_4.to_bool())) {
+            *ret.m() = OptionalI32TupleBool::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = {
-            OptionalI32TupleBool::from_value(
+        *ret.m() = {
+            OptionalI32TupleBool::from_value_tuple(Ptr::to(
                 &mut rt::scoped(TupleI32I32U8Allocator::with_4_values_0_i32(
-                    *optional::deref_move(part),
-                    *optional::deref_move(part_2),
-                    OptionalU8Vector::deref_move(part_3),
-                    optional::deref_move(part_4),
+                    *(*part).deref_move(),
+                    *(*part_2).deref_move(),
+                    (*part_3).deref_move(),
+                    (*part_4).deref_move(),
                 ))
                 .0,
-            )
+            ))
         };
     }
 }
@@ -1261,74 +1109,70 @@ impl IRObjectToCorpusClosure<TupleI32I32U8Allocator> {
 impl IRObjectToCorpusClosure<TupleI32I32U8> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalI32TupleU8,
-        this: *const Self,
-        part: *mut optional<i32>,
-        part_2: *mut optional<i32>,
-        part_3: *mut OptionalU8Vector,
+        &self,
+        ret: Ptr<OptionalI32TupleU8>,
+        part: Ptr<optional_2<i32>>,
+        part_2: Ptr<optional_2<i32>>,
+        part_3: Ptr<OptionalU8Vector>,
     ) {
-        if !(*part).to_bool() || (!(*part_2).to_bool() || !OptionalU8Vector::to_bool(part_3)) {
-            *ret = OptionalI32TupleU8::from_nullopt_t(NULLOPT);
+        if !part.to_bool() || (!part_2.to_bool() || !part_3.to_bool()) {
+            *ret.m() = OptionalI32TupleU8::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = {
-            OptionalI32TupleU8::from_value(
+        *ret.m() = {
+            OptionalI32TupleU8::from_value(Ptr::to(
                 &mut rt::scoped(TupleI32I32U8::with_3_values_0_i32(
-                    *optional::deref_move(part),
-                    *optional::deref_move(part_2),
-                    OptionalU8Vector::deref_move(part_3),
+                    *(*part).deref_move(),
+                    *(*part_2).deref_move(),
+                    (*part_3).deref_move(),
                 ))
                 .0,
-            )
+            ))
         };
     }
 }
 
-impl IRObjectToCorpusClosure<tuple_1_3> {
+impl IRObjectToCorpusClosure<tuple_1_2> {
     #[inline]
-    pub unsafe fn call(this: *const Self, part: *mut optional<i32>) -> OptionalI32Tuple {
-        if !(*part).to_bool() {
+    pub unsafe fn call(&self, part: Ptr<optional_2<i32>>) -> OptionalI32Tuple {
+        if !part.to_bool() {
             return OptionalI32Tuple::from_nullopt_t(NULLOPT);
         }
-        OptionalI32Tuple::from_value(tuple_1_3::new_2(*optional::deref_move(part)))
+        OptionalI32Tuple::from_value(tuple_1_2::new_2(*(*part).deref_move()))
     }
 }
 
 impl IRObjectToCorpusClosure<TupleStringBasicStringString> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalStringTupleString,
-        this: *const Self,
-        part: *mut OptionalStringBasicString,
-        part_2: *mut OptionalStringBasicString,
+        &self,
+        ret: Ptr<OptionalStringTupleString>,
+        part: Ptr<OptionalStringBasicString>,
+        part_2: Ptr<OptionalStringBasicString>,
     ) {
-        if !OptionalStringBasicString::to_bool(part) || !OptionalStringBasicString::to_bool(part_2) {
-            *ret = OptionalStringTupleString::from_nullopt_t(NULLOPT);
+        if !part.to_bool() || !part_2.to_bool() {
+            *ret.m() = OptionalStringTupleString::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = {
-            OptionalStringTupleString::from_value(
-                &mut rt::scoped(TupleStringBasicStringString::new(
-                    OptionalStringBasicString::deref_move(part),
-                    OptionalStringBasicString::deref_move(part_2),
-                ))
-                .0,
-            )
+        *ret.m() = {
+            OptionalStringTupleString::from_value_string(Ptr::to(
+                &mut rt::scoped(TupleStringBasicStringString::new((*part).deref_move(), (*part_2).deref_move())).0,
+            ))
         };
     }
 }
 
 impl IRObjectToCorpusClosure<TupleStringBasicStringI8> {
     #[inline]
-    pub unsafe fn call(ret: *mut OptionalStringTupleI8, this: *const Self, part: *mut OptionalStringBasicString) {
-        if !OptionalStringBasicString::to_bool(part) {
-            *ret = OptionalStringTupleI8::from_nullopt_t(NULLOPT);
+    pub unsafe fn call(&self, ret: Ptr<OptionalStringTupleI8>, part: Ptr<OptionalStringBasicString>) {
+        if !part.to_bool() {
+            *ret.m() = OptionalStringTupleI8::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = {
-            OptionalStringTupleI8::from_value(
-                &mut rt::scoped(TupleStringBasicStringI8::new(OptionalStringBasicString::deref_move(part))).0,
-            )
+        *ret.m() = {
+            OptionalStringTupleI8::from_value_string(Ptr::to(
+                &mut rt::scoped(TupleStringBasicStringI8::new((*part).deref_move())).0,
+            ))
         };
     }
 }
@@ -1336,23 +1180,19 @@ impl IRObjectToCorpusClosure<TupleStringBasicStringI8> {
 impl IRObjectToCorpusClosure<TupleI32VectorI32> {
     #[inline]
     pub unsafe fn call(
-        ret: *mut OptionalI32VectorTuple,
-        this: *const Self,
-        part: *mut OptionalI32Vector,
-        part_2: *mut optional<i32>,
+        &self,
+        ret: Ptr<OptionalI32VectorTuple>,
+        part: Ptr<OptionalI32Vector>,
+        part_2: Ptr<optional_2<i32>>,
     ) {
-        if !OptionalI32Vector::to_bool(part) || !(*part_2).to_bool() {
-            *ret = OptionalI32VectorTuple::from_nullopt_t(NULLOPT);
+        if !part.to_bool() || !part_2.to_bool() {
+            *ret.m() = OptionalI32VectorTuple::from_nullopt_t(NULLOPT);
             return;
         }
-        *ret = {
-            OptionalI32VectorTuple::from_value(
-                &mut rt::scoped(TupleI32VectorI32::new(
-                    OptionalI32Vector::deref_move(part),
-                    optional::deref_move(part_2),
-                ))
-                .0,
-            )
+        *ret.m() = {
+            OptionalI32VectorTuple::from_value_i32(Ptr::to(
+                &mut rt::scoped(TupleI32VectorI32::new((*part).deref_move(), (*part_2).deref_move())).0,
+            ))
         };
     }
 }
@@ -1360,61 +1200,61 @@ impl IRObjectToCorpusClosure<TupleI32VectorI32> {
 impl IRObjectToCorpusClosure<array<u8, 16>> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        part: *mut optional<u8>,
-        part_2: *mut optional<u8>,
-        part_3: *mut optional<u8>,
-        part_4: *mut optional<u8>,
-        part_5: *mut optional<u8>,
-        part_6: *mut optional<u8>,
-        part_7: *mut optional<u8>,
-        part_8: *mut optional<u8>,
-        part_9: *mut optional<u8>,
-        part_10: *mut optional<u8>,
-        part_11: *mut optional<u8>,
-        part_12: *mut optional<u8>,
-        part_13: *mut optional<u8>,
-        part_14: *mut optional<u8>,
-        part_15: *mut optional<u8>,
-        part_16: *mut optional<u8>,
-    ) -> optional<array<u8, 16>> {
-        if !(*part).to_bool()
-            || (!(*part_2).to_bool()
-                || (!(*part_3).to_bool()
-                    || (!(*part_4).to_bool()
-                        || (!(*part_5).to_bool()
-                            || (!(*part_6).to_bool()
-                                || (!(*part_7).to_bool()
-                                    || (!(*part_8).to_bool()
-                                        || (!(*part_9).to_bool()
-                                            || (!(*part_10).to_bool()
-                                                || (!(*part_11).to_bool()
-                                                    || (!(*part_12).to_bool()
-                                                        || (!(*part_13).to_bool()
-                                                            || (!(*part_14).to_bool()
-                                                                || (!(*part_15).to_bool()
-                                                                    || !(*part_16).to_bool()))))))))))))))
+        &self,
+        part: Ptr<optional_2<u8>>,
+        part_2: Ptr<optional_2<u8>>,
+        part_3: Ptr<optional_2<u8>>,
+        part_4: Ptr<optional_2<u8>>,
+        part_5: Ptr<optional_2<u8>>,
+        part_6: Ptr<optional_2<u8>>,
+        part_7: Ptr<optional_2<u8>>,
+        part_8: Ptr<optional_2<u8>>,
+        part_9: Ptr<optional_2<u8>>,
+        part_10: Ptr<optional_2<u8>>,
+        part_11: Ptr<optional_2<u8>>,
+        part_12: Ptr<optional_2<u8>>,
+        part_13: Ptr<optional_2<u8>>,
+        part_14: Ptr<optional_2<u8>>,
+        part_15: Ptr<optional_2<u8>>,
+        part_16: Ptr<optional_2<u8>>,
+    ) -> optional_3<array<u8, 16>> {
+        if !part.to_bool()
+            || (!part_2.to_bool()
+                || (!part_3.to_bool()
+                    || (!part_4.to_bool()
+                        || (!part_5.to_bool()
+                            || (!part_6.to_bool()
+                                || (!part_7.to_bool()
+                                    || (!part_8.to_bool()
+                                        || (!part_9.to_bool()
+                                            || (!part_10.to_bool()
+                                                || (!part_11.to_bool()
+                                                    || (!part_12.to_bool()
+                                                        || (!part_13.to_bool()
+                                                            || (!part_14.to_bool()
+                                                                || (!part_15.to_bool()
+                                                                    || !part_16.to_bool()))))))))))))))
         {
-            return optional::from_nullopt_t(NULLOPT);
+            return optional_3::from_nullopt_t(NULLOPT);
         }
-        optional::from_value(array::<u8, 16> {
+        optional_3::from_value(array::<u8, 16> {
             __elems: [
-                *optional::deref_move(part),
-                *optional::deref_move(part_2),
-                *optional::deref_move(part_3),
-                *optional::deref_move(part_4),
-                *optional::deref_move(part_5),
-                *optional::deref_move(part_6),
-                *optional::deref_move(part_7),
-                *optional::deref_move(part_8),
-                *optional::deref_move(part_9),
-                *optional::deref_move(part_10),
-                *optional::deref_move(part_11),
-                *optional::deref_move(part_12),
-                *optional::deref_move(part_13),
-                *optional::deref_move(part_14),
-                *optional::deref_move(part_15),
-                *optional::deref_move(part_16),
+                *(*part).deref_move(),
+                *(*part_2).deref_move(),
+                *(*part_3).deref_move(),
+                *(*part_4).deref_move(),
+                *(*part_5).deref_move(),
+                *(*part_6).deref_move(),
+                *(*part_7).deref_move(),
+                *(*part_8).deref_move(),
+                *(*part_9).deref_move(),
+                *(*part_10).deref_move(),
+                *(*part_11).deref_move(),
+                *(*part_12).deref_move(),
+                *(*part_13).deref_move(),
+                *(*part_14).deref_move(),
+                *(*part_15).deref_move(),
+                *(*part_16).deref_move(),
             ],
         })
     }
@@ -1422,7 +1262,7 @@ impl IRObjectToCorpusClosure<array<u8, 16>> {
 
 impl rt::Destroy for IRObject {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IRObject) { IRObject::destroy(this) }
+    unsafe fn destroy(this: *mut IRObject) { IRObject::destroy(&*this) }
 }
 
 rt::forward!(IRObject as v8_maybe::New: new() -> Self = Self::new);
@@ -1443,68 +1283,62 @@ rt::forward!(IRObject as New<u8>: new(v: u8) -> Self = Self::with_value_u8);
 rt::forward!(IRObject as New<u32>: new(v: u32) -> Self = Self::with_value_u32);
 rt::forward!(IRObject as New<u16>: new(v: u16) -> Self = Self::with_value_u16);
 rt::forward!(IRObject as New<f64>: new(v: f64) -> Self = Self::with_f64);
+rt::forward!(IRObject as GetScalar<bool>: get_scalar(&self) -> optional_2<bool> = Self::get_scalar_bool);
+rt::forward!(IRObject as GetScalar<i8>: get_scalar(&self) -> optional_2<i8> = Self::get_scalar_i8);
+rt::forward!(IRObject as GetScalar<f64>: get_scalar(&self) -> optional_2<f64> = Self::get_scalar::<f64, 2>);
+rt::forward!(IRObject as GetScalar<usize>: get_scalar(&self) -> optional_2<usize> = Self::get_scalar::<usize, 1>);
+rt::forward!(IRObject as GetScalar<u8>: get_scalar(&self) -> optional_2<u8> = Self::get_scalar_u8);
+rt::forward!(IRObject as GetScalar<u32>: get_scalar(&self) -> optional_2<u32> = Self::get_scalar_u32);
+rt::forward!(IRObject as GetScalar<u16>: get_scalar(&self) -> optional_2<u16> = Self::get_scalar_u16);
 
 pub trait Emplace<_Tp, const IP: usize>: Sized {
-    unsafe fn emplace(
-        this: *mut variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
-    ) -> *mut _Tp;
+    unsafe fn emplace(&self) -> Ptr<_Tp>;
 }
 
 pub trait New<T>: Sized {
     unsafe fn new(v: T) -> IRObject;
 }
 
-rt::forward!(IRObject as FromCorpus<string>: from_corpus(ret: *mut Self, value: *const string) = Self::from_corpus_string);
-
-impl<T: Copy> FromCorpus<vector<T, allocator<T>>> for IRObject
-where
-    Self: New<T>,
-{
-    #[inline(always)]
-    unsafe fn from_corpus(ret: *mut Self, value: *const vector<T, allocator<T>>) {
-        IRObject::from_corpus_vector::<T>(ret, value)
-    }
+pub trait Apply<_Fn, T, _Tuple, const N: usize, const M: usize>: Sized {
+    unsafe fn apply(ret: Self, __f: Ptr<_Fn>, __t: _Tuple);
 }
 
-rt::forward!(FromCorpusClosure<array<i32, 4>> as CallWith4Inner<IRObject, *const i32, *const i32, *const i32, *const i32, i32, i32, i32, i32>: call(ret: *mut IRObject, this: *const Self, elem: *const i32, elem_2: *const i32, elem_3: *const i32, elem_4: *const i32) = Self::call);
-rt::forward!(FromCorpusClosure<TupleI32I32U8Allocator> as CallWith4Inner<IRObject, *const i32, *const i32, *const vector<u8, allocator<u8>>, *const bool, i32, i32, vector<u8, allocator<u8>>, bool>: call(ret: *mut IRObject, this: *const Self, elem: *const i32, elem_2: *const i32, elem_3: *const vector<u8, allocator<u8>>, elem_4: *const bool) = Self::call);
-rt::forward!(FromCorpusClosure<TupleI32I32U8> as CallWith3Inner<IRObject, *const i32, *const i32, *const vector<u8, allocator<u8>>, i32, i32, vector<u8, allocator<u8>>>: call(ret: *mut IRObject, this: *const Self, elem: *const i32, elem_2: *const i32, elem_3: *const vector<u8, allocator<u8>>) = Self::call);
-rt::forward!(FromCorpusClosure<tuple_1_3> as CallWithAs<IRObject, *const i32, i32>: call(ret: *mut IRObject, this: *const Self, elem: *const i32) = Self::call);
-rt::forward!(FromCorpusClosure<TupleStringBasicStringString> as CallWith2Ops<IRObject, *const string, *const string, string, string>: call(ret: *mut IRObject, this: *const Self, elem: *const string, elem_2: *const string) = Self::call);
-rt::forward!(FromCorpusClosure<TupleStringBasicStringI8> as CallWithAs<IRObject, *const string, string>: call(ret: *mut IRObject, this: *const Self, elem: *const string) = Self::call);
-rt::forward!(FromCorpusClosure<TupleI32VectorI32> as CallWith2Ops<IRObject, *const vector<i32, allocator<i32>>, *const i32, vector<i32, allocator<i32>>, i32>: call(ret: *mut IRObject, this: *const Self, elem: *const vector<i32, allocator<i32>>, elem_2: *const i32) = Self::call);
-rt::forward!(IRObject as ToCorpus<bool>: to_corpus(this: *const Self) -> optional<bool> = Self::to_corpus_bool);
-rt::forward!(IRObject as ToCorpus<i8>: to_corpus(this: *const Self) -> optional<i8> = Self::to_corpus_i8);
-rt::forward!(IRObject as ToCorpus<f64>: to_corpus(this: *const Self) -> optional<f64> = Self::to_corpus_f64);
-rt::forward!(IRObject as ToCorpus<i32>: to_corpus(this: *const Self) -> optional<i32> = Self::to_corpus_i32);
-rt::forward!(IRObject as container_of_impl::ToCorpus<string>: to_corpus(ret: *mut OptionalStringBasicString, this: *const Self) = Self::to_corpus_string);
-rt::forward!(IRObject as container_of_impl::ToCorpus<vector<i32, allocator<i32>>>: to_corpus(ret: *mut OptionalI32Vector, this: *const Self) = Self::to_corpus_vector::<i32>);
-rt::forward!(IRObject as container_of_impl::ToCorpus<vector<u16, allocator<u16>>>: to_corpus(ret: *mut OptionalU16, this: *const Self) = Self::to_corpus_vector::<u16>);
-rt::forward!(IRObject as container_of_impl::ToCorpus<vector<u8, allocator<u8>>>: to_corpus(ret: *mut OptionalU8Vector, this: *const Self) = Self::to_corpus_u8_vector);
-rt::forward!(IRObject as ToCorpus<u8>: to_corpus(this: *const Self) -> optional<u8> = Self::to_corpus_u8);
-rt::forward!(IRObject as ToCorpus<u32>: to_corpus(this: *const Self) -> optional<u32> = Self::to_corpus_u32);
-rt::forward!(IRObject as ToCorpus<u16>: to_corpus(this: *const Self) -> optional<u16> = Self::to_corpus_u16);
-rt::forward!(IRObjectToCorpusClosure_2<array<u8, 16>> as CallWith15Values_2<tuple_16<optional<u8>>>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>, i_5: integral_constant<usize>, i_6: integral_constant<usize>, i_7: integral_constant<usize>, i_8: integral_constant<usize>, i_9: integral_constant<usize>, i_10: integral_constant<usize>, i_11: integral_constant<usize>, i_12: integral_constant<usize>, i_13: integral_constant<usize>, i_14: integral_constant<usize>, i_15: integral_constant<usize>, i_16: integral_constant<usize>) -> tuple_16<optional<u8>> = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<TupleI32I32U8Allocator> as CallWith3Values_3<TupleI32OptionalBool>: call(ret: *mut TupleI32OptionalBool, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<array<i32, 4>> as CallWith3Values<TupleI32OptionalI32Optional>: call(this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>, i_4: integral_constant<usize>) -> TupleI32OptionalI32Optional = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<TupleI32I32U8> as CallWithIsAndIs<TupleI32OptionalI32>: call(ret: *mut TupleI32OptionalI32, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>, i_3: integral_constant<usize>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<TupleI32VectorI32> as CallWithIs<TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>, (), (), (), (), (), ()>: call(ret: *mut TupleOptionalOptional_2<OptionalI32Vector, optional<i32>>, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<TupleStringBasicStringString> as CallWithIs<TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>, (), (), (), (), (), ()>: call(ret: *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>, this: *const Self, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<TupleStringBasicStringI8> as Call_2<TupleOptional<OptionalStringBasicString>, (), (), ()>: call(ret: *mut TupleOptional<OptionalStringBasicString>, this: *const Self, i: integral_constant<usize>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure_2<tuple_1_3> as Call<TupleOptional_2<optional<i32>>, (), (), ()>: call(this: *const Self, i: integral_constant<usize>) -> TupleOptional_2<optional<i32>> = Self::call);
-rt::forward!(IRObjectToCorpusClosure<array<i32, 4>> as CallWith4Ops<*mut optional<i32>, *mut optional<i32>, *mut optional<i32>, optional<array<i32, 4>>, optional<i32>, optional<i32>, optional<i32>>: call(this: *const Self, part: *mut optional<i32>, part_2: *mut optional<i32>, part_3: *mut optional<i32>, part_4: *mut optional<i32>) -> optional<array<i32, 4>> = Self::call);
-rt::forward!(IRObjectToCorpusClosure<TupleI32I32U8Allocator> as CallWith4Inner<OptionalI32TupleBool, *mut optional<i32>, *mut optional<i32>, *mut OptionalU8Vector, *mut optional<bool>, optional<i32>, optional<i32>, OptionalU8Vector, optional<bool>>: call(ret: *mut OptionalI32TupleBool, this: *const Self, part: *mut optional<i32>, part_2: *mut optional<i32>, part_3: *mut OptionalU8Vector, part_4: *mut optional<bool>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure<TupleI32I32U8> as CallWith3Inner<OptionalI32TupleU8, *mut optional<i32>, *mut optional<i32>, *mut OptionalU8Vector, optional<i32>, optional<i32>, OptionalU8Vector>: call(ret: *mut OptionalI32TupleU8, this: *const Self, part: *mut optional<i32>, part_2: *mut optional<i32>, part_3: *mut OptionalU8Vector) = Self::call);
-rt::forward!(IRObjectToCorpusClosure<tuple_1_3> as CallWithArgsAndArgs<*mut optional<i32>, OptionalI32Tuple, optional<i32>, (), 0, 0, 0>: call(this: *const Self, part: *mut optional<i32>) -> OptionalI32Tuple = Self::call);
-rt::forward!(IRObjectToCorpusClosure<TupleStringBasicStringString> as CallWith2Ops<OptionalStringTupleString, *mut OptionalStringBasicString, *mut OptionalStringBasicString, OptionalStringBasicString, OptionalStringBasicString>: call(ret: *mut OptionalStringTupleString, this: *const Self, part: *mut OptionalStringBasicString, part_2: *mut OptionalStringBasicString) = Self::call);
-rt::forward!(IRObjectToCorpusClosure<TupleStringBasicStringI8> as CallWithAs<OptionalStringTupleI8, *mut OptionalStringBasicString, OptionalStringBasicString>: call(ret: *mut OptionalStringTupleI8, this: *const Self, part: *mut OptionalStringBasicString) = Self::call);
-rt::forward!(IRObjectToCorpusClosure<TupleI32VectorI32> as CallWith2Ops<OptionalI32VectorTuple, *mut OptionalI32Vector, *mut optional<i32>, OptionalI32Vector, optional<i32>>: call(ret: *mut OptionalI32VectorTuple, this: *const Self, part: *mut OptionalI32Vector, part_2: *mut optional<i32>) = Self::call);
-rt::forward!(IRObjectToCorpusClosure<array<u8, 16>> as CallWith16Inner<optional<u8>, optional<array<u8, 16>>>: call(this: *const Self, part: *mut optional<u8>, part_2: *mut optional<u8>, part_3: *mut optional<u8>, part_4: *mut optional<u8>, part_5: *mut optional<u8>, part_6: *mut optional<u8>, part_7: *mut optional<u8>, part_8: *mut optional<u8>, part_9: *mut optional<u8>, part_10: *mut optional<u8>, part_11: *mut optional<u8>, part_12: *mut optional<u8>, part_13: *mut optional<u8>, part_14: *mut optional<u8>, part_15: *mut optional<u8>, part_16: *mut optional<u8>) -> optional<array<u8, 16>> = Self::call);
+rt::forward!(IRObject as FromCorpus<string>: from_corpus(ret: Ptr<IRObject>, value: Ptr<string>) = Self::from_corpus_string);
+rt::forward!(IRObject as FromCorpus<vector<i32, allocator<i32>>>: from_corpus(ret: Ptr<IRObject>, value: Ptr<vector<i32, allocator<i32>>>) = Self::from_corpus_vector::<i32>);
+rt::forward!(IRObject as FromCorpus<vector<u16, allocator<u16>>>: from_corpus(ret: Ptr<IRObject>, value: Ptr<vector<u16, allocator<u16>>>) = Self::from_corpus_vector::<u16>);
+rt::forward!(IRObject as FromCorpus<vector<u8, allocator<u8>>>: from_corpus(ret: Ptr<IRObject>, value: Ptr<vector<u8, allocator<u8>>>) = Self::from_corpus_u8);
+rt::forward!(FromCorpusClosure<array<i32, 4>> as CallWith4Elem<i32, i32>: call(&self, ret: Ptr<IRObject>, elem: Ptr<i32>, elem_2: Ptr<i32>, elem_3: Ptr<i32>, elem_4: Ptr<i32>) = Self::call);
+rt::forward!(FromCorpusClosure<TupleI32I32U8Allocator> as CallWith4Elem<vector<u8, allocator<u8>>, bool>: call(&self, ret: Ptr<IRObject>, elem: Ptr<i32>, elem_2: Ptr<i32>, elem_3: Ptr<vector<u8, allocator<u8>>>, elem_4: Ptr<bool>) = Self::call);
+rt::forward!(FromCorpusClosure<tuple_1_2> as CallWithElem<i32>: call(&self, ret: Ptr<IRObject>, elem: Ptr<i32>) = Self::call);
+rt::forward!(FromCorpusClosure<TupleStringBasicStringString> as CallWith2Elem<string, string>: call(&self, ret: Ptr<IRObject>, elem: Ptr<string>, elem_2: Ptr<string>) = Self::call);
+rt::forward!(FromCorpusClosure<TupleStringBasicStringI8> as CallWithElem<string>: call(&self, ret: Ptr<IRObject>, elem: Ptr<string>) = Self::call);
+rt::forward!(FromCorpusClosure<TupleI32VectorI32> as CallWith2Elem<vector<i32, allocator<i32>>, i32>: call(&self, ret: Ptr<IRObject>, elem: Ptr<vector<i32, allocator<i32>>>, elem_2: Ptr<i32>) = Self::call);
+
+pub trait GetScalar<T>: Sized {
+    unsafe fn get_scalar(&self) -> optional_2<T>;
+}
+
+rt::forward!(IRObject as ToCorpus<bool>: to_corpus(&self) -> optional_2<bool> = Self::to_corpus::<bool>);
+rt::forward!(IRObject as ToCorpus<i8>: to_corpus(&self) -> optional_2<i8> = Self::to_corpus::<i8>);
+rt::forward!(IRObject as ToCorpus<f64>: to_corpus(&self) -> optional_2<f64> = Self::to_corpus::<f64>);
+rt::forward!(IRObject as ToCorpus<u8>: to_corpus(&self) -> optional_2<u8> = Self::to_corpus::<u8>);
+rt::forward!(IRObject as ToCorpus<u32>: to_corpus(&self) -> optional_2<u32> = Self::to_corpus::<u32>);
+rt::forward!(IRObject as ToCorpus<usize>: to_corpus(&self) -> optional_2<usize> = Self::to_corpus::<usize>);
+rt::forward!(IRObject as ToCorpus<u16>: to_corpus(&self) -> optional_2<u16> = Self::to_corpus::<u16>);
+rt::forward!(IRObject as ToCorpus<i32>: to_corpus(&self) -> optional_2<i32> = Self::to_corpus_i32);
+rt::forward!(IRObject as container_of_impl::ToCorpus<string>: to_corpus(&self, ret: Ptr<OptionalStringBasicString>) = Self::to_corpus_string);
+rt::forward!(IRObject as container_of_impl::ToCorpus<vector<i32, allocator<i32>>>: to_corpus(&self, ret: Ptr<OptionalI32Vector>) = Self::to_corpus_vector::<i32>);
+rt::forward!(IRObject as container_of_impl::ToCorpus<vector<u16, allocator<u16>>>: to_corpus(&self, ret: Ptr<OptionalU16>) = Self::to_corpus_vector::<u16>);
+rt::forward!(IRObject as container_of_impl::ToCorpus<vector<u8, allocator<u8>>>: to_corpus(&self, ret: Ptr<OptionalU8Vector>) = Self::to_corpus_u8_vector);
+rt::forward!(IRObjectToCorpusClosure_2<TupleI32VectorI32> as CallWithUsize_11<TupleOptionalOptional_2<OptionalI32Vector, optional_2<i32>>>: call(&self, ret: Ptr<TupleOptionalOptional_2<OptionalI32Vector, optional_2<i32>>>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
+rt::forward!(IRObjectToCorpusClosure_2<TupleStringBasicStringString> as CallWithUsize_11<TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>>: call(&self, ret: Ptr<TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>>, i: integral_constant<usize>, i_2: integral_constant<usize>) = Self::call);
+rt::forward!(IRObjectToCorpusClosure<TupleStringBasicStringString> as CallWith2Part<TupleStringBasicStringString, string, OptionalStringBasicString, OptionalStringBasicString>: call(&self, ret: Ptr<OptionalStringTupleString>, part: Ptr<OptionalStringBasicString>, part_2: Ptr<OptionalStringBasicString>) = Self::call);
+rt::forward!(IRObjectToCorpusClosure<TupleI32VectorI32> as CallWith2Part<TupleI32VectorI32, vector<i32, allocator<i32>>, optional_2<i32>, OptionalI32Vector>: call(&self, ret: Ptr<OptionalI32VectorTuple>, part: Ptr<OptionalI32Vector>, part_2: Ptr<optional_2<i32>>) = Self::call);
 
 pub trait Visit: Sized {
     unsafe fn visit(
         __visitor: Self,
-        __vs: *const variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>,
+        __vs: Ptr<variant<TraitsF64, __copy_constructor<TraitsF64, UnionMonostateAvailable>>>,
     );
 }
 
@@ -1512,117 +1346,122 @@ pub trait Visit: Sized {
 #[derive(Clone, Copy)]
 pub struct OutputVisitor {
     pub indent: i32,
-    pub out: *mut string,
+    pub out: Ptr<string>,
 }
 
 impl OutputVisitor {
     #[inline]
-    pub unsafe fn call(this: *const Self, value: usize) {
-        {
-            rt::local!(t, AlphaNum);
-            str_append_with_alpha_num((*this).out, &AlphaNum::new(c"i: ".as_ptr()), {
-                AlphaNum::construct_from_usize(t, value);
+    pub unsafe fn call(&self, value: usize) {
+        rt::local!(t, AlphaNum);
+        str_append_with_alpha_num(
+            self.out.raw(),
+            Ptr::to(&mut AlphaNum::new(c"i: ".p())).raw(),
+            ({
+                t.construct_from_usize(value);
                 t
-            });
-        }
-    }
-
-    #[inline]
-    pub unsafe fn call_f64(this: *const Self, value: f64) {
-        // Print with the maximum precision necessary to prevent losses.
-        str_append_format_f64(
-            (*this).out,
-            &FormatSpecTemplate2::<655355, 0x9fe00>::new(c"d: %.*g".as_ptr()),
-            MAX_DIGITS10_F64_STATIC.p(),
-            &raw const value,
+            })
+            .raw(),
         );
     }
 
     #[inline]
-    pub unsafe fn call_string(this: *const Self, value: *const string) {
-        str_append((*this).out, &AlphaNum::new(c"s: \"".as_ptr()));
-        for c in rt::values(string::begin(value).__i, string::end(value).__i) {
-            if isprint(c as i32) != 0 && c != 92 && c as u8 != b'"' {
-                string::append_usize((*this).out, 1, c);
-            } else {
-                str_append_format((*this).out, &FormatSpecTemplate::<0x1fffb>::new(c"\\%03o".as_ptr()), &raw const c);
-            }
-        }
-        str_append((*this).out, &AlphaNum::new(c"\"".as_ptr()));
+    pub unsafe fn call_f64(&self, value: f64) {
+        // Print with the maximum precision necessary to prevent losses.
+        str_append_format_f64(
+            self.out,
+            Ptr::to(&mut FormatSpecTemplate2::<655355, 0x9fe00>::new(c"d: %.*g".p())),
+            MAX_DIGITS10_F64_STATIC.p(),
+            value.p(),
+        );
     }
 
     #[inline]
-    pub unsafe fn call_ir_object(this: *const Self, value: *const vector<IRObject, allocator<IRObject>>) {
-        for sub in rt::each(vector::begin(value).__i, vector::end(value).__i) {
-            let has_subs = IRObject::has_subs(sub);
+    pub unsafe fn call_string(&self, value: Ptr<string>) {
+        str_append(self.out.raw(), Ptr::to(&mut AlphaNum::new(c"s: \"".p())).raw());
+        for c in rt::values(value.begin().__i, value.end().__i) {
+            if isprint(c as i32) != 0 && c != 92 && c as u8 != b'"' {
+                self.out.append_usize(1, c);
+            } else {
+                str_append_format(self.out, Ptr::to(&mut FormatSpecTemplate::<0x1fffb>::new(c"\\%03o".p())), c.p());
+            }
+        }
+        str_append(self.out.raw(), Ptr::to(&mut AlphaNum::new(c"\"".p())).raw());
+    }
+
+    #[inline]
+    pub unsafe fn call_ir_object(&self, value: Ptr<vector<IRObject, allocator<IRObject>>>) {
+        for sub in rt::each(value.begin().__i, value.end().__i) {
+            let has_subs = sub.has_subs();
             str_append_format_i8(
-                (*this).out,
-                &FormatSpecTemplate3::<655355, 262148, 262148>::new(c"%*ssub {%s".as_ptr()),
-                &raw const (*this).indent,
-                rt::EMPTY.as_ptr() as *const [i8; 1],
-                if has_subs { rt::literal(b"\n\0") } else { rt::literal(b" \0") },
+                self.out,
+                Ptr::to(&mut FormatSpecTemplate3::<655355, 262148, 262148>::new(c"%*ssub {%s".p())),
+                self.indent.p(),
+                Ptr::new(rt::EMPTY.as_ptr() as *mut [i8; 1]),
+                if has_subs { Ptr::new(rt::literal(b"\n\0")) } else { Ptr::new(rt::literal(b" \0")) },
             );
-            IRObject::visit(sub, &mut Self { indent: (*this).indent.wrapping_add(2), out: (*this).out });
+            sub.visit(Ptr::to(&mut Self { indent: self.indent.wrapping_add(2), out: self.out }));
             str_append_format_str(
-                (*this).out,
-                &FormatSpecTemplate2::<655355, 262148>::new(c"%*s}\n".as_ptr()),
-                &if has_subs { (*this).indent } else { 0 },
-                if has_subs { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
+                self.out,
+                Ptr::to(&mut FormatSpecTemplate2::<655355, 262148>::new(c"%*s}\n".p())),
+                Ptr::to(&mut if has_subs { self.indent } else { 0 }),
+                if has_subs { Ptr::new(rt::EMPTY.as_ptr()) } else { c" ".p() },
             );
         }
     }
 }
 
-rt::forward!(OutputVisitor as CallWithArgs<usize, ()>: call(this: *const Self, value: usize) = Self::call);
-rt::forward!(OutputVisitor as CallWithArgs<f64, ()>: call(this: *const Self, value: f64) = Self::call_f64);
-rt::forward!(OutputVisitor as CallWithArgs<*const string, ()>: call(this: *const Self, value: *const string) = Self::call_string);
-rt::forward!(OutputVisitor as CallWithArgs<*const vector<IRObject, allocator<IRObject>>, ()>: call(this: *const Self, value: *const vector<IRObject, allocator<IRObject>>) = Self::call_ir_object);
+rt::forward!(OutputVisitor as CallWithValueIrObject<usize>: call(&self, value: usize) = Self::call);
+rt::forward!(OutputVisitor as CallWithValueIrObject<f64>: call(&self, value: f64) = Self::call_f64);
+rt::forward!(OutputVisitor as CallWithValueIrObject<Ptr<string>>: call(&self, value: Ptr<string>) = Self::call_string);
+rt::forward!(OutputVisitor as CallWithValueIrObject<Ptr<vector<IRObject, allocator<IRObject>>>>: call(&self, value: Ptr<vector<IRObject, allocator<IRObject>>>) = Self::call_ir_object);
 
 pub static HEADER: rt::Const<string_view> = rt::Const::new(string_view::of(c"FUZZTESTv1"));
 
-pub unsafe fn read_token(in_: *mut string_view) -> string_view {
-    while !(*in_).empty() && isspace(*(*in_).index(0) as i32) != 0 {
-        string_view::remove_prefix(in_, 1);
+pub unsafe fn read_token(in_: Ptr<string_view>) -> string_view {
+    while !in_.empty() && isspace(*in_.index(0) as i32) != 0 {
+        in_.remove_prefix(1);
     }
-    if (*in_).empty() {
+    if in_.empty() {
         return *in_;
     }
     let mut end: usize = 1;
     let is_literal = |c: i8| isalnum(c as i32) != 0 || c as u8 == b'+' || c as u8 == b'-' || c as u8 == b'.';
-    if is_literal(*(*in_).index(0)) {
-        while end < (*in_).size() && is_literal(*(*in_).index(end)) {
+    if is_literal(*in_.index(0)) {
+        while end < in_.size() && is_literal(*in_.index(end)) {
             end += 1;
         }
-    } else if *(*in_).index(0) as u8 == b'"' {
-        while end < (*in_).size() && *(*in_).index(end) as u8 != b'"' {
+    } else if *in_.index(0) as u8 == b'"' {
+        while end < in_.size() && *in_.index(end) as u8 != b'"' {
             end += 1;
         }
-        if end < (*in_).size() {
+        if end < in_.size() {
             end += 1;
         }
     }
-    let res = (*in_).substr_i8(0, end);
-    string_view::remove_prefix(in_, end);
+    let res = in_.substr_i8(0, end);
+    in_.remove_prefix(end);
     res
 }
 
-pub unsafe fn read_scalar(out: *mut usize, value: string_view) -> bool { simple_atoi(value, out) }
+pub unsafe fn read_scalar(out: Ptr<usize>, value: string_view) -> bool { simple_atoi(value, out) }
 
-pub unsafe fn read_scalar_f64(out: *mut f64, value: string_view) -> bool { simple_atod(value, out) }
+pub unsafe fn read_scalar_f64(out: Ptr<f64>, value: string_view) -> bool {
+    simple_atod(rt::same_bytes(value), out.raw())
+}
 
-pub unsafe fn read_scalar_string(out: *mut string, mut value: string_view) -> bool {
+pub unsafe fn read_scalar_string(out: Ptr<string>, value: string_view) -> bool {
     if value.empty() || *value.index(0) as u8 != b'"' {
         return false;
     }
-    string_view::remove_prefix(&raw mut value, 1);
+    value.remove_prefix(1);
     if value.empty() || *value.back() as u8 != b'"' {
         return false;
     }
-    string_view::remove_suffix(&raw mut value, 1);
+    value.remove_suffix(1);
     while !value.empty() {
         if *value.index(0) != 92 {
-            string::add_assign_i8(out, *value.index(0));
-            string_view::remove_prefix(&raw mut value, 1);
+            out.add_assign_i8(*value.index(0));
+            value.remove_prefix(1);
         } else {
             let mut v: u32 = 0;
             if value.size() < 4 {
@@ -1637,8 +1476,8 @@ pub unsafe fn read_scalar_string(out: *mut string, mut value: string_view) -> bo
             if v > 255 {
                 return false;
             }
-            string::add_assign_i8(out, v as i8);
-            string_view::remove_prefix(&raw mut value, 4);
+            out.add_assign_i8(v as i8);
+            value.remove_prefix(4);
         }
     }
     true
@@ -1646,24 +1485,24 @@ pub unsafe fn read_scalar_string(out: *mut string, mut value: string_view) -> bo
 
 pub const MAX_PARSE_RECURSION_DEPTH: i32 = 128;
 
-pub unsafe fn parse_impl(obj: *mut IRObject, str_: *mut string_view, recursion_depth: i32) -> bool {
+pub unsafe fn parse_impl(obj: Ptr<IRObject>, str_: Ptr<string_view>, recursion_depth: i32) -> bool {
     if recursion_depth > MAX_PARSE_RECURSION_DEPTH {
         return false;
     }
     let mut key = read_token(str_);
     if key.empty() || eq(key, string_view::of(c"}")) {
         // The object is empty. Put the token back and return.
-        *str_ =
-            string_view::with_value(key.data(), rt::ptr_diff((*str_).data().add((*str_).size()), key.data()) as usize);
+        *str_.m() =
+            string_view::with_value(key.data(), rt::ptr_diff(str_.data().add(str_.size()), key.data()) as usize);
         return true;
     }
     if eq(key, string_view::of(c"sub")) {
-        let v = IRObject::mutable_subs(obj);
+        let v = obj.mutable_subs();
         loop {
             if !eq(read_token(str_), string_view::of(c"{")) {
                 return false;
             }
-            if !parse_impl(vector::emplace_back_3(v), str_, recursion_depth + 1) {
+            if !parse_impl(v.emplace_back_2(), str_, recursion_depth + 1) {
                 return false;
             }
             if !eq(read_token(str_), string_view::of(c"}")) {
@@ -1676,8 +1515,8 @@ pub unsafe fn parse_impl(obj: *mut IRObject, str_: *mut string_view, recursion_d
         }
         // We are done reading this repeated sub.
         // Put the token back for the caller.
-        *str_ =
-            string_view::with_value(key.data(), rt::ptr_diff((*str_).data().add((*str_).size()), key.data()) as usize);
+        *str_.m() =
+            string_view::with_value(key.data(), rt::ptr_diff(str_.data().add(str_.size()), key.data()) as usize);
         true
     } else {
         if !eq(read_token(str_), string_view::of(c":")) {
@@ -1685,11 +1524,11 @@ pub unsafe fn parse_impl(obj: *mut IRObject, str_: *mut string_view, recursion_d
         }
         let value = read_token(str_);
         if eq(key, string_view::of(c"i")) {
-            read_scalar(IRObject::mutable_scalar_usize(obj), value)
+            read_scalar(obj.mutable_scalar::<usize, _, ()>(), value)
         } else if eq(key, string_view::of(c"d")) {
-            read_scalar_f64(IRObject::mutable_scalar::<f64, _, ()>(obj), value)
+            read_scalar_f64(obj.mutable_scalar::<f64, _, ()>(), value)
         } else if eq(key, string_view::of(c"s")) {
-            read_scalar_string(IRObject::mutable_scalar::<string, 3, *mut UnionStringBasicString>(obj), value)
+            read_scalar_string(obj.mutable_scalar::<string, 3, Ptr<UnionStringBasicString>>(), value)
         } else {
             // Unrecognized key
             false
@@ -1724,78 +1563,78 @@ impl BinaryFormatHeader {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryOutputVisitor {
-    pub buf: *mut i8,
-    pub offset: *mut usize,
+    pub buf: Ptr<i8>,
+    pub offset: Ptr<usize>,
 }
 
 impl BinaryOutputVisitor {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: monostate) {
-        if !(*this).buf.is_null() {
-            *(*this).buf.add(*(*this).offset) = BinaryFormatHeader::Empty as i8;
+    pub unsafe fn call(&self, p1: monostate) {
+        if !self.buf.is_null() {
+            *self.buf.add(*self.offset).m() = BinaryFormatHeader::Empty as i8;
         }
-        *(*this).offset = (*(*this).offset).wrapping_add(1);
+        *self.offset.m() = (*self.offset).wrapping_add(1);
     }
 
     #[inline]
-    pub unsafe fn call_usize(this: *const Self, value: usize) {
-        if !(*this).buf.is_null() {
-            *(*this).buf.add(*(*this).offset) = BinaryFormatHeader::UInt64 as i8;
-            ((*this).buf.add(*(*this).offset).add(1) as *mut usize).write_unaligned(value);
+    pub unsafe fn call_usize(&self, value: usize) {
+        if !self.buf.is_null() {
+            *self.buf.add(*self.offset).m() = BinaryFormatHeader::UInt64 as i8;
+            self.buf.add(*self.offset).add(1).cast::<usize>().write_unaligned(value);
         }
-        *(*this).offset = (*(*this).offset).wrapping_add(1 + size_of::<usize>());
+        *self.offset.m() = (*self.offset).wrapping_add(1 + size_of::<usize>());
     }
 
     #[inline]
-    pub unsafe fn call_f64(this: *const Self, value: f64) {
-        if !(*this).buf.is_null() {
-            *(*this).buf.add(*(*this).offset) = BinaryFormatHeader::Double as i8;
-            ((*this).buf.add(*(*this).offset).add(1) as *mut f64).write_unaligned(value);
+    pub unsafe fn call_f64(&self, value: f64) {
+        if !self.buf.is_null() {
+            *self.buf.add(*self.offset).m() = BinaryFormatHeader::Double as i8;
+            self.buf.add(*self.offset).add(1).cast::<f64>().write_unaligned(value);
         }
-        *(*this).offset = (*(*this).offset).wrapping_add(1 + size_of::<f64>());
+        *self.offset.m() = (*self.offset).wrapping_add(1 + size_of::<f64>());
     }
 
     #[inline]
-    pub unsafe fn call_string(this: *const Self, value: *const string) {
-        let size = string::size(value);
-        if !(*this).buf.is_null() {
-            *(*this).buf.add(*(*this).offset) = BinaryFormatHeader::String as i8;
-            ((*this).buf.add(*(*this).offset).add(1) as *mut usize).write_unaligned(size);
+    pub unsafe fn call_string(&self, value: Ptr<string>) {
+        let size = value.size();
+        if !self.buf.is_null() {
+            *self.buf.add(*self.offset).m() = BinaryFormatHeader::String as i8;
+            self.buf.add(*self.offset).add(1).cast::<usize>().write_unaligned(size);
             rt::memcpy(
-                (*this).buf.add(*(*this).offset).add(1).add(size_of::<usize>()) as *mut rt::c_void,
-                string::data(value) as *const rt::c_void,
+                self.buf.add(*self.offset).add(1).add(size_of::<usize>()).cast::<rt::c_void>(),
+                value.data().cast::<rt::c_void>(),
                 size,
             );
         }
-        *(*this).offset = (*(*this).offset).wrapping_add((1 + size_of::<usize>()).wrapping_add(size));
+        *self.offset.m() = (*self.offset).wrapping_add((1 + size_of::<usize>()).wrapping_add(size));
     }
 
     #[inline]
-    pub unsafe fn call_ir_object(this: *const Self, value: *const vector<IRObject, allocator<IRObject>>) {
-        let size = vector::size(value);
-        if !(*this).buf.is_null() {
-            *(*this).buf.add(*(*this).offset) = BinaryFormatHeader::Object as i8;
-            ((*this).buf.add(*(*this).offset).add(1) as *mut usize).write_unaligned(size);
+    pub unsafe fn call_ir_object(&self, value: Ptr<vector<IRObject, allocator<IRObject>>>) {
+        let size = value.size();
+        if !self.buf.is_null() {
+            *self.buf.add(*self.offset).m() = BinaryFormatHeader::Object as i8;
+            self.buf.add(*self.offset).add(1).cast::<usize>().write_unaligned(size);
         }
-        *(*this).offset = (*(*this).offset).wrapping_add(1 + size_of::<usize>());
-        for sub in rt::each(vector::begin(value).__i, vector::end(value).__i) {
-            IRObject::visit(sub, &mut Self { buf: (*this).buf, offset: (*this).offset });
+        *self.offset.m() = (*self.offset).wrapping_add(1 + size_of::<usize>());
+        for sub in rt::each(value.begin().__i, value.end().__i) {
+            sub.visit(Ptr::to(&mut Self { buf: self.buf, offset: self.offset }));
         }
     }
 }
 
-rt::forward!(BinaryOutputVisitor as CallWithArgs<monostate, ()>: call(this: *const Self, p1: monostate) = Self::call);
-rt::forward!(BinaryOutputVisitor as CallWithArgs<usize, ()>: call(this: *const Self, value: usize) = Self::call_usize);
-rt::forward!(BinaryOutputVisitor as CallWithArgs<f64, ()>: call(this: *const Self, value: f64) = Self::call_f64);
-rt::forward!(BinaryOutputVisitor as CallWithArgs<*const string, ()>: call(this: *const Self, value: *const string) = Self::call_string);
-rt::forward!(BinaryOutputVisitor as CallWithArgs<*const vector<IRObject, allocator<IRObject>>, ()>: call(this: *const Self, value: *const vector<IRObject, allocator<IRObject>>) = Self::call_ir_object);
+rt::forward!(BinaryOutputVisitor as CallWithValue<monostate>: call(&self, p1: monostate) = Self::call);
+rt::forward!(BinaryOutputVisitor as CallWithValue<usize>: call(&self, value: usize) = Self::call_usize);
+rt::forward!(BinaryOutputVisitor as CallWithValue<f64>: call(&self, value: f64) = Self::call_f64);
+rt::forward!(BinaryOutputVisitor as CallWithValue<Ptr<string>>: call(&self, value: Ptr<string>) = Self::call_string);
+rt::forward!(BinaryOutputVisitor as CallWithValue<Ptr<vector<IRObject, allocator<IRObject>>>>: call(&self, value: Ptr<vector<IRObject, allocator<IRObject>>>) = Self::call_ir_object);
 
 pub static BINARY_HEADER: rt::Const<string_view> = rt::Const::new(string_view::of(c"FUZZTESTv1b"));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BinaryParseBuf {
-    pub str_: *const i8,
+    pub str_: Ptr<i8>,
     pub size: usize,
 }
 
@@ -1804,77 +1643,75 @@ impl BinaryParseBuf {
     pub unsafe fn empty(self) -> bool { self.size == 0 }
 
     #[inline]
-    pub unsafe fn advance(this: *mut Self, mut s: usize) {
-        if s > (*this).size {
-            s = (*this).size;
+    pub unsafe fn advance(&self, mut s: usize) {
+        if s > self.size {
+            s = self.size;
         }
-        (*this).str_ = (*this).str_.add(s);
-        (*this).size = (*this).size.wrapping_sub(s);
+        self.m().str_ = self.str_.add(s);
+        self.m().size = self.size.wrapping_sub(s);
     }
 }
 
-pub unsafe fn binary_parse(obj: *mut IRObject, buf: *mut BinaryParseBuf, recursion_depth: i32) -> bool {
+pub unsafe fn binary_parse(obj: Ptr<IRObject>, buf: Ptr<BinaryParseBuf>, recursion_depth: i32) -> bool {
     if recursion_depth > MAX_PARSE_RECURSION_DEPTH {
         return false;
     }
-    if (*buf).empty() {
+    if buf.empty() {
         return false;
     }
-    let h = BinaryFormatHeader::from_raw(*(*buf).str_.add(0));
-    BinaryParseBuf::advance(buf, 1);
+    let h = BinaryFormatHeader::from_raw(*buf.str_.add(0));
+    buf.advance(1);
     match h {
         BinaryFormatHeader::Empty => true,
         BinaryFormatHeader::UInt64 => {
-            if (*buf).size < size_of::<usize>() {
+            if buf.size < size_of::<usize>() {
                 return false;
             }
-            let t = IRObject::mutable_scalar_usize(obj);
-            *t = ((*buf).str_ as *const usize).read_unaligned();
-            BinaryParseBuf::advance(buf, size_of::<usize>());
+            let mut t = obj.mutable_scalar::<usize, _, ()>();
+            *t.m() = buf.str_.cast::<usize>().read_unaligned();
+            buf.advance(size_of::<usize>());
             true
         }
         BinaryFormatHeader::Double => {
-            if (*buf).size < size_of::<f64>() {
+            if buf.size < size_of::<f64>() {
                 return false;
             }
-            let t = IRObject::mutable_scalar::<f64, _, ()>(obj);
-            *t = ((*buf).str_ as *const f64).read_unaligned();
-            BinaryParseBuf::advance(buf, size_of::<f64>());
+            let mut t = obj.mutable_scalar::<f64, _, ()>();
+            *t.m() = buf.str_.cast::<f64>().read_unaligned();
+            buf.advance(size_of::<f64>());
             true
         }
         BinaryFormatHeader::String => {
-            if (*buf).size < size_of::<usize>() {
+            if buf.size < size_of::<usize>() {
                 return false;
             }
-            let str_size: usize = ((*buf).str_ as *const usize).read_unaligned();
-            BinaryParseBuf::advance(buf, size_of::<usize>());
-            if (*buf).size < str_size {
+            let str_size: usize = buf.str_.cast::<usize>().read_unaligned();
+            buf.advance(size_of::<usize>());
+            if buf.size < str_size {
                 return false;
             }
             {
-                rt::temp!(t, string);
-                *t.p() = string::with_value_and_n((*buf).str_, str_size, rt::zeroed!(allocator<i8>));
-                let a = t.live();
-                string::assign_move(IRObject::mutable_scalar::<string, 3, *mut UnionStringBasicString>(obj), a);
+                rt::scoped!(string, t = string::with_value_and_n(buf.str_, str_size, rt::zeroed!(allocator<i8>)));
+                obj.mutable_scalar::<string, 3, Ptr<UnionStringBasicString>>().assign_move(t.p());
             }
-            BinaryParseBuf::advance(buf, str_size);
+            buf.advance(str_size);
             true
         }
         BinaryFormatHeader::Object => {
-            if (*buf).size < size_of::<usize>() {
+            if buf.size < size_of::<usize>() {
                 return false;
             }
-            let vec_size: usize = ((*buf).str_ as *const usize).read_unaligned();
-            BinaryParseBuf::advance(buf, size_of::<usize>());
+            let vec_size: usize = buf.str_.cast::<usize>().read_unaligned();
+            buf.advance(size_of::<usize>());
             // This could happen for malformed inputs.
-            if vec_size > (*buf).size {
+            if vec_size > buf.size {
                 return false;
             }
-            let v = IRObject::mutable_subs(obj);
-            vector::reserve_3(v, vec_size);
+            let v = obj.mutable_subs();
+            v.reserve_2(vec_size);
             let mut i: usize = 0;
             while i < vec_size {
-                if !binary_parse(vector::emplace_back_3(v), buf, recursion_depth + 1) {
+                if !binary_parse(v.emplace_back_2(), buf, recursion_depth + 1) {
                     return false;
                 }
                 i += 1;
@@ -1888,57 +1725,57 @@ pub unsafe fn is_in_binary_format(str_: string_view) -> bool {
     // Not using absl::string_view or std::memcmp because they could be
     // instrumented and using them could pollute coverage.
     str_.size() >= 11
-        && rt::memcmp(str_.data() as *const rt::c_void, (*BINARY_HEADER.p()).data() as *const rt::c_void, 11usize) == 0
+        && rt::memcmp(str_.data().cast::<rt::c_void>(), BINARY_HEADER.p().data().cast::<rt::c_void>(), 11usize) == 0
 }
 
 /// Serializes `obj` as a string. This is used to persist the object on
 /// files for reproducing bugs later.
-pub unsafe fn serialize_ir_object(ret: *mut string, obj: *const IRObject, binary_format: bool) {
+pub unsafe fn serialize_ir_object(ret: Ptr<string>, obj: Ptr<IRObject>, binary_format: bool) {
     if binary_format {
         let mut offset: usize = 11;
         // Determine the output size before writing to the output to avoid
         // reallocation.
         // buf=
-        IRObject::visit(obj, &mut BinaryOutputVisitor { buf: ptr::null_mut(), offset: &raw mut offset });
-        *ret = string::new();
+        obj.visit(Ptr::to(&mut BinaryOutputVisitor { buf: Ptr::null(), offset: offset.p() }));
+        *ret.m() = string::new();
         let _out = rt::guard(ret);
-        string::resize(ret, offset);
-        rt::memcpy_inline(
-            string::data_mut_i8(ret) as *mut rt::c_void,
-            (*BINARY_HEADER.p()).data() as *const rt::c_void,
-            11usize,
-        );
+        ret.resize(offset);
+        rt::memcpy_inline(ret.data_mut().cast::<rt::c_void>(), BINARY_HEADER.p().data().cast::<rt::c_void>(), 11usize);
         offset = 11;
-        IRObject::visit(obj, &mut BinaryOutputVisitor { buf: string::data_mut_i8(ret), offset: &raw mut offset });
+        obj.visit(Ptr::to(&mut BinaryOutputVisitor { buf: ret.data_mut(), offset: offset.p() }));
         core::mem::forget(_out);
         return;
     }
-    str_cat(ret, &AlphaNum::from_string_view(*HEADER.p()), &AlphaNum::new(c"\n".as_ptr()));
+    str_cat(
+        ret.raw(),
+        Ptr::to(&mut AlphaNum::from_string_view(*HEADER.p())).raw(),
+        Ptr::to(&mut AlphaNum::new(c"\n".p())).raw(),
+    );
     let _out = rt::guard(ret);
-    IRObject::visit(obj, &mut OutputVisitor { indent: 0, out: ret });
+    obj.visit(Ptr::to(&mut OutputVisitor { indent: 0, out: ret }));
     core::mem::forget(_out);
 }
 
 /// Parses `str` and returns an IRObject, or std::nullopt if the parsing failed.
 /// TODO(lszekeres): Return StatusOr<IRObject>.
-pub unsafe fn parse_ir_object(ret: *mut OptionalIRObject, mut str_: string_view) {
+pub unsafe fn parse_ir_object(ret: Ptr<OptionalIRObject>, mut str_: string_view) {
     rt::scoped!(IRObject, object = IRObject::new());
     if is_in_binary_format(str_) {
         let mut buf = BinaryParseBuf { str_: str_.data(), size: str_.size() };
-        BinaryParseBuf::advance(&raw mut buf, 11);
-        if !binary_parse(&raw mut object, &raw mut buf, /* recursion_depth= */ 0) || !buf.empty() {
-            *ret = OptionalIRObject::from_nullopt_t(NULLOPT);
+        buf.advance(11);
+        if !binary_parse(object.p(), buf.p(), /* recursion_depth= */ 0) || !buf.empty() {
+            *ret.m() = OptionalIRObject::from_nullopt_t(NULLOPT);
             return;
         }
     } else {
-        if !eq(read_token(&raw mut str_), *HEADER.p()) {
-            *ret = OptionalIRObject::from_nullopt_t(NULLOPT);
+        if !eq(read_token(str_.p()), *HEADER.p()) {
+            *ret.m() = OptionalIRObject::from_nullopt_t(NULLOPT);
             return;
         }
-        if !parse_impl(&raw mut object, &raw mut str_, /* recursion_depth= */ 0) || !read_token(&raw mut str_).empty() {
-            *ret = OptionalIRObject::from_nullopt_t(NULLOPT);
+        if !parse_impl(object.p(), str_.p(), /* recursion_depth= */ 0) || !read_token(str_.p()).empty() {
+            *ret.m() = OptionalIRObject::from_nullopt_t(NULLOPT);
             return;
         }
     }
-    OptionalIRObject::construct_from_value(ret, &raw mut object);
+    ret.construct_from_value(object.p());
 }

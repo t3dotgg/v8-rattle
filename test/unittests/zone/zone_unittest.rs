@@ -12,15 +12,13 @@ use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_zone_test;
 use crate::test_::unittests::test_utils::TestWithPlatform;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -28,15 +26,17 @@ pub struct ZoneTest {
     pub base: TestWithPlatform,
 }
 
+rt::derives!(ZoneTest, base: TestWithPlatform);
+
 impl ZoneTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = rt::table!(ZONE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithPlatform::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ZONE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithPlatform::destroy(this as *mut TestWithPlatform); }
+    pub unsafe fn destroy(&self) { TestWithPlatform::destroy(self); }
 }
 
 #[repr(C)]
@@ -54,15 +54,18 @@ pub static ZONE_TEST_VTABLE: rt::Const<(rt::VTable<ZoneTestVtable>,)> = rt::Cons
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ZoneTestVtable {
-        destroy: ZoneTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ZoneTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -72,89 +75,79 @@ pub struct ZoneTest8ByteAlignmentTest {
     pub base: ZoneTest,
 }
 
+rt::derives!(ZoneTest8ByteAlignmentTest, base: ZoneTest);
+
 impl ZoneTest8ByteAlignmentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(allocator = AccountingAllocator::construct());
-        rt::object!(zone = Zone::construct(allocator, c"TestBody".as_ptr()));
+        rt::object!(zone = Zone::construct(allocator, c"TestBody".p()));
         for i in 0..16usize {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<_, i32>(
-                    &raw mut gtest_ar,
-                    c"reinterpret_cast<intptr_t>(zone.Allocate<ZoneTestTag>(i)) % 8".as_ptr(),
-                    c"0".as_ptr(),
-                    &(Zone::allocate(zone, i) as usize as isize % 8),
-                    &0,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::FatalFailure,
-                            c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
-                            24,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                    return;
-                }
-            }
+            assert_eq_2!(
+                Ptr::to(&mut (zone.allocate(i).raw() as usize as isize % 8)),
+                Ptr::to(&mut 0),
+                isize,
+                i32,
+                c"reinterpret_cast<intptr_t>(zone.Allocate<ZoneTestTag>(i)) % 8",
+                c"0",
+                c"../../test/unittests/zone/zone-unittest.cc",
+                24
+            );
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"ZoneTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"8ByteAlignment".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"ZoneTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"8ByteAlignment".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/zone/zone-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    19,
                 ))
                 .0,
-                19,
-            ))
-            .0,
+            ),
             get_type_id_zone_test(),
             SuiteApiResolver::<ZoneTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-unittest.cc".p(),
                 19,
             ),
             SuiteApiResolver::<ZoneTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/zone/zone-unittest.cc".as_ptr(),
+                c"../../test/unittests/zone/zone-unittest.cc".p(),
                 19,
             ),
-            UniquePtrZoneTest8ByteAlignmentTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrZoneTest8ByteAlignmentTest>(
                     TestFactoryImpl::<ZoneTest8ByteAlignmentTest>::new_zone_test_8_byte_alignment_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl ZoneTest8ByteAlignmentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ZoneTest::construct(this as *mut ZoneTest);
-        *(this as *mut *const rt::Table) = rt::table!(ZONE_TEST8_BYTE_ALIGNMENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ZoneTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ZONE_TEST8_BYTE_ALIGNMENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneTest::destroy(this as *mut ZoneTest); }
+    pub unsafe fn destroy(&self) { ZoneTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -173,14 +166,17 @@ pub static ZONE_TEST8_BYTE_ALIGNMENT_TEST_VTABLE: rt::Const<(rt::VTable<ZoneTest
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ZoneTest8ByteAlignmentTestVtable {
-            destroy: ZoneTest8ByteAlignmentTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ZoneTest8ByteAlignmentTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: ZoneTest8ByteAlignmentTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

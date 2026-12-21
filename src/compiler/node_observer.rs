@@ -6,48 +6,46 @@
 
 use std::ptr;
 use crate::lib::map;
-use crate::lib::atomic::{AtomicBool, __atomic_base};
-use crate::lib::map::{MapIteratorNodeObservation, MapNodeObservation};
+use crate::lib::atomic::{AtomicBaseFalse, AtomicBool, __cxx_atomic_base_impl};
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_types::Type;
-use crate::src::zone::zone::{ConstructWithZone, Zone, ZoneObject};
+use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::ZoneMap;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObservableNodeState {
     pub id: u32,
-    pub op: *const Operator,
+    pub op: Ptr<Operator>,
     pub type_: Type,
 }
 
 impl ObservableNodeState {
     #[inline]
-    pub unsafe fn id(this: *const Self) -> u32 { (*this).id }
+    pub unsafe fn id(&self) -> u32 { self.id }
 
     #[inline]
-    pub unsafe fn op(this: *const Self) -> *const Operator { (*this).op }
+    pub unsafe fn op(&self) -> Ptr<Operator> { self.op }
 
     #[inline]
-    pub unsafe fn opcode(this: *const Self) -> i16 { Operator::opcode((*this).op) as i16 }
+    pub unsafe fn opcode(&self) -> i16 { self.op.opcode() as i16 }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> Type { (*this).type_ }
+    pub unsafe fn type_(&self) -> Type { self.type_ }
 }
 
 #[inline]
-pub unsafe fn eq(lhs: *const ObservableNodeState, rhs: *const ObservableNodeState) -> bool {
-    ObservableNodeState::id(lhs) == ObservableNodeState::id(rhs)
-        && ObservableNodeState::op(lhs) == ObservableNodeState::op(rhs)
-        && ObservableNodeState::type_(lhs).eq(ObservableNodeState::type_(rhs))
+pub unsafe fn eq(lhs: Ptr<ObservableNodeState>, rhs: Ptr<ObservableNodeState>) -> bool {
+    lhs.id() == rhs.id() && lhs.op() == rhs.op() && lhs.type_().eq(rhs.type_())
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeObserver {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub has_observed_changes: AtomicBool,
 }
 
@@ -72,52 +70,53 @@ impl NodeObserverObservation {
 impl NodeObserver {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { vptr: rt::table!(NODE_OBSERVER_VTABLE), has_observed_changes: AtomicBool::from_value(false) }
+        Self { vptr: Ptr::new(rt::table!(NODE_OBSERVER_VTABLE)), has_observed_changes: AtomicBool::from_value(false) }
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
-        NodeObserverObservation::from_raw(((**(this as *const *const NodeObserverVtable)).on_node_created)(this, node))
+    pub unsafe fn dyn_on_node_created(&self, node: Ptr<Node>) -> NodeObserverObservation {
+        NodeObserverObservation::from_raw(((*self.p().cast::<Ptr<NodeObserverVtable>>()).on_node_created)(
+            self.p().raw(),
+            node.raw(),
+        ))
     }
 
     #[inline]
-    pub unsafe fn on_node_created(this: *mut Self, node: *const Node) -> NodeObserverObservation {
+    pub unsafe fn on_node_created(&self, node: Ptr<Node>) -> NodeObserverObservation {
         NodeObserverObservation::Continue
     }
 
     #[inline(always)]
     pub unsafe fn dyn_on_node_changed(
-        this: *mut Self,
-        reducer_name: *const i8,
-        node: *const Node,
-        old_state: *const ObservableNodeState,
+        &self,
+        reducer_name: Ptr<i8>,
+        node: Ptr<Node>,
+        old_state: Ptr<ObservableNodeState>,
     ) -> NodeObserverObservation {
-        NodeObserverObservation::from_raw(((**(this as *const *const NodeObserverVtable)).on_node_changed)(
-            this,
-            reducer_name,
-            node,
-            old_state,
+        NodeObserverObservation::from_raw(((*self.p().cast::<Ptr<NodeObserverVtable>>()).on_node_changed)(
+            self.p().raw(),
+            reducer_name.raw(),
+            node.raw(),
+            old_state.raw(),
         ))
     }
 
     #[inline]
     pub unsafe fn on_node_changed(
-        this: *mut Self,
-        reducer_name: *const i8,
-        node: *const Node,
-        old_state: *const ObservableNodeState,
+        &self,
+        reducer_name: Ptr<i8>,
+        node: Ptr<Node>,
+        old_state: Ptr<ObservableNodeState>,
     ) -> NodeObserverObservation {
         NodeObserverObservation::Continue
     }
 
     #[inline]
-    pub unsafe fn set_has_observed_changes(this: *mut Self) {
-        AtomicBool::assign(&raw mut (*this).has_observed_changes, true);
-    }
+    pub unsafe fn set_has_observed_changes(&self) { self.has_observed_changes.assign(true); }
 
     #[inline]
-    pub unsafe fn has_observed_changes(this: *const Self) -> bool {
-        __atomic_base::to_value(&raw const (*this).has_observed_changes.base)
+    pub unsafe fn has_observed_changes(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::to_value(&self.has_observed_changes)
     }
 }
 
@@ -134,33 +133,37 @@ pub static NODE_OBSERVER_VTABLE: rt::Const<(rt::VTable<NodeObserverVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NodeObserverVtable {
-        destroy: NodeObserver::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NodeObserver::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<NodeObserver>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<NodeObserver>());
         },
-        on_node_created: |p0, p1| unsafe { NodeObserver::on_node_created(p0, p1) as i32 },
-        on_node_changed: |p0, p1, p2, p3| unsafe { NodeObserver::on_node_changed(p0, p1, p2, p3) as i32 },
+        on_node_created: |p0, p1| unsafe { (*p0).on_node_created(Ptr::new(p1)) as i32 },
+        on_node_changed: |p0, p1, p2, p3| unsafe {
+            (*p0).on_node_changed(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3)) as i32
+        },
     },
 },));
 
+rt::derives!(NodeObserver as ZoneObject);
+
 impl NodeObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeObservation {
-    pub observer: *mut NodeObserver,
+    pub observer: Ptr<NodeObserver>,
     pub state: ObservableNodeState,
 }
 
 impl NodeObservation {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, node_observer: *mut NodeObserver, node: *const Node, zone: *mut Zone) {
-        (*this).observer = node_observer;
-        ObservableNodeState::construct(&raw mut (*this).state, node, zone);
+    pub unsafe fn construct(&self, node_observer: Ptr<NodeObserver>, node: Ptr<Node>, zone: Ptr<Zone>) {
+        self.m().observer = node_observer;
+        self.state.construct(node, zone);
         rt::dcheck!(!node_observer.is_null());
     }
 }
@@ -168,91 +171,83 @@ impl NodeObservation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObserveNodeManager {
-    pub zone: *mut Zone,
-    pub observations: ZoneMap<u32, *mut NodeObservation>,
+    pub zone: Ptr<Zone>,
+    pub observations: ZoneMap<u32, Ptr<NodeObservation>>,
 }
 
 impl ObserveNodeManager {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).zone = zone;
-        ZoneMap::construct(&raw mut (*this).observations, zone);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.m().zone = zone;
+        self.observations.construct(zone);
     }
 }
-
-rt::forward!(ObserveNodeManager as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObserveNodeInfo {
-    pub observe_node_manager: *mut ObserveNodeManager,
-    pub node_observer: *mut NodeObserver,
+    pub observe_node_manager: Ptr<ObserveNodeManager>,
+    pub node_observer: Ptr<NodeObserver>,
 }
 
 impl ObserveNodeInfo {
     #[inline]
-    pub unsafe fn new() -> Self { Self { observe_node_manager: ptr::null_mut(), node_observer: ptr::null_mut() } }
+    pub unsafe fn new() -> Self { Self { observe_node_manager: Ptr::null(), node_observer: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn with_manager(manager: *mut ObserveNodeManager, observer: *mut NodeObserver) -> Self {
+    pub unsafe fn with_manager(manager: Ptr<ObserveNodeManager>, observer: Ptr<NodeObserver>) -> Self {
         Self { observe_node_manager: manager, node_observer: observer }
     }
 
     #[inline]
-    pub unsafe fn start_observing(self, node: *mut Node) {
+    pub unsafe fn start_observing(self, node: Ptr<Node>) {
         if !self.observe_node_manager.is_null() {
             rt::dcheck!(!self.node_observer.is_null());
-            ObserveNodeManager::start_observing(self.observe_node_manager, node, self.node_observer);
+            self.observe_node_manager.start_observing(node, self.node_observer);
         }
     }
 }
 
 impl ObservableNodeState {
-    pub unsafe fn construct(this: *mut Self, node: *const Node, zone: *mut Zone) {
-        (*this).id = Node::id(node);
-        (*this).op = Node::op(node);
-        (*this).type_ = NodeProperties::get_type_or_any(node);
+    pub unsafe fn construct(&self, node: Ptr<Node>, zone: Ptr<Zone>) {
+        self.m().id = node.id();
+        self.m().op = node.op();
+        self.m().type_ = NodeProperties::get_type_or_any(node);
     }
 }
 
 impl ObserveNodeManager {
-    pub unsafe fn start_observing(this: *mut Self, node: *mut Node, observer: *mut NodeObserver) {
+    pub unsafe fn start_observing(&self, node: Ptr<Node>, observer: Ptr<NodeObserver>) {
         rt::dcheck!(!node.is_null());
         rt::dcheck!(!observer.is_null());
         // DCHECK(observations.find(node->id()) == observations.end());
-        NodeObserver::set_has_observed_changes(observer);
-        let observation = NodeObserver::dyn_on_node_created(observer, node);
+        observer.set_has_observed_changes();
+        let observation = observer.dyn_on_node_created(node);
         if matches!(observation, NodeObserverObservation::Continue) {
-            *MapNodeObservation::index(&raw mut (*this).observations.base, &mut Node::id(node)) =
-                Zone::make_node_observation((*this).zone, observer, node, (*this).zone);
+            *self.observations.index(Ptr::to(&mut node.id())).m() =
+                self.zone.make_node_observation(observer, node, self.zone);
             // DCHECK_EQ(observation, NodeObserver::Observation::Stop);
         }
     }
 
-    pub unsafe fn on_node_changed(
-        this: *mut Self,
-        reducer_name: *const i8,
-        old_node: *const Node,
-        new_node: *const Node,
-    ) {
-        let it = MapNodeObservation::find_mut(&raw mut (*this).observations.base, &Node::id(old_node));
-        if map::eq(it, MapNodeObservation::end_mut(&raw mut (*this).observations.base)) {
+    pub unsafe fn on_node_changed(&self, reducer_name: Ptr<i8>, old_node: Ptr<Node>, new_node: Ptr<Node>) {
+        let it = self.observations.find_mut(Ptr::to(&mut old_node.id()));
+        if map::eq(it, self.observations.end_mut()) {
             return;
         }
-        rt::local!(new_state = ObservableNodeState::construct(new_node, (*this).zone));
-        let observation = (*MapIteratorNodeObservation::arrow(&raw const it)).second;
-        if eq(&raw const (*observation).state, new_state) {
+        rt::local!(new_state = ObservableNodeState::construct(new_node, self.zone));
+        let observation = it.arrow().second;
+        if eq(observation.state.p(), new_state) {
             return;
         }
-        let old_state = (*observation).state;
-        (*observation).state = *new_state;
-        let result =
-            NodeObserver::dyn_on_node_changed((*observation).observer, reducer_name, new_node, &raw const old_state);
+        let old_state = observation.state;
+        observation.m().state = *new_state;
+        let result = observation.observer.dyn_on_node_changed(reducer_name, new_node, old_state.p());
         if matches!(result, NodeObserverObservation::Stop) {
-            MapNodeObservation::erase_value::<(), ()>(&raw mut (*this).observations.base, &Node::id(old_node));
+            self.observations.erase_value(Ptr::to(&mut old_node.id()));
         } else if old_node != new_node {
-            MapNodeObservation::erase_value::<(), ()>(&raw mut (*this).observations.base, &Node::id(old_node));
-            *MapNodeObservation::index(&raw mut (*this).observations.base, &mut Node::id(new_node)) = observation;
+            self.observations.erase_value(Ptr::to(&mut old_node.id()));
+            *self.observations.index(Ptr::to(&mut new_node.id())).m() = observation;
         }
     }
 }

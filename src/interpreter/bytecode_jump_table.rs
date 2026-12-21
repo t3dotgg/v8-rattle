@@ -6,6 +6,7 @@
 
 use crate::src::interpreter::bytecode_operands::{OperandScale, operand_scale};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A jump table for a set of targets in a bytecode array. When an entry in the
 /// table is bound, it represents a known position in the bytecode array. If no
@@ -25,7 +26,7 @@ impl BytecodeJumpTable {
     /// the given |size|, where the case values of the table start at
     /// |case_value_base|.
     #[inline]
-    pub unsafe fn new(constant_pool_index: usize, size: i32, case_value_base: i32, zone: *mut Zone) -> Self {
+    pub unsafe fn new(constant_pool_index: usize, size: i32, case_value_base: i32, zone: Ptr<Zone>) -> Self {
         Self {
             constant_pool_index,
             switch_bytecode_offset: Self::INVALID_OFFSET,
@@ -36,38 +37,36 @@ impl BytecodeJumpTable {
     }
 
     #[inline]
-    pub unsafe fn constant_pool_index(this: *const Self) -> usize { (*this).constant_pool_index }
+    pub unsafe fn constant_pool_index(&self) -> usize { self.constant_pool_index }
 
     #[inline]
     // DCHECK_NE(switch_bytecode_offset, INVALID_OFFSET);
-    pub unsafe fn switch_bytecode_offset(this: *const Self) -> usize { (*this).switch_bytecode_offset }
+    pub unsafe fn switch_bytecode_offset(&self) -> usize { self.switch_bytecode_offset }
 
     #[inline]
-    pub unsafe fn switch_bytecode_operand_scale(this: *const Self) -> OperandScale {
-        (*this).switch_bytecode_operand_scale
-    }
+    pub unsafe fn switch_bytecode_operand_scale(&self) -> OperandScale { self.switch_bytecode_operand_scale }
 
     #[inline]
-    pub unsafe fn case_value_base(this: *const Self) -> i32 { (*this).case_value_base }
+    pub unsafe fn case_value_base(&self) -> i32 { self.case_value_base }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> i32 { (*this).size }
+    pub unsafe fn size(&self) -> i32 { self.size }
 
     #[inline]
     // DCHECK_GE(case_value, case_value_base);
-    pub unsafe fn constant_pool_entry_for(this: *mut Self, case_value: i32) -> usize {
-        (*this).constant_pool_index.wrapping_add(case_value as usize).wrapping_sub((*this).case_value_base as usize)
+    pub unsafe fn constant_pool_entry_for(&self, case_value: i32) -> usize {
+        self.constant_pool_index.wrapping_add(case_value as usize).wrapping_sub(self.case_value_base as usize)
     }
 
     #[inline]
-    pub unsafe fn set_size(this: *mut Self, size: i32) { (*this).size = size; }
+    pub unsafe fn set_size(&self, size: i32) { self.m().size = size; }
 
     pub const INVALID_OFFSET: usize = usize::MAX;
 
     #[inline]
-    pub unsafe fn set_switch_bytecode_offset(this: *mut Self, offset: usize, scale: OperandScale) {
-        rt::dcheck!((*this).switch_bytecode_offset == Self::INVALID_OFFSET);
-        (*this).switch_bytecode_offset = offset;
-        (*this).switch_bytecode_operand_scale = scale;
+    pub unsafe fn set_switch_bytecode_offset(&self, offset: usize, scale: OperandScale) {
+        rt::dcheck!(self.switch_bytecode_offset == Self::INVALID_OFFSET);
+        self.m().switch_bytecode_offset = offset;
+        self.m().switch_bytecode_operand_scale = scale;
     }
 }

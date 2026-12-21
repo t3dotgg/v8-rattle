@@ -4,10 +4,10 @@
 //
 // From src/wasm/branch-hint-map.h
 
-use crate::include::v8_maybe::{Dtor, New};
+use crate::include::v8_maybe::New;
 use crate::lib::unordered_map::{UnorderedMapBranchHint, eq_hash_const_iterator};
 use crate::src::common::globals::BranchHint;
-use crate::src::heap::memory_pool::Ctor;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,48 +17,38 @@ pub struct BranchHintMap {
 
 impl BranchHintMap {
     #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.map.construct_move(other.map.p()); }
+
+    #[inline]
     pub unsafe fn new() -> Self { Self { map: UnorderedMapBranchHint::new() } }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        UnorderedMapBranchHint::construct_move(&raw mut (*this).map, &raw mut (*other).map);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { UnorderedMapBranchHint::destroy(&raw mut (*this).map); }
+    pub unsafe fn destroy(&self) { self.map.destroy_2(); }
 }
 
 rt::forward!(BranchHintMap as New: new() -> Self = Self::new);
-rt::forward!(BranchHintMap as Ctor<*mut BranchHintMap, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BranchHintMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl BranchHintMap {
     #[inline]
-    pub unsafe fn insert(this: *mut Self, mut offset: u32, mut hint: BranchHint) {
-        UnorderedMapBranchHint::emplace::<*mut u32, *mut BranchHint, BranchHint>(
-            &raw mut (*this).map,
-            &raw mut offset,
-            &raw mut hint,
-        );
+    pub unsafe fn insert(&self, mut offset: u32, mut hint: BranchHint) {
+        self.map.emplace::<Ptr<u32>, Ptr<BranchHint>, BranchHint>(offset.p(), hint.p());
     }
 
     #[inline]
-    pub unsafe fn get_hint_for(this: *const Self, offset: u32) -> BranchHint {
-        let it = UnorderedMapBranchHint::find(&raw const (*this).map, &raw const offset);
-        if eq_hash_const_iterator(it, UnorderedMapBranchHint::end(&raw const (*this).map)) {
+    pub unsafe fn get_hint_for(&self, offset: u32) -> BranchHint {
+        let it = self.map.find(offset.p());
+        if eq_hash_const_iterator(it, self.map.end()) {
             return BranchHint::None;
         }
-        (*it.arrow()).second
+        it.second
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn num_hints_for_testing(this: *const Self) -> usize {
-        UnorderedMapBranchHint::size(&raw const (*this).map)
-    }
+    pub unsafe fn num_hints_for_testing(&self) -> usize { self.map.size() }
 }
 
 impl rt::Destroy for BranchHintMap {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BranchHintMap) { BranchHintMap::destroy(this) }
+    unsafe fn destroy(this: *mut BranchHintMap) { BranchHintMap::destroy(&*this) }
 }

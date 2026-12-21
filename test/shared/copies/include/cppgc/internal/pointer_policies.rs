@@ -6,10 +6,11 @@
 
 use crate::include::cppgc::internal::pointer_policies::DijkstraWriteBarrierPolicy;
 use crate::include::cppgc::internal::write_barrier::WriteBarrier;
+use rt::{Place as _, Ptr, Text as _};
 
 impl DijkstraWriteBarrierPolicy {
     #[inline(always)]
-    pub unsafe fn assigning_barrier_compressed(slot: *const rt::c_void, value: *const rt::c_void) {
+    pub unsafe fn assigning_barrier_compressed(slot: Ptr<rt::c_void>, value: Ptr<rt::c_void>) {
         if WriteBarrier::is_enabled() {
             WriteBarrier::combined_write_barrier_slow_compressed(slot);
         }

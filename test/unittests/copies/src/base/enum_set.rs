@@ -10,6 +10,7 @@ use crate::src::base::enum_set::{CpuFeatureSet, EnumSet};
 use crate::src::codegen::cpu_features::CpuFeature;
 use crate::src::wasm::wasm_features::WasmDetectedFeature;
 use crate::test_::unittests::parser::parsing_unittest::ParserFlag;
+use rt::{Place as _, Ptr, Text as _};
 
 impl EnumSet<WasmDetectedFeature, usize> {
     #[inline]
@@ -27,10 +28,10 @@ impl CpuFeatureSet {
     }
 
     #[inline]
-    pub unsafe fn add_2(this: *mut Self, set: Self) { (*this).bits |= set.bits; }
+    pub unsafe fn add_2(&self, set: Self) { self.m().bits |= set.bits; }
 
     #[inline]
-    pub unsafe fn remove_cpu_feature_set(this: *mut Self, set: Self) { (*this).bits &= !set.bits; }
+    pub unsafe fn remove_cpu_feature_set(&self, set: Self) { self.m().bits &= !set.bits; }
 }
 
 impl EnumSet<ParserFlag> {

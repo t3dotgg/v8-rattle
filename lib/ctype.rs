@@ -18,6 +18,9 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/ctype.h
 
 use crate::imports::{__ctype_b_loc, __ctype_tolower_loc, __ctype_toupper_loc};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // These are all the characteristics of characters.
 // If there get to be more than 16 distinct characteristics,

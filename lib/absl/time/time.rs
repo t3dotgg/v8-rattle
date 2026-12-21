@@ -62,6 +62,7 @@
 // From third_party/abseil-cpp/absl/time/time.h
 
 use crate::lib::ratio::nano;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::imports::{add_assign, sub_assign};
 #[cfg(feature = "unittests")]
@@ -132,10 +133,10 @@ pub struct HiRep {
 
 impl HiRep {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, value: isize) {
-        (*this).lo = 0;
-        (*this).hi = 0;
-        Self::assign(this, value);
+    pub unsafe fn construct(&self, value: isize) {
+        self.m().lo = 0;
+        self.m().hi = 0;
+        self.assign(value);
     }
 
     #[inline]
@@ -151,15 +152,15 @@ impl HiRep {
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, value: isize) -> *mut Self {
+    pub unsafe fn assign(&self, value: isize) -> Ptr<Self> {
         // "If the destination type is unsigned, the resulting value is the
         // smallest unsigned value equal to the source value modulo 2^n
         // where `n` is the number of bits used to represent the destination
         // type".
         let unsigned_value = value as usize;
-        (*this).hi = (unsigned_value >> 32) as u32;
-        (*this).lo = unsigned_value as u32;
-        this
+        self.m().hi = (unsigned_value >> 32) as u32;
+        self.m().lo = unsigned_value as u32;
+        self.p()
     }
 }
 
@@ -167,15 +168,15 @@ impl Duration {
     /// Value semantics.
     /// zero-length duration
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        HiRep::construct(&raw mut (*this).rep_hi, 0);
-        (*this).rep_lo = 0;
+    pub unsafe fn construct(&self) {
+        self.rep_hi.construct(0);
+        self.m().rep_lo = 0;
     }
 
     #[inline]
-    pub unsafe fn construct_with_hi(this: *mut Self, hi: isize, lo: u32) {
-        HiRep::construct(&raw mut (*this).rep_hi, hi);
-        (*this).rep_lo = lo;
+    pub unsafe fn construct_with_hi(&self, hi: isize, lo: u32) {
+        self.rep_hi.construct(hi);
+        self.m().rep_lo = lo;
     }
 }
 
@@ -190,7 +191,7 @@ pub unsafe fn ne(lhs: Duration, rhs: Duration) -> bool { !eq_duration(lhs, rhs) 
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn sub(mut lhs: Duration, rhs: Duration) -> Duration { *sub_assign(&raw mut lhs, rhs) }
+pub unsafe fn sub(mut lhs: Duration, rhs: Duration) -> Duration { *sub_assign(lhs.p().raw(), rhs) }
 
 #[inline]
 pub unsafe fn zero_duration() -> Duration {
@@ -223,7 +224,7 @@ pub unsafe fn zero_duration() -> Duration {
 pub unsafe fn nanoseconds(n: usize) -> Duration { from_int64(n as isize, nano { _empty: 0 }) }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut StringifySink as AbslStringify<Duration>: absl_stringify(sink: Self, d: Duration) = absl_stringify);
+rt::forward!(Ptr<StringifySink> as AbslStringify<Duration>: absl_stringify(sink: Self, d: Duration) = absl_stringify);
 
 /// Time
 ///
@@ -287,14 +288,14 @@ impl Time {
     ///   absl::Time t = absl::TimeFromTimeval(tv);
     ///   absl::Time t = absl::InfinitePast();
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { Duration::construct(&raw mut (*this).rep); }
+    pub unsafe fn construct(&self) { self.rep.construct(); }
 
     /// Assignment operators.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, d: Duration) -> *mut Self {
-        add_assign(&raw mut (*this).rep, d);
-        this
+    pub unsafe fn add_assign(&self, d: Duration) -> Ptr<Self> {
+        add_assign(self.rep.p().raw(), d);
+        self.p()
     }
 
     #[inline]
@@ -315,7 +316,7 @@ pub unsafe fn ne_time(lhs: Time, rhs: Time) -> bool { !eq(lhs, rhs) }
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn add(mut lhs: Time, rhs: Duration) -> Time { *Time::add_assign(&raw mut lhs, rhs) }
+pub unsafe fn add(lhs: Time, rhs: Duration) -> Time { *lhs.add_assign(rhs) }
 
 #[cfg(feature = "unittests")]
 #[inline]

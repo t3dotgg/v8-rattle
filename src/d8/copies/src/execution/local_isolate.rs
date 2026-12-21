@@ -6,18 +6,17 @@
 
 use crate::src::d8::d8::WorkerTerminateAndWaitClosure;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::heap::local_heap::LocalHeap;
+use rt::{Place as _, Ptr, Text as _};
 
 impl LocalIsolate {
     #[inline(always)]
     pub unsafe fn execute_main_thread_while_parked_worker_terminate_and_wait_closure(
-        this: *mut Self,
+        &self,
         mut callback: WorkerTerminateAndWaitClosure,
     ) {
-        let _callback = rt::guard(&raw mut callback);
-        LocalHeap::execute_main_thread_while_parked_worker_terminate_and_wait_closure(
-            &raw mut (*this).heap,
-            WorkerTerminateAndWaitClosure::new_move(&raw mut callback),
+        let _callback = rt::guard(callback.p());
+        self.heap.execute_main_thread_while_parked_worker_terminate_and_wait_closure(
+            WorkerTerminateAndWaitClosure::new_move(callback.p()),
         );
     }
 }

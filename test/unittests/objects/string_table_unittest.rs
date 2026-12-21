@@ -22,33 +22,24 @@ use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{
     is_internalized_string_heap_object, is_sliced_string_heap_object, is_thin_string_heap_object,
 };
 use crate::src::objects::name::Name;
-use crate::src::objects::string::{SeqTwoByteString, String, ThinString};
-use crate::src::objects::string_table::StringTable;
+use crate::src::objects::string::{InternalizedString, SeqTwoByteString, String, ThinString};
 use crate::src::objects::tagged::Tagged;
 use crate::src::utils::memcopy::copy_chars_i8_u16;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_isolate_with_internal_isolate_mixin;
 use crate::test_::unittests::test_utils::InternalTestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_true_2, expect_true_4,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -56,489 +47,149 @@ pub struct StringTableTestHasStringTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestHasStringTest, base: InternalTestWithIsolate);
+
 impl StringTableTestHasStringTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let foo = DirectHandle::from_handle(Factory::new_string_from_static_chars(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            rt::literal(b"foo\0"),
-            AllocationType::Young,
-        ));
-        let foo2 = DirectHandle::from_handle(Factory::new_string_from_static_chars(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            rt::literal(b"foo\0"),
-            AllocationType::Young,
-        ));
-        let bar = DirectHandle::from_handle(Factory::new_string_from_static_chars(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            rt::literal(b"bar\0"),
-            AllocationType::Young,
-        ));
-        let string_table =
-            Isolate::string_table(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate));
+    pub unsafe fn test_body(&self) {
+        let foo = <DirectHandle<String>>::from_handle(
+            self.factory().new_string_from_static_chars::<4>(Ptr::new(rt::literal(b"foo\0")), AllocationType::Young),
+        );
+        let foo2 = <DirectHandle<String>>::from_handle(
+            self.factory().new_string_from_static_chars::<4>(Ptr::new(rt::literal(b"foo\0")), AllocationType::Young),
+        );
+        let bar = <DirectHandle<String>>::from_handle(
+            self.factory().new_string_from_static_chars::<4>(Ptr::new(rt::literal(b"bar\0")), AllocationType::Young),
+        );
+        let string_table = self.isolate().string_table();
         // Initially, neither is in the table.
         expect_false!(
-            StringTable::has_string(
-                string_table,
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                foo
-            ),
+            string_table.has_string(self.isolate(), foo),
             c"../../test/unittests/objects/string-table-unittest.cc",
-            c"string_table->HasString(isolate(), foo)"
+            c"string_table->HasString(isolate(), foo)",
+            25
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        foo2
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        26,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), foo2)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        bar
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        27,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), bar)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            string_table.has_string(self.isolate(), foo2),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), foo2)",
+            26
+        );
+        expect_false!(
+            string_table.has_string(self.isolate(), bar),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), bar)",
+            27
+        );
         // Internalize 'foo'.
-        let foo_internalized = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            foo,
+        let foo_internalized = self.factory().internalize_string_direct_handle_string(foo);
+        expect_true!(
+            is_internalized_string_heap_object(foo_internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*foo_internalized)",
+            31
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        foo_internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        31,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*foo_internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
         // Now 'foo' should be in the table, but 'bar' should not.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        foo
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        34,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), foo)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        foo2
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        35,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), foo2)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        bar
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        36,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), bar)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        // Check with the internalized handle itself.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        foo_internalized
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        39,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), foo_internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        // Internalize 'bar'.
-        let bar_internalized = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            bar,
+        expect_true!(
+            string_table.has_string(self.isolate(), foo),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), foo)",
+            34
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        bar_internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        43,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*bar_internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            string_table.has_string(self.isolate(), foo2),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), foo2)",
+            35
+        );
+        expect_false!(
+            string_table.has_string(self.isolate(), bar),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), bar)",
+            36
+        );
+        // Check with the internalized handle itself.
+        expect_true!(
+            string_table.has_string(self.isolate(), foo_internalized),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), foo_internalized)",
+            39
+        );
+        // Internalize 'bar'.
+        let bar_internalized = self.factory().internalize_string_direct_handle_string(bar);
+        expect_true!(
+            is_internalized_string_heap_object(bar_internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*bar_internalized)",
+            43
+        );
         // Both should be in the table now.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        foo
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        46,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), foo)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        string_table,
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        bar
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        47,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"string_table->HasString(isolate(), bar)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            string_table.has_string(self.isolate(), foo),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), foo)",
+            46
+        );
+        expect_true_2!(
+            string_table.has_string(self.isolate(), bar),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"string_table->HasString(isolate(), bar)",
+            47
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"HasString".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"HasString".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/objects/string-table-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    17,
                 ))
                 .0,
-                17,
-            ))
-            .0,
+            ),
             get_type_id_test_with_isolate_with_internal_isolate_mixin(),
             SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/string-table-unittest.cc".p(),
                 17,
             ),
             SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(
-                c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
+                c"../../test/unittests/objects/string-table-unittest.cc".p(),
                 17,
             ),
-            UniquePtrStringTableTestHasStringTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStringTableTestHasStringTest>(
                     TestFactoryImpl::<StringTableTestHasStringTest>::new_string_table_test_has_string_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StringTableTestHasStringTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(STRING_TABLE_TEST_HAS_STRING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRING_TABLE_TEST_HAS_STRING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -557,15 +208,18 @@ pub static STRING_TABLE_TEST_HAS_STRING_TEST_VTABLE: rt::Const<(rt::VTable<Strin
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StringTableTestHasStringTestVtable {
-            destroy: StringTableTestHasStringTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StringTableTestHasStringTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: StringTableTestHasStringTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -575,279 +229,154 @@ pub struct StringTableTestInternalizeUtf8StringTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizeUtf8StringTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizeUtf8StringTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let check_internalized_strings = move |strings: *const *const i8| {
+    pub unsafe fn test_body(&self) {
+        let check_internalized_strings = move |strings: Ptr<Ptr<i8>>| {
             let mut ptr = strings;
             while !(*ptr).is_null() {
                 {
                     let string = *ptr;
-                    let _scope = rt::scoped(HandleScope::new(InternalTestWithIsolate::isolate(
-                        this as *const InternalTestWithIsolate,
-                    )));
-                    let a = DirectHandle::from_handle(Factory::internalize_utf8_string(
-                        InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-                        string_view::from_value(string),
-                    ));
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                                    a.deref().base
-                                )),
-                                expected_result: true
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                                    71,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"IsInternalizedString(*a)".as_ptr(),
-                                            c"false".as_ptr(),
-                                            c"true".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a_2);
-                            }
-                        }
-                    }
-                    let mut b = DirectHandle::from_handle(Factory::internalize_utf8_string(
-                        InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-                        string_view::from_value(string),
-                    ));
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(&raw mut gtest_ar, c"*b".as_ptr(), c"*a".as_ptr(), &b.deref(), &a.deref());
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                                    73,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a_2);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(String::is_one_byte_equal_to(
-                                    b.arrow().arrow().arrow(),
-                                    string_view::from_value(string)
-                                )),
-                                expected_result: true
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                                    74,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"b->IsOneByteEqualTo(string)".as_ptr(),
-                                            c"false".as_ptr(),
-                                            c"true".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a_2);
-                            }
-                        }
-                    }
-                    b = DirectHandle::from_handle(Factory::internalize_utf8_string(
-                        InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-                        string_view::from_value(string),
-                    ));
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(&raw mut gtest_ar, c"*b".as_ptr(), c"*a".as_ptr(), &b.deref(), &a.deref());
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                                    76,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a_2);
-                            }
-                        }
-                    }
-                    {
-                        rt::scoped!(
-                            AssertionResultExpectation,
-                            gtest_are_ = AssertionResultExpectation {
-                                assertion_result: AssertionResult::from_bool_2(String::is_one_byte_equal_to(
-                                    b.arrow().arrow().arrow(),
-                                    string_view::from_value(string)
-                                )),
-                                expected_result: true
-                            }
-                        );
-                        if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, string);
-                                rt::temp!(t_3, AssertHelper);
-                                Message::construct(t.p());
-                                let a_2 = t.live() as *const Message;
-                                AssertHelper::construct_string_view(
-                                    t_3.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                                    77,
-                                    string::to_basic_string_view({
-                                        get_bool_assertion_failure_message(
-                                            t_2.p(),
-                                            &raw const gtest_are_.assertion_result,
-                                            c"b->IsOneByteEqualTo(string)".as_ptr(),
-                                            c"false".as_ptr(),
-                                            c"true".as_ptr(),
-                                        );
-                                        t_2.live()
-                                    }),
-                                );
-                                AssertHelper::assign(t_3.live(), a_2);
-                            }
-                        }
-                    }
+                    let _scope = rt::scoped(HandleScope::new(self.isolate()));
+                    let a = <DirectHandle<String>>::from_handle(
+                        self.factory().internalize_utf8_string(string_view::from_value(string)),
+                    );
+                    expect_true!(
+                        is_internalized_string_heap_object(a.deref().base),
+                        c"../../test/unittests/objects/string-table-unittest.cc",
+                        c"IsInternalizedString(*a)",
+                        71
+                    );
+                    let mut b = <DirectHandle<String>>::from_handle(
+                        self.factory().internalize_utf8_string(string_view::from_value(string)),
+                    );
+                    expect_eq!(
+                        Ptr::to(&mut b.deref()),
+                        Ptr::to(&mut a.deref()),
+                        Tagged<String>,
+                        Tagged<String>,
+                        c"*b",
+                        c"*a",
+                        c"../../test/unittests/objects/string-table-unittest.cc",
+                        73
+                    );
+                    expect_true!(
+                        b.is_one_byte_equal_to(string_view::from_value(string)),
+                        c"../../test/unittests/objects/string-table-unittest.cc",
+                        c"b->IsOneByteEqualTo(string)",
+                        74
+                    );
+                    b = <DirectHandle<String>>::from_handle(
+                        self.factory().internalize_utf8_string(string_view::from_value(string)),
+                    );
+                    expect_eq!(
+                        Ptr::to(&mut b.deref()),
+                        Ptr::to(&mut a.deref()),
+                        Tagged<String>,
+                        Tagged<String>,
+                        c"*b",
+                        c"*a",
+                        c"../../test/unittests/objects/string-table-unittest.cc",
+                        76
+                    );
+                    expect_true_2!(
+                        b.is_one_byte_equal_to(string_view::from_value(string)),
+                        c"../../test/unittests/objects/string-table-unittest.cc",
+                        c"b->IsOneByteEqualTo(string)",
+                        77
+                    );
                 }
                 ptr = ptr.add(1);
             }
         };
-        check_internalized_strings(TEST_STRINGS.p() as *const *const i8);
+        check_internalized_strings(TEST_STRINGS.p().cast());
         // Re-checking lookups of already internalized strings.
-        check_internalized_strings(TEST_STRINGS.p() as *const *const i8);
+        check_internalized_strings(TEST_STRINGS.p().cast());
     }
 }
 
-pub static STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_utf8_string_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeUtf8String".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 50)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 50), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 50), UniquePtrStringTableTestInternalizeUtf8StringTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeUtf8StringTest>(TestFactoryImpl::<StringTableTestInternalizeUtf8StringTest>::new_string_table_test_internalize_utf8_string_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizeUtf8String".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 50)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 50), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 50), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeUtf8StringTest>(TestFactoryImpl::<StringTableTestInternalizeUtf8StringTest>::new_string_table_test_internalize_utf8_string_test())).0).release().cast())
     };
 }
 
-pub static TEST_STRINGS: rt::Const<[*const i8; 60]> = rt::Const::new([
-    c"abstract".as_ptr(),
-    c"boolean".as_ptr(),
-    c"break".as_ptr(),
-    c"byte".as_ptr(),
-    c"case".as_ptr(),
-    c"catch".as_ptr(),
-    c"char".as_ptr(),
-    c"class".as_ptr(),
-    c"const".as_ptr(),
-    c"continue".as_ptr(),
-    c"debugger".as_ptr(),
-    c"default".as_ptr(),
-    c"delete".as_ptr(),
-    c"do".as_ptr(),
-    c"double".as_ptr(),
-    c"else".as_ptr(),
-    c"enum".as_ptr(),
-    c"export".as_ptr(),
-    c"extends".as_ptr(),
-    c"false".as_ptr(),
-    c"final".as_ptr(),
-    c"finally".as_ptr(),
-    c"float".as_ptr(),
-    c"for".as_ptr(),
-    c"function".as_ptr(),
-    c"goto".as_ptr(),
-    c"if".as_ptr(),
-    c"implements".as_ptr(),
-    c"import".as_ptr(),
-    c"in".as_ptr(),
-    c"instanceof".as_ptr(),
-    c"int".as_ptr(),
-    c"interface".as_ptr(),
-    c"long".as_ptr(),
-    c"native".as_ptr(),
-    c"new".as_ptr(),
-    c"null".as_ptr(),
-    c"package".as_ptr(),
-    c"private".as_ptr(),
-    c"protected".as_ptr(),
-    c"public".as_ptr(),
-    c"return".as_ptr(),
-    c"short".as_ptr(),
-    c"static".as_ptr(),
-    c"super".as_ptr(),
-    c"switch".as_ptr(),
-    c"synchronized".as_ptr(),
-    c"this".as_ptr(),
-    c"throw".as_ptr(),
-    c"throws".as_ptr(),
-    c"transient".as_ptr(),
-    c"true".as_ptr(),
-    c"try".as_ptr(),
-    c"typeof".as_ptr(),
-    c"var".as_ptr(),
-    c"void".as_ptr(),
-    c"volatile".as_ptr(),
-    c"while".as_ptr(),
-    c"with".as_ptr(),
-    ptr::null(),
+pub static TEST_STRINGS: rt::Const<[Ptr<i8>; 60]> = rt::Const::new([
+    Ptr::new(c"abstract".as_ptr()),
+    Ptr::new(c"boolean".as_ptr()),
+    Ptr::new(c"break".as_ptr()),
+    Ptr::new(c"byte".as_ptr()),
+    Ptr::new(c"case".as_ptr()),
+    Ptr::new(c"catch".as_ptr()),
+    Ptr::new(c"char".as_ptr()),
+    Ptr::new(c"class".as_ptr()),
+    Ptr::new(c"const".as_ptr()),
+    Ptr::new(c"continue".as_ptr()),
+    Ptr::new(c"debugger".as_ptr()),
+    Ptr::new(c"default".as_ptr()),
+    Ptr::new(c"delete".as_ptr()),
+    Ptr::new(c"do".as_ptr()),
+    Ptr::new(c"double".as_ptr()),
+    Ptr::new(c"else".as_ptr()),
+    Ptr::new(c"enum".as_ptr()),
+    Ptr::new(c"export".as_ptr()),
+    Ptr::new(c"extends".as_ptr()),
+    Ptr::new(c"false".as_ptr()),
+    Ptr::new(c"final".as_ptr()),
+    Ptr::new(c"finally".as_ptr()),
+    Ptr::new(c"float".as_ptr()),
+    Ptr::new(c"for".as_ptr()),
+    Ptr::new(c"function".as_ptr()),
+    Ptr::new(c"goto".as_ptr()),
+    Ptr::new(c"if".as_ptr()),
+    Ptr::new(c"implements".as_ptr()),
+    Ptr::new(c"import".as_ptr()),
+    Ptr::new(c"in".as_ptr()),
+    Ptr::new(c"instanceof".as_ptr()),
+    Ptr::new(c"int".as_ptr()),
+    Ptr::new(c"interface".as_ptr()),
+    Ptr::new(c"long".as_ptr()),
+    Ptr::new(c"native".as_ptr()),
+    Ptr::new(c"new".as_ptr()),
+    Ptr::new(c"null".as_ptr()),
+    Ptr::new(c"package".as_ptr()),
+    Ptr::new(c"private".as_ptr()),
+    Ptr::new(c"protected".as_ptr()),
+    Ptr::new(c"public".as_ptr()),
+    Ptr::new(c"return".as_ptr()),
+    Ptr::new(c"short".as_ptr()),
+    Ptr::new(c"static".as_ptr()),
+    Ptr::new(c"super".as_ptr()),
+    Ptr::new(c"switch".as_ptr()),
+    Ptr::new(c"synchronized".as_ptr()),
+    Ptr::new(c"this".as_ptr()),
+    Ptr::new(c"throw".as_ptr()),
+    Ptr::new(c"throws".as_ptr()),
+    Ptr::new(c"transient".as_ptr()),
+    Ptr::new(c"true".as_ptr()),
+    Ptr::new(c"try".as_ptr()),
+    Ptr::new(c"typeof".as_ptr()),
+    Ptr::new(c"var".as_ptr()),
+    Ptr::new(c"void".as_ptr()),
+    Ptr::new(c"volatile".as_ptr()),
+    Ptr::new(c"while".as_ptr()),
+    Ptr::new(c"with".as_ptr()),
+    Ptr::null(),
 ]);
 
 impl StringTableTestInternalizeUtf8StringTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -867,35 +396,32 @@ pub static STRING_TABLE_TEST_INTERNALIZE_UTF8_STRING_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizeUtf8StringTestVtable {
-        destroy: StringTableTestInternalizeUtf8StringTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizeUtf8StringTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizeUtf8StringTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
 pub unsafe fn new_two_byte_string_from_ascii(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     str_: string_view,
     allocation: AllocationType,
 ) -> DirectHandle<SeqTwoByteString> {
     let length = str_.length() as i32;
-    let result = DirectHandle::from_handle(
-        FactoryBase::new_raw_two_byte_string(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            length as u32,
-            allocation,
-            AllocationHint::new(),
-        )
-        .to_handle_checked(),
+    let result = <DirectHandle<SeqTwoByteString>>::from_handle(
+        isolate.factory().new_raw_two_byte_string(length as u32, allocation, AllocationHint::new()).to_handle_checked(),
     );
     let no_gc = DisallowGarbageCollection::new();
-    copy_chars_i8_u16(SeqTwoByteString::get_chars(result.arrow().arrow().arrow(), no_gc), str_.data(), length as usize);
+    copy_chars_i8_u16(result.get_chars(no_gc).raw(), str_.data().raw(), length as usize);
     result
 }
 
@@ -905,163 +431,65 @@ pub struct StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let str_ = DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+    pub unsafe fn test_body(&self) {
+        let str_ = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
+            self.isolate(),
             string_view::of(c"prehashed_young_ascii"),
             AllocationType::Young,
         ));
-        expect_true_4!(
-            String::is_two_byte_representation(str_.arrow().arrow().arrow()),
+        expect_true!(
+            str_.is_two_byte_representation(),
             c"../../test/unittests/objects/string-table-unittest.cc",
-            c"str->IsTwoByteRepresentation()"
+            c"str->IsTwoByteRepresentation()",
+            106
         );
-        Name::ensure_hash(str_.arrow().arrow().arrow() as *mut Name);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Name::has_hash_code(
-                        str_.arrow().arrow().arrow() as *const Name
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        108,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"str->HasHashCode()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let internalized = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            str_,
+        str_.ensure_hash();
+        expect_true!(
+            str_.has_hash_code(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"str->HasHashCode()",
+            108
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        111,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        112,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let internalized = self.factory().internalize_string_direct_handle_string(str_);
+        expect_true!(
+            is_internalized_string_heap_object(internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized)",
+            111
+        );
+        expect_true_2!(
+            internalized.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized->IsOneByteRepresentation()",
+            112
+        );
     }
 }
 
 pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_YOUNG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_pre_hashed_young_two_byte_with_one_byte_content_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_YOUNG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizePreHashedYoungTwoByteWithOneByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 103), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 103), UniquePtrStringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest>::new_string_table_test_internalize_pre_hashed_young_two_byte_with_one_byte_content_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_YOUNG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizePreHashedYoungTwoByteWithOneByteContent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 103)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 103), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 103), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest>::new_string_table_test_internalize_pre_hashed_young_two_byte_with_one_byte_content_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_YOUNG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_YOUNG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -1083,15 +511,18 @@ pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_YOUNG_TWO_BYTE_WITH_ONE_BYTE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTestVtable {
-        destroy: StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizePreHashedYoungTwoByteWithOneByteContentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1101,259 +532,83 @@ pub struct StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Old-generation SeqTwoByteString would be in-place internalizable if not
         // canonicalized to one-byte.
-        let str_ = DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+        let str_ = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
+            self.isolate(),
             string_view::of(c"prehashed_old_ascii"),
             AllocationType::Old,
         ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        str_.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        120,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"str->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Name::ensure_hash(str_.arrow().arrow().arrow() as *mut Name);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Name::has_hash_code(
-                        str_.arrow().arrow().arrow() as *const Name
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        122,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"str->HasHashCode()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let internalized = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            str_,
+        expect_true!(
+            str_.is_two_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"str->IsTwoByteRepresentation()",
+            120
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        125,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        126,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_thin_string_heap_object(str_.deref().base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        127,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsThinString(*str)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"Cast<ThinString>(*str)->actual()".as_ptr(),
-                c"*internalized".as_ptr(),
-                &ThinString::actual(cast::<ThinString, String, _, Tagged<ThinString>>(str_.deref()).arrow()),
-                &internalized.deref(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(),
-                        128,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        str_.ensure_hash();
+        expect_true!(
+            str_.has_hash_code(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"str->HasHashCode()",
+            122
+        );
+        let internalized = self.factory().internalize_string_direct_handle_string(str_);
+        expect_true!(
+            is_internalized_string_heap_object(internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized)",
+            125
+        );
+        expect_true!(
+            internalized.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized->IsOneByteRepresentation()",
+            126
+        );
+        expect_true!(
+            is_thin_string_heap_object(str_.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsThinString(*str)",
+            127
+        );
+        expect_eq_2!(
+            Ptr::to(&mut cast::<ThinString, String, _, Tagged<ThinString>>(str_.deref()).actual()),
+            Ptr::to(&mut internalized.deref()),
+            Tagged<InternalizedString>,
+            Tagged<String>,
+            c"Cast<ThinString>(*str)->actual()",
+            c"*internalized",
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            128
+        );
     }
 }
 
 pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_OLD_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_pre_hashed_old_two_byte_with_one_byte_content_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_OLD_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizePreHashedOldTwoByteWithOneByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 115), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 115), UniquePtrStringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest>::new_string_table_test_internalize_pre_hashed_old_two_byte_with_one_byte_content_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_OLD_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizePreHashedOldTwoByteWithOneByteContent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 115)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 115), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 115), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest>::new_string_table_test_internalize_pre_hashed_old_two_byte_with_one_byte_content_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_OLD_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_OLD_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -1375,15 +630,18 @@ pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_OLD_TWO_BYTE_WITH_ONE_BYTE_C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTestVtable {
-        destroy: StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizePreHashedOldTwoByteWithOneByteContentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1393,164 +651,64 @@ pub struct StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTes
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let str_ = DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+    pub unsafe fn test_body(&self) {
+        let str_ = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
+            self.isolate(),
             string_view::of(c"hashed_via_has_string"),
             AllocationType::Young,
         ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(StringTable::has_string(
-                        Isolate::string_table(InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate)),
-                        InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                        str_
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        134,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"isolate()->string_table()->HasString(isolate(), str)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_true_2!(
-            Name::has_hash_code(str_.arrow().arrow().arrow() as *const Name),
+        expect_false!(
+            self.isolate().string_table().has_string(self.isolate(), str_),
             c"../../test/unittests/objects/string-table-unittest.cc",
-            c"str->HasHashCode()"
+            c"isolate()->string_table()->HasString(isolate(), str)",
+            134
         );
-        let internalized = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            str_,
+        expect_true!(
+            str_.has_hash_code(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"str->HasHashCode()",
+            135
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        138,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        139,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let internalized = self.factory().internalize_string_direct_handle_string(str_);
+        expect_true!(
+            is_internalized_string_heap_object(internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized)",
+            138
+        );
+        expect_true_2!(
+            internalized.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized->IsOneByteRepresentation()",
+            139
+        );
     }
 }
 
 pub static STRING_TABLE_TEST_INTERNALIZE_HAS_STRING_HASHED_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_has_string_hashed_two_byte_with_one_byte_content_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_HAS_STRING_HASHED_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeHasStringHashedTwoByteWithOneByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 131)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 131), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 131), UniquePtrStringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest>::new_string_table_test_internalize_has_string_hashed_two_byte_with_one_byte_content_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_HAS_STRING_HASHED_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizeHasStringHashedTwoByteWithOneByteContent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 131)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 131), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 131), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest>::new_string_table_test_internalize_has_string_hashed_two_byte_with_one_byte_content_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRING_TABLE_TEST_INTERNALIZE_HAS_STRING_HASHED_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            STRING_TABLE_TEST_INTERNALIZE_HAS_STRING_HASHED_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -1572,15 +730,18 @@ pub static STRING_TABLE_TEST_INTERNALIZE_HAS_STRING_HASHED_TWO_BYTE_WITH_ONE_BYT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTestVtable {
-        destroy: StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizeHasStringHashedTwoByteWithOneByteContentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1590,8 +751,10 @@ pub struct StringTableTestInternalizeLongTwoByteWithOneByteContentTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizeLongTwoByteWithOneByteContentTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizeLongTwoByteWithOneByteContentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Strings longer than MAX_HASH_CALC_LENGTH use a trivial hash without scanning
         // content in ensure_raw_hash.
         rt::scoped!(
@@ -1599,154 +762,52 @@ impl StringTableTestInternalizeLongTwoByteWithOneByteContentTest {
             long_ascii =
                 string::with_n((String::MAX_HASH_CALC_LENGTH + 10) as usize, b'a' as i8, rt::zeroed!(allocator<i8>))
         );
-        let str_ = DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-            string::to_basic_string_view(&raw const long_ascii),
+        let str_ = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
+            self.isolate(),
+            long_ascii.to_basic_string_view(),
             AllocationType::Old,
         ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        str_.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        148,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"str->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        let internalized = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            str_,
+        expect_true!(
+            str_.is_two_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"str->IsTwoByteRepresentation()",
+            148
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        151,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        152,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        let internalized = self.factory().internalize_string_direct_handle_string(str_);
+        expect_true!(
+            is_internalized_string_heap_object(internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized)",
+            151
+        );
+        expect_true_2!(
+            internalized.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized->IsOneByteRepresentation()",
+            152
+        );
     }
 }
 
-pub static STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_long_two_byte_with_one_byte_content_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeLongTwoByteWithOneByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 142)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 142), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 142), UniquePtrStringTableTestInternalizeLongTwoByteWithOneByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeLongTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizeLongTwoByteWithOneByteContentTest>::new_string_table_test_internalize_long_two_byte_with_one_byte_content_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizeLongTwoByteWithOneByteContent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 142)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 142), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 142), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeLongTwoByteWithOneByteContentTest>(TestFactoryImpl::<StringTableTestInternalizeLongTwoByteWithOneByteContentTest>::new_string_table_test_internalize_long_two_byte_with_one_byte_content_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizeLongTwoByteWithOneByteContentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -1768,15 +829,18 @@ pub static STRING_TABLE_TEST_INTERNALIZE_LONG_TWO_BYTE_WITH_ONE_BYTE_CONTENT_TES
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizeLongTwoByteWithOneByteContentTestVtable {
-        destroy: StringTableTestInternalizeLongTwoByteWithOneByteContentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizeLongTwoByteWithOneByteContentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizeLongTwoByteWithOneByteContentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1786,389 +850,95 @@ pub struct StringTableTestInternalizeTwoByteIntegerIndexTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizeTwoByteIntegerIndexTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizeTwoByteIntegerIndexTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let unhashed_idx =
-            DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                string_view::of(c"12345"),
-                AllocationType::Old,
-            ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        unhashed_idx.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        158,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"unhashed_idx->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let internalized_unhashed = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            unhashed_idx,
+    pub unsafe fn test_body(&self) {
+        let unhashed_idx = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(
+            new_two_byte_string_from_ascii(self.isolate(), string_view::of(c"12345"), AllocationType::Old),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized_unhashed.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        161,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized_unhashed)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized_unhashed.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        162,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized_unhashed->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Name::is_integer_index(Name::raw_hash_field(
-                        internalized_unhashed.arrow().arrow().arrow() as *const Name
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        163,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Name::IsIntegerIndex(internalized_unhashed->raw_hash_field())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let prehashed_idx =
-            DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-                InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
-                string_view::of(c"67890"),
-                AllocationType::Old,
-            ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        prehashed_idx.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        167,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"prehashed_idx->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Name::ensure_hash(prehashed_idx.arrow().arrow().arrow() as *mut Name);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Name::is_integer_index(Name::raw_hash_field(
-                        prehashed_idx.arrow().arrow().arrow() as *const Name
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        169,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Name::IsIntegerIndex(prehashed_idx->raw_hash_field())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let internalized_prehashed = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            prehashed_idx,
+        expect_true!(
+            unhashed_idx.is_two_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"unhashed_idx->IsTwoByteRepresentation()",
+            158
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized_prehashed.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        172,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized_prehashed)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized_prehashed.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        173,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized_prehashed->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Name::is_integer_index(Name::raw_hash_field(
-                        internalized_prehashed.arrow().arrow().arrow() as *const Name
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        174,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Name::IsIntegerIndex(internalized_prehashed->raw_hash_field())".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let internalized_unhashed = self.factory().internalize_string_direct_handle_string(unhashed_idx);
+        expect_true!(
+            is_internalized_string_heap_object(internalized_unhashed.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized_unhashed)",
+            161
+        );
+        expect_true!(
+            internalized_unhashed.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized_unhashed->IsOneByteRepresentation()",
+            162
+        );
+        expect_true!(
+            Name::is_integer_index(internalized_unhashed.raw_hash_field()),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"Name::IsIntegerIndex(internalized_unhashed->raw_hash_field())",
+            163
+        );
+        let prehashed_idx = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(
+            new_two_byte_string_from_ascii(self.isolate(), string_view::of(c"67890"), AllocationType::Old),
+        );
+        expect_true!(
+            prehashed_idx.is_two_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"prehashed_idx->IsTwoByteRepresentation()",
+            167
+        );
+        prehashed_idx.ensure_hash();
+        expect_true!(
+            Name::is_integer_index(prehashed_idx.raw_hash_field()),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"Name::IsIntegerIndex(prehashed_idx->raw_hash_field())",
+            169
+        );
+        let internalized_prehashed = self.factory().internalize_string_direct_handle_string(prehashed_idx);
+        expect_true!(
+            is_internalized_string_heap_object(internalized_prehashed.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized_prehashed)",
+            172
+        );
+        expect_true!(
+            internalized_prehashed.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized_prehashed->IsOneByteRepresentation()",
+            173
+        );
+        expect_true_2!(
+            Name::is_integer_index(internalized_prehashed.raw_hash_field()),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"Name::IsIntegerIndex(internalized_prehashed->raw_hash_field())",
+            174
+        );
     }
 }
 
-pub static STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_two_byte_integer_index_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizeTwoByteIntegerIndex".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 155)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 155), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 155), UniquePtrStringTableTestInternalizeTwoByteIntegerIndexTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeTwoByteIntegerIndexTest>(TestFactoryImpl::<StringTableTestInternalizeTwoByteIntegerIndexTest>::new_string_table_test_internalize_two_byte_integer_index_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizeTwoByteIntegerIndex".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 155)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 155), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 155), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizeTwoByteIntegerIndexTest>(TestFactoryImpl::<StringTableTestInternalizeTwoByteIntegerIndexTest>::new_string_table_test_internalize_two_byte_integer_index_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizeTwoByteIntegerIndexTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -2188,15 +958,18 @@ pub static STRING_TABLE_TEST_INTERNALIZE_TWO_BYTE_INTEGER_INDEX_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizeTwoByteIntegerIndexTestVtable {
-        destroy: StringTableTestInternalizeTwoByteIntegerIndexTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizeTwoByteIntegerIndexTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizeTwoByteIntegerIndexTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2206,279 +979,81 @@ pub struct StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // When parent is internalized to 1-byte, slice->is_one_byte_representation()
         // remains false while slice->get_flat_content().is_one_byte() becomes true.
-        let parent = DirectHandle::<String>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
-            InternalTestWithIsolate::isolate(this as *const InternalTestWithIsolate),
+        let parent = <DirectHandle<String>>::from_direct_handle_seq_two_byte_string(new_two_byte_string_from_ascii(
+            self.isolate(),
             string_view::of(c"0123456789abcdefghij0123456789"),
             AllocationType::Old,
         ));
-        let slice = DirectHandle::from_handle(Factory::new_proper_sub_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            parent,
-            1,
-            25,
-        ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_sliced_string_heap_object(slice.deref().base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        183,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsSlicedString(*slice)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        slice.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        184,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"slice->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Name::ensure_hash(slice.arrow().arrow().arrow() as *mut Name);
-        let internalized_parent = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            parent,
+        let slice = <DirectHandle<String>>::from_handle(self.factory().new_proper_sub_string(parent, 1, 25));
+        expect_true!(
+            is_sliced_string_heap_object(slice.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsSlicedString(*slice)",
+            183
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized_parent.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        189,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized_parent->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        slice.arrow().arrow().arrow()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        190,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"slice->IsOneByteRepresentation()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let internalized_slice = Factory::internalize_string_direct_handle_string(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            slice,
+        expect_true!(
+            slice.is_two_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"slice->IsTwoByteRepresentation()",
+            184
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized_slice.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        193,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized_slice)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_one_byte_representation(
-                        internalized_slice.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        194,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized_slice->IsOneByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        slice.ensure_hash();
+        let internalized_parent = self.factory().internalize_string_direct_handle_string(parent);
+        expect_true!(
+            internalized_parent.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized_parent->IsOneByteRepresentation()",
+            189
+        );
+        expect_false!(
+            slice.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"slice->IsOneByteRepresentation()",
+            190
+        );
+        let internalized_slice = self.factory().internalize_string_direct_handle_string(slice);
+        expect_true!(
+            is_internalized_string_heap_object(internalized_slice.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized_slice)",
+            193
+        );
+        expect_true_2!(
+            internalized_slice.is_one_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized_slice->IsOneByteRepresentation()",
+            194
+        );
     }
 }
 
 pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_SLICED_TWO_BYTE_WITH_ONE_BYTE_PARENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_pre_hashed_sliced_two_byte_with_one_byte_parent_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_SLICED_TWO_BYTE_WITH_ONE_BYTE_PARENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizePreHashedSlicedTwoByteWithOneByteParent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 177)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 177), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 177), UniquePtrStringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest>::new_string_table_test_internalize_pre_hashed_sliced_two_byte_with_one_byte_parent_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_SLICED_TWO_BYTE_WITH_ONE_BYTE_PARENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizePreHashedSlicedTwoByteWithOneByteParent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 177)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 177), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 177), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest>::new_string_table_test_internalize_pre_hashed_sliced_two_byte_with_one_byte_parent_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_SLICED_TWO_BYTE_WITH_ONE_BYTE_PARENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_SLICED_TWO_BYTE_WITH_ONE_BYTE_PARENT_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -2500,15 +1075,18 @@ pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_SLICED_TWO_BYTE_WITH_ONE_BYT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTestVtable {
-        destroy: StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizePreHashedSlicedTwoByteWithOneByteParentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2518,131 +1096,56 @@ pub struct StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest {
     pub base: InternalTestWithIsolate,
 }
 
+rt::derives!(StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest, base: InternalTestWithIsolate);
+
 impl StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let str_ = DirectHandle::from_handle(
-            FactoryBase::new_raw_two_byte_string(
-                InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate) as *mut FactoryBase<Factory>,
-                4,
-                AllocationType::Old,
-                AllocationHint::new(),
-            )
-            .to_handle_checked(),
+    pub unsafe fn test_body(&self) {
+        let str_ = <DirectHandle<SeqTwoByteString>>::from_handle(
+            self.factory().new_raw_two_byte_string(4, AllocationType::Old, AllocationHint::new()).to_handle_checked(),
         );
         let no_gc = DisallowGarbageCollection::new();
-        let chars = SeqTwoByteString::get_chars(str_.arrow().arrow().arrow(), no_gc);
-        *chars.add(0) = b'a' as u16;
-        *chars.add(1) = 0x1234;
-        *chars.add(2) = b'b' as u16;
-        *chars.add(3) = b'c' as u16;
-        Name::ensure_hash(str_.arrow().arrow().arrow() as *mut Name);
-        let internalized = Factory::internalize_string_direct_handle(
-            InternalTestWithIsolate::factory(this as *const InternalTestWithIsolate),
-            str_,
+        let chars = str_.get_chars(no_gc);
+        *chars.add(0).m() = b'a' as u16;
+        *chars.add(1).m() = 0x1234;
+        *chars.add(2).m() = b'b' as u16;
+        *chars.add(3).m() = b'c' as u16;
+        str_.ensure_hash();
+        let internalized = self.factory().internalize_string_direct_handle_seq_two_byte_string(str_);
+        expect_true!(
+            is_internalized_string_heap_object(internalized.deref().base),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"IsInternalizedString(*internalized)",
+            211
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_internalized_string_heap_object(
-                        internalized.deref().base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        211,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsInternalizedString(*internalized)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(String::is_two_byte_representation(
-                        internalized.arrow().arrow().arrow()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a_2 = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/objects/string-table-unittest.cc"),
-                        212,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"internalized->IsTwoByteRepresentation()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a_2);
-                }
-            }
-        }
+        expect_true_2!(
+            internalized.is_two_byte_representation(),
+            c"../../test/unittests/objects/string-table-unittest.cc",
+            c"internalized->IsTwoByteRepresentation()",
+            212
+        );
     }
 }
 
 pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_TWO_BYTE_WITH_TWO_BYTE_CONTENT_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_string_table_test_internalize_pre_hashed_two_byte_with_two_byte_content_test_test_info() {
-    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_TWO_BYTE_WITH_TWO_BYTE_CONTENT_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StringTableTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"InternalizePreHashedTwoByteWithTwoByteContent".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 197)).0, get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 197), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".as_ptr(), 197), UniquePtrStringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest>::new_string_table_test_internalize_pre_hashed_two_byte_with_two_byte_content_test())).0) as *mut TestFactoryBase)
+    *STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_TWO_BYTE_WITH_TWO_BYTE_CONTENT_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StringTableTest".p(), rt::zeroed!(allocator<i8>))).0), c"InternalizePreHashedTwoByteWithTwoByteContent".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/string-table-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 197)).0), get_type_id_test_with_isolate_with_internal_isolate_mixin(), SuiteApiResolver::<InternalTestWithIsolate>::get_set_up_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 197), SuiteApiResolver::<InternalTestWithIsolate>::get_tear_down_case_or_suite(c"../../test/unittests/objects/string-table-unittest.cc".p(), 197), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest>(TestFactoryImpl::<StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest>::new_string_table_test_internalize_pre_hashed_two_byte_with_two_byte_content_test())).0).release().cast())
     };
 }
 
 impl StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_TWO_BYTE_WITH_TWO_BYTE_CONTENT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        InternalTestWithIsolate::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_TWO_BYTE_WITH_TWO_BYTE_CONTENT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InternalTestWithIsolate::destroy_test_with_isolate_with_isolate_scope_mixin(
-            this as *mut InternalTestWithIsolate,
-        );
-    }
+    pub unsafe fn destroy(&self) { InternalTestWithIsolate::destroy(self); }
 }
 
 #[repr(C)]
@@ -2664,14 +1167,17 @@ pub static STRING_TABLE_TEST_INTERNALIZE_PRE_HASHED_TWO_BYTE_WITH_TWO_BYTE_CONTE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTestVtable {
-        destroy: StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StringTableTestInternalizePreHashedTwoByteWithTwoByteContentTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

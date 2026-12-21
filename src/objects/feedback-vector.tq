@@ -5,11 +5,11 @@
 type TieringState extends uint16 constexpr 'TieringState';
 
 @cppScope('FeedbackVector::Flags')
-bitfield struct FeedbackVectorFlags extends uint16 {
+bitfield struct FeedbackVectorFlags extends uint8 {
   tiering_in_progress: bool: 1 bit;
   osr_tiering_in_progress: bool: 1 bit;
   interrupt_budget_reset_by_ic_change: bool: 1 bit;
-  all_your_bits_are_belong_to_jgruber: uint32: 13 bit;
+  all_your_bits_are_belong_to_jgruber: uint32: 5 bit;
 }
 
 @cppScope('FeedbackVector::OsrState')
@@ -39,6 +39,7 @@ extern class FeedbackVector extends HeapObject {
   invocation_count_before_stable: uint8;
   osr_state: FeedbackVectorOsrState;
   flags: FeedbackVectorFlags;
+  osr_entry_count: uint8;
   shared_function_info: SharedFunctionInfo;
   closure_feedback_cell_array: ClosureFeedbackCellArray;
   parent_feedback_cell: FeedbackCell;

@@ -4,143 +4,109 @@
 //
 // From src/deoptimizer/materialized-object-store.cc, src/deoptimizer/materialized-object-store.h
 
-use crate::lib::algorithm::find_usize;
-use crate::lib::iterator::{__wrap_iter, distance_2, eq_wrap_iter};
+use crate::lib::algorithm::find_wrap_iter;
+use crate::lib::iterator::{__wrap_iter, distance, eq_wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::optional::{NULLOPT, make_optional, optional};
+use crate::lib::optional::{NULLOPT, make_optional, optional_2};
 use crate::lib::vector::vector;
-use crate::src::base::logging::{check_lt_2, v8_fatal};
+use crate::src::base::logging::{check_gt, check_lt};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_usize;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{AllocationHint, AllocationType};
-use crate::src::copies::base::logging::cmp_gt_impl_lhs_u32;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::Heap;
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
 use crate::src::objects::casting::cast;
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
-use crate::src::objects::fixed_array_base::FixedArrayBase;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray};
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::TaggedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaterializedObjectStore {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub frame_fps: vector<usize, allocator<usize>>,
 }
 
 impl MaterializedObjectStore {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).frame_fps); }
+    pub unsafe fn destroy(&self) { self.frame_fps.destroy(); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, frame_fps: vector::new() } }
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { isolate, frame_fps: vector::new() } }
 
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 
-    pub unsafe fn get(this: *mut Self, fp: usize) -> DirectHandle<FixedArray> {
-        let mut index = Self::stack_id_to_index(this, fp);
-        if !index.base.base.base.base.base.has_value() {
-            return DirectHandle::from_handle(Handle::<FixedArray>::null());
+    pub unsafe fn get(&self, fp: usize) -> DirectHandle<FixedArray> {
+        let index = self.stack_id_to_index(fp);
+        if !index.has_value() {
+            return DirectHandle::from_handle(Handle_2::<FixedArray>::null());
         }
-        let array = Self::get_stack_entries(this);
-        let _cmp = cmp_gt_impl_lhs_u32(
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                array.arrow().arrow().arrow() as *const FixedArrayBase
-            )),
-            *optional::deref_mut(&raw mut index),
+        let array = self.get_stack_entries();
+        check_gt!(
+            *Ptr::to(&mut array.ulength()).value_move(),
+            *index.deref_mut(),
+            c"array->ulength().value() > *index"
         );
-        rt::check!(_cmp, v8_fatal, c"array->ulength().value() > *index");
-        DirectHandle::from_handle(cast::<FixedArray, Object, _, Handle<FixedArray>>(
-            Handle::<Object>::with_object_object(
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    *optional::deref_mut(&raw mut index),
-                ),
-                Self::isolate(this),
-            ),
+        DirectHandle::from_handle(cast::<FixedArray, Object, _, Handle_2<FixedArray>>(
+            Handle::<Object>::with_object_object(array.get(*index.deref_mut()), self.isolate()),
         ))
     }
 
-    pub unsafe fn set(this: *mut Self, fp: usize, materialized_objects: DirectHandle<FixedArray>) {
-        let mut index = Self::stack_id_to_index(this, fp);
-        if !index.base.base.base.base.base.has_value() {
-            index = optional::from_value(checked_cast_u32_usize(vector::size(&raw const (*this).frame_fps)));
-            vector::<usize, allocator<usize>>::push_back_copy_usize_2(&raw mut (*this).frame_fps, fp);
+    pub unsafe fn set(&self, fp: usize, materialized_objects: DirectHandle<FixedArray>) {
+        let mut index = self.stack_id_to_index(fp);
+        if !index.has_value() {
+            index = optional_2::from_value(checked_cast_u32_usize(self.frame_fps.size()));
+            self.frame_fps.push_back_copy_usize_2(fp);
         }
-        let array = Self::ensure_stack_entries(this, (*optional::deref_mut(&raw mut index)).wrapping_add(1));
-        <TaggedArrayBase<FixedArray, Object>>::set_value(
-            array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-            *optional::deref_mut(&raw mut index),
+        let array = self.ensure_stack_entries((*index.deref_mut()).wrapping_add(1));
+        array.set_value(
+            *index.deref_mut(),
             TaggedObject::from_tagged_impl(materialized_objects.deref().base.base),
             DEFAULT_MODE,
         );
     }
 
-    pub unsafe fn remove(this: *mut Self, fp: usize) -> bool {
-        let it =
-            find_usize(vector::begin_mut(&raw mut (*this).frame_fps), vector::end_mut(&raw mut (*this).frame_fps), fp);
-        if eq_wrap_iter(it, vector::end_mut(&raw mut (*this).frame_fps)) {
+    pub unsafe fn remove(&self, fp: usize) -> bool {
+        let it = find_wrap_iter(self.frame_fps.begin_mut(), self.frame_fps.end_mut(), fp);
+        if eq_wrap_iter(it, self.frame_fps.end_mut()) {
             return false;
         }
-        let index = distance_2(vector::begin_mut(&raw mut (*this).frame_fps), it) as u32;
-        vector::erase_ptr(&raw mut (*this).frame_fps, __wrap_iter::from_ptr(it));
-        let array = Heap::materialized_objects(Isolate::heap_mut(Self::isolate(this)));
-        check_lt_2!(
-            index,
-            *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(array.arrow() as *const FixedArrayBase)),
-            c"index < array->ulength().value()"
-        );
-        let fps_size = checked_cast_u32_usize(vector::size(&raw const (*this).frame_fps));
+        let index = distance(self.frame_fps.begin_mut(), it) as u32;
+        self.frame_fps.erase_ptr(__wrap_iter::from_ptr(it));
+        let array = self.isolate().heap_mut().materialized_objects();
+        check_lt!(index, *Ptr::to(&mut array.ulength()).value_move(), c"index < array->ulength().value()");
+        let fps_size = checked_cast_u32_usize(self.frame_fps.size());
         for i in index..fps_size {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                array.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    array.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i + 1,
-                ),
-                DEFAULT_MODE,
-            );
+            array.set_value(i, array.get(i + 1), DEFAULT_MODE);
         }
-        <TaggedArrayBase<FixedArray, Object>>::set_value(
-            array.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+        array.set_value(
             fps_size,
             TaggedObject::from_tagged_impl(
-                ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value().base.base.base,
+                ReadOnlyRoots::from_isolate(self.isolate()).undefined_value().base.base.base,
             ),
             DEFAULT_MODE,
         );
         true
     }
 
-    pub unsafe fn stack_id_to_index(this: *mut Self, fp: usize) -> optional<u32> {
-        let it =
-            find_usize(vector::begin_mut(&raw mut (*this).frame_fps), vector::end_mut(&raw mut (*this).frame_fps), fp);
-        if eq_wrap_iter(it, vector::end_mut(&raw mut (*this).frame_fps)) {
-            optional::<u32>::from_nullopt_t_u32(NULLOPT)
+    pub unsafe fn stack_id_to_index(&self, fp: usize) -> optional_2<u32> {
+        let it = find_wrap_iter(self.frame_fps.begin_mut(), self.frame_fps.end_mut(), fp);
+        if eq_wrap_iter(it, self.frame_fps.end_mut()) {
+            optional_2::<u32>::from_nullopt_t(NULLOPT)
         } else {
-            make_optional(distance_2(vector::begin_mut(&raw mut (*this).frame_fps), it) as u32)
+            make_optional::<_, optional_2<u32>>(distance(self.frame_fps.begin_mut(), it) as u32)
         }
     }
 
-    pub unsafe fn get_stack_entries(this: *mut Self) -> DirectHandle<FixedArray> {
-        DirectHandle::with_object(
-            Heap::materialized_objects(Isolate::heap_mut(Self::isolate(this))),
-            Self::isolate(this),
-        )
+    pub unsafe fn get_stack_entries(&self) -> DirectHandle<FixedArray> {
+        <DirectHandle<FixedArray>>::with_object(self.isolate().heap_mut().materialized_objects(), self.isolate())
     }
 
-    pub unsafe fn ensure_stack_entries(this: *mut Self, length: u32) -> DirectHandle<FixedArray> {
-        let array = Self::get_stack_entries(this);
-        let array_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-            array.arrow().arrow().arrow() as *const FixedArrayBase
-        ));
+    pub unsafe fn ensure_stack_entries(&self, length: u32) -> DirectHandle<FixedArray> {
+        let array = self.get_stack_entries();
+        let array_len = *Ptr::to(&mut array.ulength()).value_move();
         if array_len >= length {
             return array;
         }
@@ -148,33 +114,19 @@ impl MaterializedObjectStore {
         if new_length < 2u32.wrapping_mul(array_len) {
             new_length = 2u32.wrapping_mul(array_len);
         }
-        let new_array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory(Self::isolate(this)) as *mut FactoryBase<Factory>,
+        let new_array = <DirectHandle<FixedArray>>::from_handle(self.isolate().factory().new_fixed_array(
             new_length,
             AllocationType::Old,
             AllocationHint::new(),
         ));
         for i in 0..array_len {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                new_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                <TaggedArrayBase<FixedArray, Object>>::get(
-                    array.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                ),
-                DEFAULT_MODE,
-            );
+            new_array.set_value(i, array.get(i), DEFAULT_MODE);
         }
-        let undefined_value = ReadOnlyRoots::from_isolate(Self::isolate(this)).undefined_value().base.base;
+        let undefined_value = ReadOnlyRoots::from_isolate(self.isolate()).undefined_value().base.base;
         for i in array_len..length {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                new_array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i,
-                TaggedObject::from_tagged_impl(undefined_value.base),
-                DEFAULT_MODE,
-            );
+            new_array.set_value(i, TaggedObject::from_tagged_impl(undefined_value.base), DEFAULT_MODE);
         }
-        Heap::set_root_materialized_objects(Isolate::heap_mut(Self::isolate(this)), new_array.deref());
+        self.isolate().heap_mut().set_root_materialized_objects(new_array.deref());
         new_array
     }
 }

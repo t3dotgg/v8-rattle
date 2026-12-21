@@ -5,14 +5,12 @@
 // From src/baseline/x64/baseline-compiler-x64-inl.h
 
 use crate::builtin_definitions::builtin;
-use crate::src::baseline::baseline_assembler::BaselineAssembler;
 use crate::src::baseline::baseline_compiler::BaselineCompiler;
 use crate::src::baseline::x64::baseline_assembler_x64::{PushHelper, ScratchRegisterScope};
 use crate::src::codegen::assembler::BuiltinCallJumpMode;
 use crate::src::codegen::interface_descriptors::BaselineOutOfLinePrologueDescriptor;
 use crate::src::codegen::label::{Label, LabelDistance};
 use crate::src::codegen::x64::assembler_x64::{Assembler, Condition, Immediate};
-use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{
     CONTEXT_REGISTER, INTERPRETER_ACCUMULATOR_REGISTER, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER,
     JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER, JS_FUNCTION_REGISTER, RBP, RSP, Register, SCRATCH_REGISTER,
@@ -22,61 +20,37 @@ use crate::src::copies::base::macros::round_up_value_i32;
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
 use crate::src::flags::flags::FlagValues;
 use crate::src::handles::handles::{Handle, handle_local_isolate};
-use crate::src::objects::bytecode_array::BytecodeArray;
-use crate::src::objects::oddball::Undefined;
-use crate::src::objects::tagged::{ReadOnly, Tagged, TaggedReadOnly};
+use crate::src::objects::objects::Object;
 use crate::src::roots::roots::ReadOnlyRoots;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// A builtin call/jump mode that is used then short builtin calls feature is
 /// not enabled.
 pub const FALLBACK_BUILTIN_CALL_JUMP_MODE_FOR_BASELINE: BuiltinCallJumpMode = BuiltinCallJumpMode::Indirect;
 
 impl BaselineCompiler {
-    pub unsafe fn prologue(this: *mut Self) {
+    pub unsafe fn prologue(&self) {
         // DCHECK_EQ(JS_FUNCTION_REGISTER, JAVA_SCRIPT_CALL_TARGET_REGISTER);
-        let max_frame_size = BytecodeArray::max_frame_size((*this).bytecode.arrow().arrow());
-        Self::call_builtin_with_6_args::<
-            { builtin::BaselineOutOfLinePrologue },
-            _,
-            _,
-            _,
-            _,
-            _,
-            _,
-            BaselineOutOfLinePrologueDescriptor,
-            _,
-            _,
-            { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT },
-        >(
-            this,
-            CONTEXT_REGISTER,
-            JS_FUNCTION_REGISTER,
-            JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER,
-            max_frame_size,
-            JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER,
-            (*this).bytecode,
-        );
-        Self::prologue_fill_frame(this);
+        let max_frame_size = self.bytecode.max_frame_size();
+        self.call_builtin_with_6_args::<{ builtin::BaselineOutOfLinePrologue }, _, _, _, _, _, _, BaselineOutOfLinePrologueDescriptor, 1, 5, (), (), _, { BaselineOutOfLinePrologueDescriptor::NO_CONTEXT }>(CONTEXT_REGISTER, JS_FUNCTION_REGISTER, JAVA_SCRIPT_CALL_ARG_COUNT_REGISTER, max_frame_size, JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER, self.bytecode);
+        self.prologue_fill_frame();
     }
 
-    pub unsafe fn prologue_fill_frame(this: *mut Self) {
+    pub unsafe fn prologue_fill_frame(&self) {
         // Inlined register frame fill
-        let new_target_or_generator_register =
-            BytecodeArray::incoming_new_target_or_generator_register((*this).bytecode.arrow().arrow());
+        let new_target_or_generator_register = self.bytecode.incoming_new_target_or_generator_register();
         if FlagValues::DEBUG_CODE.to_value() {
-            MacroAssembler::cmp_object(
-                BaselineAssembler::masm(&raw mut (*this).basm),
+            self.basm.masm().cmp_object(
                 INTERPRETER_ACCUMULATOR_REGISTER,
-                Handle::from_handle(handle_local_isolate::<
-                    ReadOnly<Undefined>,
-                    TaggedReadOnly<ReadOnly<Undefined>, Tagged<Undefined>>,
-                >(
-                    ReadOnlyRoots::from_local_isolate((*this).local_isolate).undefined_value(),
-                    (*this).local_isolate,
+                Handle::<Object>::from_handle_undefined_read_only(handle_local_isolate(
+                    ReadOnlyRoots::from_local_isolate(self.local_isolate).undefined_value(),
+                    self.local_isolate,
                 )),
             );
         }
-        let mut register_count = BytecodeArray::register_count((*this).bytecode.arrow().arrow());
+        let mut register_count = self.bytecode.register_count();
         // Magic value
         let loop_unroll_size: i32 = 8;
         let new_target_index = new_target_or_generator_register.index();
@@ -84,70 +58,48 @@ impl BaselineCompiler {
         if has_new_target {
             rt::dcheck!(new_target_index <= register_count);
             for _ in 0..new_target_index {
-                BaselineAssembler::push::<_, PushHelper<Register>>(
-                    &raw mut (*this).basm,
-                    INTERPRETER_ACCUMULATOR_REGISTER,
-                );
+                self.basm.push::<_, PushHelper<Register>>(INTERPRETER_ACCUMULATOR_REGISTER);
             }
             // Push new_target_or_generator.
-            BaselineAssembler::push::<_, PushHelper<Register>>(
-                &raw mut (*this).basm,
-                JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER,
-            );
+            self.basm.push::<_, PushHelper<Register>>(JAVA_SCRIPT_CALL_NEW_TARGET_REGISTER);
             register_count = register_count.wrapping_sub(new_target_index.wrapping_add(1));
         }
         if register_count < 2 * loop_unroll_size {
             // If the frame is small enough, just unroll the frame fill completely.
             for _ in 0..register_count {
-                BaselineAssembler::push::<_, PushHelper<Register>>(
-                    &raw mut (*this).basm,
-                    INTERPRETER_ACCUMULATOR_REGISTER,
-                );
+                self.basm.push::<_, PushHelper<Register>>(INTERPRETER_ACCUMULATOR_REGISTER);
             }
         } else {
             // Extract the first few registers to round to the unroll size.
             let first_registers = register_count % loop_unroll_size;
             for _ in 0..first_registers {
-                BaselineAssembler::push::<_, PushHelper<Register>>(
-                    &raw mut (*this).basm,
-                    INTERPRETER_ACCUMULATOR_REGISTER,
-                );
+                self.basm.push::<_, PushHelper<Register>>(INTERPRETER_ACCUMULATOR_REGISTER);
             }
-            rt::object!(scope = ScratchRegisterScope::construct(&raw mut (*this).basm));
-            let scratch = ScratchRegisterScope::acquire_scratch(scope);
-            BaselineAssembler::move_i32(&raw mut (*this).basm, scratch, register_count / loop_unroll_size);
+            rt::object!(scope = ScratchRegisterScope::construct(self.basm.p()));
+            let scratch = scope.acquire_scratch();
+            self.basm.move_i32(scratch, register_count / loop_unroll_size);
             // We enter the loop unconditionally, so make sure we need to loop at least
             // once.
             rt::dcheck!(register_count / loop_unroll_size > 0);
             let mut loop_ = Label::new();
-            BaselineAssembler::bind(&raw mut (*this).basm, &raw mut loop_);
+            self.basm.bind(loop_.p());
             for _ in 0..loop_unroll_size {
-                BaselineAssembler::push::<_, PushHelper<Register>>(
-                    &raw mut (*this).basm,
-                    INTERPRETER_ACCUMULATOR_REGISTER,
-                );
+                self.basm.push::<_, PushHelper<Register>>(INTERPRETER_ACCUMULATOR_REGISTER);
             }
-            Assembler::decl(BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler, scratch);
-            Assembler::j(
-                BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler,
-                Condition::Greater,
-                &raw mut loop_,
-                LabelDistance::Far,
-            );
+            self.basm.masm().decl::<Register>(scratch);
+            self.basm.masm().j(Condition::Greater, loop_.p(), LabelDistance::Far);
         }
     }
 
-    pub unsafe fn verify_frame_size(this: *mut Self) {
-        BaselineAssembler::move__2(&raw mut (*this).basm, SCRATCH_REGISTER, RSP);
-        Assembler::addq_immediate_register(
-            BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler,
+    pub unsafe fn verify_frame_size(&self) {
+        self.basm.move__2(SCRATCH_REGISTER, RSP);
+        self.basm.masm().addq::<Register, Immediate>(
             SCRATCH_REGISTER,
             Immediate::new(round_up_value_i32(
-                UnoptimizedFrameConstants::FIXED_FRAME_SIZE_FROM_FP
-                    .wrapping_add(BytecodeArray::frame_size((*this).bytecode.arrow().arrow())),
+                UnoptimizedFrameConstants::FIXED_FRAME_SIZE_FROM_FP.wrapping_add(self.bytecode.frame_size()),
                 1,
             )),
         );
-        Assembler::cmpq(BaselineAssembler::masm(&raw mut (*this).basm) as *mut Assembler, SCRATCH_REGISTER, RBP);
+        Assembler::cmpq::<Register, Register>(&*self.basm.masm(), SCRATCH_REGISTER, RBP);
     }
 }

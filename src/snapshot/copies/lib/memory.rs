@@ -7,26 +7,27 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/allocator_traits.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/unique_ptr.h
+// From third_party/libc++/src/include/__memory/allocation_guard.h, third_party/libc++/src/include/__memory/construct_at.h, third_party/libc++/src/include/__memory/unique_ptr.h
 
-use std::ptr;
 use crate::lib::list::{__list_node, __list_node_base};
 use crate::lib::memory::{
-    AllocationGuardRootIndex, UniquePtrU32ValueType, allocator, allocator_traits, construct_at, default_delete,
-    unique_ptr,
+    AllocationGuardRootIndex, UniquePtrU32ValueType, allocator, construct_at_with_value, default_delete, unique_ptr,
 };
-use crate::lib::string::string;
-use crate::lib::tree::{TreeNodeI32String, __tree_node, __tree_node_destructor};
+use crate::lib::tree::{TreeNodeI32String, __tree_node};
 use crate::lib::utility::{PairU32ConstRootIndex, pair};
 use crate::opaque::ValueTypeRootIndex;
 use crate::src::codegen::code_comments::CodeCommentsIterator;
 use crate::src::roots::roots::RootIndex;
+use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_aix::PlatformEmbeddedFileWriterAIX;
-use crate::src::snapshot::embedded::platform_embedded_file_writer_base::PlatformEmbeddedFileWriterBase;
+use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
+    EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase,
+};
 use crate::src::snapshot::embedded::platform_embedded_file_writer_generic::PlatformEmbeddedFileWriterGeneric;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_mac::PlatformEmbeddedFileWriterMac;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_win::PlatformEmbeddedFileWriterWin;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_zos::PlatformEmbeddedFileWriterZOS;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Helper class to allocate memory using an Allocator in an exception safe
 /// manner.
@@ -49,85 +50,47 @@ use crate::src::snapshot::embedded::platform_embedded_file_writer_zos::PlatformE
 /// custom allocator.
 impl rt::Destroy for AllocationGuardRootIndex {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllocationGuardRootIndex) { AllocationGuardRootIndex::destroy(this) }
-}
-
-impl allocator_traits<allocator<TreeNodeI32String>> {
-    #[inline]
-    pub unsafe fn construct_string_value_type_i32(
-        p1: allocator<TreeNodeI32String>,
-        __p: *mut pair<string, i32>,
-        __args: *mut pair<*const i8, i32>,
-    ) {
-        __construct_at_string_pair(__p, __args);
-    }
-}
-
-impl allocator_traits<allocator<__tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>>> {
-    #[inline]
-    pub unsafe fn destroy_u32(
-        p1: allocator<__tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>>,
-        __p: *mut PairU32ConstRootIndex,
-    ) {
-        __destroy_at(__p);
-    }
+    unsafe fn destroy(this: *mut AllocationGuardRootIndex) { AllocationGuardRootIndex::destroy(&*this) }
 }
 
 // construct_at
 
 #[inline]
 pub unsafe fn construct_at_string(
-    __location: *mut TreeNodeI32String,
+    __location: Ptr<TreeNodeI32String>,
     __na: allocator<TreeNodeI32String>,
-    __args: *mut pair<*const i8, i32>,
-) -> *mut TreeNodeI32String {
-    TreeNodeI32String::construct_string_value_type_i32_str(__location, __na, __args);
+    __args: Ptr<pair<Ptr<i8>, i32>>,
+) -> Ptr<TreeNodeI32String> {
+    __location.construct_string_value_type_i32_str(__na, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_code_comments_iterator(
-    __location: *mut CodeCommentsIterator,
+    __location: Ptr<CodeCommentsIterator>,
     code_comments_start: usize,
     code_comments_size: u32,
-) -> *mut CodeCommentsIterator {
-    CodeCommentsIterator::construct(__location, code_comments_start, code_comments_size);
+) -> Ptr<CodeCommentsIterator> {
+    __location.construct(code_comments_start, code_comments_size);
     __location
 }
 
 #[inline]
 pub unsafe fn __construct_at_root_index(
-    __location: *mut __list_node<RootIndex>,
-    __args: *mut __list_node_base<RootIndex>,
-    __args_2: *mut __list_node_base<RootIndex>,
-) -> *mut __list_node<RootIndex> {
-    construct_at(__location, __list_node::<RootIndex>::new_root_index(__args, __args_2))
+    __location: Ptr<__list_node<RootIndex>>,
+    __args: Ptr<__list_node_base<RootIndex>>,
+    __args_2: Ptr<__list_node_base<RootIndex>>,
+) -> Ptr<__list_node<RootIndex>> {
+    construct_at_with_value(__location, __list_node::<RootIndex>::new_root_index(__args, __args_2))
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_value_type(
-    __location: *mut TreeNodeI32String,
+pub unsafe fn __construct_at_string(
+    __location: Ptr<TreeNodeI32String>,
     __args: allocator<TreeNodeI32String>,
-    __args_2: *mut pair<*const i8, i32>,
-) -> *mut TreeNodeI32String {
+    __args_2: Ptr<pair<Ptr<i8>, i32>>,
+) -> Ptr<TreeNodeI32String> {
     construct_at_string(__location, __args, __args_2)
-}
-
-#[inline]
-pub unsafe fn __construct_at_string_pair(
-    __location: *mut pair<string, i32>,
-    __args: *mut pair<*const i8, i32>,
-) -> *mut pair<string, i32> {
-    construct_at(__location, pair::<string, i32>::from_pair(__args))
-}
-
-#[inline]
-pub unsafe fn __construct_at_code_comments_iterator(
-    __location: *mut CodeCommentsIterator,
-    __args: usize,
-    __args_2: u32,
-) -> *mut CodeCommentsIterator {
-    construct_at_code_comments_iterator(__location, __args, __args_2)
 }
 
 // destroy_at
@@ -136,36 +99,80 @@ pub unsafe fn __construct_at_code_comments_iterator(
 // taking an array).
 
 #[inline]
-pub unsafe fn __destroy_at(__loc: *mut PairU32ConstRootIndex) { PairU32ConstRootIndex::destroy_root_index(__loc); }
+pub unsafe fn __destroy_at(__loc: Ptr<LabelInfo>) { __loc.destroy(); }
 
-impl UniquePtrU32ValueType {
+impl default_delete<PlatformEmbeddedFileWriterAIX> {
     #[inline]
-    pub unsafe fn destroy_root_index(this: *mut Self) { Self::reset_u32(this, ptr::null_mut()); }
+    pub unsafe fn call(self, __ptr: Ptr<PlatformEmbeddedFileWriterAIX>) {
+        if !__ptr.is_null() {
+            __ptr.delete();
+        }
+    }
+}
 
+impl default_delete<PlatformEmbeddedFileWriterBase> {
     #[inline]
-    pub unsafe fn reset_u32(this: *mut Self, __p: *mut __tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>) {
-        let tmp = (*this).__ptr;
-        (*this).__ptr = __p;
-        if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>>>::call(
-                &raw mut (*this).__deleter,
-                tmp,
-            );
+    pub unsafe fn call(self, __ptr: Ptr<PlatformEmbeddedFileWriterBase>) {
+        if !__ptr.is_null() {
+            __ptr.delete();
+        }
+    }
+}
+
+impl default_delete<PlatformEmbeddedFileWriterGeneric> {
+    #[inline]
+    pub unsafe fn call(self, __ptr: Ptr<PlatformEmbeddedFileWriterGeneric>) {
+        if !__ptr.is_null() {
+            __ptr.delete();
+        }
+    }
+}
+
+impl default_delete<PlatformEmbeddedFileWriterMac> {
+    #[inline]
+    pub unsafe fn call(self, __ptr: Ptr<PlatformEmbeddedFileWriterMac>) {
+        if !__ptr.is_null() {
+            __ptr.delete();
+        }
+    }
+}
+
+impl default_delete<PlatformEmbeddedFileWriterWin> {
+    #[inline]
+    pub unsafe fn call(self, __ptr: Ptr<PlatformEmbeddedFileWriterWin>) {
+        if !__ptr.is_null() {
+            __ptr.delete();
+        }
+    }
+}
+
+impl default_delete<PlatformEmbeddedFileWriterZOS> {
+    #[inline]
+    pub unsafe fn call(self, __ptr: Ptr<PlatformEmbeddedFileWriterZOS>) {
+        if !__ptr.is_null() {
+            __ptr.delete();
         }
     }
 }
 
 impl rt::Destroy for UniquePtrU32ValueType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UniquePtrU32ValueType) { UniquePtrU32ValueType::destroy_root_index(this) }
+    unsafe fn destroy(this: *mut UniquePtrU32ValueType) { UniquePtrU32ValueType::destroy(&*this) }
 }
+
+rt::leads!(UniquePtrU32ValueType => __tree_node<ValueTypeRootIndex, PairU32ConstRootIndex>, |this| this.arrow());
 
 impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>> {
     #[inline(always)]
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>>,
     ) {
-        unique_ptr::destroy::<(), (), ()>(this)
+        unique_ptr::<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>>::destroy::<
+            (),
+            (),
+            (),
+            (),
+        >(&*this)
     }
 }
 
@@ -174,7 +181,12 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterBase, default_delete<P
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>,
     ) {
-        unique_ptr::destroy::<(), (), ()>(this)
+        unique_ptr::<PlatformEmbeddedFileWriterBase, default_delete<PlatformEmbeddedFileWriterBase>>::destroy::<
+            (),
+            (),
+            (),
+            (),
+        >(&*this)
     }
 }
 
@@ -183,7 +195,12 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delet
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>,
     ) {
-        unique_ptr::destroy::<(), (), ()>(this)
+        unique_ptr::<PlatformEmbeddedFileWriterGeneric, default_delete<PlatformEmbeddedFileWriterGeneric>>::destroy::<
+            (),
+            (),
+            (),
+            (),
+        >(&*this)
     }
 }
 
@@ -192,7 +209,12 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>>,
     ) {
-        unique_ptr::destroy::<(), (), ()>(this)
+        unique_ptr::<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>>::destroy::<
+            (),
+            (),
+            (),
+            (),
+        >(&*this)
     }
 }
 
@@ -201,7 +223,12 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>>,
     ) {
-        unique_ptr::destroy::<(), (), ()>(this)
+        unique_ptr::<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>>::destroy::<
+            (),
+            (),
+            (),
+            (),
+        >(&*this)
     }
 }
 
@@ -210,6 +237,51 @@ impl rt::Destroy for unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<Pl
     unsafe fn destroy(
         this: *mut unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>>,
     ) {
-        unique_ptr::destroy::<(), (), ()>(this)
+        unique_ptr::<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>>::destroy::<
+            (),
+            (),
+            (),
+            (),
+        >(&*this)
     }
+}
+
+#[inline]
+pub unsafe fn make_unique_platform_embedded_file_writer_aix(
+    target_arch: EmbeddedTargetArch,
+    target_os: EmbeddedTargetOs,
+) -> unique_ptr<PlatformEmbeddedFileWriterAIX, default_delete<PlatformEmbeddedFileWriterAIX>> {
+    let p = rt::operator_new(size_of::<PlatformEmbeddedFileWriterAIX>()).cast::<PlatformEmbeddedFileWriterAIX>();
+    p.construct(target_arch, target_os);
+    unique_ptr::with_ptr(p)
+}
+
+#[inline]
+pub unsafe fn make_unique_platform_embedded_file_writer_mac(
+    target_arch: EmbeddedTargetArch,
+    target_os: EmbeddedTargetOs,
+) -> unique_ptr<PlatformEmbeddedFileWriterMac, default_delete<PlatformEmbeddedFileWriterMac>> {
+    let p = rt::operator_new(size_of::<PlatformEmbeddedFileWriterMac>()).cast::<PlatformEmbeddedFileWriterMac>();
+    p.construct(target_arch, target_os);
+    unique_ptr::with_ptr(p)
+}
+
+#[inline]
+pub unsafe fn make_unique_platform_embedded_file_writer_win(
+    target_arch: EmbeddedTargetArch,
+    target_os: EmbeddedTargetOs,
+) -> unique_ptr<PlatformEmbeddedFileWriterWin, default_delete<PlatformEmbeddedFileWriterWin>> {
+    let p = rt::operator_new(size_of::<PlatformEmbeddedFileWriterWin>()).cast::<PlatformEmbeddedFileWriterWin>();
+    p.construct(target_arch, target_os);
+    unique_ptr::with_ptr(p)
+}
+
+#[inline]
+pub unsafe fn make_unique_platform_embedded_file_writer_zos(
+    target_arch: EmbeddedTargetArch,
+    target_os: EmbeddedTargetOs,
+) -> unique_ptr<PlatformEmbeddedFileWriterZOS, default_delete<PlatformEmbeddedFileWriterZOS>> {
+    let p = rt::operator_new(size_of::<PlatformEmbeddedFileWriterZOS>()).cast::<PlatformEmbeddedFileWriterZOS>();
+    p.construct(target_arch, target_os);
+    unique_ptr::with_ptr(p)
 }

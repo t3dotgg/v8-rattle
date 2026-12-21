@@ -6,10 +6,11 @@
 // From src/interpreter/bytecode-label.cc, src/interpreter/bytecode-label.h
 
 use crate::include::v8_maybe::New;
-use crate::lib::list::{ListBytecodeLabel, __list_iterator, ne};
+use crate::lib::list::ne;
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
-use crate::src::zone::zone::{ConstructWithZone, Zone};
+use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneLinkedList;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A label representing a loop header in a bytecode array. It is bound before
 /// the jump is seen, so its position is always known by the time the jump is
@@ -32,10 +33,10 @@ impl BytecodeLoopHeader {
     pub const INVALID_OFFSET: usize = usize::MAX;
 
     #[inline]
-    pub unsafe fn bind_to(this: *mut Self, offset: usize) {
+    pub unsafe fn bind_to(&self, offset: usize) {
         rt::dcheck!(offset != Self::INVALID_OFFSET);
-        rt::dcheck!((*this).offset == Self::INVALID_OFFSET);
-        (*this).offset = offset;
+        rt::dcheck!(self.offset == Self::INVALID_OFFSET);
+        self.m().offset = offset;
     }
 }
 
@@ -65,17 +66,17 @@ impl BytecodeLabel {
     pub const INVALID_OFFSET: usize = usize::MAX;
 
     #[inline]
-    pub unsafe fn bind(this: *mut Self) {
-        rt::dcheck!(!(*this).bound);
-        (*this).bound = true;
+    pub unsafe fn bind(&self) {
+        rt::dcheck!(!self.bound);
+        self.m().bound = true;
     }
 
     #[inline]
-    pub unsafe fn set_referrer(this: *mut Self, offset: usize) {
-        rt::dcheck!(!(*this).bound);
+    pub unsafe fn set_referrer(&self, offset: usize) {
+        rt::dcheck!(!self.bound);
         rt::dcheck!(offset != Self::INVALID_OFFSET);
-        rt::dcheck!((*this).jump_offset == Self::INVALID_OFFSET);
-        (*this).jump_offset = offset;
+        rt::dcheck!(self.jump_offset == Self::INVALID_OFFSET);
+        self.m().jump_offset = offset;
     }
 }
 
@@ -91,46 +92,44 @@ pub struct BytecodeLabels {
 
 impl BytecodeLabels {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneLinkedList::destroy(&raw mut (*this).labels); }
+    pub unsafe fn destroy(&self) { self.labels.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        ZoneLinkedList::construct(&raw mut (*this).labels, zone);
-        (*this).is_bound = false;
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.labels.construct(zone);
+        self.m().is_bound = false;
     }
 
     #[inline]
     // DCHECK_IMPLIES(is_bound, std::all_of(labels.begin(), labels.end(), [](const BytecodeLabel& l) { return
     //     !l.has_referrer_jump() || l.is_bound(); }));
-    pub unsafe fn is_bound(this: *const Self) -> bool { (*this).is_bound }
+    pub unsafe fn is_bound(&self) -> bool { self.is_bound }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { ListBytecodeLabel::empty(&raw const (*this).labels.base) }
+    pub unsafe fn empty(&self) -> bool { self.labels.empty() }
 }
 
 impl rt::Destroy for BytecodeLabels {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeLabels) { BytecodeLabels::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodeLabels) { BytecodeLabels::destroy(&*this) }
 }
 
-rt::forward!(BytecodeLabels as ConstructWithZone: construct(this: *mut Self, zone: *mut Zone) = Self::construct);
-
 impl BytecodeLabels {
-    pub unsafe fn make(this: *mut Self) -> *mut BytecodeLabel {
-        rt::dcheck!(!Self::is_bound(this));
-        ListBytecodeLabel::emplace_back::<BytecodeLabel, _>(&raw mut (*this).labels.base, &mut BytecodeLabel::new());
-        ListBytecodeLabel::back(&raw mut (*this).labels.base)
+    pub unsafe fn make(&self) -> Ptr<BytecodeLabel> {
+        rt::dcheck!(!self.is_bound());
+        self.labels.emplace_back::<BytecodeLabel, BytecodeLabel>(Ptr::to(&mut BytecodeLabel::new()));
+        self.labels.back()
     }
 
-    pub unsafe fn bind(this: *mut Self, builder: *mut BytecodeArrayBuilder) {
-        rt::dcheck!(!(*this).is_bound);
-        (*this).is_bound = true;
-        let mut begin = ListBytecodeLabel::begin(&raw mut (*this).labels.base);
-        let end = ListBytecodeLabel::end(&raw mut (*this).labels.base);
+    pub unsafe fn bind(&self, builder: Ptr<BytecodeArrayBuilder>) {
+        rt::dcheck!(!self.is_bound);
+        self.m().is_bound = true;
+        let begin = self.labels.begin();
+        let end = self.labels.end();
         while ne(begin, end) {
             let label = begin.deref();
-            BytecodeArrayBuilder::bind(builder, label);
-            __list_iterator::inc(&raw mut begin);
+            builder.bind(label);
+            begin.inc();
         }
     }
 }

@@ -31,6 +31,7 @@
 // From third_party/abseil-cpp/absl/random/random.h
 
 use crate::lib::absl::random::internal::nonsecure_base::NonsecureURBGBase;
+use rt::{Place as _, Ptr, Text as _};
 
 /// -----------------------------------------------------------------------------
 /// absl::BitGen
@@ -89,7 +90,9 @@ pub struct BitGen {
     pub base: NonsecureURBGBase,
 }
 
+rt::derives!(BitGen, base: NonsecureURBGBase);
+
 impl BitGen {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) { NonsecureURBGBase::construct(this as *mut NonsecureURBGBase); }
+    pub unsafe fn construct(&self) { NonsecureURBGBase::construct(self); }
 }

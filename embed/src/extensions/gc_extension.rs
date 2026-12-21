@@ -10,7 +10,7 @@ use crate::include::v8_platform::TaskRunnerVtable;
 use crate::src::base::logging::v8_fatal;
 
 impl GCExtension {
-    pub unsafe extern "C" fn gc_c(p0: *const FunctionCallbackInfo<Value>) { Self::gc(p0) }
+    pub unsafe extern "C" fn gc_c(p0: *const FunctionCallbackInfo<Value>) { Self::gc(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -18,22 +18,22 @@ impl GCExtension {
 pub struct GCExtensionVtable {
     pub destroy: unsafe extern "C" fn(*mut GCExtension),
     pub delete: unsafe extern "C" fn(*mut GCExtension),
-    pub get_native_function_template: unsafe extern "C" fn(*mut GCExtension, *mut Isolate, usize) -> usize,
+    pub get_native_function_template: unsafe extern "C" fn(*mut GCExtension, *mut Isolate, u64) -> u64,
 }
 
-unsafe extern "C" fn gc_extension_vtable_destroy(p0: *mut GCExtension) { GCExtension::destroy(p0) }
+unsafe extern "C" fn gc_extension_vtable_destroy(p0: *mut GCExtension) { (*p0).destroy() }
 
 unsafe extern "C" fn gc_extension_vtable_delete(p0: *mut GCExtension) {
-    GCExtension::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn gc_extension_vtable_get_native_function_template(
     p0: *mut GCExtension,
     p1: *mut Isolate,
-    p2: usize,
-) -> usize {
-    rt::same_bytes(GCExtension::get_native_function_template(p0, p1, rt::same_bytes(p2)))
+    p2: u64,
+) -> u64 {
+    rt::same_bytes((*p0).get_native_function_template(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 pub static GC_EXTENSION_VTABLE: rt::Const<(rt::VTable<GCExtensionVtable>,)> = rt::Const::new((rt::VTable {
@@ -47,16 +47,16 @@ pub static GC_EXTENSION_VTABLE: rt::Const<(rt::VTable<GCExtensionVtable>,)> = rt
 },));
 
 unsafe extern "C" fn async_gc_vtable_destroy(p0: *mut Task) {
-    AsyncGC::destroy((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)) as *mut AsyncGC)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)).cast::<AsyncGC>().destroy()
 }
 
 unsafe extern "C" fn async_gc_vtable_delete(p0: *mut Task) {
-    AsyncGC::destroy((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)) as *mut AsyncGC);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)).cast::<AsyncGC>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(AsyncGC, base.base_task)).cast::<rt::c_void>());
 }
 
 unsafe extern "C" fn async_gc_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<TaskVtable>)> = rt::Const::new((
@@ -64,13 +64,13 @@ pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<Tas
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AsyncGCVtable {
-            destroy: AsyncGC::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AsyncGC::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-            run_internal: AsyncGC::run_internal,
+            run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+            run_internal: |p0| unsafe { (*p0).run_internal() },
         },
     },
     rt::VTable {
@@ -86,8 +86,8 @@ pub static ASYNC_GC_VTABLE: rt::Const<(rt::VTable<AsyncGCVtable>, rt::VTable<Tas
 
 impl GCExtension {
     pub unsafe fn get_native_function_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         str_: Local<String>,
     ) -> Local<FunctionTemplate> {
         FunctionTemplate::make(
@@ -98,61 +98,54 @@ impl GCExtension {
             0,
             ConstructorBehavior::Throw,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,
         )
     }
 
-    pub unsafe fn gc(info: *const FunctionCallbackInfo<Value>) {
-        let isolate = FunctionCallbackInfo::<Value>::get_isolate(info);
+    pub unsafe fn gc(info: Ptr<FunctionCallbackInfo<Value>>) {
+        let isolate = info.get_isolate();
         // Immediate bailout if no arguments are provided.
-        if FunctionCallbackInfo::<Value>::length(info) == 0 {
+        if info.length() == 0 {
             {
-                rt::temp!(t, GCOptions);
-                GCOptions::get_default(t.p());
-                invoke_gc(isolate, t.live());
+                rt::object!(t = GCOptions::get_default());
+                invoke_gc(isolate, t);
             }
             return;
         }
         rt::scoped!(GCOptions, options = GCOptions::new());
         if {
-            rt::temp!(t, Maybe<GCOptions>);
-            parse(t.p(), isolate, info);
-            !Maybe::to_ptr_2(t.live(), &raw mut options)
+            rt::object!(Maybe<GCOptions>, t = parse(isolate, info));
+            !t.to_gc_options(options.p())
         } {
             // Parsing ran into an exception. Just bail out without GC in this case.
             return;
         }
         match options.execution {
             ExecutionType::Sync => {
-                invoke_gc(isolate, &mut rt::scoped(GCOptions::new_copy(&raw const options)).0);
+                invoke_gc(isolate, Ptr::to(&mut rt::scoped(GCOptions::new_copy(options.p())).0));
             }
             ExecutionType::Async => {
                 let _scope = rt::scoped(HandleScope::new(isolate));
-                let resolver =
-                    MaybeLocal::to_local_checked(&mut PromiseResolver::make(Isolate::get_current_context(isolate)));
-                ReturnValue::set_local(
-                    &mut FunctionCallbackInfo::<Value>::get_return_value(info),
-                    PromiseResolver::get_promise(Local::arrow(&raw const resolver)),
-                );
+                let resolver = Ptr::to(&mut PromiseResolver::make(isolate.get_current_context())).to_local_checked();
+                Ptr::to(&mut info.get_return_value()).set_local(resolver.get_promise());
                 rt::scoped!(
                     shared_ptr<TaskRunner>,
-                    task_runner = Platform::get_foreground_task_runner(V8::get_current_platform(), isolate)
+                    task_runner = V8::get_current_platform().get_foreground_task_runner(isolate)
                 );
-                let object = task_runner.arrow() as *const TaskRunner;
+                let object = task_runner.arrow();
                 rt::check!(
-                    ((**(object as *const *const TaskRunnerVtable)).non_nestable_tasks_enabled)(object),
+                    ((*object.cast::<Ptr<TaskRunnerVtable>>()).non_nestable_tasks_enabled)(object.raw()),
                     v8_fatal,
                     c"task_runner->NonNestableTasksEnabled()"
                 );
-                TaskRunner::post_non_nestable_task(
-                    task_runner.arrow(),
-                    unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_async_gc(
-                        &mut rt::scoped(make_unique_async_gc(isolate, resolver, &raw mut options)).0,
-                    ),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_640_VALUE.p() }),
+                task_runner.post_non_nestable_task(
+                    unique_ptr::<Task, default_delete<Task>>::from_unique_ptr_async_gc(Ptr::to(
+                        &mut rt::scoped(make_unique_with_args_async_gc(isolate, resolver, options.p())).0,
+                    )),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_694_VALUE.p() }),
                 );
             }
         }

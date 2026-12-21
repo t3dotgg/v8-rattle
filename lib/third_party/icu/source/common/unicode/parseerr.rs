@@ -13,6 +13,10 @@
 //
 // From third_party/icu/source/common/unicode/parseerr.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// \file
 /// \brief C API: Parse Error Information
 /// /

@@ -22,12 +22,12 @@ use crate::imports::{
     shl, shl_string_view, sigaddset, sigemptyset, str_cat, str_cat_with_alpha_num,
     str_cat_with_alpha_num_and_alpha_num, str_replace_all, strerror, to_double_seconds,
 };
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::absl::functional::function_ref;
 use crate::lib::absl::functional::any_invocable::{AnyInvocable, AnyInvocable_2};
 use crate::lib::absl::functional::function_ref::FunctionRef_2;
 use crate::lib::absl::functional::internal::any_invocable::{Impl, Impl_3};
-use crate::lib::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
+use crate::lib::absl::log::internal::log_message::LogMessageFatal;
 use crate::lib::absl::log::internal::voidify::Voidify;
 use crate::lib::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::absl::random::discrete_distribution::discrete_distribution;
@@ -36,7 +36,7 @@ use crate::lib::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate, FormatSpecTemplate2, FormatSpecTemplate3, FormatSpecTemplate4, FormatSpecTemplate655355,
 };
 use crate::lib::absl::strings::internal::str_format::output::AbslFormatFlush;
-use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, SplitIterator, Splitter, ne};
+use crate::lib::absl::strings::internal::str_split_internal::{ConvertibleToStringView, ne};
 use crate::lib::absl::strings::match_::str_contains;
 use crate::lib::absl::strings::numbers::simple_atoi;
 use crate::lib::absl::strings::str_cat::AlphaNum;
@@ -58,24 +58,23 @@ use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
 use crate::lib::absl::types::span::Span;
 use crate::lib::algorithm::{__unwrap_iter_impl, min, shuffle, sort};
 use crate::lib::atomic::{
-    AtomicBool, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE, __atomic_base, atomic_flag,
+    AtomicBaseFalse, AtomicBool, MEMORY_ORDER_ACQ_REL, MEMORY_ORDER_RELAXED, MEMORY_ORDER_RELEASE,
+    __cxx_atomic_base_impl, atomic_flag,
 };
-use crate::lib::deque::{__deque_iterator, deque};
+use crate::lib::deque::deque;
 use crate::lib::filesystem::{div, path};
-use crate::lib::functional::{__bind_front_t, bind_front, function_6};
+use crate::lib::functional::{__bind_front_t, bind_front};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, begin, end, eq_wrap_iter_wrap_iter};
-use crate::lib::memory::{Delete, allocator, default_delete, eq_unique_ptr, unique_ptr};
+use crate::lib::iterator::{__wrap_iter, begin, end, eq_wrap_iter};
+use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr};
 use crate::lib::optional::{
     NULLOPT, OptionalCopyableAny, OptionalFuzzTestFuzzerImplInput, OptionalIRObject, OptionalStringBasicString,
-    OptionalStringVector, __optional_destruct_base, __optional_storage_base, optional,
+    OptionalStringVector, __optional_destruct_base, __optional_storage_base, optional_2,
 };
 use crate::lib::random::{Mt19937, seed_seq};
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::thread::{thread, yield_};
-use crate::lib::tuple::TupleMemberPtr;
-use crate::lib::type_traits::{CallWithIndex, CallWithOpts, CallWithStringView, Call_2};
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::resource::RUSAGE_SELF;
@@ -86,7 +85,6 @@ use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_rusage::rusage;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timeval::timeval;
-use crate::src::objects::js_weak_refs::Call;
 use crate::test_::unittests::copies::lib::absl::functional::function_ref::FunctionRef;
 use crate::test_::unittests::copies::lib::absl::strings::internal::str_format::bind::FormatSpecTemplate0;
 use crate::test_::unittests::copies::lib::absl::strings::str_format::{
@@ -101,13 +99,14 @@ use crate::third_party::fuzztest::src::common::bazel::verify_bazel_has_enough_ti
 use crate::third_party::fuzztest::src::common::crashing_input_filename::{
     InputFileComponents, parse_crashing_input_filename,
 };
+use crate::third_party::fuzztest::src::common::logging::fuzztest_check;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::{CopyableAny, MoveOnlyAny};
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
 use crate::third_party::fuzztest::src::fuzztest::internal::corpus_database::CorpusDatabase;
 use crate::third_party::fuzztest::src::fuzztest::internal::coverage::{
     CorpusCoverage, ExecutionCoverage, get_execution_coverage,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{GenericPrinter, UntypedDomain};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::UntypedDomain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::mutation_metadata::MutationMetadata;
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::UntypedFixtureDriver;
 use crate::third_party::fuzztest::src::fuzztest::internal::io::{
@@ -123,6 +122,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::sanitizer_interface::
 use crate::third_party::fuzztest::src::fuzztest::internal::seed_seq::get_from_env_or_make_seed_seq;
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{IRObject, parse_ir_object, serialize_ir_object};
 use crate::third_party::fuzztest::src::fuzztest::internal::status::prefix;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The mode in which we are running the fuzz tests.
 #[repr(i32)]
@@ -138,18 +138,18 @@ pub enum RunMode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzTestFuzzer {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl FuzzTestFuzzer {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(FUZZ_TEST_FUZZER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(FUZZ_TEST_FUZZER_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FuzzTestFuzzerVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FuzzTestFuzzerVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -158,24 +158,22 @@ pub struct FuzzTestFuzzerVtable {
     pub destroy: unsafe fn(*mut FuzzTestFuzzer),
     pub delete: unsafe fn(*mut FuzzTestFuzzer),
     pub run_in_unit_test_mode: unsafe fn(*mut FuzzTestFuzzer, *const Configuration) -> bool,
-    pub run_in_fuzzing_mode: unsafe fn(*mut FuzzTestFuzzer, *mut i32, *mut *mut *mut i8, *const Configuration) -> bool,
+    pub run_in_fuzzing_mode: unsafe fn(*mut FuzzTestFuzzer, *mut i32, *mut Ptr<Ptr<i8>>, *const Configuration) -> bool,
 }
 
 pub static FUZZ_TEST_FUZZER_VTABLE: rt::Const<(rt::VTable<FuzzTestFuzzerVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FuzzTestFuzzerVtable {
-        destroy: FuzzTestFuzzer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FuzzTestFuzzer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         run_in_unit_test_mode: |p0, p1| rt::pure_virtual(),
         run_in_fuzzing_mode: |p0, p1, p2, p3| rt::pure_virtual(),
     },
 },));
-
-rt::forward!(FuzzTestFuzzer as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -186,40 +184,38 @@ pub struct FuzzTest {
 
 impl FuzzTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, test_info: *mut BasicTestInfo, factory: *mut AnyInvocable<Impl_3>) {
-        (*this).test_info = BasicTestInfo::new_move(test_info);
-        AnyInvocable::construct_move(&raw mut (*this).make, factory);
+    pub unsafe fn construct(&self, test_info: Ptr<BasicTestInfo>, factory: Ptr<AnyInvocable<Impl_3>>) {
+        self.m().test_info = BasicTestInfo::new_move(test_info);
+        self.make.construct_move(factory);
     }
 
     #[inline]
-    pub unsafe fn suite_name(this: *const Self) -> *const string { &raw const (*this).test_info.suite_name }
+    pub unsafe fn suite_name(&self) -> Ptr<string> { self.test_info.suite_name.p() }
 
     #[inline]
-    pub unsafe fn test_name(this: *const Self) -> *const string { &raw const (*this).test_info.test_name }
+    pub unsafe fn test_name(&self) -> Ptr<string> { self.test_info.test_name.p() }
 
     #[inline]
-    pub unsafe fn full_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn full_name(&self, ret: Ptr<string>) {
         str_cat_with_alpha_num(
-            ret,
-            &AlphaNum::from_string(&raw const (*this).test_info.suite_name),
-            &AlphaNum::new(c".".as_ptr()),
-            &AlphaNum::from_string(&raw const (*this).test_info.test_name),
+            ret.raw(),
+            Ptr::to(&mut AlphaNum::from_string(self.test_info.suite_name.p())).raw(),
+            Ptr::to(&mut AlphaNum::new(c".".p())).raw(),
+            Ptr::to(&mut AlphaNum::from_string(self.test_info.test_name.p())).raw(),
         );
     }
 
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *const string { &raw const (*this).test_info.file }
+    pub unsafe fn file(&self) -> Ptr<string> { self.test_info.file.p() }
 
     #[inline]
-    pub unsafe fn line(this: *const Self) -> i32 { (*this).test_info.line }
+    pub unsafe fn line(&self) -> i32 { self.test_info.line }
 
     #[inline]
-    pub unsafe fn uses_fixture(this: *const Self) -> bool { (*this).test_info.uses_fixture }
+    pub unsafe fn uses_fixture(&self) -> bool { self.test_info.uses_fixture }
 
     #[inline]
-    pub unsafe fn make(this: *const Self) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> {
-        Impl_3::call(&raw const (*this).make.base, this)
-    }
+    pub unsafe fn make(&self) -> unique_ptr<FuzzTestFuzzer, default_delete<FuzzTestFuzzer>> { self.make.call(self.p()) }
 }
 
 #[repr(C)]
@@ -263,10 +259,10 @@ pub struct Runtime {
     pub creation_time: Time,
     pub test_counter: usize,
     pub reporter_enabled: bool,
-    pub current_args: *mut RuntimeArgs,
-    pub current_test: *const FuzzTest,
-    pub current_configuration: *const Configuration,
-    pub stats: *const RuntimeStats,
+    pub current_args: Ptr<RuntimeArgs>,
+    pub current_test: Ptr<FuzzTest>,
+    pub current_configuration: Ptr<Configuration>,
+    pub stats: Ptr<RuntimeStats>,
     pub clock_fn: Option<unsafe fn() -> Time>,
     pub watchdog_spinlock: RuntimeSpinlock,
     pub current_iteration_start_time: Time,
@@ -281,8 +277,8 @@ pub struct Runtime {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeArgs {
-    pub corpus_value: *const CopyableAny,
-    pub domain: *mut UntypedDomain,
+    pub corpus_value: Ptr<CopyableAny>,
+    pub domain: Ptr<UntypedDomain>,
 }
 
 /// We use a simple custom spinlock instead of absl::Mutex to reduce
@@ -300,113 +296,122 @@ impl RuntimeSpinlock {
 
 impl Runtime {
     #[inline]
-    pub unsafe fn instance() -> *mut Self {
+    pub unsafe fn instance() -> Ptr<Self> {
         if INSTANCE_RUNTIME_GUARD.begin() {
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            Self::construct(p);
-            *INSTANCE_RUNTIME.p() = p;
+            let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            p.construct();
+            *INSTANCE_RUNTIME.p().m() = p;
             INSTANCE_RUNTIME_GUARD.end();
         }
         *INSTANCE_RUNTIME.p()
     }
 }
 
-pub static INSTANCE_RUNTIME: rt::Global<*mut Runtime> = rt::Global::zeroed();
+pub static INSTANCE_RUNTIME: rt::Global<Ptr<Runtime>> = rt::Global::zeroed();
 
 pub static INSTANCE_RUNTIME_GUARD: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Runtime {
     #[inline]
-    pub unsafe fn set_external_failure_detected(this: *mut Self, v: bool) {
-        __atomic_base::store(&raw mut (*this).external_failure_was_detected.base, v, MEMORY_ORDER_RELAXED);
+    pub unsafe fn set_external_failure_detected(&self, v: bool) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &self.external_failure_was_detected,
+            v,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
-    pub unsafe fn external_failure_detected(this: *const Self) -> bool {
-        __atomic_base::load(&raw const (*this).external_failure_was_detected.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn external_failure_detected(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(
+            &self.external_failure_was_detected,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
-    pub unsafe fn set_skipping_requested(this: *mut Self, requested: bool) {
-        __atomic_base::store(&raw mut (*this).skipping_requested.base, requested, MEMORY_ORDER_RELAXED);
+    pub unsafe fn set_skipping_requested(&self, requested: bool) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &self.skipping_requested,
+            requested,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
-    pub unsafe fn skipping_requested(this: *const Self) -> bool {
-        __atomic_base::load(&raw const (*this).skipping_requested.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn skipping_requested(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.skipping_requested, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn set_should_terminate_on_non_fatal_failure(this: *mut Self, v: bool) {
-        (*this).should_terminate_on_non_fatal_failure = v;
+    pub unsafe fn set_should_terminate_on_non_fatal_failure(&self, v: bool) {
+        self.m().should_terminate_on_non_fatal_failure = v;
     }
 
     #[inline]
-    pub unsafe fn should_terminate_on_non_fatal_failure(this: *const Self) -> bool {
-        (*this).should_terminate_on_non_fatal_failure
+    pub unsafe fn should_terminate_on_non_fatal_failure(&self) -> bool { self.should_terminate_on_non_fatal_failure }
+
+    #[inline]
+    pub unsafe fn set_termination_requested(&self) {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::store(
+            &self.termination_requested,
+            true,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     #[inline]
-    pub unsafe fn set_termination_requested(this: *mut Self) {
-        __atomic_base::store(&raw mut (*this).termination_requested.base, true, MEMORY_ORDER_RELAXED);
+    pub unsafe fn termination_requested(&self) -> bool {
+        AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::load(&self.termination_requested, MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn termination_requested(this: *const Self) -> bool {
-        __atomic_base::load(&raw const (*this).termination_requested.base, MEMORY_ORDER_RELAXED)
-    }
+    pub unsafe fn set_run_mode(&self, run_mode: RunMode) { self.m().run_mode = run_mode; }
 
     #[inline]
-    pub unsafe fn set_run_mode(this: *mut Self, run_mode: RunMode) { (*this).run_mode = run_mode; }
-
-    #[inline]
-    pub unsafe fn run_mode(this: *const Self) -> RunMode { (*this).run_mode }
+    pub unsafe fn run_mode(&self) -> RunMode { self.run_mode }
 
     /// Enables the crash reporter.
     /// REQUIRES: `set_current_test()` has been called with non-null arguments.
     #[inline]
-    pub unsafe fn enable_reporter(this: *mut Self, stats: *const RuntimeStats, clock_fn: Option<unsafe fn() -> Time>) {
-        (*this).reporter_enabled = true;
-        (*this).stats = stats;
-        (*this).clock_fn = clock_fn;
+    pub unsafe fn enable_reporter(&self, stats: Ptr<RuntimeStats>, clock_fn: Option<unsafe fn() -> Time>) {
+        self.m().reporter_enabled = true;
+        self.m().stats = stats;
+        self.m().clock_fn = clock_fn;
         // In case we have not installed them yet, do so now.
         install_signal_handlers(get_stderr());
         install_unexpected_exit_handler();
-        Self::reset_crash_type(this);
+        self.reset_crash_type();
     }
 
     #[inline]
-    pub unsafe fn disable_reporter(this: *mut Self) { (*this).reporter_enabled = false; }
+    pub unsafe fn disable_reporter(&self) { self.m().reporter_enabled = false; }
 
     #[inline]
-    pub unsafe fn reporter_enabled(this: *const Self) -> bool { (*this).reporter_enabled }
+    pub unsafe fn reporter_enabled(&self) -> bool { self.reporter_enabled }
 
     #[inline]
-    pub unsafe fn set_current_args(this: *mut Self, args: *mut RuntimeArgs) { (*this).current_args = args; }
+    pub unsafe fn set_current_args(&self, args: Ptr<RuntimeArgs>) { self.m().current_args = args; }
 
     #[inline]
-    pub unsafe fn unset_current_args(this: *mut Self) { (*this).current_args = ptr::null_mut(); }
+    pub unsafe fn unset_current_args(&self) { self.m().current_args = Ptr::null(); }
 
     /// Registers a crash metadata listener that will be called when crash metadata
     /// is available.
     #[inline]
-    pub unsafe fn register_crash_metadata_listener(this: *mut Self, listener: *mut AnyInvocable_2) {
-        vector::push_back_move_2(&raw mut (*this).crash_metadata_listeners, listener);
+    pub unsafe fn register_crash_metadata_listener(&self, listener: Ptr<AnyInvocable_2>) {
+        self.crash_metadata_listeners.push_back_move_2(listener);
     }
 
     #[inline]
-    pub unsafe fn set_crash_type_if_unset(this: *mut Self, crash_type: *mut string) {
-        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
-            &raw const (*this).crash_type.base.base.base.base.base,
-        ) {
-            OptionalStringBasicString::assign_value(&raw mut (*this).crash_type, crash_type);
+    pub unsafe fn set_crash_type_if_unset(&self, crash_type: Ptr<string>) {
+        if !__optional_storage_base::<string, __optional_destruct_base<string>>::has_value(&self.crash_type.base) {
+            self.crash_type.assign_value_string_basic_string_2(crash_type);
         }
     }
 
     #[inline]
-    pub unsafe fn reset_crash_type(this: *mut Self) {
-        OptionalStringBasicString::assign(&raw mut (*this).crash_type, NULLOPT);
-    }
+    pub unsafe fn reset_crash_type(&self) { self.crash_type.assign(NULLOPT); }
 }
 
 #[repr(C)]
@@ -418,7 +423,7 @@ pub struct ReproducerOutputLocation {
 
 impl ReproducerOutputLocation {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).dir_path); }
+    pub unsafe fn destroy(&self) { self.dir_path.destroy(); }
 }
 
 #[repr(i32)]
@@ -432,29 +437,31 @@ pub enum ReproducerOutputLocationType {
 
 impl rt::Destroy for ReproducerOutputLocation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReproducerOutputLocation) { ReproducerOutputLocation::destroy(this) }
+    unsafe fn destroy(this: *mut ReproducerOutputLocation) { ReproducerOutputLocation::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuzzTestFuzzerImpl {
     pub base: FuzzTestFuzzer,
-    pub test: *const FuzzTest,
+    pub test: Ptr<FuzzTest>,
     pub fixture_driver: unique_ptr<UntypedFixtureDriver, default_delete<UntypedFixtureDriver>>,
     pub params_domain: UntypedDomain,
     pub seed_sequence: seed_seq,
-    pub execution_coverage: *mut ExecutionCoverage,
+    pub execution_coverage: Ptr<ExecutionCoverage>,
     pub corpus_coverage: CorpusCoverage,
     pub corpus: deque<FuzzTestFuzzerImplInput>,
     /// Corpus distribution is only used in Fuzzing mode.
     pub corpus_distribution: discrete_distribution,
     pub corpus_out_dir: string_view,
     pub stats: RuntimeStats,
-    pub runs_limit: optional<usize>,
+    pub runs_limit: optional_2<usize>,
     pub time_limit: Time,
     pub minimal_non_fatal_counterexample: OptionalFuzzTestFuzzerImplInput,
-    pub runtime: *mut Runtime,
+    pub runtime: Ptr<Runtime>,
 }
+
+rt::derives!(FuzzTestFuzzerImpl, base: FuzzTestFuzzer);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -466,7 +473,7 @@ pub struct FuzzTestFuzzerImplInput {
 
 impl rt::Destroy for FuzzTestFuzzerImplInput {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FuzzTestFuzzerImplInput) { FuzzTestFuzzerImplInput::destroy(this) }
+    unsafe fn destroy(this: *mut FuzzTestFuzzerImplInput) { FuzzTestFuzzerImplInput::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -478,47 +485,43 @@ pub struct RunResult {
 
 impl FuzzTestFuzzerImpl {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FuzzTestFuzzerImplVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FuzzTestFuzzerImplVtable>>()).delete)(self.p().raw()) }
 }
 
 impl FuzzTestFuzzerImplInput {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            args: CopyableAny::new_copy(&raw const (*other).args),
-            depth: (*other).depth,
-            run_time: (*other).run_time,
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { args: CopyableAny::new_move(other.args.p()), depth: other.depth, run_time: other.run_time }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { args: CopyableAny::new_move(&raw mut (*other).args), depth: (*other).depth, run_time: (*other).run_time }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { args: CopyableAny::new_copy(other.args.p()), depth: other.depth, run_time: other.run_time }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        CopyableAny::assign(&raw mut (*this).args, &raw const (*other).args);
-        (*this).depth = (*other).depth;
-        (*this).run_time = (*other).run_time;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.args.assign_move(other.args.p());
+        self.m().depth = other.depth;
+        self.m().run_time = other.run_time;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        CopyableAny::assign_move(&raw mut (*this).args, &raw mut (*other).args);
-        (*this).depth = (*other).depth;
-        (*this).run_time = (*other).run_time;
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.args.assign(other.args.p());
+        self.m().depth = other.depth;
+        self.m().run_time = other.run_time;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CopyableAny::destroy(&raw mut (*this).args); }
+    pub unsafe fn destroy(&self) { self.args.destroy(); }
 }
 
 impl FuzzTestFuzzerImpl {
     pub unsafe fn replay_input_plain(p0: *mut Self, p1: string_view, p2: usize, p3: *const FuzzTestFuzzerImplInput) {
-        Self::replay_input(p0, p1, rt::same_bytes(p2), p3)
+        (*p0).replay_input(p1, rt::same_bytes(p2), Ptr::new(p3))
     }
 }
 
@@ -529,7 +532,7 @@ pub struct FuzzTestFuzzerImplVtable {
     pub delete: unsafe fn(*mut FuzzTestFuzzerImpl),
     pub run_in_unit_test_mode: unsafe fn(*mut FuzzTestFuzzerImpl, *const Configuration) -> bool,
     pub run_in_fuzzing_mode:
-        unsafe fn(*mut FuzzTestFuzzerImpl, *mut i32, *mut *mut *mut i8, *const Configuration) -> bool,
+        unsafe fn(*mut FuzzTestFuzzerImpl, *mut i32, *mut Ptr<Ptr<i8>>, *const Configuration) -> bool,
 }
 
 pub static FUZZ_TEST_FUZZER_IMPL_VTABLE: rt::Const<(rt::VTable<FuzzTestFuzzerImplVtable>,)> =
@@ -537,22 +540,19 @@ pub static FUZZ_TEST_FUZZER_IMPL_VTABLE: rt::Const<(rt::VTable<FuzzTestFuzzerImp
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: FuzzTestFuzzerImplVtable {
-            destroy: FuzzTestFuzzerImpl::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FuzzTestFuzzerImpl::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run_in_unit_test_mode: FuzzTestFuzzerImpl::run_in_unit_test_mode,
-            run_in_fuzzing_mode: FuzzTestFuzzerImpl::run_in_fuzzing_mode,
+            run_in_unit_test_mode: |p0, p1| unsafe { (*p0).run_in_unit_test_mode(Ptr::new(p1)) },
+            run_in_fuzzing_mode: |p0, p1, p2, p3| unsafe {
+                (*p0).run_in_fuzzing_mode(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3))
+            },
         },
     },));
 
-rt::forward!(FuzzTestFuzzerImpl as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-rt::forward!(FuzzTestFuzzerImplInput as NewWithZone<*const FuzzTestFuzzerImplInput, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(FuzzTestFuzzerImplInput as NewWithZone<*mut FuzzTestFuzzerImplInput, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(FuzzTestFuzzerImplInput as OpAssign<*const FuzzTestFuzzerImplInput, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(FuzzTestFuzzerImplInput as OpAssign<*mut FuzzTestFuzzerImplInput, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(FuzzTestFuzzerImplInput as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(FuzzTestFuzzerImplInput as NewWithZone<Ptr<FuzzTestFuzzerImplInput>, false, (), (), (), false>: new(other: Ptr<FuzzTestFuzzerImplInput>) -> Self = Self::new_copy);
 
 /// A reproduction command template will include these placeholders. These
 /// placeholders then will be replaced by the proper test filter when creating
@@ -573,158 +573,110 @@ pub static REPRODUCER_DIR_NAME: rt::Const<string_view> = rt::Const::new(string_v
 /// `configuration.crashing_input_to_reproduce` or `reproducer_path` from a
 /// command line, using the `configuration.reproduction_command_template`.
 pub unsafe fn get_reproduction_command(
-    ret: *mut string,
-    configuration: *const Configuration,
+    ret: Ptr<string>,
+    configuration: Ptr<Configuration>,
     reproducer_path: string_view,
     test_name: string_view,
 ) {
-    let is_reproducer_in_corpus_db = !configuration.is_null()
-        && OptionalStringBasicString::to_bool(&raw const (*configuration).crashing_input_to_reproduce);
-    {
-        rt::temp!(t, LogMessageFatal);
-        if !(!reproducer_path.empty() || is_reproducer_in_corpus_db) {
-            construct_with_file_and_failure_msg(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                105,
-                c"!reproducer_path.empty() || is_reproducer_in_corpus_db".as_ptr(),
-            );
-            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
-        }
-    }
-    if configuration.is_null()
-        || !OptionalStringBasicString::to_bool(&raw const (*configuration).reproduction_command_template)
-    {
+    let is_reproducer_in_corpus_db = !configuration.is_null() && configuration.crashing_input_to_reproduce.to_bool();
+    fuzztest_check!(
+        !reproducer_path.empty() || is_reproducer_in_corpus_db,
+        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc",
+        105,
+        c"!reproducer_path.empty() || is_reproducer_in_corpus_db"
+    );
+    if configuration.is_null() || !configuration.reproduction_command_template.to_bool() {
         let reproducer: string_view = if is_reproducer_in_corpus_db {
-            string::to_basic_string_view(OptionalStringBasicString::deref(
-                &raw const (*configuration).crashing_input_to_reproduce,
-            ))
+            configuration.crashing_input_to_reproduce.deref().to_basic_string_view()
         } else {
             reproducer_path
         };
-        str_format_with_2_args(ret, &FormatSpecTemplate2::<524292, 524292>::new(c"Replay by adding:\n\n--test_filter=%s --test_env=FUZZTEST_REPLAY=%s\n\nafter `bazel test` in your original invocation.\n".as_ptr()), &raw const test_name, &raw const reproducer);
+        str_format_with_2_args(ret, Ptr::to(&mut FormatSpecTemplate2::<524292, 524292>::new(c"Replay by adding:\n\n--test_filter=%s --test_env=FUZZTEST_REPLAY=%s\n\nafter `bazel test` in your original invocation.\n".p())), test_name.p(), reproducer.p());
         return;
     }
-    rt::scoped!(
-        string,
-        command_template = string::new_copy(OptionalStringBasicString::deref(
-            &raw const (*configuration).reproduction_command_template
-        ))
+    rt::scoped!(string, command_template = string::new_copy(configuration.reproduction_command_template.deref()));
+    fuzztest_check!(
+        str_contains(command_template.to_basic_string_view(), *TEST_FILTER_PLACEHOLDER.p()),
+        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc",
+        119,
+        c"absl::StrContains(command_template, kTestFilterPlaceholder)"
     );
-    {
-        rt::temp!(t, LogMessageFatal);
-        if !str_contains(string::to_basic_string_view(&raw const command_template), *TEST_FILTER_PLACEHOLDER.p()) {
-            construct_with_file_and_failure_msg(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                119,
-                c"absl::StrContains(command_template, kTestFilterPlaceholder)".as_ptr(),
-            );
-            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
-        }
-    }
-    {
-        rt::temp!(t, LogMessageFatal);
-        if !str_contains(string::to_basic_string_view(&raw const command_template), *EXTRA_ARGS_PLACEHOLDER.p()) {
-            construct_with_file_and_failure_msg(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                120,
-                c"absl::StrContains(command_template, kExtraArgsPlaceholder)".as_ptr(),
-            );
-            rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
-        }
-    }
+    fuzztest_check!(
+        str_contains(command_template.to_basic_string_view(), *EXTRA_ARGS_PLACEHOLDER.p()),
+        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc",
+        120,
+        c"absl::StrContains(command_template, kExtraArgsPlaceholder)"
+    );
     if is_reproducer_in_corpus_db {
-        let mut corpus_db = string::to_basic_string_view(&raw const (*configuration).corpus_database);
-        let test_srcdir = null_safe_string_view(getenv(c"TEST_SRCDIR".as_ptr()));
+        let mut corpus_db = configuration.corpus_database.to_basic_string_view();
+        let test_srcdir = null_safe_string_view(Ptr::new(getenv(c"TEST_SRCDIR".as_ptr())));
         if !test_srcdir.empty() {
-            rt::object!(
-                string,
-                prefix = str_cat(&AlphaNum::from_string_view(test_srcdir), &AlphaNum::new(c"/".as_ptr()))
+            rt::local!(prefix, string);
+            str_cat(
+                prefix.raw(),
+                Ptr::to(&mut AlphaNum::from_string_view(test_srcdir)).raw(),
+                Ptr::to(&mut AlphaNum::new(c"/".p())).raw(),
             );
-            consume_prefix(&raw mut corpus_db, string::to_basic_string_view(prefix));
+            let _prefix = rt::guard(prefix);
+            consume_prefix(corpus_db.p(), prefix.to_basic_string_view());
         }
         rt::scoped!(vector<string, allocator<string>>, extra_args = {
             rt::temp!(t, [string; 1]);
-            let a = t.p() as *mut string;
-            let mut t_2 = AlphaNum::new(c"--test_arg=--".as_ptr());
-            let mut t_3 = AlphaNum::new(rt::EMPTY.as_ptr());
-            let t_4 = AlphaNum::new(c"corpus_database=".as_ptr());
-            let t_5 = AlphaNum::from_string_view(corpus_db);
-            str_cat_with_alpha_num_and_alpha_num(a, &raw const t_2, &raw const t_3, &raw const t_4, &raw const t_5);
-            vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live()))
+            let a = t.p().cast::<string>();
+            let mut t_2 = AlphaNum::new(c"--test_arg=--".p());
+            let mut t_3 = AlphaNum::new(Ptr::new(rt::EMPTY.as_ptr()));
+            let mut t_4 = AlphaNum::new(c"corpus_database=".p());
+            let mut t_5 = AlphaNum::from_string_view(corpus_db);
+            str_cat_with_alpha_num_and_alpha_num(a.raw(), t_2.p().raw(), t_3.p().raw(), t_4.p().raw(), t_5.p().raw());
+            vector::from_initializer_list_initializer_list(initializer_list::<string>::of(t.live().raw()))
         });
         rt::object!(
             StatusOr<string>,
             test_filter = regression_test_name_for_crashing_input(
                 test_name,
-                string::to_basic_string_view(OptionalStringBasicString::deref(
-                    &raw const (*configuration).crashing_input_to_reproduce
-                ))
+                configuration.crashing_input_to_reproduce.deref().to_basic_string_view()
             )
         );
-        {
-            rt::temp!(t, LogMessageFatal);
-            if !<StatusOr<string>>::ok(test_filter) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    133,
-                    c"test_filter.ok()".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
-            }
-        }
-        {
-            rt::temp!(t, string);
-            str_replace_all(
-                ret,
-                string::to_basic_string_view(&raw const command_template),
-                initializer_list::of(&[
-                    pair::<string_view, string_view>::with_u1_string_view(
-                        *TEST_FILTER_PLACEHOLDER.p(),
-                        OperatorBase::<string>::deref(test_filter as *const OperatorBase<string>),
-                    ),
-                    pair::<string_view, string_view>::with_u1_string_view_basic_string(*EXTRA_ARGS_PLACEHOLDER.p(), {
-                        str_join(t.p(), &raw const extra_args, string_view::of(c" "));
-                        t.live()
-                    }),
-                ]),
-            );
-        }
+        fuzztest_check!(
+            test_filter.ok(),
+            c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc",
+            133,
+            c"test_filter.ok()"
+        );
+        rt::temp!(t, string);
+        str_replace_all(
+            ret.raw(),
+            rt::same_bytes(command_template.to_basic_string_view()),
+            rt::same_bytes(initializer_list::of(&[
+                pair::with_u1_string_view(
+                    *TEST_FILTER_PLACEHOLDER.p(),
+                    (*test_filter.cast::<OperatorBase<string>>()).deref(),
+                ),
+                pair::with_u1_string_view(*EXTRA_ARGS_PLACEHOLDER.p(), {
+                    str_join(t.p(), extra_args.p(), string_view::of(c" "));
+                    t.live()
+                }),
+            ])),
+        );
     } else {
-        {
-            let mut t = rt::room!(AlphaNum);
-            let mut t_2 = rt::room!(AlphaNum);
-            let mut t_3 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
-            str_replace_all(
-                ret,
-                string::to_basic_string_view(&raw const command_template),
-                initializer_list::of(&[
-                    pair::with_u1(*TEST_FILTER_PLACEHOLDER.p(), test_name),
-                    pair::<string_view, string_view>::with_u1_string_view_basic_string(*EXTRA_ARGS_PLACEHOLDER.p(), {
-                        str_cat_with_alpha_num(
-                            t_4.p(),
-                            {
-                                t = AlphaNum::new(c"--test_env=FUZZTEST_REPLAY=".as_ptr());
-                                &raw const t
-                            },
-                            {
-                                t_2 = AlphaNum::from_string_view(reproducer_path);
-                                &raw const t_2
-                            },
-                            {
-                                t_3 = AlphaNum::new(c" --test_strategy=local --test_output=streamed".as_ptr());
-                                &raw const t_3
-                            },
-                        );
-                        t_4.live()
-                    }),
-                ]),
-            );
-        }
+        let mut t = rt::room!(AlphaNum);
+        let mut t_2 = rt::room!(AlphaNum);
+        let mut t_3 = rt::room!(AlphaNum);
+        rt::temp!(t_4, string);
+        str_replace_all(
+            ret.raw(),
+            rt::same_bytes(command_template.to_basic_string_view()),
+            rt::same_bytes(initializer_list::of(&[
+                pair::with_u1(*TEST_FILTER_PLACEHOLDER.p(), test_name),
+                pair::with_u1_string_view(*EXTRA_ARGS_PLACEHOLDER.p(), {
+                    t = AlphaNum::new(c"--test_env=FUZZTEST_REPLAY=".p());
+                    t_2 = AlphaNum::from_string_view(reproducer_path);
+                    t_3 = AlphaNum::new(c" --test_strategy=local --test_output=streamed".p());
+                    str_cat_with_alpha_num(t_4.p().raw(), t.p().raw(), t_2.p().raw(), t_3.p().raw());
+                    t_4.live()
+                }),
+            ])),
+        );
     }
 }
 
@@ -736,17 +688,17 @@ pub unsafe fn print_reproduction_instructions_for_undeclared_outputs(
     let file_name = basename(reproducer_path);
     format_format_raw_sink(
         out,
-        &FormatSpecTemplate0::new(c"Reproducer file was dumped under TEST_UNDECLARED_OUTPUTS_DIR.\n".as_ptr()),
+        Ptr::to(&mut FormatSpecTemplate0::new(c"Reproducer file was dumped under TEST_UNDECLARED_OUTPUTS_DIR.\n".p())),
     );
     format_with_4_args(
         out,
-        &FormatSpecTemplate4::<524292, 524292, 524292>::new(
-            c"Make a copy of it with:\n\nmkdir -p /tmp/%s && \\\ncp -f %s /tmp/%s/%s\n\n".as_ptr(),
-        ),
+        Ptr::to(&mut FormatSpecTemplate4::<524292, 524292, 524292>::new(
+            c"Make a copy of it with:\n\nmkdir -p /tmp/%s && \\\ncp -f %s /tmp/%s/%s\n\n".p(),
+        )),
         REPRODUCER_DIR_NAME.p(),
-        &raw const reproducer_path,
+        reproducer_path.p(),
         REPRODUCER_DIR_NAME.p(),
-        &raw const file_name,
+        file_name.p(),
     );
 }
 
@@ -754,185 +706,162 @@ pub unsafe fn get_separator() -> string_view {
     string_view::of(c"\n=================================================================\n")
 }
 
-pub unsafe fn get_reproducer_output_location(ret: *mut ReproducerOutputLocation) {
-    let mut env = null_safe_string_view(getenv(c"FUZZTEST_REPRODUCERS_OUT_DIR".as_ptr()));
+pub unsafe fn get_reproducer_output_location(ret: Ptr<ReproducerOutputLocation>) {
+    let mut env = null_safe_string_view(Ptr::new(getenv(c"FUZZTEST_REPRODUCERS_OUT_DIR".as_ptr())));
     if !env.empty() {
-        *ret = ReproducerOutputLocation {
+        *ret.m() = ReproducerOutputLocation {
             dir_path: string::with_string_view(env, rt::zeroed!(allocator<i8>)),
             type_: ReproducerOutputLocationType::UserSpecified,
         };
         return;
     }
-    env = null_safe_string_view(getenv(c"TEST_UNDECLARED_OUTPUTS_DIR".as_ptr()));
+    env = null_safe_string_view(Ptr::new(getenv(c"TEST_UNDECLARED_OUTPUTS_DIR".as_ptr())));
     if !env.empty() {
-        let mut path = rt::room!(path);
-        div(
-            &raw mut path,
-            &rt::scoped(path::from_string(
-                &mut rt::scoped(string::with_string_view(env, rt::zeroed!(allocator<i8>))).0,
-            ))
-            .0,
-            &rt::scoped(path::from_string(
-                &mut rt::scoped(string::with_string_view(*REPRODUCER_DIR_NAME.p(), rt::zeroed!(allocator<i8>))).0,
-            ))
-            .0,
-        );
-        let _path = rt::guard(&raw mut path);
-        path::string(&raw mut (*ret).dir_path, &raw const path);
-        (*ret).type_ = ReproducerOutputLocationType::TestUndeclaredOutputs;
+        rt::object!(path, mut path = div(Ptr::to(&mut rt::scoped(path::from_string(Ptr::to(&mut rt::scoped(string::with_string_view(env, rt::zeroed!(allocator<i8>))).0))).0), Ptr::to(&mut rt::scoped(path::from_string(Ptr::to(&mut rt::scoped(string::with_string_view(*REPRODUCER_DIR_NAME.p(), rt::zeroed!(allocator<i8>))).0))).0)));
+        path.string(ret.dir_path.p());
+        ret.m().type_ = ReproducerOutputLocationType::TestUndeclaredOutputs;
         return;
     }
-    *ret = ReproducerOutputLocation {
-        dir_path: string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>)),
+    *ret.m() = ReproducerOutputLocation {
+        dir_path: string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>)),
         type_: ReproducerOutputLocationType::Unspecified,
     };
 }
 
 pub unsafe fn print_reproducer_if_requested(
     out: FormatRawSink,
-    test: *const FuzzTest,
-    configuration: *const Configuration,
-    reproducer_path: *mut string,
+    test: Ptr<FuzzTest>,
+    configuration: Ptr<Configuration>,
+    reproducer_path: Ptr<string>,
 ) {
-    let is_reproducer_in_corpus_db = !configuration.is_null()
-        && OptionalStringBasicString::to_bool(&raw const (*configuration).crashing_input_to_reproduce);
+    let is_reproducer_in_corpus_db = !configuration.is_null() && configuration.crashing_input_to_reproduce.to_bool();
     if !is_reproducer_in_corpus_db {
-        if string::empty(reproducer_path) {
+        if reproducer_path.empty() {
             return;
         }
     }
-    if !configuration.is_null()
-        && OptionalStringBasicString::to_bool(&raw const (*configuration).reproduction_command_template)
-    {
+    if !configuration.is_null() && configuration.reproduction_command_template.to_bool() {
         format_with_arg(
             out,
-            &FormatSpecTemplate::<524292>::new(c"%s=== Reproduction command\n\n".as_ptr()),
-            &get_separator(),
+            Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s=== Reproduction command\n\n".p())),
+            Ptr::to(&mut get_separator()),
         );
     } else {
-        format_with_arg(out, &FormatSpecTemplate::<524292>::new(c"%s=== Reproducer\n\n".as_ptr()), &get_separator());
+        format_with_arg(
+            out,
+            Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s=== Reproducer\n\n".p())),
+            Ptr::to(&mut get_separator()),
+        );
     }
-    rt::object!(
-        string,
-        test_name = str_cat_with_alpha_num(
-            &AlphaNum::from_string(FuzzTest::suite_name(test)),
-            &AlphaNum::new(c".".as_ptr()),
-            &AlphaNum::from_string(FuzzTest::test_name(test))
-        )
+    rt::local!(test_name, string);
+    str_cat_with_alpha_num(
+        test_name.raw(),
+        Ptr::to(&mut AlphaNum::from_string(test.suite_name())).raw(),
+        Ptr::to(&mut AlphaNum::new(c".".p())).raw(),
+        Ptr::to(&mut AlphaNum::from_string(test.test_name())).raw(),
     );
+    let _test_name = rt::guard(test_name);
     if !is_reproducer_in_corpus_db {
         rt::object!(ReproducerOutputLocation, out_location = get_reproducer_output_location());
-        match (*out_location).type_ {
+        match out_location.type_ {
             ReproducerOutputLocationType::UserSpecified => {
                 format_with_arg(
                     out,
-                    &FormatSpecTemplate::<524292>::new(c"Reproducer file was dumped at:\n%s\n".as_ptr()),
+                    Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"Reproducer file was dumped at:\n%s\n".p())),
                     reproducer_path,
                 );
             }
             ReproducerOutputLocationType::TestUndeclaredOutputs => {
                 print_reproduction_instructions_for_undeclared_outputs(
                     out,
-                    string::to_basic_string_view(test_name),
-                    string::to_basic_string_view(reproducer_path),
+                    test_name.to_basic_string_view(),
+                    reproducer_path.to_basic_string_view(),
                 );
-                {
-                    let mut t = rt::room!(AlphaNum);
-                    let mut t_2 = rt::room!(AlphaNum);
-                    let mut t_3 = rt::room!(AlphaNum);
-                    let mut t_4 = rt::room!(AlphaNum);
-                    rt::temp!(t_5, string);
+                let mut t = rt::room!(AlphaNum);
+                let mut t_2 = rt::room!(AlphaNum);
+                let mut t_3 = rt::room!(AlphaNum);
+                let mut t_4 = rt::room!(AlphaNum);
+                rt::temp!(t_5, string);
+                reproducer_path.assign_move({
+                    t = AlphaNum::new(c"/tmp/".p());
+                    t_2 = AlphaNum::from_string_view(*REPRODUCER_DIR_NAME.p());
+                    t_3 = AlphaNum::new(c"/".p());
+                    t_4 = AlphaNum::from_string_view(basename(reproducer_path.to_basic_string_view()));
                     str_cat_with_alpha_num_and_alpha_num(
-                        t_5.p(),
-                        {
-                            t = AlphaNum::new(c"/tmp/".as_ptr());
-                            &raw const t
-                        },
-                        {
-                            t_2 = AlphaNum::from_string_view(*REPRODUCER_DIR_NAME.p());
-                            &raw const t_2
-                        },
-                        {
-                            t_3 = AlphaNum::new(c"/".as_ptr());
-                            &raw const t_3
-                        },
-                        {
-                            t_4 = AlphaNum::from_string_view(basename(string::to_basic_string_view(reproducer_path)));
-                            &raw const t_4
-                        },
+                        t_5.p().raw(),
+                        t.p().raw(),
+                        t_2.p().raw(),
+                        t_3.p().raw(),
+                        t_4.p().raw(),
                     );
-                    string::assign_move(reproducer_path, t_5.live());
-                }
+                    t_5.live()
+                });
             }
             _ => {
                 rt::temp!(t, LogMessageFatal);
                 construct_with_file(
-                    t.p(),
+                    t.p().raw(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
                     223,
                 );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                    rt::literal(b"unsupported reproducer output location type to print reproduction command for\0"),
-                ));
+                rt::zeroed!(Voidify).and(t.live().internal_stream().shl_i8::<78>(Ptr::new(rt::literal(
+                    b"unsupported reproducer output location type to print reproduction command for\0",
+                ))));
             }
         }
     }
-    {
-        rt::temp!(t, string);
-        format_with_arg::<string, _>(out, &FormatSpecTemplate::<524292>::new(c"%s\n\n".as_ptr()), {
-            get_reproduction_command(
-                t.p(),
-                configuration,
-                string::to_basic_string_view(reproducer_path),
-                string::to_basic_string_view(test_name),
-            );
-            t.live()
-        });
-    }
+    rt::temp!(t, string);
+    format_with_arg::<string, _>(out, Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s\n\n".p())), {
+        get_reproduction_command(
+            t.p(),
+            configuration,
+            reproducer_path.to_basic_string_view(),
+            test_name.to_basic_string_view(),
+        );
+        t.live()
+    });
 }
 
 pub static CRASH_HANDLER_HOOK: rt::Global<Option<unsafe fn()>> = rt::Global::zeroed();
 
 impl Runtime {
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).external_failure_was_detected = AtomicBool::from_value(false);
-        (*this).should_terminate_on_non_fatal_failure = true;
-        (*this).skipping_requested = AtomicBool::from_value(false);
-        (*this).termination_requested = AtomicBool::from_value(false);
-        (*this).run_mode = RunMode::UnitTest;
-        (*this).creation_time = now();
-        (*this).test_counter = 0;
-        (*this).reporter_enabled = false;
-        (*this).current_args = ptr::null_mut();
-        (*this).current_test = ptr::null();
-        (*this).stats = ptr::null();
-        (*this).clock_fn = None;
-        (*this).watchdog_spinlock = RuntimeSpinlock::new();
-        Time::construct(&raw mut (*this).current_iteration_start_time);
-        (*this).test_iteration_started = false;
-        (*this).watchdog_limit_exceeded = false;
-        (*this).crash_metadata_listeners = vector::new();
-        (*this).crash_type = OptionalStringBasicString::new();
+    pub unsafe fn construct(&self) {
+        self.m().external_failure_was_detected = AtomicBool::from_value(false);
+        self.m().should_terminate_on_non_fatal_failure = true;
+        self.m().skipping_requested = AtomicBool::from_value(false);
+        self.m().termination_requested = AtomicBool::from_value(false);
+        self.m().run_mode = RunMode::UnitTest;
+        self.m().creation_time = now();
+        self.m().test_counter = 0;
+        self.m().reporter_enabled = false;
+        self.m().current_args = Ptr::null();
+        self.m().current_test = Ptr::null();
+        self.m().stats = Ptr::null();
+        self.m().clock_fn = None;
+        self.m().watchdog_spinlock = RuntimeSpinlock::new();
+        self.current_iteration_start_time.construct();
+        self.m().test_iteration_started = false;
+        self.m().watchdog_limit_exceeded = false;
+        self.m().crash_metadata_listeners = vector::<AnyInvocable_2, allocator<AnyInvocable_2>>::new();
+        self.m().crash_type = OptionalStringBasicString::new();
         fuzz_test_set_sanitizer_error_summary_callback(Some(|crash_type_data: *const i8, crash_type_size: usize| {
-            Self::set_crash_type_if_unset(
-                Self::instance(),
+            let crash_type_data = Ptr::new(crash_type_data);
+            Self::instance().set_crash_type_if_unset(Ptr::to(
                 &mut rt::scoped(string::with_value_and_n(crash_type_data, crash_type_size, rt::zeroed!(allocator<i8>)))
                     .0,
-            );
+            ));
         }));
-        let crash_metadata_path = getenv(c"FUZZTEST_CRASH_METADATA_PATH".as_ptr()) as *const i8;
+        let crash_metadata_path = Ptr::new(getenv(c"FUZZTEST_CRASH_METADATA_PATH".as_ptr()));
         if !crash_metadata_path.is_null() {
             // stack_frames
-            {
-                let mut t = rt::room!(RuntimeClosure);
-                rt::temp!(t_2, AnyInvocable_2);
-                AnyInvocable_2::construct::<RuntimeClosure>(t_2.p(), {
+            let mut t = rt::room!(RuntimeClosure);
+            rt::object!(
+                t_2 = AnyInvocable_2::construct({
                     t = RuntimeClosure { crash_metadata_path };
-                    &raw mut t
-                });
-                Self::register_crash_metadata_listener(this, t_2.live());
-            }
+                    t.p()
+                })
+            );
+            self.register_crash_metadata_listener(t_2);
         }
     }
 }
@@ -940,315 +869,282 @@ impl Runtime {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RuntimeClosure {
-    pub crash_metadata_path: *const i8,
+    pub crash_metadata_path: Ptr<i8>,
 }
 
 impl RuntimeClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, crash_type: string_view, p2: Span<string>) {
-        write_file(string_view::from_value((*this).crash_metadata_path), crash_type);
+    pub unsafe fn call(&self, crash_type: string_view, p2: Span<string>) {
+        write_file(string_view::from_value(self.crash_metadata_path), crash_type);
     }
 }
-
-rt::forward!(RuntimeClosure as CallWithIndex<string_view, Span<string>>: call(this: *const Self, crash_type: string_view, p2: Span<string>) = Self::call);
 
 impl Runtime {
     /// Returns the file path of the reproducer.
     /// Returns empty string if no reproducer file is dumped.
     /// TODO(lszekeres): Return absl::StatusOr when write_data_to_dir returns StatusOr.
-    pub unsafe fn dump_reproducer(ret: *mut string, this: *const Self) {
+    pub unsafe fn dump_reproducer(&self, ret: Ptr<string>) {
         rt::object!(ReproducerOutputLocation, out_location = get_reproducer_output_location());
-        if matches!((*out_location).type_, ReproducerOutputLocationType::Unspecified) {
+        if matches!(out_location.type_, ReproducerOutputLocationType::Unspecified) {
             fprintf_io_file(
                 get_stderr(),
-                &FormatSpecTemplate0::new(
-                    c"[.] No reproducer output location specified - not writing the reproducer file.\n".as_ptr(),
-                ),
+                Ptr::to(&mut FormatSpecTemplate0::new(
+                    c"[.] No reproducer output location specified - not writing the reproducer file.\n".p(),
+                )),
             );
-            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
             return;
         }
-        if matches!((*out_location).type_, ReproducerOutputLocationType::ReportToController) {
+        if matches!(out_location.type_, ReproducerOutputLocationType::ReportToController) {
             fprintf_io_file(
                 get_stderr(),
-                &FormatSpecTemplate0::new(
+                Ptr::to(&mut FormatSpecTemplate0::new(
                     c"[.] Reproducer will be reported to the FuzzTest controller - not writing the reproducer file.\n"
-                        .as_ptr(),
-                ),
+                        .p(),
+                )),
             );
-            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
             return;
         }
-        {
+        if !!out_location.dir_path.empty() {
             rt::temp!(t, LogMessageFatal);
-            if !!string::empty(&raw const (*out_location).dir_path) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    267,
-                    c"!out_location.dir_path.empty()".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                    rt::literal(b"Reproducer output directory must not be empty if not reporting to controller.\0"),
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                267,
+                c"!out_location.dir_path.empty()".as_ptr(),
+            );
+            rt::zeroed!(Voidify).and(t.live().internal_stream().shl_i8::<78>(Ptr::new(rt::literal(
+                b"Reproducer output directory must not be empty if not reporting to controller.\0",
+            ))));
         }
         rt::local!(content, string);
         {
-            rt::temp!(t, IRObject);
-            UntypedDomain::serialize_corpus(
-                t.p(),
-                (*(*this).current_args).domain,
-                (*(*this).current_args).corpus_value,
-            );
-            serialize_ir_object(content, t.live(), true);
+            rt::object!(IRObject, t = self.current_args.domain.serialize_corpus(self.current_args.corpus_value));
+            serialize_ir_object(content, t, true);
         }
         let _content = rt::guard(content);
-        write_data_to_dir(
-            ret,
-            string::to_basic_string_view(content),
-            string::to_basic_string_view(&raw const (*out_location).dir_path),
-        );
+        write_data_to_dir(ret, content.to_basic_string_view(), out_location.dir_path.to_basic_string_view());
         let _path = rt::guard(ret);
-        if string::empty(ret) {
+        if ret.empty() {
             fprintf_io_file(
                 get_stderr(),
-                &FormatSpecTemplate0::new(c"[!] Failed to write reproducer file!\n".as_ptr()),
+                Ptr::to(&mut FormatSpecTemplate0::new(c"[!] Failed to write reproducer file!\n".p())),
             );
         }
         core::mem::forget(_path);
     }
 
-    pub unsafe fn print_final_stats(this: *const Self, out: FormatRawSink) {
-        format_with_arg(out, &FormatSpecTemplate::<524292>::new(c"%s=== Fuzzing stats\n\n".as_ptr()), &get_separator());
-        let fuzzing_time = sub_time(rt::known((*this).clock_fn)(), (*(*this).stats).start_time);
+    pub unsafe fn print_final_stats(&self, out: FormatRawSink) {
+        format_with_arg(
+            out,
+            Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s=== Fuzzing stats\n\n".p())),
+            Ptr::to(&mut get_separator()),
+        );
+        let fuzzing_time = sub_time(rt::known(self.clock_fn)(), self.stats.start_time);
         {
             rt::temp!(t, string);
-            format_with_arg::<string, _>(out, &FormatSpecTemplate::<524292>::new(c"Elapsed time: %s\n".as_ptr()), {
-                format_duration(t.p(), fuzzing_time);
-                t.live()
-            });
+            format_with_arg::<string, _>(
+                out,
+                Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"Elapsed time: %s\n".p())),
+                {
+                    format_duration(t.p().raw(), fuzzing_time);
+                    t.live()
+                },
+            );
         }
         format_with_arg(
             out,
-            &FormatSpecTemplate::<655355>::new(c"Total runs: %d\n".as_ptr()),
-            &raw const (*(*this).stats).runs,
+            Ptr::to(&mut FormatSpecTemplate::<655355>::new(c"Total runs: %d\n".p())),
+            self.stats.runs.p(),
         );
         format_with_arg(
             out,
-            &FormatSpecTemplate::<655355>::new(c"Edges covered: %d\n".as_ptr()),
-            &raw const (*(*this).stats).edges_covered,
+            Ptr::to(&mut FormatSpecTemplate::<655355>::new(c"Edges covered: %d\n".p())),
+            self.stats.edges_covered.p(),
         );
         format_with_arg(
             out,
-            &FormatSpecTemplate::<655355>::new(c"Total edges: %d\n".as_ptr()),
-            &raw const (*(*this).stats).total_edges,
+            Ptr::to(&mut FormatSpecTemplate::<655355>::new(c"Total edges: %d\n".p())),
+            self.stats.total_edges.p(),
         );
         format_with_arg(
             out,
-            &FormatSpecTemplate::<655355>::new(c"Corpus size: %d\n".as_ptr()),
-            &raw const (*(*this).stats).useful_inputs,
+            Ptr::to(&mut FormatSpecTemplate::<655355>::new(c"Corpus size: %d\n".p())),
+            self.stats.useful_inputs.p(),
         );
         format_with_arg(
             out,
-            &FormatSpecTemplate::<655355>::new(c"Max stack used: %d\n".as_ptr()),
-            &raw const (*(*this).stats).max_stack_used,
+            Ptr::to(&mut FormatSpecTemplate::<655355>::new(c"Max stack used: %d\n".p())),
+            self.stats.max_stack_used.p(),
         );
     }
 
-    pub unsafe fn print_report(this: *const Self, out: FormatRawSink) {
+    pub unsafe fn print_report(&self, out: FormatRawSink) {
         // We don't want to try and print a fuzz report when we are not running a fuzz
         // test, even if we got a crash.
-        if !(*this).reporter_enabled {
+        if !self.reporter_enabled {
             return;
         }
         let coverage = get_execution_coverage();
         if !coverage.is_null() {
             // Turn off tracing to avoid having the report trigger more problems during
             // tracing, potentially leading to stack overflow.
-            ExecutionCoverage::set_is_tracing(coverage, false);
+            coverage.set_is_tracing(false);
         }
         if (*CRASH_HANDLER_HOOK.p()).is_some() {
             rt::known(*CRASH_HANDLER_HOOK.p())();
         }
-        let mut begin = vector::begin(&raw const (*this).crash_metadata_listeners);
-        let end = vector::end(&raw const (*this).crash_metadata_listeners);
-        while !eq_wrap_iter_wrap_iter(begin, end) {
+        let begin = self.crash_metadata_listeners.begin();
+        let end = self.crash_metadata_listeners.end();
+        while !eq_wrap_iter(begin, end) {
             {
                 let listener = FunctionRef::new(begin.deref());
                 rt::local!(final_crash_type, string);
                 {
                     rt::temp!(t, string);
                     str_cat(
-                        final_crash_type,
-                        &AlphaNum::new(if (*this).current_args.is_null() {
-                            c"SETUP FAILURE: ".as_ptr()
+                        final_crash_type.raw(),
+                        Ptr::to(&mut AlphaNum::new(if self.current_args.is_null() {
+                            c"SETUP FAILURE: ".p()
                         } else {
-                            rt::EMPTY.as_ptr()
-                        }),
-                        &AlphaNum::from_string({
-                            OptionalStringBasicString::value_or(
-                                t.p(),
-                                &raw const (*this).crash_type,
-                                rt::literal(b"Generic crash\0"),
-                            );
+                            Ptr::new(rt::EMPTY.as_ptr())
+                        }))
+                        .raw(),
+                        Ptr::to(&mut AlphaNum::from_string({
+                            self.crash_type.value_or_i8(t.p(), Ptr::new(rt::literal(b"Generic crash\0")));
                             t.live()
-                        }),
+                        }))
+                        .raw(),
                     );
                 }
                 let _final_crash_type = rt::guard(final_crash_type);
-                listener.base.call(string::to_basic_string_view(final_crash_type), <Span<string>>::new());
+                listener.call_4(final_crash_type.to_basic_string_view(), Span::<string>::new());
             }
-            __wrap_iter::<*const AnyInvocable_2>::inc(&raw mut begin);
+            begin.inc();
         }
-        if !matches!(Self::run_mode(this), RunMode::UnitTest) {
-            Self::print_final_stats(this, out);
+        if !matches!(self.run_mode(), RunMode::UnitTest) {
+            self.print_final_stats(out);
         }
-        if !(*this).current_args.is_null() {
+        if !self.current_args.is_null() {
             format_with_arg(
                 out,
-                &FormatSpecTemplate::<524292>::new(c"%s=== BUG FOUND!\n\n".as_ptr()),
-                &get_separator(),
+                Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s=== BUG FOUND!\n\n".p())),
+                Ptr::to(&mut get_separator()),
             );
             format_with_4_args(
                 out,
-                &FormatSpecTemplate4::<524292, 655355, 524292>::new(
-                    c"%s:%d: Counterexample found for %s.%s.\n".as_ptr(),
-                ),
-                FuzzTest::file((*this).current_test),
-                &FuzzTest::line((*this).current_test),
-                FuzzTest::suite_name((*this).current_test),
-                FuzzTest::test_name((*this).current_test),
+                Ptr::to(&mut FormatSpecTemplate4::<524292, 655355, 524292>::new(
+                    c"%s:%d: Counterexample found for %s.%s.\n".p(),
+                )),
+                self.current_test.file(),
+                Ptr::to(&mut self.current_test.line()),
+                self.current_test.suite_name(),
+                self.current_test.test_name(),
             );
-            let printer = UntypedDomain::get_printer((*(*this).current_args).domain);
+            let printer = self.current_args.domain.get_printer();
             // element_formatter=
-            GenericPrinter::print_formatted_aggregate_value(
-                &raw const printer,
-                (*(*this).current_args).corpus_value,
+            printer.print_formatted_aggregate_value(
+                self.current_args.corpus_value,
                 out,
                 PrintMode::HumanReadable,
                 /* prefix= */ string_view::of(c"The test fails with input:"),
                 /* suffix= */ string_view::of(c"\n"),
-                function_ref::FunctionRef::new::<RuntimePrintReportClosure, *mut RuntimePrintReportClosure>(
-                    &mut RuntimePrintReportClosure { _empty: 0 },
-                ),
+                rt::function_ref!(|out: FormatRawSink, idx: usize, element: string_view| {
+                    let trim = element.size() > VALUE_MAX_PRINT_LENGTH;
+                    format_usize(
+                        out,
+                        Ptr::to(&mut FormatSpecTemplate3::<655355, 524292, 524292>::new(c"\nargument %d: %s%s".p())),
+                        idx.p(),
+                        Ptr::to(&mut if trim { element.substr_i8(0, VALUE_MAX_PRINT_LENGTH) } else { element }),
+                        Ptr::to(&mut if trim {
+                            *TRIM_INDICATOR.p()
+                        } else {
+                            string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData }
+                        }),
+                    );
+                }),
             );
             // There doesn't seem to be a good way to generate a reproducer test when
             // the test uses a fixture (see b/241271658).
-            if !FuzzTest::uses_fixture((*this).current_test) {
+            if !self.current_test.uses_fixture() {
                 format_with_arg(
                     out,
-                    &FormatSpecTemplate::<524292>::new(c"%s=== Regression test draft\n\n".as_ptr()),
-                    &get_separator(),
+                    Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s=== Regression test draft\n\n".p())),
+                    Ptr::to(&mut get_separator()),
                 );
                 format_with_2_args(
                     out,
-                    &FormatSpecTemplate2::<524292, 524292>::new(c"TEST(%1$s, %2$sRegression) {\n  %2$s(\n".as_ptr()),
-                    FuzzTest::suite_name((*this).current_test),
-                    FuzzTest::test_name((*this).current_test),
+                    Ptr::to(&mut FormatSpecTemplate2::<524292, 524292>::new(
+                        c"TEST(%1$s, %2$sRegression) {\n  %2$s(\n".p(),
+                    )),
+                    self.current_test.suite_name(),
+                    self.current_test.test_name(),
                 );
                 // element_formatter=
-                GenericPrinter::print_formatted_aggregate_value(
-                    &raw const printer,
-                    (*(*this).current_args).corpus_value,
+                printer.print_formatted_aggregate_value(
+                    self.current_args.corpus_value,
                     out,
                     PrintMode::SourceCode,
-                    /* prefix= */ string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
-                    /* suffix= */ string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
-                    function_ref::FunctionRef::new::<RuntimePrintReportClosure_2, *mut RuntimePrintReportClosure_2>(
-                        &mut RuntimePrintReportClosure_2 { _empty: 0 },
-                    ),
+                    /* prefix= */
+                    string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
+                    /* suffix= */
+                    string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
+                    rt::function_ref!(|out: FormatRawSink, idx: usize, element: string_view| {
+                        if idx != 0 {
+                            format_format_raw_sink(out, Ptr::to(&mut FormatSpecTemplate0::new(c",\n".p())));
+                        }
+                        let trim = element.size() > VALUE_MAX_PRINT_LENGTH;
+                        format_with_2_args::<string_view, string_view, _, _>(
+                            out,
+                            Ptr::to(&mut FormatSpecTemplate2::<524292, 524292>::new(c"    %s%s".p())),
+                            Ptr::to(&mut if trim { element.substr_i8(0, VALUE_MAX_PRINT_LENGTH) } else { element }),
+                            Ptr::to(&mut if trim {
+                                *TRIM_INDICATOR.p()
+                            } else {
+                                string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData }
+                            }),
+                        );
+                    }),
                 );
-                format_format_raw_sink(out, &FormatSpecTemplate0::new(c"\n  );\n".as_ptr()));
-                format_format_raw_sink(out, &FormatSpecTemplate0::new(c"}\n".as_ptr()));
-                format_format_raw_sink(out, &FormatSpecTemplate0::new(c"\nPlease note that the code generated above is best effort and is intended\nto be used as a draft regression test.\nFor reproducing findings please rely on file based reproduction.\n".as_ptr()));
+                format_format_raw_sink(out, Ptr::to(&mut FormatSpecTemplate0::new(c"\n  );\n".p())));
+                format_format_raw_sink(out, Ptr::to(&mut FormatSpecTemplate0::new(c"}\n".p())));
+                format_format_raw_sink(out, Ptr::to(&mut FormatSpecTemplate0::new(c"\nPlease note that the code generated above is best effort and is intended\nto be used as a draft regression test.\nFor reproducing findings please rely on file based reproduction.\n".p())));
             }
-            rt::object!(string, reproducer_path = Self::dump_reproducer(this));
+            rt::object!(string, reproducer_path = self.dump_reproducer());
             print_reproducer_if_requested(
                 out,
-                (*this).current_test,
-                (*this).current_configuration,
-                &mut rt::scoped(string::new_copy(reproducer_path)).0,
+                self.current_test,
+                self.current_configuration,
+                Ptr::to(&mut rt::scoped(string::new_copy(reproducer_path)).0),
             );
         } else {
             format_with_arg(
                 out,
-                &FormatSpecTemplate::<524292>::new(c"%s=== SETUP FAILURE!\n\n".as_ptr()),
-                &get_separator(),
+                Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s=== SETUP FAILURE!\n\n".p())),
+                Ptr::to(&mut get_separator()),
             );
             format_with_4_args(
                 out,
-                &FormatSpecTemplate4::<524292, 655355, 524292>::new(c"%s:%d: There was a problem with %s.%s.".as_ptr()),
-                FuzzTest::file((*this).current_test),
-                &FuzzTest::line((*this).current_test),
-                FuzzTest::suite_name((*this).current_test),
-                FuzzTest::test_name((*this).current_test),
+                Ptr::to(&mut FormatSpecTemplate4::<524292, 655355, 524292>::new(
+                    c"%s:%d: There was a problem with %s.%s.".p(),
+                )),
+                self.current_test.file(),
+                Ptr::to(&mut self.current_test.line()),
+                self.current_test.suite_name(),
+                self.current_test.test_name(),
             );
-            if !rt::load_volatile::<*const string>(TEST_ABORT_MESSAGE.p()).is_null() {
+            if !rt::load_volatile::<Ptr<string>>(TEST_ABORT_MESSAGE.p()).is_null() {
                 format_with_arg::<string, _>(
                     out,
-                    &FormatSpecTemplate::<524292>::new(c"%s".as_ptr()),
-                    rt::load_volatile::<*const string>(TEST_ABORT_MESSAGE.p()),
+                    Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s".p())),
+                    rt::load_volatile::<Ptr<string>>(TEST_ABORT_MESSAGE.p()),
                 );
             }
         }
-        format_with_arg(out, &FormatSpecTemplate::<524292>::new(c"%s".as_ptr()), &get_separator());
+        format_with_arg(out, Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"%s".p())), Ptr::to(&mut get_separator()));
     }
 }
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimePrintReportClosure {
-    pub _empty: u8,
-}
-
-impl RuntimePrintReportClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, out: FormatRawSink, idx: usize, element: string_view) {
-        let trim = element.size() > VALUE_MAX_PRINT_LENGTH;
-        format_usize(
-            out,
-            &FormatSpecTemplate3::<655355, 524292, 524292>::new(c"\nargument %d: %s%s".as_ptr()),
-            &raw const idx,
-            &if trim { element.substr_i8(0, VALUE_MAX_PRINT_LENGTH) } else { element },
-            &if trim {
-                *TRIM_INDICATOR.p()
-            } else {
-                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData }
-            },
-        );
-    }
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct RuntimePrintReportClosure_2 {
-    pub _empty: u8,
-}
-
-impl RuntimePrintReportClosure_2 {
-    #[inline]
-    pub unsafe fn call(this: *const Self, out: FormatRawSink, idx: usize, element: string_view) {
-        if idx != 0 {
-            format_format_raw_sink(out, &FormatSpecTemplate0::new(c",\n".as_ptr()));
-        }
-        let trim = element.size() > VALUE_MAX_PRINT_LENGTH;
-        format_with_2_args::<string_view, string_view, _, _>(
-            out,
-            &FormatSpecTemplate2::<524292, 524292>::new(c"    %s%s".as_ptr()),
-            &if trim { element.substr_i8(0, VALUE_MAX_PRINT_LENGTH) } else { element },
-            &if trim {
-                *TRIM_INDICATOR.p()
-            } else {
-                string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData }
-            },
-        );
-    }
-}
-
-rt::forward!(RuntimePrintReportClosure as Call<FormatRawSink, usize, string_view>: call(this: *const Self, out: FormatRawSink, idx: usize, element: string_view) = Self::call);
-rt::forward!(RuntimePrintReportClosure_2 as Call<FormatRawSink, usize, string_view>: call(this: *const Self, out: FormatRawSink, idx: usize, element: string_view) = Self::call);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1256,75 +1152,78 @@ pub struct RuntimeWatchdog {
     pub watchdog_thread_started: AtomicBool,
     pub stop_requested: AtomicBool,
     pub watchdog_thread: thread,
-    pub runtime: *mut Runtime,
+    pub runtime: Ptr<Runtime>,
 }
 
 impl RuntimeWatchdog {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, runtime: *mut Runtime) {
-        (*this).watchdog_thread_started = AtomicBool::from_value(false);
-        (*this).stop_requested = AtomicBool::from_value(false);
-        (*this).watchdog_thread = thread::new();
-        (*this).runtime = runtime;
+    pub unsafe fn construct(&self, runtime: Ptr<Runtime>) {
+        self.m().watchdog_thread_started = AtomicBool::from_value(false);
+        self.m().stop_requested = AtomicBool::from_value(false);
+        self.m().watchdog_thread = thread::new();
+        self.m().runtime = runtime;
         {
             let mut t = rt::room!(rt::MemberFn);
-            let mut t_2 = rt::room!(__bind_front_t<*mut Self, TupleMemberPtr<*mut Self>>);
-            rt::temp!(t_3, thread);
-            thread::construct_from_member_bind_front_t(t_3.p(), {
-                t = rt::MemberFn::new(Self::watchdog_loop as unsafe fn(*mut Self));
-                t_2 = bind_front::<_, TupleMemberPtr<*mut Self>>(&raw mut t, this);
-                &raw mut t_2
-            });
-            thread::assign_move(&raw mut (*this).watchdog_thread, t_3.live());
+            let mut t_2 = rt::room!(__bind_front_t<Ptr<Self>>);
+            rt::object!(
+                t_3 = thread::construct_from_member_bind_front_t({
+                    t = rt::MemberFn::new(Self::watchdog_loop_plain as unsafe fn(*mut Self));
+                    t_2 = bind_front(t.p(), self.p());
+                    t_2.p()
+                })
+            );
+            self.watchdog_thread.assign_move(t_3);
         }
-        while !__atomic_base::to_value(&raw const (*this).watchdog_thread_started.base) {
+        while !AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::to_value(&self.watchdog_thread_started) {
             yield_();
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicBool::assign(&raw mut (*this).stop_requested, true);
-        join(&raw mut (*this).watchdog_thread);
-        dispose_46(&raw mut (*this).watchdog_thread);
+    pub unsafe fn destroy(&self) {
+        self.stop_requested.assign(true);
+        join(self.watchdog_thread.p().raw());
+        dispose_46(self.watchdog_thread.p().raw());
     }
 
     #[inline]
-    pub unsafe fn watchdog_loop(this: *mut Self) {
-        AtomicBool::assign(&raw mut (*this).watchdog_thread_started, true);
-        while !__atomic_base::to_value(&raw const (*this).stop_requested.base) {
-            Runtime::check_watchdog_limits((*this).runtime);
-            RuntimeSpinlock::lock(&raw mut (*(*this).runtime).watchdog_spinlock);
-            if (*(*this).runtime).watchdog_limit_exceeded {
-                RuntimeSpinlock::unlock(&raw mut (*(*this).runtime).watchdog_spinlock);
+    pub unsafe fn watchdog_loop(&self) {
+        self.watchdog_thread_started.assign(true);
+        while !AtomicBaseFalse::<bool, __cxx_atomic_base_impl<bool>>::to_value(&self.stop_requested) {
+            self.runtime.check_watchdog_limits();
+            self.runtime.watchdog_spinlock.lock();
+            if self.runtime.watchdog_limit_exceeded {
+                self.runtime.watchdog_spinlock.unlock();
                 break;
             }
-            RuntimeSpinlock::unlock(&raw mut (*(*this).runtime).watchdog_spinlock);
+            self.runtime.watchdog_spinlock.unlock();
             sleep_for(seconds_i32(1));
         }
     }
+
+    pub unsafe fn watchdog_loop_plain(p0: *mut Self) { (*p0).watchdog_loop() }
 }
 
 impl rt::Destroy for RuntimeWatchdog {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RuntimeWatchdog) { RuntimeWatchdog::destroy(this) }
+    unsafe fn destroy(this: *mut RuntimeWatchdog) { RuntimeWatchdog::destroy(&*this) }
 }
 
 impl Runtime {
     /// Returns a watchdog that periodically checks the time and memory limits in a
     /// separate thread. The watchdog handles the logic of starting and joining the
     /// thread. The runtime must outlive the watchdog.
-    pub unsafe fn create_watchdog(ret: *mut RuntimeWatchdog, this: *mut Self) { RuntimeWatchdog::construct(ret, this); }
+    pub unsafe fn create_watchdog(&self, ret: Ptr<RuntimeWatchdog>) { ret.construct(self.p()); }
 }
 
 impl RuntimeSpinlock {
-    pub unsafe fn lock(this: *mut Self) {
-        while atomic_flag::test_and_set(&raw mut (*this).locked, MEMORY_ORDER_ACQ_REL) {
+    pub unsafe fn lock(&self) {
+        while self.locked.test_and_set(MEMORY_ORDER_ACQ_REL) {
             yield_();
         }
     }
 
-    pub unsafe fn unlock(this: *mut Self) { atomic_flag::clear(&raw mut (*this).locked, MEMORY_ORDER_RELEASE); }
+    pub unsafe fn unlock(&self) { self.locked.clear(MEMORY_ORDER_RELEASE); }
 }
 
 pub unsafe fn get_peak_rss_bytes() -> usize {
@@ -1346,7 +1245,7 @@ pub unsafe fn get_peak_rss_bytes() -> usize {
         ru_nvcsw: 0,
         ru_nivcsw: 0,
     };
-    if getrusage(RUSAGE_SELF, &raw mut usage) != 0 {
+    if getrusage(RUSAGE_SELF, usage.p().raw()) != 0 {
         return 0;
     }
     // On Linux, ru_maxrss is in KiB.
@@ -1355,143 +1254,122 @@ pub unsafe fn get_peak_rss_bytes() -> usize {
 
 impl Runtime {
     /// Checks time and memory limits. Aborts the process if any limit is exceeded.
-    pub unsafe fn check_watchdog_limits(this: *mut Self) {
+    pub unsafe fn check_watchdog_limits(&self) {
         // Centipede runner has its own watchdog.
 
-        RuntimeSpinlock::lock(&raw mut (*this).watchdog_spinlock);
-        if (*this).current_configuration.is_null() || !(*this).test_iteration_started || (*this).watchdog_limit_exceeded
-        {
-            RuntimeSpinlock::unlock(&raw mut (*this).watchdog_spinlock);
+        self.watchdog_spinlock.lock();
+        if self.current_configuration.is_null() || !self.test_iteration_started || self.watchdog_limit_exceeded {
+            self.watchdog_spinlock.unlock();
             return;
         }
-        let run_duration = sub_time(rt::known((*this).clock_fn)(), (*this).current_iteration_start_time);
-        if gt((*(*this).current_configuration).time_limit_per_input, zero_duration())
-            && gt(run_duration, (*(*this).current_configuration).time_limit_per_input)
+        let run_duration = sub_time(rt::known(self.clock_fn)(), self.current_iteration_start_time);
+        if gt(self.current_configuration.time_limit_per_input, zero_duration())
+            && gt(run_duration, self.current_configuration.time_limit_per_input)
         {
             {
                 rt::temp!(t, string);
                 rt::temp!(t_2, string);
-                fprintf_with_2_args::<_, string, _, _, *const string>(
+                fprintf_with_2_args::<_, string, _, _, Ptr<string>>(
                     get_stderr(),
-                    &FormatSpecTemplate2::<524292, 524292>::new(
-                        c"[!] Per-input timeout exceeded: %s > %s - aborting\n".as_ptr(),
-                    ),
+                    Ptr::to(&mut FormatSpecTemplate2::<524292, 524292>::new(
+                        c"[!] Per-input timeout exceeded: %s > %s - aborting\n".p(),
+                    )),
                     {
-                        format_duration(t.p(), run_duration);
+                        format_duration(t.p().raw(), run_duration);
                         t.live()
                     },
                     {
-                        format_duration(t_2.p(), (*(*this).current_configuration).time_limit_per_input);
+                        format_duration(t_2.p().raw(), self.current_configuration.time_limit_per_input);
                         t_2.live()
                     },
                 );
             }
-            (*this).watchdog_limit_exceeded = true;
-            RuntimeSpinlock::unlock(&raw mut (*this).watchdog_spinlock);
+            self.m().watchdog_limit_exceeded = true;
+            self.watchdog_spinlock.unlock();
             abort();
         }
         let rss_usage = get_peak_rss_bytes();
-        if (*(*this).current_configuration).rss_limit > 0 && rss_usage > (*(*this).current_configuration).rss_limit {
+        if self.current_configuration.rss_limit > 0 && rss_usage > self.current_configuration.rss_limit {
             fprintf_with_2_args(
                 get_stderr(),
-                &FormatSpecTemplate2::<655355, 655355>::new(
-                    c"[!] RSS limit exceeded: %zu > %zu (bytes) - aborting\n".as_ptr(),
-                ),
-                &raw const rss_usage,
-                &raw const (*(*this).current_configuration).rss_limit,
+                Ptr::to(&mut FormatSpecTemplate2::<655355, 655355>::new(
+                    c"[!] RSS limit exceeded: %zu > %zu (bytes) - aborting\n".p(),
+                )),
+                rss_usage.p(),
+                self.current_configuration.rss_limit.p(),
             );
-            (*this).watchdog_limit_exceeded = true;
-            RuntimeSpinlock::unlock(&raw mut (*this).watchdog_spinlock);
+            self.m().watchdog_limit_exceeded = true;
+            self.watchdog_spinlock.unlock();
             abort();
         }
-        RuntimeSpinlock::unlock(&raw mut (*this).watchdog_spinlock);
+        self.watchdog_spinlock.unlock();
     }
 
     /// Sets the current test and configuration.
     /// REQUIRES: Before passing null arguments, the reporter must be disabled by
     /// calling `disable_reporter()`.
-    pub unsafe fn set_current_test(this: *mut Self, test: *const FuzzTest, configuration: *const Configuration) {
-        {
-            rt::temp!(t, LogMessageFatal);
-            if !(!test.is_null() == !configuration.is_null()) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    487,
-                    c"(test != nullptr) == (configuration != nullptr)".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::internal_stream(t.live() as *mut LogMessage));
-            }
-        }
-        (*this).current_test = test;
-        (*this).current_configuration = configuration;
+    pub unsafe fn set_current_test(&self, test: Ptr<FuzzTest>, configuration: Ptr<Configuration>) {
+        fuzztest_check!(
+            !test.is_null() == !configuration.is_null(),
+            c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc",
+            487,
+            c"(test != nullptr) == (configuration != nullptr)"
+        );
+        self.m().current_test = test;
+        self.m().current_configuration = configuration;
         if configuration.is_null() {
             return;
         }
-        let test_time_limit = Configuration::get_time_limit_per_test(configuration);
+        let test_time_limit = configuration.get_time_limit_per_test();
         if lt_duration(test_time_limit, infinite_duration()) {
             rt::object!(
                 Status,
                 has_enough_time = verify_bazel_has_enough_time_to_run_test(
-                    (*this).creation_time,
+                    self.creation_time,
                     test_time_limit,
-                    (*this).test_counter as i32,
-                    vector::<string, allocator<string>>::size_string(&raw const (*configuration).fuzz_tests) as i32
+                    self.test_counter as i32,
+                    configuration.fuzz_tests.size() as i32
                 )
             );
-            {
+            if !has_enough_time.ok() {
                 rt::temp!(t, LogMessageFatal);
-                rt::temp!(t_2, string);
-                if !Status::ok(has_enough_time) {
-                    construct_with_file_and_failure_msg(
-                        t.p(),
-                        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                        497,
-                        c"has_enough_time.ok()".as_ptr(),
-                    );
-                    rt::zeroed!(Voidify).and(LogMessage::shl_value_2::<*const Status>(
-                        LogMessage::shl_i8(
-                            LogMessage::shl_value_2(
-                                LogMessage::shl_i8(
-                                    shl(
-                                        LogMessage::shl_i8(
-                                            LogMessage::shl_i8(
-                                                LogMessage::internal_stream(t.live() as *mut LogMessage),
-                                                rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                                            ),
-                                            rt::literal(b"Not enough time for running the fuzz test \0"),
-                                        ),
-                                        {
-                                            FuzzTest::full_name(t_2.p(), test);
-                                            t_2.live()
-                                        },
-                                    ),
-                                    rt::literal(b" for \0"),
-                                ),
-                                test_time_limit,
-                            ),
-                            rt::literal(b": \0"),
-                        ),
-                        has_enough_time,
-                    ));
-                }
+                construct_with_file_and_failure_msg(
+                    t.p().raw(),
+                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                    497,
+                    c"has_enough_time.ok()".as_ptr(),
+                );
+                let a = t
+                    .live()
+                    .internal_stream()
+                    .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+                    .shl_i8::<43>(Ptr::new(rt::literal(b"Not enough time for running the fuzz test \0")))
+                    .raw();
+                rt::object!(string, t_2 = test.full_name());
+                rt::zeroed!(Voidify).and(
+                    (*shl(a, t_2.raw()))
+                        .shl_i8::<6>(Ptr::new(rt::literal(b" for \0")))
+                        .shl_value_3(test_time_limit)
+                        .shl_i8::<3>(Ptr::new(rt::literal(b": \0")))
+                        .shl_value_3(has_enough_time),
+                );
             }
         }
-        (*this).test_counter = (*this).test_counter.wrapping_add(1);
+        self.m().test_counter = self.test_counter.wrapping_add(1);
     }
 
-    pub unsafe fn on_test_iteration_start(this: *mut Self, start_time: *const Time) {
-        RuntimeSpinlock::lock(&raw mut (*this).watchdog_spinlock);
-        (*this).current_iteration_start_time = *start_time;
-        (*this).test_iteration_started = true;
-        RuntimeSpinlock::unlock(&raw mut (*this).watchdog_spinlock);
+    pub unsafe fn on_test_iteration_start(&self, start_time: Ptr<Time>) {
+        self.watchdog_spinlock.lock();
+        self.m().current_iteration_start_time = *start_time;
+        self.m().test_iteration_started = true;
+        self.watchdog_spinlock.unlock();
     }
 
-    pub unsafe fn on_test_iteration_end(this: *mut Self) {
-        Self::check_watchdog_limits(this);
-        RuntimeSpinlock::lock(&raw mut (*this).watchdog_spinlock);
-        (*this).test_iteration_started = false;
-        RuntimeSpinlock::unlock(&raw mut (*this).watchdog_spinlock);
+    pub unsafe fn on_test_iteration_end(&self) {
+        self.check_watchdog_limits();
+        self.watchdog_spinlock.lock();
+        self.m().test_iteration_started = false;
+        self.watchdog_spinlock.unlock();
     }
 }
 
@@ -1504,19 +1382,19 @@ impl Runtime {
 /// This only covers FuzzTest's runtime and Centipede controller handlers and not
 /// the Centipede fork server handlers.
 pub unsafe fn is_signal_handler_disabled(signame: string_view) -> bool {
-    let disabled = getenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr()) as *const i8;
+    let disabled = Ptr::new(getenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr()));
     if disabled.is_null() {
         return false;
     }
     let range = str_split(ConvertibleToStringView::new(disabled), b',' as i8);
-    let mut begin = Splitter::begin(&raw const range);
-    let end = Splitter::end(&raw const range);
-    while ne(&raw const begin, &raw const end) {
-        let name = *SplitIterator::deref(&raw const begin);
+    let begin = range.begin();
+    let end = range.end();
+    while ne(begin.p(), end.p()) {
+        let name = *begin.deref();
         if eq(name, signame) {
             return true;
         }
-        SplitIterator::inc(&raw mut begin);
+        begin.inc();
     }
     false
 }
@@ -1529,7 +1407,7 @@ pub struct OldSignalHandler {
     pub action: sigaction,
 }
 
-pub static SIGNAL_OUT: rt::Global<*mut IOFILE> = rt::Global::zeroed();
+pub static SIGNAL_OUT: rt::Global<Ptr<IOFILE>> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1538,12 +1416,12 @@ pub struct FILESink {
 }
 
 #[inline]
-pub unsafe fn absl_format_flush(p1: *mut FILESink, v: string_view) {
-    rt::fprintf(*SIGNAL_OUT.p(), c"%.*s".as_ptr(), rt::va!(v.size() as i32, v.data()));
-    fflush(*SIGNAL_OUT.p());
+pub unsafe fn absl_format_flush(p1: Ptr<FILESink>, v: string_view) {
+    rt::fprintf(*SIGNAL_OUT.p(), c"%.*s".p(), rt::va!(v.size() as i32, v.data()));
+    fflush((*SIGNAL_OUT.p()).raw());
 }
 
-rt::forward!(*mut FILESink as AbslFormatFlush: absl_format_flush(p1: Self, v: string_view) = absl_format_flush);
+rt::forward!(Ptr<FILESink> as AbslFormatFlush: absl_format_flush(p1: Self, v: string_view) = absl_format_flush);
 
 pub static SIGNAL_OUT_SINK: rt::Global<FILESink> = rt::Global::zeroed();
 
@@ -1643,19 +1521,22 @@ pub static TERMINATION_HANDLERS: rt::Global<[OldSignalHandler; 3]> = rt::Global:
     },
 ]);
 
-pub unsafe fn has_custom_handler(sigaction: *const sigaction) -> bool {
-    if ((*sigaction).sa_flags & 4) != 0 {
-        (*(*sigaction).__sigaction_handler.sa_sigaction()).is_some()
+pub unsafe fn has_custom_handler(sigaction: Ptr<sigaction>) -> bool {
+    if (sigaction.sa_flags & 4) != 0 {
+        (*sigaction.__sigaction_handler.sa_sigaction()).is_some()
     } else {
-        (*sigaction).__sigaction_handler.sa_handler.is_some()
-            && (*sigaction).__sigaction_handler.sa_handler.is_some()
-            && rt::fn_address(rt::plain_callback::<_, Option<unsafe fn(i32)>>(
-                (*sigaction).__sigaction_handler.sa_handler,
-            )) != 1
+        sigaction.__sigaction_handler.sa_handler.is_some()
+            && sigaction.__sigaction_handler.sa_handler.is_some()
+            && rt::fn_address(rt::plain_callback::<_, Option<unsafe fn(i32)>>(sigaction.__sigaction_handler.sa_handler))
+                != 1
     }
 }
 
-pub unsafe fn handle_crash(signum: i32, info: *mut siginfo_t, ucontext: *mut rt::c_void) {
+pub unsafe fn handle_crash_plain(p0: i32, p1: *mut siginfo_t, p2: *mut rt::c_void) {
+    handle_crash(p0, Ptr::new(p1), Ptr::new(p2))
+}
+
+pub unsafe fn handle_crash(signum: i32, info: Ptr<siginfo_t>, ucontext: Ptr<rt::c_void>) {
     // Find the old signal handler.
     let it = find_if(
         begin::<OldSignalHandler, 6>(CRASH_HANDLERS.p()),
@@ -1667,11 +1548,11 @@ pub unsafe fn handle_crash(signum: i32, info: *mut siginfo_t, ucontext: *mut rt:
         // sanity.
         format_i32(
             FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()),
-            &FormatSpecTemplate2::<655355, 262148>::new(
-                c"[!] HandleCrash called for non-crashing signal %d. This indicates an internal bug! %s".as_ptr(),
-            ),
-            &raw const signum,
-            if signum == 6 { c"Exiting".as_ptr() } else { c"Aborting".as_ptr() },
+            Ptr::to(&mut FormatSpecTemplate2::<655355, 262148>::new(
+                c"[!] HandleCrash called for non-crashing signal %d. This indicates an internal bug! %s".p(),
+            )),
+            signum.p(),
+            if signum == 6 { c"Exiting".p() } else { c"Aborting".p() },
         );
         if signum == 6 {
             _exit(1);
@@ -1680,16 +1561,15 @@ pub unsafe fn handle_crash(signum: i32, info: *mut siginfo_t, ucontext: *mut rt:
         }
     }
     let runtime = Runtime::instance();
-    Runtime::set_crash_type_if_unset(
-        runtime,
-        &mut rt::scoped(string::with_string_view((*it).signame, rt::zeroed!(allocator<i8>))).0,
-    );
-    let has_old_handler = has_custom_handler(&raw const (*it).action);
+    runtime.set_crash_type_if_unset(Ptr::to(
+        &mut rt::scoped(string::with_string_view(it.signame, rt::zeroed!(allocator<i8>))).0,
+    ));
+    let has_old_handler = has_custom_handler(it.action.p());
     // SIGTRAP generated by perf_event_open(sigtrap=1) may be used by
     // debugging/analysis tools, so don't consider these as a crash.
-    if !has_old_handler || signum != 5 || ((*info).si_code != TRAP_PERF && (*info).si_code != SI_TIMER) {
+    if !has_old_handler || signum != 5 || (info.si_code != TRAP_PERF && info.si_code != SI_TIMER) {
         // Dump our info first.
-        Runtime::print_report(runtime, FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()));
+        runtime.print_report(FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()));
         // The old signal handler might print important messages (e.g., strack
         // trace) to the original file descriptors, therefore we restore them before
         // calling them.
@@ -1704,26 +1584,27 @@ pub unsafe fn handle_crash(signum: i32, info: *mut siginfo_t, ucontext: *mut rt:
         // Note that we treat SIG_IGN as same as SIG_DFL at this point since we
         // already reported the crash - if we wanted to ignore the signal we should
         // return without reporting.
-        rt::local!(__sigset_t, set = sigemptyset());
-        sigaddset(set, signum);
+        rt::local!(set, __sigset_t);
+        sigemptyset(set.raw());
+        sigaddset(set.raw(), signum);
         rt::signal(signum, None);
-        pthread_sigmask(1, set, ptr::null_mut());
+        pthread_sigmask(1, set.raw(), ptr::null_mut());
         raise(signum);
         format_with_arg(
             FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()),
-            &FormatSpecTemplate::<655355>::new(
-                c"[!] The default action of crashing signal %d did not crash - aborting".as_ptr(),
-            ),
-            &raw const signum,
+            Ptr::to(&mut FormatSpecTemplate::<655355>::new(
+                c"[!] The default action of crashing signal %d did not crash - aborting".p(),
+            )),
+            signum.p(),
         );
         // At this point abort should be fine even if signum == SIGABRT.
         abort();
     }
-    if ((*it).action.sa_flags & 4) != 0 {
-        rt::known(*(*it).action.__sigaction_handler.sa_sigaction())(signum, info, ucontext);
+    if (it.action.sa_flags & 4) != 0 {
+        rt::known(*it.action.__sigaction_handler.sa_sigaction())(signum, info.raw(), ucontext.raw());
         return;
     }
-    rt::known((*it).action.__sigaction_handler.sa_handler)(signum);
+    rt::known(it.action.__sigaction_handler.sa_handler)(signum);
 }
 
 #[repr(C)]
@@ -1734,19 +1615,21 @@ pub struct HandleCrashClosure {
 
 impl HandleCrashClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, h: *const OldSignalHandler) -> bool { (*h).signum == (*this).signum }
+    pub unsafe fn call(&self, h: Ptr<OldSignalHandler>) -> bool { h.signum == self.signum }
 }
 
-rt::forward!(HandleCrashClosure as CallWithOpts<OldSignalHandler, bool, 0, (), ()>: call(this: *const Self, h: *const OldSignalHandler) -> bool = Self::call);
+pub unsafe fn handle_termination_plain(p0: i32, p1: *mut siginfo_t, p2: *mut rt::c_void) {
+    handle_termination(p0, Ptr::new(p1), Ptr::new(p2))
+}
 
-pub unsafe fn handle_termination(p1: i32, p2: *mut siginfo_t, p3: *mut rt::c_void) {
-    Runtime::set_termination_requested(Runtime::instance());
+pub unsafe fn handle_termination(p1: i32, p2: Ptr<siginfo_t>, p3: Ptr<rt::c_void>) {
+    Runtime::instance().set_termination_requested();
 }
 
 pub unsafe fn set_new_sig_action(
     signum: i32,
     handler: Option<unsafe fn(i32, *mut siginfo_t, *mut rt::c_void)>,
-    old_sigact: *mut sigaction,
+    old_sigact: Ptr<sigaction>,
 ) {
     let mut new_sigact = sigaction {
         __sigaction_handler: SigactionUnion { sa_handler: None },
@@ -1754,67 +1637,67 @@ pub unsafe fn set_new_sig_action(
         sa_flags: 0,
         sa_restorer: None,
     };
-    sigemptyset(&raw mut new_sigact.sa_mask);
-    *new_sigact.__sigaction_handler.sa_sigaction() = rt::c_callback(handler);
+    sigemptyset(new_sigact.sa_mask.p().raw());
+    *new_sigact.__sigaction_handler.sa_sigaction().m() = rt::c_callback(handler);
     // We make use of the SA_ONSTACK flag so that signal handlers are executed on
     // a separate stack. This is needed to properly handle cases where stack space
     // is limited and the delivery of a signal needs to be properly handled.
     new_sigact.sa_flags = 4 | 0x08000000;
-    if rt::sigaction(signum, &raw const new_sigact as *const rt::c_void, old_sigact as *mut rt::c_void) == -1 {
+    if rt::sigaction(signum, new_sigact.p().raw() as *mut rt::c_void, old_sigact.raw() as *mut rt::c_void) == -1 {
         rt::fprintf(
             get_stderr(),
-            c"Error installing signal handler: %s\n".as_ptr(),
-            rt::va!(strerror(*__errno_location())),
+            c"Error installing signal handler: %s\n".p(),
+            rt::va!(Ptr::new(strerror(*__errno_location()))),
         );
         exit(1);
     }
 }
 
-pub unsafe fn install_signal_handlers(out: *mut IOFILE) {
+pub unsafe fn install_signal_handlers(out: Ptr<IOFILE>) {
     if !(*SIGNAL_OUT.p()).is_null() {
         // Already installed. Noop.
         return;
     }
-    *SIGNAL_OUT.p() = out;
-    let disabled = getenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr()) as *const i8;
+    *SIGNAL_OUT.p().m() = out;
+    let disabled = Ptr::new(getenv(c"FUZZTEST_DISABLE_SIGNAL_HANDLERS".as_ptr()));
     if !disabled.is_null() {
         fprintf_str(
             get_stderr(),
-            &FormatSpecTemplate::<262148>::new(c"[*] FUZZTEST_DISABLE_SIGNAL_HANDLERS=%s\n".as_ptr()),
+            Ptr::to(&mut FormatSpecTemplate::<262148>::new(c"[*] FUZZTEST_DISABLE_SIGNAL_HANDLERS=%s\n".p())),
             disabled,
         );
     }
     for h in rt::each_in(CRASH_HANDLERS.p()) {
-        if is_signal_handler_disabled((*h).signame) {
+        if is_signal_handler_disabled(h.signame) {
             fprintf_with_arg(
                 get_stderr(),
-                &FormatSpecTemplate::<524292>::new(c"[*] Not installing handlers for: %s\n".as_ptr()),
-                &raw const (*h).signame,
+                Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"[*] Not installing handlers for: %s\n".p())),
+                h.signame.p(),
             );
             continue;
         }
-        set_new_sig_action((*h).signum, Some(handle_crash), &raw mut (*h).action);
+        set_new_sig_action(h.signum, Some(handle_crash_plain), h.action.p());
     }
     for h in rt::each_in(TERMINATION_HANDLERS.p()) {
-        if is_signal_handler_disabled((*h).signame) {
+        if is_signal_handler_disabled(h.signame) {
             fprintf_with_arg(
                 get_stderr(),
-                &FormatSpecTemplate::<524292>::new(c"[*] Not installing handlers for: %s\n".as_ptr()),
-                &raw const (*h).signame,
+                Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"[*] Not installing handlers for: %s\n".p())),
+                h.signame.p(),
             );
             continue;
         }
-        set_new_sig_action((*h).signum, Some(handle_termination), ptr::null_mut());
+        set_new_sig_action(h.signum, Some(handle_termination_plain), Ptr::null());
     }
 }
 
 impl Runtime {
-    pub unsafe fn print_final_stats_on_default_sink(this: *const Self) {
-        Self::print_final_stats(this, FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()));
+    pub unsafe fn print_final_stats_on_default_sink(&self) {
+        self.print_final_stats(FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()));
     }
 
-    pub unsafe fn print_report_on_default_sink(this: *const Self) {
-        Self::print_report(this, FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()));
+    pub unsafe fn print_report_on_default_sink(&self) {
+        self.print_report(FormatRawSink::new::<FILESink>(SIGNAL_OUT_SINK.p()));
     }
 }
 
@@ -1823,11 +1706,7 @@ pub unsafe fn install_unexpected_exit_handler() {
     // always explicitly exits, so every run would finish with an unexpected
     // exit.
     // https://github.com/llvm/llvm-project/blob/fa511cde48ea218dadfa8b35658ac06368f34607/compiler-rt/lib/fuzzer/FuzzerDriver.cpp#L930
-    {
-        atexit(rt::c_callback(InstallUnexpectedExitHandlerClosure::to_fn(&InstallUnexpectedExitHandlerClosure {
-            _empty: 0,
-        })));
-    }
+    atexit(rt::c_callback(InstallUnexpectedExitHandlerClosure { _empty: 0 }.to_fn()));
 }
 
 #[repr(C)]
@@ -1838,257 +1717,217 @@ pub struct InstallUnexpectedExitHandlerClosure {
 
 impl InstallUnexpectedExitHandlerClosure {
     #[inline]
-    pub unsafe fn __invoke() { Self::call(ptr::null()); }
+    pub unsafe fn __invoke() { rt::zeroed!(Self).call(); }
 
     #[inline]
-    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn()> { Some(Self::__invoke) }
+    pub unsafe fn to_fn(&self) -> Option<unsafe fn()> { Some(Self::__invoke) }
 
     #[inline]
-    pub unsafe fn call(this: *const Self) { Runtime::handle_unexpected_exit(Runtime::instance()); }
+    pub unsafe fn call(&self) { Runtime::instance().handle_unexpected_exit(); }
 }
 
 impl Runtime {
     /// If the crash reporter is enabled, sets the crash type to unexpected-exit
     /// and aborts the process. Otherwise, does nothing.
-    pub unsafe fn handle_unexpected_exit(this: *mut Self) {
-        if !(*this).reporter_enabled {
+    pub unsafe fn handle_unexpected_exit(&self) {
+        if !self.reporter_enabled {
             return;
         }
-        Self::set_crash_type_if_unset(
-            this,
-            &mut rt::scoped(string::with_value(c"unexpected-exit".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+        self.set_crash_type_if_unset(Ptr::to(
+            &mut rt::scoped(string::with_value(c"unexpected-exit".p(), rt::zeroed!(allocator<i8>))).0,
+        ));
         abort()
     }
 }
 
 impl FuzzTestFuzzerImpl {
     pub unsafe fn construct(
-        this: *mut Self,
-        test: *const FuzzTest,
+        &self,
+        test: Ptr<FuzzTest>,
         mut fixture_driver: unique_ptr<UntypedFixtureDriver, default_delete<UntypedFixtureDriver>>,
     ) {
-        let _fixture_driver = rt::guard(&raw mut fixture_driver);
-        *(this as *mut FuzzTestFuzzer) = FuzzTestFuzzer::new();
-        (*this).base.vptr = rt::table!(FUZZ_TEST_FUZZER_IMPL_VTABLE);
-        (*this).test = test;
-        (*this).fixture_driver = unique_ptr::new_move(&raw mut fixture_driver);
-        UntypedFixtureDriver::get_domains(&raw mut (*this).params_domain, (*this).fixture_driver.arrow());
-        get_from_env_or_make_seed_seq(&raw mut (*this).seed_sequence, cerr.p(), string_view::of(c"FUZZTEST_PRNG_SEED"));
-        (*this).execution_coverage = get_execution_coverage();
-        CorpusCoverage::construct(
-            &raw mut (*this).corpus_coverage,
-            if !(*this).execution_coverage.is_null() {
-                ExecutionCoverage::get_counter_map((*this).execution_coverage).size()
-            } else {
-                0
-            },
-        );
-        (*this).corpus = deque::new();
-        discrete_distribution::construct(&raw mut (*this).corpus_distribution);
-        (*this).corpus_out_dir = string_view::new();
-        Time::construct(&raw mut (*this).stats.start_time);
-        (*this).stats.runs = 0;
-        (*this).stats.edges_covered = 0;
-        (*this).stats.total_edges = 0;
-        (*this).stats.useful_inputs = 0;
-        (*this).stats.max_stack_used = 0;
-        (*this).runs_limit = optional::<usize>::new_2();
-        (*this).time_limit = infinite_future();
-        (*this).minimal_non_fatal_counterexample = OptionalFuzzTestFuzzerImplInput::new();
-        (*this).runtime = Runtime::instance();
-        {
+        let _fixture_driver = rt::guard(fixture_driver.p());
+        *self.p().cast::<FuzzTestFuzzer>().m() = FuzzTestFuzzer::new();
+        self.m().vptr = Ptr::new(rt::table!(FUZZ_TEST_FUZZER_IMPL_VTABLE));
+        self.m().test = test;
+        self.m().fixture_driver = unique_ptr::new_move(fixture_driver.p());
+        self.fixture_driver.get_domains(self.params_domain.p());
+        get_from_env_or_make_seed_seq(self.seed_sequence.p(), cerr.p(), string_view::of(c"FUZZTEST_PRNG_SEED"));
+        self.m().execution_coverage = get_execution_coverage();
+        self.corpus_coverage.construct(if !self.execution_coverage.is_null() {
+            self.execution_coverage.get_counter_map().size()
+        } else {
+            0
+        });
+        self.m().corpus = deque::<FuzzTestFuzzerImplInput>::new();
+        self.corpus_distribution.construct();
+        self.m().corpus_out_dir = string_view::new();
+        self.stats.start_time.construct();
+        self.m().stats.runs = 0;
+        self.m().stats.edges_covered = 0;
+        self.m().stats.total_edges = 0;
+        self.m().stats.useful_inputs = 0;
+        self.m().stats.max_stack_used = 0;
+        self.m().runs_limit = optional_2::<usize>::new();
+        self.m().time_limit = infinite_future();
+        self.m().minimal_non_fatal_counterexample = OptionalFuzzTestFuzzerImplInput::new();
+        self.m().runtime = Runtime::instance();
+        if !!eq_unique_ptr(self.fixture_driver, Ptr::null()) {
             rt::temp!(t, LogMessageFatal);
-            if !!eq_unique_ptr((*this).fixture_driver, ptr::null_mut()) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    730,
-                    c"fixture_driver_ != nullptr".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::shl_i8(
-                        LogMessage::internal_stream(t.live() as *mut LogMessage),
-                        rt::literal(b"[Failed precondition] Incorrect usage: \0"),
-                    ),
-                    rt::literal(b"Invalid fixture driver!\0"),
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                730,
+                c"fixture_driver_ != nullptr".as_ptr(),
+            );
+            rt::zeroed!(Voidify).and(
+                t.live()
+                    .internal_stream()
+                    .shl_i8::<40>(Ptr::new(rt::literal(b"[Failed precondition] Incorrect usage: \0")))
+                    .shl_i8::<24>(Ptr::new(rt::literal(b"Invalid fixture driver!\0"))),
+            );
         }
-        (*this).stats.start_time = now();
-        let corpus_out_dir_chars = getenv(c"FUZZTEST_TESTSUITE_OUT_DIR".as_ptr()) as *const i8;
+        self.m().stats.start_time = now();
+        let corpus_out_dir_chars = Ptr::new(getenv(c"FUZZTEST_TESTSUITE_OUT_DIR".as_ptr()));
         if !corpus_out_dir_chars.is_null() {
-            (*this).corpus_out_dir = string_view::from_value(corpus_out_dir_chars);
+            self.m().corpus_out_dir = string_view::from_value(corpus_out_dir_chars);
         }
         rt::scoped!(vector<f64, allocator<f64>>, weights = vector::from_initializer_list(initializer_list::<f64>::of(&[100.0])));
-        {
-            rt::temp!(t, discrete_distribution);
-            discrete_distribution::construct_with_begin(
-                t.p(),
-                vector::begin_mut(&raw mut weights),
-                vector::end_mut(&raw mut weights),
-            );
-            discrete_distribution::assign_move(&raw mut (*this).corpus_distribution, t.live());
-        }
+        rt::object!(t = discrete_distribution::construct_with_begin(weights.begin_mut(), weights.end_mut()));
+        self.corpus_distribution.assign_move(t);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(FUZZ_TEST_FUZZER_IMPL_VTABLE);
-        Runtime::disable_reporter(Runtime::instance());
-        OptionalFuzzTestFuzzerImplInput::destroy(&raw mut (*this).minimal_non_fatal_counterexample);
-        discrete_distribution::destroy(&raw mut (*this).corpus_distribution);
-        deque::destroy_2::<12, 12>(&raw mut (*this).corpus);
-        CorpusCoverage::destroy(&raw mut (*this).corpus_coverage);
-        seed_seq::destroy(&raw mut (*this).seed_sequence);
-        UntypedDomain::destroy(&raw mut (*this).params_domain);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).fixture_driver);
-        FuzzTestFuzzer::destroy(this as *mut FuzzTestFuzzer);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FUZZ_TEST_FUZZER_IMPL_VTABLE));
+        Runtime::instance().disable_reporter();
+        self.minimal_non_fatal_counterexample.destroy();
+        self.corpus_distribution.destroy();
+        self.corpus.destroy_2::<12, 12>();
+        self.corpus_coverage.destroy();
+        self.seed_sequence.destroy();
+        self.params_domain.destroy();
+        self.fixture_driver.destroy::<(), (), (), ()>();
+        FuzzTestFuzzer::destroy(self);
     }
 
-    pub unsafe fn try_parse(ret: *mut StatusOr<CopyableAny>, this: *mut Self, data: string_view) {
+    pub unsafe fn try_parse(&self, ret: Ptr<StatusOr<CopyableAny>>, data: string_view) {
         rt::object!(OptionalIRObject, ir_value = parse_ir_object(data));
-        if !OptionalIRObject::to_bool(ir_value) {
+        if !ir_value.to_bool() {
             {
-                rt::temp!(t, Status);
-                invalid_argument_error(
-                    t.p(),
-                    string_view::of(c"Unexpected file format"),
-                    SourceLocation::current(
-                        rt::zeroed!(PrivateTag),
-                        749,
-                        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    ),
+                rt::object!(
+                    Status,
+                    t = invalid_argument_error(
+                        string_view::of(c"Unexpected file format"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            749,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".p()
+                        )
+                    )
                 );
-                StatusOr::construct_from_status(ret, t.live());
+                ret.construct_from_status(t);
             }
             return;
         }
-        let mut corpus_value = rt::room!(OptionalCopyableAny);
-        UntypedDomain::parse_corpus(
-            &raw mut corpus_value,
-            &raw const (*this).params_domain,
-            OptionalIRObject::deref_mut(ir_value),
-        );
-        let _corpus_value = rt::guard(&raw mut corpus_value);
-        if !OptionalCopyableAny::to_bool(&raw const corpus_value) {
+        rt::object!(OptionalCopyableAny, mut corpus_value = self.params_domain.parse_corpus((*ir_value).deref_mut()));
+        if !corpus_value.to_bool() {
             {
-                rt::temp!(t, Status);
-                invalid_argument_error(
-                    t.p(),
-                    string_view::of(c"Unexpected intermediate representation"),
-                    SourceLocation::current(
-                        rt::zeroed!(PrivateTag),
-                        753,
-                        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    ),
+                rt::object!(
+                    Status,
+                    t = invalid_argument_error(
+                        string_view::of(c"Unexpected intermediate representation"),
+                        SourceLocation::current(
+                            rt::zeroed!(PrivateTag),
+                            753,
+                            c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".p()
+                        )
+                    )
                 );
-                StatusOr::construct_from_status(ret, t.live());
+                ret.construct_from_status(t);
             }
             return;
         }
-        let mut is_valid = rt::room!(Status);
-        UntypedDomain::validate_corpus_value(
-            &raw mut is_valid,
-            &raw const (*this).params_domain,
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
-        let _is_valid = rt::guard(&raw mut is_valid);
-        if !Status::ok(&raw const is_valid) {
+        rt::object!(Status, mut is_valid = self.params_domain.validate_corpus_value(corpus_value.deref_mut()));
+        if !is_valid.ok() {
             {
-                rt::temp!(t, Status);
-                prefix(t.p(), &raw const is_valid, string_view::of(c"Invalid corpus value"));
-                StatusOr::construct_from_status(ret, t.live());
+                rt::object!(Status, t = prefix(is_valid.p(), string_view::of(c"Invalid corpus value")));
+                ret.construct_from_status(t);
             }
             return;
         }
-        <StatusOr<CopyableAny>>::construct_from_value_copyable_any(
-            ret,
-            OptionalCopyableAny::deref_mut(&raw mut corpus_value),
-        );
+        ret.construct_from_value_copyable_any(corpus_value.deref_mut());
     }
 
     /// Prints a message indicating that we're replaying an input from `file_path`
     /// at `blob_idx` (if applicable) and then runs `input`.
     pub unsafe fn replay_input(
-        this: *mut Self,
+        &self,
         file_path: string_view,
-        mut blob_idx: optional<i32>,
-        input: *const FuzzTestFuzzerImplInput,
+        blob_idx: optional_2<i32>,
+        input: Ptr<FuzzTestFuzzerImplInput>,
     ) {
-        if blob_idx.base.base.base.base.base.has_value() {
-            fprintf_with_2_args::<_, _, _, _, *const i32>(
+        if blob_idx.has_value() {
+            fprintf_with_2_args(
                 get_stderr(),
-                &FormatSpecTemplate2::<655355, 524292>::new(c"[.] Replaying input at index %d in %s\n".as_ptr()),
-                optional::deref_mut(&raw mut blob_idx),
-                &raw const file_path,
+                Ptr::to(&mut FormatSpecTemplate2::<655355, 524292>::new(
+                    c"[.] Replaying input at index %d in %s\n".p(),
+                )),
+                blob_idx.deref_mut(),
+                file_path.p(),
             );
         } else {
             fprintf_with_arg(
                 get_stderr(),
-                &FormatSpecTemplate::<524292>::new(c"[.] Replaying %s\n".as_ptr()),
-                &raw const file_path,
+                Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"[.] Replaying %s\n".p())),
+                file_path.p(),
             );
         }
-        Self::run_one_input(this, input);
+        self.run_one_input(input);
     }
 
-    pub unsafe fn replay_inputs_if_available(this: *mut Self, configuration: *const Configuration) -> bool {
+    pub unsafe fn replay_inputs_if_available(&self, configuration: Ptr<Configuration>) -> bool {
         // Crashing inputs are discovered in fuzzing mode. To increase the chance of
         // reproducing the crash, fuzzing mode should be used.
-        Runtime::set_run_mode((*this).runtime, RunMode::Fuzz);
-        let mut replay_input = bind_front::<_, TupleMemberPtr<*mut Self>>(
-            &mut rt::MemberFn::new(
+        self.runtime.set_run_mode(RunMode::Fuzz);
+        let mut replay_input = bind_front(
+            Ptr::to(&mut rt::MemberFn::new(
                 Self::replay_input_plain as unsafe fn(*mut Self, string_view, usize, *const FuzzTestFuzzerImplInput),
-            ),
-            this,
+            )),
+            self.p(),
         );
         {
-            rt::object!(OptionalStringVector, file_paths = Self::get_files_to_replay(this));
-            if OptionalStringVector::to_bool(file_paths) {
-                Self::for_each_input(
-                    this,
-                    <Span<string>>::from_vector_string(OptionalStringVector::deref(file_paths)),
-                    function_ref::FunctionRef::new::<*mut __bind_front_t<*mut Self, TupleMemberPtr<*mut Self>>, _>(
-                        &raw mut replay_input,
-                    ),
+            rt::object!(OptionalStringVector, file_paths = self.get_files_to_replay());
+            if file_paths.to_bool() {
+                self.for_each_input(
+                    Span::from_vector((*file_paths).deref()),
+                    function_ref::FunctionRef::new::<Ptr<__bind_front_t<Ptr<Self>>>, _>(replay_input.p()),
                     infinite_duration(),
                 );
                 return true;
             }
         }
         if __optional_storage_base::<string, __optional_destruct_base<string>>::has_value(
-            &raw const (*configuration).crashing_input_to_reproduce.base.base.base.base.base,
+            &configuration.crashing_input_to_reproduce.base,
         ) {
-            function_6::call(&raw const (*configuration).preprocess_crash_reproducing);
-            Self::for_each_input(
-                this,
+            configuration.preprocess_crash_reproducing.call();
+            self.for_each_input(
                 Span::from_initializer_list(initializer_list::<string>::of(
-                    &rt::scoped([string::new_copy(OptionalStringBasicString::deref(
-                        &raw const (*configuration).crashing_input_to_reproduce,
-                    ))])
-                    .0,
+                    &rt::scoped([string::new_copy(configuration.crashing_input_to_reproduce.deref())]).0,
                 )),
-                function_ref::FunctionRef::new::<*mut __bind_front_t<*mut Self, TupleMemberPtr<*mut Self>>, _>(
-                    &raw mut replay_input,
-                ),
+                function_ref::FunctionRef::new::<Ptr<__bind_front_t<Ptr<Self>>>, _>(replay_input.p()),
                 infinite_duration(),
             );
             return true;
         }
         {
-            rt::object!(OptionalCopyableAny, to_minimize = Self::read_reproducer_to_minimize(this));
-            if OptionalCopyableAny::to_bool(to_minimize) {
-                fprintf_io_file(get_stderr(), &FormatSpecTemplate0::new(c"[!] Looking for smaller mutations indefinitely: please terminate the process manually (Ctrl-C) after some time.\n".as_ptr()));
-                rt::local!(prng = Mt19937::construct_from_seed_seq(&raw mut (*this).seed_sequence));
+            rt::object!(OptionalCopyableAny, to_minimize = self.read_reproducer_to_minimize());
+            if to_minimize.to_bool() {
+                fprintf_io_file(get_stderr(), Ptr::to(&mut FormatSpecTemplate0::new(c"[!] Looking for smaller mutations indefinitely: please terminate the process manually (Ctrl-C) after some time.\n".p())));
+                rt::local!(prng = Mt19937::construct_from_seed_seq(self.seed_sequence.p()));
                 rt::local!(original_serialized, string);
                 {
-                    rt::temp!(t, IRObject);
-                    UntypedDomain::serialize_corpus(
-                        t.p(),
-                        &raw const (*this).params_domain,
-                        OptionalCopyableAny::deref(to_minimize),
-                    );
-                    serialize_ir_object(original_serialized, t.live(), true);
+                    rt::object!(IRObject, t = self.params_domain.serialize_corpus((*to_minimize).deref()));
+                    serialize_ir_object(original_serialized, t, true);
                 }
                 let _original_serialized = rt::guard(original_serialized);
                 // In minimize mode we keep mutating the given reproducer value with
@@ -2100,14 +1939,13 @@ impl FuzzTestFuzzerImpl {
                 // simulated annealing.
                 let mut num_mutations: i32 = 20;
                 let mut counter: i32 = 0;
-                while !Self::should_stop(this) {
-                    rt::scoped!(CopyableAny, copy = CopyableAny::new_copy(OptionalCopyableAny::deref(to_minimize)));
+                while !self.should_stop() {
+                    rt::scoped!(CopyableAny, copy = CopyableAny::new_copy((*to_minimize).deref()));
                     for _ in 0..num_mutations {
-                        UntypedDomain::mutate(
-                            &raw mut (*this).params_domain,
-                            &raw mut copy,
+                        self.params_domain.mutate(
+                            copy.p(),
                             BitGenRef::new(prng),
-                            &MutationMetadata { cmp_tables: ptr::null() },
+                            Ptr::to(&mut MutationMetadata { cmp_tables: Ptr::null() }),
                             true,
                         );
                     }
@@ -2115,40 +1953,27 @@ impl FuzzTestFuzzerImpl {
                     // We compare the serialized version. Not very efficient but works for
                     // now.
                     if {
-                        rt::temp!(t, IRObject);
-                        rt::temp!(t_2, string);
-                        serialize_ir_object(
-                            t_2.p(),
-                            {
-                                UntypedDomain::serialize_corpus(
-                                    t.p(),
-                                    &raw const (*this).params_domain,
-                                    &raw const copy,
-                                );
-                                t.live()
-                            },
-                            true,
-                        );
-                        crate::lib::string::eq(t_2.live(), original_serialized)
+                        rt::object!(IRObject, t = self.params_domain.serialize_corpus(copy.p()));
+                        rt::object!(string, t_2 = serialize_ir_object(t, true));
+                        crate::lib::string::eq(t_2, original_serialized)
                     } {
                         continue;
                     }
-                    Self::run_one_input(
-                        this,
-                        &rt::scoped(FuzzTestFuzzerImplInput {
-                            args: CopyableAny::new_move(&raw mut copy),
+                    self.run_one_input(Ptr::to(
+                        &mut rt::scoped(FuzzTestFuzzerImplInput {
+                            args: CopyableAny::new_move(copy.p()),
                             depth: 0,
                             run_time: zero_duration(),
                         })
                         .0,
-                    );
+                    ));
                     counter = counter.wrapping_add(1);
                     if counter == 100000 {
-                        fprintf_io_file(get_stderr(), &FormatSpecTemplate0::new(c".".as_ptr()));
+                        fprintf_io_file(get_stderr(), Ptr::to(&mut FormatSpecTemplate0::new(c".".p())));
                         counter = 0;
                     }
                 }
-                Runtime::disable_reporter((*this).runtime);
+                self.runtime.disable_reporter();
                 // Exit code termination.
                 exit(130);
             }
@@ -2156,113 +1981,96 @@ impl FuzzTestFuzzerImpl {
         false
     }
 
-    pub unsafe fn get_files_to_replay(ret: *mut OptionalStringVector, this: *mut Self) {
-        let file_or_dir = null_safe_string_view(getenv(c"FUZZTEST_REPLAY".as_ptr()));
+    pub unsafe fn get_files_to_replay(&self, ret: Ptr<OptionalStringVector>) {
+        let file_or_dir = null_safe_string_view(Ptr::new(getenv(c"FUZZTEST_REPLAY".as_ptr())));
         if file_or_dir.empty() {
-            *ret = OptionalStringVector::from_nullopt_t(NULLOPT);
+            *ret.m() = OptionalStringVector::from_nullopt_t(NULLOPT);
             return;
         }
         // Try as a directory path first.
-        rt::object!(vector<string, allocator<string>>, files = list_directory(string::to_basic_string_view(&rt::scoped(string::with_string_view(file_or_dir, rt::zeroed!(allocator<i8>))).0)));
+        rt::object!(vector<string, allocator<string>>, files = list_directory(rt::scoped(string::with_string_view(file_or_dir, rt::zeroed!(allocator<i8>))).0.to_basic_string_view()));
         // If not, consider it a file path.
-        if vector::<string, allocator<string>>::empty_string(files) {
-            vector::<string, allocator<string>>::push_back_string_basic_string(
-                files,
+        if files.empty() {
+            files.push_back(Ptr::to(
                 &mut rt::scoped(string::with_string_view(file_or_dir, rt::zeroed!(allocator<i8>))).0,
-            );
+            ));
         }
-        sort::<_, *mut string, _, __unwrap_iter_impl<__wrap_iter<*mut string>>>(
-            vector::begin_mut(files),
-            vector::end_mut(files),
-        );
-        *ret = OptionalStringVector::from_value(files);
+        sort::<_, Ptr<string>, _, __unwrap_iter_impl<__wrap_iter<Ptr<string>>>>(files.begin_mut(), files.end_mut());
+        *ret.m() = OptionalStringVector::from_value(files);
     }
 
-    pub unsafe fn read_reproducer_to_minimize(ret: *mut OptionalCopyableAny, this: *mut Self) {
-        let mut file = null_safe_string_view(getenv(c"FUZZTEST_MINIMIZE_REPRODUCER".as_ptr()));
+    pub unsafe fn read_reproducer_to_minimize(&self, ret: Ptr<OptionalCopyableAny>) {
+        let mut file = null_safe_string_view(Ptr::new(getenv(c"FUZZTEST_MINIMIZE_REPRODUCER".as_ptr())));
         if file.empty() {
-            *ret = OptionalCopyableAny::from_nullopt_t(NULLOPT);
+            *ret.m() = OptionalCopyableAny::from_nullopt_t(NULLOPT);
             return;
         }
         fprintf_with_arg(
             get_stderr(),
-            &FormatSpecTemplate::<524292>::new(c"[*] Minimizing reproducer: %s\n".as_ptr()),
-            &raw const file,
+            Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"[*] Minimizing reproducer: %s\n".p())),
+            file.p(),
         );
         rt::scoped!(OptionalCopyableAny, reproducer = OptionalCopyableAny::new());
-        Self::for_each_input(
-            this,
+        self.for_each_input(
             Span::from_initializer_list(initializer_list::<string>::of(
                 &rt::scoped([string::with_string_view(file, rt::zeroed!(allocator<i8>))]).0,
             )),
-            function_ref::FunctionRef::new::<ReadReproducerToMinimizeClosure, *mut ReadReproducerToMinimizeClosure>(
-                &mut ReadReproducerToMinimizeClosure { reproducer: &raw mut reproducer, file: &raw mut file },
-            ),
+            function_ref::FunctionRef::new::<ReadReproducerToMinimizeClosure, _>(Ptr::to(
+                &mut ReadReproducerToMinimizeClosure { reproducer: reproducer.p(), file: file.p() },
+            )),
             infinite_duration(),
         );
-        {
+        if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(&reproducer.base) {
             rt::temp!(t, LogMessageFatal);
-            if !__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-                &raw const reproducer.base.base.base.base.base,
-            ) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    864,
-                    c"reproducer.has_value()".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                    rt::literal(b"Failed to read minimizer file!\0"),
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                864,
+                c"reproducer.has_value()".as_ptr(),
+            );
+            rt::zeroed!(Voidify).and(
+                t.live().internal_stream().shl_i8::<31>(Ptr::new(rt::literal(b"Failed to read minimizer file!\0"))),
+            );
         }
-        *ret = OptionalCopyableAny::from_value_ref(OptionalCopyableAny::deref_mut(&raw mut reproducer));
+        *ret.m() = OptionalCopyableAny::from_value_copyable_any(reproducer.deref_mut());
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReadReproducerToMinimizeClosure {
-    pub reproducer: *mut OptionalCopyableAny,
-    pub file: *mut string_view,
+    pub reproducer: Ptr<OptionalCopyableAny>,
+    pub file: Ptr<string_view>,
 }
 
 impl ReadReproducerToMinimizeClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) {
-        {
+    pub unsafe fn call(&self, p1: string_view, p2: optional_2<i32>, input: Ptr<FuzzTestFuzzerImplInput>) {
+        if !!__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
+            &self.reproducer.base,
+        ) {
             rt::temp!(t, LogMessageFatal);
-            if !!__optional_storage_base::<CopyableAny, __optional_destruct_base<CopyableAny>>::has_value(
-                &raw const (*(*this).reproducer).base.base.base.base.base,
-            ) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    860,
-                    c"!reproducer.has_value()".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(shl_string_view(
-                    LogMessage::shl_i8(
-                        LogMessage::internal_stream(t.live() as *mut LogMessage),
-                        rt::literal(b"Multiple inputs found in \0"),
-                    ),
-                    *(*this).file,
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                860,
+                c"!reproducer.has_value()".as_ptr(),
+            );
+            rt::zeroed!(Voidify).and(Ptr::new(shl_string_view(
+                t.live().internal_stream().shl_i8::<26>(Ptr::new(rt::literal(b"Multiple inputs found in \0"))).raw(),
+                rt::same_bytes(*self.file),
+            )));
         }
-        OptionalCopyableAny::assign_value((*this).reproducer, &raw mut (*input).args);
+        self.reproducer.assign_value(input.args.p());
     }
 }
 
-rt::forward!(ReadReproducerToMinimizeClosure as CallWithStringView: call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) = Self::call);
-
 impl FuzzTestFuzzerImpl {
     pub unsafe fn mutate_value(
-        this: *mut Self,
-        input: *mut FuzzTestFuzzerImplInput,
+        &self,
+        input: Ptr<FuzzTestFuzzerImplInput>,
         mut prng: BitGenRef,
-        metadata: *const MutationMetadata,
+        metadata: Ptr<MutationMetadata>,
     ) {
         // Do a random number of mutations on the value at once, skewed
         // towards 1 and decreasing probability as we go up.
@@ -2279,99 +2087,79 @@ impl FuzzTestFuzzerImpl {
         // ...
         // The distribution and parameters have not been benchmarked or
         // optimized in any significant way.
-        let mut mutations_at_once = poisson(&raw mut prng, 1.0).wrapping_add(1);
+        let mut mutations_at_once = poisson(prng.p(), 1.0).wrapping_add(1);
         while mutations_at_once > 0 {
-            UntypedDomain::mutate(
-                &raw mut (*this).params_domain,
-                &raw mut (*input).args,
-                prng,
-                metadata,
-                /* only_shrink= */ false,
-            );
+            self.params_domain.mutate(input.args.p(), prng, metadata, /* only_shrink= */ false);
             mutations_at_once -= 1;
         }
     }
 
-    pub unsafe fn update_corpus_distribution(this: *mut Self) {
-        rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::with_n(deque::size(&raw const (*this).corpus)));
+    pub unsafe fn update_corpus_distribution(&self) {
+        rt::scoped!(vector<f64, allocator<f64>>, weights = vector::<f64, allocator<f64>>::with_n(self.corpus.size()));
         let mut average_time = zero_duration();
-        let mut begin = deque::begin_mut::<12>(&raw mut (*this).corpus);
-        let end = deque::end_mut::<12>(&raw mut (*this).corpus);
+        let begin = self.corpus.begin_mut::<12>();
+        let end = self.corpus.end_mut::<12>();
         while !crate::lib::deque::eq(begin, end) {
-            let mut i = begin.deref() as *const FuzzTestFuzzerImplInput;
-            add_assign(&raw mut average_time, (*i).run_time);
-            __deque_iterator::<FuzzTestFuzzerImplInput, *mut FuzzTestFuzzerImplInput, *mut *mut FuzzTestFuzzerImplInput>::inc::<12>(&raw mut begin);
+            let mut i = begin.deref();
+            add_assign(average_time.p().raw(), i.run_time);
+            begin.inc::<12>();
         }
-        Duration::div_assign(&raw mut average_time, deque::size(&raw const (*this).corpus));
+        average_time.div_assign(self.corpus.size());
         // Prefer faster inputs than slower inputs, the maximum bias
         // is 30x. These weights are dynamic and won't make slow-but-interesting
         // inputs neglected: As more and more "slow but touched new coverage"
         // inputs come in, the average execution time will be larger and slow input
         // will get higher weights.
         let mut i: usize = 0;
-        while i < deque::size(&raw const (*this).corpus) {
-            *vector::index_mut(&raw mut weights, i) = 1e02;
-            if gt((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, mul(average_time, 10)) {
-                *vector::index_mut(&raw mut weights, i) = 1e01;
-            } else if gt((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, mul(average_time, 4)) {
-                *vector::index_mut(&raw mut weights, i) = 25.0;
-            } else if gt((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, mul(average_time, 2)) {
-                *vector::index_mut(&raw mut weights, i) = 5e01;
-            } else if gt(mul((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, 3), mul(average_time, 4)) {
-                *vector::index_mut(&raw mut weights, i) = 75.0;
-            } else if lt_duration(mul((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, 4), average_time)
-            {
-                *vector::index_mut(&raw mut weights, i) = 3e02;
-            } else if lt_duration(mul((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, 3), average_time)
-            {
-                *vector::index_mut(&raw mut weights, i) = 2e02;
-            } else if lt_duration(mul((*deque::index_mut::<12>(&raw mut (*this).corpus, i)).run_time, 2), average_time)
-            {
-                *vector::index_mut(&raw mut weights, i) = 1.5e02;
+        while i < self.corpus.size() {
+            *weights.index_mut(i).m() = 1e02;
+            if gt(self.corpus.index_mut::<12>(i).run_time, mul(average_time, 10)) {
+                *weights.index_mut(i).m() = 1e01;
+            } else if gt(self.corpus.index_mut::<12>(i).run_time, mul(average_time, 4)) {
+                *weights.index_mut(i).m() = 25.0;
+            } else if gt(self.corpus.index_mut::<12>(i).run_time, mul(average_time, 2)) {
+                *weights.index_mut(i).m() = 5e01;
+            } else if gt(mul(self.corpus.index_mut::<12>(i).run_time, 3), mul(average_time, 4)) {
+                *weights.index_mut(i).m() = 75.0;
+            } else if lt_duration(mul(self.corpus.index_mut::<12>(i).run_time, 4), average_time) {
+                *weights.index_mut(i).m() = 3e02;
+            } else if lt_duration(mul(self.corpus.index_mut::<12>(i).run_time, 3), average_time) {
+                *weights.index_mut(i).m() = 2e02;
+            } else if lt_duration(mul(self.corpus.index_mut::<12>(i).run_time, 2), average_time) {
+                *weights.index_mut(i).m() = 1.5e02;
             }
             i += 1;
         }
-        {
-            rt::temp!(t, discrete_distribution);
-            discrete_distribution::construct_with_begin(
-                t.p(),
-                vector::begin_mut(&raw mut weights),
-                vector::end_mut(&raw mut weights),
-            );
-            discrete_distribution::assign_move(&raw mut (*this).corpus_distribution, t.live());
-        }
+        rt::object!(t = discrete_distribution::construct_with_begin(weights.begin_mut(), weights.end_mut()));
+        self.corpus_distribution.assign_move(t);
     }
 
     /// Runs on `sample` and returns new coverage and run time. If there's new
     /// coverage, outputs updated runtime stats. Additionally, if `write_to_file`
     /// is true, tries to write the sample to a file.
-    pub unsafe fn try_sample(
-        this: *mut Self,
-        sample: *const FuzzTestFuzzerImplInput,
-        write_to_file: bool,
-    ) -> RunResult {
-        let run_result = Self::run_one_input(this, sample);
-        if Runtime::external_failure_detected((*this).runtime) {
+    pub unsafe fn try_sample(&self, sample: Ptr<FuzzTestFuzzerImplInput>, write_to_file: bool) -> RunResult {
+        let run_result = self.run_one_input(sample);
+        if self.runtime.external_failure_detected() {
             // We detected a non fatal failure. Record it separately to minimize it
             // locally.
-            OptionalFuzzTestFuzzerImplInput::assign_value(&raw mut (*this).minimal_non_fatal_counterexample, sample);
+            self.minimal_non_fatal_counterexample.assign_value(sample);
         }
         if !run_result.new_coverage {
             return run_result;
         }
         if write_to_file {
-            Self::try_write_corpus_file(this, sample);
+            self.try_write_corpus_file(sample);
         }
-        (*this).stats.useful_inputs = (*this).stats.useful_inputs.wrapping_add(1);
-        (*this).stats.edges_covered = CorpusCoverage::get_number_of_covered_edges(&raw const (*this).corpus_coverage);
-        let fuzzing_time = sub_time(now(), (*this).stats.start_time);
-        let runs_per_sec: i32 = rt::f64_to_i32((*this).stats.runs as f64 / to_double_seconds(fuzzing_time));
+        self.m().stats.useful_inputs = self.stats.useful_inputs.wrapping_add(1);
+        self.m().stats.edges_covered = self.corpus_coverage.get_number_of_covered_edges();
+        let fuzzing_time = sub_time(now(), self.stats.start_time);
+        let runs_per_sec: i32 = rt::f64_to_i32(self.stats.runs as f64 / to_double_seconds(fuzzing_time));
         {
             rt::temp!(t, string);
-            fprintf_usize(get_stderr(), &FormatSpecTemplate655355::<655355, 524292, 655355>::new(c"[*] Corpus size: %5d | Edges covered: %6d | Fuzzing time: %16s | Total runs:  %1.2e | Runs/secs: %5d | Max stack usage: %8d\n".as_ptr()), &raw const (*this).stats.useful_inputs, &raw const (*this).stats.edges_covered, {
-                format_duration(t.p(), fuzzing_time);
+            fprintf_usize(get_stderr(), Ptr::to(&mut FormatSpecTemplate655355::<655355, 524292, 655355>::new(c"[*] Corpus size: %5d | Edges covered: %6d | Fuzzing time: %16s | Total runs:  %1.2e | Runs/secs: %5d | Max stack usage: %8d\n".p())), self.stats.useful_inputs.p(), self.stats.edges_covered.p(), {
+                format_duration(t.p().raw(), fuzzing_time);
                 t.live()
-            }, &raw const (*this).stats.runs, &raw const runs_per_sec, &raw const (*this).stats.max_stack_used);
+            }, self.stats.runs.p(), runs_per_sec.p(), self.stats.max_stack_used.p());
         }
         run_result
     }
@@ -2381,30 +2169,25 @@ impl FuzzTestFuzzerImpl {
     /// file when recording it. Updates the memory dictionary on new coverage, and
     /// occasionally even if there is no new coverage.
     pub unsafe fn try_sample_and_update_in_memory_corpus(
-        this: *mut Self,
-        sample: *mut FuzzTestFuzzerImplInput,
+        &self,
+        sample: Ptr<FuzzTestFuzzerImplInput>,
         write_to_file: bool,
     ) {
-        let RunResult { new_coverage, run_time } = Self::try_sample(this, sample, write_to_file);
-        if !(*this).execution_coverage.is_null() && ((*this).stats.runs % 4096 == 0 || new_coverage) {
+        let RunResult { new_coverage, run_time } = self.try_sample(sample, write_to_file);
+        if !self.execution_coverage.is_null() && (self.stats.runs % 4096 == 0 || new_coverage) {
             let coverage = get_execution_coverage();
-            UntypedDomain::update_memory_dictionary(
-                &raw mut (*this).params_domain,
-                &raw const (*sample).args,
-                if coverage.is_null() {
-                    ptr::null_mut()
-                } else {
-                    ExecutionCoverage::get_tables_of_recent_compares(coverage)
-                },
+            self.params_domain.update_memory_dictionary(
+                sample.args.p(),
+                if coverage.is_null() { Ptr::null() } else { coverage.get_tables_of_recent_compares() },
             );
         }
         if !new_coverage {
             return;
         }
         // New coverage, update corpus and weights.
-        (*sample).run_time = run_time;
-        deque::push_back::<12>(&raw mut (*this).corpus, sample);
-        Self::update_corpus_distribution(this);
+        sample.m().run_time = run_time;
+        self.corpus.push_back::<12>(sample);
+        self.update_corpus_distribution();
     }
 
     /// Iterates over inputs in `files` and calls `consume` on each input.
@@ -2414,17 +2197,17 @@ impl FuzzTestFuzzerImpl {
     /// before calling the `consume` on an input, the iteration stops and the rest
     /// of the inputs won't be consumed.
     pub unsafe fn for_each_input(
-        this: *mut Self,
+        &self,
         files: Span<string>,
         consume: function_ref::FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)>,
         timeout: Duration,
     ) {
         for_each_serialized_input(
             files,
-            FunctionRef_2::new::<ForEachInputClosure, *mut ForEachInputClosure>(&mut ForEachInputClosure {
-                this_: this,
+            FunctionRef_2::new::<ForEachInputClosure, _>(Ptr::to(&mut ForEachInputClosure {
+                this_: self.p(),
                 consume,
-            }),
+            })),
             timeout,
         );
     }
@@ -2433,36 +2216,30 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForEachInputClosure {
-    pub this_: *mut FuzzTestFuzzerImpl,
+    pub this_: Ptr<FuzzTestFuzzerImpl>,
     pub consume: function_ref::FunctionRef<unsafe fn(usize, string_view, usize, *mut FuzzTestFuzzerImplInput)>,
 }
 
 impl ForEachInputClosure {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut Status,
-        this: *const Self,
-        file_path: string_view,
-        blob_idx: optional<i32>,
-        data: *mut string,
-    ) {
-        rt::object!(
-            StatusOr<CopyableAny>,
-            corpus_value = FuzzTestFuzzerImpl::try_parse((*this).this_, string::to_basic_string_view(data))
-        );
-        if !<StatusOr<CopyableAny>>::ok(corpus_value) {
-            *ret = Status::new_copy(StatusOr::status(corpus_value));
+    pub unsafe fn call(&self, ret: Ptr<Status>, file_path: string_view, blob_idx: optional_2<i32>, data: Ptr<string>) {
+        rt::object!(StatusOr<CopyableAny>, corpus_value = self.this_.try_parse(data.to_basic_string_view()));
+        if !corpus_value.ok() {
+            *ret.m() = Status::new_copy(corpus_value.status());
             return;
         }
         {
-            rt::temp!(t, FuzzTestFuzzerImplInput);
-            *t.p() = FuzzTestFuzzerImplInput {
-                args: CopyableAny::new_move(OperatorBase::deref_move(corpus_value as *mut OperatorBase<CopyableAny>)),
-                depth: 0,
-                run_time: zero_duration(),
-            };
-            let a = t.live();
-            (*this).consume.call_string_view_fuzz_test_fuzzer_impl_input(file_path, blob_idx, a);
+            let file_path_2 = file_path;
+            let blob_idx_2 = blob_idx;
+            rt::scoped!(
+                FuzzTestFuzzerImplInput,
+                t = FuzzTestFuzzerImplInput {
+                    args: CopyableAny::new_move((*corpus_value.cast::<OperatorBase<CopyableAny>>()).deref_move()),
+                    depth: 0,
+                    run_time: zero_duration()
+                }
+            );
+            self.consume.call_string_view_fuzz_test_fuzzer_impl_input(file_path_2, blob_idx_2, t.p());
         }
         ok_status(ret);
     }
@@ -2470,23 +2247,21 @@ impl ForEachInputClosure {
 
 impl FuzzTestFuzzerImpl {
     /// Returns true if we're in minimization mode.
-    pub unsafe fn minimize_corpus_if_in_minimization_mode(this: *mut Self, mut prng: BitGenRef) -> bool {
-        let inputdir = null_safe_string_view(getenv(c"FUZZTEST_MINIMIZE_TESTSUITE_DIR".as_ptr()));
+    pub unsafe fn minimize_corpus_if_in_minimization_mode(&self, mut prng: BitGenRef) -> bool {
+        let inputdir = null_safe_string_view(Ptr::new(getenv(c"FUZZTEST_MINIMIZE_TESTSUITE_DIR".as_ptr())));
         if inputdir.empty() {
             return false;
         }
-        rt::object!(vector<string, allocator<string>>, files = list_directory(string::to_basic_string_view(&rt::scoped(string::with_string_view(inputdir, rt::zeroed!(allocator<i8>))).0)));
+        rt::object!(vector<string, allocator<string>>, files = list_directory(rt::scoped(string::with_string_view(inputdir, rt::zeroed!(allocator<i8>))).0.to_basic_string_view()));
         // Shuffle to potentially improve previously minimized corpus.
-        shuffle::<_, _, usize>(vector::begin_mut(files), vector::end_mut(files), &raw mut prng);
+        shuffle::<_, _, usize>(files.begin_mut(), files.end_mut(), prng.p());
         // file_path
         // blob_idx
-        Self::for_each_input(
-            this,
-            <Span<string>>::from_vector_string(files),
-            function_ref::FunctionRef::new::<
-                MinimizeCorpusIfInMinimizationModeClosure,
-                *mut MinimizeCorpusIfInMinimizationModeClosure,
-            >(&mut MinimizeCorpusIfInMinimizationModeClosure { this_: this }),
+        self.for_each_input(
+            Span::from_vector(files),
+            function_ref::FunctionRef::new::<MinimizeCorpusIfInMinimizationModeClosure, _>(Ptr::to(
+                &mut MinimizeCorpusIfInMinimizationModeClosure { this_: self.p() },
+            )),
             infinite_duration(),
         );
         true
@@ -2496,39 +2271,36 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MinimizeCorpusIfInMinimizationModeClosure {
-    pub this_: *mut FuzzTestFuzzerImpl,
+    pub this_: Ptr<FuzzTestFuzzerImpl>,
 }
 
 impl MinimizeCorpusIfInMinimizationModeClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) {
-        FuzzTestFuzzerImpl::try_sample((*this).this_, input, /* write_to_file= */ true);
+    pub unsafe fn call(&self, p1: string_view, p2: optional_2<i32>, input: Ptr<FuzzTestFuzzerImplInput>) {
+        self.this_.try_sample(input, /* write_to_file= */ true);
     }
 }
 
-rt::forward!(MinimizeCorpusIfInMinimizationModeClosure as CallWithStringView: call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) = Self::call);
-
 impl FuzzTestFuzzerImpl {
     pub unsafe fn try_read_corpus_from_files(
-        ret: *mut vector<FuzzTestFuzzerImplInput, allocator<FuzzTestFuzzerImplInput>>,
-        this: *mut Self,
+        &self,
+        ret: Ptr<vector<FuzzTestFuzzerImplInput, allocator<FuzzTestFuzzerImplInput>>>,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _inputs = rt::guard(ret);
-        let inputdir = null_safe_string_view(getenv(c"FUZZTEST_TESTSUITE_IN_DIR".as_ptr()));
+        let inputdir = null_safe_string_view(Ptr::new(getenv(c"FUZZTEST_TESTSUITE_IN_DIR".as_ptr())));
         if inputdir.empty() {
             core::mem::forget(_inputs);
             return;
         }
-        rt::object!(vector<string, allocator<string>>, files = list_directory(string::to_basic_string_view(&rt::scoped(string::with_string_view(inputdir, rt::zeroed!(allocator<i8>))).0)));
+        rt::object!(vector<string, allocator<string>>, files = list_directory(rt::scoped(string::with_string_view(inputdir, rt::zeroed!(allocator<i8>))).0.to_basic_string_view()));
         // file_path
         // blob_idx
-        Self::for_each_input(
-            this,
-            <Span<string>>::from_vector_string(files),
-            function_ref::FunctionRef::new::<TryReadCorpusFromFilesClosure, *mut TryReadCorpusFromFilesClosure>(
+        self.for_each_input(
+            Span::from_vector(files),
+            function_ref::FunctionRef::new::<TryReadCorpusFromFilesClosure, _>(Ptr::to(
                 &mut TryReadCorpusFromFilesClosure { inputs: ret },
-            ),
+            )),
             infinite_duration(),
         );
         core::mem::forget(_inputs);
@@ -2538,117 +2310,99 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryReadCorpusFromFilesClosure {
-    pub inputs: *mut vector<FuzzTestFuzzerImplInput, allocator<FuzzTestFuzzerImplInput>>,
+    pub inputs: Ptr<vector<FuzzTestFuzzerImplInput, allocator<FuzzTestFuzzerImplInput>>>,
 }
 
 impl TryReadCorpusFromFilesClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) {
-        vector::push_back_move_5((*this).inputs, input);
+    pub unsafe fn call(&self, p1: string_view, p2: optional_2<i32>, input: Ptr<FuzzTestFuzzerImplInput>) {
+        self.inputs.push_back_move_2(input);
     }
 }
 
-rt::forward!(TryReadCorpusFromFilesClosure as CallWithStringView: call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) = Self::call);
-
 impl FuzzTestFuzzerImpl {
-    pub unsafe fn try_write_corpus_file(this: *mut Self, input: *const FuzzTestFuzzerImplInput) {
-        if (*this).corpus_out_dir.empty() {
+    pub unsafe fn try_write_corpus_file(&self, input: Ptr<FuzzTestFuzzerImplInput>) {
+        if self.corpus_out_dir.empty() {
             return;
         }
         if {
-            rt::temp!(t, IRObject);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            write_data_to_dir(
-                t_3.p(),
-                string::to_basic_string_view({
-                    serialize_ir_object(
-                        t_2.p(),
-                        {
-                            UntypedDomain::serialize_corpus(
-                                t.p(),
-                                &raw const (*this).params_domain,
-                                &raw const (*input).args,
-                            );
-                            t.live()
-                        },
-                        true,
-                    );
-                    t_2.live()
-                }),
-                (*this).corpus_out_dir,
-            );
-            string::empty(t_3.live())
+            rt::object!(IRObject, t = self.params_domain.serialize_corpus(input.args.p()));
+            rt::object!(string, t_2 = serialize_ir_object(t, true));
+            rt::object!(string, t_3 = write_data_to_dir(t_2.to_basic_string_view(), self.corpus_out_dir));
+            t_3.empty()
         } {
-            fprintf_io_file(get_stderr(), &FormatSpecTemplate0::new(c"[!] Failed to write corpus file.\n".as_ptr()));
+            fprintf_io_file(
+                get_stderr(),
+                Ptr::to(&mut FormatSpecTemplate0::new(c"[!] Failed to write corpus file.\n".p())),
+            );
         }
     }
 
-    pub unsafe fn initialize_corpus(this: *mut Self, mut prng: BitGenRef) {
-        rt::object!(vector<FuzzTestFuzzerImplInput, allocator<FuzzTestFuzzerImplInput>>, inputs = Self::try_read_corpus_from_files(this));
+    pub unsafe fn initialize_corpus(&self, mut prng: BitGenRef) {
+        rt::object!(vector<FuzzTestFuzzerImplInput, allocator<FuzzTestFuzzerImplInput>>, inputs = self.try_read_corpus_from_files());
         // Since inputs processed earlier have the adventage of increasing coverage
         // and being kept in corpus, shuffle the input order to make it fair.
-        shuffle::<_, _, usize>(vector::begin_mut(inputs), vector::end_mut(inputs), &raw mut prng);
-        for input in rt::each(vector::begin_mut(inputs).__i, vector::end_mut(inputs).__i) {
-            Self::try_sample_and_update_in_memory_corpus(
-                this,
-                &mut rt::scoped(FuzzTestFuzzerImplInput::new_move(input)).0,
+        shuffle::<_, _, usize>(inputs.begin_mut(), inputs.end_mut(), prng.p());
+        for input in rt::each(inputs.begin_mut().__i, inputs.end_mut().__i) {
+            self.try_sample_and_update_in_memory_corpus(
+                Ptr::to(&mut rt::scoped(FuzzTestFuzzerImplInput::new_move(input)).0),
                 /* write_to_file= */ false,
             );
         }
-        if deque::empty(&raw const (*this).corpus) {
-            {
-                rt::temp!(t, FuzzTestFuzzerImplInput);
-                let v = t.p();
-                UntypedDomain::init(&raw mut (*v).args, &raw mut (*this).params_domain, prng);
-                (*v).depth = 0;
-                (*v).run_time = zero_duration();
-                Self::try_sample_and_update_in_memory_corpus(this, t.live(), true);
-            }
+        if self.corpus.empty() {
+            rt::temp!(t, FuzzTestFuzzerImplInput);
+            self.try_sample_and_update_in_memory_corpus(
+                {
+                    let v = t.p();
+                    self.params_domain.init(v.args.p(), prng);
+                    v.m().depth = 0;
+                    v.m().run_time = zero_duration();
+                    t.live()
+                },
+                true,
+            );
         }
     }
 
-    pub unsafe fn should_stop(this: *mut Self) -> bool {
-        if (*this).runs_limit.base.base.base.base.base.has_value()
-            && (*this).stats.runs >= *optional::deref_mut(&raw mut (*this).runs_limit)
-        {
+    pub unsafe fn should_stop(&self) -> bool {
+        if self.runs_limit.has_value() && self.stats.runs >= *self.runs_limit.deref_mut() {
             return true;
         }
-        if ne_time((*this).time_limit, infinite_future()) && gt_time(now(), (*this).time_limit) {
+        if ne_time(self.time_limit, infinite_future()) && gt_time(now(), self.time_limit) {
             return true;
         }
-        Runtime::termination_requested((*this).runtime)
+        self.runtime.termination_requested()
     }
 
-    pub unsafe fn populate_from_seeds(this: *mut Self, corpus_files: *const vector<string, allocator<string>>) {
+    pub unsafe fn populate_from_seeds(&self, corpus_files: Ptr<vector<string, allocator<string>>>) {
         {
             rt::local!(range, vector<CopyableAny, allocator<CopyableAny>>);
-            UntypedFixtureDriver::get_seeds(range, (*this).fixture_driver.arrow());
+            self.fixture_driver.get_seeds(range);
             let _range = rt::guard(range);
-            for seed in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
+            for seed in rt::each(range.begin_mut().__i, range.end_mut().__i) {
                 // Dump the seed to the corpus so that it is present when the corpus is
                 // used in minimization or coverage replay.
                 // write_to_file=
-                Self::try_sample_and_update_in_memory_corpus(
-                    this,
-                    &mut rt::scoped(FuzzTestFuzzerImplInput {
-                        args: CopyableAny::new_copy(seed),
-                        depth: 0,
-                        run_time: zero_duration(),
-                    })
-                    .0,
+                self.try_sample_and_update_in_memory_corpus(
+                    Ptr::to(
+                        &mut rt::scoped(FuzzTestFuzzerImplInput {
+                            args: CopyableAny::new_copy(seed),
+                            depth: 0,
+                            run_time: zero_duration(),
+                        })
+                        .0,
+                    ),
                     true,
                 );
             }
         }
         // file_path
         // blob_idx
-        Self::for_each_input(
-            this,
-            <Span<string>>::from_vector_string(corpus_files),
-            function_ref::FunctionRef::new::<PopulateFromSeedsClosure, *mut PopulateFromSeedsClosure>(
-                &mut PopulateFromSeedsClosure { this_: this },
-            ),
+        self.for_each_input(
+            Span::from_vector(corpus_files),
+            function_ref::FunctionRef::new::<PopulateFromSeedsClosure, _>(Ptr::to(&mut PopulateFromSeedsClosure {
+                this_: self.p(),
+            })),
             infinite_duration(),
         );
     }
@@ -2657,52 +2411,50 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PopulateFromSeedsClosure {
-    pub this_: *mut FuzzTestFuzzerImpl,
+    pub this_: Ptr<FuzzTestFuzzerImpl>,
 }
 
 impl PopulateFromSeedsClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) {
+    pub unsafe fn call(&self, p1: string_view, p2: optional_2<i32>, input: Ptr<FuzzTestFuzzerImplInput>) {
         // Dump the seed to the corpus so that it is present when
         // the corpus is used in minimization or coverage replay.
         // write_to_file=
-        FuzzTestFuzzerImpl::try_sample_and_update_in_memory_corpus(
-            (*this).this_,
-            &mut rt::scoped(FuzzTestFuzzerImplInput::new_move(input)).0,
+        self.this_.try_sample_and_update_in_memory_corpus(
+            Ptr::to(&mut rt::scoped(FuzzTestFuzzerImplInput::new_move(input)).0),
             true,
         );
     }
 }
 
-rt::forward!(PopulateFromSeedsClosure as CallWithStringView: call(this: *const Self, p1: string_view, p2: optional<i32>, input: *mut FuzzTestFuzzerImplInput) = Self::call);
-
-pub unsafe fn populate_limits(configuration: *const Configuration, execution_coverage: *mut ExecutionCoverage) {
+pub unsafe fn populate_limits(configuration: Ptr<Configuration>, execution_coverage: Ptr<ExecutionCoverage>) {
     // centipede_adaptor would populate the limits to Centipede.
 
     if !execution_coverage.is_null() {
-        ExecutionCoverage::set_stack_limit(execution_coverage, (*configuration).stack_limit);
+        execution_coverage.set_stack_limit(configuration.stack_limit);
     }
 }
 
 impl FuzzTestFuzzerImpl {
     /// TODO(fniksic): Refactor to reduce code complexity and improve readability.
-    pub unsafe fn run_in_unit_test_mode(this: *mut Self, configuration: *const Configuration) -> bool {
-        Runtime::set_current_test((*this).runtime, (*this).test, configuration);
-        Runtime::enable_reporter((*this).runtime, &raw const (*this).stats, Some(|| now()));
-        Runtime::set_skipping_requested((*this).runtime, false);
+    pub unsafe fn run_in_unit_test_mode(&self, configuration: Ptr<Configuration>) -> bool {
+        self.runtime.set_current_test(self.test, configuration);
+        self.runtime.enable_reporter(self.stats.p(), Some(|| now()));
+        self.runtime.set_skipping_requested(false);
         {
             let mut t = rt::room!(RunInUnitTestModeClosure);
-            rt::temp!(t_2, AnyInvocable<Impl>);
-            UntypedFixtureDriver::dyn_run_fuzz_test((*this).fixture_driver.arrow(), {
-                AnyInvocable::<Impl>::construct::<RunInUnitTestModeClosure>(t_2.p(), {
-                    t = RunInUnitTestModeClosure { this_: this, configuration };
-                    &raw mut t
-                });
-                t_2.live()
-            });
+            let a = self.fixture_driver.arrow();
+            rt::object!(
+                AnyInvocable<Impl>,
+                t_2 = AnyInvocable::<Impl>::construct::<RunInUnitTestModeClosure>({
+                    t = RunInUnitTestModeClosure { this_: self.p(), configuration };
+                    t.p()
+                })
+            );
+            a.dyn_run_fuzz_test(t_2);
         }
-        Runtime::disable_reporter((*this).runtime);
-        Runtime::set_current_test((*this).runtime, ptr::null(), ptr::null());
+        self.runtime.disable_reporter();
+        self.runtime.set_current_test(Ptr::null(), Ptr::null());
         true
     }
 }
@@ -2710,154 +2462,130 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunInUnitTestModeClosure {
-    pub this_: *mut FuzzTestFuzzerImpl,
-    pub configuration: *const Configuration,
+    pub this_: Ptr<FuzzTestFuzzerImpl>,
+    pub configuration: Ptr<Configuration>,
 }
 
 impl RunInUnitTestModeClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        if Runtime::skipping_requested((*(*this).this_).runtime) {
+    pub unsafe fn call(&self) {
+        if self.this_.runtime.skipping_requested() {
             {
                 rt::temp!(t, string);
                 fprintf_with_arg::<string, _>(
                     get_stderr(),
-                    &FormatSpecTemplate::<524292>::new(c"[.] Skipping %s per request from the test setup.\n".as_ptr()),
+                    Ptr::to(&mut FormatSpecTemplate::<524292>::new(
+                        c"[.] Skipping %s per request from the test setup.\n".p(),
+                    )),
                     {
-                        FuzzTest::full_name(t.p(), (*(*this).this_).test);
+                        self.this_.test.full_name(t.p());
                         t.live()
                     },
                 );
             }
             return;
         }
-        rt::object!(RuntimeWatchdog, watchdog = Runtime::create_watchdog((*(*this).this_).runtime));
-        populate_limits((*this).configuration, (*(*this).this_).execution_coverage);
+        rt::object!(RuntimeWatchdog, watchdog = self.this_.runtime.create_watchdog());
+        populate_limits(self.configuration, self.this_.execution_coverage);
         // TODO(sbenzaquen): Currently, some infrastructure code assumes that replay
         // works in unit test mode, so we support it. However, we would like to
         // limit replaying to fuzzing mode only, where we can guarantee that only
         // a single FUZZ_TEST is selected to run. Once we make sure that no
         // existing infra tries to replay in unit test mode, we can remove this.
-        if FuzzTestFuzzerImpl::replay_inputs_if_available((*this).this_, (*this).configuration) {
+        if self.this_.replay_inputs_if_available(self.configuration) {
             // If ReplayInputs returns, it means the replay didn't crash.
             // In replay mode, we only replay.
             return;
         }
-        rt::object!(corpus_database = CorpusDatabase::construct((*this).configuration));
-        let mut replay_input = bind_front::<_, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>(
-            &mut rt::MemberFn::new(
+        rt::object!(corpus_database = CorpusDatabase::construct(self.configuration));
+        let mut replay_input = bind_front(
+            Ptr::to(&mut rt::MemberFn::new(
                 FuzzTestFuzzerImpl::replay_input_plain
                     as unsafe fn(*mut FuzzTestFuzzerImpl, string_view, usize, *const FuzzTestFuzzerImplInput),
-            ),
-            (*this).this_,
+            )),
+            self.this_,
         );
         {
             rt::temp!(t, string);
             rt::temp!(t_2, vector<string, allocator<string>>);
-            FuzzTestFuzzerImpl::for_each_input(
-                (*this).this_,
-                <Span<string>>::from_vector_string({
-                    CorpusDatabase::get_regression_inputs(
-                        t_2.p(),
-                        corpus_database,
-                        string::to_basic_string_view({
-                            FuzzTest::full_name(t.p(), (*(*this).this_).test);
-                            t.live()
-                        }),
-                    );
+            self.this_.for_each_input(
+                Span::from_vector({
+                    self.this_.test.full_name(t.p());
+                    corpus_database.get_regression_inputs(t_2.p(), t.live().to_basic_string_view());
                     t_2.live()
                 }),
-                function_ref::FunctionRef::new::<
-                    *mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>,
-                    _,
-                >(&raw mut replay_input),
+                function_ref::FunctionRef::new::<Ptr<__bind_front_t<Ptr<FuzzTestFuzzerImpl>>>, _>(replay_input.p()),
                 infinite_duration(),
             );
         }
         rt::local!(coverage_inputs, vector<string, allocator<string>>);
         {
-            rt::temp!(t, string);
-            FuzzTest::full_name(t.p(), (*(*this).this_).test);
-            CorpusDatabase::get_coverage_inputs_if_any(
-                coverage_inputs,
-                corpus_database,
-                string::to_basic_string_view(t.live()),
-            );
+            rt::object!(string, t = self.this_.test.full_name());
+            corpus_database.get_coverage_inputs_if_any(coverage_inputs, t.to_basic_string_view());
         }
         let _coverage_inputs = rt::guard(coverage_inputs);
         // Replay a random subset of the coverage input until reach the timeout.
-        rt::local!(prng = Mt19937::construct_from_seed_seq(&raw mut (*(*this).this_).seed_sequence));
-        shuffle::<_, _, usize>(vector::begin_mut(coverage_inputs), vector::end_mut(coverage_inputs), prng);
-        FuzzTestFuzzerImpl::for_each_input(
-            (*this).this_,
-            <Span<string>>::from_vector_string(coverage_inputs),
-            function_ref::FunctionRef::new::<
-                *mut __bind_front_t<*mut FuzzTestFuzzerImpl, TupleMemberPtr<*mut FuzzTestFuzzerImpl>>,
-                _,
-            >(&raw mut replay_input),
-            Configuration::get_time_limit_per_test((*this).configuration),
+        rt::local!(prng = Mt19937::construct_from_seed_seq(self.this_.seed_sequence.p()));
+        shuffle::<_, _, usize>(coverage_inputs.begin_mut(), coverage_inputs.end_mut(), prng);
+        self.this_.for_each_input(
+            Span::from_vector(coverage_inputs),
+            function_ref::FunctionRef::new::<Ptr<__bind_front_t<Ptr<FuzzTestFuzzerImpl>>>, _>(replay_input.p()),
+            self.configuration.get_time_limit_per_test(),
         );
-        Runtime::set_run_mode((*(*this).this_).runtime, RunMode::UnitTest);
+        self.this_.runtime.set_run_mode(RunMode::UnitTest);
         // If crashing inputs are reported, there's no need for a smoke test.
-        if CorpusDatabase::use_crashing_inputs(corpus_database) {
+        if corpus_database.use_crashing_inputs() {
             return;
         }
-        FuzzTestFuzzerImpl::populate_from_seeds(
-            (*this).this_,
-            /* corpus_files= */ &rt::scoped(vector::<string, allocator<string>>::new()).0,
+        self.this_.populate_from_seeds(
+            /* corpus_files= */ Ptr::to(&mut rt::scoped(vector::<string, allocator<string>>::new()).0),
         );
         let mut duration = seconds_i32(1);
-        let fuzz_for = null_safe_string_view(getenv(c"FUZZTEST_FUZZ_FOR".as_ptr()));
+        let fuzz_for = null_safe_string_view(Ptr::new(getenv(c"FUZZTEST_FUZZ_FOR".as_ptr())));
         if !fuzz_for.empty() {
-            {
+            if !parse_duration(rt::same_bytes(fuzz_for), duration.p().raw()) {
                 rt::temp!(t, LogMessageFatal);
-                if !parse_duration(fuzz_for, &raw mut duration) {
-                    construct_with_file_and_failure_msg(
-                        t.p(),
-                        c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                        1119,
-                        c"absl::ParseDuration(fuzz_for, &duration)".as_ptr(),
-                    );
-                    rt::zeroed!(Voidify).and(shl_string_view(
-                        LogMessage::shl_i8(
-                            LogMessage::internal_stream(t.live() as *mut LogMessage),
-                            rt::literal(b"Could not parse duration in FUZZTEST_FUZZ_FOR=\0"),
-                        ),
-                        fuzz_for,
-                    ));
-                }
+                construct_with_file_and_failure_msg(
+                    t.p().raw(),
+                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                    1119,
+                    c"absl::ParseDuration(fuzz_for, &duration)".as_ptr(),
+                );
+                rt::zeroed!(Voidify).and(Ptr::new(shl_string_view(
+                    t.live()
+                        .internal_stream()
+                        .shl_i8::<47>(Ptr::new(rt::literal(b"Could not parse duration in FUZZTEST_FUZZ_FOR=\0")))
+                        .raw(),
+                    rt::same_bytes(fuzz_for),
+                )));
             }
         }
-        let time_limit = add((*(*this).this_).stats.start_time, duration);
+        let time_limit = add(self.this_.stats.start_time, duration);
         let mut mutation = rt::room!(FuzzTestFuzzerImplInput);
-        UntypedDomain::init(&raw mut mutation.args, &raw mut (*(*this).this_).params_domain, BitGenRef::new(prng));
+        self.this_.params_domain.init(mutation.args.p(), BitGenRef::new(prng));
         mutation.depth = 0;
         mutation.run_time = zero_duration();
-        let _mutation = rt::guard(&raw mut mutation);
+        let _mutation = rt::guard(mutation.p());
         let max_iterations = if eq_duration(duration, zero_duration()) { 0i32 } else { 10000i32 } as usize;
         let mut i: i32 = 0;
         while (i as usize) < max_iterations {
-            Runtime::set_external_failure_detected((*(*this).this_).runtime, false);
-            FuzzTestFuzzerImpl::run_one_input((*this).this_, &raw const mutation);
-            if Runtime::external_failure_detected((*(*this).this_).runtime) {
+            self.this_.runtime.set_external_failure_detected(false);
+            self.this_.run_one_input(mutation.p());
+            if self.this_.runtime.external_failure_detected() {
                 break;
             }
             // We mutate the value, except that every num_mutations_per_value we
             // generate a new one through Init.
             let num_mutations_per_value: usize = 100;
             if i as usize % num_mutations_per_value < 100 - 1 {
-                FuzzTestFuzzerImpl::mutate_value(
-                    (*this).this_,
-                    &raw mut mutation,
+                self.this_.mutate_value(
+                    mutation.p(),
                     BitGenRef::new(prng),
-                    &MutationMetadata { cmp_tables: ptr::null() },
+                    Ptr::to(&mut MutationMetadata { cmp_tables: Ptr::null() }),
                 );
             } else {
-                {
-                    rt::temp!(t, CopyableAny);
-                    UntypedDomain::init(t.p(), &raw mut (*(*this).this_).params_domain, BitGenRef::new(prng));
-                    CopyableAny::assign_move(&raw mut mutation.args, t.live());
-                }
+                rt::object!(CopyableAny, t = self.this_.params_domain.init(BitGenRef::new(prng)));
+                mutation.args.assign_move(t);
             }
             if gt_time(now(), time_limit) {
                 // Break the test after 1 second of running to avoid time outs on
@@ -2870,55 +2598,50 @@ impl RunInUnitTestModeClosure {
     }
 }
 
-rt::forward!(RunInUnitTestModeClosure as Call_2: call(this: *const Self) = Self::call);
-
 impl FuzzTestFuzzerImpl {
-    pub unsafe fn run_one_input(this: *mut Self, input: *const FuzzTestFuzzerImplInput) -> RunResult {
-        (*this).stats.runs = (*this).stats.runs.wrapping_add(1);
-        let mut untyped_args = rt::room!(MoveOnlyAny);
-        UntypedDomain::get_value(&raw mut untyped_args, &raw const (*this).params_domain, &raw const (*input).args);
-        let _untyped_args = rt::guard(&raw mut untyped_args);
-        let mut debug_args =
-            RuntimeArgs { corpus_value: &raw const (*input).args, domain: &raw mut (*this).params_domain };
-        Runtime::set_current_args((*this).runtime, &raw mut debug_args);
+    pub unsafe fn run_one_input(&self, input: Ptr<FuzzTestFuzzerImplInput>) -> RunResult {
+        self.m().stats.runs = self.stats.runs.wrapping_add(1);
+        rt::object!(MoveOnlyAny, mut untyped_args = self.params_domain.get_value(input.args.p()));
+        let mut debug_args = RuntimeArgs { corpus_value: input.args.p(), domain: self.params_domain.p() };
+        self.runtime.set_current_args(debug_args.p());
         // Reset and observe the coverage map and start tracing in
         // the tightest scope possible. In particular, we can't include the call
         // to GetValue in the scope as it will run user code.
-        if !(*this).execution_coverage.is_null() {
-            ExecutionCoverage::reset_state((*this).execution_coverage);
+        if !self.execution_coverage.is_null() {
+            self.execution_coverage.reset_state();
         }
         let start = now();
-        Runtime::on_test_iteration_start((*this).runtime, &raw const start);
+        self.runtime.on_test_iteration_start(start.p());
         // Set tracing after absl::now(), otherwise it will make
         // FuzzingModeTest.MinimizesDuplicatedCorpustest flaky because
         // randomness in absl::now() being traced by cmp coverage.
-        if !(*this).execution_coverage.is_null() {
-            ExecutionCoverage::set_is_tracing((*this).execution_coverage, true);
+        if !self.execution_coverage.is_null() {
+            self.execution_coverage.set_is_tracing(true);
         }
-        Runtime::set_skipping_requested((*this).runtime, false);
+        self.runtime.set_skipping_requested(false);
         {
             let mut t = rt::room!(RunOneInputClosure);
-            rt::temp!(t_2, AnyInvocable<Impl>);
-            UntypedFixtureDriver::dyn_run_fuzz_test_iteration((*this).fixture_driver.arrow(), {
-                AnyInvocable::<Impl>::construct::<RunOneInputClosure>(t_2.p(), {
-                    t = RunOneInputClosure { this_: this, untyped_args: &raw mut untyped_args };
-                    &raw mut t
-                });
-                t_2.live()
-            });
+            let a = self.fixture_driver.arrow();
+            rt::object!(
+                AnyInvocable<Impl>,
+                t_2 = AnyInvocable::<Impl>::construct::<RunOneInputClosure>({
+                    t = RunOneInputClosure { this_: self.p(), untyped_args: untyped_args.p() };
+                    t.p()
+                })
+            );
+            a.dyn_run_fuzz_test_iteration(t_2);
         }
-        if !(*this).execution_coverage.is_null() {
-            ExecutionCoverage::set_is_tracing((*this).execution_coverage, false);
+        if !self.execution_coverage.is_null() {
+            self.execution_coverage.set_is_tracing(false);
         }
         let run_time = sub_time(now(), start);
         let mut new_coverage = false;
-        if !(*this).execution_coverage.is_null() && !Runtime::skipping_requested((*this).runtime) {
-            new_coverage = CorpusCoverage::update(&raw mut (*this).corpus_coverage, (*this).execution_coverage);
-            (*this).stats.max_stack_used =
-                (*this).stats.max_stack_used.max(ExecutionCoverage::max_stack_used((*this).execution_coverage));
+        if !self.execution_coverage.is_null() && !self.runtime.skipping_requested() {
+            new_coverage = self.corpus_coverage.update(self.execution_coverage);
+            self.m().stats.max_stack_used = self.stats.max_stack_used.max(self.execution_coverage.max_stack_used());
         }
-        Runtime::on_test_iteration_end((*this).runtime);
-        Runtime::unset_current_args((*this).runtime);
+        self.runtime.on_test_iteration_end();
+        self.runtime.unset_current_args();
         RunResult { new_coverage, run_time }
     }
 }
@@ -2926,54 +2649,47 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunOneInputClosure {
-    pub this_: *mut FuzzTestFuzzerImpl,
-    pub untyped_args: *mut MoveOnlyAny,
+    pub this_: Ptr<FuzzTestFuzzerImpl>,
+    pub untyped_args: Ptr<MoveOnlyAny>,
 }
 
 impl RunOneInputClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        if !Runtime::skipping_requested((*(*this).this_).runtime) {
-            UntypedFixtureDriver::test((*(*this).this_).fixture_driver.arrow(), (*this).untyped_args);
+    pub unsafe fn call(&self) {
+        if !self.this_.runtime.skipping_requested() {
+            self.this_.fixture_driver.test(self.untyped_args);
         }
     }
 }
 
-rt::forward!(RunOneInputClosure as Call_2: call(this: *const Self) = Self::call);
-
 impl FuzzTestFuzzerImpl {
-    pub unsafe fn minimize_non_fatal_failure_locally(this: *mut Self, mut prng: BitGenRef) {
+    pub unsafe fn minimize_non_fatal_failure_locally(&self, mut prng: BitGenRef) {
         // We try to minimize the counterexample until we reach a point where no new
         // failures are found.
         // We stop when run kMaxTriedWithoutFailure consecutive runs without finding a
         // smaller failure, but also add a time limit in case each iteration takes too
         // long.
-        let deadline = *min(&add(now(), minutes(1)), &raw const (*this).time_limit);
+        let deadline = *min(Ptr::to(&mut add(now(), minutes(1))), self.time_limit.p());
         let mut tries_without_failure: i32 = 0;
         let max_tried_without_failure: i32 = 10000;
         while tries_without_failure < max_tried_without_failure && lt(now(), deadline) {
-            {
+            if !__optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::has_value(&self.minimal_non_fatal_counterexample.base) {
                 rt::temp!(t, LogMessageFatal);
-                if !__optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::has_value(&raw const (*this).minimal_non_fatal_counterexample.base.base.base.base.base) {
-                    construct_with_file_and_failure_msg(t.p(), c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(), 1210, c"minimal_non_fatal_counterexample_.has_value()".as_ptr());
-                    rt::zeroed!(Voidify).and(LogMessage::shl_i8(LogMessage::internal_stream(t.live() as *mut LogMessage), rt::literal(b"Caller didn't populate minimal_non_fatal_counterexample_\0")));
-                }
+                construct_with_file_and_failure_msg(t.p().raw(), c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(), 1210, c"minimal_non_fatal_counterexample_.has_value()".as_ptr());
+                rt::zeroed!(Voidify).and(t.live().internal_stream().shl_i8::<57>(Ptr::new(rt::literal(b"Caller didn't populate minimal_non_fatal_counterexample_\0"))));
             }
             rt::scoped!(
                 FuzzTestFuzzerImplInput,
-                copy = FuzzTestFuzzerImplInput::new_copy(OptionalFuzzTestFuzzerImplInput::deref_mut(
-                    &raw mut (*this).minimal_non_fatal_counterexample
-                ))
+                copy = FuzzTestFuzzerImplInput::new_copy(self.minimal_non_fatal_counterexample.deref_mut())
             );
             // Mutate a random number of times, in case one is not enough to
             // reach another failure, but prefer a low number of mutations (thus Zipf).
-            let mut num_mutations = zipf::<i32>(&raw mut prng, 10, 2.0, 1.0);
+            let mut num_mutations = zipf::<i32>(prng.p(), 10, 2.0, 1.0);
             while num_mutations >= 0 {
-                UntypedDomain::mutate(
-                    &raw mut (*this).params_domain,
-                    &raw mut copy.args,
+                self.params_domain.mutate(
+                    copy.args.p(),
                     prng,
-                    &MutationMetadata { cmp_tables: ptr::null() },
+                    Ptr::to(&mut MutationMetadata { cmp_tables: Ptr::null() }),
                     true,
                 );
                 num_mutations -= 1;
@@ -2982,49 +2698,22 @@ impl FuzzTestFuzzerImpl {
             // not actually change the value, or we have reached a minimum that can't be
             // minimized anymore.
             if {
-                rt::temp!(t, IRObject);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, IRObject);
-                rt::temp!(t_4, string);
-                serialize_ir_object(
-                    t_2.p(),
-                    {
-                        UntypedDomain::serialize_corpus(
-                            t.p(),
-                            &raw const (*this).params_domain,
-                            &raw const (*OptionalFuzzTestFuzzerImplInput::arrow_mut_2(
-                                &raw mut (*this).minimal_non_fatal_counterexample,
-                            ))
-                            .args,
-                        );
-                        t.live()
-                    },
-                    true,
+                rt::object!(
+                    IRObject,
+                    t = self
+                        .params_domain
+                        .serialize_corpus(self.minimal_non_fatal_counterexample.arrow_mut_2().args.p())
                 );
-                !crate::lib::string::eq(t_2.live(), {
-                    serialize_ir_object(
-                        t_4.p(),
-                        {
-                            UntypedDomain::serialize_corpus(
-                                t_3.p(),
-                                &raw const (*this).params_domain,
-                                &raw const copy.args,
-                            );
-                            t_3.live()
-                        },
-                        true,
-                    );
-                    t_4.live()
-                })
+                rt::object!(string, t_2 = serialize_ir_object(t, true));
+                rt::object!(IRObject, t_3 = self.params_domain.serialize_corpus(copy.args.p()));
+                rt::object!(string, t_4 = serialize_ir_object(t_3, true));
+                !crate::lib::string::eq(t_2, t_4)
             } {
-                Runtime::set_external_failure_detected((*this).runtime, false);
-                Self::run_one_input(this, &raw const copy);
-                if Runtime::external_failure_detected((*this).runtime) {
+                self.runtime.set_external_failure_detected(false);
+                self.run_one_input(copy.p());
+                if self.runtime.external_failure_detected() {
                     // Found a smaller one, record it and reset the counter.
-                    OptionalFuzzTestFuzzerImplInput::assign_value(
-                        &raw mut (*this).minimal_non_fatal_counterexample,
-                        &raw mut copy,
-                    );
+                    self.minimal_non_fatal_counterexample.assign_value_fuzz_test_fuzzer_impl_input(copy.p());
                     tries_without_failure = 0;
                     continue;
                 }
@@ -3035,29 +2724,28 @@ impl FuzzTestFuzzerImpl {
 
     /// TODO(fniksic): Refactor to reduce code complexity and improve readability.
     pub unsafe fn run_in_fuzzing_mode(
-        this: *mut Self,
-        p1: *mut i32,
-        p2: *mut *mut *mut i8,
-        configuration: *const Configuration,
+        &self,
+        p1: Ptr<i32>,
+        p2: Ptr<Ptr<Ptr<i8>>>,
+        configuration: Ptr<Configuration>,
     ) -> bool {
         if is_silence_target_enabled() {
             silence_target_stdout_and_stderr();
         }
-        Runtime::set_current_test((*this).runtime, (*this).test, configuration);
-        Runtime::enable_reporter((*this).runtime, &raw const (*this).stats, Some(|| now()));
-        Runtime::set_skipping_requested((*this).runtime, false);
+        self.runtime.set_current_test(self.test, configuration);
+        self.runtime.enable_reporter(self.stats.p(), Some(|| now()));
+        self.runtime.set_skipping_requested(false);
         let mut success = false;
-        UntypedFixtureDriver::dyn_run_fuzz_test(
-            (*this).fixture_driver.arrow(),
-            &mut rt::scoped(AnyInvocable::<Impl>::new(&mut RunInFuzzingModeClosure {
-                this_: this,
-                success: &raw mut success,
+        self.fixture_driver.dyn_run_fuzz_test(Ptr::to(
+            &mut rt::scoped(AnyInvocable::<Impl>::new(Ptr::to(&mut RunInFuzzingModeClosure {
+                this_: self.p(),
+                success: success.p(),
                 configuration,
-            }))
+            })))
             .0,
-        );
-        Runtime::disable_reporter((*this).runtime);
-        Runtime::set_current_test((*this).runtime, ptr::null(), ptr::null());
+        ));
+        self.runtime.disable_reporter();
+        self.runtime.set_current_test(Ptr::null(), Ptr::null());
         success
     }
 }
@@ -3065,154 +2753,147 @@ impl FuzzTestFuzzerImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunInFuzzingModeClosure {
-    pub this_: *mut FuzzTestFuzzerImpl,
-    pub success: *mut bool,
-    pub configuration: *const Configuration,
+    pub this_: Ptr<FuzzTestFuzzerImpl>,
+    pub success: Ptr<bool>,
+    pub configuration: Ptr<Configuration>,
 }
 
 impl RunInFuzzingModeClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
-        if Runtime::skipping_requested((*(*this).this_).runtime) {
+    pub unsafe fn call(&self) {
+        if self.this_.runtime.skipping_requested() {
             {
                 rt::temp!(t, string);
                 fprintf_with_arg::<string, _>(
                     get_stderr(),
-                    &FormatSpecTemplate::<524292>::new(c"[.] Skipping %s per request from the test setup.\n".as_ptr()),
+                    Ptr::to(&mut FormatSpecTemplate::<524292>::new(
+                        c"[.] Skipping %s per request from the test setup.\n".p(),
+                    )),
                     {
-                        FuzzTest::full_name(t.p(), (*(*this).this_).test);
+                        self.this_.test.full_name(t.p());
                         t.live()
                     },
                 );
             }
-            *(*this).success = true;
+            *self.success.m() = true;
             return;
         }
-        rt::object!(RuntimeWatchdog, watchdog = Runtime::create_watchdog((*(*this).this_).runtime));
-        populate_limits((*this).configuration, (*(*this).this_).execution_coverage);
-        Runtime::set_run_mode((*(*this).this_).runtime, RunMode::Fuzz);
-        if FuzzTestFuzzerImpl::replay_inputs_if_available((*this).this_, (*this).configuration) {
+        rt::object!(RuntimeWatchdog, watchdog = self.this_.runtime.create_watchdog());
+        populate_limits(self.configuration, self.this_.execution_coverage);
+        self.this_.runtime.set_run_mode(RunMode::Fuzz);
+        if self.this_.replay_inputs_if_available(self.configuration) {
             // If ReplayInputs returns, it means the replay didn't crash.
             // We don't want to actually run the fuzzer so exit now.
-            *(*this).success = true;
+            *self.success.m() = true;
             return;
         }
-        if (*(*this).this_).execution_coverage.is_null() {
+        if self.this_.execution_coverage.is_null() {
             fprintf_io_file(
                 get_stderr(),
-                &FormatSpecTemplate0::new(c"\n\n[!] To fuzz, please build with --config=fuzztest.\n\n\n".as_ptr()),
+                Ptr::to(&mut FormatSpecTemplate0::new(
+                    c"\n\n[!] To fuzz, please build with --config=fuzztest.\n\n\n".p(),
+                )),
             );
             return;
         }
-        (*(*this).this_).stats.total_edges =
-            ExecutionCoverage::get_counter_map((*(*this).this_).execution_coverage).size();
-        rt::local!(prng = Mt19937::construct_from_seed_seq(&raw mut (*(*this).this_).seed_sequence));
-        if FuzzTestFuzzerImpl::minimize_corpus_if_in_minimization_mode((*this).this_, BitGenRef::new(prng)) {
+        self.this_.m().stats.total_edges = self.this_.execution_coverage.get_counter_map().size();
+        rt::local!(prng = Mt19937::construct_from_seed_seq(self.this_.seed_sequence.p()));
+        if self.this_.minimize_corpus_if_in_minimization_mode(BitGenRef::new(prng)) {
             fprintf_with_arg(
                 get_stderr(),
-                &FormatSpecTemplate::<655355>::new(
-                    c"[*] Selected %d corpus inputs in minimization mode - exiting.\n".as_ptr(),
-                ),
-                &raw const (*(*this).this_).stats.useful_inputs,
+                Ptr::to(&mut FormatSpecTemplate::<655355>::new(
+                    c"[*] Selected %d corpus inputs in minimization mode - exiting.\n".p(),
+                )),
+                self.this_.stats.useful_inputs.p(),
             );
-            *(*this).success = true;
+            *self.success.m() = true;
             return;
         }
-        rt::object!(corpus_database = CorpusDatabase::construct((*this).configuration));
+        rt::object!(corpus_database = CorpusDatabase::construct(self.configuration));
         {
             rt::temp!(t, string);
             rt::temp!(t_2, vector<string, allocator<string>>);
-            FuzzTestFuzzerImpl::populate_from_seeds((*this).this_, {
-                CorpusDatabase::get_coverage_inputs_if_any(
-                    t_2.p(),
-                    corpus_database,
-                    string::to_basic_string_view({
-                        FuzzTest::full_name(t.p(), (*(*this).this_).test);
-                        t.live()
-                    }),
-                );
+            self.this_.populate_from_seeds({
+                self.this_.test.full_name(t.p());
+                corpus_database.get_coverage_inputs_if_any(t_2.p(), t.live().to_basic_string_view());
                 t_2.live()
             });
         }
-        FuzzTestFuzzerImpl::initialize_corpus((*this).this_, BitGenRef::new(prng));
-        {
+        self.this_.initialize_corpus(BitGenRef::new(prng));
+        if !!self.this_.corpus.empty() {
             rt::temp!(t, LogMessageFatal);
-            if !!deque::empty(&raw const (*(*this).this_).corpus) {
-                construct_with_file_and_failure_msg(
-                    t.p(),
-                    c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                    1289,
-                    c"!corpus_.empty()".as_ptr(),
-                );
-                rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live() as *mut LogMessage),
-                    rt::literal(b"No seed input coverage registered. Test function might be uninstrumented?\0"),
-                ));
-            }
+            construct_with_file_and_failure_msg(
+                t.p().raw(),
+                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                1289,
+                c"!corpus_.empty()".as_ptr(),
+            );
+            rt::zeroed!(Voidify).and(t.live().internal_stream().shl_i8::<74>(Ptr::new(rt::literal(
+                b"No seed input coverage registered. Test function might be uninstrumented?\0",
+            ))));
         }
         let runs_per_init: usize = 32000;
         let mut next_init = runs_per_init;
-        let max_fuzzing_runs_env = getenv(c"FUZZTEST_MAX_FUZZING_RUNS".as_ptr()) as *const i8;
+        let max_fuzzing_runs_env = Ptr::new(getenv(c"FUZZTEST_MAX_FUZZING_RUNS".as_ptr()));
         if !max_fuzzing_runs_env.is_null() {
             let mut max_fuzzing_runs: usize = 0;
-            if simple_atoi(string_view::from_value(max_fuzzing_runs_env), &raw mut max_fuzzing_runs) {
+            if simple_atoi(string_view::from_value(max_fuzzing_runs_env), max_fuzzing_runs.p()) {
                 fprintf_with_arg(
                     get_stderr(),
-                    &FormatSpecTemplate::<655355>::new(c"[.] Limiting to %d fuzzing runs.\n".as_ptr()),
-                    &raw const max_fuzzing_runs,
+                    Ptr::to(&mut FormatSpecTemplate::<655355>::new(c"[.] Limiting to %d fuzzing runs.\n".p())),
+                    max_fuzzing_runs.p(),
                 );
-                (*(*this).this_).runs_limit =
-                    optional::from_value((*(*this).this_).stats.runs.wrapping_add(max_fuzzing_runs));
+                self.this_.m().runs_limit =
+                    optional_2::from_value(self.this_.stats.runs.wrapping_add(max_fuzzing_runs));
             } else {
-                fprintf_io_file(get_stderr(), &FormatSpecTemplate0::new(c"[!] Failed to parse FUZZTEST_MAX_FUZZING_RUNS as non-negative integer - will not limit fuzzing runs.\n".as_ptr()));
+                fprintf_io_file(get_stderr(), Ptr::to(&mut FormatSpecTemplate0::new(c"[!] Failed to parse FUZZTEST_MAX_FUZZING_RUNS as non-negative integer - will not limit fuzzing runs.\n".p())));
             }
         }
-        let time_limit_per_test = Configuration::get_time_limit_per_test((*this).configuration);
+        let time_limit_per_test = self.configuration.get_time_limit_per_test();
         if time::ne(time_limit_per_test, infinite_duration()) {
             {
                 rt::temp!(t, string);
                 fprintf_with_arg::<string, _>(
                     get_stderr(),
-                    &FormatSpecTemplate::<524292>::new(c"[.] Fuzzing timeout set to: %s\n".as_ptr()),
+                    Ptr::to(&mut FormatSpecTemplate::<524292>::new(c"[.] Fuzzing timeout set to: %s\n".p())),
                     {
-                        format_duration(t.p(), time_limit_per_test);
+                        format_duration(t.p().raw(), time_limit_per_test);
                         t.live()
                     },
                 );
             }
-            (*(*this).this_).time_limit = add((*(*this).this_).stats.start_time, time_limit_per_test);
+            self.this_.m().time_limit = add(self.this_.stats.start_time, time_limit_per_test);
         }
-        Runtime::set_should_terminate_on_non_fatal_failure((*(*this).this_).runtime, false);
-        let try_input_and_process_counterexample = move |input: *mut FuzzTestFuzzerImplInput| {
-            FuzzTestFuzzerImpl::try_sample_and_update_in_memory_corpus(
-                (*this).this_,
-                &mut rt::scoped(FuzzTestFuzzerImplInput::new_move(input)).0,
+        self.this_.runtime.set_should_terminate_on_non_fatal_failure(false);
+        let try_input_and_process_counterexample = move |input: Ptr<FuzzTestFuzzerImplInput>| {
+            self.this_.try_sample_and_update_in_memory_corpus(
+                Ptr::to(&mut rt::scoped(FuzzTestFuzzerImplInput::new_move(input)).0),
                 true,
             );
-            if __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::has_value(&raw const (*(*this).this_).minimal_non_fatal_counterexample.base.base.base.base.base) {
+            if __optional_storage_base::<FuzzTestFuzzerImplInput, __optional_destruct_base<FuzzTestFuzzerImplInput>>::has_value(&self.this_.minimal_non_fatal_counterexample.base) {
                 // We found a failure, let's minimize it here.
-                FuzzTestFuzzerImpl::minimize_non_fatal_failure_locally((*this).this_, BitGenRef::new(prng));
+                self.this_.minimize_non_fatal_failure_locally(BitGenRef::new(prng));
                 // Once we have minimized enough, let it crash with the best sample we
                 // got.
                 // TODO(sbenzaquen): Consider a different approach where we don't retry
                 // the failing sample to force a crash. Instead, we could store the
                 // information from the first failure and generate a report manually.
-                Runtime::set_should_terminate_on_non_fatal_failure((*(*this).this_).runtime, true);
-                Runtime::set_external_failure_detected((*(*this).this_).runtime, false);
-                FuzzTestFuzzerImpl::run_one_input((*this).this_, OptionalFuzzTestFuzzerImplInput::deref_mut(&raw mut (*(*this).this_).minimal_non_fatal_counterexample));
+                self.this_.runtime.set_should_terminate_on_non_fatal_failure(true);
+                self.this_.runtime.set_external_failure_detected(false);
+                self.this_.run_one_input(self.this_.minimal_non_fatal_counterexample.deref_mut());
             }
         };
         // First briefly try the initial values to account for seeded domains and
         // possible special values.
         let initial_values_to_try: i32 = 32;
         let mut i: i32 = 0;
-        while i < initial_values_to_try && !FuzzTestFuzzerImpl::should_stop((*this).this_) {
+        while i < initial_values_to_try && !self.this_.should_stop() {
             {
                 rt::temp!(t, FuzzTestFuzzerImplInput);
                 let v = t.p();
-                UntypedDomain::init(&raw mut (*v).args, &raw mut (*(*this).this_).params_domain, BitGenRef::new(prng));
-                (*v).depth = 0;
-                (*v).run_time = zero_duration();
+                self.this_.params_domain.init(v.args.p(), BitGenRef::new(prng));
+                v.m().depth = 0;
+                v.m().run_time = zero_duration();
                 try_input_and_process_counterexample(t.live());
             }
             i += 1;
@@ -3220,81 +2901,63 @@ impl RunInFuzzingModeClosure {
         let mut mutation_metadata = MutationMetadata::new();
         let coverage = get_execution_coverage();
         if !coverage.is_null() {
-            mutation_metadata.cmp_tables = ExecutionCoverage::get_tables_of_recent_compares(coverage);
+            mutation_metadata.cmp_tables = coverage.get_tables_of_recent_compares();
         }
         // Fuzz corpus elements in round robin fashion.
-        while !FuzzTestFuzzerImpl::should_stop((*this).this_) {
+        while !self.this_.should_stop() {
             let mut input_to_mutate = rt::room!(FuzzTestFuzzerImplInput);
-            let next_init = &raw mut next_init;
-            (move |ret: *mut FuzzTestFuzzerImplInput| {
+            let next_init = next_init.p();
+            (move |ret: Ptr<FuzzTestFuzzerImplInput>| {
                 // Try a brand new random element every now and then.
                 // Otherwise, go to next corpus element in queue.
-                if (*(*this).this_).stats.runs > *next_init {
-                    *next_init = (*(*this).this_).stats.runs.wrapping_add(runs_per_init);
-                    UntypedDomain::init(
-                        &raw mut (*ret).args,
-                        &raw mut (*(*this).this_).params_domain,
-                        BitGenRef::new(prng),
-                    );
-                    (*ret).depth = 0;
-                    (*ret).run_time = zero_duration();
+                if self.this_.stats.runs > *next_init {
+                    *next_init.m() = self.this_.stats.runs.wrapping_add(runs_per_init);
+                    self.this_.params_domain.init(ret.args.p(), BitGenRef::new(prng));
+                    ret.m().depth = 0;
+                    ret.m().run_time = zero_duration();
                 } else {
-                    let idx = discrete_distribution::call(&raw mut (*(*this).this_).corpus_distribution, prng) as usize;
-                    {
+                    let idx = self.this_.corpus_distribution.call(prng) as usize;
+                    if !(0 <= idx && idx < self.this_.corpus.size()) {
                         rt::temp!(t, LogMessageFatal);
-                        if !(0 <= idx && idx < deque::size(&raw const (*(*this).this_).corpus)) {
-                            construct_with_file_and_failure_msg(
-                                t.p(),
-                                c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
-                                1356,
-                                c"0 <= idx && idx < corpus_.size()".as_ptr(),
-                            );
-                            rt::zeroed!(Voidify).and(LogMessage::shl_i8(
-                                LogMessage::internal_stream(t.live() as *mut LogMessage),
-                                rt::literal(b"Corpus input weights are outdated!\n\0"),
-                            ));
-                        }
+                        construct_with_file_and_failure_msg(
+                            t.p().raw(),
+                            c"../../third_party/fuzztest/src/fuzztest/internal/runtime.cc".as_ptr(),
+                            1356,
+                            c"0 <= idx && idx < corpus_.size()".as_ptr(),
+                        );
+                        rt::zeroed!(Voidify).and(
+                            t.live()
+                                .internal_stream()
+                                .shl_i8::<36>(Ptr::new(rt::literal(b"Corpus input weights are outdated!\n\0"))),
+                        );
                     }
-                    *ret = FuzzTestFuzzerImplInput::new_copy(deque::index_mut::<12>(
-                        &raw mut (*(*this).this_).corpus,
-                        idx,
-                    ));
+                    *ret.m() = FuzzTestFuzzerImplInput::new_copy(self.this_.corpus.index_mut::<12>(idx));
                 }
-            })(&raw mut input_to_mutate);
-            let _input_to_mutate = rt::guard(&raw mut input_to_mutate);
+            })(input_to_mutate.p());
+            let _input_to_mutate = rt::guard(input_to_mutate.p());
             let mutations_per_input: i32 = 32;
             for _ in 0..mutations_per_input {
-                if FuzzTestFuzzerImpl::should_stop((*this).this_) {
+                if self.this_.should_stop() {
                     break;
                 }
-                rt::scoped!(
-                    FuzzTestFuzzerImplInput,
-                    mutation = FuzzTestFuzzerImplInput::new_copy(&raw const input_to_mutate)
-                );
-                FuzzTestFuzzerImpl::mutate_value(
-                    (*this).this_,
-                    &raw mut mutation,
-                    BitGenRef::new(prng),
-                    &raw const mutation_metadata,
-                );
-                try_input_and_process_counterexample(
-                    &mut rt::scoped(FuzzTestFuzzerImplInput::new_move(&raw mut mutation)).0,
-                );
+                rt::scoped!(FuzzTestFuzzerImplInput, mutation = FuzzTestFuzzerImplInput::new_copy(input_to_mutate.p()));
+                self.this_.mutate_value(mutation.p(), BitGenRef::new(prng), mutation_metadata.p());
+                try_input_and_process_counterexample(Ptr::to(
+                    &mut rt::scoped(FuzzTestFuzzerImplInput::new_move(mutation.p())).0,
+                ));
             }
         }
-        fprintf_io_file(get_stderr(), &FormatSpecTemplate0::new(c"\n[.] Fuzzing was terminated.\n".as_ptr()));
-        Runtime::print_final_stats_on_default_sink((*(*this).this_).runtime);
-        fprintf_io_file(get_stderr(), &FormatSpecTemplate0::new(c"\n".as_ptr()));
-        *(*this).success = true;
+        fprintf_io_file(get_stderr(), Ptr::to(&mut FormatSpecTemplate0::new(c"\n[.] Fuzzing was terminated.\n".p())));
+        self.this_.runtime.print_final_stats_on_default_sink();
+        fprintf_io_file(get_stderr(), Ptr::to(&mut FormatSpecTemplate0::new(c"\n".p())));
+        *self.success.m() = true;
     }
 }
-
-rt::forward!(RunInFuzzingModeClosure as Call_2: call(this: *const Self) = Self::call);
 
 /// Returns the name of a regression test that replays `test_name` on the
 /// crashing input at `crashing_input_path`.
 pub unsafe fn regression_test_name_for_crashing_input(
-    ret: *mut StatusOr<string>,
+    ret: Ptr<StatusOr<string>>,
     test_name: string_view,
     crashing_input_path: string_view,
 ) {
@@ -3305,39 +2968,22 @@ pub unsafe fn regression_test_name_for_crashing_input(
             crashing_input_path.size()
         ))
     );
-    if !<StatusOr<InputFileComponents>>::ok(components) {
+    if !components.ok() {
         {
-            rt::temp!(t, Status);
-            <StatusOr<InputFileComponents>>::status_move(t.p(), components);
-            StatusOr::construct_from_status(ret, t.live());
+            rt::object!(Status, t = components.status_move());
+            ret.construct_from_status(t);
         }
         return;
     }
-    {
-        let mut t = rt::room!(AlphaNum);
-        let mut t_3 = rt::room!(AlphaNum);
-        let mut t_4 = rt::room!(AlphaNum);
-        rt::temp!(t_2, string);
-        str_cat_with_alpha_num(
-            t_2.p(),
-            {
-                t = AlphaNum::from_string_view(test_name);
-                &raw const t
-            },
-            {
-                t_3 = AlphaNum::new(c"/Regression/".as_ptr());
-                &raw const t_3
-            },
-            {
-                t_4 = AlphaNum::from_string(
-                    &raw const (*OperatorBase::<InputFileComponents>::arrow_mut(
-                        components as *mut OperatorBase<InputFileComponents>,
-                    ))
-                    .bug_id,
-                );
-                &raw const t_4
-            },
-        );
-        StatusOr::construct_from_value(ret, t_2.live());
-    }
+    let mut t = rt::room!(AlphaNum);
+    let mut t_3 = rt::room!(AlphaNum);
+    let mut t_4 = rt::room!(AlphaNum);
+    rt::temp!(t_2, string);
+    ret.construct_from_value({
+        t = AlphaNum::from_string_view(test_name);
+        t_3 = AlphaNum::new(c"/Regression/".p());
+        t_4 = AlphaNum::from_string(components.cast::<OperatorBase<InputFileComponents>>().arrow_mut().bug_id.p());
+        str_cat_with_alpha_num(t_2.p().raw(), t.p().raw(), t_3.p().raw(), t_4.p().raw());
+        t_2.live()
+    });
 }

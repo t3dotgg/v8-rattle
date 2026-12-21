@@ -1,5 +1,7 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/struct_tm.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// ISO C `broken-down time' structure.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -14,5 +16,5 @@ pub struct tm {
     pub tm_yday: i32,
     pub tm_isdst: i32,
     pub tm_gmtoff: isize,
-    pub tm_zone: *const i8,
+    pub tm_zone: Ptr<i8>,
 }

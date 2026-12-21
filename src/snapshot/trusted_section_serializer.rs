@@ -18,20 +18,16 @@ use crate::src::base::numerics::safe_conversions::{
 };
 use crate::src::base::strong_alias::JSDispatchHandle;
 use crate::src::codegen::external_reference_encoder::ExternalReferenceEncoderValue;
-use crate::src::copies::base::template_utils::{INDEX_OF_TYPE_V, INDEX_OF_TYPE_V_2, INDEX_OF_TYPE_V_3};
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::global_handles::GlobalHandleCircularQueue;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, handle};
-use crate::src::objects::code::Code;
+use crate::src::handles::handles::{DirectHandle, HandleScope, Handle_2, handle};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::TaggedHeapObject;
 use crate::src::objects::tagged_impl::short_print;
 use crate::src::objects::visitors::{Root, RootVisitor, SyncTag};
 use crate::src::sandbox::check::sbxcheck;
-use crate::src::sandbox::js_dispatch_table::JSDispatchTable;
 use crate::src::sandbox::sandbox::outside_sandbox;
-use crate::src::snapshot::references::SerializerReferenceMap;
 use crate::src::snapshot::serializer::{ObjectCacheIndexMap, Serializer, SerializerObjectSerializer};
 use crate::src::snapshot::serializer_deserializer::{
     EncodedCppHeapPointer, EncodedExternalPointer, EncodedJSDispatchEntry, SerializerDeserializer,
@@ -39,6 +35,7 @@ use crate::src::snapshot::serializer_deserializer::{
 };
 use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::utils::utils::printf;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Serializes the trusted section of a snapshot that is split in two:
 /// - The untrusted section holds the objects inside the sandbox. It is written
@@ -52,7 +49,7 @@ use crate::src::utils::utils::printf;
 #[derive(Clone, Copy)]
 pub struct TrustedSectionSerializer {
     pub base: Serializer,
-    pub untrusted_serializer: *mut Serializer,
+    pub untrusted_serializer: Ptr<Serializer>,
     pub exports: ObjectCacheIndexMap,
     pub export_queue: GlobalHandleCircularQueue,
     pub external_references:
@@ -61,21 +58,23 @@ pub struct TrustedSectionSerializer {
     pub external_references_sink: SnapshotByteSink,
 }
 
+rt::derives!(TrustedSectionSerializer, base: Serializer);
+
 impl TrustedSectionSerializer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Serializer::output_statistics(this as *mut Serializer, c"TrustedSectionSerializer".as_ptr());
-        SnapshotByteSink::destroy(&raw mut (*this).external_references_sink);
-        UnorderedMapU32JSDispatchHandle::destroy(&raw mut (*this).dispatch_entry_indices);
-        vector::destroy(&raw mut (*this).external_references);
-        GlobalHandleCircularQueue::destroy(&raw mut (*this).export_queue);
-        ObjectCacheIndexMap::destroy(&raw mut (*this).exports);
-        Serializer::destroy(this as *mut Serializer);
+    pub unsafe fn destroy(&self) {
+        self.output_statistics(c"TrustedSectionSerializer".p());
+        self.external_references_sink.destroy();
+        self.dispatch_entry_indices.destroy_2();
+        self.external_references.destroy();
+        self.export_queue.destroy();
+        self.exports.destroy();
+        Serializer::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn external_references_payload(this: *const Self) -> *const vector<u8, allocator<u8>> {
-        SnapshotByteSink::data(&raw const (*this).external_references_sink)
+    pub unsafe fn external_references_payload(&self) -> Ptr<vector<u8, allocator<u8>>> {
+        self.external_references_sink.data()
     }
 }
 
@@ -94,6 +93,7 @@ pub struct TrustedSectionSerializerVtable {
     pub serialize_object_impl: unsafe fn(*mut TrustedSectionSerializer, usize, i32),
     pub must_be_deferred: unsafe fn(*mut TrustedSectionSerializer, usize) -> bool,
     pub serialize_sliced_strings_as_sequential_strings: unsafe fn(*const TrustedSectionSerializer) -> bool,
+    pub serialize_read_only_pointers_as_raw_data: unsafe fn(*const TrustedSectionSerializer) -> bool,
     pub trusted_serializer: unsafe fn(*mut TrustedSectionSerializer) -> *mut TrustedSectionSerializer,
     pub serialize_trusted_external_reference: unsafe fn(*mut TrustedSectionSerializer, u32, ExternalPointerTag) -> bool,
 }
@@ -103,247 +103,209 @@ pub static TRUSTED_SECTION_SERIALIZER_VTABLE: rt::Const<(rt::VTable<TrustedSecti
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TrustedSectionSerializerVtable {
-            destroy: TrustedSectionSerializer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TrustedSectionSerializer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                Serializer::visit_root_pointers(
-                    p0 as *mut Serializer,
+                Ptr::new(p0 as *mut Serializer).visit_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+                Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(
+                    Root::from_raw(p1),
+                    Ptr::new(p2),
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                RootVisitor::visit_compressed_root_pointers(
-                    p0 as *mut RootVisitor,
+                Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_running_code: |p0, p1, p2| unsafe {
-                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
             },
-            synchronize: |p0, p1| unsafe { RootVisitor::synchronize(p0 as *mut RootVisitor, SyncTag::from_raw(p1)) },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+            synchronize: |p0, p1| unsafe { Ptr::new(p0 as *mut RootVisitor).synchronize(SyncTag::from_raw(p1)) },
+            collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
             serialize_deferred_object: |p0, p1| unsafe {
-                Serializer::serialize_deferred_object(p0 as *mut Serializer, rt::same_bytes(p1))
+                Ptr::new(p0 as *mut Serializer).serialize_deferred_object(rt::same_bytes(p1))
             },
             serialize_object_impl: |p0, p1, p2| unsafe {
-                TrustedSectionSerializer::serialize_object_impl(
-                    p0,
-                    rt::same_bytes(p1),
-                    SerializerDeserializerSlotType::from_raw(p2),
-                )
+                (*p0).serialize_object_impl(rt::same_bytes(p1), SerializerDeserializerSlotType::from_raw(p2))
             },
-            must_be_deferred: |p0, p1| unsafe {
-                Serializer::must_be_deferred(p0 as *mut Serializer, rt::same_bytes(p1))
-            },
+            must_be_deferred: |p0, p1| unsafe { Ptr::new(p0 as *mut Serializer).must_be_deferred(rt::same_bytes(p1)) },
             serialize_sliced_strings_as_sequential_strings: |p0| unsafe {
-                Serializer::serialize_sliced_strings_as_sequential_strings(p0 as *const Serializer)
+                Ptr::new(p0 as *mut Serializer).serialize_sliced_strings_as_sequential_strings()
             },
-            trusted_serializer: |p0| unsafe { Serializer::trusted_serializer_mut(p0 as *mut Serializer) },
+            serialize_read_only_pointers_as_raw_data: |p0| unsafe {
+                Ptr::new(p0 as *mut Serializer).serialize_read_only_pointers_as_raw_data()
+            },
+            trusted_serializer: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Serializer).trusted_serializer_mut();
+                p_.raw()
+            },
             serialize_trusted_external_reference: |p0, p1, p2| unsafe {
-                Serializer::serialize_trusted_external_reference(p0 as *mut Serializer, rt::same_bytes(p1), p2)
+                Ptr::new(p0 as *mut Serializer).serialize_trusted_external_reference(rt::same_bytes(p1), p2)
             },
         },
     },));
 
 impl TrustedSectionSerializer {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, untrusted_serializer: *mut Serializer) {
-        Serializer::construct(this as *mut Serializer, isolate, (*untrusted_serializer).flags);
-        *(this as *mut *const rt::Table) = rt::table!(TRUSTED_SECTION_SERIALIZER_VTABLE);
-        (*this).untrusted_serializer = untrusted_serializer;
-        (*this).exports = ObjectCacheIndexMap::new(Isolate::heap_mut(isolate));
-        (*this).export_queue = GlobalHandleCircularQueue::new(Isolate::heap_mut(isolate));
-        (*this).external_references = vector::new();
-        (*this).dispatch_entry_indices = UnorderedMapU32JSDispatchHandle::new();
-        (*this).external_references_sink = SnapshotByteSink::new();
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, untrusted_serializer: Ptr<Serializer>) {
+        Serializer::construct(self, isolate, untrusted_serializer.flags);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(TRUSTED_SECTION_SERIALIZER_VTABLE));
+        self.m().untrusted_serializer = untrusted_serializer;
+        self.m().exports = ObjectCacheIndexMap::new(isolate.heap_mut());
+        self.m().export_queue = GlobalHandleCircularQueue::new(isolate.heap_mut());
+        self.m().external_references =
+            vector::<DiscriminatedUnionExternalReferenceKind, allocator<DiscriminatedUnionExternalReferenceKind>>::new(
+            );
+        self.m().dispatch_entry_indices = UnorderedMapU32JSDispatchHandle::new();
+        self.m().external_references_sink = SnapshotByteSink::new();
     }
 
     /// Returns the index of |obj| in the exports, adding it if it is new.
-    pub unsafe fn export(this: *mut Self, obj: TaggedHeapObject) -> u32 {
+    pub unsafe fn export(&self, obj: TaggedHeapObject) -> u32 {
         sbxcheck!(outside_sandbox(obj.address()), c"OutsideSandbox(obj.address())");
         let mut index: i32 = 0;
-        if !ObjectCacheIndexMap::lookup_or_insert(&raw mut (*this).exports, obj, &raw mut index) {
-            GlobalHandleCircularQueue::enqueue(&raw mut (*this).export_queue, obj);
+        if !self.exports.lookup_or_insert(obj, index.p()) {
+            self.export_queue.enqueue(obj);
         }
         checked_cast_u32_i32(index)
     }
 
     /// Adds an entry to the table of external references and returns its index.
     pub unsafe fn add_external_reference(
-        this: *mut Self,
+        &self,
         reference: ExternalReferenceEncoderValue,
         tag: ExternalPointerTag,
     ) -> u32 {
-        vector::emplace_back_5::<EncodedExternalPointer, { INDEX_OF_TYPE_V_2 }>(
-            &raw mut (*this).external_references,
-            {
-                let mut v = rt::room!(EncodedExternalPointer);
-                *v.index() = reference.index();
-                *v.tag() = tag;
-                v.is_api_reference = reference.is_from_api();
-                v
-            },
-        );
-        checked_cast_u32_usize(vector::size(&raw const (*this).external_references).wrapping_sub(1))
-    }
-
-    /// Adds an entry for a CppHeap pointer to |reference| and returns its index.
-    pub unsafe fn add_cpp_heap_pointer(
-        this: *mut Self,
-        reference: ExternalReferenceEncoderValue,
-        tag: CppHeapPointerTag,
-    ) -> u32 {
-        vector::emplace_back_5::<EncodedCppHeapPointer, { INDEX_OF_TYPE_V }>(&raw mut (*this).external_references, {
-            let mut v = rt::room!(EncodedCppHeapPointer);
-            *v.index() = reference.index();
-            *v.tag() = tag;
+        self.external_references.emplace_back_with_arg::<EncodedExternalPointer, EncodedExternalPointer>({
+            let mut v = rt::room!(EncodedExternalPointer);
+            *v.index().m() = reference.index();
+            *v.tag().m() = tag;
             v.is_api_reference = reference.is_from_api();
             v
         });
-        checked_cast_u32_usize(vector::size(&raw const (*this).external_references).wrapping_sub(1))
+        checked_cast_u32_usize(self.external_references.size().wrapping_sub(1))
+    }
+
+    /// Adds an entry for a CppHeap pointer to |reference| and returns its index.
+    pub unsafe fn add_cpp_heap_pointer(&self, reference: ExternalReferenceEncoderValue, tag: CppHeapPointerTag) -> u32 {
+        self.external_references.emplace_back_with_arg::<EncodedCppHeapPointer, EncodedCppHeapPointer>({
+            let mut v = rt::room!(EncodedCppHeapPointer);
+            *v.index().m() = reference.index();
+            *v.tag().m() = tag;
+            v.is_api_reference = reference.is_from_api();
+            v
+        });
+        checked_cast_u32_usize(self.external_references.size().wrapping_sub(1))
     }
 
     /// Returns the index of the dispatch entry |handle| in the table, adding it if
     /// it is new.
-    pub unsafe fn add_js_dispatch_entry(this: *mut Self, handle: JSDispatchHandle) -> u32 {
-        let pair { first: it, second: inserted } = UnorderedMapU32JSDispatchHandle::try_emplace(
-            &raw mut (*this).dispatch_entry_indices,
-            &raw const handle,
-            &mut checked_cast_u32_usize(vector::size(&raw const (*this).external_references)),
-        );
+    pub unsafe fn add_js_dispatch_entry(&self, handle: JSDispatchHandle) -> u32 {
+        let pair { first: it, second: inserted } = self
+            .dispatch_entry_indices
+            .try_emplace(handle.p(), Ptr::to(&mut checked_cast_u32_usize(self.external_references.size())));
         if inserted {
-            let jdt = Isolate::js_dispatch_table(Serializer::isolate(this as *const Serializer));
-            let code = JSDispatchTable::get_code(jdt, handle);
-            sbxcheck!(Code::is_builtin(code.arrow()), c"code->is_builtin()");
-            vector::emplace_back_5::<EncodedJSDispatchEntry, { INDEX_OF_TYPE_V_3 }>(
-                &raw mut (*this).external_references,
-                {
-                    let mut v = rt::room!(EncodedJSDispatchEntry);
-                    *v.builtin() = checked_cast(Code::builtin_id(code.arrow()));
-                    *v.parameter_count() = JSDispatchTable::get_parameter_count(jdt, handle);
-                    v.padding = [0; 3];
-                    v
-                },
-            );
+            let jdt = self.isolate().js_dispatch_table();
+            let code = jdt.get_code(handle);
+            sbxcheck!(code.is_builtin(), c"code->is_builtin()");
+            self.external_references.emplace_back_with_arg::<EncodedJSDispatchEntry, EncodedJSDispatchEntry>({
+                let mut v = rt::room!(EncodedJSDispatchEntry);
+                *v.builtin().m() = checked_cast(code.builtin_id());
+                *v.parameter_count().m() = jdt.get_parameter_count(handle);
+                v.padding = [0; 3];
+                v
+            });
         }
-        (*it.arrow()).second
+        it.second
     }
 
-    pub unsafe fn serialize_exports(this: *mut Self) {
+    pub unsafe fn serialize_exports(&self) {
         if V8_FLAGS.trace_serializer.to_value() {
-            printf(c"Serializing trusted exports\n".as_ptr(), rt::va!());
+            printf(c"Serializing trusted exports\n".p(), rt::va!());
         }
         // Serializing an export can add untrusted objects to the untrusted section,
         // and those can export more trusted objects. export() appends them to the
         // queue, so keep going until it is drained.
-        while !GlobalHandleCircularQueue::empty(&raw const (*this).export_queue) {
-            let _scope = rt::scoped(HandleScope::new(Serializer::isolate(this as *const Serializer)));
-            let obj = handle::<HeapObject, TaggedHeapObject>(
-                GlobalHandleCircularQueue::dequeue(&raw mut (*this).export_queue),
-                Serializer::isolate(this as *const Serializer),
-            );
-            Serializer::serialize_object(this as *mut Serializer, obj, SerializerDeserializerSlotType::AnySlot);
+        while !self.export_queue.empty() {
+            let _scope = rt::scoped(HandleScope::new(self.isolate()));
+            let obj = handle::<_, Handle_2<HeapObject>>(self.export_queue.dequeue(), self.isolate());
+            self.serialize_object(obj, SerializerDeserializerSlotType::AnySlot);
         }
         // DCHECK(deferred_objects_empty());
     }
 
-    pub unsafe fn finish_section(this: *mut Self) {
-        rt::dcheck!(GlobalHandleCircularQueue::empty(&raw const (*this).export_queue));
-        SnapshotByteSink::put(
-            &raw mut (*this).base.sink,
-            SerializerDeserializer::SYNCHRONIZE,
-            c"EndOfTrustedSection".as_ptr(),
-        );
+    pub unsafe fn finish_section(&self) {
+        rt::dcheck!(self.export_queue.empty());
+        self.sink.put(SerializerDeserializer::SYNCHRONIZE, c"EndOfTrustedSection".p());
         // The external references are read before the untrusted section, so they
         // precede Payload() in the trusted section, which is padded as a whole.
-        SnapshotByteSink::put_uint30(
-            &raw mut (*this).external_references_sink,
-            checked_cast_u32_usize(vector::size(&raw const (*this).external_references)),
-            c"ExternalReferenceCount".as_ptr(),
+        self.external_references_sink
+            .put_uint30(checked_cast_u32_usize(self.external_references.size()), c"ExternalReferenceCount".p());
+        self.external_references_sink.put_raw(
+            self.external_references.data_mut().cast(),
+            self.external_references.size().wrapping_mul(size_of::<DiscriminatedUnionExternalReferenceKind>()),
+            c"ExternalReferences".p(),
         );
-        SnapshotByteSink::put_raw(
-            &raw mut (*this).external_references_sink,
-            vector::data_mut(&raw mut (*this).external_references) as *const u8,
-            vector::size(&raw const (*this).external_references)
-                .wrapping_mul(size_of::<DiscriminatedUnionExternalReferenceKind>()),
-            c"ExternalReferences".as_ptr(),
-        );
-        Serializer::optimize_back_references(this as *mut Serializer);
-        Serializer::pad(
-            this as *mut Serializer,
-            checked_cast_i32_usize(SnapshotByteSink::position(&raw const (*this).external_references_sink)),
-        );
+        self.optimize_back_references();
+        self.pad(checked_cast_i32_usize(self.external_references_sink.position()));
     }
 
     /// Puts in-sandbox objects into the untrusted section and refers to them.
-    pub unsafe fn serialize_untrusted_reference(this: *mut Self, obj: Handle<HeapObject>) -> bool {
-        if outside_sandbox(HeapObject::address(obj.arrow_heap_object().arrow())) {
+    pub unsafe fn serialize_untrusted_reference(&self, obj: Handle_2<HeapObject>) -> bool {
+        if outside_sandbox(obj.address()) {
             return false;
         }
-        if !Serializer::reference_map_contains((*this).untrusted_serializer, DirectHandle::from_handle(obj)) {
-            Serializer::serialize_object((*this).untrusted_serializer, obj, SerializerDeserializerSlotType::AnySlot);
-            Serializer::serialize_deferred_objects((*this).untrusted_serializer);
+        if !self.untrusted_serializer.reference_map_contains(DirectHandle::from_handle(obj)) {
+            self.untrusted_serializer.serialize_object(obj, SerializerDeserializerSlotType::AnySlot);
+            self.untrusted_serializer.serialize_deferred_objects();
         }
-        let reference = SerializerReferenceMap::lookup_reference(
-            Serializer::reference_map((*this).untrusted_serializer),
-            obj.deref_heap_object(),
-        );
+        let reference = self.untrusted_serializer.reference_map().lookup_reference(obj.deref_heap_object());
         rt::dcheck!(!reference.is_null());
         if V8_FLAGS.trace_serializer.to_value() {
-            printf(c" Encoding untrusted reference to: ".as_ptr(), rt::va!());
+            printf(c" Encoding untrusted reference to: ".p(), rt::va!());
             short_print(obj.deref_heap_object().base, *stdout.p());
-            printf(c"\n".as_ptr(), rt::va!());
+            printf(c"\n".p(), rt::va!());
         }
-        if (*reference).is_attached_reference() {
-            Serializer::put_attached_reference(this as *mut Serializer, *reference);
+        if reference.is_attached_reference() {
+            self.put_attached_reference(*reference);
         } else {
-            SnapshotByteSink::put(
-                &raw mut (*this).base.sink,
-                SerializerDeserializer::UNTRUSTED_REF,
-                c"UntrustedRef".as_ptr(),
-            );
-            SnapshotByteSink::put_uint30(
-                &raw mut (*this).base.sink,
-                (*reference).back_ref_index(),
-                c"UntrustedRefIndex".as_ptr(),
-            );
+            self.sink.put(SerializerDeserializer::UNTRUSTED_REF, c"UntrustedRef".p());
+            self.sink.put_uint30(reference.back_ref_index(), c"UntrustedRefIndex".p());
         }
         true
     }
 
-    pub unsafe fn serialize_object_impl(
-        this: *mut Self,
-        obj: Handle<HeapObject>,
-        slot_type: SerializerDeserializerSlotType,
-    ) {
+    pub unsafe fn serialize_object_impl(&self, obj: Handle_2<HeapObject>, slot_type: SerializerDeserializerSlotType) {
         let raw = obj.deref_heap_object();
-        if Serializer::serialize_root(this as *mut Serializer, raw) {
+        if self.serialize_root(raw) {
             return;
         }
-        if Serializer::serialize_read_only_object_reference(this as *mut Serializer, raw, &raw mut (*this).base.sink) {
+        if self.serialize_read_only_object_reference(raw, self.sink.p()) {
             return;
         }
-        if Self::serialize_untrusted_reference(this, obj) {
+        if self.serialize_untrusted_reference(obj) {
             return;
         }
-        if Serializer::serialize_back_reference(this as *mut Serializer, raw) {
+        if self.serialize_back_reference(raw) {
             return;
         }
         rt::scoped!(
             SerializerObjectSerializer,
-            serializer = SerializerObjectSerializer::new(this as *mut Serializer, obj, &raw mut (*this).base.sink)
+            serializer = SerializerObjectSerializer::new(self.p().cast(), obj, self.sink.p())
         );
-        SerializerObjectSerializer::serialize(&raw mut serializer, slot_type);
+        serializer.serialize(slot_type);
     }
 }

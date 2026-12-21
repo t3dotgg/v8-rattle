@@ -9,14 +9,15 @@ use crate::experimental::redline::copies::lib::algorithm::{remove_if_string, rem
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
 use crate::imports::strtoll;
-use crate::lib::algorithm::{any_of_4, any_of_ptr, find_if_3, iter_swap_string_wrap_iter};
+use crate::lib::algorithm::{any_of, any_of_ptr, find_if_3, iter_swap_string_wrap_iter};
 use crate::lib::compare::{CmpUnspecifiedParam, lt_strong_ordering_2};
-use crate::lib::iterator::{__wrap_iter, cmp_ptr, eq_wrap_iter, size_array};
+use crate::lib::iterator::{__wrap_iter, cmp, eq_wrap_iter, size_array_4};
 use crate::lib::memory::allocator;
 use crate::lib::string::{add_str, add_string, add_string_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
 use crate::third_party::libc__::src::src::string::{to_string, to_string_isize};
+use rt::{Place as _, Ptr, Text as _};
 
 /// The flag profiles of random_d8_flags. Both profiles draw the common tier-up,
 /// checking and bytecode flags, the flags of the Maglev graph builder, the CPU
@@ -37,8 +38,7 @@ pub enum D8FlagProfile {
 pub static FLAGS_SINGLE_THREADED: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_single_threaded() {
-    Tunable::construct(
-        FLAGS_SINGLE_THREADED.p(),
+    FLAGS_SINGLE_THREADED.p().construct(
         string_view::of(c"flags.single_threaded"),
         0.0,
         0.0,
@@ -52,8 +52,7 @@ pub unsafe fn start_flags_single_threaded() {
 pub static FLAGS_NO_LAZY_FEEDBACK_ALLOCATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_lazy_feedback_allocation() {
-    Tunable::construct(
-        FLAGS_NO_LAZY_FEEDBACK_ALLOCATION.p(),
+    FLAGS_NO_LAZY_FEEDBACK_ALLOCATION.p().construct(
         string_view::of(c"flags.no_lazy_feedback_allocation"),
         0.8,
         0.0,
@@ -67,8 +66,7 @@ pub unsafe fn start_flags_no_lazy_feedback_allocation() {
 pub static FLAGS_NO_BASELINE_BATCH_COMPILATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_baseline_batch_compilation() {
-    Tunable::construct(
-        FLAGS_NO_BASELINE_BATCH_COMPILATION.p(),
+    FLAGS_NO_BASELINE_BATCH_COMPILATION.p().construct(
         string_view::of(c"flags.no_baseline_batch_compilation"),
         0.8,
         0.0,
@@ -80,8 +78,7 @@ pub unsafe fn start_flags_no_baseline_batch_compilation() {
 pub static FLAGS_MAGLEV_FUTURE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_future() {
-    Tunable::construct(
-        FLAGS_MAGLEV_FUTURE.p(),
+    FLAGS_MAGLEV_FUTURE.p().construct(
         string_view::of(c"flags.maglev_future"),
         0.25,
         0.0,
@@ -93,8 +90,7 @@ pub unsafe fn start_flags_maglev_future() {
 pub static FLAGS_MAGLEV_NON_EAGER_INLINING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_non_eager_inlining() {
-    Tunable::construct(
-        FLAGS_MAGLEV_NON_EAGER_INLINING.p(),
+    FLAGS_MAGLEV_NON_EAGER_INLINING.p().construct(
         string_view::of(c"flags.maglev_non_eager_inlining"),
         0.25,
         0.0,
@@ -106,8 +102,7 @@ pub unsafe fn start_flags_maglev_non_eager_inlining() {
 pub static FLAGS_MAGLEV_EAGER_INLINED_SIZE_ZERO: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_eager_inlined_size_zero() {
-    Tunable::construct(
-        FLAGS_MAGLEV_EAGER_INLINED_SIZE_ZERO.p(),
+    FLAGS_MAGLEV_EAGER_INLINED_SIZE_ZERO.p().construct(
         string_view::of(c"flags.maglev_eager_inlined_size_zero"),
         0.35,
         0.0,
@@ -121,8 +116,7 @@ pub unsafe fn start_flags_maglev_eager_inlined_size_zero() {
 pub static FLAGS_MAGLEV_SMALL_INLINED_SIZE_ZERO: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_small_inlined_size_zero() {
-    Tunable::construct(
-        FLAGS_MAGLEV_SMALL_INLINED_SIZE_ZERO.p(),
+    FLAGS_MAGLEV_SMALL_INLINED_SIZE_ZERO.p().construct(
         string_view::of(c"flags.maglev_small_inlined_size_zero"),
         0.25,
         0.0,
@@ -136,8 +130,7 @@ pub unsafe fn start_flags_maglev_small_inlined_size_zero() {
 pub static FLAGS_MAGLEV_DISABLE_BUILTIN_REDUCERS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_disable_builtin_reducers() {
-    Tunable::construct(
-        FLAGS_MAGLEV_DISABLE_BUILTIN_REDUCERS.p(),
+    FLAGS_MAGLEV_DISABLE_BUILTIN_REDUCERS.p().construct(
         string_view::of(c"flags.maglev_disable_builtin_reducers"),
         0.15,
         0.0,
@@ -149,8 +142,7 @@ pub unsafe fn start_flags_maglev_disable_builtin_reducers() {
 pub static FLAGS_NO_MAGLEV_UNTAGGED_PHIS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_untagged_phis() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_UNTAGGED_PHIS.p(),
+    FLAGS_NO_MAGLEV_UNTAGGED_PHIS.p().construct(
         string_view::of(c"flags.no_maglev_untagged_phis"),
         0.1,
         0.0,
@@ -162,8 +154,7 @@ pub unsafe fn start_flags_no_maglev_untagged_phis() {
 pub static FLAGS_NO_MAGLEV_LOOP_PEELING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_loop_peeling() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_LOOP_PEELING.p(),
+    FLAGS_NO_MAGLEV_LOOP_PEELING.p().construct(
         string_view::of(c"flags.no_maglev_loop_peeling"),
         0.1,
         0.0,
@@ -175,8 +166,7 @@ pub unsafe fn start_flags_no_maglev_loop_peeling() {
 pub static FLAGS_MAGLEV_ASSERT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_assert() {
-    Tunable::construct(
-        FLAGS_MAGLEV_ASSERT.p(),
+    FLAGS_MAGLEV_ASSERT.p().construct(
         string_view::of(c"flags.maglev_assert"),
         0.2,
         0.0,
@@ -188,8 +178,7 @@ pub unsafe fn start_flags_maglev_assert() {
 pub static FLAGS_MAGLEV_ASSERT_TYPES: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_assert_types() {
-    Tunable::construct(
-        FLAGS_MAGLEV_ASSERT_TYPES.p(),
+    FLAGS_MAGLEV_ASSERT_TYPES.p().construct(
         string_view::of(c"flags.maglev_assert_types"),
         0.1,
         0.0,
@@ -201,8 +190,7 @@ pub unsafe fn start_flags_maglev_assert_types() {
 pub static FLAGS_OPTIMIZE_TO_MAGLEV: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_optimize_to_maglev() {
-    Tunable::construct(
-        FLAGS_OPTIMIZE_TO_MAGLEV.p(),
+    FLAGS_OPTIMIZE_TO_MAGLEV.p().construct(
         string_view::of(c"flags.optimize_to_maglev"),
         0.2,
         0.0,
@@ -214,8 +202,7 @@ pub unsafe fn start_flags_optimize_to_maglev() {
 pub static FLAGS_STRESS_IC: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_ic() {
-    Tunable::construct(
-        FLAGS_STRESS_IC.p(),
+    FLAGS_STRESS_IC.p().construct(
         string_view::of(c"flags.stress_ic"),
         0.1,
         0.0,
@@ -227,8 +214,7 @@ pub unsafe fn start_flags_stress_ic() {
 pub static FLAGS_VERIFY_HEAP: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_verify_heap() {
-    Tunable::construct(
-        FLAGS_VERIFY_HEAP.p(),
+    FLAGS_VERIFY_HEAP.p().construct(
         string_view::of(c"flags.verify_heap"),
         0.1,
         0.0,
@@ -240,8 +226,7 @@ pub unsafe fn start_flags_verify_heap() {
 pub static FLAGS_PRIVATE_FIELD_BYTECODES: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_private_field_bytecodes() {
-    Tunable::construct(
-        FLAGS_PRIVATE_FIELD_BYTECODES.p(),
+    FLAGS_PRIVATE_FIELD_BYTECODES.p().construct(
         string_view::of(c"flags.private_field_bytecodes"),
         0.5,
         0.0,
@@ -253,14 +238,13 @@ pub unsafe fn start_flags_private_field_bytecodes() {
 pub static FLAGS_TURBOLEV_SMALL_INLINED_SIZE_ZERO: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_small_inlined_size_zero() {
-    Tunable::construct(FLAGS_TURBOLEV_SMALL_INLINED_SIZE_ZERO.p(), string_view::of(c"flags.turbolev_small_inlined_size_zero"), 0.3, 0.0, 1.0, string_view::of(c"Turbolev profile: probability of --max-inlined-bytecode-size-small=0, so that small callees stay for the later inliner"));
+    FLAGS_TURBOLEV_SMALL_INLINED_SIZE_ZERO.p().construct(string_view::of(c"flags.turbolev_small_inlined_size_zero"), 0.3, 0.0, 1.0, string_view::of(c"Turbolev profile: probability of --max-inlined-bytecode-size-small=0, so that small callees stay for the later inliner"));
 }
 
 pub static FLAGS_VERIFY_TURBOSHAFT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_verify_turboshaft() {
-    Tunable::construct(
-        FLAGS_VERIFY_TURBOSHAFT.p(),
+    FLAGS_VERIFY_TURBOSHAFT.p().construct(
         string_view::of(c"flags.verify_turboshaft"),
         0.2,
         0.0,
@@ -272,8 +256,7 @@ pub unsafe fn start_flags_verify_turboshaft() {
 pub static FLAGS_TURBOSHAFT_VERIFY_REDUCTIONS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turboshaft_verify_reductions() {
-    Tunable::construct(
-        FLAGS_TURBOSHAFT_VERIFY_REDUCTIONS.p(),
+    FLAGS_TURBOSHAFT_VERIFY_REDUCTIONS.p().construct(
         string_view::of(c"flags.turboshaft_verify_reductions"),
         0.1,
         0.0,
@@ -285,8 +268,7 @@ pub unsafe fn start_flags_turboshaft_verify_reductions() {
 pub static FLAGS_MAGLEV_RANGE_VERIFICATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_range_verification() {
-    Tunable::construct(
-        FLAGS_MAGLEV_RANGE_VERIFICATION.p(),
+    FLAGS_MAGLEV_RANGE_VERIFICATION.p().construct(
         string_view::of(c"flags.maglev_range_verification"),
         0.2,
         0.0,
@@ -298,8 +280,7 @@ pub unsafe fn start_flags_maglev_range_verification() {
 pub static FLAGS_ALWAYS_OSR_FROM_MAGLEV: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_always_osr_from_maglev() {
-    Tunable::construct(
-        FLAGS_ALWAYS_OSR_FROM_MAGLEV.p(),
+    FLAGS_ALWAYS_OSR_FROM_MAGLEV.p().construct(
         string_view::of(c"flags.always_osr_from_maglev"),
         0.1,
         0.0,
@@ -311,8 +292,7 @@ pub unsafe fn start_flags_always_osr_from_maglev() {
 pub static FLAGS_NO_ADDITIVE_SAFE_INT_FEEDBACK: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_additive_safe_int_feedback() {
-    Tunable::construct(
-        FLAGS_NO_ADDITIVE_SAFE_INT_FEEDBACK.p(),
+    FLAGS_NO_ADDITIVE_SAFE_INT_FEEDBACK.p().construct(
         string_view::of(c"flags.no_additive_safe_int_feedback"),
         0.1,
         0.0,
@@ -324,8 +304,7 @@ pub unsafe fn start_flags_no_additive_safe_int_feedback() {
 pub static FLAGS_TURBOLEV_DISABLE_BUILTIN_REDUCERS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_disable_builtin_reducers() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_DISABLE_BUILTIN_REDUCERS.p(),
+    FLAGS_TURBOLEV_DISABLE_BUILTIN_REDUCERS.p().construct(
         string_view::of(c"flags.turbolev_disable_builtin_reducers"),
         0.1,
         0.0,
@@ -337,8 +316,7 @@ pub unsafe fn start_flags_turbolev_disable_builtin_reducers() {
 pub static FLAGS_NO_TURBOLEV_UNTAGGED_PHIS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbolev_untagged_phis() {
-    Tunable::construct(
-        FLAGS_NO_TURBOLEV_UNTAGGED_PHIS.p(),
+    FLAGS_NO_TURBOLEV_UNTAGGED_PHIS.p().construct(
         string_view::of(c"flags.no_turbolev_untagged_phis"),
         0.1,
         0.0,
@@ -350,8 +328,7 @@ pub unsafe fn start_flags_no_turbolev_untagged_phis() {
 pub static FLAGS_NO_TURBOLEV_TRUNCATED_INT32_PHIS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbolev_truncated_int32_phis() {
-    Tunable::construct(
-        FLAGS_NO_TURBOLEV_TRUNCATED_INT32_PHIS.p(),
+    FLAGS_NO_TURBOLEV_TRUNCATED_INT32_PHIS.p().construct(
         string_view::of(c"flags.no_turbolev_truncated_int32_phis"),
         0.1,
         0.0,
@@ -363,8 +340,7 @@ pub unsafe fn start_flags_no_turbolev_truncated_int32_phis() {
 pub static FLAGS_NO_TURBOLEV_NON_EAGER_INLINING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbolev_non_eager_inlining() {
-    Tunable::construct(
-        FLAGS_NO_TURBOLEV_NON_EAGER_INLINING.p(),
+    FLAGS_NO_TURBOLEV_NON_EAGER_INLINING.p().construct(
         string_view::of(c"flags.no_turbolev_non_eager_inlining"),
         0.1,
         0.0,
@@ -376,8 +352,7 @@ pub unsafe fn start_flags_no_turbolev_non_eager_inlining() {
 pub static FLAGS_NO_TURBOLEV_LOOP_PEELING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbolev_loop_peeling() {
-    Tunable::construct(
-        FLAGS_NO_TURBOLEV_LOOP_PEELING.p(),
+    FLAGS_NO_TURBOLEV_LOOP_PEELING.p().construct(
         string_view::of(c"flags.no_turbolev_loop_peeling"),
         0.1,
         0.0,
@@ -389,8 +364,7 @@ pub unsafe fn start_flags_no_turbolev_loop_peeling() {
 pub static FLAGS_NO_TURBOLEV_OSR_LOOP_PEELING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbolev_osr_loop_peeling() {
-    Tunable::construct(
-        FLAGS_NO_TURBOLEV_OSR_LOOP_PEELING.p(),
+    FLAGS_NO_TURBOLEV_OSR_LOOP_PEELING.p().construct(
         string_view::of(c"flags.no_turbolev_osr_loop_peeling"),
         0.1,
         0.0,
@@ -402,8 +376,7 @@ pub unsafe fn start_flags_no_turbolev_osr_loop_peeling() {
 pub static FLAGS_NO_TURBOSHAFT_LOAD_ELIMINATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turboshaft_load_elimination() {
-    Tunable::construct(
-        FLAGS_NO_TURBOSHAFT_LOAD_ELIMINATION.p(),
+    FLAGS_NO_TURBOSHAFT_LOAD_ELIMINATION.p().construct(
         string_view::of(c"flags.no_turboshaft_load_elimination"),
         0.1,
         0.0,
@@ -415,8 +388,7 @@ pub unsafe fn start_flags_no_turboshaft_load_elimination() {
 pub static FLAGS_NO_TURBOSHAFT_LOOP_UNROLLING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turboshaft_loop_unrolling() {
-    Tunable::construct(
-        FLAGS_NO_TURBOSHAFT_LOOP_UNROLLING.p(),
+    FLAGS_NO_TURBOSHAFT_LOOP_UNROLLING.p().construct(
         string_view::of(c"flags.no_turboshaft_loop_unrolling"),
         0.1,
         0.0,
@@ -439,8 +411,7 @@ pub unsafe fn start_flags_no_turboshaft_loop_unrolling() {
 pub static FLAGS_FUTURE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_future() {
-    Tunable::construct(
-        FLAGS_FUTURE.p(),
+    FLAGS_FUTURE.p().construct(
         string_view::of(c"flags.future"),
         0.8,
         0.0,
@@ -452,8 +423,7 @@ pub unsafe fn start_flags_future() {
 pub static FLAGS_JIT_FUZZING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_jit_fuzzing() {
-    Tunable::construct(
-        FLAGS_JIT_FUZZING.p(),
+    FLAGS_JIT_FUZZING.p().construct(
         string_view::of(c"flags.jit_fuzzing"),
         0.8,
         0.0,
@@ -465,8 +435,7 @@ pub unsafe fn start_flags_jit_fuzzing() {
 pub static FLAGS_NO_SPARKPLUG: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_sparkplug() {
-    Tunable::construct(
-        FLAGS_NO_SPARKPLUG.p(),
+    FLAGS_NO_SPARKPLUG.p().construct(
         string_view::of(c"flags.no_sparkplug"),
         0.1,
         0.0,
@@ -480,8 +449,7 @@ pub unsafe fn start_flags_no_sparkplug() {
 pub static FLAGS_SHARED_STRINGS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_shared_strings() {
-    Tunable::construct(
-        FLAGS_SHARED_STRINGS.p(),
+    FLAGS_SHARED_STRINGS.p().construct(
         string_view::of(c"flags.shared_strings"),
         0.125,
         0.0,
@@ -493,8 +461,7 @@ pub unsafe fn start_flags_shared_strings() {
 pub static FLAGS_PROTO_ASSIGN_SEQ_OPT_COUNT_ONE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_proto_assign_seq_opt_count_one() {
-    Tunable::construct(
-        FLAGS_PROTO_ASSIGN_SEQ_OPT_COUNT_ONE.p(),
+    FLAGS_PROTO_ASSIGN_SEQ_OPT_COUNT_ONE.p().construct(
         string_view::of(c"flags.proto_assign_seq_opt_count_one"),
         0.25,
         0.0,
@@ -508,8 +475,7 @@ pub unsafe fn start_flags_proto_assign_seq_opt_count_one() {
 pub static FLAGS_VERIFY_BYTECODE_FULL: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_verify_bytecode_full() {
-    Tunable::construct(
-        FLAGS_VERIFY_BYTECODE_FULL.p(),
+    FLAGS_VERIFY_BYTECODE_FULL.p().construct(
         string_view::of(c"flags.verify_bytecode_full"),
         0.335,
         0.0,
@@ -521,8 +487,7 @@ pub unsafe fn start_flags_verify_bytecode_full() {
 pub static FLAGS_VERIFY_BYTECODE_LIGHT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_verify_bytecode_light() {
-    Tunable::construct(
-        FLAGS_VERIFY_BYTECODE_LIGHT.p(),
+    FLAGS_VERIFY_BYTECODE_LIGHT.p().construct(
         string_view::of(c"flags.verify_bytecode_light"),
         0.335,
         0.0,
@@ -537,8 +502,7 @@ pub unsafe fn start_flags_verify_bytecode_light() {
 pub static FLAGS_ASSERT_TYPES: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_assert_types() {
-    Tunable::construct(
-        FLAGS_ASSERT_TYPES.p(),
+    FLAGS_ASSERT_TYPES.p().construct(
         string_view::of(c"flags.assert_types"),
         0.0,
         0.0,
@@ -550,8 +514,7 @@ pub unsafe fn start_flags_assert_types() {
 pub static FLAGS_STRESS_LAZY_SOURCE_POSITIONS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_lazy_source_positions() {
-    Tunable::construct(
-        FLAGS_STRESS_LAZY_SOURCE_POSITIONS.p(),
+    FLAGS_STRESS_LAZY_SOURCE_POSITIONS.p().construct(
         string_view::of(c"flags.stress_lazy_source_positions"),
         0.5,
         0.0,
@@ -563,8 +526,7 @@ pub unsafe fn start_flags_stress_lazy_source_positions() {
 pub static FLAGS_STRESS_LAZY: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_lazy() {
-    Tunable::construct(
-        FLAGS_STRESS_LAZY.p(),
+    FLAGS_STRESS_LAZY.p().construct(
         string_view::of(c"flags.stress_lazy"),
         0.9,
         0.0,
@@ -576,8 +538,7 @@ pub unsafe fn start_flags_stress_lazy() {
 pub static FLAGS_NO_LAZY: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_lazy() {
-    Tunable::construct(
-        FLAGS_NO_LAZY.p(),
+    FLAGS_NO_LAZY.p().construct(
         string_view::of(c"flags.no_lazy"),
         0.025,
         0.0,
@@ -589,8 +550,7 @@ pub unsafe fn start_flags_no_lazy() {
 pub static FLAGS_NO_LAZY_EVAL: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_lazy_eval() {
-    Tunable::construct(
-        FLAGS_NO_LAZY_EVAL.p(),
+    FLAGS_NO_LAZY_EVAL.p().construct(
         string_view::of(c"flags.no_lazy_eval"),
         0.025,
         0.0,
@@ -602,8 +562,7 @@ pub unsafe fn start_flags_no_lazy_eval() {
 pub static FLAGS_ALWAYS_OSR: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_always_osr() {
-    Tunable::construct(
-        FLAGS_ALWAYS_OSR.p(),
+    FLAGS_ALWAYS_OSR.p().construct(
         string_view::of(c"flags.always_osr"),
         0.025,
         0.0,
@@ -615,8 +574,7 @@ pub unsafe fn start_flags_always_osr() {
 pub static FLAGS_ALWAYS_SPARKPLUG: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_always_sparkplug() {
-    Tunable::construct(
-        FLAGS_ALWAYS_SPARKPLUG.p(),
+    FLAGS_ALWAYS_SPARKPLUG.p().construct(
         string_view::of(c"flags.always_sparkplug"),
         0.025,
         0.0,
@@ -628,8 +586,7 @@ pub unsafe fn start_flags_always_sparkplug() {
 pub static FLAGS_FORCE_SLOW_PATH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_force_slow_path() {
-    Tunable::construct(
-        FLAGS_FORCE_SLOW_PATH.p(),
+    FLAGS_FORCE_SLOW_PATH.p().construct(
         string_view::of(c"flags.force_slow_path"),
         0.025,
         0.0,
@@ -641,8 +598,7 @@ pub unsafe fn start_flags_force_slow_path() {
 pub static FLAGS_STRESS_GC_DURING_COMPILATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_gc_during_compilation() {
-    Tunable::construct(
-        FLAGS_STRESS_GC_DURING_COMPILATION.p(),
+    FLAGS_STRESS_GC_DURING_COMPILATION.p().construct(
         string_view::of(c"flags.stress_gc_during_compilation"),
         0.025,
         0.0,
@@ -654,8 +610,7 @@ pub unsafe fn start_flags_stress_gc_during_compilation() {
 pub static FLAGS_FEEDBACK_ALLOCATION_COUNT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_feedback_allocation_count() {
-    Tunable::construct(
-        FLAGS_FEEDBACK_ALLOCATION_COUNT.p(),
+    FLAGS_FEEDBACK_ALLOCATION_COUNT.p().construct(
         string_view::of(c"flags.invocation_count_for_feedback_allocation"),
         0.1,
         0.0,
@@ -667,8 +622,7 @@ pub unsafe fn start_flags_feedback_allocation_count() {
 pub static FLAGS_FEEDBACK_ALLOCATION_COUNT_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_feedback_allocation_count_min() {
-    Tunable::construct(
-        FLAGS_FEEDBACK_ALLOCATION_COUNT_MIN.p(),
+    FLAGS_FEEDBACK_ALLOCATION_COUNT_MIN.p().construct(
         string_view::of(c"flags.invocation_count_for_feedback_allocation_min"),
         0.0,
         0.0,
@@ -680,8 +634,7 @@ pub unsafe fn start_flags_feedback_allocation_count_min() {
 pub static FLAGS_FEEDBACK_ALLOCATION_COUNT_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_feedback_allocation_count_max() {
-    Tunable::construct(
-        FLAGS_FEEDBACK_ALLOCATION_COUNT_MAX.p(),
+    FLAGS_FEEDBACK_ALLOCATION_COUNT_MAX.p().construct(
         string_view::of(c"flags.invocation_count_for_feedback_allocation_max"),
         8.0,
         0.0,
@@ -693,8 +646,7 @@ pub unsafe fn start_flags_feedback_allocation_count_max() {
 pub static FLAGS_DEOPT_EVERY_N_TIMES: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_deopt_every_n_times() {
-    Tunable::construct(
-        FLAGS_DEOPT_EVERY_N_TIMES.p(),
+    FLAGS_DEOPT_EVERY_N_TIMES.p().construct(
         string_view::of(c"flags.deopt_every_n_times"),
         0.1,
         0.0,
@@ -706,8 +658,7 @@ pub unsafe fn start_flags_deopt_every_n_times() {
 pub static FLAGS_NO_USE_IC: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_use_ic() {
-    Tunable::construct(
-        FLAGS_NO_USE_IC.p(),
+    FLAGS_NO_USE_IC.p().construct(
         string_view::of(c"flags.no_use_ic"),
         0.25,
         0.0,
@@ -719,8 +670,7 @@ pub unsafe fn start_flags_no_use_ic() {
 pub static FLAGS_DISABLE_LOOP_STACK_CHECKS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_disable_loop_stack_checks() {
-    Tunable::construct(
-        FLAGS_DISABLE_LOOP_STACK_CHECKS.p(),
+    FLAGS_DISABLE_LOOP_STACK_CHECKS.p().construct(
         string_view::of(c"flags.disable_loop_stack_checks"),
         0.1,
         0.0,
@@ -732,8 +682,7 @@ pub unsafe fn start_flags_disable_loop_stack_checks() {
 pub static FLAGS_STACK_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stack_size() {
-    Tunable::construct(
-        FLAGS_STACK_SIZE.p(),
+    FLAGS_STACK_SIZE.p().construct(
         string_view::of(c"flags.stack_size"),
         0.1,
         0.0,
@@ -745,8 +694,7 @@ pub unsafe fn start_flags_stack_size() {
 pub static FLAGS_STACK_SIZE_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stack_size_min() {
-    Tunable::construct(
-        FLAGS_STACK_SIZE_MIN.p(),
+    FLAGS_STACK_SIZE_MIN.p().construct(
         string_view::of(c"flags.stack_size_min"),
         54.0,
         54.0,
@@ -758,8 +706,7 @@ pub unsafe fn start_flags_stack_size_min() {
 pub static FLAGS_STACK_SIZE_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stack_size_max() {
-    Tunable::construct(
-        FLAGS_STACK_SIZE_MAX.p(),
+    FLAGS_STACK_SIZE_MAX.p().construct(
         string_view::of(c"flags.stack_size_max"),
         863.0,
         54.0,
@@ -773,8 +720,7 @@ pub unsafe fn start_flags_stack_size_max() {
 pub static FLAGS_NO_ENABLE_SSE3: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_sse3() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_SSE3.p(),
+    FLAGS_NO_ENABLE_SSE3.p().construct(
         string_view::of(c"flags.no_enable_sse3"),
         0.0083,
         0.0,
@@ -786,8 +732,7 @@ pub unsafe fn start_flags_no_enable_sse3() {
 pub static FLAGS_NO_ENABLE_SSSE3: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_ssse3() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_SSSE3.p(),
+    FLAGS_NO_ENABLE_SSSE3.p().construct(
         string_view::of(c"flags.no_enable_ssse3"),
         0.0083,
         0.0,
@@ -799,8 +744,7 @@ pub unsafe fn start_flags_no_enable_ssse3() {
 pub static FLAGS_NO_ENABLE_SSE41: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_sse41() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_SSE41.p(),
+    FLAGS_NO_ENABLE_SSE41.p().construct(
         string_view::of(c"flags.no_enable_sse4_1"),
         0.0083,
         0.0,
@@ -812,8 +756,7 @@ pub unsafe fn start_flags_no_enable_sse41() {
 pub static FLAGS_NO_ENABLE_SSE42: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_sse42() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_SSE42.p(),
+    FLAGS_NO_ENABLE_SSE42.p().construct(
         string_view::of(c"flags.no_enable_sse4_2"),
         0.0083,
         0.0,
@@ -825,8 +768,7 @@ pub unsafe fn start_flags_no_enable_sse42() {
 pub static FLAGS_NO_ENABLE_AVX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_avx() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_AVX.p(),
+    FLAGS_NO_ENABLE_AVX.p().construct(
         string_view::of(c"flags.no_enable_avx"),
         0.0083,
         0.0,
@@ -838,8 +780,7 @@ pub unsafe fn start_flags_no_enable_avx() {
 pub static FLAGS_NO_ENABLE_AVX2: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_avx2() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_AVX2.p(),
+    FLAGS_NO_ENABLE_AVX2.p().construct(
         string_view::of(c"flags.no_enable_avx2"),
         0.0083,
         0.0,
@@ -851,8 +792,7 @@ pub unsafe fn start_flags_no_enable_avx2() {
 pub static FLAGS_NO_ENABLE_SAHF: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_sahf() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_SAHF.p(),
+    FLAGS_NO_ENABLE_SAHF.p().construct(
         string_view::of(c"flags.no_enable_sahf"),
         0.05,
         0.0,
@@ -864,8 +804,7 @@ pub unsafe fn start_flags_no_enable_sahf() {
 pub static FLAGS_NO_ENABLE_FMA3: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_fma3() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_FMA3.p(),
+    FLAGS_NO_ENABLE_FMA3.p().construct(
         string_view::of(c"flags.no_enable_fma3"),
         0.05,
         0.0,
@@ -877,8 +816,7 @@ pub unsafe fn start_flags_no_enable_fma3() {
 pub static FLAGS_NO_ENABLE_BMI1: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_bmi1() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_BMI1.p(),
+    FLAGS_NO_ENABLE_BMI1.p().construct(
         string_view::of(c"flags.no_enable_bmi1"),
         0.05,
         0.0,
@@ -890,8 +828,7 @@ pub unsafe fn start_flags_no_enable_bmi1() {
 pub static FLAGS_NO_ENABLE_BMI2: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_bmi2() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_BMI2.p(),
+    FLAGS_NO_ENABLE_BMI2.p().construct(
         string_view::of(c"flags.no_enable_bmi2"),
         0.05,
         0.0,
@@ -903,8 +840,7 @@ pub unsafe fn start_flags_no_enable_bmi2() {
 pub static FLAGS_NO_ENABLE_LZCNT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_lzcnt() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_LZCNT.p(),
+    FLAGS_NO_ENABLE_LZCNT.p().construct(
         string_view::of(c"flags.no_enable_lzcnt"),
         0.05,
         0.0,
@@ -916,8 +852,7 @@ pub unsafe fn start_flags_no_enable_lzcnt() {
 pub static FLAGS_NO_ENABLE_POPCNT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_enable_popcnt() {
-    Tunable::construct(
-        FLAGS_NO_ENABLE_POPCNT.p(),
+    FLAGS_NO_ENABLE_POPCNT.p().construct(
         string_view::of(c"flags.no_enable_popcnt"),
         0.05,
         0.0,
@@ -932,8 +867,7 @@ pub unsafe fn start_flags_no_enable_popcnt() {
 pub static FLAGS_NO_MAGLEV_INLINING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_inlining() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_INLINING.p(),
+    FLAGS_NO_MAGLEV_INLINING.p().construct(
         string_view::of(c"flags.no_maglev_inlining"),
         0.025,
         0.0,
@@ -945,8 +879,7 @@ pub unsafe fn start_flags_no_maglev_inlining() {
 pub static FLAGS_NO_MAGLEV_POLY_CALLS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_poly_calls() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_POLY_CALLS.p(),
+    FLAGS_NO_MAGLEV_POLY_CALLS.p().construct(
         string_view::of(c"flags.no_maglev_poly_calls"),
         0.025,
         0.0,
@@ -958,8 +891,7 @@ pub unsafe fn start_flags_no_maglev_poly_calls() {
 pub static FLAGS_NO_MAGLEV_ESCAPE_ANALYSIS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_escape_analysis() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_ESCAPE_ANALYSIS.p(),
+    FLAGS_NO_MAGLEV_ESCAPE_ANALYSIS.p().construct(
         string_view::of(c"flags.no_maglev_escape_analysis"),
         0.025,
         0.0,
@@ -971,8 +903,7 @@ pub unsafe fn start_flags_no_maglev_escape_analysis() {
 pub static FLAGS_NO_MAGLEV_OPTIMISTIC_PEELED_LOOPS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_optimistic_peeled_loops() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_OPTIMISTIC_PEELED_LOOPS.p(),
+    FLAGS_NO_MAGLEV_OPTIMISTIC_PEELED_LOOPS.p().construct(
         string_view::of(c"flags.no_maglev_optimistic_peeled_loops"),
         0.025,
         0.0,
@@ -984,8 +915,7 @@ pub unsafe fn start_flags_no_maglev_optimistic_peeled_loops() {
 pub static FLAGS_NO_MAGLEV_TRUNCATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_truncation() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_TRUNCATION.p(),
+    FLAGS_NO_MAGLEV_TRUNCATION.p().construct(
         string_view::of(c"flags.no_maglev_truncation"),
         0.025,
         0.0,
@@ -997,8 +927,7 @@ pub unsafe fn start_flags_no_maglev_truncation() {
 pub static FLAGS_NO_MAGLEV_CSE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_cse() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_CSE.p(),
+    FLAGS_NO_MAGLEV_CSE.p().construct(
         string_view::of(c"flags.no_maglev_cse"),
         0.025,
         0.0,
@@ -1013,8 +942,7 @@ pub unsafe fn start_flags_no_maglev_cse() {
 pub static FLAGS_STRESS_COMPACTION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_compaction() {
-    Tunable::construct(
-        FLAGS_STRESS_COMPACTION.p(),
+    FLAGS_STRESS_COMPACTION.p().construct(
         string_view::of(c"flags.stress_compaction"),
         0.03,
         0.0,
@@ -1026,8 +954,7 @@ pub unsafe fn start_flags_stress_compaction() {
 pub static FLAGS_STRESS_COMPACTION_RANDOM: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_compaction_random() {
-    Tunable::construct(
-        FLAGS_STRESS_COMPACTION_RANDOM.p(),
+    FLAGS_STRESS_COMPACTION_RANDOM.p().construct(
         string_view::of(c"flags.stress_compaction_random"),
         0.03,
         0.0,
@@ -1039,8 +966,7 @@ pub unsafe fn start_flags_stress_compaction_random() {
 pub static FLAGS_STRESS_MARKING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_marking() {
-    Tunable::construct(
-        FLAGS_STRESS_MARKING.p(),
+    FLAGS_STRESS_MARKING.p().construct(
         string_view::of(c"flags.stress_marking"),
         0.04,
         0.0,
@@ -1052,8 +978,7 @@ pub unsafe fn start_flags_stress_marking() {
 pub static FLAGS_STRESS_MARKING_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_marking_min() {
-    Tunable::construct(
-        FLAGS_STRESS_MARKING_MIN.p(),
+    FLAGS_STRESS_MARKING_MIN.p().construct(
         string_view::of(c"flags.stress_marking_min"),
         1.0,
         0.0,
@@ -1065,8 +990,7 @@ pub unsafe fn start_flags_stress_marking_min() {
 pub static FLAGS_STRESS_MARKING_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_marking_max() {
-    Tunable::construct(
-        FLAGS_STRESS_MARKING_MAX.p(),
+    FLAGS_STRESS_MARKING_MAX.p().construct(
         string_view::of(c"flags.stress_marking_max"),
         1e02,
         0.0,
@@ -1078,8 +1002,7 @@ pub unsafe fn start_flags_stress_marking_max() {
 pub static FLAGS_STRESS_SCAVENGE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_scavenge() {
-    Tunable::construct(
-        FLAGS_STRESS_SCAVENGE.p(),
+    FLAGS_STRESS_SCAVENGE.p().construct(
         string_view::of(c"flags.stress_scavenge"),
         0.04,
         0.0,
@@ -1091,8 +1014,7 @@ pub unsafe fn start_flags_stress_scavenge() {
 pub static FLAGS_STRESS_SCAVENGE_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_scavenge_min() {
-    Tunable::construct(
-        FLAGS_STRESS_SCAVENGE_MIN.p(),
+    FLAGS_STRESS_SCAVENGE_MIN.p().construct(
         string_view::of(c"flags.stress_scavenge_min"),
         1.0,
         0.0,
@@ -1104,8 +1026,7 @@ pub unsafe fn start_flags_stress_scavenge_min() {
 pub static FLAGS_STRESS_SCAVENGE_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_scavenge_max() {
-    Tunable::construct(
-        FLAGS_STRESS_SCAVENGE_MAX.p(),
+    FLAGS_STRESS_SCAVENGE_MAX.p().construct(
         string_view::of(c"flags.stress_scavenge_max"),
         1e02,
         0.0,
@@ -1117,8 +1038,7 @@ pub unsafe fn start_flags_stress_scavenge_max() {
 pub static FLAGS_GC_INTERVAL: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_gc_interval() {
-    Tunable::construct(
-        FLAGS_GC_INTERVAL.p(),
+    FLAGS_GC_INTERVAL.p().construct(
         string_view::of(c"flags.gc_interval"),
         0.02,
         0.0,
@@ -1130,8 +1050,7 @@ pub unsafe fn start_flags_gc_interval() {
 pub static FLAGS_GC_INTERVAL_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_gc_interval_min() {
-    Tunable::construct(
-        FLAGS_GC_INTERVAL_MIN.p(),
+    FLAGS_GC_INTERVAL_MIN.p().construct(
         string_view::of(c"flags.gc_interval_min"),
         1e02,
         1.0,
@@ -1143,8 +1062,7 @@ pub unsafe fn start_flags_gc_interval_min() {
 pub static FLAGS_GC_INTERVAL_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_gc_interval_max() {
-    Tunable::construct(
-        FLAGS_GC_INTERVAL_MAX.p(),
+    FLAGS_GC_INTERVAL_MAX.p().construct(
         string_view::of(c"flags.gc_interval_max"),
         1e04,
         1.0,
@@ -1156,8 +1074,7 @@ pub unsafe fn start_flags_gc_interval_max() {
 pub static FLAGS_RANDOM_GC_INTERVAL: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_random_gc_interval() {
-    Tunable::construct(
-        FLAGS_RANDOM_GC_INTERVAL.p(),
+    FLAGS_RANDOM_GC_INTERVAL.p().construct(
         string_view::of(c"flags.random_gc_interval"),
         0.02,
         0.0,
@@ -1169,8 +1086,7 @@ pub unsafe fn start_flags_random_gc_interval() {
 pub static FLAGS_RANDOM_GC_INTERVAL_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_random_gc_interval_min() {
-    Tunable::construct(
-        FLAGS_RANDOM_GC_INTERVAL_MIN.p(),
+    FLAGS_RANDOM_GC_INTERVAL_MIN.p().construct(
         string_view::of(c"flags.random_gc_interval_min"),
         1e03,
         1.0,
@@ -1182,8 +1098,7 @@ pub unsafe fn start_flags_random_gc_interval_min() {
 pub static FLAGS_RANDOM_GC_INTERVAL_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_random_gc_interval_max() {
-    Tunable::construct(
-        FLAGS_RANDOM_GC_INTERVAL_MAX.p(),
+    FLAGS_RANDOM_GC_INTERVAL_MAX.p().construct(
         string_view::of(c"flags.random_gc_interval_max"),
         1e04,
         1.0,
@@ -1195,8 +1110,7 @@ pub unsafe fn start_flags_random_gc_interval_max() {
 pub static FLAGS_STRESS_FLUSH_CODE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_flush_code() {
-    Tunable::construct(
-        FLAGS_STRESS_FLUSH_CODE.p(),
+    FLAGS_STRESS_FLUSH_CODE.p().construct(
         string_view::of(c"flags.stress_flush_code"),
         0.05,
         0.0,
@@ -1208,8 +1122,7 @@ pub unsafe fn start_flags_stress_flush_code() {
 pub static FLAGS_NO_FLUSH_BYTECODE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_flush_bytecode() {
-    Tunable::construct(
-        FLAGS_NO_FLUSH_BYTECODE.p(),
+    FLAGS_NO_FLUSH_BYTECODE.p().construct(
         string_view::of(c"flags.no_flush_bytecode"),
         0.1,
         0.0,
@@ -1221,8 +1134,7 @@ pub unsafe fn start_flags_no_flush_bytecode() {
 pub static FLAGS_MINOR_MS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_minor_ms() {
-    Tunable::construct(
-        FLAGS_MINOR_MS.p(),
+    FLAGS_MINOR_MS.p().construct(
         string_view::of(c"flags.minor_ms"),
         0.1,
         0.0,
@@ -1234,8 +1146,7 @@ pub unsafe fn start_flags_minor_ms() {
 pub static FLAGS_SCAVENGER_CHAOS_MODE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_scavenger_chaos_mode() {
-    Tunable::construct(
-        FLAGS_SCAVENGER_CHAOS_MODE.p(),
+    FLAGS_SCAVENGER_CHAOS_MODE.p().construct(
         string_view::of(c"flags.scavenger_chaos_mode"),
         0.1,
         0.0,
@@ -1247,8 +1158,7 @@ pub unsafe fn start_flags_scavenger_chaos_mode() {
 pub static FLAGS_SCAVENGER_CHAOS_THRESHOLD_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_scavenger_chaos_threshold_min() {
-    Tunable::construct(
-        FLAGS_SCAVENGER_CHAOS_THRESHOLD_MIN.p(),
+    FLAGS_SCAVENGER_CHAOS_THRESHOLD_MIN.p().construct(
         string_view::of(c"flags.scavenger_chaos_mode_threshold_min"),
         0.0,
         0.0,
@@ -1260,8 +1170,7 @@ pub unsafe fn start_flags_scavenger_chaos_threshold_min() {
 pub static FLAGS_SCAVENGER_CHAOS_THRESHOLD_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_scavenger_chaos_threshold_max() {
-    Tunable::construct(
-        FLAGS_SCAVENGER_CHAOS_THRESHOLD_MAX.p(),
+    FLAGS_SCAVENGER_CHAOS_THRESHOLD_MAX.p().construct(
         string_view::of(c"flags.scavenger_chaos_mode_threshold_max"),
         1e02,
         0.0,
@@ -1273,8 +1182,7 @@ pub unsafe fn start_flags_scavenger_chaos_threshold_max() {
 pub static FLAGS_STRESS_DESCRIPTOR_ARRAY_TRIMMING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_descriptor_array_trimming() {
-    Tunable::construct(
-        FLAGS_STRESS_DESCRIPTOR_ARRAY_TRIMMING.p(),
+    FLAGS_STRESS_DESCRIPTOR_ARRAY_TRIMMING.p().construct(
         string_view::of(c"flags.stress_descriptor_array_trimming"),
         0.1,
         0.0,
@@ -1286,8 +1194,7 @@ pub unsafe fn start_flags_stress_descriptor_array_trimming() {
 pub static FLAGS_STRESS_OBJECT_PINNING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_object_pinning() {
-    Tunable::construct(
-        FLAGS_STRESS_OBJECT_PINNING.p(),
+    FLAGS_STRESS_OBJECT_PINNING.p().construct(
         string_view::of(c"flags.stress_scavenger_conservative_object_pinning_random"),
         0.1,
         0.0,
@@ -1299,8 +1206,7 @@ pub unsafe fn start_flags_stress_object_pinning() {
 pub static FLAGS_PRECISE_OBJECT_PINNING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_precise_object_pinning() {
-    Tunable::construct(
-        FLAGS_PRECISE_OBJECT_PINNING.p(),
+    FLAGS_PRECISE_OBJECT_PINNING.p().construct(
         string_view::of(c"flags.precise_object_pinning"),
         0.1,
         0.0,
@@ -1313,14 +1219,13 @@ pub unsafe fn start_flags_precise_object_pinning() {
 pub static FLAGS_MAGLEV_AS_TOP_TIER: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_as_top_tier() {
-    Tunable::construct(FLAGS_MAGLEV_AS_TOP_TIER.p(), string_view::of(c"flags.maglev_as_top_tier"), 0.5, 0.0, 1.0, string_view::of(c"Maglev profile: probability of --maglev-as-top-tier, when the d8 flags of the configuration have --no-turbofan"));
+    FLAGS_MAGLEV_AS_TOP_TIER.p().construct(string_view::of(c"flags.maglev_as_top_tier"), 0.5, 0.0, 1.0, string_view::of(c"Maglev profile: probability of --maglev-as-top-tier, when the d8 flags of the configuration have --no-turbofan"));
 }
 
 pub static FLAGS_MAGLEV_INLINE_API_CALLS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_maglev_inline_api_calls() {
-    Tunable::construct(
-        FLAGS_MAGLEV_INLINE_API_CALLS.p(),
+    FLAGS_MAGLEV_INLINE_API_CALLS.p().construct(
         string_view::of(c"flags.maglev_inline_api_calls"),
         0.025,
         0.0,
@@ -1333,8 +1238,7 @@ pub unsafe fn start_flags_maglev_inline_api_calls() {
 pub static FLAGS_OPTIMIZE_MAGLEV_TO_TURBOFAN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_optimize_maglev_to_turbofan() {
-    Tunable::construct(
-        FLAGS_OPTIMIZE_MAGLEV_TO_TURBOFAN.p(),
+    FLAGS_OPTIMIZE_MAGLEV_TO_TURBOFAN.p().construct(
         string_view::of(c"flags.optimize_maglev_to_turbofan"),
         0.2,
         0.0,
@@ -1346,8 +1250,7 @@ pub unsafe fn start_flags_optimize_maglev_to_turbofan() {
 pub static FLAGS_STRESS_CONCURRENT_INLINING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_concurrent_inlining() {
-    Tunable::construct(
-        FLAGS_STRESS_CONCURRENT_INLINING.p(),
+    FLAGS_STRESS_CONCURRENT_INLINING.p().construct(
         string_view::of(c"flags.stress_concurrent_inlining"),
         0.25,
         0.0,
@@ -1359,8 +1262,7 @@ pub unsafe fn start_flags_stress_concurrent_inlining() {
 pub static FLAGS_STRESS_CONCURRENT_INLINING_ATTACH_CODE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_concurrent_inlining_attach_code() {
-    Tunable::construct(
-        FLAGS_STRESS_CONCURRENT_INLINING_ATTACH_CODE.p(),
+    FLAGS_STRESS_CONCURRENT_INLINING_ATTACH_CODE.p().construct(
         string_view::of(c"flags.stress_concurrent_inlining_attach_code"),
         0.05,
         0.0,
@@ -1374,8 +1276,7 @@ pub unsafe fn start_flags_stress_concurrent_inlining_attach_code() {
 pub static FLAGS_RECOMPILATION_QUEUE_LENGTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_recompilation_queue_length() {
-    Tunable::construct(
-        FLAGS_RECOMPILATION_QUEUE_LENGTH.p(),
+    FLAGS_RECOMPILATION_QUEUE_LENGTH.p().construct(
         string_view::of(c"flags.concurrent_recompilation_queue_length"),
         0.04,
         0.0,
@@ -1387,8 +1288,7 @@ pub unsafe fn start_flags_recompilation_queue_length() {
 pub static FLAGS_RECOMPILATION_QUEUE_LENGTH_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_recompilation_queue_length_min() {
-    Tunable::construct(
-        FLAGS_RECOMPILATION_QUEUE_LENGTH_MIN.p(),
+    FLAGS_RECOMPILATION_QUEUE_LENGTH_MIN.p().construct(
         string_view::of(c"flags.concurrent_recompilation_queue_length_min"),
         4.0,
         1.0,
@@ -1400,8 +1300,7 @@ pub unsafe fn start_flags_recompilation_queue_length_min() {
 pub static FLAGS_RECOMPILATION_QUEUE_LENGTH_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_recompilation_queue_length_max() {
-    Tunable::construct(
-        FLAGS_RECOMPILATION_QUEUE_LENGTH_MAX.p(),
+    FLAGS_RECOMPILATION_QUEUE_LENGTH_MAX.p().construct(
         string_view::of(c"flags.concurrent_recompilation_queue_length_max"),
         64.0,
         1.0,
@@ -1413,14 +1312,13 @@ pub unsafe fn start_flags_recompilation_queue_length_max() {
 pub static FLAGS_RECOMPILATION_DELAY: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_recompilation_delay() {
-    Tunable::construct(FLAGS_RECOMPILATION_DELAY.p(), string_view::of(c"flags.concurrent_recompilation_delay"), 0.04, 0.0, 1.0, string_view::of(c"Turbolev profile: probability of --concurrent-recompilation-delay=N: a delay of N ms for each concurrent compilation job"));
+    FLAGS_RECOMPILATION_DELAY.p().construct(string_view::of(c"flags.concurrent_recompilation_delay"), 0.04, 0.0, 1.0, string_view::of(c"Turbolev profile: probability of --concurrent-recompilation-delay=N: a delay of N ms for each concurrent compilation job"));
 }
 
 pub static FLAGS_RECOMPILATION_DELAY_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_recompilation_delay_min() {
-    Tunable::construct(
-        FLAGS_RECOMPILATION_DELAY_MIN.p(),
+    FLAGS_RECOMPILATION_DELAY_MIN.p().construct(
         string_view::of(c"flags.concurrent_recompilation_delay_min"),
         1.0,
         0.0,
@@ -1432,8 +1330,7 @@ pub unsafe fn start_flags_recompilation_delay_min() {
 pub static FLAGS_RECOMPILATION_DELAY_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_recompilation_delay_max() {
-    Tunable::construct(
-        FLAGS_RECOMPILATION_DELAY_MAX.p(),
+    FLAGS_RECOMPILATION_DELAY_MAX.p().construct(
         string_view::of(c"flags.concurrent_recompilation_delay_max"),
         5e02,
         0.0,
@@ -1445,8 +1342,7 @@ pub unsafe fn start_flags_recompilation_delay_max() {
 pub static FLAGS_TURBOLEV_INLINED_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_inlined_size() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_INLINED_SIZE.p(),
+    FLAGS_TURBOLEV_INLINED_SIZE.p().construct(
         string_view::of(c"flags.turbolev_inlined_size"),
         0.1,
         0.0,
@@ -1458,8 +1354,7 @@ pub unsafe fn start_flags_turbolev_inlined_size() {
 pub static FLAGS_TURBOLEV_INLINED_SIZE_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_inlined_size_min() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_INLINED_SIZE_MIN.p(),
+    FLAGS_TURBOLEV_INLINED_SIZE_MIN.p().construct(
         string_view::of(c"flags.turbolev_inlined_size_min"),
         0.0,
         0.0,
@@ -1471,8 +1366,7 @@ pub unsafe fn start_flags_turbolev_inlined_size_min() {
 pub static FLAGS_TURBOLEV_INLINED_SIZE_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_inlined_size_max() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_INLINED_SIZE_MAX.p(),
+    FLAGS_TURBOLEV_INLINED_SIZE_MAX.p().construct(
         string_view::of(c"flags.turbolev_inlined_size_max"),
         9.2e02,
         0.0,
@@ -1484,14 +1378,13 @@ pub unsafe fn start_flags_turbolev_inlined_size_max() {
 pub static FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_inlined_size_cumulative() {
-    Tunable::construct(FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE.p(), string_view::of(c"flags.turbolev_inlined_size_cumulative"), 1.0, 0.0, 1.0, string_view::of(c"Turbolev profile: probability of --max-inlined-bytecode-size-cumulative=N+M, when --max-inlined-bytecode-size=N is drawn"));
+    FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE.p().construct(string_view::of(c"flags.turbolev_inlined_size_cumulative"), 1.0, 0.0, 1.0, string_view::of(c"Turbolev profile: probability of --max-inlined-bytecode-size-cumulative=N+M, when --max-inlined-bytecode-size=N is drawn"));
 }
 
 pub static FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_inlined_size_cumulative_max() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE_MAX.p(),
+    FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE_MAX.p().construct(
         string_view::of(c"flags.turbolev_inlined_size_cumulative_extra_max"),
         9.2e02,
         0.0,
@@ -1503,8 +1396,7 @@ pub unsafe fn start_flags_turbolev_inlined_size_cumulative_max() {
 pub static FLAGS_TURBOLEV_SMALL_INLINED_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_small_inlined_size() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_SMALL_INLINED_SIZE.p(),
+    FLAGS_TURBOLEV_SMALL_INLINED_SIZE.p().construct(
         string_view::of(c"flags.turbolev_small_inlined_size"),
         0.1,
         0.0,
@@ -1518,8 +1410,7 @@ pub unsafe fn start_flags_turbolev_small_inlined_size() {
 pub static FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_small_inlined_size_min() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MIN.p(),
+    FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MIN.p().construct(
         string_view::of(c"flags.turbolev_small_inlined_size_min"),
         0.0,
         0.0,
@@ -1531,8 +1422,7 @@ pub unsafe fn start_flags_turbolev_small_inlined_size_min() {
 pub static FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_small_inlined_size_max() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MAX.p(),
+    FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MAX.p().construct(
         string_view::of(c"flags.turbolev_small_inlined_size_max"),
         54.0,
         0.0,
@@ -1544,8 +1434,7 @@ pub unsafe fn start_flags_turbolev_small_inlined_size_max() {
 pub static FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_heap_num_inlined_size() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE.p(),
+    FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE.p().construct(
         string_view::of(c"flags.turbolev_heapnum_inlined_size"),
         0.1,
         0.0,
@@ -1557,8 +1446,7 @@ pub unsafe fn start_flags_turbolev_heap_num_inlined_size() {
 pub static FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_heap_num_inlined_size_min() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MIN.p(),
+    FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MIN.p().construct(
         string_view::of(c"flags.turbolev_heapnum_inlined_size_min"),
         0.0,
         0.0,
@@ -1570,8 +1458,7 @@ pub unsafe fn start_flags_turbolev_heap_num_inlined_size_min() {
 pub static FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turbolev_heap_num_inlined_size_max() {
-    Tunable::construct(
-        FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MAX.p(),
+    FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MAX.p().construct(
         string_view::of(c"flags.turbolev_heapnum_inlined_size_max"),
         1.5e02,
         0.0,
@@ -1584,8 +1471,7 @@ pub unsafe fn start_flags_turbolev_heap_num_inlined_size_max() {
 pub static FLAGS_NO_MAGLEV_RANGE_ANALYSIS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_maglev_range_analysis() {
-    Tunable::construct(
-        FLAGS_NO_MAGLEV_RANGE_ANALYSIS.p(),
+    FLAGS_NO_MAGLEV_RANGE_ANALYSIS.p().construct(
         string_view::of(c"flags.no_maglev_range_analysis"),
         0.025,
         0.0,
@@ -1597,8 +1483,7 @@ pub unsafe fn start_flags_no_maglev_range_analysis() {
 pub static FLAGS_NO_STRING_CONCAT_ESCAPE_ANALYSIS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_string_concat_escape_analysis() {
-    Tunable::construct(
-        FLAGS_NO_STRING_CONCAT_ESCAPE_ANALYSIS.p(),
+    FLAGS_NO_STRING_CONCAT_ESCAPE_ANALYSIS.p().construct(
         string_view::of(c"flags.no_turboshaft_string_concat_escape_analysis"),
         0.025,
         0.0,
@@ -1612,8 +1497,7 @@ pub unsafe fn start_flags_no_string_concat_escape_analysis() {
 pub static FLAGS_INSTRUCTION_SCHEDULING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_instruction_scheduling() {
-    Tunable::construct(
-        FLAGS_INSTRUCTION_SCHEDULING.p(),
+    FLAGS_INSTRUCTION_SCHEDULING.p().construct(
         string_view::of(c"flags.turbo_instruction_scheduling"),
         0.075,
         0.0,
@@ -1625,8 +1509,7 @@ pub unsafe fn start_flags_instruction_scheduling() {
 pub static FLAGS_STRESS_INSTRUCTION_SCHEDULING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_stress_instruction_scheduling() {
-    Tunable::construct(
-        FLAGS_STRESS_INSTRUCTION_SCHEDULING.p(),
+    FLAGS_STRESS_INSTRUCTION_SCHEDULING.p().construct(
         string_view::of(c"flags.turbo_stress_instruction_scheduling"),
         0.075,
         0.0,
@@ -1638,8 +1521,7 @@ pub unsafe fn start_flags_stress_instruction_scheduling() {
 pub static FLAGS_NO_TURBO_MOVE_OPTIMIZATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbo_move_optimization() {
-    Tunable::construct(
-        FLAGS_NO_TURBO_MOVE_OPTIMIZATION.p(),
+    FLAGS_NO_TURBO_MOVE_OPTIMIZATION.p().construct(
         string_view::of(c"flags.no_turbo_move_optimization"),
         0.025,
         0.0,
@@ -1651,8 +1533,7 @@ pub unsafe fn start_flags_no_turbo_move_optimization() {
 pub static FLAGS_NO_TURBO_JT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbo_jt() {
-    Tunable::construct(
-        FLAGS_NO_TURBO_JT.p(),
+    FLAGS_NO_TURBO_JT.p().construct(
         string_view::of(c"flags.no_turbo_jt"),
         0.025,
         0.0,
@@ -1664,8 +1545,7 @@ pub unsafe fn start_flags_no_turbo_jt() {
 pub static FLAGS_NO_TURBO_STORE_ELIMINATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbo_store_elimination() {
-    Tunable::construct(
-        FLAGS_NO_TURBO_STORE_ELIMINATION.p(),
+    FLAGS_NO_TURBO_STORE_ELIMINATION.p().construct(
         string_view::of(c"flags.no_turbo_store_elimination"),
         0.025,
         0.0,
@@ -1677,8 +1557,7 @@ pub unsafe fn start_flags_no_turbo_store_elimination() {
 pub static FLAGS_NO_TURBO_LOOP_ROTATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbo_loop_rotation() {
-    Tunable::construct(
-        FLAGS_NO_TURBO_LOOP_ROTATION.p(),
+    FLAGS_NO_TURBO_LOOP_ROTATION.p().construct(
         string_view::of(c"flags.no_turbo_loop_rotation"),
         0.025,
         0.0,
@@ -1690,8 +1569,7 @@ pub unsafe fn start_flags_no_turbo_loop_rotation() {
 pub static FLAGS_NO_TURBO_ALLOCATION_FOLDING: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_no_turbo_allocation_folding() {
-    Tunable::construct(
-        FLAGS_NO_TURBO_ALLOCATION_FOLDING.p(),
+    FLAGS_NO_TURBO_ALLOCATION_FOLDING.p().construct(
         string_view::of(c"flags.no_turbo_allocation_folding"),
         0.025,
         0.0,
@@ -1703,8 +1581,7 @@ pub unsafe fn start_flags_no_turbo_allocation_folding() {
 pub static FLAGS_TURBOSHAFT_VERIFY_LOAD_ELIMINATION: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turboshaft_verify_load_elimination() {
-    Tunable::construct(
-        FLAGS_TURBOSHAFT_VERIFY_LOAD_ELIMINATION.p(),
+    FLAGS_TURBOSHAFT_VERIFY_LOAD_ELIMINATION.p().construct(
         string_view::of(c"flags.turboshaft_verify_load_elimination"),
         0.2,
         0.0,
@@ -1716,8 +1593,7 @@ pub unsafe fn start_flags_turboshaft_verify_load_elimination() {
 pub static FLAGS_TURBOSHAFT_VERIFY_TAGGEDNESS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_turboshaft_verify_taggedness() {
-    Tunable::construct(
-        FLAGS_TURBOSHAFT_VERIFY_TAGGEDNESS.p(),
+    FLAGS_TURBOSHAFT_VERIFY_TAGGEDNESS.p().construct(
         string_view::of(c"flags.turboshaft_verify_load_store_taggedness"),
         0.2,
         0.0,
@@ -1732,8 +1608,7 @@ pub static DEOPT_EVERY_N_TIMES_VALUES: rt::Const<[i32; 7]> = rt::Const::new([100
 pub static FLAGS_TARGET_GUIDED_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_target_guided_chance() {
-    Tunable::construct(
-        FLAGS_TARGET_GUIDED_CHANCE.p(),
+    FLAGS_TARGET_GUIDED_CHANCE.p().construct(
         string_view::of(c"flags.target_guided_chance"),
         0.75,
         0.0,
@@ -1747,8 +1622,7 @@ pub unsafe fn start_flags_target_guided_chance() {
 pub static FLAGS_TARGET_GUIDED_WARMUP: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_target_guided_warmup() {
-    Tunable::construct(
-        FLAGS_TARGET_GUIDED_WARMUP.p(),
+    FLAGS_TARGET_GUIDED_WARMUP.p().construct(
         string_view::of(c"flags.target_guided_warmup"),
         4.0,
         0.0,
@@ -1762,8 +1636,7 @@ pub unsafe fn start_flags_target_guided_warmup() {
 pub static FLAGS_TARGET_MUTATE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_target_mutate_chance() {
-    Tunable::construct(
-        FLAGS_TARGET_MUTATE_CHANCE.p(),
+    FLAGS_TARGET_MUTATE_CHANCE.p().construct(
         string_view::of(c"flags.target_mutate_chance"),
         0.4,
         0.0,
@@ -1775,8 +1648,7 @@ pub unsafe fn start_flags_target_mutate_chance() {
 pub static FLAGS_TARGET_KEEP_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_target_keep_chance() {
-    Tunable::construct(
-        FLAGS_TARGET_KEEP_CHANCE.p(),
+    FLAGS_TARGET_KEEP_CHANCE.p().construct(
         string_view::of(c"flags.target_keep_chance"),
         0.85,
         0.0,
@@ -1788,8 +1660,7 @@ pub unsafe fn start_flags_target_keep_chance() {
 pub static FLAGS_TARGET_TOURNAMENT: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_target_tournament() {
-    Tunable::construct(
-        FLAGS_TARGET_TOURNAMENT.p(),
+    FLAGS_TARGET_TOURNAMENT.p().construct(
         string_view::of(c"flags.target_tournament"),
         4.0,
         1.0,
@@ -1801,8 +1672,7 @@ pub unsafe fn start_flags_target_tournament() {
 pub static FLAGS_TARGET_PROBE_EXECS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_flags_target_probe_execs() {
-    Tunable::construct(
-        FLAGS_TARGET_PROBE_EXECS.p(),
+    FLAGS_TARGET_PROBE_EXECS.p().construct(
         string_view::of(c"flags.target_probe_execs"),
         64.0,
         0.0,
@@ -1816,62 +1686,48 @@ pub unsafe fn flag_prefix(flag: string_view) -> string_view {
     if eq == usize::MAX { flag } else { flag.substr_i8(0, eq) }
 }
 
-pub unsafe fn flag_int_value(flag: *const string) -> isize {
-    let eq = string::find_2(flag, b'=' as i8, 0);
-    (if eq == usize::MAX { -1i64 } else { strtoll(string::c_str_i8(flag).add(eq).add(1), ptr::null_mut(), 10) })
-        as isize
+pub unsafe fn flag_int_value(flag: Ptr<string>) -> isize {
+    let eq = flag.find_2(b'=' as i8, 0);
+    (if eq == usize::MAX { -1i64 } else { strtoll(flag.c_str().add(eq).add(1).raw(), ptr::null_mut(), 10) }) as isize
 }
 
-pub unsafe fn contains_flag(list: *const vector<string, allocator<string>>, name: string_view) -> bool {
-    any_of_ptr::<_, string>(vector::begin(list), vector::end(list), move |f: *const string| {
-        eq(name, string::to_basic_string_view(f))
-    })
+pub unsafe fn contains_flag(list: Ptr<vector<string, allocator<string>>>, name: string_view) -> bool {
+    any_of(list.begin(), list.end(), move |f: Ptr<string>| eq(name, f.to_basic_string_view()))
 }
 
 /// Removes duplicate, orphan and clashing flags from `flags`.
 pub unsafe fn sanitize_d8_flags(
-    flags: *mut vector<string, allocator<string>>,
-    fixed_args: *const vector<string, allocator<string>>,
+    flags: Ptr<vector<string, allocator<string>>>,
+    fixed_args: Ptr<vector<string, allocator<string>>>,
 ) {
     rt::scoped!(vector<string, allocator<string>>, deduped = vector::<string, allocator<string>>::new());
-    vector::<string, allocator<string>>::reserve_string(
-        &raw mut deduped,
-        vector::<string, allocator<string>>::size_string(flags),
-    );
-    for flag in rt::each(vector::begin_mut(flags).__i, vector::end_mut(flags).__i) {
-        let prefix = flag_prefix(string::to_basic_string_view(flag));
-        let seen = any_of_4::<_, *const string>(
-            vector::begin_mut(&raw mut deduped),
-            vector::end_mut(&raw mut deduped),
-            move |existing: *const string| eq(flag_prefix(string::to_basic_string_view(existing)), prefix),
-        );
+    deduped.reserve(flags.size());
+    for flag in rt::each(flags.begin_mut().__i, flags.end_mut().__i) {
+        let prefix = flag_prefix(flag.to_basic_string_view());
+        let seen = any_of_ptr(deduped.begin_mut(), deduped.end_mut(), move |existing: Ptr<string>| {
+            eq(flag_prefix(existing.to_basic_string_view()), prefix)
+        });
         if !seen {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(&raw mut deduped, flag);
+            deduped.push_back_copy_3(flag);
         }
     }
-    vector::assign_move_move(flags, &raw mut deduped);
+    flags.assign_move_move(deduped.p());
     let has_fixed = move |name: string_view| contains_flag(fixed_args, name);
     let has_any = move |name: string_view| contains_flag(flags, name) || contains_flag(fixed_args, name);
     let remove_exact = move |name: string_view| {
-        vector::erase_wrap_iter_ptr___wrap_iter(
-            flags,
-            __wrap_iter::from_ptr(remove_if_string(
-                vector::begin_mut(flags),
-                vector::end_mut(flags),
-                move |flag: *const string| eq(name, string::to_basic_string_view(flag)),
-            )),
-            __wrap_iter::from_ptr(vector::end_mut(flags)),
+        flags.erase_wrap_iter_ptr___wrap_iter(
+            __wrap_iter::from_ptr(remove_if_string(flags.begin_mut(), flags.end_mut(), move |flag: Ptr<string>| {
+                eq(name, flag.to_basic_string_view())
+            })),
+            __wrap_iter::from_ptr(flags.end_mut()),
         );
     };
     let remove_prefix = move |prefix: string_view| {
-        vector::erase_wrap_iter_ptr___wrap_iter(
-            flags,
-            __wrap_iter::from_ptr(remove_if_string_2(
-                vector::begin_mut(flags),
-                vector::end_mut(flags),
-                move |flag: *const string| eq(flag_prefix(string::to_basic_string_view(flag)), prefix),
-            )),
-            __wrap_iter::from_ptr(vector::end_mut(flags)),
+        flags.erase_wrap_iter_ptr___wrap_iter(
+            __wrap_iter::from_ptr(remove_if_string_2(flags.begin_mut(), flags.end_mut(), move |flag: Ptr<string>| {
+                eq(flag_prefix(flag.to_basic_string_view()), prefix)
+            })),
+            __wrap_iter::from_ptr(flags.end_mut()),
         );
     };
     // --maglev-as-top-tier turns off Turbofan and Turbolev, and turns on Maglev.
@@ -1961,43 +1817,36 @@ pub unsafe fn sanitize_d8_flags(
     {
         remove_prefix(string_view::of(c"--scavenger-chaos-mode-threshold"));
     }
-    let size_it =
-        find_if_3::<_, *const string>(vector::begin_mut(flags), vector::end_mut(flags), |flag: *const string| {
-            eq(flag_prefix(string::to_basic_string_view(flag)), string_view::of(c"--max-inlined-bytecode-size"))
-        });
-    let cum_it =
-        find_if_3::<_, *const string>(vector::begin_mut(flags), vector::end_mut(flags), |flag: *const string| {
-            eq(
-                flag_prefix(string::to_basic_string_view(flag)),
-                string_view::of(c"--max-inlined-bytecode-size-cumulative"),
-            )
-        });
-    if !eq_wrap_iter(cum_it, vector::end_mut(flags)) {
-        if eq_wrap_iter(size_it, vector::end_mut(flags))
-            || flag_int_value(cum_it.deref()) < flag_int_value(size_it.deref())
-        {
-            vector::erase(flags, __wrap_iter::from_ptr(cum_it));
-        } else if lt_strong_ordering_2(cmp_ptr(cum_it, size_it), CmpUnspecifiedParam { _empty: 0 }) {
+    let size_it = find_if_3(flags.begin_mut(), flags.end_mut(), |flag: Ptr<string>| {
+        eq(flag_prefix(flag.to_basic_string_view()), string_view::of(c"--max-inlined-bytecode-size"))
+    });
+    let cum_it = find_if_3(flags.begin_mut(), flags.end_mut(), |flag: Ptr<string>| {
+        eq(flag_prefix(flag.to_basic_string_view()), string_view::of(c"--max-inlined-bytecode-size-cumulative"))
+    });
+    if !eq_wrap_iter(cum_it, flags.end_mut()) {
+        if eq_wrap_iter(size_it, flags.end_mut()) || flag_int_value(cum_it.deref()) < flag_int_value(size_it.deref()) {
+            flags.erase(__wrap_iter::from_ptr(cum_it));
+        } else if lt_strong_ordering_2(cmp(cum_it, size_it), CmpUnspecifiedParam { _empty: 0 }) {
             iter_swap_string_wrap_iter(size_it, cum_it);
         }
     }
 }
 
 /// Parses "maglev" or "turbolev". Returns false for another name.
-pub unsafe fn parse_d8_flag_profile(name: *const string, profile: *mut D8FlagProfile) -> bool {
-    if eq_str(name, c"maglev".as_ptr()) {
-        *profile = D8FlagProfile::Maglev;
+pub unsafe fn parse_d8_flag_profile(name: Ptr<string>, profile: Ptr<D8FlagProfile>) -> bool {
+    if eq_str(name, c"maglev".p()) {
+        *profile.m() = D8FlagProfile::Maglev;
         return true;
     }
-    if eq_str(name, c"turbolev".as_ptr()) {
-        *profile = D8FlagProfile::Turbolev;
+    if eq_str(name, c"turbolev".p()) {
+        *profile.m() = D8FlagProfile::Turbolev;
         return true;
     }
     false
 }
 
-pub unsafe fn d8_flag_profile_name(profile: D8FlagProfile) -> *const i8 {
-    if matches!(profile, D8FlagProfile::Turbolev) { c"turbolev".as_ptr() } else { c"maglev".as_ptr() }
+pub unsafe fn d8_flag_profile_name(profile: D8FlagProfile) -> Ptr<i8> {
+    if matches!(profile, D8FlagProfile::Turbolev) { c"turbolev".p() } else { c"maglev".p() }
 }
 
 /// A random set of d8 flags for one target process, like the random part of
@@ -2009,272 +1858,247 @@ pub unsafe fn d8_flag_profile_name(profile: D8FlagProfile) -> *const i8 {
 /// target process. The flags come before `fixed_args`, so that a flag of the
 /// configuration wins. `random_d8_flags` drops flags that clash with `fixed_args`.
 pub unsafe fn random_d8_flags(
-    ret: *mut vector<string, allocator<string>>,
-    rng: *mut Random,
+    ret: Ptr<vector<string, allocator<string>>>,
+    rng: Ptr<Random>,
     profile: D8FlagProfile,
-    fixed_args: *const vector<string, allocator<string>>,
+    fixed_args: Ptr<vector<string, allocator<string>>>,
 ) {
-    *ret = vector::new();
+    *ret.m() = vector::new();
     let _flags = rt::guard(ret);
-    let maybe = move |probability: *const Tunable, mut flag: *const i8| -> bool {
-        if Random::chance(rng, Tunable::call(probability)) {
-            vector::<string, allocator<string>>::emplace_back_str(ret, &raw mut flag);
+    let maybe = move |probability: Ptr<Tunable>, mut flag: Ptr<i8>| -> bool {
+        if rng.chance(probability.call()) {
+            ret.emplace_back_with_arg_3::<Ptr<Ptr<i8>>, _>(flag.p());
             return true;
         }
         false
     };
     // Adds FLAG=N, with N from min to max (both included).
-    let add_value = move |flag: *const i8, min: isize, max: isize| {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
+    let add_value = move |flag: Ptr<i8>, min: isize, max: isize| {
+        rt::scoped!(string, t = string::with_value(flag, rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_string(t.p(), c"=".p()));
         rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        add_string_string(
-            t_4.p(),
-            {
-                add_string(
-                    t_2.p(),
-                    {
-                        *t.p() = string::with_value(flag, rt::zeroed!(allocator<i8>));
-                        t.live()
-                    },
-                    c"=".as_ptr(),
-                );
-                t_2.live()
-            },
-            {
-                to_string_isize(t_3.p(), Random::range(rng, min, max));
+        rt::object!(
+            string,
+            t_4 = add_string_string(t_2, {
+                to_string_isize(t_3.p().raw(), rng.range(min, max));
                 t_3.live()
-            },
+            })
         );
-        vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_4.live());
+        ret.push_back(t_4);
     };
-    let maybe_value =
-        move |probability: *const Tunable, flag: *const i8, min: *const Tunable, max: *const Tunable| -> bool {
-            if !Random::chance(rng, Tunable::call(probability)) {
-                return false;
-            }
-            add_value(flag, Tunable::as_int(min) as isize, Tunable::as_int(max) as isize);
-            true
-        };
-    let single_threaded = maybe(FLAGS_SINGLE_THREADED.p(), c"--single-threaded".as_ptr())
+    let maybe_value = move |probability: Ptr<Tunable>, flag: Ptr<i8>, min: Ptr<Tunable>, max: Ptr<Tunable>| -> bool {
+        if !rng.chance(probability.call()) {
+            return false;
+        }
+        add_value(flag, min.as_int() as isize, max.as_int() as isize);
+        true
+    };
+    let single_threaded = maybe(FLAGS_SINGLE_THREADED.p(), c"--single-threaded".p())
         || contains_flag(fixed_args, string_view::of(c"--single-threaded"));
-    let assert_types = maybe(FLAGS_ASSERT_TYPES.p(), c"--assert-types".as_ptr())
+    let assert_types = maybe(FLAGS_ASSERT_TYPES.p(), c"--assert-types".p())
         || contains_flag(fixed_args, string_view::of(c"--assert-types"));
-    maybe(FLAGS_NO_LAZY_FEEDBACK_ALLOCATION.p(), c"--no-lazy-feedback-allocation".as_ptr());
-    maybe(FLAGS_NO_BASELINE_BATCH_COMPILATION.p(), c"--no-baseline-batch-compilation".as_ptr());
-    maybe(FLAGS_PRIVATE_FIELD_BYTECODES.p(), c"--private-field-bytecodes".as_ptr());
+    maybe(FLAGS_NO_LAZY_FEEDBACK_ALLOCATION.p(), c"--no-lazy-feedback-allocation".p());
+    maybe(FLAGS_NO_BASELINE_BATCH_COMPILATION.p(), c"--no-baseline-batch-compilation".p());
+    maybe(FLAGS_PRIVATE_FIELD_BYTECODES.p(), c"--private-field-bytecodes".p());
     if matches!(profile, D8FlagProfile::Turbolev) {
         // Turbolev builds its graph with the Maglev graph builder, so the builtin
         // reducers of Maglev apply to it too.
-        maybe(FLAGS_TURBOLEV_DISABLE_BUILTIN_REDUCERS.p(), c"--maglev-disable-builtin-reducers".as_ptr());
+        maybe(FLAGS_TURBOLEV_DISABLE_BUILTIN_REDUCERS.p(), c"--maglev-disable-builtin-reducers".p());
         let small_size_zero: bool =
-            maybe(FLAGS_TURBOLEV_SMALL_INLINED_SIZE_ZERO.p(), c"--max-inlined-bytecode-size-small=0".as_ptr());
-        maybe(FLAGS_VERIFY_TURBOSHAFT.p(), c"--verify-turboshaft".as_ptr());
-        maybe(FLAGS_TURBOSHAFT_VERIFY_REDUCTIONS.p(), c"--turboshaft-verify-reductions".as_ptr());
-        maybe(FLAGS_MAGLEV_RANGE_VERIFICATION.p(), c"--maglev-range-verification".as_ptr());
-        maybe(FLAGS_ALWAYS_OSR_FROM_MAGLEV.p(), c"--always-osr-from-maglev".as_ptr());
-        maybe(FLAGS_NO_ADDITIVE_SAFE_INT_FEEDBACK.p(), c"--no-additive-safe-int-feedback".as_ptr());
-        maybe(FLAGS_NO_TURBOLEV_UNTAGGED_PHIS.p(), c"--no-turbolev-untagged-phis".as_ptr());
-        maybe(FLAGS_NO_TURBOLEV_TRUNCATED_INT32_PHIS.p(), c"--no-turbolev-truncated-int32-phis".as_ptr());
-        maybe(FLAGS_NO_TURBOLEV_NON_EAGER_INLINING.p(), c"--no-turbolev-non-eager-inlining".as_ptr());
-        maybe(FLAGS_NO_TURBOLEV_LOOP_PEELING.p(), c"--no-turbolev-non-eager-loop-peeling".as_ptr());
-        maybe(FLAGS_NO_TURBOLEV_OSR_LOOP_PEELING.p(), c"--no-turbolev-eager-loop-peeling-osr".as_ptr());
-        maybe(FLAGS_NO_TURBOSHAFT_LOAD_ELIMINATION.p(), c"--no-turboshaft-load-elimination".as_ptr());
-        maybe(FLAGS_NO_TURBOSHAFT_LOOP_UNROLLING.p(), c"--no-turboshaft-loop-unrolling".as_ptr());
-        maybe(FLAGS_OPTIMIZE_MAGLEV_TO_TURBOFAN.p(), c"--optimize-maglev-optimizes-to-turbofan".as_ptr());
+            maybe(FLAGS_TURBOLEV_SMALL_INLINED_SIZE_ZERO.p(), c"--max-inlined-bytecode-size-small=0".p());
+        maybe(FLAGS_VERIFY_TURBOSHAFT.p(), c"--verify-turboshaft".p());
+        maybe(FLAGS_TURBOSHAFT_VERIFY_REDUCTIONS.p(), c"--turboshaft-verify-reductions".p());
+        maybe(FLAGS_MAGLEV_RANGE_VERIFICATION.p(), c"--maglev-range-verification".p());
+        maybe(FLAGS_ALWAYS_OSR_FROM_MAGLEV.p(), c"--always-osr-from-maglev".p());
+        maybe(FLAGS_NO_ADDITIVE_SAFE_INT_FEEDBACK.p(), c"--no-additive-safe-int-feedback".p());
+        maybe(FLAGS_NO_TURBOLEV_UNTAGGED_PHIS.p(), c"--no-turbolev-untagged-phis".p());
+        maybe(FLAGS_NO_TURBOLEV_TRUNCATED_INT32_PHIS.p(), c"--no-turbolev-truncated-int32-phis".p());
+        maybe(FLAGS_NO_TURBOLEV_NON_EAGER_INLINING.p(), c"--no-turbolev-non-eager-inlining".p());
+        maybe(FLAGS_NO_TURBOLEV_LOOP_PEELING.p(), c"--no-turbolev-non-eager-loop-peeling".p());
+        maybe(FLAGS_NO_TURBOLEV_OSR_LOOP_PEELING.p(), c"--no-turbolev-eager-loop-peeling-osr".p());
+        maybe(FLAGS_NO_TURBOSHAFT_LOAD_ELIMINATION.p(), c"--no-turboshaft-load-elimination".p());
+        maybe(FLAGS_NO_TURBOSHAFT_LOOP_UNROLLING.p(), c"--no-turboshaft-loop-unrolling".p());
+        maybe(FLAGS_OPTIMIZE_MAGLEV_TO_TURBOFAN.p(), c"--optimize-maglev-optimizes-to-turbofan".p());
         // --single-threaded and --assert-types turn off concurrent compilation. V8
         // also resets flags with a warning when concurrent inlining is on.
         if !single_threaded && !assert_types {
-            maybe(FLAGS_STRESS_CONCURRENT_INLINING.p(), c"--stress-concurrent-inlining".as_ptr());
-            maybe(
-                FLAGS_STRESS_CONCURRENT_INLINING_ATTACH_CODE.p(),
-                c"--stress-concurrent-inlining-attach-code".as_ptr(),
-            );
+            maybe(FLAGS_STRESS_CONCURRENT_INLINING.p(), c"--stress-concurrent-inlining".p());
+            maybe(FLAGS_STRESS_CONCURRENT_INLINING_ATTACH_CODE.p(), c"--stress-concurrent-inlining-attach-code".p());
         }
         maybe_value(
             FLAGS_RECOMPILATION_QUEUE_LENGTH.p(),
-            c"--concurrent-recompilation-queue-length".as_ptr(),
+            c"--concurrent-recompilation-queue-length".p(),
             FLAGS_RECOMPILATION_QUEUE_LENGTH_MIN.p(),
             FLAGS_RECOMPILATION_QUEUE_LENGTH_MAX.p(),
         );
         maybe_value(
             FLAGS_RECOMPILATION_DELAY.p(),
-            c"--concurrent-recompilation-delay".as_ptr(),
+            c"--concurrent-recompilation-delay".p(),
             FLAGS_RECOMPILATION_DELAY_MIN.p(),
             FLAGS_RECOMPILATION_DELAY_MAX.p(),
         );
         // The inlining limits of the bytecode budget fuzzer of V8. The cumulative
         // limit is N+M, where N is the limit for one function.
-        if Random::chance(rng, Tunable::call(FLAGS_TURBOLEV_INLINED_SIZE.p())) {
-            let size = Random::range(
-                rng,
-                Tunable::as_int(FLAGS_TURBOLEV_INLINED_SIZE_MIN.p()) as isize,
-                Tunable::as_int(FLAGS_TURBOLEV_INLINED_SIZE_MAX.p()) as isize,
+        if rng.chance(FLAGS_TURBOLEV_INLINED_SIZE.p().call()) {
+            let size = rng.range(
+                FLAGS_TURBOLEV_INLINED_SIZE_MIN.p().as_int() as isize,
+                FLAGS_TURBOLEV_INLINED_SIZE_MAX.p().as_int() as isize,
             );
             {
                 rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_str(t_2.p(), c"--max-inlined-bytecode-size=".as_ptr(), {
-                    to_string_isize(t.p(), size);
-                    t.live()
-                });
-                vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
+                to_string_isize(t.p().raw(), size);
+                rt::object!(string, t_2 = add_str(c"--max-inlined-bytecode-size=".p(), t.live()));
+                ret.push_back(t_2);
             }
-            if Random::chance(rng, Tunable::call(FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE.p())) {
+            if rng.chance(FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE.p().call()) {
                 add_value(
-                    c"--max-inlined-bytecode-size-cumulative".as_ptr(),
+                    c"--max-inlined-bytecode-size-cumulative".p(),
                     size,
-                    size.wrapping_add(Tunable::as_int(FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE_MAX.p()) as isize),
+                    size.wrapping_add(FLAGS_TURBOLEV_INLINED_SIZE_CUMULATIVE_MAX.p().as_int() as isize),
                 );
             }
         }
         if !small_size_zero {
             maybe_value(
                 FLAGS_TURBOLEV_SMALL_INLINED_SIZE.p(),
-                c"--max-inlined-bytecode-size-small".as_ptr(),
+                c"--max-inlined-bytecode-size-small".p(),
                 FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MIN.p(),
                 FLAGS_TURBOLEV_SMALL_INLINED_SIZE_MAX.p(),
             );
         }
         maybe_value(
             FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE.p(),
-            c"--max-inlined-bytecode-size-small-with-heapnum-in-out".as_ptr(),
+            c"--max-inlined-bytecode-size-small-with-heapnum-in-out".p(),
             FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MIN.p(),
             FLAGS_TURBOLEV_HEAP_NUM_INLINED_SIZE_MAX.p(),
         );
-        maybe(FLAGS_NO_MAGLEV_RANGE_ANALYSIS.p(), c"--no-maglev-range-analysis".as_ptr());
-        maybe(FLAGS_NO_STRING_CONCAT_ESCAPE_ANALYSIS.p(), c"--no-turboshaft-string-concat-escape-analysis".as_ptr());
-        maybe(FLAGS_INSTRUCTION_SCHEDULING.p(), c"--turbo-instruction-scheduling".as_ptr());
-        maybe(FLAGS_STRESS_INSTRUCTION_SCHEDULING.p(), c"--turbo-stress-instruction-scheduling".as_ptr());
-        maybe(FLAGS_NO_TURBO_MOVE_OPTIMIZATION.p(), c"--no-turbo-move-optimization".as_ptr());
-        maybe(FLAGS_NO_TURBO_JT.p(), c"--no-turbo-jt".as_ptr());
-        maybe(FLAGS_NO_TURBO_STORE_ELIMINATION.p(), c"--no-turbo-store-elimination".as_ptr());
-        maybe(FLAGS_NO_TURBO_LOOP_ROTATION.p(), c"--no-turbo-loop-rotation".as_ptr());
-        maybe(FLAGS_NO_TURBO_ALLOCATION_FOLDING.p(), c"--no-turbo-allocation-folding".as_ptr());
-        maybe(FLAGS_TURBOSHAFT_VERIFY_LOAD_ELIMINATION.p(), c"--turboshaft-verify-load-elimination".as_ptr());
-        maybe(FLAGS_TURBOSHAFT_VERIFY_TAGGEDNESS.p(), c"--turboshaft-verify-load-store-taggedness".as_ptr());
+        maybe(FLAGS_NO_MAGLEV_RANGE_ANALYSIS.p(), c"--no-maglev-range-analysis".p());
+        maybe(FLAGS_NO_STRING_CONCAT_ESCAPE_ANALYSIS.p(), c"--no-turboshaft-string-concat-escape-analysis".p());
+        maybe(FLAGS_INSTRUCTION_SCHEDULING.p(), c"--turbo-instruction-scheduling".p());
+        maybe(FLAGS_STRESS_INSTRUCTION_SCHEDULING.p(), c"--turbo-stress-instruction-scheduling".p());
+        maybe(FLAGS_NO_TURBO_MOVE_OPTIMIZATION.p(), c"--no-turbo-move-optimization".p());
+        maybe(FLAGS_NO_TURBO_JT.p(), c"--no-turbo-jt".p());
+        maybe(FLAGS_NO_TURBO_STORE_ELIMINATION.p(), c"--no-turbo-store-elimination".p());
+        maybe(FLAGS_NO_TURBO_LOOP_ROTATION.p(), c"--no-turbo-loop-rotation".p());
+        maybe(FLAGS_NO_TURBO_ALLOCATION_FOLDING.p(), c"--no-turbo-allocation-folding".p());
+        maybe(FLAGS_TURBOSHAFT_VERIFY_LOAD_ELIMINATION.p(), c"--turboshaft-verify-load-elimination".p());
+        maybe(FLAGS_TURBOSHAFT_VERIFY_TAGGEDNESS.p(), c"--turboshaft-verify-load-store-taggedness".p());
     } else {
-        maybe(FLAGS_MAGLEV_FUTURE.p(), c"--maglev-future".as_ptr());
-        if maybe(FLAGS_MAGLEV_NON_EAGER_INLINING.p(), c"--maglev-non-eager-inlining".as_ptr()) {
+        maybe(FLAGS_MAGLEV_FUTURE.p(), c"--maglev-future".p());
+        if maybe(FLAGS_MAGLEV_NON_EAGER_INLINING.p(), c"--maglev-non-eager-inlining".p()) {
             // Without eager inlining, the calls stay for the later inliner.
-            maybe(FLAGS_MAGLEV_EAGER_INLINED_SIZE_ZERO.p(), c"--max-maglev-eager-inlined-bytecode-size=0".as_ptr());
-            maybe(FLAGS_MAGLEV_SMALL_INLINED_SIZE_ZERO.p(), c"--max-maglev-inlined-bytecode-size-small=0".as_ptr());
+            maybe(FLAGS_MAGLEV_EAGER_INLINED_SIZE_ZERO.p(), c"--max-maglev-eager-inlined-bytecode-size=0".p());
+            maybe(FLAGS_MAGLEV_SMALL_INLINED_SIZE_ZERO.p(), c"--max-maglev-inlined-bytecode-size-small=0".p());
         }
-        maybe(FLAGS_MAGLEV_DISABLE_BUILTIN_REDUCERS.p(), c"--maglev-disable-builtin-reducers".as_ptr());
-        maybe(FLAGS_NO_MAGLEV_UNTAGGED_PHIS.p(), c"--no-maglev-untagged-phis".as_ptr());
-        maybe(FLAGS_NO_MAGLEV_LOOP_PEELING.p(), c"--no-maglev-loop-peeling".as_ptr());
-        maybe(FLAGS_OPTIMIZE_TO_MAGLEV.p(), c"--optimize-on-next-call-optimizes-to-maglev".as_ptr());
+        maybe(FLAGS_MAGLEV_DISABLE_BUILTIN_REDUCERS.p(), c"--maglev-disable-builtin-reducers".p());
+        maybe(FLAGS_NO_MAGLEV_UNTAGGED_PHIS.p(), c"--no-maglev-untagged-phis".p());
+        maybe(FLAGS_NO_MAGLEV_LOOP_PEELING.p(), c"--no-maglev-loop-peeling".p());
+        maybe(FLAGS_OPTIMIZE_TO_MAGLEV.p(), c"--optimize-on-next-call-optimizes-to-maglev".p());
         // Like Fuzzilli, draw --maglev-as-top-tier only after --no-turbofan.
         if contains_flag(fixed_args, string_view::of(c"--no-turbofan")) {
-            maybe(FLAGS_MAGLEV_AS_TOP_TIER.p(), c"--maglev-as-top-tier".as_ptr());
+            maybe(FLAGS_MAGLEV_AS_TOP_TIER.p(), c"--maglev-as-top-tier".p());
         }
-        maybe(FLAGS_MAGLEV_INLINE_API_CALLS.p(), c"--maglev-inline-api-calls".as_ptr());
+        maybe(FLAGS_MAGLEV_INLINE_API_CALLS.p(), c"--maglev-inline-api-calls".p());
     }
     // The flags of both profiles. Turbolev also reads the Maglev assertions in
     // its graph builder and in Turboshaft.
-    maybe(FLAGS_MAGLEV_ASSERT.p(), c"--maglev-assert".as_ptr());
-    maybe(FLAGS_MAGLEV_ASSERT_TYPES.p(), c"--maglev-assert-types".as_ptr());
-    maybe(FLAGS_STRESS_IC.p(), c"--stress-ic".as_ptr());
-    maybe(FLAGS_VERIFY_HEAP.p(), c"--verify-heap".as_ptr());
-    maybe(FLAGS_FUTURE.p(), c"--future".as_ptr());
-    maybe(FLAGS_JIT_FUZZING.p(), c"--jit-fuzzing".as_ptr());
-    let no_sparkplug = maybe(FLAGS_NO_SPARKPLUG.p(), c"--no-sparkplug".as_ptr())
+    maybe(FLAGS_MAGLEV_ASSERT.p(), c"--maglev-assert".p());
+    maybe(FLAGS_MAGLEV_ASSERT_TYPES.p(), c"--maglev-assert-types".p());
+    maybe(FLAGS_STRESS_IC.p(), c"--stress-ic".p());
+    maybe(FLAGS_VERIFY_HEAP.p(), c"--verify-heap".p());
+    maybe(FLAGS_FUTURE.p(), c"--future".p());
+    maybe(FLAGS_JIT_FUZZING.p(), c"--jit-fuzzing".p());
+    let no_sparkplug = maybe(FLAGS_NO_SPARKPLUG.p(), c"--no-sparkplug".p())
         || contains_flag(fixed_args, string_view::of(c"--no-sparkplug"));
-    maybe(FLAGS_SHARED_STRINGS.p(), c"--shared-strings".as_ptr());
-    maybe(FLAGS_PROTO_ASSIGN_SEQ_OPT_COUNT_ONE.p(), c"--proto-assign-seq-opt-count=1".as_ptr());
-    let verify_roll = Random::double(rng);
-    if verify_roll < Tunable::call(FLAGS_VERIFY_BYTECODE_FULL.p()) {
-        vector::<string, allocator<string>>::emplace_back_i8_array(ret, rt::literal(b"--verify-bytecode-full\0"));
-    } else if verify_roll
-        < Tunable::call(FLAGS_VERIFY_BYTECODE_FULL.p()) + Tunable::call(FLAGS_VERIFY_BYTECODE_LIGHT.p())
-    {
-        vector::<string, allocator<string>>::emplace_back_i8_array(ret, rt::literal(b"--verify-bytecode-light\0"));
+    maybe(FLAGS_SHARED_STRINGS.p(), c"--shared-strings".p());
+    maybe(FLAGS_PROTO_ASSIGN_SEQ_OPT_COUNT_ONE.p(), c"--proto-assign-seq-opt-count=1".p());
+    let verify_roll = rng.double();
+    if verify_roll < FLAGS_VERIFY_BYTECODE_FULL.p().call() {
+        ret.emplace_back_with_arg::<Ptr<[i8; 23]>, Ptr<[i8; 23]>>(Ptr::new(rt::literal(b"--verify-bytecode-full\0")));
+    } else if verify_roll < FLAGS_VERIFY_BYTECODE_FULL.p().call() + FLAGS_VERIFY_BYTECODE_LIGHT.p().call() {
+        ret.emplace_back_with_arg::<Ptr<[i8; 24]>, Ptr<[i8; 24]>>(Ptr::new(rt::literal(b"--verify-bytecode-light\0")));
     }
-    maybe(FLAGS_STRESS_LAZY_SOURCE_POSITIONS.p(), c"--stress-lazy-source-positions".as_ptr());
-    maybe(FLAGS_STRESS_LAZY.p(), c"--stress-lazy".as_ptr());
-    maybe(FLAGS_NO_LAZY.p(), c"--no-lazy".as_ptr());
-    maybe(FLAGS_NO_LAZY_EVAL.p(), c"--no-lazy-eval".as_ptr());
-    maybe(FLAGS_ALWAYS_OSR.p(), c"--always-osr".as_ptr());
+    maybe(FLAGS_STRESS_LAZY_SOURCE_POSITIONS.p(), c"--stress-lazy-source-positions".p());
+    maybe(FLAGS_STRESS_LAZY.p(), c"--stress-lazy".p());
+    maybe(FLAGS_NO_LAZY.p(), c"--no-lazy".p());
+    maybe(FLAGS_NO_LAZY_EVAL.p(), c"--no-lazy-eval".p());
+    maybe(FLAGS_ALWAYS_OSR.p(), c"--always-osr".p());
     if !no_sparkplug {
-        maybe(FLAGS_ALWAYS_SPARKPLUG.p(), c"--always-sparkplug".as_ptr());
+        maybe(FLAGS_ALWAYS_SPARKPLUG.p(), c"--always-sparkplug".p());
     }
-    maybe(FLAGS_FORCE_SLOW_PATH.p(), c"--force-slow-path".as_ptr());
-    maybe(FLAGS_STRESS_GC_DURING_COMPILATION.p(), c"--stress-gc-during-compilation".as_ptr());
+    maybe(FLAGS_FORCE_SLOW_PATH.p(), c"--force-slow-path".p());
+    maybe(FLAGS_STRESS_GC_DURING_COMPILATION.p(), c"--stress-gc-during-compilation".p());
     maybe_value(
         FLAGS_FEEDBACK_ALLOCATION_COUNT.p(),
-        c"--invocation-count-for-feedback-allocation".as_ptr(),
+        c"--invocation-count-for-feedback-allocation".p(),
         FLAGS_FEEDBACK_ALLOCATION_COUNT_MIN.p(),
         FLAGS_FEEDBACK_ALLOCATION_COUNT_MAX.p(),
     );
-    if Random::chance(rng, Tunable::call(FLAGS_DEOPT_EVERY_N_TIMES.p())) {
-        let n = *(DEOPT_EVERY_N_TIMES_VALUES.p() as *const i32)
-            .add(Random::index(rng, size_array::<i32, 7>(DEOPT_EVERY_N_TIMES_VALUES.p())));
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            add_str(t_2.p(), c"--deopt-every-n-times=".as_ptr(), {
-                to_string(t.p(), n);
-                t.live()
-            });
-            vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
-        }
+    if rng.chance(FLAGS_DEOPT_EVERY_N_TIMES.p().call()) {
+        let n = *DEOPT_EVERY_N_TIMES_VALUES
+            .p()
+            .cast::<i32>()
+            .add(rng.index(size_array_4::<i32, 7>(DEOPT_EVERY_N_TIMES_VALUES.p())));
+        rt::temp!(t, string);
+        to_string(t.p().raw(), n);
+        rt::object!(string, t_2 = add_str(c"--deopt-every-n-times=".p(), t.live()));
+        ret.push_back(t_2);
     }
-    maybe(FLAGS_NO_USE_IC.p(), c"--no-use-ic".as_ptr());
-    maybe(FLAGS_DISABLE_LOOP_STACK_CHECKS.p(), c"--disable-loop-stack-checks".as_ptr());
-    maybe_value(FLAGS_STACK_SIZE.p(), c"--stack-size".as_ptr(), FLAGS_STACK_SIZE_MIN.p(), FLAGS_STACK_SIZE_MAX.p());
-    maybe(FLAGS_NO_ENABLE_SSE3.p(), c"--no-enable-sse3".as_ptr());
-    maybe(FLAGS_NO_ENABLE_SSSE3.p(), c"--no-enable-ssse3".as_ptr());
-    maybe(FLAGS_NO_ENABLE_SSE41.p(), c"--no-enable-sse4-1".as_ptr());
-    maybe(FLAGS_NO_ENABLE_SSE42.p(), c"--no-enable-sse4-2".as_ptr());
-    maybe(FLAGS_NO_ENABLE_AVX.p(), c"--no-enable-avx".as_ptr());
-    maybe(FLAGS_NO_ENABLE_AVX2.p(), c"--no-enable-avx2".as_ptr());
-    maybe(FLAGS_NO_ENABLE_SAHF.p(), c"--no-enable-sahf".as_ptr());
-    maybe(FLAGS_NO_ENABLE_FMA3.p(), c"--no-enable-fma3".as_ptr());
-    maybe(FLAGS_NO_ENABLE_BMI1.p(), c"--no-enable-bmi1".as_ptr());
-    maybe(FLAGS_NO_ENABLE_BMI2.p(), c"--no-enable-bmi2".as_ptr());
-    maybe(FLAGS_NO_ENABLE_LZCNT.p(), c"--no-enable-lzcnt".as_ptr());
-    maybe(FLAGS_NO_ENABLE_POPCNT.p(), c"--no-enable-popcnt".as_ptr());
-    maybe(FLAGS_NO_MAGLEV_INLINING.p(), c"--no-maglev-inlining".as_ptr());
-    maybe(FLAGS_NO_MAGLEV_POLY_CALLS.p(), c"--no-maglev-poly-calls".as_ptr());
-    maybe(FLAGS_NO_MAGLEV_ESCAPE_ANALYSIS.p(), c"--no-maglev-escape-analysis".as_ptr());
-    maybe(FLAGS_NO_MAGLEV_OPTIMISTIC_PEELED_LOOPS.p(), c"--no-maglev-optimistic-peeled-loops".as_ptr());
-    maybe(FLAGS_NO_MAGLEV_TRUNCATION.p(), c"--no-maglev-truncation".as_ptr());
-    maybe(FLAGS_NO_MAGLEV_CSE.p(), c"--no-maglev-cse".as_ptr());
-    maybe(FLAGS_STRESS_COMPACTION.p(), c"--stress-compaction".as_ptr());
-    maybe(FLAGS_STRESS_COMPACTION_RANDOM.p(), c"--stress-compaction-random".as_ptr());
+    maybe(FLAGS_NO_USE_IC.p(), c"--no-use-ic".p());
+    maybe(FLAGS_DISABLE_LOOP_STACK_CHECKS.p(), c"--disable-loop-stack-checks".p());
+    maybe_value(FLAGS_STACK_SIZE.p(), c"--stack-size".p(), FLAGS_STACK_SIZE_MIN.p(), FLAGS_STACK_SIZE_MAX.p());
+    maybe(FLAGS_NO_ENABLE_SSE3.p(), c"--no-enable-sse3".p());
+    maybe(FLAGS_NO_ENABLE_SSSE3.p(), c"--no-enable-ssse3".p());
+    maybe(FLAGS_NO_ENABLE_SSE41.p(), c"--no-enable-sse4-1".p());
+    maybe(FLAGS_NO_ENABLE_SSE42.p(), c"--no-enable-sse4-2".p());
+    maybe(FLAGS_NO_ENABLE_AVX.p(), c"--no-enable-avx".p());
+    maybe(FLAGS_NO_ENABLE_AVX2.p(), c"--no-enable-avx2".p());
+    maybe(FLAGS_NO_ENABLE_SAHF.p(), c"--no-enable-sahf".p());
+    maybe(FLAGS_NO_ENABLE_FMA3.p(), c"--no-enable-fma3".p());
+    maybe(FLAGS_NO_ENABLE_BMI1.p(), c"--no-enable-bmi1".p());
+    maybe(FLAGS_NO_ENABLE_BMI2.p(), c"--no-enable-bmi2".p());
+    maybe(FLAGS_NO_ENABLE_LZCNT.p(), c"--no-enable-lzcnt".p());
+    maybe(FLAGS_NO_ENABLE_POPCNT.p(), c"--no-enable-popcnt".p());
+    maybe(FLAGS_NO_MAGLEV_INLINING.p(), c"--no-maglev-inlining".p());
+    maybe(FLAGS_NO_MAGLEV_POLY_CALLS.p(), c"--no-maglev-poly-calls".p());
+    maybe(FLAGS_NO_MAGLEV_ESCAPE_ANALYSIS.p(), c"--no-maglev-escape-analysis".p());
+    maybe(FLAGS_NO_MAGLEV_OPTIMISTIC_PEELED_LOOPS.p(), c"--no-maglev-optimistic-peeled-loops".p());
+    maybe(FLAGS_NO_MAGLEV_TRUNCATION.p(), c"--no-maglev-truncation".p());
+    maybe(FLAGS_NO_MAGLEV_CSE.p(), c"--no-maglev-cse".p());
+    maybe(FLAGS_STRESS_COMPACTION.p(), c"--stress-compaction".p());
+    maybe(FLAGS_STRESS_COMPACTION_RANDOM.p(), c"--stress-compaction-random".p());
     maybe_value(
         FLAGS_STRESS_MARKING.p(),
-        c"--stress-marking".as_ptr(),
+        c"--stress-marking".p(),
         FLAGS_STRESS_MARKING_MIN.p(),
         FLAGS_STRESS_MARKING_MAX.p(),
     );
     maybe_value(
         FLAGS_STRESS_SCAVENGE.p(),
-        c"--stress-scavenge".as_ptr(),
+        c"--stress-scavenge".p(),
         FLAGS_STRESS_SCAVENGE_MIN.p(),
         FLAGS_STRESS_SCAVENGE_MAX.p(),
     );
-    maybe_value(FLAGS_GC_INTERVAL.p(), c"--gc-interval".as_ptr(), FLAGS_GC_INTERVAL_MIN.p(), FLAGS_GC_INTERVAL_MAX.p());
+    maybe_value(FLAGS_GC_INTERVAL.p(), c"--gc-interval".p(), FLAGS_GC_INTERVAL_MIN.p(), FLAGS_GC_INTERVAL_MAX.p());
     maybe_value(
         FLAGS_RANDOM_GC_INTERVAL.p(),
-        c"--random-gc-interval".as_ptr(),
+        c"--random-gc-interval".p(),
         FLAGS_RANDOM_GC_INTERVAL_MIN.p(),
         FLAGS_RANDOM_GC_INTERVAL_MAX.p(),
     );
-    maybe(FLAGS_STRESS_FLUSH_CODE.p(), c"--stress-flush-code".as_ptr());
-    maybe(FLAGS_NO_FLUSH_BYTECODE.p(), c"--no-flush-bytecode".as_ptr());
-    maybe(FLAGS_MINOR_MS.p(), c"--minor-ms".as_ptr());
-    if maybe(FLAGS_SCAVENGER_CHAOS_MODE.p(), c"--scavenger-chaos-mode".as_ptr()) {
+    maybe(FLAGS_STRESS_FLUSH_CODE.p(), c"--stress-flush-code".p());
+    maybe(FLAGS_NO_FLUSH_BYTECODE.p(), c"--no-flush-bytecode".p());
+    maybe(FLAGS_MINOR_MS.p(), c"--minor-ms".p());
+    if maybe(FLAGS_SCAVENGER_CHAOS_MODE.p(), c"--scavenger-chaos-mode".p()) {
         add_value(
-            c"--scavenger-chaos-mode-threshold".as_ptr(),
-            Tunable::as_int(FLAGS_SCAVENGER_CHAOS_THRESHOLD_MIN.p()) as isize,
-            Tunable::as_int(FLAGS_SCAVENGER_CHAOS_THRESHOLD_MAX.p()) as isize,
+            c"--scavenger-chaos-mode-threshold".p(),
+            FLAGS_SCAVENGER_CHAOS_THRESHOLD_MIN.p().as_int() as isize,
+            FLAGS_SCAVENGER_CHAOS_THRESHOLD_MAX.p().as_int() as isize,
         );
     }
-    maybe(FLAGS_STRESS_DESCRIPTOR_ARRAY_TRIMMING.p(), c"--stress-descriptor-array-trimming".as_ptr());
-    maybe(FLAGS_STRESS_OBJECT_PINNING.p(), c"--stress-scavenger-conservative-object-pinning-random".as_ptr());
-    maybe(FLAGS_PRECISE_OBJECT_PINNING.p(), c"--precise-object-pinning".as_ptr());
+    maybe(FLAGS_STRESS_DESCRIPTOR_ARRAY_TRIMMING.p(), c"--stress-descriptor-array-trimming".p());
+    maybe(FLAGS_STRESS_OBJECT_PINNING.p(), c"--stress-scavenger-conservative-object-pinning-random".p());
+    maybe(FLAGS_PRECISE_OBJECT_PINNING.p(), c"--precise-object-pinning".p());
     sanitize_d8_flags(ret, fixed_args);
     core::mem::forget(_flags);
 }
@@ -2283,35 +2107,35 @@ pub unsafe fn random_d8_flags(
 /// `extra`. Keeps each flag of `base` with probability flags.target_keep_chance,
 /// appends new flags from `extra`, and removes orphan or clashing flags.
 pub unsafe fn combine_d8_flags(
-    ret: *mut vector<string, allocator<string>>,
-    base: *const vector<string, allocator<string>>,
-    extra: *const vector<string, allocator<string>>,
-    rng: *mut Random,
-    fixed_args: *const vector<string, allocator<string>>,
+    ret: Ptr<vector<string, allocator<string>>>,
+    base: Ptr<vector<string, allocator<string>>>,
+    extra: Ptr<vector<string, allocator<string>>>,
+    rng: Ptr<Random>,
+    fixed_args: Ptr<vector<string, allocator<string>>>,
 ) {
-    *ret = vector::new();
+    *ret.m() = vector::new();
     let _combined = rt::guard(ret);
-    for flag in rt::each(vector::begin(base).__i, vector::end(base).__i) {
-        if Random::chance(rng, Tunable::call(FLAGS_TARGET_KEEP_CHANCE.p())) {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, flag);
+    for flag in rt::each(base.begin().__i, base.end().__i) {
+        if rng.chance(FLAGS_TARGET_KEEP_CHANCE.p().call()) {
+            ret.push_back_copy_3(flag);
         }
     }
-    for flag in rt::each(vector::begin(extra).__i, vector::end(extra).__i) {
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, flag);
+    for flag in rt::each(extra.begin().__i, extra.end().__i) {
+        ret.push_back_copy_3(flag);
     }
     sanitize_d8_flags(ret, fixed_args);
     core::mem::forget(_combined);
 }
 
-pub unsafe fn target_guided_chance() -> f64 { Tunable::call(FLAGS_TARGET_GUIDED_CHANCE.p()) }
+pub unsafe fn target_guided_chance() -> f64 { FLAGS_TARGET_GUIDED_CHANCE.p().call() }
 
-pub unsafe fn target_guided_warmup() -> i32 { Tunable::as_int(FLAGS_TARGET_GUIDED_WARMUP.p()) }
+pub unsafe fn target_guided_warmup() -> i32 { FLAGS_TARGET_GUIDED_WARMUP.p().as_int() }
 
 /// Multiplies `target_guided_chance()` by `(1 - hit_rate)` after
 /// `completed_children` reaches `target_guided_warmup()`.
 pub unsafe fn effective_target_guided_chance(completed_children: usize, hit_children: usize) -> f64 {
-    let base = Tunable::call(FLAGS_TARGET_GUIDED_CHANCE.p());
-    let warmup = (Tunable::as_int(FLAGS_TARGET_GUIDED_WARMUP.p()) as isize).max(0) as usize;
+    let base = FLAGS_TARGET_GUIDED_CHANCE.p().call();
+    let warmup = (FLAGS_TARGET_GUIDED_WARMUP.p().as_int() as isize).max(0) as usize;
     if completed_children == 0 || completed_children < warmup {
         return base;
     }
@@ -2319,8 +2143,8 @@ pub unsafe fn effective_target_guided_chance(completed_children: usize, hit_chil
     base * (1.0 - hit_rate)
 }
 
-pub unsafe fn target_mutate_chance() -> f64 { Tunable::call(FLAGS_TARGET_MUTATE_CHANCE.p()) }
+pub unsafe fn target_mutate_chance() -> f64 { FLAGS_TARGET_MUTATE_CHANCE.p().call() }
 
-pub unsafe fn target_tournament() -> i32 { Tunable::as_int(FLAGS_TARGET_TOURNAMENT.p()) }
+pub unsafe fn target_tournament() -> i32 { FLAGS_TARGET_TOURNAMENT.p().as_int() }
 
-pub unsafe fn target_probe_execs() -> i32 { Tunable::as_int(FLAGS_TARGET_PROBE_EXECS.p()) }
+pub unsafe fn target_probe_execs() -> i32 { FLAGS_TARGET_PROBE_EXECS.p().as_int() }

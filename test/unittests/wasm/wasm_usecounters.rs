@@ -6,24 +6,21 @@
 
 use std::marker::PhantomData;
 use std::ptr;
-use crate::include::v8_isolate;
-use crate::include::v8_isolate::UseCounterFeature;
+use crate::include::v8_isolate::{Isolate, UseCounterFeature};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::MapI32UseCounterFeature;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::utility::pair;
 use crate::src::base::strong_alias::SharedFlag;
-use crate::src::base::unique_array::UniqueArray;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::unique_array::{UniqueArray, unique_copy_of_zone_buffer};
+use crate::src::base::vector::Vector;
 use crate::src::codegen::signature::FunctionSig;
-use crate::src::copies::base::unique_array::unique_copy_of_zone_buffer;
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::HandleScope;
 use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType};
 use crate::src::wasm::value_type::{Exactness, HeapType, NO_SUPER_TYPE, RefTypeKind, ValueType, WASM_ANY_REF, WASM_I32};
 use crate::src::wasm::wasm_constants::FUNC_REF_CODE;
-use crate::src::wasm::wasm_module_builder::{WasmFunctionBuilder, WasmModuleBuilder, ZoneBuffer};
+use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, ZoneBuffer};
 use crate::src::wasm::wasm_opcodes::{
     EXPR_DROP, EXPR_END, EXPR_I32_CONST, EXPR_LOCAL_GET, EXPR_REF_NULL, EXPR_REF_TEST, EXPR_STRUCT_NEW, GC_PREFIX,
 };
@@ -38,7 +35,7 @@ use crate::test_::unittests::test_utils::{
 };
 use crate::test_::unittests::wasm::wasm_compile_module::WasmCompileHelper;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher,
+    PredicateFormatterFromMatcher, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
@@ -48,13 +45,13 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_messa
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_param_test::values_with_3_args;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FlatTuple3, always_false,
+    CodeLocation, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
-    TestParamInfo, ValueArray,
+    ParamGenerator, TestMetaFactory, TestParamInfo,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 impl CompileType {
     // The one with this number. There has to be one.
@@ -85,150 +82,107 @@ pub struct WasmUseCounterTest {
     pub sigs: TestSignatures,
 }
 
+rt::derives!(WasmUseCounterTest, base: WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>);
+
 impl WasmUseCounterTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_VTABLE, 1);
-        WasmModuleBuilder::destroy(&raw mut (*this).builder);
-        HandleScope::destroy(&raw mut (*this).scope);
-        WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::destroy(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
-        );
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_VTABLE, 1));
+        self.builder.destroy();
+        self.scope.destroy();
+        WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::construct(
-            this as *mut WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_VTABLE, 1);
-        (*this).buffer = ZoneBuffer::new(
-            WithZoneMixin::zone(
-                this as *mut WithZoneMixin<
-                    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
-                >,
-            ),
-            ZoneBuffer::INITIAL_SIZE,
-        );
-        (*this).scope = HandleScope::new(
-            WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::isolate_compile_type(
-                this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
-            ),
-        );
-        WasmModuleBuilder::construct(
-            &raw mut (*this).builder,
-            WithZoneMixin::zone(
-                this as *mut WithZoneMixin<
-                    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
-                >,
-            ),
-        );
-        Isolate::set_use_counter_callback(
-            WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::isolate_compile_type(
-                this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
-            ),
-            Some(|isolate: *mut v8_isolate::Isolate, feature: u32| {
-                let feature = UseCounterFeature::from_raw(feature);
-                let p = MapI32UseCounterFeature::index_copy_5(Self::get_use_counter_map(), &raw const feature);
-                *p = (*p).wrapping_add(1);
-            }),
-        );
+    pub unsafe fn construct(&self) {
+        WithZoneMixin::<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>>::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_VTABLE, 1));
+        self.m().buffer = ZoneBuffer::new(self.zone(), ZoneBuffer::INITIAL_SIZE);
+        self.m().scope = HandleScope::new(self.isolate_compile_type());
+        self.builder.construct(self.zone());
+        self.isolate_compile_type().set_use_counter_callback(Some(|isolate: *mut Isolate, feature: u32| {
+            let feature = UseCounterFeature::from_raw(feature);
+            let p = Self::get_use_counter_map().index_copy_5(feature.p());
+            *p.m() = (*p).wrapping_add(1);
+        }));
     }
 
     #[inline]
-    pub unsafe fn add_function(this: *mut Self, body: initializer_list<u8>) {
-        Self::add_function_function_sig(this, TestSignatures::v_i(), body);
+    pub unsafe fn add_function(&self, body: initializer_list<u8>) {
+        self.add_function_function_sig(TestSignatures::v_i(), body);
     }
 
     #[inline]
-    pub unsafe fn add_function_function_sig(this: *mut Self, sig: *const FunctionSig, body: initializer_list<u8>) {
-        let f = WasmModuleBuilder::add_function(&raw mut (*this).builder, sig);
-        WasmFunctionBuilder::emit_code(f, body);
-        WasmModuleBuilder::write_to(&raw const (*this).builder, &raw mut (*this).buffer);
+    pub unsafe fn add_function_function_sig(&self, sig: Ptr<FunctionSig>, body: initializer_list<u8>) {
+        let f = self.builder.add_function(sig);
+        f.emit_code(body);
+        self.builder.write_to(self.buffer.p());
     }
 
     #[inline]
-    pub unsafe fn compile(this: *mut Self) {
-        rt::local!(bytes, UniqueArray<u8, *const u8>);
+    pub unsafe fn compile(&self) {
+        rt::local!(bytes, UniqueArray<u8>);
         {
-            rt::temp!(t, UniqueArray<u8>);
-            unique_copy_of_zone_buffer(t.p(), &raw const (*this).buffer);
-            UniqueArray::construct_2(bytes, t.live());
+            rt::object!(UniqueArray<u8>, t = unique_copy_of_zone_buffer(self.buffer.p()));
+            bytes.construct_2(t);
         }
         let _bytes = rt::guard(bytes);
         match *WithParamInterface::<CompileType>::get_param() {
             CompileType::Sync => {
-                rt::temp!(t, UniqueArray<u8, *const u8>);
-                WasmCompileHelper::sync_compile(WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::isolate_compile_type(this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>), {
-                        UniqueArray::construct(t.p(), bytes);
-                        t.live()
-                    });
+                let a = self.isolate_compile_type();
+                rt::object!(t = UniqueArray::<u8>::construct(bytes));
+                WasmCompileHelper::sync_compile(a, t);
             }
             CompileType::Async => {
-                rt::temp!(t, UniqueArray<u8, *const u8>);
-                WasmCompileHelper::async_compile(WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::isolate_compile_type(this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>), {
-                        UniqueArray::construct(t.p(), bytes);
-                        t.live()
-                    });
+                let a = self.isolate_compile_type();
+                rt::object!(t = UniqueArray::<u8>::construct(bytes));
+                WasmCompileHelper::async_compile(a, t);
             }
             CompileType::Streaming => {
-                WasmCompileHelper::streaming_compile(WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixinCompileType>>::isolate_compile_type(this as *const WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>), ConstVector::from_span(UniqueArray::as_span(bytes)));
+                WasmCompileHelper::streaming_compile(self.isolate_compile_type(), Vector::from_span(bytes.as_span()));
             }
         }
     }
 
     #[inline]
-    pub unsafe fn check_use_counters(this: *mut Self, use_counters: initializer_list<pair<UseCounterFeature, i32>>) {
+    pub unsafe fn check_use_counters(&self, use_counters: initializer_list<pair<UseCounterFeature, i32>>) {
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, UnorderedElementsAreArrayMatcher);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher>);
-                make_predicate_formatter_from_matcher::<UnorderedElementsAreArrayMatcher>(t_2.p(), {
-                    unordered_elements_are_array(t.p(), use_counters);
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<UnorderedElementsAreArrayMatcher>::call::<
-                    MapI32UseCounterFeature,
-                    UnorderedElementsAreArrayMatcher,
-                    (),
-                    0,
-                    (),
-                >(
-                    &raw mut gtest_ar, t_2.live(), c"GetUseCounterMap()".as_ptr(), Self::get_use_counter_map()
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(UnorderedElementsAreArrayMatcher, t = unordered_elements_are_array(use_counters));
+            rt::object!(
+                PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher>,
+                t_2 = make_predicate_formatter_from_matcher_2::<UnorderedElementsAreArrayMatcher>(t)
+            );
+            t_2.call_2::<MapI32UseCounterFeature, (), (), 0>(
+                gtest_ar.p(),
+                c"GetUseCounterMap()".p(),
+                Self::get_use_counter_map(),
+            );
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                    62,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 
     #[inline]
-    pub unsafe fn builder(this: *mut Self) -> *mut WasmModuleBuilder { &raw mut (*this).builder }
+    pub unsafe fn builder(&self) -> Ptr<WasmModuleBuilder> { self.builder.p() }
 
     #[inline]
-    pub unsafe fn get_use_counter_map() -> *mut MapI32UseCounterFeature {
+    pub unsafe fn get_use_counter_map() -> Ptr<MapI32UseCounterFeature> {
         if GLOBAL_USE_COUNTER_MAP_GUARD.begin() {
-            MapI32UseCounterFeature::construct(GLOBAL_USE_COUNTER_MAP.p());
+            GLOBAL_USE_COUNTER_MAP.p().construct();
             rt::at_exit!(GLOBAL_USE_COUNTER_MAP.p());
             GLOBAL_USE_COUNTER_MAP_GUARD.end();
         }
@@ -254,104 +208,121 @@ pub struct WasmUseCounterTestVtable {
 pub static WASM_USE_COUNTER_TEST_VTABLE: rt::Const<(
     rt::VTable<WasmUseCounterTestVtable>,
     rt::VTable<WithParamInterfaceVtable<CompileType>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: WasmUseCounterTestVtable {
-                destroy: WasmUseCounterTest::destroy,
-                delete: |p0| unsafe {
-                    WasmUseCounterTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-                test_body: |p0| rt::pure_virtual(),
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: WasmUseCounterTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| rt::pure_virtual(),
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
         },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                WasmUseCounterTest,
-                base.base.base.base.base.base.base.base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<CompileType> {
-                destroy: |p0| unsafe {
-                    WasmUseCounterTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        WasmUseCounterTest,
-                        base.base.base.base.base.base.base.base_with_param_interface
-                    )) as *mut WasmUseCounterTest)
-                },
-                delete: |p0| unsafe {
-                    WasmUseCounterTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        WasmUseCounterTest,
-                        base.base.base.base.base.base.base.base_with_param_interface
-                    )) as *mut WasmUseCounterTest);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        WasmUseCounterTest,
-                        base.base.base.base.base.base.base.base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(WasmUseCounterTest, base.base.base.base.base.base.base.base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<CompileType> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(WasmUseCounterTest, base.base.base.base.base.base.base.base_with_param_interface))
+                    .cast::<WasmUseCounterTest>()
+                    .destroy()
             },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(WasmUseCounterTest, base.base.base.base.base.base.base.base_with_param_interface))
+                    .cast::<WasmUseCounterTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTest,
+                            base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
         },
-    ));
+    },
+));
 
-pub unsafe fn print_compile_type(ret: *mut string, compile_type: TestParamInfo<CompileType>) {
+pub unsafe fn print_compile_type(ret: Ptr<string>, compile_type: TestParamInfo<CompileType>) {
     match compile_type.param {
         CompileType::Sync => {
-            *ret = string::with_value(c"Sync".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(c"Sync".p(), rt::zeroed!(allocator<i8>));
         }
         CompileType::Async => {
-            *ret = string::with_value(c"Async".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(c"Async".p(), rt::zeroed!(allocator<i8>));
         }
         CompileType::Streaming => {
-            *ret = string::with_value(c"Streaming".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() = string::with_value(c"Streaming".p(), rt::zeroed!(allocator<i8>));
         }
     }
 }
 
+pub unsafe fn gtest_compile_types_wasm_use_counter_test_eval_generate_name_plain(
+    p0: *mut string,
+    p1: *const TestParamInfo<CompileType>,
+) {
+    gtest_compile_types_wasm_use_counter_test_eval_generate_name_(Ptr::new(p0), Ptr::new(p1))
+}
+
 pub unsafe fn gtest_compile_types_wasm_use_counter_test_eval_generate_name_(
-    ret: *mut string,
-    info: *const TestParamInfo<CompileType>,
+    ret: Ptr<string>,
+    info: Ptr<TestParamInfo<CompileType>>,
 ) {
     always_false();
     print_compile_type(ret, *info);
 }
 
-pub unsafe fn gtest_compile_types_wasm_use_counter_test_eval_generator_(ret: *mut ParamGenerator<CompileType>) {
-    ValueArray::<FlatTuple3<CompileType>>::to_param_generator(
-        ret,
-        &values_with_3_args(CompileType::Sync, CompileType::Async, CompileType::Streaming),
-    );
+pub unsafe fn gtest_compile_types_wasm_use_counter_test_eval_generator_plain(p0: *mut ParamGenerator<CompileType>) {
+    gtest_compile_types_wasm_use_counter_test_eval_generator_(Ptr::new(p0))
+}
+
+pub unsafe fn gtest_compile_types_wasm_use_counter_test_eval_generator_(ret: Ptr<ParamGenerator<CompileType>>) {
+    values_with_3_args(CompileType::Sync, CompileType::Async, CompileType::Streaming).to_param_generator(ret);
 }
 
 pub static GTEST_COMPILE_TYPES_WASM_USE_COUNTER_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_compile_types_wasm_use_counter_test_dummy() {
-    *GTEST_COMPILE_TYPES_WASM_USE_COUNTER_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+    *GTEST_COMPILE_TYPES_WASM_USE_COUNTER_TEST_DUMMY.p().m() = {
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        97,
                     ))
                     .0,
-                    97,
-                ))
-                .0,
-            ),
-            &mut rt::scoped(string::with_value(c"CompileTypes".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(gtest_compile_types_wasm_use_counter_test_eval_generator_),
-            Some(gtest_compile_types_wasm_use_counter_test_eval_generate_name_),
-            c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-            97,
-        )
+                ),
+            )
+            .add_test_suite_instantiation(
+                Ptr::to(&mut rt::scoped(string::with_value(c"CompileTypes".p(), rt::zeroed!(allocator<i8>))).0),
+                Some(gtest_compile_types_wasm_use_counter_test_eval_generator_plain),
+                Some(gtest_compile_types_wasm_use_counter_test_eval_generate_name_plain),
+                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                97,
+            )
     };
 }
 
@@ -361,72 +332,81 @@ pub struct WasmUseCounterTestSimpleModuleTest {
     pub base: WasmUseCounterTest,
 }
 
+rt::derives!(WasmUseCounterTestSimpleModuleTest, base: WasmUseCounterTest);
+
 impl WasmUseCounterTestSimpleModuleTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        WasmUseCounterTest::add_function(this as *mut WasmUseCounterTest, initializer_list::of(&[EXPR_END as u8]));
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::check_use_counters(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[pair::<UseCounterFeature, i32>::with_u1(
-                UseCounterFeature::WasmModuleCompilation,
-                1,
-            )]),
-        );
+    pub unsafe fn test_body(&self) {
+        self.add_function(initializer_list::of(&[EXPR_END as u8]));
+        self.compile();
+        self.check_use_counters(initializer_list::of(&[pair::<UseCounterFeature, i32>::with_u1(
+            UseCounterFeature::WasmModuleCompilation,
+            1,
+        )]));
     }
 }
 
 pub static GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_registering_dummy() {
-    *GTEST_REGISTERING_DUMMY.p() = WasmUseCounterTestSimpleModuleTest::add_to_registry();
+    *GTEST_REGISTERING_DUMMY.p().m() = WasmUseCounterTestSimpleModuleTest::add_to_registry();
 }
 
 impl WasmUseCounterTestSimpleModuleTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmUseCounterTest::destroy(this as *mut WasmUseCounterTest); }
+    pub unsafe fn destroy(&self) { WasmUseCounterTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        99,
                     ))
                     .0,
-                    99,
-                ))
-                .0,
-            ),
-            c"WasmUseCounterTest".as_ptr(),
-            c"SimpleModule".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
-                    as *mut TestMetaFactory<Self, CompileType>,
-                TestMetaFactory::<Self, CompileType>::new(),
-            ) as *mut TestMetaFactoryBase<CompileType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                99,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"WasmUseCounterTest".p(),
+                c"SimpleModule".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
+                        .cast::<TestMetaFactory<Self, CompileType>>(),
+                    TestMetaFactory::<Self, CompileType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        99,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUseCounterTest::construct(this as *mut WasmUseCounterTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_SIMPLE_MODULE_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_SIMPLE_MODULE_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        WasmUseCounterTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_SIMPLE_MODULE_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_SIMPLE_MODULE_TEST_VTABLE, 1));
     }
 }
 
@@ -449,15 +429,18 @@ pub static WASM_USE_COUNTER_TEST_SIMPLE_MODULE_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmUseCounterTestSimpleModuleTestVtable {
-            destroy: WasmUseCounterTestSimpleModuleTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmUseCounterTestSimpleModuleTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmUseCounterTestSimpleModuleTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -468,22 +451,30 @@ pub static WASM_USE_COUNTER_TEST_SIMPLE_MODULE_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTestSimpleModuleTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestSimpleModuleTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WasmUseCounterTestSimpleModuleTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestSimpleModuleTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestSimpleModuleTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                WasmUseCounterTestSimpleModuleTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestSimpleModuleTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WasmUseCounterTestSimpleModuleTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestSimpleModuleTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestSimpleModuleTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestSimpleModuleTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTestSimpleModuleTest,
+                            base.base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -496,78 +487,82 @@ pub struct WasmUseCounterTestMemory64Test {
     pub base: WasmUseCounterTest,
 }
 
+rt::derives!(WasmUseCounterTestMemory64Test, base: WasmUseCounterTest);
+
 impl WasmUseCounterTestMemory64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        WasmModuleBuilder::add_memory64_with_max_pages(
-            WasmUseCounterTest::builder(this as *mut WasmUseCounterTest),
-            1,
-            1,
-        );
-        WasmUseCounterTest::add_function(this as *mut WasmUseCounterTest, initializer_list::of(&[EXPR_END as u8]));
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::check_use_counters(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmMemory64, 1),
-            ]),
-        );
+    pub unsafe fn test_body(&self) {
+        self.builder().add_memory64_with_max_pages(1, 1);
+        self.add_function(initializer_list::of(&[EXPR_END as u8]));
+        self.compile();
+        self.check_use_counters(initializer_list::of(&[
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmMemory64, 1),
+        ]));
     }
 }
 
 pub static WASM_USE_COUNTER_TEST_MEMORY64_TEST_GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_wasm_use_counter_test_memory64_test_gtest_registering_dummy() {
-    *WASM_USE_COUNTER_TEST_MEMORY64_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *WASM_USE_COUNTER_TEST_MEMORY64_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         WasmUseCounterTestMemory64Test::add_to_registry();
 }
 
 impl WasmUseCounterTestMemory64Test {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmUseCounterTest::destroy(this as *mut WasmUseCounterTest); }
+    pub unsafe fn destroy(&self) { WasmUseCounterTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        105,
                     ))
                     .0,
-                    105,
-                ))
-                .0,
-            ),
-            c"WasmUseCounterTest".as_ptr(),
-            c"Memory64".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
-                    as *mut TestMetaFactory<Self, CompileType>,
-                TestMetaFactory::<Self, CompileType>::new(),
-            ) as *mut TestMetaFactoryBase<CompileType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                105,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"WasmUseCounterTest".p(),
+                c"Memory64".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
+                        .cast::<TestMetaFactory<Self, CompileType>>(),
+                    TestMetaFactory::<Self, CompileType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        105,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUseCounterTest::construct(this as *mut WasmUseCounterTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        WasmUseCounterTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TEST_VTABLE, 1));
     }
 }
 
@@ -590,15 +585,18 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmUseCounterTestMemory64TestVtable {
-            destroy: WasmUseCounterTestMemory64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmUseCounterTestMemory64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmUseCounterTestMemory64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -609,20 +607,30 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTestMemory64Test::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64Test,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut WasmUseCounterTestMemory64Test)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestMemory64Test,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestMemory64Test>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                WasmUseCounterTestMemory64Test::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64Test,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut WasmUseCounterTestMemory64Test);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64Test,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestMemory64Test,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestMemory64Test>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTestMemory64Test,
+                            base.base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -635,79 +643,84 @@ pub struct WasmUseCounterTestMemory64TwiceTest {
     pub base: WasmUseCounterTest,
 }
 
+rt::derives!(WasmUseCounterTestMemory64TwiceTest, base: WasmUseCounterTest);
+
 impl WasmUseCounterTestMemory64TwiceTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        WasmModuleBuilder::add_memory64_with_max_pages(
-            WasmUseCounterTest::builder(this as *mut WasmUseCounterTest),
-            1,
-            1,
-        );
-        WasmUseCounterTest::add_function(this as *mut WasmUseCounterTest, initializer_list::of(&[EXPR_END as u8]));
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::check_use_counters(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 2),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmMemory64, 2),
-            ]),
-        );
+    pub unsafe fn test_body(&self) {
+        self.builder().add_memory64_with_max_pages(1, 1);
+        self.add_function(initializer_list::of(&[EXPR_END as u8]));
+        self.compile();
+        self.compile();
+        self.check_use_counters(initializer_list::of(&[
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 2),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmMemory64, 2),
+        ]));
     }
 }
 
 pub static WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_wasm_use_counter_test_memory64_twice_test_gtest_registering_dummy() {
-    *WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         WasmUseCounterTestMemory64TwiceTest::add_to_registry();
 }
 
 impl WasmUseCounterTestMemory64TwiceTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmUseCounterTest::destroy(this as *mut WasmUseCounterTest); }
+    pub unsafe fn destroy(&self) { WasmUseCounterTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        112,
                     ))
                     .0,
-                    112,
-                ))
-                .0,
-            ),
-            c"WasmUseCounterTest".as_ptr(),
-            c"Memory64_Twice".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
-                    as *mut TestMetaFactory<Self, CompileType>,
-                TestMetaFactory::<Self, CompileType>::new(),
-            ) as *mut TestMetaFactoryBase<CompileType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                112,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"WasmUseCounterTest".p(),
+                c"Memory64_Twice".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
+                        .cast::<TestMetaFactory<Self, CompileType>>(),
+                    TestMetaFactory::<Self, CompileType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        112,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUseCounterTest::construct(this as *mut WasmUseCounterTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        WasmUseCounterTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_VTABLE, 1));
     }
 }
 
@@ -730,15 +743,18 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmUseCounterTestMemory64TwiceTestVtable {
-            destroy: WasmUseCounterTestMemory64TwiceTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmUseCounterTestMemory64TwiceTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmUseCounterTestMemory64TwiceTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -749,22 +765,30 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_TWICE_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTestMemory64TwiceTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64TwiceTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WasmUseCounterTestMemory64TwiceTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestMemory64TwiceTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestMemory64TwiceTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                WasmUseCounterTestMemory64TwiceTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64TwiceTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WasmUseCounterTestMemory64TwiceTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64TwiceTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestMemory64TwiceTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestMemory64TwiceTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTestMemory64TwiceTest,
+                            base.base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -777,26 +801,18 @@ pub struct WasmUseCounterTestMemory64AndRefTypesTest {
     pub base: WasmUseCounterTest,
 }
 
+rt::derives!(WasmUseCounterTestMemory64AndRefTypesTest, base: WasmUseCounterTest);
+
 impl WasmUseCounterTestMemory64AndRefTypesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        WasmModuleBuilder::add_memory64_with_max_pages(
-            WasmUseCounterTest::builder(this as *mut WasmUseCounterTest),
-            1,
-            1,
-        );
-        WasmUseCounterTest::add_function(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[EXPR_REF_NULL as u8, FUNC_REF_CODE, EXPR_DROP as u8, EXPR_END as u8]),
-        );
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::check_use_counters(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmMemory64, 1),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmRefTypes, 1),
-            ]),
-        );
+    pub unsafe fn test_body(&self) {
+        self.builder().add_memory64_with_max_pages(1, 1);
+        self.add_function(initializer_list::of(&[EXPR_REF_NULL as u8, FUNC_REF_CODE, EXPR_DROP as u8, EXPR_END as u8]));
+        self.compile();
+        self.check_use_counters(initializer_list::of(&[
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmMemory64, 1),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmRefTypes, 1),
+        ]));
     }
 }
 
@@ -804,56 +820,67 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_GTEST_REGISTERING_D
     rt::Global::zeroed();
 
 pub unsafe fn start_wasm_use_counter_test_memory64_and_ref_types_test_gtest_registering_dummy() {
-    *WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         WasmUseCounterTestMemory64AndRefTypesTest::add_to_registry();
 }
 
 impl WasmUseCounterTestMemory64AndRefTypesTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmUseCounterTest::destroy(this as *mut WasmUseCounterTest); }
+    pub unsafe fn destroy(&self) { WasmUseCounterTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        120,
                     ))
                     .0,
-                    120,
-                ))
-                .0,
-            ),
-            c"WasmUseCounterTest".as_ptr(),
-            c"Memory64AndRefTypes".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
-                    as *mut TestMetaFactory<Self, CompileType>,
-                TestMetaFactory::<Self, CompileType>::new(),
-            ) as *mut TestMetaFactoryBase<CompileType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                120,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"WasmUseCounterTest".p(),
+                c"Memory64AndRefTypes".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
+                        .cast::<TestMetaFactory<Self, CompileType>>(),
+                    TestMetaFactory::<Self, CompileType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        120,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUseCounterTest::construct(this as *mut WasmUseCounterTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        WasmUseCounterTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_VTABLE, 1));
     }
 }
 
@@ -876,15 +903,18 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmUseCounterTestMemory64AndRefTypesTestVtable {
-            destroy: WasmUseCounterTestMemory64AndRefTypesTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmUseCounterTestMemory64AndRefTypesTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmUseCounterTestMemory64AndRefTypesTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -895,22 +925,30 @@ pub static WASM_USE_COUNTER_TEST_MEMORY64_AND_REF_TYPES_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTestMemory64AndRefTypesTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64AndRefTypesTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WasmUseCounterTestMemory64AndRefTypesTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestMemory64AndRefTypesTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestMemory64AndRefTypesTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                WasmUseCounterTestMemory64AndRefTypesTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64AndRefTypesTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                ))
-                    as *mut WasmUseCounterTestMemory64AndRefTypesTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestMemory64AndRefTypesTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestMemory64AndRefTypesTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestMemory64AndRefTypesTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTestMemory64AndRefTypesTest,
+                            base.base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -923,102 +961,98 @@ pub struct WasmUseCounterTestRefTestTest {
     pub base: WasmUseCounterTest,
 }
 
+rt::derives!(WasmUseCounterTestRefTestTest, base: WasmUseCounterTest);
+
 impl WasmUseCounterTestRefTestTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut type_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            WithZoneMixin::zone(
-                this as *mut WithZoneMixin<
-                    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
-                >,
-            ),
-            1,
-            false,
-            SharedFlag::new(false),
-        );
-        BuilderImpl::add_field(&raw mut type_builder, WASM_I32.to_value_type(), true, 0);
-        let type_idx = WasmModuleBuilder::add_struct_type(
-            WasmUseCounterTest::builder(this as *mut WasmUseCounterTest),
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut type_builder, ComputeOffsets::ComputeOffsets),
-            true,
-            NO_SUPER_TYPE,
-        );
-        let mut reps: [ValueType; 2] = [WASM_I32.to_value_type(), WASM_ANY_REF.base.to_value_type()];
-        let sig = FunctionSig::new(1, 1, &raw mut reps as *const ValueType);
-        WasmUseCounterTest::add_function_function_sig(
-            this as *mut WasmUseCounterTest,
-            &raw const sig,
+    pub unsafe fn test_body(&self) {
+        let type_builder =
+            BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 1, false, SharedFlag::new(false));
+        type_builder.add_field(WASM_I32.to_value_type(), true, 0);
+        let type_idx =
+            self.builder().add_struct_type(type_builder.build(ComputeOffsets::ComputeOffsets), true, NO_SUPER_TYPE);
+        let mut reps: [ValueType; 2] = [WASM_I32.to_value_type(), WASM_ANY_REF.to_value_type()];
+        let mut sig = FunctionSig::new(1, 1, reps.p().cast());
+        self.add_function_function_sig(
+            sig.p(),
             initializer_list::of(&[
                 EXPR_LOCAL_GET as u8,
                 0,
                 GC_PREFIX as u8,
                 EXPR_REF_TEST as u8,
-                to_byte(type_idx.base.index as i32),
+                to_byte(type_idx.index as i32),
                 EXPR_END as u8,
             ]),
         );
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::check_use_counters(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmGC, 1),
-            ]),
-        );
+        self.compile();
+        self.check_use_counters(initializer_list::of(&[
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmGC, 1),
+        ]));
     }
 }
 
 pub static WASM_USE_COUNTER_TEST_REF_TEST_TEST_GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_wasm_use_counter_test_ref_test_test_gtest_registering_dummy() {
-    *WASM_USE_COUNTER_TEST_REF_TEST_TEST_GTEST_REGISTERING_DUMMY.p() = WasmUseCounterTestRefTestTest::add_to_registry();
+    *WASM_USE_COUNTER_TEST_REF_TEST_TEST_GTEST_REGISTERING_DUMMY.p().m() =
+        WasmUseCounterTestRefTestTest::add_to_registry();
 }
 
 impl WasmUseCounterTestRefTestTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmUseCounterTest::destroy(this as *mut WasmUseCounterTest); }
+    pub unsafe fn destroy(&self) { WasmUseCounterTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        129,
                     ))
                     .0,
-                    129,
-                ))
-                .0,
-            ),
-            c"WasmUseCounterTest".as_ptr(),
-            c"RefTest".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
-                    as *mut TestMetaFactory<Self, CompileType>,
-                TestMetaFactory::<Self, CompileType>::new(),
-            ) as *mut TestMetaFactoryBase<CompileType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                129,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"WasmUseCounterTest".p(),
+                c"RefTest".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
+                        .cast::<TestMetaFactory<Self, CompileType>>(),
+                    TestMetaFactory::<Self, CompileType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        129,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUseCounterTest::construct(this as *mut WasmUseCounterTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_REF_TEST_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_REF_TEST_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        WasmUseCounterTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_REF_TEST_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_REF_TEST_TEST_VTABLE, 1));
     }
 }
 
@@ -1041,15 +1075,18 @@ pub static WASM_USE_COUNTER_TEST_REF_TEST_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmUseCounterTestRefTestTestVtable {
-            destroy: WasmUseCounterTestRefTestTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmUseCounterTestRefTestTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmUseCounterTestRefTestTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1060,20 +1097,30 @@ pub static WASM_USE_COUNTER_TEST_REF_TEST_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTestRefTestTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestRefTestTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut WasmUseCounterTestRefTestTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestRefTestTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestRefTestTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                WasmUseCounterTestRefTestTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestRefTestTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut WasmUseCounterTestRefTestTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestRefTestTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestRefTestTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestRefTestTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTestRefTestTest,
+                            base.base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },
@@ -1086,33 +1133,22 @@ pub struct WasmUseCounterTestStructNewTest {
     pub base: WasmUseCounterTest,
 }
 
+rt::derives!(WasmUseCounterTestStructNewTest, base: WasmUseCounterTest);
+
 impl WasmUseCounterTestStructNewTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut type_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            WithZoneMixin::zone(
-                this as *mut WithZoneMixin<
-                    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixinCompileType>>,
-                >,
-            ),
-            1,
-            false,
-            SharedFlag::new(false),
-        );
-        BuilderImpl::add_field(&raw mut type_builder, WASM_I32.to_value_type(), true, 0);
-        let type_idx = WasmModuleBuilder::add_struct_type(
-            WasmUseCounterTest::builder(this as *mut WasmUseCounterTest),
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut type_builder, ComputeOffsets::ComputeOffsets),
-            true,
-            NO_SUPER_TYPE,
-        );
+    pub unsafe fn test_body(&self) {
+        let type_builder =
+            BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 1, false, SharedFlag::new(false));
+        type_builder.add_field(WASM_I32.to_value_type(), true, 0);
+        let type_idx =
+            self.builder().add_struct_type(type_builder.build(ComputeOffsets::ComputeOffsets), true, NO_SUPER_TYPE);
         let struct_heap_type =
             HeapType::index(type_idx, SharedFlag::new(false), RefTypeKind::Struct, Exactness::AnySubtype);
         let struct_ref = ValueType::ref_(struct_heap_type);
         let mut reps: [ValueType; 1] = [struct_ref];
-        let sig = FunctionSig::new(1, 0, &raw mut reps as *const ValueType);
-        WasmUseCounterTest::add_function_function_sig(
-            this as *mut WasmUseCounterTest,
-            &raw const sig,
+        let mut sig = FunctionSig::new(1, 0, reps.p().cast());
+        self.add_function_function_sig(
+            sig.p(),
             initializer_list::of(&[
                 EXPR_I32_CONST as u8,
                 (42 & (1u8 << 7).wrapping_sub(1)) | 0x80,
@@ -1122,75 +1158,81 @@ impl WasmUseCounterTestStructNewTest {
                 ((42i32 >> 28) & ((1 << 7) - 1)) as u8,
                 GC_PREFIX as u8,
                 EXPR_STRUCT_NEW as u8,
-                to_byte(type_idx.base.index as i32),
+                to_byte(type_idx.index as i32),
                 EXPR_END as u8,
             ]),
         );
-        WasmUseCounterTest::compile(this as *mut WasmUseCounterTest);
-        WasmUseCounterTest::check_use_counters(
-            this as *mut WasmUseCounterTest,
-            initializer_list::of(&[
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmGC, 1),
-                pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmGCAllocation, 1),
-            ]),
-        );
+        self.compile();
+        self.check_use_counters(initializer_list::of(&[
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmModuleCompilation, 1),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmGC, 1),
+            pair::<UseCounterFeature, i32>::with_u1(UseCounterFeature::WasmGCAllocation, 1),
+        ]));
     }
 }
 
 pub static WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_wasm_use_counter_test_struct_new_test_gtest_registering_dummy() {
-    *WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         WasmUseCounterTestStructNewTest::add_to_registry();
 }
 
 impl WasmUseCounterTestStructNewTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { WasmUseCounterTest::destroy(this as *mut WasmUseCounterTest); }
+    pub unsafe fn destroy(&self) { WasmUseCounterTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_wasm_use_counter_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"WasmUseCounterTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_wasm_use_counter_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"WasmUseCounterTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        142,
                     ))
                     .0,
-                    142,
-                ))
-                .0,
-            ),
-            c"WasmUseCounterTest".as_ptr(),
-            c"StructNew".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
-                    as *mut TestMetaFactory<Self, CompileType>,
-                TestMetaFactory::<Self, CompileType>::new(),
-            ) as *mut TestMetaFactoryBase<CompileType>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/wasm-usecounters.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                142,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"WasmUseCounterTest".p(),
+                c"StructNew".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, CompileType>>())
+                        .cast::<TestMetaFactory<Self, CompileType>>(),
+                    TestMetaFactory::<Self, CompileType>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/wasm/wasm-usecounters.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        142,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        WasmUseCounterTest::construct(this as *mut WasmUseCounterTest);
-        *(this as *mut *const rt::Table) = rt::table!(WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_VTABLE);
-        (*this).base.base.base.base.base.base.base.base.base_with_param_interface.vptr =
-            rt::table!(WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        WasmUseCounterTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_VTABLE, 1));
     }
 }
 
@@ -1213,15 +1255,18 @@ pub static WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: WasmUseCounterTestStructNewTestVtable {
-            destroy: WasmUseCounterTestStructNewTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                WasmUseCounterTestStructNewTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: WasmUseCounterTestStructNewTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1232,20 +1277,30 @@ pub static WASM_USE_COUNTER_TEST_STRUCT_NEW_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<CompileType> {
             destroy: |p0| unsafe {
-                WasmUseCounterTestStructNewTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestStructNewTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut WasmUseCounterTestStructNewTest)
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestStructNewTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestStructNewTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                WasmUseCounterTestStructNewTest::destroy((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestStructNewTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut WasmUseCounterTestStructNewTest);
-                rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                    WasmUseCounterTestStructNewTest,
-                    base.base.base.base.base.base.base.base.base_with_param_interface
-                )) as *mut rt::c_void);
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(
+                        WasmUseCounterTestStructNewTest,
+                        base.base.base.base.base.base.base.base.base_with_param_interface
+                    ))
+                    .cast::<WasmUseCounterTestStructNewTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            WasmUseCounterTestStructNewTest,
+                            base.base.base.base.base.base.base.base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
             },
             _of: PhantomData,
         },

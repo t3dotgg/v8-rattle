@@ -10,16 +10,14 @@
 // From third_party/libc++/src/include/map
 
 use crate::lib::map::{MapCounterStat, MapPerFamilyRunReports};
-use crate::lib::tree::TreeNodePerFamilyRunReports;
+use rt::{Place as _, Ptr, Text as _};
 
 impl rt::Destroy for MapPerFamilyRunReports {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapPerFamilyRunReports) {
-        MapPerFamilyRunReports::destroy::<TreeNodePerFamilyRunReports, ()>(this)
-    }
+    unsafe fn destroy(this: *mut MapPerFamilyRunReports) { MapPerFamilyRunReports::destroy(&*this) }
 }
 
 impl rt::Destroy for MapCounterStat {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapCounterStat) { MapCounterStat::destroy_5(this) }
+    unsafe fn destroy(this: *mut MapCounterStat) { MapCounterStat::destroy(&*this) }
 }

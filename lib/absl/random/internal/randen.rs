@@ -16,6 +16,7 @@
 
 use crate::imports::{absorb, absorb_2, generate, generate_2};
 use crate::lib::absl::random::internal::randen_traits::RandenTraits;
+use rt::{Place as _, Ptr, Text as _};
 
 /// RANDen = RANDom generator or beetroots in Swiss High German.
 /// 'Strong' (well-distributed, unpredictable, backtracking-resistant) random
@@ -25,7 +26,7 @@ use crate::lib::absl::random::internal::randen_traits::RandenTraits;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Randen {
-    pub keys: *const rt::c_void,
+    pub keys: Ptr<rt::c_void>,
     pub has_crypto: bool,
 }
 
@@ -38,12 +39,12 @@ impl Randen {
     /// (CAPACITY_BYTES .. STATE_BYTES) may be consumed as PRNG state.
     /// REQUIRES: state points to STATE_BYTES of state.
     #[inline]
-    pub unsafe fn generate(self, state: *mut rt::c_void) {
+    pub unsafe fn generate(self, state: Ptr<rt::c_void>) {
         // HW AES Dispatch.
         if self.has_crypto {
-            generate(self.keys, state);
+            generate(self.keys.raw(), state.raw());
         } else {
-            generate_2(self.keys, state);
+            generate_2(self.keys.raw(), state.raw());
         }
     }
 
@@ -52,12 +53,12 @@ impl Randen {
     /// REQUIRES: seed points to SEED_BYTES of seed.
     /// REQUIRES: state points to STATE_BYTES of state.
     #[inline]
-    pub unsafe fn absorb(self, seed: *const rt::c_void, state: *mut rt::c_void) {
+    pub unsafe fn absorb(self, seed: Ptr<rt::c_void>, state: Ptr<rt::c_void>) {
         // HW AES Dispatch.
         if self.has_crypto {
-            absorb(seed, state);
+            absorb(seed.raw(), state.raw());
         } else {
-            absorb_2(seed, state);
+            absorb_2(seed.raw(), state.raw());
         }
     }
 }

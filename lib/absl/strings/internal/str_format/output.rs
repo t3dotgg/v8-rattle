@@ -23,19 +23,18 @@
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Provide RawSink integration with common types from the STL.
 #[inline]
-pub unsafe fn absl_format_flush(out: *mut string, s: string_view) { string::append_with_n(out, s.data(), s.size()); }
+pub unsafe fn absl_format_flush(out: Ptr<string>, s: string_view) { out.append_with_n(s.data(), s.size()); }
 
-rt::forward!(*mut string as AbslFormatFlush: absl_format_flush(out: Self, s: string_view) = absl_format_flush);
+rt::forward!(Ptr<string> as AbslFormatFlush: absl_format_flush(out: Self, s: string_view) = absl_format_flush);
 
 #[inline]
-pub unsafe fn absl_format_flush_ostream(out: *mut ostream, s: string_view) {
-    ostream::write(out, s.data(), s.size() as isize);
-}
+pub unsafe fn absl_format_flush_ostream(out: Ptr<ostream>, s: string_view) { out.write(s.data(), s.size() as isize); }
 
-rt::forward!(*mut ostream as AbslFormatFlush: absl_format_flush(out: Self, s: string_view) = absl_format_flush_ostream);
+rt::forward!(Ptr<ostream> as AbslFormatFlush: absl_format_flush(out: Self, s: string_view) = absl_format_flush_ostream);
 
 pub trait AbslFormatFlush: Sized {
     unsafe fn absl_format_flush(p1: Self, v: string_view);
@@ -43,9 +42,9 @@ pub trait AbslFormatFlush: Sized {
 
 /// This is a SFINAE to get a better compiler error message when the type
 /// is not supported.
-pub unsafe fn invoke_flush<T: Copy>(out: *mut T, s: string_view)
+pub unsafe fn invoke_flush<T: Copy>(out: Ptr<T>, s: string_view)
 where
-    *mut T: AbslFormatFlush,
+    Ptr<T>: AbslFormatFlush,
 {
-    <*mut T as AbslFormatFlush>::absl_format_flush(out, s);
+    <Ptr<T> as AbslFormatFlush>::absl_format_flush(out, s);
 }

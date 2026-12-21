@@ -10,26 +10,26 @@ use super::*;
 impl UnifiedHeapVerificationVisitor {
     #[inline]
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p4: *const rt::c_void,
+        p4: Ptr<rt::c_void>,
     ) {
         // Weak objects should have been cleared at this point. As a consequence,
         // all objects found through weak references have to point to live objects
         // at this point.
-        VerificationState::verify_marked((*this).state as *const VerificationState, desc.base_object_payload);
+        self.state.verify_marked(desc.base_object_payload);
     }
 
     #[inline]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         p2: TraceDescriptor,
         weak_desc: TraceDescriptor,
         p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        p5: *const rt::c_void,
+        p5: Ptr<rt::c_void>,
     ) {
         if object.is_null() {
             return;
@@ -38,7 +38,7 @@ impl UnifiedHeapVerificationVisitor {
         // and are treated strongly, similar to how they are treated strongly when
         // found through stack scanning. The verification here only makes sure that
         // the container itself is properly marked.
-        VerificationState::verify_marked((*this).state as *const VerificationState, weak_desc.base_object_payload);
+        self.state.verify_marked(weak_desc.base_object_payload);
     }
 }
 
@@ -59,11 +59,11 @@ pub struct UnifiedHeapVerificationVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const UnifiedHeapVerificationVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut UnifiedHeapVerificationVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut UnifiedHeapVerificationVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut UnifiedHeapVerificationVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
@@ -71,39 +71,39 @@ pub struct UnifiedHeapVerificationVisitorVtable {
         *mut UnifiedHeapVerificationVisitor,
         *const rt::c_void,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
     ),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut UnifiedHeapVerificationVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut UnifiedHeapVerificationVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut UnifiedHeapVerificationVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut UnifiedHeapVerificationVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut UnifiedHeapVerificationVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_2: unsafe extern "C" fn(*mut UnifiedHeapVerificationVisitor, *const TracedReferenceBase),
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_destroy(p0: *mut UnifiedHeapVerificationVisitor) {
-    UnifiedHeapVerificationVisitor::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_delete(p0: *mut UnifiedHeapVerificationVisitor) {
-    UnifiedHeapVerificationVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_register_weak_callback(
@@ -111,7 +111,7 @@ unsafe extern "C" fn unified_heap_verification_visitor_vtable_register_weak_call
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2)
+    Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -120,83 +120,83 @@ unsafe extern "C" fn unified_heap_verification_visitor_vtable_defer_trace_to_mut
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_is_concurrent(
     p0: *const UnifiedHeapVerificationVisitor,
 ) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapVerificationVisitor::visit_void(p0, p1, p2)
+    (*p0).visit_void(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_weak(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    UnifiedHeapVerificationVisitor::visit_weak(p0, p1, p2, p3, p4)
+    (*p0).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_ephemeron(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    Visitor::visit_ephemeron(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_weak_container(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    UnifiedHeapVerificationVisitor::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_handle_movable_reference(
     p0: *mut UnifiedHeapVerificationVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    Visitor::handle_movable_reference(p0 as *mut Visitor, p1)
+    Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn unified_heap_verification_visitor_vtable_visit_2(
     p0: *mut UnifiedHeapVerificationVisitor,
     p1: *const TracedReferenceBase,
 ) {
-    UnifiedHeapVerificationVisitor::visit(p0, p1)
+    (*p0).visit(Ptr::new(p1))
 }
 
 pub static UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<UnifiedHeapVerificationVisitorVtable>,)> =
@@ -223,7 +223,7 @@ pub static UNIFIED_HEAP_VERIFICATION_VISITOR_VTABLE: rt::Const<(rt::VTable<Unifi
     },));
 
 impl UnifiedHeapVerificationState {
-    pub unsafe fn verify_marked_traced_reference(this: *const Self, ref_: *const TracedReferenceBase) {
+    pub unsafe fn verify_marked_traced_reference(&self, ref_: Ptr<TracedReferenceBase>) {
         // The following code will crash with null pointer derefs when finding a
         // non-empty `TracedReferenceBase` when `CppHeap` is in detached mode.
         let traced_handle_location = BasicTracedReferenceExtractor::get_object_slot_for_marking(ref_);
@@ -236,7 +236,7 @@ impl UnifiedHeapVerificationState {
         // Verification runs after unamrked nodes are freed. The node for this
         // TracedReference should still be marked as in use.
         if !TracedHandles::is_valid_in_use_node(traced_handle_location) {
-            v8_fatal(c"MarkingVerifier: Encountered unmarked TracedReference.\n#\n# Hint:\n#   %s (%p)\n#     \\-> TracedReference (%p)".as_ptr(), rt::va!(if !(*this).base.parent.is_null() { HeapObjectHeader::get_name_with_heap_object_name((*this).base.parent, HeapObjectNameForUnnamedObject::UseClassNameIfSupported).value } else { c"Stack".as_ptr() }, if !(*this).base.parent.is_null() { HeapObjectHeader::object_start((*this).base.parent) } else { ptr::null_mut::<u8>() }, ref_));
+            v8_fatal(c"MarkingVerifier: Encountered unmarked TracedReference.\n#\n# Hint:\n#   %s (%p)\n#     \\-> TracedReference (%p)".p(), rt::va!(if !self.parent.is_null() { self.parent.get_name_with_heap_object_name(HeapObjectNameForUnnamedObject::UseClassNameIfSupported).value } else { c"Stack".p() }, if !self.parent.is_null() { self.parent.object_start() } else { Ptr::<u8>::null() }, ref_));
         }
     }
 }

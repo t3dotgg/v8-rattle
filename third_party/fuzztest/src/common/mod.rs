@@ -4,6 +4,7 @@ pub mod crashing_input_filename;
 pub mod defs;
 pub mod fuzztest_status_macros;
 pub mod hash;
+pub mod logging;
 pub mod remote_file;
 pub mod remote_file_oss;
 pub mod sha1;

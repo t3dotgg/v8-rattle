@@ -10,6 +10,7 @@ use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::src::base::vector::Vector;
 use crate::src::numbers::conversions::{ConversionFlag, double_to_string_view, string_to_double};
+use rt::{Place as _, Ptr, Text as _};
 
 // These routines are implemented in json_platform.cc, or in a
 // platform-dependent (code-base dependent) custom replacement.
@@ -19,14 +20,14 @@ use crate::src::numbers::conversions::{ConversionFlag, double_to_string_view, st
 
 /// Parses |str| into |result|. Returns false iff there are
 /// leftover characters or parsing errors.
-pub unsafe fn str_to_d(str_: *const i8, result: *mut f64) -> bool {
-    *result = string_to_double(str_, ConversionFlag::NO_CONVERSION_FLAG, 0.0);
+pub unsafe fn str_to_d(str_: Ptr<i8>, result: Ptr<f64>) -> bool {
+    *result.m() = string_to_double(str_, ConversionFlag::NO_CONVERSION_FLAG, 0.0);
     isfinite_f64(*result)
 }
 
 /// Prints |value| in a format suitable for JSON.
-pub unsafe fn d_to_str(ret: *mut string, value: f64) {
+pub unsafe fn d_to_str(ret: Ptr<string>, value: f64) {
     rt::local!(buffer, array<i8, 100>);
-    *ret =
+    *ret.m() =
         string::with_string_view(double_to_string_view(value, Vector::from_array(buffer)), rt::zeroed!(allocator<i8>));
 }

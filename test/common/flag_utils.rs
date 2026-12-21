@@ -6,40 +6,41 @@
 
 use crate::src::flags::flags::{FlagValue, Overwrite, find_flag_by_pointer};
 use crate::src::flags::flags_impl::Flag;
+use rt::{Place as _, Ptr, Text as _};
 
 /// TODO(clemensb): Replace whole-test usages of {FlagScope} with direct calls to
 /// {FlagValue::Set} (since tests run in isolated processes).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FlagScope<T> {
-    pub flag: *mut FlagValue<T>,
+    pub flag: Ptr<FlagValue<T>>,
     pub previous_value: T,
-    pub flag_meta: *mut Flag,
+    pub flag_meta: Ptr<Flag>,
     pub saved_meta: Flag,
 }
 
 impl<T: Copy> FlagScope<T> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, flag: *mut FlagValue<T>, new_value: T)
+    pub unsafe fn construct(&self, flag: Ptr<FlagValue<T>>, new_value: T)
     where
         FlagValue<T>: Set<T>,
     {
-        (*this).flag = flag;
-        (*this).previous_value = (*flag).to_value();
-        (*this).flag_meta = find_flag_by_pointer(flag as *const rt::c_void);
-        (*this).saved_meta = *(*this).flag_meta;
-        (*(*this).flag_meta).owns_ptr = false;
-        <FlagValue<T> as Set<T>>::set(flag, new_value);
+        self.m().flag = flag;
+        self.m().previous_value = flag.to_value();
+        self.m().flag_meta = find_flag_by_pointer(flag.cast());
+        self.m().saved_meta = *self.flag_meta;
+        self.flag_meta.m().owns_ptr = false;
+        <FlagValue<T> as Set<T>>::set(&flag, new_value);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
         FlagValue<T>: Overwrite<T>,
     {
-        Flag::release_dynamic_allocations((*this).flag_meta);
-        *(*this).flag_meta = (*this).saved_meta;
-        <FlagValue<T> as Overwrite<T>>::overwrite((*this).flag, (*this).previous_value);
+        self.flag_meta.release_dynamic_allocations();
+        *self.flag_meta.m() = self.saved_meta;
+        <FlagValue<T> as Overwrite<T>>::overwrite(&self.flag, self.previous_value);
     }
 }
 
@@ -48,9 +49,9 @@ where
     FlagValue<T>: Overwrite<T>,
 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlagScope<T>) { FlagScope::<T>::destroy(this) }
+    unsafe fn destroy(this: *mut FlagScope<T>) { FlagScope::<T>::destroy(&*this) }
 }
 
 pub trait Set<T>: Sized {
-    unsafe fn set(this: *mut Self, new_value: T);
+    unsafe fn set(&self, new_value: T);
 }

@@ -4,44 +4,39 @@
 //
 // From src/runtime/runtime-scopes.cc
 
-use std::ptr;
-use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just};
+use crate::include::v8_maybe::{Maybe, NULL_MAYBE, just, nothing};
 use crate::lib::vector::VectorSharedFunctionInfoTagged;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{check, check_eq};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, InitializationFlag, LanguageMode, MaybeAssignedFlag, NewJSObjectType, ShouldThrow,
     StoreOrigin, VariableMode, is_lexical_variable_mode, is_strict,
 };
 use crate::src::common::message_template::MessageTemplate;
-use crate::src::copies::include::v8_maybe::nothing_should_throw;
-use crate::src::deoptimizer::translated_state::{
-    TranslatedFrame, TranslatedFrameIterator, TranslatedState, TranslatedValue,
-};
+use crate::src::deoptimizer::translated_state::TranslatedState;
 use crate::src::execution::arguments::RuntimeArguments;
-use crate::src::execution::frames::{CommonFrameWithJSLinkage, JavaScriptFrame, JavaScriptStackFrameIterator, StackFrame};
+use crate::src::execution::frames::JavaScriptStackFrameIterator;
 use crate::src::execution::isolate::{
-    Isolate, assign_return_failure_on_exception, assign_return_on_exception_3, assign_return_on_exception_value,
-    maybe_return, return_result_or_failure, throw_new_error, throw_new_error_return_failure,
+    Isolate, assign_return_failure_on_exception_5, assign_return_on_exception_2, maybe_return,
+    return_result_or_failure, throw_new_error, throw_new_error_return_failure,
 };
-use crate::src::handles::handles::{DirectHandle, DirectHandleVector, Handle, HandleScope, direct_handle_tagged, handle};
+use crate::src::handles::handles::{
+    DirectHandle, DirectHandleVector, Handle, HandleScope, Handle_2, direct_handle_tagged, handle,
+};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory::{ArrayStorageAllocationMode, Factory, JSFunctionBuilder};
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::heap::factory::{ArrayStorageAllocationMode, JSFunctionBuilder};
 use crate::src::heap::heap_write_barrier::WriteBarrierModeScope;
 use crate::src::interpreter::bytecode_flags_and_tokens::TryFinallyContinuationToken;
-use crate::src::objects::arguments::SloppyArgumentsElements;
 use crate::src::objects::casting::cast;
 use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::{Context, ContextLookupFlags, ScriptContextTable};
 use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
-use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray, TaggedArrayBase};
+use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
+use crate::src::objects::fixed_array::{DEFAULT_MODE, FixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::is_derived_constructor;
 use crate::src::objects::heap_object::{
@@ -54,8 +49,6 @@ use crate::src::objects::js_disposable_stack::{
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{AccessorInfoHandling, JSGlobalObject, JSObject, JSReceiver};
 use crate::src::objects::lookup::{LookupIterator, LookupIteratorConfiguration, LookupIteratorState};
-use crate::src::objects::map::Map;
-use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::is_smi_object;
 use crate::src::objects::objects::{EnforceDefineSemantics, Object, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
@@ -73,58 +66,59 @@ use crate::src::objects::tagged::{Tagged, TaggedObject, TaggedUnion};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime_utils::{ObjectPair, make_pair};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_context_heap_object, src::objects::heap_object::is_js_function};
 
 pub unsafe fn runtime_throw_const_assign_error(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_throw_const_assign_error_impl(args, isolate).base.ptr()
+    runtime_throw_const_assign_error_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_const_assign_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_throw_const_assign_error_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     throw_new_error_return_failure!(isolate, new_type_error(MessageTemplate::ConstAssign));
 }
 
 pub unsafe fn runtime_throw_using_assign_error(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_throw_using_assign_error_impl(args, isolate).base.ptr()
+    runtime_throw_using_assign_error_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_throw_using_assign_error_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_throw_using_assign_error_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     throw_new_error_return_failure!(isolate, new_type_error(MessageTemplate::UsingAssign));
 }
 
 pub unsafe fn runtime_throw_await_using_assign_error(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_throw_await_using_assign_error_impl(args, isolate).base.ptr()
+    runtime_throw_await_using_assign_error_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_throw_await_using_assign_error_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     throw_new_error_return_failure!(isolate, new_type_error(MessageTemplate::AwaitUsingAssign));
@@ -138,8 +132,8 @@ pub enum RedeclarationType {
 }
 
 pub unsafe fn throw_redeclaration_error(
-    isolate: *mut Isolate,
-    name: Handle<String>,
+    isolate: Ptr<Isolate>,
+    name: Handle_2<String>,
     redeclaration_type: RedeclarationType,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
@@ -158,27 +152,18 @@ pub unsafe fn throw_redeclaration_error(
 
 /// May throw a RedeclarationError.
 pub unsafe fn declare_global(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     global: DirectHandle<JSGlobalObject>,
-    name: Handle<String>,
+    name: Handle_2<String>,
     value: Handle<Object>,
     mut attr: PropertyAttributes,
     is_var: bool,
     redeclaration_type: RedeclarationType,
 ) -> TaggedObject {
-    let script_contexts = DirectHandle::with_object(
-        Context::script_context_table(
-            JSGlobalObject::native_context(global.arrow().arrow().arrow()).arrow() as *const Context
-        ),
-        isolate,
-    );
+    let script_contexts =
+        <DirectHandle<ScriptContextTable>>::with_object(global.native_context().script_context_table(), isolate);
     let mut lookup = rt::room!(VariableLookupResult);
-    if ScriptContextTable::lookup(
-        script_contexts.arrow().arrow().arrow(),
-        DirectHandle::from_handle(name),
-        &raw mut lookup,
-    ) && is_lexical_variable_mode(lookup.mode)
-    {
+    if script_contexts.lookup(DirectHandle::from_handle(name), lookup.p()) && is_lexical_variable_mode(lookup.mode) {
         // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation 6.a:
         // If envRec.has_lexical_declaration(name) is true, throw a syntax_error
         // exception.
@@ -194,9 +179,9 @@ pub unsafe fn declare_global(
     rt::local!(
         it = LookupIterator::construct_with_lookup_start_object(
             isolate,
-            DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
-            DirectHandle::<Name>::from_handle_string(name),
-            DirectHandle::<JSAny>::from_direct_handle_js_global_object(global),
+            DirectHandle::from_direct_handle_js_global_object(global),
+            DirectHandle::from_handle_string(name),
+            DirectHandle::from_direct_handle_js_global_object(global),
             lookup_config
         )
     );
@@ -204,8 +189,8 @@ pub unsafe fn declare_global(
     if maybe.is_nothing() {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
-    if LookupIterator::is_found(it) {
-        let old_attributes = Maybe::from_just(&raw const maybe);
+    if it.is_found() {
+        let old_attributes = maybe.from_just();
         // The name was declared before; check for conflicting re-declarations.
 
         // Skip var re-declarations.
@@ -222,7 +207,7 @@ pub unsafe fn declare_global(
             // function.
             if (old_attributes & READ_ONLY) as i32 != 0
                 || (old_attributes & DONT_ENUM) as i32 != 0
-                || matches!(LookupIterator::state(it), LookupIteratorState::ACCESSOR)
+                || matches!(it.state(), LookupIteratorState::ACCESSOR)
             {
                 // ECMA-262 section 15.1.11 GlobalDeclarationInstantiation 5.d:
                 // If hasRestrictedGlobal is true, throw a syntax_error exception.
@@ -239,12 +224,12 @@ pub unsafe fn declare_global(
         // 'function onload() {}' would invalidly register that function as the
         // onload callback. To avoid this situation, we first delete the property
         // before readding it as a regular data property below.
-        if matches!(LookupIterator::state(it), LookupIteratorState::ACCESSOR) {
-            LookupIterator::delete(it);
+        if matches!(it.state(), LookupIteratorState::ACCESSOR) {
+            it.delete();
         }
     }
     if !is_var {
-        LookupIterator::restart(it);
+        it.restart();
     }
     // Define or redefine own property.
     if JSObject::define_own_property_ignore_attributes_object_handle(
@@ -256,7 +241,7 @@ pub unsafe fn declare_global(
     )
     .is_empty()
     {
-        rt::dcheck!(Isolate::has_exception(isolate));
+        rt::dcheck!(isolate.has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
@@ -264,45 +249,36 @@ pub unsafe fn declare_global(
 
 pub unsafe fn runtime_declare_module_exports(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_declare_module_exports_impl(args, isolate).base.ptr()
+    runtime_declare_module_exports_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_module_exports_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_declare_module_exports_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let declarations = DirectHandle::from_handle(args.at::<FixedArray>(0));
-    let closure = DirectHandle::from_handle(args.at::<JSFunction>(1));
-    let closure_feedback_cell_array = DirectHandle::<ClosureFeedbackCellArray>::with_object(
-        if JSFunction::has_feedback_vector(closure.arrow().arrow().arrow()) {
-            FeedbackVector::closure_feedback_cell_array(
-                JSFunction::feedback_vector(closure.arrow().arrow().arrow()).arrow(),
-            )
+    let declarations = <DirectHandle<FixedArray>>::from_handle(args.at::<FixedArray, Handle_2<FixedArray>>(0));
+    let closure = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(1));
+    let closure_feedback_cell_array = <DirectHandle<ClosureFeedbackCellArray>>::with_object(
+        if closure.has_feedback_vector() {
+            closure.feedback_vector().closure_feedback_cell_array()
         } else {
-            JSFunction::closure_feedback_cell_array(closure.arrow().arrow().arrow())
+            closure.closure_feedback_cell_array()
         },
         isolate,
     );
-    let context = DirectHandle::with_object(Isolate::context(isolate), isolate);
+    let context = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
     // DCHECK(context->is_module_context());
-    let exports = DirectHandle::with_object(
-        SourceTextModule::regular_exports(
-            cast::<SourceTextModule, HeapObject, _, Tagged<SourceTextModule>>(Context::extension(
-                context.arrow().arrow().arrow(),
-            ))
-            .arrow(),
-        ),
+    let exports = <DirectHandle<FixedArray>>::with_object(
+        cast::<SourceTextModule, HeapObject, _, Tagged<SourceTextModule>>(context.extension()).regular_exports(),
         isolate,
     );
-    let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-        declarations.arrow().arrow().arrow() as *const FixedArrayBase
-    ));
+    let length = *Ptr::to(&mut declarations.ulength()).value_move();
     let mut i: u32 = 0;
     let mut should_exit = !(i < length);
     let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -318,67 +294,40 @@ pub unsafe fn runtime_declare_module_exports_impl(args: RuntimeArguments, isolat
                     false
                 })
             {
-                let decl = <TaggedArrayBase<FixedArray, Object>>::get(
-                    declarations.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                    i,
-                );
-                let mut value = TaggedObject::new();
+                let decl = declarations.get(i);
+                let value = TaggedObject::new();
                 let index: i32;
                 if is_smi_object(decl) {
                     index = Smi::to_int(decl);
-                    TaggedObject::assign(
-                        &raw mut value,
-                        ReadOnlyRoots::from_isolate(isolate).tdz_hole_value().base.base.base,
-                    );
+                    value.assign(ReadOnlyRoots::from_isolate(isolate).tdz_hole_value().base.base.base);
                 } else {
-                    let sfi = DirectHandle::with_object(
-                        cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(<TaggedArrayBase<
-                            FixedArray,
-                            Object,
-                        >>::get(
-                            declarations.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                            i,
-                        )),
+                    let sfi = <DirectHandle<SharedFunctionInfo>>::with_object(
+                        cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(declarations.get(i)),
                         isolate,
                     );
                     i = i.wrapping_add(1);
-                    let feedback_index = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                        declarations.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ));
+                    let feedback_index = Smi::to_int(declarations.get(i));
                     i = i.wrapping_add(1);
-                    index = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                        declarations.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ));
-                    let feedback_cell = DirectHandle::with_object(
-                        TaggedArrayBase::get_2(
-                            closure_feedback_cell_array.arrow().arrow().arrow()
-                                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
-                            feedback_index as u32,
-                        ),
+                    index = Smi::to_int(declarations.get(i));
+                    let feedback_cell = <DirectHandle<FeedbackCell>>::with_object(
+                        closure_feedback_cell_array.get(feedback_index as u32),
                         isolate,
                     );
-                    {
-                        rt::local!(t = JSFunctionBuilder::construct(isolate, sfi, context));
-                        TaggedObject::assign(
-                            &raw mut value,
-                            JSFunctionBuilder::build(JSFunctionBuilder::set_feedback_cell(t, feedback_cell))
-                                .deref()
-                                .base
-                                .base,
-                        );
-                    }
+                    rt::local!(t, JSFunctionBuilder);
+                    value.assign(
+                        ({
+                            t.construct(isolate, sfi, context);
+                            t
+                        })
+                        .set_feedback_cell(feedback_cell)
+                        .build()
+                        .deref()
+                        .base
+                        .base,
+                    );
                 }
-                Cell::set_value(
-                    cast::<Cell, Object, _, Tagged<Cell>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                        exports.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        index.wrapping_sub(1) as u32,
-                    ))
-                    .arrow(),
-                    value,
-                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
-                );
+                cast::<Cell, Object, _, Tagged<Cell>>(exports.get(index.wrapping_sub(1) as u32))
+                    .set_value(value, WriteBarrierMode::UPDATE_WRITE_BARRIER);
                 i = i.wrapping_add(1);
             }
         }
@@ -387,35 +336,31 @@ pub unsafe fn runtime_declare_module_exports_impl(args: RuntimeArguments, isolat
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn runtime_declare_globals(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_declare_globals(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_declare_globals_impl(args, isolate).base.ptr()
+    runtime_declare_globals_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_globals_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_declare_globals_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let declarations = DirectHandle::from_handle(args.at::<FixedArray>(0));
-    let closure = DirectHandle::from_handle(args.at::<JSFunction>(1));
-    let global = DirectHandle::from_handle(Isolate::global_object(isolate));
-    let context = DirectHandle::with_object(Isolate::context(isolate), isolate);
-    let closure_feedback_cell_array = DirectHandle::<ClosureFeedbackCellArray>::with_object(
-        if JSFunction::has_feedback_vector(closure.arrow().arrow().arrow()) {
-            FeedbackVector::closure_feedback_cell_array(
-                JSFunction::feedback_vector(closure.arrow().arrow().arrow()).arrow(),
-            )
+    let declarations = <DirectHandle<FixedArray>>::from_handle(args.at::<FixedArray, Handle_2<FixedArray>>(0));
+    let closure = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(1));
+    let global = <DirectHandle<JSGlobalObject>>::from_handle(isolate.global_object());
+    let context = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
+    let closure_feedback_cell_array = <DirectHandle<ClosureFeedbackCellArray>>::with_object(
+        if closure.has_feedback_vector() {
+            closure.feedback_vector().closure_feedback_cell_array()
         } else {
-            JSFunction::closure_feedback_cell_array(closure.arrow().arrow().arrow())
+            closure.closure_feedback_cell_array()
         },
         isolate,
     );
     // Traverse the name/value pairs and set the properties.
-    let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-        declarations.arrow().arrow().arrow() as *const FixedArrayBase
-    ));
+    let length = *Ptr::to(&mut declarations.ulength()).value_move();
     let mut i: u32 = 0;
     let mut should_exit = !(i < length);
     let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -431,57 +376,34 @@ pub unsafe fn runtime_declare_globals_impl(args: RuntimeArguments, isolate: *mut
                     false
                 })
             {
-                let decl = Handle::<Object>::with_object_object(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        declarations.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ),
-                    isolate,
-                );
+                let decl = Handle::<Object>::with_object_object(declarations.get(i), isolate);
                 let is_var = is_string(decl.deref_object());
-                let name: Handle<String>;
+                let name: Handle_2<String>;
                 let value: Handle<Object>;
                 if is_var {
-                    name = cast::<String, Object, _, Handle<String>>(decl);
-                    value = Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                        isolate,
-                    )
-                        as *mut FactoryBase<Factory>));
+                    name = cast::<String, Object, _, Handle_2<String>>(decl);
+                    value = Handle::<Object>::from_handle(isolate.factory().undefined_value());
                 } else {
-                    let sfi =
-                        DirectHandle::from_handle(cast::<SharedFunctionInfo, Object, _, Handle<SharedFunctionInfo>>(
-                            decl,
-                        ));
-                    name = handle::<String, Tagged<String>>(
-                        SharedFunctionInfo::name(sfi.arrow().arrow().arrow()),
-                        isolate,
-                    );
+                    let sfi = <DirectHandle<SharedFunctionInfo>>::from_handle(cast::<
+                        SharedFunctionInfo,
+                        Object,
+                        _,
+                        Handle_2<SharedFunctionInfo>,
+                    >(decl));
+                    name = handle::<_, Handle_2<String>>(sfi.name(), isolate);
                     i += 1;
-                    let index = Smi::to_int(<TaggedArrayBase<FixedArray, Object>>::get(
-                        declarations.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i,
-                    ));
-                    let feedback_cell = DirectHandle::with_object(
-                        TaggedArrayBase::get_2(
-                            closure_feedback_cell_array.arrow().arrow().arrow()
-                                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
-                            index as u32,
-                        ),
+                    let index = Smi::to_int(declarations.get(i));
+                    let feedback_cell = <DirectHandle<FeedbackCell>>::with_object(
+                        closure_feedback_cell_array.get(index as u32),
                         isolate,
                     );
-                    {
-                        rt::local!(t = JSFunctionBuilder::construct(isolate, sfi, context));
-                        value = Handle::<Object>::from_handle(JSFunctionBuilder::build(
-                            JSFunctionBuilder::set_feedback_cell(t, feedback_cell),
-                        ));
-                    }
+                    rt::local!(t = JSFunctionBuilder::construct(isolate, sfi, context));
+                    value = Handle::<Object>::from_handle(t.set_feedback_cell(feedback_cell).build());
                 }
                 // Compute the property attributes. According to ECMA-262,
                 // the property must be non-configurable except in eval.
-                let script = cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                    JSFunction::shared(closure.arrow().arrow().arrow()).arrow(),
-                ));
-                let attr: PropertyAttributes = if Script::is_eval(script.arrow()) { NONE } else { DONT_DELETE };
+                let script = cast::<Script, HeapObject, _, Tagged<Script>>(closure.shared().script());
+                let attr: PropertyAttributes = if script.is_eval() { NONE } else { DONT_DELETE };
                 // https://tc39.es/ecma262/#sec-globaldeclarationinstantiation 5.d:
                 // If hasRestrictedGlobal is true, throw a syntax_error exception.
                 let result = declare_global(isolate, global, name, value, attr, is_var, RedeclarationType::SyntaxError);
@@ -498,34 +420,35 @@ pub unsafe fn runtime_declare_globals_impl(args: RuntimeArguments, isolate: *mut
 
 pub unsafe fn runtime_initialize_disposable_stack(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_initialize_disposable_stack_impl(args, isolate).base.ptr()
+    runtime_initialize_disposable_stack_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_initialize_disposable_stack_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_initialize_disposable_stack_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(0, args.length());
-    let disposable_stack = Factory::new_js_disposable_stack_base(Isolate::factory(isolate));
+    let disposable_stack = isolate.factory().new_js_disposable_stack_base();
     JSDisposableStackBase::initialize_js_disposable_stack_base(isolate, disposable_stack);
     TaggedObject::from_tagged_impl(disposable_stack.deref().base.base)
 }
 
 pub unsafe fn add_to_disposable_stack(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     stack: DirectHandle<JSDisposableStackBase>,
-    value: DirectHandle<JSAny>,
+    value: DirectHandle<JSAny, Handle<JSAny>>,
     type_: DisposeMethodCallType,
     hint: DisposeMethodHint,
 ) -> Maybe<bool> {
-    let mut method = DirectHandle::<Object>::new();
-    if !JSDisposableStackBase::check_value_and_get_dispose_method(isolate, value, hint).to(&raw mut method) {
-        rt::dcheck!(Isolate::has_exception(isolate));
+    let mut method = DirectHandle::<Object, Handle<Object>>::new();
+    if !JSDisposableStackBase::check_value_and_get_dispose_method(isolate, value, hint).to_direct_handle_ptr(method.p())
+    {
+        rt::dcheck!(isolate.has_exception());
         return Maybe::<bool>::from_null_maybe_type_bool(NULL_MAYBE);
     }
     // Return the DisposableResource Record { [[ResourceValue]]: V, [[Hint]]:
@@ -534,22 +457,24 @@ pub unsafe fn add_to_disposable_stack(
     just(true)
 }
 
-pub unsafe fn runtime_add_disposable_value(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_add_disposable_value(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_add_disposable_value_impl(args, isolate).base.ptr()
+    runtime_add_disposable_value_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_add_disposable_value_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_add_disposable_value_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let stack = DirectHandle::from_handle(args.at::<JSDisposableStackBase>(0));
-    let value = DirectHandle::from_handle(args.at::<JSAny>(1));
+    let stack = <DirectHandle<JSDisposableStackBase>>::from_handle(
+        args.at::<JSDisposableStackBase, Handle_2<JSDisposableStackBase>>(0),
+    );
+    let value = DirectHandle::<JSAny, Handle<JSAny>>::from_handle(args.at::<JSAny, Handle<JSAny>>(1));
     // a. If V is either null or undefined and hint is sync-dispose, return
     // unused.
-    if !is_null_or_undefined(value.deref_2().base) {
+    if !is_null_or_undefined(value.deref().base) {
         maybe_return!(
             add_to_disposable_stack(
                 isolate,
@@ -561,26 +486,28 @@ pub unsafe fn runtime_add_disposable_value_impl(args: RuntimeArguments, isolate:
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
         );
     }
-    value.deref_2().base
+    value.deref().base
 }
 
 pub unsafe fn runtime_add_async_disposable_value(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_add_async_disposable_value_impl(args, isolate).base.ptr()
+    runtime_add_async_disposable_value_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_add_async_disposable_value_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_add_async_disposable_value_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let stack = DirectHandle::from_handle(args.at::<JSDisposableStackBase>(0));
-    let value = DirectHandle::from_handle(args.at::<JSAny>(1));
+    let stack = <DirectHandle<JSDisposableStackBase>>::from_handle(
+        args.at::<JSDisposableStackBase, Handle_2<JSDisposableStackBase>>(0),
+    );
+    let value = DirectHandle::<JSAny, Handle<JSAny>>::from_handle(args.at::<JSAny, Handle<JSAny>>(1));
     // CreateDisposableResource
     // 1. If method is not present, then
     //   a. If V is either null or undefined, then
@@ -590,11 +517,8 @@ pub unsafe fn runtime_add_async_disposable_value_impl(args: RuntimeArguments, is
         add_to_disposable_stack(
             isolate,
             stack,
-            if is_null_or_undefined(value.deref_2().base) {
-                DirectHandle::<JSAny>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase<Factory>))
+            if is_null_or_undefined(value.deref().base) {
+                DirectHandle::<JSAny, Handle<JSAny>>::from_handle_undefined(isolate.factory().undefined_value())
             } else {
                 value
             },
@@ -603,42 +527,42 @@ pub unsafe fn runtime_add_async_disposable_value_impl(args: RuntimeArguments, is
         ),
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
-    value.deref_2().base
+    value.deref().base
 }
 
 pub unsafe fn runtime_dispose_disposable_stack(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_dispose_disposable_stack_impl(args, isolate).base.ptr()
+    runtime_dispose_disposable_stack_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_dispose_disposable_stack_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_dispose_disposable_stack_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(5, args.length());
-    let disposable_stack = DirectHandle::from_handle(args.at::<JSDisposableStackBase>(0));
-    let continuation_token = DirectHandle::from_handle(args.at::<Smi>(1));
-    let continuation_error = args.at::<Object>(2);
-    let continuation_message = args.at::<Object>(3);
-    let has_await_using = DirectHandle::from_handle(args.at::<Smi>(4));
+    let disposable_stack = <DirectHandle<JSDisposableStackBase>>::from_handle(
+        args.at::<JSDisposableStackBase, Handle_2<JSDisposableStackBase>>(0),
+    );
+    let continuation_token = DirectHandle::<Smi, Handle<Smi>>::from_handle(args.at::<Smi, Handle<Smi>>(1));
+    let continuation_error = args.at::<Object, Handle<Object>>(2);
+    let continuation_message = args.at::<Object, Handle<Object>>(3);
+    let has_await_using = DirectHandle::<Smi, Handle<Smi>>::from_handle(args.at::<Smi, Handle<Smi>>(4));
     // If state is not Disposed, then the disposing of the resources has
     // not started yet. So, if the continuation token is Rethrow we need
     // to set error and error message on the disposable stack.
-    if !matches!(JSDisposableStackBase::state(disposable_stack.arrow().arrow().arrow()), DisposableStackState::Disposed)
-        && continuation_token.deref_smi().base.eq(Smi::from_int(TryFinallyContinuationToken::RethrowToken as i32).base)
+    if !matches!(disposable_stack.state(), DisposableStackState::Disposed)
+        && continuation_token.deref_smi().eq(Smi::from_int(TryFinallyContinuationToken::RethrowToken as i32).base)
     {
-        JSDisposableStackBase::set_error(
-            disposable_stack.arrow().arrow().arrow(),
+        disposable_stack.set_error(
             TaggedUnion::from_tagged_object(continuation_error.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        JSDisposableStackBase::set_error_message(
-            disposable_stack.arrow().arrow().arrow(),
+        disposable_stack.set_error_message(
             TaggedUnion::from_tagged_object(continuation_message.deref_object()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -646,11 +570,11 @@ pub unsafe fn runtime_dispose_disposable_stack_impl(args: RuntimeArguments, isol
     // DCHECK_IMPLIES(disposable_stack->state() == DisposableStackState::Disposed,
     //     static_cast<DisposableStackResourcesType>(Smi::to_int(*has_await_using)) ==
     //     DisposableStackResourcesType::AtLeastOneAsync);
-    JSDisposableStackBase::set_state(disposable_stack.arrow().arrow().arrow(), DisposableStackState::Disposed);
-    let mut result = DirectHandle::<Object>::new();
-    assign_return_failure_on_exception!(
+    disposable_stack.set_state(DisposableStackState::Disposed);
+    let mut result = DirectHandle::<Object, Handle<Object>>::new();
+    assign_return_failure_on_exception_5!(
         isolate,
-        &raw mut result,
+        result.p(),
         JSDisposableStackBase::dispose_resources(
             isolate,
             disposable_stack,
@@ -664,43 +588,49 @@ pub unsafe fn runtime_dispose_disposable_stack_impl(args: RuntimeArguments, isol
 
 pub unsafe fn runtime_handle_exceptions_in_dispose_disposable_stack(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_handle_exceptions_in_dispose_disposable_stack_impl(args, isolate).base.ptr()
+    runtime_handle_exceptions_in_dispose_disposable_stack_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_handle_exceptions_in_dispose_disposable_stack_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(3, args.length());
-    let disposable_stack = DirectHandle::from_handle(args.at::<JSDisposableStackBase>(0));
-    let exception = DirectHandle::from_handle(args.at::<Object>(1));
-    let message = DirectHandle::from_handle(args.at::<Object>(2));
-    if !Isolate::is_catchable_by_javascript(isolate, exception.deref_object()) {
-        return Isolate::throw(isolate, exception.deref_object(), ptr::null_mut(), false);
+    let disposable_stack = <DirectHandle<JSDisposableStackBase>>::from_handle(
+        args.at::<JSDisposableStackBase, Handle_2<JSDisposableStackBase>>(0),
+    );
+    let exception = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
+    let message = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(2));
+    if !isolate.is_catchable_by_javascript(exception.deref_object()) {
+        return isolate.throw(exception.deref_object(), Ptr::null(), false);
     }
     JSDisposableStackBase::handle_error_in_disposal(isolate, disposable_stack, exception, message);
     TaggedObject::from_tagged_impl(disposable_stack.deref().base.base)
 }
 
-pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, value: Handle<Object>) -> TaggedObject {
+pub unsafe fn declare_eval_helper(
+    isolate: Ptr<Isolate>,
+    name: Handle_2<String>,
+    value: Handle<Object>,
+) -> TaggedObject {
     // Declarations are always made in a function, native, eval, or script
     // context, or a declaration block scope. Since this is called from eval, the
     // context passed is the context of the caller, which may be some nested
     // context and not the declaration context.
-    let context = Handle::with_object(Context::declaration_context(Isolate::context(isolate).arrow()), isolate);
+    let context = Handle_2::with_object(isolate.context().declaration_context(), isolate);
     // Regular JS inside a module is always strict, so direct sloppy eval can
     // only reach a ModuleContext via debug-evaluate. Module contexts cannot be
     // extended (their extension slot holds the SourceTextModule), so disallow
     // hoisting var/function declarations into them altogether.
-    if Context::is_module_context(context.arrow().arrow()) {
+    if context.is_module_context() {
         // DCHECK(HasDebugEvaluateContextInChain(isolate->context(), *context));
         throw_new_error_return_failure!(
             isolate,
@@ -716,18 +646,18 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
     let mut attributes: PropertyAttributes = 0;
     let mut init_flag = InitializationFlag::NeedsInitialization;
     let mut mode = VariableMode::Let;
-    let holder = DirectHandle::from_handle(Context::lookup(
+    let holder = DirectHandle::<Object, Handle<Object>>::from_handle(Context::lookup(
         context,
         name,
         ContextLookupFlags::DONT_FOLLOW_CHAINS,
-        &raw mut index,
-        &raw mut attributes,
-        &raw mut init_flag,
-        &raw mut mode,
-        ptr::null_mut(),
+        index.p(),
+        attributes.p(),
+        init_flag.p(),
+        mode.p(),
+        Ptr::null(),
     ));
     // DCHECK(holder.is_null() || !is_source_text_module(*holder));
-    rt::dcheck!(!Isolate::has_exception(isolate));
+    rt::dcheck!(!isolate.has_exception());
     if attributes != ABSENT && is_js_global_object(holder.deref_object()) {
         // https://tc39.es/ecma262/#sec-evaldeclarationinstantiation 8.a.iv.1.b:
         // If fnDefinable is false, throw a type_error exception.
@@ -741,20 +671,16 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
             RedeclarationType::TypeError,
         );
     }
-    if Context::has_extension(context.arrow().arrow())
-        && is_js_global_object_heap_object(Context::extension(context.arrow().arrow()))
-    {
-        let global = DirectHandle::with_object(
-            cast::<JSGlobalObject, HeapObject, _, Tagged<JSGlobalObject>>(Context::extension(context.arrow().arrow())),
+    if context.has_extension() && is_js_global_object_heap_object(context.extension()) {
+        let global = <DirectHandle<JSGlobalObject>>::with_object(
+            cast::<JSGlobalObject, HeapObject, _, Tagged<JSGlobalObject>>(context.extension()),
             isolate,
         );
         return declare_global(isolate, global, name, value, NONE, is_var, RedeclarationType::TypeError);
-    } else if Context::is_script_context(context.arrow().arrow()) {
+    } else if context.is_script_context() {
         // DCHECK(is_js_global_object(context->global_object()));
-        let global = DirectHandle::with_object(
-            cast::<JSGlobalObject, JSGlobalObject, _, Tagged<JSGlobalObject>>(Context::global_object(
-                context.arrow().arrow(),
-            )),
+        let global = <DirectHandle<JSGlobalObject>>::with_object(
+            cast::<JSGlobalObject, JSGlobalObject, _, Tagged<JSGlobalObject>>(context.global_object()),
             isolate,
         );
         return declare_global(isolate, global, name, value, NONE, is_var, RedeclarationType::TypeError);
@@ -763,15 +689,15 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
     if attributes != ABSENT {
         // For regular sloppy eval, conflicts with lexical bindings (and with the
         // implicit `arguments` binding in a non-simple parameter scope) are caught
-        // at parse time by DeclarationScope::check_conflicting_var_declarations.
+        // at parse time by DeclarationScope::CheckConflictingVarDeclarations.
         // During debug-evaluate, deserializing a DebugEvaluateContext creates a
         // DeclarationScope that stops that check before reaching enclosing
         // contexts, so we can encounter lexical/read-only bindings here.
         if is_lexical_variable_mode(mode)
             || (attributes & READ_ONLY) != 0
             || (index != Context::NOT_FOUND
-                && Context::is_function_context(context.arrow().arrow())
-                && !ScopeInfo::has_simple_parameters(Context::scope_info(context.arrow().arrow()).arrow()))
+                && context.is_function_context()
+                && !context.scope_info().has_simple_parameters())
         {
             // DCHECK(HasDebugEvaluateContextInChain(isolate->context(), *context));
             return throw_redeclaration_error(isolate, name, RedeclarationType::SyntaxError);
@@ -789,15 +715,12 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
             // DCHECK(holder.is_identical_to(context));
             // DCHECK(!context->is_element_tdz_hole(index));
             Context::set_context(DirectHandle::from_handle(context), index, DirectHandle::from_handle(value), isolate);
-            let scope_info = Context::scope_info(context.arrow().arrow());
-            let var_index = index.wrapping_sub(ScopeInfo::context_header_length(scope_info.arrow()));
-            if matches!(
-                ScopeInfo::context_local_maybe_assigned_flag(scope_info.arrow(), var_index),
-                MaybeAssignedFlag::NotAssigned
-            ) {
+            let scope_info = context.scope_info();
+            let var_index = index.wrapping_sub(scope_info.context_header_length());
+            if matches!(scope_info.context_local_maybe_assigned_flag(var_index), MaybeAssignedFlag::NotAssigned) {
                 // Debug-evaluate can overwrite a context slot that was statically
                 // marked NotAssigned when the enclosing scope was parsed.
-                Isolate::mark_context_slot_not_assigned_is_unreliable(isolate);
+                isolate.mark_context_slot_not_assigned_is_unreliable();
             }
             return TaggedObject::from_tagged_impl(
                 ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base,
@@ -805,30 +728,26 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
         }
         object = cast::<JSObject, Object, _, DirectHandle<JSObject>>(holder);
     // DCHECK(is_js_context_extension_object(*object));
-    } else if Context::has_extension(context.arrow().arrow()) {
-        object = direct_handle_tagged::<JSObject, Tagged<JSObject>>(
-            Context::extension_object(context.arrow().arrow()),
-            isolate,
-        );
+    } else if context.has_extension() {
+        object = direct_handle_tagged::<JSObject, _, Handle_2<JSObject>>(context.extension_object(), isolate);
     // DCHECK(is_js_context_extension_object(*object));
-    } else if ScopeInfo::has_context_extension_slot(Context::scope_info(context.arrow().arrow()).arrow()) {
+    } else if context.scope_info().has_context_extension_slot() {
         // Sloppy varblock and function contexts might not have an extension object
         // yet. Sloppy eval will never have an extension object, as vars are hoisted
         // out, and lets are known statically.
         // DCHECK((context->is_block_context() && context->scope_info()->is_declaration_scope()) ||
         //     context->is_function_context());
         // DCHECK(context->scope_info()->sloppy_eval_can_extend_vars());
-        object = DirectHandle::from_handle(Factory::new_js_object(
-            Isolate::factory(isolate),
-            DirectHandle::from_handle(Isolate::context_extension_function(isolate)),
+        object = <DirectHandle<JSObject>>::from_handle(isolate.factory().new_js_object(
+            DirectHandle::from_handle(isolate.context_extension_function()),
             AllocationType::Young,
             NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
         ));
-        Context::set_extension(context.arrow().arrow(), object.deref().base, WriteBarrierMode::UPDATE_WRITE_BARRIER);
-        let scope_info = Context::scope_info(context.arrow().arrow());
-        if !ScopeInfo::some_context_has_extension(scope_info.arrow()) {
-            ScopeInfo::mark_some_context_has_extension(scope_info.arrow());
-            DependentCode::deoptimize_dependency_groups_tagged(
+        context.set_extension(object.deref().base, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        let scope_info = context.scope_info();
+        if !scope_info.some_context_has_extension() {
+            scope_info.mark_some_context_has_extension();
+            DependentCode::deoptimize_dependency_groups_tagged_scope_info(
                 isolate,
                 scope_info,
                 Flags::from_flag(DependentCode::EMPTY_CONTEXT_EXTENSION_GROUP),
@@ -848,244 +767,178 @@ pub unsafe fn declare_eval_helper(isolate: *mut Isolate, name: Handle<String>, v
     )
     .is_empty()
     {
-        rt::dcheck!(Isolate::has_exception(isolate));
+        rt::dcheck!(isolate.has_exception());
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
     }
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
-pub unsafe fn runtime_declare_eval_function(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_declare_eval_function(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_declare_eval_function_impl(args, isolate).base.ptr()
+    runtime_declare_eval_function_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_eval_function_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_declare_eval_function_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let name = args.at::<String>(0);
-    let value = args.at::<Object>(1);
+    let name = args.at::<String, Handle_2<String>>(0);
+    let value = args.at::<Object, Handle<Object>>(1);
     declare_eval_helper(isolate, name, value)
 }
 
-pub unsafe fn runtime_declare_eval_var(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_declare_eval_var(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_declare_eval_var_impl(args, isolate).base.ptr()
+    runtime_declare_eval_var_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_declare_eval_var_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_declare_eval_var_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let name = args.at::<String>(0);
-    declare_eval_helper(
-        isolate,
-        name,
-        Handle::from_handle(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        )),
-    )
+    let name = args.at::<String, Handle_2<String>>(0);
+    declare_eval_helper(isolate, name, Handle::from_handle(isolate.factory().undefined_value()))
 }
 
 /// Find the arguments of the JavaScript function invocation that called
 /// into C++ code. Collect these in a newly allocated array of handles.
-pub unsafe fn get_caller_arguments(ret: *mut DirectHandleVector<Object>, isolate: *mut Isolate) {
+pub unsafe fn get_caller_arguments(ret: Ptr<DirectHandleVector<Object, Handle<Object>>>, isolate: Ptr<Isolate>) {
     // Find frame containing arguments passed to the caller.
     rt::local!(it = JavaScriptStackFrameIterator::construct(isolate));
-    let frame = JavaScriptStackFrameIterator::frame(it);
+    let frame = it.frame();
     rt::scoped!(VectorSharedFunctionInfoTagged, functions = VectorSharedFunctionInfoTagged::new());
-    JavaScriptFrame::dyn_get_functions(frame, &raw mut functions);
-    if VectorSharedFunctionInfoTagged::size(&raw const functions) > 1 {
-        let inlined_jsframe_index = (VectorSharedFunctionInfoTagged::size(&raw const functions) as i32).wrapping_sub(1);
+    frame.dyn_get_functions(functions.p());
+    if functions.size() > 1 {
+        let inlined_jsframe_index = (functions.size() as i32).wrapping_sub(1);
         rt::object!(translated_values = TranslatedState::construct_with_frame(frame));
-        TranslatedState::prepare(translated_values, StackFrame::fp(frame as *const StackFrame));
+        translated_values.prepare(frame.fp());
         let mut argument_count: i32 = 0;
-        let translated_frame = TranslatedState::get_arguments_info_from_js_frame_index(
-            translated_values,
-            inlined_jsframe_index,
-            &raw mut argument_count,
-        );
-        let mut iter = TranslatedFrame::begin(translated_frame);
+        let translated_frame =
+            translated_values.get_arguments_info_from_js_frame_index(inlined_jsframe_index, argument_count.p());
+        let iter = translated_frame.begin();
         // Skip the function.
-        TranslatedFrameIterator::post_inc(&raw mut iter, 0);
+        iter.post_inc(0);
         // Skip the receiver.
-        TranslatedFrameIterator::post_inc(&raw mut iter, 0);
+        iter.post_inc(0);
         argument_count = argument_count.wrapping_sub(1);
-        *ret = DirectHandleVector::new_isolate(isolate, argument_count as usize);
+        *ret.m() = DirectHandleVector::new_isolate(isolate, argument_count as usize);
         let _param_data = rt::guard(ret);
         let mut should_deoptimize = false;
         let mut i: i32 = 0;
         while i < argument_count {
             // If we materialize any object, we should deoptimize the frame because we
             // might alias an object that was eliminated by escape analysis.
-            should_deoptimize = should_deoptimize
-                || TranslatedValue::is_materialized_object(TranslatedFrameIterator::arrow_mut(&raw mut iter));
-            let value = DirectHandle::from_handle(TranslatedValue::get_value(TranslatedFrameIterator::arrow_mut(
-                &raw mut iter,
-            )));
-            *DirectHandleVector::index_mut(ret, i as usize) = value;
-            TranslatedFrameIterator::post_inc(&raw mut iter, 0);
+            should_deoptimize = should_deoptimize || iter.arrow_mut().is_materialized_object();
+            let value = DirectHandle::<Object, Handle<Object>>::from_handle(iter.arrow_mut().get_value());
+            *ret.index_mut(i as usize).m() = value;
+            iter.post_inc(0);
             i += 1;
         }
         if should_deoptimize {
-            TranslatedState::store_materialized_values_and_deopt(translated_values, frame);
+            translated_values.store_materialized_values_and_deopt(frame);
         }
         core::mem::forget(_param_data);
     } else {
-        let args_count = JavaScriptFrame::get_actual_argument_count(frame);
-        *ret = DirectHandleVector::new_isolate(isolate, args_count as usize);
+        let args_count = frame.get_actual_argument_count();
+        *ret.m() = DirectHandleVector::new_isolate(isolate, args_count as usize);
         let _param_data = rt::guard(ret);
         for i in 0..args_count {
-            let val = DirectHandle::<Object>::with_object_object(
-                CommonFrameWithJSLinkage::get_parameter(frame as *const CommonFrameWithJSLinkage, i as i32),
-                isolate,
-            );
-            *DirectHandleVector::index_mut(ret, i as usize) = val;
+            let val =
+                DirectHandle::<Object, Handle<Object>>::with_object_object(frame.get_parameter(i as i32), isolate);
+            *ret.index_mut(i as usize).m() = val;
         }
         core::mem::forget(_param_data);
     }
 }
 
 pub unsafe fn new_sloppy_arguments(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     callee: DirectHandle<JSFunction>,
-    mut parameters: HandleArguments,
+    parameters: HandleArguments,
     argument_count: u32,
 ) -> DirectHandle<JSObject> {
-    check!(
-        !is_derived_constructor(SharedFunctionInfo::kind(JSFunction::shared(callee.arrow().arrow().arrow()).arrow())),
-        c"!IsDerivedConstructor(callee->shared()->kind())"
+    check!(!is_derived_constructor(callee.shared().kind()), c"!IsDerivedConstructor(callee->shared()->kind())");
+    check!(callee.shared().has_simple_parameters(), c"callee->shared()->has_simple_parameters()");
+    let result = <DirectHandle<JSObject>>::from_handle(
+        isolate.factory().new_sloppy_arguments_object(callee, argument_count as i32),
     );
-    check!(
-        SharedFunctionInfo::has_simple_parameters(JSFunction::shared(callee.arrow().arrow().arrow()).arrow()),
-        c"callee->shared()->has_simple_parameters()"
-    );
-    let result = DirectHandle::from_handle(Factory::new_sloppy_arguments_object(
-        Isolate::factory(isolate),
-        callee,
-        argument_count as i32,
-    ));
     // Allocate the elements if needed.
-    let parameter_count = SharedFunctionInfo::internal_formal_parameter_count_without_receiver(
-        JSFunction::shared(callee.arrow().arrow().arrow()).arrow(),
-    ) as u32;
+    let parameter_count = callee.shared().internal_formal_parameter_count_without_receiver() as u32;
     if argument_count > 0 {
         if parameter_count > 0 {
             let mapped_count = argument_count.min(parameter_count);
             // Store the context and the arguments array at the beginning of the
             // parameter map.
-            let context = DirectHandle::with_object(Isolate::context(isolate), isolate);
-            let arguments = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            let context = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
+            let arguments = <DirectHandle<FixedArray>>::from_handle(isolate.factory().new_fixed_array(
                 argument_count,
                 AllocationType::Young,
                 AllocationHint::new(),
             ));
-            let parameter_map = FactoryBase::<Factory>::new_sloppy_arguments_elements::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            let parameter_map = isolate.factory().new_sloppy_arguments_elements::<Isolate>(
                 mapped_count,
                 context,
                 arguments,
                 AllocationType::Young,
             );
-            let aliased_map =
-                Context::fast_aliased_arguments_map(Isolate::native_context(isolate).arrow().arrow() as *const Context);
+            let aliased_map = isolate.native_context().fast_aliased_arguments_map();
             check_eq!(
-                Map::instance_size(aliased_map.arrow()),
-                Map::instance_size(HeapObject::map(result.arrow().arrow().arrow() as *const HeapObject).arrow()),
+                aliased_map.instance_size(),
+                result.map().instance_size(),
                 c"aliased_map->instance_size() == result->map()->instance_size()"
             );
-            HeapObject::set_map(result.arrow().arrow().arrow() as *mut HeapObject, isolate, aliased_map);
-            JSObject::set_elements(
-                result.arrow().arrow().arrow(),
-                Tagged::from_tagged(parameter_map.deref()),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+            result.set_map(isolate, aliased_map);
+            result.set_elements(Tagged::from_tagged(parameter_map.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
             // Loop over the actual parameters backwards.
             let mut index = argument_count.wrapping_sub(1);
             while index >= mapped_count {
                 // These go directly in the arguments array and have no
                 // corresponding slot in the parameter map.
-                <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    arguments.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                    index,
-                    HandleArguments::index(&raw mut parameters, index as i32),
-                    DEFAULT_MODE,
-                );
+                arguments.set_value(index, parameters.index(index as i32), DEFAULT_MODE);
                 index = index.wrapping_sub(1);
             }
-            let scope_info = DirectHandle::with_object(
-                SharedFunctionInfo::scope_info(JSFunction::shared(callee.arrow().arrow().arrow()).arrow()),
-                isolate,
-            );
+            let scope_info = <DirectHandle<ScopeInfo>>::with_object(callee.shared().scope_info(), isolate);
             // First mark all mappable slots as unmapped and copy the values into the
             // arguments object.
             for i in 0..mapped_count {
-                <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    arguments.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                    i,
-                    HandleArguments::index(&raw mut parameters, i as i32),
-                    DEFAULT_MODE,
-                );
-                SloppyArgumentsElements::set_mapped_entries(
-                    parameter_map.arrow().arrow().arrow(),
-                    i,
-                    TaggedUnion::from_tagged(
-                        FactoryBase::<Factory>::the_hole_value(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
-                            .deref(),
-                    ),
-                );
+                arguments.set_value(i, parameters.index(i as i32), DEFAULT_MODE);
+                parameter_map
+                    .set_mapped_entries(i, TaggedUnion::from_tagged(isolate.factory().the_hole_value().deref()));
             }
             // Walk all context slots to find context allocated parameters. Mark each
             // found parameter as mapped.
             let roots = ReadOnlyRoots::from_isolate(isolate);
             let mut i: i32 = 0;
-            while i < ScopeInfo::context_local_count(scope_info.arrow().arrow().arrow()) {
+            while i < scope_info.context_local_count() {
                 'next: {
-                    if !ScopeInfo::context_local_is_parameter(scope_info.arrow().arrow().arrow(), i) {
+                    if !scope_info.context_local_is_parameter(i) {
                         break 'next;
                     }
-                    let parameter = ScopeInfo::context_local_parameter_number(scope_info.arrow().arrow().arrow(), i);
+                    let parameter = scope_info.context_local_parameter_number(i);
                     if parameter >= mapped_count {
                         break 'next;
                     }
-                    FixedArray::set_the_hole_read_only_roots(arguments.arrow().arrow().arrow(), roots, parameter);
-                    let slot = Smi::from_int(
-                        ScopeInfo::context_header_length(scope_info.arrow().arrow().arrow()).wrapping_add(i),
-                    );
-                    SloppyArgumentsElements::set_mapped_entries(
-                        parameter_map.arrow().arrow().arrow(),
-                        parameter,
-                        TaggedUnion::from_tagged_smi(slot),
-                    );
+                    arguments.set_the_hole_read_only_roots(roots, parameter);
+                    let slot = Smi::from_int(scope_info.context_header_length().wrapping_add(i));
+                    parameter_map.set_mapped_entries(parameter, TaggedUnion::from_tagged_smi(slot));
                 }
                 i += 1;
             }
         } else {
             // If there is no aliasing, the arguments object elements are not
             // special in any way.
-            let elements = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+            let elements = <DirectHandle<FixedArray>>::from_handle(isolate.factory().new_fixed_array(
                 argument_count,
                 AllocationType::Young,
                 AllocationHint::new(),
             ));
-            JSObject::set_elements(
-                result.arrow().arrow().arrow(),
-                Tagged::from_tagged(elements.deref()),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
+            result.set_elements(Tagged::from_tagged(elements.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
             for i in 0..argument_count {
-                <TaggedArrayBase<FixedArray, Object>>::set_value(
-                    elements.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                    i,
-                    HandleArguments::index(&raw mut parameters, i as i32),
-                    DEFAULT_MODE,
-                );
+                elements.set_value(i, parameters.index(i as i32), DEFAULT_MODE);
             }
         }
     }
@@ -1095,7 +948,7 @@ pub unsafe fn new_sloppy_arguments(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HandleArguments {
-    pub array: ConstVector<DirectHandle<Object>>,
+    pub array: Vector<DirectHandle<Object, Handle<Object>>>,
 }
 
 impl HandleArguments {
@@ -1103,109 +956,85 @@ impl HandleArguments {
     /// ensure that the memory pointed to by `array` is scanned during CSS, e.g.,
     /// it comes from a `DirectHandleVector<Object>`.
     #[inline]
-    pub unsafe fn new(array: ConstVector<DirectHandle<Object>>) -> Self { Self { array } }
+    pub unsafe fn new(array: Vector<DirectHandle<Object, Handle<Object>>>) -> Self { Self { array } }
 
     #[inline]
-    pub unsafe fn index(this: *mut Self, index: i32) -> TaggedObject {
-        (*(*this).array.index(index as usize)).deref_object()
-    }
+    pub unsafe fn index(&self, index: i32) -> TaggedObject { (*self.array.index(index as usize)).deref_object() }
 }
 
-pub unsafe fn runtime_new_sloppy_arguments(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_new_sloppy_arguments(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_new_sloppy_arguments_impl(args, isolate).base.ptr()
+    runtime_new_sloppy_arguments_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_sloppy_arguments_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_new_sloppy_arguments_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let callee = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let callee = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {get_caller_arguments}.
-    rt::object!(DirectHandleVector<Object>, arguments = get_caller_arguments(isolate));
-    let argument_getter = HandleArguments::new(ConstVector::with_data(
-        DirectHandleVector::data_mut(arguments),
-        DirectHandleVector::size(arguments),
-    ));
+    rt::object!(DirectHandleVector<Object, Handle<Object>>, arguments = get_caller_arguments(isolate));
+    let argument_getter = HandleArguments::new(Vector::with_data(arguments.data_mut(), arguments.size()));
     TaggedObject::from_tagged_impl(
-        new_sloppy_arguments(isolate, callee, argument_getter, DirectHandleVector::size(arguments) as u32)
-            .deref()
-            .base
-            .base,
+        new_sloppy_arguments(isolate, callee, argument_getter, arguments.size() as u32).deref().base.base,
     )
 }
 
-pub unsafe fn runtime_new_strict_arguments(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_new_strict_arguments(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_new_strict_arguments_impl(args, isolate).base.ptr()
+    runtime_new_strict_arguments_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_strict_arguments_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_new_strict_arguments_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let callee = DirectHandle::from_handle(args.at::<JSFunction>(0));
+    let callee = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {get_caller_arguments}.
-    rt::object!(DirectHandleVector<Object>, arguments = get_caller_arguments(isolate));
-    let argument_count = DirectHandleVector::size(arguments) as i32;
-    let result =
-        DirectHandle::from_handle(Factory::new_arguments_object(Isolate::factory(isolate), callee, argument_count));
+    rt::object!(DirectHandleVector<Object, Handle<Object>>, arguments = get_caller_arguments(isolate));
+    let argument_count = arguments.size() as i32;
+    let result = <DirectHandle<JSObject>>::from_handle(isolate.factory().new_arguments_object(callee, argument_count));
     if argument_count != 0 {
-        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        let array = <DirectHandle<FixedArray>>::from_handle(isolate.factory().new_fixed_array(
             argument_count as u32,
             AllocationType::Young,
             AllocationHint::new(),
         ));
         let no_gc = DisallowGarbageCollection::new();
-        let mut mode = rt::room!(WriteBarrierModeScope);
-        HeapObject::get_write_barrier_mode(&raw mut mode, array.arrow().arrow().arrow() as *mut HeapObject, no_gc);
-        let _mode = rt::guard(&raw mut mode);
+        rt::object!(WriteBarrierModeScope, mut mode = array.get_write_barrier_mode(no_gc));
         for i in 0..argument_count {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                i as u32,
-                (*DirectHandleVector::index_mut(arguments, i as usize)).deref_object(),
-                WriteBarrierModeScope::deref(&raw mut mode),
-            );
+            array.set_value(i as u32, (*arguments.index_mut(i as usize)).deref_object(), mode.deref());
         }
-        JSObject::set_elements(
-            result.arrow().arrow().arrow(),
-            Tagged::from_tagged(array.deref()),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        result.set_elements(Tagged::from_tagged(array.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
     TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-pub unsafe fn runtime_new_rest_parameter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_new_rest_parameter(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_new_rest_parameter_impl(args, isolate).base.ptr()
+    runtime_new_rest_parameter_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_rest_parameter_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_new_rest_parameter_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let callee = DirectHandle::from_handle(args.at::<JSFunction>(0));
-    let start_index = SharedFunctionInfo::internal_formal_parameter_count_without_receiver(
-        JSFunction::shared(callee.arrow().arrow().arrow()).arrow(),
-    ) as i32;
+    let callee = <DirectHandle<JSFunction>>::from_handle(args.at::<JSFunction, Handle_2<JSFunction>>(0));
+    let start_index = callee.shared().internal_formal_parameter_count_without_receiver() as i32;
     // This generic runtime function can also be used when the caller has been
     // inlined, we use the slow but accurate {get_caller_arguments}.
-    rt::object!(DirectHandleVector<Object>, arguments = get_caller_arguments(isolate));
-    let argument_count = DirectHandleVector::size(arguments) as i32;
+    rt::object!(DirectHandleVector<Object, Handle<Object>>, arguments = get_caller_arguments(isolate));
+    let argument_count = arguments.size() as i32;
     let num_elements = argument_count.wrapping_sub(start_index).max(0);
-    let result = DirectHandle::<JSObject>::from_handle_js_array(Factory::new_js_array_elements_kind(
-        Isolate::factory(isolate),
+    let result = <DirectHandle<JSObject>>::from_handle_js_array(isolate.factory().new_js_array_elements_kind(
         ElementsKind::PACKED_ELEMENTS,
         num_elements as u32,
         num_elements as u32,
@@ -1217,163 +1046,147 @@ pub unsafe fn runtime_new_rest_parameter_impl(args: RuntimeArguments, isolate: *
     }
     {
         let no_gc = DisallowGarbageCollection::new();
-        let elements = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(JSObject::elements(
-            result.arrow().arrow().arrow(),
-        ));
-        let mut mode = rt::room!(WriteBarrierModeScope);
-        HeapObject::get_write_barrier_mode(&raw mut mode, elements.arrow() as *mut HeapObject, no_gc);
-        let _mode = rt::guard(&raw mut mode);
+        let elements = cast::<FixedArray, FixedArrayBase, _, Tagged<FixedArray>>(result.elements());
+        rt::object!(WriteBarrierModeScope, mut mode = elements.get_write_barrier_mode(no_gc));
         for i in 0..num_elements {
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                elements.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            elements.set_value(
                 i as u32,
-                (*DirectHandleVector::index_mut(arguments, i.wrapping_add(start_index) as usize)).deref_object(),
-                WriteBarrierModeScope::deref(&raw mut mode),
+                (*arguments.index_mut(i.wrapping_add(start_index) as usize)).deref_object(),
+                mode.deref(),
             );
         }
     }
     TaggedObject::from_tagged_impl(result.deref().base.base)
 }
 
-pub unsafe fn runtime_new_closure(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_new_closure(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_new_closure_impl(args, isolate).base.ptr()
+    runtime_new_closure_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_closure_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_new_closure_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let shared = DirectHandle::from_handle(args.at::<SharedFunctionInfo>(0));
-    let feedback_cell = DirectHandle::from_handle(args.at::<FeedbackCell>(1));
-    let context = DirectHandle::with_object(Isolate::context(isolate), isolate);
-    {
-        rt::local!(t = JSFunctionBuilder::construct(isolate, shared, context));
-        TaggedObject::from_tagged_impl(
-            JSFunctionBuilder::build(JSFunctionBuilder::set_allocation_type(
-                JSFunctionBuilder::set_feedback_cell(t, feedback_cell),
-                AllocationType::Young,
-            ))
-            .deref()
-            .base
-            .base,
-        )
-    }
+    let shared =
+        <DirectHandle<SharedFunctionInfo>>::from_handle(args.at::<SharedFunctionInfo, Handle_2<SharedFunctionInfo>>(0));
+    let feedback_cell = <DirectHandle<FeedbackCell>>::from_handle(args.at::<FeedbackCell, Handle_2<FeedbackCell>>(1));
+    let context = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
+    rt::local!(t = JSFunctionBuilder::construct(isolate, shared, context));
+    TaggedObject::from_tagged_impl(
+        t.set_feedback_cell(feedback_cell).set_allocation_type(AllocationType::Young).build().deref().base.base,
+    )
 }
 
-pub unsafe fn runtime_new_function_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_new_function_context(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_new_function_context_impl(args, isolate).base.ptr()
+    runtime_new_function_context_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_new_function_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_new_function_context_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let scope_info = DirectHandle::from_handle(args.at::<ScopeInfo>(0));
-    let outer = DirectHandle::with_object(Isolate::context(isolate), isolate);
+    let scope_info = <DirectHandle<ScopeInfo>>::from_handle(args.at::<ScopeInfo, Handle_2<ScopeInfo>>(0));
+    let outer = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
+    TaggedObject::from_tagged_impl(isolate.factory().new_function_context(outer, scope_info).deref().base.base)
+}
+
+/// TODO(jgruber): Rename these functions to 'New...Context'.
+pub unsafe fn runtime_push_with_context(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    // TODO(jgruber): Rename these functions to 'New...Context'.
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
+    let args = RuntimeArguments::new(args_length, args_object);
+    runtime_push_with_context_impl(args, isolate).ptr()
+}
+
+#[inline(always)]
+pub unsafe fn runtime_push_with_context_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
+    let _scope = rt::scoped(HandleScope::new(isolate));
+    // DCHECK_EQ(2, args.length());
+    let extension_object = <DirectHandle<JSReceiver>>::from_handle(args.at::<JSReceiver, Handle_2<JSReceiver>>(0));
+    let scope_info = <DirectHandle<ScopeInfo>>::from_handle(args.at::<ScopeInfo, Handle_2<ScopeInfo>>(1));
+    let current = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
     TaggedObject::from_tagged_impl(
-        Factory::new_function_context(Isolate::factory(isolate), outer, scope_info).deref().base.base,
+        isolate.factory().new_with_context(current, scope_info, extension_object).deref().base.base,
     )
 }
 
 /// TODO(jgruber): Rename these functions to 'New...Context'.
-pub unsafe fn runtime_push_with_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+pub unsafe fn runtime_push_catch_context(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
     // TODO(jgruber): Rename these functions to 'New...Context'.
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_push_with_context_impl(args, isolate).base.ptr()
+    runtime_push_catch_context_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_push_with_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_push_catch_context_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let extension_object = DirectHandle::from_handle(args.at::<JSReceiver>(0));
-    let scope_info = DirectHandle::from_handle(args.at::<ScopeInfo>(1));
-    let current = DirectHandle::with_object(Isolate::context(isolate), isolate);
+    let thrown_object = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(0));
+    let scope_info = <DirectHandle<ScopeInfo>>::from_handle(args.at::<ScopeInfo, Handle_2<ScopeInfo>>(1));
+    let current = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
     TaggedObject::from_tagged_impl(
-        Factory::new_with_context(Isolate::factory(isolate), current, scope_info, extension_object).deref().base.base,
+        isolate.factory().new_catch_context(current, scope_info, thrown_object).deref().base.base,
     )
 }
 
 /// TODO(jgruber): Rename these functions to 'New...Context'.
-pub unsafe fn runtime_push_catch_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+pub unsafe fn runtime_push_block_context(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
     // TODO(jgruber): Rename these functions to 'New...Context'.
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_push_catch_context_impl(args, isolate).base.ptr()
+    runtime_push_block_context_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_push_catch_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
-    let _scope = rt::scoped(HandleScope::new(isolate));
-    // DCHECK_EQ(2, args.length());
-    let thrown_object = DirectHandle::from_handle(args.at::<Object>(0));
-    let scope_info = DirectHandle::from_handle(args.at::<ScopeInfo>(1));
-    let current = DirectHandle::with_object(Isolate::context(isolate), isolate);
-    TaggedObject::from_tagged_impl(
-        Factory::new_catch_context(Isolate::factory(isolate), current, scope_info, thrown_object).deref().base.base,
-    )
-}
-
-/// TODO(jgruber): Rename these functions to 'New...Context'.
-pub unsafe fn runtime_push_block_context(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    // TODO(jgruber): Rename these functions to 'New...Context'.
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
-    let args = RuntimeArguments::new(args_length, args_object);
-    runtime_push_block_context_impl(args, isolate).base.ptr()
-}
-
-#[inline(always)]
-pub unsafe fn runtime_push_block_context_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_push_block_context_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let scope_info = DirectHandle::from_handle(args.at::<ScopeInfo>(0));
-    let current = DirectHandle::with_object(Isolate::context(isolate), isolate);
-    TaggedObject::from_tagged_impl(
-        Factory::new_block_context(Isolate::factory(isolate), current, scope_info).deref().base.base,
-    )
+    let scope_info = <DirectHandle<ScopeInfo>>::from_handle(args.at::<ScopeInfo, Handle_2<ScopeInfo>>(0));
+    let current = <DirectHandle<Context>>::with_object(isolate.context(), isolate);
+    TaggedObject::from_tagged_impl(isolate.factory().new_block_context(current, scope_info).deref().base.base)
 }
 
-pub unsafe fn runtime_delete_lookup_slot(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_delete_lookup_slot(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_delete_lookup_slot_impl(args, isolate).base.ptr()
+    runtime_delete_lookup_slot_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_delete_lookup_slot_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_delete_lookup_slot_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let name = args.at::<String>(0);
+    let name = args.at::<String, Handle_2<String>>(0);
     let mut index: i32 = 0;
     let mut attributes: PropertyAttributes = 0;
     let mut flag = InitializationFlag::NeedsInitialization;
     let mut mode = VariableMode::Let;
-    let context = Handle::with_object(Isolate::context(isolate), isolate);
-    let holder = DirectHandle::from_handle(Context::lookup(
+    let context = Handle_2::with_object(isolate.context(), isolate);
+    let holder = DirectHandle::<Object, Handle<Object>>::from_handle(Context::lookup(
         context,
         name,
         ContextLookupFlags::FOLLOW_CHAINS,
-        &raw mut index,
-        &raw mut attributes,
-        &raw mut flag,
-        &raw mut mode,
-        ptr::null_mut(),
+        index.p(),
+        attributes.p(),
+        flag.p(),
+        mode.p(),
+        Ptr::null(),
     ));
     // If the slot was not found the result is true.
     if holder.is_null() {
         // In case of JSProxy, an exception might have been thrown.
-        if Isolate::has_exception(isolate) {
+        if isolate.has_exception() {
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).true_value().base.base.base);
@@ -1398,41 +1211,39 @@ pub unsafe fn runtime_delete_lookup_slot_impl(args: RuntimeArguments, isolate: *
         TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base)
     );
     TaggedObject::from_tagged_impl(
-        ReadOnlyRoots::from_isolate(isolate).boolean_value(Maybe::from_just(&raw const result)).base.base.base,
+        ReadOnlyRoots::from_isolate(isolate).boolean_value(result.from_just()).base.base.base,
     )
 }
 
 pub unsafe fn load_lookup_slot(
-    isolate: *mut Isolate,
-    name: Handle<String>,
+    isolate: Ptr<Isolate>,
+    name: Handle_2<String>,
     should_throw: ShouldThrow,
-    receiver_return: *mut Handle<Object>,
+    receiver_return: Ptr<Handle<Object>>,
 ) -> MaybeDirectHandle<Object> {
     let mut index: i32 = 0;
     let mut attributes: PropertyAttributes = 0;
     let mut flag = InitializationFlag::NeedsInitialization;
     let mut mode = VariableMode::Let;
-    let context = Handle::with_object(Isolate::context(isolate), isolate);
+    let context = Handle_2::with_object(isolate.context(), isolate);
     let holder = Context::lookup(
         context,
         name,
         ContextLookupFlags::FOLLOW_CHAINS,
-        &raw mut index,
-        &raw mut attributes,
-        &raw mut flag,
-        &raw mut mode,
-        ptr::null_mut(),
+        index.p(),
+        attributes.p(),
+        flag.p(),
+        mode.p(),
+        Ptr::null(),
     );
-    if Isolate::has_exception(isolate) {
+    if isolate.has_exception() {
         return MaybeDirectHandle::new();
     }
-    if !holder.base.is_null() && is_source_text_module(holder.deref_object()) {
-        let receiver = Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+    if !holder.is_null() && is_source_text_module(holder.deref_object()) {
+        let receiver = Handle::<Object>::from_handle(isolate.factory().undefined_value());
         let mut value = SourceTextModule::load_variable(
             isolate,
-            DirectHandle::from_handle(cast::<SourceTextModule, Object, _, Handle<SourceTextModule>>(holder)),
+            DirectHandle::from_handle(cast::<SourceTextModule, Object, _, Handle_2<SourceTextModule>>(holder)),
             index,
         );
         // Check for uninitialized bindings. This looks at the value rather than
@@ -1442,40 +1253,37 @@ pub unsafe fn load_lookup_slot(
             throw_new_error!(isolate, new_reference_error_with_args_string_handle(MessageTemplate::NotDefined, name));
         }
         if !receiver_return.is_null() {
-            *receiver_return = receiver;
+            *receiver_return.m() = receiver;
         }
-        return MaybeDirectHandle::from_handle(value);
+        return MaybeDirectHandle::from_handle::<Object, _>(value);
     }
     if index != Context::NOT_FOUND {
         rt::dcheck!(is_context(holder.deref_object()));
-        let holder_context = DirectHandle::from_handle(cast::<Context, Object, _, Handle<Context>>(holder));
+        let holder_context =
+            <DirectHandle<Context>>::from_handle(cast::<Context, Object, _, Handle_2<Context>>(holder));
         // If the "property" we were looking for is a local variable, the
         // receiver is the global object; see ECMA-262, 3rd., 10.1.6 and 10.2.3.
-        let receiver = Handle::<Object>::from_handle(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        ));
+        let receiver = Handle::<Object>::from_handle(isolate.factory().undefined_value());
         // Check for uninitialized bindings.
-        if matches!(flag, InitializationFlag::NeedsInitialization)
-            && Context::is_element_tdz_hole(holder_context.arrow().arrow().arrow(), index)
-        {
+        if matches!(flag, InitializationFlag::NeedsInitialization) && holder_context.is_element_tdz_hole(index) {
             throw_new_error!(isolate, new_reference_error_with_args_string_handle(MessageTemplate::NotDefined, name));
         }
         if !receiver_return.is_null() {
-            *receiver_return = receiver;
+            *receiver_return.m() = receiver;
         }
         let mut value = Context::get_context(holder_context, index, isolate);
         rt::dcheck!(!is_tdz_hole_object(value.deref_object()));
-        return MaybeDirectHandle::from_direct_handle(value);
+        return MaybeDirectHandle::from_direct_handle_2(value);
     }
     // Otherwise, if the slot was found the holder is a context extension
     // object, subject of a with, or a global object.  We read the named
     // property from it.
-    if !holder.base.is_null() {
+    if !holder.is_null() {
         // No need to unhole the value here.  This is taken care of by the
         // GetProperty function.
-        let mut value = DirectHandle::<Object>::new();
-        assign_return_on_exception_3!(
-            &raw mut value,
+        let mut value = DirectHandle::<Object, Handle<Object>>::new();
+        assign_return_on_exception_2!(
+            value.p(),
             Object::get_property_isolate(
                 isolate,
                 DirectHandle::from_handle(cast::<JSAny, Object, _, Handle<JSAny>>(holder)),
@@ -1483,18 +1291,15 @@ pub unsafe fn load_lookup_slot(
             )
         );
         if !receiver_return.is_null() {
-            *receiver_return = if is_js_global_object(holder.deref_object())
+            *receiver_return.m() = if is_js_global_object(holder.deref_object())
                 || is_js_context_extension_object(holder.deref_object())
             {
-                cast::<Object, Undefined, _, Handle<Object>>(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                    isolate,
-                )
-                    as *mut FactoryBase<Factory>))
+                cast::<Object, Undefined, _, Handle<Object>>(isolate.factory().undefined_value())
             } else {
                 holder
             };
         }
-        return MaybeDirectHandle::from_direct_handle(value);
+        return MaybeDirectHandle::from_direct_handle_2(value);
     }
     if matches!(should_throw, ShouldThrow::ThrowOnError) {
         // The property doesn't exist - throw exception.
@@ -1502,107 +1307,103 @@ pub unsafe fn load_lookup_slot(
     }
     // The property doesn't exist - return undefined.
     if !receiver_return.is_null() {
-        *receiver_return = Handle::from_handle(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ));
+        *receiver_return.m() = Handle::from_handle(isolate.factory().undefined_value());
     }
-    MaybeDirectHandle::from_handle(FactoryBase::<Factory>::undefined_value(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>
-    ))
+    MaybeDirectHandle::from_handle::<Undefined, _>(isolate.factory().undefined_value())
 }
 
-pub unsafe fn runtime_load_lookup_slot(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+pub unsafe fn runtime_load_lookup_slot(args_length: i32, args_object: Ptr<usize>, isolate: Ptr<Isolate>) -> usize {
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_load_lookup_slot_impl(args, isolate).base.ptr()
+    runtime_load_lookup_slot_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_lookup_slot_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_load_lookup_slot_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let name = args.at::<String>(0);
-    return_result_or_failure!(isolate, load_lookup_slot(isolate, name, ShouldThrow::ThrowOnError, ptr::null_mut()));
+    let name = args.at::<String, Handle_2<String>>(0);
+    return_result_or_failure!(isolate, load_lookup_slot(isolate, name, ShouldThrow::ThrowOnError, Ptr::null()));
 }
 
 pub unsafe fn runtime_load_lookup_slot_inside_typeof(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_load_lookup_slot_inside_typeof_impl(args, isolate).base.ptr()
+    runtime_load_lookup_slot_inside_typeof_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_load_lookup_slot_inside_typeof_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let name = args.at::<String>(0);
-    return_result_or_failure!(isolate, load_lookup_slot(isolate, name, ShouldThrow::DontThrow, ptr::null_mut()));
+    let name = args.at::<String, Handle_2<String>>(0);
+    return_result_or_failure!(isolate, load_lookup_slot(isolate, name, ShouldThrow::DontThrow, Ptr::null()));
 }
 
 pub unsafe fn runtime_load_lookup_slot_for_call(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> ObjectPair {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
     runtime_load_lookup_slot_for_call_impl(args, isolate)
 }
 
 #[inline(always)]
-pub unsafe fn runtime_load_lookup_slot_for_call_impl(args: RuntimeArguments, isolate: *mut Isolate) -> ObjectPair {
+pub unsafe fn runtime_load_lookup_slot_for_call_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> ObjectPair {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(1, args.length());
-    let name = args.at::<String>(0);
-    let mut value = DirectHandle::<Object>::new();
+    let name = args.at::<String, Handle_2<String>>(0);
+    let mut value = DirectHandle::<Object, Handle<Object>>::new();
     let mut receiver = Handle::<Object>::new();
-    assign_return_on_exception_value!(
-        &raw mut value,
-        load_lookup_slot(isolate, name, ShouldThrow::ThrowOnError, &raw mut receiver),
-        make_pair(
+    if !load_lookup_slot(isolate, name, ShouldThrow::ThrowOnError, receiver.p()).to_direct_handle_ptr(value.p()) {
+        rt::dcheck!(isolate.has_exception());
+        return make_pair(
             TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base),
-            TaggedObject::new()
-        )
-    );
+            TaggedObject::new(),
+        );
+    }
     make_pair(value.deref_object(), receiver.deref_object())
 }
 
 pub unsafe fn runtime_load_lookup_slot_for_call_baseline(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_load_lookup_slot_for_call_baseline_impl(args, isolate).base.ptr()
+    runtime_load_lookup_slot_for_call_baseline_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_load_lookup_slot_for_call_baseline_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let name = args.at::<String>(0);
+    let name = args.at::<String, Handle_2<String>>(0);
     // Output pair is returned into two consecutive stack slots.
     let value_ret = args.slot_from_address_at(1, 0);
     let receiver_ret = args.slot_from_address_at(1, -1);
     let mut receiver = Handle::<Object>::new();
-    let mut value = DirectHandle::<Object>::new();
-    if !load_lookup_slot(isolate, name, ShouldThrow::ThrowOnError, &raw mut receiver).to_handle(&raw mut value) {
-        rt::dcheck!(Isolate::has_exception(isolate));
+    let mut value = DirectHandle::<Object, Handle<Object>>::new();
+    if !load_lookup_slot(isolate, name, ShouldThrow::ThrowOnError, receiver.p()).to_handle_direct_handle_ptr(value.p())
+    {
+        rt::dcheck!(isolate.has_exception());
         value_ret
             .store(TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base));
         receiver_ret.store(TaggedObject::new());
@@ -1614,10 +1415,10 @@ pub unsafe fn runtime_load_lookup_slot_for_call_baseline_impl(
 }
 
 pub unsafe fn store_lookup_slot(
-    isolate: *mut Isolate,
-    context: Handle<Context>,
-    name: Handle<String>,
-    mut value: DirectHandle<Object>,
+    isolate: Ptr<Isolate>,
+    context: Handle_2<Context>,
+    name: Handle_2<String>,
+    mut value: DirectHandle<Object, Handle<Object>>,
     language_mode: LanguageMode,
     context_lookup_flags: ContextLookupFlags,
 ) -> MaybeDirectHandle<Object> {
@@ -1630,19 +1431,24 @@ pub unsafe fn store_lookup_slot(
         context,
         name,
         context_lookup_flags,
-        &raw mut index,
-        &raw mut attributes,
-        &raw mut flag,
-        &raw mut mode,
-        &raw mut is_sloppy_function_name,
+        index.p(),
+        attributes.p(),
+        flag.p(),
+        mode.p(),
+        is_sloppy_function_name.p(),
     );
-    if holder.base.is_null() {
+    if holder.is_null() {
         // In case of JSProxy, an exception might have been thrown.
-        if Isolate::has_exception(isolate) {
+        if isolate.has_exception() {
             return MaybeDirectHandle::new();
         }
     } else if is_source_text_module(holder.deref_object()) {
-        let module = DirectHandle::from_handle(cast::<SourceTextModule, Object, _, Handle<SourceTextModule>>(holder));
+        let module = <DirectHandle<SourceTextModule>>::from_handle(cast::<
+            SourceTextModule,
+            Object,
+            _,
+            Handle_2<SourceTextModule>,
+        >(holder));
         // Check for uninitialized bindings, see load_lookup_slot.
         if is_tdz_hole_object(SourceTextModule::load_variable(isolate, module, index).deref_object()) {
             throw_new_error!(isolate, new_reference_error_with_args_string_handle(MessageTemplate::NotDefined, name));
@@ -1652,99 +1458,88 @@ pub unsafe fn store_lookup_slot(
         } else {
             throw_new_error!(isolate, new_type_error(MessageTemplate::ConstAssign));
         }
-        return MaybeDirectHandle::from_direct_handle(value);
+        return MaybeDirectHandle::from_direct_handle_2(value);
     }
     // The property was found in a context slot.
     if index != Context::NOT_FOUND {
-        let holder_context = cast::<Context, Object, _, Handle<Context>>(holder);
-        if matches!(flag, InitializationFlag::NeedsInitialization)
-            && Context::is_element_tdz_hole(holder_context.arrow().arrow(), index)
-        {
+        let holder_context = cast::<Context, Object, _, Handle_2<Context>>(holder);
+        if matches!(flag, InitializationFlag::NeedsInitialization) && holder_context.is_element_tdz_hole(index) {
             throw_new_error!(isolate, new_reference_error_with_args_string_handle(MessageTemplate::NotDefined, name));
         }
         if (attributes & READ_ONLY) == 0 {
             Context::set_context(DirectHandle::from_handle(holder_context), index, value, isolate);
-            let scope_info = Context::scope_info(holder_context.arrow().arrow());
-            let var_index = index.wrapping_sub(ScopeInfo::context_header_length(scope_info.arrow()));
-            if matches!(
-                ScopeInfo::context_local_maybe_assigned_flag(scope_info.arrow(), var_index),
-                MaybeAssignedFlag::NotAssigned
-            ) {
+            let scope_info = holder_context.scope_info();
+            let var_index = index.wrapping_sub(scope_info.context_header_length());
+            if matches!(scope_info.context_local_maybe_assigned_flag(var_index), MaybeAssignedFlag::NotAssigned) {
                 // Debug-evaluate can overwrite a context slot that was statically
                 // marked NotAssigned when the enclosing scope was parsed.
-                Isolate::mark_context_slot_not_assigned_is_unreliable(isolate);
+                isolate.mark_context_slot_not_assigned_is_unreliable();
             }
         } else if !is_sloppy_function_name || is_strict(language_mode) {
             throw_new_error!(isolate, new_type_error(MessageTemplate::ConstAssign));
         }
-        return MaybeDirectHandle::from_direct_handle(value);
+        return MaybeDirectHandle::from_direct_handle_2(value);
     }
     // Slow case: The property is not in a context slot.  It is either in a
     // context extension object, a property of the subject of a with, or a
     // property of the global object.
     let object: DirectHandle<JSReceiver> = if attributes != ABSENT {
         // The property exists on the holder.
-        DirectHandle::from_handle(cast::<JSReceiver, Object, _, Handle<JSReceiver>>(holder))
+        <DirectHandle<JSReceiver>>::from_handle(cast::<JSReceiver, Object, _, Handle_2<JSReceiver>>(holder))
     } else if is_strict(language_mode) {
         // If absent in strict mode: throw.
-        Isolate::throw(
-            isolate,
+        isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_reference_error_with_args_string_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::NotDefined,
-                    name,
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_reference_error_with_args_string_handle(MessageTemplate::NotDefined, name)
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
         return MaybeDirectHandle::from_null_maybe_type(NULL_MAYBE);
     } else {
         // If absent in sloppy mode: add the property to the global object.
-        DirectHandle::<JSReceiver>::from_direct_handle_js_global_object(direct_handle_tagged::<
-            JSGlobalObject,
-            Tagged<JSGlobalObject>,
-        >(
-            Context::global_object(context.arrow().arrow()),
+        <DirectHandle<JSReceiver>>::from_direct_handle_js_global_object(direct_handle_tagged(
+            context.global_object(),
             isolate,
         ))
     };
-    assign_return_on_exception_3!(
-        &raw mut value,
+    assign_return_on_exception_2!(
+        value.p(),
         Object::set_property_isolate(
             isolate,
             DirectHandle::from_direct_handle_js_receiver(object),
             DirectHandle::from_handle_string(name),
             value,
             StoreOrigin::MaybeKeyed,
-            nothing_should_throw()
+            nothing::<ShouldThrow>()
         )
     );
-    MaybeDirectHandle::from_direct_handle(value)
+    MaybeDirectHandle::from_direct_handle_2(value)
 }
 
 pub unsafe fn runtime_store_lookup_slot_sloppy(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_store_lookup_slot_sloppy_impl(args, isolate).base.ptr()
+    runtime_store_lookup_slot_sloppy_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_store_lookup_slot_sloppy_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_store_lookup_slot_sloppy_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let name = args.at::<String>(0);
-    let value = DirectHandle::from_handle(args.at::<Object>(1));
-    let context = Handle::with_object(Isolate::context(isolate), isolate);
+    let name = args.at::<String, Handle_2<String>>(0);
+    let value = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
+    let context = Handle_2::with_object(isolate.context(), isolate);
     return_result_or_failure!(
         isolate,
         store_lookup_slot(isolate, context, name, value, LanguageMode::Sloppy, ContextLookupFlags::FOLLOW_CHAINS)
@@ -1753,22 +1548,22 @@ pub unsafe fn runtime_store_lookup_slot_sloppy_impl(args: RuntimeArguments, isol
 
 pub unsafe fn runtime_store_lookup_slot_strict(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_store_lookup_slot_strict_impl(args, isolate).base.ptr()
+    runtime_store_lookup_slot_strict_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
-pub unsafe fn runtime_store_lookup_slot_strict_impl(args: RuntimeArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn runtime_store_lookup_slot_strict_impl(args: RuntimeArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let name = args.at::<String>(0);
-    let value = DirectHandle::from_handle(args.at::<Object>(1));
-    let context = Handle::with_object(Isolate::context(isolate), isolate);
+    let name = args.at::<String, Handle_2<String>>(0);
+    let value = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
+    let context = Handle_2::with_object(isolate.context(), isolate);
     return_result_or_failure!(
         isolate,
         store_lookup_slot(isolate, context, name, value, LanguageMode::Strict, ContextLookupFlags::FOLLOW_CHAINS)
@@ -1779,29 +1574,28 @@ pub unsafe fn runtime_store_lookup_slot_strict_impl(args: RuntimeArguments, isol
 /// function hoisting which leaks out of an eval.
 pub unsafe fn runtime_store_lookup_slot_sloppy_hoisting(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
     // Store into a dynamic declaration context for sloppy-mode block-scoped
     // function hoisting which leaks out of an eval.
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_store_lookup_slot_sloppy_hoisting_impl(args, isolate).base.ptr()
+    runtime_store_lookup_slot_sloppy_hoisting_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_store_lookup_slot_sloppy_hoisting_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let name = args.at::<String>(0);
-    let value = DirectHandle::from_handle(args.at::<Object>(1));
+    let name = args.at::<String, Handle_2<String>>(0);
+    let value = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
     let lookup_flags = ContextLookupFlags::DONT_FOLLOW_CHAINS;
-    let declaration_context =
-        Handle::with_object(Context::declaration_context(Isolate::context(isolate).arrow()), isolate);
+    let declaration_context = Handle_2::with_object(isolate.context().declaration_context(), isolate);
     return_result_or_failure!(
         isolate,
         store_lookup_slot(isolate, declaration_context, name, value, LanguageMode::Sloppy, lookup_flags)
@@ -1810,37 +1604,34 @@ pub unsafe fn runtime_store_lookup_slot_sloppy_hoisting_impl(
 
 pub unsafe fn runtime_store_global_no_hole_check_for_repl_let_or_const(
     args_length: i32,
-    args_object: *mut usize,
-    isolate: *mut Isolate,
+    args_object: Ptr<usize>,
+    isolate: Ptr<Isolate>,
 ) -> usize {
-    rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
-    rt::dcheck!(Isolate::is_on_central_stack(isolate));
+    rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
+    rt::dcheck!(isolate.is_on_central_stack());
     let args = RuntimeArguments::new(args_length, args_object);
-    runtime_store_global_no_hole_check_for_repl_let_or_const_impl(args, isolate).base.ptr()
+    runtime_store_global_no_hole_check_for_repl_let_or_const_impl(args, isolate).ptr()
 }
 
 #[inline(always)]
 pub unsafe fn runtime_store_global_no_hole_check_for_repl_let_or_const_impl(
     args: RuntimeArguments,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
 ) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     // DCHECK_EQ(2, args.length());
-    let name = DirectHandle::from_handle(args.at::<String>(0));
-    let value = DirectHandle::from_handle(args.at::<Object>(1));
-    let native_context = DirectHandle::<Context>::from_handle_native_context(Isolate::native_context(isolate));
+    let name = <DirectHandle<String>>::from_handle(args.at::<String, Handle_2<String>>(0));
+    let value = DirectHandle::<Object, Handle<Object>>::from_handle(args.at::<Object, Handle<Object>>(1));
+    let native_context = <DirectHandle<Context>>::from_handle_native_context(isolate.native_context());
     let script_contexts =
-        DirectHandle::with_object(Context::script_context_table(native_context.arrow().arrow().arrow()), isolate);
+        <DirectHandle<ScriptContextTable>>::with_object(native_context.script_context_table(), isolate);
     let mut lookup_result = rt::room!(VariableLookupResult);
-    let found = ScriptContextTable::lookup(script_contexts.arrow().arrow().arrow(), name, &raw mut lookup_result);
+    let found = script_contexts.lookup(name, lookup_result.p());
     check!(found, c"found");
-    let script_context = DirectHandle::with_object(
-        ScriptContextTable::get(script_contexts.arrow().arrow().arrow(), lookup_result.context_index),
-        isolate,
-    );
+    let script_context =
+        <DirectHandle<Context>>::with_object(script_contexts.get(lookup_result.context_index), isolate);
     if matches!(lookup_result.mode, VariableMode::Const) {
-        Context::set_no_cell(
-            script_context.arrow().arrow().arrow(),
+        script_context.set_no_cell(
             lookup_result.slot_index,
             value.deref_object(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,

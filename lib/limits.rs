@@ -11,6 +11,7 @@
 
 use std::marker::PhantomData;
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::MaxDigits10;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]

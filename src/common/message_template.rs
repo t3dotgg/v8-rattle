@@ -4,6 +4,10 @@
 //
 // From src/common/message-template.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum MessageTemplate {

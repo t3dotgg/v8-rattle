@@ -4,6 +4,10 @@
 //
 // From include/v8-external-memory-accounter.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// This class is used to give V8 an indication of the amount of externally
 /// allocated memory that is kept alive by JavaScript objects. V8 uses this to
 /// decide when to perform garbage collections. Registering externally allocated
@@ -19,5 +23,5 @@ pub struct ExternalMemoryAccounter {
 
 impl rt::Destroy for ExternalMemoryAccounter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExternalMemoryAccounter) { ExternalMemoryAccounter::destroy(this) }
+    unsafe fn destroy(this: *mut ExternalMemoryAccounter) { ExternalMemoryAccounter::destroy(&*this) }
 }

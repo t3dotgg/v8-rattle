@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/thread_cache.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub const INVALID_THREAD_CACHE_INDEX: usize = usize::MAX;
 
 /// Static only struct, working as a wrapper of internal::ThreadCache.

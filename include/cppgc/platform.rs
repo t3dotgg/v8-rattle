@@ -7,6 +7,7 @@
 use std::ptr;
 use crate::include::v8_platform::{JobHandle, JobTask, PageAllocator, TaskPriority, TaskRunner, TracingController};
 use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Interface for observing object-level allocations and deallocations in cppgc.
 ///
@@ -15,20 +16,20 @@ use crate::lib::memory::{default_delete, shared_ptr, unique_ptr};
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllocationSampler {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl AllocationSampler {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(ALLOCATION_SAMPLER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(ALLOCATION_SAMPLER_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_get_sample_interval(this: *const Self) -> usize {
-        ((**(this as *const *const AllocationSamplerVtable)).get_sample_interval)(this)
+    pub unsafe fn dyn_get_sample_interval(&self) -> usize {
+        ((*self.p().cast::<Ptr<AllocationSamplerVtable>>()).get_sample_interval)(self.p().raw())
     }
 
     /// Returns the desired sampling interval in bytes. Embedders must return a
@@ -37,7 +38,7 @@ impl AllocationSampler {
     ///
     /// \returns the configured mean sampling interval in bytes, or 0 if unset.
     #[inline]
-    pub unsafe fn get_sample_interval(this: *const Self) -> usize { 0 }
+    pub unsafe fn get_sample_interval(&self) -> usize { 0 }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Invoked when an object or memory chunk is allocated. Must not allocate on
@@ -49,8 +50,8 @@ impl AllocationSampler {
     /// \returns true if this allocation was selected as a sample and should be
     /// tracked for deallocation, false otherwise.
     #[inline(always)]
-    pub unsafe fn on_allocated(this: *mut Self, address: *mut rt::c_void, size: usize) -> bool {
-        ((**(this as *const *const AllocationSamplerVtable)).on_allocated)(this, address, size)
+    pub unsafe fn on_allocated(&self, address: Ptr<rt::c_void>, size: usize) -> bool {
+        ((*self.p().cast::<Ptr<AllocationSamplerVtable>>()).on_allocated)(self.p().raw(), address.raw(), size)
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -60,8 +61,8 @@ impl AllocationSampler {
     ///
     /// \param address Pointer to the allocated memory.
     #[inline(always)]
-    pub unsafe fn on_freed(this: *mut Self, address: *mut rt::c_void) {
-        ((**(this as *const *const AllocationSamplerVtable)).on_freed)(this, address)
+    pub unsafe fn on_freed(&self, address: Ptr<rt::c_void>) {
+        ((*self.p().cast::<Ptr<AllocationSamplerVtable>>()).on_freed)(self.p().raw(), address.raw())
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -75,8 +76,8 @@ impl AllocationSampler {
     /// \returns true if the moved allocation was selected as a sample and should
     /// be tracked for deallocation, false otherwise.
     #[inline(always)]
-    pub unsafe fn on_move(this: *mut Self, from: *mut rt::c_void, to: *mut rt::c_void, size: usize) -> bool {
-        ((**(this as *const *const AllocationSamplerVtable)).on_move)(this, from, to, size)
+    pub unsafe fn on_move(&self, from: Ptr<rt::c_void>, to: Ptr<rt::c_void>, size: usize) -> bool {
+        ((*self.p().cast::<Ptr<AllocationSamplerVtable>>()).on_move)(self.p().raw(), from.raw(), to.raw(), size)
     }
 }
 
@@ -98,12 +99,12 @@ pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AllocationSamplerVtable {
-            destroy: AllocationSampler::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AllocationSampler::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            get_sample_interval: AllocationSampler::get_sample_interval,
+            get_sample_interval: |p0| unsafe { (*p0).get_sample_interval() },
             on_allocated: |p0, p1, p2| rt::pure_virtual(),
             on_freed: |p0, p1| rt::pure_virtual(),
             on_move: |p0, p1, p2, p3| rt::pure_virtual(),
@@ -114,56 +115,53 @@ pub static ALLOCATION_SAMPLER_VTABLE: rt::Const<(rt::VTable<AllocationSamplerVta
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Platform {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl Platform {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(PLATFORM_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(PLATFORM_VTABLE)) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     /// \returns the allocator used by cppgc to allocate its heap and various
     /// support structures. Returning nullptr results in using the `PageAllocator`
     /// provided by `cppgc::initialize_process()` instead.
     #[inline(always)]
-    pub unsafe fn get_page_allocator(this: *mut Self) -> *mut PageAllocator {
-        ((**(this as *const *const PlatformVtable)).get_page_allocator)(this)
+    pub unsafe fn get_page_allocator(&self) -> Ptr<PageAllocator> {
+        Ptr::new(((*self.p().cast::<Ptr<PlatformVtable>>()).get_page_allocator)(self.p().raw()))
     }
 
     #[cfg(not(feature = "libv8.so"))]
     /// Foreground task runner that should be used by a Heap.
     #[inline]
-    pub unsafe fn get_foreground_task_runner(this: *mut Self) -> shared_ptr<TaskRunner> {
-        Self::dyn_get_foreground_task_runner(this, TaskPriority::UserBlocking)
+    pub unsafe fn get_foreground_task_runner(&self) -> shared_ptr<TaskRunner> {
+        self.dyn_get_foreground_task_runner(TaskPriority::UserBlocking)
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_get_foreground_task_runner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
-        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner_2)(this, priority as u8)
+    pub unsafe fn dyn_get_foreground_task_runner(&self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
+        ((*self.p().cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner_2)(self.p().raw(), priority as u8)
     }
 
     /// Returns a TaskRunner with a specific |priority| which can be used to post a
     /// task on the foreground thread.
     #[inline]
-    pub unsafe fn get_foreground_task_runner_with_priority(
-        this: *mut Self,
-        priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner> {
-        <shared_ptr<TaskRunner>>::from_mutrtcvoid(ptr::null_mut())
+    pub unsafe fn get_foreground_task_runner_with_priority(&self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
+        shared_ptr::from_ptrrtcvoid(Ptr::null())
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
     pub unsafe fn dyn_post_job(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         job_task: unique_ptr<JobTask, default_delete<JobTask>>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        ((**(this as *const *const PlatformVtable)).post_job)(this, priority as u8, rt::same_bytes(job_task))
+        ((*self.p().cast::<Ptr<PlatformVtable>>()).post_job)(self.p().raw(), priority as u8, rt::same_bytes(job_task))
     }
 
     /// Posts `job_task` to run in parallel. Returns a `JobHandle` associated with
@@ -225,12 +223,12 @@ impl Platform {
     /// \endcode
     #[inline]
     pub unsafe fn post_job(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        let _job_task = rt::guard(&raw mut job_task);
-        unique_ptr::from_mutrtcvoid(ptr::null_mut())
+        let _job_task = rt::guard(job_task.p());
+        unique_ptr::from_ptrrtcvoid(Ptr::null())
     }
 }
 
@@ -253,19 +251,22 @@ pub static PLATFORM_VTABLE: rt::Const<(rt::VTable<PlatformVtable>,)> = rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PlatformVtable {
-        destroy: Platform::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Platform::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_page_allocator: |p0| rt::pure_virtual(),
         monotonically_increasing_time: |p0| rt::pure_virtual(),
-        get_foreground_task_runner: Platform::get_foreground_task_runner,
+        get_foreground_task_runner: |p0| unsafe { (*p0).get_foreground_task_runner() },
         get_foreground_task_runner_2: |p0, p1| unsafe {
-            Platform::get_foreground_task_runner_with_priority(p0, TaskPriority::from_raw(p1))
+            (*p0).get_foreground_task_runner_with_priority(TaskPriority::from_raw(p1))
         },
-        post_job: |p0, p1, p2| unsafe { Platform::post_job(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2)) },
-        get_tracing_controller: Platform::get_tracing_controller,
+        post_job: |p0, p1, p2| unsafe { (*p0).post_job(TaskPriority::from_raw(p1), rt::same_bytes(p2)) },
+        get_tracing_controller: |p0| unsafe {
+            let p_ = (*p0).get_tracing_controller();
+            p_.raw()
+        },
     },
 },));
 

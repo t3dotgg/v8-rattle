@@ -6,6 +6,7 @@
 
 use crate::lib::string_view::string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static STR_LITERAL0: rt::Const<string_view> = rt::Const::new(string_view::of(c"$"));
 
@@ -1192,4 +1193,4 @@ pub struct CharSet18 {
 }
 
 #[inline]
-pub unsafe fn in_pattern_grammar(ret: *mut InGrammarImpl) { *ret = InGrammarImpl::new(); }
+pub unsafe fn in_pattern_grammar(ret: Ptr<InGrammarImpl>) { *ret.m() = InGrammarImpl::new(); }

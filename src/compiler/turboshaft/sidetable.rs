@@ -5,12 +5,11 @@
 // From src/compiler/turboshaft/sidetable.h
 
 use std::marker::PhantomData;
-use crate::include::v8_maybe::{Dtor, New, NewWithZone};
+use crate::include::v8_maybe::New;
 use crate::lib::algorithm::fill;
 use crate::lib::functional::equal_to;
-use crate::lib::optional::{AssignMoveOperationStateLiveness, optional};
-use crate::lib::tuple::{tuple_0, tuple_1};
-use crate::lib::utility::{pair, swap_mut_2};
+use crate::lib::optional::optional_3;
+use crate::lib::utility::{pair, swap_mut_zone_vector};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::common::globals::NO_SOURCE_POSITION;
 use crate::src::compiler::turboshaft::dead_code_elimination_reducer::OperationStateLiveness;
@@ -21,21 +20,18 @@ use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTableK
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducerDeduplicator;
 use crate::src::compiler::turboshaft::types::Type;
-use crate::src::heap::memory_pool::Ctor;
+use crate::src::maglev::maglev_kna_map;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::{
-    ZoneAbslFlatHashMap, ZoneAbslFlatHashMapBlockIndex, ZoneAbslFlatHashMapStringEscapeAnalysisReducerDeduplicator,
-    ZoneVector,
-};
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{FlatHashMapPolicy, FlatHashMapPolicyBase};
+use crate::src::zone::zone_containers::{ZoneAbslFlatHashMap, ZoneAbslFlatHashMapBlockIndex, ZoneVector};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{EmplaceAt, raw_hash_map};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    FindOrPrepareInsertSmall, RawHashSetBlockIndex, RawHashSetIteratorZoneAllocator, ToSlot, Value_2, ne_2,
-    ne_const_iterator, raw_hash_set, raw_hash_set_const_iterator,
+    FindOrPrepareInsertSmall, RawHashSetBlockIndex, RawHashSetIteratorZoneAllocator, ToSlot, Value_2, ne,
+    ne_const_iterator, raw_hash_set,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This sidetable is a conceptually infinite mapping from Turboshaft operation
 /// indices to values. It grows automatically and default-initializes the table
@@ -48,140 +44,142 @@ pub struct GrowingSidetable<T, Key> {
 }
 
 pub type GrowingSidetableSnapshotTableSnapshot =
-    GrowingSidetable<optional<SnapshotTableSnapshot<OpIndex, VariableData>>, BlockIndex>;
+    GrowingSidetable<optional_3<SnapshotTableSnapshot<OpIndex, VariableData>>, BlockIndex>;
 
 pub type GrowingSidetableSnapshotTableSnapshot_2 =
-    GrowingSidetable<optional<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>, BlockIndex>;
+    GrowingSidetable<optional_3<SnapshotTableSnapshot<StoreObservability, MaybeRedundantStoresKeyData>>, BlockIndex>;
 
-pub type GrowingSidetableType = GrowingSidetable<optional<SnapshotTableKey<Type, NoKeyData>>, OpIndex>;
+pub type GrowingSidetableType = GrowingSidetable<optional_3<SnapshotTableKey<Type, NoKeyData>>, OpIndex>;
 
 impl GrowingSidetable<Type, OpIndex> {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        ZoneVector::construct_move(&raw mut (*this).table, &raw mut (*other).table);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.table.construct_move(other.table.p()); }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        ZoneVector::assign_move(&raw mut (*this).table, &raw mut (*other).table);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.table.assign_move(other.table.p());
+        self.p()
     }
 
     /// Reset by filling the table with the default value instead of shrinking to
     /// keep the memory for later phases.
     #[inline]
-    pub unsafe fn reset_type(this: *mut Self) {
-        {
-            rt::local!(t, Type);
-            fill(ZoneVector::begin_mut(&raw mut (*this).table), ZoneVector::end_mut(&raw mut (*this).table), {
-                Type::construct(t);
-                t
-            });
-        }
+    pub unsafe fn reset_type(&self) {
+        rt::local!(t, Type);
+        fill(self.table.begin_mut(), self.table.end_mut(), {
+            t.construct();
+            t
+        });
     }
 
     #[inline]
-    pub unsafe fn with_size(size: usize, initial_value: *const Type, zone: *mut Zone) -> Self {
+    pub unsafe fn with_size(size: usize, initial_value: Ptr<Type>, zone: Ptr<Zone>) -> Self {
         Self { table: ZoneVector::with_size_and_def(size, *initial_value, zone), _of: PhantomData }
     }
 }
 
-impl<T: Copy, Key: Copy> GrowingSidetable<T, Key> {
+impl<T: Copy> GrowingSidetable<T, BlockIndex> {
     #[inline]
-    pub unsafe fn index(this: *mut Self, index: Key) -> *mut T
-    where
-        Key: Id,
-        ZoneVector<T>: Resize,
-    {
-        // DCHECK(index.valid());
-        let i = <Key as Id>::id(index) as usize;
-        if i >= ZoneVector::size(&raw const (*this).table) {
-            <ZoneVector<T> as Resize>::resize(&raw mut (*this).table, Self::next_size(this, i));
-            // Make sure we also get access to potential over-allocation by
-            // `resize()`.
-            <ZoneVector<T> as Resize>::resize(&raw mut (*this).table, ZoneVector::capacity(&raw const (*this).table));
-        }
-        ZoneVector::index_mut(&raw mut (*this).table, i)
-    }
-
-    /// Constructors are protected: use GrowingBlockSidetable or
-    /// GrowingOpIndexSidetable instead.
-    #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { table: ZoneVector::new(zone), _of: PhantomData } }
-
-    #[inline]
-    // DCHECK_GE(out_of_bounds_index, table.size());
-    pub unsafe fn next_size(this: *const Self, out_of_bounds_index: usize) -> usize {
-        out_of_bounds_index.wrapping_add(out_of_bounds_index / 2).wrapping_add(32)
-    }
-}
-
-impl<T: Copy> GrowingSidetable<T, OpIndex> {
-    #[inline]
-    pub unsafe fn index_op_index(this: *const Self, index: OpIndex) -> *const T
+    pub unsafe fn index(&self, index: BlockIndex) -> Ptr<T>
     where
         ZoneVector<T>: Resize,
     {
         // DCHECK(index.valid());
         let i = index.id() as usize;
-        if i >= ZoneVector::size(&raw const (*(this as *mut Self)).table) {
-            <ZoneVector<T> as Resize>::resize(&raw mut (*(this as *mut Self)).table, Self::next_size(this, i));
+        if i >= self.table.size() {
+            <ZoneVector<T> as Resize>::resize(&self.table, self.next_size(i));
             // Make sure we also get access to potential over-allocation by
             // `resize()`.
-            <ZoneVector<T> as Resize>::resize(
-                &raw mut (*(this as *mut Self)).table,
-                ZoneVector::capacity(&raw const (*(this as *mut Self)).table),
-            );
+            <ZoneVector<T> as Resize>::resize(&self.table, self.table.capacity());
         }
-        ZoneVector::index_mut(&raw mut (*(this as *mut Self)).table, i)
+        self.table.index_mut(i)
+    }
+}
+
+impl<T: Copy> GrowingSidetable<T, OpIndex> {
+    #[inline]
+    pub unsafe fn index(&self, index: OpIndex) -> Ptr<T>
+    where
+        ZoneVector<T>: Resize,
+    {
+        // DCHECK(index.valid());
+        let i = index.id() as usize;
+        if i >= self.table.size() {
+            <ZoneVector<T> as Resize>::resize(&self.table, self.next_size(i));
+            // Make sure we also get access to potential over-allocation by
+            // `resize()`.
+            <ZoneVector<T> as Resize>::resize(&self.table, self.table.capacity());
+        }
+        self.table.index_mut(i)
     }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self)
+    pub unsafe fn index_op_index(&self, index: OpIndex) -> Ptr<T>
+    where
+        ZoneVector<T>: Resize,
+    {
+        // DCHECK(index.valid());
+        let i = index.id() as usize;
+        if i >= self.table.size() {
+            <ZoneVector<T> as Resize>::resize(&self.table, self.next_size(i));
+            // Make sure we also get access to potential over-allocation by
+            // `resize()`.
+            <ZoneVector<T> as Resize>::resize(&self.table, self.table.capacity());
+        }
+        self.table.index_mut(i)
+    }
+
+    #[inline]
+    pub unsafe fn reset(&self)
     where
         T: New,
     {
-        fill(
-            ZoneVector::begin_mut(&raw mut (*this).table),
-            ZoneVector::end_mut(&raw mut (*this).table),
-            &<T as New>::new(),
-        );
+        fill(self.table.begin_mut(), self.table.end_mut(), Ptr::to(&mut <T as New>::new()));
     }
 }
 
 impl GrowingSidetable<SourcePosition, OpIndex> {
     #[inline]
-    pub unsafe fn reset_source_position(this: *mut Self) {
+    pub unsafe fn reset_source_position(&self) {
         fill(
-            ZoneVector::begin_mut(&raw mut (*this).table),
-            ZoneVector::end_mut(&raw mut (*this).table),
-            &SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED),
+            self.table.begin_mut(),
+            self.table.end_mut(),
+            Ptr::to(&mut SourcePosition::new(NO_SOURCE_POSITION, SourcePosition::NOT_INLINED)),
         );
     }
 
     /// Returns `true` if the table never contained any values, even before
     /// `Reset()`.
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { ZoneVector::empty(&raw const (*(this as *mut Self)).table) }
+    pub unsafe fn empty(&self) -> bool { self.table.empty() }
 }
 
-impl<T: Copy, U: Copy> GrowingSidetable<optional<SnapshotTableSnapshot<T, U>>, BlockIndex> {
+impl<T: Copy, Key: Copy> GrowingSidetable<T, Key> {
+    /// Constructors are protected: use GrowingBlockSidetable or
+    /// GrowingOpIndexSidetable instead.
+    #[inline]
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self { Self { table: ZoneVector::new(zone), _of: PhantomData } }
+
+    #[inline]
+    // DCHECK_GE(out_of_bounds_index, table.size());
+    pub unsafe fn next_size(&self, out_of_bounds_index: usize) -> usize {
+        out_of_bounds_index.wrapping_add(out_of_bounds_index / 2).wrapping_add(32)
+    }
+}
+
+impl<T: Copy, U: Copy> GrowingSidetable<optional_3<SnapshotTableSnapshot<T, U>>, BlockIndex> {
     #[inline]
     pub unsafe fn with_size(
         size: usize,
-        initial_value: optional<SnapshotTableSnapshot<T, U>>,
-        zone: *mut Zone,
+        initial_value: optional_3<SnapshotTableSnapshot<T, U>>,
+        zone: Ptr<Zone>,
     ) -> Self {
         Self { table: ZoneVector::with_size_and_def(size, initial_value, zone), _of: PhantomData }
     }
 }
 
-pub trait Id: Sized {
-    unsafe fn id(this: Self) -> u32;
-}
-
 pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, new_size: usize);
+    unsafe fn resize(&self, new_size: usize);
 }
 
 /// A fixed-size sidetable mapping from `Key` to `T`.
@@ -195,40 +193,40 @@ pub struct FixedSidetable<T, Key> {
 
 impl FixedSidetable<OperationStateLiveness, OpIndex> {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        ZoneVector::construct_move(&raw mut (*this).table, &raw mut (*other).table);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.table.construct_move(other.table.p()); }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        ZoneVector::assign_move(&raw mut (*this).table, &raw mut (*other).table);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.table.assign_move(other.table.p());
+        self.p()
     }
 }
 
+impl<T: Copy> FixedSidetable<T, OpIndex> {
+    #[inline]
+    // DCHECK_LT(op.id(), table.size());
+    pub unsafe fn index_mut(&self, op: OpIndex) -> Ptr<T> { self.table.index_mut(op.id() as usize) }
+
+    #[inline]
+    // DCHECK_LT(op.id(), table.size());
+    pub unsafe fn index(&self, op: OpIndex) -> Ptr<T> { self.table.index(op.id() as usize) }
+}
+
+impl<T: Copy> FixedSidetable<T, BlockIndex> {
+    #[inline]
+    // DCHECK_LT(op.id(), table.size());
+    pub unsafe fn index_mut(&self, op: BlockIndex) -> Ptr<T> { self.table.index_mut(op.id() as usize) }
+
+    #[inline]
+    // DCHECK_LT(op.id(), table.size());
+    pub unsafe fn index(&self, op: BlockIndex) -> Ptr<T> { self.table.index(op.id() as usize) }
+}
+
 impl<T: Copy, Key: Copy> FixedSidetable<T, Key> {
-    #[inline]
-    // DCHECK_LT(op.id(), table.size());
-    pub unsafe fn index_mut(this: *mut Self, op: Key) -> *mut T
-    where
-        Key: Id,
-    {
-        ZoneVector::index_mut(&raw mut (*this).table, <Key as Id>::id(op) as usize)
-    }
-
-    #[inline]
-    // DCHECK_LT(op.id(), table.size());
-    pub unsafe fn index(this: *const Self, op: Key) -> *const T
-    where
-        Key: Id,
-    {
-        ZoneVector::index(&raw const (*this).table, <Key as Id>::id(op) as usize)
-    }
-
     /// Constructors are protected: use FixedBlockSidetable or
     /// FixedOpIndexSidetable instead.
     #[inline]
-    pub unsafe fn new(size: usize, zone: *mut Zone) -> Self
+    pub unsafe fn new(size: usize, zone: Ptr<Zone>) -> Self
     where
         T: New,
     {
@@ -236,14 +234,14 @@ impl<T: Copy, Key: Copy> FixedSidetable<T, Key> {
     }
 
     #[inline]
-    pub unsafe fn with_default_value(size: usize, default_value: T, zone: *mut Zone) -> Self {
+    pub unsafe fn with_default_value(size: usize, default_value: T, zone: Ptr<Zone>) -> Self {
         Self { table: ZoneVector::with_size_and_def(size, default_value, zone), _of: PhantomData }
     }
 }
 
 impl FixedSidetable<u8, OpIndex> {
     #[inline]
-    pub unsafe fn new_u8(size: usize, zone: *mut Zone) -> Self {
+    pub unsafe fn new_u8(size: usize, zone: Ptr<Zone>) -> Self {
         Self { table: ZoneVector::<u8>::with_size_u8(size, zone), _of: PhantomData }
     }
 }
@@ -254,20 +252,22 @@ pub struct GrowingBlockSidetable<T> {
     pub base: GrowingSidetable<T, BlockIndex>,
 }
 
+rt::derives!([T: Copy] GrowingBlockSidetable<T>, base: GrowingSidetable<T, BlockIndex>);
+
 impl<T: Copy> GrowingBlockSidetable<T> {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self { Self { base: GrowingSidetable::new(zone) } }
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self { Self { base: GrowingSidetable::new(zone) } }
 }
 
-impl<T: Copy, U: Copy> GrowingBlockSidetable<optional<SnapshotTableSnapshot<T, U>>> {
+impl<T: Copy, U: Copy> GrowingBlockSidetable<optional_3<SnapshotTableSnapshot<T, U>>> {
     #[inline]
     pub unsafe fn with_size(
         size: usize,
-        initial_value: optional<SnapshotTableSnapshot<T, U>>,
-        zone: *mut Zone,
+        initial_value: optional_3<SnapshotTableSnapshot<T, U>>,
+        zone: Ptr<Zone>,
     ) -> Self {
         Self {
-            base: GrowingSidetable::<optional<SnapshotTableSnapshot<T, U>>, BlockIndex>::with_size(
+            base: GrowingSidetable::<optional_3<SnapshotTableSnapshot<T, U>>, BlockIndex>::with_size(
                 size,
                 initial_value,
                 zone,
@@ -282,9 +282,11 @@ pub struct FixedBlockSidetable<T> {
     pub base: FixedSidetable<T, BlockIndex>,
 }
 
+rt::derives!([T: Copy] FixedBlockSidetable<T>, base: FixedSidetable<T, BlockIndex>);
+
 impl<T: Copy> FixedBlockSidetable<T> {
     #[inline]
-    pub unsafe fn new(size: usize, zone: *mut Zone) -> Self
+    pub unsafe fn new(size: usize, zone: Ptr<Zone>) -> Self
     where
         T: New,
     {
@@ -292,7 +294,7 @@ impl<T: Copy> FixedBlockSidetable<T> {
     }
 
     #[inline]
-    pub unsafe fn with_initial_value(size: usize, initial_value: T, zone: *mut Zone) -> Self {
+    pub unsafe fn with_initial_value(size: usize, initial_value: T, zone: Ptr<Zone>) -> Self {
         Self { base: FixedSidetable::with_default_value(size, initial_value, zone) }
     }
 }
@@ -303,26 +305,22 @@ pub struct GrowingOpIndexSidetable<T> {
     pub base: GrowingSidetable<T, OpIndex>,
 }
 
+rt::derives!([T: Copy] GrowingOpIndexSidetable<T>, base: GrowingSidetable<T, OpIndex>);
+
 impl GrowingOpIndexSidetable<Type> {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        GrowingSidetable::<Type, OpIndex>::construct_move(
-            this as *mut GrowingSidetable<Type, OpIndex>,
-            other as *mut GrowingSidetable<Type, OpIndex>,
-        );
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        GrowingSidetable::<Type, OpIndex>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        GrowingSidetable::<Type, OpIndex>::assign_move(
-            this as *mut GrowingSidetable<Type, OpIndex>,
-            other as *mut GrowingSidetable<Type, OpIndex>,
-        );
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        GrowingSidetable::<Type, OpIndex>::assign_move(self, other.cast());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn with_size(size: usize, initial_value: *const Type, zone: *mut Zone, graph: *const Graph) -> Self {
+    pub unsafe fn with_size(size: usize, initial_value: Ptr<Type>, zone: Ptr<Zone>, graph: Ptr<Graph>) -> Self {
         let this = Self { base: GrowingSidetable::<Type, OpIndex>::with_size(size, initial_value, zone) };
         this
     }
@@ -330,33 +328,31 @@ impl GrowingOpIndexSidetable<Type> {
 
 impl<T: Copy> GrowingOpIndexSidetable<T> {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, graph: *const Graph) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>, graph: Ptr<Graph>) -> Self {
         let this = Self { base: GrowingSidetable::new(zone) };
         this
     }
 
     #[inline]
     // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-    pub unsafe fn index_mut(this: *mut Self, index: OpIndex) -> *mut T
+    pub unsafe fn index_mut(&self, index: OpIndex) -> Ptr<T>
     where
         ZoneVector<T>: Resize,
     {
-        GrowingSidetable::<T, OpIndex>::index(this as *mut GrowingSidetable<T, OpIndex>, index)
+        GrowingSidetable::<T, OpIndex>::index(self, index)
     }
 
     #[inline]
     // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-    pub unsafe fn index(this: *const Self, index: OpIndex) -> *const T
+    pub unsafe fn index(&self, index: OpIndex) -> Ptr<T>
     where
         ZoneVector<T>: Resize,
     {
-        GrowingSidetable::<T, OpIndex>::index_op_index(this as *const GrowingSidetable<T, OpIndex>, index)
+        GrowingSidetable::<T, OpIndex>::index_op_index(self, index)
     }
 
     #[inline]
-    pub unsafe fn swap_data(this: *mut Self, other: *mut Self) {
-        swap_mut_2(&raw mut (*this).base.table, &raw mut (*other).base.table);
-    }
+    pub unsafe fn swap_data(&self, other: Ptr<Self>) { swap_mut_zone_vector(self.table.p(), other.table.p()); }
 }
 
 #[repr(C)]
@@ -365,31 +361,24 @@ pub struct FixedOpIndexSidetable<T> {
     pub base: FixedSidetable<T, OpIndex>,
 }
 
+rt::derives!([T: Copy] FixedOpIndexSidetable<T>, base: FixedSidetable<T, OpIndex>);
+
 impl FixedOpIndexSidetable<OperationStateLiveness> {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        FixedSidetable::<OperationStateLiveness, OpIndex>::construct_move(
-            this as *mut FixedSidetable<OperationStateLiveness, OpIndex>,
-            other as *mut FixedSidetable<OperationStateLiveness, OpIndex>,
-        );
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        FixedSidetable::<OperationStateLiveness, OpIndex>::construct_move(self, other.cast());
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        FixedSidetable::<OperationStateLiveness, OpIndex>::assign_move(
-            this as *mut FixedSidetable<OperationStateLiveness, OpIndex>,
-            other as *mut FixedSidetable<OperationStateLiveness, OpIndex>,
-        );
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        FixedSidetable::<OperationStateLiveness, OpIndex>::assign_move(self, other.cast());
+        self.p()
     }
 }
 
-rt::forward!(FixedOpIndexSidetable<OperationStateLiveness> as Ctor<*mut FixedOpIndexSidetable<OperationStateLiveness>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(FixedOpIndexSidetable<OperationStateLiveness> as AssignMoveOperationStateLiveness: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-
 impl<T: Copy> FixedOpIndexSidetable<T> {
     #[inline]
-    pub unsafe fn new(size: usize, zone: *mut Zone, graph: *const Graph) -> Self
+    pub unsafe fn new(size: usize, zone: Ptr<Zone>, graph: Ptr<Graph>) -> Self
     where
         T: New,
     {
@@ -397,26 +386,22 @@ impl<T: Copy> FixedOpIndexSidetable<T> {
     }
 
     #[inline]
-    pub unsafe fn with_default_value(size: usize, default_value: T, zone: *mut Zone, graph: *const Graph) -> Self {
+    pub unsafe fn with_default_value(size: usize, default_value: T, zone: Ptr<Zone>, graph: Ptr<Graph>) -> Self {
         Self { base: FixedSidetable::with_default_value(size, default_value, zone) }
     }
 
     #[inline]
     // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-    pub unsafe fn index_mut(this: *mut Self, index: OpIndex) -> *mut T {
-        FixedSidetable::index_mut(this as *mut FixedSidetable<T, OpIndex>, index)
-    }
+    pub unsafe fn index_mut(&self, index: OpIndex) -> Ptr<T> { FixedSidetable::<T, OpIndex>::index_mut(self, index) }
 
     #[inline]
     // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-    pub unsafe fn index(this: *const Self, index: OpIndex) -> *const T {
-        FixedSidetable::index(this as *const FixedSidetable<T, OpIndex>, index)
-    }
+    pub unsafe fn index(&self, index: OpIndex) -> Ptr<T> { FixedSidetable::<T, OpIndex>::index(self, index) }
 }
 
 impl FixedOpIndexSidetable<u8> {
     #[inline]
-    pub unsafe fn new_u8(size: usize, zone: *mut Zone, graph: *const Graph) -> Self {
+    pub unsafe fn new_u8(size: usize, zone: Ptr<Zone>, graph: Ptr<Graph>) -> Self {
         Self { base: FixedSidetable::<u8, OpIndex>::new_u8(size, zone) }
     }
 }
@@ -430,37 +415,32 @@ pub struct SparseOpIndexSideTable<T> {
 
 impl SparseOpIndexSideTable<BlockIndex> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { data: ZoneAbslFlatHashMapBlockIndex::new_move(&raw mut (*other).data), _of: PhantomData }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { data: ZoneAbslFlatHashMapBlockIndex::new_move(other.data.p()), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        ZoneAbslFlatHashMapBlockIndex::assign_move(&raw mut (*this).data, &raw mut (*other).data);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.data.assign_move(other.data.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneAbslFlatHashMapBlockIndex::destroy_2(&raw mut (*this).data); }
+    pub unsafe fn destroy(&self) { self.data.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *const Graph) {
-        ZoneAbslFlatHashMapBlockIndex::construct_2(&raw mut (*this).data, zone, 0);
-    }
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, graph: Ptr<Graph>) { self.data.construct_zone(zone, 0); }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, index: OpIndex, value: *mut *const BlockIndex) -> bool {
+    pub unsafe fn contains(&self, index: OpIndex, value: Ptr<Ptr<BlockIndex>>) -> bool {
         // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-        let it = RawHashSetBlockIndex::find::<_, map_slot_type<OpIndex, BlockIndex>, FlatHashMapPolicyBase, ()>(
-            &raw const (*this).data.base.base.base,
-            &raw const index,
-        );
+        let it = RawHashSetBlockIndex::find::<OpIndex, map_slot_type<OpIndex, BlockIndex>>(&self.data, index.p());
         if ne_const_iterator(
-            &raw const it,
-            &RawHashSetBlockIndex::end::<map_slot_type<OpIndex, BlockIndex>>(&raw const (*this).data.base.base.base),
+            it.p(),
+            Ptr::to(&mut RawHashSetBlockIndex::end::<map_slot_type<OpIndex, BlockIndex>>(&self.data)),
         ) {
             if !value.is_null() {
-                *value = &raw const (*raw_hash_set_const_iterator::arrow::<OpIndex, BlockIndex>(&raw const it)).second;
+                *value.m() = it.arrow().second.p();
             }
             return true;
         }
@@ -468,65 +448,40 @@ impl SparseOpIndexSideTable<BlockIndex> {
     }
 
     #[inline]
-    pub unsafe fn remove(this: *mut Self, index: OpIndex) {
+    pub unsafe fn remove(&self, index: OpIndex) {
         // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-        let it = RawHashSetBlockIndex::find_mut::<_, map_slot_type<OpIndex, BlockIndex>, FlatHashMapPolicyBase, ()>(
-            &raw mut (*this).data.base.base.base,
-            &raw const index,
-        );
-        if ne_2(
-            &raw const it,
-            &RawHashSetBlockIndex::end_mut::<map_slot_type<OpIndex, BlockIndex>>(&raw mut (*this).data.base.base.base),
-        ) {
-            RawHashSetBlockIndex::erase_raw_hash_set_iterator(&raw mut (*this).data.base.base.base, it);
+        let it =
+            RawHashSetBlockIndex::find_mut::<OpIndex, map_slot_type<OpIndex, BlockIndex>, ()>(&self.data, index.p());
+        if ne(it.p(), Ptr::to(&mut RawHashSetBlockIndex::end_mut::<map_slot_type<OpIndex, BlockIndex>>(&self.data))) {
+            RawHashSetBlockIndex::erase_raw_hash_set_iterator::<map_slot_type<OpIndex, BlockIndex>>(&self.data, it);
         }
     }
 }
 
-impl SparseOpIndexSideTable<*mut StringEscapeAnalysisReducerDeduplicator> {
+impl SparseOpIndexSideTable<Ptr<StringEscapeAnalysisReducerDeduplicator>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ZoneAbslFlatHashMapStringEscapeAnalysisReducerDeduplicator::destroy(&raw mut (*this).data);
-    }
+    pub unsafe fn destroy(&self) { self.data.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone, graph: *const Graph) {
-        ZoneAbslFlatHashMapStringEscapeAnalysisReducerDeduplicator::construct(&raw mut (*this).data, zone, 0);
-    }
+    pub unsafe fn construct(&self, zone: Ptr<Zone>, graph: Ptr<Graph>) { self.data.construct(zone, 0); }
 }
-
-rt::forward!(SparseOpIndexSideTable<BlockIndex> as NewWithZone<*mut SparseOpIndexSideTable<BlockIndex>, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SparseOpIndexSideTable<BlockIndex> as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl<T: Copy> SparseOpIndexSideTable<T> {
     #[inline]
     // DCHECK(OpIndexBelongsToTableGraph(graph, index));
-    pub unsafe fn index(this: *mut Self, index: OpIndex) -> *mut T
+    pub unsafe fn index(&self, index: OpIndex) -> Ptr<T>
     where
         raw_hash_set<FlatHashMapPolicy<OpIndex, T>, Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, T>>>:
-            FindOrPrepareInsertSmall<OpIndex, map_slot_type<OpIndex, T>, ()>
-                + ToSlot<map_slot_type<OpIndex, T>>
-                + EmplaceAt<OpIndex, T, tuple_1<*const OpIndex>, tuple_0>,
+            FindOrPrepareInsertSmall<OpIndex, map_slot_type<OpIndex, T>> + ToSlot<map_slot_type<OpIndex, T>>,
         FlatHashMapPolicy<OpIndex, T>: Value_2<Hash<OpIndex>, equal_to<OpIndex>, ZoneAllocator<pair<OpIndex, T>>>,
+        pair<OpIndex, T>: maglev_kna_map::New<OpIndex, Ptr<OpIndex>> + maglev_kna_map::New<OpIndex, Ptr<OpIndex>>,
     {
-        raw_hash_map::<
-            raw_hash_set<
-                FlatHashMapPolicy<OpIndex, T>,
-                Hash<OpIndex>,
-                equal_to<OpIndex>,
-                ZoneAllocator<pair<OpIndex, T>>,
-            >,
-        >::index_flat_hash_map_policy_2::<
-            OpIndex,
-            T,
-            RawHashSetIteratorZoneAllocator<
-                FlatHashMapPolicy<OpIndex, T>,
-                Hash<OpIndex>,
-                equal_to<OpIndex>,
-                ZoneAllocator<pair<OpIndex, T>>,
-                map_slot_type<OpIndex, T>,
-            >,
-            (),
-        >(&raw mut (*this).data.base.base, &raw const index)
+        self.data.index_flat_hash_map_policy::<OpIndex, T, OpIndex, RawHashSetIteratorZoneAllocator<
+            FlatHashMapPolicy<OpIndex, T>,
+            Hash<OpIndex>,
+            equal_to<OpIndex>,
+            ZoneAllocator<pair<OpIndex, T>>,
+            map_slot_type<OpIndex, T>,
+        >>(index.p())
     }
 }

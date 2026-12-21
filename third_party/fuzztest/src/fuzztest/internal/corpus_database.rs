@@ -23,6 +23,7 @@ use crate::lib::vector::vector;
 use crate::test_::unittests::copies::lib::absl::strings::str_cat::str_cat_alpha_num;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::Configuration;
 use crate::third_party::fuzztest::src::fuzztest::internal::io::list_directory;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Encapsulates a file-system-based corpus database that contains the coverage,
 /// regression, and crashing inputs for each fuzz test in a test binary.
@@ -35,59 +36,34 @@ pub struct CorpusDatabase {
 
 impl CorpusDatabase {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).corpus_path_for_test_binary); }
+    pub unsafe fn destroy(&self) { self.corpus_path_for_test_binary.destroy(); }
 
     #[inline]
-    pub unsafe fn use_crashing_inputs(this: *const Self) -> bool { (*this).use_crashing_inputs }
+    pub unsafe fn use_crashing_inputs(&self) -> bool { self.use_crashing_inputs }
 }
 
 impl rt::Destroy for CorpusDatabase {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CorpusDatabase) { CorpusDatabase::destroy(this) }
+    unsafe fn destroy(this: *mut CorpusDatabase) { CorpusDatabase::destroy(&*this) }
 }
 
 pub unsafe fn get_inputs(
-    ret: *mut vector<string, allocator<string>>,
+    ret: Ptr<vector<string, allocator<string>>>,
     corpus_path_for_test_binary: string_view,
     test_name: string_view,
     subdir: string_view,
 ) {
     if corpus_path_for_test_binary.empty() {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         return;
     }
-    {
-        let mut t = rt::room!(AlphaNum);
-        let mut t_2 = rt::room!(AlphaNum);
-        let mut t_3 = rt::room!(AlphaNum);
-        let mut t_4 = rt::room!(AlphaNum);
-        let mut t_5 = rt::room!(AlphaNum);
-        rt::temp!(t_6, string);
-        str_cat_alpha_num(
-            t_6.p(),
-            {
-                t = AlphaNum::from_string_view(corpus_path_for_test_binary);
-                &raw const t
-            },
-            {
-                t_2 = AlphaNum::new(c"/".as_ptr());
-                &raw const t_2
-            },
-            {
-                t_3 = AlphaNum::from_string_view(test_name);
-                &raw const t_3
-            },
-            {
-                t_4 = AlphaNum::new(c"/".as_ptr());
-                &raw const t_4
-            },
-            {
-                t_5 = AlphaNum::from_string_view(subdir);
-                &raw const t_5
-            },
-        );
-        list_directory(ret, string::to_basic_string_view(t_6.live()));
-    }
+    let mut t = AlphaNum::from_string_view(corpus_path_for_test_binary);
+    let mut t_2 = AlphaNum::new(c"/".p());
+    let mut t_3 = AlphaNum::from_string_view(test_name);
+    let mut t_4 = AlphaNum::new(c"/".p());
+    let mut t_5 = AlphaNum::from_string_view(subdir);
+    rt::object!(string, t_6 = str_cat_alpha_num(t.p(), t_2.p(), t_3.p(), t_4.p(), t_5.p()));
+    list_directory(ret, t_6.to_basic_string_view());
 }
 
 impl CorpusDatabase {
@@ -99,16 +75,13 @@ impl CorpusDatabase {
     /// The parameter `use_crashing_inputs` controls whether the database gives
     /// access to or ignores the crashing inputs.
     pub unsafe fn construct_with_database_path(
-        this: *mut Self,
+        &self,
         database_path: string_view,
         binary_identifier: string_view,
         use_crashing_inputs: bool,
     ) {
-        CorpusDatabaseClosure::call(
-            &raw mut (*this).corpus_path_for_test_binary,
-            &CorpusDatabaseClosure { database_path, binary_identifier },
-        );
-        (*this).use_crashing_inputs = use_crashing_inputs;
+        CorpusDatabaseClosure { database_path, binary_identifier }.call(self.corpus_path_for_test_binary.p());
+        self.m().use_crashing_inputs = use_crashing_inputs;
     }
 }
 
@@ -121,41 +94,36 @@ pub struct CorpusDatabaseClosure {
 
 impl CorpusDatabaseClosure {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self) {
-        if (*this).database_path.empty() {
-            *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn call(&self, ret: Ptr<string>) {
+        if self.database_path.empty() {
+            *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
             return;
         }
         str_cat_with_alpha_num(
-            ret,
-            &AlphaNum::from_string_view((*this).database_path),
-            &AlphaNum::new(c"/".as_ptr()),
-            &AlphaNum::from_string_view((*this).binary_identifier),
+            ret.raw(),
+            Ptr::to(&mut AlphaNum::from_string_view(self.database_path)).raw(),
+            Ptr::to(&mut AlphaNum::new(c"/".p())).raw(),
+            Ptr::to(&mut AlphaNum::from_string_view(self.binary_identifier)).raw(),
         );
     }
 }
 
 impl CorpusDatabase {
     /// Constructs a corpus database directly from `configuration`.
-    pub unsafe fn construct(this: *mut Self, configuration: *const Configuration) {
-        Self::construct_with_database_path(
-            this,
-            string::to_basic_string_view(&raw const (*configuration).corpus_database),
-            string::to_basic_string_view(&raw const (*configuration).binary_identifier),
-            (*configuration).reproduce_findings_as_separate_tests,
+    pub unsafe fn construct(&self, configuration: Ptr<Configuration>) {
+        self.construct_with_database_path(
+            configuration.corpus_database.to_basic_string_view(),
+            configuration.binary_identifier.to_basic_string_view(),
+            configuration.reproduce_findings_as_separate_tests,
         );
     }
 
     /// Returns set of all regression inputs from `corpus_database` for a fuzz
     /// test.
-    pub unsafe fn get_regression_inputs(
-        ret: *mut vector<string, allocator<string>>,
-        this: *const Self,
-        test_name: string_view,
-    ) {
+    pub unsafe fn get_regression_inputs(&self, ret: Ptr<vector<string, allocator<string>>>, test_name: string_view) {
         get_inputs(
             ret,
-            string::to_basic_string_view(&raw const (*this).corpus_path_for_test_binary),
+            self.corpus_path_for_test_binary.to_basic_string_view(),
             test_name,
             string_view::of(c"regression"),
         );
@@ -164,17 +132,17 @@ impl CorpusDatabase {
     /// Returns set of all crashing inputs from `corpus_database` for a fuzz test.
     /// Returns an empty set when `use_crashing_inputs` is false.
     pub unsafe fn get_crashing_inputs_if_any(
-        ret: *mut vector<string, allocator<string>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<vector<string, allocator<string>>>,
         test_name: string_view,
     ) {
-        if !(*this).use_crashing_inputs {
-            *ret = vector::new();
+        if !self.use_crashing_inputs {
+            *ret.m() = vector::new();
             return;
         }
         get_inputs(
             ret,
-            string::to_basic_string_view(&raw const (*this).corpus_path_for_test_binary),
+            self.corpus_path_for_test_binary.to_basic_string_view(),
             test_name,
             string_view::of(c"crashing"),
         );
@@ -182,13 +150,13 @@ impl CorpusDatabase {
 
     /// Returns set of all corpus inputs from `corpus_database` for a fuzz test.
     pub unsafe fn get_coverage_inputs_if_any(
-        ret: *mut vector<string, allocator<string>>,
-        this: *const Self,
+        &self,
+        ret: Ptr<vector<string, allocator<string>>>,
         test_name: string_view,
     ) {
         get_inputs(
             ret,
-            string::to_basic_string_view(&raw const (*this).corpus_path_for_test_binary),
+            self.corpus_path_for_test_binary.to_basic_string_view(),
             test_name,
             string_view::of(c"coverage"),
         );

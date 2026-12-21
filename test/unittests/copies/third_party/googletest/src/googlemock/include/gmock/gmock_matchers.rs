@@ -31,26 +31,30 @@
 
 use std::marker::PhantomData;
 use std::ptr;
+use crate::include::v8_object;
 use crate::include::cppgc::common::EmbedderStackState;
+use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::{Isolate, UseCounterFeature};
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_platform::Task;
 use crate::include::v8_source_location::SourceLocation;
-use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, back_insert_iterator, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, back_insert_iterator, back_inserter, eq_wrap_iter};
 use crate::lib::map::{MapConstIteratorI32UseCounterFeature, MapI32UseCounterFeature, ne_tree_const_iterator};
 use crate::lib::memory::{allocator, default_delete, eq_unique_ptr, unique_ptr};
 use crate::lib::ostream::{ostream, print_str, print_string};
 use crate::lib::span::span;
+use crate::lib::sstream::stringstream;
 use crate::lib::string::{eq, string};
 use crate::lib::tuple::{
-    TupleMatcher, TupleMatcherMatcher, TupleNodeMatcherNode, TupleNodeMatcherU32, TupleNodeNode,
-    TupleStringEndsWithMatcher, TupleTask, TupleTaskMatcherF64, get_copy_0_3, get_copy_0_4, get_copy_0_tuple,
-    get_copy_0_tuple_2, get_copy_1_tuple, get_copy_1_tuple_2, get_copy_2, get_copy_2_2, get_copy_2_3, get_copy_2_4,
-    get_copy_matcher_1, get_copy_matcher_tuple, get_copy_ptr_1, get_copy_tuple_4, get_copy_tuple_5, get_copy_tuple_7,
+    TupleIsolateLocal, TupleIsolateMatcherObject, TupleIsolateMatcherSharedArrayBuffer, TupleMatcher,
+    TupleMatcherMatcher, TupleNode, TupleNodeMatcherNode, TupleNodeMatcherU32, TupleStringEndsWithMatcher, TupleTask,
+    TupleTaskMatcherF64, get_copy_0_2, get_copy_0_3, get_copy_0_tuple, get_copy_0_tuple_2, get_copy_1_2, get_copy_1_3,
+    get_copy_1_tuple, get_copy_1_tuple_2, get_copy_2, get_copy_2_2, get_copy_2_3, get_copy_2_4, get_copy_2_5,
+    get_copy_3_tuple, get_copy_4_tuple, get_copy_local_1, get_copy_matcher_0, get_copy_matcher_1,
+    get_copy_matcher_tuple, get_copy_ptr_0, get_copy_ptr_1, get_copy_tuple_4, get_copy_tuple_5,
     make_tuple_with_2_args_3, make_tuple_with_3_args_2, make_tuple_with_4_args_2, make_tuple_with_arg_2, tuple,
-    tuple_0, tuple_1, tuple_1_2, tuple_1_4, tuple_2, tuple_4,
+    tuple_0, tuple_1, tuple_1_3, tuple_2, tuple_4,
 };
 use crate::lib::type_traits::{false_type, integral_constant};
 use crate::lib::utility::{integer_sequence_1, pair};
@@ -58,11 +62,11 @@ use crate::lib::vector::{
     VectorBasicBlock, VectorI32Matcher, VectorNodeMatcher, VectorNodeMatcher_2, VectorTryAbortResult, VectorU16Matcher,
     VectorU32Matcher, VectorU8Matcher, VectorUseCounterFeature, vector,
 };
-use crate::src::base::vector::{ConstVector, Vector};
+use crate::src::base::vector::Vector;
 use crate::src::codegen::tnode::{Int32T, IntPtrT, TNode, Uint32T, UintPtrT};
-use crate::src::compiler::node::{InputsConstIterator, Node, NodeInputs, NodeUses, UsesConstIterator};
+use crate::src::compiler::node::{Node, NodeInputs, NodeUses, UsesConstIterator};
 use crate::src::compiler::schedule::BasicBlock;
-use crate::src::copies::lib::tuple::make_tuple;
+use crate::src::copies::lib::tuple::{TupleI32I32, make_tuple};
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
@@ -70,53 +74,65 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::swiss_hash_table_helpers::BitMask;
 use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::zone::zone_containers::{BasicBlockVector, NodeVector};
-use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    universal_print_f64, universal_print_string,
-};
+use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::universal_print_string;
 use crate::test_::unittests::copies::lib::tuple::{
-    TupleF64, TupleIsolateU32, TupleStringHasSubstrMatcher, get_copy_f64_tuple, get_copy_u32_1, make_tuple_node,
+    TupleF32, TupleF64, TupleGCConfig, TupleIsolateU32, TupleStringHasSubstrMatcher, get_copy_f32, get_copy_f64_tuple,
+    get_copy_gc_config, get_copy_i32_i32_0, get_copy_i32_i32_1, get_copy_u32_1, make_tuple_node, make_tuple_ptrrtcvoid,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::StlContainerView;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers;
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    MatcherI32Span, MatcherI32Vector,
+};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    print_to_string_string, print_to_string_u8, universal_print_i8_ptr, universal_print_status,
+    print_to_string_string, print_to_string_u8, universal_print_i8_ptr,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::NativeArray;
-use crate::testing::gmock_support::{IsStringMatcherP, IsStringMatcherPGmockImpl};
+use crate::testing::gmock_support::{BitEqMatcherP, BitEqMatcherPGmockImpl};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     AnyOfMatcherImpl, AnyOfMatcherImplVtable, CastAndAppendTransform, ContainsMatcherImpl, ContainsMatcherImplVtable,
     ElementsAreArrayMatcher, ElementsAreMatcher, ElementsAreMatcherI32, ElementsAreMatcherImpl,
     ElementsAreMatcherImplString, ElementsAreMatcherImplU16, ElementsAreMatcherImplU32, ElementsAreMatcherImplU8,
-    ElementsAreMatcherImplVtable, ElementsAreMatcherImplVtableString, ElementsAreMatcherImplVtableU16,
-    ElementsAreMatcherImplVtableU32, ElementsAreMatcherImplVtableU8, ElementsAreMatcherNode, FloatingEqMatcherImpl,
-    FloatingEqMatcherImplVtable, IsNullMatcher, MatchMatrix, MatcherBaseImpl, MatcherCastImpl, MatcherCastImplImpl,
-    MatcherCastImplImplVtable, MatcherCastImplMatcher_2, MatcherCastImplUseCounterFeature,
-    PredicateFormatterFromMatcher, QuantifierMatcherImpl, QuantifierMatcherImplVtable, StringMatchResultListener,
-    TransformTupleValuesHelperIterateOverTupleNodeMatcherMutrtcvoid0,
-    TransformTupleValuesHelperIterateOverTupleNodeMatcherMutrtcvoid1,
-    TransformTupleValuesHelperIterateOverTupleString0, TransformTupleValuesHelperIterateOverTupleString1,
-    TransformTupleValuesHelperString, TuplePrefix, UnorderedElementsAreMatcher, UnorderedElementsAreMatcherImpl,
+    ElementsAreMatcherImplVtable, ElementsAreMatcherImplVtableI32Span, ElementsAreMatcherImplVtableI32Vector,
+    ElementsAreMatcherImplVtableI32Vector_2, ElementsAreMatcherImplVtableString, ElementsAreMatcherImplVtableU16,
+    ElementsAreMatcherImplVtableU32Array, ElementsAreMatcherImplVtableU32BitMask, ElementsAreMatcherImplVtableU8,
+    ElementsAreMatcherImplVtableUsize, ElementsAreMatcherNode, FloatingEqMatcherImpl, FloatingEqMatcherImplVtable,
+    IsNullMatcher, MatchMatrix, MatcherBaseImpl, MatcherCastImpl, MatcherCastImplImpl, MatcherCastImplImplVtable,
+    MatcherCastImplMatcher, MatcherCastImplUseCounterFeature, PredicateFormatterFromMatcher,
+    PredicateFormatterFromMatcherI32, QuantifierMatcherImpl, QuantifierMatcherImplVtable, StringMatchResultListener,
+    TransformTupleValuesHelperI32Matcher, TransformTupleValuesHelperIterateOverTupleI32Allocator0,
+    TransformTupleValuesHelperIterateOverTupleI32Allocator1, TransformTupleValuesHelperIterateOverTupleI32Allocator2,
+    TransformTupleValuesHelperIterateOverTupleNodeMatcherPtrrtcvoid0,
+    TransformTupleValuesHelperIterateOverTupleNodeMatcherPtrrtcvoid1,
+    TransformTupleValuesHelperIterateOverTupleNodePtr0Vector, TransformTupleValuesHelperIterateOverTupleNodePtr1Vector,
+    TransformTupleValuesHelperIterateOverTupleNodePtr2Vector, TransformTupleValuesHelperIterateOverTupleNodePtr3Vector,
+    TuplePrefix, TuplePrefix0, UnorderedElementsAreMatcher, UnorderedElementsAreMatcherImpl,
     UnorderedElementsAreMatcherImplBase, UnorderedElementsAreMatcherImplVtable, UnorderedMatcherRequire,
     UnorderedMatcherRequireFlags, VariadicMatcher, VariadicMatcherAllOfMatcherImpl, case_insensitive_c_string_equals,
-    elements_are_array_ptr, match_print_and_explain_const, matcher_cast, print_if_not_empty, safe_matcher_cast,
+    elements_are_array_ptr, match_print_and_explain, match_print_and_explain_2, matcher_cast, print_if_not_empty,
+    safe_matcher_cast, safe_matcher_cast_matcher, transform_tuple_values,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    DummyMatchResultListener, EqMatcher, MatchResultListener, Matcher, MatcherBase, MatcherBaseTask,
-    MatcherBaseUseCounterFeature, MatcherDescriberInterface, MatcherInterface, MatcherString, MatcherTask,
-    MatcherUseCounterFeature, PolymorphicMatcher, make_matcher, make_polymorphic_matcher,
+    DummyMatchResultListener, EqMatcher, MatchResultListener, Matcher, MatcherBaseTask, MatcherBaseUseCounterFeature,
+    MatcherDescriberInterface, MatcherInterface, MatcherString, MatcherTask, MatcherUseCounterFeature,
+    PolymorphicMatcher, make_matcher, make_polymorphic_matcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    UniversalPrinter, print_to_string_3, print_to_string_5, print_to_string_ptr, universal_print, universal_print_2,
-    universal_print_3, universal_print_ptr,
+    UniversalPrinter, print_to_string_2, print_to_string_5, print_to_string_ptr, universal_print, universal_print_2,
+    universal_print_3, universal_print_4, universal_print_ptr,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::Double;
+use crate::third_party::googletest::src::googletest::src::gtest_assertion_result::{assertion_failure, assertion_success};
 use crate::third_party::inspector_protocol::crdtp::status::Status;
+use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
-impl MatcherCastImpl<*const f64, i32> {
+impl MatcherCastImpl<Ptr<f64>, i32> {
     #[inline]
-    pub unsafe fn cast_impl_f64(
-        ret: *mut Matcher<*const f64, f64>,
+    pub unsafe fn cast_impl(
+        ret: Ptr<Matcher<Ptr<f64>, f64>>,
         polymorphic_matcher_or_value: i32,
         p2: false_type,
         p3: false_type,
@@ -129,15 +145,15 @@ impl MatcherCastImpl<*const f64, i32> {
         // Even if T has an implicit constructor from M, it won't be called because
         // creating Matcher<T> would require a chain of two user-defined conversions
         // (first to create T from M and then to create Matcher<T> from T).
-        Matcher::<*const f64, f64>::construct_from_value(ret, polymorphic_matcher_or_value as f64);
+        ret.construct_from_value(polymorphic_matcher_or_value as f64);
     }
 }
 
-impl MatcherCastImpl<*const f64, FloatingEqMatcher> {
+impl MatcherCastImpl<Ptr<f64>, FloatingEqMatcher> {
     #[inline]
-    pub unsafe fn cast_impl_f64(
-        ret: *mut Matcher<*const f64, f64>,
-        polymorphic_matcher_or_value: *const FloatingEqMatcher,
+    pub unsafe fn cast_impl(
+        ret: Ptr<Matcher<Ptr<f64>, f64>>,
+        polymorphic_matcher_or_value: Ptr<FloatingEqMatcher>,
         p2: false_type,
         p3: false_type,
     ) {
@@ -149,14 +165,34 @@ impl MatcherCastImpl<*const f64, FloatingEqMatcher> {
         // Even if T has an implicit constructor from M, it won't be called because
         // creating Matcher<T> would require a chain of two user-defined conversions
         // (first to create T from M and then to create Matcher<T> from T).
-        FloatingEqMatcher::to_matcher_2(ret, polymorphic_matcher_or_value);
+        polymorphic_matcher_or_value.to_matcher_2(ret);
     }
 }
 
-impl MatcherCastImpl<*const u8, i32> {
+impl MatcherCastImpl<Ptr<MapI32UseCounterFeature>, UnorderedElementsAreArrayMatcher> {
     #[inline]
-    pub unsafe fn cast_impl_u8(
-        ret: *mut Matcher<*const u8, u8>,
+    pub unsafe fn cast_impl(
+        ret: Ptr<Matcher<Ptr<MapI32UseCounterFeature>, MapI32UseCounterFeature>>,
+        polymorphic_matcher_or_value: Ptr<UnorderedElementsAreArrayMatcher>,
+        p2: false_type,
+        p3: false_type,
+    ) {
+        // M is implicitly convertible to Matcher<T>, which means that either
+        // M is a polymorphic matcher or Matcher<T> has an implicit constructor
+        // from M.  In both cases using the implicit conversion will produce a
+        // matcher.
+        //
+        // Even if T has an implicit constructor from M, it won't be called because
+        // creating Matcher<T> would require a chain of two user-defined conversions
+        // (first to create T from M and then to create Matcher<T> from T).
+        polymorphic_matcher_or_value.to_matcher(ret);
+    }
+}
+
+impl MatcherCastImpl<Ptr<u8>, i32> {
+    #[inline]
+    pub unsafe fn cast_impl(
+        ret: Ptr<Matcher<Ptr<u8>, u8>>,
         polymorphic_matcher_or_value: i32,
         p2: false_type,
         p3: false_type,
@@ -169,14 +205,14 @@ impl MatcherCastImpl<*const u8, i32> {
         // Even if T has an implicit constructor from M, it won't be called because
         // creating Matcher<T> would require a chain of two user-defined conversions
         // (first to create T from M and then to create Matcher<T> from T).
-        Matcher::<*const u8, u8>::construct_from_value(ret, polymorphic_matcher_or_value as u8);
+        ret.construct_from_value(polymorphic_matcher_or_value as u8);
     }
 }
 
-impl MatcherCastImpl<*const u32, i32> {
+impl MatcherCastImpl<Ptr<u32>, i32> {
     #[inline]
-    pub unsafe fn cast_impl_u32(
-        ret: *mut Matcher<*const u32, u32>,
+    pub unsafe fn cast_impl(
+        ret: Ptr<Matcher<Ptr<u32>, u32>>,
         polymorphic_matcher_or_value: i32,
         p2: false_type,
         p3: false_type,
@@ -189,15 +225,15 @@ impl MatcherCastImpl<*const u32, i32> {
         // Even if T has an implicit constructor from M, it won't be called because
         // creating Matcher<T> would require a chain of two user-defined conversions
         // (first to create T from M and then to create Matcher<T> from T).
-        Matcher::<*const u32, u32>::construct_from_value(ret, polymorphic_matcher_or_value as u32);
+        ret.construct_from_value(polymorphic_matcher_or_value as u32);
     }
 }
 
-impl MatcherCastImpl<*const *mut Node, *mut rt::c_void> {
+impl MatcherCastImpl<Ptr<Ptr<Node>>, Ptr<rt::c_void>> {
     #[inline]
-    pub unsafe fn cast_impl_node(
-        ret: *mut Matcher<*const *mut Node, *mut Node>,
-        polymorphic_matcher_or_value: *const *mut rt::c_void,
+    pub unsafe fn cast_impl(
+        ret: Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+        polymorphic_matcher_or_value: Ptr<Ptr<rt::c_void>>,
         p2: false_type,
         p3: false_type,
     ) {
@@ -209,559 +245,374 @@ impl MatcherCastImpl<*const *mut Node, *mut rt::c_void> {
         // Even if T has an implicit constructor from M, it won't be called because
         // creating Matcher<T> would require a chain of two user-defined conversions
         // (first to create T from M and then to create Matcher<T> from T).
-        Matcher::<*const *mut Node, *mut Node>::construct_from_mutrtcvoid(ret, ptr::null_mut());
+        ret.construct_from_ptrrtcvoid(Ptr::null());
     }
 }
 
-impl MatcherCastImplImpl<*const TNode<Context>, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<TNode<Context>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TNode<Context>>::new_context(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<TNode<Context>>>::new_context(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_CONTEXT_VTABLE);
-        this
-    }
-
-    /// We delegate the matching logic to the source matcher.
-    #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<Context>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_CONTEXT_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<Context>>::destroy_context(
-            this as *mut MatcherInterface<*const TNode<Context>>,
-        );
-    }
-}
-
-impl MatcherCastImplImpl<*const TNode<Int32T>, Matcher<*mut Node>> {
-    #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
-        let mut this = Self {
-            base: MatcherInterface::<*const TNode<Int32T>>::new_int32_t(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
-            _of: PhantomData,
-        };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_INT32_T_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_CONTEXT_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<Int32T>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_INT32_T_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<Int32T>>::destroy_int32_t(this as *mut MatcherInterface<*const TNode<Int32T>>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_CONTEXT_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<Context>>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const TNode<IntPtrT>, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<TNode<Int32T>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TNode<IntPtrT>>::new_int_ptr_t(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<TNode<Int32T>>>::new_int32_t(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_INT_PTR_T_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_INT32_T_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<IntPtrT>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_INT_PTR_T_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<IntPtrT>>::destroy_int_ptr_t(
-            this as *mut MatcherInterface<*const TNode<IntPtrT>>,
-        );
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_INT32_T_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<Int32T>>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const TNode<Object>, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<TNode<IntPtrT>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TNode<Object>>::new_object(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<TNode<IntPtrT>>>::new_int_ptr_t(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_OBJECT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_INT_PTR_T_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<Object>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_OBJECT_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<Object>>::destroy_object(this as *mut MatcherInterface<*const TNode<Object>>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_INT_PTR_T_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<IntPtrT>>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const TNode<Smi>, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<TNode<Object>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TNode<Smi>>::new_smi(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<TNode<Object>>>::new_object(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_SMI_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_OBJECT_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<Smi>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_SMI_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<Smi>>::destroy_smi(this as *mut MatcherInterface<*const TNode<Smi>>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_OBJECT_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<Object>>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const TNode<Uint32T>, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<TNode<Smi>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TNode<Uint32T>>::new_uint32_t(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<TNode<Smi>>>::new_smi(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_UINT32_T_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_SMI_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<Uint32T>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_UINT32_T_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<Uint32T>>::destroy_uint32_t(
-            this as *mut MatcherInterface<*const TNode<Uint32T>>,
-        );
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_SMI_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<Smi>>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const TNode<UintPtrT>, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<TNode<Uint32T>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TNode<UintPtrT>>::new_uint_ptr_t(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<TNode<Uint32T>>>::new_uint32_t(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_UINT_PTR_T_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_UINT32_T_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const TNode<UintPtrT>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, &(*x).to_node_ptr(), listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_UINT_PTR_T_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const TNode<UintPtrT>>::destroy_uint_ptr_t(
-            this as *mut MatcherInterface<*const TNode<UintPtrT>>,
-        );
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_UINT32_T_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<Uint32T>>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const Status, Matcher<Status>> {
+impl MatcherCastImplImpl<Ptr<TNode<UintPtrT>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<Status>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const Status>::new_status(),
+            base: MatcherInterface::<Ptr<TNode<UintPtrT>>>::new_uint_ptr_t(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
+            _of: PhantomData,
+        };
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_UINT_PTR_T_VTABLE));
+        this
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_UINT_PTR_T_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<TNode<UintPtrT>>>::destroy(self);
+    }
+}
+
+impl MatcherCastImplImpl<Ptr<Status>, Matcher<Status>> {
+    #[inline]
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Status>>) -> Self {
+        let mut this = Self {
+            base: MatcherInterface::<Ptr<Status>>::new_status(),
             source_matcher: <Matcher<Status>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_STATUS_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_STATUS_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, x: *const Status, listener: *mut MatchResultListener) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, x, listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_STATUS_VTABLE);
-        <Matcher<Status>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const Status>::destroy_status(this as *mut MatcherInterface<*const Status>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_STATUS_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<Status>>::destroy(self);
     }
 }
 
-impl MatcherCastImplImpl<*const *mut Node, Matcher<*mut Node>> {
+impl MatcherCastImplImpl<Ptr<Ptr<Node>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<*mut Node>) -> Self {
+    pub unsafe fn new(source_matcher: Ptr<Matcher<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const *mut Node>::new_node(),
-            source_matcher: <Matcher<*mut Node>>::new_copy(source_matcher),
+            base: MatcherInterface::<Ptr<Ptr<Node>>>::new_node(),
+            source_matcher: <Matcher<Ptr<Node>>>::new_copy(source_matcher),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_NODE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_NODE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const *mut Node,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // Do not allow implicitly converting base*/& to derived*/&.
-        // Do the cast to `U` explicitly if necessary.
-        // Otherwise, let implicit conversions do the trick.
-        MatcherBase::match_and_explain(&raw const (*this).source_matcher.base, x, listener)
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        MatcherBase::describe_negation_to(&raw const (*this).source_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(MATCHER_CAST_IMPL_IMPL_NODE_VTABLE);
-        <Matcher<*mut Node>>::destroy(&raw mut (*this).source_matcher);
-        MatcherInterface::<*const *mut Node>::destroy_node(this as *mut MatcherInterface<*const *mut Node>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MATCHER_CAST_IMPL_IMPL_NODE_VTABLE));
+        self.source_matcher.destroy();
+        MatcherInterface::<Ptr<Ptr<Node>>>::destroy(self);
     }
 }
 
 pub static MATCHER_CAST_IMPL_IMPL_CONTEXT_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<Context>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<Context>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<Context>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<Context>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<Context>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<Context>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<Context>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<Context>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<Context>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_INT32_T_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<Int32T>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<Int32T>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<Int32T>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<Int32T>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<Int32T>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<Int32T>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<Int32T>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<Int32T>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<Int32T>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_INT_PTR_T_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<IntPtrT>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<IntPtrT>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<IntPtrT>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<IntPtrT>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<IntPtrT>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<IntPtrT>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<IntPtrT>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<IntPtrT>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<IntPtrT>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_OBJECT_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<Object>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<Object>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<Object>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<Object>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<Object>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<Object>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<Object>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<Object>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<Object>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_SMI_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<Smi>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<Smi>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<Smi>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<Smi>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<Smi>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<Smi>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<Smi>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<Smi>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<Smi>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_UINT32_T_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<Uint32T>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<Uint32T>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<Uint32T>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<Uint32T>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<Uint32T>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<Uint32T>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<Uint32T>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<Uint32T>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<Uint32T>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_UINT_PTR_T_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const TNode<UintPtrT>, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, TNode<UintPtrT>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const TNode<UintPtrT>, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const TNode<UintPtrT>, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, TNode<UintPtrT>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const TNode<UintPtrT>, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const TNode<UintPtrT>, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const TNode<UintPtrT>, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const TNode<UintPtrT>, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_STATUS_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const Status, Matcher<Status>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Status>, Status>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const Status, Matcher<Status>> {
-        destroy: MatcherCastImplImpl::<*const Status, Matcher<Status>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Status>, Status> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const Status, Matcher<Status>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const Status, Matcher<Status>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const Status, Matcher<Status>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const Status, Matcher<Status>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain_2(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static MATCHER_CAST_IMPL_IMPL_NODE_VTABLE: rt::Const<(
-    rt::VTable<MatcherCastImplImplVtable<*const *mut Node, Matcher<*mut Node>>>,
+    rt::VTable<MatcherCastImplImplVtable<Matcher<Ptr<Node>>, Ptr<Node>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: MatcherCastImplImplVtable::<*const *mut Node, Matcher<*mut Node>> {
-        destroy: MatcherCastImplImpl::<*const *mut Node, Matcher<*mut Node>>::destroy,
+    slots: MatcherCastImplImplVtable::<Matcher<Ptr<Node>>, Ptr<Node>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MatcherCastImplImpl::<*const *mut Node, Matcher<*mut Node>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: MatcherCastImplImpl::<*const *mut Node, Matcher<*mut Node>>::describe_to,
-        describe_negation_to: MatcherCastImplImpl::<*const *mut Node, Matcher<*mut Node>>::describe_negation_to,
-        match_and_explain: MatcherCastImplImpl::<*const *mut Node, Matcher<*mut Node>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain_2(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
-impl MatcherBaseImpl<IsStringMatcherP, tuple_1<*const i8>> {
+impl MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>> {
     #[inline]
-    pub unsafe fn apply_value(
-        ret: *mut Matcher<*const Local<Value>, Local<Value>>,
-        this: *const Self,
-        p1: integer_sequence_1,
-    ) {
-        Matcher::<*const Local<Value>, Local<Value>>::construct_from_value(
-            ret,
+    pub unsafe fn cast_i32(ret: Ptr<Matcher<Ptr<i32>, i32>>, matcher: Ptr<Matcher<Ptr<i32>, i32>>) {
+        *ret.m() = Matcher::<Ptr<i32>, i32>::new_copy(matcher);
+    }
+}
+
+impl MatcherCastImplMatcher<Ptr<u8>, Matcher<Ptr<u8>, u8>> {
+    #[inline]
+    pub unsafe fn cast_u8(ret: Ptr<Matcher<Ptr<u8>, u8>>, matcher: Ptr<Matcher<Ptr<u8>, u8>>) {
+        *ret.m() = Matcher::<Ptr<u8>, u8>::new_copy(matcher);
+    }
+}
+
+impl MatcherCastImplMatcher<Ptr<u32>, Matcher<Ptr<u32>, u32>> {
+    #[inline]
+    pub unsafe fn cast_u32(ret: Ptr<Matcher<Ptr<u32>, u32>>, matcher: Ptr<Matcher<Ptr<u32>, u32>>) {
+        *ret.m() = Matcher::<Ptr<u32>, u32>::new_copy(matcher);
+    }
+}
+
+impl MatcherBaseImpl<BitEqMatcherP<f32>, TupleF32> {
+    #[inline]
+    pub unsafe fn apply(&self, ret: Ptr<Matcher<f32>>, p1: integer_sequence_1) {
+        ret.construct(
             rt::new_at(
-                rt::operator_new(size_of::<IsStringMatcherPGmockImpl>()) as *mut IsStringMatcherPGmockImpl,
-                IsStringMatcherPGmockImpl::new(*get_copy_tuple_4(&raw const (*this).params)),
-            ) as *const MatcherInterface<*const Local<Value>>,
+                rt::operator_new(size_of::<BitEqMatcherPGmockImpl<f32, f32>>())
+                    .cast::<BitEqMatcherPGmockImpl<f32, f32>>(),
+                BitEqMatcherPGmockImpl::<f32, f32>::new(*get_copy_f32(self.params.p())),
+            )
+            .cast(),
         );
     }
 }
@@ -772,178 +623,111 @@ impl MatcherBaseImpl<IsStringMatcherP, tuple_1<*const i8>> {
 /// Value cannot be passed by const reference, because some matchers take a
 /// non-const argument.
 pub unsafe fn match_print_and_explain_i8(
-    value: *const *mut i8,
-    matcher: *const Matcher<*const *mut i8, *mut i8>,
-    listener: *mut MatchResultListener,
+    value: Ptr<Ptr<i8>>,
+    matcher: Ptr<Matcher<Ptr<Ptr<i8>>, Ptr<i8>>>,
+    listener: Ptr<MatchResultListener>,
 ) -> bool {
-    if !MatchResultListener::is_interested(listener) {
+    if !listener.is_interested() {
         // If the listener is not interested, we do not need to construct the
         // inner explanation.
-        return MatcherBase::matches(matcher as *const MatcherBase<*const *mut i8, *mut i8>, value);
+        return matcher.matches(value);
     }
     rt::object!(inner_listener = StringMatchResultListener::construct());
-    let match_ = MatcherBase::match_and_explain(
-        matcher as *const MatcherBase<*const *mut i8, *mut i8>,
-        value,
-        inner_listener as *mut MatchResultListener,
-    );
-    universal_print_i8_ptr(*value, MatchResultListener::stream(listener));
+    let match_ = matcher.match_and_explain(value, inner_listener.cast());
+    universal_print_i8_ptr(*value, listener.stream());
     {
-        rt::temp!(t, string);
-        StringMatchResultListener::str(t.p(), inner_listener);
-        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
-    }
-    match_
-}
-
-pub unsafe fn match_print_and_explain_f64(
-    value: *const f64,
-    matcher: *const Matcher<*const f64, f64>,
-    listener: *mut MatchResultListener,
-) -> bool {
-    if !MatchResultListener::is_interested(listener) {
-        // If the listener is not interested, we do not need to construct the
-        // inner explanation.
-        return MatcherBase::matches(matcher as *const MatcherBase<*const f64, f64>, value);
-    }
-    rt::object!(inner_listener = StringMatchResultListener::construct());
-    let match_ = MatcherBase::match_and_explain(
-        matcher as *const MatcherBase<*const f64, f64>,
-        value,
-        inner_listener as *mut MatchResultListener,
-    );
-    universal_print_f64(*value, MatchResultListener::stream(listener));
-    {
-        rt::temp!(t, string);
-        StringMatchResultListener::str(t.p(), inner_listener);
-        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
+        rt::object!(string, t = inner_listener.str());
+        print_if_not_empty(t, listener.stream());
     }
     match_
 }
 
 pub unsafe fn match_print_and_explain_string(
-    value: *const string,
-    matcher: *const MatcherString,
-    listener: *mut MatchResultListener,
+    value: Ptr<string>,
+    matcher: Ptr<MatcherString>,
+    listener: Ptr<MatchResultListener>,
 ) -> bool {
-    if !MatchResultListener::is_interested(listener) {
+    if !listener.is_interested() {
         // If the listener is not interested, we do not need to construct the
         // inner explanation.
-        return MatcherBase::matches(matcher as *const MatcherBase<*const string, string>, value);
+        return matcher.matches(value);
     }
     rt::object!(inner_listener = StringMatchResultListener::construct());
-    let match_ = MatcherBase::match_and_explain(
-        matcher as *const MatcherBase<*const string, string>,
-        value,
-        inner_listener as *mut MatchResultListener,
-    );
-    universal_print_string(value, MatchResultListener::stream(listener));
+    let match_ = matcher.match_and_explain(value, inner_listener.cast());
+    universal_print_string(value, listener.stream());
     {
-        rt::temp!(t, string);
-        StringMatchResultListener::str(t.p(), inner_listener);
-        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
+        rt::object!(string, t = inner_listener.str());
+        print_if_not_empty(t, listener.stream());
     }
     match_
 }
 
 pub unsafe fn match_print_and_explain_task(
-    value: *const unique_ptr<Task, default_delete<Task>>,
-    matcher: *const MatcherTask,
-    listener: *mut MatchResultListener,
+    value: Ptr<unique_ptr<Task, default_delete<Task>>>,
+    matcher: Ptr<MatcherTask>,
+    listener: Ptr<MatchResultListener>,
 ) -> bool {
-    if !MatchResultListener::is_interested(listener) {
+    if !listener.is_interested() {
         // If the listener is not interested, we do not need to construct the
         // inner explanation.
-        return MatcherBaseTask::matches(matcher as *const MatcherBaseTask, value);
+        return MatcherBaseTask::matches(&*matcher, value);
     }
     rt::object!(inner_listener = StringMatchResultListener::construct());
-    let match_ = MatcherBaseTask::match_and_explain(
-        matcher as *const MatcherBaseTask,
-        value,
-        inner_listener as *mut MatchResultListener,
-    );
-    universal_print_3(value, MatchResultListener::stream(listener));
+    let match_ = MatcherBaseTask::match_and_explain(&*matcher, value, inner_listener.cast());
+    universal_print_4(value, listener.stream());
     {
-        rt::temp!(t, string);
-        StringMatchResultListener::str(t.p(), inner_listener);
-        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
-    }
-    match_
-}
-
-pub unsafe fn match_print_and_explain_status(
-    value: *const Status,
-    matcher: *const Matcher<*const Status, Status>,
-    listener: *mut MatchResultListener,
-) -> bool {
-    if !MatchResultListener::is_interested(listener) {
-        // If the listener is not interested, we do not need to construct the
-        // inner explanation.
-        return MatcherBase::matches(matcher as *const MatcherBase<*const Status, Status>, value);
-    }
-    rt::object!(inner_listener = StringMatchResultListener::construct());
-    let match_ = MatcherBase::match_and_explain(
-        matcher as *const MatcherBase<*const Status, Status>,
-        value,
-        inner_listener as *mut MatchResultListener,
-    );
-    universal_print_status(value, MatchResultListener::stream(listener));
-    {
-        rt::temp!(t, string);
-        StringMatchResultListener::str(t.p(), inner_listener);
-        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
+        rt::object!(string, t = inner_listener.str());
+        print_if_not_empty(t, listener.stream());
     }
     match_
 }
 
 pub unsafe fn match_print_and_explain_node(
-    value: *const *mut Node,
-    matcher: *const Matcher<*const *mut Node, *mut Node>,
-    listener: *mut MatchResultListener,
+    value: Ptr<Ptr<Node>>,
+    matcher: Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+    listener: Ptr<MatchResultListener>,
 ) -> bool {
-    if !MatchResultListener::is_interested(listener) {
+    if !listener.is_interested() {
         // If the listener is not interested, we do not need to construct the
         // inner explanation.
-        return MatcherBase::matches(matcher as *const MatcherBase<*const *mut Node, *mut Node>, value);
+        return matcher.matches(value);
     }
     rt::object!(inner_listener = StringMatchResultListener::construct());
-    let match_ = MatcherBase::match_and_explain(
-        matcher as *const MatcherBase<*const *mut Node, *mut Node>,
-        value,
-        inner_listener as *mut MatchResultListener,
-    );
-    universal_print_ptr(*value, MatchResultListener::stream(listener));
+    let match_ = matcher.match_and_explain(value, inner_listener.cast());
+    universal_print_ptr(*value, listener.stream());
     {
-        rt::temp!(t, string);
-        StringMatchResultListener::str(t.p(), inner_listener);
-        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
+        rt::object!(string, t = inner_listener.str());
+        print_if_not_empty(t, listener.stream());
     }
     match_
 }
 
-impl TuplePrefix<3> {
+impl TuplePrefix<1> {
     /// TuplePrefix<N>::Matches(matcher_tuple, value_tuple) returns true
     /// if and only if the first N fields of matcher_tuple matches
     /// the first N fields of value_tuple, respectively.
     #[inline]
-    pub unsafe fn matches(matcher_tuple: *const TupleTaskMatcherF64, value_tuple: *const TupleTask) -> bool {
-        TuplePrefix::<2>::matches(matcher_tuple, value_tuple)
-            && MatcherBase::matches(
-                get_copy_2_3::<_, _, _, 48>(matcher_tuple) as *const MatcherBase<*const SourceLocation, SourceLocation>,
-                get_copy_2_4(value_tuple),
-            )
+    pub unsafe fn matches_1_f64(matcher_tuple: Ptr<TupleMatcher<Matcher<f64>>>, value_tuple: Ptr<TupleF64>) -> bool {
+        TuplePrefix0::matches(matcher_tuple, value_tuple)
+            && get_copy_matcher_tuple(matcher_tuple).matches(get_copy_f64_tuple(value_tuple))
     }
 
     #[inline]
-    pub unsafe fn matches_3(
-        matcher_tuple: *const TupleNodeMatcherU32,
-        value_tuple: *const tuple<*mut Node, *mut Node, u32>,
+    pub unsafe fn matches_1_node(
+        matcher_tuple: Ptr<TupleNodeMatcherNode>,
+        value_tuple: Ptr<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>,
     ) -> bool {
-        TuplePrefix::<2>::matches(matcher_tuple, value_tuple)
-            && MatcherBase::matches(
-                get_copy_2_3::<_, _, _, 48>(matcher_tuple) as *const MatcherBase<u32>,
-                get_copy_2_2(value_tuple),
-            )
+        TuplePrefix0::matches(matcher_tuple, value_tuple)
+            && get_copy_0_3(matcher_tuple).matches(get_copy_0_2(value_tuple))
+    }
+
+    #[inline]
+    pub unsafe fn matches_1_node_2(
+        matcher_tuple: Ptr<TupleMatcherMatcher<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>>>,
+        value_tuple: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>,
+    ) -> bool {
+        TuplePrefix0::matches(matcher_tuple, value_tuple)
+            && get_copy_matcher_0(matcher_tuple).matches(get_copy_ptr_0(value_tuple))
     }
 
     /// TuplePrefix<N>::ExplainMatchFailuresTo(matchers, values, os)
@@ -951,82 +735,40 @@ impl TuplePrefix<3> {
     /// against the first N fields of values.  If there is no failure,
     /// nothing will be streamed to os.
     #[inline]
-    pub unsafe fn explain_match_failures_to(
-        matchers: *const TupleTaskMatcherF64,
-        values: *const TupleTask,
-        os: *mut ostream,
+    pub unsafe fn explain_match_failures_to_gc_config(
+        matchers: Ptr<TupleMatcher<Matcher<GCConfig>>>,
+        values: Ptr<TupleGCConfig>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
-        TuplePrefix::<2>::explain_match_failures_to_task(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        rt::scoped!(
-            Matcher<*const SourceLocation, SourceLocation>,
-            matcher = Matcher::<*const SourceLocation, SourceLocation>::new_copy(get_copy_2_3::<_, _, _, 48>(matchers))
-        );
-        let value = get_copy_2_4(values);
+        rt::scoped!(Matcher<GCConfig>, matcher = <Matcher<GCConfig>>::new_copy(get_copy_matcher_tuple(matchers)));
+        let value = get_copy_gc_config(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 3 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(
-                get_copy_2_3::<_, _, _, 48>(matchers) as *const MatcherBase<*const SourceLocation, SourceLocation>,
-                os,
-            );
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_matcher_tuple(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
-            universal_print_2::<_, UniversalPrinter>(*value, os);
+            universal_print_3(value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
         }
     }
 
-    #[inline]
-    pub unsafe fn explain_match_failures_to_node_matcher_3(
-        matchers: *const TupleNodeMatcherU32,
-        values: *const tuple<*mut Node, *mut Node, u32>,
-        os: *mut ostream,
-    ) {
-        // First, describes failures in the first N - 1 fields.
-        TuplePrefix::<2>::explain_match_failures_to_node_matcher_2(matchers, values, os);
-        // Then describes the failure (if any) in the (N - 1)-th (0-based)
-        // field.
-        rt::scoped!(Matcher<u32>, matcher = <Matcher<u32>>::new_copy(get_copy_2_3::<_, _, _, 48>(matchers)));
-        let value = get_copy_2_2(values);
-        rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 3 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_2_3::<_, _, _, 48>(matchers) as *const MatcherBase<u32>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
-            // We remove the reference in type Value to prevent the
-            // universal printer from printing the address of value, which
-            // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
-            // the address is interesting.
-            universal_print(*value, os);
-            {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
-            }
-            print_str(os, c"\n".as_ptr());
-        }
-    }
-}
-
-impl TuplePrefix<1> {
     #[inline]
     pub unsafe fn explain_match_failures_to_f64(
-        matchers: *const TupleMatcher<Matcher<f64>>,
-        values: *const TupleF64,
-        os: *mut ostream,
+        matchers: Ptr<TupleMatcher<Matcher<f64>>>,
+        values: Ptr<TupleF64>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
@@ -1034,30 +776,29 @@ impl TuplePrefix<1> {
         rt::scoped!(Matcher<f64>, matcher = <Matcher<f64>>::new_copy(get_copy_matcher_tuple(matchers)));
         let value = get_copy_f64_tuple(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 1 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_matcher_tuple(matchers) as *const MatcherBase<f64>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_matcher_tuple(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
-            universal_print_f64(*value, os);
+            universal_print::<_, UniversalPrinter>(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
     pub unsafe fn explain_match_failures_to_task(
-        matchers: *const TupleTaskMatcherF64,
-        values: *const TupleTask,
-        os: *mut ostream,
+        matchers: Ptr<TupleTaskMatcherF64>,
+        values: Ptr<TupleTask>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
@@ -1068,33 +809,29 @@ impl TuplePrefix<1> {
         );
         let value = get_copy_0_tuple(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 1 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(
-                get_copy_0_tuple_2(matchers) as *const MatcherBase<unique_ptr<Task, default_delete<Task>>>,
-                os,
-            );
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_0_tuple_2(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
-            universal_print_3(value, os);
+            universal_print_4(value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
     pub unsafe fn explain_match_failures_to_usize(
-        matchers: *const TupleMatcher<Matcher<usize>>,
-        values: *const tuple_1_4,
-        os: *mut ostream,
+        matchers: Ptr<TupleMatcher<Matcher<usize>>>,
+        values: Ptr<tuple_1_3>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
@@ -1102,94 +839,202 @@ impl TuplePrefix<1> {
         rt::scoped!(Matcher<usize>, matcher = <Matcher<usize>>::new_copy(get_copy_matcher_tuple(matchers)));
         let value = get_copy_tuple_5(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 1 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_matcher_tuple(matchers) as *const MatcherBase<usize>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_matcher_tuple(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
-            universal_print(*value, os);
+            universal_print_2(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_isolate_1(
+        matchers: Ptr<TupleMatcher<Matcher<Ptr<Isolate>>>>,
+        values: Ptr<tuple_1<Ptr<Isolate>>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(
+            Matcher<Ptr<Isolate>>,
+            matcher = <Matcher<Ptr<Isolate>>>::new_copy(get_copy_matcher_tuple(matchers))
+        );
+        let value = get_copy_tuple_4(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_matcher_tuple(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_ptr(*value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
     pub unsafe fn explain_match_failures_to_node_matcher_1(
-        matchers: *const TupleNodeMatcherU32,
-        values: *const tuple<*mut Node, *mut Node, u32>,
-        os: *mut ostream,
+        matchers: Ptr<TupleNodeMatcherU32>,
+        values: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        rt::scoped!(Matcher<*mut Node>, matcher = <Matcher<*mut Node>>::new_copy(get_copy_0_tuple_2(matchers)));
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_0_tuple_2(matchers)));
         let value = get_copy_0_tuple(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 1 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_0_tuple_2(matchers) as *const MatcherBase<*mut Node>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_0_tuple_2(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
             universal_print_ptr(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
     pub unsafe fn explain_match_failures_to_node_matcher_1_2(
-        matchers: *const TupleNodeMatcherNode,
-        values: *const tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
-        os: *mut ostream,
+        matchers: Ptr<TupleNodeMatcherNode>,
+        values: Ptr<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        rt::scoped!(Matcher<*mut Node>, matcher = <Matcher<*mut Node>>::new_copy(get_copy_0_4(matchers)));
-        let value = get_copy_0_3(values);
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_0_3(matchers)));
+        let value = get_copy_0_2(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 1 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_0_4(matchers) as *const MatcherBase<*mut Node>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_0_3(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
             universal_print_ptr(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_node_matcher_1_3(
+        matchers: Ptr<TupleMatcherMatcher<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>>>,
+        values: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_matcher_0(matchers)));
+        let value = get_copy_ptr_0(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_matcher_0(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_ptr(*value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_node_matcher_1_4(
+        matchers: Ptr<TupleMatcher<Matcher<Ptr<Node>>>>,
+        values: Ptr<tuple_1<Ptr<Node>>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_matcher_tuple(matchers)));
+        let value = get_copy_tuple_4(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(1 - 1), c": ".p());
+            get_copy_matcher_tuple(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_ptr(*value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
         }
     }
 }
 
 impl TuplePrefix<2> {
     #[inline]
+    pub unsafe fn matches_2(
+        matcher_tuple: Ptr<TupleNodeMatcherNode>,
+        value_tuple: Ptr<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>,
+    ) -> bool {
+        TuplePrefix::<1>::matches_1_node(matcher_tuple, value_tuple)
+            && get_copy_1_3(matcher_tuple).matches(get_copy_1_2(value_tuple))
+    }
+
+    #[inline]
+    pub unsafe fn matches_2_2(
+        matcher_tuple: Ptr<TupleMatcherMatcher<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>>>,
+        value_tuple: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>,
+    ) -> bool {
+        TuplePrefix::<1>::matches_1_node_2(matcher_tuple, value_tuple)
+            && get_copy_matcher_1(matcher_tuple).matches(get_copy_ptr_1(value_tuple))
+    }
+
+    #[inline]
     pub unsafe fn explain_match_failures_to_task(
-        matchers: *const TupleTaskMatcherF64,
-        values: *const TupleTask,
-        os: *mut ostream,
+        matchers: Ptr<TupleTaskMatcherF64>,
+        values: Ptr<TupleTask>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         TuplePrefix::<1>::explain_match_failures_to_task(matchers, values, os);
@@ -1198,196 +1043,426 @@ impl TuplePrefix<2> {
         rt::scoped!(Matcher<f64>, matcher = <Matcher<f64>>::new_copy(get_copy_1_tuple_2(matchers)));
         let value = get_copy_1_tuple(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 2 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_1_tuple_2(matchers) as *const MatcherBase<f64>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_1_tuple_2(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
-            universal_print_f64(*value, os);
+            universal_print::<_, UniversalPrinter>(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
-    pub unsafe fn explain_match_failures_to_isolate_matcher(
-        matchers: *const TupleMatcherMatcher<Matcher<*mut Isolate>, Matcher<u32>>,
-        values: *const TupleIsolateU32,
-        os: *mut ostream,
+    pub unsafe fn explain_match_failures_to_isolate_2(
+        matchers: Ptr<TupleMatcherMatcher<Matcher<Ptr<Isolate>>, Matcher<u32>>>,
+        values: Ptr<TupleIsolateU32>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
-        TuplePrefix::<1>::explain_match_failures_to::<TupleIsolateU32, Isolate, u32>(matchers, values, os);
+        TuplePrefix::<1>::explain_match_failures_to(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
         rt::scoped!(Matcher<u32>, matcher = <Matcher<u32>>::new_copy(get_copy_matcher_1(matchers)));
         let value = get_copy_u32_1(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 2 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_matcher_1(matchers) as *const MatcherBase<u32>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_matcher_1(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
-            universal_print(*value, os);
+            universal_print_2(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_isolate_2_2(
+        matchers: Ptr<TupleIsolateMatcherObject>,
+        values: Ptr<TupleIsolateLocal<Local<v8_object::Object>>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        TuplePrefix::<1>::explain_match_failures_to(matchers, values, os);
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(
+            Matcher<Local<v8_object::Object>>,
+            matcher = <Matcher<Local<v8_object::Object>>>::new_copy(get_copy_matcher_1(matchers))
+        );
+        let value = get_copy_local_1(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_matcher_1(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_3(value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_isolate_2_3(
+        matchers: Ptr<TupleIsolateMatcherSharedArrayBuffer>,
+        values: Ptr<TupleIsolateLocal<Local<SharedArrayBuffer>>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        TuplePrefix::<1>::explain_match_failures_to(matchers, values, os);
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(
+            Matcher<Local<SharedArrayBuffer>>,
+            matcher = <Matcher<Local<SharedArrayBuffer>>>::new_copy(get_copy_matcher_1(matchers))
+        );
+        let value = get_copy_local_1(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_matcher_1(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_3(value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
     pub unsafe fn explain_match_failures_to_node_matcher_2(
-        matchers: *const TupleNodeMatcherU32,
-        values: *const tuple<*mut Node, *mut Node, u32>,
-        os: *mut ostream,
+        matchers: Ptr<TupleNodeMatcherU32>,
+        values: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
         TuplePrefix::<1>::explain_match_failures_to_node_matcher_1(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        rt::scoped!(Matcher<*mut Node>, matcher = <Matcher<*mut Node>>::new_copy(get_copy_1_tuple_2(matchers)));
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_1_tuple_2(matchers)));
         let value = get_copy_1_tuple(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 2 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_1_tuple_2(matchers) as *const MatcherBase<*mut Node>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_1_tuple_2(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
             universal_print_ptr(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
         }
     }
 
     #[inline]
     pub unsafe fn explain_match_failures_to_node_matcher_2_2(
-        matchers: *const TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>>,
-        values: *const tuple_2<*mut Node, *mut Node>,
-        os: *mut ostream,
+        matchers: Ptr<TupleNodeMatcherNode>,
+        values: Ptr<tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>>,
+        os: Ptr<ostream>,
     ) {
         // First, describes failures in the first N - 1 fields.
-        TuplePrefix::<1>::explain_match_failures_to::<tuple_2<*mut Node, *mut Node>, Node, *mut Node>(
-            matchers, values, os,
-        );
+        TuplePrefix::<1>::explain_match_failures_to_node_matcher_1_2(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        rt::scoped!(Matcher<*mut Node>, matcher = <Matcher<*mut Node>>::new_copy(get_copy_matcher_1(matchers)));
-        let value = get_copy_ptr_1(values);
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_1_3(matchers)));
+        let value = get_copy_1_2(values);
         rt::object!(listener = StringMatchResultListener::construct());
-        if !MatcherBase::match_and_explain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
-            print_str(ostream::shl_usize(print_str(os, c"  Expected arg #".as_ptr()), 2 - 1), c": ".as_ptr());
-            MatcherBase::describe_to(get_copy_matcher_1(matchers) as *const MatcherBase<*mut Node>, os);
-            print_str(os, c"\n           Actual: ".as_ptr());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_1_3(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
             // isn't interesting to the user most of the time.  The
-            // matcher's match_and_explain() method handles the case when
+            // matcher's MatchAndExplain() method handles the case when
             // the address is interesting.
             universal_print_ptr(*value, os);
             {
-                rt::temp!(t, string);
-                StringMatchResultListener::str(t.p(), listener);
-                print_if_not_empty(t.live(), os);
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
             }
-            print_str(os, c"\n".as_ptr());
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_node_matcher_2_3(
+        matchers: Ptr<TupleMatcherMatcher<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>>>,
+        values: Ptr<tuple_2<Ptr<Node>, Ptr<Node>>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        TuplePrefix::<1>::explain_match_failures_to_node_matcher_1_3(matchers, values, os);
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(Matcher<Ptr<Node>>, matcher = <Matcher<Ptr<Node>>>::new_copy(get_copy_matcher_1(matchers)));
+        let value = get_copy_ptr_1(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(2 - 1), c": ".p());
+            get_copy_matcher_1(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_ptr(*value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
         }
     }
 }
 
-impl TransformTupleValuesHelperIterateOverTupleString1 {
+impl TuplePrefix<3> {
+    #[inline]
+    pub unsafe fn matches(matcher_tuple: Ptr<TupleTaskMatcherF64>, value_tuple: Ptr<TupleTask>) -> bool {
+        TuplePrefix::<2>::matches(matcher_tuple, value_tuple)
+            && get_copy_2_3::<_, _, _, 48>(matcher_tuple).matches(get_copy_2_4(value_tuple))
+    }
+
+    #[inline]
+    pub unsafe fn matches_3(
+        matcher_tuple: Ptr<TupleNodeMatcherU32>,
+        value_tuple: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
+    ) -> bool {
+        TuplePrefix::<2>::matches(matcher_tuple, value_tuple)
+            && get_copy_2_3::<_, _, _, 48>(matcher_tuple).matches(get_copy_2_2(value_tuple))
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to(
+        matchers: Ptr<TupleTaskMatcherF64>,
+        values: Ptr<TupleTask>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        TuplePrefix::<2>::explain_match_failures_to_task(matchers, values, os);
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(
+            Matcher<Ptr<SourceLocation>, SourceLocation>,
+            matcher = Matcher::<Ptr<SourceLocation>, SourceLocation>::new_copy(get_copy_2_3::<_, _, _, 48>(matchers))
+        );
+        let value = get_copy_2_4(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(3 - 1), c": ".p());
+            get_copy_2_3::<_, _, _, 48>(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print::<_, UniversalPrinter>(*value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
+        }
+    }
+
+    #[inline]
+    pub unsafe fn explain_match_failures_to_node_matcher_3(
+        matchers: Ptr<TupleNodeMatcherU32>,
+        values: Ptr<tuple<Ptr<Node>, Ptr<Node>, u32>>,
+        os: Ptr<ostream>,
+    ) {
+        // First, describes failures in the first N - 1 fields.
+        TuplePrefix::<2>::explain_match_failures_to_node_matcher_2(matchers, values, os);
+        // Then describes the failure (if any) in the (N - 1)-th (0-based)
+        // field.
+        rt::scoped!(Matcher<u32>, matcher = <Matcher<u32>>::new_copy(get_copy_2_3::<_, _, _, 48>(matchers)));
+        let value = get_copy_2_2(values);
+        rt::object!(listener = StringMatchResultListener::construct());
+        if !matcher.match_and_explain(value, listener.cast()) {
+            print_str(print_str(os, c"  Expected arg #".p()).shl_usize(3 - 1), c": ".p());
+            get_copy_2_3::<_, _, _, 48>(matchers).describe_to(os);
+            print_str(os, c"\n           Actual: ".p());
+            // We remove the reference in type Value to prevent the
+            // universal printer from printing the address of value, which
+            // isn't interesting to the user most of the time.  The
+            // matcher's MatchAndExplain() method handles the case when
+            // the address is interesting.
+            universal_print_2(*value, os);
+            {
+                rt::object!(string, t = listener.str());
+                print_if_not_empty(t, os);
+            }
+            print_str(os, c"\n".p());
+        }
+    }
+}
+
+impl TransformTupleValuesHelperIterateOverTupleI32Allocator1 {
     #[inline]
     pub unsafe fn call(
         self,
-        f: CastAndAppendTransform<*const string>,
-        t: *const tuple_1<*const i8>,
-        mut out: back_insert_iterator<vector<MatcherString, allocator<MatcherString>>>,
-    ) -> back_insert_iterator<vector<MatcherString, allocator<MatcherString>>> {
+        f: CastAndAppendTransform<Ptr<i32>>,
+        t: Ptr<TupleI32I32>,
+        out: back_insert_iterator<VectorI32Matcher>,
+    ) -> back_insert_iterator<VectorI32Matcher> {
         {
-            rt::temp!(t_2, MatcherString);
-            CastAndAppendTransform::<*const string>::call::<*const i8, MatcherString, *const i8>(
-                t_2.p(),
-                f,
-                *get_copy_tuple_4(t),
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t_2 = f.call::<i32, Matcher<Ptr<i32>, i32>, i32>(*get_copy_i32_i32_1(t))
             );
-            let a = t_2.live();
-            back_insert_iterator::assign(
-                back_insert_iterator::deref(&mut back_insert_iterator::post_inc(&raw mut out, 0)),
-                a,
-            );
+            (*Ptr::to(&mut out.post_inc(0))).deref().assign(t_2);
         }
-        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleString0).call(f, t, out)
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleI32Allocator0).call(f, t, out)
     }
 }
 
-impl TransformTupleValuesHelperIterateOverTupleNodeMatcherMutrtcvoid1 {
+impl TransformTupleValuesHelperIterateOverTupleI32Allocator2 {
     #[inline]
     pub unsafe fn call(
         self,
-        f: CastAndAppendTransform<*const *mut Node>,
-        t: *const tuple_1_2<*mut rt::c_void>,
-        mut out: back_insert_iterator<VectorNodeMatcher_2>,
+        f: CastAndAppendTransform<Ptr<i32>>,
+        t: Ptr<TupleI32I32>,
+        out: back_insert_iterator<VectorI32Matcher>,
+    ) -> back_insert_iterator<VectorI32Matcher> {
+        {
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t_2 = f.call::<i32, Matcher<Ptr<i32>, i32>, i32>(*get_copy_i32_i32_0(t))
+            );
+            (*Ptr::to(&mut out.post_inc(0))).deref().assign(t_2);
+        }
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleI32Allocator1).call(f, t, out)
+    }
+}
+
+impl TransformTupleValuesHelperIterateOverTupleNodeMatcherPtrrtcvoid1 {
+    #[inline]
+    pub unsafe fn call(
+        self,
+        f: CastAndAppendTransform<Ptr<Ptr<Node>>>,
+        t: Ptr<tuple_1<Ptr<rt::c_void>>>,
+        out: back_insert_iterator<VectorNodeMatcher_2>,
     ) -> back_insert_iterator<VectorNodeMatcher_2> {
         {
-            rt::temp!(t_2, Matcher<*const *mut Node, *mut Node>);
-            CastAndAppendTransform::<*const *mut Node>::call::<
-                *mut rt::c_void,
-                Matcher<*const *mut Node, *mut Node>,
-                *const *mut rt::c_void,
-            >(t_2.p(), f, get_copy_tuple_7(t));
-            let a = t_2.live();
-            back_insert_iterator::assign(
-                back_insert_iterator::deref(&mut back_insert_iterator::post_inc(&raw mut out, 0)),
-                a,
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t_2 = f.call::<Ptr<rt::c_void>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Ptr<rt::c_void>>>(
+                    get_copy_tuple_4(t)
+                )
             );
+            (*Ptr::to(&mut out.post_inc(0))).deref().assign(t_2);
         }
-        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleNodeMatcherMutrtcvoid0).call(f, t, out)
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleNodeMatcherPtrrtcvoid0).call(f, t, out)
     }
 }
 
-impl TransformTupleValuesHelperString {
+impl TransformTupleValuesHelperIterateOverTupleNodePtr1Vector {
+    #[inline]
+    pub unsafe fn call_1(
+        self,
+        f: CastAndAppendTransform<Ptr<Ptr<Node>>>,
+        t: Ptr<TupleNode>,
+        out: back_insert_iterator<VectorNodeMatcher_2>,
+    ) -> back_insert_iterator<VectorNodeMatcher_2> {
+        {
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t_2 = f.call::<Ptr<Node>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>>(*get_copy_4_tuple(t))
+            );
+            (*Ptr::to(&mut out.post_inc(0))).deref().assign(t_2);
+        }
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleNodePtr0Vector).call(f, t, out)
+    }
+}
+
+impl TransformTupleValuesHelperIterateOverTupleNodePtr2Vector {
+    #[inline]
+    pub unsafe fn call_2(
+        self,
+        f: CastAndAppendTransform<Ptr<Ptr<Node>>>,
+        t: Ptr<TupleNode>,
+        out: back_insert_iterator<VectorNodeMatcher_2>,
+    ) -> back_insert_iterator<VectorNodeMatcher_2> {
+        {
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t_2 = f.call::<Ptr<Node>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>>(*get_copy_3_tuple(t))
+            );
+            (*Ptr::to(&mut out.post_inc(0))).deref().assign(t_2);
+        }
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleNodePtr1Vector).call_1(f, t, out)
+    }
+}
+
+impl TransformTupleValuesHelperIterateOverTupleNodePtr3Vector {
+    #[inline]
+    pub unsafe fn call_3(
+        self,
+        f: CastAndAppendTransform<Ptr<Ptr<Node>>>,
+        t: Ptr<TupleNode>,
+        out: back_insert_iterator<VectorNodeMatcher_2>,
+    ) -> back_insert_iterator<VectorNodeMatcher_2> {
+        {
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t_2 = f.call::<Ptr<Node>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>>(*get_copy_2_5(t))
+            );
+            (*Ptr::to(&mut out.post_inc(0))).deref().assign(t_2);
+        }
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleNodePtr2Vector).call_2(f, t, out)
+    }
+}
+
+impl TransformTupleValuesHelperI32Matcher {
     /// For each member of tuple 't', taken in order, evaluates '*out++ = f(t)'.
     /// Returns the final value of 'out' in case the caller needs it.
     #[inline]
-    pub unsafe fn run(
-        f: CastAndAppendTransform<*const string>,
-        t: *const tuple_1<*const i8>,
-        out: back_insert_iterator<vector<MatcherString, allocator<MatcherString>>>,
-    ) -> back_insert_iterator<vector<MatcherString, allocator<MatcherString>>> {
-        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleString1).call(f, t, out)
+    pub unsafe fn run_i32(
+        f: CastAndAppendTransform<Ptr<i32>>,
+        t: Ptr<TupleI32I32>,
+        out: back_insert_iterator<VectorI32Matcher>,
+    ) -> back_insert_iterator<VectorI32Matcher> {
+        rt::zeroed!(TransformTupleValuesHelperIterateOverTupleI32Allocator2).call(f, t, out)
     }
-}
-
-/// Successively invokes 'f(element)' on each element of the tuple 't',
-/// appending each result to the 'out' iterator. Returns the final value
-/// of 'out'.
-pub unsafe fn transform_tuple_values(
-    f: CastAndAppendTransform<*const string>,
-    t: *const tuple_1<*const i8>,
-    out: back_insert_iterator<vector<MatcherString, allocator<MatcherString>>>,
-) -> back_insert_iterator<vector<MatcherString, allocator<MatcherString>>> {
-    TransformTupleValuesHelperString::run(f, t, out)
 }
 
 impl IsNullMatcher {
@@ -1395,40 +1470,34 @@ impl IsNullMatcher {
     pub unsafe fn match_and_explain_task(
         self,
         p: unique_ptr<Task, default_delete<Task>>,
-        p2: *mut MatchResultListener,
+        p2: Ptr<MatchResultListener>,
     ) -> bool {
-        eq_unique_ptr(p, ptr::null_mut())
+        eq_unique_ptr(p, Ptr::null())
     }
 
     #[inline]
-    pub unsafe fn match_and_explain_node(self, p: *mut Node, p2: *mut MatchResultListener) -> bool { p.is_null() }
+    pub unsafe fn match_and_explain_node(self, p: Ptr<Node>, p2: Ptr<MatchResultListener>) -> bool { p.is_null() }
 }
 
 /// String comparison for narrow or wide strings that can have embedded NUL
 /// characters.
-pub unsafe fn case_insensitive_string_equals(s1: *const string, s2: *const string) -> bool {
+pub unsafe fn case_insensitive_string_equals(s1: Ptr<string>, s2: Ptr<string>) -> bool {
     // Are the heads equal?
-    if !case_insensitive_c_string_equals(string::c_str_i8(s1), string::c_str_i8(s2)) {
+    if !case_insensitive_c_string_equals(s1.c_str(), s2.c_str()) {
         return false;
     }
     // Skip the equal heads.
     let nul: i8 = 0;
-    let i1 = string::find_2(s1, nul, 0);
-    let i2 = string::find_2(s2, nul, 0);
+    let i1 = s1.find_2(nul, 0);
+    let i2 = s2.find_2(nul, 0);
     // Are we at the end of either s1 or s2?
     if i1 == usize::MAX || i2 == usize::MAX {
         return i1 == i2;
     }
     // Are the tails equal?
-    {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        string::substr(t.p(), s1, i1.wrapping_add(1), usize::MAX);
-        case_insensitive_string_equals(t.live(), {
-            string::substr(t_2.p(), s2, i2.wrapping_add(1), usize::MAX);
-            t_2.live()
-        })
-    }
+    rt::object!(string, t = s1.substr(i1.wrapping_add(1), usize::MAX));
+    rt::object!(string, t_2 = s2.substr(i2.wrapping_add(1), usize::MAX));
+    case_insensitive_string_equals(t, t_2)
 }
 
 // String matchers.
@@ -1444,28 +1513,28 @@ pub struct StrEqualityMatcher {
 
 impl StrEqualityMatcher {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            string: string::new_copy(&raw const (*other).string),
-            expect_eq: (*other).expect_eq,
-            case_sensitive: (*other).case_sensitive,
+            string: string::new_copy(other.string.p()),
+            expect_eq: other.expect_eq,
+            case_sensitive: other.case_sensitive,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            string: string::new_copy(&raw const (*other).string),
-            expect_eq: (*other).expect_eq,
-            case_sensitive: (*other).case_sensitive,
+            string: string::new_copy(other.string.p()),
+            expect_eq: other.expect_eq,
+            case_sensitive: other.case_sensitive,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).string); }
+    pub unsafe fn destroy(&self) { self.string.destroy(); }
 
     #[inline]
-    pub unsafe fn new(str_: *mut string, expect_eq: bool, case_sensitive: bool) -> Self {
+    pub unsafe fn new(str_: Ptr<string>, expect_eq: bool, case_sensitive: bool) -> Self {
         Self { string: string::new_move(str_), expect_eq, case_sensitive }
     }
 
@@ -1475,11 +1544,14 @@ impl StrEqualityMatcher {
     ///   const wchar_t*
     ///   wchar_t*
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, s: *mut i8, listener: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain(&self, s: Ptr<i8>, listener: Ptr<MatchResultListener>) -> bool {
         if s.is_null() {
-            return !(*this).expect_eq;
+            return !self.expect_eq;
         }
-        Self::match_and_explain_string(this, &rt::scoped(string::with_value(s, rt::zeroed!(allocator<i8>))).0, listener)
+        self.match_and_explain_string(
+            Ptr::to(&mut rt::scoped(string::with_value(s, rt::zeroed!(allocator<i8>))).0),
+            listener,
+        )
     }
 
     /// Matches anything that can convert to StringType.
@@ -1487,40 +1559,36 @@ impl StrEqualityMatcher {
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn match_and_explain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain_string(&self, s: Ptr<string>, p2: Ptr<MatchResultListener>) -> bool {
         rt::scoped!(string, s2 = string::new_copy(s));
-        let eq: bool = if (*this).case_sensitive {
-            crate::lib::string::eq(&raw const s2, &raw const (*this).string)
+        let eq: bool = if self.case_sensitive {
+            crate::lib::string::eq(s2.p(), self.string.p())
         } else {
-            case_insensitive_string_equals(&raw const s2, &raw const (*this).string)
+            case_insensitive_string_equals(s2.p(), self.string.p())
         };
-        (*this).expect_eq == eq
+        self.expect_eq == eq
     }
 
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        Self::describe_to_helper(this, (*this).expect_eq, os);
-    }
+    pub unsafe fn describe_to(&self, os: Ptr<ostream>) { self.describe_to_helper(self.expect_eq, os); }
 
     #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        Self::describe_to_helper(this, !(*this).expect_eq, os);
-    }
+    pub unsafe fn describe_negation_to(&self, os: Ptr<ostream>) { self.describe_to_helper(!self.expect_eq, os); }
 
     #[inline]
-    pub unsafe fn describe_to_helper(this: *const Self, expect_eq: bool, os: *mut ostream) {
-        print_str(os, if expect_eq { c"is ".as_ptr() } else { c"isn't ".as_ptr() });
-        print_str(os, c"equal to ".as_ptr());
-        if !(*this).case_sensitive {
-            print_str(os, c"(ignoring case) ".as_ptr());
+    pub unsafe fn describe_to_helper(&self, expect_eq: bool, os: Ptr<ostream>) {
+        print_str(os, if expect_eq { c"is ".p() } else { c"isn't ".p() });
+        print_str(os, c"equal to ".p());
+        if !self.case_sensitive {
+            print_str(os, c"(ignoring case) ".p());
         }
-        universal_print_string(&raw const (*this).string, os);
+        universal_print_string(self.string.p(), os);
     }
 }
 
 impl rt::Destroy for StrEqualityMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StrEqualityMatcher) { StrEqualityMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut StrEqualityMatcher) { StrEqualityMatcher::destroy(&*this) }
 }
 
 /// Implements the polymorphic has_substr(substring) matcher, which
@@ -1534,47 +1602,43 @@ pub struct HasSubstrMatcher {
 
 impl HasSubstrMatcher {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { substring: string::new_copy(&raw const (*other).substring) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { substring: string::new_copy(other.substring.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { substring: string::new_copy(&raw const (*other).substring) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { substring: string::new_copy(other.substring.p()) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).substring); }
+    pub unsafe fn destroy(&self) { self.substring.destroy(); }
 
     #[inline]
-    pub unsafe fn new(substring: *const string) -> Self { Self { substring: string::new_copy(substring) } }
+    pub unsafe fn new(substring: Ptr<string>) -> Self { Self { substring: string::new_copy(substring) } }
 
     /// Matches anything that can convert to StringType.
     ///
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        string::find(&rt::scoped(string::new_copy(s)).0, &raw const (*this).substring, 0) != usize::MAX
+    pub unsafe fn match_and_explain(&self, s: Ptr<string>, p2: Ptr<MatchResultListener>) -> bool {
+        rt::scoped(string::new_copy(s)).0.find(self.substring.p(), 0) != usize::MAX
     }
 
     /// Describes what this matcher matches.
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"has substring ".as_ptr());
-        universal_print_string(&raw const (*this).substring, os);
+    pub unsafe fn describe_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"has substring ".p());
+        universal_print_string(self.substring.p(), os);
     }
 
     #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"has no substring ".as_ptr());
-        universal_print_string(&raw const (*this).substring, os);
+    pub unsafe fn describe_negation_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"has no substring ".p());
+        universal_print_string(self.substring.p(), os);
     }
 }
 
 impl rt::Destroy for HasSubstrMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HasSubstrMatcher) { HasSubstrMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut HasSubstrMatcher) { HasSubstrMatcher::destroy(&*this) }
 }
 
 /// Implements the polymorphic starts_with(substring) matcher, which
@@ -1588,53 +1652,46 @@ pub struct StartsWithMatcher {
 
 impl StartsWithMatcher {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self { Self { prefix: string::new_copy(&raw const (*other).prefix) } }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { prefix: string::new_copy(other.prefix.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self { Self { prefix: string::new_copy(&raw const (*other).prefix) } }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { prefix: string::new_copy(other.prefix.p()) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).prefix); }
+    pub unsafe fn destroy(&self) { self.prefix.destroy(); }
 
     #[inline]
-    pub unsafe fn new(prefix: *const string) -> Self { Self { prefix: string::new_copy(prefix) } }
+    pub unsafe fn new(prefix: Ptr<string>) -> Self { Self { prefix: string::new_copy(prefix) } }
 
     /// Matches anything that can convert to StringType.
     ///
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain(&self, s: Ptr<string>, p2: Ptr<MatchResultListener>) -> bool {
         rt::scoped!(string, s2 = string::new_copy(s));
-        {
-            rt::temp!(t, string);
-            string::length(&raw const s2) >= string::length(&raw const (*this).prefix)
-                && eq(
-                    {
-                        string::substr(t.p(), &raw const s2, 0, string::length(&raw const (*this).prefix));
-                        t.live()
-                    },
-                    &raw const (*this).prefix,
-                )
+        s2.length() >= self.prefix.length() && {
+            rt::object!(string, t = s2.substr(0, self.prefix.length()));
+            eq(t, self.prefix.p())
         }
     }
 
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"starts with ".as_ptr());
-        universal_print_string(&raw const (*this).prefix, os);
+    pub unsafe fn describe_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"starts with ".p());
+        universal_print_string(self.prefix.p(), os);
     }
 
     #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"doesn't start with ".as_ptr());
-        universal_print_string(&raw const (*this).prefix, os);
+    pub unsafe fn describe_negation_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"doesn't start with ".p());
+        universal_print_string(self.prefix.p(), os);
     }
 }
 
 impl rt::Destroy for StartsWithMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StartsWithMatcher) { StartsWithMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut StartsWithMatcher) { StartsWithMatcher::destroy(&*this) }
 }
 
 /// Implements the polymorphic ends_with(substring) matcher, which
@@ -1648,132 +1705,109 @@ pub struct EndsWithMatcher {
 
 impl EndsWithMatcher {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self { Self { suffix: string::new_copy(&raw const (*other).suffix) } }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { suffix: string::new_copy(other.suffix.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self { Self { suffix: string::new_copy(&raw const (*other).suffix) } }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { suffix: string::new_copy(other.suffix.p()) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).suffix); }
+    pub unsafe fn destroy(&self) { self.suffix.destroy(); }
 
     #[inline]
-    pub unsafe fn new(suffix: *const string) -> Self { Self { suffix: string::new_copy(suffix) } }
+    pub unsafe fn new(suffix: Ptr<string>) -> Self { Self { suffix: string::new_copy(suffix) } }
 
     /// Matches anything that can convert to StringType.
     ///
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain(&self, s: Ptr<string>, p2: Ptr<MatchResultListener>) -> bool {
         rt::scoped!(string, s2 = string::new_copy(s));
-        {
-            rt::temp!(t, string);
-            string::length(&raw const s2) >= string::length(&raw const (*this).suffix)
-                && eq(
-                    {
-                        string::substr(
-                            t.p(),
-                            &raw const s2,
-                            string::length(&raw const s2).wrapping_sub(string::length(&raw const (*this).suffix)),
-                            usize::MAX,
-                        );
-                        t.live()
-                    },
-                    &raw const (*this).suffix,
-                )
+        s2.length() >= self.suffix.length() && {
+            rt::object!(string, t = s2.substr(s2.length().wrapping_sub(self.suffix.length()), usize::MAX));
+            eq(t, self.suffix.p())
         }
     }
 
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"ends with ".as_ptr());
-        universal_print_string(&raw const (*this).suffix, os);
+    pub unsafe fn describe_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"ends with ".p());
+        universal_print_string(self.suffix.p(), os);
     }
 
     #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"doesn't end with ".as_ptr());
-        universal_print_string(&raw const (*this).suffix, os);
+    pub unsafe fn describe_negation_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"doesn't end with ".p());
+        universal_print_string(self.suffix.p(), os);
     }
 }
 
 impl rt::Destroy for EndsWithMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EndsWithMatcher) { EndsWithMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut EndsWithMatcher) { EndsWithMatcher::destroy(&*this) }
 }
 
-/// Implements the AllOf(m1, m2) matcher for a particular argument type
+/// Implements the all_of(m1, m2) matcher for a particular argument type
 /// T. We do not nest it inside the BothOfMatcher class template, as
 /// that will prevent different instantiations of BothOfMatcher from
 /// sharing the same BothOfMatcherImpl<T> class.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllOfMatcherImpl {
-    pub base: MatcherInterface<*const *mut Node>,
+    pub base: MatcherInterface<Ptr<Ptr<Node>>>,
     pub matchers: VectorNodeMatcher,
 }
 
+rt::derives!(AllOfMatcherImpl, base: MatcherInterface<Ptr<Ptr<Node>>>);
+
 impl AllOfMatcherImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ALL_OF_MATCHER_IMPL_VTABLE);
-        VectorNodeMatcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const *mut Node>::destroy_node(this as *mut MatcherInterface<*const *mut Node>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ALL_OF_MATCHER_IMPL_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<Ptr<Node>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(matchers: *mut VectorNodeMatcher) -> Self {
+    pub unsafe fn new(matchers: Ptr<VectorNodeMatcher>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const *mut Node>::new_node(),
+            base: MatcherInterface::<Ptr<Ptr<Node>>>::new_node(),
             matchers: VectorNodeMatcher::new_move(matchers),
         };
-        this.base.base.vptr = rt::table!(ALL_OF_MATCHER_IMPL_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ALL_OF_MATCHER_IMPL_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"(".as_ptr());
-        for i in 0..VectorNodeMatcher::size(&raw const (*this).matchers) {
+    pub unsafe fn describe_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"(".p());
+        for i in 0..self.matchers.size() {
             if i != 0 {
-                print_str(os, c") and (".as_ptr());
+                print_str(os, c") and (".p());
             }
-            MatcherBase::describe_to(
-                VectorNodeMatcher::index(&raw const (*this).matchers, i) as *const MatcherBase<*mut Node>,
-                os,
-            );
+            self.matchers.index(i).describe_to(os);
         }
-        print_str(os, c")".as_ptr());
+        print_str(os, c")".p());
     }
 
     #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"(".as_ptr());
-        for i in 0..VectorNodeMatcher::size(&raw const (*this).matchers) {
+    pub unsafe fn describe_negation_to(&self, os: Ptr<ostream>) {
+        print_str(os, c"(".p());
+        for i in 0..self.matchers.size() {
             if i != 0 {
-                print_str(os, c") or (".as_ptr());
+                print_str(os, c") or (".p());
             }
-            MatcherBase::describe_negation_to(
-                VectorNodeMatcher::index(&raw const (*this).matchers, i) as *const MatcherBase<*mut Node>,
-                os,
-            );
+            self.matchers.index(i).describe_negation_to(os);
         }
-        print_str(os, c")".as_ptr());
+        print_str(os, c")".p());
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        x: *const *mut Node,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        if !MatchResultListener::is_interested(listener) {
+    pub unsafe fn match_and_explain(&self, x: Ptr<Ptr<Node>>, listener: Ptr<MatchResultListener>) -> bool {
+        if !listener.is_interested() {
             // Fast path to avoid unnecessary formatting.
-            for matcher in rt::each(
-                VectorNodeMatcher::begin(&raw const (*this).matchers).__i,
-                VectorNodeMatcher::end(&raw const (*this).matchers).__i,
-            ) {
-                if !MatcherBase::matches(matcher as *const MatcherBase<*mut Node>, x) {
+            for matcher in rt::each(self.matchers.begin().__i, self.matchers.end().__i) {
+                if !matcher.matches(x) {
                     return false;
                 }
             }
@@ -1784,77 +1818,55 @@ impl AllOfMatcherImpl {
         // description.
         rt::scoped!(string, all_match_result = string::new());
         let mut success = true;
-        for matcher in rt::each(
-            VectorNodeMatcher::begin(&raw const (*this).matchers).__i,
-            VectorNodeMatcher::end(&raw const (*this).matchers).__i,
-        ) {
+        for matcher in rt::each(self.matchers.begin().__i, self.matchers.end().__i) {
             rt::object!(slistener = StringMatchResultListener::construct());
             // Return explanation for first failed matcher.
-            if !MatcherBase::match_and_explain(
-                matcher as *const MatcherBase<*mut Node>,
-                x,
-                slistener as *mut MatchResultListener,
-            ) {
-                let mut explanation = rt::room!(string);
-                StringMatchResultListener::str(&raw mut explanation, slistener);
-                let _explanation = rt::guard(&raw mut explanation);
+            if !matcher.match_and_explain(x, slistener.cast()) {
+                rt::object!(string, mut explanation = slistener.str());
                 if !success {
                     // Already had a failure.
-                    MatchResultListener::shl_i8(listener, rt::literal(b", and \0"));
+                    listener.shl_i8::<7>(Ptr::new(rt::literal(b", and \0")));
                 }
-                if !string::empty(&raw const explanation) {
-                    MatchResultListener::shl_string(listener, &raw const explanation);
+                if !explanation.empty() {
+                    listener.shl_string(explanation.p());
                 } else {
-                    {
-                        rt::temp!(t, string);
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl_string(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"which doesn't match (\0")),
-                                {
-                                    Self::describe(t.p(), this, matcher);
-                                    t.live()
-                                },
-                            ),
-                            rt::literal(b")\0"),
-                        );
-                    }
+                    rt::temp!(t, string);
+                    listener
+                        .shl_i8::<22>(Ptr::new(rt::literal(b"which doesn't match (\0")))
+                        .shl_string({
+                            self.describe(t.p(), matcher);
+                            t.live()
+                        })
+                        .shl_i8::<2>(Ptr::new(rt::literal(b")\0")));
                 }
                 success = false;
                 continue;
             }
             // Keep track of explanations in case all matchers succeed.
-            let mut explanation = rt::room!(string);
-            StringMatchResultListener::str(&raw mut explanation, slistener);
-            let _explanation = rt::guard(&raw mut explanation);
-            if string::empty(&raw const explanation) {
-                {
-                    rt::temp!(t, string);
-                    Self::describe(t.p(), this, matcher);
-                    string::assign_move(&raw mut explanation, t.live());
-                }
+            rt::object!(string, mut explanation = slistener.str());
+            if explanation.empty() {
+                rt::object!(string, t = self.describe(matcher));
+                explanation.assign_move(t);
             }
-            if string::empty(&raw const all_match_result) {
-                string::assign_str_str_2(&raw mut all_match_result, &raw const explanation);
-            } else if !string::empty(&raw const explanation) {
-                string::add_assign_2(&raw mut all_match_result, c", and ".as_ptr());
-                string::add_assign(&raw mut all_match_result, &raw const explanation);
+            if all_match_result.empty() {
+                all_match_result.assign_str_str_2(explanation.p());
+            } else if !explanation.empty() {
+                all_match_result.add_assign_2(c", and ".p());
+                all_match_result.add_assign(explanation.p());
             }
         }
         if success {
-            MatchResultListener::shl_string(listener, &raw const all_match_result);
+            listener.shl_string(all_match_result.p());
         }
         success
     }
 
     /// Returns matcher description as a string.
     #[inline]
-    pub unsafe fn describe(ret: *mut string, this: *const Self, matcher: *const Matcher<*mut Node>) {
+    pub unsafe fn describe(&self, ret: Ptr<string>, matcher: Ptr<Matcher<Ptr<Node>>>) {
         rt::object!(listener = StringMatchResultListener::construct());
-        MatcherBase::describe_to(
-            matcher as *const MatcherBase<*mut Node>,
-            MatchResultListener::stream(listener as *mut MatchResultListener),
-        );
-        StringMatchResultListener::str(ret, listener);
+        matcher.describe_to(listener.stream());
+        listener.str(ret);
     }
 }
 
@@ -1865,7 +1877,7 @@ pub struct AllOfMatcherImplVtable {
     pub delete: unsafe fn(*mut AllOfMatcherImpl),
     pub describe_to: unsafe fn(*const AllOfMatcherImpl, *mut ostream),
     pub describe_negation_to: unsafe fn(*const AllOfMatcherImpl, *mut ostream),
-    pub match_and_explain: unsafe fn(*const AllOfMatcherImpl, *const *mut Node, *mut MatchResultListener) -> bool,
+    pub match_and_explain: unsafe fn(*const AllOfMatcherImpl, *const Ptr<Node>, *mut MatchResultListener) -> bool,
 }
 
 pub static ALL_OF_MATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<AllOfMatcherImplVtable>,)> =
@@ -1873,219 +1885,351 @@ pub static ALL_OF_MATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<AllOfMatcherImplVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AllOfMatcherImplVtable {
-            destroy: AllOfMatcherImpl::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AllOfMatcherImpl::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            describe_to: AllOfMatcherImpl::describe_to,
-            describe_negation_to: AllOfMatcherImpl::describe_negation_to,
-            match_and_explain: AllOfMatcherImpl::match_and_explain,
+            describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
     },));
 
 impl VariadicMatcherAllOfMatcherImpl {
     #[inline]
-    pub unsafe fn destroy_all_of_matcher_impl(this: *mut Self) {
-        TupleMatcherMatcher::<Matcher<*mut Node>, Matcher<*mut Node>>::destroy_node(&raw mut (*this).matchers);
+    pub unsafe fn destroy(&self) { self.matchers.destroy(); }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_node_matcher_0(
+        &self,
+        values: Ptr<VectorNodeMatcher>,
+        p2: integral_constant<usize>,
+    ) {
+        {
+            rt::object!(
+                Matcher<Ptr<Node>>,
+                t = safe_matcher_cast_matcher::<
+                    Ptr<Node>,
+                    Node,
+                    Ptr<Node>,
+                    MatcherCastImplMatcher<Ptr<Node>, Matcher<Ptr<Node>>>,
+                >(get_copy_matcher_0(self.matchers.p()))
+            );
+            values.push_back_move_2(t);
+        }
+        self.create_variadic_matcher_node_matcher_1(values, rt::zeroed!(integral_constant<usize>));
+    }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_node_matcher_1(
+        &self,
+        values: Ptr<VectorNodeMatcher>,
+        p2: integral_constant<usize>,
+    ) {
+        rt::object!(
+            Matcher<Ptr<Node>>,
+            t = safe_matcher_cast_matcher::<
+                Ptr<Node>,
+                Node,
+                Ptr<Node>,
+                MatcherCastImplMatcher<Ptr<Node>, Matcher<Ptr<Node>>>,
+            >(get_copy_matcher_1(self.matchers.p()))
+        );
+        values.push_back_move_2(t);
     }
 }
 
 impl VariadicMatcher<TupleStringEndsWithMatcher> {
     #[inline]
+    pub unsafe fn destroy(&self) { self.matchers.destroy(); }
+
+    #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        matchers: *const PolymorphicMatcher<EndsWithMatcher>,
-        matchers_2: *const PolymorphicMatcher<HasSubstrMatcher>,
-        matchers_3: *const PolymorphicMatcher<HasSubstrMatcher>,
-        matchers_4: *const PolymorphicMatcher<HasSubstrMatcher>,
+        &self,
+        matchers: Ptr<PolymorphicMatcher<EndsWithMatcher>>,
+        matchers_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        matchers_3: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        matchers_4: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
     ) {
-        (*this).matchers =
+        self.m().matchers =
             TupleStringEndsWithMatcher::with_4_values_string(matchers, matchers_2, matchers_3, matchers_4);
     }
 
     #[inline]
-    pub unsafe fn create_variadic_matcher_3(
-        this: *const Self,
-        values: *mut vector<MatcherString, allocator<MatcherString>>,
+    pub unsafe fn create_variadic_matcher_string_0(
+        &self,
+        values: Ptr<vector<MatcherString, allocator<MatcherString>>>,
         p2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t, MatcherString);
-            safe_matcher_cast::<
+            rt::object!(
+                MatcherString,
+                t = safe_matcher_cast::<
+                    PolymorphicMatcher<EndsWithMatcher>,
+                    MatcherString,
+                    Ptr<PolymorphicMatcher<EndsWithMatcher>>,
+                    string,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(get_copy_0_3(self.matchers.p()))
+            );
+            values.push_back_move_2(t);
+        }
+        self.create_variadic_matcher_string_1(values, rt::zeroed!(integral_constant<usize>));
+    }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_string_1(
+        &self,
+        values: Ptr<vector<MatcherString, allocator<MatcherString>>>,
+        p2: integral_constant<usize>,
+    ) {
+        {
+            rt::object!(
+                MatcherString,
+                t = safe_matcher_cast::<
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    MatcherString,
+                    Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+                    string,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(get_copy_1_3(self.matchers.p()))
+            );
+            values.push_back_move_2(t);
+        }
+        self.create_variadic_matcher_string_2(values, rt::zeroed!(integral_constant<usize>));
+    }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_string_2(
+        &self,
+        values: Ptr<vector<MatcherString, allocator<MatcherString>>>,
+        p2: integral_constant<usize>,
+    ) {
+        {
+            rt::object!(
+                MatcherString,
+                t = safe_matcher_cast::<
+                    PolymorphicMatcher<HasSubstrMatcher>,
+                    MatcherString,
+                    Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+                    string,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(get_copy_2::<2, _, _, _, _, PolymorphicMatcher<HasSubstrMatcher>, 48>(
+                    self.matchers.p()
+                ))
+            );
+            values.push_back_move_2(t);
+        }
+        self.create_variadic_matcher_string_3(values, rt::zeroed!(integral_constant<usize>));
+    }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_string_3(
+        &self,
+        values: Ptr<vector<MatcherString, allocator<MatcherString>>>,
+        p2: integral_constant<usize>,
+    ) {
+        rt::object!(
+            MatcherString,
+            t = safe_matcher_cast::<
                 PolymorphicMatcher<HasSubstrMatcher>,
                 MatcherString,
-                *const PolymorphicMatcher<HasSubstrMatcher>,
+                Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
                 string,
                 false,
                 (),
-                0,
                 (),
-            >(
-                t.p(),
-                get_copy_2::<3, _, _, _, _, PolymorphicMatcher<HasSubstrMatcher>, 72>(&raw const (*this).matchers),
+                0,
+            >(get_copy_2::<3, _, _, _, _, PolymorphicMatcher<HasSubstrMatcher>, 72>(self.matchers.p()))
+        );
+        values.push_back_move_2(t);
+    }
+}
+
+impl VariadicMatcher<TupleStringHasSubstrMatcher> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.matchers.destroy(); }
+}
+
+impl VariadicMatcher<TupleI32I32> {
+    #[inline]
+    pub unsafe fn create_variadic_matcher_i32_0(&self, values: Ptr<VectorI32Matcher>, p2: integral_constant<usize>) {
+        {
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = safe_matcher_cast::<i32, Matcher<Ptr<i32>, i32>, i32, i32, true, (), (), 0>(*get_copy_i32_i32_0(
+                    self.matchers.p()
+                ))
             );
-            vector::push_back_move_5(values, t.live());
+            values.push_back_move_2(t);
         }
+        self.create_variadic_matcher_i32_1(values, rt::zeroed!(integral_constant<usize>));
+    }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_i32_1(&self, values: Ptr<VectorI32Matcher>, p2: integral_constant<usize>) {
+        rt::object!(
+            Matcher<Ptr<i32>, i32>,
+            t = safe_matcher_cast::<i32, Matcher<Ptr<i32>, i32>, i32, i32, true, (), (), 0>(*get_copy_i32_i32_1(
+                self.matchers.p()
+            ))
+        );
+        values.push_back_move_2(t);
+    }
+}
+
+impl VariadicMatcher<tuple_2<Ptr<Node>, Ptr<Node>>> {
+    #[inline]
+    pub unsafe fn create_variadic_matcher_node_0(
+        &self,
+        values: Ptr<VectorNodeMatcher_2>,
+        p2: integral_constant<usize>,
+    ) {
+        {
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t = safe_matcher_cast::<
+                    Ptr<Node>,
+                    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                    Ptr<Node>,
+                    Ptr<Node>,
+                    true,
+                    (),
+                    (),
+                    0,
+                >(*get_copy_ptr_0(self.matchers.p()))
+            );
+            values.push_back_move_2(t);
+        }
+        self.create_variadic_matcher_node_1(values, rt::zeroed!(integral_constant<usize>));
+    }
+
+    #[inline]
+    pub unsafe fn create_variadic_matcher_node_1(
+        &self,
+        values: Ptr<VectorNodeMatcher_2>,
+        p2: integral_constant<usize>,
+    ) {
+        rt::object!(
+            Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+            t = safe_matcher_cast::<Ptr<Node>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, Ptr<Node>, true, (), (), 0>(
+                *get_copy_ptr_1(self.matchers.p())
+            )
+        );
+        values.push_back_move_2(t);
     }
 }
 
 /// VariadicMatcher is used for the variadic implementation of
-/// AllOf(m_1, m_2, ...) and AnyOf(m_1, m_2, ...).
+/// all_of(m_1, m_2, ...) and AnyOf(m_1, m_2, ...).
 /// CombiningMatcher<T> is used to recursively combine the provided matchers
 /// (of type Args...).
 impl rt::Destroy for VariadicMatcherAllOfMatcherImpl {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VariadicMatcherAllOfMatcherImpl) {
-        VariadicMatcherAllOfMatcherImpl::destroy_all_of_matcher_impl(this)
-    }
+    unsafe fn destroy(this: *mut VariadicMatcherAllOfMatcherImpl) { VariadicMatcherAllOfMatcherImpl::destroy(&*this) }
 }
 
 impl rt::Destroy for VariadicMatcher<TupleStringEndsWithMatcher> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VariadicMatcher<TupleStringEndsWithMatcher>) { VariadicMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut VariadicMatcher<TupleStringEndsWithMatcher>) {
+        VariadicMatcher::<TupleStringEndsWithMatcher>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for VariadicMatcher<TupleStringHasSubstrMatcher> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VariadicMatcher<TupleStringHasSubstrMatcher>) { VariadicMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut VariadicMatcher<TupleStringHasSubstrMatcher>) {
+        VariadicMatcher::<TupleStringHasSubstrMatcher>::destroy(&*this)
+    }
 }
 
-impl AnyOfMatcherImpl<*const i32, Matcher<*const i32, i32>> {
+impl AnyOfMatcherImpl<Ptr<i32>, Matcher<Ptr<i32>, i32>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_I32_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const i32>::destroy_i32(this as *mut MatcherInterface<*const i32>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_I32_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<i32>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(matchers: *mut VectorI32Matcher) -> Self {
+    pub unsafe fn new(matchers: Ptr<VectorI32Matcher>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const i32>::new_i32(),
+            base: MatcherInterface::<Ptr<i32>>::new_i32(),
             matchers: VectorI32Matcher::new_move(matchers),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_I32_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_I32_VTABLE));
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer(
-        this: *const Self,
-        x: *const i32,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, x, listener)
     }
 }
 
-impl AnyOfMatcherImpl<*const string, MatcherString> {
+impl AnyOfMatcherImpl<Ptr<string>, MatcherString> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_STRING_VTABLE);
-        vector::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const string>::destroy_string(this as *mut MatcherInterface<*const string>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_STRING_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<string>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(matchers: *mut vector<MatcherString, allocator<MatcherString>>) -> Self {
+    pub unsafe fn new(matchers: Ptr<vector<MatcherString, allocator<MatcherString>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const string>::new_string(),
+            base: MatcherInterface::<Ptr<string>>::new_string(),
             matchers: vector::new_move(matchers),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_STRING_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_STRING_VTABLE));
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_string(
-        this: *const Self,
-        x: *const string,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, x, listener)
     }
 }
 
-impl AnyOfMatcherImpl<*const TryAbortResult> {
+impl AnyOfMatcherImpl<Ptr<TryAbortResult>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_TRY_ABORT_RESULT_VTABLE);
-        VectorTryAbortResult::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const TryAbortResult>::destroy_try_abort_result(
-            this as *mut MatcherInterface<*const TryAbortResult>,
-        );
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_TRY_ABORT_RESULT_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<TryAbortResult>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(matchers: *mut VectorTryAbortResult) -> Self {
+    pub unsafe fn new(matchers: Ptr<VectorTryAbortResult>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const TryAbortResult>::new_try_abort_result(),
+            base: MatcherInterface::<Ptr<TryAbortResult>>::new_try_abort_result(),
             matchers: VectorTryAbortResult::new_move(matchers),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_TRY_ABORT_RESULT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_TRY_ABORT_RESULT_VTABLE));
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_try_abort_result(
-        this: *const Self,
-        x: *const TryAbortResult,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, x, listener)
     }
 }
 
-impl AnyOfMatcherImpl<*const *mut Node, Matcher<*const *mut Node, *mut Node>> {
+impl AnyOfMatcherImpl<Ptr<Ptr<Node>>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_NODE_VTABLE);
-        VectorNodeMatcher_2::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const *mut Node>::destroy_node(this as *mut MatcherInterface<*const *mut Node>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_NODE_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<Ptr<Node>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(matchers: *mut VectorNodeMatcher_2) -> Self {
+    pub unsafe fn new(matchers: Ptr<VectorNodeMatcher_2>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const *mut Node>::new_node(),
+            base: MatcherInterface::<Ptr<Ptr<Node>>>::new_node(),
             matchers: VectorNodeMatcher_2::new_move(matchers),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ANY_OF_MATCHER_IMPL_NODE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ANY_OF_MATCHER_IMPL_NODE_VTABLE));
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_node(
-        this: *const Self,
-        x: *const *mut Node,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, x, listener)
     }
 }
 
@@ -2094,162 +2238,263 @@ impl AnyOfMatcherImpl<*const *mut Node, Matcher<*const *mut Node, *mut Node>> {
 /// that will prevent different instantiations of AnyOfMatcher from
 /// sharing the same EitherOfMatcherImpl<T> class.
 pub static ANY_OF_MATCHER_IMPL_I32_VTABLE: rt::Const<(
-    rt::VTable<AnyOfMatcherImplVtable<*const i32, Matcher<*const i32, i32>>>,
+    rt::VTable<AnyOfMatcherImplVtable<Matcher<Ptr<i32>, i32>, i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: AnyOfMatcherImplVtable::<*const i32, Matcher<*const i32, i32>> {
-        destroy: AnyOfMatcherImpl::<*const i32, Matcher<*const i32, i32>>::destroy,
+    slots: AnyOfMatcherImplVtable::<Matcher<Ptr<i32>, i32>, i32> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AnyOfMatcherImpl::<*const i32, Matcher<*const i32, i32>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: AnyOfMatcherImpl::<*const i32, Matcher<*const i32, i32>>::describe_to_by_pointer,
-        describe_negation_to: AnyOfMatcherImpl::<*const i32, Matcher<*const i32, i32>>::describe_negation_to_by_pointer,
-        match_and_explain: AnyOfMatcherImpl::<*const i32, Matcher<*const i32, i32>>::match_and_explain_by_pointer,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
-pub static ANY_OF_MATCHER_IMPL_STRING_VTABLE: rt::Const<(
-    rt::VTable<AnyOfMatcherImplVtable<*const string, MatcherString>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: AnyOfMatcherImplVtable::<*const string, MatcherString> {
-        destroy: AnyOfMatcherImpl::<*const string, MatcherString>::destroy,
-        delete: |p0| unsafe {
-            AnyOfMatcherImpl::<*const string, MatcherString>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static ANY_OF_MATCHER_IMPL_STRING_VTABLE: rt::Const<(rt::VTable<AnyOfMatcherImplVtable<MatcherString, string>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: AnyOfMatcherImplVtable::<MatcherString, string> {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
-        describe_to: AnyOfMatcherImpl::<*const string, MatcherString>::describe_to_by_pointer,
-        describe_negation_to: AnyOfMatcherImpl::<*const string, MatcherString>::describe_negation_to_by_pointer,
-        match_and_explain: AnyOfMatcherImpl::<*const string, MatcherString>::match_and_explain_by_pointer_string,
-    },
-},));
+    },));
 
 pub static ANY_OF_MATCHER_IMPL_TRY_ABORT_RESULT_VTABLE: rt::Const<(
-    rt::VTable<AnyOfMatcherImplVtable<*const TryAbortResult>>,
+    rt::VTable<AnyOfMatcherImplVtable<Matcher<Ptr<TryAbortResult>, TryAbortResult>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: AnyOfMatcherImplVtable::<*const TryAbortResult, Matcher<*const TryAbortResult, TryAbortResult>> {
-        destroy: <AnyOfMatcherImpl<*const TryAbortResult>>::destroy,
+    slots: AnyOfMatcherImplVtable::<Matcher<Ptr<TryAbortResult>, TryAbortResult>, TryAbortResult> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            <AnyOfMatcherImpl<*const TryAbortResult>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: <AnyOfMatcherImpl<*const TryAbortResult>>::describe_to_by_pointer,
-        describe_negation_to: <AnyOfMatcherImpl<*const TryAbortResult>>::describe_negation_to_by_pointer,
-        match_and_explain: <AnyOfMatcherImpl<*const TryAbortResult>>::match_and_explain_by_pointer_try_abort_result,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
-pub static ANY_OF_MATCHER_IMPL_NODE_VTABLE: rt::Const<(rt::VTable<AnyOfMatcherImplVtable<*const *mut Node, Matcher<*const *mut Node, *mut Node>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: AnyOfMatcherImplVtable::<*const *mut Node, Matcher<*const *mut Node, *mut Node>> { destroy: AnyOfMatcherImpl::<*const *mut Node, Matcher<*const *mut Node, *mut Node>>::destroy, delete: |p0| unsafe {
-        AnyOfMatcherImpl::<*const *mut Node, Matcher<*const *mut Node, *mut Node>>::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, describe_to: AnyOfMatcherImpl::<*const *mut Node, Matcher<*const *mut Node, *mut Node>>::describe_to_by_pointer, describe_negation_to: AnyOfMatcherImpl::<*const *mut Node, Matcher<*const *mut Node, *mut Node>>::describe_negation_to_by_pointer, match_and_explain: AnyOfMatcherImpl::<*const *mut Node, Matcher<*const *mut Node, *mut Node>>::match_and_explain_by_pointer_node } },
-));
+pub static ANY_OF_MATCHER_IMPL_NODE_VTABLE: rt::Const<(
+    rt::VTable<AnyOfMatcherImplVtable<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: AnyOfMatcherImplVtable::<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
+    },
+},));
 
-impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
+impl PredicateFormatterFromMatcher<string> {
     #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) { <Matcher<*mut Node>>::destroy(&raw mut (*this).matcher); }
+    pub unsafe fn destroy(&self) { self.matcher.destroy(); }
 }
 
-impl PredicateFormatterFromMatcher<Matcher<Status>> {
+impl PredicateFormatterFromMatcher<EqMatcher<string>> {
     #[inline]
-    pub unsafe fn destroy_status(this: *mut Self) { <Matcher<Status>>::destroy(&raw mut (*this).matcher); }
+    pub unsafe fn destroy(&self) { self.matcher.destroy(); }
+}
+
+impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.matcher.destroy(); }
+}
+
+impl PredicateFormatterFromMatcher<Matcher<Ptr<Node>>> {
+    #[inline]
+    pub unsafe fn from_node(m: Ptr<Matcher<Ptr<Node>>>) -> Self { Self { matcher: <Matcher<Ptr<Node>>>::new_move(m) } }
+}
+
+impl PredicateFormatterFromMatcherI32 {
+    /// This template () operator allows a PredicateFormatterFromMatcher
+    /// object to act as a predicate-formatter suitable for using with
+    /// Google Test's EXPECT_PRED_FORMAT1() macro.
+    #[inline]
+    pub unsafe fn call(&self, ret: Ptr<AssertionResult>, value_text: Ptr<i8>, x: Ptr<Vector<i32>>) {
+        // We convert matcher to a Matcher<const T&> *now* instead of
+        // when the PredicateFormatterFromMatcher object was constructed,
+        // as matcher may be polymorphic (e.g. NotNull()) and we won't
+        // know which type to instantiate it to until we actually see the
+        // type of x here.
+        //
+        // We write safe_matcher_cast<const T&>(matcher) instead of
+        // Matcher<const T&>(matcher), as the latter won't compile when
+        // matcher has type Matcher<T> (e.g. An<int>()).
+        // We don't write matcher_cast<const T&> either, as that allows
+        // potentially unsafe downcasting of the matcher argument.
+        rt::object!(MatcherI32Vector, mut matcher = safe_matcher_cast::<ElementsAreMatcher<tuple<i32, i32, i32>>, MatcherI32Vector, Ptr<ElementsAreMatcher<tuple<i32, i32, i32>>>, Vector<i32>, false, (), (), 0>(self.matcher.p()));
+        // The expected path here is that the matcher should match (i.e. that most
+        // tests pass) so optimize for this case.
+        if matcher.matches(x) {
+            assertion_success(ret);
+            return;
+        }
+        rt::object!(ss = stringstream::construct());
+        print_str(
+            print_str(
+                print_str(
+                    print_str(ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"Value of: ".p()),
+                    value_text,
+                ),
+                c"\n".p(),
+            ),
+            c"Expected: ".p(),
+        );
+        matcher.describe_to(ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+        // Rerun the matcher to "PrintAndExplain" the failure.
+        rt::object!(listener = StringMatchResultListener::construct());
+        if match_print_and_explain::<_, _, UniversalPrinter>(x, matcher.p(), listener.cast()) {
+            print_str(
+                ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                c"\n  The matcher failed on the initial attempt; but passed when rerun to generate the explanation."
+                    .p(),
+            );
+        }
+        {
+            rt::temp!(t, string);
+            print_string(
+                print_str(ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\n  Actual: ".p()),
+                {
+                    listener.str(t.p());
+                    t.live()
+                },
+            );
+        }
+        rt::object!(AssertionResult, t = assertion_failure());
+        rt::temp!(t_2, string);
+        ret.construct_copy(t.shl::<string>({
+            ss.str(t_2.p());
+            t_2.live()
+        }));
+    }
 }
 
 /// For implementing ASSERT_THAT() and EXPECT_THAT().  The template
 /// argument M must be a type that can be converted to a matcher.
 impl rt::Destroy for PredicateFormatterFromMatcher<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<string>) { PredicateFormatterFromMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<string>) {
+        PredicateFormatterFromMatcher::<string>::destroy(&*this)
+    }
 }
 
-impl rt::Destroy for PredicateFormatterFromMatcher<Matcher<*mut Node>> {
+impl rt::Destroy for PredicateFormatterFromMatcher<Matcher<Ptr<Node>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<Matcher<*mut Node>>) {
-        PredicateFormatterFromMatcher::<Matcher<*mut Node>>::destroy_node(this)
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>) {
+        PredicateFormatterFromMatcher::<Matcher<Ptr<Node>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<Matcher<Status>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<Matcher<Status>>) {
-        PredicateFormatterFromMatcher::<Matcher<Status>>::destroy_status(this)
+        PredicateFormatterFromMatcher::<Matcher<Status>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<PolymorphicMatcher<EndsWithMatcher>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<PolymorphicMatcher<StartsWithMatcher>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<PolymorphicMatcher<StrEqualityMatcher>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<i32>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u8>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<u16>>::destroy(&*this)
     }
 }
 
-impl rt::Destroy for PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
+impl rt::Destroy for PredicateFormatterFromMatcher<ElementsAreArrayMatcher<Ptr<Node>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<ElementsAreArrayMatcher<Ptr<Node>>>) {
+        PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<Ptr<Node>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<EqMatcher<string>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<EqMatcher<string>>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<EqMatcher<string>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher> {
     #[inline(always)]
     unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher>) {
-        PredicateFormatterFromMatcher::destroy(this)
+        PredicateFormatterFromMatcher::<UnorderedElementsAreArrayMatcher>::destroy(&*this)
     }
+}
+
+/// A helper function for converting a matcher to a predicate-formatter
+/// without the user needing to explicitly write the type.  This is
+/// used for implementing ASSERT_THAT() and EXPECT_THAT().
+/// Implementation detail: 'matcher' is received by-value to force decaying.
+#[inline]
+pub unsafe fn make_predicate_formatter_from_matcher(
+    ret: Ptr<PredicateFormatterFromMatcher<Matcher<Ptr<Node>>>>,
+    matcher: Ptr<Matcher<Ptr<Node>>>,
+) {
+    *ret.m() = {
+        PredicateFormatterFromMatcher::<Matcher<Ptr<Node>>>::from_node(Ptr::to(
+            &mut rt::scoped(<Matcher<Ptr<Node>>>::new_move(matcher)).0,
+        ))
+    };
 }
 
 /// Implements the polymorphic floating point equality matcher, which matches
@@ -2265,71 +2510,55 @@ pub struct FloatingEqMatcher {
     pub max_abs_error: f64,
 }
 
-impl FloatingEqMatcherImpl<*const f64> {
+impl FloatingEqMatcherImpl<Ptr<f64>> {
     #[inline]
     pub unsafe fn new(expected: f64, nan_eq_nan: bool, max_abs_error: f64) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const f64>::new_f64(),
+            base: MatcherInterface::<Ptr<f64>>::new_f64(),
             expected,
             nan_eq_nan,
             max_abs_error,
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(FLOATING_EQ_MATCHER_IMPL_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FLOATING_EQ_MATCHER_IMPL_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, value: *const f64, listener: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain(&self, value: Ptr<f64>, listener: Ptr<MatchResultListener>) -> bool {
         let actual = Double::new(*value);
-        let expected = Double::new((*this).expected);
+        let expected = Double::new(self.expected);
         // Compares NaNs first, if nan_eq_nan is true.
         if actual.is_nan() || expected.is_nan() {
             if actual.is_nan() && expected.is_nan() {
-                return (*this).nan_eq_nan;
+                return self.nan_eq_nan;
             }
             // One is nan; the other is not nan.
             return false;
         }
-        if Self::has_max_abs_error(this) {
+        if self.has_max_abs_error() {
             // We perform an equality check so that inf will match inf, regardless
             // of error bounds.  If the result of value - expected would result in
             // overflow or if either value is inf, the default result is infinity,
             // which should only match if max_abs_error is also infinity.
-            if *value == (*this).expected {
+            if *value == self.expected {
                 return true;
             }
-            let diff = *value - (*this).expected;
-            if rt::math::fabs(diff) <= (*this).max_abs_error {
+            let diff = *value - self.expected;
+            if rt::math::fabs(diff) <= self.max_abs_error {
                 return true;
             }
-            if MatchResultListener::is_interested(listener) {
-                MatchResultListener::shl(
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl(
-                            MatchResultListener::shl_i8(listener, rt::literal(b"which is \0")),
-                            &raw const diff,
-                        ),
-                        rt::literal(b" from \0"),
-                    ),
-                    &raw const (*this).expected,
-                );
+            if listener.is_interested() {
+                listener
+                    .shl_i8::<10>(Ptr::new(rt::literal(b"which is \0")))
+                    .shl(diff.p())
+                    .shl_i8::<7>(Ptr::new(rt::literal(b" from \0")))
+                    .shl(self.expected.p());
             }
             false
         } else {
-            actual.almost_equals(&raw const expected)
+            actual.almost_equals(expected.p())
         }
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        MatcherInterface::<*const f64>::destroy_f64(this as *mut MatcherInterface<*const f64>);
     }
 }
 
@@ -2338,60 +2567,46 @@ impl FloatingEqMatcherImpl<f64> {
     pub unsafe fn new(expected: f64, nan_eq_nan: bool, max_abs_error: f64) -> Self {
         let mut this =
             Self { base: MatcherInterface::<f64>::new_f64(), expected, nan_eq_nan, max_abs_error, _of: PhantomData };
-        this.base.base.vptr = rt::table!(FLOATING_EQ_MATCHER_IMPL_2_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FLOATING_EQ_MATCHER_IMPL_2_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(this: *const Self, value: f64, listener: *mut MatchResultListener) -> bool {
+    pub unsafe fn match_and_explain(&self, value: f64, listener: Ptr<MatchResultListener>) -> bool {
         let actual = Double::new(value);
-        let expected = Double::new((*this).expected);
+        let expected = Double::new(self.expected);
         // Compares NaNs first, if nan_eq_nan is true.
         if actual.is_nan() || expected.is_nan() {
             if actual.is_nan() && expected.is_nan() {
-                return (*this).nan_eq_nan;
+                return self.nan_eq_nan;
             }
             // One is nan; the other is not nan.
             return false;
         }
-        if Self::has_max_abs_error(this) {
+        if self.has_max_abs_error() {
             // We perform an equality check so that inf will match inf, regardless
             // of error bounds.  If the result of value - expected would result in
             // overflow or if either value is inf, the default result is infinity,
             // which should only match if max_abs_error is also infinity.
-            if value == (*this).expected {
+            if value == self.expected {
                 return true;
             }
-            let diff = value - (*this).expected;
-            if rt::math::fabs(diff) <= (*this).max_abs_error {
+            let diff = value - self.expected;
+            if rt::math::fabs(diff) <= self.max_abs_error {
                 return true;
             }
-            if MatchResultListener::is_interested(listener) {
-                MatchResultListener::shl(
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl(
-                            MatchResultListener::shl_i8(listener, rt::literal(b"which is \0")),
-                            &raw const diff,
-                        ),
-                        rt::literal(b" from \0"),
-                    ),
-                    &raw const (*this).expected,
-                );
+            if listener.is_interested() {
+                listener
+                    .shl_i8::<10>(Ptr::new(rt::literal(b"which is \0")))
+                    .shl(diff.p())
+                    .shl_i8::<7>(Ptr::new(rt::literal(b" from \0")))
+                    .shl(self.expected.p());
             }
             false
         } else {
-            actual.almost_equals(&raw const expected)
+            actual.almost_equals(expected.p())
         }
     }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MatcherInterface::<f64>::destroy_f64(this as *mut MatcherInterface<f64>); }
 }
 
 impl FloatingEqMatcher {
@@ -2408,59 +2623,64 @@ impl FloatingEqMatcher {
     /// NanSensitiveFloatEq(expected) to be used as a Matcher<float>, a
     /// Matcher<const float&>, or a Matcher<float&>, but nothing else.
     #[inline]
-    pub unsafe fn to_matcher(ret: *mut Matcher<f64>, this: *const Self) {
+    pub unsafe fn to_matcher(&self, ret: Ptr<Matcher<f64>>) {
         make_matcher(
             ret,
             rt::new_at(
-                rt::operator_new(size_of::<FloatingEqMatcherImpl<f64>>()) as *mut FloatingEqMatcherImpl<f64>,
-                FloatingEqMatcherImpl::<f64>::new((*this).expected, (*this).nan_eq_nan, (*this).max_abs_error),
-            ) as *const MatcherInterface<f64>,
+                rt::operator_new(size_of::<FloatingEqMatcherImpl<f64>>()).cast::<FloatingEqMatcherImpl<f64>>(),
+                FloatingEqMatcherImpl::<f64>::new(self.expected, self.nan_eq_nan, self.max_abs_error),
+            )
+            .cast(),
         );
     }
 
     #[inline]
-    pub unsafe fn to_matcher_2(ret: *mut Matcher<*const f64, f64>, this: *const Self) {
+    pub unsafe fn to_matcher_2(&self, ret: Ptr<Matcher<Ptr<f64>, f64>>) {
         gtest_matchers::make_matcher(
             ret,
             rt::new_at(
-                rt::operator_new(size_of::<FloatingEqMatcherImpl<*const f64>>())
-                    as *mut FloatingEqMatcherImpl<*const f64>,
-                FloatingEqMatcherImpl::<*const f64>::new((*this).expected, (*this).nan_eq_nan, (*this).max_abs_error),
-            ) as *const MatcherInterface<*const f64>,
+                rt::operator_new(size_of::<FloatingEqMatcherImpl<Ptr<f64>>>())
+                    .cast::<FloatingEqMatcherImpl<Ptr<f64>>>(),
+                FloatingEqMatcherImpl::<Ptr<f64>>::new(self.expected, self.nan_eq_nan, self.max_abs_error),
+            )
+            .cast(),
         );
     }
 }
 
 /// Implements floating point equality matcher as a Matcher<T>.
-pub static FLOATING_EQ_MATCHER_IMPL_VTABLE: rt::Const<(rt::VTable<FloatingEqMatcherImplVtable<*const f64>>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ptr::null(),
-        slots: FloatingEqMatcherImplVtable::<*const f64> {
-            destroy: FloatingEqMatcherImpl::<*const f64>::destroy,
-            delete: |p0| unsafe {
-                FloatingEqMatcherImpl::<*const f64>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            describe_to: FloatingEqMatcherImpl::<*const f64>::describe_to_by_pointer,
-            describe_negation_to: FloatingEqMatcherImpl::<*const f64>::describe_negation_to_by_pointer,
-            match_and_explain: FloatingEqMatcherImpl::<*const f64>::match_and_explain,
+pub static FLOATING_EQ_MATCHER_IMPL_VTABLE: rt::Const<
+    (rt::VTable<FloatingEqMatcherImplVtable<Ptr<f64>, *const f64>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: FloatingEqMatcherImplVtable::<Ptr<f64>, *const f64> {
+        destroy: |p0| unsafe { (*p0).destroy() },
+        delete: |p0| unsafe {
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-    },));
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
+        _of: PhantomData,
+    },
+},));
 
 pub static FLOATING_EQ_MATCHER_IMPL_2_VTABLE: rt::Const<(rt::VTable<FloatingEqMatcherImplVtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: FloatingEqMatcherImplVtable::<f64> {
-            destroy: FloatingEqMatcherImpl::<f64>::destroy,
+        slots: FloatingEqMatcherImplVtable::<f64, f64> {
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                FloatingEqMatcherImpl::<f64>::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            describe_to: FloatingEqMatcherImpl::<f64>::describe_to_by_pointer,
-            describe_negation_to: FloatingEqMatcherImpl::<f64>::describe_negation_to_by_pointer,
-            match_and_explain: FloatingEqMatcherImpl::<f64>::match_and_explain,
+            describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(p1, Ptr::new(p2)) },
+            _of: PhantomData,
         },
     },));
 
@@ -2470,7 +2690,7 @@ pub static FLOATING_EQ_MATCHER_IMPL_2_VTABLE: rt::Const<(rt::VTable<FloatingEqMa
 #[derive(Clone, Copy)]
 pub struct FieldMatcher {
     pub field: isize,
-    pub matcher: Matcher<*const EmbedderStackState, EmbedderStackState>,
+    pub matcher: Matcher<Ptr<EmbedderStackState>, EmbedderStackState>,
     /// Contains either "whose given field " if the name of the field is unknown
     /// or "whose field `name_of_field` " if the name is known.
     pub whose_field: string,
@@ -2478,92 +2698,80 @@ pub struct FieldMatcher {
 
 impl FieldMatcher {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            field: (*other).field,
-            matcher: Matcher::<*const EmbedderStackState, EmbedderStackState>::new_copy(&raw const (*other).matcher),
-            whose_field: string::new_copy(&raw const (*other).whose_field),
+            field: other.field,
+            matcher: Matcher::<Ptr<EmbedderStackState>, EmbedderStackState>::new_copy(other.matcher.p()),
+            whose_field: string::new_copy(other.whose_field.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).whose_field);
-        Matcher::<*const EmbedderStackState, EmbedderStackState>::destroy_embedder_stack_state(
-            &raw mut (*this).matcher,
-        );
+    pub unsafe fn destroy(&self) {
+        self.whose_field.destroy();
+        self.matcher.destroy();
     }
 
     #[inline]
-    pub unsafe fn new(field: isize, matcher: *const Matcher<*const EmbedderStackState, EmbedderStackState>) -> Self {
+    pub unsafe fn new(field: isize, matcher: Ptr<Matcher<Ptr<EmbedderStackState>, EmbedderStackState>>) -> Self {
         Self {
             field,
-            matcher: Matcher::<*const EmbedderStackState, EmbedderStackState>::new_copy(matcher),
-            whose_field: string::with_value(c"whose given field ".as_ptr(), rt::zeroed!(allocator<i8>)),
+            matcher: Matcher::<Ptr<EmbedderStackState>, EmbedderStackState>::new_copy(matcher),
+            whose_field: string::with_value(c"whose given field ".p(), rt::zeroed!(allocator<i8>)),
         }
     }
 
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_string(print_str(os, c"is an object ".as_ptr()), &raw const (*this).whose_field);
-        MatcherBase::describe_to(&raw const (*this).matcher.base, os);
+    pub unsafe fn describe_to(&self, os: Ptr<ostream>) {
+        print_string(print_str(os, c"is an object ".p()), self.whose_field.p());
+        self.matcher.describe_to(os);
     }
 
     #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_string(print_str(os, c"is an object ".as_ptr()), &raw const (*this).whose_field);
-        MatcherBase::describe_negation_to(&raw const (*this).matcher.base, os);
+    pub unsafe fn describe_negation_to(&self, os: Ptr<ostream>) {
+        print_string(print_str(os, c"is an object ".p()), self.whose_field.p());
+        self.matcher.describe_negation_to(os);
     }
 
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        value: *const GCConfig,
-        listener: *mut MatchResultListener,
-    ) -> bool {
+    pub unsafe fn match_and_explain(&self, value: Ptr<GCConfig>, listener: Ptr<MatchResultListener>) -> bool {
         // FIXME: The dispatch on std::is_pointer was introduced as a workaround for
         // a compiler bug, and can now be removed.
-        Self::match_and_explain_impl(this, rt::zeroed!(false_type), value, listener)
+        self.match_and_explain_impl(rt::zeroed!(false_type), value, listener)
     }
 
     #[inline]
     pub unsafe fn match_and_explain_impl(
-        this: *const Self,
+        &self,
         p1: false_type,
-        obj: *const GCConfig,
-        listener: *mut MatchResultListener,
+        obj: Ptr<GCConfig>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
-        MatchResultListener::shl_i8(
-            MatchResultListener::shl_string(listener, &raw const (*this).whose_field),
-            rt::literal(b"is \0"),
-        );
-        match_print_and_explain_const(
-            (obj as *const u8).offset((*this).field) as *const EmbedderStackState,
-            &raw const (*this).matcher,
-            listener,
-        )
+        listener.shl_string(self.whose_field.p()).shl_i8::<4>(Ptr::new(rt::literal(b"is \0")));
+        match_print_and_explain_2(obj.cast::<u8>().offset(self.field).cast(), self.matcher.p(), listener)
     }
 }
 
 impl rt::Destroy for FieldMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FieldMatcher) { FieldMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut FieldMatcher) { FieldMatcher::destroy(&*this) }
 }
 
-impl QuantifierMatcherImpl<*const NodeVector> {
+impl QuantifierMatcherImpl<Ptr<NodeVector>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_VECTOR_VTABLE);
-        Matcher::<*const *mut Node, *mut Node>::destroy_node(&raw mut (*this).inner_matcher);
-        MatcherInterface::<*const NodeVector>::destroy_node_vector(this as *mut MatcherInterface<*const NodeVector>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_VECTOR_VTABLE));
+        self.inner_matcher.destroy();
+        MatcherInterface::<Ptr<NodeVector>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, inner_matcher: *mut Node) {
-        *(this as *mut MatcherInterface<*const NodeVector>) = MatcherInterface::<*const NodeVector>::new_node_vector();
-        (*this).base.base.vptr = rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_VECTOR_VTABLE);
-        safe_matcher_cast::<*mut Node, Matcher<*const *mut Node, *mut Node>, *mut Node, *mut Node, true, (), 0, ()>(
-            &raw mut (*this).inner_matcher,
+    pub unsafe fn construct(&self, inner_matcher: Ptr<Node>) {
+        *self.p().cast::<MatcherInterface<Ptr<NodeVector>>>().m() =
+            MatcherInterface::<Ptr<NodeVector>>::new_node_vector();
+        self.m().vptr = Ptr::new(rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_VECTOR_VTABLE));
+        safe_matcher_cast::<Ptr<Node>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, Ptr<Node>, true, (), (), 0>(
+            self.inner_matcher.p(),
             inner_matcher,
         );
     }
@@ -2573,34 +2781,25 @@ impl QuantifierMatcherImpl<*const NodeVector> {
     /// * Any element in the container matches, if !all_elements_should_match.
     #[inline]
     pub unsafe fn match_and_explain_impl(
-        this: *const Self,
+        &self,
         all_elements_should_match: bool,
-        container: *const NodeVector,
-        listener: *mut MatchResultListener,
+        container: Ptr<NodeVector>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
         let stl_container = container;
         let mut i: usize = 0;
-        let mut it = NodeVector::begin(stl_container);
-        while it != NodeVector::end(stl_container) {
+        let mut it = stl_container.begin();
+        while it != stl_container.end() {
             {
                 rt::object!(inner_listener = StringMatchResultListener::construct());
-                let matches = MatcherBase::match_and_explain(
-                    &raw const (*this).inner_matcher.base,
-                    it,
-                    inner_listener as *mut MatchResultListener,
-                );
+                let matches = self.inner_matcher.match_and_explain(it, inner_listener.cast());
                 if matches != all_elements_should_match {
-                    MatchResultListener::shl_3::<*const i8, _>(
-                        MatchResultListener::shl(
-                            MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                            &raw const i,
-                        ),
-                        &if matches { c" matches".as_ptr() } else { c" doesn't match".as_ptr() },
+                    listener.shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0"))).shl(i.p()).shl_3::<Ptr<i8>, _>(
+                        Ptr::to(&mut if matches { c" matches".p() } else { c" doesn't match".p() }),
                     );
                     {
-                        rt::temp!(t, string);
-                        StringMatchResultListener::str(t.p(), inner_listener);
-                        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
+                        rt::object!(string, t = inner_listener.str());
+                        print_if_not_empty(t, listener.stream());
                     }
                     return !all_elements_should_match;
                 }
@@ -2612,59 +2811,50 @@ impl QuantifierMatcherImpl<*const NodeVector> {
     }
 }
 
-impl QuantifierMatcherImpl<*const NodeUses> {
+impl QuantifierMatcherImpl<Ptr<NodeUses>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_USES_VTABLE);
-        Matcher::<*const *mut Node, *mut Node>::destroy_node(&raw mut (*this).inner_matcher);
-        MatcherInterface::<*const NodeUses>::destroy_node_uses(this as *mut MatcherInterface<*const NodeUses>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_USES_VTABLE));
+        self.inner_matcher.destroy();
+        MatcherInterface::<Ptr<NodeUses>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, inner_matcher: *mut Node) {
-        *(this as *mut MatcherInterface<*const NodeUses>) = MatcherInterface::<*const NodeUses>::new_node_uses();
-        (*this).base.base.vptr = rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_USES_VTABLE);
-        safe_matcher_cast::<*mut Node, Matcher<*const *mut Node, *mut Node>, *mut Node, *mut Node, true, (), 0, ()>(
-            &raw mut (*this).inner_matcher,
+    pub unsafe fn construct(&self, inner_matcher: Ptr<Node>) {
+        *self.p().cast::<MatcherInterface<Ptr<NodeUses>>>().m() = MatcherInterface::<Ptr<NodeUses>>::new_node_uses();
+        self.m().vptr = Ptr::new(rt::table!(QUANTIFIER_MATCHER_IMPL_NODE_USES_VTABLE));
+        safe_matcher_cast::<Ptr<Node>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, Ptr<Node>, true, (), (), 0>(
+            self.inner_matcher.p(),
             inner_matcher,
         );
     }
 
     #[inline]
     pub unsafe fn match_and_explain_impl(
-        this: *const Self,
+        &self,
         all_elements_should_match: bool,
-        container: *const NodeUses,
-        listener: *mut MatchResultListener,
+        container: Ptr<NodeUses>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
         let stl_container = container;
         let mut i: usize = 0;
-        let mut it = (*stl_container).begin();
-        while it.ne((*stl_container).end()) {
+        let it = stl_container.begin();
+        while it.ne(stl_container.end()) {
             {
                 rt::object!(inner_listener = StringMatchResultListener::construct());
-                let matches = MatcherBase::match_and_explain(
-                    &raw const (*this).inner_matcher.base,
-                    &it.deref(),
-                    inner_listener as *mut MatchResultListener,
-                );
+                let matches = self.inner_matcher.match_and_explain(Ptr::to(&mut it.deref()), inner_listener.cast());
                 if matches != all_elements_should_match {
-                    MatchResultListener::shl_3::<*const i8, _>(
-                        MatchResultListener::shl(
-                            MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                            &raw const i,
-                        ),
-                        &if matches { c" matches".as_ptr() } else { c" doesn't match".as_ptr() },
+                    listener.shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0"))).shl(i.p()).shl_3::<Ptr<i8>, _>(
+                        Ptr::to(&mut if matches { c" matches".p() } else { c" doesn't match".p() }),
                     );
                     {
-                        rt::temp!(t, string);
-                        StringMatchResultListener::str(t.p(), inner_listener);
-                        print_if_not_empty(t.live(), MatchResultListener::stream(listener));
+                        rt::object!(string, t = inner_listener.str());
+                        print_if_not_empty(t, listener.stream());
                     }
                     return !all_elements_should_match;
                 }
             }
-            UsesConstIterator::inc(&raw mut it);
+            it.inc();
             i = i.wrapping_add(1);
         }
         all_elements_should_match
@@ -2673,797 +2863,320 @@ impl QuantifierMatcherImpl<*const NodeUses> {
 
 /// Holds the logic common to ContainsMatcherImpl and EachMatcherImpl.
 pub static QUANTIFIER_MATCHER_IMPL_NODE_VECTOR_VTABLE: rt::Const<(
-    rt::VTable<QuantifierMatcherImplVtable<*const NodeVector>>,
+    rt::VTable<QuantifierMatcherImplVtable<NodeVector>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: QuantifierMatcherImplVtable::<*const NodeVector> {
-        destroy: QuantifierMatcherImpl::<*const NodeVector>::destroy,
+    slots: QuantifierMatcherImplVtable::<NodeVector> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            QuantifierMatcherImpl::<*const NodeVector>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         describe_to: |p0, p1| rt::pure_virtual(),
         describe_negation_to: |p0, p1| unsafe {
-            MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
+            Ptr::new(p0 as *mut MatcherDescriberInterface).describe_negation_to(Ptr::new(p1))
         },
         match_and_explain: |p0, p1, p2| rt::pure_virtual(),
     },
 },));
 
-pub static QUANTIFIER_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<(
-    rt::VTable<QuantifierMatcherImplVtable<*const NodeUses>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: QuantifierMatcherImplVtable::<*const NodeUses> {
-        destroy: QuantifierMatcherImpl::<*const NodeUses>::destroy,
-        delete: |p0| unsafe {
-            QuantifierMatcherImpl::<*const NodeUses>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static QUANTIFIER_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<(rt::VTable<QuantifierMatcherImplVtable<NodeUses>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: QuantifierMatcherImplVtable::<NodeUses> {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| rt::pure_virtual(),
+            describe_negation_to: |p0, p1| unsafe {
+                Ptr::new(p0 as *mut MatcherDescriberInterface).describe_negation_to(Ptr::new(p1))
+            },
+            match_and_explain: |p0, p1, p2| rt::pure_virtual(),
         },
-        describe_to: |p0, p1| rt::pure_virtual(),
-        describe_negation_to: |p0, p1| unsafe {
-            MatcherDescriberInterface::describe_negation_to(p0 as *const MatcherDescriberInterface, p1)
-        },
-        match_and_explain: |p0, p1, p2| rt::pure_virtual(),
-    },
-},));
+    },));
 
-impl ContainsMatcherImpl<*const NodeVector> {
+impl ContainsMatcherImpl<Ptr<NodeVector>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        QuantifierMatcherImpl::<*const NodeVector>::destroy(this as *mut QuantifierMatcherImpl<*const NodeVector>);
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, inner_matcher: *mut Node) {
-        QuantifierMatcherImpl::<*const NodeVector>::construct(
-            this as *mut QuantifierMatcherImpl<*const NodeVector>,
-            inner_matcher,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONTAINS_MATCHER_IMPL_NODE_VECTOR_VTABLE);
-    }
-
-    /// Describes what this matcher does.
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"contains at least one element that ".as_ptr());
-        MatcherBase::describe_to(&raw const (*this).base.inner_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"doesn't contain any element that ".as_ptr());
-        MatcherBase::describe_to(&raw const (*this).base.inner_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const NodeVector,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        QuantifierMatcherImpl::<*const NodeVector>::match_and_explain_impl(
-            this as *const QuantifierMatcherImpl<*const NodeVector>,
-            false,
-            container,
-            listener,
-        )
+    pub unsafe fn construct(&self, inner_matcher: Ptr<Node>) {
+        QuantifierMatcherImpl::<Ptr<NodeVector>>::construct(self, inner_matcher);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CONTAINS_MATCHER_IMPL_NODE_VECTOR_VTABLE));
     }
 }
 
-impl ContainsMatcherImpl<*const NodeUses> {
+impl ContainsMatcherImpl<Ptr<NodeUses>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        QuantifierMatcherImpl::<*const NodeUses>::destroy(this as *mut QuantifierMatcherImpl<*const NodeUses>);
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, inner_matcher: *mut Node) {
-        QuantifierMatcherImpl::<*const NodeUses>::construct(
-            this as *mut QuantifierMatcherImpl<*const NodeUses>,
-            inner_matcher,
-        );
-        *(this as *mut *const rt::Table) = rt::table!(CONTAINS_MATCHER_IMPL_NODE_USES_VTABLE);
-    }
-
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"contains at least one element that ".as_ptr());
-        MatcherBase::describe_to(&raw const (*this).base.inner_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        print_str(os, c"doesn't contain any element that ".as_ptr());
-        MatcherBase::describe_to(&raw const (*this).base.inner_matcher.base, os);
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const NodeUses,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        QuantifierMatcherImpl::<*const NodeUses>::match_and_explain_impl(
-            this as *const QuantifierMatcherImpl<*const NodeUses>,
-            false,
-            container,
-            listener,
-        )
+    pub unsafe fn construct(&self, inner_matcher: Ptr<Node>) {
+        QuantifierMatcherImpl::<Ptr<NodeUses>>::construct(self, inner_matcher);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(CONTAINS_MATCHER_IMPL_NODE_USES_VTABLE));
     }
 }
 
 /// Implements Contains(element_matcher) for the given argument type Container.
 /// Symmetric to EachMatcherImpl.
-pub static CONTAINS_MATCHER_IMPL_NODE_VECTOR_VTABLE: rt::Const<(
-    rt::VTable<ContainsMatcherImplVtable<*const NodeVector>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: ContainsMatcherImplVtable::<*const NodeVector> {
-        destroy: ContainsMatcherImpl::<*const NodeVector>::destroy,
-        delete: |p0| unsafe {
-            ContainsMatcherImpl::<*const NodeVector>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static CONTAINS_MATCHER_IMPL_NODE_VECTOR_VTABLE: rt::Const<(rt::VTable<ContainsMatcherImplVtable<NodeVector>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: ContainsMatcherImplVtable::<NodeVector> {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
-        describe_to: ContainsMatcherImpl::<*const NodeVector>::describe_to,
-        describe_negation_to: ContainsMatcherImpl::<*const NodeVector>::describe_negation_to,
-        match_and_explain: ContainsMatcherImpl::<*const NodeVector>::match_and_explain,
-    },
-},));
+    },));
 
-pub static CONTAINS_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<
-    (rt::VTable<ContainsMatcherImplVtable<*const NodeUses>>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: ContainsMatcherImplVtable::<*const NodeUses> {
-        destroy: ContainsMatcherImpl::<*const NodeUses>::destroy,
-        delete: |p0| unsafe {
-            ContainsMatcherImpl::<*const NodeUses>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static CONTAINS_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<(rt::VTable<ContainsMatcherImplVtable<NodeUses>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: ContainsMatcherImplVtable::<NodeUses> {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
-        describe_to: ContainsMatcherImpl::<*const NodeUses>::describe_to,
-        describe_negation_to: ContainsMatcherImpl::<*const NodeUses>::describe_negation_to,
-        match_and_explain: ContainsMatcherImpl::<*const NodeUses>::match_and_explain,
-    },
-},));
+    },));
 
 /// Implements polymorphic Contains(element_matcher).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ContainsMatcher {
-    pub inner_matcher: *mut Node,
+    pub inner_matcher: Ptr<Node>,
 }
 
 impl ContainsMatcher {
     #[inline]
-    pub unsafe fn new(m: *mut Node) -> Self { Self { inner_matcher: m } }
+    pub unsafe fn new(m: Ptr<Node>) -> Self { Self { inner_matcher: m } }
 }
 
-impl ElementsAreMatcherImpl<*const span<i32, *const i32>> {
+impl ElementsAreMatcherImpl<Ptr<span<i32>>> {
     #[inline]
-    pub unsafe fn destroy_i32_span(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const span<i32, *const i32>>::destroy_i32_span(
-            this as *mut MatcherInterface<*const span<i32, *const i32>>,
-        );
+    pub unsafe fn destroy_i32_span(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<span<i32>>>::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_i32_span_2(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<span<i32>>>::destroy(self);
     }
 
     /// Constructs the matcher from a sequence of element values or
     /// element matchers.
     #[inline]
-    pub unsafe fn new_i32_span_ptr(mut first: __wrap_iter<*const i32>, last: __wrap_iter<*const i32>) -> Self {
+    pub unsafe fn new_i32_span_ptr(first: __wrap_iter<Ptr<i32>>, last: __wrap_iter<Ptr<i32>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const span<i32, *const i32>>::new_i32_span(),
+            base: MatcherInterface::<Ptr<span<i32>>>::new_i32_span(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE);
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<Matcher<*const i32, i32>, _, MatcherCastImpl<*const i32, i32>, true, (), 0, ()>(
-                    t.p(),
-                    *__wrap_iter::post_inc(&raw mut first, 0).deref(),
-                );
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE));
+        while !eq_wrap_iter(first, last) {
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<Matcher<Ptr<i32>, i32>, i32, MatcherCastImpl<Ptr<i32>, i32>, true, (), (), 0>(
+                    *first.post_inc(0).deref()
+                )
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
     #[inline]
     pub unsafe fn new_i32_span_matcher(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const span<i32, *const i32>>::new_i32_span(),
+            base: MatcherInterface::<Ptr<span<i32>>>::new_i32_span(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const span<i32, *const i32>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // To work with stream-like "containers", we must only walk
-        // through the elements in one pass.
-
-        let listener_interested = MatchResultListener::is_interested(listener);
-        // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
-        let stl_container = container;
-        let mut it = (*stl_container).begin();
-        let mut exam_pos: usize = 0;
-        let mut unmatched_found = false;
-        // Go through the elements and matchers in pairs, until we reach
-        // the end of either the elements or the matchers, or until we find a
-        // mismatch.
-        while !eq_wrap_iter_wrap_iter(it, (*stl_container).end()) && exam_pos != Self::count(this) {
-            let match_: bool; // Does the current element match the current matcher?
-            if listener_interested {
-                rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it.deref(),
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
-            } else {
-                match_ = MatcherBase::matches(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it.deref(),
-                );
-            }
-            if !match_ {
-                unmatched_found = true;
-                // We cannot store the iterator for the unmatched element to be used
-                // later, as some users use elements_are() with a "container" whose
-                // iterator is not copy-constructible or copy-assignable.
-                //
-                // We cannot store a pointer to the element either, as some container's
-                // iterators return a temporary.
-                //
-                // We cannot store the element itself either, as the element may not be
-                // copyable.
-                //
-                // Therefore, we just remember the index of the unmatched element,
-                // and use it later to print the unmatched element.
-                break;
-            }
-            __wrap_iter::<*const i32>::inc(&raw mut it);
-            exam_pos = exam_pos.wrapping_add(1);
-        }
-        // If unmatched_found is true, exam_pos is the index of the mismatch.
-
-        // Find how many elements the actual container has.  We avoid
-        // calling size() s.t. this code works for stream-like "containers"
-        // that don't define size().
-        let mut actual_count = exam_pos;
-        while !eq_wrap_iter_wrap_iter(it, (*stl_container).end()) {
-            actual_count = actual_count.wrapping_add(1);
-            __wrap_iter::<*const i32>::inc(&raw mut it);
-        }
-        if actual_count != Self::count(this) {
-            // The element count doesn't match.  If the container is empty,
-            // there's no need to explain anything as Google Mock already
-            // prints the empty container.  Otherwise we just need to show
-            // how many elements there actually are.
-            if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
-            }
-            return false;
-        }
-        if unmatched_found {
-            // The element count matches, but the exam_pos-th element doesn't match.
-            if listener_interested {
-                // Find the unmatched element.
-                let mut unmatched_it = (*stl_container).begin();
-                // We cannot call std::advance() on the iterator, as some users use
-                // elements_are() with a "container" whose iterator is incompatible with
-                // std::advance() (e.g. it may not have the difference_type member
-                // type).
-                let mut i: usize = 0;
-                while i != exam_pos {
-                    __wrap_iter::<*const i32>::inc(&raw mut unmatched_it);
-                    i = i.wrapping_add(1);
-                }
-                // If the array is long or the elements' print-out is large, it may be
-                // hard for the user to find the mismatched element and its
-                // corresponding matcher description. Therefore we print the index, the
-                // value of the mismatched element, and the corresponding matcher
-                // description to ease debugging.
-                {
-                    rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_3(t.p(), unmatched_it.deref());
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
-                }
-                MatcherBase::describe_negation_to(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
-            }
-            return false;
-        }
-        // Every element matches its expectation.  We need to explain why
-        // (the obvious ones can be skipped).
-        if listener_interested {
-            let mut reason_printed = false;
-            let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
-                    if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
-                    }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
-                    reason_printed = true;
-                }
-                i = i.wrapping_add(1);
-            }
-        }
-        true
-    }
-}
-
-impl ElementsAreMatcherImpl<*const span<i32>> {
-    #[inline]
-    pub unsafe fn destroy_i32_span_2(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const span<i32>>::destroy_i32_span_2(this as *mut MatcherInterface<*const span<i32>>);
-    }
-
-    #[inline]
-    pub unsafe fn new_i32_span_ptr_2(mut first: __wrap_iter<*const i32>, last: __wrap_iter<*const i32>) -> Self {
+    pub unsafe fn new_i32_span_ptr_2(first: __wrap_iter<Ptr<i32>>, last: __wrap_iter<Ptr<i32>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const span<i32>>::new_i32_span_2(),
+            base: MatcherInterface::<Ptr<span<i32>>>::new_i32_span_2(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE);
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<Matcher<*const i32, i32>, _, MatcherCastImpl<*const i32, i32>, true, (), 0, ()>(
-                    t.p(),
-                    *__wrap_iter::post_inc(&raw mut first, 0).deref(),
-                );
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE));
+        while !eq_wrap_iter(first, last) {
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<Matcher<Ptr<i32>, i32>, i32, MatcherCastImpl<Ptr<i32>, i32>, true, (), (), 0>(
+                    *first.post_inc(0).deref()
+                )
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
     #[inline]
     pub unsafe fn new_i32_span_matcher_2(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const span<i32>>::new_i32_span_2(),
+            base: MatcherInterface::<Ptr<span<i32>>>::new_i32_span_2(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
-
-    pub unsafe fn describe_to_by_pointer_2(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer_2(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain_i32(
-        this: *const Self,
-        container: *const span<i32>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // To work with stream-like "containers", we must only walk
-        // through the elements in one pass.
-
-        let listener_interested = MatchResultListener::is_interested(listener);
-        // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
-        let stl_container = container;
-        let mut it = (*stl_container).begin();
-        let mut exam_pos: usize = 0;
-        let mut unmatched_found = false;
-        // Go through the elements and matchers in pairs, until we reach
-        // the end of either the elements or the matchers, or until we find a
-        // mismatch.
-        while !eq_wrap_iter(it, (*stl_container).end()) && exam_pos != Self::count(this) {
-            let match_: bool; // Does the current element match the current matcher?
-            if listener_interested {
-                rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it.deref(),
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
-            } else {
-                match_ = MatcherBase::matches(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it.deref(),
-                );
-            }
-            if !match_ {
-                unmatched_found = true;
-                // We cannot store the iterator for the unmatched element to be used
-                // later, as some users use elements_are() with a "container" whose
-                // iterator is not copy-constructible or copy-assignable.
-                //
-                // We cannot store a pointer to the element either, as some container's
-                // iterators return a temporary.
-                //
-                // We cannot store the element itself either, as the element may not be
-                // copyable.
-                //
-                // Therefore, we just remember the index of the unmatched element,
-                // and use it later to print the unmatched element.
-                break;
-            }
-            __wrap_iter::<*mut i32>::inc(&raw mut it);
-            exam_pos = exam_pos.wrapping_add(1);
-        }
-        // If unmatched_found is true, exam_pos is the index of the mismatch.
-
-        // Find how many elements the actual container has.  We avoid
-        // calling size() s.t. this code works for stream-like "containers"
-        // that don't define size().
-        let mut actual_count = exam_pos;
-        while !eq_wrap_iter(it, (*stl_container).end()) {
-            actual_count = actual_count.wrapping_add(1);
-            __wrap_iter::<*mut i32>::inc(&raw mut it);
-        }
-        if actual_count != Self::count(this) {
-            // The element count doesn't match.  If the container is empty,
-            // there's no need to explain anything as Google Mock already
-            // prints the empty container.  Otherwise we just need to show
-            // how many elements there actually are.
-            if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
-            }
-            return false;
-        }
-        if unmatched_found {
-            // The element count matches, but the exam_pos-th element doesn't match.
-            if listener_interested {
-                // Find the unmatched element.
-                let mut unmatched_it = (*stl_container).begin();
-                // We cannot call std::advance() on the iterator, as some users use
-                // elements_are() with a "container" whose iterator is incompatible with
-                // std::advance() (e.g. it may not have the difference_type member
-                // type).
-                let mut i: usize = 0;
-                while i != exam_pos {
-                    __wrap_iter::<*mut i32>::inc(&raw mut unmatched_it);
-                    i = i.wrapping_add(1);
-                }
-                // If the array is long or the elements' print-out is large, it may be
-                // hard for the user to find the mismatched element and its
-                // corresponding matcher description. Therefore we print the index, the
-                // value of the mismatched element, and the corresponding matcher
-                // description to ease debugging.
-                {
-                    rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_3(t.p(), unmatched_it.deref());
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
-                }
-                MatcherBase::describe_negation_to(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
-            }
-            return false;
-        }
-        // Every element matches its expectation.  We need to explain why
-        // (the obvious ones can be skipped).
-        if listener_interested {
-            let mut reason_printed = false;
-            let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
-                    if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
-                    }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
-                    reason_printed = true;
-                }
-                i = i.wrapping_add(1);
-            }
-        }
-        true
-    }
 }
 
-impl ElementsAreMatcherImpl<*const vector<i32, allocator<i32>>> {
+impl ElementsAreMatcherImpl<Ptr<vector<i32, allocator<i32>>>> {
     #[inline]
-    pub unsafe fn destroy_i32_vector(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_3_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const vector<i32, allocator<i32>>>::destroy_i32_vector(
-            this as *mut MatcherInterface<*const vector<i32, allocator<i32>>>,
-        );
+    pub unsafe fn destroy_i32_vector(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_3_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<vector<i32, allocator<i32>>>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_i32_vector(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const vector<i32, allocator<i32>>>::new_i32_vector(),
+            base: MatcherInterface::<Ptr<vector<i32, allocator<i32>>>>::new_i32_vector(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_3_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_3_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer(
-        this: *const Self,
-        container: *const vector<i32, allocator<i32>>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, container, listener)
     }
 }
 
 impl ElementsAreMatcherImplString {
     #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_STRING_VTABLE);
-        vector::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const vector<string, allocator<string>>>::destroy_string_vector(
-            this as *mut MatcherInterface<*const vector<string, allocator<string>>>,
-        );
+    pub unsafe fn destroy_string(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_STRING_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<vector<string, allocator<string>>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new_string(
-        mut first: __wrap_iter<*mut MatcherString>,
-        last: __wrap_iter<*mut MatcherString>,
-    ) -> Self {
+    pub unsafe fn new_string(first: __wrap_iter<Ptr<MatcherString>>, last: __wrap_iter<Ptr<MatcherString>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const vector<string, allocator<string>>>::new_string_vector(),
+            base: MatcherInterface::<Ptr<vector<string, allocator<string>>>>::new_string_vector(),
             matchers: vector::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_STRING_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_STRING_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, MatcherString);
-                matcher_cast::<
+            rt::object!(
+                MatcherString,
+                t = matcher_cast::<
                     MatcherString,
-                    *const MatcherString,
-                    MatcherCastImplMatcher_2<*const string, MatcherString>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                vector::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+                    Ptr<MatcherString>,
+                    MatcherCastImplMatcher<Ptr<string>, MatcherString>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<string>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<string>(this, os)
-    }
-
     #[inline]
     pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const vector<string, allocator<string>>,
-        listener: *mut MatchResultListener,
+        &self,
+        container: Ptr<vector<string, allocator<string>>>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
         // To work with stream-like "containers", we must only walk
         // through the elements in one pass.
 
-        let listener_interested = MatchResultListener::is_interested(listener);
+        let listener_interested = listener.is_interested();
         // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
         let stl_container = container;
-        let mut it = vector::begin(stl_container);
+        let it = stl_container.begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !eq_wrap_iter_wrap_iter(it, vector::end(stl_container)) && exam_pos != Self::count(this) {
+        while !eq_wrap_iter(it, stl_container.end()) && exam_pos != self.count() {
             let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    vector::index(&raw const (*this).matchers, exam_pos) as *const MatcherBase<*const string, string>,
-                    it.deref(),
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
+                match_ = self.matchers.index(exam_pos).match_and_explain(it.deref(), s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
             } else {
-                match_ = MatcherBase::matches(
-                    vector::index(&raw const (*this).matchers, exam_pos) as *const MatcherBase<*const string, string>,
-                    it.deref(),
-                );
+                match_ = self.matchers.index(exam_pos).matches(it.deref());
             }
             if !match_ {
                 unmatched_found = true;
@@ -3481,7 +3194,7 @@ impl ElementsAreMatcherImplString {
                 // and use it later to print the unmatched element.
                 break;
             }
-            __wrap_iter::<*const string>::inc(&raw mut it);
+            it.inc();
             exam_pos = exam_pos.wrapping_add(1);
         }
         // If unmatched_found is true, exam_pos is the index of the mismatch.
@@ -3490,26 +3203,21 @@ impl ElementsAreMatcherImplString {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !eq_wrap_iter_wrap_iter(it, vector::end(stl_container)) {
+        while !eq_wrap_iter(it, stl_container.end()) {
             actual_count = actual_count.wrapping_add(1);
-            __wrap_iter::<*const string>::inc(&raw mut it);
+            it.inc();
         }
-        if actual_count != Self::count(this) {
+        if actual_count != self.count() {
             // The element count doesn't match.  If the container is empty,
             // there's no need to explain anything as Google Mock already
             // prints the empty container.  Otherwise we just need to show
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
             }
             return false;
         }
@@ -3517,14 +3225,14 @@ impl ElementsAreMatcherImplString {
             // The element count matches, but the exam_pos-th element doesn't match.
             if listener_interested {
                 // Find the unmatched element.
-                let mut unmatched_it = vector::begin(stl_container);
+                let unmatched_it = stl_container.begin();
                 // We cannot call std::advance() on the iterator, as some users use
                 // elements_are() with a "container" whose iterator is incompatible with
                 // std::advance() (e.g. it may not have the difference_type member
                 // type).
                 let mut i: usize = 0;
                 while i != exam_pos {
-                    __wrap_iter::<*const string>::inc(&raw mut unmatched_it);
+                    unmatched_it.inc();
                     i = i.wrapping_add(1);
                 }
                 // If the array is long or the elements' print-out is large, it may be
@@ -3534,31 +3242,18 @@ impl ElementsAreMatcherImplString {
                 // description to ease debugging.
                 {
                     rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_string(t.p(), unmatched_it.deref());
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            print_to_string_string(t.p(), unmatched_it.deref());
+                            t.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
                 }
-                MatcherBase::describe_negation_to(
-                    vector::index(&raw const (*this).matchers, exam_pos) as *const MatcherBase<*const string, string>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
             }
             return false;
         }
@@ -3567,23 +3262,17 @@ impl ElementsAreMatcherImplString {
         if listener_interested {
             let mut reason_printed = false;
             let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
                     if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
                     }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
                     reason_printed = true;
                 }
                 i = i.wrapping_add(1);
@@ -3595,112 +3284,89 @@ impl ElementsAreMatcherImplString {
 
 impl ElementsAreMatcherImplU8 {
     #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE);
-        VectorU8Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const vector<u8, allocator<u8>>>::destroy_u8(
-            this as *mut MatcherInterface<*const vector<u8, allocator<u8>>>,
-        );
+    pub unsafe fn destroy_u8(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<vector<u8, allocator<u8>>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new_u8_str(mut first: __wrap_iter<*const u8>, last: __wrap_iter<*const u8>) -> Self {
+    pub unsafe fn new_u8_str(first: __wrap_iter<Ptr<u8>>, last: __wrap_iter<Ptr<u8>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const vector<u8, allocator<u8>>>::new_u8(),
+            base: MatcherInterface::<Ptr<vector<u8, allocator<u8>>>>::new_u8(),
             matchers: VectorU8Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE);
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const u8, u8>);
-                matcher_cast::<Matcher<*const u8, u8>, _, MatcherCastImpl<*const u8, u8>, true, (), 0, ()>(
-                    t.p(),
-                    *__wrap_iter::post_inc(&raw mut first, 0).deref(),
-                );
-                VectorU8Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE));
+        while !eq_wrap_iter(first, last) {
+            rt::object!(
+                Matcher<Ptr<u8>, u8>,
+                t = matcher_cast::<Matcher<Ptr<u8>, u8>, u8, MatcherCastImpl<Ptr<u8>, u8>, true, (), (), 0>(
+                    *first.post_inc(0).deref()
+                )
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
     #[inline]
     pub unsafe fn new_u8_u8(
-        mut first: __wrap_iter<*mut Matcher<*const u8, u8>>,
-        last: __wrap_iter<*mut Matcher<*const u8, u8>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<u8>, u8>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<u8>, u8>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const vector<u8, allocator<u8>>>::new_u8(),
+            base: MatcherInterface::<Ptr<vector<u8, allocator<u8>>>>::new_u8(),
             matchers: VectorU8Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const u8, u8>);
-                matcher_cast::<
-                    Matcher<*const u8, u8>,
-                    *const Matcher<*const u8, u8>,
-                    MatcherCastImplMatcher_2<*const u8, Matcher<*const u8, u8>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorU8Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<u8>, u8>,
+                t = matcher_cast::<
+                    Matcher<Ptr<u8>, u8>,
+                    Ptr<Matcher<Ptr<u8>, u8>>,
+                    MatcherCastImplMatcher<Ptr<u8>, Matcher<Ptr<u8>, u8>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<u8>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<u8>(this, os)
-    }
-
     #[inline]
     pub unsafe fn match_and_explain_u8(
-        this: *const Self,
-        container: *const vector<u8, allocator<u8>>,
-        listener: *mut MatchResultListener,
+        &self,
+        container: Ptr<vector<u8, allocator<u8>>>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
         // To work with stream-like "containers", we must only walk
         // through the elements in one pass.
 
-        let listener_interested = MatchResultListener::is_interested(listener);
+        let listener_interested = listener.is_interested();
         // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
         let stl_container = container;
-        let mut it = vector::begin(stl_container);
+        let it = stl_container.begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !eq_wrap_iter_wrap_iter(it, vector::end(stl_container)) && exam_pos != Self::count(this) {
+        while !eq_wrap_iter(it, stl_container.end()) && exam_pos != self.count() {
             let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    VectorU8Matcher::index(&raw const (*this).matchers, exam_pos) as *const MatcherBase<*const u8, u8>,
-                    it.deref(),
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
+                match_ = self.matchers.index(exam_pos).match_and_explain(it.deref(), s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
             } else {
-                match_ = MatcherBase::matches(
-                    VectorU8Matcher::index(&raw const (*this).matchers, exam_pos) as *const MatcherBase<*const u8, u8>,
-                    it.deref(),
-                );
+                match_ = self.matchers.index(exam_pos).matches(it.deref());
             }
             if !match_ {
                 unmatched_found = true;
@@ -3718,7 +3384,7 @@ impl ElementsAreMatcherImplU8 {
                 // and use it later to print the unmatched element.
                 break;
             }
-            __wrap_iter::<*const u8>::inc(&raw mut it);
+            it.inc();
             exam_pos = exam_pos.wrapping_add(1);
         }
         // If unmatched_found is true, exam_pos is the index of the mismatch.
@@ -3727,26 +3393,21 @@ impl ElementsAreMatcherImplU8 {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !eq_wrap_iter_wrap_iter(it, vector::end(stl_container)) {
+        while !eq_wrap_iter(it, stl_container.end()) {
             actual_count = actual_count.wrapping_add(1);
-            __wrap_iter::<*const u8>::inc(&raw mut it);
+            it.inc();
         }
-        if actual_count != Self::count(this) {
+        if actual_count != self.count() {
             // The element count doesn't match.  If the container is empty,
             // there's no need to explain anything as Google Mock already
             // prints the empty container.  Otherwise we just need to show
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
             }
             return false;
         }
@@ -3754,14 +3415,14 @@ impl ElementsAreMatcherImplU8 {
             // The element count matches, but the exam_pos-th element doesn't match.
             if listener_interested {
                 // Find the unmatched element.
-                let mut unmatched_it = vector::begin(stl_container);
+                let unmatched_it = stl_container.begin();
                 // We cannot call std::advance() on the iterator, as some users use
                 // elements_are() with a "container" whose iterator is incompatible with
                 // std::advance() (e.g. it may not have the difference_type member
                 // type).
                 let mut i: usize = 0;
                 while i != exam_pos {
-                    __wrap_iter::<*const u8>::inc(&raw mut unmatched_it);
+                    unmatched_it.inc();
                     i = i.wrapping_add(1);
                 }
                 // If the array is long or the elements' print-out is large, it may be
@@ -3771,31 +3432,18 @@ impl ElementsAreMatcherImplU8 {
                 // description to ease debugging.
                 {
                     rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_u8(t.p(), unmatched_it.deref());
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            print_to_string_u8(t.p(), unmatched_it.deref());
+                            t.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
                 }
-                MatcherBase::describe_negation_to(
-                    VectorU8Matcher::index(&raw const (*this).matchers, exam_pos) as *const MatcherBase<*const u8, u8>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
             }
             return false;
         }
@@ -3804,23 +3452,17 @@ impl ElementsAreMatcherImplU8 {
         if listener_interested {
             let mut reason_printed = false;
             let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
                     if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
                     }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
                     reason_printed = true;
                 }
                 i = i.wrapping_add(1);
@@ -3832,139 +3474,94 @@ impl ElementsAreMatcherImplU8 {
 
 impl ElementsAreMatcherImplU16 {
     #[inline]
-    pub unsafe fn destroy_u16(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U16_VTABLE);
-        VectorU16Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const vector<u16, allocator<u16>>>::destroy_u16(
-            this as *mut MatcherInterface<*const vector<u16, allocator<u16>>>,
-        );
+    pub unsafe fn destroy_u16(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U16_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<vector<u16, allocator<u16>>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new_u16(mut first: __wrap_iter<*const u16>, last: __wrap_iter<*const u16>) -> Self {
+    pub unsafe fn new_u16(first: __wrap_iter<Ptr<u16>>, last: __wrap_iter<Ptr<u16>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const vector<u16, allocator<u16>>>::new_u16(),
+            base: MatcherInterface::<Ptr<vector<u16, allocator<u16>>>>::new_u16(),
             matchers: VectorU16Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U16_VTABLE);
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const u16, u16>);
-                matcher_cast::<Matcher<*const u16, u16>, _, MatcherCastImpl<*const u16, u16>, true, (), 0, ()>(
-                    t.p(),
-                    *__wrap_iter::post_inc(&raw mut first, 0).deref(),
-                );
-                VectorU16Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U16_VTABLE));
+        while !eq_wrap_iter(first, last) {
+            rt::object!(
+                Matcher<Ptr<u16>, u16>,
+                t = matcher_cast::<Matcher<Ptr<u16>, u16>, u16, MatcherCastImpl<Ptr<u16>, u16>, true, (), (), 0>(
+                    *first.post_inc(0).deref()
+                )
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<u16>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<u16>(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_u16(
-        this: *const Self,
-        container: *const vector<u16, allocator<u16>>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, container, listener)
     }
 }
 
 impl ElementsAreMatcherImplU32 {
     #[inline]
-    pub unsafe fn destroy_u32_array(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_ARRAY_VTABLE);
-        VectorU32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const [u32; 4]>::destroy_u32_array(this as *mut MatcherInterface<*const [u32; 4]>);
+    pub unsafe fn destroy_u32_array(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_ARRAY_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<[u32; 4]>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_u32_array(
-        mut first: __wrap_iter<*mut Matcher<*const u32, u32>>,
-        last: __wrap_iter<*mut Matcher<*const u32, u32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<u32>, u32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<u32>, u32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const [u32; 4]>::new_u32_array(),
+            base: MatcherInterface::<Ptr<[u32; 4]>>::new_u32_array(),
             matchers: VectorU32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_ARRAY_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_ARRAY_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const u32, u32>);
-                matcher_cast::<
-                    Matcher<*const u32, u32>,
-                    *const Matcher<*const u32, u32>,
-                    MatcherCastImplMatcher_2<*const u32, Matcher<*const u32, u32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorU32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<u32>, u32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<u32>, u32>,
+                    Ptr<Matcher<Ptr<u32>, u32>>,
+                    MatcherCastImplMatcher<Ptr<u32>, Matcher<Ptr<u32>, u32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<u32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<u32>(this, os)
-    }
-
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const [u32; 4],
-        listener: *mut MatchResultListener,
-    ) -> bool {
+    pub unsafe fn match_and_explain(&self, container: Ptr<[u32; 4]>, listener: Ptr<MatchResultListener>) -> bool {
         // To work with stream-like "containers", we must only walk
         // through the elements in one pass.
 
-        let listener_interested = MatchResultListener::is_interested(listener);
+        let listener_interested = listener.is_interested();
         // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
-        let mut stl_container = rt::room!(NativeArray);
-        StlContainerView::const_reference(&raw mut stl_container, container);
-        let _stl_container = rt::guard(&raw mut stl_container);
-        let mut it = NativeArray::begin(&raw const stl_container);
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
+        rt::object!(NativeArray, mut stl_container = StlContainerView::const_reference(container));
+        let mut it = stl_container.begin();
         let mut exam_pos: usize = 0;
         let mut unmatched_found = false;
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while it != NativeArray::end(&raw const stl_container) && exam_pos != Self::count(this) {
+        while it != stl_container.end() && exam_pos != self.count() {
             let match_: bool; // Does the current element match the current matcher?
             if listener_interested {
                 rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    VectorU32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const u32, u32>,
-                    it,
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
+                match_ = self.matchers.index(exam_pos).match_and_explain(it, s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
             } else {
-                match_ = MatcherBase::matches(
-                    VectorU32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const u32, u32>,
-                    it,
-                );
+                match_ = self.matchers.index(exam_pos).matches(it);
             }
             if !match_ {
                 unmatched_found = true;
@@ -3991,26 +3588,21 @@ impl ElementsAreMatcherImplU32 {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while it != NativeArray::end(&raw const stl_container) {
+        while it != stl_container.end() {
             actual_count = actual_count.wrapping_add(1);
             it = it.add(1);
         }
-        if actual_count != Self::count(this) {
+        if actual_count != self.count() {
             // The element count doesn't match.  If the container is empty,
             // there's no need to explain anything as Google Mock already
             // prints the empty container.  Otherwise we just need to show
             // how many elements there actually are.
             if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
             }
             return false;
         }
@@ -4018,7 +3610,7 @@ impl ElementsAreMatcherImplU32 {
             // The element count matches, but the exam_pos-th element doesn't match.
             if listener_interested {
                 // Find the unmatched element.
-                let mut unmatched_it = NativeArray::begin(&raw const stl_container);
+                let mut unmatched_it = stl_container.begin();
                 // We cannot call std::advance() on the iterator, as some users use
                 // elements_are() with a "container" whose iterator is incompatible with
                 // std::advance() (e.g. it may not have the difference_type member
@@ -4035,32 +3627,18 @@ impl ElementsAreMatcherImplU32 {
                 // description to ease debugging.
                 {
                     rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_3(t.p(), unmatched_it);
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            print_to_string_2(t.p(), unmatched_it);
+                            t.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
                 }
-                MatcherBase::describe_negation_to(
-                    VectorU32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const u32, u32>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
             }
             return false;
         }
@@ -4069,23 +3647,17 @@ impl ElementsAreMatcherImplU32 {
         if listener_interested {
             let mut reason_printed = false;
             let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
                     if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
                     }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
                     reason_printed = true;
                 }
                 i = i.wrapping_add(1);
@@ -4095,868 +3667,921 @@ impl ElementsAreMatcherImplU32 {
     }
 }
 
-impl ElementsAreMatcherImpl<*const ConstVector<i32>> {
+impl ElementsAreMatcherImpl<Ptr<Vector<i32>>> {
     #[inline]
-    pub unsafe fn destroy_i32_vector(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const ConstVector<i32>>::destroy_i32_vector(
-            this as *mut MatcherInterface<*const ConstVector<i32>>,
-        );
+    pub unsafe fn destroy_i32_vector(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<Vector<i32>>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new_i32_vector_ptr(mut first: __wrap_iter<*const i32>, last: __wrap_iter<*const i32>) -> Self {
+    pub unsafe fn destroy_i32_vector_2(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_2_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<Vector<i32>>>::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn new_i32_vector_ptr(first: __wrap_iter<Ptr<i32>>, last: __wrap_iter<Ptr<i32>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const ConstVector<i32>>::new_i32_vector(),
+            base: MatcherInterface::<Ptr<Vector<i32>>>::new_i32_vector(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE);
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<Matcher<*const i32, i32>, _, MatcherCastImpl<*const i32, i32>, true, (), 0, ()>(
-                    t.p(),
-                    *__wrap_iter::post_inc(&raw mut first, 0).deref(),
-                );
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE));
+        while !eq_wrap_iter(first, last) {
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<Matcher<Ptr<i32>, i32>, i32, MatcherCastImpl<Ptr<i32>, i32>, true, (), (), 0>(
+                    *first.post_inc(0).deref()
+                )
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
     #[inline]
     pub unsafe fn new_i32_vector_matcher(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const ConstVector<i32>>::new_i32_vector(),
+            base: MatcherInterface::<Ptr<Vector<i32>>>::new_i32_vector(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
     #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const ConstVector<i32>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // To work with stream-like "containers", we must only walk
-        // through the elements in one pass.
-
-        let listener_interested = MatchResultListener::is_interested(listener);
-        // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
-        let stl_container = container;
-        let mut it = (*stl_container).begin();
-        let mut exam_pos: usize = 0;
-        let mut unmatched_found = false;
-        // Go through the elements and matchers in pairs, until we reach
-        // the end of either the elements or the matchers, or until we find a
-        // mismatch.
-        while it != (*stl_container).end() && exam_pos != Self::count(this) {
-            let match_: bool; // Does the current element match the current matcher?
-            if listener_interested {
-                rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it,
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
-            } else {
-                match_ = MatcherBase::matches(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it,
-                );
-            }
-            if !match_ {
-                unmatched_found = true;
-                // We cannot store the iterator for the unmatched element to be used
-                // later, as some users use elements_are() with a "container" whose
-                // iterator is not copy-constructible or copy-assignable.
-                //
-                // We cannot store a pointer to the element either, as some container's
-                // iterators return a temporary.
-                //
-                // We cannot store the element itself either, as the element may not be
-                // copyable.
-                //
-                // Therefore, we just remember the index of the unmatched element,
-                // and use it later to print the unmatched element.
-                break;
-            }
-            it = it.add(1);
-            exam_pos = exam_pos.wrapping_add(1);
-        }
-        // If unmatched_found is true, exam_pos is the index of the mismatch.
-
-        // Find how many elements the actual container has.  We avoid
-        // calling size() s.t. this code works for stream-like "containers"
-        // that don't define size().
-        let mut actual_count = exam_pos;
-        while it != (*stl_container).end() {
-            actual_count = actual_count.wrapping_add(1);
-            it = it.add(1);
-        }
-        if actual_count != Self::count(this) {
-            // The element count doesn't match.  If the container is empty,
-            // there's no need to explain anything as Google Mock already
-            // prints the empty container.  Otherwise we just need to show
-            // how many elements there actually are.
-            if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
-            }
-            return false;
-        }
-        if unmatched_found {
-            // The element count matches, but the exam_pos-th element doesn't match.
-            if listener_interested {
-                // Find the unmatched element.
-                let mut unmatched_it = (*stl_container).begin();
-                // We cannot call std::advance() on the iterator, as some users use
-                // elements_are() with a "container" whose iterator is incompatible with
-                // std::advance() (e.g. it may not have the difference_type member
-                // type).
-                let mut i: usize = 0;
-                while i != exam_pos {
-                    unmatched_it = unmatched_it.add(1);
-                    i = i.wrapping_add(1);
-                }
-                // If the array is long or the elements' print-out is large, it may be
-                // hard for the user to find the mismatched element and its
-                // corresponding matcher description. Therefore we print the index, the
-                // value of the mismatched element, and the corresponding matcher
-                // description to ease debugging.
-                {
-                    rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_3(t.p(), unmatched_it);
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
-                }
-                MatcherBase::describe_negation_to(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
-            }
-            return false;
-        }
-        // Every element matches its expectation.  We need to explain why
-        // (the obvious ones can be skipped).
-        if listener_interested {
-            let mut reason_printed = false;
-            let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
-                    if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
-                    }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
-                    reason_printed = true;
-                }
-                i = i.wrapping_add(1);
-            }
-        }
-        true
-    }
-}
-
-impl ElementsAreMatcherImpl<*const Vector<i32>> {
-    #[inline]
-    pub unsafe fn destroy_i32_vector(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_2_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const Vector<i32>>::destroy_i32_vector(this as *mut MatcherInterface<*const Vector<i32>>);
-    }
-
-    #[inline]
-    pub unsafe fn new_i32_vector_matcher(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+    pub unsafe fn new_i32_vector_matcher_2(
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const Vector<i32>>::new_i32_vector(),
+            base: MatcherInterface::<Ptr<Vector<i32>>>::new_i32_vector_2(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_2_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_2_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const Vector<i32>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        // To work with stream-like "containers", we must only walk
-        // through the elements in one pass.
-
-        let listener_interested = MatchResultListener::is_interested(listener);
-        // explanations[i] is the explanation of the element at index i.
-        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(Self::count(this)));
-        let stl_container = container;
-        let mut it = (*stl_container).begin();
-        let mut exam_pos: usize = 0;
-        let mut unmatched_found = false;
-        // Go through the elements and matchers in pairs, until we reach
-        // the end of either the elements or the matchers, or until we find a
-        // mismatch.
-        while it != (*stl_container).end() && exam_pos != Self::count(this) {
-            let match_: bool; // Does the current element match the current matcher?
-            if listener_interested {
-                rt::object!(s = StringMatchResultListener::construct());
-                match_ = MatcherBase::match_and_explain(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it,
-                    s as *mut MatchResultListener,
-                );
-                {
-                    rt::temp!(t, string);
-                    StringMatchResultListener::str(t.p(), s);
-                    let a = t.live();
-                    string::assign_move(
-                        vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                        a,
-                    );
-                }
-            } else {
-                match_ = MatcherBase::matches(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    it,
-                );
-            }
-            if !match_ {
-                unmatched_found = true;
-                // We cannot store the iterator for the unmatched element to be used
-                // later, as some users use elements_are() with a "container" whose
-                // iterator is not copy-constructible or copy-assignable.
-                //
-                // We cannot store a pointer to the element either, as some container's
-                // iterators return a temporary.
-                //
-                // We cannot store the element itself either, as the element may not be
-                // copyable.
-                //
-                // Therefore, we just remember the index of the unmatched element,
-                // and use it later to print the unmatched element.
-                break;
-            }
-            it = it.add(1);
-            exam_pos = exam_pos.wrapping_add(1);
-        }
-        // If unmatched_found is true, exam_pos is the index of the mismatch.
-
-        // Find how many elements the actual container has.  We avoid
-        // calling size() s.t. this code works for stream-like "containers"
-        // that don't define size().
-        let mut actual_count = exam_pos;
-        while it != (*stl_container).end() {
-            actual_count = actual_count.wrapping_add(1);
-            it = it.add(1);
-        }
-        if actual_count != Self::count(this) {
-            // The element count doesn't match.  If the container is empty,
-            // there's no need to explain anything as Google Mock already
-            // prints the empty container.  Otherwise we just need to show
-            // how many elements there actually are.
-            if listener_interested && actual_count != 0 {
-                {
-                    rt::temp!(t, Message);
-                    MatchResultListener::shl_2::<Message>(
-                        MatchResultListener::shl_i8(listener, rt::literal(b"which has \0")),
-                        {
-                            Self::elements(t.p(), actual_count);
-                            t.live()
-                        },
-                    );
-                }
-            }
-            return false;
-        }
-        if unmatched_found {
-            // The element count matches, but the exam_pos-th element doesn't match.
-            if listener_interested {
-                // Find the unmatched element.
-                let mut unmatched_it = (*stl_container).begin();
-                // We cannot call std::advance() on the iterator, as some users use
-                // elements_are() with a "container" whose iterator is incompatible with
-                // std::advance() (e.g. it may not have the difference_type member
-                // type).
-                let mut i: usize = 0;
-                while i != exam_pos {
-                    unmatched_it = unmatched_it.add(1);
-                    i = i.wrapping_add(1);
-                }
-                // If the array is long or the elements' print-out is large, it may be
-                // hard for the user to find the mismatched element and its
-                // corresponding matcher description. Therefore we print the index, the
-                // value of the mismatched element, and the corresponding matcher
-                // description to ease debugging.
-                {
-                    rt::temp!(t, string);
-                    MatchResultListener::shl_i8(
-                        MatchResultListener::shl_string(
-                            MatchResultListener::shl_i8(
-                                MatchResultListener::shl(
-                                    MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                    &raw const exam_pos,
-                                ),
-                                rt::literal(b" (\0"),
-                            ),
-                            {
-                                print_to_string_3(t.p(), unmatched_it);
-                                t.live()
-                            },
-                        ),
-                        rt::literal(b") \0"),
-                    );
-                }
-                MatcherBase::describe_negation_to(
-                    VectorI32Matcher::index(&raw const (*this).matchers, exam_pos)
-                        as *const MatcherBase<*const i32, i32>,
-                    MatchResultListener::stream(listener),
-                );
-                print_if_not_empty(
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, exam_pos),
-                    MatchResultListener::stream(listener),
-                );
-            }
-            return false;
-        }
-        // Every element matches its expectation.  We need to explain why
-        // (the obvious ones can be skipped).
-        if listener_interested {
-            let mut reason_printed = false;
-            let mut i: usize = 0;
-            while i != Self::count(this) {
-                let s =
-                    vector::<string, allocator<string>>::index_mut_string(&raw mut explanations, i) as *const string;
-                if !string::empty(s) {
-                    if reason_printed {
-                        MatchResultListener::shl_i8(listener, rt::literal(b",\nand \0"));
-                    }
-                    MatchResultListener::shl_string(
-                        MatchResultListener::shl_i8(
-                            MatchResultListener::shl(
-                                MatchResultListener::shl_i8(listener, rt::literal(b"whose element #\0")),
-                                &raw const i,
-                            ),
-                            rt::literal(b" matches, \0"),
-                        ),
-                        s,
-                    );
-                    reason_printed = true;
-                }
-                i = i.wrapping_add(1);
-            }
-        }
-        true
-    }
 }
 
-impl ElementsAreMatcherImpl<*const BasicBlockVector, Matcher<*const *mut BasicBlock, *mut BasicBlock>> {
+impl ElementsAreMatcherImpl<Ptr<BasicBlockVector>, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>> {
     #[inline]
-    pub unsafe fn destroy_basic_block_vector(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VECTOR_VTABLE);
-        VectorBasicBlock::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const BasicBlockVector>::destroy_basic_block_vector(
-            this as *mut MatcherInterface<*const BasicBlockVector>,
-        );
+    pub unsafe fn destroy_basic_block_vector(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VECTOR_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<BasicBlockVector>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_basic_block_vector(
-        mut first: __wrap_iter<*mut Matcher<*const *mut BasicBlock, *mut BasicBlock>>,
-        last: __wrap_iter<*mut Matcher<*const *mut BasicBlock, *mut BasicBlock>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const BasicBlockVector>::new_basic_block_vector(),
+            base: MatcherInterface::<Ptr<BasicBlockVector>>::new_basic_block_vector(),
             matchers: VectorBasicBlock::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VECTOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VECTOR_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const *mut BasicBlock, *mut BasicBlock>);
-                matcher_cast::<
-                    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                    *const Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                    MatcherCastImplMatcher_2<*const *mut BasicBlock, Matcher<*const *mut BasicBlock, *mut BasicBlock>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorBasicBlock::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>,
+                t = matcher_cast::<
+                    Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>,
+                    Ptr<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>,
+                    MatcherCastImplMatcher<Ptr<Ptr<BasicBlock>>, Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_to::<*mut BasicBlock>(this, os)
-    }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<*mut BasicBlock>(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_basic_block_vector(
-        this: *const Self,
-        container: *const BasicBlockVector,
-        listener: *mut MatchResultListener,
+    #[inline]
+    pub unsafe fn match_and_explain(
+        &self,
+        container: Ptr<BasicBlockVector>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
-        Self::match_and_explain_2(this, container, listener)
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
+
+        let listener_interested = listener.is_interested();
+        // explanations[i] is the explanation of the element at index i.
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
+        let stl_container = container;
+        let mut it = stl_container.begin();
+        let mut exam_pos: usize = 0;
+        let mut unmatched_found = false;
+        // Go through the elements and matchers in pairs, until we reach
+        // the end of either the elements or the matchers, or until we find a
+        // mismatch.
+        while it != stl_container.end() && exam_pos != self.count() {
+            let match_: bool; // Does the current element match the current matcher?
+            if listener_interested {
+                rt::object!(s = StringMatchResultListener::construct());
+                match_ = self.matchers.index(exam_pos).match_and_explain(it, s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
+            } else {
+                match_ = self.matchers.index(exam_pos).matches(it);
+            }
+            if !match_ {
+                unmatched_found = true;
+                // We cannot store the iterator for the unmatched element to be used
+                // later, as some users use elements_are() with a "container" whose
+                // iterator is not copy-constructible or copy-assignable.
+                //
+                // We cannot store a pointer to the element either, as some container's
+                // iterators return a temporary.
+                //
+                // We cannot store the element itself either, as the element may not be
+                // copyable.
+                //
+                // Therefore, we just remember the index of the unmatched element,
+                // and use it later to print the unmatched element.
+                break;
+            }
+            it = it.add(1);
+            exam_pos = exam_pos.wrapping_add(1);
+        }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
+
+        // Find how many elements the actual container has.  We avoid
+        // calling size() s.t. this code works for stream-like "containers"
+        // that don't define size().
+        let mut actual_count = exam_pos;
+        while it != stl_container.end() {
+            actual_count = actual_count.wrapping_add(1);
+            it = it.add(1);
+        }
+        if actual_count != self.count() {
+            // The element count doesn't match.  If the container is empty,
+            // there's no need to explain anything as Google Mock already
+            // prints the empty container.  Otherwise we just need to show
+            // how many elements there actually are.
+            if listener_interested && actual_count != 0 {
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
+            }
+            return false;
+        }
+        if unmatched_found {
+            // The element count matches, but the exam_pos-th element doesn't match.
+            if listener_interested {
+                // Find the unmatched element.
+                let mut unmatched_it = stl_container.begin();
+                // We cannot call std::advance() on the iterator, as some users use
+                // elements_are() with a "container" whose iterator is incompatible with
+                // std::advance() (e.g. it may not have the difference_type member
+                // type).
+                let mut i: usize = 0;
+                while i != exam_pos {
+                    unmatched_it = unmatched_it.add(1);
+                    i = i.wrapping_add(1);
+                }
+                // If the array is long or the elements' print-out is large, it may be
+                // hard for the user to find the mismatched element and its
+                // corresponding matcher description. Therefore we print the index, the
+                // value of the mismatched element, and the corresponding matcher
+                // description to ease debugging.
+                {
+                    rt::temp!(t, string);
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            print_to_string_ptr(t.p(), unmatched_it);
+                            t.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
+                }
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
+            }
+            return false;
+        }
+        // Every element matches its expectation.  We need to explain why
+        // (the obvious ones can be skipped).
+        if listener_interested {
+            let mut reason_printed = false;
+            let mut i: usize = 0;
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
+                    if reason_printed {
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
+                    }
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
+                    reason_printed = true;
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+        true
     }
 }
 
-impl ElementsAreMatcherImpl<*const BasicBlock, Matcher<*const *mut Node, *mut Node>> {
+impl ElementsAreMatcherImpl<Ptr<BasicBlock>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>> {
     #[inline]
-    pub unsafe fn destroy_basic_block(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VTABLE);
-        VectorNodeMatcher_2::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const BasicBlock>::destroy_basic_block(this as *mut MatcherInterface<*const BasicBlock>);
+    pub unsafe fn destroy_basic_block(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<BasicBlock>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_basic_block(
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const BasicBlock>::new_basic_block(),
+            base: MatcherInterface::<Ptr<BasicBlock>>::new_basic_block(),
             matchers: VectorNodeMatcher_2::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const *mut Node, *mut Node>);
-                matcher_cast::<
-                    Matcher<*const *mut Node, *mut Node>,
-                    *const Matcher<*const *mut Node, *mut Node>,
-                    MatcherCastImplMatcher_2<*const *mut Node, Matcher<*const *mut Node, *mut Node>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorNodeMatcher_2::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t = matcher_cast::<
+                    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                    Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                    MatcherCastImplMatcher<Ptr<Ptr<Node>>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_to::<*mut Node>(this, os)
-    }
+    #[inline]
+    pub unsafe fn match_and_explain(&self, container: Ptr<BasicBlock>, listener: Ptr<MatchResultListener>) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
 
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<*mut Node>(this, os)
-    }
+        let listener_interested = listener.is_interested();
+        // explanations[i] is the explanation of the element at index i.
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
+        let stl_container = container;
+        let mut it = stl_container.begin();
+        let mut exam_pos: usize = 0;
+        let mut unmatched_found = false;
+        // Go through the elements and matchers in pairs, until we reach
+        // the end of either the elements or the matchers, or until we find a
+        // mismatch.
+        while it != stl_container.end() && exam_pos != self.count() {
+            let match_: bool; // Does the current element match the current matcher?
+            if listener_interested {
+                rt::object!(s = StringMatchResultListener::construct());
+                match_ = self.matchers.index(exam_pos).match_and_explain(it, s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
+            } else {
+                match_ = self.matchers.index(exam_pos).matches(it);
+            }
+            if !match_ {
+                unmatched_found = true;
+                // We cannot store the iterator for the unmatched element to be used
+                // later, as some users use elements_are() with a "container" whose
+                // iterator is not copy-constructible or copy-assignable.
+                //
+                // We cannot store a pointer to the element either, as some container's
+                // iterators return a temporary.
+                //
+                // We cannot store the element itself either, as the element may not be
+                // copyable.
+                //
+                // Therefore, we just remember the index of the unmatched element,
+                // and use it later to print the unmatched element.
+                break;
+            }
+            it = it.add(1);
+            exam_pos = exam_pos.wrapping_add(1);
+        }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
 
-    pub unsafe fn match_and_explain_by_pointer_basic_block(
-        this: *const Self,
-        container: *const BasicBlock,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain_2(this, container, listener)
+        // Find how many elements the actual container has.  We avoid
+        // calling size() s.t. this code works for stream-like "containers"
+        // that don't define size().
+        let mut actual_count = exam_pos;
+        while it != stl_container.end() {
+            actual_count = actual_count.wrapping_add(1);
+            it = it.add(1);
+        }
+        if actual_count != self.count() {
+            // The element count doesn't match.  If the container is empty,
+            // there's no need to explain anything as Google Mock already
+            // prints the empty container.  Otherwise we just need to show
+            // how many elements there actually are.
+            if listener_interested && actual_count != 0 {
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
+            }
+            return false;
+        }
+        if unmatched_found {
+            // The element count matches, but the exam_pos-th element doesn't match.
+            if listener_interested {
+                // Find the unmatched element.
+                let mut unmatched_it = stl_container.begin();
+                // We cannot call std::advance() on the iterator, as some users use
+                // elements_are() with a "container" whose iterator is incompatible with
+                // std::advance() (e.g. it may not have the difference_type member
+                // type).
+                let mut i: usize = 0;
+                while i != exam_pos {
+                    unmatched_it = unmatched_it.add(1);
+                    i = i.wrapping_add(1);
+                }
+                // If the array is long or the elements' print-out is large, it may be
+                // hard for the user to find the mismatched element and its
+                // corresponding matcher description. Therefore we print the index, the
+                // value of the mismatched element, and the corresponding matcher
+                // description to ease debugging.
+                {
+                    rt::temp!(t, string);
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            print_to_string_ptr(t.p(), unmatched_it);
+                            t.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
+                }
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
+            }
+            return false;
+        }
+        // Every element matches its expectation.  We need to explain why
+        // (the obvious ones can be skipped).
+        if listener_interested {
+            let mut reason_printed = false;
+            let mut i: usize = 0;
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
+                    if reason_printed {
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
+                    }
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
+                    reason_printed = true;
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+        true
     }
 }
 
-impl ElementsAreMatcherImpl<*const NodeInputs, Matcher<*const *mut Node, *mut Node>> {
+impl ElementsAreMatcherImpl<Ptr<NodeInputs>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>> {
     #[inline]
-    pub unsafe fn destroy_node_inputs(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE);
-        VectorNodeMatcher_2::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const NodeInputs>::destroy_node_inputs(this as *mut MatcherInterface<*const NodeInputs>);
+    pub unsafe fn destroy_node_inputs(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<NodeInputs>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_node_inputs_matcher(
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const NodeInputs>::new_node_inputs(),
+            base: MatcherInterface::<Ptr<NodeInputs>>::new_node_inputs(),
             matchers: VectorNodeMatcher_2::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const *mut Node, *mut Node>);
-                matcher_cast::<
-                    Matcher<*const *mut Node, *mut Node>,
-                    *const Matcher<*const *mut Node, *mut Node>,
-                    MatcherCastImplMatcher_2<*const *mut Node, Matcher<*const *mut Node, *mut Node>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorNodeMatcher_2::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t = matcher_cast::<
+                    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                    Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                    MatcherCastImplMatcher<Ptr<Ptr<Node>>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
     #[inline]
-    pub unsafe fn new_node_inputs_ptr(
-        mut first: __wrap_iter<*const *mut Node>,
-        last: __wrap_iter<*const *mut Node>,
-    ) -> Self {
+    pub unsafe fn new_node_inputs_ptr(first: __wrap_iter<Ptr<Ptr<Node>>>, last: __wrap_iter<Ptr<Ptr<Node>>>) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const NodeInputs>::new_node_inputs(),
+            base: MatcherInterface::<Ptr<NodeInputs>>::new_node_inputs(),
             matchers: VectorNodeMatcher_2::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE);
-        while !eq_wrap_iter_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const *mut Node, *mut Node>);
-                matcher_cast::<
-                    Matcher<*const *mut Node, *mut Node>,
-                    _,
-                    MatcherCastImpl<*const *mut Node, *mut Node>,
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE));
+        while !eq_wrap_iter(first, last) {
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t = matcher_cast::<
+                    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                    Ptr<Node>,
+                    MatcherCastImpl<Ptr<Ptr<Node>>, Ptr<Node>>,
                     true,
                     (),
-                    0,
                     (),
-                >(t.p(), *__wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorNodeMatcher_2::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+                    0,
+                >(*first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_to::<*mut Node>(this, os)
-    }
+    #[inline]
+    pub unsafe fn match_and_explain(&self, container: Ptr<NodeInputs>, listener: Ptr<MatchResultListener>) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
 
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<*mut Node>(this, os)
-    }
+        let listener_interested = listener.is_interested();
+        // explanations[i] is the explanation of the element at index i.
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
+        let stl_container = container;
+        let it = stl_container.begin();
+        let mut exam_pos: usize = 0;
+        let mut unmatched_found = false;
+        // Go through the elements and matchers in pairs, until we reach
+        // the end of either the elements or the matchers, or until we find a
+        // mismatch.
+        while it.ne(stl_container.end()) && exam_pos != self.count() {
+            let match_: bool; // Does the current element match the current matcher?
+            if listener_interested {
+                rt::object!(s = StringMatchResultListener::construct());
+                match_ = self.matchers.index(exam_pos).match_and_explain(Ptr::to(&mut it.deref()), s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
+            } else {
+                match_ = self.matchers.index(exam_pos).matches(Ptr::to(&mut it.deref()));
+            }
+            if !match_ {
+                unmatched_found = true;
+                // We cannot store the iterator for the unmatched element to be used
+                // later, as some users use elements_are() with a "container" whose
+                // iterator is not copy-constructible or copy-assignable.
+                //
+                // We cannot store a pointer to the element either, as some container's
+                // iterators return a temporary.
+                //
+                // We cannot store the element itself either, as the element may not be
+                // copyable.
+                //
+                // Therefore, we just remember the index of the unmatched element,
+                // and use it later to print the unmatched element.
+                break;
+            }
+            it.inc();
+            exam_pos = exam_pos.wrapping_add(1);
+        }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
 
-    pub unsafe fn match_and_explain_by_pointer_node_inputs(
-        this: *const Self,
-        container: *const NodeInputs,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain_3::<InputsConstIterator>(this, container, listener)
+        // Find how many elements the actual container has.  We avoid
+        // calling size() s.t. this code works for stream-like "containers"
+        // that don't define size().
+        let mut actual_count = exam_pos;
+        while it.ne(stl_container.end()) {
+            actual_count = actual_count.wrapping_add(1);
+            it.inc();
+        }
+        if actual_count != self.count() {
+            // The element count doesn't match.  If the container is empty,
+            // there's no need to explain anything as Google Mock already
+            // prints the empty container.  Otherwise we just need to show
+            // how many elements there actually are.
+            if listener_interested && actual_count != 0 {
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
+            }
+            return false;
+        }
+        if unmatched_found {
+            // The element count matches, but the exam_pos-th element doesn't match.
+            if listener_interested {
+                // Find the unmatched element.
+                let unmatched_it = stl_container.begin();
+                // We cannot call std::advance() on the iterator, as some users use
+                // elements_are() with a "container" whose iterator is incompatible with
+                // std::advance() (e.g. it may not have the difference_type member
+                // type).
+                let mut i: usize = 0;
+                while i != exam_pos {
+                    unmatched_it.inc();
+                    i = i.wrapping_add(1);
+                }
+                // If the array is long or the elements' print-out is large, it may be
+                // hard for the user to find the mismatched element and its
+                // corresponding matcher description. Therefore we print the index, the
+                // value of the mismatched element, and the corresponding matcher
+                // description to ease debugging.
+                {
+                    let mut t = rt::room!(Ptr<Node>);
+                    rt::temp!(t_2, string);
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            t = unmatched_it.deref();
+                            print_to_string_ptr(t_2.p(), t.p());
+                            t_2.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
+                }
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
+            }
+            return false;
+        }
+        // Every element matches its expectation.  We need to explain why
+        // (the obvious ones can be skipped).
+        if listener_interested {
+            let mut reason_printed = false;
+            let mut i: usize = 0;
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
+                    if reason_printed {
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
+                    }
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
+                    reason_printed = true;
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+        true
     }
 }
 
-impl ElementsAreMatcherImpl<*const NodeUses, Matcher<*const *mut Node, *mut Node>> {
+impl ElementsAreMatcherImpl<Ptr<NodeUses>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>> {
     #[inline]
-    pub unsafe fn destroy_node_uses(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE);
-        VectorNodeMatcher_2::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const NodeUses>::destroy_node_uses(this as *mut MatcherInterface<*const NodeUses>);
+    pub unsafe fn destroy_node_uses(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<NodeUses>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_node_uses(
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const NodeUses>::new_node_uses(),
+            base: MatcherInterface::<Ptr<NodeUses>>::new_node_uses(),
             matchers: VectorNodeMatcher_2::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const *mut Node, *mut Node>);
-                matcher_cast::<
-                    Matcher<*const *mut Node, *mut Node>,
-                    *const Matcher<*const *mut Node, *mut Node>,
-                    MatcherCastImplMatcher_2<*const *mut Node, Matcher<*const *mut Node, *mut Node>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorNodeMatcher_2::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                t = matcher_cast::<
+                    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                    Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                    MatcherCastImplMatcher<Ptr<Ptr<Node>>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
 
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_to::<*mut Node>(this, os)
-    }
+    #[inline]
+    pub unsafe fn match_and_explain(&self, container: Ptr<NodeUses>, listener: Ptr<MatchResultListener>) -> bool {
+        // To work with stream-like "containers", we must only walk
+        // through the elements in one pass.
 
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<*mut Node>(this, os)
-    }
+        let listener_interested = listener.is_interested();
+        // explanations[i] is the explanation of the element at index i.
+        rt::scoped!(vector<string, allocator<string>>, explanations = vector::<string, allocator<string>>::with_n(self.count()));
+        let stl_container = container;
+        let it = stl_container.begin();
+        let mut exam_pos: usize = 0;
+        let mut unmatched_found = false;
+        // Go through the elements and matchers in pairs, until we reach
+        // the end of either the elements or the matchers, or until we find a
+        // mismatch.
+        while it.ne(stl_container.end()) && exam_pos != self.count() {
+            let match_: bool; // Does the current element match the current matcher?
+            if listener_interested {
+                rt::object!(s = StringMatchResultListener::construct());
+                match_ = self.matchers.index(exam_pos).match_and_explain(Ptr::to(&mut it.deref()), s.cast());
+                rt::object!(string, t = s.str());
+                explanations.index_mut(exam_pos).assign_move(t);
+            } else {
+                match_ = self.matchers.index(exam_pos).matches(Ptr::to(&mut it.deref()));
+            }
+            if !match_ {
+                unmatched_found = true;
+                // We cannot store the iterator for the unmatched element to be used
+                // later, as some users use elements_are() with a "container" whose
+                // iterator is not copy-constructible or copy-assignable.
+                //
+                // We cannot store a pointer to the element either, as some container's
+                // iterators return a temporary.
+                //
+                // We cannot store the element itself either, as the element may not be
+                // copyable.
+                //
+                // Therefore, we just remember the index of the unmatched element,
+                // and use it later to print the unmatched element.
+                break;
+            }
+            it.inc();
+            exam_pos = exam_pos.wrapping_add(1);
+        }
+        // If unmatched_found is true, exam_pos is the index of the mismatch.
 
-    pub unsafe fn match_and_explain_by_pointer_node_uses(
-        this: *const Self,
-        container: *const NodeUses,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain_3::<UsesConstIterator>(this, container, listener)
+        // Find how many elements the actual container has.  We avoid
+        // calling size() s.t. this code works for stream-like "containers"
+        // that don't define size().
+        let mut actual_count = exam_pos;
+        while it.ne(stl_container.end()) {
+            actual_count = actual_count.wrapping_add(1);
+            it.inc();
+        }
+        if actual_count != self.count() {
+            // The element count doesn't match.  If the container is empty,
+            // there's no need to explain anything as Google Mock already
+            // prints the empty container.  Otherwise we just need to show
+            // how many elements there actually are.
+            if listener_interested && actual_count != 0 {
+                rt::temp!(t, Message);
+                listener.shl_i8::<11>(Ptr::new(rt::literal(b"which has \0"))).shl_2::<Message>({
+                    Self::elements(t.p(), actual_count);
+                    t.live()
+                });
+            }
+            return false;
+        }
+        if unmatched_found {
+            // The element count matches, but the exam_pos-th element doesn't match.
+            if listener_interested {
+                // Find the unmatched element.
+                let unmatched_it = stl_container.begin();
+                // We cannot call std::advance() on the iterator, as some users use
+                // elements_are() with a "container" whose iterator is incompatible with
+                // std::advance() (e.g. it may not have the difference_type member
+                // type).
+                let mut i: usize = 0;
+                while i != exam_pos {
+                    unmatched_it.inc();
+                    i = i.wrapping_add(1);
+                }
+                // If the array is long or the elements' print-out is large, it may be
+                // hard for the user to find the mismatched element and its
+                // corresponding matcher description. Therefore we print the index, the
+                // value of the mismatched element, and the corresponding matcher
+                // description to ease debugging.
+                {
+                    let mut t = rt::room!(Ptr<Node>);
+                    rt::temp!(t_2, string);
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(exam_pos.p())
+                        .shl_i8::<3>(Ptr::new(rt::literal(b" (\0")))
+                        .shl_string({
+                            t = unmatched_it.deref();
+                            print_to_string_ptr(t_2.p(), t.p());
+                            t_2.live()
+                        })
+                        .shl_i8::<3>(Ptr::new(rt::literal(b") \0")));
+                }
+                self.matchers.index(exam_pos).describe_negation_to(listener.stream());
+                print_if_not_empty(explanations.index_mut(exam_pos), listener.stream());
+            }
+            return false;
+        }
+        // Every element matches its expectation.  We need to explain why
+        // (the obvious ones can be skipped).
+        if listener_interested {
+            let mut reason_printed = false;
+            let mut i: usize = 0;
+            while i != self.count() {
+                let s = explanations.index_mut(i);
+                if !s.empty() {
+                    if reason_printed {
+                        listener.shl_i8::<7>(Ptr::new(rt::literal(b",\nand \0")));
+                    }
+                    listener
+                        .shl_i8::<16>(Ptr::new(rt::literal(b"whose element #\0")))
+                        .shl(i.p())
+                        .shl_i8::<11>(Ptr::new(rt::literal(b" matches, \0")))
+                        .shl_string(s);
+                    reason_printed = true;
+                }
+                i = i.wrapping_add(1);
+            }
+        }
+        true
     }
 }
 
-impl ElementsAreMatcherImpl<*const BitMask<u32, 16>> {
+impl ElementsAreMatcherImpl<Ptr<BitMask<u32, 16>>> {
     #[inline]
-    pub unsafe fn destroy_u32_bit_mask(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_BIT_MASK_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const BitMask<u32, 16>>::destroy_u32_bit_mask(
-            this as *mut MatcherInterface<*const BitMask<u32, 16>>,
-        );
+    pub unsafe fn destroy_u32_bit_mask(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_BIT_MASK_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<BitMask<u32, 16>>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_u32_bit_mask(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const BitMask<u32, 16>>::new_u32_bit_mask(),
+            base: MatcherInterface::<Ptr<BitMask<u32, 16>>>::new_u32_bit_mask(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_BIT_MASK_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_U32_BIT_MASK_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
     }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_u32(
-        this: *const Self,
-        container: *const BitMask<u32, 16>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, container, listener)
-    }
 }
 
-impl ElementsAreMatcherImpl<*const BitMask<usize, 8, 3>> {
+impl ElementsAreMatcherImpl<Ptr<BitMask<usize, 8, 3>>> {
     #[inline]
-    pub unsafe fn destroy_usize(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_USIZE_VTABLE);
-        VectorI32Matcher::destroy_2(&raw mut (*this).matchers);
-        MatcherInterface::<*const BitMask<usize, 8, 3>>::destroy_usize(
-            this as *mut MatcherInterface<*const BitMask<usize, 8, 3>>,
-        );
+    pub unsafe fn destroy_usize(&self) {
+        self.m().vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_USIZE_VTABLE));
+        self.matchers.destroy_2();
+        MatcherInterface::<Ptr<BitMask<usize, 8, 3>>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn new_usize(
-        mut first: __wrap_iter<*mut Matcher<*const i32, i32>>,
-        last: __wrap_iter<*mut Matcher<*const i32, i32>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<i32>, i32>>>,
     ) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const BitMask<usize, 8, 3>>::new_usize(),
+            base: MatcherInterface::<Ptr<BitMask<usize, 8, 3>>>::new_usize(),
             matchers: VectorI32Matcher::new(),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(ELEMENTS_ARE_MATCHER_IMPL_USIZE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ELEMENTS_ARE_MATCHER_IMPL_USIZE_VTABLE));
         while !eq_wrap_iter(first, last) {
-            {
-                rt::temp!(t, Matcher<*const i32, i32>);
-                matcher_cast::<
-                    Matcher<*const i32, i32>,
-                    *const Matcher<*const i32, i32>,
-                    MatcherCastImplMatcher_2<*const i32, Matcher<*const i32, i32>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), __wrap_iter::post_inc(&raw mut first, 0).deref());
-                VectorI32Matcher::push_back_move_5(&raw mut this.matchers, t.live());
-            }
+            rt::object!(
+                Matcher<Ptr<i32>, i32>,
+                t = matcher_cast::<
+                    Matcher<Ptr<i32>, i32>,
+                    Ptr<Matcher<Ptr<i32>, i32>>,
+                    MatcherCastImplMatcher<Ptr<i32>, Matcher<Ptr<i32>, i32>>,
+                    false,
+                    (),
+                    (),
+                    0,
+                >(first.post_inc(0).deref())
+            );
+            this.matchers.push_back_move_2(t);
         }
         this
-    }
-
-    pub unsafe fn describe_to_by_pointer(this: *const Self, os: *mut ostream) { Self::describe_to::<i32>(this, os) }
-
-    pub unsafe fn describe_negation_to_by_pointer(this: *const Self, os: *mut ostream) {
-        Self::describe_negation_to::<i32>(this, os)
-    }
-
-    pub unsafe fn match_and_explain_by_pointer_usize(
-        this: *const Self,
-        container: *const BitMask<usize, 8, 3>,
-        listener: *mut MatchResultListener,
-    ) -> bool {
-        Self::match_and_explain(this, container, listener)
     }
 }
 
 /// Implements elements_are() and elements_are_array().
-pub static ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const span<i32, *const i32>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const span<i32, *const i32>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const span<i32, *const i32>>>::destroy_i32_span,
-        delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const span<i32, *const i32>>>::destroy_i32_span(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtableI32Span>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: ElementsAreMatcherImplVtableI32Span {
+            destroy: |p0| unsafe { (*p0).destroy_i32_span() },
+            delete: |p0| unsafe {
+                (*p0).destroy_i32_span();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
-        describe_to: <ElementsAreMatcherImpl<*const span<i32, *const i32>>>::describe_to_by_pointer,
-        describe_negation_to: <ElementsAreMatcherImpl<*const span<i32, *const i32>>>::describe_negation_to_by_pointer,
-        match_and_explain: <ElementsAreMatcherImpl<*const span<i32, *const i32>>>::match_and_explain,
-    },
-},));
+    },));
 
-pub static ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const span<i32>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const span<i32>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const span<i32>>>::destroy_i32_span_2,
-        delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const span<i32>>>::destroy_i32_span_2(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static ELEMENTS_ARE_MATCHER_IMPL_I32_SPAN_2_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtableI32Span>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: ElementsAreMatcherImplVtableI32Span {
+            destroy: |p0| unsafe { (*p0).destroy_i32_span_2() },
+            delete: |p0| unsafe {
+                (*p0).destroy_i32_span_2();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
-        describe_to: <ElementsAreMatcherImpl<*const span<i32>>>::describe_to_by_pointer_2,
-        describe_negation_to: <ElementsAreMatcherImpl<*const span<i32>>>::describe_negation_to_by_pointer_2,
-        match_and_explain: <ElementsAreMatcherImpl<*const span<i32>>>::match_and_explain_i32,
-    },
-},));
+    },));
 
 pub static ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_3_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const vector<i32, allocator<i32>>>>,
+    rt::VTable<ElementsAreMatcherImplVtableI32Vector>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const vector<i32, allocator<i32>>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const vector<i32, allocator<i32>>>>::destroy_i32_vector,
+    slots: ElementsAreMatcherImplVtableI32Vector {
+        destroy: |p0| unsafe { (*p0).destroy_i32_vector() },
         delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const vector<i32, allocator<i32>>>>::destroy_i32_vector(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy_i32_vector();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: <ElementsAreMatcherImpl<*const vector<i32, allocator<i32>>>>::describe_to_by_pointer,
-        describe_negation_to:
-            <ElementsAreMatcherImpl<*const vector<i32, allocator<i32>>>>::describe_negation_to_by_pointer,
-        match_and_explain: <ElementsAreMatcherImpl<*const vector<i32, allocator<i32>>>>::match_and_explain_by_pointer,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
@@ -4965,14 +4590,14 @@ pub static ELEMENTS_ARE_MATCHER_IMPL_STRING_VTABLE: rt::Const<(rt::VTable<Elemen
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ElementsAreMatcherImplVtableString {
-            destroy: ElementsAreMatcherImplString::destroy_string,
+            destroy: |p0| unsafe { (*p0).destroy_string() },
             delete: |p0| unsafe {
-                ElementsAreMatcherImplString::destroy_string(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy_string();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            describe_to: ElementsAreMatcherImplString::describe_to_by_pointer,
-            describe_negation_to: ElementsAreMatcherImplString::describe_negation_to_by_pointer,
-            match_and_explain: ElementsAreMatcherImplString::match_and_explain,
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<string>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<string>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
     },));
 
@@ -4981,14 +4606,14 @@ pub static ELEMENTS_ARE_MATCHER_IMPL_U8_VTABLE: rt::Const<(rt::VTable<ElementsAr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ElementsAreMatcherImplVtableU8 {
-            destroy: ElementsAreMatcherImplU8::destroy_u8,
+            destroy: |p0| unsafe { (*p0).destroy_u8() },
             delete: |p0| unsafe {
-                ElementsAreMatcherImplU8::destroy_u8(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy_u8();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            describe_to: ElementsAreMatcherImplU8::describe_to_by_pointer,
-            describe_negation_to: ElementsAreMatcherImplU8::describe_negation_to_by_pointer,
-            match_and_explain: ElementsAreMatcherImplU8::match_and_explain_u8,
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<u8>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<u8>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain_u8(Ptr::new(p1), Ptr::new(p2)) },
         },
     },));
 
@@ -4997,294 +4622,272 @@ pub static ELEMENTS_ARE_MATCHER_IMPL_U16_VTABLE: rt::Const<(rt::VTable<ElementsA
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ElementsAreMatcherImplVtableU16 {
-            destroy: ElementsAreMatcherImplU16::destroy_u16,
+            destroy: |p0| unsafe { (*p0).destroy_u16() },
             delete: |p0| unsafe {
-                ElementsAreMatcherImplU16::destroy_u16(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy_u16();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            describe_to: ElementsAreMatcherImplU16::describe_to_by_pointer,
-            describe_negation_to: ElementsAreMatcherImplU16::describe_negation_to_by_pointer,
-            match_and_explain: ElementsAreMatcherImplU16::match_and_explain_by_pointer_u16,
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<u16>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<u16>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
     },));
 
-pub static ELEMENTS_ARE_MATCHER_IMPL_U32_ARRAY_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtableU32>,)> =
+pub static ELEMENTS_ARE_MATCHER_IMPL_U32_ARRAY_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtableU32Array>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ptr::null(),
-        slots: ElementsAreMatcherImplVtableU32 {
-            destroy: ElementsAreMatcherImplU32::destroy_u32_array,
+        slots: ElementsAreMatcherImplVtableU32Array {
+            destroy: |p0| unsafe { (*p0).destroy_u32_array() },
             delete: |p0| unsafe {
-                ElementsAreMatcherImplU32::destroy_u32_array(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy_u32_array();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            describe_to: ElementsAreMatcherImplU32::describe_to_by_pointer,
-            describe_negation_to: ElementsAreMatcherImplU32::describe_negation_to_by_pointer,
-            match_and_explain: ElementsAreMatcherImplU32::match_and_explain,
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<u32>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<u32>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
     },));
 
 pub static ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const ConstVector<i32>>>,
+    rt::VTable<ElementsAreMatcherImplVtableI32Vector_2>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const ConstVector<i32>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const ConstVector<i32>>>::destroy_i32_vector,
+    slots: ElementsAreMatcherImplVtableI32Vector_2 {
+        destroy: |p0| unsafe { (*p0).destroy_i32_vector() },
         delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const ConstVector<i32>>>::destroy_i32_vector(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy_i32_vector();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: <ElementsAreMatcherImpl<*const ConstVector<i32>>>::describe_to_by_pointer,
-        describe_negation_to: <ElementsAreMatcherImpl<*const ConstVector<i32>>>::describe_negation_to_by_pointer,
-        match_and_explain: <ElementsAreMatcherImpl<*const ConstVector<i32>>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static ELEMENTS_ARE_MATCHER_IMPL_I32_VECTOR_2_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const Vector<i32>>>,
+    rt::VTable<ElementsAreMatcherImplVtableI32Vector_2>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const Vector<i32>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const Vector<i32>>>::destroy_i32_vector,
+    slots: ElementsAreMatcherImplVtableI32Vector_2 {
+        destroy: |p0| unsafe { (*p0).destroy_i32_vector_2() },
         delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const Vector<i32>>>::destroy_i32_vector(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy_i32_vector_2();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: <ElementsAreMatcherImpl<*const Vector<i32>>>::describe_to_by_pointer,
-        describe_negation_to: <ElementsAreMatcherImpl<*const Vector<i32>>>::describe_negation_to_by_pointer,
-        match_and_explain: <ElementsAreMatcherImpl<*const Vector<i32>>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VECTOR_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const BasicBlockVector, Matcher<*const *mut BasicBlock, *mut BasicBlock>>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: ptr::null(),
-        slots:
-            ElementsAreMatcherImplVtable::<*const BasicBlockVector, Matcher<*const *mut BasicBlock, *mut BasicBlock>> {
-                destroy: ElementsAreMatcherImpl::<
-                    *const BasicBlockVector,
-                    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                >::destroy_basic_block_vector,
-                delete: |p0| unsafe {
-                    ElementsAreMatcherImpl::<*const BasicBlockVector, Matcher<*const *mut BasicBlock, *mut BasicBlock>>::destroy_basic_block_vector(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                describe_to: ElementsAreMatcherImpl::<
-                    *const BasicBlockVector,
-                    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                >::describe_to_by_pointer,
-                describe_negation_to: ElementsAreMatcherImpl::<
-                    *const BasicBlockVector,
-                    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                >::describe_negation_to_by_pointer,
-                match_and_explain: ElementsAreMatcherImpl::<
-                    *const BasicBlockVector,
-                    Matcher<*const *mut BasicBlock, *mut BasicBlock>,
-                >::match_and_explain_by_pointer_basic_block_vector,
-            },
+    rt::VTable<ElementsAreMatcherImplVtable<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, BasicBlockVector>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: ElementsAreMatcherImplVtable::<Matcher<Ptr<Ptr<BasicBlock>>, Ptr<BasicBlock>>, BasicBlockVector> {
+        destroy: |p0| unsafe { (*p0).destroy_basic_block_vector() },
+        delete: |p0| unsafe {
+            (*p0).destroy_basic_block_vector();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<Ptr<BasicBlock>>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<Ptr<BasicBlock>>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
-));
+},));
 
-pub static ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtable<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ElementsAreMatcherImplVtable::<*const BasicBlock, Matcher<*const *mut Node, *mut Node>> { destroy: ElementsAreMatcherImpl::<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>::destroy_basic_block, delete: |p0| unsafe {
-        ElementsAreMatcherImpl::<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>::destroy_basic_block(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, describe_to: ElementsAreMatcherImpl::<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>::describe_to_by_pointer, describe_negation_to: ElementsAreMatcherImpl::<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>::describe_negation_to_by_pointer, match_and_explain: ElementsAreMatcherImpl::<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>::match_and_explain_by_pointer_basic_block } },
-));
+pub static ELEMENTS_ARE_MATCHER_IMPL_BASIC_BLOCK_VTABLE: rt::Const<(
+    rt::VTable<ElementsAreMatcherImplVtable<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, BasicBlock>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: ElementsAreMatcherImplVtable::<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, BasicBlock> {
+        destroy: |p0| unsafe { (*p0).destroy_basic_block() },
+        delete: |p0| unsafe {
+            (*p0).destroy_basic_block();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<Ptr<Node>>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<Ptr<Node>>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
+    },
+},));
 
-pub static ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtable<*const NodeInputs, Matcher<*const *mut Node, *mut Node>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ElementsAreMatcherImplVtable::<*const NodeInputs, Matcher<*const *mut Node, *mut Node>> { destroy: ElementsAreMatcherImpl::<*const NodeInputs, Matcher<*const *mut Node, *mut Node>>::destroy_node_inputs, delete: |p0| unsafe {
-        ElementsAreMatcherImpl::<*const NodeInputs, Matcher<*const *mut Node, *mut Node>>::destroy_node_inputs(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, describe_to: ElementsAreMatcherImpl::<*const NodeInputs, Matcher<*const *mut Node, *mut Node>>::describe_to_by_pointer, describe_negation_to: ElementsAreMatcherImpl::<*const NodeInputs, Matcher<*const *mut Node, *mut Node>>::describe_negation_to_by_pointer, match_and_explain: ElementsAreMatcherImpl::<*const NodeInputs, Matcher<*const *mut Node, *mut Node>>::match_and_explain_by_pointer_node_inputs } },
-));
+pub static ELEMENTS_ARE_MATCHER_IMPL_NODE_INPUTS_VTABLE: rt::Const<(
+    rt::VTable<ElementsAreMatcherImplVtable<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, NodeInputs>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: ElementsAreMatcherImplVtable::<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, NodeInputs> {
+        destroy: |p0| unsafe { (*p0).destroy_node_inputs() },
+        delete: |p0| unsafe {
+            (*p0).destroy_node_inputs();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<Ptr<Node>>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<Ptr<Node>>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
+    },
+},));
 
-pub static ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtable<*const NodeUses, Matcher<*const *mut Node, *mut Node>>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: ElementsAreMatcherImplVtable::<*const NodeUses, Matcher<*const *mut Node, *mut Node>> { destroy: ElementsAreMatcherImpl::<*const NodeUses, Matcher<*const *mut Node, *mut Node>>::destroy_node_uses, delete: |p0| unsafe {
-        ElementsAreMatcherImpl::<*const NodeUses, Matcher<*const *mut Node, *mut Node>>::destroy_node_uses(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, describe_to: ElementsAreMatcherImpl::<*const NodeUses, Matcher<*const *mut Node, *mut Node>>::describe_to_by_pointer, describe_negation_to: ElementsAreMatcherImpl::<*const NodeUses, Matcher<*const *mut Node, *mut Node>>::describe_negation_to_by_pointer, match_and_explain: ElementsAreMatcherImpl::<*const NodeUses, Matcher<*const *mut Node, *mut Node>>::match_and_explain_by_pointer_node_uses } },
-));
+pub static ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<(
+    rt::VTable<ElementsAreMatcherImplVtable<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, NodeUses>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ptr::null(),
+    slots: ElementsAreMatcherImplVtable::<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, NodeUses> {
+        destroy: |p0| unsafe { (*p0).destroy_node_uses() },
+        delete: |p0| unsafe {
+            (*p0).destroy_node_uses();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+        },
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<Ptr<Node>>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<Ptr<Node>>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
+    },
+},));
 
 pub static ELEMENTS_ARE_MATCHER_IMPL_U32_BIT_MASK_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const BitMask<u32, 16>>>,
+    rt::VTable<ElementsAreMatcherImplVtableU32BitMask>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const BitMask<u32, 16>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const BitMask<u32, 16>>>::destroy_u32_bit_mask,
+    slots: ElementsAreMatcherImplVtableU32BitMask {
+        destroy: |p0| unsafe { (*p0).destroy_u32_bit_mask() },
         delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const BitMask<u32, 16>>>::destroy_u32_bit_mask(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy_u32_bit_mask();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: <ElementsAreMatcherImpl<*const BitMask<u32, 16>>>::describe_to_by_pointer,
-        describe_negation_to: <ElementsAreMatcherImpl<*const BitMask<u32, 16>>>::describe_negation_to_by_pointer,
-        match_and_explain: <ElementsAreMatcherImpl<*const BitMask<u32, 16>>>::match_and_explain_by_pointer_u32,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
-pub static ELEMENTS_ARE_MATCHER_IMPL_USIZE_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImplVtable<*const BitMask<usize, 8, 3>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: ptr::null(),
-    slots: ElementsAreMatcherImplVtable::<*const BitMask<usize, 8, 3>, Matcher<*const i32, i32>> {
-        destroy: <ElementsAreMatcherImpl<*const BitMask<usize, 8, 3>>>::destroy_usize,
-        delete: |p0| unsafe {
-            <ElementsAreMatcherImpl<*const BitMask<usize, 8, 3>>>::destroy_usize(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static ELEMENTS_ARE_MATCHER_IMPL_USIZE_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImplVtableUsize>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: ElementsAreMatcherImplVtableUsize {
+            destroy: |p0| unsafe { (*p0).destroy_usize() },
+            delete: |p0| unsafe {
+                (*p0).destroy_usize();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            describe_to: |p0, p1| unsafe { (*p0).describe_to::<i32>(Ptr::new(p1)) },
+            describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to::<i32>(Ptr::new(p1)) },
+            match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
         },
-        describe_to: <ElementsAreMatcherImpl<*const BitMask<usize, 8, 3>>>::describe_to_by_pointer,
-        describe_negation_to: <ElementsAreMatcherImpl<*const BitMask<usize, 8, 3>>>::describe_negation_to_by_pointer,
-        match_and_explain: <ElementsAreMatcherImpl<*const BitMask<usize, 8, 3>>>::match_and_explain_by_pointer_usize,
-    },
-},));
+    },));
 
-impl UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature> {
+impl UnorderedElementsAreMatcherImpl<Ptr<MapI32UseCounterFeature>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_matcher_interface.base.vptr =
-            rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_USE_COUNTER_FEATURE_VTABLE);
-        vector::destroy_2(&raw mut (*this).matchers);
-        UnorderedElementsAreMatcherImplBase::destroy(&raw mut (*this).base_unordered_elements_are_matcher_impl_base);
-        MatcherInterface::<*const MapI32UseCounterFeature>::destroy_use_counter_feature(
-            this as *mut MatcherInterface<*const MapI32UseCounterFeature>,
-        );
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_USE_COUNTER_FEATURE_VTABLE));
+        self.matchers.destroy_2();
+        self.base_unordered_elements_are_matcher_impl_base.destroy();
+        MatcherInterface::<Ptr<MapI32UseCounterFeature>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         matcher_flags: UnorderedMatcherRequireFlags,
-        mut first: __wrap_iter<*const pair<UseCounterFeature, i32>>,
-        last: __wrap_iter<*const pair<UseCounterFeature, i32>>,
+        first: __wrap_iter<Ptr<pair<UseCounterFeature, i32>>>,
+        last: __wrap_iter<Ptr<pair<UseCounterFeature, i32>>>,
     ) {
-        *(this as *mut MatcherInterface<*const MapI32UseCounterFeature>) =
-            MatcherInterface::<*const MapI32UseCounterFeature>::new_use_counter_feature();
-        (*this).base_unordered_elements_are_matcher_impl_base = UnorderedElementsAreMatcherImplBase::new(matcher_flags);
-        (*this).base_matcher_interface.base.vptr =
-            rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_USE_COUNTER_FEATURE_VTABLE);
-        (*this).matchers = vector::new();
-        while !eq_wrap_iter_wrap_iter(first, last) {
+        *self.p().cast::<MatcherInterface<Ptr<MapI32UseCounterFeature>>>().m() =
+            MatcherInterface::<Ptr<MapI32UseCounterFeature>>::new_use_counter_feature();
+        self.m().base_unordered_elements_are_matcher_impl_base =
+            UnorderedElementsAreMatcherImplBase::new(matcher_flags);
+        self.m().vptr = Ptr::new(rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_USE_COUNTER_FEATURE_VTABLE));
+        self.m().matchers = vector::<MatcherUseCounterFeature, allocator<MatcherUseCounterFeature>>::new();
+        while !eq_wrap_iter(first, last) {
             {
-                rt::temp!(t, MatcherUseCounterFeature);
-                matcher_cast::<MatcherUseCounterFeature, _, MatcherCastImplUseCounterFeature, true, (), 0, ()>(
-                    t.p(),
-                    *first.deref(),
+                rt::object!(
+                    MatcherUseCounterFeature,
+                    t = matcher_cast::<
+                        MatcherUseCounterFeature,
+                        pair<UseCounterFeature, i32>,
+                        MatcherCastImplUseCounterFeature,
+                        true,
+                        (),
+                        (),
+                        0,
+                    >(*first.deref())
                 );
-                vector::push_back_move_5(&raw mut (*this).matchers, t.live());
+                self.matchers.push_back_move_2(t);
             }
-            __wrap_iter::<*const pair<UseCounterFeature, i32>>::inc(&raw mut first);
+            first.inc();
         }
-        for m in
-            rt::each(vector::begin_mut(&raw mut (*this).matchers).__i, vector::end_mut(&raw mut (*this).matchers).__i)
-        {
-            vector::push_back(
-                UnorderedElementsAreMatcherImplBase::matcher_describers(
-                    &raw mut (*this).base_unordered_elements_are_matcher_impl_base,
-                ),
-                MatcherBaseUseCounterFeature::get_describer(m as *const MatcherBaseUseCounterFeature),
-            );
+        for m in rt::each(self.matchers.begin_mut().__i, self.matchers.end_mut().__i) {
+            self.base_unordered_elements_are_matcher_impl_base
+                .matcher_describers()
+                .push_back_move(MatcherBaseUseCounterFeature::get_describer(&*m));
         }
-    }
-
-    /// Describes what this matcher does.
-    #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        UnorderedElementsAreMatcherImplBase::describe_to_impl(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            os,
-        );
-    }
-
-    /// Describes what the negation of this matcher does.
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        UnorderedElementsAreMatcherImplBase::describe_negation_to_impl(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            os,
-        );
     }
 
     #[inline]
     pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const MapI32UseCounterFeature,
-        listener: *mut MatchResultListener,
+        &self,
+        container: Ptr<MapI32UseCounterFeature>,
+        listener: Ptr<MatchResultListener>,
     ) -> bool {
         let stl_container = container;
         rt::scoped!(vector<string, allocator<string>>, element_printouts = vector::<string, allocator<string>>::new());
-        let mut matrix = rt::room!(MatchMatrix);
-        Self::analyze_elements(
-            &raw mut matrix,
-            this,
-            MapI32UseCounterFeature::begin_3(stl_container),
-            MapI32UseCounterFeature::end_4(stl_container),
-            &raw mut element_printouts,
+        rt::object!(MatchMatrix, mut matrix = self.analyze_elements(stl_container.begin_2(), stl_container.end_3(), element_printouts.p(), listener));
+        self.base_unordered_elements_are_matcher_impl_base.verify_match_matrix(
+            element_printouts.p(),
+            matrix.p(),
             listener,
-        );
-        let _matrix = rt::guard(&raw mut matrix);
-        UnorderedElementsAreMatcherImplBase::verify_match_matrix(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            &raw const element_printouts,
-            &raw const matrix,
-            listener,
-        ) && UnorderedElementsAreMatcherImplBase::find_pairing(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            &raw const matrix,
-            listener,
-        )
+        ) && self.base_unordered_elements_are_matcher_impl_base.find_pairing(matrix.p(), listener)
     }
 
     #[inline]
     pub unsafe fn analyze_elements(
-        ret: *mut MatchMatrix,
-        this: *const Self,
-        mut elem_first: MapConstIteratorI32UseCounterFeature,
+        &self,
+        ret: Ptr<MatchMatrix>,
+        elem_first: MapConstIteratorI32UseCounterFeature,
         elem_last: MapConstIteratorI32UseCounterFeature,
-        element_printouts: *mut vector<string, allocator<string>>,
-        listener: *mut MatchResultListener,
+        element_printouts: Ptr<vector<string, allocator<string>>>,
+        listener: Ptr<MatchResultListener>,
     ) {
-        vector::clear_2(element_printouts);
+        element_printouts.clear_2();
         rt::scoped!(vector<i8, allocator<i8>>, did_match = vector::<i8, allocator<i8>>::new());
         let mut num_elements: usize = 0;
         rt::scoped!(DummyMatchResultListener, dummy = DummyMatchResultListener::new());
         while ne_tree_const_iterator(elem_first, elem_last) {
-            if MatchResultListener::is_interested(listener) {
-                {
-                    rt::temp!(t, string);
-                    print_to_string_5(t.p(), MapConstIteratorI32UseCounterFeature::deref(&raw const elem_first));
-                    vector::<string, allocator<string>>::push_back_string_basic_string(element_printouts, t.live());
-                }
+            if listener.is_interested() {
+                rt::object!(
+                    string,
+                    t = print_to_string_5::<pair<UseCounterFeature, i32>, UseCounterFeature, i32>(elem_first.deref())
+                );
+                element_printouts.push_back(t);
             }
             let mut irhs: usize = 0;
-            while irhs != vector::size(&raw const (*this).matchers) {
-                vector::push_back(
-                    &raw mut did_match,
-                    MatcherBaseUseCounterFeature::match_and_explain(
-                        vector::index(&raw const (*this).matchers, irhs) as *const MatcherBaseUseCounterFeature,
-                        MapConstIteratorI32UseCounterFeature::deref(&raw const elem_first),
-                        &raw mut dummy as *mut MatchResultListener,
-                    ) as i8,
-                );
+            while irhs != self.matchers.size() {
+                did_match.push_back_move(MatcherBaseUseCounterFeature::match_and_explain(
+                    &*self.matchers.index(irhs),
+                    elem_first.deref(),
+                    dummy.p().cast(),
+                ) as i8);
                 irhs = irhs.wrapping_add(1);
             }
             num_elements = num_elements.wrapping_add(1);
-            MapConstIteratorI32UseCounterFeature::inc(&raw mut elem_first);
+            elem_first.inc();
         }
-        *ret = MatchMatrix::new(num_elements, vector::size(&raw const (*this).matchers));
+        *ret.m() = MatchMatrix::new(num_elements, self.matchers.size());
         let _matrix = rt::guard(ret);
-        let mut did_match_iter = __wrap_iter::from_ptr(vector::begin_mut(&raw mut did_match));
+        let did_match_iter = __wrap_iter::from_ptr(did_match.begin_mut());
         let mut ilhs: usize = 0;
         while ilhs != num_elements {
             let mut irhs: usize = 0;
-            while irhs != vector::size(&raw const (*this).matchers) {
-                MatchMatrix::set_edge(ret, ilhs, irhs, *__wrap_iter::post_inc(&raw mut did_match_iter, 0).deref() != 0);
+            while irhs != self.matchers.size() {
+                ret.set_edge(ilhs, irhs, *did_match_iter.post_inc(0).deref() != 0);
                 irhs = irhs.wrapping_add(1);
             }
             ilhs = ilhs.wrapping_add(1);
@@ -5293,150 +4896,100 @@ impl UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature> {
     }
 }
 
-impl UnorderedElementsAreMatcherImpl<*const NodeUses, *mut Node> {
+impl UnorderedElementsAreMatcherImpl<Ptr<NodeUses>, Ptr<Node>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_matcher_interface.base.vptr = rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE);
-        VectorNodeMatcher_2::destroy_2(&raw mut (*this).matchers);
-        UnorderedElementsAreMatcherImplBase::destroy(&raw mut (*this).base_unordered_elements_are_matcher_impl_base);
-        MatcherInterface::<*const NodeUses>::destroy_node_uses(this as *mut MatcherInterface<*const NodeUses>);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE));
+        self.matchers.destroy_2();
+        self.base_unordered_elements_are_matcher_impl_base.destroy();
+        MatcherInterface::<Ptr<NodeUses>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         matcher_flags: UnorderedMatcherRequireFlags,
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        first: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
+        last: __wrap_iter<Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>>,
     ) {
-        *(this as *mut MatcherInterface<*const NodeUses>) = MatcherInterface::<*const NodeUses>::new_node_uses();
-        (*this).base_unordered_elements_are_matcher_impl_base = UnorderedElementsAreMatcherImplBase::new(matcher_flags);
-        (*this).base_matcher_interface.base.vptr = rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE);
-        (*this).matchers = VectorNodeMatcher_2::new();
+        *self.p().cast::<MatcherInterface<Ptr<NodeUses>>>().m() = MatcherInterface::<Ptr<NodeUses>>::new_node_uses();
+        self.m().base_unordered_elements_are_matcher_impl_base =
+            UnorderedElementsAreMatcherImplBase::new(matcher_flags);
+        self.m().vptr = Ptr::new(rt::table!(UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE));
+        self.m().matchers = VectorNodeMatcher_2::new();
         while !eq_wrap_iter(first, last) {
             {
-                rt::temp!(t, Matcher<*const *mut Node, *mut Node>);
-                matcher_cast::<
-                    Matcher<*const *mut Node, *mut Node>,
-                    *const Matcher<*const *mut Node, *mut Node>,
-                    MatcherCastImplMatcher_2<*const *mut Node, Matcher<*const *mut Node, *mut Node>>,
-                    _,
-                    _,
-                    _,
-                    _,
-                >(t.p(), first.deref());
-                VectorNodeMatcher_2::push_back_move_5(&raw mut (*this).matchers, t.live());
+                rt::object!(
+                    Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                    t = matcher_cast::<
+                        Matcher<Ptr<Ptr<Node>>, Ptr<Node>>,
+                        Ptr<Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                        MatcherCastImplMatcher<Ptr<Ptr<Node>>, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>>,
+                        false,
+                        (),
+                        (),
+                        0,
+                    >(first.deref())
+                );
+                self.matchers.push_back_move_2(t);
             }
-            __wrap_iter::<*mut Matcher<*const *mut Node, *mut Node>>::inc(&raw mut first);
+            first.inc();
         }
-        for m in rt::each(
-            VectorNodeMatcher_2::begin_mut(&raw mut (*this).matchers).__i,
-            VectorNodeMatcher_2::end_mut(&raw mut (*this).matchers).__i,
-        ) {
-            vector::push_back(
-                UnorderedElementsAreMatcherImplBase::matcher_describers(
-                    &raw mut (*this).base_unordered_elements_are_matcher_impl_base,
-                ),
-                MatcherBase::get_describer(m as *const MatcherBase<*const *mut Node, *mut Node>),
-            );
+        for m in rt::each(self.matchers.begin_mut().__i, self.matchers.end_mut().__i) {
+            self.base_unordered_elements_are_matcher_impl_base.matcher_describers().push_back_move(m.get_describer());
         }
     }
 
     #[inline]
-    pub unsafe fn describe_to(this: *const Self, os: *mut ostream) {
-        UnorderedElementsAreMatcherImplBase::describe_to_impl(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            os,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn describe_negation_to(this: *const Self, os: *mut ostream) {
-        UnorderedElementsAreMatcherImplBase::describe_negation_to_impl(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            os,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn match_and_explain(
-        this: *const Self,
-        container: *const NodeUses,
-        listener: *mut MatchResultListener,
-    ) -> bool {
+    pub unsafe fn match_and_explain(&self, container: Ptr<NodeUses>, listener: Ptr<MatchResultListener>) -> bool {
         let stl_container = container;
         rt::scoped!(vector<string, allocator<string>>, element_printouts = vector::<string, allocator<string>>::new());
-        let mut matrix = rt::room!(MatchMatrix);
-        Self::analyze_elements(
-            &raw mut matrix,
-            this,
-            (*stl_container).begin(),
-            (*stl_container).end(),
-            &raw mut element_printouts,
+        rt::object!(MatchMatrix, mut matrix = self.analyze_elements(stl_container.begin(), stl_container.end(), element_printouts.p(), listener));
+        self.base_unordered_elements_are_matcher_impl_base.verify_match_matrix(
+            element_printouts.p(),
+            matrix.p(),
             listener,
-        );
-        let _matrix = rt::guard(&raw mut matrix);
-        UnorderedElementsAreMatcherImplBase::verify_match_matrix(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            &raw const element_printouts,
-            &raw const matrix,
-            listener,
-        ) && UnorderedElementsAreMatcherImplBase::find_pairing(
-            &raw const (*this).base_unordered_elements_are_matcher_impl_base,
-            &raw const matrix,
-            listener,
-        )
+        ) && self.base_unordered_elements_are_matcher_impl_base.find_pairing(matrix.p(), listener)
     }
 
     #[inline]
     pub unsafe fn analyze_elements(
-        ret: *mut MatchMatrix,
-        this: *const Self,
-        mut elem_first: UsesConstIterator,
+        &self,
+        ret: Ptr<MatchMatrix>,
+        elem_first: UsesConstIterator,
         elem_last: UsesConstIterator,
-        element_printouts: *mut vector<string, allocator<string>>,
-        listener: *mut MatchResultListener,
+        element_printouts: Ptr<vector<string, allocator<string>>>,
+        listener: Ptr<MatchResultListener>,
     ) {
-        vector::clear_2(element_printouts);
+        element_printouts.clear_2();
         rt::scoped!(vector<i8, allocator<i8>>, did_match = vector::<i8, allocator<i8>>::new());
         let mut num_elements: usize = 0;
         rt::scoped!(DummyMatchResultListener, dummy = DummyMatchResultListener::new());
         while elem_first.ne(elem_last) {
-            if MatchResultListener::is_interested(listener) {
-                {
-                    let mut t = rt::room!(*mut Node);
-                    rt::temp!(t_2, string);
-                    print_to_string_ptr::<*mut Node, _>(t_2.p(), {
-                        t = elem_first.deref();
-                        &raw const t
-                    });
-                    vector::<string, allocator<string>>::push_back_string_basic_string(element_printouts, t_2.live());
-                }
+            if listener.is_interested() {
+                let mut t = elem_first.deref();
+                rt::object!(string, t_2 = print_to_string_ptr::<Node>(t.p()));
+                element_printouts.push_back(t_2);
             }
             let mut irhs: usize = 0;
-            while irhs != VectorNodeMatcher_2::size(&raw const (*this).matchers) {
-                vector::push_back(
-                    &raw mut did_match,
-                    MatcherBase::match_and_explain(
-                        VectorNodeMatcher_2::index(&raw const (*this).matchers, irhs)
-                            as *const MatcherBase<*const *mut Node, *mut Node>,
-                        &elem_first.deref(),
-                        &raw mut dummy as *mut MatchResultListener,
-                    ) as i8,
+            while irhs != self.matchers.size() {
+                did_match.push_back_move(
+                    self.matchers.index(irhs).match_and_explain(Ptr::to(&mut elem_first.deref()), dummy.p().cast())
+                        as i8,
                 );
                 irhs = irhs.wrapping_add(1);
             }
             num_elements = num_elements.wrapping_add(1);
-            UsesConstIterator::inc(&raw mut elem_first);
+            elem_first.inc();
         }
-        *ret = MatchMatrix::new(num_elements, VectorNodeMatcher_2::size(&raw const (*this).matchers));
+        *ret.m() = MatchMatrix::new(num_elements, self.matchers.size());
         let _matrix = rt::guard(ret);
-        let mut did_match_iter = __wrap_iter::from_ptr(vector::begin_mut(&raw mut did_match));
+        let did_match_iter = __wrap_iter::from_ptr(did_match.begin_mut());
         let mut ilhs: usize = 0;
         while ilhs != num_elements {
             let mut irhs: usize = 0;
-            while irhs != VectorNodeMatcher_2::size(&raw const (*this).matchers) {
-                MatchMatrix::set_edge(ret, ilhs, irhs, *__wrap_iter::post_inc(&raw mut did_match_iter, 0).deref() != 0);
+            while irhs != self.matchers.size() {
+                ret.set_edge(ilhs, irhs, *did_match_iter.post_inc(0).deref() != 0);
                 irhs = irhs.wrapping_add(1);
             }
             ilhs = ilhs.wrapping_add(1);
@@ -5448,42 +5001,66 @@ impl UnorderedElementsAreMatcherImpl<*const NodeUses, *mut Node> {
 /// Implements unordered_elements_are, unordered_elements_are_array, is_subset_of, and
 /// IsSupersetOf.
 pub static UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_USE_COUNTER_FEATURE_VTABLE: rt::Const<(
-    rt::VTable<UnorderedElementsAreMatcherImplVtable<*const MapI32UseCounterFeature>>,
+    rt::VTable<UnorderedElementsAreMatcherImplVtable<pair<UseCounterFeature, i32>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: UnorderedElementsAreMatcherImplVtable::<*const MapI32UseCounterFeature, pair<UseCounterFeature, i32>> {
-        destroy: <UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>::destroy,
+    slots: UnorderedElementsAreMatcherImplVtable::<pair<UseCounterFeature, i32>, MapI32UseCounterFeature> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            <UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: <UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>::describe_to,
-        describe_negation_to: <UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>::describe_negation_to,
-        match_and_explain: <UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
 pub static UNORDERED_ELEMENTS_ARE_MATCHER_IMPL_NODE_USES_VTABLE: rt::Const<(
-    rt::VTable<UnorderedElementsAreMatcherImplVtable<*const NodeUses, *mut Node>>,
+    rt::VTable<UnorderedElementsAreMatcherImplVtable<Ptr<Node>, NodeUses>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
-    slots: UnorderedElementsAreMatcherImplVtable::<*const NodeUses, *mut Node> {
-        destroy: UnorderedElementsAreMatcherImpl::<*const NodeUses, *mut Node>::destroy,
+    slots: UnorderedElementsAreMatcherImplVtable::<Ptr<Node>, NodeUses> {
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UnorderedElementsAreMatcherImpl::<*const NodeUses, *mut Node>::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        describe_to: UnorderedElementsAreMatcherImpl::<*const NodeUses, *mut Node>::describe_to,
-        describe_negation_to: UnorderedElementsAreMatcherImpl::<*const NodeUses, *mut Node>::describe_negation_to,
-        match_and_explain: UnorderedElementsAreMatcherImpl::<*const NodeUses, *mut Node>::match_and_explain,
+        describe_to: |p0, p1| unsafe { (*p0).describe_to(Ptr::new(p1)) },
+        describe_negation_to: |p0, p1| unsafe { (*p0).describe_negation_to(Ptr::new(p1)) },
+        match_and_explain: |p0, p1, p2| unsafe { (*p0).match_and_explain(Ptr::new(p1), Ptr::new(p2)) },
     },
 },));
 
-impl UnorderedElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>> {
+impl UnorderedElementsAreMatcher<tuple<Ptr<Node>, Ptr<Node>, Ptr<Node>>> {
     #[inline]
-    pub unsafe fn from_node(args: *const tuple<*mut Node, *mut Node, *mut Node>) -> Self { Self { matchers: *args } }
+    pub unsafe fn from_node(args: Ptr<tuple<Ptr<Node>, Ptr<Node>, Ptr<Node>>>) -> Self { Self { matchers: *args } }
+}
+
+impl ElementsAreMatcher<tuple<i32, i32, i32>> {
+    #[inline]
+    pub unsafe fn to_matcher_i32_vector(&self, ret: Ptr<MatcherI32Vector>) {
+        rt::scoped!(VectorI32Matcher, matchers = VectorI32Matcher::new());
+        matchers.reserve_2(3);
+        transform_tuple_values::<tuple<i32, i32, i32>, i32, Matcher<Ptr<i32>, i32>>(
+            rt::zeroed!(CastAndAppendTransform<Ptr<i32>>),
+            self.matchers.p(),
+            back_inserter(matchers.p()),
+        );
+        ret.construct(
+            rt::new_at(
+                rt::operator_new(size_of::<ElementsAreMatcherImpl<Ptr<Vector<i32>>>>())
+                    .cast::<ElementsAreMatcherImpl<Ptr<Vector<i32>>>>(),
+                <ElementsAreMatcherImpl<Ptr<Vector<i32>>>>::new_i32_vector_matcher_2(
+                    matchers.begin_mut(),
+                    matchers.end_mut(),
+                ),
+            )
+            .cast(),
+        );
+    }
 }
 
 /// Implements unordered_elements_are_array(), is_subset_of(), and IsSupersetOf().
@@ -5496,53 +5073,61 @@ pub struct UnorderedElementsAreArrayMatcher {
 
 impl UnorderedElementsAreArrayMatcher {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            match_flags: (*other).match_flags,
-            matchers: VectorUseCounterFeature::new_move(&raw mut (*other).matchers),
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { match_flags: other.match_flags, matchers: VectorUseCounterFeature::new_move(other.matchers.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorUseCounterFeature::destroy(&raw mut (*this).matchers); }
+    pub unsafe fn destroy(&self) { self.matchers.destroy(); }
 
     #[inline]
     pub unsafe fn new(
         match_flags: UnorderedMatcherRequireFlags,
-        first: *const pair<UseCounterFeature, i32>,
-        last: *const pair<UseCounterFeature, i32>,
+        first: Ptr<pair<UseCounterFeature, i32>>,
+        last: Ptr<pair<UseCounterFeature, i32>>,
     ) -> Self {
-        Self { match_flags, matchers: VectorUseCounterFeature::with_first_first_use_counter_feature(first, last) }
+        Self { match_flags, matchers: VectorUseCounterFeature::with_first_first_3(first, last) }
     }
 
     #[inline]
-    pub unsafe fn to_matcher(
-        ret: *mut Matcher<*const MapI32UseCounterFeature, MapI32UseCounterFeature>,
-        this: *const Self,
-    ) {
-        let p = rt::operator_new(size_of::<UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>())
-            as *mut UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>;
-        <UnorderedElementsAreMatcherImpl<*const MapI32UseCounterFeature>>::construct(
-            p,
-            (*this).match_flags,
-            VectorUseCounterFeature::begin(&raw const (*this).matchers),
-            VectorUseCounterFeature::end(&raw const (*this).matchers),
-        );
-        Matcher::<*const MapI32UseCounterFeature, MapI32UseCounterFeature>::construct_from_use_counter_feature(
-            ret,
-            p as *const MatcherInterface<*const MapI32UseCounterFeature>,
+    pub unsafe fn to_matcher(&self, ret: Ptr<Matcher<Ptr<MapI32UseCounterFeature>, MapI32UseCounterFeature>>) {
+        ret.construct(
+            ({
+                let p = rt::operator_new(size_of::<UnorderedElementsAreMatcherImpl<Ptr<MapI32UseCounterFeature>>>())
+                    .cast::<UnorderedElementsAreMatcherImpl<Ptr<MapI32UseCounterFeature>>>();
+                p.construct(self.match_flags, self.matchers.begin(), self.matchers.end());
+                p
+            })
+            .cast(),
         );
     }
 }
 
 impl rt::Destroy for UnorderedElementsAreArrayMatcher {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedElementsAreArrayMatcher) { UnorderedElementsAreArrayMatcher::destroy(this) }
+    unsafe fn destroy(this: *mut UnorderedElementsAreArrayMatcher) { UnorderedElementsAreArrayMatcher::destroy(&*this) }
+}
+
+impl ElementsAreArrayMatcher<i32> {
+    #[inline]
+    pub unsafe fn to_matcher_i32(&self, ret: Ptr<MatcherI32Span>) {
+        ret.construct(
+            rt::new_at(
+                rt::operator_new(size_of::<ElementsAreMatcherImpl<Ptr<span<i32>>>>())
+                    .cast::<ElementsAreMatcherImpl<Ptr<span<i32>>>>(),
+                <ElementsAreMatcherImpl<Ptr<span<i32>>>>::new_i32_span_ptr_2(
+                    self.matchers.begin(),
+                    self.matchers.end(),
+                ),
+            )
+            .cast(),
+        );
+    }
 }
 
 #[inline]
-pub unsafe fn elements_are_array(ret: *mut ElementsAreArrayMatcher<i32>, array: *const [i32; 3]) {
-    elements_are_array_ptr(ret, array as *const i32, 3);
+pub unsafe fn elements_are_array(ret: Ptr<ElementsAreArrayMatcher<i32>>, array: Ptr<[i32; 3]>) {
+    elements_are_array_ptr(ret, array.cast(), 3);
 }
 
 // unordered_elements_are_array(iterator_first, iterator_last)
@@ -5560,16 +5145,16 @@ pub unsafe fn elements_are_array(ret: *mut ElementsAreArrayMatcher<i32>, array: 
 
 #[inline]
 pub unsafe fn unordered_elements_are_array_ptr(
-    ret: *mut UnorderedElementsAreArrayMatcher,
-    first: *const pair<UseCounterFeature, i32>,
-    last: *const pair<UseCounterFeature, i32>,
+    ret: Ptr<UnorderedElementsAreArrayMatcher>,
+    first: Ptr<pair<UseCounterFeature, i32>>,
+    last: Ptr<pair<UseCounterFeature, i32>>,
 ) {
-    *ret = UnorderedElementsAreArrayMatcher::new(UnorderedMatcherRequire::EXACT_MATCH, first, last);
+    *ret.m() = UnorderedElementsAreArrayMatcher::new(UnorderedMatcherRequire::EXACT_MATCH, first, last);
 }
 
 #[inline]
 pub unsafe fn unordered_elements_are_array(
-    ret: *mut UnorderedElementsAreArrayMatcher,
+    ret: Ptr<UnorderedElementsAreArrayMatcher>,
     xs: initializer_list<pair<UseCounterFeature, i32>>,
 ) {
     unordered_elements_are_array_ptr(ret, xs.begin(), xs.end());
@@ -5580,60 +5165,71 @@ pub unsafe fn unordered_elements_are_array(
 ///   Field(&Foo::number, ge(5))
 /// matches a Foo object x if and only if x.number >= 5.
 #[inline]
-pub unsafe fn field(ret: *mut PolymorphicMatcher<FieldMatcher>, field: isize, matcher: EmbedderStackState) {
-    {
-        rt::temp!(t, Matcher<*const EmbedderStackState, EmbedderStackState>);
-        rt::temp!(t_2, FieldMatcher);
-        matcher_cast::<
-            Matcher<*const EmbedderStackState, EmbedderStackState>,
-            _,
-            MatcherCastImpl<*const EmbedderStackState, EmbedderStackState>,
+pub unsafe fn field(ret: Ptr<PolymorphicMatcher<FieldMatcher>>, field: isize, matcher: EmbedderStackState) {
+    rt::object!(
+        Matcher<Ptr<EmbedderStackState>, EmbedderStackState>,
+        t = matcher_cast::<
+            Matcher<Ptr<EmbedderStackState>, EmbedderStackState>,
+            EmbedderStackState,
+            MatcherCastImpl<Ptr<EmbedderStackState>, EmbedderStackState>,
             true,
             (),
-            0,
             (),
-        >(t.p(), matcher);
-        *t_2.p() = FieldMatcher::new(field, t.live());
-        make_polymorphic_matcher(ret, t_2.live());
-    }
+            0,
+        >(matcher)
+    );
+    rt::scoped!(FieldMatcher, t_2 = FieldMatcher::new(field, t));
+    make_polymorphic_matcher(ret, t_2.p());
 }
 
 // String matchers.
 
 /// Matches a string equal to str.
-pub unsafe fn str_eq(ret: *mut PolymorphicMatcher<StrEqualityMatcher>, str_: *const i8) {
+pub unsafe fn str_eq(ret: Ptr<PolymorphicMatcher<StrEqualityMatcher>>, str_: Ptr<i8>) {
     make_polymorphic_matcher(
         ret,
-        &rt::scoped(StrEqualityMatcher::new(
-            &mut rt::scoped(string::with_value(str_, rt::zeroed!(allocator<i8>))).0,
-            true,
-            true,
-        ))
-        .0,
+        Ptr::to(
+            &mut rt::scoped(StrEqualityMatcher::new(
+                Ptr::to(&mut rt::scoped(string::with_value(str_, rt::zeroed!(allocator<i8>))).0),
+                true,
+                true,
+            ))
+            .0,
+        ),
     );
 }
 
 /// Creates a matcher that matches any string, std::string, or C string
 /// that contains the given substring.
-pub unsafe fn has_substr_str(ret: *mut PolymorphicMatcher<HasSubstrMatcher>, substring: *const i8) {
+pub unsafe fn has_substr_str(ret: Ptr<PolymorphicMatcher<HasSubstrMatcher>>, substring: Ptr<i8>) {
     make_polymorphic_matcher(
         ret,
-        &rt::scoped(HasSubstrMatcher::new(&rt::scoped(string::with_value(substring, rt::zeroed!(allocator<i8>))).0)).0,
+        Ptr::to(
+            &mut rt::scoped(HasSubstrMatcher::new(Ptr::to(
+                &mut rt::scoped(string::with_value(substring, rt::zeroed!(allocator<i8>))).0,
+            )))
+            .0,
+        ),
     );
 }
 
-pub unsafe fn has_substr_string(ret: *mut PolymorphicMatcher<HasSubstrMatcher>, substring: *const string) {
-    make_polymorphic_matcher(ret, &rt::scoped(HasSubstrMatcher::new(&rt::scoped(string::new_copy(substring)).0)).0);
+pub unsafe fn has_substr_string(ret: Ptr<PolymorphicMatcher<HasSubstrMatcher>>, substring: Ptr<string>) {
+    make_polymorphic_matcher(
+        ret,
+        Ptr::to(&mut rt::scoped(HasSubstrMatcher::new(Ptr::to(&mut rt::scoped(string::new_copy(substring)).0))).0),
+    );
 }
 
 /// Matches a string that starts with 'prefix' (case-sensitive).
-pub unsafe fn starts_with(ret: *mut PolymorphicMatcher<StartsWithMatcher>, prefix: *const [i8; 37]) {
+pub unsafe fn starts_with(ret: Ptr<PolymorphicMatcher<StartsWithMatcher>>, prefix: Ptr<[i8; 37]>) {
     make_polymorphic_matcher(
         ret,
-        &rt::scoped(StartsWithMatcher::new(
-            &rt::scoped(string::with_value(prefix as *const i8, rt::zeroed!(allocator<i8>))).0,
-        ))
-        .0,
+        Ptr::to(
+            &mut rt::scoped(StartsWithMatcher::new(Ptr::to(
+                &mut rt::scoped(string::with_value(prefix.cast(), rt::zeroed!(allocator<i8>))).0,
+            )))
+            .0,
+        ),
     );
 }
 
@@ -5669,7 +5265,7 @@ pub unsafe fn starts_with(ret: *mut PolymorphicMatcher<StartsWithMatcher>, prefi
 //   EXPECT_THAT(ids, Contains(3).times(ge(1)));  // 3 occurs at least once
 
 #[inline]
-pub unsafe fn contains(matcher: *mut Node) -> ContainsMatcher { ContainsMatcher::new(matcher) }
+pub unsafe fn contains(matcher: Ptr<Node>) -> ContainsMatcher { ContainsMatcher::new(matcher) }
 
 pub unsafe fn elements_are() -> ElementsAreMatcher<tuple_0> { ElementsAreMatcher::new(make_tuple()) }
 
@@ -5690,79 +5286,83 @@ pub unsafe fn elements_are_i32(
     ElementsAreMatcher::new(make_tuple_with_3_args_2(matchers, matchers_2, matchers_3))
 }
 
+pub unsafe fn elements_are_ptrrtcvoid(matchers: Ptr<Ptr<rt::c_void>>) -> ElementsAreMatcher<tuple_1<Ptr<rt::c_void>>> {
+    ElementsAreMatcher::new(make_tuple_ptrrtcvoid(matchers))
+}
+
 pub unsafe fn elements_are_with_5_matchers(
-    matchers: *mut Node,
-    matchers_2: *mut Node,
-    matchers_3: *mut Node,
-    matchers_4: *mut Node,
-    matchers_5: *mut Node,
-) -> ElementsAreMatcher<TupleNodeNode> {
-    ElementsAreMatcher::new_2(&make_tuple_node(matchers, matchers_2, matchers_3, matchers_4, matchers_5))
+    matchers: Ptr<Node>,
+    matchers_2: Ptr<Node>,
+    matchers_3: Ptr<Node>,
+    matchers_4: Ptr<Node>,
+    matchers_5: Ptr<Node>,
+) -> ElementsAreMatcher<TupleNode> {
+    ElementsAreMatcher::new_2(Ptr::to(&mut make_tuple_node(matchers, matchers_2, matchers_3, matchers_4, matchers_5)))
 }
 
 pub unsafe fn elements_are_with_4_matchers(
-    matchers: *mut Node,
-    matchers_2: *mut Node,
-    matchers_3: *mut Node,
-    matchers_4: *mut Node,
+    matchers: Ptr<Node>,
+    matchers_2: Ptr<Node>,
+    matchers_3: Ptr<Node>,
+    matchers_4: Ptr<Node>,
 ) -> ElementsAreMatcherNode {
-    ElementsAreMatcherNode::new_2(&make_tuple_with_4_args_2(matchers, matchers_2, matchers_3, matchers_4))
+    ElementsAreMatcherNode::new_2(Ptr::to(&mut make_tuple_with_4_args_2(matchers, matchers_2, matchers_3, matchers_4)))
 }
 
 pub unsafe fn elements_are_with_3_matchers(
-    matchers: *mut Node,
-    matchers_2: *mut Node,
-    matchers_3: *mut Node,
-) -> ElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>> {
-    ElementsAreMatcher::new_2(&make_tuple_with_3_args_2(matchers, matchers_2, matchers_3))
+    matchers: Ptr<Node>,
+    matchers_2: Ptr<Node>,
+    matchers_3: Ptr<Node>,
+) -> ElementsAreMatcher<tuple<Ptr<Node>, Ptr<Node>, Ptr<Node>>> {
+    ElementsAreMatcher::new_2(Ptr::to(&mut make_tuple_with_3_args_2(matchers, matchers_2, matchers_3)))
 }
 
 pub unsafe fn unordered_elements_are_with_3_matchers(
-    matchers: *mut Node,
-    matchers_2: *mut Node,
-    matchers_3: *mut Node,
-) -> UnorderedElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>> {
-    UnorderedElementsAreMatcher::<tuple<*mut Node, *mut Node, *mut Node>>::from_node(&make_tuple_with_3_args_2(
-        matchers, matchers_2, matchers_3,
+    matchers: Ptr<Node>,
+    matchers_2: Ptr<Node>,
+    matchers_3: Ptr<Node>,
+) -> UnorderedElementsAreMatcher<tuple<Ptr<Node>, Ptr<Node>, Ptr<Node>>> {
+    UnorderedElementsAreMatcher::<tuple<Ptr<Node>, Ptr<Node>, Ptr<Node>>>::from_node(Ptr::to(
+        &mut make_tuple_with_3_args_2(matchers, matchers_2, matchers_3),
     ))
 }
 
 pub unsafe fn unordered_elements_are_with_2_matchers(
-    matchers: *mut Node,
-    matchers_2: *mut Node,
-) -> UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>> {
-    UnorderedElementsAreMatcher::new(make_tuple_with_2_args_3::<_, tuple_2<*mut Node, *mut Node>>(matchers, matchers_2))
+    matchers: Ptr<Node>,
+    matchers_2: Ptr<Node>,
+) -> UnorderedElementsAreMatcher<tuple_2<Ptr<Node>, Ptr<Node>>> {
+    UnorderedElementsAreMatcher::new(make_tuple_with_2_args_3::<_, tuple_2<Ptr<Node>, Ptr<Node>>>(matchers, matchers_2))
 }
 
 pub unsafe fn unordered_elements_are_with_matcher(
-    matchers: *mut Node,
-) -> UnorderedElementsAreMatcher<tuple_1_2<*mut Node>> {
-    UnorderedElementsAreMatcher::new(make_tuple_with_arg_2::<_, tuple_1_2<*mut Node>>(matchers))
+    matchers: Ptr<Node>,
+) -> UnorderedElementsAreMatcher<tuple_1<Ptr<Node>>> {
+    UnorderedElementsAreMatcher::new(make_tuple_with_arg_2::<_, tuple_1<Ptr<Node>>>(matchers))
 }
 
 /// Define variadic matcher versions.
 pub unsafe fn all_of(
-    ret: *mut VariadicMatcherAllOfMatcherImpl,
-    matchers: *const Matcher<*mut Node>,
-    matchers_2: *const Matcher<*mut Node>,
+    ret: Ptr<VariadicMatcherAllOfMatcherImpl>,
+    matchers: Ptr<Matcher<Ptr<Node>>>,
+    matchers_2: Ptr<Matcher<Ptr<Node>>>,
 ) {
-    *ret = VariadicMatcherAllOfMatcherImpl::new(matchers, matchers_2);
+    *ret.m() = VariadicMatcherAllOfMatcherImpl::new(matchers, matchers_2);
 }
 
 pub unsafe fn any_of_ends_with_matcher(
-    ret: *mut VariadicMatcher<TupleStringEndsWithMatcher>,
-    matchers: *const PolymorphicMatcher<EndsWithMatcher>,
-    matchers_2: *const PolymorphicMatcher<HasSubstrMatcher>,
-    matchers_3: *const PolymorphicMatcher<HasSubstrMatcher>,
-    matchers_4: *const PolymorphicMatcher<HasSubstrMatcher>,
+    ret: Ptr<VariadicMatcher<TupleStringEndsWithMatcher>>,
+    matchers: Ptr<PolymorphicMatcher<EndsWithMatcher>>,
+    matchers_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+    matchers_3: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+    matchers_4: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
 ) {
-    VariadicMatcher::<TupleStringEndsWithMatcher>::construct(ret, matchers, matchers_2, matchers_3, matchers_4);
+    ret.construct(matchers, matchers_2, matchers_3, matchers_4);
 }
 
 pub unsafe fn any_of_has_substr_matcher(
-    ret: *mut VariadicMatcher<TupleStringHasSubstrMatcher>,
-    matchers: *const PolymorphicMatcher<HasSubstrMatcher>,
-    matchers_2: *const PolymorphicMatcher<HasSubstrMatcher>,
+    ret: Ptr<VariadicMatcher<TupleStringHasSubstrMatcher>>,
+    matchers: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+    matchers_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
 ) {
-    *ret = VariadicMatcher::new(matchers, matchers_2);
+    *ret.m() = VariadicMatcher::new(matchers, matchers_2);
 }

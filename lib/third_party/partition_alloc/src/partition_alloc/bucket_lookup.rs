@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/bucket_lookup.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // `BucketIndexLookup` class provides 2-way mapping between "allocation size"
 // and "bucket index".
 // https://chromium.googlesource.com/chromium/src/+/HEAD/base/allocator/partition_allocator/buckets.md

@@ -14,6 +14,10 @@
 //
 // From third_party/boringssl/src/include/openssl/sha2.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sha256_state_st {

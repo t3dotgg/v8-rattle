@@ -7,42 +7,43 @@
 use crate::include::cppgc::heap_consistency::{DisallowGarbageCollectionScope, NoGarbageCollectionScope};
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
+use rt::{Place as _, Ptr, Text as _};
 
 impl DisallowGarbageCollectionScope {
     /// \returns whether garbage collections are currently allowed.
-    pub unsafe fn is_garbage_collection_allowed(heap_handle: *mut HeapHandle) -> bool {
+    pub unsafe fn is_garbage_collection_allowed(heap_handle: Ptr<HeapHandle>) -> bool {
         let heap_base = HeapBase::from_mut(heap_handle);
-        !HeapBase::is_gc_forbidden(heap_base)
+        !heap_base.is_gc_forbidden()
     }
 
     /// Enters a disallow garbage collection scope. Must be paired with `leave()`.
     /// Prefer a scope instance of `DisallowGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn enter(heap_handle: *mut HeapHandle) {
+    pub unsafe fn enter(heap_handle: Ptr<HeapHandle>) {
         let heap_base = HeapBase::from_mut(heap_handle);
-        HeapBase::enter_disallow_gc_scope(heap_base);
+        heap_base.enter_disallow_gc_scope();
     }
 
     /// Leaves a disallow garbage collection scope. Must be paired with `enter()`.
     /// Prefer a scope instance of `DisallowGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn leave(heap_handle: *mut HeapHandle) {
+    pub unsafe fn leave(heap_handle: Ptr<HeapHandle>) {
         let heap_base = HeapBase::from_mut(heap_handle);
-        HeapBase::leave_disallow_gc_scope(heap_base);
+        heap_base.leave_disallow_gc_scope();
     }
 
     /// Constructs a scoped object that automatically enters and leaves a disallow
     /// garbage collection scope based on its lifetime.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn construct(this: *mut Self, heap_handle: *mut HeapHandle) {
-        (*this).heap_handle = heap_handle;
+    pub unsafe fn construct(&self, heap_handle: Ptr<HeapHandle>) {
+        self.m().heap_handle = heap_handle;
         Self::enter(heap_handle);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Self::leave((*this).heap_handle); }
+    pub unsafe fn destroy(&self) { Self::leave(self.heap_handle); }
 }
 
 impl NoGarbageCollectionScope {
@@ -50,30 +51,30 @@ impl NoGarbageCollectionScope {
     /// a scope instance of `NoGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn enter(heap_handle: *mut HeapHandle) {
+    pub unsafe fn enter(heap_handle: Ptr<HeapHandle>) {
         let heap_base = HeapBase::from_mut(heap_handle);
-        HeapBase::enter_no_gc_scope(heap_base);
+        heap_base.enter_no_gc_scope();
     }
 
     /// Leaves a no garbage collection scope. Must be paired with `enter()`. Prefer
     /// a scope instance of `NoGarbageCollectionScope`.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn leave(heap_handle: *mut HeapHandle) {
+    pub unsafe fn leave(heap_handle: Ptr<HeapHandle>) {
         let heap_base = HeapBase::from_mut(heap_handle);
-        HeapBase::leave_no_gc_scope(heap_base);
+        heap_base.leave_no_gc_scope();
     }
 
     /// Constructs a scoped object that automatically enters and leaves a no
     /// garbage collection scope based on its lifetime.
     ///
     /// \param heap_handle The corresponding heap.
-    pub unsafe fn construct(this: *mut Self, heap_handle: *mut HeapHandle) {
-        (*this).heap_handle = heap_handle;
+    pub unsafe fn construct(&self, heap_handle: Ptr<HeapHandle>) {
+        self.m().heap_handle = heap_handle;
         Self::enter(heap_handle);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Self::leave((*this).heap_handle); }
+    pub unsafe fn destroy(&self) { Self::leave(self.heap_handle); }
 }
 
 #[cfg(feature = "libv8.so")]

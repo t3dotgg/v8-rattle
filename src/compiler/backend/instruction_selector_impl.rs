@@ -4,8 +4,7 @@
 //
 // From src/compiler/backend/instruction-selector-impl.h
 
-use std::ptr;
-use crate::lib::algorithm::{CallWithContext, stable_sort};
+use crate::lib::algorithm::stable_sort;
 use crate::lib::array::array;
 use crate::lib::memory::allocator;
 use crate::lib::utility::swap_mut;
@@ -31,6 +30,7 @@ use crate::src::compiler::turboshaft::operation_matcher::OperationMatcher;
 use crate::src::compiler::turboshaft::operations::{ConstantOp, ConstantOpKind, OPERATION_T_OPCODE};
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -40,39 +40,39 @@ pub struct CaseInfo {
     /// The order for lowering to comparisons (less means earlier).
     pub order: i32,
     /// The basic blocks corresponding to the case value.
-    pub branch: *mut Block,
+    pub branch: Ptr<Block>,
 }
 
 /// Helper struct containing data about a table or lookup switch.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SwitchInfo {
-    pub cases: *const ZoneVector<CaseInfo>,
+    pub cases: Ptr<ZoneVector<CaseInfo>>,
     /// minimum value of {cases}
     pub min_value: i32,
     /// maximum value of {cases}
     pub max_value: i32,
     /// |max_value - min_value| + 1
     pub value_range: usize,
-    pub default_branch: *mut Block,
+    pub default_branch: Ptr<Block>,
 }
 
 impl SwitchInfo {
     #[inline]
     pub unsafe fn new(
-        cases: *const ZoneVector<CaseInfo>,
+        cases: Ptr<ZoneVector<CaseInfo>>,
         min_value: i32,
         max_value: i32,
-        default_branch: *mut Block,
+        default_branch: Ptr<Block>,
     ) -> Self {
         let mut this = Self { cases, min_value, max_value, value_range: 0, default_branch };
-        if ZoneVector::size(cases) != 0 {
+        if cases.size() != 0 {
             rt::dcheck!(min_value <= max_value);
             // Note that {value_range} can be 0 if {min_value} is -2^31 and
             // {max_value} is 2^31-1, so don't assume that it's non-zero below.
-            this.value_range =
-                1u32.wrapping_add(bit_cast::<u32, _>(&raw const max_value))
-                    .wrapping_sub(bit_cast::<u32, _>(&raw const min_value)) as usize;
+            this.value_range = 1u32
+                .wrapping_add(bit_cast::<u32, _>(max_value.p()))
+                .wrapping_sub(bit_cast::<u32, _>(min_value.p())) as usize;
         } else {
             this.value_range = 0;
         }
@@ -80,10 +80,10 @@ impl SwitchInfo {
     }
 
     #[inline]
-    pub unsafe fn cases_sorted_by_value(ret: *mut vector<CaseInfo, allocator<CaseInfo>>, this: *const Self) {
-        *ret = vector::with_first_first(ZoneVector::begin((*this).cases), ZoneVector::end((*this).cases));
+    pub unsafe fn cases_sorted_by_value(&self, ret: Ptr<vector<CaseInfo, allocator<CaseInfo>>>) {
+        *ret.m() = vector::with_first_first(self.cases.begin(), self.cases.end());
         let _result = rt::guard(ret);
-        stable_sort::<_, _, 128>(vector::begin_mut(ret), vector::end_mut(ret), CasesSortedByValueClosure { _empty: 0 });
+        stable_sort::<_, _, 128>(ret.begin_mut(), ret.end_mut(), CasesSortedByValueClosure { _empty: 0 });
         core::mem::forget(_result);
     }
 }
@@ -96,27 +96,25 @@ pub struct CasesSortedByValueClosure {
 
 impl CasesSortedByValueClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, a: CaseInfo, b: CaseInfo) -> bool { a.value < b.value }
+    pub unsafe fn call(&self, a: CaseInfo, b: CaseInfo) -> bool { a.value < b.value }
 }
 
 impl SwitchInfo {
     #[inline]
-    pub unsafe fn cases_unsorted(this: *const Self) -> *const ZoneVector<CaseInfo> { (*this).cases }
+    pub unsafe fn cases_unsorted(&self) -> Ptr<ZoneVector<CaseInfo>> { self.cases }
 
     #[inline]
-    pub unsafe fn min_value(this: *const Self) -> i32 { (*this).min_value }
+    pub unsafe fn min_value(&self) -> i32 { self.min_value }
 
     #[inline]
-    pub unsafe fn value_range(this: *const Self) -> usize { (*this).value_range }
+    pub unsafe fn value_range(&self) -> usize { self.value_range }
 
     #[inline]
-    pub unsafe fn case_count(this: *const Self) -> usize { ZoneVector::size((*this).cases) }
+    pub unsafe fn case_count(&self) -> usize { self.cases.size() }
 
     #[inline]
-    pub unsafe fn default_branch(this: *const Self) -> *mut Block { (*this).default_branch }
+    pub unsafe fn default_branch(&self) -> Ptr<Block> { self.default_branch }
 }
-
-rt::forward!(CasesSortedByValueClosure as CallWithContext<CaseInfo, CaseInfo, bool>: call(this: *const Self, a: CaseInfo, b: CaseInfo) -> bool = Self::call);
 
 /// A helper class for the instruction selector that simplifies construction of
 /// Operands. This class implements a base for architecture-specific helpers.
@@ -124,8 +122,10 @@ rt::forward!(CasesSortedByValueClosure as CallWithContext<CaseInfo, CaseInfo, bo
 #[derive(Clone, Copy)]
 pub struct OperandGenerator {
     pub base: OperationMatcher,
-    pub selector: *mut InstructionSelector,
+    pub selector: Ptr<InstructionSelector>,
 }
+
+rt::derives!(OperandGenerator, base: OperationMatcher);
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -136,159 +136,142 @@ pub enum RegisterUseKind {
 
 impl OperandGenerator {
     #[inline]
-    pub unsafe fn new(selector: *mut InstructionSelector) -> Self {
-        Self { base: OperationMatcher::new(InstructionSelector::schedule(selector)), selector }
+    pub unsafe fn new(selector: Ptr<InstructionSelector>) -> Self {
+        Self { base: OperationMatcher::new(selector.schedule()), selector }
     }
 
     #[inline]
-    pub unsafe fn no_output(this: *mut Self) -> InstructionOperand {
+    pub unsafe fn no_output(&self) -> InstructionOperand {
         // Generates an invalid operand.
         InstructionOperand::new()
     }
 
     #[inline]
-    pub unsafe fn define_as_register(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::define(
-            this,
-            node,
-            UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_REGISTER, (*this).get_v_reg(node)),
-        )
-        .base
+    pub unsafe fn define_as_register(&self, node: OpIndex) -> InstructionOperand {
+        self.define(node, UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_REGISTER, self.get_v_reg(node)))
+            .base
     }
 
     #[inline]
-    pub unsafe fn define_same_as_input(this: *mut Self, node: OpIndex, input_index: i32) -> InstructionOperand {
-        Self::define(this, node, UnallocatedOperand::with_input_index((*this).get_v_reg(node), input_index)).base
+    pub unsafe fn define_same_as_input(&self, node: OpIndex, input_index: i32) -> InstructionOperand {
+        self.define(node, UnallocatedOperand::with_input_index(self.get_v_reg(node), input_index)).base
     }
 
     #[inline]
-    pub unsafe fn define_same_as_first(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::define_same_as_input(this, node, 0)
+    pub unsafe fn define_same_as_first(&self, node: OpIndex) -> InstructionOperand {
+        self.define_same_as_input(node, 0)
     }
 
     #[inline]
-    pub unsafe fn define_as_fixed(this: *mut Self, node: OpIndex, reg: Register) -> InstructionOperand {
-        Self::define(
-            this,
+    pub unsafe fn define_as_fixed(&self, node: OpIndex, reg: Register) -> InstructionOperand {
+        self.define(
             node,
             UnallocatedOperand::with_policy_and_virtual_register(
                 ExtendedPolicy::FIXED_REGISTER,
-                reg.base.code() as i32,
-                (*this).get_v_reg(node),
+                reg.code() as i32,
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn define_as_fixed_xmm_register(this: *mut Self, node: OpIndex, reg: XMMRegister) -> InstructionOperand {
-        Self::define(
-            this,
+    pub unsafe fn define_as_fixed_xmm_register(&self, node: OpIndex, reg: XMMRegister) -> InstructionOperand {
+        self.define(
             node,
             UnallocatedOperand::with_policy_and_virtual_register(
                 ExtendedPolicy::FIXED_FP_REGISTER,
-                reg.base.code() as i32,
-                (*this).get_v_reg(node),
+                reg.code() as i32,
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn define_as_constant(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        InstructionSelector::mark_as_defined((*this).selector(), node);
-        let virtual_register = (*this).get_v_reg(node);
-        InstructionSequence::add_constant((*this).sequence(), virtual_register, Self::to_constant(this, node));
+    pub unsafe fn define_as_constant(&self, node: OpIndex) -> InstructionOperand {
+        self.selector().mark_as_defined(node);
+        let virtual_register = self.get_v_reg(node);
+        self.sequence().add_constant(virtual_register, self.to_constant(node));
         ConstantOperand::new(virtual_register).base
     }
 
     #[inline]
-    pub unsafe fn define_as_location(this: *mut Self, node: OpIndex, location: LinkageLocation) -> InstructionOperand {
-        Self::define(this, node, Self::to_unallocated_operand(this, location, (*this).get_v_reg(node))).base
+    pub unsafe fn define_as_location(&self, node: OpIndex, location: LinkageLocation) -> InstructionOperand {
+        self.define(node, self.to_unallocated_operand(location, self.get_v_reg(node))).base
     }
 
     #[inline]
     pub unsafe fn define_as_dual_location(
-        this: *mut Self,
+        &self,
         node: OpIndex,
         primary_location: LinkageLocation,
         secondary_location: LinkageLocation,
     ) -> InstructionOperand {
-        Self::define(
-            this,
+        self.define(
             node,
-            Self::to_dual_location_unallocated_operand(
-                this,
-                primary_location,
-                secondary_location,
-                (*this).get_v_reg(node),
-            ),
+            self.to_dual_location_unallocated_operand(primary_location, secondary_location, self.get_v_reg(node)),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(
             node,
             UnallocatedOperand::with_policy_and_lifetime(
                 ExtendedPolicy::NONE,
                 UnallocatedOperandLifetime::USED_AT_START,
-                (*this).get_v_reg(node),
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_any_at_end(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_any_at_end(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(
             node,
             UnallocatedOperand::with_policy_and_lifetime(
                 ExtendedPolicy::REGISTER_OR_SLOT,
                 UnallocatedOperandLifetime::USED_AT_END,
-                (*this).get_v_reg(node),
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_any(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_any(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(
             node,
             UnallocatedOperand::with_policy_and_lifetime(
                 ExtendedPolicy::REGISTER_OR_SLOT,
                 UnallocatedOperandLifetime::USED_AT_START,
-                (*this).get_v_reg(node),
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_register(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_register(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(
             node,
             UnallocatedOperand::with_policy_and_lifetime(
                 ExtendedPolicy::MUST_HAVE_REGISTER,
                 UnallocatedOperandLifetime::USED_AT_START,
-                (*this).get_v_reg(node),
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_unique_slot(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_unique_slot(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(
             node,
-            UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_SLOT, (*this).get_v_reg(node)),
+            UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_SLOT, self.get_v_reg(node)),
         )
         .base
     }
@@ -296,125 +279,112 @@ impl OperandGenerator {
     /// Use register or operand for the node. If a register is chosen, it won't
     /// alias any temporary or output registers.
     #[inline]
-    pub unsafe fn use_unique(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
-            node,
-            UnallocatedOperand::with_policy(ExtendedPolicy::NONE, (*this).get_v_reg(node)),
-        )
-        .base
+    pub unsafe fn use_unique(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(node, UnallocatedOperand::with_policy(ExtendedPolicy::NONE, self.get_v_reg(node))).base
     }
 
     /// Use a unique register for the node that does not alias any temporary or
     /// output registers.
     #[inline]
-    pub unsafe fn use_unique_register(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_unique_register(&self, node: OpIndex) -> InstructionOperand {
+        self.use_with_operand(
             node,
-            UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_REGISTER, (*this).get_v_reg(node)),
+            UnallocatedOperand::with_policy(ExtendedPolicy::MUST_HAVE_REGISTER, self.get_v_reg(node)),
         )
         .base
     }
 
     #[inline]
     pub unsafe fn use_register_with_unique_reg(
-        this: *mut Self,
+        &self,
         node: OpIndex,
         unique_reg: RegisterUseKind,
     ) -> InstructionOperand {
         if matches!(unique_reg, RegisterUseKind::UseRegister) {
-            Self::use_register(this, node)
+            self.use_register(node)
         } else {
-            Self::use_unique_register(this, node)
+            self.use_unique_register(node)
         }
     }
 
     #[inline]
-    pub unsafe fn use_fixed(this: *mut Self, node: OpIndex, reg: Register) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_fixed(&self, node: OpIndex, reg: Register) -> InstructionOperand {
+        self.use_with_operand(
             node,
             UnallocatedOperand::with_policy_and_virtual_register(
                 ExtendedPolicy::FIXED_REGISTER,
-                reg.base.code() as i32,
-                (*this).get_v_reg(node),
+                reg.code() as i32,
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_fixed_xmm_register(this: *mut Self, node: OpIndex, reg: XMMRegister) -> InstructionOperand {
-        Self::use_with_operand(
-            this,
+    pub unsafe fn use_fixed_xmm_register(&self, node: OpIndex, reg: XMMRegister) -> InstructionOperand {
+        self.use_with_operand(
             node,
             UnallocatedOperand::with_policy_and_virtual_register(
                 ExtendedPolicy::FIXED_FP_REGISTER,
-                reg.base.code() as i32,
-                (*this).get_v_reg(node),
+                reg.code() as i32,
+                self.get_v_reg(node),
             ),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_immediate(this: *mut Self, immediate: i32) -> InstructionOperand {
+    pub unsafe fn use_immediate(&self, immediate: i32) -> InstructionOperand {
         let mut t = rt::room!(Constant);
-        InstructionSequence::add_immediate((*this).sequence(), {
-            Constant::construct(&raw mut t, immediate);
-            &raw mut t
-        })
-        .base
+        self.sequence()
+            .add_immediate({
+                t.construct(immediate);
+                t.p()
+            })
+            .base
     }
 
     #[inline]
-    pub unsafe fn use_immediate64(this: *mut Self, immediate: isize) -> InstructionOperand {
-        InstructionSequence::add_immediate((*this).sequence(), &Constant::new(immediate)).base
+    pub unsafe fn use_immediate64(&self, immediate: isize) -> InstructionOperand {
+        self.sequence().add_immediate(Ptr::to(&mut Constant::new(immediate))).base
     }
 
     #[inline]
-    pub unsafe fn use_immediate_op_index(this: *mut Self, node: OpIndex) -> InstructionOperand {
-        InstructionSequence::add_immediate((*this).sequence(), &Self::to_constant(this, node)).base
+    pub unsafe fn use_immediate_op_index(&self, node: OpIndex) -> InstructionOperand {
+        self.sequence().add_immediate(Ptr::to(&mut self.to_constant(node))).base
     }
 
     #[inline]
-    pub unsafe fn use_location(this: *mut Self, node: OpIndex, location: LinkageLocation) -> InstructionOperand {
-        Self::use_with_operand(this, node, Self::to_unallocated_operand(this, location, (*this).get_v_reg(node))).base
+    pub unsafe fn use_location(&self, node: OpIndex, location: LinkageLocation) -> InstructionOperand {
+        self.use_with_operand(node, self.to_unallocated_operand(location, self.get_v_reg(node))).base
     }
 
     /// Used to force gap moves from the from_location to the to_location
     /// immediately before an instruction.
     #[inline]
     pub unsafe fn use_pointer_location(
-        this: *mut Self,
+        &self,
         to_location: LinkageLocation,
         from_location: LinkageLocation,
     ) -> InstructionOperand {
         let casted_from_operand =
-            UnallocatedOperand::cast_instruction_operand(&Self::temp_location(this, from_location));
-        InstructionSelector::emit_u32(
-            (*this).selector,
-            ArchOpcode::ArchNop as u32,
-            casted_from_operand.base,
-            0,
-            ptr::null_mut(),
-        );
-        Self::to_unallocated_operand(this, to_location, casted_from_operand.virtual_register()).base
+            UnallocatedOperand::cast_instruction_operand(Ptr::to(&mut self.temp_location(from_location)));
+        self.selector.emit_u32(ArchOpcode::ArchNop as u32, casted_from_operand.base, 0, Ptr::null());
+        self.to_unallocated_operand(to_location, casted_from_operand.virtual_register()).base
     }
 
     #[inline]
-    pub unsafe fn temp_register(this: *mut Self) -> InstructionOperand {
+    pub unsafe fn temp_register(&self) -> InstructionOperand {
         UnallocatedOperand::with_policy_and_lifetime(
             ExtendedPolicy::MUST_HAVE_REGISTER,
             UnallocatedOperandLifetime::USED_AT_START,
-            InstructionSequence::next_virtual_register((*this).sequence()),
+            self.sequence().next_virtual_register(),
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn use_register_for_vreg(this: *mut Self, vreg: i32) -> InstructionOperand {
+    pub unsafe fn use_register_for_vreg(&self, vreg: i32) -> InstructionOperand {
         UnallocatedOperand::with_policy_and_lifetime(
             ExtendedPolicy::MUST_HAVE_REGISTER,
             UnallocatedOperandLifetime::USED_AT_START,
@@ -424,197 +394,160 @@ impl OperandGenerator {
     }
 
     #[inline]
-    pub unsafe fn temp_double_register(this: *mut Self) -> InstructionOperand {
+    pub unsafe fn temp_double_register(&self) -> InstructionOperand {
         let op = UnallocatedOperand::with_policy_and_lifetime(
             ExtendedPolicy::MUST_HAVE_REGISTER,
             UnallocatedOperandLifetime::USED_AT_START,
-            InstructionSequence::next_virtual_register((*this).sequence()),
+            self.sequence().next_virtual_register(),
         );
-        InstructionSequence::mark_as_representation(
-            (*this).sequence(),
-            MachineRepresentation::Float64,
-            op.virtual_register(),
-        );
+        self.sequence().mark_as_representation(MachineRepresentation::Float64, op.virtual_register());
         op.base
     }
 
     #[inline]
-    pub unsafe fn temp_simd128_register(this: *mut Self) -> InstructionOperand {
+    pub unsafe fn temp_simd128_register(&self) -> InstructionOperand {
         let op = UnallocatedOperand::with_policy_and_lifetime(
             ExtendedPolicy::MUST_HAVE_REGISTER,
             UnallocatedOperandLifetime::USED_AT_START,
-            InstructionSequence::next_virtual_register((*this).sequence()),
+            self.sequence().next_virtual_register(),
         );
-        InstructionSequence::mark_as_representation(
-            (*this).sequence(),
-            MachineRepresentation::Simd128,
-            op.virtual_register(),
-        );
+        self.sequence().mark_as_representation(MachineRepresentation::Simd128, op.virtual_register());
         op.base
     }
 
     #[inline]
-    pub unsafe fn temp_simd256_register(this: *mut Self) -> InstructionOperand {
+    pub unsafe fn temp_simd256_register(&self) -> InstructionOperand {
         let op = UnallocatedOperand::with_policy_and_lifetime(
             ExtendedPolicy::MUST_HAVE_REGISTER,
             UnallocatedOperandLifetime::USED_AT_START,
-            InstructionSequence::next_virtual_register((*this).sequence()),
+            self.sequence().next_virtual_register(),
         );
-        InstructionSequence::mark_as_representation(
-            (*this).sequence(),
-            MachineRepresentation::Simd256,
-            op.virtual_register(),
-        );
+        self.sequence().mark_as_representation(MachineRepresentation::Simd256, op.virtual_register());
         op.base
     }
 
     #[inline]
-    pub unsafe fn temp_register_with_reg(this: *mut Self, reg: Register) -> InstructionOperand {
+    pub unsafe fn temp_register_with_reg(&self, reg: Register) -> InstructionOperand {
         UnallocatedOperand::with_policy_and_virtual_register(
             ExtendedPolicy::FIXED_REGISTER,
-            reg.base.code() as i32,
+            reg.code() as i32,
             InstructionOperand::INVALID_VIRTUAL_REGISTER,
         )
         .base
     }
 
     #[inline]
-    pub unsafe fn temp_immediate(this: *mut Self, imm: i32) -> InstructionOperand {
+    pub unsafe fn temp_immediate(&self, imm: i32) -> InstructionOperand {
         let mut t = rt::room!(Constant);
-        InstructionSequence::add_immediate((*this).sequence(), {
-            Constant::construct(&raw mut t, imm);
-            &raw mut t
-        })
-        .base
-    }
-
-    #[inline]
-    pub unsafe fn temp_location(this: *mut Self, location: LinkageLocation) -> InstructionOperand {
-        Self::to_unallocated_operand(this, location, InstructionSequence::next_virtual_register((*this).sequence()))
+        self.sequence()
+            .add_immediate({
+                t.construct(imm);
+                t.p()
+            })
             .base
     }
 
     #[inline]
-    pub unsafe fn label(this: *mut Self, block: *mut Block) -> InstructionOperand {
-        InstructionSequence::add_immediate(
-            (*this).sequence(),
-            &Constant::from_rpo_number(InstructionSelector::rpo_number((*this).selector, block)),
-        )
-        .base
+    pub unsafe fn temp_location(&self, location: LinkageLocation) -> InstructionOperand {
+        self.to_unallocated_operand(location, self.sequence().next_virtual_register()).base
     }
 
     #[inline]
-    pub unsafe fn turboshaft_graph(self) -> *mut Graph { InstructionSelector::turboshaft_graph(self.selector()) }
-
-    #[inline]
-    pub unsafe fn selector(self) -> *mut InstructionSelector { self.selector }
-
-    #[inline]
-    pub unsafe fn sequence(self) -> *mut InstructionSequence { InstructionSelector::sequence(self.selector()) }
-
-    #[inline]
-    pub unsafe fn get_v_reg(self, node: OpIndex) -> i32 {
-        InstructionSelector::get_virtual_register(self.selector, node)
+    pub unsafe fn label(&self, block: Ptr<Block>) -> InstructionOperand {
+        self.sequence().add_immediate(Ptr::to(&mut Constant::from_rpo_number(self.selector.rpo_number(block)))).base
     }
 
     #[inline]
-    pub unsafe fn to_constant(this: *mut Self, node: OpIndex) -> Constant {
-        let constant =
-            (*(*this).selector).base.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(node));
+    pub unsafe fn turboshaft_graph(self) -> Ptr<Graph> { self.selector().turboshaft_graph() }
+
+    #[inline]
+    pub unsafe fn selector(self) -> Ptr<InstructionSelector> { self.selector }
+
+    #[inline]
+    pub unsafe fn sequence(self) -> Ptr<InstructionSequence> { self.selector().sequence() }
+
+    #[inline]
+    pub unsafe fn get_v_reg(self, node: OpIndex) -> i32 { self.selector.get_virtual_register(node) }
+
+    #[inline]
+    pub unsafe fn to_constant(&self, node: OpIndex) -> Constant {
+        let constant = self.selector.try_cast::<ConstantOp, { OPERATION_T_OPCODE as u8 }>(V::from_op_index(node));
         if !constant.is_null() {
-            match (*constant).kind {
+            match constant.kind {
                 ConstantOpKind::Word32 => {
-                    return {
-                        rt::local!(v = Constant::construct(ConstantOp::word32(constant) as i32));
-                        *v
-                    };
+                    rt::local!(v = Constant::construct(constant.word32() as i32));
+                    return *v;
                 }
-                ConstantOpKind::Word64 => return Constant::new(ConstantOp::word64(constant) as isize),
-                ConstantOpKind::Smi => return Constant::new(ConstantOp::smi(constant).base.ptr() as isize),
+                ConstantOpKind::Word64 => return Constant::new(constant.word64() as isize),
+                ConstantOpKind::Smi => return Constant::new(constant.smi().ptr() as isize),
                 ConstantOpKind::HeapObject
                 | ConstantOpKind::CompressedHeapObject
                 | ConstantOpKind::TrustedHeapObject => {
                     return Constant::with_obj(
-                        ConstantOp::handle(constant),
-                        matches!((*constant).kind, ConstantOpKind::CompressedHeapObject),
+                        constant.handle(),
+                        matches!(constant.kind, ConstantOpKind::CompressedHeapObject),
                     );
                 }
-                ConstantOpKind::External => {
-                    return Constant::from_external_reference(ConstantOp::external_reference(constant));
-                }
-                ConstantOpKind::Number => return Constant::from_float64(ConstantOp::number(constant)),
-                ConstantOpKind::Float32 => return Constant::from_float32(ConstantOp::float32(constant)),
-                ConstantOpKind::Float64 => return Constant::from_float64(ConstantOp::float64(constant)),
+                ConstantOpKind::External => return Constant::from_external_reference(constant.external_reference()),
+                ConstantOpKind::Number => return Constant::from_float64(constant.number()),
+                ConstantOpKind::Float32 => return Constant::from_float32(constant.float32()),
+                ConstantOpKind::Float64 => return Constant::from_float64(constant.float64()),
                 ConstantOpKind::TaggedIndex => {
                     // Unencoded index value.
-                    let value = ConstantOp::tagged_index(constant) as isize;
+                    let value = constant.tagged_index() as isize;
                     // DCHECK(TaggedIndex::is_valid(value));
                     // Generate it as 32/64-bit constant in a tagged form.
-                    let tagged_index = TaggedIndex::from_intptr(value).base.ptr();
+                    let tagged_index = TaggedIndex::from_intptr(value).ptr();
                     if SYSTEM_POINTER_SIZE == INT32_SIZE {
-                        return {
-                            rt::local!(v = Constant::construct(tagged_index as i32));
-                            *v
-                        };
+                        rt::local!(v = Constant::construct(tagged_index as i32));
+                        return *v;
                     } else {
                         return Constant::new(tagged_index as isize);
                     }
                 }
                 ConstantOpKind::RelocatableWasmCall | ConstantOpKind::RelocatableWasmStubCall => {
-                    let value = ConstantOp::integral(constant);
-                    let mode: RelocInfoMode = if matches!((*constant).kind, ConstantOpKind::RelocatableWasmCall) {
+                    let value = constant.integral();
+                    let mode: RelocInfoMode = if matches!(constant.kind, ConstantOpKind::RelocatableWasmCall) {
                         RelocInfoMode::WASM_CALL
                     } else {
                         RelocInfoMode::WASM_STUB_CALL
                     };
-                    return {
-                        rt::local!(
-                            v = Constant::construct_from_relocatable_ptr_constant_info(
-                                RelocatablePtrConstantInfo::new_isize(checked_cast_isize(value), mode)
-                            )
-                        );
-                        *v
-                    };
+                    rt::local!(
+                        v = Constant::construct_from_relocatable_ptr_constant_info(
+                            RelocatablePtrConstantInfo::new_isize(checked_cast_isize(value), mode)
+                        )
+                    );
+                    return *v;
                 }
                 ConstantOpKind::RelocatableWasmCanonicalSignatureId => {
-                    return {
-                        rt::local!(
-                            v = Constant::construct_from_relocatable_ptr_constant_info(
-                                RelocatablePtrConstantInfo::new(
-                                    checked_cast_i32_usize(ConstantOp::integral(constant)),
-                                    RelocInfoMode::WASM_CANONICAL_SIG_ID
-                                )
-                            )
-                        );
-                        *v
-                    };
+                    rt::local!(
+                        v = Constant::construct_from_relocatable_ptr_constant_info(RelocatablePtrConstantInfo::new(
+                            checked_cast_i32_usize(constant.integral()),
+                            RelocInfoMode::WASM_CANONICAL_SIG_ID
+                        ))
+                    );
+                    return *v;
                 }
                 ConstantOpKind::RelocatableWasmCodePointer => {
-                    return {
-                        rt::local!(
-                            v = Constant::construct_from_relocatable_ptr_constant_info(
-                                RelocatablePtrConstantInfo::new_isize(
-                                    checked_cast_isize(ConstantOp::integral(constant)),
-                                    RelocInfoMode::WASM_CODE_POINTER
-                                )
+                    rt::local!(
+                        v = Constant::construct_from_relocatable_ptr_constant_info(
+                            RelocatablePtrConstantInfo::new_isize(
+                                checked_cast_isize(constant.integral()),
+                                RelocInfoMode::WASM_CODE_POINTER
                             )
-                        );
-                        *v
-                    };
+                        )
+                    );
+                    return *v;
                 }
                 ConstantOpKind::RelocatableWasmIndirectCallTarget => {
-                    let value = ConstantOp::integral(constant);
-                    return {
-                        rt::local!(
-                            v = Constant::construct_from_relocatable_ptr_constant_info(
-                                RelocatablePtrConstantInfo::new(
-                                    checked_cast_i32_usize(value),
-                                    RelocInfoMode::WASM_CODE_POINTER_TABLE_ENTRY
-                                )
-                            )
-                        );
-                        *v
-                    };
+                    let value = constant.integral();
+                    rt::local!(
+                        v = Constant::construct_from_relocatable_ptr_constant_info(RelocatablePtrConstantInfo::new(
+                            checked_cast_i32_usize(value),
+                            RelocInfoMode::WASM_CODE_POINTER_TABLE_ENTRY
+                        ))
+                    );
+                    return *v;
                 }
             }
         }
@@ -622,24 +555,24 @@ impl OperandGenerator {
     }
 
     #[inline]
-    pub unsafe fn define(this: *mut Self, node: OpIndex, operand: UnallocatedOperand) -> UnallocatedOperand {
+    pub unsafe fn define(&self, node: OpIndex, operand: UnallocatedOperand) -> UnallocatedOperand {
         rt::dcheck!(node.valid());
-        rt::dcheck!(operand.virtual_register() == (*this).get_v_reg(node));
-        InstructionSelector::mark_as_defined((*this).selector(), node);
+        rt::dcheck!(operand.virtual_register() == self.get_v_reg(node));
+        self.selector().mark_as_defined(node);
         operand
     }
 
     #[inline]
-    pub unsafe fn use_with_operand(this: *mut Self, node: OpIndex, operand: UnallocatedOperand) -> UnallocatedOperand {
+    pub unsafe fn use_with_operand(&self, node: OpIndex, operand: UnallocatedOperand) -> UnallocatedOperand {
         rt::dcheck!(node.valid());
-        rt::dcheck!(operand.virtual_register() == (*this).get_v_reg(node));
-        InstructionSelector::mark_as_used((*this).selector(), node);
+        rt::dcheck!(operand.virtual_register() == self.get_v_reg(node));
+        self.selector().mark_as_used(node);
         operand
     }
 
     #[inline]
     pub unsafe fn to_dual_location_unallocated_operand(
-        this: *mut Self,
+        &self,
         primary_location: LinkageLocation,
         secondary_location: LinkageLocation,
         virtual_register: i32,
@@ -654,7 +587,7 @@ impl OperandGenerator {
 
     #[inline]
     pub unsafe fn to_unallocated_operand(
-        this: *mut Self,
+        &self,
         location: LinkageLocation,
         virtual_register: i32,
     ) -> UnallocatedOperand {
@@ -705,8 +638,8 @@ pub struct CompareChainNode {
     pub requires_negation: bool,
     pub is_test: bool,
     pub node: OpIndex,
-    pub lhs: *mut CompareChainNode,
-    pub rhs: *mut CompareChainNode,
+    pub lhs: Ptr<CompareChainNode>,
+    pub rhs: Ptr<CompareChainNode>,
 }
 
 #[repr(u8)]
@@ -725,77 +658,75 @@ impl CompareChainNode {
             requires_negation: false,
             is_test,
             node: n,
-            lhs: ptr::null_mut(),
-            rhs: ptr::null_mut(),
+            lhs: Ptr::null(),
+            rhs: Ptr::null(),
         }
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, n: OpIndex, l: *mut Self, r: *mut Self) {
-        (*this).node_kind = CompareChainNodeNodeKind::LogicalCombine;
-        (*this).requires_negation = false;
-        (*this).is_test = false;
-        (*this).node = n;
-        (*this).lhs = l;
-        (*this).rhs = r;
+    pub unsafe fn construct(&self, n: OpIndex, l: Ptr<Self>, r: Ptr<Self>) {
+        self.m().node_kind = CompareChainNodeNodeKind::LogicalCombine;
+        self.m().requires_negation = false;
+        self.m().is_test = false;
+        self.m().node = n;
+        self.m().lhs = l;
+        self.m().rhs = r;
         // Canonicalise the chain with cmps on the right.
-        if Self::is_flag_setting((*this).lhs) && !Self::is_flag_setting((*this).rhs) {
-            swap_mut(&raw mut (*this).lhs, &raw mut (*this).rhs);
+        if self.lhs.is_flag_setting() && !self.rhs.is_flag_setting() {
+            swap_mut(self.lhs.p(), self.rhs.p());
         }
     }
 
     #[inline]
-    pub unsafe fn set_condition(this: *mut Self, condition: FlagsCondition) {
+    pub unsafe fn set_condition(&self, condition: FlagsCondition) {
         // DCHECK(IsLogicalCombine());
-        (*this).user_condition = condition;
-        if (*this).requires_negation {
-            Self::negate_flags(this);
+        self.m().user_condition = condition;
+        if self.requires_negation {
+            self.negate_flags();
         }
     }
 
     #[inline]
-    pub unsafe fn mark_requires_negation(this: *mut Self) {
-        if Self::is_flag_setting(this) {
-            Self::negate_flags(this);
+    pub unsafe fn mark_requires_negation(&self) {
+        if self.is_flag_setting() {
+            self.negate_flags();
         } else {
-            (*this).requires_negation = !(*this).requires_negation;
+            self.m().requires_negation = !self.requires_negation;
         }
     }
 
     #[inline]
-    pub unsafe fn negate_flags(this: *mut Self) {
-        (*this).user_condition = negate_flags_condition((*this).user_condition);
-        (*this).requires_negation = false;
+    pub unsafe fn negate_flags(&self) {
+        self.m().user_condition = negate_flags_condition(self.user_condition);
+        self.m().requires_negation = false;
     }
 
     #[inline]
-    pub unsafe fn is_legal_first_combine(this: *const Self) -> bool {
+    pub unsafe fn is_legal_first_combine(&self) -> bool {
         // DCHECK(IsLogicalCombine());
         // We need two cmps feeding the first logic op.
-        Self::is_flag_setting((*this).lhs) && Self::is_flag_setting((*this).rhs)
+        self.lhs.is_flag_setting() && self.rhs.is_flag_setting()
     }
 
     #[inline]
-    pub unsafe fn is_flag_setting(this: *const Self) -> bool {
-        matches!((*this).node_kind, CompareChainNodeNodeKind::FlagSetting)
-    }
+    pub unsafe fn is_flag_setting(&self) -> bool { matches!(self.node_kind, CompareChainNodeNodeKind::FlagSetting) }
 
     #[inline]
-    pub unsafe fn is_test(this: *const Self) -> bool { (*this).is_test }
+    pub unsafe fn is_test(&self) -> bool { self.is_test }
 
     #[inline]
-    pub unsafe fn node(this: *const Self) -> OpIndex { (*this).node }
+    pub unsafe fn node(&self) -> OpIndex { self.node }
 
     #[inline]
-    pub unsafe fn user_condition(this: *const Self) -> FlagsCondition { (*this).user_condition }
-
-    #[inline]
-    // DCHECK(IsLogicalCombine());
-    pub unsafe fn lhs(this: *const Self) -> *mut Self { (*this).lhs }
+    pub unsafe fn user_condition(&self) -> FlagsCondition { self.user_condition }
 
     #[inline]
     // DCHECK(IsLogicalCombine());
-    pub unsafe fn rhs(this: *const Self) -> *mut Self { (*this).rhs }
+    pub unsafe fn lhs(&self) -> Ptr<Self> { self.lhs }
+
+    #[inline]
+    // DCHECK(IsLogicalCombine());
+    pub unsafe fn rhs(&self) -> Ptr<Self> { self.rhs }
 }
 
 #[repr(C)]
@@ -811,28 +742,28 @@ pub struct CompareSequence {
 
 impl CompareSequence {
     #[inline]
-    pub unsafe fn initial_compare(this: *mut Self, op: OpIndex, l: OpIndex, r: OpIndex, opcode: u32) {
-        rt::dcheck!(!Self::has_compare(this));
-        (*this).cmp = op;
-        (*this).left = l;
-        (*this).right = r;
-        (*this).opcode = opcode;
+    pub unsafe fn initial_compare(&self, op: OpIndex, l: OpIndex, r: OpIndex, opcode: u32) {
+        rt::dcheck!(!self.has_compare());
+        self.m().cmp = op;
+        self.m().left = l;
+        self.m().right = r;
+        self.m().opcode = opcode;
     }
 
     #[inline]
-    pub unsafe fn has_compare(this: *const Self) -> bool { (*this).cmp.valid() }
+    pub unsafe fn has_compare(&self) -> bool { self.cmp.valid() }
 
     #[inline]
     pub unsafe fn add_conditional_compare(
-        this: *mut Self,
+        &self,
         code: u32,
         ccmp_condition: FlagsCondition,
         default_flags: FlagsCondition,
         ccmp_lhs: OpIndex,
         ccmp_rhs: OpIndex,
     ) {
-        *array::at_mut(&raw mut (*this).ccmps, (*this).num_ccmps as usize) =
+        *self.ccmps.at_mut(self.num_ccmps as usize).m() =
             ConditionalCompare { code, compare_condition: ccmp_condition, default_flags, lhs: ccmp_lhs, rhs: ccmp_rhs };
-        (*this).num_ccmps = (*this).num_ccmps.wrapping_add(1);
+        self.m().num_ccmps = self.num_ccmps.wrapping_add(1);
     }
 }

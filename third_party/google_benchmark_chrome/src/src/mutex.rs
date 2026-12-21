@@ -5,6 +5,7 @@ use crate::lib::condition_variable::condition_variable;
 use crate::lib::mutex::mutex;
 use crate::test_::common::copies::lib::mutex::unique_lock;
 use crate::third_party::google_benchmark_chrome::src::src::log::get_null_log_instance;
+use rt::{Place as _, Ptr, Text as _};
 
 /// NOTE: Wrappers for std::mutex and std::unique_lock are provided so that
 /// we can annotate them with thread safety attributes and use the
@@ -21,7 +22,7 @@ impl Mutex {
     pub unsafe fn new() -> Self { Self { mut_: mutex::new() } }
 
     #[inline]
-    pub unsafe fn native_handle(this: *mut Self) -> *mut mutex { &raw mut (*this).mut_ }
+    pub unsafe fn native_handle(&self) -> Ptr<mutex> { self.mut_.p() }
 }
 
 #[repr(C)]
@@ -32,18 +33,18 @@ pub struct MutexLock {
 
 impl MutexLock {
     #[inline]
-    pub unsafe fn new(m: *mut Mutex) -> Self { Self { ml: unique_lock::new(Mutex::native_handle(m)) } }
+    pub unsafe fn new(m: Ptr<Mutex>) -> Self { Self { ml: unique_lock::new(m.native_handle()) } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { unique_lock::destroy(&raw mut (*this).ml); }
+    pub unsafe fn destroy(&self) { self.ml.destroy(); }
 
     #[inline]
-    pub unsafe fn native_handle(this: *mut Self) -> *mut unique_lock { &raw mut (*this).ml }
+    pub unsafe fn native_handle(&self) -> Ptr<unique_lock> { self.ml.p() }
 }
 
 impl rt::Destroy for MutexLock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MutexLock) { MutexLock::destroy(this) }
+    unsafe fn destroy(this: *mut MutexLock) { MutexLock::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -60,7 +61,7 @@ pub struct Barrier {
 
 impl Barrier {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_35(&raw mut (*this).phase_condition); }
+    pub unsafe fn destroy(&self) { dispose_35(self.phase_condition.p().raw()); }
 
     #[inline]
     pub unsafe fn new(num_threads: i32) -> Self {
@@ -75,21 +76,21 @@ impl Barrier {
 
     /// Called by each thread
     #[inline]
-    pub unsafe fn wait(this: *mut Self) -> bool {
-        rt::scoped!(MutexLock, ml = MutexLock::new(&raw mut (*this).lock));
-        let last_thread = Self::create_barrier(this, &raw mut ml);
+    pub unsafe fn wait(&self) -> bool {
+        rt::scoped!(MutexLock, ml = MutexLock::new(self.lock.p()));
+        let last_thread = self.create_barrier(ml.p());
         if last_thread {
-            notify_all(&raw mut (*this).phase_condition);
+            notify_all(self.phase_condition.p().raw());
         }
         last_thread
     }
 
     #[inline]
-    pub unsafe fn remove_thread(this: *mut Self) {
-        let _ml = rt::scoped(MutexLock::new(&raw mut (*this).lock));
-        (*this).running_threads = (*this).running_threads.wrapping_sub(1);
-        if (*this).entered != 0 {
-            notify_all(&raw mut (*this).phase_condition);
+    pub unsafe fn remove_thread(&self) {
+        let _ml = rt::scoped(MutexLock::new(self.lock.p()));
+        self.m().running_threads = self.running_threads.wrapping_sub(1);
+        if self.entered != 0 {
+            notify_all(self.phase_condition.p().raw());
         }
     }
 
@@ -97,25 +98,25 @@ impl Barrier {
     /// entered the barrier.  Returns iff this is the last thread to
     /// enter the barrier.
     #[inline]
-    pub unsafe fn create_barrier(this: *mut Self, ml: *mut MutexLock) -> bool {
+    pub unsafe fn create_barrier(&self, ml: Ptr<MutexLock>) -> bool {
         get_null_log_instance();
-        (*this).entered = (*this).entered.wrapping_add(1);
-        if (*this).entered < (*this).running_threads {
+        self.m().entered = self.entered.wrapping_add(1);
+        if self.entered < self.running_threads {
             // Wait for all threads to enter
-            let phase_number_cp = (*this).phase_number;
+            let phase_number_cp = self.phase_number;
             let cb = move || -> bool {
                 // A thread has aborted in error
-                (*this).phase_number > phase_number_cp || (*this).entered == (*this).running_threads
+                self.phase_number > phase_number_cp || self.entered == self.running_threads
             };
-            condition_variable::wait(&raw mut (*this).phase_condition, MutexLock::native_handle(ml), cb);
-            if (*this).phase_number > phase_number_cp {
+            self.phase_condition.wait(ml.native_handle(), cb);
+            if self.phase_number > phase_number_cp {
                 return false;
             }
             // else (running_threads == entered) and we are the last thread.
         }
         // Last thread has reached the barrier
-        (*this).phase_number = (*this).phase_number.wrapping_add(1);
-        (*this).entered = 0;
+        self.m().phase_number = self.phase_number.wrapping_add(1);
+        self.m().entered = 0;
         true
     }
 }

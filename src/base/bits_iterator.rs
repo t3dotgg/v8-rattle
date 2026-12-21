@@ -6,6 +6,7 @@
 
 use crate::src::base::bits::count_trailing_zeros;
 use crate::src::base::iterator::{iterator_range, make_iterator_range};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,13 +22,13 @@ impl BitsIterator {
     pub unsafe fn deref(self) -> i32 { count_trailing_zeros(self.bits) as i32 }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).bits &= !1usize.wrapping_shl((*this).deref() as u32);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().bits &= !1usize.wrapping_shl((*self).deref() as u32);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn eq(this: *mut Self, other: Self) -> bool { (*this).bits == other.bits }
+    pub unsafe fn eq(&self, other: Self) -> bool { self.bits == other.bits }
 }
 
 /// Returns an iterable over the bits in {bits}, from LSB to MSB.

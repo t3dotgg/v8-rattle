@@ -11,46 +11,44 @@ use crate::lib::ostream::{ostream, shl, shl_2};
 use crate::lib::string::string;
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{StartNode, heap_constant_of, parameter_index_of};
-use crate::src::compiler::compilation_dependencies::CompilationDependencies;
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
-use crate::src::compiler::heap_refs::{
-    ArrowOperatorHelper, ContextCellRef, ContextRef, HeapObjectRef, JSFunctionRef, MapRef, ObjectRef,
-    OptionalContextRef, SourceTextModuleRef,
-};
+use crate::src::compiler::heap_refs::{ContextRef, JSFunctionRef, OptionalContextRef};
+use crate::src::compiler::js_create_lowering::JSCreateLowering;
 use crate::src::compiler::js_graph::JSGraph;
-use crate::src::compiler::js_heap_broker::{JSHeapBroker, make_ref_assume_memory_fence_handle_heap_object, make_ref_handle};
-use crate::src::compiler::js_operator::{JSOperatorBuilder, context_access_of};
+use crate::src::compiler::js_heap_broker::{
+    JSHeapBroker, make_ref_assume_memory_fence_handle_heap_object, make_ref_handle, trace_broker_missing,
+};
+use crate::src::compiler::js_operator::{context_access_of, create_function_context_parameters_of};
 use crate::src::compiler::linkage::Linkage;
-use crate::src::compiler::machine_graph::MachineGraph;
 use crate::src::compiler::node::{Control, Effect, Node};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::property_access_builder::PropertyAccessBuilder;
-use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
-use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::lib::ostream::{endl, shl_context_ref, shl_string_2};
+use crate::src::copies::lib::ostream::{endl_plain, shl_context_ref, shl_string_2};
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::contexts::{Context, ContextCellState, ContextField};
+use crate::src::objects::function_kind::is_derived_constructor;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::ostreams::StdoutStream;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Pair of a context and its distance from some point of reference.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OuterContext {
-    pub context: Handle<Context>,
+    pub context: Handle_2<Context>,
     pub distance: usize,
 }
 
 impl OuterContext {
     #[inline]
-    pub unsafe fn new() -> Self { Self { context: Handle::new(), distance: 0 } }
+    pub unsafe fn new() -> Self { Self { context: Handle_2::new(), distance: 0 } }
 
     #[inline]
-    pub unsafe fn with_context(context_: Handle<Context>, distance_: usize) -> Self {
+    pub unsafe fn with_context(context_: Handle_2<Context>, distance_: usize) -> Self {
         Self { context: context_, distance: distance_ }
     }
 }
@@ -69,43 +67,45 @@ rt::forward!(OuterContext as New: new() -> Self = Self::new);
 #[derive(Clone, Copy)]
 pub struct JSContextSpecialization {
     pub base: AdvancedReducer,
-    pub jsgraph: *mut JSGraph,
+    pub jsgraph: Ptr<JSGraph>,
     pub outer: Maybe<OuterContext>,
     pub closure: MaybeHandle<JSFunction>,
-    pub broker: *mut JSHeapBroker,
+    pub broker: Ptr<JSHeapBroker>,
 }
+
+rt::derives!(JSContextSpecialization, base: AdvancedReducer);
 
 impl JSContextSpecialization {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(&self) { AdvancedReducer::destroy(self); }
 
     #[inline]
     pub unsafe fn new(
-        editor: *mut AdvancedReducerEditor,
-        jsgraph: *mut JSGraph,
-        broker: *mut JSHeapBroker,
+        editor: Ptr<AdvancedReducerEditor>,
+        jsgraph: Ptr<JSGraph>,
+        broker: Ptr<JSHeapBroker>,
         outer: Maybe<OuterContext>,
         closure: MaybeHandle<JSFunction>,
     ) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor), jsgraph, outer, closure, broker };
-        this.base.base.vptr = rt::table!(JS_CONTEXT_SPECIALIZATION_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_CONTEXT_SPECIALIZATION_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"JSContextSpecialization".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"JSContextSpecialization".p() }
 
     #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
+    pub unsafe fn jsgraph(&self) -> Ptr<JSGraph> { self.jsgraph }
 
     #[inline]
-    pub unsafe fn outer(this: *const Self) -> Maybe<OuterContext> { (*this).outer }
+    pub unsafe fn outer(&self) -> Maybe<OuterContext> { self.outer }
 
     #[inline]
-    pub unsafe fn closure(this: *const Self) -> MaybeHandle<JSFunction> { (*this).closure }
+    pub unsafe fn closure(&self) -> MaybeHandle<JSFunction> { self.closure }
 
     #[inline]
-    pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker }
+    pub unsafe fn broker(&self) -> Ptr<JSHeapBroker> { self.broker }
 }
 
 #[repr(C)]
@@ -123,42 +123,41 @@ pub static JS_CONTEXT_SPECIALIZATION_VTABLE: rt::Const<(rt::VTable<JSContextSpec
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: JSContextSpecializationVtable {
-            destroy: JSContextSpecialization::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                JSContextSpecialization::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: JSContextSpecialization::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: JSContextSpecialization::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
 impl JSContextSpecialization {
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Node::opcode(node) {
-            IrOpcodeValue::Parameter => return Self::reduce_parameter(this, node),
-            IrOpcodeValue::JSLoadContextNoCell => return Self::reduce_js_load_context_no_cell(this, node),
-            IrOpcodeValue::JSLoadContext => return Self::reduce_js_load_context(this, node),
-            IrOpcodeValue::JSStoreContextNoCell => return Self::reduce_js_store_context_no_cell(this, node),
-            IrOpcodeValue::JSStoreContext => return Self::reduce_js_store_context(this, node),
-            IrOpcodeValue::JSGetImportMeta => return Self::reduce_js_get_import_meta(this, node),
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.opcode() {
+            IrOpcodeValue::Parameter => return self.reduce_parameter(node),
+            IrOpcodeValue::JSLoadContextNoCell => return self.reduce_js_load_context_no_cell(node),
+            IrOpcodeValue::JSLoadContext => return self.reduce_js_load_context(node),
+            IrOpcodeValue::JSStoreContextNoCell => return self.reduce_js_store_context_no_cell(node),
+            IrOpcodeValue::JSStoreContext => return self.reduce_js_store_context(node),
+            IrOpcodeValue::JSGetImportMeta => return self.reduce_js_get_import_meta(node),
             _ => {}
         }
         Reducer::no_change()
     }
 
-    pub unsafe fn reduce_parameter(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Parameter));
-        let index = parameter_index_of(Node::op(node));
+    pub unsafe fn reduce_parameter(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::Parameter));
+        let index = parameter_index_of(node.op());
         if index == Linkage::JS_CALL_CLOSURE_PARAM_INDEX {
             // Constant-fold the function parameter {node}.
-            let mut function = Handle::<JSFunction>::new();
-            if Self::closure(this).to_handle(&raw mut function) {
-                let value = JSGraph::constant_no_hole_object_ref(
-                    Self::jsgraph(this),
-                    make_ref_handle::<_, JSFunctionRef>((*this).broker, function).base.base.base.base,
-                    Self::broker(this),
+            let mut function = Handle_2::<JSFunction>::new();
+            if self.closure().to_handle(function.p()) {
+                let value = self.jsgraph().constant_no_hole_object_ref(
+                    make_ref_handle::<_, JSFunctionRef>(self.broker, function).base.base.base.base,
+                    self.broker(),
                 );
                 return AdvancedReducer::replace(value);
             }
@@ -167,90 +166,98 @@ impl JSContextSpecialization {
     }
 
     pub unsafe fn simplify_js_load_context_no_cell(
-        this: *mut Self,
-        node: *mut Node,
-        new_context: *mut Node,
+        &self,
+        node: Ptr<Node>,
+        new_context: Ptr<Node>,
         new_depth: usize,
     ) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSLoadContextNoCell));
-        let access = context_access_of(Node::op(node));
-        rt::dcheck!(new_depth <= (*access).depth());
-        if new_depth == (*access).depth() && new_context == NodeProperties::get_context_input(node) {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSLoadContextNoCell));
+        let access = context_access_of(node.op());
+        rt::dcheck!(new_depth <= access.depth());
+        if new_depth == access.depth() && new_context == NodeProperties::get_context_input(node) {
             return Reducer::no_change();
         }
-        let op = JSOperatorBuilder::load_context_no_cell(
-            JSGraph::javascript((*this).jsgraph),
-            new_depth,
-            (*access).index(),
-            (*access).immutable(),
-        );
+        let op = self.jsgraph.javascript().load_context_no_cell(new_depth, access.index(), access.immutable());
         NodeProperties::replace_context_input(node, new_context);
         NodeProperties::change_op(node, op);
         Reducer::changed(node)
     }
 
     pub unsafe fn simplify_js_load_context(
-        this: *mut Self,
-        node: *mut Node,
-        new_context: *mut Node,
+        &self,
+        node: Ptr<Node>,
+        new_context: Ptr<Node>,
         new_depth: usize,
     ) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSLoadContext));
-        let access = context_access_of(Node::op(node));
-        rt::dcheck!(new_depth <= (*access).depth());
-        if new_depth == (*access).depth() && new_context == NodeProperties::get_context_input(node) {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSLoadContext));
+        let access = context_access_of(node.op());
+        rt::dcheck!(new_depth <= access.depth());
+        if new_depth == access.depth() && new_context == NodeProperties::get_context_input(node) {
             return Reducer::no_change();
         }
-        let op = JSOperatorBuilder::load_context(JSGraph::javascript((*this).jsgraph), new_depth, (*access).index());
+        let op = self.jsgraph.javascript().load_context(new_depth, access.index());
         NodeProperties::replace_context_input(node, new_context);
         NodeProperties::change_op(node, op);
         Reducer::changed(node)
     }
 
     pub unsafe fn simplify_js_store_context_no_cell(
-        this: *mut Self,
-        node: *mut Node,
-        new_context: *mut Node,
+        &self,
+        node: Ptr<Node>,
+        new_context: Ptr<Node>,
         new_depth: usize,
     ) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSStoreContextNoCell));
-        let access = context_access_of(Node::op(node));
-        rt::dcheck!(new_depth <= (*access).depth());
-        if new_depth == (*access).depth() && new_context == NodeProperties::get_context_input(node) {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSStoreContextNoCell));
+        let access = context_access_of(node.op());
+        rt::dcheck!(new_depth <= access.depth());
+        if new_depth == access.depth() && new_context == NodeProperties::get_context_input(node) {
             return Reducer::no_change();
         }
-        let op = JSOperatorBuilder::store_context_no_cell(
-            JSGraph::javascript((*this).jsgraph),
-            new_depth,
-            (*access).index(),
-        );
+        let op = self.jsgraph.javascript().store_context_no_cell(new_depth, access.index());
         NodeProperties::replace_context_input(node, new_context);
         NodeProperties::change_op(node, op);
         Reducer::changed(node)
     }
 
     pub unsafe fn simplify_js_store_context(
-        this: *mut Self,
-        node: *mut Node,
-        new_context: *mut Node,
+        &self,
+        node: Ptr<Node>,
+        new_context: Ptr<Node>,
         new_depth: usize,
     ) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSStoreContext));
-        let access = context_access_of(Node::op(node));
-        rt::dcheck!(new_depth <= (*access).depth());
-        if new_depth == (*access).depth() && new_context == NodeProperties::get_context_input(node) {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSStoreContext));
+        let access = context_access_of(node.op());
+        rt::dcheck!(new_depth <= access.depth());
+        if new_depth == access.depth() && new_context == NodeProperties::get_context_input(node) {
             return Reducer::no_change();
         }
-        let op = JSOperatorBuilder::store_context(JSGraph::javascript((*this).jsgraph), new_depth, (*access).index());
+        let op = self.jsgraph.javascript().store_context(new_depth, access.index());
         NodeProperties::replace_context_input(node, new_context);
         NodeProperties::change_op(node, op);
         Reducer::changed(node)
     }
 }
 
+/// Whether the slots of {context} are known not to have a ContextCell. A cell
+/// gets into a slot in two ways: the builtin that makes a context leaves an
+/// UndefinedContextCell in it, which the first store replaces, or a store
+/// initializes a slot that has the hole. JSCreateLowering fills the slots of the
+/// contexts that it allocates with undefined. A slot that has the hole is
+/// initialized by the function that made the context, that is, by the code that
+/// we generate here, which stores plain values. The only exception is `this` of
+/// a derived constructor: an arrow function can call super().
+pub unsafe fn has_no_context_cells(context: Ptr<Node>) -> bool {
+    if !matches!(context.opcode(), IrOpcodeValue::JSCreateFunctionContext) {
+        return false;
+    }
+    let parameters = create_function_context_parameters_of(context.op());
+    JSCreateLowering::can_allocate_function_context_inline(parameters.slot_count())
+        && !is_derived_constructor(parameters.scope_info().function_kind())
+}
+
 // DCHECK_EQ(IrOpcode::Parameter, node->opcode());
-pub unsafe fn is_context_parameter(node: *mut Node) -> bool {
-    parameter_index_of(Node::op(node))
+pub unsafe fn is_context_parameter(node: Ptr<Node>) -> bool {
+    parameter_index_of(node.op())
         == StartNode::new(NodeProperties::get_value_input(node, 0)).context_parameter_index_maybe_non_standard_layout()
 }
 
@@ -259,12 +266,12 @@ pub unsafe fn is_context_parameter(node: *mut Node) -> bool {
 /// specialization context.  If successful, update {distance} to whatever
 /// distance remains from the specialization context.
 pub unsafe fn get_specialization_context(
-    broker: *mut JSHeapBroker,
-    node: *mut Node,
-    distance: *mut usize,
+    broker: Ptr<JSHeapBroker>,
+    node: Ptr<Node>,
+    distance: Ptr<usize>,
     maybe_outer: Maybe<OuterContext>,
 ) -> OptionalContextRef {
-    match Node::opcode(node) {
+    match node.opcode() {
         IrOpcodeValue::HeapConstant => {
             // TODO(jgruber,chromium:1209798): Using ASSUME_MEMORY_FENCE works around
             // the fact that the graph stores handles (and not refs). The assumption
@@ -274,18 +281,15 @@ pub unsafe fn get_specialization_context(
             // the future, we should consider having the graph store ObjectRefs or
             // ObjectData pointer instead, which would make new ref construction here
             // unnecessary.
-            let object = make_ref_assume_memory_fence_handle_heap_object(broker, heap_constant_of(Node::op(node)));
-            if ObjectRef::is_context(&raw const object.base) {
-                return OptionalContextRef::from_ref_context_ref(ObjectRef::as_context(&raw const object.base));
+            let object = make_ref_assume_memory_fence_handle_heap_object(broker, heap_constant_of(node.op()));
+            if object.is_context() {
+                return OptionalContextRef::from_ref_context_ref(object.as_context());
             }
         }
         IrOpcodeValue::Parameter => {
             let mut outer = OuterContext::new();
-            if Maybe::to_ptr(&raw const maybe_outer, &raw mut outer)
-                && is_context_parameter(node)
-                && *distance >= outer.distance
-            {
-                *distance = (*distance).wrapping_sub(outer.distance);
+            if maybe_outer.to_ptr(outer.p()) && is_context_parameter(node) && *distance >= outer.distance {
+                *distance.m() = (*distance).wrapping_sub(outer.distance);
                 return OptionalContextRef::from_ref_context_ref(make_ref_handle(broker, outer.context));
             }
         }
@@ -295,136 +299,88 @@ pub unsafe fn get_specialization_context(
 }
 
 impl JSContextSpecialization {
-    pub unsafe fn reduce_js_load_context_no_cell(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSLoadContextNoCell));
-        let access = context_access_of(Node::op(node));
-        let mut depth = (*access).depth();
+    pub unsafe fn reduce_js_load_context_no_cell(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSLoadContextNoCell));
+        let access = context_access_of(node.op());
+        let mut depth = access.depth();
         // First walk up the context chain in the graph as far as possible.
-        let context = NodeProperties::get_outer_context(node, &raw mut depth);
-        let maybe_concrete = get_specialization_context(Self::broker(this), context, &raw mut depth, Self::outer(this));
+        let context = NodeProperties::get_outer_context(node, depth.p());
+        let maybe_concrete = get_specialization_context(self.broker(), context, depth.p(), self.outer());
         if !maybe_concrete.has_value() {
             // We do not have a concrete context object, so we can only partially reduce
             // the load by folding-in the outer context node.
-            return Self::simplify_js_load_context_no_cell(this, node, context, depth);
+            return self.simplify_js_load_context_no_cell(node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
         let mut concrete = maybe_concrete.value();
-        concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
+        concrete = concrete.previous(self.broker(), depth.p());
         if depth > 0 {
-            if JSHeapBroker::tracing_enabled(Self::broker(this)) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, string);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_2(
-                                shl(
-                                    shl(
-                                        shl(
-                                            shl_context_ref(
-                                                shl(
-                                                    shl(
-                                                        shl_string_2(t.live(), {
-                                                            JSHeapBroker::trace(t_2.p(), Self::broker(this));
-                                                            t_2.live()
-                                                        }),
-                                                        rt::literal(b"Missing \0"),
-                                                    ),
-                                                    rt::literal(b"previous value for context \0"),
-                                                ),
-                                                concrete,
-                                            ),
-                                            rt::literal(b" (\0"),
-                                        ),
-                                        rt::literal(b"../../src/compiler/js-context-specialization.cc\0"),
-                                    ),
-                                    rt::literal(b":\0"),
-                                ),
-                                206,
-                            ),
-                            rt::literal(b")\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
-            return Self::simplify_js_load_context_no_cell(
-                this,
+            trace_broker_missing!(self.broker(), concrete, 224);
+            return self.simplify_js_load_context_no_cell(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
-        if !(*access).immutable()
-            && !CompilationDependencies::depend_on_context_cell_context_ref(
-                JSHeapBroker::dependencies(Self::broker(this)),
+        if !access.immutable()
+            && !self.broker().dependencies().depend_on_context_cell_context_ref(
                 concrete,
-                (*access).index(),
+                access.index(),
                 ContextCellState::Const,
-                Self::broker(this),
+                self.broker(),
             )
         {
             // We found the requested context object but since the context slot is
             // mutable we can only partially reduce the load.
-            return Self::simplify_js_load_context_no_cell(
-                this,
+            return self.simplify_js_load_context_no_cell(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
         // This will hold the final value, if we can figure it out.
-        let maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
+        let maybe_value = concrete.get(self.broker(), access.index() as i32);
         if !maybe_value.has_value() {
-            if JSHeapBroker::tracing_enabled(Self::broker(this)) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, string);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_2(
-                                shl(
-                                    shl(
-                                        shl(
-                                            shl_context_ref(
-                                                shl(
-                                                    shl_2(
-                                                        shl(
-                                                            shl(
-                                                                shl_string_2(t.live(), {
-                                                                    JSHeapBroker::trace(t_2.p(), Self::broker(this));
-                                                                    t_2.live()
-                                                                }),
-                                                                rt::literal(b"Missing \0"),
-                                                            ),
-                                                            rt::literal(b"slot value \0"),
-                                                        ),
-                                                        (*access).index(),
+            if self.broker().tracing_enabled() {
+                rt::object!(t = StdoutStream::construct());
+                rt::object!(string, t_2 = self.broker().trace());
+                shl::<_, 2>(
+                    shl_2(
+                        shl::<_, 2>(
+                            shl::<_, 48>(
+                                shl::<_, 3>(
+                                    shl_context_ref(
+                                        shl::<_, 14>(
+                                            shl_2(
+                                                shl::<_, 12>(
+                                                    shl::<_, 9>(
+                                                        shl_string_2(t, t_2),
+                                                        Ptr::new(rt::literal(b"Missing \0")),
                                                     ),
-                                                    rt::literal(b" for context \0"),
+                                                    Ptr::new(rt::literal(b"slot value \0")),
                                                 ),
-                                                concrete,
+                                                access.index(),
                                             ),
-                                            rt::literal(b" (\0"),
+                                            Ptr::new(rt::literal(b" for context \0")),
                                         ),
-                                        rt::literal(b"../../src/compiler/js-context-specialization.cc\0"),
+                                        concrete,
                                     ),
-                                    rt::literal(b":\0"),
+                                    Ptr::new(rt::literal(b" (\0")),
                                 ),
-                                227,
+                                Ptr::new(rt::literal(b"../../src/compiler/js-context-specialization.cc\0")),
                             ),
-                            rt::literal(b")\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
+                            Ptr::new(rt::literal(b":\0")),
+                        ),
+                        245,
+                    ),
+                    Ptr::new(rt::literal(b")\0")),
+                )
+                .cast::<ostream>()
+                .shl(Some(endl_plain));
             }
-            return Self::simplify_js_load_context_no_cell(
-                this,
+            return self.simplify_js_load_context_no_cell(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
@@ -433,573 +389,333 @@ impl JSContextSpecialization {
         // We must be conservative and check if the value in the slot is currently
         // the hole or undefined. Only if it is neither of these, can we be sure
         // that it won't change anymore.
-        if ObjectRef::is_undefined(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()))
-            || ObjectRef::is_tdz_hole(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()))
+        if Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_undefined()
+            || Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_tdz_hole()
         {
-            return Self::simplify_js_load_context_no_cell(
-                this,
+            return self.simplify_js_load_context_no_cell(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
         // Success. The context load can be replaced with the constant.
-        let constant =
-            JSGraph::constant_no_hole_object_ref((*this).jsgraph, maybe_value.deref_object_ref(), Self::broker(this));
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            constant,
-            ptr::null_mut(),
-            ptr::null_mut(),
-        );
+        let constant = self.jsgraph.constant_no_hole_object_ref(maybe_value.deref_object_ref(), self.broker());
+        self.replace_with_value(node, constant, Ptr::null(), Ptr::null());
         AdvancedReducer::replace(constant)
     }
 
-    pub unsafe fn reduce_js_load_context(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSLoadContext));
-        let access = context_access_of(Node::op(node));
-        rt::dcheck!(!(*access).immutable());
-        let mut depth = (*access).depth();
+    pub unsafe fn reduce_js_load_context(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSLoadContext));
+        let access = context_access_of(node.op());
+        rt::dcheck!(!access.immutable());
+        let mut depth = access.depth();
         // First walk up the context chain in the graph as far as possible.
         let mut effect = NodeProperties::get_effect_input(node, 0);
         let control = NodeProperties::get_control_input(node, 0);
-        let context = NodeProperties::get_outer_context(node, &raw mut depth);
-        let maybe_concrete = get_specialization_context(Self::broker(this), context, &raw mut depth, Self::outer(this));
+        let context = NodeProperties::get_outer_context(node, depth.p());
+        let maybe_concrete = get_specialization_context(self.broker(), context, depth.p(), self.outer());
         if !maybe_concrete.has_value() {
+            if depth == 0 && has_no_context_cells(context) {
+                // Do a normal context load.
+                effect = self.jsgraph().graph().new_node_with_3_nodes(
+                    self.jsgraph()
+                        .simplified()
+                        .load_field(Ptr::to(&mut AccessBuilder::for_context_slot(access.index()))),
+                    context,
+                    effect,
+                    control,
+                );
+                let load = effect;
+                self.replace_with_value(node, load, effect, control);
+                return Reducer::changed(node);
+            }
             // We do not have a concrete context object, so we can only partially reduce
             // the load by folding-in the outer context node.
-            return Self::simplify_js_load_context(this, node, context, depth);
+            return self.simplify_js_load_context(node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
         let mut concrete = maybe_concrete.value();
-        concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
+        concrete = concrete.previous(self.broker(), depth.p());
         if depth > 0 {
-            if JSHeapBroker::tracing_enabled(Self::broker(this)) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, string);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_2(
-                                shl(
-                                    shl(
-                                        shl(
-                                            shl_context_ref(
-                                                shl(
-                                                    shl(
-                                                        shl_string_2(t.live(), {
-                                                            JSHeapBroker::trace(t_2.p(), Self::broker(this));
-                                                            t_2.live()
-                                                        }),
-                                                        rt::literal(b"Missing \0"),
-                                                    ),
-                                                    rt::literal(b"previous value for context \0"),
-                                                ),
-                                                concrete,
-                                            ),
-                                            rt::literal(b" (\0"),
-                                        ),
-                                        rt::literal(b"../../src/compiler/js-context-specialization.cc\0"),
-                                    ),
-                                    rt::literal(b":\0"),
-                                ),
-                                272,
-                            ),
-                            rt::literal(b")\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
-            return Self::simplify_js_load_context(
-                this,
+            trace_broker_missing!(self.broker(), concrete, 299);
+            return self.simplify_js_load_context(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
-        let maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
+        let maybe_value = concrete.get(self.broker(), access.index() as i32);
         if !maybe_value.to_bool()
-            || ObjectRef::is_tdz_hole(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()))
-            || ObjectRef::is_undefined_context_cell(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()))
+            || Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_tdz_hole()
+            || Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_undefined_context_cell()
         {
-            return Self::simplify_js_load_context(
-                this,
+            return self.simplify_js_load_context(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
-        if !ObjectRef::is_context_cell(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref())) {
+        if !Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_context_cell() {
             // Do a normal context load.
-            effect = TFGraph::new_node_with_3_nodes(
-                MachineGraph::graph((*this).jsgraph as *const MachineGraph),
-                SimplifiedOperatorBuilder::load_field(
-                    JSGraph::simplified((*this).jsgraph),
-                    &AccessBuilder::for_context_slot((*access).index()),
-                ),
-                JSGraph::constant_no_hole_object_ref((*this).jsgraph, concrete.base.base, Self::broker(this)),
+            effect = self.jsgraph.graph().new_node_with_3_nodes(
+                self.jsgraph.simplified().load_field(Ptr::to(&mut AccessBuilder::for_context_slot(access.index()))),
+                self.jsgraph.constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 effect,
                 control,
             );
             let load = effect;
-            AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, load, effect, control);
+            self.replace_with_value(node, load, effect, control);
             return Reducer::changed(node);
         }
         // DCHECK(concrete.object()->has_context_cells());
-        let slot_ref = ObjectRef::as_context_cell(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()));
+        let slot_ref = Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().as_context_cell();
         // TODO(victorgomes): Make depend_on_context_cell return the state instead.
-        let state = ContextCellRef::state(&raw const slot_ref);
+        let state = slot_ref.state();
         match state {
             ContextCellState::Const => {
-                let constant = ContextCellRef::tagged_value(&raw const slot_ref, Self::broker(this));
+                let constant = slot_ref.tagged_value(self.broker());
                 if !constant.has_value() {
-                    return Self::simplify_js_load_context(
-                        this,
+                    return self.simplify_js_load_context(
                         node,
-                        JSGraph::constant_no_hole_object_ref(
-                            Self::jsgraph(this),
-                            concrete.base.base,
-                            Self::broker(this),
-                        ),
+                        self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                         depth,
                     );
                 }
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                self.replace_with_value(
                     node,
-                    JSGraph::constant_no_hole_object_ref(
-                        (*this).jsgraph,
-                        constant.deref_object_ref(),
-                        Self::broker(this),
-                    ),
+                    self.jsgraph.constant_no_hole_object_ref(constant.deref_object_ref(), self.broker()),
                     effect,
                     control,
                 );
                 Reducer::changed(node)
             }
             ContextCellState::Smi => {
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                effect = TFGraph::new_node_with_3_nodes(
-                    MachineGraph::graph((*this).jsgraph as *const MachineGraph),
-                    SimplifiedOperatorBuilder::load_field(
-                        JSGraph::simplified((*this).jsgraph),
-                        &AccessBuilder::for_context_cell_tagged_value(),
-                    ),
-                    JSGraph::constant_no_hole_object_ref((*this).jsgraph, slot_ref.base.base, Self::broker(this)),
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                effect = self.jsgraph.graph().new_node_with_3_nodes(
+                    self.jsgraph.simplified().load_field(Ptr::to(&mut AccessBuilder::for_context_cell_tagged_value())),
+                    self.jsgraph.constant_no_hole_object_ref(slot_ref.base.base, self.broker()),
                     effect,
                     control,
                 );
                 let load = effect;
-                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, load, effect, control);
+                self.replace_with_value(node, load, effect, control);
                 Reducer::changed(node)
             }
             ContextCellState::Int32 => {
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                effect = TFGraph::new_node_with_3_nodes(
-                    MachineGraph::graph((*this).jsgraph as *const MachineGraph),
-                    SimplifiedOperatorBuilder::load_field(
-                        JSGraph::simplified((*this).jsgraph),
-                        &AccessBuilder::for_context_cell_int32_value(),
-                    ),
-                    JSGraph::constant_no_hole_object_ref((*this).jsgraph, slot_ref.base.base, Self::broker(this)),
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                effect = self.jsgraph.graph().new_node_with_3_nodes(
+                    self.jsgraph.simplified().load_field(Ptr::to(&mut AccessBuilder::for_context_cell_int32_value())),
+                    self.jsgraph.constant_no_hole_object_ref(slot_ref.base.base, self.broker()),
                     effect,
                     control,
                 );
                 let int32_load = effect;
-                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, int32_load, effect, control);
+                self.replace_with_value(node, int32_load, effect, control);
                 Reducer::changed(node)
             }
             ContextCellState::Float64 => {
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                effect = TFGraph::new_node_with_3_nodes(
-                    MachineGraph::graph((*this).jsgraph as *const MachineGraph),
-                    SimplifiedOperatorBuilder::load_field(
-                        JSGraph::simplified((*this).jsgraph),
-                        &AccessBuilder::for_context_cell_float64_value(),
-                    ),
-                    JSGraph::constant_no_hole_object_ref((*this).jsgraph, slot_ref.base.base, Self::broker(this)),
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                effect = self.jsgraph.graph().new_node_with_3_nodes(
+                    self.jsgraph.simplified().load_field(Ptr::to(&mut AccessBuilder::for_context_cell_float64_value())),
+                    self.jsgraph.constant_no_hole_object_ref(slot_ref.base.base, self.broker()),
                     effect,
                     control,
                 );
                 let double_load = effect;
-                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, double_load, effect, control);
+                self.replace_with_value(node, double_load, effect, control);
                 Reducer::changed(node)
             }
             ContextCellState::Detached => {
-                effect = TFGraph::new_node_with_3_nodes(
-                    MachineGraph::graph((*this).jsgraph as *const MachineGraph),
-                    SimplifiedOperatorBuilder::load_field(
-                        JSGraph::simplified((*this).jsgraph),
-                        &AccessBuilder::for_context_slot((*access).index()),
-                    ),
-                    JSGraph::constant_no_hole_object_ref((*this).jsgraph, concrete.base.base, Self::broker(this)),
+                effect = self.jsgraph.graph().new_node_with_3_nodes(
+                    self.jsgraph.simplified().load_field(Ptr::to(&mut AccessBuilder::for_context_slot(access.index()))),
+                    self.jsgraph.constant_no_hole_object_ref(concrete.base.base, self.broker()),
                     effect,
                     control,
                 );
                 let load = effect;
-                AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, node, load, effect, control);
+                self.replace_with_value(node, load, effect, control);
                 Reducer::changed(node)
             }
         }
     }
 
-    pub unsafe fn reduce_js_store_context_no_cell(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSStoreContextNoCell));
-        let access = context_access_of(Node::op(node));
-        let mut depth = (*access).depth();
+    pub unsafe fn reduce_js_store_context_no_cell(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSStoreContextNoCell));
+        let access = context_access_of(node.op());
+        let mut depth = access.depth();
         // First walk up the context chain in the graph until we reduce the depth to 0
         // or hit a node that does not have a CreateXYZContext operator.
-        let context = NodeProperties::get_outer_context(node, &raw mut depth);
-        let maybe_concrete = get_specialization_context(Self::broker(this), context, &raw mut depth, Self::outer(this));
+        let context = NodeProperties::get_outer_context(node, depth.p());
+        let maybe_concrete = get_specialization_context(self.broker(), context, depth.p(), self.outer());
         if !maybe_concrete.has_value() {
             // We do not have a concrete context object, so we can only partially reduce
             // the load by folding-in the outer context node.
-            return Self::simplify_js_store_context_no_cell(this, node, context, depth);
+            return self.simplify_js_store_context_no_cell(node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
         let mut concrete = maybe_concrete.value();
-        concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
+        concrete = concrete.previous(self.broker(), depth.p());
         if depth > 0 {
-            if JSHeapBroker::tracing_enabled(Self::broker(this)) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, string);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_2(
-                                shl(
-                                    shl(
-                                        shl(
-                                            shl_context_ref(
-                                                shl(
-                                                    shl(
-                                                        shl_string_2(t.live(), {
-                                                            JSHeapBroker::trace(t_2.p(), Self::broker(this));
-                                                            t_2.live()
-                                                        }),
-                                                        rt::literal(b"Missing \0"),
-                                                    ),
-                                                    rt::literal(b"previous value for context \0"),
-                                                ),
-                                                concrete,
-                                            ),
-                                            rt::literal(b" (\0"),
-                                        ),
-                                        rt::literal(b"../../src/compiler/js-context-specialization.cc\0"),
-                                    ),
-                                    rt::literal(b":\0"),
-                                ),
-                                370,
-                            ),
-                            rt::literal(b")\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
-            return Self::simplify_js_store_context_no_cell(
-                this,
+            trace_broker_missing!(self.broker(), concrete, 397);
+            return self.simplify_js_store_context_no_cell(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
-        Self::simplify_js_store_context_no_cell(
-            this,
+        self.simplify_js_store_context_no_cell(
             node,
-            JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+            self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
             depth,
         )
     }
 
-    pub unsafe fn reduce_js_store_context(this: *mut Self, node: *mut Node) -> Reduction {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::JSStoreContext));
-        let access = context_access_of(Node::op(node));
-        let mut depth = (*access).depth();
+    pub unsafe fn reduce_js_store_context(&self, node: Ptr<Node>) -> Reduction {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::JSStoreContext));
+        let access = context_access_of(node.op());
+        let mut depth = access.depth();
         // First walk up the context chain in the graph until we reduce the depth to 0
         // or hit a node that does not have a CreateXYZContext operator.
-        let context = NodeProperties::get_outer_context(node, &raw mut depth);
+        let context = NodeProperties::get_outer_context(node, depth.p());
         let value = NodeProperties::get_value_input(node, 0);
         let mut effect = Effect::new(NodeProperties::get_effect_input(node, 0));
         let control = Control::new(NodeProperties::get_control_input(node, 0));
-        let maybe_concrete = get_specialization_context(Self::broker(this), context, &raw mut depth, Self::outer(this));
+        let maybe_concrete = get_specialization_context(self.broker(), context, depth.p(), self.outer());
         if !maybe_concrete.has_value() {
+            if depth == 0 && has_no_context_cells(context) {
+                // Do a normal context store.
+                let store = self.jsgraph().graph().new_node_node_effect(
+                    self.jsgraph()
+                        .simplified()
+                        .store_field(Ptr::to(&mut AccessBuilder::for_context_slot(access.index())), true),
+                    context,
+                    value,
+                    effect,
+                    control,
+                );
+                self.replace_with_value(node, store, store, control.to_node_ptr());
+                return Reducer::changed(node);
+            }
             // We do not have a concrete context object, so we can only partially reduce
             // the load by folding-in the outer context node.
-            return Self::simplify_js_store_context(this, node, context, depth);
+            return self.simplify_js_store_context(node, context, depth);
         }
         // Now walk up the concrete context chain for the remaining depth.
         let mut concrete = maybe_concrete.value();
-        concrete = ContextRef::previous(&raw const concrete, Self::broker(this), &raw mut depth);
+        concrete = concrete.previous(self.broker(), depth.p());
         if depth > 0 {
-            if JSHeapBroker::tracing_enabled(Self::broker(this)) {
-                {
-                    rt::temp!(t, StdoutStream);
-                    rt::temp!(t_2, string);
-                    StdoutStream::construct(t.p());
-                    ostream::shl(
-                        shl(
-                            shl_2(
-                                shl(
-                                    shl(
-                                        shl(
-                                            shl_context_ref(
-                                                shl(
-                                                    shl(
-                                                        shl_string_2(t.live(), {
-                                                            JSHeapBroker::trace(t_2.p(), Self::broker(this));
-                                                            t_2.live()
-                                                        }),
-                                                        rt::literal(b"Missing \0"),
-                                                    ),
-                                                    rt::literal(b"previous value for context \0"),
-                                                ),
-                                                concrete,
-                                            ),
-                                            rt::literal(b" (\0"),
-                                        ),
-                                        rt::literal(b"../../src/compiler/js-context-specialization.cc\0"),
-                                    ),
-                                    rt::literal(b":\0"),
-                                ),
-                                404,
-                            ),
-                            rt::literal(b")\0"),
-                        ) as *mut ostream,
-                        Some(endl),
-                    );
-                }
-            }
-            return Self::simplify_js_store_context(
-                this,
+            trace_broker_missing!(self.broker(), concrete, 440);
+            return self.simplify_js_store_context(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
-        let maybe_value = ContextRef::get(&raw const concrete, Self::broker(this), (*access).index() as i32);
+        let maybe_value = concrete.get(self.broker(), access.index() as i32);
         if !maybe_value.to_bool()
-            || ObjectRef::is_tdz_hole(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()))
-            || ObjectRef::is_undefined_context_cell(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()))
+            || Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_tdz_hole()
+            || Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_undefined_context_cell()
         {
-            return Self::simplify_js_store_context(
-                this,
+            return self.simplify_js_store_context(
                 node,
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 depth,
             );
         }
-        if !ObjectRef::is_context_cell(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref())) {
+        if !Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().is_context_cell() {
             // Do a normal context store.
-            let store = TFGraph::new_node_node_effect(
-                MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                SimplifiedOperatorBuilder::store_field(
-                    JSGraph::simplified(Self::jsgraph(this)),
-                    &AccessBuilder::for_context_slot((*access).index()),
-                    true,
-                ),
-                JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+            let store = self.jsgraph().graph().new_node_node_effect(
+                self.jsgraph()
+                    .simplified()
+                    .store_field(Ptr::to(&mut AccessBuilder::for_context_slot(access.index())), true),
+                self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                 value,
                 effect,
                 control,
             );
-            AdvancedReducer::replace_with_value(
-                this as *mut AdvancedReducer,
-                node,
-                store,
-                store,
-                control.base.to_node_ptr(),
-            );
+            self.replace_with_value(node, store, store, control.to_node_ptr());
             return Reducer::changed(node);
         }
         // DCHECK(concrete.object()->has_context_cells());
-        let slot_ref = ObjectRef::as_context_cell(ArrowOperatorHelper::arrow(&mut maybe_value.arrow_object_ref()));
-        let mut access_builder = PropertyAccessBuilder::new(Self::jsgraph(this), Self::broker(this));
-        let state = ContextCellRef::state(&raw const slot_ref);
+        let slot_ref = Ptr::to(&mut maybe_value.arrow_object_ref()).arrow().as_context_cell();
+        let access_builder = PropertyAccessBuilder::new(self.jsgraph(), self.broker());
+        let state = slot_ref.state();
         match state {
             ContextCellState::Const => {
-                let constant = ContextCellRef::tagged_value(&raw const slot_ref, Self::broker(this));
+                let constant = slot_ref.tagged_value(self.broker());
                 if !constant.has_value()
-                    || (ObjectRef::is_string(ArrowOperatorHelper::arrow(&mut constant.arrow_object_ref()))
-                        && !ObjectRef::is_internalized_string(ArrowOperatorHelper::arrow(
-                            &mut constant.arrow_object_ref(),
-                        )))
+                    || (Ptr::to(&mut constant.arrow_object_ref()).arrow().is_string()
+                        && !Ptr::to(&mut constant.arrow_object_ref()).arrow().is_internalized_string())
                 {
-                    return Self::simplify_js_store_context(
-                        this,
+                    return self.simplify_js_store_context(
                         node,
-                        JSGraph::constant_no_hole_object_ref(
-                            Self::jsgraph(this),
-                            concrete.base.base,
-                            Self::broker(this),
-                        ),
+                        self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                         depth,
                     );
                 }
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                PropertyAccessBuilder::build_check_value(
-                    &raw mut access_builder,
-                    value,
-                    &raw mut effect,
-                    control,
-                    constant.deref_object_ref(),
-                );
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    effect.base.to_node_ptr(),
-                    effect.base.to_node_ptr(),
-                    control.base.to_node_ptr(),
-                );
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                access_builder.build_check_value(value, effect.p(), control, constant.deref_object_ref());
+                self.replace_with_value(node, effect.to_node_ptr(), effect.to_node_ptr(), control.to_node_ptr());
                 Reducer::changed(node)
             }
             ContextCellState::Smi => {
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                let smi_value = PropertyAccessBuilder::build_check_smi(
-                    &raw mut access_builder,
-                    value,
-                    &raw mut effect,
-                    control,
-                    FeedbackSource::new(),
-                );
-                let smi_store = TFGraph::new_node_node_effect(
-                    MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                    SimplifiedOperatorBuilder::store_field(
-                        JSGraph::simplified(Self::jsgraph(this)),
-                        &AccessBuilder::for_context_cell_tagged_value(),
-                        true,
-                    ),
-                    JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), slot_ref.base.base, Self::broker(this)),
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                let smi_value = access_builder.build_check_smi(value, effect.p(), control, FeedbackSource::new());
+                let smi_store = self.jsgraph().graph().new_node_node_effect(
+                    self.jsgraph()
+                        .simplified()
+                        .store_field(Ptr::to(&mut AccessBuilder::for_context_cell_tagged_value()), true),
+                    self.jsgraph().constant_no_hole_object_ref(slot_ref.base.base, self.broker()),
                     smi_value,
                     effect,
                     control,
                 );
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    smi_store,
-                    smi_store,
-                    control.base.to_node_ptr(),
-                );
+                self.replace_with_value(node, smi_store, smi_store, control.to_node_ptr());
                 Reducer::changed(node)
             }
             ContextCellState::Int32 => {
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                let input_number = PropertyAccessBuilder::build_check_number_fits_int32(
-                    &raw mut access_builder,
-                    value,
-                    &raw mut effect,
-                    control,
-                    FeedbackSource::new(),
-                );
-                let double_store = TFGraph::new_node_node_effect(
-                    MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                    SimplifiedOperatorBuilder::store_field(
-                        JSGraph::simplified(Self::jsgraph(this)),
-                        &AccessBuilder::for_context_cell_int32_value(),
-                        true,
-                    ),
-                    JSGraph::constant_no_hole_object_ref((*this).jsgraph, slot_ref.base.base, Self::broker(this)),
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                let input_number =
+                    access_builder.build_check_number_fits_int32(value, effect.p(), control, FeedbackSource::new());
+                let double_store = self.jsgraph().graph().new_node_node_effect(
+                    self.jsgraph()
+                        .simplified()
+                        .store_field(Ptr::to(&mut AccessBuilder::for_context_cell_int32_value()), true),
+                    self.jsgraph.constant_no_hole_object_ref(slot_ref.base.base, self.broker()),
                     input_number,
                     effect,
                     control,
                 );
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    double_store,
-                    double_store,
-                    control.base.to_node_ptr(),
-                );
+                self.replace_with_value(node, double_store, double_store, control.to_node_ptr());
                 Reducer::changed(node)
             }
             ContextCellState::Float64 => {
-                CompilationDependencies::depend_on_context_cell(
-                    JSHeapBroker::dependencies(Self::broker(this)),
-                    slot_ref,
-                    state,
-                );
-                let input_number = PropertyAccessBuilder::build_check_number(
-                    &raw mut access_builder,
-                    value,
-                    &raw mut effect,
-                    control,
-                    FeedbackSource::new(),
-                );
-                let double_store = TFGraph::new_node_node_effect(
-                    MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                    SimplifiedOperatorBuilder::store_field(
-                        JSGraph::simplified(Self::jsgraph(this)),
-                        &AccessBuilder::for_context_cell_float64_value(),
-                        true,
-                    ),
-                    JSGraph::constant_no_hole_object_ref((*this).jsgraph, slot_ref.base.base, Self::broker(this)),
+                self.broker().dependencies().depend_on_context_cell(slot_ref, state);
+                let input_number = access_builder.build_check_number(value, effect.p(), control, FeedbackSource::new());
+                let double_store = self.jsgraph().graph().new_node_node_effect(
+                    self.jsgraph()
+                        .simplified()
+                        .store_field(Ptr::to(&mut AccessBuilder::for_context_cell_float64_value()), true),
+                    self.jsgraph.constant_no_hole_object_ref(slot_ref.base.base, self.broker()),
                     input_number,
                     effect,
                     control,
                 );
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    double_store,
-                    double_store,
-                    control.base.to_node_ptr(),
-                );
+                self.replace_with_value(node, double_store, double_store, control.to_node_ptr());
                 Reducer::changed(node)
             }
             ContextCellState::Detached => {
-                let store = TFGraph::new_node_node_effect(
-                    MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                    SimplifiedOperatorBuilder::store_field(
-                        JSGraph::simplified(Self::jsgraph(this)),
-                        &AccessBuilder::for_context_slot((*access).index()),
-                        true,
-                    ),
-                    JSGraph::constant_no_hole_object_ref(Self::jsgraph(this), concrete.base.base, Self::broker(this)),
+                let store = self.jsgraph().graph().new_node_node_effect(
+                    self.jsgraph()
+                        .simplified()
+                        .store_field(Ptr::to(&mut AccessBuilder::for_context_slot(access.index())), true),
+                    self.jsgraph().constant_no_hole_object_ref(concrete.base.base, self.broker()),
                     value,
                     effect,
                     control,
                 );
-                AdvancedReducer::replace_with_value(
-                    this as *mut AdvancedReducer,
-                    node,
-                    store,
-                    store,
-                    control.base.to_node_ptr(),
-                );
+                self.replace_with_value(node, store, store, control.to_node_ptr());
                 Reducer::changed(node)
             }
         }
@@ -1007,25 +723,23 @@ impl JSContextSpecialization {
 }
 
 pub unsafe fn get_module_context(
-    broker: *mut JSHeapBroker,
-    node: *mut Node,
+    broker: Ptr<JSHeapBroker>,
+    node: Ptr<Node>,
     maybe_context: Maybe<OuterContext>,
 ) -> OptionalContextRef {
     let mut depth: usize = usize::MAX;
-    let context = NodeProperties::get_outer_context(node, &raw mut depth);
+    let context = NodeProperties::get_outer_context(node, depth.p());
     let find_context = move |mut c: ContextRef| -> OptionalContextRef {
-        while MapRef::instance_type(&HeapObjectRef::map(&raw const c.base, broker))
-            != instance_types::MODULE_CONTEXT_TYPE
-        {
+        while c.map(broker).instance_type() != instance_types::MODULE_CONTEXT_TYPE {
             let mut depth: usize = 1;
-            c = ContextRef::previous(&raw const c, broker, &raw mut depth);
+            c = c.previous(broker, depth.p());
             if depth != 0 {
                 return OptionalContextRef::new();
             }
         }
         OptionalContextRef::from_ref_context_ref(c)
     };
-    match Node::opcode(context) {
+    match context.opcode() {
         IrOpcodeValue::HeapConstant => {
             // TODO(jgruber,chromium:1209798): Using ASSUME_MEMORY_FENCE works around
             // the fact that the graph stores handles (and not refs). The assumption
@@ -1035,14 +749,14 @@ pub unsafe fn get_module_context(
             // the future, we should consider having the graph store ObjectRefs or
             // ObjectData pointer instead, which would make new ref construction here
             // unnecessary.
-            let object = make_ref_assume_memory_fence_handle_heap_object(broker, heap_constant_of(Node::op(context)));
-            if ObjectRef::is_context(&raw const object.base) {
-                return find_context(ObjectRef::as_context(&raw const object.base));
+            let object = make_ref_assume_memory_fence_handle_heap_object(broker, heap_constant_of(context.op()));
+            if object.is_context() {
+                return find_context(object.as_context());
             }
         }
         IrOpcodeValue::Parameter => {
             let mut outer = OuterContext::new();
-            if Maybe::to_ptr(&raw const maybe_context, &raw mut outer) && is_context_parameter(context) {
+            if maybe_context.to_ptr(outer.p()) && is_context_parameter(context) {
                 return find_context(make_ref_handle::<_, ContextRef>(broker, outer.context));
             }
         }
@@ -1052,43 +766,32 @@ pub unsafe fn get_module_context(
 }
 
 impl JSContextSpecialization {
-    pub unsafe fn reduce_js_get_import_meta(this: *mut Self, node: *mut Node) -> Reduction {
-        let maybe_context = get_module_context(Self::broker(this), node, Self::outer(this));
+    pub unsafe fn reduce_js_get_import_meta(&self, node: Ptr<Node>) -> Reduction {
+        let maybe_context = get_module_context(self.broker(), node, self.outer());
         if !maybe_context.has_value() {
             return Reducer::no_change();
         }
         let context = maybe_context.value();
-        let module = ContextRef::get(&raw const context, Self::broker(this), ContextField::EXTENSION_INDEX as i32);
+        let module = context.get(self.broker(), ContextField::EXTENSION_INDEX as i32);
         if !module.has_value() {
             return Reducer::no_change();
         }
-        let import_meta = SourceTextModuleRef::import_meta(
-            &ObjectRef::as_source_text_module(ArrowOperatorHelper::arrow(&mut module.arrow_object_ref())),
-            Self::broker(this),
-        );
+        let import_meta =
+            Ptr::to(&mut module.arrow_object_ref()).arrow().as_source_text_module().import_meta(self.broker());
         if !import_meta.has_value() {
             return Reducer::no_change();
         }
-        if ObjectRef::is_the_hole(ArrowOperatorHelper::arrow(&mut import_meta.arrow_object_ref())) {
+        if Ptr::to(&mut import_meta.arrow_object_ref()).arrow().is_the_hole() {
             // The import.meta object has not yet been created. Let JSGenericLowering
             // replace the operator with a runtime call.
             return Reducer::no_change();
         }
         // DCHECK(import_meta->is_js_object());
-        let import_meta_const = JSGraph::constant_no_hole_object_ref(
-            Self::jsgraph(this),
-            import_meta.deref_object_ref(),
-            Self::broker(this),
-        );
-        AdvancedReducer::replace_with_value(
-            this as *mut AdvancedReducer,
-            node,
-            import_meta_const,
-            ptr::null_mut(),
-            ptr::null_mut(),
-        );
+        let import_meta_const =
+            self.jsgraph().constant_no_hole_object_ref(import_meta.deref_object_ref(), self.broker());
+        self.replace_with_value(node, import_meta_const, Ptr::null(), Ptr::null());
         Reducer::changed(import_meta_const)
     }
 
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { JSGraph::isolate(Self::jsgraph(this)) }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.jsgraph().isolate() }
 }

@@ -6,6 +6,7 @@
 // From src/base/numbers/cached-powers.cc, src/base/numbers/cached-powers.h
 
 use crate::src::base::numbers::diy_fp::DiyFp;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -126,8 +127,8 @@ impl PowersOfTenCache {
     pub unsafe fn get_cached_power_for_binary_exponent_range(
         min_exponent: i32,
         max_exponent: i32,
-        power: *mut DiyFp,
-        decimal_exponent: *mut i32,
+        power: Ptr<DiyFp>,
+        decimal_exponent: Ptr<i32>,
     ) {
         let q = DiyFp::SIGNIFICAND_SIZE;
         // Some platforms return incorrect sign on 0 result. We can ignore that here,
@@ -136,13 +137,13 @@ impl PowersOfTenCache {
         let foo = CACHED_POWERS_OFFSET;
         let index = foo.wrapping_add(rt::f64_to_i32(k)).wrapping_sub(1) / *DECIMAL_EXPONENT_DISTANCE.p() + 1;
         // DCHECK(0 <= index && index < kCachedPowersLength);
-        let cached_power = *(CACHED_POWERS.p() as *const CachedPower).offset(index as isize);
+        let cached_power = *CACHED_POWERS.p().cast::<CachedPower>().offset(index as isize);
         rt::dcheck!(min_exponent <= cached_power.binary_exponent as i32);
         rt::dcheck!(cached_power.binary_exponent as i32 <= max_exponent);
-        *decimal_exponent = cached_power.decimal_exponent as i32;
-        DiyFp::assign_move(
-            power,
-            &mut DiyFp::with_usize(cached_power.significand, cached_power.binary_exponent as i32),
-        );
+        *decimal_exponent.m() = cached_power.decimal_exponent as i32;
+        power.assign_move(Ptr::to(&mut DiyFp::with_usize(
+            cached_power.significand,
+            cached_power.binary_exponent as i32,
+        )));
     }
 }

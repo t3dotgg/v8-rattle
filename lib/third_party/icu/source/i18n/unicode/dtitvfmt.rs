@@ -28,6 +28,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::fpositer::FieldPosition
 use crate::lib::third_party::icu::source::i18n::unicode::smpdtfmt::SimpleDateFormat;
 use crate::lib::third_party::icu::source::i18n::unicode::timezone::TimeZone;
 use crate::opaque::FormattedDateIntervalData;
+use rt::{Place as _, Ptr, Text as _};
 
 /// An immutable class containing the result of a date interval formatting operation.
 ///
@@ -48,9 +49,11 @@ use crate::opaque::FormattedDateIntervalData;
 #[derive(Clone, Copy)]
 pub struct FormattedDateInterval {
     pub base: FormattedValue,
-    pub f_data: *mut FormattedDateIntervalData,
+    pub f_data: Ptr<FormattedDateIntervalData>,
     pub f_error_code: UErrorCode,
 }
+
+rt::derives!(FormattedDateInterval, base: FormattedValue);
 
 impl rt::Destroy for FormattedDateInterval {
     #[inline(always)]
@@ -246,25 +249,27 @@ impl rt::Destroy for FormattedDateInterval {
 pub struct DateIntervalFormat {
     pub base: Format,
     /// The interval patterns for this locale.
-    pub f_info: *mut DateIntervalInfo,
+    pub f_info: Ptr<DateIntervalInfo>,
     /// The DateFormat object used to format single pattern
-    pub f_date_format: *mut SimpleDateFormat,
+    pub f_date_format: Ptr<SimpleDateFormat>,
     /// The 2 calendars with the from and to date.
     /// could re-use the calendar in fDateFormat,
     /// but keeping 2 calendars make it clear and clean.
-    pub f_from_calendar: *mut Calendar,
-    pub f_to_calendar: *mut Calendar,
+    pub f_from_calendar: Ptr<Calendar>,
+    pub f_to_calendar: Ptr<Calendar>,
     pub f_locale: Locale,
     /// Following are interval information relevant (locale) to this formatter.
     pub f_skeleton: UnicodeString,
     pub f_interval_patterns: [PatternInfo; DateIntervalInfo::IPI_MAX_INDEX as usize],
     /// Patterns for fallback formatting.
-    pub f_date_pattern: *mut UnicodeString,
-    pub f_time_pattern: *mut UnicodeString,
-    pub f_date_time_format: *mut UnicodeString,
+    pub f_date_pattern: Ptr<UnicodeString>,
+    pub f_time_pattern: Ptr<UnicodeString>,
+    pub f_date_time_format: Ptr<UnicodeString>,
     /// Other formatting information
     pub f_capitalization_context: UDisplayContext,
 }
+
+rt::derives!(DateIntervalFormat, base: Format);
 
 /// This is for ICU internal use only. Please do not use.
 /// Save the interval pattern information.

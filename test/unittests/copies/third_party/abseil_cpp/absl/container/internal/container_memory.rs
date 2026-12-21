@@ -17,32 +17,31 @@
 use std::marker::PhantomData;
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::functional::equal_to;
-use crate::lib::memory::{allocator, allocator_traits};
+use crate::lib::memory::{AllocatorStringPairFn, allocator, allocator_traits};
 use crate::lib::new::launder;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::tuple::{tuple_0, tuple_1_2};
+use crate::lib::tuple::{tuple_1, tuple_2};
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::{PairRawHashSetIteratorBool_10, PairStringBasicStringMoveOnlyAny, pair, piecewise_construct_t};
+use crate::lib::utility::{PairStringBasicStringMoveOnlyAny, pair, piecewise_construct_t};
 use crate::lib::vector::vector;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::IS_LAYOUT_COMPATIBLE_VALUE;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    AlignedType, EqualElement, HashElement, HashElementString, HashKey, HashKeyDFAState, HashKeyFastTypeIdType,
-    HashKeyI32U32, HashKeyI32Vector, HashKeyI8, HashKeyRegexp, HashKeySnapshotScopeId, HashKeyStringBasicString,
+    AlignedType, EqualElement, HashElement, HashKey, HashKeyDFAState, HashKeyFastTypeIdType, HashKeyI32U32,
+    HashKeyI32Vector, HashKeyI8, HashKeyRegexp, HashKeySnapshotScopeId, HashKeyStringBasicString,
     HashKeyStringDictionaryEntry, HashKeyU16, HashKeyU16Vector, HashKeyU8, HashKeyU8Vector, MapSlotPolicyMoveOnlyAny,
-    MapSlotTypeMoveOnlyAny, is_destruction_trivial,
+    MapSlotTypeMoveOnlyAny, map_slot_policy, map_slot_type, pair_const_first, type_erased_apply_to_slot_fn,
+    type_erased_apply_to_slot_fn_0,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqHash, StringEq};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{EmplaceDecomposable, raw_hash_set_2};
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashI32, HashU16, HashU8, HashWithSeed};
-use crate::third_party::fuzztest::src::fuzztest::internal::any::MoveOnlyAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 use crate::third_party::re2::src::re2::dfa::{DFAState, StateEqual, StateHash};
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 use crate::third_party::re2::src::re2::prefilter_tree::{PrefilterEqual, PrefilterHash};
 use crate::third_party::re2::src::re2::regexp::Regexp;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C, align(2))]
 #[derive(Clone, Copy)]
@@ -60,81 +59,85 @@ pub struct AlignedType2 {
 /// threshold (usually either alignof(std::max_align_t) or alignof(void*)).
 /// Allocate() doesn't apply alignment corrections. If the underlying allocator
 /// returns insufficiently alignment pointer, that's what you are going to get.
-pub unsafe fn allocate(alloc_: *mut allocator<i8>, n: usize) -> *mut rt::c_void {
+pub unsafe fn allocate(alloc_: Ptr<allocator<i8>>, n: usize) -> Ptr<rt::c_void> {
     // On macOS, "mem_alloc" is a #define with one argument defined in
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
     // with the "foo(bar)" syntax.
     let mut my_mem_alloc = allocator::<AlignedType<1, i8>>::new(*alloc_);
-    let p = allocator_traits::allocate::<AlignedType<1, i8>>(
-        &raw mut my_mem_alloc,
+    let p = allocator_traits::<allocator<AlignedType<1, i8>>>::allocate(
+        my_mem_alloc.p(),
         n.wrapping_add(size_of::<AlignedType<1, i8>>()).wrapping_sub(1),
-    ) as *mut rt::c_void;
+    )
+    .cast::<rt::c_void>();
     p
 }
 
 /// The pointer must have been previously obtained by calling
 /// Allocate<Alignment>(alloc, n).
-pub unsafe fn deallocate(alloc_: *mut allocator<i8>, p: *mut rt::c_void, n: usize) {
+pub unsafe fn deallocate(alloc_: Ptr<allocator<i8>>, p: Ptr<rt::c_void>, n: usize) {
     // On macOS, "mem_alloc" is a #define with one argument defined in
     // rpc/types.h, so we can't name the variable "mem_alloc" and initialize it
     // with the "foo(bar)" syntax.
     let mut my_mem_alloc = allocator::<AlignedType<1, i8>>::new(*alloc_);
-    allocator_traits::deallocate(
-        &raw mut my_mem_alloc,
-        p as *mut AlignedType<1, i8>,
+    allocator_traits::<allocator<AlignedType<1, i8>>>::deallocate(
+        my_mem_alloc.p(),
+        p.cast(),
         n.wrapping_add(size_of::<AlignedType<1, i8>>()).wrapping_sub(1),
     );
 }
 
+/// A helper function for implementing apply() in map policies.
+pub unsafe fn decompose_pair(
+    f: Ptr<EqualElement<string, StringEq, Ptr<string>>>,
+    p: Ptr<pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>,
+) -> bool {
+    // The code here is tricky because a naive std::forward<Pair>(p).second would
+    // incorrectly turn into an lvalue when second_type is an rvalue reference.
+    f.call(pair_const_first(p), p.first.p(), p.second.p())
+}
+
 /// A helper function for implementing apply() in set policies.
-pub unsafe fn decompose_value_string_view(f: EqualElement<string_view, StringEq>, arg: *mut string) -> bool {
-    let key = arg as *const string;
+pub unsafe fn decompose_value(f: EqualElement<string_view, StringEq>, arg: Ptr<string>) -> bool {
+    let key = arg;
     f.call_string(key, arg)
 }
 
-pub unsafe fn decompose_value_emplace_decomposable(
-    f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<string>>>,
-    arg: *mut string,
-) -> PairRawHashSetIteratorBool_10 {
-    let key = arg as *const string;
-    EmplaceDecomposable::<raw_hash_set_2<FlatHashSetPolicy<string>>>::call_2::<*mut string>(f, key, arg)
+impl map_slot_policy<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>> {
+    #[inline]
+    pub unsafe fn construct_ptr_fn(
+        alloc_: Ptr<AllocatorStringPairFn>,
+        slot: Ptr<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>,
+        args: Ptr<piecewise_construct_t>,
+        args_2: Ptr<tuple_1<Ptr<string>>>,
+        args_3: Ptr<tuple_2<Ptr<Option<unsafe fn()>>, Ptr<Option<unsafe fn()>>>>,
+    ) {
+        Self::emplace(slot);
+        if IS_LAYOUT_COMPATIBLE_VALUE {
+            allocator_traits::<AllocatorStringPairFn>::construct_with_3_args::<
+                pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
+                _,
+                _,
+                _,
+                _,
+            >(*alloc_, slot.mutable_value(), *args, *args_2, *args_3);
+        } else {
+            allocator_traits::<AllocatorStringPairFn>::construct_with_3_args(
+                *alloc_,
+                slot.value.p(),
+                *args,
+                *args_2,
+                *args_3,
+            );
+        }
+    }
 }
 
 impl MapSlotPolicyMoveOnlyAny {
     #[inline]
-    pub unsafe fn construct_ptr(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        slot: *mut MapSlotTypeMoveOnlyAny,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut string_view>,
-        args_3: *mut tuple_0,
-    ) {
-        Self::emplace(slot);
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::construct_string_ref_pair(*alloc_, (*slot).mutable_value(), *args, *args_2, *args_3);
-        } else {
-            allocator_traits::construct_string_ref_pair(*alloc_, &raw mut (*slot).value, *args, *args_2, *args_3);
-        }
-    }
-
-    #[inline]
-    pub unsafe fn destroy_string_basic_string(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        slot: *mut MapSlotTypeMoveOnlyAny,
-    ) -> false_type {
-        if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::destroy_pair_5::<string, MoveOnlyAny>(*alloc_, (*slot).mutable_value());
-        } else {
-            allocator_traits::destroy_pair_5(*alloc_, &raw mut (*slot).value);
-        }
-        is_destruction_trivial()
-    }
-
-    #[inline]
     pub unsafe fn transfer_string_basic_string(
-        alloc_: *mut allocator<PairStringBasicStringMoveOnlyAny>,
-        new_slot: *mut MapSlotTypeMoveOnlyAny,
-        old_slot: *mut MapSlotTypeMoveOnlyAny,
+        alloc_: Ptr<allocator<PairStringBasicStringMoveOnlyAny>>,
+        new_slot: Ptr<MapSlotTypeMoveOnlyAny>,
+        old_slot: Ptr<MapSlotTypeMoveOnlyAny>,
     ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
@@ -146,361 +149,316 @@ impl MapSlotPolicyMoveOnlyAny {
         if is_relocatable.to_value_type::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             rt::memcpy_inline(
-                launder(&raw mut (*new_slot).value) as *mut rt::c_void,
-                &raw mut (*old_slot).value as *const rt::c_void,
+                launder(new_slot.value.p()).cast::<rt::c_void>(),
+                old_slot.value.p().cast::<rt::c_void>(),
                 size_of::<PairStringBasicStringMoveOnlyAny>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::construct_pair_pair(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
-        } else {
-            allocator_traits::construct_string_move_allocator_ref_2(
+            allocator_traits::construct_string_move_string_pair(
                 *alloc_,
-                &raw mut (*new_slot).value,
-                &raw mut (*old_slot).value,
+                new_slot.mutable_value(),
+                old_slot.mutable_value(),
             );
+        } else {
+            allocator_traits::<allocator<PairStringBasicStringMoveOnlyAny>>::construct_with_arg::<
+                _,
+                PairStringBasicStringMoveOnlyAny,
+                _,
+                _,
+                0,
+                0,
+                false,
+            >(*alloc_, new_slot.value.p(), old_slot.value.p());
         }
-        Self::destroy_string_basic_string(alloc_, old_slot);
+        Self::destroy::<PairStringBasicStringMoveOnlyAny>(alloc_, old_slot);
         is_relocatable
     }
 }
 
 impl HashElement<Hash<u8>, true, 0> {
     #[inline]
-    pub unsafe fn call_u8(this: *const Self, key: i8) -> usize {
+    pub unsafe fn call_u8(&self, key: i8) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_i8(Hash::<u8> { _empty: 0, _of: PhantomData }, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_i8(Hash::<u8> { _empty: 0, _of: PhantomData }, key, self.seed)
     }
 }
 
 impl HashElement<Hash<u32>, true, 0> {
     #[inline]
-    pub unsafe fn call_u32(this: *const Self, key: i32) -> usize {
+    pub unsafe fn call_u32(&self, key: i32) -> usize {
         // TODO(b/384509507): resolve `no header providing
         // "absl::hash_internal::SupportsHashWithSeed" is directly included`.
         // Maybe we should make "internal/hash.h" be a separate library.
-        rt::zeroed!(HashWithSeed).hash_i32_u32(Hash::<u32> { _empty: 0, _of: PhantomData }, key, (*this).seed)
+        rt::zeroed!(HashWithSeed).hash_i32(Hash::<u32> { _empty: 0, _of: PhantomData }, key, self.seed)
     }
 }
 
 impl HashElement<StateHash, false, 8> {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *mut DFAState, p2: *mut *mut DFAState) -> usize {
+    pub unsafe fn call(&self, key: Ptr<DFAState>, p2: Ptr<Ptr<DFAState>>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        StateHash { _empty: 0 }.call(key) ^ (*this).seed
+        StateHash { _empty: 0 }.call(key) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_state_hash(this: *const Self, key: *mut DFAState) -> usize {
+    pub unsafe fn call_state_hash(&self, key: Ptr<DFAState>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        StateHash { _empty: 0 }.call(key) ^ (*this).seed
+        StateHash { _empty: 0 }.call(key) ^ self.seed
     }
 }
 
 impl HashElement<PrefilterHash, false, 8> {
     #[inline]
-    pub unsafe fn call(this: *const Self, key: *mut Prefilter, p2: *mut *mut Prefilter) -> usize {
+    pub unsafe fn call(&self, key: Ptr<Prefilter>, p2: Ptr<Ptr<Prefilter>>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        PrefilterHash { _empty: 0 }.call(key) ^ (*this).seed
+        PrefilterHash { _empty: 0 }.call(key) ^ self.seed
     }
 
     #[inline]
-    pub unsafe fn call_prefilter_hash(this: *const Self, key: *mut Prefilter) -> usize {
+    pub unsafe fn call_prefilter_hash(&self, key: Ptr<Prefilter>) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        PrefilterHash { _empty: 0 }.call(key) ^ (*this).seed
+        PrefilterHash { _empty: 0 }.call(key) ^ self.seed
+    }
+}
+
+impl HashKey<StateHash, Ptr<DFAState>, false, 8> {
+    #[inline]
+    pub unsafe fn call(&self, seed: usize) -> usize {
+        HashElement::<StateHash, false, 8>::new(StateHash { _empty: 0 }, seed).call_state_hash(self.key)
+    }
+
+    pub unsafe fn get_hash_plain_dfa_state(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKey<PrefilterHash, Ptr<Prefilter>, false, 8> {
+    #[inline]
+    pub unsafe fn call(&self, seed: usize) -> usize {
+        HashElement::<PrefilterHash, false, 8>::new(PrefilterHash { _empty: 0 }, seed).call_prefilter_hash(self.key)
+    }
+
+    pub unsafe fn get_hash_plain_prefilter(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKeyDFAState {
+    pub unsafe fn get_hash_plain_dfa_state(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKeyRegexp {
+    pub unsafe fn get_hash_plain_regexp(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKeyStringBasicString {
+    pub unsafe fn get_hash_plain_string_basic_string(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+}
+
+impl HashKeyFastTypeIdType {
+    pub unsafe fn get_hash_plain_fast_type_id_type(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+}
+
+impl HashKeyStringDictionaryEntry {
+    pub unsafe fn get_hash_plain_string_dictionary_entry(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+}
+
+impl HashKeyI32Vector {
+    pub unsafe fn get_hash_plain_i32_vector(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
+}
+
+impl HashKeyU8Vector {
+    pub unsafe fn get_hash_plain_u8_vector(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKeyU16Vector {
+    pub unsafe fn get_hash_plain_u16_vector(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
     }
 }
 
 impl HashKeyI8 {
-    #[inline]
-    pub unsafe fn call_u8(this: *const Self, seed: usize) -> usize {
-        HashElement::<Hash<u8>, true, 0>::call_u8(
-            &HashElement::<Hash<u8>, true, 0>::new(Hash::<u8> { _empty: 0, _of: PhantomData }, seed),
-            (*this).key,
-        )
-    }
-
-    /// Static version of the above to pass to type erased functions.
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call_u8(data as *const Self, seed) }
-}
-
-impl HashKeyI32U32 {
-    #[inline]
-    pub unsafe fn call_u32(this: *const Self, seed: usize) -> usize {
-        HashElement::<Hash<u32>, true, 0>::call_u32(
-            &HashElement::<Hash<u32>, true, 0>::new(Hash::<u32> { _empty: 0, _of: PhantomData }, seed),
-            (*this).key,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call_u32(data as *const Self, seed) }
-}
-
-impl HashKey<StateHash, *mut DFAState, false, 8> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, seed: usize) -> usize {
-        HashElement::<StateHash, false, 8>::call_state_hash(
-            &HashElement::<StateHash, false, 8>::new(StateHash { _empty: 0 }, seed),
-            (*this).key,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKey<PrefilterHash, *mut Prefilter, false, 8> {
-    #[inline]
-    pub unsafe fn call(this: *const Self, seed: usize) -> usize {
-        HashElement::<PrefilterHash, false, 8>::call_prefilter_hash(
-            &HashElement::<PrefilterHash, false, 8>::new(PrefilterHash { _empty: 0 }, seed),
-            (*this).key,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyDFAState {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyRegexp {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyStringBasicString {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyFastTypeIdType {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyStringDictionaryEntry {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyI32Vector {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyU8Vector {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyU16Vector {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_i8(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyU8 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_u8(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+}
+
+impl HashKeyI32U32 {
+    pub unsafe fn get_hash_plain_i32(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyU16 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_u16(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeySnapshotScopeId {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_snapshot_scope_id(p0: *mut rt::c_void, p1: usize) -> usize {
+        Self::get_hash(Ptr::new(p0), p1)
+    }
 }
 
 impl EqualElement<i8, equal_to<u8>> {
     #[inline]
-    pub unsafe fn call_u8(self, lhs: u8, p2: *mut u8) -> bool {
+    pub unsafe fn call_u8(self, lhs: u8, p2: Ptr<u8>) -> bool {
         return equal_to::<u8> { _empty: 0, _of: PhantomData }.call_2(lhs, self.rhs as u8);
     }
 }
 
 impl EqualElement<i32, equal_to<u32>> {
     #[inline]
-    pub unsafe fn call_u32(self, lhs: u32, p2: *mut u32) -> bool {
+    pub unsafe fn call_u32(self, lhs: u32, p2: Ptr<u32>) -> bool {
         return equal_to::<u32> { _empty: 0, _of: PhantomData }.call_2(lhs, self.rhs as u32);
     }
 }
 
-impl EqualElement<*mut DFAState, StateEqual> {
+impl EqualElement<Ptr<DFAState>, StateEqual> {
     #[inline]
-    pub unsafe fn call(self, lhs: *mut DFAState, p2: *mut *mut DFAState) -> bool {
+    pub unsafe fn call(self, lhs: Ptr<DFAState>, p2: Ptr<Ptr<DFAState>>) -> bool {
         return StateEqual { _empty: 0 }.call(lhs, self.rhs);
     }
 }
 
-impl EqualElement<*mut Prefilter, PrefilterEqual> {
+impl EqualElement<Ptr<Prefilter>, PrefilterEqual> {
     #[inline]
-    pub unsafe fn call(self, lhs: *mut Prefilter, p2: *mut *mut Prefilter) -> bool {
+    pub unsafe fn call(self, lhs: Ptr<Prefilter>, p2: Ptr<Ptr<Prefilter>>) -> bool {
         return PrefilterEqual { _empty: 0 }.call(lhs, self.rhs);
     }
 }
 
-impl EqualElement<string, StringEq, *const string> {
+impl EqualElement<string, StringEq, Ptr<string>> {
     #[inline]
     pub unsafe fn call(
-        this: *const Self,
-        lhs: *const string,
-        p2: *const string,
-        p3: *mut pair<Option<unsafe fn()>, Option<unsafe fn()>>,
+        &self,
+        lhs: Ptr<string>,
+        p2: Ptr<string>,
+        p3: Ptr<pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
     ) -> bool {
-        return StringEq { _empty: 0 }
-            .call(string::to_basic_string_view(lhs), string::to_basic_string_view((*this).rhs));
+        return StringEq { _empty: 0 }.call(lhs.to_basic_string_view(), self.rhs.to_basic_string_view());
     }
 
     #[inline]
-    pub unsafe fn call_string(this: *const Self, lhs: *const string, p2: *mut string) -> bool {
-        return StringEq { _empty: 0 }
-            .call(string::to_basic_string_view(lhs), string::to_basic_string_view((*this).rhs));
+    pub unsafe fn call_string(&self, lhs: Ptr<string>, p2: Ptr<string>) -> bool {
+        return StringEq { _empty: 0 }.call(lhs.to_basic_string_view(), self.rhs.to_basic_string_view());
     }
 }
 
 impl EqualElement<string_view, StringEq> {
     #[inline]
-    pub unsafe fn call_string(self, lhs: *const string, p2: *mut string) -> bool {
-        return StringEq { _empty: 0 }.call(string::to_basic_string_view(lhs), self.rhs);
+    pub unsafe fn call_string(self, lhs: Ptr<string>, p2: Ptr<string>) -> bool {
+        return StringEq { _empty: 0 }.call(lhs.to_basic_string_view(), self.rhs);
     }
 }
 
-/// Type erased function to apply `Fn` to data inside of the `slot`.
-/// The data is expected to have type `T`.
-pub unsafe fn type_erased_apply_to_slot_fn_hash_eq_hash_dfa_state(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_hash_eq_hash_dfa_state(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut DFAState>;
-    HashElement::<HashEqHash<*mut DFAState>, true, 0>::call::<*mut DFAState, _>(
-        &HashElement::<HashEqHash<*mut DFAState>, true, 0>::new(*f, seed),
-        *(slot as *const *mut DFAState),
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<DFAState>>, Ptr<DFAState>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_hash_eq_hash_regexp(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Regexp>>, Ptr<Regexp>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_fast_type_id_type(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn::<Hash<FastTypeIdType>, FastTypeIdType, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_string(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn_0::<Hash<DictionaryEntry<string>>, DictionaryEntry<string>>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_hash_eq_hash_regexp(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const HashEqHash<*mut Regexp>;
-    HashElement::<HashEqHash<*mut Regexp>, true, 0>::call::<*mut Regexp, _>(
-        &HashElement::<HashEqHash<*mut Regexp>, true, 0>::new(*f, seed),
-        *(slot as *const *mut Regexp),
+pub unsafe fn type_erased_apply_to_slot_fn_plain_i32(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn_0::<HashI32, DictionaryEntry<vector<i32, allocator<i32>>>>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_fast_type_id_type(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_u8_vector(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const Hash<FastTypeIdType>;
-    HashElement::<Hash<FastTypeIdType>, true, 0>::call(
-        &HashElement::<Hash<FastTypeIdType>, true, 0>::new(*f, seed),
-        *(slot as *const FastTypeIdType),
+    type_erased_apply_to_slot_fn_0::<HashU8, DictionaryEntry<vector<u8, allocator<u8>>>>(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn type_erased_apply_to_slot_fn_plain_u16_vector(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
+) -> usize {
+    type_erased_apply_to_slot_fn_0::<HashU16, DictionaryEntry<vector<u16, allocator<u16>>>>(
+        Ptr::new(p0),
+        Ptr::new(p1),
+        p2,
     )
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_string(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const Hash<DictionaryEntry<string>>;
-    HashElementString::call(&HashElementString::new(*f, seed), slot as *const DictionaryEntry<string>)
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_i32(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const HashI32;
-    HashElement::<HashI32, true, 0>::call(
-        &HashElement::<HashI32, true, 0>::new(*f, seed),
-        slot as *const DictionaryEntry<vector<i32, allocator<i32>>>,
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_u8_vector(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_u8_hash(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashU8;
-    HashElement::<HashU8, true, 0>::call(
-        &HashElement::<HashU8, true, 0>::new(*f, seed),
-        slot as *const DictionaryEntry<vector<u8, allocator<u8>>>,
-    )
+    type_erased_apply_to_slot_fn::<Hash<u8>, u8, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_u16_vector(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_u16_hash(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashU16;
-    HashElement::<HashU16, true, 0>::call(
-        &HashElement::<HashU16, true, 0>::new(*f, seed),
-        slot as *const DictionaryEntry<vector<u16, allocator<u16>>>,
-    )
+    type_erased_apply_to_slot_fn::<Hash<u16>, u16, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_u8_hash(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_snapshot_scope_id(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const Hash<u8>;
-    HashElement::<Hash<u8>, true, 0>::call(&HashElement::<Hash<u8>, true, 0>::new(*f, seed), *(slot as *const u8))
+    type_erased_apply_to_slot_fn::<Hash<SnapshotScopeId>, SnapshotScopeId, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_u16_hash(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_state_hash(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const Hash<u16>;
-    HashElement::<Hash<u16>, true, 0>::call(&HashElement::<Hash<u16>, true, 0>::new(*f, seed), *(slot as *const u16))
+    type_erased_apply_to_slot_fn::<StateHash, Ptr<DFAState>, false, 8>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_snapshot_scope_id(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_prefilter_hash(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const Hash<SnapshotScopeId>;
-    HashElement::<Hash<SnapshotScopeId>, true, 0>::call(
-        &HashElement::<Hash<SnapshotScopeId>, true, 0>::new(*f, seed),
-        *(slot as *const SnapshotScopeId),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_state_hash(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const StateHash;
-    HashElement::<StateHash, false, 8>::call_state_hash(
-        &HashElement::<StateHash, false, 8>::new(*f, seed),
-        *(slot as *const *mut DFAState),
-    )
-}
-
-pub unsafe fn type_erased_apply_to_slot_fn_prefilter_hash(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
-) -> usize {
-    let f = fn_ as *const PrefilterHash;
-    HashElement::<PrefilterHash, false, 8>::call_prefilter_hash(
-        &HashElement::<PrefilterHash, false, 8>::new(*f, seed),
-        *(slot as *const *mut Prefilter),
-    )
+    type_erased_apply_to_slot_fn::<PrefilterHash, Ptr<Prefilter>, false, 8>(Ptr::new(p0), Ptr::new(p1), p2)
 }

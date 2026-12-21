@@ -5,7 +5,7 @@
 // From src/codegen/tnode.h
 
 use crate::include::v8_maybe;
-use crate::src::api::api;
+use crate::src::base::small_vector;
 use crate::src::codegen::code_stub_assembler::HasValue;
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineSemantic, MachineType};
@@ -13,6 +13,7 @@ use crate::src::common::globals::SYSTEM_POINTER_SIZE;
 use crate::src::compiler::node::Node;
 use crate::src::ic::handler_configuration::StoreHandler;
 use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::arguments::JSArgumentsObject;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -64,7 +65,7 @@ use crate::src::objects::union::{
     HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, JSPrototype, MaybeObject, Number, Numeric,
     Union, Union3, Union4, UnionStringTheHole,
 };
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode::{
@@ -921,7 +922,7 @@ pub const PHI_MACHINE_REPRESENTATION_OF_NUMBER: MachineRepresentation = MACHINE_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TNode<T> {
-    pub node: *mut Node,
+    pub node: Ptr<Node>,
     pub _of: PhantomData<T>,
 }
 
@@ -1328,6 +1329,11 @@ impl<T: Copy> TNode<T> {
     }
 
     #[inline]
+    pub unsafe fn from_t_node_accessor_info(other: TNode<AccessorInfo>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
     pub unsafe fn from_t_node_boolean(other: TNode<Boolean>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
@@ -1392,7 +1398,12 @@ impl<T: Copy> TNode<T> {
     pub unsafe fn from_t_node_undefined(other: TNode<Undefined>) -> Self { Self { node: other.node, _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn from_t_node_null_union_null(other: TNode<Union<Null, JSReceiver>>) -> Self {
+    pub unsafe fn from_t_node_null_union_2(other: TNode<Union<Null, JSArray>>) -> Self {
+        Self { node: other.node, _of: PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn from_t_node_null_union(other: TNode<Union<Null, JSReceiver>>) -> Self {
         Self { node: other.node, _of: PhantomData }
     }
 
@@ -1449,19 +1460,19 @@ impl<T: Copy> TNode<T> {
     }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { node: ptr::null_mut(), _of: PhantomData } }
+    pub unsafe fn new() -> Self { Self { node: Ptr::null(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn to_node_ptr(self) -> *mut Node { self.node }
+    pub unsafe fn to_node_ptr(self) -> Ptr<Node> { self.node }
 
     #[inline]
     pub unsafe fn to_bool(self) -> bool { !self.node.is_null() }
 
     #[inline]
-    pub unsafe fn unchecked_cast(node: *mut Node) -> Self { Self::with_node(node) }
+    pub unsafe fn unchecked_cast(node: Ptr<Node>) -> Self { Self::with_node(node) }
 
     #[inline]
-    pub unsafe fn with_node(node: *mut Node) -> Self { Self { node, _of: PhantomData } }
+    pub unsafe fn with_node(node: Ptr<Node>) -> Self { Self { node, _of: PhantomData } }
 }
 
 impl TNode<HeapObject> {
@@ -1510,212 +1521,209 @@ impl TNode<WordT> {
     pub unsafe fn from_t_node_raw_ptr_t(other: TNode<RawPtrT>) -> Self { Self { node: other.node, _of: PhantomData } }
 }
 
-impl<T: Copy> api::New<TNode<RegExpData>, RegExpData> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<ReadOnly<T>>, ReadOnly<T>> for TNode<T> {
+    #[inline(always)]
+    unsafe fn new(other: TNode<ReadOnly<T>>) -> Self { TNode::<T>::from_t_node_read_only(other) }
+}
+
+impl<T: Copy> small_vector::New<TNode<NativeContext>, NativeContext> for TNode<T> {
+    #[inline(always)]
+    unsafe fn new(other: TNode<NativeContext>) -> Self { TNode::<T>::from_t_node_native_context(other) }
+}
+
+impl<T: Copy> small_vector::New<TNode<RegExpData>, RegExpData> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<RegExpData>) -> Self { TNode::<T>::from_t_node_regexp_data(other) }
 }
 
-impl<T: Copy> api::New<TNode<GlobalDictionary>, GlobalDictionary> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<GlobalDictionary>, GlobalDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<GlobalDictionary>) -> Self { TNode::<T>::from_t_node_global_dictionary(other) }
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<FixedArray> as api::New<TNode<HashTableBase>, HashTableBase>: new(other: TNode<HashTableBase>) -> Self = Self::from_t_node_hash_table_base);
+rt::forward!(TNode<FixedArray> as small_vector::New<TNode<HashTableBase>, HashTableBase>: new(other: TNode<HashTableBase>) -> Self = Self::from_t_node_hash_table_base);
 
-impl<T: Copy> api::New<TNode<NameDictionary>, NameDictionary> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<NameDictionary>, NameDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<NameDictionary>) -> Self { TNode::<T>::from_t_node_name_dictionary(other) }
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<FixedArray> as api::New<TNode<NameToIndexHashTable>, NameToIndexHashTable>: new(other: TNode<NameToIndexHashTable>) -> Self = Self::from_t_node_name_to_index_hash_table);
+rt::forward!(TNode<FixedArray> as small_vector::New<TNode<NameToIndexHashTable>, NameToIndexHashTable>: new(other: TNode<NameToIndexHashTable>) -> Self = Self::from_t_node_name_to_index_hash_table);
 
-impl<T: Copy> api::New<TNode<NumberDictionary>, NumberDictionary> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<NumberDictionary>, NumberDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<NumberDictionary>) -> Self { TNode::<T>::from_t_node_number_dictionary(other) }
 }
 
-impl<T: Copy> api::New<TNode<OrderedHashMap>, OrderedHashMap> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<OrderedHashMap>, OrderedHashMap> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<OrderedHashMap>) -> Self { TNode::<T>::from_t_node_ordered_hash_map(other) }
 }
 
-impl<T: Copy> api::New<TNode<OrderedHashSet>, OrderedHashSet> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<OrderedHashSet>, OrderedHashSet> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<OrderedHashSet>) -> Self { TNode::<T>::from_t_node_ordered_hash_set(other) }
 }
 
-impl<T: Copy> api::New<TNode<OrderedNameDictionary>, OrderedNameDictionary> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<OrderedNameDictionary>, OrderedNameDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<OrderedNameDictionary>) -> Self {
         TNode::<T>::from_t_node_ordered_name_dictionary(other)
     }
 }
 
-impl<T: Copy> api::New<TNode<SimpleNameDictionary>, SimpleNameDictionary> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<SimpleNameDictionary>, SimpleNameDictionary> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<SimpleNameDictionary>) -> Self { TNode::<T>::from_t_node_simple_name_dictionary(other) }
 }
 
-impl<T: Copy> api::New<TNode<FixedArray>, FixedArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<FixedArray>, FixedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<FixedArray>) -> Self { TNode::<T>::from_t_node_fixed_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<ReadOnly<FixedArray>>, ReadOnly<FixedArray>> for TNode<T> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ReadOnly<FixedArray>>) -> Self { TNode::<T>::from_t_node_fixed_array_read_only(other) }
-}
-
-impl<T: Copy> api::New<TNode<BigInt>, BigInt> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<BigInt>, BigInt> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<BigInt>) -> Self { TNode::<T>::from_t_node_bigint(other) }
 }
 
-impl<T: Copy> api::New<TNode<BytecodeArray>, BytecodeArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<BytecodeArray>, BytecodeArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<BytecodeArray>) -> Self { TNode::<T>::from_t_node_bytecode_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<ClosureFeedbackCellArray>, ClosureFeedbackCellArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<ClosureFeedbackCellArray>, ClosureFeedbackCellArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ClosureFeedbackCellArray>) -> Self {
         TNode::<T>::from_t_node_closure_feedback_cell_array(other)
     }
 }
 
-impl<T: Copy> api::New<TNode<Context>, Context> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Context>, Context> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Context>) -> Self { TNode::<T>::from_t_node_context(other) }
 }
 
-impl<T: Copy> api::New<TNode<DescriptorArray>, DescriptorArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<DescriptorArray>, DescriptorArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<DescriptorArray>) -> Self { TNode::<T>::from_t_node_descriptor_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<FeedbackCell>, FeedbackCell> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<FeedbackCell>, FeedbackCell> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<FeedbackCell>) -> Self { TNode::<T>::from_t_node_feedback_cell(other) }
 }
 
-impl<T: Copy> api::New<TNode<FeedbackVector>, FeedbackVector> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<FeedbackVector>, FeedbackVector> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<FeedbackVector>) -> Self { TNode::<T>::from_t_node_feedback_vector(other) }
 }
 
-impl<T: Copy> api::New<TNode<HeapNumber>, HeapNumber> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<HeapNumber>, HeapNumber> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<HeapNumber>) -> Self { TNode::<T>::from_t_node_heap_number(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSArray>, JSArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSArray>, JSArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSArray>) -> Self { TNode::<T>::from_t_node_js_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSFunction>, JSFunction> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSFunction>, JSFunction> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSFunction>) -> Self { TNode::<T>::from_t_node_js_function(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSGeneratorObject>, JSGeneratorObject> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSGeneratorObject>, JSGeneratorObject> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSGeneratorObject>) -> Self { TNode::<T>::from_t_node_js_generator_object(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSMap>, JSMap> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSMap>, JSMap> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSMap>) -> Self { TNode::<T>::from_t_node_js_map(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSObject>, JSObject> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSObject>, JSObject> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSObject>) -> Self { TNode::<T>::from_t_node_js_object(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSPromise>, JSPromise> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSPromise>, JSPromise> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSPromise>) -> Self { TNode::<T>::from_t_node_js_promise(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSReceiver>, JSReceiver> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSReceiver>, JSReceiver> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSReceiver>) -> Self { TNode::<T>::from_t_node_js_receiver(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSRegExp>, JSRegExp> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSRegExp>, JSRegExp> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSRegExp>) -> Self { TNode::<T>::from_t_node_js_regexp(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSTypedArray>, JSTypedArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSTypedArray>, JSTypedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSTypedArray>) -> Self { TNode::<T>::from_t_node_js_typed_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSWeakCollection>, JSWeakCollection> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSWeakCollection>, JSWeakCollection> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSWeakCollection>) -> Self { TNode::<T>::from_t_node_js_weak_collection(other) }
 }
 
-impl<T: Copy> api::New<TNode<Map>, Map> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Map>, Map> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Map>) -> Self { TNode::<T>::from_t_node_map(other) }
 }
 
-impl<T: Copy> api::New<TNode<Name>, Name> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Name>, Name> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Name>) -> Self { TNode::<T>::from_t_node_name(other) }
 }
 
-impl<T: Copy> api::New<TNode<PropertyArray>, PropertyArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<PropertyArray>, PropertyArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<PropertyArray>) -> Self { TNode::<T>::from_t_node_property_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<ReadOnly<Null>>, ReadOnly<Null>> for TNode<T> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ReadOnly<Null>>) -> Self { TNode::<T>::from_t_node_null_read_only(other) }
-}
-
-impl<T: Copy> api::New<TNode<ReadOnly<Undefined>>, ReadOnly<Undefined>> for TNode<T> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ReadOnly<Undefined>>) -> Self { TNode::<T>::from_t_node_undefined_read_only(other) }
-}
-
-impl<T: Copy> api::New<TNode<RegExpMatchInfo>, RegExpMatchInfo> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<RegExpMatchInfo>, RegExpMatchInfo> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<RegExpMatchInfo>) -> Self { TNode::<T>::from_t_node_regexp_match_info(other) }
 }
 
-impl<T: Copy> api::New<TNode<ScopeInfo>, ScopeInfo> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<ScopeInfo>, ScopeInfo> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ScopeInfo>) -> Self { TNode::<T>::from_t_node_scope_info(other) }
 }
 
-impl<T: Copy> api::New<TNode<ScriptContextTable>, ScriptContextTable> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<ScriptContextTable>, ScriptContextTable> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<ScriptContextTable>) -> Self { TNode::<T>::from_t_node_script_context_table(other) }
 }
 
-impl<T: Copy> api::New<TNode<SharedFunctionInfo>, SharedFunctionInfo> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<SharedFunctionInfo>, SharedFunctionInfo> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<SharedFunctionInfo>) -> Self { TNode::<T>::from_t_node_shared_function_info(other) }
 }
 
-impl<T: Copy> api::New<TNode<String>, String> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<String>, String> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<String>) -> Self { TNode::<T>::from_t_node_string(other) }
 }
 
-impl<T: Copy> api::New<TNode<TrustedFixedArray>, TrustedFixedArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<TrustedFixedArray>, TrustedFixedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<TrustedFixedArray>) -> Self { TNode::<T>::from_t_node_trusted_fixed_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<Union<FeedbackVector, Undefined>>, Union<FeedbackVector, Undefined>> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Union<FeedbackVector, Undefined>>, Union<FeedbackVector, Undefined>>
+    for TNode<T>
+{
     #[inline(always)]
     unsafe fn new(other: TNode<Union<FeedbackVector, Undefined>>) -> Self {
         TNode::<T>::from_t_node_feedback_vector_union(other)
@@ -1723,19 +1731,19 @@ impl<T: Copy> api::New<TNode<Union<FeedbackVector, Undefined>>, Union<FeedbackVe
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<HeapObject> as api::New<TNodeFixedArray, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>: new(other: TNodeFixedArray) -> Self = Self::from_t_node_fixed_array_union_heap_object);
+rt::forward!(TNode<HeapObject> as small_vector::New<TNodeFixedArray, Union4<FixedArray, NameDictionary, PropertyArray, SwissNameDictionary>>: new(other: TNodeFixedArray) -> Self = Self::from_t_node_fixed_array_union_heap_object);
 
-impl<T: Copy> api::New<TNode<JSAnyNotSmi>, JSAnyNotSmi> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSAnyNotSmi>, JSAnyNotSmi> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSAnyNotSmi>) -> Self { TNode::<T>::from_t_node_js_any_not_smi(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSPrototype>, JSPrototype> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSPrototype>, JSPrototype> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSPrototype>) -> Self { TNode::<T>::from_t_node_js_prototype(other) }
 }
 
-impl<T: Copy> api::New<TNode<WeakFixedArray>, WeakFixedArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<WeakFixedArray>, WeakFixedArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<WeakFixedArray>) -> Self { TNode::<T>::from_t_node_weak_fixed_array(other) }
 }
@@ -1755,69 +1763,52 @@ impl<T: Copy> New<Uint32T> for TNode<T> {
     unsafe fn new(other: TNode<Uint32T>) -> Self { TNode::<T>::from_t_node_uint32_t(other) }
 }
 
-impl<T: Copy> api::New<TNode<ReadOnly<InternalizedString>>, ReadOnly<InternalizedString>> for TNode<T> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ReadOnly<InternalizedString>>) -> Self {
-        TNode::<T>::from_t_node_internalized_string_read_only(other)
-    }
-}
-
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<ArrayBoilerplateDescription>, ArrayBoilerplateDescription>: new(other: TNode<ArrayBoilerplateDescription>) -> Self = Self::from_t_node_array_boilerplate_description);
+rt::forward!(TNode<Object> as small_vector::New<TNode<ArrayBoilerplateDescription>, ArrayBoilerplateDescription>: new(other: TNode<ArrayBoilerplateDescription>) -> Self = Self::from_t_node_array_boilerplate_description);
 
-impl<T: Copy> api::New<TNode<Boolean>, Boolean> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Boolean>, Boolean> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Boolean>) -> Self { TNode::<T>::from_t_node_boolean(other) }
 }
 
-impl<T: Copy> api::New<TNode<HeapObject>, HeapObject> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<HeapObject>, HeapObject> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<HeapObject>) -> Self { TNode::<T>::from_t_node_heap_object(other) }
 }
 
-impl<T: Copy> api::New<TNode<InternalizedString>, InternalizedString> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<InternalizedString>, InternalizedString> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<InternalizedString>) -> Self { TNode::<T>::from_t_node_internalized_string(other) }
 }
 
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<JSListFormat>, JSListFormat>: new(other: TNode<JSListFormat>) -> Self = Self::from_t_node_js_list_format);
+rt::forward!(TNode<Object> as small_vector::New<TNode<JSListFormat>, JSListFormat>: new(other: TNode<JSListFormat>) -> Self = Self::from_t_node_js_list_format);
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<JSModuleNamespace>, JSModuleNamespace>: new(other: TNode<JSModuleNamespace>) -> Self = Self::from_t_node_js_module_namespace);
+rt::forward!(TNode<Object> as small_vector::New<TNode<JSModuleNamespace>, JSModuleNamespace>: new(other: TNode<JSModuleNamespace>) -> Self = Self::from_t_node_js_module_namespace);
 #[cfg(feature = "builtins")]
-rt::forward!(TNode<Object> as api::New<TNode<ObjectBoilerplateDescription>, ObjectBoilerplateDescription>: new(other: TNode<ObjectBoilerplateDescription>) -> Self = Self::from_t_node_object_boilerplate_description);
+rt::forward!(TNode<Object> as small_vector::New<TNode<ObjectBoilerplateDescription>, ObjectBoilerplateDescription>: new(other: TNode<ObjectBoilerplateDescription>) -> Self = Self::from_t_node_object_boilerplate_description);
 
-impl<T: Copy> api::New<TNode<ReadOnly<ContextCell>>, ReadOnly<ContextCell>> for TNode<T> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ReadOnly<ContextCell>>) -> Self { TNode::<T>::from_t_node_context_cell_read_only(other) }
-}
-
-impl<T: Copy> api::New<TNode<ReadOnly<Map>>, ReadOnly<Map>> for TNode<T> {
-    #[inline(always)]
-    unsafe fn new(other: TNode<ReadOnly<Map>>) -> Self { TNode::<T>::from_t_node_map_read_only(other) }
-}
-
-impl<T: Copy> api::New<TNode<Smi>, Smi> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Smi>, Smi> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Smi>) -> Self { TNode::<T>::from_t_node_smi(other) }
 }
 
-impl<T: Copy> api::New<TNode<TaggedIndex>, TaggedIndex> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<TaggedIndex>, TaggedIndex> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<TaggedIndex>) -> Self { TNode::<T>::from_t_node_tagged_index(other) }
 }
 
-impl<T: Copy> api::New<TNode<TransitionArray>, TransitionArray> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<TransitionArray>, TransitionArray> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<TransitionArray>) -> Self { TNode::<T>::from_t_node_transition_array(other) }
 }
 
-impl<T: Copy> api::New<TNode<JSAny>, JSAny> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<JSAny>, JSAny> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<JSAny>) -> Self { TNode::<T>::from_t_node_js_any(other) }
 }
 
-impl<T: Copy> api::New<TNode<Number>, Number> for TNode<T> {
+impl<T: Copy> small_vector::New<TNode<Number>, Number> for TNode<T> {
     #[inline(always)]
     unsafe fn new(other: TNode<Number>) -> Self { TNode::<T>::from_t_node_number(other) }
 }
@@ -1838,9 +1829,11 @@ pub struct SloppyTNode<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] SloppyTNode<T>, base: TNode<T>);
+
 impl<T: Copy> SloppyTNode<T> {
     #[inline]
-    pub unsafe fn new(node: *mut Node) -> Self { Self { base: TNode::with_node(node), _of: PhantomData } }
+    pub unsafe fn new(node: Ptr<Node>) -> Self { Self { base: TNode::with_node(node), _of: PhantomData } }
 
     #[inline]
     pub unsafe fn from_t_node(other: TNode<T>) -> Self { Self { base: other, _of: PhantomData } }

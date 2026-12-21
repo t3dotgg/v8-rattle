@@ -4,7 +4,6 @@
 //
 // From src/objects/instance-type-inl.h, src/objects/instance-type.h
 
-use std::marker::PhantomData;
 use crate::instance_types;
 use crate::lib::array::array;
 use crate::lib::optional::{
@@ -19,6 +18,10 @@ use crate::src::objects::instance_type_checker::{STRING_MAP_LOWER_BOUND, STRING_
 use crate::src::objects::map::Map;
 use crate::src::objects::tagged::Tagged;
 use crate::src::roots::roots::RootIndex;
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// We use the full 16 bits of the instance_type field to encode heap object
 /// instance types. All the high-order bits (bits 7-15) are cleared if the object
@@ -10378,124 +10381,128 @@ impl Map {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn try_get_map_root_idx_for(type_: InstanceType) -> optional<RootIndex> {
+    pub unsafe fn try_get_map_root_idx_for(type_: InstanceType) -> optional_2<RootIndex> {
         match type_ {
             instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
-                return optional::from_value(RootIndex::PromiseFulfillReactionJobTaskMap);
+                return optional_2::from_value(RootIndex::PromiseFulfillReactionJobTaskMap);
             }
             instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
-                return optional::from_value(RootIndex::PromiseRejectReactionJobTaskMap);
+                return optional_2::from_value(RootIndex::PromiseRejectReactionJobTaskMap);
             }
-            instance_types::ASYNC_RESUME_TASK_TYPE => return optional::from_value(RootIndex::AsyncResumeTaskMap),
-            instance_types::CALLABLE_TASK_TYPE => return optional::from_value(RootIndex::CallableTaskMap),
-            instance_types::CALLBACK_TASK_TYPE => return optional::from_value(RootIndex::CallbackTaskMap),
+            instance_types::ASYNC_RESUME_TASK_TYPE => return optional_2::from_value(RootIndex::AsyncResumeTaskMap),
+            instance_types::CALLABLE_TASK_TYPE => return optional_2::from_value(RootIndex::CallableTaskMap),
+            instance_types::CALLBACK_TASK_TYPE => return optional_2::from_value(RootIndex::CallbackTaskMap),
             instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
-                return optional::from_value(RootIndex::PromiseResolveThenableJobTaskMap);
+                return optional_2::from_value(RootIndex::PromiseResolveThenableJobTaskMap);
             }
-            instance_types::ACCESS_CHECK_INFO_TYPE => return optional::from_value(RootIndex::AccessCheckInfoMap),
-            instance_types::ACCESSOR_PAIR_TYPE => return optional::from_value(RootIndex::AccessorPairMap),
+            instance_types::ACCESS_CHECK_INFO_TYPE => return optional_2::from_value(RootIndex::AccessCheckInfoMap),
+            instance_types::ACCESSOR_PAIR_TYPE => return optional_2::from_value(RootIndex::AccessorPairMap),
             instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
-                return optional::from_value(RootIndex::AliasedArgumentsEntryMap);
+                return optional_2::from_value(RootIndex::AliasedArgumentsEntryMap);
             }
             instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
-                return optional::from_value(RootIndex::ArrayBoilerplateDescriptionMap);
+                return optional_2::from_value(RootIndex::ArrayBoilerplateDescriptionMap);
             }
             instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
-                return optional::from_value(RootIndex::AsyncGeneratorRequestMap);
+                return optional_2::from_value(RootIndex::AsyncGeneratorRequestMap);
             }
-            instance_types::BREAK_POINT_TYPE => return optional::from_value(RootIndex::BreakPointMap),
-            instance_types::BREAK_POINT_INFO_TYPE => return optional::from_value(RootIndex::BreakPointInfoMap),
-            instance_types::BYTECODE_WRAPPER_TYPE => return optional::from_value(RootIndex::BytecodeWrapperMap),
-            instance_types::CALL_SITE_INFO_TYPE => return optional::from_value(RootIndex::CallSiteInfoMap),
-            instance_types::CLASS_BOILERPLATE_TYPE => return optional::from_value(RootIndex::ClassBoilerplateMap),
-            instance_types::CLASS_POSITIONS_TYPE => return optional::from_value(RootIndex::ClassPositionsMap),
-            instance_types::CODE_WRAPPER_TYPE => return optional::from_value(RootIndex::CodeWrapperMap),
+            instance_types::BREAK_POINT_TYPE => return optional_2::from_value(RootIndex::BreakPointMap),
+            instance_types::BREAK_POINT_INFO_TYPE => return optional_2::from_value(RootIndex::BreakPointInfoMap),
+            instance_types::BYTECODE_WRAPPER_TYPE => return optional_2::from_value(RootIndex::BytecodeWrapperMap),
+            instance_types::CALL_SITE_INFO_TYPE => return optional_2::from_value(RootIndex::CallSiteInfoMap),
+            instance_types::CLASS_BOILERPLATE_TYPE => return optional_2::from_value(RootIndex::ClassBoilerplateMap),
+            instance_types::CLASS_POSITIONS_TYPE => return optional_2::from_value(RootIndex::ClassPositionsMap),
+            instance_types::CODE_WRAPPER_TYPE => return optional_2::from_value(RootIndex::CodeWrapperMap),
             instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
-                return optional::from_value(RootIndex::DebugScriptScopeInfoMap);
+                return optional_2::from_value(RootIndex::DebugScriptScopeInfoMap);
             }
-            instance_types::ENUM_CACHE_TYPE => return optional::from_value(RootIndex::EnumCacheMap),
-            instance_types::ERROR_STACK_DATA_TYPE => return optional::from_value(RootIndex::ErrorStackDataMap),
+            instance_types::ENUM_CACHE_TYPE => return optional_2::from_value(RootIndex::EnumCacheMap),
+            instance_types::ERROR_STACK_DATA_TYPE => return optional_2::from_value(RootIndex::ErrorStackDataMap),
             instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
-                return optional::from_value(RootIndex::ForInEnumeratorHolderMap);
+                return optional_2::from_value(RootIndex::ForInEnumeratorHolderMap);
             }
             instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
-                return optional::from_value(RootIndex::FunctionTemplateRareDataMap);
+                return optional_2::from_value(RootIndex::FunctionTemplateRareDataMap);
             }
-            instance_types::MODULE_REQUEST_TYPE => return optional::from_value(RootIndex::ModuleRequestMap),
-            instance_types::PROMISE_CAPABILITY_TYPE => return optional::from_value(RootIndex::PromiseCapabilityMap),
-            instance_types::PROMISE_REACTION_TYPE => return optional::from_value(RootIndex::PromiseReactionMap),
+            instance_types::MODULE_REQUEST_TYPE => return optional_2::from_value(RootIndex::ModuleRequestMap),
+            instance_types::PROMISE_CAPABILITY_TYPE => return optional_2::from_value(RootIndex::PromiseCapabilityMap),
+            instance_types::PROMISE_REACTION_TYPE => return optional_2::from_value(RootIndex::PromiseReactionMap),
             instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
-                return optional::from_value(RootIndex::PropertyDescriptorObjectMap);
+                return optional_2::from_value(RootIndex::PropertyDescriptorObjectMap);
             }
-            instance_types::PROTOTYPE_INFO_TYPE => return optional::from_value(RootIndex::PrototypeInfoMap),
+            instance_types::PROTOTYPE_INFO_TYPE => return optional_2::from_value(RootIndex::PrototypeInfoMap),
             instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
-                return optional::from_value(RootIndex::PrototypeSharedClosureInfoMap);
+                return optional_2::from_value(RootIndex::PrototypeSharedClosureInfoMap);
             }
             instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
-                return optional::from_value(RootIndex::RegExpBoilerplateDescriptionMap);
+                return optional_2::from_value(RootIndex::RegExpBoilerplateDescriptionMap);
             }
-            instance_types::REG_EXP_DATA_WRAPPER_TYPE => return optional::from_value(RootIndex::RegExpDataWrapperMap),
-            instance_types::SCRIPT_TYPE => return optional::from_value(RootIndex::ScriptMap),
-            instance_types::SCRIPT_OR_MODULE_TYPE => return optional::from_value(RootIndex::ScriptOrModuleMap),
+            instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
+                return optional_2::from_value(RootIndex::RegExpDataWrapperMap);
+            }
+            instance_types::SCRIPT_TYPE => return optional_2::from_value(RootIndex::ScriptMap),
+            instance_types::SCRIPT_OR_MODULE_TYPE => return optional_2::from_value(RootIndex::ScriptOrModuleMap),
             instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
-                return optional::from_value(RootIndex::SourceTextModuleInfoEntryMap);
+                return optional_2::from_value(RootIndex::SourceTextModuleInfoEntryMap);
             }
-            instance_types::STACK_FRAME_INFO_TYPE => return optional::from_value(RootIndex::StackFrameInfoMap),
-            instance_types::STACK_TRACE_INFO_TYPE => return optional::from_value(RootIndex::StackTraceInfoMap),
+            instance_types::STACK_FRAME_INFO_TYPE => return optional_2::from_value(RootIndex::StackFrameInfoMap),
+            instance_types::STACK_TRACE_INFO_TYPE => return optional_2::from_value(RootIndex::StackTraceInfoMap),
             instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
-                return optional::from_value(RootIndex::TemplateObjectDescriptionMap);
+                return optional_2::from_value(RootIndex::TemplateObjectDescriptionMap);
             }
-            instance_types::TUPLE2_TYPE => return optional::from_value(RootIndex::Tuple2Map),
-            instance_types::WASM_EXCEPTION_TAG_TYPE => return optional::from_value(RootIndex::WasmExceptionTagMap),
-            instance_types::ALLOCATION_SITE_TYPE => return optional::from_value(RootIndex::AllocationSiteMap),
-            instance_types::DESCRIPTOR_ARRAY_TYPE => return optional::from_value(RootIndex::DescriptorArrayMap),
+            instance_types::TUPLE2_TYPE => return optional_2::from_value(RootIndex::Tuple2Map),
+            instance_types::WASM_EXCEPTION_TAG_TYPE => return optional_2::from_value(RootIndex::WasmExceptionTagMap),
+            instance_types::ALLOCATION_SITE_TYPE => return optional_2::from_value(RootIndex::AllocationSiteMap),
+            instance_types::DESCRIPTOR_ARRAY_TYPE => return optional_2::from_value(RootIndex::DescriptorArrayMap),
             instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
-                return optional::from_value(RootIndex::OnHeapBasicBlockProfilerDataMap);
+                return optional_2::from_value(RootIndex::OnHeapBasicBlockProfilerDataMap);
             }
-            instance_types::TURBOFAN_BITSET_TYPE_TYPE => return optional::from_value(RootIndex::TurbofanBitsetTypeMap),
-            instance_types::TURBOFAN_UNION_TYPE_TYPE => return optional::from_value(RootIndex::TurbofanUnionTypeMap),
-            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return optional::from_value(RootIndex::TurbofanRangeTypeMap),
+            instance_types::TURBOFAN_BITSET_TYPE_TYPE => {
+                return optional_2::from_value(RootIndex::TurbofanBitsetTypeMap);
+            }
+            instance_types::TURBOFAN_UNION_TYPE_TYPE => return optional_2::from_value(RootIndex::TurbofanUnionTypeMap),
+            instance_types::TURBOFAN_RANGE_TYPE_TYPE => return optional_2::from_value(RootIndex::TurbofanRangeTypeMap),
             instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurbofanHeapConstantTypeMap);
+                return optional_2::from_value(RootIndex::TurbofanHeapConstantTypeMap);
             }
             instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurbofanOtherNumberConstantTypeMap);
+                return optional_2::from_value(RootIndex::TurbofanOtherNumberConstantTypeMap);
             }
             instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurboshaftWord32RangeTypeMap);
+                return optional_2::from_value(RootIndex::TurboshaftWord32RangeTypeMap);
             }
             instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurboshaftWord32SetTypeMap);
+                return optional_2::from_value(RootIndex::TurboshaftWord32SetTypeMap);
             }
             instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurboshaftWord64RangeTypeMap);
+                return optional_2::from_value(RootIndex::TurboshaftWord64RangeTypeMap);
             }
             instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurboshaftWord64SetTypeMap);
+                return optional_2::from_value(RootIndex::TurboshaftWord64SetTypeMap);
             }
             instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurboshaftFloat64RangeTypeMap);
+                return optional_2::from_value(RootIndex::TurboshaftFloat64RangeTypeMap);
             }
             instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
-                return optional::from_value(RootIndex::TurboshaftFloat64SetTypeMap);
+                return optional_2::from_value(RootIndex::TurboshaftFloat64SetTypeMap);
             }
-            instance_types::SORT_STATE_TYPE => return optional::from_value(RootIndex::SortStateMap),
+            instance_types::SORT_STATE_TYPE => return optional_2::from_value(RootIndex::SortStateMap),
             instance_types::WASM_FAST_API_CALL_DATA_TYPE => {
-                return optional::from_value(RootIndex::WasmFastApiCallDataMap);
+                return optional_2::from_value(RootIndex::WasmFastApiCallDataMap);
             }
             instance_types::WASM_STRING_VIEW_ITER_TYPE => {
-                return optional::from_value(RootIndex::WasmStringViewIterMap);
+                return optional_2::from_value(RootIndex::WasmStringViewIterMap);
             }
             _ => {}
         }
-        optional::<RootIndex>::new_root_index()
+        optional_2::new()
     }
 }
 
 #[inline(always)]
-pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootIndex> {
+pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional_2<RootIndex> {
     if type_ == instance_types::SYMBOL_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10516,7 +10523,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::BIG_INT_BASE_TYPE, type_);
     if type_ == instance_types::HEAP_NUMBER_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10546,7 +10553,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::STORE_HANDLER_TYPE, type_);
     instance_type_check!(instance_types::ACCESS_CHECK_INFO_TYPE, type_);
     if type_ == instance_types::ACCESSOR_PAIR_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10567,7 +10574,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE, type_);
     if type_ == instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10588,7 +10595,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::ASYNC_GENERATOR_REQUEST_TYPE, type_);
     if type_ == instance_types::BREAK_POINT_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10608,7 +10615,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::BREAK_POINT_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10643,7 +10650,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::PROMISE_REACTION_TYPE, type_);
     instance_type_check!(instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE, type_);
     if type_ == instance_types::PROTOTYPE_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10672,7 +10679,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::STACK_TRACE_INFO_TYPE, type_);
     instance_type_check!(instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE, type_);
     if type_ == instance_types::TUPLE2_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10699,7 +10706,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WASM_CAPI_FUNCTION_DATA_TYPE, type_);
     instance_type_check!(instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE, type_);
     if type_ == instance_types::BYTECODE_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10719,7 +10726,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::CODE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10739,7 +10746,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::DEBUG_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10759,7 +10766,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::INTERPRETER_DATA_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10788,7 +10795,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::TRUSTED_FIXED_ARRAY_TYPE, type_);
     instance_type_check!(instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE, type_);
     if type_ == instance_types::INSTRUCTION_STREAM_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10815,7 +10822,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::FOREIGN_TYPE, type_);
     instance_type_check!(instance_types::EPHEMERON_HASH_TABLE_TYPE, type_);
     if type_ == instance_types::GLOBAL_DICTIONARY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10835,7 +10842,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::NAME_DICTIONARY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10862,7 +10869,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::ORDERED_HASH_MAP_TYPE, type_);
     instance_type_check!(instance_types::ORDERED_HASH_SET_TYPE, type_);
     if type_ == instance_types::ORDERED_NAME_DICTIONARY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10882,7 +10889,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TRANSITION_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10902,7 +10909,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::BYTE_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10923,7 +10930,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE, type_);
     if type_ == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10945,7 +10952,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE, type_);
     instance_type_check!(instance_types::REG_EXP_MATCH_INFO_TYPE, type_);
     if type_ == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10965,7 +10972,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -10995,7 +11002,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::SCRIPT_CONTEXT_TYPE, type_);
     instance_type_check!(instance_types::WITH_CONTEXT_TYPE, type_);
     if type_ == instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11015,7 +11022,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11035,7 +11042,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11055,7 +11062,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11075,7 +11082,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11095,7 +11102,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11115,7 +11122,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOFAN_BITSET_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11135,7 +11142,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11155,7 +11162,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11175,7 +11182,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOFAN_RANGE_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11195,7 +11202,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::TURBOFAN_UNION_TYPE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11215,7 +11222,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::SMALL_ORDERED_HASH_MAP_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11235,7 +11242,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::SMALL_ORDERED_HASH_SET_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11255,7 +11262,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11275,7 +11282,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::FUNCTION_TEMPLATE_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11295,7 +11302,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::OBJECT_TEMPLATE_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11315,7 +11322,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::DICTIONARY_TEMPLATE_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11337,7 +11344,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::SOURCE_TEXT_MODULE_TYPE, type_);
     instance_type_check!(instance_types::SYNTHETIC_MODULE_TYPE, type_);
     if type_ == instance_types::ACCESSOR_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11357,7 +11364,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::ALLOCATION_SITE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11378,7 +11385,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::ARRAY_LIST_TYPE, type_);
     if type_ == instance_types::CELL_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11398,7 +11405,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::CONTEXT_CELL_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11418,7 +11425,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::COVERAGE_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11440,7 +11447,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::CPP_GCMANAGED_BASE_TYPE, type_);
     instance_type_check!(instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE, type_);
     if type_ == instance_types::DESCRIPTOR_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11463,7 +11470,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::EMBEDDER_DATA_ARRAY_TYPE, type_);
     instance_type_check!(instance_types::FEEDBACK_METADATA_TYPE, type_);
     if type_ == instance_types::FEEDBACK_VECTOR_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11484,7 +11491,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::FILLER_TYPE, type_);
     if type_ == instance_types::FREE_SPACE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11507,7 +11514,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::HOLE_TYPE, type_);
     instance_type_check!(instance_types::INTERCEPTOR_INFO_TYPE, type_);
     if type_ == instance_types::MEGA_DOM_HANDLER_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11527,7 +11534,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11547,7 +11554,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::PREPARSE_DATA_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11567,7 +11574,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::PROPERTY_ARRAY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11587,7 +11594,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::PROPERTY_CELL_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11607,7 +11614,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::SCOPE_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11628,7 +11635,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::SCRIPT_CONTEXT_TABLE_TYPE, type_);
     if type_ == instance_types::SHARED_FUNCTION_INFO_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11648,7 +11655,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::SORT_STATE_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11668,7 +11675,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::SWISS_NAME_DICTIONARY_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11688,7 +11695,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11709,7 +11716,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::WASM_CONTINUATION_OBJECT_TYPE, type_);
     if type_ == instance_types::WASM_FAST_API_CALL_DATA_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11732,7 +11739,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     instance_type_check!(instance_types::WASM_RESUME_DATA_TYPE, type_);
     instance_type_check!(instance_types::WASM_STACK_OBJECT_TYPE, type_);
     if type_ == instance_types::WASM_STRING_VIEW_ITER_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11753,7 +11760,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
     }
     instance_type_check!(instance_types::WASM_TYPE_INFO_TYPE, type_);
     if type_ == instance_types::WEAK_ARRAY_LIST_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11773,7 +11780,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
         };
     }
     if type_ == instance_types::WEAK_CELL_TYPE {
-        return optional::<RootIndex> {
+        return optional_2::<RootIndex> {
             base: __optional_move_assign_base::<RootIndex> {
                 base: __optional_copy_assign_base::<RootIndex> {
                     base: OptionalMoveBaseTrue::<RootIndex, __optional_copy_base<RootIndex>> {
@@ -11912,7 +11919,7 @@ pub unsafe fn unique_map_of_instance_type(type_: InstanceType) -> optional<RootI
 macro_rules! instance_type_check {
     ($forinstancetype:expr, $type:expr) => {
         if $type == $forinstancetype {
-            return crate::lib::optional::optional::<crate::src::roots::roots::RootIndex> {
+            return crate::lib::optional::optional_2::<crate::src::roots::roots::RootIndex> {
                 base: crate::lib::optional::__optional_move_assign_base::<crate::src::roots::roots::RootIndex> {
                     base: crate::lib::optional::__optional_copy_assign_base::<crate::src::roots::roots::RootIndex> {
                         base: crate::lib::optional::OptionalMoveBaseTrue::<
@@ -12091,21 +12098,17 @@ pub const TWO_BYTE_STRING_MAP_BIT: u32 = crate::static_roots::SeqTwoByteStringMa
 pub unsafe fn unique_map_range_of_instance_type_range(
     first: InstanceType,
     last: InstanceType,
-) -> optional_2<pair<u32, u32>, OptionalMoveBaseU32Pair> {
+) -> optional<pair<u32, u32>, OptionalMoveBaseU32Pair> {
     // Doesn't use range based for loop due to LLVM <11 bug re. constexpr
     // functions.
     for i in 0..8usize {
-        if (*array::<PairInstanceType, 8>::index(UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p(), i)).first.first
-            == first
-            && (*array::<PairInstanceType, 8>::index(UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p(), i)).first.second
-                == last
+        if UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p().index(i).first.first == first
+            && UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p().index(i).first.second == last
         {
-            return optional_2::from_value_3(
-                (*array::<PairInstanceType, 8>::index(UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p(), i)).second,
-            );
+            return optional::from_value_4(UNIQUE_MAP_RANGE_OF_INSTANCE_TYPE_RANGE_LIST.p().index(i).second);
         }
     }
-    optional_2::new()
+    optional::new()
 }
 
 #[inline]
@@ -13408,7 +13411,7 @@ pub unsafe fn is_with_context(instance_type: InstanceType) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_access_check_info_map(map_object: Tagged<Map>) -> bool {
-    is_access_check_info(Map::instance_type(map_object.arrow()))
+    is_access_check_info(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13423,7 +13426,7 @@ pub unsafe fn is_accessor_pair_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_aliased_arguments_entry_map(map_object: Tagged<Map>) -> bool {
-    is_aliased_arguments_entry(Map::instance_type(map_object.arrow()))
+    is_aliased_arguments_entry(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13437,52 +13440,44 @@ pub unsafe fn is_array_boilerplate_description_map(map_object: Tagged<Map>) -> b
 }
 
 #[inline(always)]
-pub unsafe fn is_array_list_map(map_object: Tagged<Map>) -> bool {
-    is_array_list(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_array_list_map(map_object: Tagged<Map>) -> bool { is_array_list(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_async_generator_request_map(map_object: Tagged<Map>) -> bool {
-    is_async_generator_request(Map::instance_type(map_object.arrow()))
+    is_async_generator_request(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_async_resume_task_map(map_object: Tagged<Map>) -> bool {
-    is_async_resume_task(Map::instance_type(map_object.arrow()))
+    is_async_resume_task(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_atom_regexp_data_map(map_object: Tagged<Map>) -> bool {
-    is_atom_regexp_data(Map::instance_type(map_object.arrow()))
+    is_atom_regexp_data(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_await_context_map(map_object: Tagged<Map>) -> bool {
-    is_await_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_await_context_map(map_object: Tagged<Map>) -> bool { is_await_context(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_bigint_map(map_object: Tagged<Map>) -> bool { is_bigint(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_bigint_map(map_object: Tagged<Map>) -> bool { is_bigint(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_bigint_base_map(map_object: Tagged<Map>) -> bool {
-    is_bigint_base(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_bigint_base_map(map_object: Tagged<Map>) -> bool { is_bigint_base(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_bigint64_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_bigint64_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_bigint64_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_biguint64_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_biguint64_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_biguint64_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_block_context_map(map_object: Tagged<Map>) -> bool {
-    is_block_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_block_context_map(map_object: Tagged<Map>) -> bool { is_block_context(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_break_point_map(map_object: Tagged<Map>) -> bool {
@@ -13506,54 +13501,42 @@ pub unsafe fn is_bytecode_array_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_bytecode_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_bytecode_wrapper(Map::instance_type(map_object.arrow()))
+    is_bytecode_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_call_site_info_map(map_object: Tagged<Map>) -> bool {
-    is_call_site_info(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_call_site_info_map(map_object: Tagged<Map>) -> bool { is_call_site_info(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_callable_task_map(map_object: Tagged<Map>) -> bool {
-    is_callable_task(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_callable_task_map(map_object: Tagged<Map>) -> bool { is_callable_task(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_callback_task_map(map_object: Tagged<Map>) -> bool {
-    is_callback_task(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_callback_task_map(map_object: Tagged<Map>) -> bool { is_callback_task(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_catch_context_map(map_object: Tagged<Map>) -> bool {
-    is_catch_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_catch_context_map(map_object: Tagged<Map>) -> bool { is_catch_context(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_cell_map(map_object: Tagged<Map>) -> bool { check_instance_map(RootIndex::CellMap, map_object) }
 
 #[inline(always)]
 pub unsafe fn is_class_boilerplate_map(map_object: Tagged<Map>) -> bool {
-    is_class_boilerplate(Map::instance_type(map_object.arrow()))
+    is_class_boilerplate(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_class_positions_map(map_object: Tagged<Map>) -> bool {
-    is_class_positions(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_class_positions_map(map_object: Tagged<Map>) -> bool { is_class_positions(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_closure_feedback_cell_array_map(map_object: Tagged<Map>) -> bool {
-    is_closure_feedback_cell_array(Map::instance_type(map_object.arrow()))
+    is_closure_feedback_cell_array(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_code_map(map_object: Tagged<Map>) -> bool { check_instance_map(RootIndex::CodeMap, map_object) }
 
 #[inline(always)]
-pub unsafe fn is_code_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_code_wrapper(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_code_wrapper_map(map_object: Tagged<Map>) -> bool { is_code_wrapper(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_context_cell_map(map_object: Tagged<Map>) -> bool {
@@ -13567,17 +13550,17 @@ pub unsafe fn is_coverage_info_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_cpp_gc_managed_base_map(map_object: Tagged<Map>) -> bool {
-    is_cpp_gc_managed_base(Map::instance_type(map_object.arrow()))
+    is_cpp_gc_managed_base(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_cpp_heap_external_object_map(map_object: Tagged<Map>) -> bool {
-    is_cpp_heap_external_object(Map::instance_type(map_object.arrow()))
+    is_cpp_heap_external_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_debug_evaluate_context_map(map_object: Tagged<Map>) -> bool {
-    is_debug_evaluate_context(Map::instance_type(map_object.arrow()))
+    is_debug_evaluate_context(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13587,7 +13570,7 @@ pub unsafe fn is_debug_info_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_debug_script_scope_info_map(map_object: Tagged<Map>) -> bool {
-    is_debug_script_scope_info(Map::instance_type(map_object.arrow()))
+    is_debug_script_scope_info(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13602,42 +13585,36 @@ pub unsafe fn is_dictionary_template_info_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_double_string_cache_map(map_object: Tagged<Map>) -> bool {
-    is_double_string_cache(Map::instance_type(map_object.arrow()))
+    is_double_string_cache(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_embedder_data_array_map(map_object: Tagged<Map>) -> bool {
-    is_embedder_data_array(Map::instance_type(map_object.arrow()))
+    is_embedder_data_array(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_enum_cache_map(map_object: Tagged<Map>) -> bool {
-    is_enum_cache(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_enum_cache_map(map_object: Tagged<Map>) -> bool { is_enum_cache(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_ephemeron_hash_table_map(map_object: Tagged<Map>) -> bool {
-    is_ephemeron_hash_table(Map::instance_type(map_object.arrow()))
+    is_ephemeron_hash_table(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_error_stack_data_map(map_object: Tagged<Map>) -> bool {
-    is_error_stack_data(Map::instance_type(map_object.arrow()))
+    is_error_stack_data(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_eval_context_map(map_object: Tagged<Map>) -> bool {
-    is_eval_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_eval_context_map(map_object: Tagged<Map>) -> bool { is_eval_context(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_feedback_cell_map(map_object: Tagged<Map>) -> bool {
-    is_feedback_cell(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_feedback_cell_map(map_object: Tagged<Map>) -> bool { is_feedback_cell(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_feedback_metadata_map(map_object: Tagged<Map>) -> bool {
-    is_feedback_metadata(Map::instance_type(map_object.arrow()))
+    is_feedback_metadata(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13646,11 +13623,11 @@ pub unsafe fn is_feedback_vector_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_filler_map(map_object: Tagged<Map>) -> bool { is_filler(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_filler_map(map_object: Tagged<Map>) -> bool { is_filler(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_fixed_array_exact_map(map_object: Tagged<Map>) -> bool {
-    is_fixed_array_exact(Map::instance_type(map_object.arrow()))
+    is_fixed_array_exact(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13660,26 +13637,26 @@ pub unsafe fn is_fixed_double_array_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_float16_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_float16_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_float16_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_float32_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_float32_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_float32_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_float64_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_float64_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_float64_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_for_in_enumerator_holder_map(map_object: Tagged<Map>) -> bool {
-    is_for_in_enumerator_holder(Map::instance_type(map_object.arrow()))
+    is_for_in_enumerator_holder(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_foreign_map(map_object: Tagged<Map>) -> bool { is_foreign(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_foreign_map(map_object: Tagged<Map>) -> bool { is_foreign(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_free_space_map(map_object: Tagged<Map>) -> bool {
@@ -13688,7 +13665,7 @@ pub unsafe fn is_free_space_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_function_context_map(map_object: Tagged<Map>) -> bool {
-    is_function_context(Map::instance_type(map_object.arrow()))
+    is_function_context(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13698,7 +13675,7 @@ pub unsafe fn is_function_template_info_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_function_template_rare_data_map(map_object: Tagged<Map>) -> bool {
-    is_function_template_rare_data(Map::instance_type(map_object.arrow()))
+    is_function_template_rare_data(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13708,7 +13685,7 @@ pub unsafe fn is_global_dictionary_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_hash_seed_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_hash_seed_wrapper(Map::instance_type(map_object.arrow()))
+    is_hash_seed_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13717,7 +13694,7 @@ pub unsafe fn is_heap_number_map_(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_hole_map(map_object: Tagged<Map>) -> bool { is_hole(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_hole_map(map_object: Tagged<Map>) -> bool { is_hole(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_instruction_stream_map(map_object: Tagged<Map>) -> bool {
@@ -13726,22 +13703,22 @@ pub unsafe fn is_instruction_stream_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_int16_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_int16_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_int16_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_int32_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_int32_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_int32_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_int8_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_int8_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_int8_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_interceptor_info_map(map_object: Tagged<Map>) -> bool {
-    is_interceptor_info(Map::instance_type(map_object.arrow()))
+    is_interceptor_info(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -13750,438 +13727,406 @@ pub unsafe fn is_interpreter_data_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_ir_regexp_data_map(map_object: Tagged<Map>) -> bool {
-    is_ir_regexp_data(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_ir_regexp_data_map(map_object: Tagged<Map>) -> bool { is_ir_regexp_data(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_arguments_object_map_(map_object: Tagged<Map>) -> bool {
-    is_js_arguments_object(Map::instance_type(map_object.arrow()))
+    is_js_arguments_object(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_array_map_(map_object: Tagged<Map>) -> bool { is_js_array(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_array_map_(map_object: Tagged<Map>) -> bool { is_js_array(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_array_buffer_map(map_object: Tagged<Map>) -> bool {
-    is_js_array_buffer(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_array_buffer_map(map_object: Tagged<Map>) -> bool { is_js_array_buffer(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_js_array_constructor(Map::instance_type(map_object.arrow()))
+    is_js_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_array_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_array_iterator(Map::instance_type(map_object.arrow()))
+    is_js_array_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_array_iterator_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_array_iterator_prototype(Map::instance_type(map_object.arrow()))
+    is_js_array_iterator_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_async_disposable_stack_map(map_object: Tagged<Map>) -> bool {
-    is_js_async_disposable_stack(Map::instance_type(map_object.arrow()))
+    is_js_async_disposable_stack(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_async_from_sync_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_async_from_sync_iterator(Map::instance_type(map_object.arrow()))
+    is_js_async_from_sync_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_async_function_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_async_function_object(Map::instance_type(map_object.arrow()))
+    is_js_async_function_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_async_generator_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_async_generator_object(Map::instance_type(map_object.arrow()))
+    is_js_async_generator_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_bound_function_map(map_object: Tagged<Map>) -> bool {
-    is_js_bound_function(Map::instance_type(map_object.arrow()))
+    is_js_bound_function(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_class_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_js_class_constructor(Map::instance_type(map_object.arrow()))
+    is_js_class_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_collator_map(map_object: Tagged<Map>) -> bool {
-    is_js_collator(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_collator_map(map_object: Tagged<Map>) -> bool { is_js_collator(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_context_extension_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_context_extension_object(Map::instance_type(map_object.arrow()))
+    is_js_context_extension_object(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_data_view_map(map_object: Tagged<Map>) -> bool {
-    is_js_data_view(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_data_view_map(map_object: Tagged<Map>) -> bool { is_js_data_view(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_date_map(map_object: Tagged<Map>) -> bool { is_js_date(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_date_map(map_object: Tagged<Map>) -> bool { is_js_date(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_date_time_format_map(map_object: Tagged<Map>) -> bool {
-    is_js_date_time_format(Map::instance_type(map_object.arrow()))
+    is_js_date_time_format(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_deferred_module_namespace_map(map_object: Tagged<Map>) -> bool {
-    is_js_deferred_module_namespace(Map::instance_type(map_object.arrow()))
+    is_js_deferred_module_namespace(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_detached_typed_array_map(map_object: Tagged<Map>) -> bool {
-    is_js_detached_typed_array(Map::instance_type(map_object.arrow()))
+    is_js_detached_typed_array(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_display_names_map(map_object: Tagged<Map>) -> bool {
-    is_js_display_names(Map::instance_type(map_object.arrow()))
+    is_js_display_names(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_duration_format_map(map_object: Tagged<Map>) -> bool {
-    is_js_duration_format(Map::instance_type(map_object.arrow()))
+    is_js_duration_format(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_error_map_(map_object: Tagged<Map>) -> bool { is_js_error(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_error_map_(map_object: Tagged<Map>) -> bool { is_js_error(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_external_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_external_object(Map::instance_type(map_object.arrow()))
+    is_js_external_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_finalization_registry_map(map_object: Tagged<Map>) -> bool {
-    is_js_finalization_registry(Map::instance_type(map_object.arrow()))
+    is_js_finalization_registry(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_function_without_prototype_map_(map_object: Tagged<Map>) -> bool {
-    is_js_function_without_prototype(Map::instance_type(map_object.arrow()))
+    is_js_function_without_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_global_object_map_(map_object: Tagged<Map>) -> bool {
-    is_js_global_object(Map::instance_type(map_object.arrow()))
+    is_js_global_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_global_proxy_map_(map_object: Tagged<Map>) -> bool {
-    is_js_global_proxy(Map::instance_type(map_object.arrow()))
+    is_js_global_proxy(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_concat_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_concat_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_concat_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_drop_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_drop_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_drop_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_filter_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_filter_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_filter_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_flat_map_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_flat_map_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_flat_map_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_map_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_map_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_map_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_prototype(Map::instance_type(map_object.arrow()))
+    is_js_iterator_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_take_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_take_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_take_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_zip_keyed_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_zip_keyed_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_zip_keyed_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_last_dummy_api_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_last_dummy_api_object(Map::instance_type(map_object.arrow()))
+    is_js_last_dummy_api_object(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_list_format_map(map_object: Tagged<Map>) -> bool {
-    is_js_list_format(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_list_format_map(map_object: Tagged<Map>) -> bool { is_js_list_format(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_locale_map(map_object: Tagged<Map>) -> bool { is_js_locale(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_locale_map(map_object: Tagged<Map>) -> bool { is_js_locale(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_map_map(map_object: Tagged<Map>) -> bool { is_js_map(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_map_map(map_object: Tagged<Map>) -> bool { is_js_map(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_map_iterator_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_map_iterator_prototype(Map::instance_type(map_object.arrow()))
+    is_js_map_iterator_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_map_key_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_map_key_iterator(Map::instance_type(map_object.arrow()))
+    is_js_map_key_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_map_key_value_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_map_key_value_iterator(Map::instance_type(map_object.arrow()))
+    is_js_map_key_value_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_map_value_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_map_value_iterator(Map::instance_type(map_object.arrow()))
+    is_js_map_value_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_message_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_message_object(Map::instance_type(map_object.arrow()))
+    is_js_message_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_number_format_map(map_object: Tagged<Map>) -> bool {
-    is_js_number_format(Map::instance_type(map_object.arrow()))
+    is_js_number_format(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_object_exact_map(map_object: Tagged<Map>) -> bool {
-    is_js_object_exact(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_object_exact_map(map_object: Tagged<Map>) -> bool { is_js_object_exact(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_object_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_object_prototype(Map::instance_type(map_object.arrow()))
+    is_js_object_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_plural_rules_map(map_object: Tagged<Map>) -> bool {
-    is_js_plural_rules(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_plural_rules_map(map_object: Tagged<Map>) -> bool { is_js_plural_rules(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_primitive_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_js_primitive_wrapper(Map::instance_type(map_object.arrow()))
+    is_js_primitive_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_promise_map(map_object: Tagged<Map>) -> bool {
-    is_js_promise(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_promise_map(map_object: Tagged<Map>) -> bool { is_js_promise(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_promise_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_js_promise_constructor(Map::instance_type(map_object.arrow()))
+    is_js_promise_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_promise_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_promise_prototype(Map::instance_type(map_object.arrow()))
+    is_js_promise_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_proxy_map_(map_object: Tagged<Map>) -> bool { is_js_proxy(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_proxy_map_(map_object: Tagged<Map>) -> bool { is_js_proxy(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_rab_gsab_data_view_map(map_object: Tagged<Map>) -> bool {
-    is_js_rab_gsab_data_view(Map::instance_type(map_object.arrow()))
+    is_js_rab_gsab_data_view(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_raw_json_map(map_object: Tagged<Map>) -> bool {
-    is_js_raw_json(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_raw_json_map(map_object: Tagged<Map>) -> bool { is_js_raw_json(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_regexp_map(map_object: Tagged<Map>) -> bool { is_js_regexp(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_regexp_map(map_object: Tagged<Map>) -> bool { is_js_regexp(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_regexp_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_js_regexp_constructor(Map::instance_type(map_object.arrow()))
+    is_js_regexp_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_regexp_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_regexp_prototype(Map::instance_type(map_object.arrow()))
+    is_js_regexp_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_regexp_string_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_regexp_string_iterator(Map::instance_type(map_object.arrow()))
+    is_js_regexp_string_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_relative_time_format_map(map_object: Tagged<Map>) -> bool {
-    is_js_relative_time_format(Map::instance_type(map_object.arrow()))
+    is_js_relative_time_format(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_segment_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_segment_iterator(Map::instance_type(map_object.arrow()))
+    is_js_segment_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_segmenter_map(map_object: Tagged<Map>) -> bool {
-    is_js_segmenter(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_segmenter_map(map_object: Tagged<Map>) -> bool { is_js_segmenter(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_segments_map(map_object: Tagged<Map>) -> bool {
-    is_js_segments(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_segments_map(map_object: Tagged<Map>) -> bool { is_js_segments(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_set_map(map_object: Tagged<Map>) -> bool { is_js_set(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_js_set_map(map_object: Tagged<Map>) -> bool { is_js_set(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_set_iterator_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_set_iterator_prototype(Map::instance_type(map_object.arrow()))
+    is_js_set_iterator_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_set_key_value_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_set_key_value_iterator(Map::instance_type(map_object.arrow()))
+    is_js_set_key_value_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_set_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_set_prototype(Map::instance_type(map_object.arrow()))
+    is_js_set_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_set_value_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_set_value_iterator(Map::instance_type(map_object.arrow()))
+    is_js_set_value_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_shadow_realm_map(map_object: Tagged<Map>) -> bool {
-    is_js_shadow_realm(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_shadow_realm_map(map_object: Tagged<Map>) -> bool { is_js_shadow_realm(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_special_api_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_special_api_object(Map::instance_type(map_object.arrow()))
+    is_js_special_api_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_string_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_string_iterator(Map::instance_type(map_object.arrow()))
+    is_js_string_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_string_iterator_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_string_iterator_prototype(Map::instance_type(map_object.arrow()))
+    is_js_string_iterator_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_sync_disposable_stack_map(map_object: Tagged<Map>) -> bool {
-    is_js_sync_disposable_stack(Map::instance_type(map_object.arrow()))
+    is_js_sync_disposable_stack(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_duration_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_duration(Map::instance_type(map_object.arrow()))
+    is_js_temporal_duration(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_instant_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_instant(Map::instance_type(map_object.arrow()))
+    is_js_temporal_instant(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_date_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_plain_date(Map::instance_type(map_object.arrow()))
+    is_js_temporal_plain_date(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_date_time_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_plain_date_time(Map::instance_type(map_object.arrow()))
+    is_js_temporal_plain_date_time(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_month_day_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_plain_month_day(Map::instance_type(map_object.arrow()))
+    is_js_temporal_plain_month_day(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_time_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_plain_time(Map::instance_type(map_object.arrow()))
+    is_js_temporal_plain_time(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_plain_year_month_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_plain_year_month(Map::instance_type(map_object.arrow()))
+    is_js_temporal_plain_year_month(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_temporal_zoned_date_time_map(map_object: Tagged<Map>) -> bool {
-    is_js_temporal_zoned_date_time(Map::instance_type(map_object.arrow()))
+    is_js_temporal_zoned_date_time(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_typed_array_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_typed_array_prototype(Map::instance_type(map_object.arrow()))
+    is_js_typed_array_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_jsv8_break_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_jsv8_break_iterator(Map::instance_type(map_object.arrow()))
+    is_jsv8_break_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_valid_iterator_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_js_valid_iterator_wrapper(Map::instance_type(map_object.arrow()))
+    is_js_valid_iterator_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_weak_map_map(map_object: Tagged<Map>) -> bool {
-    is_js_weak_map(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_weak_map_map(map_object: Tagged<Map>) -> bool { is_js_weak_map(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_weak_ref_map(map_object: Tagged<Map>) -> bool {
-    is_js_weak_ref(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_weak_ref_map(map_object: Tagged<Map>) -> bool { is_js_weak_ref(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_weak_set_map(map_object: Tagged<Map>) -> bool {
-    is_js_weak_set(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_weak_set_map(map_object: Tagged<Map>) -> bool { is_js_weak_set(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_wrapped_function_map(map_object: Tagged<Map>) -> bool {
-    is_js_wrapped_function(Map::instance_type(map_object.arrow()))
+    is_js_wrapped_function(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_load_handler_map(map_object: Tagged<Map>) -> bool {
-    is_load_handler(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_load_handler_map(map_object: Tagged<Map>) -> bool { is_load_handler(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_mega_dom_handler_map(map_object: Tagged<Map>) -> bool {
@@ -14189,14 +14134,10 @@ pub unsafe fn is_mega_dom_handler_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_module_context_map(map_object: Tagged<Map>) -> bool {
-    is_module_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_module_context_map(map_object: Tagged<Map>) -> bool { is_module_context(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_module_request_map(map_object: Tagged<Map>) -> bool {
-    is_module_request(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_module_request_map(map_object: Tagged<Map>) -> bool { is_module_request(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_name_dictionary_map(map_object: Tagged<Map>) -> bool {
@@ -14205,22 +14146,20 @@ pub unsafe fn is_name_dictionary_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_name_to_index_hash_table_map(map_object: Tagged<Map>) -> bool {
-    is_name_to_index_hash_table(Map::instance_type(map_object.arrow()))
+    is_name_to_index_hash_table(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_native_context_map(map_object: Tagged<Map>) -> bool {
-    is_native_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_native_context_map(map_object: Tagged<Map>) -> bool { is_native_context(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_number_dictionary_map(map_object: Tagged<Map>) -> bool {
-    is_number_dictionary(Map::instance_type(map_object.arrow()))
+    is_number_dictionary(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_object_boilerplate_description_map(map_object: Tagged<Map>) -> bool {
-    is_object_boilerplate_description(Map::instance_type(map_object.arrow()))
+    is_object_boilerplate_description(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14243,12 +14182,12 @@ pub unsafe fn is_on_heap_basic_block_profiler_data_map(map_object: Tagged<Map>) 
 
 #[inline(always)]
 pub unsafe fn is_ordered_hash_map_map(map_object: Tagged<Map>) -> bool {
-    is_ordered_hash_map(Map::instance_type(map_object.arrow()))
+    is_ordered_hash_map(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_ordered_hash_set_map(map_object: Tagged<Map>) -> bool {
-    is_ordered_hash_set(Map::instance_type(map_object.arrow()))
+    is_ordered_hash_set(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14263,27 +14202,27 @@ pub unsafe fn is_preparse_data_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_promise_capability_map(map_object: Tagged<Map>) -> bool {
-    is_promise_capability(Map::instance_type(map_object.arrow()))
+    is_promise_capability(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_promise_fulfill_reaction_job_task_map(map_object: Tagged<Map>) -> bool {
-    is_promise_fulfill_reaction_job_task(Map::instance_type(map_object.arrow()))
+    is_promise_fulfill_reaction_job_task(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_promise_reaction_map(map_object: Tagged<Map>) -> bool {
-    is_promise_reaction(Map::instance_type(map_object.arrow()))
+    is_promise_reaction(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_promise_reject_reaction_job_task_map(map_object: Tagged<Map>) -> bool {
-    is_promise_reject_reaction_job_task(Map::instance_type(map_object.arrow()))
+    is_promise_reject_reaction_job_task(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_promise_resolve_thenable_job_task_map(map_object: Tagged<Map>) -> bool {
-    is_promise_resolve_thenable_job_task(Map::instance_type(map_object.arrow()))
+    is_promise_resolve_thenable_job_task(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14298,17 +14237,17 @@ pub unsafe fn is_property_cell_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_property_descriptor_object_map(map_object: Tagged<Map>) -> bool {
-    is_property_descriptor_object(Map::instance_type(map_object.arrow()))
+    is_property_descriptor_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_protected_fixed_array_map(map_object: Tagged<Map>) -> bool {
-    is_protected_fixed_array(Map::instance_type(map_object.arrow()))
+    is_protected_fixed_array(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_protected_weak_fixed_array_map(map_object: Tagged<Map>) -> bool {
-    is_protected_weak_fixed_array(Map::instance_type(map_object.arrow()))
+    is_protected_weak_fixed_array(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14318,27 +14257,27 @@ pub unsafe fn is_prototype_info_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_prototype_shared_closure_info_map(map_object: Tagged<Map>) -> bool {
-    is_prototype_shared_closure_info(Map::instance_type(map_object.arrow()))
+    is_prototype_shared_closure_info(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_regexp_boilerplate_description_map(map_object: Tagged<Map>) -> bool {
-    is_regexp_boilerplate_description(Map::instance_type(map_object.arrow()))
+    is_regexp_boilerplate_description(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_regexp_data_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_regexp_data_wrapper(Map::instance_type(map_object.arrow()))
+    is_regexp_data_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_regexp_match_info_map(map_object: Tagged<Map>) -> bool {
-    is_regexp_match_info(Map::instance_type(map_object.arrow()))
+    is_regexp_match_info(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_registered_symbol_table_map(map_object: Tagged<Map>) -> bool {
-    is_registered_symbol_table(Map::instance_type(map_object.arrow()))
+    is_registered_symbol_table(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14347,21 +14286,19 @@ pub unsafe fn is_scope_info_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_script_map(map_object: Tagged<Map>) -> bool { is_script(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_script_map(map_object: Tagged<Map>) -> bool { is_script(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_script_context_map(map_object: Tagged<Map>) -> bool {
-    is_script_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_script_context_map(map_object: Tagged<Map>) -> bool { is_script_context(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_script_context_table_map(map_object: Tagged<Map>) -> bool {
-    is_script_context_table(Map::instance_type(map_object.arrow()))
+    is_script_context_table(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_script_or_module_map(map_object: Tagged<Map>) -> bool {
-    is_script_or_module(Map::instance_type(map_object.arrow()))
+    is_script_or_module(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14371,17 +14308,17 @@ pub unsafe fn is_shared_function_info_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_shared_function_info_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_shared_function_info_wrapper(Map::instance_type(map_object.arrow()))
+    is_shared_function_info_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_simple_name_dictionary_map(map_object: Tagged<Map>) -> bool {
-    is_simple_name_dictionary(Map::instance_type(map_object.arrow()))
+    is_simple_name_dictionary(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_simple_number_dictionary_map(map_object: Tagged<Map>) -> bool {
-    is_simple_number_dictionary(Map::instance_type(map_object.arrow()))
+    is_simple_number_dictionary(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14411,28 +14348,26 @@ pub unsafe fn is_sort_state_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_source_text_module_map(map_object: Tagged<Map>) -> bool {
-    is_source_text_module(Map::instance_type(map_object.arrow()))
+    is_source_text_module(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_source_text_module_info_entry_map(map_object: Tagged<Map>) -> bool {
-    is_source_text_module_info_entry(Map::instance_type(map_object.arrow()))
+    is_source_text_module_info_entry(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_stack_frame_info_map(map_object: Tagged<Map>) -> bool {
-    is_stack_frame_info(Map::instance_type(map_object.arrow()))
+    is_stack_frame_info(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_stack_trace_info_map(map_object: Tagged<Map>) -> bool {
-    is_stack_trace_info(Map::instance_type(map_object.arrow()))
+    is_stack_trace_info(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_store_handler_map(map_object: Tagged<Map>) -> bool {
-    is_store_handler(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_store_handler_map(map_object: Tagged<Map>) -> bool { is_store_handler(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_swiss_name_dictionary_map(map_object: Tagged<Map>) -> bool {
@@ -14444,12 +14379,12 @@ pub unsafe fn is_symbol_map(map_object: Tagged<Map>) -> bool { check_instance_ma
 
 #[inline(always)]
 pub unsafe fn is_synthetic_module_map(map_object: Tagged<Map>) -> bool {
-    is_synthetic_module(Map::instance_type(map_object.arrow()))
+    is_synthetic_module(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_template_object_description_map(map_object: Tagged<Map>) -> bool {
-    is_template_object_description(Map::instance_type(map_object.arrow()))
+    is_template_object_description(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14459,22 +14394,20 @@ pub unsafe fn is_transition_array_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_trusted_byte_array_map(map_object: Tagged<Map>) -> bool {
-    is_trusted_byte_array(Map::instance_type(map_object.arrow()))
+    is_trusted_byte_array(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_trusted_fixed_array_map(map_object: Tagged<Map>) -> bool {
-    is_trusted_fixed_array(Map::instance_type(map_object.arrow()))
+    is_trusted_fixed_array(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_trusted_foreign_map(map_object: Tagged<Map>) -> bool {
-    is_trusted_foreign(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_trusted_foreign_map(map_object: Tagged<Map>) -> bool { is_trusted_foreign(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_trusted_weak_fixed_array_map(map_object: Tagged<Map>) -> bool {
-    is_trusted_weak_fixed_array(Map::instance_type(map_object.arrow()))
+    is_trusted_weak_fixed_array(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14537,32 +14470,32 @@ pub unsafe fn is_turboshaft_word64_set_type_map(map_object: Tagged<Map>) -> bool
 
 #[inline(always)]
 pub unsafe fn is_uint16_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_uint16_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_uint16_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_uint32_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_uint32_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_uint32_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_uint8_clamped_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_uint8_clamped_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_uint8_clamped_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_uint8_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_uint8_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_uint8_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_uncompiled_data_with_preparse_data_and_job_map(map_object: Tagged<Map>) -> bool {
-    is_uncompiled_data_with_preparse_data_and_job(Map::instance_type(map_object.arrow()))
+    is_uncompiled_data_with_preparse_data_and_job(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_uncompiled_data_without_preparse_data_with_job_map(map_object: Tagged<Map>) -> bool {
-    is_uncompiled_data_without_preparse_data_with_job(Map::instance_type(map_object.arrow()))
+    is_uncompiled_data_without_preparse_data_with_job(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14571,53 +14504,51 @@ pub unsafe fn is_uninitialized_heap_number_map(map_object: Tagged<Map>) -> bool 
 }
 
 #[inline(always)]
-pub unsafe fn is_wasm_array_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_array(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_wasm_array_map(map_object: Tagged<Map>) -> bool { is_wasm_array(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_wasm_capi_function_data_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_capi_function_data(Map::instance_type(map_object.arrow()))
+    is_wasm_capi_function_data(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_continuation_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_continuation_object(Map::instance_type(map_object.arrow()))
+    is_wasm_continuation_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_custom_map_map_(map_object: Tagged<Map>) -> bool {
-    is_wasm_custom_map(Map::instance_type(map_object.arrow()))
+    is_wasm_custom_map(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_custom_map_wrapper_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_custom_map_wrapper(Map::instance_type(map_object.arrow()))
+    is_wasm_custom_map_wrapper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_dispatch_table_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_dispatch_table(Map::instance_type(map_object.arrow()))
+    is_wasm_dispatch_table(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_dispatch_table_for_imports_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_dispatch_table_for_imports(Map::instance_type(map_object.arrow()))
+    is_wasm_dispatch_table_for_imports(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_exception_package_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_exception_package(Map::instance_type(map_object.arrow()))
+    is_wasm_exception_package(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_exception_tag_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_exception_tag(Map::instance_type(map_object.arrow()))
+    is_wasm_exception_tag(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_exported_function_data_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_exported_function_data(Map::instance_type(map_object.arrow()))
+    is_wasm_exported_function_data(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14626,48 +14557,46 @@ pub unsafe fn is_wasm_fast_api_call_data_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_wasm_func_ref_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_func_ref(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_wasm_func_ref_map(map_object: Tagged<Map>) -> bool { is_wasm_func_ref(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_wasm_global_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_global_object(Map::instance_type(map_object.arrow()))
+    is_wasm_global_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_import_data_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_import_data(Map::instance_type(map_object.arrow()))
+    is_wasm_import_data(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_instance_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_instance_object(Map::instance_type(map_object.arrow()))
+    is_wasm_instance_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_internal_function_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_internal_function(Map::instance_type(map_object.arrow()))
+    is_wasm_internal_function(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_memory_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_memory_object(Map::instance_type(map_object.arrow()))
+    is_wasm_memory_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_module_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_module_object(Map::instance_type(map_object.arrow()))
+    is_wasm_module_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_resume_data_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_resume_data(Map::instance_type(map_object.arrow()))
+    is_wasm_resume_data(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_stack_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_stack_object(Map::instance_type(map_object.arrow()))
+    is_wasm_stack_object(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14676,43 +14605,37 @@ pub unsafe fn is_wasm_string_view_iter_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_wasm_struct_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_struct(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_wasm_struct_map(map_object: Tagged<Map>) -> bool { is_wasm_struct(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_wasm_suspender_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_suspender_object(Map::instance_type(map_object.arrow()))
+    is_wasm_suspender_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_suspending_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_suspending_object(Map::instance_type(map_object.arrow()))
+    is_wasm_suspending_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_table_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_table_object(Map::instance_type(map_object.arrow()))
+    is_wasm_table_object(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_wasm_tag_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_tag_object(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_wasm_tag_object_map(map_object: Tagged<Map>) -> bool { is_wasm_tag_object(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_wasm_trusted_instance_data_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_trusted_instance_data(Map::instance_type(map_object.arrow()))
+    is_wasm_trusted_instance_data(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_wasm_type_info_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_type_info(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_wasm_type_info_map(map_object: Tagged<Map>) -> bool { is_wasm_type_info(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_wasm_value_object_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_value_object(Map::instance_type(map_object.arrow()))
+    is_wasm_value_object(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -14731,9 +14654,7 @@ pub unsafe fn is_weak_homomorphic_fixed_array_map(map_object: Tagged<Map>) -> bo
 }
 
 #[inline(always)]
-pub unsafe fn is_with_context_map(map_object: Tagged<Map>) -> bool {
-    is_with_context(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_with_context_map(map_object: Tagged<Map>) -> bool { is_with_context(map_object.instance_type()) }
 
 /// Checks if value is in range [lower_limit, higher_limit] using a single
 /// branch. Assumes that the input instance type is valid.
@@ -15244,170 +15165,148 @@ pub unsafe fn is_weak_fixed_array(instance_type: InstanceType) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_callable_js_function_map(map_object: Tagged<Map>) -> bool {
-    is_callable_js_function(Map::instance_type(map_object.arrow()))
+    is_callable_js_function(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_context_map_(map_object: Tagged<Map>) -> bool { is_context(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_context_map_(map_object: Tagged<Map>) -> bool { is_context(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_data_handler_map(map_object: Tagged<Map>) -> bool {
-    is_data_handler(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_data_handler_map(map_object: Tagged<Map>) -> bool { is_data_handler(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_exposed_trusted_object_map(map_object: Tagged<Map>) -> bool {
-    is_exposed_trusted_object(Map::instance_type(map_object.arrow()))
+    is_exposed_trusted_object(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_fixed_array_map(map_object: Tagged<Map>) -> bool {
-    is_fixed_array(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_fixed_array_map(map_object: Tagged<Map>) -> bool { is_fixed_array(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_fixed_array_base_map(map_object: Tagged<Map>) -> bool {
-    is_fixed_array_base(Map::instance_type(map_object.arrow()))
+    is_fixed_array_base(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_hash_table_map(map_object: Tagged<Map>) -> bool {
-    is_hash_table(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_hash_table_map(map_object: Tagged<Map>) -> bool { is_hash_table(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_jsapi_object_with_embedder_slots_map(map_object: Tagged<Map>) -> bool {
-    is_jsapi_object_with_embedder_slots(Map::instance_type(map_object.arrow()))
+    is_jsapi_object_with_embedder_slots(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_api_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_api_object(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_api_object_map(map_object: Tagged<Map>) -> bool { is_js_api_object(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_array_buffer_view_map(map_object: Tagged<Map>) -> bool {
-    is_js_array_buffer_view(Map::instance_type(map_object.arrow()))
+    is_js_array_buffer_view(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_collection_map(map_object: Tagged<Map>) -> bool {
-    is_js_collection(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_collection_map(map_object: Tagged<Map>) -> bool { is_js_collection(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_collection_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_collection_iterator(Map::instance_type(map_object.arrow()))
+    is_js_collection_iterator(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_custom_elements_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_custom_elements_object(Map::instance_type(map_object.arrow()))
+    is_js_custom_elements_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_data_view_or_rab_gsab_data_view_map(map_object: Tagged<Map>) -> bool {
-    is_js_data_view_or_rab_gsab_data_view(Map::instance_type(map_object.arrow()))
+    is_js_data_view_or_rab_gsab_data_view(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_disposable_stack_base_map(map_object: Tagged<Map>) -> bool {
-    is_js_disposable_stack_base(Map::instance_type(map_object.arrow()))
+    is_js_disposable_stack_base(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_function_map(map_object: Tagged<Map>) -> bool {
-    is_js_function(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_function_map(map_object: Tagged<Map>) -> bool { is_js_function(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_function_or_bound_function_or_wrapped_function_map(map_object: Tagged<Map>) -> bool {
-    is_js_function_or_bound_function_or_wrapped_function(Map::instance_type(map_object.arrow()))
+    is_js_function_or_bound_function_or_wrapped_function(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_function_with_prototype_map(map_object: Tagged<Map>) -> bool {
-    is_js_function_with_prototype(Map::instance_type(map_object.arrow()))
+    is_js_function_with_prototype(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_generator_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_generator_object(Map::instance_type(map_object.arrow()))
+    is_js_generator_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_internal_prototype_base_map(map_object: Tagged<Map>) -> bool {
-    is_js_internal_prototype_base(Map::instance_type(map_object.arrow()))
+    is_js_internal_prototype_base(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_helper(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_helper_simple_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_helper_simple(Map::instance_type(map_object.arrow()))
+    is_js_iterator_helper_simple(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_js_iterator_zip_helper_map(map_object: Tagged<Map>) -> bool {
-    is_js_iterator_zip_helper(Map::instance_type(map_object.arrow()))
+    is_js_iterator_zip_helper(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_map_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_map_iterator(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_map_iterator_map(map_object: Tagged<Map>) -> bool { is_js_map_iterator(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_module_namespace_map_(map_object: Tagged<Map>) -> bool {
-    is_js_module_namespace(Map::instance_type(map_object.arrow()))
+    is_js_module_namespace(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_object_map_(map_object: Tagged<Map>) -> bool {
-    is_js_object(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_object_map_(map_object: Tagged<Map>) -> bool { is_js_object(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_object_with_embedder_slots_map(map_object: Tagged<Map>) -> bool {
-    is_js_object_with_embedder_slots(Map::instance_type(map_object.arrow()))
+    is_js_object_with_embedder_slots(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_receiver_map_(map_object: Tagged<Map>) -> bool {
-    is_js_receiver(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_receiver_map_(map_object: Tagged<Map>) -> bool { is_js_receiver(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_js_set_iterator_map(map_object: Tagged<Map>) -> bool {
-    is_js_set_iterator(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_set_iterator_map(map_object: Tagged<Map>) -> bool { is_js_set_iterator(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_special_object_map(map_object: Tagged<Map>) -> bool {
-    is_js_special_object(Map::instance_type(map_object.arrow()))
+    is_js_special_object(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_js_typed_array_map_(map_object: Tagged<Map>) -> bool {
-    is_js_typed_array(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_js_typed_array_map_(map_object: Tagged<Map>) -> bool { is_js_typed_array(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_js_weak_collection_map(map_object: Tagged<Map>) -> bool {
-    is_js_weak_collection(Map::instance_type(map_object.arrow()))
+    is_js_weak_collection(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_map_map(map_object: Tagged<Map>) -> bool { is_map(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_map_map(map_object: Tagged<Map>) -> bool { is_map(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_microtask_map(map_object: Tagged<Map>) -> bool { is_microtask(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_microtask_map(map_object: Tagged<Map>) -> bool { is_microtask(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_module_map(map_object: Tagged<Map>) -> bool { is_module(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_module_map(map_object: Tagged<Map>) -> bool { is_module(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_name_map(map_object: Tagged<Map>) -> bool {
@@ -15419,18 +15318,16 @@ pub unsafe fn is_name_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_primitive_heap_object_map(map_object: Tagged<Map>) -> bool {
-    is_primitive_heap_object(Map::instance_type(map_object.arrow()))
+    is_primitive_heap_object(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_promise_reaction_job_task_map(map_object: Tagged<Map>) -> bool {
-    is_promise_reaction_job_task(Map::instance_type(map_object.arrow()))
+    is_promise_reaction_job_task(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_regexp_data_map(map_object: Tagged<Map>) -> bool {
-    is_regexp_data(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_regexp_data_map(map_object: Tagged<Map>) -> bool { is_regexp_data(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_small_ordered_hash_table_map(map_object: Tagged<Map>) -> bool {
@@ -15452,27 +15349,23 @@ pub unsafe fn is_string_map_(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_struct_map(map_object: Tagged<Map>) -> bool { is_struct(Map::instance_type(map_object.arrow())) }
+pub unsafe fn is_struct_map(map_object: Tagged<Map>) -> bool { is_struct(map_object.instance_type()) }
 
 #[inline(always)]
-pub unsafe fn is_template_info_map(map_object: Tagged<Map>) -> bool {
-    is_template_info(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_template_info_map(map_object: Tagged<Map>) -> bool { is_template_info(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_template_info_with_properties_map(map_object: Tagged<Map>) -> bool {
-    is_template_info_with_properties(Map::instance_type(map_object.arrow()))
+    is_template_info_with_properties(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_trusted_fixed_array_base_map(map_object: Tagged<Map>) -> bool {
-    is_trusted_fixed_array_base(Map::instance_type(map_object.arrow()))
+    is_trusted_fixed_array_base(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_trusted_object_map(map_object: Tagged<Map>) -> bool {
-    is_trusted_object(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_trusted_object_map(map_object: Tagged<Map>) -> bool { is_trusted_object(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_turbofan_type_map(map_object: Tagged<Map>) -> bool {
@@ -15487,57 +15380,51 @@ pub unsafe fn is_turbofan_type_map(map_object: Tagged<Map>) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_turboshaft_float64_type_map(map_object: Tagged<Map>) -> bool {
-    is_turboshaft_float64_type(Map::instance_type(map_object.arrow()))
+    is_turboshaft_float64_type(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_turboshaft_type_map(map_object: Tagged<Map>) -> bool {
-    is_turboshaft_type(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_turboshaft_type_map(map_object: Tagged<Map>) -> bool { is_turboshaft_type(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_turboshaft_word32_type_map(map_object: Tagged<Map>) -> bool {
-    is_turboshaft_word32_type(Map::instance_type(map_object.arrow()))
+    is_turboshaft_word32_type(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_turboshaft_word64_type_map(map_object: Tagged<Map>) -> bool {
-    is_turboshaft_word64_type(Map::instance_type(map_object.arrow()))
+    is_turboshaft_word64_type(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_typed_array_constructor_map(map_object: Tagged<Map>) -> bool {
-    is_typed_array_constructor(Map::instance_type(map_object.arrow()))
+    is_typed_array_constructor(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_uncompiled_data_map(map_object: Tagged<Map>) -> bool {
-    is_uncompiled_data(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_uncompiled_data_map(map_object: Tagged<Map>) -> bool { is_uncompiled_data(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_uncompiled_data_with_preparse_data_map(map_object: Tagged<Map>) -> bool {
-    is_uncompiled_data_with_preparse_data(Map::instance_type(map_object.arrow()))
+    is_uncompiled_data_with_preparse_data(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_uncompiled_data_without_preparse_data_map(map_object: Tagged<Map>) -> bool {
-    is_uncompiled_data_without_preparse_data(Map::instance_type(map_object.arrow()))
+    is_uncompiled_data_without_preparse_data(map_object.instance_type())
 }
 
 #[inline(always)]
 pub unsafe fn is_wasm_function_data_map(map_object: Tagged<Map>) -> bool {
-    is_wasm_function_data(Map::instance_type(map_object.arrow()))
+    is_wasm_function_data(map_object.instance_type())
 }
 
 #[inline(always)]
-pub unsafe fn is_wasm_object_map_(map_object: Tagged<Map>) -> bool {
-    is_wasm_object(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_wasm_object_map_(map_object: Tagged<Map>) -> bool { is_wasm_object(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_weak_fixed_array_map(map_object: Tagged<Map>) -> bool {
-    is_weak_fixed_array(Map::instance_type(map_object.arrow()))
+    is_weak_fixed_array(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -15565,12 +15452,24 @@ pub unsafe fn is_seq_string_map(map_object: Tagged<Map>) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_seq_one_byte_string(map_object: Tagged<Map>) -> bool {
+pub unsafe fn is_seq_one_byte_string(instance_type: InstanceType) -> bool {
+    (instance_type as u32 & (IS_NOT_STRING_MASK | STRING_REPRESENTATION_AND_ENCODING_MASK))
+        == (STRING_TAG | SEQ_ONE_BYTE_STRING_TAG)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_one_byte_string_map(map_object: Tagged<Map>) -> bool {
     is_seq_string_map(map_object) && is_one_byte_string_map(map_object)
 }
 
 #[inline(always)]
-pub unsafe fn is_seq_two_byte_string(map_object: Tagged<Map>) -> bool {
+pub unsafe fn is_seq_two_byte_string(instance_type: InstanceType) -> bool {
+    (instance_type as u32 & (IS_NOT_STRING_MASK | STRING_REPRESENTATION_AND_ENCODING_MASK))
+        == (STRING_TAG | SEQ_TWO_BYTE_STRING_TAG)
+}
+
+#[inline(always)]
+pub unsafe fn is_seq_two_byte_string_map(map_object: Tagged<Map>) -> bool {
     is_seq_string_map(map_object) && is_two_byte_string_map(map_object)
 }
 
@@ -15704,9 +15603,7 @@ pub unsafe fn is_abstract_code(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn is_abstract_code_map(map_object: Tagged<Map>) -> bool {
-    is_abstract_code(Map::instance_type(map_object.arrow()))
-}
+pub unsafe fn is_abstract_code_map(map_object: Tagged<Map>) -> bool { is_abstract_code(map_object.instance_type()) }
 
 #[inline(always)]
 pub unsafe fn is_free_space_or_filler(map: Tagged<Map>) -> bool {
@@ -15732,7 +15629,7 @@ pub unsafe fn is_maybe_read_only_js_object(instance_type: InstanceType) -> bool 
 
 #[inline(always)]
 pub unsafe fn is_maybe_read_only_js_object_map_(map_object: Tagged<Map>) -> bool {
-    is_maybe_read_only_js_object(Map::instance_type(map_object.arrow()))
+    is_maybe_read_only_js_object(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -15740,7 +15637,7 @@ pub unsafe fn is_property_dictionary(instance_type: InstanceType) -> bool { inst
 
 #[inline(always)]
 pub unsafe fn is_property_dictionary_map(map_object: Tagged<Map>) -> bool {
-    is_property_dictionary(Map::instance_type(map_object.arrow()))
+    is_property_dictionary(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -15750,7 +15647,7 @@ pub unsafe fn is_js_api_wrapper_object(instance_type: InstanceType) -> bool {
 
 #[inline(always)]
 pub unsafe fn is_js_api_wrapper_object_map_(map_object: Tagged<Map>) -> bool {
-    is_js_api_wrapper_object(Map::instance_type(map_object.arrow()))
+    is_js_api_wrapper_object(map_object.instance_type())
 }
 
 #[inline(always)]
@@ -15764,7 +15661,7 @@ pub unsafe fn is_cpp_heap_pointer_wrapper_object(instance_type: InstanceType) ->
 
 #[inline(always)]
 pub unsafe fn is_cpp_heap_pointer_wrapper_object_map(map_object: Tagged<Map>) -> bool {
-    is_cpp_heap_pointer_wrapper_object(Map::instance_type(map_object.arrow()))
+    is_cpp_heap_pointer_wrapper_object(map_object.instance_type())
 }
 
 #[inline]

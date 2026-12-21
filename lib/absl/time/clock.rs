@@ -24,6 +24,7 @@
 
 use crate::imports::absl_internal_sleep_for;
 use crate::lib::absl::time::time::Duration;
+use rt::{Place as _, Ptr, Text as _};
 
 /// sleep_for()
 ///

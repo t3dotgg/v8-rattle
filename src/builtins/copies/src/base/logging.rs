@@ -8,12 +8,13 @@ use crate::src::base::strong_alias::{GCEpoch, eq_2};
 use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::codegen::x64::register_x64::Register;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl(lhs: GCEpoch, rhs: GCEpoch) -> bool { eq_2(lhs, rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_register(lhs: Register, rhs: Register) -> bool { lhs.base.eq(rhs.base) }
+pub unsafe fn cmp_eq_impl_register(lhs: Register, rhs: Register) -> bool { lhs.eq(rhs.base) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_fixed_array_base(lhs: TNode<FixedArrayBase>, rhs: TNode<IntPtrT>) -> bool {
@@ -21,16 +22,7 @@ pub unsafe fn cmp_eq_impl_fixed_array_base(lhs: TNode<FixedArrayBase>, rhs: TNod
 }
 
 #[inline(always)]
-pub unsafe fn cmp_le_impl(lhs: i32, rhs: isize) -> bool { lhs as isize <= rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ge_impl(lhs: u32, rhs: u32) -> bool { lhs >= rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_gt_impl(lhs: isize, rhs: i32) -> bool { lhs > rhs as isize }
-
-#[inline(always)]
 pub unsafe fn cmp_lt_impl(lhs: isize, rhs: u32) -> bool { lhs < 0 || (lhs as usize) < rhs as usize }
 
 #[inline(always)]
-pub unsafe fn cmp_le_impl_isize(lhs: isize, rhs: u32) -> bool { lhs <= 0 || lhs as usize <= rhs as usize }
+pub unsafe fn cmp_le_impl(lhs: isize, rhs: u32) -> bool { lhs <= 0 || lhs as usize <= rhs as usize }

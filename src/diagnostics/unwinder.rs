@@ -4,95 +4,87 @@
 //
 // From src/diagnostics/unwinder.cc
 
-use std::ptr;
 use crate::include::v8_unwinder::{JSEntryStubs, MemoryRange, RegisterState, Unwinder};
-use crate::lib::algorithm::upper_bound_with_comp;
+use crate::lib::algorithm::upper_bound;
 use crate::src::diagnostics::x64::unwinder_x64::get_callee_saved_registers_from_entry_frame;
 use crate::src::execution::frame_constants::CommonFrameConstants;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn load(address: usize) -> usize { *(address as *mut usize) }
+pub unsafe fn load(address: usize) -> usize { *Ptr::new(address as *mut usize) }
 
-pub unsafe fn calculate_end(start: *const rt::c_void, length_in_bytes: usize) -> *const u8 {
+pub unsafe fn calculate_end(start: Ptr<rt::c_void>, length_in_bytes: usize) -> Ptr<u8> {
     // Given that the length of the memory range is in bytes and it is not
     // necessarily aligned, we need to do the pointer arithmetic in uint8_t* here.
-    let start_as_byte = start as *const u8;
+    let start_as_byte = start.cast::<u8>();
     start_as_byte.add(length_in_bytes)
 }
 
-pub unsafe fn pcis_in_code_range(code_range: MemoryRange, pc: *mut rt::c_void) -> bool {
-    pc as *const rt::c_void >= code_range.start
-        && (pc as *const rt::c_void) < calculate_end(code_range.start, code_range.length_in_bytes) as *const rt::c_void
+pub unsafe fn pcis_in_code_range(code_range: MemoryRange, pc: Ptr<rt::c_void>) -> bool {
+    pc >= code_range.start && pc < calculate_end(code_range.start, code_range.length_in_bytes).cast()
 }
 
 /// This relies on the fact that the code pages are ordered, and that they don't
 /// overlap.
-pub unsafe fn pcis_in_code_pages(
-    code_pages_length: usize,
-    code_pages: *const MemoryRange,
-    pc: *mut rt::c_void,
-) -> bool {
+pub unsafe fn pcis_in_code_pages(code_pages_length: usize, code_pages: Ptr<MemoryRange>, pc: Ptr<rt::c_void>) -> bool {
     // DCHECK(std::is_sorted(code_pages, code_pages + code_pages_length, [](const MemoryRange& a, const
     //     MemoryRange& b) { return a.start < b.start; }));
     let fake_range = MemoryRange { start: pc, length_in_bytes: 1 };
-    let mut it = upper_bound_with_comp::<_, _, MemoryRange>(
-        code_pages,
-        code_pages.add(code_pages_length),
-        &raw const fake_range,
-        |a: MemoryRange, b: MemoryRange| a.start < b.start,
-    );
-    rt::dcheck!(!(it != code_pages.add(code_pages_length)) || (pc as *const rt::c_void) < (*it).start);
+    let mut it =
+        upper_bound(code_pages, code_pages.add(code_pages_length), fake_range.p(), |a: MemoryRange, b: MemoryRange| {
+            a.start < b.start
+        });
+    rt::dcheck!(!(it != code_pages.add(code_pages_length)) || pc < it.start);
     if it == code_pages {
         return false;
     }
     it = it.sub(1);
-    (*it).start <= pc as *const rt::c_void
-        && (pc as *const rt::c_void) < calculate_end((*it).start, (*it).length_in_bytes) as *const rt::c_void
+    it.start <= pc && pc < calculate_end(it.start, it.length_in_bytes).cast()
 }
 
-pub unsafe fn is_in_js_entry_range(entry_stubs: *const JSEntryStubs, pc: *mut rt::c_void) -> bool {
-    pcis_in_code_range((*entry_stubs).js_entry_stub.code, pc)
-        || pcis_in_code_range((*entry_stubs).js_construct_entry_stub.code, pc)
-        || pcis_in_code_range((*entry_stubs).js_run_microtasks_entry_stub.code, pc)
+pub unsafe fn is_in_js_entry_range(entry_stubs: Ptr<JSEntryStubs>, pc: Ptr<rt::c_void>) -> bool {
+    pcis_in_code_range(entry_stubs.js_entry_stub.code, pc)
+        || pcis_in_code_range(entry_stubs.js_construct_entry_stub.code, pc)
+        || pcis_in_code_range(entry_stubs.js_run_microtasks_entry_stub.code, pc)
 }
 
-pub unsafe fn is_in_unsafe_js_entry_range(entry_stubs: *const JSEntryStubs, pc: *mut rt::c_void) -> bool {
+pub unsafe fn is_in_unsafe_js_entry_range(entry_stubs: Ptr<JSEntryStubs>, pc: Ptr<rt::c_void>) -> bool {
     is_in_js_entry_range(entry_stubs, pc)
 }
 
 pub unsafe fn address_is_in_stack(
-    address: *const rt::c_void,
-    stack_base: *const rt::c_void,
-    stack_top: *const rt::c_void,
+    address: Ptr<rt::c_void>,
+    stack_base: Ptr<rt::c_void>,
+    stack_top: Ptr<rt::c_void>,
 ) -> bool {
     address <= stack_base && address >= stack_top
 }
 
 pub unsafe fn get_return_address_from_fp(
-    fp: *mut rt::c_void,
-    pc: *mut rt::c_void,
-    entry_stubs: *const JSEntryStubs,
-) -> *mut rt::c_void {
+    fp: Ptr<rt::c_void>,
+    pc: Ptr<rt::c_void>,
+    entry_stubs: Ptr<JSEntryStubs>,
+) -> Ptr<rt::c_void> {
     let caller_pc_offset = CommonFrameConstants::CALLER_PC_OFFSET;
-    let ret_addr = load((fp as usize).wrapping_add(caller_pc_offset as usize));
-    ret_addr as *mut rt::c_void
+    let ret_addr = load((fp.raw() as usize).wrapping_add(caller_pc_offset as usize));
+    Ptr::new(ret_addr as *mut rt::c_void)
 }
 
 pub unsafe fn get_caller_fp_from_fp(
-    fp: *mut rt::c_void,
-    pc: *mut rt::c_void,
-    entry_stubs: *const JSEntryStubs,
-) -> *mut rt::c_void {
+    fp: Ptr<rt::c_void>,
+    pc: Ptr<rt::c_void>,
+    entry_stubs: Ptr<JSEntryStubs>,
+) -> Ptr<rt::c_void> {
     let caller_fp_offset = CommonFrameConstants::CALLER_FP_OFFSET;
-    load(fp as usize + caller_fp_offset as usize) as *mut rt::c_void
+    Ptr::new(load(fp.raw() as usize + caller_fp_offset as usize) as *mut rt::c_void)
 }
 
 pub unsafe fn get_caller_sp_from_fp(
-    fp: *mut rt::c_void,
-    pc: *mut rt::c_void,
-    entry_stubs: *const JSEntryStubs,
-) -> *mut rt::c_void {
+    fp: Ptr<rt::c_void>,
+    pc: Ptr<rt::c_void>,
+    entry_stubs: Ptr<JSEntryStubs>,
+) -> Ptr<rt::c_void> {
     let caller_sp_offset = CommonFrameConstants::CALLER_SP_OFFSET;
-    (fp as usize).wrapping_add(caller_sp_offset as usize) as *mut rt::c_void
+    Ptr::new((fp.raw() as usize).wrapping_add(caller_sp_offset as usize) as *mut rt::c_void)
 }
 
 impl Unwinder {
@@ -125,16 +117,16 @@ impl Unwinder {
     ///
     /// \return True on success.
     pub unsafe fn try_unwind_v8_frames(
-        entry_stubs: *const JSEntryStubs,
+        entry_stubs: Ptr<JSEntryStubs>,
         code_pages_length: usize,
-        code_pages: *const MemoryRange,
-        register_state: *mut RegisterState,
-        stack_base: *const rt::c_void,
+        code_pages: Ptr<MemoryRange>,
+        register_state: Ptr<RegisterState>,
+        stack_base: Ptr<rt::c_void>,
     ) -> bool {
-        let stack_top = (*register_state).sp as *const rt::c_void;
-        let mut pc = (*register_state).pc;
+        let stack_top = register_state.sp;
+        let mut pc = register_state.pc;
         if Self::pcis_in_v8(code_pages_length, code_pages, pc) && !is_in_unsafe_js_entry_range(entry_stubs, pc) {
-            let mut current_fp = (*register_state).fp;
+            let mut current_fp = register_state.fp;
             if !address_is_in_stack(current_fp, stack_base, stack_top) {
                 return false;
             }
@@ -153,16 +145,16 @@ impl Unwinder {
             if !address_is_in_stack(final_sp, stack_base, stack_top) {
                 return false;
             }
-            (*register_state).sp = final_sp;
+            register_state.m().sp = final_sp;
             // We don't check that the final FP value is within the stack bounds because
             // this is just the rbp value that JSEntryStub pushed. On platforms like
             // Win64 this is not used as a dedicated FP register, and could contain
             // anything.
             let final_fp = get_caller_fp_from_fp(current_fp, pc, entry_stubs);
-            (*register_state).fp = final_fp;
-            (*register_state).pc = next_pc;
+            register_state.m().fp = final_fp;
+            register_state.m().pc = next_pc;
             // Link register no longer valid after unwinding.
-            (*register_state).lr = ptr::null_mut();
+            register_state.m().lr = Ptr::null();
             if is_in_js_entry_range(entry_stubs, pc) {
                 get_callee_saved_registers_from_entry_frame(current_fp, register_state);
             }
@@ -178,7 +170,7 @@ impl Unwinder {
     /// (but not necessarily) be successful.
     ///
     /// Available on x64, ARM64 and ARM32
-    pub unsafe fn pcis_in_v8(code_pages_length: usize, code_pages: *const MemoryRange, pc: *mut rt::c_void) -> bool {
+    pub unsafe fn pcis_in_v8(code_pages_length: usize, code_pages: Ptr<MemoryRange>, pc: Ptr<rt::c_void>) -> bool {
         !pc.is_null() && pcis_in_code_pages(code_pages_length, code_pages, pc)
     }
 }

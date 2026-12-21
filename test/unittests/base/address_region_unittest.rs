@@ -14,15 +14,13 @@ use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::check;
 use crate::src::base::macros::arraysize;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,16 +28,18 @@ pub struct AddressRegionTestContainsTest {
     pub base: Test,
 }
 
+rt::derives!(AddressRegionTestContainsTest, base: Test);
+
 impl AddressRegionTestContainsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut test_cases: [AddressRegionTestContainsTestTestBodyStruct; 3] = [
             AddressRegionTestContainsTestTestBodyStruct { start: 153, size: 771 },
             AddressRegionTestContainsTestTestBodyStruct { start: 0, size: 227 },
             AddressRegionTestContainsTestTestBodyStruct { start: 18446744073709551169, size: 447 },
         ];
         for i in 0..arraysize!(test_cases) {
-            let start = (*(&raw mut test_cases as *mut AddressRegionTestContainsTestTestBodyStruct).add(i)).start;
-            let size = (*(&raw mut test_cases as *mut AddressRegionTestContainsTestTestBodyStruct).add(i)).size;
+            let start = test_cases.p().cast::<AddressRegionTestContainsTestTestBodyStruct>().add(i).start;
+            let size = test_cases.p().cast::<AddressRegionTestContainsTestTestBodyStruct>().add(i).size;
             let end = start.wrapping_add(size); // exclusive
             let region = AddressRegion::with_address(start, size);
             // Test single-argument contains().
@@ -82,39 +82,45 @@ impl AddressRegionTestContainsTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Contains".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"AddressRegionTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Contains".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/address-region-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    13,
                 ))
                 .0,
-                13,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/address-region-unittest.cc".p(),
                 13,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/address-region-unittest.cc".p(),
                 13,
             ),
-            UniquePtrAddressRegionTestContainsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrAddressRegionTestContainsTest>(
                     TestFactoryImpl::<AddressRegionTestContainsTest>::new_address_region_test_contains_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -128,13 +134,13 @@ pub struct AddressRegionTestContainsTestTestBodyStruct {
 
 impl AddressRegionTestContainsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ADDRESS_REGION_TEST_CONTAINS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ADDRESS_REGION_TEST_CONTAINS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -153,15 +159,18 @@ pub static ADDRESS_REGION_TEST_CONTAINS_TEST_VTABLE: rt::Const<(rt::VTable<Addre
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AddressRegionTestContainsTestVtable {
-            destroy: AddressRegionTestContainsTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AddressRegionTestContainsTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: AddressRegionTestContainsTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -171,388 +180,192 @@ pub struct AddressRegionTestGetOverlapTest {
     pub base: Test,
 }
 
+rt::derives!(AddressRegionTestGetOverlapTest, base: Test);
+
 impl AddressRegionTestGetOverlapTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let region = AddressRegion { address: 100, size: 20 };
         // No overlap.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(0, 20)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 100, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(120, 20)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 120, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 100, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(0, 20)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            67
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 120, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(120, 20)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            68
+        );
         // Adjacent.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(80, 20)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 100, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        70,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(120, 20)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 120, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        71,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 100, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(80, 20)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            70
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 120, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(120, 20)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            71
+        );
         // Simple overlap.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"AddressRegion(100, 10)".as_ptr(),
-                c"region.GetOverlap(AddressRegion(90, 20))".as_ptr(),
-                &AddressRegion::with_address(100, 10),
-                &AddressRegion { address: 100, size: 10 },
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"AddressRegion(110, 10)".as_ptr(),
-                c"region.GetOverlap(AddressRegion(110, 20))".as_ptr(),
-                &AddressRegion::with_address(110, 10),
-                &AddressRegion { address: 110, size: 10 },
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        74,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut AddressRegion::with_address(100, 10)),
+            Ptr::to(&mut AddressRegion { address: 100, size: 10 }),
+            AddressRegion,
+            AddressRegion,
+            c"AddressRegion(100, 10)",
+            c"region.GetOverlap(AddressRegion(90, 20))",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            73
+        );
+        expect_eq!(
+            Ptr::to(&mut AddressRegion::with_address(110, 10)),
+            Ptr::to(&mut AddressRegion { address: 110, size: 10 }),
+            AddressRegion,
+            AddressRegion,
+            c"AddressRegion(110, 10)",
+            c"region.GetOverlap(AddressRegion(110, 20))",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            74
+        );
         // Full overlap.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"region".as_ptr(),
-                c"region.GetOverlap(AddressRegion(90, 40))".as_ptr(),
-                &raw const region,
-                &AddressRegion { address: 100, size: 20 },
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        76,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            region.p(),
+            Ptr::to(&mut AddressRegion { address: 100, size: 20 }),
+            AddressRegion,
+            AddressRegion,
+            c"region",
+            c"region.GetOverlap(AddressRegion(90, 40))",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            76
+        );
         // Identical.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"region".as_ptr(),
-                c"region.GetOverlap(region)".as_ptr(),
-                &raw const region,
-                &AddressRegion { address: 100, size: 20 },
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        78,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            region.p(),
+            Ptr::to(&mut AddressRegion { address: 100, size: 20 }),
+            AddressRegion,
+            AddressRegion,
+            c"region",
+            c"region.GetOverlap(region)",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            78
+        );
         // Zero-sized regions.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(0, 0)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 100, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        80,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(100, 0)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 100, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(110, 0)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 110, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        82,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"region.GetOverlap(AddressRegion(120, 0)).size()".as_ptr(),
-                &0,
-                &AddressRegion { address: 120, size: 0 }.size(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                        83,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 100, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(0, 0)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            80
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 100, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(100, 0)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            81
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 110, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(110, 0)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            82
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut AddressRegion { address: 120, size: 0 }.size()),
+            u32,
+            usize,
+            c"0u",
+            c"region.GetOverlap(AddressRegion(120, 0)).size()",
+            c"../../test/unittests/base/address-region-unittest.cc",
+            83
+        );
     }
 }
 
-pub static ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_address_region_test_get_overlap_test_test_info() {
-    *ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO.start() = {
+    *ADDRESS_REGION_TEST_GET_OVERLAP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GetOverlap".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"AddressRegionTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GetOverlap".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/address-region-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    64,
                 ))
                 .0,
-                64,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/address-region-unittest.cc".p(),
                 64,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/address-region-unittest.cc".p(),
                 64,
             ),
-            UniquePtrAddressRegionTestGetOverlapTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrAddressRegionTestGetOverlapTest>(
                     TestFactoryImpl::<AddressRegionTestGetOverlapTest>::new_address_region_test_get_overlap_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl AddressRegionTestGetOverlapTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ADDRESS_REGION_TEST_GET_OVERLAP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ADDRESS_REGION_TEST_GET_OVERLAP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -572,15 +385,18 @@ pub static ADDRESS_REGION_TEST_GET_OVERLAP_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AddressRegionTestGetOverlapTestVtable {
-        destroy: AddressRegionTestGetOverlapTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AddressRegionTestGetOverlapTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AddressRegionTestGetOverlapTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -590,56 +406,64 @@ pub struct AddressRegionTestConstexprTest {
     pub base: Test,
 }
 
+rt::derives!(AddressRegionTestConstexprTest, base: Test);
+
 impl AddressRegionTestConstexprTest {
-    pub unsafe fn test_body(this: *mut Self) {}
+    pub unsafe fn test_body(&self) {}
 }
 
-pub static ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_address_region_test_constexpr_test_test_info() {
-    *ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO.start() = {
+    *ADDRESS_REGION_TEST_CONSTEXPR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"AddressRegionTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Constexpr".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"AddressRegionTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Constexpr".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/address-region-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    86,
                 ))
                 .0,
-                86,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/address-region-unittest.cc".p(),
                 86,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/address-region-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/address-region-unittest.cc".p(),
                 86,
             ),
-            UniquePtrAddressRegionTestConstexprTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrAddressRegionTestConstexprTest>(
                     TestFactoryImpl::<AddressRegionTestConstexprTest>::new_address_region_test_constexpr_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl AddressRegionTestConstexprTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ADDRESS_REGION_TEST_CONSTEXPR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ADDRESS_REGION_TEST_CONSTEXPR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -658,14 +482,17 @@ pub static ADDRESS_REGION_TEST_CONSTEXPR_TEST_VTABLE: rt::Const<(rt::VTable<Addr
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AddressRegionTestConstexprTestVtable {
-            destroy: AddressRegionTestConstexprTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AddressRegionTestConstexprTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: AddressRegionTestConstexprTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

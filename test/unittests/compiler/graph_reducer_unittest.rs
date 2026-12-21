@@ -25,9 +25,8 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::tuple::{
-    TupleMatcher, TupleMatcherMatcher, TupleNodeMatcherNode, TupleNodeMatcherU32, tuple, tuple_0, tuple_1_2, tuple_2,
+    TupleMatcher, TupleMatcherMatcher, TupleNodeMatcherNode, TupleNodeMatcherU32, tuple, tuple_0, tuple_1, tuple_2,
     tuple_4,
 };
 use crate::src::base::flags::Flags;
@@ -40,43 +39,41 @@ use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operator::{Operator, OperatorProperty, PrintVerbosity};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::ZoneObject;
+use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_actions::BuiltInDefaultValuePtr;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     unordered_elements_are_with_2_matchers, unordered_elements_are_with_3_matchers,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
-    cmp_helper_le_u32_u32, cmp_helper_lt_u32_u32, cmp_helper_ne_usize,
+    cmp_helper_le_u32_u32, cmp_helper_lt_u32_u32,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_advanced_reducer_test, get_type_id_graph_reducer_test,
 };
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    DefaultValue, OnceAction, ReturnAction, return_,
+    BuiltInDefaultValue, DefaultValue, OnceAction, ReturnAction, return_,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcherNodeUnorderedElementsAreMatcher,
-    UnorderedElementsAreMatcher, elements_are_with_matcher, make_predicate_formatter_from_matcher_2,
+    elements_are_with_matcher, make_predicate_formatter_from_matcher,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, MockSpec, MockSpec_3, Sequence, TypedExpectation_10, UntypedFunctionMockerBase,
+    FunctionMocker, MockSpec, MockSpec_3, Sequence,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, cmp_helper_ne_ptr_ptr,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_eq_4,
+    expect_eq_5, expect_false, expect_false_2, expect_ne, expect_ne_5, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -88,145 +85,101 @@ pub struct MockAdvancedReducerEditor {
     pub gmock04_replace_with_value_19: FunctionMocker,
 }
 
+rt::derives!(MockAdvancedReducerEditor, base: AdvancedReducerEditor);
+
 impl MockAdvancedReducerEditor {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut AdvancedReducerEditor) = AdvancedReducerEditor::new();
-        (*this).base.vptr = rt::table!(MOCK_ADVANCED_REDUCER_EDITOR_VTABLE);
-        FunctionMocker::construct_20(&raw mut (*this).gmock01_revisit_16);
-        FunctionMocker::construct_21(&raw mut (*this).gmock02_replace_17);
-        FunctionMocker::construct_22(&raw mut (*this).gmock03_replace_18);
-        FunctionMocker::construct_23(&raw mut (*this).gmock04_replace_with_value_19);
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<AdvancedReducerEditor>().m() = AdvancedReducerEditor::new();
+        self.m().vptr = Ptr::new(rt::table!(MOCK_ADVANCED_REDUCER_EDITOR_VTABLE));
+        self.gmock01_revisit_16.construct_20();
+        self.gmock02_replace_17.construct_21();
+        self.gmock03_replace_18.construct_22();
+        self.gmock04_replace_with_value_19.construct_23();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MOCK_ADVANCED_REDUCER_EDITOR_VTABLE);
-        FunctionMocker::destroy::<
-            TupleNodeMatcherNode,
-            tuple_4<*mut Node, *mut Node, *mut Node, *mut Node>,
-            function_9<*mut Node, *mut Node, *mut Node, *mut Node>,
-        >(&raw mut (*this).gmock04_replace_with_value_19);
-        FunctionMocker::destroy::<
-            TupleNodeMatcherU32,
-            tuple<*mut Node, *mut Node, u32>,
-            function_7<*mut Node, *mut Node, u32>,
-        >(&raw mut (*this).gmock03_replace_18);
-        FunctionMocker::destroy::<
-            TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>>,
-            tuple_2<*mut Node, *mut Node>,
-            function_5<*const __policy_storage, *mut Node, *mut Node>,
-        >(&raw mut (*this).gmock02_replace_17);
-        FunctionMocker::destroy::<
-            TupleMatcher<Matcher<*mut Node>>,
-            tuple_1_2<*mut Node>,
-            function<*const __policy_storage, *mut Node>,
-        >(&raw mut (*this).gmock01_revisit_16);
-        AdvancedReducerEditor::destroy(this as *mut AdvancedReducerEditor);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MOCK_ADVANCED_REDUCER_EDITOR_VTABLE));
+        self.gmock04_replace_with_value_19.destroy::<TupleNodeMatcherNode, tuple_4<Ptr<Node>, Ptr<Node>, Ptr<Node>, Ptr<Node>>, function_9<*mut Node, *mut Node, *mut Node, *mut Node>>();
+        self.gmock03_replace_18
+            .destroy::<TupleNodeMatcherU32, tuple<Ptr<Node>, Ptr<Node>, u32>, function_7<*mut Node, *mut Node, u32>>();
+        self.gmock02_replace_17.destroy::<TupleMatcherMatcher<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>>, tuple_2<Ptr<Node>, Ptr<Node>>, function_5<*const __policy_storage, *mut Node, *mut Node>>();
+        self.gmock01_revisit_16.destroy::<TupleMatcher<Matcher<Ptr<Node>>>, tuple_1<Ptr<Node>>, function<*const __policy_storage, *mut Node>>();
+        AdvancedReducerEditor::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn revisit(this: *mut Self, gmock_a0: *mut Node) {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*this).gmock01_revisit_16.base,
-            this as *const rt::c_void,
-            c"Revisit".as_ptr(),
-        );
-        FunctionMocker::invoke::<_, tuple_1_2<*mut Node>>(&raw mut (*this).gmock01_revisit_16, gmock_a0);
+    pub unsafe fn revisit(&self, gmock_a0: Ptr<Node>) {
+        self.gmock01_revisit_16.set_owner_and_name(self.p().cast(), c"Revisit".p());
+        self.gmock01_revisit_16.invoke::<_, _, *mut Node>(gmock_a0);
     }
 
     #[inline]
     pub unsafe fn gmock_revisit(
-        ret: *mut MockSpec<TupleMatcher<Matcher<*mut Node>>>,
-        this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node>,
+        &self,
+        ret: Ptr<MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>>,
+        gmock_a0: Ptr<Matcher<Ptr<Node>>>,
     ) {
-        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock01_revisit_16.base, this as *const rt::c_void);
-        FunctionMocker::with::<*mut Node>(
-            ret,
-            &raw mut (*this).gmock01_revisit_16,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a0)).0,
-        );
+        self.gmock01_revisit_16.register_owner(self.p().cast());
+        self.gmock01_revisit_16.with(ret, Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a0)).0));
     }
 
     #[inline]
-    pub unsafe fn replace(this: *mut Self, gmock_a0: *mut Node, gmock_a1: *mut Node) {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*this).gmock02_replace_17.base,
-            this as *const rt::c_void,
-            c"Replace".as_ptr(),
-        );
-        FunctionMocker::invoke_fn_node(&raw mut (*this).gmock02_replace_17, gmock_a0, gmock_a1);
+    pub unsafe fn replace(&self, gmock_a0: Ptr<Node>, gmock_a1: Ptr<Node>) {
+        self.gmock02_replace_17.set_owner_and_name(self.p().cast(), c"Replace".p());
+        self.gmock02_replace_17.invoke_fn_node(gmock_a0, gmock_a1);
     }
 
     #[inline]
     pub unsafe fn gmock_replace(
-        ret: *mut MockSpec_3,
-        this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node>,
-        gmock_a1: *const Matcher<*mut Node>,
+        &self,
+        ret: Ptr<MockSpec_3>,
+        gmock_a0: Ptr<Matcher<Ptr<Node>>>,
+        gmock_a1: Ptr<Matcher<Ptr<Node>>>,
     ) {
-        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock02_replace_17.base, this as *const rt::c_void);
-        FunctionMocker::with_matcher::<*mut Node, *mut Node, *mut Node>(
+        self.gmock02_replace_17.register_owner(self.p().cast());
+        self.gmock02_replace_17.with_matcher(
             ret,
-            &raw mut (*this).gmock02_replace_17,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a0)).0,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a1)).0,
+            Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a0)).0),
+            Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a1)).0),
         );
     }
 
     #[inline]
-    pub unsafe fn replace_with_gmock_a2(this: *mut Self, gmock_a0: *mut Node, gmock_a1: *mut Node, gmock_a2: u32) {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*this).gmock03_replace_18.base,
-            this as *const rt::c_void,
-            c"Replace".as_ptr(),
-        );
-        FunctionMocker::invoke_fn_u32(&raw mut (*this).gmock03_replace_18, gmock_a0, gmock_a1, gmock_a2);
+    pub unsafe fn replace_with_gmock_a2(&self, gmock_a0: Ptr<Node>, gmock_a1: Ptr<Node>, gmock_a2: u32) {
+        self.gmock03_replace_18.set_owner_and_name(self.p().cast(), c"Replace".p());
+        self.gmock03_replace_18.invoke_fn_u32(gmock_a0, gmock_a1, gmock_a2);
     }
 
     #[inline]
     pub unsafe fn replace_with_value(
-        this: *mut Self,
-        gmock_a0: *mut Node,
-        gmock_a1: *mut Node,
-        gmock_a2: *mut Node,
-        gmock_a3: *mut Node,
+        &self,
+        gmock_a0: Ptr<Node>,
+        gmock_a1: Ptr<Node>,
+        gmock_a2: Ptr<Node>,
+        gmock_a3: Ptr<Node>,
     ) {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*this).gmock04_replace_with_value_19.base,
-            this as *const rt::c_void,
-            c"ReplaceWithValue".as_ptr(),
-        );
-        FunctionMocker::invoke_fn_node_2(
-            &raw mut (*this).gmock04_replace_with_value_19,
-            gmock_a0,
-            gmock_a1,
-            gmock_a2,
-            gmock_a3,
-        );
+        self.gmock04_replace_with_value_19.set_owner_and_name(self.p().cast(), c"ReplaceWithValue".p());
+        self.gmock04_replace_with_value_19.invoke_fn_node_2(gmock_a0, gmock_a1, gmock_a2, gmock_a3);
     }
 
     #[inline]
     pub unsafe fn gmock_replace_with_value(
-        ret: *mut MockSpec<TupleNodeMatcherNode>,
-        this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node>,
-        gmock_a1: *const Matcher<*mut Node>,
-        gmock_a2: *const Matcher<*mut Node>,
-        gmock_a3: *const Matcher<*mut Node>,
+        &self,
+        ret: Ptr<MockSpec<TupleNodeMatcherNode>>,
+        gmock_a0: Ptr<Matcher<Ptr<Node>>>,
+        gmock_a1: Ptr<Matcher<Ptr<Node>>>,
+        gmock_a2: Ptr<Matcher<Ptr<Node>>>,
+        gmock_a3: Ptr<Matcher<Ptr<Node>>>,
     ) {
-        UntypedFunctionMockerBase::register_owner(
-            &raw mut (*this).gmock04_replace_with_value_19.base,
-            this as *const rt::c_void,
-        );
-        FunctionMocker::with_fn(
+        self.gmock04_replace_with_value_19.register_owner(self.p().cast());
+        self.gmock04_replace_with_value_19.with_fn(
             ret,
-            &raw mut (*this).gmock04_replace_with_value_19,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a0)).0,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a1)).0,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a2)).0,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a3)).0,
+            Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a0)).0),
+            Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a1)).0),
+            Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a2)).0),
+            Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a3)).0),
         );
     }
 }
@@ -247,15 +200,17 @@ pub static MOCK_ADVANCED_REDUCER_EDITOR_VTABLE: rt::Const<(rt::VTable<MockAdvanc
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: MockAdvancedReducerEditorVtable {
-            destroy: MockAdvancedReducerEditor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                MockAdvancedReducerEditor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            replace: MockAdvancedReducerEditor::replace,
-            replace_2: MockAdvancedReducerEditor::replace_with_gmock_a2,
-            revisit: MockAdvancedReducerEditor::revisit,
-            replace_with_value: MockAdvancedReducerEditor::replace_with_value,
+            replace: |p0, p1, p2| unsafe { (*p0).replace(Ptr::new(p1), Ptr::new(p2)) },
+            replace_2: |p0, p1, p2, p3| unsafe { (*p0).replace_with_gmock_a2(Ptr::new(p1), Ptr::new(p2), p3) },
+            revisit: |p0, p1| unsafe { (*p0).revisit(Ptr::new(p1)) },
+            replace_with_value: |p0, p1, p2, p3, p4| unsafe {
+                (*p0).replace_with_value(Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), Ptr::new(p4))
+            },
         },
     },));
 
@@ -265,21 +220,23 @@ pub struct TestOperator {
     pub base: Operator,
 }
 
+rt::derives!(TestOperator, base: Operator);
+
 impl TestOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         opcode: u16,
         properties: Flags<OperatorProperty, u8>,
-        op_name: *const i8,
+        op_name: Ptr<i8>,
         value_in: usize,
         value_out: usize,
     ) {
-        Operator::construct(this as *mut Operator, opcode, properties, op_name, value_in, 0, 0, value_out, 0, 0);
-        (*this).base.vptr = rt::table!(TEST_OPERATOR_VTABLE);
+        Operator::construct(self, opcode, properties, op_name, value_in, 0, 0, value_out, 0, 0);
+        self.m().vptr = Ptr::new(rt::table!(TEST_OPERATOR_VTABLE));
     }
 }
 
@@ -297,15 +254,15 @@ pub static TEST_OPERATOR_VTABLE: rt::Const<(rt::VTable<TestOperatorVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestOperatorVtable {
-        destroy: TestOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<TestOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<TestOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -331,11 +288,10 @@ pub const OPCODE_C2: u8 = 32;
 pub static OP_A0: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_a0() {
-    TestOperator::construct(
-        OP_A0.p(),
+    OP_A0.p().construct(
         OPCODE_A0 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opa1".as_ptr(),
+        c"opa1".p(),
         0,
         1,
     );
@@ -344,11 +300,10 @@ pub unsafe fn start_op_a0() {
 pub static OP_A1: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_a1() {
-    TestOperator::construct(
-        OP_A1.p(),
+    OP_A1.p().construct(
         OPCODE_A1 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"opa2".as_ptr(),
+        c"opa2".p(),
         1,
         1,
     );
@@ -357,11 +312,10 @@ pub unsafe fn start_op_a1() {
 pub static OP_A2: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_a2() {
-    TestOperator::construct(
-        OP_A2.p(),
+    OP_A2.p().construct(
         OPCODE_A2 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"opa3".as_ptr(),
+        c"opa3".p(),
         2,
         1,
     );
@@ -370,11 +324,10 @@ pub unsafe fn start_op_a2() {
 pub static OP_B0: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_b0() {
-    TestOperator::construct(
-        OP_B0.p(),
+    OP_B0.p().construct(
         OPCODE_B0 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opb0".as_ptr(),
+        c"opb0".p(),
         0,
         1,
     );
@@ -383,11 +336,10 @@ pub unsafe fn start_op_b0() {
 pub static OP_B1: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_b1() {
-    TestOperator::construct(
-        OP_B1.p(),
+    OP_B1.p().construct(
         OPCODE_B1 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opb1".as_ptr(),
+        c"opb1".p(),
         1,
         1,
     );
@@ -396,11 +348,10 @@ pub unsafe fn start_op_b1() {
 pub static OP_B2: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_b2() {
-    TestOperator::construct(
-        OP_B2.p(),
+    OP_B2.p().construct(
         OPCODE_B2 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opb2".as_ptr(),
+        c"opb2".p(),
         2,
         1,
     );
@@ -409,11 +360,10 @@ pub unsafe fn start_op_b2() {
 pub static OP_C0: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_c0() {
-    TestOperator::construct(
-        OP_C0.p(),
+    OP_C0.p().construct(
         OPCODE_C0 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opc0".as_ptr(),
+        c"opc0".p(),
         0,
         1,
     );
@@ -422,11 +372,10 @@ pub unsafe fn start_op_c0() {
 pub static OP_C1: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_c1() {
-    TestOperator::construct(
-        OP_C1.p(),
+    OP_C1.p().construct(
         OPCODE_C1 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opc1".as_ptr(),
+        c"opc1".p(),
         1,
         1,
     );
@@ -435,11 +384,10 @@ pub unsafe fn start_op_c1() {
 pub static OP_C2: rt::Global<TestOperator> = rt::Global::zeroed();
 
 pub unsafe fn start_op_c2() {
-    TestOperator::construct(
-        OP_C2.p(),
+    OP_C2.p().construct(
         OPCODE_C2 as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoWrite),
-        c"opc2".as_ptr(),
+        c"opc2".p(),
         2,
         1,
     );
@@ -453,59 +401,46 @@ pub struct MockReducer {
     pub gmock01_reduce_60: FunctionMocker,
 }
 
+rt::derives!(MockReducer, base: Reducer);
+
 impl MockReducer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Reducer) = Reducer::new();
-        (*this).base.vptr = rt::table!(MOCK_REDUCER_VTABLE);
-        FunctionMocker::construct_3(&raw mut (*this).gmock10_reducer_name_59);
-        FunctionMocker::construct_11(&raw mut (*this).gmock01_reduce_60);
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Reducer>().m() = Reducer::new();
+        self.m().vptr = Ptr::new(rt::table!(MOCK_REDUCER_VTABLE));
+        self.gmock10_reducer_name_59.construct_3();
+        self.gmock01_reduce_60.construct_11();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(MOCK_REDUCER_VTABLE);
-        FunctionMocker::destroy::<
-            TupleMatcher<Matcher<*mut Node>>,
-            tuple_1_2<*mut Node>,
-            function_3<*mut Node, Reduction>,
-        >(&raw mut (*this).gmock01_reduce_60);
-        FunctionMocker::destroy::<tuple_0, tuple_0, function_2<*const i8>>(&raw mut (*this).gmock10_reducer_name_59);
-        Reducer::destroy(this as *mut Reducer);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(MOCK_REDUCER_VTABLE));
+        self.gmock01_reduce_60
+            .destroy::<TupleMatcher<Matcher<Ptr<Node>>>, tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>();
+        self.gmock10_reducer_name_59.destroy::<tuple_0, tuple_0, function_3<*const i8>>();
+        Reducer::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*(this as *mut Self)).gmock10_reducer_name_59.base,
-            this as *const rt::c_void,
-            c"reducer_name".as_ptr(),
-        );
-        FunctionMocker::invoke_2::<*const i8>(&raw mut (*(this as *mut Self)).gmock10_reducer_name_59)
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> {
+        self.gmock10_reducer_name_59.set_owner_and_name(self.p().cast(), c"reducer_name".p());
+        self.gmock10_reducer_name_59.invoke_2::<Ptr<i8>, *const i8, BuiltInDefaultValuePtr>()
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, gmock_a0: *mut Node) -> Reduction {
-        UntypedFunctionMockerBase::set_owner_and_name(
-            &raw mut (*this).gmock01_reduce_60.base,
-            this as *const rt::c_void,
-            c"Reduce".as_ptr(),
-        );
-        FunctionMocker::invoke_3::<_, Reduction, tuple_1_2<*mut Node>>(&raw mut (*this).gmock01_reduce_60, gmock_a0)
+    pub unsafe fn reduce(&self, gmock_a0: Ptr<Node>) -> Reduction {
+        self.gmock01_reduce_60.set_owner_and_name(self.p().cast(), c"Reduce".p());
+        self.gmock01_reduce_60.invoke_3::<_, Reduction, _, Node, BuiltInDefaultValue<Reduction>>(gmock_a0)
     }
 
     #[inline]
     pub unsafe fn gmock_reduce(
-        ret: *mut MockSpec<TupleMatcher<Matcher<*mut Node>>>,
-        this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node>,
+        &self,
+        ret: Ptr<MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>>,
+        gmock_a0: Ptr<Matcher<Ptr<Node>>>,
     ) {
-        UntypedFunctionMockerBase::register_owner(&raw mut (*this).gmock01_reduce_60.base, this as *const rt::c_void);
-        FunctionMocker::with::<*mut Node>(
-            ret,
-            &raw mut (*this).gmock01_reduce_60,
-            &mut rt::scoped(<Matcher<*mut Node>>::new_copy(gmock_a0)).0,
-        );
+        self.gmock01_reduce_60.register_owner(self.p().cast());
+        self.gmock01_reduce_60.with(ret, Ptr::to(&mut rt::scoped(<Matcher<Ptr<Node>>>::new_copy(gmock_a0)).0));
     }
 }
 
@@ -523,14 +458,14 @@ pub static MOCK_REDUCER_VTABLE: rt::Const<(rt::VTable<MockReducerVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MockReducerVtable {
-        destroy: MockReducer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MockReducer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: MockReducer::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: MockReducer::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -541,78 +476,38 @@ pub struct InPlaceABReducer {
     pub base: Reducer,
 }
 
+rt::derives!(InPlaceABReducer, base: Reducer);
+
 impl InPlaceABReducer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Reducer::new() };
-        this.base.vptr = rt::table!(IN_PLACE_AB_REDUCER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(IN_PLACE_AB_REDUCER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"InPlaceABReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"InPlaceABReducer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             10 /* kOpcodeA0 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"node->InputCount()".as_ptr(), &0, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 71, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                NodeProperties::change_op(node, OP_B0.p() as *const Operator);
+                expect_eq!(Ptr::to(&mut 0), Ptr::to(&mut node.input_count()), i32, i32, c"0", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 71);
+                NodeProperties::change_op(node, OP_B0.p().cast());
                 return Reducer::replace(node);
             }
             11 /* kOpcodeA1 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"node->InputCount()".as_ptr(), &1, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 75, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                NodeProperties::change_op(node, OP_B1.p() as *const Operator);
+                expect_eq!(Ptr::to(&mut 1), Ptr::to(&mut node.input_count()), i32, i32, c"1", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 75);
+                NodeProperties::change_op(node, OP_B1.p().cast());
                 return Reducer::replace(node);
             }
             12 /* kOpcodeA2 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"2".as_ptr(), c"node->InputCount()".as_ptr(), &2, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 79, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                NodeProperties::change_op(node, OP_B2.p() as *const Operator);
+                expect_eq!(Ptr::to(&mut 2), Ptr::to(&mut node.input_count()), i32, i32, c"2", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 79);
+                NodeProperties::change_op(node, OP_B2.p().cast());
                 return Reducer::replace(node);
             }
             _ => {}
@@ -636,14 +531,14 @@ pub static IN_PLACE_AB_REDUCER_VTABLE: rt::Const<(rt::VTable<InPlaceABReducerVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InPlaceABReducerVtable {
-            destroy: InPlaceABReducer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InPlaceABReducer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: InPlaceABReducer::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: InPlaceABReducer::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
@@ -652,79 +547,39 @@ pub static IN_PLACE_AB_REDUCER_VTABLE: rt::Const<(rt::VTable<InPlaceABReducerVta
 #[derive(Clone, Copy)]
 pub struct NewABReducer {
     pub base: Reducer,
-    pub graph: *mut TFGraph,
+    pub graph: Ptr<TFGraph>,
 }
+
+rt::derives!(NewABReducer, base: Reducer);
 
 impl NewABReducer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(graph: *mut TFGraph) -> Self {
+    pub unsafe fn new(graph: Ptr<TFGraph>) -> Self {
         let mut this = Self { base: Reducer::new(), graph };
-        this.base.vptr = rt::table!(NEW_AB_REDUCER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(NEW_AB_REDUCER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"NewABReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"NewABReducer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             10 /* kOpcodeA0 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"node->InputCount()".as_ptr(), &0, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 98, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(TFGraph::new_node_2((*this).graph, OP_B0.p() as *const Operator));
+                expect_eq!(Ptr::to(&mut 0), Ptr::to(&mut node.input_count()), i32, i32, c"0", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 98);
+                return Reducer::replace(self.graph.new_node_2(OP_B0.p().cast()));
             }
             11 /* kOpcodeA1 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"node->InputCount()".as_ptr(), &1, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 101, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(TFGraph::new_node_with_node((*this).graph, OP_B1.p() as *const Operator, Node::input_at(node, 0)));
+                expect_eq!(Ptr::to(&mut 1), Ptr::to(&mut node.input_count()), i32, i32, c"1", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 101);
+                return Reducer::replace(self.graph.new_node_with_node(OP_B1.p().cast(), node.input_at(0)));
             }
             12 /* kOpcodeA2 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"2".as_ptr(), c"node->InputCount()".as_ptr(), &2, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 104, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(TFGraph::new_node_with_2_nodes((*this).graph, OP_B2.p() as *const Operator, Node::input_at(node, 0), Node::input_at(node, 1)));
+                expect_eq!(Ptr::to(&mut 2), Ptr::to(&mut node.input_count()), i32, i32, c"2", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 104);
+                return Reducer::replace(self.graph.new_node_with_2_nodes(OP_B2.p().cast(), node.input_at(0), node.input_at(1)));
             }
             _ => {}
         }
@@ -746,14 +601,14 @@ pub static NEW_AB_REDUCER_VTABLE: rt::Const<(rt::VTable<NewABReducerVtable>,)> =
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NewABReducerVtable {
-        destroy: NewABReducer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NewABReducer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: NewABReducer::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: NewABReducer::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -762,43 +617,31 @@ pub static NEW_AB_REDUCER_VTABLE: rt::Const<(rt::VTable<NewABReducerVtable>,)> =
 #[derive(Clone, Copy)]
 pub struct A0Wrapper {
     pub base: Reducer,
-    pub graph: *mut TFGraph,
+    pub graph: Ptr<TFGraph>,
 }
+
+rt::derives!(A0Wrapper, base: Reducer);
 
 impl A0Wrapper {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(graph: *mut TFGraph) -> Self {
+    pub unsafe fn new(graph: Ptr<TFGraph>) -> Self {
         let mut this = Self { base: Reducer::new(), graph };
-        this.base.vptr = rt::table!(A0_WRAPPER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(A0_WRAPPER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"A0Wrapper".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"A0Wrapper".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             10 /* kOpcodeA0 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"node->InputCount()".as_ptr(), &0, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 126, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(TFGraph::new_node_with_node((*this).graph, OP_B1.p() as *const Operator, node));
+                expect_eq!(Ptr::to(&mut 0), Ptr::to(&mut node.input_count()), i32, i32, c"0", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 126);
+                return Reducer::replace(self.graph.new_node_with_node(OP_B1.p().cast(), node));
             }
             _ => {}
         }
@@ -820,14 +663,14 @@ pub static A0_WRAPPER_VTABLE: rt::Const<(rt::VTable<A0WrapperVtable>,)> = rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: A0WrapperVtable {
-        destroy: A0Wrapper::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            A0Wrapper::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: A0Wrapper::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: A0Wrapper::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -836,43 +679,31 @@ pub static A0_WRAPPER_VTABLE: rt::Const<(rt::VTable<A0WrapperVtable>,)> = rt::Co
 #[derive(Clone, Copy)]
 pub struct B0Wrapper {
     pub base: Reducer,
-    pub graph: *mut TFGraph,
+    pub graph: Ptr<TFGraph>,
 }
+
+rt::derives!(B0Wrapper, base: Reducer);
 
 impl B0Wrapper {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(graph: *mut TFGraph) -> Self {
+    pub unsafe fn new(graph: Ptr<TFGraph>) -> Self {
         let mut this = Self { base: Reducer::new(), graph };
-        this.base.vptr = rt::table!(B0_WRAPPER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(B0_WRAPPER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"B0Wrapper".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"B0Wrapper".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             20 /* kOpcodeB0 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"node->InputCount()".as_ptr(), &0, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 147, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(TFGraph::new_node_with_node((*this).graph, OP_C1.p() as *const Operator, TFGraph::new_node_with_node((*this).graph, OP_C1.p() as *const Operator, node)));
+                expect_eq!(Ptr::to(&mut 0), Ptr::to(&mut node.input_count()), i32, i32, c"0", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 147);
+                return Reducer::replace(self.graph.new_node_with_node(OP_C1.p().cast(), self.graph.new_node_with_node(OP_C1.p().cast(), node)));
             }
             _ => {}
         }
@@ -894,14 +725,14 @@ pub static B0_WRAPPER_VTABLE: rt::Const<(rt::VTable<B0WrapperVtable>,)> = rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: B0WrapperVtable {
-        destroy: B0Wrapper::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            B0Wrapper::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: B0Wrapper::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: B0Wrapper::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -912,40 +743,28 @@ pub struct A1Forwarder {
     pub base: Reducer,
 }
 
+rt::derives!(A1Forwarder, base: Reducer);
+
 impl A1Forwarder {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Reducer::new() };
-        this.base.vptr = rt::table!(A1_FORWARDER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(A1_FORWARDER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"A1Forwarder".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"A1Forwarder".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             11 /* kOpcodeA1 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"node->InputCount()".as_ptr(), &1, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 165, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(Node::input_at(node, 0));
+                expect_eq!(Ptr::to(&mut 1), Ptr::to(&mut node.input_count()), i32, i32, c"1", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 165);
+                return Reducer::replace(node.input_at(0));
             }
             _ => {}
         }
@@ -967,14 +786,14 @@ pub static A1_FORWARDER_VTABLE: rt::Const<(rt::VTable<A1ForwarderVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: A1ForwarderVtable {
-        destroy: A1Forwarder::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            A1Forwarder::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: A1Forwarder::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: A1Forwarder::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -985,40 +804,28 @@ pub struct B1Forwarder {
     pub base: Reducer,
 }
 
+rt::derives!(B1Forwarder, base: Reducer);
+
 impl B1Forwarder {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Reducer::new() };
-        this.base.vptr = rt::table!(B1_FORWARDER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(B1_FORWARDER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"B1Forwarder".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"B1Forwarder".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             21 /* kOpcodeB1 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"node->InputCount()".as_ptr(), &1, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 180, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                return Reducer::replace(Node::input_at(node, 0));
+                expect_eq!(Ptr::to(&mut 1), Ptr::to(&mut node.input_count()), i32, i32, c"1", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 180);
+                return Reducer::replace(node.input_at(0));
             }
             _ => {}
         }
@@ -1040,14 +847,14 @@ pub static B1_FORWARDER_VTABLE: rt::Const<(rt::VTable<B1ForwarderVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: B1ForwarderVtable {
-        destroy: B1Forwarder::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            B1Forwarder::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: B1Forwarder::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: B1Forwarder::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -1058,78 +865,38 @@ pub struct InPlaceBCReducer {
     pub base: Reducer,
 }
 
+rt::derives!(InPlaceBCReducer, base: Reducer);
+
 impl InPlaceBCReducer {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Reducer::new() };
-        this.base.vptr = rt::table!(IN_PLACE_BC_REDUCER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(IN_PLACE_BC_REDUCER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"InPlaceBCReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"InPlaceBCReducer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             20 /* kOpcodeB0 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"node->InputCount()".as_ptr(), &0, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 195, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                NodeProperties::change_op(node, OP_C0.p() as *const Operator);
+                expect_eq!(Ptr::to(&mut 0), Ptr::to(&mut node.input_count()), i32, i32, c"0", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 195);
+                NodeProperties::change_op(node, OP_C0.p().cast());
                 return Reducer::replace(node);
             }
             21 /* kOpcodeB1 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"1".as_ptr(), c"node->InputCount()".as_ptr(), &1, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 199, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                NodeProperties::change_op(node, OP_C1.p() as *const Operator);
+                expect_eq!(Ptr::to(&mut 1), Ptr::to(&mut node.input_count()), i32, i32, c"1", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 199);
+                NodeProperties::change_op(node, OP_C1.p().cast());
                 return Reducer::replace(node);
             }
             22 /* kOpcodeB2 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"2".as_ptr(), c"node->InputCount()".as_ptr(), &2, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 203, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                NodeProperties::change_op(node, OP_C2.p() as *const Operator);
+                expect_eq!(Ptr::to(&mut 2), Ptr::to(&mut node.input_count()), i32, i32, c"2", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 203);
+                NodeProperties::change_op(node, OP_C2.p().cast());
                 return Reducer::replace(node);
             }
             _ => {}
@@ -1153,14 +920,14 @@ pub static IN_PLACE_BC_REDUCER_VTABLE: rt::Const<(rt::VTable<InPlaceBCReducerVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InPlaceBCReducerVtable {
-            destroy: InPlaceBCReducer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InPlaceBCReducer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: InPlaceBCReducer::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: InPlaceBCReducer::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
@@ -1171,44 +938,32 @@ pub struct AB2Sorter {
     pub base: Reducer,
 }
 
+rt::derives!(AB2Sorter, base: Reducer);
+
 impl AB2Sorter {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: Reducer::new() };
-        this.base.vptr = rt::table!(AB2_SORTER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(AB2_SORTER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Reducer::destroy(this as *mut Reducer); }
+    pub unsafe fn destroy(&self) { Reducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"AB2Sorter".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"AB2Sorter".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        match Operator::opcode(Node::op(node)) {
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        match node.op().opcode() {
             12 /* kOpcodeA2 */ | 22 /* kOpcodeB2 */ => {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"2".as_ptr(), c"node->InputCount()".as_ptr(), &2, &Node::input_count(node));
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(t_2.p(), TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 220, AssertionResult::failure_message(&raw const gtest_ar));
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                let x = Node::input_at(node, 0);
-                let y = Node::input_at(node, 1);
-                if Node::id(x) > Node::id(y) {
-                    Node::replace_input(node, 0, y);
-                    Node::replace_input(node, 1, x);
+                expect_eq!(Ptr::to(&mut 2), Ptr::to(&mut node.input_count()), i32, i32, c"2", c"node->InputCount()", c"../../test/unittests/compiler/graph-reducer-unittest.cc", 220);
+                let x = node.input_at(0);
+                let y = node.input_at(1);
+                if x.id() > y.id() {
+                    node.replace_input(0, y);
+                    node.replace_input(1, x);
                     return Reducer::replace(node);
                 }
             }
@@ -1232,14 +987,14 @@ pub static AB2_SORTER_VTABLE: rt::Const<(rt::VTable<AB2SorterVtable>,)> = rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AB2SorterVtable {
-        destroy: AB2Sorter::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AB2Sorter::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: AB2Sorter::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: AB2Sorter::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
@@ -1251,23 +1006,25 @@ pub struct AdvancedReducerTest {
     pub tick_counter: TickCounter,
 }
 
+rt::derives!(AdvancedReducerTest, base: TestWithZone);
+
 impl AdvancedReducerTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(ADVANCED_REDUCER_TEST_VTABLE);
-        TFGraph::construct(&raw mut (*this).graph, TestWithZone::zone(this as *mut TestWithZone));
-        (*this).tick_counter = TickCounter::new();
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_VTABLE));
+        self.graph.construct(self.zone());
+        self.m().tick_counter = TickCounter::new();
     }
 
     #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { &raw mut (*this).graph }
+    pub unsafe fn graph(&self) -> Ptr<TFGraph> { self.graph.p() }
 
     #[inline]
-    pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter }
+    pub unsafe fn tick_counter(&self) -> Ptr<TickCounter> { self.tick_counter.p() }
 }
 
 #[repr(C)]
@@ -1286,15 +1043,18 @@ pub static ADVANCED_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<AdvancedReducerTe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AdvancedReducerTestVtable {
-            destroy: AdvancedReducerTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AdvancedReducerTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1304,183 +1064,88 @@ pub struct AdvancedReducerTestReplaceTest {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestReplaceTest, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestReplaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(e = StrictMock::<MockAdvancedReducerEditor>::construct());
-        let mut r = AdvancedReducerTestReplaceTestTestBodyDummyReducer::new(e as *mut AdvancedReducerEditor);
-        let node0 = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            OP_A0.p() as *const Operator,
-        );
-        let node1 = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            OP_A1.p() as *const Operator,
-            node0,
-        );
+        let r = AdvancedReducerTestReplaceTestTestBodyDummyReducer::new(e.cast());
+        let node0 = self.graph().new_node_2(OP_A0.p().cast());
+        let node1 = self.graph().new_node_with_node(OP_A1.p().cast(), node0);
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            let a = t.live();
+            rt::temp!(t_2, Matcher<Ptr<Node>>);
+            t_2.p().construct_from_value(node0);
             rt::temp!(t_3, MockSpec_3);
-            MockAdvancedReducerEditor::gmock_replace(
-                t_3.p(),
-                e as *mut MockAdvancedReducerEditor,
-                {
-                    <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                    t.live()
-                },
-                {
-                    <Matcher<*mut Node>>::construct_from_value(t_2.p(), node0);
-                    t_2.live()
-                },
-            );
-            MockSpec_3::internal_expected_at::<
-                tuple_2<*mut Node, *mut Node>,
-                function_5<*const __policy_storage, *mut Node, *mut Node>,
-            >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                263,
-                c"e".as_ptr(),
-                c"Replace(node0, node0)".as_ptr(),
-            );
+            e.gmock_replace(t_3.p(), a, t_2.live());
+            t_3.live().call(WithoutMatchers::get(), Ptr::null()).internal_expected_at::<tuple_2<Ptr<Node>, Ptr<Node>>, function_5<*const __policy_storage, *mut Node, *mut Node>>(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 263, c"e".p(), c"Replace(node0, node0)".p());
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node1);
+            let a = t.live();
+            rt::temp!(t_2, Matcher<Ptr<Node>>);
+            t_2.p().construct_from_value(node1);
             rt::temp!(t_3, MockSpec_3);
-            MockAdvancedReducerEditor::gmock_replace(
-                t_3.p(),
-                e as *mut MockAdvancedReducerEditor,
-                {
-                    <Matcher<*mut Node>>::construct_from_value(t.p(), node1);
-                    t.live()
-                },
-                {
-                    <Matcher<*mut Node>>::construct_from_value(t_2.p(), node1);
-                    t_2.live()
-                },
-            );
-            MockSpec_3::internal_expected_at::<
-                tuple_2<*mut Node, *mut Node>,
-                function_5<*const __policy_storage, *mut Node, *mut Node>,
-            >(
-                MockSpec_3::call(t_3.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                264,
-                c"e".as_ptr(),
-                c"Replace(node1, node1)".as_ptr(),
-            );
+            e.gmock_replace(t_3.p(), a, t_2.live());
+            t_3.live().call(WithoutMatchers::get(), Ptr::null()).internal_expected_at::<tuple_2<Ptr<Node>, Ptr<Node>>, function_5<*const __policy_storage, *mut Node, *mut Node>>(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 264, c"e".p(), c"Replace(node1, node1)".p());
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        AdvancedReducerTestReplaceTestTestBodyDummyReducer::reduce(&raw mut r, node0).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        265,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Reduce(node0).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        AdvancedReducerTestReplaceTestTestBodyDummyReducer::reduce(&raw mut r, node1).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        266,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Reduce(node1).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            r.reduce(node0).changed(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"r.Reduce(node0).Changed()",
+            265
+        );
+        expect_false_2!(
+            r.reduce(node1).changed(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"r.Reduce(node1).Changed()",
+            266
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Replace".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Replace".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    250,
                 ))
                 .0,
-                250,
-            ))
-            .0,
+            ),
             get_type_id_advanced_reducer_test(),
             SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 250,
             ),
             SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 250,
             ),
-            UniquePtrAdvancedReducerTestReplaceTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceTest>(
                     TestFactoryImpl::<AdvancedReducerTestReplaceTest>::new_advanced_reducer_test_replace_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -1491,23 +1156,25 @@ pub struct AdvancedReducerTestReplaceTestTestBodyDummyReducer {
     pub base: AdvancedReducer,
 }
 
+rt::derives!(AdvancedReducerTestReplaceTestTestBodyDummyReducer, base: AdvancedReducer);
+
 impl AdvancedReducerTestReplaceTestTestBodyDummyReducer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(&self) { AdvancedReducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(editor: *mut AdvancedReducerEditor) -> Self {
+    pub unsafe fn new(editor: Ptr<AdvancedReducerEditor>) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor) };
-        this.base.base.vptr = rt::table!(ADVANCED_REDUCER_TEST_REPLACE_TEST_TEST_BODY_DUMMY_REDUCER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_TEST_TEST_BODY_DUMMY_REDUCER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"DummyReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"DummyReducer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducer::replace_with_replacement(this as *mut AdvancedReducer, node, node);
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        self.replace_with_replacement(node, node);
         Reducer::no_change()
     }
 }
@@ -1528,26 +1195,26 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_TEST_TEST_BODY_DUMMY_REDUCER_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestReplaceTestTestBodyDummyReducerVtable {
-        destroy: AdvancedReducerTestReplaceTestTestBodyDummyReducer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestReplaceTestTestBodyDummyReducer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: AdvancedReducerTestReplaceTestTestBodyDummyReducer::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: AdvancedReducerTestReplaceTestTestBodyDummyReducer::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
 impl AdvancedReducerTestReplaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(ADVANCED_REDUCER_TEST_REPLACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1566,15 +1233,18 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_TEST_VTABLE: rt::Const<(rt::VTable<Adva
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AdvancedReducerTestReplaceTestVtable {
-            destroy: AdvancedReducerTestReplaceTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AdvancedReducerTestReplaceTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: AdvancedReducerTestReplaceTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1584,159 +1254,96 @@ pub struct AdvancedReducerTestRevisitTest {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestRevisitTest, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestRevisitTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(e = StrictMock::<MockAdvancedReducerEditor>::construct());
-        let mut r = AdvancedReducerTestRevisitTestTestBodyDummyReducer::new(e as *mut AdvancedReducerEditor);
-        let node0 = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            OP_A0.p() as *const Operator,
+        let r = AdvancedReducerTestRevisitTestTestBodyDummyReducer::new(e.cast());
+        let node0 = self.graph().new_node_2(OP_A0.p().cast());
+        let node1 = self.graph().new_node_with_node(OP_A1.p().cast(), node0);
+        {
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            e.gmock_revisit(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function<*const __policy_storage, *mut Node>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    283,
+                    c"e".p(),
+                    c"Revisit(node0)".p(),
+                );
+        }
+        {
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node1);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            e.gmock_revisit(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function<*const __policy_storage, *mut Node>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    284,
+                    c"e".p(),
+                    c"Revisit(node1)".p(),
+                );
+        }
+        expect_false!(
+            r.reduce(node0).changed(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"r.Reduce(node0).Changed()",
+            285
         );
-        let node1 = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            OP_A1.p() as *const Operator,
-            node0,
+        expect_false_2!(
+            r.reduce(node1).changed(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"r.Reduce(node1).Changed()",
+            286
         );
-        {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockAdvancedReducerEditor::gmock_revisit(t_2.p(), e as *mut MockAdvancedReducerEditor, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                283,
-                c"e".as_ptr(),
-                c"Revisit(node0)".as_ptr(),
-            );
-        }
-        {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockAdvancedReducerEditor::gmock_revisit(t_2.p(), e as *mut MockAdvancedReducerEditor, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node1);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function<*const __policy_storage, *mut Node>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                284,
-                c"e".as_ptr(),
-                c"Revisit(node1)".as_ptr(),
-            );
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        AdvancedReducerTestRevisitTestTestBodyDummyReducer::reduce(&raw mut r, node0).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        285,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Reduce(node0).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        AdvancedReducerTestRevisitTestTestBodyDummyReducer::reduce(&raw mut r, node1).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        286,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.Reduce(node1).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_advanced_reducer_test_revisit_test_test_info() {
-    *ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_INFO.start() = {
+    *ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Revisit".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Revisit".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    270,
                 ))
                 .0,
-                270,
-            ))
-            .0,
+            ),
             get_type_id_advanced_reducer_test(),
             SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 270,
             ),
             SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 270,
             ),
-            UniquePtrAdvancedReducerTestRevisitTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestRevisitTest>(
                     TestFactoryImpl::<AdvancedReducerTestRevisitTest>::new_advanced_reducer_test_revisit_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
@@ -1747,23 +1354,25 @@ pub struct AdvancedReducerTestRevisitTestTestBodyDummyReducer {
     pub base: AdvancedReducer,
 }
 
+rt::derives!(AdvancedReducerTestRevisitTestTestBodyDummyReducer, base: AdvancedReducer);
+
 impl AdvancedReducerTestRevisitTestTestBodyDummyReducer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(&self) { AdvancedReducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(editor: *mut AdvancedReducerEditor) -> Self {
+    pub unsafe fn new(editor: Ptr<AdvancedReducerEditor>) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor) };
-        this.base.base.vptr = rt::table!(ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_BODY_DUMMY_REDUCER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_BODY_DUMMY_REDUCER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"DummyReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"DummyReducer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        AdvancedReducer::revisit(this as *mut AdvancedReducer, node);
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        self.revisit(node);
         Reducer::no_change()
     }
 }
@@ -1784,26 +1393,26 @@ pub static ADVANCED_REDUCER_TEST_REVISIT_TEST_TEST_BODY_DUMMY_REDUCER_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestRevisitTestTestBodyDummyReducerVtable {
-        destroy: AdvancedReducerTestRevisitTestTestBodyDummyReducer::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestRevisitTestTestBodyDummyReducer::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        reducer_name: AdvancedReducerTestRevisitTestTestBodyDummyReducer::reducer_name,
-        finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-        reduce: AdvancedReducerTestRevisitTestTestBodyDummyReducer::reduce,
+        reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+        reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
     },
 },));
 
 impl AdvancedReducerTestRevisitTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(ADVANCED_REDUCER_TEST_REVISIT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REVISIT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1822,15 +1431,18 @@ pub static ADVANCED_REDUCER_TEST_REVISIT_TEST_VTABLE: rt::Const<(rt::VTable<Adva
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AdvancedReducerTestRevisitTestVtable {
-            destroy: AdvancedReducerTestRevisitTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AdvancedReducerTestRevisitTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: AdvancedReducerTestRevisitTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1840,22 +1452,24 @@ pub struct ReplaceWithValueReducer {
     pub base: AdvancedReducer,
 }
 
+rt::derives!(ReplaceWithValueReducer, base: AdvancedReducer);
+
 impl ReplaceWithValueReducer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducer::destroy(this as *mut AdvancedReducer); }
+    pub unsafe fn destroy(&self) { AdvancedReducer::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(editor: *mut AdvancedReducerEditor) -> Self {
+    pub unsafe fn new(editor: Ptr<AdvancedReducerEditor>) -> Self {
         let mut this = Self { base: AdvancedReducer::new(editor) };
-        this.base.base.vptr = rt::table!(REPLACE_WITH_VALUE_REDUCER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(REPLACE_WITH_VALUE_REDUCER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"ReplaceWithValueReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"ReplaceWithValueReducer".p() }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction { Reducer::no_change() }
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction { Reducer::no_change() }
 }
 
 #[repr(C)]
@@ -1873,25 +1487,24 @@ pub static REPLACE_WITH_VALUE_REDUCER_VTABLE: rt::Const<(rt::VTable<ReplaceWithV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ReplaceWithValueReducerVtable {
-            destroy: ReplaceWithValueReducer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ReplaceWithValueReducer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: ReplaceWithValueReducer::reducer_name,
-            finalize: |p0| unsafe { Reducer::finalize(p0 as *mut Reducer) },
-            reduce: ReplaceWithValueReducer::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { Ptr::new(p0 as *mut Reducer).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
 pub static MOCK_OPERATOR: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_mock_operator() {
-    Operator::construct(
-        MOCK_OPERATOR.start(),
+    MOCK_OPERATOR.start().construct(
         IrOpcodeValue::Dead as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockOperator".as_ptr(),
+        c"MockOperator".p(),
         0,
         0,
         0,
@@ -1904,11 +1517,10 @@ pub unsafe fn start_mock_operator() {
 pub static MOCK_OP_EFFECT: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_mock_op_effect() {
-    Operator::construct(
-        MOCK_OP_EFFECT.start(),
+    MOCK_OP_EFFECT.start().construct(
         IrOpcodeValue::Dead as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockOpEffect".as_ptr(),
+        c"MockOpEffect".p(),
         0,
         1,
         0,
@@ -1921,11 +1533,10 @@ pub unsafe fn start_mock_op_effect() {
 pub static MOCK_OP_CONTROL: rt::Late<Operator> = rt::Late::zeroed();
 
 pub unsafe fn start_mock_op_control() {
-    Operator::construct(
-        MOCK_OP_CONTROL.start(),
+    MOCK_OP_CONTROL.start().construct(
         IrOpcodeValue::Dead as u16,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::NoProperties),
-        c"MockOpControl".as_ptr(),
+        c"MockOpControl".p(),
         0,
         0,
         1,
@@ -1941,176 +1552,85 @@ pub struct AdvancedReducerTestReplaceWithValueValueUseTest {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestReplaceWithValueValueUseTest, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestReplaceWithValueValueUseTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let node = TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
-        let start = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::start(common, 1),
-        );
-        let zero = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::int32_constant(common, 0),
-        );
-        let use_value = TFGraph::new_node_with_4_nodes(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::return_(common, 1),
-            zero,
-            node,
-            start,
-            start,
-        );
-        let replacement =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let node = self.graph().new_node_2(MOCK_OPERATOR.p());
+        let start = self.graph().new_node_2(common.start(1));
+        let zero = self.graph().new_node_2(common.int32_constant(0));
+        let use_value = self.graph().new_node_with_4_nodes(common.return_(1), zero, node, start, start);
+        let replacement = self.graph().new_node_2(MOCK_OPERATOR.p());
         rt::object!(
-            graph_reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
-            )
+            graph_reducer =
+                GraphReducer::construct(self.zone(), self.graph(), Ptr::null(), Ptr::null(), Ptr::null(), Ptr::null())
         );
-        let mut r = ReplaceWithValueReducer::new(graph_reducer as *mut AdvancedReducerEditor);
-        AdvancedReducer::replace_with_value(&raw mut r.base, node, replacement, ptr::null_mut(), ptr::null_mut());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"replacement".as_ptr(),
-                c"use_value->InputAt(1)".as_ptr(),
-                &raw const replacement,
-                &Node::input_at(use_value, 1),
+        let r = ReplaceWithValueReducer::new(graph_reducer.cast());
+        r.replace_with_value(node, replacement, Ptr::null(), Ptr::null());
+        expect_eq_4!(
+            replacement.p(),
+            Ptr::to(&mut use_value.input_at(1)),
+            c"replacement",
+            c"use_value->InputAt(1)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            321
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut node.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"node->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            322
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut replacement.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"replacement->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            323
+        );
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(use_value)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"replacement->uses()".p(), Ptr::to(&mut replacement.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    324,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        321,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"node->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        322,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"replacement->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(replacement),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        323,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    use_value,
-                )),
-                c"replacement->uses()".as_ptr(),
-                &Node::uses(replacement),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        324,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_advanced_reducer_test_replace_with_value_value_use_test_test_info() {
-    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceWithValue_ValueUse".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 311)).0, get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 311), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 311), UniquePtrAdvancedReducerTestReplaceWithValueValueUseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueValueUseTest>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueValueUseTest>::new_advanced_reducer_test_replace_with_value_value_use_test())).0) as *mut TestFactoryBase)
+    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReplaceWithValue_ValueUse".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 311)).0), get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 311), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 311), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueValueUseTest>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueValueUseTest>::new_advanced_reducer_test_replace_with_value_value_use_test())).0).release().cast())
     };
 }
 
 impl AdvancedReducerTestReplaceWithValueValueUseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2130,15 +1650,18 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_VALUE_USE_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestReplaceWithValueValueUseTestVtable {
-        destroy: AdvancedReducerTestReplaceWithValueValueUseTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestReplaceWithValueValueUseTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AdvancedReducerTestReplaceWithValueValueUseTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2148,208 +1671,95 @@ pub struct AdvancedReducerTestReplaceWithValueEffectUseTest {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestReplaceWithValueEffectUseTest, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestReplaceWithValueEffectUseTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let start = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::start(common, 1),
-        );
-        let node = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            MOCK_OP_EFFECT.p(),
-            start,
-        );
-        let use_control = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::merge(common, 1),
-            start,
-        );
-        let use_effect = TFGraph::new_node_with_2_nodes(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::effect_phi(common, 1),
-            node,
-            use_control,
-        );
-        let replacement =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let start = self.graph().new_node_2(common.start(1));
+        let node = self.graph().new_node_with_node(MOCK_OP_EFFECT.p(), start);
+        let use_control = self.graph().new_node_with_node(common.merge(1), start);
+        let use_effect = self.graph().new_node_with_2_nodes(common.effect_phi(1), node, use_control);
+        let replacement = self.graph().new_node_2(MOCK_OPERATOR.p());
         rt::object!(
-            graph_reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
-            )
+            graph_reducer =
+                GraphReducer::construct(self.zone(), self.graph(), Ptr::null(), Ptr::null(), Ptr::null(), Ptr::null())
         );
-        let mut r = ReplaceWithValueReducer::new(graph_reducer as *mut AdvancedReducerEditor);
-        AdvancedReducer::replace_with_value(&raw mut r.base, node, replacement, ptr::null_mut(), ptr::null_mut());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"use_effect->InputAt(0)".as_ptr(),
-                &raw const start,
-                &Node::input_at(use_effect, 0),
+        let r = ReplaceWithValueReducer::new(graph_reducer.cast());
+        r.replace_with_value(node, replacement, Ptr::null(), Ptr::null());
+        expect_eq_4!(
+            start.p(),
+            Ptr::to(&mut use_effect.input_at(0)),
+            c"start",
+            c"use_effect->InputAt(0)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            338
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut node.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"node->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            339
+        );
+        expect_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut start.use_count()),
+            i32,
+            i32,
+            c"3",
+            c"start->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            340
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut replacement.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"replacement->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            341
+        );
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(unordered_elements_are_with_3_matchers(use_effect, use_control, node)).call_2::<NodeUses, (), (), 3>(c"start->uses()".p(), Ptr::to(&mut start.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    343,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        338,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"node->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        339,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"3".as_ptr(),
-                c"start->UseCount()".as_ptr(),
-                &3,
-                &Node::use_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        340,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"replacement->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(replacement),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        341,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcherNodeUnorderedElementsAreMatcher::call::<
-                NodeUses,
-                UnorderedElementsAreMatcher<tuple<*mut Node, *mut Node, *mut Node>>,
-                (),
-                3,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_3_matchers(
-                    use_effect,
-                    use_control,
-                    node,
-                )),
-                c"start->uses()".as_ptr(),
-                &Node::uses(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        343,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_advanced_reducer_test_replace_with_value_effect_use_test_test_info() {
-    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceWithValue_EffectUse".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 328)).0, get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 328), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 328), UniquePtrAdvancedReducerTestReplaceWithValueEffectUseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueEffectUseTest>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueEffectUseTest>::new_advanced_reducer_test_replace_with_value_effect_use_test())).0) as *mut TestFactoryBase)
+    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReplaceWithValue_EffectUse".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 328)).0), get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 328), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 328), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueEffectUseTest>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueEffectUseTest>::new_advanced_reducer_test_replace_with_value_effect_use_test())).0).release().cast())
     };
 }
 
 impl AdvancedReducerTestReplaceWithValueEffectUseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2369,15 +1779,18 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_EFFECT_USE_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestReplaceWithValueEffectUseTestVtable {
-        destroy: AdvancedReducerTestReplaceWithValueEffectUseTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestReplaceWithValueEffectUseTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AdvancedReducerTestReplaceWithValueEffectUseTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2387,204 +1800,95 @@ pub struct AdvancedReducerTestReplaceWithValueControlUse1Test {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestReplaceWithValueControlUse1Test, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestReplaceWithValueControlUse1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let start = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::start(common, 1),
-        );
-        let node = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            MOCK_OP_CONTROL.p(),
-            start,
-        );
-        let success = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::if_success(common),
-            node,
-        );
-        let use_control = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::merge(common, 1),
-            success,
-        );
-        let replacement =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let start = self.graph().new_node_2(common.start(1));
+        let node = self.graph().new_node_with_node(MOCK_OP_CONTROL.p(), start);
+        let success = self.graph().new_node_with_node(common.if_success(), node);
+        let use_control = self.graph().new_node_with_node(common.merge(1), success);
+        let replacement = self.graph().new_node_2(MOCK_OPERATOR.p());
         rt::object!(
-            graph_reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
-            )
+            graph_reducer =
+                GraphReducer::construct(self.zone(), self.graph(), Ptr::null(), Ptr::null(), Ptr::null(), Ptr::null())
         );
-        let mut r = ReplaceWithValueReducer::new(graph_reducer as *mut AdvancedReducerEditor);
-        AdvancedReducer::replace_with_value(&raw mut r.base, node, replacement, ptr::null_mut(), ptr::null_mut());
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"use_control->InputAt(0)".as_ptr(),
-                &raw const start,
-                &Node::input_at(use_control, 0),
+        let r = ReplaceWithValueReducer::new(graph_reducer.cast());
+        r.replace_with_value(node, replacement, Ptr::null(), Ptr::null());
+        expect_eq_4!(
+            start.p(),
+            Ptr::to(&mut use_control.input_at(0)),
+            c"start",
+            c"use_control->InputAt(0)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            357
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut node.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"node->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            358
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut start.use_count()),
+            i32,
+            i32,
+            c"2",
+            c"start->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            359
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut replacement.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"replacement->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            360
+        );
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(unordered_elements_are_with_2_matchers(use_control, node)).call_2::<NodeUses, (), (), 2>(c"start->uses()".p(), Ptr::to(&mut start.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    361,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        357,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"node->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        358,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"start->UseCount()".as_ptr(),
-                &2,
-                &Node::use_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        359,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"replacement->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(replacement),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        360,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                NodeUses,
-                UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                2,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_2_matchers(use_control, node)),
-                c"start->uses()".as_ptr(),
-                &Node::uses(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        361,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_advanced_reducer_test_replace_with_value_control_use1_test_test_info() {
-    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceWithValue_ControlUse1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 347)).0, get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 347), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 347), UniquePtrAdvancedReducerTestReplaceWithValueControlUse1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueControlUse1Test>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueControlUse1Test>::new_advanced_reducer_test_replace_with_value_control_use1_test())).0) as *mut TestFactoryBase)
+    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReplaceWithValue_ControlUse1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 347)).0), get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 347), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 347), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueControlUse1Test>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueControlUse1Test>::new_advanced_reducer_test_replace_with_value_control_use1_test())).0).release().cast())
     };
 }
 
 impl AdvancedReducerTestReplaceWithValueControlUse1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2604,15 +1908,18 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE1_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestReplaceWithValueControlUse1TestVtable {
-        destroy: AdvancedReducerTestReplaceWithValueControlUse1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestReplaceWithValueControlUse1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AdvancedReducerTestReplaceWithValueControlUse1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2622,301 +1929,131 @@ pub struct AdvancedReducerTestReplaceWithValueControlUse2Test {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestReplaceWithValueControlUse2Test, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestReplaceWithValueControlUse2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let start = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::start(common, 1),
-        );
-        let effect =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
-        let dead = TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
-        let node = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            MOCK_OP_CONTROL.p(),
-            start,
-        );
-        let success = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::if_success(common),
-            node,
-        );
-        let exception = TFGraph::new_node_with_2_nodes(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::if_exception(common),
-            effect,
-            node,
-        );
-        let use_control = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::merge(common, 1),
-            success,
-        );
-        let replacement =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let start = self.graph().new_node_2(common.start(1));
+        let effect = self.graph().new_node_2(MOCK_OPERATOR.p());
+        let dead = self.graph().new_node_2(MOCK_OPERATOR.p());
+        let node = self.graph().new_node_with_node(MOCK_OP_CONTROL.p(), start);
+        let success = self.graph().new_node_with_node(common.if_success(), node);
+        let exception = self.graph().new_node_with_2_nodes(common.if_exception(), effect, node);
+        let use_control = self.graph().new_node_with_node(common.merge(1), success);
+        let replacement = self.graph().new_node_2(MOCK_OPERATOR.p());
         rt::object!(
-            graph_reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-                AdvancedReducerTest::tick_counter(this as *mut AdvancedReducerTest),
-                ptr::null_mut(),
-                dead,
-                ptr::null_mut()
-            )
+            graph_reducer =
+                GraphReducer::construct(self.zone(), self.graph(), self.tick_counter(), Ptr::null(), dead, Ptr::null())
         );
-        let mut r = ReplaceWithValueReducer::new(graph_reducer as *mut AdvancedReducerEditor);
-        AdvancedReducer::replace_with_value(&raw mut r.base, node, replacement, ptr::null_mut(), ptr::null_mut());
+        let r = ReplaceWithValueReducer::new(graph_reducer.cast());
+        r.replace_with_value(node, replacement, Ptr::null(), Ptr::null());
+        expect_eq_4!(
+            start.p(),
+            Ptr::to(&mut use_control.input_at(0)),
+            c"start",
+            c"use_control->InputAt(0)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            378
+        );
+        expect_eq_4!(
+            dead.p(),
+            Ptr::to(&mut exception.input_at(1)),
+            c"dead",
+            c"exception->InputAt(1)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            379
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut node.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"node->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            380
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut start.use_count()),
+            i32,
+            i32,
+            c"2",
+            c"start->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            381
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut dead.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"dead->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            382
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut replacement.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"replacement->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            383
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"use_control->InputAt(0)".as_ptr(),
-                &raw const start,
-                &Node::input_at(use_control, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(unordered_elements_are_with_2_matchers(use_control, node)).call_2::<NodeUses, (), (), 2>(c"start->uses()".p(), Ptr::to(&mut start.uses())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        378,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dead".as_ptr(),
-                c"exception->InputAt(1)".as_ptr(),
-                &raw const dead,
-                &Node::input_at(exception, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        379,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"node->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        380,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"start->UseCount()".as_ptr(),
-                &2,
-                &Node::use_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        381,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"dead->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(dead),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        382,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"replacement->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(replacement),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        383,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                NodeUses,
-                UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                2,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_2_matchers(use_control, node)),
-                c"start->uses()".as_ptr(),
-                &Node::uses(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                         384,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    exception,
-                )),
-                c"dead->uses()".as_ptr(),
-                &Node::uses(dead),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(exception)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"dead->uses()".p(), Ptr::to(&mut dead.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    385,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        385,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_advanced_reducer_test_replace_with_value_control_use2_test_test_info() {
-    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceWithValue_ControlUse2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 365)).0, get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 365), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 365), UniquePtrAdvancedReducerTestReplaceWithValueControlUse2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueControlUse2Test>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueControlUse2Test>::new_advanced_reducer_test_replace_with_value_control_use2_test())).0) as *mut TestFactoryBase)
+    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReplaceWithValue_ControlUse2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 365)).0), get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 365), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 365), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueControlUse2Test>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueControlUse2Test>::new_advanced_reducer_test_replace_with_value_control_use2_test())).0).release().cast())
     };
 }
 
 impl AdvancedReducerTestReplaceWithValueControlUse2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2936,15 +2073,18 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE2_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestReplaceWithValueControlUse2TestVtable {
-        destroy: AdvancedReducerTestReplaceWithValueControlUse2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestReplaceWithValueControlUse2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AdvancedReducerTestReplaceWithValueControlUse2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2954,301 +2094,131 @@ pub struct AdvancedReducerTestReplaceWithValueControlUse3Test {
     pub base: AdvancedReducerTest,
 }
 
+rt::derives!(AdvancedReducerTestReplaceWithValueControlUse3Test, base: AdvancedReducerTest);
+
 impl AdvancedReducerTestReplaceWithValueControlUse3Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(common = CommonOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        let start = TFGraph::new_node_2(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::start(common, 1),
-        );
-        let effect =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
-        let dead = TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
-        let node = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            MOCK_OP_CONTROL.p(),
-            start,
-        );
-        let success = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::if_success(common),
-            node,
-        );
-        let exception = TFGraph::new_node_with_2_nodes(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::if_exception(common),
-            effect,
-            node,
-        );
-        let use_control = TFGraph::new_node_with_node(
-            AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-            CommonOperatorBuilder::merge(common, 1),
-            success,
-        );
-        let replacement =
-            TFGraph::new_node_2(AdvancedReducerTest::graph(this as *mut AdvancedReducerTest), MOCK_OPERATOR.p());
+    pub unsafe fn test_body(&self) {
+        rt::local!(common = CommonOperatorBuilder::construct(self.zone()));
+        let start = self.graph().new_node_2(common.start(1));
+        let effect = self.graph().new_node_2(MOCK_OPERATOR.p());
+        let dead = self.graph().new_node_2(MOCK_OPERATOR.p());
+        let node = self.graph().new_node_with_node(MOCK_OP_CONTROL.p(), start);
+        let success = self.graph().new_node_with_node(common.if_success(), node);
+        let exception = self.graph().new_node_with_2_nodes(common.if_exception(), effect, node);
+        let use_control = self.graph().new_node_with_node(common.merge(1), success);
+        let replacement = self.graph().new_node_2(MOCK_OPERATOR.p());
         rt::object!(
-            graph_reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                AdvancedReducerTest::graph(this as *mut AdvancedReducerTest),
-                AdvancedReducerTest::tick_counter(this as *mut AdvancedReducerTest),
-                ptr::null_mut(),
-                dead,
-                ptr::null_mut()
-            )
+            graph_reducer =
+                GraphReducer::construct(self.zone(), self.graph(), self.tick_counter(), Ptr::null(), dead, Ptr::null())
         );
-        let mut r = ReplaceWithValueReducer::new(graph_reducer as *mut AdvancedReducerEditor);
-        AdvancedReducer::replace_with_value(&raw mut r.base, node, replacement, ptr::null_mut(), ptr::null_mut());
+        let r = ReplaceWithValueReducer::new(graph_reducer.cast());
+        r.replace_with_value(node, replacement, Ptr::null(), Ptr::null());
+        expect_eq_4!(
+            start.p(),
+            Ptr::to(&mut use_control.input_at(0)),
+            c"start",
+            c"use_control->InputAt(0)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            402
+        );
+        expect_eq_4!(
+            dead.p(),
+            Ptr::to(&mut exception.input_at(1)),
+            c"dead",
+            c"exception->InputAt(1)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            403
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut node.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"node->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            404
+        );
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut start.use_count()),
+            i32,
+            i32,
+            c"2",
+            c"start->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            405
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut dead.use_count()),
+            i32,
+            i32,
+            c"1",
+            c"dead->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            406
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut replacement.use_count()),
+            i32,
+            i32,
+            c"0",
+            c"replacement->UseCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            407
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"start".as_ptr(),
-                c"use_control->InputAt(0)".as_ptr(),
-                &raw const start,
-                &Node::input_at(use_control, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(unordered_elements_are_with_2_matchers(use_control, node)).call_2::<NodeUses, (), (), 2>(c"start->uses()".p(), Ptr::to(&mut start.uses())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        402,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"dead".as_ptr(),
-                c"exception->InputAt(1)".as_ptr(),
-                &raw const dead,
-                &Node::input_at(exception, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        403,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"node->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(node),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        404,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"start->UseCount()".as_ptr(),
-                &2,
-                &Node::use_count(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        405,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"dead->UseCount()".as_ptr(),
-                &1,
-                &Node::use_count(dead),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        406,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"replacement->UseCount()".as_ptr(),
-                &0,
-                &Node::use_count(replacement),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        407,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>>::call::<
-                NodeUses,
-                UnorderedElementsAreMatcher<tuple_2<*mut Node, *mut Node>>,
-                (),
-                2,
-                (),
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(unordered_elements_are_with_2_matchers(use_control, node)),
-                c"start->uses()".as_ptr(),
-                &Node::uses(start),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                         408,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_1_2<*mut Node>>>::call::<
-                NodeUses,
-                ElementsAreMatcher<tuple_1_2<*mut Node>>,
-                Matcher<*const *mut Node, *mut Node>,
-                1,
-                *mut Node,
-            >(
-                &raw mut gtest_ar,
-                &make_predicate_formatter_from_matcher_2(elements_are_with_matcher::<_, tuple_1_2<*mut Node>>(
-                    exception,
-                )),
-                c"dead->uses()".as_ptr(),
-                &Node::uses(dead),
+        rt::object!(AssertionResult, mut gtest_ar = make_predicate_formatter_from_matcher(elements_are_with_matcher::<_, tuple_1<Ptr<Node>>>(exception)).call_2::<NodeUses, Matcher<Ptr<Ptr<Node>>, Ptr<Node>>, Ptr<Node>, 0>(c"dead->uses()".p(), Ptr::to(&mut dead.uses())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    409,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        409,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_advanced_reducer_test_replace_with_value_control_use3_test_test_info() {
-    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReplaceWithValue_ControlUse3".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 389)).0, get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 389), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 389), UniquePtrAdvancedReducerTestReplaceWithValueControlUse3Test::release(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueControlUse3Test>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueControlUse3Test>::new_advanced_reducer_test_replace_with_value_control_use3_test())).0) as *mut TestFactoryBase)
+    *ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AdvancedReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReplaceWithValue_ControlUse3".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 389)).0), get_type_id_advanced_reducer_test(), SuiteApiResolver::<AdvancedReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 389), SuiteApiResolver::<AdvancedReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 389), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAdvancedReducerTestReplaceWithValueControlUse3Test>(TestFactoryImpl::<AdvancedReducerTestReplaceWithValueControlUse3Test>::new_advanced_reducer_test_replace_with_value_control_use3_test())).0).release().cast())
     };
 }
 
 impl AdvancedReducerTestReplaceWithValueControlUse3Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AdvancedReducerTest::construct(this as *mut AdvancedReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AdvancedReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AdvancedReducerTest::destroy(this as *mut AdvancedReducerTest); }
+    pub unsafe fn destroy(&self) { AdvancedReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3268,15 +2238,18 @@ pub static ADVANCED_REDUCER_TEST_REPLACE_WITH_VALUE_CONTROL_USE3_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AdvancedReducerTestReplaceWithValueControlUse3TestVtable {
-        destroy: AdvancedReducerTestReplaceWithValueControlUse3Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AdvancedReducerTestReplaceWithValueControlUse3Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AdvancedReducerTestReplaceWithValueControlUse3Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3288,16 +2261,18 @@ pub struct GraphReducerTest {
     pub tick_counter: TickCounter,
 }
 
+rt::derives!(GraphReducerTest, base: TestWithZone);
+
 impl GraphReducerTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_VTABLE);
-        TFGraph::construct(&raw mut (*this).graph, TestWithZone::zone(this as *mut TestWithZone));
-        (*this).tick_counter = TickCounter::new();
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_VTABLE));
+        self.graph.construct(self.zone());
+        self.m().tick_counter = TickCounter::new();
     }
 
     #[inline]
@@ -3307,118 +2282,118 @@ impl GraphReducerTest {
     pub unsafe fn tear_down_test_suite() { DefaultValue::<Reduction>::clear(); }
 
     #[inline]
-    pub unsafe fn reduce_node(this: *mut Self, node: *mut Node, r: *mut Reducer) {
+    pub unsafe fn reduce_node(&self, node: Ptr<Node>, r: Ptr<Reducer>) {
         rt::object!(
             reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                Self::graph(this),
-                Self::tick_counter(this),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                Ptr::null(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(reducer, r);
-        GraphReducer::reduce_node(reducer, node);
+        reducer.add_reducer(r);
+        reducer.reduce_node(node);
     }
 
     #[inline]
-    pub unsafe fn reduce_node_with_r2(this: *mut Self, node: *mut Node, r1: *mut Reducer, r2: *mut Reducer) {
+    pub unsafe fn reduce_node_with_r2(&self, node: Ptr<Node>, r1: Ptr<Reducer>, r2: Ptr<Reducer>) {
         rt::object!(
             reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                Self::graph(this),
-                Self::tick_counter(this),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                Ptr::null(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(reducer, r1);
-        GraphReducer::add_reducer(reducer, r2);
-        GraphReducer::reduce_node(reducer, node);
+        reducer.add_reducer(r1);
+        reducer.add_reducer(r2);
+        reducer.reduce_node(node);
     }
 
     #[inline]
     pub unsafe fn reduce_node_with_r2_and_r3(
-        this: *mut Self,
-        node: *mut Node,
-        r1: *mut Reducer,
-        r2: *mut Reducer,
-        r3: *mut Reducer,
+        &self,
+        node: Ptr<Node>,
+        r1: Ptr<Reducer>,
+        r2: Ptr<Reducer>,
+        r3: Ptr<Reducer>,
     ) {
         rt::object!(
             reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                Self::graph(this),
-                Self::tick_counter(this),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                Ptr::null(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(reducer, r1);
-        GraphReducer::add_reducer(reducer, r2);
-        GraphReducer::add_reducer(reducer, r3);
-        GraphReducer::reduce_node(reducer, node);
+        reducer.add_reducer(r1);
+        reducer.add_reducer(r2);
+        reducer.add_reducer(r3);
+        reducer.reduce_node(node);
     }
 
     #[inline]
-    pub unsafe fn reduce_graph(this: *mut Self, r1: *mut Reducer) {
+    pub unsafe fn reduce_graph(&self, r1: Ptr<Reducer>) {
         rt::object!(
             reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                Self::graph(this),
-                Self::tick_counter(this),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                Ptr::null(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(reducer, r1);
-        GraphReducer::reduce_graph(reducer);
+        reducer.add_reducer(r1);
+        reducer.reduce_graph();
     }
 
     #[inline]
-    pub unsafe fn reduce_graph_with_r2(this: *mut Self, r1: *mut Reducer, r2: *mut Reducer) {
+    pub unsafe fn reduce_graph_with_r2(&self, r1: Ptr<Reducer>, r2: Ptr<Reducer>) {
         rt::object!(
             reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                Self::graph(this),
-                Self::tick_counter(this),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                Ptr::null(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(reducer, r1);
-        GraphReducer::add_reducer(reducer, r2);
-        GraphReducer::reduce_graph(reducer);
+        reducer.add_reducer(r1);
+        reducer.add_reducer(r2);
+        reducer.reduce_graph();
     }
 
     #[inline]
-    pub unsafe fn reduce_graph_with_r2_and_r3(this: *mut Self, r1: *mut Reducer, r2: *mut Reducer, r3: *mut Reducer) {
+    pub unsafe fn reduce_graph_with_r2_and_r3(&self, r1: Ptr<Reducer>, r2: Ptr<Reducer>, r3: Ptr<Reducer>) {
         rt::object!(
             reducer = GraphReducer::construct(
-                TestWithZone::zone(this as *mut TestWithZone),
-                Self::graph(this),
-                Self::tick_counter(this),
-                ptr::null_mut(),
-                ptr::null_mut(),
-                ptr::null_mut()
+                self.zone(),
+                self.graph(),
+                self.tick_counter(),
+                Ptr::null(),
+                Ptr::null(),
+                Ptr::null()
             )
         );
-        GraphReducer::add_reducer(reducer, r1);
-        GraphReducer::add_reducer(reducer, r2);
-        GraphReducer::add_reducer(reducer, r3);
-        GraphReducer::reduce_graph(reducer);
+        reducer.add_reducer(r1);
+        reducer.add_reducer(r2);
+        reducer.add_reducer(r3);
+        reducer.reduce_graph();
     }
 
     #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { &raw mut (*this).graph }
+    pub unsafe fn graph(&self) -> Ptr<TFGraph> { self.graph.p() }
 
     #[inline]
-    pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter }
+    pub unsafe fn tick_counter(&self) -> Ptr<TickCounter> { self.tick_counter.p() }
 }
 
 #[repr(C)]
@@ -3436,15 +2411,18 @@ pub static GRAPH_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<GraphReducerTestVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestVtable {
-        destroy: GraphReducerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3454,207 +2432,96 @@ pub struct GraphReducerTestNodeIsDeadAfterReplaceTest {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestNodeIsDeadAfterReplaceTest, base: GraphReducerTest);
+
 impl GraphReducerTestNodeIsDeadAfterReplaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(r = StrictMock::<MockReducer>::construct());
-        let node0 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let node1 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            node0,
-        );
-        let node2 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            node0,
-        );
+        let node0 = self.graph().new_node_2(OP_A0.p().cast());
+        let node1 = self.graph().new_node_with_node(OP_A1.p().cast(), node0);
+        let node2 = self.graph().new_node_with_node(OP_A1.p().cast(), node0);
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
             let mut t_3 = rt::room!(ReturnAction<Reduction>);
-            rt::temp!(t_4, OnceAction<function_3<*mut Node, Reduction>>);
-            MockReducer::gmock_reduce(t_2.p(), r as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            TypedExpectation_10::will_once(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            t.p().construct_from_value(node0);
+            r.gmock_reduce(t_2.p(), t.live());
+            rt::temp!(t_4, OnceAction<function_2<*mut Node, Reduction>>);
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     484,
-                    c"r".as_ptr(),
-                    c"Reduce(node0)".as_ptr(),
-                ),
-                {
-                    ReturnAction::<Reduction>::to_once_action::<function_3<*mut Node, Reduction>>(t_4.p(), {
-                        t_3 = return_(Reducer::no_change());
-                        &raw mut t_3
-                    });
+                    c"r".p(),
+                    c"Reduce(node0)".p(),
+                )
+                .will_once({
+                    t_3 = return_(Reducer::no_change());
+                    t_3.to_once_action::<Reduction, function_2<*mut Node, Reduction>>(t_4.p());
                     t_4.live()
-                },
-            );
+                });
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
             let mut t_3 = rt::room!(ReturnAction<Reduction>);
-            rt::temp!(t_4, OnceAction<function_3<*mut Node, Reduction>>);
-            MockReducer::gmock_reduce(t_2.p(), r as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node1);
-                t.live()
-            });
-            TypedExpectation_10::will_once(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            t.p().construct_from_value(node1);
+            r.gmock_reduce(t_2.p(), t.live());
+            rt::temp!(t_4, OnceAction<function_2<*mut Node, Reduction>>);
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     485,
-                    c"r".as_ptr(),
-                    c"Reduce(node1)".as_ptr(),
-                ),
-                {
-                    ReturnAction::<Reduction>::to_once_action::<function_3<*mut Node, Reduction>>(t_4.p(), {
-                        t_3 = return_(Reducer::replace(node2));
-                        &raw mut t_3
-                    });
+                    c"r".p(),
+                    c"Reduce(node1)".p(),
+                )
+                .will_once({
+                    t_3 = return_(Reducer::replace(node2));
+                    t_3.to_once_action::<Reduction, function_2<*mut Node, Reduction>>(t_4.p());
                     t_4.live()
-                },
-            );
+                });
         }
-        GraphReducerTest::reduce_node(this as *mut GraphReducerTest, node1, r as *mut Reducer);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Node::is_dead(node0)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        487,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"node0->IsDead()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Node::is_dead(node1)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        488,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"node1->IsDead()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(Node::is_dead(node2)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                        489,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"node2->IsDead()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        self.reduce_node(node1, r.cast());
+        expect_false!(
+            node0.is_dead(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"node0->IsDead()",
+            487
+        );
+        expect_true!(
+            node1.is_dead(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"node1->IsDead()",
+            488
+        );
+        expect_false_2!(
+            node2.is_dead(),
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            c"node2->IsDead()",
+            489
+        );
     }
 }
 
-pub static GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_node_is_dead_after_replace_test_test_info() {
-    *GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"NodeIsDeadAfterReplace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 479)).0, get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 479), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 479), UniquePtrGraphReducerTestNodeIsDeadAfterReplaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestNodeIsDeadAfterReplaceTest>(TestFactoryImpl::<GraphReducerTestNodeIsDeadAfterReplaceTest>::new_graph_reducer_test_node_is_dead_after_replace_test())).0) as *mut TestFactoryBase)
+    *GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"NodeIsDeadAfterReplace".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 479)).0), get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 479), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 479), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestNodeIsDeadAfterReplaceTest>(TestFactoryImpl::<GraphReducerTestNodeIsDeadAfterReplaceTest>::new_graph_reducer_test_node_is_dead_after_replace_test())).0).release().cast())
     };
 }
 
 impl GraphReducerTestNodeIsDeadAfterReplaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3674,15 +2541,18 @@ pub static GRAPH_REDUCER_TEST_NODE_IS_DEAD_AFTER_REPLACE_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestNodeIsDeadAfterReplaceTestVtable {
-        destroy: GraphReducerTestNodeIsDeadAfterReplaceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestNodeIsDeadAfterReplaceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestNodeIsDeadAfterReplaceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3692,69 +2562,64 @@ pub struct GraphReducerTestReduceOnceForEveryReducerTest {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceOnceForEveryReducerTest, base: GraphReducerTest);
+
 impl GraphReducerTestReduceOnceForEveryReducerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(r1 = StrictMock::<MockReducer>::construct());
         rt::object!(r2 = StrictMock::<MockReducer>::construct());
-        let node0 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
+        let node0 = self.graph().new_node_2(OP_A0.p().cast());
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                496,
-                c"r1".as_ptr(),
-                c"Reduce(node0)".as_ptr(),
-            );
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    496,
+                    c"r1".p(),
+                    c"Reduce(node0)".p(),
+                );
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r2 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                497,
-                c"r2".as_ptr(),
-                c"Reduce(node0)".as_ptr(),
-            );
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r2.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    497,
+                    c"r2".p(),
+                    c"Reduce(node0)".p(),
+                );
         }
-        GraphReducerTest::reduce_node_with_r2(
-            this as *mut GraphReducerTest,
-            node0,
-            r1 as *mut Reducer,
-            r2 as *mut Reducer,
-        );
+        self.reduce_node_with_r2(node0, r1.cast(), r2.cast());
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_once_for_every_reducer_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceOnceForEveryReducer".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 493)).0, get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 493), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 493), UniquePtrGraphReducerTestReduceOnceForEveryReducerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceOnceForEveryReducerTest>(TestFactoryImpl::<GraphReducerTestReduceOnceForEveryReducerTest>::new_graph_reducer_test_reduce_once_for_every_reducer_test())).0) as *mut TestFactoryBase)
+    *GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReduceOnceForEveryReducer".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 493)).0), get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 493), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 493), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceOnceForEveryReducerTest>(TestFactoryImpl::<GraphReducerTestReduceOnceForEveryReducerTest>::new_graph_reducer_test_reduce_once_for_every_reducer_test())).0).release().cast())
     };
 }
 
 impl GraphReducerTestReduceOnceForEveryReducerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3774,15 +2639,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_ONCE_FOR_EVERY_REDUCER_TEST_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceOnceForEveryReducerTestVtable {
-        destroy: GraphReducerTestReduceOnceForEveryReducerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceOnceForEveryReducerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceOnceForEveryReducerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3792,152 +2660,119 @@ pub struct GraphReducerTestReduceAgainAfterChangedTest {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceAgainAfterChangedTest, base: GraphReducerTest);
+
 impl GraphReducerTestReduceAgainAfterChangedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(Sequence, s1 = Sequence::new());
         rt::scoped!(Sequence, s2 = Sequence::new());
         rt::scoped!(Sequence, s3 = Sequence::new());
         rt::object!(r1 = StrictMock::<MockReducer>::construct());
         rt::object!(r2 = StrictMock::<MockReducer>::construct());
         rt::object!(r3 = StrictMock::<MockReducer>::construct());
-        let node0 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
+        let node0 = self.graph().new_node_2(OP_A0.p().cast());
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                506,
-                c"r1".as_ptr(),
-                c"Reduce(node0)".as_ptr(),
-            );
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    506,
+                    c"r1".p(),
+                    c"Reduce(node0)".p(),
+                );
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r2 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                507,
-                c"r2".as_ptr(),
-                c"Reduce(node0)".as_ptr(),
-            );
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r2.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    507,
+                    c"r2".p(),
+                    c"Reduce(node0)".p(),
+                );
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
             let mut t_3 = rt::room!(ReturnAction<Reduction>);
-            rt::temp!(t_4, OnceAction<function_3<*mut Node, Reduction>>);
-            MockReducer::gmock_reduce(t_2.p(), r3 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            TypedExpectation_10::will_once(
-                TypedExpectation_10::in_sequence_with_s2_and_s3(
-                    MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                        MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                            t_2.live(),
-                            WithoutMatchers::get(),
-                            ptr::null_mut(),
-                        ),
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        508,
-                        c"r3".as_ptr(),
-                        c"Reduce(node0)".as_ptr(),
-                    ),
-                    &raw const s1,
-                    &raw const s2,
-                    &raw const s3,
-                ),
-                {
-                    ReturnAction::<Reduction>::to_once_action::<function_3<*mut Node, Reduction>>(t_4.p(), {
-                        t_3 = return_(Reducer::changed(node0));
-                        &raw mut t_3
-                    });
+            t.p().construct_from_value(node0);
+            r3.gmock_reduce(t_2.p(), t.live());
+            rt::temp!(t_4, OnceAction<function_2<*mut Node, Reduction>>);
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    508,
+                    c"r3".p(),
+                    c"Reduce(node0)".p(),
+                )
+                .in_sequence_with_s2_and_s3(s1.p(), s2.p(), s3.p())
+                .will_once({
+                    t_3 = return_(Reducer::changed(node0));
+                    t_3.to_once_action::<Reduction, function_2<*mut Node, Reduction>>(t_4.p());
                     t_4.live()
-                },
-            );
+                });
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            TypedExpectation_10::in_sequence(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     510,
-                    c"r1".as_ptr(),
-                    c"Reduce(node0)".as_ptr(),
-                ),
-                &raw const s1,
-            );
+                    c"r1".p(),
+                    c"Reduce(node0)".p(),
+                )
+                .in_sequence(s1.p());
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r2 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), node0);
-                t.live()
-            });
-            TypedExpectation_10::in_sequence(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(node0);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r2.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     511,
-                    c"r2".as_ptr(),
-                    c"Reduce(node0)".as_ptr(),
-                ),
-                &raw const s2,
-            );
+                    c"r2".p(),
+                    c"Reduce(node0)".p(),
+                )
+                .in_sequence(s2.p());
         }
-        GraphReducerTest::reduce_node_with_r2_and_r3(
-            this as *mut GraphReducerTest,
-            node0,
-            r1 as *mut Reducer,
-            r2 as *mut Reducer,
-            r3 as *mut Reducer,
-        );
+        self.reduce_node_with_r2_and_r3(node0, r1.cast(), r2.cast(), r3.cast());
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_again_after_changed_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceAgainAfterChanged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 502)).0, get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 502), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 502), UniquePtrGraphReducerTestReduceAgainAfterChangedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceAgainAfterChangedTest>(TestFactoryImpl::<GraphReducerTestReduceAgainAfterChangedTest>::new_graph_reducer_test_reduce_again_after_changed_test())).0) as *mut TestFactoryBase)
+    *GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReduceAgainAfterChanged".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 502)).0), get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 502), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 502), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceAgainAfterChangedTest>(TestFactoryImpl::<GraphReducerTestReduceAgainAfterChangedTest>::new_graph_reducer_test_reduce_again_after_changed_test())).0).release().cast())
     };
 }
 
 impl GraphReducerTestReduceAgainAfterChangedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -3957,15 +2792,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_AGAIN_AFTER_CHANGED_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceAgainAfterChangedTestVtable {
-        destroy: GraphReducerTestReduceAgainAfterChangedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceAgainAfterChangedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceAgainAfterChangedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -3975,69 +2813,65 @@ pub struct GraphReducerTestReduceGraphFromEnd1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceGraphFromEnd1Test, base: GraphReducerTest);
+
 impl GraphReducerTestReduceGraphFromEnd1Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(r1 = StrictMock::<MockReducer>::construct());
-        let n =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let end = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+        let n = self.graph().new_node_2(OP_A0.p().cast());
+        let end = self.graph().new_node_with_node(OP_A1.p().cast(), n);
+        self.graph().set_end(end);
         let _s = rt::scoped(Sequence::new());
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), n);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                522,
-                c"r1".as_ptr(),
-                c"Reduce(n)".as_ptr(),
-            );
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(n);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    522,
+                    c"r1".p(),
+                    c"Reduce(n)".p(),
+                );
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), end);
-                t.live()
-            });
-            MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(t_2.live(), WithoutMatchers::get(), ptr::null_mut()),
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                523,
-                c"r1".as_ptr(),
-                c"Reduce(end)".as_ptr(),
-            );
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(end);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                    523,
+                    c"r1".p(),
+                    c"Reduce(end)".p(),
+                );
         }
-        GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, r1 as *mut Reducer);
+        self.reduce_graph(r1.cast());
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_graph_from_end1_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceGraphFromEnd1".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 516)).0, get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 516), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 516), UniquePtrGraphReducerTestReduceGraphFromEnd1Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceGraphFromEnd1Test>(TestFactoryImpl::<GraphReducerTestReduceGraphFromEnd1Test>::new_graph_reducer_test_reduce_graph_from_end1_test())).0) as *mut TestFactoryBase)
+    *GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReduceGraphFromEnd1".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 516)).0), get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 516), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 516), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceGraphFromEnd1Test>(TestFactoryImpl::<GraphReducerTestReduceGraphFromEnd1Test>::new_graph_reducer_test_reduce_graph_from_end1_test())).0).release().cast())
     };
 }
 
 impl GraphReducerTestReduceGraphFromEnd1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4057,15 +2891,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceGraphFromEnd1TestVtable {
-        destroy: GraphReducerTestReduceGraphFromEnd1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceGraphFromEnd1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceGraphFromEnd1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4075,141 +2912,100 @@ pub struct GraphReducerTestReduceGraphFromEnd2Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceGraphFromEnd2Test, base: GraphReducerTest);
+
 impl GraphReducerTestReduceGraphFromEnd2Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(r1 = StrictMock::<MockReducer>::construct());
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let n2 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let n3 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let end = TFGraph::new_node_with_2_nodes(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A2.p() as *const Operator,
-            n2,
-            n3,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let n2 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let n3 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n3);
+        self.graph().set_end(end);
         rt::scoped!(Sequence, s1 = Sequence::new());
         rt::scoped!(Sequence, s2 = Sequence::new());
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), n1);
-                t.live()
-            });
-            TypedExpectation_10::in_sequence_with_s2(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(n1);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     536,
-                    c"r1".as_ptr(),
-                    c"Reduce(n1)".as_ptr(),
-                ),
-                &raw const s1,
-                &raw const s2,
-            );
+                    c"r1".p(),
+                    c"Reduce(n1)".p(),
+                )
+                .in_sequence_with_s2(s1.p(), s2.p());
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), n2);
-                t.live()
-            });
-            TypedExpectation_10::in_sequence(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(n2);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     537,
-                    c"r1".as_ptr(),
-                    c"Reduce(n2)".as_ptr(),
-                ),
-                &raw const s1,
-            );
+                    c"r1".p(),
+                    c"Reduce(n2)".p(),
+                )
+                .in_sequence(s1.p());
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), n3);
-                t.live()
-            });
-            TypedExpectation_10::in_sequence(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(n3);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     538,
-                    c"r1".as_ptr(),
-                    c"Reduce(n3)".as_ptr(),
-                ),
-                &raw const s2,
-            );
+                    c"r1".p(),
+                    c"Reduce(n3)".p(),
+                )
+                .in_sequence(s2.p());
         }
         {
-            rt::temp!(t, Matcher<*mut Node>);
-            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<*mut Node>>>);
-            MockReducer::gmock_reduce(t_2.p(), r1 as *mut MockReducer, {
-                <Matcher<*mut Node>>::construct_from_value(t.p(), end);
-                t.live()
-            });
-            TypedExpectation_10::in_sequence_with_s2(
-                MockSpec::internal_expected_at::<tuple_1_2<*mut Node>, function_3<*mut Node, Reduction>>(
-                    MockSpec::<TupleMatcher<Matcher<*mut Node>>>::call(
-                        t_2.live(),
-                        WithoutMatchers::get(),
-                        ptr::null_mut(),
-                    ),
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+            rt::temp!(t, Matcher<Ptr<Node>>);
+            t.p().construct_from_value(end);
+            rt::temp!(t_2, MockSpec<TupleMatcher<Matcher<Ptr<Node>>>>);
+            r1.gmock_reduce(t_2.p(), t.live());
+            t_2.live()
+                .call(WithoutMatchers::get(), Ptr::null())
+                .internal_expected_at::<tuple_1<Ptr<Node>>, function_2<*mut Node, Reduction>>(
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                     539,
-                    c"r1".as_ptr(),
-                    c"Reduce(end)".as_ptr(),
-                ),
-                &raw const s1,
-                &raw const s2,
-            );
+                    c"r1".p(),
+                    c"Reduce(end)".p(),
+                )
+                .in_sequence_with_s2(s1.p(), s2.p());
         }
-        GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, r1 as *mut Reducer);
+        self.reduce_graph(r1.cast());
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_graph_from_end2_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReduceGraphFromEnd2".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 528)).0, get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 528), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 528), UniquePtrGraphReducerTestReduceGraphFromEnd2Test::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceGraphFromEnd2Test>(TestFactoryImpl::<GraphReducerTestReduceGraphFromEnd2Test>::new_graph_reducer_test_reduce_graph_from_end2_test())).0) as *mut TestFactoryBase)
+    *GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReduceGraphFromEnd2".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 528)).0), get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 528), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 528), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceGraphFromEnd2Test>(TestFactoryImpl::<GraphReducerTestReduceGraphFromEnd2Test>::new_graph_reducer_test_reduce_graph_from_end2_test())).0).release().cast())
     };
 }
 
 impl GraphReducerTestReduceGraphFromEnd2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4229,15 +3025,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_GRAPH_FROM_END2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceGraphFromEnd2TestVtable {
-        destroy: GraphReducerTestReduceGraphFromEnd2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceGraphFromEnd2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceGraphFromEnd2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4247,180 +3046,123 @@ pub struct GraphReducerTestReduceInPlace1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceInPlace1Test, base: GraphReducerTest);
+
 impl GraphReducerTestReduceInPlace1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let end = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let end = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        self.graph().set_end(end);
         // Tests A* => B* with in-place updates.
         let mut r = InPlaceABReducer::new();
         for _ in 0..3i32 {
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+            let before = self.graph().node_count();
+            self.reduce_graph(r.p().cast());
+            expect_eq!(
+                before.p(),
+                Ptr::to(&mut self.graph().node_count()),
+                usize,
+                usize,
+                c"before",
+                c"graph()->NodeCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                554
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"before".as_ptr(),
-                    c"graph()->NodeCount()".as_ptr(),
-                    &raw const before,
-                    &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB0".p(), c"n1->op()".p(), Ptr::to(&mut OP_B0.p()), Ptr::to(&mut n1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            554,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB0".as_ptr(),
-                    c"n1->op()".as_ptr(),
-                    &OP_B0.p(),
-                    &Node::op(n1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             555,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB1".as_ptr(),
-                    c"end->op()".as_ptr(),
-                    &OP_B1.p(),
-                    &Node::op(end),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB1".p(), c"end->op()".p(), Ptr::to(&mut OP_B1.p()), Ptr::to(&mut end.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             556,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"end->InputAt(0)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(end, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            557,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_5!(
+                n1.p(),
+                Ptr::to(&mut end.input_at(0)),
+                c"n1",
+                c"end->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                557
+            );
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_in_place1_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ReduceInPlace1".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ReduceInPlace1".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    544,
                 ))
                 .0,
-                544,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 544,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 544,
             ),
-            UniquePtrGraphReducerTestReduceInPlace1Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceInPlace1Test>(
                     TestFactoryImpl::<GraphReducerTestReduceInPlace1Test>::new_graph_reducer_test_reduce_in_place1_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestReduceInPlace1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4440,15 +3182,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_IN_PLACE1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceInPlace1TestVtable {
-        destroy: GraphReducerTestReduceInPlace1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceInPlace1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceInPlace1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4458,326 +3203,179 @@ pub struct GraphReducerTestReduceInPlace2Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceInPlace2Test, base: GraphReducerTest);
+
 impl GraphReducerTestReduceInPlace2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let n2 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let n3 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let end = TFGraph::new_node_with_2_nodes(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A2.p() as *const Operator,
-            n2,
-            n3,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let n2 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let n3 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n3);
+        self.graph().set_end(end);
         // Tests A* => B* with in-place updates.
         let mut r = InPlaceABReducer::new();
         for _ in 0..3i32 {
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+            let before = self.graph().node_count();
+            self.reduce_graph(r.p().cast());
+            expect_eq!(
+                before.p(),
+                Ptr::to(&mut self.graph().node_count()),
+                usize,
+                usize,
+                c"before",
+                c"graph()->NodeCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                574
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"before".as_ptr(),
-                    c"graph()->NodeCount()".as_ptr(),
-                    &raw const before,
-                    &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB0".p(), c"n1->op()".p(), Ptr::to(&mut OP_B0.p()), Ptr::to(&mut n1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            574,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB0".as_ptr(),
-                    c"n1->op()".as_ptr(),
-                    &OP_B0.p(),
-                    &Node::op(n1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             575,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB1".as_ptr(),
-                    c"n2->op()".as_ptr(),
-                    &OP_B1.p(),
-                    &Node::op(n2),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB1".p(), c"n2->op()".p(), Ptr::to(&mut OP_B1.p()), Ptr::to(&mut n2.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             576,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
+            expect_eq_4!(
+                n1.p(),
+                Ptr::to(&mut n2.input_at(0)),
+                c"n1",
+                c"n2->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                577
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"n2->InputAt(0)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(n2, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB1".p(), c"n3->op()".p(), Ptr::to(&mut OP_B1.p()), Ptr::to(&mut n3.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            577,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB1".as_ptr(),
-                    c"n3->op()".as_ptr(),
-                    &OP_B1.p(),
-                    &Node::op(n3),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             578,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
+            expect_eq_4!(
+                n1.p(),
+                Ptr::to(&mut n3.input_at(0)),
+                c"n1",
+                c"n3->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                579
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"n3->InputAt(0)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(n3, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB2".p(), c"end->op()".p(), Ptr::to(&mut OP_B2.p()), Ptr::to(&mut end.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            579,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB2".as_ptr(),
-                    c"end->op()".as_ptr(),
-                    &OP_B2.p(),
-                    &Node::op(end),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             580,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n2".as_ptr(),
-                    c"end->InputAt(0)".as_ptr(),
-                    &raw const n2,
-                    &Node::input_at(end, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            581,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n3".as_ptr(),
-                    c"end->InputAt(1)".as_ptr(),
-                    &raw const n3,
-                    &Node::input_at(end, 1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            582,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_4!(
+                n2.p(),
+                Ptr::to(&mut end.input_at(0)),
+                c"n2",
+                c"end->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                581
+            );
+            expect_eq_5!(
+                n3.p(),
+                Ptr::to(&mut end.input_at(1)),
+                c"n3",
+                c"end->InputAt(1)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                582
+            );
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_in_place2_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ReduceInPlace2".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ReduceInPlace2".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    562,
                 ))
                 .0,
-                562,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 562,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 562,
             ),
-            UniquePtrGraphReducerTestReduceInPlace2Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceInPlace2Test>(
                     TestFactoryImpl::<GraphReducerTestReduceInPlace2Test>::new_graph_reducer_test_reduce_in_place2_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestReduceInPlace2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -4797,15 +3395,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_IN_PLACE2_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceInPlace2TestVtable {
-        destroy: GraphReducerTestReduceInPlace2Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceInPlace2Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceInPlace2Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -4815,305 +3416,176 @@ pub struct GraphReducerTestReduceNew1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceNew1Test, base: GraphReducerTest);
+
 impl GraphReducerTestReduceNew1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let n2 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let n3 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let end = TFGraph::new_node_with_2_nodes(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A2.p() as *const Operator,
-            n2,
-            n3,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
-        let mut r = NewABReducer::new(GraphReducerTest::graph(this as *mut GraphReducerTest));
+    pub unsafe fn test_body(&self) {
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let n2 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let n3 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n3);
+        self.graph().set_end(end);
+        let mut r = NewABReducer::new(self.graph());
         // Tests A* => B* while creating new nodes.
         for i in 0..3i32 {
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+            let before = self.graph().node_count();
+            self.reduce_graph(r.p().cast());
             if i == 0 {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    cmp_helper_ne_usize(
-                        &raw mut gtest_ar,
-                        c"before".as_ptr(),
-                        c"graph()->NodeCount()".as_ptr(),
-                        &raw const before,
-                        &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                600,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_ne_5!(
+                    before.p(),
+                    Ptr::to(&mut self.graph().node_count()),
+                    c"before",
+                    c"graph()->NodeCount()",
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                    600
+                );
             } else {
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"before".as_ptr(),
-                        c"graph()->NodeCount()".as_ptr(),
-                        &raw const before,
-                        &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                602,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-            }
-            let nend = TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_ne_ptr_ptr(
-                    &raw mut gtest_ar,
-                    c"end".as_ptr(),
-                    c"nend".as_ptr(),
-                    &raw const end,
-                    &raw const nend,
+                expect_eq_2!(
+                    before.p(),
+                    Ptr::to(&mut self.graph().node_count()),
+                    usize,
+                    usize,
+                    c"before",
+                    c"graph()->NodeCount()",
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                    602
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            605,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
-            let nn2 = Node::input_at(nend, 0);
-            let nn3 = Node::input_at(nend, 1);
-            let nn1 = Node::input_at(nn2, 0);
+            let nend = self.graph().end();
+            expect_ne!(
+                end.p(),
+                nend.p(),
+                Node,
+                c"end",
+                c"nend",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                605
+            );
+            let nn2 = nend.input_at(0);
+            let nn3 = nend.input_at(1);
+            let nn1 = nn2.input_at(0);
+            expect_eq_4!(
+                nn1.p(),
+                Ptr::to(&mut nn3.input_at(0)),
+                c"nn1",
+                c"nn3->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                611
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"nn1".as_ptr(),
-                    c"nn3->InputAt(0)".as_ptr(),
-                    &raw const nn1,
-                    &Node::input_at(nn3, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB0".p(), c"nn1->op()".p(), Ptr::to(&mut OP_B0.p()), Ptr::to(&mut nn1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            611,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB0".as_ptr(),
-                    c"nn1->op()".as_ptr(),
-                    &OP_B0.p(),
-                    &Node::op(nn1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             613,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB1".as_ptr(),
-                    c"nn2->op()".as_ptr(),
-                    &OP_B1.p(),
-                    &Node::op(nn2),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB1".p(), c"nn2->op()".p(), Ptr::to(&mut OP_B1.p()), Ptr::to(&mut nn2.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             614,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB1".as_ptr(),
-                    c"nn3->op()".as_ptr(),
-                    &OP_B1.p(),
-                    &Node::op(nn3),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB1".p(), c"nn3->op()".p(), Ptr::to(&mut OP_B1.p()), Ptr::to(&mut nn3.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             615,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB2".as_ptr(),
-                    c"nend->op()".as_ptr(),
-                    &OP_B2.p(),
-                    &Node::op(nend),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB2".p(), c"nend->op()".p(), Ptr::to(&mut OP_B2.p()), Ptr::to(&mut nend.op())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                        616,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            616,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_new1_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ReduceNew1".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ReduceNew1".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    587,
                 ))
                 .0,
-                587,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 587,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 587,
             ),
-            UniquePtrGraphReducerTestReduceNew1Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceNew1Test>(
                     TestFactoryImpl::<GraphReducerTestReduceNew1Test>::new_graph_reducer_test_reduce_new1_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestReduceNew1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5132,15 +3604,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_NEW1_TEST_VTABLE: rt::Const<(rt::VTable<Gra
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestReduceNew1TestVtable {
-            destroy: GraphReducerTestReduceNew1Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestReduceNew1Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestReduceNew1Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5150,225 +3625,132 @@ pub struct GraphReducerTestWrapping1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestWrapping1Test, base: GraphReducerTest);
+
 impl GraphReducerTestWrapping1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let end =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let end = self.graph().new_node_2(OP_A0.p().cast());
+        self.graph().set_end(end);
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut self.graph().node_count()),
+            u32,
+            usize,
+            c"1U",
+            c"graph()->NodeCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            624
+        );
+        let mut r = A0Wrapper::new(self.graph());
+        self.reduce_graph(r.p().cast());
+        expect_eq!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut self.graph().node_count()),
+            u32,
+            usize,
+            c"2U",
+            c"graph()->NodeCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            629
+        );
+        let nend = self.graph().end();
+        expect_ne!(
+            end.p(),
+            nend.p(),
+            Node,
+            c"end",
+            c"nend",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            632
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"graph()->NodeCount()".as_ptr(),
-                &1,
-                &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB1".p(), c"nend->op()".p(), Ptr::to(&mut OP_B1.p()), Ptr::to(&mut nend.op())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        624,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut r = A0Wrapper::new(GraphReducerTest::graph(this as *mut GraphReducerTest));
-        GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"2U".as_ptr(),
-                c"graph()->NodeCount()".as_ptr(),
-                &2,
-                &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        629,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let nend = TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"nend".as_ptr(),
-                &raw const end,
-                &raw const nend,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        632,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut TestOperator, _>(
-                &raw mut gtest_ar,
-                c"&kOpB1".as_ptr(),
-                c"nend->op()".as_ptr(),
-                &OP_B1.p(),
-                &Node::op(nend),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                         633,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"nend->InputCount()".as_ptr(),
-                &1,
-                &Node::input_count(nend),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        634,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"nend->InputAt(0)".as_ptr(),
-                &raw const end,
-                &Node::input_at(nend, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        635,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut nend.input_count()),
+            i32,
+            i32,
+            c"1",
+            c"nend->InputCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            634
+        );
+        expect_eq_5!(
+            end.p(),
+            Ptr::to(&mut nend.input_at(0)),
+            c"end",
+            c"nend->InputAt(0)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            635
+        );
     }
 }
 
-pub static GRAPH_REDUCER_TEST_WRAPPING1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_WRAPPING1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_wrapping1_test_test_info() {
-    *GRAPH_REDUCER_TEST_WRAPPING1_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_WRAPPING1_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Wrapping1".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Wrapping1".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    621,
                 ))
                 .0,
-                621,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 621,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 621,
             ),
-            UniquePtrGraphReducerTestWrapping1Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestWrapping1Test>(
                     TestFactoryImpl::<GraphReducerTestWrapping1Test>::new_graph_reducer_test_wrapping1_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestWrapping1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_WRAPPING1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_WRAPPING1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5387,15 +3769,18 @@ pub static GRAPH_REDUCER_TEST_WRAPPING1_TEST_VTABLE: rt::Const<(rt::VTable<Graph
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestWrapping1TestVtable {
-            destroy: GraphReducerTestWrapping1Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestWrapping1Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestWrapping1Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5405,301 +3790,167 @@ pub struct GraphReducerTestWrapping2Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestWrapping2Test, base: GraphReducerTest);
+
 impl GraphReducerTestWrapping2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let end =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_B0.p() as *const Operator);
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let end = self.graph().new_node_2(OP_B0.p().cast());
+        self.graph().set_end(end);
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut self.graph().node_count()),
+            u32,
+            usize,
+            c"1U",
+            c"graph()->NodeCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            642
+        );
+        let mut r = B0Wrapper::new(self.graph());
+        self.reduce_graph(r.p().cast());
+        expect_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut self.graph().node_count()),
+            u32,
+            usize,
+            c"3U",
+            c"graph()->NodeCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            647
+        );
+        let nend = self.graph().end();
+        expect_ne!(
+            end.p(),
+            nend.p(),
+            Node,
+            c"end",
+            c"nend",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            650
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1U".as_ptr(),
-                c"graph()->NodeCount()".as_ptr(),
-                &1,
-                &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpC1".p(), c"nend->op()".p(), Ptr::to(&mut OP_C1.p()), Ptr::to(&mut nend.op())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        642,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut r = B0Wrapper::new(GraphReducerTest::graph(this as *mut GraphReducerTest));
-        GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"3U".as_ptr(),
-                c"graph()->NodeCount()".as_ptr(),
-                &3,
-                &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        647,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let nend = TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"nend".as_ptr(),
-                &raw const end,
-                &raw const nend,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        650,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut TestOperator, _>(
-                &raw mut gtest_ar,
-                c"&kOpC1".as_ptr(),
-                c"nend->op()".as_ptr(),
-                &OP_C1.p(),
-                &Node::op(nend),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                         651,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut nend.input_count()),
+            i32,
+            i32,
+            c"1",
+            c"nend->InputCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            652
+        );
+        let n1 = nend.input_at(0);
+        expect_ne!(
+            end.p(),
+            n1.p(),
+            Node,
+            c"end",
+            c"n1",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            655
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"nend->InputCount()".as_ptr(),
-                &1,
-                &Node::input_count(nend),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpC1".p(), c"n1->op()".p(), Ptr::to(&mut OP_C1.p()), Ptr::to(&mut n1.op())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        652,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let n1 = Node::input_at(nend, 0);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_ptr_ptr(&raw mut gtest_ar, c"end".as_ptr(), c"n1".as_ptr(), &raw const end, &raw const n1);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        655,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*mut TestOperator, _>(
-                &raw mut gtest_ar,
-                c"&kOpC1".as_ptr(),
-                c"n1->op()".as_ptr(),
-                &OP_C1.p(),
-                &Node::op(n1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                         656,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"n1->InputCount()".as_ptr(),
-                &1,
-                &Node::input_count(n1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        657,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"end".as_ptr(),
-                c"n1->InputAt(0)".as_ptr(),
-                &raw const end,
-                &Node::input_at(n1, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                        658,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut n1.input_count()),
+            i32,
+            i32,
+            c"1",
+            c"n1->InputCount()",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            657
+        );
+        expect_eq_5!(
+            end.p(),
+            Ptr::to(&mut n1.input_at(0)),
+            c"end",
+            c"n1->InputAt(0)",
+            c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+            658
+        );
     }
 }
 
-pub static GRAPH_REDUCER_TEST_WRAPPING2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_WRAPPING2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_wrapping2_test_test_info() {
-    *GRAPH_REDUCER_TEST_WRAPPING2_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_WRAPPING2_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Wrapping2".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Wrapping2".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    639,
                 ))
                 .0,
-                639,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 639,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 639,
             ),
-            UniquePtrGraphReducerTestWrapping2Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestWrapping2Test>(
                     TestFactoryImpl::<GraphReducerTestWrapping2Test>::new_graph_reducer_test_wrapping2_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestWrapping2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_WRAPPING2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_WRAPPING2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5718,15 +3969,18 @@ pub static GRAPH_REDUCER_TEST_WRAPPING2_TEST_VTABLE: rt::Const<(rt::VTable<Graph
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestWrapping2TestVtable {
-            destroy: GraphReducerTestWrapping2Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestWrapping2Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestWrapping2Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5736,152 +3990,107 @@ pub struct GraphReducerTestForwarding1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestForwarding1Test, base: GraphReducerTest);
+
 impl GraphReducerTestForwarding1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let end = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let end = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        self.graph().set_end(end);
         let mut r = A1Forwarder::new();
         // Tests A1(x) => x
         for _ in 0..3i32 {
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+            let before = self.graph().node_count();
+            self.reduce_graph(r.p().cast());
+            expect_eq!(
+                before.p(),
+                Ptr::to(&mut self.graph().node_count()),
+                usize,
+                usize,
+                c"before",
+                c"graph()->NodeCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                673
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"before".as_ptr(),
-                    c"graph()->NodeCount()".as_ptr(),
-                    &raw const before,
-                    &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA0".p(), c"n1->op()".p(), Ptr::to(&mut OP_A0.p()), Ptr::to(&mut n1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            673,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA0".as_ptr(),
-                    c"n1->op()".as_ptr(),
-                    &OP_A0.p(),
-                    &Node::op(n1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             674,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"graph()->end()".as_ptr(),
-                    &raw const n1,
-                    &TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            675,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq_5!(
+                n1.p(),
+                Ptr::to(&mut self.graph().end()),
+                c"n1",
+                c"graph()->end()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                675
+            );
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_FORWARDING1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_FORWARDING1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_forwarding1_test_test_info() {
-    *GRAPH_REDUCER_TEST_FORWARDING1_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_FORWARDING1_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Forwarding1".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Forwarding1".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    662,
                 ))
                 .0,
-                662,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 662,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 662,
             ),
-            UniquePtrGraphReducerTestForwarding1Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestForwarding1Test>(
                     TestFactoryImpl::<GraphReducerTestForwarding1Test>::new_graph_reducer_test_forwarding1_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestForwarding1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_FORWARDING1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_FORWARDING1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -5900,15 +4109,18 @@ pub static GRAPH_REDUCER_TEST_FORWARDING1_TEST_VTABLE: rt::Const<(rt::VTable<Gra
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestForwarding1TestVtable {
-            destroy: GraphReducerTestForwarding1Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestForwarding1Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestForwarding1Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5918,271 +4130,152 @@ pub struct GraphReducerTestForwarding2Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestForwarding2Test, base: GraphReducerTest);
+
 impl GraphReducerTestForwarding2Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let n2 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let n3 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let end = TFGraph::new_node_with_2_nodes(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A2.p() as *const Operator,
-            n2,
-            n3,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let n2 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let n3 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n3);
+        self.graph().set_end(end);
         let mut r = A1Forwarder::new();
         // Tests reducing A2(A1(x), A1(y)) => A2(x, y).
         for _ in 0..3i32 {
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+            let before = self.graph().node_count();
+            self.reduce_graph(r.p().cast());
+            expect_eq!(
+                before.p(),
+                Ptr::to(&mut self.graph().node_count()),
+                usize,
+                usize,
+                c"before",
+                c"graph()->NodeCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                693
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"before".as_ptr(),
-                    c"graph()->NodeCount()".as_ptr(),
-                    &raw const before,
-                    &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA0".p(), c"n1->op()".p(), Ptr::to(&mut OP_A0.p()), Ptr::to(&mut n1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            693,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA0".as_ptr(),
-                    c"n1->op()".as_ptr(),
-                    &OP_A0.p(),
-                    &Node::op(n1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             694,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
+            expect_eq_4!(
+                n1.p(),
+                Ptr::to(&mut end.input_at(0)),
+                c"n1",
+                c"end->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                695
+            );
+            expect_eq_4!(
+                n1.p(),
+                Ptr::to(&mut end.input_at(1)),
+                c"n1",
+                c"end->InputAt(1)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                696
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"end->InputAt(0)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(end, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA2".p(), c"end->op()".p(), Ptr::to(&mut OP_A2.p()), Ptr::to(&mut end.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            695,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"end->InputAt(1)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(end, 1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            696,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA2".as_ptr(),
-                    c"end->op()".as_ptr(),
-                    &OP_A2.p(),
-                    &Node::op(end),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             697,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, _>(
-                    &raw mut gtest_ar,
-                    c"0".as_ptr(),
-                    c"n2->UseCount()".as_ptr(),
-                    &0,
-                    &Node::use_count(n2),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            698,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, _>(
-                    &raw mut gtest_ar,
-                    c"0".as_ptr(),
-                    c"n3->UseCount()".as_ptr(),
-                    &0,
-                    &Node::use_count(n3),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            699,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut n2.use_count()),
+                i32,
+                i32,
+                c"0",
+                c"n2->UseCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                698
+            );
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut n3.use_count()),
+                i32,
+                i32,
+                c"0",
+                c"n3->UseCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                699
+            );
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_FORWARDING2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_FORWARDING2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_forwarding2_test_test_info() {
-    *GRAPH_REDUCER_TEST_FORWARDING2_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_FORWARDING2_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Forwarding2".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Forwarding2".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    680,
                 ))
                 .0,
-                680,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 680,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 680,
             ),
-            UniquePtrGraphReducerTestForwarding2Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestForwarding2Test>(
                     TestFactoryImpl::<GraphReducerTestForwarding2Test>::new_graph_reducer_test_forwarding2_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestForwarding2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_FORWARDING2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_FORWARDING2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6201,15 +4294,18 @@ pub static GRAPH_REDUCER_TEST_FORWARDING2_TEST_VTABLE: rt::Const<(rt::VTable<Gra
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestForwarding2TestVtable {
-            destroy: GraphReducerTestForwarding2Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestForwarding2Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestForwarding2Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6219,159 +4315,112 @@ pub struct GraphReducerTestForwarding3Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestForwarding3Test, base: GraphReducerTest);
+
 impl GraphReducerTestForwarding3Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Tests reducing a chain of A1(A1(A1(A1(x)))) => x.
         for i in 0..8i32 {
-            let n1 = TFGraph::new_node_2(
-                GraphReducerTest::graph(this as *mut GraphReducerTest),
-                OP_A0.p() as *const Operator,
-            );
+            let n1 = self.graph().new_node_2(OP_A0.p().cast());
             let mut end = n1;
             for _ in 0..i {
-                end = TFGraph::new_node_with_node(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A1.p() as *const Operator,
-                    end,
-                );
+                end = self.graph().new_node_with_node(OP_A1.p().cast(), end);
             }
-            TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+            self.graph().set_end(end);
             let mut r = A1Forwarder::new();
             for _ in 0..3usize {
-                let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-                GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+                let before = self.graph().node_count();
+                self.reduce_graph(r.p().cast());
+                expect_eq!(
+                    before.p(),
+                    Ptr::to(&mut self.graph().node_count()),
+                    usize,
+                    usize,
+                    c"before",
+                    c"graph()->NodeCount()",
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                    719
+                );
                 {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"before".as_ptr(),
-                        c"graph()->NodeCount()".as_ptr(),
-                        &raw const before,
-                        &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
+                    rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA0".p(), c"n1->op()".p(), Ptr::to(&mut OP_A0.p()), Ptr::to(&mut n1.op())));
+                    if !gtest_ar.to_bool() {
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
                                 TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                719,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut TestOperator, _>(
-                        &raw mut gtest_ar,
-                        c"&kOpA0".as_ptr(),
-                        c"n1->op()".as_ptr(),
-                        &OP_A0.p(),
-                        &Node::op(n1),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                 720,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
+                                gtest_ar.failure_message()
+                            )
+                        );
+                        t_2.assign(t);
                     }
                 }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"n1".as_ptr(),
-                        c"graph()->end()".as_ptr(),
-                        &raw const n1,
-                        &TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                721,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_eq_5!(
+                    n1.p(),
+                    Ptr::to(&mut self.graph().end()),
+                    c"n1",
+                    c"graph()->end()",
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                    721
+                );
             }
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_FORWARDING3_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_FORWARDING3_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_forwarding3_test_test_info() {
-    *GRAPH_REDUCER_TEST_FORWARDING3_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_FORWARDING3_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Forwarding3".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Forwarding3".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    704,
                 ))
                 .0,
-                704,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 704,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 704,
             ),
-            UniquePtrGraphReducerTestForwarding3Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestForwarding3Test>(
                     TestFactoryImpl::<GraphReducerTestForwarding3Test>::new_graph_reducer_test_forwarding3_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestForwarding3Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_FORWARDING3_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_FORWARDING3_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6390,15 +4439,18 @@ pub static GRAPH_REDUCER_TEST_FORWARDING3_TEST_VTABLE: rt::Const<(rt::VTable<Gra
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestForwarding3TestVtable {
-            destroy: GraphReducerTestForwarding3Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestForwarding3Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestForwarding3Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6408,347 +4460,166 @@ pub struct GraphReducerTestReduceForward1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestReduceForward1Test, base: GraphReducerTest);
+
 impl GraphReducerTestReduceForward1Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n1 =
-            TFGraph::new_node_2(GraphReducerTest::graph(this as *mut GraphReducerTest), OP_A0.p() as *const Operator);
-        let n2 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let n3 = TFGraph::new_node_with_node(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A1.p() as *const Operator,
-            n1,
-        );
-        let end = TFGraph::new_node_with_2_nodes(
-            GraphReducerTest::graph(this as *mut GraphReducerTest),
-            OP_A2.p() as *const Operator,
-            n2,
-            n3,
-        );
-        TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+    pub unsafe fn test_body(&self) {
+        let n1 = self.graph().new_node_2(OP_A0.p().cast());
+        let n2 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let n3 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+        let end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n3);
+        self.graph().set_end(end);
         let mut r = InPlaceABReducer::new();
         let mut f = B1Forwarder::new();
         // Tests first reducing A => B, then B1(x) => x.
         for _ in 0..3usize {
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph_with_r2(
-                this as *mut GraphReducerTest,
-                &raw mut r as *mut Reducer,
-                &raw mut f as *mut Reducer,
+            let before = self.graph().node_count();
+            self.reduce_graph_with_r2(r.p().cast(), f.p().cast());
+            expect_eq!(
+                before.p(),
+                Ptr::to(&mut self.graph().node_count()),
+                usize,
+                usize,
+                c"before",
+                c"graph()->NodeCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                741
             );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"before".as_ptr(),
-                    c"graph()->NodeCount()".as_ptr(),
-                    &raw const before,
-                    &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB0".p(), c"n1->op()".p(), Ptr::to(&mut OP_B0.p()), Ptr::to(&mut n1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            741,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB0".as_ptr(),
-                    c"n1->op()".as_ptr(),
-                    &OP_B0.p(),
-                    &Node::op(n1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             742,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
+            expect_true!(
+                n2.is_dead(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                c"n2->IsDead()",
+                743
+            );
+            expect_eq_4!(
+                n1.p(),
+                Ptr::to(&mut end.input_at(0)),
+                c"n1",
+                c"end->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                744
+            );
+            expect_true!(
+                n3.is_dead(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                c"n3->IsDead()",
+                745
+            );
+            expect_eq_4!(
+                n1.p(),
+                Ptr::to(&mut end.input_at(0)),
+                c"n1",
+                c"end->InputAt(0)",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                746
+            );
             {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(Node::is_dead(n2)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB2".p(), c"end->op()".p(), Ptr::to(&mut OP_B2.p()), Ptr::to(&mut end.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                            743,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"n2->IsDead()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"end->InputAt(0)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(end, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            744,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(Node::is_dead(n3)),
-                        expected_result: true
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/compiler/graph-reducer-unittest.cc"),
-                            745,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"n3->IsDead()".as_ptr(),
-                                    c"false".as_ptr(),
-                                    c"true".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"n1".as_ptr(),
-                    c"end->InputAt(0)".as_ptr(),
-                    &raw const n1,
-                    &Node::input_at(end, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            746,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpB2".as_ptr(),
-                    c"end->op()".as_ptr(),
-                    &OP_B2.p(),
-                    &Node::op(end),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             747,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, _>(
-                    &raw mut gtest_ar,
-                    c"0".as_ptr(),
-                    c"n2->UseCount()".as_ptr(),
-                    &0,
-                    &Node::use_count(n2),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            748,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<i32, _>(
-                    &raw mut gtest_ar,
-                    c"0".as_ptr(),
-                    c"n3->UseCount()".as_ptr(),
-                    &0,
-                    &Node::use_count(n3),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            749,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
+            expect_eq!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut n2.use_count()),
+                i32,
+                i32,
+                c"0",
+                c"n2->UseCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                748
+            );
+            expect_eq_2!(
+                Ptr::to(&mut 0),
+                Ptr::to(&mut n3.use_count()),
+                i32,
+                i32,
+                c"0",
+                c"n3->UseCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                749
+            );
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_reduce_forward1_test_test_info() {
-    *GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ReduceForward1".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ReduceForward1".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    727,
                 ))
                 .0,
-                727,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 727,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 727,
             ),
-            UniquePtrGraphReducerTestReduceForward1Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestReduceForward1Test>(
                     TestFactoryImpl::<GraphReducerTestReduceForward1Test>::new_graph_reducer_test_reduce_forward1_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestReduceForward1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -6768,15 +4639,18 @@ pub static GRAPH_REDUCER_TEST_REDUCE_FORWARD1_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestReduceForward1TestVtable {
-        destroy: GraphReducerTestReduceForward1Test::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestReduceForward1Test::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestReduceForward1Test::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -6786,315 +4660,184 @@ pub struct GraphReducerTestSorter1Test {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestSorter1Test, base: GraphReducerTest);
+
 impl GraphReducerTestSorter1Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut r = AB2Sorter::new();
         for i in 0..6i32 {
-            let n1 = TFGraph::new_node_2(
-                GraphReducerTest::graph(this as *mut GraphReducerTest),
-                OP_A0.p() as *const Operator,
-            );
-            let n2 = TFGraph::new_node_with_node(
-                GraphReducerTest::graph(this as *mut GraphReducerTest),
-                OP_A1.p() as *const Operator,
-                n1,
-            );
-            let n3 = TFGraph::new_node_with_node(
-                GraphReducerTest::graph(this as *mut GraphReducerTest),
-                OP_A1.p() as *const Operator,
-                n1,
-            );
-            let mut end: *mut Node = ptr::null_mut(); // Initialize to please the compiler.
+            let n1 = self.graph().new_node_2(OP_A0.p().cast());
+            let n2 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+            let n3 = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+            let mut end: Ptr<Node> = Ptr::null(); // Initialize to please the compiler.
             if i == 0 {
-                end = TFGraph::new_node_with_2_nodes(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A2.p() as *const Operator,
-                    n2,
-                    n3,
-                );
+                end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n3);
             }
             if i == 1 {
-                end = TFGraph::new_node_with_2_nodes(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A2.p() as *const Operator,
-                    n3,
-                    n2,
-                );
+                end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n3, n2);
             }
             if i == 2 {
-                end = TFGraph::new_node_with_2_nodes(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A2.p() as *const Operator,
-                    n2,
-                    n1,
-                );
+                end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n2, n1);
             }
             if i == 3 {
-                end = TFGraph::new_node_with_2_nodes(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A2.p() as *const Operator,
-                    n1,
-                    n2,
-                );
+                end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n1, n2);
             }
             if i == 4 {
-                end = TFGraph::new_node_with_2_nodes(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A2.p() as *const Operator,
-                    n3,
-                    n1,
-                );
+                end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n3, n1);
             }
             if i == 5 {
-                end = TFGraph::new_node_with_2_nodes(
-                    GraphReducerTest::graph(this as *mut GraphReducerTest),
-                    OP_A2.p() as *const Operator,
-                    n1,
-                    n3,
-                );
+                end = self.graph().new_node_with_2_nodes(OP_A2.p().cast(), n1, n3);
             }
-            TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
-            let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
-            GraphReducerTest::reduce_graph(this as *mut GraphReducerTest, &raw mut r as *mut Reducer);
+            self.graph().set_end(end);
+            let before = self.graph().node_count();
+            self.reduce_graph(r.p().cast());
+            expect_eq!(
+                before.p(),
+                Ptr::to(&mut self.graph().node_count()),
+                usize,
+                usize,
+                c"before",
+                c"graph()->NodeCount()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                773
+            );
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"before".as_ptr(),
-                    c"graph()->NodeCount()".as_ptr(),
-                    &raw const before,
-                    &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA0".p(), c"n1->op()".p(), Ptr::to(&mut OP_A0.p()), Ptr::to(&mut n1.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            773,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA0".as_ptr(),
-                    c"n1->op()".as_ptr(),
-                    &OP_A0.p(),
-                    &Node::op(n1),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             774,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA1".as_ptr(),
-                    c"n2->op()".as_ptr(),
-                    &OP_A1.p(),
-                    &Node::op(n2),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA1".p(), c"n2->op()".p(), Ptr::to(&mut OP_A1.p()), Ptr::to(&mut n2.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             775,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA1".as_ptr(),
-                    c"n3->op()".as_ptr(),
-                    &OP_A1.p(),
-                    &Node::op(n3),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA1".p(), c"n3->op()".p(), Ptr::to(&mut OP_A1.p()), Ptr::to(&mut n3.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             776,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare::<*mut TestOperator, _>(
-                    &raw mut gtest_ar,
-                    c"&kOpA2".as_ptr(),
-                    c"end->op()".as_ptr(),
-                    &OP_A2.p(),
-                    &Node::op(end),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpA2".p(), c"end->op()".p(), Ptr::to(&mut OP_A2.p()), Ptr::to(&mut end.op())));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                             777,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"end".as_ptr(),
-                    c"graph()->end()".as_ptr(),
-                    &raw const end,
-                    &TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest)),
+            expect_eq_4!(
+                end.p(),
+                Ptr::to(&mut self.graph().end()),
+                c"end",
+                c"graph()->end()",
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                778
+            );
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_le_u32_u32(c"end->InputAt(0)->id()".p(), c"end->InputAt(1)->id()".p(), Ptr::to(&mut end.input_at(0).id()), Ptr::to(&mut end.input_at(1).id())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                        779,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            778,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                cmp_helper_le_u32_u32(
-                    &raw mut gtest_ar,
-                    c"end->InputAt(0)->id()".as_ptr(),
-                    c"end->InputAt(1)->id()".as_ptr(),
-                    &Node::id(Node::input_at(end, 0)),
-                    &Node::id(Node::input_at(end, 1)),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                            779,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_SORTER1_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_SORTER1_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_sorter1_test_test_info() {
-    *GRAPH_REDUCER_TEST_SORTER1_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_SORTER1_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Sorter1".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Sorter1".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    754,
                 ))
                 .0,
-                754,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 754,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 754,
             ),
-            UniquePtrGraphReducerTestSorter1Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestSorter1Test>(
                     TestFactoryImpl::<GraphReducerTestSorter1Test>::new_graph_reducer_test_sorter1_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestSorter1Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_SORTER1_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_SORTER1_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7113,68 +4856,50 @@ pub static GRAPH_REDUCER_TEST_SORTER1_TEST_VTABLE: rt::Const<(rt::VTable<GraphRe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestSorter1TestVtable {
-            destroy: GraphReducerTestSorter1Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestSorter1Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestSorter1Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
 /// Generate a node graph with the given permutations.
-pub unsafe fn gen_dag(graph: *mut TFGraph, p3: *mut i32, p2: *mut i32, p1: *mut i32) {
-    let level4 = TFGraph::new_node_2(graph, OP_A0.p() as *const Operator);
-    let mut level3: [*mut Node; 2] = [
-        TFGraph::new_node_with_node(graph, OP_A1.p() as *const Operator, level4),
-        TFGraph::new_node_with_node(graph, OP_A1.p() as *const Operator, level4),
+pub unsafe fn gen_dag(graph: Ptr<TFGraph>, p3: Ptr<i32>, p2: Ptr<i32>, p1: Ptr<i32>) {
+    let level4 = graph.new_node_2(OP_A0.p().cast());
+    let mut level3: [Ptr<Node>; 2] =
+        [graph.new_node_with_node(OP_A1.p().cast(), level4), graph.new_node_with_node(OP_A1.p().cast(), level4)];
+    let mut level2: [Ptr<Node>; 4] = [
+        graph.new_node_with_node(OP_A1.p().cast(), *level3.p().cast::<Ptr<Node>>().offset(*p3.add(0) as isize)),
+        graph.new_node_with_node(OP_A1.p().cast(), *level3.p().cast::<Ptr<Node>>().offset(*p3.add(1) as isize)),
+        graph.new_node_with_node(OP_A1.p().cast(), *level3.p().cast::<Ptr<Node>>().offset(*p3.add(0) as isize)),
+        graph.new_node_with_node(OP_A1.p().cast(), *level3.p().cast::<Ptr<Node>>().offset(*p3.add(1) as isize)),
     ];
-    let mut level2: [*mut Node; 4] = [
-        TFGraph::new_node_with_node(
-            graph,
-            OP_A1.p() as *const Operator,
-            *(&raw mut level3 as *mut *mut Node).offset(*p3.add(0) as isize),
+    let mut level1: [Ptr<Node>; 2] = [
+        graph.new_node_with_2_nodes(
+            OP_A2.p().cast(),
+            *level2.p().cast::<Ptr<Node>>().offset(*p2.add(0) as isize),
+            *level2.p().cast::<Ptr<Node>>().offset(*p2.add(1) as isize),
         ),
-        TFGraph::new_node_with_node(
-            graph,
-            OP_A1.p() as *const Operator,
-            *(&raw mut level3 as *mut *mut Node).offset(*p3.add(1) as isize),
-        ),
-        TFGraph::new_node_with_node(
-            graph,
-            OP_A1.p() as *const Operator,
-            *(&raw mut level3 as *mut *mut Node).offset(*p3.add(0) as isize),
-        ),
-        TFGraph::new_node_with_node(
-            graph,
-            OP_A1.p() as *const Operator,
-            *(&raw mut level3 as *mut *mut Node).offset(*p3.add(1) as isize),
+        graph.new_node_with_2_nodes(
+            OP_A2.p().cast(),
+            *level2.p().cast::<Ptr<Node>>().offset(*p2.add(2) as isize),
+            *level2.p().cast::<Ptr<Node>>().offset(*p2.add(3) as isize),
         ),
     ];
-    let mut level1: [*mut Node; 2] = [
-        TFGraph::new_node_with_2_nodes(
-            graph,
-            OP_A2.p() as *const Operator,
-            *(&raw mut level2 as *mut *mut Node).offset(*p2.add(0) as isize),
-            *(&raw mut level2 as *mut *mut Node).offset(*p2.add(1) as isize),
-        ),
-        TFGraph::new_node_with_2_nodes(
-            graph,
-            OP_A2.p() as *const Operator,
-            *(&raw mut level2 as *mut *mut Node).offset(*p2.add(2) as isize),
-            *(&raw mut level2 as *mut *mut Node).offset(*p2.add(3) as isize),
-        ),
-    ];
-    let end = TFGraph::new_node_with_2_nodes(
-        graph,
-        OP_A2.p() as *const Operator,
-        *(&raw mut level1 as *mut *mut Node).offset(*p1.add(0) as isize),
-        *(&raw mut level1 as *mut *mut Node).offset(*p1.add(1) as isize),
+    let end = graph.new_node_with_2_nodes(
+        OP_A2.p().cast(),
+        *level1.p().cast::<Ptr<Node>>().offset(*p1.add(0) as isize),
+        *level1.p().cast::<Ptr<Node>>().offset(*p1.add(1) as isize),
     );
-    TFGraph::set_end(graph, end);
+    graph.set_end(end);
 }
 
 #[repr(C)]
@@ -7183,8 +4908,10 @@ pub struct GraphReducerTestSortForwardReduceTest {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestSortForwardReduceTest, base: GraphReducerTest);
+
 impl GraphReducerTestSortForwardReduceTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Tests combined reductions on a series of DAGs.
         for j in 0..2i32 {
             let mut p3: [i32; 2] = [j, 1 - j];
@@ -7199,9 +4926,9 @@ impl GraphReducerTestSortForwardReduceTest {
                         // Construct permutation.
                         let mut p = n % d;
                         for z in 0..4i32 {
-                            if *(&raw mut p2 as *mut i32).offset(z as isize) == -1 {
+                            if *p2.p().cast::<i32>().offset(z as isize) == -1 {
                                 if p == 0 {
-                                    *(&raw mut p2 as *mut i32).offset(z as isize) = d - 1;
+                                    *p2.p().cast::<i32>().offset(z as isize).m() = d - 1;
                                 }
                                 p = p.wrapping_sub(1);
                             }
@@ -7209,291 +4936,147 @@ impl GraphReducerTestSortForwardReduceTest {
                         n = n / d;
                         d -= 1;
                     }
-                    gen_dag(
-                        GraphReducerTest::graph(this as *mut GraphReducerTest),
-                        &raw mut p3 as *mut i32,
-                        &raw mut p2 as *mut i32,
-                        &raw mut p1 as *mut i32,
-                    );
+                    gen_dag(self.graph(), p3.p().cast(), p2.p().cast(), p1.p().cast());
                     let mut r1 = AB2Sorter::new();
                     let mut r2 = A1Forwarder::new();
                     let mut r3 = InPlaceABReducer::new();
-                    GraphReducerTest::reduce_graph_with_r2_and_r3(
-                        this as *mut GraphReducerTest,
-                        &raw mut r1 as *mut Reducer,
-                        &raw mut r2 as *mut Reducer,
-                        &raw mut r3 as *mut Reducer,
-                    );
-                    let end = TFGraph::end(GraphReducerTest::graph(this as *mut GraphReducerTest));
+                    self.reduce_graph_with_r2_and_r3(r1.p().cast(), r2.p().cast(), r3.p().cast());
+                    let end = self.graph().end();
                     {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<*mut TestOperator, _>(
-                            &raw mut gtest_ar,
-                            c"&kOpB2".as_ptr(),
-                            c"end->op()".as_ptr(),
-                            &OP_B2.p(),
-                            &Node::op(end),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB2".p(), c"end->op()".p(), Ptr::to(&mut OP_B2.p()), Ptr::to(&mut end.op())));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                     836,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(t);
                         }
                     }
-                    let n1 = Node::input_at(end, 0);
-                    let n2 = Node::input_at(end, 1);
+                    let n1 = end.input_at(0);
+                    let n2 = end.input_at(1);
+                    expect_ne!(
+                        n1.p(),
+                        n2.p(),
+                        Node,
+                        c"n1",
+                        c"n2",
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                        839
+                    );
                     {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        cmp_helper_ne_ptr_ptr(
-                            &raw mut gtest_ar,
-                            c"n1".as_ptr(),
-                            c"n2".as_ptr(),
-                            &raw const n1,
-                            &raw const n2,
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
+                        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_lt_u32_u32(c"n1->id()".p(), c"n2->id()".p(), Ptr::to(&mut n1.id()), Ptr::to(&mut n2.id())));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                    839,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        cmp_helper_lt_u32_u32(
-                            &raw mut gtest_ar,
-                            c"n1->id()".as_ptr(),
-                            c"n2->id()".as_ptr(),
-                            &Node::id(n1),
-                            &Node::id(n2),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                     840,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(t);
                         }
                     }
                     {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<*mut TestOperator, _>(
-                            &raw mut gtest_ar,
-                            c"&kOpB2".as_ptr(),
-                            c"n1->op()".as_ptr(),
-                            &OP_B2.p(),
-                            &Node::op(n1),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB2".p(), c"n1->op()".p(), Ptr::to(&mut OP_B2.p()), Ptr::to(&mut n1.op())));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                     841,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(t);
                         }
                     }
                     {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<*mut TestOperator, _>(
-                            &raw mut gtest_ar,
-                            c"&kOpB2".as_ptr(),
-                            c"n2->op()".as_ptr(),
-                            &OP_B2.p(),
-                            &Node::op(n2),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB2".p(), c"n2->op()".p(), Ptr::to(&mut OP_B2.p()), Ptr::to(&mut n2.op())));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                     842,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(t);
                         }
                     }
-                    let n4 = Node::input_at(n1, 0);
+                    let n4 = n1.input_at(0);
                     {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare::<*mut TestOperator, _>(
-                            &raw mut gtest_ar,
-                            c"&kOpB0".as_ptr(),
-                            c"n4->op()".as_ptr(),
-                            &OP_B0.p(),
-                            &Node::op(n4),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
+                        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpB0".p(), c"n4->op()".p(), Ptr::to(&mut OP_B0.p()), Ptr::to(&mut n4.op())));
+                        if !gtest_ar.to_bool() {
+                            rt::object!(t = Message::construct());
+                            rt::object!(
+                                t_2 = AssertHelper::construct(
                                     TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                     844,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
+                                    gtest_ar.failure_message()
+                                )
+                            );
+                            t_2.assign(t);
                         }
                     }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"n4".as_ptr(),
-                            c"n1->InputAt(1)".as_ptr(),
-                            &raw const n4,
-                            &Node::input_at(n1, 1),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                    845,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"n4".as_ptr(),
-                            c"n2->InputAt(0)".as_ptr(),
-                            &raw const n4,
-                            &Node::input_at(n2, 0),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                    846,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
-                        }
-                    }
-                    {
-                        let mut gtest_ar = rt::room!(AssertionResult);
-                        EqHelper::compare(
-                            &raw mut gtest_ar,
-                            c"n4".as_ptr(),
-                            c"n2->InputAt(1)".as_ptr(),
-                            &raw const n4,
-                            &Node::input_at(n2, 1),
-                        );
-                        let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                        if !AssertionResult::to_bool(&raw const gtest_ar) {
-                            {
-                                rt::temp!(t, Message);
-                                rt::temp!(t_2, AssertHelper);
-                                Message::construct(t.p());
-                                let a = t.live() as *const Message;
-                                AssertHelper::construct(
-                                    t_2.p(),
-                                    TestPartResultType::NonFatalFailure,
-                                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                    847,
-                                    AssertionResult::failure_message(&raw const gtest_ar),
-                                );
-                                AssertHelper::assign(t_2.live(), a);
-                            }
-                        }
-                    }
+                    expect_eq_4!(
+                        n4.p(),
+                        Ptr::to(&mut n1.input_at(1)),
+                        c"n4",
+                        c"n1->InputAt(1)",
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                        845
+                    );
+                    expect_eq_4!(
+                        n4.p(),
+                        Ptr::to(&mut n2.input_at(0)),
+                        c"n4",
+                        c"n2->InputAt(0)",
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                        846
+                    );
+                    expect_eq_5!(
+                        n4.p(),
+                        Ptr::to(&mut n2.input_at(1)),
+                        c"n4",
+                        c"n2->InputAt(1)",
+                        c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                        847
+                    );
                 }
             }
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_sort_forward_reduce_test_test_info() {
-    *GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SortForwardReduce".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 807)).0, get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 807), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(), 807), UniquePtrGraphReducerTestSortForwardReduceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestSortForwardReduceTest>(TestFactoryImpl::<GraphReducerTestSortForwardReduceTest>::new_graph_reducer_test_sort_forward_reduce_test())).0) as *mut TestFactoryBase)
+    *GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"SortForwardReduce".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 807)).0), get_type_id_graph_reducer_test(), SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 807), SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(), 807), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestSortForwardReduceTest>(TestFactoryImpl::<GraphReducerTestSortForwardReduceTest>::new_graph_reducer_test_sort_forward_reduce_test())).0).release().cast())
     };
 }
 
 impl GraphReducerTestSortForwardReduceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7513,15 +5096,18 @@ pub static GRAPH_REDUCER_TEST_SORT_FORWARD_REDUCE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: GraphReducerTestSortForwardReduceTestVtable {
-        destroy: GraphReducerTestSortForwardReduceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            GraphReducerTestSortForwardReduceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: GraphReducerTestSortForwardReduceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -7531,198 +5117,131 @@ pub struct GraphReducerTestOrderTest {
     pub base: GraphReducerTest,
 }
 
+rt::derives!(GraphReducerTestOrderTest, base: GraphReducerTest);
+
 impl GraphReducerTestOrderTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // Test that the order of reducers doesn't matter, as they should be
         // rerun for changed nodes.
         for i in 0..2i32 {
-            let n1 = TFGraph::new_node_2(
-                GraphReducerTest::graph(this as *mut GraphReducerTest),
-                OP_A0.p() as *const Operator,
-            );
-            let end = TFGraph::new_node_with_node(
-                GraphReducerTest::graph(this as *mut GraphReducerTest),
-                OP_A1.p() as *const Operator,
-                n1,
-            );
-            TFGraph::set_end(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
+            let n1 = self.graph().new_node_2(OP_A0.p().cast());
+            let end = self.graph().new_node_with_node(OP_A1.p().cast(), n1);
+            self.graph().set_end(end);
             let mut abr = InPlaceABReducer::new();
             let mut bcr = InPlaceBCReducer::new();
             // Tests A* => C* with in-place updates.
             for _ in 0..3usize {
-                let before = TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest));
+                let before = self.graph().node_count();
                 if i == 0 {
-                    GraphReducerTest::reduce_graph_with_r2(
-                        this as *mut GraphReducerTest,
-                        &raw mut abr as *mut Reducer,
-                        &raw mut bcr as *mut Reducer,
-                    );
+                    self.reduce_graph_with_r2(abr.p().cast(), bcr.p().cast());
                 } else {
-                    GraphReducerTest::reduce_graph_with_r2(
-                        this as *mut GraphReducerTest,
-                        &raw mut bcr as *mut Reducer,
-                        &raw mut abr as *mut Reducer,
-                    );
+                    self.reduce_graph_with_r2(bcr.p().cast(), abr.p().cast());
                 }
+                expect_eq!(
+                    before.p(),
+                    Ptr::to(&mut self.graph().node_count()),
+                    usize,
+                    usize,
+                    c"before",
+                    c"graph()->NodeCount()",
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                    874
+                );
                 {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"before".as_ptr(),
-                        c"graph()->NodeCount()".as_ptr(),
-                        &raw const before,
-                        &TFGraph::node_count(GraphReducerTest::graph(this as *mut GraphReducerTest)),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
+                    rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpC0".p(), c"n1->op()".p(), Ptr::to(&mut OP_C0.p()), Ptr::to(&mut n1.op())));
+                    if !gtest_ar.to_bool() {
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
                                 TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                874,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut TestOperator, _>(
-                        &raw mut gtest_ar,
-                        c"&kOpC0".as_ptr(),
-                        c"n1->op()".as_ptr(),
-                        &OP_C0.p(),
-                        &Node::op(n1),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                 875,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
+                                gtest_ar.failure_message()
+                            )
+                        );
+                        t_2.assign(t);
                     }
                 }
                 {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare::<*mut TestOperator, _>(
-                        &raw mut gtest_ar,
-                        c"&kOpC1".as_ptr(),
-                        c"end->op()".as_ptr(),
-                        &OP_C1.p(),
-                        &Node::op(end),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
+                    rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_ptr_ptr::<TestOperator, Operator>(c"&kOpC1".p(), c"end->op()".p(), Ptr::to(&mut OP_C1.p()), Ptr::to(&mut end.op())));
+                    if !gtest_ar.to_bool() {
+                        rt::object!(t = Message::construct());
+                        rt::object!(
+                            t_2 = AssertHelper::construct(
                                 TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                                 876,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
+                                gtest_ar.failure_message()
+                            )
+                        );
+                        t_2.assign(t);
                     }
                 }
-                {
-                    let mut gtest_ar = rt::room!(AssertionResult);
-                    EqHelper::compare(
-                        &raw mut gtest_ar,
-                        c"n1".as_ptr(),
-                        c"end->InputAt(0)".as_ptr(),
-                        &raw const n1,
-                        &Node::input_at(end, 0),
-                    );
-                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                        {
-                            rt::temp!(t, Message);
-                            rt::temp!(t_2, AssertHelper);
-                            Message::construct(t.p());
-                            let a = t.live() as *const Message;
-                            AssertHelper::construct(
-                                t_2.p(),
-                                TestPartResultType::NonFatalFailure,
-                                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                                877,
-                                AssertionResult::failure_message(&raw const gtest_ar),
-                            );
-                            AssertHelper::assign(t_2.live(), a);
-                        }
-                    }
-                }
+                expect_eq_5!(
+                    n1.p(),
+                    Ptr::to(&mut end.input_at(0)),
+                    c"n1",
+                    c"end->InputAt(0)",
+                    c"../../test/unittests/compiler/graph-reducer-unittest.cc",
+                    877
+                );
             }
         }
     }
 }
 
-pub static GRAPH_REDUCER_TEST_ORDER_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static GRAPH_REDUCER_TEST_ORDER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_graph_reducer_test_order_test_test_info() {
-    *GRAPH_REDUCER_TEST_ORDER_TEST_TEST_INFO.start() = {
+    *GRAPH_REDUCER_TEST_ORDER_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Order".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"GraphReducerTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Order".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    854,
                 ))
                 .0,
-                854,
-            ))
-            .0,
+            ),
             get_type_id_graph_reducer_test(),
             SuiteApiResolver::<GraphReducerTest>::get_set_up_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 854,
             ),
             SuiteApiResolver::<GraphReducerTest>::get_tear_down_case_or_suite_graph_reducer_test(
-                c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/graph-reducer-unittest.cc".p(),
                 854,
             ),
-            UniquePtrGraphReducerTestOrderTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrGraphReducerTestOrderTest>(
                     TestFactoryImpl::<GraphReducerTestOrderTest>::new_graph_reducer_test_order_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl GraphReducerTestOrderTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        GraphReducerTest::construct(this as *mut GraphReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(GRAPH_REDUCER_TEST_ORDER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        GraphReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(GRAPH_REDUCER_TEST_ORDER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphReducerTest::destroy(this as *mut GraphReducerTest); }
+    pub unsafe fn destroy(&self) { GraphReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -7741,14 +5260,17 @@ pub static GRAPH_REDUCER_TEST_ORDER_TEST_VTABLE: rt::Const<(rt::VTable<GraphRedu
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphReducerTestOrderTestVtable {
-            destroy: GraphReducerTestOrderTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphReducerTestOrderTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: GraphReducerTestOrderTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

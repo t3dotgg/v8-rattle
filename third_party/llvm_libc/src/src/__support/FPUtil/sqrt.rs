@@ -8,5 +8,9 @@
 //
 // From third_party/llvm-libc/src/src/__support/FPUtil/sqrt.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 #[inline]
 pub unsafe fn sqrt(x: f64) -> f64 { rt::math::sqrt(x) }

@@ -9,52 +9,25 @@
 //
 // From third_party/libc++/src/include/array
 
-use std::ptr;
 use crate::imports::__libcpp_verbose_abort;
 use crate::include::v8_internal::ExternalPointerTag;
+use crate::lib::algorithm::lexicographical_compare_three_way;
 use crate::lib::array::{array, array_0_2};
+use crate::lib::compare::{SYNTH_THREE_WAY, strong_ordering};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::string_view::string_view;
-use crate::lib::utility::{
-    __empty, integer_sequence, integer_sequence_2, integer_sequence_4, integer_sequence_5, integer_sequence_9,
-};
+use crate::lib::utility::{__empty, integer_sequence_9};
 use crate::src::compiler::node::Node;
-use crate::src::copies::lib::utility::integer_sequence_6;
 use crate::src::heap::cppgc_internal::free_list::FreeListEntry;
 use crate::src::maglev::maglev_ir::ValueNode;
+use rt::{Place as _, Ptr, Text as _};
 
-impl array<i8, 256> {
-    /// iterators:
+impl array<Ptr<FreeListEntry>, 17> {
     #[inline]
-    pub unsafe fn begin_mut_i8(this: *mut Self) -> __wrap_iter<*mut i8> {
-        __wrap_iter::with_value(Self::data_mut_i8(this))
-    }
+    pub unsafe fn cbegin(&self) -> __wrap_iter<Ptr<Ptr<FreeListEntry>>> { self.begin() }
 
     #[inline]
-    pub unsafe fn data_mut_i8(this: *mut Self) -> *mut i8 { &raw mut (*this).__elems as *mut i8 }
-}
-
-impl array<u8, 16> {
-    #[inline]
-    pub unsafe fn begin_mut_u8(this: *mut Self) -> __wrap_iter<*mut u8> {
-        __wrap_iter::with_value(Self::data_mut_u8(this))
-    }
-
-    #[inline]
-    pub unsafe fn end_mut_u8(this: *mut Self) -> __wrap_iter<*mut u8> {
-        __wrap_iter::with_value(Self::data_mut_u8(this).add(16))
-    }
-
-    #[inline]
-    pub unsafe fn data_mut_u8(this: *mut Self) -> *mut u8 { &raw mut (*this).__elems as *mut u8 }
-}
-
-impl array<*mut FreeListEntry, 17> {
-    #[inline]
-    pub unsafe fn cbegin(this: *const Self) -> __wrap_iter<*const *mut FreeListEntry> { Self::begin(this) }
-
-    #[inline]
-    pub unsafe fn cend(this: *const Self) -> __wrap_iter<*const *mut FreeListEntry> { Self::end(this) }
+    pub unsafe fn cend(&self) -> __wrap_iter<Ptr<Ptr<FreeListEntry>>> { self.end() }
 }
 
 #[repr(C, align(2))]
@@ -65,95 +38,48 @@ pub struct Array0ExternalPointerTag {
 
 impl Array0ExternalPointerTag {
     #[inline]
-    pub unsafe fn data(self) -> *const ExternalPointerTag { ptr::null() }
+    pub unsafe fn data(self) -> Ptr<ExternalPointerTag> { Ptr::null() }
 
     #[inline]
-    pub unsafe fn begin(self) -> __wrap_iter<*const u16> { __wrap_iter::with_value(self.data()) }
+    pub unsafe fn begin(self) -> __wrap_iter<Ptr<u16>> { __wrap_iter::with_value(self.data()) }
 
     #[inline]
-    pub unsafe fn end(self) -> __wrap_iter<*const u16> { __wrap_iter::with_value(self.data()) }
+    pub unsafe fn end(self) -> __wrap_iter<Ptr<u16>> { __wrap_iter::with_value(self.data()) }
 }
 
-impl array_0_2<*mut ValueNode> {
+impl array_0_2<Ptr<ValueNode>> {
     /// iterators:
     #[inline]
-    pub unsafe fn begin(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> {
-        __wrap_iter::with_value(Self::data(this))
-    }
+    pub unsafe fn begin(&self) -> __wrap_iter<Ptr<Ptr<ValueNode>>> { __wrap_iter::with_value(self.data()) }
 
     #[inline]
-    pub unsafe fn end(this: *mut Self) -> __wrap_iter<*mut *mut ValueNode> { __wrap_iter::with_value(Self::data(this)) }
+    pub unsafe fn end(&self) -> __wrap_iter<Ptr<Ptr<ValueNode>>> { __wrap_iter::with_value(self.data()) }
 }
 
-impl array_0_2<*mut Node> {
+impl array_0_2<Ptr<Node>> {
     /// element access:
     #[inline]
-    pub unsafe fn index(this: *mut Self, p1: usize) -> *mut *mut Node {
-        __libcpp_verbose_abort(c"%s".as_ptr(), c"array:428: libc++ Hardening assertion false failed: cannot call array<T, 0>::operator[] on a zero-sized array\n".as_ptr());
+    pub unsafe fn index(&self, p1: usize) -> Ptr<Ptr<Node>> {
+        __libcpp_verbose_abort(c"%s".as_ptr(), c"array:428: libc++ Hardening assertion false failed: cannot call array<T, 0>::operator[] on a zero-sized array\n".as_ptr() as *mut i8);
     }
 }
 
 #[inline]
-pub unsafe fn __to_array_rvalue_impl_2(
-    __arr: *const [string_view; 2],
-    p2: integer_sequence_2<usize>,
-) -> array<string_view, 2> {
-    array::<string_view, 2> { __elems: [(*__arr)[0], (*__arr)[1]] }
+pub unsafe fn cmp(__x: Ptr<array<usize, 4>>, __y: Ptr<array<usize, 4>>) -> strong_ordering {
+    lexicographical_compare_three_way(__x.begin(), __x.end(), __y.begin(), __y.end(), SYNTH_THREE_WAY)
 }
 
 #[inline]
-pub unsafe fn __to_array_rvalue_impl_3(
-    __arr: *const [string_view; 3],
-    p2: integer_sequence<usize>,
-) -> array<string_view, 3> {
-    array::<string_view, 3> { __elems: [(*__arr)[0], (*__arr)[1], (*__arr)[2]] }
-}
-
-#[inline]
-pub unsafe fn __to_array_rvalue_impl_4(
-    __arr: *const [string_view; 4],
-    p2: integer_sequence_4<usize>,
-) -> array<string_view, 4> {
-    array::<string_view, 4> { __elems: [(*__arr)[0], (*__arr)[1], (*__arr)[2], (*__arr)[3]] }
-}
-
-#[inline]
-pub unsafe fn __to_array_rvalue_impl_5(
-    __arr: *const [string_view; 5],
-    p2: integer_sequence_5<usize>,
-) -> array<string_view, 5> {
-    array::<string_view, 5> { __elems: [(*__arr)[0], (*__arr)[1], (*__arr)[2], (*__arr)[3], (*__arr)[4]] }
-}
-
-#[inline]
-pub unsafe fn __to_array_rvalue_impl_6(
-    __arr: *const [string_view; 6],
-    p2: integer_sequence_6,
-) -> array<string_view, 6> {
-    array::<string_view, 6> { __elems: [(*__arr)[0], (*__arr)[1], (*__arr)[2], (*__arr)[3], (*__arr)[4], (*__arr)[5]] }
-}
-
-#[inline]
-pub unsafe fn __to_array_rvalue_impl_9(
-    __arr: *const [string_view; 9],
+pub unsafe fn __to_array_rvalue_impl(
+    __arr: Ptr<[string_view; 9]>,
     p2: integer_sequence_9<usize>,
 ) -> array<string_view, 9> {
     array::<string_view, 9> {
-        __elems: [
-            (*__arr)[0],
-            (*__arr)[1],
-            (*__arr)[2],
-            (*__arr)[3],
-            (*__arr)[4],
-            (*__arr)[5],
-            (*__arr)[6],
-            (*__arr)[7],
-            (*__arr)[8],
-        ],
+        __elems: [__arr[0], __arr[1], __arr[2], __arr[3], __arr[4], __arr[5], __arr[6], __arr[7], __arr[8]],
     }
 }
 
 #[inline]
-pub unsafe fn to_array(__arr: *const [string_view; 9]) -> array<string_view, 9> {
-    __to_array_rvalue_impl_9(__arr, rt::zeroed!(integer_sequence_9<usize>))
+pub unsafe fn to_array(__arr: Ptr<[string_view; 9]>) -> array<string_view, 9> {
+    __to_array_rvalue_impl(__arr, rt::zeroed!(integer_sequence_9<usize>))
 }

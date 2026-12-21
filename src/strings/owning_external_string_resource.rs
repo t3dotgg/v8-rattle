@@ -10,9 +10,10 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_primitive::{
     ExternalOneByteStringResource, ExternalStringResource, ExternalStringResourceBase, SharedMemoryUsageRecorder,
 };
-use crate::lib::memory::{UniquePtrArray_2, make_unique_for_overwrite};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, make_unique_for_overwrite};
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::Tagged;
+use rt::{Place as _, Ptr, Text as _};
 
 // A simple implementation of an external string resource that uniquely owns the
 // string buffer.
@@ -25,9 +26,11 @@ use crate::src::objects::tagged::Tagged;
 pub struct OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base> {
     pub base: Base,
     pub length: usize,
-    pub storage: UniquePtrArray_2<[CharT; 0], *mut CharT>,
+    pub storage: UniquePtrArray<DefaultDeleteArray<[CharT; 0]>, CharT>,
     pub _of: PhantomData<FlatStringCharT>,
 }
+
+rt::derives!([CharT: Copy, FlatStringCharT: Copy, Base: Copy] OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base>, base: Base);
 
 pub type OwningExternalOneByteStringResource = OwningExternalStringResourceImpl<i8, u8, ExternalOneByteStringResource>;
 
@@ -38,28 +41,22 @@ impl OwningExternalOneByteStringResource {
     pub unsafe fn from_string(source: Tagged<String>) -> Self {
         let mut this = Self {
             base: ExternalOneByteStringResource::new(),
-            length: String::length(source.arrow()) as usize,
-            storage: rt::room!(UniquePtrArray_2<[i8; 0], *mut i8>),
+            length: source.length() as usize,
+            storage: rt::room!(UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE);
+        this.vptr = Ptr::new(rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE));
         this.storage = Self::create_uninitialized_storage(this.length);
-        String::write_to_flat(source, this.storage.get() as *mut u8, 0, this.length as u32);
+        String::write_to_flat::<u8>(source, this.storage.get().cast(), 0, this.length as u32);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE);
-        UniquePtrArray_2::destroy(&raw mut (*this).storage);
-        ExternalOneByteStringResource::destroy(this as *mut ExternalOneByteStringResource);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE));
+        self.storage.destroy();
+        ExternalOneByteStringResource::destroy(self);
     }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const i8 { (*this).storage.get() }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
 impl OwningExternalStringResource {
@@ -67,39 +64,41 @@ impl OwningExternalStringResource {
     pub unsafe fn from_string(source: Tagged<String>) -> Self {
         let mut this = Self {
             base: ExternalStringResource::new(),
-            length: String::length(source.arrow()) as usize,
-            storage: rt::room!(UniquePtrArray_2<[u16; 0], *mut u16>),
+            length: source.length() as usize,
+            storage: rt::room!(UniquePtrArray<DefaultDeleteArray<[u16; 0]>, u16>),
             _of: PhantomData,
         };
-        this.base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE);
+        this.vptr = Ptr::new(rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE));
         this.storage = Self::create_uninitialized_storage(this.length);
         String::write_to_flat(source, this.storage.get(), 0, this.length as u32);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE);
-        UniquePtrArray_2::destroy(&raw mut (*this).storage);
-        ExternalStringResource::destroy(this as *mut ExternalStringResource);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE));
+        self.storage.destroy();
+        ExternalStringResource::destroy(self);
     }
-
-    #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u16 { (*this).storage.get() }
-
-    #[inline]
-    pub unsafe fn length(this: *const Self) -> usize { (*this).length }
 }
 
 impl<CharT: Copy, FlatStringCharT: Copy, Base: Copy> OwningExternalStringResourceImpl<CharT, FlatStringCharT, Base> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<OwningExternalStringResourceImplVtable<CharT, FlatStringCharT, Base>>>()).delete)(
+            self.p().raw(),
+        )
     }
 
     #[inline]
-    pub unsafe fn create_uninitialized_storage(length: usize) -> UniquePtrArray_2<[CharT; 0], *mut CharT> {
+    pub unsafe fn data(&self) -> Ptr<CharT> { self.storage.get() }
+
+    #[inline]
+    pub unsafe fn length(&self) -> usize { self.length }
+
+    #[inline]
+    pub unsafe fn create_uninitialized_storage(length: usize) -> UniquePtrArray<DefaultDeleteArray<[CharT; 0]>, CharT> {
         make_unique_for_overwrite(length)
     }
 }
@@ -136,24 +135,22 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_I8_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OwningExternalOneByteStringResourceVtable {
-        destroy: OwningExternalOneByteStringResource::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OwningExternalOneByteStringResource::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
-        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
-        estimate_memory_usage: |p0| unsafe {
-            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
-        },
+        is_cacheable: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable() },
+        unaccount: |p0, p1| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1)) },
+        estimate_memory_usage: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage() },
         estimate_shared_memory_usage: |p0, p1| unsafe {
-            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+            Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
         },
-        dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
-        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
-        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
-        data: OwningExternalOneByteStringResource::data,
-        length: OwningExternalOneByteStringResource::length,
+        dispose: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).dispose() },
+        lock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).lock() },
+        unlock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unlock() },
+        data: |p0| unsafe { (*p0).data().raw() as *const i8 },
+        length: |p0| unsafe { (*p0).length() },
         _of: PhantomData,
     },
 },));
@@ -167,24 +164,22 @@ pub static OWNING_EXTERNAL_STRING_RESOURCE_IMPL_U16_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: OwningExternalStringResourceVtable {
-        destroy: OwningExternalStringResource::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            OwningExternalStringResource::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        is_cacheable: |p0| unsafe { ExternalStringResourceBase::is_cacheable(p0 as *const ExternalStringResourceBase) },
-        unaccount: |p0, p1| unsafe { ExternalStringResourceBase::unaccount(p0 as *mut ExternalStringResourceBase, p1) },
-        estimate_memory_usage: |p0| unsafe {
-            ExternalStringResourceBase::estimate_memory_usage(p0 as *const ExternalStringResourceBase)
-        },
+        is_cacheable: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).is_cacheable() },
+        unaccount: |p0, p1| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unaccount(Ptr::new(p1)) },
+        estimate_memory_usage: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_memory_usage() },
         estimate_shared_memory_usage: |p0, p1| unsafe {
-            ExternalStringResourceBase::estimate_shared_memory_usage(p0 as *const ExternalStringResourceBase, p1)
+            Ptr::new(p0 as *mut ExternalStringResourceBase).estimate_shared_memory_usage(Ptr::new(p1))
         },
-        dispose: |p0| unsafe { ExternalStringResourceBase::dispose(p0 as *mut ExternalStringResourceBase) },
-        lock: |p0| unsafe { ExternalStringResourceBase::lock(p0 as *const ExternalStringResourceBase) },
-        unlock: |p0| unsafe { ExternalStringResourceBase::unlock(p0 as *const ExternalStringResourceBase) },
-        data: OwningExternalStringResource::data,
-        length: OwningExternalStringResource::length,
+        dispose: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).dispose() },
+        lock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).lock() },
+        unlock: |p0| unsafe { Ptr::new(p0 as *mut ExternalStringResourceBase).unlock() },
+        data: |p0| unsafe { (*p0).data().raw() as *const u16 },
+        length: |p0| unsafe { (*p0).length() },
         _of: PhantomData,
     },
 },));

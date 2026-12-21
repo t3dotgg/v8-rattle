@@ -9,7 +9,7 @@
 use super::*;
 
 impl StatisticsExtension {
-    pub unsafe extern "C" fn get_counters_c(p0: *const FunctionCallbackInfo<Value>) { Self::get_counters(p0) }
+    pub unsafe extern "C" fn get_counters_c(p0: *const FunctionCallbackInfo<Value>) { Self::get_counters(Ptr::new(p0)) }
 }
 
 #[repr(C)]
@@ -17,24 +17,22 @@ impl StatisticsExtension {
 pub struct StatisticsExtensionVtable {
     pub destroy: unsafe extern "C" fn(*mut StatisticsExtension),
     pub delete: unsafe extern "C" fn(*mut StatisticsExtension),
-    pub get_native_function_template: unsafe extern "C" fn(*mut StatisticsExtension, *mut Isolate, usize) -> usize,
+    pub get_native_function_template: unsafe extern "C" fn(*mut StatisticsExtension, *mut Isolate, u64) -> u64,
 }
 
-unsafe extern "C" fn statistics_extension_vtable_destroy(p0: *mut StatisticsExtension) {
-    StatisticsExtension::destroy(p0)
-}
+unsafe extern "C" fn statistics_extension_vtable_destroy(p0: *mut StatisticsExtension) { (*p0).destroy() }
 
 unsafe extern "C" fn statistics_extension_vtable_delete(p0: *mut StatisticsExtension) {
-    StatisticsExtension::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn statistics_extension_vtable_get_native_function_template(
     p0: *mut StatisticsExtension,
     p1: *mut Isolate,
-    p2: usize,
-) -> usize {
-    rt::same_bytes(StatisticsExtension::get_native_function_template(p0, p1, rt::same_bytes(p2)))
+    p2: u64,
+) -> u64 {
+    rt::same_bytes((*p0).get_native_function_template(Ptr::new(p1), rt::same_bytes(p2)))
 }
 
 pub static STATISTICS_EXTENSION_VTABLE: rt::Const<(rt::VTable<StatisticsExtensionVtable>,)> =
@@ -50,8 +48,8 @@ pub static STATISTICS_EXTENSION_VTABLE: rt::Const<(rt::VTable<StatisticsExtensio
 
 impl StatisticsExtension {
     pub unsafe fn get_native_function_template(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         str_: Local<String>,
     ) -> Local<FunctionTemplate> {
         FunctionTemplate::make(
@@ -62,7 +60,7 @@ impl StatisticsExtension {
             0,
             ConstructorBehavior::Allow,
             SideEffectType::HasSideEffect,
-            ptr::null(),
+            Ptr::null(),
             0,
             0,
             0,

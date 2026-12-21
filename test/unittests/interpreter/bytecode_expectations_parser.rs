@@ -4,18 +4,17 @@
 //
 // From test/unittests/interpreter/bytecode-expectations-parser.cc, test/unittests/interpreter/bytecode-expectations-parser.h
 
-use std::ptr;
 use crate::copies::lib::istream::{getline, istream};
 use crate::imports::strcmp;
 use crate::lib::filesystem;
-use crate::lib::filesystem::{directory_entry, directory_iterator, div, eq_path, exists_path, is_directory_path, ne, path};
+use crate::lib::filesystem::{directory_iterator, div, eq_path, exists_path, is_directory_path, ne, path};
 use crate::lib::ios::ios;
 use crate::lib::memory::allocator;
 use crate::lib::string::{add_string_copy, eq_str, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::src::base::logging::{fatal, v8_fatal};
-use crate::test_::common::copies::src::base::logging::cmp_ge_impl;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -42,171 +41,164 @@ impl BytecodeExpectationsHeaderOptions {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            wrap: (*other).wrap,
-            module: (*other).module,
-            top_level: (*other).top_level,
-            print_callee: (*other).print_callee,
-            test_function_name: string::new_copy(&raw const (*other).test_function_name),
-            extra_flags: string::new_copy(&raw const (*other).extra_flags),
+            wrap: other.wrap,
+            module: other.module,
+            top_level: other.top_level,
+            print_callee: other.print_callee,
+            test_function_name: string::new_copy(other.test_function_name.p()),
+            extra_flags: string::new_copy(other.extra_flags.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        (*this).wrap = (*other).wrap;
-        (*this).module = (*other).module;
-        (*this).top_level = (*other).top_level;
-        (*this).print_callee = (*other).print_callee;
-        string::assign_str_str_2(&raw mut (*this).test_function_name, &raw const (*other).test_function_name);
-        string::assign_str_str_2(&raw mut (*this).extra_flags, &raw const (*other).extra_flags);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().wrap = other.wrap;
+        self.m().module = other.module;
+        self.m().top_level = other.top_level;
+        self.m().print_callee = other.print_callee;
+        self.test_function_name.assign_move(other.test_function_name.p());
+        self.extra_flags.assign_move(other.extra_flags.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).wrap = (*other).wrap;
-        (*this).module = (*other).module;
-        (*this).top_level = (*other).top_level;
-        (*this).print_callee = (*other).print_callee;
-        string::assign_move(&raw mut (*this).test_function_name, &raw mut (*other).test_function_name);
-        string::assign_move(&raw mut (*this).extra_flags, &raw mut (*other).extra_flags);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().wrap = other.wrap;
+        self.m().module = other.module;
+        self.m().top_level = other.top_level;
+        self.m().print_callee = other.print_callee;
+        self.test_function_name.assign_str_str_2(other.test_function_name.p());
+        self.extra_flags.assign_str_str_2(other.extra_flags.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).extra_flags);
-        string::destroy(&raw mut (*this).test_function_name);
+    pub unsafe fn destroy(&self) {
+        self.extra_flags.destroy();
+        self.test_function_name.destroy();
     }
 }
 
 impl rt::Destroy for BytecodeExpectationsHeaderOptions {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BytecodeExpectationsHeaderOptions) { BytecodeExpectationsHeaderOptions::destroy(this) }
+    unsafe fn destroy(this: *mut BytecodeExpectationsHeaderOptions) {
+        BytecodeExpectationsHeaderOptions::destroy(&*this)
+    }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeExpectationsParser {
-    pub is: *mut istream,
+    pub is: Ptr<istream>,
     pub current_line: i32,
 }
 
 impl BytecodeExpectationsParser {
     #[inline]
-    pub unsafe fn new(is: *mut istream) -> Self { Self { is, current_line: 0 } }
+    pub unsafe fn new(is: Ptr<istream>) -> Self { Self { is, current_line: 0 } }
 }
 
 // <filesystem> is generally banned in Chromium/V8, but we allow it for
 // unittests since they are not linked into the shipping binary.
 
-pub unsafe fn parse_boolean(string: *const i8) -> bool {
-    if strcmp(string, c"yes".as_ptr()) == 0 {
+pub unsafe fn parse_boolean(string: Ptr<i8>) -> bool {
+    if strcmp(string.raw(), c"yes".as_ptr()) == 0 {
         true
-    } else if strcmp(string, c"no".as_ptr()) == 0 {
+    } else if strcmp(string.raw(), c"no".as_ptr()) == 0 {
         false
     } else {
-        fatal!(c"Unrecognised boolean: %s (must be 'yes' or 'no')".as_ptr(), string)
+        fatal!(c"Unrecognised boolean: %s (must be 'yes' or 'no')".p(), string)
     }
 }
 
-pub unsafe fn get_header_param(line: string_view, key: *const i8) -> *const i8 {
+pub unsafe fn get_header_param(line: string_view, key: Ptr<i8>) -> Ptr<i8> {
     if !line.starts_with_str_2(key) {
-        return ptr::null();
+        return Ptr::null();
     }
     let post_key = line.substr_i8(rt::strlen(key), usize::MAX);
-    if !post_key.starts_with_str_2(c": ".as_ptr()) {
-        return ptr::null();
+    if !post_key.starts_with_str_2(c": ".p()) {
+        return Ptr::null();
     }
     post_key.substr_i8(2, usize::MAX).data()
 }
 
-pub unsafe fn unescape_string(ret: *mut string, escaped_string: *const string) {
-    *ret = string::new();
+pub unsafe fn unescape_string(ret: Ptr<string>, escaped_string: Ptr<string>) {
+    *ret.m() = string::new();
     let _unescaped_string = rt::guard(ret);
     let mut previous_was_backslash = false;
-    for c in rt::values(string::begin(escaped_string).__i, string::end(escaped_string).__i) {
+    for c in rt::values(escaped_string.begin().__i, escaped_string.end().__i) {
         if previous_was_backslash {
             // If it was not an escape sequence, emit the previous backslash.
             if c != 92 && c as u8 != b'"' {
-                string::add_assign_i8(ret, 92);
+                ret.add_assign_i8(92);
             }
-            string::add_assign_i8(ret, c);
+            ret.add_assign_i8(c);
             previous_was_backslash = false;
         } else if c == 92 {
             previous_was_backslash = true;
             // Defer emission to the point where we can check if it was an escape.
         } else {
-            string::add_assign_i8(ret, c);
+            ret.add_assign_i8(c);
         }
     }
     if previous_was_backslash {
         // Emit the previous backslash if it wasn't emitted.
-        string::add_assign_i8(ret, 92);
+        ret.add_assign_i8(92);
     }
     core::mem::forget(_unescaped_string);
 }
 
 impl BytecodeExpectationsParser {
-    pub unsafe fn get_line(this: *mut Self, line: *mut string) -> bool {
-        (*this).current_line = (*this).current_line.wrapping_add(1);
-        ios::to_bool(rt::virtual_base_const::<istream, ios>(getline((*this).is, line), -3))
+    pub unsafe fn get_line(&self, line: Ptr<string>) -> bool {
+        self.m().current_line = self.current_line.wrapping_add(1);
+        rt::virtual_base::<istream, ios>(getline(self.is, line), -3).to_bool()
     }
 
-    pub unsafe fn parse_header(ret: *mut BytecodeExpectationsHeaderOptions, this: *mut Self) {
-        *ret = BytecodeExpectationsHeaderOptions::new();
+    pub unsafe fn parse_header(&self, ret: Ptr<BytecodeExpectationsHeaderOptions>) {
+        *ret.m() = BytecodeExpectationsHeaderOptions::new();
         let _options = rt::guard(ret);
         rt::scoped!(string, line = string::new());
         // Skip to the beginning of the options header.
-        while Self::get_line(this, &raw mut line) {
-            if eq_str(&raw const line, c"---".as_ptr()) {
+        while self.get_line(line.p()) {
+            if eq_str(line.p(), c"---".p()) {
                 break;
             }
         }
-        while Self::get_line(this, &raw mut line) {
-            let mut v = get_header_param(string::to_basic_string_view(&raw const line), c"module".as_ptr());
+        while self.get_line(line.p()) {
+            let mut v = get_header_param(line.to_basic_string_view(), c"module".p());
             if !v.is_null() {
-                (*ret).module = parse_boolean(v);
+                ret.m().module = parse_boolean(v);
             } else {
-                v = get_header_param(string::to_basic_string_view(&raw const line), c"wrap".as_ptr());
+                v = get_header_param(line.to_basic_string_view(), c"wrap".p());
                 if !v.is_null() {
-                    (*ret).wrap = parse_boolean(v);
+                    ret.m().wrap = parse_boolean(v);
                 } else {
-                    v = get_header_param(string::to_basic_string_view(&raw const line), c"test function name".as_ptr());
+                    v = get_header_param(line.to_basic_string_view(), c"test function name".p());
                     if !v.is_null() {
-                        string::assign_move(
-                            &raw mut (*ret).test_function_name,
-                            &mut rt::scoped(string::with_value(v, rt::zeroed!(allocator<i8>))).0,
-                        );
+                        ret.test_function_name
+                            .assign_move(Ptr::to(&mut rt::scoped(string::with_value(v, rt::zeroed!(allocator<i8>))).0));
                     } else {
-                        v = get_header_param(string::to_basic_string_view(&raw const line), c"top level".as_ptr());
+                        v = get_header_param(line.to_basic_string_view(), c"top level".p());
                         if !v.is_null() {
-                            (*ret).top_level = parse_boolean(v);
+                            ret.m().top_level = parse_boolean(v);
                         } else {
-                            v = get_header_param(
-                                string::to_basic_string_view(&raw const line),
-                                c"print callee".as_ptr(),
-                            );
+                            v = get_header_param(line.to_basic_string_view(), c"print callee".p());
                             if !v.is_null() {
-                                (*ret).print_callee = parse_boolean(v);
+                                ret.m().print_callee = parse_boolean(v);
                             } else {
-                                v = get_header_param(
-                                    string::to_basic_string_view(&raw const line),
-                                    c"extra flags".as_ptr(),
-                                );
+                                v = get_header_param(line.to_basic_string_view(), c"extra flags".p());
                                 if !v.is_null() {
-                                    string::assign_move(
-                                        &raw mut (*ret).extra_flags,
+                                    ret.extra_flags.assign_move(Ptr::to(
                                         &mut rt::scoped(string::with_value(v, rt::zeroed!(allocator<i8>))).0,
-                                    );
-                                } else if string::empty(&raw const line) {
+                                    ));
+                                } else if line.empty() {
                                     continue;
-                                } else if eq_str(&raw const line, c"---".as_ptr()) {
+                                } else if eq_str(line.p(), c"---".p()) {
                                     break;
                                 } else {
-                                    fatal!(c"Unrecognised option: %s".as_ptr(), string::c_str_i8(&raw const line));
+                                    fatal!(c"Unrecognised option: %s".p(), line.c_str());
                                 }
                             }
                         }
@@ -217,119 +209,100 @@ impl BytecodeExpectationsParser {
         core::mem::forget(_options);
     }
 
-    pub unsafe fn read_next_snippet(this: *mut Self, string_out: *mut string, line_out: *mut i32) -> bool {
+    pub unsafe fn read_next_snippet(&self, string_out: Ptr<string>, line_out: Ptr<i32>) -> bool {
         rt::scoped!(string, line = string::new());
         let mut found_begin_snippet = false;
-        string::clear(string_out);
-        while Self::get_line(this, &raw mut line) {
-            if eq_str(&raw const line, c"snippet: \"".as_ptr()) {
+        string_out.clear();
+        while self.get_line(line.p()) {
+            if eq_str(line.p(), c"snippet: \"".p()) {
                 found_begin_snippet = true;
-                *line_out = (*this).current_line;
+                *line_out.m() = self.current_line;
                 continue;
             }
             if !found_begin_snippet {
                 continue;
             }
-            if eq_str(&raw const line, c"\"".as_ptr()) {
+            if eq_str(line.p(), c"\"".p()) {
                 return true;
             }
-            if string::size(&raw const line) == 0 {
-                string::append_i8(string_out, c"\n".as_ptr()); // consume empty line.
+            if line.size() == 0 {
+                string_out.append_i8(c"\n".p()); // consume empty line.
                 continue;
             }
             // We should have the indent.
-            let _cmp = cmp_ge_impl(string::size(&raw const line), 2);
+            let _cmp = line.size() >= 2;
             rt::check!(_cmp, v8_fatal, c"line.size() >= 2u");
             {
-                rt::temp!(t, string);
-                unescape_string(t.p(), &raw const line);
-                string::assign_move(&raw mut line, t.live());
+                rt::object!(string, t = unescape_string(line.p()));
+                line.assign_move(t);
             }
-            string::append_with_last_i8(
-                string_out,
-                string::begin_mut(&raw mut line).add(2),
-                string::end_mut(&raw mut line),
-            );
-            string::add_assign_i8(string_out, b'\n' as i8);
+            string_out.append_with_last_i8(line.begin_mut().add(2), line.end_mut());
+            string_out.add_assign_i8(b'\n' as i8);
         }
         false
     }
 
-    pub unsafe fn read_to_next_separator(ret: *mut string, this: *mut Self) {
-        *ret = string::new();
+    pub unsafe fn read_to_next_separator(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _out = rt::guard(ret);
         rt::scoped!(string, line = string::new());
-        while Self::get_line(this, &raw mut line) {
-            if eq_str(&raw const line, c"---".as_ptr()) {
+        while self.get_line(line.p()) {
+            if eq_str(line.p(), c"---".p()) {
                 break;
             }
-            {
-                rt::temp!(t, string);
-                add_string_copy(t.p(), &raw const line, c"\n".as_ptr());
-                string::add_assign(ret, t.live());
-            }
+            rt::object!(string, t = add_string_copy(line.p(), c"\n".p()));
+            ret.add_assign(t);
         }
         core::mem::forget(_out);
     }
 }
 
-pub unsafe fn collect_golden_files(ret: *mut vector<path, allocator<path>>, raw_directory_path: *const i8) {
-    rt::object!(path, directory_path = path::construct::<*const i8, *const i8>(raw_directory_path));
+pub unsafe fn collect_golden_files(ret: Ptr<vector<path, allocator<path>>>, raw_directory_path: Ptr<i8>) {
+    rt::object!(path, directory_path = path::construct::<Ptr<i8>, Ptr<i8>>(raw_directory_path));
     if !exists_path(directory_path) {
-        if path::is_relative(directory_path) {
+        if directory_path.is_relative() {
             // The directory path is likely to be relative to the V8 source -- if the
             // CWD is an output directory, then the V8 source is likely to be two
             // levels up from that.
-            {
-                rt::temp!(t, path);
-                rt::temp!(t_2, path);
-                div(
-                    t_2.p(),
-                    {
-                        path::construct(t.p(), rt::literal(b"../..\0"));
-                        t.live()
-                    },
-                    directory_path,
-                );
-                path::assign_move(directory_path, t_2.live());
-            }
+            rt::object!(path, t = path::construct::<[i8; 6], Ptr<[i8; 6]>>(Ptr::new(rt::literal(b"../..\0"))));
+            rt::object!(path, t_2 = div(t, directory_path));
+            directory_path.assign_move(t_2);
         }
     }
     if !exists_path(directory_path) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         return;
     }
     if !is_directory_path(directory_path) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         return;
     }
-    *ret = vector::new();
+    *ret.m() = vector::new();
     let _ret = rt::guard(ret);
     {
         let mut range = rt::room!(directory_iterator);
-        directory_iterator::construct(&raw mut range, directory_path);
-        let _range = rt::guard(&raw mut range);
+        range.construct(directory_path);
+        let _range = rt::guard(range.p());
         rt::scoped!(directory_iterator, begin = filesystem::begin(directory_iterator::new_copy(range)));
         rt::scoped!(directory_iterator, end = filesystem::end(directory_iterator::new_copy(range)));
         while ne(begin, end) {
             'next: {
-                let entry = directory_iterator::deref(&raw const begin);
-                if !directory_entry::is_regular_file(entry) {
+                let entry = begin.deref();
+                if !entry.is_regular_file() {
                     break 'next;
                 }
                 if {
-                    rt::temp!(t, path);
-                    rt::temp!(t_2, path);
-                    path::extension(t.p(), directory_entry::path(entry));
-                    eq_path(t.live(), {
-                        path::construct(t_2.p(), rt::literal(b".golden\0"));
-                        t_2.live()
-                    })
+                    rt::object!(path, t = entry.path().extension());
+                    rt::object!(
+                        path,
+                        t_2 = path::construct::<[i8; 8], Ptr<[i8; 8]>>(Ptr::new(rt::literal(b".golden\0")))
+                    );
+                    eq_path(t, t_2)
                 } {
-                    vector::push_back_copy_3(ret, directory_entry::path(entry));
+                    ret.push_back_copy_2(entry.path());
                 }
             }
-            directory_iterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
     core::mem::forget(_ret);

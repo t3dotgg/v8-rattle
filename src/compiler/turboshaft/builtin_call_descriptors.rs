@@ -12,8 +12,8 @@ use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::common::globals::StubCallMode;
 use crate::src::compiler::linkage::{CallDescriptorFlag, Linkage};
 use crate::src::compiler::operator::OperatorProperty;
-use crate::src::compiler::turboshaft::assembler::{HasEffects, HasEffects_2, HasEffects_5};
-use crate::src::compiler::turboshaft::call_descriptors_util::{CollectArguments, IndexTag, IndexTag0};
+use crate::src::compiler::turboshaft::assembler::{HasEffects, HasEffects_2, HasEffects_4, HasEffects_7};
+use crate::src::compiler::turboshaft::call_descriptors_util::{IndexTag, IndexTag0};
 use crate::src::compiler::turboshaft::index::{Float64, OpIndex, V, Word32, Word64};
 use crate::src::compiler::turboshaft::operations::{EffectDimensions, OpEffects, TSCallDescriptor};
 use crate::src::objects::contexts::Context;
@@ -34,7 +34,7 @@ use crate::src::wasm::turboshaft_graph_interface;
 use crate::src::wasm::turboshaft_graph_interface::HasEffects_3;
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 use crate::src::zone::zone::Zone;
-use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::union::JSAnyNotNumber;
@@ -50,17 +50,17 @@ impl<Derived: Copy> BuiltinDescriptor<Derived> {
     #[inline]
     pub unsafe fn create<const N: i32, const M: bool>(
         call_mode: StubCallMode,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         lazy_deopt_on_throw: LazyDeoptOnThrow,
         caller_can_deopt: bool,
-    ) -> *const TSCallDescriptor
+    ) -> Ptr<TSCallDescriptor>
     where
         Derived: HasProperties_2,
     {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(N);
         let descriptor = Linkage::get_stub_call_descriptor(
             zone,
-            &raw const interface_descriptor,
+            interface_descriptor.p(),
             interface_descriptor.get_stack_parameter_count(),
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(if M && caller_can_deopt {
                 CallDescriptorFlag::NeedsFrameState
@@ -76,7 +76,7 @@ impl<Derived: Copy> BuiltinDescriptor<Derived> {
             if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
-            ptr::null(),
+            Ptr::null(),
         )
     }
 }
@@ -97,68 +97,63 @@ pub struct CheckTurbofanTypeArguments {
 
 impl CheckTurbofanTypeArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).value, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.value, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_turbofan_type(this, (*this).expected_type, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_turbofan_type(self.expected_type, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_turbofan_type(
-        this: *const Self,
+        &self,
         arg: V<TurbofanType>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_smi(this, (*this).node_id, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_smi(self.node_id, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_smi(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -193,46 +188,41 @@ pub struct CheckMaglevTypeArguments {
 
 impl CheckMaglevTypeArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.object, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_smi(this, (*this).type_, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_smi(self.type_, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_smi(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -488,811 +478,721 @@ pub struct AddArguments_18 {
 
 impl AddArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_2 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_3 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_4 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_5 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_6 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_7 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_8 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_9 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_10 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_11 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_12 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_13 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_14 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_15 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_16 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_17 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl AddArguments_18 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -1634,93 +1534,73 @@ pub struct BitwiseNotArguments_4 {
 
 impl BitwiseNotArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl BitwiseNotArguments_2 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl BitwiseNotArguments_3 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
 impl BitwiseNotArguments_4 {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -1804,68 +1684,63 @@ pub struct DetachContextCellArguments {
 
 impl DetachContextCellArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).the_context, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.the_context, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Context>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_object(this, (*this).new_value, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_object(self.new_value, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_word64(this, (*this).i, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word64(self.i, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -1899,24 +1774,19 @@ pub struct ToNumberArguments {
 
 impl ToNumberArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -1950,24 +1820,19 @@ pub struct ToNumericArguments {
 
 impl ToNumericArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2003,13 +1868,8 @@ pub struct NonNumberToNumericArguments {
 #[cfg(feature = "builtins")]
 impl NonNumberToNumericArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 }
 
@@ -2043,24 +1903,19 @@ pub struct CopyFastSmiOrObjectElementsArguments {
 
 impl CopyFastSmiOrObjectElementsArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.object, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2095,46 +1950,41 @@ pub struct FindOrderedHashEntryArguments<const B: i32> {
 
 impl<const B: i32> FindOrderedHashEntryArguments<B> {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).table, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.table, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).key, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.key, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2174,46 +2024,41 @@ pub struct WeakMapLookupHashIndexArguments {
 
 impl WeakMapLookupHashIndexArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).table, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.table, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<EphemeronHashTable>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_object(this, (*this).key, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_object(self.key, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2248,46 +2093,41 @@ pub struct GrowFastElementsArguments<const B: i32> {
 
 impl<const B: i32> GrowFastElementsArguments<B> {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.object, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_smi(this, (*this).size, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_smi(self.size, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_smi(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2329,72 +2169,67 @@ impl<const B: i32> NewArgumentsElementsArguments<B> {
     /// TODO(nicohartmann@): First argument should be replaced by a proper
     /// RawPtr.
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
         // TODO(nicohartmann@): First argument should be replaced by a proper
         // RawPtr.
-        Self::collect_arguments_impl(this, (*this).frame, args, must_be_nullopt, tag);
+        self.collect_arguments_impl(self.frame, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
         // TODO(nicohartmann@): First argument should be replaced by a proper
         // RawPtr.
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).formal_parameter_count, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.formal_parameter_count, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_smi(this, (*this).arguments_count, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_smi(self.arguments_count, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_smi(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2436,24 +2271,19 @@ pub struct Int32ToStringArguments {
 
 impl Int32ToStringArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Word32>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2487,24 +2317,19 @@ pub struct Float64ToStringArguments {
 
 impl Float64ToStringArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Float64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2538,24 +2363,19 @@ pub struct SmiToStringArguments {
 
 impl SmiToStringArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2589,24 +2409,19 @@ pub struct NumberToStringArguments {
 
 impl NumberToStringArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Number>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2640,24 +2455,19 @@ pub struct ToStringArguments {
 
 impl ToStringArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).o, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.o, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2691,24 +2501,19 @@ pub struct PlainPrimitiveToNumberArguments {
 
 impl PlainPrimitiveToNumberArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<UnionBooleanSmi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2743,46 +2548,41 @@ pub struct SameValueArguments {
 
 impl SameValueArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2817,46 +2617,41 @@ pub struct SameValueNumbersOnlyArguments {
 
 impl SameValueNumbersOnlyArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2891,46 +2686,41 @@ pub struct StringAddNoMapCheckArguments {
 
 impl StringAddNoMapCheckArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -2968,68 +2758,63 @@ pub struct StringEqualArguments {
 
 impl StringEqualArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_word64(this, (*this).length, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word64(self.length, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3066,46 +2851,41 @@ pub struct StringFromCodePointAtArguments {
 
 impl StringFromCodePointAtArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).receiver, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.receiver, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_word64(this, (*this).position, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word64(self.position, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3141,68 +2921,63 @@ pub struct StringIndexOfArguments {
 
 impl StringIndexOfArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).s, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.s, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).search_string, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.search_string, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_smi(this, (*this).start, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_smi(self.start, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_smi(
-        this: *const Self,
+        &self,
         arg: V<Smi>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3239,46 +3014,41 @@ pub struct StringComparisonArguments<const B: i32> {
 
 impl<const B: i32> StringComparisonArguments<B> {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).left, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3318,68 +3088,63 @@ pub struct StringSubstringArguments {
 
 impl StringSubstringArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).string, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.string, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_word64(this, (*this).from, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word64(self.from, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word64(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_word64_2(this, (*this).to, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word64_2(self.to, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word64_2(
-        this: *const Self,
+        &self,
         arg: V<Word64>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3413,24 +3178,19 @@ pub struct StringToLowerCaseIntlArguments {
 
 impl StringToLowerCaseIntlArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).string, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.string, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3467,90 +3227,85 @@ pub struct StringFastLocaleCompareArguments {
 
 impl StringFastLocaleCompareArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).locale_compare_fn, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.locale_compare_fn, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<JSFunction>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_object(this, (*this).left, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_object(self.left, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_object_2(this, (*this).right, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_object_2(self.right, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_object_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_4(args, false, IndexTag::<3> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_4(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
-        Self::collect_arguments_impl_string(this, (*this).locales, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_string(self.locales, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_string(
-        this: *const Self,
+        &self,
         arg: V<Union<String, Undefined>>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<3>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3586,24 +3341,19 @@ pub struct StringToNumberArguments {
 
 impl StringToNumberArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<String>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3637,24 +3387,19 @@ pub struct ToBooleanArguments {
 
 impl ToBooleanArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3688,24 +3433,19 @@ pub struct ToObjectArguments {
 
 impl ToObjectArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).input, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.input, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3740,46 +3480,41 @@ pub struct CreateFunctionContextArguments<const B: i32> {
 
 impl<const B: i32> CreateFunctionContextArguments<B> {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).scope_info, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.scope_info, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<ScopeInfo>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_word32(this, (*this).slots, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word32(self.slots, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word32(
-        this: *const Self,
+        &self,
         arg: V<Word32>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3818,46 +3553,41 @@ pub struct FastNewClosureArguments {
 
 impl FastNewClosureArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).shared_function_info, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.shared_function_info, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<SharedFunctionInfo>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_feedback_cell(this, (*this).feedback_cell, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_feedback_cell(self.feedback_cell, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_feedback_cell(
-        this: *const Self,
+        &self,
         arg: V<FeedbackCell>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3891,24 +3621,19 @@ pub struct TypeofArguments {
 
 impl TypeofArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.object, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -3965,46 +3690,41 @@ pub struct WasmRefFuncArguments {
 
 impl WasmRefFuncArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).wasm_instance, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.wasm_instance, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<WasmTrustedInstanceData>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_word32(this, (*this).function_index, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_word32(self.function_index, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_word32(
-        this: *const Self,
+        &self,
         arg: V<Word32>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -4042,90 +3762,85 @@ pub struct LoadICArguments {
 
 impl LoadICArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).object, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.object, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_name(this, (*this).name, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_name(self.name, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_name(
-        this: *const Self,
+        &self,
         arg: V<Name>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).slot, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.slot, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_4(args, false, IndexTag::<3> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_4(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
-        Self::collect_arguments_impl_heap_object(this, (*this).vector, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_heap_object(self.vector, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_heap_object(
-        this: *const Self,
+        &self,
         arg: V<HeapObject>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<3>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -4163,112 +3878,107 @@ pub struct LoadSuperICArguments {
 
 impl LoadSuperICArguments {
     #[inline]
-    pub unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        Self::collect_arguments_impl(this, (*this).receiver, args, must_be_nullopt, tag);
+    pub unsafe fn collect_arguments(&self, args: Ptr<SmallVector<OpIndex, 8>>, must_be_nullopt: bool, tag: IndexTag0) {
+        self.collect_arguments_impl(self.receiver, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag0,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_2(this, args, false, IndexTag::<1> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_2(args, false, IndexTag::<1> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_2(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<1>,
     ) {
-        Self::collect_arguments_impl_2(this, (*this).lookup_start_object, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_2(self.lookup_start_object, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_2(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<1>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_3(this, args, false, IndexTag::<2> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_3(args, false, IndexTag::<2> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_3(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<2>,
     ) {
-        Self::collect_arguments_impl_name(this, (*this).name, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_name(self.name, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_name(
-        this: *const Self,
+        &self,
         arg: V<Name>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<2>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_4(this, args, false, IndexTag::<3> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_4(args, false, IndexTag::<3> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_4(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<3>,
     ) {
-        Self::collect_arguments_impl_3(this, (*this).slot, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_3(self.slot, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_3(
-        this: *const Self,
+        &self,
         arg: V<Object>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<3>,
     ) {
-        SmallVector::push_back(args, arg.base);
-        Self::collect_arguments_5(this, args, false, IndexTag::<4> { _empty: 0 });
+        args.push_back(arg.base);
+        self.collect_arguments_5(args, false, IndexTag::<4> { _empty: 0 });
     }
 
     #[inline]
     pub unsafe fn collect_arguments_5(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
+        &self,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         must_be_nullopt: bool,
         tag: IndexTag<4>,
     ) {
-        Self::collect_arguments_impl_heap_object(this, (*this).vector, args, must_be_nullopt, tag);
+        self.collect_arguments_impl_heap_object(self.vector, args, must_be_nullopt, tag);
     }
 
     #[inline]
     pub unsafe fn collect_arguments_impl_heap_object(
-        this: *const Self,
+        &self,
         arg: V<HeapObject>,
-        args: *mut SmallVector<OpIndex, 8>,
+        args: Ptr<SmallVector<OpIndex, 8>>,
         p3: bool,
         p4: IndexTag<4>,
     ) {
-        SmallVector::push_back(args, arg.base);
+        args.push_back(arg.base);
     }
 }
 
@@ -4292,252 +4002,128 @@ pub trait HasProperties_2: Sized {
     unsafe fn value() -> Flags<OperatorProperty, u8>;
 }
 
-rt::forward!(CheckTurbofanTypeArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(CheckTurbofanType as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(CheckTurbofanType as HasEffects_5: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(CheckMaglevTypeArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinCheckMaglevType as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BuiltinCheckMaglevType as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(AddArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinAdd as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinAdd as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_2 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BitwiseAnd as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BitwiseAnd as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_3 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BitwiseOr as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BitwiseOr as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_4 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BitwiseXor as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BitwiseXor as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_5 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinDivide as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinDivide as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_6 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinEqual as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinEqual as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_7 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinExponentiate as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinExponentiate as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_8 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(GreaterThan as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(GreaterThan as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_9 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(GreaterThanOrEqual as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(GreaterThanOrEqual as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_10 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(LessThan as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(LessThan as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_11 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(LessThanOrEqual as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(LessThanOrEqual as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_12 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinModulus as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinModulus as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_13 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinMultiply as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinMultiply as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_14 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(ShiftLeft as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(ShiftLeft as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_15 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(ShiftRight as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(ShiftRight as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_16 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(ShiftRightLogical as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(ShiftRightLogical as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_17 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(StrictEqual as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(StrictEqual as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(AddArguments_18 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinSubtract as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinSubtract as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BitwiseNotArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BitwiseNot as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BitwiseNot as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BitwiseNotArguments_2 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinDecrement as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinDecrement as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BitwiseNotArguments_3 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinIncrement as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinIncrement as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BitwiseNotArguments_4 as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinNegate as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinNegate as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(DetachContextCellArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(DetachContextCell as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(ToNumberArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(ToNumber as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(ToNumber as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(ToNumericArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(ToNumeric as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(ToNumeric as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-#[cfg(feature = "builtins")]
-rt::forward!(NonNumberToNumericArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(NonNumberToNumeric as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(NonNumberToNumeric as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(CopyFastSmiOrObjectElementsArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(CopyFastSmiOrObjectElements as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(CopyFastSmiOrObjectElements as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-
-impl<const B: i32> CollectArguments for FindOrderedHashEntryArguments<B> {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        FindOrderedHashEntryArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
 rt::forward!(FindOrderedHashEntry<{ builtin::FindOrderedHashMapEntry }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const FIND_ORDERED_HASH_ENTRY_PROPERTIES);
 rt::forward!(FindOrderedHashEntry<{ builtin::FindOrderedHashSetEntry }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const FIND_ORDERED_HASH_ENTRY_PROPERTIES);
-rt::forward!(FindOrderedHashEntry<{ builtin::FindOrderedHashMapEntry }> as HasEffects_5: value() -> OpEffects = const FIND_ORDERED_HASH_ENTRY_EFFECTS);
-rt::forward!(FindOrderedHashEntry<{ builtin::FindOrderedHashSetEntry }> as HasEffects_5: value() -> OpEffects = const FIND_ORDERED_HASH_ENTRY_EFFECTS);
-rt::forward!(WeakMapLookupHashIndexArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(FindOrderedHashEntry<{ builtin::FindOrderedHashMapEntry }> as HasEffects_4: value() -> OpEffects = const FIND_ORDERED_HASH_ENTRY_EFFECTS);
+rt::forward!(FindOrderedHashEntry<{ builtin::FindOrderedHashSetEntry }> as HasEffects_4: value() -> OpEffects = const FIND_ORDERED_HASH_ENTRY_EFFECTS);
 rt::forward!(WeakMapLookupHashIndex as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(WeakMapLookupHashIndex as HasEffects_5: value() -> OpEffects = const Self::EFFECTS);
-
-impl<const B: i32> CollectArguments for GrowFastElementsArguments<B> {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        GrowFastElementsArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
+rt::forward!(WeakMapLookupHashIndex as HasEffects_4: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(GrowFastElements<{ builtin::GrowFastDoubleElements }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const GROW_FAST_ELEMENTS_PROPERTIES);
 rt::forward!(GrowFastElements<{ builtin::GrowFastSmiOrObjectElements }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const GROW_FAST_ELEMENTS_PROPERTIES);
 rt::forward!(GrowFastElements<{ builtin::GrowFastDoubleElements }> as HasEffects_2: value() -> OpEffects = const GROW_FAST_ELEMENTS_EFFECTS);
 rt::forward!(GrowFastElements<{ builtin::GrowFastSmiOrObjectElements }> as HasEffects_2: value() -> OpEffects = const GROW_FAST_ELEMENTS_EFFECTS);
-
-impl<const B: i32> CollectArguments for NewArgumentsElementsArguments<B> {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        NewArgumentsElementsArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
 rt::forward!(NewArgumentsElements<{ builtin::NewRestArgumentsElements }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const NEW_ARGUMENTS_ELEMENTS_PROPERTIES);
 rt::forward!(NewArgumentsElements<{ builtin::NewSloppyArgumentsElements }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const NEW_ARGUMENTS_ELEMENTS_PROPERTIES);
 rt::forward!(NewArgumentsElements<{ builtin::NewStrictArgumentsElements }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const NEW_ARGUMENTS_ELEMENTS_PROPERTIES);
 rt::forward!(NewArgumentsElements<{ builtin::NewRestArgumentsElements }> as HasEffects_2: value() -> OpEffects = const NEW_ARGUMENTS_ELEMENTS_EFFECTS);
 rt::forward!(NewArgumentsElements<{ builtin::NewSloppyArgumentsElements }> as HasEffects_2: value() -> OpEffects = const NEW_ARGUMENTS_ELEMENTS_EFFECTS);
 rt::forward!(NewArgumentsElements<{ builtin::NewStrictArgumentsElements }> as HasEffects_2: value() -> OpEffects = const NEW_ARGUMENTS_ELEMENTS_EFFECTS);
-rt::forward!(Int32ToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinInt32ToString as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinInt32ToString as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(Float64ToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinFloat64ToString as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinFloat64ToString as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(SmiToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinSmiToString as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinSmiToString as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(NumberToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinNumberToString as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinNumberToString as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(ToStringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinToString as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BuiltinToString as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(PlainPrimitiveToNumberArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(BuiltinToString as HasEffects_7: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(PlainPrimitiveToNumber as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(PlainPrimitiveToNumber as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(SameValueArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(SameValue as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(SameValue as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(SameValueNumbersOnlyArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(SameValueNumbersOnly as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(SameValueNumbersOnly as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringAddNoMapCheckArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(StringAddNoMapCheck as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(StringAddNoMapCheck as HasEffects_5: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringEqualArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(StringAddNoMapCheck as HasEffects_4: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinStringEqual as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(BuiltinStringEqual as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringFromCodePointAtArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(StringFromCodePointAt as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StringFromCodePointAt as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringIndexOfArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinStringIndexOf as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(BuiltinStringIndexOf as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-
-impl<const B: i32> CollectArguments for StringComparisonArguments<B> {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        StringComparisonArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
 rt::forward!(BuiltinStringComparison<{ builtin::StringLessThan }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const STRING_COMPARISON_PROPERTIES);
 rt::forward!(BuiltinStringComparison<{ builtin::StringLessThanOrEqual }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const STRING_COMPARISON_PROPERTIES);
 rt::forward!(BuiltinStringComparison<{ builtin::StringLessThan }> as HasEffects_2: value() -> OpEffects = const STRING_COMPARISON_EFFECTS);
 rt::forward!(BuiltinStringComparison<{ builtin::StringLessThanOrEqual }> as HasEffects_2: value() -> OpEffects = const STRING_COMPARISON_EFFECTS);
-rt::forward!(StringSubstringArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinStringSubstring as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(BuiltinStringSubstring as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringToLowerCaseIntlArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(StringToLowerCaseIntl as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StringToLowerCaseIntl as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringFastLocaleCompareArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(StringFastLocaleCompare as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StringFastLocaleCompare as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(StringToNumberArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(StringToNumber as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(StringToNumber as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(ToBooleanArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinToBoolean as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(BuiltinToBoolean as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(ToObjectArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinToObject as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BuiltinToObject as HasEffects_5: value() -> OpEffects = const Self::EFFECTS);
-
-impl<const B: i32> CollectArguments for CreateFunctionContextArguments<B> {
-    #[inline(always)]
-    unsafe fn collect_arguments(
-        this: *const Self,
-        args: *mut SmallVector<OpIndex, 8>,
-        must_be_nullopt: bool,
-        tag: IndexTag0,
-    ) {
-        CreateFunctionContextArguments::<B>::collect_arguments(this, args, must_be_nullopt, tag)
-    }
-}
-
+rt::forward!(BuiltinToObject as HasEffects_4: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextEval }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const CREATE_FUNCTION_CONTEXT_PROPERTIES);
 rt::forward!(BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextFunction }> as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const CREATE_FUNCTION_CONTEXT_PROPERTIES);
-rt::forward!(BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextEval }> as HasEffects: value() -> OpEffects = const CREATE_FUNCTION_CONTEXT_EFFECTS);
-rt::forward!(BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextFunction }> as HasEffects: value() -> OpEffects = const CREATE_FUNCTION_CONTEXT_EFFECTS);
-rt::forward!(FastNewClosureArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextEval }> as HasEffects_7: value() -> OpEffects = const CREATE_FUNCTION_CONTEXT_EFFECTS);
+rt::forward!(BuiltinCreateFunctionContext<{ builtin::FastNewFunctionContextFunction }> as HasEffects_7: value() -> OpEffects = const CREATE_FUNCTION_CONTEXT_EFFECTS);
 rt::forward!(FastNewClosure as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(FastNewClosure as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(TypeofArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
+rt::forward!(FastNewClosure as HasEffects_7: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(BuiltinTypeof as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(BuiltinTypeof as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
 rt::forward!(WasmTypeAssertionFailed as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
-rt::forward!(WasmTypeAssertionFailed as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(WasmRefFuncArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(WasmRefFunc as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(WasmRefFunc as HasEffects_2: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(LoadICArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(BuiltinLoadIC as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(BuiltinLoadIC as HasEffects: value() -> OpEffects = const Self::EFFECTS);
-rt::forward!(LoadSuperICArguments as CollectArguments: collect_arguments(this: *const Self, args: *mut SmallVector<OpIndex, 8>, must_be_nullopt: bool, tag: IndexTag0) = Self::collect_arguments);
 rt::forward!(LoadSuperIC as HasProperties_2: value() -> Flags<OperatorProperty, u8> = const Self::PROPERTIES);
 rt::forward!(LoadSuperIC as HasEffects: value() -> OpEffects = const Self::EFFECTS);
 
@@ -4552,17 +4138,17 @@ impl<Derived: Copy> BuiltinCallDescriptorDescriptor<Derived> {
     #[inline]
     pub unsafe fn create<const N: i32, const M: bool>(
         call_mode: StubCallMode,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
         lazy_deopt_on_throw: LazyDeoptOnThrow,
         compiling_builtins: bool,
-    ) -> *const TSCallDescriptor
+    ) -> Ptr<TSCallDescriptor>
     where
         Derived: HasProperties,
     {
         let interface_descriptor = Builtins::CallInterfaceDescriptorFor(N);
         let descriptor = Linkage::get_stub_call_descriptor(
             zone,
-            &raw const interface_descriptor,
+            interface_descriptor.p(),
             interface_descriptor.get_stack_parameter_count(),
             <Flags<CallDescriptorFlag, u32>>::from_flag_call_descriptor_flag(if M && !compiling_builtins {
                 CallDescriptorFlag::NeedsFrameState
@@ -4578,7 +4164,7 @@ impl<Derived: Copy> BuiltinCallDescriptorDescriptor<Derived> {
             if can_throw { CanThrow::new(true) } else { CanThrow::new(false) },
             lazy_deopt_on_throw,
             zone,
-            ptr::null(),
+            Ptr::null(),
         )
     }
 }

@@ -4,7 +4,11 @@
 //
 // From src/codegen/label.h
 
+use crate::include::v8_maybe::New;
 use crate::src::base::logging::unreachable;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // -----------------------------------------------------------------------------
 // Labels represent pc locations; they are typically jump or call targets.
@@ -51,10 +55,10 @@ impl Label {
     pub unsafe fn new() -> Self { Self { pos: 0, near_link_pos: 0 } }
 
     #[inline(always)]
-    pub unsafe fn unuse(this: *mut Self) { (*this).pos = 0; }
+    pub unsafe fn unuse(&self) { self.m().pos = 0; }
 
     #[inline(always)]
-    pub unsafe fn unuse_near(this: *mut Self) { (*this).near_link_pos = 0; }
+    pub unsafe fn unuse_near(&self) { self.m().near_link_pos = 0; }
 
     #[inline(always)]
     pub unsafe fn is_bound(self) -> bool { self.pos < 0 }
@@ -85,19 +89,21 @@ impl Label {
     pub unsafe fn near_link_pos(self) -> i32 { self.near_link_pos.wrapping_sub(1) }
 
     #[inline]
-    pub unsafe fn bind_to(this: *mut Self, pos: i32) {
-        (*this).pos = pos.wrapping_neg().wrapping_sub(1);
-        rt::dcheck!((*this).is_bound());
+    pub unsafe fn bind_to(&self, pos: i32) {
+        self.m().pos = pos.wrapping_neg().wrapping_sub(1);
+        rt::dcheck!(self.is_bound());
     }
 
     #[inline]
-    pub unsafe fn link_to(this: *mut Self, pos: i32, distance: LabelDistance) {
+    pub unsafe fn link_to(&self, pos: i32, distance: LabelDistance) {
         if matches!(distance, LabelDistance::Near) {
-            (*this).near_link_pos = pos.wrapping_add(1);
-            rt::dcheck!((*this).is_near_linked());
+            self.m().near_link_pos = pos.wrapping_add(1);
+            rt::dcheck!(self.is_near_linked());
         } else {
-            (*this).pos = pos.wrapping_add(1);
-            rt::dcheck!((*this).is_linked());
+            self.m().pos = pos.wrapping_add(1);
+            rt::dcheck!(self.is_linked());
         }
     }
 }
+
+rt::forward!(Label as New: new() -> Self = Self::new);

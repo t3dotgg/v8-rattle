@@ -20,6 +20,7 @@
 
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Structure describing the action to be taken when a signal arrives.
 #[repr(C)]
@@ -47,7 +48,7 @@ pub struct SigactionUnion {
 impl SigactionUnion {
     /// Used if SA_SIGINFO is set.
     #[inline(always)]
-    pub unsafe fn sa_sigaction(&self) -> *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)> {
-        &raw const self.sa_handler as *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)>
+    pub unsafe fn sa_sigaction(&self) -> Ptr<Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)>> {
+        Ptr::new(&raw const self.sa_handler as *mut Option<unsafe extern "C" fn(i32, *mut siginfo_t, *mut rt::c_void)>)
     }
 }

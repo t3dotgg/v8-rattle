@@ -32,6 +32,7 @@ use crate::imports::assign_unicode_string;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use rt::{Place as _, Ptr, Text as _};
 
 ///
 /// <code>TimeZone</code> represents a time zone offset, and also figures out daylight
@@ -120,6 +121,8 @@ pub struct TimeZone {
     pub f_id: UnicodeString,
 }
 
+rt::derives!(TimeZone, base: UObject);
+
 /// Enum for use with getDisplayName
 /// @stable ICU 2.4
 pub type EDisplayType = u32;
@@ -182,8 +185,8 @@ impl TimeZone {
     /// @return    A reference to 'ID'
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn get_id(this: *const Self, id: *mut UnicodeString) -> *mut UnicodeString {
-        assign_unicode_string(id, &raw const (*this).f_id);
+    pub unsafe fn get_id(&self, id: Ptr<UnicodeString>) -> Ptr<UnicodeString> {
+        assign_unicode_string(id.raw(), self.f_id.p().raw());
         id
     }
 }

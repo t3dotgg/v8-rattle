@@ -6,12 +6,10 @@
 
 use std::ptr;
 use crate::builtin_definitions::builtin;
-use crate::include::{v8_isolate, v8_object};
-use crate::include::v8_context::Context;
-use crate::include::v8_data::Data;
+use crate::include::v8_isolate;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_function::Function;
-use crate::include::v8_local_handle::{Local, MaybeLocal};
+use crate::include::v8_local_handle::Local;
 use crate::include::v8_message::Message;
 use crate::include::v8_primitive::{NewStringType, String};
 use crate::include::v8_script::Script;
@@ -20,50 +18,47 @@ use crate::lib::memory::allocator;
 use crate::lib::string::{add_str, add_string, add_string_string, string};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check;
-use crate::src::base::vector::ConstVector;
-use crate::src::builtins::builtins::Builtins;
+use crate::src::base::vector::Vector;
 use crate::src::common::globals::{
     AllocationType, BinaryOperationFeedback, BinaryOperationFeedbackType, BinaryOperationFeedbackTypeIndex,
     CompareOperationFeedback, CompareOperationFeedbackType, CompareOperationFeedbackTypeIndex,
 };
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::handles::handles::{DirectHandle, Handle, Handle_2};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::cast;
 use crate::src::objects::feedback_vector::FeedbackMetadata;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
-use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::string_table::StringTable;
+use crate::src::objects::shared_function_info::IsCompiledScope;
 use crate::src::objects::tagged::TaggedUnion;
 use crate::src::objects::union::JSAny;
 use crate::src::parsing::token::TokenValue;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn call_interpreter_with_receiver(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 1] = [DirectHandle::<Object>::new()];
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 1] = [DirectHandle::<Object, Handle<Object>>::new()];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 0),
+        Vector::with_data(arguments.p().cast(), 0),
     )
 }
 
 pub unsafe fn call_interpreter_with_receiver_with_7_args(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
     args: Handle<Object>,
     args_2: Handle<Object>,
     args_3: Handle<Object>,
@@ -74,28 +69,28 @@ pub unsafe fn call_interpreter_with_receiver_with_7_args(
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 8] = [
-        DirectHandle::from_handle(args),
-        DirectHandle::from_handle(args_2),
-        DirectHandle::from_handle(args_3),
-        DirectHandle::from_handle(args_4),
-        DirectHandle::from_handle(args_5),
-        DirectHandle::from_handle(args_6),
-        DirectHandle::from_handle(args_7),
-        DirectHandle::<Object>::new(),
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 8] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_3),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_4),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_5),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_6),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_7),
+        DirectHandle::<Object, Handle<Object>>::new(),
     ];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 7),
+        Vector::with_data(arguments.p().cast(), 7),
     )
 }
 
 pub unsafe fn call_interpreter_with_receiver_with_5_args(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
     args: Handle<Object>,
     args_2: Handle<Object>,
     args_3: Handle<Object>,
@@ -104,26 +99,26 @@ pub unsafe fn call_interpreter_with_receiver_with_5_args(
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 6] = [
-        DirectHandle::from_handle(args),
-        DirectHandle::from_handle(args_2),
-        DirectHandle::from_handle(args_3),
-        DirectHandle::from_handle(args_4),
-        DirectHandle::from_handle(args_5),
-        DirectHandle::<Object>::new(),
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 6] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_3),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_4),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_5),
+        DirectHandle::<Object, Handle<Object>>::new(),
     ];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 5),
+        Vector::with_data(arguments.p().cast(), 5),
     )
 }
 
 pub unsafe fn call_interpreter_with_receiver_with_4_args(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
     args: Handle<Object>,
     args_2: Handle<Object>,
     args_3: Handle<Object>,
@@ -131,204 +126,216 @@ pub unsafe fn call_interpreter_with_receiver_with_4_args(
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 5] = [
-        DirectHandle::from_handle(args),
-        DirectHandle::from_handle(args_2),
-        DirectHandle::from_handle(args_3),
-        DirectHandle::from_handle(args_4),
-        DirectHandle::<Object>::new(),
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 5] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_3),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_4),
+        DirectHandle::<Object, Handle<Object>>::new(),
     ];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 4),
+        Vector::with_data(arguments.p().cast(), 4),
     )
 }
 
 pub unsafe fn call_interpreter_with_receiver_with_3_args(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
     args: Handle<Object>,
     args_2: Handle<Object>,
     args_3: Handle<Object>,
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 4] = [
-        DirectHandle::from_handle(args),
-        DirectHandle::from_handle(args_2),
-        DirectHandle::from_handle(args_3),
-        DirectHandle::<Object>::new(),
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 4] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_3),
+        DirectHandle::<Object, Handle<Object>>::new(),
     ];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 3),
+        Vector::with_data(arguments.p().cast(), 3),
     )
 }
 
 pub unsafe fn call_interpreter_with_receiver_with_2_args(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
     args: Handle<Object>,
     args_2: Handle<Object>,
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 3] =
-        [DirectHandle::from_handle(args), DirectHandle::from_handle(args_2), DirectHandle::<Object>::new()];
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 3] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle(args_2),
+        DirectHandle::<Object, Handle<Object>>::new(),
+    ];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 2),
+        Vector::with_data(arguments.p().cast(), 2),
     )
 }
 
 pub unsafe fn call_interpreter_with_receiver_with_arg(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    receiver: DirectHandle<Object>,
+    receiver: DirectHandle<Object, Handle<Object>>,
     args: Handle<Object>,
 ) -> MaybeHandle<Object> {
     // Pad the array with an empty handle to ensure that argv size is at least 1.
     // It avoids MSVC error C2466.
-    let mut arguments: [DirectHandle<Object>; 2] = [DirectHandle::from_handle(args), DirectHandle::<Object>::new()];
+    let mut arguments: [DirectHandle<Object, Handle<Object>>; 2] =
+        [DirectHandle::<Object, Handle<Object>>::from_handle(args), DirectHandle::<Object, Handle<Object>>::new()];
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut arguments as *const DirectHandle<Object>, 1),
+        Vector::with_data(arguments.p().cast(), 1),
     )
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallable {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallableObjectHandleObjectHandleHandle {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallableObjectHandleObjectHandle {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallableObjectHandleObjectHandle_2 {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallableObjectHandleObject {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallableObjectHandle {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterCallableObject {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub function: Handle<JSFunction>,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub function: Handle_2<JSFunction>,
 }
 
 impl InterpreterCallable {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_VTABLE)), isolate, function }
     }
 }
 
 impl InterpreterCallableObjectHandleObjectHandleHandle {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self {
+            vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_VTABLE)),
+            isolate,
+            function,
+        }
     }
 }
 
 impl InterpreterCallableObjectHandleObjectHandle {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_2_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self {
+            vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_2_VTABLE)),
+            isolate,
+            function,
+        }
     }
 }
 
 impl InterpreterCallableObjectHandleObjectHandle_2 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_VTABLE)), isolate, function }
     }
 }
 
 impl InterpreterCallableObjectHandleObject {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_VTABLE)), isolate, function }
     }
 }
 
 impl InterpreterCallableObjectHandle {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_OBJECT_HANDLE_VTABLE)), isolate, function }
     }
 }
 
 impl InterpreterCallableObject {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
-        Self { vptr: rt::table!(INTERPRETER_CALLABLE_OBJECT_VTABLE), isolate, function }
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
+        Self { vptr: Ptr::new(rt::table!(INTERPRETER_CALLABLE_OBJECT_VTABLE)), isolate, function }
     }
 }
 
@@ -344,10 +351,10 @@ pub static INTERPRETER_CALLABLE_VTABLE: rt::Const<(rt::VTable<InterpreterCallabl
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InterpreterCallableVtable {
-            destroy: InterpreterCallable::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InterpreterCallable::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -365,10 +372,10 @@ pub static INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableObjectHandleObjectHandleHandleVtable {
-        destroy: InterpreterCallableObjectHandleObjectHandleHandle::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableObjectHandleObjectHandleHandle::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -386,10 +393,10 @@ pub static INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_2_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableObjectHandleObjectHandleVtable {
-        destroy: InterpreterCallableObjectHandleObjectHandle::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableObjectHandleObjectHandle::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -407,10 +414,10 @@ pub static INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_HANDLE_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableObjectHandleObjectHandleVtable_2 {
-        destroy: InterpreterCallableObjectHandleObjectHandle_2::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableObjectHandleObjectHandle_2::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -428,10 +435,10 @@ pub static INTERPRETER_CALLABLE_OBJECT_HANDLE_OBJECT_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableObjectHandleObjectVtable {
-        destroy: InterpreterCallableObjectHandleObject::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableObjectHandleObject::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -448,10 +455,10 @@ pub static INTERPRETER_CALLABLE_OBJECT_HANDLE_VTABLE: rt::Const<(rt::VTable<Inte
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InterpreterCallableObjectHandleVtable {
-            destroy: InterpreterCallableObjectHandle::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InterpreterCallableObjectHandle::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -468,10 +475,10 @@ pub static INTERPRETER_CALLABLE_OBJECT_VTABLE: rt::Const<(rt::VTable<Interpreter
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InterpreterCallableObjectVtable {
-            destroy: InterpreterCallableObject::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InterpreterCallableObject::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -482,26 +489,25 @@ pub struct InterpreterCallableUndefinedReceiver {
     pub base: InterpreterCallable,
 }
 
+rt::derives!(InterpreterCallableUndefinedReceiver, base: InterpreterCallable);
+
 impl InterpreterCallableUndefinedReceiver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterCallable::destroy(this as *mut InterpreterCallable); }
+    pub unsafe fn destroy(&self) { InterpreterCallable::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallable::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self) -> MaybeHandle<Object> {
+    pub unsafe fn call(&self) -> MaybeHandle<Object> {
         call_interpreter_with_receiver(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
-            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                (*this).base.isolate,
-            )
-                as *mut FactoryBase<Factory>)),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
+            DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value()),
         )
     }
 }
@@ -512,22 +518,23 @@ pub struct InterpreterCallableUndefinedReceiverObjectHandleObjectHandle {
     pub base: InterpreterCallableObjectHandleObjectHandle,
 }
 
+rt::derives!(InterpreterCallableUndefinedReceiverObjectHandleObjectHandle, base: InterpreterCallableObjectHandleObjectHandle);
+
 impl InterpreterCallableUndefinedReceiverObjectHandleObjectHandle {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCallableObjectHandleObjectHandle::destroy(this as *mut InterpreterCallableObjectHandleObjectHandle);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCallableObjectHandleObjectHandle::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallableObjectHandleObjectHandle::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_VTABLE);
+        this.vptr =
+            Ptr::new(rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_HANDLE_HANDLE_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn call(
-        this: *mut Self,
+        &self,
         args: Handle<Object>,
         args_2: Handle<Object>,
         args_3: Handle<Object>,
@@ -535,12 +542,9 @@ impl InterpreterCallableUndefinedReceiverObjectHandleObjectHandle {
         args_5: Handle<Object>,
     ) -> MaybeHandle<Object> {
         call_interpreter_with_receiver_with_5_args(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
-            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                (*this).base.isolate,
-            )
-                as *mut FactoryBase<Factory>)),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
+            DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value()),
             args,
             args_2,
             args_3,
@@ -556,36 +560,31 @@ pub struct InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2 {
     pub base: InterpreterCallableObjectHandleObjectHandle_2,
 }
 
+rt::derives!(InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2, base: InterpreterCallableObjectHandleObjectHandle_2);
+
 impl InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCallableObjectHandleObjectHandle_2::destroy(
-            this as *mut InterpreterCallableObjectHandleObjectHandle_2,
-        );
-    }
+    pub unsafe fn destroy(&self) { InterpreterCallableObjectHandleObjectHandle_2::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallableObjectHandleObjectHandle_2::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_HANDLE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_HANDLE_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn call(
-        this: *mut Self,
+        &self,
         args: Handle<Object>,
         args_2: Handle<Object>,
         args_3: Handle<Object>,
         args_4: Handle<Object>,
     ) -> MaybeHandle<Object> {
         call_interpreter_with_receiver_with_4_args(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
-            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                (*this).base.isolate,
-            )
-                as *mut FactoryBase<Factory>)),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
+            DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value()),
             args,
             args_2,
             args_3,
@@ -600,33 +599,30 @@ pub struct InterpreterCallableUndefinedReceiverObjectHandleObject {
     pub base: InterpreterCallableObjectHandleObject,
 }
 
+rt::derives!(InterpreterCallableUndefinedReceiverObjectHandleObject, base: InterpreterCallableObjectHandleObject);
+
 impl InterpreterCallableUndefinedReceiverObjectHandleObject {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCallableObjectHandleObject::destroy(this as *mut InterpreterCallableObjectHandleObject);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCallableObjectHandleObject::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallableObjectHandleObject::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn call(
-        this: *mut Self,
+        &self,
         args: Handle<Object>,
         args_2: Handle<Object>,
         args_3: Handle<Object>,
     ) -> MaybeHandle<Object> {
         call_interpreter_with_receiver_with_3_args(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
-            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                (*this).base.isolate,
-            )
-                as *mut FactoryBase<Factory>)),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
+            DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value()),
             args,
             args_2,
             args_3,
@@ -640,28 +636,25 @@ pub struct InterpreterCallableUndefinedReceiverObjectHandle {
     pub base: InterpreterCallableObjectHandle,
 }
 
+rt::derives!(InterpreterCallableUndefinedReceiverObjectHandle, base: InterpreterCallableObjectHandle);
+
 impl InterpreterCallableUndefinedReceiverObjectHandle {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCallableObjectHandle::destroy(this as *mut InterpreterCallableObjectHandle);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCallableObjectHandle::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallableObjectHandle::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: Handle<Object>, args_2: Handle<Object>) -> MaybeHandle<Object> {
+    pub unsafe fn call(&self, args: Handle<Object>, args_2: Handle<Object>) -> MaybeHandle<Object> {
         call_interpreter_with_receiver_with_2_args(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
-            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                (*this).base.isolate,
-            )
-                as *mut FactoryBase<Factory>)),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
+            DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value()),
             args,
             args_2,
         )
@@ -674,28 +667,25 @@ pub struct InterpreterCallableUndefinedReceiverObject {
     pub base: InterpreterCallableObject,
 }
 
+rt::derives!(InterpreterCallableUndefinedReceiverObject, base: InterpreterCallableObject);
+
 impl InterpreterCallableUndefinedReceiverObject {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCallableObject::destroy(this as *mut InterpreterCallableObject);
-    }
+    pub unsafe fn destroy(&self) { InterpreterCallableObject::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallableObject::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, args: Handle<Object>) -> MaybeHandle<Object> {
+    pub unsafe fn call(&self, args: Handle<Object>) -> MaybeHandle<Object> {
         call_interpreter_with_receiver_with_arg(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
-            DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(Isolate::factory(
-                (*this).base.isolate,
-            )
-                as *mut FactoryBase<Factory>)),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
+            DirectHandle::from_handle_undefined(self.isolate.factory().undefined_value()),
             args,
         )
     }
@@ -711,7 +701,7 @@ pub struct InterpreterCallableUndefinedReceiverVtable {
 impl rt::Destroy for InterpreterCallableUndefinedReceiver {
     #[inline(always)]
     unsafe fn destroy(this: *mut InterpreterCallableUndefinedReceiver) {
-        InterpreterCallableUndefinedReceiver::destroy(this)
+        InterpreterCallableUndefinedReceiver::destroy(&*this)
     }
 }
 
@@ -721,10 +711,10 @@ pub static INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableUndefinedReceiverVtable {
-        destroy: InterpreterCallableUndefinedReceiver::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableUndefinedReceiver::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -742,10 +732,10 @@ pub static INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_HANDLE_H
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableUndefinedReceiverObjectHandleObjectHandleVtable {
-        destroy: InterpreterCallableUndefinedReceiverObjectHandleObjectHandle::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableUndefinedReceiverObjectHandleObjectHandle::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -763,10 +753,10 @@ pub static INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_HANDLE_V
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableUndefinedReceiverObjectHandleObjectHandleVtable_2 {
-        destroy: InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -784,10 +774,10 @@ pub static INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_OBJECT_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableUndefinedReceiverObjectHandleObjectVtable {
-        destroy: InterpreterCallableUndefinedReceiverObjectHandleObject::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableUndefinedReceiverObjectHandleObject::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -805,10 +795,10 @@ pub static INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_HANDLE_VTABLE: rt::Con
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableUndefinedReceiverObjectHandleVtable {
-        destroy: InterpreterCallableUndefinedReceiverObjectHandle::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableUndefinedReceiverObjectHandle::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -826,20 +816,20 @@ pub static INTERPRETER_CALLABLE_UNDEFINED_RECEIVER_OBJECT_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableUndefinedReceiverObjectVtable {
-        destroy: InterpreterCallableUndefinedReceiverObject::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableUndefinedReceiverObject::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(InterpreterCallableUndefinedReceiver as New: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
-rt::forward!(InterpreterCallableUndefinedReceiverObjectHandleObjectHandle as New: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
-rt::forward!(InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2 as New: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
-rt::forward!(InterpreterCallableUndefinedReceiverObjectHandleObject as New: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
-rt::forward!(InterpreterCallableUndefinedReceiverObjectHandle as New: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
-rt::forward!(InterpreterCallableUndefinedReceiverObject as New: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableUndefinedReceiver as New: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableUndefinedReceiverObjectHandleObjectHandle as New: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableUndefinedReceiverObjectHandleObjectHandle_2 as New: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableUndefinedReceiverObjectHandleObject as New: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableUndefinedReceiverObjectHandle as New: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableUndefinedReceiverObject as New: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -847,20 +837,22 @@ pub struct InterpreterCallableWithReceiver {
     pub base: InterpreterCallable,
 }
 
+rt::derives!(InterpreterCallableWithReceiver, base: InterpreterCallable);
+
 impl InterpreterCallableWithReceiver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { InterpreterCallable::destroy(this as *mut InterpreterCallable); }
+    pub unsafe fn destroy(&self) { InterpreterCallable::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallable::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_WITH_RECEIVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_WITH_RECEIVER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self, receiver: DirectHandle<Object>) -> MaybeHandle<Object> {
-        call_interpreter_with_receiver((*this).base.isolate, DirectHandle::from_handle((*this).base.function), receiver)
+    pub unsafe fn call(&self, receiver: DirectHandle<Object, Handle<Object>>) -> MaybeHandle<Object> {
+        call_interpreter_with_receiver(self.isolate, DirectHandle::from_handle(self.function), receiver)
     }
 }
 
@@ -870,25 +862,23 @@ pub struct InterpreterCallableWithReceiverObject {
     pub base: InterpreterCallableObjectHandleObjectHandleHandle,
 }
 
+rt::derives!(InterpreterCallableWithReceiverObject, base: InterpreterCallableObjectHandleObjectHandleHandle);
+
 impl InterpreterCallableWithReceiverObject {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        InterpreterCallableObjectHandleObjectHandleHandle::destroy(
-            this as *mut InterpreterCallableObjectHandleObjectHandleHandle,
-        );
-    }
+    pub unsafe fn destroy(&self) { InterpreterCallableObjectHandleObjectHandleHandle::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self {
+    pub unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self {
         let mut this = Self { base: InterpreterCallableObjectHandleObjectHandleHandle::new(isolate, function) };
-        this.base.vptr = rt::table!(INTERPRETER_CALLABLE_WITH_RECEIVER_OBJECT_VTABLE);
+        this.vptr = Ptr::new(rt::table!(INTERPRETER_CALLABLE_WITH_RECEIVER_OBJECT_VTABLE));
         this
     }
 
     #[inline]
     pub unsafe fn call(
-        this: *mut Self,
-        receiver: DirectHandle<Object>,
+        &self,
+        receiver: DirectHandle<Object, Handle<Object>>,
         args: Handle<Object>,
         args_2: Handle<Object>,
         args_3: Handle<Object>,
@@ -898,8 +888,8 @@ impl InterpreterCallableWithReceiverObject {
         args_7: Handle<Object>,
     ) -> MaybeHandle<Object> {
         call_interpreter_with_receiver_with_7_args(
-            (*this).base.isolate,
-            DirectHandle::from_handle((*this).base.function),
+            self.isolate,
+            DirectHandle::from_handle(self.function),
             receiver,
             args,
             args_2,
@@ -924,10 +914,10 @@ pub static INTERPRETER_CALLABLE_WITH_RECEIVER_VTABLE: rt::Const<(rt::VTable<Inte
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InterpreterCallableWithReceiverVtable {
-            destroy: InterpreterCallableWithReceiver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InterpreterCallableWithReceiver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
@@ -945,150 +935,135 @@ pub static INTERPRETER_CALLABLE_WITH_RECEIVER_OBJECT_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: InterpreterCallableWithReceiverObjectVtable {
-        destroy: InterpreterCallableWithReceiverObject::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            InterpreterCallableWithReceiverObject::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
-rt::forward!(InterpreterCallableWithReceiver as New_2: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
-rt::forward!(InterpreterCallableWithReceiverObject as New_2: new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableWithReceiver as New_2: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
+rt::forward!(InterpreterCallableWithReceiverObject as New_2: new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self = Self::new);
 
 #[inline]
-pub unsafe fn compile_run(source: *const i8) -> Local<Value> {
+pub unsafe fn compile_run(source: Ptr<i8>) -> Local<Value> {
     let isolate = v8_isolate::Isolate::get_current();
-    let context = v8_isolate::Isolate::get_current_context(isolate);
-    let script = MaybeLocal::<Script>::to_local_checked_script(&mut Script::compile(
+    let context = isolate.get_current_context();
+    let script = Ptr::to(&mut Script::compile(
         context,
-        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)),
-        ptr::null_mut(),
-    ));
-    MaybeLocal::<Value>::to_local_checked_value(&mut Script::run(Local::arrow(&raw const script), context))
+        Ptr::to(&mut String::new_from_utf8(isolate, source, NewStringType::Normal, -1)).to_local_checked(),
+        Ptr::null(),
+    ))
+    .to_local_checked();
+    Ptr::to(&mut script.run(context)).to_local_checked()
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterpreterTester {
-    pub vptr: *const rt::Table,
-    pub isolate: *mut Isolate,
-    pub source: *const i8,
+    pub vptr: Ptr<rt::Table>,
+    pub isolate: Ptr<Isolate>,
+    pub source: Ptr<i8>,
     pub bytecode: MaybeHandle<BytecodeArray>,
     pub feedback_metadata: MaybeHandle<FeedbackMetadata>,
 }
 
 impl InterpreterTester {
     #[inline]
-    pub unsafe fn get_callable<T: Copy, const N: i32>(ret: *mut T, this: *mut Self)
+    pub unsafe fn get_callable<T: Copy, const N: i32>(&self, ret: Ptr<T>)
     where
         T: New,
     {
-        *ret = <T as New>::new((*this).isolate, Self::get_bytecode_function::<N>(this));
+        *ret.m() = <T as New>::new(self.isolate, self.get_bytecode_function::<N>());
     }
 
     #[inline]
-    pub unsafe fn get_callable_with_receiver<T: Copy, const N: i32>(ret: *mut T, this: *mut Self)
+    pub unsafe fn get_callable_with_receiver<T: Copy, const N: i32>(&self, ret: Ptr<T>)
     where
         T: New_2,
     {
-        *ret = <T as New_2>::new((*this).isolate, Self::get_bytecode_function::<N>(this));
+        *ret.m() = <T as New_2>::new(self.isolate, self.get_bytecode_function::<N>());
     }
 
     #[inline]
-    pub unsafe fn get_bytecode_function<const N: i32>(this: *mut Self) -> Handle<JSFunction> {
-        let isolate = (*this).isolate as *mut v8_isolate::Isolate;
-        let function: Handle<JSFunction>;
+    pub unsafe fn get_bytecode_function<const N: i32>(&self) -> Handle_2<JSFunction> {
+        let isolate = self.isolate.cast::<v8_isolate::Isolate>();
+        let function: Handle_2<JSFunction>;
         let mut is_compiled_scope: IsCompiledScope;
-        if !(*this).source.is_null() {
-            compile_run((*this).source);
-            let context = v8_isolate::Isolate::get_current_context(isolate);
-            let api_function =
-                Local::<Function>::cast(MaybeLocal::<Value>::to_local_checked_value(&mut v8_object::Object::get(
-                    Local::arrow(&Context::global(Local::arrow(&raw const context))),
-                    context,
-                    Local::from_local(MaybeLocal::to_local_checked(&mut String::new_from_utf8(
-                        isolate,
-                        FUNCTION_NAME.p() as *const i8,
-                        NewStringType::Normal,
-                        -1,
-                    ))),
-                )));
-            function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
-                Local::deref(&raw const api_function),
-            ));
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
-                JSFunction::shared(function.arrow().arrow()).arrow(),
-                (*this).isolate,
+        if !self.source.is_null() {
+            compile_run(self.source);
+            let context = isolate.get_current_context();
+            let api_function = Local::<Function>::cast(
+                Ptr::to(
+                    &mut context.global().get(
+                        context,
+                        Local::from_local(
+                            Ptr::to(&mut String::new_from_utf8(
+                                isolate,
+                                FUNCTION_NAME.p().cast(),
+                                NewStringType::Normal,
+                                -1,
+                            ))
+                            .to_local_checked(),
+                        ),
+                    ),
+                )
+                .to_local_checked(),
             );
+            function = cast::<JSFunction, JSReceiver, _, Handle_2<JSFunction>>(Utils::open_handle_function(
+                api_function.deref(),
+            ));
+            is_compiled_scope = function.shared().is_compiled_scope_isolate(self.isolate);
         } else {
             let arg_count: i32 = N;
             let mut source = rt::room!(string);
             {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_str(t_2.p(), c"(function ".as_ptr(), {
-                    Self::function_name(t.p());
-                    t.live()
-                });
-                add_string(&raw mut source, t_2.live(), c"(".as_ptr());
+                rt::object!(string, t = Self::function_name());
+                rt::object!(string, t_2 = add_str(c"(function ".p(), t));
+                add_string(source.p(), t_2, c"(".p());
             }
-            let _source = rt::guard(&raw mut source);
+            let _source = rt::guard(source.p());
             for i in 0..arg_count {
-                string::add_assign_2(&raw mut source, if i == 0 { c"a".as_ptr() } else { c", a".as_ptr() });
+                source.add_assign_2(if i == 0 { c"a".p() } else { c", a".p() });
             }
-            string::add_assign_2(&raw mut source, c"){})".as_ptr());
-            function = cast::<JSFunction, JSReceiver, _, Handle<JSFunction>>(Utils::open_handle_function(
-                Local::deref(&Local::<Function>::cast(compile_run(string::c_str_i8(&raw const source)))),
+            source.add_assign_2(c"){})".p());
+            function = cast::<JSFunction, JSReceiver, _, Handle_2<JSFunction>>(Utils::open_handle_function(
+                Local::<Function>::cast(compile_run(source.c_str())).deref(),
             ));
-            JSFunction::update_code(
-                function.arrow().arrow(),
-                (*this).isolate,
-                Builtins::code_handle(Isolate::builtins((*this).isolate), builtin::InterpreterEntryTrampoline).deref(),
+            function.update_code(
+                self.isolate,
+                self.isolate.builtins().code_handle(builtin::InterpreterEntryTrampoline).deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
-                JSFunction::shared(function.arrow().arrow()).arrow(),
-                (*this).isolate,
-            );
+            is_compiled_scope = function.shared().is_compiled_scope_isolate(self.isolate);
         }
-        if !(*this).bytecode.base.is_null() {
-            SharedFunctionInfo::overwrite_bytecode_array(
-                JSFunction::shared(function.arrow().arrow()).arrow(),
-                (*this).bytecode.to_handle_checked().deref(),
-            );
-            is_compiled_scope = SharedFunctionInfo::is_compiled_scope_isolate(
-                JSFunction::shared(function.arrow().arrow()).arrow(),
-                (*this).isolate,
-            );
+        if !self.bytecode.is_null() {
+            function.shared().overwrite_bytecode_array(self.bytecode.to_handle_checked().deref());
+            is_compiled_scope = function.shared().is_compiled_scope_isolate(self.isolate);
         }
-        if Self::has_feedback_metadata(this) {
-            JSFunction::set_raw_feedback_cell(
-                function.arrow().arrow(),
-                FactoryBase::many_closures_cell::<Isolate>(
-                    Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>
-                )
-                .deref(),
+        if self.has_feedback_metadata() {
+            function.set_raw_feedback_cell(
+                self.isolate.factory().many_closures_cell().deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             // Set the raw feedback metadata to circumvent checks that we are not
             // overwriting existing metadata.
-            SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-                JSFunction::shared(function.arrow().arrow()).arrow(),
-                TaggedUnion::from_tagged((*this).feedback_metadata.to_handle_checked().deref()),
+            function.shared().set_raw_outer_scope_info_or_feedback_metadata(
+                TaggedUnion::from_tagged(self.feedback_metadata.to_handle_checked().deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
             JSFunction::ensure_feedback_vector(
-                (*this).isolate,
+                self.isolate,
                 DirectHandle::from_handle(function),
-                &raw mut is_compiled_scope,
+                is_compiled_scope.p(),
             );
         }
         function
     }
 
     #[inline]
-    pub unsafe fn has_feedback_metadata(this: *mut Self) -> bool { !(*this).feedback_metadata.base.is_null() }
+    pub unsafe fn has_feedback_metadata(&self) -> bool { !self.feedback_metadata.is_null() }
 }
 
 #[repr(C)]
@@ -1100,7 +1075,7 @@ pub struct InterpreterTesterVtable {
 
 impl rt::Destroy for InterpreterTester {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InterpreterTester) { InterpreterTester::destroy(this) }
+    unsafe fn destroy(this: *mut InterpreterTester) { InterpreterTester::destroy(&*this) }
 }
 
 pub static INTERPRETER_TESTER_VTABLE: rt::Const<(rt::VTable<InterpreterTesterVtable>,)> =
@@ -1108,139 +1083,102 @@ pub static INTERPRETER_TESTER_VTABLE: rt::Const<(rt::VTable<InterpreterTesterVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: InterpreterTesterVtable {
-            destroy: InterpreterTester::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                InterpreterTester::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
 pub trait New: Sized {
-    unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self;
+    unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self;
 }
 
 pub trait New_2: Sized {
-    unsafe fn new(isolate: *mut Isolate, function: Handle<JSFunction>) -> Self;
+    unsafe fn new(isolate: Ptr<Isolate>, function: Handle_2<JSFunction>) -> Self;
 }
 
-pub unsafe fn call_interpreter(isolate: *mut Isolate, function: DirectHandle<JSFunction>) -> MaybeDirectHandle<Object> {
+pub unsafe fn call_interpreter(isolate: Ptr<Isolate>, function: DirectHandle<JSFunction>) -> MaybeDirectHandle<Object> {
     MaybeDirectHandle::from_maybe_handle(Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
-        DirectHandle::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        )),
-        ConstVector::new(),
+        DirectHandle::from_handle_undefined(isolate.factory().undefined_value()),
+        Vector::new(),
     ))
 }
 
 impl InterpreterTester {
     pub unsafe fn construct_with_bytecode_and_source(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        source: *const i8,
+        &self,
+        isolate: Ptr<Isolate>,
+        source: Ptr<i8>,
         bytecode: MaybeHandle<BytecodeArray>,
         feedback_metadata: MaybeHandle<FeedbackMetadata>,
-        filter: *const i8,
+        filter: Ptr<i8>,
     ) {
-        (*this).vptr = rt::table!(INTERPRETER_TESTER_VTABLE);
-        (*this).isolate = isolate;
-        (*this).source = source;
-        (*this).bytecode = bytecode;
-        (*this).feedback_metadata = feedback_metadata;
+        self.m().vptr = Ptr::new(rt::table!(INTERPRETER_TESTER_VTABLE));
+        self.m().isolate = isolate;
+        self.m().source = source;
+        self.m().bytecode = bytecode;
+        self.m().feedback_metadata = feedback_metadata;
     }
 
     pub unsafe fn construct_with_bytecode(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        bytecode: Handle<BytecodeArray>,
+        &self,
+        isolate: Ptr<Isolate>,
+        bytecode: Handle_2<BytecodeArray>,
         feedback_metadata: MaybeHandle<FeedbackMetadata>,
-        filter: *const i8,
+        filter: Ptr<i8>,
     ) {
-        Self::construct_with_bytecode_and_source(
-            this,
+        self.construct_with_bytecode_and_source(
             isolate,
-            ptr::null(),
+            Ptr::null(),
             MaybeHandle::from_handle(bytecode),
             feedback_metadata,
             filter,
         );
     }
 
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, source: *const i8, filter: *const i8) {
-        Self::construct_with_bytecode_and_source(this, isolate, source, MaybeHandle::new(), MaybeHandle::new(), filter);
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, source: Ptr<i8>, filter: Ptr<i8>) {
+        self.construct_with_bytecode_and_source(isolate, source, MaybeHandle::new(), MaybeHandle::new(), filter);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { (*this).vptr = rt::table!(INTERPRETER_TESTER_VTABLE); }
+    pub unsafe fn destroy(&self) { self.m().vptr = Ptr::new(rt::table!(INTERPRETER_TESTER_VTABLE)); }
 
-    pub unsafe fn check_throws_return_message(this: *mut Self) -> Local<Message> {
-        rt::object!(try_catch = TryCatch::construct((*this).isolate as *mut v8_isolate::Isolate));
-        let mut callable = rt::room!(InterpreterCallableUndefinedReceiver);
-        Self::get_callable::<_, 0>(&raw mut callable, this);
-        let no_result =
-            MaybeDirectHandle::from_maybe_handle(InterpreterCallableUndefinedReceiver::call(&raw mut callable));
-        check!(Isolate::has_exception((*this).isolate), c"isolate_->has_exception()");
-        check!(TryCatch::has_caught(try_catch), c"try_catch.HasCaught()");
+    pub unsafe fn check_throws_return_message(&self) -> Local<Message> {
+        rt::object!(try_catch = TryCatch::construct(self.isolate.cast()));
+        rt::local!(InterpreterCallableUndefinedReceiver, mut callable = self.get_callable::<InterpreterCallableUndefinedReceiver, 0>());
+        let no_result = MaybeDirectHandle::from_maybe_handle(callable.call());
+        check!(self.isolate.has_exception(), c"isolate_->has_exception()");
+        check!(try_catch.has_caught(), c"try_catch.HasCaught()");
         check!(no_result.is_null(), c"no_result.is_null()");
-        check!(!TryCatch::message(try_catch).base.base.is_empty(), c"!try_catch.Message().IsEmpty()");
-        TryCatch::message(try_catch)
+        check!(!try_catch.message().base.is_empty(), c"!try_catch.Message().IsEmpty()");
+        try_catch.message()
     }
 
-    pub unsafe fn new_object(script: *const i8) -> Handle<JSAny> {
-        cast::<JSAny, Object, _, _>(Utils::open_handle_data(Local::deref(&compile_run(script)) as *const Data))
+    pub unsafe fn new_object(script: Ptr<i8>) -> Handle<JSAny> {
+        cast::<JSAny, Object, _, _>(Utils::open_handle_data(compile_run(script).deref().cast()))
     }
 
-    pub unsafe fn get_name(
-        isolate: *mut Isolate,
-        name: *const i8,
-    ) -> DirectHandle<crate::src::objects::string::String> {
-        let result = DirectHandle::from_handle(FactoryBase::new_string_from_ascii_checked(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            name,
-            AllocationType::Young,
-        ));
-        DirectHandle::from_direct_handle_internalized_string(StringTable::lookup_string(
-            Isolate::string_table(isolate),
-            isolate,
-            result,
-        ))
+    pub unsafe fn get_name(isolate: Ptr<Isolate>, name: Ptr<i8>) -> DirectHandle<crate::src::objects::string::String> {
+        let result = <DirectHandle<crate::src::objects::string::String>>::from_handle(
+            isolate.factory().new_string_from_ascii_checked(name, AllocationType::Young),
+        );
+        DirectHandle::from_direct_handle_internalized_string(isolate.string_table().lookup_string(isolate, result))
     }
 
-    pub unsafe fn source_for_body(ret: *mut string, body: *const i8) {
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
-            add_string_string(
-                t_5.p(),
-                {
-                    add_string(
-                        t_2.p(),
-                        {
-                            add_str(t_3.p(), c"function ".as_ptr(), {
-                                Self::function_name(t.p());
-                                t.live()
-                            });
-                            t_3.live()
-                        },
-                        c"() {\n".as_ptr(),
-                    );
-                    t_2.live()
-                },
-                {
-                    *t_4.p() = string::with_value(body, rt::zeroed!(allocator<i8>));
-                    t_4.live()
-                },
-            );
-            add_string(ret, t_5.live(), c"\n}".as_ptr());
-        }
+    pub unsafe fn source_for_body(ret: Ptr<string>, body: Ptr<i8>) {
+        rt::object!(string, t = Self::function_name());
+        rt::object!(string, t_3 = add_str(c"function ".p(), t));
+        rt::object!(string, t_2 = add_string(t_3, c"() {\n".p()));
+        rt::scoped!(string, t_4 = string::with_value(body, rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_5 = add_string_string(t_2, t_4.p()));
+        add_string(ret, t_5, c"\n}".p());
     }
 
-    pub unsafe fn function_name(ret: *mut string) {
-        *ret = string::with_value(FUNCTION_NAME.p() as *const i8, rt::zeroed!(allocator<i8>));
+    pub unsafe fn function_name(ret: Ptr<string>) {
+        *ret.m() = string::with_value(FUNCTION_NAME.p().cast(), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -1248,32 +1186,26 @@ pub static FUNCTION_NAME: rt::Const<[i8; 2]> = rt::Const::new(rt::chars(b"f"));
 
 impl InterpreterTester {
     pub unsafe fn get_embedded_feedback_binary_operation_feedback(
-        this: *mut Self,
+        &self,
         token: TokenValue,
         bytecode_offset: usize,
         feedback_value_offset: i32,
     ) -> BinaryOperationFeedbackType {
         // DCHECK(Token::is_binary_op_with_embedded_feedback(token) || Token::is_unary_op_with_embedded_feedback(token));
-        let bytecode_array = (*this).bytecode.to_handle_checked();
-        let feedback_index = BytecodeArray::get(
-            bytecode_array.arrow().arrow(),
-            (bytecode_offset as i32).wrapping_add(feedback_value_offset),
-        );
+        let bytecode_array = self.bytecode.to_handle_checked();
+        let feedback_index = bytecode_array.get((bytecode_offset as i32).wrapping_add(feedback_value_offset));
         BinaryOperationFeedback::decode_type_index(BinaryOperationFeedbackTypeIndex::from_raw(feedback_index))
     }
 
     pub unsafe fn get_embedded_feedback_compare_operation_feedback(
-        this: *mut Self,
+        &self,
         token: TokenValue,
         bytecode_offset: usize,
         feedback_value_offset: i32,
     ) -> CompareOperationFeedbackType {
         // DCHECK(Token::IsCompareOpWithEmbeddedFeedback(token));
-        let bytecode_array = (*this).bytecode.to_handle_checked();
-        let feedback_index = BytecodeArray::get(
-            bytecode_array.arrow().arrow(),
-            (bytecode_offset as i32).wrapping_add(feedback_value_offset),
-        );
+        let bytecode_array = self.bytecode.to_handle_checked();
+        let feedback_index = bytecode_array.get((bytecode_offset as i32).wrapping_add(feedback_value_offset));
         CompareOperationFeedback::decode_type_index(CompareOperationFeedbackTypeIndex::from_raw(feedback_index))
     }
 }

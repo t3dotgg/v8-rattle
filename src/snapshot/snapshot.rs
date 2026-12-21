@@ -5,6 +5,28 @@
 //
 // From src/snapshot/snapshot.cc, src/snapshot/snapshot.h
 
+use std::marker::PhantomData;
+#[cfg(any(
+    feature = "v8_heap_base_unittests",
+    feature = "bigint_shell",
+    feature = "dtoa_benchmark",
+    feature = "empty_benchmark",
+    feature = "libv8_debug_helper.so",
+    feature = "metagen"
+))]
+use crate::src::snapshot::snapshot::set_snapshot_from_file as set_snapshot_from_file_;
+#[cfg(feature = "mksnapshot")]
+use crate::src::snapshot::snapshot_empty::set_snapshot_from_file as set_snapshot_from_file_;
+#[cfg(not(any(
+    feature = "mksnapshot",
+    feature = "v8_heap_base_unittests",
+    feature = "bigint_shell",
+    feature = "dtoa_benchmark",
+    feature = "empty_benchmark",
+    feature = "libv8_debug_helper.so",
+    feature = "metagen"
+)))]
+use crate::src::snapshot::snapshot_external::set_snapshot_from_file as set_snapshot_from_file_;
 use crate::builtin_definitions::builtin;
 use crate::imports::strncmp;
 use crate::include::{v8_context, v8_isolate, v8_local_handle, v8_script};
@@ -12,7 +34,6 @@ use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::ArrayBufferAllocator;
 use crate::include::v8_context::ContextScope;
 use crate::include::v8_cppgc::{CppHeap, CppHeapCreateParams};
-use crate::include::v8_data::Data;
 use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{ContextDependants, CreateParams};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
@@ -24,56 +45,41 @@ use crate::include::v8_snapshot::{
     FunctionCodeHandling, SerializeAPIWrapperCallback, SerializeContextDataCallback, SerializeInternalFieldsCallback,
     SnapshotCreator, StartupData,
 };
-use crate::include::v8_value::Value;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
-use crate::lib::memory::{UniquePtrArray_2, allocator, default_delete, shared_ptr, unique_ptr};
+use crate::lib::iterator::eq_wrap_iter;
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, allocator, default_delete, shared_ptr, unique_ptr};
 use crate::lib::vector::{VectorContextTagged, VectorCustomSpaceBase, VectorSharedFunctionInfoHandle, vector};
 use crate::src::api::api::Utils;
 use crate::src::base::atomicops::{acquire_load_isize, relaxed_load_i8, release_store_isize};
 use crate::src::base::flags::Flags;
-use crate::src::base::logging::{check, check_implies, check_lt_2, check_not_null, cmp_lt_impl_lhs, fatal, v8_fatal};
+use crate::src::base::logging::{check, check_implies, check_lt, check_not_null, cmp_lt_impl, fatal, v8_fatal};
 use crate::src::base::memory::{read_little_endian_value, write_little_endian_value};
 use crate::src::base::numerics::safe_conversions::checked_cast_i32_usize;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
-use crate::src::base::platform::time::TimeDelta;
-use crate::src::base::strong_alias::SafeHeapObjectSize;
-use crate::src::base::vector::{ConstVector, Vector, vector_of_with_size};
-use crate::src::baseline::baseline_batch_compiler::BaselineBatchCompiler;
-use crate::src::builtins::builtins::Builtins;
+use crate::src::base::vector::{Vector, vector_of_with_size};
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, GarbageCollectionReason, INT32_SIZE, POINTER_ALIGNMENT_MASK, UINT32_SIZE,
 };
 use crate::src::execution::isolate::Isolate;
-use crate::src::execution::local_isolate::{Call, LocalIsolate};
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::global_handles::GlobalHandles;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Handle_2, direct_handle_tagged};
 use crate::src::handles::maybe_handles::MaybeDirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::{
-    EmbedderStackStateOrigin, EmbedderStackStateScope, Heap, HeapObjectIterator, HeapObjectsFiltering,
-};
-use crate::src::heap::read_only_heap::ReadOnlyHeap;
+use crate::src::heap::heap::{EmbedderStackStateOrigin, EmbedderStackStateScope, HeapObjectIterator, HeapObjectsFiltering};
 use crate::src::heap::read_only_promotion::ReadOnlyPromotion;
-use crate::src::heap::read_only_spaces::ReadOnlySpace;
 use crate::src::heap::safepoint::{SafepointKind, SafepointScope};
-use crate::src::init::bootstrapper::Bootstrapper;
 use crate::src::init::v8::V8;
-use crate::src::objects::casting::{cast, trusted_cast};
+use crate::src::objects::casting::cast;
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::feedback_cell::FeedbackCell;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray};
 use crate::src::objects::heap_object::{
     HeapObject, is_array_list, is_js_function_heap_object, is_js_regexp_heap_object, is_native_context_heap_object,
     is_script_heap_object, is_shared_function_info_heap_object,
 };
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSGlobalProxy;
-use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
-use crate::src::objects::lookup_cache::DescriptorLookupCache;
+use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::is_undefined;
 use crate::src::objects::script::{Script, ScriptType};
@@ -85,8 +91,6 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::snapshot::context_deserializer::ContextDeserializer;
 use crate::src::snapshot::context_serializer::ContextSerializer;
 use crate::src::snapshot::read_only_serializer::ReadOnlySerializer;
-use crate::src::snapshot::roots_serializer::RootsSerializer;
-use crate::src::snapshot::serializer::Serializer;
 use crate::src::snapshot::serializer_deserializer::{DeserializeEmbedderFieldsCallback, SerializeEmbedderFieldsCallback};
 use crate::src::snapshot::shared_heap_serializer::SharedHeapSerializer;
 use crate::src::snapshot::snapshot_data::SnapshotData;
@@ -99,12 +103,9 @@ use crate::src::tracing::trace_event::{
 use crate::src::utils::memcopy::copy_bytes;
 use crate::src::utils::utils::printf;
 use crate::src::utils::version::Version;
-use std::ptr;
-use std::marker::PhantomData;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::TracingController;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{include::v8_internal::NULL_ADDRESS};
+use crate::{include::v8_internal::NULL_ADDRESS, src::snapshot::serializer::Serializer};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -158,7 +159,7 @@ impl Snapshot {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     ))]
-    pub unsafe fn default_snapshot_blob() -> *const StartupData {
+    pub unsafe fn default_snapshot_blob() -> Ptr<StartupData> {
         rt::gap("never defined: v8::internal::Snapshot::DefaultSnapshotBlob, src/snapshot/snapshot.h:119")
     }
 
@@ -170,10 +171,12 @@ impl Snapshot {
         feature = "libv8_debug_helper.so",
         feature = "metagen"
     ))]
-    pub unsafe fn should_verify_checksum(p0: *const StartupData) -> bool {
+    pub unsafe fn should_verify_checksum(p0: Ptr<StartupData>) -> bool {
         rt::gap("never defined: v8::internal::Snapshot::ShouldVerifyChecksum, src/snapshot/snapshot.h:120")
     }
 }
+
+pub unsafe fn set_snapshot_from_file_plain(p0: *mut StartupData) { set_snapshot_from_file_(Ptr::new(p0)) }
 
 #[cfg(any(
     feature = "v8_heap_base_unittests",
@@ -183,7 +186,7 @@ impl Snapshot {
     feature = "libv8_debug_helper.so",
     feature = "metagen"
 ))]
-pub unsafe fn set_snapshot_from_file(p0: *mut StartupData) {
+pub unsafe fn set_snapshot_from_file(p0: Ptr<StartupData>) {
     rt::gap("never defined: v8::internal::SetSnapshotFromFile, src/snapshot/snapshot.h:153")
 }
 
@@ -192,7 +195,7 @@ pub unsafe fn set_snapshot_from_file(p0: *mut StartupData) {
 #[derive(Clone, Copy)]
 pub struct SnapshotCreatorImpl {
     pub owns_isolate: bool,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub array_buffer_allocator: unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>,
     pub contexts: vector<SerializableContext, allocator<SerializableContext>>,
 }
@@ -201,7 +204,7 @@ pub struct SnapshotCreatorImpl {
 #[derive(Clone, Copy)]
 pub struct SerializableContext {
     /// A GlobalHandle.
-    pub handle_location: *mut usize,
+    pub handle_location: Ptr<usize>,
     pub callback: SerializeEmbedderFieldsCallback,
 }
 
@@ -209,31 +212,31 @@ impl SerializableContext {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            handle_location: ptr::null_mut(),
+            handle_location: Ptr::null(),
             callback: SerializeEmbedderFieldsCallback::new(
-                SerializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                SerializeContextDataCallback::new(None, ptr::null_mut()),
-                SerializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                SerializeInternalFieldsCallback::new(None, Ptr::null()),
+                SerializeContextDataCallback::new(None, Ptr::null()),
+                SerializeAPIWrapperCallback::new(None, Ptr::null()),
             ),
         }
     }
 
     #[inline]
-    pub unsafe fn with_handle_location(handle_location: *mut usize, callback: SerializeEmbedderFieldsCallback) -> Self {
+    pub unsafe fn with_handle_location(handle_location: Ptr<usize>, callback: SerializeEmbedderFieldsCallback) -> Self {
         Self { handle_location, callback }
     }
 }
 
 impl SnapshotCreatorImpl {
     #[inline]
-    pub unsafe fn isolate(this: *const Self) -> *mut Isolate { (*this).isolate }
+    pub unsafe fn isolate(&self) -> Ptr<Isolate> { self.isolate }
 
     pub const DEFAULT_CONTEXT_INDEX: usize = 0;
 
     pub const FIRST_ADDTL_CONTEXT_INDEX: usize = Self::DEFAULT_CONTEXT_INDEX + 1;
 
     #[inline]
-    pub unsafe fn created(this: *const Self) -> bool { vector::size(&raw const (*this).contexts) == 0 }
+    pub unsafe fn created(&self) -> bool { self.contexts.size() == 0 }
 }
 
 // The common functionality when building with or without snapshots.
@@ -248,13 +251,13 @@ impl SnapshotImpl {
     #[inline]
     // DCHECK_NOT_NULL(data);
     // DCHECK_LT(offset, static_cast<uint32_t>(data->raw_size));
-    pub unsafe fn get_header_value(data: *const StartupData, offset: u32) -> u32 {
-        read_little_endian_value(((*data).data as usize).wrapping_add(offset as usize))
+    pub unsafe fn get_header_value(data: Ptr<StartupData>, offset: u32) -> u32 {
+        read_little_endian_value((data.data.raw() as usize).wrapping_add(offset as usize))
     }
 
     #[inline]
-    pub unsafe fn set_header_value(data: *mut i8, offset: u32, value: u32) {
-        write_little_endian_value((data as usize).wrapping_add(offset as usize), value);
+    pub unsafe fn set_header_value(data: Ptr<i8>, offset: u32, value: u32) {
+        write_little_endian_value((data.raw() as usize).wrapping_add(offset as usize), value);
     }
 
     // Snapshot blob layout:
@@ -295,7 +298,7 @@ impl SnapshotImpl {
     pub const FIRST_CONTEXT_OFFSET_OFFSET: u32 = Self::SHARED_HEAP_OFFSET_OFFSET + UINT32_SIZE as u32;
 
     #[inline]
-    pub unsafe fn checksummed_content(data: *const StartupData) -> ConstVector<u8> {
+    pub unsafe fn checksummed_content(data: Ptr<StartupData>) -> Vector<u8> {
         // The hashed region is everything but the header slots up-to-and-including
         // the checksum slot itself.
         // TODO(jgruber): We currently exclude #contexts and rehashability. This
@@ -303,9 +306,9 @@ impl SnapshotImpl {
         // include them, just for consistency.
         const { assert!(Self::READ_ONLY_SNAPSHOT_CHECKSUM_OFFSET == Self::CHECKSUM_OFFSET + UINT32_SIZE as u32) };
         let checksum_start = Self::READ_ONLY_SNAPSHOT_CHECKSUM_OFFSET;
-        ConstVector::with_data(
-            (*data).data.offset(checksum_start as isize) as *const u8,
-            ((*data).raw_size as u32).wrapping_sub(checksum_start) as usize,
+        Vector::with_data(
+            data.data.offset(checksum_start as isize).cast(),
+            (data.raw_size as u32).wrapping_sub(checksum_start) as usize,
         )
     }
 
@@ -323,34 +326,34 @@ impl SnapshotImpl {
     }
 }
 
-pub unsafe fn maybe_decompress(ret: *mut SnapshotData, isolate: *mut Isolate, snapshot_data: ConstVector<u8>) {
-    *ret = SnapshotData::new(snapshot_data);
+pub unsafe fn maybe_decompress(ret: Ptr<SnapshotData>, isolate: Ptr<Isolate>, snapshot_data: Vector<u8>) {
+    *ret.m() = SnapshotData::new(snapshot_data);
 }
 
 impl Snapshot {
     // ---------------- Helper methods ------------------------------------------
 
-    pub unsafe fn has_context_snapshot(isolate: *mut Isolate, index: usize) -> bool {
+    pub unsafe fn has_context_snapshot(isolate: Ptr<Isolate>, index: usize) -> bool {
         // Do not use snapshots if the isolate is used to create snapshots.
-        let blob = Isolate::snapshot_blob(isolate);
+        let blob = isolate.snapshot_blob();
         if blob.is_null() {
             return false;
         }
-        if (*blob).data.is_null() {
+        if blob.data.is_null() {
             return false;
         }
         let num_contexts = SnapshotImpl::extract_num_contexts(blob) as usize;
         index < num_contexts
     }
 
-    pub unsafe fn version_is_valid(data: *const StartupData) -> bool {
+    pub unsafe fn version_is_valid(data: Ptr<StartupData>) -> bool {
         rt::local!(version, [i8; SnapshotImpl::VERSION_STRING_LENGTH as usize]);
-        rt::memset_inline(version as *mut rt::c_void, 0i32, SnapshotImpl::VERSION_STRING_LENGTH as usize);
-        check_lt_2!(SnapshotImpl::VERSION_STRING_OFFSET + SnapshotImpl::VERSION_STRING_LENGTH, (*data).raw_size as u32, c"SnapshotImpl::kVersionStringOffset + SnapshotImpl::kVersionStringLength < static_cast<uint32_t>(data->raw_size)");
-        Version::get_string(Vector::with_data(version as *mut i8, SnapshotImpl::VERSION_STRING_LENGTH as usize));
+        rt::memset_inline(version.cast::<rt::c_void>(), 0i32, SnapshotImpl::VERSION_STRING_LENGTH as usize);
+        check_lt!(SnapshotImpl::VERSION_STRING_OFFSET + SnapshotImpl::VERSION_STRING_LENGTH, data.raw_size as u32, c"SnapshotImpl::kVersionStringOffset + SnapshotImpl::kVersionStringLength < static_cast<uint32_t>(data->raw_size)");
+        Version::get_string(Vector::with_data(version.cast(), SnapshotImpl::VERSION_STRING_LENGTH as usize));
         strncmp(
-            version as *const i8,
-            (*data).data.offset(SnapshotImpl::VERSION_STRING_OFFSET as isize),
+            version.raw() as *const i8,
+            data.data.offset(SnapshotImpl::VERSION_STRING_OFFSET as isize).raw(),
             SnapshotImpl::VERSION_STRING_LENGTH as usize,
         ) == 0
     }
@@ -359,11 +362,11 @@ impl Snapshot {
 
     /// Initialize the Isolate from the internal snapshot. Returns false if no
     /// snapshot could be found.
-    pub unsafe fn initialize(isolate: *mut Isolate) -> bool {
-        if !Isolate::snapshot_available(isolate) {
+    pub unsafe fn initialize(isolate: Ptr<Isolate>) -> bool {
+        if !isolate.snapshot_available() {
             return false;
         }
-        let blob = Isolate::snapshot_blob(isolate);
+        let blob = isolate.snapshot_blob();
         SnapshotImpl::check_version(blob);
         if Self::should_verify_checksum(blob) {
             check!(Self::verify_checksum(blob), c"VerifyChecksum(blob)");
@@ -374,8 +377,7 @@ impl Snapshot {
         rt::object!(SnapshotData, startup_snapshot_data = maybe_decompress(isolate, startup_data));
         rt::object!(SnapshotData, read_only_snapshot_data = maybe_decompress(isolate, read_only_data));
         rt::object!(SnapshotData, shared_heap_snapshot_data = maybe_decompress(isolate, shared_heap_data));
-        Isolate::init_with_snapshot(
-            isolate,
+        isolate.init_with_snapshot(
             startup_snapshot_data,
             read_only_snapshot_data,
             shared_heap_snapshot_data,
@@ -385,15 +387,15 @@ impl Snapshot {
 
     /// Create a new context using the internal context snapshot.
     pub unsafe fn new_context_from_snapshot(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         global_proxy: DirectHandle<JSGlobalProxy>,
         context_index: usize,
         embedder_fields_deserializer: DeserializeEmbedderFieldsCallback,
     ) -> MaybeDirectHandle<Context> {
-        if !Isolate::snapshot_available(isolate) {
-            return MaybeDirectHandle::from_direct_handle(DirectHandle::<Context>::new());
+        if !isolate.snapshot_available() {
+            return MaybeDirectHandle::from_direct_handle(<DirectHandle<Context>>::new());
         }
-        let blob = Isolate::snapshot_blob(isolate);
+        let blob = isolate.snapshot_blob();
         let can_rehash = Self::extract_rehashability(blob);
         let context_data = SnapshotImpl::extract_context_data(blob, context_index as u32);
         rt::object!(SnapshotData, snapshot_data = maybe_decompress(isolate, context_data));
@@ -407,96 +409,72 @@ impl Snapshot {
         )
     }
 
-    pub unsafe fn clear_reconstructable_data_for_serialization(isolate: *mut Isolate, clear_recompilable_data: bool) {
+    pub unsafe fn clear_reconstructable_data_for_serialization(isolate: Ptr<Isolate>, clear_recompilable_data: bool) {
         // Clear SFIs and JSRegExps.
 
         {
             let _scope = rt::scoped(HandleScope::new(isolate));
             rt::scoped!(VectorSharedFunctionInfoHandle, sfis_to_clear = VectorSharedFunctionInfoHandle::new());
             {
-                rt::object!(
-                    it = HeapObjectIterator::construct(Isolate::heap_mut(isolate), HeapObjectsFiltering::NoFiltering)
-                );
-                let mut o = HeapObjectIterator::next(it);
+                rt::object!(it = HeapObjectIterator::construct(isolate.heap_mut(), HeapObjectsFiltering::NoFiltering));
+                let mut o = it.next();
                 while !o.is_null() {
                     'next: {
                         if clear_recompilable_data && is_shared_function_info_heap_object(o) {
                             let shared = cast::<SharedFunctionInfo, HeapObject, _, Tagged<SharedFunctionInfo>>(o);
-                            if is_script_heap_object(SharedFunctionInfo::script(shared.arrow()))
+                            if is_script_heap_object(shared.script())
                                 && matches!(
-                                    Script::type_(
-                                        cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                                            shared.arrow()
-                                        ))
-                                        .arrow()
-                                    ),
+                                    cast::<Script, HeapObject, _, Tagged<Script>>(shared.script()).type_(),
                                     ScriptType::Extension
                                 )
                             {
                                 // Don't clear extensions, they cannot be recompiled.
                                 break 'next;
                             }
-                            if SharedFunctionInfo::can_discard_compiled(shared.arrow(), ptr::null_mut()) {
-                                VectorSharedFunctionInfoHandle::emplace_back_with_2_args::<
-                                    *mut Tagged<SharedFunctionInfo>,
-                                    *mut *mut Isolate,
-                                    Tagged<SharedFunctionInfo>,
-                                    *mut Isolate,
-                                >(&raw mut sfis_to_clear, shared, isolate);
+                            if shared.can_discard_compiled(Ptr::null()) {
+                                sfis_to_clear.emplace_back_with_2_args_3(shared, isolate);
                             }
                         } else if is_js_regexp_heap_object(o) {
                             let regexp = cast::<JSRegExp, HeapObject, _, Tagged<JSRegExp>>(o);
-                            if JSRegExp::has_data(regexp.arrow()) {
-                                let data = JSRegExp::data(regexp.arrow(), IsolateForSandbox::new(isolate));
-                                if RegExpData::has_compiled_code(data.arrow()) {
-                                    IrRegExpData::discard_compiled_code_for_serialization(
-                                        trusted_cast::<IrRegExpData, RegExpData, _, Tagged<IrRegExpData>>(data).arrow(),
-                                    );
+                            if regexp.has_data() {
+                                let data = regexp.data(IsolateForSandbox::from_isolate(isolate));
+                                if data.has_compiled_code() {
+                                    data.discard_compiled_code_for_serialization();
                                 }
                             }
                         }
                     }
-                    o = HeapObjectIterator::next(it);
+                    o = it.next();
                 }
             }
             // Clear the cached js-to-wasm wrappers.
-            Heap::set_js_to_wasm_wrappers_2(
-                Isolate::heap_mut(isolate),
-                Heap::empty_protected_weak_fixed_array(Isolate::heap_mut(isolate)),
-            );
+            isolate.heap_mut().set_js_to_wasm_wrappers_2(isolate.heap_mut().empty_protected_weak_fixed_array());
             // Must happen after heap iteration since SFI::discard_compiled may allocate.
-            let mut begin = VectorSharedFunctionInfoHandle::begin_mut(&raw mut sfis_to_clear);
-            let end = VectorSharedFunctionInfoHandle::end_mut(&raw mut sfis_to_clear);
+            let begin = sfis_to_clear.begin_mut();
+            let end = sfis_to_clear.end_mut();
             while !eq_wrap_iter(begin, end) {
-                let shared = DirectHandle::from_handle(*begin.deref());
-                if SharedFunctionInfo::can_discard_compiled(shared.arrow().arrow().arrow(), ptr::null_mut()) {
+                let shared = <DirectHandle<SharedFunctionInfo>>::from_handle(*begin.deref());
+                if shared.can_discard_compiled(Ptr::null()) {
                     SharedFunctionInfo::discard_compiled(isolate, shared);
                 }
-                __wrap_iter::<*mut Handle<SharedFunctionInfo>>::inc(&raw mut begin);
+                begin.inc();
             }
         }
         // Clear JSFunctions.
         {
-            rt::object!(
-                it = HeapObjectIterator::construct(Isolate::heap_mut(isolate), HeapObjectsFiltering::NoFiltering)
-            );
-            let mut o = HeapObjectIterator::next(it);
+            rt::object!(it = HeapObjectIterator::construct(isolate.heap_mut(), HeapObjectsFiltering::NoFiltering));
+            let mut o = it.next();
             while !o.is_null() {
                 'next: {
                     if !is_js_function_heap_object(o) {
                         break 'next;
                     }
                     let fun = cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(o);
-                    JSFunction::complete_inobject_slack_tracking_if_active(fun.arrow(), isolate);
-                    let shared = JSFunction::shared(fun.arrow());
-                    if is_script_heap_object(SharedFunctionInfo::script(shared.arrow()))
+                    fun.complete_inobject_slack_tracking_if_active(isolate);
+                    let shared = fun.shared();
+                    if is_script_heap_object(shared.script())
                         && matches!(
-                            Script::type_(
-                                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(
-                                    shared.arrow()
-                                ))
-                                .arrow()
-                            ),
+                            cast::<Script, HeapObject, _, Tagged<Script>>(shared.script()).type_(),
                             ScriptType::Extension
                         )
                     {
@@ -504,72 +482,64 @@ impl Snapshot {
                         break 'next;
                     }
                     // Also, clear out feedback vectors and recompilable code.
-                    if JSFunction::can_discard_compiled(fun.arrow(), IsolateForSandbox::new(isolate)) {
-                        JSFunction::update_code(
-                            fun.arrow(),
+                    if fun.can_discard_compiled(IsolateForSandbox::from_isolate(isolate)) {
+                        fun.update_code(
                             isolate,
-                            Builtins::code_handle(Isolate::builtins(isolate), builtin::CompileLazy).deref(),
+                            isolate.builtins().code_handle(builtin::CompileLazy).deref(),
                             WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         );
                     }
-                    if !is_undefined(FeedbackCell::value(JSFunction::raw_feedback_cell(fun.arrow()).arrow()).base) {
-                        FeedbackCell::set_value(
-                            JSFunction::raw_feedback_cell(fun.arrow()).arrow(),
+                    if !is_undefined(fun.raw_feedback_cell().value().base) {
+                        fun.raw_feedback_cell().set_value(
                             TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
                             WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         );
                     }
                 }
-                o = HeapObjectIterator::next(it);
+                o = it.next();
             }
         }
         // PendingOptimizeTable also contains BytecodeArray, we need to clear the
         // recompilable code same as above.
         let roots = ReadOnlyRoots::from_isolate(isolate);
-        Heap::set_functions_marked_for_manual_optimization_2(
-            Isolate::heap_mut(isolate),
-            TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
-        );
-        Heap::set_functions_marked_for_disabled_eager_inlining_2(
-            Isolate::heap_mut(isolate),
-            TaggedObject::from_tagged_impl(roots.undefined_value().base.base.base),
-        );
-        {
-            // Check if there are any asm.js / wasm functions on the heap.
-            // These cannot be serialized due to restrictions with the js-to-wasm
-            // wrapper. A tiered-up wrapper would have to be replaced with a generic
-            // wrapper which isn't supported. For asm.js there also isn't any support
-            // for the generic wrapper at all.
-            rt::object!(
-                it = HeapObjectIterator::construct(Isolate::heap_mut(isolate), HeapObjectsFiltering::FilterUnreachable)
-            );
-            let mut o = HeapObjectIterator::next(it);
-            while !o.is_null() {
-                if is_js_function_heap_object(o) {
-                    let fun = cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(o);
-                    if SharedFunctionInfo::has_wasm_exported_function_data(
-                        JSFunction::shared(fun.arrow()).arrow(),
-                        IsolateForSandbox::new(isolate),
-                    ) {
-                        fatal!(c"Exported WebAssembly functions are not supported in snapshots");
-                    }
+        isolate.heap_mut().set_functions_marked_for_manual_optimization_2(TaggedObject::from_tagged_impl(
+            roots.undefined_value().base.base.base,
+        ));
+        isolate.heap_mut().set_functions_marked_for_disabled_eager_inlining_2(TaggedObject::from_tagged_impl(
+            roots.undefined_value().base.base.base,
+        ));
+        // Check if there are any asm.js / wasm functions on the heap.
+        // These cannot be serialized due to restrictions with the js-to-wasm
+        // wrapper. A tiered-up wrapper would have to be replaced with a generic
+        // wrapper which isn't supported. For asm.js there also isn't any support
+        // for the generic wrapper at all.
+        rt::object!(it = HeapObjectIterator::construct(isolate.heap_mut(), HeapObjectsFiltering::FilterUnreachable));
+        let mut o = it.next();
+        while !o.is_null() {
+            if is_js_function_heap_object(o) {
+                let fun = cast::<JSFunction, HeapObject, _, Tagged<JSFunction>>(o);
+                if fun.shared().has_wasm_exported_function_data(IsolateForSandbox::from_isolate(isolate)) {
+                    fatal!(c"Exported WebAssembly functions are not supported in snapshots");
                 }
-                o = HeapObjectIterator::next(it);
             }
+            o = it.next();
         }
     }
 
     pub unsafe fn serialize_deserialize_and_verify_for_testing(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         default_context: DirectHandle<Context>,
     ) {
-        rt::scoped!(UniquePtrArray_2<[i8; 0], *const i8>, auto_delete_serialized_data = UniquePtrArray_2::<[i8; 0], *const i8>::new());
-        Heap::collect_all_available_garbage(Isolate::heap_mut(isolate), GarbageCollectionReason::SnapshotCreator);
+        rt::scoped!(
+            UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8>,
+            auto_delete_serialized_data = UniquePtrArray::<DefaultDeleteArray<[i8; 0]>, i8>::new()
+        );
+        isolate.heap_mut().collect_all_available_garbage(GarbageCollectionReason::SnapshotCreator);
         // Test serialization.
         let mut serialized_data: StartupData;
         {
             let safepoint_kind: SafepointKind =
-                if Isolate::has_shared_space(isolate) { SafepointKind::Global } else { SafepointKind::Isolate };
+                if isolate.has_shared_space() { SafepointKind::Global } else { SafepointKind::Isolate };
             rt::object!(safepoint_scope = SafepointScope::construct(isolate, safepoint_kind));
             let no_gc = DisallowGarbageCollection::new();
             let flags = Flags::<u32, u32, u32>::with_mask(
@@ -581,26 +551,15 @@ impl Snapshot {
                 VectorContextTagged,
                 contexts = VectorContextTagged::from_initializer_list(initializer_list::of(&[default_context.deref()]))
             );
-            rt::scoped!(vector<SerializeEmbedderFieldsCallback, allocator<SerializeEmbedderFieldsCallback>>, callbacks = vector::from_initializer_list(initializer_list::of(&[SerializeEmbedderFieldsCallback::new(SerializeInternalFieldsCallback::new(None, ptr::null_mut()), SerializeContextDataCallback::new(None, ptr::null_mut()), SerializeAPIWrapperCallback::new(None, ptr::null_mut()))])));
-            serialized_data = Self::create(
-                isolate,
-                &raw mut contexts,
-                &raw const callbacks,
-                safepoint_scope,
-                &raw const no_gc,
-                flags,
-            );
-            UniquePtrArray_2::<[i8; 0], *const i8>::reset_with_ptr(
-                &raw mut auto_delete_serialized_data,
-                serialized_data.data,
-            );
+            rt::scoped!(vector<SerializeEmbedderFieldsCallback, allocator<SerializeEmbedderFieldsCallback>>, callbacks = vector::from_initializer_list(initializer_list::of(&[SerializeEmbedderFieldsCallback::new(SerializeInternalFieldsCallback::new(None, Ptr::null()), SerializeContextDataCallback::new(None, Ptr::null()), SerializeAPIWrapperCallback::new(None, Ptr::null()))])));
+            serialized_data = Self::create(isolate, contexts.p(), callbacks.p(), safepoint_scope, no_gc.p(), flags);
+            auto_delete_serialized_data.reset_with_ptr(serialized_data.data);
         }
         // The shared heap is verified on Heap teardown, which performs a global
         // safepoint. Both isolate and new_isolate are running in the same thread, so
         // park isolate before running new_isolate to avoid deadlock.
-        LocalIsolate::execute_main_thread_while_parked(
-            Isolate::main_thread_local_isolate(isolate),
-            SerializeDeserializeAndVerifyForTestingClosure { serialized_data: &raw mut serialized_data },
+        isolate.main_thread_local_isolate().execute_main_thread_while_parked(
+            SerializeDeserializeAndVerifyForTestingClosure { serialized_data: serialized_data.p() },
         );
     }
 }
@@ -608,12 +567,12 @@ impl Snapshot {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SerializeDeserializeAndVerifyForTestingClosure {
-    pub serialized_data: *mut StartupData,
+    pub serialized_data: Ptr<StartupData>,
 }
 
 impl SerializeDeserializeAndVerifyForTestingClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         // Test deserialization.
         let new_isolate = Isolate::make();
         rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, array_buffer_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
@@ -621,26 +580,24 @@ impl SerializeDeserializeAndVerifyForTestingClosure {
             // Set serializer_enabled() to not install extensions and experimental
             // natives on the new isolate.
             // TODO(v8:10416): This should be a separate setting on the isolate.
-            Isolate::enable_serializer(new_isolate);
-            Isolate::enter(new_isolate);
-            Isolate::set_snapshot_blob(new_isolate, (*this).serialized_data);
-            Isolate::set_array_buffer_allocator(new_isolate, array_buffer_allocator.get());
+            new_isolate.enable_serializer();
+            new_isolate.enter();
+            new_isolate.set_snapshot_blob(self.serialized_data);
+            new_isolate.set_array_buffer_allocator(array_buffer_allocator.get());
             check!(Snapshot::initialize(new_isolate), c"Snapshot::Initialize(new_isolate)");
             let _scope = rt::scoped(HandleScope::new(new_isolate));
-            let new_native_context = DirectHandle::<Context>::from_direct_handle_native_context(
-                Bootstrapper::create_environment_for_testing(Isolate::bootstrapper(new_isolate)),
+            let new_native_context = <DirectHandle<Context>>::from_direct_handle_native_context(
+                new_isolate.bootstrapper().create_environment_for_testing(),
             );
             check!(
                 is_native_context_heap_object(new_native_context.deref().base),
                 c"IsNativeContext(*new_native_context)"
             );
         }
-        Isolate::exit(new_isolate);
+        new_isolate.exit();
         Isolate::delete(new_isolate);
     }
 }
-
-rt::forward!(SerializeDeserializeAndVerifyForTestingClosure as Call: call(this: *const Self) = Self::call);
 
 #[cfg(not(feature = "libv8.so"))]
 impl Snapshot {
@@ -648,30 +605,27 @@ impl Snapshot {
     /// associated callback to serialize internal fields. The default context must
     /// be passed at index 0.
     pub unsafe fn create(
-        isolate: *mut Isolate,
-        contexts: *mut VectorContextTagged,
-        embedder_fields_serializers: *const vector<
-            SerializeEmbedderFieldsCallback,
-            allocator<SerializeEmbedderFieldsCallback>,
+        isolate: Ptr<Isolate>,
+        contexts: Ptr<VectorContextTagged>,
+        embedder_fields_serializers: Ptr<
+            vector<SerializeEmbedderFieldsCallback, allocator<SerializeEmbedderFieldsCallback>>,
         >,
-        safepoint_scope: *const SafepointScope,
-        no_gc: *const DisallowGarbageCollection,
-        mut flags: Flags<u32, u32, u32>,
+        safepoint_scope: Ptr<SafepointScope>,
+        no_gc: Ptr<DisallowGarbageCollection>,
+        flags: Flags<u32, u32, u32>,
     ) -> StartupData {
         let mut trace_event_unique_category_group_enabled =
-            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC412.p()) as usize as *const u8;
+            Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC411.p().raw()) as usize as *mut u8);
         if trace_event_unique_category_group_enabled.is_null() {
-            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
-                TraceEventHelper::get_tracing_controller(),
-                c"v8".as_ptr(),
-            );
+            trace_event_unique_category_group_enabled =
+                TraceEventHelper::get_tracing_controller().dyn_get_category_group_enabled(c"v8".p());
             release_store_isize(
-                TRACE_EVENT_UNIQUE_ATOMIC412.p(),
-                trace_event_unique_category_group_enabled as usize as isize,
+                TRACE_EVENT_UNIQUE_ATOMIC411.p().raw(),
+                trace_event_unique_category_group_enabled.raw() as usize as isize,
             );
         }
         rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
-        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
             & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                 | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
@@ -679,214 +633,205 @@ impl Snapshot {
             let h = add_trace_event(
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
-                c"V8.SnapshotCreate".as_ptr(),
-                ptr::null(),
+                c"V8.SnapshotCreate".p(),
+                Ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
             );
-            ScopedTracer::initialize(
-                &raw mut trace_event_unique_tracer,
+            trace_event_unique_tracer.initialize(
                 trace_event_unique_category_group_enabled,
-                c"V8.SnapshotCreate".as_ptr(),
+                c"V8.SnapshotCreate".p(),
                 h,
             );
         }
         // DCHECK_EQ(contexts->size(), embedder_fields_serializers.size());
         // DCHECK_GT(contexts->size(), 0);
         let _scope = rt::scoped(HandleScope::new(isolate));
-        Flags::bitor_assign(&raw mut flags, Self::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
-        let num_contexts = VectorContextTagged::size(contexts) as i32;
+        flags.bitor_assign(Self::ALLOW_SERIALIZING_ALL_TRUSTED_OBJECTS);
+        let num_contexts = contexts.size() as i32;
         let profile = V8_FLAGS.profile_deserialization.to_value();
-        let mut timer = ElapsedTimer::new();
+        let timer = ElapsedTimer::new();
         let mut ro_ms: f64 = 0.0;
         let mut startup_ms: f64 = 0.0;
         let mut shared_heap_ms: f64 = 0.0;
-        rt::scoped!(vector<f64, allocator<f64>>, context_ms = vector::<f64, allocator<f64>>::with_n_and_value_2(num_contexts as usize, &0.0));
+        rt::scoped!(vector<f64, allocator<f64>>, context_ms = vector::<f64, allocator<f64>>::with_n_and_value_2(num_contexts as usize, Ptr::to(&mut 0.0)));
         if profile {
-            ElapsedTimer::start(&raw mut timer);
+            timer.start();
         }
         rt::object!(read_only_serializer = ReadOnlySerializer::construct(isolate, flags));
-        ReadOnlySerializer::serialize(read_only_serializer);
+        read_only_serializer.serialize();
         if profile {
-            ro_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
+            ro_ms += timer.elapsed().in_milliseconds_f();
         }
         // TODO(v8:6593): generalize rehashing, and remove this flag.
-        let mut can_be_rehashed = RootsSerializer::can_be_rehashed(read_only_serializer as *const RootsSerializer);
+        let mut can_be_rehashed = read_only_serializer.can_be_rehashed();
         rt::object!(shared_heap_serializer = SharedHeapSerializer::construct(isolate, flags));
         if profile {
-            ElapsedTimer::restart(&raw mut timer);
+            timer.restart();
         }
         rt::object!(startup_serializer = StartupSerializer::construct(isolate, flags, shared_heap_serializer));
-        StartupSerializer::serialize_strong_references(startup_serializer, no_gc);
+        startup_serializer.serialize_strong_references(no_gc);
         if profile {
-            startup_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
+            startup_ms += timer.elapsed().in_milliseconds_f();
         }
         // Serialize each context with a new serializer.
         rt::scoped!(
-            vector<*mut SnapshotData, allocator<*mut SnapshotData>>,
-            context_snapshots = vector::<*mut SnapshotData, allocator<*mut SnapshotData>>::new()
+            vector<Ptr<SnapshotData>, allocator<Ptr<SnapshotData>>>,
+            context_snapshots = vector::<Ptr<SnapshotData>, allocator<Ptr<SnapshotData>>>::new()
         );
-        vector::reserve(&raw mut context_snapshots, num_contexts as usize);
+        context_snapshots.reserve(num_contexts as usize);
         rt::scoped!(vector<i32, allocator<i32>>, context_allocation_sizes = vector::<i32, allocator<i32>>::new());
         for i in 0..num_contexts {
             if profile {
-                ElapsedTimer::restart(&raw mut timer);
+                timer.restart();
             }
             rt::object!(
                 context_serializer = ContextSerializer::construct(
                     isolate,
                     flags,
                     startup_serializer,
-                    *vector::index(embedder_fields_serializers, i as usize)
+                    *embedder_fields_serializers.index(i as usize)
                 )
             );
-            ContextSerializer::serialize(context_serializer, VectorContextTagged::at_mut(contexts, i as usize), no_gc);
-            can_be_rehashed = can_be_rehashed && ContextSerializer::can_be_rehashed(context_serializer);
-            let p = rt::operator_new(size_of::<SnapshotData>()) as *mut SnapshotData;
-            SnapshotData::construct(p, context_serializer as *const Serializer);
-            vector::push_back(&raw mut context_snapshots, p);
+            context_serializer.serialize(contexts.at_mut(i as usize), no_gc);
+            can_be_rehashed = can_be_rehashed && context_serializer.can_be_rehashed();
+            context_snapshots.push_back_move({
+                let p = rt::operator_new(size_of::<SnapshotData>()).cast::<SnapshotData>();
+                p.construct(context_serializer.cast());
+                p
+            });
             if profile {
-                *vector::index_mut(&raw mut context_ms, i as usize) =
-                    TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
+                *context_ms.index_mut(i as usize).m() = timer.elapsed().in_milliseconds_f();
             }
             if V8_FLAGS.serialization_statistics.to_value() {
-                vector::push_back(
-                    &raw mut context_allocation_sizes,
-                    Serializer::total_allocation_size(context_serializer as *const Serializer),
-                );
+                context_allocation_sizes.push_back_move(context_serializer.total_allocation_size());
             }
         }
         if profile {
-            ElapsedTimer::restart(&raw mut timer);
+            timer.restart();
         }
-        StartupSerializer::serialize_weak_references_and_deferred(startup_serializer);
-        can_be_rehashed =
-            can_be_rehashed && RootsSerializer::can_be_rehashed(startup_serializer as *const RootsSerializer);
-        StartupSerializer::check_no_dirty_finalization_registries(startup_serializer);
+        startup_serializer.serialize_weak_references_and_deferred();
+        can_be_rehashed = can_be_rehashed && startup_serializer.can_be_rehashed();
+        startup_serializer.check_no_dirty_finalization_registries();
         if profile {
-            startup_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            ElapsedTimer::restart(&raw mut timer);
+            startup_ms += timer.elapsed().in_milliseconds_f();
+            timer.restart();
         }
-        SharedHeapSerializer::finalize_serialization(shared_heap_serializer);
-        can_be_rehashed =
-            can_be_rehashed && RootsSerializer::can_be_rehashed(shared_heap_serializer as *const RootsSerializer);
+        shared_heap_serializer.finalize_serialization();
+        can_be_rehashed = can_be_rehashed && shared_heap_serializer.can_be_rehashed();
         if profile {
-            shared_heap_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
+            shared_heap_ms += timer.elapsed().in_milliseconds_f();
         }
         if V8_FLAGS.serialization_statistics.to_value() {
-            rt::dcheck!(Serializer::total_allocation_size(read_only_serializer as *const Serializer) != 0);
-            rt::dcheck!(Serializer::total_allocation_size(startup_serializer as *const Serializer) != 0);
+            rt::dcheck!(Serializer::total_allocation_size(&*read_only_serializer) != 0);
+            rt::dcheck!(Serializer::total_allocation_size(&*startup_serializer) != 0);
             // The shared heap snapshot can be empty, no problem.
             // DCHECK_NE(shared_heap_serializer.total_allocation_size(), 0);
-            let mut per_isolate_allocation_size =
-                Serializer::total_allocation_size(startup_serializer as *const Serializer);
-            let per_process_allocation_size =
-                Serializer::total_allocation_size(read_only_serializer as *const Serializer);
+            let mut per_isolate_allocation_size = startup_serializer.total_allocation_size();
+            let per_process_allocation_size = read_only_serializer.total_allocation_size();
             // TODO(jgruber): At snapshot-generation time we don't know whether the
             // shared heap snapshot will actually be shared at runtime, or if it will
             // be deserialized into each isolate. Conservatively account to per-isolate
             // memory here.
-            per_isolate_allocation_size = per_isolate_allocation_size
-                .wrapping_add(Serializer::total_allocation_size(shared_heap_serializer as *const Serializer));
+            per_isolate_allocation_size =
+                per_isolate_allocation_size.wrapping_add(shared_heap_serializer.total_allocation_size());
             // These prints must match the regexp in test/memory/Memory.json
-            printf(c"Deserialization will allocate:\n".as_ptr(), rt::va!());
-            printf(c"%10d bytes per process\n".as_ptr(), rt::va!(per_process_allocation_size));
-            printf(c"%10d bytes per isolate\n".as_ptr(), rt::va!(per_isolate_allocation_size));
+            printf(c"Deserialization will allocate:\n".p(), rt::va!());
+            printf(c"%10d bytes per process\n".p(), rt::va!(per_process_allocation_size));
+            printf(c"%10d bytes per isolate\n".p(), rt::va!(per_isolate_allocation_size));
             for i in 0..num_contexts {
                 // DCHECK_NE(context_allocation_sizes[i], 0);
                 printf(
-                    c"%10d bytes per context #%d\n".as_ptr(),
-                    rt::va!(*vector::index_mut(&raw mut context_allocation_sizes, i as usize), i),
+                    c"%10d bytes per context #%d\n".p(),
+                    rt::va!(*context_allocation_sizes.index_mut(i as usize), i),
                 );
             }
-            printf(c"\n".as_ptr(), rt::va!());
+            printf(c"\n".p(), rt::va!());
         }
         if profile {
-            ElapsedTimer::restart(&raw mut timer);
+            timer.restart();
         }
-        rt::object!(read_only_snapshot = SnapshotData::construct(read_only_serializer as *const Serializer));
+        rt::object!(read_only_snapshot = SnapshotData::construct(read_only_serializer.cast()));
         if profile {
-            ro_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            ElapsedTimer::restart(&raw mut timer);
+            ro_ms += timer.elapsed().in_milliseconds_f();
+            timer.restart();
         }
-        rt::object!(shared_heap_snapshot = SnapshotData::construct(shared_heap_serializer as *const Serializer));
+        rt::object!(shared_heap_snapshot = SnapshotData::construct(shared_heap_serializer.cast()));
         if profile {
-            shared_heap_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            ElapsedTimer::restart(&raw mut timer);
+            shared_heap_ms += timer.elapsed().in_milliseconds_f();
+            timer.restart();
         }
-        rt::object!(startup_snapshot = SnapshotData::construct(startup_serializer as *const Serializer));
+        rt::object!(startup_snapshot = SnapshotData::construct(startup_serializer.cast()));
         if profile {
-            startup_ms += TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
+            startup_ms += timer.elapsed().in_milliseconds_f();
             printf(
-                c"[Serializing read-only space (%d bytes) took %0.3f ms]\n".as_ptr(),
-                rt::va!(SnapshotData::raw_data(read_only_snapshot).length(), ro_ms),
+                c"[Serializing read-only space (%d bytes) took %0.3f ms]\n".p(),
+                rt::va!(read_only_snapshot.raw_data().length(), ro_ms),
             );
             printf(
-                c"[Serializing isolate (%d bytes) took %0.3f ms]\n".as_ptr(),
-                rt::va!(SnapshotData::raw_data(startup_snapshot).length(), startup_ms),
+                c"[Serializing isolate (%d bytes) took %0.3f ms]\n".p(),
+                rt::va!(startup_snapshot.raw_data().length(), startup_ms),
             );
             printf(
-                c"[Serializing shared heap (%d bytes) took %0.3f ms]\n".as_ptr(),
-                rt::va!(SnapshotData::raw_data(shared_heap_snapshot).length(), shared_heap_ms),
+                c"[Serializing shared heap (%d bytes) took %0.3f ms]\n".p(),
+                rt::va!(shared_heap_snapshot.raw_data().length(), shared_heap_ms),
             );
             for i in 0..num_contexts {
                 printf(
-                    c"[Serializing context #%d (%d bytes) took %0.3f ms]\n".as_ptr(),
+                    c"[Serializing context #%d (%d bytes) took %0.3f ms]\n".p(),
                     rt::va!(
                         i,
-                        SnapshotData::raw_data(*vector::index_mut(&raw mut context_snapshots, i as usize)).length(),
-                        *vector::index_mut(&raw mut context_ms, i as usize)
+                        (*context_snapshots.index_mut(i as usize)).raw_data().length(),
+                        *context_ms.index_mut(i as usize)
                     ),
                 );
             }
         }
-        let result = SnapshotImpl::create_snapshot_blob(
+        let mut result = SnapshotImpl::create_snapshot_blob(
             startup_snapshot,
             read_only_snapshot,
             shared_heap_snapshot,
-            &raw const context_snapshots,
+            context_snapshots.p(),
             can_be_rehashed,
         );
-        let mut begin = vector::begin_mut(&raw mut context_snapshots);
-        let end = vector::end_mut(&raw mut context_snapshots);
+        let begin = context_snapshots.begin_mut();
+        let end = context_snapshots.end_mut();
         while !eq_wrap_iter(begin, end) {
-            let ptr = *begin.deref() as *const SnapshotData;
-            if !(ptr as *mut SnapshotData).is_null() {
-                SnapshotData::delete(ptr as *mut SnapshotData);
+            let ptr = *begin.deref();
+            if !ptr.is_null() {
+                ptr.delete();
             }
-            __wrap_iter::<*mut *mut SnapshotData>::inc(&raw mut begin);
+            begin.inc();
         }
-        check!(Self::verify_checksum(&raw const result), c"Snapshot::VerifyChecksum(&result)");
+        check!(Self::verify_checksum(result.p()), c"Snapshot::VerifyChecksum(&result)");
         result
     }
 }
 
-pub static TRACE_EVENT_UNIQUE_ATOMIC412: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC411: rt::Global<isize> = rt::Global::new(0);
 
 #[cfg(not(feature = "libv8.so"))]
 impl SnapshotImpl {
     pub unsafe fn create_snapshot_blob(
-        startup_snapshot_in: *const SnapshotData,
-        read_only_snapshot_in: *const SnapshotData,
-        shared_heap_snapshot_in: *const SnapshotData,
-        context_snapshots_in: *const vector<*mut SnapshotData, allocator<*mut SnapshotData>>,
+        startup_snapshot_in: Ptr<SnapshotData>,
+        read_only_snapshot_in: Ptr<SnapshotData>,
+        shared_heap_snapshot_in: Ptr<SnapshotData>,
+        context_snapshots_in: Ptr<vector<Ptr<SnapshotData>, allocator<Ptr<SnapshotData>>>>,
         can_be_rehashed: bool,
     ) -> StartupData {
         let mut trace_event_unique_category_group_enabled =
-            acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC538.p()) as usize as *const u8;
+            Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC537.p().raw()) as usize as *mut u8);
         if trace_event_unique_category_group_enabled.is_null() {
-            trace_event_unique_category_group_enabled = TracingController::dyn_get_category_group_enabled(
-                TraceEventHelper::get_tracing_controller(),
-                c"v8".as_ptr(),
-            );
+            trace_event_unique_category_group_enabled =
+                TraceEventHelper::get_tracing_controller().dyn_get_category_group_enabled(c"v8".p());
             release_store_isize(
-                TRACE_EVENT_UNIQUE_ATOMIC538.p(),
-                trace_event_unique_category_group_enabled as usize as isize,
+                TRACE_EVENT_UNIQUE_ATOMIC537.p().raw(),
+                trace_event_unique_category_group_enabled.raw() as usize as isize,
             );
         }
         rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
-        if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+        if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
             & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                 | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
             != 0
@@ -894,16 +839,15 @@ impl SnapshotImpl {
             let h = add_trace_event(
                 b'X' as i8,
                 trace_event_unique_category_group_enabled,
-                c"V8.SnapshotCompress".as_ptr(),
-                ptr::null(),
+                c"V8.SnapshotCompress".p(),
+                Ptr::null(),
                 NO_ID,
                 NO_ID,
                 0,
             );
-            ScopedTracer::initialize(
-                &raw mut trace_event_unique_tracer,
+            trace_event_unique_tracer.initialize(
                 trace_event_unique_category_group_enabled,
-                c"V8.SnapshotCompress".as_ptr(),
+                c"V8.SnapshotCompress".p(),
                 h,
             );
         }
@@ -913,24 +857,24 @@ impl SnapshotImpl {
         let read_only_snapshot = read_only_snapshot_in;
         let shared_heap_snapshot = shared_heap_snapshot_in;
         let context_snapshots = context_snapshots_in;
-        let num_contexts = vector::size(context_snapshots) as u32;
+        let num_contexts = context_snapshots.size() as u32;
         let read_only_offset = Self::read_only_snapshot_offset(num_contexts as i32);
         let mut total_length = read_only_offset as usize;
-        total_length = total_length.wrapping_add(SnapshotData::raw_data(read_only_snapshot).length() as usize);
-        total_length = total_length.wrapping_add(SnapshotData::raw_data(startup_snapshot).length() as usize);
-        total_length = total_length.wrapping_add(SnapshotData::raw_data(shared_heap_snapshot).length() as usize);
-        for context_snapshot in rt::values(vector::begin(context_snapshots).__i, vector::end(context_snapshots).__i) {
-            total_length = total_length.wrapping_add(SnapshotData::raw_data(context_snapshot).length() as usize);
+        total_length = total_length.wrapping_add(read_only_snapshot.raw_data().length() as usize);
+        total_length = total_length.wrapping_add(startup_snapshot.raw_data().length() as usize);
+        total_length = total_length.wrapping_add(shared_heap_snapshot.raw_data().length() as usize);
+        for context_snapshot in rt::values(context_snapshots.begin().__i, context_snapshots.end().__i) {
+            total_length = total_length.wrapping_add(context_snapshot.raw_data().length() as usize);
         }
         let total_length_int = checked_cast_i32_usize(total_length);
-        let data = rt::operator_new_array(rt::array_size::<i8>(total_length_int as usize, 0)) as *mut i8;
+        let data = rt::operator_new_array(rt::array_size::<i8>(total_length_int as usize, 0)).cast::<i8>();
         // Zero out pre-payload data. Part of that is only used for padding.
-        rt::memset(data as *mut rt::c_void, 0i32, read_only_offset as usize);
+        rt::memset(data.cast::<rt::c_void>(), 0i32, read_only_offset as usize);
         Self::set_header_value(data, Self::NUMBER_OF_CONTEXTS_OFFSET, num_contexts);
         Self::set_header_value(data, Self::REHASHABILITY_OFFSET, if can_be_rehashed { 1i32 } else { 0i32 } as u32);
         // Write version string into snapshot data.
         rt::memset_inline(
-            data.offset(Self::VERSION_STRING_OFFSET as isize) as *mut rt::c_void,
+            data.offset(Self::VERSION_STRING_OFFSET as isize).cast::<rt::c_void>(),
             0i32,
             Self::VERSION_STRING_LENGTH as usize,
         );
@@ -943,140 +887,140 @@ impl SnapshotImpl {
         // When the blob is page-aligned in the executable, this allows the
         // RO space image within it to also be page-aligned.
         rt::dcheck!(payload_offset == read_only_offset);
-        let mut payload_length = SnapshotData::raw_data(read_only_snapshot).length() as u32;
+        let mut payload_length = read_only_snapshot.raw_data().length() as u32;
         copy_bytes(
             data.offset(payload_offset as isize),
-            SnapshotData::raw_data(read_only_snapshot).begin() as *const i8,
+            read_only_snapshot.raw_data().begin().cast(),
             payload_length as usize,
         );
         Self::set_header_value(
             data,
             Self::READ_ONLY_SNAPSHOT_CHECKSUM_OFFSET,
-            checksum(vector_of_with_size(data.offset(payload_offset as isize) as *const u8, payload_length as usize)),
+            checksum(vector_of_with_size(data.offset(payload_offset as isize).cast(), payload_length as usize)),
         );
         if V8_FLAGS.serialization_statistics.to_value() {
             // These prints must match the regexp in test/memory/Memory.json
-            printf(c"Snapshot blob consists of:\n".as_ptr(), rt::va!());
-            printf(c"%10d bytes for read-only\n".as_ptr(), rt::va!(payload_length));
+            printf(c"Snapshot blob consists of:\n".p(), rt::va!());
+            printf(c"%10d bytes for read-only\n".p(), rt::va!(payload_length));
         }
         payload_offset = payload_offset.wrapping_add(payload_length);
         // Startup snapshot (isolate-specific data).
         Self::set_header_value(data, Self::STARTUP_OFFSET_OFFSET, payload_offset);
-        payload_length = SnapshotData::raw_data(startup_snapshot).length() as u32;
+        payload_length = startup_snapshot.raw_data().length() as u32;
         copy_bytes(
             data.offset(payload_offset as isize),
-            SnapshotData::raw_data(startup_snapshot).begin() as *const i8,
+            startup_snapshot.raw_data().begin().cast(),
             payload_length as usize,
         );
         if V8_FLAGS.serialization_statistics.to_value() {
-            printf(c"%10d bytes for startup\n".as_ptr(), rt::va!(payload_length));
+            printf(c"%10d bytes for startup\n".p(), rt::va!(payload_length));
         }
         payload_offset = payload_offset.wrapping_add(payload_length);
         // Shared heap.
         Self::set_header_value(data, Self::SHARED_HEAP_OFFSET_OFFSET, payload_offset);
-        payload_length = SnapshotData::raw_data(shared_heap_snapshot).length() as u32;
+        payload_length = shared_heap_snapshot.raw_data().length() as u32;
         copy_bytes(
             data.offset(payload_offset as isize),
-            SnapshotData::raw_data(shared_heap_snapshot).begin() as *const i8,
+            shared_heap_snapshot.raw_data().begin().cast(),
             payload_length as usize,
         );
         if V8_FLAGS.serialization_statistics.to_value() {
             // These prints must match the regexp in test/memory/Memory.json
-            printf(c"%10d bytes for shared heap\n".as_ptr(), rt::va!(payload_length));
+            printf(c"%10d bytes for shared heap\n".p(), rt::va!(payload_length));
         }
         payload_offset = payload_offset.wrapping_add(payload_length);
         // Context snapshots (context-specific data).
         for i in 0..num_contexts {
             Self::set_header_value(data, Self::context_snapshot_offset_offset(i as i32), payload_offset);
-            let context_snapshot = *vector::index(context_snapshots, i as usize);
-            payload_length = SnapshotData::raw_data(context_snapshot).length() as u32;
+            let context_snapshot = *context_snapshots.index(i as usize);
+            payload_length = context_snapshot.raw_data().length() as u32;
             copy_bytes(
                 data.offset(payload_offset as isize),
-                SnapshotData::raw_data(context_snapshot).begin() as *const i8,
+                context_snapshot.raw_data().begin().cast(),
                 payload_length as usize,
             );
             if V8_FLAGS.serialization_statistics.to_value() {
                 // These prints must match the regexp in test/memory/Memory.json
-                printf(c"%10d bytes for context #%d\n".as_ptr(), rt::va!(payload_length, i));
+                printf(c"%10d bytes for context #%d\n".p(), rt::va!(payload_length, i));
             }
             payload_offset = payload_offset.wrapping_add(payload_length);
         }
         if V8_FLAGS.serialization_statistics.to_value() {
-            printf(c"\n".as_ptr(), rt::va!());
+            printf(c"\n".p(), rt::va!());
         }
         rt::dcheck!(total_length == payload_offset as usize);
-        let result = StartupData { data: data, raw_size: total_length_int };
-        Self::set_header_value(data, Self::CHECKSUM_OFFSET, checksum(Self::checksummed_content(&raw const result)));
+        let mut result = StartupData { data, raw_size: total_length_int };
+        Self::set_header_value(data, Self::CHECKSUM_OFFSET, checksum(Self::checksummed_content(result.p())));
         result
     }
 }
 
-pub static TRACE_EVENT_UNIQUE_ATOMIC538: rt::Global<isize> = rt::Global::new(0);
+pub static TRACE_EVENT_UNIQUE_ATOMIC537: rt::Global<isize> = rt::Global::new(0);
 
 impl SnapshotImpl {
-    pub unsafe fn extract_num_contexts(data: *const StartupData) -> u32 {
+    pub unsafe fn extract_num_contexts(data: Ptr<StartupData>) -> u32 {
         Self::get_header_value(data, Self::NUMBER_OF_CONTEXTS_OFFSET)
     }
 }
 
 impl Snapshot {
-    pub unsafe fn get_expected_checksum(data: *const StartupData) -> u32 {
+    pub unsafe fn get_expected_checksum(data: Ptr<StartupData>) -> u32 {
         SnapshotImpl::get_header_value(data, SnapshotImpl::CHECKSUM_OFFSET)
     }
 
-    pub unsafe fn calculate_checksum(data: *const StartupData) -> u32 {
+    pub unsafe fn calculate_checksum(data: Ptr<StartupData>) -> u32 {
         checksum(SnapshotImpl::checksummed_content(data))
     }
 
-    pub unsafe fn verify_checksum(data: *const StartupData) -> bool {
-        let mut timer = ElapsedTimer::new();
+    pub unsafe fn verify_checksum(data: Ptr<StartupData>) -> bool {
+        let timer = ElapsedTimer::new();
         if V8_FLAGS.profile_deserialization.to_value() {
-            ElapsedTimer::start(&raw mut timer);
+            timer.start();
         }
         let expected = Self::get_expected_checksum(data);
         let result = Self::calculate_checksum(data);
         if V8_FLAGS.profile_deserialization.to_value() {
-            let ms = TimeDelta::in_milliseconds_f(&ElapsedTimer::elapsed(&raw const timer));
-            printf(c"[Verifying snapshot checksum took %0.3f ms]\n".as_ptr(), rt::va!(ms));
+            let ms = timer.elapsed().in_milliseconds_f();
+            printf(c"[Verifying snapshot checksum took %0.3f ms]\n".p(), rt::va!(ms));
         }
         result == expected
     }
 }
 
 impl SnapshotImpl {
-    pub unsafe fn extract_context_offset(data: *const StartupData, index: u32) -> u32 {
+    pub unsafe fn extract_context_offset(data: Ptr<StartupData>, index: u32) -> u32 {
         // Extract the offset of the context at a given index from the StartupData,
         // and check that it is within bounds.
         let context_offset = Self::get_header_value(data, Self::context_snapshot_offset_offset(index as i32));
-        check_lt_2!(context_offset, (*data).raw_size as u32, c"context_offset < static_cast<uint32_t>(data->raw_size)");
+        check_lt!(context_offset, data.raw_size as u32, c"context_offset < static_cast<uint32_t>(data->raw_size)");
         context_offset
     }
 }
 
 impl Snapshot {
-    pub unsafe fn extract_rehashability(data: *const StartupData) -> bool {
+    pub unsafe fn extract_rehashability(data: Ptr<StartupData>) -> bool {
         let rehashability = SnapshotImpl::get_header_value(data, SnapshotImpl::REHASHABILITY_OFFSET);
         check_implies!(rehashability != 0, rehashability == 1, c"rehashability != 0 implies rehashability == 1");
         rehashability != 0
     }
 
-    pub unsafe fn extract_read_only_snapshot_checksum(data: *const StartupData) -> u32 {
+    pub unsafe fn extract_read_only_snapshot_checksum(data: Ptr<StartupData>) -> u32 {
         SnapshotImpl::get_header_value(data, SnapshotImpl::READ_ONLY_SNAPSHOT_CHECKSUM_OFFSET)
     }
 }
 
-pub unsafe fn extract_data(snapshot: *const StartupData, start_offset: u32, end_offset: u32) -> ConstVector<u8> {
-    check_lt_2!(start_offset, end_offset, c"start_offset < end_offset");
-    let _cmp = cmp_lt_impl_lhs(end_offset, (*snapshot).raw_size);
+pub unsafe fn extract_data(snapshot: Ptr<StartupData>, start_offset: u32, end_offset: u32) -> Vector<u8> {
+    check_lt!(start_offset, end_offset, c"start_offset < end_offset");
+    let _cmp = cmp_lt_impl(end_offset, snapshot.raw_size);
     rt::check!(_cmp, v8_fatal, c"end_offset < snapshot->raw_size");
     let length = end_offset.wrapping_sub(start_offset);
-    let data = (*snapshot).data.offset(start_offset as isize) as *const u8;
-    ConstVector::with_data(data, length as usize)
+    let data = snapshot.data.offset(start_offset as isize).cast::<u8>();
+    Vector::with_data(data, length as usize)
 }
 
 impl SnapshotImpl {
     // DCHECK(Snapshot::SnapshotIsValid(data));
-    pub unsafe fn extract_startup_data(data: *const StartupData) -> ConstVector<u8> {
+    pub unsafe fn extract_startup_data(data: Ptr<StartupData>) -> Vector<u8> {
         extract_data(
             data,
             Self::get_header_value(data, Self::STARTUP_OFFSET_OFFSET),
@@ -1084,7 +1028,7 @@ impl SnapshotImpl {
         )
     }
 
-    pub unsafe fn extract_read_only_data(data: *const StartupData) -> ConstVector<u8> {
+    pub unsafe fn extract_read_only_data(data: Ptr<StartupData>) -> Vector<u8> {
         // DCHECK(Snapshot::SnapshotIsValid(data));
         let num_contexts = Self::extract_num_contexts(data);
         extract_data(
@@ -1095,7 +1039,7 @@ impl SnapshotImpl {
     }
 
     // DCHECK(Snapshot::SnapshotIsValid(data));
-    pub unsafe fn extract_shared_heap_data(data: *const StartupData) -> ConstVector<u8> {
+    pub unsafe fn extract_shared_heap_data(data: Ptr<StartupData>) -> Vector<u8> {
         extract_data(
             data,
             Self::get_header_value(data, Self::SHARED_HEAP_OFFSET_OFFSET),
@@ -1103,136 +1047,126 @@ impl SnapshotImpl {
         )
     }
 
-    pub unsafe fn extract_context_data(data: *const StartupData, index: u32) -> ConstVector<u8> {
+    pub unsafe fn extract_context_data(data: Ptr<StartupData>, index: u32) -> Vector<u8> {
         let num_contexts = Self::extract_num_contexts(data);
-        check_lt_2!(index, num_contexts, c"index < num_contexts");
+        check_lt!(index, num_contexts, c"index < num_contexts");
         let context_offset = Self::extract_context_offset(data, index);
         let next_context_offset: u32;
         if index == num_contexts.wrapping_sub(1) {
-            next_context_offset = (*data).raw_size as u32;
+            next_context_offset = data.raw_size as u32;
         } else {
             next_context_offset = Self::extract_context_offset(data, index.wrapping_add(1));
-            let _cmp = cmp_lt_impl_lhs(next_context_offset, (*data).raw_size);
+            let _cmp = cmp_lt_impl(next_context_offset, data.raw_size);
             rt::check!(_cmp, v8_fatal, c"next_context_offset < data->raw_size");
         }
-        let context_data = (*data).data.offset(context_offset as isize) as *const u8;
+        let context_data = data.data.offset(context_offset as isize).cast::<u8>();
         let context_length = next_context_offset.wrapping_sub(context_offset);
-        ConstVector::with_data(context_data, context_length as usize)
+        Vector::with_data(context_data, context_length as usize)
     }
 
-    pub unsafe fn check_version(data: *const StartupData) {
+    pub unsafe fn check_version(data: Ptr<StartupData>) {
         if !Snapshot::version_is_valid(data) {
             rt::local!(version, [i8; Self::VERSION_STRING_LENGTH as usize]);
-            rt::memset_inline(version as *mut rt::c_void, 0i32, Self::VERSION_STRING_LENGTH as usize);
-            check_lt_2!(
+            rt::memset_inline(version.cast::<rt::c_void>(), 0i32, Self::VERSION_STRING_LENGTH as usize);
+            check_lt!(
                 Self::VERSION_STRING_OFFSET + Self::VERSION_STRING_LENGTH,
-                (*data).raw_size as u32,
+                data.raw_size as u32,
                 c"kVersionStringOffset + kVersionStringLength < static_cast<uint32_t>(data->raw_size)"
             );
-            Version::get_string(Vector::with_data(version as *mut i8, Self::VERSION_STRING_LENGTH as usize));
-            v8_fatal(c"Version mismatch between V8 binary and snapshot.\n#   V8 binary version: %.*s\n#    Snapshot version: %.*s\n# The snapshot consists of %d bytes and contains %d context(s).".as_ptr(), rt::va!(Self::VERSION_STRING_LENGTH, version as *mut i8, Self::VERSION_STRING_LENGTH, (*data).data.offset(Self::VERSION_STRING_OFFSET as isize), (*data).raw_size, Self::extract_num_contexts(data)));
+            Version::get_string(Vector::with_data(version.cast(), Self::VERSION_STRING_LENGTH as usize));
+            v8_fatal(c"Version mismatch between V8 binary and snapshot.\n#   V8 binary version: %.*s\n#    Snapshot version: %.*s\n# The snapshot consists of %d bytes and contains %d context(s).".p(), rt::va!(Self::VERSION_STRING_LENGTH, version.cast::<i8>(), Self::VERSION_STRING_LENGTH, data.data.offset(Self::VERSION_STRING_OFFSET as isize), data.raw_size, Self::extract_num_contexts(data)));
         }
     }
 }
 
 pub unsafe fn run_extra_code(
-    isolate: *mut v8_isolate::Isolate,
+    isolate: Ptr<v8_isolate::Isolate>,
     context: Local<v8_context::Context>,
-    utf8_source: *const i8,
-    name: *const i8,
+    utf8_source: Ptr<i8>,
+    name: Ptr<i8>,
 ) -> bool {
     rt::object!(context_scope = ContextScope::construct(context));
     rt::object!(try_catch = TryCatch::construct(isolate));
     let mut source_string = Local::<String>::new();
-    if !MaybeLocal::to_local(
-        &String::new_from_utf8(isolate, utf8_source, NewStringType::Normal, -1),
-        &raw mut source_string,
-    ) {
+    if !String::new_from_utf8(isolate, utf8_source, NewStringType::Normal, -1).to_local(source_string.p()) {
         return false;
     }
     let resource_name =
-        MaybeLocal::to_local_checked(&mut String::new_from_utf8(isolate, name, NewStringType::Normal, -1));
+        Ptr::to(&mut String::new_from_utf8(isolate, name, NewStringType::Normal, -1)).to_local_checked();
     rt::local!(
         origin = ScriptOrigin::construct(
-            Local::<Value>::from_local(resource_name),
+            Local::from_local(resource_name),
             0,
             0,
             false,
             -1,
-            Local::<Value>::new(),
+            Local::new(),
             false,
             false,
             false,
-            Local::<Data>::new()
+            Local::new()
         )
     );
     rt::scoped!(
         ScriptCompilerSource,
-        source = ScriptCompilerSource::with_origin(source_string, origin, ptr::null_mut(), ptr::null_mut())
+        source = ScriptCompilerSource::with_origin(source_string, origin, Ptr::null(), Ptr::null())
     );
     let mut script = Local::<v8_script::Script>::new();
-    if !MaybeLocal::to_local(
-        &ScriptCompiler::compile(
-            context,
-            &raw mut source,
-            ScriptCompiler::NO_COMPILE_OPTIONS,
-            NoCacheReason::NoCacheNoReason,
-        ),
-        &raw mut script,
-    ) {
+    if !ScriptCompiler::compile(context, source.p(), ScriptCompiler::NO_COMPILE_OPTIONS, NoCacheReason::NoCacheNoReason)
+        .to_local(script.p())
+    {
         return false;
     }
-    if v8_script::Script::run(Local::arrow(&raw const script), context).is_empty() {
+    if script.run(context).is_empty() {
         return false;
     }
-    check!(!TryCatch::has_caught(try_catch), c"!try_catch.HasCaught()");
+    check!(!try_catch.has_caught(), c"!try_catch.HasCaught()");
     true
 }
 
 pub unsafe fn create_snapshot_data_blob_internal_snapshot_creator(
     function_code_handling: FunctionCodeHandling,
-    embedded_source: *const i8,
-    snapshot_creator: *mut SnapshotCreator,
+    embedded_source: Ptr<i8>,
+    snapshot_creator: Ptr<SnapshotCreator>,
     serializer_flags: Flags<u32, u32, u32>,
 ) -> StartupData {
     let creator = SnapshotCreatorImpl::from_snapshot_creator(snapshot_creator);
     {
-        let v8_isolate = SnapshotCreatorImpl::isolate(creator) as *mut v8_isolate::Isolate;
+        let v8_isolate = creator.isolate().cast::<v8_isolate::Isolate>();
         let _scope = rt::scoped(v8_local_handle::HandleScope::new(v8_isolate));
         let context = v8_context::Context::make(
             v8_isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        if !embedded_source.is_null() && !run_extra_code(v8_isolate, context, embedded_source, c"<embedded>".as_ptr()) {
-            return StartupData { data: ptr::null(), raw_size: 0 };
+        if !embedded_source.is_null() && !run_extra_code(v8_isolate, context, embedded_source, c"<embedded>".p()) {
+            return StartupData { data: Ptr::null(), raw_size: 0 };
         }
-        SnapshotCreatorImpl::set_default_context(
-            creator,
-            Utils::open_direct_handle_context(Local::deref(&raw const context)),
+        creator.set_default_context(
+            Utils::open_direct_handle_context(context.deref()),
             SerializeEmbedderFieldsCallback::new(
-                SerializeInternalFieldsCallback::new(None, ptr::null_mut()),
-                SerializeContextDataCallback::new(None, ptr::null_mut()),
-                SerializeAPIWrapperCallback::new(None, ptr::null_mut()),
+                SerializeInternalFieldsCallback::new(None, Ptr::null()),
+                SerializeContextDataCallback::new(None, Ptr::null()),
+                SerializeAPIWrapperCallback::new(None, Ptr::null()),
             ),
         );
     }
-    SnapshotCreatorImpl::create_blob(creator, function_code_handling, serializer_flags)
+    creator.create_blob(function_code_handling, serializer_flags)
 }
 
 pub unsafe fn create_snapshot_data_blob_internal(
     function_code_handling: FunctionCodeHandling,
-    embedded_source: *const i8,
+    embedded_source: Ptr<i8>,
     serializer_flags: Flags<u32, u32, u32>,
 ) -> StartupData {
     rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, array_buffer_allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
     rt::object!(create_params = CreateParams::construct());
-    (*create_params).array_buffer_allocator = array_buffer_allocator.get();
+    create_params.m().array_buffer_allocator = array_buffer_allocator.get();
     rt::object!(creator = SnapshotCreator::construct(create_params));
     create_snapshot_data_blob_internal_snapshot_creator(
         function_code_handling,
@@ -1244,14 +1178,14 @@ pub unsafe fn create_snapshot_data_blob_internal(
 
 pub unsafe fn create_snapshot_data_blob_internal_for_inspector_test(
     function_code_handling: FunctionCodeHandling,
-    embedded_source: *const i8,
+    embedded_source: Ptr<i8>,
 ) -> StartupData {
     create_snapshot_data_blob_internal(function_code_handling, embedded_source, Snapshot::DEFAULT_SERIALIZER_FLAGS)
 }
 
 pub unsafe fn warm_up_snapshot_data_blob_internal(
-    cold_snapshot_blob: StartupData,
-    warmup_source: *const i8,
+    mut cold_snapshot_blob: StartupData,
+    warmup_source: Ptr<i8>,
 ) -> StartupData {
     check!(
         cold_snapshot_blob.raw_size > 0 && !cold_snapshot_blob.data.is_null(),
@@ -1267,64 +1201,63 @@ pub unsafe fn warm_up_snapshot_data_blob_internal(
 
     rt::scoped!(unique_ptr<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>, allocator = unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(ArrayBufferAllocator::new_default_allocator()));
     rt::object!(params = CreateParams::construct());
-    (*params).snapshot_blob = &raw const cold_snapshot_blob;
-    (*params).array_buffer_allocator = allocator.get();
+    params.m().snapshot_blob = cold_snapshot_blob.p();
+    params.m().array_buffer_allocator = allocator.get();
     rt::object!(snapshot_creator = SnapshotCreator::construct(params));
-    let isolate = SnapshotCreator::get_isolate(snapshot_creator);
+    let isolate = snapshot_creator.get_isolate();
     {
         let _scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
         let context = v8_context::Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        if !run_extra_code(isolate, context, warmup_source, c"<warm-up>".as_ptr()) {
-            return StartupData { data: ptr::null(), raw_size: 0 };
+        if !run_extra_code(isolate, context, warmup_source, c"<warm-up>".p()) {
+            return StartupData { data: Ptr::null(), raw_size: 0 };
         }
     }
     {
         let _handle_scope = rt::scoped(v8_local_handle::HandleScope::new(isolate));
-        v8_isolate::Isolate::context_disposed_notification_context_dependants(isolate, ContextDependants::NoDependants);
+        isolate.context_disposed_notification_context_dependants(ContextDependants::NoDependants);
         let context = v8_context::Context::make(
             isolate,
-            ptr::null_mut(),
+            Ptr::null(),
             MaybeLocal::new(),
             MaybeLocal::new(),
-            DeserializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            ptr::null_mut(),
-            DeserializeContextDataCallback::new(None, ptr::null_mut()),
-            DeserializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            DeserializeInternalFieldsCallback::new(None, Ptr::null()),
+            Ptr::null(),
+            DeserializeContextDataCallback::new(None, Ptr::null()),
+            DeserializeAPIWrapperCallback::new(None, Ptr::null()),
         );
-        SnapshotCreator::set_default_context(
-            snapshot_creator,
+        snapshot_creator.set_default_context(
             context,
-            SerializeInternalFieldsCallback::new(None, ptr::null_mut()),
-            SerializeContextDataCallback::new(None, ptr::null_mut()),
-            SerializeAPIWrapperCallback::new(None, ptr::null_mut()),
+            SerializeInternalFieldsCallback::new(None, Ptr::null()),
+            SerializeContextDataCallback::new(None, Ptr::null()),
+            SerializeAPIWrapperCallback::new(None, Ptr::null()),
         );
     }
-    SnapshotCreator::create_blob(snapshot_creator, FunctionCodeHandling::Keep)
+    snapshot_creator.create_blob(FunctionCodeHandling::Keep)
 }
 
 impl SnapshotCreatorImpl {
-    pub unsafe fn init_internal(this: *mut Self, blob: *const StartupData) {
-        Isolate::enable_serializer((*this).isolate);
-        Isolate::enter((*this).isolate);
-        if !blob.is_null() && (*blob).raw_size > 0 {
-            Isolate::set_snapshot_blob((*this).isolate, blob);
-            Snapshot::initialize((*this).isolate);
+    pub unsafe fn init_internal(&self, blob: Ptr<StartupData>) {
+        self.isolate.enable_serializer();
+        self.isolate.enter();
+        if !blob.is_null() && blob.raw_size > 0 {
+            self.isolate.set_snapshot_blob(blob);
+            Snapshot::initialize(self.isolate);
         } else {
-            Isolate::init_without_snapshot((*this).isolate);
+            self.isolate.init_without_snapshot();
         }
-        BaselineBatchCompiler::set_enabled(Isolate::baseline_batch_compiler((*this).isolate), false);
+        self.isolate.baseline_batch_compiler().set_enabled(false);
         // Reserve a spot for the default context s.t. the call sequence of
         // set_default_context / add_context remains independent.
-        vector::push_back_move_3(&raw mut (*this).contexts, &mut SerializableContext::new());
+        self.contexts.push_back(Ptr::to(&mut SerializableContext::new()));
         // DCHECK_EQ(contexts.size(), DEFAULT_CONTEXT_INDEX + 1);
     }
 
@@ -1335,287 +1268,252 @@ impl SnapshotCreatorImpl {
     /// TODO(v8:14490): Refactor 1. to go through the public API and simplify this
     /// part of the internal snapshot creator.
     pub unsafe fn construct_with_isolate_and_api_external_references(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        api_external_references: *const isize,
-        existing_blob: *const StartupData,
+        &self,
+        isolate: Ptr<Isolate>,
+        api_external_references: Ptr<isize>,
+        existing_blob: Ptr<StartupData>,
         owns_isolate: bool,
     ) {
-        (*this).owns_isolate = owns_isolate;
-        (*this).isolate = if isolate.is_null() { Isolate::make() } else { isolate };
-        (*this).array_buffer_allocator = unique_ptr::with_ptr(ArrayBufferAllocator::new_default_allocator());
-        (*this).contexts = vector::new();
-        rt::dcheck!(!(*this).isolate.is_null());
-        Isolate::set_array_buffer_allocator((*this).isolate, (*this).array_buffer_allocator.get());
-        Isolate::set_api_external_references((*this).isolate, api_external_references);
-        Self::init_internal(
-            this,
-            if !existing_blob.is_null() { existing_blob } else { Snapshot::default_snapshot_blob() },
-        );
+        self.m().owns_isolate = owns_isolate;
+        self.m().isolate = if isolate.is_null() { Isolate::make() } else { isolate };
+        self.m().array_buffer_allocator =
+            unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::with_ptr(
+                ArrayBufferAllocator::new_default_allocator(),
+            );
+        self.m().contexts = vector::<SerializableContext, allocator<SerializableContext>>::new();
+        rt::dcheck!(!self.isolate.is_null());
+        self.isolate.set_array_buffer_allocator(self.array_buffer_allocator.get());
+        self.isolate.set_api_external_references(api_external_references);
+        self.init_internal(if !existing_blob.is_null() { existing_blob } else { Snapshot::default_snapshot_blob() });
     }
 
-    pub unsafe fn construct(this: *mut Self, params: *const CreateParams) {
-        Self::construct_with_isolate_and_owns_isolate(this, Isolate::make(), true, params);
+    pub unsafe fn construct(&self, params: Ptr<CreateParams>) {
+        self.construct_with_isolate_and_owns_isolate(Isolate::make(), true, params);
     }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate, params: *const CreateParams) {
-        Self::construct_with_isolate_and_owns_isolate(this, isolate, false, params);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>, params: Ptr<CreateParams>) {
+        self.construct_with_isolate_and_owns_isolate(isolate, false, params);
     }
 
     pub unsafe fn construct_with_isolate_and_owns_isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         owns_isolate: bool,
-        params: *const CreateParams,
+        params: Ptr<CreateParams>,
     ) {
-        (*this).owns_isolate = owns_isolate;
-        (*this).isolate = isolate;
-        (*this).array_buffer_allocator = unique_ptr::new();
-        (*this).contexts = vector::new();
+        self.m().owns_isolate = owns_isolate;
+        self.m().isolate = isolate;
+        self.m().array_buffer_allocator =
+            unique_ptr::<ArrayBufferAllocator, default_delete<ArrayBufferAllocator>>::new();
+        self.m().contexts = vector::<SerializableContext, allocator<SerializableContext>>::new();
         {
             rt::scoped!(
                 shared_ptr<ArrayBufferAllocator>,
-                allocator = shared_ptr::new_copy((*params).array_buffer_allocator_shared)
+                allocator = shared_ptr::new_copy(params.array_buffer_allocator_shared)
             );
             if allocator.to_bool() {
                 check!(
-                    (*params).array_buffer_allocator.is_null() || (*params).array_buffer_allocator == allocator.get(),
+                    params.array_buffer_allocator.is_null() || params.array_buffer_allocator == allocator.get(),
                     c"params.array_buffer_allocator == nullptr || params.array_buffer_allocator == allocator.get()"
                 );
-                Isolate::set_array_buffer_allocator((*this).isolate, allocator.get());
-                Isolate::set_array_buffer_allocator_shared(
-                    (*this).isolate,
-                    <shared_ptr<ArrayBufferAllocator>>::new_move(&raw mut allocator),
-                );
+                self.isolate.set_array_buffer_allocator(allocator.get());
+                self.isolate.set_array_buffer_allocator_shared(shared_ptr::new_move(allocator.p()));
             } else {
-                check_not_null!((*params).array_buffer_allocator, c"(params.array_buffer_allocator) != nullptr");
-                Isolate::set_array_buffer_allocator((*this).isolate, (*params).array_buffer_allocator);
+                check_not_null!(params.array_buffer_allocator, c"(params.array_buffer_allocator) != nullptr");
+                self.isolate.set_array_buffer_allocator(params.array_buffer_allocator);
             }
         }
-        Isolate::set_api_external_references((*this).isolate, (*params).external_references);
-        let mut cpp_heap = (*params).cpp_heap;
+        self.isolate.set_api_external_references(params.external_references);
+        let mut cpp_heap = params.cpp_heap;
         if cpp_heap.is_null() {
-            cpp_heap = unique_ptr::release(
+            cpp_heap = Ptr::to(
                 &mut rt::scoped(CppHeap::create(
                     V8::get_current_platform(),
-                    &rt::scoped(CppHeapCreateParams::new(&mut rt::scoped(VectorCustomSpaceBase::new()).0)).0,
+                    Ptr::to(
+                        &mut rt::scoped(CppHeapCreateParams::new(Ptr::to(
+                            &mut rt::scoped(VectorCustomSpaceBase::new()).0,
+                        )))
+                        .0,
+                    ),
                 ))
                 .0,
-            );
+            )
+            .release();
         }
-        Heap::configure_heap(Isolate::heap_mut((*this).isolate), &raw const (*params).constraints, cpp_heap);
-        Self::init_internal(
-            this,
-            if !(*params).snapshot_blob.is_null() {
-                (*params).snapshot_blob
-            } else {
-                Snapshot::default_snapshot_blob()
-            },
-        );
+        self.isolate.heap_mut().configure_heap(params.constraints.p(), cpp_heap);
+        self.init_internal(if !params.snapshot_blob.is_null() {
+            params.snapshot_blob
+        } else {
+            Snapshot::default_snapshot_blob()
+        });
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if ReadOnlySpace::writable(Heap::read_only_space(Isolate::heap_mut((*this).isolate))) {
+    pub unsafe fn destroy(&self) {
+        if self.isolate.heap_mut().read_only_space().writable() {
             // Finalize the RO heap in order to leave the Isolate in a consistent state.
-            ReadOnlyHeap::on_create_heap_objects_complete(Isolate::read_only_heap((*this).isolate), (*this).isolate);
+            self.isolate.read_only_heap().on_create_heap_objects_complete(self.isolate);
         }
         // Destroy leftover global handles (i.e. if create_blob was never called).
         let mut i: usize = 0;
-        while i < vector::size(&raw const (*this).contexts) {
-            rt::dcheck!(!Self::created(this));
-            GlobalHandles::destroy_with_location((*vector::index_mut(&raw mut (*this).contexts, i)).handle_location);
-            (*vector::index_mut(&raw mut (*this).contexts, i)).handle_location = ptr::null_mut();
+        while i < self.contexts.size() {
+            rt::dcheck!(!self.created());
+            GlobalHandles::destroy_with_location(self.contexts.index_mut(i).handle_location);
+            self.contexts.index_mut(i).m().handle_location = Ptr::null();
             i += 1;
         }
-        Isolate::exit((*this).isolate);
-        if (*this).owns_isolate {
-            Isolate::delete((*this).isolate);
+        self.isolate.exit();
+        if self.owns_isolate {
+            Isolate::delete(self.isolate);
         }
-        vector::destroy(&raw mut (*this).contexts);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).array_buffer_allocator);
+        self.contexts.destroy();
+        self.array_buffer_allocator.destroy::<(), (), (), ()>();
     }
 
     pub unsafe fn set_default_context(
-        this: *mut Self,
+        &self,
         context: DirectHandle<NativeContext>,
         callback: SerializeEmbedderFieldsCallback,
     ) {
         // DCHECK(contexts[DEFAULT_CONTEXT_INDEX].handle_location == nullptr);
         // DCHECK(!context.is_null());
-        rt::dcheck!(!Self::created(this));
-        check!(
-            Heap::contains(Isolate::heap_mut((*this).isolate), context.deref().base),
-            c"isolate_->heap()->Contains(*context)"
-        );
-        (*vector::index_mut(&raw mut (*this).contexts, Self::DEFAULT_CONTEXT_INDEX)).handle_location =
-            GlobalHandles::create(Isolate::global_handles((*this).isolate), context.deref()).base.location();
-        (*vector::index_mut(&raw mut (*this).contexts, Self::DEFAULT_CONTEXT_INDEX)).callback = callback;
+        rt::dcheck!(!self.created());
+        check!(self.isolate.heap_mut().contains(context.deref().base), c"isolate_->heap()->Contains(*context)");
+        self.contexts.index_mut(Self::DEFAULT_CONTEXT_INDEX).m().handle_location =
+            self.isolate.global_handles().create(context.deref()).base.location();
+        self.contexts.index_mut(Self::DEFAULT_CONTEXT_INDEX).m().callback = callback;
     }
 
     pub unsafe fn add_context(
-        this: *mut Self,
+        &self,
         context: DirectHandle<NativeContext>,
         mut callback: SerializeEmbedderFieldsCallback,
     ) -> usize {
         // DCHECK(!context.is_null());
-        rt::dcheck!(!Self::created(this));
-        check!(
-            Heap::contains(Isolate::heap_mut((*this).isolate), context.deref().base),
-            c"isolate_->heap()->Contains(*context)"
-        );
-        let index = vector::size(&raw const (*this).contexts).wrapping_sub(Self::FIRST_ADDTL_CONTEXT_INDEX);
-        vector::<SerializableContext, allocator<SerializableContext>>::emplace_back_with_2_args::<
-            *mut usize,
-            *mut SerializeEmbedderFieldsCallback,
-            *mut usize,
-            *mut SerializeEmbedderFieldsCallback,
-        >(
-            &raw mut (*this).contexts,
-            GlobalHandles::create(Isolate::global_handles((*this).isolate), context.deref()).base.location(),
-            &raw mut callback,
+        rt::dcheck!(!self.created());
+        check!(self.isolate.heap_mut().contains(context.deref().base), c"isolate_->heap()->Contains(*context)");
+        let index = self.contexts.size().wrapping_sub(Self::FIRST_ADDTL_CONTEXT_INDEX);
+        self.contexts.emplace_back_serializable_context(
+            self.isolate.global_handles().create(context.deref()).base.location(),
+            callback.p(),
         );
         index
     }
 
-    pub unsafe fn add_data_native_context(
-        this: *mut Self,
-        context: DirectHandle<NativeContext>,
-        object: usize,
-    ) -> usize {
-        check!(
-            Heap::contains(Isolate::heap_mut((*this).isolate), context.deref().base),
-            c"isolate_->heap()->Contains(*context)"
-        );
+    pub unsafe fn add_data_native_context(&self, context: DirectHandle<NativeContext>, object: usize) -> usize {
+        check!(self.isolate.heap_mut().contains(context.deref().base), c"isolate_->heap()->Contains(*context)");
         rt::dcheck!(object != NULL_ADDRESS);
-        rt::dcheck!(!Self::created(this));
-        let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let obj = DirectHandle::<Object>::with_object_object(TaggedObject::with_usize(object), (*this).isolate);
-        let mut list: DirectHandle<ArrayList> =
-            if !is_array_list(Context::serialized_objects(context.arrow().arrow().arrow() as *const Context)) {
-                ArrayList::make_isolate((*this).isolate, 1, AllocationType::Young)
-            } else {
-                direct_handle_tagged::<ArrayList, Tagged<ArrayList>>(
-                    cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(Context::serialized_objects(
-                        context.arrow().arrow().arrow() as *const Context,
-                    )),
-                    (*this).isolate,
-                )
-            };
-        let index = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow().arrow().arrow())) as usize;
-        list = ArrayList::add_object((*this).isolate, list, obj, AllocationType::Young);
-        Context::set_serialized_objects(context.arrow().arrow().arrow() as *mut Context, list.deref().base);
+        rt::dcheck!(!self.created());
+        let _scope = rt::scoped(HandleScope::new(self.isolate));
+        let obj =
+            DirectHandle::<Object, Handle<Object>>::with_object_object(TaggedObject::with_usize(object), self.isolate);
+        let mut list: DirectHandle<ArrayList> = if !is_array_list(context.serialized_objects()) {
+            ArrayList::make_isolate(self.isolate, 1, AllocationType::Young)
+        } else {
+            direct_handle_tagged::<ArrayList, _, Handle_2<ArrayList>>(
+                cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(context.serialized_objects()),
+                self.isolate,
+            )
+        };
+        let index = *Ptr::to(&mut list.ulength()).value_move() as usize;
+        list = ArrayList::add_object(self.isolate, list, obj, AllocationType::Young);
+        context.set_serialized_objects(list.deref().base);
         index
     }
 
-    pub unsafe fn add_data(this: *mut Self, object: usize) -> usize {
+    pub unsafe fn add_data(&self, object: usize) -> usize {
         rt::dcheck!(object != NULL_ADDRESS);
-        rt::dcheck!(!Self::created(this));
-        let _scope = rt::scoped(HandleScope::new((*this).isolate));
-        let obj = DirectHandle::<Object>::with_object_object(TaggedObject::with_usize(object), (*this).isolate);
-        let mut list: DirectHandle<ArrayList> =
-            if !is_array_list(Heap::serialized_objects(Isolate::heap_mut((*this).isolate))) {
-                ArrayList::make_isolate((*this).isolate, 1, AllocationType::Young)
-            } else {
-                direct_handle_tagged::<ArrayList, Tagged<ArrayList>>(
-                    cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(Heap::serialized_objects(Isolate::heap_mut(
-                        (*this).isolate,
-                    ))),
-                    (*this).isolate,
-                )
-            };
-        let index = *SafeHeapObjectSize::value_move(&mut ArrayList::ulength(list.arrow().arrow().arrow())) as usize;
-        list = ArrayList::add_object((*this).isolate, list, obj, AllocationType::Young);
-        Heap::set_serialized_objects_2(Isolate::heap_mut((*this).isolate), list.deref().base);
+        rt::dcheck!(!self.created());
+        let _scope = rt::scoped(HandleScope::new(self.isolate));
+        let obj =
+            DirectHandle::<Object, Handle<Object>>::with_object_object(TaggedObject::with_usize(object), self.isolate);
+        let mut list: DirectHandle<ArrayList> = if !is_array_list(self.isolate.heap_mut().serialized_objects()) {
+            ArrayList::make_isolate(self.isolate, 1, AllocationType::Young)
+        } else {
+            direct_handle_tagged::<ArrayList, _, Handle_2<ArrayList>>(
+                cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(self.isolate.heap_mut().serialized_objects()),
+                self.isolate,
+            )
+        };
+        let index = *Ptr::to(&mut list.ulength()).value_move() as usize;
+        list = ArrayList::add_object(self.isolate, list, obj, AllocationType::Young);
+        self.isolate.heap_mut().set_serialized_objects_2(list.deref().base);
         index
     }
 
-    pub unsafe fn context_at(this: *const Self, i: usize) -> DirectHandle<NativeContext> {
-        DirectHandle::from_slot((*vector::index(&raw const (*this).contexts, i)).handle_location)
+    pub unsafe fn context_at(&self, i: usize) -> DirectHandle<NativeContext> {
+        DirectHandle::from_slot(self.contexts.index(i).handle_location)
     }
 }
 
-pub unsafe fn convert_serialized_objects_to_fixed_array(isolate: *mut Isolate) {
-    if !is_array_list(Heap::serialized_objects(Isolate::heap_mut(isolate))) {
-        Heap::set_serialized_objects_2(
-            Isolate::heap_mut(isolate),
-            ReadOnlyRoots::from_isolate(isolate).empty_fixed_array().base.base,
-        );
+pub unsafe fn convert_serialized_objects_to_fixed_array(isolate: Ptr<Isolate>) {
+    if !is_array_list(isolate.heap_mut().serialized_objects()) {
+        isolate.heap_mut().set_serialized_objects_2(ReadOnlyRoots::from_isolate(isolate).empty_fixed_array().base.base);
     } else {
-        let list = DirectHandle::with_object(
-            cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(Heap::serialized_objects(Isolate::heap_mut(isolate))),
+        let list = <DirectHandle<ArrayList>>::with_object(
+            cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(isolate.heap_mut().serialized_objects()),
             isolate,
         );
         let elements = ArrayList::to_fixed_array(isolate, list, AllocationType::Young);
-        Heap::set_serialized_objects_2(Isolate::heap_mut(isolate), elements.deref().base);
+        isolate.heap_mut().set_serialized_objects_2(elements.deref().base);
     }
 }
 
 pub unsafe fn convert_serialized_objects_to_fixed_array_with_context(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     context: DirectHandle<NativeContext>,
 ) {
-    if !is_array_list(Context::serialized_objects(context.arrow().arrow().arrow() as *const Context)) {
-        Context::set_serialized_objects(
-            context.arrow().arrow().arrow() as *mut Context,
-            ReadOnlyRoots::from_isolate(isolate).empty_fixed_array().base.base,
-        );
+    if !is_array_list(context.serialized_objects()) {
+        context.set_serialized_objects(ReadOnlyRoots::from_isolate(isolate).empty_fixed_array().base.base);
     } else {
-        let list = DirectHandle::with_object(
-            cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(Context::serialized_objects(
-                context.arrow().arrow().arrow() as *const Context,
-            )),
+        let list = <DirectHandle<ArrayList>>::with_object(
+            cast::<ArrayList, HeapObject, _, Tagged<ArrayList>>(context.serialized_objects()),
             isolate,
         );
         let elements = ArrayList::to_fixed_array(isolate, list, AllocationType::Young);
-        Context::set_serialized_objects(context.arrow().arrow().arrow() as *mut Context, elements.deref().base);
+        context.set_serialized_objects(elements.deref().base);
     }
 }
 
 impl SnapshotCreatorImpl {
     pub unsafe fn create_blob(
-        this: *mut Self,
+        &self,
         function_code_handling: FunctionCodeHandling,
         serializer_flags: Flags<u32, u32, u32>,
     ) -> StartupData {
-        check!(!Self::created(this), c"!created()");
+        check!(!self.created(), c"!created()");
         check!(
-            !(*vector::index_mut(&raw mut (*this).contexts, Self::DEFAULT_CONTEXT_INDEX)).handle_location.is_null(),
+            !self.contexts.index_mut(Self::DEFAULT_CONTEXT_INDEX).handle_location.is_null(),
             c"contexts_[kDefaultContextIndex].handle_location != nullptr"
         );
-        let num_contexts = vector::size(&raw const (*this).contexts);
+        let num_contexts = self.contexts.size();
         let num_additional_contexts = num_contexts.wrapping_sub(1);
         // Create and store lists of embedder-provided data needed during
         // serialization.
         {
-            let _scope = rt::scoped(HandleScope::new((*this).isolate));
+            let _scope = rt::scoped(HandleScope::new(self.isolate));
             // Convert list of context-independent data to FixedArray.
-            convert_serialized_objects_to_fixed_array((*this).isolate);
+            convert_serialized_objects_to_fixed_array(self.isolate);
             // Convert lists of context-dependent data to FixedArray.
             for i in 0..num_contexts {
-                convert_serialized_objects_to_fixed_array_with_context((*this).isolate, Self::context_at(this, i));
+                convert_serialized_objects_to_fixed_array_with_context(self.isolate, self.context_at(i));
             }
             // We need to store the global proxy size upfront in case we need the
             // bootstrapper to create a global proxy before we deserialize the context.
-            let global_proxy_sizes = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
+            let global_proxy_sizes = <DirectHandle<FixedArray>>::from_handle(self.isolate.factory().new_fixed_array(
                 num_additional_contexts as u32,
                 AllocationType::Old,
                 AllocationHint::new(),
             ));
             for i in Self::FIRST_ADDTL_CONTEXT_INDEX..num_contexts {
-                <TaggedArrayBase<FixedArray, Object>>::set(
-                    global_proxy_sizes.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+                global_proxy_sizes.set(
                     (i - Self::FIRST_ADDTL_CONTEXT_INDEX) as u32,
-                    Smi::from_int(HeapObject::size(
-                        NativeContext::global_proxy(Self::context_at(this, i).arrow().arrow().arrow()).arrow()
-                            as *const HeapObject,
-                    )),
+                    Smi::from_int(self.context_at(i).global_proxy().size()),
                 );
             }
-            Heap::set_serialized_global_proxy_sizes_2(Isolate::heap_mut((*this).isolate), global_proxy_sizes.deref());
+            self.isolate.heap_mut().set_serialized_global_proxy_sizes_2(global_proxy_sizes.deref());
         }
         // We might rehash strings and re-sort descriptors. Clear the lookup cache.
-        DescriptorLookupCache::clear(Isolate::descriptor_lookup_cache((*this).isolate));
+        self.isolate.descriptor_lookup_cache().clear();
         // If we don't do this then we end up with a stray root pointing at the
         // context even after we have disposed of the context.
         {
@@ -1624,43 +1522,40 @@ impl SnapshotCreatorImpl {
             // conservative stack scanning and guarantee deterministic behaviour.
             rt::object!(
                 stack_scope = EmbedderStackStateScope::construct(
-                    Isolate::heap_mut((*this).isolate),
+                    self.isolate.heap_mut(),
                     EmbedderStackStateOrigin::ExplicitInvocation,
                     EmbedderStackState::NoHeapPointers
                 )
             );
-            Heap::collect_all_available_garbage(
-                Isolate::heap_mut((*this).isolate),
-                GarbageCollectionReason::SnapshotCreator,
-            );
+            self.isolate.heap_mut().collect_all_available_garbage(GarbageCollectionReason::SnapshotCreator);
         }
         {
-            let _scope = rt::scoped(HandleScope::new((*this).isolate));
-            Heap::compact_weak_array_lists(Isolate::heap_mut((*this).isolate));
+            let _scope = rt::scoped(HandleScope::new(self.isolate));
+            self.isolate.heap_mut().compact_weak_array_lists();
         }
         Snapshot::clear_reconstructable_data_for_serialization(
-            (*this).isolate,
+            self.isolate,
             matches!(function_code_handling, FunctionCodeHandling::Clear),
         );
         let safepoint_kind: SafepointKind =
-            if Isolate::has_shared_space((*this).isolate) { SafepointKind::Global } else { SafepointKind::Isolate };
-        rt::object!(safepoint_scope = SafepointScope::construct((*this).isolate, safepoint_kind));
+            if self.isolate.has_shared_space() { SafepointKind::Global } else { SafepointKind::Isolate };
+        rt::object!(safepoint_scope = SafepointScope::construct(self.isolate, safepoint_kind));
         let no_gc_from_here_on = DisallowGarbageCollection::new();
         // RO space is usually writable when serializing a snapshot s.t. preceding
         // heap initialization can also extend RO space. There are notable exceptions
         // though, including --stress-snapshot and serializer cctests.
-        if ReadOnlySpace::writable(Heap::read_only_space(Isolate::heap_mut((*this).isolate))) {
+        if self.isolate.heap_mut().read_only_space().writable() {
             // Promote objects from mutable heap spaces to read-only space prior to
             // serialization. Objects can be promoted if a) they are themselves
             // immutable-after-deserialization and b) all objects in the transitive
             // object graph also satisfy condition a).
-            ReadOnlyPromotion::promote((*this).isolate, safepoint_scope, &raw const no_gc_from_here_on);
+            ReadOnlyPromotion::promote(self.isolate, safepoint_scope, no_gc_from_here_on.p());
             // When creating the snapshot from scratch, we are responsible for sealing
             // the RO heap here. Note we cannot delegate the responsibility e.g. to
             // Isolate::Init since it should still be possible to allocate into RO
             // space after the Isolate has been initialized, for example as part of
             // Context creation.
-            ReadOnlyHeap::on_create_heap_objects_complete(Isolate::read_only_heap((*this).isolate), (*this).isolate);
+            self.isolate.read_only_heap().on_create_heap_objects_complete(self.isolate);
         }
         // Create a vector with all contexts and destroy associated global handles.
         // This is important because serialization visits active global handles as
@@ -1670,48 +1565,38 @@ impl SnapshotCreatorImpl {
         // collected until serialization completes and the DisallowGarbageCollection
         // scope above goes out of scope.
         rt::scoped!(VectorContextTagged, raw_contexts = VectorContextTagged::new());
-        VectorContextTagged::reserve(&raw mut raw_contexts, num_contexts);
+        raw_contexts.reserve(num_contexts);
         {
-            let _scope = rt::scoped(HandleScope::new((*this).isolate));
+            let _scope = rt::scoped(HandleScope::new(self.isolate));
             for i in 0..num_contexts {
-                VectorContextTagged::push_back(
-                    &raw mut raw_contexts,
-                    <Tagged<Context>>::from_tagged(Self::context_at(this, i).deref()),
-                );
-                GlobalHandles::destroy_with_location(
-                    (*vector::index_mut(&raw mut (*this).contexts, i)).handle_location,
-                );
-                (*vector::index_mut(&raw mut (*this).contexts, i)).handle_location = ptr::null_mut();
+                raw_contexts.push_back_move(<Tagged<Context>>::from_tagged(self.context_at(i).deref()));
+                GlobalHandles::destroy_with_location(self.contexts.index_mut(i).handle_location);
+                self.contexts.index_mut(i).m().handle_location = Ptr::null();
             }
         }
         // Check that values referenced by global/eternal handles are accounted for.
-        rt::object!(handle_checker = SerializedHandleChecker::construct((*this).isolate, &raw mut raw_contexts));
-        if !SerializedHandleChecker::check_global_and_eternal_handles(handle_checker) {
+        rt::object!(handle_checker = SerializedHandleChecker::construct(self.isolate, raw_contexts.p()));
+        if !handle_checker.check_global_and_eternal_handles() {
             rt::fatal!(v8_fatal, c"CheckGlobalAndEternalHandles failed");
         }
         // Create a vector with all embedder fields serializers.
         rt::scoped!(vector<SerializeEmbedderFieldsCallback, allocator<SerializeEmbedderFieldsCallback>>, raw_callbacks = vector::<SerializeEmbedderFieldsCallback, allocator<SerializeEmbedderFieldsCallback>>::new());
-        vector::reserve(&raw mut raw_callbacks, num_contexts);
+        raw_callbacks.reserve(num_contexts);
         for i in 0..num_contexts {
-            vector::push_back_copy_5(
-                &raw mut raw_callbacks,
-                &raw const (*vector::index_mut(&raw mut (*this).contexts, i)).callback,
-            );
+            raw_callbacks.push_back_copy_3(self.contexts.index_mut(i).callback.p());
         }
-        vector::clear(&raw mut (*this).contexts);
+        self.contexts.clear();
         Snapshot::create(
-            (*this).isolate,
-            &raw mut raw_contexts,
-            &raw const raw_callbacks,
+            self.isolate,
+            raw_contexts.p(),
+            raw_callbacks.p(),
             safepoint_scope,
-            &raw const no_gc_from_here_on,
+            no_gc_from_here_on.p(),
             serializer_flags,
         )
     }
 
-    pub unsafe fn from_snapshot_creator(snapshot_creator: *mut SnapshotCreator) -> *mut Self {
-        (*snapshot_creator).impl_
-    }
+    pub unsafe fn from_snapshot_creator(snapshot_creator: Ptr<SnapshotCreator>) -> Ptr<Self> { snapshot_creator.impl_ }
 }
 
 #[cfg(feature = "libv8.so")]

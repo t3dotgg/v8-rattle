@@ -4,9 +4,10 @@
 //
 // From src/heap/index-generator.cc, src/heap/index-generator.h
 
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2};
 use crate::lib::queue::QueueUsize;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A thread-safe data structure that generates heuristic starting points in a
 /// range to process items in parallel.
@@ -21,60 +22,52 @@ pub struct IndexGenerator {
 
 impl IndexGenerator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        QueueUsize::destroy_2::<32, 32>(&raw mut (*this).ranges_to_split);
-        Mutex::destroy(&raw mut (*this).lock);
+    pub unsafe fn destroy(&self) {
+        self.ranges_to_split.destroy_2::<32, 32>();
+        self.lock.destroy();
     }
 }
 
 impl rt::Destroy for IndexGenerator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IndexGenerator) { IndexGenerator::destroy(this) }
+    unsafe fn destroy(this: *mut IndexGenerator) { IndexGenerator::destroy(&*this) }
 }
 
 impl IndexGenerator {
-    pub unsafe fn construct(this: *mut Self, mut size: usize) {
-        Mutex::construct(&raw mut (*this).lock);
-        (*this).first_use = size > 0;
-        (*this).ranges_to_split = QueueUsize::new();
+    pub unsafe fn construct(&self, mut size: usize) {
+        self.lock.construct();
+        self.m().first_use = size > 0;
+        self.m().ranges_to_split = QueueUsize::new();
         if size == 0 {
             return;
         }
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-        QueueUsize::emplace::<i32, i32>(&raw mut (*this).ranges_to_split, &mut 0, &raw mut size);
+        let _guard = rt::scoped(MutexGuard::new(self.lock.p()));
+        self.ranges_to_split.emplace::<i32, i32>(Ptr::to(&mut 0), size.p());
     }
 
-    pub unsafe fn get_next(this: *mut Self) -> optional<usize> {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-        if (*this).first_use {
-            (*this).first_use = false;
-            return optional::<usize>::from_value_i32(0);
+    pub unsafe fn get_next(&self) -> optional_2<usize> {
+        let _guard = rt::scoped(MutexGuard::new(self.lock.p()));
+        if self.first_use {
+            self.m().first_use = false;
+            return optional_2::<usize>::from_value_i32(0);
         }
-        if QueueUsize::empty(&raw const (*this).ranges_to_split) {
-            return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
+        if self.ranges_to_split.empty() {
+            return optional_2::from_nullopt_t(NULLOPT);
         }
         // Split the oldest running range in 2 and return the middle index as
         // starting point.
-        let mut range = *QueueUsize::front::<32>(&raw mut (*this).ranges_to_split);
-        QueueUsize::pop_2::<32>(&raw mut (*this).ranges_to_split);
+        let mut range = *self.ranges_to_split.front::<32>();
+        self.ranges_to_split.pop_2::<32>();
         let size = range.second.wrapping_sub(range.first);
         let mut mid = range.first.wrapping_add(size / 2);
         // Both sides of the range are added to |ranges_to_split| so they may be
         // further split if possible.
         if mid.wrapping_sub(range.first) > 1 {
-            QueueUsize::emplace::<*mut usize, usize>(
-                &raw mut (*this).ranges_to_split,
-                &raw mut range.first,
-                &raw mut mid,
-            );
+            self.ranges_to_split.emplace::<Ptr<usize>, _>(range.first.p(), mid.p());
         }
         if range.second.wrapping_sub(mid) > 1 {
-            QueueUsize::emplace::<*mut usize, usize>(
-                &raw mut (*this).ranges_to_split,
-                &raw mut mid,
-                &raw mut range.second,
-            );
+            self.ranges_to_split.emplace::<Ptr<usize>, _>(mid.p(), range.second.p());
         }
-        optional::from_value(mid)
+        optional_2::from_value(mid)
     }
 }

@@ -11,6 +11,7 @@
 use crate::lib::absl::functional::function_ref;
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::utils::boxed_float::Float32;
+use rt::{Place as _, Ptr, Text as _};
 
 impl FunctionRef<unsafe fn(usize, u32, u32) -> Float32> {
     /// Constructs a reference to the given function pointer. This constructor

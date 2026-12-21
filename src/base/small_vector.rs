@@ -5,38 +5,30 @@
 // From src/base/small-vector.h
 
 use crate::include::v8_maybe;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::iterator;
-use crate::lib::absl::types::internal::span::Data;
-use crate::lib::algorithm::{CopyTrivialImpl, Rewrap, UnwrapRange, __unwrap_iter_impl, copy, fill_n, move_, move_backward};
+use crate::lib::algorithm::{Rewrap, UnwrapRange, __unwrap_iter_impl, copy, fill_n, move_, move_backward};
 use crate::lib::bit::bit_ceil;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{
-    PushBack, Rbegin, Rbegin_3, Rend, Rend_3, begin_2, distance, end_2, make_reverse_iterator, reverse_iterator,
-};
+use crate::lib::iterator::{Distance, distance, make_reverse_iterator, reverse_iterator};
 use crate::lib::memory::{
-    Construct_2, allocator, destroy, uninitialized_copy, uninitialized_default_construct, uninitialized_fill,
-    uninitialized_move, uninitialized_move_2,
+    DestroyAtScriptData, allocator, destroy, uninitialized_copy, uninitialized_default_construct, uninitialized_fill,
+    uninitialized_move,
 };
 use crate::lib::span::span;
-use crate::lib::stack::Back;
+use crate::lib::tuple::tuple_3;
 use crate::lib::utility::pair;
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::hashing::{Begin, End};
 use crate::src::base::logging::{OOMType, fatal_oom};
 use crate::src::common::globals::BranchHint;
-use crate::src::compiler::graph_assembler::Index;
-use crate::src::heap::memory_pool::Ctor;
-use crate::src::maglev::maglev_known_node_aspects;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_mutation_helpers::Size;
-#[cfg(feature = "unittests")]
-use crate::lib::algorithm::copy_i32;
+use crate::src::maglev::maglev_kna_map::{LeafNode, LeafNode_2, TreeNodeBase};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::base::small_vector_unittest::NonTrivial;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::memory;
+use crate::test_::unittests::copies::lib::{algorithm, memory};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::memory::uninitialized_copy_wrap_iter;
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::copies::src::base::small_vector::INLINE_SIZE_0;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::maglev::maglev_kna_map_unittest::{MockAvailableExpression, MockNodeInfo};
 #[cfg(feature = "v8")]
@@ -44,9 +36,11 @@ use crate::include::v8_isolate::UseCounterFeature;
 #[cfg(feature = "v8")]
 use crate::src::base::memcopy::mem_copy;
 #[cfg(feature = "v8")]
-use crate::src::base::vector::ConstVector;
+use crate::src::base::vector::Vector;
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction_scheduler::ScheduleGraphNode;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::copying_phase::Construct_2;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
@@ -56,11 +50,10 @@ use crate::src::compiler::turboshaft::operations::SwitchOpCase;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::wasm_shuffle_reducer::DotCandidate;
 #[cfg(feature = "v8")]
-use crate::src::copies::base::small_vector::{INLINE_SIZE_1, INLINE_SIZE_16, INLINE_SIZE_32, INLINE_SIZE_4, INLINE_SIZE_8};
-#[cfg(feature = "v8")]
-use crate::src::copies::lib::tuple::TupleValueNode;
-#[cfg(feature = "v8")]
-use crate::src::deoptimizer::translated_state::TranslatedValue;
+use crate::src::copies::base::small_vector::{
+    INLINE_SIZE_1, INLINE_SIZE_128, INLINE_SIZE_16, INLINE_SIZE_2, INLINE_SIZE_3, INLINE_SIZE_32, INLINE_SIZE_4,
+    INLINE_SIZE_5, INLINE_SIZE_64, INLINE_SIZE_8,
+};
 #[cfg(feature = "v8")]
 use crate::src::handles::handles::{DirectHandle, DirectHandleUnchecked, Handle};
 #[cfg(feature = "v8")]
@@ -68,13 +61,11 @@ use crate::src::heap::mark_compact::ParallelItem;
 #[cfg(feature = "v8")]
 use crate::src::json::json_parser::{JsonProperty, JsonString};
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_basic_block::BasicBlock;
-#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_code_generator::ExceptionHandlerTrampolineBuilderMove;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::ValueNode;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_kna_map::{LeafNode, TreeNodeBase};
+use crate::src::maglev::maglev_pre_regalloc_codegen_processors::UsedNode;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_regalloc_node_info::ValueLocation;
 #[cfg(feature = "v8")]
@@ -90,7 +81,7 @@ use crate::src::objects::oddball::Undefined;
 #[cfg(feature = "v8")]
 use crate::src::objects::smi::Smi;
 #[cfg(feature = "v8")]
-use crate::src::objects::union::{Union, Union3};
+use crate::src::objects::union::{JSAny, Union, Union3};
 #[cfg(feature = "v8")]
 use crate::src::parsing::func_name_inferrer::FuncNameInferrerName;
 #[cfg(feature = "v8")]
@@ -108,19 +99,17 @@ use crate::src::zone::zone_allocator::ZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::test_::unittests::base::small_vector_unittest;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::{CallWithFirstCopyableAny, __copy_impl, fill_n_ptr, move_backward_ptr, move_ptr};
+use crate::lib::algorithm::{copy_ptr, move_backward_ptr, move_ptr};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::array::array;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::iterator::{__wrap_iter, begin_3, end_3};
+use crate::lib::iterator::{begin_initializer_list, end_initializer_list};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::destroy_n;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::copies::base::small_vector::INLINE_SIZE_10;
+use crate::src::base::container_utils::{Begin, End};
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::maglev::maglev_kna_map::LeafNode_2;
+use crate::src::copies::base::small_vector::INLINE_SIZE_10;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::test_::unittests::base::small_vector_unittest::ImplicitLifetimeNonTrivialConstructor;
@@ -138,9 +127,9 @@ pub struct SmallVector<T, const SIZE: usize, U = rt::Room<T>> {
     //    included) will be initialized at all times.
     // 2. All other elements outside the range, both in the inline storage and in
     //    the dynamic storage (if it exists), will be uninitialized at all times.
-    pub begin: *mut T,
-    pub end: *mut T,
-    pub end_of_storage: *mut T,
+    pub begin: Ptr<T>,
+    pub end: Ptr<T>,
+    pub end_of_storage: Ptr<T>,
     pub inline_storage: [U; SIZE],
 }
 
@@ -154,14 +143,23 @@ pub struct SmallVectorZoneAllocator<T, const SIZE: usize> {
     //    included) will be initialized at all times.
     // 2. All other elements outside the range, both in the inline storage and in
     //    the dynamic storage (if it exists), will be uninitialized at all times.
-    pub begin: *mut T,
-    pub end: *mut T,
-    pub end_of_storage: *mut T,
+    pub begin: Ptr<T>,
+    pub end: Ptr<T>,
+    pub end_of_storage: Ptr<T>,
     pub inline_storage: [rt::Room<T>; SIZE],
 }
 
 #[cfg(feature = "v8")]
-pub type ParallelItemList = SmallVector<*mut ParallelItem, 4>;
+pub type ParallelItemList = SmallVector<Ptr<ParallelItem>, 4>;
+
+#[cfg(feature = "v8")]
+pub type SmallVectorObject4 = SmallVector<DirectHandleUnchecked<Object, Handle<Object>>, 4>;
+
+#[cfg(feature = "v8")]
+pub type SmallVectorObject8 = SmallVector<DirectHandleUnchecked<Object, Handle<Object>>, 8>;
+
+#[cfg(feature = "v8")]
+pub type SmallVectorJSAny = SmallVector<DirectHandleUnchecked<JSAny, Handle<JSAny>>, 8>;
 
 #[cfg(feature = "v8")]
 pub type SmallVectorFixedArray = SmallVector<V<Union<FixedArray, FixedDoubleArray>>, 2>;
@@ -172,40 +170,168 @@ pub type SmallVectorHeapNumber = SmallVector<V<Union<HeapNumber, Undefined>>, 2>
 #[cfg(feature = "v8")]
 pub type SmallVectorSmi = SmallVector<V<Union3<Smi, HeapNumber, Undefined>>, 2>;
 
-#[cfg(feature = "unittests")]
-pub type SmallVectorLeafNode = SmallVector<*mut LeafNode_2<i32, i32, 4>, 64>;
+pub type SmallVectorLeafNode = SmallVector<Ptr<LeafNode_2<i32, i32, 4>>, 64>;
+
+pub type SmallVectorTreeNodeBase = SmallVector<Ptr<TreeNodeBase<i32, i32, 4>>, 64>;
 
 #[cfg(feature = "unittests")]
-pub type SmallVectorTreeNodeBase = SmallVector<*mut TreeNodeBase<i32, i32, 4>, 64>;
+pub type SmallVectorLeafNode_2 = SmallVector<Ptr<LeafNode_2<i32, MockNodeInfo, 4>>, 64>;
 
 #[cfg(feature = "unittests")]
-pub type SmallVectorLeafNode_2 = SmallVector<*mut LeafNode_2<i32, MockNodeInfo, 4>, 64>;
-
-#[cfg(feature = "unittests")]
-pub type SmallVectorTreeNodeBase_2 = SmallVector<*mut TreeNodeBase<i32, MockNodeInfo, 4>, 64>;
+pub type SmallVectorTreeNodeBase_2 = SmallVector<Ptr<TreeNodeBase<i32, MockNodeInfo, 4>>, 64>;
 
 #[cfg(feature = "v8")]
-pub type SmallVectorLeafNode_3 = SmallVector<*mut LeafNode<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode>, 64>;
+pub type SmallVectorLeafNode_3 = SmallVector<Ptr<LeafNode<pair<Ptr<ValueNode>, Ptr<ValueNode>>, Ptr<ValueNode>>>, 64>;
 
 #[cfg(feature = "v8")]
 pub type SmallVectorTreeNodeBase_3 =
-    SmallVector<*mut TreeNodeBase<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode>, 64>;
+    SmallVector<Ptr<TreeNodeBase<pair<Ptr<ValueNode>, Ptr<ValueNode>>, Ptr<ValueNode>>>, 64>;
+
+#[cfg(feature = "v8")]
+pub type SmallVectorLeafNode_4 = SmallVector<Ptr<LeafNode<tuple_3<Ptr<ValueNode>>, Ptr<ValueNode>>>, 64>;
+
+#[cfg(feature = "v8")]
+pub type SmallVectorTreeNodeBase_4 = SmallVector<Ptr<TreeNodeBase<tuple_3<Ptr<ValueNode>>, Ptr<ValueNode>>>, 64>;
 
 #[cfg(feature = "unittests")]
-pub type SmallVectorLeafNode_4 = SmallVector<*mut LeafNode_2<u32, MockAvailableExpression, 4>, 64>;
+pub type SmallVectorLeafNode_5 = SmallVector<Ptr<LeafNode_2<u32, MockAvailableExpression, 4>>, 64>;
 
 #[cfg(feature = "unittests")]
-pub type SmallVectorTreeNodeBase_4 = SmallVector<*mut TreeNodeBase<u32, MockAvailableExpression, 4>, 64>;
+pub type SmallVectorTreeNodeBase_5 = SmallVector<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>, 64>;
 
 #[cfg(feature = "v8")]
 pub type CallTargetVector = SmallVector<CallTarget, 4>;
 
-impl<T: Copy, const SIZE: usize, U: Copy> SmallVector<T, SIZE, U> {
+impl<T: Copy> SmallVector<T, 4> {
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct<const N: usize>(this: *mut Self) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_4);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 2> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_2);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 8> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_8);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 128> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_128);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 16> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_16);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 32> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_32);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 64> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_64);
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy> SmallVector<T, 0, i8> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_0);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 1> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_1);
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
+impl<T: Copy> SmallVector<T, 10> {
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_10);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 3> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_3);
+    }
+}
+
+impl<T: Copy> SmallVector<T, 5> {
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(INLINE_SIZE_5);
+    }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy, const SIZE: usize> SmallVectorZoneAllocator<T, SIZE> {
+    #[inline]
+    pub unsafe fn construct<const N: usize>(&self, allocator: ZoneAllocator<T>) {
+        self.m().allocator = allocator;
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
     }
 
     /// Constructs a SmallVector with `size` elements. These elements will be
@@ -213,549 +339,110 @@ impl<T: Copy, const SIZE: usize, U: Copy> SmallVector<T, SIZE, U> {
     /// value-initialization is desired, use the constructor overload with an
     /// explicit `initial_value` instead.
     #[inline(always)]
-    pub unsafe fn construct_with_size<const N: usize>(this: *mut Self, size: usize, allocator: allocator<T>)
-    where
-        Self: Resize,
-    {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        <Self as Resize>::resize(this, size);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(always)]
-    pub unsafe fn construct_with_init<const N: usize>(
-        this: *mut Self,
-        init: initializer_list<T>,
-        allocator: allocator<T>,
-    ) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        if init.size() > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, init.size());
-        }
-        // DCHECK_GE(capacity(), init.size());  // Sanity check.
-        uninitialized_move(init.begin(), init.end(), (*this).begin);
-        (*this).end = (*this).begin.add(init.size());
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Self::free_storage_2(this); }
-
-    #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::free_storage(this);
-    }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        if this as *const Self == other {
-            return this;
-        }
-        let other_size = Self::size(other);
-        if Self::capacity(this) < other_size {
-            // Create large-enough heap-allocated storage.
-            Self::free_storage_2(this);
-            (*this).begin = Self::allocate_dynamic_storage(this, other_size);
-            (*this).end_of_storage = (*this).begin.add(other_size);
-            uninitialized_copy((*other).begin, (*other).end, (*this).begin);
-        } else {
-            copy::<_, _, *mut T>((*other).begin, (*other).end, (*this).begin);
-        }
-        (*this).end = (*this).begin.add(other_size);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> *mut T { (*this).begin }
-
-    #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> *mut T { (*this).end }
-
-    #[inline]
-    pub unsafe fn rbegin_mut(this: *mut Self) -> reverse_iterator<*mut T> { make_reverse_iterator((*this).end) }
-
-    #[inline]
-    pub unsafe fn rend_mut(this: *mut Self) -> reverse_iterator<*mut T> { make_reverse_iterator((*this).begin) }
-
-    #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { rt::ptr_diff((*this).end, (*this).begin) as usize }
-
-    #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).end == (*this).begin }
-
-    #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).end_of_storage, (*this).begin) as usize }
-
-    #[inline]
-    // DCHECK_NE(0, size());
-    pub unsafe fn front(this: *mut Self) -> *mut T { (*this).begin.add(0) }
-
-    #[inline]
-    // DCHECK_NE(0, size());
-    pub unsafe fn back_mut(this: *mut Self) -> *mut T { (*this).end.offset(-1) }
-
-    #[inline]
-    // DCHECK_GT(size(), index);
-    pub unsafe fn at_mut(this: *mut Self, index: usize) -> *mut T { (*this).begin.add(index) }
-
-    #[inline]
-    // DCHECK_GT(size(), index);
-    pub unsafe fn index_mut(this: *mut Self, index: usize) -> *mut T { (*this).begin.add(index) }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn emplace_back(this: *mut Self, args: *mut T) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_4(this, args);
-            return;
-        }
-        Self::emplace_back_unchecked(this, args);
-    }
-
-    #[inline]
-    pub unsafe fn emplace_back_4<Args0: Copy, V: Copy>(this: *mut Self, args: *mut V)
-    where
-        Self: GrowAndEmplaceBack<V, Args0>,
-        T: New<V>,
-    {
-        if (*this).end == (*this).end_of_storage {
-            <Self as GrowAndEmplaceBack<V, Args0>>::grow_and_emplace_back(this, args);
-            return;
-        }
-        Self::emplace_back_unchecked_3::<V>(this, args);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn push_back(this: *mut Self, mut x: T) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_push_back(this, x);
-            return;
-        }
-        Self::emplace_back_unchecked(this, &raw mut x);
-    }
-
-    #[inline]
-    pub unsafe fn pop_back(this: *mut Self, count: usize) {
-        // DCHECK_GE(size(), count);
-        (*this).end = (*this).end.offset((count as isize).wrapping_neg());
-    }
-
-    #[inline]
-    pub unsafe fn insert(this: *mut Self, pos: *mut T, value: *const T) -> *mut T
-    where
-        Self: Resize,
-    {
-        Self::insert_usize(this, pos, 1, value)
-    }
-
-    #[inline]
-    pub unsafe fn insert_usize(this: *mut Self, mut pos: *mut T, count: usize, value: *const T) -> *mut T
-    where
-        Self: Resize,
-    {
-        // DCHECK_LE(pos, end);
-        let offset = rt::ptr_diff(pos, (*this).begin) as usize;
-        let old_size = Self::size(this);
-        <Self as Resize>::resize(this, old_size.wrapping_add(count));
-        pos = (*this).begin.add(offset);
-        let old_end = (*this).begin.add(old_size);
-        // DCHECK_LE(old_end, end);
-        move_backward(pos, old_end, (*this).end);
-        fill_n(pos, count, value);
-        pos
-    }
-
-    #[inline]
-    pub unsafe fn insert_with_end<It: Copy, V: Copy>(this: *mut Self, mut pos: *mut T, begin: It, end: It) -> *mut T
-    where
-        It: Distance + UnwrapRange<V>,
-        Self: Resize,
-        V: CopyTrivialImpl<T>,
-        __unwrap_iter_impl<It>: Rewrap<It, V>,
-    {
-        // DCHECK_LE(pos, end);
-        let offset = rt::ptr_diff(pos, (*this).begin) as usize;
-        let count = <It as Distance>::distance(begin, end) as usize;
-        let old_size = Self::size(this);
-        <Self as Resize>::resize(this, old_size.wrapping_add(count));
-        pos = (*this).begin.add(offset);
-        let old_end = (*this).begin.add(old_size);
-        // DCHECK_LE(old_end, end);
-        move_backward(pos, old_end, (*this).end);
-        copy::<_, _, V>(begin, end, pos);
-        pos
-    }
-
-    #[inline]
-    pub unsafe fn insert_as<Container: Copy, V: Copy>(this: *mut Self, pos: *mut T, values: Container) -> *mut T
-    where
-        V: Distance + UnwrapRange<*const T>,
-        Self: Resize,
-        __unwrap_iter_impl<V>: Rewrap<V, *const T>,
-        Container: Begin<V> + End<V>,
-    {
-        Self::insert_with_end::<V, *const T>(this, pos, begin_2::<_, V>(values), end_2::<_, V>(values))
-    }
-
-    /// Resizes the SmallVector to the provided `new_size`. If `new_size` is larger
-    /// than the current size, the new elements will be default-initialized.
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn resize_2(this: *mut Self, new_size: usize)
-    where
-        T: v8_maybe::New,
-    {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
-        }
-        let new_end = (*this).begin.add(new_size);
-        if new_end > (*this).end {
-            uninitialized_default_construct((*this).end, new_end);
-        }
-        (*this).end = new_end;
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn resize(this: *mut Self, new_size: usize) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
-        }
-        let new_end = (*this).begin.add(new_size);
-        (*this).end = new_end;
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn resize_with_initial_value(this: *mut Self, new_size: usize, initial_value: *const T) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
-        }
-        let new_end = (*this).begin.add(new_size);
-        if new_end > (*this).end {
-            uninitialized_fill((*this).end, new_end, initial_value);
-        }
-        (*this).end = new_end;
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn reserve(this: *mut Self, new_capacity: usize) {
-        if new_capacity > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_capacity);
-        }
-    }
-
-    /// Clear without reverting back to inline storage.
-    #[inline]
-    pub unsafe fn clear(this: *mut Self) { (*this).end = (*this).begin; }
-
-    #[inline]
-    pub unsafe fn clear_2(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        destroy((*this).begin, (*this).end);
-        (*this).end = (*this).begin;
-    }
-
-    /// Grows the backing store by a factor of two. Returns the new end of the used
-    /// storage (this reduces binary size).
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_2(this: *mut Self)
-    where
-        T: NewWithZone<*mut T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        Self::grow_with_min_capacity_usize(this, 0);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow(this: *mut Self) { Self::grow_with_min_capacity(this, 0); }
-
-    #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_move(this: *mut Self, args: *mut T)
-    where
-        T: NewWithZone<*mut T, (), false, (), (), false>,
-    {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut T, <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args));
-    }
-
-    #[inline(always)]
-    pub unsafe fn emplace_back_unchecked(this: *mut Self, args: *mut T) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut T, *args);
-    }
-
-    #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_3<V: Copy>(this: *mut Self, args: *mut V)
-    where
-        T: New<V>,
-    {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut T, <T as New<V>>::new(*args));
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_4(this: *mut Self, args: *mut T) {
-        Self::grow(this);
-        Self::emplace_back_unchecked(this, args);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_and_push_back(this: *mut Self, mut x: T) {
-        Self::grow(this);
-        Self::emplace_back_unchecked(this, &raw mut x);
-    }
-
-    /// Grows the backing store by a factor of two, and at least to {min_capacity}.
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_with_min_capacity(this: *mut Self, min_capacity: usize) {
-        let in_use = rt::ptr_diff((*this).end, (*this).begin) as usize;
-        let new_capacity = bit_ceil(min_capacity.max(2usize.wrapping_mul(Self::capacity(this))));
-        let new_storage = Self::allocate_dynamic_storage(this, new_capacity);
-        if new_storage.is_null() {
-            fatal_oom(OOMType::Process, c"base::SmallVector::Grow".as_ptr());
-        }
-        uninitialized_move((*this).begin, (*this).end, new_storage);
-        Self::free_storage_2(this);
-        (*this).begin = new_storage;
-        (*this).end = new_storage.add(in_use);
-        (*this).end_of_storage = new_storage.add(new_capacity);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_with_min_capacity_usize(this: *mut Self, min_capacity: usize)
-    where
-        T: NewWithZone<*mut T, (), false, (), (), false> + Dtor<(), (), (), 0, 0, 0>,
-    {
-        let in_use = rt::ptr_diff((*this).end, (*this).begin) as usize;
-        let new_capacity = bit_ceil(min_capacity.max(2usize.wrapping_mul(Self::capacity(this))));
-        let new_storage = Self::allocate_dynamic_storage(this, new_capacity);
-        if new_storage.is_null() {
-            fatal_oom(OOMType::Process, c"base::SmallVector::Grow".as_ptr());
-        }
-        uninitialized_move_2((*this).begin, (*this).end, new_storage);
-        Self::free_storage(this);
-        (*this).begin = new_storage;
-        (*this).end = new_storage.add(in_use);
-        (*this).end_of_storage = new_storage.add(new_capacity);
-    }
-
-    #[inline]
-    pub unsafe fn allocate_dynamic_storage(this: *mut Self, number_of_elements: usize) -> *mut T {
-        allocator::allocate(&raw mut (*this).begin as *mut allocator<T>, number_of_elements)
-    }
-
-    /// Mostly there is nothing to do, so the test isn't worth a call.
-    #[inline(always)]
-    pub unsafe fn free_storage_2(this: *mut Self) {
-        if Self::is_big(this) {
-            Self::free_storage_slow(this);
-        }
-    }
-
-    #[inline(always)]
-    pub unsafe fn free_storage(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if Self::is_big(this) || !Self::empty(this) {
-            Self::free_storage_slow_2(this);
-        }
-    }
-
-    #[inline(never)]
-    pub unsafe fn free_storage_slow(this: *mut Self) {
-        if Self::is_big(this) {
-            allocator::deallocate(
-                &raw mut (*this).begin as *mut allocator<T>,
-                (*this).begin,
-                rt::ptr_diff((*this).end_of_storage, (*this).begin) as usize,
-            );
-        }
-    }
-
-    #[inline(never)]
-    pub unsafe fn free_storage_slow_2(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        destroy((*this).begin, (*this).end);
-        if Self::is_big(this) {
-            allocator::deallocate(
-                &raw mut (*this).begin as *mut allocator<T>,
-                (*this).begin,
-                rt::ptr_diff((*this).end_of_storage, (*this).begin) as usize,
-            );
-        }
-    }
-
-    /// Clear and go back to inline storage. Dynamic storage is *not* freed. For
-    /// internal use only.
-    #[inline]
-    pub unsafe fn reset_to_inline_storage<const N: usize>(this: *mut Self) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-    }
-
-    #[inline]
-    pub unsafe fn reset_to_inline_storage_2<const N: usize>(this: *mut Self)
-    where
-        T: Dtor<(), (), (), 0, 0, 0>,
-    {
-        if !Self::is_big(this) {
-            destroy((*this).begin, (*this).end);
-        }
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-    }
-
-    #[inline]
-    pub unsafe fn is_big(this: *const Self) -> bool { (*this).begin as *const T != Self::inline_storage_begin(this) }
-
-    #[inline]
-    pub unsafe fn inline_storage_begin_mut(this: *mut Self) -> *mut T { &raw mut (*this).inline_storage as *mut T }
-
-    #[inline]
-    pub unsafe fn inline_storage_begin(this: *const Self) -> *const T { &raw const (*this).inline_storage as *const T }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, const SIZE: usize> SmallVectorZoneAllocator<T, SIZE> {
-    #[inline]
-    pub unsafe fn construct<const N: usize>(this: *mut Self, allocator: ZoneAllocator<T>) {
-        (*this).allocator = allocator;
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-    }
-
-    #[inline(always)]
-    pub unsafe fn construct_with_size<const N: usize>(this: *mut Self, size: usize, allocator: ZoneAllocator<T>)
+    pub unsafe fn construct_with_size<const N: usize>(&self, size: usize, allocator: ZoneAllocator<T>)
     where
         Self: Resize_2,
     {
-        (*this).allocator = allocator;
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        <Self as Resize_2>::resize(this, size);
+        self.m().allocator = allocator;
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        <Self as Resize_2>::resize(self, size);
     }
 
     #[inline]
-    pub unsafe fn construct_move<const N: usize>(this: *mut Self, other: *mut Self)
+    pub unsafe fn construct_move<const N: usize>(&self, other: Ptr<Self>)
     where
         Self: AssignMove,
     {
-        (*this).allocator = (*other).allocator;
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        <Self as AssignMove>::assign_move(this, other);
+        self.m().allocator = other.allocator;
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        <Self as AssignMove>::assign_move(self, other);
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut T { (*this).begin }
+    pub unsafe fn data(&self) -> Ptr<T> { self.begin }
 
     #[inline]
-    pub unsafe fn begin_mut(this: *mut Self) -> *mut T { (*this).begin }
+    pub unsafe fn begin_mut(&self) -> Ptr<T> { self.begin }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const T { (*this).begin }
+    pub unsafe fn begin(&self) -> Ptr<T> { self.begin }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> *mut T { (*this).end }
+    pub unsafe fn end_mut(&self) -> Ptr<T> { self.end }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const T { (*this).end }
+    pub unsafe fn end(&self) -> Ptr<T> { self.end }
 
     #[inline]
-    pub unsafe fn rbegin(this: *mut Self) -> reverse_iterator<*mut T> { make_reverse_iterator((*this).end) }
+    pub unsafe fn rbegin(&self) -> reverse_iterator<Ptr<T>> { make_reverse_iterator(self.end) }
 
     #[inline]
-    pub unsafe fn rend(this: *mut Self) -> reverse_iterator<*mut T> { make_reverse_iterator((*this).begin) }
+    pub unsafe fn rend(&self) -> reverse_iterator<Ptr<T>> { make_reverse_iterator(self.begin) }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { rt::ptr_diff((*this).end, (*this).begin) as usize }
+    pub unsafe fn size(&self) -> usize { rt::ptr_diff(self.end, self.begin) as usize }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).end == (*this).begin }
+    pub unsafe fn empty(&self) -> bool { self.end == self.begin }
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { rt::ptr_diff((*this).end_of_storage, (*this).begin) as usize }
-
-    #[inline]
-    // DCHECK_NE(0, size());
-    pub unsafe fn back_mut(this: *mut Self) -> *mut T { (*this).end.offset(-1) }
+    pub unsafe fn capacity(&self) -> usize { rt::ptr_diff(self.end_of_storage, self.begin) as usize }
 
     #[inline]
     // DCHECK_NE(0, size());
-    pub unsafe fn back(this: *const Self) -> *const T { (*this).end.offset(-1) }
+    pub unsafe fn back_mut(&self) -> Ptr<T> { self.end.offset(-1) }
+
+    #[inline]
+    // DCHECK_NE(0, size());
+    pub unsafe fn back(&self) -> Ptr<T> { self.end.offset(-1) }
 
     #[inline]
     // DCHECK_GT(size(), index);
-    pub unsafe fn index_mut(this: *mut Self, index: usize) -> *mut T { (*this).begin.add(index) }
+    pub unsafe fn index_mut(&self, index: usize) -> Ptr<T> { self.begin.add(index) }
 
     #[inline]
-    pub unsafe fn emplace_back(this: *mut Self, args: *mut T) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back(this, args);
+    pub unsafe fn emplace_back(&self, args: Ptr<T>) {
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back(args);
             return;
         }
-        Self::emplace_back_unchecked(this, args);
+        self.emplace_back_unchecked(args);
     }
 
     #[inline]
-    pub unsafe fn push_back(this: *mut Self, mut x: T) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_push_back(this, x);
+    pub unsafe fn push_back(&self, mut x: T) {
+        if self.end == self.end_of_storage {
+            self.grow_and_push_back(x);
             return;
         }
-        Self::emplace_back_unchecked(this, &raw mut x);
+        self.emplace_back_unchecked(x.p());
     }
 
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self, count: usize) {
+    pub unsafe fn pop_back(&self, count: usize) {
         // DCHECK_GE(size(), count);
-        (*this).end = (*this).end.offset((count as isize).wrapping_neg());
+        self.m().end = self.end.offset((count as isize).wrapping_neg());
     }
 
     #[inline]
-    pub unsafe fn insert_pos<It: Copy>(this: *mut Self, mut pos: *mut T, begin: It, end: It) -> *mut T
+    pub unsafe fn insert_pos(&self, mut pos: Ptr<T>, begin: Ptr<T>, end: Ptr<T>) -> Ptr<T>
     where
-        It: iterator::Distance + UnwrapRange<It> + CopyTrivialImpl<T>,
         Self: Resize_2,
-        __unwrap_iter_impl<It>: Rewrap<It, It>,
     {
         // DCHECK_LE(pos, end);
-        let offset = rt::ptr_diff(pos, (*this).begin) as usize;
+        let offset = rt::ptr_diff(pos, self.begin) as usize;
         let count = distance(begin, end) as usize;
-        let old_size = Self::size(this);
-        <Self as Resize_2>::resize(this, old_size.wrapping_add(count));
-        pos = (*this).begin.add(offset);
-        let old_end = (*this).begin.add(old_size);
+        let old_size = self.size();
+        <Self as Resize_2>::resize(self, old_size.wrapping_add(count));
+        pos = self.begin.add(offset);
+        let old_end = self.begin.add(old_size);
         // DCHECK_LE(old_end, end);
-        move_backward(pos, old_end, (*this).end);
-        copy::<_, _, It>(begin, end, pos);
+        move_backward(pos, old_end, self.end);
+        copy::<_, _, T>(begin, end, pos);
         pos
     }
 
@@ -764,305 +451,692 @@ impl<T: Copy, const SIZE: usize> SmallVectorZoneAllocator<T, SIZE> {
     /// (meaning the objects will only be allocated, not constructed.)
     /// This is only valid if `T` is an implicit lifetime type.
     #[inline]
-    pub unsafe fn resize_no_init(this: *mut Self, new_size: usize) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
+    pub unsafe fn resize_no_init(&self, new_size: usize) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
         }
-        (*this).end = (*this).begin.add(new_size);
+        self.m().end = self.begin.add(new_size);
+    }
+
+    /// Resizes the SmallVector to the provided `new_size`. If `new_size` is larger
+    /// than the current size, the new elements will be default-initialized.
+    #[inline]
+    pub unsafe fn resize(&self, new_size: usize) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
+        }
+        let new_end = self.begin.add(new_size);
+        self.m().end = new_end;
     }
 
     #[inline]
-    pub unsafe fn resize(this: *mut Self, new_size: usize) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
-        }
-        let new_end = (*this).begin.add(new_size);
-        (*this).end = new_end;
-    }
-
-    #[inline]
-    pub unsafe fn resize_2(this: *mut Self, new_size: usize)
+    pub unsafe fn resize_2(&self, new_size: usize)
     where
         T: v8_maybe::New,
     {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
         }
-        let new_end = (*this).begin.add(new_size);
-        if new_end > (*this).end {
-            uninitialized_default_construct((*this).end, new_end);
+        let new_end = self.begin.add(new_size);
+        if new_end > self.end {
+            uninitialized_default_construct(self.end, new_end);
         }
-        (*this).end = new_end;
+        self.m().end = new_end;
     }
 
+    /// Grows the backing store by a factor of two. Returns the new end of the used
+    /// storage (this reduces binary size).
     #[inline(never)]
-    pub unsafe fn grow(this: *mut Self) { Self::grow_with_min_capacity(this, 0); }
+    pub unsafe fn grow(&self) { self.grow_with_min_capacity(0); }
 
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked(this: *mut Self, args: *mut T) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut T, *args);
+    pub unsafe fn emplace_back_unchecked(&self, args: Ptr<T>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<T>(), *args);
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back(this: *mut Self, args: *mut T) {
-        Self::grow(this);
-        Self::emplace_back_unchecked(this, args);
+    pub unsafe fn grow_and_emplace_back(&self, args: Ptr<T>) {
+        self.grow();
+        self.emplace_back_unchecked(args);
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_push_back(this: *mut Self, mut x: T) {
-        Self::grow(this);
-        Self::emplace_back_unchecked(this, &raw mut x);
+    pub unsafe fn grow_and_push_back(&self, mut x: T) {
+        self.grow();
+        self.emplace_back_unchecked(x.p());
     }
 
+    /// Grows the backing store by a factor of two, and at least to {min_capacity}.
     #[inline(never)]
-    pub unsafe fn grow_with_min_capacity(this: *mut Self, min_capacity: usize) {
-        let in_use = rt::ptr_diff((*this).end, (*this).begin) as usize;
-        let new_capacity = bit_ceil(min_capacity.max(2usize.wrapping_mul(Self::capacity(this))));
-        let new_storage = Self::allocate_dynamic_storage(this, new_capacity);
+    pub unsafe fn grow_with_min_capacity(&self, min_capacity: usize) {
+        let in_use = rt::ptr_diff(self.end, self.begin) as usize;
+        let new_capacity = bit_ceil(min_capacity.max(2usize.wrapping_mul(self.capacity())));
+        let new_storage = self.allocate_dynamic_storage(new_capacity);
         if new_storage.is_null() {
-            fatal_oom(OOMType::Process, c"base::SmallVector::Grow".as_ptr());
+            fatal_oom(OOMType::Process, c"base::SmallVector::Grow".p());
         }
-        uninitialized_move((*this).begin, (*this).end, new_storage);
-        (*this).begin = new_storage;
-        (*this).end = new_storage.add(in_use);
-        (*this).end_of_storage = new_storage.add(new_capacity);
+        uninitialized_move(self.begin, self.end, new_storage);
+        self.m().begin = new_storage;
+        self.m().end = new_storage.add(in_use);
+        self.m().end_of_storage = new_storage.add(new_capacity);
     }
 
     #[inline]
-    pub unsafe fn allocate_dynamic_storage(this: *mut Self, number_of_elements: usize) -> *mut T {
-        ZoneAllocator::allocate(&raw mut (*this).allocator, number_of_elements)
+    pub unsafe fn allocate_dynamic_storage(&self, number_of_elements: usize) -> Ptr<T> {
+        self.allocator.allocate(number_of_elements)
     }
 
     #[inline]
-    pub unsafe fn is_big(this: *const Self) -> bool { (*this).begin as *const T != Self::inline_storage_begin(this) }
+    pub unsafe fn is_big(&self) -> bool { self.begin != self.inline_storage_begin() }
 
     #[inline]
-    pub unsafe fn inline_storage_begin_mut(this: *mut Self) -> *mut T { &raw mut (*this).inline_storage as *mut T }
+    pub unsafe fn inline_storage_begin_mut(&self) -> Ptr<T> { self.inline_storage.p().cast() }
 
     #[inline]
-    pub unsafe fn inline_storage_begin(this: *const Self) -> *const T { &raw const (*this).inline_storage as *const T }
+    pub unsafe fn inline_storage_begin(&self) -> Ptr<T> { self.inline_storage.p().cast() }
+}
+
+impl<T: Copy, const SIZE: usize, U: Copy> SmallVector<T, SIZE, U> {
+    #[inline(always)]
+    pub unsafe fn construct_with_size<const N: usize>(&self, size: usize, allocator: allocator<T>)
+    where
+        Self: Resize,
+    {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        <Self as Resize>::resize(self, size);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(always)]
+    pub unsafe fn construct_with_init<const N: usize>(&self, init: initializer_list<T>, allocator: allocator<T>) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        if init.size() > self.capacity() {
+            self.grow_with_min_capacity(init.size());
+        }
+        // DCHECK_GE(capacity(), init.size());  // Sanity check.
+        uninitialized_move(init.begin(), init.end(), self.begin);
+        self.m().end = self.begin.add(init.size());
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { self.free_storage_2(); }
+
+    #[inline]
+    pub unsafe fn destroy_2(&self)
+    where
+        Ptr<T>: DestroyAtScriptData,
+    {
+        self.free_storage();
+    }
+
+    #[inline]
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == other {
+            return self.p();
+        }
+        let other_size = other.size();
+        if self.capacity() < other_size {
+            // Create large-enough heap-allocated storage.
+            self.free_storage_2();
+            self.m().begin = self.allocate_dynamic_storage(other_size);
+            self.m().end_of_storage = self.begin.add(other_size);
+            uninitialized_copy(other.begin, other.end, self.begin);
+        } else {
+            copy::<_, _, T>(other.begin, other.end, self.begin);
+        }
+        self.m().end = self.begin.add(other_size);
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn begin_mut(&self) -> Ptr<T> { self.begin }
+
+    #[inline]
+    pub unsafe fn end_mut(&self) -> Ptr<T> { self.end }
+
+    #[inline]
+    pub unsafe fn rbegin_mut(&self) -> reverse_iterator<Ptr<T>> { make_reverse_iterator(self.end) }
+
+    #[inline]
+    pub unsafe fn rend_mut(&self) -> reverse_iterator<Ptr<T>> { make_reverse_iterator(self.begin) }
+
+    #[inline]
+    pub unsafe fn size(&self) -> usize { rt::ptr_diff(self.end, self.begin) as usize }
+
+    #[inline]
+    pub unsafe fn empty(&self) -> bool { self.end == self.begin }
+
+    #[inline]
+    pub unsafe fn capacity(&self) -> usize { rt::ptr_diff(self.end_of_storage, self.begin) as usize }
+
+    #[inline]
+    // DCHECK_NE(0, size());
+    pub unsafe fn front(&self) -> Ptr<T> { self.begin.add(0) }
+
+    #[inline]
+    // DCHECK_NE(0, size());
+    pub unsafe fn back_mut(&self) -> Ptr<T> { self.end.offset(-1) }
+
+    #[inline]
+    // DCHECK_GT(size(), index);
+    pub unsafe fn at_mut(&self, index: usize) -> Ptr<T> { self.begin.add(index) }
+
+    #[inline]
+    // DCHECK_GT(size(), index);
+    pub unsafe fn index_mut(&self, index: usize) -> Ptr<T> { self.begin.add(index) }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn emplace_back(&self, args: Ptr<T>) {
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_4(args);
+            return;
+        }
+        self.emplace_back_unchecked(args);
+    }
+
+    #[inline]
+    pub unsafe fn emplace_back_4<Args0: Copy, V: Copy>(&self, args: Ptr<V>)
+    where
+        Self: GrowAndEmplaceBack<V, Args0>,
+        T: NewWithOther<V>,
+    {
+        if self.end == self.end_of_storage {
+            <Self as GrowAndEmplaceBack<V, Args0>>::grow_and_emplace_back(self, args);
+            return;
+        }
+        self.emplace_back_unchecked_3::<V>(args);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn push_back(&self, mut x: T) {
+        if self.end == self.end_of_storage {
+            self.grow_and_push_back(x);
+            return;
+        }
+        self.emplace_back_unchecked(x.p());
+    }
+
+    #[inline]
+    pub unsafe fn pop_back(&self, count: usize) {
+        // DCHECK_GE(size(), count);
+        self.m().end = self.end.offset((count as isize).wrapping_neg());
+    }
+
+    #[inline]
+    pub unsafe fn insert(&self, pos: Ptr<T>, value: Ptr<T>) -> Ptr<T>
+    where
+        Self: Resize,
+    {
+        self.insert_usize(pos, 1, value)
+    }
+
+    #[inline]
+    pub unsafe fn insert_usize(&self, mut pos: Ptr<T>, count: usize, value: Ptr<T>) -> Ptr<T>
+    where
+        Self: Resize,
+    {
+        // DCHECK_LE(pos, end);
+        let offset = rt::ptr_diff(pos, self.begin) as usize;
+        let old_size = self.size();
+        <Self as Resize>::resize(self, old_size.wrapping_add(count));
+        pos = self.begin.add(offset);
+        let old_end = self.begin.add(old_size);
+        // DCHECK_LE(old_end, end);
+        move_backward(pos, old_end, self.end);
+        fill_n(pos, count, value);
+        pos
+    }
+
+    #[inline]
+    pub unsafe fn insert_with_end<It: Copy>(&self, mut pos: Ptr<T>, begin: It, end: It) -> Ptr<T>
+    where
+        It: Distance + UnwrapRange<Ptr<T>>,
+        Self: Resize,
+        __unwrap_iter_impl<It>: Rewrap<It, Ptr<T>>,
+    {
+        // DCHECK_LE(pos, end);
+        let offset = rt::ptr_diff(pos, self.begin) as usize;
+        let count = distance(begin, end) as usize;
+        let old_size = self.size();
+        <Self as Resize>::resize(self, old_size.wrapping_add(count));
+        pos = self.begin.add(offset);
+        let old_end = self.begin.add(old_size);
+        // DCHECK_LE(old_end, end);
+        move_backward(pos, old_end, self.end);
+        copy::<_, _, T>(begin, end, pos);
+        pos
+    }
+
+    #[cfg(feature = "unittests")]
+    #[inline]
+    pub unsafe fn insert_as<Container: Copy, V: Copy, W: Copy>(&self, pos: Ptr<T>, values: V) -> Ptr<T>
+    where
+        W: Distance + UnwrapRange<Ptr<T>>,
+        Self: Resize,
+        __unwrap_iter_impl<W>: Rewrap<W, Ptr<T>>,
+        V: Begin<W, Container> + End<W, Container>,
+    {
+        self.insert_with_end::<W>(pos, <V as Begin<W, Container>>::begin(values), <V as End<W, Container>>::end(values))
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn resize_2(&self, new_size: usize)
+    where
+        T: v8_maybe::New,
+    {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
+        }
+        let new_end = self.begin.add(new_size);
+        if new_end > self.end {
+            uninitialized_default_construct(self.end, new_end);
+        }
+        self.m().end = new_end;
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn resize(&self, new_size: usize) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
+        }
+        let new_end = self.begin.add(new_size);
+        self.m().end = new_end;
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn resize_with_initial_value(&self, new_size: usize, initial_value: Ptr<T>) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
+        }
+        let new_end = self.begin.add(new_size);
+        if new_end > self.end {
+            uninitialized_fill(self.end, new_end, initial_value);
+        }
+        self.m().end = new_end;
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline]
+    pub unsafe fn reserve(&self, new_capacity: usize) {
+        if new_capacity > self.capacity() {
+            self.grow_with_min_capacity(new_capacity);
+        }
+    }
+
+    /// Clear without reverting back to inline storage.
+    #[inline]
+    pub unsafe fn clear(&self) { self.m().end = self.begin; }
+
+    #[inline]
+    pub unsafe fn clear_2(&self)
+    where
+        Ptr<T>: DestroyAtScriptData,
+    {
+        destroy(self.begin, self.end);
+        self.m().end = self.begin;
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn grow(&self) { self.grow_with_min_capacity(0); }
+
+    #[inline(always)]
+    pub unsafe fn emplace_back_unchecked(&self, args: Ptr<T>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<T>(), *args);
+    }
+
+    #[inline(always)]
+    pub unsafe fn emplace_back_unchecked_3<V: Copy>(&self, args: Ptr<V>)
+    where
+        T: NewWithOther<V>,
+    {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<T>(), <T as NewWithOther<V>>::new(*args));
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn grow_and_emplace_back_4(&self, args: Ptr<T>) {
+        self.grow();
+        self.emplace_back_unchecked(args);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn grow_and_push_back(&self, mut x: T) {
+        self.grow();
+        self.emplace_back_unchecked(x.p());
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn grow_with_min_capacity(&self, min_capacity: usize) {
+        let in_use = rt::ptr_diff(self.end, self.begin) as usize;
+        let new_capacity = bit_ceil(min_capacity.max(2usize.wrapping_mul(self.capacity())));
+        let new_storage = self.allocate_dynamic_storage(new_capacity);
+        if new_storage.is_null() {
+            fatal_oom(OOMType::Process, c"base::SmallVector::Grow".p());
+        }
+        uninitialized_move(self.begin, self.end, new_storage);
+        self.free_storage_2();
+        self.m().begin = new_storage;
+        self.m().end = new_storage.add(in_use);
+        self.m().end_of_storage = new_storage.add(new_capacity);
+    }
+
+    #[inline]
+    pub unsafe fn allocate_dynamic_storage(&self, number_of_elements: usize) -> Ptr<T> {
+        self.begin.p().cast::<allocator<T>>().allocate(number_of_elements)
+    }
+
+    /// Mostly there is nothing to do, so the test isn't worth a call.
+    #[inline(always)]
+    pub unsafe fn free_storage_2(&self) {
+        if self.is_big() {
+            self.free_storage_slow();
+        }
+    }
+
+    #[inline(always)]
+    pub unsafe fn free_storage(&self)
+    where
+        Ptr<T>: DestroyAtScriptData,
+    {
+        if self.is_big() || !self.empty() {
+            self.free_storage_slow_2();
+        }
+    }
+
+    #[inline(never)]
+    pub unsafe fn free_storage_slow(&self) {
+        if self.is_big() {
+            self.begin
+                .p()
+                .cast::<allocator<T>>()
+                .deallocate(self.begin, rt::ptr_diff(self.end_of_storage, self.begin) as usize);
+        }
+    }
+
+    #[inline(never)]
+    pub unsafe fn free_storage_slow_2(&self)
+    where
+        Ptr<T>: DestroyAtScriptData,
+    {
+        destroy(self.begin, self.end);
+        if self.is_big() {
+            self.begin
+                .p()
+                .cast::<allocator<T>>()
+                .deallocate(self.begin, rt::ptr_diff(self.end_of_storage, self.begin) as usize);
+        }
+    }
+
+    /// Clear and go back to inline storage. Dynamic storage is *not* freed. For
+    /// internal use only.
+    #[inline]
+    pub unsafe fn reset_to_inline_storage<const N: usize>(&self) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+    }
+
+    #[inline]
+    pub unsafe fn reset_to_inline_storage_2<const N: usize>(&self)
+    where
+        Ptr<T>: DestroyAtScriptData,
+    {
+        if !self.is_big() {
+            destroy(self.begin, self.end);
+        }
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+    }
+
+    #[inline]
+    pub unsafe fn is_big(&self) -> bool { self.begin != self.inline_storage_begin() }
+
+    #[inline]
+    pub unsafe fn inline_storage_begin_mut(&self) -> Ptr<T> { self.inline_storage.p().cast() }
+
+    #[inline]
+    pub unsafe fn inline_storage_begin(&self) -> Ptr<T> { self.inline_storage.p().cast() }
 }
 
 impl<T: Copy, const SIZE: usize> SmallVector<T, SIZE> {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn construct_with_size_and_initial_value<const N: usize>(
-        this: *mut Self,
+        &self,
         size: usize,
-        initial_value: *const T,
+        initial_value: Ptr<T>,
         allocator: allocator<T>,
     ) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        Self::resize_with_initial_value(this, size, initial_value);
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        self.resize_with_initial_value(size, initial_value);
     }
 
     #[inline]
-    pub unsafe fn construct_copy<const N: usize>(this: *mut Self, other: *const Self) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        Self::assign(this, other);
+    pub unsafe fn construct_copy<const N: usize>(&self, other: Ptr<Self>) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        self.assign(other);
     }
 
     #[inline]
-    pub unsafe fn construct_move<const N: usize, const M: usize>(this: *mut Self, other: *mut Self) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        Self::assign_move::<M, N>(this, other);
+    pub unsafe fn construct_move<const N: usize, const M: usize>(&self, other: Ptr<Self>) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        self.assign_move::<M, N>(other);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_move_small_vector_move<const N: usize>(this: *mut Self, other: *mut Self) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        Self::assign_move_small_vector_move::<N>(this, other);
+    pub unsafe fn construct_move_small_vector_move<const N: usize>(&self, other: Ptr<Self>) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        self.assign_move_small_vector_move::<N>(other);
     }
 
     #[cfg(feature = "v8")]
     #[inline(always)]
-    pub unsafe fn construct_with_init_span_span<const N: usize>(
-        this: *mut Self,
-        init: span<T, *const T>,
-        allocator: allocator<T>,
-    ) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        if init.size() > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, init.size());
+    pub unsafe fn construct_with_init_span_span<const N: usize>(&self, init: span<T>, allocator: allocator<T>) {
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        if init.size() > self.capacity() {
+            self.grow_with_min_capacity(init.size());
         }
         // DCHECK_GE(capacity(), init.size());  // Sanity check.
-        uninitialized_copy(init.begin(), init.end(), (*this).begin);
-        (*this).end = (*this).begin.add(init.size());
+        uninitialized_copy(init.begin(), init.end(), self.begin);
+        self.m().end = self.begin.add(init.size());
     }
 
     #[inline]
-    pub unsafe fn assign_move<const N: usize, const M: usize>(this: *mut Self, other: *mut Self) -> *mut Self {
-        if this == other {
-            return this;
+    pub unsafe fn assign_move<const N: usize, const M: usize>(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == other {
+            return self.p();
         }
-        if Self::is_big(other) {
-            Self::free_storage_2(this);
-            (*this).begin = (*other).begin;
-            (*this).end = (*other).end;
-            (*this).end_of_storage = (*other).end_of_storage;
+        if other.is_big() {
+            self.free_storage_2();
+            self.m().begin = other.begin;
+            self.m().end = other.end;
+            self.m().end_of_storage = other.end_of_storage;
         } else {
             // DCHECK_GE(capacity(), other.size());  // Sanity check.
-            let other_size = Self::size(other);
+            let other_size = other.size();
             // Ranges cannot overlap and we can just emit a trivial memcpy. There is
             // always room for as much as fits inline, and a few words are copied
             // faster than counted.
             rt::memcpy_inline(
-                (*this).begin as *mut rt::c_void,
-                (*other).begin as *const rt::c_void,
-                rt::len(&raw mut (*this).inline_storage as *mut [i8; N]),
+                self.begin.cast::<rt::c_void>(),
+                other.begin.cast::<rt::c_void>(),
+                rt::len(self.inline_storage.p().cast::<[i8; N]>()),
             );
-            (*this).end = (*this).begin.add(other_size);
+            self.m().end = self.begin.add(other_size);
         }
-        Self::reset_to_inline_storage::<M>(other);
-        this
+        other.reset_to_inline_storage::<M>();
+        self.p()
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn assign_move_small_vector_move<const N: usize>(this: *mut Self, other: *mut Self) -> *mut Self {
-        if this == other {
-            return this;
+    pub unsafe fn assign_move_small_vector_move<const N: usize>(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == other {
+            return self.p();
         }
-        if Self::is_big(other) {
-            Self::free_storage_2(this);
-            (*this).begin = (*other).begin;
-            (*this).end = (*other).end;
-            (*this).end_of_storage = (*other).end_of_storage;
+        if other.is_big() {
+            self.free_storage_2();
+            self.m().begin = other.begin;
+            self.m().end = other.end;
+            self.m().end_of_storage = other.end_of_storage;
         } else {
             // DCHECK_GE(capacity(), other.size());  // Sanity check.
-            let other_size = Self::size(other);
+            let other_size = other.size();
             // Ranges cannot overlap and we can just emit a trivial memcpy. There is
             // always room for as much as fits inline, and a few words are copied
             // faster than counted.
-            mem_copy(
-                (*this).begin as *mut rt::c_void,
-                (*other).begin as *const rt::c_void,
-                other_size.wrapping_mul(size_of::<T>()),
-            );
-            (*this).end = (*this).begin.add(other_size);
+            mem_copy(self.begin.cast(), other.begin.cast(), other_size.wrapping_mul(size_of::<T>()));
+            self.m().end = self.begin.add(other_size);
         }
-        Self::reset_to_inline_storage::<N>(other);
-        this
+        other.reset_to_inline_storage::<N>();
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn data_mut(this: *mut Self) -> *mut T { (*this).begin }
+    pub unsafe fn data_mut(&self) -> Ptr<T> { self.begin }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const T { (*this).begin }
+    pub unsafe fn data(&self) -> Ptr<T> { self.begin }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> *const T { (*this).begin }
+    pub unsafe fn begin(&self) -> Ptr<T> { self.begin }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> *const T { (*this).end }
+    pub unsafe fn end(&self) -> Ptr<T> { self.end }
+
+    #[inline]
+    // DCHECK_NE(0, size());
+    pub unsafe fn back(&self) -> Ptr<T> { self.end.offset(-1) }
 
     #[inline]
     // DCHECK_GT(size(), index);
-    pub unsafe fn at(this: *const Self, index: usize) -> *const T { (*this).begin.add(index) }
+    pub unsafe fn at(&self, index: usize) -> Ptr<T> { self.begin.add(index) }
 
     #[inline]
-    pub unsafe fn index(this: *const Self, index: usize) -> *const T { Self::at(this, index) }
+    pub unsafe fn index(&self, index: usize) -> Ptr<T> { self.at(index) }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn emplace_back_3<Args0: Copy, Args1: Copy, U: Copy>(this: *mut Self, args: Args0, args_2: *mut U)
+    pub unsafe fn emplace_back_3<Args1: Copy, U: Copy, V: Copy>(&self, args: Ptr<U>, args_2: Ptr<V>)
     where
-        Self: EmplaceBackUnchecked<Args0, U, Args1>,
+        Self: EmplaceBackUnchecked<U, V, Ptr<U>, Args1>,
     {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_3::<Args0, Args1, U>(this, args, args_2);
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_3::<Args1, U, V>(args, args_2);
             return;
         }
-        <Self as EmplaceBackUnchecked<Args0, U, Args1>>::emplace_back_unchecked(this, args, args_2);
+        <Self as EmplaceBackUnchecked<U, V, Ptr<U>, Args1>>::emplace_back_unchecked(self, args, args_2);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn emplace_back_2<Args0: Copy, Args1: Copy, Args2: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        args: *mut U,
-        args_2: *mut Args1,
-        args_3: *mut V,
+        &self,
+        args: Ptr<U>,
+        args_2: Ptr<Args1>,
+        args_3: Ptr<V>,
     ) where
         Self: EmplaceBackUncheckedI32<U, Args1, V, Args0, Args2>,
     {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_2::<Args0, Args1, Args2, U, V>(this, args, args_2, args_3);
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_2::<Args0, Args1, Args2, U, V>(args, args_2, args_3);
             return;
         }
         <Self as EmplaceBackUncheckedI32<U, Args1, V, Args0, Args2>>::emplace_back_unchecked(
-            this, args, args_2, args_3,
+            self, args, args_2, args_3,
         );
     }
 
     #[inline]
-    pub unsafe fn insert_initializer_list(this: *mut Self, pos: *mut T, values: initializer_list<T>) -> *mut T
+    pub unsafe fn insert_initializer_list(&self, pos: Ptr<T>, values: initializer_list<T>) -> Ptr<T>
     where
         Self: Resize,
     {
-        Self::insert_with_end::<*const T, *const T>(this, pos, values.begin(), values.end())
+        self.insert_with_end::<Ptr<T>>(pos, values.begin(), values.end())
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn resize_no_init(this: *mut Self, new_size: usize) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity(this, new_size);
+    pub unsafe fn resize_no_init(&self, new_size: usize) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity(new_size);
         }
-        (*this).end = (*this).begin.add(new_size);
+        self.m().end = self.begin.add(new_size);
     }
 
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_3<Args0: Copy, Args1: Copy, U: Copy>(
-        this: *mut Self,
-        args: Args0,
-        args_2: *mut U,
-    ) where
-        Self: EmplaceBackUnchecked<Args0, U, Args1>,
-    {
-        Self::grow(this);
-        <Self as EmplaceBackUnchecked<Args0, U, Args1>>::emplace_back_unchecked(this, args, args_2);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline(never)]
-    pub unsafe fn grow_and_emplace_back<U: Copy>(this: *mut Self, args: *mut U)
+    #[inline(always)]
+    pub unsafe fn emplace_back_unchecked_2<U: Copy, V: Copy>(&self, args: Ptr<U>, args_2: Ptr<V>)
     where
-        T: New<U>,
+        T: NewWithObject<U, V>,
     {
-        Self::grow(this);
-        Self::emplace_back_unchecked_3::<U>(this, args);
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<T>(), <T as NewWithObject<U, V>>::new(*args, *args_2));
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn grow_and_emplace_back_3<Args1: Copy, U: Copy, V: Copy>(&self, args: Ptr<U>, args_2: Ptr<V>)
+    where
+        Self: EmplaceBackUnchecked<U, V, Ptr<U>, Args1>,
+    {
+        self.grow();
+        <Self as EmplaceBackUnchecked<U, V, Ptr<U>, Args1>>::emplace_back_unchecked(self, args, args_2);
+    }
+
+    #[cfg(feature = "v8")]
+    #[inline(never)]
+    pub unsafe fn grow_and_emplace_back<U: Copy>(&self, args: Ptr<U>)
+    where
+        T: NewWithOther<U>,
+    {
+        self.grow();
+        self.emplace_back_unchecked_3::<U>(args);
     }
 
     #[cfg(feature = "v8")]
     #[inline(never)]
     pub unsafe fn grow_and_emplace_back_2<Args0: Copy, Args1: Copy, Args2: Copy, U: Copy, V: Copy>(
-        this: *mut Self,
-        args: *mut U,
-        args_2: *mut Args1,
-        args_3: *mut V,
+        &self,
+        args: Ptr<U>,
+        args_2: Ptr<Args1>,
+        args_3: Ptr<V>,
     ) where
         Self: EmplaceBackUncheckedI32<U, Args1, V, Args0, Args2>,
     {
-        Self::grow(this);
+        self.grow();
         <Self as EmplaceBackUncheckedI32<U, Args1, V, Args0, Args2>>::emplace_back_unchecked(
-            this, args, args_2, args_3,
+            self, args, args_2, args_3,
         );
     }
 }
@@ -1071,417 +1145,427 @@ impl<T: Copy, const SIZE: usize> SmallVector<T, SIZE> {
 impl<const SIZE: usize, T: Copy> SmallVector<NonTrivial, SIZE, T> {
     #[inline(always)]
     pub unsafe fn construct_with_init_span<const N: usize>(
-        this: *mut Self,
-        init: span<NonTrivial, *const NonTrivial>,
+        &self,
+        init: span<NonTrivial>,
         allocator: allocator<NonTrivial>,
     ) {
-        (*this).begin = Self::inline_storage_begin_mut(this);
-        (*this).end = (*this).begin;
-        (*this).end_of_storage = (*this).begin.add(N);
-        if init.size() > Self::capacity(this) {
-            Self::grow_with_min_capacity_usize(this, init.size());
+        self.m().begin = self.inline_storage_begin_mut();
+        self.m().end = self.begin;
+        self.m().end_of_storage = self.begin.add(N);
+        if init.size() > self.capacity() {
+            self.grow_with_min_capacity_usize(init.size());
         }
         // DCHECK_GE(capacity(), init.size());  // Sanity check.
-        uninitialized_copy_wrap_iter(init.begin(), init.end(), (*this).begin);
-        (*this).end = (*this).begin.add(init.size());
+        uninitialized_copy_wrap_iter(init.begin(), init.end(), self.begin);
+        self.m().end = self.begin.add(init.size());
     }
 
     #[inline]
-    pub unsafe fn assign_i32(this: *mut Self, other: *const Self) -> *mut Self {
-        if this as *const Self == other {
-            return this;
+    pub unsafe fn assign_i32(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == other {
+            return self.p();
         }
-        let other_size = Self::size(other);
-        if Self::capacity(this) < other_size {
+        let other_size = other.size();
+        if self.capacity() < other_size {
             // Create large-enough heap-allocated storage.
-            Self::free_storage(this);
-            (*this).begin = Self::allocate_dynamic_storage(this, other_size);
-            (*this).end_of_storage = (*this).begin.add(other_size);
-            memory::uninitialized_copy((*other).begin, (*other).end, (*this).begin);
+            self.free_storage();
+            self.m().begin = self.allocate_dynamic_storage(other_size);
+            self.m().end_of_storage = self.begin.add(other_size);
+            memory::uninitialized_copy(other.begin, other.end, self.begin);
         } else {
-            let to_copy = (other_size as isize).min(rt::ptr_diff((*this).end, (*this).begin));
-            copy_i32((*other).begin, (*other).begin.offset(to_copy), (*this).begin);
-            if (*other).begin.offset(to_copy) < (*other).end {
-                memory::uninitialized_copy((*other).begin.offset(to_copy), (*other).end, (*this).begin.offset(to_copy));
+            let to_copy = (other_size as isize).min(rt::ptr_diff(self.end, self.begin));
+            copy_ptr(other.begin, other.begin.offset(to_copy), self.begin);
+            if other.begin.offset(to_copy) < other.end {
+                memory::uninitialized_copy(other.begin.offset(to_copy), other.end, self.begin.offset(to_copy));
             } else {
-                destroy_n((*this).begin.offset(to_copy), Self::size(this).wrapping_sub(to_copy as usize));
+                destroy_n(self.begin.offset(to_copy), self.size().wrapping_sub(to_copy as usize));
             }
         }
-        (*this).end = (*this).begin.add(other_size);
-        this
+        self.m().end = self.begin.add(other_size);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move_i32<const N: usize>(this: *mut Self, other: *mut Self) -> *mut Self {
-        if this == other {
-            return this;
+    pub unsafe fn assign_move_i32<const N: usize>(&self, other: Ptr<Self>) -> Ptr<Self> {
+        if self.p() == other {
+            return self.p();
         }
-        if Self::is_big(other) {
-            Self::free_storage(this);
-            (*this).begin = (*other).begin;
-            (*this).end = (*other).end;
-            (*this).end_of_storage = (*other).end_of_storage;
+        if other.is_big() {
+            self.free_storage();
+            self.m().begin = other.begin;
+            self.m().end = other.end;
+            self.m().end_of_storage = other.end_of_storage;
         } else {
             // DCHECK_GE(capacity(), other.size());  // Sanity check.
-            let other_size = Self::size(other);
-            let to_move = (other_size as isize).min(rt::ptr_diff((*this).end, (*this).begin));
-            move_ptr((*other).begin, (*other).begin.offset(to_move), (*this).begin);
-            if (*other).begin.offset(to_move) < (*other).end {
-                uninitialized_move_2((*other).begin.offset(to_move), (*other).end, (*this).begin.offset(to_move));
+            let other_size = other.size();
+            let to_move = (other_size as isize).min(rt::ptr_diff(self.end, self.begin));
+            move_ptr::<NonTrivial>(other.begin, other.begin.offset(to_move), self.begin);
+            if other.begin.offset(to_move) < other.end {
+                memory::uninitialized_move(other.begin.offset(to_move), other.end, self.begin.offset(to_move));
             } else {
-                destroy_n((*this).begin.offset(to_move), Self::size(this).wrapping_sub(to_move as usize));
+                destroy_n(self.begin.offset(to_move), self.size().wrapping_sub(to_move as usize));
             }
-            (*this).end = (*this).begin.add(other_size);
+            self.m().end = self.begin.add(other_size);
         }
-        Self::reset_to_inline_storage_2::<N>(other);
-        this
+        other.reset_to_inline_storage_2::<N>();
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn push_back_i32(this: *mut Self, x: *mut NonTrivial) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_push_back_i32(this, &mut rt::scoped(NonTrivial::new_move(x)).0);
+    pub unsafe fn push_back_i32(&self, x: Ptr<NonTrivial>) {
+        if self.end == self.end_of_storage {
+            self.grow_and_push_back_i32(Ptr::to(&mut rt::scoped(NonTrivial::new_move(x)).0));
             return;
         }
-        Self::emplace_back_unchecked_move(this, x);
+        self.emplace_back_unchecked_i32(x);
     }
 
     #[inline]
-    pub unsafe fn pop_back_2(this: *mut Self, count: usize) {
+    pub unsafe fn pop_back_2(&self, count: usize) {
         // DCHECK_GE(size(), count);
-        (*this).end = (*this).end.offset((count as isize).wrapping_neg());
-        destroy_n((*this).end, count);
+        self.m().end = self.end.offset((count as isize).wrapping_neg());
+        destroy_n(self.end, count);
     }
 
     #[inline]
-    pub unsafe fn insert_i32(this: *mut Self, pos: *mut NonTrivial, value: *const NonTrivial) -> *mut NonTrivial {
-        Self::insert_usize_i32(this, pos, 1, value)
+    pub unsafe fn insert_i32(&self, pos: Ptr<NonTrivial>, value: Ptr<NonTrivial>) -> Ptr<NonTrivial> {
+        self.insert_usize_i32(pos, 1, value)
     }
 
     #[inline]
     pub unsafe fn insert_usize_i32(
-        this: *mut Self,
-        mut pos: *mut NonTrivial,
+        &self,
+        mut pos: Ptr<NonTrivial>,
         count: usize,
-        value: *const NonTrivial,
-    ) -> *mut NonTrivial {
+        value: Ptr<NonTrivial>,
+    ) -> Ptr<NonTrivial> {
         // DCHECK_LE(pos, end);
-        let offset = rt::ptr_diff(pos, (*this).begin) as usize;
-        let old_size = Self::size(this);
-        Self::resize_3(this, old_size.wrapping_add(count));
-        pos = (*this).begin.add(offset);
-        let old_end = (*this).begin.add(old_size);
+        let offset = rt::ptr_diff(pos, self.begin) as usize;
+        let old_size = self.size();
+        self.resize_3(old_size.wrapping_add(count));
+        pos = self.begin.add(offset);
+        let old_end = self.begin.add(old_size);
         // DCHECK_LE(old_end, end);
-        move_backward_ptr(pos, old_end, (*this).end);
-        fill_n_ptr(pos, count, value);
+        move_backward_ptr::<NonTrivial>(pos, old_end, self.end);
+        algorithm::fill_n(pos, count, value);
         pos
     }
 
     #[inline]
-    pub unsafe fn insert_with_end_i32<It: Copy, U: Copy>(
-        this: *mut Self,
-        mut pos: *mut NonTrivial,
-        begin: It,
-        end: It,
-    ) -> *mut NonTrivial
+    pub unsafe fn insert_with_end_i32<It: Copy>(&self, mut pos: Ptr<NonTrivial>, begin: It, end: It) -> Ptr<NonTrivial>
     where
-        It: Distance + UnwrapRange<U>,
-        __copy_impl: CallWithFirstCopyableAny<U, NonTrivial, *mut NonTrivial>,
-        __unwrap_iter_impl<It>: Rewrap<It, U>,
+        It: Distance + UnwrapRange<Ptr<NonTrivial>>,
+        __unwrap_iter_impl<It>: Rewrap<It, Ptr<NonTrivial>>,
     {
         // DCHECK_LE(pos, end);
-        let offset = rt::ptr_diff(pos, (*this).begin) as usize;
-        let count = <It as Distance>::distance(begin, end) as usize;
-        let old_size = Self::size(this);
-        Self::resize_3(this, old_size.wrapping_add(count));
-        pos = (*this).begin.add(offset);
-        let old_end = (*this).begin.add(old_size);
+        let offset = rt::ptr_diff(pos, self.begin) as usize;
+        let count = distance(begin, end) as usize;
+        let old_size = self.size();
+        self.resize_3(old_size.wrapping_add(count));
+        pos = self.begin.add(offset);
+        let old_end = self.begin.add(old_size);
         // DCHECK_LE(old_end, end);
-        move_backward_ptr(pos, old_end, (*this).end);
-        copy_i32::<_, U>(begin, end, pos);
+        move_backward_ptr::<NonTrivial>(pos, old_end, self.end);
+        copy_ptr(begin, end, pos);
         pos
     }
 
     #[inline]
-    pub unsafe fn insert_as_i32(
-        this: *mut Self,
-        pos: *mut NonTrivial,
-        values: initializer_list<NonTrivial>,
-    ) -> *mut NonTrivial {
-        Self::insert_with_end_i32::<*const NonTrivial, _>(this, pos, begin_2(values), end_2(values))
+    pub unsafe fn insert_as_i32(&self, pos: Ptr<NonTrivial>, values: initializer_list<NonTrivial>) -> Ptr<NonTrivial> {
+        self.insert_with_end_i32(pos, begin_initializer_list(values), end_initializer_list(values))
     }
 
     #[inline]
     pub unsafe fn erase_erase_start(
-        this: *mut Self,
-        erase_start: *mut NonTrivial,
-        erase_end: *mut NonTrivial,
-    ) -> *mut NonTrivial {
+        &self,
+        erase_start: Ptr<NonTrivial>,
+        erase_end: Ptr<NonTrivial>,
+    ) -> Ptr<NonTrivial> {
         // DCHECK_GE(erase_start, begin);
         // DCHECK_LE(erase_start, erase_end);
         // DCHECK_LE(erase_end, end);
-        let new_end = move_ptr(erase_end, (*this).end, erase_start);
-        destroy(new_end, (*this).end);
-        (*this).end = new_end;
+        let new_end = move_ptr::<NonTrivial>(erase_end, self.end, erase_start);
+        destroy(new_end, self.end);
+        self.m().end = new_end;
         erase_start
     }
 
     #[inline]
-    pub unsafe fn resize_3(this: *mut Self, new_size: usize) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity_usize(this, new_size);
+    pub unsafe fn resize_3(&self, new_size: usize) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity_usize(new_size);
         }
-        let new_end = (*this).begin.add(new_size);
-        if new_end > (*this).end {
-            uninitialized_default_construct((*this).end, new_end);
+        let new_end = self.begin.add(new_size);
+        if new_end > self.end {
+            uninitialized_default_construct(self.end, new_end);
         } else {
-            destroy(new_end, (*this).end);
+            destroy(new_end, self.end);
         }
-        (*this).end = new_end;
+        self.m().end = new_end;
     }
 
     #[inline]
-    pub unsafe fn resize_with_initial_value_i32(this: *mut Self, new_size: usize, initial_value: *const NonTrivial) {
-        if new_size > Self::capacity(this) {
-            Self::grow_with_min_capacity_usize(this, new_size);
+    pub unsafe fn resize_with_initial_value_i32(&self, new_size: usize, initial_value: Ptr<NonTrivial>) {
+        if new_size > self.capacity() {
+            self.grow_with_min_capacity_usize(new_size);
         }
-        let new_end = (*this).begin.add(new_size);
-        if new_end > (*this).end {
-            memory::uninitialized_fill((*this).end, new_end, initial_value);
+        let new_end = self.begin.add(new_size);
+        if new_end > self.end {
+            memory::uninitialized_fill(self.end, new_end, initial_value);
         } else {
-            destroy(new_end, (*this).end);
+            destroy(new_end, self.end);
         }
-        (*this).end = new_end;
+        self.m().end = new_end;
     }
 
     #[inline]
-    pub unsafe fn reserve_usize(this: *mut Self, new_capacity: usize) {
-        if new_capacity > Self::capacity(this) {
-            Self::grow_with_min_capacity_usize(this, new_capacity);
+    pub unsafe fn reserve_usize(&self, new_capacity: usize) {
+        if new_capacity > self.capacity() {
+            self.grow_with_min_capacity_usize(new_capacity);
         }
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_i32(this: *mut Self, args: *mut i32) {
-        Self::grow_2(this);
-        Self::emplace_back_unchecked_3(this, args);
+    pub unsafe fn grow_2(&self) { self.grow_with_min_capacity_usize(0); }
+
+    #[inline(always)]
+    pub unsafe fn emplace_back_unchecked_i32(&self, args: Ptr<NonTrivial>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<NonTrivial>(), NonTrivial::new_move(args));
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_push_back_i32(this: *mut Self, x: *mut NonTrivial) {
-        Self::grow_2(this);
-        Self::emplace_back_unchecked_move(this, x);
+    pub unsafe fn grow_and_emplace_back_i32(&self, args: Ptr<i32>) {
+        self.grow_2();
+        self.emplace_back_unchecked_3(args);
+    }
+
+    #[inline(never)]
+    pub unsafe fn grow_and_push_back_i32(&self, x: Ptr<NonTrivial>) {
+        self.grow_2();
+        self.emplace_back_unchecked_i32(x);
+    }
+
+    #[inline(never)]
+    pub unsafe fn grow_with_min_capacity_usize(&self, min_capacity: usize) {
+        let in_use = rt::ptr_diff(self.end, self.begin) as usize;
+        let new_capacity = bit_ceil(min_capacity.max(2usize.wrapping_mul(self.capacity())));
+        let new_storage = self.allocate_dynamic_storage(new_capacity);
+        if new_storage.is_null() {
+            fatal_oom(OOMType::Process, c"base::SmallVector::Grow".p());
+        }
+        memory::uninitialized_move(self.begin, self.end, new_storage);
+        self.free_storage();
+        self.m().begin = new_storage;
+        self.m().end = new_storage.add(in_use);
+        self.m().end_of_storage = new_storage.add(new_capacity);
     }
 }
 
 #[cfg(feature = "v8")]
 impl SmallVector<Handle<Object>, 128> {
     #[inline]
-    pub unsafe fn emplace_back_handle<T: Copy>(this: *mut Self, args: *mut Handle<T>) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_handle(this, args);
+    pub unsafe fn emplace_back_handle<T: Copy>(&self, args: Ptr<Handle<T>>)
+    where
+        Handle<Object>: New<Handle<T>, T>,
+    {
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_handle(args);
             return;
         }
-        Self::emplace_back_unchecked_handle(this, args);
+        self.emplace_back_unchecked_handle(args);
     }
 
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_handle<T: Copy>(this: *mut Self, args: *mut Handle<T>) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut Handle<Object>, Handle::<Object>::from_handle(*args));
+    pub unsafe fn emplace_back_unchecked_handle<T: Copy>(&self, args: Ptr<Handle<T>>)
+    where
+        Handle<Object>: New<Handle<T>, T>,
+    {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<Handle<Object>>(), <Handle<Object> as New<Handle<T>, T>>::new(*args));
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_handle<T: Copy>(this: *mut Self, args: *mut Handle<T>) {
-        Self::grow(this);
-        Self::emplace_back_unchecked_handle(this, args);
+    pub unsafe fn grow_and_emplace_back_handle<T: Copy>(&self, args: Ptr<Handle<T>>)
+    where
+        Handle<Object>: New<Handle<T>, T>,
+    {
+        self.grow();
+        self.emplace_back_unchecked_handle(args);
     }
 }
 
 #[cfg(feature = "v8")]
 impl SmallVectorZoneAllocator<OpIndex, 4> {
     #[inline]
-    pub unsafe fn emplace_back_2<T: Copy>(this: *mut Self, args: *mut V<T>) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_2(this, args);
+    pub unsafe fn emplace_back_2<T: Copy>(&self, args: Ptr<V<T>>) {
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_2(args);
             return;
         }
-        Self::emplace_back_unchecked_2(this, args);
+        self.emplace_back_unchecked_2(args);
     }
 
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_2<T: Copy>(this: *mut Self, args: *mut V<T>) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut OpIndex, (*args).base);
+    pub unsafe fn emplace_back_unchecked_2<T: Copy>(&self, args: Ptr<V<T>>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<OpIndex>(), args.base);
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_2<T: Copy>(this: *mut Self, args: *mut V<T>) {
-        Self::grow(this);
-        Self::emplace_back_unchecked_2(this, args);
+    pub unsafe fn grow_and_emplace_back_2<T: Copy>(&self, args: Ptr<V<T>>) {
+        self.grow();
+        self.emplace_back_unchecked_2(args);
     }
 }
 
 #[cfg(feature = "v8")]
-impl SmallVectorZoneAllocator<*mut Tree, 8> {
+impl SmallVectorZoneAllocator<Ptr<Tree>, 8> {
     #[inline]
-    pub unsafe fn emplace_back_2<T: Copy>(this: *mut Self, args: *mut *mut T) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_2(this, args);
+    pub unsafe fn emplace_back_2<T: Copy>(&self, args: Ptr<Ptr<T>>) {
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_2(args);
             return;
         }
-        Self::emplace_back_unchecked_2(this, args);
+        self.emplace_back_unchecked_2(args);
     }
 
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_2<T: Copy>(this: *mut Self, args: *mut *mut T) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut *mut Tree, *args as *mut Tree);
+    pub unsafe fn emplace_back_unchecked_2<T: Copy>(&self, args: Ptr<Ptr<T>>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<Ptr<Tree>>(), (*args).cast::<Tree>());
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_2<T: Copy>(this: *mut Self, args: *mut *mut T) {
-        Self::grow(this);
-        Self::emplace_back_unchecked_2(this, args);
+    pub unsafe fn grow_and_emplace_back_2<T: Copy>(&self, args: Ptr<Ptr<T>>) {
+        self.grow();
+        self.emplace_back_unchecked_2(args);
     }
 }
 
 #[cfg(feature = "v8")]
 impl SmallVectorZoneAllocator<LiftoffVarState, 16> {
     #[inline]
-    pub unsafe fn emplace_back_ref<T: Copy>(this: *mut Self, args: *mut ValueKind, args_2: *mut T, args_3: *mut i32)
+    pub unsafe fn emplace_back_ref<T: Copy>(&self, args: Ptr<ValueKind>, args_2: Ptr<T>, args_3: Ptr<i32>)
     where
         LiftoffVarState: NewWithKind<T>,
     {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_ref(this, args, args_2, args_3);
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_ref(args, args_2, args_3);
             return;
         }
-        Self::emplace_back_unchecked_ref(this, args, args_2, args_3);
+        self.emplace_back_unchecked_ref(args, args_2, args_3);
     }
 
     #[inline]
-    pub unsafe fn emplace_back_i32(this: *mut Self, args: *mut ValueKind, args_2: *mut i32) {
-        if (*this).end == (*this).end_of_storage {
-            Self::grow_and_emplace_back_i32(this, args, args_2);
+    pub unsafe fn emplace_back_i32(&self, args: Ptr<ValueKind>, args_2: Ptr<i32>) {
+        if self.end == self.end_of_storage {
+            self.grow_and_emplace_back_i32(args, args_2);
             return;
         }
-        Self::emplace_back_unchecked_i32(this, args, args_2);
+        self.emplace_back_unchecked_i32(args, args_2);
     }
 
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_ref<T: Copy>(
-        this: *mut Self,
-        args: *mut ValueKind,
-        args_2: *mut T,
-        args_3: *mut i32,
-    ) where
+    pub unsafe fn emplace_back_unchecked_ref<T: Copy>(&self, args: Ptr<ValueKind>, args_2: Ptr<T>, args_3: Ptr<i32>)
+    where
         LiftoffVarState: NewWithKind<T>,
     {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut LiftoffVarState, <LiftoffVarState as NewWithKind<T>>::new(*args, *args_2, *args_3));
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(
+            storage.cast::<LiftoffVarState>(),
+            <LiftoffVarState as NewWithKind<T>>::new(*args, *args_2, *args_3),
+        );
     }
 
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_i32(this: *mut Self, args: *mut ValueKind, args_2: *mut i32) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut LiftoffVarState, LiftoffVarState::new(*args, *args_2));
+    pub unsafe fn emplace_back_unchecked_i32(&self, args: Ptr<ValueKind>, args_2: Ptr<i32>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<LiftoffVarState>(), LiftoffVarState::new(*args, *args_2));
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_ref<T: Copy>(
-        this: *mut Self,
-        args: *mut ValueKind,
-        args_2: *mut T,
-        args_3: *mut i32,
-    ) where
+    pub unsafe fn grow_and_emplace_back_ref<T: Copy>(&self, args: Ptr<ValueKind>, args_2: Ptr<T>, args_3: Ptr<i32>)
+    where
         LiftoffVarState: NewWithKind<T>,
     {
-        Self::grow(this);
-        Self::emplace_back_unchecked_ref(this, args, args_2, args_3);
+        self.grow();
+        self.emplace_back_unchecked_ref(args, args_2, args_3);
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_emplace_back_i32(this: *mut Self, args: *mut ValueKind, args_2: *mut i32) {
-        Self::grow(this);
-        Self::emplace_back_unchecked_i32(this, args, args_2);
-    }
-}
-
-#[cfg(not(feature = "libv8.so"))]
-impl<const SIZE: usize> SmallVector<u8, SIZE> {
-    #[cfg(feature = "unittests")]
-    #[inline]
-    pub unsafe fn insert_as_u8<const N: usize>(this: *mut Self, pos: *mut u8, values: *const array<u8, N>) -> *mut u8 {
-        Self::insert_with_end::<__wrap_iter<*const u8>, _>(this, pos, begin_3(values), end_3(values))
+    pub unsafe fn grow_and_emplace_back_i32(&self, args: Ptr<ValueKind>, args_2: Ptr<i32>) {
+        self.grow();
+        self.emplace_back_unchecked_i32(args, args_2);
     }
 }
 
 impl<const SIZE: usize, T: Copy> SmallVector<i32, SIZE, T> {
     #[inline]
-    pub unsafe fn erase_erase_start(this: *mut Self, erase_start: *mut i32, erase_end: *mut i32) -> *mut i32 {
+    pub unsafe fn erase_erase_start(&self, erase_start: Ptr<i32>, erase_end: Ptr<i32>) -> Ptr<i32> {
         // DCHECK_GE(erase_start, begin);
         // DCHECK_LE(erase_start, erase_end);
         // DCHECK_LE(erase_end, end);
-        let new_end = move_(erase_end, (*this).end, erase_start);
-        (*this).end = new_end;
+        let new_end = move_(erase_end, self.end, erase_start);
+        self.m().end = new_end;
         erase_start
     }
 
     #[inline]
-    pub unsafe fn erase(this: *mut Self, pos: *mut i32) -> *mut i32 { Self::erase_erase_start(this, pos, pos.add(1)) }
+    pub unsafe fn erase(&self, pos: Ptr<i32>) -> Ptr<i32> { self.erase_erase_start(pos, pos.add(1)) }
 }
 
 #[cfg(feature = "v8")]
-impl<const SIZE: usize> SmallVectorZoneAllocator<*mut ScheduleGraphNode, SIZE> {
+impl<const SIZE: usize> SmallVectorZoneAllocator<Ptr<ScheduleGraphNode>, SIZE> {
     #[inline]
     pub unsafe fn erase_with_erase_end(
-        this: *mut Self,
-        erase_start: *mut *mut ScheduleGraphNode,
-        erase_end: *mut *mut ScheduleGraphNode,
-    ) -> *mut *mut ScheduleGraphNode {
+        &self,
+        erase_start: Ptr<Ptr<ScheduleGraphNode>>,
+        erase_end: Ptr<Ptr<ScheduleGraphNode>>,
+    ) -> Ptr<Ptr<ScheduleGraphNode>> {
         // DCHECK_GE(erase_start, begin);
         // DCHECK_LE(erase_start, erase_end);
         // DCHECK_LE(erase_end, end);
-        let new_end = move_(erase_end, (*this).end, erase_start);
-        (*this).end = new_end;
+        let new_end = move_(erase_end, self.end, erase_start);
+        self.m().end = new_end;
         erase_start
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> SmallVectorZoneAllocator<*mut T, 8> {
+impl<T: Copy> SmallVectorZoneAllocator<Ptr<T>, 8> {
     #[inline]
-    pub unsafe fn clear(this: *mut Self) { (*this).end = (*this).begin; }
+    pub unsafe fn clear(&self) { self.m().end = self.begin; }
 }
 
 #[cfg(feature = "v8")]
 impl SmallVector<SwitchOpCase, 16> {
     #[inline(always)]
     pub unsafe fn emplace_back_unchecked_block(
-        this: *mut Self,
-        args: *mut i32,
-        args_2: *mut *mut Block,
-        args_3: *mut BranchHint,
+        &self,
+        args: Ptr<i32>,
+        args_2: Ptr<Ptr<Block>>,
+        args_3: Ptr<BranchHint>,
     ) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut SwitchOpCase, SwitchOpCase::new(*args, *args_2, *args_3));
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<SwitchOpCase>(), SwitchOpCase::new(*args, *args_2, *args_3));
     }
 }
 
 #[cfg(feature = "v8")]
 impl CallTargetVector {
     #[inline(always)]
-    pub unsafe fn emplace_back_unchecked_2(this: *mut Self, args: *mut u32, args_2: *mut u32) {
-        let storage = (*this).end as *mut rt::c_void;
-        (*this).end = (*this).end.add(1);
-        rt::new_at(storage as *mut CallTarget, {
+    pub unsafe fn emplace_back_unchecked_u32(&self, args: Ptr<u32>, args_2: Ptr<u32>) {
+        let storage = self.end.cast::<rt::c_void>();
+        self.m().end = self.end.add(1);
+        rt::new_at(storage.cast::<CallTarget>(), {
             let mut v = rt::room!(CallTarget);
             v.function_index = *args;
             v.call_frequency_percent = *args_2;
@@ -1490,288 +1574,190 @@ impl CallTargetVector {
     }
 }
 
-impl<T: Copy, const SIZE: usize, U: Copy, const N: usize> Construct_2<N> for SmallVector<T, SIZE, U> {
+#[cfg(feature = "v8")]
+impl<T: Copy> Construct_2 for SmallVector<T, 4> {
     #[inline(always)]
-    unsafe fn construct(this: *mut Self) { SmallVector::<T, SIZE, U>::construct::<N>(this) }
+    unsafe fn construct(&self) { <SmallVector<T, 4>>::construct(self) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Construct_2 for SmallVector<T, 8> {
+    #[inline(always)]
+    unsafe fn construct(&self) { <SmallVector<T, 8>>::construct(self) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Construct_2 for SmallVector<T, 16> {
+    #[inline(always)]
+    unsafe fn construct(&self) { <SmallVector<T, 16>>::construct(self) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Construct_2 for SmallVector<T, 32> {
+    #[inline(always)]
+    unsafe fn construct(&self) { <SmallVector<T, 32>>::construct(self) }
+}
+
+#[cfg(feature = "v8")]
+impl<T: Copy> Construct_2 for SmallVector<T, 1> {
+    #[inline(always)]
+    unsafe fn construct(&self) { <SmallVector<T, 1>>::construct(self) }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> Construct_2 for SmallVector<T, 10> {
+    #[inline(always)]
+    unsafe fn construct(&self) { <SmallVector<T, 10>>::construct(self) }
 }
 
 pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, new_size: usize);
+    unsafe fn resize(&self, new_size: usize);
 }
 
 pub trait Resize_2: Sized {
-    unsafe fn resize(this: *mut Self, new_size: usize);
-}
-
-impl<T: Copy, const SIZE: usize, const N: usize>
-    Ctor<*const SmallVector<T, SIZE>, N, (), (), (), (), (), (), (), (), (), ()> for SmallVector<T, SIZE>
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *const Self) { <SmallVector<T, SIZE>>::construct_copy::<N>(this, other) }
+    unsafe fn resize(&self, new_size: usize);
 }
 
 pub trait AssignMove: Sized {
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self;
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize> Ctor<*mut SmallVector<T, 4>, N, (), (), (), (), (), (), (), (), (), ()>
-    for SmallVector<T, 4>
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        <SmallVector<T, 4>>::construct_move::<{ INLINE_SIZE_4 }, N>(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, const N: usize> Ctor<*mut SmallVector<T, 1>, N, (), (), (), (), (), (), (), (), (), ()>
-    for SmallVector<T, 1>
-{
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        <SmallVector<T, 1>>::construct_move::<{ INLINE_SIZE_1 }, N>(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<u8, 8> as Ctor<*mut SmallVector<u8, 8>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<u8, 8>>::construct_move::<{ INLINE_SIZE_8 }, 8>);
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<UseCounterFeature, 8> as Ctor<*mut SmallVector<UseCounterFeature, 8>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<UseCounterFeature, 8>>::construct_move::<{ INLINE_SIZE_8 }, 32>);
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<OpIndex, 6> as Ctor<*mut SmallVector<OpIndex, 6>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<OpIndex, 6>>::construct_move::<{ <SmallVector<OpIndex, 6>>::INLINE_SIZE }, 24>);
-#[cfg(feature = "unittests")]
-rt::forward!(SmallVector<i32, 10> as Ctor<*mut SmallVector<i32, 10>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<i32, 10>>::construct_move_small_vector_move::<{ INLINE_SIZE_10 }>);
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<i32, 32> as Ctor<*mut SmallVector<i32, 32>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<i32, 32>>::construct_move_small_vector_move::<{ INLINE_SIZE_32 }>);
-
-#[cfg(feature = "v8")]
-impl<T: Copy> Ctor<*mut SmallVector<T, 16>, 0, (), (), (), (), (), (), (), (), (), ()> for SmallVector<T, 16> {
-    #[inline(always)]
-    unsafe fn ctor(this: *mut Self, other: *mut Self) {
-        <SmallVector<T, 16>>::construct_move_small_vector_move::<{ INLINE_SIZE_16 }>(this, other)
-    }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<TranslatedValue, 8> as Ctor<*mut SmallVector<TranslatedValue, 8>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<TranslatedValue, 8>>::construct_move_small_vector_move::<{ INLINE_SIZE_8 }>);
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<*mut ValueNode, 8> as Ctor<*mut SmallVector<*mut ValueNode, 8>, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = <SmallVector<*mut ValueNode, 8>>::construct_move_small_vector_move::<{ INLINE_SIZE_8 }>);
-
-impl<T: Copy, const SIZE: usize, U: Copy> Dtor<(), (), (), 0, 0, 0> for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { SmallVector::<T, SIZE, U>::destroy(this) }
+    unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self>;
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(SmallVector<i32, 0, i8> as small_vector_unittest::AssignMove<0>: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(SmallVector<i32, 0, i8> as small_vector_unittest::AssignMove<0>: assign_move(&self, other: Ptr<SmallVector<i32, 0, i8>>) -> Ptr<SmallVector<i32, 0, i8>> = Self::assign_move);
 
 #[cfg(feature = "v8")]
 impl<T: Copy, const SIZE: usize, const N: usize> small_vector_unittest::AssignMove<N> for SmallVector<T, SIZE> {
     #[inline(always)]
-    unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        <SmallVector<T, SIZE>>::assign_move_small_vector_move::<N>(this, other)
+    unsafe fn assign_move(&self, other: Ptr<SmallVector<T, SIZE>>) -> Ptr<SmallVector<T, SIZE>> {
+        <SmallVector<T, SIZE>>::assign_move_small_vector_move::<N>(self, other)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVectorZoneAllocator<TupleValueNode, 8> as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(SmallVectorZoneAllocator<tuple_3<Ptr<ValueNode>>, 8> as AssignMove: assign_move(&self, other: Ptr<SmallVectorZoneAllocator<tuple_3<Ptr<ValueNode>>, 8>>) -> Ptr<SmallVectorZoneAllocator<tuple_3<Ptr<ValueNode>>, 8>> = Self::assign_move);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVectorZoneAllocator<LiftoffVarState, 16> as AssignMove: assign_move(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(SmallVectorZoneAllocator<LiftoffVarState, 16> as AssignMove: assign_move(&self, other: Ptr<SmallVectorZoneAllocator<LiftoffVarState, 16>>) -> Ptr<SmallVectorZoneAllocator<LiftoffVarState, 16>> = Self::assign_move);
 
-impl<T: Copy, const SIZE: usize> Data<*mut SmallVector<T, SIZE>, *mut T> for SmallVector<T, SIZE> {
-    #[inline(always)]
-    unsafe fn data(this: *mut Self) -> *mut T { <SmallVector<T, SIZE>>::data_mut(this) }
-}
-
-impl<T: Copy, const SIZE: usize> Data<*const SmallVector<T, SIZE>, *const T> for SmallVector<T, SIZE> {
-    #[inline(always)]
-    unsafe fn data(this: *const Self) -> *const T { <SmallVector<T, SIZE>>::data(this) }
-}
-
-impl<T: Copy, const SIZE: usize, U: Copy> maglev_known_node_aspects::Begin<*mut SmallVector<T, SIZE, U>, *mut T>
-    for SmallVector<T, SIZE, U>
-{
-    #[inline(always)]
-    unsafe fn begin(this: *mut Self) -> *mut T { SmallVector::<T, SIZE, U>::begin_mut(this) }
-}
-
-impl<T: Copy, const SIZE: usize> maglev_known_node_aspects::Begin<*const SmallVector<T, SIZE>, *const T>
-    for SmallVector<T, SIZE>
-{
-    #[inline(always)]
-    unsafe fn begin(this: *const Self) -> *const T { <SmallVector<T, SIZE>>::begin(this) }
-}
-
-impl<T: Copy, const SIZE: usize, U: Copy> maglev_known_node_aspects::End<*mut SmallVector<T, SIZE, U>, *mut T>
-    for SmallVector<T, SIZE, U>
-{
-    #[inline(always)]
-    unsafe fn end(this: *mut Self) -> *mut T { SmallVector::<T, SIZE, U>::end_mut(this) }
-}
-
-impl<T: Copy, const SIZE: usize> maglev_known_node_aspects::End<*const SmallVector<T, SIZE>, *const T>
-    for SmallVector<T, SIZE>
-{
-    #[inline(always)]
-    unsafe fn end(this: *const Self) -> *const T { <SmallVector<T, SIZE>>::end(this) }
-}
-
-impl<T: Copy, const SIZE: usize, U: Copy> Rbegin_3<*mut T> for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn rbegin(this: *mut Self) -> reverse_iterator<*mut T> { SmallVector::<T, SIZE, U>::rbegin_mut(this) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<ExceptionHandlerTrampolineBuilderMove, 16> as Rbegin<*mut ExceptionHandlerTrampolineBuilderMove>: rbegin(this: *const Self) -> reverse_iterator<*mut ExceptionHandlerTrampolineBuilderMove> = Self::rbegin);
-
-impl<T: Copy, const SIZE: usize, U: Copy> Rend_3<*mut T> for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn rend(this: *mut Self) -> reverse_iterator<*mut T> { SmallVector::<T, SIZE, U>::rend_mut(this) }
-}
-
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<ExceptionHandlerTrampolineBuilderMove, 16> as Rend<*mut ExceptionHandlerTrampolineBuilderMove>: rend(this: *const Self) -> reverse_iterator<*mut ExceptionHandlerTrampolineBuilderMove> = Self::rend);
-
-impl<T: Copy, const SIZE: usize, U: Copy> Size for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn size(this: *const Self) -> usize { SmallVector::<T, SIZE, U>::size(this) }
-}
-
-impl<T: Copy, const SIZE: usize, U: Copy> Back<T, 0> for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn back(this: *mut Self) -> *mut T { SmallVector::<T, SIZE, U>::back_mut(this) }
-}
-
-impl<T: Copy, const SIZE: usize, U: Copy> Index<T> for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn index(this: *mut Self, index: usize) -> *mut T { SmallVector::<T, SIZE, U>::index_mut(this, index) }
-}
-
-pub trait EmplaceBackUnchecked<Args0, T, Args1>: Sized {
-    unsafe fn emplace_back_unchecked(this: *mut Self, args: Args0, args_2: *mut T);
+pub trait EmplaceBackUnchecked<T, U, Args0, Args1>: Sized {
+    unsafe fn emplace_back_unchecked(&self, args: Args0, args_2: Ptr<U>);
 }
 
 pub trait EmplaceBackUncheckedI32<T, Args1, U, Args0, Args2>: Sized {
-    unsafe fn emplace_back_unchecked(this: *mut Self, args: *mut T, args_2: *mut Args1, args_3: *mut U);
+    unsafe fn emplace_back_unchecked(&self, args: Ptr<T>, args_2: Ptr<Args1>, args_3: Ptr<U>);
 }
 
 pub trait GrowAndEmplaceBack<T, Args0>: Sized {
-    unsafe fn grow_and_emplace_back(this: *mut Self, args: *mut T);
-}
-
-#[cfg(feature = "v8")]
-impl<T: Copy, const SIZE: usize, U: Copy> PushBack<T, 0> for SmallVector<T, SIZE, U> {
-    #[inline(always)]
-    unsafe fn push_back(this: *mut Self, x: T) { SmallVector::<T, SIZE, U>::push_back(this, x) }
-}
-
-pub trait Distance: Sized {
-    unsafe fn distance(__first: Self, __last: Self) -> isize;
+    unsafe fn grow_and_emplace_back(&self, args: Ptr<T>);
 }
 
 #[cfg(feature = "v8")]
 impl<T: Copy> Resize for SmallVector<DecodedLocalEntry<T>, 8> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) {
-        <SmallVector<DecodedLocalEntry<T>, 8>>::resize_2(this, new_size)
-    }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<DecodedLocalEntry<T>, 8>>::resize_2(self, new_size) }
 }
 
 #[cfg(feature = "unittests")]
 impl<const N: usize, T: Copy> Resize for SmallVector<ImplicitLifetimeNonTrivialConstructor, N, T> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) {
-        SmallVector::<ImplicitLifetimeNonTrivialConstructor, N, T>::resize_2(this, new_size)
+    unsafe fn resize(&self, new_size: usize) {
+        SmallVector::<ImplicitLifetimeNonTrivialConstructor, N, T>::resize_2(self, new_size)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<ConstVector<u8>, 16> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<ConstVector<u8>, 16>>::resize_2);
+rt::forward!(SmallVector<Vector<u8>, 16> as Resize: resize(&self, new_size: usize) = <SmallVector<Vector<u8>, 16>>::resize_2);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<FuncNameInferrerName, 8> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<FuncNameInferrerName, 8>>::resize_2);
+rt::forward!(SmallVector<FuncNameInferrerName, 8> as Resize: resize(&self, new_size: usize) = <SmallVector<FuncNameInferrerName, 8>>::resize_2);
 
 #[cfg(feature = "v8")]
 impl<const N: usize> Resize for SmallVector<Handle<Object>, N> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<Handle<Object>, N>>::resize_2(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<Handle<Object>, N>>::resize_2(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<JsonProperty, 32> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<JsonProperty, 32>>::resize_2);
+rt::forward!(SmallVector<JsonProperty, 32> as Resize: resize(&self, new_size: usize) = <SmallVector<JsonProperty, 32>>::resize_2);
 
 #[cfg(feature = "v8")]
 impl<const N: usize> Resize for SmallVector<OpIndex, N> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<OpIndex, N>>::resize_2(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<OpIndex, N>>::resize_2(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
 impl<const N: usize> Resize for SmallVector<ValueType, N> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<ValueType, N>>::resize_2(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<ValueType, N>>::resize_2(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVectorZoneAllocator<bool, 32> as Resize_2: resize(this: *mut Self, new_size: usize) = Self::resize);
+rt::forward!(SmallVectorZoneAllocator<bool, 32> as Resize_2: resize(&self, new_size: usize) = Self::resize);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVectorZoneAllocator<*mut ScheduleGraphNode, 8> as Resize_2: resize(this: *mut Self, new_size: usize) = Self::resize);
+rt::forward!(SmallVectorZoneAllocator<Ptr<ScheduleGraphNode>, 8> as Resize_2: resize(&self, new_size: usize) = Self::resize);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<i8, 128> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<i8, 128>>::resize);
+rt::forward!(SmallVector<i8, 128> as Resize: resize(&self, new_size: usize) = <SmallVector<i8, 128>>::resize);
+
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<*const BasicBlock, 16> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<*const BasicBlock, 16>>::resize);
+impl<T: Copy, const N: usize> Resize for SmallVector<Ptr<T>, N> {
+    #[inline(always)]
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<Ptr<T>, N>>::resize(self, new_size) }
+}
 
 #[cfg(feature = "v8")]
 impl<const N: usize> Resize for SmallVector<f64, N> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<f64, N>>::resize(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<f64, N>>::resize(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<f32, 16> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<f32, 16>>::resize);
+rt::forward!(SmallVector<f32, 16> as Resize: resize(&self, new_size: usize) = <SmallVector<f32, 16>>::resize);
 
 #[cfg(feature = "v8")]
 impl<const N: usize, T: Copy> Resize for SmallVector<i32, N, T> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { SmallVector::<i32, N, T>::resize(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { SmallVector::<i32, N, T>::resize(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
 impl<const N: usize> Resize for SmallVector<u8, N> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<u8, N>>::resize(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<u8, N>>::resize(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<u32, 16> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<u32, 16>>::resize);
+rt::forward!(SmallVector<u32, 16> as Resize: resize(&self, new_size: usize) = <SmallVector<u32, 16>>::resize);
 
 #[cfg(feature = "v8")]
 impl<const N: usize> Resize for SmallVector<usize, N> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<usize, N>>::resize(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { <SmallVector<usize, N>>::resize(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<UseCounterFeature, 8> as Resize: resize(this: *mut Self, new_size: usize) = <SmallVector<UseCounterFeature, 8>>::resize);
-
+rt::forward!(SmallVector<UseCounterFeature, 8> as Resize: resize(&self, new_size: usize) = <SmallVector<UseCounterFeature, 8>>::resize);
 #[cfg(feature = "v8")]
-impl<T: Copy, const N: usize> Resize for SmallVector<*mut T, N> {
-    #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { <SmallVector<*mut T, N>>::resize(this, new_size) }
-}
+rt::forward!(SmallVector<UsedNode, 32> as Resize: resize(&self, new_size: usize) = <SmallVector<UsedNode, 32>>::resize);
 
 #[cfg(feature = "unittests")]
 impl<const SIZE: usize, T: Copy> Resize for SmallVector<NonTrivial, SIZE, T> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_size: usize) { SmallVector::<NonTrivial, SIZE, T>::resize_3(this, new_size) }
+    unsafe fn resize(&self, new_size: usize) { SmallVector::<NonTrivial, SIZE, T>::resize_3(self, new_size) }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVectorZoneAllocator<OpIndex, 16> as Resize_2: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(SmallVectorZoneAllocator<OpIndex, 16> as Resize_2: resize(&self, new_size: usize) = Self::resize_2);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVectorZoneAllocator<Interval, 1> as Resize_2: resize(this: *mut Self, new_size: usize) = Self::resize_2);
+rt::forward!(SmallVectorZoneAllocator<Interval, 1> as Resize_2: resize(&self, new_size: usize) = Self::resize_2);
 
-pub trait New<T>: Sized {
+pub trait New<T, S>: Sized {
+    unsafe fn new(handle: T) -> Self;
+}
+
+pub trait NewWithObject<T, U>: Sized {
+    unsafe fn new(object: T, isolate: U) -> Self;
+}
+
+pub trait NewWithOther<T>: Sized {
     unsafe fn new(other: T) -> Self;
 }
 
@@ -1780,54 +1766,50 @@ pub trait NewWithKind<T>: Sized {
     unsafe fn new(kind: ValueKind, r: T, offset: i32) -> LiftoffVarState;
 }
 
+rt::forward!(SmallVector<AddressRegion, 1> as EmplaceBackUnchecked<usize, usize, Ptr<usize>, usize>: emplace_back_unchecked(&self, args: Ptr<usize>, args_2: Ptr<usize>) = <SmallVector<AddressRegion, 1>>::emplace_back_unchecked_2::<usize, usize>);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<AddressRegion, 1> as EmplaceBackUnchecked<*mut usize, usize, usize>: emplace_back_unchecked(this: *mut Self, args: *mut usize, args_2: *mut usize) = Self::emplace_back_unchecked_usize);
-#[cfg(feature = "v8")]
-rt::forward!(SmallVector<JsonProperty, 32> as EmplaceBackUnchecked<*const JsonString, Handle<Object>, *mut Handle<Object>>: emplace_back_unchecked(this: *mut Self, args: *const JsonString, args_2: *mut Handle<Object>) = Self::emplace_back_unchecked_object_handle);
+rt::forward!(SmallVector<JsonProperty, 32> as EmplaceBackUnchecked<JsonString, Handle<Object>, Ptr<JsonString>, Ptr<Handle<Object>>>: emplace_back_unchecked(&self, args: Ptr<JsonString>, args_2: Ptr<Handle<Object>>) = <SmallVector<JsonProperty, 32>>::emplace_back_unchecked_2::<JsonString, Handle<Object>>);
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> EmplaceBackUncheckedI32<i32, *mut Block, BranchHint, T, U> for SmallVector<SwitchOpCase, 16> {
+impl<T: Copy, U: Copy> EmplaceBackUncheckedI32<i32, Ptr<Block>, BranchHint, T, U> for SmallVector<SwitchOpCase, 16> {
     #[inline(always)]
-    unsafe fn emplace_back_unchecked(
-        this: *mut Self,
-        args: *mut i32,
-        args_2: *mut *mut Block,
-        args_3: *mut BranchHint,
-    ) {
-        <SmallVector<SwitchOpCase, 16>>::emplace_back_unchecked_block(this, args, args_2, args_3)
+    unsafe fn emplace_back_unchecked(&self, args: Ptr<i32>, args_2: Ptr<Ptr<Block>>, args_3: Ptr<BranchHint>) {
+        <SmallVector<SwitchOpCase, 16>>::emplace_back_unchecked_block(self, args, args_2, args_3)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<SwitchOpCase, 16> as EmplaceBackUncheckedI32<u32, *mut Block, BranchHint, *mut u32, *mut BranchHint>: emplace_back_unchecked(this: *mut Self, args: *mut u32, args_2: *mut *mut Block, args_3: *mut BranchHint) = Self::emplace_back_unchecked_block_u32);
+rt::forward!(SmallVector<SwitchOpCase, 16> as EmplaceBackUncheckedI32<u32, Ptr<Block>, BranchHint, Ptr<u32>, Ptr<BranchHint>>: emplace_back_unchecked(&self, args: Ptr<u32>, args_2: Ptr<Ptr<Block>>, args_3: Ptr<BranchHint>) = Self::emplace_back_unchecked_block_u32);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<DotCandidate, 2> as EmplaceBackUncheckedI32<OpIndex, V<Simd128>, V<Simd128>, OpIndex, V<Simd128>>: emplace_back_unchecked(this: *mut Self, args: *mut OpIndex, args_2: *mut V<Simd128>, args_3: *mut V<Simd128>) = Self::emplace_back_unchecked_simd128);
+rt::forward!(SmallVector<DotCandidate, 2> as EmplaceBackUncheckedI32<OpIndex, V<Simd128>, V<Simd128>, OpIndex, V<Simd128>>: emplace_back_unchecked(&self, args: Ptr<OpIndex>, args_2: Ptr<V<Simd128>>, args_3: Ptr<V<Simd128>>) = Self::emplace_back_unchecked_simd128);
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<ExceptionHandlerTrampolineBuilderMove, 16> as EmplaceBackUnchecked<*const ValueLocation, *mut ValueNode, *mut *mut ValueNode>: emplace_back_unchecked(this: *mut Self, args: *const ValueLocation, args_2: *mut *mut ValueNode) = Self::emplace_back_unchecked_value_node);
+rt::forward!(SmallVector<ExceptionHandlerTrampolineBuilderMove, 16> as EmplaceBackUnchecked<ValueLocation, Ptr<ValueNode>, Ptr<ValueLocation>, Ptr<Ptr<ValueNode>>>: emplace_back_unchecked(&self, args: Ptr<ValueLocation>, args_2: Ptr<Ptr<ValueNode>>) = Self::emplace_back_unchecked_value_node);
 
 #[cfg(feature = "v8")]
-impl<T: Copy> EmplaceBackUnchecked<*mut u32, u32, T> for CallTargetVector {
+impl<T: Copy> EmplaceBackUnchecked<u32, u32, Ptr<u32>, T> for CallTargetVector {
     #[inline(always)]
-    unsafe fn emplace_back_unchecked(this: *mut Self, args: *mut u32, args_2: *mut u32) {
-        CallTargetVector::emplace_back_unchecked_2(this, args, args_2)
+    unsafe fn emplace_back_unchecked(&self, args: Ptr<u32>, args_2: Ptr<u32>) {
+        CallTargetVector::emplace_back_unchecked_u32(self, args, args_2)
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<const SIZE: usize, T: Copy> GrowAndEmplaceBack<i32, i32> for SmallVector<NonTrivial, SIZE, T> {
     #[inline(always)]
-    unsafe fn grow_and_emplace_back(this: *mut Self, args: *mut i32) {
-        SmallVector::<NonTrivial, SIZE, T>::grow_and_emplace_back_i32(this, args)
+    unsafe fn grow_and_emplace_back(&self, args: Ptr<i32>) {
+        SmallVector::<NonTrivial, SIZE, T>::grow_and_emplace_back_i32(self, args)
     }
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy, U: Copy> GrowAndEmplaceBack<DirectHandle<T>, U> for SmallVector<DirectHandleUnchecked<T>, 8> {
+impl<T: Copy, U: Copy, V: Copy> GrowAndEmplaceBack<DirectHandle<T, U>, V>
+    for SmallVector<DirectHandleUnchecked<T, U>, 8>
+{
     #[inline(always)]
-    unsafe fn grow_and_emplace_back(this: *mut Self, args: *mut DirectHandle<T>) {
-        <SmallVector<DirectHandleUnchecked<T>, 8>>::grow_and_emplace_back::<DirectHandle<T>>(this, args)
+    unsafe fn grow_and_emplace_back(&self, args: Ptr<DirectHandle<T, U>>) {
+        <SmallVector<DirectHandleUnchecked<T, U>, 8>>::grow_and_emplace_back::<DirectHandle<T, U>>(self, args)
     }
 }
 
 #[cfg(feature = "v8")]
-rt::forward!(SmallVector<JsonProperty, 32> as GrowAndEmplaceBack<JsonString, JsonString>: grow_and_emplace_back(this: *mut Self, args: *mut JsonString) = <SmallVector<JsonProperty, 32>>::grow_and_emplace_back::<JsonString>);
+rt::forward!(SmallVector<JsonProperty, 32> as GrowAndEmplaceBack<JsonString, JsonString>: grow_and_emplace_back(&self, args: Ptr<JsonString>) = <SmallVector<JsonProperty, 32>>::grow_and_emplace_back::<JsonString>);

@@ -26,6 +26,7 @@ use crate::opaque::{
     FormattedRelativeDateTimeData, RelativeDateTimeCacheData, SharedBreakIterator, SharedNumberFormat,
     SharedPluralRules,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// An immutable class containing the result of a relative datetime formatting operation.
 ///
@@ -38,9 +39,11 @@ use crate::opaque::{
 #[derive(Clone, Copy)]
 pub struct FormattedRelativeDateTime {
     pub base: FormattedValue,
-    pub f_data: *mut FormattedRelativeDateTimeData,
+    pub f_data: Ptr<FormattedRelativeDateTimeData>,
     pub f_error_code: UErrorCode,
 }
+
+rt::derives!(FormattedRelativeDateTime, base: FormattedValue);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -132,14 +135,16 @@ impl rt::Destroy for FormattedRelativeDateTime {
 #[derive(Clone, Copy)]
 pub struct RelativeDateTimeFormatter {
     pub base: UObject,
-    pub f_cache: *const RelativeDateTimeCacheData,
-    pub f_number_format: *const SharedNumberFormat,
-    pub f_plural_rules: *const SharedPluralRules,
+    pub f_cache: Ptr<RelativeDateTimeCacheData>,
+    pub f_number_format: Ptr<SharedNumberFormat>,
+    pub f_plural_rules: Ptr<SharedPluralRules>,
     pub f_style: UDateRelativeDateTimeFormatterStyle,
     pub f_context: UDisplayContext,
-    pub f_opt_break_iterator: *const SharedBreakIterator,
+    pub f_opt_break_iterator: Ptr<SharedBreakIterator>,
     pub f_locale: Locale,
 }
+
+rt::derives!(RelativeDateTimeFormatter, base: UObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -15,6 +15,8 @@
 //
 // From third_party/highway/src/hwy/base.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Empty struct used as a size tag type.
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,7 +29,7 @@ pub type UnsignedTag = SizeTag<0>;
 pub type SignedTag = SizeTag<256>;
 
 #[inline(always)]
-pub unsafe fn bit_cast_scalar(val: *const u16) -> u16 { *val }
+pub unsafe fn bit_cast_scalar(val: Ptr<u16>) -> u16 { *val }
 
 #[inline]
 pub unsafe fn type_tag<const N: usize>() -> SizeTag<N> { rt::zeroed::<SizeTag<N>>() }

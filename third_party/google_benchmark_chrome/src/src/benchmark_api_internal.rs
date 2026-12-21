@@ -1,13 +1,10 @@
 // From third_party/google_benchmark_chrome/src/src/benchmark_api_internal.cc, third_party/google_benchmark_chrome/src/src/benchmark_api_internal.h
 
-use std::ptr;
-use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::{__policy_storage, eq, function, function_14};
 use crate::lib::map::UserCounters;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
-use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
@@ -21,17 +18,18 @@ use crate::third_party::google_benchmark_chrome::src::src::perf_counters::PerfCo
 use crate::third_party::google_benchmark_chrome::src::src::string_util::str_format;
 use crate::third_party::google_benchmark_chrome::src::src::thread_manager::ThreadManager;
 use crate::third_party::google_benchmark_chrome::src::src::thread_timer::ThreadTimer;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Information kept per benchmark we may want to run
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkInstance {
     pub name: BenchmarkName,
-    pub benchmark: *mut Benchmark,
+    pub benchmark: Ptr<Benchmark>,
     pub family_index: i32,
     pub per_family_instance_index: i32,
     pub aggregation_report_mode: AggregationReportMode,
-    pub args: *const vector<isize, allocator<isize>>,
+    pub args: Ptr<vector<isize, allocator<isize>>>,
     pub time_unit: TimeUnit,
     pub measure_process_cpu_time: bool,
     pub use_real_time: bool,
@@ -39,7 +37,7 @@ pub struct BenchmarkInstance {
     pub complexity: BigO,
     pub complexity_lambda: Option<unsafe fn(isize) -> f64>,
     pub counters: UserCounters,
-    pub statistics: *const vector<Statistics, allocator<Statistics>>,
+    pub statistics: Ptr<vector<Statistics, allocator<Statistics>>>,
     pub repetitions: i32,
     pub min_time: f64,
     pub min_warmup_time: f64,
@@ -52,275 +50,241 @@ pub struct BenchmarkInstance {
 
 impl BenchmarkInstance {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        BenchmarkName::construct_move(&raw mut (*this).name, &raw mut (*other).name);
-        (*this).benchmark = (*other).benchmark;
-        (*this).family_index = (*other).family_index;
-        (*this).per_family_instance_index = (*other).per_family_instance_index;
-        (*this).aggregation_report_mode = (*other).aggregation_report_mode;
-        (*this).args = (*other).args;
-        (*this).time_unit = (*other).time_unit;
-        (*this).measure_process_cpu_time = (*other).measure_process_cpu_time;
-        (*this).use_real_time = (*other).use_real_time;
-        (*this).use_manual_time = (*other).use_manual_time;
-        (*this).complexity = (*other).complexity;
-        (*this).complexity_lambda = (*other).complexity_lambda;
-        UserCounters::construct_move(&raw mut (*this).counters, &raw mut (*other).counters);
-        (*this).statistics = (*other).statistics;
-        (*this).repetitions = (*other).repetitions;
-        (*this).min_time = (*other).min_time;
-        (*this).min_warmup_time = (*other).min_warmup_time;
-        (*this).iterations = (*other).iterations;
-        (*this).threads = (*other).threads;
-        (*this).setup = function::new_move(&raw mut (*other).setup);
-        (*this).teardown = function::new_move(&raw mut (*other).teardown);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.name.construct_move(other.name.p());
+        self.m().benchmark = other.benchmark;
+        self.m().family_index = other.family_index;
+        self.m().per_family_instance_index = other.per_family_instance_index;
+        self.m().aggregation_report_mode = other.aggregation_report_mode;
+        self.m().args = other.args;
+        self.m().time_unit = other.time_unit;
+        self.m().measure_process_cpu_time = other.measure_process_cpu_time;
+        self.m().use_real_time = other.use_real_time;
+        self.m().use_manual_time = other.use_manual_time;
+        self.m().complexity = other.complexity;
+        self.m().complexity_lambda = other.complexity_lambda;
+        self.counters.construct_move(other.counters.p());
+        self.m().statistics = other.statistics;
+        self.m().repetitions = other.repetitions;
+        self.m().min_time = other.min_time;
+        self.m().min_warmup_time = other.min_warmup_time;
+        self.m().iterations = other.iterations;
+        self.m().threads = other.threads;
+        self.m().setup = function::new_move(other.setup.p());
+        self.m().teardown = function::new_move(other.teardown.p());
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function::destroy(&raw mut (*this).teardown);
-        function::destroy(&raw mut (*this).setup);
-        UserCounters::destroy_3(&raw mut (*this).counters);
-        BenchmarkName::destroy(&raw mut (*this).name);
-    }
-}
-
-rt::forward!(BenchmarkInstance as Ctor<*mut BenchmarkInstance, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BenchmarkInstance as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl BenchmarkInstance {
-    #[inline]
-    pub unsafe fn name(this: *const Self) -> *const BenchmarkName { &raw const (*this).name }
-
-    #[inline]
-    pub unsafe fn family_index(this: *const Self) -> i32 { (*this).family_index }
-
-    #[inline]
-    pub unsafe fn per_family_instance_index(this: *const Self) -> i32 { (*this).per_family_instance_index }
-
-    #[inline]
-    pub unsafe fn aggregation_report_mode(this: *const Self) -> AggregationReportMode {
-        (*this).aggregation_report_mode
+    pub unsafe fn destroy(&self) {
+        self.teardown.destroy();
+        self.setup.destroy();
+        self.counters.destroy();
+        self.name.destroy();
     }
 
     #[inline]
-    pub unsafe fn time_unit(this: *const Self) -> TimeUnit { (*this).time_unit }
+    pub unsafe fn name(&self) -> Ptr<BenchmarkName> { self.name.p() }
 
     #[inline]
-    pub unsafe fn measure_process_cpu_time(this: *const Self) -> bool { (*this).measure_process_cpu_time }
+    pub unsafe fn family_index(&self) -> i32 { self.family_index }
 
     #[inline]
-    pub unsafe fn use_real_time(this: *const Self) -> bool { (*this).use_real_time }
+    pub unsafe fn per_family_instance_index(&self) -> i32 { self.per_family_instance_index }
 
     #[inline]
-    pub unsafe fn use_manual_time(this: *const Self) -> bool { (*this).use_manual_time }
+    pub unsafe fn aggregation_report_mode(&self) -> AggregationReportMode { self.aggregation_report_mode }
 
     #[inline]
-    pub unsafe fn complexity(this: *const Self) -> BigO { (*this).complexity }
+    pub unsafe fn time_unit(&self) -> TimeUnit { self.time_unit }
 
     #[inline]
-    pub unsafe fn complexity_lambda(this: *const Self) -> Option<unsafe fn(isize) -> f64> { (*this).complexity_lambda }
+    pub unsafe fn measure_process_cpu_time(&self) -> bool { self.measure_process_cpu_time }
 
     #[inline]
-    pub unsafe fn statistics(this: *const Self) -> *const vector<Statistics, allocator<Statistics>> {
-        (*this).statistics
-    }
+    pub unsafe fn use_real_time(&self) -> bool { self.use_real_time }
 
     #[inline]
-    pub unsafe fn repetitions(this: *const Self) -> i32 { (*this).repetitions }
+    pub unsafe fn use_manual_time(&self) -> bool { self.use_manual_time }
 
     #[inline]
-    pub unsafe fn min_time(this: *const Self) -> f64 { (*this).min_time }
+    pub unsafe fn complexity(&self) -> BigO { self.complexity }
 
     #[inline]
-    pub unsafe fn min_warmup_time(this: *const Self) -> f64 { (*this).min_warmup_time }
+    pub unsafe fn complexity_lambda(&self) -> Option<unsafe fn(isize) -> f64> { self.complexity_lambda }
 
     #[inline]
-    pub unsafe fn iterations(this: *const Self) -> isize { (*this).iterations }
+    pub unsafe fn statistics(&self) -> Ptr<vector<Statistics, allocator<Statistics>>> { self.statistics }
 
     #[inline]
-    pub unsafe fn threads(this: *const Self) -> i32 { (*this).threads }
+    pub unsafe fn repetitions(&self) -> i32 { self.repetitions }
 
     #[inline]
-    pub unsafe fn get_user_thread_runner_factory(this: *const Self) -> *const function_14 {
-        &raw const (*(*this).benchmark).threadrunner
-    }
+    pub unsafe fn min_time(&self) -> f64 { self.min_time }
+
+    #[inline]
+    pub unsafe fn min_warmup_time(&self) -> f64 { self.min_warmup_time }
+
+    #[inline]
+    pub unsafe fn iterations(&self) -> isize { self.iterations }
+
+    #[inline]
+    pub unsafe fn threads(&self) -> i32 { self.threads }
+
+    #[inline]
+    pub unsafe fn get_user_thread_runner_factory(&self) -> Ptr<function_14> { self.benchmark.threadrunner.p() }
 }
 
 impl rt::Destroy for BenchmarkInstance {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BenchmarkInstance) { BenchmarkInstance::destroy(this) }
+    unsafe fn destroy(this: *mut BenchmarkInstance) { BenchmarkInstance::destroy(&*this) }
 }
 
 impl BenchmarkInstance {
     pub unsafe fn construct(
-        this: *mut Self,
-        benchmark: *mut Benchmark,
+        &self,
+        benchmark: Ptr<Benchmark>,
         family_idx: i32,
         per_family_instance_idx: i32,
-        args: *const vector<isize, allocator<isize>>,
+        args: Ptr<vector<isize, allocator<isize>>>,
         thread_count: i32,
     ) {
-        BenchmarkName::construct(&raw mut (*this).name);
-        (*this).benchmark = benchmark;
-        (*this).family_index = family_idx;
-        (*this).per_family_instance_index = per_family_instance_idx;
-        (*this).aggregation_report_mode = (*(*this).benchmark).aggregation_report_mode;
-        (*this).args = args;
-        (*this).time_unit = Benchmark::get_time_unit((*this).benchmark);
-        (*this).measure_process_cpu_time = (*(*this).benchmark).measure_process_cpu_time;
-        (*this).use_real_time = (*(*this).benchmark).use_real_time;
-        (*this).use_manual_time = (*(*this).benchmark).use_manual_time;
-        (*this).complexity = (*(*this).benchmark).complexity;
-        (*this).complexity_lambda = (*(*this).benchmark).complexity_lambda;
-        UserCounters::construct(&raw mut (*this).counters);
-        (*this).statistics = &raw const (*(*this).benchmark).statistics;
-        (*this).repetitions = (*(*this).benchmark).repetitions;
-        (*this).min_time = (*(*this).benchmark).min_time;
-        (*this).min_warmup_time = (*(*this).benchmark).min_warmup_time;
-        (*this).iterations = (*(*this).benchmark).iterations;
-        (*this).threads = thread_count;
-        (*this).setup = function::new_copy(&raw const (*(*this).benchmark).setup);
-        (*this).teardown = function::new_copy(&raw const (*(*this).benchmark).teardown);
-        string::assign_str_str_2(&raw mut (*this).name.function_name, &raw const (*(*this).benchmark).name);
+        self.name.construct();
+        self.m().benchmark = benchmark;
+        self.m().family_index = family_idx;
+        self.m().per_family_instance_index = per_family_instance_idx;
+        self.m().aggregation_report_mode = self.benchmark.aggregation_report_mode;
+        self.m().args = args;
+        self.m().time_unit = self.benchmark.get_time_unit();
+        self.m().measure_process_cpu_time = self.benchmark.measure_process_cpu_time;
+        self.m().use_real_time = self.benchmark.use_real_time;
+        self.m().use_manual_time = self.benchmark.use_manual_time;
+        self.m().complexity = self.benchmark.complexity;
+        self.m().complexity_lambda = self.benchmark.complexity_lambda;
+        self.counters.construct();
+        self.m().statistics = self.benchmark.statistics.p();
+        self.m().repetitions = self.benchmark.repetitions;
+        self.m().min_time = self.benchmark.min_time;
+        self.m().min_warmup_time = self.benchmark.min_warmup_time;
+        self.m().iterations = self.benchmark.iterations;
+        self.m().threads = thread_count;
+        self.m().setup = function::new_copy(self.benchmark.setup.p());
+        self.m().teardown = function::new_copy(self.benchmark.teardown.p());
+        self.name.function_name.assign_str_str_2(self.benchmark.name.p());
         let mut arg_i: usize = 0;
-        for arg in rt::each(vector::begin(args).__i, vector::end(args).__i) {
-            if !string::empty(&raw const (*this).name.args) {
-                string::add_assign_i8(&raw mut (*this).name.args, b'/' as i8);
+        for arg in rt::each(args.begin().__i, args.end().__i) {
+            if !self.name.args.empty() {
+                self.name.args.add_assign_i8(b'/' as i8);
             }
-            if arg_i < vector::<string, allocator<string>>::size_string(&raw const (*benchmark).arg_names) {
-                let arg_name = vector::<string, allocator<string>>::index_mut_string(
-                    &raw mut (*(*this).benchmark).arg_names,
-                    arg_i,
-                ) as *const string;
-                if !string::empty(arg_name) {
-                    {
-                        rt::temp!(t, string);
-                        str_format(t.p(), c"%s:".as_ptr(), rt::va!(string::c_str_i8(arg_name)));
-                        string::add_assign(&raw mut (*this).name.args, t.live());
-                    }
+            if arg_i < benchmark.arg_names.size() {
+                let arg_name = self.benchmark.arg_names.index_mut(arg_i);
+                if !arg_name.empty() {
+                    rt::object!(string, t = str_format(c"%s:".p(), rt::va!(arg_name.c_str())));
+                    self.name.args.add_assign(t);
                 }
             }
             {
-                rt::temp!(t, string);
-                str_format(t.p(), c"%ld".as_ptr(), rt::va!(*arg));
-                string::add_assign(&raw mut (*this).name.args, t.live());
+                rt::object!(string, t = str_format(c"%ld".p(), rt::va!(*arg)));
+                self.name.args.add_assign(t);
             }
             arg_i = arg_i.wrapping_add(1);
         }
-        if !is_zero((*benchmark).min_time) {
-            {
-                rt::temp!(t, string);
-                str_format(t.p(), c"min_time:%0.3f".as_ptr(), rt::va!((*(*this).benchmark).min_time));
-                string::assign_move(&raw mut (*this).name.min_time, t.live());
-            }
+        if !is_zero(benchmark.min_time) {
+            rt::object!(string, t = str_format(c"min_time:%0.3f".p(), rt::va!(self.benchmark.min_time)));
+            self.name.min_time.assign_move(t);
         }
-        if !is_zero((*benchmark).min_warmup_time) {
-            {
-                rt::temp!(t, string);
-                str_format(t.p(), c"min_warmup_time:%0.3f".as_ptr(), rt::va!((*(*this).benchmark).min_warmup_time));
-                string::assign_move(&raw mut (*this).name.min_warmup_time, t.live());
-            }
+        if !is_zero(benchmark.min_warmup_time) {
+            rt::object!(string, t = str_format(c"min_warmup_time:%0.3f".p(), rt::va!(self.benchmark.min_warmup_time)));
+            self.name.min_warmup_time.assign_move(t);
         }
-        if (*(*this).benchmark).iterations != 0 {
-            {
-                rt::temp!(t, string);
-                str_format(t.p(), c"iterations:%lu".as_ptr(), rt::va!((*(*this).benchmark).iterations as usize));
-                string::assign_move(&raw mut (*this).name.iterations, t.live());
-            }
+        if self.benchmark.iterations != 0 {
+            rt::object!(string, t = str_format(c"iterations:%lu".p(), rt::va!(self.benchmark.iterations as usize)));
+            self.name.iterations.assign_move(t);
         }
-        if (*(*this).benchmark).repetitions != 0 {
-            {
-                rt::temp!(t, string);
-                str_format(t.p(), c"repeats:%d".as_ptr(), rt::va!((*(*this).benchmark).repetitions));
-                string::assign_move(&raw mut (*this).name.repetitions, t.live());
-            }
+        if self.benchmark.repetitions != 0 {
+            rt::object!(string, t = str_format(c"repeats:%d".p(), rt::va!(self.benchmark.repetitions)));
+            self.name.repetitions.assign_move(t);
         }
-        if (*(*this).benchmark).measure_process_cpu_time {
-            string::assign_str_2(&raw mut (*this).name.time_type, c"process_time".as_ptr());
+        if self.benchmark.measure_process_cpu_time {
+            self.name.time_type.assign_str_2(c"process_time".p());
         }
-        if (*(*this).benchmark).use_manual_time {
-            if !string::empty(&raw const (*this).name.time_type) {
-                string::add_assign_i8(&raw mut (*this).name.time_type, b'/' as i8);
+        if self.benchmark.use_manual_time {
+            if !self.name.time_type.empty() {
+                self.name.time_type.add_assign_i8(b'/' as i8);
             }
-            string::add_assign_2(&raw mut (*this).name.time_type, c"manual_time".as_ptr());
-        } else if (*(*this).benchmark).use_real_time {
-            if !string::empty(&raw const (*this).name.time_type) {
-                string::add_assign_i8(&raw mut (*this).name.time_type, b'/' as i8);
+            self.name.time_type.add_assign_2(c"manual_time".p());
+        } else if self.benchmark.use_real_time {
+            if !self.name.time_type.empty() {
+                self.name.time_type.add_assign_i8(b'/' as i8);
             }
-            string::add_assign_2(&raw mut (*this).name.time_type, c"real_time".as_ptr());
+            self.name.time_type.add_assign_2(c"real_time".p());
         }
-        if !vector::empty(&raw const (*(*this).benchmark).thread_counts) {
-            {
-                rt::temp!(t, string);
-                str_format(t.p(), c"threads:%d".as_ptr(), rt::va!((*this).threads));
-                string::assign_move(&raw mut (*this).name.threads, t.live());
-            }
+        if !self.benchmark.thread_counts.empty() {
+            rt::object!(string, t = str_format(c"threads:%d".p(), rt::va!(self.threads)));
+            self.name.threads.assign_move(t);
         }
     }
 
     pub unsafe fn run(
-        ret: *mut State,
-        this: *const Self,
+        &self,
+        ret: Ptr<State>,
         iters: isize,
         thread_id: i32,
-        timer: *mut ThreadTimer,
-        manager: *mut ThreadManager,
-        perf_counters_measurement: *mut PerfCountersMeasurement,
-        profiler_manager: *mut ProfilerManager,
+        timer: Ptr<ThreadTimer>,
+        manager: Ptr<ThreadManager>,
+        perf_counters_measurement: Ptr<PerfCountersMeasurement>,
+        profiler_manager: Ptr<ProfilerManager>,
     ) {
-        State::construct(
-            ret,
-            &mut rt::scoped(string::new_copy(&raw const (*this).name.function_name)).0,
+        ret.construct(
+            Ptr::to(&mut rt::scoped(string::new_copy(self.name.function_name.p())).0),
             iters,
-            (*this).args,
+            self.args,
             thread_id,
-            (*this).threads,
+            self.threads,
             timer,
             manager,
             perf_counters_measurement,
             profiler_manager,
         );
         let _st = rt::guard(ret);
-        Benchmark::run((*this).benchmark, ret);
+        self.benchmark.run(ret);
         core::mem::forget(_st);
     }
 
-    pub unsafe fn setup(this: *const Self) {
-        if !eq(&raw const (*this).setup, ptr::null_mut()) {
+    pub unsafe fn setup(&self) {
+        if !eq(self.setup.p(), Ptr::null()) {
             rt::object!(
                 st = State::construct(
-                    &mut rt::scoped(string::new_copy(&raw const (*this).name.function_name)).0,
+                    Ptr::to(&mut rt::scoped(string::new_copy(self.name.function_name.p())).0),
                     /* iters */ 1,
-                    (*this).args,
+                    self.args,
                     /* thread_id */ 0,
-                    (*this).threads,
-                    ptr::null_mut(),
-                    ptr::null_mut(),
-                    ptr::null_mut(),
-                    ptr::null_mut()
+                    self.threads,
+                    Ptr::null(),
+                    Ptr::null(),
+                    Ptr::null(),
+                    Ptr::null()
                 )
             );
-            function::<*const __policy_storage, *const State>::call_2(&raw const (*this).setup, st);
+            self.setup.call(st);
         }
     }
 
-    pub unsafe fn teardown(this: *const Self) {
-        if !eq(&raw const (*this).teardown, ptr::null_mut()) {
+    pub unsafe fn teardown(&self) {
+        if !eq(self.teardown.p(), Ptr::null()) {
             rt::object!(
                 st = State::construct(
-                    &mut rt::scoped(string::new_copy(&raw const (*this).name.function_name)).0,
+                    Ptr::to(&mut rt::scoped(string::new_copy(self.name.function_name.p())).0),
                     /* iters */ 1,
-                    (*this).args,
+                    self.args,
                     /* thread_id */ 0,
-                    (*this).threads,
-                    ptr::null_mut(),
-                    ptr::null_mut(),
-                    ptr::null_mut(),
-                    ptr::null_mut()
+                    self.threads,
+                    Ptr::null(),
+                    Ptr::null(),
+                    Ptr::null(),
+                    Ptr::null()
                 )
             );
-            function::<*const __policy_storage, *const State>::call_2(&raw const (*this).teardown, st);
+            self.teardown.call(st);
         }
     }
 }

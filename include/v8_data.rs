@@ -4,6 +4,10 @@
 //
 // From include/v8-data.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// The superclass of objects that can reside on V8's heap.
 #[repr(C)]
 #[derive(Clone, Copy)]

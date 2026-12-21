@@ -12,9 +12,7 @@ use crate::experimental::redline::core_::ast_builder::{
     index, let_, logical, make, member, null, num, object, prop, prop_expression, regexp, return_, spread, str_, this_,
     try_, unary, undefined, update, with_default,
 };
-use crate::experimental::redline::core_::builder::{
-    BindingInfo, Builder, BuilderContext, BuilderSlot, JsType, Variable, js_type,
-};
+use crate::experimental::redline::core_::builder::{BindingInfo, Builder, JsType, Variable, js_type};
 use crate::experimental::redline::core_::environment::{ArgSpec, BuiltinFunction, BuiltinGlobal, Environment};
 use crate::experimental::redline::core_::random::Random;
 use crate::experimental::redline::core_::tunable::Tunable;
@@ -22,10 +20,10 @@ use crate::experimental::redline::fast::ast::{
     ArrayExpression, AssignOp, BinaryOp, CallExpression, Expression, Identifier, LogicalOp, NewExpression, Node,
     NumericLiteral, ObjectExpression, Statement, StringLiteral, UnaryExpression, UnaryOp, UpdateOp, VariableKind, walk,
 };
-use crate::experimental::redline::fast::scope::{Binding, BindingKind, Scope, ScopeAnalysis, ScopeKind};
+use crate::experimental::redline::fast::scope::{Binding, BindingKind, ScopeKind};
 use crate::experimental::redline::fast::tree::Tree;
 use crate::experimental::redline::generators::members;
-use crate::experimental::redline::generators::generator::{GenContext, GeneratorSet};
+use crate::experimental::redline::generators::generator::GenContext;
 use crate::experimental::redline::generators::members::{
     LiteralMemberSettings, literal_method, literal_prototype, random_known_key, random_member_property_name,
     record_declared_keys,
@@ -35,19 +33,18 @@ use crate::experimental::redline::generators::values_generators::maybe_special_v
 use crate::imports::strtod;
 use crate::lib::algorithm::reverse;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::allocator;
-use crate::lib::optional::optional;
 use crate::lib::span::span;
 use crate::lib::string::{add_str, add_string, eq_str, string};
 use crate::lib::string_view::{eq, string_view};
 use crate::lib::vector::vector;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringHash;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    ne_const_iterator, raw_hash_set_2, raw_hash_set_const_iterator,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{ne_const_iterator_2, raw_hash_set_2};
 use crate::third_party::libc__::src::src::string::{to_string, to_string_isize, to_string_usize};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Expression and small-statement synthesis shared by all generators and by
 /// the expression-level mutators. Everything is typed only by the coarse
@@ -55,53 +52,51 @@ use crate::third_party::libc__::src::src::string::{to_string, to_string_isize, t
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGen {
-    pub ctx: *mut GenContext,
+    pub ctx: Ptr<GenContext>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ExprDepthGuard {
-    pub depth: *mut i32,
+    pub depth: Ptr<i32>,
 }
 
 impl ExprDepthGuard {
     #[inline]
-    pub unsafe fn new(c: *mut GenContext) -> Self {
-        let this = Self { depth: &raw mut (*c).expr_depth };
-        *this.depth = (*this.depth).wrapping_add(1);
+    pub unsafe fn new(c: Ptr<GenContext>) -> Self {
+        let this = Self { depth: c.expr_depth.p() };
+        *this.depth.m() = (*this.depth).wrapping_add(1);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { *(*this).depth = (*(*this).depth).wrapping_sub(1); }
+    pub unsafe fn destroy(&self) { *self.depth.m() = (*self.depth).wrapping_sub(1); }
 }
 
 impl rt::Destroy for ExprDepthGuard {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExprDepthGuard) { ExprDepthGuard::destroy(this) }
+    unsafe fn destroy(this: *mut ExprDepthGuard) { ExprDepthGuard::destroy(&*this) }
 }
 
 impl CodeGen {
     #[inline]
-    pub unsafe fn new(ctx: *mut GenContext) -> Self { Self { ctx } }
+    pub unsafe fn new(ctx: Ptr<GenContext>) -> Self { Self { ctx } }
 
     #[inline]
-    pub unsafe fn ctx(this: *mut Self) -> *mut GenContext { (*this).ctx }
+    pub unsafe fn ctx(&self) -> Ptr<GenContext> { self.ctx }
 
     #[inline]
-    pub unsafe fn tree(this: *mut Self) -> *mut Tree { GenContext::tree((*this).ctx) }
+    pub unsafe fn tree(&self) -> Ptr<Tree> { self.ctx.tree() }
 
     #[inline]
-    pub unsafe fn rng(this: *mut Self) -> *mut Random { GenContext::rng((*this).ctx) }
+    pub unsafe fn rng(&self) -> Ptr<Random> { self.ctx.rng() }
 
     #[inline]
-    pub unsafe fn env(this: *mut Self) -> *const Environment { (*(*this).ctx).env }
+    pub unsafe fn env(&self) -> Ptr<Environment> { self.ctx.env }
 
     /// Wraps an expression in a statement.
     #[inline]
-    pub unsafe fn stmt(this: *mut Self, e: *mut Expression) -> *mut Statement {
-        expr_stmt(Self::tree(this), e) as *mut Statement
-    }
+    pub unsafe fn stmt(&self, e: Ptr<Expression>) -> Ptr<Statement> { expr_stmt(self.tree(), e).cast() }
 }
 
 pub unsafe fn is_identifier_start(c: i8) -> bool {
@@ -111,9 +106,11 @@ pub unsafe fn is_identifier_start(c: i8) -> bool {
 pub unsafe fn is_identifier_part(c: i8) -> bool { is_identifier_start(c) || (c >= b'0' as i8 && c <= b'9' as i8) }
 
 /// Types for which a literal can be synthesized directly.
-pub unsafe fn random_literal_type(rng: *mut Random) -> JsType {
-    *(RANDOM_LITERAL_TYPE_TYPES.p() as *const JsType)
-        .add(Random::index(rng, rt::len(RANDOM_LITERAL_TYPE_TYPES.p()) / size_of::<JsType>()))
+pub unsafe fn random_literal_type(rng: Ptr<Random>) -> JsType {
+    *RANDOM_LITERAL_TYPE_TYPES
+        .p()
+        .cast::<JsType>()
+        .add(rng.index(rt::len(RANDOM_LITERAL_TYPE_TYPES.p()) / size_of::<JsType>()))
 }
 
 pub static RANDOM_LITERAL_TYPE_TYPES: rt::Const<[JsType; 11]> = rt::Const::new([
@@ -149,63 +146,56 @@ impl GenContext {
 
     /// A context for code nested inside a function-like node generated at
     /// this position.
-    pub unsafe fn nested(
-        ret: *mut Self,
-        this: *const Self,
-        is_function: bool,
-        is_arrow: bool,
-        is_async: bool,
-        is_generator: bool,
-    ) {
-        Self::construct(ret, (*this).builder, (*this).generators, (*this).env);
+    pub unsafe fn nested(&self, ret: Ptr<Self>, is_function: bool, is_arrow: bool, is_async: bool, is_generator: bool) {
+        ret.construct(self.builder, self.generators, self.env);
         let _nested = rt::guard(ret);
-        (*ret).slot = (*this).slot;
-        BuilderContext::assign(&raw mut (*ret).syntax, &raw const (*this).syntax);
-        vector::assign_value_vector_2::<33>(&raw mut (*ret).visible, &raw const (*this).visible);
-        (*ret).depth = (*this).depth.wrapping_add(1);
-        (*ret).max_depth = (*this).max_depth;
-        (*ret).expr_depth = (*this).expr_depth;
-        (*ret).out = ptr::null_mut();
+        ret.m().slot = self.slot;
+        ret.syntax.assign(self.syntax.p());
+        ret.visible.assign_value_vector_4::<33>(self.visible.p());
+        ret.m().depth = self.depth.wrapping_add(1);
+        ret.m().max_depth = self.max_depth;
+        ret.m().expr_depth = self.expr_depth;
+        ret.m().out = Ptr::null();
         if is_function {
-            (*ret).syntax.in_function = true;
-            (*ret).syntax.in_async = is_async;
-            (*ret).syntax.in_generator = is_generator;
-            (*ret).syntax.in_loop = false;
-            (*ret).syntax.in_switch = false;
-            vector::clear(&raw mut (*ret).syntax.labels);
-            vector::clear(&raw mut (*ret).syntax.loop_labels);
+            ret.m().syntax.in_function = true;
+            ret.m().syntax.in_async = is_async;
+            ret.m().syntax.in_generator = is_generator;
+            ret.m().syntax.in_loop = false;
+            ret.m().syntax.in_switch = false;
+            ret.syntax.labels.clear();
+            ret.syntax.loop_labels.clear();
             if !is_arrow {
-                (*ret).syntax.in_method = false;
-                (*ret).syntax.in_constructor = false;
-                (*ret).syntax.has_super_class = false;
-                (*ret).syntax.in_static_block = false;
-                (*ret).syntax.in_class_field = false;
-                (*ret).syntax.static_member = false;
-                (*ret).syntax.class_this = false;
-                (*ret).syntax.has_this = true;
-                (*ret).syntax.has_arguments = true;
+                ret.m().syntax.in_method = false;
+                ret.m().syntax.in_constructor = false;
+                ret.m().syntax.has_super_class = false;
+                ret.m().syntax.in_static_block = false;
+                ret.m().syntax.in_class_field = false;
+                ret.m().syntax.static_member = false;
+                ret.m().syntax.class_this = false;
+                ret.m().syntax.has_this = true;
+                ret.m().syntax.has_arguments = true;
             }
         }
         core::mem::forget(_nested);
     }
 
     /// A context for a loop/switch/block body at this position.
-    pub unsafe fn inner(ret: *mut Self, this: *const Self, in_loop: bool, in_switch: bool) {
-        Self::construct(ret, (*this).builder, (*this).generators, (*this).env);
+    pub unsafe fn inner(&self, ret: Ptr<Self>, in_loop: bool, in_switch: bool) {
+        ret.construct(self.builder, self.generators, self.env);
         let _inner = rt::guard(ret);
-        (*ret).slot = (*this).slot;
-        BuilderContext::assign(&raw mut (*ret).syntax, &raw const (*this).syntax);
-        vector::assign_value_vector_2::<33>(&raw mut (*ret).visible, &raw const (*this).visible);
-        (*ret).depth = (*this).depth.wrapping_add(1);
-        (*ret).max_depth = (*this).max_depth;
-        (*ret).expr_depth = (*this).expr_depth;
-        (*ret).out = ptr::null_mut();
-        (*ret).cannot_throw = (*this).cannot_throw; // the inner block runs here too
+        ret.m().slot = self.slot;
+        ret.syntax.assign(self.syntax.p());
+        ret.visible.assign_value_vector_4::<33>(self.visible.p());
+        ret.m().depth = self.depth.wrapping_add(1);
+        ret.m().max_depth = self.max_depth;
+        ret.m().expr_depth = self.expr_depth;
+        ret.m().out = Ptr::null();
+        ret.m().cannot_throw = self.cannot_throw; // the inner block runs here too
         if in_loop {
-            (*ret).syntax.in_loop = true;
+            ret.m().syntax.in_loop = true;
         }
         if in_switch {
-            (*ret).syntax.in_switch = true;
+            ret.m().syntax.in_switch = true;
         }
         core::mem::forget(_inner);
     }
@@ -217,8 +207,7 @@ impl GenContext {
 pub static LITERAL_SMALL_INT_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_small_int_max() {
-    Tunable::construct(
-        LITERAL_SMALL_INT_MAX.p(),
+    LITERAL_SMALL_INT_MAX.p().construct(
         string_view::of(c"codegen.literal.small_int_max"),
         1e01,
         0.0,
@@ -230,8 +219,7 @@ pub unsafe fn start_literal_small_int_max() {
 pub static LITERAL_MEDIUM_INT_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_medium_int_min() {
-    Tunable::construct(
-        LITERAL_MEDIUM_INT_MIN.p(),
+    LITERAL_MEDIUM_INT_MIN.p().construct(
         string_view::of(c"codegen.literal.medium_int_min"),
         -5.0,
         -1024.0,
@@ -243,8 +231,7 @@ pub unsafe fn start_literal_medium_int_min() {
 pub static LITERAL_MEDIUM_INT_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_medium_int_max() {
-    Tunable::construct(
-        LITERAL_MEDIUM_INT_MAX.p(),
+    LITERAL_MEDIUM_INT_MAX.p().construct(
         string_view::of(c"codegen.literal.medium_int_max"),
         1e02,
         -1024.0,
@@ -256,8 +243,7 @@ pub unsafe fn start_literal_medium_int_max() {
 pub static LITERAL_LARGE_INT_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_large_int_max() {
-    Tunable::construct(
-        LITERAL_LARGE_INT_MAX.p(),
+    LITERAL_LARGE_INT_MAX.p().construct(
         string_view::of(c"codegen.literal.large_int_max"),
         (1i32 << 16) as f64,
         0.0,
@@ -268,28 +254,24 @@ pub unsafe fn start_literal_large_int_max() {
 
 impl CodeGen {
     /// small or interesting integer
-    pub unsafe fn integer(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        match Random::index(r, 4) {
-            0 => num(Self::tree(this), Random::range(r, 0, Tunable::as_int(LITERAL_SMALL_INT_MAX.p()) as isize) as f64)
-                as *mut Expression,
+    pub unsafe fn integer(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        match r.index(4) {
+            0 => num(self.tree(), r.range(0, LITERAL_SMALL_INT_MAX.p().as_int() as isize) as f64).cast(),
             1 => num(
-                Self::tree(this),
-                Random::range(
-                    r,
-                    Tunable::as_int(LITERAL_MEDIUM_INT_MIN.p()) as isize,
-                    Tunable::as_int(LITERAL_MEDIUM_INT_MAX.p()) as isize,
-                ) as f64,
-            ) as *mut Expression,
+                self.tree(),
+                r.range(LITERAL_MEDIUM_INT_MIN.p().as_int() as isize, LITERAL_MEDIUM_INT_MAX.p().as_int() as isize)
+                    as f64,
+            )
+            .cast(),
             2 => {
-                let mut v = *Random::pick(r, Environment::numbers(Self::env(this)));
+                let mut v = *r.pick(self.env().numbers());
                 if v != v || v != rt::f64_to_isize(v) as f64 {
                     v = 1.0;
                 }
-                num(Self::tree(this), v) as *mut Expression
+                num(self.tree(), v).cast()
             }
-            _ => num(Self::tree(this), Random::range(r, 0, Tunable::as_int(LITERAL_LARGE_INT_MAX.p()) as isize) as f64)
-                as *mut Expression,
+            _ => num(self.tree(), r.range(0, LITERAL_LARGE_INT_MAX.p().as_int() as isize) as f64).cast(),
         }
     }
 }
@@ -297,8 +279,7 @@ impl CodeGen {
 pub static LITERAL_FRACTION_MIN: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_fraction_min() {
-    Tunable::construct(
-        LITERAL_FRACTION_MIN.p(),
+    LITERAL_FRACTION_MIN.p().construct(
         string_view::of(c"codegen.literal.fraction_min"),
         -1e03,
         -1048576.0,
@@ -310,8 +291,7 @@ pub unsafe fn start_literal_fraction_min() {
 pub static LITERAL_FRACTION_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_fraction_max() {
-    Tunable::construct(
-        LITERAL_FRACTION_MAX.p(),
+    LITERAL_FRACTION_MAX.p().construct(
         string_view::of(c"codegen.literal.fraction_max"),
         1e03,
         -1048576.0,
@@ -321,21 +301,18 @@ pub unsafe fn start_literal_fraction_max() {
 }
 
 impl CodeGen {
-    pub unsafe fn number(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        match Random::index(r, 5) {
-            0 | 1 => Self::integer(this),
-            2 => num(Self::tree(this), *Random::pick(r, Environment::numbers(Self::env(this)))) as *mut Expression,
-            3 => num(Self::tree(this), Random::double(r) * 10.0 - 5.0) as *mut Expression,
+    pub unsafe fn number(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        match r.index(5) {
+            0 | 1 => self.integer(),
+            2 => num(self.tree(), *r.pick(self.env().numbers())).cast(),
+            3 => num(self.tree(), r.double() * 10.0 - 5.0).cast(),
             _ => num(
-                Self::tree(this),
-                Random::range(
-                    r,
-                    Tunable::as_int(LITERAL_FRACTION_MIN.p()) as isize,
-                    Tunable::as_int(LITERAL_FRACTION_MAX.p()) as isize,
-                ) as f64
+                self.tree(),
+                r.range(LITERAL_FRACTION_MIN.p().as_int() as isize, LITERAL_FRACTION_MAX.p().as_int() as isize) as f64
                     / 8.0,
-            ) as *mut Expression,
+            )
+            .cast(),
         }
     }
 }
@@ -343,8 +320,7 @@ impl CodeGen {
 pub static LITERAL_RANDOM_STRING_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_random_string_chance() {
-    Tunable::construct(
-        LITERAL_RANDOM_STRING_CHANCE.p(),
+    LITERAL_RANDOM_STRING_CHANCE.p().construct(
         string_view::of(c"codegen.literal.random_string_chance"),
         0.15,
         0.0,
@@ -356,8 +332,7 @@ pub unsafe fn start_literal_random_string_chance() {
 pub static LITERAL_RANDOM_STRING_MAX_LENGTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_random_string_max_length() {
-    Tunable::construct(
-        LITERAL_RANDOM_STRING_MAX_LENGTH.p(),
+    LITERAL_RANDOM_STRING_MAX_LENGTH.p().construct(
         string_view::of(c"codegen.literal.random_string_max_length"),
         6.0,
         0.0,
@@ -369,8 +344,7 @@ pub unsafe fn start_literal_random_string_max_length() {
 pub static LITERAL_PROPERTY_NAME_STRING_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_property_name_string_chance() {
-    Tunable::construct(
-        LITERAL_PROPERTY_NAME_STRING_CHANCE.p(),
+    LITERAL_PROPERTY_NAME_STRING_CHANCE.p().construct(
         string_view::of(c"codegen.literal.property_name_string_chance"),
         0.1,
         0.0,
@@ -380,34 +354,31 @@ pub unsafe fn start_literal_property_name_string_chance() {
 }
 
 impl CodeGen {
-    pub unsafe fn string(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(LITERAL_RANDOM_STRING_CHANCE.p())) {
+    pub unsafe fn string(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        if r.chance(LITERAL_RANDOM_STRING_CHANCE.p().call()) {
             // Short random ASCII string.
             rt::scoped!(string, s = string::new());
-            let n = Random::range(r, 0, Tunable::as_int(LITERAL_RANDOM_STRING_MAX_LENGTH.p()) as isize) as i32;
+            let n = r.range(0, LITERAL_RANDOM_STRING_MAX_LENGTH.p().as_int() as isize) as i32;
             for _ in 0..n {
-                string::push_back(&raw mut s, (b'a' as usize).wrapping_add(Random::index(r, 26)) as i8);
+                s.push_back((b'a' as usize).wrapping_add(r.index(26)) as i8);
             }
-            return str_(Self::tree(this), string::to_basic_string_view(&raw const s)) as *mut Expression;
+            return str_(self.tree(), s.to_basic_string_view()).cast();
         }
-        if Random::chance(r, Tunable::call(LITERAL_PROPERTY_NAME_STRING_CHANCE.p())) {
+        if r.chance(LITERAL_PROPERTY_NAME_STRING_CHANCE.p().call()) {
             // Property name as string (useful for computed access).
-            return str_(Self::tree(this), Self::property_name(this)) as *mut Expression;
+            return str_(self.tree(), self.property_name()).cast();
         }
-        str_(Self::tree(this), *Random::pick(r, Environment::strings(Self::env(this)))) as *mut Expression
+        str_(self.tree(), *r.pick(self.env().strings())).cast()
     }
 
-    pub unsafe fn boolean(this: *mut Self) -> *mut Expression {
-        bool_(Self::tree(this), Random::coin(Self::rng(this))) as *mut Expression
-    }
+    pub unsafe fn boolean(&self) -> Ptr<Expression> { bool_(self.tree(), self.rng().coin()).cast() }
 }
 
 pub static LITERAL_BIGINT_TABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_bigint_table_chance() {
-    Tunable::construct(
-        LITERAL_BIGINT_TABLE_CHANCE.p(),
+    LITERAL_BIGINT_TABLE_CHANCE.p().construct(
         string_view::of(c"codegen.literal.bigint_table_chance"),
         0.6,
         0.0,
@@ -421,8 +392,7 @@ pub unsafe fn start_literal_bigint_table_chance() {
 pub static LITERAL_RANDOM_BIGINT_MAX: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_literal_random_bigint_max() {
-    Tunable::construct(
-        LITERAL_RANDOM_BIGINT_MAX.p(),
+    LITERAL_RANDOM_BIGINT_MAX.p().construct(
         string_view::of(c"codegen.literal.random_bigint_max"),
         1e06,
         0.0,
@@ -432,56 +402,51 @@ pub unsafe fn start_literal_random_bigint_max() {
 }
 
 impl CodeGen {
-    pub unsafe fn bigint(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(LITERAL_BIGINT_TABLE_CHANCE.p())) {
+    pub unsafe fn bigint(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        if r.chance(LITERAL_BIGINT_TABLE_CHANCE.p().call()) {
             return bigint(
-                Self::tree(this),
-                string_view::from_value(
-                    *(BIGINT_BIG.p() as *const *const i8).add(Random::index(r, rt::len(BIGINT_BIG.p()))),
-                ),
-            ) as *mut Expression;
+                self.tree(),
+                string_view::from_value(*BIGINT_BIG.p().cast::<Ptr<i8>>().add(r.index(rt::len(BIGINT_BIG.p())))),
+            )
+            .cast();
         }
-        {
-            rt::temp!(t, string);
-            bigint(
-                Self::tree(this),
-                string::to_basic_string_view({
-                    to_string_isize(
-                        t.p(),
-                        Random::range(r, 0, Tunable::as_int(LITERAL_RANDOM_BIGINT_MAX.p()) as isize),
-                    );
-                    t.live()
-                }),
-            ) as *mut Expression
-        }
+        rt::temp!(t, string);
+        bigint(
+            self.tree(),
+            ({
+                to_string_isize(t.p().raw(), r.range(0, LITERAL_RANDOM_BIGINT_MAX.p().as_int() as isize));
+                t.live()
+            })
+            .to_basic_string_view(),
+        )
+        .cast()
     }
 }
 
-pub static BIGINT_BIG: rt::Const<[*const i8; 10]> = rt::Const::new([
-    c"0".as_ptr(),
-    c"1".as_ptr(),
-    c"2".as_ptr(),
-    c"255".as_ptr(),
-    c"256".as_ptr(),
-    c"4294967295".as_ptr(),
-    c"9007199254740993".as_ptr(),
-    c"18446744073709551615".as_ptr(),
-    c"18446744073709551616".as_ptr(),
-    c"340282366920938463463374607431768211456".as_ptr(),
+pub static BIGINT_BIG: rt::Const<[Ptr<i8>; 10]> = rt::Const::new([
+    Ptr::new(c"0".as_ptr()),
+    Ptr::new(c"1".as_ptr()),
+    Ptr::new(c"2".as_ptr()),
+    Ptr::new(c"255".as_ptr()),
+    Ptr::new(c"256".as_ptr()),
+    Ptr::new(c"4294967295".as_ptr()),
+    Ptr::new(c"9007199254740993".as_ptr()),
+    Ptr::new(c"18446744073709551615".as_ptr()),
+    Ptr::new(c"18446744073709551616".as_ptr()),
+    Ptr::new(c"340282366920938463463374607431768211456".as_ptr()),
 ]);
 
 pub static REGEXP_GENERATED_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_regexp_generated_chance() {
-    Tunable::construct(REGEXP_GENERATED_CHANCE.p(), string_view::of(c"codegen.regexp.generated_chance"), 0.75, 0.0, 1.0, string_view::of(c"probability that a regexp literal gets a generated pattern rather than one of the environment's fixed ones"));
+    REGEXP_GENERATED_CHANCE.p().construct(string_view::of(c"codegen.regexp.generated_chance"), 0.75, 0.0, 1.0, string_view::of(c"probability that a regexp literal gets a generated pattern rather than one of the environment's fixed ones"));
 }
 
 pub static REGEXP_MAX_TERMS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_regexp_max_terms() {
-    Tunable::construct(
-        REGEXP_MAX_TERMS.p(),
+    REGEXP_MAX_TERMS.p().construct(
         string_view::of(c"codegen.regexp.max_terms"),
         4.0,
         1.0,
@@ -493,8 +458,7 @@ pub unsafe fn start_regexp_max_terms() {
 pub static REGEXP_MAX_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_regexp_max_depth() {
-    Tunable::construct(
-        REGEXP_MAX_DEPTH.p(),
+    REGEXP_MAX_DEPTH.p().construct(
         string_view::of(c"codegen.regexp.max_depth"),
         2.0,
         0.0,
@@ -506,8 +470,7 @@ pub unsafe fn start_regexp_max_depth() {
 pub static REGEXP_FLAG_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_regexp_flag_chance() {
-    Tunable::construct(
-        REGEXP_FLAG_CHANCE.p(),
+    REGEXP_FLAG_CHANCE.p().construct(
         string_view::of(c"codegen.regexp.flag_chance"),
         0.25,
         0.0,
@@ -523,7 +486,7 @@ pub unsafe fn start_regexp_flag_chance() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpPatternBuilder {
-    pub r: *mut Random,
+    pub r: Ptr<Random>,
     pub unicode: bool,
     pub sets: bool,
     pub groups: i32,
@@ -532,419 +495,293 @@ pub struct RegExpPatternBuilder {
 
 impl RegExpPatternBuilder {
     #[inline]
-    pub unsafe fn new(r: *mut Random, unicode: bool, sets: bool) -> Self {
+    pub unsafe fn new(r: Ptr<Random>, unicode: bool, sets: bool) -> Self {
         Self { r, unicode, sets, groups: 0, names: 0 }
     }
 
     #[inline]
-    pub unsafe fn build(ret: *mut string, this: *mut Self) {
-        *ret = string::new();
+    pub unsafe fn build(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _out = rt::guard(ret);
-        Self::disjunction(this, 0, ret);
+        self.disjunction(0, ret);
         core::mem::forget(_out);
     }
 
     #[inline]
-    pub unsafe fn disjunction(this: *mut Self, depth: i32, out: *mut string) {
-        let alternatives: i32 =
-            if Random::chance((*this).r, 0.25) { 2i32.wrapping_add(Random::index((*this).r, 2) as i32) } else { 1 };
+    pub unsafe fn disjunction(&self, depth: i32, out: Ptr<string>) {
+        let alternatives: i32 = if self.r.chance(0.25) { 2i32.wrapping_add(self.r.index(2) as i32) } else { 1 };
         for i in 0..alternatives {
             if i > 0 {
-                string::add_assign_i8(out, b'|' as i8);
+                out.add_assign_i8(b'|' as i8);
             }
-            let terms: i32 =
-                1i32.wrapping_add(Random::index((*this).r, Tunable::as_int(REGEXP_MAX_TERMS.p()) as usize) as i32);
+            let terms: i32 = 1i32.wrapping_add(self.r.index(REGEXP_MAX_TERMS.p().as_int() as usize) as i32);
             for _ in 0..terms {
-                Self::term(this, depth, out);
+                self.term(depth, out);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn term(this: *mut Self, depth: i32, out: *mut string) {
-        let nest = depth < Tunable::as_int(REGEXP_MAX_DEPTH.p());
-        match Random::index((*this).r, if nest { 9i32 } else { 6i32 } as usize) {
+    pub unsafe fn term(&self, depth: i32, out: Ptr<string>) {
+        let nest = depth < REGEXP_MAX_DEPTH.p().as_int();
+        match self.r.index(if nest { 9i32 } else { 6i32 } as usize) {
             0 | 1 => {
-                Self::atom(this, out);
-                Self::quantifier(this, out);
+                self.atom(out);
+                self.quantifier(out);
             }
             2 => {
-                Self::class(this, out);
-                Self::quantifier(this, out);
+                self.class(out);
+                self.quantifier(out);
             }
             3 => {
-                string::add_assign_2(
-                    out,
-                    Random::pick_initializer_list(
-                        (*this).r,
-                        initializer_list::<*const i8>::of(&[
-                            c"^".as_ptr(),
-                            c"$".as_ptr(),
-                            c"\\b".as_ptr(),
-                            c"\\B".as_ptr(),
-                        ]),
-                    ),
-                );
+                out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                    c"^".p(),
+                    c"$".p(),
+                    c"\\b".p(),
+                    c"\\B".p(),
+                ])));
             }
             4 => {
-                Self::backreference(this, out);
+                self.backreference(out);
             }
             5 => {
-                string::add_assign_i8(out, b'.' as i8);
-                Self::quantifier(this, out);
+                out.add_assign_i8(b'.' as i8);
+                self.quantifier(out);
             }
             6 => {
-                Self::group(this, depth, out);
-                Self::quantifier(this, out);
+                self.group(depth, out);
+                self.quantifier(out);
             }
             7 => {
                 // Never quantified: an error for lookbehinds, and for all
                 // lookarounds in unicode mode.
-                string::add_assign_2(
-                    out,
-                    Random::pick_initializer_list(
-                        (*this).r,
-                        initializer_list::<*const i8>::of(&[
-                            c"(?=".as_ptr(),
-                            c"(?!".as_ptr(),
-                            c"(?<=".as_ptr(),
-                            c"(?<!".as_ptr(),
-                        ]),
-                    ),
-                );
-                Self::disjunction(this, depth.wrapping_add(1), out);
-                string::add_assign_i8(out, b')' as i8);
+                out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                    c"(?=".p(),
+                    c"(?!".p(),
+                    c"(?<=".p(),
+                    c"(?<!".p(),
+                ])));
+                self.disjunction(depth.wrapping_add(1), out);
+                out.add_assign_i8(b')' as i8);
             }
             _ => {
-                string::add_assign_2(
-                    out,
-                    Random::pick_initializer_list(
-                        (*this).r,
-                        initializer_list::<*const i8>::of(&[
-                            c"(?i:".as_ptr(),
-                            c"(?m:".as_ptr(),
-                            c"(?s:".as_ptr(),
-                            c"(?-i:".as_ptr(),
-                            c"(?i-s:".as_ptr(),
-                            c"(?ms:".as_ptr(),
-                        ]),
-                    ),
-                );
-                Self::disjunction(this, depth.wrapping_add(1), out);
-                string::add_assign_i8(out, b')' as i8);
-                Self::quantifier(this, out);
+                out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                    c"(?i:".p(),
+                    c"(?m:".p(),
+                    c"(?s:".p(),
+                    c"(?-i:".p(),
+                    c"(?i-s:".p(),
+                    c"(?ms:".p(),
+                ])));
+                self.disjunction(depth.wrapping_add(1), out);
+                out.add_assign_i8(b')' as i8);
+                self.quantifier(out);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn atom(this: *mut Self, out: *mut string) {
-        match Random::index((*this).r, 4) {
+    pub unsafe fn atom(&self, out: Ptr<string>) {
+        match self.r.index(4) {
             0 => {
-                string::add_assign_2(
-                    out,
-                    Random::pick_initializer_list(
-                        (*this).r,
-                        initializer_list::<*const i8>::of(&[
-                            c"a".as_ptr(),
-                            c"b".as_ptr(),
-                            c"x".as_ptr(),
-                            c"Z".as_ptr(),
-                            c"0".as_ptr(),
-                            c"7".as_ptr(),
-                            c"_".as_ptr(),
-                            c" ".as_ptr(),
-                            c",".as_ptr(),
-                            c"-".as_ptr(),
-                            c":".as_ptr(),
-                            c"é".as_ptr(),
-                            c"中".as_ptr(),
-                        ]),
-                    ),
-                );
+                out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                    c"a".p(),
+                    c"b".p(),
+                    c"x".p(),
+                    c"Z".p(),
+                    c"0".p(),
+                    c"7".p(),
+                    c"_".p(),
+                    c" ".p(),
+                    c",".p(),
+                    c"-".p(),
+                    c":".p(),
+                    c"é".p(),
+                    c"中".p(),
+                ])));
             }
             1 => {
-                string::add_assign_2(
-                    out,
-                    Random::pick_initializer_list(
-                        (*this).r,
-                        initializer_list::<*const i8>::of(&[
-                            c"\\d".as_ptr(),
-                            c"\\D".as_ptr(),
-                            c"\\w".as_ptr(),
-                            c"\\W".as_ptr(),
-                            c"\\s".as_ptr(),
-                            c"\\S".as_ptr(),
-                            c"\\n".as_ptr(),
-                            c"\\t".as_ptr(),
-                            c"\\.".as_ptr(),
-                            c"\\/".as_ptr(),
-                            c"\\\\".as_ptr(),
-                        ]),
-                    ),
-                );
+                out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                    c"\\d".p(),
+                    c"\\D".p(),
+                    c"\\w".p(),
+                    c"\\W".p(),
+                    c"\\s".p(),
+                    c"\\S".p(),
+                    c"\\n".p(),
+                    c"\\t".p(),
+                    c"\\.".p(),
+                    c"\\/".p(),
+                    c"\\\\".p(),
+                ])));
             }
             2 => {
-                let mut t = rt::room!([*const i8; 4]);
-                let mut t_2 = rt::room!([*const i8; 3]);
-                string::add_assign_2(
-                    out,
-                    if (*this).unicode {
-                        Random::pick_initializer_list(
-                            (*this).r,
-                            initializer_list::<*const i8>::of({
-                                t = [c"\\u{1F600}".as_ptr(), c"\\u0041".as_ptr(), c"\\x7f".as_ptr(), c"\\cJ".as_ptr()];
-                                &raw const t
-                            }),
-                        )
-                    } else {
-                        Random::pick_initializer_list(
-                            (*this).r,
-                            initializer_list::<*const i8>::of({
-                                t_2 = [c"\\u0041".as_ptr(), c"\\x7f".as_ptr(), c"\\cJ".as_ptr()];
-                                &raw const t_2
-                            }),
-                        )
-                    },
-                );
+                let mut t = rt::room!([Ptr<i8>; 4]);
+                let mut t_2 = rt::room!([Ptr<i8>; 3]);
+                out.add_assign_2(if self.unicode {
+                    self.r.pick_initializer_list(initializer_list::<Ptr<i8>>::of({
+                        t = [c"\\u{1F600}".p(), c"\\u0041".p(), c"\\x7f".p(), c"\\cJ".p()];
+                        t.p().raw()
+                    }))
+                } else {
+                    self.r.pick_initializer_list(initializer_list::<Ptr<i8>>::of({
+                        t_2 = [c"\\u0041".p(), c"\\x7f".p(), c"\\cJ".p()];
+                        t_2.p().raw()
+                    }))
+                });
             }
             _ => {
-                if (*this).unicode {
-                    string::add_assign_2(
-                        out,
-                        Random::pick_initializer_list(
-                            (*this).r,
-                            initializer_list::<*const i8>::of(&[
-                                c"\\p{L}".as_ptr(),
-                                c"\\P{L}".as_ptr(),
-                                c"\\p{Lu}".as_ptr(),
-                                c"\\p{Nd}".as_ptr(),
-                                c"\\p{Script=Greek}".as_ptr(),
-                                c"\\p{ASCII}".as_ptr(),
-                            ]),
-                        ),
-                    );
+                if self.unicode {
+                    out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                        c"\\p{L}".p(),
+                        c"\\P{L}".p(),
+                        c"\\p{Lu}".p(),
+                        c"\\p{Nd}".p(),
+                        c"\\p{Script=Greek}".p(),
+                        c"\\p{ASCII}".p(),
+                    ])));
                 } else {
-                    string::add_assign_2(
-                        out,
-                        Random::pick_initializer_list(
-                            (*this).r,
-                            initializer_list::<*const i8>::of(&[
-                                c"ab".as_ptr(),
-                                c"foo".as_ptr(),
-                                c"\\d\\d".as_ptr(),
-                                c"xyz".as_ptr(),
-                            ]),
-                        ),
-                    );
+                    out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                        c"ab".p(),
+                        c"foo".p(),
+                        c"\\d\\d".p(),
+                        c"xyz".p(),
+                    ])));
                 }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn class(this: *mut Self, out: *mut string) {
-        if (*this).sets && Random::chance((*this).r, 0.4) {
-            string::add_assign_2(
-                out,
-                Random::pick_initializer_list(
-                    (*this).r,
-                    initializer_list::<*const i8>::of(&[
-                        c"[\\p{L}--[a-z]]".as_ptr(),
-                        c"[[a-z]&&[a-f]]".as_ptr(),
-                        c"[\\q{abc|d}]".as_ptr(),
-                        c"[\\p{ASCII}--\\p{L}]".as_ptr(),
-                        c"[[0-9][a-c]]".as_ptr(),
-                    ]),
-                ),
-            );
+    pub unsafe fn class(&self, out: Ptr<string>) {
+        if self.sets && self.r.chance(0.4) {
+            out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+                c"[\\p{L}--[a-z]]".p(),
+                c"[[a-z]&&[a-f]]".p(),
+                c"[\\q{abc|d}]".p(),
+                c"[\\p{ASCII}--\\p{L}]".p(),
+                c"[[0-9][a-c]]".p(),
+            ])));
             return;
         }
-        string::add_assign_2(
-            out,
-            Random::pick_initializer_list(
-                (*this).r,
-                initializer_list::<*const i8>::of(&[
-                    c"[a-z]".as_ptr(),
-                    c"[^a-z]".as_ptr(),
-                    c"[0-9a-f]".as_ptr(),
-                    c"[\\d]".as_ptr(),
-                    c"[\\s\\S]".as_ptr(),
-                    c"[A-Z_]".as_ptr(),
-                    c"[^\\w]".as_ptr(),
-                    c"[xyz]".as_ptr(),
-                ]),
-            ),
-        );
+        out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+            c"[a-z]".p(),
+            c"[^a-z]".p(),
+            c"[0-9a-f]".p(),
+            c"[\\d]".p(),
+            c"[\\s\\S]".p(),
+            c"[A-Z_]".p(),
+            c"[^\\w]".p(),
+            c"[xyz]".p(),
+        ])));
     }
 
     #[inline]
-    pub unsafe fn group(this: *mut Self, depth: i32, out: *mut string) {
-        match Random::index((*this).r, 3) {
+    pub unsafe fn group(&self, depth: i32, out: Ptr<string>) {
+        match self.r.index(3) {
             0 => {
-                string::add_assign_i8(out, b'(' as i8);
-                (*this).groups = (*this).groups.wrapping_add(1);
+                out.add_assign_i8(b'(' as i8);
+                self.m().groups = self.groups.wrapping_add(1);
             }
             1 => {
-                string::add_assign_2(out, c"(?:".as_ptr());
+                out.add_assign_2(c"(?:".p());
             }
             _ => {
-                (*this).names = (*this).names.wrapping_add(1);
-                (*this).groups = (*this).groups.wrapping_add(1);
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    add_string(
-                        t_3.p(),
-                        {
-                            add_str(t_2.p(), c"(?<g".as_ptr(), {
-                                to_string(t.p(), (*this).names);
-                                t.live()
-                            });
-                            t_2.live()
-                        },
-                        c">".as_ptr(),
-                    );
-                    string::add_assign(out, t_3.live());
-                }
+                self.m().names = self.names.wrapping_add(1);
+                self.m().groups = self.groups.wrapping_add(1);
+                rt::temp!(t, string);
+                to_string(t.p().raw(), self.names);
+                rt::object!(string, t_2 = add_str(c"(?<g".p(), t.live()));
+                rt::object!(string, t_3 = add_string(t_2, c">".p()));
+                out.add_assign(t_3);
             }
         }
-        Self::disjunction(this, depth.wrapping_add(1), out);
-        string::add_assign_i8(out, b')' as i8);
+        self.disjunction(depth.wrapping_add(1), out);
+        out.add_assign_i8(b')' as i8);
     }
 
     #[inline]
-    pub unsafe fn backreference(this: *mut Self, out: *mut string) {
-        if (*this).names > 0 && Random::coin((*this).r) {
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                add_string(
-                    t_3.p(),
-                    {
-                        add_str(t_2.p(), c"\\k<g".as_ptr(), {
-                            to_string_usize(
-                                t.p(),
-                                1usize.wrapping_add(Random::index((*this).r, (*this).names as usize)),
-                            );
-                            t.live()
-                        });
-                        t_2.live()
-                    },
-                    c">".as_ptr(),
-                );
-                string::add_assign(out, t_3.live());
-            }
-        } else if (*this).groups > 0 {
+    pub unsafe fn backreference(&self, out: Ptr<string>) {
+        if self.names > 0 && self.r.coin() {
+            rt::temp!(t, string);
+            to_string_usize(t.p().raw(), 1usize.wrapping_add(self.r.index(self.names as usize)));
+            rt::object!(string, t_2 = add_str(c"\\k<g".p(), t.live()));
+            rt::object!(string, t_3 = add_string(t_2, c">".p()));
+            out.add_assign(t_3);
+        } else if self.groups > 0 {
             // In a group, so that a following digit does not extend the number.
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                add_string(
-                    t_3.p(),
-                    {
-                        add_str(t_2.p(), c"(?:\\".as_ptr(), {
-                            to_string_usize(
-                                t.p(),
-                                1usize.wrapping_add(Random::index((*this).r, (*this).groups as usize)),
-                            );
-                            t.live()
-                        });
-                        t_2.live()
-                    },
-                    c")".as_ptr(),
-                );
-                string::add_assign(out, t_3.live());
-            }
+            rt::temp!(t, string);
+            to_string_usize(t.p().raw(), 1usize.wrapping_add(self.r.index(self.groups as usize)));
+            rt::object!(string, t_2 = add_str(c"(?:\\".p(), t.live()));
+            rt::object!(string, t_3 = add_string(t_2, c")".p()));
+            out.add_assign(t_3);
         } else {
-            Self::atom(this, out);
+            self.atom(out);
         }
     }
 
     #[inline]
-    pub unsafe fn quantifier(this: *mut Self, out: *mut string) {
-        if !Random::chance((*this).r, 0.4) {
+    pub unsafe fn quantifier(&self, out: Ptr<string>) {
+        if !self.r.chance(0.4) {
             return;
         }
-        string::add_assign_2(
-            out,
-            Random::pick_initializer_list(
-                (*this).r,
-                initializer_list::<*const i8>::of(&[
-                    c"*".as_ptr(),
-                    c"+".as_ptr(),
-                    c"?".as_ptr(),
-                    c"{2}".as_ptr(),
-                    c"{1,3}".as_ptr(),
-                    c"{0,}".as_ptr(),
-                ]),
-            ),
-        );
-        if Random::chance((*this).r, 0.3) {
-            string::add_assign_i8(out, b'?' as i8);
+        out.add_assign_2(self.r.pick_initializer_list(initializer_list::of(&[
+            c"*".p(),
+            c"+".p(),
+            c"?".p(),
+            c"{2}".p(),
+            c"{1,3}".p(),
+            c"{0,}".p(),
+        ])));
+        if self.r.chance(0.3) {
+            out.add_assign_i8(b'?' as i8);
         }
     }
 }
 
 impl CodeGen {
-    pub unsafe fn regexp(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        if !Random::chance(r, Tunable::call(REGEXP_GENERATED_CHANCE.p())) {
-            let re = Random::pick(r, Environment::regexps(Self::env(this)));
-            return regexp(Self::tree(this), (*re).first, (*re).second) as *mut Expression;
+    pub unsafe fn regexp(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        if !r.chance(REGEXP_GENERATED_CHANCE.p().call()) {
+            let re = r.pick(self.env().regexps());
+            return regexp(self.tree(), re.first, re.second).cast();
         }
         rt::scoped!(string, flags = string::new());
         {
             rt::local!(t, [i8; 6]);
-            *(t as *mut i8) = b'd' as i8;
-            *(t as *mut i8).add(1) = b'g' as i8;
-            *(t as *mut i8).add(2) = b'i' as i8;
-            *(t as *mut i8).add(3) = b'm' as i8;
-            *(t as *mut i8).add(4) = b's' as i8;
-            *(t as *mut i8).add(5) = b'y' as i8;
-            let range = initializer_list::<i8>::of(t);
+            *t.cast::<i8>().m() = b'd' as i8;
+            *t.cast::<i8>().add(1).m() = b'g' as i8;
+            *t.cast::<i8>().add(2).m() = b'i' as i8;
+            *t.cast::<i8>().add(3).m() = b'm' as i8;
+            *t.cast::<i8>().add(4).m() = b's' as i8;
+            *t.cast::<i8>().add(5).m() = b'y' as i8;
+            let range = initializer_list::<i8>::of(t.raw());
             for flag in rt::values(range.begin(), range.end()) {
-                if Random::chance(r, Tunable::call(REGEXP_FLAG_CHANCE.p())) {
-                    string::add_assign_i8(&raw mut flags, flag);
+                if r.chance(REGEXP_FLAG_CHANCE.p().call()) {
+                    flags.add_assign_i8(flag);
                 }
             }
         }
-        let unicode = Random::chance(r, Tunable::call(REGEXP_FLAG_CHANCE.p()));
-        let sets = unicode && Random::coin(r);
+        let unicode = r.chance(REGEXP_FLAG_CHANCE.p().call());
+        let sets = unicode && r.coin();
         if unicode {
-            string::add_assign_i8(&raw mut flags, if sets { b'v' as i8 } else { b'u' as i8 });
+            flags.add_assign_i8(if sets { b'v' as i8 } else { b'u' as i8 });
         }
-        let mut builder = RegExpPatternBuilder::new(r, unicode, sets);
-        {
-            rt::temp!(t, string);
-            regexp(
-                Self::tree(this),
-                string::to_basic_string_view({
-                    RegExpPatternBuilder::build(t.p(), &raw mut builder);
-                    t.live()
-                }),
-                string::to_basic_string_view(&raw const flags),
-            ) as *mut Expression
-        }
+        let builder = RegExpPatternBuilder::new(r, unicode, sets);
+        let a = self.tree();
+        rt::object!(string, t = builder.build());
+        regexp(a, t.to_basic_string_view(), flags.to_basic_string_view()).cast()
     }
 
-    pub unsafe fn nullish(this: *mut Self) -> *mut Expression {
-        if Random::coin(Self::rng(this)) {
-            null(Self::tree(this)) as *mut Expression
-        } else {
-            undefined(Self::tree(this)) as *mut Expression
-        }
+    pub unsafe fn nullish(&self) -> Ptr<Expression> {
+        if self.rng().coin() { null(self.tree()).cast() } else { undefined(self.tree()).cast() }
     }
 }
 
 pub static CODE_GEN_MAX_EXPR_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_code_gen_max_expr_depth() {
-    Tunable::construct(
-        CODE_GEN_MAX_EXPR_DEPTH.p(),
+    CODE_GEN_MAX_EXPR_DEPTH.p().construct(
         string_view::of(c"codegen.max_expr_depth"),
         24.0,
         2.0,
@@ -954,79 +791,80 @@ pub unsafe fn start_code_gen_max_expr_depth() {
 }
 
 impl CodeGen {
-    pub unsafe fn too_deep(this: *const Self) -> bool {
-        (*(*this).ctx).expr_depth > Tunable::as_int(CODE_GEN_MAX_EXPR_DEPTH.p())
-    }
+    pub unsafe fn too_deep(&self) -> bool { self.ctx.expr_depth > CODE_GEN_MAX_EXPR_DEPTH.p().as_int() }
 
-    pub unsafe fn leaf(this: *mut Self, type_: JsType) -> *mut Expression {
-        let id = Self::variable(this, type_);
+    pub unsafe fn leaf(&self, type_: JsType) -> Ptr<Expression> {
+        let id = self.variable(type_);
         if !id.is_null() {
-            return id as *mut Expression;
+            return id.cast();
         }
         match type_ {
-            js_type::STRING => Self::string(this),
-            js_type::BOOLEAN => Self::boolean(this),
-            js_type::BIGINT => Self::bigint(this),
-            js_type::REGEXP => Self::regexp(this),
-            js_type::NULLISH => Self::nullish(this),
-            js_type::ARRAY => {
-                array(Self::tree(this), &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0)
-                    as *mut Expression
-            }
+            js_type::STRING => self.string(),
+            js_type::BOOLEAN => self.boolean(),
+            js_type::BIGINT => self.bigint(),
+            js_type::REGEXP => self.regexp(),
+            js_type::NULLISH => self.nullish(),
+            js_type::ARRAY => array(
+                self.tree(),
+                Ptr::to(&mut rt::scoped(vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()).0),
+            )
+            .cast(),
             js_type::OBJECT => {
-                object(Self::tree(this), &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new()).0)
-                    as *mut Expression
+                object(self.tree(), Ptr::to(&mut rt::scoped(vector::<Ptr<Node>, allocator<Ptr<Node>>>::new()).0)).cast()
             }
             js_type::FUNCTION => arrow_expr(
-                Self::tree(this),
-                &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                Self::number(this),
+                self.tree(),
+                Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+                self.number(),
                 false,
-            ) as *mut Expression,
+            )
+            .cast(),
             js_type::SYMBOL => call(
-                Self::tree(this),
-                ast_builder::id(Self::tree(this), string_view::of(c"Symbol")) as *mut Expression,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[Self::string(this)]))).0,
-            ) as *mut Expression,
-            _ => Self::number(this),
+                self.tree(),
+                ast_builder::id(self.tree(), string_view::of(c"Symbol")).cast(),
+                Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[self.string()]))).0),
+            )
+            .cast(),
+            _ => self.number(),
         }
     }
 
     // --- leaves ----------------------------------------------------------------
 
-    pub unsafe fn literal(this: *mut Self, mut type_: JsType) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
-            return Self::leaf(this, type_);
+    pub unsafe fn literal(&self, mut type_: JsType) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
+            return self.leaf(type_);
         }
         if type_ == js_type::UNKNOWN {
-            type_ = random_literal_type(Self::rng(this));
+            type_ = random_literal_type(self.rng());
         }
         match type_ {
-            js_type::NUMBER => Self::number(this),
-            js_type::STRING => Self::string(this),
-            js_type::BOOLEAN => Self::boolean(this),
-            js_type::BIGINT => Self::bigint(this),
-            js_type::REGEXP => Self::regexp(this),
-            js_type::NULLISH => Self::nullish(this),
-            js_type::ARRAY => Self::array_literal(this, 1),
-            js_type::OBJECT => Self::object_literal(this, 1),
+            js_type::NUMBER => self.number(),
+            js_type::STRING => self.string(),
+            js_type::BOOLEAN => self.boolean(),
+            js_type::BIGINT => self.bigint(),
+            js_type::REGEXP => self.regexp(),
+            js_type::NULLISH => self.nullish(),
+            js_type::ARRAY => self.array_literal(1),
+            js_type::OBJECT => self.object_literal(1),
             js_type::FUNCTION => {
                 // leaf-ish: no nested statements
-                Self::function_value(this, (*(*this).ctx).max_depth, ptr::null_mut())
+                self.function_value(self.ctx.max_depth, Ptr::null())
             }
             js_type::SYMBOL => call(
-                Self::tree(this),
-                id(Self::tree(this), string_view::of(c"Symbol")) as *mut Expression,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[Self::string(this)]))).0,
-            ) as *mut Expression,
+                self.tree(),
+                id(self.tree(), string_view::of(c"Symbol")).cast(),
+                Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[self.string()]))).0),
+            )
+            .cast(),
             _ => {
                 // Types that need a constructor.
-                let e = Self::construct(this, type_);
+                let e = self.construct(type_);
                 if !e.is_null() {
                     return e;
                 }
-                Self::number(this)
+                self.number()
             }
         }
     }
@@ -1035,14 +873,13 @@ impl CodeGen {
 pub static VARIABLE_RECENT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_variable_recent_chance() {
-    Tunable::construct(VARIABLE_RECENT_CHANCE.p(), string_view::of(c"codegen.variable.recent_chance"), 0.5, 0.0, 1.0, string_view::of(c"probability that a variable reference is drawn from the first few candidates only (recently declared ones)"));
+    VARIABLE_RECENT_CHANCE.p().construct(string_view::of(c"codegen.variable.recent_chance"), 0.5, 0.0, 1.0, string_view::of(c"probability that a variable reference is drawn from the first few candidates only (recently declared ones)"));
 }
 
 pub static VARIABLE_RECENT_WINDOW: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_variable_recent_window() {
-    Tunable::construct(
-        VARIABLE_RECENT_WINDOW.p(),
+    VARIABLE_RECENT_WINDOW.p().construct(
         string_view::of(c"codegen.variable.recent_window"),
         4.0,
         1.0,
@@ -1053,81 +890,66 @@ pub unsafe fn start_variable_recent_window() {
 
 impl CodeGen {
     /// A visible variable of `type` (UNKNOWN = any), or nullptr.
-    pub unsafe fn variable(this: *mut Self, type_: JsType) -> *mut Identifier {
+    pub unsafe fn variable(&self, type_: JsType) -> Ptr<Identifier> {
         rt::scoped!(
-            vector<*const Variable, allocator<*const Variable>>,
-            candidates = vector::<*const Variable, allocator<*const Variable>>::new()
+            vector<Ptr<Variable>, allocator<Ptr<Variable>>>,
+            candidates = vector::<Ptr<Variable>, allocator<Ptr<Variable>>>::new()
         );
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            if eq((*v).name, string_view::of(c"arguments")) && !(*(*this).ctx).syntax.has_arguments {
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            if eq(v.name, string_view::of(c"arguments")) && !self.ctx.syntax.has_arguments {
                 continue;
             }
-            if type_ == js_type::UNKNOWN || (*v).type_ == type_ {
-                vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut candidates, v);
+            if type_ == js_type::UNKNOWN || v.type_ == type_ {
+                candidates.push_back_move(v);
             }
         }
-        if vector::empty(&raw const candidates) && type_ != js_type::UNKNOWN {
+        if candidates.empty() && type_ != js_type::UNKNOWN {
             // Fall back to variables of unknown type, which may well have the
             // requested type at runtime.
-            for v in rt::each(
-                vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-                vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-            ) {
-                if (*v).type_ == js_type::UNKNOWN && !eq((*v).name, string_view::of(c"arguments")) {
-                    vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut candidates, v);
+            for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+                if v.type_ == js_type::UNKNOWN && !eq(v.name, string_view::of(c"arguments")) {
+                    candidates.push_back_move(v);
                 }
             }
         }
-        if vector::empty(&raw const candidates) {
-            return ptr::null_mut();
+        if candidates.empty() {
+            return Ptr::null();
         }
         // Prefer recently declared (innermost) variables slightly.
-        let index: usize = if Random::chance(Self::rng(this), Tunable::call(VARIABLE_RECENT_CHANCE.p())) {
-            Random::index(
-                Self::rng(this),
-                vector::size(&raw const candidates).min(Tunable::as_int(VARIABLE_RECENT_WINDOW.p()) as usize),
-            )
+        let index: usize = if self.rng().chance(VARIABLE_RECENT_CHANCE.p().call()) {
+            self.rng().index(candidates.size().min(VARIABLE_RECENT_WINDOW.p().as_int() as usize))
         } else {
-            Random::index(Self::rng(this), vector::size(&raw const candidates))
+            self.rng().index(candidates.size())
         };
-        id(Self::tree(this), (**vector::index_mut(&raw mut candidates, index)).name)
+        id(self.tree(), (*candidates.index_mut(index)).name)
     }
 
     /// A visible variable that may be assigned to, or nullptr.
-    pub unsafe fn mutable_variable(this: *mut Self, type_: JsType) -> *mut Identifier {
+    pub unsafe fn mutable_variable(&self, type_: JsType) -> Ptr<Identifier> {
         rt::scoped!(
-            vector<*const Variable, allocator<*const Variable>>,
-            candidates = vector::<*const Variable, allocator<*const Variable>>::new()
+            vector<Ptr<Variable>, allocator<Ptr<Variable>>>,
+            candidates = vector::<Ptr<Variable>, allocator<Ptr<Variable>>>::new()
         );
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            if (*v).is_constant {
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            if v.is_constant {
                 continue;
             }
-            if eq((*v).name, string_view::of(c"arguments")) || eq((*v).name, string_view::of(c"eval")) {
+            if eq(v.name, string_view::of(c"arguments")) || eq(v.name, string_view::of(c"eval")) {
                 continue;
             }
-            if type_ == js_type::UNKNOWN || (*v).type_ == type_ {
-                vector::<*const Variable, allocator<*const Variable>>::push_back(&raw mut candidates, v);
+            if type_ == js_type::UNKNOWN || v.type_ == type_ {
+                candidates.push_back_move(v);
             }
         }
-        if vector::empty(&raw const candidates) {
-            return ptr::null_mut();
+        if candidates.empty() {
+            return Ptr::null();
         }
-        id(Self::tree(this), (**Random::pick_mut(Self::rng(this), &raw mut candidates)).name)
+        id(self.tree(), (*self.rng().pick_mut(candidates.p())).name)
     }
 
-    pub unsafe fn has_variable(this: *mut Self, type_: JsType) -> bool {
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            if type_ == js_type::UNKNOWN || (*v).type_ == type_ {
+    pub unsafe fn has_variable(&self, type_: JsType) -> bool {
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            if type_ == js_type::UNKNOWN || v.type_ == type_ {
                 return true;
             }
         }
@@ -1141,8 +963,7 @@ impl CodeGen {
 pub static VALUE_VARIABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_value_variable_chance() {
-    Tunable::construct(
-        VALUE_VARIABLE_CHANCE.p(),
+    VALUE_VARIABLE_CHANCE.p().construct(
         string_view::of(c"codegen.value.variable_chance"),
         0.6,
         0.0,
@@ -1154,8 +975,7 @@ pub unsafe fn start_value_variable_chance() {
 pub static VALUE_COMPOUND_MAX_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_value_compound_max_depth() {
-    Tunable::construct(
-        VALUE_COMPOUND_MAX_DEPTH.p(),
+    VALUE_COMPOUND_MAX_DEPTH.p().construct(
         string_view::of(c"codegen.value.compound_max_depth"),
         2.0,
         0.0,
@@ -1169,8 +989,7 @@ pub unsafe fn start_value_compound_max_depth() {
 pub static VALUE_COMPOUND_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_value_compound_chance() {
-    Tunable::construct(
-        VALUE_COMPOUND_CHANCE.p(),
+    VALUE_COMPOUND_CHANCE.p().construct(
         string_view::of(c"codegen.value.compound_chance"),
         0.2,
         0.0,
@@ -1182,8 +1001,7 @@ pub unsafe fn start_value_compound_chance() {
 pub static VALUE_CONSTRUCT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_value_construct_chance() {
-    Tunable::construct(
-        VALUE_CONSTRUCT_CHANCE.p(),
+    VALUE_CONSTRUCT_CHANCE.p().construct(
         string_view::of(c"codegen.value.construct_chance"),
         0.5,
         0.0,
@@ -1198,25 +1016,25 @@ impl CodeGen {
     // --- composite values ------------------------------------------------------
 
     /// A value of (roughly) `type`: variable, literal or a small expression.
-    pub unsafe fn value(this: *mut Self, type_: JsType, depth: i32) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
-            return Self::leaf(this, type_);
+    pub unsafe fn value(&self, type_: JsType, depth: i32) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
+            return self.leaf(type_);
         }
-        let r = Self::rng(this);
+        let r = self.rng();
         // Variables first: reusing existing values creates data flow.
-        if Random::chance(r, Tunable::call(VALUE_VARIABLE_CHANCE.p())) {
-            let id = Self::variable(this, type_);
+        if r.chance(VALUE_VARIABLE_CHANCE.p().call()) {
+            let id = self.variable(type_);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
         }
         // Rarely a special value: a hole NaN, a thin string, a Wasm struct.
-        let special = maybe_special_value(this, type_);
+        let special = maybe_special_value(self.p(), type_);
         if !special.is_null() {
             return special;
         }
-        if (*(*this).ctx).cannot_throw {
+        if self.ctx.cannot_throw {
             // Only literals: operators, calls and constructors can throw. A type
             // that needs a constructor gets a literal of another type.
             match type_ {
@@ -1230,24 +1048,21 @@ impl CodeGen {
                 | js_type::ARRAY
                 | js_type::OBJECT
                 | js_type::FUNCTION
-                | js_type::SYMBOL => return Self::literal(this, type_),
-                _ => return Self::literal(this, js_type::UNKNOWN),
+                | js_type::SYMBOL => return self.literal(type_),
+                _ => return self.literal(js_type::UNKNOWN),
             }
         }
-        if depth < Tunable::as_int(VALUE_COMPOUND_MAX_DEPTH.p())
-            && Random::chance(r, Tunable::call(VALUE_COMPOUND_CHANCE.p()))
-        {
+        if depth < VALUE_COMPOUND_MAX_DEPTH.p().as_int() && r.chance(VALUE_COMPOUND_CHANCE.p().call()) {
             match type_ {
-                js_type::NUMBER => return Self::binary_operation(this, depth + 1),
-                js_type::BOOLEAN => return Self::comparison(this, depth + 1),
+                js_type::NUMBER => return self.binary_operation(depth + 1),
+                js_type::BOOLEAN => return self.comparison(depth + 1),
                 js_type::STRING => {
-                    let id = Self::variable(this, js_type::STRING);
+                    let id = self.variable(js_type::STRING);
                     if !id.is_null() {
-                        return binary(Self::tree(this), BinaryOp::Add, id as *mut Expression, Self::string(this))
-                            as *mut Expression;
+                        return binary(self.tree(), BinaryOp::Add, id.cast(), self.string()).cast();
                     }
                 }
-                js_type::UNKNOWN => return Self::expression(this, depth + 1),
+                js_type::UNKNOWN => return self.expression(depth + 1),
                 _ => {}
             }
         }
@@ -1258,22 +1073,21 @@ impl CodeGen {
             && type_ != js_type::BIGINT
             && type_ != js_type::NULLISH
             && type_ != js_type::REGEXP
-            && Random::chance(r, Tunable::call(VALUE_CONSTRUCT_CHANCE.p()))
+            && r.chance(VALUE_CONSTRUCT_CHANCE.p().call())
         {
-            let e = Self::construct(this, type_);
+            let e = self.construct(type_);
             if !e.is_null() {
                 return e;
             }
         }
-        Self::literal(this, type_)
+        self.literal(type_)
     }
 }
 
 pub static EXPRESSION_MAX_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_expression_max_depth() {
-    Tunable::construct(
-        EXPRESSION_MAX_DEPTH.p(),
+    EXPRESSION_MAX_DEPTH.p().construct(
         string_view::of(c"codegen.expression.max_depth"),
         3.0,
         0.0,
@@ -1284,48 +1098,49 @@ pub unsafe fn start_expression_max_depth() {
 
 impl CodeGen {
     /// Any expression, possibly nested (depth-limited).
-    pub unsafe fn expression(this: *mut Self, depth: i32) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
-            return Self::leaf(this, js_type::UNKNOWN);
+    pub unsafe fn expression(&self, depth: i32) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
+            return self.leaf(js_type::UNKNOWN);
         }
-        let r = Self::rng(this);
-        if depth >= Tunable::as_int(EXPRESSION_MAX_DEPTH.p()) {
-            return Self::value(this, js_type::UNKNOWN, depth);
+        let r = self.rng();
+        if depth >= EXPRESSION_MAX_DEPTH.p().as_int() {
+            return self.value(js_type::UNKNOWN, depth);
         }
-        match Random::index(r, 12) {
-            0 => Self::binary_operation(this, depth + 1),
-            1 => Self::comparison(this, depth + 1),
-            2 => Self::unary_operation(this, depth + 1),
-            3 => Self::builtin_call(this),
+        match r.index(12) {
+            0 => self.binary_operation(depth + 1),
+            1 => self.comparison(depth + 1),
+            2 => self.unary_operation(depth + 1),
+            3 => self.builtin_call(),
             4 => {
-                let object = Self::object_like(this);
-                Self::method_call(this, object, Builder::guess_type(object))
+                let object = self.object_like();
+                self.method_call(object, Builder::guess_type(object))
             }
-            5 => Self::property(this, Self::object_like(this)),
+            5 => self.property(self.object_like()),
             6 => {
-                let e = Self::construct(this, js_type::UNKNOWN);
+                let e = self.construct(js_type::UNKNOWN);
                 if !e.is_null() {
                     return e;
                 }
-                Self::leaf(this, js_type::OBJECT)
+                self.leaf(js_type::OBJECT)
             }
-            7 => Self::call_with_arguments(this, Self::callable(this), 3) as *mut Expression,
+            7 => self.call_with_arguments(self.callable(), 3).cast(),
             8 => cond(
-                Self::tree(this),
-                Self::condition(this, depth + 1),
-                Self::value(this, js_type::UNKNOWN, depth + 1),
-                Self::value(this, js_type::UNKNOWN, depth + 1),
-            ) as *mut Expression,
+                self.tree(),
+                self.condition(depth + 1),
+                self.value(js_type::UNKNOWN, depth + 1),
+                self.value(js_type::UNKNOWN, depth + 1),
+            )
+            .cast(),
             9 => logical(
-                Self::tree(this),
+                self.tree(),
                 Self::random_logical_op(r),
-                Self::value(this, js_type::UNKNOWN, depth + 1),
-                Self::value(this, js_type::UNKNOWN, depth + 1),
-            ) as *mut Expression,
-            10 => unary(Self::tree(this), UnaryOp::Typeof, Self::value(this, js_type::UNKNOWN, depth + 1))
-                as *mut Expression,
-            _ => Self::literal(this, js_type::UNKNOWN),
+                self.value(js_type::UNKNOWN, depth + 1),
+                self.value(js_type::UNKNOWN, depth + 1),
+            )
+            .cast(),
+            10 => unary(self.tree(), UnaryOp::Typeof, self.value(js_type::UNKNOWN, depth + 1)).cast(),
+            _ => self.literal(js_type::UNKNOWN),
         }
     }
 }
@@ -1333,8 +1148,7 @@ impl CodeGen {
 pub static OBJECT_MAX_FIELDS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_max_fields() {
-    Tunable::construct(
-        OBJECT_MAX_FIELDS.p(),
+    OBJECT_MAX_FIELDS.p().construct(
         string_view::of(c"codegen.object.max_fields"),
         5.0,
         0.0,
@@ -1346,8 +1160,7 @@ pub unsafe fn start_object_max_fields() {
 pub static OBJECT_FIELD_CONTINUE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_field_continue_chance() {
-    Tunable::construct(
-        OBJECT_FIELD_CONTINUE_CHANCE.p(),
+    OBJECT_FIELD_CONTINUE_CHANCE.p().construct(
         string_view::of(c"codegen.object.field_continue_chance"),
         0.6,
         0.0,
@@ -1359,8 +1172,7 @@ pub unsafe fn start_object_field_continue_chance() {
 pub static OBJECT_METHOD_MAX_DEPTH: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_method_max_depth() {
-    Tunable::construct(
-        OBJECT_METHOD_MAX_DEPTH.p(),
+    OBJECT_METHOD_MAX_DEPTH.p().construct(
         string_view::of(c"codegen.object.method_max_depth"),
         2.0,
         0.0,
@@ -1372,8 +1184,7 @@ pub unsafe fn start_object_method_max_depth() {
 pub static OBJECT_METHOD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_method_chance() {
-    Tunable::construct(
-        OBJECT_METHOD_CHANCE.p(),
+    OBJECT_METHOD_CHANCE.p().construct(
         string_view::of(c"codegen.object.method_chance"),
         0.15,
         0.0,
@@ -1385,8 +1196,7 @@ pub unsafe fn start_object_method_chance() {
 pub static OBJECT_METHOD_MAX_EXTRA_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_method_max_extra_statements() {
-    Tunable::construct(
-        OBJECT_METHOD_MAX_EXTRA_STATEMENTS.p(),
+    OBJECT_METHOD_MAX_EXTRA_STATEMENTS.p().construct(
         string_view::of(c"codegen.object.method_max_extra_statements"),
         2.0,
         0.0,
@@ -1398,8 +1208,7 @@ pub unsafe fn start_object_method_max_extra_statements() {
 pub static OBJECT_GETTER_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_getter_chance() {
-    Tunable::construct(
-        OBJECT_GETTER_CHANCE.p(),
+    OBJECT_GETTER_CHANCE.p().construct(
         string_view::of(c"codegen.object.getter_chance"),
         0.3,
         0.0,
@@ -1411,8 +1220,7 @@ pub unsafe fn start_object_getter_chance() {
 pub static OBJECT_SPREAD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_spread_chance() {
-    Tunable::construct(
-        OBJECT_SPREAD_CHANCE.p(),
+    OBJECT_SPREAD_CHANCE.p().construct(
         string_view::of(c"codegen.object.spread_chance"),
         0.1,
         0.0,
@@ -1424,8 +1232,7 @@ pub unsafe fn start_object_spread_chance() {
 pub static OBJECT_LITERAL_KEY_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_literal_key_chance() {
-    Tunable::construct(
-        OBJECT_LITERAL_KEY_CHANCE.p(),
+    OBJECT_LITERAL_KEY_CHANCE.p().construct(
         string_view::of(c"codegen.object.literal_key_chance"),
         0.1,
         0.0,
@@ -1437,8 +1244,7 @@ pub unsafe fn start_object_literal_key_chance() {
 pub static OBJECT_PROTO_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_proto_chance() {
-    Tunable::construct(
-        OBJECT_PROTO_CHANCE.p(),
+    OBJECT_PROTO_CHANCE.p().construct(
         string_view::of(c"codegen.object.proto_chance"),
         0.1,
         0.0,
@@ -1452,8 +1258,7 @@ pub unsafe fn start_object_proto_chance() {
 pub static OBJECT_VARIABLE_KEY_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_variable_key_chance() {
-    Tunable::construct(
-        OBJECT_VARIABLE_KEY_CHANCE.p(),
+    OBJECT_VARIABLE_KEY_CHANCE.p().construct(
         string_view::of(c"codegen.object.variable_key_chance"),
         0.1,
         0.0,
@@ -1463,110 +1268,94 @@ pub unsafe fn start_object_variable_key_chance() {
 }
 
 impl CodeGen {
-    pub unsafe fn object_literal(this: *mut Self, depth: i32) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
-            return object(Self::tree(this), &mut rt::scoped(vector::<*mut Node, allocator<*mut Node>>::new()).0)
-                as *mut Expression;
+    pub unsafe fn object_literal(&self, depth: i32) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
+            return object(self.tree(), Ptr::to(&mut rt::scoped(vector::<Ptr<Node>, allocator<Ptr<Node>>>::new()).0))
+                .cast();
         }
-        let r = Self::rng(this);
+        let r = self.rng();
         rt::scoped!(
-            vector<*mut Node, allocator<*mut Node>>,
-            properties = vector::<*mut Node, allocator<*mut Node>>::new()
+            vector<Ptr<Node>, allocator<Ptr<Node>>>,
+            properties = vector::<Ptr<Node>, allocator<Ptr<Node>>>::new()
         );
-        let n = Random::small_count(
-            r,
-            Tunable::as_int(OBJECT_MAX_FIELDS.p()),
-            Tunable::call(OBJECT_FIELD_CONTINUE_CHANCE.p()),
-        );
+        let n = r.small_count(OBJECT_MAX_FIELDS.p().as_int(), OBJECT_FIELD_CONTINUE_CHANCE.p().call());
         let mut has_proto = false;
         for _ in 0..n {
-            if !has_proto && Random::chance(r, Tunable::call(OBJECT_PROTO_CHANCE.p())) {
-                vector::push_back(&raw mut properties, literal_prototype((*this).ctx, this, depth));
+            if !has_proto && r.chance(OBJECT_PROTO_CHANCE.p().call()) {
+                properties.push_back_move(literal_prototype(self.ctx, self.p(), depth));
                 has_proto = true;
                 continue;
             }
-            let name = Self::property_name(this);
+            let name = self.property_name();
             if eq(name, string_view::of(c"__proto__")) {
                 if has_proto {
                     continue;
                 }
                 has_proto = true;
             }
-            if !is_identifier_name(name) && Random::coin(r) {
-                vector::push_back(
-                    &raw mut properties,
-                    prop_expression(
-                        Self::tree(this),
-                        Self::key(this),
-                        Self::value(this, js_type::UNKNOWN, depth.wrapping_add(1)),
-                        true,
-                    ) as *mut Node,
+            if !is_identifier_name(name) && r.coin() {
+                properties.push_back_move(
+                    prop_expression(self.tree(), self.key(), self.value(js_type::UNKNOWN, depth.wrapping_add(1)), true)
+                        .cast(),
                 );
                 continue;
             }
-            if depth < Tunable::as_int(OBJECT_METHOD_MAX_DEPTH.p())
-                && Random::chance(r, Tunable::call(OBJECT_METHOD_CHANCE.p()))
-            {
+            if depth < OBJECT_METHOD_MAX_DEPTH.p().as_int() && r.chance(OBJECT_METHOD_CHANCE.p().call()) {
                 // Method or accessor.
                 let mut settings = LiteralMemberSettings::new();
                 settings.depth = depth;
-                settings.getter_chance = Tunable::call(OBJECT_GETTER_CHANCE.p());
-                settings.max_extra_statements = Tunable::as_int(OBJECT_METHOD_MAX_EXTRA_STATEMENTS.p());
-                vector::push_back(&raw mut properties, literal_method((*this).ctx, this, name, &raw const settings));
+                settings.getter_chance = OBJECT_GETTER_CHANCE.p().call();
+                settings.max_extra_statements = OBJECT_METHOD_MAX_EXTRA_STATEMENTS.p().as_int();
+                properties.push_back_move(literal_method(self.ctx, self.p(), name, settings.p()));
                 continue;
             }
-            if !(*(*this).ctx).cannot_throw && Random::chance(r, Tunable::call(OBJECT_VARIABLE_KEY_CHANCE.p())) {
+            if !self.ctx.cannot_throw && r.chance(OBJECT_VARIABLE_KEY_CHANCE.p().call()) {
                 // Fuzzilli: ObjectLiteralComputedPropertyGenerator, :900.
-                let id = Self::variable(this, js_type::UNKNOWN);
+                let id = self.variable(js_type::UNKNOWN);
                 if !id.is_null() {
-                    vector::push_back(
-                        &raw mut properties,
+                    properties.push_back_move(
                         prop_expression(
-                            Self::tree(this),
-                            id as *mut Expression,
-                            Self::value(this, js_type::UNKNOWN, depth.wrapping_add(1)),
+                            self.tree(),
+                            id.cast(),
+                            self.value(js_type::UNKNOWN, depth.wrapping_add(1)),
                             true,
-                        ) as *mut Node,
+                        )
+                        .cast(),
                     );
                     continue;
                 }
             }
             // A spread runs the getters of the source object.
-            if !(*(*this).ctx).cannot_throw && Random::chance(r, Tunable::call(OBJECT_SPREAD_CHANCE.p())) {
-                let spread = Self::variable(this, js_type::OBJECT) as *mut Expression;
+            if !self.ctx.cannot_throw && r.chance(OBJECT_SPREAD_CHANCE.p().call()) {
+                let spread = self.variable(js_type::OBJECT).cast::<Expression>();
                 if !spread.is_null() {
-                    vector::push_back(
-                        &raw mut properties,
-                        &raw mut (*ast_builder::spread(Self::tree(this), spread)).base.base,
-                    );
+                    properties.push_back_move(ast_builder::spread(self.tree(), spread).base.base.p());
                     continue;
                 }
             }
             let key: string_view = if is_identifier_name(name) { name } else { string_view::of(c"p") };
-            if Random::chance(r, Tunable::call(OBJECT_LITERAL_KEY_CHANCE.p())) {
+            if r.chance(OBJECT_LITERAL_KEY_CHANCE.p().call()) {
                 // A literal key: `{1: v}`, `{"a b": v}`, `{10n: v}`. These are not
                 // computed keys: the parser canonicalizes them while building the
                 // literal's boilerplate, a path identifier keys never take.
-                let literal_key: *mut Expression;
-                match Random::index(r, 3) {
+                let literal_key: Ptr<Expression>;
+                match r.index(3) {
                     0 => {
                         // A numeric key is a plain literal: no sign allowed.
-                        let integer = Self::integer(this);
-                        let number =
-                            Node::as_mut::<NumericLiteral, { NumericLiteral::KIND as u8 }>(integer as *mut Node);
+                        let integer = self.integer();
+                        let number = integer.as_mut::<NumericLiteral, { NumericLiteral::KIND as u8 }>();
                         if !number.is_null() {
-                            (*number).value = rt::math::fabs((*number).value);
-                            literal_key = number as *mut Expression;
+                            number.m().value = rt::math::fabs(number.value);
+                            literal_key = number.cast();
                         } else {
-                            literal_key = num(Self::tree(this), Random::index(r, 1000) as f64) as *mut Expression;
+                            literal_key = num(self.tree(), r.index(1000) as f64).cast();
                         }
                     }
                     1 => {
-                        literal_key = Self::string(this);
-                        let str_ =
-                            Node::as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>(literal_key as *mut Node);
-                        if !str_.is_null() && eq_str(&raw const (*str_).value, c"__proto__".as_ptr()) {
+                        literal_key = self.string();
+                        let str_ = literal_key.as_mut::<StringLiteral, { StringLiteral::KIND as u8 }>();
+                        if !str_.is_null() && eq_str(str_.value.p(), c"__proto__".p()) {
                             if has_proto {
                                 continue;
                             }
@@ -1574,51 +1363,48 @@ impl CodeGen {
                         }
                     }
                     _ => {
-                        literal_key = Self::bigint(this);
+                        literal_key = self.bigint();
                     }
                 }
-                vector::push_back(
-                    &raw mut properties,
+                properties.push_back_move(
                     prop_expression(
-                        Self::tree(this),
+                        self.tree(),
                         literal_key,
-                        Self::value(this, js_type::UNKNOWN, depth.wrapping_add(1)),
+                        self.value(js_type::UNKNOWN, depth.wrapping_add(1)),
                         /* computed= */ false,
-                    ) as *mut Node,
+                    )
+                    .cast(),
                 );
                 continue;
             }
-            if !is_identifier_name(name) && !name.starts_with_str_2(c"Symbol.".as_ptr()) {
+            if !is_identifier_name(name) && !name.starts_with_str_2(c"Symbol.".p()) {
                 // A string or numeric key such as "!" or 42. A well-known symbol
                 // keeps the plain key: a non-function value there makes coercions
                 // throw.
                 let mut computed = false;
-                let name_key = members::literal_key(Self::tree(this), name, &raw mut computed);
-                vector::push_back(
-                    &raw mut properties,
+                let name_key = members::literal_key(self.tree(), name, computed.p());
+                properties.push_back_move(
                     prop_expression(
-                        Self::tree(this),
+                        self.tree(),
                         name_key,
-                        Self::value(this, js_type::UNKNOWN, depth.wrapping_add(1)),
+                        self.value(js_type::UNKNOWN, depth.wrapping_add(1)),
                         computed,
-                    ) as *mut Node,
+                    )
+                    .cast(),
                 );
                 continue;
             }
-            vector::push_back(
-                &raw mut properties,
-                prop(Self::tree(this), key, Self::value(this, js_type::UNKNOWN, depth.wrapping_add(1))) as *mut Node,
-            );
+            properties
+                .push_back_move(prop(self.tree(), key, self.value(js_type::UNKNOWN, depth.wrapping_add(1))).cast());
         }
-        object(Self::tree(this), &mut rt::scoped(vector::new_move(&raw mut properties)).0) as *mut Expression
+        object(self.tree(), Ptr::to(&mut rt::scoped(vector::new_move(properties.p())).0)).cast()
     }
 }
 
 pub static ARRAY_MAX_ELEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_max_elements() {
-    Tunable::construct(
-        ARRAY_MAX_ELEMENTS.p(),
+    ARRAY_MAX_ELEMENTS.p().construct(
         string_view::of(c"codegen.array.max_elements"),
         8.0,
         0.0,
@@ -1630,8 +1416,7 @@ pub unsafe fn start_array_max_elements() {
 pub static ARRAY_ELEMENT_CONTINUE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_element_continue_chance() {
-    Tunable::construct(
-        ARRAY_ELEMENT_CONTINUE_CHANCE.p(),
+    ARRAY_ELEMENT_CONTINUE_CHANCE.p().construct(
         string_view::of(c"codegen.array.element_continue_chance"),
         0.7,
         0.0,
@@ -1643,8 +1428,7 @@ pub unsafe fn start_array_element_continue_chance() {
 pub static ARRAY_HOLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_hole_chance() {
-    Tunable::construct(
-        ARRAY_HOLE_CHANCE.p(),
+    ARRAY_HOLE_CHANCE.p().construct(
         string_view::of(c"codegen.array.hole_chance"),
         0.05,
         0.0,
@@ -1656,8 +1440,7 @@ pub unsafe fn start_array_hole_chance() {
 pub static ARRAY_SPREAD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_spread_chance() {
-    Tunable::construct(
-        ARRAY_SPREAD_CHANCE.p(),
+    ARRAY_SPREAD_CHANCE.p().construct(
         string_view::of(c"codegen.array.spread_chance"),
         0.05,
         0.0,
@@ -1669,20 +1452,19 @@ pub unsafe fn start_array_spread_chance() {
 pub static ARRAY_INTEGER_ELEMENT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_integer_element_chance() {
-    Tunable::construct(ARRAY_INTEGER_ELEMENT_CHANCE.p(), string_view::of(c"codegen.array.integer_element_chance"), 0.7, 0.0, 1.0, string_view::of(c"probability that an element of a numeric array literal is an integer literal rather than any number value"));
+    ARRAY_INTEGER_ELEMENT_CHANCE.p().construct(string_view::of(c"codegen.array.integer_element_chance"), 0.7, 0.0, 1.0, string_view::of(c"probability that an element of a numeric array literal is an integer literal rather than any number value"));
 }
 
 pub static ARRAY_HOLEY_NUMBER_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_holey_number_chance() {
-    Tunable::construct(ARRAY_HOLEY_NUMBER_CHANCE.p(), string_view::of(c"codegen.array.holey_number_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that an array literal has numbers and at least one hole ([1, , 3]), for HOLEY_SMI_ELEMENTS and HOLEY_DOUBLE_ELEMENTS"));
+    ARRAY_HOLEY_NUMBER_CHANCE.p().construct(string_view::of(c"codegen.array.holey_number_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that an array literal has numbers and at least one hole ([1, , 3]), for HOLEY_SMI_ELEMENTS and HOLEY_DOUBLE_ELEMENTS"));
 }
 
 pub static ARRAY_HOLEY_NUMBER_HOLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_array_holey_number_hole_chance() {
-    Tunable::construct(
-        ARRAY_HOLEY_NUMBER_HOLE_CHANCE.p(),
+    ARRAY_HOLEY_NUMBER_HOLE_CHANCE.p().construct(
         string_view::of(c"codegen.array.holey_number_hole_chance"),
         0.3,
         0.0,
@@ -1692,55 +1474,45 @@ pub unsafe fn start_array_holey_number_hole_chance() {
 }
 
 impl CodeGen {
-    pub unsafe fn array_literal(this: *mut Self, depth: i32) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
+    pub unsafe fn array_literal(&self, depth: i32) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
             return array(
-                Self::tree(this),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
-            ) as *mut Expression;
+                self.tree(),
+                Ptr::to(&mut rt::scoped(vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()).0),
+            )
+            .cast();
         }
-        let r = Self::rng(this);
+        let r = self.rng();
         rt::scoped!(
-            vector<*mut Expression, allocator<*mut Expression>>,
-            elements = vector::<*mut Expression, allocator<*mut Expression>>::new()
+            vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+            elements = vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()
         );
-        let n = Random::small_count(
-            r,
-            Tunable::as_int(ARRAY_MAX_ELEMENTS.p()),
-            Tunable::call(ARRAY_ELEMENT_CONTINUE_CHANCE.p()),
-        );
-        if Random::chance(r, Tunable::call(ARRAY_HOLEY_NUMBER_CHANCE.p())) {
+        let n = r.small_count(ARRAY_MAX_ELEMENTS.p().as_int(), ARRAY_ELEMENT_CONTINUE_CHANCE.p().call());
+        if r.chance(ARRAY_HOLEY_NUMBER_CHANCE.p().call()) {
             let mut hole = false;
             for _ in 0..n {
-                if Random::chance(r, Tunable::call(ARRAY_HOLEY_NUMBER_HOLE_CHANCE.p())) {
-                    vector::<*mut Expression, allocator<*mut Expression>>::push_back(
-                        &raw mut elements,
-                        ptr::null_mut(),
-                    );
+                if r.chance(ARRAY_HOLEY_NUMBER_HOLE_CHANCE.p().call()) {
+                    elements.push_back_move(Ptr::null());
                     hole = true;
-                } else if Random::chance(r, Tunable::call(ARRAY_INTEGER_ELEMENT_CHANCE.p())) {
-                    vector::push_back(&raw mut elements, Self::integer(this));
+                } else if r.chance(ARRAY_INTEGER_ELEMENT_CHANCE.p().call()) {
+                    elements.push_back_move(self.integer());
                 } else {
-                    vector::push_back(&raw mut elements, Self::value(this, js_type::NUMBER, depth.wrapping_add(1)));
+                    elements.push_back_move(self.value(js_type::NUMBER, depth.wrapping_add(1)));
                 }
             }
             if !hole {
                 // At least one hole.
-                vector::insert(
-                    &raw mut elements,
-                    __wrap_iter::from_ptr(
-                        vector::begin_mut(&raw mut elements)
-                            .add(Random::index(r, vector::size(&raw const elements).wrapping_add(1)) as isize),
-                    ),
-                    &mut ptr::null_mut::<Expression>(),
+                elements.insert(
+                    __wrap_iter::from_ptr(elements.begin_mut().add(r.index(elements.size().wrapping_add(1)) as isize)),
+                    Ptr::to(&mut Ptr::null()),
                 );
             }
-            return array(Self::tree(this), &mut rt::scoped(vector::new_move(&raw mut elements)).0) as *mut Expression;
+            return array(self.tree(), Ptr::to(&mut rt::scoped(vector::new_move(elements.p())).0)).cast();
         }
         let mut element_type = js_type::UNKNOWN;
         // Homogeneous arrays are common and exercise elements kinds.
-        match Random::index(r, 5) {
+        match r.index(5) {
             0 => {
                 element_type = js_type::NUMBER;
             }
@@ -1753,36 +1525,30 @@ impl CodeGen {
             _ => {}
         }
         for _ in 0..n {
-            if Random::chance(r, Tunable::call(ARRAY_HOLE_CHANCE.p())) {
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back(&raw mut elements, ptr::null_mut()); // hole
-            } else if !(*(*this).ctx).cannot_throw && Random::chance(r, Tunable::call(ARRAY_SPREAD_CHANCE.p())) {
+            if r.chance(ARRAY_HOLE_CHANCE.p().call()) {
+                elements.push_back_move(Ptr::null()); // hole
+            } else if !self.ctx.cannot_throw && r.chance(ARRAY_SPREAD_CHANCE.p().call()) {
                 // Variable(ARRAY) can fall back to a value that is not iterable.
-                let id = Self::variable(this, js_type::ARRAY);
+                let id = self.variable(js_type::ARRAY);
                 if !id.is_null() {
-                    vector::push_back(
-                        &raw mut elements,
-                        spread(Self::tree(this), id as *mut Expression) as *mut Expression,
-                    );
+                    elements.push_back_move(spread(self.tree(), id.cast()).cast());
                     continue;
                 }
-                vector::push_back(&raw mut elements, Self::value(this, element_type, depth.wrapping_add(1)));
-            } else if element_type == js_type::NUMBER
-                && Random::chance(r, Tunable::call(ARRAY_INTEGER_ELEMENT_CHANCE.p()))
-            {
-                vector::push_back(&raw mut elements, Self::integer(this));
+                elements.push_back_move(self.value(element_type, depth.wrapping_add(1)));
+            } else if element_type == js_type::NUMBER && r.chance(ARRAY_INTEGER_ELEMENT_CHANCE.p().call()) {
+                elements.push_back_move(self.integer());
             } else {
-                vector::push_back(&raw mut elements, Self::value(this, element_type, depth.wrapping_add(1)));
+                elements.push_back_move(self.value(element_type, depth.wrapping_add(1)));
             }
         }
-        array(Self::tree(this), &mut rt::scoped(vector::new_move(&raw mut elements)).0) as *mut Expression
+        array(self.tree(), Ptr::to(&mut rt::scoped(vector::new_move(elements.p())).0)).cast()
     }
 }
 
 pub static FUNCTION_MAX_PARAMS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_function_max_params() {
-    Tunable::construct(
-        FUNCTION_MAX_PARAMS.p(),
+    FUNCTION_MAX_PARAMS.p().construct(
         string_view::of(c"codegen.function.max_params"),
         3.0,
         0.0,
@@ -1794,8 +1560,7 @@ pub unsafe fn start_function_max_params() {
 pub static FUNCTION_ARROW_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_function_arrow_chance() {
-    Tunable::construct(
-        FUNCTION_ARROW_CHANCE.p(),
+    FUNCTION_ARROW_CHANCE.p().construct(
         string_view::of(c"codegen.function.arrow_chance"),
         0.4,
         0.0,
@@ -1807,8 +1572,7 @@ pub unsafe fn start_function_arrow_chance() {
 pub static FUNCTION_ASYNC_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_function_async_chance() {
-    Tunable::construct(
-        FUNCTION_ASYNC_CHANCE.p(),
+    FUNCTION_ASYNC_CHANCE.p().construct(
         string_view::of(c"codegen.function.async_chance"),
         0.1,
         0.0,
@@ -1820,8 +1584,7 @@ pub unsafe fn start_function_async_chance() {
 pub static FUNCTION_GENERATOR_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_function_generator_chance() {
-    Tunable::construct(
-        FUNCTION_GENERATOR_CHANCE.p(),
+    FUNCTION_GENERATOR_CHANCE.p().construct(
         string_view::of(c"codegen.function.generator_chance"),
         0.08,
         0.0,
@@ -1833,8 +1596,7 @@ pub unsafe fn start_function_generator_chance() {
 pub static FUNCTION_MAX_EXTRA_STATEMENTS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_function_max_extra_statements() {
-    Tunable::construct(
-        FUNCTION_MAX_EXTRA_STATEMENTS.p(),
+    FUNCTION_MAX_EXTRA_STATEMENTS.p().construct(
         string_view::of(c"codegen.function.max_extra_statements"),
         3.0,
         0.0,
@@ -1846,8 +1608,7 @@ pub unsafe fn start_function_max_extra_statements() {
 pub static PARAMETERS_REST_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_parameters_rest_chance() {
-    Tunable::construct(
-        PARAMETERS_REST_CHANCE.p(),
+    PARAMETERS_REST_CHANCE.p().construct(
         string_view::of(c"codegen.parameters.rest_chance"),
         0.2,
         0.0,
@@ -1859,8 +1620,7 @@ pub unsafe fn start_parameters_rest_chance() {
 pub static PARAMETERS_DEFAULT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_parameters_default_chance() {
-    Tunable::construct(
-        PARAMETERS_DEFAULT_CHANCE.p(),
+    PARAMETERS_DEFAULT_CHANCE.p().construct(
         string_view::of(c"codegen.parameters.default_chance"),
         0.1,
         0.0,
@@ -1872,8 +1632,7 @@ pub unsafe fn start_parameters_default_chance() {
 pub static PARAMETERS_TYPE_THRESHOLD: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_parameters_type_threshold() {
-    Tunable::construct(
-        PARAMETERS_TYPE_THRESHOLD.p(),
+    PARAMETERS_TYPE_THRESHOLD.p().construct(
         string_view::of(c"codegen.parameters.type_threshold"),
         3.0,
         1.0,
@@ -1885,8 +1644,7 @@ pub unsafe fn start_parameters_type_threshold() {
 pub static PARAMETERS_UNTYPED_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_parameters_untyped_chance() {
-    Tunable::construct(
-        PARAMETERS_UNTYPED_CHANCE.p(),
+    PARAMETERS_UNTYPED_CHANCE.p().construct(
         string_view::of(c"codegen.parameters.untyped_chance"),
         0.2,
         0.0,
@@ -1901,35 +1659,32 @@ impl CodeGen {
     /// Fuzzilli's randomParameters() (ProgramBuilder.swift:641-707). A parameter
     /// type is a type that at least a few visible variables have. Then the calls
     /// of the function can pass these variables.
-    pub unsafe fn parameter_types(ret: *mut vector<u8, allocator<u8>>, this: *mut Self, count: i32) {
-        let r = Self::rng(this);
+    pub unsafe fn parameter_types(&self, ret: Ptr<vector<u8, allocator<u8>>>, count: i32) {
+        let r = self.rng();
         let mut counts: [i32; 256] = [0; 256];
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            if !eq((*v).name, string_view::of(c"arguments")) {
-                let p = (&raw mut counts as *mut i32).offset((*v).type_ as isize);
-                *p = (*p).wrapping_add(1);
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            if !eq(v.name, string_view::of(c"arguments")) {
+                let p = counts.p().cast::<i32>().offset(v.type_ as isize);
+                *p.m() = (*p).wrapping_add(1);
             }
         }
         rt::scoped!(vector<u8, allocator<u8>>, candidates = vector::<u8, allocator<u8>>::new());
         for i in 0..256i32 {
             let type_ = i as JsType;
             if type_ != js_type::UNKNOWN
-                && *(&raw mut counts as *mut i32).offset(i as isize) >= Tunable::as_int(PARAMETERS_TYPE_THRESHOLD.p())
+                && *counts.p().cast::<i32>().offset(i as isize) >= PARAMETERS_TYPE_THRESHOLD.p().as_int()
             {
-                vector::push_back_copy(&raw mut candidates, type_);
+                candidates.push_back_copy(type_);
             }
         }
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _types = rt::guard(ret);
-        vector::reserve(ret, count.max(0) as usize);
+        ret.reserve(count.max(0) as usize);
         for _ in 0..count {
-            if vector::empty(&raw const candidates) || Random::chance(r, Tunable::call(PARAMETERS_UNTYPED_CHANCE.p())) {
-                vector::push_back(ret, js_type::UNKNOWN);
+            if candidates.empty() || r.chance(PARAMETERS_UNTYPED_CHANCE.p().call()) {
+                ret.push_back_move(js_type::UNKNOWN);
             } else {
-                vector::push_back_copy(ret, *Random::pick_mut(r, &raw mut candidates));
+                ret.push_back_copy(*r.pick_mut(candidates.p()));
             }
         }
         core::mem::forget(_types);
@@ -1943,97 +1698,87 @@ impl CodeGen {
     /// ParameterTypes(), the body sees the parameter with this type, and the
     /// types go to `types`.
     pub unsafe fn parameters(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        this: *mut Self,
-        nested: *mut GenContext,
+        &self,
+        ret: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+        nested: Ptr<GenContext>,
         count: i32,
         prefix: string_view,
-        names: *mut vector<string_view, allocator<string_view>>,
-        types: *mut vector<u8, allocator<u8>>,
+        names: Ptr<vector<string_view, allocator<string_view>>>,
+        types: Ptr<vector<u8, allocator<u8>>>,
     ) {
-        let r = Self::rng(this);
-        *ret = vector::new();
+        let r = self.rng();
+        *ret.m() = vector::new();
         let _params = rt::guard(ret);
-        let rest = count > 0 && Random::chance(r, Tunable::call(PARAMETERS_REST_CHANCE.p()));
+        let rest = count > 0 && r.chance(PARAMETERS_REST_CHANCE.p().call());
         rt::scoped!(vector<u8, allocator<u8>>, param_types = vector::<u8, allocator<u8>>::new());
         if !types.is_null() {
             {
-                rt::temp!(t, vector<u8, allocator<u8>>);
-                Self::parameter_types(t.p(), this, count);
-                vector::assign_move(&raw mut param_types, t.live());
+                rt::object!(vector<u8, allocator<u8>>, t = self.parameter_types(count));
+                param_types.assign_move(t);
             }
-            vector::assign_value(types, &raw const param_types);
+            types.assign_value_vector_2(param_types.p());
         } else {
-            vector::assign_usize(&raw mut param_types, count.max(0) as usize, &js_type::UNKNOWN);
+            param_types.assign_usize(count.max(0) as usize, Ptr::to(&mut js_type::UNKNOWN));
         }
         // A default value sees the enclosing variables and the earlier parameters.
-        let mut defaults = Self::new(nested);
-        let before = vector::size(&raw const (*nested).visible);
+        let defaults = Self::new(nested);
+        let before = nested.visible.size();
         for i in 0..count {
-            let name = Builder::fresh_name((*(*this).ctx).builder, prefix);
+            let name = self.ctx.builder.fresh_name(prefix);
             if !names.is_null() {
-                vector::push_back_copy(names, name);
+                names.push_back_copy(name);
             }
             if rest && i == count.wrapping_sub(1) {
-                vector::push_back(
-                    ret,
-                    ast_builder::rest(Self::tree(this), id(Self::tree(this), name) as *mut Expression)
-                        as *mut Expression,
-                );
-                GenContext::declare(nested, name, js_type::ARRAY, false);
+                ret.push_back_move(ast_builder::rest(self.tree(), id(self.tree(), name).cast()).cast());
+                nested.declare(name, js_type::ARRAY, false);
                 continue;
             }
-            let type_ = *vector::index_mut(&raw mut param_types, i as usize);
-            let mut param = id(Self::tree(this), name) as *mut Expression;
-            if Random::chance(r, Tunable::call(PARAMETERS_DEFAULT_CHANCE.p())) {
-                param =
-                    with_default(Self::tree(this), param, Self::value(&raw mut defaults, type_, 1)) as *mut Expression;
+            let type_ = *param_types.index_mut(i as usize);
+            let mut param = id(self.tree(), name).cast::<Expression>();
+            if r.chance(PARAMETERS_DEFAULT_CHANCE.p().call()) {
+                param = with_default(self.tree(), param, defaults.value(type_, 1)).cast();
             }
-            vector::push_back_copy(ret, param);
-            GenContext::declare(nested, name, type_, false);
+            ret.push_back_copy(param);
+            nested.declare(name, type_, false);
         }
         // Declare() inserts at the front, so the parameters are now last first.
         // Put the first parameter first: JitOptimize gives its warm-up values to
         // the first argument.
-        let added = vector::size(&raw const (*nested).visible).wrapping_sub(before);
+        let added = nested.visible.size().wrapping_sub(before);
         if added > 1 {
-            reverse(
-                vector::begin_mut(&raw mut (*nested).visible),
-                vector::begin_mut(&raw mut (*nested).visible).add(added as isize),
-            );
+            reverse(nested.visible.begin_mut(), nested.visible.begin_mut().add(added as isize));
         }
         core::mem::forget(_params);
     }
 
     /// True if a function with `params` can have a "use strict" directive:
     /// no default, rest or pattern parameter.
-    pub unsafe fn simple_parameters(params: *const vector<*mut Expression, allocator<*mut Expression>>) -> bool {
-        let mut begin = vector::begin(params);
-        let end = vector::end(params);
-        while !eq_wrap_iter_wrap_iter(begin, end) {
-            let param = *begin.deref() as *const Expression;
-            if !(*param).base.is::<{ Identifier::KIND as u8 }>() {
+    pub unsafe fn simple_parameters(params: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>) -> bool {
+        let begin = params.begin();
+        let end = params.end();
+        while !eq_wrap_iter(begin, end) {
+            let param = *begin.deref();
+            if !param.is::<{ Identifier::KIND as u8 }>() {
                 return false;
             }
-            __wrap_iter::<*const *mut Expression>::inc(&raw mut begin);
+            begin.inc();
         }
         true
     }
 
     /// A "use strict" directive for the start of a function body.
-    pub unsafe fn use_strict(this: *mut Self) -> *mut Statement {
-        let s = expr_stmt(Self::tree(this), str_(Self::tree(this), string_view::of(c"use strict")) as *mut Expression);
-        (*s).is_directive = true;
-        (*s).directive = string_view::of(c"use strict");
-        s as *mut Statement
+    pub unsafe fn use_strict(&self) -> Ptr<Statement> {
+        let s = expr_stmt(self.tree(), str_(self.tree(), string_view::of(c"use strict")).cast());
+        s.m().is_directive = true;
+        s.m().directive = string_view::of(c"use strict");
+        s.cast()
     }
 }
 
 pub static FUNCTION_STRICT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_function_strict_chance() {
-    Tunable::construct(
-        FUNCTION_STRICT_CHANCE.p(),
+    FUNCTION_STRICT_CHANCE.p().construct(
         string_view::of(c"codegen.function.strict_chance"),
         0.1,
         0.0,
@@ -2049,120 +1794,107 @@ impl CodeGen {
     /// `parameter_types` is not null, the parameters get types (see
     /// Parameters()), and their types go to `parameter_types`.
     pub unsafe fn function_value(
-        this: *mut Self,
+        &self,
         depth: i32,
-        parameter_types: *mut vector<u8, allocator<u8>>,
-    ) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
+        parameter_types: Ptr<vector<u8, allocator<u8>>>,
+    ) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
             if !parameter_types.is_null() {
-                vector::clear(parameter_types);
+                parameter_types.clear();
             }
             return arrow_expr(
-                Self::tree(this),
-                &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                Self::number(this),
+                self.tree(),
+                Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+                self.number(),
                 false,
-            ) as *mut Expression;
+            )
+            .cast();
         }
-        let r = Self::rng(this);
-        let n = Random::range(r, 0, Tunable::as_int(FUNCTION_MAX_PARAMS.p()) as isize) as i32;
-        rt::object!(nested = GenContext::nested((*this).ctx, true, /* is_arrow= */ false, false, false));
-        let arrow = Random::chance(r, Tunable::call(FUNCTION_ARROW_CHANCE.p()));
-        let is_async = Random::chance(r, Tunable::call(FUNCTION_ASYNC_CHANCE.p()));
-        let is_generator = !arrow && Random::chance(r, Tunable::call(FUNCTION_GENERATOR_CHANCE.p()));
-        (*nested).syntax.in_async = is_async;
-        (*nested).syntax.in_generator = is_generator;
+        let r = self.rng();
+        let n = r.range(0, FUNCTION_MAX_PARAMS.p().as_int() as isize) as i32;
+        rt::object!(GenContext, nested = self.ctx.nested(true, /* is_arrow= */ false, false, false));
+        let arrow = r.chance(FUNCTION_ARROW_CHANCE.p().call());
+        let is_async = r.chance(FUNCTION_ASYNC_CHANCE.p().call());
+        let is_generator = !arrow && r.chance(FUNCTION_GENERATOR_CHANCE.p().call());
+        nested.m().syntax.in_async = is_async;
+        nested.m().syntax.in_generator = is_generator;
         if arrow {
             // Arrows keep the enclosing this/arguments/super context.
-            (*nested).syntax.has_arguments = (*(*this).ctx).syntax.has_arguments;
-            (*nested).syntax.in_method = (*(*this).ctx).syntax.in_method;
-            (*nested).syntax.in_constructor = false;
-            (*nested).syntax.in_class_field = (*(*this).ctx).syntax.in_class_field;
-            (*nested).syntax.in_static_block = (*(*this).ctx).syntax.in_static_block;
+            nested.m().syntax.has_arguments = self.ctx.syntax.has_arguments;
+            nested.m().syntax.in_method = self.ctx.syntax.in_method;
+            nested.m().syntax.in_constructor = false;
+            nested.m().syntax.in_class_field = self.ctx.syntax.in_class_field;
+            nested.m().syntax.in_static_block = self.ctx.syntax.in_static_block;
         }
         // After the context is complete: default values must respect it.
         rt::object!(
-            vector<*mut Expression, allocator<*mut Expression>>,
-            params = Self::parameters(this, nested, n, string_view::of(c"a"), ptr::null_mut(), parameter_types)
+            vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+            params = self.parameters(nested, n, string_view::of(c"a"), Ptr::null(), parameter_types)
         );
         // A "use strict" directive (Fuzzilli's StrictModeFunctionGenerator,
         // CodeGenerators.swift:1703) needs a simple parameter list.
-        let strict = !(*(*this).ctx).syntax.strict
-            && Self::simple_parameters(params)
-            && Random::chance(r, Tunable::call(FUNCTION_STRICT_CHANCE.p()));
+        let strict =
+            !self.ctx.syntax.strict && Self::simple_parameters(params) && r.chance(FUNCTION_STRICT_CHANCE.p().call());
         if strict {
-            (*nested).syntax.strict = true;
+            nested.m().syntax.strict = true;
         }
-        let mut inner = Self::new(nested);
+        let inner = Self::new(nested);
         rt::scoped!(
-            vector<*mut Statement, allocator<*mut Statement>>,
-            body = vector::<*mut Statement, allocator<*mut Statement>>::new()
+            vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+            body = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
         );
-        if depth < (*(*this).ctx).max_depth {
-            {
-                rt::temp!(t, vector<*mut Statement, allocator<*mut Statement>>);
-                Self::body(
-                    t.p(),
-                    &raw mut inner,
-                    nested,
-                    1i32.wrapping_add(Random::small_count(r, Tunable::as_int(FUNCTION_MAX_EXTRA_STATEMENTS.p()), 0.5)),
-                );
-                vector::assign_move(&raw mut body, t.live());
-            }
+        if depth < self.ctx.max_depth {
+            rt::object!(
+                vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+                t = inner
+                    .body(nested, 1i32.wrapping_add(r.small_count(FUNCTION_MAX_EXTRA_STATEMENTS.p().as_int(), 0.5)))
+            );
+            body.assign_move(t);
         }
-        if arrow && vector::empty(&raw const body) && !strict && Random::coin(r) {
+        if arrow && body.empty() && !strict && r.coin() {
             let fn_ = arrow_expr(
-                Self::tree(this),
-                &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                Self::expression(&raw mut inner, depth.wrapping_add(1)),
+                self.tree(),
+                Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+                inner.expression(depth.wrapping_add(1)),
                 is_async,
             );
-            vector::assign_move(&raw mut (*fn_).base_function_data.params, params);
-            return fn_ as *mut Expression;
+            fn_.base_function_data.params.assign_move(params);
+            return fn_.cast();
         }
-        vector::push_back(
-            &raw mut body,
-            return_(Self::tree(this), Self::value(&raw mut inner, js_type::UNKNOWN, depth.wrapping_add(1)))
-                as *mut Statement,
-        );
+        body.push_back_move(return_(self.tree(), inner.value(js_type::UNKNOWN, depth.wrapping_add(1))).cast());
         if strict {
-            vector::insert(
-                &raw mut body,
-                __wrap_iter::from_ptr(vector::begin_mut(&raw mut body)),
-                &mut Self::use_strict(this),
-            );
+            body.insert(__wrap_iter::from_ptr(body.begin_mut()), Ptr::to(&mut self.use_strict()));
         }
         if arrow {
             let fn_ = ast_builder::arrow(
-                Self::tree(this),
-                &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                &mut rt::scoped(vector::new_move(&raw mut body)).0,
+                self.tree(),
+                Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+                Ptr::to(&mut rt::scoped(vector::new_move(body.p())).0),
                 is_async,
             );
-            vector::assign_move(&raw mut (*fn_).base_function_data.params, params);
-            (*fn_).base_function_data.strict = strict;
-            return fn_ as *mut Expression;
+            fn_.base_function_data.params.assign_move(params);
+            fn_.m().base_function_data.strict = strict;
+            return fn_.cast();
         }
         let fn_ = function(
-            Self::tree(this),
-            string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
-            &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-            &mut rt::scoped(vector::new_move(&raw mut body)).0,
+            self.tree(),
+            string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
+            Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+            Ptr::to(&mut rt::scoped(vector::new_move(body.p())).0),
             is_async,
             is_generator,
         );
-        vector::assign_move(&raw mut (*fn_).base_function_data.params, params);
-        (*fn_).base_function_data.strict = strict;
-        fn_ as *mut Expression
+        fn_.base_function_data.params.assign_move(params);
+        fn_.m().base_function_data.strict = strict;
+        fn_.cast()
     }
 }
 
 pub static CALLABLE_VARIABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_callable_variable_chance() {
-    Tunable::construct(
-        CALLABLE_VARIABLE_CHANCE.p(),
+    CALLABLE_VARIABLE_CHANCE.p().construct(
         string_view::of(c"codegen.callable.variable_chance"),
         0.7,
         0.0,
@@ -2174,8 +1906,7 @@ pub unsafe fn start_callable_variable_chance() {
 pub static CALLABLE_BUILTIN_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_callable_builtin_chance() {
-    Tunable::construct(
-        CALLABLE_BUILTIN_CHANCE.p(),
+    CALLABLE_BUILTIN_CHANCE.p().construct(
         string_view::of(c"codegen.callable.builtin_chance"),
         0.5,
         0.0,
@@ -2187,8 +1918,7 @@ pub unsafe fn start_callable_builtin_chance() {
 pub static CALLABLE_CLASS_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_callable_class_chance() {
-    Tunable::construct(
-        CALLABLE_CLASS_CHANCE.p(),
+    CALLABLE_CLASS_CHANCE.p().construct(
         string_view::of(c"codegen.callable.class_chance"),
         0.5,
         0.0,
@@ -2200,46 +1930,44 @@ pub unsafe fn start_callable_class_chance() {
 impl CodeGen {
     /// Something callable: a function variable, a builtin function or a new
     /// arrow function.
-    pub unsafe fn callable(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(CALLABLE_VARIABLE_CHANCE.p())) {
-            let id = Self::variable(this, js_type::FUNCTION);
+    pub unsafe fn callable(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        if r.chance(CALLABLE_VARIABLE_CHANCE.p().call()) {
+            let id = self.variable(js_type::FUNCTION);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
         }
-        if Random::chance(r, Tunable::call(CALLABLE_BUILTIN_CHANCE.p())) {
+        if r.chance(CALLABLE_BUILTIN_CHANCE.p().call()) {
             // A builtin function-valued global.
             rt::scoped!(
-                vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>,
-                functions = vector::<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>::new()
+                vector<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>,
+                functions = vector::<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>::new()
             );
-            let range = Environment::globals(Self::env(this));
-            for g in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-                if (*g).type_ == js_type::FUNCTION && !(*g).constructible {
-                    vector::push_back(&raw mut functions, g);
+            let range = self.env().globals();
+            for g in rt::each(range.begin().__i, range.end().__i) {
+                if g.type_ == js_type::FUNCTION && !g.constructible {
+                    functions.push_back_move(g);
                 }
             }
-            if !vector::empty(&raw const functions) {
-                return ast_builder::id(Self::tree(this), (**Random::pick_mut(r, &raw mut functions)).name)
-                    as *mut Expression;
+            if !functions.empty() {
+                return ast_builder::id(self.tree(), (*r.pick_mut(functions.p())).name).cast();
             }
         }
-        if Random::chance(r, Tunable::call(CALLABLE_CLASS_CHANCE.p())) {
-            let id = Self::variable(this, js_type::CLASS);
+        if r.chance(CALLABLE_CLASS_CHANCE.p().call()) {
+            let id = self.variable(js_type::CLASS);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
         }
-        Self::function_value(this, (*(*this).ctx).depth.wrapping_add(1), ptr::null_mut())
+        self.function_value(self.ctx.depth.wrapping_add(1), Ptr::null())
     }
 }
 
 pub static OBJECT_LIKE_VARIABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_like_variable_chance() {
-    Tunable::construct(
-        OBJECT_LIKE_VARIABLE_CHANCE.p(),
+    OBJECT_LIKE_VARIABLE_CHANCE.p().construct(
         string_view::of(c"codegen.object_like.variable_chance"),
         0.75,
         0.0,
@@ -2253,8 +1981,7 @@ pub unsafe fn start_object_like_variable_chance() {
 pub static OBJECT_LIKE_BUILTIN_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_object_like_builtin_chance() {
-    Tunable::construct(
-        OBJECT_LIKE_BUILTIN_CHANCE.p(),
+    OBJECT_LIKE_BUILTIN_CHANCE.p().construct(
         string_view::of(c"codegen.object_like.builtin_chance"),
         0.15,
         0.0,
@@ -2265,37 +1992,37 @@ pub unsafe fn start_object_like_builtin_chance() {
 
 impl CodeGen {
     /// Something with properties: an object-ish variable or a literal.
-    pub unsafe fn object_like(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(OBJECT_LIKE_VARIABLE_CHANCE.p())) {
-            let type_ = *(OBJECT_TYPES.p() as *const JsType)
-                .add(Random::index(r, rt::len(OBJECT_TYPES.p()) / size_of::<JsType>()));
-            let id = Self::variable(this, type_);
+    pub unsafe fn object_like(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        if r.chance(OBJECT_LIKE_VARIABLE_CHANCE.p().call()) {
+            let type_ =
+                *OBJECT_TYPES.p().cast::<JsType>().add(r.index(rt::len(OBJECT_TYPES.p()) / size_of::<JsType>()));
+            let id = self.variable(type_);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
-            let id = Self::variable(this, js_type::OBJECT);
+            let id = self.variable(js_type::OBJECT);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
-            if Random::coin(r) {
-                let id = Self::variable(this, js_type::UNKNOWN);
+            if r.coin() {
+                let id = self.variable(js_type::UNKNOWN);
                 if !id.is_null() {
-                    return id as *mut Expression;
+                    return id.cast();
                 }
             }
         }
-        if Random::chance(r, Tunable::call(OBJECT_LIKE_BUILTIN_CHANCE.p())) {
+        if r.chance(OBJECT_LIKE_BUILTIN_CHANCE.p().call()) {
             // A builtin namespace or constructor object.
-            let g = Random::pick(r, Environment::globals(Self::env(this)));
-            if (*g).type_ == js_type::OBJECT || (*g).constructible {
-                return Self::global_path(this, (*g).name);
+            let g = r.pick(self.env().globals());
+            if g.type_ == js_type::OBJECT || g.constructible {
+                return self.global_path(g.name);
             }
         }
-        if Random::coin(r) {
-            return Self::object_literal(this, 1);
+        if r.coin() {
+            return self.object_literal(1);
         }
-        Self::array_literal(this, 1)
+        self.array_literal(1)
     }
 }
 
@@ -2317,8 +2044,7 @@ pub static OBJECT_TYPES: rt::Const<[JsType; 12]> = rt::Const::new([
 pub static TARGET_VARIABLE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_target_variable_chance() {
-    Tunable::construct(
-        TARGET_VARIABLE_CHANCE.p(),
+    TARGET_VARIABLE_CHANCE.p().construct(
         string_view::of(c"codegen.target.variable_chance"),
         0.5,
         0.0,
@@ -2330,54 +2056,50 @@ pub unsafe fn start_target_variable_chance() {
 pub static PROPERTY_NAME_MEMBER_POOL_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_property_name_member_pool_chance() {
-    Tunable::construct(PROPERTY_NAME_MEMBER_POOL_CHANCE.p(), string_view::of(c"codegen.property_name.member_pool_chance"), 0.25, 0.0, 1.0, string_view::of(c"probability that a property name comes from the small pool of member names that classes and object literals use"));
+    PROPERTY_NAME_MEMBER_POOL_CHANCE.p().construct(string_view::of(c"codegen.property_name.member_pool_chance"), 0.25, 0.0, 1.0, string_view::of(c"probability that a property name comes from the small pool of member names that classes and object literals use"));
 }
 
 impl CodeGen {
     /// An assignment target: a mutable variable or a member of an object.
-    pub unsafe fn target(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(TARGET_VARIABLE_CHANCE.p())) {
-            let id = Self::mutable_variable(this, js_type::UNKNOWN);
+    pub unsafe fn target(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        if r.chance(TARGET_VARIABLE_CHANCE.p().call()) {
+            let id = self.mutable_variable(js_type::UNKNOWN);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
         }
-        let object = Self::object_like(this);
-        if (*object).base.is::<{ ObjectExpression::KIND as u8 }>()
-            || (*object).base.is::<{ ArrayExpression::KIND as u8 }>()
-        {
+        let object = self.object_like();
+        if object.is::<{ ObjectExpression::KIND as u8 }>() || object.is::<{ ArrayExpression::KIND as u8 }>() {
             // `[1,2].x = 3` is legal but pointless; prefer a variable if any.
-            let id = Self::mutable_variable(this, js_type::UNKNOWN);
+            let id = self.mutable_variable(js_type::UNKNOWN);
             if !id.is_null() {
-                return id as *mut Expression;
+                return id.cast();
             }
         }
-        Self::property(this, object)
+        self.property(object)
     }
 
-    pub unsafe fn property_name(this: *mut Self) -> string_view {
-        if Random::chance(Self::rng(this), Tunable::call(PROPERTY_NAME_MEMBER_POOL_CHANCE.p())) {
-            return random_member_property_name(Self::rng(this));
+    pub unsafe fn property_name(&self) -> string_view {
+        if self.rng().chance(PROPERTY_NAME_MEMBER_POOL_CHANCE.p().call()) {
+            return random_member_property_name(self.rng());
         }
-        *Random::pick(Self::rng(this), Environment::property_names(Self::env(this)))
+        *self.rng().pick(self.env().property_names())
     }
 
     /// `object.name` or `object[expr]` depending on the name.
-    pub unsafe fn property_with_name(this: *mut Self, object: *mut Expression, name: string_view) -> *mut Expression {
+    pub unsafe fn property_with_name(&self, object: Ptr<Expression>, name: string_view) -> Ptr<Expression> {
         if is_identifier_name(name) {
-            return member(Self::tree(this), object, name) as *mut Expression;
+            return member(self.tree(), object, name).cast();
         }
-        if name.starts_with_str_2(c"Symbol.".as_ptr()) {
+        if name.starts_with_str_2(c"Symbol.".p()) {
             return index(
-                Self::tree(this),
+                self.tree(),
                 object,
-                member(
-                    Self::tree(this),
-                    id(Self::tree(this), string_view::of(c"Symbol")) as *mut Expression,
-                    name.substr_i8(7, usize::MAX),
-                ) as *mut Expression,
-            ) as *mut Expression;
+                member(self.tree(), id(self.tree(), string_view::of(c"Symbol")).cast(), name.substr_i8(7, usize::MAX))
+                    .cast(),
+            )
+            .cast();
         }
         // Numeric or otherwise non-identifier key.
         let mut numeric = !name.empty();
@@ -2388,20 +2110,19 @@ impl CodeGen {
         }
         if numeric {
             let value = strtod(
-                string::c_str_i8(&rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0),
+                rt::scoped(string::with_string_view(name, rt::zeroed!(allocator<i8>))).0.c_str().raw(),
                 ptr::null_mut(),
             );
-            return index(Self::tree(this), object, num(Self::tree(this), value) as *mut Expression) as *mut Expression;
+            return index(self.tree(), object, num(self.tree(), value).cast()).cast();
         }
-        index(Self::tree(this), object, str_(Self::tree(this), name) as *mut Expression) as *mut Expression
+        index(self.tree(), object, str_(self.tree(), name).cast()).cast()
     }
 }
 
 pub static PROPERTY_COMPUTED_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_property_computed_chance() {
-    Tunable::construct(
-        PROPERTY_COMPUTED_CHANCE.p(),
+    PROPERTY_COMPUTED_CHANCE.p().construct(
         string_view::of(c"codegen.property.computed_chance"),
         0.15,
         0.0,
@@ -2413,8 +2134,7 @@ pub unsafe fn start_property_computed_chance() {
 pub static PROPERTY_TYPED_NAME_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_property_typed_name_chance() {
-    Tunable::construct(
-        PROPERTY_TYPED_NAME_CHANCE.p(),
+    PROPERTY_TYPED_NAME_CHANCE.p().construct(
         string_view::of(c"codegen.property.typed_name_chance"),
         0.6,
         0.0,
@@ -2428,77 +2148,70 @@ pub unsafe fn start_property_typed_name_chance() {
 pub static PROPERTY_KNOWN_KEY_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_property_known_key_chance() {
-    Tunable::construct(PROPERTY_KNOWN_KEY_CHANCE.p(), string_view::of(c"codegen.property.known_key_chance"), 0.5, 0.0, 1.0, string_view::of(c"probability that a property access on a variable with known keys (literal keys, class members, earlier stores) uses one"));
+    PROPERTY_KNOWN_KEY_CHANCE.p().construct(string_view::of(c"codegen.property.known_key_chance"), 0.5, 0.0, 1.0, string_view::of(c"probability that a property access on a variable with known keys (literal keys, class members, earlier stores) uses one"));
 }
 
 impl CodeGen {
     /// random name
-    pub unsafe fn property(this: *mut Self, object: *mut Expression) -> *mut Expression {
-        let r = Self::rng(this);
+    pub unsafe fn property(&self, object: Ptr<Expression>) -> Ptr<Expression> {
+        let r = self.rng();
         // A key that the program gave the value: the access finds a property.
         // Fuzzilli: PropertyRetrievalGenerator, CodeGen/CodeGenerators.swift:1932.
-        if Random::chance(r, Tunable::call(PROPERTY_KNOWN_KEY_CHANCE.p())) {
-            let mut key = random_known_key((*this).ctx, object, false);
-            if optional::to_bool_2(&raw const key) {
-                return Self::property_with_name(this, object, (*optional::arrow_mut(&raw mut key)).name);
+        if r.chance(PROPERTY_KNOWN_KEY_CHANCE.p().call()) {
+            let key = random_known_key(self.ctx, object, false);
+            if key.to_bool_2() {
+                return self.property_with_name(object, key.arrow_mut_2().name);
             }
         }
-        if Random::chance(r, Tunable::call(PROPERTY_COMPUTED_CHANCE.p())) {
+        if r.chance(PROPERTY_COMPUTED_CHANCE.p().call()) {
             // Computed access with a variable or expression key.
-            let mut key = Self::variable(this, if Random::coin(r) { js_type::NUMBER } else { js_type::STRING });
+            let key = self.variable(if r.coin() { js_type::NUMBER } else { js_type::STRING });
             if !key.is_null() {
-                return index(Self::tree(this), object, key as *mut Expression) as *mut Expression;
+                return index(self.tree(), object, key.cast()).cast();
             }
-            return index(Self::tree(this), object, Self::key(this)) as *mut Expression;
+            return index(self.tree(), object, self.key()).cast();
         }
         // Type-directed property names when we know the type.
         let mut type_ = Builder::guess_type(object);
-        if (*object).base.is::<{ Identifier::KIND as u8 }>() {
-            for v in rt::each(
-                vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-                vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-            ) {
-                if eq((*v).name, (*Node::cast_mut::<Identifier>(object as *mut Node)).name) {
-                    type_ = (*v).type_;
+        if object.is::<{ Identifier::KIND as u8 }>() {
+            for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+                if eq(v.name, (*object).cast_mut::<Identifier>().name) {
+                    type_ = v.type_;
                     break;
                 }
             }
         }
-        let bt = Environment::for_type(Self::env(this), type_);
+        let bt = self.env().for_type(type_);
         if !bt.is_null() {
-            if !vector::empty(&raw const (*bt).properties)
-                && Random::chance(r, Tunable::call(PROPERTY_TYPED_NAME_CHANCE.p()))
-            {
-                return Self::property_with_name(this, object, *Random::pick(r, &raw const (*bt).properties));
+            if !bt.properties.empty() && r.chance(PROPERTY_TYPED_NAME_CHANCE.p().call()) {
+                return self.property_with_name(object, *r.pick(bt.properties.p()));
             }
         }
-        Self::property_with_name(this, object, Self::property_name(this))
+        self.property_with_name(object, self.property_name())
     }
 
     /// Random key expression for computed access: string, number, symbol.
-    pub unsafe fn key(this: *mut Self) -> *mut Expression {
-        let r = Self::rng(this);
-        match Random::index(r, 6) {
-            0 | 1 => Self::integer(this),
-            2 => str_(Self::tree(this), Self::property_name(this)) as *mut Expression,
-            3 => Self::string(this),
+    pub unsafe fn key(&self) -> Ptr<Expression> {
+        let r = self.rng();
+        match r.index(6) {
+            0 | 1 => self.integer(),
+            2 => str_(self.tree(), self.property_name()).cast(),
+            3 => self.string(),
             4 => member(
-                Self::tree(this),
-                id(Self::tree(this), string_view::of(c"Symbol")) as *mut Expression,
-                string_view::from_value(Random::pick_initializer_list(
-                    r,
-                    initializer_list::<*const i8>::of(&[
-                        c"iterator".as_ptr(),
-                        c"toPrimitive".as_ptr(),
-                        c"hasInstance".as_ptr(),
-                        c"species".as_ptr(),
-                        c"toStringTag".as_ptr(),
-                        c"asyncIterator".as_ptr(),
-                        c"isConcatSpreadable".as_ptr(),
-                    ]),
-                )),
-            ) as *mut Expression,
-            _ => Self::number(this),
+                self.tree(),
+                id(self.tree(), string_view::of(c"Symbol")).cast(),
+                string_view::from_value(r.pick_initializer_list(initializer_list::of(&[
+                    c"iterator".p(),
+                    c"toPrimitive".p(),
+                    c"hasInstance".p(),
+                    c"species".p(),
+                    c"toStringTag".p(),
+                    c"asyncIterator".p(),
+                    c"isConcatSpreadable".p(),
+                ]))),
+            )
+            .cast(),
+            _ => self.number(),
         }
     }
 }
@@ -2506,8 +2219,7 @@ impl CodeGen {
 pub static ARGUMENTS_ARITY_VIOLATION_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_arguments_arity_violation_chance() {
-    Tunable::construct(
-        ARGUMENTS_ARITY_VIOLATION_CHANCE.p(),
+    ARGUMENTS_ARITY_VIOLATION_CHANCE.p().construct(
         string_view::of(c"codegen.arguments.arity_violation_chance"),
         0.05,
         0.0,
@@ -2521,8 +2233,7 @@ pub unsafe fn start_arguments_arity_violation_chance() {
 pub static ARGUMENTS_ARITY_VIOLATION_MAX_ARGS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_arguments_arity_violation_max_args() {
-    Tunable::construct(
-        ARGUMENTS_ARITY_VIOLATION_MAX_ARGS.p(),
+    ARGUMENTS_ARITY_VIOLATION_MAX_ARGS.p().construct(
         string_view::of(c"codegen.arguments.arity_violation_max_args"),
         4.0,
         0.0,
@@ -2534,8 +2245,7 @@ pub unsafe fn start_arguments_arity_violation_max_args() {
 pub static ARGUMENTS_CALLBACK_ARROW_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_arguments_callback_arrow_chance() {
-    Tunable::construct(
-        ARGUMENTS_CALLBACK_ARROW_CHANCE.p(),
+    ARGUMENTS_CALLBACK_ARROW_CHANCE.p().construct(
         string_view::of(c"codegen.arguments.callback_arrow_chance"),
         0.8,
         0.0,
@@ -2549,8 +2259,7 @@ pub unsafe fn start_arguments_callback_arrow_chance() {
 pub static ARGUMENTS_CALLBACK_MAX_PARAMS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_arguments_callback_max_params() {
-    Tunable::construct(
-        ARGUMENTS_CALLBACK_MAX_PARAMS.p(),
+    ARGUMENTS_CALLBACK_MAX_PARAMS.p().construct(
         string_view::of(c"codegen.arguments.callback_max_params"),
         2.0,
         0.0,
@@ -2562,176 +2271,162 @@ pub unsafe fn start_arguments_callback_max_params() {
 pub static ARGUMENTS_CALLBACK_THIS_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_arguments_callback_this_chance() {
-    Tunable::construct(ARGUMENTS_CALLBACK_THIS_CHANCE.p(), string_view::of(c"codegen.arguments.callback_this_chance"), 0.15, 0.0, 1.0, string_view::of(c"probability that a function-typed argument is a new function expression that reads a property of this (the thisArg of forEach, map and the other iterating methods binds it)"));
+    ARGUMENTS_CALLBACK_THIS_CHANCE.p().construct(string_view::of(c"codegen.arguments.callback_this_chance"), 0.15, 0.0, 1.0, string_view::of(c"probability that a function-typed argument is a new function expression that reads a property of this (the thisArg of forEach, map and the other iterating methods binds it)"));
 }
 
 impl CodeGen {
     /// Arguments for a builtin function (respecting its arity and hints).
     pub unsafe fn arguments(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        this: *mut Self,
-        function: *const BuiltinFunction,
+        &self,
+        ret: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+        function: Ptr<BuiltinFunction>,
     ) {
-        let r = Self::rng(this);
-        if !(*function).params.empty() && !Random::chance(r, Tunable::call(ARGUMENTS_ARITY_VIOLATION_CHANCE.p())) {
+        let r = self.rng();
+        if !function.params.empty() && !r.chance(ARGUMENTS_ARITY_VIOLATION_CHANCE.p().call()) {
             // The model knows every parameter (codegen_typed.cc).
-            Self::arguments_for_arg_spec(ret, this, (*function).params, 1);
+            self.arguments_for_arg_spec(ret, function.params, 1);
             return;
         }
-        let mut n = Random::range(r, (*function).min_args as isize, (*function).max_args as isize) as i32;
-        if Random::chance(r, Tunable::call(ARGUMENTS_ARITY_VIOLATION_CHANCE.p())) {
-            n = Random::range(r, 0, Tunable::as_int(ARGUMENTS_ARITY_VIOLATION_MAX_ARGS.p()) as isize) as i32; // arity violations
+        let mut n = r.range(function.min_args as isize, function.max_args as isize) as i32;
+        if r.chance(ARGUMENTS_ARITY_VIOLATION_CHANCE.p().call()) {
+            n = r.range(0, ARGUMENTS_ARITY_VIOLATION_MAX_ARGS.p().as_int() as isize) as i32; // arity violations
         }
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _args = rt::guard(ret);
         for i in 0..n {
-            let hint: JsType = if i < 3 {
-                *(&raw const (*function).args as *const JsType).offset(i as isize)
-            } else {
-                js_type::UNKNOWN
-            };
-            if hint == js_type::FUNCTION && Random::chance(r, Tunable::call(ARGUMENTS_CALLBACK_THIS_CHANCE.p())) {
+            let hint: JsType =
+                if i < 3 { *function.args.p().cast::<JsType>().offset(i as isize) } else { js_type::UNKNOWN };
+            if hint == js_type::FUNCTION && r.chance(ARGUMENTS_CALLBACK_THIS_CHANCE.p().call()) {
                 // A function, not an arrow: its `this` is the receiver of the call.
-                let np = Random::range(r, 0, Tunable::as_int(ARGUMENTS_CALLBACK_MAX_PARAMS.p()) as isize) as i32;
-                rt::object!(nested = GenContext::nested((*this).ctx, true, false, false, false));
+                let np = r.range(0, ARGUMENTS_CALLBACK_MAX_PARAMS.p().as_int() as isize) as i32;
+                rt::object!(GenContext, nested = self.ctx.nested(true, false, false, false));
                 rt::object!(
-                    vector<*mut Expression, allocator<*mut Expression>>,
-                    params =
-                        Self::parameters(this, nested, np, string_view::of(c"e"), ptr::null_mut(), ptr::null_mut())
+                    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+                    params = self.parameters(nested, np, string_view::of(c"e"), Ptr::null(), Ptr::null())
                 );
-                let mut inner = Self::new(nested);
+                let inner = Self::new(nested);
                 let callback = ast_builder::function(
-                    Self::tree(this),
-                    string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
-                    &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[return_(
-                        Self::tree(this),
-                        Self::property(&raw mut inner, this_(Self::tree(this)) as *mut Expression),
-                    )
-                        as *mut Statement])))
-                    .0,
+                    self.tree(),
+                    string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData },
+                    Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+                    Ptr::to(
+                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[return_(
+                            self.tree(),
+                            inner.property(this_(self.tree()).cast()),
+                        )
+                        .cast()])))
+                        .0,
+                    ),
                     false,
                     false,
                 );
-                vector::assign_move(&raw mut (*callback).base_function_data.params, params);
-                vector::push_back(ret, callback as *mut Expression);
+                callback.base_function_data.params.assign_move(params);
+                ret.push_back_move(callback.cast());
                 continue;
             }
-            if hint == js_type::FUNCTION && Random::chance(r, Tunable::call(ARGUMENTS_CALLBACK_ARROW_CHANCE.p())) {
+            if hint == js_type::FUNCTION && r.chance(ARGUMENTS_CALLBACK_ARROW_CHANCE.p().call()) {
                 // Callbacks: prefer short arrows over existing functions.
-                let np = Random::range(r, 0, Tunable::as_int(ARGUMENTS_CALLBACK_MAX_PARAMS.p()) as isize) as i32;
-                rt::object!(nested = GenContext::nested((*this).ctx, true, true, false, false));
+                let np = r.range(0, ARGUMENTS_CALLBACK_MAX_PARAMS.p().as_int() as isize) as i32;
+                rt::object!(GenContext, nested = self.ctx.nested(true, true, false, false));
                 rt::object!(
-                    vector<*mut Expression, allocator<*mut Expression>>,
-                    params =
-                        Self::parameters(this, nested, np, string_view::of(c"e"), ptr::null_mut(), ptr::null_mut())
+                    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+                    params = self.parameters(nested, np, string_view::of(c"e"), Ptr::null(), Ptr::null())
                 );
-                let mut inner = Self::new(nested);
+                let inner = Self::new(nested);
                 let callback = arrow_expr(
-                    Self::tree(this),
-                    &mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0,
-                    Self::expression(&raw mut inner, 2),
+                    self.tree(),
+                    Ptr::to(&mut rt::scoped(vector::<string_view, allocator<string_view>>::new()).0),
+                    inner.expression(2),
                     false,
                 );
-                vector::assign_move(&raw mut (*callback).base_function_data.params, params);
-                vector::push_back(ret, callback as *mut Expression);
+                callback.base_function_data.params.assign_move(params);
+                ret.push_back_move(callback.cast());
                 continue;
             }
-            vector::push_back(ret, Self::value(this, hint, 1));
+            ret.push_back_move(self.value(hint, 1));
         }
         core::mem::forget(_args);
     }
 
     pub unsafe fn arguments_i32(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        this: *mut Self,
+        &self,
+        ret: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
         min_args: i32,
         max_args: i32,
     ) {
-        let n = Random::range(Self::rng(this), min_args as isize, max_args as isize) as i32;
-        *ret = vector::new();
+        let n = self.rng().range(min_args as isize, max_args as isize) as i32;
+        *ret.m() = vector::new();
         let _args = rt::guard(ret);
         if n > 0 {
-            vector::reserve(ret, n as usize);
+            ret.reserve(n as usize);
         }
         for _ in 0..n {
-            vector::push_back(ret, Self::value(this, js_type::UNKNOWN, 1));
+            ret.push_back_move(self.value(js_type::UNKNOWN, 1));
         }
         core::mem::forget(_args);
     }
 
     /// Builtin calls.
     /// Math.max(..) etc.
-    pub unsafe fn builtin_call(this: *mut Self) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
-            return Self::leaf(this, js_type::UNKNOWN);
+    pub unsafe fn builtin_call(&self) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
+            return self.leaf(js_type::UNKNOWN);
         }
-        let r = Self::rng(this);
+        let r = self.rng();
         rt::scoped!(
-            vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>,
-            candidates = vector::<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>::new()
+            vector<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>,
+            candidates = vector::<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>::new()
         );
-        let range = Environment::globals(Self::env(this));
-        for g in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-            if !vector::empty(&raw const (*g).static_methods)
-                || ((*g).type_ == js_type::FUNCTION && !(*g).constructible)
-            {
-                vector::push_back(&raw mut candidates, g);
+        let range = self.env().globals();
+        for g in rt::each(range.begin().__i, range.end().__i) {
+            if !g.static_methods.empty() || (g.type_ == js_type::FUNCTION && !g.constructible) {
+                candidates.push_back_move(g);
             }
         }
-        if vector::empty(&raw const candidates) {
-            return Self::literal(this, js_type::UNKNOWN);
+        if candidates.empty() {
+            return self.literal(js_type::UNKNOWN);
         }
-        let g = *Random::pick_mut(r, &raw mut candidates);
-        if vector::empty(&raw const (*g).static_methods)
-            || ((*g).type_ == js_type::FUNCTION && !(*g).constructible && Random::coin(r))
-        {
+        let g = *r.pick_mut(candidates.p());
+        if g.static_methods.empty() || (g.type_ == js_type::FUNCTION && !g.constructible && r.coin()) {
             let mut f = BuiltinFunction {
-                name: (*g).name,
-                min_args: (*g).min_args,
-                max_args: (*g).max_args,
-                result: (*g).instance_type,
+                name: g.name,
+                min_args: g.min_args,
+                max_args: g.max_args,
+                result: g.instance_type,
                 args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-                params: span::<ArgSpec, *const ArgSpec>::new(),
+                params: span::new(),
             };
-            f.params = (*g).params;
-            return {
-                rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-                call(Self::tree(this), Self::global_path(this, (*g).name), {
-                    Self::arguments(t.p(), this, &raw const f);
-                    t.live()
-                }) as *mut Expression
-            };
+            f.params = g.params;
+            let a = self.tree();
+            let a_2 = self.global_path(g.name);
+            rt::object!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>, t = self.arguments(f.p()));
+            return call(a, a_2, t).cast();
         }
-        let m = Random::pick(r, &raw const (*g).static_methods);
-        {
-            rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-            Self::call_method(this, Self::global_path(this, (*g).name), (*m).name, {
-                Self::arguments(t.p(), this, m);
-                t.live()
-            }) as *mut Expression
-        }
+        let m = r.pick(g.static_methods.p());
+        let a = self.global_path(g.name);
+        let name = m.name;
+        rt::object!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>, t = self.arguments(m));
+        self.call_method(a, name, t).cast()
     }
 }
 
 pub static METHOD_CALL_GENERIC_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_method_call_generic_chance() {
-    Tunable::construct(METHOD_CALL_GENERIC_CHANCE.p(), string_view::of(c"codegen.method_call.generic_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that a method call on a value of known type uses a generic Object method instead of one of the type's methods"));
+    METHOD_CALL_GENERIC_CHANCE.p().construct(string_view::of(c"codegen.method_call.generic_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that a method call on a value of known type uses a generic Object method instead of one of the type's methods"));
 }
 
 pub static METHOD_CALL_COMPUTED_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_method_call_computed_chance() {
-    Tunable::construct(METHOD_CALL_COMPUTED_CHANCE.p(), string_view::of(c"codegen.method_call.computed_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that a method call reads the method with a computed key (o[\"m\"](...)) rather than with a dot"));
+    METHOD_CALL_COMPUTED_CHANCE.p().construct(string_view::of(c"codegen.method_call.computed_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that a method call reads the method with a computed key (o[\"m\"](...)) rather than with a dot"));
 }
 
 pub static METHOD_CALL_SPREAD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_method_call_spread_chance() {
-    Tunable::construct(
-        METHOD_CALL_SPREAD_CHANCE.p(),
+    METHOD_CALL_SPREAD_CHANCE.p().construct(
         string_view::of(c"codegen.method_call.spread_chance"),
         0.1,
         0.0,
@@ -2744,99 +2439,86 @@ impl CodeGen {
     /// `object.name(args)`. Sometimes the callee is `object["name"]`, and
     /// sometimes the call appends a spread of an array to the arguments.
     pub unsafe fn call_method(
-        this: *mut Self,
-        object: *mut Expression,
+        &self,
+        object: Ptr<Expression>,
         name: string_view,
-        args: *mut vector<*mut Expression, allocator<*mut Expression>>,
-    ) -> *mut CallExpression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(METHOD_CALL_SPREAD_CHANCE.p())) {
+        args: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+    ) -> Ptr<CallExpression> {
+        let r = self.rng();
+        if r.chance(METHOD_CALL_SPREAD_CHANCE.p().call()) {
             // Any iterable: a value of another type can throw.
-            vector::push_back(args, spread(Self::tree(this), any_iterable(this)) as *mut Expression);
+            args.push_back_move(spread(self.tree(), any_iterable(self.p())).cast());
         }
-        let callee: *mut Expression = if Random::chance(r, Tunable::call(METHOD_CALL_COMPUTED_CHANCE.p())) {
-            index(Self::tree(this), object, str_(Self::tree(this), name) as *mut Expression) as *mut Expression
+        let callee: Ptr<Expression> = if r.chance(METHOD_CALL_COMPUTED_CHANCE.p().call()) {
+            index(self.tree(), object, str_(self.tree(), name).cast()).cast()
         } else {
-            member(Self::tree(this), object, name) as *mut Expression
+            member(self.tree(), object, name).cast()
         };
-        call(Self::tree(this), callee, &mut rt::scoped(vector::new_move(args)).0)
+        call(self.tree(), callee, Ptr::to(&mut rt::scoped(vector::new_move(args)).0))
     }
 }
 
 pub static METHOD_CALL_KNOWN_METHOD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_method_call_known_method_chance() {
-    Tunable::construct(METHOD_CALL_KNOWN_METHOD_CHANCE.p(), string_view::of(c"codegen.method_call.known_method_chance"), 0.5, 0.0, 1.0, string_view::of(c"probability that a method call on a variable with known methods (class or literal methods) calls one of them"));
+    METHOD_CALL_KNOWN_METHOD_CHANCE.p().construct(string_view::of(c"codegen.method_call.known_method_chance"), 0.5, 0.0, 1.0, string_view::of(c"probability that a method call on a variable with known methods (class or literal methods) calls one of them"));
 }
 
 impl CodeGen {
-    pub unsafe fn method_call(this: *mut Self, object: *mut Expression, mut type_: JsType) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
+    pub unsafe fn method_call(&self, object: Ptr<Expression>, mut type_: JsType) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
             return call_method(
-                Self::tree(this),
+                self.tree(),
                 object,
                 string_view::of(c"valueOf"),
-                &mut rt::scoped(vector::<*mut Expression, allocator<*mut Expression>>::new()).0,
-            ) as *mut Expression;
+                Ptr::to(&mut rt::scoped(vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()).0),
+            )
+            .cast();
         }
-        let r = Self::rng(this);
+        let r = self.rng();
         // A method that the program gave the value, with one argument for each of
         // its parameters. Fuzzilli: MethodCallGenerator, CodeGenerators.swift:2262.
-        if Random::chance(r, Tunable::call(METHOD_CALL_KNOWN_METHOD_CHANCE.p())) {
-            let mut method = random_known_key((*this).ctx, object, true);
-            if optional::to_bool_2(&raw const method) {
+        if r.chance(METHOD_CALL_KNOWN_METHOD_CHANCE.p().call()) {
+            let method = random_known_key(self.ctx, object, true);
+            if method.to_bool_2() {
                 rt::scoped!(
-                    vector<*mut Expression, allocator<*mut Expression>>,
-                    args = vector::<*mut Expression, allocator<*mut Expression>>::new()
+                    vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+                    args = vector::<Ptr<Expression>, allocator<Ptr<Expression>>>::new()
                 );
                 let mut i: i32 = 0;
-                while i < (*optional::arrow_mut(&raw mut method)).arity {
-                    vector::push_back(&raw mut args, Self::value(this, js_type::UNKNOWN, 1));
+                while i < method.arrow_mut_2().arity {
+                    args.push_back_move(self.value(js_type::UNKNOWN, 1));
                     i += 1;
                 }
                 return call(
-                    Self::tree(this),
-                    Self::property_with_name(this, object, (*optional::arrow_mut(&raw mut method)).name),
-                    &mut rt::scoped(vector::new_move(&raw mut args)).0,
-                ) as *mut Expression;
+                    self.tree(),
+                    self.property_with_name(object, method.arrow_mut_2().name),
+                    Ptr::to(&mut rt::scoped(vector::new_move(args.p())).0),
+                )
+                .cast();
             }
         }
-        if type_ == js_type::UNKNOWN && (*object).base.is::<{ Identifier::KIND as u8 }>() {
-            for v in rt::each(
-                vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-                vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-            ) {
-                if eq((*v).name, (*Node::cast_mut::<Identifier>(object as *mut Node)).name) {
-                    type_ = (*v).type_;
+        if type_ == js_type::UNKNOWN && object.is::<{ Identifier::KIND as u8 }>() {
+            for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+                if eq(v.name, (*object).cast_mut::<Identifier>().name) {
+                    type_ = v.type_;
                     break;
                 }
             }
         }
-        let bt = Environment::for_type(Self::env(this), type_);
-        if bt.is_null()
-            || vector::empty(&raw const (*bt).methods)
-            || Random::chance(r, Tunable::call(METHOD_CALL_GENERIC_CHANCE.p()))
-        {
+        let bt = self.env().for_type(type_);
+        if bt.is_null() || bt.methods.empty() || r.chance(METHOD_CALL_GENERIC_CHANCE.p().call()) {
             // Generic object methods, or a guess.
-            let m = (METHOD_CALL_GENERIC.p() as *const BuiltinFunction)
-                .add(Random::index(r, rt::len(METHOD_CALL_GENERIC.p())));
-            return {
-                rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-                Self::call_method(this, object, (*m).name, {
-                    Self::arguments(t.p(), this, m);
-                    t.live()
-                }) as *mut Expression
-            };
+            let m = METHOD_CALL_GENERIC.p().cast::<BuiltinFunction>().add(r.index(rt::len(METHOD_CALL_GENERIC.p())));
+            let name = m.name;
+            rt::object!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>, t = self.arguments(m));
+            return self.call_method(object, name, t).cast();
         }
-        let m = Random::pick(r, &raw const (*bt).methods);
-        {
-            rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-            Self::call_method(this, object, (*m).name, {
-                Self::arguments(t.p(), this, m);
-                t.live()
-            }) as *mut Expression
-        }
+        let m = r.pick(bt.methods.p());
+        let name = m.name;
+        rt::object!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>, t = self.arguments(m));
+        self.call_method(object, name, t).cast()
     }
 }
 
@@ -2848,7 +2530,7 @@ pub static METHOD_CALL_GENERIC: rt::Const<[BuiltinFunction; 6]> = rt::Const::new
         max_args: 0,
         result: js_type::STRING,
         args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec> { __data: ptr::null(), __size: 0, _of: PhantomData },
+        params: span::<ArgSpec> { __data: Ptr::null(), __size: 0 },
     },
     BuiltinFunction {
         name: string_view::of(c"valueOf"),
@@ -2856,7 +2538,7 @@ pub static METHOD_CALL_GENERIC: rt::Const<[BuiltinFunction; 6]> = rt::Const::new
         max_args: 0,
         result: js_type::UNKNOWN,
         args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec> { __data: ptr::null(), __size: 0, _of: PhantomData },
+        params: span::<ArgSpec> { __data: Ptr::null(), __size: 0 },
     },
     BuiltinFunction {
         name: string_view::of(c"hasOwnProperty"),
@@ -2864,7 +2546,7 @@ pub static METHOD_CALL_GENERIC: rt::Const<[BuiltinFunction; 6]> = rt::Const::new
         max_args: 1,
         result: js_type::BOOLEAN,
         args: [js_type::STRING, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec> { __data: ptr::null(), __size: 0, _of: PhantomData },
+        params: span::<ArgSpec> { __data: Ptr::null(), __size: 0 },
     },
     BuiltinFunction {
         name: string_view::of(c"isPrototypeOf"),
@@ -2872,7 +2554,7 @@ pub static METHOD_CALL_GENERIC: rt::Const<[BuiltinFunction; 6]> = rt::Const::new
         max_args: 1,
         result: js_type::BOOLEAN,
         args: [js_type::OBJECT, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec> { __data: ptr::null(), __size: 0, _of: PhantomData },
+        params: span::<ArgSpec> { __data: Ptr::null(), __size: 0 },
     },
     BuiltinFunction {
         name: string_view::of(c"propertyIsEnumerable"),
@@ -2880,7 +2562,7 @@ pub static METHOD_CALL_GENERIC: rt::Const<[BuiltinFunction; 6]> = rt::Const::new
         max_args: 1,
         result: js_type::BOOLEAN,
         args: [js_type::STRING, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec> { __data: ptr::null(), __size: 0, _of: PhantomData },
+        params: span::<ArgSpec> { __data: Ptr::null(), __size: 0 },
     },
     BuiltinFunction {
         name: string_view::of(c"toLocaleString"),
@@ -2888,15 +2570,14 @@ pub static METHOD_CALL_GENERIC: rt::Const<[BuiltinFunction; 6]> = rt::Const::new
         max_args: 0,
         result: js_type::STRING,
         args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-        params: span::<ArgSpec, *const ArgSpec> { __data: ptr::null(), __size: 0, _of: PhantomData },
+        params: span::<ArgSpec> { __data: Ptr::null(), __size: 0 },
     },
 ]);
 
 pub static CONSTRUCT_MAX_USER_ARGS: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_construct_max_user_args() {
-    Tunable::construct(
-        CONSTRUCT_MAX_USER_ARGS.p(),
+    CONSTRUCT_MAX_USER_ARGS.p().construct(
         string_view::of(c"codegen.construct.max_user_args"),
         2.0,
         0.0,
@@ -2908,177 +2589,182 @@ pub unsafe fn start_construct_max_user_args() {
 pub static CONSTRUCT_TYPED_ARRAY_SIZE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_construct_typed_array_size_chance() {
-    Tunable::construct(CONSTRUCT_TYPED_ARRAY_SIZE_CHANCE.p(), string_view::of(c"codegen.construct.typed_array_size_chance"), 0.7, 0.0, 1.0, string_view::of(c"probability that a typed array or ArrayBuffer is constructed from a size rather than from a buffer or array"));
+    CONSTRUCT_TYPED_ARRAY_SIZE_CHANCE.p().construct(string_view::of(c"codegen.construct.typed_array_size_chance"), 0.7, 0.0, 1.0, string_view::of(c"probability that a typed array or ArrayBuffer is constructed from a size rather than from a buffer or array"));
 }
 
 impl CodeGen {
     /// new X(..)
-    pub unsafe fn construct(this: *mut Self, type_: JsType) -> *mut Expression {
-        let _guard = rt::scoped(ExprDepthGuard::new((*this).ctx));
-        if Self::too_deep(this) {
-            return {
-                rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-                (if type_ == js_type::UNKNOWN {
-                    make(
-                        Self::tree(this),
-                        ast_builder::id(Self::tree(this), string_view::of(c"Object")) as *mut Expression,
-                        {
-                            *t.p() = vector::new();
-                            t.live()
-                        },
-                    )
-                } else {
-                    ptr::null_mut::<NewExpression>()
-                }) as *mut Expression
-            };
+    pub unsafe fn construct(&self, type_: JsType) -> Ptr<Expression> {
+        let _guard = rt::scoped(ExprDepthGuard::new(self.ctx));
+        if self.too_deep() {
+            rt::temp!(t, vector<Ptr<Expression>, allocator<Ptr<Expression>>>);
+            return (if type_ == js_type::UNKNOWN {
+                let a = self.tree();
+                let a_2 = ast_builder::id(self.tree(), string_view::of(c"Object")).cast::<Expression>();
+                *t.p().m() = vector::new();
+                make(a, a_2, t.live())
+            } else {
+                Ptr::<NewExpression>::null()
+            })
+            .cast();
         }
-        let r = Self::rng(this);
+        let r = self.rng();
         rt::scoped!(
-            vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>,
-            candidates = vector::<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>::new()
+            vector<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>,
+            candidates = vector::<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>::new()
         );
         if type_ == js_type::UNKNOWN {
-            let range = Environment::globals(Self::env(this));
-            for g in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-                if (*g).constructible {
-                    vector::push_back(&raw mut candidates, g);
+            let range = self.env().globals();
+            for g in rt::each(range.begin().__i, range.end().__i) {
+                if g.constructible {
+                    candidates.push_back_move(g);
                 }
             }
         } else {
-            {
-                rt::temp!(t, vector<*const BuiltinGlobal, allocator<*const BuiltinGlobal>>);
-                Environment::constructors_of(t.p(), Self::env(this), type_);
-                vector::assign_move(&raw mut candidates, t.live());
-            }
+            rt::object!(
+                vector<Ptr<BuiltinGlobal>, allocator<Ptr<BuiltinGlobal>>>,
+                t = self.env().constructors_of(type_)
+            );
+            candidates.assign_move(t);
         }
-        if vector::empty(&raw const candidates) {
+        if candidates.empty() {
             if type_ == js_type::UNKNOWN || type_ == js_type::OBJECT || type_ == js_type::CLASS {
-                let id = Self::variable(this, js_type::CLASS);
+                let id = self.variable(js_type::CLASS);
                 if !id.is_null() {
-                    return {
-                        rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-                        make(Self::tree(this), id as *mut Expression, {
-                            Self::arguments_i32(t.p(), this, 0, Tunable::as_int(CONSTRUCT_MAX_USER_ARGS.p()));
-                            t.live()
-                        }) as *mut Expression
-                    };
+                    let a = self.tree();
+                    rt::object!(
+                        vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+                        t = self.arguments_i32(0, CONSTRUCT_MAX_USER_ARGS.p().as_int())
+                    );
+                    return make(a, id.cast(), t).cast();
                 }
-                let id = Self::variable(this, js_type::FUNCTION);
+                let id = self.variable(js_type::FUNCTION);
                 if !id.is_null() {
-                    return {
-                        rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-                        make(Self::tree(this), id as *mut Expression, {
-                            Self::arguments_i32(t.p(), this, 0, Tunable::as_int(CONSTRUCT_MAX_USER_ARGS.p()));
-                            t.live()
-                        }) as *mut Expression
-                    };
+                    let a = self.tree();
+                    rt::object!(
+                        vector<Ptr<Expression>, allocator<Ptr<Expression>>>,
+                        t = self.arguments_i32(0, CONSTRUCT_MAX_USER_ARGS.p().as_int())
+                    );
+                    return make(a, id.cast(), t).cast();
                 }
             }
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let g = *Random::pick_mut(r, &raw mut candidates);
+        let g = *r.pick_mut(candidates.p());
         let mut f = BuiltinFunction {
-            name: (*g).name,
-            min_args: (*g).min_args,
-            max_args: (*g).max_args,
-            result: (*g).instance_type,
+            name: g.name,
+            min_args: g.min_args,
+            max_args: g.max_args,
+            result: g.instance_type,
             args: [js_type::UNKNOWN, js_type::UNKNOWN, js_type::UNKNOWN],
-            params: span::<ArgSpec, *const ArgSpec>::new(),
+            params: span::new(),
         };
-        f.params = (*g).params;
+        f.params = g.params;
         // Typed arrays and ArrayBuffers take sizes; promises take executors.
-        if (*g).instance_type == js_type::TYPED_ARRAY || (*g).instance_type == js_type::ARRAY_BUFFER {
-            if Random::chance(r, Tunable::call(CONSTRUCT_TYPED_ARRAY_SIZE_CHANCE.p())) {
+        if g.instance_type == js_type::TYPED_ARRAY || g.instance_type == js_type::ARRAY_BUFFER {
+            if r.chance(CONSTRUCT_TYPED_ARRAY_SIZE_CHANCE.p().call()) {
                 return make(
-                    Self::tree(this),
-                    ast_builder::id(Self::tree(this), (*g).name) as *mut Expression,
-                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[Self::integer(this)]))).0,
-                ) as *mut Expression;
+                    self.tree(),
+                    ast_builder::id(self.tree(), g.name).cast(),
+                    Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[self.integer()]))).0),
+                )
+                .cast();
             }
-            let id = Self::variable(this, js_type::ARRAY_BUFFER);
+            let id = self.variable(js_type::ARRAY_BUFFER);
             if !id.is_null() {
                 return make(
-                    Self::tree(this),
-                    ast_builder::id(Self::tree(this), (*g).name) as *mut Expression,
-                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[id as *mut Expression]))).0,
-                ) as *mut Expression;
+                    self.tree(),
+                    ast_builder::id(self.tree(), g.name).cast(),
+                    Ptr::to(&mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[id.cast()]))).0),
+                )
+                .cast();
             }
             return make(
-                Self::tree(this),
-                ast_builder::id(Self::tree(this), (*g).name) as *mut Expression,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[Self::array_literal(this, 1)]))).0,
-            ) as *mut Expression;
+                self.tree(),
+                ast_builder::id(self.tree(), g.name).cast(),
+                Ptr::to(
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[self.array_literal(1)]))).0,
+                ),
+            )
+            .cast();
         }
-        if (*g).instance_type == js_type::PROMISE {
-            rt::scoped!(vector<string_view, allocator<string_view>>, params = vector::from_initializer_list(initializer_list::of(&[Builder::fresh_name((*(*this).ctx).builder, string_view::of(c"resolve")), Builder::fresh_name((*(*this).ctx).builder, string_view::of(c"reject"))])));
+        if g.instance_type == js_type::PROMISE {
+            rt::scoped!(vector<string_view, allocator<string_view>>, params = vector::from_initializer_list(initializer_list::of(&[self.ctx.builder.fresh_name(string_view::of(c"resolve")), self.ctx.builder.fresh_name(string_view::of(c"reject"))])));
             rt::scoped!(
-                vector<*mut Statement, allocator<*mut Statement>>,
-                body = vector::from_initializer_list(initializer_list::of(&[Self::stmt(
-                    this,
+                vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+                body = vector::from_initializer_list(initializer_list::of(&[self.stmt(
                     call(
-                        Self::tree(this),
-                        ast_builder::id(Self::tree(this), *vector::index_mut(&raw mut params, Random::index(r, 2)))
-                            as *mut Expression,
-                        &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[Self::value(
-                            this,
-                            js_type::UNKNOWN,
-                            1
-                        )])))
-                        .0
-                    ) as *mut Expression
+                        self.tree(),
+                        ast_builder::id(self.tree(), *params.index_mut(r.index(2))).cast(),
+                        Ptr::to(
+                            &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                                self.value(js_type::UNKNOWN, 1)
+                            ])))
+                            .0
+                        )
+                    )
+                    .cast()
                 )]))
             );
             return make(
-                Self::tree(this),
-                ast_builder::id(Self::tree(this), (*g).name) as *mut Expression,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[arrow(
-                    Self::tree(this),
-                    &mut rt::scoped(vector::new_copy(&raw const params)).0,
-                    &mut rt::scoped(vector::new_move(&raw mut body)).0,
-                    false,
-                )
-                    as *mut Expression])))
-                .0,
-            ) as *mut Expression;
+                self.tree(),
+                ast_builder::id(self.tree(), g.name).cast(),
+                Ptr::to(
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[arrow(
+                        self.tree(),
+                        Ptr::to(&mut rt::scoped(vector::new_copy(params.p())).0),
+                        Ptr::to(&mut rt::scoped(vector::new_move(body.p())).0),
+                        false,
+                    )
+                    .cast()])))
+                    .0,
+                ),
+            )
+            .cast();
         }
-        if (*g).instance_type == js_type::FUNCTION && eq((*g).name, string_view::of(c"Function")) {
+        if g.instance_type == js_type::FUNCTION && eq(g.name, string_view::of(c"Function")) {
             return make(
-                Self::tree(this),
-                ast_builder::id(Self::tree(this), (*g).name) as *mut Expression,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
-                    str_(Self::tree(this), string_view::of(c"a")) as *mut Expression,
-                    str_(Self::tree(this), string_view::of(c"return a")) as *mut Expression,
-                ])))
-                .0,
-            ) as *mut Expression;
+                self.tree(),
+                ast_builder::id(self.tree(), g.name).cast(),
+                Ptr::to(
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                        str_(self.tree(), string_view::of(c"a")).cast(),
+                        str_(self.tree(), string_view::of(c"return a")).cast(),
+                    ])))
+                    .0,
+                ),
+            )
+            .cast();
         }
-        if eq((*g).name, string_view::of(c"Proxy")) {
+        if eq(g.name, string_view::of(c"Proxy")) {
             return make(
-                Self::tree(this),
-                ast_builder::id(Self::tree(this), (*g).name) as *mut Expression,
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
-                    Self::object_like(this),
-                    Self::object_literal(this, 1),
-                ])))
-                .0,
-            ) as *mut Expression;
+                self.tree(),
+                ast_builder::id(self.tree(), g.name).cast(),
+                Ptr::to(
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[
+                        self.object_like(),
+                        self.object_literal(1),
+                    ])))
+                    .0,
+                ),
+            )
+            .cast();
         }
-        {
-            rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-            make(Self::tree(this), Self::global_path(this, (*g).name), {
-                Self::arguments(t.p(), this, &raw const f);
-                t.live()
-            }) as *mut Expression
-        }
+        let a = self.tree();
+        let a_2 = self.global_path(g.name);
+        rt::object!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>, t = self.arguments(f.p()));
+        make(a, a_2, t).cast()
     }
 
     // --- operators
     // -------------------------------------------------------------------
 
     /// Operator tables.
-    pub unsafe fn random_arithmetic_op(r: *mut Random) -> BinaryOp {
-        *(RANDOM_ARITHMETIC_OP_OPS.p() as *const BinaryOp)
-            .add(Random::index(r, rt::len(RANDOM_ARITHMETIC_OP_OPS.p()) / size_of::<BinaryOp>()))
+    pub unsafe fn random_arithmetic_op(r: Ptr<Random>) -> BinaryOp {
+        *RANDOM_ARITHMETIC_OP_OPS
+            .p()
+            .cast::<BinaryOp>()
+            .add(r.index(rt::len(RANDOM_ARITHMETIC_OP_OPS.p()) / size_of::<BinaryOp>()))
     }
 }
 
@@ -3098,9 +2784,11 @@ pub static RANDOM_ARITHMETIC_OP_OPS: rt::Const<[BinaryOp; 12]> = rt::Const::new(
 ]);
 
 impl CodeGen {
-    pub unsafe fn random_comparison_op(r: *mut Random) -> BinaryOp {
-        *(RANDOM_COMPARISON_OP_OPS.p() as *const BinaryOp)
-            .add(Random::index(r, rt::len(RANDOM_COMPARISON_OP_OPS.p()) / size_of::<BinaryOp>()))
+    pub unsafe fn random_comparison_op(r: Ptr<Random>) -> BinaryOp {
+        *RANDOM_COMPARISON_OP_OPS
+            .p()
+            .cast::<BinaryOp>()
+            .add(r.index(rt::len(RANDOM_COMPARISON_OP_OPS.p()) / size_of::<BinaryOp>()))
     }
 }
 
@@ -3118,8 +2806,7 @@ pub static RANDOM_COMPARISON_OP_OPS: rt::Const<[BinaryOp; 8]> = rt::Const::new([
 pub static BINARY_ARITHMETIC_OP_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_binary_arithmetic_op_chance() {
-    Tunable::construct(
-        BINARY_ARITHMETIC_OP_CHANCE.p(),
+    BINARY_ARITHMETIC_OP_CHANCE.p().construct(
         string_view::of(c"codegen.binary.arithmetic_op_chance"),
         0.7,
         0.0,
@@ -3129,17 +2816,16 @@ pub unsafe fn start_binary_arithmetic_op_chance() {
 }
 
 impl CodeGen {
-    pub unsafe fn random_binary_op(r: *mut Random) -> BinaryOp {
-        if Random::chance(r, Tunable::call(BINARY_ARITHMETIC_OP_CHANCE.p())) {
+    pub unsafe fn random_binary_op(r: Ptr<Random>) -> BinaryOp {
+        if r.chance(BINARY_ARITHMETIC_OP_CHANCE.p().call()) {
             Self::random_arithmetic_op(r)
         } else {
             Self::random_comparison_op(r)
         }
     }
 
-    pub unsafe fn random_unary_op(r: *mut Random) -> UnaryOp {
-        *(RANDOM_UNARY_OP_OPS.p() as *const UnaryOp)
-            .add(Random::index(r, rt::len(RANDOM_UNARY_OP_OPS.p()) / size_of::<UnaryOp>()))
+    pub unsafe fn random_unary_op(r: Ptr<Random>) -> UnaryOp {
+        *RANDOM_UNARY_OP_OPS.p().cast::<UnaryOp>().add(r.index(rt::len(RANDOM_UNARY_OP_OPS.p()) / size_of::<UnaryOp>()))
     }
 }
 
@@ -3147,9 +2833,11 @@ pub static RANDOM_UNARY_OP_OPS: rt::Const<[UnaryOp; 6]> =
     rt::Const::new([UnaryOp::Minus, UnaryOp::Plus, UnaryOp::Not, UnaryOp::BitNot, UnaryOp::Typeof, UnaryOp::Void]);
 
 impl CodeGen {
-    pub unsafe fn random_compound_assign_op(r: *mut Random) -> AssignOp {
-        *(RANDOM_COMPOUND_ASSIGN_OP_OPS.p() as *const AssignOp)
-            .add(Random::index(r, rt::len(RANDOM_COMPOUND_ASSIGN_OP_OPS.p()) / size_of::<AssignOp>()))
+    pub unsafe fn random_compound_assign_op(r: Ptr<Random>) -> AssignOp {
+        *RANDOM_COMPOUND_ASSIGN_OP_OPS
+            .p()
+            .cast::<AssignOp>()
+            .add(r.index(rt::len(RANDOM_COMPOUND_ASSIGN_OP_OPS.p()) / size_of::<AssignOp>()))
     }
 }
 
@@ -3172,16 +2860,15 @@ pub static RANDOM_COMPOUND_ASSIGN_OP_OPS: rt::Const<[AssignOp; 15]> = rt::Const:
 ]);
 
 impl CodeGen {
-    pub unsafe fn random_logical_op(r: *mut Random) -> LogicalOp {
-        Random::pick_initializer_list(r, initializer_list::of(&[LogicalOp::And, LogicalOp::Or, LogicalOp::Nullish]))
+    pub unsafe fn random_logical_op(r: Ptr<Random>) -> LogicalOp {
+        r.pick_initializer_list(initializer_list::of(&[LogicalOp::And, LogicalOp::Or, LogicalOp::Nullish]))
     }
 }
 
 pub static BINARY_BIGINT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_binary_bigint_chance() {
-    Tunable::construct(
-        BINARY_BIGINT_CHANCE.p(),
+    BINARY_BIGINT_CHANCE.p().construct(
         string_view::of(c"codegen.binary.bigint_chance"),
         0.1,
         0.0,
@@ -3193,8 +2880,7 @@ pub unsafe fn start_binary_bigint_chance() {
 pub static BINARY_MIXED_TYPE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_binary_mixed_type_chance() {
-    Tunable::construct(
-        BINARY_MIXED_TYPE_CHANCE.p(),
+    BINARY_MIXED_TYPE_CHANCE.p().construct(
         string_view::of(c"codegen.binary.mixed_type_chance"),
         0.15,
         0.0,
@@ -3205,38 +2891,37 @@ pub unsafe fn start_binary_mixed_type_chance() {
 
 impl CodeGen {
     /// Operators.
-    pub unsafe fn binary_operation(this: *mut Self, depth: i32) -> *mut Expression {
-        let r = Self::rng(this);
+    pub unsafe fn binary_operation(&self, depth: i32) -> Ptr<Expression> {
+        let r = self.rng();
         let mut op = Self::random_arithmetic_op(r);
         let mut type_: JsType =
-            if Random::chance(r, Tunable::call(BINARY_BIGINT_CHANCE.p())) { js_type::BIGINT } else { js_type::NUMBER };
-        if Random::chance(r, Tunable::call(BINARY_MIXED_TYPE_CHANCE.p())) {
+            if r.chance(BINARY_BIGINT_CHANCE.p().call()) { js_type::BIGINT } else { js_type::NUMBER };
+        if r.chance(BINARY_MIXED_TYPE_CHANCE.p().call()) {
             type_ = js_type::UNKNOWN; // mixed-type arithmetic
         }
-        let left = Self::value(this, type_, depth);
-        let right = Self::value(this, type_, depth);
+        let left = self.value(type_, depth);
+        let right = self.value(type_, depth);
         // `-a ** b` is a syntax error; the printer parenthesizes unary operands,
         // but avoid the pattern anyway.
-        if matches!(op, BinaryOp::Exp) && (*left).base.is::<{ UnaryExpression::KIND as u8 }>() {
+        if matches!(op, BinaryOp::Exp) && left.is::<{ UnaryExpression::KIND as u8 }>() {
             op = BinaryOp::Mul;
         }
-        binary(Self::tree(this), op, left, right) as *mut Expression
+        binary(self.tree(), op, left, right).cast()
     }
 
-    pub unsafe fn comparison(this: *mut Self, depth: i32) -> *mut Expression {
-        let r = Self::rng(this);
-        let type_: JsType = if Random::coin(r) { js_type::NUMBER } else { js_type::UNKNOWN };
-        let left = Self::value(this, type_, depth);
-        let right = Self::value(this, type_, depth);
-        binary(Self::tree(this), Self::random_comparison_op(r), left, right) as *mut Expression
+    pub unsafe fn comparison(&self, depth: i32) -> Ptr<Expression> {
+        let r = self.rng();
+        let type_: JsType = if r.coin() { js_type::NUMBER } else { js_type::UNKNOWN };
+        let left = self.value(type_, depth);
+        let right = self.value(type_, depth);
+        binary(self.tree(), Self::random_comparison_op(r), left, right).cast()
     }
 }
 
 pub static UNARY_DELETE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_unary_delete_chance() {
-    Tunable::construct(
-        UNARY_DELETE_CHANCE.p(),
+    UNARY_DELETE_CHANCE.p().construct(
         string_view::of(c"codegen.unary.delete_chance"),
         0.1,
         0.0,
@@ -3248,8 +2933,7 @@ pub unsafe fn start_unary_delete_chance() {
 pub static UNARY_UPDATE_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_unary_update_chance() {
-    Tunable::construct(
-        UNARY_UPDATE_CHANCE.p(),
+    UNARY_UPDATE_CHANCE.p().construct(
         string_view::of(c"codegen.unary.update_chance"),
         0.3,
         0.0,
@@ -3259,66 +2943,54 @@ pub unsafe fn start_unary_update_chance() {
 }
 
 impl CodeGen {
-    pub unsafe fn unary_operation(this: *mut Self, depth: i32) -> *mut Expression {
-        let r = Self::rng(this);
+    pub unsafe fn unary_operation(&self, depth: i32) -> Ptr<Expression> {
+        let r = self.rng();
         let op = Self::random_unary_op(r);
-        if Random::chance(r, Tunable::call(UNARY_DELETE_CHANCE.p())) {
+        if r.chance(UNARY_DELETE_CHANCE.p().call()) {
             // delete obj.prop
-            return unary(Self::tree(this), UnaryOp::Delete, Self::property(this, Self::object_like(this)))
-                as *mut Expression;
+            return unary(self.tree(), UnaryOp::Delete, self.property(self.object_like())).cast();
         }
-        if Random::chance(r, Tunable::call(UNARY_UPDATE_CHANCE.p())) {
-            let id = Self::mutable_variable(this, js_type::NUMBER);
+        if r.chance(UNARY_UPDATE_CHANCE.p().call()) {
+            let id = self.mutable_variable(js_type::NUMBER);
             if !id.is_null() {
                 return update(
-                    Self::tree(this),
-                    if Random::coin(r) { UpdateOp::Increment } else { UpdateOp::Decrement },
-                    Random::coin(r),
-                    id as *mut Expression,
-                ) as *mut Expression;
+                    self.tree(),
+                    if r.coin() { UpdateOp::Increment } else { UpdateOp::Decrement },
+                    r.coin(),
+                    id.cast(),
+                )
+                .cast();
             }
         }
         let type_: JsType = if matches!(op, UnaryOp::Not) { js_type::UNKNOWN } else { js_type::NUMBER };
-        unary(Self::tree(this), op, Self::value(this, type_, depth)) as *mut Expression
+        unary(self.tree(), op, self.value(type_, depth)).cast()
     }
 
     /// A call of a method that returns a boolean, on a visible variable of a
     /// type that has such methods (s.startsWith(x), re.test(s)), or nullptr.
-    pub unsafe fn boolean_method_call(this: *mut Self) -> *mut Expression {
+    pub unsafe fn boolean_method_call(&self) -> Ptr<Expression> {
         rt::scoped!(vector<BooleanMethodCallCandidate, allocator<BooleanMethodCallCandidate>>, candidates = vector::<BooleanMethodCallCandidate, allocator<BooleanMethodCallCandidate>>::new());
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            let bt = Environment::for_type(Self::env(this), (*v).type_);
-            if bt.is_null() || eq((*v).name, string_view::of(c"arguments")) {
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            let bt = self.env().for_type(v.type_);
+            if bt.is_null() || eq(v.name, string_view::of(c"arguments")) {
                 continue;
             }
-            for m in rt::each(vector::begin(&raw const (*bt).methods).__i, vector::end(&raw const (*bt).methods).__i) {
-                if (*m).result == js_type::BOOLEAN {
-                    vector::push_back_move_3(
-                        &raw mut candidates,
-                        &mut BooleanMethodCallCandidate { variable: (*v).name, method: m },
-                    );
+            for m in rt::each(bt.methods.begin().__i, bt.methods.end().__i) {
+                if m.result == js_type::BOOLEAN {
+                    candidates.push_back(Ptr::to(&mut BooleanMethodCallCandidate { variable: v.name, method: m }));
                 }
             }
         }
-        if vector::empty(&raw const candidates) {
-            return ptr::null_mut();
+        if candidates.empty() {
+            return Ptr::null();
         }
-        let c = Random::pick_mut(Self::rng(this), &raw mut candidates) as *const BooleanMethodCallCandidate;
-        {
-            rt::temp!(t, vector<*mut Expression, allocator<*mut Expression>>);
-            call_method(
-                Self::tree(this),
-                id(Self::tree(this), (*c).variable) as *mut Expression,
-                (*(*c).method).name,
-                {
-                    Self::arguments(t.p(), this, (*c).method);
-                    t.live()
-                },
-            ) as *mut Expression
-        }
+        let c = self.rng().pick_mut(candidates.p());
+        rt::temp!(t, vector<Ptr<Expression>, allocator<Ptr<Expression>>>);
+        call_method(self.tree(), id(self.tree(), c.variable).cast(), c.method.name, {
+            self.arguments(t.p(), c.method);
+            t.live()
+        })
+        .cast()
     }
 }
 
@@ -3326,45 +2998,40 @@ impl CodeGen {
 #[derive(Clone, Copy)]
 pub struct BooleanMethodCallCandidate {
     pub variable: string_view,
-    pub method: *const BuiltinFunction,
+    pub method: Ptr<BuiltinFunction>,
 }
 
 pub static CONDITION_METHOD_CALL_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_condition_method_call_chance() {
-    Tunable::construct(CONDITION_METHOD_CALL_CHANCE.p(), string_view::of(c"codegen.condition.method_call_chance"), 0.15, 0.0, 1.0, string_view::of(c"probability that a condition is a call of a method that returns a boolean (s.startsWith(x), re.test(s), m.has(k))"));
+    CONDITION_METHOD_CALL_CHANCE.p().construct(string_view::of(c"codegen.condition.method_call_chance"), 0.15, 0.0, 1.0, string_view::of(c"probability that a condition is a call of a method that returns a boolean (s.startsWith(x), re.test(s), m.has(k))"));
 }
 
 impl CodeGen {
     /// boolean-ish expression
-    pub unsafe fn condition(this: *mut Self, depth: i32) -> *mut Expression {
-        let r = Self::rng(this);
-        if Random::chance(r, Tunable::call(CONDITION_METHOD_CALL_CHANCE.p())) {
-            let call = Self::boolean_method_call(this);
+    pub unsafe fn condition(&self, depth: i32) -> Ptr<Expression> {
+        let r = self.rng();
+        if r.chance(CONDITION_METHOD_CALL_CHANCE.p().call()) {
+            let call = self.boolean_method_call();
             if !call.is_null() {
                 return call;
             }
         }
-        match Random::index(r, 6) {
-            0 | 1 => Self::comparison(this, depth),
+        match r.index(6) {
+            0 | 1 => self.comparison(depth),
             2 => {
-                let id = Self::variable(this, js_type::BOOLEAN);
+                let id = self.variable(js_type::BOOLEAN);
                 if !id.is_null() {
-                    return id as *mut Expression;
+                    return id.cast();
                 }
-                Self::comparison(this, depth)
+                self.comparison(depth)
             }
-            3 => unary(Self::tree(this), UnaryOp::Not, Self::value(this, js_type::UNKNOWN, depth)) as *mut Expression,
+            3 => unary(self.tree(), UnaryOp::Not, self.value(js_type::UNKNOWN, depth)).cast(),
             4 => {
-                let object = Self::object_like(this);
-                binary(
-                    Self::tree(this),
-                    BinaryOp::In,
-                    str_(Self::tree(this), Self::property_name(this)) as *mut Expression,
-                    object,
-                ) as *mut Expression
+                let object = self.object_like();
+                binary(self.tree(), BinaryOp::In, str_(self.tree(), self.property_name()).cast(), object).cast()
             }
-            _ => Self::value(this, js_type::UNKNOWN, depth),
+            _ => self.value(js_type::UNKNOWN, depth),
         }
     }
 
@@ -3376,58 +3043,57 @@ impl CodeGen {
     /// methods applied to foreign receivers), where an exception would
     /// otherwise end the program. `name` is undefined if `init` threw.
     pub unsafe fn declare_guarded(
-        ret: *mut vector<*mut Statement, allocator<*mut Statement>>,
-        this: *mut Self,
-        init: *mut Expression,
+        &self,
+        ret: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+        init: Ptr<Expression>,
         type_: JsType,
         prefix: string_view,
     ) {
-        let name = Builder::fresh_name((*(*this).ctx).builder, prefix);
-        *ret = vector::new();
+        let name = self.ctx.builder.fresh_name(prefix);
+        *ret.m() = vector::new();
         let _out = rt::guard(ret);
-        vector::push_back(ret, let_(Self::tree(this), name, ptr::null_mut()) as *mut Statement);
-        vector::push_back(
-            ret,
+        ret.push_back_move(let_(self.tree(), name, Ptr::null()).cast());
+        ret.push_back_move(
             try_(
-                Self::tree(this),
-                &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[expr_stmt(
-                    Self::tree(this),
-                    assign(Self::tree(this), id(Self::tree(this), name) as *mut Expression, init, AssignOp::Assign)
-                        as *mut Expression,
-                )
-                    as *mut Statement])))
-                .0,
+                self.tree(),
+                Ptr::to(
+                    &mut rt::scoped(vector::from_initializer_list(initializer_list::of(&[expr_stmt(
+                        self.tree(),
+                        assign(self.tree(), id(self.tree(), name).cast(), init, AssignOp::Assign).cast(),
+                    )
+                    .cast()])))
+                    .0,
+                ),
                 string_view::of(c"e"),
-                &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
-                ptr::null_mut(),
-            ) as *mut Statement,
+                Ptr::to(&mut rt::scoped(vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()).0),
+                Ptr::null(),
+            )
+            .cast(),
         );
-        GenContext::declare((*this).ctx, name, type_, false);
-        record_declared_keys((*this).ctx, name, init);
+        self.ctx.declare(name, type_, false);
+        record_declared_keys(self.ctx, name, init);
         core::mem::forget(_out);
     }
 
     /// Declare() or declare_guarded() with the given probability of guarding.
     pub unsafe fn declare_maybe_guarded(
-        this: *mut Self,
-        out: *mut vector<*mut Statement, allocator<*mut Statement>>,
-        init: *mut Expression,
+        &self,
+        out: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+        init: Ptr<Expression>,
         type_: JsType,
         prefix: string_view,
         guard_probability: f64,
     ) {
-        if Random::chance(Self::rng(this), guard_probability) {
-            {
-                rt::object!(
-                    vector<*mut Statement, allocator<*mut Statement>>,
-                    range = Self::declare_guarded(this, init, type_, prefix)
-                );
-                for s in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                    vector::push_back_copy(out, s);
-                }
+        if self.rng().chance(guard_probability) {
+            rt::object!(
+                vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+                range = self.declare_guarded(init, type_, prefix)
+            );
+            for s in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                out.push_back_copy(s);
             }
         } else {
-            vector::push_back(out, Self::declare(this, init, type_, prefix));
+            out.push_back_move(self.declare(init, type_, prefix));
         }
     }
 }
@@ -3435,29 +3101,24 @@ impl CodeGen {
 pub static DECLARE_SHARED_NAME_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_declare_shared_name_chance() {
-    Tunable::construct(DECLARE_SHARED_NAME_CHANCE.p(), string_view::of(c"codegen.declare.shared_name_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that a let or const declaration takes a name of a small shared pool (shadowing) if that is valid at its position"));
+    DECLARE_SHARED_NAME_CHANCE.p().construct(string_view::of(c"codegen.declare.shared_name_chance"), 0.1, 0.0, 1.0, string_view::of(c"probability that a let or const declaration takes a name of a small shared pool (shadowing) if that is valid at its position"));
 }
 
 pub static DECLARE_IMPLICIT_GLOBAL_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_declare_implicit_global_chance() {
-    Tunable::construct(DECLARE_IMPLICIT_GLOBAL_CHANCE.p(), string_view::of(c"codegen.declare.implicit_global_chance"), 0.4, 0.0, 1.0, string_view::of(c"probability that a var statement with a shared name in sloppy code is an assignment to an undeclared name (a new global)"));
+    DECLARE_IMPLICIT_GLOBAL_CHANCE.p().construct(string_view::of(c"codegen.declare.implicit_global_chance"), 0.4, 0.0, 1.0, string_view::of(c"probability that a var statement with a shared name in sloppy code is an assignment to an undeclared name (a new global)"));
 }
 
 impl CodeGen {
     // --- statements ------------------------------------------------------------
 
     /// `let/const/var name = init;` registering the new variable.
-    pub unsafe fn declare(
-        this: *mut Self,
-        init: *mut Expression,
-        type_: JsType,
-        prefix: string_view,
-    ) -> *mut Statement {
-        let r = Self::rng(this);
-        let mut name = Builder::fresh_name((*(*this).ctx).builder, prefix);
+    pub unsafe fn declare(&self, init: Ptr<Expression>, type_: JsType, prefix: string_view) -> Ptr<Statement> {
+        let r = self.rng();
+        let mut name = self.ctx.builder.fresh_name(prefix);
         let mut kind = VariableKind::Let;
-        match Random::index(r, 10) {
+        match r.index(10) {
             0 | 1 => {
                 kind = VariableKind::Const;
             }
@@ -3468,25 +3129,25 @@ impl CodeGen {
         }
         // Shadowing with a shared name. Only lexical declarations: callers cast
         // the result to a VariableDeclaration, and some turn `const` into `let`.
-        if !matches!(kind, VariableKind::Var) && Random::chance(r, Tunable::call(DECLARE_SHARED_NAME_CHANCE.p())) {
-            let shared = Self::shared_name(this, kind, init);
+        if !matches!(kind, VariableKind::Var) && r.chance(DECLARE_SHARED_NAME_CHANCE.p().call()) {
+            let shared = self.shared_name(kind, init);
             if !shared.empty() {
                 name = shared;
             }
         }
-        GenContext::declare((*this).ctx, name, type_, matches!(kind, VariableKind::Const));
-        record_declared_keys((*this).ctx, name, init);
-        declare(Self::tree(this), kind, name, init) as *mut Statement
+        self.ctx.declare(name, type_, matches!(kind, VariableKind::Const));
+        record_declared_keys(self.ctx, name, init);
+        declare(self.tree(), kind, name, init).cast()
     }
 
     /// `var/let/const x = init;` with a name x of a small shared pool, or in
     /// sloppy code `x = init;` for a new global (Fuzzilli's
     /// NamedVariableGenerator). Registers x. nullptr if no such statement is
     /// valid here.
-    pub unsafe fn shared_name_statement(this: *mut Self, init: *mut Expression, type_: JsType) -> *mut Statement {
-        let r = Self::rng(this);
+    pub unsafe fn shared_name_statement(&self, init: Ptr<Expression>, type_: JsType) -> Ptr<Statement> {
+        let r = self.rng();
         let mut kind = VariableKind::Var;
-        match Random::index(r, 4) {
+        match r.index(4) {
             0 => {
                 kind = VariableKind::Let;
             }
@@ -3495,45 +3156,51 @@ impl CodeGen {
             }
             _ => {}
         }
-        if (*(*this).ctx).depth > 0 && matches!(kind, VariableKind::Var) {
-            kind = if Random::coin(r) { VariableKind::Let } else { VariableKind::Const };
+        if self.ctx.depth > 0 && matches!(kind, VariableKind::Var) {
+            kind = if r.coin() { VariableKind::Let } else { VariableKind::Const };
         }
-        let name = Self::shared_name(this, kind, init);
+        let name = self.shared_name(kind, init);
         if name.empty() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         if matches!(kind, VariableKind::Var)
-            && !(*(*this).ctx).syntax.strict
-            && Random::chance(r, Tunable::call(DECLARE_IMPLICIT_GLOBAL_CHANCE.p()))
-            && Self::implicit_global_allowed(this, name)
+            && !self.ctx.syntax.strict
+            && r.chance(DECLARE_IMPLICIT_GLOBAL_CHANCE.p().call())
+            && self.implicit_global_allowed(name)
         {
             // `x = init;` in sloppy code: x becomes a property of the global object.
-            GenContext::declare((*this).ctx, name, type_, false);
+            self.ctx.declare(name, type_, false);
             return expr_stmt(
-                Self::tree(this),
-                assign(Self::tree(this), id(Self::tree(this), name) as *mut Expression, init, AssignOp::Assign)
-                    as *mut Expression,
-            ) as *mut Statement;
+                self.tree(),
+                assign(self.tree(), id(self.tree(), name).cast(), init, AssignOp::Assign).cast(),
+            )
+            .cast();
         }
-        GenContext::declare((*this).ctx, name, type_, matches!(kind, VariableKind::Const));
-        declare(Self::tree(this), kind, name, init) as *mut Statement
+        self.ctx.declare(name, type_, matches!(kind, VariableKind::Const));
+        declare(self.tree(), kind, name, init).cast()
     }
 }
 
 /// The shared names of Declare(), after Fuzzilli's small pool of custom
 /// identifier names (NamedVariableGenerator, CodeGenerators.swift:1650).
-pub static SHARED_NAMES: rt::Const<[*const i8; 6]> =
-    rt::Const::new([c"a".as_ptr(), c"b".as_ptr(), c"c".as_ptr(), c"d".as_ptr(), c"e".as_ptr(), c"f".as_ptr()]);
+pub static SHARED_NAMES: rt::Const<[Ptr<i8>; 6]> = rt::Const::new([
+    Ptr::new(c"a".as_ptr()),
+    Ptr::new(c"b".as_ptr()),
+    Ptr::new(c"c".as_ptr()),
+    Ptr::new(c"d".as_ptr()),
+    Ptr::new(c"e".as_ptr()),
+    Ptr::new(c"f".as_ptr()),
+]);
 
 /// True if `node` contains an identifier named `name`.
-pub unsafe fn mentions(node: *const Node, name: string_view) -> bool {
+pub unsafe fn mentions(node: Ptr<Node>, name: string_view) -> bool {
     let mut found = false;
-    walk(node as *mut Node, {
-        let found = &raw mut found;
-        move |n: *mut Node| -> bool {
-            let id = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>(n);
-            if !id.is_null() && eq((*id).name, name) {
-                *found = true;
+    walk(node, {
+        let found = found.p();
+        move |n: Ptr<Node>| -> bool {
+            let id = n.as_mut::<Identifier, { Identifier::KIND as u8 }>();
+            if !id.is_null() && eq(id.name, name) {
+                *found.m() = true;
             }
             !*found
         }
@@ -3545,46 +3212,43 @@ impl CodeGen {
     /// True if no variable of this mutation and no statement of this block
     /// uses `name`. With `hoists` (a `var`), the statements of the tree block
     /// count even inside nested generated code.
-    pub unsafe fn name_is_free_here(this: *mut Self, name: string_view, hoists: bool) -> bool {
-        if (*(*this).ctx).body_used || (hoists && (*(*this).ctx).depth > 0) {
+    pub unsafe fn name_is_free_here(&self, name: string_view, hoists: bool) -> bool {
+        if self.ctx.body_used || (hoists && self.ctx.depth > 0) {
             return false;
         }
         // A variable of this mutation: it can be in the same block. In a nested
         // block, an outer variable can be used before or after body().
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            if eq((*v).name, name) && ((*(*this).ctx).depth > 0 || (*v).binding.is_null()) {
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            if eq(v.name, name) && (self.ctx.depth > 0 || v.binding.is_null()) {
                 return false;
             }
         }
         // Earlier statements of this block in this mutation.
-        if !(*(*this).ctx).out.is_null() {
-            let mut begin = vector::begin_mut((*(*this).ctx).out);
-            let end = vector::end_mut((*(*this).ctx).out);
+        if !self.ctx.out.is_null() {
+            let begin = self.ctx.out.begin_mut();
+            let end = self.ctx.out.end_mut();
             while !eq_wrap_iter(begin, end) {
-                let s = *begin.deref() as *const Statement;
-                if mentions(s as *const Node, name) {
+                let s = *begin.deref();
+                if mentions(s.cast(), name) {
                     return false;
                 }
-                __wrap_iter::<*mut *mut Statement>::inc(&raw mut begin);
+                begin.inc();
             }
         }
-        if !BuilderSlot::valid(&raw const (*(*this).ctx).slot) || ((*(*this).ctx).depth > 0 && !hoists) {
+        if !self.ctx.slot.valid() || (self.ctx.depth > 0 && !hoists) {
             // A block that this mutation makes: the tree has nothing in it.
             return true;
         }
         // The statements of the tree block, before and after the slot: a new
         // binding would capture their references.
-        let mut begin = vector::begin_mut((*(*this).ctx).slot.list);
-        let end = vector::end_mut((*(*this).ctx).slot.list);
+        let begin = self.ctx.slot.list.begin_mut();
+        let end = self.ctx.slot.list.end_mut();
         while !eq_wrap_iter(begin, end) {
-            let s = *begin.deref() as *const Statement;
-            if mentions(s as *const Node, name) {
+            let s = *begin.deref();
+            if mentions(s.cast(), name) {
                 return false;
             }
-            __wrap_iter::<*mut *mut Statement>::inc(&raw mut begin);
+            begin.inc();
         }
         true
     }
@@ -3593,116 +3257,115 @@ impl CodeGen {
     /// pool for a declaration of `kind` with `init` at this position. It
     /// returns an empty name if such a declaration can be a syntax_error. It
     /// also does so if the declaration can put a reference into a TDZ.
-    pub unsafe fn shared_name(this: *mut Self, kind: VariableKind, init: *const Expression) -> string_view {
+    pub unsafe fn shared_name(&self, kind: VariableKind, init: Ptr<Expression>) -> string_view {
         let name = string_view::from_value(
-            *(SHARED_NAMES.p() as *const *const i8).add(Random::index(Self::rng(this), rt::len(SHARED_NAMES.p()))),
+            *SHARED_NAMES.p().cast::<Ptr<i8>>().add(self.rng().index(rt::len(SHARED_NAMES.p()))),
         );
         let hoists = matches!(kind, VariableKind::Var);
         // The case clauses of a switch share one scope. But each clause has a
         // context of its own, so a sibling clause can declare the name too.
-        if (*(*this).ctx).syntax.in_switch
-            || mentions(init as *const Node, name)
-            || !Self::name_is_free_here(this, name, hoists)
-        {
+        if self.ctx.syntax.in_switch || mentions(init.cast(), name) || !self.name_is_free_here(name, hoists) {
             return string_view::new();
         }
-        if !BuilderSlot::valid(&raw const (*(*this).ctx).slot) {
+        if !self.ctx.slot.valid() {
             return name;
         }
         // The tree scopes from the slot. `let x` and `const x` are SyntaxErrors
         // if the scope of the slot declares x (a parameter too). `var x` is a
         // syntax_error if a block between the slot and the var scope declares x.
         // It is also a syntax_error if the var scope has a lexical binding x.
-        let analysis = Builder::scopes((*(*this).ctx).builder);
-        let here = ScopeAnalysis::scope_of(analysis, (*(*this).ctx).slot.owner) as *const Scope;
+        let analysis = self.ctx.builder.scopes();
+        let here = analysis.scope_of(self.ctx.slot.owner);
         if !hoists
-            && (*(*this).ctx).depth == 0
+            && self.ctx.depth == 0
             && !here.is_null()
-            && !(*here).parent.is_null()
-            && (matches!((*here).kind, ScopeKind::FunctionBody) || matches!((*(*here).parent).kind, ScopeKind::Catch))
-            && raw_hash_set_2::contains::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
-                &raw const (*(*here).parent).by_name.base.base,
-                &raw const name,
-            )
+            && !here.parent.is_null()
+            && (matches!(here.kind, ScopeKind::FunctionBody) || matches!(here.parent.kind, ScopeKind::Catch))
+            && raw_hash_set_2::<FlatHashMapPolicy<string_view, Ptr<Binding>>>::contains::<
+                string_view,
+                map_slot_type<string_view, Ptr<Binding>>,
+                (),
+            >(&here.parent.by_name, name.p())
         {
             // `function f(x = 1) { let x; }` and `catch (x) { let x; }`.
             return string_view::new();
         }
         let mut scope = here;
         while !scope.is_null() {
-            let it = raw_hash_set_2::find::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
-                &raw const (*scope).by_name.base.base,
-                &raw const name,
-            );
-            if ne_const_iterator(
-                &raw const it,
-                &raw_hash_set_2::end::<map_slot_type<string_view, *mut Binding>>(&raw const (*scope).by_name.base.base),
+            let it = raw_hash_set_2::<FlatHashMapPolicy<string_view, Ptr<Binding>>>::find::<
+                string_view,
+                map_slot_type<string_view, Ptr<Binding>>,
+                StringHash,
+            >(&scope.by_name, name.p());
+            if ne_const_iterator_2(
+                it.p(),
+                Ptr::to(&mut raw_hash_set_2::<FlatHashMapPolicy<string_view, Ptr<Binding>>>::end::<
+                    map_slot_type<string_view, Ptr<Binding>>,
+                >(&scope.by_name)),
             ) {
                 if !hoists {
-                    return if scope == here && (*(*this).ctx).depth == 0 { string_view::new() } else { name };
+                    return if scope == here && self.ctx.depth == 0 { string_view::new() } else { name };
                 }
-                let b = (*raw_hash_set_const_iterator::arrow::<string_view, *mut Binding>(&raw const it)).second
-                    as *const Binding;
-                let var_like = matches!((*b).kind, BindingKind::Var | BindingKind::Parameter | BindingKind::Function);
-                return if Scope::is_var_scope(scope) && var_like { name } else { string_view::new() };
+                let b = it.arrow().second;
+                let var_like = matches!(b.kind, BindingKind::Var | BindingKind::Parameter | BindingKind::Function);
+                return if scope.is_var_scope() && var_like { name } else { string_view::new() };
             }
-            if !hoists || Scope::is_var_scope(scope) {
+            if !hoists || scope.is_var_scope() {
                 break;
             }
-            scope = (*scope).parent;
+            scope = scope.parent;
         }
         name
     }
 
     /// True if `x = v;` with this name creates a global property: no binding
     /// of the name is in scope, and no scope is dynamic.
-    pub unsafe fn implicit_global_allowed(this: *mut Self, name: string_view) -> bool {
+    pub unsafe fn implicit_global_allowed(&self, name: string_view) -> bool {
         // No binding of this name can be in scope. The assignment must create a
         // property of the global object. It must not store to a constant or into
         // the TDZ of a lexical binding.
-        for v in rt::each(
-            vector::begin_mut(&raw mut (*(*this).ctx).visible).__i,
-            vector::end_mut(&raw mut (*(*this).ctx).visible).__i,
-        ) {
-            if eq((*v).name, name) {
+        for v in rt::each(self.ctx.visible.begin_mut().__i, self.ctx.visible.end_mut().__i) {
+            if eq(v.name, name) {
                 return false;
             }
         }
-        if !BuilderSlot::valid(&raw const (*(*this).ctx).slot) {
+        if !self.ctx.slot.valid() {
             return true;
         }
-        let analysis = Builder::scopes((*(*this).ctx).builder);
-        let mut scope = ScopeAnalysis::scope_of(analysis, (*(*this).ctx).slot.owner) as *const Scope;
+        let analysis = self.ctx.builder.scopes();
+        let mut scope = analysis.scope_of(self.ctx.slot.owner);
         while !scope.is_null() {
-            if raw_hash_set_2::contains::<_, map_slot_type<string_view, *mut Binding>, (), (), (), StringHash>(
-                &raw const (*scope).by_name.base.base,
-                &raw const name,
-            ) || Scope::is_dynamic(scope)
+            if raw_hash_set_2::<FlatHashMapPolicy<string_view, Ptr<Binding>>>::contains::<
+                string_view,
+                map_slot_type<string_view, Ptr<Binding>>,
+                (),
+            >(&scope.by_name, name.p())
+                || scope.is_dynamic()
             {
                 return false;
             }
-            scope = (*scope).parent;
+            scope = scope.parent;
         }
         true
     }
 
     /// Statements for a nested body (function/loop), via the generator set.
     pub unsafe fn body(
-        ret: *mut vector<*mut Statement, allocator<*mut Statement>>,
-        this: *mut Self,
-        nested: *mut GenContext,
+        &self,
+        ret: Ptr<vector<Ptr<Statement>, allocator<Ptr<Statement>>>>,
+        nested: Ptr<GenContext>,
         count: i32,
     ) {
-        *ret = vector::new();
+        *ret.m() = vector::new();
         let _body = rt::guard(ret);
-        if (*nested).depth > (*nested).max_depth {
+        if nested.depth > nested.max_depth {
             core::mem::forget(_body);
             return;
         }
-        (*nested).out = ret;
-        GeneratorSet::generate((*(*this).ctx).generators, nested, count, ret);
-        (*nested).out = ptr::null_mut();
-        (*nested).body_used = true;
+        nested.m().out = ret;
+        self.ctx.generators.generate(nested, count, ret);
+        nested.m().out = Ptr::null();
+        nested.m().body_used = true;
         core::mem::forget(_body);
     }
 }
@@ -3710,8 +3373,7 @@ impl CodeGen {
 pub static CALL_SPREAD_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_call_spread_chance() {
-    Tunable::construct(
-        CALL_SPREAD_CHANCE.p(),
+    CALL_SPREAD_CHANCE.p().construct(
         string_view::of(c"codegen.call.spread_chance"),
         0.05,
         0.0,
@@ -3723,8 +3385,7 @@ pub unsafe fn start_call_spread_chance() {
 pub static CALL_TYPED_ARGUMENT_CHANCE: rt::Global<Tunable> = rt::Global::zeroed();
 
 pub unsafe fn start_call_typed_argument_chance() {
-    Tunable::construct(
-        CALL_TYPED_ARGUMENT_CHANCE.p(),
+    CALL_TYPED_ARGUMENT_CHANCE.p().construct(
         string_view::of(c"codegen.call.typed_argument_chance"),
         0.8,
         0.0,
@@ -3737,25 +3398,22 @@ impl CodeGen {
     /// Arguments for parameters of the given types: most arguments have the
     /// type of their parameter, the others have any type.
     pub unsafe fn arguments_for(
-        ret: *mut vector<*mut Expression, allocator<*mut Expression>>,
-        this: *mut Self,
-        types: *const vector<u8, allocator<u8>>,
+        &self,
+        ret: Ptr<vector<Ptr<Expression>, allocator<Ptr<Expression>>>>,
+        types: Ptr<vector<u8, allocator<u8>>>,
     ) {
-        let r = Self::rng(this);
-        *ret = vector::new();
+        let r = self.rng();
+        *ret.m() = vector::new();
         let _args = rt::guard(ret);
-        vector::reserve(ret, vector::size(types));
-        for type_ in rt::values(vector::begin(types).__i, vector::end(types).__i) {
-            if type_ != js_type::UNKNOWN && Random::chance(r, Tunable::call(CALL_TYPED_ARGUMENT_CHANCE.p())) {
+        ret.reserve(types.size());
+        for type_ in rt::values(types.begin().__i, types.end().__i) {
+            if type_ != js_type::UNKNOWN && r.chance(CALL_TYPED_ARGUMENT_CHANCE.p().call()) {
                 // A visible variable of the type first: it gives the same value (and
                 // the same map) to each call.
-                let id = Self::variable(this, type_);
-                vector::<*mut Expression, allocator<*mut Expression>>::push_back(
-                    ret,
-                    if !id.is_null() { id as *mut Expression } else { Self::value(this, type_, 1) },
-                );
+                let id = self.variable(type_);
+                ret.push_back_move(if !id.is_null() { id.cast() } else { self.value(type_, 1) });
             } else {
-                vector::push_back(ret, Self::value(this, js_type::UNKNOWN, 1));
+                ret.push_back_move(self.value(js_type::UNKNOWN, 1));
             }
         }
         core::mem::forget(_args);
@@ -3763,25 +3421,25 @@ impl CodeGen {
 
     /// A call of `callee` with random arguments. If `callee` names a function
     /// with known parameter types (Builder::info_of), the arguments follow them.
-    pub unsafe fn call_with_arguments(this: *mut Self, callee: *mut Expression, max_args: i32) -> *mut CallExpression {
-        let mut info: *const BindingInfo = ptr::null();
-        let id = Node::as_mut::<Identifier, { Identifier::KIND as u8 }>(callee as *mut Node);
+    pub unsafe fn call_with_arguments(&self, callee: Ptr<Expression>, max_args: i32) -> Ptr<CallExpression> {
+        let mut info: Ptr<BindingInfo> = Ptr::null();
+        let id = callee.as_mut::<Identifier, { Identifier::KIND as u8 }>();
         if !id.is_null() {
-            info = Builder::info_of((*(*this).ctx).builder, (*id).name);
+            info = self.ctx.builder.info_of(id.name);
         }
-        let mut args = rt::room!(vector<*mut Expression, allocator<*mut Expression>>);
-        if !info.is_null() && !vector::empty(&raw const (*info).parameters) {
-            Self::arguments_for(&raw mut args, this, &raw const (*info).parameters);
+        let mut args = rt::room!(vector<Ptr<Expression>, allocator<Ptr<Expression>>>);
+        if !info.is_null() && !info.parameters.empty() {
+            self.arguments_for(args.p(), info.parameters.p());
         } else {
-            Self::arguments_i32(&raw mut args, this, 0, max_args);
+            self.arguments_i32(args.p(), 0, max_args);
         }
-        let _args = rt::guard(&raw mut args);
-        if Random::chance(Self::rng(this), Tunable::call(CALL_SPREAD_CHANCE.p())) {
-            let id = Self::variable(this, js_type::ARRAY);
+        let _args = rt::guard(args.p());
+        if self.rng().chance(CALL_SPREAD_CHANCE.p().call()) {
+            let id = self.variable(js_type::ARRAY);
             if !id.is_null() {
-                vector::push_back(&raw mut args, spread(Self::tree(this), id as *mut Expression) as *mut Expression);
+                args.push_back_move(spread(self.tree(), id.cast()).cast());
             }
         }
-        call(Self::tree(this), callee, &mut rt::scoped(vector::new_move(&raw mut args)).0)
+        call(self.tree(), callee, Ptr::to(&mut rt::scoped(vector::new_move(args.p())).0))
     }
 }

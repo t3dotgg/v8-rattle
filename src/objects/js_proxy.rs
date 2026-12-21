@@ -12,7 +12,9 @@ use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::TaggedUnion;
 use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::JSPrototype;
-use rt::offset_of;
+use rt::{Place as _, Text as _, offset_of};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,6 +24,8 @@ pub struct JSProxy {
     pub handler: TaggedMember<JSPrototype>,
     pub flags: i32,
 }
+
+rt::derives!(JSProxy, base: JSReceiver);
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -68,6 +72,8 @@ pub struct JSProxyRevocableResult {
     pub base: JSObject,
 }
 
+rt::derives!(JSProxyRevocableResult, base: JSObject);
+
 impl JSProxyRevocableResult {
     pub const PROXY_SLOT_INDEX: i32 = 0;
 
@@ -88,32 +94,32 @@ impl JSProxy {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn target(this: *const Self) -> TaggedUnion<JSPrototype> { (*this).target.load_2() }
+    pub unsafe fn target(&self) -> TaggedUnion<JSPrototype> { self.target.load_2() }
 
     #[inline]
-    pub unsafe fn set_target(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).target, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_target(&self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
+        self.target.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn handler(this: *const Self) -> TaggedUnion<JSPrototype> { (*this).handler.load_2() }
+    pub unsafe fn handler(&self) -> TaggedUnion<JSPrototype> { self.handler.load_2() }
 
     #[inline]
-    pub unsafe fn set_handler(this: *mut Self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).handler, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_handler(&self, value: TaggedUnion<JSPrototype>, mode: WriteBarrierMode) {
+        self.handler.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> i32 { (*this).flags }
+    pub unsafe fn flags(&self) -> i32 { self.flags }
 
     #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: i32) { (*this).flags = value; }
+    pub unsafe fn set_flags(&self, value: i32) { self.m().flags = value; }
 
     #[inline(always)]
-    pub unsafe fn is_revocable(this: *const Self) -> bool {
-        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(Self::flags(this) as u32)
+    pub unsafe fn is_revocable(&self) -> bool {
+        <BitField<bool, 0, 1>>::decode::<{ <BitField<bool, 0, 1>>::MASK_BOOL }>(self.flags() as u32)
     }
 
     #[inline(always)]
-    pub unsafe fn is_revoked(this: *const Self) -> bool { !is_js_receiver_heap_object(Self::handler(this).base) }
+    pub unsafe fn is_revoked(&self) -> bool { !is_js_receiver_heap_object(self.handler().base) }
 }

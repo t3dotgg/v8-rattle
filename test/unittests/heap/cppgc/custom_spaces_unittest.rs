@@ -5,16 +5,12 @@
 // From test/unittests/heap/cppgc/custom-spaces-unittest.cc
 
 use std::ptr;
-use crate::include::cppgc::allocation::{
-    AllocationDispatcher, AllocationDispatcher_2, CanContainMixins, make_garbage_collected_allocation_handle,
-};
+use crate::include::cppgc::allocation::make_garbage_collected;
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::cppgc::custom_space::{CustomSpace, CustomSpaceIndex};
 use crate::include::cppgc::heap::{Heap, HeapOptions};
-use crate::include::cppgc::internal::finalizer_trait::Dtor;
-use crate::include::cppgc::platform::Platform;
 use crate::lib::memory::{
-    Delete, UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest,
+    UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest,
     UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest,
     UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest,
     UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest,
@@ -23,30 +19,25 @@ use crate::lib::memory::{
     unique_ptr,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::vector::VectorCustomSpaceBase;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
-use crate::src::heap::cppgc_internal::heap_space::BaseSpace;
 use crate::src::heap::cppgc_internal::raw_heap::{NUMBER_OF_REGULAR_SPACES_STATIC, RawHeap, RegularSpaceType};
-use crate::test_::unittests::copies::include::cppgc::allocation::AllocationDispatcherCustomSpace1;
+use crate::test_::unittests::copies::include::cppgc::custom_space::SUPPORTS_COMPACTION;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     get_type_id_test_with_heap_with_compactable_custom_spaces, get_type_id_test_with_heap_with_custom_spaces,
 };
 use crate::test_::unittests::heap::cppgc::tests::{TEST_WITH_PLATFORM_PLATFORM, TestWithPlatform};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, cmp_helper_ne_5,
+    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, UnitTest, cmp_helper_ne_ptr, expect_eq, expect_eq_2,
+    expect_false, expect_false_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,24 +45,22 @@ pub struct CustomSpace1 {
     pub base: CustomSpace<CustomSpace1>,
 }
 
+rt::derives!(CustomSpace1, base: CustomSpace<CustomSpace1>);
+
 impl CustomSpace1 {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = rt::table!(CUSTOM_SPACE1_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CUSTOM_SPACE1_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CustomSpace1Vtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CustomSpace1Vtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
-}
+    pub unsafe fn destroy(&self) { CustomSpace::<Self>::destroy(self); }
 
-rt::forward!(CustomSpace1 as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CustomSpace1 {
     pub const SPACE_INDEX: usize = 0;
 }
 
@@ -88,16 +77,16 @@ pub static CUSTOM_SPACE1_VTABLE: rt::Const<(rt::VTable<CustomSpace1Vtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CustomSpace1Vtable {
-        destroy: CustomSpace1::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CustomSpace1::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_custom_space_index: |p0| unsafe {
-            CustomSpace::<CustomSpace1>::get_custom_space_index(p0 as *const CustomSpace<CustomSpace1>)
+            Ptr::new(p0 as *mut CustomSpace<CustomSpace1>).get_custom_space_index::<{ CustomSpace1::SPACE_INDEX }>()
         },
         is_compactable: |p0| unsafe {
-            CustomSpace::<CustomSpace1>::is_compactable(p0 as *const CustomSpace<CustomSpace1>)
+            Ptr::new(p0 as *mut CustomSpace<CustomSpace1>).is_compactable::<{ SUPPORTS_COMPACTION }>()
         },
     },
 },));
@@ -108,24 +97,22 @@ pub struct CustomSpace2 {
     pub base: CustomSpace<CustomSpace2>,
 }
 
+rt::derives!(CustomSpace2, base: CustomSpace<CustomSpace2>);
+
 impl CustomSpace2 {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = rt::table!(CUSTOM_SPACE2_VTABLE);
+        this.vptr = Ptr::new(rt::table!(CUSTOM_SPACE2_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CustomSpace2Vtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CustomSpace2Vtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
-}
+    pub unsafe fn destroy(&self) { CustomSpace::<Self>::destroy(self); }
 
-rt::forward!(CustomSpace2 as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CustomSpace2 {
     pub const SPACE_INDEX: usize = 1;
 }
 
@@ -142,16 +129,16 @@ pub static CUSTOM_SPACE2_VTABLE: rt::Const<(rt::VTable<CustomSpace2Vtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CustomSpace2Vtable {
-        destroy: CustomSpace2::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CustomSpace2::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         get_custom_space_index: |p0| unsafe {
-            CustomSpace::<CustomSpace2>::get_custom_space_index(p0 as *const CustomSpace<CustomSpace2>)
+            Ptr::new(p0 as *mut CustomSpace<CustomSpace2>).get_custom_space_index::<{ CustomSpace2::SPACE_INDEX }>()
         },
         is_compactable: |p0| unsafe {
-            CustomSpace::<CustomSpace2>::is_compactable(p0 as *const CustomSpace<CustomSpace2>)
+            Ptr::new(p0 as *mut CustomSpace<CustomSpace2>).is_compactable::<{ SUPPORTS_COMPACTION }>()
         },
     },
 },));
@@ -165,57 +152,45 @@ pub struct TestWithHeapWithCustomSpaces {
     pub heap: unique_ptr<Heap, default_delete<Heap>>,
 }
 
+rt::derives!(TestWithHeapWithCustomSpaces, base: TestWithPlatform);
+
 impl TestWithHeapWithCustomSpaces {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).heap);
-        TestWithPlatform::destroy(this as *mut TestWithPlatform);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE));
+        self.heap.destroy::<(), (), (), ()>();
+        TestWithPlatform::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE);
-        (*this).heap = unique_ptr::new();
+    pub unsafe fn construct(&self) {
+        TestWithPlatform::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE));
+        self.m().heap = unique_ptr::<Heap, default_delete<Heap>>::new();
         rt::scoped!(HeapOptions, options = HeapOptions::new());
-        VectorCustomSpaceBase::emplace_back_custom_space1(
-            &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<_, unique_ptr<CustomSpace1, default_delete<CustomSpace1>>>(
-                CustomSpace1::new(),
-            ))
-            .0,
-        );
-        VectorCustomSpaceBase::emplace_back_custom_space2(
-            &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<_, unique_ptr<CustomSpace2, default_delete<CustomSpace2>>>(
-                CustomSpace2::new(),
-            ))
-            .0,
-        );
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut (*this).heap,
+        options.custom_spaces.emplace_back_with_arg::<unique_ptr<CustomSpace1, default_delete<CustomSpace1>>, Ptr<unique_ptr<CustomSpace1, default_delete<CustomSpace1>>>>(Ptr::to(&mut rt::scoped(make_unique::<_, unique_ptr<CustomSpace1, default_delete<CustomSpace1>>>(CustomSpace1::new())).0));
+        options.custom_spaces.emplace_back_with_arg::<unique_ptr<CustomSpace2, default_delete<CustomSpace2>>, Ptr<unique_ptr<CustomSpace2, default_delete<CustomSpace2>>>>(Ptr::to(&mut rt::scoped(make_unique::<_, unique_ptr<CustomSpace2, default_delete<CustomSpace2>>>(CustomSpace2::new())).0));
+        self.heap.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(Heap::create(
-                <shared_ptr<Platform>>::from_shared_ptr_copy(*TEST_WITH_PLATFORM_PLATFORM.p()),
-                &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0,
+                shared_ptr::from_shared_ptr_copy(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                Ptr::to(&mut rt::scoped(HeapOptions::new_move(options.p())).0),
             ))
             .0,
-        );
-        *G_DESTRUCTOR_CALLCOUNT.p() = 0;
+        ));
+        *G_DESTRUCTOR_CALLCOUNT.p().m() = 0;
     }
 
     #[inline]
-    pub unsafe fn precise_gc(this: *mut Self) {
-        Heap::force_garbage_collection_slow(
-            (*this).heap.arrow(),
-            TestInfo::name(UnitTest::current_test_info(UnitTest::get_instance())),
-            c"Testing".as_ptr(),
+    pub unsafe fn precise_gc(&self) {
+        self.heap.force_garbage_collection_slow(
+            UnitTest::get_instance().current_test_info().name(),
+            c"Testing".p(),
             EmbedderStackState::NoHeapPointers,
         );
     }
 
     #[inline]
-    pub unsafe fn get_heap(this: *const Self) -> *mut Heap { (*this).heap.get() }
+    pub unsafe fn get_heap(&self) -> Ptr<Heap> { self.heap.get() }
 }
 
 #[repr(C)]
@@ -234,15 +209,18 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_VTABLE: rt::Const<(rt::VTable<TestW
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: TestWithHeapWithCustomSpacesVtable {
-            destroy: TestWithHeapWithCustomSpaces::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                TestWithHeapWithCustomSpaces::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -260,12 +238,8 @@ pub struct CustomGCed1 {
 
 impl CustomGCed1 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
-    }
+    pub unsafe fn destroy(&self) { *G_DESTRUCTOR_CALLCOUNT.p().m() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
 }
-
-rt::forward!(CustomGCed1 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -275,12 +249,8 @@ pub struct CustomGCed2 {
 
 impl CustomGCed2 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
-    }
+    pub unsafe fn destroy(&self) { *G_DESTRUCTOR_CALLCOUNT.p().m() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
 }
-
-rt::forward!(CustomGCed2 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -290,12 +260,8 @@ pub struct CustomGCedFinal1 {
 
 impl CustomGCedFinal1 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
-    }
+    pub unsafe fn destroy(&self) { *G_DESTRUCTOR_CALLCOUNT.p().m() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
 }
-
-rt::forward!(CustomGCedFinal1 as Dtor: dtor(this: *mut Self) = Self::destroy);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -305,14 +271,10 @@ pub struct CustomGCedFinal2 {
 
 impl CustomGCedFinal2 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *G_DESTRUCTOR_CALLCOUNT.p() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1);
-    }
+    pub unsafe fn destroy(&self) { *G_DESTRUCTOR_CALLCOUNT.p().m() = (*G_DESTRUCTOR_CALLCOUNT.p()).wrapping_add(1); }
 }
 
-rt::forward!(CustomGCedFinal2 as Dtor: dtor(this: *mut Self) = Self::destroy);
-
-pub const DOUBLE_WORD: usize = 2 * size_of::<*mut rt::c_void>();
+pub const DOUBLE_WORD: usize = 2 * size_of::<Ptr<rt::c_void>>();
 
 #[repr(C, align(16))]
 #[derive(Clone, Copy)]
@@ -326,133 +288,64 @@ pub struct TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest {
     pub base: TestWithHeapWithCustomSpaces,
 }
 
+rt::derives!(TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest, base: TestWithHeapWithCustomSpaces);
+
 impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let regular = make_garbage_collected_allocation_handle::<
-            RegularGCed,
-            AllocationDispatcher<RegularGCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        let custom1 = make_garbage_collected_allocation_handle::<
-            CustomGCed1,
-            AllocationDispatcher_2<CustomGCed1, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        let custom2 = make_garbage_collected_allocation_handle::<
-            CustomGCed2,
-            AllocationDispatcher_2<CustomGCed2, CustomSpace2>,
-            { CustomSpace2::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
-                c"NormalPage::FromPayload(custom1)->space().index()".as_ptr(),
-                NUMBER_OF_REGULAR_SPACES_STATIC.p(),
-                &BaseSpace::index(BasePage::space(BasePage::from_payload_mut(custom1 as *mut rt::c_void))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        123,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"RawHeap::kNumberOfRegularSpaces + 1".as_ptr(),
-                c"NormalPage::FromPayload(custom2)->space().index()".as_ptr(),
-                &(RawHeap::NUMBER_OF_REGULAR_SPACES + 1),
-                &BaseSpace::index(BasePage::space(BasePage::from_payload_mut(custom2 as *mut rt::c_void))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        125,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(RawHeap::RegularSpaceType::kNormal1)".as_ptr(),
-                c"NormalPage::FromPayload(regular)->space().index()".as_ptr(),
-                &(RegularSpaceType::Normal1 as usize),
-                &BaseSpace::index(BasePage::space(BasePage::from_payload_mut(regular as *mut rt::c_void))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        127,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let regular = make_garbage_collected::<RegularGCed>(self.get_heap().get_allocation_handle());
+        let custom1 = make_garbage_collected::<CustomGCed1>(self.get_heap().get_allocation_handle());
+        let custom2 = make_garbage_collected::<CustomGCed2>(self.get_heap().get_allocation_handle());
+        expect_eq!(
+            NUMBER_OF_REGULAR_SPACES_STATIC.p(),
+            Ptr::to(&mut BasePage::from_payload_mut(custom1.cast()).space().index()),
+            usize,
+            usize,
+            c"RawHeap::kNumberOfRegularSpaces",
+            c"NormalPage::FromPayload(custom1)->space().index()",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            123
+        );
+        expect_eq!(
+            Ptr::to(&mut (RawHeap::NUMBER_OF_REGULAR_SPACES + 1)),
+            Ptr::to(&mut BasePage::from_payload_mut(custom2.cast()).space().index()),
+            usize,
+            usize,
+            c"RawHeap::kNumberOfRegularSpaces + 1",
+            c"NormalPage::FromPayload(custom2)->space().index()",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            125
+        );
+        expect_eq_2!(
+            Ptr::to(&mut (RegularSpaceType::Normal1 as usize)),
+            Ptr::to(&mut BasePage::from_payload_mut(regular.cast()).space().index()),
+            usize,
+            usize,
+            c"static_cast<size_t>(RawHeap::RegularSpaceType::kNormal1)",
+            c"NormalPage::FromPayload(regular)->space().index()",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            127
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCustomSpaces".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 115)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 115), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 115), UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateOnCustomSpaces".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 115)).0), get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 115), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 115), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_test())).0).release().cast())
     };
 }
 
 impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::construct(this as *mut TestWithHeapWithCustomSpaces);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapWithCustomSpaces::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::destroy(this as *mut TestWithHeapWithCustomSpaces);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapWithCustomSpaces::destroy(self); }
 }
 
 #[repr(C)]
@@ -473,15 +366,18 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTestVtable {
-        destroy: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -491,52 +387,32 @@ pub struct TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTes
     pub base: TestWithHeapWithCustomSpaces,
 }
 
+rt::derives!(TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest, base: TestWithHeapWithCustomSpaces);
+
 impl TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let custom_aligned = make_garbage_collected_allocation_handle::<
-            CustomGCedWithDoubleWordAlignment,
-            AllocationDispatcherCustomSpace1,
-            0,
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"reinterpret_cast<uintptr_t>(custom_aligned) & kAlignmentMask".as_ptr(),
-                &0,
-                &(custom_aligned as usize & ALIGNMENT_MASK),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        135,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let custom_aligned =
+            make_garbage_collected::<CustomGCedWithDoubleWordAlignment>(self.get_heap().get_allocation_handle());
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut (custom_aligned.raw() as usize & ALIGNMENT_MASK)),
+            u32,
+            usize,
+            c"0u",
+            c"reinterpret_cast<uintptr_t>(custom_aligned) & kAlignmentMask",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            135
+        );
     }
 }
 
 pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUSTOM_SPACE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_allocate_double_word_aligned_on_custom_space_test_test_info() {
-    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUSTOM_SPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateDoubleWordAlignedOnCustomSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 130)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 130), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 130), UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>::new_test_with_heap_with_custom_spaces_allocate_double_word_aligned_on_custom_space_test())).0) as *mut TestFactoryBase)
+    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUSTOM_SPACE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateDoubleWordAlignedOnCustomSpace".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 130)).0), get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 130), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 130), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest>::new_test_with_heap_with_custom_spaces_allocate_double_word_aligned_on_custom_space_test())).0).release().cast())
     };
 }
 
@@ -544,16 +420,15 @@ pub const ALIGNMENT_MASK: usize = DOUBLE_WORD - 1;
 
 impl TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::construct(this as *mut TestWithHeapWithCustomSpaces);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUSTOM_SPACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapWithCustomSpaces::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUSTOM_SPACE_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::destroy(this as *mut TestWithHeapWithCustomSpaces);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapWithCustomSpaces::destroy(self); }
 }
 
 #[repr(C)]
@@ -575,15 +450,18 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_DOUBLE_WORD_ALIGNED_ON_CUS
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTestVtable {
-        destroy: TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithHeapWithCustomSpacesAllocateDoubleWordAlignedOnCustomSpaceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -593,135 +471,79 @@ pub struct TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest {
     pub base: TestWithHeapWithCustomSpaces,
 }
 
+rt::derives!(TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest, base: TestWithHeapWithCustomSpaces);
+
 impl TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let regular = make_garbage_collected_allocation_handle::<
-            RegularGCed,
-            AllocationDispatcher<RegularGCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        let custom1 = make_garbage_collected_allocation_handle::<
-            CustomGCed1,
-            AllocationDispatcher_2<CustomGCed1, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        let custom2 = make_garbage_collected_allocation_handle::<
-            CustomGCed2,
-            AllocationDispatcher_2<CustomGCed2, CustomSpace2>,
-            { CustomSpace2::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
+    pub unsafe fn test_body(&self) {
+        let regular = make_garbage_collected::<RegularGCed>(self.get_heap().get_allocation_handle());
+        let custom1 = make_garbage_collected::<CustomGCed1>(self.get_heap().get_allocation_handle());
+        let custom2 = make_garbage_collected::<CustomGCed2>(self.get_heap().get_allocation_handle());
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5(
-                &raw mut gtest_ar,
-                c"NormalPage::FromPayload(regular)".as_ptr(),
-                c"NormalPage::FromPayload(custom1)".as_ptr(),
-                &BasePage::from_payload_mut(regular as *mut rt::c_void),
-                &BasePage::from_payload_mut(custom1 as *mut rt::c_void),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_ptr::<BasePage>(c"NormalPage::FromPayload(regular)".p(), c"NormalPage::FromPayload(custom1)".p(), Ptr::to(&mut BasePage::from_payload_mut(regular.cast())), Ptr::to(&mut BasePage::from_payload_mut(custom1.cast()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(),
                         145,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5(
-                &raw mut gtest_ar,
-                c"NormalPage::FromPayload(regular)".as_ptr(),
-                c"NormalPage::FromPayload(custom2)".as_ptr(),
-                &BasePage::from_payload_mut(regular as *mut rt::c_void),
-                &BasePage::from_payload_mut(custom2 as *mut rt::c_void),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_ptr::<BasePage>(c"NormalPage::FromPayload(regular)".p(), c"NormalPage::FromPayload(custom2)".p(), Ptr::to(&mut BasePage::from_payload_mut(regular.cast())), Ptr::to(&mut BasePage::from_payload_mut(custom2.cast()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
+                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(),
                         146,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            cmp_helper_ne_5(
-                &raw mut gtest_ar,
-                c"NormalPage::FromPayload(custom1)".as_ptr(),
-                c"NormalPage::FromPayload(custom2)".as_ptr(),
-                &BasePage::from_payload_mut(custom1 as *mut rt::c_void),
-                &BasePage::from_payload_mut(custom2 as *mut rt::c_void),
+        rt::object!(AssertionResult, mut gtest_ar = cmp_helper_ne_ptr::<BasePage>(c"NormalPage::FromPayload(custom1)".p(), c"NormalPage::FromPayload(custom2)".p(), Ptr::to(&mut BasePage::from_payload_mut(custom1.cast())), Ptr::to(&mut BasePage::from_payload_mut(custom2.cast()))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(),
+                    147,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        147,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
 pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAGES_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_different_spaces_uses_different_pages_test_test_info() {
-    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAGES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DifferentSpacesUsesDifferentPages".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 138)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 138), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 138), UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>::new_test_with_heap_with_custom_spaces_different_spaces_uses_different_pages_test())).0) as *mut TestFactoryBase)
+    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAGES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".p(), rt::zeroed!(allocator<i8>))).0), c"DifferentSpacesUsesDifferentPages".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 138)).0), get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 138), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 138), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest>::new_test_with_heap_with_custom_spaces_different_spaces_uses_different_pages_test())).0).release().cast())
     };
 }
 
 impl TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::construct(this as *mut TestWithHeapWithCustomSpaces);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAGES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapWithCustomSpaces::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAGES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::destroy(this as *mut TestWithHeapWithCustomSpaces);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapWithCustomSpaces::destroy(self); }
 }
 
 #[repr(C)]
@@ -743,15 +565,18 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_DIFFERENT_SPACES_USES_DIFFERENT_PAG
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTestVtable {
-        destroy: TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithHeapWithCustomSpacesDifferentSpacesUsesDifferentPagesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -761,136 +586,68 @@ pub struct TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBas
     pub base: TestWithHeapWithCustomSpaces,
 }
 
+rt::derives!(TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest, base: TestWithHeapWithCustomSpaces);
+
 impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let regular = make_garbage_collected_allocation_handle::<
-            RegularGCed,
-            AllocationDispatcher<RegularGCed, { CanContainMixins::No as i32 }>,
-            0,
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        let custom1 = make_garbage_collected_allocation_handle::<
-            CustomGCedFinal1,
-            AllocationDispatcher_2<CustomGCedFinal1, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        let custom2 = make_garbage_collected_allocation_handle::<
-            CustomGCedFinal2,
-            AllocationDispatcher_2<CustomGCedFinal2, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
-                c"NormalPage::FromPayload(custom1)->space().index()".as_ptr(),
-                NUMBER_OF_REGULAR_SPACES_STATIC.p(),
-                &BaseSpace::index(BasePage::space(BasePage::from_payload_mut(custom1 as *mut rt::c_void))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        159,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"RawHeap::kNumberOfRegularSpaces".as_ptr(),
-                c"NormalPage::FromPayload(custom2)->space().index()".as_ptr(),
-                NUMBER_OF_REGULAR_SPACES_STATIC.p(),
-                &BaseSpace::index(BasePage::space(BasePage::from_payload_mut(custom2 as *mut rt::c_void))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        161,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"static_cast<size_t>(RawHeap::RegularSpaceType::kNormal1)".as_ptr(),
-                c"NormalPage::FromPayload(regular)->space().index()".as_ptr(),
-                &(RegularSpaceType::Normal1 as usize),
-                &BaseSpace::index(BasePage::space(BasePage::from_payload_mut(regular as *mut rt::c_void))),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        163,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let regular = make_garbage_collected::<RegularGCed>(self.get_heap().get_allocation_handle());
+        let custom1 = make_garbage_collected::<CustomGCedFinal1>(self.get_heap().get_allocation_handle());
+        let custom2 = make_garbage_collected::<CustomGCedFinal2>(self.get_heap().get_allocation_handle());
+        expect_eq!(
+            NUMBER_OF_REGULAR_SPACES_STATIC.p(),
+            Ptr::to(&mut BasePage::from_payload_mut(custom1.cast()).space().index()),
+            usize,
+            usize,
+            c"RawHeap::kNumberOfRegularSpaces",
+            c"NormalPage::FromPayload(custom1)->space().index()",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            159
+        );
+        expect_eq!(
+            NUMBER_OF_REGULAR_SPACES_STATIC.p(),
+            Ptr::to(&mut BasePage::from_payload_mut(custom2.cast()).space().index()),
+            usize,
+            usize,
+            c"RawHeap::kNumberOfRegularSpaces",
+            c"NormalPage::FromPayload(custom2)->space().index()",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            161
+        );
+        expect_eq_2!(
+            Ptr::to(&mut (RegularSpaceType::Normal1 as usize)),
+            Ptr::to(&mut BasePage::from_payload_mut(regular.cast()).space().index()),
+            usize,
+            usize,
+            c"static_cast<size_t>(RawHeap::RegularSpaceType::kNormal1)",
+            c"NormalPage::FromPayload(regular)->space().index()",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            163
+        );
     }
 }
 
 pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED_THROUGH_BASE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_specified_through_base_test_test_info()
 {
-    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED_THROUGH_BASE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCustomSpacesSpecifiedThroughBase".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 151)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 151), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 151), UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_specified_through_base_test())).0) as *mut TestFactoryBase)
+    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED_THROUGH_BASE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateOnCustomSpacesSpecifiedThroughBase".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 151)).0), get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 151), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 151), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest>::new_test_with_heap_with_custom_spaces_allocate_on_custom_spaces_specified_through_base_test())).0).release().cast())
     };
 }
 
 impl TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::construct(this as *mut TestWithHeapWithCustomSpaces);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED_THROUGH_BASE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapWithCustomSpaces::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED_THROUGH_BASE_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::destroy(this as *mut TestWithHeapWithCustomSpaces);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapWithCustomSpaces::destroy(self); }
 }
 
 #[repr(C)]
@@ -912,15 +669,18 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_ALLOCATE_ON_CUSTOM_SPACES_SPECIFIED
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTestVtable {
-        destroy: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithHeapWithCustomSpacesAllocateOnCustomSpacesSpecifiedThroughBaseTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -930,114 +690,57 @@ pub struct TestWithHeapWithCustomSpacesSweepCustomSpaceTest {
     pub base: TestWithHeapWithCustomSpaces,
 }
 
+rt::derives!(TestWithHeapWithCustomSpacesSweepCustomSpaceTest, base: TestWithHeapWithCustomSpaces);
+
 impl TestWithHeapWithCustomSpacesSweepCustomSpaceTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        make_garbage_collected_allocation_handle::<
-            CustomGCedFinal1,
-            AllocationDispatcher_2<CustomGCedFinal1, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        make_garbage_collected_allocation_handle::<
-            CustomGCedFinal2,
-            AllocationDispatcher_2<CustomGCedFinal2, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        make_garbage_collected_allocation_handle::<
-            CustomGCed1,
-            AllocationDispatcher_2<CustomGCed1, CustomSpace1>,
-            { CustomSpace1::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        make_garbage_collected_allocation_handle::<
-            CustomGCed2,
-            AllocationDispatcher_2<CustomGCed2, CustomSpace2>,
-            { CustomSpace2::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCustomSpaces,
-        )));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"g_destructor_callcount".as_ptr(),
-                &0,
-                G_DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        171,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        TestWithHeapWithCustomSpaces::precise_gc(this as *mut TestWithHeapWithCustomSpaces);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, usize>(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"g_destructor_callcount".as_ptr(),
-                &4,
-                G_DESTRUCTOR_CALLCOUNT.p(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
-                        173,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        make_garbage_collected::<CustomGCedFinal1>(self.get_heap().get_allocation_handle());
+        make_garbage_collected::<CustomGCedFinal2>(self.get_heap().get_allocation_handle());
+        make_garbage_collected::<CustomGCed1>(self.get_heap().get_allocation_handle());
+        make_garbage_collected::<CustomGCed2>(self.get_heap().get_allocation_handle());
+        expect_eq!(
+            Ptr::to(&mut 0),
+            G_DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"0u",
+            c"g_destructor_callcount",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            171
+        );
+        self.precise_gc();
+        expect_eq_2!(
+            Ptr::to(&mut 4),
+            G_DESTRUCTOR_CALLCOUNT.p(),
+            u32,
+            usize,
+            c"4u",
+            c"g_destructor_callcount",
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            173
+        );
     }
 }
 
-pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_test_with_heap_with_custom_spaces_sweep_custom_space_test_test_info() {
-    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SweepCustomSpace".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 166)).0, get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 166), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 166), UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesSweepCustomSpaceTest>::new_test_with_heap_with_custom_spaces_sweep_custom_space_test())).0) as *mut TestFactoryBase)
+    *TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithHeapWithCustomSpaces".p(), rt::zeroed!(allocator<i8>))).0), c"SweepCustomSpace".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 166)).0), get_type_id_test_with_heap_with_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 166), SuiteApiResolver::<TestWithHeapWithCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 166), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCustomSpacesSweepCustomSpaceTest>(TestFactoryImpl::<TestWithHeapWithCustomSpacesSweepCustomSpaceTest>::new_test_with_heap_with_custom_spaces_sweep_custom_space_test())).0).release().cast())
     };
 }
 
 impl TestWithHeapWithCustomSpacesSweepCustomSpaceTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::construct(this as *mut TestWithHeapWithCustomSpaces);
-        *(this as *mut *const rt::Table) = rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapWithCustomSpaces::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapWithCustomSpaces::destroy(this as *mut TestWithHeapWithCustomSpaces);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapWithCustomSpaces::destroy(self); }
 }
 
 #[repr(C)]
@@ -1057,15 +760,18 @@ pub static TEST_WITH_HEAP_WITH_CUSTOM_SPACES_SWEEP_CUSTOM_SPACE_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCustomSpacesSweepCustomSpaceTestVtable {
-        destroy: TestWithHeapWithCustomSpacesSweepCustomSpaceTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCustomSpacesSweepCustomSpaceTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithHeapWithCustomSpacesSweepCustomSpaceTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1077,24 +783,22 @@ pub struct CompactableCustomSpace {
     pub base: CustomSpace<CompactableCustomSpace>,
 }
 
+rt::derives!(CompactableCustomSpace, base: CustomSpace<CompactableCustomSpace>);
+
 impl CompactableCustomSpace {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = rt::table!(COMPACTABLE_CUSTOM_SPACE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(COMPACTABLE_CUSTOM_SPACE_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CompactableCustomSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CompactableCustomSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
-}
+    pub unsafe fn destroy(&self) { CustomSpace::<Self>::destroy(self); }
 
-rt::forward!(CompactableCustomSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl CompactableCustomSpace {
     pub const SPACE_INDEX: usize = 0;
 
     pub const SUPPORTS_COMPACTION: bool = true;
@@ -1114,18 +818,18 @@ pub static COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<CompactableCus
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CompactableCustomSpaceVtable {
-            destroy: CompactableCustomSpace::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CompactableCustomSpace::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             get_custom_space_index: |p0| unsafe {
-                CustomSpace::<CompactableCustomSpace>::get_custom_space_index(
-                    p0 as *const CustomSpace<CompactableCustomSpace>,
-                )
+                Ptr::new(p0 as *mut CustomSpace<CompactableCustomSpace>)
+                    .get_custom_space_index::<{ CompactableCustomSpace::SPACE_INDEX }>()
             },
             is_compactable: |p0| unsafe {
-                CustomSpace::<CompactableCustomSpace>::is_compactable(p0 as *const CustomSpace<CompactableCustomSpace>)
+                Ptr::new(p0 as *mut CustomSpace<CompactableCustomSpace>)
+                    .is_compactable::<{ CompactableCustomSpace::SUPPORTS_COMPACTION }>()
             },
         },
     },));
@@ -1136,24 +840,22 @@ pub struct NotCompactableCustomSpace {
     pub base: CustomSpace<NotCompactableCustomSpace>,
 }
 
+rt::derives!(NotCompactableCustomSpace, base: CustomSpace<NotCompactableCustomSpace>);
+
 impl NotCompactableCustomSpace {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = rt::table!(NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NotCompactableCustomSpaceVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NotCompactableCustomSpaceVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
-}
+    pub unsafe fn destroy(&self) { CustomSpace::<Self>::destroy(self); }
 
-rt::forward!(NotCompactableCustomSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl NotCompactableCustomSpace {
     pub const SPACE_INDEX: usize = 1;
 
     pub const SUPPORTS_COMPACTION: bool = false;
@@ -1173,20 +875,18 @@ pub static NOT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<NotCompact
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: NotCompactableCustomSpaceVtable {
-            destroy: NotCompactableCustomSpace::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                NotCompactableCustomSpace::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             get_custom_space_index: |p0| unsafe {
-                CustomSpace::<NotCompactableCustomSpace>::get_custom_space_index(
-                    p0 as *const CustomSpace<NotCompactableCustomSpace>,
-                )
+                Ptr::new(p0 as *mut CustomSpace<NotCompactableCustomSpace>)
+                    .get_custom_space_index::<{ NotCompactableCustomSpace::SPACE_INDEX }>()
             },
             is_compactable: |p0| unsafe {
-                CustomSpace::<NotCompactableCustomSpace>::is_compactable(
-                    p0 as *const CustomSpace<NotCompactableCustomSpace>,
-                )
+                Ptr::new(p0 as *mut CustomSpace<NotCompactableCustomSpace>)
+                    .is_compactable::<{ NotCompactableCustomSpace::SUPPORTS_COMPACTION }>()
             },
         },
     },));
@@ -1197,26 +897,24 @@ pub struct DefaultCompactableCustomSpace {
     pub base: CustomSpace<DefaultCompactableCustomSpace>,
 }
 
+rt::derives!(DefaultCompactableCustomSpace, base: CustomSpace<DefaultCompactableCustomSpace>);
+
 impl DefaultCompactableCustomSpace {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: CustomSpace::<Self>::new() };
-        this.base.base.vptr = rt::table!(DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE);
+        this.vptr = Ptr::new(rt::table!(DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const DefaultCompactableCustomSpaceVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<DefaultCompactableCustomSpaceVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CustomSpace::<Self>::destroy(this as *mut CustomSpace<Self>); }
-}
+    pub unsafe fn destroy(&self) { CustomSpace::<Self>::destroy(self); }
 
-rt::forward!(DefaultCompactableCustomSpace as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl DefaultCompactableCustomSpace {
     pub const SPACE_INDEX: usize = 2;
 }
 
@@ -1234,20 +932,18 @@ pub static DEFAULT_COMPACTABLE_CUSTOM_SPACE_VTABLE: rt::Const<(rt::VTable<Defaul
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DefaultCompactableCustomSpaceVtable {
-            destroy: DefaultCompactableCustomSpace::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DefaultCompactableCustomSpace::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             get_custom_space_index: |p0| unsafe {
-                CustomSpace::<DefaultCompactableCustomSpace>::get_custom_space_index(
-                    p0 as *const CustomSpace<DefaultCompactableCustomSpace>,
-                )
+                Ptr::new(p0 as *mut CustomSpace<DefaultCompactableCustomSpace>)
+                    .get_custom_space_index::<{ DefaultCompactableCustomSpace::SPACE_INDEX }>()
             },
             is_compactable: |p0| unsafe {
-                CustomSpace::<DefaultCompactableCustomSpace>::is_compactable(
-                    p0 as *const CustomSpace<DefaultCompactableCustomSpace>,
-                )
+                Ptr::new(p0 as *mut CustomSpace<DefaultCompactableCustomSpace>)
+                    .is_compactable::<{ SUPPORTS_COMPACTION }>()
             },
         },
     },));
@@ -1259,58 +955,37 @@ pub struct TestWithHeapWithCompactableCustomSpaces {
     pub heap: unique_ptr<Heap, default_delete<Heap>>,
 }
 
+rt::derives!(TestWithHeapWithCompactableCustomSpaces, base: TestWithPlatform);
+
 impl TestWithHeapWithCompactableCustomSpaces {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE);
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).heap);
-        TestWithPlatform::destroy(this as *mut TestWithPlatform);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE));
+        self.heap.destroy::<(), (), (), ()>();
+        TestWithPlatform::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithPlatform::construct(this as *mut TestWithPlatform);
-        (*this).base.base.vptr = rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE);
-        (*this).heap = unique_ptr::new();
+    pub unsafe fn construct(&self) {
+        TestWithPlatform::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE));
+        self.m().heap = unique_ptr::<Heap, default_delete<Heap>>::new();
         rt::scoped!(HeapOptions, options = HeapOptions::new());
-        VectorCustomSpaceBase::emplace_back_compactable_custom_space_2(
-            &raw mut options.custom_spaces,
-            &mut rt::scoped(
-                make_unique::<_, unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>>(
-                    CompactableCustomSpace::new(),
-                ),
-            )
-            .0,
-        );
-        VectorCustomSpaceBase::emplace_back_not_compactable_custom_space(
-            &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<
-                _,
-                unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>,
-            >(NotCompactableCustomSpace::new()))
-            .0,
-        );
-        VectorCustomSpaceBase::emplace_back_default_compactable_custom_space(
-            &raw mut options.custom_spaces,
-            &mut rt::scoped(make_unique::<
-                _,
-                unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>,
-            >(DefaultCompactableCustomSpace::new()))
-            .0,
-        );
-        unique_ptr::assign_move::<(), (), ()>(
-            &raw mut (*this).heap,
+        options.custom_spaces.emplace_back_with_arg::<unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>, Ptr<unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>>>(Ptr::to(&mut rt::scoped(make_unique::<_, unique_ptr<CompactableCustomSpace, default_delete<CompactableCustomSpace>>>(CompactableCustomSpace::new())).0));
+        options.custom_spaces.emplace_back_with_arg::<unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>, Ptr<unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>>>(Ptr::to(&mut rt::scoped(make_unique::<_, unique_ptr<NotCompactableCustomSpace, default_delete<NotCompactableCustomSpace>>>(NotCompactableCustomSpace::new())).0));
+        options.custom_spaces.emplace_back_with_arg::<unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>, Ptr<unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>>>(Ptr::to(&mut rt::scoped(make_unique::<_, unique_ptr<DefaultCompactableCustomSpace, default_delete<DefaultCompactableCustomSpace>>>(DefaultCompactableCustomSpace::new())).0));
+        self.heap.assign_move::<(), (), ()>(Ptr::to(
             &mut rt::scoped(Heap::create(
-                <shared_ptr<Platform>>::from_shared_ptr_copy(*TEST_WITH_PLATFORM_PLATFORM.p()),
-                &mut rt::scoped(HeapOptions::new_move(&raw mut options)).0,
+                shared_ptr::from_shared_ptr_copy(*TEST_WITH_PLATFORM_PLATFORM.p()),
+                Ptr::to(&mut rt::scoped(HeapOptions::new_move(options.p())).0),
             ))
             .0,
-        );
-        *G_DESTRUCTOR_CALLCOUNT.p() = 0;
+        ));
+        *G_DESTRUCTOR_CALLCOUNT.p().m() = 0;
     }
 
     #[inline]
-    pub unsafe fn get_heap(this: *const Self) -> *mut Heap { (*this).heap.get() }
+    pub unsafe fn get_heap(&self) -> Ptr<Heap> { self.heap.get() }
 }
 
 #[repr(C)]
@@ -1330,15 +1005,18 @@ pub static TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCompactableCustomSpacesVtable {
-        destroy: TestWithHeapWithCompactableCustomSpaces::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCompactableCustomSpaces::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1366,165 +1044,56 @@ pub struct TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpa
     pub base: TestWithHeapWithCompactableCustomSpaces,
 }
 
+rt::derives!(TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest, base: TestWithHeapWithCompactableCustomSpaces);
+
 impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let compactable = make_garbage_collected_allocation_handle::<
-            CompactableGCed,
-            AllocationDispatcher_2<CompactableGCed, CompactableCustomSpace>,
-            { CompactableCustomSpace::SPACE_INDEX },
-        >(Heap::get_allocation_handle(TestWithHeapWithCompactableCustomSpaces::get_heap(
-            this as *const TestWithHeapWithCompactableCustomSpaces,
-        )));
-        let not_compactable = make_garbage_collected_allocation_handle::<
-            NotCompactableGCed,
-            AllocationDispatcher_2<NotCompactableGCed, NotCompactableCustomSpace>,
-            { NotCompactableCustomSpace::SPACE_INDEX },
-        >(Heap::get_allocation_handle(
-            TestWithHeapWithCompactableCustomSpaces::get_heap(this as *const TestWithHeapWithCompactableCustomSpaces),
-        ));
-        let default_compactable = make_garbage_collected_allocation_handle::<
-            DefaultCompactableGCed,
-            AllocationDispatcher_2<DefaultCompactableGCed, DefaultCompactableCustomSpace>,
-            { DefaultCompactableCustomSpace::SPACE_INDEX },
-        >(Heap::get_allocation_handle(
-            TestWithHeapWithCompactableCustomSpaces::get_heap(this as *const TestWithHeapWithCompactableCustomSpaces),
-        ));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BaseSpace::is_compactable(BasePage::space(
-                        BasePage::from_payload_mut(compactable as *mut rt::c_void)
-                    ))),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc"),
-                        270,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NormalPage::FromPayload(compactable)->space().is_compactable()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BaseSpace::is_compactable(BasePage::space(
-                        BasePage::from_payload_mut(not_compactable as *mut rt::c_void)
-                    ))),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc"),
-                        272,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NormalPage::FromPayload(not_compactable)->space().is_compactable()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(BaseSpace::is_compactable(BasePage::space(
-                        BasePage::from_payload_mut(default_compactable as *mut rt::c_void)
-                    ))),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc"),
-                        274,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"NormalPage::FromPayload(default_compactable)->space().is_compactable()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        let compactable = make_garbage_collected::<CompactableGCed>(self.get_heap().get_allocation_handle());
+        let not_compactable = make_garbage_collected::<NotCompactableGCed>(self.get_heap().get_allocation_handle());
+        let default_compactable =
+            make_garbage_collected::<DefaultCompactableGCed>(self.get_heap().get_allocation_handle());
+        expect_true!(
+            BasePage::from_payload_mut(compactable.cast()).space().is_compactable(),
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            c"NormalPage::FromPayload(compactable)->space().is_compactable()",
+            270
+        );
+        expect_false!(
+            BasePage::from_payload_mut(not_compactable.cast()).space().is_compactable(),
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            c"NormalPage::FromPayload(not_compactable)->space().is_compactable()",
+            272
+        );
+        expect_false_2!(
+            BasePage::from_payload_mut(default_compactable.cast()).space().is_compactable(),
+            c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc",
+            c"NormalPage::FromPayload(default_compactable)->space().is_compactable()",
+            274
+        );
     }
 }
 
 pub static TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE_CUSTOM_SPACES_TEST_TEST_INFO:
-    rt::Late<*mut TestInfo> = rt::Late::zeroed();
+    rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_with_heap_with_compactable_custom_spaces_allocate_on_compactable_custom_spaces_test_test_info()
 {
-    *TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE_CUSTOM_SPACES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"TestWithHeapWithCompactableCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllocateOnCompactableCustomSpaces".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 263)).0, get_type_id_test_with_heap_with_compactable_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 263), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), 263), UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>::new_test_with_heap_with_compactable_custom_spaces_allocate_on_compactable_custom_spaces_test())).0) as *mut TestFactoryBase)
+    *TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE_CUSTOM_SPACES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"TestWithHeapWithCompactableCustomSpaces".p(), rt::zeroed!(allocator<i8>))).0), c"AllocateOnCompactableCustomSpaces".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 263)).0), get_type_id_test_with_heap_with_compactable_custom_spaces(), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_set_up_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 263), SuiteApiResolver::<TestWithHeapWithCompactableCustomSpaces>::get_tear_down_case_or_suite_str(c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".p(), 263), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrTestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>(TestFactoryImpl::<TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest>::new_test_with_heap_with_compactable_custom_spaces_allocate_on_compactable_custom_spaces_test())).0).release().cast())
     };
 }
 
 impl TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapWithCompactableCustomSpaces::construct(this as *mut TestWithHeapWithCompactableCustomSpaces);
-        *(this as *mut *const rt::Table) =
-            rt::table!(TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE_CUSTOM_SPACES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapWithCompactableCustomSpaces::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE_CUSTOM_SPACES_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithHeapWithCompactableCustomSpaces::destroy(this as *mut TestWithHeapWithCompactableCustomSpaces);
-    }
+    pub unsafe fn destroy(&self) { TestWithHeapWithCompactableCustomSpaces::destroy(self); }
 }
 
 #[repr(C)]
@@ -1546,14 +1115,17 @@ pub static TEST_WITH_HEAP_WITH_COMPACTABLE_CUSTOM_SPACES_ALLOCATE_ON_COMPACTABLE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTestVtable {
-        destroy: TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: TestWithHeapWithCompactableCustomSpacesAllocateOnCompactableCustomSpacesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

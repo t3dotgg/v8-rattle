@@ -14,6 +14,7 @@ pub mod copies;
 pub mod cpp_builder;
 #[cfg(feature = "torque_base")]
 pub mod csa_generator;
+#[cfg(feature = "torque_base")]
 pub mod declarable;
 #[cfg(feature = "torque_base")]
 pub mod declaration_visitor;

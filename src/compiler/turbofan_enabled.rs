@@ -12,14 +12,15 @@ use crate::src::codegen::compiler::TurbofanCompilationJob;
 use crate::src::compiler::pipeline::Pipeline;
 use crate::src::compiler::turbofan::IsScriptAvailable;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::code_kind::CodeKind;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::utils::utils::BytecodeOffset;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn new_compilation_job(
-    isolate: *mut Isolate,
-    function: Handle<JSFunction>,
+    isolate: Ptr<Isolate>,
+    function: Handle_2<JSFunction>,
     has_script: IsScriptAvailable,
     osr_offset: BytecodeOffset,
 ) -> unique_ptr<TurbofanCompilationJob, default_delete<TurbofanCompilationJob>> {

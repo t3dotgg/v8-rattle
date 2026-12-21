@@ -7,6 +7,9 @@
 use crate::include::v8_maybe::New;
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::third_party::fp16::src::include::fp16::fp16::{fp16_ieee_from_fp32_value, fp16_ieee_to_fp32_value};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -22,7 +25,7 @@ impl Float16 {
     pub unsafe fn read(source: usize) -> Self { Self::with_raw_bits(read_unaligned_value::<u16>(source)) }
 
     #[inline]
-    pub unsafe fn write(this: *mut Self, destination: usize) { write_unaligned_value(destination, (*this).bits); }
+    pub unsafe fn write(&self, destination: usize) { write_unaligned_value(destination, self.bits); }
 
     #[inline]
     pub unsafe fn from_float32(f32_: f32) -> Self { Self::with_raw_bits(fp16_ieee_from_fp32_value(f32_)) }

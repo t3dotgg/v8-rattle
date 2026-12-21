@@ -25,11 +25,11 @@ impl u16string {
     /// Allocate a buffer of __capacity size with __alloc and return it
     #[inline]
     pub unsafe fn __allocate_long_buffer_with_min_capacity(
-        __alloc: *mut allocator<u16>,
+        __alloc: Ptr<allocator<u16>>,
         __size: usize,
         __min_capacity: usize,
     ) -> basic_string_long<u16, CharTraitsU16> {
-        let buffer = __allocate_at_least_mut::<_, __allocation_result<*mut u16>, _>(
+        let buffer = __allocate_at_least_mut::<_, __allocation_result<Ptr<u16>>>(
             __alloc,
             Self::__align_allocation_size_u16(__min_capacity),
         );

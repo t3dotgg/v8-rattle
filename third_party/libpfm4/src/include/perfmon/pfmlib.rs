@@ -29,6 +29,8 @@
 //
 // From third_party/libpfm4/src/include/perfmon/pfmlib.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum pfm_os_t {
@@ -36,4 +38,24 @@ pub enum pfm_os_t {
     PFM_OS_PERF_EVENT,
     PFM_OS_PERF_EVENT_EXT,
     PFM_OS_MAX,
+}
+
+/// initialization, configuration, errors
+pub unsafe fn pfm_initialize() -> i32 {
+    unsafe extern "C" {
+        #[link_name = "pfm_initialize"]
+        fn imported() -> i32;
+    }
+    imported()
+}
+
+/// event encoding API
+///
+/// content of args depends on value of os (refer to man page)
+pub unsafe fn pfm_get_os_event_encoding(p0: Ptr<i8>, p1: i32, p2: pfm_os_t, p3: Ptr<rt::c_void>) -> i32 {
+    unsafe extern "C" {
+        #[link_name = "pfm_get_os_event_encoding"]
+        fn imported(p0: *const rt::c_void, p1: i32, p2: u32, p3: *mut rt::c_void) -> i32;
+    }
+    imported(p0.raw() as *const rt::c_void, p1, p2 as u32, p3.raw())
 }

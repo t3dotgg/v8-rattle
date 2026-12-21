@@ -5,6 +5,9 @@
 // From src/heap/base/asm/x64/push_registers_asm.cc
 
 use crate::src::heap::base::stack::Stack;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Push all callee-saved registers to get them on the stack for conservative stack scanning.
 pub unsafe fn push_all_registers_and_iterate_stack(

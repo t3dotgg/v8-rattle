@@ -5,39 +5,34 @@
 // From test/unittests/torque/ls-json-unittest.cc
 
 use std::ptr;
-use crate::lib::map::JsonObject;
 use crate::lib::memory::{
     UniquePtrLanguageServerJsonLexerErrorTest, UniquePtrLanguageServerJsonParserErrorTest,
     UniquePtrLanguageServerJsonTestJsonArraysTest, UniquePtrLanguageServerJsonTestJsonObjectsTest,
     UniquePtrLanguageServerJsonTestJsonPrimitivesTest, UniquePtrLanguageServerJsonTestJsonStringsTest, allocator,
     make_unique,
 };
-use crate::lib::optional::{OptionalTorqueMessage, __optional_destruct_base, __optional_storage_base};
+use crate::lib::optional::{__optional_destruct_base, __optional_storage_base};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::vector::JsonArray;
-use crate::src::torque::ls::json::JsonValue;
+use crate::src::torque::ls::json::{JsonValue, JsonValueEnum};
 use crate::src::torque::ls::json_parser::{JsonParserResult, parse_json};
 use crate::src::torque::utils::TorqueMessage;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::HasSubstrMatcher;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, has_substr, make_predicate_formatter_from_matcher,
+    PredicateFormatterFromMatcher, has_substr, make_predicate_formatter_from_matcher_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true_3,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_eq, assert_true, expect_eq,
+    expect_eq_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::PolymorphicMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -45,269 +40,132 @@ pub struct LanguageServerJsonTestJsonPrimitivesTest {
     pub base: Test,
 }
 
+rt::derives!(LanguageServerJsonTestJsonPrimitivesTest, base: Test);
+
 impl LanguageServerJsonTestJsonPrimitivesTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             JsonValue,
             true_result = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"true".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"true".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"true_result.tag".as_ptr(),
-                c"JsonValue::BOOL".as_ptr(),
-                &raw const true_result.tag,
-                &JsonValue::BOOL,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        19,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"true_result.ToBool()".as_ptr(),
-                c"true".as_ptr(),
-                &JsonValue::to_bool(&raw const true_result),
-                &true,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        20,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            true_result.tag.p(),
+            Ptr::to(&mut JsonValue::BOOL),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"true_result.tag",
+            c"JsonValue::BOOL",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            19
+        );
+        expect_eq!(
+            Ptr::to(&mut true_result.to_bool()),
+            Ptr::to(&mut true),
+            bool,
+            bool,
+            c"true_result.ToBool()",
+            c"true",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            20
+        );
         rt::scoped!(
             JsonValue,
             false_result = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"false".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"false".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"false_result.tag".as_ptr(),
-                c"JsonValue::BOOL".as_ptr(),
-                &raw const false_result.tag,
-                &JsonValue::BOOL,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        23,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"false_result.ToBool()".as_ptr(),
-                c"false".as_ptr(),
-                &JsonValue::to_bool(&raw const false_result),
-                &false,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        24,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            false_result.tag.p(),
+            Ptr::to(&mut JsonValue::BOOL),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"false_result.tag",
+            c"JsonValue::BOOL",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            23
+        );
+        expect_eq!(
+            Ptr::to(&mut false_result.to_bool()),
+            Ptr::to(&mut false),
+            bool,
+            bool,
+            c"false_result.ToBool()",
+            c"false",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            24
+        );
         rt::scoped!(
             JsonValue,
             null_result = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"null".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"null".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"null_result.tag".as_ptr(),
-                c"JsonValue::IS_NULL".as_ptr(),
-                &raw const null_result.tag,
-                &JsonValue::IS_NULL,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        27,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
+        assert_eq!(
+            null_result.tag.p(),
+            Ptr::to(&mut JsonValue::IS_NULL),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"null_result.tag",
+            c"JsonValue::IS_NULL",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            27
+        );
         rt::scoped!(
             JsonValue,
             number = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"42".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"42".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"number.tag".as_ptr(),
-                c"JsonValue::NUMBER".as_ptr(),
-                &raw const number.tag,
-                &JsonValue::NUMBER,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        30,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"number.ToNumber()".as_ptr(),
-                c"42".as_ptr(),
-                &JsonValue::to_number(&raw const number),
-                &42,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        31,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            number.tag.p(),
+            Ptr::to(&mut JsonValue::NUMBER),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"number.tag",
+            c"JsonValue::NUMBER",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            30
+        );
+        expect_eq_2!(
+            Ptr::to(&mut number.to_number()),
+            Ptr::to(&mut 42),
+            f64,
+            i32,
+            c"number.ToNumber()",
+            c"42",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            31
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJsonPrimitives".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 17)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 17), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 17), UniquePtrLanguageServerJsonTestJsonPrimitivesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonPrimitivesTest>(TestFactoryImpl::<LanguageServerJsonTestJsonPrimitivesTest>::new_language_server_json_test_json_primitives_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LanguageServerJson".p(), rt::zeroed!(allocator<i8>))).0), c"TestJsonPrimitives".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 17)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 17), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 17), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonPrimitivesTest>(TestFactoryImpl::<LanguageServerJsonTestJsonPrimitivesTest>::new_language_server_json_test_json_primitives_test())).0).release().cast())
     };
 }
 
 impl LanguageServerJsonTestJsonPrimitivesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_PRIMITIVES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_PRIMITIVES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -327,15 +185,18 @@ pub static LANGUAGE_SERVER_JSON_TEST_JSON_PRIMITIVES_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LanguageServerJsonTestJsonPrimitivesTestVtable {
-        destroy: LanguageServerJsonTestJsonPrimitivesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LanguageServerJsonTestJsonPrimitivesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LanguageServerJsonTestJsonPrimitivesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -345,162 +206,94 @@ pub struct LanguageServerJsonTestJsonStringsTest {
     pub base: Test,
 }
 
+rt::derives!(LanguageServerJsonTestJsonStringsTest, base: Test);
+
 impl LanguageServerJsonTestJsonStringsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             JsonValue,
             basic = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"\"basic\"".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"\"basic\"".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
+        assert_eq!(
+            basic.tag.p(),
+            Ptr::to(&mut JsonValue::STRING),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"basic.tag",
+            c"JsonValue::STRING",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            36
+        );
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"basic.tag".as_ptr(),
-                c"JsonValue::STRING".as_ptr(),
-                &raw const basic.tag,
-                &JsonValue::STRING,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        36,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"basic.ToString()".as_ptr(),
-                c"\"basic\"".as_ptr(),
-                JsonValue::to_string(&raw const basic),
-                rt::literal(b"basic\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 6], ()>(c"basic.ToString()".p(), c"\"basic\"".p(), basic.to_string(), Ptr::new(rt::literal(b"basic\0"))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
+                        c"../../test/unittests/torque/ls-json-unittest.cc".p(),
                         37,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         rt::scoped!(
             JsonValue,
             single_quote = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"\"'\"".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"\"'\"".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"singleQuote.tag".as_ptr(),
-                c"JsonValue::STRING".as_ptr(),
-                &raw const single_quote.tag,
-                &JsonValue::STRING,
+        assert_eq!(
+            single_quote.tag.p(),
+            Ptr::to(&mut JsonValue::STRING),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"singleQuote.tag",
+            c"JsonValue::STRING",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            40
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 2], ()>(c"singleQuote.ToString()".p(), c"\"'\"".p(), single_quote.to_string(), Ptr::new(rt::literal(b"'\0"))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                    41,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        40,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"singleQuote.ToString()".as_ptr(),
-                c"\"'\"".as_ptr(),
-                JsonValue::to_string(&raw const single_quote),
-                rt::literal(b"'\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        41,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_language_server_json_test_json_strings_test_test_info() {
-    *LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJsonStrings".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 34)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 34), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 34), UniquePtrLanguageServerJsonTestJsonStringsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonStringsTest>(TestFactoryImpl::<LanguageServerJsonTestJsonStringsTest>::new_language_server_json_test_json_strings_test())).0) as *mut TestFactoryBase)
+    *LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LanguageServerJson".p(), rt::zeroed!(allocator<i8>))).0), c"TestJsonStrings".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 34)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 34), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 34), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonStringsTest>(TestFactoryImpl::<LanguageServerJsonTestJsonStringsTest>::new_language_server_json_test_json_strings_test())).0).release().cast())
     };
 }
 
 impl LanguageServerJsonTestJsonStringsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -520,15 +313,18 @@ pub static LANGUAGE_SERVER_JSON_TEST_JSON_STRINGS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LanguageServerJsonTestJsonStringsTestVtable {
-        destroy: LanguageServerJsonTestJsonStringsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LanguageServerJsonTestJsonStringsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LanguageServerJsonTestJsonStringsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -538,343 +334,159 @@ pub struct LanguageServerJsonTestJsonArraysTest {
     pub base: Test,
 }
 
+rt::derives!(LanguageServerJsonTestJsonArraysTest, base: Test);
+
 impl LanguageServerJsonTestJsonArraysTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             JsonValue,
             empty_array = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"[]".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"empty_array.tag".as_ptr(),
-                c"JsonValue::ARRAY".as_ptr(),
-                &raw const empty_array.tag,
-                &JsonValue::ARRAY,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        46,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"empty_array.ToArray().size()".as_ptr(),
-                c"(size_t)0".as_ptr(),
-                &JsonArray::size(JsonValue::to_array(&raw const empty_array)),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        47,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            empty_array.tag.p(),
+            Ptr::to(&mut JsonValue::ARRAY),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"empty_array.tag",
+            c"JsonValue::ARRAY",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            46
+        );
+        expect_eq!(
+            Ptr::to(&mut empty_array.to_array().size()),
+            Ptr::to(&mut 0),
+            usize,
+            usize,
+            c"empty_array.ToArray().size()",
+            c"(size_t)0",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            47
+        );
         rt::scoped!(
             JsonValue,
             number_array = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"[1, 2, 3, 4]".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"[1, 2, 3, 4]".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"number_array.tag".as_ptr(),
-                c"JsonValue::ARRAY".as_ptr(),
-                &raw const number_array.tag,
-                &JsonValue::ARRAY,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        let array = JsonValue::to_array(&raw const number_array);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"array.size()".as_ptr(),
-                c"(size_t)4".as_ptr(),
-                &JsonArray::size(array),
-                &4,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"array[1].tag".as_ptr(),
-                c"JsonValue::NUMBER".as_ptr(),
-                &raw const (*JsonArray::index(array, 1)).tag,
-                &JsonValue::NUMBER,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        54,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"array[1].ToNumber()".as_ptr(),
-                c"2".as_ptr(),
-                &JsonValue::to_number(JsonArray::index(array, 1)),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        55,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            number_array.tag.p(),
+            Ptr::to(&mut JsonValue::ARRAY),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"number_array.tag",
+            c"JsonValue::ARRAY",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            50
+        );
+        let array = number_array.to_array();
+        assert_eq!(
+            Ptr::to(&mut array.size()),
+            Ptr::to(&mut 4),
+            usize,
+            usize,
+            c"array.size()",
+            c"(size_t)4",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            53
+        );
+        assert_eq!(
+            array.index(1).tag.p(),
+            Ptr::to(&mut JsonValue::NUMBER),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"array[1].tag",
+            c"JsonValue::NUMBER",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            54
+        );
+        expect_eq!(
+            Ptr::to(&mut array.index(1).to_number()),
+            Ptr::to(&mut 2),
+            f64,
+            i32,
+            c"array[1].ToNumber()",
+            c"2",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            55
+        );
         rt::scoped!(
             JsonValue,
             string_array_object = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"[\"a\", \"b\"]".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"[\"a\", \"b\"]".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"string_array_object.tag".as_ptr(),
-                c"JsonValue::ARRAY".as_ptr(),
-                &raw const string_array_object.tag,
-                &JsonValue::ARRAY,
+        assert_eq!(
+            string_array_object.tag.p(),
+            Ptr::to(&mut JsonValue::ARRAY),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"string_array_object.tag",
+            c"JsonValue::ARRAY",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            58
+        );
+        let string_array = string_array_object.to_array();
+        assert_eq!(
+            Ptr::to(&mut string_array.size()),
+            Ptr::to(&mut 2),
+            usize,
+            usize,
+            c"string_array.size()",
+            c"(size_t)2",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            61
+        );
+        assert_eq!(
+            string_array.index(1).tag.p(),
+            Ptr::to(&mut JsonValue::STRING),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"string_array[1].tag",
+            c"JsonValue::STRING",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            62
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 2], ()>(c"string_array[1].ToString()".p(), c"\"b\"".p(), string_array.index(1).to_string(), Ptr::new(rt::literal(b"b\0"))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                    63,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        let string_array = JsonValue::to_array(&raw const string_array_object);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"string_array.size()".as_ptr(),
-                c"(size_t)2".as_ptr(),
-                &JsonArray::size(string_array),
-                &2,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        61,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"string_array[1].tag".as_ptr(),
-                c"JsonValue::STRING".as_ptr(),
-                &raw const (*JsonArray::index(string_array, 1)).tag,
-                &JsonValue::STRING,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"string_array[1].ToString()".as_ptr(),
-                c"\"b\"".as_ptr(),
-                JsonValue::to_string(JsonArray::index(string_array, 1)),
-                rt::literal(b"b\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        63,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_language_server_json_test_json_arrays_test_test_info() {
-    *LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJsonArrays".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 44)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 44), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 44), UniquePtrLanguageServerJsonTestJsonArraysTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonArraysTest>(TestFactoryImpl::<LanguageServerJsonTestJsonArraysTest>::new_language_server_json_test_json_arrays_test())).0) as *mut TestFactoryBase)
+    *LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LanguageServerJson".p(), rt::zeroed!(allocator<i8>))).0), c"TestJsonArrays".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 44)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 44), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 44), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonArraysTest>(TestFactoryImpl::<LanguageServerJsonTestJsonArraysTest>::new_language_server_json_test_json_arrays_test())).0).release().cast())
     };
 }
 
 impl LanguageServerJsonTestJsonArraysTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -894,15 +506,18 @@ pub static LANGUAGE_SERVER_JSON_TEST_JSON_ARRAYS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LanguageServerJsonTestJsonArraysTestVtable {
-        destroy: LanguageServerJsonTestJsonArraysTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LanguageServerJsonTestJsonArraysTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LanguageServerJsonTestJsonArraysTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -912,434 +527,189 @@ pub struct LanguageServerJsonTestJsonObjectsTest {
     pub base: Test,
 }
 
+rt::derives!(LanguageServerJsonTestJsonObjectsTest, base: Test);
+
 impl LanguageServerJsonTestJsonObjectsTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(
             JsonValue,
             empty_object = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(string, t = string::with_value(c"{}".p(), rt::zeroed!(allocator<i8>)));
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"empty_object.tag".as_ptr(),
-                c"JsonValue::OBJECT".as_ptr(),
-                &raw const empty_object.tag,
-                &JsonValue::OBJECT,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"empty_object.ToObject().size()".as_ptr(),
-                c"(size_t)0".as_ptr(),
-                &JsonObject::size(JsonValue::to_object(&raw const empty_object)),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        assert_eq!(
+            empty_object.tag.p(),
+            Ptr::to(&mut JsonValue::OBJECT),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"empty_object.tag",
+            c"JsonValue::OBJECT",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            68
+        );
+        expect_eq!(
+            Ptr::to(&mut empty_object.to_object().size()),
+            Ptr::to(&mut 0),
+            usize,
+            usize,
+            c"empty_object.ToObject().size()",
+            c"(size_t)0",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            69
+        );
         rt::scoped!(
             JsonValue,
             primitive_fields = {
-                rt::temp!(t, string);
-                rt::temp!(t_2, JsonParserResult);
-                parse_json(t_2.p(), {
-                    *t.p() = string::with_value(c"{ \"flag\": true, \"id\": 5}".as_ptr(), rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                JsonValue::new_move(&raw mut (*t_2.live()).value)
+                rt::scoped!(
+                    string,
+                    t = string::with_value(c"{ \"flag\": true, \"id\": 5}".p(), rt::zeroed!(allocator<i8>))
+                );
+                rt::object!(JsonParserResult, t_2 = parse_json(t.p()));
+                JsonValue::new_move(t_2.value.p())
             }
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"primitive_fields.tag".as_ptr(),
-                c"JsonValue::OBJECT".as_ptr(),
-                &raw const primitive_fields.tag,
-                &JsonValue::OBJECT,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let flag = JsonObject::at_i8(JsonValue::to_object(&raw const primitive_fields), rt::literal(b"flag\0"));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"flag.tag".as_ptr(),
-                c"JsonValue::BOOL".as_ptr(),
-                &raw const (*flag).tag,
-                &JsonValue::BOOL,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        76,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(JsonValue::to_bool(flag)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/torque/ls-json-unittest.cc"),
-                        77,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"flag.ToBool()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let id = JsonObject::at_i8(JsonValue::to_object(&raw const primitive_fields), rt::literal(b"id\0"));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"id.tag".as_ptr(),
-                c"JsonValue::NUMBER".as_ptr(),
-                &raw const (*id).tag,
-                &JsonValue::NUMBER,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        80,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, i32>(
-                &raw mut gtest_ar,
-                c"id.ToNumber()".as_ptr(),
-                c"5".as_ptr(),
-                &JsonValue::to_number(id),
-                &5,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            primitive_fields.tag.p(),
+            Ptr::to(&mut JsonValue::OBJECT),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"primitive_fields.tag",
+            c"JsonValue::OBJECT",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            73
+        );
+        let flag = primitive_fields.to_object().at_i8::<5>(Ptr::new(rt::literal(b"flag\0")));
+        assert_eq!(
+            flag.tag.p(),
+            Ptr::to(&mut JsonValue::BOOL),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"flag.tag",
+            c"JsonValue::BOOL",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            76
+        );
+        expect_true!(flag.to_bool(), c"../../test/unittests/torque/ls-json-unittest.cc", c"flag.ToBool()", 77);
+        let id = primitive_fields.to_object().at_i8::<3>(Ptr::new(rt::literal(b"id\0")));
+        assert_eq!(
+            id.tag.p(),
+            Ptr::to(&mut JsonValue::NUMBER),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"id.tag",
+            c"JsonValue::NUMBER",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            80
+        );
+        expect_eq!(
+            Ptr::to(&mut id.to_number()),
+            Ptr::to(&mut 5),
+            f64,
+            i32,
+            c"id.ToNumber()",
+            c"5",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            81
+        );
         rt::temp!(t, JsonParserResult);
-        let complex_fields: *const JsonValue = {
-            rt::temp!(t_2, string);
-            parse_json(t.p(), {
-                *t_2.p() = string::with_value(
-                    c"{ \"array\": [], \"object\": { \"name\": \"torque\" } }".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                t_2.live()
-            });
-            &raw const (*t.live()).value
+        let complex_fields: Ptr<JsonValue> = {
+            rt::scoped!(
+                string,
+                t_2 = string::with_value(
+                    c"{ \"array\": [], \"object\": { \"name\": \"torque\" } }".p(),
+                    rt::zeroed!(allocator<i8>)
+                )
+            );
+            parse_json(t.p(), t_2.p());
+            t.live().value.p()
         };
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"complex_fields.tag".as_ptr(),
-                c"JsonValue::OBJECT".as_ptr(),
-                &raw const (*complex_fields).tag,
-                &JsonValue::OBJECT,
+        assert_eq!(
+            complex_fields.tag.p(),
+            Ptr::to(&mut JsonValue::OBJECT),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"complex_fields.tag",
+            c"JsonValue::OBJECT",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            86
+        );
+        let array = complex_fields.to_object().at_i8::<6>(Ptr::new(rt::literal(b"array\0")));
+        assert_eq!(
+            array.tag.p(),
+            Ptr::to(&mut JsonValue::ARRAY),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"array.tag",
+            c"JsonValue::ARRAY",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            89
+        );
+        expect_eq!(
+            Ptr::to(&mut array.to_array().size()),
+            Ptr::to(&mut 0),
+            usize,
+            usize,
+            c"array.ToArray().size()",
+            c"(size_t)0",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            90
+        );
+        let object = complex_fields.to_object().at_i8::<7>(Ptr::new(rt::literal(b"object\0")));
+        assert_eq!(
+            object.tag.p(),
+            Ptr::to(&mut JsonValue::OBJECT),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"object.tag",
+            c"JsonValue::OBJECT",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            93
+        );
+        assert_eq!(
+            object.to_object().at_i8::<5>(Ptr::new(rt::literal(b"name\0"))).tag.p(),
+            Ptr::to(&mut JsonValue::STRING),
+            JsonValueEnum,
+            JsonValueEnum,
+            c"object.ToObject().at(\"name\").tag",
+            c"JsonValue::STRING",
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            94
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<string, [i8; 7], ()>(c"object.ToObject().at(\"name\").ToString()".p(), c"\"torque\"".p(), object.to_object().at_i8::<5>(Ptr::new(rt::literal(b"name\0"))).to_string(), Ptr::new(rt::literal(b"torque\0"))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t_2 = Message::construct());
+            rt::object!(
+                t_3 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                    95,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        86,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let array = JsonObject::at_i8(JsonValue::to_object(complex_fields), rt::literal(b"array\0"));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"array.tag".as_ptr(),
-                c"JsonValue::ARRAY".as_ptr(),
-                &raw const (*array).tag,
-                &JsonValue::ARRAY,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<_, usize>(
-                &raw mut gtest_ar,
-                c"array.ToArray().size()".as_ptr(),
-                c"(size_t)0".as_ptr(),
-                &JsonArray::size(JsonValue::to_array(array)),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        90,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let object = JsonObject::at_i8(JsonValue::to_object(complex_fields), rt::literal(b"object\0"));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"object.tag".as_ptr(),
-                c"JsonValue::OBJECT".as_ptr(),
-                &raw const (*object).tag,
-                &JsonValue::OBJECT,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        93,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"object.ToObject().at(\"name\").tag".as_ptr(),
-                c"JsonValue::STRING".as_ptr(),
-                &raw const (*JsonObject::at_i8(JsonValue::to_object(object), rt::literal(b"name\0"))).tag,
-                &JsonValue::STRING,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        94,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"object.ToObject().at(\"name\").ToString()".as_ptr(),
-                c"\"torque\"".as_ptr(),
-                JsonValue::to_string(JsonObject::at_i8(JsonValue::to_object(object), rt::literal(b"name\0"))),
-                rt::literal(b"torque\0"),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t_2, Message);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t_2.p());
-                    let a = t_2.live() as *const Message;
-                    AssertHelper::construct(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        95,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
+            t_3.assign(t_2);
         }
     }
 }
 
-pub static LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_language_server_json_test_json_objects_test_test_info() {
-    *LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TestJsonObjects".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 66), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(), 66), UniquePtrLanguageServerJsonTestJsonObjectsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonObjectsTest>(TestFactoryImpl::<LanguageServerJsonTestJsonObjectsTest>::new_language_server_json_test_json_objects_test())).0) as *mut TestFactoryBase)
+    *LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"LanguageServerJson".p(), rt::zeroed!(allocator<i8>))).0), c"TestJsonObjects".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/torque/ls-json-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 66)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 66), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/torque/ls-json-unittest.cc".p(), 66), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonTestJsonObjectsTest>(TestFactoryImpl::<LanguageServerJsonTestJsonObjectsTest>::new_language_server_json_test_json_objects_test())).0).release().cast())
     };
 }
 
 impl LanguageServerJsonTestJsonObjectsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1359,15 +729,18 @@ pub static LANGUAGE_SERVER_JSON_TEST_JSON_OBJECTS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LanguageServerJsonTestJsonObjectsTestVtable {
-        destroy: LanguageServerJsonTestJsonObjectsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LanguageServerJsonTestJsonObjectsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LanguageServerJsonTestJsonObjectsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1377,136 +750,102 @@ pub struct LanguageServerJsonParserErrorTest {
     pub base: Test,
 }
 
+rt::derives!(LanguageServerJsonParserErrorTest, base: Test);
+
 impl LanguageServerJsonParserErrorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             JsonParserResult,
-            result = parse_json(&rt::scoped(string::with_value(c"{]".as_ptr(), rt::zeroed!(allocator<i8>))).0)
+            result = parse_json(Ptr::to(&mut rt::scoped(string::with_value(c"{]".p(), rt::zeroed!(allocator<i8>))).0))
         );
+        assert_true!(
+            __optional_storage_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::has_value(
+                &result.error.base
+            ),
+            c"../../test/unittests/torque/ls-json-unittest.cc",
+            c"result.error.has_value()",
+            109
+        );
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::<
-                        TorqueMessage,
-                        __optional_destruct_base<TorqueMessage>,
-                    >::has_value(
-                        &raw const (*result).error.base.base.base.base.base
-                    )),
-                    expected_result: true
-                }
+            rt::object!(
+                PolymorphicMatcher<HasSubstrMatcher>,
+                t = has_substr::<31>(Ptr::new(rt::literal(b"Parser Error: unexpected token\0")))
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/torque/ls-json-unittest.cc"),
-                        109,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"result.error.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
+            rt::object!(
+                PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+            );
+            t_2.call_string::<false>(gtest_ar.p(), c"result.error->message".p(), result.error.arrow_mut().message.p());
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Parser Error: unexpected token\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.error->message".as_ptr(),
-                    &raw const (*OptionalTorqueMessage::arrow_mut(&raw mut (*result).error)).message,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        111,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                    111,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_language_server_json_parser_error_test_test_info() {
-    *LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_TEST_INFO.start() = {
+    *LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ParserError".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"LanguageServerJson".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ParserError".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    107,
                 ))
                 .0,
-                107,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
+                c"../../test/unittests/torque/ls-json-unittest.cc".p(),
                 107,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
+                c"../../test/unittests/torque/ls-json-unittest.cc".p(),
                 107,
             ),
-            UniquePtrLanguageServerJsonParserErrorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonParserErrorTest>(
                     TestFactoryImpl::<LanguageServerJsonParserErrorTest>::new_language_server_json_parser_error_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl LanguageServerJsonParserErrorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1526,15 +865,18 @@ pub static LANGUAGE_SERVER_JSON_PARSER_ERROR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LanguageServerJsonParserErrorTestVtable {
-        destroy: LanguageServerJsonParserErrorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LanguageServerJsonParserErrorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LanguageServerJsonParserErrorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1544,104 +886,104 @@ pub struct LanguageServerJsonLexerErrorTest {
     pub base: Test,
 }
 
+rt::derives!(LanguageServerJsonLexerErrorTest, base: Test);
+
 impl LanguageServerJsonLexerErrorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
             JsonParserResult,
-            result = parse_json(
-                &rt::scoped(string::with_value(c"{ noquoteskey: null }".as_ptr(), rt::zeroed!(allocator<i8>))).0
-            )
+            result = parse_json(Ptr::to(
+                &mut rt::scoped(string::with_value(c"{ noquoteskey: null }".p(), rt::zeroed!(allocator<i8>))).0
+            ))
         );
-        assert_true_3!(
+        assert_true!(
             __optional_storage_base::<TorqueMessage, __optional_destruct_base<TorqueMessage>>::has_value(
-                &raw const (*result).error.base.base.base.base.base
+                &result.error.base
             ),
             c"../../test/unittests/torque/ls-json-unittest.cc",
-            c"result.error.has_value()"
+            c"result.error.has_value()",
+            116
         );
+        let mut gtest_ar = rt::room!(AssertionResult);
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            {
-                rt::temp!(t, PolymorphicMatcher<HasSubstrMatcher>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>);
-                make_predicate_formatter_from_matcher::<PolymorphicMatcher<HasSubstrMatcher>>(t_2.p(), {
-                    has_substr(t.p(), rt::literal(b"Lexer Error: unknown token\0"));
-                    t.live()
-                });
-                PredicateFormatterFromMatcher::<PolymorphicMatcher<HasSubstrMatcher>>::call_string::<false>(
-                    &raw mut gtest_ar,
-                    t_2.live(),
-                    c"result.error->message".as_ptr(),
-                    &raw const (*OptionalTorqueMessage::arrow_mut(&raw mut (*result).error)).message,
-                );
-            }
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                        117,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            rt::object!(
+                PolymorphicMatcher<HasSubstrMatcher>,
+                t = has_substr::<27>(Ptr::new(rt::literal(b"Lexer Error: unknown token\0")))
+            );
+            rt::object!(
+                PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher>>,
+                t_2 = make_predicate_formatter_from_matcher_2::<PolymorphicMatcher<HasSubstrMatcher>>(t)
+            );
+            t_2.call_string::<false>(gtest_ar.p(), c"result.error->message".p(), result.error.arrow_mut().message.p());
+        }
+        let _gtest_ar = rt::guard(gtest_ar.p());
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                    117,
+                    gtest_ar.failure_message()
+                )
+            );
+            t_2.assign(t);
         }
     }
 }
 
-pub static LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_language_server_json_lexer_error_test_test_info() {
-    *LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_TEST_INFO.start() = {
+    *LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LexerError".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"LanguageServerJson".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LexerError".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/torque/ls-json-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    114,
                 ))
                 .0,
-                114,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
+                c"../../test/unittests/torque/ls-json-unittest.cc".p(),
                 114,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
+                c"../../test/unittests/torque/ls-json-unittest.cc".p(),
                 114,
             ),
-            UniquePtrLanguageServerJsonLexerErrorTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrLanguageServerJsonLexerErrorTest>(
                     TestFactoryImpl::<LanguageServerJsonLexerErrorTest>::new_language_server_json_lexer_error_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl LanguageServerJsonLexerErrorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1661,14 +1003,17 @@ pub static LANGUAGE_SERVER_JSON_LEXER_ERROR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: LanguageServerJsonLexerErrorTestVtable {
-        destroy: LanguageServerJsonLexerErrorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            LanguageServerJsonLexerErrorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: LanguageServerJsonLexerErrorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

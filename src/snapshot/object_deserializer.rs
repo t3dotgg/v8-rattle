@@ -6,21 +6,15 @@
 
 use std::ptr;
 use crate::lib::vector::VectorScriptHandle;
-use crate::src::base::logging::{check, cmp_eq_impl_i32_lhs, v8_fatal};
+use crate::src::base::logging::{check, check_eq_3};
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::handles::handles::{DirectHandle, HandleScope};
 use crate::src::handles::local_handles::LocalHandleScope;
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeObjectDirectHandle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::heap::heap::Heap;
-use crate::src::heap::local_factory::LocalFactory;
-use crate::src::heap::local_heap::LocalHeap;
 use crate::src::objects::casting::cast;
 use crate::src::objects::fixed_array::WeakArrayList;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject};
@@ -29,7 +23,7 @@ use crate::src::snapshot::code_serializer::SerializedCodeData;
 use crate::src::snapshot::deserializer::{
     Deserializer, SnapshotTrustLevel, deserializer_section_isolate, deserializer_section_local_isolate,
 };
-use crate::src::snapshot::snapshot_data::SerializedData;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Deserializes the object graph rooted at a given object.
 #[repr(C)]
@@ -38,9 +32,11 @@ pub struct ObjectDeserializer {
     pub base: Deserializer<Isolate>,
 }
 
+rt::derives!(ObjectDeserializer, base: Deserializer<Isolate>);
+
 impl ObjectDeserializer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Deserializer::<Isolate>::destroy(this as *mut Deserializer<Isolate>); }
+    pub unsafe fn destroy(&self) { Deserializer::<Isolate>::destroy(self); }
 }
 
 #[repr(C)]
@@ -58,7 +54,7 @@ pub struct ObjectDeserializerVtable {
 
 impl rt::Destroy for ObjectDeserializer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ObjectDeserializer) { ObjectDeserializer::destroy(this) }
+    unsafe fn destroy(this: *mut ObjectDeserializer) { ObjectDeserializer::destroy(&*this) }
 }
 
 pub static OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ObjectDeserializerVtable>,)> =
@@ -66,39 +62,41 @@ pub static OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<ObjectDeserializerV
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ObjectDeserializerVtable {
-            destroy: ObjectDeserializer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ObjectDeserializer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer::<Isolate>::visit_root_pointers::<{ deserializer_section_isolate::TRUSTED }>(
-                    p0 as *mut Deserializer<Isolate>,
+                Ptr::new(p0 as *mut Deserializer<Isolate>).visit_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+                Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(
+                    Root::from_raw(p1),
+                    Ptr::new(p2),
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                RootVisitor::visit_compressed_root_pointers(
-                    p0 as *mut RootVisitor,
+                Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_running_code: |p0, p1, p2| unsafe {
-                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::synchronize(p0 as *mut Deserializer<Isolate>, SyncTag::from_raw(p1))
+                Ptr::new(p0 as *mut Deserializer<Isolate>).synchronize(SyncTag::from_raw(p1))
             },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+            collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
         },
     },));
 
@@ -109,11 +107,11 @@ pub struct OffThreadObjectDeserializer {
     pub base: Deserializer<LocalIsolate>,
 }
 
+rt::derives!(OffThreadObjectDeserializer, base: Deserializer<LocalIsolate>);
+
 impl OffThreadObjectDeserializer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Deserializer::<LocalIsolate>::destroy(this as *mut Deserializer<LocalIsolate>);
-    }
+    pub unsafe fn destroy(&self) { Deserializer::<LocalIsolate>::destroy(self); }
 }
 
 #[repr(C)]
@@ -131,7 +129,7 @@ pub struct OffThreadObjectDeserializerVtable {
 
 impl rt::Destroy for OffThreadObjectDeserializer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut OffThreadObjectDeserializer) { OffThreadObjectDeserializer::destroy(this) }
+    unsafe fn destroy(this: *mut OffThreadObjectDeserializer) { OffThreadObjectDeserializer::destroy(&*this) }
 }
 
 pub static OFF_THREAD_OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<OffThreadObjectDeserializerVtable>,)> =
@@ -139,66 +137,68 @@ pub static OFF_THREAD_OBJECT_DESERIALIZER_VTABLE: rt::Const<(rt::VTable<OffThrea
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: OffThreadObjectDeserializerVtable {
-            destroy: OffThreadObjectDeserializer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                OffThreadObjectDeserializer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             visit_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                Deserializer::<LocalIsolate>::visit_root_pointers::<{ deserializer_section_local_isolate::TRUSTED }>(
-                    p0 as *mut Deserializer<LocalIsolate>,
+                Ptr::new(p0 as *mut Deserializer<LocalIsolate>).visit_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_root_pointer: |p0, p1, p2, p3| unsafe {
-                RootVisitor::visit_root_pointer(p0 as *mut RootVisitor, Root::from_raw(p1), p2, rt::same_bytes(p3))
+                Ptr::new(p0 as *mut RootVisitor).visit_root_pointer(
+                    Root::from_raw(p1),
+                    Ptr::new(p2),
+                    rt::same_bytes(p3),
+                )
             },
             visit_compressed_root_pointers: |p0, p1, p2, p3, p4| unsafe {
-                RootVisitor::visit_compressed_root_pointers(
-                    p0 as *mut RootVisitor,
+                Ptr::new(p0 as *mut RootVisitor).visit_compressed_root_pointers(
                     Root::from_raw(p1),
-                    p2,
+                    Ptr::new(p2),
                     rt::same_bytes(p3),
                     rt::same_bytes(p4),
                 )
             },
             visit_running_code: |p0, p1, p2| unsafe {
-                RootVisitor::visit_running_code(p0 as *mut RootVisitor, rt::same_bytes(p1), rt::same_bytes(p2))
+                Ptr::new(p0 as *mut RootVisitor).visit_running_code(rt::same_bytes(p1), rt::same_bytes(p2))
             },
             synchronize: |p0, p1| unsafe {
-                Deserializer::synchronize(p0 as *mut Deserializer<LocalIsolate>, SyncTag::from_raw(p1))
+                Ptr::new(p0 as *mut Deserializer<LocalIsolate>).synchronize(SyncTag::from_raw(p1))
             },
-            collector: |p0| unsafe { RootVisitor::collector(p0 as *const RootVisitor) as i32 },
+            collector: |p0| unsafe { Ptr::new(p0 as *mut RootVisitor).collector() as i32 },
         },
     },));
 
 impl ObjectDeserializer {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate, data: *const SerializedCodeData) {
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, data: Ptr<SerializedCodeData>) {
         Deserializer::<Isolate>::construct(
-            this as *mut Deserializer<Isolate>,
+            self,
             isolate,
-            SerializedCodeData::untrusted_payload(data),
-            SerializedCodeData::trusted_payload(data),
-            SerializedData::get_magic_number(data as *const SerializedData),
+            data.untrusted_payload(),
+            data.trusted_payload(),
+            data.get_magic_number(),
             /* deserializing_user_code */ true,
             /* can_rehash */ false,
             SnapshotTrustLevel::UntrustedWithTrustedSection,
         );
-        *(this as *mut *const rt::Table) = rt::table!(OBJECT_DESERIALIZER_VTABLE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(OBJECT_DESERIALIZER_VTABLE));
     }
 
     pub unsafe fn deserialize_shared_function_info(
-        isolate: *mut Isolate,
-        data: *const SerializedCodeData,
+        isolate: Ptr<Isolate>,
+        data: Ptr<SerializedCodeData>,
         source: DirectHandle<String>,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
         rt::object!(d = Self::construct(isolate, data));
-        Deserializer::add_attached_object(d as *mut Deserializer<Isolate>, DirectHandle::from_direct_handle(source));
-        let mut result = DirectHandle::<HeapObject>::new();
-        if Self::deserialize(d).to_handle(&raw mut result) {
+        d.add_attached_object(DirectHandle::from_direct_handle(source));
+        let mut result = <DirectHandle<HeapObject>>::new();
+        if d.deserialize().to_handle(result.p()) {
             MaybeDirectHandle::from_direct_handle(cast::<
                 SharedFunctionInfo,
                 HeapObject,
@@ -211,84 +211,62 @@ impl ObjectDeserializer {
     }
 
     /// Deserialize an object graph. Fail gracefully.
-    pub unsafe fn deserialize(this: *mut Self) -> MaybeDirectHandle<HeapObject> {
+    pub unsafe fn deserialize(&self) -> MaybeDirectHandle<HeapObject> {
         // DCHECK(deserializing_user_code());
-        rt::scoped!(HandleScope, scope = HandleScope::new(Deserializer::isolate(this as *const Deserializer<Isolate>)));
-        let result = Deserializer::<Isolate>::deserialize_untrusted_section::<{ deserializer_section_isolate::TRUSTED }>(
-            this as *mut Deserializer<Isolate>,
-        );
-        Deserializer::<Isolate>::deserialize_trusted_section::<{ deserializer_section_isolate::TRUSTED }>(
-            this as *mut Deserializer<Isolate>,
-        );
-        check!(
-            Deserializer::new_instruction_stream_objects(this as *const Deserializer<Isolate>).empty(),
-            c"new_instruction_stream_objects().empty()"
-        );
-        check!(Deserializer::new_maps(this as *const Deserializer<Isolate>).empty(), c"new_maps().empty()");
-        Deserializer::rehash(this as *mut Deserializer<Isolate>);
-        Self::commit_post_processed_objects(this);
-        MaybeDirectHandle::from_direct_handle(HandleScope::close_and_escape::<_, TaggedHeapObject>(
-            &raw mut scope,
-            result,
-        ))
+        rt::scoped!(HandleScope, scope = HandleScope::new(self.isolate()));
+        let result = self.deserialize_untrusted_section();
+        self.deserialize_trusted_section::<{ deserializer_section_isolate::TRUSTED }>();
+        check!(self.new_instruction_stream_objects().empty(), c"new_instruction_stream_objects().empty()");
+        check!(self.new_maps().empty(), c"new_maps().empty()");
+        self.rehash();
+        self.commit_post_processed_objects();
+        MaybeDirectHandle::from_direct_handle(scope.close_and_escape_direct_handle::<_, _, TaggedHeapObject>(result))
     }
 
-    pub unsafe fn commit_post_processed_objects(this: *mut Self) {
-        let range = Deserializer::new_scripts(this as *const Deserializer<Isolate>);
+    pub unsafe fn commit_post_processed_objects(&self) {
+        let range = self.new_scripts();
         for script in rt::values(range.begin(), range.end()) {
             // Assign a new script id to avoid collision.
-            Script::set_id(
-                script.arrow().arrow().arrow(),
-                Isolate::get_next_script_id(Deserializer::isolate(this as *const Deserializer<Isolate>)),
-            );
-            Deserializer::<Isolate>::log_script_events(this as *mut Deserializer<Isolate>, script.deref());
+            script.set_id(self.isolate().get_next_script_id());
+            self.log_script_events(script.deref());
             // Add script to list.
-            let mut list =
-                Factory::script_list(Isolate::factory(Deserializer::isolate(this as *const Deserializer<Isolate>)));
+            let mut list = self.isolate().factory().script_list();
             list = WeakArrayList::add_to_end(
-                Deserializer::isolate(this as *const Deserializer<Isolate>),
+                self.isolate(),
                 list,
                 MaybeObjectDirectHandle::weak(DirectHandle::from_direct_handle_script(script)),
             );
-            Heap::set_root_script_list(
-                Isolate::heap_mut(Deserializer::isolate(this as *const Deserializer<Isolate>)),
-                TaggedObject::from_tagged_impl(list.deref().base.base),
-            );
+            self.isolate().heap_mut().set_root_script_list(TaggedObject::from_tagged_impl(list.deref().base.base));
         }
-        Deserializer::<Isolate>::post_process_exposed_trusted_objects(this as *mut Deserializer<Isolate>);
+        self.post_process_exposed_trusted_objects();
     }
 }
 
 impl OffThreadObjectDeserializer {
-    pub unsafe fn construct(this: *mut Self, isolate: *mut LocalIsolate, data: *const SerializedCodeData) {
+    pub unsafe fn construct(&self, isolate: Ptr<LocalIsolate>, data: Ptr<SerializedCodeData>) {
         Deserializer::<LocalIsolate>::construct(
-            this as *mut Deserializer<LocalIsolate>,
+            self,
             isolate,
-            SerializedCodeData::untrusted_payload(data),
-            SerializedCodeData::trusted_payload(data),
-            SerializedData::get_magic_number(data as *const SerializedData),
+            data.untrusted_payload(),
+            data.trusted_payload(),
+            data.get_magic_number(),
             /* deserializing_user_code */ true,
             /* can_rehash */ false,
             SnapshotTrustLevel::UntrustedWithTrustedSection,
         );
-        *(this as *mut *const rt::Table) = rt::table!(OFF_THREAD_OBJECT_DESERIALIZER_VTABLE);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(OFF_THREAD_OBJECT_DESERIALIZER_VTABLE));
     }
 
     pub unsafe fn deserialize_shared_function_info(
-        isolate: *mut LocalIsolate,
-        data: *const SerializedCodeData,
-        deserialized_scripts: *mut VectorScriptHandle,
+        isolate: Ptr<LocalIsolate>,
+        data: Ptr<SerializedCodeData>,
+        deserialized_scripts: Ptr<VectorScriptHandle>,
     ) -> MaybeDirectHandle<SharedFunctionInfo> {
         rt::object!(d = Self::construct(isolate, data));
         // Attach the empty string as the source.
-        Deserializer::add_attached_object(
-            d as *mut Deserializer<LocalIsolate>,
-            DirectHandle::from_handle_internalized_string(FactoryBase::<LocalFactory>::empty_string(
-                LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
-            )),
-        );
-        let mut result = DirectHandle::<HeapObject>::new();
-        if !Self::deserialize(d, deserialized_scripts).to_handle(&raw mut result) {
+        d.add_attached_object(DirectHandle::from_handle_internalized_string(isolate.factory().empty_string()));
+        let mut result = <DirectHandle<HeapObject>>::new();
+        if !d.deserialize(deserialized_scripts).to_handle(result.p()) {
             return MaybeDirectHandle::new();
         }
         MaybeDirectHandle::from_direct_handle(
@@ -297,50 +275,29 @@ impl OffThreadObjectDeserializer {
     }
 
     /// Deserialize an object graph. Fail gracefully.
-    pub unsafe fn deserialize(
-        this: *mut Self,
-        deserialized_scripts: *mut VectorScriptHandle,
-    ) -> MaybeDirectHandle<HeapObject> {
+    pub unsafe fn deserialize(&self, deserialized_scripts: Ptr<VectorScriptHandle>) -> MaybeDirectHandle<HeapObject> {
         // DCHECK(deserializing_user_code());
-        rt::object!(
-            scope = LocalHandleScope::construct(Deserializer::isolate(this as *const Deserializer<LocalIsolate>))
-        );
-        let result = Deserializer::<LocalIsolate>::deserialize_untrusted_section::<
-            { deserializer_section_local_isolate::TRUSTED },
-        >(this as *mut Deserializer<LocalIsolate>);
-        Deserializer::<LocalIsolate>::deserialize_trusted_section::<{ deserializer_section_local_isolate::TRUSTED }>(
-            this as *mut Deserializer<LocalIsolate>,
-        );
-        check!(
-            Deserializer::new_instruction_stream_objects(this as *const Deserializer<LocalIsolate>).empty(),
-            c"new_instruction_stream_objects().empty()"
-        );
-        check!(Deserializer::new_maps(this as *const Deserializer<LocalIsolate>).empty(), c"new_maps().empty()");
-        Deserializer::rehash(this as *mut Deserializer<LocalIsolate>);
-        Self::commit_post_processed_objects(this, deserialized_scripts);
-        MaybeDirectHandle::from_direct_handle(LocalHandleScope::close_and_escape::<_, TaggedHeapObject>(scope, result))
+        rt::object!(scope = LocalHandleScope::construct(self.isolate()));
+        let result = self.deserialize_untrusted_section();
+        self.deserialize_trusted_section::<{ deserializer_section_local_isolate::TRUSTED }>();
+        check!(self.new_instruction_stream_objects().empty(), c"new_instruction_stream_objects().empty()");
+        check!(self.new_maps().empty(), c"new_maps().empty()");
+        self.rehash();
+        self.commit_post_processed_objects(deserialized_scripts);
+        MaybeDirectHandle::from_direct_handle(scope.close_and_escape_heap_object(result))
     }
 
-    pub unsafe fn commit_post_processed_objects(this: *mut Self, deserialized_scripts: *mut VectorScriptHandle) {
+    pub unsafe fn commit_post_processed_objects(&self, deserialized_scripts: Ptr<VectorScriptHandle>) {
         // TODO(leszeks): Figure out a better way of dealing with scripts.
-        let _cmp = cmp_eq_impl_i32_lhs(Deserializer::new_scripts(this as *const Deserializer<LocalIsolate>).size(), 1);
-        rt::check!(_cmp, v8_fatal, c"new_scripts().size() == 1");
-        let range = Deserializer::new_scripts(this as *const Deserializer<LocalIsolate>);
+        check_eq_3!(self.new_scripts().size(), 1, c"new_scripts().size() == 1");
+        let range = self.new_scripts();
         for script in rt::values(range.begin(), range.end()) {
             // Assign a new script id to avoid collision.
-            Script::set_id(
-                script.arrow().arrow().arrow(),
-                LocalIsolate::get_next_script_id(Deserializer::isolate(this as *const Deserializer<LocalIsolate>)),
-            );
-            Deserializer::<LocalIsolate>::log_script_events(this as *mut Deserializer<LocalIsolate>, script.deref());
-            VectorScriptHandle::push_back(
-                deserialized_scripts,
-                LocalHeap::new_persistent_handle_object::<Script, _>(
-                    LocalIsolate::heap_mut(Deserializer::isolate(this as *const Deserializer<LocalIsolate>)),
-                    script,
-                ),
-            );
+            script.set_id(self.isolate().get_next_script_id());
+            self.log_script_events(script.deref());
+            deserialized_scripts
+                .push_back_move(self.isolate().heap_mut().new_persistent_handle_object_direct_handle(script));
         }
-        Deserializer::<LocalIsolate>::post_process_exposed_trusted_objects(this as *mut Deserializer<LocalIsolate>);
+        self.post_process_exposed_trusted_objects();
     }
 }

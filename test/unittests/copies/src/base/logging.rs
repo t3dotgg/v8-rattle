@@ -4,18 +4,13 @@
 //
 // From src/base/logging.h
 
-use std::ptr;
-use crate::include::cppgc::common::EmbedderStackState;
-use crate::include::v8_callbacks::CrashKeySize;
-use crate::include::v8_inspector::EvaluateResultResultType;
-use crate::include::v8_isolate::IsolatePriority;
 use crate::include::v8_local_handle::Local;
-use crate::include::v8_script::{CompatibilityCheckResult, ModuleStatus};
+use crate::include::v8_maybe::Maybe;
 use crate::include::v8_value::Value;
-use crate::lib::atomic::{AtomicBaseTrue, __atomic_base, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::lib::map::{MapIteratorAssessment, eq, ne};
-use crate::lib::memory::{allocator, eq_shared_ptr, shared_ptr};
-use crate::lib::ostream::{ostream, print_str, print_string_view};
+use crate::lib::memory::{allocator, eq_value, shared_ptr};
+use crate::lib::ostream::{print_str, print_string_view};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::string_view;
@@ -25,34 +20,24 @@ use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::logging::{CheckMessageStream, cmp_ne_impl_i32};
 use crate::src::base::region_allocator::RegionAllocatorRegion;
 use crate::src::base::thread_id::ThreadId;
-use crate::src::base::vector::ConstVector;
-use crate::src::builtins::builtins::Builtin;
+use crate::src::base::threaded_list::ThreadedListBaseIterator;
+use crate::src::base::vector::Vector;
 use crate::src::codegen::tnode::{Int32T, TNode};
-use crate::src::common::globals::{
-    AliasingKind, AllocationSpace, BinaryOperationFeedbackType, BranchHint, CallFeedbackContent,
-    CompareOperationFeedbackType, HeapObjectReferenceType, LanguageMode, MaybeAssignedFlag, SpeculationMode,
-    VariableLocation,
-};
-use crate::src::compiler::backend::instruction_codes::ArchOpcode;
-use crate::src::compiler::globals::CheckForMinusZeroMode;
+use crate::src::common::globals::{AllocationSpace, BinaryOperationFeedbackType, HeapObjectReferenceType, PtrComprCageBase};
+use crate::src::compiler::backend::instruction::RpoNumber;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::copies::base::logging::{cmp_ge_impl_u32_2, cmp_le_impl_i32_u16};
-use crate::src::debug::debug_interface::ScopeIteratorScopeType;
+use crate::src::copies::base::logging::{cmp_ge_impl_u32, cmp_le_impl_i32_u16};
 use crate::src::flags::flags::FlagValue;
 use crate::src::flags::flags_impl::Flag;
-use crate::src::heap::base_space::BaseSpace;
-use crate::src::heap::spaces::Space;
-use crate::src::interpreter::bytecode_operands::OperandSize;
-use crate::src::maglev::maglev_node_type::NodeType;
+use crate::src::interpreter::bytecode_node::BytecodeNode;
 use crate::src::objects::contexts::ContextField;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_array_buffer::JSArrayBuffer;
-use crate::src::objects::js_regexp::RegExpDataType;
-use crate::src::objects::objects::{ComparisonResult, print_object};
+use crate::src::objects::managed::CppGCManagedPtr;
+use crate::src::objects::objects::print_object;
 use crate::src::objects::oddball::Undefined;
-use crate::src::objects::script::ScriptType;
+use crate::src::objects::property_details::PropertyDetails;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::tagged::{
     ReadOnly, Tagged, TaggedHeapObject, TaggedObject, TaggedReadOnly, TaggedSmi, TaggedUnion,
@@ -60,108 +45,85 @@ use crate::src::objects::tagged::{
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Number, Union};
-use crate::src::parsing::preparser::PreParseResult;
-use crate::src::parsing::token::TokenValue;
-use crate::src::regexp::regexp_bytecodes::Bytecode;
-use crate::src::regexp::regexp_error::Error;
-use crate::src::regexp::regexp_interpreter::IrregexpInterpreterResult;
-use crate::src::regexp::regexp_macro_assembler::NativeRegExpMacroAssemblerResult;
-use crate::src::roots::roots::RootIndex;
-use crate::src::runtime::runtime::FunctionId;
+use crate::src::snapshot::code_serializer::SourceHash;
+use crate::src::utils::boxed_float::Float32;
+use crate::src::utils::utils::FeedbackSlot;
+use crate::src::wasm::value_type::{CanonicalTypeIndex, HeapType};
+use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_debug::EntryValue;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
-use crate::src::wasm::wasm_tier::ExecutionTier;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::test_::shared::copies::src::base::logging;
-use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_i32_2;
 use crate::test_::unittests::base::logging_unittest::{
     TestClass1, TestClass2, TestEnum1, TestEnum2, TestEnum3, TestEnum4, TestEnum5, TestEnum6, TestEnum7, TestEnum8,
 };
-use crate::test_::unittests::base::small_vector_unittest::CounterType;
-use crate::test_::unittests::heap::cppgc::garbage_collected_unittest::CheckGCedWithMixinInConstructionBeforeInitializerList;
-use crate::test_::unittests::interpreter::interpreter_unittest::{StringType, WhichSideString};
+use crate::test_::unittests::base::threaded_list_unittest::{OtherTraits, ThreadedListTestNode};
+use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterState;
 use crate::test_::unittests::sandbox::pointer_table_unittest::DummyAddress;
-use crate::test_::unittests::wasm::wasm_metrics_unittest::CompilationStatus;
-use crate::tools::debug_helper::debug_helper::TypeCheckResult;
+use crate::test_::unittests::wasm::wasm_breakpoints_unittest::WasmValWrapper;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn print_to_string(ret: *mut string, ts: *mut TaggedSmi) {
+pub unsafe fn print_to_string(ret: Ptr<string>, ts: Ptr<TaggedSmi>) {
     rt::object!(oss = CheckMessageStream::construct());
-    print_object(oss as *mut ostream, TaggedObject::from_tagged_impl((*ts).base));
-    ostringstream::str(ret, oss as *const ostringstream);
+    print_object(oss.cast(), TaggedObject::from_tagged_impl(ts.base));
+    oss.cast::<ostringstream>().str(ret);
 }
 
 /// Define PrintCheckOperand<T> for each T which defines operator<< for ostream,
 /// except types explicitly specialized below.
-pub unsafe fn print_check_operand(ret: *mut string, mut val: TaggedSmi) { print_to_string(ret, &raw mut val); }
+pub unsafe fn print_check_operand(ret: Ptr<string>, mut val: TaggedSmi) { print_to_string(ret, val.p()); }
 
 /// Build the error message string.  This is separate from the "Impl"
 /// function template because it is not performance critical and so can
 /// be out of line, while the "Impl" code should be inline. Caller
 /// takes ownership of the returned string.
 #[inline(never)]
-pub unsafe fn make_check_op_string(lhs: *const TaggedSmi, rhs: *const TaggedSmi, msg: *const i8) -> *mut string {
+pub unsafe fn make_check_op_string(lhs: Ptr<TaggedSmi>, rhs: Ptr<TaggedSmi>, msg: Ptr<i8>) -> Ptr<string> {
     let lhs_is_printable = true;
     let rhs_is_printable = true;
     rt::object!(ss = CheckMessageStream::construct());
-    print_str(ss as *mut ostream, msg);
+    print_str(ss.cast(), msg);
     {
         rt::scoped!(string, tmp_lhs_str = string::new());
         rt::scoped!(string, tmp_rhs_str = string::new());
         {
-            rt::temp!(t, string);
-            print_check_operand(t.p(), *lhs);
-            string::assign_move(&raw mut tmp_lhs_str, t.live());
+            rt::object!(string, t = print_check_operand(*lhs));
+            tmp_lhs_str.assign_move(t);
         }
         {
-            rt::temp!(t, string);
-            print_check_operand(t.p(), *rhs);
-            string::assign_move(&raw mut tmp_rhs_str, t.live());
+            rt::object!(string, t = print_check_operand(*rhs));
+            tmp_rhs_str.assign_move(t);
         }
-        let lhs_str: string_view = if lhs_is_printable {
-            string::to_basic_string_view(&raw const tmp_lhs_str)
-        } else {
-            string_view::of(c"<unprintable>")
-        };
-        let rhs_str: string_view = if rhs_is_printable {
-            string::to_basic_string_view(&raw const tmp_rhs_str)
-        } else {
-            string_view::of(c"<unprintable>")
-        };
+        let lhs_str: string_view =
+            if lhs_is_printable { tmp_lhs_str.to_basic_string_view() } else { string_view::of(c"<unprintable>") };
+        let rhs_str: string_view =
+            if rhs_is_printable { tmp_rhs_str.to_basic_string_view() } else { string_view::of(c"<unprintable>") };
         let max_inline_length: usize = 50;
         if lhs_str.size().max(rhs_str.size()) <= max_inline_length {
             print_str(
                 print_string_view(
-                    print_str(
-                        print_string_view(print_str(ss as *mut ostream, c" (".as_ptr()), lhs_str),
-                        c" vs. ".as_ptr(),
-                    ),
+                    print_str(print_string_view(print_str(ss.cast(), c" (".p()), lhs_str), c" vs. ".p()),
                     rhs_str,
                 ),
-                c")".as_ptr(),
+                c")".p(),
             );
         } else {
             print_str(
                 print_string_view(
-                    print_str(
-                        print_string_view(print_str(ss as *mut ostream, c"\n   ".as_ptr()), lhs_str),
-                        c"\n vs.\n   ".as_ptr(),
-                    ),
+                    print_str(print_string_view(print_str(ss.cast(), c"\n   ".p()), lhs_str), c"\n vs.\n   ".p()),
                     rhs_str,
                 ),
-                c"\n".as_ptr(),
+                c"\n".p(),
             );
         }
     }
-    let p = rt::operator_new(size_of::<string>()) as *mut string;
-    ostringstream::str(p, ss as *const ostringstream);
+    let p = rt::operator_new(size_of::<string>()).cast::<string>();
+    ss.cast::<ostringstream>().str(p);
     p
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_string_type(lhs: StringType, rhs: StringType) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_which_side_string(lhs: WhichSideString, rhs: WhichSideString) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_i8(lhs: i8, rhs: i8) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_instruction_operand(lhs: MapIteratorAssessment, rhs: MapIteratorAssessment) -> bool {
@@ -169,39 +131,77 @@ pub unsafe fn cmp_eq_impl_instruction_operand(lhs: MapIteratorAssessment, rhs: M
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_i8_ptr(lhs: *const string, rhs: *mut i8) -> bool { eq_str(lhs, rhs) }
+pub unsafe fn cmp_eq_impl_string_2(lhs: Ptr<string>, rhs: Ptr<i8>) -> bool { eq_str(lhs, rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_string_2(lhs: *const string, rhs: *const i8) -> bool { eq_str(lhs, rhs) }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_string(lhs: string_view, rhs: *const string) -> bool {
-    crate::lib::string_view::eq(lhs, string::to_basic_string_view(rhs))
+pub unsafe fn cmp_eq_impl_string(lhs: string_view, rhs: Ptr<string>) -> bool {
+    crate::lib::string_view::eq(lhs, rhs.to_basic_string_view())
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_u8_2(lhs: *const vector<u8, allocator<u8>>, rhs: *const vector<u8, allocator<u8>>) -> bool {
+pub unsafe fn cmp_eq_impl_u8_2(lhs: Ptr<vector<u8, allocator<u8>>>, rhs: Ptr<vector<u8, allocator<u8>>>) -> bool {
     crate::lib::vector::eq(lhs, rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_value(lhs: *const Local<Value>, rhs: *const Local<Value>) -> bool { Local::eq(lhs, rhs) }
+pub unsafe fn cmp_eq_impl_value(lhs: Ptr<Local<Value>>, rhs: Ptr<Local<Value>>) -> bool { (*lhs).eq(rhs) }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_entry_value(lhs: ConstVector<EntryValue>, rhs: ConstVector<EntryValue>) -> bool {
+pub unsafe fn cmp_eq_impl_i32_maybe(lhs: Ptr<Maybe<i32>>, rhs: Ptr<Maybe<i32>>) -> bool { (*lhs).eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_threaded_list_base_iterator(
+    lhs: ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>,
+    rhs: ThreadedListBaseIterator<ThreadedListTestNode, OtherTraits>,
+) -> bool {
+    lhs.eq(rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_entry_value(lhs: Vector<EntryValue>, rhs: Vector<EntryValue>) -> bool {
     lhs.eq_entry_value(rhs)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_usize_dummy_address(lhs: *const DummyAddress, rhs: usize) -> bool {
-    DummyAddress::to_usize(lhs) == rhs
+pub unsafe fn cmp_eq_impl_u8(lhs: Vector<u8>, rhs: Vector<u8>) -> bool { lhs.eq_vector(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_test_class1_test_class1(lhs: TestClass1, rhs: TestClass1) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_test_class1_test_class2(lhs: TestClass2, rhs: TestClass1) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_cpp_gc_managed_ptr(
+    lhs: Ptr<CppGCManagedPtr<NativeModule>>,
+    rhs: CppGCManagedPtr<NativeModule>,
+) -> bool {
+    (*lhs).eq_cpp_gc_managed_ptr(rhs)
 }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_usize(lhs: Ptr<DummyAddress>, rhs: usize) -> bool { lhs.to_usize() == rhs }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_feedback_slot(lhs: FeedbackSlot, rhs: FeedbackSlot) -> bool { lhs.eq(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_bool(lhs: FlagValue<bool>, rhs: bool) -> bool { lhs.to_value() == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_i32_i32(lhs: FlagValue<i32>, rhs: i32) -> bool { lhs.to_value() == rhs }
+pub unsafe fn cmp_eq_impl_i32(lhs: FlagValue<i32>, rhs: i32) -> bool { lhs.to_value() == rhs }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_float32(lhs: Float32, rhs: Float32) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_property_details(lhs: PropertyDetails, rhs: PropertyDetails) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_ptr_compr_cage_base(lhs: PtrComprCageBase, rhs: PtrComprCageBase) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_source_hash(lhs: Ptr<SourceHash>, rhs: Ptr<SourceHash>) -> bool { (*lhs).eq(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_heap_object_heap_object(lhs: TaggedHeapObject, rhs: TaggedHeapObject) -> bool {
@@ -220,11 +220,11 @@ pub unsafe fn cmp_eq_impl_undefined(
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_heap_object_object(lhs: TaggedObject, rhs: TaggedHeapObject) -> bool { lhs.base.eq(rhs.base) }
+pub unsafe fn cmp_eq_impl_heap_object_object(lhs: TaggedObject, rhs: TaggedHeapObject) -> bool { lhs.eq(rhs.base) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_the_hole(lhs: TaggedObject, rhs: TaggedReadOnly<ReadOnly<TheHole>, Tagged<TheHole>>) -> bool {
-    lhs.base.eq(rhs.base.base.base)
+    lhs.eq(rhs.base.base.base)
 }
 
 #[inline(always)]
@@ -244,87 +244,54 @@ pub unsafe fn cmp_eq_impl_object_undefined(
 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_smi_smi(lhs: TaggedSmi, rhs: TaggedUnionSwissNameDictionary) -> bool {
-    lhs.base.eq(rhs.base.base)
+pub unsafe fn cmp_eq_impl_smi_smi(lhs: TaggedSmi, rhs: TaggedUnionSwissNameDictionary) -> bool { lhs.eq(rhs.base.base) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_rpo_number(lhs: RpoNumber, rhs: RpoNumber) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_interpreter_state(lhs: Ptr<InterpreterState>, rhs: Ptr<InterpreterState>) -> bool {
+    (*lhs).eq(rhs)
 }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_bytecode_node(lhs: Ptr<BytecodeNode>, rhs: Ptr<BytecodeNode>) -> bool { (*lhs).eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_wasm_val_wrapper(lhs: Ptr<WasmValWrapper>, rhs: Ptr<WasmValWrapper>) -> bool {
+    (*lhs).eq(rhs)
+}
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_canonical_type_index(lhs: CanonicalTypeIndex, rhs: CanonicalTypeIndex) -> bool { lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_eq_impl_heap_type(lhs: HeapType, rhs: HeapType) -> bool { lhs.eq(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_wasm_detected_features(lhs: WasmDetectedFeatures, rhs: WasmDetectedFeatures) -> bool {
-    lhs.base.eq(rhs.base)
+    lhs.eq(rhs.base)
 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_embedder_stack_state(lhs: EmbedderStackState, rhs: EmbedderStackState) -> bool { lhs == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_f64(lhs: f64, rhs: FlagValue<f64>) -> bool { lhs == rhs.to_value() }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_f32(lhs: f64, rhs: f32) -> bool { lhs == rhs as f64 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_isize_f64(lhs: f64, rhs: isize) -> bool { lhs == rhs as f64 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_i32_f32(lhs: f32, rhs: i32) -> bool { lhs == rhs as f32 }
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_i32_flag_value(lhs: i32, rhs: FlagValue<i32>) -> bool { lhs == rhs.to_value() }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_i8_i32(lhs: i32, rhs: i8) -> bool { lhs == rhs as i32 }
+pub unsafe fn cmp_eq_impl_str(lhs: Ptr<rt::c_void>, rhs: FlagValue<Ptr<i8>>) -> bool { rhs.to_value().is_null() }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_isize_i64(lhs: i64, rhs: isize) -> bool { lhs == rhs as i64 }
+pub unsafe fn cmp_eq_impl_flag(lhs: Ptr<rt::c_void>, rhs: Ptr<Flag>) -> bool { rhs.is_null() }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_i32_i16(lhs: i16, rhs: i32) -> bool { lhs as i32 == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_i16(lhs: i16, rhs: i16) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_i8_i8(lhs: i8, rhs: i8) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_str(lhs: *mut rt::c_void, rhs: FlagValue<*const i8>) -> bool { rhs.to_value().is_null() }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_flag(lhs: *mut rt::c_void, rhs: *mut Flag) -> bool { rhs.is_null() }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_u32(lhs: u8, rhs: u32) -> bool { lhs as u32 == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_usize_u8(lhs: u8, rhs: usize) -> bool { lhs as usize == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_u32_atomic(lhs: u32, rhs: *const atomic<u32, AtomicBaseTrue<u32>>) -> bool {
-    lhs == __atomic_base::to_value(&raw const (*rhs).base.base)
+pub unsafe fn cmp_eq_impl_u32_atomic(lhs: u32, rhs: Ptr<atomic<u32, __atomic_base<u32>>>) -> bool {
+    lhs == rhs.to_value()
 }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_u32_flag_value(lhs: u32, rhs: FlagValue<u32>) -> bool { lhs == rhs.to_value() }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_u16_u32(lhs: u32, rhs: u16) -> bool { lhs == rhs as u32 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_u8(lhs: usize, rhs: u8) -> bool { lhs == rhs as usize }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_crash_key_size(lhs: CrashKeySize, rhs: CrashKeySize) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_isolate_priority(lhs: IsolatePriority, rhs: IsolatePriority) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_compatibility_check_result(
-    lhs: CompatibilityCheckResult,
-    rhs: CompatibilityCheckResult,
-) -> bool {
-    lhs == rhs
-}
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_test_enum1(lhs: TestEnum1, rhs: TestEnum1) -> bool { lhs == rhs }
@@ -333,135 +300,16 @@ pub unsafe fn cmp_eq_impl_test_enum1(lhs: TestEnum1, rhs: TestEnum1) -> bool { l
 pub unsafe fn cmp_eq_impl_test_enum3(lhs: TestEnum3, rhs: TestEnum3) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_test_enum4(lhs: TestEnum4, rhs: TestEnum4) -> bool { lhs == rhs }
-
-#[inline(always)]
 pub unsafe fn cmp_eq_impl_test_enum5(lhs: TestEnum5, rhs: TestEnum5) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_scope_type(lhs: ScopeIteratorScopeType, rhs: ScopeIteratorScopeType) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_test_enum7(lhs: TestEnum7, rhs: TestEnum7) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_type_check_result(lhs: TypeCheckResult, rhs: TypeCheckResult) -> bool { lhs == rhs }
+pub unsafe fn cmp_eq_impl_allocation_space(lhs: AllocationSpace, rhs: AllocationSpace) -> bool { lhs == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_aliasing_kind(lhs: AliasingKind, rhs: AliasingKind) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_binary_operation_feedback_type(
-    lhs: BinaryOperationFeedbackType,
-    rhs: BinaryOperationFeedbackType,
-) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_branch_hint(lhs: BranchHint, rhs: BranchHint) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_builtin(lhs: Builtin, rhs: Builtin) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_call_feedback_content(lhs: CallFeedbackContent, rhs: CallFeedbackContent) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_compare_operation_feedback_type(
-    lhs: CompareOperationFeedbackType,
-    rhs: CompareOperationFeedbackType,
-) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_comparison_result(lhs: ComparisonResult, rhs: ComparisonResult) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_language_mode(lhs: LanguageMode, rhs: LanguageMode) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_maybe_assigned_flag(lhs: MaybeAssignedFlag, rhs: MaybeAssignedFlag) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_pre_parse_result(lhs: PreParseResult, rhs: PreParseResult) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_regexp_data_type(lhs: RegExpDataType, rhs: RegExpDataType) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_root_index(lhs: RootIndex, rhs: RootIndex) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_function_id(lhs: FunctionId, rhs: FunctionId) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_script_type(lhs: ScriptType, rhs: ScriptType) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_speculation_mode(lhs: SpeculationMode, rhs: SpeculationMode) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_token_value(lhs: TokenValue, rhs: TokenValue) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_variable_location(lhs: VariableLocation, rhs: VariableLocation) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_arch_opcode(lhs: ArchOpcode, rhs: ArchOpcode) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_check_for_minus_zero_mode(lhs: CheckForMinusZeroMode, rhs: CheckForMinusZeroMode) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_u16_ir_opcode_value(lhs: IrOpcodeValue, rhs: u16) -> bool { lhs as i32 == rhs as i32 }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_number(lhs: *mut Node, rhs: TNode<Number>) -> bool { lhs == rhs.to_node_ptr() }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_operand_size(lhs: OperandSize, rhs: OperandSize) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_node_type(lhs: NodeType, rhs: NodeType) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_bytecode(lhs: Bytecode, rhs: Bytecode) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_error(lhs: Error, rhs: Error) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_irregexp_interpreter_result(
-    lhs: IrregexpInterpreterResult,
-    rhs: IrregexpInterpreterResult,
-) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_native_regexp_macro_assembler_result(
-    lhs: NativeRegExpMacroAssemblerResult,
-    rhs: NativeRegExpMacroAssemblerResult,
-) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_compilation_status(lhs: CompilationStatus, rhs: CompilationStatus) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_execution_tier(lhs: ExecutionTier, rhs: ExecutionTier) -> bool { lhs == rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_eq_impl_result_type(lhs: EvaluateResultResultType, rhs: EvaluateResultResultType) -> bool {
-    lhs == rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_str(lhs: *const i8, rhs: *const i8) -> bool { lhs != rhs }
+pub unsafe fn cmp_eq_impl_number(lhs: Ptr<Node>, rhs: TNode<Number>) -> bool { lhs == rhs.to_node_ptr() }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_instruction_operand(lhs: MapIteratorAssessment, rhs: MapIteratorAssessment) -> bool {
@@ -471,12 +319,12 @@ pub unsafe fn cmp_ne_impl_instruction_operand(lhs: MapIteratorAssessment, rhs: M
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_region_allocator_region(
     lhs: __tree_const_iterator<
-        *mut RegionAllocatorRegion,
-        *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+        Ptr<RegionAllocatorRegion>,
+        Ptr<__tree_node<Ptr<RegionAllocatorRegion>, Ptr<RegionAllocatorRegion>>>,
     >,
     rhs: __tree_const_iterator<
-        *mut RegionAllocatorRegion,
-        *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+        Ptr<RegionAllocatorRegion>,
+        Ptr<__tree_node<Ptr<RegionAllocatorRegion>, Ptr<RegionAllocatorRegion>>>,
     >,
 ) -> bool {
     ne_tree_const_iterator(lhs, rhs)
@@ -487,13 +335,13 @@ pub unsafe fn cmp_ne_impl_wasm_wrapper_handle(
     lhs: shared_ptr<WasmWrapperHandle>,
     rhs: shared_ptr<WasmWrapperHandle>,
 ) -> bool {
-    !eq_shared_ptr(lhs, rhs)
+    !eq_value(lhs, rhs)
 }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_test_class1_vector(
-    lhs: *const vector<TestClass1, allocator<TestClass1>>,
-    rhs: *const vector<TestClass1, allocator<TestClass1>>,
+    lhs: Ptr<vector<TestClass1, allocator<TestClass1>>>,
+    rhs: Ptr<vector<TestClass1, allocator<TestClass1>>>,
 ) -> bool {
     !eq_2(lhs, rhs)
 }
@@ -503,6 +351,9 @@ pub unsafe fn cmp_ne_impl_thread_id(lhs: ThreadId, rhs: ThreadId) -> bool { lhs.
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_test_class1(lhs: TestClass1, rhs: TestClass1) -> bool { !lhs.eq(rhs) }
+
+#[inline(always)]
+pub unsafe fn cmp_ne_impl_source_hash(lhs: Ptr<SourceHash>, rhs: Ptr<SourceHash>) -> bool { (*lhs).ne(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_int32_t(lhs: TNode<Int32T>, rhs: TNode<Int32T>) -> bool {
@@ -521,64 +372,27 @@ pub unsafe fn cmp_ne_impl_js_array_buffer(
 }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_object_heap_object(lhs: TaggedObject, rhs: TaggedHeapObject) -> bool { lhs.base.ne(rhs.base) }
+pub unsafe fn cmp_ne_impl_object_heap_object(lhs: TaggedObject, rhs: TaggedHeapObject) -> bool { lhs.ne(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_object_object(lhs: TaggedObject, rhs: TaggedObject) -> bool { lhs.base.ne(rhs.base) }
+pub unsafe fn cmp_ne_impl_object_object(lhs: TaggedObject, rhs: TaggedObject) -> bool { lhs.ne(rhs.base) }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_smi(lhs: TaggedSmi, rhs: TaggedSmi) -> bool { lhs.base.ne(rhs.base) }
+pub unsafe fn cmp_ne_impl_smi(lhs: TaggedSmi, rhs: TaggedSmi) -> bool { lhs.ne(rhs.base) }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_shared_function_info(
     lhs: TaggedWeak<Weak<SharedFunctionInfo>>,
     rhs: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
 ) -> bool {
-    lhs.base.base.ne(rhs.base)
+    lhs.ne(rhs.base)
 }
 
 #[inline(always)]
-pub unsafe fn cmp_ne_impl_check_g_ced_with_mixin_in_construction_before_initializer_list(
-    lhs: *mut CheckGCedWithMixinInConstructionBeforeInitializerList,
-    rhs: *mut rt::c_void,
-) -> bool {
-    lhs as *mut rt::c_void != rhs
-}
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_f64(lhs: f64, rhs: f64) -> bool { lhs != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_f32(lhs: f32, rhs: f32) -> bool { lhs != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_i16(lhs: i16, rhs: i16) -> bool { lhs != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_u8(lhs: u8, rhs: u8) -> bool { lhs != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_u32(lhs: u32, rhs: usize) -> bool { lhs as usize != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_module_status(lhs: ModuleStatus, rhs: ModuleStatus) -> bool { lhs != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_compatibility_check_result(
-    lhs: CompatibilityCheckResult,
-    rhs: CompatibilityCheckResult,
-) -> bool {
-    lhs != rhs
-}
+pub unsafe fn cmp_ne_impl_bytecode_node(lhs: Ptr<BytecodeNode>, rhs: Ptr<BytecodeNode>) -> bool { (*lhs).ne(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_allocation_space(lhs: AllocationSpace, rhs: AllocationSpace) -> bool { lhs != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_space(lhs: *mut Space, rhs: *mut BaseSpace) -> bool { lhs as *mut BaseSpace != rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ne_impl_error(lhs: Error, rhs: Error) -> bool { lhs != rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_fn(
@@ -589,34 +403,7 @@ pub unsafe fn cmp_ne_impl_fn(
 }
 
 #[inline(always)]
-pub unsafe fn cmp_le_impl(lhs: f64, rhs: i32) -> bool { lhs <= rhs as f64 }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_test_class2(lhs: TestClass2, rhs: TestClass2) -> bool { lhs.lt(rhs) }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_u8(lhs: u8, rhs: usize) -> bool { (lhs as usize) < rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_counter_type(lhs: CounterType, rhs: CounterType) -> bool { (lhs as i32) < rhs as i32 }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_test_enum1(lhs: TestEnum1, rhs: TestEnum1) -> bool { (lhs as i32) < rhs as i32 }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_test_enum2(lhs: TestEnum2, rhs: TestEnum2) -> bool { lhs < rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_test_enum3(lhs: TestEnum3, rhs: TestEnum3) -> bool { (lhs as i32) < rhs as i32 }
-
-#[inline(always)]
-pub unsafe fn cmp_lt_impl_test_enum4(lhs: TestEnum4, rhs: TestEnum4) -> bool { (lhs as u8) < rhs as u8 }
-
-#[inline(always)]
-pub unsafe fn cmp_ge_impl_f32(lhs: f32, rhs: f32) -> bool { lhs >= rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_ge_impl_i8(lhs: i8, rhs: i32) -> bool { lhs as i32 >= rhs }
+pub unsafe fn cmp_lt_impl(lhs: TestClass2, rhs: TestClass2) -> bool { lhs.lt(rhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ge_impl_test_enum4(lhs: TestEnum4, rhs: TestEnum4) -> bool { lhs as u8 >= rhs as u8 }
@@ -628,27 +415,13 @@ pub unsafe fn cmp_ge_impl_test_enum6(lhs: TestEnum6, rhs: TestEnum6) -> bool { l
 pub unsafe fn cmp_ge_impl_test_enum8(lhs: TestEnum8, rhs: TestEnum8) -> bool { lhs as i8 >= rhs as i8 }
 
 #[inline(always)]
-pub unsafe fn cmp_ge_impl_maybe_assigned_flag(lhs: MaybeAssignedFlag, rhs: MaybeAssignedFlag) -> bool {
-    lhs as i32 >= rhs as i32
-}
-
-#[inline(always)]
-pub unsafe fn cmp_gt_impl_f64(lhs: f64, rhs: f64) -> bool { lhs > rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_gt_impl_u32(lhs: u32, rhs: usize) -> bool { lhs as usize > rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_gt_impl_u16(lhs: u16, rhs: u32) -> bool { lhs as u32 > rhs }
-
-#[inline(always)]
-pub unsafe fn cmp_gt_impl_test_enum7(lhs: TestEnum7, rhs: TestEnum7) -> bool { lhs > rhs }
+pub unsafe fn cmp_gt_impl(lhs: TestEnum7, rhs: TestEnum7) -> bool { lhs > rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_test_enum2(lhs: i32, rhs: TestEnum2) -> bool { lhs >= 0 && lhs as u32 == rhs as u32 }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_binary_operation_feedback_type_2(lhs: i32, rhs: BinaryOperationFeedbackType) -> bool {
+pub unsafe fn cmp_eq_impl_binary_operation_feedback_type(lhs: i32, rhs: BinaryOperationFeedbackType) -> bool {
     lhs >= 0 && lhs as u32 == rhs as u32
 }
 
@@ -659,7 +432,7 @@ pub unsafe fn cmp_eq_impl_context_field(lhs: i32, rhs: ContextField) -> bool { l
 pub unsafe fn cmp_eq_impl_u8_isize(lhs: isize, rhs: u8) -> bool { lhs >= 0 && lhs as usize == rhs as usize }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_usize(lhs: isize, rhs: usize) -> bool { lhs >= 0 && lhs as usize == rhs }
+pub unsafe fn cmp_eq_impl_usize_2(lhs: isize, rhs: usize) -> bool { lhs >= 0 && lhs as usize == rhs }
 
 #[inline(always)]
 pub unsafe fn cmp_eq_impl_u8_i16(lhs: i16, rhs: u8) -> bool { lhs >= 0 && lhs as u16 as i32 == rhs as i32 }
@@ -668,16 +441,16 @@ pub unsafe fn cmp_eq_impl_u8_i16(lhs: i16, rhs: u8) -> bool { lhs >= 0 && lhs as
 pub unsafe fn cmp_eq_impl_u16(lhs: i16, rhs: u16) -> bool { lhs >= 0 && lhs as u16 == rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_lt_impl_i32(lhs: i32, rhs: u8) -> bool { lhs < 0 || (lhs as u32) < rhs as u32 }
+pub unsafe fn cmp_lt_impl_lhs_i32(lhs: i32, rhs: u8) -> bool { lhs < 0 || (lhs as u32) < rhs as u32 }
 
 #[inline(always)]
-pub unsafe fn cmp_lt_impl_i8(lhs: i8, rhs: u32) -> bool { lhs < 0 || (lhs as u8 as u32) < rhs }
+pub unsafe fn cmp_lt_impl_lhs_i8(lhs: i8, rhs: u32) -> bool { lhs < 0 || (lhs as u8 as u32) < rhs }
 
 #[inline(always)]
-pub unsafe fn cmp_le_impl_isize(lhs: isize, rhs: u8) -> bool { lhs <= 0 || lhs as usize <= rhs as usize }
+pub unsafe fn cmp_le_impl(lhs: isize, rhs: u8) -> bool { lhs <= 0 || lhs as usize <= rhs as usize }
 
 #[inline(always)]
-pub unsafe fn cmp_eq_impl_u8_3(lhs: u8, rhs: i32) -> bool { cmp_eq_impl_i32_2(rhs, lhs) }
+pub unsafe fn cmp_eq_impl_u8_3(lhs: u8, rhs: i32) -> bool { logging::cmp_eq_impl_i32(rhs, lhs) }
 
 #[inline(always)]
 pub unsafe fn cmp_ne_impl_test_enum2(lhs: TestEnum2, rhs: i32) -> bool { cmp_ne_impl_i32(rhs, lhs) }
@@ -686,13 +459,31 @@ pub unsafe fn cmp_ne_impl_test_enum2(lhs: TestEnum2, rhs: i32) -> bool { cmp_ne_
 pub unsafe fn cmp_ge_impl_u16(lhs: u16, rhs: i32) -> bool { cmp_le_impl_i32_u16(rhs, lhs) }
 
 #[inline(always)]
-pub unsafe fn check_eq_impl(lhs: TaggedSmi, rhs: TaggedSmi, msg: *const i8) -> *mut string {
-    let cmp = logging::cmp_eq_impl_smi_smi(lhs, rhs);
-    if cmp { ptr::null_mut() } else { make_check_op_string(&raw const lhs, &raw const rhs, msg) }
+pub unsafe fn check_eq_impl_f64(lhs: f64, rhs: f64, msg: Ptr<i8>) -> Ptr<string> {
+    let cmp = lhs == rhs;
+    if cmp { Ptr::null() } else { crate::src::base::logging::make_check_op_string(lhs, rhs, msg) }
 }
 
 #[inline(always)]
-pub unsafe fn check_ge_impl(lhs: u32, rhs: i32, msg: *const i8) -> *mut string {
-    let cmp = cmp_ge_impl_u32_2(lhs, rhs);
-    if cmp { ptr::null_mut() } else { crate::src::base::logging::make_check_op_string(lhs, rhs, msg) }
+pub unsafe fn check_eq_impl_i32(lhs: i32, rhs: u32, msg: Ptr<i8>) -> Ptr<string> {
+    let cmp = crate::src::base::logging::cmp_eq_impl_i32(lhs, rhs);
+    if cmp { Ptr::null() } else { crate::src::base::logging::make_check_op_string(lhs, rhs, msg) }
+}
+
+#[inline(always)]
+pub unsafe fn check_eq_impl_smi(lhs: TaggedSmi, rhs: TaggedSmi, msg: Ptr<i8>) -> Ptr<string> {
+    let cmp = logging::cmp_eq_impl_smi_smi(lhs, rhs);
+    if cmp { Ptr::null() } else { make_check_op_string(lhs.p(), rhs.p(), msg) }
+}
+
+#[inline(always)]
+pub unsafe fn check_ge_impl(lhs: u32, rhs: i32, msg: Ptr<i8>) -> Ptr<string> {
+    let cmp = cmp_ge_impl_u32(lhs, rhs);
+    if cmp { Ptr::null() } else { crate::src::base::logging::make_check_op_string(lhs, rhs, msg) }
+}
+
+#[inline(always)]
+pub unsafe fn check_gt_impl(lhs: i32, rhs: i32, msg: Ptr<i8>) -> Ptr<string> {
+    let cmp = lhs > rhs;
+    if cmp { Ptr::null() } else { crate::src::base::logging::make_check_op_string(lhs, rhs, msg) }
 }

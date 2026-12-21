@@ -11,7 +11,7 @@ use crate::include::v8_platform::Platform;
 use crate::include::v8_sandbox::SandboxHardwareSupport;
 use crate::include::v8_snapshot::StartupData;
 use crate::lib::atomic::{
-    AtomicBaseTrue, AtomicV8StartupState, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
+    AtomicBaseFalse, AtomicV8StartupState, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
 };
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
@@ -20,9 +20,7 @@ use crate::lib::string_view::string_view;
 use crate::src::api::api::RegisteredExtension;
 use crate::src::base::abort_mode::{AbortMode, G_ABORT_MODE};
 use crate::src::base::atomicops::{relaxed_load_isize, relaxed_store_isize};
-use crate::src::base::logging::{
-    check, check_2, check_eq_4, check_not_null, cmp_eq_impl_usize, fatal, set_print_stack_trace, v8_fatal,
-};
+use crate::src::base::logging::{check, check_2, check_eq, check_not_null, fatal, set_print_stack_trace, v8_fatal};
 use crate::src::base::once::call_once;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::synchronization_point_support::SynchronizationPointSupport;
@@ -30,7 +28,6 @@ use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
 use crate::src::codegen::interface_descriptors::CallDescriptors;
 use crate::src::common::code_memory_access::ThreadIsolation;
-use crate::src::copies::base::logging::cmp_ne_impl_v8_startup_state;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagList, FlagValues, V8_FLAGS};
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
@@ -39,33 +36,11 @@ use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::objects::elements::ElementsAccessor;
 use crate::src::sandbox::sandbox::Sandbox;
 use crate::src::sandbox::testing::{SandboxTesting, SandboxTestingMode};
+use crate::src::snapshot::snapshot::set_snapshot_from_file_plain;
 use crate::src::tracing::tracing_category_observer::TracingCategoryObserver;
 use crate::src::utils::allocation::{get_platform_page_allocator, get_platform_virtual_address_space};
 use crate::src::wasm::wasm_engine::WasmEngine;
-use std::ptr;
-#[cfg(any(
-    feature = "v8_heap_base_unittests",
-    feature = "bigint_shell",
-    feature = "dtoa_benchmark",
-    feature = "empty_benchmark",
-    feature = "libv8_debug_helper.so",
-    feature = "metagen"
-))]
-use crate::src::snapshot::snapshot::set_snapshot_from_file;
-#[cfg(feature = "mksnapshot")]
-use crate::src::snapshot::snapshot_empty::set_snapshot_from_file;
-#[cfg(not(any(
-    feature = "mksnapshot",
-    feature = "v8_heap_base_unittests",
-    feature = "bigint_shell",
-    feature = "dtoa_benchmark",
-    feature = "empty_benchmark",
-    feature = "libv8_debug_helper.so",
-    feature = "metagen"
-)))]
-use crate::src::snapshot::snapshot_external::set_snapshot_from_file;
-#[cfg(not(feature = "libv8.so"))]
-use crate::include::v8_platform::{PageAllocator, VirtualAddressSpace};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -73,11 +48,11 @@ pub struct V8 {
     pub _empty: u8,
 }
 
-pub static V8_PLATFORM: rt::Global<*mut Platform> = rt::Global::new(ptr::null_mut());
+pub static V8_PLATFORM: rt::Global<Ptr<Platform>> = rt::Global::new(Ptr::null());
 
 pub static NO_OOM_DETAILS: rt::Const<OOMDetails> = rt::Const::new(rt::zeroed());
 
-pub static HEAP_OOM: rt::Const<OOMDetails> = rt::Const::new(OOMDetails { is_heap_oom: true, detail: ptr::null() });
+pub static HEAP_OOM: rt::Const<OOMDetails> = rt::Const::new(OOMDetails { is_heap_oom: true, detail: Ptr::null() });
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -115,10 +90,8 @@ pub static SET_CRASH_KEY_CALLBACK: rt::Global<Option<unsafe fn(*mut rt::c_void, 
 
 pub unsafe fn advance_startup_state(expected_next_state: V8StartupState) {
     let mut current_state =
-        __atomic_base::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::to_v8_startup_state(
-            V8_STARTUP_STATE.p() as *const __atomic_base<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>,
-        );
-    let _cmp = cmp_ne_impl_v8_startup_state(current_state, V8StartupState::PlatformDisposed);
+        AtomicBaseFalse::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::to_value(&*V8_STARTUP_STATE.p());
+    let _cmp = !matches!(current_state, V8StartupState::PlatformDisposed);
     rt::check!(_cmp, v8_fatal, c"current_state != V8StartupState::kPlatformDisposed");
     let next_state = V8StartupState::from_raw((current_state as i32).wrapping_add(1));
     if next_state != expected_next_state {
@@ -131,23 +104,22 @@ pub unsafe fn advance_startup_state(expected_next_state: V8StartupState) {
         // v8::V8::Dispose();
         // v8::V8::dispose_platform();
         v8_fatal(
-            c"Wrong initialization order: from %d to %d, expected to %d!".as_ptr(),
+            c"Wrong initialization order: from %d to %d, expected to %d!".p(),
             rt::va!(current_state as i32, next_state as i32, expected_next_state as i32),
         );
     }
-    if !__atomic_base::compare_exchange_strong(
-        V8_STARTUP_STATE.p() as *mut __atomic_base<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>,
-        &raw mut current_state,
+    if !AtomicBaseFalse::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::compare_exchange_strong(
+        &*V8_STARTUP_STATE.p(),
+        current_state.p(),
         next_state,
         MEMORY_ORDER_SEQ_CST,
     ) {
         v8_fatal(
-            c"Multiple threads are initializating V8 in the wrong order: expected %d got %d!".as_ptr(),
+            c"Multiple threads are initializating V8 in the wrong order: expected %d got %d!".p(),
             rt::va!(
                 current_state as i32,
-                __atomic_base::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::load_v8_startup_state(
-                    V8_STARTUP_STATE.p()
-                        as *const __atomic_base<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>,
+                AtomicBaseFalse::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::load(
+                    &*V8_STARTUP_STATE.p(),
                     MEMORY_ORDER_SEQ_CST
                 ) as i32
             ),
@@ -155,16 +127,16 @@ pub unsafe fn advance_startup_state(expected_next_state: V8StartupState) {
     }
 }
 
-pub static INIT_SNAPSHOT_ONCE: rt::Global<atomic<u8, AtomicBaseTrue<u8>>> = rt::Global::zeroed();
+pub static INIT_SNAPSHOT_ONCE: rt::Global<atomic<u8, __atomic_base<u8>>> = rt::Global::zeroed();
 
 impl V8 {
     #[cfg(not(feature = "libv8.so"))]
-    pub unsafe fn initialize_platform(platform: *mut Platform) {
+    pub unsafe fn initialize_platform(platform: Ptr<Platform>) {
         advance_startup_state(V8StartupState::PlatformInitializing);
         check!((*V8_PLATFORM.p()).is_null(), c"!platform_");
         check_not_null!(platform, c"(platform) != nullptr");
-        *V8_PLATFORM.p() = platform;
-        set_print_stack_trace(Platform::dyn_get_stack_trace_printer(*V8_PLATFORM.p()));
+        *V8_PLATFORM.p().m() = platform;
+        set_print_stack_trace((*V8_PLATFORM.p()).dyn_get_stack_trace_printer());
         TracingCategoryObserver::set_up();
         // Initialization needs to happen on platform-level, as this sets up some
         // cppgc internals that are needed to allow gracefully failing during cppgc
@@ -173,11 +145,9 @@ impl V8 {
         advance_startup_state(V8StartupState::PlatformInitialized);
     }
 
-    pub unsafe fn initialize_platform_for_testing(platform: *mut Platform) {
+    pub unsafe fn initialize_platform_for_testing(platform: Ptr<Platform>) {
         if !matches!(
-            __atomic_base::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::to_v8_startup_state(
-                V8_STARTUP_STATE.p() as *const __atomic_base<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>
-            ),
+            AtomicBaseFalse::<V8StartupState, __cxx_atomic_base_impl<V8StartupState>>::to_value(&*V8_STARTUP_STATE.p()),
             V8StartupState::Idle
         ) {
             fatal!(c"The platform was initialized before. Note that running multiple tests in the same process is not supported.");
@@ -224,7 +194,7 @@ impl V8 {
         SynchronizationPointSupport::initialize();
         // Setting `g_abort_mode` needs to happen before `enforce_flag_implications` so
         // it can apply to flag contradictions.
-        *G_ABORT_MODE.p() = choose_abort_mode();
+        *G_ABORT_MODE.p().m() = choose_abort_mode();
         FlagList::enforce_flag_implications();
         // Initialize the default FlagList::Hash.
         FlagList::hash();
@@ -238,19 +208,8 @@ impl V8 {
         rt::dcheck!(choose_abort_mode() == *G_ABORT_MODE.p());
         if V8_FLAGS.trace_turbo.to_value() {
             // Create an empty file shared by the process (e.g. the wasm engine).
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, ofstream);
-                ofstream::construct_with_c_str(
-                    t_2.p(),
-                    string::c_str_i8({
-                        Isolate::get_turbo_cfg_file_name(t.p(), ptr::null_mut());
-                        t.live()
-                    }),
-                    ios_base::TRUNC,
-                );
-                t_2.live();
-            }
+            rt::object!(string, t = Isolate::get_turbo_cfg_file_name(Ptr::null()));
+            rt::object!(t_2 = ofstream::construct_with_c_str(t.c_str(), ios_base::TRUNC));
         }
         // The --jitless and --interpreted-frames-native-stack flags are incompatible
         // since the latter requires code generation while the former prohibits code
@@ -261,27 +220,21 @@ impl V8 {
         );
         OS::initialize(V8_FLAGS.gc_fake_mmap.to_value());
         if V8_FLAGS.random_seed.to_value() != 0 {
-            PageAllocator::set_random_mmap_seed(
-                get_platform_page_allocator(),
-                V8_FLAGS.random_seed.to_value() as isize,
-            );
-            VirtualAddressSpace::set_random_seed(
-                get_platform_virtual_address_space(),
-                V8_FLAGS.random_seed.to_value() as isize,
-            );
+            get_platform_page_allocator().set_random_mmap_seed(V8_FLAGS.random_seed.to_value() as isize);
+            get_platform_virtual_address_space().set_random_seed(V8_FLAGS.random_seed.to_value() as isize);
         }
         if V8_FLAGS.print_flag_values.to_value() {
             FlagList::print_values();
         }
         // Fetch the ThreadIsolatedAllocator once since we need to keep the pointer in
         // protected memory.
-        ThreadIsolation::initialize(Platform::dyn_get_thread_isolated_allocator(Self::get_current_platform()));
+        ThreadIsolation::initialize(Self::get_current_platform().dyn_get_thread_isolated_allocator());
         // If enabled, the sandbox must be initialized first.
         Sandbox::initialize_default_once_per_process(
             Self::get_current_platform(),
             get_platform_virtual_address_space(),
         );
-        let _cmp = cmp_eq_impl_usize(SANDBOX_SIZE, Sandbox::size(Sandbox::current()));
+        let _cmp = SANDBOX_SIZE == Sandbox::current().size();
         rt::check!(_cmp, v8_fatal, c"kSandboxSize == Sandbox::current()->size()");
         // Enable sandbox testing mode if requested.
         //
@@ -306,9 +259,7 @@ impl V8 {
         Bootstrapper::initialize_once_per_process();
         CallDescriptors::initialize_once_per_process();
         WasmEngine::initialize_once_per_process();
-        ExternalReferenceTable::initialize_once_per_isolate_group(IsolateGroup::external_ref_table(
-            IsolateGroup::current(),
-        ));
+        ExternalReferenceTable::initialize_once_per_isolate_group(IsolateGroup::current().external_ref_table());
         advance_startup_state(V8StartupState::V8Initialized);
     }
 
@@ -330,23 +281,23 @@ impl V8 {
         TracingCategoryObserver::tear_down();
         set_print_stack_trace(None);
         Sandbox::tear_down_default();
-        *V8_PLATFORM.p() = ptr::null_mut();
+        *V8_PLATFORM.p().m() = Ptr::null();
         ThreadIsolation::tear_down();
         advance_startup_state(V8StartupState::PlatformDisposed);
     }
 
-    pub unsafe fn get_current_platform() -> *mut Platform {
-        let platform = relaxed_load_isize(V8_PLATFORM.p() as *const isize) as usize as *mut Platform;
+    pub unsafe fn get_current_platform() -> Ptr<Platform> {
+        let platform = Ptr::new(relaxed_load_isize(V8_PLATFORM.p().raw() as *const isize) as usize as *mut Platform);
         rt::dcheck!(!platform.is_null());
         platform
     }
 
-    pub unsafe fn set_platform_for_testing(platform: *mut Platform) {
-        relaxed_store_isize(V8_PLATFORM.p() as *mut isize, platform as usize as isize);
+    pub unsafe fn set_platform_for_testing(platform: Ptr<Platform>) {
+        relaxed_store_isize(V8_PLATFORM.p().raw() as *mut isize, platform.raw() as usize as isize);
     }
 
-    pub unsafe fn set_snapshot_blob(snapshot_blob: *mut StartupData) {
-        call_once(INIT_SNAPSHOT_ONCE.p(), Some(set_snapshot_from_file), snapshot_blob);
+    pub unsafe fn set_snapshot_blob(snapshot_blob: Ptr<StartupData>) {
+        call_once(INIT_SNAPSHOT_ONCE.p(), Some(set_snapshot_from_file_plain), snapshot_blob);
     }
 
     #[cfg(not(feature = "libv8.so"))]
@@ -354,35 +305,36 @@ impl V8 {
         allocate_callback: Option<unsafe fn(*const i8, i32) -> *mut rt::c_void>,
         set_callback: Option<unsafe fn(*mut rt::c_void, string_view)>,
     ) {
-        check_eq_4!(
+        check_eq!(
             allocate_callback.is_some(),
             set_callback.is_some(),
             c"allocate_callback != nullptr == set_callback != nullptr"
         );
-        *ALLOCATE_CRASH_KEY_CALLBACK.p() = allocate_callback;
-        *SET_CRASH_KEY_CALLBACK.p() = set_callback;
+        *ALLOCATE_CRASH_KEY_CALLBACK.p().m() = allocate_callback;
+        *SET_CRASH_KEY_CALLBACK.p().m() = set_callback;
     }
 
     // DCHECK_EQ(allocate_crash_key_callback != nullptr, set_crash_key_callback != nullptr);
     pub unsafe fn has_crash_key_callbacks() -> bool { (*ALLOCATE_CRASH_KEY_CALLBACK.p()).is_some() }
 
     // DCHECK_NOT_NULL(allocate_crash_key_callback);
-    pub unsafe fn allocate_crash_key(key: *const i8, size: CrashKeySize) -> *mut rt::c_void {
-        rt::known(*ALLOCATE_CRASH_KEY_CALLBACK.p())(key, size as i32)
+    pub unsafe fn allocate_crash_key(key: Ptr<i8>, size: CrashKeySize) -> Ptr<rt::c_void> {
+        Ptr::new(rt::known(*ALLOCATE_CRASH_KEY_CALLBACK.p())(key.raw(), size as i32))
     }
 
-    pub unsafe fn add_crash_key(key: *const i8, size: CrashKeySize, value: string_view) -> *mut rt::c_void {
+    pub unsafe fn add_crash_key(key: Ptr<i8>, size: CrashKeySize, value: string_view) -> Ptr<rt::c_void> {
         let crash_key = Self::allocate_crash_key(key, size);
         Self::set_crash_key(crash_key, value);
         crash_key
     }
 
-    pub unsafe fn set_crash_key(crash_key: *mut rt::c_void, value: string_view) {
+    #[cfg(not(feature = "libv8.so"))]
+    pub unsafe fn set_crash_key(crash_key: Ptr<rt::c_void>, value: string_view) {
         if crash_key.is_null() {
             return;
         }
         rt::dcheck!((*SET_CRASH_KEY_CALLBACK.p()).is_some());
-        rt::known(*SET_CRASH_KEY_CALLBACK.p())(crash_key, value);
+        rt::known(*SET_CRASH_KEY_CALLBACK.p())(crash_key.raw(), value);
     }
 }
 

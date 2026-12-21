@@ -114,6 +114,7 @@ macro_rules! descriptor_list {
         LoadWithReceiverAndVector
         LoadWithReceiverBaseline
         LoadWithVector
+        LoadWithVectorAndHandler
         LookupWithVector
         LookupTrampoline
         LookupBaseline
@@ -138,6 +139,7 @@ macro_rules! descriptor_list {
         StoreGlobalWithVector
         StoreTransition
         StoreWithVector
+        StoreWithVectorAndHandler
         StringAtAsString
         StringSubstring
         SuspendGeneratorBaseline
@@ -171,6 +173,7 @@ macro_rules! descriptor_list {
         FastNewClosure
         OrderedHashTableHealIndex
         CopyFastSmiOrObjectElements
+        LoadIC_NativeDataProperty
         EnqueueMicrotask
         HasProperty
         DeleteProperty
@@ -210,6 +213,8 @@ macro_rules! descriptor_list {
         ForInEnumerate
         ForInFilter
         RegExpExecAtom
+        RegExpConstructResult
+        RegExpAddNamedCaptures
         FindOrderedHashSetEntry
         SetOrSetIteratorToList
         ShadowRealmGetWrappedValue

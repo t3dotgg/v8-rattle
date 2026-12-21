@@ -8,6 +8,9 @@ use crate::lib::array::array;
 use crate::src::interpreter::bytecode_operands::{
     ImplicitRegisterUse, OperandSize, OperandType, OperandTypeInfo, implicit_register_use, operand_scale,
 };
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -18,16 +18,17 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark::{
     initialize, maybe_reenter_without_aslr, print_default_help, report_unrecognized_arguments,
     run_specified_benchmarks, shutdown,
 };
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn main_(mut argc: i32, mut argv: *mut *mut i8) -> i32 {
+pub unsafe fn main_(mut argc: i32, mut argv: Ptr<Ptr<i8>>) -> i32 {
     maybe_reenter_without_aslr(argc, argv);
     let mut arg0_default: [i8; 10] = const { rt::chars(b"benchmark") };
-    let mut args_default = &raw mut arg0_default as *mut i8;
+    let mut args_default = arg0_default.p().cast::<i8>();
     if argv.is_null() {
         argc = 1;
-        argv = &raw mut args_default;
+        argv = args_default.p();
     }
-    initialize(&raw mut argc, argv, Some(print_default_help));
+    initialize(argc.p(), argv, Some(print_default_help));
     if report_unrecognized_arguments(argc, argv) {
         return 1;
     }

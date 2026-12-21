@@ -17,7 +17,6 @@ use crate::lib::memory::{
     UniquePtrBitsWhichPowerOfTwo32Test, UniquePtrBitsWhichPowerOfTwo64Test, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::base::bits;
 use crate::src::base::bits::{
     is_power_of_two_usize, rotate_right32, rotate_right64, signed_add_overflow32, signed_div32, signed_mod32,
@@ -32,19 +31,17 @@ use crate::src::copies::base::bits::{
 };
 use crate::test_::unittests::copies::src::base::bits::count_trailing_zeros;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2,
+    expect_eq_3, expect_false, expect_false_2, expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -52,220 +49,116 @@ pub struct BitsCountPopulation8Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountPopulation8Test, base: Test);
+
 impl BitsCountPopulation8Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"CountPopulation(uint8_t{0})".as_ptr(),
-                &0,
-                &count_population_u8(0),
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_population_u8(0)),
+            c"0u",
+            c"CountPopulation(uint8_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            22
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_population_u8(1)),
+            c"1u",
+            c"CountPopulation(uint8_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            23
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut count_population_u8(0x11)),
+            c"2u",
+            c"CountPopulation(uint8_t{0x11})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            24
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut count_population_u8(0x0F)),
+            c"4u",
+            c"CountPopulation(uint8_t{0x0F})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            25
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 6),
+            Ptr::to(&mut count_population_u8(0x3F)),
+            c"6u",
+            c"CountPopulation(uint8_t{0x3F})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            26
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"8u".p(), c"CountPopulation(uint8_t{0xFF})".p(), Ptr::to(&mut 8), Ptr::to(&mut count_population_u8(0xFF))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    27,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        22,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"CountPopulation(uint8_t{1})".as_ptr(),
-                &1,
-                &count_population_u8(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        23,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"CountPopulation(uint8_t{0x11})".as_ptr(),
-                &2,
-                &count_population_u8(0x11),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        24,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountPopulation(uint8_t{0x0F})".as_ptr(),
-                &4,
-                &count_population_u8(0x0F),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        25,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"6u".as_ptr(),
-                c"CountPopulation(uint8_t{0x3F})".as_ptr(),
-                &6,
-                &count_population_u8(0x3F),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        26,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"8u".as_ptr(),
-                c"CountPopulation(uint8_t{0xFF})".as_ptr(),
-                &8,
-                &count_population_u8(0xFF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        27,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountPopulation8".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountPopulation8".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    21,
                 ))
                 .0,
-                21,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                21,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 21),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 21,
             ),
-            UniquePtrBitsCountPopulation8Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountPopulation8Test>(TestFactoryImpl::<
                     BitsCountPopulation8Test,
                 >::new_bits_count_population8_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountPopulation8Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION8_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_POPULATION8_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -284,15 +177,18 @@ pub static BITS_COUNT_POPULATION8_TEST_VTABLE: rt::Const<(rt::VTable<BitsCountPo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountPopulation8TestVtable {
-            destroy: BitsCountPopulation8Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountPopulation8Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountPopulation8Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -302,220 +198,116 @@ pub struct BitsCountPopulation16Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountPopulation16Test, base: Test);
+
 impl BitsCountPopulation16Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"CountPopulation(uint16_t{0})".as_ptr(),
-                &0,
-                &count_population_u16(0),
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_population_u16(0)),
+            c"0u",
+            c"CountPopulation(uint16_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            31
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_population_u16(1)),
+            c"1u",
+            c"CountPopulation(uint16_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            32
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut count_population_u16(0x1111)),
+            c"4u",
+            c"CountPopulation(uint16_t{0x1111})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            33
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 8),
+            Ptr::to(&mut count_population_u16(0xF0F0)),
+            c"8u",
+            c"CountPopulation(uint16_t{0xF0F0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            34
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 12),
+            Ptr::to(&mut count_population_u16(0xF0FF)),
+            c"12u",
+            c"CountPopulation(uint16_t{0xF0FF})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            35
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"16u".p(), c"CountPopulation(uint16_t{0xFFFF})".p(), Ptr::to(&mut 16), Ptr::to(&mut count_population_u16(0xFFFF))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    36,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        31,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"CountPopulation(uint16_t{1})".as_ptr(),
-                &1,
-                &count_population_u16(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        32,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountPopulation(uint16_t{0x1111})".as_ptr(),
-                &4,
-                &count_population_u16(0x1111),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        33,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"8u".as_ptr(),
-                c"CountPopulation(uint16_t{0xF0F0})".as_ptr(),
-                &8,
-                &count_population_u16(0xF0F0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        34,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"12u".as_ptr(),
-                c"CountPopulation(uint16_t{0xF0FF})".as_ptr(),
-                &12,
-                &count_population_u16(0xF0FF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        35,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"CountPopulation(uint16_t{0xFFFF})".as_ptr(),
-                &16,
-                &count_population_u16(0xFFFF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        36,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_POPULATION16_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_POPULATION16_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_population16_test_test_info() {
-    *BITS_COUNT_POPULATION16_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_POPULATION16_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountPopulation16".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountPopulation16".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    30,
                 ))
                 .0,
-                30,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                30,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 30),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 30,
             ),
-            UniquePtrBitsCountPopulation16Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountPopulation16Test>(TestFactoryImpl::<
                     BitsCountPopulation16Test,
                 >::new_bits_count_population16_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountPopulation16Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION16_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_POPULATION16_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -534,15 +326,18 @@ pub static BITS_COUNT_POPULATION16_TEST_VTABLE: rt::Const<(rt::VTable<BitsCountP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountPopulation16TestVtable {
-            destroy: BitsCountPopulation16Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountPopulation16Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountPopulation16Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -552,220 +347,116 @@ pub struct BitsCountPopulation32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountPopulation32Test, base: Test);
+
 impl BitsCountPopulation32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"CountPopulation(uint32_t{0})".as_ptr(),
-                &0,
-                &count_population_u32(0),
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_population_u32(0)),
+            c"0u",
+            c"CountPopulation(uint32_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            40
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_population_u32(1)),
+            c"1u",
+            c"CountPopulation(uint32_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            41
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 8),
+            Ptr::to(&mut count_population_u32(0x11111111)),
+            c"8u",
+            c"CountPopulation(uint32_t{0x11111111})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            42
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 16),
+            Ptr::to(&mut count_population_u32(0xF0F0F0F0)),
+            c"16u",
+            c"CountPopulation(uint32_t{0xF0F0F0F0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            43
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 24),
+            Ptr::to(&mut count_population_u32(0xFFF0F0FF)),
+            c"24u",
+            c"CountPopulation(uint32_t{0xFFF0F0FF})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            44
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"32u".p(), c"CountPopulation(uint32_t{0xFFFFFFFF})".p(), Ptr::to(&mut 32), Ptr::to(&mut count_population_u32(0xFFFFFFFF))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    45,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        40,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"CountPopulation(uint32_t{1})".as_ptr(),
-                &1,
-                &count_population_u32(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        41,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"8u".as_ptr(),
-                c"CountPopulation(uint32_t{0x11111111})".as_ptr(),
-                &8,
-                &count_population_u32(0x11111111),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        42,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"CountPopulation(uint32_t{0xF0F0F0F0})".as_ptr(),
-                &16,
-                &count_population_u32(0xF0F0F0F0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        43,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"24u".as_ptr(),
-                c"CountPopulation(uint32_t{0xFFF0F0FF})".as_ptr(),
-                &24,
-                &count_population_u32(0xFFF0F0FF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        44,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"32u".as_ptr(),
-                c"CountPopulation(uint32_t{0xFFFFFFFF})".as_ptr(),
-                &32,
-                &count_population_u32(0xFFFFFFFF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        45,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_POPULATION32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_POPULATION32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_population32_test_test_info() {
-    *BITS_COUNT_POPULATION32_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_POPULATION32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountPopulation32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountPopulation32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    39,
                 ))
                 .0,
-                39,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                39,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 39),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 39,
             ),
-            UniquePtrBitsCountPopulation32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountPopulation32Test>(TestFactoryImpl::<
                     BitsCountPopulation32Test,
                 >::new_bits_count_population32_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountPopulation32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_POPULATION32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -784,15 +475,18 @@ pub static BITS_COUNT_POPULATION32_TEST_VTABLE: rt::Const<(rt::VTable<BitsCountP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountPopulation32TestVtable {
-            destroy: BitsCountPopulation32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountPopulation32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountPopulation32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -802,355 +496,156 @@ pub struct BitsCountPopulation64Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountPopulation64Test, base: Test);
+
 impl BitsCountPopulation64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"CountPopulation(uint64_t{0})".as_ptr(),
-                &0,
-                &count_population_usize(0),
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count_population_usize(0)),
+            c"0u",
+            c"CountPopulation(uint64_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            49
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count_population_usize(1)),
+            c"1u",
+            c"CountPopulation(uint64_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            50
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut count_population_usize(0x8000000000000001)),
+            c"2u",
+            c"CountPopulation(uint64_t{0x8000000000000001})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            51
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 8),
+            Ptr::to(&mut count_population_usize(0x11111111)),
+            c"8u",
+            c"CountPopulation(uint64_t{0x11111111})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            52
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 16),
+            Ptr::to(&mut count_population_usize(0xF0F0F0F0)),
+            c"16u",
+            c"CountPopulation(uint64_t{0xF0F0F0F0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            53
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 24),
+            Ptr::to(&mut count_population_usize(0xFFF0F0FF)),
+            c"24u",
+            c"CountPopulation(uint64_t{0xFFF0F0FF})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            54
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 32),
+            Ptr::to(&mut count_population_usize(0xFFFFFFFF)),
+            c"32u",
+            c"CountPopulation(uint64_t{0xFFFFFFFF})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            55
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 16),
+            Ptr::to(&mut count_population_usize(0x1111111111111111)),
+            c"16u",
+            c"CountPopulation(uint64_t{0x1111111111111111})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            56
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 32),
+            Ptr::to(&mut count_population_usize(0xF0F0F0F0F0F0F0F0)),
+            c"32u",
+            c"CountPopulation(uint64_t{0xF0F0F0F0F0F0F0F0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            57
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 48),
+            Ptr::to(&mut count_population_usize(0xFFF0F0FFFFF0F0FF)),
+            c"48u",
+            c"CountPopulation(uint64_t{0xFFF0F0FFFFF0F0FF})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            58
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"64u".p(), c"CountPopulation(uint64_t{0xFFFFFFFFFFFFFFFF})".p(), Ptr::to(&mut 64), Ptr::to(&mut count_population_usize(0xFFFFFFFFFFFFFFFF))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    59,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"CountPopulation(uint64_t{1})".as_ptr(),
-                &1,
-                &count_population_usize(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        50,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"CountPopulation(uint64_t{0x8000000000000001})".as_ptr(),
-                &2,
-                &count_population_usize(0x8000000000000001),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        51,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"8u".as_ptr(),
-                c"CountPopulation(uint64_t{0x11111111})".as_ptr(),
-                &8,
-                &count_population_usize(0x11111111),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        52,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"CountPopulation(uint64_t{0xF0F0F0F0})".as_ptr(),
-                &16,
-                &count_population_usize(0xF0F0F0F0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"24u".as_ptr(),
-                c"CountPopulation(uint64_t{0xFFF0F0FF})".as_ptr(),
-                &24,
-                &count_population_usize(0xFFF0F0FF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        54,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"32u".as_ptr(),
-                c"CountPopulation(uint64_t{0xFFFFFFFF})".as_ptr(),
-                &32,
-                &count_population_usize(0xFFFFFFFF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        55,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"CountPopulation(uint64_t{0x1111111111111111})".as_ptr(),
-                &16,
-                &count_population_usize(0x1111111111111111),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"32u".as_ptr(),
-                c"CountPopulation(uint64_t{0xF0F0F0F0F0F0F0F0})".as_ptr(),
-                &32,
-                &count_population_usize(0xF0F0F0F0F0F0F0F0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        57,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"48u".as_ptr(),
-                c"CountPopulation(uint64_t{0xFFF0F0FFFFF0F0FF})".as_ptr(),
-                &48,
-                &count_population_usize(0xFFF0F0FFFFF0F0FF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        58,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"64u".as_ptr(),
-                c"CountPopulation(uint64_t{0xFFFFFFFFFFFFFFFF})".as_ptr(),
-                &64,
-                &count_population_usize(0xFFFFFFFFFFFFFFFF),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        59,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_POPULATION64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_POPULATION64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_population64_test_test_info() {
-    *BITS_COUNT_POPULATION64_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_POPULATION64_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountPopulation64".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountPopulation64".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    48,
                 ))
                 .0,
-                48,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                48,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 48),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 48,
             ),
-            UniquePtrBitsCountPopulation64Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountPopulation64Test>(TestFactoryImpl::<
                     BitsCountPopulation64Test,
                 >::new_bits_count_population64_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountPopulation64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_POPULATION64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_POPULATION64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1169,15 +664,18 @@ pub static BITS_COUNT_POPULATION64_TEST_VTABLE: rt::Const<(rt::VTable<BitsCountP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountPopulation64TestVtable {
-            destroy: BitsCountPopulation64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountPopulation64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountPopulation64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1187,203 +685,131 @@ pub struct BitsCountLeadingZeros16Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountLeadingZeros16Test, base: Test);
+
 impl BitsCountLeadingZeros16Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"CountLeadingZeros(uint16_t{0})".as_ptr(),
-                &16,
-                &count_leading_zeros_u16(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        63,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"15u".as_ptr(),
-                c"CountLeadingZeros(uint16_t{1})".as_ptr(),
-                &15,
-                &count_leading_zeros_u16(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        64,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 16),
+            Ptr::to(&mut count_leading_zeros_u16(0)),
+            c"16u",
+            c"CountLeadingZeros(uint16_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            63
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 15),
+            Ptr::to(&mut count_leading_zeros_u16(1)),
+            c"15u",
+            c"CountLeadingZeros(uint16_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            64
+        );
         let mut shift_i: u16 = 0;
         while shift_i <= 15 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            65,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                65,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"15u - shift".as_ptr(),
-                                    c"CountLeadingZeros(static_cast<uint16_t>(1 << shift))".as_ptr(),
-                                    &15u32.wrapping_sub(shift as u32),
-                                    &count_leading_zeros_u16(1i32.wrapping_shl(shift as u32) as u16),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"15u - shift".p(), c"CountLeadingZeros(static_cast<uint16_t>(1 << shift))".p(), Ptr::to(&mut 15u32.wrapping_sub(shift as u32)), Ptr::to(&mut count_leading_zeros_u16(1i32.wrapping_shl(shift as u32) as u16))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        67,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            67,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountLeadingZeros(uint16_t{0x0F0F})".as_ptr(),
-                &4,
-                &count_leading_zeros_u16(0x0F0F),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"4u".p(), c"CountLeadingZeros(uint16_t{0x0F0F})".p(), Ptr::to(&mut 4), Ptr::to(&mut count_leading_zeros_u16(0x0F0F))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    69,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_LEADING_ZEROS16_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_LEADING_ZEROS16_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_leading_zeros16_test_test_info() {
-    *BITS_COUNT_LEADING_ZEROS16_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_LEADING_ZEROS16_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountLeadingZeros16".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountLeadingZeros16".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    62,
                 ))
                 .0,
-                62,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                62,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 62),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 62,
             ),
-            UniquePtrBitsCountLeadingZeros16Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountLeadingZeros16Test>(
                     TestFactoryImpl::<BitsCountLeadingZeros16Test>::new_bits_count_leading_zeros16_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountLeadingZeros16Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_LEADING_ZEROS16_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_LEADING_ZEROS16_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1402,15 +828,18 @@ pub static BITS_COUNT_LEADING_ZEROS16_TEST_VTABLE: rt::Const<(rt::VTable<BitsCou
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountLeadingZeros16TestVtable {
-            destroy: BitsCountLeadingZeros16Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountLeadingZeros16Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountLeadingZeros16Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1420,203 +849,131 @@ pub struct BitsCountLeadingZeros32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountLeadingZeros32Test, base: Test);
+
 impl BitsCountLeadingZeros32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"32u".as_ptr(),
-                c"CountLeadingZeros(uint32_t{0})".as_ptr(),
-                &32,
-                &count_leading_zeros_u32(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        73,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"31u".as_ptr(),
-                c"CountLeadingZeros(uint32_t{1})".as_ptr(),
-                &31,
-                &count_leading_zeros_u32(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        74,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 32),
+            Ptr::to(&mut count_leading_zeros_u32(0)),
+            c"32u",
+            c"CountLeadingZeros(uint32_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            73
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 31),
+            Ptr::to(&mut count_leading_zeros_u32(1)),
+            c"31u",
+            c"CountLeadingZeros(uint32_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            74
+        );
         let mut shift_i: u32 = 0;
         while shift_i <= 31 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            75,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                75,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"31u - shift".as_ptr(),
-                                    c"CountLeadingZeros(uint32_t{1} << shift)".as_ptr(),
-                                    &31u32.wrapping_sub(shift),
-                                    &count_leading_zeros_u32(1u32.wrapping_shl(shift)),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"31u - shift".p(), c"CountLeadingZeros(uint32_t{1} << shift)".p(), Ptr::to(&mut 31u32.wrapping_sub(shift)), Ptr::to(&mut count_leading_zeros_u32(1u32.wrapping_shl(shift)))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        76,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            76,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountLeadingZeros(uint32_t{0x0F0F0F0F})".as_ptr(),
-                &4,
-                &count_leading_zeros_u32(0x0F0F0F0F),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"4u".p(), c"CountLeadingZeros(uint32_t{0x0F0F0F0F})".p(), Ptr::to(&mut 4), Ptr::to(&mut count_leading_zeros_u32(0x0F0F0F0F))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    78,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        78,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_LEADING_ZEROS32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_LEADING_ZEROS32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_leading_zeros32_test_test_info() {
-    *BITS_COUNT_LEADING_ZEROS32_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_LEADING_ZEROS32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountLeadingZeros32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountLeadingZeros32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    72,
                 ))
                 .0,
-                72,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                72,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 72),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 72,
             ),
-            UniquePtrBitsCountLeadingZeros32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountLeadingZeros32Test>(
                     TestFactoryImpl::<BitsCountLeadingZeros32Test>::new_bits_count_leading_zeros32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountLeadingZeros32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_LEADING_ZEROS32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_LEADING_ZEROS32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1635,15 +992,18 @@ pub static BITS_COUNT_LEADING_ZEROS32_TEST_VTABLE: rt::Const<(rt::VTable<BitsCou
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountLeadingZeros32TestVtable {
-            destroy: BitsCountLeadingZeros32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountLeadingZeros32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountLeadingZeros32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1653,230 +1013,139 @@ pub struct BitsCountLeadingZeros64Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountLeadingZeros64Test, base: Test);
+
 impl BitsCountLeadingZeros64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"64u".as_ptr(),
-                c"CountLeadingZeros(uint64_t{0})".as_ptr(),
-                &64,
-                &count_leading_zeros_usize(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        82,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"63u".as_ptr(),
-                c"CountLeadingZeros(uint64_t{1})".as_ptr(),
-                &63,
-                &count_leading_zeros_usize(1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        83,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 64),
+            Ptr::to(&mut count_leading_zeros_usize(0)),
+            c"64u",
+            c"CountLeadingZeros(uint64_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            82
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 63),
+            Ptr::to(&mut count_leading_zeros_usize(1)),
+            c"63u",
+            c"CountLeadingZeros(uint64_t{1})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            83
+        );
         let mut shift_i: u32 = 0;
         while shift_i <= 63 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            84,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                84,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"63u - shift".as_ptr(),
-                                    c"CountLeadingZeros(uint64_t{1} << shift)".as_ptr(),
-                                    &63u32.wrapping_sub(shift),
-                                    &count_leading_zeros_usize(1usize.wrapping_shl(shift)),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"63u - shift".p(), c"CountLeadingZeros(uint64_t{1} << shift)".p(), Ptr::to(&mut 63u32.wrapping_sub(shift)), Ptr::to(&mut count_leading_zeros_usize(1usize.wrapping_shl(shift)))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        85,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            85,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"36u".as_ptr(),
-                c"CountLeadingZeros(uint64_t{0x0F0F0F0F})".as_ptr(),
-                &36,
-                &count_leading_zeros_usize(0x0F0F0F0F),
+        expect_eq_3!(
+            Ptr::to(&mut 36),
+            Ptr::to(&mut count_leading_zeros_usize(0x0F0F0F0F)),
+            c"36u",
+            c"CountLeadingZeros(uint64_t{0x0F0F0F0F})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            87
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"4u".p(), c"CountLeadingZeros(uint64_t{0x0F0F0F0F00000000})".p(), Ptr::to(&mut 4), Ptr::to(&mut count_leading_zeros_usize(0x0F0F0F0F00000000))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    88,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountLeadingZeros(uint64_t{0x0F0F0F0F00000000})".as_ptr(),
-                &4,
-                &count_leading_zeros_usize(0x0F0F0F0F00000000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        88,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_LEADING_ZEROS64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_LEADING_ZEROS64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_leading_zeros64_test_test_info() {
-    *BITS_COUNT_LEADING_ZEROS64_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_LEADING_ZEROS64_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountLeadingZeros64".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountLeadingZeros64".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    81,
                 ))
                 .0,
-                81,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                81,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 81),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 81,
             ),
-            UniquePtrBitsCountLeadingZeros64Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountLeadingZeros64Test>(
                     TestFactoryImpl::<BitsCountLeadingZeros64Test>::new_bits_count_leading_zeros64_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountLeadingZeros64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_LEADING_ZEROS64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_LEADING_ZEROS64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1895,15 +1164,18 @@ pub static BITS_COUNT_LEADING_ZEROS64_TEST_VTABLE: rt::Const<(rt::VTable<BitsCou
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountLeadingZeros64TestVtable {
-            destroy: BitsCountLeadingZeros64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountLeadingZeros64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountLeadingZeros64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1913,203 +1185,128 @@ pub struct BitsCountTrailingZeros16Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountTrailingZeros16Test, base: Test);
+
 impl BitsCountTrailingZeros16Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"CountTrailingZeros(uint16_t{0})".as_ptr(),
-                &16,
-                &count_trailing_zeros(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        92,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"15u".as_ptr(),
-                c"CountTrailingZeros(uint16_t{0x8000})".as_ptr(),
-                &15,
-                &count_trailing_zeros(0x8000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        93,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 16),
+            Ptr::to(&mut count_trailing_zeros(0)),
+            c"16u",
+            c"CountTrailingZeros(uint16_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            92
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 15),
+            Ptr::to(&mut count_trailing_zeros(0x8000)),
+            c"15u",
+            c"CountTrailingZeros(uint16_t{0x8000})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            93
+        );
         let mut shift_i: u16 = 0;
         while shift_i <= 15 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            94,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                94,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_eq_2!(
+                                shift.p(),
+                                Ptr::to(&mut count_trailing_zeros(1i32.wrapping_shl(shift as u32) as u16)),
+                                u16,
+                                u32,
+                                c"shift",
+                                c"CountTrailingZeros(static_cast<uint16_t>(1 << shift))",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                95
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"CountTrailingZeros(static_cast<uint16_t>(1 << shift))".as_ptr(),
-                                    &raw const shift,
-                                    &count_trailing_zeros(1i32.wrapping_shl(shift as u32) as u16),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            95,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountTrailingZeros(uint16_t{0xF0F0u})".as_ptr(),
-                &4,
-                &count_trailing_zeros(0xF0F0),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"4u".p(), c"CountTrailingZeros(uint16_t{0xF0F0u})".p(), Ptr::to(&mut 4), Ptr::to(&mut count_trailing_zeros(0xF0F0))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    97,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        97,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_TRAILING_ZEROS16_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_TRAILING_ZEROS16_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_trailing_zeros16_test_test_info() {
-    *BITS_COUNT_TRAILING_ZEROS16_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_TRAILING_ZEROS16_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountTrailingZeros16".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountTrailingZeros16".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    91,
                 ))
                 .0,
-                91,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                91,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 91),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 91,
             ),
-            UniquePtrBitsCountTrailingZeros16Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountTrailingZeros16Test>(
                     TestFactoryImpl::<BitsCountTrailingZeros16Test>::new_bits_count_trailing_zeros16_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountTrailingZeros16Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROS16_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_TRAILING_ZEROS16_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2128,15 +1325,18 @@ pub static BITS_COUNT_TRAILING_ZEROS16_TEST_VTABLE: rt::Const<(rt::VTable<BitsCo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountTrailingZeros16TestVtable {
-            destroy: BitsCountTrailingZeros16Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountTrailingZeros16Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountTrailingZeros16Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2146,203 +1346,131 @@ pub struct BitsCountTrailingZerosu32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountTrailingZerosu32Test, base: Test);
+
 impl BitsCountTrailingZerosu32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"32u".as_ptr(),
-                c"CountTrailingZeros(uint32_t{0})".as_ptr(),
-                &32,
-                &count_trailing_zeros_u32(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        101,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"31u".as_ptr(),
-                c"CountTrailingZeros(uint32_t{0x80000000})".as_ptr(),
-                &31,
-                &count_trailing_zeros_u32(0x80000000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        102,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 32),
+            Ptr::to(&mut count_trailing_zeros_u32(0)),
+            c"32u",
+            c"CountTrailingZeros(uint32_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            101
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 31),
+            Ptr::to(&mut count_trailing_zeros_u32(0x80000000)),
+            c"31u",
+            c"CountTrailingZeros(uint32_t{0x80000000})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            102
+        );
         let mut shift_i: u32 = 0;
         while shift_i <= 31 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            103,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                103,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"CountTrailingZeros(uint32_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &count_trailing_zeros_u32(1u32.wrapping_shl(shift)),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"shift".p(), c"CountTrailingZeros(uint32_t{1} << shift)".p(), shift.p(), Ptr::to(&mut count_trailing_zeros_u32(1u32.wrapping_shl(shift)))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        104,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            104,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountTrailingZeros(uint32_t{0xF0F0F0F0u})".as_ptr(),
-                &4,
-                &count_trailing_zeros_u32(0xF0F0F0F0),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"4u".p(), c"CountTrailingZeros(uint32_t{0xF0F0F0F0u})".p(), Ptr::to(&mut 4), Ptr::to(&mut count_trailing_zeros_u32(0xF0F0F0F0))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    106,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        106,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_TRAILING_ZEROSU32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_TRAILING_ZEROSU32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_trailing_zerosu32_test_test_info() {
-    *BITS_COUNT_TRAILING_ZEROSU32_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_TRAILING_ZEROSU32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountTrailingZerosu32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountTrailingZerosu32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    100,
                 ))
                 .0,
-                100,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                100,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 100),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 100,
             ),
-            UniquePtrBitsCountTrailingZerosu32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountTrailingZerosu32Test>(
                     TestFactoryImpl::<BitsCountTrailingZerosu32Test>::new_bits_count_trailing_zerosu32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountTrailingZerosu32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROSU32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_TRAILING_ZEROSU32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2361,15 +1489,18 @@ pub static BITS_COUNT_TRAILING_ZEROSU32_TEST_VTABLE: rt::Const<(rt::VTable<BitsC
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountTrailingZerosu32TestVtable {
-            destroy: BitsCountTrailingZerosu32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountTrailingZerosu32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountTrailingZerosu32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2379,230 +1510,139 @@ pub struct BitsCountTrailingZerosi32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountTrailingZerosi32Test, base: Test);
+
 impl BitsCountTrailingZerosi32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"32u".as_ptr(),
-                c"CountTrailingZeros(int32_t{0})".as_ptr(),
-                &32,
-                &count_trailing_zeros_i32(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        110,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 32),
+            Ptr::to(&mut count_trailing_zeros_i32(0)),
+            c"32u",
+            c"CountTrailingZeros(int32_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            110
+        );
         let mut shift_i: u32 = 0;
         while shift_i <= 31 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            111,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                111,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"CountTrailingZeros(int32_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &count_trailing_zeros_i32(1i32.wrapping_shl(shift)),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"shift".p(), c"CountTrailingZeros(int32_t{1} << shift)".p(), shift.p(), Ptr::to(&mut count_trailing_zeros_i32(1i32.wrapping_shl(shift)))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        112,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            112,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountTrailingZeros(int32_t{0x70F0F0F0u})".as_ptr(),
-                &4,
-                &count_trailing_zeros_i32(0x70F0F0F0),
+        expect_eq_3!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut count_trailing_zeros_i32(0x70F0F0F0)),
+            c"4u",
+            c"CountTrailingZeros(int32_t{0x70F0F0F0u})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            114
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut count_trailing_zeros_i32(-4)),
+            c"2u",
+            c"CountTrailingZeros(int32_t{-4})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            115
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"0u".p(), c"CountTrailingZeros(int32_t{-1})".p(), Ptr::to(&mut 0), Ptr::to(&mut count_trailing_zeros_i32(-1))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    116,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        114,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"CountTrailingZeros(int32_t{-4})".as_ptr(),
-                &2,
-                &count_trailing_zeros_i32(-4),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        115,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"CountTrailingZeros(int32_t{-1})".as_ptr(),
-                &0,
-                &count_trailing_zeros_i32(-1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        116,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_TRAILING_ZEROSI32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_TRAILING_ZEROSI32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_trailing_zerosi32_test_test_info() {
-    *BITS_COUNT_TRAILING_ZEROSI32_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_TRAILING_ZEROSI32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountTrailingZerosi32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountTrailingZerosi32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    109,
                 ))
                 .0,
-                109,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                109,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 109),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 109,
             ),
-            UniquePtrBitsCountTrailingZerosi32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountTrailingZerosi32Test>(
                     TestFactoryImpl::<BitsCountTrailingZerosi32Test>::new_bits_count_trailing_zerosi32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountTrailingZerosi32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROSI32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_TRAILING_ZEROSI32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2621,15 +1661,18 @@ pub static BITS_COUNT_TRAILING_ZEROSI32_TEST_VTABLE: rt::Const<(rt::VTable<BitsC
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountTrailingZerosi32TestVtable {
-            destroy: BitsCountTrailingZerosi32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountTrailingZerosi32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountTrailingZerosi32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2639,230 +1682,139 @@ pub struct BitsCountTrailingZeros64Test {
     pub base: Test,
 }
 
+rt::derives!(BitsCountTrailingZeros64Test, base: Test);
+
 impl BitsCountTrailingZeros64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"64u".as_ptr(),
-                c"CountTrailingZeros(uint64_t{0})".as_ptr(),
-                &64,
-                &bits::count_trailing_zeros(0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        120,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"63u".as_ptr(),
-                c"CountTrailingZeros(uint64_t{0x8000000000000000})".as_ptr(),
-                &63,
-                &bits::count_trailing_zeros(0x8000000000000000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        121,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq_3!(
+            Ptr::to(&mut 64),
+            Ptr::to(&mut bits::count_trailing_zeros(0)),
+            c"64u",
+            c"CountTrailingZeros(uint64_t{0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            120
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 63),
+            Ptr::to(&mut bits::count_trailing_zeros(0x8000000000000000)),
+            c"63u",
+            c"CountTrailingZeros(uint64_t{0x8000000000000000})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            121
+        );
         let mut shift_i: u32 = 0;
         while shift_i <= 63 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            122,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                122,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"CountTrailingZeros(uint64_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &bits::count_trailing_zeros(1usize.wrapping_shl(shift)),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"shift".p(), c"CountTrailingZeros(uint64_t{1} << shift)".p(), shift.p(), Ptr::to(&mut bits::count_trailing_zeros(1usize.wrapping_shl(shift)))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        123,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            123,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"4u".as_ptr(),
-                c"CountTrailingZeros(uint64_t{0xF0F0F0F0})".as_ptr(),
-                &4,
-                &bits::count_trailing_zeros(0xF0F0F0F0),
+        expect_eq_3!(
+            Ptr::to(&mut 4),
+            Ptr::to(&mut bits::count_trailing_zeros(0xF0F0F0F0)),
+            c"4u",
+            c"CountTrailingZeros(uint64_t{0xF0F0F0F0})",
+            c"../../test/unittests/base/bits-unittest.cc",
+            125
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"36u".p(), c"CountTrailingZeros(uint64_t{0xF0F0F0F000000000})".p(), Ptr::to(&mut 36), Ptr::to(&mut bits::count_trailing_zeros(0xF0F0F0F000000000))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    126,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        125,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"36u".as_ptr(),
-                c"CountTrailingZeros(uint64_t{0xF0F0F0F000000000})".as_ptr(),
-                &36,
-                &bits::count_trailing_zeros(0xF0F0F0F000000000),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        126,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_COUNT_TRAILING_ZEROS64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_COUNT_TRAILING_ZEROS64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_count_trailing_zeros64_test_test_info() {
-    *BITS_COUNT_TRAILING_ZEROS64_TEST_TEST_INFO.start() = {
+    *BITS_COUNT_TRAILING_ZEROS64_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CountTrailingZeros64".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CountTrailingZeros64".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    119,
                 ))
                 .0,
-                119,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                119,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 119),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 119,
             ),
-            UniquePtrBitsCountTrailingZeros64Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsCountTrailingZeros64Test>(
                     TestFactoryImpl::<BitsCountTrailingZeros64Test>::new_bits_count_trailing_zeros64_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsCountTrailingZeros64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_COUNT_TRAILING_ZEROS64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_COUNT_TRAILING_ZEROS64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -2881,15 +1833,18 @@ pub static BITS_COUNT_TRAILING_ZEROS64_TEST_VTABLE: rt::Const<(rt::VTable<BitsCo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsCountTrailingZeros64TestVtable {
-            destroy: BitsCountTrailingZeros64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsCountTrailingZeros64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsCountTrailingZeros64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -2899,187 +1854,51 @@ pub struct BitsIsPowerOfTwo32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsIsPowerOfTwo32Test, base: Test);
+
 impl BitsIsPowerOfTwo32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_power_of_two_u32(0)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        130,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsPowerOfTwo(0U)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_false!(is_power_of_two_u32(0), c"../../test/unittests/base/bits-unittest.cc", c"IsPowerOfTwo(0U)", 130);
         let mut shift_i: u32 = 0;
         while shift_i <= 31 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            131,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                131,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_true!(
+                                is_power_of_two_u32(1u32.wrapping_shl(shift)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo(1U << shift)",
+                                132
+                            );
+                            expect_false!(
+                                is_power_of_two_u32(1u32.wrapping_shl(shift).wrapping_add(5)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo((1U << shift) + 5U)",
+                                133
+                            );
+                            expect_false_2!(
+                                is_power_of_two_u32(!1u32.wrapping_shl(shift)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo(~(1U << shift))",
+                                134
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_u32(
-                                            1u32.wrapping_shl(shift)
-                                        )),
-                                        expected_result: true
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            132,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo(1U << shift)".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_u32(
-                                            1u32.wrapping_shl(shift).wrapping_add(5)
-                                        )),
-                                        expected_result: false
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            133,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo((1U << shift) + 5U)".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_u32(
-                                            !1u32.wrapping_shl(shift)
-                                        )),
-                                        expected_result: false
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            134,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo(~(1U << shift))".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
@@ -3091,160 +1910,92 @@ impl BitsIsPowerOfTwo32Test {
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            136,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                136,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_false_2!(
+                                is_power_of_two_u32(1u32.wrapping_shl(shift).wrapping_sub(1)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo((1U << shift) - 1U)",
+                                137
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_u32(
-                                            1u32.wrapping_shl(shift).wrapping_sub(1)
-                                        )),
-                                        expected_result: false
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            137,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo((1U << shift) - 1U)".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_power_of_two_u32(0xFFFFFFFF)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        139,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsPowerOfTwo(0xFFFFFFFF)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            is_power_of_two_u32(0xFFFFFFFF),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"IsPowerOfTwo(0xFFFFFFFF)",
+            139
+        );
     }
 }
 
-pub static BITS_IS_POWER_OF_TWO32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_IS_POWER_OF_TWO32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_is_power_of_two32_test_test_info() {
-    *BITS_IS_POWER_OF_TWO32_TEST_TEST_INFO.start() = {
+    *BITS_IS_POWER_OF_TWO32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsPowerOfTwo32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsPowerOfTwo32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    129,
                 ))
                 .0,
-                129,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                129,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 129),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 129,
             ),
-            UniquePtrBitsIsPowerOfTwo32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsIsPowerOfTwo32Test>(TestFactoryImpl::<
                     BitsIsPowerOfTwo32Test,
                 >::new_bits_is_power_of_two32_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsIsPowerOfTwo32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_IS_POWER_OF_TWO32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_IS_POWER_OF_TWO32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3263,15 +2014,18 @@ pub static BITS_IS_POWER_OF_TWO32_TEST_VTABLE: rt::Const<(rt::VTable<BitsIsPower
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsIsPowerOfTwo32TestVtable {
-            destroy: BitsIsPowerOfTwo32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsIsPowerOfTwo32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsIsPowerOfTwo32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3281,187 +2035,56 @@ pub struct BitsIsPowerOfTwo64Test {
     pub base: Test,
 }
 
+rt::derives!(BitsIsPowerOfTwo64Test, base: Test);
+
 impl BitsIsPowerOfTwo64Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_power_of_two_usize(0)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        143,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsPowerOfTwo(uint64_t{0})".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_false!(
+            is_power_of_two_usize(0),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"IsPowerOfTwo(uint64_t{0})",
+            143
+        );
         let mut shift_i: u32 = 0;
         while shift_i <= 63 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            144,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                144,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_true!(
+                                is_power_of_two_usize(1usize.wrapping_shl(shift)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo(uint64_t{1} << shift)",
+                                145
+                            );
+                            expect_false!(
+                                is_power_of_two_usize(1usize.wrapping_shl(shift).wrapping_add(5)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo((uint64_t{1} << shift) + 5U)",
+                                146
+                            );
+                            expect_false_2!(
+                                is_power_of_two_usize(!1usize.wrapping_shl(shift)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo(~(uint64_t{1} << shift))",
+                                147
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_usize(
-                                            1usize.wrapping_shl(shift)
-                                        )),
-                                        expected_result: true
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            145,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo(uint64_t{1} << shift)".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_usize(
-                                            1usize.wrapping_shl(shift).wrapping_add(5)
-                                        )),
-                                        expected_result: false
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            146,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo((uint64_t{1} << shift) + 5U)".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_usize(
-                                            !1usize.wrapping_shl(shift)
-                                        )),
-                                        expected_result: false
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            147,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo(~(uint64_t{1} << shift))".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
@@ -3473,160 +2096,92 @@ impl BitsIsPowerOfTwo64Test {
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            149,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                149,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_false_2!(
+                                is_power_of_two_usize(1usize.wrapping_shl(shift).wrapping_sub(1)),
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                c"IsPowerOfTwo((uint64_t{1} << shift) - 1U)",
+                                150
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                rt::scoped!(
-                                    AssertionResultExpectation,
-                                    gtest_are_ = AssertionResultExpectation {
-                                        assertion_result: AssertionResult::from_bool_2(is_power_of_two_usize(
-                                            1usize.wrapping_shl(shift).wrapping_sub(1)
-                                        )),
-                                        expected_result: false
-                                    }
-                                );
-                                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, string);
-                                        rt::temp!(t_3, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct_string_view(
-                                            t_3.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                                            150,
-                                            string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(
-                                                    t_2.p(),
-                                                    &raw const gtest_are_.assertion_result,
-                                                    c"IsPowerOfTwo((uint64_t{1} << shift) - 1U)".as_ptr(),
-                                                    c"true".as_ptr(),
-                                                    c"false".as_ptr(),
-                                                );
-                                                t_2.live()
-                                            }),
-                                        );
-                                        AssertHelper::assign(t_3.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_power_of_two_usize(0xFFFFFFFFFFFFFFFF)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        152,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsPowerOfTwo(uint64_t{0xFFFFFFFFFFFFFFFF})".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false_2!(
+            is_power_of_two_usize(0xFFFFFFFFFFFFFFFF),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"IsPowerOfTwo(uint64_t{0xFFFFFFFFFFFFFFFF})",
+            152
+        );
     }
 }
 
-pub static BITS_IS_POWER_OF_TWO64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_IS_POWER_OF_TWO64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_is_power_of_two64_test_test_info() {
-    *BITS_IS_POWER_OF_TWO64_TEST_TEST_INFO.start() = {
+    *BITS_IS_POWER_OF_TWO64_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IsPowerOfTwo64".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IsPowerOfTwo64".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    142,
                 ))
                 .0,
-                142,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                142,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 142),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 142,
             ),
-            UniquePtrBitsIsPowerOfTwo64Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsIsPowerOfTwo64Test>(TestFactoryImpl::<
                     BitsIsPowerOfTwo64Test,
                 >::new_bits_is_power_of_two64_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsIsPowerOfTwo64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_IS_POWER_OF_TWO64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_IS_POWER_OF_TWO64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3645,15 +2200,18 @@ pub static BITS_IS_POWER_OF_TWO64_TEST_VTABLE: rt::Const<(rt::VTable<BitsIsPower
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsIsPowerOfTwo64TestVtable {
-            destroy: BitsIsPowerOfTwo64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsIsPowerOfTwo64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsIsPowerOfTwo64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3663,68 +2221,42 @@ pub struct BitsWhichPowerOfTwo32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsWhichPowerOfTwo32Test, base: Test);
+
 impl BitsWhichPowerOfTwo32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut shift_i: i32 = 0;
         while shift_i <= 30 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            156,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                156,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_eq_2!(
+                                shift.p(),
+                                Ptr::to(&mut which_power_of_two_i32(1i32.wrapping_shl(shift as u32))),
+                                i32,
+                                i32,
+                                c"shift",
+                                c"WhichPowerOfTwo(int32_t{1} << shift)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                157
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"WhichPowerOfTwo(int32_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &which_power_of_two_i32(1i32.wrapping_shl(shift as u32)),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            157,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
@@ -3736,60 +2268,32 @@ impl BitsWhichPowerOfTwo32Test {
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            159,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                159,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_eq_2!(
+                                shift.p(),
+                                Ptr::to(&mut which_power_of_two_u32(1u32.wrapping_shl(shift as u32))),
+                                i32,
+                                i32,
+                                c"shift",
+                                c"WhichPowerOfTwo(uint32_t{1} << shift)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                160
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"WhichPowerOfTwo(uint32_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &which_power_of_two_u32(1u32.wrapping_shl(shift as u32)),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            160,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
@@ -3798,52 +2302,55 @@ impl BitsWhichPowerOfTwo32Test {
     }
 }
 
-pub static BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_which_power_of_two32_test_test_info() {
-    *BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO.start() = {
+    *BITS_WHICH_POWER_OF_TWO32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WhichPowerOfTwo32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"WhichPowerOfTwo32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    155,
                 ))
                 .0,
-                155,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                155,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 155),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 155,
             ),
-            UniquePtrBitsWhichPowerOfTwo32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsWhichPowerOfTwo32Test>(
                     TestFactoryImpl::<BitsWhichPowerOfTwo32Test>::new_bits_which_power_of_two32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsWhichPowerOfTwo32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_WHICH_POWER_OF_TWO32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_WHICH_POWER_OF_TWO32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -3862,15 +2369,18 @@ pub static BITS_WHICH_POWER_OF_TWO32_TEST_VTABLE: rt::Const<(rt::VTable<BitsWhic
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsWhichPowerOfTwo32TestVtable {
-            destroy: BitsWhichPowerOfTwo32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsWhichPowerOfTwo32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsWhichPowerOfTwo32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -3880,68 +2390,42 @@ pub struct BitsWhichPowerOfTwo64Test {
     pub base: Test,
 }
 
+rt::derives!(BitsWhichPowerOfTwo64Test, base: Test);
+
 impl BitsWhichPowerOfTwo64Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut shift_i: i32 = 0;
         while shift_i <= 62 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            165,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                165,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_eq_2!(
+                                shift.p(),
+                                Ptr::to(&mut which_power_of_two_isize(1isize.wrapping_shl(shift as u32))),
+                                i32,
+                                i32,
+                                c"shift",
+                                c"WhichPowerOfTwo(int64_t{1} << shift)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                166
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"WhichPowerOfTwo(int64_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &which_power_of_two_isize(1isize.wrapping_shl(shift as u32)),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            166,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
@@ -3953,60 +2437,32 @@ impl BitsWhichPowerOfTwo64Test {
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            168,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                168,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_eq_2!(
+                                shift.p(),
+                                Ptr::to(&mut which_power_of_two(1usize.wrapping_shl(shift as u32))),
+                                i32,
+                                i32,
+                                c"shift",
+                                c"WhichPowerOfTwo(uint64_t{1} << shift)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                169
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"shift".as_ptr(),
-                                    c"WhichPowerOfTwo(uint64_t{1} << shift)".as_ptr(),
-                                    &raw const shift,
-                                    &which_power_of_two(1usize.wrapping_shl(shift as u32)),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            169,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
@@ -4015,52 +2471,55 @@ impl BitsWhichPowerOfTwo64Test {
     }
 }
 
-pub static BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_which_power_of_two64_test_test_info() {
-    *BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO.start() = {
+    *BITS_WHICH_POWER_OF_TWO64_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"WhichPowerOfTwo64".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"WhichPowerOfTwo64".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    164,
                 ))
                 .0,
-                164,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                164,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 164),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 164,
             ),
-            UniquePtrBitsWhichPowerOfTwo64Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsWhichPowerOfTwo64Test>(
                     TestFactoryImpl::<BitsWhichPowerOfTwo64Test>::new_bits_which_power_of_two64_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsWhichPowerOfTwo64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_WHICH_POWER_OF_TWO64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_WHICH_POWER_OF_TWO64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -4079,15 +2538,18 @@ pub static BITS_WHICH_POWER_OF_TWO64_TEST_VTABLE: rt::Const<(rt::VTable<BitsWhic
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsWhichPowerOfTwo64TestVtable {
-            destroy: BitsWhichPowerOfTwo64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsWhichPowerOfTwo64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsWhichPowerOfTwo64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -4097,204 +2559,132 @@ pub struct BitsRotateRight32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsRotateRight32Test, base: Test);
+
 impl BitsRotateRight32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut shift_i: u32 = 0;
         while shift_i <= 31 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            175,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                175,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"0u".as_ptr(),
-                                    c"RotateRight32(0u, shift)".as_ptr(),
-                                    &0,
-                                    &rotate_right32(0, shift),
+                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"0u".p(), c"RotateRight32(0u, shift)".p(), Ptr::to(&mut 0), Ptr::to(&mut rotate_right32(0, shift))));
+                            if !gtest_ar.to_bool() {
+                                rt::object!(t = Message::construct());
+                                rt::object!(
+                                    t_2 = AssertHelper::construct(
+                                        TestPartResultType::NonFatalFailure,
+                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                        176,
+                                        gtest_ar.failure_message()
+                                    )
                                 );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            176,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
+                                t_2.assign(t);
                             }
-                            shift_done = true;
                         }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"RotateRight32(1, 0)".as_ptr(),
-                &1,
-                &rotate_right32(1, 0),
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut rotate_right32(1, 0)),
+            c"1u",
+            c"RotateRight32(1, 0)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            178
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut rotate_right32(2, 1)),
+            c"1u",
+            c"RotateRight32(2, 1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            179
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"0x80000000u".p(), c"RotateRight32(1, 1)".p(), Ptr::to(&mut 0x80000000), Ptr::to(&mut rotate_right32(1, 1))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/bits-unittest.cc".p(),
+                    180,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        178,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"RotateRight32(2, 1)".as_ptr(),
-                &1,
-                &rotate_right32(2, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        179,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0x80000000u".as_ptr(),
-                c"RotateRight32(1, 1)".as_ptr(),
-                &0x80000000,
-                &rotate_right32(1, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        180,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static BITS_ROTATE_RIGHT32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_ROTATE_RIGHT32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_rotate_right32_test_test_info() {
-    *BITS_ROTATE_RIGHT32_TEST_TEST_INFO.start() = {
+    *BITS_ROTATE_RIGHT32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RotateRight32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"RotateRight32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    174,
                 ))
                 .0,
-                174,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                174,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 174),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 174,
             ),
-            UniquePtrBitsRotateRight32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsRotateRight32Test>(TestFactoryImpl::<
                     BitsRotateRight32Test,
                 >::new_bits_rotate_right32_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsRotateRight32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_ROTATE_RIGHT32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_ROTATE_RIGHT32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -4313,15 +2703,18 @@ pub static BITS_ROTATE_RIGHT32_TEST_VTABLE: rt::Const<(rt::VTable<BitsRotateRigh
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsRotateRight32TestVtable {
-            destroy: BitsRotateRight32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsRotateRight32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsRotateRight32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -4331,204 +2724,130 @@ pub struct BitsRotateRight64Test {
     pub base: Test,
 }
 
+rt::derives!(BitsRotateRight64Test, base: Test);
+
 impl BitsRotateRight64Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut shift_i: usize = 0;
         while shift_i <= 63 {
             let mut shift_done = false;
             while !shift_done {
                 let shift = shift_i;
                 while !shift_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            185,
+                            t.shl_i8_array::<6>(Ptr::new(rt::literal(b"shift\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(shift),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !shift_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                185,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"shift\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    shift,
-                                ),
+                            expect_eq_2!(
+                                Ptr::to(&mut 0),
+                                Ptr::to(&mut rotate_right64(0, shift)),
+                                u32,
+                                usize,
+                                c"0u",
+                                c"RotateRight64(0u, shift)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                186
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !shift_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<u32, _>(
-                                    &raw mut gtest_ar,
-                                    c"0u".as_ptr(),
-                                    c"RotateRight64(0u, shift)".as_ptr(),
-                                    &0,
-                                    &rotate_right64(0, shift),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            186,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            shift_done = true;
-                        }
+                        shift_done = true;
                     }
                 }
             }
             shift_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"RotateRight64(1, 0)".as_ptr(),
-                &1,
-                &rotate_right64(1, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        188,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<u32, _>(
-                &raw mut gtest_ar,
-                c"1u".as_ptr(),
-                c"RotateRight64(2, 1)".as_ptr(),
-                &1,
-                &rotate_right64(2, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        189,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<usize, _>(
-                &raw mut gtest_ar,
-                c"uint64_t{0x8000000000000000}".as_ptr(),
-                c"RotateRight64(1, 1)".as_ptr(),
-                &0x8000000000000000,
-                &rotate_right64(1, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        190,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut rotate_right64(1, 0)),
+            u32,
+            usize,
+            c"1u",
+            c"RotateRight64(1, 0)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            188
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut rotate_right64(2, 1)),
+            u32,
+            usize,
+            c"1u",
+            c"RotateRight64(2, 1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            189
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 0x8000000000000000),
+            Ptr::to(&mut rotate_right64(1, 1)),
+            usize,
+            usize,
+            c"uint64_t{0x8000000000000000}",
+            c"RotateRight64(1, 1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            190
+        );
     }
 }
 
-pub static BITS_ROTATE_RIGHT64_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_ROTATE_RIGHT64_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_rotate_right64_test_test_info() {
-    *BITS_ROTATE_RIGHT64_TEST_TEST_INFO.start() = {
+    *BITS_ROTATE_RIGHT64_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RotateRight64".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"RotateRight64".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    184,
                 ))
                 .0,
-                184,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                184,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 184),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 184,
             ),
-            UniquePtrBitsRotateRight64Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsRotateRight64Test>(TestFactoryImpl::<
                     BitsRotateRight64Test,
                 >::new_bits_rotate_right64_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsRotateRight64Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_ROTATE_RIGHT64_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_ROTATE_RIGHT64_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -4547,15 +2866,18 @@ pub static BITS_ROTATE_RIGHT64_TEST_VTABLE: rt::Const<(rt::VTable<BitsRotateRigh
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsRotateRight64TestVtable {
-            destroy: BitsRotateRight64Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsRotateRight64Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsRotateRight64Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -4565,380 +2887,138 @@ pub struct BitsSignedAddOverflow32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsSignedAddOverflow32Test, base: Test);
+
 impl BitsSignedAddOverflow32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut val: i32 = 0;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_add_overflow32(0, 0, &raw mut val)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        196,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SignedAddOverflow32(0, 0, &val)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"val".as_ptr(), &0, &raw const val);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        197,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_add_overflow32(i32::MAX, 1, &raw mut val)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        199,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SignedAddOverflow32(std::numeric_limits<int32_t>::max(), 1, &val)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<int32_t>::min()".as_ptr(),
-                c"val".as_ptr(),
-                &i32::MIN,
-                &raw const val,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        200,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_add_overflow32(i32::MIN, -1, &raw mut val)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        202,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SignedAddOverflow32(std::numeric_limits<int32_t>::min(), -1, &val)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<int32_t>::max()".as_ptr(),
-                c"val".as_ptr(),
-                &i32::MAX,
-                &raw const val,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        203,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_add_overflow32(
-                        i32::MAX,
-                        i32::MAX,
-                        &raw mut val
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        205,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"SignedAddOverflow32(std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::max(), &val)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"-2".as_ptr(), c"val".as_ptr(), &-2, &raw const val);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        206,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            signed_add_overflow32(0, 0, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedAddOverflow32(0, 0, &val)",
+            196
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            val.p(),
+            i32,
+            i32,
+            c"0",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            197
+        );
+        expect_true!(
+            signed_add_overflow32(i32::MAX, 1, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedAddOverflow32(std::numeric_limits<int32_t>::max(), 1, &val)",
+            199
+        );
+        expect_eq!(
+            Ptr::to(&mut i32::MIN),
+            val.p(),
+            i32,
+            i32,
+            c"std::numeric_limits<int32_t>::min()",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            200
+        );
+        expect_true!(
+            signed_add_overflow32(i32::MIN, -1, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedAddOverflow32(std::numeric_limits<int32_t>::min(), -1, &val)",
+            202
+        );
+        expect_eq!(
+            Ptr::to(&mut i32::MAX),
+            val.p(),
+            i32,
+            i32,
+            c"std::numeric_limits<int32_t>::max()",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            203
+        );
+        expect_true!(
+            signed_add_overflow32(i32::MAX, i32::MAX, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedAddOverflow32(std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::max(), &val)",
+            205
+        );
+        expect_eq!(
+            Ptr::to(&mut -2),
+            val.p(),
+            i32,
+            i32,
+            c"-2",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            206
+        );
         let mut i_i: i32 = 1;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                207,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            let mut j_i: i32 = 1;
-                            while j_i <= i {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            207,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        let mut j_i: i32 = 1;
+                        while j_i <= i {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            208,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    208,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
-                                                );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    rt::scoped!(
-                                                        AssertionResultExpectation,
-                                                        gtest_are_ = AssertionResultExpectation {
-                                                            assertion_result: AssertionResult::from_bool_2(
-                                                                signed_add_overflow32(i, j, &raw mut val)
-                                                            ),
-                                                            expected_result: false
-                                                        }
-                                                    );
-                                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, string);
-                                                            rt::temp!(t_3, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct_string_view(
-                                                                t_3.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                string_view::of(
-                                                                    c"../../test/unittests/base/bits-unittest.cc",
-                                                                ),
-                                                                209,
-                                                                string::to_basic_string_view({
-                                                                    get_bool_assertion_failure_message(
-                                                                        t_2.p(),
-                                                                        &raw const gtest_are_.assertion_result,
-                                                                        c"SignedAddOverflow32(i, j, &val)".as_ptr(),
-                                                                        c"true".as_ptr(),
-                                                                        c"false".as_ptr(),
-                                                                    );
-                                                                    t_2.live()
-                                                                }),
-                                                            );
-                                                            AssertHelper::assign(t_3.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare(
-                                                        &raw mut gtest_ar,
-                                                        c"i + j".as_ptr(),
-                                                        c"val".as_ptr(),
-                                                        &i.wrapping_add(j),
-                                                        &raw const val,
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                210,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
-                                            }
+                                            expect_false!(
+                                                signed_add_overflow32(i, j, val.p()),
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                c"SignedAddOverflow32(i, j, &val)",
+                                                209
+                                            );
+                                            expect_eq_2!(
+                                                Ptr::to(&mut i.wrapping_add(j)),
+                                                val.p(),
+                                                i32,
+                                                i32,
+                                                c"i + j",
+                                                c"val",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                210
+                                            );
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
                             }
-                            i_done = true;
+                            j_i = j_i.wrapping_add(1);
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -4947,52 +3027,55 @@ impl BitsSignedAddOverflow32Test {
     }
 }
 
-pub static BITS_SIGNED_ADD_OVERFLOW32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_SIGNED_ADD_OVERFLOW32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_signed_add_overflow32_test_test_info() {
-    *BITS_SIGNED_ADD_OVERFLOW32_TEST_TEST_INFO.start() = {
+    *BITS_SIGNED_ADD_OVERFLOW32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SignedAddOverflow32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SignedAddOverflow32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    194,
                 ))
                 .0,
-                194,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                194,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 194),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 194,
             ),
-            UniquePtrBitsSignedAddOverflow32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsSignedAddOverflow32Test>(
                     TestFactoryImpl::<BitsSignedAddOverflow32Test>::new_bits_signed_add_overflow32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsSignedAddOverflow32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_SIGNED_ADD_OVERFLOW32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_SIGNED_ADD_OVERFLOW32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -5011,15 +3094,18 @@ pub static BITS_SIGNED_ADD_OVERFLOW32_TEST_VTABLE: rt::Const<(rt::VTable<BitsSig
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsSignedAddOverflow32TestVtable {
-            destroy: BitsSignedAddOverflow32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsSignedAddOverflow32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsSignedAddOverflow32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5029,326 +3115,122 @@ pub struct BitsSignedSubOverflow32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsSignedSubOverflow32Test, base: Test);
+
 impl BitsSignedSubOverflow32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut val: i32 = 0;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_sub_overflow32(0, 0, &raw mut val)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        218,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SignedSubOverflow32(0, 0, &val)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"val".as_ptr(), &0, &raw const val);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        219,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_sub_overflow32(i32::MIN, 1, &raw mut val)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        221,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SignedSubOverflow32(std::numeric_limits<int32_t>::min(), 1, &val)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<int32_t>::max()".as_ptr(),
-                c"val".as_ptr(),
-                &i32::MAX,
-                &raw const val,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        222,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(signed_sub_overflow32(i32::MAX, -1, &raw mut val)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        224,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"SignedSubOverflow32(std::numeric_limits<int32_t>::max(), -1, &val)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<int32_t>::min()".as_ptr(),
-                c"val".as_ptr(),
-                &i32::MIN,
-                &raw const val,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        225,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            signed_sub_overflow32(0, 0, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedSubOverflow32(0, 0, &val)",
+            218
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            val.p(),
+            i32,
+            i32,
+            c"0",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            219
+        );
+        expect_true!(
+            signed_sub_overflow32(i32::MIN, 1, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedSubOverflow32(std::numeric_limits<int32_t>::min(), 1, &val)",
+            221
+        );
+        expect_eq!(
+            Ptr::to(&mut i32::MAX),
+            val.p(),
+            i32,
+            i32,
+            c"std::numeric_limits<int32_t>::max()",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            222
+        );
+        expect_true!(
+            signed_sub_overflow32(i32::MAX, -1, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"SignedSubOverflow32(std::numeric_limits<int32_t>::max(), -1, &val)",
+            224
+        );
+        expect_eq!(
+            Ptr::to(&mut i32::MIN),
+            val.p(),
+            i32,
+            i32,
+            c"std::numeric_limits<int32_t>::min()",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            225
+        );
         let mut i_i: i32 = 1;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                226,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            let mut j_i: i32 = 1;
-                            while j_i <= i {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            226,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        let mut j_i: i32 = 1;
+                        while j_i <= i {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            227,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    227,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
-                                                );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    rt::scoped!(
-                                                        AssertionResultExpectation,
-                                                        gtest_are_ = AssertionResultExpectation {
-                                                            assertion_result: AssertionResult::from_bool_2(
-                                                                signed_sub_overflow32(i, j, &raw mut val)
-                                                            ),
-                                                            expected_result: false
-                                                        }
-                                                    );
-                                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, string);
-                                                            rt::temp!(t_3, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct_string_view(
-                                                                t_3.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                string_view::of(
-                                                                    c"../../test/unittests/base/bits-unittest.cc",
-                                                                ),
-                                                                228,
-                                                                string::to_basic_string_view({
-                                                                    get_bool_assertion_failure_message(
-                                                                        t_2.p(),
-                                                                        &raw const gtest_are_.assertion_result,
-                                                                        c"SignedSubOverflow32(i, j, &val)".as_ptr(),
-                                                                        c"true".as_ptr(),
-                                                                        c"false".as_ptr(),
-                                                                    );
-                                                                    t_2.live()
-                                                                }),
-                                                            );
-                                                            AssertHelper::assign(t_3.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare(
-                                                        &raw mut gtest_ar,
-                                                        c"i - j".as_ptr(),
-                                                        c"val".as_ptr(),
-                                                        &i.wrapping_sub(j),
-                                                        &raw const val,
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                229,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
-                                            }
+                                            expect_false!(
+                                                signed_sub_overflow32(i, j, val.p()),
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                c"SignedSubOverflow32(i, j, &val)",
+                                                228
+                                            );
+                                            expect_eq_2!(
+                                                Ptr::to(&mut i.wrapping_sub(j)),
+                                                val.p(),
+                                                i32,
+                                                i32,
+                                                c"i - j",
+                                                c"val",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                229
+                                            );
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
                             }
-                            i_done = true;
+                            j_i = j_i.wrapping_add(1);
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -5357,52 +3239,55 @@ impl BitsSignedSubOverflow32Test {
     }
 }
 
-pub static BITS_SIGNED_SUB_OVERFLOW32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_SIGNED_SUB_OVERFLOW32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_signed_sub_overflow32_test_test_info() {
-    *BITS_SIGNED_SUB_OVERFLOW32_TEST_TEST_INFO.start() = {
+    *BITS_SIGNED_SUB_OVERFLOW32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SignedSubOverflow32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SignedSubOverflow32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    216,
                 ))
                 .0,
-                216,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                216,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 216),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 216,
             ),
-            UniquePtrBitsSignedSubOverflow32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsSignedSubOverflow32Test>(
                     TestFactoryImpl::<BitsSignedSubOverflow32Test>::new_bits_signed_sub_overflow32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsSignedSubOverflow32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_SIGNED_SUB_OVERFLOW32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_SIGNED_SUB_OVERFLOW32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -5421,15 +3306,18 @@ pub static BITS_SIGNED_SUB_OVERFLOW32_TEST_VTABLE: rt::Const<(rt::VTable<BitsSig
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsSignedSubOverflow32TestVtable {
-            destroy: BitsSignedSubOverflow32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsSignedSubOverflow32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsSignedSubOverflow32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5439,296 +3327,175 @@ pub struct BitsSignedMulHigh32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsSignedMulHigh32Test, base: Test);
+
 impl BitsSignedMulHigh32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SignedMulHigh32(0, 0)".as_ptr(),
-                &0,
-                &signed_mul_high32(0, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        236,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut signed_mul_high32(0, 0)),
+            i32,
+            i32,
+            c"0",
+            c"SignedMulHigh32(0, 0)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            236
+        );
         let mut i_i: i32 = 1;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                237,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            let mut j_i: i32 = 1;
-                            while j_i <= i {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            237,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        let mut j_i: i32 = 1;
+                        while j_i <= i {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            238,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    238,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
-                                                );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"0".as_ptr(),
-                                                        c"SignedMulHigh32(i, j)".as_ptr(),
-                                                        &0,
-                                                        &signed_mul_high32(i, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                238,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
-                                            }
+                                            expect_eq_2!(
+                                                Ptr::to(&mut 0),
+                                                Ptr::to(&mut signed_mul_high32(i, j)),
+                                                i32,
+                                                i32,
+                                                c"0",
+                                                c"SignedMulHigh32(i, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                238
+                                            );
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
                             }
-                            i_done = true;
+                            j_i = j_i.wrapping_add(1);
                         }
+                        i_done = true;
                     }
                 }
             }
             i_i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"-1073741824".as_ptr(),
-                c"SignedMulHigh32(std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::min())".as_ptr(),
-                &-1073741824,
-                &signed_mul_high32(i32::MAX, i32::MIN),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        241,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"-1073741824".as_ptr(),
-                c"SignedMulHigh32(std::numeric_limits<int32_t>::min(), std::numeric_limits<int32_t>::max())".as_ptr(),
-                &-1073741824,
-                &signed_mul_high32(i32::MIN, i32::MAX),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        243,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"SignedMulHigh32(1024 * 1024 * 1024, 4)".as_ptr(),
-                &1,
-                &signed_mul_high32(1024 * 1024 * 1024, 4),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        244,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"SignedMulHigh32(8 * 1024, 1024 * 1024)".as_ptr(),
-                &2,
-                &signed_mul_high32(8 * 1024, 1024 * 1024),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        245,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            Ptr::to(&mut -1073741824),
+            Ptr::to(&mut signed_mul_high32(i32::MAX, i32::MIN)),
+            i32,
+            i32,
+            c"-1073741824",
+            c"SignedMulHigh32(std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::min())",
+            c"../../test/unittests/base/bits-unittest.cc",
+            241
+        );
+        expect_eq!(
+            Ptr::to(&mut -1073741824),
+            Ptr::to(&mut signed_mul_high32(i32::MIN, i32::MAX)),
+            i32,
+            i32,
+            c"-1073741824",
+            c"SignedMulHigh32(std::numeric_limits<int32_t>::min(), std::numeric_limits<int32_t>::max())",
+            c"../../test/unittests/base/bits-unittest.cc",
+            243
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut signed_mul_high32(1024 * 1024 * 1024, 4)),
+            i32,
+            i32,
+            c"1",
+            c"SignedMulHigh32(1024 * 1024 * 1024, 4)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            244
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut signed_mul_high32(8 * 1024, 1024 * 1024)),
+            i32,
+            i32,
+            c"2",
+            c"SignedMulHigh32(8 * 1024, 1024 * 1024)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            245
+        );
     }
 }
 
-pub static BITS_SIGNED_MUL_HIGH32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_SIGNED_MUL_HIGH32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_signed_mul_high32_test_test_info() {
-    *BITS_SIGNED_MUL_HIGH32_TEST_TEST_INFO.start() = {
+    *BITS_SIGNED_MUL_HIGH32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SignedMulHigh32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SignedMulHigh32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    235,
                 ))
                 .0,
-                235,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                235,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 235),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 235,
             ),
-            UniquePtrBitsSignedMulHigh32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsSignedMulHigh32Test>(TestFactoryImpl::<
                     BitsSignedMulHigh32Test,
                 >::new_bits_signed_mul_high32_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsSignedMulHigh32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_SIGNED_MUL_HIGH32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_SIGNED_MUL_HIGH32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -5747,15 +3514,18 @@ pub static BITS_SIGNED_MUL_HIGH32_TEST_VTABLE: rt::Const<(rt::VTable<BitsSignedM
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsSignedMulHigh32TestVtable {
-            destroy: BitsSignedMulHigh32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsSignedMulHigh32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsSignedMulHigh32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -5765,160 +3535,89 @@ pub struct BitsSignedMulHighAndAdd32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsSignedMulHighAndAdd32Test, base: Test);
+
 impl BitsSignedMulHighAndAdd32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i_i: i32 = 1;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            250,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                250,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
+                            expect_eq!(
+                                i.p(),
+                                Ptr::to(&mut signed_mul_high_and_add32(0, 0, i)),
+                                i32,
+                                i32,
+                                c"i",
+                                c"SignedMulHighAndAdd32(0, 0, i)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                251
                             );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"i".as_ptr(),
-                                    c"SignedMulHighAndAdd32(0, 0, i)".as_ptr(),
-                                    &raw const i,
-                                    &signed_mul_high_and_add32(0, 0, i),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            251,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
                             let mut j_i: i32 = 1;
                             while j_i <= i {
                                 let mut j_done = false;
                                 while !j_done {
                                     let j = j_i;
                                     while !j_done {
+                                        rt::local!(gtest_trace_2, ScopedTrace);
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
+                                            rt::object!(t = Message::construct());
+                                            gtest_trace_2.construct_message(
+                                                c"../../test/unittests/base/bits-unittest.cc".p(),
+                                                252,
+                                                t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                    .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                    .shl(j),
+                                            );
+                                        }
+                                        let _gtest_trace_2 = rt::guard(gtest_trace_2);
+                                        while !j_done {
                                             {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    252,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
+                                                expect_eq_2!(
+                                                    i.p(),
+                                                    Ptr::to(&mut signed_mul_high_and_add32(j, j, i)),
+                                                    i32,
+                                                    i32,
+                                                    c"i",
+                                                    c"SignedMulHighAndAdd32(j, j, i)",
+                                                    c"../../test/unittests/base/bits-unittest.cc",
+                                                    253
                                                 );
                                             }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare(
-                                                        &raw mut gtest_ar,
-                                                        c"i".as_ptr(),
-                                                        c"SignedMulHighAndAdd32(j, j, i)".as_ptr(),
-                                                        &raw const i,
-                                                        &signed_mul_high_and_add32(j, j, i),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                253,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
-                                            }
+                                            j_done = true;
                                         }
                                     }
                                 }
                                 j_i = j_i.wrapping_add(1);
                             }
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare(
-                                    &raw mut gtest_ar,
-                                    c"i + 1".as_ptr(),
-                                    c"SignedMulHighAndAdd32(1024 * 1024 * 1024, 4, i)".as_ptr(),
-                                    &i.wrapping_add(1),
-                                    &signed_mul_high_and_add32(1024 * 1024 * 1024, 4, i),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            255,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            i_done = true;
+                            expect_eq_2!(
+                                Ptr::to(&mut i.wrapping_add(1)),
+                                Ptr::to(&mut signed_mul_high_and_add32(1024 * 1024 * 1024, 4, i)),
+                                i32,
+                                i32,
+                                c"i + 1",
+                                c"SignedMulHighAndAdd32(1024 * 1024 * 1024, 4, i)",
+                                c"../../test/unittests/base/bits-unittest.cc",
+                                255
+                            );
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -5927,52 +3626,55 @@ impl BitsSignedMulHighAndAdd32Test {
     }
 }
 
-pub static BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_signed_mul_high_and_add32_test_test_info() {
-    *BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_TEST_INFO.start() = {
+    *BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SignedMulHighAndAdd32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SignedMulHighAndAdd32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    249,
                 ))
                 .0,
-                249,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                249,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 249),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 249,
             ),
-            UniquePtrBitsSignedMulHighAndAdd32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsSignedMulHighAndAdd32Test>(
                     TestFactoryImpl::<BitsSignedMulHighAndAdd32Test>::new_bits_signed_mul_high_and_add32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsSignedMulHighAndAdd32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -5991,15 +3693,18 @@ pub static BITS_SIGNED_MUL_HIGH_AND_ADD32_TEST_VTABLE: rt::Const<(rt::VTable<Bit
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsSignedMulHighAndAdd32TestVtable {
-            destroy: BitsSignedMulHighAndAdd32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsSignedMulHighAndAdd32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsSignedMulHighAndAdd32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6009,241 +3714,117 @@ pub struct BitsSignedDiv32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsSignedDiv32Test, base: Test);
+
 impl BitsSignedDiv32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<int32_t>::min()".as_ptr(),
-                c"SignedDiv32(std::numeric_limits<int32_t>::min(), -1)".as_ptr(),
-                &i32::MIN,
-                &signed_div32(i32::MIN, -1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        262,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<int32_t>::max()".as_ptr(),
-                c"SignedDiv32(std::numeric_limits<int32_t>::max(), 1)".as_ptr(),
-                &i32::MAX,
-                &signed_div32(i32::MAX, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        264,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq!(
+            Ptr::to(&mut i32::MIN),
+            Ptr::to(&mut signed_div32(i32::MIN, -1)),
+            i32,
+            i32,
+            c"std::numeric_limits<int32_t>::min()",
+            c"SignedDiv32(std::numeric_limits<int32_t>::min(), -1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            262
+        );
+        expect_eq!(
+            Ptr::to(&mut i32::MAX),
+            Ptr::to(&mut signed_div32(i32::MAX, 1)),
+            i32,
+            i32,
+            c"std::numeric_limits<int32_t>::max()",
+            c"SignedDiv32(std::numeric_limits<int32_t>::max(), 1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            264
+        );
         let mut i_i: i32 = 0;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                265,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, _>(
-                                    &raw mut gtest_ar,
-                                    c"0".as_ptr(),
-                                    c"SignedDiv32(i, 0)".as_ptr(),
-                                    &0,
-                                    &signed_div32(i, 0),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            266,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            let mut j_i: i32 = 1;
-                            while j_i <= i {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            265,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        expect_eq!(
+                            Ptr::to(&mut 0),
+                            Ptr::to(&mut signed_div32(i, 0)),
+                            i32,
+                            i32,
+                            c"0",
+                            c"SignedDiv32(i, 0)",
+                            c"../../test/unittests/base/bits-unittest.cc",
+                            266
+                        );
+                        let mut j_i: i32 = 1;
+                        while j_i <= i {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            267,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    267,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
-                                                );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"1".as_ptr(),
-                                                        c"SignedDiv32(j, j)".as_ptr(),
-                                                        &1,
-                                                        &signed_div32(j, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                268,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"i / j".as_ptr(),
-                                                        c"SignedDiv32(i, j)".as_ptr(),
-                                                        &rt::div(i, j),
-                                                        &signed_div32(i, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                269,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"-i / j".as_ptr(),
-                                                        c"SignedDiv32(i, -j)".as_ptr(),
-                                                        &rt::div(i.wrapping_neg(), j),
-                                                        &signed_div32(i, j.wrapping_neg()),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                270,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
-                                            }
+                                            expect_eq!(
+                                                Ptr::to(&mut 1),
+                                                Ptr::to(&mut signed_div32(j, j)),
+                                                i32,
+                                                i32,
+                                                c"1",
+                                                c"SignedDiv32(j, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                268
+                                            );
+                                            expect_eq!(
+                                                Ptr::to(&mut rt::div(i, j)),
+                                                Ptr::to(&mut signed_div32(i, j)),
+                                                i32,
+                                                i32,
+                                                c"i / j",
+                                                c"SignedDiv32(i, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                269
+                                            );
+                                            expect_eq_2!(
+                                                Ptr::to(&mut rt::div(i.wrapping_neg(), j)),
+                                                Ptr::to(&mut signed_div32(i, j.wrapping_neg())),
+                                                i32,
+                                                i32,
+                                                c"-i / j",
+                                                c"SignedDiv32(i, -j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                270
+                                            );
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
                             }
-                            i_done = true;
+                            j_i = j_i.wrapping_add(1);
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -6252,52 +3833,55 @@ impl BitsSignedDiv32Test {
     }
 }
 
-pub static BITS_SIGNED_DIV32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_SIGNED_DIV32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_signed_div32_test_test_info() {
-    *BITS_SIGNED_DIV32_TEST_TEST_INFO.start() = {
+    *BITS_SIGNED_DIV32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SignedDiv32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SignedDiv32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    260,
                 ))
                 .0,
-                260,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                260,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 260),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 260,
             ),
-            UniquePtrBitsSignedDiv32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsSignedDiv32Test>(
                     TestFactoryImpl::<BitsSignedDiv32Test>::new_bits_signed_div32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsSignedDiv32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_SIGNED_DIV32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_SIGNED_DIV32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6316,15 +3900,18 @@ pub static BITS_SIGNED_DIV32_TEST_VTABLE: rt::Const<(rt::VTable<BitsSignedDiv32T
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsSignedDiv32TestVtable {
-            destroy: BitsSignedDiv32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsSignedDiv32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsSignedDiv32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6334,241 +3921,117 @@ pub struct BitsSignedMod32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsSignedMod32Test, base: Test);
+
 impl BitsSignedMod32Test {
-    pub unsafe fn test_body(this: *mut Self) {
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SignedMod32(std::numeric_limits<int32_t>::min(), -1)".as_ptr(),
-                &0,
-                &signed_mod32(i32::MIN, -1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        277,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"SignedMod32(std::numeric_limits<int32_t>::max(), 1)".as_ptr(),
-                &0,
-                &signed_mod32(i32::MAX, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        278,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut signed_mod32(i32::MIN, -1)),
+            i32,
+            i32,
+            c"0",
+            c"SignedMod32(std::numeric_limits<int32_t>::min(), -1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            277
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut signed_mod32(i32::MAX, 1)),
+            i32,
+            i32,
+            c"0",
+            c"SignedMod32(std::numeric_limits<int32_t>::max(), 1)",
+            c"../../test/unittests/base/bits-unittest.cc",
+            278
+        );
         let mut i_i: i32 = 0;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                279,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare::<i32, _>(
-                                    &raw mut gtest_ar,
-                                    c"0".as_ptr(),
-                                    c"SignedMod32(i, 0)".as_ptr(),
-                                    &0,
-                                    &signed_mod32(i, 0),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            280,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            let mut j_i: i32 = 1;
-                            while j_i <= i {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            279,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        expect_eq!(
+                            Ptr::to(&mut 0),
+                            Ptr::to(&mut signed_mod32(i, 0)),
+                            i32,
+                            i32,
+                            c"0",
+                            c"SignedMod32(i, 0)",
+                            c"../../test/unittests/base/bits-unittest.cc",
+                            280
+                        );
+                        let mut j_i: i32 = 1;
+                        while j_i <= i {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            281,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    281,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
-                                                );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"0".as_ptr(),
-                                                        c"SignedMod32(j, j)".as_ptr(),
-                                                        &0,
-                                                        &signed_mod32(j, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                282,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"i % j".as_ptr(),
-                                                        c"SignedMod32(i, j)".as_ptr(),
-                                                        &rt::rem(i, j),
-                                                        &signed_mod32(i, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                283,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare::<i32, _>(
-                                                        &raw mut gtest_ar,
-                                                        c"i % j".as_ptr(),
-                                                        c"SignedMod32(i, -j)".as_ptr(),
-                                                        &rt::rem(i, j),
-                                                        &signed_mod32(i, j.wrapping_neg()),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                284,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
-                                            }
+                                            expect_eq!(
+                                                Ptr::to(&mut 0),
+                                                Ptr::to(&mut signed_mod32(j, j)),
+                                                i32,
+                                                i32,
+                                                c"0",
+                                                c"SignedMod32(j, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                282
+                                            );
+                                            expect_eq!(
+                                                Ptr::to(&mut rt::rem(i, j)),
+                                                Ptr::to(&mut signed_mod32(i, j)),
+                                                i32,
+                                                i32,
+                                                c"i % j",
+                                                c"SignedMod32(i, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                283
+                                            );
+                                            expect_eq_2!(
+                                                Ptr::to(&mut rt::rem(i, j)),
+                                                Ptr::to(&mut signed_mod32(i, j.wrapping_neg())),
+                                                i32,
+                                                i32,
+                                                c"i % j",
+                                                c"SignedMod32(i, -j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                284
+                                            );
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
                             }
-                            i_done = true;
+                            j_i = j_i.wrapping_add(1);
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -6577,52 +4040,55 @@ impl BitsSignedMod32Test {
     }
 }
 
-pub static BITS_SIGNED_MOD32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_SIGNED_MOD32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_signed_mod32_test_test_info() {
-    *BITS_SIGNED_MOD32_TEST_TEST_INFO.start() = {
+    *BITS_SIGNED_MOD32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SignedMod32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SignedMod32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    276,
                 ))
                 .0,
-                276,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                276,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 276),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 276,
             ),
-            UniquePtrBitsSignedMod32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsSignedMod32Test>(
                     TestFactoryImpl::<BitsSignedMod32Test>::new_bits_signed_mod32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsSignedMod32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_SIGNED_MOD32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_SIGNED_MOD32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6641,15 +4107,18 @@ pub static BITS_SIGNED_MOD32_TEST_VTABLE: rt::Const<(rt::VTable<BitsSignedMod32T
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsSignedMod32TestVtable {
-            destroy: BitsSignedMod32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsSignedMod32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsSignedMod32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -6659,132 +4128,37 @@ pub struct BitsUnsignedAddOverflow32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsUnsignedAddOverflow32Test, base: Test);
+
 impl BitsUnsignedAddOverflow32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut val: u32 = 0;
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(unsigned_add_overflow32(0, 0, &raw mut val)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        292,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"UnsignedAddOverflow32(0, 0, &val)".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(&raw mut gtest_ar, c"0u".as_ptr(), c"val".as_ptr(), &0, &raw const val);
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        293,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(unsigned_add_overflow32(u32::MAX, 1, &raw mut val)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/bits-unittest.cc"),
-                        295,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), 1u, &val)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"std::numeric_limits<uint32_t>::min()".as_ptr(),
-                c"val".as_ptr(),
-                &u32::MIN,
-                &raw const val,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                        296,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        expect_true_3!(
-            t,
-            unsigned_add_overflow32(u32::MAX, u32::MAX, &raw mut val),
+        expect_false!(
+            unsigned_add_overflow32(0, 0, val.p()),
             c"../../test/unittests/base/bits-unittest.cc",
-            c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(), &val)"
+            c"UnsignedAddOverflow32(0, 0, &val)",
+            292
+        );
+        expect_eq_3!(Ptr::to(&mut 0), val.p(), c"0u", c"val", c"../../test/unittests/base/bits-unittest.cc", 293);
+        expect_true!(
+            unsigned_add_overflow32(u32::MAX, 1, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), 1u, &val)",
+            295
+        );
+        expect_eq_3!(
+            Ptr::to(&mut u32::MIN),
+            val.p(),
+            c"std::numeric_limits<uint32_t>::min()",
+            c"val",
+            c"../../test/unittests/base/bits-unittest.cc",
+            296
+        );
+        expect_true!(
+            unsigned_add_overflow32(u32::MAX, u32::MAX, val.p()),
+            c"../../test/unittests/base/bits-unittest.cc",
+            c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(), &val)",
+            299
         );
         let mut i_i: u32 = 1;
         while i_i <= 50 {
@@ -6792,137 +4166,66 @@ impl BitsUnsignedAddOverflow32Test {
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                300,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            let mut j_i: u32 = 1;
-                            while j_i <= i {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            300,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        let mut j_i: u32 = 1;
+                        while j_i <= i {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            301,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    301,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
+                                            expect_false!(
+                                                unsigned_add_overflow32(i, j, val.p()),
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                c"UnsignedAddOverflow32(i, j, &val)",
+                                                302
+                                            );
+                                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"i + j".p(), c"val".p(), Ptr::to(&mut i.wrapping_add(j)), val.p()));
+                                            if !gtest_ar.to_bool() {
+                                                rt::object!(t = Message::construct());
+                                                rt::object!(
+                                                    t_2 = AssertHelper::construct(
+                                                        TestPartResultType::NonFatalFailure,
+                                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                                        303,
+                                                        gtest_ar.failure_message()
+                                                    )
                                                 );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    rt::scoped!(
-                                                        AssertionResultExpectation,
-                                                        gtest_are_ = AssertionResultExpectation {
-                                                            assertion_result: AssertionResult::from_bool_2(
-                                                                unsigned_add_overflow32(i, j, &raw mut val)
-                                                            ),
-                                                            expected_result: false
-                                                        }
-                                                    );
-                                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, string);
-                                                            rt::temp!(t_3, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct_string_view(
-                                                                t_3.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                string_view::of(
-                                                                    c"../../test/unittests/base/bits-unittest.cc",
-                                                                ),
-                                                                302,
-                                                                string::to_basic_string_view({
-                                                                    get_bool_assertion_failure_message(
-                                                                        t_2.p(),
-                                                                        &raw const gtest_are_.assertion_result,
-                                                                        c"UnsignedAddOverflow32(i, j, &val)".as_ptr(),
-                                                                        c"true".as_ptr(),
-                                                                        c"false".as_ptr(),
-                                                                    );
-                                                                    t_2.live()
-                                                                }),
-                                                            );
-                                                            AssertHelper::assign(t_3.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare_u32(
-                                                        &raw mut gtest_ar,
-                                                        c"i + j".as_ptr(),
-                                                        c"val".as_ptr(),
-                                                        &i.wrapping_add(j),
-                                                        &raw const val,
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                303,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
+                                                t_2.assign(t);
                                             }
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i = j_i.wrapping_add(1);
                             }
-                            i_done = true;
+                            j_i = j_i.wrapping_add(1);
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -6931,52 +4234,55 @@ impl BitsUnsignedAddOverflow32Test {
     }
 }
 
-pub static BITS_UNSIGNED_ADD_OVERFLOW32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_UNSIGNED_ADD_OVERFLOW32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_unsigned_add_overflow32_test_test_info() {
-    *BITS_UNSIGNED_ADD_OVERFLOW32_TEST_TEST_INFO.start() = {
+    *BITS_UNSIGNED_ADD_OVERFLOW32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"UnsignedAddOverflow32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"UnsignedAddOverflow32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    290,
                 ))
                 .0,
-                290,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                290,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 290),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 290,
             ),
-            UniquePtrBitsUnsignedAddOverflow32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsUnsignedAddOverflow32Test>(
                     TestFactoryImpl::<BitsUnsignedAddOverflow32Test>::new_bits_unsigned_add_overflow32_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsUnsignedAddOverflow32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_UNSIGNED_ADD_OVERFLOW32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_UNSIGNED_ADD_OVERFLOW32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -6995,15 +4301,18 @@ pub static BITS_UNSIGNED_ADD_OVERFLOW32_TEST_VTABLE: rt::Const<(rt::VTable<BitsU
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsUnsignedAddOverflow32TestVtable {
-            destroy: BitsUnsignedAddOverflow32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsUnsignedAddOverflow32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsUnsignedAddOverflow32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -7013,160 +4322,86 @@ pub struct BitsUnsignedDiv32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsUnsignedDiv32Test, base: Test);
+
 impl BitsUnsignedDiv32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i_i: u32 = 0;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                310,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"0u".as_ptr(),
-                                    c"UnsignedDiv32(i, 0)".as_ptr(),
-                                    &0,
-                                    &unsigned_div32(i, 0),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            311,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            let mut j_i = i.wrapping_add(1);
-                            while j_i <= 100 {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            310,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        expect_eq_3!(
+                            Ptr::to(&mut 0),
+                            Ptr::to(&mut unsigned_div32(i, 0)),
+                            c"0u",
+                            c"UnsignedDiv32(i, 0)",
+                            c"../../test/unittests/base/bits-unittest.cc",
+                            311
+                        );
+                        let mut j_i = i.wrapping_add(1);
+                        while j_i <= 100 {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            312,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    312,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
+                                            expect_eq_3!(
+                                                Ptr::to(&mut 1),
+                                                Ptr::to(&mut unsigned_div32(j, j)),
+                                                c"1u",
+                                                c"UnsignedDiv32(j, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                313
+                                            );
+                                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"i / j".p(), c"UnsignedDiv32(i, j)".p(), Ptr::to(&mut rt::div(i, j)), Ptr::to(&mut unsigned_div32(i, j))));
+                                            if !gtest_ar.to_bool() {
+                                                rt::object!(t = Message::construct());
+                                                rt::object!(
+                                                    t_2 = AssertHelper::construct(
+                                                        TestPartResultType::NonFatalFailure,
+                                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                                        314,
+                                                        gtest_ar.failure_message()
+                                                    )
                                                 );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare_u32(
-                                                        &raw mut gtest_ar,
-                                                        c"1u".as_ptr(),
-                                                        c"UnsignedDiv32(j, j)".as_ptr(),
-                                                        &1,
-                                                        &unsigned_div32(j, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                313,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare_u32(
-                                                        &raw mut gtest_ar,
-                                                        c"i / j".as_ptr(),
-                                                        c"UnsignedDiv32(i, j)".as_ptr(),
-                                                        &rt::div(i, j),
-                                                        &unsigned_div32(i, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                314,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
+                                                t_2.assign(t);
                                             }
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i += 1;
                             }
-                            i_done = true;
+                            j_i += 1;
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -7175,53 +4410,56 @@ impl BitsUnsignedDiv32Test {
     }
 }
 
-pub static BITS_UNSIGNED_DIV32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_UNSIGNED_DIV32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_unsigned_div32_test_test_info() {
-    *BITS_UNSIGNED_DIV32_TEST_TEST_INFO.start() = {
+    *BITS_UNSIGNED_DIV32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"UnsignedDiv32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"UnsignedDiv32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    309,
                 ))
                 .0,
-                309,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                309,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 309),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 309,
             ),
-            UniquePtrBitsUnsignedDiv32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsUnsignedDiv32Test>(TestFactoryImpl::<
                     BitsUnsignedDiv32Test,
                 >::new_bits_unsigned_div32_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsUnsignedDiv32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_UNSIGNED_DIV32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_UNSIGNED_DIV32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -7240,15 +4478,18 @@ pub static BITS_UNSIGNED_DIV32_TEST_VTABLE: rt::Const<(rt::VTable<BitsUnsignedDi
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsUnsignedDiv32TestVtable {
-            destroy: BitsUnsignedDiv32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsUnsignedDiv32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsUnsignedDiv32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -7258,160 +4499,86 @@ pub struct BitsUnsignedMod32Test {
     pub base: Test,
 }
 
+rt::derives!(BitsUnsignedMod32Test, base: Test);
+
 impl BitsUnsignedMod32Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut i_i: u32 = 0;
         while i_i <= 50 {
             let mut i_done = false;
             while !i_done {
                 let i = i_i;
                 while !i_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
-                        {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                321,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"i\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
-                                    ),
-                                    i,
-                                ),
-                            );
-                        }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !i_done {
-                            {
-                                let mut gtest_ar = rt::room!(AssertionResult);
-                                EqHelper::compare_u32(
-                                    &raw mut gtest_ar,
-                                    c"0u".as_ptr(),
-                                    c"UnsignedMod32(i, 0)".as_ptr(),
-                                    &0,
-                                    &unsigned_mod32(i, 0),
-                                );
-                                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                    {
-                                        rt::temp!(t, Message);
-                                        rt::temp!(t_2, AssertHelper);
-                                        Message::construct(t.p());
-                                        let a = t.live() as *const Message;
-                                        AssertHelper::construct(
-                                            t_2.p(),
-                                            TestPartResultType::NonFatalFailure,
-                                            c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                            322,
-                                            AssertionResult::failure_message(&raw const gtest_ar),
-                                        );
-                                        AssertHelper::assign(t_2.live(), a);
-                                    }
-                                }
-                            }
-                            let mut j_i = i.wrapping_add(1);
-                            while j_i <= 100 {
-                                let mut j_done = false;
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            321,
+                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"i\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(i),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !i_done {
+                        expect_eq_3!(
+                            Ptr::to(&mut 0),
+                            Ptr::to(&mut unsigned_mod32(i, 0)),
+                            c"0u",
+                            c"UnsignedMod32(i, 0)",
+                            c"../../test/unittests/base/bits-unittest.cc",
+                            322
+                        );
+                        let mut j_i = i.wrapping_add(1);
+                        while j_i <= 100 {
+                            let mut j_done = false;
+                            while !j_done {
+                                let j = j_i;
                                 while !j_done {
-                                    let j = j_i;
+                                    rt::local!(gtest_trace_2, ScopedTrace);
+                                    {
+                                        rt::object!(t = Message::construct());
+                                        gtest_trace_2.construct_message(
+                                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                                            323,
+                                            t.shl_i8_array::<2>(Ptr::new(rt::literal(b"j\0")))
+                                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                                .shl(j),
+                                        );
+                                    }
+                                    let _gtest_trace_2 = rt::guard(gtest_trace_2);
                                     while !j_done {
                                         {
-                                            rt::local!(gtest_trace_2, ScopedTrace);
-                                            {
-                                                rt::temp!(t, Message);
-                                                ScopedTrace::construct_message(
-                                                    gtest_trace_2,
-                                                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                    323,
-                                                    Message::shl(
-                                                        Message::shl_i8_array(
-                                                            Message::shl_i8_array(
-                                                                {
-                                                                    Message::construct(t.p());
-                                                                    t.live()
-                                                                },
-                                                                rt::literal(b"j\0"),
-                                                            ),
-                                                            rt::literal(b" = \0"),
-                                                        ),
-                                                        j,
-                                                    ),
+                                            expect_eq_3!(
+                                                Ptr::to(&mut 0),
+                                                Ptr::to(&mut unsigned_mod32(j, j)),
+                                                c"0u",
+                                                c"UnsignedMod32(j, j)",
+                                                c"../../test/unittests/base/bits-unittest.cc",
+                                                324
+                                            );
+                                            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"i % j".p(), c"UnsignedMod32(i, j)".p(), Ptr::to(&mut rt::rem(i, j)), Ptr::to(&mut unsigned_mod32(i, j))));
+                                            if !gtest_ar.to_bool() {
+                                                rt::object!(t = Message::construct());
+                                                rt::object!(
+                                                    t_2 = AssertHelper::construct(
+                                                        TestPartResultType::NonFatalFailure,
+                                                        c"../../test/unittests/base/bits-unittest.cc".p(),
+                                                        325,
+                                                        gtest_ar.failure_message()
+                                                    )
                                                 );
-                                            }
-                                            let _gtest_trace_2 = rt::guard(gtest_trace_2);
-                                            while !j_done {
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare_u32(
-                                                        &raw mut gtest_ar,
-                                                        c"0u".as_ptr(),
-                                                        c"UnsignedMod32(j, j)".as_ptr(),
-                                                        &0,
-                                                        &unsigned_mod32(j, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                324,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                {
-                                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                                    EqHelper::compare_u32(
-                                                        &raw mut gtest_ar,
-                                                        c"i % j".as_ptr(),
-                                                        c"UnsignedMod32(i, j)".as_ptr(),
-                                                        &rt::rem(i, j),
-                                                        &unsigned_mod32(i, j),
-                                                    );
-                                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                                        {
-                                                            rt::temp!(t, Message);
-                                                            rt::temp!(t_2, AssertHelper);
-                                                            Message::construct(t.p());
-                                                            let a = t.live() as *const Message;
-                                                            AssertHelper::construct(
-                                                                t_2.p(),
-                                                                TestPartResultType::NonFatalFailure,
-                                                                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                                                                325,
-                                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                                            );
-                                                            AssertHelper::assign(t_2.live(), a);
-                                                        }
-                                                    }
-                                                }
-                                                j_done = true;
+                                                t_2.assign(t);
                                             }
                                         }
+                                        j_done = true;
                                     }
                                 }
-                                j_i += 1;
                             }
-                            i_done = true;
+                            j_i += 1;
                         }
+                        i_done = true;
                     }
                 }
             }
@@ -7420,53 +4587,56 @@ impl BitsUnsignedMod32Test {
     }
 }
 
-pub static BITS_UNSIGNED_MOD32_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static BITS_UNSIGNED_MOD32_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_bits_unsigned_mod32_test_test_info() {
-    *BITS_UNSIGNED_MOD32_TEST_TEST_INFO.start() = {
+    *BITS_UNSIGNED_MOD32_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"Bits".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"UnsignedMod32".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"Bits".p(), rt::zeroed!(allocator<i8>))).0),
+            c"UnsignedMod32".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/bits-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    320,
                 ))
                 .0,
-                320,
-            ))
-            .0,
+            ),
             get_test_type_id(),
-            SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
-                320,
-            ),
+            SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/bits-unittest.cc".p(), 320),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/bits-unittest.cc".p(),
                 320,
             ),
-            UniquePtrBitsUnsignedMod32Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrBitsUnsignedMod32Test>(TestFactoryImpl::<
                     BitsUnsignedMod32Test,
                 >::new_bits_unsigned_mod32_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl BitsUnsignedMod32Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(BITS_UNSIGNED_MOD32_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(BITS_UNSIGNED_MOD32_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -7485,14 +4655,17 @@ pub static BITS_UNSIGNED_MOD32_TEST_VTABLE: rt::Const<(rt::VTable<BitsUnsignedMo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BitsUnsignedMod32TestVtable {
-            destroy: BitsUnsignedMod32Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BitsUnsignedMod32Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: BitsUnsignedMod32Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

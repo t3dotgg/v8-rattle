@@ -4,11 +4,10 @@
 //
 // From src/compiler/machine-graph-verifier.cc, src/compiler/machine-graph-verifier.h
 
-use std::ptr;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::string;
-use crate::src::base::logging::{check_eq, check_ge, fatal, unreachable, v8_fatal};
+use crate::src::base::logging::{check_eq, check_ge, unreachable, v8_fatal};
 use crate::src::codegen::machine_type::{
     MachineRepresentation, MachineType, element_size_log2_of, is_any_compressed, is_any_tagged,
     print_machine_representation,
@@ -22,14 +21,14 @@ use crate::src::compiler::machine_operator::{
 use crate::src::compiler::node::Node;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::{Operator, print_operator};
+use crate::src::compiler::operator::print_operator;
 use crate::src::compiler::schedule::{BasicBlock, Schedule};
 use crate::src::compiler::turbofan_graph::TFGraph;
-use crate::src::copies::base::logging::cmp_eq_impl_machine_representation;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{BasicBlockVector, ZoneVector};
+use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Verifies properties of a scheduled graph, such as that the nodes' inputs are
 /// of the correct type.
@@ -42,46 +41,35 @@ pub struct MachineGraphVerifier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineRepresentationInferrer {
-    pub schedule: *const Schedule,
-    pub linkage: *const Linkage,
+    pub schedule: Ptr<Schedule>,
+    pub linkage: Ptr<Linkage>,
     pub representation_vector: ZoneVector<MachineRepresentation>,
-    pub current_block: *mut BasicBlock,
+    pub current_block: Ptr<BasicBlock>,
 }
 
 impl MachineRepresentationInferrer {
     #[inline]
-    pub unsafe fn new(
-        schedule: *const Schedule,
-        graph: *const TFGraph,
-        linkage: *mut Linkage,
-        zone: *mut Zone,
-    ) -> Self {
-        let mut this = Self {
+    pub unsafe fn new(schedule: Ptr<Schedule>, graph: Ptr<TFGraph>, linkage: Ptr<Linkage>, zone: Ptr<Zone>) -> Self {
+        let this = Self {
             schedule,
-            linkage: linkage,
-            representation_vector: ZoneVector::with_size_and_def(
-                TFGraph::node_count(graph),
-                MachineRepresentation::None,
-                zone,
-            ),
-            current_block: ptr::null_mut(),
+            linkage,
+            representation_vector: ZoneVector::with_size_and_def(graph.node_count(), MachineRepresentation::None, zone),
+            current_block: Ptr::null(),
         };
-        Self::run(&raw mut this);
+        this.run();
         this
     }
 
     #[inline]
-    pub unsafe fn call_descriptor(this: *const Self) -> *mut CallDescriptor {
-        Linkage::get_incoming_descriptor((*this).linkage)
+    pub unsafe fn call_descriptor(&self) -> Ptr<CallDescriptor> { self.linkage.get_incoming_descriptor() }
+
+    #[inline]
+    pub unsafe fn get_representation(&self, node: Ptr<Node>) -> MachineRepresentation {
+        *self.representation_vector.at(node.id() as usize)
     }
 
     #[inline]
-    pub unsafe fn get_representation(this: *const Self, node: *const Node) -> MachineRepresentation {
-        *ZoneVector::at(&raw const (*this).representation_vector, Node::id(node) as usize)
-    }
-
-    #[inline]
-    pub unsafe fn promote_representation(this: *mut Self, rep: MachineRepresentation) -> MachineRepresentation {
+    pub unsafe fn promote_representation(&self, rep: MachineRepresentation) -> MachineRepresentation {
         match rep {
             MachineRepresentation::Word8 | MachineRepresentation::Word16 | MachineRepresentation::Word32 => {
                 return MachineRepresentation::Word32;
@@ -97,88 +85,74 @@ impl MachineRepresentationInferrer {
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        let blocks = Schedule::all_blocks((*this).schedule);
-        for block in rt::values(BasicBlockVector::begin(blocks), BasicBlockVector::end(blocks)) {
-            (*this).current_block = block;
+    pub unsafe fn run(&self) {
+        let blocks = self.schedule.all_blocks();
+        for block in rt::values(blocks.begin(), blocks.end()) {
+            self.m().current_block = block;
             let mut i: usize = 0;
-            while i <= BasicBlock::node_count(block) {
-                let node = if i < BasicBlock::node_count(block) {
-                    BasicBlock::node_at(block, i)
-                } else {
-                    BasicBlock::control_input(block)
-                } as *const Node;
+            while i <= block.node_count() {
+                let node: Ptr<Node> = if i < block.node_count() { block.node_at(i) } else { block.control_input() };
                 if node.is_null() {
-                    rt::dcheck!(BasicBlock::node_count(block) == i);
+                    rt::dcheck!(block.node_count() == i);
                     break;
                 }
-                match Node::opcode(node) {
+                match node.opcode() {
                     IrOpcodeValue::Parameter => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Linkage::get_parameter_type((*this).linkage, parameter_index_of(Node::op(node)))
-                                .representation();
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.linkage.get_parameter_type(parameter_index_of(node.op())).representation();
                     }
                     IrOpcodeValue::Return => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(
-                                this,
-                                Linkage::get_return_type((*this).linkage, 0).representation(),
-                            );
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(self.linkage.get_return_type(0).representation());
                     }
                     IrOpcodeValue::Projection => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             NodeProperties::get_projection_type(node);
                     }
                     IrOpcodeValue::TypedStateValues => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::None;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::None;
                     }
                     IrOpcodeValue::Word32AtomicLoad | IrOpcodeValue::Word64AtomicLoad => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(
-                                this,
-                                atomic_load_parameters_of(Node::op(node)).representation().representation(),
-                            );
+                        *self.representation_vector.index_mut(node.id() as usize).m() = self.promote_representation(
+                            atomic_load_parameters_of(node.op()).representation().representation(),
+                        );
                     }
                     IrOpcodeValue::Load
                     | IrOpcodeValue::LoadImmutable
                     | IrOpcodeValue::TrappingLoad
                     | IrOpcodeValue::LoadTrapOnNull => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(this, load_representation_of(Node::op(node)).representation());
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(load_representation_of(node.op()).representation());
                     }
                     IrOpcodeValue::LoadFramePointer
                     | IrOpcodeValue::LoadParentFramePointer
                     | IrOpcodeValue::StackSlot
                     | IrOpcodeValue::LoadRootRegister
                     | IrOpcodeValue::LoadStackPointer => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             MachineType::PointerRepresentation();
                     }
                     IrOpcodeValue::UnalignedLoad => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(this, load_representation_of(Node::op(node)).representation());
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(load_representation_of(node.op()).representation());
                     }
                     IrOpcodeValue::Phi => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            phi_representation_of(Node::op(node));
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            phi_representation_of(node.op());
                     }
                     IrOpcodeValue::Call => {
-                        let call_descriptor = call_descriptor_of(Node::op(node));
-                        if CallDescriptor::return_count(call_descriptor) > 0 {
-                            *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                                CallDescriptor::get_return_type(call_descriptor, 0).representation();
+                        let call_descriptor = call_descriptor_of(node.op());
+                        if call_descriptor.return_count() > 0 {
+                            *self.representation_vector.index_mut(node.id() as usize).m() =
+                                call_descriptor.get_return_type(0).representation();
                         } else {
-                            *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                            *self.representation_vector.index_mut(node.id() as usize).m() =
                                 MachineRepresentation::Tagged;
                         }
                     }
                     IrOpcodeValue::Word32AtomicStore | IrOpcodeValue::Word64AtomicStore => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(
-                                this,
-                                (*atomic_store_parameters_of(Node::op(node))).representation(),
-                            );
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(atomic_store_parameters_of(node.op()).representation());
                     }
                     IrOpcodeValue::Word32AtomicPairLoad
                     | IrOpcodeValue::Word32AtomicPairStore
@@ -189,8 +163,7 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Word32AtomicPairXor
                     | IrOpcodeValue::Word32AtomicPairExchange
                     | IrOpcodeValue::Word32AtomicPairCompareExchange => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Word32;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Word32;
                     }
                     IrOpcodeValue::Word32AtomicExchange
                     | IrOpcodeValue::Word32AtomicCompareExchange
@@ -206,25 +179,22 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Word64AtomicAnd
                     | IrOpcodeValue::Word64AtomicOr
                     | IrOpcodeValue::Word64AtomicXor => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(this, atomic_op_type(Node::op(node)).representation());
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(atomic_op_type(node.op()).representation());
                     }
                     IrOpcodeValue::Store
                     | IrOpcodeValue::TrappingStore
                     | IrOpcodeValue::StoreTrapOnNull
                     | IrOpcodeValue::StoreTrustedPointer => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(
-                                this,
-                                (*store_representation_of(Node::op(node))).representation(),
-                            );
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(store_representation_of(node.op()).representation());
                     }
                     IrOpcodeValue::UnalignedStore => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            Self::promote_representation(this, *unaligned_store_representation_of(Node::op(node)));
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
+                            self.promote_representation(*unaligned_store_representation_of(node.op()));
                     }
                     IrOpcodeValue::HeapConstant => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             MachineRepresentation::TaggedPointer;
                     }
                     IrOpcodeValue::NumberConstant
@@ -235,23 +205,22 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::ChangeUint32ToTagged
                     | IrOpcodeValue::BitcastWordToTagged
                     | IrOpcodeValue::TaggedIndexConstant => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Tagged;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Tagged;
                     }
                     IrOpcodeValue::CompressedHeapConstant => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             MachineRepresentation::CompressedPointer;
                     }
                     IrOpcodeValue::ExternalConstant => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             MachineType::PointerRepresentation();
                     }
                     IrOpcodeValue::BitcastTaggedToWord | IrOpcodeValue::BitcastTaggedToWordForTagAndSmiBits => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             MachineType::PointerRepresentation();
                     }
                     IrOpcodeValue::BitcastWordToTaggedSigned => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
+                        *self.representation_vector.index_mut(node.id() as usize).m() =
                             MachineRepresentation::TaggedSigned;
                     }
                     IrOpcodeValue::Word32Equal
@@ -272,8 +241,7 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Float64LessThanOrEqual
                     | IrOpcodeValue::ChangeTaggedToBit
                     | IrOpcodeValue::StackPointerGreaterThan => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Bit;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Bit;
                     }
                     IrOpcodeValue::TruncateInt64ToInt32
                     | IrOpcodeValue::TruncateFloat32ToInt32
@@ -320,8 +288,7 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Uint32Div
                     | IrOpcodeValue::Uint32Mod
                     | IrOpcodeValue::Uint32MulHigh => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Word32;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Word32;
                     }
                     IrOpcodeValue::ChangeInt32ToInt64
                     | IrOpcodeValue::ChangeUint32ToUint64
@@ -356,8 +323,7 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Uint64Div
                     | IrOpcodeValue::Uint64Mod
                     | IrOpcodeValue::Uint64MulHigh => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Word64;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Word64;
                     }
                     IrOpcodeValue::RoundInt32ToFloat32
                     | IrOpcodeValue::RoundUint32ToFloat32
@@ -379,8 +345,7 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Float32RoundTruncate
                     | IrOpcodeValue::Float32RoundUp
                     | IrOpcodeValue::Float32Sqrt => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Float32;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Float32;
                     }
                     IrOpcodeValue::RoundInt64ToFloat64
                     | IrOpcodeValue::RoundUint64ToFloat64
@@ -428,15 +393,13 @@ impl MachineRepresentationInferrer {
                     | IrOpcodeValue::Float64Sqrt
                     | IrOpcodeValue::Float64Tan
                     | IrOpcodeValue::Float64Tanh => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Float64;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Float64;
                     }
                     IrOpcodeValue::I32x4ReplaceLane
                     | IrOpcodeValue::I32x4Splat
                     | IrOpcodeValue::I8x16Splat
                     | IrOpcodeValue::I8x16Eq => {
-                        *ZoneVector::index_mut(&raw mut (*this).representation_vector, Node::id(node) as usize) =
-                            MachineRepresentation::Simd128;
+                        *self.representation_vector.index_mut(node.id() as usize).m() = MachineRepresentation::Simd128;
                     }
                     _ => {}
                 }
@@ -449,53 +412,44 @@ impl MachineRepresentationInferrer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MachineRepresentationChecker {
-    pub schedule: *const Schedule,
-    pub inferrer: *const MachineRepresentationInferrer,
+    pub schedule: Ptr<Schedule>,
+    pub inferrer: Ptr<MachineRepresentationInferrer>,
     pub is_stub: bool,
-    pub name: *const i8,
-    pub current_block: *mut BasicBlock,
+    pub name: Ptr<i8>,
+    pub current_block: Ptr<BasicBlock>,
 }
 
 impl MachineRepresentationChecker {
     #[inline]
     pub unsafe fn new(
-        schedule: *const Schedule,
-        inferrer: *const MachineRepresentationInferrer,
+        schedule: Ptr<Schedule>,
+        inferrer: Ptr<MachineRepresentationInferrer>,
         is_stub: bool,
-        name: *const i8,
+        name: Ptr<i8>,
     ) -> Self {
-        Self { schedule, inferrer, is_stub, name, current_block: ptr::null_mut() }
+        Self { schedule, inferrer, is_stub, name, current_block: Ptr::null() }
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        let blocks = Schedule::all_blocks((*this).schedule);
-        for block in rt::values(BasicBlockVector::begin(blocks), BasicBlockVector::end(blocks)) {
-            (*this).current_block = block;
+    pub unsafe fn run(&self) {
+        let blocks = self.schedule.all_blocks();
+        for block in rt::values(blocks.begin(), blocks.end()) {
+            self.m().current_block = block;
             let mut i: usize = 0;
-            while i <= BasicBlock::node_count(block) {
-                let node = if i < BasicBlock::node_count(block) {
-                    BasicBlock::node_at(block, i)
-                } else {
-                    BasicBlock::control_input(block)
-                } as *const Node;
+            while i <= block.node_count() {
+                let node: Ptr<Node> = if i < block.node_count() { block.node_at(i) } else { block.control_input() };
                 if node.is_null() {
-                    rt::dcheck!(BasicBlock::node_count(block) == i);
+                    rt::dcheck!(block.node_count() == i);
                     break;
                 }
-                let on = Node::opcode(node);
+                let on = node.opcode();
                 match on {
                     IrOpcodeValue::Call | IrOpcodeValue::TailCall => {
-                        Self::check_call_inputs(this, node);
+                        self.check_call_inputs(node);
                     }
                     IrOpcodeValue::ChangeBitToTagged => {
-                        let _cmp = cmp_eq_impl_machine_representation(
-                            MachineRepresentation::Bit,
-                            MachineRepresentationInferrer::get_representation(
-                                (*this).inferrer,
-                                Node::input_at(node, 0),
-                            ),
-                        );
+                        let _cmp =
+                            matches!(self.inferrer.get_representation(node.input_at(0)), MachineRepresentation::Bit);
                         rt::check!(
                             _cmp,
                             v8_fatal,
@@ -503,13 +457,8 @@ impl MachineRepresentationChecker {
                         );
                     }
                     IrOpcodeValue::ChangeTaggedToBit => {
-                        let _cmp = cmp_eq_impl_machine_representation(
-                            MachineRepresentation::Tagged,
-                            MachineRepresentationInferrer::get_representation(
-                                (*this).inferrer,
-                                Node::input_at(node, 0),
-                            ),
-                        );
+                        let _cmp =
+                            matches!(self.inferrer.get_representation(node.input_at(0)), MachineRepresentation::Tagged);
                         rt::check!(
                             _cmp,
                             v8_fatal,
@@ -525,13 +474,13 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Word64Ctz
                     | IrOpcodeValue::Word64Clz
                     | IrOpcodeValue::Word64Popcnt => {
-                        Self::check_value_input_for_int64_op(this, node, 0);
+                        self.check_value_input_for_int64_op(node, 0);
                     }
                     IrOpcodeValue::BitcastWordToTagged | IrOpcodeValue::BitcastWordToTaggedSigned => {
-                        Self::check_value_input_representation_is(this, node, 0, MachineType::PointerRepresentation());
+                        self.check_value_input_representation_is(node, 0, MachineType::PointerRepresentation());
                     }
                     IrOpcodeValue::BitcastTaggedToWord | IrOpcodeValue::BitcastTaggedToWordForTagAndSmiBits => {
-                        Self::check_value_input_is_compressed_or_tagged(this, node, 0);
+                        self.check_value_input_is_compressed_or_tagged(node, 0);
                     }
                     IrOpcodeValue::TruncateFloat64ToWord32
                     | IrOpcodeValue::TruncateFloat64ToUint32
@@ -545,34 +494,30 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::TryTruncateFloat64ToInt64
                     | IrOpcodeValue::TryTruncateFloat64ToInt32
                     | IrOpcodeValue::TryTruncateFloat64ToUint32 => {
-                        Self::check_value_input_for_float64_op(this, node, 0);
+                        self.check_value_input_for_float64_op(node, 0);
                     }
                     IrOpcodeValue::Word64Equal => {
                         if Self::is64() && !true {
-                            Self::check_value_input_is_tagged_or_pointer(this, node, 0);
-                            Self::check_value_input_is_tagged_or_pointer(this, node, 1);
-                            if !(*this).is_stub {
-                                Self::check_value_input_representation_is(
-                                    this,
+                            self.check_value_input_is_tagged_or_pointer(node, 0);
+                            self.check_value_input_is_tagged_or_pointer(node, 1);
+                            if !self.is_stub {
+                                self.check_value_input_representation_is(
                                     node,
                                     1,
-                                    MachineRepresentationInferrer::get_representation(
-                                        (*this).inferrer,
-                                        Node::input_at(node, 0),
-                                    ),
+                                    self.inferrer.get_representation(node.input_at(0)),
                                 );
                             }
                         } else {
-                            Self::check_value_input_for_int64_op(this, node, 0);
-                            Self::check_value_input_for_int64_op(this, node, 1);
+                            self.check_value_input_for_int64_op(node, 0);
+                            self.check_value_input_for_int64_op(node, 1);
                         }
                     }
                     IrOpcodeValue::Int64LessThan
                     | IrOpcodeValue::Int64LessThanOrEqual
                     | IrOpcodeValue::Uint64LessThan
                     | IrOpcodeValue::Uint64LessThanOrEqual => {
-                        Self::check_value_input_for_int64_op(this, node, 0);
-                        Self::check_value_input_for_int64_op(this, node, 1);
+                        self.check_value_input_for_int64_op(node, 0);
+                        self.check_value_input_for_int64_op(node, 1);
                     }
                     IrOpcodeValue::I32x4ExtractLane
                     | IrOpcodeValue::I16x8ExtractLaneU
@@ -580,18 +525,18 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::I8x16BitMask
                     | IrOpcodeValue::I8x16ExtractLaneU
                     | IrOpcodeValue::I8x16ExtractLaneS => {
-                        Self::check_value_input_representation_is(this, node, 0, MachineRepresentation::Simd128);
+                        self.check_value_input_representation_is(node, 0, MachineRepresentation::Simd128);
                     }
                     IrOpcodeValue::I32x4ReplaceLane => {
-                        Self::check_value_input_representation_is(this, node, 0, MachineRepresentation::Simd128);
-                        Self::check_value_input_for_int32_op(this, node, 1);
+                        self.check_value_input_representation_is(node, 0, MachineRepresentation::Simd128);
+                        self.check_value_input_for_int32_op(node, 1);
                     }
                     IrOpcodeValue::I32x4Splat | IrOpcodeValue::I8x16Splat => {
-                        Self::check_value_input_for_int32_op(this, node, 0);
+                        self.check_value_input_for_int32_op(node, 0);
                     }
                     IrOpcodeValue::I8x16Eq => {
-                        Self::check_value_input_representation_is(this, node, 0, MachineRepresentation::Simd128);
-                        Self::check_value_input_representation_is(this, node, 1, MachineRepresentation::Simd128);
+                        self.check_value_input_representation_is(node, 0, MachineRepresentation::Simd128);
+                        self.check_value_input_representation_is(node, 1, MachineRepresentation::Simd128);
                     }
                     IrOpcodeValue::ChangeInt32ToTagged
                     | IrOpcodeValue::ChangeUint32ToTagged
@@ -608,29 +553,25 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Int32AbsWithOverflow
                     | IrOpcodeValue::Word32ReverseBits
                     | IrOpcodeValue::Word32ReverseBytes => {
-                        Self::check_value_input_for_int32_op(this, node, 0);
+                        self.check_value_input_for_int32_op(node, 0);
                     }
                     // Allow tagged pointers to be compared directly, and range checked.
                     IrOpcodeValue::Word32Equal
                     | IrOpcodeValue::Uint32LessThan
                     | IrOpcodeValue::Uint32LessThanOrEqual => {
                         if Self::is32() {
-                            Self::check_value_input_is_tagged_or_pointer(this, node, 0);
-                            Self::check_value_input_is_tagged_or_pointer(this, node, 1);
-                            if !(*this).is_stub {
-                                Self::check_value_input_representation_is(
-                                    this,
+                            self.check_value_input_is_tagged_or_pointer(node, 0);
+                            self.check_value_input_is_tagged_or_pointer(node, 1);
+                            if !self.is_stub {
+                                self.check_value_input_representation_is(
                                     node,
                                     1,
-                                    MachineRepresentationInferrer::get_representation(
-                                        (*this).inferrer,
-                                        Node::input_at(node, 0),
-                                    ),
+                                    self.inferrer.get_representation(node.input_at(0)),
                                 );
                             }
                         } else {
-                            Self::check_value_input_is_compressed_or_tagged_or_int32(this, node, 0);
-                            Self::check_value_input_is_compressed_or_tagged_or_int32(this, node, 1);
+                            self.check_value_input_is_compressed_or_tagged_or_int32(node, 0);
+                            self.check_value_input_is_compressed_or_tagged_or_int32(node, 1);
                         }
                     }
                     IrOpcodeValue::Int32LessThan
@@ -655,8 +596,8 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Uint32Div
                     | IrOpcodeValue::Uint32Mod
                     | IrOpcodeValue::Uint32MulHigh => {
-                        Self::check_value_input_for_int32_op(this, node, 0);
-                        Self::check_value_input_for_int32_op(this, node, 1);
+                        self.check_value_input_for_int32_op(node, 0);
+                        self.check_value_input_for_int32_op(node, 1);
                     }
                     IrOpcodeValue::Word64And
                     | IrOpcodeValue::Word64Or
@@ -680,8 +621,8 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Uint64Div
                     | IrOpcodeValue::Uint64Mod
                     | IrOpcodeValue::Uint64MulHigh => {
-                        Self::check_value_input_for_int64_op(this, node, 0);
-                        Self::check_value_input_for_int64_op(this, node, 1);
+                        self.check_value_input_for_int64_op(node, 0);
+                        self.check_value_input_for_int64_op(node, 1);
                     }
                     IrOpcodeValue::Float32Equal
                     | IrOpcodeValue::Float32LessThan
@@ -692,8 +633,8 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Float32Div
                     | IrOpcodeValue::Float32Max
                     | IrOpcodeValue::Float32Min => {
-                        Self::check_value_input_for_float32_op(this, node, 0);
-                        Self::check_value_input_for_float32_op(this, node, 1);
+                        self.check_value_input_for_float32_op(node, 0);
+                        self.check_value_input_for_float32_op(node, 1);
                     }
                     IrOpcodeValue::ChangeFloat32ToFloat64
                     | IrOpcodeValue::TruncateFloat32ToInt32
@@ -706,7 +647,7 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Float32RoundTruncate
                     | IrOpcodeValue::Float32RoundUp
                     | IrOpcodeValue::Float32Sqrt => {
-                        Self::check_value_input_for_float32_op(this, node, 0);
+                        self.check_value_input_for_float32_op(node, 0);
                     }
                     IrOpcodeValue::Float64Equal
                     | IrOpcodeValue::Float64LessThan
@@ -720,8 +661,8 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Float64Div
                     | IrOpcodeValue::Float64Mod
                     | IrOpcodeValue::Float64Pow => {
-                        Self::check_value_input_for_float64_op(this, node, 0);
-                        Self::check_value_input_for_float64_op(this, node, 1);
+                        self.check_value_input_for_float64_op(node, 0);
+                        self.check_value_input_for_float64_op(node, 1);
                     }
                     IrOpcodeValue::Float64SilenceNaN
                     | IrOpcodeValue::ChangeFloat64ToInt64
@@ -754,22 +695,22 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Float64Sqrt
                     | IrOpcodeValue::Float64Tan
                     | IrOpcodeValue::Float64Tanh => {
-                        Self::check_value_input_for_float64_op(this, node, 0);
+                        self.check_value_input_for_float64_op(node, 0);
                     }
                     IrOpcodeValue::Float64InsertLowWord32 | IrOpcodeValue::Float64InsertHighWord32 => {
-                        Self::check_value_input_for_float64_op(this, node, 0);
-                        Self::check_value_input_for_int32_op(this, node, 1);
+                        self.check_value_input_for_float64_op(node, 0);
+                        self.check_value_input_for_int32_op(node, 1);
                     }
                     IrOpcodeValue::Int32PairAdd | IrOpcodeValue::Int32PairSub => {
                         let mut j: i32 = 0;
-                        while j < Operator::value_input_count(Node::op(node)) {
-                            Self::check_value_input_for_int32_op(this, node, j);
+                        while j < node.op().value_input_count() {
+                            self.check_value_input_for_int32_op(node, j);
                             j += 1;
                         }
                     }
                     IrOpcodeValue::Parameter | IrOpcodeValue::Projection => {}
                     IrOpcodeValue::AbortCSADcheck => {
-                        Self::check_value_input_is_tagged(this, node, 0);
+                        self.check_value_input_is_tagged(node, 0);
                     }
                     IrOpcodeValue::Load
                     | IrOpcodeValue::UnalignedLoad
@@ -777,8 +718,8 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::Word32AtomicLoad
                     | IrOpcodeValue::Word32AtomicPairLoad
                     | IrOpcodeValue::Word64AtomicLoad => {
-                        Self::check_value_input_is_tagged_or_pointer(this, node, 0);
-                        Self::check_value_input_representation_is(this, node, 1, MachineType::PointerRepresentation());
+                        self.check_value_input_is_tagged_or_pointer(node, 0);
+                        self.check_value_input_representation_is(node, 1, MachineType::PointerRepresentation());
                     }
                     IrOpcodeValue::Word32AtomicPairAdd
                     | IrOpcodeValue::Word32AtomicPairSub
@@ -814,139 +755,131 @@ impl MachineRepresentationChecker {
                                 | IrOpcodeValue::Word32AtomicPairStore
                                 | IrOpcodeValue::Word32AtomicPairExchange
                         ) {
-                            Self::check_value_input_representation_is(this, node, 3, MachineRepresentation::Word32);
+                            self.check_value_input_representation_is(node, 3, MachineRepresentation::Word32);
                         }
-                        Self::check_value_input_is_tagged_or_pointer(this, node, 0);
-                        Self::check_value_input_representation_is(this, node, 1, MachineType::PointerRepresentation());
-                        match MachineRepresentationInferrer::get_representation((*this).inferrer, node) {
+                        self.check_value_input_is_tagged_or_pointer(node, 0);
+                        self.check_value_input_representation_is(node, 1, MachineType::PointerRepresentation());
+                        match self.inferrer.get_representation(node) {
                             MachineRepresentation::Tagged
                             | MachineRepresentation::TaggedPointer
                             | MachineRepresentation::TaggedSigned
                             | MachineRepresentation::TrustedPointer => {
-                                if (matches!(Node::opcode(node), IrOpcodeValue::Store)
-                                    && is_any_tagged((*store_representation_of(Node::op(node))).representation()))
-                                    || (matches!(Node::opcode(node), IrOpcodeValue::Word32AtomicStore)
-                                        && is_any_tagged(
-                                            (*atomic_store_parameters_of(Node::op(node))).representation(),
-                                        ))
+                                if (matches!(node.opcode(), IrOpcodeValue::Store)
+                                    && is_any_tagged(store_representation_of(node.op()).representation()))
+                                    || (matches!(node.opcode(), IrOpcodeValue::Word32AtomicStore)
+                                        && is_any_tagged(atomic_store_parameters_of(node.op()).representation()))
                                 {
-                                    Self::check_value_input_is_compressed_or_tagged(this, node, 2);
+                                    self.check_value_input_is_compressed_or_tagged(node, 2);
                                 } else {
-                                    Self::check_value_input_is_tagged(this, node, 2);
+                                    self.check_value_input_is_tagged(node, 2);
                                 }
                             }
                             _ => {
-                                Self::check_value_input_representation_is(
-                                    this,
+                                self.check_value_input_representation_is(
                                     node,
                                     2,
-                                    MachineRepresentationInferrer::get_representation((*this).inferrer, node),
+                                    self.inferrer.get_representation(node),
                                 );
                             }
                         }
                     }
                     IrOpcodeValue::StorePair => {
-                        Self::check_value_input_is_tagged_or_pointer(this, node, 0);
-                        Self::check_value_input_representation_is(this, node, 1, MachineType::PointerRepresentation());
+                        self.check_value_input_is_tagged_or_pointer(node, 0);
+                        self.check_value_input_representation_is(node, 1, MachineType::PointerRepresentation());
                         let check_input = move |rep: MachineRepresentation, input: i32| match rep {
                             MachineRepresentation::Tagged
                             | MachineRepresentation::TaggedPointer
                             | MachineRepresentation::TaggedSigned
                             | MachineRepresentation::TrustedPointer => {
-                                Self::check_value_input_is_compressed_or_tagged(this, node, input);
+                                self.check_value_input_is_compressed_or_tagged(node, input);
                             }
                             _ => {
-                                Self::check_value_input_representation_is(this, node, input, rep);
+                                self.check_value_input_representation_is(node, input, rep);
                             }
                         };
-                        let rep = *store_pair_representation_of(Node::op(node));
+                        let rep = *store_pair_representation_of(node.op());
                         check_ge!(
-                            element_size_log2_of(rep.base.first.representation()),
+                            element_size_log2_of(rep.first.representation()),
                             2,
                             c"ElementSizeLog2Of(rep.first.representation()) >= 2"
                         );
-                        check_eq!(element_size_log2_of(rep.base.first.representation()), element_size_log2_of(rep.base.second.representation()), c"ElementSizeLog2Of(rep.first.representation()) == ElementSizeLog2Of(rep.second.representation())");
-                        check_input(rep.base.first.representation(), 2);
-                        check_input(rep.base.second.representation(), 3);
+                        check_eq!(element_size_log2_of(rep.first.representation()), element_size_log2_of(rep.second.representation()), c"ElementSizeLog2Of(rep.first.representation()) == ElementSizeLog2Of(rep.second.representation())");
+                        check_input(rep.first.representation(), 2);
+                        check_input(rep.second.representation(), 3);
                     }
                     IrOpcodeValue::Word32AtomicPairCompareExchange
                     | IrOpcodeValue::Word32AtomicCompareExchange
                     | IrOpcodeValue::Word64AtomicCompareExchange => {
                         if on == IrOpcodeValue::Word32AtomicPairCompareExchange {
-                            Self::check_value_input_representation_is(this, node, 4, MachineRepresentation::Word32);
-                            Self::check_value_input_representation_is(this, node, 5, MachineRepresentation::Word32);
+                            self.check_value_input_representation_is(node, 4, MachineRepresentation::Word32);
+                            self.check_value_input_representation_is(node, 5, MachineRepresentation::Word32);
                         }
-                        Self::check_value_input_is_tagged_or_pointer(this, node, 0);
-                        Self::check_value_input_representation_is(this, node, 1, MachineType::PointerRepresentation());
-                        match MachineRepresentationInferrer::get_representation((*this).inferrer, node) {
+                        self.check_value_input_is_tagged_or_pointer(node, 0);
+                        self.check_value_input_representation_is(node, 1, MachineType::PointerRepresentation());
+                        match self.inferrer.get_representation(node) {
                             MachineRepresentation::Tagged
                             | MachineRepresentation::TaggedPointer
                             | MachineRepresentation::TaggedSigned => {
-                                Self::check_value_input_is_tagged(this, node, 2);
-                                Self::check_value_input_is_tagged(this, node, 3);
+                                self.check_value_input_is_tagged(node, 2);
+                                self.check_value_input_is_tagged(node, 3);
                             }
                             _ => {
-                                Self::check_value_input_representation_is(
-                                    this,
+                                self.check_value_input_representation_is(
                                     node,
                                     2,
-                                    MachineRepresentationInferrer::get_representation((*this).inferrer, node),
+                                    self.inferrer.get_representation(node),
                                 );
-                                Self::check_value_input_representation_is(
-                                    this,
+                                self.check_value_input_representation_is(
                                     node,
                                     3,
-                                    MachineRepresentationInferrer::get_representation((*this).inferrer, node),
+                                    self.inferrer.get_representation(node),
                                 );
                             }
                         }
                     }
-                    IrOpcodeValue::Phi => {
-                        match MachineRepresentationInferrer::get_representation((*this).inferrer, node) {
-                            MachineRepresentation::Tagged | MachineRepresentation::TaggedPointer => {
-                                let mut j: i32 = 0;
-                                while j < Operator::value_input_count(Node::op(node)) {
-                                    Self::check_value_input_is_tagged(this, node, j);
-                                    j += 1;
-                                }
-                            }
-                            MachineRepresentation::TaggedSigned => {
-                                let mut j: i32 = 0;
-                                while j < Operator::value_input_count(Node::op(node)) {
-                                    Self::check_value_input_is_compressed_or_tagged(this, node, j);
-                                    j += 1;
-                                }
-                            }
-                            MachineRepresentation::Compressed | MachineRepresentation::CompressedPointer => {
-                                let mut j: i32 = 0;
-                                while j < Operator::value_input_count(Node::op(node)) {
-                                    Self::check_value_input_is_compressed_or_tagged(this, node, j);
-                                    j += 1;
-                                }
-                            }
-                            MachineRepresentation::Word32 => {
-                                let mut j: i32 = 0;
-                                while j < Operator::value_input_count(Node::op(node)) {
-                                    Self::check_value_input_for_int32_op(this, node, j);
-                                    j += 1;
-                                }
-                            }
-                            _ => {
-                                let mut j: i32 = 0;
-                                while j < Operator::value_input_count(Node::op(node)) {
-                                    Self::check_value_input_representation_is(
-                                        this,
-                                        node,
-                                        j,
-                                        MachineRepresentationInferrer::get_representation((*this).inferrer, node),
-                                    );
-                                    j += 1;
-                                }
+                    IrOpcodeValue::Phi => match self.inferrer.get_representation(node) {
+                        MachineRepresentation::Tagged | MachineRepresentation::TaggedPointer => {
+                            let mut j: i32 = 0;
+                            while j < node.op().value_input_count() {
+                                self.check_value_input_is_tagged(node, j);
+                                j += 1;
                             }
                         }
-                    }
+                        MachineRepresentation::TaggedSigned => {
+                            let mut j: i32 = 0;
+                            while j < node.op().value_input_count() {
+                                self.check_value_input_is_compressed_or_tagged(node, j);
+                                j += 1;
+                            }
+                        }
+                        MachineRepresentation::Compressed | MachineRepresentation::CompressedPointer => {
+                            let mut j: i32 = 0;
+                            while j < node.op().value_input_count() {
+                                self.check_value_input_is_compressed_or_tagged(node, j);
+                                j += 1;
+                            }
+                        }
+                        MachineRepresentation::Word32 => {
+                            let mut j: i32 = 0;
+                            while j < node.op().value_input_count() {
+                                self.check_value_input_for_int32_op(node, j);
+                                j += 1;
+                            }
+                        }
+                        _ => {
+                            let mut j: i32 = 0;
+                            while j < node.op().value_input_count() {
+                                self.check_value_input_representation_is(
+                                    node,
+                                    j,
+                                    self.inferrer.get_representation(node),
+                                );
+                                j += 1;
+                            }
+                        }
+                    },
                     IrOpcodeValue::Branch | IrOpcodeValue::Switch => {
-                        Self::check_value_input_for_int32_op(this, node, 0);
+                        self.check_value_input_for_int32_op(node, 0);
                     }
                     IrOpcodeValue::Return => {
                         // TODO(ishell): enable once the pop count parameter type becomes
@@ -954,37 +887,27 @@ impl MachineRepresentationChecker {
                         // word-size.
                         // check_value_input_representation_is(
                         //     node, 0, MachineType::pointer_representation());  // Pop count
-                        let return_count = CallDescriptor::return_count(
-                            MachineRepresentationInferrer::call_descriptor((*this).inferrer),
-                        );
+                        let return_count = self.inferrer.call_descriptor().return_count();
                         for j in 0..return_count {
-                            let type_ = CallDescriptor::get_return_type(
-                                MachineRepresentationInferrer::call_descriptor((*this).inferrer),
-                                j,
-                            );
+                            let type_ = self.inferrer.call_descriptor().get_return_type(j);
                             let input_index = (j + 1) as i32;
                             match type_.representation() {
                                 MachineRepresentation::Tagged
                                 | MachineRepresentation::TaggedPointer
                                 | MachineRepresentation::TaggedSigned => {
-                                    Self::check_value_input_is_tagged(this, node, input_index);
+                                    self.check_value_input_is_tagged(node, input_index);
                                 }
                                 MachineRepresentation::Word32 => {
-                                    Self::check_value_input_for_int32_op(this, node, input_index);
+                                    self.check_value_input_for_int32_op(node, input_index);
                                 }
                                 _ => {
-                                    Self::check_value_input_representation_is(
-                                        this,
-                                        node,
-                                        input_index,
-                                        type_.representation(),
-                                    );
+                                    self.check_value_input_representation_is(node, input_index, type_.representation());
                                 }
                             }
                         }
                     }
                     IrOpcodeValue::SetStackPointer | IrOpcodeValue::StackPointerGreaterThan => {
-                        Self::check_value_input_representation_is(this, node, 0, MachineType::PointerRepresentation());
+                        self.check_value_input_representation_is(node, 0, MachineType::PointerRepresentation());
                     }
                     IrOpcodeValue::Throw
                     | IrOpcodeValue::TypedStateValues
@@ -992,38 +915,31 @@ impl MachineRepresentationChecker {
                     | IrOpcodeValue::MajorGCForCompilerTesting
                     | IrOpcodeValue::StaticAssert => {}
                     _ => {
-                        if Operator::value_input_count(Node::op(node)) != 0 {
+                        if node.op().value_input_count() != 0 {
                             rt::object!(str_ = stringstream::construct());
                             print_str(
                                 print_operator(
                                     print_str(
-                                        ostream::shl_u32(
-                                            print_str(
-                                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16))
-                                                    as *mut ostream,
-                                                c"Node #".as_ptr(),
-                                            ),
-                                            Node::id(node),
-                                        ),
-                                        c":".as_ptr(),
+                                        print_str(
+                                            str_.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                                            c"Node #".p(),
+                                        )
+                                        .shl_u32(node.id()),
+                                        c":".p(),
                                     ),
-                                    Node::op(node),
+                                    node.op(),
                                 ),
-                                c" in the machine graph is not being checked.".as_ptr(),
+                                c" in the machine graph is not being checked.".p(),
                             );
-                            Self::print_debug_help(
-                                this,
-                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                            self.print_debug_help(
+                                str_.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                                 node,
                             );
-                            fatal!(
-                                t,
-                                c"%s".as_ptr(),
-                                string::c_str_i8({
-                                    stringstream::str(t.p(), str_);
-                                    t.live()
-                                })
-                            );
+                            {
+                                rt::temp!(t, string);
+                                str_.str(t.p());
+                                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+                            }
                         }
                     }
                 }
@@ -1040,13 +956,13 @@ impl MachineRepresentationChecker {
 
     #[inline]
     pub unsafe fn check_value_input_representation_is(
-        this: *mut Self,
-        node: *const Node,
+        &self,
+        node: Ptr<Node>,
         index: i32,
         representation: MachineRepresentation,
     ) {
-        let input = Node::input_at(node, index) as *const Node;
-        let input_representation = MachineRepresentationInferrer::get_representation((*this).inferrer, input);
+        let input = node.input_at(index);
+        let input_representation = self.inferrer.get_representation(input);
         if input_representation != representation {
             rt::object!(str_ = stringstream::construct());
             print_str(
@@ -1056,60 +972,48 @@ impl MachineRepresentationChecker {
                             print_str(
                                 print_operator(
                                     print_str(
-                                        ostream::shl_u32(
-                                            print_str(
-                                                print_operator(
+                                        print_str(
+                                            print_operator(
+                                                print_str(
                                                     print_str(
-                                                        ostream::shl_u32(
-                                                            print_str(
-                                                                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16))
-                                                                    as *mut ostream,
-                                                                c"TypeError: node #".as_ptr(),
-                                                            ),
-                                                            Node::id(node),
-                                                        ),
-                                                        c":".as_ptr(),
-                                                    ),
-                                                    Node::op(node),
+                                                        str_.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                                                        c"TypeError: node #".p(),
+                                                    )
+                                                    .shl_u32(node.id()),
+                                                    c":".p(),
                                                 ),
-                                                c" uses node #".as_ptr(),
+                                                node.op(),
                                             ),
-                                            Node::id(input),
-                                        ),
-                                        c":".as_ptr(),
+                                            c" uses node #".p(),
+                                        )
+                                        .shl_u32(input.id()),
+                                        c":".p(),
                                     ),
-                                    Node::op(input),
+                                    input.op(),
                                 ),
-                                c":".as_ptr(),
+                                c":".p(),
                             ),
                             input_representation,
                         ),
-                        c" which doesn't have a ".as_ptr(),
+                        c" which doesn't have a ".p(),
                     ),
                     representation,
                 ),
-                c" representation.".as_ptr(),
+                c" representation.".p(),
             );
-            Self::print_debug_help(
-                this,
-                (str_ as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                node,
-            );
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    stringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            self.print_debug_help(str_.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), node);
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_is_tagged(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        match MachineRepresentationInferrer::get_representation((*this).inferrer, input) {
+    pub unsafe fn check_value_input_is_tagged(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        match self.inferrer.get_representation(input) {
             MachineRepresentation::Tagged
             | MachineRepresentation::TaggedPointer
             | MachineRepresentation::TaggedSigned => return,
@@ -1119,45 +1023,32 @@ impl MachineRepresentationChecker {
         print_str(
             print_operator(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" uses node #".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Node::id(input),
-                    ),
-                    c":".as_ptr(),
+                        c" uses node #".p(),
+                    )
+                    .shl_u32(input.id()),
+                    c":".p(),
                 ),
-                Node::op(input),
+                input.op(),
             ),
-            c" which doesn't have a tagged representation.".as_ptr(),
+            c" which doesn't have a tagged representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_is_compressed_or_tagged(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        match MachineRepresentationInferrer::get_representation((*this).inferrer, input) {
+    pub unsafe fn check_value_input_is_compressed_or_tagged(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        match self.inferrer.get_representation(input) {
             MachineRepresentation::Compressed
             | MachineRepresentation::CompressedPointer
             | MachineRepresentation::Tagged
@@ -1169,45 +1060,32 @@ impl MachineRepresentationChecker {
         print_str(
             print_operator(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" uses node #".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Node::id(input),
-                    ),
-                    c":".as_ptr(),
+                        c" uses node #".p(),
+                    )
+                    .shl_u32(input.id()),
+                    c":".p(),
                 ),
-                Node::op(input),
+                input.op(),
             ),
-            c" which doesn't have a compressed or tagged representation.".as_ptr(),
+            c" which doesn't have a compressed or tagged representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_is_compressed_or_tagged_or_int32(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        match MachineRepresentationInferrer::get_representation((*this).inferrer, input) {
+    pub unsafe fn check_value_input_is_compressed_or_tagged_or_int32(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        match self.inferrer.get_representation(input) {
             MachineRepresentation::Compressed | MachineRepresentation::CompressedPointer => return,
             MachineRepresentation::Tagged
             | MachineRepresentation::TaggedPointer
@@ -1222,45 +1100,32 @@ impl MachineRepresentationChecker {
         print_str(
             print_operator(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" uses node #".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Node::id(input),
-                    ),
-                    c":".as_ptr(),
+                        c" uses node #".p(),
+                    )
+                    .shl_u32(input.id()),
+                    c":".p(),
                 ),
-                Node::op(input),
+                input.op(),
             ),
-            c" which doesn't have a compressed, tagged, or int32 representation.".as_ptr(),
+            c" which doesn't have a compressed, tagged, or int32 representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_is_tagged_or_pointer(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        let rep = MachineRepresentationInferrer::get_representation((*this).inferrer, input);
+    pub unsafe fn check_value_input_is_tagged_or_pointer(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        let rep = self.inferrer.get_representation(input);
         match rep {
             MachineRepresentation::Tagged
             | MachineRepresentation::TaggedPointer
@@ -1280,7 +1145,7 @@ impl MachineRepresentationChecker {
             }
             _ => {}
         }
-        match Node::opcode(node) {
+        match node.opcode() {
             IrOpcodeValue::Load
             | IrOpcodeValue::TrappingLoad
             | IrOpcodeValue::LoadTrapOnNull
@@ -1294,51 +1159,41 @@ impl MachineRepresentationChecker {
             }
             _ => {}
         }
-        if MachineRepresentationInferrer::get_representation((*this).inferrer, input)
-            != MachineType::PointerRepresentation()
-        {
+        if self.inferrer.get_representation(input) != MachineType::PointerRepresentation() {
             rt::object!(str_ = ostringstream::construct());
             print_str(
                 print_operator(
                     print_str(
-                        ostream::shl_u32(
-                            print_str(
-                                print_operator(
-                                    print_str(
-                                        ostream::shl_u32(
-                                            print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                            Node::id(node),
-                                        ),
-                                        c":".as_ptr(),
-                                    ),
-                                    Node::op(node),
+                        print_str(
+                            print_operator(
+                                print_str(
+                                    print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()),
+                                    c":".p(),
                                 ),
-                                c" uses node #".as_ptr(),
+                                node.op(),
                             ),
-                            Node::id(input),
-                        ),
-                        c":".as_ptr(),
+                            c" uses node #".p(),
+                        )
+                        .shl_u32(input.id()),
+                        c":".p(),
                     ),
-                    Node::op(input),
+                    input.op(),
                 ),
-                c" which doesn't have a tagged or pointer representation.".as_ptr(),
+                c" which doesn't have a tagged or pointer representation.".p(),
             );
-            Self::print_debug_help(this, str_ as *mut ostream, node);
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            self.print_debug_help(str_.cast(), node);
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_for_int32_op(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        match MachineRepresentationInferrer::get_representation((*this).inferrer, input) {
+    pub unsafe fn check_value_input_for_int32_op(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        match self.inferrer.get_representation(input) {
             MachineRepresentation::Bit
             | MachineRepresentation::Word8
             | MachineRepresentation::Word16
@@ -1347,26 +1202,17 @@ impl MachineRepresentationChecker {
                 rt::object!(str_ = ostringstream::construct());
                 print_str(
                     print_operator(
-                        print_str(
-                            ostream::shl_u32(
-                                print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                Node::id(input),
-                            ),
-                            c":".as_ptr(),
-                        ),
-                        Node::op(input),
+                        print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(input.id()), c":".p()),
+                        input.op(),
                     ),
-                    c" is untyped.".as_ptr(),
+                    c" is untyped.".p(),
                 );
-                Self::print_debug_help(this, str_ as *mut ostream, node);
-                fatal!(
-                    t,
-                    c"%s".as_ptr(),
-                    string::c_str_i8({
-                        ostringstream::str(t.p(), str_);
-                        t.live()
-                    })
-                );
+                self.print_debug_help(str_.cast(), node);
+                {
+                    rt::temp!(t, string);
+                    str_.str(t.p());
+                    v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+                }
             }
             _ => {}
         }
@@ -1374,71 +1220,49 @@ impl MachineRepresentationChecker {
         print_str(
             print_operator(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" uses node #".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Node::id(input),
-                    ),
-                    c":".as_ptr(),
+                        c" uses node #".p(),
+                    )
+                    .shl_u32(input.id()),
+                    c":".p(),
                 ),
-                Node::op(input),
+                input.op(),
             ),
-            c" which doesn't have an int32-compatible representation.".as_ptr(),
+            c" which doesn't have an int32-compatible representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_for_int64_op(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        let input_representation = MachineRepresentationInferrer::get_representation((*this).inferrer, input);
+    pub unsafe fn check_value_input_for_int64_op(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        let input_representation = self.inferrer.get_representation(input);
         match input_representation {
             MachineRepresentation::Word64 => return,
             MachineRepresentation::None => {
                 rt::object!(str_ = ostringstream::construct());
                 print_str(
                     print_operator(
-                        print_str(
-                            ostream::shl_u32(
-                                print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                Node::id(input),
-                            ),
-                            c":".as_ptr(),
-                        ),
-                        Node::op(input),
+                        print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(input.id()), c":".p()),
+                        input.op(),
                     ),
-                    c" is untyped.".as_ptr(),
+                    c" is untyped.".p(),
                 );
-                Self::print_debug_help(this, str_ as *mut ostream, node);
-                fatal!(
-                    t,
-                    c"%s".as_ptr(),
-                    string::c_str_i8({
-                        ostringstream::str(t.p(), str_);
-                        t.live()
-                    })
-                );
+                self.print_debug_help(str_.cast(), node);
+                {
+                    rt::temp!(t, string);
+                    str_.str(t.p());
+                    v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+                }
             }
             _ => {}
         }
@@ -1448,172 +1272,122 @@ impl MachineRepresentationChecker {
                 print_str(
                     print_operator(
                         print_str(
-                            ostream::shl_u32(
-                                print_str(
-                                    print_operator(
-                                        print_str(
-                                            ostream::shl_u32(
-                                                print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                                Node::id(node),
-                                            ),
-                                            c":".as_ptr(),
-                                        ),
-                                        Node::op(node),
+                            print_str(
+                                print_operator(
+                                    print_str(
+                                        print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()),
+                                        c":".p(),
                                     ),
-                                    c" uses node #".as_ptr(),
+                                    node.op(),
                                 ),
-                                Node::id(input),
-                            ),
-                            c":".as_ptr(),
+                                c" uses node #".p(),
+                            )
+                            .shl_u32(input.id()),
+                            c":".p(),
                         ),
-                        Node::op(input),
+                        input.op(),
                     ),
-                    c":".as_ptr(),
+                    c":".p(),
                 ),
                 input_representation,
             ),
-            c" which doesn't have a kWord64 representation.".as_ptr(),
+            c" which doesn't have a kWord64 representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_for_float32_op(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        if matches!(
-            MachineRepresentationInferrer::get_representation((*this).inferrer, input),
-            MachineRepresentation::Float32
-        ) {
+    pub unsafe fn check_value_input_for_float32_op(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        if matches!(self.inferrer.get_representation(input), MachineRepresentation::Float32) {
             return;
         }
         rt::object!(str_ = ostringstream::construct());
         print_str(
             print_operator(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" uses node #".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Node::id(input),
-                    ),
-                    c":".as_ptr(),
+                        c" uses node #".p(),
+                    )
+                    .shl_u32(input.id()),
+                    c":".p(),
                 ),
-                Node::op(input),
+                input.op(),
             ),
-            c" which doesn't have a kFloat32 representation.".as_ptr(),
+            c" which doesn't have a kFloat32 representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_value_input_for_float64_op(this: *mut Self, node: *const Node, index: i32) {
-        let input = Node::input_at(node, index) as *const Node;
-        if matches!(
-            MachineRepresentationInferrer::get_representation((*this).inferrer, input),
-            MachineRepresentation::Float64
-        ) {
+    pub unsafe fn check_value_input_for_float64_op(&self, node: Ptr<Node>, index: i32) {
+        let input = node.input_at(index);
+        if matches!(self.inferrer.get_representation(input), MachineRepresentation::Float64) {
             return;
         }
         rt::object!(str_ = ostringstream::construct());
         print_str(
             print_operator(
                 print_str(
-                    ostream::shl_u32(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" uses node #".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Node::id(input),
-                    ),
-                    c":".as_ptr(),
+                        c" uses node #".p(),
+                    )
+                    .shl_u32(input.id()),
+                    c":".p(),
                 ),
-                Node::op(input),
+                input.op(),
             ),
-            c" which doesn't have a kFloat64 representation.".as_ptr(),
+            c" which doesn't have a kFloat64 representation.".p(),
         );
-        Self::print_debug_help(this, str_ as *mut ostream, node);
+        self.print_debug_help(str_.cast(), node);
         {
             rt::temp!(t, string);
-            fatal!(
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            )
+            str_.str(t.p());
+            v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
         }
     }
 
     #[inline]
-    pub unsafe fn check_call_inputs(this: *mut Self, node: *const Node) {
-        let call_descriptor = call_descriptor_of(Node::op(node));
+    pub unsafe fn check_call_inputs(&self, node: Ptr<Node>) {
+        let call_descriptor = call_descriptor_of(node.op());
         rt::object!(str_ = ostringstream::construct());
         let mut should_log_error = false;
         let mut i: usize = 0;
-        while i < CallDescriptor::input_count(call_descriptor) {
-            let input = Node::input_at(node, i as i32) as *const Node;
-            let input_type = MachineRepresentationInferrer::get_representation((*this).inferrer, input);
-            let expected_input_type = CallDescriptor::get_input_type(call_descriptor, i).representation();
-            if !Self::is_compatible(this, expected_input_type, input_type) {
+        while i < call_descriptor.input_count() {
+            let input = node.input_at(i as i32);
+            let input_type = self.inferrer.get_representation(input);
+            let expected_input_type = call_descriptor.get_input_type(i).representation();
+            if !self.is_compatible(expected_input_type, input_type) {
                 if !should_log_error {
                     should_log_error = true;
-                    ostream::shl(
-                        print_str(
-                            print_operator(
-                                print_str(
-                                    ostream::shl_u32(
-                                        print_str(str_ as *mut ostream, c"TypeError: node #".as_ptr()),
-                                        Node::id(node),
-                                    ),
-                                    c":".as_ptr(),
-                                ),
-                                Node::op(node),
-                            ),
-                            c" has wrong type for:".as_ptr(),
+                    print_str(
+                        print_operator(
+                            print_str(print_str(str_.cast(), c"TypeError: node #".p()).shl_u32(node.id()), c":".p()),
+                            node.op(),
                         ),
-                        Some(endl),
-                    );
+                        c" has wrong type for:".p(),
+                    )
+                    .shl(Some(endl_plain));
                 } else {
-                    ostream::shl(str_ as *mut ostream, Some(endl));
+                    str_.cast::<ostream>().shl(Some(endl_plain));
                 }
                 print_str(
                     print_machine_representation(
@@ -1622,52 +1396,37 @@ impl MachineRepresentationChecker {
                                 print_str(
                                     print_operator(
                                         print_str(
-                                            ostream::shl_u32(
-                                                print_str(
-                                                    ostream::shl_usize(
-                                                        print_str(str_ as *mut ostream, c" * input ".as_ptr()),
-                                                        i,
-                                                    ),
-                                                    c" (".as_ptr(),
-                                                ),
-                                                Node::id(input),
-                                            ),
-                                            c":".as_ptr(),
+                                            print_str(print_str(str_.cast(), c" * input ".p()).shl_usize(i), c" (".p())
+                                                .shl_u32(input.id()),
+                                            c":".p(),
                                         ),
-                                        Node::op(input),
+                                        input.op(),
                                     ),
-                                    c") has a ".as_ptr(),
+                                    c") has a ".p(),
                                 ),
                                 input_type,
                             ),
-                            c" representation (expected: ".as_ptr(),
+                            c" representation (expected: ".p(),
                         ),
                         expected_input_type,
                     ),
-                    c").".as_ptr(),
+                    c").".p(),
                 );
             }
             i += 1;
         }
         if should_log_error {
-            Self::print_debug_help(this, str_ as *mut ostream, node);
-            fatal!(
-                t,
-                c"%s".as_ptr(),
-                string::c_str_i8({
-                    ostringstream::str(t.p(), str_);
-                    t.live()
-                })
-            );
+            self.print_debug_help(str_.cast(), node);
+            {
+                rt::temp!(t, string);
+                str_.str(t.p());
+                v8_fatal(c"%s".p(), rt::va!(t.live().c_str()))
+            }
         }
     }
 
     #[inline]
-    pub unsafe fn is_compatible(
-        this: *mut Self,
-        expected: MachineRepresentation,
-        actual: MachineRepresentation,
-    ) -> bool {
+    pub unsafe fn is_compatible(&self, expected: MachineRepresentation, actual: MachineRepresentation) -> bool {
         match expected {
             MachineRepresentation::Tagged => is_any_tagged(actual),
             MachineRepresentation::Compressed => is_any_compressed(actual),
@@ -1708,21 +1467,20 @@ impl MachineRepresentationChecker {
     }
 
     #[inline]
-    pub unsafe fn print_debug_help(this: *mut Self, out: *mut ostream, node: *const Node) {}
+    pub unsafe fn print_debug_help(&self, out: Ptr<ostream>, node: Ptr<Node>) {}
 }
 
 impl MachineGraphVerifier {
     pub unsafe fn run(
-        graph: *mut TFGraph,
-        schedule: *const Schedule,
-        linkage: *mut Linkage,
+        graph: Ptr<TFGraph>,
+        schedule: Ptr<Schedule>,
+        linkage: Ptr<Linkage>,
         is_stub: bool,
-        name: *const i8,
-        temp_zone: *mut Zone,
+        name: Ptr<i8>,
+        temp_zone: Ptr<Zone>,
     ) {
-        let representation_inferrer = MachineRepresentationInferrer::new(schedule, graph, linkage, temp_zone);
-        let mut checker =
-            MachineRepresentationChecker::new(schedule, &raw const representation_inferrer, is_stub, name);
-        MachineRepresentationChecker::run(&raw mut checker);
+        let mut representation_inferrer = MachineRepresentationInferrer::new(schedule, graph, linkage, temp_zone);
+        let checker = MachineRepresentationChecker::new(schedule, representation_inferrer.p(), is_stub, name);
+        checker.run();
     }
 }

@@ -12,24 +12,25 @@
 use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, __do_string_hash, __str_find_first_not_of};
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 impl string_view {
     #[inline]
-    pub unsafe fn front(self) -> *const i8 {
+    pub unsafe fn front(self) -> Ptr<i8> {
         rt::check!(
             !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"string_view:425: libc++ Hardening assertion !empty() failed: string_view::front(): string is empty\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
         self.__data.add(0)
     }
 
     #[inline]
-    pub unsafe fn find_first_not_of(self, __s: *const i8, __pos: usize) -> usize {
-        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:638: libc++ Hardening assertion __s != nullptr failed: string_view::find_first_not_of(): received nullptr\n".as_ptr()));
+    pub unsafe fn find_first_not_of(self, __s: Ptr<i8>, __pos: usize) -> usize {
+        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:638: libc++ Hardening assertion __s != nullptr failed: string_view::find_first_not_of(): received nullptr\n".as_ptr() as *mut i8));
         __str_find_first_not_of::<_, CharTraitsI8>(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
     }
 }

@@ -10,15 +10,15 @@ use crate::include::v8_platform::AllocatorVtable;
 
 impl LocalBigIntPlatform {
     #[inline]
-    pub unsafe fn allocate(this: *mut Self, count: usize) -> *mut usize {
-        ((**((*this).allocator as *const *const AllocatorVtable)).allocate_uninitialized_or_crash)(
-            (*this).allocator,
+    pub unsafe fn allocate(&self, count: usize) -> Ptr<usize> {
+        Ptr::new(((*self.allocator.cast::<Ptr<AllocatorVtable>>()).allocate_uninitialized_or_crash)(
+            self.allocator.raw(),
             count.wrapping_mul(size_of::<usize>()),
-        ) as *mut usize
+        ) as *mut usize)
     }
 
     #[inline]
-    pub unsafe fn free(this: *mut Self, ptr: *mut usize) {
-        ((**((*this).allocator as *const *const AllocatorVtable)).free)((*this).allocator, ptr as *mut rt::c_void);
+    pub unsafe fn free(&self, ptr: Ptr<usize>) {
+        ((*self.allocator.cast::<Ptr<AllocatorVtable>>()).free)(self.allocator.raw(), ptr.raw() as *mut rt::c_void);
     }
 }

@@ -4,27 +4,21 @@
 //
 // From src/heap/cppgc-internal/heap-page.cc, src/heap/cppgc-internal/heap-page.h
 
-use std::ptr;
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
-use crate::lib::atomic::{
-    AtomicBaseTrue, MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, __cxx_atomic_base_impl, atomic,
-    atomic_thread_fence,
-};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, MEMORY_ORDER_SEQ_CST, __atomic_base, atomic, atomic_thread_fence};
 use crate::lib::memory::unique_ptr_2;
 use crate::src::base::logging::v8_fatal;
 use crate::src::base::macros::{round_up, round_up_usize};
-use crate::src::copies::base::logging::cmp_lt_impl_lhs_str;
 use crate::src::heap::base::basic_slot_set::BasicSlotSet;
 use crate::src::heap::cppgc_internal::globals::{ALLOCATION_GRANULARITY, AccessMode, PAGE_SIZE};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, LinearAllocationBuffer, NormalPageSpace};
+use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
 use crate::src::heap::cppgc_internal::object_start_bitmap::ObjectStartBitmap;
 use crate::src::heap::cppgc_internal::page_memory::PageBackend;
-use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::src::heap::cppgc_internal::remembered_set::SlotSet;
-use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{
     src::heap::cppgc_internal::globals::LARGE_OBJECT_SIZE_THRESHOLD,
@@ -35,19 +29,19 @@ use crate::{
 #[derive(Clone, Copy)]
 pub struct BasePage {
     pub base: BasePageHandle,
-    pub space: *mut BaseSpace,
+    pub space: Ptr<BaseSpace>,
     pub type_: BasePagePageType,
     pub contains_young_objects: bool,
     pub slot_set: unique_ptr_2<SlotSet, SlotSetDeleter>,
     pub discarded_memory: usize,
-    pub marked_bytes: atomic<usize, AtomicBaseTrue<usize>>,
+    pub marked_bytes: atomic<usize, __atomic_base<usize>>,
 }
+
+rt::derives!(BasePage, base: BasePageHandle);
 
 impl BasePage {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        <unique_ptr_2<SlotSet, SlotSetDeleter>>::destroy_slot_set(&raw mut (*this).slot_set);
-    }
+    pub unsafe fn destroy(&self) { self.slot_set.destroy(); }
 }
 
 #[repr(u8)]
@@ -65,61 +59,54 @@ pub struct SlotSetDeleter {
 
 impl BasePage {
     #[inline]
-    pub unsafe fn space(this: *const Self) -> *mut BaseSpace { (*this).space }
+    pub unsafe fn space(&self) -> Ptr<BaseSpace> { self.space }
 
     #[inline]
-    pub unsafe fn is_large(this: *const Self) -> bool { matches!((*this).type_, BasePagePageType::Large) }
+    pub unsafe fn is_large(&self) -> bool { matches!(self.type_, BasePagePageType::Large) }
 
     #[inline]
-    pub unsafe fn synchronized_store(this: *mut Self) { atomic_thread_fence(MEMORY_ORDER_SEQ_CST); }
+    pub unsafe fn synchronized_store(&self) { atomic_thread_fence(MEMORY_ORDER_SEQ_CST); }
 
     #[inline]
-    pub unsafe fn increment_discarded_memory(this: *mut Self, value: usize) {
-        rt::dcheck!((*this).discarded_memory.wrapping_add(value) >= (*this).discarded_memory);
-        (*this).discarded_memory = (*this).discarded_memory.wrapping_add(value);
+    pub unsafe fn increment_discarded_memory(&self, value: usize) {
+        rt::dcheck!(self.discarded_memory.wrapping_add(value) >= self.discarded_memory);
+        self.m().discarded_memory = self.discarded_memory.wrapping_add(value);
     }
 
     #[inline]
-    pub unsafe fn reset_discarded_memory(this: *mut Self) { (*this).discarded_memory = 0; }
+    pub unsafe fn reset_discarded_memory(&self) { self.m().discarded_memory = 0; }
 
     #[inline]
-    pub unsafe fn discarded_memory(this: *const Self) -> usize { (*this).discarded_memory }
+    pub unsafe fn discarded_memory(&self) -> usize { self.discarded_memory }
 
     #[inline]
-    pub unsafe fn increment_marked_bytes(this: *mut Self, value: usize) {
-        AtomicBaseTrue::fetch_add(&raw mut (*this).marked_bytes.base, value, MEMORY_ORDER_RELAXED);
+    pub unsafe fn increment_marked_bytes(&self, value: usize) {
+        self.marked_bytes.fetch_add(value, MEMORY_ORDER_RELAXED);
         // DCHECK_GE(old_marked_bytes + value, old_marked_bytes);
     }
 
     #[inline]
-    pub unsafe fn decrement_marked_bytes(this: *mut Self, value: usize) {
-        AtomicBaseTrue::fetch_sub(&raw mut (*this).marked_bytes.base, value, MEMORY_ORDER_RELAXED);
+    pub unsafe fn decrement_marked_bytes(&self, value: usize) {
+        self.marked_bytes.fetch_sub(value, MEMORY_ORDER_RELAXED);
         // DCHECK_LE(old_marked_bytes - value, old_marked_bytes);
     }
 
     #[inline]
-    pub unsafe fn reset_marked_bytes(this: *mut Self, new_value: usize) {
-        __atomic_base::store(&raw mut (*this).marked_bytes.base.base, new_value, MEMORY_ORDER_RELAXED);
+    pub unsafe fn reset_marked_bytes(&self, new_value: usize) {
+        self.marked_bytes.store(new_value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn marked_bytes(this: *const Self) -> usize {
-        __atomic_base::<usize, __cxx_atomic_base_impl<usize>>::load_usize(
-            &raw const (*this).marked_bytes.base.base,
-            MEMORY_ORDER_RELAXED,
-        )
-    }
+    pub unsafe fn marked_bytes(&self) -> usize { self.marked_bytes.load(MEMORY_ORDER_RELAXED) }
 
     #[inline]
-    pub unsafe fn contains_young_objects(this: *const Self) -> bool { (*this).contains_young_objects }
+    pub unsafe fn contains_young_objects(&self) -> bool { self.contains_young_objects }
 
     #[inline]
-    pub unsafe fn set_as_containing_young_objects(this: *mut Self, value: bool) {
-        (*this).contains_young_objects = value;
-    }
+    pub unsafe fn set_as_containing_young_objects(&self, value: bool) { self.m().contains_young_objects = value; }
 
     #[inline(always)]
-    pub unsafe fn slot_set(this: *const Self) -> *mut SlotSet { (*this).slot_set.get_2() }
+    pub unsafe fn slot_set(&self) -> Ptr<SlotSet> { self.slot_set.get_2() }
 }
 
 #[repr(C)]
@@ -130,134 +117,83 @@ pub struct NormalPage {
     pub object_start_bitmap: ObjectStartBitmap,
 }
 
+rt::derives!(NormalPage, base: BasePage);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NormalPageIteratorImpl<T> {
-    pub p: T,
-    pub lab_start: *const u8,
+pub struct NormalPageIteratorImpl {
+    pub p: Ptr<HeapObjectHeader>,
+    pub lab_start: Ptr<u8>,
     pub lab_size: usize,
 }
 
-impl NormalPageIteratorImpl<*const HeapObjectHeader> {
+impl NormalPageIteratorImpl {
     #[inline]
-    pub unsafe fn new(p: *const HeapObjectHeader, lab_start: *const u8, lab_size: usize) -> Self {
+    pub unsafe fn new(p: Ptr<HeapObjectHeader>, lab_start: Ptr<u8>, lab_size: usize) -> Self {
         let mut this = Self { p, lab_start, lab_size };
         // DCHECK(p);
         // DCHECK_EQ(0, (lab_size & (sizeof(T) - 1)));
-        if this.p as *const u8 == this.lab_start {
+        if this.p.cast() == this.lab_start {
             this.p = this.p.add(this.lab_size / size_of::<HeapObjectHeader>());
         }
         this
     }
 
     #[inline]
-    pub unsafe fn eq(this: *const Self, other: Self) -> bool { (*this).p == other.p }
+    pub unsafe fn deref(&self) -> Ptr<HeapObjectHeader> { self.p }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>((*this).p);
+    pub unsafe fn eq(&self, other: Self) -> bool { self.p == other.p }
+
+    #[inline]
+    pub unsafe fn ne(&self, other: Self) -> bool { !self.eq(other) }
+
+    #[inline]
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        let size = self.p.allocated_size::<{ AccessMode::NonAtomic as u8 }>();
         // DCHECK_EQ(0, (size & (sizeof(T) - 1)));
-        (*this).p = (*this).p.add(size / size_of::<HeapObjectHeader>());
-        if (*this).p as *const u8 == (*this).lab_start {
-            (*this).p = (*this).p.add((*this).lab_size / size_of::<HeapObjectHeader>());
+        self.m().p = self.p.add(size / size_of::<HeapObjectHeader>());
+        if self.p.cast() == self.lab_start {
+            self.m().p = self.p.add(self.lab_size / size_of::<HeapObjectHeader>());
         }
-        this
-    }
-}
-
-impl NormalPageIteratorImpl<*mut HeapObjectHeader> {
-    #[inline]
-    pub unsafe fn new(p: *mut HeapObjectHeader, lab_start: *const u8, lab_size: usize) -> Self {
-        let mut this = Self { p, lab_start, lab_size };
-        // DCHECK(p);
-        // DCHECK_EQ(0, (lab_size & (sizeof(T) - 1)));
-        if this.p as *const u8 == this.lab_start {
-            this.p = this.p.add(this.lab_size / size_of::<HeapObjectHeader>());
-        }
-        this
-    }
-
-    #[inline]
-    pub unsafe fn eq(this: *const Self, other: Self) -> bool { (*this).p == other.p }
-
-    #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>((*this).p);
-        // DCHECK_EQ(0, (size & (sizeof(T) - 1)));
-        (*this).p = (*this).p.add(size / size_of::<HeapObjectHeader>());
-        if (*this).p as *const u8 == (*this).lab_start {
-            (*this).p = (*this).p.add((*this).lab_size / size_of::<HeapObjectHeader>());
-        }
-        this
-    }
-}
-
-impl<T: Copy> NormalPageIteratorImpl<T> {
-    #[inline]
-    pub unsafe fn deref(this: *mut Self) -> T { (*this).p }
-
-    #[inline]
-    pub unsafe fn ne(this: *const Self, other: Self) -> bool
-    where
-        Self: Eq,
-    {
-        !<Self as Eq>::eq(this, other)
+        self.p()
     }
 }
 
 impl NormalPage {
     #[inline]
     // DCHECK(!page->is_large());
-    pub unsafe fn from_mut(page: *mut BasePage) -> *mut Self { page as *mut Self }
+    pub unsafe fn from_mut(page: Ptr<BasePage>) -> Ptr<Self> { page.cast() }
 
     #[inline]
-    pub unsafe fn from(page: *const BasePage) -> *const Self { Self::from_mut(page as *mut BasePage) }
+    pub unsafe fn from(page: Ptr<BasePage>) -> Ptr<Self> { Self::from_mut(page) }
 
     #[inline]
-    pub unsafe fn end_mut(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
-        NormalPageIteratorImpl::<*mut HeapObjectHeader>::new(
-            Self::payload_end_mut(this) as *mut HeapObjectHeader,
-            ptr::null(),
-            0,
-        )
+    pub unsafe fn end_mut(&self) -> NormalPageIteratorImpl {
+        NormalPageIteratorImpl::new(self.payload_end_mut().cast(), Ptr::null(), 0)
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
-        NormalPageIteratorImpl::<*const HeapObjectHeader>::new(
-            Self::payload_end(this) as *const HeapObjectHeader,
-            ptr::null(),
-            0,
-        )
+    pub unsafe fn end(&self) -> NormalPageIteratorImpl {
+        NormalPageIteratorImpl::new(self.payload_end().cast(), Ptr::null(), 0)
     }
 
     #[inline]
-    pub unsafe fn payload_contains(this: *const Self, address: *const u8) -> bool {
-        Self::payload_start(this) <= address && address < Self::payload_end(this)
+    pub unsafe fn payload_contains(&self, address: Ptr<u8>) -> bool {
+        self.payload_start() <= address && address < self.payload_end()
     }
 
     #[inline]
-    pub unsafe fn allocated_bytes_at_last_gc(this: *const Self) -> usize { (*this).allocated_bytes_at_last_gc }
+    pub unsafe fn allocated_bytes_at_last_gc(&self) -> usize { self.allocated_bytes_at_last_gc }
 
     #[inline]
-    pub unsafe fn set_allocated_bytes_at_last_gc(this: *mut Self, bytes: usize) {
-        (*this).allocated_bytes_at_last_gc = bytes;
-    }
+    pub unsafe fn set_allocated_bytes_at_last_gc(&self, bytes: usize) { self.m().allocated_bytes_at_last_gc = bytes; }
 
     #[inline]
-    pub unsafe fn object_start_bitmap(this: *const Self) -> *mut ObjectStartBitmap {
-        &raw mut (*(this as *mut Self)).object_start_bitmap
-    }
+    pub unsafe fn object_start_bitmap(&self) -> Ptr<ObjectStartBitmap> { self.object_start_bitmap.p() }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BasePage::destroy(this as *mut BasePage); }
-}
-
-rt::forward!(NormalPageIteratorImpl<*const HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = Self::eq);
-rt::forward!(NormalPageIteratorImpl<*mut HeapObjectHeader> as Eq: eq(this: *const Self, other: Self) -> bool = Self::eq);
-
-pub trait Eq: Sized {
-    unsafe fn eq(this: *const Self, other: Self) -> bool;
+    pub unsafe fn destroy(&self) { BasePage::destroy(self); }
 }
 
 #[repr(C)]
@@ -266,6 +202,8 @@ pub struct LargePage {
     pub base: BasePage,
     pub payload_size: usize,
 }
+
+rt::derives!(LargePage, base: BasePage);
 
 impl LargePage {
     #[inline]
@@ -278,84 +216,77 @@ impl LargePage {
 
     #[inline]
     // DCHECK(page->is_large());
-    pub unsafe fn from_mut(page: *mut BasePage) -> *mut Self { page as *mut Self }
+    pub unsafe fn from_mut(page: Ptr<BasePage>) -> Ptr<Self> { page.cast() }
 
     #[inline]
-    pub unsafe fn from(page: *const BasePage) -> *const Self { Self::from_mut(page as *mut BasePage) }
+    pub unsafe fn from(page: Ptr<BasePage>) -> Ptr<Self> { Self::from_mut(page) }
 
     #[inline]
-    pub unsafe fn payload_size(this: *const Self) -> usize { (*this).payload_size }
+    pub unsafe fn payload_size(&self) -> usize { self.payload_size }
 
     #[inline]
     // DCHECK_GT(payload_size, sizeof(HeapObjectHeader));
-    pub unsafe fn object_size(this: *const Self) -> usize {
-        (*this).payload_size.wrapping_sub(size_of::<HeapObjectHeader>())
+    pub unsafe fn object_size(&self) -> usize { self.payload_size.wrapping_sub(size_of::<HeapObjectHeader>()) }
+
+    #[inline]
+    pub unsafe fn allocated_bytes_at_last_gc(&self) -> usize { self.object_size() }
+
+    #[inline]
+    pub unsafe fn payload_contains(&self, address: Ptr<u8>) -> bool {
+        self.payload_start() <= address && address < self.payload_end()
     }
 
     #[inline]
-    pub unsafe fn allocated_bytes_at_last_gc(this: *const Self) -> usize { Self::object_size(this) }
-
-    #[inline]
-    pub unsafe fn payload_contains(this: *const Self, address: *const u8) -> bool {
-        Self::payload_start(this) <= address && address < Self::payload_end(this)
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BasePage::destroy(this as *mut BasePage); }
+    pub unsafe fn destroy(&self) { BasePage::destroy(self); }
 }
 
 impl BasePage {
     #[inline]
-    pub unsafe fn from_payload_mut(payload: *mut rt::c_void) -> *mut Self {
-        BasePageHandle::from_payload_mut(payload) as *mut Self
+    pub unsafe fn from_payload_mut(payload: Ptr<rt::c_void>) -> Ptr<Self> {
+        BasePageHandle::from_payload_mut(payload).cast()
     }
 
     #[inline]
-    pub unsafe fn from_payload(payload: *const rt::c_void) -> *const Self {
-        BasePageHandle::from_payload(payload) as *const Self
-    }
+    pub unsafe fn from_payload(payload: Ptr<rt::c_void>) -> Ptr<Self> { BasePageHandle::from_payload(payload).cast() }
 
     /// |address| must refer to real object.
     /// These methods must run on the main thread as they may fix up object start
     /// bits.
     pub unsafe fn object_header_from_inner_address_mut<const MODE: u8>(
-        this: *const Self,
-        address: *mut rt::c_void,
-    ) -> *mut HeapObjectHeader {
-        Self::object_header_from_inner_address::<MODE>(this, address) as *mut HeapObjectHeader
+        &self,
+        address: Ptr<rt::c_void>,
+    ) -> Ptr<HeapObjectHeader> {
+        self.object_header_from_inner_address::<MODE>(address)
     }
 
     pub unsafe fn object_header_from_inner_address<const MODE: u8>(
-        this: *const Self,
-        address: *const rt::c_void,
-    ) -> *const HeapObjectHeader {
+        &self,
+        address: Ptr<rt::c_void>,
+    ) -> Ptr<HeapObjectHeader> {
         // This method might be called for |address| found via a Trace method of
         // another object. If |address| is on a newly allocated page , there will
         // be no sync between the page allocation and a concurrent marking thread,
         // resulting in a race with page initialization (specifically with writing
         // the page |type_| field). This can occur when tracing a Member holding a
         // reference to a mixin type
-        if Self::is_large(this) {
-            return LargePage::object_header(LargePage::from(this));
+        if self.is_large() {
+            return LargePage::from(self.p()).object_header();
         }
         // We may find other headers (before this object) because not all object start
         // bits are initially set. The fixup then makes sure that we indeed find the
         // right one.
-        let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
-        let mut header =
-            ObjectStartBitmap::find_header::<MODE>(bitmap, address as *const u8) as *const HeapObjectHeader;
-        let mut object_end: *const u8 =
-            if header.is_null() || (header as *const rt::c_void) < Self::payload_start(this) as *const rt::c_void {
-                Self::payload_start(this)
-            } else {
-                (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
-            };
-        Self::payload_end(this);
-        let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(Self::space(this)))
-            as *const LinearAllocationBuffer;
-        let lab_start = if (*lab).size() != 0 { (*lab).start() } else { ptr::null_mut::<u8>() } as *const u8;
-        let lab_size = (*lab).size();
-        while object_end as *const rt::c_void <= address {
+        let bitmap = NormalPage::from(self.p()).object_start_bitmap();
+        let mut header = bitmap.find_header::<MODE>(address.cast());
+        let mut object_end: Ptr<u8> = if header.is_null() || header.cast::<rt::c_void>() < self.payload_start().cast() {
+            self.payload_start()
+        } else {
+            header.cast::<u8>().add(header.allocated_size::<{ AccessMode::Atomic as u8 }>())
+        };
+        self.payload_end();
+        let lab = NormalPageSpace::from_mut(self.space()).linear_allocation_buffer_mut();
+        let lab_start: Ptr<u8> = if lab.size() != 0 { lab.start() } else { Ptr::null() };
+        let lab_size = lab.size();
+        while object_end.cast() <= address {
             // Assuming no past-the-end pointers, object_end may not refer to the
             // payload end.
             // DCHECK_NE(object_end, page_end);
@@ -364,16 +295,13 @@ impl BasePage {
                 object_end = lab_start.add(lab_size);
                 continue;
             }
-            ObjectStartBitmap::set_bit::<{ AccessMode::Atomic as u8 }>(bitmap, object_end);
-            header = object_end as *const HeapObjectHeader;
-            object_end = object_end.add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header));
+            bitmap.set_bit::<{ AccessMode::Atomic as u8 }>(object_end);
+            header = object_end.cast();
+            object_end = object_end.add(header.allocated_size::<{ AccessMode::Atomic as u8 }>());
         }
         // DCHECK_LT(address, object_end);
         // Make sure that the pointer is within the object bounds.
-        let _cmp = cmp_lt_impl_lhs_str(
-            address,
-            (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header)),
-        );
+        let _cmp = address < header.cast::<u8>().add(header.allocated_size::<{ AccessMode::Atomic as u8 }>()).cast();
         rt::check!(
             _cmp,
             v8_fatal,
@@ -384,20 +312,16 @@ impl BasePage {
     }
 
     pub unsafe fn object_header_from_inner_address_concurrent(
-        this: *const Self,
-        address: *const rt::c_void,
-    ) -> *const HeapObjectHeader {
-        if Self::is_large(this) {
-            return LargePage::object_header(LargePage::from(this));
+        &self,
+        address: Ptr<rt::c_void>,
+    ) -> Ptr<HeapObjectHeader> {
+        if self.is_large() {
+            return LargePage::from(self.p()).object_header();
         }
-        let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
-        let header = ObjectStartBitmap::find_header::<{ AccessMode::Atomic as u8 }>(bitmap, address as *const u8)
-            as *const HeapObjectHeader;
+        let bitmap = NormalPage::from(self.p()).object_start_bitmap();
+        let header = bitmap.find_header::<{ AccessMode::Atomic as u8 }>(address.cast());
         // Make sure that the pointer is within the object bounds.
-        let _cmp = cmp_lt_impl_lhs_str(
-            address,
-            (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header)),
-        );
+        let _cmp = address < header.cast::<u8>().add(header.allocated_size::<{ AccessMode::Atomic as u8 }>()).cast();
         rt::check!(
             _cmp,
             v8_fatal,
@@ -408,11 +332,11 @@ impl BasePage {
     }
 
     #[inline(always)]
-    pub unsafe fn get_or_allocate_slot_set(this: *mut Self) -> *mut SlotSet {
-        if !(*this).slot_set.to_bool() {
-            Self::allocate_slot_set(this);
+    pub unsafe fn get_or_allocate_slot_set(&self) -> Ptr<SlotSet> {
+        if !self.slot_set.to_bool() {
+            self.allocate_slot_set();
         }
-        (*this).slot_set.deref_slot_set()
+        self.slot_set.deref_slot_set()
     }
 }
 
@@ -423,61 +347,58 @@ impl NormalPage {
     }
 }
 
-pub unsafe fn align_address(address: *mut u8, alignment: usize) -> *mut u8 {
-    round_up_usize(address as usize, alignment as isize) as *mut u8
+pub unsafe fn align_address(address: Ptr<u8>, alignment: usize) -> Ptr<u8> {
+    Ptr::new(round_up_usize(address.raw() as usize, alignment as isize) as *mut u8)
 }
 
 impl BasePage {
-    pub unsafe fn heap(this: *const Self) -> *mut HeapBase {
-        ((*this).base.heap_handle as *mut u8).sub(offset_of!(HeapBase, base_heap_handle)) as *mut HeapBase
+    pub unsafe fn heap(&self) -> Ptr<HeapBase> {
+        self.heap_handle.cast::<u8>().sub(offset_of!(HeapBase, base_heap_handle)).cast()
     }
 
-    pub unsafe fn from_inner_address_mut(heap: *const HeapBase, address: *mut rt::c_void) -> *mut Self {
-        Self::from_inner_address(heap, address) as *mut Self
+    pub unsafe fn from_inner_address_mut(heap: Ptr<HeapBase>, address: Ptr<rt::c_void>) -> Ptr<Self> {
+        Self::from_inner_address(heap, address)
     }
 
-    pub unsafe fn from_inner_address(heap: *const HeapBase, address: *const rt::c_void) -> *const Self {
-        PageBackend::lookup(HeapBase::page_backend(heap), address as *const u8) as *const Self
+    pub unsafe fn from_inner_address(heap: Ptr<HeapBase>, address: Ptr<rt::c_void>) -> Ptr<Self> {
+        heap.page_backend().lookup(address.cast()).cast()
     }
 
-    pub unsafe fn destroy_with_page(page: *mut Self) {
-        if Self::discarded_memory(page) != 0 {
-            StatsCollector::decrement_discarded_memory(
-                HeapBase::stats_collector(RawHeap::heap(BaseSpace::raw_heap(Self::space(page)))),
-                Self::discarded_memory(page),
-            );
+    pub unsafe fn destroy_with_page(page: Ptr<Self>) {
+        if page.discarded_memory() != 0 {
+            page.space().raw_heap().heap().stats_collector().decrement_discarded_memory(page.discarded_memory());
         }
-        if Self::is_large(page) {
+        if page.is_large() {
             LargePage::destroy_with_page(LargePage::from_mut(page));
         } else {
             NormalPage::destroy_with_page(NormalPage::from_mut(page));
         }
     }
 
-    pub unsafe fn payload_start_mut(this: *mut Self) -> *mut u8 {
-        if Self::is_large(this) {
-            LargePage::payload_start_mut(LargePage::from_mut(this))
+    pub unsafe fn payload_start_mut(&self) -> Ptr<u8> {
+        if self.is_large() {
+            LargePage::from_mut(self.p()).payload_start_mut()
         } else {
-            NormalPage::payload_start_mut(NormalPage::from_mut(this))
+            NormalPage::from_mut(self.p()).payload_start_mut()
         }
     }
 
-    pub unsafe fn payload_start(this: *const Self) -> *const u8 { Self::payload_start_mut(this as *mut Self) }
+    pub unsafe fn payload_start(&self) -> Ptr<u8> { self.payload_start_mut() }
 
-    pub unsafe fn payload_end_mut(this: *mut Self) -> *mut u8 {
-        if Self::is_large(this) {
-            LargePage::payload_end_mut(LargePage::from_mut(this))
+    pub unsafe fn payload_end_mut(&self) -> Ptr<u8> {
+        if self.is_large() {
+            LargePage::from_mut(self.p()).payload_end_mut()
         } else {
-            NormalPage::payload_end_mut(NormalPage::from_mut(this))
+            NormalPage::from_mut(self.p()).payload_end_mut()
         }
     }
 
-    pub unsafe fn payload_end(this: *const Self) -> *const u8 { Self::payload_end_mut(this as *mut Self) }
+    pub unsafe fn payload_end(&self) -> Ptr<u8> { self.payload_end_mut() }
 
     /// Size of the payload with the page header.
-    pub unsafe fn allocated_size(this: *const Self) -> usize {
-        if Self::is_large(this) {
-            LargePage::page_header_size().wrapping_add(LargePage::payload_size(LargePage::from(this)))
+    pub unsafe fn allocated_size(&self) -> usize {
+        if self.is_large() {
+            LargePage::page_header_size().wrapping_add(LargePage::from(self.p()).payload_size())
         } else {
             NormalPage::payload_size()
                 .wrapping_add(round_up_usize(size_of::<NormalPage>(), ALLOCATION_GRANULARITY as isize))
@@ -486,11 +407,11 @@ impl BasePage {
 
     /// Returns the size of live objects on the page at the last GC.
     /// The counter is update after sweeping.
-    pub unsafe fn allocated_bytes_at_last_gc(this: *const Self) -> usize {
-        if Self::is_large(this) {
-            LargePage::allocated_bytes_at_last_gc(LargePage::from(this))
+    pub unsafe fn allocated_bytes_at_last_gc(&self) -> usize {
+        if self.is_large() {
+            LargePage::from(self.p()).allocated_bytes_at_last_gc()
         } else {
-            NormalPage::allocated_bytes_at_last_gc(NormalPage::from(this))
+            NormalPage::from(self.p()).allocated_bytes_at_last_gc()
         }
     }
 
@@ -498,136 +419,111 @@ impl BasePage {
     /// nullptr when pointing into free list entries and the valid header
     /// otherwise. The function is not thread-safe and cannot be called when
     /// e.g. sweeping is in progress.
-    pub unsafe fn try_object_header_from_inner_address_mut(
-        this: *const Self,
-        address: *mut rt::c_void,
-    ) -> *mut HeapObjectHeader {
-        Self::try_object_header_from_inner_address(this, address) as *mut HeapObjectHeader
+    pub unsafe fn try_object_header_from_inner_address_mut(&self, address: Ptr<rt::c_void>) -> Ptr<HeapObjectHeader> {
+        self.try_object_header_from_inner_address(address)
     }
 
-    pub unsafe fn try_object_header_from_inner_address(
-        this: *const Self,
-        address: *const rt::c_void,
-    ) -> *const HeapObjectHeader {
-        if Self::is_large(this) {
-            if !LargePage::payload_contains(LargePage::from(this), address as *const u8) {
-                return ptr::null();
+    pub unsafe fn try_object_header_from_inner_address(&self, address: Ptr<rt::c_void>) -> Ptr<HeapObjectHeader> {
+        if self.is_large() {
+            if !LargePage::from(self.p()).payload_contains(address.cast()) {
+                return Ptr::null();
             }
-            LargePage::object_header(LargePage::from(this))
+            LargePage::from(self.p()).object_header()
         } else {
-            let normal_page = NormalPage::from(this);
-            if !NormalPage::payload_contains(normal_page, address as *const u8) {
-                return ptr::null();
+            let normal_page = NormalPage::from(self.p());
+            if !normal_page.payload_contains(address.cast()) {
+                return Ptr::null();
             }
             // Check that the space has no linear allocation buffer.
             rt::dcheck!(
-                (*NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(Self::space(
-                    normal_page as *const Self
-                ))))
-                .size()
-                    == 0
+                NormalPageSpace::from_mut(Self::space(&*normal_page)).linear_allocation_buffer_mut().size() == 0
             );
-            let bitmap = NormalPage::object_start_bitmap(NormalPage::from(this));
-            let mut header =
-                ObjectStartBitmap::find_header::<{ AccessMode::NonAtomic as u8 }>(bitmap, address as *const u8)
-                    as *const HeapObjectHeader;
+            let bitmap = NormalPage::from(self.p()).object_start_bitmap();
+            let mut header = bitmap.find_header::<{ AccessMode::NonAtomic as u8 }>(address.cast());
             // We may find other headers (before this object) because not all object
             // start bits are initially set. The fixup then makes sure that we indeed
             // find the right one.
-            let mut object_end: *const u8 =
-                if header.is_null() || (header as *const rt::c_void) < Self::payload_start(this) as *const rt::c_void {
-                    Self::payload_start(this)
+            let mut object_end: Ptr<u8> =
+                if header.is_null() || header.cast::<rt::c_void>() < self.payload_start().cast() {
+                    self.payload_start()
                 } else {
-                    (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
+                    header.cast::<u8>().add(header.allocated_size::<{ AccessMode::Atomic as u8 }>())
                 };
-            Self::payload_end(this);
-            while object_end as *const rt::c_void <= address {
+            self.payload_end();
+            while object_end.cast() <= address {
                 // DCHECK_NE(object_end, page_end);
-                ObjectStartBitmap::set_bit::<{ AccessMode::Atomic as u8 }>(bitmap, object_end);
-                header = object_end as *const HeapObjectHeader;
-                object_end = object_end.add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header));
+                bitmap.set_bit::<{ AccessMode::Atomic as u8 }>(object_end);
+                header = object_end.cast();
+                object_end = object_end.add(header.allocated_size::<{ AccessMode::Atomic as u8 }>());
             }
             if header.is_null() {
-                return ptr::null();
+                return Ptr::null();
             }
             // Boundary check.
-            if address
-                >= (header as *const u8).add(HeapObjectHeader::allocated_size::<{ AccessMode::Atomic as u8 }>(header))
-                    as *const rt::c_void
-            {
+            if address >= header.cast::<u8>().add(header.allocated_size::<{ AccessMode::Atomic as u8 }>()).cast() {
                 // Found an object below the current address.
-                return ptr::null();
+                return Ptr::null();
             }
-            if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
-                return ptr::null();
+            if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
+                return Ptr::null();
             }
             // DCHECK_NE(FREE_LIST_GC_INFO_INDEX, header->get_gc_info_index());
             header
         }
     }
 
-    pub unsafe fn allocate_slot_set(this: *mut Self) {
+    pub unsafe fn allocate_slot_set(&self) {
         // DCHECK_NULL(slot_set);
-        <unique_ptr_2<SlotSet, SlotSetDeleter>>::assign_move(
-            &raw mut (*this).slot_set,
+        self.slot_set.assign_move(Ptr::to(
             &mut rt::scoped(<unique_ptr_2<SlotSet, SlotSetDeleter>>::with_ptr_move(
-                BasicSlotSet::<4>::allocate(BasicSlotSet::<4>::buckets_for_size(Self::allocated_size(this)))
-                    as *mut SlotSet,
-                SlotSetDeleter { page_size: Self::allocated_size(this) },
+                BasicSlotSet::<4>::allocate(BasicSlotSet::<4>::buckets_for_size(self.allocated_size())).cast(),
+                SlotSetDeleter { page_size: self.allocated_size() },
             ))
             .0,
-        );
+        ));
     }
 }
 
 impl SlotSetDeleter {
-    pub unsafe fn call(this: *const Self, slot_set: *mut SlotSet) {
+    pub unsafe fn call(&self, slot_set: Ptr<SlotSet>) {
         rt::dcheck!(!slot_set.is_null());
-        BasicSlotSet::delete(slot_set as *mut BasicSlotSet<4>);
+        BasicSlotSet::<4>::delete(slot_set.cast());
     }
 }
 
 impl BasePage {
-    pub unsafe fn reset_slot_set(this: *mut Self) {
-        <unique_ptr_2<SlotSet, SlotSetDeleter>>::reset_slot_set(&raw mut (*this).slot_set, ptr::null_mut());
+    pub unsafe fn reset_slot_set(&self) { self.slot_set.reset_slot_set(Ptr::null()); }
+
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, space: Ptr<BaseSpace>, type_: BasePagePageType) {
+        *self.p().cast::<BasePageHandle>().m() = BasePageHandle::new(heap.base_heap_handle.p());
+        self.m().space = space;
+        self.m().type_ = type_;
+        self.m().contains_young_objects = false;
+        self.m().slot_set =
+            <unique_ptr_2<SlotSet, SlotSetDeleter>>::with_ptr_move(Ptr::null(), SlotSetDeleter { page_size: 0 });
+        self.m().discarded_memory = 0;
+        self.m().marked_bytes = atomic::<usize, __atomic_base<usize>>::from_value(0);
+        rt::dcheck!(0 == (self.p().raw() as usize & PAGE_OFFSET_MASK));
+        rt::dcheck!(heap.raw_heap_mut() == self.space.raw_heap());
     }
 
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, space: *mut BaseSpace, type_: BasePagePageType) {
-        *(this as *mut BasePageHandle) = BasePageHandle::new(&raw mut (*heap).base_heap_handle);
-        (*this).space = space;
-        (*this).type_ = type_;
-        (*this).contains_young_objects = false;
-        (*this).slot_set = unique_ptr_2::with_ptr_move(ptr::null_mut(), SlotSetDeleter { page_size: 0 });
-        (*this).discarded_memory = 0;
-        (*this).marked_bytes = atomic::from_value(0);
-        rt::dcheck!(0 == (this as usize & PAGE_OFFSET_MASK));
-        rt::dcheck!(HeapBase::raw_heap_mut(heap) == BaseSpace::raw_heap((*this).space));
-    }
-
-    pub unsafe fn change_owner(this: *mut Self, space: *mut BaseSpace) {
-        rt::dcheck!(BaseSpace::raw_heap((*this).space) == BaseSpace::raw_heap(space));
-        (*this).space = space;
+    pub unsafe fn change_owner(&self, space: Ptr<BaseSpace>) {
+        rt::dcheck!(self.space.raw_heap() == space.raw_heap());
+        self.m().space = space;
     }
 }
 
 impl NormalPage {
     /// Allocates a new page in the detached state.
-    pub unsafe fn try_create(page_backend: *mut PageBackend, space: *mut NormalPageSpace) -> *mut Self {
-        let memory = PageBackend::try_allocate_normal_page_memory(page_backend) as *mut rt::c_void;
+    pub unsafe fn try_create(page_backend: Ptr<PageBackend>, space: Ptr<NormalPageSpace>) -> Ptr<Self> {
+        let memory = page_backend.try_allocate_normal_page_memory().cast::<rt::c_void>();
         if memory.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let normal_page = memory as *mut Self;
-        Self::construct(
-            normal_page,
-            RawHeap::heap(BaseSpace::raw_heap(space as *mut BaseSpace)),
-            space as *mut BaseSpace,
-        );
-        BasePage::synchronized_store(normal_page as *mut BasePage);
-        StatsCollector::notify_allocated_memory(
-            HeapBase::stats_collector(BasePage::heap(normal_page as *const BasePage)),
-            PAGE_SIZE as isize,
-        );
+        let normal_page = memory.cast::<Self>();
+        normal_page.construct(space.raw_heap().heap(), space.cast());
+        normal_page.synchronized_store();
+        normal_page.heap().stats_collector().notify_allocated_memory(PAGE_SIZE as isize);
         // Memory is zero initialized as
         // a) memory retrieved from the OS is zeroed;
         // b) memory retrieved from the page pool was swept and thus is zeroed except
@@ -637,128 +533,99 @@ impl NormalPage {
         // invariant that memory is in the same state as it would be after sweeping.
         // This allows to return newly allocated pages to go into that LAB and back
         // into the free list.
-        Self::payload_start_mut(normal_page).add(size_of::<HeapObjectHeader>());
+        normal_page.payload_start_mut().add(size_of::<HeapObjectHeader>());
         Self::payload_size().wrapping_sub(size_of::<HeapObjectHeader>());
         normal_page
     }
 
     /// Destroys and frees the page. The page must be detached from the
     /// corresponding space (i.e. be swept when called).
-    pub unsafe fn destroy_with_page(page: *mut Self) {
+    pub unsafe fn destroy_with_page(page: Ptr<Self>) {
         rt::dcheck!(!page.is_null());
-        let heap = BasePage::heap(page as *const BasePage);
+        let heap = page.heap();
         // DCHECK_EQ(space.end(), std::find(space.begin(), space.end(), page));
-        Self::destroy(page);
-        let backend = HeapBase::page_backend_mut(heap);
-        StatsCollector::notify_freed_memory(HeapBase::stats_collector(heap), PAGE_SIZE as isize);
-        PageBackend::free_normal_page_memory(backend, page as *mut u8);
+        page.destroy();
+        let backend = heap.page_backend_mut();
+        heap.stats_collector().notify_freed_memory(PAGE_SIZE as isize);
+        backend.free_normal_page_memory(page.cast());
     }
 
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, space: *mut BaseSpace) {
-        BasePage::construct(this as *mut BasePage, heap, space, BasePagePageType::Normal);
-        (*this).allocated_bytes_at_last_gc = 0;
-        ObjectStartBitmap::construct(&raw mut (*this).object_start_bitmap);
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, space: Ptr<BaseSpace>) {
+        BasePage::construct(self, heap, space, BasePagePageType::Normal);
+        self.m().allocated_bytes_at_last_gc = 0;
+        self.object_start_bitmap.construct();
         rt::dcheck!(
-            LARGE_OBJECT_SIZE_THRESHOLD
-                < rt::ptr_diff(Self::payload_end_mut(this), Self::payload_start_mut(this)) as usize
+            LARGE_OBJECT_SIZE_THRESHOLD < rt::ptr_diff(self.payload_end_mut(), self.payload_start_mut()) as usize
         );
     }
 
-    pub unsafe fn begin_mut(this: *mut Self) -> NormalPageIteratorImpl<*mut HeapObjectHeader> {
-        let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(BasePage::space(
-            this as *const BasePage,
-        ))) as *const LinearAllocationBuffer;
-        NormalPageIteratorImpl::<*mut HeapObjectHeader>::new(
-            Self::payload_start_mut(this) as *mut HeapObjectHeader,
-            (*lab).start(),
-            (*lab).size(),
-        )
+    pub unsafe fn begin_mut(&self) -> NormalPageIteratorImpl {
+        let lab = NormalPageSpace::from_mut(self.space()).linear_allocation_buffer_mut();
+        NormalPageIteratorImpl::new(self.payload_start_mut().cast(), lab.start(), lab.size())
     }
 
-    pub unsafe fn begin(this: *const Self) -> NormalPageIteratorImpl<*const HeapObjectHeader> {
-        let lab = NormalPageSpace::linear_allocation_buffer_mut(NormalPageSpace::from_mut(BasePage::space(
-            this as *const BasePage,
-        ))) as *const LinearAllocationBuffer;
-        NormalPageIteratorImpl::<*const HeapObjectHeader>::new(
-            Self::payload_start(this) as *const HeapObjectHeader,
-            (*lab).start(),
-            (*lab).size(),
-        )
+    pub unsafe fn begin(&self) -> NormalPageIteratorImpl {
+        let lab = NormalPageSpace::from_mut(self.space()).linear_allocation_buffer_mut();
+        NormalPageIteratorImpl::new(self.payload_start().cast(), lab.start(), lab.size())
     }
 
-    pub unsafe fn payload_start_mut(this: *mut Self) -> *mut u8 {
-        align_address(this.add(1) as *mut u8, ALLOCATION_GRANULARITY)
-    }
+    pub unsafe fn payload_start_mut(&self) -> Ptr<u8> { align_address(self.p().add(1).cast(), ALLOCATION_GRANULARITY) }
 
-    pub unsafe fn payload_start(this: *const Self) -> *const u8 { Self::payload_start_mut(this as *mut Self) }
+    pub unsafe fn payload_start(&self) -> Ptr<u8> { self.payload_start_mut() }
 
-    pub unsafe fn payload_end_mut(this: *mut Self) -> *mut u8 {
-        Self::payload_start_mut(this).add(Self::payload_size())
-    }
+    pub unsafe fn payload_end_mut(&self) -> Ptr<u8> { self.payload_start_mut().add(Self::payload_size()) }
 
-    pub unsafe fn payload_end(this: *const Self) -> *const u8 { Self::payload_end_mut(this as *mut Self) }
+    pub unsafe fn payload_end(&self) -> Ptr<u8> { self.payload_end_mut() }
 }
 
 impl LargePage {
-    pub unsafe fn construct(this: *mut Self, heap: *mut HeapBase, space: *mut BaseSpace, size: usize) {
-        BasePage::construct(this as *mut BasePage, heap, space, BasePagePageType::Large);
-        (*this).payload_size = size;
+    pub unsafe fn construct(&self, heap: Ptr<HeapBase>, space: Ptr<BaseSpace>, size: usize) {
+        BasePage::construct(self, heap, space, BasePagePageType::Large);
+        self.m().payload_size = size;
     }
 
     /// Returns the allocation size required for a payload of size |size|.
     pub unsafe fn allocation_size(payload_size: usize) -> usize { Self::page_header_size().wrapping_add(payload_size) }
 
     /// Allocates a new page in the detached state.
-    pub unsafe fn try_create(page_backend: *mut PageBackend, space: *mut LargePageSpace, size: usize) -> *mut Self {
+    pub unsafe fn try_create(page_backend: Ptr<PageBackend>, space: Ptr<LargePageSpace>, size: usize) -> Ptr<Self> {
         // Ensure that the API-provided alignment guarantees does not violate the
         // internally guaranteed alignment of large page allocations.
         rt::dcheck!(LARGE_OBJECT_SIZE_THRESHOLD <= size);
         let allocation_size = Self::allocation_size(size);
-        let heap = RawHeap::heap(BaseSpace::raw_heap(space as *mut BaseSpace));
-        let memory = PageBackend::try_allocate_large_page_memory(page_backend, allocation_size) as *mut rt::c_void;
+        let heap = space.raw_heap().heap();
+        let memory = page_backend.try_allocate_large_page_memory(allocation_size).cast::<rt::c_void>();
         if memory.is_null() {
-            return ptr::null_mut();
+            return Ptr::null();
         }
-        let page = memory as *mut Self;
-        Self::construct(page, heap, space as *mut BaseSpace, size);
-        BasePage::synchronized_store(page as *mut BasePage);
-        StatsCollector::notify_allocated_memory(
-            HeapBase::stats_collector(BasePage::heap(page as *const BasePage)),
-            allocation_size as isize,
-        );
+        let page = memory.cast::<Self>();
+        page.construct(heap, space.cast(), size);
+        page.synchronized_store();
+        page.heap().stats_collector().notify_allocated_memory(allocation_size as isize);
         page
     }
 
     /// Destroys and frees the page. The page must be detached from the
     /// corresponding space (i.e. be swept when called).
-    pub unsafe fn destroy_with_page(page: *mut Self) {
+    pub unsafe fn destroy_with_page(page: Ptr<Self>) {
         rt::dcheck!(!page.is_null());
-        let heap = BasePage::heap(page as *const BasePage);
-        let payload_size = Self::payload_size(page);
-        Self::destroy(page);
-        let backend = HeapBase::page_backend_mut(heap);
-        StatsCollector::notify_freed_memory(
-            HeapBase::stats_collector(heap),
-            Self::allocation_size(payload_size) as isize,
-        );
-        PageBackend::free_large_page_memory(backend, page as *mut u8);
+        let heap = page.heap();
+        let payload_size = page.payload_size();
+        page.destroy();
+        let backend = heap.page_backend_mut();
+        heap.stats_collector().notify_freed_memory(Self::allocation_size(payload_size) as isize);
+        backend.free_large_page_memory(page.cast());
     }
 
-    pub unsafe fn object_header_mut(this: *mut Self) -> *mut HeapObjectHeader {
-        Self::payload_start_mut(this) as *mut HeapObjectHeader
-    }
+    pub unsafe fn object_header_mut(&self) -> Ptr<HeapObjectHeader> { self.payload_start_mut().cast() }
 
-    pub unsafe fn object_header(this: *const Self) -> *const HeapObjectHeader {
-        Self::payload_start(this) as *const HeapObjectHeader
-    }
+    pub unsafe fn object_header(&self) -> Ptr<HeapObjectHeader> { self.payload_start().cast() }
 
-    pub unsafe fn payload_start_mut(this: *mut Self) -> *mut u8 { (this as *mut u8).add(Self::page_header_size()) }
+    pub unsafe fn payload_start_mut(&self) -> Ptr<u8> { self.p().cast::<u8>().add(Self::page_header_size()) }
 
-    pub unsafe fn payload_start(this: *const Self) -> *const u8 { Self::payload_start_mut(this as *mut Self) }
+    pub unsafe fn payload_start(&self) -> Ptr<u8> { self.payload_start_mut() }
 
-    pub unsafe fn payload_end_mut(this: *mut Self) -> *mut u8 {
-        Self::payload_start_mut(this).add(Self::payload_size(this))
-    }
+    pub unsafe fn payload_end_mut(&self) -> Ptr<u8> { self.payload_start_mut().add(self.payload_size()) }
 
-    pub unsafe fn payload_end(this: *const Self) -> *const u8 { Self::payload_end_mut(this as *mut Self) }
+    pub unsafe fn payload_end(&self) -> Ptr<u8> { self.payload_end_mut() }
 }

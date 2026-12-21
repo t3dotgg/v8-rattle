@@ -18,6 +18,9 @@
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/stat.h
 
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 // Versions of the `struct stat' data structure.
 

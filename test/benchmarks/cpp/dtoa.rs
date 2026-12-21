@@ -4,12 +4,13 @@
 //
 // From test/benchmarks/cpp/dtoa.cc
 
-use crate::lib::memory::{default_delete, make_unique_with_args_fn, unique_ptr};
+use crate::lib::memory::{default_delete, make_unique_with_args_fn_move, unique_ptr};
 use crate::lib::span::span;
 use crate::src::base::numbers::fast_dtoa::{FAST_DTOA_MAXIMAL_LENGTH, FastDtoaMode, fast_dtoa};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::Benchmark;
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
+use rt::{Place as _, Ptr, Text as _};
 
 /// This is a dump from a benchmark (MotionMark suits).
 /// It contains a large number of nontrivial doubles,
@@ -4113,72 +4114,76 @@ pub static TEST_DOUBLES: rt::Const<[f64; 4096]> = rt::Const::new([
     350.7692553422,
 ]);
 
-pub unsafe fn bm_dtoa_shortest(state: *mut State) {
+pub unsafe fn bm_dtoa_shortest_plain(p0: *mut State) { bm_dtoa_shortest(Ptr::new(p0)) }
+
+pub unsafe fn bm_dtoa_shortest(state: Ptr<State>) {
     rt::local!(output, [i8; (FAST_DTOA_MAXIMAL_LENGTH + 10) as usize]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
-    let mut begin = State::begin(state);
-    let end = State::end(state);
-    while begin.ne(&raw const end) {
+    let begin = state.begin();
+    let end = state.end();
+    while begin.ne(end.p()) {
         fast_dtoa(
-            *(TEST_DOUBLES.p() as *const f64).offset((idx % 4096) as isize),
+            *TEST_DOUBLES.p().cast::<f64>().offset((idx % 4096) as isize),
             FastDtoaMode::FAST_DTOA_SHORTEST,
             0,
-            <span<i8>>::from_arr(output),
-            &raw mut length,
-            &raw mut decimal_point,
+            span::from_arr(output),
+            length.p(),
+            decimal_point.p(),
         );
         idx = idx.wrapping_add(1);
-        StateIterator::inc(&raw mut begin);
+        begin.inc();
     }
 }
 
-pub unsafe fn bm_dtoa_six_digits(state: *mut State) {
+pub unsafe fn bm_dtoa_six_digits_plain(p0: *mut State) { bm_dtoa_six_digits(Ptr::new(p0)) }
+
+pub unsafe fn bm_dtoa_six_digits(state: Ptr<State>) {
     rt::local!(output, [i8; (FAST_DTOA_MAXIMAL_LENGTH + 10) as usize]);
     let mut length: i32 = 0;
     let mut decimal_point: i32 = 0;
     let mut idx: u32 = 0;
-    let mut begin = State::begin(state);
-    let end = State::end(state);
-    while begin.ne(&raw const end) {
+    let begin = state.begin();
+    let end = state.end();
+    while begin.ne(end.p()) {
         fast_dtoa(
-            *(TEST_DOUBLES.p() as *const f64).offset((idx % 4096) as isize),
+            *TEST_DOUBLES.p().cast::<f64>().offset((idx % 4096) as isize),
             FastDtoaMode::FAST_DTOA_PRECISION,
             6,
-            <span<i8>>::from_arr(output),
-            &raw mut length,
-            &raw mut decimal_point,
+            span::from_arr(output),
+            length.p(),
+            decimal_point.p(),
         );
         idx = idx.wrapping_add(1);
-        StateIterator::inc(&raw mut begin);
+        begin.inc();
     }
 }
 
-pub static BENCHMARK_UNIQ_2_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_2_BENCHMARK: rt::Late<Ptr<Benchmark>> = rt::Late::zeroed();
 
 pub unsafe fn start_benchmark_uniq_2_benchmark() {
-    *BENCHMARK_UNIQ_2_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_with_args_fn(
-                rt::literal(b"BM_DtoaShortest\0"),
-                &mut Some(bm_dtoa_shortest as unsafe fn(*mut State)),
+    *BENCHMARK_UNIQ_2_BENCHMARK.start().m() = {
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_with_args_fn_move::<16>(
+                Ptr::new(rt::literal(b"BM_DtoaShortest\0")),
+                Ptr::to(&mut Some(bm_dtoa_shortest_plain as unsafe fn(*mut State))),
             ))
             .0,
-        ))
+        )))
     };
 }
 
-pub static BENCHMARK_UNIQ_3_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_3_BENCHMARK: rt::Late<Ptr<Benchmark>> = rt::Late::zeroed();
 
 pub unsafe fn start_benchmark_uniq_3_benchmark() {
-    *BENCHMARK_UNIQ_3_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_with_args_fn(
-                rt::literal(b"BM_DtoaSixDigits\0"),
-                &mut Some(bm_dtoa_six_digits as unsafe fn(*mut State)),
+    *BENCHMARK_UNIQ_3_BENCHMARK.start().m() = {
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_with_args_fn_move::<17>(
+                Ptr::new(rt::literal(b"BM_DtoaSixDigits\0")),
+                Ptr::to(&mut Some(bm_dtoa_six_digits_plain as unsafe fn(*mut State))),
             ))
             .0,
-        ))
+        )))
     };
 }

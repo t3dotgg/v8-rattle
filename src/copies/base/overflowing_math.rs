@@ -5,9 +5,12 @@
 // From src/base/overflowing-math.h
 
 use crate::src::copies::lib::math::{signbit, signbit_f64};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline]
-pub unsafe fn add_with_wraparound_i32(a: i32, b: i32) -> i32 {
+pub unsafe fn add_with_wraparound(a: i32, b: i32) -> i32 {
     let a_unsigned = a as u32;
     let b_unsigned = b as u32;
     let result = a_unsigned.wrapping_add(b_unsigned);

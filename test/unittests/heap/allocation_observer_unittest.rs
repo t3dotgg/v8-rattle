@@ -17,9 +17,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -27,19 +28,21 @@ pub struct UnusedObserver {
     pub base: AllocationObserver,
 }
 
+rt::derives!(UnusedObserver, base: AllocationObserver);
+
 impl UnusedObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AllocationObserver::destroy(this as *mut AllocationObserver); }
+    pub unsafe fn destroy(&self) { AllocationObserver::destroy(self); }
 
     #[inline]
     pub unsafe fn new(step_size: usize) -> Self {
         let mut this = Self { base: AllocationObserver::new(step_size as isize) };
-        this.base.vptr = rt::table!(UNUSED_OBSERVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(UNUSED_OBSERVER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
+    pub unsafe fn step(&self, bytes_allocated: i32, soon_object: usize, size: usize) {
         check!(false, c"false");
     }
 }
@@ -57,13 +60,13 @@ pub static UNUSED_OBSERVER_VTABLE: rt::Const<(rt::VTable<UnusedObserverVtable>,)
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: UnusedObserverVtable {
-        destroy: UnusedObserver::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            UnusedObserver::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        step: UnusedObserver::step,
-        get_next_step_size: |p0| unsafe { AllocationObserver::get_next_step_size(p0 as *mut AllocationObserver) },
+        step: |p0, p1, p2, p3| unsafe { (*p0).step(p1, p2, p3) },
+        get_next_step_size: |p0| unsafe { Ptr::new(p0 as *mut AllocationObserver).get_next_step_size() },
     },
 },));
 
@@ -73,60 +76,44 @@ pub struct AllocationObserverTestAddAndRemoveUnusedObserversTest {
     pub base: Test,
 }
 
+rt::derives!(AllocationObserverTestAddAndRemoveUnusedObserversTest, base: Test);
+
 impl AllocationObserverTestAddAndRemoveUnusedObserversTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(AllocationCounter, counter = AllocationCounter::new());
-        check_eq_3!(
-            usize::MAX,
-            AllocationCounter::next_bytes(&raw const counter),
-            c"(18446744073709551615UL) == counter.NextBytes()"
-        );
+        check_eq!(usize::MAX, counter.next_bytes(), c"(18446744073709551615UL) == counter.NextBytes()");
         let mut observer100 = UnusedObserver::new(100);
         let mut observer200 = UnusedObserver::new(200);
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer200 as *mut AllocationObserver);
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 200);
-        rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 200");
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer100 as *mut AllocationObserver);
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 100);
-        rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 100");
-        AllocationCounter::advance_allocation_observers(&raw mut counter, 90);
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 10);
-        rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 10");
-        AllocationCounter::remove_allocation_observer(
-            &raw mut counter,
-            &raw mut observer100 as *mut AllocationObserver,
-        );
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 110);
-        rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 110");
-        AllocationCounter::remove_allocation_observer(
-            &raw mut counter,
-            &raw mut observer200 as *mut AllocationObserver,
-        );
-        check_eq_3!(
-            usize::MAX,
-            AllocationCounter::next_bytes(&raw const counter),
-            c"(18446744073709551615UL) == counter.NextBytes()"
-        );
+        counter.add_allocation_observer(observer200.p().cast());
+        check_eq_3!(counter.next_bytes(), 200, c"counter.NextBytes() == 200");
+        counter.add_allocation_observer(observer100.p().cast());
+        check_eq_3!(counter.next_bytes(), 100, c"counter.NextBytes() == 100");
+        counter.advance_allocation_observers(90);
+        check_eq_3!(counter.next_bytes(), 10, c"counter.NextBytes() == 10");
+        counter.remove_allocation_observer(observer100.p().cast());
+        check_eq_3!(counter.next_bytes(), 110, c"counter.NextBytes() == 110");
+        counter.remove_allocation_observer(observer200.p().cast());
+        check_eq!(usize::MAX, counter.next_bytes(), c"(18446744073709551615UL) == counter.NextBytes()");
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddAndRemoveUnusedObservers".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 24)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), 24), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), 24), UniquePtrAllocationObserverTestAddAndRemoveUnusedObserversTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestAddAndRemoveUnusedObserversTest>(TestFactoryImpl::<AllocationObserverTestAddAndRemoveUnusedObserversTest>::new_allocation_observer_test_add_and_remove_unused_observers_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AllocationObserverTest".p(), rt::zeroed!(allocator<i8>))).0), c"AddAndRemoveUnusedObservers".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 24)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), 24), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), 24), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestAddAndRemoveUnusedObserversTest>(TestFactoryImpl::<AllocationObserverTestAddAndRemoveUnusedObserversTest>::new_allocation_observer_test_add_and_remove_unused_observers_test())).0).release().cast())
     };
 }
 
 impl AllocationObserverTestAddAndRemoveUnusedObserversTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ALLOCATION_OBSERVER_TEST_ADD_AND_REMOVE_UNUSED_OBSERVERS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ALLOCATION_OBSERVER_TEST_ADD_AND_REMOVE_UNUSED_OBSERVERS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -147,15 +134,18 @@ pub static ALLOCATION_OBSERVER_TEST_ADD_AND_REMOVE_UNUSED_OBSERVERS_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AllocationObserverTestAddAndRemoveUnusedObserversTestVtable {
-        destroy: AllocationObserverTestAddAndRemoveUnusedObserversTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AllocationObserverTestAddAndRemoveUnusedObserversTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AllocationObserverTestAddAndRemoveUnusedObserversTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -169,9 +159,11 @@ pub struct VerifyStepObserver {
     pub expected_size: usize,
 }
 
+rt::derives!(VerifyStepObserver, base: AllocationObserver);
+
 impl VerifyStepObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AllocationObserver::destroy(this as *mut AllocationObserver); }
+    pub unsafe fn destroy(&self) { AllocationObserver::destroy(self); }
 
     #[inline]
     pub unsafe fn new(step_size: usize) -> Self {
@@ -182,30 +174,30 @@ impl VerifyStepObserver {
             expected_bytes_allocated: 0,
             expected_size: 0,
         };
-        this.base.vptr = rt::table!(VERIFY_STEP_OBSERVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(VERIFY_STEP_OBSERVER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
-        check!(!(*this).do_not_invoke, c"!do_not_invoke_");
-        (*this).invocations = (*this).invocations.wrapping_add(1);
-        check_eq!((*this).expected_bytes_allocated, bytes_allocated, c"expected_bytes_allocated_ == bytes_allocated");
-        check_eq_3!((*this).expected_size, size, c"expected_size_ == size");
+    pub unsafe fn step(&self, bytes_allocated: i32, soon_object: usize, size: usize) {
+        check!(!self.do_not_invoke, c"!do_not_invoke_");
+        self.m().invocations = self.invocations.wrapping_add(1);
+        check_eq!(self.expected_bytes_allocated, bytes_allocated, c"expected_bytes_allocated_ == bytes_allocated");
+        check_eq!(self.expected_size, size, c"expected_size_ == size");
     }
 
     #[inline]
-    pub unsafe fn expect_no_invocation(this: *mut Self) { (*this).do_not_invoke = true; }
+    pub unsafe fn expect_no_invocation(&self) { self.m().do_not_invoke = true; }
 
     #[inline]
-    pub unsafe fn expect(this: *mut Self, expected_bytes_allocated: i32, expected_size: usize) {
-        (*this).do_not_invoke = false;
-        (*this).expected_bytes_allocated = expected_bytes_allocated;
-        (*this).expected_size = expected_size;
+    pub unsafe fn expect(&self, expected_bytes_allocated: i32, expected_size: usize) {
+        self.m().do_not_invoke = false;
+        self.m().expected_bytes_allocated = expected_bytes_allocated;
+        self.m().expected_size = expected_size;
     }
 
     #[inline]
-    pub unsafe fn invocations(this: *mut Self) -> i32 { (*this).invocations }
+    pub unsafe fn invocations(&self) -> i32 { self.invocations }
 }
 
 #[repr(C)]
@@ -222,13 +214,13 @@ pub static VERIFY_STEP_OBSERVER_VTABLE: rt::Const<(rt::VTable<VerifyStepObserver
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: VerifyStepObserverVtable {
-            destroy: VerifyStepObserver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                VerifyStepObserver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            step: VerifyStepObserver::step,
-            get_next_step_size: |p0| unsafe { AllocationObserver::get_next_step_size(p0 as *mut AllocationObserver) },
+            step: |p0, p1, p2, p3| unsafe { (*p0).step(p1, p2, p3) },
+            get_next_step_size: |p0| unsafe { Ptr::new(p0 as *mut AllocationObserver).get_next_step_size() },
         },
     },));
 
@@ -238,88 +230,92 @@ pub struct AllocationObserverTestStepTest {
     pub base: Test,
 }
 
+rt::derives!(AllocationObserverTestStepTest, base: Test);
+
 impl AllocationObserverTestStepTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(AllocationCounter, counter = AllocationCounter::new());
-        check_eq_3!(
-            usize::MAX,
-            AllocationCounter::next_bytes(&raw const counter),
-            c"(18446744073709551615UL) == counter.NextBytes()"
-        );
+        check_eq!(usize::MAX, counter.next_bytes(), c"(18446744073709551615UL) == counter.NextBytes()");
         let some_object_address: usize = 8;
         let mut observer100 = VerifyStepObserver::new(100);
         let mut observer200 = VerifyStepObserver::new(200);
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer100 as *mut AllocationObserver);
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer200 as *mut AllocationObserver);
-        VerifyStepObserver::expect(&raw mut observer100, 90, 8);
-        VerifyStepObserver::expect_no_invocation(&raw mut observer200);
-        AllocationCounter::advance_allocation_observers(&raw mut counter, 90);
-        AllocationCounter::invoke_allocation_observers(&raw mut counter, some_object_address, 8, 10);
-        check_eq!(VerifyStepObserver::invocations(&raw mut observer100), 1, c"observer100.Invocations() == 1");
-        check_eq!(VerifyStepObserver::invocations(&raw mut observer200), 0, c"observer200.Invocations() == 0");
+        counter.add_allocation_observer(observer100.p().cast());
+        counter.add_allocation_observer(observer200.p().cast());
+        observer100.expect(90, 8);
+        observer200.expect_no_invocation();
+        counter.advance_allocation_observers(90);
+        counter.invoke_allocation_observers(some_object_address, 8, 10);
+        check_eq!(observer100.invocations(), 1, c"observer100.Invocations() == 1");
+        check_eq!(observer200.invocations(), 0, c"observer200.Invocations() == 0");
         // aligned_object_size
         // smallest step size
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 10 + 100);
+        let _cmp = cmp_eq_impl_i32_lhs(counter.next_bytes(), 10 + 100);
         rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 10 + 100");
-        VerifyStepObserver::expect(&raw mut observer100, 90, 16);
-        VerifyStepObserver::expect(&raw mut observer200, 180, 16);
-        AllocationCounter::advance_allocation_observers(&raw mut counter, 90);
-        AllocationCounter::invoke_allocation_observers(&raw mut counter, some_object_address, 16, 20);
-        check_eq!(VerifyStepObserver::invocations(&raw mut observer100), 2, c"observer100.Invocations() == 2");
-        check_eq!(VerifyStepObserver::invocations(&raw mut observer200), 1, c"observer200.Invocations() == 1");
+        observer100.expect(90, 16);
+        observer200.expect(180, 16);
+        counter.advance_allocation_observers(90);
+        counter.invoke_allocation_observers(some_object_address, 16, 20);
+        check_eq!(observer100.invocations(), 2, c"observer100.Invocations() == 2");
+        check_eq!(observer200.invocations(), 1, c"observer200.Invocations() == 1");
         // aligned_object_size
         // smallest step size
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 20 + 100);
+        let _cmp = cmp_eq_impl_i32_lhs(counter.next_bytes(), 20 + 100);
         rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 20 + 100");
     }
 }
 
-pub static ALLOCATION_OBSERVER_TEST_STEP_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ALLOCATION_OBSERVER_TEST_STEP_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_allocation_observer_test_step_test_test_info() {
-    *ALLOCATION_OBSERVER_TEST_STEP_TEST_TEST_INFO.start() = {
+    *ALLOCATION_OBSERVER_TEST_STEP_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Step".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"AllocationObserverTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Step".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/heap/allocation-observer-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    78,
                 ))
                 .0,
-                78,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/allocation-observer-unittest.cc".p(),
                 78,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(),
+                c"../../test/unittests/heap/allocation-observer-unittest.cc".p(),
                 78,
             ),
-            UniquePtrAllocationObserverTestStepTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestStepTest>(
                     TestFactoryImpl::<AllocationObserverTestStepTest>::new_allocation_observer_test_step_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl AllocationObserverTestStepTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ALLOCATION_OBSERVER_TEST_STEP_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ALLOCATION_OBSERVER_TEST_STEP_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -338,15 +334,18 @@ pub static ALLOCATION_OBSERVER_TEST_STEP_TEST_VTABLE: rt::Const<(rt::VTable<Allo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AllocationObserverTestStepTestVtable {
-            destroy: AllocationObserverTestStepTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AllocationObserverTestStepTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: AllocationObserverTestStepTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -354,24 +353,26 @@ pub static ALLOCATION_OBSERVER_TEST_STEP_TEST_VTABLE: rt::Const<(rt::VTable<Allo
 #[derive(Clone, Copy)]
 pub struct RecursiveAddObserver {
     pub base: AllocationObserver,
-    pub counter: *mut AllocationCounter,
-    pub observer: *mut AllocationObserver,
+    pub counter: Ptr<AllocationCounter>,
+    pub observer: Ptr<AllocationObserver>,
 }
+
+rt::derives!(RecursiveAddObserver, base: AllocationObserver);
 
 impl RecursiveAddObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AllocationObserver::destroy(this as *mut AllocationObserver); }
+    pub unsafe fn destroy(&self) { AllocationObserver::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(step_size: usize, counter: *mut AllocationCounter, observer: *mut AllocationObserver) -> Self {
+    pub unsafe fn new(step_size: usize, counter: Ptr<AllocationCounter>, observer: Ptr<AllocationObserver>) -> Self {
         let mut this = Self { base: AllocationObserver::new(step_size as isize), counter, observer };
-        this.base.vptr = rt::table!(RECURSIVE_ADD_OBSERVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(RECURSIVE_ADD_OBSERVER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
-        AllocationCounter::add_allocation_observer((*this).counter, (*this).observer);
+    pub unsafe fn step(&self, bytes_allocated: i32, soon_object: usize, size: usize) {
+        self.counter.add_allocation_observer(self.observer);
     }
 }
 
@@ -389,13 +390,13 @@ pub static RECURSIVE_ADD_OBSERVER_VTABLE: rt::Const<(rt::VTable<RecursiveAddObse
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RecursiveAddObserverVtable {
-            destroy: RecursiveAddObserver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RecursiveAddObserver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            step: RecursiveAddObserver::step,
-            get_next_step_size: |p0| unsafe { AllocationObserver::get_next_step_size(p0 as *mut AllocationObserver) },
+            step: |p0, p1, p2, p3| unsafe { (*p0).step(p1, p2, p3) },
+            get_next_step_size: |p0| unsafe { Ptr::new(p0 as *mut AllocationObserver).get_next_step_size() },
         },
     },));
 
@@ -405,42 +406,42 @@ pub struct AllocationObserverTestRecursiveAddTest {
     pub base: Test,
 }
 
+rt::derives!(AllocationObserverTestRecursiveAddTest, base: Test);
+
 impl AllocationObserverTestRecursiveAddTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(AllocationCounter, counter = AllocationCounter::new());
         let some_object_address: usize = 8;
         let mut observer50 = UnusedObserver::new(50);
-        let mut observer100 =
-            RecursiveAddObserver::new(100, &raw mut counter, &raw mut observer50 as *mut AllocationObserver);
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer100 as *mut AllocationObserver);
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 100);
-        rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 100");
-        AllocationCounter::advance_allocation_observers(&raw mut counter, 90);
-        AllocationCounter::invoke_allocation_observers(&raw mut counter, some_object_address, 10, 10);
+        let mut observer100 = RecursiveAddObserver::new(100, counter.p(), observer50.p().cast());
+        counter.add_allocation_observer(observer100.p().cast());
+        check_eq_3!(counter.next_bytes(), 100, c"counter.NextBytes() == 100");
+        counter.advance_allocation_observers(90);
+        counter.invoke_allocation_observers(some_object_address, 10, 10);
         // aligned_object_size
         // smallest step size
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 10 + 50);
+        let _cmp = cmp_eq_impl_i32_lhs(counter.next_bytes(), 10 + 50);
         rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 10 + 50");
     }
 }
 
-pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_allocation_observer_test_recursive_add_test_test_info() {
-    *ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RecursiveAdd".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 127)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), 127), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), 127), UniquePtrAllocationObserverTestRecursiveAddTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestRecursiveAddTest>(TestFactoryImpl::<AllocationObserverTestRecursiveAddTest>::new_allocation_observer_test_recursive_add_test())).0) as *mut TestFactoryBase)
+    *ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AllocationObserverTest".p(), rt::zeroed!(allocator<i8>))).0), c"RecursiveAdd".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 127)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), 127), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), 127), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestRecursiveAddTest>(TestFactoryImpl::<AllocationObserverTestRecursiveAddTest>::new_allocation_observer_test_recursive_add_test())).0).release().cast())
     };
 }
 
 impl AllocationObserverTestRecursiveAddTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -460,15 +461,18 @@ pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AllocationObserverTestRecursiveAddTestVtable {
-        destroy: AllocationObserverTestRecursiveAddTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AllocationObserverTestRecursiveAddTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AllocationObserverTestRecursiveAddTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -476,24 +480,26 @@ pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_ADD_TEST_VTABLE: rt::Const<(
 #[derive(Clone, Copy)]
 pub struct RecursiveRemoveObserver {
     pub base: AllocationObserver,
-    pub counter: *mut AllocationCounter,
-    pub observer: *mut AllocationObserver,
+    pub counter: Ptr<AllocationCounter>,
+    pub observer: Ptr<AllocationObserver>,
 }
+
+rt::derives!(RecursiveRemoveObserver, base: AllocationObserver);
 
 impl RecursiveRemoveObserver {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AllocationObserver::destroy(this as *mut AllocationObserver); }
+    pub unsafe fn destroy(&self) { AllocationObserver::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(step_size: usize, counter: *mut AllocationCounter, observer: *mut AllocationObserver) -> Self {
+    pub unsafe fn new(step_size: usize, counter: Ptr<AllocationCounter>, observer: Ptr<AllocationObserver>) -> Self {
         let mut this = Self { base: AllocationObserver::new(step_size as isize), counter, observer };
-        this.base.vptr = rt::table!(RECURSIVE_REMOVE_OBSERVER_VTABLE);
+        this.vptr = Ptr::new(rt::table!(RECURSIVE_REMOVE_OBSERVER_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn step(this: *mut Self, bytes_allocated: i32, soon_object: usize, size: usize) {
-        AllocationCounter::remove_allocation_observer((*this).counter, (*this).observer);
+    pub unsafe fn step(&self, bytes_allocated: i32, soon_object: usize, size: usize) {
+        self.counter.remove_allocation_observer(self.observer);
     }
 }
 
@@ -511,13 +517,13 @@ pub static RECURSIVE_REMOVE_OBSERVER_VTABLE: rt::Const<(rt::VTable<RecursiveRemo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RecursiveRemoveObserverVtable {
-            destroy: RecursiveRemoveObserver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RecursiveRemoveObserver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            step: RecursiveRemoveObserver::step,
-            get_next_step_size: |p0| unsafe { AllocationObserver::get_next_step_size(p0 as *mut AllocationObserver) },
+            step: |p0, p1, p2, p3| unsafe { (*p0).step(p1, p2, p3) },
+            get_next_step_size: |p0| unsafe { Ptr::new(p0 as *mut AllocationObserver).get_next_step_size() },
         },
     },));
 
@@ -527,43 +533,43 @@ pub struct AllocationObserverTestRecursiveRemoveTest {
     pub base: Test,
 }
 
+rt::derives!(AllocationObserverTestRecursiveRemoveTest, base: Test);
+
 impl AllocationObserverTestRecursiveRemoveTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(AllocationCounter, counter = AllocationCounter::new());
         let some_object_address: usize = 8;
         let mut observer75 = UnusedObserver::new(75);
-        let mut observer50 =
-            RecursiveRemoveObserver::new(50, &raw mut counter, &raw mut observer75 as *mut AllocationObserver);
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer50 as *mut AllocationObserver);
-        AllocationCounter::add_allocation_observer(&raw mut counter, &raw mut observer75 as *mut AllocationObserver);
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 50);
-        rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 50");
-        AllocationCounter::advance_allocation_observers(&raw mut counter, 40);
-        AllocationCounter::invoke_allocation_observers(&raw mut counter, some_object_address, 10, 10);
+        let mut observer50 = RecursiveRemoveObserver::new(50, counter.p(), observer75.p().cast());
+        counter.add_allocation_observer(observer50.p().cast());
+        counter.add_allocation_observer(observer75.p().cast());
+        check_eq_3!(counter.next_bytes(), 50, c"counter.NextBytes() == 50");
+        counter.advance_allocation_observers(40);
+        counter.invoke_allocation_observers(some_object_address, 10, 10);
         // aligned_object_size
         // smallest step size
-        let _cmp = cmp_eq_impl_i32_lhs(AllocationCounter::next_bytes(&raw const counter), 10 + 50);
+        let _cmp = cmp_eq_impl_i32_lhs(counter.next_bytes(), 10 + 50);
         rt::check!(_cmp, v8_fatal, c"counter.NextBytes() == 10 + 50");
     }
 }
 
-pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_allocation_observer_test_recursive_remove_test_test_info() {
-    *ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AllocationObserverTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"RecursiveRemove".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 161)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), 161), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".as_ptr(), 161), UniquePtrAllocationObserverTestRecursiveRemoveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestRecursiveRemoveTest>(TestFactoryImpl::<AllocationObserverTestRecursiveRemoveTest>::new_allocation_observer_test_recursive_remove_test())).0) as *mut TestFactoryBase)
+    *ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AllocationObserverTest".p(), rt::zeroed!(allocator<i8>))).0), c"RecursiveRemove".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 161)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), 161), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/heap/allocation-observer-unittest.cc".p(), 161), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAllocationObserverTestRecursiveRemoveTest>(TestFactoryImpl::<AllocationObserverTestRecursiveRemoveTest>::new_allocation_observer_test_recursive_remove_test())).0).release().cast())
     };
 }
 
 impl AllocationObserverTestRecursiveRemoveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -583,14 +589,17 @@ pub static ALLOCATION_OBSERVER_TEST_RECURSIVE_REMOVE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AllocationObserverTestRecursiveRemoveTestVtable {
-        destroy: AllocationObserverTestRecursiveRemoveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AllocationObserverTestRecursiveRemoveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AllocationObserverTestRecursiveRemoveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

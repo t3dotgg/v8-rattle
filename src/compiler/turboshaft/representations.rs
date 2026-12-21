@@ -14,7 +14,9 @@ use crate::src::base::logging::unreachable;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::{SYSTEM_POINTER_SIZE, SYSTEM_POINTER_SIZE_LOG2, TAGGED_SIZE_LOG2};
 use crate::src::compiler::operator::OpShl;
+use crate::src::compiler::turboshaft::operations::EqWithLhs;
 use crate::src::compiler::turboshaft::utils::Encode;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Optional register representation.
 #[repr(C)]
@@ -172,6 +174,8 @@ rt::forward!(MaybeRegisterRepresentation as New: new() -> Self = Self::new);
 pub struct RegisterRepresentation {
     pub base: MaybeRegisterRepresentation,
 }
+
+rt::derives!(RegisterRepresentation, base: MaybeRegisterRepresentation);
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -374,6 +378,8 @@ pub struct WordRepresentation {
     pub base: RegisterRepresentation,
 }
 
+rt::derives!(WordRepresentation, base: RegisterRepresentation);
+
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum WordRepresentationEnum {
@@ -444,6 +450,8 @@ impl WordRepresentation {
 pub struct FloatRepresentation {
     pub base: RegisterRepresentation,
 }
+
+rt::derives!(FloatRepresentation, base: RegisterRepresentation);
 
 pub type FloatRepresentationEnum = u8;
 pub mod float_representation_enum {
@@ -796,6 +804,8 @@ pub unsafe fn eq_memory_representation(a: MemoryRepresentation, b: MemoryReprese
     a.value() == b.value()
 }
 
+rt::forward!(MemoryRepresentation as EqWithLhs: eq(a: Self, b: Self) -> bool = eq_memory_representation);
+
 #[inline(always)]
 pub unsafe fn ne_memory_representation(a: MemoryRepresentation, b: MemoryRepresentation) -> bool {
     a.value() != b.value()
@@ -819,49 +829,49 @@ pub unsafe fn hash_value_memory_representation(rep: MemoryRepresentation) -> usi
 
 rt::forward!(MemoryRepresentation as HashValueWithId: hash_value(rep: Self) -> usize = hash_value_memory_representation);
 
-pub unsafe fn print_maybe_register_representation(os: *mut ostream, rep: MaybeRegisterRepresentation) -> *mut ostream {
+pub unsafe fn print_maybe_register_representation(os: Ptr<ostream>, rep: MaybeRegisterRepresentation) -> Ptr<ostream> {
     match rep.to_maybe_register_representation_enum() {
-        0 => return print_str(os, c"Word32".as_ptr()),
-        1 => return print_str(os, c"Word64".as_ptr()),
-        2 => return print_str(os, c"Float32".as_ptr()),
-        3 => return print_str(os, c"Float64".as_ptr()),
-        4 => return print_str(os, c"Tagged".as_ptr()),
-        5 => return print_str(os, c"Compressed".as_ptr()),
-        6 => return print_str(os, c"Simd128".as_ptr()),
-        7 => return print_str(os, c"Simd256".as_ptr()),
-        8 => return print_str(os, c"None".as_ptr()),
+        0 => return print_str(os, c"Word32".p()),
+        1 => return print_str(os, c"Word64".p()),
+        2 => return print_str(os, c"Float32".p()),
+        3 => return print_str(os, c"Float64".p()),
+        4 => return print_str(os, c"Tagged".p()),
+        5 => return print_str(os, c"Compressed".p()),
+        6 => return print_str(os, c"Simd128".p()),
+        7 => return print_str(os, c"Simd256".p()),
+        8 => return print_str(os, c"None".p()),
         _ => {}
     }
     unreachable!()
 }
 
-pub unsafe fn print_memory_representation(os: *mut ostream, rep: MemoryRepresentation) -> *mut ostream {
+pub unsafe fn print_memory_representation(os: Ptr<ostream>, rep: MemoryRepresentation) -> Ptr<ostream> {
     match rep.to_memory_representation_enum() {
-        0 => return print_str(os, c"Int8".as_ptr()),
-        1 => return print_str(os, c"Uint8".as_ptr()),
-        2 => return print_str(os, c"Int16".as_ptr()),
-        3 => return print_str(os, c"Uint16".as_ptr()),
-        4 => return print_str(os, c"Int32".as_ptr()),
-        5 => return print_str(os, c"Uint32".as_ptr()),
-        6 => return print_str(os, c"Int64".as_ptr()),
-        7 => return print_str(os, c"Uint64".as_ptr()),
-        8 => return print_str(os, c"Float16".as_ptr()),
-        9 => return print_str(os, c"Float32".as_ptr()),
-        10 => return print_str(os, c"Float64".as_ptr()),
-        11 => return print_str(os, c"AnyTagged".as_ptr()),
-        12 => return print_str(os, c"TaggedPointer".as_ptr()),
-        13 => return print_str(os, c"TaggedSigned".as_ptr()),
-        14 => return print_str(os, c"AnyUncompressedTagged".as_ptr()),
-        15 => return print_str(os, c"UncompressedTaggedPointer".as_ptr()),
-        16 => return print_str(os, c"UncompressedTaggedSigned".as_ptr()),
-        17 => return print_str(os, c"ProtectedPointer".as_ptr()),
-        19 => return print_str(os, c"SandboxedPointer".as_ptr()),
-        18 => return print_str(os, c"TrustedPointer".as_ptr()),
-        20 => return print_str(os, c"Simd128".as_ptr()),
-        21 => return print_str(os, c"Simd256".as_ptr()),
+        0 => return print_str(os, c"Int8".p()),
+        1 => return print_str(os, c"Uint8".p()),
+        2 => return print_str(os, c"Int16".p()),
+        3 => return print_str(os, c"Uint16".p()),
+        4 => return print_str(os, c"Int32".p()),
+        5 => return print_str(os, c"Uint32".p()),
+        6 => return print_str(os, c"Int64".p()),
+        7 => return print_str(os, c"Uint64".p()),
+        8 => return print_str(os, c"Float16".p()),
+        9 => return print_str(os, c"Float32".p()),
+        10 => return print_str(os, c"Float64".p()),
+        11 => return print_str(os, c"AnyTagged".p()),
+        12 => return print_str(os, c"TaggedPointer".p()),
+        13 => return print_str(os, c"TaggedSigned".p()),
+        14 => return print_str(os, c"AnyUncompressedTagged".p()),
+        15 => return print_str(os, c"UncompressedTaggedPointer".p()),
+        16 => return print_str(os, c"UncompressedTaggedSigned".p()),
+        17 => return print_str(os, c"ProtectedPointer".p()),
+        19 => return print_str(os, c"SandboxedPointer".p()),
+        18 => return print_str(os, c"TrustedPointer".p()),
+        20 => return print_str(os, c"Simd128".p()),
+        21 => return print_str(os, c"Simd256".p()),
         _ => {}
     }
     unreachable!()
 }
 
-rt::forward!(*mut ostream as OpShl<MemoryRepresentation>: op_shl(os: Self, rep: MemoryRepresentation) -> Self = print_memory_representation);
+rt::forward!(Ptr<ostream> as OpShl<MemoryRepresentation>: op_shl(os: Self, rep: MemoryRepresentation) -> Self = print_memory_representation);

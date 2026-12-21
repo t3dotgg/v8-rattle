@@ -22,7 +22,7 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NameProvider {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl NameProvider {
@@ -41,11 +41,11 @@ pub struct NameProviderVtable {
     pub get_human_readable_name: unsafe extern "C" fn(*const NameProvider) -> *const i8,
 }
 
-unsafe extern "C" fn name_provider_vtable_destroy(p0: *mut NameProvider) { NameProvider::destroy(p0) }
+unsafe extern "C" fn name_provider_vtable_destroy(p0: *mut NameProvider) { (*p0).destroy() }
 
 unsafe extern "C" fn name_provider_vtable_delete(p0: *mut NameProvider) {
-    NameProvider::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn name_provider_vtable_get_human_readable_name(p0: *const NameProvider) -> *const i8 {

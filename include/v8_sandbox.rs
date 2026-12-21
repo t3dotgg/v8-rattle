@@ -9,8 +9,9 @@ use crate::include::v8_internal::{
     Internals,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, atomic};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
 use crate::src::copies::lib::atomic::atomic_load_explicit;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A pointer tag used for wrapping and unwrapping `CppHeap` pointers as used
 /// with JS API wrapper objects that rely on `v8::Object::Wrap()` and
@@ -91,19 +92,19 @@ pub struct SandboxHardwareSupport {
 }
 
 #[inline(always)]
-pub unsafe fn get_cpp_heap_pointer_table_base(isolate: *mut Isolate) -> *mut usize {
-    let addr = (isolate as usize).wrapping_add(Internals::ISOLATE_CPP_HEAP_POINTER_TABLE_OFFSET as usize)
+pub unsafe fn get_cpp_heap_pointer_table_base(isolate: Ptr<Isolate>) -> Ptr<usize> {
+    let addr = (isolate.raw() as usize).wrapping_add(Internals::ISOLATE_CPP_HEAP_POINTER_TABLE_OFFSET as usize)
         + Internals::EXTERNAL_ENTITY_TABLE_BASE_POINTER_OFFSET as usize;
-    *(addr as *mut *mut usize)
+    *Ptr::new(addr as *mut Ptr<usize>)
 }
 
 #[inline(always)]
 pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     heap_object_ptr: usize,
     offset: i32,
     tag_range: CppHeapPointerTagRange,
-) -> *mut T {
+) -> Ptr<T> {
     // This is a specialized version of the CppHeapPointerTable accessors
     // which (1) allows the code to be inlined into the callers for performance
     // and (2) is optimized for code size as there are a huge number of callers
@@ -111,8 +112,8 @@ pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
 
     let handle = Internals::read_raw_field::<u32>(heap_object_ptr, offset);
     let index = handle >> EXTERNAL_POINTER_INDEX_SHIFT;
-    let table = get_cpp_heap_pointer_table_base(isolate) as *const usize;
-    let ptr = table.offset(index as isize) as *const atomic<usize, AtomicBaseTrue<usize>>;
+    let table = get_cpp_heap_pointer_table_base(isolate);
+    let ptr = table.offset(index as isize).cast::<atomic<usize, __atomic_base<usize>>>();
     let entry = atomic_load_explicit(ptr, MEMORY_ORDER_RELAXED);
     // Note: the cast to uint32_t is important here. Otherwise, the uint16_t's
     // would be promoted to int in the range check below, which would result in
@@ -130,7 +131,7 @@ pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
     // Avoid DCE of the entry logic using volatile.
     let mut safe_entry: usize = 0;
     if actual_tag >= first_tag && actual_tag <= last_tag {
-        rt::store_volatile(&raw mut safe_entry, entry >> CPP_HEAP_POINTER_PAYLOAD_SHIFT);
+        rt::store_volatile(safe_entry.p(), entry >> CPP_HEAP_POINTER_PAYLOAD_SHIFT);
     } else {
         // If the type check failed, we simply return nullptr here. That way:
         //  1. The null handle always results in nullptr being returned here, which
@@ -151,9 +152,9 @@ pub unsafe fn read_cpp_heap_pointer_field<T: Copy>(
         //     `csel x0, x10, x8, lo` instruction.
         //  3. The machine code sequence ends up being pretty short, which is
         //     important here as this code will be inlined into a lot of functions.
-        rt::store_volatile(&raw mut safe_entry, 0usize);
+        rt::store_volatile(safe_entry.p(), 0usize);
     }
-    rt::load_volatile(&raw mut safe_entry) as *mut T
+    Ptr::new(rt::load_volatile(safe_entry.p()) as *mut T)
 }
 
 /// TODO(saelo): temporary workaround needed to introduce range-based type

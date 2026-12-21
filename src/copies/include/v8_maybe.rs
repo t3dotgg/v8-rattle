@@ -12,7 +12,7 @@ use crate::imports::{
 };
 use crate::include::v8_maybe::{Maybe, NullMaybeType};
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
-use crate::lib::optional::optional;
+use crate::lib::optional::{optional_2, optional_3};
 use crate::lib::string::string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -28,12 +28,17 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedDate::ParsedDate;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedDateTime::ParsedDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedZonedDateTime::ParsedZonedDateTime;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::PartialDate;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDateTime::PartialDateTime;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDuration::PartialDuration;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialZonedDateTime::PartialZonedDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::PlainDate;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::PlainDateTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainTime::PlainTime;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TimeZone::TimeZone;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::Unit;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime;
 use crate::lib::utility::pair;
 use crate::lib::vector::vector;
@@ -61,265 +66,368 @@ use crate::src::objects::js_segmenter::JSSegmenterGranularity;
 use crate::src::objects::js_temporal_objects::{CombinedRecord, RelativeTo};
 use crate::src::objects::managed::CppGCManagedPtr;
 use crate::src::objects::objects::ComparisonResult;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Maybe<Formattable> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_18(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { dispose_18(self.value.p().raw()); }
 
     #[inline(always)]
-    pub unsafe fn construct_from_null_maybe_type_formattable(this: *mut Self, p1: NullMaybeType) {
-        (*this).has_value = false;
-        construct_5(&raw mut (*this).value);
+    pub unsafe fn construct_from_null_maybe_type(&self, p1: NullMaybeType) {
+        self.m().has_value = false;
+        construct_5(self.value.p().raw());
     }
 
     /// Converts this Maybe<> to a value of type T. If this Maybe<> is
     /// nothing (empty), |false| is returned and |out| is left untouched.
     #[inline(always)]
-    pub unsafe fn to_formattable(this: *const Self, out: *mut Formattable) -> bool {
-        if Self::is_just_2(this) {
-            assign_formattable(out, &raw const (*this).value);
+    pub unsafe fn to_formattable(&self, out: Ptr<Formattable>) -> bool {
+        if self.is_just_2() {
+            assign_formattable(out.raw(), self.value.p().raw());
         }
-        Self::is_just_2(this)
+        self.is_just_2()
     }
 
     #[inline]
-    pub unsafe fn construct_with_value_formattable(this: *mut Self, t: *const Formattable) {
-        (*this).has_value = true;
-        construct_copy_formattable(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_value_formattable(&self, t: Ptr<Formattable>) {
+        self.m().has_value = true;
+        construct_copy_formattable(self.value.p().raw(), t.raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_move_formattable(this: *mut Self, t: *mut Formattable) {
-        (*this).has_value = true;
-        construct_copy_formattable(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_move(&self, t: Ptr<Formattable>) {
+        self.m().has_value = true;
+        construct_copy_formattable(self.value.p().raw(), t.raw());
     }
 }
 
 impl Maybe<Locale> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_9(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { dispose_9(self.value.p().raw()); }
 
     #[inline]
-    pub unsafe fn construct_locale(this: *mut Self) {
-        (*this).has_value = false;
-        construct_3(&raw mut (*this).value);
+    pub unsafe fn construct(&self) {
+        self.m().has_value = false;
+        construct_3(self.value.p().raw());
     }
 
     /// Converts this Maybe<> to a value of type T. If this Maybe<> is
     /// nothing (empty), V8 will crash the process.
     #[inline(always)]
-    pub unsafe fn from_just_locale(ret: *mut Locale, this: *const Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_locale(&self, ret: Ptr<Locale>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        construct_copy(ret, &raw const (*this).value);
+        construct_copy(ret.raw(), self.value.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_value_locale(this: *mut Self, t: *const Locale) {
-        (*this).has_value = true;
-        construct_copy(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_value_locale(&self, t: Ptr<Locale>) {
+        self.m().has_value = true;
+        construct_copy(self.value.p().raw(), t.raw());
     }
 }
 
 impl Maybe<UnicodeString> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_12(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { dispose_12(self.value.p().raw()); }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_unicode_string(p1: NullMaybeType) -> Self {
-        let mut this = Self { has_value: false, value: rt::room!(UnicodeString) };
-        UnicodeString::construct(&raw mut this.value);
+        let this = Self { has_value: false, value: rt::room!(UnicodeString) };
+        this.value.construct();
         this
     }
 
     #[inline(always)]
-    pub unsafe fn from_just_unicode_string(ret: *mut UnicodeString, this: *const Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_unicode_string(&self, ret: Ptr<UnicodeString>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        construct_copy_unicode_string(ret, &raw const (*this).value);
+        construct_copy_unicode_string(ret.raw(), self.value.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_value_unicode_string(this: *mut Self, t: *const UnicodeString) {
-        (*this).has_value = true;
-        construct_copy_unicode_string(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_value_unicode_string(&self, t: Ptr<UnicodeString>) {
+        self.m().has_value = true;
+        construct_copy_unicode_string(self.value.p().raw(), t.raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_move_unicode_string(this: *mut Self, t: *mut UnicodeString) {
-        (*this).has_value = true;
-        construct_move_unicode_string(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_move(&self, t: Ptr<UnicodeString>) {
+        self.m().has_value = true;
+        construct_move_unicode_string(self.value.p().raw(), t.raw());
     }
 }
 
 impl Maybe<FormattedNumber> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_19(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { dispose_19(self.value.p().raw()); }
 
     /// Converts this Maybe<> to a value of type T. If this Maybe<> is
     /// nothing (empty), V8 will crash the process.
     #[inline(always)]
-    pub unsafe fn from_just_move_formatted_number(ret: *mut FormattedNumber, this: *mut Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_move_formatted_number(&self, ret: Ptr<FormattedNumber>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        construct_move_formatted_number(ret, &raw mut (*this).value);
+        construct_move_formatted_number(ret.raw(), self.value.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_move_formatted_number(this: *mut Self, t: *mut FormattedNumber) {
-        (*this).has_value = true;
-        construct_move_formatted_number(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_move(&self, t: Ptr<FormattedNumber>) {
+        self.m().has_value = true;
+        construct_move_formatted_number(self.value.p().raw(), t.raw());
     }
 }
 
 impl Maybe<FormattedNumberRange> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_29(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { dispose_29(self.value.p().raw()); }
 
     #[inline(always)]
-    pub unsafe fn from_just_move_formatted_number_range(ret: *mut FormattedNumberRange, this: *mut Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_move_formatted_number_range(&self, ret: Ptr<FormattedNumberRange>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        construct_move_formatted_number_range(ret, &raw mut (*this).value);
+        construct_move_formatted_number_range(ret.raw(), self.value.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_move_formatted_number_range(this: *mut Self, t: *mut FormattedNumberRange) {
-        (*this).has_value = true;
-        construct_move_formatted_number_range(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_move(&self, t: Ptr<FormattedNumberRange>) {
+        self.m().has_value = true;
+        construct_move_formatted_number_range(self.value.p().raw(), t.raw());
     }
 }
 
 impl Maybe<LocalizedNumberRangeFormatter> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { dispose_28(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { dispose_28(self.value.p().raw()); }
 
     #[inline(always)]
-    pub unsafe fn from_just_localized_number_range_formatter(
-        ret: *mut LocalizedNumberRangeFormatter,
-        this: *const Self,
-    ) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn construct_from_null_maybe_type(&self, p1: NullMaybeType) {
+        self.m().has_value = false;
+        self.value.construct();
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_just_localized_number_range_formatter(&self, ret: Ptr<LocalizedNumberRangeFormatter>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        construct_copy_localized_number_range_formatter(ret, &raw const (*this).value);
+        construct_copy_localized_number_range_formatter(ret.raw(), self.value.p().raw());
     }
 
     #[inline]
-    pub unsafe fn construct_with_value_localized_number_range_formatter(
-        this: *mut Self,
-        t: *const LocalizedNumberRangeFormatter,
-    ) {
-        (*this).has_value = true;
-        construct_copy_localized_number_range_formatter(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_value_localized_number_range_formatter(&self, t: Ptr<LocalizedNumberRangeFormatter>) {
+        self.m().has_value = true;
+        construct_copy_localized_number_range_formatter(self.value.p().raw(), t.raw());
     }
 }
 
 impl Maybe<pair<MeasureUnit, MeasureUnit>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        pair::<MeasureUnit, MeasureUnit>::destroy_measure_unit(&raw mut (*this).value);
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().has_value = false;
+        self.value.construct();
     }
 
     #[inline(always)]
-    pub unsafe fn from_just_measure_unit(ret: *mut pair<MeasureUnit, MeasureUnit>, this: *const Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_measure_unit(&self, ret: Ptr<pair<MeasureUnit, MeasureUnit>>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        pair::<MeasureUnit, MeasureUnit>::construct_copy(ret, &raw const (*this).value);
+        ret.construct_copy(self.value.p());
     }
 
     #[inline]
-    pub unsafe fn construct_with_value_measure_unit(this: *mut Self, t: *const pair<MeasureUnit, MeasureUnit>) {
-        (*this).has_value = true;
-        pair::<MeasureUnit, MeasureUnit>::construct_copy(&raw mut (*this).value, t);
+    pub unsafe fn construct_with_value_measure_unit(&self, t: Ptr<pair<MeasureUnit, MeasureUnit>>) {
+        self.m().has_value = true;
+        self.value.construct_copy(t);
     }
 }
 
 impl Maybe<string> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { has_value: (*other).has_value, value: string::new_move(&raw mut (*other).value) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { has_value: other.has_value, value: string::new_move(other.value.p()) }
+    }
+
+    #[inline]
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline(always)]
+    pub unsafe fn to_string_basic_string(&self, out: Ptr<string>) -> bool {
+        if self.is_just_2() {
+            out.assign_str_str_2(self.value.p());
+        }
+        self.is_just_2()
+    }
+
+    /// Converts this Maybe<> to a value of type T, moving out of it. If this
+    /// Maybe<> is nothing (empty), |false| is returned and |out| is left
+    /// untouched.
+    #[inline(always)]
+    pub unsafe fn move_to(&self, out: Ptr<string>) -> bool {
+        if self.is_just_2() {
+            out.assign_move(self.value.p());
+        }
+        self.is_just_2()
     }
 
     #[inline(always)]
-    pub unsafe fn from_just_string_basic_string(ret: *mut string, this: *const Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_string_basic_string(&self, ret: Ptr<string>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        *ret = string::new_copy(&raw const (*this).value);
+        *ret.m() = string::new_copy(self.value.p());
     }
 
     #[inline(always)]
-    pub unsafe fn from_just_move_string(ret: *mut string, this: *mut Self) {
-        if !Self::is_just_2(this) {
+    pub unsafe fn from_just_move_string(&self, ret: Ptr<string>) {
+        if !self.is_just_2() {
             from_just_is_nothing();
         }
-        *ret = string::new_move(&raw mut (*this).value);
+        *ret.m() = string::new_move(self.value.p());
+    }
+
+    #[inline]
+    pub unsafe fn with_value_string_basic_string(t: Ptr<string>) -> Self {
+        Self { has_value: true, value: string::new_copy(t) }
     }
 }
 
-impl Maybe<vector<UnicodeString, allocator<UnicodeString>>> {
+impl Maybe<vector<u8, allocator<u8>>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::<UnicodeString, allocator<UnicodeString>>::destroy_unicode_string(&raw mut (*this).value);
-    }
+    pub unsafe fn destroy_u8(&self) { self.value.destroy(); }
 
     #[inline(always)]
-    pub unsafe fn from_just_unicode_string_vector(
-        ret: *mut vector<UnicodeString, allocator<UnicodeString>>,
-        this: *const Self,
-    ) {
-        if !Self::is_just_2(this) {
-            from_just_is_nothing();
+    pub unsafe fn move_to(&self, out: Ptr<vector<u8, allocator<u8>>>) -> bool {
+        if self.is_just_2() {
+            out.assign_move(self.value.p());
         }
-        *ret = vector::<UnicodeString, allocator<UnicodeString>>::new_copy_unicode_string(&raw const (*this).value);
-    }
-
-    #[inline]
-    pub unsafe fn with_value_unicode_string(t: *const vector<UnicodeString, allocator<UnicodeString>>) -> Self {
-        Self { has_value: true, value: vector::<UnicodeString, allocator<UnicodeString>>::new_copy_unicode_string(t) }
+        self.is_just_2()
     }
 }
 
-impl Maybe<vector<string, allocator<string>>> {
+impl Maybe<OwnedRelativeTo> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).value); }
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
 
     #[inline(always)]
-    pub unsafe fn to_string(this: *const Self, out: *mut vector<string, allocator<string>>) -> bool {
-        if Self::is_just_2(this) {
-            vector::<string, allocator<string>>::assign_value_string_basic_string(out, &raw const (*this).value);
+    pub unsafe fn move_to(&self, out: Ptr<OwnedRelativeTo>) -> bool {
+        if self.is_just_2() {
+            out.assign_move(self.value.p());
         }
-        Self::is_just_2(this)
+        self.is_just_2()
+    }
+}
+
+impl Maybe<GCOptions> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline(always)]
+    pub unsafe fn to_gc_options(&self, out: Ptr<GCOptions>) -> bool {
+        if self.is_just_2() {
+            out.assign(self.value.p());
+        }
+        self.is_just_2()
+    }
+
+    #[inline]
+    pub unsafe fn with_value_gc_options(t: Ptr<GCOptions>) -> Self {
+        Self { has_value: true, value: GCOptions::new_copy(t) }
+    }
+}
+
+impl Maybe<CppGCManagedPtr<PlainTime>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline(always)]
+    pub unsafe fn move_to(&self, out: Ptr<CppGCManagedPtr<PlainTime>>) -> bool {
+        if self.is_just_2() {
+            out.assign_move(self.value.p());
+        }
+        self.is_just_2()
+    }
+}
+
+impl Maybe<ResolvedLocale> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct(&self) {
+        self.m().has_value = false;
+        self.value.construct();
     }
 
     #[inline(always)]
-    pub unsafe fn from_just_string_vector(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        if !Self::is_just_2(this) {
-            from_just_is_nothing();
+    pub unsafe fn to_resolved_locale(&self, out: Ptr<ResolvedLocale>) -> bool {
+        if self.is_just_2() {
+            out.assign(self.value.p());
         }
-        *ret = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*this).value);
+        self.is_just_2()
     }
 
     #[inline]
-    pub unsafe fn with_value_string(t: *const vector<string, allocator<string>>) -> Self {
-        Self { has_value: true, value: vector::<string, allocator<string>>::new_copy_string_basic_string(t) }
+    pub unsafe fn construct_with_move(&self, t: Ptr<ResolvedLocale>) {
+        self.m().has_value = true;
+        self.value.construct_move(t);
+    }
+}
+
+impl Maybe<CombinedRecord> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline(always)]
+    pub unsafe fn construct_from_null_maybe_type(&self, p1: NullMaybeType) {
+        self.m().has_value = false;
+        self.value.construct();
+    }
+
+    #[inline(always)]
+    pub unsafe fn move_to(&self, out: Ptr<CombinedRecord>) -> bool {
+        if self.is_just_2() {
+            out.assign_move(self.value.p());
+        }
+        self.is_just_2()
+    }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, t: Ptr<CombinedRecord>) {
+        self.m().has_value = true;
+        self.value.construct_move(t);
+    }
+}
+
+impl Maybe<RelativeTo> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.value.destroy(); }
+
+    #[inline(always)]
+    pub unsafe fn move_to(&self, out: Ptr<RelativeTo>) -> bool {
+        if self.is_just_2() {
+            out.assign_move(self.value.p());
+        }
+        self.is_just_2()
     }
 }
 
 impl Maybe<MakeType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: MakeType::CHARACTER } }
+    pub unsafe fn new_make_type() -> Self { Self { has_value: false, value: MakeType::CHARACTER } }
 }
 
 impl Maybe<bool> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: false } }
+    pub unsafe fn new_bool() -> Self { Self { has_value: false, value: false } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_bool(p1: NullMaybeType) -> Self { Self { has_value: false, value: false } }
@@ -334,18 +442,17 @@ impl Maybe<bool> {
     }
 
     #[inline(always)]
-    pub unsafe fn eq(this: *const Self, other: *const Self) -> bool {
-        (*this).is_just() == (*other).is_just()
-            && (!(*this).is_just() || Self::from_just(this) == Self::from_just(other))
+    pub unsafe fn eq(&self, other: Ptr<Self>) -> bool {
+        self.is_just() == other.is_just() && (!self.is_just() || self.from_just() == other.from_just())
     }
 
     #[inline(always)]
-    pub unsafe fn ne(this: *const Self, other: *const Self) -> bool { !Self::eq(this, other) }
+    pub unsafe fn ne(&self, other: Ptr<Self>) -> bool { !self.eq(other) }
 }
 
 impl Maybe<f64> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: 0.0 } }
+    pub unsafe fn new_f64() -> Self { Self { has_value: false, value: 0.0 } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_f64(p1: NullMaybeType) -> Self { Self { has_value: false, value: 0.0 } }
@@ -353,111 +460,100 @@ impl Maybe<f64> {
 
 impl Maybe<i32> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: 0 } }
+    pub unsafe fn new_i32() -> Self { Self { has_value: false, value: 0 } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_i32(p1: NullMaybeType) -> Self { Self { has_value: false, value: 0 } }
-
-    #[inline(always)]
-    pub unsafe fn to_i32(this: *const Self, out: *mut i32) -> bool {
-        if (*this).is_just() {
-            *out = (*this).value;
-        }
-        (*this).is_just()
-    }
 }
 
 impl Maybe<isize> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: 0 } }
+    pub unsafe fn new_isize() -> Self { Self { has_value: false, value: 0 } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_isize(p1: NullMaybeType) -> Self { Self { has_value: false, value: 0 } }
 }
 
-impl Maybe<optional<u32>> {
-    #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: optional::<u32>::new_2() } }
-}
-
 impl Maybe<DebugAsyncActionType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: DebugAsyncActionType::DebugAwait } }
+    pub unsafe fn new_debug_async_action_type() -> Self {
+        Self { has_value: false, value: DebugAsyncActionType::DebugAwait }
+    }
 }
 
 impl Maybe<DebugSymbolsType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: DebugSymbolsType::SourceMap } }
+    pub unsafe fn new_debug_symbols_type() -> Self { Self { has_value: false, value: DebugSymbolsType::SourceMap } }
 }
 
 impl Maybe<CaseFirst> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: CaseFirst::Undefined } }
+    pub unsafe fn new_case_first() -> Self { Self { has_value: false, value: CaseFirst::Undefined } }
 }
 
 impl Maybe<CurrencyDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: CurrencyDisplay::CODE } }
+    pub unsafe fn new_currency_display() -> Self { Self { has_value: false, value: CurrencyDisplay::CODE } }
 }
 
 impl Maybe<CurrencySign> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: CurrencySign::STANDARD } }
+    pub unsafe fn new_currency_sign() -> Self { Self { has_value: false, value: CurrencySign::STANDARD } }
 }
 
 impl Maybe<Sensitivity> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: Sensitivity::Base } }
+    pub unsafe fn new_sensitivity() -> Self { Self { has_value: false, value: Sensitivity::Base } }
 }
 
 impl Maybe<SignDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: SignDisplay::AUTO } }
+    pub unsafe fn new_sign_display() -> Self { Self { has_value: false, value: SignDisplay::AUTO } }
 }
 
 impl Maybe<Style> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: Style::LONG } }
+    pub unsafe fn new_style() -> Self { Self { has_value: false, value: Style::LONG } }
 }
 
 impl Maybe<js_number_format::Style> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: js_number_format::Style::DECIMAL } }
+    pub unsafe fn new_style() -> Self { Self { has_value: false, value: js_number_format::Style::DECIMAL } }
 }
 
 impl Maybe<Type> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: Type::Undefined } }
+    pub unsafe fn new_type() -> Self { Self { has_value: false, value: Type::Undefined } }
 }
 
 impl Maybe<UnitDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: UnitDisplay::SHORT } }
+    pub unsafe fn new_unit_display() -> Self { Self { has_value: false, value: UnitDisplay::SHORT } }
 }
 
 impl Maybe<Usage> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: Usage::SORT } }
+    pub unsafe fn new_usage() -> Self { Self { has_value: false, value: Usage::SORT } }
 }
 
 impl Maybe<ComparisonResult> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: ComparisonResult::Equal } }
+    pub unsafe fn new_comparison_result() -> Self { Self { has_value: false, value: ComparisonResult::Equal } }
 }
 
 impl Maybe<ElementsKind> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: ElementsKind::PACKED_SMI_ELEMENTS } }
+    pub unsafe fn new_elements_kind() -> Self { Self { has_value: false, value: ElementsKind::PACKED_SMI_ELEMENTS } }
 }
 
 impl Maybe<FormatMatcherOption> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: FormatMatcherOption::BestFit } }
+    pub unsafe fn new_format_matcher_option() -> Self { Self { has_value: false, value: FormatMatcherOption::BestFit } }
 }
 
 impl Maybe<InterceptorResult> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: InterceptorResult::False } }
+    pub unsafe fn new_interceptor_result() -> Self { Self { has_value: false, value: InterceptorResult::False } }
 
     #[inline(always)]
     pub unsafe fn from_null_maybe_type_interceptor_result(p1: NullMaybeType) -> Self {
@@ -467,102 +563,112 @@ impl Maybe<InterceptorResult> {
 
 impl Maybe<CompactDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: CompactDisplay::SHORT } }
+    pub unsafe fn new_compact_display() -> Self { Self { has_value: false, value: CompactDisplay::SHORT } }
 }
 
 impl Maybe<MatcherOption> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: MatcherOption::BestFit } }
+    pub unsafe fn new_matcher_option() -> Self { Self { has_value: false, value: MatcherOption::BestFit } }
 }
 
 impl Maybe<IntlNotation> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: IntlNotation::STANDARD } }
+    pub unsafe fn new_intl_notation() -> Self { Self { has_value: false, value: IntlNotation::STANDARD } }
 }
 
 impl Maybe<IntlRoundingMode> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: IntlRoundingMode::Ceil } }
+    pub unsafe fn new_rounding_mode() -> Self { Self { has_value: false, value: IntlRoundingMode::Ceil } }
 }
 
 impl Maybe<RoundingPriority> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: RoundingPriority::Auto } }
+    pub unsafe fn new_rounding_priority() -> Self { Self { has_value: false, value: RoundingPriority::Auto } }
 }
 
 impl Maybe<TrailingZeroDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: TrailingZeroDisplay::Auto } }
+    pub unsafe fn new_trailing_zero_display() -> Self { Self { has_value: false, value: TrailingZeroDisplay::Auto } }
 }
 
 impl Maybe<DateTimeStyle> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: DateTimeStyle::Undefined } }
+    pub unsafe fn new_date_time_style() -> Self { Self { has_value: false, value: DateTimeStyle::Undefined } }
 }
 
 impl Maybe<HourCycle> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: HourCycle::Undefined } }
+    pub unsafe fn new_hour_cycle() -> Self { Self { has_value: false, value: HourCycle::Undefined } }
 }
 
 impl Maybe<JSDisplayNamesFallback> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSDisplayNamesFallback::Code } }
+    pub unsafe fn new_js_display_names_fallback() -> Self {
+        Self { has_value: false, value: JSDisplayNamesFallback::Code }
+    }
 }
 
 impl Maybe<LanguageDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: LanguageDisplay::Dialect } }
+    pub unsafe fn new_language_display() -> Self { Self { has_value: false, value: LanguageDisplay::Dialect } }
 }
 
 impl Maybe<JSDisplayNamesStyle> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSDisplayNamesStyle::Long } }
+    pub unsafe fn new_js_display_names_style() -> Self { Self { has_value: false, value: JSDisplayNamesStyle::Long } }
 }
 
 impl Maybe<JSDurationFormatDisplay> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSDurationFormatDisplay::Auto } }
+    pub unsafe fn new_js_duration_format_display() -> Self {
+        Self { has_value: false, value: JSDurationFormatDisplay::Auto }
+    }
 }
 
 impl Maybe<FieldStyle> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: FieldStyle::Long } }
+    pub unsafe fn new_field_style() -> Self { Self { has_value: false, value: FieldStyle::Long } }
 }
 
 impl Maybe<JSDurationFormatStyle> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSDurationFormatStyle::Long } }
+    pub unsafe fn new_js_duration_format_style() -> Self {
+        Self { has_value: false, value: JSDurationFormatStyle::Long }
+    }
 }
 
 impl Maybe<JSListFormatStyle> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSListFormatStyle::LONG } }
+    pub unsafe fn new_js_list_format_style() -> Self { Self { has_value: false, value: JSListFormatStyle::LONG } }
 }
 
 impl Maybe<JSListFormatType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSListFormatType::CONJUNCTION } }
+    pub unsafe fn new_js_list_format_type() -> Self { Self { has_value: false, value: JSListFormatType::CONJUNCTION } }
 }
 
 impl Maybe<JSPluralRulesType> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSPluralRulesType::CARDINAL } }
+    pub unsafe fn new_js_plural_rules_type() -> Self { Self { has_value: false, value: JSPluralRulesType::CARDINAL } }
 }
 
 impl Maybe<JSRelativeTimeFormatNumeric> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSRelativeTimeFormatNumeric::ALWAYS } }
+    pub unsafe fn new_js_relative_time_format_numeric() -> Self {
+        Self { has_value: false, value: JSRelativeTimeFormatNumeric::ALWAYS }
+    }
 }
 
 impl Maybe<JSSegmenterGranularity> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: JSSegmenterGranularity::GRAPHEME } }
+    pub unsafe fn new_js_segmenter_granularity() -> Self {
+        Self { has_value: false, value: JSSegmenterGranularity::GRAPHEME }
+    }
 }
 
 impl Maybe<ShouldThrow> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { has_value: false, value: ShouldThrow::DontThrow } }
+    pub unsafe fn new_should_throw() -> Self { Self { has_value: false, value: ShouldThrow::DontThrow } }
 }
 
 impl Maybe<i8> {
@@ -570,17 +676,19 @@ impl Maybe<i8> {
     pub unsafe fn from_null_maybe_type_i8(p1: NullMaybeType) -> Self { Self { has_value: false, value: 0 } }
 }
 
-impl Maybe<optional<f64>> {
+impl Maybe<PartialDuration> {
     #[inline(always)]
-    pub unsafe fn from_null_maybe_type_f64_optional(p1: NullMaybeType) -> Self {
-        Self { has_value: false, value: optional::<f64>::new_f64() }
+    pub unsafe fn construct_from_null_maybe_type(&self, p1: NullMaybeType) {
+        self.m().has_value = false;
+        self.value.construct();
     }
 }
 
-impl Maybe<optional<isize>> {
+impl Maybe<PartialZonedDateTime> {
     #[inline(always)]
-    pub unsafe fn from_null_maybe_type_isize_optional(p1: NullMaybeType) -> Self {
-        Self { has_value: false, value: optional::<isize>::new_isize() }
+    pub unsafe fn construct_from_null_maybe_type(&self, p1: NullMaybeType) {
+        self.m().has_value = false;
+        self.value.construct();
     }
 }
 
@@ -601,16 +709,101 @@ impl Maybe<UseGrouping> {
     }
 }
 
-impl Maybe<TimeZone> {
-    /// Converts this Maybe<> to a value of type T, moving out of it. If this
-    /// Maybe<> is nothing (empty), |false| is returned and |out| is left
-    /// untouched.
+impl Maybe<optional_2<u32>> {
     #[inline(always)]
-    pub unsafe fn move_to_time_zone(this: *mut Self, out: *mut TimeZone) -> bool {
-        if Self::is_just_2(this) {
-            *out = (*this).value;
+    pub unsafe fn to_unit_value(&self, out: Ptr<optional_2<u32>>) -> bool {
+        if self.is_just() {
+            out.assign_optional(self.value.p());
         }
-        Self::is_just_2(this)
+        self.is_just()
+    }
+}
+
+impl Maybe<optional_3<Unit>> {
+    #[inline(always)]
+    pub unsafe fn to_unit(&self, out: Ptr<optional_3<Unit>>) -> bool {
+        if self.is_just() {
+            out.assign_optional(self.value.p());
+        }
+        self.is_just()
+    }
+}
+
+impl Maybe<pair<usize, usize>> {
+    #[inline(always)]
+    pub unsafe fn to_base64_options(&self, out: Ptr<pair<usize, usize>>) -> bool {
+        if self.is_just_2() {
+            out.assign(self.value.p());
+        }
+        self.is_just_2()
+    }
+}
+
+impl Maybe<vector<string, allocator<string>>> {
+    #[inline(always)]
+    pub unsafe fn to_string_vector(&self, out: Ptr<vector<string, allocator<string>>>) -> bool {
+        if self.is_just_2() {
+            out.assign_value_vector(self.value.p());
+        }
+        self.is_just_2()
+    }
+
+    #[inline(always)]
+    pub unsafe fn from_just_string_vector(&self, ret: Ptr<vector<string, allocator<string>>>) {
+        if !self.is_just_2() {
+            from_just_is_nothing();
+        }
+        *ret.m() = vector::new_copy_vector(self.value.p());
+    }
+
+    #[inline]
+    pub unsafe fn with_value_string_vector(t: Ptr<vector<string, allocator<string>>>) -> Self {
+        Self { has_value: true, value: vector::new_copy_vector(t) }
+    }
+}
+
+impl Maybe<PartialDate> {
+    #[inline(always)]
+    pub unsafe fn to_partial_date(&self, out: Ptr<PartialDate>) -> bool {
+        if self.is_just_2() {
+            out.assign(self.value.p());
+        }
+        self.is_just_2()
+    }
+}
+
+impl Maybe<PartialDateTime> {
+    #[inline(always)]
+    pub unsafe fn to_partial_date_time(&self, out: Ptr<PartialDateTime>) -> bool {
+        if self.is_just_2() {
+            out.assign(self.value.p());
+        }
+        self.is_just_2()
+    }
+}
+
+impl Maybe<TimeZone> {
+    #[inline(always)]
+    pub unsafe fn move_to(&self, out: Ptr<TimeZone>) -> bool {
+        if self.is_just_2() {
+            *out.m() = self.value;
+        }
+        self.is_just_2()
+    }
+}
+
+impl Maybe<vector<UnicodeString, allocator<UnicodeString>>> {
+    #[inline(always)]
+    pub unsafe fn from_just_unicode_string_vector(&self, ret: Ptr<vector<UnicodeString, allocator<UnicodeString>>>) {
+        if !self.is_just_2() {
+            from_just_is_nothing();
+        }
+        *ret.m() = vector::new_copy_vector_4(self.value.p());
+    }
+
+    #[inline]
+    pub unsafe fn with_value_unicode_string(t: Ptr<vector<UnicodeString, allocator<UnicodeString>>>) -> Self {
+        Self { has_value: true, value: vector::new_copy_vector_4(t) }
     }
 }
 
@@ -624,319 +817,174 @@ impl Maybe<TimeZone> {
 /// "Nothing" value is returned.
 impl rt::Destroy for Maybe<Formattable> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<Formattable>) { Maybe::<Formattable>::destroy(this) }
+    unsafe fn destroy(this: *mut Maybe<Formattable>) { Maybe::<Formattable>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<Locale> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<Locale>) { Maybe::<Locale>::destroy(this) }
+    unsafe fn destroy(this: *mut Maybe<Locale>) { Maybe::<Locale>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<UnicodeString> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<UnicodeString>) { Maybe::<UnicodeString>::destroy(this) }
+    unsafe fn destroy(this: *mut Maybe<UnicodeString>) { Maybe::<UnicodeString>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<FormattedNumber> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<FormattedNumber>) { Maybe::<FormattedNumber>::destroy(this) }
+    unsafe fn destroy(this: *mut Maybe<FormattedNumber>) { Maybe::<FormattedNumber>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<FormattedNumberRange> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<FormattedNumberRange>) { Maybe::<FormattedNumberRange>::destroy(this) }
+    unsafe fn destroy(this: *mut Maybe<FormattedNumberRange>) { Maybe::<FormattedNumberRange>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<LocalizedNumberRangeFormatter> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<LocalizedNumberRangeFormatter>) {
-        Maybe::<LocalizedNumberRangeFormatter>::destroy(this)
+        Maybe::<LocalizedNumberRangeFormatter>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<pair<MeasureUnit, MeasureUnit>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<pair<MeasureUnit, MeasureUnit>>) {
-        Maybe::<pair<MeasureUnit, MeasureUnit>>::destroy(this)
+        Maybe::<pair<MeasureUnit, MeasureUnit>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<string>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<string>) { Maybe::<string>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<Duration, default_delete<Duration>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<Duration, default_delete<Duration>>>) {
-        Maybe::<unique_ptr<Duration, default_delete<Duration>>>::destroy(this)
+        Maybe::<unique_ptr<Duration, default_delete<Duration>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<Instant, default_delete<Instant>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<Instant, default_delete<Instant>>>) {
-        Maybe::<unique_ptr<Instant, default_delete<Instant>>>::destroy(this)
+        Maybe::<unique_ptr<Instant, default_delete<Instant>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<ParsedDate, default_delete<ParsedDate>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<ParsedDate, default_delete<ParsedDate>>>) {
-        Maybe::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>::destroy(this)
+        Maybe::<unique_ptr<ParsedDate, default_delete<ParsedDate>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>) {
-        Maybe::<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>::destroy(this)
+        Maybe::<unique_ptr<ParsedDateTime, default_delete<ParsedDateTime>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>) {
-        Maybe::<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>::destroy(this)
+        Maybe::<unique_ptr<ParsedZonedDateTime, default_delete<ParsedZonedDateTime>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<PlainDate, default_delete<PlainDate>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<PlainDate, default_delete<PlainDate>>>) {
-        Maybe::<unique_ptr<PlainDate, default_delete<PlainDate>>>::destroy(this)
+        Maybe::<unique_ptr<PlainDate, default_delete<PlainDate>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>) {
-        Maybe::<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>::destroy(this)
+        Maybe::<unique_ptr<PlainDateTime, default_delete<PlainDateTime>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>) {
-        Maybe::<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>::destroy(this)
+        Maybe::<unique_ptr<PlainMonthDay, default_delete<PlainMonthDay>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<PlainTime, default_delete<PlainTime>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<PlainTime, default_delete<PlainTime>>>) {
-        Maybe::<unique_ptr<PlainTime, default_delete<PlainTime>>>::destroy(this)
+        Maybe::<unique_ptr<PlainTime, default_delete<PlainTime>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>) {
-        Maybe::<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>::destroy(this)
+        Maybe::<unique_ptr<PlainYearMonth, default_delete<PlainYearMonth>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>) {
-        Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::destroy(this)
+        Maybe::<unique_ptr<ZonedDateTime, default_delete<ZonedDateTime>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<vector<UnicodeString, allocator<UnicodeString>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<vector<UnicodeString, allocator<UnicodeString>>>) {
-        Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::destroy(this)
+        Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<vector<string, allocator<string>>> {
     #[inline(always)]
     unsafe fn destroy(this: *mut Maybe<vector<string, allocator<string>>>) {
-        Maybe::<vector<string, allocator<string>>>::destroy(this)
+        Maybe::<vector<string, allocator<string>>>::destroy(&*this)
     }
 }
 
 impl rt::Destroy for Maybe<vector<u8, allocator<u8>>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<vector<u8, allocator<u8>>>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<vector<u8, allocator<u8>>>) {
+        Maybe::<vector<u8, allocator<u8>>>::destroy_u8(&*this)
+    }
 }
 
 impl rt::Destroy for Maybe<OwnedRelativeTo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<OwnedRelativeTo>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<OwnedRelativeTo>) { Maybe::<OwnedRelativeTo>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<GCOptions> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<GCOptions>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<GCOptions>) { Maybe::<GCOptions>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<CppGCManagedPtr<PlainTime>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<CppGCManagedPtr<PlainTime>>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<CppGCManagedPtr<PlainTime>>) {
+        Maybe::<CppGCManagedPtr<PlainTime>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for Maybe<ResolvedLocale> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<ResolvedLocale>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<ResolvedLocale>) { Maybe::<ResolvedLocale>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<CombinedRecord> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<CombinedRecord>) { Maybe::destroy_2(this) }
+    unsafe fn destroy(this: *mut Maybe<CombinedRecord>) { Maybe::<CombinedRecord>::destroy(&*this) }
 }
 
 impl rt::Destroy for Maybe<RelativeTo> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<RelativeTo>) { Maybe::destroy_2(this) }
-}
-
-#[inline]
-pub unsafe fn nothing_make_type() -> Maybe<MakeType> { Maybe::<MakeType>::new() }
-
-#[inline]
-pub unsafe fn nothing_bool() -> Maybe<bool> { Maybe::<bool>::new() }
-
-#[inline]
-pub unsafe fn nothing_f64() -> Maybe<f64> { Maybe::<f64>::new() }
-
-#[inline]
-pub unsafe fn nothing_i32() -> Maybe<i32> { Maybe::<i32>::new() }
-
-#[inline]
-pub unsafe fn nothing_isize() -> Maybe<isize> { Maybe::<isize>::new() }
-
-#[inline]
-pub unsafe fn nothing_unit_value() -> Maybe<optional<u32>> { Maybe::<optional<u32>>::new() }
-
-#[inline]
-pub unsafe fn nothing_debug_async_action_type() -> Maybe<DebugAsyncActionType> { Maybe::<DebugAsyncActionType>::new() }
-
-#[inline]
-pub unsafe fn nothing_case_first() -> Maybe<CaseFirst> { Maybe::<CaseFirst>::new() }
-
-#[inline]
-pub unsafe fn nothing_currency_display() -> Maybe<CurrencyDisplay> { Maybe::<CurrencyDisplay>::new() }
-
-#[inline]
-pub unsafe fn nothing_currency_sign() -> Maybe<CurrencySign> { Maybe::<CurrencySign>::new() }
-
-#[inline]
-pub unsafe fn nothing_sensitivity() -> Maybe<Sensitivity> { Maybe::<Sensitivity>::new() }
-
-#[inline]
-pub unsafe fn nothing_sign_display() -> Maybe<SignDisplay> { Maybe::<SignDisplay>::new() }
-
-#[inline]
-pub unsafe fn nothing_style() -> Maybe<Style> { Maybe::<Style>::new() }
-
-#[inline]
-pub unsafe fn nothing_style_2() -> Maybe<js_number_format::Style> { Maybe::<js_number_format::Style>::new() }
-
-#[inline]
-pub unsafe fn nothing_type() -> Maybe<Type> { Maybe::<Type>::new() }
-
-#[inline]
-pub unsafe fn nothing_unit_display() -> Maybe<UnitDisplay> { Maybe::<UnitDisplay>::new() }
-
-#[inline]
-pub unsafe fn nothing_usage() -> Maybe<Usage> { Maybe::<Usage>::new() }
-
-#[inline]
-pub unsafe fn nothing_comparison_result() -> Maybe<ComparisonResult> { Maybe::<ComparisonResult>::new() }
-
-#[inline]
-pub unsafe fn nothing_elements_kind() -> Maybe<ElementsKind> { Maybe::<ElementsKind>::new() }
-
-#[inline]
-pub unsafe fn nothing_format_matcher_option() -> Maybe<FormatMatcherOption> { Maybe::<FormatMatcherOption>::new() }
-
-#[inline]
-pub unsafe fn nothing_interceptor_result() -> Maybe<InterceptorResult> { Maybe::<InterceptorResult>::new() }
-
-#[inline]
-pub unsafe fn nothing_compact_display() -> Maybe<CompactDisplay> { Maybe::<CompactDisplay>::new() }
-
-#[inline]
-pub unsafe fn nothing_matcher_option() -> Maybe<MatcherOption> { Maybe::<MatcherOption>::new() }
-
-#[inline]
-pub unsafe fn nothing_intl_notation() -> Maybe<IntlNotation> { Maybe::<IntlNotation>::new() }
-
-#[inline]
-pub unsafe fn nothing_rounding_mode() -> Maybe<IntlRoundingMode> { Maybe::<IntlRoundingMode>::new() }
-
-#[inline]
-pub unsafe fn nothing_rounding_priority() -> Maybe<RoundingPriority> { Maybe::<RoundingPriority>::new() }
-
-#[inline]
-pub unsafe fn nothing_trailing_zero_display() -> Maybe<TrailingZeroDisplay> { Maybe::<TrailingZeroDisplay>::new() }
-
-#[inline]
-pub unsafe fn nothing_date_time_style() -> Maybe<DateTimeStyle> { Maybe::<DateTimeStyle>::new() }
-
-#[inline]
-pub unsafe fn nothing_hour_cycle() -> Maybe<HourCycle> { Maybe::<HourCycle>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_display_names_fallback() -> Maybe<JSDisplayNamesFallback> {
-    Maybe::<JSDisplayNamesFallback>::new()
-}
-
-#[inline]
-pub unsafe fn nothing_language_display() -> Maybe<LanguageDisplay> { Maybe::<LanguageDisplay>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_display_names_style() -> Maybe<JSDisplayNamesStyle> { Maybe::<JSDisplayNamesStyle>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_duration_format_display() -> Maybe<JSDurationFormatDisplay> {
-    Maybe::<JSDurationFormatDisplay>::new()
-}
-
-#[inline]
-pub unsafe fn nothing_field_style() -> Maybe<FieldStyle> { Maybe::<FieldStyle>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_duration_format_style() -> Maybe<JSDurationFormatStyle> {
-    Maybe::<JSDurationFormatStyle>::new()
-}
-
-#[inline]
-pub unsafe fn nothing_js_list_format_style() -> Maybe<JSListFormatStyle> { Maybe::<JSListFormatStyle>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_list_format_type() -> Maybe<JSListFormatType> { Maybe::<JSListFormatType>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_plural_rules_type() -> Maybe<JSPluralRulesType> { Maybe::<JSPluralRulesType>::new() }
-
-#[inline]
-pub unsafe fn nothing_js_relative_time_format_numeric() -> Maybe<JSRelativeTimeFormatNumeric> {
-    Maybe::<JSRelativeTimeFormatNumeric>::new()
-}
-
-#[inline]
-pub unsafe fn nothing_js_segmenter_granularity() -> Maybe<JSSegmenterGranularity> {
-    Maybe::<JSSegmenterGranularity>::new()
-}
-
-#[inline]
-pub unsafe fn nothing_should_throw() -> Maybe<ShouldThrow> { Maybe::<ShouldThrow>::new() }
-
-#[inline]
-pub unsafe fn just_unicode_string(
-    ret: *mut Maybe<vector<UnicodeString, allocator<UnicodeString>>>,
-    t: *const vector<UnicodeString, allocator<UnicodeString>>,
-) {
-    *ret = Maybe::<vector<UnicodeString, allocator<UnicodeString>>>::with_value_unicode_string(t);
-}
-
-#[inline]
-pub unsafe fn just_string(
-    ret: *mut Maybe<vector<string, allocator<string>>>,
-    t: *const vector<string, allocator<string>>,
-) {
-    *ret = Maybe::<vector<string, allocator<string>>>::with_value_string(t);
+    unsafe fn destroy(this: *mut Maybe<RelativeTo>) { Maybe::<RelativeTo>::destroy(&*this) }
 }

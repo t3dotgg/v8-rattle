@@ -15,9 +15,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{get_test_type_id, make_and_register_test_info};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -25,163 +26,103 @@ pub struct AlignedAddressTestAlignedAddressTest {
     pub base: Test,
 }
 
+rt::derives!(AlignedAddressTestAlignedAddressTest, base: Test);
+
 impl AlignedAddressTestAlignedAddressTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
-                c"AlignedAddress(reinterpret_cast<void*>(0xFFFF0), 16)".as_ptr(),
-                &(0xFFFF0usize as *mut rt::c_void),
-                &aligned_address(0xFFFF0usize as *mut rt::c_void, 16),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"reinterpret_cast<void*>(0xFFFF0)".p(), c"AlignedAddress(reinterpret_cast<void*>(0xFFFF0), 16)".p(), Ptr::to(&mut Ptr::new(0xFFFF0usize as *mut rt::c_void)), Ptr::to(&mut aligned_address(Ptr::new(0xFFFF0usize as *mut rt::c_void), 16))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/macros-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/macros-unittest.cc".p(),
                         13,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
-                c"AlignedAddress(reinterpret_cast<void*>(0xFFFF2), 16)".as_ptr(),
-                &(0xFFFF0usize as *mut rt::c_void),
-                &aligned_address(0xFFFF2usize as *mut rt::c_void, 16),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"reinterpret_cast<void*>(0xFFFF0)".p(), c"AlignedAddress(reinterpret_cast<void*>(0xFFFF2), 16)".p(), Ptr::to(&mut Ptr::new(0xFFFF0usize as *mut rt::c_void)), Ptr::to(&mut aligned_address(Ptr::new(0xFFFF2usize as *mut rt::c_void), 16))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/macros-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/macros-unittest.cc".p(),
                         15,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
-                c"AlignedAddress(reinterpret_cast<void*>(0xFFFF2), 16)".as_ptr(),
-                &(0xFFFF0usize as *mut rt::c_void),
-                &aligned_address(0xFFFF2usize as *mut rt::c_void, 16),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"reinterpret_cast<void*>(0xFFFF0)".p(), c"AlignedAddress(reinterpret_cast<void*>(0xFFFF2), 16)".p(), Ptr::to(&mut Ptr::new(0xFFFF0usize as *mut rt::c_void)), Ptr::to(&mut aligned_address(Ptr::new(0xFFFF2usize as *mut rt::c_void), 16))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/macros-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/macros-unittest.cc".p(),
                         17,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reinterpret_cast<void*>(0xFFFF0)".as_ptr(),
-                c"AlignedAddress(reinterpret_cast<void*>(0xFFFFF), 16)".as_ptr(),
-                &(0xFFFF0usize as *mut rt::c_void),
-                &aligned_address(0xFFFFFusize as *mut rt::c_void, 16),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"reinterpret_cast<void*>(0xFFFF0)".p(), c"AlignedAddress(reinterpret_cast<void*>(0xFFFFF), 16)".p(), Ptr::to(&mut Ptr::new(0xFFFF0usize as *mut rt::c_void)), Ptr::to(&mut aligned_address(Ptr::new(0xFFFFFusize as *mut rt::c_void), 16))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/macros-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/macros-unittest.cc".p(),
                         19,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"reinterpret_cast<void*>(0x0)".as_ptr(),
-                c"AlignedAddress(reinterpret_cast<void*>(0xFFFFF), 0x100000)".as_ptr(),
-                &(0usize as *mut rt::c_void),
-                &aligned_address(0xFFFFFusize as *mut rt::c_void, 0x100000),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_void_void(c"reinterpret_cast<void*>(0x0)".p(), c"AlignedAddress(reinterpret_cast<void*>(0xFFFFF), 0x100000)".p(), Ptr::to(&mut Ptr::new(0usize as *mut rt::c_void)), Ptr::to(&mut aligned_address(Ptr::new(0xFFFFFusize as *mut rt::c_void), 0x100000))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/macros-unittest.cc".p(),
+                    21,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/macros-unittest.cc".as_ptr(),
-                        21,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AlignedAddressTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AlignedAddress".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 11)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), 11), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".as_ptr(), 11), UniquePtrAlignedAddressTestAlignedAddressTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAlignedAddressTestAlignedAddressTest>(TestFactoryImpl::<AlignedAddressTestAlignedAddressTest>::new_aligned_address_test_aligned_address_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AlignedAddressTest".p(), rt::zeroed!(allocator<i8>))).0), c"AlignedAddress".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/macros-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 11)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".p(), 11), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/macros-unittest.cc".p(), 11), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAlignedAddressTestAlignedAddressTest>(TestFactoryImpl::<AlignedAddressTestAlignedAddressTest>::new_aligned_address_test_aligned_address_test())).0).release().cast())
     };
 }
 
 impl AlignedAddressTestAlignedAddressTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ALIGNED_ADDRESS_TEST_ALIGNED_ADDRESS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ALIGNED_ADDRESS_TEST_ALIGNED_ADDRESS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -201,14 +142,17 @@ pub static ALIGNED_ADDRESS_TEST_ALIGNED_ADDRESS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AlignedAddressTestAlignedAddressTestVtable {
-        destroy: AlignedAddressTestAlignedAddressTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AlignedAddressTestAlignedAddressTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AlignedAddressTestAlignedAddressTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

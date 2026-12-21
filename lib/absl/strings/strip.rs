@@ -23,6 +23,7 @@
 
 use crate::lib::absl::strings::match_::{ends_with, starts_with};
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Ptr, Text as _};
 
 /// consume_prefix()
 ///
@@ -36,11 +37,11 @@ use crate::lib::string_view::string_view;
 ///   EXPECT_TRUE(absl::consume_prefix(&input, "a"));
 ///   EXPECT_EQ(input, "bc");
 #[inline]
-pub unsafe fn consume_prefix(str_: *mut string_view, expected: string_view) -> bool {
+pub unsafe fn consume_prefix(str_: Ptr<string_view>, expected: string_view) -> bool {
     if !starts_with(*str_, expected) {
         return false;
     }
-    string_view::remove_prefix(str_, expected.size());
+    str_.remove_prefix(expected.size());
     true
 }
 
@@ -56,10 +57,10 @@ pub unsafe fn consume_prefix(str_: *mut string_view, expected: string_view) -> b
 ///   EXPECT_TRUE(absl::consume_suffix(&input, "def"));
 ///   EXPECT_EQ(input, "abc");
 #[inline]
-pub unsafe fn consume_suffix(str_: *mut string_view, expected: string_view) -> bool {
+pub unsafe fn consume_suffix(str_: Ptr<string_view>, expected: string_view) -> bool {
     if !ends_with(*str_, expected) {
         return false;
     }
-    string_view::remove_suffix(str_, expected.size());
+    str_.remove_suffix(expected.size());
     true
 }

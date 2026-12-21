@@ -30,6 +30,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::New;
 use crate::lib::absl::numeric::int128_have_intrinsic;
 #[cfg(feature = "v8")]
 use crate::lib::absl::numeric::int128_have_intrinsic::{int128_high64, int128_low64};
+use rt::{Place as _, Ptr, Text as _};
 
 /// uint128
 ///
@@ -138,21 +139,21 @@ pub unsafe fn make_uint128(high: usize, low: usize) -> Uint128 { Uint128::with_h
 
 impl Uint128 {
     #[inline]
-    pub unsafe fn shr_assign(this: *mut Self, amount: i32) -> *mut Self {
-        *this = shr(*this, amount);
-        this
+    pub unsafe fn shr_assign(&self, amount: i32) -> Ptr<Self> {
+        *self.m() = shr(*self, amount);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn sub_assign(this: *mut Self, other: Self) -> *mut Self {
-        *this = sub(*this, other);
-        this
+    pub unsafe fn sub_assign(&self, other: Self) -> Ptr<Self> {
+        *self.m() = sub(*self, other);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn mul_assign(this: *mut Self, other: Self) -> *mut Self {
-        *this = mul(*this, other);
-        this
+    pub unsafe fn mul_assign(&self, other: Self) -> Ptr<Self> {
+        *self.m() = mul(*self, other);
+        self.p()
     }
 }
 
@@ -258,9 +259,9 @@ impl Int128 {
     /// Arithmetic operators
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, other: Self) -> *mut Self {
-        *this = int128_have_intrinsic::add(*this, other);
-        this
+    pub unsafe fn add_assign(&self, other: Self) -> Ptr<Self> {
+        *self.m() = int128_have_intrinsic::add(*self, other);
+        self.p()
     }
 }
 

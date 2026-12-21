@@ -11,6 +11,7 @@ use crate::src::compiler::machine_operator::MachineOperatorBuilder;
 use crate::src::compiler::simplified_operator::SimplifiedOperatorBuilder;
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,12 +22,12 @@ pub struct Int64Lowering {
 impl Int64Lowering {
     #[inline]
     pub unsafe fn new(
-        graph: *mut TFGraph,
-        machine: *mut MachineOperatorBuilder,
-        common: *mut CommonOperatorBuilder,
-        simplified_: *mut SimplifiedOperatorBuilder,
-        zone: *mut Zone,
-        signature: *mut Signature<MachineRepresentation>,
+        graph: Ptr<TFGraph>,
+        machine: Ptr<MachineOperatorBuilder>,
+        common: Ptr<CommonOperatorBuilder>,
+        simplified_: Ptr<SimplifiedOperatorBuilder>,
+        zone: Ptr<Zone>,
+        signature: Ptr<Signature<MachineRepresentation>>,
     ) -> Self {
         Self { _empty: 0 }
     }

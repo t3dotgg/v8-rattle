@@ -16,27 +16,22 @@ use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::lib::vector::{VectorMapHandle, VectorNameHandle};
 use crate::src::base::bit_field::{BIT_FIELD_SIZE_2, BitField};
-use crate::src::base::logging::{check, check_eq, cmp_eq_impl_tagged, cmp_eq_impl_tagged_object_2, v8_fatal};
-use crate::src::base::vector::{ConstVector, one_byte_vector};
+use crate::src::base::logging::{check, check_eq, check_eq_5, cmp_eq_impl_tagged_object, v8_fatal};
+use crate::src::base::vector::{Vector, one_byte_vector};
 use crate::src::builtins::copies::src::codegen::tnode::PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{IntPtrT, MachineTypeOfUnion, TNode};
 use crate::src::common::globals::{TAGGED_SIZE, js_parameter_count};
-use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable,
-};
-use crate::src::copies::base::logging::cmp_eq_impl_usize;
+use crate::src::compiler::code_assembler::{CodeAssemblerLabel, CodeAssemblerLabelType, TypedCodeAssemblerVariable};
 use crate::src::execution::execution::Execution;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Handle_2};
 use crate::src::handles::maybe_handles::MaybeHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::WeakFixedArray;
-use crate::src::objects::heap_object::is_map;
+use crate::src::objects::heap_object::{HeapObject, is_map};
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::{HashFieldType, Name, is_unique_name_name};
@@ -52,8 +47,8 @@ use crate::src::objects::union::MaybeObject;
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_231_VALUE, SOURCE_LOCATION_IMPL_388_VALUE, SOURCE_LOCATION_IMPL_427_VALUE,
-    SOURCE_LOCATION_IMPL_42_VALUE,
+    SOURCE_LOCATION_IMPL_238_VALUE, SOURCE_LOCATION_IMPL_270_VALUE, SOURCE_LOCATION_IMPL_349_VALUE,
+    SOURCE_LOCATION_IMPL_68_VALUE,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_native_context;
 use crate::test_::unittests::test_utils::{TestTransitionsAccessor, TestWithIsolate, TestWithNativeContext};
@@ -61,88 +56,87 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn new_name_with_hash(isolate: *mut Isolate, str_: *const i8, hash: u32, is_integer: bool) -> Handle<Name> {
+pub unsafe fn new_name_with_hash(isolate: Ptr<Isolate>, str_: Ptr<i8>, hash: u32, is_integer: bool) -> Handle_2<Name> {
     let hash_field =
         Name::create_hash_field_value(hash, if is_integer { HashFieldType::IntegerIndex } else { HashFieldType::Hash });
-    let name = Handle::<Name>::from_handle(FactoryBase::<Factory>::new_one_byte_internalized_string::<Isolate>(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-        one_byte_vector(str_),
-        hash_field,
-    ));
-    Name::set_raw_hash_field(name.arrow().arrow(), hash_field);
+    let name = Handle_2::<Name>::from_handle(
+        isolate.factory().new_one_byte_internalized_string(one_byte_vector(str_), hash_field),
+    );
+    name.set_raw_hash_field(hash_field);
     check!(is_unique_name_name(name.deref()), c"IsUniqueName(*name)");
     name
 }
 
 pub unsafe fn call_map(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    args: Handle<Map>,
-    args_2: Handle<Name>,
+    args: Handle_2<Map>,
+    args_2: Handle_2<Name>,
 ) -> MaybeHandle<Object> {
     let nof_args: i32 = 2;
-    let mut call_args: [DirectHandle<Object>; 2] =
-        [DirectHandle::<Object>::from_handle_map(args), DirectHandle::<Object>::from_handle_name(args_2)];
-    let receiver = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-    ));
+    let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle_map(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle_name(args_2),
+    ];
+    let receiver = DirectHandle::<Object, Handle<Object>>::from_handle_undefined(isolate.factory().undefined_value());
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+        Vector::with_data(call_args.p().cast(), nof_args as usize),
     )
 }
 
 pub unsafe fn call_transition_array(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     function: DirectHandle<JSFunction>,
-    args: Handle<TransitionArray>,
-    args_2: Handle<Name>,
+    args: Handle_2<TransitionArray>,
+    args_2: Handle_2<Name>,
 ) -> MaybeHandle<Object> {
     let nof_args: i32 = 2;
-    let mut call_args: [DirectHandle<Object>; 2] =
-        [DirectHandle::<Object>::from_handle_transition_array(args), DirectHandle::<Object>::from_handle_name(args_2)];
-    let receiver = DirectHandle::<Object>::from_handle_undefined(FactoryBase::<Factory>::undefined_value(
-        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-    ));
+    let mut call_args: [DirectHandle<Object, Handle<Object>>; 2] = [
+        DirectHandle::<Object, Handle<Object>>::from_handle_transition_array(args),
+        DirectHandle::<Object, Handle<Object>>::from_handle_name(args_2),
+    ];
+    let receiver = DirectHandle::<Object, Handle<Object>>::from_handle_undefined(isolate.factory().undefined_value());
     Execution::call(
         isolate,
         DirectHandle::from_direct_handle_js_function(function),
         receiver,
-        ConstVector::with_data(&raw mut call_args as *const DirectHandle<Object>, nof_args as usize),
+        Vector::with_data(call_args.p().cast(), nof_args as usize),
     )
 }
 
 pub unsafe fn check_descriptor_array_lookups(
-    isolate: *mut Isolate,
-    map: Handle<Map>,
-    names: *mut VectorNameHandle,
+    isolate: Ptr<Isolate>,
+    map: Handle_2<Map>,
+    names: Ptr<VectorNameHandle>,
     csa_lookup: DirectHandle<JSFunction>,
 ) {
     // Test C++ implementation.
-    let descriptors = Map::instance_descriptors(map.arrow().arrow());
+    let descriptors = map.instance_descriptors();
     // DCHECK(descriptors->IsSortedNoDuplicates());
-    let nof_descriptors = DescriptorArray::number_of_descriptors(descriptors.arrow()) as i32;
+    let nof_descriptors = descriptors.number_of_descriptors() as i32;
     let mut i: usize = 0;
-    while i < VectorNameHandle::size(names) {
-        let name = (*VectorNameHandle::index_mut(names, i)).deref();
-        let index = DescriptorArray::search(descriptors.arrow(), name, nof_descriptors, false);
+    while i < names.size() {
+        let name = (*names.index_mut(i)).deref();
+        let index = descriptors.search(name, nof_descriptors, false);
         check!(index.is_found(), c"index.is_found()");
-        let _cmp = cmp_eq_impl_usize(i, index.as_uint32());
+        let _cmp = i == index.as_uint32() as usize;
         rt::check!(_cmp, v8_fatal, c"i == index.as_uint32()");
         i += 1;
     }
     // Test CSA implementation.
     if !V8_FLAGS.jitless.to_value() {
         let mut i: usize = 0;
-        while i < VectorNameHandle::size(names) {
-            let name_index = DirectHandle::from_handle(
-                call_map(isolate, csa_lookup, map, *VectorNameHandle::index_mut(names, i)).to_handle_checked(),
+        while i < names.size() {
+            let name_index = DirectHandle::<Object, Handle<Object>>::from_handle(
+                call_map(isolate, csa_lookup, map, *names.index_mut(i)).to_handle_checked_2(),
             );
             check!(is_smi_object(name_index.deref_object()), c"IsSmi(*name_index)");
             check_eq!(
@@ -156,48 +150,34 @@ pub unsafe fn check_descriptor_array_lookups(
 }
 
 pub unsafe fn check_transition_array_lookups(
-    isolate: *mut Isolate,
-    transitions: Handle<TransitionArray>,
-    maps: *mut VectorMapHandle,
+    isolate: Ptr<Isolate>,
+    transitions: Handle_2<TransitionArray>,
+    maps: Ptr<VectorMapHandle>,
     csa_lookup: DirectHandle<JSFunction>,
 ) {
     // Test C++ implementation.
     // DCHECK(transitions->IsSortedNoDuplicates());
     let mut i: usize = 0;
-    while i < VectorMapHandle::size(maps) {
-        let expected_map = (*VectorMapHandle::index_mut(maps, i)).deref();
-        let name = DescriptorArray::get_key(
-            Map::instance_descriptors(expected_map.arrow()).arrow(),
-            Map::last_added(expected_map.arrow()),
-        );
-        let map = TransitionArray::search_and_get_target_for_testing(
-            transitions.arrow().arrow(),
-            PropertyKind::Data,
-            name,
-            NONE,
-        );
+    while i < maps.size() {
+        let expected_map = (*maps.index_mut(i)).deref();
+        let name = expected_map.instance_descriptors().get_key(expected_map.last_added());
+        let map = transitions.search_and_get_target_for_testing(PropertyKind::Data, name, NONE);
         check!(!map.base.is_null(), c"!map.is_null()");
-        let _cmp = cmp_eq_impl_tagged(expected_map, map);
-        rt::check!(_cmp, v8_fatal, c"expected_map == map");
+        check_eq_5!(expected_map, map, c"expected_map == map");
         i += 1;
     }
     // Test CSA implementation.
     if !V8_FLAGS.jitless.to_value() {
         let mut i: usize = 0;
-        while i < VectorMapHandle::size(maps) {
-            let expected_map = DirectHandle::from_handle(*VectorMapHandle::index_mut(maps, i));
-            let name = Handle::with_object(
-                DescriptorArray::get_key(
-                    Map::instance_descriptors(expected_map.arrow().arrow().arrow()).arrow(),
-                    Map::last_added(expected_map.arrow().arrow().arrow()),
-                ),
-                isolate,
-            );
-            let transition_map = DirectHandle::from_handle(
-                call_transition_array(isolate, csa_lookup, transitions, name).to_handle_checked(),
+        while i < maps.size() {
+            let expected_map = <DirectHandle<Map>>::from_handle(*maps.index_mut(i));
+            let name =
+                Handle_2::with_object(expected_map.instance_descriptors().get_key(expected_map.last_added()), isolate);
+            let transition_map = DirectHandle::<Object, Handle<Object>>::from_handle(
+                call_transition_array(isolate, csa_lookup, transitions, name).to_handle_checked_2(),
             );
             check!(is_map(transition_map.deref_object()), c"IsMap(*transition_map)");
-            let _cmp = cmp_eq_impl_tagged_object_2(expected_map.deref(), transition_map.deref_object());
+            let _cmp = cmp_eq_impl_tagged_object(expected_map.deref(), transition_map.deref_object());
             rt::check!(_cmp, v8_fatal, c"*expected_map == *transition_map");
             i += 1;
         }
@@ -207,174 +187,126 @@ pub unsafe fn check_transition_array_lookups(
 /// Creates function with (Map, Name) arguments. Returns Smi with the index of
 /// the name value of the found descriptor (DescriptorArray::ToKeyIndex())
 /// or null otherwise.
-pub unsafe fn create_csa_descriptor_array_lookup(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
+pub unsafe fn create_csa_descriptor_array_lookup(isolate: Ptr<Isolate>) -> DirectHandle<JSFunction> {
     // We are not allowed to generate code in jitless mode.
     if V8_FLAGS.jitless.to_value() {
         return DirectHandle::new();
     }
     // Preallocate handle for the result in the current handle scope.
-    let mut result_function = Handle::with_object(<Tagged<JSFunction>>::new(), isolate);
+    let result_function = Handle_2::with_object(<Tagged<JSFunction>>::new(), isolate);
     let num_params: i32 = 2;
     rt::object!(
-        asm_tester = CodeAssemblerTester::construct_with_parameter_count(
-            isolate,
-            js_parameter_count(num_params),
-            c"test".as_ptr()
-        )
+        asm_tester =
+            CodeAssemblerTester::construct_with_parameter_count(isolate, js_parameter_count(num_params), c"test".p())
     );
     {
-        rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let map = CodeAssembler::parameter::<Map>(
-            m as *mut CodeAssembler,
+        rt::object!(m = CodeStubAssembler::construct(asm_tester.state()));
+        let map = m.parameter::<Map>(
             1,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_231_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_349_VALUE.p() }),
         );
-        let unique_name = CodeAssembler::parameter::<Name>(
-            m as *mut CodeAssembler,
+        let unique_name = m.parameter::<Name>(
             2,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_427_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_270_VALUE.p() }),
         );
-        rt::object!(
-            passed = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            failed = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_found = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_not_found = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::object!(passed = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(failed = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_found = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_not_found = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             var_name_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(m as *mut CodeAssembler)
+            >(m.cast())
         );
-        let bit_field3 = CodeStubAssembler::load_map_bit_field3(m, map);
-        let descriptors = CodeStubAssembler::load_map_descriptors(m, map);
-        CodeStubAssembler::descriptor_lookup(
-            m,
-            unique_name,
-            descriptors,
-            bit_field3,
-            if_found,
-            var_name_index,
-            if_not_found,
-        );
-        CodeStubAssembler::bind(m, if_found);
-        CodeAssembler::return_(
-            m as *mut CodeAssembler,
-            TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
-                m,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
-            )),
-        );
-        CodeStubAssembler::bind(m, if_not_found);
-        CodeAssembler::return_(
-            m as *mut CodeAssembler,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(m)),
-        );
+        let bit_field3 = m.load_map_bit_field3(map);
+        let descriptors = m.load_map_descriptors(map);
+        m.descriptor_lookup(unique_name, descriptors, bit_field3, if_found, var_name_index, if_not_found);
+        m.bind(if_found);
+        m.return_(TNode::from_t_node_smi(m.smi_tag(var_name_index.value())));
+        m.bind(if_not_found);
+        m.return_(TNode::from_t_node_null_read_only(m.null_constant()));
     }
     {
         rt::local!(
             ft = FunctionTester::construct_with_code(
                 isolate,
-                DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                DirectHandle::from_handle(asm_tester.generate_code()),
                 num_params
             )
         );
         // Copy function value to a handle created in the outer handle scope.
-        Handle::patch_value(&raw mut result_function, (*ft).function.deref());
+        result_function.patch_value(ft.function.deref());
     }
     DirectHandle::from_handle(result_function)
 }
 
 /// Creates function with (TransitionArray, Name) arguments. Returns transition
 /// map if transition is found or null otherwise.
-pub unsafe fn create_csa_transition_array_lookup(isolate: *mut Isolate) -> DirectHandle<JSFunction> {
+pub unsafe fn create_csa_transition_array_lookup(isolate: Ptr<Isolate>) -> DirectHandle<JSFunction> {
     // We are not allowed to generate code in jitless mode.
     if V8_FLAGS.jitless.to_value() {
         return DirectHandle::new();
     }
     // Preallocate handle for the result in the current handle scope.
-    let mut result_function = Handle::with_object(<Tagged<JSFunction>>::new(), isolate);
+    let result_function = Handle_2::with_object(<Tagged<JSFunction>>::new(), isolate);
     let num_params: i32 = 2;
     rt::object!(
-        asm_tester = CodeAssemblerTester::construct_with_parameter_count(
-            isolate,
-            js_parameter_count(num_params),
-            c"test".as_ptr()
-        )
+        asm_tester =
+            CodeAssemblerTester::construct_with_parameter_count(isolate, js_parameter_count(num_params), c"test".p())
     );
     {
-        rt::object!(m = CodeStubAssembler::construct(CodeAssemblerTester::state(asm_tester)));
-        let transitions = CodeAssembler::parameter::<TransitionArray>(
-            m as *mut CodeAssembler,
+        rt::object!(m = CodeStubAssembler::construct(asm_tester.state()));
+        let transitions = m.parameter::<TransitionArray>(
             1,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_388_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_68_VALUE.p() }),
         );
-        let unique_name = CodeAssembler::parameter::<Name>(
-            m as *mut CodeAssembler,
+        let unique_name = m.parameter::<Name>(
             2,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_42_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_238_VALUE.p() }),
         );
-        rt::object!(
-            passed = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            failed = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_found = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            if_not_found = CodeAssemblerLabel::construct(m as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::object!(passed = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(failed = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_found = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(if_not_found = CodeAssemblerLabel::construct(m.cast(), CodeAssemblerLabelType::NonDeferred));
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             var_name_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(m as *mut CodeAssembler)
+            >(m.cast())
         );
-        CodeStubAssembler::transition_lookup(m, unique_name, transitions, if_found, var_name_index, if_not_found);
-        CodeStubAssembler::bind(m, if_found);
+        m.transition_lookup(unique_name, transitions, if_found, var_name_index, if_not_found);
+        m.bind(if_found);
         const { assert!(PropertyKind::Data as i32 == 0) };
         const { assert!(NONE as i32 == 0) };
         let key_to_target_offset =
             (TransitionArray::ENTRY_TARGET_INDEX - TransitionArray::ENTRY_KEY_INDEX) * TAGGED_SIZE;
-        let transition_map = CodeAssemblerCheckedNode::to_t_node::<Map>(&mut CodeAssembler::cast_t_node(
-            m as *mut CodeAssembler,
-            CodeStubAssembler::get_heap_object_assume_weak(
-                m,
-                CodeStubAssembler::load_array_element_i32::<_, _, MaybeObject, MachineTypeOfUnion<MaybeObject>>(
-                    m,
+        let transition_map = Ptr::to(&mut (*m).cast_t_node::<HeapObject>(
+            m.get_heap_object_assume_weak(
+                m.load_array_element_i32::<_, _, MaybeObject, MachineTypeOfUnion<MaybeObject>>(
                     transitions,
                     WeakFixedArray::offset_of_data_start_weak_fixed_array(),
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(var_name_index),
+                    var_name_index.value(),
                     key_to_target_offset,
                 ),
             ),
-            rt::EMPTY.as_ptr(),
-        ));
-        CodeAssembler::return_(m as *mut CodeAssembler, TNode::from_t_node_map(transition_map));
-        CodeStubAssembler::bind(m, if_not_found);
-        CodeAssembler::return_(
-            m as *mut CodeAssembler,
-            TNode::from_t_node_null_read_only(CodeStubAssembler::null_constant(m)),
-        );
+            Ptr::new(rt::EMPTY.as_ptr()),
+        ))
+        .to_t_node::<Map>();
+        m.return_(TNode::from_t_node_map(transition_map));
+        m.bind(if_not_found);
+        m.return_(TNode::from_t_node_null_read_only(m.null_constant()));
     }
     {
         rt::local!(
             ft = FunctionTester::construct_with_code(
                 isolate,
-                DirectHandle::from_handle(CodeAssemblerTester::generate_code(asm_tester)),
+                DirectHandle::from_handle(asm_tester.generate_code()),
                 num_params
             )
         );
         // Copy function value to a handle created in the outer handle scope.
-        Handle::patch_value(&raw mut result_function, (*ft).function.deref());
+        result_function.patch_value(ft.function.deref());
     }
     DirectHandle::from_handle(result_function)
 }
@@ -385,9 +317,11 @@ pub struct DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest, base: TestWithNativeContext);
+
 impl DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         const {
             assert!(
@@ -397,20 +331,14 @@ impl DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest {
         };
         rt::scoped!(VectorNameHandle, names = VectorNameHandle::new());
         // Use the same hash value for all names.
-        let hash = Isolate::generate_identity_hash(isolate, BitField::<u32, 2, 30, u32>::MAX) as u32;
+        let hash = isolate.generate_identity_hash(BitField::<u32, 2, 30, u32>::MAX) as u32;
         for i in 0..MAX_NUMBER_OF_DESCRIPTORS / 2 {
             // Add pairs of names having the same base hash value but having different
             // values of is_integer bit.
             let first_is_integer = (i & 1) != 0;
             let second_is_integer = (i & 2) != 0;
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"a".as_ptr(), hash, first_is_integer),
-            );
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"b".as_ptr(), hash, second_is_integer),
-            );
+            names.push_back_move(new_name_with_hash(isolate, c"a".p(), hash, first_is_integer));
+            names.push_back_move(new_name_with_hash(isolate, c"b".p(), hash, second_is_integer));
         }
         // Create descriptor array with the created names by appending fields to some
         // map. DescriptorArray marking relies on the fact that it's attached to an
@@ -418,11 +346,11 @@ impl DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest {
         let mut map = Map::create(isolate, 0);
         let any_type = FieldType::any_with_isolate(isolate);
         let mut i: usize = 0;
-        while i < VectorNameHandle::size(&raw const names) {
+        while i < names.size() {
             map = Map::copy_with_field(
                 isolate,
                 DirectHandle::from_handle(map),
-                DirectHandle::from_handle(*VectorNameHandle::index_mut(&raw mut names, i)),
+                DirectHandle::from_handle(*names.index_mut(i)),
                 any_type,
                 NONE,
                 PropertyConstness::Mutable,
@@ -433,33 +361,31 @@ impl DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest {
             i += 1;
         }
         let csa_lookup = create_csa_descriptor_array_lookup(isolate);
-        check_descriptor_array_lookups(isolate, map, &raw mut names, csa_lookup);
+        check_descriptor_array_lookups(isolate, map, names.p(), csa_lookup);
         // Sort descriptor array and check it again.
-        DescriptorArray::sort(Map::instance_descriptors(map.arrow().arrow()).arrow());
-        check_descriptor_array_lookups(isolate, map, &raw mut names, csa_lookup);
+        map.instance_descriptors().sort();
+        check_descriptor_array_lookups(isolate, map, names.p(), csa_lookup);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DescriptorArrayHashCollisionMassive".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 229), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 229), UniquePtrDescriptorArrayTestDescriptorArrayHashCollisionMassiveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestDescriptorArrayHashCollisionMassiveTest>(TestFactoryImpl::<DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest>::new_descriptor_array_test_descriptor_array_hash_collision_massive_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".p(), rt::zeroed!(allocator<i8>))).0), c"DescriptorArrayHashCollisionMassive".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 229)).0), get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 229), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 229), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestDescriptorArrayHashCollisionMassiveTest>(TestFactoryImpl::<DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest>::new_descriptor_array_test_descriptor_array_hash_collision_massive_test())).0).release().cast())
     };
 }
 
 impl DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_MASSIVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_MASSIVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 }
 
 #[repr(C)]
@@ -481,15 +407,18 @@ pub static DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_MASSIVE_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DescriptorArrayTestDescriptorArrayHashCollisionMassiveTestVtable {
-        destroy: DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DescriptorArrayTestDescriptorArrayHashCollisionMassiveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -499,9 +428,11 @@ pub struct DescriptorArrayTestDescriptorArrayHashCollisionTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(DescriptorArrayTestDescriptorArrayHashCollisionTest, base: TestWithNativeContext);
+
 impl DescriptorArrayTestDescriptorArrayHashCollisionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         const {
             assert!(
@@ -514,20 +445,14 @@ impl DescriptorArrayTestDescriptorArrayHashCollisionTest {
         for i in 0..MAX_NUMBER_OF_DESCRIPTORS / 2 {
             if i % 2 == 0 {
                 // Change hash value for every pair of names.
-                hash = Isolate::generate_identity_hash(isolate, BitField::<u32, 2, 30, u32>::MAX) as u32;
+                hash = isolate.generate_identity_hash(BitField::<u32, 2, 30, u32>::MAX) as u32;
             }
             // Add pairs of names having the same base hash value but having different
             // values of is_integer bit.
             let first_is_integer = (i & 1) != 0;
             let second_is_integer = (i & 2) != 0;
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"a".as_ptr(), hash, first_is_integer),
-            );
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"b".as_ptr(), hash, second_is_integer),
-            );
+            names.push_back_move(new_name_with_hash(isolate, c"a".p(), hash, first_is_integer));
+            names.push_back_move(new_name_with_hash(isolate, c"b".p(), hash, second_is_integer));
         }
         // Create descriptor array with the created names by appending fields to some
         // map. DescriptorArray marking relies on the fact that it's attached to an
@@ -535,11 +460,11 @@ impl DescriptorArrayTestDescriptorArrayHashCollisionTest {
         let mut map = Map::create(isolate, 0);
         let any_type = FieldType::any_with_isolate(isolate);
         let mut i: usize = 0;
-        while i < VectorNameHandle::size(&raw const names) {
+        while i < names.size() {
             map = Map::copy_with_field(
                 isolate,
                 DirectHandle::from_handle(map),
-                DirectHandle::from_handle(*VectorNameHandle::index_mut(&raw mut names, i)),
+                DirectHandle::from_handle(*names.index_mut(i)),
                 any_type,
                 NONE,
                 PropertyConstness::Mutable,
@@ -550,34 +475,32 @@ impl DescriptorArrayTestDescriptorArrayHashCollisionTest {
             i += 1;
         }
         let csa_lookup = create_csa_descriptor_array_lookup(isolate);
-        check_descriptor_array_lookups(isolate, map, &raw mut names, csa_lookup);
+        check_descriptor_array_lookups(isolate, map, names.p(), csa_lookup);
         // Sort descriptor array and check it again.
-        DescriptorArray::sort(Map::instance_descriptors(map.arrow().arrow()).arrow());
-        check_descriptor_array_lookups(isolate, map, &raw mut names, csa_lookup);
+        map.instance_descriptors().sort();
+        check_descriptor_array_lookups(isolate, map, names.p(), csa_lookup);
     }
 }
 
-pub static DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_descriptor_array_test_descriptor_array_hash_collision_test_test_info() {
-    *DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DescriptorArrayHashCollision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 276)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 276), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 276), UniquePtrDescriptorArrayTestDescriptorArrayHashCollisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestDescriptorArrayHashCollisionTest>(TestFactoryImpl::<DescriptorArrayTestDescriptorArrayHashCollisionTest>::new_descriptor_array_test_descriptor_array_hash_collision_test())).0) as *mut TestFactoryBase)
+    *DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".p(), rt::zeroed!(allocator<i8>))).0), c"DescriptorArrayHashCollision".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 276)).0), get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 276), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 276), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestDescriptorArrayHashCollisionTest>(TestFactoryImpl::<DescriptorArrayTestDescriptorArrayHashCollisionTest>::new_descriptor_array_test_descriptor_array_hash_collision_test())).0).release().cast())
     };
 }
 
 impl DescriptorArrayTestDescriptorArrayHashCollisionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 }
 
 #[repr(C)]
@@ -598,15 +521,18 @@ pub static DESCRIPTOR_ARRAY_TEST_DESCRIPTOR_ARRAY_HASH_COLLISION_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DescriptorArrayTestDescriptorArrayHashCollisionTestVtable {
-        destroy: DescriptorArrayTestDescriptorArrayHashCollisionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DescriptorArrayTestDescriptorArrayHashCollisionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DescriptorArrayTestDescriptorArrayHashCollisionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -616,9 +542,11 @@ pub struct DescriptorArrayTestTransitionArrayHashCollisionMassiveTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(DescriptorArrayTestTransitionArrayHashCollisionMassiveTest, base: TestWithNativeContext);
+
 impl DescriptorArrayTestTransitionArrayHashCollisionMassiveTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         const {
             assert!(
@@ -628,31 +556,25 @@ impl DescriptorArrayTestTransitionArrayHashCollisionMassiveTest {
         };
         rt::scoped!(VectorNameHandle, names = VectorNameHandle::new());
         // Use the same hash value for all names.
-        let hash = Isolate::generate_identity_hash(isolate, BitField::<u32, 2, 30, u32>::MAX) as u32;
+        let hash = isolate.generate_identity_hash(BitField::<u32, 2, 30, u32>::MAX) as u32;
         for i in 0..TransitionsAccessor::MAX_NUMBER_OF_TRANSITIONS / 2 {
             // Add pairs of names having the same base hash value but having different
             // values of is_integer bit.
             let first_is_integer = (i & 1) != 0;
             let second_is_integer = (i & 2) != 0;
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"a".as_ptr(), hash, first_is_integer),
-            );
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"b".as_ptr(), hash, second_is_integer),
-            );
+            names.push_back_move(new_name_with_hash(isolate, c"a".p(), hash, first_is_integer));
+            names.push_back_move(new_name_with_hash(isolate, c"b".p(), hash, second_is_integer));
         }
         // Create transitions for each name.
-        let root_map = DirectHandle::from_handle(Map::create(isolate, 0));
+        let root_map = <DirectHandle<Map>>::from_handle(Map::create(isolate, 0));
         rt::scoped!(VectorMapHandle, maps = VectorMapHandle::new());
         let any_type = FieldType::any_with_isolate(isolate);
         let mut i: usize = 0;
-        while i < VectorNameHandle::size(&raw const names) {
+        while i < names.size() {
             let map = Map::copy_with_field(
                 isolate,
                 root_map,
-                DirectHandle::from_handle(*VectorNameHandle::index_mut(&raw mut names, i)),
+                DirectHandle::from_handle(*names.index_mut(i)),
                 any_type,
                 NONE,
                 PropertyConstness::Mutable,
@@ -660,42 +582,38 @@ impl DescriptorArrayTestTransitionArrayHashCollisionMassiveTest {
                 TransitionFlag::INSERT_TRANSITION,
             )
             .to_handle_checked();
-            VectorMapHandle::push_back_copy(&raw mut maps, map);
+            maps.push_back_copy(map);
             i += 1;
         }
         let csa_lookup = create_csa_transition_array_lookup(isolate);
-        let transition_array = Handle::with_object(
-            TestTransitionsAccessor::transitions(&mut TestTransitionsAccessor::new(isolate, root_map)),
-            isolate,
-        );
-        check_transition_array_lookups(isolate, transition_array, &raw mut maps, csa_lookup);
+        let transition_array =
+            Handle_2::with_object(Ptr::to(&mut TestTransitionsAccessor::new(isolate, root_map)).transitions(), isolate);
+        check_transition_array_lookups(isolate, transition_array, maps.p(), csa_lookup);
         // Sort transition array and check it again.
-        TransitionArray::sort(transition_array.arrow().arrow(), false);
-        check_transition_array_lookups(isolate, transition_array, &raw mut maps, csa_lookup);
+        transition_array.sort(false);
+        check_transition_array_lookups(isolate, transition_array, maps.p(), csa_lookup);
     }
 }
 
-pub static DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_descriptor_array_test_transition_array_hash_collision_massive_test_test_info() {
-    *DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArrayHashCollisionMassive".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 326)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 326), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 326), UniquePtrDescriptorArrayTestTransitionArrayHashCollisionMassiveTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestTransitionArrayHashCollisionMassiveTest>(TestFactoryImpl::<DescriptorArrayTestTransitionArrayHashCollisionMassiveTest>::new_descriptor_array_test_transition_array_hash_collision_massive_test())).0) as *mut TestFactoryBase)
+    *DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".p(), rt::zeroed!(allocator<i8>))).0), c"TransitionArrayHashCollisionMassive".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 326)).0), get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 326), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 326), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestTransitionArrayHashCollisionMassiveTest>(TestFactoryImpl::<DescriptorArrayTestTransitionArrayHashCollisionMassiveTest>::new_descriptor_array_test_transition_array_hash_collision_massive_test())).0).release().cast())
     };
 }
 
 impl DescriptorArrayTestTransitionArrayHashCollisionMassiveTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 }
 
 #[repr(C)]
@@ -717,15 +635,18 @@ pub static DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_MASSIVE_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DescriptorArrayTestTransitionArrayHashCollisionMassiveTestVtable {
-        destroy: DescriptorArrayTestTransitionArrayHashCollisionMassiveTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DescriptorArrayTestTransitionArrayHashCollisionMassiveTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DescriptorArrayTestTransitionArrayHashCollisionMassiveTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -735,9 +656,11 @@ pub struct DescriptorArrayTestTransitionArrayHashCollisionTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(DescriptorArrayTestTransitionArrayHashCollisionTest, base: TestWithNativeContext);
+
 impl DescriptorArrayTestTransitionArrayHashCollisionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+    pub unsafe fn test_body(&self) {
+        let isolate = TestWithIsolate::i_isolate(self);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         const {
             assert!(
@@ -747,35 +670,29 @@ impl DescriptorArrayTestTransitionArrayHashCollisionTest {
         };
         rt::scoped!(VectorNameHandle, names = VectorNameHandle::new());
         // Use the same hash value for all names.
-        let mut hash = Isolate::generate_identity_hash(isolate, BitField::<u32, 2, 30, u32>::MAX) as u32;
+        let mut hash = isolate.generate_identity_hash(BitField::<u32, 2, 30, u32>::MAX) as u32;
         for i in 0..TransitionsAccessor::MAX_NUMBER_OF_TRANSITIONS / 2 {
             if i % 2 == 0 {
                 // Change hash value for every pair of names.
-                hash = Isolate::generate_identity_hash(isolate, BitField::<u32, 2, 30, u32>::MAX) as u32;
+                hash = isolate.generate_identity_hash(BitField::<u32, 2, 30, u32>::MAX) as u32;
             }
             // Add pairs of names having the same base hash value but having different
             // values of is_integer bit.
             let first_is_integer = (i & 1) != 0;
             let second_is_integer = (i & 2) != 0;
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"a".as_ptr(), hash, first_is_integer),
-            );
-            VectorNameHandle::push_back(
-                &raw mut names,
-                new_name_with_hash(isolate, c"b".as_ptr(), hash, second_is_integer),
-            );
+            names.push_back_move(new_name_with_hash(isolate, c"a".p(), hash, first_is_integer));
+            names.push_back_move(new_name_with_hash(isolate, c"b".p(), hash, second_is_integer));
         }
         // Create transitions for each name.
-        let root_map = DirectHandle::from_handle(Map::create(isolate, 0));
+        let root_map = <DirectHandle<Map>>::from_handle(Map::create(isolate, 0));
         rt::scoped!(VectorMapHandle, maps = VectorMapHandle::new());
         let any_type = FieldType::any_with_isolate(isolate);
         let mut i: usize = 0;
-        while i < VectorNameHandle::size(&raw const names) {
+        while i < names.size() {
             let map = Map::copy_with_field(
                 isolate,
                 root_map,
-                DirectHandle::from_handle(*VectorNameHandle::index_mut(&raw mut names, i)),
+                DirectHandle::from_handle(*names.index_mut(i)),
                 any_type,
                 NONE,
                 PropertyConstness::Mutable,
@@ -783,42 +700,38 @@ impl DescriptorArrayTestTransitionArrayHashCollisionTest {
                 TransitionFlag::INSERT_TRANSITION,
             )
             .to_handle_checked();
-            VectorMapHandle::push_back_copy(&raw mut maps, map);
+            maps.push_back_copy(map);
             i += 1;
         }
         let csa_lookup = create_csa_transition_array_lookup(isolate);
-        let transition_array = Handle::with_object(
-            TestTransitionsAccessor::transitions(&mut TestTransitionsAccessor::new(isolate, root_map)),
-            isolate,
-        );
-        check_transition_array_lookups(isolate, transition_array, &raw mut maps, csa_lookup);
+        let transition_array =
+            Handle_2::with_object(Ptr::to(&mut TestTransitionsAccessor::new(isolate, root_map)).transitions(), isolate);
+        check_transition_array_lookups(isolate, transition_array, maps.p(), csa_lookup);
         // Sort transition array and check it again.
-        TransitionArray::sort(transition_array.arrow().arrow(), false);
-        check_transition_array_lookups(isolate, transition_array, &raw mut maps, csa_lookup);
+        transition_array.sort(false);
+        check_transition_array_lookups(isolate, transition_array, maps.p(), csa_lookup);
     }
 }
 
-pub static DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_descriptor_array_test_transition_array_hash_collision_test_test_info() {
-    *DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TransitionArrayHashCollision".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 378)).0, get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 378), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(), 378), UniquePtrDescriptorArrayTestTransitionArrayHashCollisionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestTransitionArrayHashCollisionTest>(TestFactoryImpl::<DescriptorArrayTestTransitionArrayHashCollisionTest>::new_descriptor_array_test_transition_array_hash_collision_test())).0) as *mut TestFactoryBase)
+    *DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DescriptorArrayTest".p(), rt::zeroed!(allocator<i8>))).0), c"TransitionArrayHashCollision".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 378)).0), get_type_id_test_with_native_context(), SuiteApiResolver::<TestWithNativeContext>::get_set_up_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 378), SuiteApiResolver::<TestWithNativeContext>::get_tear_down_case_or_suite(c"../../test/unittests/objects/descriptor-array-unittest.cc".p(), 378), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDescriptorArrayTestTransitionArrayHashCollisionTest>(TestFactoryImpl::<DescriptorArrayTestTransitionArrayHashCollisionTest>::new_descriptor_array_test_transition_array_hash_collision_test())).0).release().cast())
     };
 }
 
 impl DescriptorArrayTestTransitionArrayHashCollisionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 }
 
 #[repr(C)]
@@ -839,14 +752,17 @@ pub static DESCRIPTOR_ARRAY_TEST_TRANSITION_ARRAY_HASH_COLLISION_TEST_VTABLE: rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DescriptorArrayTestTransitionArrayHashCollisionTestVtable {
-        destroy: DescriptorArrayTestTransitionArrayHashCollisionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DescriptorArrayTestTransitionArrayHashCollisionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DescriptorArrayTestTransitionArrayHashCollisionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

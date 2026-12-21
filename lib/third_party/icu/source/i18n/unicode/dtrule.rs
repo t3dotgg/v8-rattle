@@ -10,6 +10,9 @@
 // From third_party/icu/source/i18n/unicode/dtrule.h
 
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// <code>DateTimeRule</code> is a class representing a time in a year by
 /// a rule specified by month, day of month, day of week and
@@ -28,6 +31,8 @@ pub struct DateTimeRule {
     pub f_date_rule_type: DateRuleType,
     pub f_time_rule_type: TimeRuleType,
 }
+
+rt::derives!(DateTimeRule, base: UObject);
 
 /// Date rule type constants.
 /// @stable ICU 3.8

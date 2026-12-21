@@ -15,15 +15,14 @@
 // From third_party/google_benchmark_chrome/src/include/benchmark/reporter.h
 
 use std::ptr;
-use crate::include::v8_maybe::{Dtor, New, OpAssign};
+use crate::include::v8_maybe::New;
 use crate::lib::map::UserCounters;
-use crate::lib::memory::{Delete, allocator, unique_ptr_2};
+use crate::lib::memory::{allocator, unique_ptr_2};
 use crate::lib::ostream::ostream;
 use crate::lib::set::SetStringString;
 use crate::lib::string::string;
 use crate::lib::tree::{TreeNodeCounter, __tree_node_destructor};
 use crate::lib::vector::vector;
-use crate::src::heap::memory_pool::Ctor;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::MemoryManagerResult;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{
     BigO, Skipped, StatisticUnit, Statistics,
@@ -31,6 +30,7 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::statis
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::sysinfo::{CPUInfo, SystemInfo};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::types::TimeUnit;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_api_internal::BenchmarkInstance;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -47,98 +47,98 @@ pub struct BenchmarkName {
 
 impl BenchmarkName {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).function_name = string::new();
-        (*this).args = string::new();
-        (*this).min_time = string::new();
-        (*this).min_warmup_time = string::new();
-        (*this).iterations = string::new();
-        (*this).repetitions = string::new();
-        (*this).time_type = string::new();
-        (*this).threads = string::new();
+    pub unsafe fn construct(&self) {
+        self.m().function_name = string::new();
+        self.m().args = string::new();
+        self.m().min_time = string::new();
+        self.m().min_warmup_time = string::new();
+        self.m().iterations = string::new();
+        self.m().repetitions = string::new();
+        self.m().time_type = string::new();
+        self.m().threads = string::new();
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        (*this).function_name = string::new_copy(&raw const (*other).function_name);
-        (*this).args = string::new_copy(&raw const (*other).args);
-        (*this).min_time = string::new_copy(&raw const (*other).min_time);
-        (*this).min_warmup_time = string::new_copy(&raw const (*other).min_warmup_time);
-        (*this).iterations = string::new_copy(&raw const (*other).iterations);
-        (*this).repetitions = string::new_copy(&raw const (*other).repetitions);
-        (*this).time_type = string::new_copy(&raw const (*other).time_type);
-        (*this).threads = string::new_copy(&raw const (*other).threads);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.m().function_name = string::new_copy(other.function_name.p());
+        self.m().args = string::new_copy(other.args.p());
+        self.m().min_time = string::new_copy(other.min_time.p());
+        self.m().min_warmup_time = string::new_copy(other.min_warmup_time.p());
+        self.m().iterations = string::new_copy(other.iterations.p());
+        self.m().repetitions = string::new_copy(other.repetitions.p());
+        self.m().time_type = string::new_copy(other.time_type.p());
+        self.m().threads = string::new_copy(other.threads.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).function_name = string::new_move(&raw mut (*other).function_name);
-        (*this).args = string::new_move(&raw mut (*other).args);
-        (*this).min_time = string::new_move(&raw mut (*other).min_time);
-        (*this).min_warmup_time = string::new_move(&raw mut (*other).min_warmup_time);
-        (*this).iterations = string::new_move(&raw mut (*other).iterations);
-        (*this).repetitions = string::new_move(&raw mut (*other).repetitions);
-        (*this).time_type = string::new_move(&raw mut (*other).time_type);
-        (*this).threads = string::new_move(&raw mut (*other).threads);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().function_name = string::new_move(other.function_name.p());
+        self.m().args = string::new_move(other.args.p());
+        self.m().min_time = string::new_move(other.min_time.p());
+        self.m().min_warmup_time = string::new_move(other.min_warmup_time.p());
+        self.m().iterations = string::new_move(other.iterations.p());
+        self.m().repetitions = string::new_move(other.repetitions.p());
+        self.m().time_type = string::new_move(other.time_type.p());
+        self.m().threads = string::new_move(other.threads.p());
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        string::assign_str_str_2(&raw mut (*this).function_name, &raw const (*other).function_name);
-        string::assign_str_str_2(&raw mut (*this).args, &raw const (*other).args);
-        string::assign_str_str_2(&raw mut (*this).min_time, &raw const (*other).min_time);
-        string::assign_str_str_2(&raw mut (*this).min_warmup_time, &raw const (*other).min_warmup_time);
-        string::assign_str_str_2(&raw mut (*this).iterations, &raw const (*other).iterations);
-        string::assign_str_str_2(&raw mut (*this).repetitions, &raw const (*other).repetitions);
-        string::assign_str_str_2(&raw mut (*this).time_type, &raw const (*other).time_type);
-        string::assign_str_str_2(&raw mut (*this).threads, &raw const (*other).threads);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.function_name.assign_move(other.function_name.p());
+        self.args.assign_move(other.args.p());
+        self.min_time.assign_move(other.min_time.p());
+        self.min_warmup_time.assign_move(other.min_warmup_time.p());
+        self.iterations.assign_move(other.iterations.p());
+        self.repetitions.assign_move(other.repetitions.p());
+        self.time_type.assign_move(other.time_type.p());
+        self.threads.assign_move(other.threads.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        string::assign_move(&raw mut (*this).function_name, &raw mut (*other).function_name);
-        string::assign_move(&raw mut (*this).args, &raw mut (*other).args);
-        string::assign_move(&raw mut (*this).min_time, &raw mut (*other).min_time);
-        string::assign_move(&raw mut (*this).min_warmup_time, &raw mut (*other).min_warmup_time);
-        string::assign_move(&raw mut (*this).iterations, &raw mut (*other).iterations);
-        string::assign_move(&raw mut (*this).repetitions, &raw mut (*other).repetitions);
-        string::assign_move(&raw mut (*this).time_type, &raw mut (*other).time_type);
-        string::assign_move(&raw mut (*this).threads, &raw mut (*other).threads);
-        this
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.function_name.assign_str_str_2(other.function_name.p());
+        self.args.assign_str_str_2(other.args.p());
+        self.min_time.assign_str_str_2(other.min_time.p());
+        self.min_warmup_time.assign_str_str_2(other.min_warmup_time.p());
+        self.iterations.assign_str_str_2(other.iterations.p());
+        self.repetitions.assign_str_str_2(other.repetitions.p());
+        self.time_type.assign_str_str_2(other.time_type.p());
+        self.threads.assign_str_str_2(other.threads.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).threads);
-        string::destroy(&raw mut (*this).time_type);
-        string::destroy(&raw mut (*this).repetitions);
-        string::destroy(&raw mut (*this).iterations);
-        string::destroy(&raw mut (*this).min_warmup_time);
-        string::destroy(&raw mut (*this).min_time);
-        string::destroy(&raw mut (*this).args);
-        string::destroy(&raw mut (*this).function_name);
+    pub unsafe fn destroy(&self) {
+        self.threads.destroy();
+        self.time_type.destroy();
+        self.repetitions.destroy();
+        self.iterations.destroy();
+        self.min_warmup_time.destroy();
+        self.min_time.destroy();
+        self.args.destroy();
+        self.function_name.destroy();
     }
 }
 
 impl rt::Destroy for BenchmarkName {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BenchmarkName) { BenchmarkName::destroy(this) }
+    unsafe fn destroy(this: *mut BenchmarkName) { BenchmarkName::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkReporter {
-    pub vptr: *const rt::Table,
-    pub output_stream: *mut ostream,
-    pub error_stream: *mut ostream,
+    pub vptr: Ptr<rt::Table>,
+    pub output_stream: Ptr<ostream>,
+    pub error_stream: Ptr<ostream>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BenchmarkReporterContext {
-    pub cpu_info: *const CPUInfo,
-    pub sys_info: *const SystemInfo,
+    pub cpu_info: Ptr<CPUInfo>,
+    pub sys_info: Ptr<SystemInfo>,
     pub name_field_width: usize,
 }
 
@@ -166,7 +166,7 @@ pub struct BenchmarkReporterRun {
     pub complexity: BigO,
     pub complexity_lambda: Option<unsafe fn(isize) -> f64>,
     pub complexity_n: isize,
-    pub statistics: *const vector<Statistics, allocator<Statistics>>,
+    pub statistics: Ptr<vector<Statistics, allocator<Statistics>>>,
     pub report_big_o: bool,
     pub report_rms: bool,
     pub counters: UserCounters,
@@ -185,36 +185,36 @@ impl BenchmarkReporterRun {
     pub const NO_REPETITION_INDEX: isize = -1;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BenchmarkName::construct(&raw mut (*this).run_name);
-        (*this).run_type = RunType::RT_Iteration;
-        (*this).aggregate_name = string::new();
-        (*this).aggregate_unit = StatisticUnit::Time;
-        (*this).report_label = string::new();
-        (*this).skipped = Skipped::NotSkipped;
-        (*this).skip_message = string::new();
-        (*this).iterations = 1;
-        (*this).threads = 1;
-        (*this).time_unit = TimeUnit::Nanosecond;
-        (*this).real_accumulated_time = 0.0;
-        (*this).cpu_accumulated_time = 0.0;
-        (*this).max_heapbytes_used = 0.0;
-        (*this).use_real_time_for_initial_big_o = false;
-        (*this).complexity = BigO::ONone;
-        (*this).complexity_lambda = None;
-        (*this).complexity_n = 0;
-        (*this).statistics = ptr::null();
-        (*this).report_big_o = false;
-        (*this).report_rms = false;
-        UserCounters::construct(&raw mut (*this).counters);
-        (*this).memory_result = MemoryManagerResult::new();
-        (*this).allocs_per_iter = 0.0;
+    pub unsafe fn construct(&self) {
+        self.run_name.construct();
+        self.m().run_type = RunType::RT_Iteration;
+        self.m().aggregate_name = string::new();
+        self.m().aggregate_unit = StatisticUnit::Time;
+        self.m().report_label = string::new();
+        self.m().skipped = Skipped::NotSkipped;
+        self.m().skip_message = string::new();
+        self.m().iterations = 1;
+        self.m().threads = 1;
+        self.m().time_unit = TimeUnit::Nanosecond;
+        self.m().real_accumulated_time = 0.0;
+        self.m().cpu_accumulated_time = 0.0;
+        self.m().max_heapbytes_used = 0.0;
+        self.m().use_real_time_for_initial_big_o = false;
+        self.m().complexity = BigO::ONone;
+        self.m().complexity_lambda = None;
+        self.m().complexity_n = 0;
+        self.m().statistics = Ptr::null();
+        self.m().report_big_o = false;
+        self.m().report_rms = false;
+        self.counters.construct();
+        self.m().memory_result = MemoryManagerResult::new();
+        self.m().allocs_per_iter = 0.0;
     }
 }
 
 impl rt::Destroy for BenchmarkReporterRun {
     #[inline(always)]
-    unsafe fn destroy(this: *mut BenchmarkReporterRun) { BenchmarkReporterRun::destroy(this) }
+    unsafe fn destroy(this: *mut BenchmarkReporterRun) { BenchmarkReporterRun::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -232,197 +232,190 @@ impl PerFamilyRunReports {
 
 impl BenchmarkReporterRun {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        BenchmarkName::construct_copy(&raw mut (*this).run_name, &raw const (*other).run_name);
-        (*this).family_index = (*other).family_index;
-        (*this).per_family_instance_index = (*other).per_family_instance_index;
-        (*this).run_type = (*other).run_type;
-        (*this).aggregate_name = string::new_copy(&raw const (*other).aggregate_name);
-        (*this).aggregate_unit = (*other).aggregate_unit;
-        (*this).report_label = string::new_copy(&raw const (*other).report_label);
-        (*this).skipped = (*other).skipped;
-        (*this).skip_message = string::new_copy(&raw const (*other).skip_message);
-        (*this).iterations = (*other).iterations;
-        (*this).threads = (*other).threads;
-        (*this).repetition_index = (*other).repetition_index;
-        (*this).repetitions = (*other).repetitions;
-        (*this).time_unit = (*other).time_unit;
-        (*this).real_accumulated_time = (*other).real_accumulated_time;
-        (*this).cpu_accumulated_time = (*other).cpu_accumulated_time;
-        (*this).max_heapbytes_used = (*other).max_heapbytes_used;
-        (*this).use_real_time_for_initial_big_o = (*other).use_real_time_for_initial_big_o;
-        (*this).complexity = (*other).complexity;
-        (*this).complexity_lambda = (*other).complexity_lambda;
-        (*this).complexity_n = (*other).complexity_n;
-        (*this).statistics = (*other).statistics;
-        (*this).report_big_o = (*other).report_big_o;
-        (*this).report_rms = (*other).report_rms;
-        UserCounters::construct_copy::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
-            &raw mut (*this).counters,
-            &raw const (*other).counters,
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.run_name.construct_move(other.run_name.p());
+        self.m().family_index = other.family_index;
+        self.m().per_family_instance_index = other.per_family_instance_index;
+        self.m().run_type = other.run_type;
+        self.m().aggregate_name = string::new_move(other.aggregate_name.p());
+        self.m().aggregate_unit = other.aggregate_unit;
+        self.m().report_label = string::new_move(other.report_label.p());
+        self.m().skipped = other.skipped;
+        self.m().skip_message = string::new_move(other.skip_message.p());
+        self.m().iterations = other.iterations;
+        self.m().threads = other.threads;
+        self.m().repetition_index = other.repetition_index;
+        self.m().repetitions = other.repetitions;
+        self.m().time_unit = other.time_unit;
+        self.m().real_accumulated_time = other.real_accumulated_time;
+        self.m().cpu_accumulated_time = other.cpu_accumulated_time;
+        self.m().max_heapbytes_used = other.max_heapbytes_used;
+        self.m().use_real_time_for_initial_big_o = other.use_real_time_for_initial_big_o;
+        self.m().complexity = other.complexity;
+        self.m().complexity_lambda = other.complexity_lambda;
+        self.m().complexity_n = other.complexity_n;
+        self.m().statistics = other.statistics;
+        self.m().report_big_o = other.report_big_o;
+        self.m().report_rms = other.report_rms;
+        self.counters.construct_move(other.counters.p());
+        self.m().memory_result = other.memory_result;
+        self.m().allocs_per_iter = other.allocs_per_iter;
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        self.run_name.construct_copy(other.run_name.p());
+        self.m().family_index = other.family_index;
+        self.m().per_family_instance_index = other.per_family_instance_index;
+        self.m().run_type = other.run_type;
+        self.m().aggregate_name = string::new_copy(other.aggregate_name.p());
+        self.m().aggregate_unit = other.aggregate_unit;
+        self.m().report_label = string::new_copy(other.report_label.p());
+        self.m().skipped = other.skipped;
+        self.m().skip_message = string::new_copy(other.skip_message.p());
+        self.m().iterations = other.iterations;
+        self.m().threads = other.threads;
+        self.m().repetition_index = other.repetition_index;
+        self.m().repetitions = other.repetitions;
+        self.m().time_unit = other.time_unit;
+        self.m().real_accumulated_time = other.real_accumulated_time;
+        self.m().cpu_accumulated_time = other.cpu_accumulated_time;
+        self.m().max_heapbytes_used = other.max_heapbytes_used;
+        self.m().use_real_time_for_initial_big_o = other.use_real_time_for_initial_big_o;
+        self.m().complexity = other.complexity;
+        self.m().complexity_lambda = other.complexity_lambda;
+        self.m().complexity_n = other.complexity_n;
+        self.m().statistics = other.statistics;
+        self.m().report_big_o = other.report_big_o;
+        self.m().report_rms = other.report_rms;
+        self.counters
+            .construct_copy::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+                other.counters.p(),
+            );
+        self.m().memory_result = other.memory_result;
+        self.m().allocs_per_iter = other.allocs_per_iter;
+    }
+
+    #[inline]
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.run_name.assign_move(other.run_name.p());
+        self.m().family_index = other.family_index;
+        self.m().per_family_instance_index = other.per_family_instance_index;
+        self.m().run_type = other.run_type;
+        self.aggregate_name.assign_move(other.aggregate_name.p());
+        self.m().aggregate_unit = other.aggregate_unit;
+        self.report_label.assign_move(other.report_label.p());
+        self.m().skipped = other.skipped;
+        self.skip_message.assign_move(other.skip_message.p());
+        self.m().iterations = other.iterations;
+        self.m().threads = other.threads;
+        self.m().repetition_index = other.repetition_index;
+        self.m().repetitions = other.repetitions;
+        self.m().time_unit = other.time_unit;
+        self.m().real_accumulated_time = other.real_accumulated_time;
+        self.m().cpu_accumulated_time = other.cpu_accumulated_time;
+        self.m().max_heapbytes_used = other.max_heapbytes_used;
+        self.m().use_real_time_for_initial_big_o = other.use_real_time_for_initial_big_o;
+        self.m().complexity = other.complexity;
+        self.m().complexity_lambda = other.complexity_lambda;
+        self.m().complexity_n = other.complexity_n;
+        self.m().statistics = other.statistics;
+        self.m().report_big_o = other.report_big_o;
+        self.m().report_rms = other.report_rms;
+        self.counters.assign_move::<()>(other.counters.p());
+        self.m().memory_result = other.memory_result;
+        self.m().allocs_per_iter = other.allocs_per_iter;
+        self.p()
+    }
+
+    #[inline]
+    pub unsafe fn assign(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.run_name.assign(other.run_name.p());
+        self.m().family_index = other.family_index;
+        self.m().per_family_instance_index = other.per_family_instance_index;
+        self.m().run_type = other.run_type;
+        self.aggregate_name.assign_str_str_2(other.aggregate_name.p());
+        self.m().aggregate_unit = other.aggregate_unit;
+        self.report_label.assign_str_str_2(other.report_label.p());
+        self.m().skipped = other.skipped;
+        self.skip_message.assign_str_str_2(other.skip_message.p());
+        self.m().iterations = other.iterations;
+        self.m().threads = other.threads;
+        self.m().repetition_index = other.repetition_index;
+        self.m().repetitions = other.repetitions;
+        self.m().time_unit = other.time_unit;
+        self.m().real_accumulated_time = other.real_accumulated_time;
+        self.m().cpu_accumulated_time = other.cpu_accumulated_time;
+        self.m().max_heapbytes_used = other.max_heapbytes_used;
+        self.m().use_real_time_for_initial_big_o = other.use_real_time_for_initial_big_o;
+        self.m().complexity = other.complexity;
+        self.m().complexity_lambda = other.complexity_lambda;
+        self.m().complexity_n = other.complexity_n;
+        self.m().statistics = other.statistics;
+        self.m().report_big_o = other.report_big_o;
+        self.m().report_rms = other.report_rms;
+        self.counters.assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
+            other.counters.p(),
         );
-        (*this).memory_result = (*other).memory_result;
-        (*this).allocs_per_iter = (*other).allocs_per_iter;
+        self.m().memory_result = other.memory_result;
+        self.m().allocs_per_iter = other.allocs_per_iter;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        BenchmarkName::construct_move(&raw mut (*this).run_name, &raw mut (*other).run_name);
-        (*this).family_index = (*other).family_index;
-        (*this).per_family_instance_index = (*other).per_family_instance_index;
-        (*this).run_type = (*other).run_type;
-        (*this).aggregate_name = string::new_move(&raw mut (*other).aggregate_name);
-        (*this).aggregate_unit = (*other).aggregate_unit;
-        (*this).report_label = string::new_move(&raw mut (*other).report_label);
-        (*this).skipped = (*other).skipped;
-        (*this).skip_message = string::new_move(&raw mut (*other).skip_message);
-        (*this).iterations = (*other).iterations;
-        (*this).threads = (*other).threads;
-        (*this).repetition_index = (*other).repetition_index;
-        (*this).repetitions = (*other).repetitions;
-        (*this).time_unit = (*other).time_unit;
-        (*this).real_accumulated_time = (*other).real_accumulated_time;
-        (*this).cpu_accumulated_time = (*other).cpu_accumulated_time;
-        (*this).max_heapbytes_used = (*other).max_heapbytes_used;
-        (*this).use_real_time_for_initial_big_o = (*other).use_real_time_for_initial_big_o;
-        (*this).complexity = (*other).complexity;
-        (*this).complexity_lambda = (*other).complexity_lambda;
-        (*this).complexity_n = (*other).complexity_n;
-        (*this).statistics = (*other).statistics;
-        (*this).report_big_o = (*other).report_big_o;
-        (*this).report_rms = (*other).report_rms;
-        UserCounters::construct_move(&raw mut (*this).counters, &raw mut (*other).counters);
-        (*this).memory_result = (*other).memory_result;
-        (*this).allocs_per_iter = (*other).allocs_per_iter;
-    }
-
-    #[inline]
-    pub unsafe fn assign(this: *mut Self, other: *const Self) -> *mut Self {
-        BenchmarkName::assign(&raw mut (*this).run_name, &raw const (*other).run_name);
-        (*this).family_index = (*other).family_index;
-        (*this).per_family_instance_index = (*other).per_family_instance_index;
-        (*this).run_type = (*other).run_type;
-        string::assign_str_str_2(&raw mut (*this).aggregate_name, &raw const (*other).aggregate_name);
-        (*this).aggregate_unit = (*other).aggregate_unit;
-        string::assign_str_str_2(&raw mut (*this).report_label, &raw const (*other).report_label);
-        (*this).skipped = (*other).skipped;
-        string::assign_str_str_2(&raw mut (*this).skip_message, &raw const (*other).skip_message);
-        (*this).iterations = (*other).iterations;
-        (*this).threads = (*other).threads;
-        (*this).repetition_index = (*other).repetition_index;
-        (*this).repetitions = (*other).repetitions;
-        (*this).time_unit = (*other).time_unit;
-        (*this).real_accumulated_time = (*other).real_accumulated_time;
-        (*this).cpu_accumulated_time = (*other).cpu_accumulated_time;
-        (*this).max_heapbytes_used = (*other).max_heapbytes_used;
-        (*this).use_real_time_for_initial_big_o = (*other).use_real_time_for_initial_big_o;
-        (*this).complexity = (*other).complexity;
-        (*this).complexity_lambda = (*other).complexity_lambda;
-        (*this).complexity_n = (*other).complexity_n;
-        (*this).statistics = (*other).statistics;
-        (*this).report_big_o = (*other).report_big_o;
-        (*this).report_rms = (*other).report_rms;
-        UserCounters::assign::<unique_ptr_2<TreeNodeCounter, __tree_node_destructor<allocator<TreeNodeCounter>>>>(
-            &raw mut (*this).counters,
-            &raw const (*other).counters,
-        );
-        (*this).memory_result = (*other).memory_result;
-        (*this).allocs_per_iter = (*other).allocs_per_iter;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        BenchmarkName::assign_move(&raw mut (*this).run_name, &raw mut (*other).run_name);
-        (*this).family_index = (*other).family_index;
-        (*this).per_family_instance_index = (*other).per_family_instance_index;
-        (*this).run_type = (*other).run_type;
-        string::assign_move(&raw mut (*this).aggregate_name, &raw mut (*other).aggregate_name);
-        (*this).aggregate_unit = (*other).aggregate_unit;
-        string::assign_move(&raw mut (*this).report_label, &raw mut (*other).report_label);
-        (*this).skipped = (*other).skipped;
-        string::assign_move(&raw mut (*this).skip_message, &raw mut (*other).skip_message);
-        (*this).iterations = (*other).iterations;
-        (*this).threads = (*other).threads;
-        (*this).repetition_index = (*other).repetition_index;
-        (*this).repetitions = (*other).repetitions;
-        (*this).time_unit = (*other).time_unit;
-        (*this).real_accumulated_time = (*other).real_accumulated_time;
-        (*this).cpu_accumulated_time = (*other).cpu_accumulated_time;
-        (*this).max_heapbytes_used = (*other).max_heapbytes_used;
-        (*this).use_real_time_for_initial_big_o = (*other).use_real_time_for_initial_big_o;
-        (*this).complexity = (*other).complexity;
-        (*this).complexity_lambda = (*other).complexity_lambda;
-        (*this).complexity_n = (*other).complexity_n;
-        (*this).statistics = (*other).statistics;
-        (*this).report_big_o = (*other).report_big_o;
-        (*this).report_rms = (*other).report_rms;
-        UserCounters::assign_move(&raw mut (*this).counters, &raw mut (*other).counters);
-        (*this).memory_result = (*other).memory_result;
-        (*this).allocs_per_iter = (*other).allocs_per_iter;
-        this
-    }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UserCounters::destroy_3(&raw mut (*this).counters);
-        string::destroy(&raw mut (*this).skip_message);
-        string::destroy(&raw mut (*this).report_label);
-        string::destroy(&raw mut (*this).aggregate_name);
-        BenchmarkName::destroy(&raw mut (*this).run_name);
+    pub unsafe fn destroy(&self) {
+        self.counters.destroy();
+        self.skip_message.destroy();
+        self.report_label.destroy();
+        self.aggregate_name.destroy();
+        self.run_name.destroy();
     }
 }
 
 impl PerFamilyRunReports {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).runs); }
+    pub unsafe fn destroy(&self) { self.runs.destroy_2(); }
 }
 
 impl BenchmarkReporter {
     #[inline(always)]
-    pub unsafe fn report_context(this: *mut Self, context: *const BenchmarkReporterContext) -> bool {
-        ((**(this as *const *const BenchmarkReporterVtable)).report_context)(this, context)
+    pub unsafe fn report_context(&self, context: Ptr<BenchmarkReporterContext>) -> bool {
+        ((*self.p().cast::<Ptr<BenchmarkReporterVtable>>()).report_context)(self.p().raw(), context.raw())
     }
 
     #[inline]
-    pub unsafe fn report_runs_config(this: *mut Self, p1: f64, p2: bool, p3: isize) {}
+    pub unsafe fn report_runs_config(&self, p1: f64, p2: bool, p3: isize) {}
 
     #[inline(always)]
-    pub unsafe fn report_runs(
-        this: *mut Self,
-        report: *const vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>,
-    ) {
-        ((**(this as *const *const BenchmarkReporterVtable)).report_runs)(this, report)
+    pub unsafe fn report_runs(&self, report: Ptr<vector<BenchmarkReporterRun, allocator<BenchmarkReporterRun>>>) {
+        ((*self.p().cast::<Ptr<BenchmarkReporterVtable>>()).report_runs)(self.p().raw(), report.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_finalize(this: *mut Self) { ((**(this as *const *const BenchmarkReporterVtable)).finalize)(this) }
+    pub unsafe fn dyn_finalize(&self) { ((*self.p().cast::<Ptr<BenchmarkReporterVtable>>()).finalize)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn finalize(this: *mut Self) {}
+    pub unsafe fn finalize(&self) {}
 
     #[inline(always)]
-    pub unsafe fn dyn_list(
-        this: *mut Self,
-        benchmarks: *const vector<BenchmarkInstance, allocator<BenchmarkInstance>>,
-    ) {
-        ((**(this as *const *const BenchmarkReporterVtable)).list)(this, benchmarks)
+    pub unsafe fn dyn_list(&self, benchmarks: Ptr<vector<BenchmarkInstance, allocator<BenchmarkInstance>>>) {
+        ((*self.p().cast::<Ptr<BenchmarkReporterVtable>>()).list)(self.p().raw(), benchmarks.raw())
     }
 
     #[inline]
-    pub unsafe fn set_output_stream(this: *mut Self, out: *mut ostream) { (*this).output_stream = out; }
+    pub unsafe fn set_output_stream(&self, out: Ptr<ostream>) { self.m().output_stream = out; }
 
     #[inline]
-    pub unsafe fn set_error_stream(this: *mut Self, err: *mut ostream) { (*this).error_stream = err; }
+    pub unsafe fn set_error_stream(&self, err: Ptr<ostream>) { self.m().error_stream = err; }
 
     #[inline]
-    pub unsafe fn get_output_stream(this: *const Self) -> *mut ostream { (*this).output_stream }
+    pub unsafe fn get_output_stream(&self) -> Ptr<ostream> { self.output_stream }
 
     #[inline]
-    pub unsafe fn get_error_stream(this: *const Self) -> *mut ostream { (*this).error_stream }
+    pub unsafe fn get_error_stream(&self) -> Ptr<ostream> { self.error_stream }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BenchmarkReporterVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BenchmarkReporterVtable>>()).delete)(self.p().raw()) }
 }
 
 #[repr(C)]
@@ -444,26 +437,19 @@ pub static BENCHMARK_REPORTER_VTABLE: rt::Const<(rt::VTable<BenchmarkReporterVta
         type_info: ptr::null(),
         slots: BenchmarkReporterVtable {
             report_context: |p0, p1| rt::pure_virtual(),
-            report_runs_config: BenchmarkReporter::report_runs_config,
+            report_runs_config: |p0, p1, p2, p3| unsafe { (*p0).report_runs_config(p1, p2, p3) },
             report_runs: |p0, p1| rt::pure_virtual(),
-            finalize: BenchmarkReporter::finalize,
-            list: BenchmarkReporter::list,
-            destroy: BenchmarkReporter::destroy,
+            finalize: |p0| unsafe { (*p0).finalize() },
+            list: |p0, p1| unsafe { (*p0).list(Ptr::new(p1)) },
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BenchmarkReporter::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
         },
     },));
 
-rt::forward!(BenchmarkReporterRun as Ctor<*const BenchmarkReporterRun, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *const Self) = Self::construct_copy);
-rt::forward!(BenchmarkReporterRun as Ctor<*mut BenchmarkReporterRun, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(BenchmarkReporterRun as OpAssign<*const BenchmarkReporterRun, (), (), ()>: op_assign(this: *mut Self, other: *const Self) -> *mut Self = Self::assign);
-rt::forward!(BenchmarkReporterRun as OpAssign<*mut BenchmarkReporterRun, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(BenchmarkReporterRun as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-rt::forward!(PerFamilyRunReports as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 rt::forward!(PerFamilyRunReports as New: new() -> Self = Self::new);
-rt::forward!(BenchmarkReporter as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -475,12 +461,14 @@ pub struct ConsoleReporter {
     pub printed_header: bool,
 }
 
+rt::derives!(ConsoleReporter, base: BenchmarkReporter);
+
 impl ConsoleReporter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CONSOLE_REPORTER_VTABLE);
-        UserCounters::destroy_3(&raw mut (*this).prev_counters);
-        BenchmarkReporter::destroy(this as *mut BenchmarkReporter);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CONSOLE_REPORTER_VTABLE));
+        self.prev_counters.destroy();
+        BenchmarkReporter::destroy(self);
     }
 }
 
@@ -510,13 +498,13 @@ impl OutputOptions {
 
 impl ConsoleReporter {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, opts_: OutputOptions) {
-        BenchmarkReporter::construct(this as *mut BenchmarkReporter);
-        (*this).base.vptr = rt::table!(CONSOLE_REPORTER_VTABLE);
-        (*this).output_options = opts_;
-        (*this).name_field_width = 0;
-        UserCounters::construct(&raw mut (*this).prev_counters);
-        (*this).printed_header = false;
+    pub unsafe fn construct(&self, opts_: OutputOptions) {
+        BenchmarkReporter::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CONSOLE_REPORTER_VTABLE));
+        self.m().output_options = opts_;
+        self.m().name_field_width = 0;
+        self.prev_counters.construct();
+        self.m().printed_header = false;
     }
 }
 
@@ -539,20 +527,20 @@ pub static CONSOLE_REPORTER_VTABLE: rt::Const<(rt::VTable<ConsoleReporterVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ConsoleReporterVtable {
-        report_context: ConsoleReporter::report_context,
+        report_context: |p0, p1| unsafe { (*p0).report_context(Ptr::new(p1)) },
         report_runs_config: |p0, p1, p2, p3| unsafe {
-            BenchmarkReporter::report_runs_config(p0 as *mut BenchmarkReporter, p1, p2, p3)
+            Ptr::new(p0 as *mut BenchmarkReporter).report_runs_config(p1, p2, p3)
         },
-        report_runs: ConsoleReporter::report_runs,
-        finalize: |p0| unsafe { BenchmarkReporter::finalize(p0 as *mut BenchmarkReporter) },
-        list: |p0, p1| unsafe { BenchmarkReporter::list(p0 as *mut BenchmarkReporter, p1) },
-        destroy: ConsoleReporter::destroy,
+        report_runs: |p0, p1| unsafe { (*p0).report_runs(Ptr::new(p1)) },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut BenchmarkReporter).finalize() },
+        list: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkReporter).list(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ConsoleReporter::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        print_run_data: ConsoleReporter::print_run_data,
-        print_header: ConsoleReporter::print_header,
+        print_run_data: |p0, p1| unsafe { (*p0).print_run_data(Ptr::new(p1)) },
+        print_header: |p0, p1| unsafe { (*p0).print_header(Ptr::new(p1)) },
     },
 },));
 
@@ -563,15 +551,17 @@ pub struct JSONReporter {
     pub first_report: bool,
 }
 
+rt::derives!(JSONReporter, base: BenchmarkReporter);
+
 impl JSONReporter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BenchmarkReporter::destroy(this as *mut BenchmarkReporter); }
+    pub unsafe fn destroy(&self) { BenchmarkReporter::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BenchmarkReporter::construct(this as *mut BenchmarkReporter);
-        (*this).base.vptr = rt::table!(JSON_REPORTER_VTABLE);
-        (*this).first_report = true;
+    pub unsafe fn construct(&self) {
+        BenchmarkReporter::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(JSON_REPORTER_VTABLE));
+        self.m().first_report = true;
     }
 }
 
@@ -591,17 +581,17 @@ pub static JSON_REPORTER_VTABLE: rt::Const<(rt::VTable<JSONReporterVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSONReporterVtable {
-        report_context: JSONReporter::report_context,
+        report_context: |p0, p1| unsafe { (*p0).report_context(Ptr::new(p1)) },
         report_runs_config: |p0, p1, p2, p3| unsafe {
-            BenchmarkReporter::report_runs_config(p0 as *mut BenchmarkReporter, p1, p2, p3)
+            Ptr::new(p0 as *mut BenchmarkReporter).report_runs_config(p1, p2, p3)
         },
-        report_runs: JSONReporter::report_runs,
-        finalize: JSONReporter::finalize,
-        list: JSONReporter::list,
-        destroy: JSONReporter::destroy,
+        report_runs: |p0, p1| unsafe { (*p0).report_runs(Ptr::new(p1)) },
+        finalize: |p0| unsafe { (*p0).finalize() },
+        list: |p0, p1| unsafe { (*p0).list(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSONReporter::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
@@ -614,20 +604,22 @@ pub struct CSVReporter {
     pub user_counter_names: SetStringString,
 }
 
+rt::derives!(CSVReporter, base: BenchmarkReporter);
+
 impl CSVReporter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(CSV_REPORTER_VTABLE);
-        SetStringString::destroy_3(&raw mut (*this).user_counter_names);
-        BenchmarkReporter::destroy(this as *mut BenchmarkReporter);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(CSV_REPORTER_VTABLE));
+        self.user_counter_names.destroy_3();
+        BenchmarkReporter::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BenchmarkReporter::construct(this as *mut BenchmarkReporter);
-        (*this).base.vptr = rt::table!(CSV_REPORTER_VTABLE);
-        (*this).printed_header = false;
-        SetStringString::construct(&raw mut (*this).user_counter_names);
+    pub unsafe fn construct(&self) {
+        BenchmarkReporter::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(CSV_REPORTER_VTABLE));
+        self.m().printed_header = false;
+        self.user_counter_names.construct();
     }
 }
 
@@ -647,28 +639,28 @@ pub static CSV_REPORTER_VTABLE: rt::Const<(rt::VTable<CSVReporterVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CSVReporterVtable {
-        report_context: CSVReporter::report_context,
+        report_context: |p0, p1| unsafe { (*p0).report_context(Ptr::new(p1)) },
         report_runs_config: |p0, p1, p2, p3| unsafe {
-            BenchmarkReporter::report_runs_config(p0 as *mut BenchmarkReporter, p1, p2, p3)
+            Ptr::new(p0 as *mut BenchmarkReporter).report_runs_config(p1, p2, p3)
         },
-        report_runs: CSVReporter::report_runs,
-        finalize: |p0| unsafe { BenchmarkReporter::finalize(p0 as *mut BenchmarkReporter) },
-        list: CSVReporter::list,
-        destroy: CSVReporter::destroy,
+        report_runs: |p0, p1| unsafe { (*p0).report_runs(Ptr::new(p1)) },
+        finalize: |p0| unsafe { Ptr::new(p0 as *mut BenchmarkReporter).finalize() },
+        list: |p0, p1| unsafe { (*p0).list(Ptr::new(p1)) },
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CSVReporter::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
 
 #[inline]
-pub unsafe fn get_time_unit_string(unit: TimeUnit) -> *const i8 {
+pub unsafe fn get_time_unit_string(unit: TimeUnit) -> Ptr<i8> {
     match unit {
-        TimeUnit::Second => c"s".as_ptr(),
-        TimeUnit::Millisecond => c"ms".as_ptr(),
-        TimeUnit::Microsecond => c"us".as_ptr(),
-        TimeUnit::Nanosecond => c"ns".as_ptr(),
+        TimeUnit::Second => c"s".p(),
+        TimeUnit::Millisecond => c"ms".p(),
+        TimeUnit::Microsecond => c"us".p(),
+        TimeUnit::Nanosecond => c"ns".p(),
     }
 }
 

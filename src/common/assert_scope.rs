@@ -7,14 +7,13 @@
 
 use std::marker::PhantomData;
 use crate::include::v8_internal::Internals;
-use crate::include::v8_maybe::{Dtor, New};
-use crate::lib::memory::ConstructWithIsolate_2;
-use crate::lib::optional::{OptionalDestructBaseTrue, optional};
+use crate::include::v8_maybe::New;
+use crate::lib::optional::optional_3;
 use crate::lib::utility::IN_PLACE;
 use crate::src::base::enum_set::PerThreadAsserts;
-use crate::src::base::lazy_instance::Construct;
 use crate::src::base::platform::mutex::{Mutex, MutexGuard};
 use crate::src::execution::isolate::Isolate;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -173,149 +172,149 @@ pub type AllowGarbageCollectionInRelease = PerThreadAssertScope<true>;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowCompilation {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowDeoptimization {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowExceptions {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowJSObjectModification {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowJavascriptExecution {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 impl rt::Destroy for AllowDeoptimization {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllowDeoptimization) { AllowDeoptimization::destroy(this) }
+    unsafe fn destroy(this: *mut AllowDeoptimization) { AllowDeoptimization::destroy(&*this) }
 }
 
 impl rt::Destroy for AllowJavascriptExecution {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AllowJavascriptExecution) { AllowJavascriptExecution::destroy(this) }
+    unsafe fn destroy(this: *mut AllowJavascriptExecution) { AllowJavascriptExecution::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AllowSideEffectsInInterruptHandler {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoDumpOnJavascriptExecution {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NoThrowOnJavascriptExecution {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 impl rt::Destroy for AllowSideEffectsInInterruptHandler {
     #[inline(always)]
     unsafe fn destroy(this: *mut AllowSideEffectsInInterruptHandler) {
-        AllowSideEffectsInInterruptHandler::destroy(this)
+        AllowSideEffectsInInterruptHandler::destroy(&*this)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowCompilation {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowDeoptimization {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowExceptions {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowJSObjectModification {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowJavascriptExecution {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 impl rt::Destroy for DisallowCompilation {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisallowCompilation) { DisallowCompilation::destroy(this) }
+    unsafe fn destroy(this: *mut DisallowCompilation) { DisallowCompilation::destroy(&*this) }
 }
 
 impl rt::Destroy for DisallowDeoptimization {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisallowDeoptimization) { DisallowDeoptimization::destroy(this) }
+    unsafe fn destroy(this: *mut DisallowDeoptimization) { DisallowDeoptimization::destroy(&*this) }
 }
 
 impl rt::Destroy for DisallowJSObjectModification {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisallowJSObjectModification) { DisallowJSObjectModification::destroy(this) }
+    unsafe fn destroy(this: *mut DisallowJSObjectModification) { DisallowJSObjectModification::destroy(&*this) }
 }
 
 impl rt::Destroy for DisallowJavascriptExecution {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DisallowJavascriptExecution) { DisallowJavascriptExecution::destroy(this) }
+    unsafe fn destroy(this: *mut DisallowJavascriptExecution) { DisallowJavascriptExecution::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowSideEffectsInInterruptHandler {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DumpOnJavascriptExecution {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThrowOnJavascriptExecution {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub old_data: bool,
 }
 
@@ -333,26 +332,26 @@ pub struct DisallowJavascriptExecutionDebugOnly {
 
 impl DisallowExceptionsDebugOnly {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { _empty: 0 } }
 }
 
 impl DisallowJavascriptExecutionDebugOnly {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { _empty: 0 } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DisallowHeapAccessIf {
-    pub maybe_disallow: optional<DisallowHeapAccess>,
+    pub maybe_disallow: optional_3<DisallowHeapAccess>,
 }
 
 impl DisallowHeapAccessIf {
     #[inline]
     pub unsafe fn new(condition: bool) -> Self {
-        let mut this = Self { maybe_disallow: optional::new() };
+        let this = Self { maybe_disallow: optional_3::new() };
         if condition {
-            optional::emplace_0_3(&raw mut this.maybe_disallow);
+            this.maybe_disallow.emplace_2();
         }
         this
     }
@@ -364,39 +363,39 @@ impl DisallowHeapAccessIf {
 #[derive(Clone, Copy)]
 pub struct NoGarbageCollectionMutexGuard {
     pub guard: MutexGuard,
-    pub mutex: *mut Mutex,
-    pub no_gc: optional<DisallowGarbageCollection>,
+    pub mutex: Ptr<Mutex>,
+    pub no_gc: optional_3<DisallowGarbageCollection>,
 }
 
 impl NoGarbageCollectionMutexGuard {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { MutexGuard::destroy(&raw mut (*this).guard); }
+    pub unsafe fn destroy(&self) { self.guard.destroy(); }
 
     #[inline]
-    pub unsafe fn new(mutex: *mut Mutex) -> Self {
+    pub unsafe fn new(mutex: Ptr<Mutex>) -> Self {
         Self {
             guard: MutexGuard::new(mutex),
             mutex,
-            no_gc: optional::<DisallowGarbageCollection>::with_in_place_t(IN_PLACE),
+            no_gc: optional_3::<DisallowGarbageCollection>::with_in_place_t(IN_PLACE),
         }
     }
 
     #[inline]
-    pub unsafe fn unlock(this: *mut Self) {
-        Mutex::unlock((*this).mutex);
-        OptionalDestructBaseTrue::reset(&raw mut (*this).no_gc.base.base.base.base.base.base);
+    pub unsafe fn unlock(&self) {
+        Mutex::unlock(self.mutex.raw());
+        self.no_gc.base.reset();
     }
 
     #[inline]
-    pub unsafe fn lock(this: *mut Self) {
-        Mutex::lock((*this).mutex);
-        optional::emplace_0_3(&raw mut (*this).no_gc);
+    pub unsafe fn lock(&self) {
+        Mutex::lock(self.mutex.raw());
+        self.no_gc.emplace_2();
     }
 }
 
 impl rt::Destroy for NoGarbageCollectionMutexGuard {
     #[inline(always)]
-    unsafe fn destroy(this: *mut NoGarbageCollectionMutexGuard) { NoGarbageCollectionMutexGuard::destroy(this) }
+    unsafe fn destroy(this: *mut NoGarbageCollectionMutexGuard) { NoGarbageCollectionMutexGuard::destroy(&*this) }
 }
 
 /// All asserts are allowed by default except for one, and the cleared bit is not
@@ -416,72 +415,72 @@ pub unsafe fn current_per_thread_asserts() -> PerThreadAsserts {
 }
 
 pub unsafe fn set_current_per_thread_asserts(asserts: PerThreadAsserts) {
-    *CURRENT_PER_THREAD_ASSERT_DIFFERENCE.p() = asserts.to_integral() ^ INITIAL_VALUE.to_integral();
+    *CURRENT_PER_THREAD_ASSERT_DIFFERENCE.p().m() = asserts.to_integral() ^ INITIAL_VALUE.to_integral();
 }
 
 impl<const TYPES0: u32> PerThreadAssertScope_2<false, TYPES0> {
-    pub unsafe fn construct<const N: u32>(this: *mut Self) {
+    pub unsafe fn construct<const N: u32>(&self) {
         _ = PerThreadAssertScopeEmpty_2::<false, TYPES0>::new();
-        (*this).old_data = current_per_thread_asserts();
+        self.m().old_data = current_per_thread_asserts();
         // DCHECK(old_data.contains(ASSERT_TYPE_IS_VALID_MARKER));
-        set_current_per_thread_asserts((*this).old_data.sub(PerThreadAsserts { bits: N, _of: PhantomData }));
+        set_current_per_thread_asserts(self.old_data.sub(PerThreadAsserts { bits: N, _of: PhantomData }));
     }
 }
 
 impl PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<false> {
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         _ = DisallowHeapAccess::new();
-        (*this).old_data = current_per_thread_asserts();
+        self.m().old_data = current_per_thread_asserts();
         // DCHECK(old_data.contains(ASSERT_TYPE_IS_VALID_MARKER));
-        set_current_per_thread_asserts((*this).old_data.sub(PerThreadAsserts { bits: 92, _of: PhantomData }));
+        set_current_per_thread_asserts(self.old_data.sub(PerThreadAsserts { bits: 92, _of: PhantomData }));
     }
 }
 
 impl DisallowGarbageCollectionInRelease {
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         _ = DisallowGarbageCollection::new();
-        (*this).old_data = current_per_thread_asserts();
+        self.m().old_data = current_per_thread_asserts();
         // DCHECK(old_data.contains(ASSERT_TYPE_IS_VALID_MARKER));
-        set_current_per_thread_asserts((*this).old_data.sub(PerThreadAsserts { bits: 6, _of: PhantomData }));
+        set_current_per_thread_asserts(self.old_data.sub(PerThreadAsserts { bits: 6, _of: PhantomData }));
     }
 }
 
 impl<const TYPES0: u32> PerThreadAssertScope_2<true, TYPES0> {
-    pub unsafe fn construct<const N: u32>(this: *mut Self) {
+    pub unsafe fn construct<const N: u32>(&self) {
         _ = PerThreadAssertScopeEmpty_2::<true, TYPES0>::new();
-        (*this).old_data = current_per_thread_asserts();
+        self.m().old_data = current_per_thread_asserts();
         // DCHECK(old_data.contains(ASSERT_TYPE_IS_VALID_MARKER));
-        set_current_per_thread_asserts((*this).old_data.bitor(PerThreadAsserts { bits: N, _of: PhantomData }));
+        set_current_per_thread_asserts(self.old_data.bitor(PerThreadAsserts { bits: N, _of: PhantomData }));
     }
 }
 
 impl PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<true> {
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         _ = AllowHeapAccess::new();
-        (*this).old_data = current_per_thread_asserts();
+        self.m().old_data = current_per_thread_asserts();
         // DCHECK(old_data.contains(ASSERT_TYPE_IS_VALID_MARKER));
-        set_current_per_thread_asserts((*this).old_data.bitor(PerThreadAsserts { bits: 92, _of: PhantomData }));
+        set_current_per_thread_asserts(self.old_data.bitor(PerThreadAsserts { bits: 92, _of: PhantomData }));
     }
 }
 
 impl AllowGarbageCollectionInRelease {
-    pub unsafe fn construct(this: *mut Self) {
+    pub unsafe fn construct(&self) {
         _ = AllowGarbageCollection::new();
-        (*this).old_data = current_per_thread_asserts();
+        self.m().old_data = current_per_thread_asserts();
         // DCHECK(old_data.contains(ASSERT_TYPE_IS_VALID_MARKER));
-        set_current_per_thread_asserts((*this).old_data.bitor(PerThreadAsserts { bits: 6, _of: PhantomData }));
+        set_current_per_thread_asserts(self.old_data.bitor(PerThreadAsserts { bits: 6, _of: PhantomData }));
     }
 }
 
 impl<const ALLOW: bool, const TYPES0: u32> PerThreadAssertScope_2<ALLOW, TYPES0> {
-    pub unsafe fn destroy(this: *mut Self) { Self::release(this); }
+    pub unsafe fn destroy(&self) { self.release(); }
 
-    pub unsafe fn release(this: *mut Self) {
-        if (*this).old_data.eq(CLEARED_VALUE) {
+    pub unsafe fn release(&self) {
+        if self.old_data.eq(CLEARED_VALUE) {
             return;
         }
-        set_current_per_thread_asserts((*this).old_data);
-        (*this).old_data = CLEARED_VALUE;
+        set_current_per_thread_asserts(self.old_data);
+        self.m().old_data = CLEARED_VALUE;
     }
 
     pub unsafe fn is_allowed<const N: u32, const M: u32>() -> bool {
@@ -493,14 +492,14 @@ impl<const ALLOW: bool, const TYPES0: u32> PerThreadAssertScope_2<ALLOW, TYPES0>
 }
 
 impl<const ALLOW: bool> PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<ALLOW> {
-    pub unsafe fn destroy(this: *mut Self) { Self::release(this); }
+    pub unsafe fn destroy(&self) { self.release(); }
 
-    pub unsafe fn release(this: *mut Self) {
-        if (*this).old_data.eq(CLEARED_VALUE) {
+    pub unsafe fn release(&self) {
+        if self.old_data.eq(CLEARED_VALUE) {
             return;
         }
-        set_current_per_thread_asserts((*this).old_data);
-        (*this).old_data = CLEARED_VALUE;
+        set_current_per_thread_asserts(self.old_data);
+        self.m().old_data = CLEARED_VALUE;
     }
 
     pub unsafe fn is_allowed() -> bool {
@@ -512,14 +511,14 @@ impl<const ALLOW: bool> PerThreadAssertScopeCODEDEPENDENCYCHANGEASSERT<ALLOW> {
 }
 
 impl<const ALLOW: bool> PerThreadAssertScope<ALLOW> {
-    pub unsafe fn destroy(this: *mut Self) { Self::release(this); }
+    pub unsafe fn destroy(&self) { self.release(); }
 
-    pub unsafe fn release(this: *mut Self) {
-        if (*this).old_data.eq(CLEARED_VALUE) {
+    pub unsafe fn release(&self) {
+        if self.old_data.eq(CLEARED_VALUE) {
             return;
         }
-        set_current_per_thread_asserts((*this).old_data);
-        (*this).old_data = CLEARED_VALUE;
+        set_current_per_thread_asserts(self.old_data);
+        self.m().old_data = CLEARED_VALUE;
     }
 
     pub unsafe fn is_allowed() -> bool {
@@ -531,466 +530,436 @@ impl<const ALLOW: bool> PerThreadAssertScope<ALLOW> {
 }
 
 impl AllowCompilation {
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::compilation_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.compilation_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_compilation_assert((*this).isolate, true);
+        self.isolate.set_compilation_assert(true);
     }
 
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_compilation_assert(isolate, was_execution_allowed);
+        isolate.set_compilation_assert(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::compilation_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.compilation_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::compilation_assert(isolate);
-        Isolate::set_compilation_assert(isolate, true);
+        *was_execution_allowed.m() = isolate.compilation_assert();
+        isolate.set_compilation_assert(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_compilation_assert((*this).isolate, (*this).old_data); }
+    pub unsafe fn destroy(&self) { self.isolate.set_compilation_assert(self.old_data); }
 }
 
 impl AllowDeoptimization {
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::deoptimization_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.deoptimization_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_deoptimization_assert((*this).isolate, true);
+        self.isolate.set_deoptimization_assert(true);
     }
 
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_deoptimization_assert(isolate, was_execution_allowed);
+        isolate.set_deoptimization_assert(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::deoptimization_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.deoptimization_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::deoptimization_assert(isolate);
-        Isolate::set_deoptimization_assert(isolate, true);
+        *was_execution_allowed.m() = isolate.deoptimization_assert();
+        isolate.set_deoptimization_assert(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_deoptimization_assert((*this).isolate, (*this).old_data); }
+    pub unsafe fn destroy(&self) { self.isolate.set_deoptimization_assert(self.old_data); }
 }
 
 impl AllowExceptions {
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::no_exception_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.no_exception_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_no_exception_assert((*this).isolate, true);
+        self.isolate.set_no_exception_assert(true);
     }
 
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_no_exception_assert(isolate, was_execution_allowed);
+        isolate.set_no_exception_assert(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::no_exception_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.no_exception_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::no_exception_assert(isolate);
-        Isolate::set_no_exception_assert(isolate, true);
+        *was_execution_allowed.m() = isolate.no_exception_assert();
+        isolate.set_no_exception_assert(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_no_exception_assert((*this).isolate, (*this).old_data); }
+    pub unsafe fn destroy(&self) { self.isolate.set_no_exception_assert(self.old_data); }
 }
 
 impl AllowJSObjectModification {
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::js_object_modification_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.js_object_modification_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_js_object_modification_assert((*this).isolate, true);
+        self.isolate.set_js_object_modification_assert(true);
     }
 
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_js_object_modification_assert(isolate, was_execution_allowed);
+        isolate.set_js_object_modification_assert(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::js_object_modification_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.js_object_modification_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::js_object_modification_assert(isolate);
-        Isolate::set_js_object_modification_assert(isolate, true);
+        *was_execution_allowed.m() = isolate.js_object_modification_assert();
+        isolate.set_js_object_modification_assert(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_js_object_modification_assert((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_js_object_modification_assert(self.old_data); }
 }
 
 impl AllowJavascriptExecution {
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::javascript_execution_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.javascript_execution_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_assert((*this).isolate, true);
+        self.isolate.set_javascript_execution_assert(true);
     }
 
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_assert(isolate, was_execution_allowed);
+        isolate.set_javascript_execution_assert(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::javascript_execution_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.javascript_execution_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::javascript_execution_assert(isolate);
-        Isolate::set_javascript_execution_assert(isolate, true);
+        *was_execution_allowed.m() = isolate.javascript_execution_assert();
+        isolate.set_javascript_execution_assert(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_javascript_execution_assert((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_javascript_execution_assert(self.old_data); }
 }
 
 impl AllowSideEffectsInInterruptHandler {
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::allow_side_effects_in_interrupt_handler(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.allow_side_effects_in_interrupt_handler();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_allow_side_effects_in_interrupt_handler((*this).isolate, true);
+        self.isolate.set_allow_side_effects_in_interrupt_handler(true);
     }
 
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_allow_side_effects_in_interrupt_handler(isolate, was_execution_allowed);
+        isolate.set_allow_side_effects_in_interrupt_handler(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool {
-        Isolate::allow_side_effects_in_interrupt_handler(isolate)
-    }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.allow_side_effects_in_interrupt_handler() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::allow_side_effects_in_interrupt_handler(isolate);
-        Isolate::set_allow_side_effects_in_interrupt_handler(isolate, true);
+        *was_execution_allowed.m() = isolate.allow_side_effects_in_interrupt_handler();
+        isolate.set_allow_side_effects_in_interrupt_handler(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_allow_side_effects_in_interrupt_handler((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_allow_side_effects_in_interrupt_handler(self.old_data); }
 }
 
 impl NoDumpOnJavascriptExecution {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_dump(isolate, was_execution_allowed);
+        isolate.set_javascript_execution_dump(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::javascript_execution_dump(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.javascript_execution_dump() }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::javascript_execution_dump(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.javascript_execution_dump();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_dump((*this).isolate, true);
+        self.isolate.set_javascript_execution_dump(true);
     }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::javascript_execution_dump(isolate);
-        Isolate::set_javascript_execution_dump(isolate, true);
+        *was_execution_allowed.m() = isolate.javascript_execution_dump();
+        isolate.set_javascript_execution_dump(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_javascript_execution_dump((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_javascript_execution_dump(self.old_data); }
 }
 
 impl NoThrowOnJavascriptExecution {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_throws(isolate, was_execution_allowed);
+        isolate.set_javascript_execution_throws(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::javascript_execution_throws(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.javascript_execution_throws() }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::javascript_execution_throws(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.javascript_execution_throws();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_throws((*this).isolate, true);
+        self.isolate.set_javascript_execution_throws(true);
     }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::javascript_execution_throws(isolate);
-        Isolate::set_javascript_execution_throws(isolate, true);
+        *was_execution_allowed.m() = isolate.javascript_execution_throws();
+        isolate.set_javascript_execution_throws(true);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_javascript_execution_throws((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_javascript_execution_throws(self.old_data); }
 }
 
 impl DisallowCompilation {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_compilation_assert(isolate, was_execution_allowed);
+        isolate.set_compilation_assert(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::compilation_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.compilation_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_compilation_assert((*this).isolate, false);
+        self.isolate.set_compilation_assert(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::compilation_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.compilation_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::compilation_assert(isolate);
-        Isolate::set_compilation_assert(isolate, false);
+        *was_execution_allowed.m() = isolate.compilation_assert();
+        isolate.set_compilation_assert(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_compilation_assert((*this).isolate, (*this).old_data); }
+    pub unsafe fn destroy(&self) { self.isolate.set_compilation_assert(self.old_data); }
 }
 
 impl DisallowDeoptimization {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_deoptimization_assert(isolate, was_execution_allowed);
+        isolate.set_deoptimization_assert(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::deoptimization_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.deoptimization_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_deoptimization_assert((*this).isolate, false);
+        self.isolate.set_deoptimization_assert(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::deoptimization_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.deoptimization_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::deoptimization_assert(isolate);
-        Isolate::set_deoptimization_assert(isolate, false);
+        *was_execution_allowed.m() = isolate.deoptimization_assert();
+        isolate.set_deoptimization_assert(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_deoptimization_assert((*this).isolate, (*this).old_data); }
+    pub unsafe fn destroy(&self) { self.isolate.set_deoptimization_assert(self.old_data); }
 }
 
 impl DisallowExceptions {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_no_exception_assert(isolate, was_execution_allowed);
+        isolate.set_no_exception_assert(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::no_exception_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.no_exception_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_no_exception_assert((*this).isolate, false);
+        self.isolate.set_no_exception_assert(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::no_exception_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.no_exception_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::no_exception_assert(isolate);
-        Isolate::set_no_exception_assert(isolate, false);
+        *was_execution_allowed.m() = isolate.no_exception_assert();
+        isolate.set_no_exception_assert(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_no_exception_assert((*this).isolate, (*this).old_data); }
+    pub unsafe fn destroy(&self) { self.isolate.set_no_exception_assert(self.old_data); }
 }
 
 impl DisallowJSObjectModification {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_js_object_modification_assert(isolate, was_execution_allowed);
+        isolate.set_js_object_modification_assert(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::js_object_modification_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.js_object_modification_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_js_object_modification_assert((*this).isolate, false);
+        self.isolate.set_js_object_modification_assert(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::js_object_modification_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.js_object_modification_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::js_object_modification_assert(isolate);
-        Isolate::set_js_object_modification_assert(isolate, false);
+        *was_execution_allowed.m() = isolate.js_object_modification_assert();
+        isolate.set_js_object_modification_assert(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_js_object_modification_assert((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_js_object_modification_assert(self.old_data); }
 }
 
 impl DisallowJavascriptExecution {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_assert(isolate, was_execution_allowed);
+        isolate.set_javascript_execution_assert(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::javascript_execution_assert(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.javascript_execution_assert();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_assert((*this).isolate, false);
+        self.isolate.set_javascript_execution_assert(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::javascript_execution_assert(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.javascript_execution_assert() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::javascript_execution_assert(isolate);
-        Isolate::set_javascript_execution_assert(isolate, false);
+        *was_execution_allowed.m() = isolate.javascript_execution_assert();
+        isolate.set_javascript_execution_assert(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_javascript_execution_assert((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_javascript_execution_assert(self.old_data); }
 }
 
-rt::forward!(DisallowJavascriptExecution as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(DisallowJavascriptExecution as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
 impl DisallowSideEffectsInInterruptHandler {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_allow_side_effects_in_interrupt_handler(isolate, was_execution_allowed);
+        isolate.set_allow_side_effects_in_interrupt_handler(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::allow_side_effects_in_interrupt_handler(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.allow_side_effects_in_interrupt_handler();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_allow_side_effects_in_interrupt_handler((*this).isolate, false);
+        self.isolate.set_allow_side_effects_in_interrupt_handler(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool {
-        Isolate::allow_side_effects_in_interrupt_handler(isolate)
-    }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.allow_side_effects_in_interrupt_handler() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::allow_side_effects_in_interrupt_handler(isolate);
-        Isolate::set_allow_side_effects_in_interrupt_handler(isolate, false);
+        *was_execution_allowed.m() = isolate.allow_side_effects_in_interrupt_handler();
+        isolate.set_allow_side_effects_in_interrupt_handler(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_allow_side_effects_in_interrupt_handler((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_allow_side_effects_in_interrupt_handler(self.old_data); }
 }
 
 impl DumpOnJavascriptExecution {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_dump(isolate, was_execution_allowed);
+        isolate.set_javascript_execution_dump(was_execution_allowed);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::javascript_execution_dump(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.javascript_execution_dump();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_dump((*this).isolate, false);
+        self.isolate.set_javascript_execution_dump(false);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::javascript_execution_dump(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.javascript_execution_dump() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::javascript_execution_dump(isolate);
-        Isolate::set_javascript_execution_dump(isolate, false);
+        *was_execution_allowed.m() = isolate.javascript_execution_dump();
+        isolate.set_javascript_execution_dump(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_javascript_execution_dump((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_javascript_execution_dump(self.old_data); }
 }
 
 impl ThrowOnJavascriptExecution {
-    pub unsafe fn close(isolate: *mut Isolate, was_execution_allowed: bool) {
+    pub unsafe fn close(isolate: Ptr<Isolate>, was_execution_allowed: bool) {
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_throws(isolate, was_execution_allowed);
+        isolate.set_javascript_execution_throws(was_execution_allowed);
     }
 
-    pub unsafe fn is_allowed(isolate: *mut Isolate) -> bool { Isolate::javascript_execution_throws(isolate) }
+    pub unsafe fn is_allowed(isolate: Ptr<Isolate>) -> bool { isolate.javascript_execution_throws() }
 
-    pub unsafe fn open(isolate: *mut Isolate, was_execution_allowed: *mut bool) {
+    pub unsafe fn open(isolate: Ptr<Isolate>, was_execution_allowed: Ptr<bool>) {
         rt::dcheck!(!isolate.is_null());
         rt::dcheck!(!was_execution_allowed.is_null());
-        *was_execution_allowed = Isolate::javascript_execution_throws(isolate);
-        Isolate::set_javascript_execution_throws(isolate, false);
+        *was_execution_allowed.m() = isolate.javascript_execution_throws();
+        isolate.set_javascript_execution_throws(false);
     }
 
-    pub unsafe fn construct(this: *mut Self) { Self::construct_with_isolate(this, Isolate::Current()); }
+    pub unsafe fn construct(&self) { self.construct_with_isolate(Isolate::Current()); }
 
-    pub unsafe fn construct_with_isolate(this: *mut Self, isolate: *mut Isolate) {
-        (*this).isolate = isolate;
-        (*this).old_data = Isolate::javascript_execution_throws(isolate);
+    pub unsafe fn construct_with_isolate(&self, isolate: Ptr<Isolate>) {
+        self.m().isolate = isolate;
+        self.m().old_data = isolate.javascript_execution_throws();
         rt::dcheck!(!isolate.is_null());
-        Isolate::set_javascript_execution_throws((*this).isolate, false);
+        self.isolate.set_javascript_execution_throws(false);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_javascript_execution_throws((*this).isolate, (*this).old_data);
-    }
+    pub unsafe fn destroy(&self) { self.isolate.set_javascript_execution_throws(self.old_data); }
 }
-
-rt::forward!(DisallowSideEffectsInInterruptHandler as ConstructWithIsolate_2<Isolate>: construct(this: *mut Self, isolate: *mut Isolate) = Self::construct_with_isolate);
-rt::forward!(DisallowSideEffectsInInterruptHandler as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 const _: () =
     assert!(Internals::DISALLOW_GARBAGE_COLLECTION_SIZE as usize == size_of::<DisallowGarbageCollectionInRelease>());

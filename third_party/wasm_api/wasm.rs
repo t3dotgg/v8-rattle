@@ -1,19 +1,18 @@
 // From third_party/wasm-api/wasm.h, third_party/wasm-api/wasm.hh
 
-use std::ptr;
-use crate::include::v8_maybe::{NewWithZone, OpAssign};
-use crate::lib::memory::{UniquePtrArrayValType, UniquePtrArray_2, unique_ptr};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::memory::{CallI8, CallWithPtr, DefaultDeleteArray, UniquePtrArray, unique_ptr};
 use crate::src::wasm::c_api::{
-    wasm_exporttype_t, wasm_extern_t, wasm_externtype_t, wasm_frame_t, wasm_functype_t, wasm_globaltype_t,
-    wasm_importtype_t, wasm_memorytype_t, wasm_ref_t, wasm_tabletype_t, wasm_valtype_t,
+    StoreImpl, wasm_config_t, wasm_exporttype_t, wasm_extern_t, wasm_externtype_t, wasm_frame_t, wasm_functype_t,
+    wasm_globaltype_t, wasm_importtype_t, wasm_memorytype_t, wasm_ref_t, wasm_tabletype_t, wasm_trap_t, wasm_valtype_t,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool_2;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_byte_vec_t {
     pub size: usize,
-    pub data: *mut i8,
+    pub data: Ptr<i8>,
 }
 
 #[repr(C)]
@@ -31,7 +30,7 @@ pub struct wasm_valtype_vec_t {
     // Value Types
     pub size: usize,
     // Value Types
-    pub data: *mut *mut wasm_valtype_t,
+    pub data: Ptr<Ptr<wasm_valtype_t>>,
 }
 
 // Function Types
@@ -42,7 +41,7 @@ pub struct wasm_functype_vec_t {
     // Function Types
     pub size: usize,
     // Function Types
-    pub data: *mut *mut wasm_functype_t,
+    pub data: Ptr<Ptr<wasm_functype_t>>,
 }
 
 // Global Types
@@ -53,7 +52,7 @@ pub struct wasm_globaltype_vec_t {
     // Global Types
     pub size: usize,
     // Global Types
-    pub data: *mut *mut wasm_globaltype_t,
+    pub data: Ptr<Ptr<wasm_globaltype_t>>,
 }
 
 // Table Types
@@ -64,7 +63,7 @@ pub struct wasm_tabletype_vec_t {
     // Table Types
     pub size: usize,
     // Table Types
-    pub data: *mut *mut wasm_tabletype_t,
+    pub data: Ptr<Ptr<wasm_tabletype_t>>,
 }
 
 // Memory Types
@@ -75,7 +74,7 @@ pub struct wasm_memorytype_vec_t {
     // Memory Types
     pub size: usize,
     // Memory Types
-    pub data: *mut *mut wasm_memorytype_t,
+    pub data: Ptr<Ptr<wasm_memorytype_t>>,
 }
 
 // Extern Types
@@ -86,7 +85,7 @@ pub struct wasm_externtype_vec_t {
     // Extern Types
     pub size: usize,
     // Extern Types
-    pub data: *mut *mut wasm_externtype_t,
+    pub data: Ptr<Ptr<wasm_externtype_t>>,
 }
 
 // Import Types
@@ -97,7 +96,7 @@ pub struct wasm_importtype_vec_t {
     // Import Types
     pub size: usize,
     // Import Types
-    pub data: *mut *mut wasm_importtype_t,
+    pub data: Ptr<Ptr<wasm_importtype_t>>,
 }
 
 // Export Types
@@ -108,7 +107,7 @@ pub struct wasm_exporttype_vec_t {
     // Export Types
     pub size: usize,
     // Export Types
-    pub data: *mut *mut wasm_exporttype_t,
+    pub data: Ptr<Ptr<wasm_exporttype_t>>,
 }
 
 #[repr(C)]
@@ -126,37 +125,37 @@ pub struct WasmValTUnion {
 
 impl WasmValTUnion {
     #[inline(always)]
-    pub unsafe fn i32_(&self) -> *mut i32 { &raw const self.i64_ as *mut i32 }
+    pub unsafe fn i32_(&self) -> Ptr<i32> { Ptr::new(&raw const self.i64_ as *mut i32) }
 
     #[inline(always)]
-    pub unsafe fn f32_(&self) -> *mut f32 { &raw const self.i64_ as *mut f32 }
+    pub unsafe fn f32_(&self) -> Ptr<f32> { Ptr::new(&raw const self.i64_ as *mut f32) }
 
     #[inline(always)]
-    pub unsafe fn f64_(&self) -> *mut f64 { &raw const self.i64_ as *mut f64 }
+    pub unsafe fn f64_(&self) -> Ptr<f64> { Ptr::new(&raw const self.i64_ as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn ref_(&self) -> *mut *mut wasm_ref_t { &raw const self.i64_ as *mut *mut wasm_ref_t }
+    pub unsafe fn ref_(&self) -> Ptr<Ptr<wasm_ref_t>> { Ptr::new(&raw const self.i64_ as *mut Ptr<wasm_ref_t>) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_val_vec_t {
     pub size: usize,
-    pub data: *mut wasm_val_t,
+    pub data: Ptr<wasm_val_t>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_frame_vec_t {
     pub size: usize,
-    pub data: *mut *mut wasm_frame_t,
+    pub data: Ptr<Ptr<wasm_frame_t>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct wasm_extern_vec_t {
     pub size: usize,
-    pub data: *mut *mut wasm_extern_t,
+    pub data: Ptr<Ptr<wasm_extern_t>>,
 }
 
 // Vectors
@@ -165,7 +164,7 @@ pub struct wasm_extern_vec_t {
 #[derive(Clone, Copy)]
 pub struct vec<T> {
     pub size: usize,
-    pub data: UniquePtrArray_2<[T; 0], *mut T>,
+    pub data: UniquePtrArray<DefaultDeleteArray<[T; 0]>, T>,
 }
 
 pub type Name = vec<i8>;
@@ -177,104 +176,86 @@ impl<T: Copy> vec<T> {
     pub unsafe fn new(size: usize) -> Self {
         Self::with_data(
             size,
-            if size != 0 {
-                rt::operator_new_array_nothrow(rt::array_size::<T>(size, 0)) as *mut T
-            } else {
-                ptr::null_mut()
-            },
+            if size != 0 { rt::operator_new_array_nothrow(rt::array_size::<T>(size, 0)).cast() } else { Ptr::null() },
         )
     }
 
     #[inline]
-    pub unsafe fn with_data(size: usize, data: *mut T) -> Self { Self { size, data: UniquePtrArray_2::with_ptr(data) } }
+    pub unsafe fn with_data(size: usize, data: Ptr<T>) -> Self { Self { size, data: UniquePtrArray::with_ptr(data) } }
 
     #[inline]
-    pub unsafe fn new_move(that: *mut Self) -> Self {
-        let this = Self::with_data((*that).size, UniquePtrArray_2::<[T; 0], *mut T>::release(&raw mut (*that).data));
-        (*that).size = INVALID_SIZE;
+    pub unsafe fn new_move(that: Ptr<Self>) -> Self {
+        let this = Self::with_data(that.size, that.data.release());
+        that.m().size = INVALID_SIZE;
         this
     }
 
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self) { UniquePtrArray_2::destroy(&raw mut (*this).data); }
-
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: rt::Destroy,
+        DefaultDeleteArray<[T; 0]>: CallI8<T>,
     {
-        UniquePtrArray_2::destroy_2(&raw mut (*this).data);
+        self.data.destroy();
     }
 
     #[inline]
-    pub unsafe fn to_bool(this: *const Self) -> bool { (*this).size != INVALID_SIZE }
+    pub unsafe fn to_bool(&self) -> bool { self.size != INVALID_SIZE }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size }
+    pub unsafe fn size(&self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut T {
-        (*this).size = INVALID_SIZE;
-        UniquePtrArray_2::<[T; 0], *mut T>::release(&raw mut (*this).data)
+    pub unsafe fn release(&self) -> Ptr<T> {
+        self.m().size = INVALID_SIZE;
+        self.data.release()
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, that: *mut Self) -> *mut Self
+    pub unsafe fn reset_with_that(&self, that: Ptr<Self>)
     where
-        Self: Reset,
+        DefaultDeleteArray<[T; 0]>: CallI8<T>,
     {
-        <Self as Reset>::reset(this, that);
-        this
+        self.m().size = that.size;
+        self.data.reset_with_ptr(that.data.release());
+        that.m().size = INVALID_SIZE;
     }
 
     #[inline]
-    pub unsafe fn index_mut(this: *mut Self, i: usize) -> *mut T {
-        UniquePtrArray_2::index_2(&raw const (*this).data, i)
+    pub unsafe fn assign_move(&self, that: Ptr<Self>) -> Ptr<Self>
+    where
+        DefaultDeleteArray<[T; 0]>: CallI8<T>,
+    {
+        self.reset_with_that(that);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn index_2(this: *const Self, i: usize) -> *const T { (*this).data.index(i) }
+    pub unsafe fn index_mut(&self, i: usize) -> Ptr<T> { self.data.index_2(i) }
 
     #[inline]
-    pub unsafe fn index(this: *const Self, i: usize) -> *const T {
-        UniquePtrArray_2::index_2(&raw const (*this).data, i)
-    }
+    pub unsafe fn index_2(&self, i: usize) -> Ptr<T> { self.data.index(i) }
 
     #[inline]
-    pub unsafe fn make_uninitialized(ret: *mut Self, size: usize)
+    pub unsafe fn index(&self, i: usize) -> Ptr<T> { self.data.index_2(i) }
+
+    #[inline]
+    pub unsafe fn make_uninitialized(ret: Ptr<Self>, size: usize)
     where
         Self: New,
     {
-        *ret = <Self as New>::new(size);
+        *ret.m() = <Self as New>::new(size);
     }
 
     #[inline]
-    pub unsafe fn make_with_size(ret: *mut Self, size: usize, init: *mut T)
+    pub unsafe fn make_with_size(ret: Ptr<Self>, size: usize, init: Ptr<T>)
     where
         Self: rt::Destroy,
     {
-        *ret = Self::new(size);
+        *ret.m() = Self::new(size);
         let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
+        if ret.to_bool() {
             for i in 0..size {
-                *(*ret).data.index(i) = *init.add(i);
-            }
-        }
-        core::mem::forget(_v);
-    }
-
-    #[inline]
-    pub unsafe fn make_with_size_2(ret: *mut Self, size: usize, init: *mut T)
-    where
-        Self: rt::Destroy + New,
-        T: OpAssign<*mut T, (), (), ()>,
-    {
-        *ret = <Self as New>::new(size);
-        let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
-            for i in 0..size {
-                let a = init.add(i);
-                <T as OpAssign<*mut T, (), (), ()>>::op_assign(UniquePtrArray_2::index_2(&raw const (*ret).data, i), a);
+                *ret.data.index(i).m() = *init.add(i);
             }
         }
         core::mem::forget(_v);
@@ -282,84 +263,84 @@ impl<T: Copy> vec<T> {
 
     /// TODO(mvsc): MVSC requires this special case:
     #[inline]
-    pub unsafe fn make(ret: *mut Self)
+    pub unsafe fn make(ret: Ptr<Self>)
     where
         Self: New,
     {
-        *ret = <Self as New>::new(0);
+        *ret.m() = <Self as New>::new(0);
     }
 
     #[inline]
     pub unsafe fn make_with_5_args(
-        ret: *mut Self,
-        args: *mut T,
-        args_2: *mut T,
-        args_3: *mut T,
-        args_4: *mut T,
-        args_5: *mut T,
+        ret: Ptr<Self>,
+        args: Ptr<T>,
+        args_2: Ptr<T>,
+        args_3: Ptr<T>,
+        args_4: Ptr<T>,
+        args_5: Ptr<T>,
     ) where
-        Self: rt::Destroy + New,
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + OpAssign<*mut T, (), (), ()>,
+        T: rt::Destroy + NewWithZone<Ptr<T>, false, (), (), (), false>,
+        Self: Make<T>,
     {
         rt::scoped!(
             [T; 5],
             data = [
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_2),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_3),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_4),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_5)
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_2),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_3),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_4),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_5)
             ]
         );
-        Self::make_with_size_2(ret, 5, &raw mut data as *mut T);
+        <Self as Make<T>>::make(ret, 5, data.p().cast());
     }
 
     #[inline]
-    pub unsafe fn make_with_4_args(ret: *mut Self, args: *mut T, args_2: *mut T, args_3: *mut T, args_4: *mut T)
+    pub unsafe fn make_with_4_args(ret: Ptr<Self>, args: Ptr<T>, args_2: Ptr<T>, args_3: Ptr<T>, args_4: Ptr<T>)
     where
-        Self: rt::Destroy + New,
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + OpAssign<*mut T, (), (), ()>,
+        T: rt::Destroy + NewWithZone<Ptr<T>, false, (), (), (), false>,
+        Self: Make<T>,
     {
         rt::scoped!(
             [T; 4],
             data = [
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_2),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_3),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_4)
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_2),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_3),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_4)
             ]
         );
-        Self::make_with_size_2(ret, 4, &raw mut data as *mut T);
+        <Self as Make<T>>::make(ret, 4, data.p().cast());
     }
 
     #[inline]
-    pub unsafe fn make_with_2_args(ret: *mut Self, args: *mut T, args_2: *mut T)
+    pub unsafe fn make_with_2_args(ret: Ptr<Self>, args: Ptr<T>, args_2: Ptr<T>)
     where
-        Self: rt::Destroy + New,
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + OpAssign<*mut T, (), (), ()>,
+        T: rt::Destroy + NewWithZone<Ptr<T>, false, (), (), (), false>,
+        Self: Make<T>,
     {
         rt::scoped!(
             [T; 2],
             data = [
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args),
-                <T as NewWithZone<*mut T, (), false, (), (), false>>::new(args_2)
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args),
+                <T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args_2)
             ]
         );
-        Self::make_with_size_2(ret, 2, &raw mut data as *mut T);
+        <Self as Make<T>>::make(ret, 2, data.p().cast());
     }
 
     #[inline]
-    pub unsafe fn make_with_arg(ret: *mut Self, args: *mut T)
+    pub unsafe fn make_with_arg(ret: Ptr<Self>, args: Ptr<T>)
     where
-        Self: rt::Destroy + New,
-        T: rt::Destroy + NewWithZone<*mut T, (), false, (), (), false> + OpAssign<*mut T, (), (), ()>,
+        T: rt::Destroy + NewWithZone<Ptr<T>, false, (), (), (), false>,
+        Self: Make<T>,
     {
-        rt::scoped!([T; 1], data = [<T as NewWithZone<*mut T, (), false, (), (), false>>::new(args)]);
-        Self::make_with_size_2(ret, 1, &raw mut data as *mut T);
+        rt::scoped!([T; 1], data = [<T as NewWithZone<Ptr<T>, false, (), (), (), false>>::new(args)]);
+        <Self as Make<T>>::make(ret, 1, data.p().cast());
     }
 
     #[inline]
-    pub unsafe fn adopt(ret: *mut Self, size: usize, data: *mut T) { *ret = Self::with_data(size, data); }
+    pub unsafe fn adopt(ret: Ptr<Self>, size: usize, data: Ptr<T>) { *ret.m() = Self::with_data(size, data); }
 }
 
 impl<T: Copy> vec<unique_ptr<T, destroyer>> {
@@ -376,28 +357,13 @@ impl<T: Copy> vec<unique_ptr<T, destroyer>> {
                     size,
                 );
                 if !p.is_null() {
-                    rt::construct_array(p, size, |e_2| *e_2 = unique_ptr::<T, destroyer>::new());
+                    rt::construct_array(p, size, |e_2| *e_2.m() = unique_ptr::<T, destroyer>::new());
                 }
                 p
             } else {
-                ptr::null_mut()
+                Ptr::null()
             },
         )
-    }
-
-    #[inline]
-    pub unsafe fn reset_with_that(this: *mut Self, that: *mut Self)
-    where
-        unique_ptr<T, destroyer>: rt::Destroy,
-    {
-        (*this).size = (*that).size;
-        UniquePtrArray_2::<[unique_ptr<T, destroyer>; 0], *mut unique_ptr<T, destroyer>>::reset_with_ptr_ptr(
-            &raw mut (*this).data,
-            UniquePtrArray_2::<[unique_ptr<T, destroyer>; 0], *mut unique_ptr<T, destroyer>>::release(
-                &raw mut (*that).data,
-            ),
-        );
-        (*that).size = INVALID_SIZE;
     }
 }
 
@@ -412,11 +378,11 @@ impl vec<Val> {
                     size,
                 );
                 if !p.is_null() {
-                    rt::construct_array(p, size, |e_2| *e_2 = Val::new());
+                    rt::construct_array(p, size, |e_2| *e_2.m() = Val::new());
                 }
                 p
             } else {
-                ptr::null_mut()
+                Ptr::null()
             },
         )
     }
@@ -424,29 +390,19 @@ impl vec<Val> {
 
 impl Name {
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *const i8 { (*this).data.get() }
+    pub unsafe fn get(&self) -> Ptr<i8> { self.data.get() }
 
     #[inline]
-    pub unsafe fn get_mut(this: *mut Self) -> *mut i8 { (*this).data.get() }
+    pub unsafe fn get_mut(&self) -> Ptr<i8> { self.data.get() }
 
     #[inline]
-    pub unsafe fn reset_with_that(this: *mut Self, that: *mut Self) {
-        (*this).size = (*that).size;
-        UniquePtrArray_2::<[i8; 0], *mut i8>::reset_with_ptr(
-            &raw mut (*this).data,
-            UniquePtrArray_2::<[i8; 0], *mut i8>::release(&raw mut (*that).data),
-        );
-        (*that).size = INVALID_SIZE;
-    }
-
-    #[inline]
-    pub unsafe fn copy(ret: *mut Self, this: *const Self) {
-        *ret = Self::new((*this).size);
+    pub unsafe fn copy(&self, ret: Ptr<Self>) {
+        *ret.m() = Self::new(self.size);
         let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
+        if ret.to_bool() {
             let mut i: usize = 0;
-            while i < (*this).size {
-                *(*ret).data.index(i) = *(*this).data.index(i);
+            while i < self.size {
+                *ret.data.index(i).m() = *self.data.index(i);
                 i += 1;
             }
         }
@@ -454,25 +410,23 @@ impl Name {
     }
 }
 
-impl vec<*mut Extern> {
+impl vec<Ptr<Extern>> {
     #[inline]
-    pub unsafe fn index_mut_extern(this: *mut Self, i: usize) -> *mut *mut Extern { (*this).data.index(i) }
+    pub unsafe fn index_mut_extern(&self, i: usize) -> Ptr<Ptr<Extern>> { self.data.index(i) }
 }
 
 impl vec<unique_ptr<ValType, destroyer>> {
     /// TODO: This can't be used for e.g. vec<Val>
     #[inline]
-    pub unsafe fn deep_copy(ret: *mut Self, this: *const Self) {
-        *ret = Self::from_usize((*this).size);
+    pub unsafe fn deep_copy(&self, ret: Ptr<Self>) {
+        *ret.m() = Self::from_usize(self.size);
         let _v = rt::guard(ret);
-        if Self::to_bool(ret) {
+        if ret.to_bool() {
             let mut i: usize = 0;
-            while i < (*this).size {
+            while i < self.size {
                 {
-                    rt::temp!(t, unique_ptr<ValType, destroyer>);
-                    *t.p() = ValType::copy((*UniquePtrArrayValType::index_2(&raw const (*this).data, i)).arrow());
-                    let a = t.live();
-                    unique_ptr::assign_move::<(), (), ()>(UniquePtrArrayValType::index_2(&raw const (*ret).data, i), a);
+                    rt::scoped!(unique_ptr<ValType, destroyer>, t = self.data.index_2(i).copy());
+                    ret.data.index_2(i).assign_move::<(), (), ()>(t.p());
                 }
                 i += 1;
             }
@@ -481,86 +435,29 @@ impl vec<unique_ptr<ValType, destroyer>> {
     }
 }
 
-impl vec<*mut Extern> {
+impl vec<Ptr<Extern>> {
     #[inline]
-    pub unsafe fn make_with_args<T: Copy>(ret: *mut Self, args: *mut T, args_2: *mut Func) {
-        let mut data: [*mut Extern; 2] = [args as *mut Extern, args_2 as *mut Extern];
-        Self::make_with_size(ret, 2, &raw mut data as *mut *mut Extern);
+    pub unsafe fn make_with_args<T: Copy>(ret: Ptr<Self>, args: Ptr<T>, args_2: Ptr<Func>) {
+        let mut data: [Ptr<Extern>; 2] = [args.cast(), args_2.cast()];
+        Self::make_with_size(ret, 2, data.p().cast());
     }
 }
 
 impl vec<unique_ptr<Extern, destroyer>> {
     #[inline]
-    pub unsafe fn invalid(ret: *mut Self) { *ret = Self::with_data(INVALID_SIZE, ptr::null_mut()); }
+    pub unsafe fn invalid(ret: Ptr<Self>) { *ret.m() = Self::with_data(INVALID_SIZE, Ptr::null()); }
 }
 
-impl rt::Destroy for Name {
+impl<T: Copy> rt::Destroy for vec<T>
+where
+    DefaultDeleteArray<[T; 0]>: CallI8<T>,
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut Name) { Name::destroy_2(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<ExportType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<ExportType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<Extern, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<Extern, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<ExternType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<ExternType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<Frame, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<Frame, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<FuncType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<FuncType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<GlobalType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<GlobalType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<ImportType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<ImportType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<MemoryType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<MemoryType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<TableType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<TableType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<unique_ptr<ValType, destroyer>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<unique_ptr<ValType, destroyer>>) { vec::destroy(this) }
-}
-
-impl rt::Destroy for vec<*mut Extern> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<*mut Extern>) { vec::destroy_2(this) }
-}
-
-impl rt::Destroy for vec<Val> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut vec<Val>) { vec::destroy(this) }
+    unsafe fn destroy(this: *mut vec<T>) { vec::<T>::destroy(&*this) }
 }
 
 rt::forward!(Name as New: new(size: usize) -> Self = Self::new);
-rt::forward!(vec<*mut Extern> as New: new(size: usize) -> Self = Self::new);
+rt::forward!(vec<Ptr<Extern>> as New: new(size: usize) -> Self = Self::new);
 
 impl<T: Copy> New for vec<unique_ptr<T, destroyer>> {
     #[inline(always)]
@@ -569,27 +466,17 @@ impl<T: Copy> New for vec<unique_ptr<T, destroyer>> {
 
 rt::forward!(vec<Val> as New: new(size: usize) -> Self = Self::from_val);
 
-impl<T: Copy> ToBool_2 for vec<T> {
-    #[inline(always)]
-    unsafe fn to_bool(this: *const Self) -> bool { vec::<T>::to_bool(this) }
-}
-
-rt::forward!(Name as Reset: reset(this: *mut Self, that: *mut Self) = Self::reset_with_that);
-
-impl<T: Copy> Reset for vec<unique_ptr<T, destroyer>>
-where
-    unique_ptr<T, destroyer>: rt::Destroy,
-{
-    #[inline(always)]
-    unsafe fn reset(this: *mut Self, that: *mut Self) { vec::<unique_ptr<T, destroyer>>::reset_with_that(this, that) }
-}
-
-pub trait Reset: Sized {
-    unsafe fn reset(this: *mut Self, that: *mut Self);
-}
-
 pub trait New: Sized {
     unsafe fn new(size: usize) -> Self;
+}
+
+#[cfg(feature = "wasm_api_tests")]
+rt::forward!(vec<unique_ptr<ValType, destroyer>> as Make<unique_ptr<ValType, destroyer>>: make(ret: Ptr<vec<unique_ptr<ValType, destroyer>>>, size: usize, init: Ptr<unique_ptr<ValType, destroyer>>) = Self::make_with_size_val_type);
+#[cfg(feature = "wasm_api_tests")]
+rt::forward!(vec<Val> as Make<Val>: make(ret: Ptr<vec<Val>>, size: usize, init: Ptr<Val>) = Self::make_with_size_val);
+
+pub trait Make<T>: Sized {
+    unsafe fn make(ret: Ptr<Self>, size: usize, init: Ptr<T>);
 }
 
 // Ownership
@@ -602,27 +489,156 @@ pub struct destroyer {
 
 impl destroyer {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *mut Self, ptr: *mut T)
-    where
-        T: Destroy,
-    {
-        <T as Destroy>::destroy(ptr);
-    }
+    pub unsafe fn call_config(&self, ptr: Ptr<Config>) { ptr.destroy(); }
 
     #[inline]
-    pub unsafe fn call_2<T: Copy, U: Copy>(this: *mut Self, ptr: *mut T)
-    where
-        U: Destroy,
-    {
-        <U as Destroy>::destroy(ptr as *mut U);
-    }
+    pub unsafe fn call_engine(&self, ptr: Ptr<Engine>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_export_type(&self, ptr: Ptr<ExportType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_extern(&self, ptr: Ptr<Extern>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_extern_type(&self, ptr: Ptr<ExternType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_foreign(&self, ptr: Ptr<Foreign>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_frame(&self, ptr: Ptr<Frame>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_func(&self, ptr: Ptr<Func>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_func_type(&self, ptr: Ptr<FuncType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_global(&self, ptr: Ptr<Global>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_global_type(&self, ptr: Ptr<GlobalType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_import_type(&self, ptr: Ptr<ImportType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_instance(&self, ptr: Ptr<Instance>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_memory(&self, ptr: Ptr<Memory>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_memory_type(&self, ptr: Ptr<MemoryType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_module(&self, ptr: Ptr<Module>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_ref(&self, ptr: Ptr<Ref>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_module_shared(&self, ptr: Ptr<Shared>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_store(&self, ptr: Ptr<Store>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_store_impl(&self, ptr: Ptr<StoreImpl>) { ptr.dispose(); }
+
+    #[inline]
+    pub unsafe fn call_table(&self, ptr: Ptr<Table>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_table_type(&self, ptr: Ptr<TableType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_trap(&self, ptr: Ptr<Trap>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_val_type(&self, ptr: Ptr<ValType>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_config_t(&self, ptr: Ptr<wasm_config_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_exporttype_t(&self, ptr: Ptr<wasm_exporttype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_extern_t(&self, ptr: Ptr<wasm_extern_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_externtype_t(&self, ptr: Ptr<wasm_externtype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_frame_t(&self, ptr: Ptr<wasm_frame_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_functype_t(&self, ptr: Ptr<wasm_functype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_globaltype_t(&self, ptr: Ptr<wasm_globaltype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_importtype_t(&self, ptr: Ptr<wasm_importtype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_memorytype_t(&self, ptr: Ptr<wasm_memorytype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_ref_t(&self, ptr: Ptr<wasm_ref_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_tabletype_t(&self, ptr: Ptr<wasm_tabletype_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_trap_t(&self, ptr: Ptr<wasm_trap_t>) { ptr.destroy(); }
+
+    #[inline]
+    pub unsafe fn call_wasm_valtype_t(&self, ptr: Ptr<wasm_valtype_t>) { ptr.destroy(); }
 }
 
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
+rt::forward!(destroyer as CallWithPtr<Config>: call(&self, ptr: Ptr<Config>) = Self::call_config);
+rt::forward!(destroyer as CallWithPtr<Engine>: call(&self, ptr: Ptr<Engine>) = Self::call_engine);
+rt::forward!(destroyer as CallWithPtr<ExportType>: call(&self, ptr: Ptr<ExportType>) = Self::call_export_type);
+rt::forward!(destroyer as CallWithPtr<Extern>: call(&self, ptr: Ptr<Extern>) = Self::call_extern);
+rt::forward!(destroyer as CallWithPtr<ExternType>: call(&self, ptr: Ptr<ExternType>) = Self::call_extern_type);
+rt::forward!(destroyer as CallWithPtr<Foreign>: call(&self, ptr: Ptr<Foreign>) = Self::call_foreign);
+rt::forward!(destroyer as CallWithPtr<Frame>: call(&self, ptr: Ptr<Frame>) = Self::call_frame);
+rt::forward!(destroyer as CallWithPtr<Func>: call(&self, ptr: Ptr<Func>) = Self::call_func);
+rt::forward!(destroyer as CallWithPtr<FuncType>: call(&self, ptr: Ptr<FuncType>) = Self::call_func_type);
+rt::forward!(destroyer as CallWithPtr<Global>: call(&self, ptr: Ptr<Global>) = Self::call_global);
+rt::forward!(destroyer as CallWithPtr<GlobalType>: call(&self, ptr: Ptr<GlobalType>) = Self::call_global_type);
+rt::forward!(destroyer as CallWithPtr<ImportType>: call(&self, ptr: Ptr<ImportType>) = Self::call_import_type);
+rt::forward!(destroyer as CallWithPtr<Instance>: call(&self, ptr: Ptr<Instance>) = Self::call_instance);
+rt::forward!(destroyer as CallWithPtr<Memory>: call(&self, ptr: Ptr<Memory>) = Self::call_memory);
+rt::forward!(destroyer as CallWithPtr<MemoryType>: call(&self, ptr: Ptr<MemoryType>) = Self::call_memory_type);
+rt::forward!(destroyer as CallWithPtr<Module>: call(&self, ptr: Ptr<Module>) = Self::call_module);
+rt::forward!(destroyer as CallWithPtr<Ref>: call(&self, ptr: Ptr<Ref>) = Self::call_ref);
+rt::forward!(destroyer as CallWithPtr<Shared>: call(&self, ptr: Ptr<Shared>) = Self::call_module_shared);
+rt::forward!(destroyer as CallWithPtr<Store>: call(&self, ptr: Ptr<Store>) = Self::call_store);
+rt::forward!(destroyer as CallWithPtr<StoreImpl>: call(&self, ptr: Ptr<StoreImpl>) = Self::call_store_impl);
+rt::forward!(destroyer as CallWithPtr<Table>: call(&self, ptr: Ptr<Table>) = Self::call_table);
+rt::forward!(destroyer as CallWithPtr<TableType>: call(&self, ptr: Ptr<TableType>) = Self::call_table_type);
+rt::forward!(destroyer as CallWithPtr<Trap>: call(&self, ptr: Ptr<Trap>) = Self::call_trap);
+rt::forward!(destroyer as CallWithPtr<ValType>: call(&self, ptr: Ptr<ValType>) = Self::call_val_type);
+rt::forward!(destroyer as CallWithPtr<wasm_config_t>: call(&self, ptr: Ptr<wasm_config_t>) = Self::call_wasm_config_t);
+rt::forward!(destroyer as CallWithPtr<wasm_exporttype_t>: call(&self, ptr: Ptr<wasm_exporttype_t>) = Self::call_wasm_exporttype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_extern_t>: call(&self, ptr: Ptr<wasm_extern_t>) = Self::call_wasm_extern_t);
+rt::forward!(destroyer as CallWithPtr<wasm_externtype_t>: call(&self, ptr: Ptr<wasm_externtype_t>) = Self::call_wasm_externtype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_frame_t>: call(&self, ptr: Ptr<wasm_frame_t>) = Self::call_wasm_frame_t);
+rt::forward!(destroyer as CallWithPtr<wasm_functype_t>: call(&self, ptr: Ptr<wasm_functype_t>) = Self::call_wasm_functype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_globaltype_t>: call(&self, ptr: Ptr<wasm_globaltype_t>) = Self::call_wasm_globaltype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_importtype_t>: call(&self, ptr: Ptr<wasm_importtype_t>) = Self::call_wasm_importtype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_memorytype_t>: call(&self, ptr: Ptr<wasm_memorytype_t>) = Self::call_wasm_memorytype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_ref_t>: call(&self, ptr: Ptr<wasm_ref_t>) = Self::call_wasm_ref_t);
+rt::forward!(destroyer as CallWithPtr<wasm_tabletype_t>: call(&self, ptr: Ptr<wasm_tabletype_t>) = Self::call_wasm_tabletype_t);
+rt::forward!(destroyer as CallWithPtr<wasm_trap_t>: call(&self, ptr: Ptr<wasm_trap_t>) = Self::call_wasm_trap_t);
+rt::forward!(destroyer as CallWithPtr<wasm_valtype_t>: call(&self, ptr: Ptr<wasm_valtype_t>) = Self::call_wasm_valtype_t);
 
-pub unsafe fn make_own<T: Copy>(ptr: *mut T) -> unique_ptr<T, destroyer> { unique_ptr::with_ptr(ptr) }
+pub unsafe fn make_own<T: Copy>(ptr: Ptr<T>) -> unique_ptr<T, destroyer> { unique_ptr::with_ptr(ptr) }
 
 //
 // Runtime Environment
@@ -716,7 +732,7 @@ pub struct ValType {
 
 impl ValType {
     #[inline]
-    pub unsafe fn is_ref(this: *const Self) -> bool { is_ref(Self::kind(this)) }
+    pub unsafe fn is_ref(&self) -> bool { is_ref(self.kind()) }
 }
 
 // External Types
@@ -810,16 +826,16 @@ pub struct ValImpl {
 
 impl ValImpl {
     #[inline(always)]
-    pub unsafe fn i32_(&self) -> *mut i32 { &raw const self.i64_ as *mut i32 }
+    pub unsafe fn i32_(&self) -> Ptr<i32> { Ptr::new(&raw const self.i64_ as *mut i32) }
 
     #[inline(always)]
-    pub unsafe fn f32_(&self) -> *mut f32 { &raw const self.i64_ as *mut f32 }
+    pub unsafe fn f32_(&self) -> Ptr<f32> { Ptr::new(&raw const self.i64_ as *mut f32) }
 
     #[inline(always)]
-    pub unsafe fn f64_(&self) -> *mut f64 { &raw const self.i64_ as *mut f64 }
+    pub unsafe fn f64_(&self) -> Ptr<f64> { Ptr::new(&raw const self.i64_ as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn ref_(&self) -> *mut *mut Ref { &raw const self.i64_ as *mut *mut Ref }
+    pub unsafe fn ref_(&self) -> Ptr<Ptr<Ref>> { Ptr::new(&raw const self.i64_ as *mut Ptr<Ref>) }
 }
 
 impl Val {
@@ -828,15 +844,15 @@ impl Val {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { kind: ValKind::EXTERNREF, impl_: rt::room!(ValImpl) };
-        *this.impl_.ref_() = ptr::null_mut();
+        let this = Self { kind: ValKind::EXTERNREF, impl_: rt::room!(ValImpl) };
+        *this.impl_.ref_().m() = Ptr::null();
         this
     }
 
     #[inline]
     pub unsafe fn with_i32(i: i32) -> Self {
-        let mut this = Self { kind: ValKind::I32, impl_: rt::room!(ValImpl) };
-        *this.impl_.i32_() = i;
+        let this = Self { kind: ValKind::I32, impl_: rt::room!(ValImpl) };
+        *this.impl_.i32_().m() = i;
         this
     }
 
@@ -849,125 +865,124 @@ impl Val {
 
     #[inline]
     pub unsafe fn with_f32(z: f32) -> Self {
-        let mut this = Self { kind: ValKind::F32, impl_: rt::room!(ValImpl) };
-        *this.impl_.f32_() = z;
+        let this = Self { kind: ValKind::F32, impl_: rt::room!(ValImpl) };
+        *this.impl_.f32_().m() = z;
         this
     }
 
     #[inline]
     pub unsafe fn with_f64(z: f64) -> Self {
-        let mut this = Self { kind: ValKind::F64, impl_: rt::room!(ValImpl) };
-        *this.impl_.f64_() = z;
+        let this = Self { kind: ValKind::F64, impl_: rt::room!(ValImpl) };
+        *this.impl_.f64_().m() = z;
         this
     }
 
     #[inline]
-    pub unsafe fn with_ref(r: *mut unique_ptr<Ref, destroyer>) -> Self {
-        let mut this = Self { kind: ValKind::EXTERNREF, impl_: rt::room!(ValImpl) };
-        *this.impl_.ref_() = unique_ptr::release(r);
+    pub unsafe fn with_ref(r: Ptr<unique_ptr<Ref, destroyer>>) -> Self {
+        let this = Self { kind: ValKind::EXTERNREF, impl_: rt::room!(ValImpl) };
+        *this.impl_.ref_().m() = r.release();
         this
     }
 
     #[inline]
-    pub unsafe fn new_move(that: *mut Self) -> Self {
-        let this = Self { kind: (*that).kind, impl_: (*that).impl_ };
-        if Self::is_ref(&raw const this) {
-            *(*that).impl_.ref_() = ptr::null_mut();
+    pub unsafe fn new_move(that: Ptr<Self>) -> Self {
+        let this = Self { kind: that.kind, impl_: that.impl_ };
+        if this.is_ref() {
+            *that.impl_.ref_().m() = Ptr::null();
         }
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Self::reset(this); }
+    pub unsafe fn destroy(&self) { self.reset(); }
 
     #[inline]
-    pub unsafe fn is_ref(this: *const Self) -> bool { is_ref((*this).kind) }
+    pub unsafe fn is_ref(&self) -> bool { is_ref(self.kind) }
 
     #[inline]
-    pub unsafe fn i32_with_i32(ret: *mut Self, x: i32) { *ret = Self::with_i32(x); }
+    pub unsafe fn i32_with_i32(ret: Ptr<Self>, x: i32) { *ret.m() = Self::with_i32(x); }
 
     #[inline]
-    pub unsafe fn i64_with_isize(ret: *mut Self, x: isize) { *ret = Self::with_isize(x); }
+    pub unsafe fn i64_with_isize(ret: Ptr<Self>, x: isize) { *ret.m() = Self::with_isize(x); }
 
     #[inline]
-    pub unsafe fn f32_with_f32(ret: *mut Self, x: f32) { *ret = Self::with_f32(x); }
+    pub unsafe fn f32_with_f32(ret: Ptr<Self>, x: f32) { *ret.m() = Self::with_f32(x); }
 
     #[inline]
-    pub unsafe fn f64_with_f64(ret: *mut Self, x: f64) { *ret = Self::with_f64(x); }
+    pub unsafe fn f64_with_f64(ret: Ptr<Self>, x: f64) { *ret.m() = Self::with_f64(x); }
 
     #[inline]
-    pub unsafe fn ref_with_ref(ret: *mut Self, x: *mut unique_ptr<Ref, destroyer>) { *ret = Self::with_ref(x); }
+    pub unsafe fn ref_with_ref(ret: Ptr<Self>, x: Ptr<unique_ptr<Ref, destroyer>>) { *ret.m() = Self::with_ref(x); }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self) {
-        if Self::is_ref(this) && !(*(*this).impl_.ref_()).is_null() {
-            destroyer::call(&mut rt::zeroed!(destroyer), *(*this).impl_.ref_());
-            *(*this).impl_.ref_() = ptr::null_mut();
+    pub unsafe fn reset(&self) {
+        if self.is_ref() && !(*self.impl_.ref_()).is_null() {
+            Ptr::to(&mut rt::zeroed!(destroyer)).call_ref(*self.impl_.ref_());
+            *self.impl_.ref_().m() = Ptr::null();
         }
     }
 
     #[inline]
-    pub unsafe fn reset_with_that(this: *mut Self, that: *mut Self) {
-        Self::reset(this);
-        (*this).kind = (*that).kind;
-        (*this).impl_ = (*that).impl_;
-        if Self::is_ref(this) {
-            *(*that).impl_.ref_() = ptr::null_mut();
+    pub unsafe fn reset_with_that(&self, that: Ptr<Self>) {
+        self.reset();
+        self.m().kind = that.kind;
+        self.m().impl_ = that.impl_;
+        if self.is_ref() {
+            *that.impl_.ref_().m() = Ptr::null();
         }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, that: *mut Self) -> *mut Self {
-        Self::reset_with_that(this, that);
-        this
+    pub unsafe fn assign_move(&self, that: Ptr<Self>) -> Ptr<Self> {
+        self.reset_with_that(that);
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> ValKind { (*this).kind }
+    pub unsafe fn kind(&self) -> ValKind { self.kind }
 
     #[inline]
-    pub unsafe fn i32(this: *const Self) -> i32 { *(*this).impl_.i32_() }
+    pub unsafe fn i32(&self) -> i32 { *self.impl_.i32_() }
 
     #[inline]
-    pub unsafe fn i64(this: *const Self) -> isize { (*this).impl_.i64_ }
+    pub unsafe fn i64(&self) -> isize { self.impl_.i64_ }
 
     #[inline]
-    pub unsafe fn f32(this: *const Self) -> f32 { *(*this).impl_.f32_() }
+    pub unsafe fn f32(&self) -> f32 { *self.impl_.f32_() }
 
     #[inline]
-    pub unsafe fn f64(this: *const Self) -> f64 { *(*this).impl_.f64_() }
+    pub unsafe fn f64(&self) -> f64 { *self.impl_.f64_() }
 
     #[inline]
-    pub unsafe fn ref_(this: *const Self) -> *mut Ref { *(*this).impl_.ref_() }
+    pub unsafe fn ref_(&self) -> Ptr<Ref> { *self.impl_.ref_() }
 
     #[inline]
-    pub unsafe fn release_ref(this: *mut Self) -> unique_ptr<Ref, destroyer> {
-        let ref_ = *(*this).impl_.ref_();
-        *(*this).impl_.ref_() = ptr::null_mut();
+    pub unsafe fn release_ref(&self) -> unique_ptr<Ref, destroyer> {
+        let ref_ = *self.impl_.ref_();
+        *self.impl_.ref_().m() = Ptr::null();
         unique_ptr::with_ptr(ref_)
     }
 
     #[inline]
-    pub unsafe fn copy(ret: *mut Self, this: *const Self) {
-        if Self::is_ref(this) && !(*(*this).impl_.ref_()).is_null() {
+    pub unsafe fn copy(&self, ret: Ptr<Self>) {
+        if self.is_ref() && !(*self.impl_.ref_()).is_null() {
             // TODO(mvsc): MVSC cannot handle this:
             // impl impl = {.ref = impl_.ref->copy().release()};
-            let mut impl_ = rt::room!(ValImpl);
-            *impl_.ref_() = unique_ptr::release(&mut rt::scoped(Ref::copy(*(*this).impl_.ref_())).0);
-            *ret = Self::with_kind((*this).kind, impl_);
+            let impl_ = rt::room!(ValImpl);
+            *impl_.ref_().m() = Ptr::to(&mut rt::scoped((*self.impl_.ref_()).copy()).0).release();
+            *ret.m() = Self::with_kind(self.kind, impl_);
         } else {
-            *ret = Self::with_kind((*this).kind, (*this).impl_);
+            *ret.m() = Self::with_kind(self.kind, self.impl_);
         }
     }
 }
 
 impl rt::Destroy for Val {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Val) { Val::destroy(this) }
+    unsafe fn destroy(this: *mut Val) { Val::destroy(&*this) }
 }
 
-rt::forward!(Val as NewWithZone<*mut Val, (), false, (), (), false>: new(that: *mut Self) -> Self = Self::new_move);
-rt::forward!(Val as OpAssign<*mut Val, (), (), ()>: op_assign(this: *mut Self, that: *mut Self) -> *mut Self = Self::assign_move);
+rt::forward!(Val as NewWithZone<Ptr<Val>, false, (), (), (), false>: new(that: Ptr<Val>) -> Self = Self::new_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -981,11 +996,15 @@ pub struct Trap {
     pub _empty: u8,
 }
 
+rt::derives!(Trap as Ref);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Module {
     pub _empty: u8,
 }
+
+rt::derives!(Module as Ref);
 
 // Shared objects
 
@@ -1003,11 +1022,15 @@ pub struct Foreign {
     pub _empty: u8,
 }
 
+rt::derives!(Foreign as Ref);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Extern {
     pub _empty: u8,
 }
+
+rt::derives!(Extern as Ref);
 
 // Function Instances
 
@@ -1017,6 +1040,8 @@ pub struct Func {
     pub _empty: u8,
 }
 
+rt::derives!(Func as Extern);
+
 // Global Instances
 
 #[repr(C)]
@@ -1024,6 +1049,8 @@ pub struct Func {
 pub struct Global {
     pub _empty: u8,
 }
+
+rt::derives!(Global as Extern);
 
 // Table Instances
 
@@ -1033,6 +1060,8 @@ pub struct Table {
     pub _empty: u8,
 }
 
+rt::derives!(Table as Extern);
+
 // Memory Instances
 
 #[repr(C)]
@@ -1041,6 +1070,8 @@ pub struct Memory {
     pub _empty: u8,
 }
 
+rt::derives!(Memory as Extern);
+
 // Module Instances
 
 #[repr(C)]
@@ -1048,3 +1079,5 @@ pub struct Memory {
 pub struct Instance {
     pub _empty: u8,
 }
+
+rt::derives!(Instance as Ref);

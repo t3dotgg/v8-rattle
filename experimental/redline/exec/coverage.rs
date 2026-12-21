@@ -11,14 +11,13 @@ use crate::experimental::redline::d8::cov::{
     max_edges, mode, region_kind,
 };
 use crate::imports::{__errno_location, close, ftruncate, getpid, mmap, munmap, shm_open, shm_unlink, strerror};
-use crate::include::v8_maybe::Dtor;
-use crate::lib::algorithm::{sort_wrap_iter, unique};
+use crate::lib::algorithm::{fill, sort_wrap_iter, unique};
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::{memcpy, memset};
-use crate::src::copies::lib::algorithm::fill_u8_wrap_iter;
+use rt::{Place as _, Ptr, Text as _};
 
 /// The edge coverage shared with one target process, plus the bookkeeping of
 /// which features have been seen so far ("virgin bits").
@@ -47,7 +46,7 @@ use crate::src::copies::lib::algorithm::fill_u8_wrap_iter;
 pub struct CoverageMap {
     pub id: i32,
     pub shm_name: string,
-    pub shmem: *mut u8,
+    pub shmem: Ptr<u8>,
     pub header: Header,
     pub watch: CoverageMapWatch,
     pub counters_mode: bool,
@@ -99,7 +98,7 @@ pub struct CoverageMapWatch {
 
 impl rt::Destroy for CoverageMapWatch {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CoverageMapWatch) { CoverageMapWatch::destroy(this) }
+    unsafe fn destroy(this: *mut CoverageMapWatch) { CoverageMapWatch::destroy(&*this) }
 }
 
 /// Runs of consecutive watched edges: the first edge, the index of this edge
@@ -125,119 +124,112 @@ impl CoverageMapWatch {
     pub unsafe fn new() -> Self { Self { edges: vector::new(), optimized: true } }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            edges: vector::<u32, allocator<u32>>::new_copy_u32(&raw const (*other).edges),
-            optimized: (*other).optimized,
-        }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { edges: vector::new_copy(other.edges.p()), optimized: other.optimized }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { edges: vector::new_move(&raw mut (*other).edges), optimized: (*other).optimized }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { edges: vector::new_move(other.edges.p()), optimized: other.optimized }
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        vector::assign_move(&raw mut (*this).edges, &raw mut (*other).edges);
-        (*this).optimized = (*other).optimized;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.edges.assign_move(other.edges.p());
+        self.m().optimized = other.optimized;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).edges); }
+    pub unsafe fn destroy(&self) { self.edges.destroy(); }
 }
 
 impl CoverageMap {
     /// Value for the SHM_ID environment variable of the target.
     #[inline]
-    pub unsafe fn shm_name(this: *const Self) -> *const string { &raw const (*this).shm_name }
+    pub unsafe fn shm_name(&self) -> Ptr<string> { self.shm_name.p() }
 
     /// Sets the edges to watch. Call before finish_initialization().
     #[inline]
-    pub unsafe fn set_watch(this: *mut Self, watch: *mut CoverageMapWatch) {
-        CoverageMapWatch::assign_move(&raw mut (*this).watch, watch);
-    }
+    pub unsafe fn set_watch(&self, watch: Ptr<CoverageMapWatch>) { self.watch.assign_move(watch); }
 
     /// Size of the feature index space: the edges, plus the bucket features in
     /// the counters layout. Valid feature indices are 1..num_edges().
     #[inline]
-    pub unsafe fn num_edges(this: *const Self) -> u32 { (*this).num_edges }
+    pub unsafe fn num_edges(&self) -> u32 { self.num_edges }
 
     /// Number of instrumented edges reported by the target.
     #[inline]
-    pub unsafe fn real_edges(this: *const Self) -> u32 { (*this).real_edges }
+    pub unsafe fn real_edges(&self) -> u32 { self.real_edges }
 
     /// The header that the target wrote (valid after finish_initialization()).
     #[inline]
-    pub unsafe fn header(this: *const Self) -> *const Header { &raw const (*this).header }
+    pub unsafe fn header(&self) -> Ptr<Header> { self.header.p() }
 
     /// The edges that count for coverage_fraction(): all edges except the
     /// optimized code region (indices 1..counted_edges()).
     #[inline]
-    pub unsafe fn counted_edges(this: *const Self) -> u32 { (*this).counted_edges }
+    pub unsafe fn counted_edges(&self) -> u32 { self.counted_edges }
 
     /// Number of distinct counted edges discovered so far (through
     /// evaluate_new_edges).
     #[inline]
-    pub unsafe fn found_edges(this: *const Self) -> u32 { (*this).found_edges }
+    pub unsafe fn found_edges(&self) -> u32 { self.found_edges }
 
     #[inline]
-    pub unsafe fn counters_mode(this: *const Self) -> bool { (*this).counters_mode }
+    pub unsafe fn counters_mode(&self) -> bool { self.counters_mode }
 
     #[inline]
-    pub unsafe fn regions(this: *const Self) -> *const vector<CoverageMapRegion, allocator<CoverageMapRegion>> {
-        &raw const (*this).regions
-    }
+    pub unsafe fn regions(&self) -> Ptr<vector<CoverageMapRegion, allocator<CoverageMapRegion>>> { self.regions.p() }
 
     /// The watched edges, sorted. Watched edge j has the bucket features
     /// bucket_base() + BUCKETS * j + b, for b in [0, BUCKETS).
     #[inline]
-    pub unsafe fn watched(this: *const Self) -> *const vector<u32, allocator<u32>> { &raw const (*this).watched }
+    pub unsafe fn watched(&self) -> Ptr<vector<u32, allocator<u32>>> { self.watched.p() }
 
     #[inline]
-    pub unsafe fn bucket_base(this: *const Self) -> u32 { (*this).real_edges.wrapping_add(1) }
+    pub unsafe fn bucket_base(&self) -> u32 { self.real_edges.wrapping_add(1) }
 
     /// Raw access to the feature bitmap (bitmap_size() bytes, a multiple of 8),
     /// for coverage bookkeeping shared between several targets (see
     /// engine/shared_coverage.h).
     #[inline]
-    pub unsafe fn bitmap(this: *const Self) -> *const u8 { Self::bits(this) }
+    pub unsafe fn bitmap(&self) -> Ptr<u8> { self.bits() }
 
     #[inline]
-    pub unsafe fn bitmap_size(this: *const Self) -> u32 { (*this).bitmap_size }
+    pub unsafe fn bitmap_size(&self) -> u32 { self.bitmap_size }
 
     /// The data (bits or counters) starts after the header.
     #[inline]
-    pub unsafe fn shm_edges_mut(this: *mut Self) -> *mut u8 { (*this).shmem.offset(HEADER_SIZE as isize) }
+    pub unsafe fn shm_edges_mut(&self) -> Ptr<u8> { self.shmem.offset(HEADER_SIZE as isize) }
 
     #[inline]
-    pub unsafe fn shm_edges(this: *const Self) -> *const u8 { (*this).shmem.offset(HEADER_SIZE as isize) }
+    pub unsafe fn shm_edges(&self) -> Ptr<u8> { self.shmem.offset(HEADER_SIZE as isize) }
 
     #[inline]
-    pub unsafe fn shm_counters(this: *const Self) -> *const u8 { (*this).shmem.offset(HEADER_SIZE as isize) }
+    pub unsafe fn shm_counters(&self) -> Ptr<u8> { self.shmem.offset(HEADER_SIZE as isize) }
 
     #[inline]
-    pub unsafe fn shm_counters_mut(this: *mut Self) -> *mut u8 { (*this).shmem.offset(HEADER_SIZE as isize) }
+    pub unsafe fn shm_counters_mut(&self) -> Ptr<u8> { self.shmem.offset(HEADER_SIZE as isize) }
 
     /// The bitmap that the evaluation methods read.
     #[inline]
-    pub unsafe fn bits(this: *const Self) -> *const u8 {
-        if (*this).counters_mode { vector::data(&raw const (*this).derived) } else { Self::shm_edges(this) }
-    }
+    pub unsafe fn bits(&self) -> Ptr<u8> { if self.counters_mode { self.derived.data() } else { self.shm_edges() } }
 }
 
 #[inline]
-pub unsafe fn get_bit(bits: *const u8, index: u32) -> bool {
+pub unsafe fn get_bit(bits: Ptr<u8>, index: u32) -> bool {
     ((*bits.offset((index / 8) as isize) as i32 >> (index % 8)) & 1) != 0
 }
 
 #[inline]
-pub unsafe fn set_bit(bits: *mut u8, index: u32) { *bits.offset((index / 8) as isize) |= (1u32 << (index % 8)) as u8; }
+pub unsafe fn set_bit(bits: Ptr<u8>, index: u32) {
+    *bits.offset((index / 8) as isize).m() |= (1u32 << (index % 8)) as u8;
+}
 
 #[inline]
-pub unsafe fn clear_bit(bits: *mut u8, index: u32) {
-    *bits.offset((index / 8) as isize) &= !(1u32 << (index % 8)) as u8;
+pub unsafe fn clear_bit(bits: Ptr<u8>, index: u32) {
+    *bits.offset((index / 8) as isize).m() &= !(1u32 << (index % 8)) as u8;
 }
 
 /// Bit b of the result is set if byte b of `word` (little-endian) is not zero.
@@ -253,66 +245,66 @@ pub unsafe fn non_zero_bytes(word: usize) -> u8 {
 impl CoverageMap {
     /// Creates the shared memory object; `id` must be unique within this
     /// process (one per target child).
-    pub unsafe fn create(id: i32, error: *mut string) -> unique_ptr<Self, default_delete<Self>> {
-        rt::object!(string, name = string_printf(c"/shm_id_%d_%d".as_ptr(), rt::va!(getpid(), id)));
-        shm_unlink(string::c_str_i8(name));
-        let fd = shm_open(string::c_str_i8(name), 2 | 0o100 | 0o200 | 0o2000000, 0o400 | 0o200);
+    pub unsafe fn create(id: i32, error: Ptr<string>) -> unique_ptr<Self, default_delete<Self>> {
+        rt::object!(string, name = string_printf(c"/shm_id_%d_%d".p(), rt::va!(getpid(), id)));
+        shm_unlink(name.c_str().raw());
+        let fd = shm_open(name.c_str().raw(), 2 | 0o100 | 0o200 | 0o2000000, 0o400 | 0o200);
         if fd < 0 {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"shm_open(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(name), strerror(*__errno_location())),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"shm_open(%s) failed: %s".p(),
+                        rt::va!(name.c_str(), Ptr::new(strerror(*__errno_location())))
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         if ftruncate(fd, Self::SHM_SIZE as isize) != 0 {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"ftruncate(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(name), strerror(*__errno_location())),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"ftruncate(%s) failed: %s".p(),
+                        rt::va!(name.c_str(), Ptr::new(strerror(*__errno_location())))
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
             close(fd);
-            shm_unlink(string::c_str_i8(name));
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            shm_unlink(name.c_str().raw());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        let mapping = mmap(ptr::null_mut(), Self::SHM_SIZE, 1 | 2, 1, fd, 0);
+        let mapping = Ptr::new(mmap(ptr::null_mut(), Self::SHM_SIZE, 1 | 2, 1, fd, 0));
         close(fd);
-        if mapping == usize::MAX as *mut rt::c_void {
+        if mapping == Ptr::new(usize::MAX as *mut rt::c_void) {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"mmap(%s) failed: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(name), strerror(*__errno_location())),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"mmap(%s) failed: %s".p(),
+                        rt::va!(name.c_str(), Ptr::new(strerror(*__errno_location())))
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
-            shm_unlink(string::c_str_i8(name));
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            shm_unlink(name.c_str().raw());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        memset(mapping, 0, Self::SHM_SIZE);
-        {
-            rt::temp!(t, string);
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *t.p() = string::new_copy(name);
-            Self::construct(p, id, t.live(), mapping);
-            unique_ptr::<Self, default_delete<Self>>::with_ptr(p)
-        }
+        memset(mapping.raw(), 0, Self::SHM_SIZE);
+        let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+        rt::scoped!(string, t = string::new_copy(name));
+        p.construct(id, t.p(), mapping);
+        unique_ptr::with_ptr(p)
     }
 
-    pub unsafe fn construct(this: *mut Self, id: i32, shm_name: *mut string, mapping: *mut rt::c_void) {
-        (*this).id = id;
-        (*this).shm_name = string::new_move(shm_name);
-        (*this).shmem = mapping as *mut u8;
-        (*this).header = Header {
+    pub unsafe fn construct(&self, id: i32, shm_name: Ptr<string>, mapping: Ptr<rt::c_void>) {
+        self.m().id = id;
+        self.m().shm_name = string::new_move(shm_name);
+        self.m().shmem = mapping.cast();
+        self.m().header = Header {
             magic: 0,
             version: 0,
             header_size: 0,
@@ -328,39 +320,35 @@ impl CoverageMap {
             build_id: [0; MAX_BUILD_ID_SIZE as usize],
             regions: [Region { kind: 0, first: 0, count: 0 }; MAX_REGIONS as usize],
         };
-        (*this).watch = CoverageMapWatch::new();
-        (*this).counters_mode = false;
-        (*this).real_edges = 0;
-        (*this).counted_edges = 0;
-        (*this).num_edges = 0;
-        (*this).bitmap_size = 0;
-        (*this).edge_bitmap_size = 0;
-        (*this).found_edges = 0;
-        (*this).regions = vector::new();
-        (*this).watched = vector::new();
-        (*this).watch_runs = vector::new();
-        (*this).derived = vector::new();
-        (*this).virgin_bits = vector::new();
-        (*this).crash_bits = vector::new();
+        self.m().watch = CoverageMapWatch::new();
+        self.m().counters_mode = false;
+        self.m().real_edges = 0;
+        self.m().counted_edges = 0;
+        self.m().num_edges = 0;
+        self.m().bitmap_size = 0;
+        self.m().edge_bitmap_size = 0;
+        self.m().found_edges = 0;
+        self.m().regions = vector::<CoverageMapRegion, allocator<CoverageMapRegion>>::new();
+        self.m().watched = vector::<u32, allocator<u32>>::new();
+        self.m().watch_runs = vector::<WatchRun, allocator<WatchRun>>::new();
+        self.m().derived = vector::<u8, allocator<u8>>::new();
+        self.m().virgin_bits = vector::<u8, allocator<u8>>::new();
+        self.m().crash_bits = vector::<u8, allocator<u8>>::new();
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        munmap((*this).shmem as *mut rt::c_void, Self::SHM_SIZE);
-        shm_unlink(string::c_str_i8(&raw const (*this).shm_name));
-        vector::destroy(&raw mut (*this).crash_bits);
-        vector::destroy(&raw mut (*this).virgin_bits);
-        vector::destroy(&raw mut (*this).derived);
-        vector::destroy(&raw mut (*this).watch_runs);
-        vector::destroy(&raw mut (*this).watched);
-        vector::destroy(&raw mut (*this).regions);
-        CoverageMapWatch::destroy(&raw mut (*this).watch);
-        string::destroy(&raw mut (*this).shm_name);
+    pub unsafe fn destroy(&self) {
+        munmap(self.shmem.raw() as *mut rt::c_void, Self::SHM_SIZE);
+        shm_unlink(self.shm_name.c_str().raw());
+        self.crash_bits.destroy();
+        self.virgin_bits.destroy();
+        self.derived.destroy();
+        self.watch_runs.destroy();
+        self.watched.destroy();
+        self.regions.destroy();
+        self.watch.destroy();
+        self.shm_name.destroy();
     }
-}
 
-rt::forward!(CoverageMap as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl CoverageMap {
     /// AFL's bucket of a non-zero hit count: 1, 2, 3, 4-7, 8-15, 16-31, 32-127,
     /// 128 or more.
     pub unsafe fn bucket(count: u8) -> u32 {
@@ -382,60 +370,60 @@ impl CoverageMap {
 
 /// Checks the header that the target wrote. Returns an empty string if it is
 /// valid, else the reason.
-pub unsafe fn check_header(ret: *mut string, header: *const Header) {
-    if (*header).magic != MAGIC {
-        *ret = string::with_value(c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn check_header(ret: Ptr<string>, header: Ptr<Header>) {
+    if header.magic != MAGIC {
+        *ret.m() = string::with_value(c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".p(), rt::zeroed!(allocator<i8>));
         return;
     }
-    if (*header).version != VERSION {
-        string_printf(ret, c"The target writes version %u of the coverage header, but Redline reads version %u; rebuild Redline or the target".as_ptr(), rt::va!((*header).version, VERSION));
+    if header.version != VERSION {
+        string_printf(ret, c"The target writes version %u of the coverage header, but Redline reads version %u; rebuild Redline or the target".p(), rt::va!(header.version, VERSION));
         return;
     }
-    let mode = (*header).mode;
+    let mode = header.mode;
     if mode != mode::TRACE_PC_GUARD && mode != mode::INLINE_BOOL_FLAG && mode != mode::INLINE8BIT_COUNTERS {
-        *ret = string::with_value(
-            c"The target has no coverage instrumentation (sanitizer_coverage_flags)".as_ptr(),
+        *ret.m() = string::with_value(
+            c"The target has no coverage instrumentation (sanitizer_coverage_flags)".p(),
             rt::zeroed!(allocator<i8>),
         );
         return;
     }
-    if (*header).header_size != HEADER_SIZE
-        || (*header).shm_size as usize != CoverageMap::SHM_SIZE
-        || (*header).bits_per_edge != bits_per_edge(mode)
-        || (*header).max_edges != max_edges((*header).shm_size as usize, (*header).bits_per_edge)
-        || (*header).num_edges == 0
-        || (*header).num_edges > (*header).max_edges
-        || (*header).num_regions > MAX_REGIONS
-        || (*header).build_id_size > MAX_BUILD_ID_SIZE
+    if header.header_size != HEADER_SIZE
+        || header.shm_size as usize != CoverageMap::SHM_SIZE
+        || header.bits_per_edge != bits_per_edge(mode)
+        || header.max_edges != max_edges(header.shm_size as usize, header.bits_per_edge)
+        || header.num_edges == 0
+        || header.num_edges > header.max_edges
+        || header.num_regions > MAX_REGIONS
+        || header.build_id_size > MAX_BUILD_ID_SIZE
     {
-        *ret = string::with_value(c"The target wrote an invalid coverage header".as_ptr(), rt::zeroed!(allocator<i8>));
+        *ret.m() = string::with_value(c"The target wrote an invalid coverage header".p(), rt::zeroed!(allocator<i8>));
         return;
     }
     // The regions follow each other, from edge 1 to the last edge.
     let mut next: u32 = 1;
     let mut i: u32 = 0;
-    while i < (*header).num_regions {
-        let region = (&raw const (*header).regions as *const Region).offset(i as isize);
-        if (*region).kind < region_kind::CODE
-            || (*region).kind > region_kind::OPTIMIZED
-            || (*region).first != next
-            || (*region).count > (*header).num_edges.wrapping_sub(next).wrapping_add(1)
+    while i < header.num_regions {
+        let region = header.regions.p().cast::<Region>().offset(i as isize);
+        if region.kind < region_kind::CODE
+            || region.kind > region_kind::OPTIMIZED
+            || region.first != next
+            || region.count > header.num_edges.wrapping_sub(next).wrapping_add(1)
         {
-            *ret =
-                string::with_value(c"The target wrote an invalid coverage region".as_ptr(), rt::zeroed!(allocator<i8>));
+            *ret.m() =
+                string::with_value(c"The target wrote an invalid coverage region".p(), rt::zeroed!(allocator<i8>));
             return;
         }
-        next = next.wrapping_add((*region).count);
+        next = next.wrapping_add(region.count);
         i += 1;
     }
-    if next != (*header).num_edges.wrapping_add(1) {
-        *ret = string::with_value(
-            c"The coverage regions of the target do not hold all edges".as_ptr(),
+    if next != header.num_edges.wrapping_add(1) {
+        *ret.m() = string::with_value(
+            c"The coverage regions of the target do not hold all edges".p(),
             rt::zeroed!(allocator<i8>),
         );
         return;
     }
-    *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
 }
 
 impl CoverageMap {
@@ -443,184 +431,151 @@ impl CoverageMap {
     /// has started (i.e. after the REPRL handshake) and before any evaluation.
     /// Returns false if the header is missing or invalid, for example because
     /// the target is not instrumented.
-    pub unsafe fn finish_initialization(this: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn finish_initialization(&self, error: Ptr<string>) -> bool {
         rt::local!(header, Header);
-        memcpy(header as *mut rt::c_void, (*this).shmem as *const rt::c_void, size_of::<Header>());
+        memcpy(header.raw() as *mut rt::c_void, self.shmem.raw() as *const rt::c_void, size_of::<Header>());
         rt::object!(string, problem = check_header(header));
-        if !string::empty(problem) {
-            string::assign_str_str_2(error, problem);
+        if !problem.empty() {
+            error.assign_str_str_2(problem);
             return false;
         }
-        if (*this).real_edges != 0 {
+        if self.real_edges != 0 {
             // A new process of the same target must write the same header.
-            if rt::memcmp(
-                header as *const rt::c_void,
-                &raw mut (*this).header as *const rt::c_void,
-                size_of::<Header>(),
-            ) != 0
-            {
+            if rt::memcmp(header.cast::<rt::c_void>(), self.header.p().cast::<rt::c_void>(), size_of::<Header>()) != 0 {
                 {
-                    rt::temp!(t, string);
-                    string_printf(
-                        t.p(),
-                        c"The target changed its coverage header (%u -> %u edges); mixing binaries?".as_ptr(),
-                        rt::va!((*this).real_edges, (*header).num_edges),
+                    rt::object!(
+                        string,
+                        t = string_printf(
+                            c"The target changed its coverage header (%u -> %u edges); mixing binaries?".p(),
+                            rt::va!(self.real_edges, header.num_edges)
+                        )
                     );
-                    string::assign_move(error, t.live());
+                    error.assign_move(t);
                 }
                 return false;
             }
             return true;
         }
-        (*this).header = *header;
-        let real_edges = (*header).num_edges;
-        let counters = (*header).bits_per_edge == 8;
-        vector::clear(&raw mut (*this).regions);
+        self.m().header = *header;
+        let real_edges = header.num_edges;
+        let counters = header.bits_per_edge == 8;
+        self.regions.clear();
         let mut i: u32 = 0;
-        while i < (*header).num_regions {
-            vector::push_back(
-                &raw mut (*this).regions,
-                CoverageMapRegion {
-                    kind: (*(&raw mut (*header).regions as *mut Region).offset(i as isize)).kind,
-                    first: (*(&raw mut (*header).regions as *mut Region).offset(i as isize)).first,
-                    count: (*(&raw mut (*header).regions as *mut Region).offset(i as isize)).count,
-                },
-            );
+        while i < header.num_regions {
+            self.regions.push_back_move(CoverageMapRegion {
+                kind: header.regions.p().cast::<Region>().offset(i as isize).kind,
+                first: header.regions.p().cast::<Region>().offset(i as isize).first,
+                count: header.regions.p().cast::<Region>().offset(i as isize).count,
+            });
             i += 1;
         }
-        (*this).counters_mode = counters;
-        (*this).real_edges = real_edges;
-        (*this).counted_edges = real_edges;
+        self.m().counters_mode = counters;
+        self.m().real_edges = real_edges;
+        self.m().counted_edges = real_edges;
         // The optimized code features do not count for coverage_fraction(), in
         // both layouts. d8 puts them after all other edges.
-        for region in
-            rt::each(vector::begin_mut(&raw mut (*this).regions).__i, vector::end_mut(&raw mut (*this).regions).__i)
-        {
-            if (*region).kind == region_kind::OPTIMIZED
-                && (*region).first.wrapping_add((*region).count).wrapping_sub(1) == real_edges
+        for region in rt::each(self.regions.begin_mut().__i, self.regions.end_mut().__i) {
+            if region.kind == region_kind::OPTIMIZED
+                && region.first.wrapping_add(region.count).wrapping_sub(1) == real_edges
             {
-                (*this).counted_edges = (*region).first.wrapping_sub(1);
+                self.m().counted_edges = region.first.wrapping_sub(1);
             }
         }
-        vector::clear(&raw mut (*this).watched);
-        if (*this).counters_mode {
-            for region in
-                rt::each(vector::begin_mut(&raw mut (*this).regions).__i, vector::end_mut(&raw mut (*this).regions).__i)
-            {
-                if (*region).kind != region_kind::OPTIMIZED {
+        self.watched.clear();
+        if self.counters_mode {
+            for region in rt::each(self.regions.begin_mut().__i, self.regions.end_mut().__i) {
+                if region.kind != region_kind::OPTIMIZED {
                     continue;
                 }
-                if (*this).watch.optimized {
+                if self.watch.optimized {
                     let mut i: u32 = 0;
-                    while i < (*region).count {
-                        vector::<u32, allocator<u32>>::push_back_u32(
-                            &raw mut (*this).watched,
-                            (*region).first.wrapping_add(i),
-                        );
+                    while i < region.count {
+                        self.watched.push_back_move(region.first.wrapping_add(i));
                         i += 1;
                     }
                 }
             }
-            for edge in rt::values(
-                vector::begin_mut(&raw mut (*this).watch.edges).__i,
-                vector::end_mut(&raw mut (*this).watch.edges).__i,
-            ) {
+            for edge in rt::values(self.watch.edges.begin_mut().__i, self.watch.edges.end_mut().__i) {
                 if edge != 0 && edge <= real_edges {
-                    vector::<u32, allocator<u32>>::push_back_copy_u32(&raw mut (*this).watched, edge);
+                    self.watched.push_back_copy(edge);
                 }
             }
-            sort_wrap_iter(vector::begin_mut(&raw mut (*this).watched), vector::end_mut(&raw mut (*this).watched));
-            vector::erase_wrap_iter(
-                &raw mut (*this).watched,
-                __wrap_iter::from_ptr(unique(
-                    vector::begin_mut(&raw mut (*this).watched),
-                    vector::end_mut(&raw mut (*this).watched),
-                )),
-                __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).watched)),
+            sort_wrap_iter(self.watched.begin_mut(), self.watched.end_mut());
+            self.watched.erase_wrap_iter(
+                __wrap_iter::from_ptr(unique(self.watched.begin_mut(), self.watched.end_mut())),
+                __wrap_iter::from_ptr(self.watched.end_mut()),
             );
             // Runs of consecutive watched edges, for refresh().
-            vector::clear(&raw mut (*this).watch_runs);
+            self.watch_runs.clear();
             let mut j: u32 = 0;
-            while (j as usize) < vector::<u32, allocator<u32>>::size_u32(&raw const (*this).watched) {
-                if !vector::empty(&raw const (*this).watch_runs)
-                    && (*vector::back_mut(&raw mut (*this).watch_runs))
-                        .edge
-                        .wrapping_add((*vector::back_mut(&raw mut (*this).watch_runs)).length)
-                        == *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).watched, j as usize)
+            while (j as usize) < self.watched.size() {
+                if !self.watch_runs.empty()
+                    && self.watch_runs.back_mut().edge.wrapping_add(self.watch_runs.back_mut().length)
+                        == *self.watched.index_mut(j as usize)
                 {
-                    let p = &raw mut (*vector::back_mut(&raw mut (*this).watch_runs)).length;
-                    *p = (*p).wrapping_add(1);
+                    let p = self.watch_runs.back_mut().length.p();
+                    *p.m() = (*p).wrapping_add(1);
                 } else {
-                    vector::push_back(
-                        &raw mut (*this).watch_runs,
-                        WatchRun {
-                            edge: *vector::<u32, allocator<u32>>::index_mut_u32(&raw mut (*this).watched, j as usize),
-                            index: j,
-                            length: 1,
-                        },
-                    );
+                    self.watch_runs.push_back_move(WatchRun {
+                        edge: *self.watched.index_mut(j as usize),
+                        index: j,
+                        length: 1,
+                    });
                 }
                 j = j.wrapping_add(1);
             }
-        } else if !vector::empty(&raw const (*this).watch.edges) {
-            string::assign_str_2(error, c"Watched edges need a d8 with coverage counters (sanitizer_coverage_flags=\"inline-8bit-counters,pc-table\")".as_ptr());
+        } else if !self.watch.edges.empty() {
+            error.assign_str_2(c"Watched edges need a d8 with coverage counters (sanitizer_coverage_flags=\"inline-8bit-counters,pc-table\")".p());
             return false;
         }
-        let features =
-            (real_edges as usize).wrapping_add(
-                (Self::BUCKETS as usize)
-                    .wrapping_mul(vector::<u32, allocator<u32>>::size_u32(&raw const (*this).watched)),
-            );
+        let features = (real_edges as usize).wrapping_add((Self::BUCKETS as usize).wrapping_mul(self.watched.size()));
         if features >= 1 << 31 {
-            string::assign_str_2(error, c"Too many watched edges".as_ptr());
+            error.assign_str_2(c"Too many watched edges".p());
             return false;
         }
-        (*this).num_edges = features as u32;
+        self.m().num_edges = features as u32;
         let round_up = |bits_needed: u32| -> u32 {
             let bytes = bits_needed.wrapping_add(7) / 8;
             // A multiple of 8 bytes, so that the scans can use 64-bit words.
             bytes + 7 - bytes.wrapping_sub(1) % 8
         };
-        (*this).bitmap_size = round_up((*this).num_edges.wrapping_add(1));
-        (*this).edge_bitmap_size = round_up((*this).real_edges.wrapping_add(1));
-        vector::assign_usize(
-            &raw mut (*this).derived,
-            if (*this).counters_mode { (*this).bitmap_size } else { 0u32 } as usize,
-            &0,
-        );
-        vector::assign_usize(&raw mut (*this).virgin_bits, (*this).bitmap_size as usize, &0xff);
-        vector::assign_usize(&raw mut (*this).crash_bits, (*this).bitmap_size as usize, &0xff);
-        Self::reset_state(this);
+        self.m().bitmap_size = round_up(self.num_edges.wrapping_add(1));
+        self.m().edge_bitmap_size = round_up(self.real_edges.wrapping_add(1));
+        self.derived.assign_usize(if self.counters_mode { self.bitmap_size } else { 0u32 } as usize, Ptr::to(&mut 0));
+        self.virgin_bits.assign_usize(self.bitmap_size as usize, Ptr::to(&mut 0xff));
+        self.crash_bits.assign_usize(self.bitmap_size as usize, Ptr::to(&mut 0xff));
+        self.reset_state();
         true
     }
 
     /// The mode of the coverage instrumentation of the target, for example
     /// "inline-bool-flag".
-    pub unsafe fn mode_name(this: *const Self) -> *const i8 {
-        match (*this).header.mode {
-            mode::TRACE_PC_GUARD => return c"trace-pc-guard".as_ptr(),
-            mode::INLINE_BOOL_FLAG => return c"inline-bool-flag".as_ptr(),
-            mode::INLINE8BIT_COUNTERS => return c"inline-8bit-counters".as_ptr(),
+    pub unsafe fn mode_name(&self) -> Ptr<i8> {
+        match self.header.mode {
+            mode::TRACE_PC_GUARD => return c"trace-pc-guard".p(),
+            mode::INLINE_BOOL_FLAG => return c"inline-bool-flag".p(),
+            mode::INLINE8BIT_COUNTERS => return c"inline-8bit-counters".p(),
             mode::NONE => {}
             _ => {}
         }
-        c"none".as_ptr()
+        c"none".p()
     }
 
     /// The GNU build ID of the target in hex, or an empty string.
-    pub unsafe fn build_id(ret: *mut string, this: *const Self) {
-        *ret = string::new();
+    pub unsafe fn build_id(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _hex = rt::guard(ret);
         let mut i: u32 = 0;
-        while i < (*this).header.build_id_size {
+        while i < self.header.build_id_size {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"%02x".as_ptr(),
-                    rt::va!(*(&raw const (*this).header.build_id as *const u8).offset(i as isize) as i32),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"%02x".p(),
+                        rt::va!(*self.header.build_id.p().cast::<u8>().offset(i as isize) as i32)
+                    )
                 );
-                string::add_assign(ret, t.live());
+                ret.add_assign(t);
             }
             i += 1;
         }
@@ -628,25 +583,23 @@ impl CoverageMap {
     }
 
     /// found_edges() / (counted_edges() + 1): the same ratio Fuzzilli reports.
-    pub unsafe fn coverage_fraction(this: *const Self) -> f64 {
-        if (*this).counted_edges == 0 {
+    pub unsafe fn coverage_fraction(&self) -> f64 {
+        if self.counted_edges == 0 {
             return 0.0;
         }
-        (*this).found_edges as f64 / (*this).counted_edges.wrapping_add(1) as f64
+        self.found_edges as f64 / self.counted_edges.wrapping_add(1) as f64
     }
 
-    pub unsafe fn kind_of(this: *const Self, feature: u32) -> FeatureKind {
-        if feature == 0 || feature > (*this).num_edges {
+    pub unsafe fn kind_of(&self, feature: u32) -> FeatureKind {
+        if feature == 0 || feature > self.num_edges {
             return FeatureKind::None;
         }
-        if feature > (*this).real_edges {
+        if feature > self.real_edges {
             return FeatureKind::Bucket;
         }
-        for region in
-            rt::each(vector::begin(&raw const (*this).regions).__i, vector::end(&raw const (*this).regions).__i)
-        {
-            if feature >= (*region).first && feature.wrapping_sub((*region).first) < (*region).count {
-                match (*region).kind {
+        for region in rt::each(self.regions.begin().__i, self.regions.end().__i) {
+            if feature >= region.first && feature.wrapping_sub(region.first) < region.count {
+                match region.kind {
                     region_kind::CODE => return FeatureKind::Code,
                     region_kind::BUILTINS => return FeatureKind::Builtins,
                     region_kind::OPTIMIZED => return FeatureKind::Optimized,
@@ -658,73 +611,62 @@ impl CoverageMap {
     }
 
     /// The edge of a bucket feature, or the feature itself for an edge.
-    pub unsafe fn edge_of(this: *const Self, feature: u32) -> u32 {
-        if feature <= (*this).real_edges {
+    pub unsafe fn edge_of(&self, feature: u32) -> u32 {
+        if feature <= self.real_edges {
             return feature;
         }
-        let j = feature.wrapping_sub(Self::bucket_base(this)) / Self::BUCKETS;
-        if (j as usize) < vector::<u32, allocator<u32>>::size_u32(&raw const (*this).watched) {
-            *vector::<u32, allocator<u32>>::index_u32(&raw const (*this).watched, j as usize)
-        } else {
-            0
-        }
+        let j = feature.wrapping_sub(self.bucket_base()) / Self::BUCKETS;
+        if (j as usize) < self.watched.size() { *self.watched.index(j as usize) } else { 0 }
     }
 
     /// Zeroes the shared memory. Call before every execution.
-    pub unsafe fn clear_bitmap(this: *mut Self) {
-        if (*this).bitmap_size == 0 {
+    pub unsafe fn clear_bitmap(&self) {
+        if self.bitmap_size == 0 {
             return;
         }
-        if (*this).counters_mode {
-            memset(Self::shm_counters_mut(this) as *mut rt::c_void, 0, (*this).real_edges as usize + 1);
-            memset(
-                vector::data_mut(&raw mut (*this).derived) as *mut rt::c_void,
-                0,
-                vector::size(&raw const (*this).derived),
-            );
+        if self.counters_mode {
+            memset(self.shm_counters_mut().raw() as *mut rt::c_void, 0, self.real_edges as usize + 1);
+            memset(self.derived.data_mut().raw() as *mut rt::c_void, 0, self.derived.size());
         } else {
-            memset(Self::shm_edges_mut(this) as *mut rt::c_void, 0, (*this).bitmap_size as usize);
+            memset(self.shm_edges_mut().raw() as *mut rt::c_void, 0, self.bitmap_size as usize);
         }
     }
 
     /// Builds the derived bitmap from the counters (counters layout only). Call
     /// after every execution, before any evaluation.
-    pub unsafe fn refresh(this: *mut Self) {
-        if !(*this).counters_mode {
+    pub unsafe fn refresh(&self) {
+        if !self.counters_mode {
             return;
         }
-        let out = vector::data_mut(&raw mut (*this).derived);
-        let counters = Self::shm_counters_mut(this) as *const u8;
+        let out = self.derived.data_mut();
+        let counters = self.shm_counters_mut();
         // Hit bits: counter i maps to bit i, so byte k of the bitmap holds the
         // counters 8k to 8k+7. cov::max_edges() leaves room for the last word.
         // non_zero_bytes() makes the 8 bits of a byte at once.
-        let words = (*this).real_edges / 8 + 1;
+        let words = self.real_edges / 8 + 1;
         for k in 0..words {
-            let word: usize = (counters.add(k as usize * 8) as *const usize).read_unaligned();
-            *out.offset(k as isize) = if word == 0 { 0i32 } else { non_zero_bytes(word) as i32 } as u8;
+            let word: usize = counters.add(k as usize * 8).cast::<usize>().read_unaligned();
+            *out.offset(k as isize).m() = if word == 0 { 0i32 } else { non_zero_bytes(word) as i32 } as u8;
         }
         memset(
-            out.offset(words as isize) as *mut rt::c_void,
+            out.offset(words as isize).raw() as *mut rt::c_void,
             0,
-            vector::size(&raw const (*this).derived).wrapping_sub(words as usize),
+            self.derived.size().wrapping_sub(words as usize),
         );
         // Index 0 is never an edge, and bits beyond the last edge are not edges.
         clear_bit(out, 0);
-        for i in (*this).real_edges.wrapping_add(1)..words.wrapping_mul(8) {
+        for i in self.real_edges.wrapping_add(1)..words.wrapping_mul(8) {
             clear_bit(out, i);
         }
         // Bucket features of the watched edges. Most counters are zero, so each
         // run of consecutive watched edges is read 8 counters at a time.
-        let base = Self::bucket_base(this);
-        for run in rt::each(
-            vector::begin_mut(&raw mut (*this).watch_runs).__i,
-            vector::end_mut(&raw mut (*this).watch_runs).__i,
-        ) {
-            let run_counters = counters.offset((*run).edge as isize);
+        let base = self.bucket_base();
+        for run in rt::each(self.watch_runs.begin_mut().__i, self.watch_runs.end_mut().__i) {
+            let run_counters = counters.offset(run.edge as isize);
             let mut i: u32 = 0;
-            while i < (*run).length {
-                if i.wrapping_add(8) <= (*run).length {
-                    let word: usize = (run_counters.offset(i as isize) as *const usize).read_unaligned();
+            while i < run.length {
+                if i.wrapping_add(8) <= run.length {
+                    let word: usize = run_counters.offset(i as isize).cast::<usize>().read_unaligned();
                     if word == 0 {
                         i = i.wrapping_add(8);
                         continue;
@@ -734,7 +676,7 @@ impl CoverageMap {
                 if count != 0 {
                     set_bit(
                         out,
-                        base.wrapping_add((*run).index.wrapping_add(i).wrapping_mul(Self::BUCKETS))
+                        base.wrapping_add(run.index.wrapping_add(i).wrapping_mul(Self::BUCKETS))
                             .wrapping_add(Self::bucket(count)),
                     );
                 }
@@ -745,29 +687,29 @@ impl CoverageMap {
 
     /// The hit count of an edge in the last execution. In the bitmap layout, it
     /// is 1 or 0.
-    pub unsafe fn hit_count(this: *const Self, edge: u32) -> u32 {
-        if edge == 0 || edge > (*this).real_edges {
+    pub unsafe fn hit_count(&self, edge: u32) -> u32 {
+        if edge == 0 || edge > self.real_edges {
             return 0;
         }
-        if (*this).counters_mode {
-            return *Self::shm_counters(this).offset(edge as isize) as u32;
+        if self.counters_mode {
+            return *self.shm_counters().offset(edge as isize) as u32;
         }
-        (if get_bit(Self::shm_edges(this), edge) { 1i32 } else { 0i32 }) as u32
+        (if get_bit(self.shm_edges(), edge) { 1i32 } else { 0i32 }) as u32
     }
 
     pub unsafe fn scan_new_edges(
-        this: *mut Self,
-        virgin_bits: *mut u8,
+        &self,
+        virgin_bits: Ptr<u8>,
         size_bytes: u32,
-        out: *mut vector<u32, allocator<u32>>,
+        out: Ptr<vector<u32, allocator<u32>>>,
     ) -> u32 {
         let mut count: u32 = 0;
-        let edges = Self::bits(this);
+        let edges = self.bits();
         let mut offset: u32 = 0;
         while offset < size_bytes {
             'next: {
-                let current: usize = (edges.offset(offset as isize) as *const usize).read_unaligned();
-                let virgin: usize = (virgin_bits.offset(offset as isize) as *const usize).read_unaligned();
+                let current: usize = edges.offset(offset as isize).cast::<usize>().read_unaligned();
+                let virgin: usize = virgin_bits.offset(offset as isize).cast::<usize>().read_unaligned();
                 let mut fresh = current & virgin;
                 if fresh == 0 {
                     break 'next;
@@ -777,9 +719,9 @@ impl CoverageMap {
                     let index = offset.wrapping_mul(8).wrapping_add(bit);
                     clear_bit(virgin_bits, index);
                     if !out.is_null() {
-                        vector::<u32, allocator<u32>>::push_back_copy_u32(out, index);
+                        out.push_back_copy(index);
                     }
-                    if index <= (*this).counted_edges {
+                    if index <= self.counted_edges {
                         count = count.wrapping_add(1);
                     }
                     fresh &= fresh.wrapping_sub(1);
@@ -792,15 +734,15 @@ impl CoverageMap {
 
     /// Returns the features set in the bitmap that have never been seen before
     /// and marks them as seen. Indices are strictly increasing.
-    pub unsafe fn evaluate_new_edges(ret: *mut vector<u32, allocator<u32>>, this: *mut Self) {
-        *ret = vector::new();
+    pub unsafe fn evaluate_new_edges(&self, ret: Ptr<vector<u32, allocator<u32>>>) {
+        *ret.m() = vector::new();
         let _new_edges = rt::guard(ret);
-        if (*this).bitmap_size == 0 {
+        if self.bitmap_size == 0 {
             core::mem::forget(_new_edges);
             return;
         }
-        let v = Self::scan_new_edges(this, vector::data_mut(&raw mut (*this).virgin_bits), (*this).bitmap_size, ret);
-        (*this).found_edges = (*this).found_edges.wrapping_add(v);
+        let v = self.scan_new_edges(self.virgin_bits.data_mut(), self.bitmap_size, ret);
+        self.m().found_edges = self.found_edges.wrapping_add(v);
         core::mem::forget(_new_edges);
     }
 
@@ -808,24 +750,19 @@ impl CoverageMap {
     /// crashing executions, so that crash triage does not pollute the regular
     /// coverage state. Only edges count, not bucket features. Returns true if the
     /// crash reached unseen crash edges.
-    pub unsafe fn evaluate_crash(this: *mut Self) -> bool {
-        if (*this).bitmap_size == 0 {
+    pub unsafe fn evaluate_crash(&self) -> bool {
+        if self.bitmap_size == 0 {
             return false;
         }
         rt::scoped!(vector<u32, allocator<u32>>, fresh = vector::<u32, allocator<u32>>::new());
-        Self::scan_new_edges(
-            this,
-            vector::data_mut(&raw mut (*this).crash_bits),
-            (*this).edge_bitmap_size,
-            &raw mut fresh,
-        );
-        !vector::empty(&raw const fresh)
+        self.scan_new_edges(self.crash_bits.data_mut(), self.edge_bitmap_size, fresh.p());
+        !fresh.empty()
     }
 
     /// Whether every feature in `edges` is set in the current bitmap.
-    pub unsafe fn all_edges_set(this: *const Self, edges: *const vector<u32, allocator<u32>>) -> bool {
-        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if index == 0 || index > (*this).num_edges || !get_bit(Self::bits(this), index) {
+    pub unsafe fn all_edges_set(&self, edges: Ptr<vector<u32, allocator<u32>>>) -> bool {
+        for index in rt::values(edges.begin().__i, edges.end().__i) {
+            if index == 0 || index > self.num_edges || !get_bit(self.bits(), index) {
                 return false;
             }
         }
@@ -833,34 +770,30 @@ impl CoverageMap {
     }
 
     /// The subset of `edges` that is not set in the current bitmap.
-    pub unsafe fn missing_edges(
-        ret: *mut vector<u32, allocator<u32>>,
-        this: *const Self,
-        edges: *const vector<u32, allocator<u32>>,
-    ) {
-        *ret = vector::new();
+    pub unsafe fn missing_edges(&self, ret: Ptr<vector<u32, allocator<u32>>>, edges: Ptr<vector<u32, allocator<u32>>>) {
+        *ret.m() = vector::new();
         let _missing = rt::guard(ret);
-        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if index == 0 || index > (*this).num_edges || !get_bit(Self::bits(this), index) {
-                vector::<u32, allocator<u32>>::push_back_copy_u32(ret, index);
+        for index in rt::values(edges.begin().__i, edges.end().__i) {
+            if index == 0 || index > self.num_edges || !get_bit(self.bits(), index) {
+                ret.push_back_copy(index);
             }
         }
         core::mem::forget(_missing);
     }
 
     /// All features currently set in the bitmap (index 0 excluded).
-    pub unsafe fn current_edges(ret: *mut vector<u32, allocator<u32>>, this: *const Self) {
-        *ret = vector::new();
+    pub unsafe fn current_edges(&self, ret: Ptr<vector<u32, allocator<u32>>>) {
+        *ret.m() = vector::new();
         let _result = rt::guard(ret);
-        let edges = Self::bits(this);
+        let edges = self.bits();
         let mut offset: u32 = 0;
-        while offset < (*this).bitmap_size {
-            let mut current: usize = (edges.offset(offset as isize) as *const usize).read_unaligned();
+        while offset < self.bitmap_size {
+            let mut current: usize = edges.offset(offset as isize).cast::<usize>().read_unaligned();
             while current != 0 {
                 let bit = rt::ctzll(current as u64) as u32;
                 let index = offset.wrapping_mul(8).wrapping_add(bit);
-                if index != 0 && index <= (*this).num_edges {
-                    vector::<u32, allocator<u32>>::push_back_copy_u32(ret, index);
+                if index != 0 && index <= self.num_edges {
+                    ret.push_back_copy(index);
                 }
                 current &= current.wrapping_sub(1);
             }
@@ -870,18 +803,18 @@ impl CoverageMap {
     }
 
     /// Number of counted edges currently set in the bitmap.
-    pub unsafe fn count_current_edges(this: *const Self) -> u32 {
+    pub unsafe fn count_current_edges(&self) -> u32 {
         let mut count: u32 = 0;
-        let edges = Self::bits(this);
-        let full_bytes = (*this).counted_edges.wrapping_add(1) / 8;
+        let edges = self.bits();
+        let full_bytes = self.counted_edges.wrapping_add(1) / 8;
         let mut offset: u32 = 0;
         while offset.wrapping_add(8) <= full_bytes {
-            let current: usize = (edges.offset(offset as isize) as *const usize).read_unaligned();
+            let current: usize = edges.offset(offset as isize).cast::<usize>().read_unaligned();
             count = count.wrapping_add(rt::popcountll(current as u64) as u32);
             offset = offset.wrapping_add(8);
         }
         let mut index = offset.wrapping_mul(8);
-        while index <= (*this).counted_edges {
+        while index <= self.counted_edges {
             if get_bit(edges, index) {
                 count = count.wrapping_add(1);
             }
@@ -895,65 +828,57 @@ impl CoverageMap {
 
     /// Marks `edges` as unseen again (used when edges found by a program turn
     /// out to be non-deterministic and the program is discarded).
-    pub unsafe fn forget_edges(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if index == 0 || index > (*this).num_edges {
+    pub unsafe fn forget_edges(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        for index in rt::values(edges.begin().__i, edges.end().__i) {
+            if index == 0 || index > self.num_edges {
                 continue;
             }
-            if !get_bit(vector::data_mut(&raw mut (*this).virgin_bits), index) {
-                set_bit(vector::data_mut(&raw mut (*this).virgin_bits), index);
-                if index <= (*this).counted_edges {
-                    (*this).found_edges = (*this).found_edges.wrapping_sub(1);
+            if !get_bit(self.virgin_bits.data_mut(), index) {
+                set_bit(self.virgin_bits.data_mut(), index);
+                if index <= self.counted_edges {
+                    self.m().found_edges = self.found_edges.wrapping_sub(1);
                 }
             }
         }
     }
 
     /// Imports a set of edges as already seen (e.g. when loading a state).
-    pub unsafe fn mark_seen(this: *mut Self, edges: *const vector<u32, allocator<u32>>) {
-        for index in rt::values(vector::begin(edges).__i, vector::end(edges).__i) {
-            if index == 0 || index > (*this).num_edges {
+    pub unsafe fn mark_seen(&self, edges: Ptr<vector<u32, allocator<u32>>>) {
+        for index in rt::values(edges.begin().__i, edges.end().__i) {
+            if index == 0 || index > self.num_edges {
                 continue;
             }
-            if get_bit(vector::data_mut(&raw mut (*this).virgin_bits), index) {
-                clear_bit(vector::data_mut(&raw mut (*this).virgin_bits), index);
-                if index <= (*this).counted_edges {
-                    (*this).found_edges = (*this).found_edges.wrapping_add(1);
+            if get_bit(self.virgin_bits.data_mut(), index) {
+                clear_bit(self.virgin_bits.data_mut(), index);
+                if index <= self.counted_edges {
+                    self.m().found_edges = self.found_edges.wrapping_add(1);
                 }
             }
         }
     }
 
     /// Resets all bookkeeping to the initial state.
-    pub unsafe fn reset_state(this: *mut Self) {
-        if (*this).bitmap_size == 0 {
+    pub unsafe fn reset_state(&self) {
+        if self.bitmap_size == 0 {
             return;
         }
-        fill_u8_wrap_iter(
-            vector::begin_mut(&raw mut (*this).virgin_bits),
-            vector::end_mut(&raw mut (*this).virgin_bits),
-            &0xff,
-        );
-        fill_u8_wrap_iter(
-            vector::begin_mut(&raw mut (*this).crash_bits),
-            vector::end_mut(&raw mut (*this).crash_bits),
-            &0xff,
-        );
-        clear_bit(vector::data_mut(&raw mut (*this).virgin_bits), 0);
-        clear_bit(vector::data_mut(&raw mut (*this).crash_bits), 0);
-        let mut index = (*this).num_edges.wrapping_add(1);
-        while index < (*this).bitmap_size.wrapping_mul(8) {
-            clear_bit(vector::data_mut(&raw mut (*this).virgin_bits), index);
-            clear_bit(vector::data_mut(&raw mut (*this).crash_bits), index);
+        fill::<_, i32, _>(self.virgin_bits.begin_mut(), self.virgin_bits.end_mut(), Ptr::to(&mut 0xff));
+        fill::<_, i32, _>(self.crash_bits.begin_mut(), self.crash_bits.end_mut(), Ptr::to(&mut 0xff));
+        clear_bit(self.virgin_bits.data_mut(), 0);
+        clear_bit(self.crash_bits.data_mut(), 0);
+        let mut index = self.num_edges.wrapping_add(1);
+        while index < self.bitmap_size.wrapping_mul(8) {
+            clear_bit(self.virgin_bits.data_mut(), index);
+            clear_bit(self.crash_bits.data_mut(), index);
             index += 1;
         }
         // Crash deduplication counts only the edges. In the counters layout, the
         // first bucket features are in the last 8 bytes of the edges.
-        let mut index = (*this).real_edges.wrapping_add(1);
-        while index < (*this).edge_bitmap_size.wrapping_mul(8) {
-            clear_bit(vector::data_mut(&raw mut (*this).crash_bits), index);
+        let mut index = self.real_edges.wrapping_add(1);
+        while index < self.edge_bitmap_size.wrapping_mul(8) {
+            clear_bit(self.crash_bits.data_mut(), index);
             index += 1;
         }
-        (*this).found_edges = 0;
+        self.m().found_edges = 0;
     }
 }

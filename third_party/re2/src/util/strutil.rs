@@ -5,20 +5,21 @@
 // From third_party/re2/src/util/strutil.cc
 
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn prefix_successor(prefix: *mut string) {
+pub unsafe fn prefix_successor(prefix: Ptr<string>) {
     // We can increment the last character in the string and be done
     // unless that character is 255, in which case we have to erase the
     // last character and increment the previous character, unless that
     // is 255, etc. If the string is empty or consists entirely of
     // 255's, we just return the empty string.
-    while !string::empty(prefix) {
-        let c = string::back_mut(prefix);
+    while !prefix.empty() {
+        let c = prefix.back_mut();
         if *c == -1 {
             // char literal avoids signed/unsigned.
-            string::pop_back(prefix);
+            prefix.pop_back();
         } else {
-            *c = (*c).wrapping_add(1);
+            *c.m() = (*c).wrapping_add(1);
             break;
         }
     }

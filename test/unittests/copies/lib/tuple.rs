@@ -11,18 +11,17 @@
 
 use std::marker::PhantomData;
 use crate::experimental::fuzztests::modules_fuzztest::{
-    DefaultExportKind, EdgeKind, ModuleGraphFuzzTest, ModuleGraphSpec, OpKind, ThenSettleKind,
+    DefaultExportKind, EdgeKind, ModuleGraphSpec, OpKind, ThenSettleKind,
 };
 use crate::include::cppgc::common::EmbedderStackState;
 use crate::include::v8_array_buffer::SharedArrayBuffer;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_object::Object;
-use crate::include::v8_platform::{IdleTask, Task};
+use crate::include::v8_platform::Task;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::absl::random::internal::uniform_helper::IntervalClosedClosedTag;
 use crate::lib::array::{array, get_value};
-use crate::lib::bit_reference::__bit_iterator;
 use crate::lib::filesystem::path;
 use crate::lib::functional::__bind_front_t;
 use crate::lib::future::__async_assoc_state;
@@ -31,82 +30,75 @@ use crate::lib::list::{ListElementOfImplCorpusType, list};
 use crate::lib::map::MapValueString;
 use crate::lib::memory::{allocator, default_delete, unique_ptr};
 use crate::lib::optional::{
-    OptionalASTNode, OptionalCopyableAny, OptionalCopyableAnyList, OptionalCopyableAnyTuple,
-    OptionalCopyableAnyTupleCopyableAnyCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2,
-    OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType,
-    OptionalElementOfImplCorpusTypeListU8, OptionalElementOfImplCorpusTypeVariant,
-    OptionalElementOfImplCorpusTypeVariantList, OptionalI32List, OptionalI32Vector,
-    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalStringBasicString, OptionalTupleVariantList,
-    OptionalU8List, OptionalU8ListTuple, OptionalU8TupleList, OptionalU8Vector, optional, optional_2,
+    OptionalCopyableAny, OptionalCopyableAnyTupleCopyableAny, OptionalCopyableAnyTupleCopyableAnyCopyableAny,
+    OptionalCopyableAnyTupleCopyableAnyCopyableAny_2, OptionalElementOfImplCorpusTypeList,
+    OptionalElementOfImplCorpusTypeListU8, OptionalElementOfImplCorpusTypeVariantI32, OptionalI32Vector,
+    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant, OptionalStringBasicString, OptionalU8ListTuple,
+    OptionalU8Vector, optional, optional_2, optional_3,
 };
-use crate::lib::set::SetI32Allocator;
+use crate::lib::set::SetI32AllocatorI32;
 use crate::lib::string::string;
 use crate::lib::thread::__thread_struct;
 use crate::lib::tuple::{
-    TupleAggregateOfImpl, TupleArray, TupleCopyableAnyOptional, TupleCopyableAnyTupleCopyableAny,
+    TupleArray, TupleCatU32, TupleCopyableAnyOptional, TupleCopyableAnyTupleCopyableAny,
     TupleEdgeSpecSequenceContainerOfImpl, TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny,
     TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2, TupleElementOfImplCorpusTypeOptionalOptionalBool,
-    TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional,
+    TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
     TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple,
     TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional,
-    TupleElementOfImplCorpusTypeOptionalTuple, TupleElementOfImplCorpusTypeVariantList, TupleElementOfImplU32,
-    TupleFuzzExtMulPairwiseOp, TupleGenericKind, TupleI32ArbitraryImplBool, TupleI32I32U8, TupleI32I32U8Allocator,
-    TupleI32OptionalBool, TupleI32OptionalI32, TupleImplBoolElementOfImplCorpusType, TupleImplBoolOptional,
-    TupleImplBoolParamIterator, TupleImplCopyableAnyCopyableAny, TupleImplCopyableAnyOptional,
-    TupleImplCopyableAnyTupleCopyableAny, TupleImplCopyableAnyTupleOptional, TupleImplDefaultExportKindElementOfImpl,
-    TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny, TupleImplElementOfImplCorpusTypeElementOfImplCorpusTypeU8,
-    TupleImplElementOfImplCorpusTypeListU8, TupleImplElementOfImplCorpusTypeOptionalCopyableAnyTuple,
+    TupleElementOfImplCorpusTypeOptionalTuple, TupleElementOfImplCorpusTypeVariantList, TupleFormattedStringPart,
+    TupleFuzzExtMulPairwiseOp, TupleI32I32U8, TupleI32I32U8Allocator, TupleI32OptionalI32Optional, TupleI8ArrayI8,
+    TupleImplBoolElementOfImplCorpusType, TupleImplBoolOptional, TupleImplCopyableAnyCopyableAny,
+    TupleImplCopyableAnyOptional, TupleImplCopyableAnyTupleCopyableAny, TupleImplCopyableAnyTupleOptional,
+    TupleImplDefaultExportKindElementOfImpl, TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny,
+    TupleImplElementOfImplCorpusTypeElementOfImplCorpusTypeU8,
+    TupleImplElementOfImplCorpusTypeOptionalCopyableAnyTuple,
     TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeOptional,
     TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeTuple, TupleImplElementOfImplCorpusTypeTuple_2,
-    TupleImplElementOfImplCorpusTypeU8CopyableAny, TupleImplF64, TupleImplF64Matcher, TupleImplFloat32,
-    TupleImplFnFlagAndName, TupleImplFuzzExtMulPairwiseTreeDomain, TupleImplFuzzExtMulPairwiseTreeSimd128,
-    TupleImplI32ArbitraryImplBool, TupleImplI32I32Allocator, TupleImplI32OptionalBool, TupleImplI32OptionalUsize,
-    TupleImplI32Set, TupleImplI32U8, TupleImplI32_4U8, TupleImplI8U32, TupleImplMember, TupleImplMemberBindFrontT,
-    TupleImplNodeMatcherNode, TupleImplNodeMatcherU32, TupleImplObjectMatcher, TupleImplOpKindThenSettleKind,
-    TupleImplSharedArrayBufferMatcher, TupleImplSharedFlagElementOfImpl, TupleImplSharedFlagValueArray,
-    TupleImplSimd128AggregateOfImpl, TupleImplSimd128ArraySimd128, TupleImplSimd128DomainSimd128,
-    TupleImplSimd128DomainUsize, TupleImplSourceLocationMatcherIdleTask, TupleImplSourceLocationMatcherTask,
-    TupleImplStringHasSubstrMatcher, TupleImplTestBodyClosure, TupleImplTestBodyClosure_2, TupleImplTestBodyClosure_3,
-    TupleImplTestBodyClosure_4, TupleImplTestBodyClosure_5, TupleImplTestBodyClosure_6, TupleImplTestCaseData,
-    TupleImplUsize, TupleImplUsize_2, TupleImplWasmOpcodeElementOfImplFuzzBinopOp,
-    TupleImplWasmOpcodeElementOfImplSimd128, TupleImplWasmOpcodeElementOfImplWasmOpcode,
-    TupleImplWasmOpcodeFuzzBinopOp, TupleImplWasmOpcodeU8ArraySimd128, TupleImplWasmOpcodeU8Simd128,
-    TupleImplWriteBarrierKind, TupleIsolateMatcherObject, TupleIsolateMatcherSharedArrayBuffer,
-    TupleLeafCopyableAnyTuple0CopyableAny, TupleLeafCopyableAnyTuple1CopyableAny,
-    TupleLeafCopyableAnyTuple3CopyableAny, TupleLeafElementOfImplCorpusTypeListElementOfImplCorpusType,
-    TupleLeafElementOfImplCorpusTypeListListElementOfImplCorpusType, TupleLeafElementOfImplCorpusTypeListVariant,
+    TupleImplElementOfImplCorpusTypeU8CopyableAny, TupleImplF64, TupleImplFnFlagAndName,
+    TupleImplFuzzExtMulPairwiseTreeDomain, TupleImplFuzzExtMulPairwiseTreeSimd128, TupleImplI32ArbitraryImplBool,
+    TupleImplI32I32Allocator, TupleImplI32OptionalBool, TupleImplI32OptionalUsize, TupleImplI32Set, TupleImplI32U8,
+    TupleImplI32_4U8, TupleImplI8ArrayU32, TupleImplMember, TupleImplMemberBindFrontT, TupleImplNodeMatcherNode,
+    TupleImplObjectMatcher, TupleImplOpKindThenSettleKind, TupleImplSharedFlagValueArray,
+    TupleImplSimd128AggregateOfImpl, TupleImplSimd128ArraySimd128, TupleImplSimd128DomainUsize,
+    TupleImplSourceLocationMatcherTask, TupleImplStringHasSubstrMatcher, TupleImplTestBodyClosure,
+    TupleImplTestBodyClosure_2, TupleImplTestBodyClosure_3, TupleImplTestBodyClosure_4, TupleImplTestBodyClosure_5,
+    TupleImplTestBodyClosure_6, TupleImplTestCaseData, TupleImplUsize, TupleImplUsize_2,
+    TupleImplWasmOpcodeElementOfImplFuzzBinopOp, TupleImplWasmOpcodeElementOfImplSimd128,
+    TupleImplWasmOpcodeElementOfImplWasmOpcode, TupleImplWasmOpcodeFuzzBinopOp, TupleImplWasmOpcodeU8ArraySimd128,
+    TupleImplWasmOpcodeU8Simd128, TupleImplWriteBarrierKind, TupleLeafCopyableAnyTuple0CopyableAny,
+    TupleLeafCopyableAnyTuple1CopyableAny, TupleLeafCopyableAnyTuple3CopyableAny,
     TupleLeafElementOfImplCorpusTypeOptional, TupleLeafElementOfImplCorpusTypeTupleElementOfImplCorpusType,
     TupleLeafElementOfImplCorpusTypeVariant2, TupleLeafElementOfImplCorpusTypeVariant5ElementOfImplCorpusType,
-    TupleLeafFnFunctionRef, TupleLeafFuzzBinopOpFilterImpl, TupleLeafFuzzBinopOpFuzzBinopOp, TupleLeafI32Set0,
-    TupleLeafI32Set1, TupleLeafI32VectorI32, TupleLeafIdleTaskMatcher,
-    TupleLeafIndependentValueTypeIndependentHeapType, TupleLeafMember, TupleLeafModuleModule, TupleLeafTask,
-    TupleLeafTaskMatcher, TupleLeafThreadStruct, TupleLeafTrue, TupleLeafU8ListTupleU8, TupleLeafU8ListU8,
-    TupleLeafU8Optional4, TupleLeafU8Optional5, TupleLeafU8Optional6, TupleLeafU8Optional7, TupleLeafU8Optional8,
-    TupleLeafU8Optional9, TupleLeafU8_2U8, TupleLeafVariantList, TupleList, TupleMatcher, TupleMatcherMatcher,
-    TupleMemberPtr, TupleNodeMatcherNode, TupleNodeMatcherU32, TupleNodeNode, TupleOptional, TupleOptionalOptional,
-    TupleOptionalOptional_2, TupleOptional_2, TupleParamGenerator, TupleParamIterator, TupleSimd128AggregateOfImpl,
-    TupleSimd128ArraySimd128, TupleSimd128DomainDomain, TupleSimd128DomainDomainDomain, TupleStringBasicStringFlagsU16,
-    TupleStringBasicStringFlagsU8, TupleStringEndsWithMatcher, TupleTask, TupleTaskMatcherF64,
-    TupleTaskMatcherSourceLocation, TupleThenSettleKind, TupleThreadStructMember, TupleTuple, TupleU8ListTupleU8,
-    TupleU8ListU8, TupleU8Optional, TupleUsize, TupleValueTypeParamGenerator, TupleValueTypeParamIterator, TupleVector,
-    TupleWasmOpcodeBoolSimd128, TupleWasmOpcodeElementOfImplBool, TupleWasmOpcodeElementOfImplFuzzBinopOp,
-    TupleWasmOpcodeElementOfImplSimd128, TupleWasmOpcodeElementOfImplWasmOpcode,
+    TupleLeafFuzzBinopOpFilterImpl, TupleLeafFuzzBinopOpFuzzBinopOp, TupleLeafI32Set0, TupleLeafI32Set1,
+    TupleLeafI32VectorI32, TupleLeafIndependentValueTypeIndependentHeapType, TupleLeafModuleModule, TupleLeafTask,
+    TupleLeafTaskMatcher, TupleLeafThreadStruct, TupleLeafTrue, TupleLeafU8ListU8, TupleLeafU8Optional4,
+    TupleLeafU8Optional5, TupleLeafU8Optional6, TupleLeafU8Optional7, TupleLeafU8Optional8, TupleLeafU8Optional9,
+    TupleLeafU8_2U8, TupleLeafVariantTuple, TupleMatcher, TupleMatcherMatcher, TupleMember, TupleNode,
+    TupleNodeMatcherNode, TupleOptional, TupleOptionalOptional, TupleOptionalOptional_2, TupleParamGenerator,
+    TupleSimd128ArraySimd128, TupleStringEndsWithMatcher, TupleTask, TupleThreadStructMember, TupleTuple,
+    TupleU32FormattedStringPart, TupleU32FormattedStringPartUsizeMove, TupleU8ListTupleU8, TupleU8ListU8,
+    TupleU8Optional, TupleUsize, TupleWasmOpcodeBoolSimd128, TupleWasmOpcodeElementOfImplSimd128,
     TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl, TupleWasmOpcodeFuzzBinopOpFuzzBinopOp,
-    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, __forward_args, __from_tuple,
-    __tuple_compare_equal_tuple_1, __tuple_impl, __tuple_impl_10, __tuple_impl_3, __tuple_impl_3_2, __tuple_impl_7,
-    __tuple_impl_9, __tuple_leaf, get_copy_1_2, get_mut, get_mut_0, get_mut_0_12, get_mut_0_13, get_mut_0_14,
-    get_mut_0_7, get_mut_1, get_mut_1_12, get_mut_1_13, get_mut_1_14, get_mut_1_7, get_mut_2_2, get_mut_3, get_mut_4,
-    get_mut_8, get_mut_aggregate_of_impl, get_mut_vector, tuple, tuple_0, tuple_13, tuple_16, tuple_1_2, tuple_1_3,
-    tuple_1_4, tuple_2_2, tuple_4,
+    TupleWasmOpcodeSimd128Simd128, TupleWasmOpcodeWasmOpcodeSimd128, __forward_args, __from_tuple, __tuple_cat,
+    __tuple_compare_equal, __tuple_impl, __tuple_impl_10, __tuple_impl_3, __tuple_impl_3_2, __tuple_impl_6,
+    __tuple_impl_9, __tuple_leaf, forward_as_tuple_with_2_args_2, forward_as_tuple_with_3_args,
+    forward_as_tuple_with_arg, get_copy_0, get_copy_0_2, get_copy_0_tuple, get_copy_1, get_copy_1_2, get_copy_1_tuple,
+    get_copy_2_2, get_copy_2_tuple, get_copy_3_2, get_copy_formatted_string_part_tuple, get_copy_i8,
+    get_formatted_string_part, get_i8, get_mut, get_mut_0, get_mut_0_11, get_mut_0_12, get_mut_0_13, get_mut_0_2,
+    get_mut_0_7, get_mut_0_tuple, get_mut_0_tuple_3, get_mut_1, get_mut_1_12, get_mut_1_13, get_mut_1_2, get_mut_1_6,
+    get_mut_1_8, get_mut_1_tuple, get_mut_1_tuple_3, get_mut_2, get_mut_2_2, get_mut_2_tuple, get_mut_3_tuple,
+    get_mut_4, get_mut_5, get_mut_tuple_ref, get_mut_tuple_ref_2, tuple, tuple_0, tuple_1, tuple_13, tuple_16,
+    tuple_1_3, tuple_2, tuple_4,
 };
-use crate::lib::type_traits::{__invoke_2, __invoke_move_2};
+use crate::lib::type_traits::{__invoke_fn, __invoke_from_corpus_closure_i32, __invoke_test_closure_ref_ref};
 use crate::lib::utility::{
-    integer_sequence_1, integer_sequence_2, integer_sequence_4, integer_sequence_5, integer_sequence_9,
+    __integer_sequence, __integer_sequence_0, __integer_sequence_2, integer_sequence_1, integer_sequence_3,
+    integer_sequence_4, integer_sequence_5, integer_sequence_9,
 };
 use crate::lib::variant::{
     CopyAssignmentElementOfImplCorpusType, CopyAssignmentElementOfImplCorpusTypeTuple, UnionElementOfImplCorpusTypeI32,
-    UnionElementOfImplCorpusTypeU32, VariantElementOfImplCorpusType, VariantVariant, __traits, variant_2, variant_3,
+    UnionElementOfImplCorpusTypeU32, VariantElementOfImplCorpusType, __traits_2, variant_2, variant_3,
 };
 use crate::lib::vector::vector;
 use crate::src::base::functional::function_ref::FunctionRef;
@@ -116,8 +108,9 @@ use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::simd128::Simd128;
 use crate::src::compiler::backend::register_allocator::LifetimePosition;
 use crate::src::compiler::node::Node;
+use crate::src::compiler::simplified_operator::ElementAccess;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::copies::lib::tuple::{TupleI32I32, TupleU16U16, TupleU32U32, get_mut_i32_0_i32_tuple};
+use crate::src::copies::lib::tuple::{TupleI32I32, TupleU16U16, TupleU32U32};
 use crate::src::copies::lib::utility::{integer_sequence_12, integer_sequence_16};
 use crate::src::copies::lib::vector::VectorBool;
 use crate::src::handles::handles::Handle;
@@ -126,22 +119,28 @@ use crate::src::objects::objects;
 use crate::src::objects::smi::Smi;
 use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::utils::boxed_float::Float32;
-use crate::src::wasm::value_type::{HeapType, IndependentHeapType, IndependentValueType, Nullability, ValueType};
+use crate::src::wasm::value_type::{HeapType, IndependentHeapType, IndependentValueType, ValueType};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::api::api_wasm_unittest::{
+    ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure,
     ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2,
     ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3,
     ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4,
-    ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5,
 };
+use crate::test_::unittests::compiler::js_operator_unittest;
+use crate::test_::unittests::compiler::common_operator_unittest::SharedOperator;
 use crate::test_::unittests::compiler::regalloc::register_allocator_unittest::ParameterType;
-use crate::test_::unittests::compiler::simplified_lowering_unittest::SimplifiedLoweringFuzzTest;
+use crate::test_::unittests::compiler::simplified_operator_unittest::PureOperator;
+use crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::{BoundedLoop, BoundedPartialLoop};
+use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_unittest::{
+    AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
+    ShuffleWithZeroInput, SwizzleConstants,
+};
+use crate::test_::unittests::copies::lib::type_traits;
 use crate::test_::unittests::copies::lib::type_traits::{
-    __invoke_bool, __invoke_default_export_kind, __invoke_init_closure_field_type_aggregate_of_impl,
-    __invoke_init_closure_field_type_vector, __invoke_init_closure_num_type, __invoke_test_closure_i32,
-    __invoke_test_closure_module_graph_spec, __invoke_u8, __invoke_wasm_opcode_element_of_impl_simd128,
-    __invoke_wasm_opcode_element_of_impl_u8, __invoke_wasm_opcode_element_of_impl_wasm_opcode,
-    __invoke_wasm_opcode_ref,
+    __invoke_from_corpus_closure_u8, __invoke_init_closure_simd128, __invoke_init_closure_stmt_spec,
+    __invoke_init_closure_u8_array, __invoke_init_closure_wasm_opcode, __invoke_test_closure_simd128,
+    __invoke_test_closure_wasm_opcode, __invoke_to_corpus_closure_i32_2,
 };
 use crate::test_::unittests::copies::lib::utility::integer_sequence_13;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
@@ -152,7 +151,7 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
     ElementOfImplGenericKind, ElementOfImplWasmOpcode,
 };
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl::{
-    OneOfImplConstructorOfClosure, OneOfImplI32, OneOfImplU32,
+    OneOfImplConstructorOfClosure, OneOfImplFlag, OneOfImplI32, OneOfImplI8, OneOfImplU32,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     EndsWithMatcher, HasSubstrMatcher,
@@ -170,43 +169,38 @@ use crate::test_::unittests::interpreter::source_positions_unittest::TestCaseDat
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{
     FuzzBinopOp, FuzzExtMulPairwiseOp, FuzzExtMulPairwiseTree, SimdCrossCompilerDeterminismTest,
 };
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{ArrayType, FieldType, Module, StructType};
-use crate::third_party::fuzztest::src::fuzztest::domain_core::ConstructorOfClosureValType;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::Module;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImplConstructorOfClosure, AggregateOfImplFieldType, AggregateOfImplInitClosure,
-    AggregateOfImplInitClosure_2, AggregateOfImplSimd128, AggregateOfImplSimd128DomainSimd128,
-    AggregateOfImplSimd128DomainSimd128Domain, AggregateOfImplStringValue, AggregateOfImplSubType,
-    AggregateOfImplU8ArbitraryImpl, AggregateOfImplValType, AggregateOfImplYes, AggregateOfImpl_2,
-    RequireCustomCorpusType,
+    AggregateOfImplSimd128, AggregateOfImplSimd128DomainSimd128, AggregateOfImplSimd128DomainSimd128Domain,
+    AggregateOfImplStringValue, AggregateOfImplSubType, AggregateOfImplU8ArbitraryImpl, AggregateOfImpl_2,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::{
     ArbitraryImpl, ArbitraryImplBool, ArbitraryImplF64, ArbitraryImplString,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl, SequenceContainerOfImplConstructorOfClosureSubType,
-    SequenceContainerOfImplDriverActionSpec, SequenceContainerOfImplEdgeSpec, SequenceContainerOfImplFieldType,
-    SequenceContainerOfImplI32, SequenceContainerOfImplSourceModuleSpec, SequenceContainerOfImplStmtSpec,
-    SequenceContainerOfImplSyntheticModuleKind, SequenceContainerOfImplU8,
+    AssociativeContainerOfImpl, SequenceContainerOfImplConstructorOfClosureSubType, SequenceContainerOfImplEdgeSpec,
+    SequenceContainerOfImplI32, SequenceContainerOfImplStmtSpec,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
-    MapImplInitClosure, MapImplInitClosureU8, MapImplNumType, MapImplNumTypeVariant, MapImplSharedFlag,
-    MapImplStringMap, MapImplValue, MapImplValueVector,
+    MapImplInitClosureU8, MapImplNumType, MapImplNumTypeVariant, MapImplSharedFlag, MapImplValue, MapImplWasmOpcode,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
     VariantOfImplFunctionType, VariantOfImplGenericKind, VariantOfImplNumType,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::FixtureDriverTestClosure;
-use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTestFuzzerImpl, RuntimeWatchdog};
-use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{FromCorpusClosure, IRObject};
+use crate::third_party::fuzztest::src::fuzztest::internal::runtime::RuntimeWatchdog;
+use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
+    FromCorpusClosure, IRObject, IRObjectToCorpusClosure,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     EqMatcher, Matcher, PolymorphicMatcher,
 };
@@ -214,1212 +208,823 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     FlatTuple, FlatTuple11, FlatTuple3, FlatTuple4,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolder, CartesianProductHolderBool, ParamGenerator, ParamIterator, TestParamInfo, ValueArray,
-    ValuesInIteratorRangeGeneratorIterator,
+    CartesianProductHolder, CartesianProductHolderBool, ParamGenerator, TestParamInfo, ValueArray,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn __tuple_compare_equal(
-    __x: *const tuple_2_2<*const LifetimePosition, *const LifetimePosition>,
-    __y: *const tuple_2_2<*const LifetimePosition, *const LifetimePosition>,
+pub unsafe fn __tuple_compare_equal_1(
+    __x: Ptr<tuple_2<Ptr<LifetimePosition>, Ptr<LifetimePosition>>>,
+    __y: Ptr<tuple_2<Ptr<LifetimePosition>, Ptr<LifetimePosition>>>,
 ) -> bool {
-    __tuple_compare_equal_tuple_1(__x, __y) && (*get_copy_1_2(__x)).eq(*get_copy_1_2(__y))
+    __tuple_compare_equal(__x, __y) && (*get_copy_0(__x)).eq(*get_copy_0(__y))
 }
 
-impl __tuple_leaf<0, AggregateOfImplConstructorOfClosure> {
+#[inline]
+pub unsafe fn __tuple_compare_equal_2(
+    __x: Ptr<tuple_2<Ptr<LifetimePosition>, Ptr<LifetimePosition>>>,
+    __y: Ptr<tuple_2<Ptr<LifetimePosition>, Ptr<LifetimePosition>>>,
+) -> bool {
+    __tuple_compare_equal_1(__x, __y) && (*get_copy_1(__x)).eq(*get_copy_1(__y))
+}
+
+impl __tuple_leaf<0, ArbitraryImplF64> {
     #[inline]
-    pub unsafe fn destroy_field_type(this: *mut Self) {
-        AggregateOfImplConstructorOfClosure::destroy_2(&raw mut (*this).__value);
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn with_value_f64(__t: Ptr<ArbitraryImplF64>) -> Self {
+        Self { __value: ArbitraryImplF64::new_move(__t) }
+    }
+
+    #[inline]
+    pub unsafe fn new_move_f64(__t: Ptr<Self>) -> Self { Self { __value: ArbitraryImplF64::new_move(__t.__value.p()) } }
+}
+
+impl __tuple_leaf<0, ArbitraryImplString> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<ArbitraryImplString>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, ElementOfImplGenericKind> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<ElementOfImplGenericKind>) {
+        self.m().__value = ElementOfImplGenericKind::new_move(__t);
+    }
+
+    #[inline]
+    pub unsafe fn new_move_generic_kind(__t: Ptr<Self>) -> Self {
+        Self { __value: ElementOfImplGenericKind::new_move(__t.__value.p()) }
     }
 }
 
-impl __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType> {
+impl __tuple_leaf<0, OneOfImplFlag> {
     #[inline]
-    pub unsafe fn destroy_sub_type(this: *mut Self) {
-        SequenceContainerOfImplConstructorOfClosureSubType::destroy_sub_type(&raw mut (*this).__value);
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<OneOfImplFlag>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, OneOfImplI8> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<OneOfImplI8>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, OneOfImplConstructorOfClosure> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<OneOfImplConstructorOfClosure>) {
+        self.__value.construct_move(__t);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, VariantOfImplGenericKind> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<VariantOfImplGenericKind>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, VariantOfImplFunctionType> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<VariantOfImplFunctionType>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, VariantOfImplNumType> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<VariantOfImplNumType>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, ASTNode> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<ASTNode>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<0, InGrammarImpl> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn new_copy_pattern_node(__t: Ptr<Self>) -> Self {
+        Self { __value: InGrammarImpl::new_copy(__t.__value.p()) }
     }
 }
 
-impl __tuple_leaf<0, OptionalU8TupleList> {
+impl __tuple_leaf<0, TupleCopyableAny> {
     #[inline]
-    pub unsafe fn destroy_u8_optional(this: *mut Self) { OptionalU8TupleList::destroy_u8(&raw mut (*this).__value); }
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn with_value_copyable_any(__t: Ptr<TupleCopyableAny>) -> Self {
+        Self { __value: TupleCopyableAny::new_move(__t) }
+    }
+
+    #[inline]
+    pub unsafe fn new_move_copyable_any(__t: Ptr<Self>) -> Self {
+        Self { __value: TupleCopyableAny::new_move(__t.__value.p()) }
+    }
 }
 
-impl __tuple_leaf<0, TupleU8ListTupleU8> {
+impl __tuple_leaf<0, VariantElementOfImplCorpusType> {
     #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        TupleU8ListTupleU8::destroy_element_of_impl_corpus_type(&raw mut (*this).__value);
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<VariantElementOfImplCorpusType>) {
+        self.__value.construct_move(__t);
     }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
 }
 
 impl TupleLeafModuleModule {
     #[inline]
-    pub unsafe fn destroy_module(this: *mut Self) { vector::destroy_2(&raw mut (*this).__value); }
+    pub unsafe fn destroy_0(&self) { self.__value.destroy_2(); }
 }
 
-impl __tuple_leaf<0, Matcher<EmbedderStackState>> {
+impl __tuple_leaf<0, ModuleGraphSpec> {
     #[inline]
-    pub unsafe fn destroy_embedder_stack_state(this: *mut Self) {
-        <Matcher<EmbedderStackState>>::destroy(&raw mut (*this).__value);
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+}
+
+impl __tuple_leaf<1, MapImplSharedFlag> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<MapImplSharedFlag>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<1, OptionalElementOfImplCorpusTypeList> {
+    #[inline]
+    pub unsafe fn destroy_1(&self) { self.__value.destroy_element_of_impl_corpus_type(); }
+}
+
+impl __tuple_leaf<2, MapImplWasmOpcode> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<MapImplWasmOpcode>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<2, OneOfImplU32> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<OneOfImplU32>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl TupleLeafFuzzBinopOpFilterImpl {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>>) {
+        self.__value.construct_move(__t);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
+}
+
+impl __tuple_leaf<4, TupleCopyableAnyCopyableAny> {
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn with_value_copyable_any(__t: Ptr<TupleCopyableAnyCopyableAny>) -> Self {
+        Self { __value: TupleCopyableAnyCopyableAny::new_move(__t) }
+    }
+
+    #[inline]
+    pub unsafe fn new_move_copyable_any(__t: Ptr<Self>) -> Self {
+        Self { __value: TupleCopyableAnyCopyableAny::new_move(__t.__value.p()) }
     }
 }
 
-impl __tuple_leaf<0, Matcher<GCConfig>> {
+impl __tuple_leaf<5, OneOfImplI32> {
     #[inline]
-    pub unsafe fn destroy_gc_config(this: *mut Self) { <Matcher<GCConfig>>::destroy(&raw mut (*this).__value); }
+    pub unsafe fn destroy(&self) { self.__value.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct_with_move(&self, __t: Ptr<OneOfImplI32>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
 }
 
-impl TupleLeafIdleTaskMatcher {
+impl __tuple_leaf<0, TupleU8ListTupleU8> {
     #[inline]
-    pub unsafe fn destroy_idle_task(this: *mut Self) {
-        <Matcher<unique_ptr<IdleTask, default_delete<IdleTask>>>>::destroy(&raw mut (*this).__value);
-    }
+    pub unsafe fn construct_with_move(&self, __t: Ptr<TupleU8ListTupleU8>) { self.__value.construct_move(__t); }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, __t: Ptr<Self>) { self.__value.construct_move(__t.__value.p()); }
 }
 
 impl TupleLeafTaskMatcher {
     #[inline]
-    pub unsafe fn destroy_task(this: *mut Self) {
-        <Matcher<unique_ptr<Task, default_delete<Task>>>>::destroy(&raw mut (*this).__value);
+    pub unsafe fn with_value_task(__t: Ptr<Matcher<unique_ptr<Task, default_delete<Task>>>>) -> Self {
+        Self { __value: <Matcher<unique_ptr<Task, default_delete<Task>>>>::new_move(__t) }
     }
 }
 
 impl __tuple_leaf<0, Matcher<usize>> {
     #[inline]
-    pub unsafe fn destroy_usize(this: *mut Self) { <Matcher<usize>>::destroy(&raw mut (*this).__value); }
-}
-
-impl __tuple_leaf<0, Matcher<*mut Isolate>> {
-    #[inline]
-    pub unsafe fn destroy_isolate(this: *mut Self) { <Matcher<*mut Isolate>>::destroy(&raw mut (*this).__value); }
-}
-
-impl TupleLeafFnFunctionRef {
-    #[inline]
-    pub unsafe fn destroy_fn_function_ref(this: *mut Self) {
-        <Matcher<FunctionRef<unsafe fn(usize) -> bool>>>::destroy(&raw mut (*this).__value);
+    pub unsafe fn with_value_usize(__t: Ptr<Matcher<usize>>) -> Self {
+        Self { __value: <Matcher<usize>>::new_move(__t) }
     }
 }
 
-impl __tuple_leaf<1, AggregateOfImplSimd128DomainSimd128> {
+impl __tuple_leaf<1, Matcher<Ptr<SourceLocation>, SourceLocation>> {
     #[inline]
-    pub unsafe fn destroy_simd128(this: *mut Self) {
-        AggregateOfImplSimd128DomainSimd128::destroy(&raw mut (*this).__value);
+    pub unsafe fn with_value_source_location(__t: Ptr<Matcher<Ptr<SourceLocation>, SourceLocation>>) -> Self {
+        Self { __value: Matcher::<Ptr<SourceLocation>, SourceLocation>::new_move(__t) }
     }
-}
-
-impl __tuple_leaf<1, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2> {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_optional(this: *mut Self) {
-        OptionalCopyableAnyTupleCopyableAnyCopyableAny_2::destroy_copyable_any(&raw mut (*this).__value);
-    }
-}
-
-impl TupleLeafCopyableAnyTuple1CopyableAny {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) { tuple::destroy(&raw mut (*this).__value); }
 }
 
 impl __tuple_leaf<1, Matcher<Local<Object>>> {
     #[inline]
-    pub unsafe fn destroy_object(this: *mut Self) { <Matcher<Local<Object>>>::destroy(&raw mut (*this).__value); }
-}
-
-impl __tuple_leaf<1, Matcher<Local<SharedArrayBuffer>>> {
-    #[inline]
-    pub unsafe fn destroy_shared_array_buffer(this: *mut Self) {
-        <Matcher<Local<SharedArrayBuffer>>>::destroy(&raw mut (*this).__value);
+    pub unsafe fn with_value_object(__t: Ptr<Matcher<Local<Object>>>) -> Self {
+        Self { __value: <Matcher<Local<Object>>>::new_move(__t) }
     }
 }
 
-impl __tuple_leaf<3, AggregateOfImplU8ArbitraryImpl> {
+impl __tuple_leaf<1, CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>> {
     #[inline]
-    pub unsafe fn destroy_then_export_spec(this: *mut Self) {
-        AggregateOfImplU8ArbitraryImpl::destroy(&raw mut (*this).__value);
-    }
-}
-
-impl __tuple_leaf<0, AggregateOfImpl_2> {
-    #[inline]
-    pub unsafe fn construct_with_move_num_type(this: *mut Self, __t: *mut AggregateOfImpl_2) {
-        AggregateOfImpl_2::construct_move_num_type(&raw mut (*this).__value, __t);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_num_type(this: *mut Self, __t: *const Self) {
-        AggregateOfImpl_2::construct_copy_num_type(&raw mut (*this).__value, &raw const (*__t).__value);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_0(this: *mut Self, __t: *mut Self) {
-        AggregateOfImpl_2::construct_move_num_type(&raw mut (*this).__value, &raw mut (*__t).__value);
+    pub unsafe fn with_value_machine_representation(
+        __t: Ptr<CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>>,
+    ) -> Self {
+        Self {
+            __value: CartesianProductHolder::<TupleMachineRepresentationParamGeneratorWriteBarrierKind>::new_copy(__t),
+        }
     }
 }
 
 impl __tuple_leaf<1, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>> {
     #[inline]
     pub unsafe fn with_value_machine_representation(
-        __t: *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+        __t: Ptr<CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>>,
     ) -> Self {
         let mut this = Self { __value: rt::room!(ParamGenerator<TupleMachineRepresentationWriteBarrierKind>) };
-        CartesianProductHolder::to_param_generator::<MachineRepresentation, WriteBarrierKind, _>(
-            &raw mut this.__value,
-            __t,
-        );
+        __t.to_param_generator::<MachineRepresentation, WriteBarrierKind, _>(this.__value.p());
         this
     }
 }
 
-impl __tuple_leaf<2, ParamGenerator<SharedFlag>> {
+impl __tuple_leaf<0, Matcher<GCConfig>> {
     #[inline]
-    pub unsafe fn with_value_bool_value_array(__t: *const ValueArray<FlatTuple<bool>>) -> Self {
-        let mut this = Self { __value: rt::room!(ParamGenerator<SharedFlag>) };
-        ValueArray::<FlatTuple<bool>>::to_param_generator_shared_flag(&raw mut this.__value, __t);
-        this
+    pub unsafe fn new_copy_gc_config(__t: Ptr<Self>) -> Self {
+        Self { __value: <Matcher<GCConfig>>::new_copy(__t.__value.p()) }
     }
 }
 
-impl TupleLeafFuzzBinopOpFilterImpl {
+impl __tuple_leaf<0, Matcher<f64>> {
     #[inline]
-    pub unsafe fn construct_with_move_fuzz_binop_op(
-        this: *mut Self,
-        __t: *mut FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-    ) {
-        FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::construct_move(&raw mut (*this).__value, __t);
-    }
+    pub unsafe fn new_copy_f64(__t: Ptr<Self>) -> Self { Self { __value: <Matcher<f64>>::new_copy(__t.__value.p()) } }
+}
 
+impl __tuple_leaf<0, Matcher<Ptr<Isolate>>> {
     #[inline]
-    pub unsafe fn construct_copy_fuzz_binop_op(this: *mut Self, __t: *const Self) {
-        FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::construct_copy(
-            &raw mut (*this).__value,
-            &raw const (*__t).__value,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_3(this: *mut Self, __t: *mut Self) {
-        FilterImpl::<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>::construct_move(
-            &raw mut (*this).__value,
-            &raw mut (*__t).__value,
-        );
+    pub unsafe fn new_copy_isolate(__t: Ptr<Self>) -> Self {
+        Self { __value: <Matcher<Ptr<Isolate>>>::new_copy(__t.__value.p()) }
     }
 }
 
-impl __tuple_leaf<0, ArbitraryImpl<u32>> {
+impl __tuple_leaf<1, ElementOfImpl<bool, VectorBool>> {
     #[inline]
-    pub unsafe fn new_copy_u32_arbitrary_impl(__t: *const Self) -> Self {
-        Self { __value: ArbitraryImpl::<u32>::new_copy_u32(&raw const (*__t).__value) }
-    }
+    pub unsafe fn construct_copy(&self, __t: Ptr<Self>) { self.__value.construct_copy(__t.__value.p()); }
 }
 
-impl __tuple_leaf<0, ElementOfImpl<u32>> {
+impl TupleLeafCopyableAnyTuple1CopyableAny {
     #[inline]
-    pub unsafe fn new_copy_u32_element_of_impl(__t: *const Self) -> Self {
-        Self { __value: <ElementOfImpl<u32>>::new_copy_u32(&raw const (*__t).__value) }
-    }
+    pub unsafe fn new_copy_copyable_any(__t: Ptr<Self>) -> Self { Self { __value: tuple::new_copy(__t.__value.p()) } }
 }
 
-impl __tuple_leaf<0, MapImplValue> {
+impl __tuple_leaf<1, Matcher<u32>> {
     #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, __t: *const Self) {
-        MapImplValue::construct_copy_value(&raw mut (*this).__value, &raw const (*__t).__value);
+    pub unsafe fn new_copy_u32(__t: Ptr<Self>) -> Self { Self { __value: <Matcher<u32>>::new_copy(__t.__value.p()) } }
+}
+
+impl __tuple_leaf<1, Matcher<Local<SharedArrayBuffer>>> {
+    #[inline]
+    pub unsafe fn new_copy_shared_array_buffer(__t: Ptr<Self>) -> Self {
+        Self { __value: <Matcher<Local<SharedArrayBuffer>>>::new_copy(__t.__value.p()) }
     }
 }
 
 impl __tuple_impl_9<InRangeImpl<u8>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_______________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf______________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_____________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, InRangeImpl<u8>>::destroy(rt::base_after::<__tuple_leaf<0, InRangeImpl<u8>>, _, _>(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, InRangeImpl<u8>>);
+    pub unsafe fn destroy(&self) {
+        self.base___tuple_leaf_______________.destroy();
+        self.base___tuple_leaf______________.destroy();
+        self.base___tuple_leaf_____________.destroy();
+        self.base___tuple_leaf____________.destroy();
+        self.base___tuple_leaf___________.destroy();
+        self.base___tuple_leaf__________.destroy();
+        self.base___tuple_leaf_________.destroy();
+        self.base___tuple_leaf________.destroy();
+        self.base___tuple_leaf_______.destroy();
+        self.base___tuple_leaf______.destroy();
+        self.base___tuple_leaf_____.destroy();
+        self.base___tuple_leaf____.destroy();
+        self.base___tuple_leaf___.destroy();
+        self.base___tuple_leaf__.destroy();
+        rt::base_after!(self.p(), __tuple_leaf<0, InRangeImpl<u8>>, __tuple_leaf<1, InRangeImpl<u8>>).destroy();
+        __tuple_leaf::<0, InRangeImpl<u8>>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut InRangeImpl<u8>,
-        __args_2: *mut InRangeImpl<u8>,
-        __args_3: *mut InRangeImpl<u8>,
-        __args_4: *mut InRangeImpl<u8>,
-        __args_5: *mut InRangeImpl<u8>,
-        __args_6: *mut InRangeImpl<u8>,
-        __args_7: *mut InRangeImpl<u8>,
-        __args_8: *mut InRangeImpl<u8>,
-        __args_9: *mut InRangeImpl<u8>,
-        __args_10: *mut InRangeImpl<u8>,
-        __args_11: *mut InRangeImpl<u8>,
-        __args_12: *mut InRangeImpl<u8>,
-        __args_13: *mut InRangeImpl<u8>,
-        __args_14: *mut InRangeImpl<u8>,
-        __args_15: *mut InRangeImpl<u8>,
-        __args_16: *mut InRangeImpl<u8>,
+        __args: Ptr<InRangeImpl<u8>>,
+        __args_2: Ptr<InRangeImpl<u8>>,
+        __args_3: Ptr<InRangeImpl<u8>>,
+        __args_4: Ptr<InRangeImpl<u8>>,
+        __args_5: Ptr<InRangeImpl<u8>>,
+        __args_6: Ptr<InRangeImpl<u8>>,
+        __args_7: Ptr<InRangeImpl<u8>>,
+        __args_8: Ptr<InRangeImpl<u8>>,
+        __args_9: Ptr<InRangeImpl<u8>>,
+        __args_10: Ptr<InRangeImpl<u8>>,
+        __args_11: Ptr<InRangeImpl<u8>>,
+        __args_12: Ptr<InRangeImpl<u8>>,
+        __args_13: Ptr<InRangeImpl<u8>>,
+        __args_14: Ptr<InRangeImpl<u8>>,
+        __args_15: Ptr<InRangeImpl<u8>>,
+        __args_16: Ptr<InRangeImpl<u8>>,
     ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, InRangeImpl<u8>>, __args);
-        __tuple_leaf::<1, InRangeImpl<u8>>::construct_with_move(
-            rt::base_after::<__tuple_leaf<0, InRangeImpl<u8>>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf___, __args_4);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf____, __args_5);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_____, __args_6);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf______, __args_7);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_______, __args_8);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf________, __args_9);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_________, __args_10);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__________, __args_11);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf___________, __args_12);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf____________, __args_13);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_____________, __args_14);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf______________, __args_15);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_______________, __args_16);
+        __tuple_leaf::<0, InRangeImpl<u8>>::construct_with_move(self, __args);
+        rt::base_after!(self.p(), __tuple_leaf<0, InRangeImpl<u8>>, __tuple_leaf<1, InRangeImpl<u8>>)
+            .construct_with_move(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.base___tuple_leaf____.construct_with_move(__args_5);
+        self.base___tuple_leaf_____.construct_with_move(__args_6);
+        self.base___tuple_leaf______.construct_with_move(__args_7);
+        self.base___tuple_leaf_______.construct_with_move(__args_8);
+        self.base___tuple_leaf________.construct_with_move(__args_9);
+        self.base___tuple_leaf_________.construct_with_move(__args_10);
+        self.base___tuple_leaf__________.construct_with_move(__args_11);
+        self.base___tuple_leaf___________.construct_with_move(__args_12);
+        self.base___tuple_leaf____________.construct_with_move(__args_13);
+        self.base___tuple_leaf_____________.construct_with_move(__args_14);
+        self.base___tuple_leaf______________.construct_with_move(__args_15);
+        self.base___tuple_leaf_______________.construct_with_move(__args_16);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, InRangeImpl<u8>>,
-            other as *const __tuple_leaf<0, InRangeImpl<u8>>,
-        );
-        __tuple_leaf::construct_copy(
-            rt::base_after::<__tuple_leaf<0, InRangeImpl<u8>>, _, _>(this),
-            (other as *const u8).add(size_of::<__tuple_leaf<0, InRangeImpl<u8>>>())
-                as *const __tuple_leaf<1, InRangeImpl<u8>>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf____, &raw const (*other).base___tuple_leaf____);
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_____,
-            &raw const (*other).base___tuple_leaf_____,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw const (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw const (*other).base___tuple_leaf_______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf________,
-            &raw const (*other).base___tuple_leaf________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_________,
-            &raw const (*other).base___tuple_leaf_________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf__________,
-            &raw const (*other).base___tuple_leaf__________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf___________,
-            &raw const (*other).base___tuple_leaf___________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf____________,
-            &raw const (*other).base___tuple_leaf____________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_____________,
-            &raw const (*other).base___tuple_leaf_____________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf______________,
-            &raw const (*other).base___tuple_leaf______________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_______________,
-            &raw const (*other).base___tuple_leaf_______________,
-        );
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, InRangeImpl<u8>>::construct_copy(self, other.cast());
+        rt::base_after!(self.p(), __tuple_leaf<0, InRangeImpl<u8>>, __tuple_leaf<1, InRangeImpl<u8>>)
+            .construct_copy(other.cast::<u8>().add(size_of::<__tuple_leaf<0, InRangeImpl<u8>>>()).cast());
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_copy(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_copy(other.base___tuple_leaf____.p());
+        self.base___tuple_leaf_____.construct_copy(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_copy(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_copy(other.base___tuple_leaf_______.p());
+        self.base___tuple_leaf________.construct_copy(other.base___tuple_leaf________.p());
+        self.base___tuple_leaf_________.construct_copy(other.base___tuple_leaf_________.p());
+        self.base___tuple_leaf__________.construct_copy(other.base___tuple_leaf__________.p());
+        self.base___tuple_leaf___________.construct_copy(other.base___tuple_leaf___________.p());
+        self.base___tuple_leaf____________.construct_copy(other.base___tuple_leaf____________.p());
+        self.base___tuple_leaf_____________.construct_copy(other.base___tuple_leaf_____________.p());
+        self.base___tuple_leaf______________.construct_copy(other.base___tuple_leaf______________.p());
+        self.base___tuple_leaf_______________.construct_copy(other.base___tuple_leaf_______________.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::construct_move(
-            this as *mut __tuple_leaf<0, InRangeImpl<u8>>,
-            other as *mut __tuple_leaf<0, InRangeImpl<u8>>,
-        );
-        __tuple_leaf::<1, InRangeImpl<u8>>::construct_move(
-            rt::base_after::<__tuple_leaf<0, InRangeImpl<u8>>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, InRangeImpl<u8>>, _, _>(other),
-        );
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf___, &raw mut (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf____, &raw mut (*other).base___tuple_leaf____);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf_____, &raw mut (*other).base___tuple_leaf_____);
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw mut (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw mut (*other).base___tuple_leaf_______,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf________,
-            &raw mut (*other).base___tuple_leaf________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_________,
-            &raw mut (*other).base___tuple_leaf_________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf__________,
-            &raw mut (*other).base___tuple_leaf__________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf___________,
-            &raw mut (*other).base___tuple_leaf___________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf____________,
-            &raw mut (*other).base___tuple_leaf____________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_____________,
-            &raw mut (*other).base___tuple_leaf_____________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf______________,
-            &raw mut (*other).base___tuple_leaf______________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_______________,
-            &raw mut (*other).base___tuple_leaf_______________,
-        );
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, InRangeImpl<u8>>::construct_move(self, other.cast());
+        rt::base_after!(self.p(), __tuple_leaf<0, InRangeImpl<u8>>, __tuple_leaf<1, InRangeImpl<u8>>)
+            .construct_move(other.cast::<u8>().add(size_of::<__tuple_leaf<0, InRangeImpl<u8>>>()).cast());
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_move(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_move(other.base___tuple_leaf____.p());
+        self.base___tuple_leaf_____.construct_move(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_move(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_move(other.base___tuple_leaf_______.p());
+        self.base___tuple_leaf________.construct_move(other.base___tuple_leaf________.p());
+        self.base___tuple_leaf_________.construct_move(other.base___tuple_leaf_________.p());
+        self.base___tuple_leaf__________.construct_move(other.base___tuple_leaf__________.p());
+        self.base___tuple_leaf___________.construct_move(other.base___tuple_leaf___________.p());
+        self.base___tuple_leaf____________.construct_move(other.base___tuple_leaf____________.p());
+        self.base___tuple_leaf_____________.construct_move(other.base___tuple_leaf_____________.p());
+        self.base___tuple_leaf______________.construct_move(other.base___tuple_leaf______________.p());
+        self.base___tuple_leaf_______________.construct_move(other.base___tuple_leaf_______________.p());
     }
 }
 
 impl __tuple_impl_10<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::destroy(rt::base_after::<
-            __tuple_leaf<0, ElementOfImplWasmOpcode>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
+    pub unsafe fn destroy(&self) {
+        self.base___tuple_leaf____________.destroy();
+        self.base___tuple_leaf___________.destroy();
+        self.base___tuple_leaf__________.destroy();
+        self.base___tuple_leaf_________.destroy();
+        self.base___tuple_leaf________.destroy();
+        self.base___tuple_leaf_______.destroy();
+        self.base___tuple_leaf______.destroy();
+        self.base___tuple_leaf_____.destroy();
+        self.base___tuple_leaf____.destroy();
+        self.base___tuple_leaf___.destroy();
+        self.base___tuple_leaf__.destroy();
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>)
+            .destroy();
+        __tuple_leaf::<0, ElementOfImplWasmOpcode>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut ElementOfImplWasmOpcode,
-        __args_3: *mut InRangeImpl<u8>,
-        __args_4: *mut InRangeImpl<u8>,
-        __args_5: *mut ElementOfImplWasmOpcode,
-        __args_6: *mut ElementOfImplWasmOpcode,
-        __args_7: *mut InRangeImpl<u8>,
-        __args_8: *mut InRangeImpl<u8>,
-        __args_9: *mut ElementOfImplWasmOpcode,
-        __args_10: *mut InRangeImpl<u8>,
-        __args_11: *mut ArbitraryImplBool,
-        __args_12: *mut ElementOfImplWasmOpcode,
-        __args_13: *mut ArbitraryImplBool,
+        __args: Ptr<ElementOfImplWasmOpcode>,
+        __args_2: Ptr<ElementOfImplWasmOpcode>,
+        __args_3: Ptr<InRangeImpl<u8>>,
+        __args_4: Ptr<InRangeImpl<u8>>,
+        __args_5: Ptr<ElementOfImplWasmOpcode>,
+        __args_6: Ptr<ElementOfImplWasmOpcode>,
+        __args_7: Ptr<InRangeImpl<u8>>,
+        __args_8: Ptr<InRangeImpl<u8>>,
+        __args_9: Ptr<ElementOfImplWasmOpcode>,
+        __args_10: Ptr<InRangeImpl<u8>>,
+        __args_11: Ptr<ArbitraryImplBool>,
+        __args_12: Ptr<ElementOfImplWasmOpcode>,
+        __args_13: Ptr<ArbitraryImplBool>,
     ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf___, __args_4);
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf____, __args_5);
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf_____, __args_6);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf______, __args_7);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_______, __args_8);
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf________, __args_9);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_________, __args_10);
-        (*this).base___tuple_leaf__________ = __tuple_leaf::with_value_2(__args_11);
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf___________, __args_12);
-        (*this).base___tuple_leaf____________ = __tuple_leaf::with_value_2(__args_13);
+        __tuple_leaf::<0, ElementOfImplWasmOpcode>::construct_with_move(self, __args);
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>)
+            .construct_with_move(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.base___tuple_leaf____.construct_with_move(__args_5);
+        self.base___tuple_leaf_____.construct_with_move(__args_6);
+        self.base___tuple_leaf______.construct_with_move(__args_7);
+        self.base___tuple_leaf_______.construct_with_move(__args_8);
+        self.base___tuple_leaf________.construct_with_move(__args_9);
+        self.base___tuple_leaf_________.construct_with_move(__args_10);
+        self.m().base___tuple_leaf__________ = __tuple_leaf::<10, ArbitraryImplBool>::with_value_2(__args_11);
+        self.base___tuple_leaf___________.construct_with_move(__args_12);
+        self.m().base___tuple_leaf____________ = __tuple_leaf::<12, ArbitraryImplBool>::with_value_2(__args_13);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_copy::<()>(
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>())
-                as *const __tuple_leaf<1, ElementOfImplWasmOpcode>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-        (*this).base___tuple_leaf____ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf____);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf_____);
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw const (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw const (*other).base___tuple_leaf_______,
-        );
-        (*this).base___tuple_leaf________ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf________);
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_________,
-            &raw const (*other).base___tuple_leaf_________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf__________,
-            &raw const (*other).base___tuple_leaf__________,
-        );
-        (*this).base___tuple_leaf___________ =
-            __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf___________);
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf____________,
-            &raw const (*other).base___tuple_leaf____________,
-        );
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() = __tuple_leaf::new_copy(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::new_copy(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_copy(other.base___tuple_leaf___.p());
+        self.m().base___tuple_leaf____ = __tuple_leaf::new_copy(other.base___tuple_leaf____.p());
+        self.m().base___tuple_leaf_____ = __tuple_leaf::new_copy(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_copy(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_copy(other.base___tuple_leaf_______.p());
+        self.m().base___tuple_leaf________ = __tuple_leaf::new_copy(other.base___tuple_leaf________.p());
+        self.base___tuple_leaf_________.construct_copy(other.base___tuple_leaf_________.p());
+        self.base___tuple_leaf__________.construct_copy(other.base___tuple_leaf__________.p());
+        self.m().base___tuple_leaf___________ = __tuple_leaf::new_copy(other.base___tuple_leaf___________.p());
+        self.base___tuple_leaf____________.construct_copy(other.base___tuple_leaf____________.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(other));
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf___, &raw mut (*other).base___tuple_leaf___);
-        (*this).base___tuple_leaf____ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf____);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf_____);
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw mut (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw mut (*other).base___tuple_leaf_______,
-        );
-        (*this).base___tuple_leaf________ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf________);
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_________,
-            &raw mut (*other).base___tuple_leaf_________,
-        );
-        (*this).base___tuple_leaf__________ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__________);
-        (*this).base___tuple_leaf___________ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___________);
-        (*this).base___tuple_leaf____________ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf____________);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() =
+            __tuple_leaf::<0, ElementOfImplWasmOpcode>::new_move_2(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::<1, ElementOfImplWasmOpcode>::new_move_2(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_move(other.base___tuple_leaf___.p());
+        self.m().base___tuple_leaf____ =
+            __tuple_leaf::<4, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf____.p());
+        self.m().base___tuple_leaf_____ =
+            __tuple_leaf::<5, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_move(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_move(other.base___tuple_leaf_______.p());
+        self.m().base___tuple_leaf________ =
+            __tuple_leaf::<8, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf________.p());
+        self.base___tuple_leaf_________.construct_move(other.base___tuple_leaf_________.p());
+        self.m().base___tuple_leaf__________ = __tuple_leaf::new_move(other.base___tuple_leaf__________.p());
+        self.m().base___tuple_leaf___________ =
+            __tuple_leaf::<11, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf___________.p());
+        self.m().base___tuple_leaf____________ = __tuple_leaf::new_move(other.base___tuple_leaf____________.p());
     }
 }
 
 impl TupleImplWasmOpcodeElementOfImplSimd128 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____);
-        __tuple_leaf::<3, AggregateOfImplSimd128DomainSimd128Domain>::destroy_2(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::destroy(rt::base_after::<
-            __tuple_leaf<0, ElementOfImplWasmOpcode>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
+    pub unsafe fn destroy_usize(&self) {
+        self.base___tuple_leaf___________.destroy();
+        self.base___tuple_leaf__________.destroy();
+        self.base___tuple_leaf_________.destroy();
+        self.base___tuple_leaf________.destroy();
+        self.base___tuple_leaf_______.destroy();
+        self.base___tuple_leaf______.destroy();
+        self.base___tuple_leaf_____.destroy();
+        self.base___tuple_leaf____.destroy();
+        self.base___tuple_leaf___.destroy();
+        self.base___tuple_leaf__.destroy();
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>)
+            .destroy();
+        __tuple_leaf::<0, ElementOfImplWasmOpcode>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct_with___forward_args(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut ElementOfImplWasmOpcode,
-        __args_3: *mut ElementOfImplWasmOpcode,
-        __args_4: *mut AggregateOfImplSimd128DomainSimd128Domain,
-        __args_5: *mut AggregateOfImplU8InRangeImplU8,
-        __args_6: *mut AggregateOfImplU8InRangeImplU8,
-        __args_7: *mut AggregateOfImplU8InRangeImplU8,
-        __args_8: *mut AggregateOfImplU8InRangeImplU8,
-        __args_9: *mut AggregateOfImplU8InRangeImplU8,
-        __args_10: *mut AggregateOfImplU8InRangeImplU8,
-        __args_11: *mut InRangeImpl<i32>,
-        __args_12: *mut ArbitraryImplBool,
+        __args: Ptr<ElementOfImplWasmOpcode>,
+        __args_2: Ptr<ElementOfImplWasmOpcode>,
+        __args_3: Ptr<ElementOfImplWasmOpcode>,
+        __args_4: Ptr<AggregateOfImplSimd128DomainSimd128Domain>,
+        __args_5: Ptr<AggregateOfImplU8InRangeImplU8>,
+        __args_6: Ptr<AggregateOfImplU8InRangeImplU8>,
+        __args_7: Ptr<AggregateOfImplU8InRangeImplU8>,
+        __args_8: Ptr<AggregateOfImplU8InRangeImplU8>,
+        __args_9: Ptr<AggregateOfImplU8InRangeImplU8>,
+        __args_10: Ptr<AggregateOfImplU8InRangeImplU8>,
+        __args_11: Ptr<InRangeImpl<i32>>,
+        __args_12: Ptr<ArbitraryImplBool>,
     ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf___, __args_4);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf____, __args_5);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_____, __args_6);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf______, __args_7);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_______, __args_8);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf________, __args_9);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_________, __args_10);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__________, __args_11);
-        (*this).base___tuple_leaf___________ = __tuple_leaf::with_value_2(__args_12);
+        __tuple_leaf::<0, ElementOfImplWasmOpcode>::construct_with_move(self, __args);
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>)
+            .construct_with_move(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.base___tuple_leaf____.construct_with_move(__args_5);
+        self.base___tuple_leaf_____.construct_with_move(__args_6);
+        self.base___tuple_leaf______.construct_with_move(__args_7);
+        self.base___tuple_leaf_______.construct_with_move(__args_8);
+        self.base___tuple_leaf________.construct_with_move(__args_9);
+        self.base___tuple_leaf_________.construct_with_move(__args_10);
+        self.base___tuple_leaf__________.construct_with_move(__args_11);
+        self.m().base___tuple_leaf___________ = __tuple_leaf::<11, ArbitraryImplBool>::with_value_2(__args_12);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_copy::<()>(
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>())
-                as *const __tuple_leaf<1, ElementOfImplWasmOpcode>,
-        );
-        (*this).base___tuple_leaf__ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf____, &raw const (*other).base___tuple_leaf____);
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_____,
-            &raw const (*other).base___tuple_leaf_____,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw const (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw const (*other).base___tuple_leaf_______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf________,
-            &raw const (*other).base___tuple_leaf________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_________,
-            &raw const (*other).base___tuple_leaf_________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf__________,
-            &raw const (*other).base___tuple_leaf__________,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf___________,
-            &raw const (*other).base___tuple_leaf___________,
-        );
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() = __tuple_leaf::new_copy(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::new_copy(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.m().base___tuple_leaf__ = __tuple_leaf::new_copy(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_copy(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_copy(other.base___tuple_leaf____.p());
+        self.base___tuple_leaf_____.construct_copy(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_copy(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_copy(other.base___tuple_leaf_______.p());
+        self.base___tuple_leaf________.construct_copy(other.base___tuple_leaf________.p());
+        self.base___tuple_leaf_________.construct_copy(other.base___tuple_leaf_________.p());
+        self.base___tuple_leaf__________.construct_copy(other.base___tuple_leaf__________.p());
+        self.base___tuple_leaf___________.construct_copy(other.base___tuple_leaf___________.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(other));
-        (*this).base___tuple_leaf__ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf___, &raw mut (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf____, &raw mut (*other).base___tuple_leaf____);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf_____, &raw mut (*other).base___tuple_leaf_____);
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw mut (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw mut (*other).base___tuple_leaf_______,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf________,
-            &raw mut (*other).base___tuple_leaf________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_________,
-            &raw mut (*other).base___tuple_leaf_________,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf__________,
-            &raw mut (*other).base___tuple_leaf__________,
-        );
-        (*this).base___tuple_leaf___________ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___________);
-    }
-}
-
-impl TupleImplElementOfImplCorpusTypeU8CopyableAny {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleLeafCopyableAnyTuple3CopyableAny::destroy_2(&raw mut (*this).base___tuple_leaf___);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with___forward_args(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: ElementOfImplCorpusType,
-        __args_2: ElementOfImplCorpusType,
-        __args_3: ElementOfImplCorpusType,
-        __args_4: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-        __args_5: *mut array<u8, 16>,
-        __args_6: *mut array<u8, 16>,
-        __args_7: *mut array<u8, 16>,
-        __args_8: *mut array<u8, 16>,
-        __args_9: *mut array<u8, 16>,
-        __args_10: *mut array<u8, 16>,
-        __args_11: *mut i32,
-        __args_12: *mut bool,
-    ) {
-        *(this as *mut __tuple_leaf<0, usize>) = __tuple_leaf::with_value(__args);
-        *rt::base_after::<__tuple_leaf<0, usize>, _, __tuple_leaf<1, usize>>(this) = __tuple_leaf::with_value(__args_2);
-        (*this).base___tuple_leaf__ = __tuple_leaf::with_value(__args_3);
-        TupleLeafCopyableAnyTuple3CopyableAny::construct_with_move_2(&raw mut (*this).base___tuple_leaf___, __args_4);
-        (*this).base___tuple_leaf____ = __tuple_leaf::with_value(*__args_5);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::with_value(*__args_6);
-        (*this).base___tuple_leaf______ = __tuple_leaf::with_value(*__args_7);
-        (*this).base___tuple_leaf_______ = __tuple_leaf::with_value(*__args_8);
-        (*this).base___tuple_leaf________ = __tuple_leaf::with_value(*__args_9);
-        (*this).base___tuple_leaf_________ = __tuple_leaf::with_value(*__args_10);
-        (*this).base___tuple_leaf__________ = __tuple_leaf::with_value(*__args_11);
-        (*this).base___tuple_leaf___________ = __tuple_leaf::with_value(*__args_12);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, usize>) = (*other).base___tuple_leaf;
-        *rt::base_after::<__tuple_leaf<0, usize>, _, __tuple_leaf<1, usize>>(this) = (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
-        (*this).base___tuple_leaf___ =
-            TupleLeafCopyableAnyTuple3CopyableAny::new_copy::<()>(&raw const (*other).base___tuple_leaf___);
-        (*this).base___tuple_leaf____ = (*other).base___tuple_leaf____;
-        (*this).base___tuple_leaf_____ = (*other).base___tuple_leaf_____;
-        (*this).base___tuple_leaf______ = (*other).base___tuple_leaf______;
-        (*this).base___tuple_leaf_______ = (*other).base___tuple_leaf_______;
-        (*this).base___tuple_leaf________ = (*other).base___tuple_leaf________;
-        (*this).base___tuple_leaf_________ = (*other).base___tuple_leaf_________;
-        (*this).base___tuple_leaf__________ = (*other).base___tuple_leaf__________;
-        (*this).base___tuple_leaf___________ = (*other).base___tuple_leaf___________;
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, usize>) = (*other).base___tuple_leaf;
-        *rt::base_after::<__tuple_leaf<0, usize>, _, __tuple_leaf<1, usize>>(this) = (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
-        (*this).base___tuple_leaf___ =
-            TupleLeafCopyableAnyTuple3CopyableAny::new_move(&raw mut (*other).base___tuple_leaf___);
-        (*this).base___tuple_leaf____ = (*other).base___tuple_leaf____;
-        (*this).base___tuple_leaf_____ = (*other).base___tuple_leaf_____;
-        (*this).base___tuple_leaf______ = (*other).base___tuple_leaf______;
-        (*this).base___tuple_leaf_______ = (*other).base___tuple_leaf_______;
-        (*this).base___tuple_leaf________ = (*other).base___tuple_leaf________;
-        (*this).base___tuple_leaf_________ = (*other).base___tuple_leaf_________;
-        (*this).base___tuple_leaf__________ = (*other).base___tuple_leaf__________;
-        (*this).base___tuple_leaf___________ = (*other).base___tuple_leaf___________;
-    }
-}
-
-impl TupleImplElementOfImplCorpusTypeOptionalCopyableAnyTuple {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::<3, OptionalCopyableAnyTupleCopyableAnyCopyableAny>::destroy_2(
-            &raw mut (*this).base___tuple_leaf___,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut __tuple_leaf<0, optional<usize>>) = __tuple_leaf::<0, optional<usize>>::new();
-        *rt::base_after::<__tuple_leaf<0, optional<usize>>, _, __tuple_leaf<1, optional<usize>>>(this) =
-            __tuple_leaf::<1, optional<usize>>::new();
-        (*this).base___tuple_leaf__ = __tuple_leaf::<2, optional<usize>>::new();
-        __tuple_leaf::<3, OptionalCopyableAnyTupleCopyableAnyCopyableAny>::construct(
-            &raw mut (*this).base___tuple_leaf___,
-        );
-        (*this).base___tuple_leaf____ = TupleLeafU8Optional4::new_2();
-        (*this).base___tuple_leaf_____ = TupleLeafU8Optional5::new_2();
-        (*this).base___tuple_leaf______ = TupleLeafU8Optional6::new_2();
-        (*this).base___tuple_leaf_______ = TupleLeafU8Optional7::new_2();
-        (*this).base___tuple_leaf________ = TupleLeafU8Optional8::new_2();
-        (*this).base___tuple_leaf_________ = TupleLeafU8Optional9::new_2();
-        (*this).base___tuple_leaf__________ = __tuple_leaf::<10, optional<i32>>::new();
-        (*this).base___tuple_leaf___________ = __tuple_leaf::<11, optional<bool>>::new();
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() =
+            __tuple_leaf::<0, ElementOfImplWasmOpcode>::new_move_2(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::<1, ElementOfImplWasmOpcode>::new_move_2(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.m().base___tuple_leaf__ =
+            __tuple_leaf::<2, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_move(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_move(other.base___tuple_leaf____.p());
+        self.base___tuple_leaf_____.construct_move(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_move(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_move(other.base___tuple_leaf_______.p());
+        self.base___tuple_leaf________.construct_move(other.base___tuple_leaf________.p());
+        self.base___tuple_leaf_________.construct_move(other.base___tuple_leaf_________.p());
+        self.base___tuple_leaf__________.construct_move(other.base___tuple_leaf__________.p());
+        self.m().base___tuple_leaf___________ = __tuple_leaf::new_move(other.base___tuple_leaf___________.p());
     }
 }
 
 impl TupleImplWasmOpcodeElementOfImplWasmOpcode {
     #[inline]
-    pub unsafe fn destroy_usize(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf________);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf______);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf_____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::destroy(rt::base_after::<
-            __tuple_leaf<0, ElementOfImplWasmOpcode>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
+    pub unsafe fn destroy_usize(&self) {
+        self.base___tuple_leaf________.destroy();
+        self.base___tuple_leaf_______.destroy();
+        self.base___tuple_leaf______.destroy();
+        self.base___tuple_leaf_____.destroy();
+        self.base___tuple_leaf____.destroy();
+        self.base___tuple_leaf___.destroy();
+        self.base___tuple_leaf__.destroy();
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>)
+            .destroy();
+        __tuple_leaf::<0, ElementOfImplWasmOpcode>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct_with___forward_args(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut ElementOfImplWasmOpcode,
-        __args_3: *mut ElementOfImplWasmOpcode,
-        __args_4: *mut ElementOfImplWasmOpcode,
-        __args_5: *mut AggregateOfImplSimd128,
-        __args_6: *mut OneOfImplI32,
-        __args_7: *mut InRangeImpl<u8>,
-        __args_8: *mut InRangeImpl<i32>,
-        __args_9: *mut ArbitraryImplBool,
+        __args: Ptr<ElementOfImplWasmOpcode>,
+        __args_2: Ptr<ElementOfImplWasmOpcode>,
+        __args_3: Ptr<ElementOfImplWasmOpcode>,
+        __args_4: Ptr<ElementOfImplWasmOpcode>,
+        __args_5: Ptr<AggregateOfImplSimd128>,
+        __args_6: Ptr<OneOfImplI32>,
+        __args_7: Ptr<InRangeImpl<u8>>,
+        __args_8: Ptr<InRangeImpl<i32>>,
+        __args_9: Ptr<ArbitraryImplBool>,
     ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf___, __args_4);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf____, __args_5);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_____, __args_6);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf______, __args_7);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf_______, __args_8);
-        (*this).base___tuple_leaf________ = __tuple_leaf::with_value_2(__args_9);
+        __tuple_leaf::<0, ElementOfImplWasmOpcode>::construct_with_move(self, __args);
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>)
+            .construct_with_move(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.base___tuple_leaf____.construct_with_move(__args_5);
+        self.base___tuple_leaf_____.construct_with_move(__args_6);
+        self.base___tuple_leaf______.construct_with_move(__args_7);
+        self.base___tuple_leaf_______.construct_with_move(__args_8);
+        self.m().base___tuple_leaf________ = __tuple_leaf::<8, ArbitraryImplBool>::with_value_2(__args_9);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_copy::<()>(
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>())
-                as *const __tuple_leaf<1, ElementOfImplWasmOpcode>,
-        );
-        (*this).base___tuple_leaf__ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf____, &raw const (*other).base___tuple_leaf____);
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_____,
-            &raw const (*other).base___tuple_leaf_____,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw const (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw const (*other).base___tuple_leaf_______,
-        );
-        __tuple_leaf::construct_copy(
-            &raw mut (*this).base___tuple_leaf________,
-            &raw const (*other).base___tuple_leaf________,
-        );
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() = __tuple_leaf::new_copy(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::new_copy(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.m().base___tuple_leaf__ = __tuple_leaf::new_copy(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ = __tuple_leaf::new_copy(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_copy(other.base___tuple_leaf____.p());
+        self.base___tuple_leaf_____.construct_copy(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_copy(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_copy(other.base___tuple_leaf_______.p());
+        self.base___tuple_leaf________.construct_copy(other.base___tuple_leaf________.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(other));
-        (*this).base___tuple_leaf__ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf____, &raw mut (*other).base___tuple_leaf____);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf_____, &raw mut (*other).base___tuple_leaf_____);
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf______,
-            &raw mut (*other).base___tuple_leaf______,
-        );
-        __tuple_leaf::construct_move(
-            &raw mut (*this).base___tuple_leaf_______,
-            &raw mut (*other).base___tuple_leaf_______,
-        );
-        (*this).base___tuple_leaf________ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf________);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() =
+            __tuple_leaf::<0, ElementOfImplWasmOpcode>::new_move_2(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::<1, ElementOfImplWasmOpcode>::new_move_2(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.m().base___tuple_leaf__ =
+            __tuple_leaf::<2, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ =
+            __tuple_leaf::<3, ElementOfImplWasmOpcode>::new_move_2(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_move(other.base___tuple_leaf____.p());
+        self.base___tuple_leaf_____.construct_move(other.base___tuple_leaf_____.p());
+        self.base___tuple_leaf______.construct_move(other.base___tuple_leaf______.p());
+        self.base___tuple_leaf_______.construct_move(other.base___tuple_leaf_______.p());
+        self.m().base___tuple_leaf________ = __tuple_leaf::new_move(other.base___tuple_leaf________.p());
     }
 }
 
 impl TupleImplDefaultExportKindElementOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf____);
-        __tuple_leaf::<3, AggregateOfImplU8ArbitraryImpl>::destroy_then_export_spec(
-            &raw mut (*this).base___tuple_leaf___,
-        );
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, ElementOfImpl<DefaultExportKind>>::destroy(rt::base_after::<
-            __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::<0, SequenceContainerOfImplEdgeSpec>::destroy_2(
-            this as *mut __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-        );
+    pub unsafe fn destroy_usize(&self) {
+        self.base___tuple_leaf____.destroy();
+        self.base___tuple_leaf___.destroy();
+        self.base___tuple_leaf__.destroy();
+        rt::base_after!(self.p(), __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>).destroy();
+        __tuple_leaf::<0, SequenceContainerOfImplEdgeSpec>::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut SequenceContainerOfImplEdgeSpec,
-        __args_2: *mut ElementOfImpl<DefaultExportKind>,
-        __args_3: *mut InRangeImpl<u8>,
-        __args_4: *mut AggregateOfImplU8ArbitraryImpl,
-        __args_5: *mut SequenceContainerOfImplStmtSpec,
+        __args: Ptr<SequenceContainerOfImplEdgeSpec>,
+        __args_2: Ptr<ElementOfImpl<DefaultExportKind>>,
+        __args_3: Ptr<InRangeImpl<u8>>,
+        __args_4: Ptr<AggregateOfImplU8ArbitraryImpl>,
+        __args_5: Ptr<SequenceContainerOfImplStmtSpec>,
     ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, __args);
-        __tuple_leaf::<1, ElementOfImpl<DefaultExportKind>>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf___, __args_4);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf____, __args_5);
+        __tuple_leaf::<0, SequenceContainerOfImplEdgeSpec>::construct_with_move(self, __args);
+        rt::base_after!(self.p(), __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>).construct_with_move_3(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.base___tuple_leaf____.construct_with_move(__args_5);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-            other as *const __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-        );
-        *rt::base_after::<
-            __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-            _,
-            __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>,
-        >(this) = __tuple_leaf::new_copy::<()>(
-            (other as *const u8).add(size_of::<__tuple_leaf<0, SequenceContainerOfImplEdgeSpec>>())
-                as *const __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf____, &raw const (*other).base___tuple_leaf____);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, SequenceContainerOfImplEdgeSpec>::construct_copy(self, other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>).m() = __tuple_leaf::<1, ElementOfImpl<DefaultExportKind>>::new_copy_2(other.cast::<u8>().add(size_of::<__tuple_leaf<0, SequenceContainerOfImplEdgeSpec>>()).cast());
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_copy(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_copy(other.base___tuple_leaf____.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::construct_move(
-            this as *mut __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-            other as *mut __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-        );
-        *rt::base_after::<
-            __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>,
-            _,
-            __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>,
-        >(this) =
-            __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, _, _>(other));
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf___, &raw mut (*other).base___tuple_leaf___);
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf____, &raw mut (*other).base___tuple_leaf____);
-    }
-}
-
-impl TupleImplElementOfImplCorpusTypeElementOfImplCorpusTypeU8 {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::<4, ListElementOfImplCorpusType>::destroy_2(&raw mut (*this).base___tuple_leaf____);
-        TupleLeafU8ListU8::destroy_2(this as *mut TupleLeafU8ListU8);
-    }
-
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>,
-        __args_2: *mut ElementOfImplCorpusType,
-        __args_3: *mut u8,
-        __args_4: *mut tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>,
-        __args_5: *mut ListElementOfImplCorpusType,
-    ) {
-        TupleLeafU8ListU8::construct_with_move(this as *mut TupleLeafU8ListU8, __args);
-        *rt::base_after::<TupleLeafU8ListU8, _, __tuple_leaf<1, usize>>(this) = __tuple_leaf::with_value(*__args_2);
-        (*this).base___tuple_leaf__ = __tuple_leaf::with_value(*__args_3);
-        (*this).base___tuple_leaf___ =
-            TupleLeafElementOfImplCorpusTypeTupleElementOfImplCorpusType::with_value_3(__args_4);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf____, __args_5);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleLeafU8ListU8::construct_copy(this as *mut TupleLeafU8ListU8, other as *const TupleLeafU8ListU8);
-        *rt::base_after::<TupleLeafU8ListU8, _, __tuple_leaf<1, usize>>(this) = (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
-        (*this).base___tuple_leaf___ = (*other).base___tuple_leaf___;
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf____, &raw const (*other).base___tuple_leaf____);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleLeafU8ListU8::construct_move(this as *mut TupleLeafU8ListU8, other as *mut TupleLeafU8ListU8);
-        *rt::base_after::<TupleLeafU8ListU8, _, __tuple_leaf<1, usize>>(this) = (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
-        (*this).base___tuple_leaf___ = (*other).base___tuple_leaf___;
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf____, &raw mut (*other).base___tuple_leaf____);
-    }
-}
-
-impl TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeTuple {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::<4, OptionalElementOfImplCorpusTypeListElementOfImplCorpusType>::destroy_2(
-            &raw mut (*this).base___tuple_leaf____,
-        );
-        __tuple_leaf::<0, OptionalU8List>::destroy_2(this as *mut __tuple_leaf<0, OptionalU8List>);
-    }
-
-    #[inline]
-    pub unsafe fn new() -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_2(),
-            base___tuple_leaf_: __tuple_leaf::<1, optional<usize>>::new(),
-            base___tuple_leaf__: __tuple_leaf::<2, optional<u8>>::new(),
-            base___tuple_leaf___: __tuple_leaf::new_2(),
-            base___tuple_leaf____: __tuple_leaf::new_2(),
-        }
-    }
-}
-
-impl TupleImplSimd128DomainSimd128 {
-    #[inline]
-    pub unsafe fn destroy_simd128_domain(this: *mut Self) {
-        __tuple_leaf::<3, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::<2, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf_);
-        __tuple_leaf::<0, Domain<Simd128>>::destroy_2(this as *mut __tuple_leaf<0, Domain<Simd128>>);
-    }
-}
-
-impl TupleImplFuzzExtMulPairwiseTreeDomain {
-    #[inline]
-    pub unsafe fn destroy_fuzz_ext_mul_pairwise_tree(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, Domain<FuzzExtMulPairwiseTree>>::destroy_2(rt::base_after::<
-            __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::<0, AggregateOfImplSimd128DomainSimd128Domain>::destroy_2(
-            this as *mut __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut AggregateOfImplSimd128DomainSimd128Domain,
-        __args_2: *mut Domain<FuzzExtMulPairwiseTree>,
-        __args_3: *mut InRangeImpl<i32>,
-        __args_4: *mut ArbitraryImplBool,
-    ) {
-        __tuple_leaf::construct_with_move(
-            this as *mut __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-            __args,
-        );
-        __tuple_leaf::<1, Domain<FuzzExtMulPairwiseTree>>::construct_with_move_domain(
-            rt::base_after::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        (*this).base___tuple_leaf___ = __tuple_leaf::with_value_2(__args_4);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-            other as *const __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-        );
-        __tuple_leaf::construct_copy(
-            rt::base_after::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>, _, _>(this),
-            (other as *const u8).add(size_of::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>>())
-                as *const __tuple_leaf<1, Domain<FuzzExtMulPairwiseTree>>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::construct_move(
-            this as *mut __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-            other as *mut __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>,
-        );
-        __tuple_leaf::<1, Domain<FuzzExtMulPairwiseTree>>::construct_move_tuple_leaf(
-            rt::base_after::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>, _, _>(other),
-        );
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___);
-    }
-}
-
-impl TupleImplSimd128AggregateOfImpl {
-    #[inline]
-    pub unsafe fn destroy_simd128_array(this: *mut Self) {
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::destroy(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, AggregateOfImplSimd128DomainSimd128>::destroy_simd128(rt::base_after::<
-            __tuple_leaf<0, ElementOfImplWasmOpcode>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-    }
-
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut AggregateOfImplSimd128DomainSimd128,
-        __args_3: *mut InRangeImpl<i32>,
-        __args_4: *mut ArbitraryImplBool,
-    ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, AggregateOfImplSimd128DomainSimd128>::construct_with_move(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        (*this).base___tuple_leaf___ = __tuple_leaf::with_value_2(__args_4);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        __tuple_leaf::construct_copy(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>())
-                as *const __tuple_leaf<1, AggregateOfImplSimd128DomainSimd128>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        __tuple_leaf::<1, AggregateOfImplSimd128DomainSimd128>::construct_move(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(other),
-        );
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___);
-    }
-}
-
-impl TupleImplWasmOpcodeElementOfImplFuzzBinopOp {
-    #[inline]
-    pub unsafe fn destroy_wasm_opcode_element_of_impl(this: *mut Self) {
-        TupleLeafFuzzBinopOpFilterImpl::destroy(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::<2, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::destroy(rt::base_after::<
-            __tuple_leaf<0, ElementOfImplWasmOpcode>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-    }
-
-    #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut ElementOfImplWasmOpcode,
-        __args_3: *mut Domain<Simd128>,
-        __args_4: *mut FilterImpl<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
-    ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, ElementOfImplWasmOpcode>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::<2, Domain<Simd128>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf__, __args_3);
-        TupleLeafFuzzBinopOpFilterImpl::construct_with_move_fuzz_binop_op(
-            &raw mut (*this).base___tuple_leaf___,
-            __args_4,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_copy::<()>(
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>())
-                as *const __tuple_leaf<1, ElementOfImplWasmOpcode>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        TupleLeafFuzzBinopOpFilterImpl::construct_copy_fuzz_binop_op(
-            &raw mut (*this).base___tuple_leaf___,
-            &raw const (*other).base___tuple_leaf___,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, __tuple_leaf<1, ElementOfImplWasmOpcode>>(
-            this,
-        ) = __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(other));
-        __tuple_leaf::<2, Domain<Simd128>>::construct_move_tuple_leaf(
-            &raw mut (*this).base___tuple_leaf__,
-            &raw mut (*other).base___tuple_leaf__,
-        );
-        TupleLeafFuzzBinopOpFilterImpl::construct_move_3(
-            &raw mut (*this).base___tuple_leaf___,
-            &raw mut (*other).base___tuple_leaf___,
-        );
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, SequenceContainerOfImplEdgeSpec>::construct_move(self, other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, SequenceContainerOfImplEdgeSpec>, __tuple_leaf<1, ElementOfImpl<DefaultExportKind>>).m() = __tuple_leaf::new_move(other.cast::<u8>().add(size_of::<__tuple_leaf<0, SequenceContainerOfImplEdgeSpec>>()).cast());
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_move(other.base___tuple_leaf___.p());
+        self.base___tuple_leaf____.construct_move(other.base___tuple_leaf____.p());
     }
 }
 
 impl TupleImplCopyableAnyTupleCopyableAny {
     #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        TupleLeafCopyableAnyTuple1CopyableAny::destroy_copyable_any(&raw mut (*this).base___tuple_leaf_);
-    }
+    pub unsafe fn destroy_element_of_impl_corpus_type(&self) { self.base___tuple_leaf_.destroy(); }
 
     #[inline]
     pub unsafe fn with_forward_args_copyable_any_tuple(
         p1: __forward_args,
         __args: ElementOfImplCorpusType,
-        __args_2: *mut tuple<CopyableAny, CopyableAny, CopyableAny>,
-        __args_3: *mut i32,
-        __args_4: *mut bool,
+        __args_2: Ptr<tuple<CopyableAny, CopyableAny, CopyableAny>>,
+        __args_3: Ptr<i32>,
+        __args_4: Ptr<bool>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -1430,164 +1035,38 @@ impl TupleImplCopyableAnyTupleCopyableAny {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: TupleLeafCopyableAnyTuple1CopyableAny::new_copy::<()>(
-                &raw const (*other).base___tuple_leaf_,
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: TupleLeafCopyableAnyTuple1CopyableAny::new_copy_copyable_any(
+                other.base___tuple_leaf_.p(),
             ),
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: other.base___tuple_leaf___,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: TupleLeafCopyableAnyTuple1CopyableAny::new_move(&raw mut (*other).base___tuple_leaf_),
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: TupleLeafCopyableAnyTuple1CopyableAny::new_move(other.base___tuple_leaf_.p()),
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: other.base___tuple_leaf___,
         }
     }
 }
 
 impl TupleImplCopyableAnyTupleOptional {
     #[inline]
-    pub unsafe fn destroy_copyable_any_tuple_optional(this: *mut Self) {
-        __tuple_leaf::<1, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>::destroy_copyable_any_optional(
-            rt::base_after::<__tuple_leaf<0, optional<usize>>, _, _>(this),
-        );
-    }
-}
-
-impl TupleImplCopyableAnyOptional {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_optional(this: *mut Self) {
-        __tuple_leaf::<1, OptionalCopyableAny>::destroy(rt::base_after::<
-            __tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>::destroy_2(
-            this as *mut __tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn new_usize() -> Self {
-        let mut this = Self {
-            base___tuple_leaf: rt::room!(__tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>),
-            base___tuple_leaf_: rt::room!(__tuple_leaf<1, OptionalCopyableAny>),
-            base___tuple_leaf__: rt::room!(__tuple_leaf<2, optional<i32>>),
-            base___tuple_leaf___: rt::room!(__tuple_leaf<3, optional<bool>>),
-        };
-        __tuple_leaf::<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>::construct(
-            &raw mut this as *mut __tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
-        );
-        *rt::base_after::<
-            __tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>,
-            _,
-            __tuple_leaf<1, OptionalCopyableAny>,
-        >(&raw mut this) = __tuple_leaf::new_2();
-        this.base___tuple_leaf__ = __tuple_leaf::<2, optional<i32>>::new();
-        this.base___tuple_leaf___ = __tuple_leaf::<3, optional<bool>>::new();
-        this
-    }
-}
-
-impl TupleImplCopyableAnyCopyableAny {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        __tuple_leaf::<1, CopyableAny>::destroy(rt::base_after::<TupleLeafCopyableAnyTuple0CopyableAny, _, _>(this));
-        TupleLeafCopyableAnyTuple0CopyableAny::destroy_2(this as *mut TupleLeafCopyableAnyTuple0CopyableAny);
-    }
-
-    #[inline]
-    pub unsafe fn with_forward_args_copyable_any(
-        p1: __forward_args,
-        __args: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-        __args_2: *mut CopyableAny,
-        __args_3: *mut i32,
-        __args_4: *mut bool,
-    ) -> Self {
-        let mut this = Self {
-            base___tuple_leaf: rt::room!(TupleLeafCopyableAnyTuple0CopyableAny),
-            base___tuple_leaf_: rt::room!(__tuple_leaf<1, CopyableAny>),
-            base___tuple_leaf__: rt::room!(__tuple_leaf<2, i32>),
-            base___tuple_leaf___: rt::room!(__tuple_leaf<3, bool>),
-        };
-        TupleLeafCopyableAnyTuple0CopyableAny::construct_with_move_2(
-            &raw mut this as *mut TupleLeafCopyableAnyTuple0CopyableAny,
-            __args,
-        );
-        *rt::base_after::<TupleLeafCopyableAnyTuple0CopyableAny, _, __tuple_leaf<1, CopyableAny>>(&raw mut this) =
-            __tuple_leaf::with_value_2(__args_2);
-        this.base___tuple_leaf__ = __tuple_leaf::<2, i32>::with_value(*__args_3);
-        this.base___tuple_leaf___ = __tuple_leaf::<3, bool>::with_value(*__args_4);
-        this
-    }
-
-    #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: TupleLeafCopyableAnyTuple0CopyableAny::new_copy::<()>(
-                other as *const TupleLeafCopyableAnyTuple0CopyableAny,
-            ),
-            base___tuple_leaf_: __tuple_leaf::new_copy::<()>(
-                (other as *const u8).add(size_of::<TupleLeafCopyableAnyTuple0CopyableAny>())
-                    as *const __tuple_leaf<1, CopyableAny>,
-            ),
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            base___tuple_leaf: TupleLeafCopyableAnyTuple0CopyableAny::new_move(
-                other as *mut TupleLeafCopyableAnyTuple0CopyableAny,
-            ),
-            base___tuple_leaf_: __tuple_leaf::new_move(rt::base_after::<TupleLeafCopyableAnyTuple0CopyableAny, _, _>(
-                other,
-            )),
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
-        }
-    }
-}
-
-impl TupleImplNodeMatcherNode {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) {
-        __tuple_leaf::<3, Matcher<*mut Node>>::destroy_2(&raw mut (*this).base___tuple_leaf___);
-        __tuple_leaf::<2, Matcher<*mut Node>>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, Matcher<*mut Node>>::destroy_2(rt::base_after::<__tuple_leaf<0, Matcher<*mut Node>>, _, _>(
-            this,
-        ));
-        __tuple_leaf::<0, Matcher<*mut Node>>::destroy_2(this as *mut __tuple_leaf<0, Matcher<*mut Node>>);
-    }
-
-    #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, Matcher<*mut Node>>),
-            base___tuple_leaf_: __tuple_leaf::new_copy::<()>(
-                (other as *const u8).add(size_of::<__tuple_leaf<0, Matcher<*mut Node>>>())
-                    as *const __tuple_leaf<1, Matcher<*mut Node>>,
-            ),
-            base___tuple_leaf__: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__),
-            base___tuple_leaf___: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf___),
-        }
+    pub unsafe fn destroy_element_of_impl_corpus_type_optional(&self) {
+        rt::base_after!(self.p(), __tuple_leaf<0, optional_2<usize>>, __tuple_leaf<1, OptionalCopyableAnyTupleCopyableAnyCopyableAny_2>).destroy();
     }
 }
 
 impl TupleImplWasmOpcodeFuzzBinopOp {
     #[inline]
-    pub unsafe fn destroy_wasm_opcode(this: *mut Self) {
-        TupleLeafFuzzBinopOpFuzzBinopOp::destroy(&raw mut (*this).base___tuple_leaf___);
-    }
+    pub unsafe fn destroy_wasm_opcode(&self) { self.base___tuple_leaf___.destroy(); }
 
     #[inline]
     pub unsafe fn with_forward_args_wasm_opcode(
@@ -1595,7 +1074,7 @@ impl TupleImplWasmOpcodeFuzzBinopOp {
         __args: WasmOpcode,
         __args_2: WasmOpcode,
         __args_3: Simd128,
-        __args_4: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
+        __args_4: Ptr<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -1606,695 +1085,132 @@ impl TupleImplWasmOpcodeFuzzBinopOp {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: TupleLeafFuzzBinopOpFuzzBinopOp::new_move(&raw mut (*other).base___tuple_leaf___),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: TupleLeafFuzzBinopOpFuzzBinopOp::new_move(other.base___tuple_leaf___.p()),
         }
-    }
-}
-
-impl __tuple_impl_3<Domain<Value>, MapImplValueVector, MapImplStringMap> {
-    #[inline]
-    pub unsafe fn destroy_fn_map_impl(this: *mut Self) {
-        __tuple_leaf::<2, MapImplStringMap>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, MapImplValueVector>::destroy_2(rt::base_after::<__tuple_leaf<0, Domain<Value>>, _, _>(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, Domain<Value>>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_value(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut Domain<Value>,
-        __args_2: *mut MapImplValueVector,
-        __args_3: *mut MapImplStringMap,
-    ) {
-        __tuple_leaf::<0, Domain<Value>>::construct_with_move_domain(
-            this as *mut __tuple_leaf<0, Domain<Value>>,
-            __args,
-        );
-        __tuple_leaf::<1, MapImplValueVector>::construct_with_move_fn(
-            rt::base_after::<__tuple_leaf<0, Domain<Value>>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move_fn(&raw mut (*this).base___tuple_leaf__, __args_3);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_value(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, Domain<Value>>,
-            other as *const __tuple_leaf<0, Domain<Value>>,
-        );
-        __tuple_leaf::<1, MapImplValueVector>::construct_copy_2(
-            rt::base_after::<__tuple_leaf<0, Domain<Value>>, _, _>(this),
-            (other as *const u8).add(size_of::<__tuple_leaf<0, Domain<Value>>>())
-                as *const __tuple_leaf<1, MapImplValueVector>,
-        );
-        __tuple_leaf::<2, MapImplStringMap>::construct_copy_2(
-            &raw mut (*this).base___tuple_leaf__,
-            &raw const (*other).base___tuple_leaf__,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_value(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, Domain<Value>>::construct_move_tuple_leaf(
-            this as *mut __tuple_leaf<0, Domain<Value>>,
-            other as *mut __tuple_leaf<0, Domain<Value>>,
-        );
-        __tuple_leaf::<1, MapImplValueVector>::construct_move_tuple_leaf(
-            rt::base_after::<__tuple_leaf<0, Domain<Value>>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, Domain<Value>>, _, _>(other),
-        );
-        __tuple_leaf::<2, MapImplStringMap>::construct_move_tuple_leaf(
-            &raw mut (*this).base___tuple_leaf__,
-            &raw mut (*other).base___tuple_leaf__,
-        );
-    }
-}
-
-impl TupleImplSimd128DomainUsize {
-    #[inline]
-    pub unsafe fn destroy_simd128(this: *mut Self) {
-        __tuple_leaf::<2, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf_);
-        __tuple_leaf::<0, Domain<Simd128>>::destroy_2(this as *mut __tuple_leaf<0, Domain<Simd128>>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_simd128(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut Domain<Simd128>,
-        __args_2: *mut Domain<Simd128>,
-        __args_3: *mut Domain<Simd128>,
-    ) {
-        __tuple_leaf::<0, Domain<Simd128>>::construct_with_move_domain(
-            this as *mut __tuple_leaf<0, Domain<Simd128>>,
-            __args,
-        );
-        __tuple_leaf::<1, Domain<Simd128>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf_, __args_2);
-        __tuple_leaf::<2, Domain<Simd128>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf__, __args_3);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_simd128(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, Domain<Simd128>>,
-            other as *const __tuple_leaf<0, Domain<Simd128>>,
-        );
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf_, &raw const (*other).base___tuple_leaf_);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_simd128(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, Domain<Simd128>>::construct_move_tuple_leaf(
-            this as *mut __tuple_leaf<0, Domain<Simd128>>,
-            other as *mut __tuple_leaf<0, Domain<Simd128>>,
-        );
-        __tuple_leaf::<1, Domain<Simd128>>::construct_move_tuple_leaf(
-            &raw mut (*this).base___tuple_leaf_,
-            &raw mut (*other).base___tuple_leaf_,
-        );
-        __tuple_leaf::<2, Domain<Simd128>>::construct_move_tuple_leaf(
-            &raw mut (*this).base___tuple_leaf__,
-            &raw mut (*other).base___tuple_leaf__,
-        );
-    }
-}
-
-impl __tuple_impl_3<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> {
-    #[inline]
-    pub unsafe fn destroy_struct_type(this: *mut Self) {
-        __tuple_leaf::<2, AggregateOfImplYes>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, AggregateOfImplFieldType>::destroy(rt::base_after::<
-            __tuple_leaf<0, AggregateOfImplValType>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, AggregateOfImplValType>);
-    }
-}
-
-impl TupleImplFloat32 {
-    #[inline]
-    pub unsafe fn destroy_float32(this: *mut Self) {
-        __tuple_leaf::<2, Domain<Float32>>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, Domain<Float32>>::destroy_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-        );
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_wasm_opcode(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut Domain<Float32>,
-        __args_3: *mut Domain<Float32>,
-    ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, Domain<Float32>>::construct_with_move_domain(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::<2, Domain<Float32>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf__, __args_3);
-    }
-}
-
-impl
-    __tuple_impl_3<
-        SequenceContainerOfImplSourceModuleSpec,
-        SequenceContainerOfImplSyntheticModuleKind,
-        SequenceContainerOfImplDriverActionSpec,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy_synthetic_module_kind(this: *mut Self) {
-        __tuple_leaf::<2, SequenceContainerOfImplDriverActionSpec>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, SequenceContainerOfImplSyntheticModuleKind>::destroy(rt::base_after::<
-            __tuple_leaf<0, SequenceContainerOfImplSourceModuleSpec>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy_3(this as *mut __tuple_leaf<0, SequenceContainerOfImplSourceModuleSpec>);
-    }
-}
-
-impl TupleImplElementOfImplCorpusTypeListU8 {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        TupleLeafElementOfImplCorpusTypeListListElementOfImplCorpusType::destroy_2(
-            &raw mut (*this).base___tuple_leaf__,
-        );
-        TupleLeafElementOfImplCorpusTypeListElementOfImplCorpusType::destroy_2(rt::base_after::<
-            TupleLeafU8ListTupleU8,
-            _,
-            _,
-        >(this));
-        TupleLeafU8ListTupleU8::destroy(this as *mut TupleLeafU8ListTupleU8);
     }
 }
 
 impl __tuple_impl_3<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8> {
     #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type_optional(this: *mut Self) {
-        __tuple_leaf::<2, OptionalElementOfImplCorpusTypeListU8>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, OptionalElementOfImplCorpusTypeList>::destroy_2(rt::base_after::<
-            __tuple_leaf<0, OptionalU8ListTuple>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, OptionalU8ListTuple>);
+    pub unsafe fn destroy_u8(&self) {
+        self.base___tuple_leaf__.destroy();
+        rt::base_after!(self.p(), __tuple_leaf<0, OptionalU8ListTuple>, __tuple_leaf<1, OptionalElementOfImplCorpusTypeList>).destroy_1();
+        __tuple_leaf::<0, OptionalU8ListTuple>::destroy(self);
     }
 }
 
-impl TupleImplMember {
+impl __tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure> {
     #[inline]
-    pub unsafe fn destroy_member(this: *mut Self) {
-        TupleLeafThreadStruct::destroy_thread_struct(this as *mut TupleLeafThreadStruct);
-    }
-
-    #[inline]
-    pub unsafe fn with___forward_args_member(
-        p1: __forward_args,
-        __args: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __args_2: *mut rt::MemberFn,
-        __args_3: *mut *mut __async_assoc_state,
-    ) -> Self {
-        Self {
-            base___tuple_leaf: TupleLeafThreadStruct::with_value_2(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_3(__args_2),
-            base___tuple_leaf__: __tuple_leaf::with_value(*__args_3),
-        }
-    }
-}
-
-impl TupleImplF64Matcher {
-    #[inline]
-    pub unsafe fn destroy_f64(this: *mut Self) {
-        __tuple_leaf::<2, Matcher<*const SourceLocation, SourceLocation>>::destroy_2(
-            &raw mut (*this).base___tuple_leaf__,
-        );
-        __tuple_leaf::<1, Matcher<f64>>::destroy_2(rt::base_after::<TupleLeafTaskMatcher, _, _>(this));
-        TupleLeafTaskMatcher::destroy_task(this as *mut TupleLeafTaskMatcher);
-    }
-}
-
-impl TupleImplNodeMatcherU32 {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) {
-        __tuple_leaf::<2, Matcher<u32>>::destroy_2(&raw mut (*this).base___tuple_leaf__);
-        __tuple_leaf::<1, Matcher<*mut Node>>::destroy_2(rt::base_after::<__tuple_leaf<0, Matcher<*mut Node>>, _, _>(
-            this,
-        ));
-        __tuple_leaf::<0, Matcher<*mut Node>>::destroy_2(this as *mut __tuple_leaf<0, Matcher<*mut Node>>);
-    }
-}
-
-impl __tuple_impl<Domain<Simd128>, Domain<Simd128>> {
-    #[inline]
-    pub unsafe fn destroy_simd128(this: *mut Self) {
-        __tuple_leaf::<1, Domain<Simd128>>::destroy_2(&raw mut (*this).base___tuple_leaf_);
-        __tuple_leaf::<0, Domain<Simd128>>::destroy_2(this as *mut __tuple_leaf<0, Domain<Simd128>>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_simd128(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut Domain<Simd128>,
-        __args_2: *mut Domain<Simd128>,
-    ) {
-        __tuple_leaf::<0, Domain<Simd128>>::construct_with_move_domain(
-            this as *mut __tuple_leaf<0, Domain<Simd128>>,
-            __args,
-        );
-        __tuple_leaf::<1, Domain<Simd128>>::construct_with_move_domain(&raw mut (*this).base___tuple_leaf_, __args_2);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_simd128(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, Domain<Simd128>>::construct_move_tuple_leaf(
-            this as *mut __tuple_leaf<0, Domain<Simd128>>,
-            other as *mut __tuple_leaf<0, Domain<Simd128>>,
-        );
-        __tuple_leaf::<1, Domain<Simd128>>::construct_move_tuple_leaf(
-            &raw mut (*this).base___tuple_leaf_,
-            &raw mut (*other).base___tuple_leaf_,
-        );
-    }
-}
-
-impl __tuple_impl<AggregateOfImpl_2, MapImplSharedFlag> {
-    #[inline]
-    pub unsafe fn destroy_constructor_of_closure(this: *mut Self) {
-        __tuple_leaf::<1, MapImplSharedFlag>::destroy(rt::base_after::<__tuple_leaf<0, AggregateOfImpl_2>, _, _>(this));
-        __tuple_leaf::<0, AggregateOfImpl_2>::destroy_2(this as *mut __tuple_leaf<0, AggregateOfImpl_2>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_constructor_of_closure(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut AggregateOfImpl_2,
-        __args_2: *mut MapImplSharedFlag,
-    ) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::construct_with_move_num_type(
-            this as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-            __args,
-        );
-        __tuple_leaf::<1, MapImplSharedFlag>::construct_with_move(
-            rt::base_after::<__tuple_leaf<0, AggregateOfImpl_2>, _, _>(this),
-            __args_2,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_num_type(this: *mut Self, other: *const Self) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::construct_copy_num_type(
-            this as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-            other as *const __tuple_leaf<0, AggregateOfImpl_2>,
-        );
-        __tuple_leaf::construct_copy(
-            rt::base_after::<__tuple_leaf<0, AggregateOfImpl_2>, _, _>(this),
-            (other as *const u8).add(size_of::<__tuple_leaf<0, AggregateOfImpl_2>>())
-                as *const __tuple_leaf<1, MapImplSharedFlag>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_num_type(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::construct_move_0(
-            this as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-            other as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-        );
-        __tuple_leaf::<1, MapImplSharedFlag>::construct_move(
-            rt::base_after::<__tuple_leaf<0, AggregateOfImpl_2>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, AggregateOfImpl_2>, _, _>(other),
-        );
-    }
-}
-
-impl __tuple_impl<ElementOfImplWasmOpcode, Domain<Float32>> {
-    #[inline]
-    pub unsafe fn destroy_float32(this: *mut Self) {
-        __tuple_leaf::<1, Domain<Float32>>::destroy_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-        );
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_float32(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut ElementOfImplWasmOpcode,
-        __args_2: *mut Domain<Float32>,
-    ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>, __args);
-        __tuple_leaf::<1, Domain<Float32>>::construct_with_move_domain(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            __args_2,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_wasm_opcode(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>);
-        __tuple_leaf::<1, Domain<Float32>>::construct_move_tuple_leaf(
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(other),
-        );
-    }
-}
-
-impl __tuple_impl<SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>> {
-    #[inline]
-    pub unsafe fn destroy_bool(this: *mut Self) {
-        __tuple_leaf::<1, ElementOfImpl<bool, VectorBool>>::destroy(rt::base_after::<
-            __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>,
-            _,
-            _,
-        >(this));
-        __tuple_leaf::<0, SequenceContainerOfImplConstructorOfClosureSubType>::destroy_sub_type(
-            this as *mut __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>,
-        );
-    }
-}
-
-impl TupleImplSourceLocationMatcherIdleTask {
-    #[inline]
-    pub unsafe fn destroy_source_location(this: *mut Self) {
-        __tuple_leaf::<1, Matcher<*const SourceLocation, SourceLocation>>::destroy_2(
-            &raw mut (*this).base___tuple_leaf_,
-        );
-        TupleLeafIdleTaskMatcher::destroy_idle_task(this as *mut TupleLeafIdleTaskMatcher);
-    }
-}
-
-impl TupleImplSourceLocationMatcherTask {
-    #[inline]
-    pub unsafe fn destroy_source_location(this: *mut Self) {
-        __tuple_leaf::<1, Matcher<*const SourceLocation, SourceLocation>>::destroy_2(
-            &raw mut (*this).base___tuple_leaf_,
-        );
-        TupleLeafTaskMatcher::destroy_task(this as *mut TupleLeafTaskMatcher);
-    }
-}
-
-impl __tuple_impl<Matcher<*mut Isolate>, Matcher<u32>> {
-    #[inline]
-    pub unsafe fn destroy_u32(this: *mut Self) {
-        __tuple_leaf::<1, Matcher<u32>>::destroy_2(&raw mut (*this).base___tuple_leaf_);
-        __tuple_leaf::<0, Matcher<*mut Isolate>>::destroy_isolate(this as *mut __tuple_leaf<0, Matcher<*mut Isolate>>);
-    }
-}
-
-impl TupleImplObjectMatcher {
-    #[inline]
-    pub unsafe fn destroy_object(this: *mut Self) {
-        __tuple_leaf::<1, Matcher<Local<Object>>>::destroy_object(&raw mut (*this).base___tuple_leaf_);
-        __tuple_leaf::<0, Matcher<*mut Isolate>>::destroy_isolate(this as *mut __tuple_leaf<0, Matcher<*mut Isolate>>);
-    }
-}
-
-impl TupleImplSharedArrayBufferMatcher {
-    #[inline]
-    pub unsafe fn destroy_shared_array_buffer(this: *mut Self) {
-        __tuple_leaf::<1, Matcher<Local<SharedArrayBuffer>>>::destroy_shared_array_buffer(
-            &raw mut (*this).base___tuple_leaf_,
-        );
-        __tuple_leaf::<0, Matcher<*mut Isolate>>::destroy_isolate(this as *mut __tuple_leaf<0, Matcher<*mut Isolate>>);
-    }
-}
-
-impl __tuple_impl<Matcher<*mut Node>, Matcher<*mut Node>> {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) {
-        __tuple_leaf::<1, Matcher<*mut Node>>::destroy_2(&raw mut (*this).base___tuple_leaf_);
-        __tuple_leaf::<0, Matcher<*mut Node>>::destroy_2(this as *mut __tuple_leaf<0, Matcher<*mut Node>>);
-    }
-}
-
-impl __tuple_impl_7<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure> {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_leaf::destroy(this as *mut __tuple_leaf<0, ParamGenerator<path>>);
-    }
+    pub unsafe fn destroy(&self) { __tuple_leaf::<0, ParamGenerator<path>>::destroy(self); }
 
     #[inline]
     pub unsafe fn new(
         p1: __forward_args,
-        __args: *mut ParamGenerator<path>,
-        __args_2: *mut GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure,
+        __args: Ptr<ParamGenerator<path>>,
+        __args_2: Ptr<GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
     ) -> Self {
-        let this = Self { base: __tuple_leaf::with_value_5::<()>(__args), _of: PhantomData };
+        let this = Self { base: __tuple_leaf::with_value_2(__args), _of: PhantomData };
         _ = TupleLeafTrue::<1, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>::new(__args_2);
         this
     }
 }
 
-impl TupleImplUsize<Domain<Value>> {
-    #[inline]
-    pub unsafe fn destroy_value(this: *mut Self) { __tuple_leaf::destroy(this as *mut __tuple_leaf<0, Domain<Value>>); }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_value(this: *mut Self, p1: __forward_args, __args: *mut Domain<Value>) {
-        __tuple_leaf::<0, Domain<Value>>::construct_with_move_domain(
-            this as *mut __tuple_leaf<0, Domain<Value>>,
-            __args,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_value(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, Domain<Value>>::construct_move_tuple_leaf(
-            this as *mut __tuple_leaf<0, Domain<Value>>,
-            other as *mut __tuple_leaf<0, Domain<Value>>,
-        );
-    }
-}
-
-impl TupleImplUsize<AggregateOfImplConstructorOfClosure> {
-    #[inline]
-    pub unsafe fn destroy_field_type_aggregate_of_impl(this: *mut Self) {
-        __tuple_leaf::<0, AggregateOfImplConstructorOfClosure>::destroy_field_type(
-            this as *mut __tuple_leaf<0, AggregateOfImplConstructorOfClosure>,
-        );
-    }
-}
-
-impl TupleImplUsize<AggregateOfImpl_2> {
-    #[inline]
-    pub unsafe fn destroy_num_type(this: *mut Self) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::destroy_2(this as *mut __tuple_leaf<0, AggregateOfImpl_2>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_forward_args_num_type(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut AggregateOfImpl_2,
-    ) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::construct_with_move_num_type(
-            this as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-            __args,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_num_type(this: *mut Self, other: *const Self) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::construct_copy_num_type(
-            this as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-            other as *const __tuple_leaf<0, AggregateOfImpl_2>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_num_type(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, AggregateOfImpl_2>::construct_move_0(
-            this as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-            other as *mut __tuple_leaf<0, AggregateOfImpl_2>,
-        );
-    }
-}
-
-impl TupleImplUsize<MapImplValue> {
-    #[inline]
-    pub unsafe fn destroy_fn_map_impl(this: *mut Self) {
-        __tuple_leaf::<0, MapImplValue>::destroy_2(this as *mut __tuple_leaf<0, MapImplValue>);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with___forward_args_fn(this: *mut Self, p1: __forward_args, __args: *mut MapImplValue) {
-        __tuple_leaf::construct_with_move_fn(this as *mut __tuple_leaf<0, MapImplValue>, __args);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_fn(this: *mut Self, other: *const Self) {
-        __tuple_leaf::<0, MapImplValue>::construct_copy_fn(
-            this as *mut __tuple_leaf<0, MapImplValue>,
-            other as *const __tuple_leaf<0, MapImplValue>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_fn(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::<0, MapImplValue>::construct_move_tuple_leaf(
-            this as *mut __tuple_leaf<0, MapImplValue>,
-            other as *mut __tuple_leaf<0, MapImplValue>,
-        );
-    }
-}
-
-impl TupleImplUsize<SequenceContainerOfImplFieldType> {
-    #[inline]
-    pub unsafe fn destroy_field_type_vector(this: *mut Self) {
-        __tuple_leaf::<0, SequenceContainerOfImplFieldType>::destroy_2(
-            this as *mut __tuple_leaf<0, SequenceContainerOfImplFieldType>,
-        );
-    }
-}
-
-impl
-    TupleImplUsize<
-        list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        TupleLeafElementOfImplCorpusTypeListVariant::destroy_2(
-            this as *mut TupleLeafElementOfImplCorpusTypeListVariant,
-        );
-    }
-}
-
-impl TupleImplUsize<OptionalElementOfImplCorpusTypeVariantList> {
-    #[inline]
-    pub unsafe fn destroy_tuple(this: *mut Self) {
-        __tuple_leaf::<0, OptionalElementOfImplCorpusTypeVariantList>::destroy_2(
-            this as *mut __tuple_leaf<0, OptionalElementOfImplCorpusTypeVariantList>,
-        );
-    }
-}
-
-impl TupleImplUsize<OptionalU8TupleList> {
-    #[inline]
-    pub unsafe fn destroy_u8_optional(this: *mut Self) {
-        __tuple_leaf::<0, OptionalU8TupleList>::destroy_u8_optional(this as *mut __tuple_leaf<0, OptionalU8TupleList>);
-    }
-}
-
-impl TupleImplUsize<TupleU8ListTupleU8> {
-    #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        __tuple_leaf::<0, TupleU8ListTupleU8>::destroy_u8(this as *mut __tuple_leaf<0, TupleU8ListTupleU8>);
-    }
-}
-
 impl TupleImplUsize<vector<Module, allocator<Module>>> {
     #[inline]
-    pub unsafe fn destroy_module(this: *mut Self) {
-        TupleLeafModuleModule::destroy_module(this as *mut TupleLeafModuleModule);
-    }
+    pub unsafe fn destroy_usize(&self) { TupleLeafModuleModule::destroy_0(self); }
 }
 
-impl TupleImplUsize<Matcher<EmbedderStackState>> {
-    #[inline]
-    pub unsafe fn destroy_embedder_stack_state(this: *mut Self) {
-        __tuple_leaf::<0, Matcher<EmbedderStackState>>::destroy_embedder_stack_state(
-            this as *mut __tuple_leaf<0, Matcher<EmbedderStackState>>,
-        );
-    }
-}
-
-impl TupleImplUsize<Matcher<GCConfig>> {
-    #[inline]
-    pub unsafe fn destroy_gc_config(this: *mut Self) {
-        __tuple_leaf::<0, Matcher<GCConfig>>::destroy_gc_config(this as *mut __tuple_leaf<0, Matcher<GCConfig>>);
-    }
-}
-
-impl TupleImplUsize<Matcher<f64>> {
-    #[inline]
-    pub unsafe fn destroy_f64(this: *mut Self) {
-        __tuple_leaf::<0, Matcher<f64>>::destroy_2(this as *mut __tuple_leaf<0, Matcher<f64>>);
-    }
-}
-
-impl TupleImplUsize<Matcher<usize>> {
-    #[inline]
-    pub unsafe fn destroy_usize(this: *mut Self) {
-        __tuple_leaf::<0, Matcher<usize>>::destroy_usize(this as *mut __tuple_leaf<0, Matcher<usize>>);
-    }
-}
-
-impl TupleImplUsize<Matcher<*mut Isolate>> {
-    #[inline]
-    pub unsafe fn destroy_isolate(this: *mut Self) {
-        __tuple_leaf::<0, Matcher<*mut Isolate>>::destroy_isolate(this as *mut __tuple_leaf<0, Matcher<*mut Isolate>>);
-    }
-}
-
-impl TupleImplUsize<Matcher<FunctionRef<unsafe fn(usize) -> bool>>> {
-    #[inline]
-    pub unsafe fn destroy_fn_function_ref(this: *mut Self) {
-        TupleLeafFnFunctionRef::destroy_fn_function_ref(this as *mut TupleLeafFnFunctionRef);
-    }
-}
-
-impl TupleImplUsize<Matcher<*mut Node>> {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) {
-        __tuple_leaf::<0, Matcher<*mut Node>>::destroy_2(this as *mut __tuple_leaf<0, Matcher<*mut Node>>);
-    }
-}
-
-impl __tuple_impl_9<optional<u8>> {
+impl __tuple_impl_9<optional_2<u8>> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::<0, optional<u8>>::new(),
-            base___tuple_leaf_: __tuple_leaf::<1, optional<u8>>::new(),
-            base___tuple_leaf__: __tuple_leaf::<2, optional<u8>>::new(),
-            base___tuple_leaf___: __tuple_leaf::<3, optional<u8>>::new(),
-            base___tuple_leaf____: __tuple_leaf::<4, optional<u8>>::new(),
-            base___tuple_leaf_____: __tuple_leaf::<5, optional<u8>>::new(),
-            base___tuple_leaf______: __tuple_leaf::<6, optional<u8>>::new(),
-            base___tuple_leaf_______: __tuple_leaf::<7, optional<u8>>::new(),
-            base___tuple_leaf________: __tuple_leaf::<8, optional<u8>>::new(),
-            base___tuple_leaf_________: __tuple_leaf::<9, optional<u8>>::new(),
-            base___tuple_leaf__________: __tuple_leaf::<10, optional<u8>>::new(),
-            base___tuple_leaf___________: __tuple_leaf::<11, optional<u8>>::new(),
-            base___tuple_leaf____________: __tuple_leaf::<12, optional<u8>>::new(),
-            base___tuple_leaf_____________: __tuple_leaf::<13, optional<u8>>::new(),
-            base___tuple_leaf______________: __tuple_leaf::<14, optional<u8>>::new(),
-            base___tuple_leaf_______________: __tuple_leaf::<15, optional<u8>>::new(),
+            base___tuple_leaf: __tuple_leaf::new(),
+            base___tuple_leaf_: __tuple_leaf::new(),
+            base___tuple_leaf__: __tuple_leaf::new(),
+            base___tuple_leaf___: __tuple_leaf::new(),
+            base___tuple_leaf____: __tuple_leaf::new(),
+            base___tuple_leaf_____: __tuple_leaf::new(),
+            base___tuple_leaf______: __tuple_leaf::new(),
+            base___tuple_leaf_______: __tuple_leaf::new(),
+            base___tuple_leaf________: __tuple_leaf::new(),
+            base___tuple_leaf_________: __tuple_leaf::new(),
+            base___tuple_leaf__________: __tuple_leaf::new(),
+            base___tuple_leaf___________: __tuple_leaf::new(),
+            base___tuple_leaf____________: __tuple_leaf::new(),
+            base___tuple_leaf_____________: __tuple_leaf::new(),
+            base___tuple_leaf______________: __tuple_leaf::new(),
+            base___tuple_leaf_______________: __tuple_leaf::new(),
         }
+    }
+}
+
+impl TupleImplElementOfImplCorpusTypeOptionalCopyableAnyTuple {
+    #[inline]
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<__tuple_leaf<0, optional_2<usize>>>().m() = __tuple_leaf::new();
+        *rt::base_after!(self.p(), __tuple_leaf<0, optional_2<usize>>, __tuple_leaf<1, optional_2<usize>>).m() =
+            __tuple_leaf::new();
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, optional_2<usize>>::new();
+        self.base___tuple_leaf___.construct();
+        self.m().base___tuple_leaf____ = TupleLeafU8Optional4::new();
+        self.m().base___tuple_leaf_____ = TupleLeafU8Optional5::new();
+        self.m().base___tuple_leaf______ = TupleLeafU8Optional6::new();
+        self.m().base___tuple_leaf_______ = TupleLeafU8Optional7::new();
+        self.m().base___tuple_leaf________ = TupleLeafU8Optional8::new();
+        self.m().base___tuple_leaf_________ = TupleLeafU8Optional9::new();
+        self.m().base___tuple_leaf__________ = __tuple_leaf::<10, optional_2<i32>>::new();
+        self.m().base___tuple_leaf___________ = __tuple_leaf::<11, optional_2<bool>>::new();
     }
 }
 
 impl TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeOptional {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut __tuple_leaf<0, optional<usize>>) = __tuple_leaf::<0, optional<usize>>::new();
-        *rt::base_after::<__tuple_leaf<0, optional<usize>>, _, __tuple_leaf<1, optional<usize>>>(this) =
-            __tuple_leaf::<1, optional<usize>>::new();
-        (*this).base___tuple_leaf__ = __tuple_leaf::<2, optional<usize>>::new();
-        (*this).base___tuple_leaf___ = __tuple_leaf::<3, optional<usize>>::new();
-        (*this).base___tuple_leaf____ = __tuple_leaf::new_2();
-        (*this).base___tuple_leaf_____ = __tuple_leaf::new_2();
-        (*this).base___tuple_leaf______ = __tuple_leaf::<6, optional<u8>>::new();
-        (*this).base___tuple_leaf_______ = __tuple_leaf::<7, optional<i32>>::new();
-        (*this).base___tuple_leaf________ = __tuple_leaf::<8, optional<bool>>::new();
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<__tuple_leaf<0, optional_2<usize>>>().m() = __tuple_leaf::new();
+        *rt::base_after!(self.p(), __tuple_leaf<0, optional_2<usize>>, __tuple_leaf<1, optional_2<usize>>).m() =
+            __tuple_leaf::new();
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, optional_2<usize>>::new();
+        self.m().base___tuple_leaf___ = __tuple_leaf::<3, optional_2<usize>>::new();
+        self.m().base___tuple_leaf____ = __tuple_leaf::<4, OptionalCopyableAnyTupleCopyableAny>::new();
+        self.m().base___tuple_leaf_____ = __tuple_leaf::<5, OptionalElementOfImplCorpusTypeVariantI32>::new();
+        self.m().base___tuple_leaf______ = __tuple_leaf::<6, optional_2<u8>>::new();
+        self.m().base___tuple_leaf_______ = __tuple_leaf::<7, optional_2<i32>>::new();
+        self.m().base___tuple_leaf________ = __tuple_leaf::<8, optional_2<bool>>::new();
+    }
+}
+
+impl TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeTuple {
+    #[inline]
+    pub unsafe fn new() -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::new(),
+            base___tuple_leaf_: __tuple_leaf::new(),
+            base___tuple_leaf__: __tuple_leaf::new(),
+            base___tuple_leaf___: __tuple_leaf::new(),
+            base___tuple_leaf____: __tuple_leaf::new(),
+        }
+    }
+}
+
+impl TupleImplCopyableAnyOptional {
+    #[inline]
+    pub unsafe fn new_usize() -> Self {
+        let mut this = Self {
+            base___tuple_leaf: rt::room!(__tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>),
+            base___tuple_leaf_: rt::room!(__tuple_leaf<1, OptionalCopyableAny>),
+            base___tuple_leaf__: rt::room!(__tuple_leaf<2, optional_2<i32>>),
+            base___tuple_leaf___: rt::room!(__tuple_leaf<3, optional_2<bool>>),
+        };
+        __tuple_leaf::<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>::construct(&this);
+        *rt::base_after!(this.p(), __tuple_leaf<0, OptionalCopyableAnyTupleCopyableAnyCopyableAny>, __tuple_leaf<1, OptionalCopyableAny>).m() = __tuple_leaf::new();
+        this.base___tuple_leaf__ = __tuple_leaf::<2, optional_2<i32>>::new();
+        this.base___tuple_leaf___ = __tuple_leaf::<3, optional_2<bool>>::new();
+        this
     }
 }
 
@@ -2303,14 +1219,11 @@ impl TupleImplBoolOptional {
     pub unsafe fn new_usize() -> Self {
         let mut this = Self {
             base___tuple_leaf: rt::room!(TupleLeafElementOfImplCorpusTypeOptional),
-            base___tuple_leaf_: rt::room!(__tuple_leaf<1, optional<bool>>),
+            base___tuple_leaf_: rt::room!(__tuple_leaf<1, optional_2<bool>>),
         };
-        TupleLeafElementOfImplCorpusTypeOptional::construct(
-            &raw mut this as *mut TupleLeafElementOfImplCorpusTypeOptional,
-        );
-        *rt::base_after::<TupleLeafElementOfImplCorpusTypeOptional, _, __tuple_leaf<1, optional<bool>>>(
-            &raw mut this,
-        ) = __tuple_leaf::<1, optional<bool>>::new();
+        TupleLeafElementOfImplCorpusTypeOptional::construct(&this);
+        *rt::base_after!(this.p(), TupleLeafElementOfImplCorpusTypeOptional, __tuple_leaf<1, optional_2<bool>>).m() =
+            __tuple_leaf::new();
         this
     }
 }
@@ -2351,15 +1264,82 @@ impl __tuple_impl_10<ElementOfImplCorpusType, u8, bool> {
     }
 }
 
+impl TupleImplElementOfImplCorpusTypeU8CopyableAny {
+    #[inline]
+    pub unsafe fn construct_with___forward_args(
+        &self,
+        p1: __forward_args,
+        __args: ElementOfImplCorpusType,
+        __args_2: ElementOfImplCorpusType,
+        __args_3: ElementOfImplCorpusType,
+        __args_4: Ptr<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>,
+        __args_5: Ptr<array<u8, 16>>,
+        __args_6: Ptr<array<u8, 16>>,
+        __args_7: Ptr<array<u8, 16>>,
+        __args_8: Ptr<array<u8, 16>>,
+        __args_9: Ptr<array<u8, 16>>,
+        __args_10: Ptr<array<u8, 16>>,
+        __args_11: Ptr<i32>,
+        __args_12: Ptr<bool>,
+    ) {
+        *self.p().cast::<__tuple_leaf<0, usize>>().m() = __tuple_leaf::with_value(__args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, usize>, __tuple_leaf<1, usize>).m() =
+            __tuple_leaf::with_value(__args_2);
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, usize>::with_value(__args_3);
+        self.base___tuple_leaf___.construct_with_move(__args_4);
+        self.m().base___tuple_leaf____ = __tuple_leaf::<4, array<u8, 16>>::with_value(*__args_5);
+        self.m().base___tuple_leaf_____ = __tuple_leaf::<5, array<u8, 16>>::with_value(*__args_6);
+        self.m().base___tuple_leaf______ = __tuple_leaf::<6, array<u8, 16>>::with_value(*__args_7);
+        self.m().base___tuple_leaf_______ = __tuple_leaf::<7, array<u8, 16>>::with_value(*__args_8);
+        self.m().base___tuple_leaf________ = __tuple_leaf::<8, array<u8, 16>>::with_value(*__args_9);
+        self.m().base___tuple_leaf_________ = __tuple_leaf::<9, array<u8, 16>>::with_value(*__args_10);
+        self.m().base___tuple_leaf__________ = __tuple_leaf::<10, i32>::with_value(*__args_11);
+        self.m().base___tuple_leaf___________ = __tuple_leaf::<11, bool>::with_value(*__args_12);
+    }
+
+    #[inline]
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, usize>>().m() = other.base___tuple_leaf;
+        *rt::base_after!(self.p(), __tuple_leaf<0, usize>, __tuple_leaf<1, usize>).m() = other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
+        self.m().base___tuple_leaf___ = TupleLeafCopyableAnyTuple3CopyableAny::new_copy(other.base___tuple_leaf___.p());
+        self.m().base___tuple_leaf____ = other.base___tuple_leaf____;
+        self.m().base___tuple_leaf_____ = other.base___tuple_leaf_____;
+        self.m().base___tuple_leaf______ = other.base___tuple_leaf______;
+        self.m().base___tuple_leaf_______ = other.base___tuple_leaf_______;
+        self.m().base___tuple_leaf________ = other.base___tuple_leaf________;
+        self.m().base___tuple_leaf_________ = other.base___tuple_leaf_________;
+        self.m().base___tuple_leaf__________ = other.base___tuple_leaf__________;
+        self.m().base___tuple_leaf___________ = other.base___tuple_leaf___________;
+    }
+
+    #[inline]
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, usize>>().m() = other.base___tuple_leaf;
+        *rt::base_after!(self.p(), __tuple_leaf<0, usize>, __tuple_leaf<1, usize>).m() = other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
+        self.m().base___tuple_leaf___ =
+            TupleLeafCopyableAnyTuple3CopyableAny::new_move_2(other.base___tuple_leaf___.p());
+        self.m().base___tuple_leaf____ = other.base___tuple_leaf____;
+        self.m().base___tuple_leaf_____ = other.base___tuple_leaf_____;
+        self.m().base___tuple_leaf______ = other.base___tuple_leaf______;
+        self.m().base___tuple_leaf_______ = other.base___tuple_leaf_______;
+        self.m().base___tuple_leaf________ = other.base___tuple_leaf________;
+        self.m().base___tuple_leaf_________ = other.base___tuple_leaf_________;
+        self.m().base___tuple_leaf__________ = other.base___tuple_leaf__________;
+        self.m().base___tuple_leaf___________ = other.base___tuple_leaf___________;
+    }
+}
+
 impl TupleImplWasmOpcodeU8ArraySimd128 {
     #[inline]
     pub unsafe fn construct_with___forward_args(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
         __args: WasmOpcode,
         __args_2: WasmOpcode,
         __args_3: WasmOpcode,
-        __args_4: *mut array<Simd128, 4>,
+        __args_4: Ptr<array<Simd128, 4>>,
         __args_5: array<u8, 16>,
         __args_6: array<u8, 16>,
         __args_7: array<u8, 16>,
@@ -2369,41 +1349,41 @@ impl TupleImplWasmOpcodeU8ArraySimd128 {
         __args_11: i32,
         __args_12: bool,
     ) {
-        *(this as *mut __tuple_leaf<0, u32>) = __tuple_leaf::with_value(__args);
-        *rt::base_after::<__tuple_leaf<0, u32>, _, __tuple_leaf<1, u32>>(this) = __tuple_leaf::with_value(__args_2);
-        (*this).base___tuple_leaf__ = __tuple_leaf::with_value(__args_3);
-        __tuple_leaf::construct_with_move_3(&raw mut (*this).base___tuple_leaf___, __args_4);
-        (*this).base___tuple_leaf____ = __tuple_leaf::with_value(__args_5);
-        (*this).base___tuple_leaf_____ = __tuple_leaf::with_value(__args_6);
-        (*this).base___tuple_leaf______ = __tuple_leaf::with_value(__args_7);
-        (*this).base___tuple_leaf_______ = __tuple_leaf::with_value(__args_8);
-        (*this).base___tuple_leaf________ = __tuple_leaf::with_value(__args_9);
-        (*this).base___tuple_leaf_________ = __tuple_leaf::with_value(__args_10);
-        (*this).base___tuple_leaf__________ = __tuple_leaf::with_value(__args_11);
-        (*this).base___tuple_leaf___________ = __tuple_leaf::with_value(__args_12);
+        *self.p().cast::<__tuple_leaf<0, u32>>().m() = __tuple_leaf::with_value(__args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, u32>, __tuple_leaf<1, u32>).m() = __tuple_leaf::with_value(__args_2);
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, u32>::with_value(__args_3);
+        self.base___tuple_leaf___.construct_with_move_2(__args_4);
+        self.m().base___tuple_leaf____ = __tuple_leaf::<4, array<u8, 16>>::with_value(__args_5);
+        self.m().base___tuple_leaf_____ = __tuple_leaf::<5, array<u8, 16>>::with_value(__args_6);
+        self.m().base___tuple_leaf______ = __tuple_leaf::<6, array<u8, 16>>::with_value(__args_7);
+        self.m().base___tuple_leaf_______ = __tuple_leaf::<7, array<u8, 16>>::with_value(__args_8);
+        self.m().base___tuple_leaf________ = __tuple_leaf::<8, array<u8, 16>>::with_value(__args_9);
+        self.m().base___tuple_leaf_________ = __tuple_leaf::<9, array<u8, 16>>::with_value(__args_10);
+        self.m().base___tuple_leaf__________ = __tuple_leaf::<10, i32>::with_value(__args_11);
+        self.m().base___tuple_leaf___________ = __tuple_leaf::<11, bool>::with_value(__args_12);
     }
 }
 
 impl TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny {
     #[inline]
-    pub unsafe fn new_element_of_impl_corpus_type(
+    pub unsafe fn new(
         p1: __forward_args,
         __args: ElementOfImplCorpusType,
         __args_2: ElementOfImplCorpusType,
         __args_3: ElementOfImplCorpusType,
         __args_4: ElementOfImplCorpusType,
-        __args_5: *mut TupleCopyableAnyCopyableAny,
-        __args_6: *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-        __args_7: *mut u8,
-        __args_8: *mut i32,
-        __args_9: *mut bool,
+        __args_5: Ptr<TupleCopyableAnyCopyableAny>,
+        __args_6: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>,
+        __args_7: Ptr<u8>,
+        __args_8: Ptr<i32>,
+        __args_9: Ptr<bool>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
             base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
             base___tuple_leaf__: __tuple_leaf::with_value(__args_3),
             base___tuple_leaf___: __tuple_leaf::with_value(__args_4),
-            base___tuple_leaf____: __tuple_leaf::with_value_2(__args_5),
+            base___tuple_leaf____: __tuple_leaf::<4, TupleCopyableAnyCopyableAny>::with_value_copyable_any(__args_5),
             base___tuple_leaf_____: TupleLeafElementOfImplCorpusTypeVariant5ElementOfImplCorpusType::with_value(
                 *__args_6,
             ),
@@ -2414,45 +1394,47 @@ impl TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
-            base___tuple_leaf____: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf____),
-            base___tuple_leaf_____: (*other).base___tuple_leaf_____,
-            base___tuple_leaf______: (*other).base___tuple_leaf______,
-            base___tuple_leaf_______: (*other).base___tuple_leaf_______,
-            base___tuple_leaf________: (*other).base___tuple_leaf________,
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: other.base___tuple_leaf___,
+            base___tuple_leaf____: __tuple_leaf::new_copy(other.base___tuple_leaf____.p()),
+            base___tuple_leaf_____: other.base___tuple_leaf_____,
+            base___tuple_leaf______: other.base___tuple_leaf______,
+            base___tuple_leaf_______: other.base___tuple_leaf_______,
+            base___tuple_leaf________: other.base___tuple_leaf________,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
-            base___tuple_leaf____: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf____),
-            base___tuple_leaf_____: (*other).base___tuple_leaf_____,
-            base___tuple_leaf______: (*other).base___tuple_leaf______,
-            base___tuple_leaf_______: (*other).base___tuple_leaf_______,
-            base___tuple_leaf________: (*other).base___tuple_leaf________,
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: other.base___tuple_leaf___,
+            base___tuple_leaf____: __tuple_leaf::<4, TupleCopyableAnyCopyableAny>::new_move_copyable_any(
+                other.base___tuple_leaf____.p(),
+            ),
+            base___tuple_leaf_____: other.base___tuple_leaf_____,
+            base___tuple_leaf______: other.base___tuple_leaf______,
+            base___tuple_leaf_______: other.base___tuple_leaf_______,
+            base___tuple_leaf________: other.base___tuple_leaf________,
         }
     }
 }
 
 impl TupleImplWasmOpcodeU8Simd128 {
     #[inline]
-    pub unsafe fn new_wasm_opcode(
+    pub unsafe fn new(
         p1: __forward_args,
         __args: WasmOpcode,
         __args_2: WasmOpcode,
         __args_3: WasmOpcode,
         __args_4: WasmOpcode,
-        __args_5: *mut array<Simd128, 2>,
+        __args_5: Ptr<array<Simd128, 2>>,
         __args_6: i32,
         __args_7: u8,
         __args_8: i32,
@@ -2472,44 +1454,79 @@ impl TupleImplWasmOpcodeU8Simd128 {
     }
 }
 
-impl TupleImplI32ArbitraryImplBool {
+impl TupleImplElementOfImplCorpusTypeElementOfImplCorpusTypeU8 {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut ArbitraryImpl<i32>,
-        __args_2: *mut ArbitraryImpl<i32>,
-        __args_3: *mut SequenceContainerOfImplU8,
-        __args_4: *mut ArbitraryImplBool,
+        __args: Ptr<list<TupleU8ElementOfImplCorpusType, allocator<TupleU8ElementOfImplCorpusType>>>,
+        __args_2: Ptr<ElementOfImplCorpusType>,
+        __args_3: Ptr<u8>,
+        __args_4: Ptr<tuple<ElementOfImplCorpusType, ElementOfImplCorpusType, u8>>,
+        __args_5: Ptr<ListElementOfImplCorpusType>,
     ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ArbitraryImpl<i32>>, __args);
-        __tuple_leaf::<1, ArbitraryImpl<i32>>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, ArbitraryImpl<i32>>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        (*this).base___tuple_leaf___ = __tuple_leaf::with_value_2(__args_4);
+        TupleLeafU8ListU8::construct_with_move(self, __args);
+        *rt::base_after!(self.p(), TupleLeafU8ListU8, __tuple_leaf<1, usize>).m() = __tuple_leaf::with_value(*__args_2);
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, u8>::with_value(*__args_3);
+        self.m().base___tuple_leaf___ =
+            TupleLeafElementOfImplCorpusTypeTupleElementOfImplCorpusType::with_value_3(__args_4);
+        self.base___tuple_leaf____.construct_with_move(__args_5);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ArbitraryImpl<i32>>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ArbitraryImpl<i32>>);
-        *rt::base_after::<__tuple_leaf<0, ArbitraryImpl<i32>>, _, __tuple_leaf<1, ArbitraryImpl<i32>>>(this) =
-            __tuple_leaf::new_copy::<()>((other as *const u8).add(size_of::<__tuple_leaf<0, ArbitraryImpl<i32>>>())
-                as *const __tuple_leaf<1, ArbitraryImpl<i32>>);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf__, &raw const (*other).base___tuple_leaf__);
-        __tuple_leaf::construct_copy(&raw mut (*this).base___tuple_leaf___, &raw const (*other).base___tuple_leaf___);
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) {
+        TupleLeafU8ListU8::construct_copy(self, other.cast());
+        *rt::base_after!(self.p(), TupleLeafU8ListU8, __tuple_leaf<1, usize>).m() = other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
+        self.m().base___tuple_leaf___ = other.base___tuple_leaf___;
+        self.base___tuple_leaf____.construct_copy(other.base___tuple_leaf____.p());
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ArbitraryImpl<i32>>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ArbitraryImpl<i32>>);
-        *rt::base_after::<__tuple_leaf<0, ArbitraryImpl<i32>>, _, __tuple_leaf<1, ArbitraryImpl<i32>>>(this) =
-            __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, ArbitraryImpl<i32>>, _, _>(other));
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
-        (*this).base___tuple_leaf___ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___);
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        TupleLeafU8ListU8::construct_move(self, other.cast());
+        *rt::base_after!(self.p(), TupleLeafU8ListU8, __tuple_leaf<1, usize>).m() = other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
+        self.m().base___tuple_leaf___ = other.base___tuple_leaf___;
+        self.base___tuple_leaf____.construct_move(other.base___tuple_leaf____.p());
+    }
+}
+
+impl TupleImplUsize_2<CopyableAny, CopyableAny, CopyableAny, CopyableAny> {
+    #[inline]
+    pub unsafe fn with_forward_args_copyable_any(
+        p1: __forward_args,
+        __args: Ptr<CopyableAny>,
+        __args_2: Ptr<CopyableAny>,
+        __args_3: Ptr<CopyableAny>,
+        __args_4: Ptr<CopyableAny>,
+    ) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::with_value_2(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_2(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_2(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value_2(__args_4),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::<0, CopyableAny>::new_copy_2(other.cast()),
+            base___tuple_leaf_: __tuple_leaf::<1, CopyableAny>::new_copy_2(other.base___tuple_leaf_.p()),
+            base___tuple_leaf__: __tuple_leaf::<2, CopyableAny>::new_copy_2(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: __tuple_leaf::<3, CopyableAny>::new_copy_2(other.base___tuple_leaf___.p()),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::new_move(other.cast()),
+            base___tuple_leaf_: __tuple_leaf::new_move(other.base___tuple_leaf_.p()),
+            base___tuple_leaf__: __tuple_leaf::new_move(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: __tuple_leaf::new_move(other.base___tuple_leaf___.p()),
+        }
     }
 }
 
@@ -2519,8 +1536,8 @@ impl TupleImplUsize_2<ElementOfImplCorpusType, ElementOfImplCorpusType, Copyable
         p1: __forward_args,
         __args: ElementOfImplCorpusType,
         __args_2: ElementOfImplCorpusType,
-        __args_3: *mut CopyableAny,
-        __args_4: *mut CopyableAny,
+        __args_3: Ptr<CopyableAny>,
+        __args_4: Ptr<CopyableAny>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -2531,22 +1548,22 @@ impl TupleImplUsize_2<ElementOfImplCorpusType, ElementOfImplCorpusType, Copyable
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__),
-            base___tuple_leaf___: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf___),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: __tuple_leaf::<2, CopyableAny>::new_copy_2(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: __tuple_leaf::<3, CopyableAny>::new_copy_2(other.base___tuple_leaf___.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__),
-            base___tuple_leaf___: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: __tuple_leaf::new_move(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: __tuple_leaf::new_move(other.base___tuple_leaf___.p()),
         }
     }
 }
@@ -2557,8 +1574,8 @@ impl TupleImplI32_4U8 {
         p1: __forward_args,
         __args: i32,
         __args_2: i32,
-        __args_3: *mut vector<u8, allocator<u8>>,
-        __args_4: *mut bool,
+        __args_3: Ptr<vector<u8, allocator<u8>>>,
+        __args_4: Ptr<bool>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -2569,22 +1586,22 @@ impl TupleImplI32_4U8 {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: TupleLeafU8_2U8::new_copy_2(&raw const (*other).base___tuple_leaf__),
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: TupleLeafU8_2U8::new_copy_2(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: other.base___tuple_leaf___,
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: TupleLeafU8_2U8::new_move(&raw mut (*other).base___tuple_leaf__),
-            base___tuple_leaf___: (*other).base___tuple_leaf___,
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: TupleLeafU8_2U8::new_move(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: other.base___tuple_leaf___,
         }
     }
 }
@@ -2593,8 +1610,8 @@ impl TupleImplFuzzExtMulPairwiseTreeSimd128 {
     #[inline]
     pub unsafe fn with_forward_args_fuzz_ext_mul_pairwise_tree(
         p1: __forward_args,
-        __args: *mut array<Simd128, 4>,
-        __args_2: *mut FuzzExtMulPairwiseTree,
+        __args: Ptr<array<Simd128, 4>>,
+        __args_2: Ptr<FuzzExtMulPairwiseTree>,
         __args_3: i32,
         __args_4: bool,
     ) -> Self {
@@ -2604,10 +1621,9 @@ impl TupleImplFuzzExtMulPairwiseTreeSimd128 {
             base___tuple_leaf__: rt::room!(__tuple_leaf<2, i32>),
             base___tuple_leaf___: rt::room!(__tuple_leaf<3, bool>),
         };
-        __tuple_leaf::construct_with_move_3(&raw mut this as *mut __tuple_leaf<0, array<Simd128, 4>>, __args);
-        *rt::base_after::<__tuple_leaf<0, array<Simd128, 4>>, _, __tuple_leaf<1, FuzzExtMulPairwiseTree>>(
-            &raw mut this,
-        ) = __tuple_leaf::with_value_3(__args_2);
+        __tuple_leaf::<0, array<Simd128, 4>>::construct_with_move_2(&this, __args);
+        *rt::base_after!(this.p(), __tuple_leaf<0, array<Simd128, 4>>, __tuple_leaf<1, FuzzExtMulPairwiseTree>).m() =
+            __tuple_leaf::with_value_3(__args_2);
         this.base___tuple_leaf__ = __tuple_leaf::<2, i32>::with_value(__args_3);
         this.base___tuple_leaf___ = __tuple_leaf::<3, bool>::with_value(__args_4);
         this
@@ -2616,18 +1632,114 @@ impl TupleImplFuzzExtMulPairwiseTreeSimd128 {
 
 impl TupleImplI32OptionalBool {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
+    pub unsafe fn construct_bool_optional(
+        &self,
         p1: __forward_args,
-        __args: optional<i32>,
-        __args_2: optional<i32>,
-        __args_3: *mut OptionalU8Vector,
-        __args_4: *mut optional<bool>,
+        __args: optional_2<i32>,
+        __args_2: optional_2<i32>,
+        __args_3: Ptr<OptionalU8Vector>,
+        __args_4: Ptr<optional_2<bool>>,
     ) {
-        *(this as *mut __tuple_leaf<0, optional<i32>>) = __tuple_leaf::with_value(__args);
-        (*this).base___tuple_leaf_ = __tuple_leaf::with_value(__args_2);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
-        (*this).base___tuple_leaf___ = __tuple_leaf::with_value(*__args_4);
+        *self.p().cast::<__tuple_leaf<0, optional_2<i32>>>().m() = __tuple_leaf::with_value(__args);
+        self.m().base___tuple_leaf_ = __tuple_leaf::<1, optional_2<i32>>::with_value(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+        self.m().base___tuple_leaf___ = __tuple_leaf::<3, optional_2<bool>>::with_value(*__args_4);
+    }
+}
+
+impl TupleImplCopyableAnyCopyableAny {
+    #[inline]
+    pub unsafe fn with_forward_args_copyable_any(
+        p1: __forward_args,
+        __args: Ptr<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>,
+        __args_2: Ptr<CopyableAny>,
+        __args_3: Ptr<i32>,
+        __args_4: Ptr<bool>,
+    ) -> Self {
+        let mut this = Self {
+            base___tuple_leaf: rt::room!(TupleLeafCopyableAnyTuple0CopyableAny),
+            base___tuple_leaf_: rt::room!(__tuple_leaf<1, CopyableAny>),
+            base___tuple_leaf__: rt::room!(__tuple_leaf<2, i32>),
+            base___tuple_leaf___: rt::room!(__tuple_leaf<3, bool>),
+        };
+        TupleLeafCopyableAnyTuple0CopyableAny::construct_with_move(&this, __args);
+        *rt::base_after!(this.p(), TupleLeafCopyableAnyTuple0CopyableAny, __tuple_leaf<1, CopyableAny>).m() =
+            __tuple_leaf::with_value_2(__args_2);
+        this.base___tuple_leaf__ = __tuple_leaf::<2, i32>::with_value(*__args_3);
+        this.base___tuple_leaf___ = __tuple_leaf::<3, bool>::with_value(*__args_4);
+        this
+    }
+
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self {
+            base___tuple_leaf: TupleLeafCopyableAnyTuple0CopyableAny::new_copy(other.cast()),
+            base___tuple_leaf_: __tuple_leaf::<1, CopyableAny>::new_copy_2(
+                other.cast::<u8>().add(size_of::<TupleLeafCopyableAnyTuple0CopyableAny>()).cast(),
+            ),
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: other.base___tuple_leaf___,
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self {
+            base___tuple_leaf: TupleLeafCopyableAnyTuple0CopyableAny::new_move_2(other.cast()),
+            base___tuple_leaf_: __tuple_leaf::new_move(
+                other.cast::<u8>().add(size_of::<TupleLeafCopyableAnyTuple0CopyableAny>()).cast(),
+            ),
+            base___tuple_leaf__: other.base___tuple_leaf__,
+            base___tuple_leaf___: other.base___tuple_leaf___,
+        }
+    }
+}
+
+impl TupleImplNodeMatcherNode {
+    #[inline]
+    pub unsafe fn with_forward_args_node(
+        p1: __forward_args,
+        __args: Ptr<Matcher<Ptr<Node>>>,
+        __args_2: Ptr<Matcher<Ptr<Node>>>,
+        __args_3: Ptr<Matcher<Ptr<Node>>>,
+        __args_4: Ptr<Matcher<Ptr<Node>>>,
+    ) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::with_value_node(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_node(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_node(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value_node(__args_4),
+        }
+    }
+
+    #[inline]
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::new_copy(other.cast()),
+            base___tuple_leaf_: __tuple_leaf::new_copy(
+                other.cast::<u8>().add(size_of::<__tuple_leaf<0, Matcher<Ptr<Node>>>>()).cast(),
+            ),
+            base___tuple_leaf__: __tuple_leaf::new_copy(other.base___tuple_leaf__.p()),
+            base___tuple_leaf___: __tuple_leaf::new_copy(other.base___tuple_leaf___.p()),
+        }
+    }
+}
+
+impl TupleImplStringHasSubstrMatcher {
+    #[inline]
+    pub unsafe fn with___forward_args_string(
+        p1: __forward_args,
+        __args: Ptr<PolymorphicMatcher<EndsWithMatcher>>,
+        __args_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __args_3: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __args_4: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+    ) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::with_value_polymorphic_matcher(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_polymorphic_matcher(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value_polymorphic_matcher(__args_3),
+            base___tuple_leaf___: __tuple_leaf::with_value_polymorphic_matcher(__args_4),
+        }
     }
 }
 
@@ -2636,7 +1748,7 @@ impl TupleImplSimd128ArraySimd128 {
     pub unsafe fn with_forward_args_simd128(
         p1: __forward_args,
         __args: WasmOpcode,
-        __args_2: *mut array<Simd128, 3>,
+        __args_2: Ptr<array<Simd128, 3>>,
         __args_3: i32,
         __args_4: bool,
     ) -> Self {
@@ -2649,79 +1761,13 @@ impl TupleImplSimd128ArraySimd128 {
     }
 }
 
-impl __tuple_impl_3<CopyableAny, CopyableAny, CopyableAny> {
-    #[inline]
-    pub unsafe fn with_forward_args_copyable_any(
-        p1: __forward_args,
-        __args: *mut CopyableAny,
-        __args_2: *mut CopyableAny,
-        __args_3: *mut CopyableAny,
-    ) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::with_value_2(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_2(__args_2),
-            base___tuple_leaf__: __tuple_leaf::with_value_2(__args_3),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_move(other as *mut __tuple_leaf<0, CopyableAny>),
-            base___tuple_leaf_: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf_),
-            base___tuple_leaf__: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__),
-        }
-    }
-}
-
-impl TupleImplOpKindThenSettleKind {
-    #[inline]
-    pub unsafe fn construct_with_forward_args_then_settle_kind(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut ElementOfImpl<ThenSettleKind>,
-        __args_2: *mut ElementOfImpl<OpKind>,
-        __args_3: *mut ArbitraryImpl<u8>,
-    ) {
-        __tuple_leaf::construct_with_move_2(this as *mut __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, __args);
-        __tuple_leaf::<1, ElementOfImpl<OpKind>>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf__, __args_3);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_then_settle_kind(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>) =
-            __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, _, __tuple_leaf<1, ElementOfImpl<OpKind>>>(
-            this,
-        ) = __tuple_leaf::new_copy::<()>(
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>>())
-                as *const __tuple_leaf<1, ElementOfImpl<OpKind>>,
-        );
-        (*this).base___tuple_leaf__ = __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_then_settle_kind(this: *mut Self, other: *mut Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>) =
-            __tuple_leaf::new_move(other as *mut __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>);
-        *rt::base_after::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, _, __tuple_leaf<1, ElementOfImpl<OpKind>>>(
-            this,
-        ) = __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, _, _>(other));
-        (*this).base___tuple_leaf__ = __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__);
-    }
-}
-
 impl __tuple_impl_3<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
     #[inline]
     pub unsafe fn with_forward_args_copyable_any(
         p1: __forward_args,
         __args: ElementOfImplCorpusType,
-        __args_2: *mut CopyableAny,
-        __args_3: *mut CopyableAny,
+        __args_2: Ptr<CopyableAny>,
+        __args_3: Ptr<CopyableAny>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -2731,82 +1777,63 @@ impl __tuple_impl_3<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
     }
 
     #[inline]
-    pub unsafe fn new_copy_element_of_impl_corpus_type(other: *const Self) -> Self {
+    pub unsafe fn new_copy_element_of_impl_corpus_type(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf_),
-            base___tuple_leaf__: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: __tuple_leaf::<1, CopyableAny>::new_copy_2(other.base___tuple_leaf_.p()),
+            base___tuple_leaf__: __tuple_leaf::<2, CopyableAny>::new_copy_2(other.base___tuple_leaf__.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf_),
-            base___tuple_leaf__: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: __tuple_leaf::new_move(other.base___tuple_leaf_.p()),
+            base___tuple_leaf__: __tuple_leaf::new_move(other.base___tuple_leaf__.p()),
         }
-    }
-}
-
-impl TupleImplSharedFlagElementOfImpl {
-    #[inline]
-    pub unsafe fn construct_with_forward_args_generic_kind(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut VariantOfImplGenericKind,
-        __args_2: *mut ElementOfImpl<SharedFlag>,
-        __args_3: *mut ElementOfImpl<Nullability>,
-    ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, VariantOfImplGenericKind>, __args);
-        __tuple_leaf::<1, ElementOfImpl<SharedFlag>>::construct_with_move_2(
-            rt::base_after::<__tuple_leaf<0, VariantOfImplGenericKind>, _, _>(this),
-            __args_2,
-        );
-        __tuple_leaf::construct_with_move_2(&raw mut (*this).base___tuple_leaf__, __args_3);
     }
 }
 
 impl __tuple_impl_3<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> {
     #[inline]
     pub unsafe fn construct_with_forward_args_function_type(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut VariantOfImplFunctionType,
-        __args_2: *mut ArbitraryImplBool,
-        __args_3: *mut OneOfImplU32,
+        __args: Ptr<VariantOfImplFunctionType>,
+        __args_2: Ptr<ArbitraryImplBool>,
+        __args_3: Ptr<OneOfImplU32>,
     ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, VariantOfImplFunctionType>, __args);
-        *rt::base_after::<__tuple_leaf<0, VariantOfImplFunctionType>, _, __tuple_leaf<1, ArbitraryImplBool>>(this) =
-            __tuple_leaf::with_value_2(__args_2);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
+        __tuple_leaf::<0, VariantOfImplFunctionType>::construct_with_move(self, __args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, VariantOfImplFunctionType>, __tuple_leaf<1, ArbitraryImplBool>)
+            .m() = __tuple_leaf::with_value_2(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
     }
 
     #[inline]
-    pub unsafe fn construct_move_function_type(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::construct_move(
-            this as *mut __tuple_leaf<0, VariantOfImplFunctionType>,
-            other as *mut __tuple_leaf<0, VariantOfImplFunctionType>,
+    pub unsafe fn construct_move_function_type(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, VariantOfImplFunctionType>::construct_move(self, other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, VariantOfImplFunctionType>, __tuple_leaf<1, ArbitraryImplBool>)
+            .m() = __tuple_leaf::new_move(
+            other.cast::<u8>().add(size_of::<__tuple_leaf<0, VariantOfImplFunctionType>>()).cast(),
         );
-        *rt::base_after::<__tuple_leaf<0, VariantOfImplFunctionType>, _, __tuple_leaf<1, ArbitraryImplBool>>(this) =
-            __tuple_leaf::new_move(rt::base_after::<__tuple_leaf<0, VariantOfImplFunctionType>, _, _>(other));
-        __tuple_leaf::construct_move(&raw mut (*this).base___tuple_leaf__, &raw mut (*other).base___tuple_leaf__);
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
     }
 }
 
 impl __tuple_impl_3<ASTNode, CopyableAny, CopyableAny> {
     #[inline]
     pub unsafe fn construct_with_forward_args_ast_node(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut ASTNode,
-        __args_2: *mut CopyableAny,
-        __args_3: *mut CopyableAny,
+        __args: Ptr<ASTNode>,
+        __args_2: Ptr<CopyableAny>,
+        __args_3: Ptr<CopyableAny>,
     ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, ASTNode>, __args);
-        *rt::base_after::<__tuple_leaf<0, ASTNode>, _, __tuple_leaf<1, CopyableAny>>(this) =
+        __tuple_leaf::<0, ASTNode>::construct_with_move(self, __args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, ASTNode>, __tuple_leaf<1, CopyableAny>).m() =
             __tuple_leaf::with_value_2(__args_2);
-        (*this).base___tuple_leaf__ = __tuple_leaf::with_value_2(__args_3);
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, CopyableAny>::with_value_2(__args_3);
     }
 }
 
@@ -2816,7 +1843,7 @@ impl TupleImplI32U8 {
         p1: __forward_args,
         __args: i32,
         __args_2: i32,
-        __args_3: *mut vector<u8, allocator<u8>>,
+        __args_3: Ptr<vector<u8, allocator<u8>>>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(__args),
@@ -2826,20 +1853,20 @@ impl TupleImplI32U8 {
     }
 
     #[inline]
-    pub unsafe fn new_copy_i32(other: *const Self) -> Self {
+    pub unsafe fn new_copy_i32(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: TupleLeafU8_2U8::new_copy_2(&raw const (*other).base___tuple_leaf__),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: TupleLeafU8_2U8::new_copy_2(other.base___tuple_leaf__.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: TupleLeafU8_2U8::new_move(&raw mut (*other).base___tuple_leaf__),
+            base___tuple_leaf: other.base___tuple_leaf,
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: TupleLeafU8_2U8::new_move(other.base___tuple_leaf__.p()),
         }
     }
 }
@@ -2847,15 +1874,31 @@ impl TupleImplI32U8 {
 impl TupleImplI32OptionalUsize {
     #[inline]
     pub unsafe fn construct_with___forward_args_i32(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: optional<i32>,
-        __args_2: optional<i32>,
-        __args_3: *mut OptionalU8Vector,
+        __args: optional_2<i32>,
+        __args_2: optional_2<i32>,
+        __args_3: Ptr<OptionalU8Vector>,
     ) {
-        *(this as *mut __tuple_leaf<0, optional<i32>>) = __tuple_leaf::with_value(__args);
-        (*this).base___tuple_leaf_ = __tuple_leaf::with_value(__args_2);
-        __tuple_leaf::construct_with_move(&raw mut (*this).base___tuple_leaf__, __args_3);
+        *self.p().cast::<__tuple_leaf<0, optional_2<i32>>>().m() = __tuple_leaf::with_value(__args);
+        self.m().base___tuple_leaf_ = __tuple_leaf::<1, optional_2<i32>>::with_value(__args_2);
+        self.base___tuple_leaf__.construct_with_move(__args_3);
+    }
+}
+
+impl TupleImplMember {
+    #[inline]
+    pub unsafe fn with___forward_args_member(
+        p1: __forward_args,
+        __args: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __args_2: Ptr<rt::MemberFn>,
+        __args_3: Ptr<Ptr<__async_assoc_state>>,
+    ) -> Self {
+        Self {
+            base___tuple_leaf: TupleLeafThreadStruct::with_value_2(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_3(__args_2),
+            base___tuple_leaf__: __tuple_leaf::with_value(*__args_3),
+        }
     }
 }
 
@@ -2863,9 +1906,9 @@ impl TupleImplF64 {
     #[inline]
     pub unsafe fn with___forward_args_f64(
         p1: __forward_args,
-        __args: *mut unique_ptr<Task, default_delete<Task>>,
-        __args_2: *mut f64,
-        __args_3: *const SourceLocation,
+        __args: Ptr<unique_ptr<Task, default_delete<Task>>>,
+        __args_2: Ptr<f64>,
+        __args_3: Ptr<SourceLocation>,
     ) -> Self {
         Self {
             base___tuple_leaf: TupleLeafTask::with_value_2(__args),
@@ -2875,11 +1918,11 @@ impl TupleImplF64 {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: TupleLeafTask::new_move(other as *mut TupleLeafTask),
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-            base___tuple_leaf__: (*other).base___tuple_leaf__,
+            base___tuple_leaf: TupleLeafTask::new_move(other.cast()),
+            base___tuple_leaf_: other.base___tuple_leaf_,
+            base___tuple_leaf__: other.base___tuple_leaf__,
         }
     }
 }
@@ -2887,200 +1930,133 @@ impl TupleImplF64 {
 impl TupleImplBoolElementOfImplCorpusType {
     #[inline]
     pub unsafe fn construct_with_forward_args_element_of_impl_corpus_type(
-        this: *mut Self,
+        &self,
         p1: __forward_args,
-        __args: *mut VariantElementOfImplCorpusType,
-        __args_2: *mut bool,
-        __args_3: *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
+        __args: Ptr<VariantElementOfImplCorpusType>,
+        __args_2: Ptr<bool>,
+        __args_3: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>>,
     ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, VariantElementOfImplCorpusType>, __args);
-        *rt::base_after::<__tuple_leaf<0, VariantElementOfImplCorpusType>, _, __tuple_leaf<1, bool>>(this) =
+        __tuple_leaf::<0, VariantElementOfImplCorpusType>::construct_with_move(self, __args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, VariantElementOfImplCorpusType>, __tuple_leaf<1, bool>).m() =
             __tuple_leaf::with_value(*__args_2);
-        (*this).base___tuple_leaf__ = TupleLeafElementOfImplCorpusTypeVariant2::with_value(*__args_3);
+        self.m().base___tuple_leaf__ = TupleLeafElementOfImplCorpusTypeVariant2::with_value(*__args_3);
     }
 
     #[inline]
-    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, VariantElementOfImplCorpusType>,
-            other as *const __tuple_leaf<0, VariantElementOfImplCorpusType>,
-        );
-        *rt::base_after::<__tuple_leaf<0, VariantElementOfImplCorpusType>, _, __tuple_leaf<1, bool>>(this) =
-            (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
+    pub unsafe fn construct_copy_element_of_impl_corpus_type(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, VariantElementOfImplCorpusType>::construct_copy(self, other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, VariantElementOfImplCorpusType>, __tuple_leaf<1, bool>).m() =
+            other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
     }
 
     #[inline]
-    pub unsafe fn construct_move_element_of_impl_corpus_type(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::construct_move(
-            this as *mut __tuple_leaf<0, VariantElementOfImplCorpusType>,
-            other as *mut __tuple_leaf<0, VariantElementOfImplCorpusType>,
-        );
-        *rt::base_after::<__tuple_leaf<0, VariantElementOfImplCorpusType>, _, __tuple_leaf<1, bool>>(this) =
-            (*other).base___tuple_leaf_;
-        (*this).base___tuple_leaf__ = (*other).base___tuple_leaf__;
-    }
-}
-
-impl TupleImplBoolParamIterator {
-    #[inline]
-    pub unsafe fn with_forward_args_bool_param_iterator(
-        p1: __forward_args,
-        __args: *mut ParamIterator<ValueType>,
-        __args_2: *mut ParamIterator<bool>,
-        __args_3: *mut ParamIterator<SharedFlag>,
-    ) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::with_value_5::<ValuesInIteratorRangeGeneratorIterator<ValueType>>(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_5::<
-                ValuesInIteratorRangeGeneratorIterator<bool, __bit_iterator<VectorBool, true>>,
-            >(__args_2),
-            base___tuple_leaf__: __tuple_leaf::with_value_5::<ValuesInIteratorRangeGeneratorIterator<SharedFlag>>(
-                __args_3,
-            ),
-        }
-    }
-}
-
-impl __tuple_impl<ArbitraryImplString, Domain<Value>> {
-    #[inline]
-    pub unsafe fn construct_with_forward_args_value(
-        this: *mut Self,
-        p1: __forward_args,
-        __args: *mut ArbitraryImplString,
-        __args_2: *mut Domain<Value>,
-    ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, ArbitraryImplString>, __args);
-        __tuple_leaf::<1, Domain<Value>>::construct_with_move_domain(
-            rt::base_after::<__tuple_leaf<0, ArbitraryImplString>, _, _>(this),
-            __args_2,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_string(this: *mut Self, other: *mut Self) {
-        __tuple_leaf::construct_move(
-            this as *mut __tuple_leaf<0, ArbitraryImplString>,
-            other as *mut __tuple_leaf<0, ArbitraryImplString>,
-        );
-        __tuple_leaf::<1, Domain<Value>>::construct_move_tuple_leaf(
-            rt::base_after::<__tuple_leaf<0, ArbitraryImplString>, _, _>(this),
-            rt::base_after::<__tuple_leaf<0, ArbitraryImplString>, _, _>(other),
-        );
+    pub unsafe fn construct_move_element_of_impl_corpus_type(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, VariantElementOfImplCorpusType>::construct_move(self, other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, VariantElementOfImplCorpusType>, __tuple_leaf<1, bool>).m() =
+            other.base___tuple_leaf_;
+        self.m().base___tuple_leaf__ = other.base___tuple_leaf__;
     }
 }
 
 impl __tuple_impl<OneOfImplConstructorOfClosure, ArbitraryImplBool> {
     #[inline]
-    pub unsafe fn construct_with___forward_args_bool(
-        this: *mut Self,
+    pub unsafe fn construct_with_forward_args_constructor_of_closure(
+        &self,
         p1: __forward_args,
-        __args: *mut OneOfImplConstructorOfClosure,
-        __args_2: *mut ArbitraryImplBool,
+        __args: Ptr<OneOfImplConstructorOfClosure>,
+        __args_2: Ptr<ArbitraryImplBool>,
     ) {
-        __tuple_leaf::construct_with_move(this as *mut __tuple_leaf<0, OneOfImplConstructorOfClosure>, __args);
-        *rt::base_after::<__tuple_leaf<0, OneOfImplConstructorOfClosure>, _, __tuple_leaf<1, ArbitraryImplBool>>(
-            this,
-        ) = __tuple_leaf::with_value_2(__args_2);
+        __tuple_leaf::<0, OneOfImplConstructorOfClosure>::construct_with_move(self, __args);
+        *rt::base_after!(self.p(), __tuple_leaf<0, OneOfImplConstructorOfClosure>, __tuple_leaf<1, ArbitraryImplBool>).m() = __tuple_leaf::with_value_2(__args_2);
     }
 }
 
-impl TupleImplWriteBarrierKind {
+impl TupleImplSourceLocationMatcherTask {
     #[inline]
-    pub unsafe fn with_forward_args_machine_representation(
+    pub unsafe fn with_forward_args_task(
         p1: __forward_args,
-        __args: *const ParamGenerator<MachineRepresentation>,
-        __args_2: *const ValueArray<FlatTuple<WriteBarrierKind>>,
+        __args: Ptr<Matcher<unique_ptr<Task, default_delete<Task>>>>,
+        __args_2: Ptr<Matcher<Ptr<SourceLocation>, SourceLocation>>,
+    ) -> Self {
+        Self {
+            base___tuple_leaf: TupleLeafTaskMatcher::with_value_task(__args),
+            base___tuple_leaf_:
+                __tuple_leaf::<1, Matcher<Ptr<SourceLocation>, SourceLocation>>::with_value_source_location(__args_2),
+        }
+    }
+}
+
+impl TupleImplObjectMatcher {
+    #[inline]
+    pub unsafe fn with_forward_args_isolate(
+        p1: __forward_args,
+        __args: Ptr<Matcher<Ptr<Isolate>>>,
+        __args_2: Ptr<Matcher<Local<Object>>>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_2(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value(*__args_2),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_machine_representation(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_copy::<()>(
-                other as *const __tuple_leaf<0, ParamGenerator<MachineRepresentation>>,
-            ),
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_move_write_barrier_kind(other: *mut Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_move_2(
-                other as *mut __tuple_leaf<0, ParamGenerator<MachineRepresentation>>,
-            ),
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
+            base___tuple_leaf_: __tuple_leaf::<1, Matcher<Local<Object>>>::with_value_object(__args_2),
         }
     }
 }
 
-impl __tuple_impl<ParamIterator<i32>, ParamIterator<TestCaseData>> {
+impl __tuple_impl<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>> {
     #[inline]
-    pub unsafe fn with___forward_args_i32(
+    pub unsafe fn with_forward_args_node_matcher(
         p1: __forward_args,
-        __args: *mut ParamIterator<i32>,
-        __args_2: *mut ParamIterator<TestCaseData>,
+        __args: Ptr<Matcher<Ptr<Node>>>,
+        __args_2: Ptr<Matcher<Ptr<Node>>>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::with_value_i32_param_iterator(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value_5::<ValuesInIteratorRangeGeneratorIterator<TestCaseData>>(
-                __args_2,
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_i32_param_iterator(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::<0, ParamIterator<i32>>::new_copy_2(
-                other as *const __tuple_leaf<0, ParamIterator<i32>>,
-            ),
-            base___tuple_leaf_: __tuple_leaf::new_copy::<ValuesInIteratorRangeGeneratorIterator<TestCaseData>>(
-                &raw const (*other).base___tuple_leaf_,
-            ),
+            base___tuple_leaf: __tuple_leaf::with_value_node(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_node(__args_2),
         }
     }
 }
 
-impl __tuple_impl<ParamIterator<ParameterType>, ParamIterator<i32>> {
+impl __tuple_impl<PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>> {
     #[inline]
-    pub unsafe fn with_forward_args_parameter_type(
+    pub unsafe fn with___forward_args_string(
         p1: __forward_args,
-        __args: *mut ParamIterator<ParameterType>,
-        __args_2: *mut ParamIterator<i32>,
+        __args: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __args_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
     ) -> Self {
         Self {
-            base___tuple_leaf: __tuple_leaf::with_value_5::<ValuesInIteratorRangeGeneratorIterator<ParameterType>>(
-                __args,
-            ),
-            base___tuple_leaf_: __tuple_leaf::with_value_i32_param_iterator(__args_2),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_parameter_type(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_copy::<ValuesInIteratorRangeGeneratorIterator<ParameterType>>(
-                other as *const __tuple_leaf<0, ParamIterator<ParameterType>>,
-            ),
-            base___tuple_leaf_: __tuple_leaf::<1, ParamIterator<i32>>::new_copy_2(
-                &raw const (*other).base___tuple_leaf_,
-            ),
+            base___tuple_leaf: __tuple_leaf::with_value_polymorphic_matcher(__args),
+            base___tuple_leaf_: __tuple_leaf::with_value_polymorphic_matcher(__args_2),
         }
     }
 }
 
-impl __tuple_impl_7<ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>, GtestMicrotaskQueueTestEvalGenerateNameClosure> {
+impl
+    __tuple_impl<
+        ParamGenerator<MachineRepresentation>,
+        CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+    >
+{
+    #[inline]
+    pub unsafe fn with_forward_args_machine_representation(
+        p1: __forward_args,
+        __args: Ptr<ParamGenerator<MachineRepresentation>>,
+        __args_2: Ptr<CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>>,
+    ) -> Self {
+        Self {
+            base___tuple_leaf: __tuple_leaf::with_value_2(__args),
+            base___tuple_leaf_: __tuple_leaf::<
+                1,
+                CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+            >::with_value_machine_representation(__args_2),
+        }
+    }
+}
+
+impl __tuple_impl_6<ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>, GtestMicrotaskQueueTestEvalGenerateNameClosure> {
     #[inline]
     pub unsafe fn new(
         p1: __forward_args,
         __args: ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>,
-        __args_2: *mut GtestMicrotaskQueueTestEvalGenerateNameClosure,
+        __args_2: Ptr<GtestMicrotaskQueueTestEvalGenerateNameClosure>,
     ) -> Self {
         let this = Self { base: __tuple_leaf::with_value(__args), _of: PhantomData };
         _ = TupleLeafTrue::<1, GtestMicrotaskQueueTestEvalGenerateNameClosure>::new(__args_2);
@@ -3088,45 +2064,51 @@ impl __tuple_impl_7<ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>, GtestMicro
     }
 }
 
-impl TupleImplSharedFlagValueArray {
+impl TupleImplUsize<ArbitraryImplF64> {
     #[inline]
-    pub unsafe fn with_forward_args_independent_value_type(
-        p1: __forward_args,
-        __args: *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>,
-        __args_2: ValueArray<FlatTuple<SharedFlag>>,
-    ) -> Self {
-        Self {
-            base___tuple_leaf: TupleLeafIndependentValueTypeIndependentHeapType::with_value_6(__args),
-            base___tuple_leaf_: __tuple_leaf::with_value(__args_2),
-        }
+    pub unsafe fn with___forward_args_f64(p1: __forward_args, __args: Ptr<ArbitraryImplF64>) -> Self {
+        Self { base: __tuple_leaf::<0, ArbitraryImplF64>::with_value_f64(__args) }
     }
 }
 
-impl TupleImplUsize<*mut rt::c_void> {
+impl TupleImplUsize<Ptr<rt::c_void>> {
     #[inline]
-    pub unsafe fn with___forward_args_mutrtcvoid(p1: __forward_args, __args: *const *mut rt::c_void) -> Self {
-        Self { base: __tuple_leaf::with_value_mutrtcvoid(__args) }
+    pub unsafe fn with_forward_args_ptrrtcvoid(p1: __forward_args, __args: Ptr<Ptr<rt::c_void>>) -> Self {
+        Self { base: __tuple_leaf::with_value_ptrrtcvoid(__args) }
     }
 }
 
-impl TupleImplUsize<TupleElementOfImplCorpusTypeVariantVariant> {
+impl TupleImplUsize<string> {
     #[inline]
-    pub unsafe fn with_forward_args_element_of_impl_corpus_type(
-        p1: __forward_args,
-        __args: *mut TupleElementOfImplCorpusTypeVariantVariant,
-    ) -> Self {
-        let mut this = Self { base: rt::room!(__tuple_leaf<0, TupleElementOfImplCorpusTypeVariantVariant>) };
-        __tuple_leaf::construct_with_move_3(
-            &raw mut this as *mut __tuple_leaf<0, TupleElementOfImplCorpusTypeVariantVariant>,
-            __args,
-        );
-        this
+    pub unsafe fn with___forward_args_string(p1: __forward_args, __args: Ptr<string>) -> Self {
+        Self { base: __tuple_leaf::with_value_5(__args) }
     }
 }
 
-impl __tuple_impl_3<*const i8, *const i8, Handle<objects::Object>> {
+impl TupleImplUsize<TupleCopyableAny> {
     #[inline]
-    pub unsafe fn with___from_tuple(p1: __from_tuple, __t: *mut tuple<*const i8, *const i8, Handle<Smi>>) -> Self {
+    pub unsafe fn with_forward_args_copyable_any(p1: __forward_args, __args: Ptr<TupleCopyableAny>) -> Self {
+        Self { base: __tuple_leaf::<0, TupleCopyableAny>::with_value_copyable_any(__args) }
+    }
+}
+
+impl TupleImplUsize<Matcher<usize>> {
+    #[inline]
+    pub unsafe fn with___forward_args_usize(p1: __forward_args, __args: Ptr<Matcher<usize>>) -> Self {
+        Self { base: __tuple_leaf::<0, Matcher<usize>>::with_value_usize(__args) }
+    }
+}
+
+impl TupleImplUsize<Matcher<Ptr<Node>>> {
+    #[inline]
+    pub unsafe fn with_forward_args_node(p1: __forward_args, __args: Ptr<Matcher<Ptr<Node>>>) -> Self {
+        Self { base: __tuple_leaf::with_value_node(__args) }
+    }
+}
+
+impl __tuple_impl_3<Ptr<i8>, Ptr<i8>, Handle<objects::Object>> {
+    #[inline]
+    pub unsafe fn with___from_tuple(p1: __from_tuple, __t: Ptr<tuple<Ptr<i8>, Ptr<i8>, Handle<Smi>>>) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(*get_mut_0(__t)),
             base___tuple_leaf_: __tuple_leaf::with_value(*get_mut_1(__t)),
@@ -3137,7 +2119,7 @@ impl __tuple_impl_3<*const i8, *const i8, Handle<objects::Object>> {
 
 impl __tuple_impl_3<HeapType, HeapType, bool> {
     #[inline]
-    pub unsafe fn with___from_tuple(p1: __from_tuple, __t: *mut tuple<IndependentHeapType, HeapType, bool>) -> Self {
+    pub unsafe fn with___from_tuple(p1: __from_tuple, __t: Ptr<tuple<IndependentHeapType, HeapType, bool>>) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_independent_heap_type(*get_mut_0(__t)),
             base___tuple_leaf_: __tuple_leaf::with_value(*get_mut_1(__t)),
@@ -3148,7 +2130,7 @@ impl __tuple_impl_3<HeapType, HeapType, bool> {
     #[inline]
     pub unsafe fn with_from_tuple_independent_heap_type(
         p1: __from_tuple,
-        __t: *mut tuple<IndependentHeapType, IndependentHeapType, bool>,
+        __t: Ptr<tuple<IndependentHeapType, IndependentHeapType, bool>>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_independent_heap_type(*get_mut_0(__t)),
@@ -3160,7 +2142,7 @@ impl __tuple_impl_3<HeapType, HeapType, bool> {
 
 impl __tuple_impl<ParamGenerator<i32>, ParamGenerator<TestCaseData>> {
     #[inline]
-    pub unsafe fn with_from_tuple_test_case_data(p1: __from_tuple, __t: *const TupleI32ValueArray) -> Self {
+    pub unsafe fn with_from_tuple_test_case_data(p1: __from_tuple, __t: Ptr<TupleI32ValueArray>) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_value_array::<_, ()>(
                 get_copy_test_case_data_param_generator_0(__t),
@@ -3174,7 +2156,7 @@ impl __tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<TupleMac
     #[inline]
     pub unsafe fn with_from_tuple_machine_representation(
         p1: __from_tuple,
-        __t: *const TupleMachineRepresentationParamGeneratorMachineRepresentation,
+        __t: Ptr<TupleMachineRepresentationParamGeneratorMachineRepresentation>,
     ) -> Self {
         Self { base___tuple_leaf: __tuple_leaf::with_value_2(get_copy_machine_representation_param_generator_0(__t)), base___tuple_leaf_: __tuple_leaf::<1, ParamGenerator<TupleMachineRepresentationWriteBarrierKind>>::with_value_machine_representation(get_copy_machine_representation_param_generator_1(__t)) }
     }
@@ -3184,7 +2166,7 @@ impl __tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBar
     #[inline]
     pub unsafe fn with_from_tuple_write_barrier_kind(
         p1: __from_tuple,
-        __t: *const TupleMachineRepresentationParamGeneratorWriteBarrierKind,
+        __t: Ptr<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_2(get_copy_write_barrier_kind_value_array_0(__t)),
@@ -3198,10 +2180,7 @@ impl __tuple_impl<ParamGenerator<MachineRepresentation>, ParamGenerator<WriteBar
 
 impl __tuple_impl<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>> {
     #[inline]
-    pub unsafe fn with_from_tuple_shared_flag(
-        p1: __from_tuple,
-        __t: *const TupleIndependentValueTypeSharedFlag,
-    ) -> Self {
+    pub unsafe fn with_from_tuple_shared_flag(p1: __from_tuple, __t: Ptr<TupleIndependentValueTypeSharedFlag>) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_value_array::<_, ()>(get_copy_shared_flag_value_array_0(__t)),
             base___tuple_leaf_: __tuple_leaf::with_value_value_array::<_, vector<SharedFlag, allocator<SharedFlag>>>(
@@ -3213,7 +2192,7 @@ impl __tuple_impl<ParamGenerator<ValueType>, ParamGenerator<SharedFlag>> {
 
 impl __tuple_impl<HeapType, HeapType> {
     #[inline]
-    pub unsafe fn with_from_tuple_heap_type(p1: __from_tuple, __t: *mut TupleHeapTypeIndependentHeapType) -> Self {
+    pub unsafe fn with_from_tuple_heap_type(p1: __from_tuple, __t: Ptr<TupleHeapTypeIndependentHeapType>) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value(*get_mut_independent_heap_type_0_heap_type(__t)),
             base___tuple_leaf_: __tuple_leaf::with_value_independent_heap_type(
@@ -3225,7 +2204,7 @@ impl __tuple_impl<HeapType, HeapType> {
     #[inline]
     pub unsafe fn with_from_tuple_independent_heap_type(
         p1: __from_tuple,
-        __t: *mut TupleIndependentHeapTypeHeapType,
+        __t: Ptr<TupleIndependentHeapTypeHeapType>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_independent_heap_type(*get_mut_heap_type_0(__t)),
@@ -3236,7 +2215,7 @@ impl __tuple_impl<HeapType, HeapType> {
     #[inline]
     pub unsafe fn with_from_tuple_independent_heap_type_2(
         p1: __from_tuple,
-        __t: *mut TupleIndependentHeapTypeIndependentHeapType,
+        __t: Ptr<TupleIndependentHeapTypeIndependentHeapType>,
     ) -> Self {
         Self {
             base___tuple_leaf: __tuple_leaf::with_value_independent_heap_type(
@@ -3249,114 +2228,118 @@ impl __tuple_impl<HeapType, HeapType> {
     }
 }
 
-impl TupleImplUsize_2<CopyableAny, CopyableAny, CopyableAny, CopyableAny> {
+impl TupleImplFuzzExtMulPairwiseTreeDomain {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_copy::<()>(other as *const __tuple_leaf<0, CopyableAny>),
-            base___tuple_leaf_: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf_),
-            base___tuple_leaf__: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf__),
-            base___tuple_leaf___: __tuple_leaf::new_copy::<()>(&raw const (*other).base___tuple_leaf___),
-        }
+    pub unsafe fn construct_copy_2(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, AggregateOfImplSimd128DomainSimd128Domain>::construct_copy(self, other.cast());
+        rt::base_after!(self.p(), __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>, __tuple_leaf<1, Domain<FuzzExtMulPairwiseTree>>).construct_copy(other.cast::<u8>().add(size_of::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>>()).cast());
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_copy(other.base___tuple_leaf___.p());
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_move(other as *mut __tuple_leaf<0, CopyableAny>),
-            base___tuple_leaf_: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf_),
-            base___tuple_leaf__: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf__),
-            base___tuple_leaf___: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf___),
-        }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, AggregateOfImplSimd128DomainSimd128Domain>::construct_move(self, other.cast());
+        rt::base_after!(self.p(), __tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>, __tuple_leaf<1, Domain<FuzzExtMulPairwiseTree>>).construct_move(other.cast::<u8>().add(size_of::<__tuple_leaf<0, AggregateOfImplSimd128DomainSimd128Domain>>()).cast());
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ = __tuple_leaf::new_move(other.base___tuple_leaf___.p());
     }
 }
 
-impl __tuple_impl<ElementOfImpl<u32>, InRangeImpl<u32>> {
+impl TupleImplSimd128DomainUsize {
     #[inline]
-    pub unsafe fn construct_copy_u32(this: *mut Self, other: *const Self) {
-        *(this as *mut __tuple_leaf<0, ElementOfImpl<u32>>) =
-            __tuple_leaf::<0, ElementOfImpl<u32>>::new_copy_u32_element_of_impl(
-                other as *const __tuple_leaf<0, ElementOfImpl<u32>>,
-            );
-        __tuple_leaf::construct_copy(
-            rt::base_after::<__tuple_leaf<0, ElementOfImpl<u32>>, _, _>(this),
-            (other as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImpl<u32>>>())
-                as *const __tuple_leaf<1, InRangeImpl<u32>>,
-        );
+    pub unsafe fn construct_copy_simd128(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, Domain<Simd128>>::construct_copy(self, other.cast());
+        self.base___tuple_leaf_.construct_copy(other.base___tuple_leaf_.p());
+        self.base___tuple_leaf__.construct_copy(other.base___tuple_leaf__.p());
+    }
+}
+
+impl TupleImplOpKindThenSettleKind {
+    #[inline]
+    pub unsafe fn construct_copy_then_settle_kind(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>>().m() =
+            __tuple_leaf::<0, ElementOfImpl<ThenSettleKind>>::new_copy_2(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, __tuple_leaf<1, ElementOfImpl<OpKind>>).m() = __tuple_leaf::<1, ElementOfImpl<OpKind>>::new_copy_2(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>>()).cast());
+        self.m().base___tuple_leaf__ = __tuple_leaf::new_copy(other.base___tuple_leaf__.p());
+    }
+
+    #[inline]
+    pub unsafe fn construct_move_then_settle_kind(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>>().m() = __tuple_leaf::new_move(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImpl<ThenSettleKind>>, __tuple_leaf<1, ElementOfImpl<OpKind>>).m() = __tuple_leaf::new_move(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImpl<ThenSettleKind>>>()).cast());
+        self.m().base___tuple_leaf__ = __tuple_leaf::<2, ArbitraryImpl<u8>>::new_move_2(other.base___tuple_leaf__.p());
     }
 }
 
 impl __tuple_impl<InRangeImpl<i8>, ElementOfImpl<i8>> {
     #[inline]
-    pub unsafe fn construct_copy_i8(this: *mut Self, other: *const Self) {
-        __tuple_leaf::construct_copy(
-            this as *mut __tuple_leaf<0, InRangeImpl<i8>>,
-            other as *const __tuple_leaf<0, InRangeImpl<i8>>,
-        );
-        *rt::base_after::<__tuple_leaf<0, InRangeImpl<i8>>, _, __tuple_leaf<1, ElementOfImpl<i8>>>(this) =
-            __tuple_leaf::new_copy::<()>((other as *const u8).add(size_of::<__tuple_leaf<0, InRangeImpl<i8>>>())
-                as *const __tuple_leaf<1, ElementOfImpl<i8>>);
+    pub unsafe fn construct_copy_i8(&self, other: Ptr<Self>) {
+        __tuple_leaf::<0, InRangeImpl<i8>>::construct_copy(self, other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, InRangeImpl<i8>>, __tuple_leaf<1, ElementOfImpl<i8>>).m() =
+            __tuple_leaf::<1, ElementOfImpl<i8>>::new_copy_2(
+                other.cast::<u8>().add(size_of::<__tuple_leaf<0, InRangeImpl<i8>>>()).cast(),
+            );
     }
 }
 
 impl TupleImplElementOfImplCorpusTypeTuple_2 {
     #[inline]
-    pub unsafe fn construct_copy_variant(this: *mut Self, other: *const Self) {
-        TupleLeafVariantList::construct_copy(this as *mut TupleLeafVariantList, other as *const TupleLeafVariantList);
-        (*this).base___tuple_leaf_ = (*other).base___tuple_leaf_;
+    pub unsafe fn construct_copy_variant(&self, other: Ptr<Self>) {
+        TupleLeafVariantTuple::construct_copy(self, other.cast());
+        self.m().base___tuple_leaf_ = other.base___tuple_leaf_;
     }
 
     #[inline]
-    pub unsafe fn construct_move_variant(this: *mut Self, other: *mut Self) {
-        TupleLeafVariantList::construct_move(this as *mut TupleLeafVariantList, other as *mut TupleLeafVariantList);
-        (*this).base___tuple_leaf_ = (*other).base___tuple_leaf_;
-    }
-}
-
-impl TupleImplI32I32Allocator {
-    #[inline]
-    pub unsafe fn new_copy_i32_vector(other: *const Self) -> Self {
-        Self {
-            base___tuple_leaf: TupleLeafI32VectorI32::new_copy_2(other as *const TupleLeafI32VectorI32),
-            base___tuple_leaf_: (*other).base___tuple_leaf_,
-        }
+    pub unsafe fn construct_move_2(&self, other: Ptr<Self>) {
+        TupleLeafVariantTuple::construct_move(self, other.cast());
+        self.m().base___tuple_leaf_ = other.base___tuple_leaf_;
     }
 }
 
-impl TupleImplUsize<ArbitraryImpl<u32>> {
+impl TupleImplI32ArbitraryImplBool {
     #[inline]
-    pub unsafe fn new_copy_usize(other: *const Self) -> Self {
-        Self {
-            base: __tuple_leaf::<0, ArbitraryImpl<u32>>::new_copy_u32_arbitrary_impl(
-                other as *const __tuple_leaf<0, ArbitraryImpl<u32>>,
-            ),
-        }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ArbitraryImpl<i32>>>().m() =
+            __tuple_leaf::<0, ArbitraryImpl<i32>>::new_move_2(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ArbitraryImpl<i32>>, __tuple_leaf<1, ArbitraryImpl<i32>>).m() =
+            __tuple_leaf::<1, ArbitraryImpl<i32>>::new_move_2(
+                other.cast::<u8>().add(size_of::<__tuple_leaf<0, ArbitraryImpl<i32>>>()).cast(),
+            );
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ = __tuple_leaf::new_move(other.base___tuple_leaf___.p());
     }
 }
 
-impl
-    __tuple_impl<
-        ParamGenerator<MachineRepresentation>,
-        CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
-    >
-{
+impl TupleImplSimd128AggregateOfImpl {
     #[inline]
-    pub unsafe fn new_move_machine_representation(other: *mut Self) -> Self {
-        Self {
-            base___tuple_leaf: __tuple_leaf::new_move_2(
-                other as *mut __tuple_leaf<0, ParamGenerator<MachineRepresentation>>,
-            ),
-            base___tuple_leaf_: __tuple_leaf::new_move(&raw mut (*other).base___tuple_leaf_),
-        }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() =
+            __tuple_leaf::<0, ElementOfImplWasmOpcode>::new_move_2(other.cast());
+        rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, AggregateOfImplSimd128DomainSimd128>).construct_move(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.m().base___tuple_leaf___ = __tuple_leaf::new_move(other.base___tuple_leaf___.p());
     }
 }
 
-impl TupleImplTestCaseData {
+impl TupleImplWasmOpcodeElementOfImplFuzzBinopOp {
     #[inline]
-    pub unsafe fn new_move_test_case_data(other: *mut Self) -> Self {
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        *self.p().cast::<__tuple_leaf<0, ElementOfImplWasmOpcode>>().m() =
+            __tuple_leaf::<0, ElementOfImplWasmOpcode>::new_move_2(other.cast());
+        *rt::base_after!(self.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, ElementOfImplWasmOpcode>).m() = __tuple_leaf::<1, ElementOfImplWasmOpcode>::new_move_2(other.cast::<u8>().add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>()).cast());
+        self.base___tuple_leaf__.construct_move(other.base___tuple_leaf__.p());
+        self.base___tuple_leaf___.construct_move(other.base___tuple_leaf___.p());
+    }
+}
+
+impl __tuple_impl_3<CopyableAny, CopyableAny, CopyableAny> {
+    #[inline]
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            base___tuple_leaf: (*other).base___tuple_leaf,
-            base___tuple_leaf_: __tuple_leaf::new_move_2(&raw mut (*other).base___tuple_leaf_),
+            base___tuple_leaf: __tuple_leaf::new_move(other.cast()),
+            base___tuple_leaf_: __tuple_leaf::new_move(other.base___tuple_leaf_.p()),
+            base___tuple_leaf__: __tuple_leaf::new_move(other.base___tuple_leaf__.p()),
         }
     }
 }
@@ -3371,12 +2354,6 @@ pub struct TupleBoolBool {
 #[derive(Clone, Copy)]
 pub struct TupleI8 {
     pub __base: TupleImplUsize<i8>,
-}
-
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct TupleStr {
-    pub __base: __tuple_impl<*const i8, i32>,
 }
 
 #[repr(C)]
@@ -3415,48 +2392,6 @@ pub struct TupleF32 {
     pub __base: TupleImplUsize<f32>,
 }
 
-impl tuple<Domain<Value>, MapImplValueVector, MapImplStringMap> {
-    #[inline]
-    pub unsafe fn destroy_fn_map_impl(this: *mut Self) {
-        __tuple_impl_3::<Domain<Value>, MapImplValueVector, MapImplStringMap>::destroy_fn_map_impl(
-            &raw mut (*this).__base,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_3_values_value(
-        this: *mut Self,
-        __u: *mut Domain<Value>,
-        __u_2: *mut MapImplValueVector,
-        __u_3: *mut MapImplStringMap,
-    ) {
-        __tuple_impl_3::<Domain<Value>, MapImplValueVector, MapImplStringMap>::construct_with_forward_args_value(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
-    }
-
-    /// Copy and move constructors (including the allocator_arg_t variants)
-    #[inline]
-    pub unsafe fn construct_copy_value(this: *mut Self, other: *const Self) {
-        __tuple_impl_3::<Domain<Value>, MapImplValueVector, MapImplStringMap>::construct_copy_value(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_value(this: *mut Self, other: *mut Self) {
-        __tuple_impl_3::<Domain<Value>, MapImplValueVector, MapImplStringMap>::construct_move_value(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleValueDomain {
@@ -3465,66 +2400,19 @@ pub struct TupleValueDomain {
 
 impl TupleValueDomain {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::<Domain<Value>>::destroy_value(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut Domain<Value>) {
-        TupleImplUsize::<Domain<Value>>::construct_with_forward_args_value(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<Domain<Value>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 
+    /// Copy and move constructors (including the allocator_arg_t variants)
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::<Domain<Value>>::construct_move_value(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
-}
-
-impl TupleSimd128DomainDomainDomain {
-    #[inline]
-    pub unsafe fn destroy_simd128_domain(this: *mut Self) {
-        TupleImplSimd128DomainSimd128::destroy_simd128_domain(&raw mut (*this).__base);
-    }
-}
-
-impl TupleSimd128DomainDomain {
-    #[inline]
-    pub unsafe fn destroy_simd128(this: *mut Self) {
-        TupleImplSimd128DomainUsize::destroy_simd128(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_with_3_values_simd128(
-        this: *mut Self,
-        __u: *mut Domain<Simd128>,
-        __u_2: *mut Domain<Simd128>,
-        __u_3: *mut Domain<Simd128>,
-    ) {
-        TupleImplSimd128DomainUsize::construct_with_forward_args_simd128(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_simd128(this: *mut Self, other: *const Self) {
-        TupleImplSimd128DomainUsize::construct_copy_simd128(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_simd128(this: *mut Self, other: *mut Self) {
-        TupleImplSimd128DomainUsize::construct_move_simd128(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3535,75 +2423,18 @@ pub struct TupleSimd128Domain {
 
 impl TupleSimd128Domain {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl::<Domain<Simd128>, Domain<Simd128>>::destroy_simd128(&raw mut (*this).__base);
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
+
+    #[inline]
+    pub unsafe fn construct(&self, __u: Ptr<Domain<Simd128>>, __u_2: Ptr<Domain<Simd128>>) {
+        self.__base.construct_with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut Domain<Simd128>, __u_2: *mut Domain<Simd128>) {
-        __tuple_impl::<Domain<Simd128>, Domain<Simd128>>::construct_with_forward_args_simd128(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_3(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy_3(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::<Domain<Simd128>, Domain<Simd128>>::construct_move_simd128(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
-}
-
-impl TupleSimd128AggregateOfImpl {
-    #[inline]
-    pub unsafe fn destroy_fuzz_ext_mul_pairwise_tree(this: *mut Self) {
-        TupleImplFuzzExtMulPairwiseTreeDomain::destroy_fuzz_ext_mul_pairwise_tree(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_simd128(
-        this: *mut Self,
-        __u: *mut AggregateOfImplSimd128DomainSimd128Domain,
-        __u_2: *mut Domain<FuzzExtMulPairwiseTree>,
-        __u_3: *mut InRangeImpl<i32>,
-        __u_4: *mut ArbitraryImplBool,
-    ) {
-        TupleImplFuzzExtMulPairwiseTreeDomain::construct(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-            __u_4,
-        );
-    }
-}
-
-impl TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure> {
-    #[inline]
-    pub unsafe fn destroy_field_type(this: *mut Self) {
-        TupleImplUsize::<AggregateOfImplConstructorOfClosure>::destroy_field_type_aggregate_of_impl(
-            &raw mut (*this).__base,
-        );
-    }
-}
-
-impl tuple<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes> {
-    #[inline]
-    pub unsafe fn destroy_struct_type(this: *mut Self) {
-        __tuple_impl_3::<AggregateOfImplValType, AggregateOfImplFieldType, AggregateOfImplYes>::destroy_struct_type(
-            &raw mut (*this).__base,
-        );
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3614,64 +2445,18 @@ pub struct TupleNumTypeAggregateOfImpl {
 
 impl TupleNumTypeAggregateOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl::<AggregateOfImpl_2, MapImplSharedFlag>::destroy_constructor_of_closure(&raw mut (*this).__base);
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
+
+    #[inline]
+    pub unsafe fn construct(&self, __u: Ptr<AggregateOfImpl_2>, __u_2: Ptr<MapImplSharedFlag>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut AggregateOfImpl_2, __u_2: *mut MapImplSharedFlag) {
-        __tuple_impl::<AggregateOfImpl_2, MapImplSharedFlag>::construct_with_forward_args_constructor_of_closure(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::<AggregateOfImpl_2, MapImplSharedFlag>::construct_copy_num_type(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::<AggregateOfImpl_2, MapImplSharedFlag>::construct_move_num_type(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
-}
-
-impl TupleAggregateOfImpl<AggregateOfImpl_2> {
-    #[inline]
-    pub unsafe fn destroy_num_type(this: *mut Self) {
-        TupleImplUsize::<AggregateOfImpl_2>::destroy_num_type(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_from_num_type(this: *mut Self, __u: *mut AggregateOfImpl_2) {
-        TupleImplUsize::<AggregateOfImpl_2>::construct_with_forward_args_num_type(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_num_type(this: *mut Self, other: *const Self) {
-        TupleImplUsize::<AggregateOfImpl_2>::construct_copy_num_type(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_num_type(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::<AggregateOfImpl_2>::construct_move_num_type(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3682,22 +2467,18 @@ pub struct TupleRecursionGroup {
 
 impl TupleRecursionGroup {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut AggregateOfImplSubType, __u_2: *mut AggregateOfImplSubType) {
-        __tuple_impl::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u, __u_2);
+    pub unsafe fn construct(&self, __u: Ptr<AggregateOfImplSubType>, __u_2: Ptr<AggregateOfImplSubType>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3708,22 +2489,18 @@ pub struct TupleBoolArbitraryImpl {
 
 impl TupleBoolArbitraryImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut ArbitraryImplBool) -> Self {
+    pub unsafe fn new(__u: Ptr<ArbitraryImplBool>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -3734,22 +2511,18 @@ pub struct TupleF64ArbitraryImpl {
 
 impl TupleF64ArbitraryImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut ArbitraryImplF64) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new(__u: Ptr<ArbitraryImplF64>) -> Self {
+        Self { __base: TupleImplUsize::<ArbitraryImplF64>::with___forward_args_f64(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplUsize::new_copy(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -3760,30 +2533,18 @@ pub struct TupleStringArbitraryImplValue {
 
 impl TupleStringArbitraryImplValue {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut ArbitraryImplString, __u_2: *mut Domain<Value>) {
-        __tuple_impl::<ArbitraryImplString, Domain<Value>>::construct_with_forward_args_value(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<ArbitraryImplString>, __u_2: Ptr<Domain<Value>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::<ArbitraryImplString, Domain<Value>>::construct_move_string(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3794,22 +2555,18 @@ pub struct TupleStringArbitraryImplString {
 
 impl TupleStringArbitraryImplString {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut ArbitraryImplString) {
-        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
+    pub unsafe fn construct(&self, __u: Ptr<ArbitraryImplString>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3820,27 +2577,18 @@ pub struct TupleU8ArbitraryImpl {
 
 impl TupleU8ArbitraryImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut ArbitraryImpl<u8>, __u_2: *mut ElementOfImpl<EdgeKind>) {
-        __tuple_impl::construct_with___forward_args_2(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<ArbitraryImpl<u8>>, __u_2: Ptr<ElementOfImpl<EdgeKind>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy_2(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_2(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move_2(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl_2(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3851,22 +2599,18 @@ pub struct TupleU32ArbitraryImpl {
 
 impl TupleU32ArbitraryImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut ArbitraryImpl<u32>) -> Self {
+    pub unsafe fn new(__u: Ptr<ArbitraryImpl<u32>>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_move(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplUsize::<ArbitraryImpl<u32>>::new_copy_usize(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -3877,25 +2621,18 @@ pub struct TupleStringMap {
 
 impl TupleStringMap {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>,
-    ) {
-        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
+    pub unsafe fn construct(&self, __u: Ptr<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3906,31 +2643,22 @@ pub struct TupleI32SetAssociativeContainerOfImpl {
 
 impl TupleI32SetAssociativeContainerOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplI32Set::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
-        __u_2: *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32>,
+        &self,
+        __u: Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>,
+        __u_2: Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>>,
     ) {
-        TupleImplI32Set::construct_with___forward_args(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplI32Set::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplI32Set::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3941,27 +2669,18 @@ pub struct TupleFlagBitFlagCombinationOfImpl {
 
 impl TupleFlagBitFlagCombinationOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut BitFlagCombinationOfImpl, __u_2: *mut BitFlagCombinationOfImpl) {
-        __tuple_impl::construct_with___forward_args_2(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<BitFlagCombinationOfImpl>, __u_2: Ptr<BitFlagCombinationOfImpl>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy_2(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_2(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move_2(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl_2(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -3972,22 +2691,18 @@ pub struct TupleCopyableAnyCopyableAny {
 
 impl TupleCopyableAnyCopyableAny {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut CopyableAny, __u_2: *mut CopyableAny) -> Self {
+    pub unsafe fn new(__u: Ptr<CopyableAny>, __u_2: Ptr<CopyableAny>) -> Self {
         Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: __tuple_impl::new_copy::<(), ()>(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: __tuple_impl::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -3998,22 +2713,18 @@ pub struct TupleCopyableAny {
 
 impl TupleCopyableAny {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut CopyableAny) -> Self {
+    pub unsafe fn new(__u: Ptr<CopyableAny>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplUsize::new_copy(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -4024,43 +2735,18 @@ pub struct TupleValueTypeElementOfImpl {
 
 impl TupleValueTypeElementOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut ElementOfImpl<ValueType>) -> Self {
+    pub unsafe fn new(__u: Ptr<ElementOfImpl<ValueType>>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_move(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplUsize::new_copy(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
-}
-
-impl TupleWasmOpcodeElementOfImplWasmOpcode {
-    #[inline]
-    pub unsafe fn destroy_float32(this: *mut Self) { TupleImplFloat32::destroy_float32(&raw mut (*this).__base); }
-
-    #[inline]
-    pub unsafe fn construct_with_3_values_wasm_opcode(
-        this: *mut Self,
-        __u: *mut ElementOfImplWasmOpcode,
-        __u_2: *mut Domain<Float32>,
-        __u_3: *mut Domain<Float32>,
-    ) {
-        TupleImplFloat32::construct_with_forward_args_wasm_opcode(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -4071,102 +2757,43 @@ pub struct TupleWasmOpcodeElementOfImplFloat32 {
 
 impl TupleWasmOpcodeElementOfImplFloat32 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl::<ElementOfImplWasmOpcode, Domain<Float32>>::destroy_float32(&raw mut (*this).__base);
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
+
+    #[inline]
+    pub unsafe fn construct(&self, __u: Ptr<ElementOfImplWasmOpcode>, __u_2: Ptr<Domain<Float32>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut ElementOfImplWasmOpcode, __u_2: *mut Domain<Float32>) {
-        __tuple_impl::<ElementOfImplWasmOpcode, Domain<Float32>>::construct_with_forward_args_float32(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_4(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy_4(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::<ElementOfImplWasmOpcode, Domain<Float32>>::construct_move_wasm_opcode(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
-}
-
-impl TupleWasmOpcodeElementOfImplBool {
-    #[inline]
-    pub unsafe fn destroy_simd128_array(this: *mut Self) {
-        TupleImplSimd128AggregateOfImpl::destroy_simd128_array(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_wasm_opcode(
-        this: *mut Self,
-        __u: *mut ElementOfImplWasmOpcode,
-        __u_2: *mut AggregateOfImplSimd128DomainSimd128,
-        __u_3: *mut InRangeImpl<i32>,
-        __u_4: *mut ArbitraryImplBool,
-    ) {
-        TupleImplSimd128AggregateOfImpl::construct(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-            __u_4,
-        );
-    }
-}
-
-impl TupleWasmOpcodeElementOfImplFuzzBinopOp {
-    #[inline]
-    pub unsafe fn destroy_wasm_opcode_element_of_impl(this: *mut Self) {
-        TupleImplWasmOpcodeElementOfImplFuzzBinopOp::destroy_wasm_opcode_element_of_impl(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_wasm_opcode(this: *mut Self, other: *const Self) {
-        TupleImplWasmOpcodeElementOfImplFuzzBinopOp::construct_copy(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl_4(other.__base.p()); }
 }
 
 impl TupleWasmOpcodeElementOfImplSimd128 {
     #[inline]
-    pub unsafe fn destroy_wasm_opcode(this: *mut Self) {
-        TupleImplWasmOpcodeElementOfImplSimd128::destroy(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy_wasm_opcode(&self) { self.__base.destroy_usize(); }
 }
 
 impl TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl {
     #[inline]
-    pub unsafe fn destroy_wasm_opcode(this: *mut Self) {
-        TupleImplWasmOpcodeElementOfImplWasmOpcode::destroy_usize(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy_wasm_opcode(&self) { self.__base.destroy_usize(); }
 
     #[inline]
     pub unsafe fn construct_with_9_values(
-        this: *mut Self,
-        __u: *mut ElementOfImplWasmOpcode,
-        __u_2: *mut ElementOfImplWasmOpcode,
-        __u_3: *mut ElementOfImplWasmOpcode,
-        __u_4: *mut ElementOfImplWasmOpcode,
-        __u_5: *mut AggregateOfImplSimd128,
-        __u_6: *mut OneOfImplI32,
-        __u_7: *mut InRangeImpl<u8>,
-        __u_8: *mut InRangeImpl<i32>,
-        __u_9: *mut ArbitraryImplBool,
+        &self,
+        __u: Ptr<ElementOfImplWasmOpcode>,
+        __u_2: Ptr<ElementOfImplWasmOpcode>,
+        __u_3: Ptr<ElementOfImplWasmOpcode>,
+        __u_4: Ptr<ElementOfImplWasmOpcode>,
+        __u_5: Ptr<AggregateOfImplSimd128>,
+        __u_6: Ptr<OneOfImplI32>,
+        __u_7: Ptr<InRangeImpl<u8>>,
+        __u_8: Ptr<InRangeImpl<i32>>,
+        __u_9: Ptr<ArbitraryImplBool>,
     ) {
-        TupleImplWasmOpcodeElementOfImplWasmOpcode::construct_with___forward_args(
-            &raw mut (*this).__base,
+        self.__base.construct_with___forward_args(
             __forward_args { _empty: 0 },
             __u,
             __u_2,
@@ -4181,43 +2808,34 @@ impl TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl {
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplWasmOpcodeElementOfImplWasmOpcode::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplWasmOpcodeElementOfImplWasmOpcode::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 impl tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl_10::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>::destroy(
-            &raw mut (*this).__base,
-        );
-    }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut ElementOfImplWasmOpcode,
-        __u_2: *mut ElementOfImplWasmOpcode,
-        __u_3: *mut InRangeImpl<u8>,
-        __u_4: *mut InRangeImpl<u8>,
-        __u_5: *mut ElementOfImplWasmOpcode,
-        __u_6: *mut ElementOfImplWasmOpcode,
-        __u_7: *mut InRangeImpl<u8>,
-        __u_8: *mut InRangeImpl<u8>,
-        __u_9: *mut ElementOfImplWasmOpcode,
-        __u_10: *mut InRangeImpl<u8>,
-        __u_11: *mut ArbitraryImplBool,
-        __u_12: *mut ElementOfImplWasmOpcode,
-        __u_13: *mut ArbitraryImplBool,
+        &self,
+        __u: Ptr<ElementOfImplWasmOpcode>,
+        __u_2: Ptr<ElementOfImplWasmOpcode>,
+        __u_3: Ptr<InRangeImpl<u8>>,
+        __u_4: Ptr<InRangeImpl<u8>>,
+        __u_5: Ptr<ElementOfImplWasmOpcode>,
+        __u_6: Ptr<ElementOfImplWasmOpcode>,
+        __u_7: Ptr<InRangeImpl<u8>>,
+        __u_8: Ptr<InRangeImpl<u8>>,
+        __u_9: Ptr<ElementOfImplWasmOpcode>,
+        __u_10: Ptr<InRangeImpl<u8>>,
+        __u_11: Ptr<ArbitraryImplBool>,
+        __u_12: Ptr<ElementOfImplWasmOpcode>,
+        __u_13: Ptr<ArbitraryImplBool>,
     ) {
-        __tuple_impl_10::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>::construct(
-            &raw mut (*this).__base,
+        self.__base.construct(
             __forward_args { _empty: 0 },
             __u,
             __u_2,
@@ -4236,20 +2854,10 @@ impl tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl_10::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>::construct_copy(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl_10::<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>::construct_move(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4260,47 +2868,18 @@ pub struct TupleElementOfImplCorpusTypeCopyableAny {
 
 impl TupleElementOfImplCorpusTypeCopyableAny {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_5(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_4(); }
 
     #[inline]
-    pub unsafe fn new(__u: ElementOfImplCorpusType, __u_2: *mut CopyableAny) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_4(__forward_args { _empty: 0 }, __u, __u_2) }
+    pub unsafe fn new(__u: ElementOfImplCorpusType, __u_2: Ptr<CopyableAny>) -> Self {
+        Self { __base: __tuple_impl::with___forward_args_6(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: __tuple_impl::new_copy_2(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_copy_2(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: __tuple_impl::<ElementOfImplCorpusType, CopyableAny>::new_move_3(&raw mut (*other).__base) }
-    }
-}
-
-impl TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_tuple(this: *mut Self) {
-        TupleImplCopyableAnyTupleCopyableAny::destroy_copyable_any_tuple(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn with_4_values_0_copyable_any_tuple(
-        __u: ElementOfImplCorpusType,
-        __u_2: *mut tuple<CopyableAny, CopyableAny, CopyableAny>,
-        __u_3: *mut i32,
-        __u_4: *mut bool,
-    ) -> Self {
-        Self {
-            __base: TupleImplCopyableAnyTupleCopyableAny::with_forward_args_copyable_any_tuple(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-            ),
-        }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_move_3(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -4317,58 +2896,45 @@ pub struct TupleI8InRangeImpl {
 
 impl TupleI8InRangeImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut InRangeImpl<i8>, __u_2: *mut ElementOfImpl<i8>) {
-        __tuple_impl::construct_with_forward_args_element_of_impl(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<InRangeImpl<i8>>, __u_2: Ptr<ElementOfImpl<i8>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::<InRangeImpl<i8>, ElementOfImpl<i8>>::construct_copy_i8(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_i8(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move_3(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl_3(other.__base.p()); }
 }
 
 impl tuple_16<InRangeImpl<u8>> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl_9::<InRangeImpl<u8>>::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut InRangeImpl<u8>,
-        __u_2: *mut InRangeImpl<u8>,
-        __u_3: *mut InRangeImpl<u8>,
-        __u_4: *mut InRangeImpl<u8>,
-        __u_5: *mut InRangeImpl<u8>,
-        __u_6: *mut InRangeImpl<u8>,
-        __u_7: *mut InRangeImpl<u8>,
-        __u_8: *mut InRangeImpl<u8>,
-        __u_9: *mut InRangeImpl<u8>,
-        __u_10: *mut InRangeImpl<u8>,
-        __u_11: *mut InRangeImpl<u8>,
-        __u_12: *mut InRangeImpl<u8>,
-        __u_13: *mut InRangeImpl<u8>,
-        __u_14: *mut InRangeImpl<u8>,
-        __u_15: *mut InRangeImpl<u8>,
-        __u_16: *mut InRangeImpl<u8>,
+        &self,
+        __u: Ptr<InRangeImpl<u8>>,
+        __u_2: Ptr<InRangeImpl<u8>>,
+        __u_3: Ptr<InRangeImpl<u8>>,
+        __u_4: Ptr<InRangeImpl<u8>>,
+        __u_5: Ptr<InRangeImpl<u8>>,
+        __u_6: Ptr<InRangeImpl<u8>>,
+        __u_7: Ptr<InRangeImpl<u8>>,
+        __u_8: Ptr<InRangeImpl<u8>>,
+        __u_9: Ptr<InRangeImpl<u8>>,
+        __u_10: Ptr<InRangeImpl<u8>>,
+        __u_11: Ptr<InRangeImpl<u8>>,
+        __u_12: Ptr<InRangeImpl<u8>>,
+        __u_13: Ptr<InRangeImpl<u8>>,
+        __u_14: Ptr<InRangeImpl<u8>>,
+        __u_15: Ptr<InRangeImpl<u8>>,
+        __u_16: Ptr<InRangeImpl<u8>>,
     ) {
-        __tuple_impl_9::<InRangeImpl<u8>>::construct(
-            &raw mut (*this).__base,
+        self.__base.construct(
             __forward_args { _empty: 0 },
             __u,
             __u_2,
@@ -4390,14 +2956,10 @@ impl tuple_16<InRangeImpl<u8>> {
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl_9::<InRangeImpl<u8>>::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl_9::<InRangeImpl<u8>>::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4408,22 +2970,18 @@ pub struct TupleConstructorOfClosure {
 
 impl TupleConstructorOfClosure {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut MapImplNumTypeVariant, __u_2: *mut MapImplNumType) {
-        __tuple_impl::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u, __u_2);
+    pub unsafe fn construct(&self, __u: Ptr<MapImplNumTypeVariant>, __u_2: Ptr<MapImplNumType>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4434,28 +2992,18 @@ pub struct TupleFnMapImpl {
 
 impl TupleFnMapImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleImplUsize::<MapImplValue>::destroy_fn_map_impl(&raw mut (*this).__base);
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct(&self, __u: Ptr<MapImplValue>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut MapImplValue) {
-        TupleImplUsize::<MapImplValue>::construct_with___forward_args_fn(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::<MapImplValue>::construct_copy_fn(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::<MapImplValue>::construct_move_fn(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4466,27 +3014,18 @@ pub struct TupleConstructorOfClosureOneOfImpl {
 
 impl TupleConstructorOfClosureOneOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut OneOfImplConstructorOfClosure, __u_2: *mut ArbitraryImplBool) {
-        __tuple_impl::<OneOfImplConstructorOfClosure, ArbitraryImplBool>::construct_with___forward_args_bool(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<OneOfImplConstructorOfClosure>, __u_2: Ptr<ArbitraryImplBool>) {
+        self.__base.construct_with_forward_args_constructor_of_closure(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move_3(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl_3(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4497,53 +3036,23 @@ pub struct TupleI32VectorSequenceContainerOfImpl {
 
 impl TupleI32VectorSequenceContainerOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut SequenceContainerOfImplI32, __u_2: *mut InRangeImpl<i32>) {
-        __tuple_impl::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u, __u_2);
+    pub unsafe fn construct(&self, __u: Ptr<SequenceContainerOfImplI32>, __u_2: Ptr<InRangeImpl<i32>>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 impl TupleEdgeSpecSequenceContainerOfImpl {
     #[inline]
-    pub unsafe fn destroy_edge_spec(this: *mut Self) {
-        TupleImplDefaultExportKindElementOfImpl::destroy(&raw mut (*this).__base);
-    }
-}
-
-impl
-    tuple<
-        SequenceContainerOfImplSourceModuleSpec,
-        SequenceContainerOfImplSyntheticModuleKind,
-        SequenceContainerOfImplDriverActionSpec,
-    >
-{
-    #[inline]
-    pub unsafe fn destroy_synthetic_module_kind(this: *mut Self) {
-        __tuple_impl_3::<
-            SequenceContainerOfImplSourceModuleSpec,
-            SequenceContainerOfImplSyntheticModuleKind,
-            SequenceContainerOfImplDriverActionSpec,
-        >::destroy_synthetic_module_kind(&raw mut (*this).__base);
-    }
-}
-
-impl TupleVector<SequenceContainerOfImplFieldType> {
-    #[inline]
-    pub unsafe fn destroy_field_type(this: *mut Self) {
-        TupleImplUsize::<SequenceContainerOfImplFieldType>::destroy_field_type_vector(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy_edge_spec(&self) { self.__base.destroy_usize(); }
 }
 
 #[repr(C)]
@@ -4554,33 +3063,22 @@ pub struct TupleSubTypeSequenceContainerOfImpl {
 
 impl TupleSubTypeSequenceContainerOfImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        __tuple_impl::<SequenceContainerOfImplConstructorOfClosureSubType, ElementOfImpl<bool, VectorBool>>::destroy_bool(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy(&self) { self.__base.destroy_2(); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut SequenceContainerOfImplConstructorOfClosureSubType,
-        __u_2: *mut ElementOfImpl<bool, VectorBool>,
+        &self,
+        __u: Ptr<SequenceContainerOfImplConstructorOfClosureSubType>,
+        __u_2: Ptr<ElementOfImpl<bool, VectorBool>>,
     ) {
-        __tuple_impl::construct_with_forward_args_element_of_impl(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move_3(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl_3(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4591,35 +3089,29 @@ pub struct TupleNumTypeVariant {
 
 impl TupleNumTypeVariant {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut VariantOfImplNumType) {
-        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
+    pub unsafe fn construct(&self, __u: Ptr<VariantOfImplNumType>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 impl TupleI32TestCaseData {
     // What `std::get` gives of each of them.
     #[inline(always)]
-    pub unsafe fn parts(self) -> (i32, TestCaseData) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (i32, TestCaseData) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn new(__t: i32, __t_2: *const TestCaseData) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_3(__forward_args { _empty: 0 }, __t, __t_2) }
+    pub unsafe fn new(__t: i32, __t_2: Ptr<TestCaseData>) -> Self {
+        Self { __base: __tuple_impl::with___forward_args_5(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
 
@@ -4647,13 +3139,6 @@ pub struct TupleI16I16 {
     pub __base: __tuple_impl<i16, i16>,
 }
 
-impl TupleU8ListTupleU8 {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        TupleImplElementOfImplCorpusTypeListU8::destroy_element_of_impl_corpus_type(&raw mut (*this).__base);
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleVariant {
@@ -4662,61 +3147,33 @@ pub struct TupleVariant {
 
 impl TupleVariant {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleImplElementOfImplCorpusTypeTuple_2::destroy_4(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>,
-        __u_2: *mut ElementOfImplCorpusType,
+        &self,
+        __u: Ptr<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>>,
+        __u_2: Ptr<ElementOfImplCorpusType>,
     ) {
-        TupleImplElementOfImplCorpusTypeTuple_2::construct_with___forward_args_4(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+        self.__base.construct_with___forward_args_3(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplElementOfImplCorpusTypeTuple_2::construct_copy_variant(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy_variant(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplElementOfImplCorpusTypeTuple_2::construct_move_variant(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
-}
-
-impl
-    TupleList<list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>>
-{
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type(this: *mut Self) {
-        TupleImplUsize::<
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-        >::destroy_element_of_impl_corpus_type(&raw mut (*this).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_2(other.__base.p()); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny {
-    pub __base: __tuple_impl<optional<usize>, OptionalCopyableAny>,
+    pub __base: __tuple_impl<optional_2<usize>, OptionalCopyableAny>,
 }
 
 impl TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_5(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_4(); }
 
     // [tuple.cnstr]
 
@@ -4725,68 +3182,29 @@ impl TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny {
     pub unsafe fn new() -> Self { Self { __base: __tuple_impl::new() } }
 }
 
-impl TupleElementOfImplCorpusTypeOptionalOptionalBool {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_tuple_optional(this: *mut Self) {
-        TupleImplCopyableAnyTupleOptional::destroy_copyable_any_tuple_optional(&raw mut (*this).__base);
-    }
-}
-
-impl tuple<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8> {
-    #[inline]
-    pub unsafe fn destroy_element_of_impl_corpus_type_optional(this: *mut Self) {
-        __tuple_impl_3::<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8>::destroy_element_of_impl_corpus_type_optional(&raw mut (*this).__base);
-    }
-}
-
-impl TupleOptional<OptionalElementOfImplCorpusTypeVariantList> {
-    #[inline]
-    pub unsafe fn destroy_tuple(this: *mut Self) {
-        TupleImplUsize::<OptionalElementOfImplCorpusTypeVariantList>::destroy_tuple(&raw mut (*this).__base);
-    }
-}
-
-impl TupleCopyableAnyOptional {
-    #[inline]
-    pub unsafe fn destroy_copyable_any_optional(this: *mut Self) {
-        TupleImplCopyableAnyOptional::destroy_copyable_any_optional(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn new_copyable_any() -> Self { Self { __base: TupleImplCopyableAnyOptional::new_usize() } }
-}
-
-impl TupleOptional<OptionalU8TupleList> {
-    #[inline]
-    pub unsafe fn destroy_u8(this: *mut Self) {
-        TupleImplUsize::<OptionalU8TupleList>::destroy_u8_optional(&raw mut (*this).__base);
-    }
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct TupleI32Array {
+    pub __base: TupleImplUsize<optional_3<array<i32, 4>>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleI32Set {
-    pub __base: __tuple_impl<SetI32Allocator, SetI32Allocator>,
+    pub __base: __tuple_impl<SetI32AllocatorI32, SetI32AllocatorI32>,
 }
 
 impl TupleI32Set {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut SetI32Allocator, __u_2: *mut SetI32Allocator) {
-        __tuple_impl::construct_with___forward_args_3(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<SetI32AllocatorI32>, __u_2: Ptr<SetI32AllocatorI32>) {
+        self.__base.construct_with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2);
     }
 
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        __tuple_impl::construct_move_4(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move_tuple_impl(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4797,22 +3215,18 @@ pub struct TupleStringBasicStringCopyableAny {
 
 impl TupleStringBasicStringCopyableAny {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut string, __u_2: *mut CopyableAny) -> Self {
+    pub unsafe fn new(__u: Ptr<string>, __u_2: Ptr<CopyableAny>) -> Self {
         Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: __tuple_impl::new_copy::<(), ()>(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: __tuple_impl::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -4823,22 +3237,18 @@ pub struct TupleStringBasicStringString {
 
 impl TupleStringBasicStringString {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut string, __u_2: *mut string) -> Self {
+    pub unsafe fn new(__u: Ptr<string>, __u_2: Ptr<string>) -> Self {
         Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: __tuple_impl::new_copy::<(), ()>(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: __tuple_impl::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -4849,72 +3259,44 @@ pub struct TupleStringBasicStringI8 {
 
 impl TupleStringBasicStringI8 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn from_copy(__t: *const string) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __t) }
+    pub unsafe fn from_copy(__t: Ptr<string>) -> Self {
+        Self { __base: TupleImplUsize::<string>::with___forward_args_string(__forward_args { _empty: 0 }, __t) }
     }
 
     #[inline]
-    pub unsafe fn new(__u: *mut string) -> Self {
+    pub unsafe fn new(__u: Ptr<string>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplUsize::new_copy(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
-}
-
-impl TupleCopyableAnyTupleCopyableAny {
-    #[inline]
-    pub unsafe fn destroy_copyable_any(this: *mut Self) {
-        TupleImplCopyableAnyCopyableAny::destroy_copyable_any(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn with_4_values_0_copyable_any(
-        __u: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>,
-        __u_2: *mut CopyableAny,
-        __u_3: *mut i32,
-        __u_4: *mut bool,
-    ) -> Self {
-        Self {
-            __base: TupleImplCopyableAnyCopyableAny::with_forward_args_copyable_any(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-            ),
-        }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 impl TupleTuple<TupleCopyableAny> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut TupleCopyableAny) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new(__u: Ptr<TupleCopyableAny>) -> Self {
+        Self {
+            __base: TupleImplUsize::<TupleCopyableAny>::with_forward_args_copyable_any(
+                __forward_args { _empty: 0 },
+                __u,
+            ),
+        }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplUsize::new_copy(&raw const (*other).__base) }
-    }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_copy(other.__base.p()) } }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -4925,24 +3307,18 @@ pub struct TupleU8Tuple {
 
 impl TupleU8Tuple {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleImplUsize::<TupleU8ListTupleU8>::destroy_u8(&raw mut (*this).__base);
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
+
+    #[inline]
+    pub unsafe fn construct(&self, __u: Ptr<TupleU8ListTupleU8>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut TupleU8ListTupleU8) {
-        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
-    }
+    pub unsafe fn construct_copy(&self, other: Ptr<Self>) { self.__base.construct_copy(other.__base.p()); }
 
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        TupleImplUsize::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        TupleImplUsize::construct_move(&raw mut (*this).__base, &raw mut (*other).__base);
-    }
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) { self.__base.construct_move(other.__base.p()); }
 }
 
 #[repr(C)]
@@ -4959,12 +3335,12 @@ pub struct TupleThreadStructTestBodyClosure {
 
 impl TupleThreadStructTestBodyClosure {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestBodyClosure::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure>,
     ) -> Self {
         Self {
             __base: TupleImplTestBodyClosure::with___forward_args_thread_struct(
@@ -4984,12 +3360,12 @@ pub struct TupleThreadStructTestBodyClosure_2 {
 
 impl TupleThreadStructTestBodyClosure_2 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestBodyClosure_2::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2>,
     ) -> Self {
         Self {
             __base: TupleImplTestBodyClosure_2::with___forward_args_thread_struct(
@@ -5009,12 +3385,12 @@ pub struct TupleThreadStructTestBodyClosure_3 {
 
 impl TupleThreadStructTestBodyClosure_3 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestBodyClosure_3::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3>,
     ) -> Self {
         Self {
             __base: TupleImplTestBodyClosure_3::with___forward_args_thread_struct(
@@ -5034,12 +3410,12 @@ pub struct TupleThreadStructTestBodyClosure_4 {
 
 impl TupleThreadStructTestBodyClosure_4 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestBodyClosure_4::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4>,
     ) -> Self {
         Self {
             __base: TupleImplTestBodyClosure_4::with___forward_args_thread_struct(
@@ -5059,12 +3435,12 @@ pub struct TupleThreadStructTestBodyClosure_5 {
 
 impl TupleThreadStructTestBodyClosure_5 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestBodyClosure_5::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure>,
     ) -> Self {
         Self {
             __base: TupleImplTestBodyClosure_5::with___forward_args_thread_struct(
@@ -5084,12 +3460,12 @@ pub struct TupleThreadStructTestBodyClosure_6 {
 
 impl TupleThreadStructTestBodyClosure_6 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestBodyClosure_6::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2>,
     ) -> Self {
         Self {
             __base: TupleImplTestBodyClosure_6::with___forward_args_thread_struct(
@@ -5109,12 +3485,12 @@ pub struct TupleThreadStructMemberBindFrontT {
 
 impl TupleThreadStructMemberBindFrontT {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplMemberBindFrontT::destroy_3(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut __bind_front_t<*mut RuntimeWatchdog, TupleMemberPtr<*mut RuntimeWatchdog>>,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<__bind_front_t<Ptr<RuntimeWatchdog>>>,
     ) -> Self {
         Self {
             __base: TupleImplMemberBindFrontT::with___forward_args_thread_struct(
@@ -5126,30 +3502,16 @@ impl TupleThreadStructMemberBindFrontT {
     }
 }
 
-impl TupleThreadStructMember {
-    #[inline]
-    pub unsafe fn destroy_member(this: *mut Self) { TupleImplMember::destroy_member(&raw mut (*this).__base); }
-
-    #[inline]
-    pub unsafe fn with_3_values_0_member(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *mut rt::MemberFn,
-        __u_3: *mut *mut __async_assoc_state,
-    ) -> Self {
-        Self { __base: TupleImplMember::with___forward_args_member(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleElementOfImplCorpusTypeVariant {
-    pub __base: TupleImplUsize<variant_3<8, CopyAssignmentElementOfImplCorpusType>>,
+    pub __base: TupleImplUsize<variant_2<8, CopyAssignmentElementOfImplCorpusType>>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleElementOfImplCorpusTypeVariantVariant {
-    pub __base: __tuple_impl<variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, bool>,
+    pub __base: __tuple_impl<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>, bool>,
 }
 
 #[repr(C)]
@@ -5160,21 +3522,21 @@ pub struct TupleI32VectorI32 {
 
 impl TupleI32VectorI32 {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplI32I32Allocator::destroy_4(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut vector<i32, allocator<i32>>, __u_2: *mut i32) -> Self {
-        Self { __base: TupleImplI32I32Allocator::with___forward_args_move(__forward_args { _empty: 0 }, __u, __u_2) }
+    pub unsafe fn new(__u: Ptr<vector<i32, allocator<i32>>>, __u_2: Ptr<i32>) -> Self {
+        Self { __base: TupleImplI32I32Allocator::with___forward_args_3(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplI32I32Allocator::new_copy_i32_vector(&raw const (*other).__base) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplI32I32Allocator::new_copy_3(other.__base.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplI32I32Allocator::new_move_2(&raw mut (*other).__base) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplI32I32Allocator::new_move_2(other.__base.p()) }
     }
 }
 
@@ -5186,53 +3548,15 @@ pub struct TupleModule {
 
 impl TupleModule {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TupleImplUsize::<vector<Module, allocator<Module>>>::destroy_module(&raw mut (*this).__base);
-    }
+    pub unsafe fn destroy(&self) { self.__base.destroy_usize(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut vector<Module, allocator<Module>>) -> Self {
+    pub unsafe fn new(__u: Ptr<vector<Module, allocator<Module>>>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_2(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
-}
-
-impl TupleTaskMatcherF64 {
-    #[inline]
-    pub unsafe fn destroy_f64(this: *mut Self) { TupleImplF64Matcher::destroy_f64(&raw mut (*this).__base); }
-}
-
-impl TupleNodeMatcherU32 {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) { TupleImplNodeMatcherU32::destroy_node(&raw mut (*this).__base); }
-}
-
-impl TupleNodeMatcherNode {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) { TupleImplNodeMatcherNode::destroy_node(&raw mut (*this).__base); }
-}
-
-impl TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>> {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) {
-        __tuple_impl::<Matcher<*mut Node>, Matcher<*mut Node>>::destroy_node(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn new(__t: *const Matcher<*mut Node>, __t_2: *const Matcher<*mut Node>) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __t, __t_2) }
-    }
-}
-
-impl TupleMatcher<Matcher<*mut Node>> {
-    #[inline]
-    pub unsafe fn destroy_node(this: *mut Self) {
-        TupleImplUsize::<Matcher<*mut Node>>::destroy_node(&raw mut (*this).__base);
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -5243,14 +3567,14 @@ pub struct TupleStringHasSubstrMatcher {
 
 impl TupleStringHasSubstrMatcher {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
     pub unsafe fn new(
-        __t: *const PolymorphicMatcher<HasSubstrMatcher>,
-        __t_2: *const PolymorphicMatcher<HasSubstrMatcher>,
+        __t: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __t_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
     ) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __t, __t_2) }
+        Self { __base: __tuple_impl::<PolymorphicMatcher<HasSubstrMatcher>, PolymorphicMatcher<HasSubstrMatcher>>::with___forward_args_string(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
 
@@ -5262,18 +3586,18 @@ pub struct TupleBoolParamGenerator {
 
 impl TupleBoolParamGenerator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_4(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __u: *mut CartesianProductHolderBool,
+        __u: Ptr<CartesianProductHolderBool>,
         __u_2: Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>,
     ) -> Self {
         Self {
             __base: __tuple_impl::<
                 CartesianProductHolderBool,
                 Option<unsafe fn(*mut string, TestParamInfo<TupleBoolBool>)>,
-            >::with___forward_args_move_2(__forward_args { _empty: 0 }, __u, __u_2),
+            >::with___forward_args_move(__forward_args { _empty: 0 }, __u, __u_2),
         }
     }
 }
@@ -5282,6 +3606,30 @@ impl TupleBoolParamGenerator {
 #[derive(Clone, Copy)]
 pub struct TupleTryAbortResultEqMatcher {
     pub __base: __tuple_impl<EqMatcher<TryAbortResult>, EqMatcher<TryAbortResult>>,
+}
+
+impl
+    TupleParamGenerator<
+        __tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
+    >
+{
+    #[inline]
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
+
+    #[inline]
+    pub unsafe fn new(
+        __u: Ptr<ParamGenerator<path>>,
+        __u_2: Ptr<GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
+    ) -> Self {
+        Self {
+            __base:
+                __tuple_impl_6::<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>::new(
+                    __forward_args { _empty: 0 },
+                    __u,
+                    __u_2,
+                ),
+        }
+    }
 }
 
 #[repr(C)]
@@ -5295,25 +3643,23 @@ pub struct TupleMachineRepresentationParamGeneratorMachineRepresentation {
 
 impl TupleMachineRepresentationParamGeneratorMachineRepresentation {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { __tuple_impl::destroy_2(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_3(); }
 
     #[inline]
     pub unsafe fn new(
-        __t: *const ParamGenerator<MachineRepresentation>,
-        __t_2: *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+        __t: Ptr<ParamGenerator<MachineRepresentation>>,
+        __t_2: Ptr<CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>>,
     ) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __t, __t_2) }
-    }
-
-    #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
         Self {
             __base: __tuple_impl::<
                 ParamGenerator<MachineRepresentation>,
                 CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
-            >::new_move_machine_representation(&raw mut (*other).__base),
+            >::with_forward_args_machine_representation(__forward_args { _empty: 0 }, __t, __t_2),
         }
     }
+
+    #[inline]
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: __tuple_impl::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
@@ -5324,30 +3670,24 @@ pub struct TupleMachineRepresentationParamGeneratorWriteBarrierKind {
 
 impl TupleMachineRepresentationParamGeneratorWriteBarrierKind {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplWriteBarrierKind::destroy_4(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
     pub unsafe fn new(
-        __t: *const ParamGenerator<MachineRepresentation>,
-        __t_2: *const ValueArray<FlatTuple<WriteBarrierKind>>,
+        __t: Ptr<ParamGenerator<MachineRepresentation>>,
+        __t_2: Ptr<ValueArray<FlatTuple<WriteBarrierKind>>>,
     ) -> Self {
-        Self {
-            __base: TupleImplWriteBarrierKind::with_forward_args_machine_representation(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-            ),
-        }
+        Self { __base: TupleImplWriteBarrierKind::with___forward_args_3(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplWriteBarrierKind::new_copy_machine_representation(&raw const (*other).__base) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplWriteBarrierKind::new_copy_3(other.__base.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplWriteBarrierKind::new_move_write_barrier_kind(&raw mut (*other).__base) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplWriteBarrierKind::new_move_2(other.__base.p()) }
     }
 }
 
@@ -5359,16 +3699,16 @@ pub struct TupleI32ValueArray {
 
 impl TupleI32ValueArray {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplTestCaseData::destroy_5(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy_4(); }
 
     #[inline]
-    pub unsafe fn new(__t: ValueArray<FlatTuple3<i32>>, __t_2: *const ParamGenerator<TestCaseData>) -> Self {
-        Self { __base: TupleImplTestCaseData::with___forward_args_4(__forward_args { _empty: 0 }, __t, __t_2) }
+    pub unsafe fn new(__t: ValueArray<FlatTuple3<i32>>, __t_2: Ptr<ParamGenerator<TestCaseData>>) -> Self {
+        Self { __base: TupleImplTestCaseData::with___forward_args_6(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplTestCaseData::new_move_test_case_data(&raw mut (*other).__base) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplTestCaseData::new_move_3(other.__base.p()) }
     }
 }
 
@@ -5381,7 +3721,7 @@ pub struct TupleFlagAndName {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleMicrotaskQueueTestConfig {
-    pub __base: __tuple_impl_7<
+    pub __base: __tuple_impl_6<
         ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>,
         GtestMicrotaskQueueTestEvalGenerateNameClosure,
     >,
@@ -5425,23 +3765,21 @@ pub struct TupleModuleGraphSpec {
 
 impl TupleModuleGraphSpec {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TupleImplUsize::destroy(&raw mut (*this).__base); }
+    pub unsafe fn destroy(&self) { self.__base.destroy(); }
 
     #[inline]
-    pub unsafe fn new(__u: *mut ModuleGraphSpec) -> Self {
+    pub unsafe fn new(__u: Ptr<ModuleGraphSpec>) -> Self {
         Self { __base: TupleImplUsize::with___forward_args_move(__forward_args { _empty: 0 }, __u) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplUsize::new_move(&raw mut (*other).__base) }
-    }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self { Self { __base: TupleImplUsize::new_move(other.__base.p()) } }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleIsolateU32 {
-    pub __base: __tuple_impl<*mut Isolate, u32>,
+    pub __base: __tuple_impl<Ptr<Isolate>, u32>,
 }
 
 #[repr(C)]
@@ -5453,7 +3791,7 @@ pub struct TupleFnFunctionRef {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleU32FormattedStringPartU32 {
-    pub __base: TupleImplI8U32,
+    pub __base: TupleImplI8ArrayU32,
 }
 
 #[repr(C)]
@@ -5482,9 +3820,7 @@ pub struct TupleParameterType {
 
 impl TupleHeapTypeHeapType {
     #[inline(always)]
-    pub unsafe fn parts(self) -> (HeapType, HeapType) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
-    }
+    pub unsafe fn parts(self) -> (HeapType, HeapType) { (self.__base.__value, self.__base.base___tuple_leaf_.__value) }
 
     #[inline]
     pub unsafe fn with_value(__u: HeapType, __u_2: HeapType) -> Self {
@@ -5519,7 +3855,7 @@ pub struct TupleIndependentHeapTypeIndependentHeapType {
 impl TupleValueTypeSharedFlagSharedFlagTag {
     #[inline(always)]
     pub unsafe fn parts(self) -> (ValueType, SharedFlag) {
-        (self.__base.base___tuple_leaf.__value, self.__base.base___tuple_leaf_.__value)
+        (self.__base.__value, self.__base.base___tuple_leaf_.__value)
     }
 
     #[inline]
@@ -5540,43 +3876,14 @@ pub struct TupleWasmOpcode {
     pub __base: __tuple_impl<WasmOpcode, Float32>,
 }
 
-impl TupleWasmOpcodeFuzzBinopOpFuzzBinopOp {
-    #[inline]
-    pub unsafe fn destroy_wasm_opcode(this: *mut Self) {
-        TupleImplWasmOpcodeFuzzBinopOp::destroy_wasm_opcode(&raw mut (*this).__base);
-    }
-
-    #[inline]
-    pub unsafe fn with_4_values_0_wasm_opcode(
-        __u: WasmOpcode,
-        __u_2: WasmOpcode,
-        __u_3: Simd128,
-        __u_4: *mut vector<FuzzBinopOp, allocator<FuzzBinopOp>>,
-    ) -> Self {
-        Self {
-            __base: TupleImplWasmOpcodeFuzzBinopOp::with_forward_args_wasm_opcode(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-                __u_4,
-            ),
-        }
-    }
-}
-
 impl TupleElementOfImplCorpusTypeOptionalOptionalElementOfImplCorpusTypeOptional {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TupleImplElementOfImplCorpusTypeOptionalElementOfImplCorpusTypeOptional::construct(&raw mut (*this).__base);
-    }
+    pub unsafe fn construct(&self) { self.__base.construct(); }
 }
 
 impl TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyTuple {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TupleImplElementOfImplCorpusTypeOptionalCopyableAnyTuple::construct(&raw mut (*this).__base);
-    }
+    pub unsafe fn construct(&self) { self.__base.construct(); }
 }
 
 impl TupleU8Optional {
@@ -5586,33 +3893,38 @@ impl TupleU8Optional {
     }
 }
 
+impl TupleCopyableAnyOptional {
+    #[inline]
+    pub unsafe fn new_copyable_any() -> Self { Self { __base: TupleImplCopyableAnyOptional::new_usize() } }
+}
+
 impl TupleElementOfImplCorpusTypeOptionalTuple {
     #[inline]
     pub unsafe fn new() -> Self { Self { __base: TupleImplBoolOptional::new_usize() } }
 }
 
-impl tuple_16<optional<u8>> {
+impl tuple_16<optional_2<u8>> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { __base: __tuple_impl_9::<optional<u8>>::new() } }
+    pub unsafe fn new() -> Self { Self { __base: __tuple_impl_9::<optional_2<u8>>::new() } }
 
     #[inline]
     pub unsafe fn with_16_values_and_value(
-        __u: optional<u8>,
-        __u_2: optional<u8>,
-        __u_3: optional<u8>,
-        __u_4: optional<u8>,
-        __u_5: optional<u8>,
-        __u_6: optional<u8>,
-        __u_7: optional<u8>,
-        __u_8: optional<u8>,
-        __u_9: optional<u8>,
-        __u_10: optional<u8>,
-        __u_11: optional<u8>,
-        __u_12: optional<u8>,
-        __u_13: optional<u8>,
-        __u_14: optional<u8>,
-        __u_15: optional<u8>,
-        __u_16: optional<u8>,
+        __u: optional_2<u8>,
+        __u_2: optional_2<u8>,
+        __u_3: optional_2<u8>,
+        __u_4: optional_2<u8>,
+        __u_5: optional_2<u8>,
+        __u_6: optional_2<u8>,
+        __u_7: optional_2<u8>,
+        __u_8: optional_2<u8>,
+        __u_9: optional_2<u8>,
+        __u_10: optional_2<u8>,
+        __u_11: optional_2<u8>,
+        __u_12: optional_2<u8>,
+        __u_13: optional_2<u8>,
+        __u_14: optional_2<u8>,
+        __u_15: optional_2<u8>,
+        __u_16: optional_2<u8>,
     ) -> Self {
         Self {
             __base: __tuple_impl_9::with___forward_args(
@@ -5671,28 +3983,32 @@ impl TupleI32I32 {
     }
 }
 
-impl tuple_1_2<*mut rt::c_void> {
+impl tuple_1<Ptr<rt::c_void>> {
     #[inline]
-    pub unsafe fn from_mutrtcvoid(__t: *const *mut rt::c_void) -> Self {
+    pub unsafe fn from_ptrrtcvoid(__t: Ptr<Ptr<rt::c_void>>) -> Self {
         Self {
-            __base: TupleImplUsize::<*mut rt::c_void>::with___forward_args_mutrtcvoid(
-                __forward_args { _empty: 0 },
-                __t,
-            ),
+            __base: TupleImplUsize::<Ptr<rt::c_void>>::with_forward_args_ptrrtcvoid(__forward_args { _empty: 0 }, __t),
         }
+    }
+}
+
+impl TupleMatcherMatcher<Matcher<Ptr<Node>>, Matcher<Ptr<Node>>> {
+    #[inline]
+    pub unsafe fn new(__t: Ptr<Matcher<Ptr<Node>>>, __t_2: Ptr<Matcher<Ptr<Node>>>) -> Self {
+        Self { __base: __tuple_impl::with___forward_args_2(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
 
 impl TupleStringEndsWithMatcher {
     #[inline]
     pub unsafe fn with_4_values_string(
-        __t: *const PolymorphicMatcher<EndsWithMatcher>,
-        __t_2: *const PolymorphicMatcher<HasSubstrMatcher>,
-        __t_3: *const PolymorphicMatcher<HasSubstrMatcher>,
-        __t_4: *const PolymorphicMatcher<HasSubstrMatcher>,
+        __t: Ptr<PolymorphicMatcher<EndsWithMatcher>>,
+        __t_2: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __t_3: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
+        __t_4: Ptr<PolymorphicMatcher<HasSubstrMatcher>>,
     ) -> Self {
         Self {
-            __base: TupleImplStringHasSubstrMatcher::with___forward_args_2(
+            __base: TupleImplStringHasSubstrMatcher::with___forward_args_string(
                 __forward_args { _empty: 0 },
                 __t,
                 __t_2,
@@ -5713,16 +4029,10 @@ impl TupleTryAbortResultEqMatcher {
 impl TupleIndependentValueTypeSharedFlag {
     #[inline]
     pub unsafe fn new(
-        __t: *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>,
+        __t: Ptr<ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>>,
         __t_2: ValueArray<FlatTuple<SharedFlag>>,
     ) -> Self {
-        Self {
-            __base: TupleImplSharedFlagValueArray::with_forward_args_independent_value_type(
-                __forward_args { _empty: 0 },
-                __t,
-                __t_2,
-            ),
-        }
+        Self { __base: TupleImplSharedFlagValueArray::with___forward_args_4(__forward_args { _empty: 0 }, __t, __t_2) }
     }
 }
 
@@ -5796,80 +4106,24 @@ impl TupleF64F64 {
     }
 }
 
-impl TupleI32ArbitraryImplBool {
+impl tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny> {
     #[inline]
-    pub unsafe fn construct_i32(
-        this: *mut Self,
-        __u: *mut ArbitraryImpl<i32>,
-        __u_2: *mut ArbitraryImpl<i32>,
-        __u_3: *mut SequenceContainerOfImplU8,
-        __u_4: *mut ArbitraryImplBool,
-    ) {
-        TupleImplI32ArbitraryImplBool::construct(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-            __u_4,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_i32(this: *mut Self, other: *const Self) {
-        TupleImplI32ArbitraryImplBool::construct_copy(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-}
-
-impl tuple<CopyableAny, CopyableAny, CopyableAny> {
-    #[inline]
-    pub unsafe fn with_3_values_0_copyable_any(
-        __u: *mut CopyableAny,
-        __u_2: *mut CopyableAny,
-        __u_3: *mut CopyableAny,
+    pub unsafe fn with_4_values_0_copyable_any(
+        __u: Ptr<CopyableAny>,
+        __u_2: Ptr<CopyableAny>,
+        __u_3: Ptr<CopyableAny>,
+        __u_4: Ptr<CopyableAny>,
     ) -> Self {
         Self {
-            __base: __tuple_impl_3::<CopyableAny, CopyableAny, CopyableAny>::with_forward_args_copyable_any(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-                __u_3,
-            ),
+            __base:
+                TupleImplUsize_2::<CopyableAny, CopyableAny, CopyableAny, CopyableAny>::with_forward_args_copyable_any(
+                    __forward_args { _empty: 0 },
+                    __u,
+                    __u_2,
+                    __u_3,
+                    __u_4,
+                ),
         }
-    }
-}
-
-impl TupleThenSettleKind {
-    #[inline]
-    pub unsafe fn construct_with_3_values_then_settle_kind(
-        this: *mut Self,
-        __u: *mut ElementOfImpl<ThenSettleKind>,
-        __u_2: *mut ElementOfImpl<OpKind>,
-        __u_3: *mut ArbitraryImpl<u8>,
-    ) {
-        TupleImplOpKindThenSettleKind::construct_with_forward_args_then_settle_kind(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_then_settle_kind(this: *mut Self, other: *const Self) {
-        TupleImplOpKindThenSettleKind::construct_copy_then_settle_kind(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_then_settle_kind(this: *mut Self, other: *mut Self) {
-        TupleImplOpKindThenSettleKind::construct_move_then_settle_kind(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
     }
 }
 
@@ -5877,8 +4131,8 @@ impl tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
     #[inline]
     pub unsafe fn with_3_values_0_copyable_any(
         __u: ElementOfImplCorpusType,
-        __u_2: *mut CopyableAny,
-        __u_3: *mut CopyableAny,
+        __u_2: Ptr<CopyableAny>,
+        __u_3: Ptr<CopyableAny>,
     ) -> Self {
         Self {
             __base: __tuple_impl_3::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_forward_args_copyable_any(
@@ -5889,11 +4143,6 @@ impl tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
             ),
         }
     }
-
-    #[inline]
-    pub unsafe fn new_copy_element_of_impl_corpus_type(other: *const Self) -> Self {
-        Self { __base: __tuple_impl_3::<ElementOfImplCorpusType, CopyableAny, CopyableAny>::new_copy_element_of_impl_corpus_type(&raw const (*other).__base) }
-    }
 }
 
 impl tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny> {
@@ -5901,8 +4150,8 @@ impl tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, Copy
     pub unsafe fn with_4_values_0_element_of_impl_corpus_type(
         __u: ElementOfImplCorpusType,
         __u_2: ElementOfImplCorpusType,
-        __u_3: *mut CopyableAny,
-        __u_4: *mut CopyableAny,
+        __u_3: Ptr<CopyableAny>,
+        __u_4: Ptr<CopyableAny>,
     ) -> Self {
         Self { __base: TupleImplUsize_2::<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>::with_forward_args_element_of_impl_corpus_type(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4) }
     }
@@ -5910,19 +4159,19 @@ impl tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, Copy
 
 impl TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn new_element_of_impl_corpus_type(
         __u: ElementOfImplCorpusType,
         __u_2: ElementOfImplCorpusType,
         __u_3: ElementOfImplCorpusType,
         __u_4: ElementOfImplCorpusType,
-        __u_5: *mut TupleCopyableAnyCopyableAny,
-        __u_6: *mut variant_2<__traits<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>,
-        __u_7: *mut u8,
-        __u_8: *mut i32,
-        __u_9: *mut bool,
+        __u_5: Ptr<TupleCopyableAnyCopyableAny>,
+        __u_6: Ptr<variant_3<__traits_2<ElementOfImplCorpusType, i32>, UnionElementOfImplCorpusTypeI32>>,
+        __u_7: Ptr<u8>,
+        __u_8: Ptr<i32>,
+        __u_9: Ptr<bool>,
     ) -> Self {
         Self {
-            __base: TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny::new_element_of_impl_corpus_type(
+            __base: TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny::new(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
@@ -5938,13 +4187,13 @@ impl TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny {
     }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { __base: TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny::new_copy(&raw const (*other).__base) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny::new_copy(other.__base.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { __base: TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny::new_move(&raw mut (*other).__base) }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { __base: TupleImplElementOfImplCorpusTypeCopyableAnyCopyableAny::new_move(other.__base.p()) }
     }
 }
 
@@ -5986,66 +4235,30 @@ impl tuple_13<ElementOfImplCorpusType, u8, bool> {
     }
 }
 
+impl TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny {
+    #[inline]
+    pub unsafe fn with_4_values_0_copyable_any_tuple(
+        __u: ElementOfImplCorpusType,
+        __u_2: Ptr<tuple<CopyableAny, CopyableAny, CopyableAny>>,
+        __u_3: Ptr<i32>,
+        __u_4: Ptr<bool>,
+    ) -> Self {
+        Self {
+            __base: TupleImplCopyableAnyTupleCopyableAny::with_forward_args_copyable_any_tuple(
+                __forward_args { _empty: 0 },
+                __u,
+                __u_2,
+                __u_3,
+                __u_4,
+            ),
+        }
+    }
+}
+
 impl TupleElementOfImplCorpusTypeU8 {
     #[inline]
     pub unsafe fn new(__u: ElementOfImplCorpusType, __u_2: u8) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
-    }
-}
-
-impl TupleGenericKind {
-    #[inline]
-    pub unsafe fn construct_with_3_values_generic_kind(
-        this: *mut Self,
-        __u: *mut VariantOfImplGenericKind,
-        __u_2: *mut ElementOfImpl<SharedFlag>,
-        __u_3: *mut ElementOfImpl<Nullability>,
-    ) {
-        TupleImplSharedFlagElementOfImpl::construct_with_forward_args_generic_kind(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
-    }
-}
-
-impl tuple<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32> {
-    #[inline]
-    pub unsafe fn construct_with_3_values_function_type(
-        this: *mut Self,
-        __u: *mut VariantOfImplFunctionType,
-        __u_2: *mut ArbitraryImplBool,
-        __u_3: *mut OneOfImplU32,
-    ) {
-        __tuple_impl_3::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>::construct_with_forward_args_function_type(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u, __u_2, __u_3);
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_function_type(this: *mut Self, other: *mut Self) {
-        __tuple_impl_3::<VariantOfImplFunctionType, ArbitraryImplBool, OneOfImplU32>::construct_move_function_type(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
-    }
-}
-
-impl tuple<ASTNode, CopyableAny, CopyableAny> {
-    #[inline]
-    pub unsafe fn construct_with_3_values_ast_node(
-        this: *mut Self,
-        __u: *mut ASTNode,
-        __u_2: *mut CopyableAny,
-        __u_3: *mut CopyableAny,
-    ) {
-        __tuple_impl_3::<ASTNode, CopyableAny, CopyableAny>::construct_with_forward_args_ast_node(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
     }
 }
 
@@ -6054,8 +4267,8 @@ impl TupleI32I32U8Allocator {
     pub unsafe fn with_4_values_0_i32(
         __u: i32,
         __u_2: i32,
-        __u_3: *mut vector<u8, allocator<u8>>,
-        __u_4: *mut bool,
+        __u_3: Ptr<vector<u8, allocator<u8>>>,
+        __u_4: Ptr<bool>,
     ) -> Self {
         Self {
             __base: TupleImplI32_4U8::with___forward_args_i32(__forward_args { _empty: 0 }, __u, __u_2, __u_3, __u_4),
@@ -6065,13 +4278,8 @@ impl TupleI32I32U8Allocator {
 
 impl TupleI32I32U8 {
     #[inline]
-    pub unsafe fn with_3_values_0_i32(__u: i32, __u_2: i32, __u_3: *mut vector<u8, allocator<u8>>) -> Self {
+    pub unsafe fn with_3_values_0_i32(__u: i32, __u_2: i32, __u_3: Ptr<vector<u8, allocator<u8>>>) -> Self {
         Self { __base: TupleImplI32U8::with___forward_args_i32(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_i32(other: *const Self) -> Self {
-        Self { __base: TupleImplI32U8::new_copy_i32(&raw const (*other).__base) }
     }
 }
 
@@ -6085,8 +4293,8 @@ impl TupleArray<array<i32, 4>> {
 impl TupleSimd128ArraySimd128 {
     #[inline]
     pub unsafe fn with_4_values_0_fuzz_ext_mul_pairwise_tree(
-        __u: *mut array<Simd128, 4>,
-        __u_2: *mut FuzzExtMulPairwiseTree,
+        __u: Ptr<array<Simd128, 4>>,
+        __u_2: Ptr<FuzzExtMulPairwiseTree>,
         __u_3: i32,
         __u_4: bool,
     ) -> Self {
@@ -6102,68 +4310,85 @@ impl TupleSimd128ArraySimd128 {
     }
 }
 
-impl TupleOptional_2<optional<array<i32, 4>>> {
+impl TupleI32Array {
     #[inline]
-    pub unsafe fn from_optional_i32(__u: *mut optional<array<i32, 4>>) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_move_2(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new(__u: Ptr<optional_3<array<i32, 4>>>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args_3(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 impl TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString> {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        __u: *mut OptionalStringBasicString,
-        __u_2: *mut OptionalStringBasicString,
-    ) {
-        __tuple_impl::construct_with___forward_args_3(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<OptionalStringBasicString>, __u_2: Ptr<OptionalStringBasicString>) {
+        self.__base.construct_with___forward_args_2(__forward_args { _empty: 0 }, __u, __u_2);
     }
 }
 
 impl TupleOptional<OptionalStringBasicString> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut OptionalStringBasicString) {
-        TupleImplUsize::construct_with___forward_args(&raw mut (*this).__base, __forward_args { _empty: 0 }, __u);
+    pub unsafe fn construct(&self, __u: Ptr<OptionalStringBasicString>) {
+        self.__base.construct_with___forward_args(__forward_args { _empty: 0 }, __u);
     }
 }
 
-impl TupleOptionalOptional_2<OptionalI32Vector, optional<i32>> {
+impl TupleOptionalOptional_2<OptionalI32Vector, optional_2<i32>> {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, __u: *mut OptionalI32Vector, __u_2: *mut optional<i32>) {
-        __tuple_impl::construct_with___forward_args_4(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-        );
+    pub unsafe fn construct(&self, __u: Ptr<OptionalI32Vector>, __u_2: Ptr<optional_2<i32>>) {
+        self.__base.construct_with___forward_args_3(__forward_args { _empty: 0 }, __u, __u_2);
     }
 }
 
-impl TupleTuple<tuple_1_4> {
+impl TupleCopyableAnyTupleCopyableAny {
     #[inline]
-    pub unsafe fn new(__u: tuple_1_4) -> Self {
+    pub unsafe fn with_4_values_0_copyable_any(
+        __u: Ptr<tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>>,
+        __u_2: Ptr<CopyableAny>,
+        __u_3: Ptr<i32>,
+        __u_4: Ptr<bool>,
+    ) -> Self {
+        Self {
+            __base: TupleImplCopyableAnyCopyableAny::with_forward_args_copyable_any(
+                __forward_args { _empty: 0 },
+                __u,
+                __u_2,
+                __u_3,
+                __u_4,
+            ),
+        }
+    }
+}
+
+impl TupleTuple<tuple_1_3> {
+    #[inline]
+    pub unsafe fn new(__u: tuple_1_3) -> Self {
         Self { __base: TupleImplUsize::with___forward_args(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 impl TupleElementOfImplCorpusTypeTuple {
     #[inline]
-    pub unsafe fn new(__u: *mut TupleElementOfImplCorpusTypeVariantVariant) -> Self {
-        Self { __base: TupleImplUsize::<TupleElementOfImplCorpusTypeVariantVariant>::with_forward_args_element_of_impl_corpus_type(__forward_args { _empty: 0 }, __u) }
+    pub unsafe fn new(__u: Ptr<TupleElementOfImplCorpusTypeVariantVariant>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args_move(__forward_args { _empty: 0 }, __u) }
+    }
+}
+
+impl TupleThreadStructMember {
+    #[inline]
+    pub unsafe fn with_3_values_0_member(
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<rt::MemberFn>,
+        __u_3: Ptr<Ptr<__async_assoc_state>>,
+    ) -> Self {
+        Self { __base: TupleImplMember::with___forward_args_member(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
 }
 
 impl TupleTask {
     #[inline]
     pub unsafe fn with_3_values_0_f64(
-        __u: *mut unique_ptr<Task, default_delete<Task>>,
-        __u_2: *mut f64,
-        __u_3: *const SourceLocation,
+        __u: Ptr<unique_ptr<Task, default_delete<Task>>>,
+        __u_2: Ptr<f64>,
+        __u_3: Ptr<SourceLocation>,
     ) -> Self {
         Self { __base: TupleImplF64::with___forward_args_f64(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }
@@ -6171,142 +4396,59 @@ impl TupleTask {
 
 impl TupleElementOfImplCorpusTypeVariant {
     #[inline]
-    pub unsafe fn new(__u: *mut variant_3<8, CopyAssignmentElementOfImplCorpusType>) -> Self {
-        Self { __base: TupleImplUsize::with___forward_args_move_2(__forward_args { _empty: 0 }, __u) }
-    }
-}
-
-impl TupleElementOfImplCorpusTypeVariantList {
-    #[inline]
-    pub unsafe fn construct_with_3_values_element_of_impl_corpus_type(
-        this: *mut Self,
-        __u: *mut VariantElementOfImplCorpusType,
-        __u_2: *mut bool,
-        __u_3: *mut variant_2<__traits<ElementOfImplCorpusType, u32>, UnionElementOfImplCorpusTypeU32>,
-    ) {
-        TupleImplBoolElementOfImplCorpusType::construct_with_forward_args_element_of_impl_corpus_type(
-            &raw mut (*this).__base,
-            __forward_args { _empty: 0 },
-            __u,
-            __u_2,
-            __u_3,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_copy_element_of_impl_corpus_type(this: *mut Self, other: *const Self) {
-        TupleImplBoolElementOfImplCorpusType::construct_copy_element_of_impl_corpus_type(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn construct_move_element_of_impl_corpus_type(this: *mut Self, other: *mut Self) {
-        TupleImplBoolElementOfImplCorpusType::construct_move_element_of_impl_corpus_type(
-            &raw mut (*this).__base,
-            &raw mut (*other).__base,
-        );
+    pub unsafe fn new(__u: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>>) -> Self {
+        Self { __base: TupleImplUsize::with___forward_args_3(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 impl TupleElementOfImplCorpusTypeVariantVariant {
     #[inline]
-    pub unsafe fn new(__u: *mut variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>, __u_2: bool) -> Self {
-        Self { __base: __tuple_impl::with___forward_args_move_3(__forward_args { _empty: 0 }, __u, __u_2) }
+    pub unsafe fn new(__u: Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>, __u_2: bool) -> Self {
+        Self { __base: __tuple_impl::with___forward_args_move_2(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
-impl
-    TupleParamGenerator<
-        __tuple_impl_7<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
-    >
-{
+impl TupleMatcher<Matcher<usize>> {
     #[inline]
-    pub unsafe fn new(
-        __u: *mut ParamGenerator<path>,
-        __u_2: *mut GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure,
+    pub unsafe fn from_usize(__u: Ptr<Matcher<usize>>) -> Self {
+        Self { __base: TupleImplUsize::<Matcher<usize>>::with___forward_args_usize(__forward_args { _empty: 0 }, __u) }
+    }
+}
+
+impl TupleNodeMatcherNode {
+    #[inline]
+    pub unsafe fn with_4_values_0_node(
+        __u: Ptr<Matcher<Ptr<Node>>>,
+        __u_2: Ptr<Matcher<Ptr<Node>>>,
+        __u_3: Ptr<Matcher<Ptr<Node>>>,
+        __u_4: Ptr<Matcher<Ptr<Node>>>,
     ) -> Self {
         Self {
-            __base:
-                __tuple_impl_7::<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>::new(
-                    __forward_args { _empty: 0 },
-                    __u,
-                    __u_2,
-                ),
-        }
-    }
-}
-
-impl TupleParamIterator<ParamIterator<i32>, ParamIterator<TestCaseData>> {
-    #[inline]
-    pub unsafe fn new_i32(__u: *mut ParamIterator<i32>, __u_2: *mut ParamIterator<TestCaseData>) -> Self {
-        Self {
-            __base: __tuple_impl::<ParamIterator<i32>, ParamIterator<TestCaseData>>::with___forward_args_i32(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_i32(other: *const Self) -> Self {
-        Self {
-            __base: __tuple_impl::<ParamIterator<i32>, ParamIterator<TestCaseData>>::new_copy_i32_param_iterator(
-                &raw const (*other).__base,
-            ),
-        }
-    }
-}
-
-impl TupleParamIterator<ParamIterator<ParameterType>, ParamIterator<i32>> {
-    #[inline]
-    pub unsafe fn new_parameter_type(__u: *mut ParamIterator<ParameterType>, __u_2: *mut ParamIterator<i32>) -> Self {
-        Self {
-            __base: __tuple_impl::<ParamIterator<ParameterType>, ParamIterator<i32>>::with_forward_args_parameter_type(
-                __forward_args { _empty: 0 },
-                __u,
-                __u_2,
-            ),
-        }
-    }
-
-    #[inline]
-    pub unsafe fn new_copy_parameter_type(other: *const Self) -> Self {
-        Self {
-            __base: __tuple_impl::<ParamIterator<ParameterType>, ParamIterator<i32>>::new_copy_parameter_type(
-                &raw const (*other).__base,
-            ),
-        }
-    }
-}
-
-impl TupleValueTypeParamIterator {
-    #[inline]
-    pub unsafe fn with_3_values_0_bool(
-        __u: *mut ParamIterator<ValueType>,
-        __u_2: *mut ParamIterator<bool>,
-        __u_3: *mut ParamIterator<SharedFlag>,
-    ) -> Self {
-        Self {
-            __base: TupleImplBoolParamIterator::with_forward_args_bool_param_iterator(
+            __base: TupleImplNodeMatcherNode::with_forward_args_node(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
                 __u_3,
+                __u_4,
             ),
         }
+    }
+}
+
+impl TupleMatcher<Matcher<Ptr<Node>>> {
+    #[inline]
+    pub unsafe fn from_node(__u: Ptr<Matcher<Ptr<Node>>>) -> Self {
+        Self { __base: TupleImplUsize::<Matcher<Ptr<Node>>>::with_forward_args_node(__forward_args { _empty: 0 }, __u) }
     }
 }
 
 impl TupleFlagAndName {
     #[inline]
     pub unsafe fn new(
-        __u: *mut ValueArray<FlatTuple4<FlagAndName>>,
+        __u: Ptr<ValueArray<FlatTuple4<FlagAndName>>>,
         __u_2: Option<unsafe fn(*mut string, TestParamInfo<FlagAndName>)>,
     ) -> Self {
-        Self { __base: TupleImplFnFlagAndName::with___forward_args_move_3(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: TupleImplFnFlagAndName::with___forward_args_move_2(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -6314,10 +4456,10 @@ impl TupleMicrotaskQueueTestConfig {
     #[inline]
     pub unsafe fn new(
         __u: ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>,
-        __u_2: *mut GtestMicrotaskQueueTestEvalGenerateNameClosure,
+        __u_2: Ptr<GtestMicrotaskQueueTestEvalGenerateNameClosure>,
     ) -> Self {
         Self {
-            __base: __tuple_impl_7::<
+            __base: __tuple_impl_6::<
                 ValueArray<FlatTuple4<MicrotaskQueueTestConfig>>,
                 GtestMicrotaskQueueTestEvalGenerateNameClosure,
             >::new(__forward_args { _empty: 0 }, __u, __u_2),
@@ -6334,7 +4476,7 @@ impl TupleU8ElementOfImplCorpusType {
 
 impl TupleIsolateU32 {
     #[inline]
-    pub unsafe fn new(__u: *mut Isolate, __u_2: u32) -> Self {
+    pub unsafe fn new(__u: Ptr<Isolate>, __u_2: u32) -> Self {
         Self { __base: __tuple_impl::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
@@ -6349,7 +4491,7 @@ impl TupleFnFunctionRef {
 impl TupleU32FormattedStringPartU32 {
     #[inline]
     pub unsafe fn new(__u: FormattedStringPart<u32>, __u_2: FormattedStringPartI8<[i8; 5]>) -> Self {
-        Self { __base: TupleImplI8U32::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
+        Self { __base: TupleImplI8ArrayU32::with___forward_args(__forward_args { _empty: 0 }, __u, __u_2) }
     }
 }
 
@@ -6371,7 +4513,7 @@ impl TupleWasmOpcodeBoolSimd128 {
     #[inline]
     pub unsafe fn with_4_values_0_simd128(
         __u: WasmOpcode,
-        __u_2: *mut array<Simd128, 3>,
+        __u_2: Ptr<array<Simd128, 3>>,
         __u_3: i32,
         __u_4: bool,
     ) -> Self {
@@ -6394,1957 +4536,1478 @@ impl TupleWasmOpcode {
     }
 }
 
-impl TupleWasmOpcodeWasmOpcodeSimd128 {
+impl TupleWasmOpcodeFuzzBinopOpFuzzBinopOp {
     #[inline]
-    pub unsafe fn new(
+    pub unsafe fn with_4_values_0_wasm_opcode(
         __u: WasmOpcode,
         __u_2: WasmOpcode,
-        __u_3: WasmOpcode,
-        __u_4: WasmOpcode,
-        __u_5: *mut array<Simd128, 2>,
-        __u_6: i32,
-        __u_7: u8,
-        __u_8: i32,
-        __u_9: bool,
+        __u_3: Simd128,
+        __u_4: Ptr<vector<FuzzBinopOp, allocator<FuzzBinopOp>>>,
     ) -> Self {
         Self {
-            __base: TupleImplWasmOpcodeU8Simd128::new_wasm_opcode(
+            __base: TupleImplWasmOpcodeFuzzBinopOp::with_forward_args_wasm_opcode(
                 __forward_args { _empty: 0 },
                 __u,
                 __u_2,
                 __u_3,
                 __u_4,
-                __u_5,
-                __u_6,
-                __u_7,
-                __u_8,
-                __u_9,
             ),
         }
     }
 }
 
-impl TupleElementOfImplU32<ElementOfImpl<u32>> {
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::<ElementOfImpl<u32>, InRangeImpl<u32>>::construct_copy_u32(
-            &raw mut (*this).__base,
-            &raw const (*other).__base,
-        );
-    }
-}
-
-impl TupleElementOfImplU32<ElementOfImplGenericKind> {
-    #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, other: *const Self) {
-        __tuple_impl::construct_copy_4(&raw mut (*this).__base, &raw const (*other).__base);
-    }
-}
-
-impl rt::Destroy for tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_4<CopyableAny, CopyableAny, CopyableAny, CopyableAny>) { tuple_4::destroy(this) }
-}
-
-impl rt::Destroy for tuple<CopyableAny, CopyableAny, CopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple<CopyableAny, CopyableAny, CopyableAny>) { tuple::destroy(this) }
-}
-
 impl rt::Destroy for TupleCopyableAnyCopyableAny {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleCopyableAnyCopyableAny) { TupleCopyableAnyCopyableAny::destroy(this) }
+    unsafe fn destroy(this: *mut TupleCopyableAnyCopyableAny) { TupleCopyableAnyCopyableAny::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleCopyableAny {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleCopyableAny) { TupleCopyableAny::destroy(this) }
-}
-
-impl rt::Destroy for tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple<ElementOfImplCorpusType, CopyableAny, CopyableAny>) { tuple::destroy_3(this) }
+    unsafe fn destroy(this: *mut TupleCopyableAny) { TupleCopyableAny::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleElementOfImplCorpusTypeCopyableAny {
     #[inline(always)]
     unsafe fn destroy(this: *mut TupleElementOfImplCorpusTypeCopyableAny) {
-        TupleElementOfImplCorpusTypeCopyableAny::destroy(this)
-    }
-}
-
-impl rt::Destroy for tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple_4<ElementOfImplCorpusType, ElementOfImplCorpusType, CopyableAny, CopyableAny>) {
-        tuple_4::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny) {
-        TupleElementOfImplCorpusTypeCopyableAnyTupleCopyableAny::destroy_copyable_any_tuple(this)
-    }
-}
-
-impl rt::Destroy for tuple<ASTNode, CopyableAny, CopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple<ASTNode, CopyableAny, CopyableAny>) { tuple::destroy_2(this) }
-}
-
-impl rt::Destroy for TupleI32I32U8Allocator {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleI32I32U8Allocator) { TupleI32I32U8Allocator::destroy_3(this) }
-}
-
-impl rt::Destroy for TupleI32I32U8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleI32I32U8) { TupleI32I32U8::destroy_4(this) }
-}
-
-impl rt::Destroy for TupleList<list<CopyableAny, allocator<CopyableAny>>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleList<list<CopyableAny, allocator<CopyableAny>>>) { TupleList::destroy(this) }
-}
-
-impl rt::Destroy for TupleU8ListTupleU8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleU8ListTupleU8) { TupleU8ListTupleU8::destroy_element_of_impl_corpus_type(this) }
-}
-
-impl rt::Destroy for TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut TupleList<list<TupleStringBasicStringCopyableAny, allocator<TupleStringBasicStringCopyableAny>>>,
-    ) {
-        TupleList::destroy(this)
+        TupleElementOfImplCorpusTypeCopyableAny::destroy(&*this)
     }
 }
 
 impl rt::Destroy for TupleVariant {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleVariant) { TupleVariant::destroy(this) }
-}
-
-impl rt::Destroy
-    for TupleList<
-        list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-    >
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut TupleList<
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-        >,
-    ) {
-        TupleList::<
-            list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-        >::destroy_element_of_impl_corpus_type(this)
-    }
-}
-
-impl rt::Destroy for TupleList<list<VariantVariant, allocator<VariantVariant>>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleList<list<VariantVariant, allocator<VariantVariant>>>) {
-        TupleList::destroy(this)
-    }
-}
-
-impl rt::Destroy for tuple_4<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut tuple_4<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>,
-    ) {
-        tuple_4::destroy_4(this)
-    }
-}
-
-impl rt::Destroy for tuple<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple<OptionalCopyableAny, OptionalCopyableAny, OptionalCopyableAny>) {
-        tuple::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for TupleOptionalOptional<OptionalCopyableAny, OptionalCopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptionalOptional<OptionalCopyableAny, OptionalCopyableAny>) {
-        TupleOptionalOptional::destroy(this)
-    }
-}
-
-impl rt::Destroy for tuple<optional<usize>, OptionalCopyableAny, OptionalCopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple<optional<usize>, OptionalCopyableAny, OptionalCopyableAny>) {
-        tuple::destroy_3(this)
-    }
+    unsafe fn destroy(this: *mut TupleVariant) { TupleVariant::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny {
     #[inline(always)]
     unsafe fn destroy(this: *mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny) {
-        TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny::destroy(this)
-    }
-}
-
-impl rt::Destroy for TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional) {
-        TupleElementOfImplCorpusTypeOptionalOptionalCopyableAnyOptional::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for TupleElementOfImplCorpusTypeOptionalOptionalBool {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleElementOfImplCorpusTypeOptionalOptionalBool) {
-        TupleElementOfImplCorpusTypeOptionalOptionalBool::destroy_copyable_any_tuple_optional(this)
-    }
-}
-
-impl rt::Destroy for tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut tuple<OptionalASTNode, OptionalCopyableAny, OptionalCopyableAny>) {
-        tuple::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for TupleI32OptionalBool {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleI32OptionalBool) { TupleI32OptionalBool::destroy_3(this) }
-}
-
-impl rt::Destroy for TupleI32OptionalI32 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleI32OptionalI32) { TupleI32OptionalI32::destroy_4(this) }
-}
-
-impl rt::Destroy for TupleOptional<OptionalCopyableAnyList> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptional<OptionalCopyableAnyList>) { TupleOptional::destroy(this) }
-}
-
-impl rt::Destroy for TupleOptionalOptional<OptionalI32List, OptionalI32List> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptionalOptional<OptionalI32List, OptionalI32List>) {
-        TupleOptionalOptional::destroy_2(this)
-    }
-}
-
-impl rt::Destroy
-    for tuple<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut tuple<
-            OptionalU8ListTuple,
-            OptionalElementOfImplCorpusTypeList,
-            OptionalElementOfImplCorpusTypeListU8,
-        >,
-    ) {
-        tuple::<OptionalU8ListTuple, OptionalElementOfImplCorpusTypeList, OptionalElementOfImplCorpusTypeListU8>::destroy_element_of_impl_corpus_type_optional(this)
-    }
-}
-
-impl rt::Destroy
-    for TupleOptionalOptional<OptionalElementOfImplCorpusTypeVariant, OptionalElementOfImplCorpusTypeVariant>
-{
-    #[inline(always)]
-    unsafe fn destroy(
-        this: *mut TupleOptionalOptional<
-            OptionalElementOfImplCorpusTypeVariant,
-            OptionalElementOfImplCorpusTypeVariant,
-        >,
-    ) {
-        TupleOptionalOptional::destroy_2(this)
-    }
-}
-
-impl rt::Destroy for TupleOptional<OptionalElementOfImplCorpusTypeVariantList> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptional<OptionalElementOfImplCorpusTypeVariantList>) {
-        TupleOptional::<OptionalElementOfImplCorpusTypeVariantList>::destroy_tuple(this)
-    }
-}
-
-impl rt::Destroy for TupleOptional<OptionalTupleVariantList> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptional<OptionalTupleVariantList>) { TupleOptional::destroy(this) }
-}
-
-impl rt::Destroy for TupleOptionalOptional<OptionalStringBasicString, OptionalCopyableAny> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptionalOptional<OptionalStringBasicString, OptionalCopyableAny>) {
-        TupleOptionalOptional::destroy(this)
-    }
-}
-
-impl rt::Destroy for TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptionalOptional<OptionalStringBasicString, OptionalStringBasicString>) {
-        TupleOptionalOptional::destroy(this)
-    }
-}
-
-impl rt::Destroy for TupleOptional<OptionalStringBasicString> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptional<OptionalStringBasicString>) { TupleOptional::destroy(this) }
-}
-
-impl rt::Destroy for TupleCopyableAnyOptional {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleCopyableAnyOptional) {
-        TupleCopyableAnyOptional::destroy_copyable_any_optional(this)
-    }
-}
-
-impl rt::Destroy for TupleOptional<OptionalCopyableAnyTuple> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptional<OptionalCopyableAnyTuple>) { TupleOptional::destroy(this) }
-}
-
-impl rt::Destroy for TupleOptional<OptionalU8TupleList> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleOptional<OptionalU8TupleList>) {
-        TupleOptional::<OptionalU8TupleList>::destroy_u8(this)
+        TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny::destroy(&*this)
     }
 }
 
 impl rt::Destroy for TupleI32Set {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleI32Set) { TupleI32Set::destroy(this) }
+    unsafe fn destroy(this: *mut TupleI32Set) { TupleI32Set::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleStringBasicStringCopyableAny {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleStringBasicStringCopyableAny) { TupleStringBasicStringCopyableAny::destroy(this) }
+    unsafe fn destroy(this: *mut TupleStringBasicStringCopyableAny) {
+        TupleStringBasicStringCopyableAny::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for TupleStringBasicStringString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleStringBasicStringString) { TupleStringBasicStringString::destroy(this) }
-}
-
-impl rt::Destroy for TupleStringBasicStringFlagsU8 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleStringBasicStringFlagsU8) { TupleStringBasicStringFlagsU8::destroy_6(this) }
-}
-
-impl rt::Destroy for TupleStringBasicStringFlagsU16 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleStringBasicStringFlagsU16) { TupleStringBasicStringFlagsU16::destroy_6(this) }
+    unsafe fn destroy(this: *mut TupleStringBasicStringString) { TupleStringBasicStringString::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleStringBasicStringI8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleStringBasicStringI8) { TupleStringBasicStringI8::destroy(this) }
-}
-
-impl rt::Destroy for TupleCopyableAnyTupleCopyableAny {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleCopyableAnyTupleCopyableAny) {
-        TupleCopyableAnyTupleCopyableAny::destroy_copyable_any(this)
-    }
+    unsafe fn destroy(this: *mut TupleStringBasicStringI8) { TupleStringBasicStringI8::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleTuple<TupleCopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleTuple<TupleCopyableAny>) { TupleTuple::<TupleCopyableAny>::destroy(this) }
+    unsafe fn destroy(this: *mut TupleTuple<TupleCopyableAny>) { TupleTuple::<TupleCopyableAny>::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleU8Tuple {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleU8Tuple) { TupleU8Tuple::destroy(this) }
-}
-
-impl rt::Destroy for TupleTask {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleTask) { TupleTask::destroy_5(this) }
-}
-
-impl rt::Destroy for TupleElementOfImplCorpusTypeVariantList {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleElementOfImplCorpusTypeVariantList) {
-        TupleElementOfImplCorpusTypeVariantList::destroy_5(this)
-    }
+    unsafe fn destroy(this: *mut TupleU8Tuple) { TupleU8Tuple::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleI32VectorI32 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleI32VectorI32) { TupleI32VectorI32::destroy(this) }
+    unsafe fn destroy(this: *mut TupleI32VectorI32) { TupleI32VectorI32::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleModule {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleModule) { TupleModule::destroy(this) }
-}
-
-impl rt::Destroy for TupleMatcher<Matcher<GCConfig>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcher<Matcher<GCConfig>>) { TupleMatcher::destroy(this) }
-}
-
-impl rt::Destroy for TupleMatcher<Matcher<f64>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcher<Matcher<f64>>) { TupleMatcher::destroy(this) }
-}
-
-impl rt::Destroy for TupleTaskMatcherSourceLocation {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleTaskMatcherSourceLocation) { TupleTaskMatcherSourceLocation::destroy(this) }
-}
-
-impl rt::Destroy for TupleMatcher<Matcher<usize>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcher<Matcher<usize>>) { TupleMatcher::destroy(this) }
-}
-
-impl rt::Destroy for TupleMatcherMatcher<Matcher<*mut Isolate>, Matcher<u32>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcherMatcher<Matcher<*mut Isolate>, Matcher<u32>>) {
-        TupleMatcherMatcher::destroy(this)
-    }
-}
-
-impl rt::Destroy for TupleIsolateMatcherObject {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleIsolateMatcherObject) { TupleIsolateMatcherObject::destroy(this) }
-}
-
-impl rt::Destroy for TupleIsolateMatcherSharedArrayBuffer {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleIsolateMatcherSharedArrayBuffer) {
-        TupleIsolateMatcherSharedArrayBuffer::destroy(this)
-    }
-}
-
-impl rt::Destroy for TupleMatcher<Matcher<*mut Isolate>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcher<Matcher<*mut Isolate>>) { TupleMatcher::destroy(this) }
-}
-
-impl rt::Destroy for TupleNodeMatcherNode {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleNodeMatcherNode) { TupleNodeMatcherNode::destroy_node(this) }
-}
-
-impl rt::Destroy for TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcherMatcher<Matcher<*mut Node>, Matcher<*mut Node>>) {
-        TupleMatcherMatcher::<Matcher<*mut Node>, Matcher<*mut Node>>::destroy_node(this)
-    }
-}
-
-impl rt::Destroy for TupleMatcher<Matcher<*mut Node>> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleMatcher<Matcher<*mut Node>>) {
-        TupleMatcher::<Matcher<*mut Node>>::destroy_node(this)
-    }
+    unsafe fn destroy(this: *mut TupleModule) { TupleModule::destroy(&*this) }
 }
 
 impl rt::Destroy for TupleBoolParamGenerator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleBoolParamGenerator) { TupleBoolParamGenerator::destroy(this) }
+    unsafe fn destroy(this: *mut TupleBoolParamGenerator) { TupleBoolParamGenerator::destroy(&*this) }
 }
 
-impl rt::Destroy for TupleValueTypeParamGenerator {
+impl rt::Destroy
+    for TupleParamGenerator<
+        __tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
+    >
+{
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleValueTypeParamGenerator) { TupleValueTypeParamGenerator::destroy(this) }
+    unsafe fn destroy(
+        this: *mut TupleParamGenerator<
+            __tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
+        >,
+    ) {
+        TupleParamGenerator::<
+            __tuple_impl_6<ParamGenerator<path>, GtestAllGoldenBytecodeGeneratorTestEvalGenerateNameClosure>,
+        >::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<ElementAccess>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<ElementAccess>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<ElementAccess>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<SharedOperator>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<js_operator_unittest::SharedOperator>>> {
+    #[inline(always)]
+    unsafe fn destroy(
+        this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<js_operator_unittest::SharedOperator>>>,
+    ) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<js_operator_unittest::SharedOperator>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<PureOperator>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<PureOperator>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<PureOperator>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<BinaryOperation>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<BinaryOperation>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<BinaryOperation>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<LoadWithToInt64Extension>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<LoadWithToInt64Extension>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<LoadWithToInt64Extension>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<MachInst2>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<MachInst2>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<MachInst2>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<MemoryAccess>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<MemoryAccess>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<MemoryAccess>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<AddOrSub128>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<AddOrSub128>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<AddOrSub128>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<ArchShuffle>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<ArchShuffle>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<ArchShuffle>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedLoop>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<BoundedLoop>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedPartialLoop>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<BoundedPartialLoop>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<BoundedPartialLoop>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<OverflowBinopOp>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<OverflowBinopOp>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<OverflowBinopOp>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<ShuffleWithZeroInput>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<ShuffleWithZeroInput>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<ShuffleWithZeroInput>>>::destroy(&*this)
+    }
+}
+
+impl rt::Destroy for TupleParamGenerator<TupleImplUsize<ParamGenerator<SwizzleConstants>>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut TupleParamGenerator<TupleImplUsize<ParamGenerator<SwizzleConstants>>>) {
+        TupleParamGenerator::<TupleImplUsize<ParamGenerator<SwizzleConstants>>>::destroy(&*this)
+    }
 }
 
 impl rt::Destroy for TupleModuleGraphSpec {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TupleModuleGraphSpec) { TupleModuleGraphSpec::destroy(this) }
-}
-
-impl rt::Destroy for TupleWasmOpcodeFuzzBinopOpFuzzBinopOp {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut TupleWasmOpcodeFuzzBinopOpFuzzBinopOp) {
-        TupleWasmOpcodeFuzzBinopOpFuzzBinopOp::destroy_wasm_opcode(this)
-    }
+    unsafe fn destroy(this: *mut TupleModuleGraphSpec) { TupleModuleGraphSpec::destroy(&*this) }
 }
 
 // get
 
 #[inline]
-pub unsafe fn get_mut_bool_0(__t: *mut TupleBoolBool) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_bool_0(__t: Ptr<TupleBoolBool>) -> Ptr<bool> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i8_tuple(__t: Ptr<TupleI8>) -> Ptr<i8> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_0(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<FuzzExtMulPairwiseOp> {
+    __tuple_leaf::<0, Ptr<FuzzExtMulPairwiseOp>>::get_mut_2(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_mut_i8_tuple(__t: *mut TupleI8) -> *mut i8 { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
+pub unsafe fn get_mut_f64_0(__t: Ptr<TupleF64F64>) -> Ptr<f64> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_0(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const FuzzExtMulPairwiseOp {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_f64_tuple(__t: Ptr<TupleF64>) -> Ptr<f64> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_f64_0(__t: *mut TupleF64F64) -> *mut f64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_f32_0(__t: Ptr<TupleF32F32>) -> Ptr<f32> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_f64_tuple(__t: *mut TupleF64) -> *mut f64 { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
+pub unsafe fn get_mut_f32_tuple(__t: Ptr<TupleF32>) -> Ptr<f32> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_f32_0(__t: *mut TupleF32F32) -> *mut f32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_value_tuple(__t: Ptr<TupleValueDomain>) -> Ptr<Domain<Value>> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_f32_tuple(__t: *mut TupleF32) -> *mut f32 { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
-
-#[inline]
-pub unsafe fn get_mut_value_tuple(__t: *mut TupleValueDomain) -> *mut Domain<Value> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_0(__t: *mut TupleSimd128Domain) -> *mut Domain<Simd128> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_simd128_0(__t: Ptr<TupleSimd128Domain>) -> Ptr<Domain<Simd128>> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_constructor_of_closure_0_num_type(
-    __t: *mut TupleNumTypeAggregateOfImpl,
-) -> *mut AggregateOfImpl_2 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, AggregateOfImpl_2>)
+    __t: Ptr<TupleNumTypeAggregateOfImpl>,
+) -> Ptr<AggregateOfImpl_2> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_recursion_group_0(__t: *mut TupleRecursionGroup) -> *mut AggregateOfImplSubType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, AggregateOfImplSubType>)
+pub unsafe fn get_mut_recursion_group_0(__t: Ptr<TupleRecursionGroup>) -> Ptr<AggregateOfImplSubType> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_bool_ref(__t: *mut TupleBoolArbitraryImpl) -> *mut ArbitraryImplBool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_bool_ref(__t: Ptr<TupleBoolArbitraryImpl>) -> Ptr<ArbitraryImplBool> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_f64_arbitrary_impl(__t: Ptr<TupleF64ArbitraryImpl>) -> Ptr<ArbitraryImplF64> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_f64_arbitrary_impl(__t: *mut TupleF64ArbitraryImpl) -> *mut ArbitraryImplF64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_value_0(__t: Ptr<TupleStringArbitraryImplValue>) -> Ptr<ArbitraryImplString> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_value_0(__t: *mut TupleStringArbitraryImplValue) -> *mut ArbitraryImplString {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ArbitraryImplString>)
+pub unsafe fn get_mut_string_arbitrary_impl(__t: Ptr<TupleStringArbitraryImplString>) -> Ptr<ArbitraryImplString> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_string_arbitrary_impl(__t: *mut TupleStringArbitraryImplString) -> *mut ArbitraryImplString {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ArbitraryImplString>)
-}
+pub unsafe fn get_mut_edge_kind_0(__t: Ptr<TupleU8ArbitraryImpl>) -> Ptr<ArbitraryImpl<u8>> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_edge_kind_0(__t: *mut TupleU8ArbitraryImpl) -> *mut ArbitraryImpl<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ArbitraryImpl<u8>>)
-}
-
-#[inline]
-pub unsafe fn get_mut_u32_arbitrary_impl(__t: *mut TupleU32ArbitraryImpl) -> *mut ArbitraryImpl<u32> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ArbitraryImpl<u32>>)
+pub unsafe fn get_mut_u32_arbitrary_impl(__t: Ptr<TupleU32ArbitraryImpl>) -> Ptr<ArbitraryImpl<u32>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_string_map(
-    __t: *mut TupleStringMap,
-) -> *mut AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> {
-    __tuple_leaf::get_mut(
-        &raw mut (*__t).__base
-            as *mut __tuple_leaf<0, AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>,
-    )
+    __t: Ptr<TupleStringMap>,
+) -> Ptr<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_i32_associative_container_of_impl_0(
-    __t: *mut TupleI32SetAssociativeContainerOfImpl,
-) -> *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> {
-    TupleLeafI32Set0::get_mut(&raw mut (*__t).__base as *mut TupleLeafI32Set0)
+    __t: Ptr<TupleI32SetAssociativeContainerOfImpl>,
+) -> Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>> {
+    TupleLeafI32Set0::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_mut_flag_0(__t: *mut TupleFlagBitFlagCombinationOfImpl) -> *mut BitFlagCombinationOfImpl {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, BitFlagCombinationOfImpl>)
+pub unsafe fn get_mut_flag_0(__t: Ptr<TupleFlagBitFlagCombinationOfImpl>) -> Ptr<BitFlagCombinationOfImpl> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_copyable_any_tuple(__t: *mut TupleCopyableAny) -> *mut CopyableAny {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_copyable_any_tuple(__t: Ptr<TupleCopyableAny>) -> Ptr<CopyableAny> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_value_type(__t: Ptr<TupleValueTypeElementOfImpl>) -> Ptr<ElementOfImpl<ValueType>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_value_type(__t: *mut TupleValueTypeElementOfImpl) -> *mut ElementOfImpl<ValueType> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ElementOfImpl<ValueType>>)
+pub unsafe fn get_mut_float32_domain_0(__t: Ptr<TupleWasmOpcodeElementOfImplFloat32>) -> Ptr<ElementOfImplWasmOpcode> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_float32_domain_0(__t: *mut TupleWasmOpcodeElementOfImplFloat32) -> *mut ElementOfImplWasmOpcode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ElementOfImplWasmOpcode>)
+pub unsafe fn get_mut_i8_element_of_impl_0(__t: Ptr<TupleI8InRangeImpl>) -> Ptr<InRangeImpl<i8>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i8_element_of_impl_0(__t: *mut TupleI8InRangeImpl) -> *mut InRangeImpl<i8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, InRangeImpl<i8>>)
-}
-
-#[inline]
-pub unsafe fn get_mut_u8_in_range_impl_0(__t: *mut tuple_16<InRangeImpl<u8>>) -> *mut InRangeImpl<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, InRangeImpl<u8>>)
+pub unsafe fn get_mut_u8_in_range_impl_0(__t: Ptr<tuple_16<InRangeImpl<u8>>>) -> Ptr<InRangeImpl<u8>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_constructor_of_closure_0_constructor_of_closure(
-    __t: *mut TupleConstructorOfClosure,
-) -> *mut MapImplNumTypeVariant {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, MapImplNumTypeVariant>)
+    __t: Ptr<TupleConstructorOfClosure>,
+) -> Ptr<MapImplNumTypeVariant> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fn(__t: *mut TupleFnMapImpl) -> *mut MapImplValue {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, MapImplValue>)
-}
+pub unsafe fn get_mut_fn(__t: Ptr<TupleFnMapImpl>) -> Ptr<MapImplValue> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_bool_arbitrary_impl_0(
-    __t: *mut TupleConstructorOfClosureOneOfImpl,
-) -> *mut OneOfImplConstructorOfClosure {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, OneOfImplConstructorOfClosure>)
+    __t: Ptr<TupleConstructorOfClosureOneOfImpl>,
+) -> Ptr<OneOfImplConstructorOfClosure> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_i32_in_range_impl_0(
-    __t: *mut TupleI32VectorSequenceContainerOfImpl,
-) -> *mut SequenceContainerOfImplI32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, SequenceContainerOfImplI32>)
+    __t: Ptr<TupleI32VectorSequenceContainerOfImpl>,
+) -> Ptr<SequenceContainerOfImplI32> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_bool_element_of_impl_0(
-    __t: *mut TupleSubTypeSequenceContainerOfImpl,
-) -> *mut SequenceContainerOfImplConstructorOfClosureSubType {
-    __tuple_leaf::get_mut(
-        &raw mut (*__t).__base as *mut __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>,
-    )
+    __t: Ptr<TupleSubTypeSequenceContainerOfImpl>,
+) -> Ptr<SequenceContainerOfImplConstructorOfClosureSubType> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_num_type(__t: *mut TupleNumTypeVariant) -> *mut VariantOfImplNumType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, VariantOfImplNumType>)
-}
+pub unsafe fn get_mut_num_type(__t: Ptr<TupleNumTypeVariant>) -> Ptr<VariantOfImplNumType> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_i64_0(__t: *mut TupleI64) -> *mut i64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_i64_0(__t: Ptr<TupleI64>) -> Ptr<i64> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_isize_0(__t: *mut TupleIsize) -> *mut isize {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_isize_0(__t: Ptr<TupleIsize>) -> Ptr<isize> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_i16_0(__t: *mut TupleI16I16) -> *mut i16 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_i16_0(__t: Ptr<TupleI16I16>) -> Ptr<i16> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_copyable_any_optional_0(
-    __t: *mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny,
-) -> *mut optional<usize> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny>,
+) -> Ptr<optional_2<usize>> {
+    __t.__base.get_mut()
 }
+
+#[inline]
+pub unsafe fn get_mut_i32_ref(__t: Ptr<TupleI32Array>) -> Ptr<optional_3<array<i32, 4>>> { __t.__base.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_bool_optional_0(
-    __t: *mut TupleElementOfImplCorpusTypeOptionalTuple,
-) -> *mut optional_2<
-    variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
-    OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
+    __t: Ptr<TupleElementOfImplCorpusTypeOptionalTuple>,
+) -> Ptr<
+    optional<
+        variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>,
+        OptionalMoveBaseElementOfImplCorpusTypeVariantVariant,
+    >,
 > {
-    TupleLeafElementOfImplCorpusTypeOptional::get_mut(
-        &raw mut (*__t).__base as *mut TupleLeafElementOfImplCorpusTypeOptional,
-    )
+    TupleLeafElementOfImplCorpusTypeOptional::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_0(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_u8_optional_0(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_i32_set_0(__t: Ptr<TupleI32Set>) -> Ptr<SetI32AllocatorI32> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_string_basic_string_0(__t: Ptr<TupleStringBasicStringString>) -> Ptr<string> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_set_0(__t: *mut TupleI32Set) -> *mut SetI32Allocator {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_mut_string_tuple(__t: Ptr<TupleStringBasicStringI8>) -> Ptr<string> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_string_basic_string_0(__t: *mut TupleStringBasicStringString) -> *mut string {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_string_tuple(__t: *mut TupleStringBasicStringI8) -> *mut string {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_mut_element_of_impl_corpus_type_tuple(__t: *mut TupleTuple<tuple_1_4>) -> *mut tuple_1_4 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_element_of_impl_corpus_type_tuple(__t: Ptr<TupleTuple<tuple_1_3>>) -> Ptr<tuple_1_3> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_0(
-    __t: *mut TupleThreadStructTestBodyClosure,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructTestBodyClosure>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_0_2(
-    __t: *mut TupleThreadStructTestBodyClosure_2,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructTestBodyClosure_2>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_0_3(
-    __t: *mut TupleThreadStructTestBodyClosure_3,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructTestBodyClosure_3>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_0_4(
-    __t: *mut TupleThreadStructTestBodyClosure_4,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructTestBodyClosure_4>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_0_5(
-    __t: *mut TupleThreadStructTestBodyClosure_5,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructTestBodyClosure_5>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_0_6(
-    __t: *mut TupleThreadStructTestBodyClosure_6,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructTestBodyClosure_6>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_member_0(
-    __t: *mut TupleThreadStructMemberBindFrontT,
-) -> *mut unique_ptr<__thread_struct, default_delete<__thread_struct>> {
-    TupleLeafThreadStruct::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleThreadStructMemberBindFrontT>,
+) -> Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>> {
+    TupleLeafThreadStruct::get_mut(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_mut_element_of_impl_corpus_type_variant(
-    __t: *mut TupleElementOfImplCorpusTypeVariant,
-) -> *mut variant_3<8, CopyAssignmentElementOfImplCorpusType> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+    __t: Ptr<TupleElementOfImplCorpusTypeVariant>,
+) -> Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_0(__t: *mut TupleI32VectorI32) -> *mut vector<i32, allocator<i32>> {
-    TupleLeafI32VectorI32::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_i32_0(__t: Ptr<TupleI32VectorI32>) -> Ptr<vector<i32, allocator<i32>>> {
+    TupleLeafI32VectorI32::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_mut_module(__t: *mut TupleModule) -> *mut vector<Module, allocator<Module>> {
-    TupleLeafModuleModule::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_mut_module(__t: Ptr<TupleModule>) -> Ptr<vector<Module, allocator<Module>>> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_u8_0(__t: Ptr<TupleU8U8>) -> Ptr<u8> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_u32_0(__t: Ptr<TupleU32U32>) -> Ptr<u32> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_u64_0(__t: Ptr<TupleU64>) -> Ptr<u64> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_usize_0(__t: Ptr<TupleUsizeUsize>) -> Ptr<usize> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_u16_0(__t: Ptr<TupleU16U16>) -> Ptr<u16> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_module_graph_spec(__t: Ptr<TupleModuleGraphSpec>) -> Ptr<ModuleGraphSpec> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_independent_heap_type_0_heap_type(__t: Ptr<TupleHeapTypeIndependentHeapType>) -> Ptr<HeapType> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_0(__t: *mut TupleU8U8) -> *mut u8 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_u32_0(__t: *mut TupleU32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_u64_0(__t: *mut TupleU64) -> *mut u64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_usize_0(__t: *mut TupleUsizeUsize) -> *mut usize {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_u16_0(__t: *mut TupleU16U16) -> *mut u16 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_module_graph_spec(__t: *mut TupleModuleGraphSpec) -> *mut ModuleGraphSpec {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base as *mut __tuple_leaf<0, ModuleGraphSpec>)
-}
-
-#[inline]
-pub unsafe fn get_mut_independent_heap_type_0_heap_type(__t: *mut TupleHeapTypeIndependentHeapType) -> *mut HeapType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_mut_heap_type_0(__t: *mut TupleIndependentHeapTypeHeapType) -> *mut IndependentHeapType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_heap_type_0(__t: Ptr<TupleIndependentHeapTypeHeapType>) -> Ptr<IndependentHeapType> {
+    __t.__base.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_independent_heap_type_0_independent_heap_type(
-    __t: *mut TupleIndependentHeapTypeIndependentHeapType,
-) -> *mut IndependentHeapType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleIndependentHeapTypeIndependentHeapType>,
+) -> Ptr<IndependentHeapType> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_float32_0(__t: *mut TupleWasmOpcode) -> *mut WasmOpcode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_float32_0(__t: Ptr<TupleWasmOpcode>) -> Ptr<WasmOpcode> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_wasm_opcode_0(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __tuple_leaf::<0, u32>::get_mut(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_0(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut WasmOpcode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_u8_optional_10(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf__________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_test_fuzzer_impl_0(__t: *mut TupleMemberPtr<*mut FuzzTestFuzzerImpl>) -> *mut rt::MemberFn {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_mut_u8_optional_11(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf___________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_10(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__________)
+pub unsafe fn get_mut_u8_optional_12(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf____________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_11(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___________)
+pub unsafe fn get_mut_u8_optional_13(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf_____________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_12(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____________)
+pub unsafe fn get_mut_u8_optional_14(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf______________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_13(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____________)
+pub unsafe fn get_mut_u8_optional_15(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf_______________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_14(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______________)
+pub unsafe fn get_mut_bool_1(__t: Ptr<TupleBoolBool>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_1(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<FuzzExtMulPairwiseOp> {
+    __t.__base.base___tuple_leaf_.get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_15(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______________)
-}
+pub unsafe fn get_mut_f64_1(__t: Ptr<TupleF64F64>) -> Ptr<f64> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_bool_1(__t: *mut TupleBoolBool) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_f32_1(__t: Ptr<TupleF32F32>) -> Ptr<f32> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_1(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const FuzzExtMulPairwiseOp {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_f64_1(__t: *mut TupleF64F64) -> *mut f64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_f32_1(__t: *mut TupleF32F32) -> *mut f32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_mut_simd128_1(__t: *mut TupleSimd128Domain) -> *mut Domain<Simd128> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_simd128_1(__t: Ptr<TupleSimd128Domain>) -> Ptr<Domain<Simd128>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_constructor_of_closure_1_num_type(
-    __t: *mut TupleNumTypeAggregateOfImpl,
-) -> *mut MapImplSharedFlag {
-    __tuple_leaf::<1, MapImplSharedFlag>::get_mut(rt::base_after::<__tuple_leaf<0, AggregateOfImpl_2>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+    __t: Ptr<TupleNumTypeAggregateOfImpl>,
+) -> Ptr<MapImplSharedFlag> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, AggregateOfImpl_2>, __tuple_leaf<1, MapImplSharedFlag>).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_recursion_group_1(__t: *mut TupleRecursionGroup) -> *mut AggregateOfImplSubType {
-    __tuple_leaf::<1, AggregateOfImplSubType>::get_mut(rt::base_after::<__tuple_leaf<0, AggregateOfImplSubType>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_recursion_group_1(__t: Ptr<TupleRecursionGroup>) -> Ptr<AggregateOfImplSubType> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, AggregateOfImplSubType>, __tuple_leaf<1, AggregateOfImplSubType>)
+        .get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_value_1(__t: *mut TupleStringArbitraryImplValue) -> *mut Domain<Value> {
-    __tuple_leaf::<1, Domain<Value>>::get_mut(rt::base_after::<__tuple_leaf<0, ArbitraryImplString>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_value_1(__t: Ptr<TupleStringArbitraryImplValue>) -> Ptr<Domain<Value>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, ArbitraryImplString>, __tuple_leaf<1, Domain<Value>>).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_edge_kind_1(__t: *mut TupleU8ArbitraryImpl) -> *mut ElementOfImpl<EdgeKind> {
-    __tuple_leaf::<1, ElementOfImpl<EdgeKind>>::get_mut(rt::base_after::<__tuple_leaf<0, ArbitraryImpl<u8>>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_edge_kind_1(__t: Ptr<TupleU8ArbitraryImpl>) -> Ptr<ElementOfImpl<EdgeKind>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, ArbitraryImpl<u8>>, __tuple_leaf<1, ElementOfImpl<EdgeKind>>)
+        .get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_i32_associative_container_of_impl_1(
-    __t: *mut TupleI32SetAssociativeContainerOfImpl,
-) -> *mut AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> {
-    TupleLeafI32Set1::get_mut(rt::base_after::<TupleLeafI32Set0, _, _>(&raw mut (*__t).__base))
+    __t: Ptr<TupleI32SetAssociativeContainerOfImpl>,
+) -> Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>> {
+    rt::base_after!(__t.__base.p(), TupleLeafI32Set0, TupleLeafI32Set1).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_flag_1(__t: *mut TupleFlagBitFlagCombinationOfImpl) -> *mut BitFlagCombinationOfImpl {
-    __tuple_leaf::<1, BitFlagCombinationOfImpl>::get_mut(rt::base_after::<
-        __tuple_leaf<0, BitFlagCombinationOfImpl>,
-        _,
-        _,
-    >(&raw mut (*__t).__base))
+pub unsafe fn get_mut_flag_1(__t: Ptr<TupleFlagBitFlagCombinationOfImpl>) -> Ptr<BitFlagCombinationOfImpl> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, BitFlagCombinationOfImpl>, __tuple_leaf<1, BitFlagCombinationOfImpl>).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_float32_domain_1(__t: *mut TupleWasmOpcodeElementOfImplFloat32) -> *mut Domain<Float32> {
-    __tuple_leaf::<1, Domain<Float32>>::get_mut(rt::base_after::<__tuple_leaf<0, ElementOfImplWasmOpcode>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_float32_domain_1(__t: Ptr<TupleWasmOpcodeElementOfImplFloat32>) -> Ptr<Domain<Float32>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, Domain<Float32>>)
+        .get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i8_element_of_impl_1(__t: *mut TupleI8InRangeImpl) -> *mut ElementOfImpl<i8> {
-    __tuple_leaf::<1, ElementOfImpl<i8>>::get_mut(rt::base_after::<__tuple_leaf<0, InRangeImpl<i8>>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_i8_element_of_impl_1(__t: Ptr<TupleI8InRangeImpl>) -> Ptr<ElementOfImpl<i8>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, InRangeImpl<i8>>, __tuple_leaf<1, ElementOfImpl<i8>>).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_in_range_impl_1(__t: *mut tuple_16<InRangeImpl<u8>>) -> *mut InRangeImpl<u8> {
-    __tuple_leaf::<1, InRangeImpl<u8>>::get_mut(rt::base_after::<__tuple_leaf<0, InRangeImpl<u8>>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_u8_in_range_impl_1(__t: Ptr<tuple_16<InRangeImpl<u8>>>) -> Ptr<InRangeImpl<u8>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, InRangeImpl<u8>>, __tuple_leaf<1, InRangeImpl<u8>>).get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_constructor_of_closure_1_constructor_of_closure(
-    __t: *mut TupleConstructorOfClosure,
-) -> *mut MapImplNumType {
-    __tuple_leaf::<1, MapImplNumType>::get_mut(rt::base_after::<__tuple_leaf<0, MapImplNumTypeVariant>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+    __t: Ptr<TupleConstructorOfClosure>,
+) -> Ptr<MapImplNumType> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, MapImplNumTypeVariant>, __tuple_leaf<1, MapImplNumType>).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_bool_arbitrary_impl_1(__t: *mut TupleConstructorOfClosureOneOfImpl) -> *mut ArbitraryImplBool {
-    __tuple_leaf::<1, ArbitraryImplBool>::get_mut(
-        rt::base_after::<__tuple_leaf<0, OneOfImplConstructorOfClosure>, _, _>(&raw mut (*__t).__base),
-    )
+pub unsafe fn get_mut_bool_arbitrary_impl_1(__t: Ptr<TupleConstructorOfClosureOneOfImpl>) -> Ptr<ArbitraryImplBool> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, OneOfImplConstructorOfClosure>, __tuple_leaf<1, ArbitraryImplBool>)
+        .get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_in_range_impl_1(__t: *mut TupleI32VectorSequenceContainerOfImpl) -> *mut InRangeImpl<i32> {
-    __tuple_leaf::<1, InRangeImpl<i32>>::get_mut(rt::base_after::<__tuple_leaf<0, SequenceContainerOfImplI32>, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_i32_in_range_impl_1(__t: Ptr<TupleI32VectorSequenceContainerOfImpl>) -> Ptr<InRangeImpl<i32>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, SequenceContainerOfImplI32>, __tuple_leaf<1, InRangeImpl<i32>>)
+        .get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_bool_element_of_impl_1(
-    __t: *mut TupleSubTypeSequenceContainerOfImpl,
-) -> *mut ElementOfImpl<bool, VectorBool> {
-    __tuple_leaf::<1, ElementOfImpl<bool, VectorBool>>::get_mut(rt::base_after::<
-        __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>,
-        _,
-        _,
-    >(&raw mut (*__t).__base))
+    __t: Ptr<TupleSubTypeSequenceContainerOfImpl>,
+) -> Ptr<ElementOfImpl<bool, VectorBool>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>, __tuple_leaf<1, ElementOfImpl<bool, VectorBool>>).get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i64_1(__t: *mut TupleI64) -> *mut i64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_i64_1(__t: Ptr<TupleI64>) -> Ptr<i64> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_isize_1(__t: *mut TupleIsize) -> *mut isize {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_isize_1(__t: Ptr<TupleIsize>) -> Ptr<isize> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_i16_1(__t: *mut TupleI16I16) -> *mut i16 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_i16_1(__t: Ptr<TupleI16I16>) -> Ptr<i16> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_copyable_any_optional_1(
-    __t: *mut TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny,
-) -> *mut OptionalCopyableAny {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleElementOfImplCorpusTypeOptionalOptionalCopyableAny>,
+) -> Ptr<OptionalCopyableAny> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_bool_optional_1(__t: *mut TupleElementOfImplCorpusTypeOptionalTuple) -> *mut optional<bool> {
-    __tuple_leaf::<1, optional<bool>>::get_mut(rt::base_after::<TupleLeafElementOfImplCorpusTypeOptional, _, _>(
-        &raw mut (*__t).__base,
-    ))
+pub unsafe fn get_mut_bool_optional_1(__t: Ptr<TupleElementOfImplCorpusTypeOptionalTuple>) -> Ptr<optional_2<bool>> {
+    rt::base_after!(__t.__base.p(), TupleLeafElementOfImplCorpusTypeOptional, __tuple_leaf<1, optional_2<bool>>)
+        .get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_1(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_u8_optional_1(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_set_1(__t: *mut TupleI32Set) -> *mut SetI32Allocator {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_i32_set_1(__t: Ptr<TupleI32Set>) -> Ptr<SetI32AllocatorI32> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_string_basic_string_1(__t: *mut TupleStringBasicStringString) -> *mut string {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_string_basic_string_1(__t: Ptr<TupleStringBasicStringString>) -> Ptr<string> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_1(
-    __t: *mut TupleThreadStructTestBodyClosure,
-) -> *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructTestBodyClosure>,
+) -> Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_1_2(
-    __t: *mut TupleThreadStructTestBodyClosure_2,
-) -> *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructTestBodyClosure_2>,
+) -> Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_2> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_1_3(
-    __t: *mut TupleThreadStructTestBodyClosure_3,
-) -> *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructTestBodyClosure_3>,
+) -> Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_3> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_1_4(
-    __t: *mut TupleThreadStructTestBodyClosure_4,
-) -> *mut ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_5 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructTestBodyClosure_4>,
+) -> Ptr<ApiWasmTestWasmModuleCompilationMultiThreadedTestTestBodyClosure_4> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_1_5(
-    __t: *mut TupleThreadStructTestBodyClosure_5,
-) -> *mut ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructTestBodyClosure_5>,
+) -> Ptr<ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_test_body_closure_1_6(
-    __t: *mut TupleThreadStructTestBodyClosure_6,
-) -> *mut ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructTestBodyClosure_6>,
+) -> Ptr<ConcurrentMarkingTestWeakTableOnStackDuringConcurrentMarkingIsStrongifiedTestTestBodyClosure_2> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_member_1(
-    __t: *mut TupleThreadStructMemberBindFrontT,
-) -> *mut __bind_front_t<*mut RuntimeWatchdog, TupleMemberPtr<*mut RuntimeWatchdog>> {
-    TupleLeafMember::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleThreadStructMemberBindFrontT>,
+) -> Ptr<__bind_front_t<Ptr<RuntimeWatchdog>>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_i32_1(__t: *mut TupleI32VectorI32) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_i32_1(__t: Ptr<TupleI32VectorI32>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_u8_1(__t: *mut TupleU8U8) -> *mut u8 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_u8_1(__t: Ptr<TupleU8U8>) -> Ptr<u8> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_u32_1(__t: *mut TupleU32U32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_u32_1(__t: Ptr<TupleU32U32>) -> Ptr<u32> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_u64_1(__t: *mut TupleU64) -> *mut u64 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_u64_1(__t: Ptr<TupleU64>) -> Ptr<u64> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_usize_1(__t: *mut TupleUsizeUsize) -> *mut usize {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_usize_1(__t: Ptr<TupleUsizeUsize>) -> Ptr<usize> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_mut_u16_1(__t: *mut TupleU16U16) -> *mut u16 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_mut_u16_1(__t: Ptr<TupleU16U16>) -> Ptr<u16> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
 pub unsafe fn get_mut_independent_heap_type_1_heap_type(
-    __t: *mut TupleHeapTypeIndependentHeapType,
-) -> *mut IndependentHeapType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleHeapTypeIndependentHeapType>,
+) -> Ptr<IndependentHeapType> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_heap_type_1(__t: *mut TupleIndependentHeapTypeHeapType) -> *mut HeapType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_heap_type_1(__t: Ptr<TupleIndependentHeapTypeHeapType>) -> Ptr<HeapType> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
 pub unsafe fn get_mut_independent_heap_type_1_independent_heap_type(
-    __t: *mut TupleIndependentHeapTypeIndependentHeapType,
-) -> *mut IndependentHeapType {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleIndependentHeapTypeIndependentHeapType>,
+) -> Ptr<IndependentHeapType> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_float32_1(__t: *mut TupleWasmOpcode) -> *mut Float32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_float32_1(__t: Ptr<TupleWasmOpcode>) -> Ptr<Float32> { __t.__base.base___tuple_leaf_.get_mut() }
+
+#[inline]
+pub unsafe fn get_mut_wasm_opcode_1(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_1(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut WasmOpcode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_2(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf__.get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_test_fuzzer_impl_1(
-    __t: *mut TupleMemberPtr<*mut FuzzTestFuzzerImpl>,
-) -> *mut *mut FuzzTestFuzzerImpl {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_mut_u8_optional_2(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf__.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_2(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const WasmOpcode {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_mut_wasm_opcode_2(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf__.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_2(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_3(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf___.get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_2(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut WasmOpcode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_mut_u8_optional_3(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf___.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_3(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const u8 {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_mut_wasm_opcode_3(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf___.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_3(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_4(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<bool> {
+    __t.__base.base___tuple_leaf____.get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_3(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut WasmOpcode {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_mut_u8_optional_4(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_4(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const bool {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_mut_wasm_opcode_4(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<array<Simd128, 2>> {
+    __t.__base.base___tuple_leaf____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_4(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_5(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf_____.get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_4(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut array<Simd128, 2> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_mut_u8_optional_5(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf_____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_5(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const WasmOpcode {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_mut_wasm_opcode_5(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_____.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_5(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_6(__t: Ptr<TupleFuzzExtMulPairwiseOp>) -> Ptr<bool> {
+    __t.__base.base___tuple_leaf______.get_mut_2()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_5(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_mut_u8_optional_6(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_fuzz_ext_mul_pairwise_op_6(__t: *mut TupleFuzzExtMulPairwiseOp) -> *const bool {
-    __tuple_leaf::get_mut_2(&raw mut (*__t).__base.base___tuple_leaf______)
+pub unsafe fn get_mut_wasm_opcode_6(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_6(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
+pub unsafe fn get_mut_u8_optional_7(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf_______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_6(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut u8 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf______)
+pub unsafe fn get_mut_wasm_opcode_7(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_______.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_7(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
+pub unsafe fn get_mut_u8_optional_8(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_7(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut i32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_______)
+pub unsafe fn get_mut_wasm_opcode_8(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<bool> {
+    __t.__base.base___tuple_leaf________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_8(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf________)
+pub unsafe fn get_mut_u8_optional_9(__t: Ptr<tuple_16<optional_2<u8>>>) -> Ptr<optional_2<u8>> {
+    __t.__base.base___tuple_leaf_________.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_mut_wasm_opcode_8(__t: *mut TupleWasmOpcodeWasmOpcodeSimd128) -> *mut bool {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf________)
+pub unsafe fn get_copy_bool_0_bool(__t: Ptr<TupleBoolBool>) -> Ptr<bool> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_i8_tuple(__t: Ptr<TupleI8>) -> Ptr<i8> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_embedder_stack_state(__t: Ptr<TupleEmbedderStackState>) -> Ptr<EmbedderStackState> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_mut_u8_optional_9(__t: *mut tuple_16<optional<u8>>) -> *mut optional<u8> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_________)
-}
+pub unsafe fn get_copy_gc_config(__t: Ptr<TupleGCConfig>) -> Ptr<GCConfig> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_bool_0_bool(__t: *const TupleBoolBool) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_f64_tuple(__t: Ptr<TupleF64>) -> Ptr<f64> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_i8_tuple(__t: *const TupleI8) -> *const i8 { __tuple_leaf::get(&raw const (*__t).__base.base) }
+pub unsafe fn get_copy_f32(__t: Ptr<TupleF32>) -> Ptr<f32> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_i32_str_0(__t: *const TupleStr) -> *const *const i8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_value_tuple(__t: Ptr<TupleValueDomain>) -> Ptr<Domain<Value>> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_embedder_stack_state(__t: *const TupleEmbedderStackState) -> *const EmbedderStackState {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_gc_config(__t: *const TupleGCConfig) -> *const GCConfig {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_f64_tuple(__t: *const TupleF64) -> *const f64 {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_f32(__t: *const TupleF32) -> *const f32 { __tuple_leaf::get(&raw const (*__t).__base.base) }
-
-#[inline]
-pub unsafe fn get_copy_value_tuple(__t: *const TupleValueDomain) -> *const Domain<Value> {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_simd128_0(__t: *const TupleSimd128Domain) -> *const Domain<Simd128> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_simd128_0(__t: Ptr<TupleSimd128Domain>) -> Ptr<Domain<Simd128>> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_constructor_of_closure_0_num_type(
-    __t: *const TupleNumTypeAggregateOfImpl,
-) -> *const AggregateOfImpl_2 {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, AggregateOfImpl_2>)
+    __t: Ptr<TupleNumTypeAggregateOfImpl>,
+) -> Ptr<AggregateOfImpl_2> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_recursion_group_0(__t: *const TupleRecursionGroup) -> *const AggregateOfImplSubType {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, AggregateOfImplSubType>)
+pub unsafe fn get_copy_recursion_group_0(__t: Ptr<TupleRecursionGroup>) -> Ptr<AggregateOfImplSubType> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_bool_tuple(__t: *const TupleBoolArbitraryImpl) -> *const ArbitraryImplBool {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_bool_tuple(__t: Ptr<TupleBoolArbitraryImpl>) -> Ptr<ArbitraryImplBool> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_f64_arbitrary_impl(__t: Ptr<TupleF64ArbitraryImpl>) -> Ptr<ArbitraryImplF64> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_value_0(__t: Ptr<TupleStringArbitraryImplValue>) -> Ptr<ArbitraryImplString> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_string_arbitrary_impl(__t: Ptr<TupleStringArbitraryImplString>) -> Ptr<ArbitraryImplString> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_f64_arbitrary_impl(__t: *const TupleF64ArbitraryImpl) -> *const ArbitraryImplF64 {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_edge_kind_0(__t: Ptr<TupleU8ArbitraryImpl>) -> Ptr<ArbitraryImpl<u8>> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_value_0(__t: *const TupleStringArbitraryImplValue) -> *const ArbitraryImplString {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ArbitraryImplString>)
-}
-
-#[inline]
-pub unsafe fn get_copy_string_arbitrary_impl(__t: *const TupleStringArbitraryImplString) -> *const ArbitraryImplString {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ArbitraryImplString>)
-}
-
-#[inline]
-pub unsafe fn get_copy_edge_kind_0(__t: *const TupleU8ArbitraryImpl) -> *const ArbitraryImpl<u8> {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ArbitraryImpl<u8>>)
-}
-
-#[inline]
-pub unsafe fn get_copy_u32_arbitrary_impl(__t: *const TupleU32ArbitraryImpl) -> *const ArbitraryImpl<u32> {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ArbitraryImpl<u32>>)
+pub unsafe fn get_copy_u32_arbitrary_impl(__t: Ptr<TupleU32ArbitraryImpl>) -> Ptr<ArbitraryImpl<u32>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_string_map(
-    __t: *const TupleStringMap,
-) -> *const AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue> {
-    __tuple_leaf::get(
-        &raw const (*__t).__base
-            as *const __tuple_leaf<0, AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>>,
-    )
+    __t: Ptr<TupleStringMap>,
+) -> Ptr<AssociativeContainerOfImpl<MapValueString, AggregateOfImplStringValue>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_i32_set_0(
-    __t: *const TupleI32SetAssociativeContainerOfImpl,
-) -> *const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> {
-    TupleLeafI32Set0::get(&raw const (*__t).__base as *const TupleLeafI32Set0)
+    __t: Ptr<TupleI32SetAssociativeContainerOfImpl>,
+) -> Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>> {
+    TupleLeafI32Set0::get(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_copy_flag_0(__t: *const TupleFlagBitFlagCombinationOfImpl) -> *const BitFlagCombinationOfImpl {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, BitFlagCombinationOfImpl>)
+pub unsafe fn get_copy_flag_0(__t: Ptr<TupleFlagBitFlagCombinationOfImpl>) -> Ptr<BitFlagCombinationOfImpl> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_copyable_any_copyable_any_0(__t: *const TupleCopyableAnyCopyableAny) -> *const CopyableAny {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_copyable_any_copyable_any_0(__t: Ptr<TupleCopyableAnyCopyableAny>) -> Ptr<CopyableAny> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_copyable_any_tuple(__t: *const TupleCopyableAny) -> *const CopyableAny {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+pub unsafe fn get_copy_copyable_any_tuple(__t: Ptr<TupleCopyableAny>) -> Ptr<CopyableAny> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_value_type(__t: Ptr<TupleValueTypeElementOfImpl>) -> Ptr<ElementOfImpl<ValueType>> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_type(__t: *const TupleValueTypeElementOfImpl) -> *const ElementOfImpl<ValueType> {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ElementOfImpl<ValueType>>)
-}
-
-#[inline]
-pub unsafe fn get_copy_float32_domain_0(
-    __t: *const TupleWasmOpcodeElementOfImplFloat32,
-) -> *const ElementOfImplWasmOpcode {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, ElementOfImplWasmOpcode>)
+pub unsafe fn get_copy_float32_domain_0(__t: Ptr<TupleWasmOpcodeElementOfImplFloat32>) -> Ptr<ElementOfImplWasmOpcode> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_copyable_any_element_of_impl_corpus_type_0(
-    __t: *const TupleElementOfImplCorpusTypeCopyableAny,
-) -> *const ElementOfImplCorpusType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
+) -> Ptr<ElementOfImplCorpusType> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_u8_0(__t: *const TupleElementOfImplCorpusTypeU8) -> *const ElementOfImplCorpusType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_u8_0(__t: Ptr<TupleElementOfImplCorpusTypeU8>) -> Ptr<ElementOfImplCorpusType> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i8_element_of_impl_0(__t: *const TupleI8InRangeImpl) -> *const InRangeImpl<i8> {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, InRangeImpl<i8>>)
-}
+pub unsafe fn get_copy_i8_element_of_impl_0(__t: Ptr<TupleI8InRangeImpl>) -> Ptr<InRangeImpl<i8>> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_u8_in_range_impl_0(__t: *const tuple_16<InRangeImpl<u8>>) -> *const InRangeImpl<u8> {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, InRangeImpl<u8>>)
+pub unsafe fn get_copy_u8_in_range_impl_0(__t: Ptr<tuple_16<InRangeImpl<u8>>>) -> Ptr<InRangeImpl<u8>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_constructor_of_closure_0_constructor_of_closure(
-    __t: *const TupleConstructorOfClosure,
-) -> *const MapImplNumTypeVariant {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, MapImplNumTypeVariant>)
+    __t: Ptr<TupleConstructorOfClosure>,
+) -> Ptr<MapImplNumTypeVariant> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_fn_map_impl(__t: *const TupleFnMapImpl) -> *const MapImplValue {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, MapImplValue>)
-}
+pub unsafe fn get_copy_fn_map_impl(__t: Ptr<TupleFnMapImpl>) -> Ptr<MapImplValue> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_bool_arbitrary_impl_0(
-    __t: *const TupleConstructorOfClosureOneOfImpl,
-) -> *const OneOfImplConstructorOfClosure {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, OneOfImplConstructorOfClosure>)
+    __t: Ptr<TupleConstructorOfClosureOneOfImpl>,
+) -> Ptr<OneOfImplConstructorOfClosure> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_i32_in_range_impl_0(
-    __t: *const TupleI32VectorSequenceContainerOfImpl,
-) -> *const SequenceContainerOfImplI32 {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, SequenceContainerOfImplI32>)
+    __t: Ptr<TupleI32VectorSequenceContainerOfImpl>,
+) -> Ptr<SequenceContainerOfImplI32> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_bool_element_of_impl_0(
-    __t: *const TupleSubTypeSequenceContainerOfImpl,
-) -> *const SequenceContainerOfImplConstructorOfClosureSubType {
-    __tuple_leaf::get(
-        &raw const (*__t).__base as *const __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>,
-    )
+    __t: Ptr<TupleSubTypeSequenceContainerOfImpl>,
+) -> Ptr<SequenceContainerOfImplConstructorOfClosureSubType> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_num_type(__t: *const TupleNumTypeVariant) -> *const VariantOfImplNumType {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, VariantOfImplNumType>)
-}
+pub unsafe fn get_copy_num_type(__t: Ptr<TupleNumTypeVariant>) -> Ptr<VariantOfImplNumType> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_i32_i32_0(__t: *const TupleI32I32) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_i32_i32_0(__t: Ptr<TupleI32I32>) -> Ptr<i32> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_test_case_data_0(__t: *const TupleI32TestCaseData) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_test_case_data_0(__t: Ptr<TupleI32TestCaseData>) -> Ptr<i32> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_element_of_impl_corpus_type_0_variant(
-    __t: *const TupleVariant,
-) -> *const list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>> {
-    TupleLeafVariantList::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleVariant>,
+) -> Ptr<list<TupleElementOfImplCorpusTypeVariantList, allocator<TupleElementOfImplCorpusTypeVariantList>>> {
+    TupleLeafVariantTuple::get(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_copy_copyable_any_string_0(__t: *const TupleStringBasicStringCopyableAny) -> *const string {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_copyable_any_string_0(__t: Ptr<TupleStringBasicStringCopyableAny>) -> Ptr<string> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_string_basic_string_0(__t: *const TupleStringBasicStringString) -> *const string {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_string_basic_string_0(__t: Ptr<TupleStringBasicStringString>) -> Ptr<string> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_string_tuple(__t: *const TupleStringBasicStringI8) -> *const string {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
+pub unsafe fn get_copy_string_tuple(__t: Ptr<TupleStringBasicStringI8>) -> Ptr<string> { __t.__base.get() }
 
 #[inline]
-pub unsafe fn get_copy_tuple_list(__t: *const TupleU8Tuple) -> *const TupleU8ListTupleU8 {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, TupleU8ListTupleU8>)
-}
+pub unsafe fn get_copy_tuple_list(__t: Ptr<TupleU8Tuple>) -> Ptr<TupleU8ListTupleU8> { __t.__base.get() }
 
 #[inline]
 pub unsafe fn get_copy_tuple_variant(
-    __t: *const TupleElementOfImplCorpusTypeTuple,
-) -> *const TupleElementOfImplCorpusTypeVariantVariant {
-    __tuple_leaf::get(&raw const (*__t).__base as *const __tuple_leaf<0, TupleElementOfImplCorpusTypeVariantVariant>)
+    __t: Ptr<TupleElementOfImplCorpusTypeTuple>,
+) -> Ptr<TupleElementOfImplCorpusTypeVariantVariant> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_element_of_impl_corpus_type_tuple(
-    __t: *const TupleElementOfImplCorpusTypeVariant,
-) -> *const variant_3<8, CopyAssignmentElementOfImplCorpusType> {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
+    __t: Ptr<TupleElementOfImplCorpusTypeVariant>,
+) -> Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusType>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_bool_0_element_of_impl_corpus_type(
-    __t: *const TupleElementOfImplCorpusTypeVariantVariant,
-) -> *const variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple> {
-    __tuple_leaf::get(
-        &raw const (*__t).__base as *const __tuple_leaf<0, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>,
-    )
+    __t: Ptr<TupleElementOfImplCorpusTypeVariantVariant>,
+) -> Ptr<variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i32_i32_vector_0(__t: *const TupleI32VectorI32) -> *const vector<i32, allocator<i32>> {
-    TupleLeafI32VectorI32::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_i32_i32_vector_0(__t: Ptr<TupleI32VectorI32>) -> Ptr<vector<i32, allocator<i32>>> {
+    TupleLeafI32VectorI32::get(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_copy_string_has_substr_matcher_0(
-    __t: *const TupleStringHasSubstrMatcher,
-) -> *const PolymorphicMatcher<HasSubstrMatcher> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleStringHasSubstrMatcher>,
+) -> Ptr<PolymorphicMatcher<HasSubstrMatcher>> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_try_abort_result_0(
-    __t: *const TupleTryAbortResultEqMatcher,
-) -> *const EqMatcher<TryAbortResult> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_try_abort_result_0(__t: Ptr<TupleTryAbortResultEqMatcher>) -> Ptr<EqMatcher<TryAbortResult>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_machine_representation_param_generator_0(
-    __t: *const TupleMachineRepresentationParamGeneratorMachineRepresentation,
-) -> *const ParamGenerator<MachineRepresentation> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleMachineRepresentationParamGeneratorMachineRepresentation>,
+) -> Ptr<ParamGenerator<MachineRepresentation>> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_write_barrier_kind_value_array_0(
-    __t: *const TupleMachineRepresentationParamGeneratorWriteBarrierKind,
-) -> *const ParamGenerator<MachineRepresentation> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+) -> Ptr<ParamGenerator<MachineRepresentation>> {
+    __tuple_leaf::<0, ParamGenerator<MachineRepresentation>>::get(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_copy_test_case_data_param_generator_0(
-    __t: *const TupleI32ValueArray,
-) -> *const ValueArray<FlatTuple3<i32>> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleI32ValueArray>,
+) -> Ptr<ValueArray<FlatTuple3<i32>>> {
+    __tuple_leaf::<0, ValueArray<FlatTuple3<i32>>>::get(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_copy_shared_flag_value_array_0(
-    __t: *const TupleIndependentValueTypeSharedFlag,
-) -> *const ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>> {
-    TupleLeafIndependentValueTypeIndependentHeapType::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleIndependentValueTypeSharedFlag>,
+) -> Ptr<ValueArray<FlatTuple11<IndependentValueType, IndependentHeapType>>> {
+    TupleLeafIndependentValueTypeIndependentHeapType::get(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_copy_element_of_impl_corpus_type_0_u8(__t: *const TupleU8ElementOfImplCorpusType) -> *const u8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_element_of_impl_corpus_type_0_u8(__t: Ptr<TupleU8ElementOfImplCorpusType>) -> Ptr<u8> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_u32_0(__t: *const TupleIsolateU32) -> *const *mut Isolate {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_u32_0(__t: Ptr<TupleIsolateU32>) -> Ptr<Ptr<Isolate>> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_fn_function_ref(__t: Ptr<TupleFnFunctionRef>) -> Ptr<FunctionRef<unsafe fn(usize) -> bool>> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_fn_function_ref(__t: *const TupleFnFunctionRef) -> *const FunctionRef<unsafe fn(usize) -> bool> {
-    __tuple_leaf::get(&raw const (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_copy_i8_array_0(__t: *const TupleU32FormattedStringPartU32) -> *const FormattedStringPart<u32> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_i8_array_0(__t: Ptr<TupleU32FormattedStringPartU32>) -> Ptr<FormattedStringPart<u32>> {
+    __tuple_leaf::<0, FormattedStringPart<u32>>::get(&__t.__base)
 }
 
 #[inline]
 pub unsafe fn get_copy_machine_representation_tuple_0(
-    __t: *const TupleMachineRepresentationMachineRepresentation,
-) -> *const MachineRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleMachineRepresentationMachineRepresentation>,
+) -> Ptr<MachineRepresentation> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_machine_type_0(
-    __t: *const TupleMachineRepresentationMachineType,
-) -> *const MachineRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_machine_type_0(__t: Ptr<TupleMachineRepresentationMachineType>) -> Ptr<MachineRepresentation> {
+    __t.__base.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_write_barrier_kind_0(
-    __t: *const TupleMachineRepresentationWriteBarrierKind,
-) -> *const MachineRepresentation {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+    __t: Ptr<TupleMachineRepresentationWriteBarrierKind>,
+) -> Ptr<MachineRepresentation> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i32_parameter_type_0(__t: *const TupleParameterType) -> *const ParameterType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_i32_parameter_type_0(__t: Ptr<TupleParameterType>) -> Ptr<ParameterType> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_shared_flag_strong_alias_0(__t: Ptr<TupleValueTypeSharedFlagSharedFlagTag>) -> Ptr<ValueType> {
+    __t.__base.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_shared_flag_strong_alias_0(
-    __t: *const TupleValueTypeSharedFlagSharedFlagTag,
-) -> *const ValueType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
+pub unsafe fn get_copy_float32_0(__t: Ptr<TupleWasmOpcode>) -> Ptr<WasmOpcode> { __t.__base.get() }
+
+#[inline]
+pub unsafe fn get_copy_wasm_opcode_0(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __tuple_leaf::<0, u32>::get(&__t.__base)
 }
 
 #[inline]
-pub unsafe fn get_copy_float32_0(__t: *const TupleWasmOpcode) -> *const WasmOpcode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
+pub unsafe fn get_copy_bool_1_bool(__t: Ptr<TupleBoolBool>) -> Ptr<bool> { __t.__base.base___tuple_leaf_.get() }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_0(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const WasmOpcode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_copy_bool_1_bool(__t: *const TupleBoolBool) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_i32_str_1(__t: *const TupleStr) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_simd128_1(__t: *const TupleSimd128Domain) -> *const Domain<Simd128> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_simd128_1(__t: Ptr<TupleSimd128Domain>) -> Ptr<Domain<Simd128>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_constructor_of_closure_1_num_type(
-    __t: *const TupleNumTypeAggregateOfImpl,
-) -> *const MapImplSharedFlag {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, AggregateOfImpl_2>>())
-        as *const __tuple_leaf<1, MapImplSharedFlag>)
+    __t: Ptr<TupleNumTypeAggregateOfImpl>,
+) -> Ptr<MapImplSharedFlag> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, AggregateOfImpl_2>, __tuple_leaf<1, MapImplSharedFlag>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_recursion_group_1(__t: *const TupleRecursionGroup) -> *const AggregateOfImplSubType {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, AggregateOfImplSubType>>())
-        as *const __tuple_leaf<1, AggregateOfImplSubType>)
+pub unsafe fn get_copy_recursion_group_1(__t: Ptr<TupleRecursionGroup>) -> Ptr<AggregateOfImplSubType> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, AggregateOfImplSubType>, __tuple_leaf<1, AggregateOfImplSubType>)
+        .get()
 }
 
 #[inline]
-pub unsafe fn get_copy_value_1(__t: *const TupleStringArbitraryImplValue) -> *const Domain<Value> {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, ArbitraryImplString>>())
-        as *const __tuple_leaf<1, Domain<Value>>)
+pub unsafe fn get_copy_value_1(__t: Ptr<TupleStringArbitraryImplValue>) -> Ptr<Domain<Value>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, ArbitraryImplString>, __tuple_leaf<1, Domain<Value>>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_edge_kind_1(__t: *const TupleU8ArbitraryImpl) -> *const ElementOfImpl<EdgeKind> {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, ArbitraryImpl<u8>>>())
-        as *const __tuple_leaf<1, ElementOfImpl<EdgeKind>>)
+pub unsafe fn get_copy_edge_kind_1(__t: Ptr<TupleU8ArbitraryImpl>) -> Ptr<ElementOfImpl<EdgeKind>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, ArbitraryImpl<u8>>, __tuple_leaf<1, ElementOfImpl<EdgeKind>>).get()
 }
 
 #[inline]
 pub unsafe fn get_copy_i32_set_1(
-    __t: *const TupleI32SetAssociativeContainerOfImpl,
-) -> *const AssociativeContainerOfImpl<SetI32Allocator, InRangeImpl<i32>, i32> {
-    TupleLeafI32Set1::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<TupleLeafI32Set0>()) as *const TupleLeafI32Set1
-    )
+    __t: Ptr<TupleI32SetAssociativeContainerOfImpl>,
+) -> Ptr<AssociativeContainerOfImpl<SetI32AllocatorI32, InRangeImpl<i32>, i32>> {
+    rt::base_after!(__t.__base.p(), TupleLeafI32Set0, TupleLeafI32Set1).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_flag_1(__t: *const TupleFlagBitFlagCombinationOfImpl) -> *const BitFlagCombinationOfImpl {
-    __tuple_leaf::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, BitFlagCombinationOfImpl>>())
-            as *const __tuple_leaf<1, BitFlagCombinationOfImpl>,
-    )
+pub unsafe fn get_copy_flag_1(__t: Ptr<TupleFlagBitFlagCombinationOfImpl>) -> Ptr<BitFlagCombinationOfImpl> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, BitFlagCombinationOfImpl>, __tuple_leaf<1, BitFlagCombinationOfImpl>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_copyable_any_copyable_any_1(__t: *const TupleCopyableAnyCopyableAny) -> *const CopyableAny {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_copyable_any_copyable_any_1(__t: Ptr<TupleCopyableAnyCopyableAny>) -> Ptr<CopyableAny> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float32_domain_1(__t: *const TupleWasmOpcodeElementOfImplFloat32) -> *const Domain<Float32> {
-    __tuple_leaf::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, ElementOfImplWasmOpcode>>())
-            as *const __tuple_leaf<1, Domain<Float32>>,
-    )
+pub unsafe fn get_copy_float32_domain_1(__t: Ptr<TupleWasmOpcodeElementOfImplFloat32>) -> Ptr<Domain<Float32>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, ElementOfImplWasmOpcode>, __tuple_leaf<1, Domain<Float32>>).get()
 }
 
 #[inline]
 pub unsafe fn get_copy_copyable_any_element_of_impl_corpus_type_1(
-    __t: *const TupleElementOfImplCorpusTypeCopyableAny,
-) -> *const CopyableAny {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleElementOfImplCorpusTypeCopyableAny>,
+) -> Ptr<CopyableAny> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_u8_1(__t: *const TupleElementOfImplCorpusTypeU8) -> *const u8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_u8_1(__t: Ptr<TupleElementOfImplCorpusTypeU8>) -> Ptr<u8> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_i8_element_of_impl_1(__t: Ptr<TupleI8InRangeImpl>) -> Ptr<ElementOfImpl<i8>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, InRangeImpl<i8>>, __tuple_leaf<1, ElementOfImpl<i8>>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i8_element_of_impl_1(__t: *const TupleI8InRangeImpl) -> *const ElementOfImpl<i8> {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, InRangeImpl<i8>>>())
-        as *const __tuple_leaf<1, ElementOfImpl<i8>>)
-}
-
-#[inline]
-pub unsafe fn get_copy_u8_in_range_impl_1(__t: *const tuple_16<InRangeImpl<u8>>) -> *const InRangeImpl<u8> {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, InRangeImpl<u8>>>())
-        as *const __tuple_leaf<1, InRangeImpl<u8>>)
+pub unsafe fn get_copy_u8_in_range_impl_1(__t: Ptr<tuple_16<InRangeImpl<u8>>>) -> Ptr<InRangeImpl<u8>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, InRangeImpl<u8>>, __tuple_leaf<1, InRangeImpl<u8>>).get()
 }
 
 #[inline]
 pub unsafe fn get_copy_constructor_of_closure_1_constructor_of_closure(
-    __t: *const TupleConstructorOfClosure,
-) -> *const MapImplNumType {
-    __tuple_leaf::get((&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, MapImplNumTypeVariant>>())
-        as *const __tuple_leaf<1, MapImplNumType>)
+    __t: Ptr<TupleConstructorOfClosure>,
+) -> Ptr<MapImplNumType> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, MapImplNumTypeVariant>, __tuple_leaf<1, MapImplNumType>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_bool_arbitrary_impl_1(
-    __t: *const TupleConstructorOfClosureOneOfImpl,
-) -> *const ArbitraryImplBool {
-    __tuple_leaf::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, OneOfImplConstructorOfClosure>>())
-            as *const __tuple_leaf<1, ArbitraryImplBool>,
-    )
+pub unsafe fn get_copy_bool_arbitrary_impl_1(__t: Ptr<TupleConstructorOfClosureOneOfImpl>) -> Ptr<ArbitraryImplBool> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, OneOfImplConstructorOfClosure>, __tuple_leaf<1, ArbitraryImplBool>)
+        .get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i32_in_range_impl_1(
-    __t: *const TupleI32VectorSequenceContainerOfImpl,
-) -> *const InRangeImpl<i32> {
-    __tuple_leaf::get(
-        (&raw const (*__t).__base as *const u8).add(size_of::<__tuple_leaf<0, SequenceContainerOfImplI32>>())
-            as *const __tuple_leaf<1, InRangeImpl<i32>>,
-    )
+pub unsafe fn get_copy_i32_in_range_impl_1(__t: Ptr<TupleI32VectorSequenceContainerOfImpl>) -> Ptr<InRangeImpl<i32>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, SequenceContainerOfImplI32>, __tuple_leaf<1, InRangeImpl<i32>>)
+        .get()
 }
 
 #[inline]
 pub unsafe fn get_copy_bool_element_of_impl_1(
-    __t: *const TupleSubTypeSequenceContainerOfImpl,
-) -> *const ElementOfImpl<bool, VectorBool> {
-    __tuple_leaf::get(
-        (&raw const (*__t).__base as *const u8)
-            .add(size_of::<__tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>>())
-            as *const __tuple_leaf<1, ElementOfImpl<bool, VectorBool>>,
-    )
+    __t: Ptr<TupleSubTypeSequenceContainerOfImpl>,
+) -> Ptr<ElementOfImpl<bool, VectorBool>> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, SequenceContainerOfImplConstructorOfClosureSubType>, __tuple_leaf<1, ElementOfImpl<bool, VectorBool>>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i32_i32_1(__t: *const TupleI32I32) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_i32_i32_1(__t: Ptr<TupleI32I32>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_test_case_data_1(__t: Ptr<TupleI32TestCaseData>) -> Ptr<TestCaseData> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_test_case_data_1(__t: *const TupleI32TestCaseData) -> *const TestCaseData {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_element_of_impl_corpus_type_1_variant(__t: Ptr<TupleVariant>) -> Ptr<ElementOfImplCorpusType> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_element_of_impl_corpus_type_1_variant(
-    __t: *const TupleVariant,
-) -> *const ElementOfImplCorpusType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_copyable_any_string_1(__t: Ptr<TupleStringBasicStringCopyableAny>) -> Ptr<CopyableAny> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_copyable_any_string_1(__t: *const TupleStringBasicStringCopyableAny) -> *const CopyableAny {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_copy_string_basic_string_1(__t: *const TupleStringBasicStringString) -> *const string {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_string_basic_string_1(__t: Ptr<TupleStringBasicStringString>) -> Ptr<string> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_bool_1_element_of_impl_corpus_type(
-    __t: *const TupleElementOfImplCorpusTypeVariantVariant,
-) -> *const bool {
-    __tuple_leaf::get(
-        (&raw const (*__t).__base as *const u8)
-            .add(size_of::<__tuple_leaf<0, variant_3<8, CopyAssignmentElementOfImplCorpusTypeTuple>>>())
-            as *const __tuple_leaf<1, bool>,
-    )
+    __t: Ptr<TupleElementOfImplCorpusTypeVariantVariant>,
+) -> Ptr<bool> {
+    rt::base_after!(__t.__base.p(), __tuple_leaf<0, variant_2<8, CopyAssignmentElementOfImplCorpusTypeTuple>>, __tuple_leaf<1, bool>).get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i32_i32_vector_1(__t: *const TupleI32VectorI32) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_copy_i32_i32_vector_1(__t: Ptr<TupleI32VectorI32>) -> Ptr<i32> { __t.__base.base___tuple_leaf_.get() }
 
 #[inline]
 pub unsafe fn get_copy_string_has_substr_matcher_1(
-    __t: *const TupleStringHasSubstrMatcher,
-) -> *const PolymorphicMatcher<HasSubstrMatcher> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleStringHasSubstrMatcher>,
+) -> Ptr<PolymorphicMatcher<HasSubstrMatcher>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_try_abort_result_1(
-    __t: *const TupleTryAbortResultEqMatcher,
-) -> *const EqMatcher<TryAbortResult> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_try_abort_result_1(__t: Ptr<TupleTryAbortResultEqMatcher>) -> Ptr<EqMatcher<TryAbortResult>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_machine_representation_param_generator_1(
-    __t: *const TupleMachineRepresentationParamGeneratorMachineRepresentation,
-) -> *const CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleMachineRepresentationParamGeneratorMachineRepresentation>,
+) -> Ptr<CartesianProductHolder<TupleMachineRepresentationParamGeneratorWriteBarrierKind>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_write_barrier_kind_value_array_1(
-    __t: *const TupleMachineRepresentationParamGeneratorWriteBarrierKind,
-) -> *const ValueArray<FlatTuple<WriteBarrierKind>> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleMachineRepresentationParamGeneratorWriteBarrierKind>,
+) -> Ptr<ValueArray<FlatTuple<WriteBarrierKind>>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_test_case_data_param_generator_1(
-    __t: *const TupleI32ValueArray,
-) -> *const ParamGenerator<TestCaseData> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleI32ValueArray>,
+) -> Ptr<ParamGenerator<TestCaseData>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_shared_flag_value_array_1(
-    __t: *const TupleIndependentValueTypeSharedFlag,
-) -> *const ValueArray<FlatTuple<SharedFlag>> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleIndependentValueTypeSharedFlag>,
+) -> Ptr<ValueArray<FlatTuple<SharedFlag>>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_element_of_impl_corpus_type_1_u8(
-    __t: *const TupleU8ElementOfImplCorpusType,
-) -> *const ElementOfImplCorpusType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleU8ElementOfImplCorpusType>,
+) -> Ptr<ElementOfImplCorpusType> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_u32_1(__t: *const TupleIsolateU32) -> *const u32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
-}
+pub unsafe fn get_copy_u32_1(__t: Ptr<TupleIsolateU32>) -> Ptr<u32> { __t.__base.base___tuple_leaf_.get() }
 
 #[inline]
-pub unsafe fn get_copy_i8_array_1(__t: *const TupleU32FormattedStringPartU32) -> *const FormattedStringPartI8<[i8; 5]> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_i8_array_1(__t: Ptr<TupleU32FormattedStringPartU32>) -> Ptr<FormattedStringPartI8<[i8; 5]>> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_machine_representation_tuple_1(
-    __t: *const TupleMachineRepresentationMachineRepresentation,
-) -> *const TupleMachineRepresentationWriteBarrierKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleMachineRepresentationMachineRepresentation>,
+) -> Ptr<TupleMachineRepresentationWriteBarrierKind> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_machine_type_1(__t: *const TupleMachineRepresentationMachineType) -> *const MachineType {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_machine_type_1(__t: Ptr<TupleMachineRepresentationMachineType>) -> Ptr<MachineType> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
 pub unsafe fn get_copy_write_barrier_kind_1(
-    __t: *const TupleMachineRepresentationWriteBarrierKind,
-) -> *const WriteBarrierKind {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+    __t: Ptr<TupleMachineRepresentationWriteBarrierKind>,
+) -> Ptr<WriteBarrierKind> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_i32_parameter_type_1(__t: *const TupleParameterType) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_i32_parameter_type_1(__t: Ptr<TupleParameterType>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_shared_flag_strong_alias_1(
-    __t: *const TupleValueTypeSharedFlagSharedFlagTag,
-) -> *const SharedFlag {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_shared_flag_strong_alias_1(__t: Ptr<TupleValueTypeSharedFlagSharedFlagTag>) -> Ptr<SharedFlag> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_float32_1(__t: *const TupleWasmOpcode) -> *const Float32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_float32_1(__t: Ptr<TupleWasmOpcode>) -> Ptr<Float32> { __t.__base.base___tuple_leaf_.get() }
+
+#[inline]
+pub unsafe fn get_copy_wasm_opcode_1(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf_.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_1(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const WasmOpcode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_copy_wasm_opcode_2(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf__.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_2(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const WasmOpcode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf__)
+pub unsafe fn get_copy_wasm_opcode_3(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<WasmOpcode> {
+    __t.__base.base___tuple_leaf___.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_3(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const WasmOpcode {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf___)
+pub unsafe fn get_copy_wasm_opcode_4(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<array<Simd128, 2>> {
+    __t.__base.base___tuple_leaf____.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_4(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const array<Simd128, 2> {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf____)
+pub unsafe fn get_copy_wasm_opcode_5(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_____.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_5(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_____)
+pub unsafe fn get_copy_wasm_opcode_6(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<u8> {
+    __t.__base.base___tuple_leaf______.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_6(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const u8 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf______)
+pub unsafe fn get_copy_wasm_opcode_7(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<i32> {
+    __t.__base.base___tuple_leaf_______.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_7(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const i32 {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf_______)
+pub unsafe fn get_copy_wasm_opcode_8(__t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>) -> Ptr<bool> {
+    __t.__base.base___tuple_leaf________.get()
 }
 
 #[inline]
-pub unsafe fn get_copy_wasm_opcode_8(__t: *const TupleWasmOpcodeWasmOpcodeSimd128) -> *const bool {
-    __tuple_leaf::get(&raw const (*__t).__base.base___tuple_leaf________)
+pub unsafe fn get_embedder_stack_state(__t: Ptr<TupleEmbedderStackState>) -> Ptr<EmbedderStackState> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_embedder_stack_state(__t: *mut TupleEmbedderStackState) -> *mut EmbedderStackState {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
+pub unsafe fn get_gc_config(__t: Ptr<TupleGCConfig>) -> Ptr<GCConfig> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_f64(__t: Ptr<TupleF64>) -> Ptr<f64> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_usize(__t: Ptr<tuple_1_3>) -> Ptr<usize> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_isolate_0(__t: Ptr<TupleIsolateU32>) -> Ptr<Ptr<Isolate>> { __t.__base.get_mut() }
+
+#[inline]
+pub unsafe fn get_fn(__t: Ptr<TupleFnFunctionRef>) -> Ptr<FunctionRef<unsafe fn(usize) -> bool>> {
+    __t.__base.get_mut()
 }
 
 #[inline]
-pub unsafe fn get_gc_config(__t: *mut TupleGCConfig) -> *mut GCConfig {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
+pub unsafe fn get_member_0(__t: Ptr<TupleMember<Ptr<RuntimeWatchdog>>>) -> Ptr<rt::MemberFn> { __t.__base.get_mut() }
 
 #[inline]
-pub unsafe fn get_f64(__t: *mut TupleF64) -> *mut f64 { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
+pub unsafe fn get_isolate_1(__t: Ptr<TupleIsolateU32>) -> Ptr<u32> { __t.__base.base___tuple_leaf_.get_mut() }
 
 #[inline]
-pub unsafe fn get_usize(__t: *mut tuple_1_4) -> *mut usize { __tuple_leaf::get_mut(&raw mut (*__t).__base.base) }
-
-#[inline]
-pub unsafe fn get_isolate_0(__t: *mut TupleIsolateU32) -> *mut *mut Isolate {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_fn(__t: *mut TupleFnFunctionRef) -> *mut FunctionRef<unsafe fn(usize) -> bool> {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base)
-}
-
-#[inline]
-pub unsafe fn get_member_0(__t: *mut TupleMemberPtr<*mut RuntimeWatchdog>) -> *mut rt::MemberFn {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf)
-}
-
-#[inline]
-pub unsafe fn get_isolate_1(__t: *mut TupleIsolateU32) -> *mut u32 {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
-}
-
-#[inline]
-pub unsafe fn get_member_1(__t: *mut TupleMemberPtr<*mut RuntimeWatchdog>) -> *mut *mut RuntimeWatchdog {
-    __tuple_leaf::get_mut(&raw mut (*__t).__base.base___tuple_leaf_)
+pub unsafe fn get_member_1(__t: Ptr<TupleMember<Ptr<RuntimeWatchdog>>>) -> Ptr<Ptr<RuntimeWatchdog>> {
+    __t.__base.base___tuple_leaf_.get_mut()
 }
 
 // tie
@@ -8354,77 +6017,104 @@ pub unsafe fn tie() -> tuple_0 { rt::zeroed!(tuple_0) }
 
 #[inline]
 pub unsafe fn tie_fuzz_ext_mul_pairwise_op(
-    __t: *const FuzzExtMulPairwiseOp,
-    __t_2: *const FuzzExtMulPairwiseOp,
-    __t_3: *const WasmOpcode,
-    __t_4: *const u8,
-    __t_5: *const bool,
-    __t_6: *const WasmOpcode,
-    __t_7: *const bool,
+    __t: Ptr<FuzzExtMulPairwiseOp>,
+    __t_2: Ptr<FuzzExtMulPairwiseOp>,
+    __t_3: Ptr<WasmOpcode>,
+    __t_4: Ptr<u8>,
+    __t_5: Ptr<bool>,
+    __t_6: Ptr<WasmOpcode>,
+    __t_7: Ptr<bool>,
 ) -> TupleFuzzExtMulPairwiseOp {
     TupleFuzzExtMulPairwiseOp::new(__t, __t_2, __t_3, __t_4, __t_5, __t_6, __t_7)
 }
 
 #[inline]
-pub unsafe fn make_tuple_string(ret: *mut TupleStringBasicStringI8, __t: *const string) {
-    *ret = TupleStringBasicStringI8::from_copy(__t);
+pub unsafe fn make_tuple_ptrrtcvoid(__t: Ptr<Ptr<rt::c_void>>) -> tuple_1<Ptr<rt::c_void>> {
+    tuple_1::<Ptr<rt::c_void>>::from_ptrrtcvoid(__t)
+}
+
+#[inline]
+pub unsafe fn make_tuple_string(ret: Ptr<TupleStringBasicStringI8>, __t: Ptr<string>) {
+    *ret.m() = TupleStringBasicStringI8::from_copy(__t);
 }
 
 #[inline]
 pub unsafe fn make_tuple_node_matcher(
-    ret: *mut TupleNodeMatcherNode,
-    __t: *mut Matcher<*mut Node>,
-    __t_2: *mut Matcher<*mut Node>,
-    __t_3: *mut Matcher<*mut Node>,
-    __t_4: *mut Matcher<*mut Node>,
+    ret: Ptr<TupleNodeMatcherNode>,
+    __t: Ptr<Matcher<Ptr<Node>>>,
+    __t_2: Ptr<Matcher<Ptr<Node>>>,
+    __t_3: Ptr<Matcher<Ptr<Node>>>,
+    __t_4: Ptr<Matcher<Ptr<Node>>>,
 ) {
-    *ret = TupleNodeMatcherNode::with_4_values_0_move(__t, __t_2, __t_3, __t_4);
+    *ret.m() = TupleNodeMatcherNode::with_4_values_0_node(__t, __t_2, __t_3, __t_4);
 }
 
 #[inline]
 pub unsafe fn make_tuple_node(
-    __t: *mut Node,
-    __t_2: *mut Node,
-    __t_3: *mut Node,
-    __t_4: *mut Node,
-    __t_5: *mut Node,
-) -> TupleNodeNode {
-    TupleNodeNode::with_5_values(__t, __t_2, __t_3, __t_4, __t_5)
+    __t: Ptr<Node>,
+    __t_2: Ptr<Node>,
+    __t_3: Ptr<Node>,
+    __t_4: Ptr<Node>,
+    __t_5: Ptr<Node>,
+) -> TupleNode {
+    TupleNode::with_5_values(__t, __t_2, __t_3, __t_4, __t_5)
 }
 
 #[inline]
 pub unsafe fn eq(
-    __x: *const tuple_2_2<*const LifetimePosition, *const LifetimePosition>,
-    __y: *const tuple_2_2<*const LifetimePosition, *const LifetimePosition>,
+    __x: Ptr<tuple_2<Ptr<LifetimePosition>, Ptr<LifetimePosition>>>,
+    __y: Ptr<tuple_2<Ptr<LifetimePosition>, Ptr<LifetimePosition>>>,
 ) -> bool {
-    __tuple_compare_equal(__x, __y)
+    __tuple_compare_equal_2(__x, __y)
 }
 
-#[inline]
-pub unsafe fn __apply_tuple_impl_field_type_aggregate_of_impl(
-    __f: *mut AggregateOfImplInitClosure_2<
-        ArrayType,
-        { RequireCustomCorpusType::Yes as i32 },
-        AggregateOfImplConstructorOfClosure,
-    >,
-    __t: *mut TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
-    p3: integer_sequence_1,
-) -> TupleElementOfImplCorpusTypeTuple {
-    __invoke_init_closure_field_type_aggregate_of_impl(__f, get_mut_aggregate_of_impl(__t))
+impl __tuple_cat<TupleU32FormattedStringPart, __integer_sequence_2, __integer_sequence_0> {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        mut __t: TupleU32FormattedStringPart,
+        __t0: Ptr<TupleFormattedStringPart<FormattedStringPart<usize>>>,
+    ) -> TupleU32FormattedStringPartUsizeMove {
+        forward_as_tuple_with_3_args(get_mut_0_2(__t.p()), get_mut_1_2(__t.p()), get_formatted_string_part(__t0))
+    }
+}
+
+impl TupleCatU32 {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        mut __t: tuple_1<Ptr<FormattedStringPart<u32>>>,
+        __t0: Ptr<TupleI8ArrayI8<FormattedStringPartI8<[i8; 5]>>>,
+    ) -> TupleU32FormattedStringPart {
+        forward_as_tuple_with_2_args_2(get_mut_tuple_ref_2(__t.p()), get_i8(__t0))
+    }
+}
+
+impl __tuple_cat<tuple_0, __integer_sequence, __integer_sequence_0> {
+    #[inline]
+    pub unsafe fn call_tuple_u32(
+        &self,
+        __t: tuple_0,
+        __t0: Ptr<TupleFormattedStringPart<FormattedStringPart<u32>>>,
+        __t1: Ptr<TupleI8ArrayI8<FormattedStringPartI8<[i8; 5]>>>,
+    ) -> TupleU32FormattedStringPart {
+        Ptr::to(&mut rt::zeroed!(TupleCatU32))
+            .call(forward_as_tuple_with_arg(get_copy_formatted_string_part_tuple(__t0)), __t1)
+    }
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_wasm_opcode_element_of_impl_12(
-    ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-    __f: *mut AggregateOfImplInitClosureSimd128Array,
-    __t: *mut TupleWasmOpcodeElementOfImplSimd128,
+    ret: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
+    __f: Ptr<AggregateOfImplInitClosureSimd128Array>,
+    __t: Ptr<TupleWasmOpcodeElementOfImplSimd128>,
     p3: integer_sequence_12,
 ) {
-    __invoke_wasm_opcode_element_of_impl_simd128(
+    __invoke_init_closure_u8_array(
         ret,
         __f,
         get_mut_0_7(__t),
-        get_mut_1_7(__t),
+        get_mut_1_6(__t),
         get_mut::<2, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(__t),
         get_mut::<3, _, _, _, _, _, AggregateOfImplSimd128DomainSimd128Domain, 240>(__t),
         get_mut::<4, _, _, _, _, _, AggregateOfImplU8InRangeImplU8, 328>(__t),
@@ -8440,135 +6130,93 @@ pub unsafe fn __apply_tuple_impl_wasm_opcode_element_of_impl_12(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_wasm_opcode_element_of_impl_9(
-    ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    __f: *mut AggregateOfImplInitClosureWasmOpcodeElementOfImpl,
-    __t: *mut TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl,
+    ret: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    __f: Ptr<AggregateOfImplInitClosureWasmOpcodeElementOfImpl>,
+    __t: Ptr<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl>,
     p3: integer_sequence_9<usize>,
 ) {
-    __invoke_wasm_opcode_element_of_impl_wasm_opcode(
+    __invoke_init_closure_simd128(
         ret,
         __f,
-        get_mut_0_12(__t),
+        get_mut_0_11(__t),
         get_mut_1_12(__t),
-        get_mut_4::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(__t),
-        get_mut_4::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(__t),
-        get_mut_4::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(__t),
-        get_mut_4::<5, _, _, _, _, _, _, OneOfImplI32, 392>(__t),
-        get_mut_4::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(__t),
-        get_mut_4::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(__t),
-        get_mut_4::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(__t),
+        get_mut_5::<2, _, _, _, _, _, _, ElementOfImplWasmOpcode, 160>(__t),
+        get_mut_5::<3, _, _, _, _, _, _, ElementOfImplWasmOpcode, 240>(__t),
+        get_mut_5::<4, _, _, _, _, _, _, AggregateOfImplSimd128, 320>(__t),
+        get_mut_5::<5, _, _, _, _, _, _, OneOfImplI32, 392>(__t),
+        get_mut_5::<6, _, _, _, _, _, _, InRangeImpl<u8>, 640>(__t),
+        get_mut_5::<7, _, _, _, _, _, _, InRangeImpl<i32>, 776>(__t),
+        get_mut_5::<8, _, _, _, _, _, _, ArbitraryImplBool, 912>(__t),
     );
-}
-
-#[inline]
-pub unsafe fn __apply_tuple_impl_constructor_of_closure(
-    __f: *mut AggregateOfImplInitClosure<
-        FieldType,
-        { RequireCustomCorpusType::Yes as i32 },
-        OneOfImplConstructorOfClosure,
-        ArbitraryImplBool,
-    >,
-    __t: *mut TupleConstructorOfClosureOneOfImpl,
-    p3: integer_sequence_2<usize>,
-) -> TupleElementOfImplCorpusTypeVariantVariant {
-    __invoke_bool(__f, get_mut_bool_arbitrary_impl_0(__t), get_mut_bool_arbitrary_impl_1(__t))
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_edge_spec(
-    ret: *mut TupleU8ListU8,
-    __f: *mut AggregateOfImplInitClosureThenExportSpec,
-    __t: *mut TupleEdgeSpecSequenceContainerOfImpl,
+    ret: Ptr<TupleU8ListU8>,
+    __f: Ptr<AggregateOfImplInitClosureThenExportSpec>,
+    __t: Ptr<TupleEdgeSpecSequenceContainerOfImpl>,
     p3: integer_sequence_5<usize>,
 ) {
-    __invoke_default_export_kind(
+    __invoke_init_closure_stmt_spec(
         ret,
         __f,
-        get_mut_0_14(__t),
-        get_mut_1_14(__t),
-        get_mut_8::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(__t),
-        get_mut_8::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(__t),
-        get_mut_8::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(__t),
+        get_mut_0_13(__t),
+        get_mut_1_8(__t),
+        get_mut_tuple_ref::<2, _, _, _, _, _, InRangeImpl<u8>, 464>(__t),
+        get_mut_tuple_ref::<3, _, _, _, _, _, AggregateOfImplU8ArbitraryImpl, 600>(__t),
+        get_mut_tuple_ref::<4, _, _, _, _, _, SequenceContainerOfImplStmtSpec, 928>(__t),
     );
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_field_type_vector(
-    ret: *mut TupleList<
-        list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-    >,
-    __f: *mut AggregateOfImplInitClosure_2<
-        StructType,
-        { RequireCustomCorpusType::Yes as i32 },
-        SequenceContainerOfImplFieldType,
-    >,
-    __t: *mut TupleVector<SequenceContainerOfImplFieldType>,
-    p3: integer_sequence_1,
-) {
-    __invoke_init_closure_field_type_vector(ret, __f, get_mut_vector(__t));
-}
-
-#[inline]
 pub unsafe fn __apply_tuple_impl_wasm_opcode_element_of_impl_13(
-    __f: *mut MapImplInitClosureU8,
-    __t: *mut tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>,
+    __f: Ptr<MapImplInitClosureU8>,
+    __t: Ptr<tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>>,
     p3: integer_sequence_13,
 ) -> tuple_13<ElementOfImplCorpusType, u8, bool> {
-    __invoke_wasm_opcode_element_of_impl_u8(
+    __invoke_init_closure_wasm_opcode(
         __f,
-        get_mut_0_13(__t),
+        get_mut_0_12(__t),
         get_mut_1_13(__t),
-        get_mut_3::<2, _, _, _, InRangeImpl<u8>, 160>(__t),
-        get_mut_3::<3, _, _, _, InRangeImpl<u8>, 296>(__t),
-        get_mut_3::<4, _, _, _, ElementOfImplWasmOpcode, 432>(__t),
-        get_mut_3::<5, _, _, _, ElementOfImplWasmOpcode, 512>(__t),
-        get_mut_3::<6, _, _, _, InRangeImpl<u8>, 592>(__t),
-        get_mut_3::<7, _, _, _, InRangeImpl<u8>, 728>(__t),
-        get_mut_3::<8, _, _, _, ElementOfImplWasmOpcode, 864>(__t),
-        get_mut_3::<9, _, _, _, InRangeImpl<u8>, 944>(__t),
-        get_mut_3::<10, _, _, _, ArbitraryImplBool, 1080>(__t),
-        get_mut_3::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(__t),
-        get_mut_3::<12, _, _, _, ArbitraryImplBool, 1216>(__t),
+        get_mut_4::<2, _, _, _, InRangeImpl<u8>, 160>(__t),
+        get_mut_4::<3, _, _, _, InRangeImpl<u8>, 296>(__t),
+        get_mut_4::<4, _, _, _, ElementOfImplWasmOpcode, 432>(__t),
+        get_mut_4::<5, _, _, _, ElementOfImplWasmOpcode, 512>(__t),
+        get_mut_4::<6, _, _, _, InRangeImpl<u8>, 592>(__t),
+        get_mut_4::<7, _, _, _, InRangeImpl<u8>, 728>(__t),
+        get_mut_4::<8, _, _, _, ElementOfImplWasmOpcode, 864>(__t),
+        get_mut_4::<9, _, _, _, InRangeImpl<u8>, 944>(__t),
+        get_mut_4::<10, _, _, _, ArbitraryImplBool, 1080>(__t),
+        get_mut_4::<11, _, _, _, ElementOfImplWasmOpcode, 1136>(__t),
+        get_mut_4::<12, _, _, _, ArbitraryImplBool, 1216>(__t),
     )
 }
 
 #[inline]
-pub unsafe fn __apply_tuple_impl_num_type(
-    __f: *mut MapImplInitClosure<ConstructorOfClosureValType<VariantOfImplNumType>, VariantOfImplNumType>,
-    __t: *mut TupleNumTypeVariant,
-    p3: integer_sequence_1,
-) -> TupleElementOfImplCorpusTypeVariant {
-    __invoke_init_closure_num_type(__f, get_mut_num_type(__t))
-}
-
-#[inline]
-pub unsafe fn __apply_tuple_impl_i32_tuple(
-    __f: *mut FixtureDriverTestClosure<SimplifiedLoweringFuzzTest, tuple_1_3>,
-    __t: *mut tuple_1_3,
-    p3: integer_sequence_1,
+pub unsafe fn __apply_tuple_impl_simd128(
+    __f: Ptr<FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleSimd128ArraySimd128>>,
+    __t: Ptr<TupleSimd128ArraySimd128>,
+    p3: integer_sequence_4<usize>,
 ) {
-    __invoke_test_closure_i32(__f, get_mut_i32_0_i32_tuple(__t));
-}
-
-#[inline]
-pub unsafe fn __apply_tuple_impl_module_graph_spec(
-    __f: *mut FixtureDriverTestClosure<ModuleGraphFuzzTest, TupleModuleGraphSpec>,
-    __t: *mut TupleModuleGraphSpec,
-    p3: integer_sequence_1,
-) {
-    __invoke_test_closure_module_graph_spec(__f, get_mut_module_graph_spec(__t));
+    __invoke_test_closure_ref_ref(
+        __f,
+        get_mut_0_tuple_3(__t),
+        get_mut_1_tuple_3(__t),
+        get_mut_2::<2, _, _, _, _, i32, 104>(__t),
+        get_mut_2::<3, _, _, _, _, bool, 108>(__t),
+    );
 }
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_wasm_opcode_tuple_12(
-    __f: *mut FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>,
-    __t: *mut TupleWasmOpcodeSimd128Simd128,
+    __f: Ptr<FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeSimd128Simd128>>,
+    __t: Ptr<TupleWasmOpcodeSimd128Simd128>,
     p3: integer_sequence_12,
 ) {
-    __invoke_2(
+    __invoke_test_closure_simd128(
         __f,
         get_mut_0_7(__t),
-        get_mut_1_7(__t),
+        get_mut_1_6(__t),
         get_mut::<2, _, _, _, _, _, WasmOpcode, 8>(__t),
         get_mut::<3, _, _, _, _, _, array<Simd128, 4>, 16>(__t),
         get_mut::<4, _, _, _, _, _, array<u8, 16>, 80>(__t),
@@ -8584,11 +6232,11 @@ pub unsafe fn __apply_tuple_impl_wasm_opcode_tuple_12(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_wasm_opcode_tuple_9(
-    __f: *mut FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>,
-    __t: *mut TupleWasmOpcodeWasmOpcodeSimd128,
+    __f: Ptr<FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>>,
+    __t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>,
     p3: integer_sequence_9<usize>,
 ) {
-    __invoke_wasm_opcode_ref(
+    __invoke_test_closure_wasm_opcode(
         __f,
         get_mut_wasm_opcode_0(__t),
         get_mut_wasm_opcode_1(__t),
@@ -8604,12 +6252,12 @@ pub unsafe fn __apply_tuple_impl_wasm_opcode_tuple_9(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_i32_array(
-    ret: *mut IRObject,
-    __f: *mut FromCorpusClosure<array<i32, 4>>,
-    __t: *const array<i32, 4>,
+    ret: Ptr<IRObject>,
+    __f: Ptr<FromCorpusClosure<array<i32, 4>>>,
+    __t: Ptr<array<i32, 4>>,
     p3: integer_sequence_4<usize>,
 ) {
-    __invoke_move_2(
+    __invoke_from_corpus_closure_i32(
         ret,
         __f,
         get_value::<0, _, _>(__t),
@@ -8621,12 +6269,12 @@ pub unsafe fn __apply_tuple_impl_i32_array(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_u8(
-    ret: *mut IRObject,
-    __f: *mut FromCorpusClosure<array<u8, 16>>,
-    __t: *const array<u8, 16>,
+    ret: Ptr<IRObject>,
+    __f: Ptr<FromCorpusClosure<array<u8, 16>>>,
+    __t: Ptr<array<u8, 16>>,
     p3: integer_sequence_16,
 ) {
-    __invoke_u8(
+    __invoke_from_corpus_closure_u8(
         ret,
         __f,
         get_value::<0, _, _>(__t),
@@ -8649,122 +6297,114 @@ pub unsafe fn __apply_tuple_impl_u8(
 }
 
 #[inline]
-pub unsafe fn apply_field_type_aggregate_of_impl(
-    __f: *mut AggregateOfImplInitClosure_2<
-        ArrayType,
-        { RequireCustomCorpusType::Yes as i32 },
-        AggregateOfImplConstructorOfClosure,
-    >,
-    __t: *mut TupleAggregateOfImpl<AggregateOfImplConstructorOfClosure>,
-) -> TupleElementOfImplCorpusTypeTuple {
-    __apply_tuple_impl_field_type_aggregate_of_impl(__f, __t, rt::zeroed!(integer_sequence_1))
+pub unsafe fn __apply_tuple_impl_i32_tuple_4(
+    ret: Ptr<IRObject>,
+    __f: Ptr<FromCorpusClosure<TupleI32I32U8Allocator>>,
+    __t: Ptr<TupleI32I32U8Allocator>,
+    p3: integer_sequence_4<usize>,
+) {
+    __invoke_from_corpus_closure_i32(
+        ret,
+        __f,
+        get_copy_0_2(__t),
+        get_copy_1_2(__t),
+        get_copy_2_tuple(__t),
+        get_copy_3_2(__t),
+    );
+}
+
+#[inline]
+pub unsafe fn __apply_tuple_impl_i32_tuple_3(
+    ret: Ptr<IRObject>,
+    __f: Ptr<FromCorpusClosure<TupleI32I32U8>>,
+    __t: Ptr<TupleI32I32U8>,
+    p3: integer_sequence_3<usize>,
+) {
+    type_traits::__invoke_from_corpus_closure_i32(
+        ret,
+        __f,
+        get_copy_0_tuple(__t),
+        get_copy_1_tuple(__t),
+        get_copy_2_2(__t),
+    );
+}
+
+#[inline]
+pub unsafe fn __apply_tuple_impl_i32_optional(
+    __f: Ptr<IRObjectToCorpusClosure<array<i32, 4>>>,
+    __t: Ptr<TupleI32OptionalI32Optional>,
+    p3: integer_sequence_4<usize>,
+) -> optional_3<array<i32, 4>> {
+    __invoke_to_corpus_closure_i32_2(
+        __f,
+        get_mut_0_tuple(__t),
+        get_mut_1_tuple(__t),
+        get_mut_2_tuple(__t),
+        get_mut_3_tuple(__t),
+    )
+}
+
+#[inline]
+pub unsafe fn __apply_tuple_impl_i8(
+    __f: Option<unsafe fn(usize) -> array<i8, 4>>,
+    __t: Ptr<TupleI8ArrayI8<FormattedStringPartI8<[i8; 4]>>>,
+    p3: integer_sequence_1,
+) -> array<i8, 4> {
+    __invoke_fn::<usize, 4, _>(__f, *get_copy_i8(__t))
 }
 
 #[inline]
 pub unsafe fn apply_wasm_opcode_element_of_impl(
-    ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2,
-    __f: *mut AggregateOfImplInitClosureSimd128Array,
-    __t: *mut TupleWasmOpcodeElementOfImplSimd128,
+    ret: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeU8_2>,
+    __f: Ptr<AggregateOfImplInitClosureSimd128Array>,
+    __t: Ptr<TupleWasmOpcodeElementOfImplSimd128>,
 ) {
     __apply_tuple_impl_wasm_opcode_element_of_impl_12(ret, __f, __t, rt::zeroed!(integer_sequence_12));
 }
 
 #[inline]
 pub unsafe fn apply_wasm_opcode_element_of_impl_2(
-    ret: *mut TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny,
-    __f: *mut AggregateOfImplInitClosureWasmOpcodeElementOfImpl,
-    __t: *mut TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl,
+    ret: Ptr<TupleElementOfImplCorpusTypeElementOfImplCorpusTypeCopyableAny>,
+    __f: Ptr<AggregateOfImplInitClosureWasmOpcodeElementOfImpl>,
+    __t: Ptr<TupleWasmOpcodeElementOfImplWasmOpcodeElementOfImpl>,
 ) {
     __apply_tuple_impl_wasm_opcode_element_of_impl_9(ret, __f, __t, rt::zeroed!(integer_sequence_9<usize>));
 }
 
 #[inline]
-pub unsafe fn apply_constructor_of_closure(
-    __f: *mut AggregateOfImplInitClosure<
-        FieldType,
-        { RequireCustomCorpusType::Yes as i32 },
-        OneOfImplConstructorOfClosure,
-        ArbitraryImplBool,
-    >,
-    __t: *mut TupleConstructorOfClosureOneOfImpl,
-) -> TupleElementOfImplCorpusTypeVariantVariant {
-    __apply_tuple_impl_constructor_of_closure(__f, __t, rt::zeroed!(integer_sequence_2<usize>))
-}
-
-#[inline]
 pub unsafe fn apply_edge_spec(
-    ret: *mut TupleU8ListU8,
-    __f: *mut AggregateOfImplInitClosureThenExportSpec,
-    __t: *mut TupleEdgeSpecSequenceContainerOfImpl,
+    ret: Ptr<TupleU8ListU8>,
+    __f: Ptr<AggregateOfImplInitClosureThenExportSpec>,
+    __t: Ptr<TupleEdgeSpecSequenceContainerOfImpl>,
 ) {
     __apply_tuple_impl_edge_spec(ret, __f, __t, rt::zeroed!(integer_sequence_5<usize>));
 }
 
 #[inline]
-pub unsafe fn apply_field_type_vector(
-    ret: *mut TupleList<
-        list<TupleElementOfImplCorpusTypeVariantVariant, allocator<TupleElementOfImplCorpusTypeVariantVariant>>,
-    >,
-    __f: *mut AggregateOfImplInitClosure_2<
-        StructType,
-        { RequireCustomCorpusType::Yes as i32 },
-        SequenceContainerOfImplFieldType,
-    >,
-    __t: *mut TupleVector<SequenceContainerOfImplFieldType>,
-) {
-    __apply_tuple_impl_field_type_vector(ret, __f, __t, rt::zeroed!(integer_sequence_1));
-}
-
-#[inline]
 pub unsafe fn apply_wasm_opcode_element_of_impl_3(
-    __f: *mut MapImplInitClosureU8,
-    __t: *mut tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>,
+    __f: Ptr<MapImplInitClosureU8>,
+    __t: Ptr<tuple_13<ElementOfImplWasmOpcode, InRangeImpl<u8>, ArbitraryImplBool>>,
 ) -> tuple_13<ElementOfImplCorpusType, u8, bool> {
     __apply_tuple_impl_wasm_opcode_element_of_impl_13(__f, __t, rt::zeroed!(integer_sequence_13))
 }
 
 #[inline]
-pub unsafe fn apply_num_type(
-    __f: *mut MapImplInitClosure<ConstructorOfClosureValType<VariantOfImplNumType>, VariantOfImplNumType>,
-    __t: *mut TupleNumTypeVariant,
-) -> TupleElementOfImplCorpusTypeVariant {
-    __apply_tuple_impl_num_type(__f, __t, rt::zeroed!(integer_sequence_1))
-}
-
-#[inline]
-pub unsafe fn apply_i32_tuple(
-    __f: *mut FixtureDriverTestClosure<SimplifiedLoweringFuzzTest, tuple_1_3>,
-    __t: *mut tuple_1_3,
-) {
-    __apply_tuple_impl_i32_tuple(__f, __t, rt::zeroed!(integer_sequence_1));
-}
-
-#[inline]
-pub unsafe fn apply_module_graph_spec(
-    __f: *mut FixtureDriverTestClosure<ModuleGraphFuzzTest, TupleModuleGraphSpec>,
-    __t: *mut TupleModuleGraphSpec,
-) {
-    __apply_tuple_impl_module_graph_spec(__f, __t, rt::zeroed!(integer_sequence_1));
-}
-
-#[inline]
 pub unsafe fn apply_wasm_opcode_tuple(
-    __f: *mut FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>,
-    __t: *mut TupleWasmOpcodeWasmOpcodeSimd128,
+    __f: Ptr<FixtureDriverTestClosure<SimdCrossCompilerDeterminismTest, TupleWasmOpcodeWasmOpcodeSimd128>>,
+    __t: Ptr<TupleWasmOpcodeWasmOpcodeSimd128>,
 ) {
     __apply_tuple_impl_wasm_opcode_tuple_9(__f, __t, rt::zeroed!(integer_sequence_9<usize>));
 }
 
 #[inline]
-pub unsafe fn apply_i32_array(
-    ret: *mut IRObject,
-    __f: *mut FromCorpusClosure<array<i32, 4>>,
-    __t: *const array<i32, 4>,
-) {
-    __apply_tuple_impl_i32_array(ret, __f, __t, rt::zeroed!(integer_sequence_4<usize>));
+pub unsafe fn apply_u8(ret: Ptr<IRObject>, __f: Ptr<FromCorpusClosure<array<u8, 16>>>, __t: Ptr<array<u8, 16>>) {
+    __apply_tuple_impl_u8(ret, __f, __t, rt::zeroed!(integer_sequence_16));
 }
 
 #[inline]
-pub unsafe fn apply_u8(ret: *mut IRObject, __f: *mut FromCorpusClosure<array<u8, 16>>, __t: *const array<u8, 16>) {
-    __apply_tuple_impl_u8(ret, __f, __t, rt::zeroed!(integer_sequence_16));
+pub unsafe fn apply_i8(
+    __f: Option<unsafe fn(usize) -> array<i8, 4>>,
+    __t: Ptr<TupleI8ArrayI8<FormattedStringPartI8<[i8; 4]>>>,
+) -> array<i8, 4> {
+    __apply_tuple_impl_i8(__f, __t, rt::zeroed!(integer_sequence_1))
 }

@@ -15,11 +15,11 @@ pub struct TaskVtable {
     pub run: unsafe extern "C" fn(*mut Task),
 }
 
-unsafe extern "C" fn task_vtable_destroy(p0: *mut Task) { Task::destroy(p0) }
+unsafe extern "C" fn task_vtable_destroy(p0: *mut Task) { (*p0).destroy() }
 
 unsafe extern "C" fn task_vtable_delete(p0: *mut Task) {
-    Task::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn task_vtable_run(p0: *mut Task) { rt::pure_virtual() }
@@ -38,11 +38,11 @@ pub struct IdleTaskVtable {
     pub run: unsafe extern "C" fn(*mut IdleTask, f64),
 }
 
-unsafe extern "C" fn idle_task_vtable_destroy(p0: *mut IdleTask) { IdleTask::destroy(p0) }
+unsafe extern "C" fn idle_task_vtable_destroy(p0: *mut IdleTask) { (*p0).destroy() }
 
 unsafe extern "C" fn idle_task_vtable_delete(p0: *mut IdleTask) {
-    IdleTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn idle_task_vtable_run(p0: *mut IdleTask, p1: f64) { rt::pure_virtual() }
@@ -63,16 +63,12 @@ impl TaskRunner {
     ///
     /// Embedders should override post_task_impl instead of this.
     #[inline]
-    pub unsafe fn post_task(
-        this: *mut Self,
-        mut task: unique_ptr<Task, default_delete<Task>>,
-        location: SourceLocation,
-    ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_task_impl)(
-            this,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
-            &raw const location,
+    pub unsafe fn post_task(&self, mut task: unique_ptr<Task, default_delete<Task>>, location: SourceLocation) {
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<TaskRunnerVtable>>()).post_task_impl)(
+            self.p().raw(),
+            rt::same_bytes(unique_ptr::new_move(task.p())),
+            location.p().raw(),
         );
     }
 
@@ -93,15 +89,15 @@ impl TaskRunner {
     /// Embedders should override post_non_nestable_task_impl instead of this.
     #[inline]
     pub unsafe fn post_non_nestable_task(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         location: SourceLocation,
     ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_task_impl)(
-            this,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
-            &raw const location,
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<TaskRunnerVtable>>()).post_non_nestable_task_impl)(
+            self.p().raw(),
+            rt::same_bytes(unique_ptr::new_move(task.p())),
+            location.p().raw(),
         );
     }
 
@@ -112,17 +108,17 @@ impl TaskRunner {
     /// Embedders should override post_delayed_task_impl instead of this.
     #[inline]
     pub unsafe fn post_delayed_task(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_delayed_task_impl)(
-            this,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<TaskRunnerVtable>>()).post_delayed_task_impl)(
+            self.p().raw(),
+            rt::same_bytes(unique_ptr::new_move(task.p())),
             delay_in_seconds,
-            &raw const location,
+            location.p().raw(),
         );
     }
 
@@ -144,17 +140,17 @@ impl TaskRunner {
     /// Embedders should override post_non_nestable_delayed_task_impl instead of this.
     #[inline]
     pub unsafe fn post_non_nestable_delayed_task(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_non_nestable_delayed_task_impl)(
-            this,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<TaskRunnerVtable>>()).post_non_nestable_delayed_task_impl)(
+            self.p().raw(),
+            rt::same_bytes(unique_ptr::new_move(task.p())),
             delay_in_seconds,
-            &raw const location,
+            location.p().raw(),
         );
     }
 
@@ -168,15 +164,15 @@ impl TaskRunner {
     /// Embedders should override post_idle_task_impl instead of this.
     #[inline]
     pub unsafe fn post_idle_task(
-        this: *mut Self,
+        &self,
         mut task: unique_ptr<IdleTask, default_delete<IdleTask>>,
         location: SourceLocation,
     ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const TaskRunnerVtable)).post_idle_task_impl)(
-            this,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
-            &raw const location,
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<TaskRunnerVtable>>()).post_idle_task_impl)(
+            self.p().raw(),
+            rt::same_bytes(unique_ptr::new_move(task.p())),
+            location.p().raw(),
         );
     }
 }
@@ -189,45 +185,45 @@ pub struct TaskRunnerVtable {
     pub non_nestable_delayed_tasks_enabled: unsafe extern "C" fn(*const TaskRunner) -> bool,
     pub destroy: unsafe extern "C" fn(*mut TaskRunner),
     pub delete: unsafe extern "C" fn(*mut TaskRunner),
-    pub post_task_impl: unsafe extern "C" fn(*mut TaskRunner, usize, *const SourceLocation),
-    pub post_non_nestable_task_impl: unsafe extern "C" fn(*mut TaskRunner, usize, *const SourceLocation),
-    pub post_delayed_task_impl: unsafe extern "C" fn(*mut TaskRunner, usize, f64, *const SourceLocation),
-    pub post_non_nestable_delayed_task_impl: unsafe extern "C" fn(*mut TaskRunner, usize, f64, *const SourceLocation),
-    pub post_idle_task_impl: unsafe extern "C" fn(*mut TaskRunner, usize, *const SourceLocation),
+    pub post_task_impl: unsafe extern "C" fn(*mut TaskRunner, u64, *const SourceLocation),
+    pub post_non_nestable_task_impl: unsafe extern "C" fn(*mut TaskRunner, u64, *const SourceLocation),
+    pub post_delayed_task_impl: unsafe extern "C" fn(*mut TaskRunner, u64, f64, *const SourceLocation),
+    pub post_non_nestable_delayed_task_impl: unsafe extern "C" fn(*mut TaskRunner, u64, f64, *const SourceLocation),
+    pub post_idle_task_impl: unsafe extern "C" fn(*mut TaskRunner, u64, *const SourceLocation),
 }
 
 unsafe extern "C" fn task_runner_vtable_idle_tasks_enabled(p0: *mut TaskRunner) -> bool { rt::pure_virtual() }
 
 unsafe extern "C" fn task_runner_vtable_non_nestable_tasks_enabled(p0: *const TaskRunner) -> bool {
-    TaskRunner::non_nestable_tasks_enabled(p0)
+    (*p0).non_nestable_tasks_enabled()
 }
 
 unsafe extern "C" fn task_runner_vtable_non_nestable_delayed_tasks_enabled(p0: *const TaskRunner) -> bool {
-    TaskRunner::non_nestable_delayed_tasks_enabled(p0)
+    (*p0).non_nestable_delayed_tasks_enabled()
 }
 
-unsafe extern "C" fn task_runner_vtable_destroy(p0: *mut TaskRunner) { TaskRunner::destroy(p0) }
+unsafe extern "C" fn task_runner_vtable_destroy(p0: *mut TaskRunner) { (*p0).destroy() }
 
 unsafe extern "C" fn task_runner_vtable_delete(p0: *mut TaskRunner) {
-    TaskRunner::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn task_runner_vtable_post_task_impl(p0: *mut TaskRunner, p1: usize, p2: *const SourceLocation) {
+unsafe extern "C" fn task_runner_vtable_post_task_impl(p0: *mut TaskRunner, p1: u64, p2: *const SourceLocation) {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn task_runner_vtable_post_non_nestable_task_impl(
     p0: *mut TaskRunner,
-    p1: usize,
+    p1: u64,
     p2: *const SourceLocation,
 ) {
-    TaskRunner::post_non_nestable_task_impl(p0, rt::same_bytes(p1), p2)
+    (*p0).post_non_nestable_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 unsafe extern "C" fn task_runner_vtable_post_delayed_task_impl(
     p0: *mut TaskRunner,
-    p1: usize,
+    p1: u64,
     p2: f64,
     p3: *const SourceLocation,
 ) {
@@ -236,15 +232,15 @@ unsafe extern "C" fn task_runner_vtable_post_delayed_task_impl(
 
 unsafe extern "C" fn task_runner_vtable_post_non_nestable_delayed_task_impl(
     p0: *mut TaskRunner,
-    p1: usize,
+    p1: u64,
     p2: f64,
     p3: *const SourceLocation,
 ) {
-    TaskRunner::post_non_nestable_delayed_task_impl(p0, rt::same_bytes(p1), p2, p3)
+    (*p0).post_non_nestable_delayed_task_impl(rt::same_bytes(p1), p2, Ptr::new(p3))
 }
 
-unsafe extern "C" fn task_runner_vtable_post_idle_task_impl(p0: *mut TaskRunner, p1: usize, p2: *const SourceLocation) {
-    TaskRunner::post_idle_task_impl(p0, rt::same_bytes(p1), p2)
+unsafe extern "C" fn task_runner_vtable_post_idle_task_impl(p0: *mut TaskRunner, p1: u64, p2: *const SourceLocation) {
+    (*p0).post_idle_task_impl(rt::same_bytes(p1), Ptr::new(p2))
 }
 
 pub static TASK_RUNNER_VTABLE: rt::Const<(rt::VTable<TaskRunnerVtable>,)> = rt::Const::new((rt::VTable {
@@ -307,11 +303,11 @@ pub struct JobHandleVtable {
     pub update_priority: unsafe extern "C" fn(*mut JobHandle, u8),
 }
 
-unsafe extern "C" fn job_handle_vtable_destroy(p0: *mut JobHandle) { JobHandle::destroy(p0) }
+unsafe extern "C" fn job_handle_vtable_destroy(p0: *mut JobHandle) { (*p0).destroy() }
 
 unsafe extern "C" fn job_handle_vtable_delete(p0: *mut JobHandle) {
-    JobHandle::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn job_handle_vtable_notify_concurrency_increase(p0: *mut JobHandle) { rt::pure_virtual() }
@@ -327,11 +323,11 @@ unsafe extern "C" fn job_handle_vtable_is_active(p0: *mut JobHandle) -> bool { r
 unsafe extern "C" fn job_handle_vtable_is_valid(p0: *mut JobHandle) -> bool { rt::pure_virtual() }
 
 unsafe extern "C" fn job_handle_vtable_update_priority_enabled(p0: *const JobHandle) -> bool {
-    JobHandle::update_priority_enabled(p0)
+    (*p0).update_priority_enabled()
 }
 
 unsafe extern "C" fn job_handle_vtable_update_priority(p0: *mut JobHandle, p1: u8) {
-    JobHandle::update_priority(p0, TaskPriority::from_raw(p1))
+    (*p0).update_priority(TaskPriority::from_raw(p1))
 }
 
 pub static JOB_HANDLE_VTABLE: rt::Const<(rt::VTable<JobHandleVtable>,)> = rt::Const::new((rt::VTable {
@@ -360,11 +356,11 @@ pub struct JobTaskVtable {
     pub get_max_concurrency: unsafe extern "C" fn(*const JobTask, usize) -> usize,
 }
 
-unsafe extern "C" fn job_task_vtable_destroy(p0: *mut JobTask) { JobTask::destroy(p0) }
+unsafe extern "C" fn job_task_vtable_destroy(p0: *mut JobTask) { (*p0).destroy() }
 
 unsafe extern "C" fn job_task_vtable_delete(p0: *mut JobTask) {
-    JobTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn job_task_vtable_run(p0: *mut JobTask, p1: *mut JobDelegate) { rt::pure_virtual() }
@@ -406,13 +402,11 @@ pub struct ConvertableToTraceFormatVtable {
     pub append_as_trace_format: unsafe extern "C" fn(*const ConvertableToTraceFormat, *mut string),
 }
 
-unsafe extern "C" fn convertable_to_trace_format_vtable_destroy(p0: *mut ConvertableToTraceFormat) {
-    ConvertableToTraceFormat::destroy(p0)
-}
+unsafe extern "C" fn convertable_to_trace_format_vtable_destroy(p0: *mut ConvertableToTraceFormat) { (*p0).destroy() }
 
 unsafe extern "C" fn convertable_to_trace_format_vtable_delete(p0: *mut ConvertableToTraceFormat) {
-    ConvertableToTraceFormat::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn convertable_to_trace_format_vtable_append_as_trace_format(
@@ -442,13 +436,11 @@ pub struct TraceStateObserverVtable {
     pub on_trace_disabled: unsafe extern "C" fn(*mut TraceStateObserver),
 }
 
-unsafe extern "C" fn trace_state_observer_vtable_destroy(p0: *mut TraceStateObserver) {
-    TraceStateObserver::destroy(p0)
-}
+unsafe extern "C" fn trace_state_observer_vtable_destroy(p0: *mut TraceStateObserver) { (*p0).destroy() }
 
 unsafe extern "C" fn trace_state_observer_vtable_delete(p0: *mut TraceStateObserver) {
-    TraceStateObserver::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn trace_state_observer_vtable_on_trace_enabled(p0: *mut TraceStateObserver) { rt::pure_virtual() }
@@ -482,7 +474,7 @@ pub struct TracingControllerVtable {
         usize,
         usize,
         i32,
-        *mut *const i8,
+        *mut Ptr<i8>,
         *const u8,
         *const usize,
         *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
@@ -497,7 +489,7 @@ pub struct TracingControllerVtable {
         usize,
         usize,
         i32,
-        *mut *const i8,
+        *mut Ptr<i8>,
         *const u8,
         *const usize,
         *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
@@ -509,18 +501,18 @@ pub struct TracingControllerVtable {
     pub remove_trace_state_observer: unsafe extern "C" fn(*mut TracingController, *mut TraceStateObserver),
 }
 
-unsafe extern "C" fn tracing_controller_vtable_destroy(p0: *mut TracingController) { TracingController::destroy(p0) }
+unsafe extern "C" fn tracing_controller_vtable_destroy(p0: *mut TracingController) { (*p0).destroy() }
 
 unsafe extern "C" fn tracing_controller_vtable_delete(p0: *mut TracingController) {
-    TracingController::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn tracing_controller_vtable_get_category_group_enabled(
     p0: *mut TracingController,
     p1: *const i8,
 ) -> *const u8 {
-    TracingController::get_category_group_enabled(p0, p1)
+    (*p0).get_category_group_enabled(Ptr::new(p1)).raw()
 }
 
 unsafe extern "C" fn tracing_controller_vtable_add_trace_event(
@@ -532,13 +524,26 @@ unsafe extern "C" fn tracing_controller_vtable_add_trace_event(
     p5: usize,
     p6: usize,
     p7: i32,
-    p8: *mut *const i8,
+    p8: *mut Ptr<i8>,
     p9: *const u8,
     p10: *const usize,
     p11: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
     p12: u32,
 ) -> usize {
-    TracingController::add_trace_event(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12)
+    (*p0).add_trace_event(
+        p1,
+        Ptr::new(p2),
+        Ptr::new(p3),
+        Ptr::new(p4),
+        p5,
+        p6,
+        p7,
+        Ptr::new(p8),
+        Ptr::new(p9),
+        Ptr::new(p10),
+        Ptr::new(p11),
+        p12,
+    )
 }
 
 unsafe extern "C" fn tracing_controller_vtable_add_trace_event_with_timestamp(
@@ -550,14 +555,28 @@ unsafe extern "C" fn tracing_controller_vtable_add_trace_event_with_timestamp(
     p5: usize,
     p6: usize,
     p7: i32,
-    p8: *mut *const i8,
+    p8: *mut Ptr<i8>,
     p9: *const u8,
     p10: *const usize,
     p11: *mut unique_ptr<ConvertableToTraceFormat, default_delete<ConvertableToTraceFormat>>,
     p12: u32,
     p13: isize,
 ) -> usize {
-    TracingController::add_trace_event_with_timestamp(p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13)
+    (*p0).add_trace_event_with_timestamp(
+        p1,
+        Ptr::new(p2),
+        Ptr::new(p3),
+        Ptr::new(p4),
+        p5,
+        p6,
+        p7,
+        Ptr::new(p8),
+        Ptr::new(p9),
+        Ptr::new(p10),
+        Ptr::new(p11),
+        p12,
+        p13,
+    )
 }
 
 unsafe extern "C" fn tracing_controller_vtable_update_trace_event_duration(
@@ -566,21 +585,21 @@ unsafe extern "C" fn tracing_controller_vtable_update_trace_event_duration(
     p2: *const i8,
     p3: usize,
 ) {
-    TracingController::update_trace_event_duration(p0, p1, p2, p3)
+    (*p0).update_trace_event_duration(Ptr::new(p1), Ptr::new(p2), p3)
 }
 
 unsafe extern "C" fn tracing_controller_vtable_add_trace_state_observer(
     p0: *mut TracingController,
     p1: *mut TraceStateObserver,
 ) {
-    TracingController::add_trace_state_observer(p0, p1)
+    (*p0).add_trace_state_observer(Ptr::new(p1))
 }
 
 unsafe extern "C" fn tracing_controller_vtable_remove_trace_state_observer(
     p0: *mut TracingController,
     p1: *mut TraceStateObserver,
 ) {
-    TracingController::remove_trace_state_observer(p0, p1)
+    (*p0).remove_trace_state_observer(Ptr::new(p1))
 }
 
 pub static TRACING_CONTROLLER_VTABLE: rt::Const<(rt::VTable<TracingControllerVtable>,)> =
@@ -612,7 +631,7 @@ pub struct PageAllocatorSharedMemoryMappingVtable {
 pub struct PageAllocatorSharedMemoryVtable {
     pub destroy: unsafe extern "C" fn(*mut PageAllocatorSharedMemory),
     pub delete: unsafe extern "C" fn(*mut PageAllocatorSharedMemory),
-    pub remap_to: unsafe extern "C" fn(*const PageAllocatorSharedMemory, *mut rt::c_void) -> usize,
+    pub remap_to: unsafe extern "C" fn(*const PageAllocatorSharedMemory, *mut rt::c_void) -> u64,
     pub get_memory: unsafe extern "C" fn(*const PageAllocatorSharedMemory) -> *mut rt::c_void,
     pub get_size: unsafe extern "C" fn(*const PageAllocatorSharedMemory) -> usize,
 }
@@ -623,29 +642,29 @@ impl PageAllocator {
     /// underlying implementation may not make use of hints.
     #[inline]
     pub unsafe fn allocate_pages_usize(
-        this: *mut Self,
+        &self,
         length: usize,
         alignment: usize,
         permissions: PageAllocatorPermission,
         hint: PageAllocatorAllocationHint,
-    ) -> *mut rt::c_void {
-        ((**(this as *const *const PageAllocatorVtable)).allocate_pages)(
-            this,
-            hint.address(),
+    ) -> Ptr<rt::c_void> {
+        Ptr::new(((*self.p().cast::<Ptr<PageAllocatorVtable>>()).allocate_pages)(
+            self.p().raw(),
+            hint.address().raw(),
             length,
             alignment,
             permissions as u32,
-        )
+        ))
     }
 }
 
 unsafe extern "C" fn page_allocator_shared_memory_mapping_vtable_destroy(p0: *mut PageAllocatorSharedMemoryMapping) {
-    PageAllocatorSharedMemoryMapping::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn page_allocator_shared_memory_mapping_vtable_delete(p0: *mut PageAllocatorSharedMemoryMapping) {
-    PageAllocatorSharedMemoryMapping::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn page_allocator_shared_memory_mapping_vtable_get_memory(
@@ -666,19 +685,17 @@ pub static PAGE_ALLOCATOR_SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(
     },
 },));
 
-unsafe extern "C" fn page_allocator_shared_memory_vtable_destroy(p0: *mut PageAllocatorSharedMemory) {
-    PageAllocatorSharedMemory::destroy(p0)
-}
+unsafe extern "C" fn page_allocator_shared_memory_vtable_destroy(p0: *mut PageAllocatorSharedMemory) { (*p0).destroy() }
 
 unsafe extern "C" fn page_allocator_shared_memory_vtable_delete(p0: *mut PageAllocatorSharedMemory) {
-    PageAllocatorSharedMemory::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn page_allocator_shared_memory_vtable_remap_to(
     p0: *const PageAllocatorSharedMemory,
     p1: *mut rt::c_void,
-) -> usize {
+) -> u64 {
     rt::pure_virtual()
 }
 
@@ -716,7 +733,7 @@ pub struct PageAllocatorVtable {
     pub get_random_mmap_addr: unsafe extern "C" fn(*mut PageAllocator) -> *mut rt::c_void,
     pub allocate_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize, usize, u32) -> *mut rt::c_void,
     pub allocate_pages_2:
-        unsafe extern "C" fn(*mut PageAllocator, usize, usize, u32, PageAllocatorAllocationHint) -> *mut rt::c_void,
+        unsafe extern "C" fn(*mut PageAllocator, usize, usize, u32, rt::Words<u64, u64>) -> *mut rt::c_void,
     pub resize_allocation_at: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize, usize, u32) -> bool,
     pub free_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub release_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize, usize) -> bool,
@@ -726,15 +743,15 @@ pub struct PageAllocatorVtable {
     pub decommit_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub seal_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub reserve_for_shared_memory_mapping: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub allocate_shared_pages: unsafe extern "C" fn(*mut PageAllocator, usize, *const rt::c_void) -> usize,
+    pub allocate_shared_pages: unsafe extern "C" fn(*mut PageAllocator, usize, *const rt::c_void) -> u64,
     pub can_allocate_shared_pages: unsafe extern "C" fn(*mut PageAllocator) -> bool,
 }
 
-unsafe extern "C" fn page_allocator_vtable_destroy(p0: *mut PageAllocator) { PageAllocator::destroy(p0) }
+unsafe extern "C" fn page_allocator_vtable_destroy(p0: *mut PageAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn page_allocator_vtable_delete(p0: *mut PageAllocator) {
-    PageAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn page_allocator_vtable_allocate_page_size(p0: *mut PageAllocator) -> usize { rt::pure_virtual() }
@@ -764,9 +781,9 @@ unsafe extern "C" fn page_allocator_vtable_allocate_pages_2(
     p1: usize,
     p2: usize,
     p3: u32,
-    p4: PageAllocatorAllocationHint,
+    p4: rt::Words<u64, u64>,
 ) -> *mut rt::c_void {
-    PageAllocator::allocate_pages_usize(p0, p1, p2, PageAllocatorPermission::from_raw(p3), p4)
+    (*p0).allocate_pages_usize(p1, p2, PageAllocatorPermission::from_raw(p3), rt::same_bytes(p4)).raw()
 }
 
 unsafe extern "C" fn page_allocator_vtable_resize_allocation_at(
@@ -776,7 +793,7 @@ unsafe extern "C" fn page_allocator_vtable_resize_allocation_at(
     p3: usize,
     p4: u32,
 ) -> bool {
-    PageAllocator::resize_allocation_at(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
+    (*p0).resize_allocation_at(Ptr::new(p1), p2, p3, PageAllocatorPermission::from_raw(p4))
 }
 
 unsafe extern "C" fn page_allocator_vtable_free_pages(p0: *mut PageAllocator, p1: *mut rt::c_void, p2: usize) -> bool {
@@ -807,7 +824,7 @@ unsafe extern "C" fn page_allocator_vtable_recommit_pages(
     p2: usize,
     p3: u32,
 ) -> bool {
-    PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+    (*p0).recommit_pages(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
 }
 
 unsafe extern "C" fn page_allocator_vtable_discard_system_pages(
@@ -815,7 +832,7 @@ unsafe extern "C" fn page_allocator_vtable_discard_system_pages(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    PageAllocator::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_decommit_pages(
@@ -827,7 +844,7 @@ unsafe extern "C" fn page_allocator_vtable_decommit_pages(
 }
 
 unsafe extern "C" fn page_allocator_vtable_seal_pages(p0: *mut PageAllocator, p1: *mut rt::c_void, p2: usize) -> bool {
-    PageAllocator::seal_pages(p0, p1, p2)
+    (*p0).seal_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_reserve_for_shared_memory_mapping(
@@ -835,19 +852,19 @@ unsafe extern "C" fn page_allocator_vtable_reserve_for_shared_memory_mapping(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    PageAllocator::reserve_for_shared_memory_mapping(p0, p1, p2)
+    (*p0).reserve_for_shared_memory_mapping(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_allocate_shared_pages(
     p0: *mut PageAllocator,
     p1: usize,
     p2: *const rt::c_void,
-) -> usize {
-    rt::same_bytes(PageAllocator::allocate_shared_pages(p0, p1, p2))
+) -> u64 {
+    rt::same_bytes((*p0).allocate_shared_pages(p1, Ptr::new(p2)))
 }
 
 unsafe extern "C" fn page_allocator_vtable_can_allocate_shared_pages(p0: *mut PageAllocator) -> bool {
-    PageAllocator::can_allocate_shared_pages(p0)
+    (*p0).can_allocate_shared_pages()
 }
 
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
@@ -887,11 +904,11 @@ pub struct AllocatorVtable {
     pub free: unsafe extern "C" fn(*mut Allocator, *mut rt::c_void),
 }
 
-unsafe extern "C" fn allocator_vtable_destroy(p0: *mut Allocator) { Allocator::destroy(p0) }
+unsafe extern "C" fn allocator_vtable_destroy(p0: *mut Allocator) { (*p0).destroy() }
 
 unsafe extern "C" fn allocator_vtable_delete(p0: *mut Allocator) {
-    Allocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn allocator_vtable_allocate(p0: *mut Allocator, p1: usize) -> *mut rt::c_void { rt::pure_virtual() }
@@ -933,13 +950,11 @@ pub struct ThreadIsolatedAllocatorVtable {
     pub pkey: unsafe extern "C" fn(*const ThreadIsolatedAllocator) -> i32,
 }
 
-unsafe extern "C" fn thread_isolated_allocator_vtable_destroy(p0: *mut ThreadIsolatedAllocator) {
-    ThreadIsolatedAllocator::destroy(p0)
-}
+unsafe extern "C" fn thread_isolated_allocator_vtable_destroy(p0: *mut ThreadIsolatedAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn thread_isolated_allocator_vtable_delete(p0: *mut ThreadIsolatedAllocator) {
-    ThreadIsolatedAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn thread_isolated_allocator_vtable_allocate(
@@ -957,9 +972,7 @@ unsafe extern "C" fn thread_isolated_allocator_vtable_type_(p0: *const ThreadIso
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn thread_isolated_allocator_vtable_pkey(p0: *const ThreadIsolatedAllocator) -> i32 {
-    ThreadIsolatedAllocator::pkey(p0)
-}
+unsafe extern "C" fn thread_isolated_allocator_vtable_pkey(p0: *const ThreadIsolatedAllocator) -> i32 { (*p0).pkey() }
 
 pub static THREAD_ISOLATED_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<ThreadIsolatedAllocatorVtable>,)> =
     rt::Const::new((rt::VTable {
@@ -992,20 +1005,18 @@ pub struct VirtualAddressSpaceVtable {
     pub active_memory_protection_key: unsafe extern "C" fn(*mut VirtualAddressSpace) -> usize,
     pub can_allocate_subspaces: unsafe extern "C" fn(*mut VirtualAddressSpace) -> bool,
     pub allocate_subspace:
-        unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> usize,
+        unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize, usize, i32, usize, usize) -> u64,
     pub recommit_pages: unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize, i32) -> bool,
     pub discard_system_pages: unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize) -> bool,
     pub decommit_pages: unsafe extern "C" fn(*mut VirtualAddressSpace, usize, usize) -> bool,
     pub set_name: unsafe extern "C" fn(*mut VirtualAddressSpace, *const string) -> bool,
 }
 
-unsafe extern "C" fn virtual_address_space_vtable_destroy(p0: *mut VirtualAddressSpace) {
-    VirtualAddressSpace::destroy(p0)
-}
+unsafe extern "C" fn virtual_address_space_vtable_destroy(p0: *mut VirtualAddressSpace) { (*p0).destroy() }
 
 unsafe extern "C" fn virtual_address_space_vtable_delete(p0: *mut VirtualAddressSpace) {
-    VirtualAddressSpace::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_set_random_seed(p0: *mut VirtualAddressSpace, p1: isize) {
@@ -1090,7 +1101,7 @@ unsafe extern "C" fn virtual_address_space_vtable_allocate_subspace(
     p4: i32,
     p5: usize,
     p6: usize,
-) -> usize {
+) -> u64 {
     rt::pure_virtual()
 }
 
@@ -1108,7 +1119,7 @@ unsafe extern "C" fn virtual_address_space_vtable_discard_system_pages(
     p1: usize,
     p2: usize,
 ) -> bool {
-    VirtualAddressSpace::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(p1, p2)
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_decommit_pages(
@@ -1120,7 +1131,7 @@ unsafe extern "C" fn virtual_address_space_vtable_decommit_pages(
 }
 
 unsafe extern "C" fn virtual_address_space_vtable_set_name(p0: *mut VirtualAddressSpace, p1: *const string) -> bool {
-    VirtualAddressSpace::set_name(p0, p1)
+    (*p0).set_name(Ptr::new(p1))
 }
 
 pub static VIRTUAL_ADDRESS_SPACE_VTABLE: rt::Const<(rt::VTable<VirtualAddressSpaceVtable>,)> =
@@ -1159,13 +1170,13 @@ pub struct HighAllocationThroughputObserverVtable {
 unsafe extern "C" fn high_allocation_throughput_observer_vtable_enter_section(
     p0: *mut HighAllocationThroughputObserver,
 ) {
-    HighAllocationThroughputObserver::enter_section(p0)
+    (*p0).enter_section()
 }
 
 unsafe extern "C" fn high_allocation_throughput_observer_vtable_leave_section(
     p0: *mut HighAllocationThroughputObserver,
 ) {
-    HighAllocationThroughputObserver::leave_section(p0)
+    (*p0).leave_section()
 }
 
 pub static HIGH_ALLOCATION_THROUGHPUT_OBSERVER_VTABLE: rt::Const<
@@ -1184,12 +1195,12 @@ impl Platform {
     /// The TaskRunner's non_nestable_tasks_enabled() must be true. This function
     /// should only be called from a foreground thread.
     #[inline]
-    pub unsafe fn get_foreground_task_runner(this: *mut Self, isolate: *mut Isolate) -> shared_ptr<TaskRunner> {
-        ((**(this as *const *const PlatformVtable)).get_foreground_task_runner)(
-            this,
-            isolate,
+    pub unsafe fn get_foreground_task_runner(&self, isolate: Ptr<Isolate>) -> shared_ptr<TaskRunner> {
+        rt::same_bytes(((*self.p().cast::<Ptr<PlatformVtable>>()).get_foreground_task_runner)(
+            self.p().raw(),
+            isolate.raw(),
             TaskPriority::UserBlocking as u8,
-        )
+        ))
     }
 
     /// Schedules a task to be invoked on a worker thread.
@@ -1197,17 +1208,17 @@ impl Platform {
     /// post_task_on_worker_thread().
     #[inline]
     pub unsafe fn post_task_on_worker_thread(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut task: unique_ptr<Task, default_delete<Task>>,
         location: SourceLocation,
     ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const PlatformVtable)).post_task_on_worker_thread_impl)(
-            this,
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<PlatformVtable>>()).post_task_on_worker_thread_impl)(
+            self.p().raw(),
             priority as u8,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
-            &raw const location,
+            rt::same_bytes(unique_ptr::new_move(task.p())),
+            location.p().raw(),
         );
     }
 
@@ -1217,19 +1228,19 @@ impl Platform {
     /// post_delayed_task_on_worker_thread().
     #[inline]
     pub unsafe fn post_delayed_task_on_worker_thread(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut task: unique_ptr<Task, default_delete<Task>>,
         delay_in_seconds: f64,
         location: SourceLocation,
     ) {
-        let _task = rt::guard(&raw mut task);
-        ((**(this as *const *const PlatformVtable)).post_delayed_task_on_worker_thread_impl)(
-            this,
+        let _task = rt::guard(task.p());
+        ((*self.p().cast::<Ptr<PlatformVtable>>()).post_delayed_task_on_worker_thread_impl)(
+            self.p().raw(),
             priority as u8,
-            rt::same_bytes(unique_ptr::new_move(&raw mut task)),
+            rt::same_bytes(unique_ptr::new_move(task.p())),
             delay_in_seconds,
-            &raw const location,
+            location.p().raw(),
         );
     }
 
@@ -1278,16 +1289,16 @@ impl Platform {
     /// Embedders should override create_job_impl() instead of post_job().
     #[inline]
     pub unsafe fn post_job(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
         location: SourceLocation,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        let _job_task = rt::guard(&raw mut job_task);
-        let mut handle = Self::create_job(this, priority, unique_ptr::new_move(&raw mut job_task), location);
-        let _handle = rt::guard(&raw mut handle);
+        let _job_task = rt::guard(job_task.p());
+        let mut handle = self.create_job(priority, unique_ptr::new_move(job_task.p()), location);
+        let _handle = rt::guard(handle.p());
         let object = handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+        ((*object.cast::<Ptr<JobHandleVtable>>()).notify_concurrency_increase)(object.raw());
         core::mem::forget(_handle);
         handle
     }
@@ -1307,17 +1318,17 @@ impl Platform {
     /// Embedders should override create_job_impl() instead of create_job().
     #[inline]
     pub unsafe fn create_job(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
         location: SourceLocation,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        let _job_task = rt::guard(&raw mut job_task);
-        rt::same_bytes(((**(this as *const *const PlatformVtable)).create_job_impl)(
-            this,
+        let _job_task = rt::guard(job_task.p());
+        rt::same_bytes(((*self.p().cast::<Ptr<PlatformVtable>>()).create_job_impl)(
+            self.p().raw(),
             priority as u8,
-            rt::same_bytes(unique_ptr::new_move(&raw mut job_task)),
-            &raw const location,
+            rt::same_bytes(unique_ptr::new_move(job_task.p())),
+            location.p().raw(),
         ))
     }
 
@@ -1325,20 +1336,22 @@ impl Platform {
     /// CurrentClockTimeMillisHighResolution() when higher precision is
     /// required.
     #[inline]
-    pub unsafe fn current_clock_time_milliseconds(this: *mut Self) -> isize {
-        rt::f64_to_isize(rt::math::floor(((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)))
+    pub unsafe fn current_clock_time_milliseconds(&self) -> isize {
+        rt::f64_to_isize(rt::math::floor(((*self.p().cast::<Ptr<PlatformVtable>>()).current_clock_time_millis)(
+            self.p().raw(),
+        )))
     }
 
     /// Same as current_clock_time_milliseconds(), but with more precision.
     #[inline]
-    pub unsafe fn current_clock_time_milliseconds_high_resolution(this: *mut Self) -> f64 {
-        ((**(this as *const *const PlatformVtable)).current_clock_time_millis)(this)
+    pub unsafe fn current_clock_time_milliseconds_high_resolution(&self) -> f64 {
+        ((*self.p().cast::<Ptr<PlatformVtable>>()).current_clock_time_millis)(self.p().raw())
     }
 
     /// Returns a function pointer that print a stack trace of the current stack
     /// on invocation. Disables printing of the stack trace if nullptr.
     #[inline]
-    pub unsafe fn get_stack_trace_printer(this: *mut Self) -> Option<unsafe extern "C" fn()> { None }
+    pub unsafe fn get_stack_trace_printer(&self) -> Option<unsafe extern "C" fn()> { None }
 }
 
 #[repr(C)]
@@ -1351,10 +1364,10 @@ pub struct PlatformVtable {
     pub get_zero_segment_size: unsafe extern "C" fn(*mut Platform) -> usize,
     pub on_critical_memory_pressure: unsafe extern "C" fn(*mut Platform),
     pub number_of_worker_threads: unsafe extern "C" fn(*mut Platform) -> i32,
-    pub get_foreground_task_runner: unsafe extern "C" fn(*mut Platform, *mut Isolate, u8) -> shared_ptr<TaskRunner>,
+    pub get_foreground_task_runner: unsafe extern "C" fn(*mut Platform, *mut Isolate, u8) -> rt::Words<u64, u64>,
     pub idle_tasks_enabled: unsafe extern "C" fn(*mut Platform, *mut Isolate) -> bool,
-    pub create_boostable_priority_scope: unsafe extern "C" fn(*mut Platform) -> usize,
-    pub create_blocking_scope: unsafe extern "C" fn(*mut Platform, i32) -> usize,
+    pub create_boostable_priority_scope: unsafe extern "C" fn(*mut Platform) -> u64,
+    pub create_blocking_scope: unsafe extern "C" fn(*mut Platform, i32) -> u64,
     pub monotonically_increasing_time: unsafe extern "C" fn(*mut Platform) -> f64,
     pub current_clock_time_milliseconds: unsafe extern "C" fn(*mut Platform) -> isize,
     pub current_clock_time_millis: unsafe extern "C" fn(*mut Platform) -> f64,
@@ -1364,33 +1377,33 @@ pub struct PlatformVtable {
     pub dump_without_crashing: unsafe extern "C" fn(*mut Platform),
     pub get_high_allocation_throughput_observer:
         unsafe extern "C" fn(*mut Platform) -> *mut HighAllocationThroughputObserver,
-    pub create_job_impl: unsafe extern "C" fn(*mut Platform, u8, usize, *const SourceLocation) -> usize,
-    pub post_task_on_worker_thread_impl: unsafe extern "C" fn(*mut Platform, u8, usize, *const SourceLocation),
+    pub create_job_impl: unsafe extern "C" fn(*mut Platform, u8, u64, *const SourceLocation) -> u64,
+    pub post_task_on_worker_thread_impl: unsafe extern "C" fn(*mut Platform, u8, u64, *const SourceLocation),
     pub post_delayed_task_on_worker_thread_impl:
-        unsafe extern "C" fn(*mut Platform, u8, usize, f64, *const SourceLocation),
+        unsafe extern "C" fn(*mut Platform, u8, u64, f64, *const SourceLocation),
 }
 
-unsafe extern "C" fn platform_vtable_destroy(p0: *mut Platform) { Platform::destroy(p0) }
+unsafe extern "C" fn platform_vtable_destroy(p0: *mut Platform) { (*p0).destroy() }
 
 unsafe extern "C" fn platform_vtable_delete(p0: *mut Platform) {
-    Platform::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn platform_vtable_get_page_allocator(p0: *mut Platform) -> *mut PageAllocator {
-    Platform::get_page_allocator(p0)
+    let p_ = (*p0).get_page_allocator();
+    p_.raw()
 }
 
 unsafe extern "C" fn platform_vtable_get_thread_isolated_allocator(p0: *mut Platform) -> *mut ThreadIsolatedAllocator {
-    Platform::get_thread_isolated_allocator(p0)
+    let p_ = (*p0).get_thread_isolated_allocator();
+    p_.raw()
 }
 
-unsafe extern "C" fn platform_vtable_get_zero_segment_size(p0: *mut Platform) -> usize {
-    Platform::get_zero_segment_size(p0)
-}
+unsafe extern "C" fn platform_vtable_get_zero_segment_size(p0: *mut Platform) -> usize { (*p0).get_zero_segment_size() }
 
 unsafe extern "C" fn platform_vtable_on_critical_memory_pressure(p0: *mut Platform) {
-    Platform::on_critical_memory_pressure(p0)
+    (*p0).on_critical_memory_pressure()
 }
 
 unsafe extern "C" fn platform_vtable_number_of_worker_threads(p0: *mut Platform) -> i32 { rt::pure_virtual() }
@@ -1399,63 +1412,64 @@ unsafe extern "C" fn platform_vtable_get_foreground_task_runner(
     p0: *mut Platform,
     p1: *mut Isolate,
     p2: u8,
-) -> shared_ptr<TaskRunner> {
+) -> rt::Words<u64, u64> {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn platform_vtable_idle_tasks_enabled(p0: *mut Platform, p1: *mut Isolate) -> bool {
-    Platform::idle_tasks_enabled(p0, p1)
+    (*p0).idle_tasks_enabled(Ptr::new(p1))
 }
 
-unsafe extern "C" fn platform_vtable_create_boostable_priority_scope(p0: *mut Platform) -> usize {
-    rt::same_bytes(Platform::create_boostable_priority_scope(p0))
+unsafe extern "C" fn platform_vtable_create_boostable_priority_scope(p0: *mut Platform) -> u64 {
+    rt::same_bytes((*p0).create_boostable_priority_scope())
 }
 
-unsafe extern "C" fn platform_vtable_create_blocking_scope(p0: *mut Platform, p1: i32) -> usize {
-    rt::same_bytes(Platform::create_blocking_scope(p0, BlockingType::from_raw(p1)))
+unsafe extern "C" fn platform_vtable_create_blocking_scope(p0: *mut Platform, p1: i32) -> u64 {
+    rt::same_bytes((*p0).create_blocking_scope(BlockingType::from_raw(p1)))
 }
 
 unsafe extern "C" fn platform_vtable_monotonically_increasing_time(p0: *mut Platform) -> f64 { rt::pure_virtual() }
 
 unsafe extern "C" fn platform_vtable_current_clock_time_milliseconds(p0: *mut Platform) -> isize {
-    Platform::current_clock_time_milliseconds(p0)
+    (*p0).current_clock_time_milliseconds()
 }
 
 unsafe extern "C" fn platform_vtable_current_clock_time_millis(p0: *mut Platform) -> f64 { rt::pure_virtual() }
 
 unsafe extern "C" fn platform_vtable_current_clock_time_milliseconds_high_resolution(p0: *mut Platform) -> f64 {
-    Platform::current_clock_time_milliseconds_high_resolution(p0)
+    (*p0).current_clock_time_milliseconds_high_resolution()
 }
 
 unsafe extern "C" fn platform_vtable_get_stack_trace_printer(p0: *mut Platform) -> Option<unsafe extern "C" fn()> {
-    Platform::get_stack_trace_printer(p0)
+    (*p0).get_stack_trace_printer()
 }
 
 unsafe extern "C" fn platform_vtable_get_tracing_controller(p0: *mut Platform) -> *mut TracingController {
     rt::pure_virtual()
 }
 
-unsafe extern "C" fn platform_vtable_dump_without_crashing(p0: *mut Platform) { Platform::dump_without_crashing(p0) }
+unsafe extern "C" fn platform_vtable_dump_without_crashing(p0: *mut Platform) { (*p0).dump_without_crashing() }
 
 unsafe extern "C" fn platform_vtable_get_high_allocation_throughput_observer(
     p0: *mut Platform,
 ) -> *mut HighAllocationThroughputObserver {
-    Platform::get_high_allocation_throughput_observer(p0)
+    let p_ = (*p0).get_high_allocation_throughput_observer();
+    p_.raw()
 }
 
 unsafe extern "C" fn platform_vtable_create_job_impl(
     p0: *mut Platform,
     p1: u8,
-    p2: usize,
+    p2: u64,
     p3: *const SourceLocation,
-) -> usize {
+) -> u64 {
     rt::pure_virtual()
 }
 
 unsafe extern "C" fn platform_vtable_post_task_on_worker_thread_impl(
     p0: *mut Platform,
     p1: u8,
-    p2: usize,
+    p2: u64,
     p3: *const SourceLocation,
 ) {
     rt::pure_virtual()
@@ -1464,7 +1478,7 @@ unsafe extern "C" fn platform_vtable_post_task_on_worker_thread_impl(
 unsafe extern "C" fn platform_vtable_post_delayed_task_on_worker_thread_impl(
     p0: *mut Platform,
     p1: u8,
-    p2: usize,
+    p2: u64,
     p3: f64,
     p4: *const SourceLocation,
 ) {

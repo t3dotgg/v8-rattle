@@ -4,7 +4,6 @@
 //
 // From experimental/redline/main.cc
 
-use std::ptr;
 use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::{LogLevel, log, set_log_level};
 use crate::experimental::redline::commands::amplify_command::AMPLIFY_COMMAND;
@@ -23,6 +22,7 @@ use crate::lib::memory::allocator;
 use crate::lib::string::{eq_str, string};
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 // redline: a coverage-guided JavaScript fuzzer for d8.
 //
@@ -31,25 +31,29 @@ use crate::lib::vector::vector;
 // Run "redline help" for the list of commands and "redline help <command>"
 // for the flags of one command.
 
-pub static LOG: rt::Const<*const i8> = rt::Const::new(c"redline".as_ptr());
+pub static LOG: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"redline".as_ptr()));
 
 pub static GLOBAL_FLAGS_HELP: rt::Const<[i8; 625]> = rt::Const::new(rt::chars(b"global flags:\n  --log-level=verbose|info|warning|error   (default info)\n  --verbose                                 same as --log-level=verbose\n\ntarget flags (commands that run d8):\n  --d8=PATH                   the instrumented d8 (or $REDLINE_D8)\n  --d8-args=\"--a --b\"         replace the default d8 flags\n  --d8-extra-args=\"--c\"       append to the d8 flags\n  --d8-env=K=V,K2=V2          extra environment variables for d8\n  --timeout-ms=N              per-execution timeout (default 1000)\n  --max-execs-before-respawn=N  respawn d8 after N executions (1000)\n  --no-capture-output         do not capture d8 stdout/stderr\n"));
 
+pub unsafe fn run_version_plain(p0: *const Flags) -> i32 { run_version(Ptr::new(p0)) }
+
+pub unsafe fn run_help_plain(p0: *const Flags) -> i32 { run_help(Ptr::new(p0)) }
+
 pub static VERSION_COMMAND: rt::Const<Command> = rt::Const::new(Command {
-    name: c"version".as_ptr(),
-    summary: c"Print the V8 version this binary was built from".as_ptr(),
-    usage: c"usage: redline version\n".as_ptr(),
-    run: Some(run_version),
+    name: Ptr::new(c"version".as_ptr()),
+    summary: Ptr::new(c"Print the V8 version this binary was built from".as_ptr()),
+    usage: Ptr::new(c"usage: redline version\n".as_ptr()),
+    run: Some(run_version_plain),
 });
 
 pub static HELP_COMMAND: rt::Const<Command> = rt::Const::new(Command {
-    name: c"help".as_ptr(),
-    summary: c"Show help for a command".as_ptr(),
-    usage: c"usage: redline help [command]\n".as_ptr(),
-    run: Some(run_help),
+    name: Ptr::new(c"help".as_ptr()),
+    summary: Ptr::new(c"Show help for a command".as_ptr()),
+    usage: Ptr::new(c"usage: redline help [command]\n".as_ptr()),
+    run: Some(run_help_plain),
 });
 
-pub static COMMANDS: rt::Const<[*const Command; 13]> = rt::Const::new([
+pub static COMMANDS: rt::Const<[Ptr<Command>; 13]> = rt::Const::new([
     FUZZ_COMMAND.p(),
     SHELL_COMMAND.p(),
     MUTATE_COMMAND.p(),
@@ -65,110 +69,107 @@ pub static COMMANDS: rt::Const<[*const Command; 13]> = rt::Const::new([
     HELP_COMMAND.p(),
 ]);
 
-pub unsafe fn find_command(name: *const string) -> *const Command {
+pub unsafe fn find_command(name: Ptr<string>) -> Ptr<Command> {
     for command in rt::values_in(COMMANDS.p()) {
-        if eq_str(name, (*command).name) {
+        if eq_str(name, command.name) {
             return command;
         }
     }
-    ptr::null()
+    Ptr::null()
 }
 
 pub unsafe fn print_command_list() {
-    rt::printf(c"usage: redline <command> [flags] [args]\n\ncommands:\n".as_ptr(), rt::va!());
+    rt::printf(c"usage: redline <command> [flags] [args]\n\ncommands:\n".p(), rt::va!());
     for command in rt::values_in(COMMANDS.p()) {
-        rt::printf(c"  %-10s %s\n".as_ptr(), rt::va!((*command).name, (*command).summary));
+        rt::printf(c"  %-10s %s\n".p(), rt::va!(command.name, command.summary));
     }
-    rt::printf(c"\n%s".as_ptr(), rt::va!(GLOBAL_FLAGS_HELP.p() as *const i8));
+    rt::printf(c"\n%s".p(), rt::va!(GLOBAL_FLAGS_HELP.p().cast::<i8>()));
 }
 
-pub unsafe fn run_version(p1: *const Flags) -> i32 {
-    rt::printf(c"redline (V8 %s)\n".as_ptr(), rt::va!(c"15.9.128.73".as_ptr()));
+pub unsafe fn run_version(p1: Ptr<Flags>) -> i32 {
+    rt::printf(c"redline (V8 %s)\n".p(), rt::va!(c"15.9.128.73".p()));
     EXIT_OK
 }
 
-pub unsafe fn run_help(flags: *const Flags) -> i32 {
-    if vector::<string, allocator<string>>::empty_string(Flags::positional(flags)) {
+pub unsafe fn run_help(flags: Ptr<Flags>) -> i32 {
+    if flags.positional().empty() {
         print_command_list();
         return EXIT_OK;
     }
-    let command = find_command(vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0));
+    let command = find_command(flags.positional().index(0));
     if command.is_null() {
-        rt::fprintf(
-            *stderr.p(),
-            c"Unknown command '%s'\n".as_ptr(),
-            rt::va!(string::c_str_i8(vector::<string, allocator<string>>::index_string(Flags::positional(flags), 0))),
-        );
+        rt::fprintf(*stderr.p(), c"Unknown command '%s'\n".p(), rt::va!(flags.positional().index(0).c_str()));
         print_command_list();
         return EXIT_USAGE;
     }
-    rt::printf(c"%s\n%s".as_ptr(), rt::va!((*command).usage, GLOBAL_FLAGS_HELP.p() as *const i8));
+    rt::printf(c"%s\n%s".p(), rt::va!(command.usage, GLOBAL_FLAGS_HELP.p().cast::<i8>()));
     EXIT_OK
 }
 
-pub unsafe fn apply_global_flags(flags: *const Flags) -> bool {
+pub unsafe fn apply_global_flags(flags: Ptr<Flags>) -> bool {
     rt::object!(
         string,
-        level_ = Flags::get_string(
-            flags,
+        level_ = flags.get_string(
             string_view::of(c"log-level"),
-            &mut rt::scoped(string::with_value(c"info".as_ptr(), rt::zeroed!(allocator<i8>))).0
+            Ptr::to(&mut rt::scoped(string::with_value(c"info".p(), rt::zeroed!(allocator<i8>))).0)
         )
     );
-    if Flags::get_bool(flags, string_view::of(c"verbose"), false) {
-        string::assign_str_2(level_, c"verbose".as_ptr());
+    if flags.get_bool(string_view::of(c"verbose"), false) {
+        level_.assign_str_2(c"verbose".p());
     }
-    if eq_str(level_, c"verbose".as_ptr()) {
+    if eq_str(level_, c"verbose".p()) {
         set_log_level(LogLevel::Verbose);
-    } else if eq_str(level_, c"info".as_ptr()) {
+    } else if eq_str(level_, c"info".p()) {
         set_log_level(LogLevel::Info);
-    } else if eq_str(level_, c"warning".as_ptr()) {
+    } else if eq_str(level_, c"warning".p()) {
         set_log_level(LogLevel::Warning);
-    } else if eq_str(level_, c"error".as_ptr()) {
+    } else if eq_str(level_, c"error".p()) {
         set_log_level(LogLevel::Error);
     } else {
-        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::c_str_i8(level_)));
+        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".p(), rt::va!(level_.c_str()));
         return false;
     }
     true
 }
 
-pub unsafe fn main_(argc: i32, argv: *const *const i8) -> i32 {
-    if argc < 2 || strcmp(*argv.add(1), c"--help".as_ptr()) == 0 || strcmp(*argv.add(1), c"-h".as_ptr()) == 0 {
+pub unsafe fn main_(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 {
+    if argc < 2
+        || strcmp((*argv.add(1)).raw(), c"--help".as_ptr()) == 0
+        || strcmp((*argv.add(1)).raw(), c"-h".as_ptr()) == 0
+    {
         print_command_list();
         return if argc < 2 { EXIT_USAGE } else { EXIT_OK };
     }
-    let command = find_command(&rt::scoped(string::with_value(*argv.add(1), rt::zeroed!(allocator<i8>))).0);
+    let command =
+        find_command(Ptr::to(&mut rt::scoped(string::with_value(*argv.add(1), rt::zeroed!(allocator<i8>))).0));
     if command.is_null() {
-        rt::fprintf(*stderr.p(), c"Unknown command '%s'\n\n".as_ptr(), rt::va!(*argv.add(1)));
+        rt::fprintf(*stderr.p(), c"Unknown command '%s'\n\n".p(), rt::va!(*argv.add(1)));
         print_command_list();
         return EXIT_USAGE;
     }
     rt::object!(flags = Flags::parse(argc, argv, 2));
-    if Flags::get_bool(flags, string_view::of(c"help"), false) {
-        rt::printf(c"%s\n%s".as_ptr(), rt::va!((*command).usage, GLOBAL_FLAGS_HELP.p() as *const i8));
+    if flags.get_bool(string_view::of(c"help"), false) {
+        rt::printf(c"%s\n%s".p(), rt::va!(command.usage, GLOBAL_FLAGS_HELP.p().cast::<i8>()));
         return EXIT_OK;
     }
     if !apply_global_flags(flags) {
         return EXIT_USAGE;
     }
-    let result: i32 = rt::known((*command).run)(flags);
+    let result: i32 = rt::known(command.run)(flags.raw());
     // A command that stopped early on an error has not read its remaining
     // flags; reporting those as typos would only bury the real error.
     if result == EXIT_OK {
-        {
-            rt::object!(vector<string, allocator<string>>, range = Flags::unused_flags(flags));
-            for unused in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                log(
-                    LogLevel::Warning,
-                    *LOG.p(),
-                    c"Flag --%s is not used by '%s' (typo?)".as_ptr(),
-                    rt::va!(string::c_str_i8(unused), (*command).name),
-                );
-            }
+        rt::object!(vector<string, allocator<string>>, range = flags.unused_flags());
+        for unused in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+            log(
+                LogLevel::Warning,
+                *LOG.p(),
+                c"Flag --%s is not used by '%s' (typo?)".p(),
+                rt::va!(unused.c_str(), command.name),
+            );
         }
     }
     result
 }
 
-pub unsafe fn main_i8(argc: i32, argv: *mut *mut i8) -> i32 { main_(argc, argv as *const *const i8) }
+pub unsafe fn main_i8(argc: i32, argv: Ptr<Ptr<i8>>) -> i32 { main_(argc, argv) }

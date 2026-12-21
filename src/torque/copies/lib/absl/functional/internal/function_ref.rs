@@ -14,21 +14,14 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::absl::functional::internal::function_ref::{VoidPtr, invoke_object_hash_key};
-use crate::src::base::hashing::hash;
-use crate::src::torque::copies::lib::functional::invoke;
-use crate::src::torque::earley_parser::Item;
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::HashKeyUsizePair;
+use crate::lib::absl::functional::internal::function_ref::invoke_object_with_arg;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{HashKeyItem, HashKeyUsizePair};
+use rt::{Place as _, Ptr, Text as _};
 
-///
-/// invoke_object and invoke_function provide static "Invoke" functions that can be
-/// used as Invokers for objects or functions respectively.
-///
-/// static_cast<R> handles the case the return type is void.
-pub unsafe fn invoke_object(ptr: VoidPtr, args: usize) -> usize { invoke(ptr.obj as *mut HashKeyUsizePair, args) }
-
-pub unsafe fn invoke_object_plain_usize(p0: usize, p1: usize) -> usize { invoke_object(rt::same_bytes(p0), p1) }
+pub unsafe fn invoke_object_plain_usize(p0: usize, p1: usize) -> usize {
+    invoke_object_with_arg::<_, _, HashKeyUsizePair>(rt::same_bytes(p0), p1)
+}
 
 pub unsafe fn invoke_object_plain_item(p0: usize, p1: usize) -> usize {
-    invoke_object_hash_key::<hash<Item>, Item, false, 8, *const Item>(rt::same_bytes(p0), p1)
+    invoke_object_with_arg::<_, _, HashKeyItem>(rt::same_bytes(p0), p1)
 }

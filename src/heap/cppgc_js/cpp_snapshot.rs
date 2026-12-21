@@ -6,11 +6,9 @@
 
 use std::ptr;
 use crate::imports::strcmp;
-use crate::include::{v8_cppgc, v8_isolate};
+use crate::include::v8_cppgc;
 use crate::include::cppgc::heap_consistency::DisallowGarbageCollectionScope;
-use crate::include::cppgc::internal::persistent_node::{
-    CrossThreadPersistentRegion, PersistentRegionBase, PersistentRegionLock,
-};
+use crate::include::cppgc::internal::persistent_node::PersistentRegionLock;
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::{RootVisitor, Visitor, VisitorVtable};
@@ -21,24 +19,20 @@ use crate::include::v8_profiler::NodeDetachedness;
 use crate::include::v8_sandbox::ANY_CPP_HEAP_POINTER;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::TracedReferenceBase;
-use crate::include::v8_value::Value;
 use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::utility::pair;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::check_not_null;
 use crate::src::execution::isolate::Isolate;
-use crate::src::handles::traced_handles::{ConservativeTracedHandlesNodeScanner, TracedNode};
-use crate::src::heap::base::stack::{Stack, StackVisitor, StackVisitorVtable};
+use crate::src::handles::traced_handles::ConservativeTracedHandlesNodeScanner;
+use crate::src::heap::base::stack::{StackVisitor, StackVisitorVtable};
 use crate::src::heap::cppgc_internal::globals::AccessMode;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
-use crate::src::heap::cppgc_internal::heap_visitor::{HeapVisitor, VisitHeapObjectHeader};
-use crate::src::heap::cppgc_internal::sweeper::Sweeper;
+use crate::src::heap::cppgc_internal::heap_visitor::HeapVisitor;
 use crate::src::heap::cppgc_internal::visitor::{ConservativeTracingVisitor, RootVisitorBase, VisitorFactory};
 use crate::src::heap::cppgc_js::cpp_heap::CppHeap;
-use crate::src::heap::heap::Heap;
 use crate::src::objects::casting::cast;
 use crate::src::objects::cpp_heap_object_wrapper::CppHeapObjectWrapper;
 use crate::src::objects::heap_object::{HeapObject, is_js_api_wrapper_object, is_js_object};
@@ -47,7 +41,6 @@ use crate::src::objects::object_predicates::{is_heap_object, is_smi_object};
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedUnion};
 use crate::src::objects::union::UnionCppGCManagedBase;
-use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::profiler::heap_snapshot_generator::{
     HeapEntry, HeapEntryType, HeapGraphEdgeType, HeapObjectsMap, HeapSnapshot, HeapSnapshotGenerator, IsNativeObject,
     MarkEntryAccessed, ReferenceVerification,
@@ -55,8 +48,7 @@ use crate::src::profiler::heap_snapshot_generator::{
 use crate::src::profiler::strings_storage::StringsStorage;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapHeapEntryHeapObjectHeader, FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapTraceDescriptor,
-    FlatHashMapWrapperInfo,
+    FlatHashMapHeapEntryHeapObjectHeader, FlatHashMapPolicy, FlatHashMapTraceDescriptor, FlatHashMapWrapperInfo,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetHeapObjectHeader, FlatHashSetJSObject, FlatHashSetPolicy,
@@ -65,11 +57,11 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEqHash;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    RawHashSetIteratorHeapObjectHeaderHeapEntry, RawHashSetIteratorHeapObjectHeaderWrapperInfo,
-    RawHashSetIteratorJSObject, RawHashSetJSObject, eq_const_iterator_2, ne, ne_4, ne_const_iterator, raw_hash_set_2,
-    raw_hash_set_const_iterator,
+    RawHashSetIteratorHeapObjectHeaderHeapEntry, RawHashSetJSObject, eq_const_iterator_2, ne_2, ne_4,
+    ne_const_iterator_2, raw_hash_set_2,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -83,7 +75,7 @@ pub static EPHEMERON_EDGE_NAME: rt::Const<string_view> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParentScope {
-    pub entry: *mut HeapEntry,
+    pub entry: Ptr<HeapEntry>,
     pub type_: ParentScopeType,
 }
 
@@ -97,32 +89,30 @@ pub enum ParentScopeType {
 impl ParentScope {
     #[inline]
     // DCHECK_NOT_NULL(entry);
-    pub unsafe fn new(entry: *mut HeapEntry, type_: ParentScopeType) -> Self { Self { entry, type_ } }
+    pub unsafe fn new(entry: Ptr<HeapEntry>, type_: ParentScopeType) -> Self { Self { entry, type_ } }
 
     #[inline]
-    pub unsafe fn entry(self) -> *mut HeapEntry { self.entry }
+    pub unsafe fn entry(self) -> Ptr<HeapEntry> { self.entry }
 }
 
 pub unsafe fn extract_embedder_data_backref(
-    isolate: *mut Isolate,
-    cpp_heap: *mut CppHeap,
+    isolate: Ptr<Isolate>,
+    cpp_heap: Ptr<CppHeap>,
     v8_value: Local<Data>,
-) -> *mut rt::c_void {
-    if !(Data::is_value(Local::arrow(&raw const v8_value)) && Value::is_object(Local::arrow(&v8_value.as_value()))) {
-        return ptr::null_mut();
+) -> Ptr<rt::c_void> {
+    if !(v8_value.is_value() && v8_value.as_value().is_object()) {
+        return Ptr::null();
     }
-    let v8_object = Utils::open_direct_handle_data(Local::deref(&raw const v8_value));
+    let v8_object = Utils::open_direct_handle_data(v8_value.deref());
     if !is_js_object(v8_object.deref_object())
-        || !JSObject::may_have_embedder_fields(
-            cast::<JSObject, Object, _, Tagged<JSObject>>(v8_object.deref_object()).arrow(),
-        )
+        || !cast::<JSObject, Object, _, Tagged<JSObject>>(v8_object.deref_object()).may_have_embedder_fields()
     {
-        return ptr::null_mut();
+        return Ptr::null();
     }
     let js_object = cast::<JSObject, Object, _, Tagged<JSObject>>(v8_object.deref_object());
     // Not every object that can have embedder fields is actually a JSApiWrapper.
     if !is_js_api_wrapper_object(js_object.base) {
-        return ptr::null_mut();
+        return Ptr::null();
     }
     // Wrapper using cpp_heap_wrappable field.
     CppHeapObjectWrapper::from_js_object(js_object)
@@ -132,11 +122,11 @@ pub unsafe fn extract_embedder_data_backref(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppGraphBuilderImpl {
-    pub cpp_heap: *mut CppHeap,
-    pub generator: *mut HeapSnapshotGenerator,
-    pub snapshot: *mut HeapSnapshot,
-    pub names: *mut StringsStorage,
-    pub heap_object_map: *mut HeapObjectsMap,
+    pub cpp_heap: Ptr<CppHeap>,
+    pub generator: Ptr<HeapSnapshotGenerator>,
+    pub snapshot: Ptr<HeapSnapshot>,
+    pub names: Ptr<StringsStorage>,
+    pub heap_object_map: Ptr<HeapObjectsMap>,
     pub nodes: FlatHashMapHeapEntryHeapObjectHeader,
     pub weak_containers: FlatHashMapTraceDescriptor,
     pub objects_reachable_from_stack: FlatHashSetHeapObjectHeader,
@@ -147,215 +137,158 @@ pub struct CppGraphBuilderImpl {
 
 impl CppGraphBuilderImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        FlatHashMapWrapperInfo::destroy::<32>(&raw mut (*this).wrapper_map);
-        FlatHashSetJSObject::destroy_2::<0>(&raw mut (*this).cpp_heap_wrappers);
-        FlatHashSetHeapObjectHeader::destroy(&raw mut (*this).objects_reachable_from_stack);
-        FlatHashMapTraceDescriptor::destroy::<24>(&raw mut (*this).weak_containers);
-        FlatHashMapHeapEntryHeapObjectHeader::destroy::<16>(&raw mut (*this).nodes);
+    pub unsafe fn destroy(&self) {
+        self.wrapper_map.destroy::<32>();
+        self.cpp_heap_wrappers.destroy();
+        self.objects_reachable_from_stack.destroy();
+        self.weak_containers.destroy::<24>();
+        self.nodes.destroy::<16>();
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WrapperInfo {
-    pub entry: *mut HeapEntry,
+    pub entry: Ptr<HeapEntry>,
     pub v8_object: TaggedHeapObject,
     pub detachedness: NodeDetachedness,
 }
 
 impl CppGraphBuilderImpl {
     #[inline]
-    pub unsafe fn record_wrapper(this: *mut Self, mut header: *const HeapObjectHeader, mut info: WrapperInfo) {
-        raw_hash_set_2::<FlatHashMapPolicy<*const HeapObjectHeader, WrapperInfo>>::emplace_ptr::<*mut WrapperInfo>(
-            &raw mut (*this).wrapper_map.base.base,
-            &raw mut header,
-            &raw mut info,
+    pub unsafe fn record_wrapper(&self, mut header: Ptr<HeapObjectHeader>, mut info: WrapperInfo) {
+        raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, WrapperInfo>>::emplace_heap_object_header(
+            &self.wrapper_map,
+            header.p(),
+            info.p(),
         );
     }
 
     #[inline]
-    pub unsafe fn get_weak_container_trace_descriptor(
-        this: *const Self,
-        header: *const HeapObjectHeader,
-    ) -> *const TraceDescriptor {
-        let it = raw_hash_set_2::find::<
-            *const HeapObjectHeader,
-            map_slot_type<*const HeapObjectHeader, TraceDescriptor>,
-            pair<*const HeapObjectHeader, TraceDescriptor>,
-            FlatHashMapPolicyBase,
-            (),
-            HashEqHash<*const HeapObjectHeader>,
-        >(&raw const (*this).weak_containers.base.base, &{ header });
+    pub unsafe fn get_weak_container_trace_descriptor(&self, header: Ptr<HeapObjectHeader>) -> Ptr<TraceDescriptor> {
+        let it = raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, TraceDescriptor>>::find::<
+            Ptr<HeapObjectHeader>,
+            map_slot_type<Ptr<HeapObjectHeader>, TraceDescriptor>,
+            HashEqHash<Ptr<HeapObjectHeader>>,
+        >(&self.weak_containers, Ptr::to(&mut { header }));
         if eq_const_iterator_2(
-            &raw const it,
-            &raw_hash_set_2::end::<map_slot_type<*const HeapObjectHeader, TraceDescriptor>>(
-                &raw const (*this).weak_containers.base.base,
-            ),
+            it.p(),
+            Ptr::to(&mut raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, TraceDescriptor>>::end::<
+                map_slot_type<Ptr<HeapObjectHeader>, TraceDescriptor>,
+            >(&self.weak_containers)),
         ) {
-            ptr::null()
+            Ptr::null()
         } else {
-            &raw const (*raw_hash_set_const_iterator::arrow::<*const HeapObjectHeader, TraceDescriptor>(&raw const it))
-                .second
+            it.arrow().second.p()
         }
     }
 
     #[inline]
-    pub unsafe fn is_reachable_from_stack(this: *const Self, header: *const HeapObjectHeader) -> bool {
-        ne_const_iterator(
-            &raw_hash_set_2::find::<
-                *const HeapObjectHeader,
-                *const HeapObjectHeader,
-                *const HeapObjectHeader,
-                FlatHashSetPolicy<*const HeapObjectHeader>,
-                (),
-                HashEqHash<*const HeapObjectHeader>,
-            >(&raw const (*this).objects_reachable_from_stack.base, &{ header }),
-            &raw_hash_set_2::end::<*const HeapObjectHeader>(&raw const (*this).objects_reachable_from_stack.base),
+    pub unsafe fn is_reachable_from_stack(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        ne_const_iterator_2(
+            Ptr::to(&mut raw_hash_set_2::<FlatHashSetPolicy<Ptr<HeapObjectHeader>>>::find::<
+                Ptr<HeapObjectHeader>,
+                Ptr<HeapObjectHeader>,
+                HashEqHash<Ptr<HeapObjectHeader>>,
+            >(&self.objects_reachable_from_stack, Ptr::to(&mut { header }))),
+            Ptr::to(&mut raw_hash_set_2::<FlatHashSetPolicy<Ptr<HeapObjectHeader>>>::end::<Ptr<HeapObjectHeader>>(
+                &self.objects_reachable_from_stack,
+            )),
         )
     }
 
     #[inline]
-    pub unsafe fn add_root_node(this: *mut Self, name: *const i8) -> *mut HeapEntry {
-        let id = HeapObjectsMap::get_next_id((*this).heap_object_map);
-        let entry = HeapSnapshot::add_entry(
-            (*this).snapshot,
-            HeapEntryType::Synthetic,
-            StringsStorage::get_copy((*this).names, name),
-            id,
-            0,
-            0,
-        );
-        HeapEntry::set_indexed_auto_index_reference(
-            HeapSnapshot::gc_roots((*this).snapshot),
+    pub unsafe fn add_root_node(&self, name: Ptr<i8>) -> Ptr<HeapEntry> {
+        let id = self.heap_object_map.get_next_id();
+        let entry = self.snapshot.add_entry(HeapEntryType::Synthetic, self.names.get_copy(name), id, 0, 0);
+        self.snapshot.gc_roots().set_indexed_auto_index_reference(
             HeapGraphEdgeType::Element,
             entry,
-            (*this).generator,
+            self.generator,
             ReferenceVerification::OffHeapPointer,
         );
         entry
     }
 
     #[inline]
-    pub unsafe fn add_node(this: *mut Self, header: *const HeapObjectHeader) -> *mut HeapEntry {
-        rt::dcheck!((*this).pre_pass_done);
-        let size = HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header);
-        let lookup_address = header as usize;
-        let id = HeapObjectsMap::find_or_add_entry(
-            (*this).heap_object_map,
-            lookup_address,
-            0,
-            MarkEntryAccessed::Yes,
-            IsNativeObject::Yes,
-        );
-        let mut name = HeapObjectHeader::get_name(header).value;
-        if strcmp(name, c"Window".as_ptr()) == 0 {
-            name = c"Window (cppgc)".as_ptr();
+    pub unsafe fn add_node(&self, header: Ptr<HeapObjectHeader>) -> Ptr<HeapEntry> {
+        rt::dcheck!(self.pre_pass_done);
+        let size = header.allocated_size::<{ AccessMode::NonAtomic as u8 }>();
+        let lookup_address = header.raw() as usize;
+        let id = self.heap_object_map.find_or_add_entry(lookup_address, 0, MarkEntryAccessed::Yes, IsNativeObject::Yes);
+        let mut name = header.get_name().value;
+        if strcmp(name.raw(), c"Window".as_ptr()) == 0 {
+            name = c"Window (cppgc)".p();
         }
-        HeapSnapshot::add_entry(
-            (*this).snapshot,
-            HeapEntryType::Native,
-            StringsStorage::get_copy((*this).names, name),
-            id,
-            size,
-            0,
-        )
+        self.snapshot.add_entry(HeapEntryType::Native, self.names.get_copy(name), id, size, 0)
     }
 
     #[inline]
-    pub unsafe fn get_or_create_node(this: *mut Self, header: *const HeapObjectHeader) -> *mut HeapEntry {
-        rt::dcheck!((*this).pre_pass_done);
-        let it = raw_hash_set_2::find_mut::<
-            *const HeapObjectHeader,
-            map_slot_type<*const HeapObjectHeader, *mut HeapEntry>,
-            pair<*const HeapObjectHeader, *mut HeapEntry>,
-            FlatHashMapPolicyBase,
-            (),
-            HashEqHash<*const HeapObjectHeader>,
-        >(&raw mut (*this).nodes.base.base, &{ header });
-        if ne(
-            &raw const it,
-            &raw_hash_set_2::end_mut::<map_slot_type<*const HeapObjectHeader, *mut HeapEntry>>(
-                &raw mut (*this).nodes.base.base,
-            ),
+    pub unsafe fn get_or_create_node(&self, header: Ptr<HeapObjectHeader>) -> Ptr<HeapEntry> {
+        rt::dcheck!(self.pre_pass_done);
+        let it = raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>>::find_mut::<
+            Ptr<HeapObjectHeader>,
+            map_slot_type<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>,
+            HashEqHash<Ptr<HeapObjectHeader>>,
+        >(&self.nodes, Ptr::to(&mut { header }));
+        if ne_2(
+            it.p(),
+            Ptr::to(&mut raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>>::end_mut::<
+                map_slot_type<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>,
+            >(&self.nodes)),
         ) {
-            return (*RawHashSetIteratorHeapObjectHeaderHeapEntry::arrow(&raw const it)).second;
+            return it.arrow().second;
         }
-        let w_it = raw_hash_set_2::find_mut::<
-            *const HeapObjectHeader,
-            map_slot_type<*const HeapObjectHeader, WrapperInfo>,
-            pair<*const HeapObjectHeader, WrapperInfo>,
-            FlatHashMapPolicyBase,
-            (),
-            HashEqHash<*const HeapObjectHeader>,
-        >(&raw mut (*this).wrapper_map.base.base, &{ header });
-        let entry: *mut HeapEntry;
-        if ne(
-            &raw const w_it,
-            &raw_hash_set_2::end_mut::<map_slot_type<*const HeapObjectHeader, WrapperInfo>>(
-                &raw mut (*this).wrapper_map.base.base,
-            ),
+        let w_it = raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, WrapperInfo>>::find_mut::<
+            Ptr<HeapObjectHeader>,
+            map_slot_type<Ptr<HeapObjectHeader>, WrapperInfo>,
+            HashEqHash<Ptr<HeapObjectHeader>>,
+        >(&self.wrapper_map, Ptr::to(&mut { header }));
+        let entry: Ptr<HeapEntry>;
+        if ne_2(
+            w_it.p(),
+            Ptr::to(&mut raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, WrapperInfo>>::end_mut::<
+                map_slot_type<Ptr<HeapObjectHeader>, WrapperInfo>,
+            >(&self.wrapper_map)),
         ) {
-            entry = (*RawHashSetIteratorHeapObjectHeaderWrapperInfo::arrow(&raw const w_it)).second.entry;
-            let cpp_name = StringsStorage::get_copy((*this).names, HeapObjectHeader::get_name(header).value);
-            HeapEntry::set_name(
-                entry,
-                HeapSnapshotGenerator::merge_names((*this).names, cpp_name, HeapEntry::name(entry)),
-            );
-            HeapEntry::set_type(entry, HeapEntryType::Native);
-            HeapEntry::add_self_size(
-                entry,
-                HeapObjectHeader::allocated_size::<{ AccessMode::NonAtomic as u8 }>(header),
-            );
-            HeapEntry::set_detachedness(
-                entry,
-                (*RawHashSetIteratorHeapObjectHeaderWrapperInfo::arrow(&raw const w_it)).second.detachedness,
-            );
-            HeapObjectsMap::add_merged_native_entry(
-                (*this).heap_object_map,
-                header as *mut rt::c_void,
-                (*RawHashSetIteratorHeapObjectHeaderWrapperInfo::arrow(&raw const w_it)).second.v8_object.address(),
-            );
+            entry = w_it.arrow().second.entry;
+            let cpp_name = self.names.get_copy(header.get_name().value);
+            entry.set_name(HeapSnapshotGenerator::merge_names(self.names, cpp_name, entry.name()));
+            entry.set_type(HeapEntryType::Native);
+            entry.add_self_size(header.allocated_size::<{ AccessMode::NonAtomic as u8 }>());
+            entry.set_detachedness(w_it.arrow().second.detachedness);
+            self.heap_object_map.add_merged_native_entry(header.cast(), w_it.arrow().second.v8_object.address());
         } else {
-            entry = Self::add_node(this, header);
+            entry = self.add_node(header);
         }
-        *raw_hash_map::index::<
-            *const HeapObjectHeader,
-            *mut HeapEntry,
-            *const HeapObjectHeader,
+        *raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>>>::index::<
+            Ptr<HeapObjectHeader>,
+            Ptr<HeapEntry>,
+            Ptr<HeapObjectHeader>,
             RawHashSetIteratorHeapObjectHeaderHeapEntry,
-            *const HeapObjectHeader,
-            (),
-        >(&raw mut (*this).nodes.base, &mut { header }) = entry;
+            Ptr<HeapObjectHeader>,
+        >(&self.nodes, Ptr::to(&mut { header }))
+        .m() = entry;
         entry
     }
 
     #[inline]
-    pub unsafe fn add_edge(
-        this: *mut Self,
-        parent: *const ParentScope,
-        header: *const HeapObjectHeader,
-        edge_name: string_view,
-    ) {
-        let child_entry = Self::get_or_create_node(this, header);
+    pub unsafe fn add_edge(&self, parent: Ptr<ParentScope>, header: Ptr<HeapObjectHeader>, edge_name: string_view) {
+        let child_entry = self.get_or_create_node(header);
         if !edge_name.empty() {
-            HeapEntry::set_named_reference(
-                (*parent).entry(),
+            parent.entry().set_named_reference(
                 HeapGraphEdgeType::Internal,
-                StringsStorage::get_copy(
-                    (*this).names,
-                    string::c_str_i8(&rt::scoped(string::with_string_view(edge_name, rt::zeroed!(allocator<i8>))).0),
-                ),
+                self.names
+                    .get_copy(rt::scoped(string::with_string_view(edge_name, rt::zeroed!(allocator<i8>))).0.c_str()),
                 child_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         } else {
-            HeapEntry::set_indexed_auto_index_reference(
-                (*parent).entry(),
+            parent.entry().set_indexed_auto_index_reference(
                 HeapGraphEdgeType::Element,
                 child_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         }
@@ -363,34 +296,30 @@ impl CppGraphBuilderImpl {
 
     #[inline]
     pub unsafe fn add_weak_edge(
-        this: *mut Self,
-        parent: *const ParentScope,
-        header: *const HeapObjectHeader,
+        &self,
+        parent: Ptr<ParentScope>,
+        header: Ptr<HeapObjectHeader>,
         edge_name: string_view,
     ) {
-        let child_entry = Self::get_or_create_node(this, header);
+        let child_entry = self.get_or_create_node(header);
         if !edge_name.empty() {
-            HeapEntry::set_named_reference(
-                (*parent).entry(),
+            parent.entry().set_named_reference(
                 HeapGraphEdgeType::Weak,
-                StringsStorage::get_copy(
-                    (*this).names,
-                    string::c_str_i8(&rt::scoped(string::with_string_view(edge_name, rt::zeroed!(allocator<i8>))).0),
-                ),
+                self.names
+                    .get_copy(rt::scoped(string::with_string_view(edge_name, rt::zeroed!(allocator<i8>))).0.c_str()),
                 child_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         } else {
             // Unlike Element the edge type Weak requires a name, so we use
             // set_named_auto_index_reference here to create a name for the index.
-            HeapEntry::set_named_auto_index_reference(
-                (*parent).entry(),
+            parent.entry().set_named_auto_index_reference(
                 HeapGraphEdgeType::Weak,
-                ptr::null(),
+                Ptr::null(),
                 child_entry,
-                (*this).names,
-                (*this).generator,
+                self.names,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         }
@@ -398,55 +327,50 @@ impl CppGraphBuilderImpl {
 
     #[inline]
     pub unsafe fn add_ephemeron_edge(
-        this: *mut Self,
+        &self,
         table_scope: ParentScope,
         key_scope: ParentScope,
-        value_header: *const HeapObjectHeader,
+        value_header: Ptr<HeapObjectHeader>,
     ) {
         let key = key_scope.entry();
         let table = table_scope.entry();
-        let value = Self::get_or_create_node(this, value_header);
-        HeapSnapshotGenerator::create_ephemeron_edges((*this).generator, table, key, value);
+        let value = self.get_or_create_node(value_header);
+        self.generator.create_ephemeron_edges(table, key, value);
     }
 
     #[inline]
     pub unsafe fn add_edge_traced_reference_base(
-        this: *mut Self,
-        parent: *const ParentScope,
-        ref_: *const TracedReferenceBase,
+        &self,
+        parent: Ptr<ParentScope>,
+        ref_: Ptr<TracedReferenceBase>,
         edge_name: string_view,
     ) {
-        let v8_data = TracedReferenceBase::get(ref_, CppHeap::isolate((*this).cpp_heap) as *mut v8_isolate::Isolate);
-        if v8_data.base.base.is_empty() {
+        let v8_data = ref_.get(self.cpp_heap.isolate().cast());
+        if v8_data.base.is_empty() {
             return;
         }
-        let object = Utils::open_direct_handle_data(Local::deref(&raw const v8_data));
+        let object = Utils::open_direct_handle_data(v8_data.deref());
         if object.is_null() || is_smi_object(object.deref_object()) {
             return;
         }
-        let v8_entry =
-            HeapSnapshotGenerator::find_entry((*this).generator, object.deref_object().base.ptr() as *mut rt::c_void);
+        let v8_entry = self.generator.find_entry(Ptr::new(object.deref_object().ptr() as *mut rt::c_void));
         if v8_entry.is_null() {
             return;
         }
         if !edge_name.empty() {
-            HeapEntry::set_named_reference(
-                (*parent).entry(),
+            parent.entry().set_named_reference(
                 HeapGraphEdgeType::Internal,
-                StringsStorage::get_copy(
-                    (*this).names,
-                    string::c_str_i8(&rt::scoped(string::with_string_view(edge_name, rt::zeroed!(allocator<i8>))).0),
-                ),
+                self.names
+                    .get_copy(rt::scoped(string::with_string_view(edge_name, rt::zeroed!(allocator<i8>))).0.c_str()),
                 v8_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         } else {
-            HeapEntry::set_indexed_auto_index_reference(
-                (*parent).entry(),
+            parent.entry().set_indexed_auto_index_reference(
                 HeapGraphEdgeType::Element,
                 v8_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         }
@@ -454,159 +378,144 @@ impl CppGraphBuilderImpl {
 
     #[inline]
     pub unsafe fn add_root_edge(
-        this: *mut Self,
-        root: *mut HeapEntry,
-        child_header: *const HeapObjectHeader,
-        edge_name: *mut string,
+        &self,
+        root: Ptr<HeapEntry>,
+        child_header: Ptr<HeapObjectHeader>,
+        edge_name: Ptr<string>,
     ) {
-        let child_entry = Self::get_or_create_node(this, child_header);
-        if !string::empty(edge_name) {
-            HeapEntry::set_named_reference(
-                root,
+        let child_entry = self.get_or_create_node(child_header);
+        if !edge_name.empty() {
+            root.set_named_reference(
                 HeapGraphEdgeType::Internal,
-                StringsStorage::get_copy((*this).names, string::c_str_i8(edge_name)),
+                self.names.get_copy(edge_name.c_str()),
                 child_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         } else {
-            HeapEntry::set_indexed_auto_index_reference(
-                root,
+            root.set_indexed_auto_index_reference(
                 HeapGraphEdgeType::Element,
                 child_entry,
-                (*this).generator,
+                self.generator,
                 ReferenceVerification::OffHeapPointer,
             );
         }
     }
 
     #[inline]
-    pub unsafe fn cpp_heap(this: *mut Self) -> *mut CppHeap { (*this).cpp_heap }
+    pub unsafe fn cpp_heap(&self) -> Ptr<CppHeap> { self.cpp_heap }
 
     #[inline]
-    pub unsafe fn generator(this: *mut Self) -> *mut HeapSnapshotGenerator { (*this).generator }
+    pub unsafe fn generator(&self) -> Ptr<HeapSnapshotGenerator> { self.generator }
 }
 
 impl rt::Destroy for CppGraphBuilderImpl {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CppGraphBuilderImpl) { CppGraphBuilderImpl::destroy(this) }
+    unsafe fn destroy(this: *mut CppGraphBuilderImpl) { CppGraphBuilderImpl::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphBuildingVisitor {
     pub base: JSVisitor,
-    pub graph_builder: *mut CppGraphBuilderImpl,
-    pub parent_scope: *const ParentScope,
+    pub graph_builder: Ptr<CppGraphBuilderImpl>,
+    pub parent_scope: Ptr<ParentScope>,
     pub edge_name: string,
 }
 
+rt::derives!(GraphBuildingVisitor, base: JSVisitor);
+
 impl GraphBuildingVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).edge_name);
-        JSVisitor::destroy(this as *mut JSVisitor);
+    pub unsafe fn destroy(&self) {
+        self.edge_name.destroy();
+        JSVisitor::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn new(graph_builder: *mut CppGraphBuilderImpl, parent_scope: *const ParentScope) -> Self {
+    pub unsafe fn new(graph_builder: Ptr<CppGraphBuilderImpl>, parent_scope: Ptr<ParentScope>) -> Self {
         let mut this = Self {
             base: JSVisitor::new(VisitorFactory::create_key()),
             graph_builder,
             parent_scope,
             edge_name: string::new(),
         };
-        this.base.base.vptr = rt::table!(GRAPH_BUILDING_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_VISITOR_VTABLE));
         this
     }
 
     /// C++ handling.
     #[inline]
-    pub unsafe fn visit_void(this: *mut Self, p1: *const rt::c_void, desc: TraceDescriptor) {
-        CppGraphBuilderImpl::add_edge(
-            (*this).graph_builder,
-            (*this).parent_scope,
+    pub unsafe fn visit_void(&self, p1: Ptr<rt::c_void>, desc: TraceDescriptor) {
+        self.graph_builder.add_edge(
+            self.parent_scope,
             HeapObjectHeader::from_object(desc.base_object_payload),
-            string::to_basic_string_view(&raw const (*this).edge_name),
+            self.edge_name.to_basic_string_view(),
         );
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         p3: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        p4: *const rt::c_void,
+        p4: Ptr<rt::c_void>,
     ) {
-        CppGraphBuilderImpl::add_weak_edge(
-            (*this).graph_builder,
-            (*this).parent_scope,
+        self.graph_builder.add_weak_edge(
+            self.parent_scope,
             HeapObjectHeader::from_object(desc.base_object_payload),
-            string::to_basic_string_view(&raw const (*this).edge_name),
+            self.edge_name.to_basic_string_view(),
         );
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         p3: TraceDescriptor,
         p4: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        p5: *const rt::c_void,
+        p5: Ptr<rt::c_void>,
     ) {
         let container_header = HeapObjectHeader::from_object(strong_desc.base_object_payload);
         // Add an edge from the object holding the weak container to the weak
         // container itself.
-        CppGraphBuilderImpl::add_edge(
-            (*this).graph_builder,
-            (*this).parent_scope,
-            container_header,
-            string::to_basic_string_view(&raw const (*this).edge_name),
-        );
+        self.graph_builder.add_edge(self.parent_scope, container_header, self.edge_name.to_basic_string_view());
     }
 
     #[inline]
-    pub unsafe fn visit_ephemeron(
-        this: *mut Self,
-        key: *const rt::c_void,
-        value: *const rt::c_void,
-        value_desc: TraceDescriptor,
-    ) {
+    pub unsafe fn visit_ephemeron(&self, key: Ptr<rt::c_void>, value: Ptr<rt::c_void>, value_desc: TraceDescriptor) {
         let key_header = HeapObjectHeader::from_object(key);
-        let key_entry = CppGraphBuilderImpl::get_or_create_node((*this).graph_builder, key_header);
+        let key_entry = self.graph_builder.get_or_create_node(key_header);
         let key_scope = ParentScope::new(key_entry, ParentScopeType::Regular);
         if value_desc.base_object_payload.is_null() {
             // Value does not represent an actual GarbageCollected object but rather
             // should be traced eagerly.
-            rt::scoped!(Self, key_visitor = Self::new((*this).graph_builder, &raw const key_scope));
-            Self::set_edge_name(&raw mut key_visitor, *EPHEMERON_EDGE_NAME.p());
-            rt::known(value_desc.callback)(&raw mut key_visitor.base.base, value);
+            rt::scoped!(Self, key_visitor = Self::new(self.graph_builder, key_scope.p()));
+            key_visitor.set_edge_name(*EPHEMERON_EDGE_NAME.p());
+            rt::known(value_desc.callback)(key_visitor.base.base.p().raw(), value.raw());
             return;
         }
         // Regular path where both key and value are GarbageCollected objects.
         let value_header = HeapObjectHeader::from_object(value);
-        CppGraphBuilderImpl::add_ephemeron_edge((*this).graph_builder, *(*this).parent_scope, key_scope, value_header);
+        self.graph_builder.add_ephemeron_edge(*self.parent_scope, key_scope, value_header);
     }
 
     /// JS handling.
     #[inline]
-    pub unsafe fn visit(this: *mut Self, ref_: *const TracedReferenceBase) {
-        CppGraphBuilderImpl::add_edge_traced_reference_base(
-            (*this).graph_builder,
-            (*this).parent_scope,
+    pub unsafe fn visit(&self, ref_: Ptr<TracedReferenceBase>) {
+        self.graph_builder.add_edge_traced_reference_base(
+            self.parent_scope,
             ref_,
-            string::to_basic_string_view(&raw const (*this).edge_name),
+            self.edge_name.to_basic_string_view(),
         );
     }
 
     #[inline]
-    pub unsafe fn set_edge_name(this: *mut Self, edge_name: string_view) {
-        string::assign_2(&raw mut (*this).edge_name, edge_name);
-    }
+    pub unsafe fn set_edge_name(&self, edge_name: string_view) { self.edge_name.assign_2(edge_name); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -644,7 +553,7 @@ pub struct GraphBuildingVisitorVtable {
         Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe fn(*mut GraphBuildingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe fn(*mut GraphBuildingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe fn(
         *mut GraphBuildingVisitor,
         *const rt::c_void,
@@ -662,7 +571,7 @@ pub struct GraphBuildingVisitorVtable {
 
 impl rt::Destroy for GraphBuildingVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GraphBuildingVisitor) { GraphBuildingVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut GraphBuildingVisitor) { GraphBuildingVisitor::destroy(&*this) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -671,28 +580,34 @@ pub static GRAPH_BUILDING_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingVis
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphBuildingVisitorVtable {
-            destroy: GraphBuildingVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphBuildingVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            register_weak_callback: |p0, p1, p2| unsafe { Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2) },
+            register_weak_callback: |p0, p1, p2| unsafe {
+                Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
+            },
             defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
-                Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+                Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
             },
-            is_concurrent: |p0| unsafe { Visitor::is_concurrent(p0 as *const Visitor) },
-            visit: GraphBuildingVisitor::visit_void,
-            visit_weak: GraphBuildingVisitor::visit_weak,
-            visit_ephemeron: GraphBuildingVisitor::visit_ephemeron,
-            visit_weak_container: GraphBuildingVisitor::visit_weak_container,
-            handle_movable_reference: |p0, p1| unsafe { Visitor::handle_movable_reference(p0 as *mut Visitor, p1) },
+            is_concurrent: |p0| unsafe { Ptr::new(p0 as *mut Visitor).is_concurrent() },
+            visit: |p0, p1, p2| unsafe { (*p0).visit_void(Ptr::new(p1), p2) },
+            visit_weak: |p0, p1, p2, p3, p4| unsafe { (*p0).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4)) },
+            visit_ephemeron: |p0, p1, p2, p3| unsafe { (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3) },
+            visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
+                (*p0).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
+            },
+            handle_movable_reference: |p0, p1| unsafe {
+                Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
+            },
             visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
-                Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+                Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
             },
             visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
-                Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+                Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
             },
-            visit_2: GraphBuildingVisitor::visit,
+            visit_2: |p0, p1| unsafe { (*p0).visit(Ptr::new(p1)) },
         },
     },));
 
@@ -700,90 +615,80 @@ pub static GRAPH_BUILDING_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildingVis
 #[derive(Clone, Copy)]
 pub struct PrePassVisitor {
     pub base: JSVisitor,
-    pub graph_builder: *mut CppGraphBuilderImpl,
-    pub isolate: *mut Isolate,
-    pub current_header: *const HeapObjectHeader,
+    pub graph_builder: Ptr<CppGraphBuilderImpl>,
+    pub isolate: Ptr<Isolate>,
+    pub current_header: Ptr<HeapObjectHeader>,
 }
+
+rt::derives!(PrePassVisitor, base: JSVisitor);
 
 impl PrePassVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSVisitor::destroy(this as *mut JSVisitor); }
+    pub unsafe fn destroy(&self) { JSVisitor::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(graph_builder: *mut CppGraphBuilderImpl, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(graph_builder: Ptr<CppGraphBuilderImpl>, isolate: Ptr<Isolate>) -> Self {
         let mut this = Self {
             base: JSVisitor::new(VisitorFactory::create_key()),
             graph_builder,
             isolate,
-            current_header: ptr::null(),
+            current_header: Ptr::null(),
         };
-        this.base.base.vptr = rt::table!(PRE_PASS_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(PRE_PASS_VISITOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn set_current_header(this: *mut Self, header: *const HeapObjectHeader) {
-        (*this).current_header = header;
-    }
+    pub unsafe fn set_current_header(&self, header: Ptr<HeapObjectHeader>) { self.m().current_header = header; }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        p1: *const rt::c_void,
+        &self,
+        p1: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         weak_desc: TraceDescriptor,
         p4: Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
-        p5: *const rt::c_void,
+        p5: Ptr<rt::c_void>,
     ) {
         if strong_desc.base_object_payload.is_null() {
             return;
         }
-        CppGraphBuilderImpl::record_weak_container(
-            (*this).graph_builder,
-            HeapObjectHeader::from_object(strong_desc.base_object_payload),
-            weak_desc,
-        );
+        self.graph_builder
+            .record_weak_container(HeapObjectHeader::from_object(strong_desc.base_object_payload), weak_desc);
     }
 
     #[inline]
-    pub unsafe fn visit(this: *mut Self, ref_: *const TracedReferenceBase) {
-        rt::dcheck!(!(*this).current_header.is_null());
-        let v8_data = TracedReferenceBase::get(ref_, (*this).isolate as *mut v8_isolate::Isolate);
-        if v8_data.base.base.is_empty() {
+    pub unsafe fn visit(&self, ref_: Ptr<TracedReferenceBase>) {
+        rt::dcheck!(!self.current_header.is_null());
+        let v8_data = ref_.get(self.isolate.cast());
+        if v8_data.base.is_empty() {
             return;
         }
-        let back_ref = extract_embedder_data_backref(
-            (*this).isolate,
-            CppGraphBuilderImpl::cpp_heap((*this).graph_builder),
-            v8_data,
-        );
+        let back_ref = extract_embedder_data_backref(self.isolate, self.graph_builder.cpp_heap(), v8_data);
         if back_ref.is_null() {
             return;
         }
         let back_header = HeapObjectHeader::from_object_mut(back_ref);
-        if back_header as *const HeapObjectHeader != (*this).current_header {
+        if back_header != self.current_header {
             return;
         }
-        let object = Utils::open_direct_handle_data(Local::deref(&raw const v8_data));
+        let object = Utils::open_direct_handle_data(v8_data.deref());
         if object.is_null() || is_smi_object(object.deref_object()) {
             return;
         }
-        let v8_entry = HeapSnapshotGenerator::find_entry(
-            CppGraphBuilderImpl::generator((*this).graph_builder),
-            object.deref_object().base.ptr() as *mut rt::c_void,
-        );
+        let v8_entry =
+            self.graph_builder.generator().find_entry(Ptr::new(object.deref_object().ptr() as *mut rt::c_void));
         if v8_entry.is_null() {
             return;
         }
         let mut detachedness = NodeDetachedness::Unknown;
-        let profiler = Heap::heap_profiler(Isolate::heap_mut((*this).isolate));
-        if HeapProfiler::has_get_detachedness_callback(profiler) && Data::is_value(Local::arrow(&raw const v8_data)) {
-            detachedness = HeapProfiler::get_detachedness(profiler, v8_data.as_value(), 0);
+        let profiler = self.isolate.heap_mut().heap_profiler();
+        if profiler.has_get_detachedness_callback() && v8_data.is_value() {
+            detachedness = profiler.get_detachedness(v8_data.as_value(), 0);
         }
-        CppGraphBuilderImpl::record_wrapper(
-            (*this).graph_builder,
-            (*this).current_header,
+        self.graph_builder.record_wrapper(
+            self.current_header,
             WrapperInfo {
                 entry: v8_entry,
                 v8_object: cast::<HeapObject, Object, _, _>(object.deref_object()),
@@ -825,7 +730,7 @@ pub struct PrePassVisitorVtable {
         Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe fn(*mut PrePassVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe fn(*mut PrePassVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe fn(
         *mut PrePassVisitor,
         *const rt::c_void,
@@ -846,28 +751,38 @@ pub static PRE_PASS_VISITOR_VTABLE: rt::Const<(rt::VTable<PrePassVisitorVtable>,
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: PrePassVisitorVtable {
-        destroy: PrePassVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            PrePassVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        register_weak_callback: |p0, p1, p2| unsafe { Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2) },
+        register_weak_callback: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
+        },
         defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
-            Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+            Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
         },
-        is_concurrent: |p0| unsafe { Visitor::is_concurrent(p0 as *const Visitor) },
-        visit: |p0, p1, p2| unsafe { Visitor::visit(p0 as *mut Visitor, p1, p2) },
-        visit_weak: |p0, p1, p2, p3, p4| unsafe { Visitor::visit_weak(p0 as *mut Visitor, p1, p2, p3, p4) },
-        visit_ephemeron: |p0, p1, p2, p3| unsafe { Visitor::visit_ephemeron(p0 as *mut Visitor, p1, p2, p3) },
-        visit_weak_container: PrePassVisitor::visit_weak_container,
-        handle_movable_reference: |p0, p1| unsafe { Visitor::handle_movable_reference(p0 as *mut Visitor, p1) },
+        is_concurrent: |p0| unsafe { Ptr::new(p0 as *mut Visitor).is_concurrent() },
+        visit: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Visitor).visit(Ptr::new(p1), p2) },
+        visit_weak: |p0, p1, p2, p3, p4| unsafe {
+            Ptr::new(p0 as *mut Visitor).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4))
+        },
+        visit_ephemeron: |p0, p1, p2, p3| unsafe {
+            Ptr::new(p0 as *mut Visitor).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3)
+        },
+        visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
+            (*p0).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
+        },
+        handle_movable_reference: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
+        },
         visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
-            Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+            Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
         },
         visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
-            Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+            Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
         },
-        visit_2: PrePassVisitor::visit,
+        visit_2: |p0, p1| unsafe { (*p0).visit(Ptr::new(p1)) },
     },
 },));
 
@@ -880,98 +795,99 @@ pub struct PrePassIterator {
 
 impl PrePassIterator {
     #[inline]
-    pub unsafe fn new(graph_builder: *mut CppGraphBuilderImpl, isolate: *mut Isolate) -> Self {
+    pub unsafe fn new(graph_builder: Ptr<CppGraphBuilderImpl>, isolate: Ptr<Isolate>) -> Self {
         Self { visitor: PrePassVisitor::new(graph_builder, isolate) }
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        if HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(header) {
+        if header.is_in_construction::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        PrePassVisitor::set_current_header(&raw mut (*this).visitor, header);
-        HeapObjectHeader::trace_impl::<{ AccessMode::NonAtomic as u8 }>(header, &raw mut (*this).visitor.base.base);
-        PrePassVisitor::set_current_header(&raw mut (*this).visitor, ptr::null());
+        self.visitor.set_current_header(header);
+        header.trace_impl::<{ AccessMode::NonAtomic as u8 }>(self.visitor.base.base.p());
+        self.visitor.set_current_header(Ptr::null());
         true
     }
 }
 
-rt::forward!(PrePassIterator as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);
+rt::derives!(PrePassIterator as HeapVisitor<PrePassIterator>);
 
 /// Iterating live objects to create nodes and add edges.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LiveObjectsIterator {
-    pub graph_builder: *mut CppGraphBuilderImpl,
+    pub graph_builder: Ptr<CppGraphBuilderImpl>,
 }
 
 impl LiveObjectsIterator {
     #[inline]
-    pub unsafe fn new(graph_builder: *mut CppGraphBuilderImpl) -> Self { Self { graph_builder } }
+    pub unsafe fn new(graph_builder: Ptr<CppGraphBuilderImpl>) -> Self { Self { graph_builder } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool {
-        if HeapObjectHeader::is_free::<{ AccessMode::NonAtomic as u8 }>(header) {
+    pub unsafe fn visit_heap_object_header(&self, header: Ptr<HeapObjectHeader>) -> bool {
+        if header.is_free::<{ AccessMode::NonAtomic as u8 }>() {
             return true;
         }
-        if HeapObjectHeader::is_in_construction::<{ AccessMode::NonAtomic as u8 }>(header) {
+        if header.is_in_construction::<{ AccessMode::NonAtomic as u8 }>() {
             // TODO(mlippautz): Handle in-construction objects.
             return true;
         }
-        let entry = CppGraphBuilderImpl::get_or_create_node((*this).graph_builder, header);
+        let entry = self.graph_builder.get_or_create_node(header);
         let parent_scope = ParentScope::new(entry, ParentScopeType::Regular);
         rt::scoped!(
             GraphBuildingVisitor,
-            object_visitor = GraphBuildingVisitor::new((*this).graph_builder, &raw const parent_scope)
+            object_visitor = GraphBuildingVisitor::new(self.graph_builder, parent_scope.p())
         );
-        let weak_desc = CppGraphBuilderImpl::get_weak_container_trace_descriptor((*this).graph_builder, header);
-        if !weak_desc.is_null() && !CppGraphBuilderImpl::is_reachable_from_stack((*this).graph_builder, header) {
+        let weak_desc = self.graph_builder.get_weak_container_trace_descriptor(header);
+        if !weak_desc.is_null() && !self.graph_builder.is_reachable_from_stack(header) {
             // For WeakContainers we call the weak tracing method if available.
             // WeakContainer do not need to have a callback, see
             // process_weak_container() in cppgc/marking-state.h.
-            if (*weak_desc).callback.is_some() {
-                rt::known((*weak_desc).callback)(&raw mut object_visitor.base.base, (*weak_desc).base_object_payload);
+            if weak_desc.callback.is_some() {
+                rt::known(weak_desc.callback)(object_visitor.base.base.p().raw(), weak_desc.base_object_payload.raw());
             }
         } else {
             // For all other cases we call the regular Trace() method on that object.
             // This is the default case.
-            HeapObjectHeader::trace_impl::<{ AccessMode::NonAtomic as u8 }>(header, &raw mut object_visitor.base.base);
+            header.trace_impl::<{ AccessMode::NonAtomic as u8 }>(object_visitor.base.base.p());
         }
         true
     }
 }
 
-rt::forward!(LiveObjectsIterator as VisitHeapObjectHeader: visit_heap_object_header(this: *mut Self, header: *mut HeapObjectHeader) -> bool = Self::visit_heap_object_header);
+rt::derives!(LiveObjectsIterator as HeapVisitor<LiveObjectsIterator>);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphBuildingRootVisitor {
     pub base: RootVisitorBase,
-    pub graph_builder: *mut CppGraphBuilderImpl,
-    pub parent_scope: *const ParentScope,
+    pub graph_builder: Ptr<CppGraphBuilderImpl>,
+    pub parent_scope: Ptr<ParentScope>,
 }
+
+rt::derives!(GraphBuildingRootVisitor, base: RootVisitorBase);
 
 impl GraphBuildingRootVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { RootVisitorBase::destroy(this as *mut RootVisitorBase); }
+    pub unsafe fn destroy(&self) { RootVisitorBase::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(graph_builder: *mut CppGraphBuilderImpl, parent_scope: *const ParentScope) -> Self {
+    pub unsafe fn new(graph_builder: Ptr<CppGraphBuilderImpl>, parent_scope: Ptr<ParentScope>) -> Self {
         let mut this = Self { base: RootVisitorBase::new(), graph_builder, parent_scope };
-        this.base.base.vptr = rt::table!(GRAPH_BUILDING_ROOT_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_ROOT_VISITOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn visit_root(this: *mut Self, p1: *const rt::c_void, desc: TraceDescriptor, loc: SourceLocation) {
-        CppGraphBuilderImpl::add_root_edge_source_location(
-            (*this).graph_builder,
-            (*(*this).parent_scope).entry(),
+    pub unsafe fn visit_root(&self, p1: Ptr<rt::c_void>, desc: TraceDescriptor, loc: SourceLocation) {
+        self.graph_builder.add_root_edge_source_location(
+            self.parent_scope.entry(),
             HeapObjectHeader::from_object(desc.base_object_payload),
             loc,
         );
@@ -1001,113 +917,97 @@ pub static GRAPH_BUILDING_ROOT_VISITOR_VTABLE: rt::Const<(rt::VTable<GraphBuildi
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphBuildingRootVisitorVtable {
-            destroy: GraphBuildingRootVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphBuildingRootVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            visit_root: |p0, p1, p2, p3| unsafe {
-                GraphBuildingRootVisitor::visit_root(p0, p1, p2, rt::same_bytes(p3))
-            },
+            visit_root: |p0, p1, p2, p3| unsafe { (*p0).visit_root(Ptr::new(p1), p2, rt::same_bytes(p3)) },
             visit_weak_root: |p0, p1, p2, p3, p4, p5| unsafe {
-                RootVisitor::visit_weak_root(p0 as *mut RootVisitor, p1, p2, p3, p4, rt::same_bytes(p5))
+                Ptr::new(p0 as *mut RootVisitor).visit_weak_root(Ptr::new(p1), p2, p3, Ptr::new(p4), rt::same_bytes(p5))
             },
         },
     },));
 
 impl CppGraphBuilderImpl {
     pub unsafe fn construct(
-        this: *mut Self,
-        cpp_heap: *mut CppHeap,
-        generator: *mut HeapSnapshotGenerator,
-        cpp_heap_wrappers: *mut FlatHashSetJSObject,
+        &self,
+        cpp_heap: Ptr<CppHeap>,
+        generator: Ptr<HeapSnapshotGenerator>,
+        cpp_heap_wrappers: Ptr<FlatHashSetJSObject>,
     ) {
-        (*this).cpp_heap = cpp_heap;
-        (*this).generator = generator;
-        (*this).snapshot = HeapSnapshotGenerator::snapshot(generator);
-        (*this).names = HeapProfiler::names(HeapSnapshot::profiler((*this).snapshot));
-        (*this).heap_object_map = HeapProfiler::heap_object_map(HeapSnapshot::profiler((*this).snapshot));
-        (*this).nodes = FlatHashMapHeapEntryHeapObjectHeader::new();
-        (*this).weak_containers = FlatHashMapTraceDescriptor::new();
-        (*this).objects_reachable_from_stack = FlatHashSetHeapObjectHeader::new();
-        (*this).cpp_heap_wrappers = FlatHashSetJSObject::new_move::<false, (), (), (), false>(cpp_heap_wrappers);
-        (*this).wrapper_map = FlatHashMapWrapperInfo::new();
-        (*this).pre_pass_done = false;
+        self.m().cpp_heap = cpp_heap;
+        self.m().generator = generator;
+        self.m().snapshot = generator.snapshot();
+        self.m().names = self.snapshot.profiler().names();
+        self.m().heap_object_map = self.snapshot.profiler().heap_object_map();
+        self.m().nodes = FlatHashMapHeapEntryHeapObjectHeader::new();
+        self.m().weak_containers = FlatHashMapTraceDescriptor::new();
+        self.m().objects_reachable_from_stack = FlatHashSetHeapObjectHeader::new();
+        self.m().cpp_heap_wrappers = FlatHashSetJSObject::new_move::<false, (), (), (), false>(cpp_heap_wrappers);
+        self.m().wrapper_map = FlatHashMapWrapperInfo::new();
+        self.m().pre_pass_done = false;
     }
 
-    pub unsafe fn record_object_reachable_from_stack(this: *mut Self, header: *const HeapObjectHeader) {
-        raw_hash_set_2::<FlatHashSetPolicy<*const HeapObjectHeader>>::insert_heap_object_header(
-            &raw mut (*this).objects_reachable_from_stack.base,
-            header,
-        );
+    pub unsafe fn record_object_reachable_from_stack(&self, header: Ptr<HeapObjectHeader>) {
+        raw_hash_set_2::<FlatHashSetPolicy<Ptr<HeapObjectHeader>>>::insert::<
+            Ptr<HeapObjectHeader>,
+            Ptr<HeapObjectHeader>,
+            (),
+        >(&self.objects_reachable_from_stack, header);
     }
 
-    pub unsafe fn record_weak_container(
-        this: *mut Self,
-        header: *const HeapObjectHeader,
-        mut weak_desc: TraceDescriptor,
-    ) {
-        raw_hash_set_2::<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>::emplace::<
-            *const HeapObjectHeader,
-            *mut TraceDescriptor,
-            *mut *const HeapObjectHeader,
+    pub unsafe fn record_weak_container(&self, header: Ptr<HeapObjectHeader>, mut weak_desc: TraceDescriptor) {
+        raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, TraceDescriptor>>::emplace::<
+            Ptr<HeapObjectHeader>,
+            Ptr<TraceDescriptor>,
             TraceDescriptor,
-            TraceDescriptor,
-        >(&raw mut (*this).weak_containers.base.base, &mut { header }, &raw mut weak_desc);
+            HashEqHash<Ptr<HeapObjectHeader>>,
+        >(&self.weak_containers, Ptr::to(&mut { header }), weak_desc.p());
     }
 
     pub unsafe fn add_root_edge_source_location(
-        this: *mut Self,
-        root: *mut HeapEntry,
-        header: *const HeapObjectHeader,
+        &self,
+        root: Ptr<HeapEntry>,
+        header: Ptr<HeapObjectHeader>,
         loc: SourceLocation,
     ) {
-        {
-            rt::temp!(t, string);
-            SourceLocation::to_string(t.p(), &raw const loc);
-            Self::add_root_edge(this, root, header, t.live());
-        }
+        rt::object!(string, t = loc.to_string());
+        self.add_root_edge(root, header, t);
     }
 
-    pub unsafe fn record_traced_reference_on_stack(this: *mut Self, root: *mut HeapEntry, object: TaggedHeapObject) {
-        let v8_entry = HeapSnapshotGenerator::find_entry((*this).generator, object.base.ptr() as *mut rt::c_void);
+    pub unsafe fn record_traced_reference_on_stack(&self, root: Ptr<HeapEntry>, object: TaggedHeapObject) {
+        let v8_entry = self.generator.find_entry(Ptr::new(object.base.ptr() as *mut rt::c_void));
         if v8_entry.is_null() {
             return;
         }
-        HeapEntry::set_indexed_auto_index_reference(
-            root,
+        root.set_indexed_auto_index_reference(
             HeapGraphEdgeType::Element,
             v8_entry,
-            (*this).generator,
+            self.generator,
             ReferenceVerification::OffHeapPointer,
         );
     }
 
-    pub unsafe fn add_edge_for_cpp_heap_wrapper(this: *mut Self, object: TaggedUnion<UnionCppGCManagedBase>) {
-        let cpp_object = CppHeapObjectWrapper::from(object).get_cpp_heap_wrappable(
-            IsolateForPointerCompression::new(CppHeap::isolate((*this).cpp_heap)),
-            ANY_CPP_HEAP_POINTER,
-        );
+    pub unsafe fn add_edge_for_cpp_heap_wrapper(&self, object: TaggedUnion<UnionCppGCManagedBase>) {
+        let cpp_object = CppHeapObjectWrapper::from(object)
+            .get_cpp_heap_wrappable(IsolateForPointerCompression::new(self.cpp_heap.isolate()), ANY_CPP_HEAP_POINTER);
         if cpp_object.is_null() {
             return;
         }
         let header = HeapObjectHeader::from_object_mut(cpp_object);
-        let it = raw_hash_set_2::find_mut::<
-            *mut HeapObjectHeader,
-            map_slot_type<*const HeapObjectHeader, WrapperInfo>,
-            *const HeapObjectHeader,
-            pair<*const HeapObjectHeader, WrapperInfo>,
-            FlatHashMapPolicyBase,
-            HashEqHash<*const HeapObjectHeader>,
-        >(&raw mut (*this).wrapper_map.base.base, &{ header });
-        if ne(
-            &raw const it,
-            &raw_hash_set_2::end_mut::<map_slot_type<*const HeapObjectHeader, WrapperInfo>>(
-                &raw mut (*this).wrapper_map.base.base,
-            ),
+        let it = raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, WrapperInfo>>::find_mut::<
+            Ptr<HeapObjectHeader>,
+            map_slot_type<Ptr<HeapObjectHeader>, WrapperInfo>,
+            HashEqHash<Ptr<HeapObjectHeader>>,
+        >(&self.wrapper_map, Ptr::to(&mut { header }));
+        if ne_2(
+            it.p(),
+            Ptr::to(&mut raw_hash_set_2::<FlatHashMapPolicy<Ptr<HeapObjectHeader>, WrapperInfo>>::end_mut::<
+                map_slot_type<Ptr<HeapObjectHeader>, WrapperInfo>,
+            >(&self.wrapper_map)),
         ) && {
-            let object_2 =
-                &raw const (*RawHashSetIteratorHeapObjectHeaderWrapperInfo::arrow(&raw const it)).second.v8_object.base;
+            let object_2 = it.arrow().second.v8_object.base.p();
             let a = object.base.base;
             (*object_2).eq(a)
         } {
@@ -1115,17 +1015,16 @@ impl CppGraphBuilderImpl {
             // bogus self-edge on the wrapper node.
             return;
         }
-        let cpp_entry = Self::get_or_create_node(this, header);
-        let v8_entry = HeapSnapshotGenerator::find_entry((*this).generator, object.base.base.ptr() as *mut rt::c_void);
+        let cpp_entry = self.get_or_create_node(header);
+        let v8_entry = self.generator.find_entry(Ptr::new(object.base.base.ptr() as *mut rt::c_void));
         if v8_entry.is_null() {
             return;
         }
-        HeapEntry::set_named_reference(
-            v8_entry,
+        v8_entry.set_named_reference(
             HeapGraphEdgeType::Internal,
-            c"cppgc_object".as_ptr(),
+            c"cppgc_object".p(),
             cpp_entry,
-            (*this).generator,
+            self.generator,
             ReferenceVerification::OffHeapPointer,
         );
     }
@@ -1138,69 +1037,64 @@ pub struct GraphBuildingStackVisitor {
     pub base_conservative_tracing_visitor: ConservativeTracingVisitor,
     pub base_stack_visitor: StackVisitor,
     pub base_visitor: Visitor,
-    pub graph_builder: *mut CppGraphBuilderImpl,
-    pub root_visitor: *mut GraphBuildingRootVisitor,
-    pub traced_handles_parent_scope: *const ParentScope,
-    pub isolate: *mut Isolate,
+    pub graph_builder: Ptr<CppGraphBuilderImpl>,
+    pub root_visitor: Ptr<GraphBuildingRootVisitor>,
+    pub traced_handles_parent_scope: Ptr<ParentScope>,
+    pub isolate: Ptr<Isolate>,
     pub traced_handles_scanner: ConservativeTracedHandlesNodeScanner,
 }
 
+rt::derives!(GraphBuildingStackVisitor, base_conservative_tracing_visitor: ConservativeTracingVisitor);
+
 impl GraphBuildingStackVisitor {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base_conservative_tracing_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE);
-        (*this).base_stack_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 1);
-        (*this).base_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 2);
-        ConservativeTracedHandlesNodeScanner::destroy(&raw mut (*this).traced_handles_scanner);
-        Visitor::destroy(&raw mut (*this).base_visitor);
-        StackVisitor::destroy(rt::base_after::<ConservativeTracingVisitor, _, _>(this));
-        ConservativeTracingVisitor::destroy(this as *mut ConservativeTracingVisitor);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE));
+        self.m().base_stack_visitor.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 1));
+        self.m().base_visitor.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 2));
+        self.traced_handles_scanner.destroy();
+        self.base_visitor.destroy();
+        rt::base_after!(self.p(), ConservativeTracingVisitor, StackVisitor).destroy();
+        ConservativeTracingVisitor::destroy(self);
     }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        graph_builder: *mut CppGraphBuilderImpl,
-        heap: *mut CppHeap,
-        root_visitor: *mut GraphBuildingRootVisitor,
-        traced_handles_parent_scope: *const ParentScope,
+        &self,
+        graph_builder: Ptr<CppGraphBuilderImpl>,
+        heap: Ptr<CppHeap>,
+        root_visitor: Ptr<GraphBuildingRootVisitor>,
+        traced_handles_parent_scope: Ptr<ParentScope>,
     ) {
-        (*this).base_conservative_tracing_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE);
-        (*this).base_stack_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 1);
-        (*this).base_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 2);
-        ConservativeTracingVisitor::construct(
-            this as *mut ConservativeTracingVisitor,
-            heap as *mut HeapBase,
-            HeapBase::page_backend_mut(heap as *mut HeapBase),
-            &raw mut (*this).base_visitor,
-        );
-        *rt::base_after::<ConservativeTracingVisitor, _, StackVisitor>(this) = StackVisitor::new();
-        (*this).base_visitor = Visitor::new(VisitorFactory::create_key());
-        (*this).base_conservative_tracing_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE);
-        (*this).base_stack_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 1);
-        (*this).base_visitor.vptr = rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 2);
-        (*this).graph_builder = graph_builder;
-        (*this).root_visitor = root_visitor;
-        (*this).traced_handles_parent_scope = traced_handles_parent_scope;
-        (*this).isolate = CppHeap::isolate(heap);
-        ConservativeTracedHandlesNodeScanner::construct(&raw mut (*this).traced_handles_scanner, (*this).isolate);
+        self.m().vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE));
+        self.m().base_stack_visitor.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 1));
+        self.m().base_visitor.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 2));
+        ConservativeTracingVisitor::construct(self, heap.cast(), heap.page_backend_mut(), self.base_visitor.p());
+        *rt::base_after!(self.p(), ConservativeTracingVisitor, StackVisitor).m() = StackVisitor::new();
+        self.m().base_visitor = Visitor::new(VisitorFactory::create_key());
+        self.m().vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE));
+        self.m().base_stack_visitor.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 1));
+        self.m().base_visitor.vptr = Ptr::new(rt::table!(GRAPH_BUILDING_STACK_VISITOR_VTABLE, 2));
+        self.m().graph_builder = graph_builder;
+        self.m().root_visitor = root_visitor;
+        self.m().traced_handles_parent_scope = traced_handles_parent_scope;
+        self.m().isolate = heap.isolate();
+        self.traced_handles_scanner.construct(self.isolate);
     }
 
     #[inline]
-    pub unsafe fn visit_pointer(this: *mut Self, address: *const rt::c_void) {
+    pub unsafe fn visit_pointer(&self, address: Ptr<rt::c_void>) {
         // Entry point for stack walk. The conservative visitor dispatches as
         // follows:
         // - Fully constructed objects: visit_fully_constructed_conservatively()
         // - Objects in construction: visit_in_construction_conservatively()
-        ConservativeTracingVisitor::trace_conservatively_if_needed(this as *mut ConservativeTracingVisitor, address);
-        let node =
-            ConservativeTracedHandlesNodeScanner::try_find_node(&raw const (*this).traced_handles_scanner, address);
+        self.trace_conservatively_if_needed(address);
+        let node = self.traced_handles_scanner.try_find_node(address);
         if !node.is_null() {
-            let object = TracedNode::object(node);
+            let object = node.object();
             if is_heap_object(object) {
-                CppGraphBuilderImpl::record_traced_reference_on_stack(
-                    (*this).graph_builder,
-                    (*(*this).traced_handles_parent_scope).entry(),
+                self.graph_builder.record_traced_reference_on_stack(
+                    self.traced_handles_parent_scope.entry(),
                     cast::<HeapObject, Object, _, _>(object),
                 );
             }
@@ -1208,31 +1102,27 @@ impl GraphBuildingStackVisitor {
     }
 
     #[inline]
-    pub unsafe fn visit_fully_constructed_conservatively(this: *mut Self, header: *mut HeapObjectHeader) {
-        Self::visit_conservatively(this, header);
+    pub unsafe fn visit_fully_constructed_conservatively(&self, header: Ptr<HeapObjectHeader>) {
+        self.visit_conservatively(header);
     }
 
     #[inline]
     pub unsafe fn visit_in_construction_conservatively(
-        this: *mut Self,
-        header: *mut HeapObjectHeader,
+        &self,
+        header: Ptr<HeapObjectHeader>,
         p2: Option<unsafe fn(*mut ConservativeTracingVisitor, *const HeapObjectHeader)>,
     ) {
-        Self::visit_conservatively(this, header);
+        self.visit_conservatively(header);
     }
 
     #[inline]
-    pub unsafe fn visit_conservatively(this: *mut Self, header: *const HeapObjectHeader) {
-        GraphBuildingRootVisitor::visit_root(
-            (*this).root_visitor,
-            HeapObjectHeader::object_start(header) as *const rt::c_void,
-            TraceDescriptor {
-                base_object_payload: HeapObjectHeader::object_start(header) as *const rt::c_void,
-                callback: None,
-            },
+    pub unsafe fn visit_conservatively(&self, header: Ptr<HeapObjectHeader>) {
+        self.root_visitor.visit_root(
+            header.object_start().cast(),
+            TraceDescriptor { base_object_payload: header.object_start().cast(), callback: None },
             SourceLocation::new(),
         );
-        CppGraphBuilderImpl::record_object_reachable_from_stack((*this).graph_builder, header);
+        self.graph_builder.record_object_reachable_from_stack(header);
     }
 }
 
@@ -1253,7 +1143,7 @@ pub struct GraphBuildingStackVisitorVtable {
 
 impl rt::Destroy for GraphBuildingStackVisitor {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GraphBuildingStackVisitor) { GraphBuildingStackVisitor::destroy(this) }
+    unsafe fn destroy(this: *mut GraphBuildingStackVisitor) { GraphBuildingStackVisitor::destroy(&*this) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1266,17 +1156,21 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: GraphBuildingStackVisitorVtable {
-            destroy: GraphBuildingStackVisitor::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             trace_conservatively_if_needed: |p0, p1| unsafe {
-                ConservativeTracingVisitor::trace_conservatively_if_needed(p0 as *mut ConservativeTracingVisitor, p1)
+                Ptr::new(p0 as *mut ConservativeTracingVisitor).trace_conservatively_if_needed(Ptr::new(p1))
             },
-            visit_fully_constructed_conservatively: GraphBuildingStackVisitor::visit_fully_constructed_conservatively,
-            visit_in_construction_conservatively: GraphBuildingStackVisitor::visit_in_construction_conservatively,
-            visit_pointer: GraphBuildingStackVisitor::visit_pointer,
+            visit_fully_constructed_conservatively: |p0, p1| unsafe {
+                (*p0).visit_fully_constructed_conservatively(Ptr::new(p1))
+            },
+            visit_in_construction_conservatively: |p0, p1, p2| unsafe {
+                (*p0).visit_in_construction_conservatively(Ptr::new(p1), p2)
+            },
+            visit_pointer: |p0, p1| unsafe { (*p0).visit_pointer(Ptr::new(p1)) },
         },
     },
     rt::VTable {
@@ -1284,26 +1178,27 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: StackVisitorVtable {
             destroy: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                        .cast::<rt::c_void>(),
                 );
             },
             visit_pointer: |p0, p1| unsafe {
-                GraphBuildingStackVisitor::visit_pointer(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                    p1,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_stack_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .visit_pointer(Ptr::new(p1))
             },
         },
     },
@@ -1312,67 +1207,62 @@ pub static GRAPH_BUILDING_STACK_VISITOR_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: VisitorVtable {
             destroy: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                GraphBuildingStackVisitor::destroy(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
-                        as *mut GraphBuildingStackVisitor,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
+                    .cast::<GraphBuildingStackVisitor>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(GraphBuildingStackVisitor, base_visitor)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(GraphBuildingStackVisitor, base_visitor))
+                        .cast::<rt::c_void>(),
                 );
             },
-            register_weak_callback: |p0, p1, p2| unsafe { Visitor::register_weak_callback(p0, p1, p2) },
+            register_weak_callback: |p0, p1, p2| unsafe { (*p0).register_weak_callback(p1, Ptr::new(p2)) },
             defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
-                Visitor::defer_trace_to_mutator_thread_if_concurrent(p0, p1, p2, p3)
+                (*p0).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
             },
-            is_concurrent: |p0| unsafe { Visitor::is_concurrent(p0) },
-            visit: |p0, p1, p2| unsafe { Visitor::visit(p0, p1, p2) },
-            visit_weak: |p0, p1, p2, p3, p4| unsafe { Visitor::visit_weak(p0, p1, p2, p3, p4) },
-            visit_ephemeron: |p0, p1, p2, p3| unsafe { Visitor::visit_ephemeron(p0, p1, p2, p3) },
+            is_concurrent: |p0| unsafe { (*p0).is_concurrent() },
+            visit: |p0, p1, p2| unsafe { (*p0).visit(Ptr::new(p1), p2) },
+            visit_weak: |p0, p1, p2, p3, p4| unsafe { (*p0).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4)) },
+            visit_ephemeron: |p0, p1, p2, p3| unsafe { (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3) },
             visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
-                Visitor::visit_weak_container(p0, p1, p2, p3, p4, p5)
+                (*p0).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
             },
-            handle_movable_reference: |p0, p1| unsafe { Visitor::handle_movable_reference(p0, p1) },
+            handle_movable_reference: |p0, p1| unsafe { (*p0).handle_movable_reference(Ptr::new(p1)) },
             visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
-                Visitor::visit_multiple_uncompressed_member(p0, p1, p2, p3)
+                (*p0).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
             },
             visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
-                Visitor::visit_multiple_compressed_member(p0, p1, p2, p3)
+                (*p0).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
             },
         },
     },
 ));
 
 impl CppGraphBuilderImpl {
-    pub unsafe fn run(this: *mut Self) {
+    pub unsafe fn run(&self) {
         // Sweeping from a previous GC might still be running, in which case not all
         // pages have been returned to spaces yet.
-        Sweeper::finish_if_running(HeapBase::sweeper_mut((*this).cpp_heap as *mut HeapBase));
+        self.cpp_heap.sweeper_mut().finish_if_running();
         rt::object!(
-            no_gc = DisallowGarbageCollectionScope::construct(v8_cppgc::CppHeap::get_heap_handle(rt::base_after::<
-                HeapBase,
-                _,
-                _,
-            >(
-                (*this).cpp_heap
-            )))
+            no_gc = DisallowGarbageCollectionScope::construct(
+                rt::base_after!(self.cpp_heap, HeapBase, v8_cppgc::CppHeap).get_heap_handle()
+            )
         );
         // (1) Discover all wrappers and weak containers first. This iterates over all
         // objects in the heap to find all objects traced through trace_weak_container()
         // and TracedReferences with back references.
-        let mut pre_pass_iterator = PrePassIterator::new(this, CppHeap::isolate((*this).cpp_heap));
-        HeapVisitor::traverse(
-            &raw mut pre_pass_iterator as *mut HeapVisitor<PrePassIterator>,
-            HeapBase::raw_heap_mut((*this).cpp_heap as *mut HeapBase),
-        );
+        let mut pre_pass_iterator = PrePassIterator::new(self.p(), self.cpp_heap.isolate());
+        pre_pass_iterator.traverse_raw_heap(self.cpp_heap.raw_heap_mut());
         // Only once we identified all wrappers we need to merge, we are allowed to
         // create HeapEntries for cppgc objects.
-        (*this).pre_pass_done = true;
+        self.m().pre_pass_done = true;
         // (2a) Visit the stack before iterating the heap. When iterating the heap we
         // need to know for weak containers whether they were reachable from stack or
         // not.
@@ -1380,60 +1270,48 @@ impl CppGraphBuilderImpl {
         // Only add stack roots in case the callback is not run from generating a
         // snapshot without stack. This avoids adding false-positive edges when
         // conservatively scanning the stack.
-        if Heap::is_gc_with_main_thread_stack(Isolate::heap_mut(CppHeap::isolate((*this).cpp_heap))) {
-            let native_stack_root = Self::add_root_node(this, c"C++ native stack roots".as_ptr());
+        if self.cpp_heap.isolate().heap_mut().is_gc_with_main_thread_stack() {
+            let native_stack_root = self.add_root_node(c"C++ native stack roots".p());
             let native_stack_parent_scope = ParentScope::new(native_stack_root, ParentScopeType::Root);
-            let traced_handles_root = Self::add_root_node(this, c"C++ native stack traced handles".as_ptr());
+            let traced_handles_root = self.add_root_node(c"C++ native stack traced handles".p());
             let traced_handles_parent_scope = ParentScope::new(traced_handles_root, ParentScopeType::Root);
-            let mut root_object_visitor = GraphBuildingRootVisitor::new(this, &raw const native_stack_parent_scope);
+            let mut root_object_visitor = GraphBuildingRootVisitor::new(self.p(), native_stack_parent_scope.p());
             rt::object!(
                 stack_visitor = GraphBuildingStackVisitor::construct(
-                    this,
-                    (*this).cpp_heap,
-                    &raw mut root_object_visitor,
-                    &raw const traced_handles_parent_scope
+                    self.p(),
+                    self.cpp_heap,
+                    root_object_visitor.p(),
+                    traced_handles_parent_scope.p()
                 )
             );
-            Stack::iterate_pointers_until_marker(
-                CppHeap::stack((*this).cpp_heap),
-                rt::base_after::<ConservativeTracingVisitor, _, _>(stack_visitor),
+            self.cpp_heap.stack().iterate_pointers_until_marker(
+                stack_visitor.cast::<u8>().add(size_of::<ConservativeTracingVisitor>()).cast(),
             );
         }
         // (2b) Add persistent roots.
-        let root_node = Self::add_root_node(this, c"C++ Persistent roots".as_ptr());
+        let root_node = self.add_root_node(c"C++ Persistent roots".p());
         let parent_scope = ParentScope::new(root_node, ParentScopeType::Root);
-        let mut root_object_visitor = GraphBuildingRootVisitor::new(this, &raw const parent_scope);
-        PersistentRegionBase::iterate(
-            HeapBase::get_strong_persistent_region((*this).cpp_heap as *mut HeapBase) as *mut PersistentRegionBase,
-            &raw mut root_object_visitor.base.base,
-        );
+        let mut root_object_visitor = GraphBuildingRootVisitor::new(self.p(), parent_scope.p());
+        self.cpp_heap.get_strong_persistent_region().iterate(root_object_visitor.base.base.p());
         {
-            let root_node = Self::add_root_node(this, c"C++ CrossThreadPersistent roots".as_ptr());
+            let root_node = self.add_root_node(c"C++ CrossThreadPersistent roots".p());
             let parent_scope = ParentScope::new(root_node, ParentScopeType::Root);
-            let mut root_object_visitor = GraphBuildingRootVisitor::new(this, &raw const parent_scope);
+            let mut root_object_visitor = GraphBuildingRootVisitor::new(self.p(), parent_scope.p());
             rt::object!(guard = PersistentRegionLock::construct());
-            CrossThreadPersistentRegion::iterate(
-                HeapBase::get_strong_cross_thread_persistent_region((*this).cpp_heap as *mut HeapBase),
-                &raw mut root_object_visitor.base.base,
-            );
+            self.cpp_heap.get_strong_cross_thread_persistent_region().iterate(root_object_visitor.base.base.p());
         }
         // (3) Iterate over all objects in the heap to create nodes and add edges.
         // Because of (1) and (2) we know which objects are weak containers and/or
         // reachable from stack.
-        let mut visitor = LiveObjectsIterator::new(this);
-        HeapVisitor::traverse(
-            &raw mut visitor as *mut HeapVisitor<LiveObjectsIterator>,
-            HeapBase::raw_heap_mut((*this).cpp_heap as *mut HeapBase),
-        );
+        let mut visitor = LiveObjectsIterator::new(self.p());
+        visitor.traverse_raw_heap(self.cpp_heap.raw_heap_mut());
         // Connect each cppgc wrapper object to its corresponding cpp object.
-        let mut begin = RawHashSetJSObject::begin(&raw mut (*this).cpp_heap_wrappers.base);
-        let end =
-            RawHashSetJSObject::end_mut::<TaggedUnion<UnionCppGCManagedBase>>(&raw mut (*this).cpp_heap_wrappers.base);
-        while ne_4(&raw const begin, &raw const end) {
-            let object =
-                *RawHashSetIteratorJSObject::deref::<*const TaggedUnion<UnionCppGCManagedBase>>(&raw const begin);
-            Self::add_edge_for_cpp_heap_wrapper(this, object);
-            RawHashSetIteratorJSObject::inc(&raw mut begin);
+        let begin = RawHashSetJSObject::begin(&self.cpp_heap_wrappers);
+        let end = RawHashSetJSObject::end_mut::<TaggedUnion<UnionCppGCManagedBase>>(&self.cpp_heap_wrappers);
+        while ne_4(begin.p(), end.p()) {
+            let object = *begin.deref::<TaggedUnion<UnionCppGCManagedBase>>();
+            self.add_edge_for_cpp_heap_wrapper(object);
+            begin.inc();
         }
     }
 }
@@ -1442,13 +1320,13 @@ impl CppGraphBuilder {
     /// Add the C++ snapshot directly to the heap snapshot. See CppGraphBuilderImpl
     /// for algorithm internals.
     pub unsafe fn run(
-        cpp_heap: *mut CppHeap,
-        generator: *mut HeapSnapshotGenerator,
-        cpp_heap_wrappers: *mut FlatHashSetJSObject,
+        cpp_heap: Ptr<CppHeap>,
+        generator: Ptr<HeapSnapshotGenerator>,
+        cpp_heap_wrappers: Ptr<FlatHashSetJSObject>,
     ) {
         check_not_null!(generator, c"(generator) != nullptr");
         rt::object!(graph_builder = CppGraphBuilderImpl::construct(cpp_heap, generator, cpp_heap_wrappers));
-        CppGraphBuilderImpl::run(graph_builder);
+        graph_builder.run();
     }
 }
 

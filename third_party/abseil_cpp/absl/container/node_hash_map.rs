@@ -39,16 +39,17 @@
 
 use crate::lib::memory::{AllocatorUsizePairItem, allocator_traits};
 use crate::lib::set::SetItem;
-use crate::lib::tuple::{tuple_0, tuple_1_2};
+use crate::lib::tuple::{tuple_0, tuple_1};
 use crate::lib::utility::{pair, piecewise_construct_t};
 use crate::src::torque::earley_parser::Symbol;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElementUsize, HashElementUsize, decompose_pair, decompose_pair_ref,
+    EqualElementUsize, HashElementUsize, decompose_pair, decompose_pair_hash_element,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::Apply;
 use crate::third_party::abseil_cpp::absl::container::internal::node_slot_policy::DeleteElement;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::RawHashSetUsize;
+use rt::{Place as _, Ptr, Text as _};
 
 /// -----------------------------------------------------------------------------
 /// absl::node_hash_map
@@ -119,11 +120,11 @@ pub struct node_hash_map {
     pub base: raw_hash_map<RawHashSetUsize>,
 }
 
+rt::derives!(node_hash_map, base: raw_hash_map<RawHashSetUsize>);
+
 impl node_hash_map {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        raw_hash_map::<RawHashSetUsize>::destroy_usize(this as *mut raw_hash_map<RawHashSetUsize>);
-    }
+    pub unsafe fn destroy(&self) { raw_hash_map::<RawHashSetUsize>::destroy(self); }
 
     /// Constructors and Assignment Operators
     ///
@@ -183,7 +184,7 @@ impl node_hash_map {
 
 impl rt::Destroy for node_hash_map {
     #[inline(always)]
-    unsafe fn destroy(this: *mut node_hash_map) { node_hash_map::destroy(this) }
+    unsafe fn destroy(this: *mut node_hash_map) { node_hash_map::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -195,45 +196,48 @@ pub struct NodeHashMapPolicy {
 impl NodeHashMapPolicy {
     #[inline]
     pub unsafe fn new_element(
-        alloc_: *mut AllocatorUsizePairItem,
+        alloc_: Ptr<AllocatorUsizePairItem>,
         args: piecewise_construct_t,
-        args_2: tuple_1_2<*mut pair<usize, *mut Symbol>>,
+        args_2: tuple_1<Ptr<pair<usize, Ptr<Symbol>>>>,
         args_3: tuple_0,
-    ) -> *mut pair<pair<usize, *mut Symbol>, SetItem> {
+    ) -> Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>> {
         let mut pair_alloc = *alloc_;
-        let res: *mut pair<pair<usize, *mut Symbol>, SetItem> =
-            allocator_traits::allocate_allocator(&raw mut pair_alloc, 1);
-        allocator_traits::construct_allocator_tuple_pair_6(pair_alloc, res, args, args_2, args_3);
+        let res: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>> = allocator_traits::allocate_2(pair_alloc.p(), 1);
+        allocator_traits::construct_allocator_pair(pair_alloc, res, args, args_2, args_3);
         res
     }
 
     #[inline]
     pub unsafe fn delete_element(
-        alloc_: *mut AllocatorUsizePairItem,
-        pair: *mut pair<pair<usize, *mut Symbol>, SetItem>,
+        alloc_: Ptr<AllocatorUsizePairItem>,
+        pair: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>,
     ) {
         let mut pair_alloc = *alloc_;
-        allocator_traits::<AllocatorUsizePairItem>::destroy_usize(pair_alloc, pair);
-        allocator_traits::deallocate_allocator(&raw mut pair_alloc, pair, 1);
+        allocator_traits::<AllocatorUsizePairItem>::destroy::<
+            pair<pair<usize, Ptr<Symbol>>, SetItem>,
+            AllocatorUsizePairItem,
+            (),
+        >(pair_alloc, pair);
+        allocator_traits::deallocate_2(pair_alloc.p(), pair, 1);
     }
 
     #[inline]
     pub unsafe fn apply_equal_element(
-        f: *mut EqualElementUsize,
-        args: *mut pair<pair<usize, *mut Symbol>, SetItem>,
+        f: Ptr<EqualElementUsize>,
+        args: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>,
     ) -> bool {
-        decompose_pair_ref(f, args)
-    }
-
-    #[inline]
-    pub unsafe fn apply_hash(f: *mut HashElementUsize, args: *mut pair<pair<usize, *mut Symbol>, SetItem>) -> usize {
         decompose_pair(f, args)
     }
 
     #[inline]
-    pub unsafe fn value(elem: *mut pair<pair<usize, *mut Symbol>, SetItem>) -> *mut SetItem { &raw mut (*elem).second }
+    pub unsafe fn apply_hash(f: Ptr<HashElementUsize>, args: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>) -> usize {
+        decompose_pair_hash_element(f, args)
+    }
+
+    #[inline]
+    pub unsafe fn value(elem: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>) -> Ptr<SetItem> { elem.second.p() }
 }
 
-rt::forward!(NodeHashMapPolicy as DeleteElement<pair<pair<usize, *mut Symbol>, SetItem>, AllocatorUsizePairItem>: delete_element(alloc_: *mut AllocatorUsizePairItem, pair: *mut pair<pair<usize, *mut Symbol>, SetItem>) = Self::delete_element);
-rt::forward!(NodeHashMapPolicy as Apply<*mut EqualElementUsize, *mut pair<pair<usize, *mut Symbol>, SetItem>, bool, EqualElementUsize, *mut pair<pair<usize, *mut Symbol>, SetItem>, (), (), (), ()>: apply(f: *mut EqualElementUsize, args: *mut pair<pair<usize, *mut Symbol>, SetItem>) -> bool = Self::apply_equal_element);
-rt::forward!(NodeHashMapPolicy as Apply<*mut HashElementUsize, *mut pair<pair<usize, *mut Symbol>, SetItem>, usize, HashElementUsize, *mut pair<pair<usize, *mut Symbol>, SetItem>, (), (), (), ()>: apply(f: *mut HashElementUsize, args: *mut pair<pair<usize, *mut Symbol>, SetItem>) -> usize = Self::apply_hash);
+rt::forward!(NodeHashMapPolicy as DeleteElement<pair<pair<usize, Ptr<Symbol>>, SetItem>, AllocatorUsizePairItem>: delete_element(alloc_: Ptr<AllocatorUsizePairItem>, pair: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>) = Self::delete_element);
+rt::forward!(NodeHashMapPolicy as Apply<Ptr<EqualElementUsize>, pair<pair<usize, Ptr<Symbol>>, SetItem>, bool, EqualElementUsize, Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>, ()>: apply(f: Ptr<EqualElementUsize>, args: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>) -> bool = Self::apply_equal_element);
+rt::forward!(NodeHashMapPolicy as Apply<Ptr<HashElementUsize>, pair<pair<usize, Ptr<Symbol>>, SetItem>, usize, HashElementUsize, Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>, ()>: apply(f: Ptr<HashElementUsize>, args: Ptr<pair<pair<usize, Ptr<Symbol>>, SetItem>>) -> usize = Self::apply_hash);

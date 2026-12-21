@@ -9,7 +9,6 @@
 // From third_party/libc++/src/include/__ostream/basic_ostream.h
 
 use crate::lib::ostream::{__put_character_sequence_2, ostream};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn print_i8(__os: *mut ostream, __c: i8) -> *mut ostream {
-    __put_character_sequence_2(__os, &raw const __c, 1)
-}
+pub unsafe fn print_i8(__os: Ptr<ostream>, mut __c: i8) -> Ptr<ostream> { __put_character_sequence_2(__os, __c.p(), 1) }

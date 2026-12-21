@@ -4,19 +4,17 @@
 //
 // From src/ast/variables.cc, src/ast/variables.h
 
-use std::ptr;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::scopes::Scope;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_10, BIT_FIELD_SHIFT_11, BIT_FIELD_SHIFT_7, BitField};
-use crate::src::base::threaded_list::Next;
 use crate::src::common::globals::{
     InitializationFlag, IsStaticFlag, LanguageMode, MaybeAssignedFlag, NO_SOURCE_POSITION, VariableKind,
     VariableLocation, VariableMode, is_dynamic_variable_mode, is_immutable_lexical_variable_mode, is_strict,
 };
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 use crate::src::objects::string::InternalizedString;
-use crate::src::zone::zone::ConstructWithOther;
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{
     src::common::globals::is_declared_variable_mode,
@@ -31,14 +29,14 @@ use crate::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Variable {
-    pub scope: *mut Scope,
-    pub name: *const AstRawString,
+    pub scope: Ptr<Scope>,
+    pub name: Ptr<AstRawString>,
     /// If this field is set, this variable references the stored locally bound
     /// variable, but it might be shadowed by variable bindings introduced by with
     /// blocks or sloppy 'eval' calls between the reference scope (inclusive) and
     /// the binding scope (exclusive).
-    pub local_if_not_shadowed: *mut Variable,
-    pub next: *mut Variable,
+    pub local_if_not_shadowed: Ptr<Variable>,
+    pub next: Ptr<Variable>,
     pub index: i32,
     pub initializer_position: i32,
     pub bit_field: u16,
@@ -65,8 +63,8 @@ pub enum ForceHoleInitializationFlag {
 impl Variable {
     #[inline]
     pub unsafe fn new(
-        scope: *mut Scope,
-        name: *const AstRawString,
+        scope: Ptr<Scope>,
+        name: Ptr<AstRawString>,
         mode: VariableMode,
         kind: VariableKind,
         initialization_flag: InitializationFlag,
@@ -87,8 +85,8 @@ impl Variable {
         Self {
             scope,
             name,
-            local_if_not_shadowed: ptr::null_mut(),
-            next: ptr::null_mut(),
+            local_if_not_shadowed: Ptr::null(),
+            next: Ptr::null(),
             index: -1,
             initializer_position: NO_SOURCE_POSITION,
             bit_field: BitField::<MaybeAssignedFlag, 13, 1, u16>::encode(maybe_assigned_flag)
@@ -113,184 +111,170 @@ impl Variable {
     /// be the script scope). scope() is nullptr in that case. Currently the
     /// scope is only used to follow the context chain length.
     #[inline]
-    pub unsafe fn scope(this: *const Self) -> *mut Scope { (*this).scope }
+    pub unsafe fn scope(&self) -> Ptr<Scope> { self.scope }
 
     /// This is for adjusting the scope of temporaries used when desugaring
     /// parameter initializers.
     #[inline]
-    pub unsafe fn set_scope(this: *mut Self, scope: *mut Scope) { (*this).scope = scope; }
+    pub unsafe fn set_scope(&self, scope: Ptr<Scope>) { self.m().scope = scope; }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> Handle<InternalizedString> { AstRawString::string((*this).name) }
+    pub unsafe fn name(&self) -> Handle_2<InternalizedString> { self.name.string() }
 
     #[inline]
-    pub unsafe fn raw_name(this: *const Self) -> *const AstRawString { (*this).name }
+    pub unsafe fn raw_name(&self) -> Ptr<AstRawString> { self.name }
 
     #[inline]
-    pub unsafe fn mode(this: *const Self) -> VariableMode {
+    pub unsafe fn mode(&self) -> VariableMode {
         BitField::<VariableMode, 0, 4, u16>::decode::<
             { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
             { BIT_FIELD_SHIFT_0 },
-        >((*this).bit_field)
+        >(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn set_mode(this: *mut Self, mode: VariableMode) {
-        (*this).bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
+    pub unsafe fn set_mode(&self, mode: VariableMode) {
+        self.m().bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
             { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
             { BIT_FIELD_SHIFT_0 },
-        >((*this).bit_field, mode);
+        >(self.bit_field, mode);
     }
 
     #[inline]
-    pub unsafe fn set_is_static_flag(this: *mut Self, is_static_flag: IsStaticFlag) {
-        (*this).bit_field = BitField::<IsStaticFlag, 14, 1, u16>::update::<
+    pub unsafe fn set_is_static_flag(&self, is_static_flag: IsStaticFlag) {
+        self.m().bit_field = BitField::<IsStaticFlag, 14, 1, u16>::update::<
             { BitField::<IsStaticFlag, 14, 1, u16>::MASK_IS_STATIC_FLAG },
             0,
-        >((*this).bit_field, is_static_flag);
+        >(self.bit_field, is_static_flag);
     }
 
     #[inline]
-    pub unsafe fn is_static_flag(this: *const Self) -> IsStaticFlag {
-        BitField::<IsStaticFlag, 14, 1, u16>::decode((*this).bit_field)
+    pub unsafe fn is_static_flag(&self) -> IsStaticFlag { BitField::<IsStaticFlag, 14, 1, u16>::decode(self.bit_field) }
+
+    #[inline]
+    pub unsafe fn is_static(&self) -> bool { matches!(self.is_static_flag(), IsStaticFlag::Static) }
+
+    #[inline]
+    pub unsafe fn has_forced_context_allocation(&self) -> bool {
+        BitField::<bool, 10, 1, u16>::decode::<{ BitField::<bool, 10, 1, u16>::MASK_BOOL }>(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn is_static(this: *const Self) -> bool { matches!(Self::is_static_flag(this), IsStaticFlag::Static) }
-
-    #[inline]
-    pub unsafe fn has_forced_context_allocation(this: *const Self) -> bool {
-        BitField::<bool, 10, 1, u16>::decode::<{ BitField::<bool, 10, 1, u16>::MASK_BOOL }>((*this).bit_field)
-    }
-
-    #[inline]
-    pub unsafe fn force_context_allocation(this: *mut Self) {
+    pub unsafe fn force_context_allocation(&self) {
         rt::dcheck!(
-            Self::is_unallocated(this)
-                || Self::is_context_slot(this)
-                || Self::is_lookup_slot(this)
-                || matches!(Self::location(this), VariableLocation::MODULE)
+            self.is_unallocated()
+                || self.is_context_slot()
+                || self.is_lookup_slot()
+                || matches!(self.location(), VariableLocation::MODULE)
         );
-        (*this).bit_field = BitField::<bool, 10, 1, u16>::update::<
+        self.m().bit_field = BitField::<bool, 10, 1, u16>::update::<
             { BitField::<bool, 10, 1, u16>::MASK_BOOL },
             { BIT_FIELD_SHIFT_10 },
-        >((*this).bit_field, true);
+        >(self.bit_field, true);
     }
 
     #[inline]
-    pub unsafe fn is_used(this: *mut Self) -> bool {
-        BitField::<bool, 11, 1, u16>::decode::<{ BitField::<bool, 11, 1, u16>::MASK_BOOL }>((*this).bit_field)
+    pub unsafe fn is_used(&self) -> bool {
+        BitField::<bool, 11, 1, u16>::decode::<{ BitField::<bool, 11, 1, u16>::MASK_BOOL }>(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn set_is_used(this: *mut Self) {
-        (*this).bit_field = BitField::<bool, 11, 1, u16>::update::<
+    pub unsafe fn set_is_used(&self) {
+        self.m().bit_field = BitField::<bool, 11, 1, u16>::update::<
             { BitField::<bool, 11, 1, u16>::MASK_BOOL },
             { BIT_FIELD_SHIFT_11 },
-        >((*this).bit_field, true);
+        >(self.bit_field, true);
     }
 
     #[inline]
-    pub unsafe fn maybe_assigned(this: *const Self) -> MaybeAssignedFlag {
-        BitField::<MaybeAssignedFlag, 13, 1, u16>::decode((*this).bit_field)
+    pub unsafe fn maybe_assigned(&self) -> MaybeAssignedFlag {
+        BitField::<MaybeAssignedFlag, 13, 1, u16>::decode(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn set_maybe_assigned(this: *mut Self) {
-        (*this).bit_field = BitField::<MaybeAssignedFlag, 13, 1, u16>::update::<
+    pub unsafe fn set_maybe_assigned(&self) {
+        self.m().bit_field = BitField::<MaybeAssignedFlag, 13, 1, u16>::update::<
             { BitField::<MaybeAssignedFlag, 13, 1, u16>::MASK_MAYBE_ASSIGNED_FLAG },
             0,
-        >((*this).bit_field, MaybeAssignedFlag::MaybeAssigned);
+        >(self.bit_field, MaybeAssignedFlag::MaybeAssigned);
     }
 
     #[inline]
-    pub unsafe fn set_maybe_assigned_2(this: *mut Self) {
-        if is_immutable_lexical_variable_mode(Self::mode(this)) {
+    pub unsafe fn set_maybe_assigned_2(&self) {
+        if is_immutable_lexical_variable_mode(self.mode()) {
             return;
         }
         // Private names are only initialized once by us.
-        if AstRawString::is_private_name((*this).name) {
+        if self.name.is_private_name() {
             return;
         }
         // If this variable is dynamically shadowing another variable, then that
         // variable could also be assigned (in the non-shadowing case).
-        if Self::has_local_if_not_shadowed(this) {
+        if self.has_local_if_not_shadowed() {
             // Avoid repeatedly marking the same tree of variables by only recursing
             // when this variable's maybe_assigned status actually changes.
-            if matches!(Self::maybe_assigned(this), MaybeAssignedFlag::NotAssigned) {
-                Self::set_maybe_assigned_2(Self::local_if_not_shadowed(this));
+            if matches!(self.maybe_assigned(), MaybeAssignedFlag::NotAssigned) {
+                self.local_if_not_shadowed().set_maybe_assigned_2();
             }
             rt::dcheck!(
-                !!is_immutable_lexical_variable_mode(Self::mode(Self::local_if_not_shadowed(this)))
-                    || !matches!(
-                        Self::maybe_assigned(Self::local_if_not_shadowed(this)),
-                        MaybeAssignedFlag::NotAssigned
-                    )
+                !!is_immutable_lexical_variable_mode(self.local_if_not_shadowed().mode())
+                    || !matches!(self.local_if_not_shadowed().maybe_assigned(), MaybeAssignedFlag::NotAssigned)
             );
         }
-        Self::set_maybe_assigned(this);
+        self.set_maybe_assigned();
     }
 
     #[inline]
-    pub unsafe fn initializer_position(this: *mut Self) -> i32 { (*this).initializer_position }
+    pub unsafe fn initializer_position(&self) -> i32 { self.initializer_position }
 
     #[inline]
-    pub unsafe fn set_initializer_position(this: *mut Self, pos: i32) { (*this).initializer_position = pos; }
+    pub unsafe fn set_initializer_position(&self, pos: i32) { self.m().initializer_position = pos; }
 
     #[inline]
-    pub unsafe fn is_unallocated(this: *const Self) -> bool {
-        matches!(Self::location(this), VariableLocation::UNALLOCATED)
-    }
+    pub unsafe fn is_unallocated(&self) -> bool { matches!(self.location(), VariableLocation::UNALLOCATED) }
 
     #[inline]
-    pub unsafe fn is_parameter(this: *const Self) -> bool {
-        matches!(Self::location(this), VariableLocation::PARAMETER)
-    }
+    pub unsafe fn is_parameter(&self) -> bool { matches!(self.location(), VariableLocation::PARAMETER) }
 
     #[inline]
-    pub unsafe fn is_stack_local(this: *const Self) -> bool { matches!(Self::location(this), VariableLocation::LOCAL) }
+    pub unsafe fn is_stack_local(&self) -> bool { matches!(self.location(), VariableLocation::LOCAL) }
 
     #[inline]
-    pub unsafe fn is_stack_allocated(this: *const Self) -> bool {
-        Self::is_parameter(this) || Self::is_stack_local(this)
-    }
+    pub unsafe fn is_stack_allocated(&self) -> bool { self.is_parameter() || self.is_stack_local() }
 
     #[inline]
-    pub unsafe fn is_context_slot(this: *const Self) -> bool {
-        matches!(Self::location(this), VariableLocation::CONTEXT)
-    }
+    pub unsafe fn is_context_slot(&self) -> bool { matches!(self.location(), VariableLocation::CONTEXT) }
 
     #[inline]
-    pub unsafe fn is_lookup_slot(this: *const Self) -> bool { matches!(Self::location(this), VariableLocation::LOOKUP) }
+    pub unsafe fn is_lookup_slot(&self) -> bool { matches!(self.location(), VariableLocation::LOOKUP) }
 
     #[inline]
-    pub unsafe fn is_dynamic(this: *const Self) -> bool { is_dynamic_variable_mode(Self::mode(this)) }
+    pub unsafe fn is_dynamic(&self) -> bool { is_dynamic_variable_mode(self.mode()) }
 
     /// Returns the InitializationFlag this Variable was created with.
     /// Scope analysis may allow us to relax this initialization
     /// requirement, which will be reflected in the return value of
     /// binding_needs_init().
     #[inline]
-    pub unsafe fn initialization_flag(this: *const Self) -> InitializationFlag {
-        BitField::<InitializationFlag, 12, 1, u16>::decode((*this).bit_field)
+    pub unsafe fn initialization_flag(&self) -> InitializationFlag {
+        BitField::<InitializationFlag, 12, 1, u16>::decode(self.bit_field)
     }
 
     /// Whether this variable needs to be initialized with the hole at
     /// declaration time. Only returns valid results after scope analysis.
     #[inline]
-    pub unsafe fn binding_needs_init(this: *const Self) -> bool {
+    pub unsafe fn binding_needs_init(&self) -> bool {
         rt::dcheck!(
-            !matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization)
-                || (is_lexical_variable_mode(Self::mode(this))
-                    || is_private_method_or_accessor_variable_mode(Self::mode(this)))
+            !matches!(self.initialization_flag(), InitializationFlag::NeedsInitialization)
+                || (is_lexical_variable_mode(self.mode()) || is_private_method_or_accessor_variable_mode(self.mode()))
         );
         rt::dcheck!(
-            !Self::is_hole_initialization_forced(this)
-                || matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization)
+            !self.is_hole_initialization_forced()
+                || matches!(self.initialization_flag(), InitializationFlag::NeedsInitialization)
         );
         // Always initialize if hole initialization was forced during
         // scope analysis.
-        if Self::is_hole_initialization_forced(this) {
+        if self.is_hole_initialization_forced() {
             return true;
         }
         // If initialization was not forced, no need for initialization
@@ -298,11 +282,11 @@ impl Variable {
         // in scopes.cc has proven that no VariableProxy refers to
         // this variable in such a way that a runtime hole check
         // would be generated.
-        if Self::is_stack_allocated(this) {
+        if self.is_stack_allocated() {
             return false;
         }
         // Otherwise, defer to the flag set when this Variable was constructed.
-        matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization)
+        matches!(self.initialization_flag(), InitializationFlag::NeedsInitialization)
     }
 }
 
@@ -319,16 +303,16 @@ impl HoleCheckState {
 
 impl Variable {
     #[inline]
-    pub unsafe fn hole_check_state(this: *const Self) -> HoleCheckState {
-        BitField::<HoleCheckState, 10, 2, u16>::decode((*this).hole_check_analysis_bit_field)
+    pub unsafe fn hole_check_state(&self) -> HoleCheckState {
+        BitField::<HoleCheckState, 10, 2, u16>::decode(self.hole_check_analysis_bit_field)
     }
 
     #[inline]
-    pub unsafe fn set_hole_check_state(this: *mut Self, state: HoleCheckState) {
-        (*this).hole_check_analysis_bit_field = BitField::<HoleCheckState, 10, 2, u16>::update::<
+    pub unsafe fn set_hole_check_state(&self, state: HoleCheckState) {
+        self.m().hole_check_analysis_bit_field = BitField::<HoleCheckState, 10, 2, u16>::update::<
             { BitField::<HoleCheckState, 10, 2, u16>::MASK_HOLE_CHECK_STATE },
             0,
-        >((*this).hole_check_analysis_bit_field, state);
+        >(self.hole_check_analysis_bit_field, state);
     }
 }
 
@@ -345,21 +329,18 @@ impl ForceHoleInitializationFlag {
 
 impl Variable {
     #[inline]
-    pub unsafe fn force_hole_initialization_flag_field(this: *const Self) -> ForceHoleInitializationFlag {
-        BitField::<ForceHoleInitializationFlag, 8, 2, u16>::decode((*this).hole_check_analysis_bit_field)
+    pub unsafe fn force_hole_initialization_flag_field(&self) -> ForceHoleInitializationFlag {
+        BitField::<ForceHoleInitializationFlag, 8, 2, u16>::decode(self.hole_check_analysis_bit_field)
     }
 
     #[inline]
-    pub unsafe fn is_hole_initialization_forced(this: *const Self) -> bool {
-        !matches!(
-            Self::force_hole_initialization_flag_field(this),
-            ForceHoleInitializationFlag::HoleInitializationNotForced
-        )
+    pub unsafe fn is_hole_initialization_forced(&self) -> bool {
+        !matches!(self.force_hole_initialization_flag_field(), ForceHoleInitializationFlag::HoleInitializationNotForced)
     }
 
     #[inline]
-    pub unsafe fn has_hole_check_use_in_same_closure_scope(this: *const Self) -> bool {
-        (Self::force_hole_initialization_flag_field(this) as i32
+    pub unsafe fn has_hole_check_use_in_same_closure_scope(&self) -> bool {
+        (self.force_hole_initialization_flag_field() as i32
             & ForceHoleInitializationFlag::HasHoleCheckUseInSameClosureScope as i32)
             != 0
     }
@@ -368,13 +349,11 @@ impl Variable {
     /// reference this Variable in such a way that a hole check will
     /// be required at runtime.
     #[inline]
-    pub unsafe fn force_hole_initialization(this: *mut Self, flag: ForceHoleInitializationFlag) {
-        rt::dcheck!(matches!(Self::initialization_flag(this), InitializationFlag::NeedsInitialization));
+    pub unsafe fn force_hole_initialization(&self, flag: ForceHoleInitializationFlag) {
+        rt::dcheck!(matches!(self.initialization_flag(), InitializationFlag::NeedsInitialization));
         rt::dcheck!(!matches!(flag, ForceHoleInitializationFlag::HoleInitializationNotForced));
-        rt::dcheck!(
-            is_lexical_variable_mode(Self::mode(this)) || is_private_method_or_accessor_variable_mode(Self::mode(this))
-        );
-        (*this).hole_check_analysis_bit_field |= BitField::<ForceHoleInitializationFlag, 8, 2, u16>::encode(flag);
+        rt::dcheck!(is_lexical_variable_mode(self.mode()) || is_private_method_or_accessor_variable_mode(self.mode()));
+        self.m().hole_check_analysis_bit_field |= BitField::<ForceHoleInitializationFlag, 8, 2, u16>::encode(flag);
     }
 
     /// The 0th index is reserved for bindings for which the BytecodeGenerator
@@ -386,89 +365,83 @@ impl Variable {
     pub const HOLE_CHECK_BITMAP_BITS: u8 = 64;
 
     #[inline]
-    pub unsafe fn reset_hole_check_bitmap_index(this: *mut Self) {
-        (*this).hole_check_analysis_bit_field =
+    pub unsafe fn reset_hole_check_bitmap_index(&self) {
+        self.m().hole_check_analysis_bit_field =
             BitField::<u8, 0, 8, u16>::update::<{ BitField::<u8, 0, 8, u16>::MASK_U8 }, 0>(
-                (*this).hole_check_analysis_bit_field,
+                self.hole_check_analysis_bit_field,
                 Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX,
             );
     }
 
     #[inline]
-    pub unsafe fn remember_hole_check_in_bitmap(this: *mut Self, bitmap: *mut usize, list: *mut ZoneVector<*mut Self>) {
+    pub unsafe fn remember_hole_check_in_bitmap(&self, bitmap: Ptr<usize>, list: Ptr<ZoneVector<Ptr<Self>>>) {
         // DCHECK(v8_flags.ignition_elide_redundant_tdz_checks);
-        let mut index = Self::hole_check_bitmap_index(this);
+        let mut index = self.hole_check_bitmap_index();
         if index == Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX {
-            index = ZoneVector::size(list).wrapping_add(1) as u8;
+            index = list.size().wrapping_add(1) as u8;
             // The bitmap is full.
             if index == Self::HOLE_CHECK_BITMAP_BITS {
                 return;
             }
-            Self::assign_hole_check_bitmap_index(this, list, index);
+            self.assign_hole_check_bitmap_index(list, index);
         }
-        *bitmap |= 1usize.wrapping_shl(index as u32);
+        *bitmap.m() |= 1usize.wrapping_shl(index as u32);
         rt::dcheck!(0 == (*bitmap & (1 << Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX as i32)));
     }
 
     #[inline]
-    pub unsafe fn has_remembered_hole_check(this: *const Self, bitmap: usize) -> bool {
-        let index = Self::hole_check_bitmap_index(this);
+    pub unsafe fn has_remembered_hole_check(&self, bitmap: usize) -> bool {
+        let index = self.hole_check_bitmap_index();
         let result = (bitmap & 1usize.wrapping_shl(index as u32)) != 0;
         rt::dcheck!(!(index == Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX) || !result);
         result
     }
 
     #[inline]
-    pub unsafe fn throw_on_const_assignment(this: *const Self, language_mode: LanguageMode) -> bool {
-        !matches!(Self::kind(this), VariableKind::SLOPPY_FUNCTION_NAME_VARIABLE) || is_strict(language_mode)
+    pub unsafe fn throw_on_const_assignment(&self, language_mode: LanguageMode) -> bool {
+        !matches!(self.kind(), VariableKind::SLOPPY_FUNCTION_NAME_VARIABLE) || is_strict(language_mode)
     }
 
     #[inline]
-    pub unsafe fn is_this(this: *const Self) -> bool { matches!(Self::kind(this), VariableKind::THIS_VARIABLE) }
+    pub unsafe fn is_this(&self) -> bool { matches!(self.kind(), VariableKind::THIS_VARIABLE) }
 
     #[inline]
-    pub unsafe fn is_parameter_2(this: *const Self) -> bool {
-        matches!(Self::kind(this), VariableKind::PARAMETER_VARIABLE)
-    }
+    pub unsafe fn is_parameter_2(&self) -> bool { matches!(self.kind(), VariableKind::PARAMETER_VARIABLE) }
 
     #[inline]
-    pub unsafe fn is_sloppy_block_function(this: *mut Self) -> bool {
-        matches!(Self::kind(this), VariableKind::SLOPPY_BLOCK_FUNCTION_VARIABLE)
+    pub unsafe fn is_sloppy_block_function(&self) -> bool {
+        matches!(self.kind(), VariableKind::SLOPPY_BLOCK_FUNCTION_VARIABLE)
     }
 
     #[inline]
     // DCHECK((mode() == VariableMode::DynamicLocal || mode() == VariableMode::Dynamic) &&
     //     has_local_if_not_shadowed());
-    pub unsafe fn local_if_not_shadowed(this: *const Self) -> *mut Self { (*this).local_if_not_shadowed }
+    pub unsafe fn local_if_not_shadowed(&self) -> Ptr<Self> { self.local_if_not_shadowed }
 
     #[inline]
-    pub unsafe fn has_local_if_not_shadowed(this: *const Self) -> bool { !(*this).local_if_not_shadowed.is_null() }
+    pub unsafe fn has_local_if_not_shadowed(&self) -> bool { !self.local_if_not_shadowed.is_null() }
 
     #[inline]
-    pub unsafe fn set_local_if_not_shadowed(this: *mut Self, local: *mut Self) {
-        (*this).local_if_not_shadowed = local;
-    }
+    pub unsafe fn set_local_if_not_shadowed(&self, local: Ptr<Self>) { self.m().local_if_not_shadowed = local; }
 
     #[inline]
-    pub unsafe fn location(this: *const Self) -> VariableLocation {
+    pub unsafe fn location(&self) -> VariableLocation {
         BitField::<VariableLocation, 7, 3, u16>::decode::<
             { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
             { BIT_FIELD_SHIFT_7 },
-        >((*this).bit_field)
+        >(self.bit_field)
     }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> VariableKind {
-        BitField::<VariableKind, 4, 3, u16>::decode((*this).bit_field)
-    }
+    pub unsafe fn kind(&self) -> VariableKind { BitField::<VariableKind, 4, 3, u16>::decode(self.bit_field) }
 
     #[inline]
-    pub unsafe fn index(this: *const Self) -> i32 { (*this).index }
+    pub unsafe fn index(&self) -> i32 { self.index }
 
     /// LINT.IfChange(VariableIsReceiver)
     #[inline]
     // DCHECK(is_parameter());
-    pub unsafe fn is_receiver(this: *const Self) -> bool { (*this).index == -1 }
+    pub unsafe fn is_receiver(&self) -> bool { self.index == -1 }
 
     // LINT.ThenChange(/src/debug/debug-scope-info.cc:VariableIsReceiver)
 
@@ -476,36 +449,36 @@ impl Variable {
     #[inline]
     // DCHECK_EQ(location(), VariableLocation::MODULE);
     // DCHECK_NE(index(), 0);
-    pub unsafe fn is_export(this: *const Self) -> bool { Self::index(this) > 0 }
+    pub unsafe fn is_export(&self) -> bool { self.index() > 0 }
 
     // LINT.ThenChange(/src/debug/debug-scope-info.h:VariableIsExport)
 
     #[inline]
-    pub unsafe fn allocate_to(this: *mut Self, location: VariableLocation, index: i32) {
-        rt::dcheck!(Self::is_unallocated(this) || (Self::location(this) == location && Self::index(this) == index));
+    pub unsafe fn allocate_to(&self, location: VariableLocation, index: i32) {
+        rt::dcheck!(self.is_unallocated() || (self.location() == location && self.index() == index));
         rt::dcheck!(!matches!(location, VariableLocation::MODULE) || index != 0);
-        (*this).bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
+        self.m().bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
             { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
             { BIT_FIELD_SHIFT_7 },
-        >((*this).bit_field, location);
-        rt::dcheck!(location == Self::location(this));
-        (*this).index = index;
+        >(self.bit_field, location);
+        rt::dcheck!(location == self.location());
+        self.m().index = index;
     }
 
     #[inline]
-    pub unsafe fn make_parameter_non_simple(this: *mut Self) {
-        rt::dcheck!(Self::is_parameter_2(this));
-        (*this).bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
+    pub unsafe fn make_parameter_non_simple(&self) {
+        rt::dcheck!(self.is_parameter_2());
+        self.m().bit_field = BitField::<VariableMode, 0, 4, u16>::update::<
             { BitField::<VariableMode, 0, 4, u16>::MASK_VARIABLE_MODE },
             { BIT_FIELD_SHIFT_0 },
-        >((*this).bit_field, VariableMode::Let);
-        (*this).bit_field = BitField::<InitializationFlag, 12, 1, u16>::update::<
+        >(self.bit_field, VariableMode::Let);
+        self.m().bit_field = BitField::<InitializationFlag, 12, 1, u16>::update::<
             { BitField::<InitializationFlag, 12, 1, u16>::MASK_INITIALIZATION_FLAG },
             0,
-        >((*this).bit_field, InitializationFlag::NeedsInitialization);
+        >(self.bit_field, InitializationFlag::NeedsInitialization);
         // It's possible a parameter hasn't been used but when we introduce
         // temporaries, it will be used in the initialization block.
-        Self::set_is_used(this);
+        self.set_is_used();
     }
 
     #[inline]
@@ -519,76 +492,68 @@ impl Variable {
     }
 
     #[inline]
-    pub unsafe fn hole_check_bitmap_index(this: *const Self) -> u8 {
-        BitField::<u8, 0, 8, u16>::decode((*this).hole_check_analysis_bit_field)
+    pub unsafe fn hole_check_bitmap_index(&self) -> u8 {
+        BitField::<u8, 0, 8, u16>::decode(self.hole_check_analysis_bit_field)
     }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) -> *mut *mut Self { &raw mut (*this).next }
-}
+    pub unsafe fn next(&self) -> Ptr<Ptr<Self>> { self.next.p() }
 
-rt::forward!(Variable as Next: next(this: *mut Self) -> *mut *mut Variable = Self::next);
-
-impl Variable {
     // ----------------------------------------------------------------------------
     // Implementation Variable.
 
-    pub unsafe fn construct(this: *mut Self, other: *mut Self) {
-        (*this).scope = (*other).scope;
-        (*this).name = (*other).name;
-        (*this).local_if_not_shadowed = ptr::null_mut();
-        (*this).next = ptr::null_mut();
-        (*this).index = (*other).index;
-        (*this).initializer_position = (*other).initializer_position;
-        (*this).bit_field = (*other).bit_field;
+    pub unsafe fn construct(&self, other: Ptr<Self>) {
+        self.m().scope = other.scope;
+        self.m().name = other.name;
+        self.m().local_if_not_shadowed = Ptr::null();
+        self.m().next = Ptr::null();
+        self.m().index = other.index;
+        self.m().initializer_position = other.initializer_position;
+        self.m().bit_field = other.bit_field;
     }
-}
 
-rt::forward!(Variable as ConstructWithOther<*mut Variable>: construct(this: *mut Self, other: *mut Self) = Self::construct);
-
-impl Variable {
-    pub unsafe fn is_global_object_property(this: *const Self) -> bool {
+    pub unsafe fn is_global_object_property(&self) -> bool {
         // Temporaries are never global, they must always be allocated in the
         // activation frame.
-        (is_dynamic_variable_mode(Self::mode(this)) || matches!(Self::mode(this), VariableMode::Var))
-            && !(*this).scope.is_null()
-            && Scope::is_script_scope((*this).scope)
+        (is_dynamic_variable_mode(self.mode()) || matches!(self.mode(), VariableMode::Var))
+            && !self.scope.is_null()
+            && self.scope.is_script_scope()
     }
 
     /// True for 'let' and 'const' variables declared in the script scope of a REPL
     /// script.
-    pub unsafe fn is_repl_global(this: *const Self) -> bool {
-        Scope::is_repl_mode_scope(Self::scope(this))
-            && (matches!(Self::mode(this), VariableMode::Let)
-                || matches!(Self::mode(this), VariableMode::Const)
-                || matches!(Self::mode(this), VariableMode::Using)
-                || matches!(Self::mode(this), VariableMode::AwaitUsing))
+    pub unsafe fn is_repl_global(&self) -> bool {
+        self.scope().is_repl_mode_scope()
+            && (matches!(self.mode(), VariableMode::Let)
+                || matches!(self.mode(), VariableMode::Const)
+                || matches!(self.mode(), VariableMode::Using)
+                || matches!(self.mode(), VariableMode::AwaitUsing))
     }
 
     /// Rewrites the VariableLocation of repl script scope 'lets' to REPL_GLOBAL.
-    pub unsafe fn rewrite_location_for_repl(this: *mut Self) {
-        rt::dcheck!(Scope::is_repl_mode_scope((*this).scope));
-        if matches!(Self::mode(this), VariableMode::Let)
-            || matches!(Self::mode(this), VariableMode::Const)
-            || matches!(Self::mode(this), VariableMode::Using)
-            || matches!(Self::mode(this), VariableMode::AwaitUsing)
+    pub unsafe fn rewrite_location_for_repl(&self) {
+        rt::dcheck!(self.scope.is_repl_mode_scope());
+        if matches!(self.mode(), VariableMode::Let)
+            || matches!(self.mode(), VariableMode::Const)
+            || matches!(self.mode(), VariableMode::Using)
+            || matches!(self.mode(), VariableMode::AwaitUsing)
         {
-            rt::dcheck!(matches!(Self::location(this), VariableLocation::CONTEXT));
-            (*this).bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
+            rt::dcheck!(matches!(self.location(), VariableLocation::CONTEXT));
+            self.m().bit_field = BitField::<VariableLocation, 7, 3, u16>::update::<
                 { BitField::<VariableLocation, 7, 3, u16>::MASK_VARIABLE_LOCATION },
                 { BIT_FIELD_SHIFT_7 },
-            >((*this).bit_field, VariableLocation::REPL_GLOBAL);
+            >(self.bit_field, VariableLocation::REPL_GLOBAL);
         }
     }
 
-    pub unsafe fn assign_hole_check_bitmap_index(this: *mut Self, list: *mut ZoneVector<*mut Self>, next_index: u8) {
+    pub unsafe fn assign_hole_check_bitmap_index(&self, list: Ptr<ZoneVector<Ptr<Self>>>, next_index: u8) {
         // DCHECK_EQ(next_index, list.size() + 1);
         rt::dcheck!(Self::UNCACHEABLE_HOLE_CHECK_BITMAP_INDEX != next_index);
         rt::dcheck!(next_index < Self::HOLE_CHECK_BITMAP_BITS);
-        (*this).hole_check_analysis_bit_field = BitField::<u8, 0, 8, u16>::update::<
+        self.m().hole_check_analysis_bit_field = BitField::<u8, 0, 8, u16>::update::<
             { BitField::<u8, 0, 8, u16>::MASK_U8 },
             0,
-        >((*this).hole_check_analysis_bit_field, next_index);
-        ZoneVector::push_back(list, &mut { this });
+        >(self.hole_check_analysis_bit_field, next_index);
+        list.push_back(Ptr::to(&mut { self.p() }));
     }
 }

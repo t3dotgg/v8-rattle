@@ -8,7 +8,7 @@ use std::ptr;
 use crate::include::v8_data::FixedArray;
 use crate::include::v8_internal::StrongRootAllocator;
 use crate::include::v8_local_handle::{EscapableHandleScope, HandleScope, LocalVector};
-use crate::include::v8_persistent_handle::{Global, PersistentBase};
+use crate::include::v8_persistent_handle::Global;
 use crate::lib::list::list;
 use crate::lib::memory::{
     UniquePtrStrongRootAllocatorTestAddressRetainedTest, UniquePtrStrongRootAllocatorTestListNotRetainedTest,
@@ -19,34 +19,25 @@ use crate::lib::memory::{
 };
 use crate::lib::set::SetUsizeStrongRootAllocator;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::lib::vector::{vector, vector_2};
 use crate::src::api::api::Utils;
 use crate::src::common::globals::{AllocationHint, AllocationType};
 use crate::src::handles::handles::DirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::{DisableConservativeStackScanningScopeForTesting, StrongRootAllocatorUsize};
-use crate::src::objects::heap_object::HeapObject;
+use crate::src::objects::fixed_array;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_heap_internals;
 use crate::test_::unittests::heap::heap_utils::{ManualGCScope, TestWithHeapInternals, WithCppHeap};
 use crate::test_::unittests::test_utils::{
     CountersMode, TestWithPlatform, WithInternalIsolateMixinWithCppHeap, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false, expect_false_2, expect_true, expect_true_2,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,149 +45,82 @@ pub struct StrongRootAllocatorTestAddressRetainedTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestAddressRetainedTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestAddressRetainedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let mut allocator =
-            StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        let allocated = StrongRootAllocatorUsize::allocate(&raw mut allocator, 10);
+        let allocator = StrongRootAllocatorUsize::new(self.heap());
+        let allocated = allocator.allocate(10);
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            )));
-            let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-                10,
-                AllocationType::Old,
-                AllocationHint::new(),
-            ));
-            *allocated.add(7) = HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
-            let l = Utils::fixed_array_to_local_direct_handle(h);
-            PersistentBase::reset_with_isolate(
-                &raw mut weak.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(self)));
+            let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
                 ),
-                &raw const l,
             );
-            PersistentBase::set_weak(&raw mut weak.base);
+            *allocated.add(7).m() = h.ptr();
+            let l = Utils::fixed_array_to_local_direct_handle(h);
+            weak.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
+                ),
+                l.p(),
+            );
+            weak.set_weak();
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
+        expect_false!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            40
+        );
+        allocator.deallocate(allocated, 10);
         {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        40,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        StrongRootAllocatorUsize::deallocate(&raw mut allocator, allocated, 10);
-        {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        48,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            48
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AddressRetained".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 19)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 19), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 19), UniquePtrStrongRootAllocatorTestAddressRetainedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestAddressRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestAddressRetainedTest>::new_strong_root_allocator_test_address_retained_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"AddressRetained".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 19)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 19), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 19), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestAddressRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestAddressRetainedTest>::new_strong_root_allocator_test_address_retained_test())).0).release().cast())
     };
 }
 
 impl StrongRootAllocatorTestAddressRetainedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_ADDRESS_RETAINED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_ADDRESS_RETAINED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -216,15 +140,18 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_ADDRESS_RETAINED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestAddressRetainedTestVtable {
-        destroy: StrongRootAllocatorTestAddressRetainedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestAddressRetainedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestAddressRetainedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -234,102 +161,60 @@ pub struct StrongRootAllocatorTestStructNotRetainedTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestStructNotRetainedTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestStructNotRetainedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let mut allocator = StrongRootAllocator::<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>::new(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
-        );
-        let allocated = allocator::allocate(
-            &raw mut allocator as *mut allocator<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>,
-            10,
-        );
+        let mut allocator =
+            StrongRootAllocator::<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>::new(self.heap());
+        let allocated = allocator.allocate(10);
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            )));
-            let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-                10,
-                AllocationType::Old,
-                AllocationHint::new(),
-            ));
-            (*allocated.add(7)).content = HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
-            let l = Utils::fixed_array_to_local_direct_handle(h);
-            PersistentBase::reset_with_isolate(
-                &raw mut weak.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(self)));
+            let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
                 ),
-                &raw const l,
             );
-            PersistentBase::set_weak(&raw mut weak.base);
+            allocated.add(7).m().content = h.ptr();
+            let l = Utils::fixed_array_to_local_direct_handle(h);
+            weak.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
+                ),
+                l.p(),
+            );
+            weak.set_weak();
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        76,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        allocator::deallocate(
-            &raw mut allocator as *mut allocator<StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped>,
-            allocated,
-            10,
+        expect_true!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            76
         );
+        allocator.deallocate(allocated, 10);
     }
 }
 
-pub static STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_strong_root_allocator_test_struct_not_retained_test_test_info() {
-    *STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"StructNotRetained".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 51)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 51), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 51), UniquePtrStrongRootAllocatorTestStructNotRetainedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestStructNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestStructNotRetainedTest>::new_strong_root_allocator_test_struct_not_retained_test())).0) as *mut TestFactoryBase)
+    *STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"StructNotRetained".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 51)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 51), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 51), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestStructNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestStructNotRetainedTest>::new_strong_root_allocator_test_struct_not_retained_test())).0).release().cast())
     };
 }
 
@@ -341,13 +226,14 @@ pub struct StrongRootAllocatorTestStructNotRetainedTestTestBodyWrapped {
 
 impl StrongRootAllocatorTestStructNotRetainedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -367,15 +253,18 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_STRUCT_NOT_RETAINED_TEST_VTABLE: rt::Const
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestStructNotRetainedTestVtable {
-        destroy: StrongRootAllocatorTestStructNotRetainedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestStructNotRetainedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestStructNotRetainedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -385,154 +274,85 @@ pub struct StrongRootAllocatorTestVectorRetainedTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestVectorRetainedTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestVectorRetainedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
         {
-            let allocator =
-                StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
+            let allocator = StrongRootAllocatorUsize::new(self.heap());
             rt::object!(v = vector_2::<usize, StrongRootAllocatorUsize>::construct(10, allocator));
             {
-                let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                )));
-                let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    ) as *mut FactoryBase<Factory>,
-                    10,
-                    AllocationType::Old,
-                    AllocationHint::new(),
-                ));
-                *vector_2::<usize, StrongRootAllocatorUsize>::index(v, 7) =
-                    HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
-                let l = Utils::fixed_array_to_local_direct_handle(h);
-                PersistentBase::reset_with_isolate(
-                    &raw mut weak.base,
-                    WithIsolateMixin::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
+                let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                    WithCppHeap<TestWithPlatform>,
+                    { CountersMode::NoCounters as u32 },
+                >::v8_isolate(self)));
+                let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                        10,
+                        AllocationType::Old,
+                        AllocationHint::new(),
                     ),
-                    &raw const l,
                 );
-                PersistentBase::set_weak(&raw mut weak.base);
+                *v.index(7).m() = h.ptr();
+                let l = Utils::fixed_array_to_local_direct_handle(h);
+                weak.reset_with_isolate(
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        self,
+                    ),
+                    l.p(),
+                );
+                weak.set_weak();
             }
             {
                 rt::object!(
-                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                        TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                    )
+                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap())
                 );
-                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+                self.invoke_major_gc();
             }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                            103,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"weak.IsEmpty()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_false_2!(
+                weak.is_empty(),
+                c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+                c"weak.IsEmpty()",
+                103
+            );
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        110,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            110
+        );
     }
 }
 
-pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_strong_root_allocator_test_vector_retained_test_test_info() {
-    *STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VectorRetained".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 81)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 81), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 81), UniquePtrStrongRootAllocatorTestVectorRetainedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestVectorRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestVectorRetainedTest>::new_strong_root_allocator_test_vector_retained_test())).0) as *mut TestFactoryBase)
+    *STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"VectorRetained".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 81)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 81), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 81), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestVectorRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestVectorRetainedTest>::new_strong_root_allocator_test_vector_retained_test())).0).release().cast())
     };
 }
 
 impl StrongRootAllocatorTestVectorRetainedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -552,15 +372,18 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_RETAINED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestVectorRetainedTestVtable {
-        destroy: StrongRootAllocatorTestVectorRetainedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestVectorRetainedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestVectorRetainedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -570,96 +393,61 @@ pub struct StrongRootAllocatorTestVectorOfStructNotRetainedTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestVectorOfStructNotRetainedTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestVectorOfStructNotRetainedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
         let allocator = StrongRootAllocator::<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>::new(
-            TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
+            self.heap(),
         );
         rt::scoped!(vector<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped, StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>>, v = vector::<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped, StrongRootAllocator<StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped>>::with_n_and_value(10, allocator));
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            )));
-            let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-                10,
-                AllocationType::Old,
-                AllocationHint::new(),
-            ));
-            (*vector::index_mut(&raw mut v, 7)).content =
-                HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject);
-            let l = Utils::fixed_array_to_local_direct_handle(h);
-            PersistentBase::reset_with_isolate(
-                &raw mut weak.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(self)));
+            let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
                 ),
-                &raw const l,
             );
-            PersistentBase::set_weak(&raw mut weak.base);
+            v.index_mut(7).m().content = h.ptr();
+            let l = Utils::fixed_array_to_local_direct_handle(h);
+            weak.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
+                ),
+                l.p(),
+            );
+            weak.set_weak();
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        138,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            138
+        );
     }
 }
 
-pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_strong_root_allocator_test_vector_of_struct_not_retained_test_test_info() {
-    *STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"VectorOfStructNotRetained".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 113)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 113), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 113), UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestVectorOfStructNotRetainedTest>::new_strong_root_allocator_test_vector_of_struct_not_retained_test())).0) as *mut TestFactoryBase)
+    *STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"VectorOfStructNotRetained".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 113)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 113), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 113), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestVectorOfStructNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestVectorOfStructNotRetainedTest>::new_strong_root_allocator_test_vector_of_struct_not_retained_test())).0).release().cast())
     };
 }
 
@@ -671,14 +459,14 @@ pub struct StrongRootAllocatorTestVectorOfStructNotRetainedTestTestBodyWrapped {
 
 impl StrongRootAllocatorTestVectorOfStructNotRetainedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) =
-            rt::table!(STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -699,15 +487,18 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_VECTOR_OF_STRUCT_NOT_RETAINED_TEST_VTABLE:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestVectorOfStructNotRetainedTestVtable {
-        destroy: StrongRootAllocatorTestVectorOfStructNotRetainedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestVectorOfStructNotRetainedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestVectorOfStructNotRetainedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -717,108 +508,71 @@ pub struct StrongRootAllocatorTestListNotRetainedTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestListNotRetainedTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestListNotRetainedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let allocator =
-            StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        rt::object!(list = list::<usize, StrongRootAllocatorUsize>::construct_with_usize(&raw const allocator));
+        let allocator = StrongRootAllocatorUsize::new(self.heap());
+        rt::object!(list = list::<usize, StrongRootAllocatorUsize>::construct_with_usize(allocator.p()));
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            )));
-            let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-                10,
-                AllocationType::Old,
-                AllocationHint::new(),
-            ));
-            list::<usize, StrongRootAllocatorUsize>::push_back(
-                list,
-                &mut HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject),
-            );
-            let l = Utils::fixed_array_to_local_direct_handle(h);
-            PersistentBase::reset_with_isolate(
-                &raw mut weak.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(self)));
+            let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
                 ),
-                &raw const l,
             );
-            PersistentBase::set_weak(&raw mut weak.base);
+            list.push_back(Ptr::to(&mut h.ptr()));
+            let l = Utils::fixed_array_to_local_direct_handle(h);
+            weak.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
+                ),
+                l.p(),
+            );
+            weak.set_weak();
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        162,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            162
+        );
     }
 }
 
-pub static STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_strong_root_allocator_test_list_not_retained_test_test_info() {
-    *STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ListNotRetained".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 141)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 141), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 141), UniquePtrStrongRootAllocatorTestListNotRetainedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestListNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestListNotRetainedTest>::new_strong_root_allocator_test_list_not_retained_test())).0) as *mut TestFactoryBase)
+    *STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"ListNotRetained".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 141)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 141), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 141), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestListNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestListNotRetainedTest>::new_strong_root_allocator_test_list_not_retained_test())).0).release().cast())
     };
 }
 
 impl StrongRootAllocatorTestListNotRetainedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -838,15 +592,18 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_LIST_NOT_RETAINED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestListNotRetainedTestVtable {
-        destroy: StrongRootAllocatorTestListNotRetainedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestListNotRetainedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestListNotRetainedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -856,113 +613,71 @@ pub struct StrongRootAllocatorTestSetNotRetainedTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestSetNotRetainedTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestSetNotRetainedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
-        let allocator =
-            StrongRootAllocatorUsize::new(TestWithHeapInternals::heap(this as *const TestWithHeapInternals));
-        rt::object!(
-            SetUsizeStrongRootAllocator,
-            s = SetUsizeStrongRootAllocator::construct_with_value::<*const StrongRootAllocatorUsize>(
-                &raw const allocator
-            )
-        );
+        let allocator = StrongRootAllocatorUsize::new(self.heap());
+        rt::object!(s = SetUsizeStrongRootAllocator::construct_with_value(allocator.p()));
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            )));
-            let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                    this as *const WithInternalIsolateMixinWithCppHeap,
-                ) as *mut FactoryBase<Factory>,
-                10,
-                AllocationType::Old,
-                AllocationHint::new(),
-            ));
-            SetUsizeStrongRootAllocator::insert_usize(
-                s,
-                &mut HeapObject::ptr(h.arrow().arrow().arrow() as *const HeapObject),
-            );
-            let l = Utils::fixed_array_to_local_direct_handle(h);
-            PersistentBase::reset_with_isolate(
-                &raw mut weak.base,
-                WithIsolateMixin::v8_isolate(
-                    this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(self)));
+            let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                    10,
+                    AllocationType::Old,
+                    AllocationHint::new(),
                 ),
-                &raw const l,
             );
-            PersistentBase::set_weak(&raw mut weak.base);
+            s.insert(Ptr::to(&mut h.ptr()));
+            let l = Utils::fixed_array_to_local_direct_handle(h);
+            weak.reset_with_isolate(
+                WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                    self,
+                ),
+                l.p(),
+            );
+            weak.set_weak();
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        187,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            187
+        );
     }
 }
 
-pub static STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_strong_root_allocator_test_set_not_retained_test_test_info() {
-    *STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SetNotRetained".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 165)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 165), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 165), UniquePtrStrongRootAllocatorTestSetNotRetainedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestSetNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestSetNotRetainedTest>::new_strong_root_allocator_test_set_not_retained_test())).0) as *mut TestFactoryBase)
+    *STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"SetNotRetained".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 165)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 165), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 165), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestSetNotRetainedTest>(TestFactoryImpl::<StrongRootAllocatorTestSetNotRetainedTest>::new_strong_root_allocator_test_set_not_retained_test())).0).release().cast())
     };
 }
 
 impl StrongRootAllocatorTestSetNotRetainedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -982,15 +697,18 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_SET_NOT_RETAINED_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestSetNotRetainedTestVtable {
-        destroy: StrongRootAllocatorTestSetNotRetainedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestSetNotRetainedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestSetNotRetainedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1000,171 +718,99 @@ pub struct StrongRootAllocatorTestLocalVectorTest {
     pub base: TestWithHeapInternals,
 }
 
+rt::derives!(StrongRootAllocatorTestLocalVectorTest, base: TestWithHeapInternals);
+
 impl StrongRootAllocatorTestLocalVectorTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::object!(
-            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::i_isolate(
-                this as *const WithIsolateScopeMixin<
-                    WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-                >
-            ))
+            manual_gc_scope = ManualGCScope::construct(WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
+            >::i_isolate(self))
         );
         rt::scoped!(Global<FixedArray>, weak = Global::<FixedArray>::new());
         {
-            let _outer_scope = rt::scoped(HandleScope::new(WithIsolateMixin::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>,
-            )));
+            let _outer_scope = rt::scoped(HandleScope::new(WithIsolateMixin::<
+                WithCppHeap<TestWithPlatform>,
+                { CountersMode::NoCounters as u32 },
+            >::v8_isolate(self)));
             // LocalVector uses the StrongRootAllocator for its backing store.
             rt::scoped!(
                 LocalVector<FixedArray>,
                 v = LocalVector::<FixedArray>::with_n(
-                    WithIsolateMixin::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        self
                     ),
                     10
                 )
             );
             {
                 rt::object!(
-                    inner_scope = EscapableHandleScope::construct(WithIsolateMixin::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >
-                    ))
+                    inner_scope = EscapableHandleScope::construct(WithIsolateMixin::<
+                        WithCppHeap<TestWithPlatform>,
+                        { CountersMode::NoCounters as u32 },
+                    >::v8_isolate(self))
                 );
-                let h = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(
-                        this as *const WithInternalIsolateMixinWithCppHeap,
-                    ) as *mut FactoryBase<Factory>,
-                    10,
-                    AllocationType::Old,
-                    AllocationHint::new(),
-                ));
-                let l = Utils::fixed_array_to_local_direct_handle(h);
-                PersistentBase::reset_with_isolate(
-                    &raw mut weak.base,
-                    WithIsolateMixin::v8_isolate(
-                        this as *const WithIsolateMixin<
-                            WithCppHeap<TestWithPlatform>,
-                            { CountersMode::NoCounters as u32 },
-                        >,
+                let h = <DirectHandle<fixed_array::FixedArray>>::from_handle(
+                    WithInternalIsolateMixinWithCppHeap::factory_test_with_platform(self).new_fixed_array(
+                        10,
+                        AllocationType::Old,
+                        AllocationHint::new(),
                     ),
-                    &raw const l,
                 );
-                PersistentBase::set_weak(&raw mut weak.base);
-                *LocalVector::index(&raw mut v, 7) = EscapableHandleScope::escape(inner_scope, l);
+                let l = Utils::fixed_array_to_local_direct_handle(h);
+                weak.reset_with_isolate(
+                    WithIsolateMixin::<WithCppHeap<TestWithPlatform>, { CountersMode::NoCounters as u32 }>::v8_isolate(
+                        self,
+                    ),
+                    l.p(),
+                );
+                weak.set_weak();
+                *v.index(7).m() = inner_scope.escape(l);
             }
             {
                 rt::object!(
-                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                        TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                    )
+                    no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap())
                 );
-                TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+                self.invoke_major_gc();
             }
-            {
-                rt::scoped!(
-                    AssertionResultExpectation,
-                    gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                        expected_result: false
-                    }
-                );
-                if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, string);
-                        rt::temp!(t_3, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct_string_view(
-                            t_3.p(),
-                            TestPartResultType::NonFatalFailure,
-                            string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                            213,
-                            string::to_basic_string_view({
-                                get_bool_assertion_failure_message(
-                                    t_2.p(),
-                                    &raw const gtest_are_.assertion_result,
-                                    c"weak.IsEmpty()".as_ptr(),
-                                    c"true".as_ptr(),
-                                    c"false".as_ptr(),
-                                );
-                                t_2.live()
-                            }),
-                        );
-                        AssertHelper::assign(t_3.live(), a);
-                    }
-                }
-            }
+            expect_false_2!(
+                weak.is_empty(),
+                c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+                c"weak.IsEmpty()",
+                213
+            );
         }
         {
-            rt::object!(
-                no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(
-                    TestWithHeapInternals::heap(this as *const TestWithHeapInternals)
-                )
-            );
-            TestWithHeapInternals::invoke_major_gc(this as *mut TestWithHeapInternals);
+            rt::object!(no_stack_scanning = DisableConservativeStackScanningScopeForTesting::construct(self.heap()));
+            self.invoke_major_gc();
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(weak.base.base.is_empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/heap/strong-root-allocator-unittest.cc"),
-                        220,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"weak.IsEmpty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true_2!(
+            weak.is_empty(),
+            c"../../test/unittests/heap/strong-root-allocator-unittest.cc",
+            c"weak.IsEmpty()",
+            220
+        );
     }
 }
 
-pub static STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_strong_root_allocator_test_local_vector_test_test_info() {
-    *STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"LocalVector".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 190)).0, get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 190), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".as_ptr(), 190), UniquePtrStrongRootAllocatorTestLocalVectorTest::release(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestLocalVectorTest>(TestFactoryImpl::<StrongRootAllocatorTestLocalVectorTest>::new_strong_root_allocator_test_local_vector_test())).0) as *mut TestFactoryBase)
+    *STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"StrongRootAllocatorTest".p(), rt::zeroed!(allocator<i8>))).0), c"LocalVector".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 190)).0), get_type_id_test_with_heap_internals(), SuiteApiResolver::<TestWithHeapInternals>::get_set_up_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 190), SuiteApiResolver::<TestWithHeapInternals>::get_tear_down_case_or_suite(c"../../test/unittests/heap/strong-root-allocator-unittest.cc".p(), 190), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrStrongRootAllocatorTestLocalVectorTest>(TestFactoryImpl::<StrongRootAllocatorTestLocalVectorTest>::new_strong_root_allocator_test_local_vector_test())).0).release().cast())
     };
 }
 
 impl StrongRootAllocatorTestLocalVectorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithHeapInternals::construct(this as *mut TestWithHeapInternals);
-        *(this as *mut *const rt::Table) = rt::table!(STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithHeapInternals::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithHeapInternals::destroy(this as *mut TestWithHeapInternals); }
+    pub unsafe fn destroy(&self) { TestWithHeapInternals::destroy(self); }
 }
 
 #[repr(C)]
@@ -1184,14 +830,17 @@ pub static STRONG_ROOT_ALLOCATOR_TEST_LOCAL_VECTOR_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StrongRootAllocatorTestLocalVectorTestVtable {
-        destroy: StrongRootAllocatorTestLocalVectorTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StrongRootAllocatorTestLocalVectorTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StrongRootAllocatorTestLocalVectorTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

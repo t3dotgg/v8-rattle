@@ -13,25 +13,26 @@ use crate::imports::__libcpp_verbose_abort;
 use crate::lib::string::{CharTraitsI8, __str_find, __str_find_with_n, __str_rfind};
 use crate::lib::string_view::string_view;
 use crate::src::copies::lib::string::__str_rfind_i8;
+use rt::{Place as _, Ptr, Text as _};
 
 impl string_view {
     #[inline]
-    pub unsafe fn back(self) -> *const i8 {
+    pub unsafe fn back(self) -> Ptr<i8> {
         rt::check!(
             !self.empty(),
             __libcpp_verbose_abort(
                 c"%s".as_ptr(),
                 c"string_view:429: libc++ Hardening assertion !empty() failed: string_view::back(): string is empty\n"
-                    .as_ptr()
+                    .as_ptr() as *mut i8
             )
         );
         self.__data.add(self.__size.wrapping_sub(1))
     }
 
     #[inline]
-    pub unsafe fn remove_suffix(this: *mut Self, __n: usize) {
-        rt::check!(__n <= (*this).size(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:442: libc++ Hardening assertion __n <= size() failed: remove_suffix() can't remove more than size()\n".as_ptr()));
-        (*this).__size = (*this).__size.wrapping_sub(__n);
+    pub unsafe fn remove_suffix(&self, __n: usize) {
+        rt::check!(__n <= self.size(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:442: libc++ Hardening assertion __n <= size() failed: remove_suffix() can't remove more than size()\n".as_ptr() as *mut i8));
+        self.m().__size = self.__size.wrapping_sub(__n);
     }
 
     #[inline]
@@ -58,8 +59,8 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn find_str_2(self, __s: *const i8, __pos: usize) -> usize {
-        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:535: libc++ Hardening assertion __s != nullptr failed: string_view::find(): received nullptr\n".as_ptr()));
+    pub unsafe fn find_str_2(self, __s: Ptr<i8>, __pos: usize) -> usize {
+        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:535: libc++ Hardening assertion __s != nullptr failed: string_view::find(): received nullptr\n".as_ptr() as *mut i8));
         __str_find_with_n::<_, CharTraitsI8>(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
     }
 
@@ -69,8 +70,8 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn rfind_str_2(self, __s: *const i8, __pos: usize) -> usize {
-        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:560: libc++ Hardening assertion __s != nullptr failed: string_view::rfind(): received nullptr\n".as_ptr()));
+    pub unsafe fn rfind_str_2(self, __s: Ptr<i8>, __pos: usize) -> usize {
+        rt::check!(!__s.is_null(), __libcpp_verbose_abort(c"%s".as_ptr(), c"string_view:560: libc++ Hardening assertion __s != nullptr failed: string_view::rfind(): received nullptr\n".as_ptr() as *mut i8));
         __str_rfind_i8(self.data(), self.size(), __s, __pos, CharTraitsI8::length_2(__s))
     }
 
@@ -83,5 +84,5 @@ impl string_view {
     }
 
     #[inline]
-    pub unsafe fn starts_with_str_2(self, __s: *const i8) -> bool { self.starts_with_2(Self::from_value(__s)) }
+    pub unsafe fn starts_with_str_2(self, __s: Ptr<i8>) -> bool { self.starts_with_2(Self::from_value(__s)) }
 }

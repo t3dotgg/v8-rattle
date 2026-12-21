@@ -9,9 +9,11 @@
 //
 // From third_party/libc++/src/include/typeinfo
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct type_info {
-    pub vptr: *const rt::Table,
-    pub __type_name: *const i8,
+    pub vptr: Ptr<rt::Table>,
+    pub __type_name: Ptr<i8>,
 }

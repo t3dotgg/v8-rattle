@@ -9,10 +9,10 @@ use super::*;
 use crate::include::v8_inspector::V8InspectorClientVtable;
 
 impl V8DebuggerBarrier {
-    pub unsafe fn destroy(this: *mut Self) {
-        ((**((*this).m_client as *const *const V8InspectorClientVtable)).run_if_waiting_for_debugger)(
-            (*this).m_client,
-            (*this).m_context_group_id,
+    pub unsafe fn destroy(&self) {
+        ((*self.m_client.cast::<Ptr<V8InspectorClientVtable>>()).run_if_waiting_for_debugger)(
+            self.m_client.raw(),
+            self.m_context_group_id,
         );
     }
 }

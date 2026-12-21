@@ -14,17 +14,13 @@ use crate::lib::memory::{
     UniquePtrDebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest,
     UniquePtrDebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest, allocator, make_unique,
 };
-use crate::lib::optional::{__optional_storage_base, optional};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::common::globals::ScopeType;
 use crate::src::debug::debug_block_list::{calculate_scope_block_list, ensure_locals_block_list};
-use crate::src::debug::debug_scope_info::{DebugScriptScope, ensure_debug_script_scope_info, find_closure_scope_i32};
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::{DirectHandle, direct_handle_tagged};
-use crate::src::heap::factory::Factory;
+use crate::src::debug::debug_scope_info::{ensure_debug_script_scope_info, find_closure_scope_i32};
+use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
 use crate::src::objects::casting::cast;
-use crate::src::objects::hash_table::HashTableBase;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::hole::TheHole;
 use crate::src::objects::js_function::JSFunction;
@@ -32,25 +28,21 @@ use crate::src::objects::objects::{Object, is_string_set_heap_object};
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
+use crate::src::objects::string::String;
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::tagged::Tagged;
 use crate::src::objects::union::Union;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_debug_block_list_test;
 use crate::test_::unittests::test_utils::TestWithNativeContext;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true_4, expect_false_3, expect_true_3,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, expect_eq_2, expect_eq_3, expect_false, expect_false_2,
+    expect_true,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -58,39 +50,31 @@ pub struct DebugBlockListTest {
     pub base: TestWithNativeContext,
 }
 
+rt::derives!(DebugBlockListTest, base: TestWithNativeContext);
+
 impl DebugBlockListTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContext::construct_test_with_context(this as *mut TestWithNativeContext);
-        *(this as *mut *const rt::Table) = rt::table!(DEBUG_BLOCK_LIST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContext::construct_test_with_context(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(DEBUG_BLOCK_LIST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContext::destroy_test_with_context(this as *mut TestWithNativeContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContext::destroy(self); }
 
     #[inline]
-    pub unsafe fn get_shared_function_info(this: *mut Self, name: *const i8) -> DirectHandle<SharedFunctionInfo> {
-        let val = DirectHandle::from_handle(TestWithNativeContext::run_js(this as *mut TestWithNativeContext, name));
+    pub unsafe fn get_shared_function_info(&self, name: Ptr<i8>) -> DirectHandle<SharedFunctionInfo> {
+        let val = DirectHandle::<Object, Handle<Object>>::from_handle(self.run_js(name));
         let func = cast::<JSFunction, Object, _, DirectHandle<JSFunction>>(val);
-        direct_handle_tagged::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
-            JSFunction::shared(func.arrow().arrow().arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-        )
+        direct_handle_tagged(func.shared(), self.isolate())
     }
 
     #[inline]
-    pub unsafe fn has_in_block_list(this: *mut Self, blocklist: DirectHandle<StringSet>, name: *const i8) -> bool {
-        let str_ = DirectHandle::from_handle(Factory::internalize_utf8_string(
-            Isolate::factory(TestWithNativeContext::isolate(this as *const TestWithNativeContext)),
-            string_view::from_value(name),
-        ));
-        StringSet::has(
-            blocklist.arrow().arrow().arrow(),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            str_,
-        )
+    pub unsafe fn has_in_block_list(&self, blocklist: DirectHandle<StringSet>, name: Ptr<i8>) -> bool {
+        let str_ = <DirectHandle<String>>::from_handle(
+            self.isolate().factory().internalize_utf8_string(string_view::from_value(name)),
+        );
+        blocklist.has(self.isolate(), str_)
     }
 }
 
@@ -110,15 +94,18 @@ pub static DEBUG_BLOCK_LIST_TEST_VTABLE: rt::Const<(rt::VTable<DebugBlockListTes
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: DebugBlockListTestVtable {
-            destroy: DebugBlockListTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                DebugBlockListTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -128,287 +115,92 @@ pub struct DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest {
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function f(a) {\n      let local = 1;\n      return a + local;\n    }\n    function empty() {}\n    var arrow = () => {};\n  ".as_ptr());
-        let sfi = DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"f".as_ptr());
-        let blocklist =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), sfi);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"blocklist->NumberOfElements()".as_ptr(),
-                c"3u".as_ptr(),
-                &HashTableBase::number_of_elements(blocklist.arrow().arrow() as *const HashTableBase),
-                &3,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                        49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(blocklist),
-                        c"a".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        50,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(blocklist, \"a\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(blocklist),
-                        c"local".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        51,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(blocklist, \"local\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_true_3!(
-            DebugBlockListTest::has_in_block_list(
-                this as *mut DebugBlockListTest,
-                DirectHandle::from_handle(blocklist),
-                c"this".as_ptr()
-            ),
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function f(a) {\n      let local = 1;\n      return a + local;\n    }\n    function empty() {}\n    var arrow = () => {};\n  ".p());
+        let sfi = self.get_shared_function_info(c"f".p());
+        let blocklist = ensure_locals_block_list(self.isolate(), sfi);
+        expect_eq_3!(
+            Ptr::to(&mut blocklist.number_of_elements()),
+            Ptr::to(&mut 3),
+            c"blocklist->NumberOfElements()",
+            c"3u",
             c"../../test/unittests/debug/debug-block-list-unittest.cc",
-            c"HasInBlockList(blocklist, \"this\")"
+            49
         );
-        let empty_sfi =
-            DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"empty".as_ptr());
-        let empty_bl =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), empty_sfi);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"empty_bl->NumberOfElements()".as_ptr(),
-                c"1u".as_ptr(),
-                &HashTableBase::number_of_elements(empty_bl.arrow().arrow() as *const HashTableBase),
-                &1,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                        56,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(empty_bl),
-                        c"this".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        57,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(empty_bl, \"this\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let arrow_sfi =
-            DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"arrow".as_ptr());
-        let arrow_bl =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), arrow_sfi);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"arrow_bl->NumberOfElements()".as_ptr(),
-                c"0u".as_ptr(),
-                &HashTableBase::number_of_elements(arrow_bl.arrow().arrow() as *const HashTableBase),
-                &0,
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                        61,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(arrow_bl),
-                        c"this".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        62,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(arrow_bl, \"this\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(blocklist), c"a".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(blocklist, \"a\")",
+            50
+        );
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(blocklist), c"local".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(blocklist, \"local\")",
+            51
+        );
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(blocklist), c"this".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(blocklist, \"this\")",
+            52
+        );
+        let empty_sfi = self.get_shared_function_info(c"empty".p());
+        let empty_bl = ensure_locals_block_list(self.isolate(), empty_sfi);
+        expect_eq_3!(
+            Ptr::to(&mut empty_bl.number_of_elements()),
+            Ptr::to(&mut 1),
+            c"empty_bl->NumberOfElements()",
+            c"1u",
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            56
+        );
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(empty_bl), c"this".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(empty_bl, \"this\")",
+            57
+        );
+        let arrow_sfi = self.get_shared_function_info(c"arrow".p());
+        let arrow_bl = ensure_locals_block_list(self.isolate(), arrow_sfi);
+        expect_eq_3!(
+            Ptr::to(&mut arrow_bl.number_of_elements()),
+            Ptr::to(&mut 0),
+            c"arrow_bl->NumberOfElements()",
+            c"0u",
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            61
+        );
+        expect_false_2!(
+            self.has_in_block_list(DirectHandle::from_handle(arrow_bl), c"this".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(arrow_bl, \"this\")",
+            62
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"TopLevelFunctionCollectsOwnStackLocals".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 37)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 37), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 37), UniquePtrDebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest>(TestFactoryImpl::<DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest>::new_debug_block_list_test_top_level_function_collects_own_stack_locals_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"TopLevelFunctionCollectsOwnStackLocals".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 37)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 37), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 37), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest>(TestFactoryImpl::<DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest>::new_debug_block_list_test_top_level_function_collects_own_stack_locals_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DEBUG_BLOCK_LIST_TEST_TOP_LEVEL_FUNCTION_COLLECTS_OWN_STACK_LOCALS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DEBUG_BLOCK_LIST_TEST_TOP_LEVEL_FUNCTION_COLLECTS_OWN_STACK_LOCALS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -430,15 +222,18 @@ pub static DEBUG_BLOCK_LIST_TEST_TOP_LEVEL_FUNCTION_COLLECTS_OWN_STACK_LOCALS_TE
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTestVtable {
-        destroy: DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DebugBlockListTestTopLevelFunctionCollectsOwnStackLocalsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -448,361 +243,96 @@ pub struct DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterT
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function outer(param_stack, param_ctx) {\n      let stack_let = 1;\n      var stack_var = 2;\n      let ctx_let = 3;\n      return function inner(inner_stack) {\n        return param_ctx + ctx_let + inner_stack;\n      };\n    }\n    var inner_fn = outer(10, 20);\n  ".as_ptr());
-        let inner_sfi =
-            DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let inner_bl =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_bl),
-                        c"inner_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        81,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_bl, \"inner_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_bl),
-                        c"param_stack".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        82,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_bl, \"param_stack\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let outer_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(SharedFunctionInfo::scope_info(inner_sfi.arrow().arrow().arrow()).arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function outer(param_stack, param_ctx) {\n      let stack_let = 1;\n      var stack_var = 2;\n      let ctx_let = 3;\n      return function inner(inner_stack) {\n        return param_ctx + ctx_let + inner_stack;\n      };\n    }\n    var inner_fn = outer(10, 20);\n  ".p());
+        let inner_sfi = self.get_shared_function_info(c"inner_fn".p());
+        let inner_bl = ensure_locals_block_list(self.isolate(), inner_sfi);
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_bl), c"inner_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_bl, \"inner_stack\")",
+            81
         );
-        let maybe_outer_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            outer_scope_info,
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_bl), c"param_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_bl, \"param_stack\")",
+            82
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_string_set_heap_object(maybe_outer_bl.base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        88,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsStringSet(maybe_outer_bl)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let outer_bl = DirectHandle::with_object(
+        let outer_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(inner_sfi.scope_info().outer_scope_info_2(), self.isolate());
+        let maybe_outer_bl = self.isolate().locals_block_list_cache_get(outer_scope_info);
+        assert_true!(
+            is_string_set_heap_object(maybe_outer_bl.base),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"IsStringSet(maybe_outer_bl)",
+            88
+        );
+        let outer_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_outer_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
         // Stack-allocated outer variables and parameters must be in outer's
         // blocklist.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"param_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        93,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"param_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"stack_let".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        94,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"stack_let\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"stack_var".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        95,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"stack_var\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(outer_bl, c"param_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"param_stack\")",
+            93
+        );
+        expect_true!(
+            self.has_in_block_list(outer_bl, c"stack_let".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"stack_let\")",
+            94
+        );
+        expect_true!(
+            self.has_in_block_list(outer_bl, c"stack_var".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"stack_var\")",
+            95
+        );
         // Context-allocated outer variables and parameters must not be in the
         // blocklist.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"param_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        99,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"param_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"ctx_let".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        100,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"ctx_let\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            self.has_in_block_list(outer_bl, c"param_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"param_ctx\")",
+            99
+        );
+        expect_false_2!(
+            self.has_in_block_list(outer_bl, c"ctx_let".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"ctx_let\")",
+            100
+        );
     }
 }
 
 pub static DEBUG_BLOCK_LIST_TEST_COLLECTS_STACK_ALLOCATED_LOCALS_AND_PARAMETERS_FROM_OUTER_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_debug_block_list_test_collects_stack_allocated_locals_and_parameters_from_outer_test_test_info() {
-    *DEBUG_BLOCK_LIST_TEST_COLLECTS_STACK_ALLOCATED_LOCALS_AND_PARAMETERS_FROM_OUTER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CollectsStackAllocatedLocalsAndParametersFromOuter".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 65)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 65), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 65), UniquePtrDebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest>(TestFactoryImpl::<DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest>::new_debug_block_list_test_collects_stack_allocated_locals_and_parameters_from_outer_test())).0) as *mut TestFactoryBase)
+    *DEBUG_BLOCK_LIST_TEST_COLLECTS_STACK_ALLOCATED_LOCALS_AND_PARAMETERS_FROM_OUTER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"CollectsStackAllocatedLocalsAndParametersFromOuter".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 65)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 65), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 65), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest>(TestFactoryImpl::<DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest>::new_debug_block_list_test_collects_stack_allocated_locals_and_parameters_from_outer_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DEBUG_BLOCK_LIST_TEST_COLLECTS_STACK_ALLOCATED_LOCALS_AND_PARAMETERS_FROM_OUTER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            DEBUG_BLOCK_LIST_TEST_COLLECTS_STACK_ALLOCATED_LOCALS_AND_PARAMETERS_FROM_OUTER_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -824,15 +354,18 @@ pub static DEBUG_BLOCK_LIST_TEST_COLLECTS_STACK_ALLOCATED_LOCALS_AND_PARAMETERS_
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTestVtable {
-        destroy: DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DebugBlockListTestCollectsStackAllocatedLocalsAndParametersFromOuterTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -842,633 +375,160 @@ pub struct DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function grandOuter(go_stack, go_ctx) {\n      let go_local = 1;\n      return function middle(mid_stack, mid_ctx) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          let block_ctx = 4;\n          return function inner(in_stack) {\n            return go_ctx + mid_ctx + block_ctx + in_stack;\n          };\n        }\n      };\n    }\n    var inner_fn = grandOuter(1, 2)(3, 4);\n  ".as_ptr());
-        let inner_sfi =
-            DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let inner_blocklist =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function grandOuter(go_stack, go_ctx) {\n      let go_local = 1;\n      return function middle(mid_stack, mid_ctx) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          let block_ctx = 4;\n          return function inner(in_stack) {\n            return go_ctx + mid_ctx + block_ctx + in_stack;\n          };\n        }\n      };\n    }\n    var inner_fn = grandOuter(1, 2)(3, 4);\n  ".p());
+        let inner_sfi = self.get_shared_function_info(c"inner_fn".p());
+        let inner_blocklist = ensure_locals_block_list(self.isolate(), inner_sfi);
         // 1. `inner`'s blocklist covers [inner, block) -> `in_stack`.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"in_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        127,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"in_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_false_3!(
-            DebugBlockListTest::has_in_block_list(
-                this as *mut DebugBlockListTest,
-                DirectHandle::from_handle(inner_blocklist),
-                c"block_stack".as_ptr()
-            ),
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"in_stack".p()),
             c"../../test/unittests/debug/debug-block-list-unittest.cc",
-            c"HasInBlockList(inner_blocklist, \"block_stack\")"
+            c"HasInBlockList(inner_blocklist, \"in_stack\")",
+            127
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"block_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        129,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"block_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"block_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"block_stack\")",
+            128
+        );
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"block_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"block_ctx\")",
+            129
+        );
         // 2. `block`'s ScopeInfo is `inner->scope_info()->OuterScopeInfo()`.
         // Its blocklist covers [block, middle) -> `block_stack`.
-        let block_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(SharedFunctionInfo::scope_info(inner_sfi.arrow().arrow().arrow()).arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-        );
-        let maybe_block_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            block_scope_info,
-        );
-        assert_true_4!(
+        let block_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(inner_sfi.scope_info().outer_scope_info_2(), self.isolate());
+        let maybe_block_bl = self.isolate().locals_block_list_cache_get(block_scope_info);
+        assert_true!(
             is_string_set_heap_object(maybe_block_bl.base),
             c"../../test/unittests/debug/debug-block-list-unittest.cc",
-            c"IsStringSet(maybe_block_bl)"
+            c"IsStringSet(maybe_block_bl)",
+            137
         );
-        let block_bl = DirectHandle::with_object(
+        let block_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_block_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        block_bl,
-                        c"block_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        139,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(block_bl, \"block_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        block_bl,
-                        c"block_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        140,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(block_bl, \"block_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        block_bl,
-                        c"mid_stack".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        141,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(block_bl, \"mid_stack\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(block_bl, c"block_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(block_bl, \"block_stack\")",
+            139
+        );
+        expect_false!(
+            self.has_in_block_list(block_bl, c"block_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(block_bl, \"block_ctx\")",
+            140
+        );
+        expect_false!(
+            self.has_in_block_list(block_bl, c"mid_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(block_bl, \"mid_stack\")",
+            141
+        );
         // 3. `middle`'s ScopeInfo is `block_scope_info->OuterScopeInfo()`.
         // Its blocklist covers [middle, grandOuter) -> `mid_stack` and `mid_local`.
-        let mid_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(block_scope_info.arrow().arrow().arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let mid_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(block_scope_info.outer_scope_info_2(), self.isolate());
+        let maybe_mid_bl = self.isolate().locals_block_list_cache_get(mid_scope_info);
+        assert_true!(
+            is_string_set_heap_object(maybe_mid_bl.base),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"IsStringSet(maybe_mid_bl)",
+            149
         );
-        let maybe_mid_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            mid_scope_info,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_string_set_heap_object(maybe_mid_bl.base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        149,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsStringSet(maybe_mid_bl)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let mid_bl = DirectHandle::with_object(
+        let mid_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_mid_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        mid_bl,
-                        c"mid_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        151,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(mid_bl, \"mid_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        mid_bl,
-                        c"mid_local".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        152,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(mid_bl, \"mid_local\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        mid_bl,
-                        c"mid_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        153,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(mid_bl, \"mid_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        mid_bl,
-                        c"go_stack".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        154,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(mid_bl, \"go_stack\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(mid_bl, c"mid_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(mid_bl, \"mid_stack\")",
+            151
+        );
+        expect_true!(
+            self.has_in_block_list(mid_bl, c"mid_local".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(mid_bl, \"mid_local\")",
+            152
+        );
+        expect_false!(
+            self.has_in_block_list(mid_bl, c"mid_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(mid_bl, \"mid_ctx\")",
+            153
+        );
+        expect_false!(
+            self.has_in_block_list(mid_bl, c"go_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(mid_bl, \"go_stack\")",
+            154
+        );
         // 4. `grandOuter`'s ScopeInfo is `mid_scope_info->OuterScopeInfo()`.
         // Its blocklist covers [grandOuter, script) -> `go_stack` and `go_local`.
-        let go_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(mid_scope_info.arrow().arrow().arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let go_scope_info = <DirectHandle<ScopeInfo>>::with_object(mid_scope_info.outer_scope_info_2(), self.isolate());
+        let maybe_go_bl = self.isolate().locals_block_list_cache_get(go_scope_info);
+        assert_true!(
+            is_string_set_heap_object(maybe_go_bl.base),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"IsStringSet(maybe_go_bl)",
+            162
         );
-        let maybe_go_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            go_scope_info,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_string_set_heap_object(maybe_go_bl.base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        162,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsStringSet(maybe_go_bl)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let go_bl = DirectHandle::with_object(
+        let go_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_go_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        go_bl,
-                        c"go_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        164,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(go_bl, \"go_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        go_bl,
-                        c"go_local".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        165,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(go_bl, \"go_local\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        go_bl,
-                        c"go_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        166,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(go_bl, \"go_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(go_bl, c"go_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(go_bl, \"go_stack\")",
+            164
+        );
+        expect_true!(
+            self.has_in_block_list(go_bl, c"go_local".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(go_bl, \"go_local\")",
+            165
+        );
+        expect_false_2!(
+            self.has_in_block_list(go_bl, c"go_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(go_bl, \"go_ctx\")",
+            166
+        );
     }
 }
 
 pub static DEBUG_BLOCK_LIST_TEST_SPLITS_BLOCK_LISTS_ACROSS_MULTIPLE_CONTEXT_BOUNDARIES_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_debug_block_list_test_splits_block_lists_across_multiple_context_boundaries_test_test_info() {
-    *DEBUG_BLOCK_LIST_TEST_SPLITS_BLOCK_LISTS_ACROSS_MULTIPLE_CONTEXT_BOUNDARIES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SplitsBlockListsAcrossMultipleContextBoundaries".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 103)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 103), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 103), UniquePtrDebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest>(TestFactoryImpl::<DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest>::new_debug_block_list_test_splits_block_lists_across_multiple_context_boundaries_test())).0) as *mut TestFactoryBase)
+    *DEBUG_BLOCK_LIST_TEST_SPLITS_BLOCK_LISTS_ACROSS_MULTIPLE_CONTEXT_BOUNDARIES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"SplitsBlockListsAcrossMultipleContextBoundaries".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 103)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 103), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 103), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest>(TestFactoryImpl::<DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest>::new_debug_block_list_test_splits_block_lists_across_multiple_context_boundaries_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DEBUG_BLOCK_LIST_TEST_SPLITS_BLOCK_LISTS_ACROSS_MULTIPLE_CONTEXT_BOUNDARIES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            DEBUG_BLOCK_LIST_TEST_SPLITS_BLOCK_LISTS_ACROSS_MULTIPLE_CONTEXT_BOUNDARIES_TEST_VTABLE
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1490,15 +550,18 @@ pub static DEBUG_BLOCK_LIST_TEST_SPLITS_BLOCK_LISTS_ACROSS_MULTIPLE_CONTEXT_BOUN
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTestVtable {
-        destroy: DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DebugBlockListTestSplitsBlockListsAcrossMultipleContextBoundariesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1508,400 +571,101 @@ pub struct DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest {
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function outer(outer_ctx) {\n      let outer_stack = 1;\n      function middleNoContext(mid_stack) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          return function inner(in_stack) {\n            return outer_ctx + in_stack;\n          };\n        }\n      }\n      return middleNoContext(10);\n    }\n    var inner_fn = outer(42);\n  ".as_ptr());
-        let inner_sfi =
-            DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let inner_blocklist =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function outer(outer_ctx) {\n      let outer_stack = 1;\n      function middleNoContext(mid_stack) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          return function inner(in_stack) {\n            return outer_ctx + in_stack;\n          };\n        }\n      }\n      return middleNoContext(10);\n    }\n    var inner_fn = outer(42);\n  ".p());
+        let inner_sfi = self.get_shared_function_info(c"inner_fn".p());
+        let inner_blocklist = ensure_locals_block_list(self.isolate(), inner_sfi);
         // Neither `block` nor `middleNoContext` allocates a context, so `inner`'s
         // blocklist [inner, outer) accumulates stack variables from `inner`,
         // `block`, and `middleNoContext`.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"in_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        195,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"in_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"block_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        196,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"block_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"mid_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        197,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"mid_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"mid_local".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        198,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"mid_local\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"outer_stack".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        199,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"outer_stack\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(inner_blocklist),
-                        c"outer_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        200,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(inner_blocklist, \"outer_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"in_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"in_stack\")",
+            195
+        );
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"block_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"block_stack\")",
+            196
+        );
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"mid_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"mid_stack\")",
+            197
+        );
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"mid_local".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"mid_local\")",
+            198
+        );
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"outer_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"outer_stack\")",
+            199
+        );
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(inner_blocklist), c"outer_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(inner_blocklist, \"outer_ctx\")",
+            200
+        );
         // `outer`'s blocklist [outer, script) contains `outer_stack`.
-        let outer_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(SharedFunctionInfo::scope_info(inner_sfi.arrow().arrow().arrow()).arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let outer_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(inner_sfi.scope_info().outer_scope_info_2(), self.isolate());
+        let maybe_outer_bl = self.isolate().locals_block_list_cache_get(outer_scope_info);
+        assert_true!(
+            is_string_set_heap_object(maybe_outer_bl.base),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"IsStringSet(maybe_outer_bl)",
+            207
         );
-        let maybe_outer_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            outer_scope_info,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_string_set_heap_object(maybe_outer_bl.base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        207,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsStringSet(maybe_outer_bl)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let outer_bl = DirectHandle::with_object(
+        let outer_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_outer_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"outer_stack".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        209,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"outer_stack\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        outer_bl,
-                        c"outer_ctx".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        210,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(outer_bl, \"outer_ctx\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(outer_bl, c"outer_stack".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"outer_stack\")",
+            209
+        );
+        expect_false_2!(
+            self.has_in_block_list(outer_bl, c"outer_ctx".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(outer_bl, \"outer_ctx\")",
+            210
+        );
     }
 }
 
 pub static DEBUG_BLOCK_LIST_TEST_ACCUMULATES_THROUGH_NON_CONTEXT_ALLOCATING_SCOPES_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_debug_block_list_test_accumulates_through_non_context_allocating_scopes_test_test_info() {
-    *DEBUG_BLOCK_LIST_TEST_ACCUMULATES_THROUGH_NON_CONTEXT_ALLOCATING_SCOPES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AccumulatesThroughNonContextAllocatingScopes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 169)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 169), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 169), UniquePtrDebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest>(TestFactoryImpl::<DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest>::new_debug_block_list_test_accumulates_through_non_context_allocating_scopes_test())).0) as *mut TestFactoryBase)
+    *DEBUG_BLOCK_LIST_TEST_ACCUMULATES_THROUGH_NON_CONTEXT_ALLOCATING_SCOPES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"AccumulatesThroughNonContextAllocatingScopes".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 169)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 169), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 169), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest>(TestFactoryImpl::<DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest>::new_debug_block_list_test_accumulates_through_non_context_allocating_scopes_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DEBUG_BLOCK_LIST_TEST_ACCUMULATES_THROUGH_NON_CONTEXT_ALLOCATING_SCOPES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DEBUG_BLOCK_LIST_TEST_ACCUMULATES_THROUGH_NON_CONTEXT_ALLOCATING_SCOPES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1923,15 +687,18 @@ pub static DEBUG_BLOCK_LIST_TEST_ACCUMULATES_THROUGH_NON_CONTEXT_ALLOCATING_SCOP
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTestVtable {
-        destroy: DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DebugBlockListTestAccumulatesThroughNonContextAllocatingScopesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1941,64 +708,46 @@ pub struct DebugBlockListTestCachesResultOnSubsequentCallsTest {
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestCachesResultOnSubsequentCallsTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestCachesResultOnSubsequentCallsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function outer(a) {\n      let b = 1;\n      return function inner() { return a; };\n    }\n    var inner_fn = outer(1);\n  ".as_ptr());
-        let inner_sfi =
-            DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
-        let first =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
-        let second =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), inner_sfi);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"*first".as_ptr(),
-                c"*second".as_ptr(),
-                &first.deref(),
-                &second.deref(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
-                        226,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function outer(a) {\n      let b = 1;\n      return function inner() { return a; };\n    }\n    var inner_fn = outer(1);\n  ".p());
+        let inner_sfi = self.get_shared_function_info(c"inner_fn".p());
+        let first = ensure_locals_block_list(self.isolate(), inner_sfi);
+        let second = ensure_locals_block_list(self.isolate(), inner_sfi);
+        expect_eq_2!(
+            Ptr::to(&mut first.deref()),
+            Ptr::to(&mut second.deref()),
+            Tagged<StringSet>,
+            Tagged<StringSet>,
+            c"*first",
+            c"*second",
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            226
+        );
     }
 }
 
-pub static DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_debug_block_list_test_caches_result_on_subsequent_calls_test_test_info() {
-    *DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"CachesResultOnSubsequentCalls".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 213)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 213), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 213), UniquePtrDebugBlockListTestCachesResultOnSubsequentCallsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestCachesResultOnSubsequentCallsTest>(TestFactoryImpl::<DebugBlockListTestCachesResultOnSubsequentCallsTest>::new_debug_block_list_test_caches_result_on_subsequent_calls_test())).0) as *mut TestFactoryBase)
+    *DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"CachesResultOnSubsequentCalls".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 213)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 213), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 213), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestCachesResultOnSubsequentCallsTest>(TestFactoryImpl::<DebugBlockListTestCachesResultOnSubsequentCallsTest>::new_debug_block_list_test_caches_result_on_subsequent_calls_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestCachesResultOnSubsequentCallsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2019,15 +768,18 @@ pub static DEBUG_BLOCK_LIST_TEST_CACHES_RESULT_ON_SUBSEQUENT_CALLS_TEST_VTABLE: 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebugBlockListTestCachesResultOnSubsequentCallsTestVtable {
-        destroy: DebugBlockListTestCachesResultOnSubsequentCallsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugBlockListTestCachesResultOnSubsequentCallsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DebugBlockListTestCachesResultOnSubsequentCallsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2037,317 +789,85 @@ pub struct DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest {
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n      }\n      return function g() {};\n    }\n    var g_fn = f();\n  ".as_ptr());
-        let g_sfi = DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"g_fn".as_ptr());
-        let g_bl =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), g_sfi);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(g_bl),
-                        c"a".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        245,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(g_bl, \"a\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(g_bl),
-                        c"b".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        246,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(g_bl, \"b\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(g_bl),
-                        c"c".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        247,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(g_bl, \"c\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let f_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(SharedFunctionInfo::scope_info(g_sfi.arrow().arrow().arrow()).arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n      }\n      return function g() {};\n    }\n    var g_fn = f();\n  ".p());
+        let g_sfi = self.get_shared_function_info(c"g_fn".p());
+        let g_bl = ensure_locals_block_list(self.isolate(), g_sfi);
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(g_bl), c"a".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(g_bl, \"a\")",
+            245
         );
-        let maybe_f_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            f_scope_info,
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(g_bl), c"b".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(g_bl, \"b\")",
+            246
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_string_set_heap_object(maybe_f_bl.base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        253,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsStringSet(maybe_f_bl)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let f_bl = DirectHandle::with_object(
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(g_bl), c"c".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(g_bl, \"c\")",
+            247
+        );
+        let f_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(g_sfi.scope_info().outer_scope_info_2(), self.isolate());
+        let maybe_f_bl = self.isolate().locals_block_list_cache_get(f_scope_info);
+        assert_true!(
+            is_string_set_heap_object(maybe_f_bl.base),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"IsStringSet(maybe_f_bl)",
+            253
+        );
+        let f_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_f_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        f_bl,
-                        c"a".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        255,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(f_bl, \"a\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        f_bl,
-                        c"b".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        256,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(f_bl, \"b\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        f_bl,
-                        c"c".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        257,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(f_bl, \"c\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(f_bl, c"a".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(f_bl, \"a\")",
+            255
+        );
+        expect_false!(
+            self.has_in_block_list(f_bl, c"b".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(f_bl, \"b\")",
+            256
+        );
+        expect_false_2!(
+            self.has_in_block_list(f_bl, c"c".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(f_bl, \"c\")",
+            257
+        );
     }
 }
 
 pub static DEBUG_BLOCK_LIST_TEST_SIBLING_INNER_BLOCK_NOT_INCLUDED_IN_BLOCK_LISTS_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_debug_block_list_test_sibling_inner_block_not_included_in_block_lists_test_test_info() {
-    *DEBUG_BLOCK_LIST_TEST_SIBLING_INNER_BLOCK_NOT_INCLUDED_IN_BLOCK_LISTS_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SiblingInnerBlockNotIncludedInBlockLists".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 229)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 229), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 229), UniquePtrDebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest>(TestFactoryImpl::<DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest>::new_debug_block_list_test_sibling_inner_block_not_included_in_block_lists_test())).0) as *mut TestFactoryBase)
+    *DEBUG_BLOCK_LIST_TEST_SIBLING_INNER_BLOCK_NOT_INCLUDED_IN_BLOCK_LISTS_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"SiblingInnerBlockNotIncludedInBlockLists".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 229)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 229), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 229), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest>(TestFactoryImpl::<DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest>::new_debug_block_list_test_sibling_inner_block_not_included_in_block_lists_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(DEBUG_BLOCK_LIST_TEST_SIBLING_INNER_BLOCK_NOT_INCLUDED_IN_BLOCK_LISTS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(DEBUG_BLOCK_LIST_TEST_SIBLING_INNER_BLOCK_NOT_INCLUDED_IN_BLOCK_LISTS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2369,15 +889,18 @@ pub static DEBUG_BLOCK_LIST_TEST_SIBLING_INNER_BLOCK_NOT_INCLUDED_IN_BLOCK_LISTS
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTestVtable {
-        destroy: DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: DebugBlockListTestSiblingInnerBlockNotIncludedInBlockListsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2387,569 +910,137 @@ pub struct DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCal
     pub base: DebugBlockListTest,
 }
 
+rt::derives!(DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest, base: DebugBlockListTest);
+
 impl DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        TestWithNativeContext::run_js(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n        return function g() {};\n      }\n    }\n    var g_fn = f();\n  ".as_ptr());
-        let g_sfi = DebugBlockListTest::get_shared_function_info(this as *mut DebugBlockListTest, c"g_fn".as_ptr());
-        let g_bl =
-            ensure_locals_block_list(TestWithNativeContext::isolate(this as *const TestWithNativeContext), g_sfi);
+    pub unsafe fn test_body(&self) {
+        self.run_js(c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n        return function g() {};\n      }\n    }\n    var g_fn = f();\n  ".p());
+        let g_sfi = self.get_shared_function_info(c"g_fn".p());
+        let g_bl = ensure_locals_block_list(self.isolate(), g_sfi);
         // `g`'s blocklist [g, f) contains `c` from the enclosing inner block,
         // but not `a` or `b` from `f`.
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(g_bl),
-                        c"c".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        281,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(g_bl, \"c\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(g_bl),
-                        c"a".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        282,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(g_bl, \"a\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(g_bl),
-                        c"b".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        283,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(g_bl, \"b\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(g_bl), c"c".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(g_bl, \"c\")",
+            281
+        );
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(g_bl), c"a".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(g_bl, \"a\")",
+            282
+        );
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(g_bl), c"b".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(g_bl, \"b\")",
+            283
+        );
         // `f`'s blocklist [f, script) contains `a`, and must NOT contain `c` from
         // the inner block.
-        let f_scope_info = DirectHandle::with_object(
-            ScopeInfo::outer_scope_info_2(SharedFunctionInfo::scope_info(g_sfi.arrow().arrow().arrow()).arrow()),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let f_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(g_sfi.scope_info().outer_scope_info_2(), self.isolate());
+        let maybe_f_bl = self.isolate().locals_block_list_cache_get(f_scope_info);
+        assert_true!(
+            is_string_set_heap_object(maybe_f_bl.base),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"IsStringSet(maybe_f_bl)",
+            291
         );
-        let maybe_f_bl = Isolate::locals_block_list_cache_get(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            f_scope_info,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(is_string_set_heap_object(maybe_f_bl.base)),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        291,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"IsStringSet(maybe_f_bl)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let f_bl = DirectHandle::with_object(
+        let f_bl = <DirectHandle<StringSet>>::with_object(
             cast::<StringSet, Union<TheHole, StringSet>, _, Tagged<StringSet>>(maybe_f_bl),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            self.isolate(),
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        f_bl,
-                        c"a".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        293,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(f_bl, \"a\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        f_bl,
-                        c"b".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        294,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(f_bl, \"b\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        f_bl,
-                        c"c".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        295,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(f_bl, \"c\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        expect_true!(
+            self.has_in_block_list(f_bl, c"a".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(f_bl, \"a\")",
+            293
+        );
+        expect_false!(
+            self.has_in_block_list(f_bl, c"b".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(f_bl, \"b\")",
+            294
+        );
+        expect_false!(
+            self.has_in_block_list(f_bl, c"c".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(f_bl, \"c\")",
+            295
+        );
         // Verify `calculate_scope_block_list` on the inner block scope directly.
-        let script = DirectHandle::with_object(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(g_sfi.arrow().arrow().arrow())),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+        let script = <DirectHandle<Script>>::with_object(
+            cast::<Script, HeapObject, _, Tagged<Script>>(g_sfi.script()),
+            self.isolate(),
         );
-        let debug_scope_info = ensure_debug_script_scope_info(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            script,
-        );
-        let mut g_scope = find_closure_scope_i32(
+        let debug_scope_info = ensure_debug_script_scope_info(self.isolate(), script);
+        let g_scope = find_closure_scope_i32(
             DirectHandle::from_handle(debug_scope_info),
-            SharedFunctionInfo::start_position(g_sfi.arrow().arrow().arrow()),
-            SharedFunctionInfo::end_position(g_sfi.arrow().arrow().arrow()),
+            g_sfi.start_position(),
+            g_sfi.end_position(),
             ScopeType::FUNCTION_SCOPE,
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
-                        &raw const g_scope.base.base.base.base.base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        304,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"g_scope.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        let mut inner_block_scope = DebugScriptScope::parent(optional::arrow_mut(&raw mut g_scope));
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(__optional_storage_base::has_value_2(
-                        &raw const inner_block_scope.base.base.base.base.base
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::FatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        306,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"inner_block_scope.has_value()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-                return;
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugScriptScope::needs_context(
-                        optional::arrow_mut(&raw mut inner_block_scope)
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        307,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"inner_block_scope->needs_context()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        let block_bl = calculate_scope_block_list(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            *optional::deref_mut_2(&raw mut inner_block_scope),
+        assert_true!(
+            g_scope.base.has_value_2(),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"g_scope.has_value()",
+            304
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(block_bl),
-                        c"c".as_ptr()
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        311,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(block_bl, \"c\")".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(block_bl),
-                        c"a".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        312,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(block_bl, \"a\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(DebugBlockListTest::has_in_block_list(
-                        this as *mut DebugBlockListTest,
-                        DirectHandle::from_handle(block_bl),
-                        c"b".as_ptr()
-                    )),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/debug/debug-block-list-unittest.cc"),
-                        313,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"HasInBlockList(block_bl, \"b\")".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
+        let inner_block_scope = g_scope.arrow_mut_2().parent();
+        assert_true!(
+            inner_block_scope.base.has_value_2(),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"inner_block_scope.has_value()",
+            306
+        );
+        expect_false!(
+            inner_block_scope.arrow_mut_2().needs_context(),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"inner_block_scope->needs_context()",
+            307
+        );
+        let block_bl = calculate_scope_block_list(self.isolate(), *inner_block_scope.deref_mut());
+        expect_true!(
+            self.has_in_block_list(DirectHandle::from_handle(block_bl), c"c".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(block_bl, \"c\")",
+            311
+        );
+        expect_false!(
+            self.has_in_block_list(DirectHandle::from_handle(block_bl), c"a".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(block_bl, \"a\")",
+            312
+        );
+        expect_false_2!(
+            self.has_in_block_list(DirectHandle::from_handle(block_bl), c"b".p()),
+            c"../../test/unittests/debug/debug-block-list-unittest.cc",
+            c"HasInBlockList(block_bl, \"b\")",
+            313
+        );
     }
 }
 
-pub static DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_debug_block_list_test_enclosing_inner_block_separated_from_outer_function_and_calculate_scope_block_list_test_test_info()
  {
-    *DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 262), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(), 262), UniquePtrDebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest::release(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest>(TestFactoryImpl::<DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest>::new_debug_block_list_test_enclosing_inner_block_separated_from_outer_function_and_calculate_scope_block_list_test())).0) as *mut TestFactoryBase)
+    *DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"DebugBlockListTest".p(), rt::zeroed!(allocator<i8>))).0), c"EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 262)).0), get_type_id_debug_block_list_test(), SuiteApiResolver::<DebugBlockListTest>::get_set_up_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 262), SuiteApiResolver::<DebugBlockListTest>::get_tear_down_case_or_suite(c"../../test/unittests/debug/debug-block-list-unittest.cc".p(), 262), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrDebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest>(TestFactoryImpl::<DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest>::new_debug_block_list_test_enclosing_inner_block_separated_from_outer_function_and_calculate_scope_block_list_test())).0).release().cast())
     };
 }
 
 impl DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DebugBlockListTest::construct(this as *mut DebugBlockListTest);
-        *(this as *mut *const rt::Table) = rt::table!(DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        DebugBlockListTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { DebugBlockListTest::destroy(this as *mut DebugBlockListTest); }
+    pub unsafe fn destroy(&self) { DebugBlockListTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -2971,8 +1062,11 @@ pub struct DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCal
 }
 
 pub static DEBUG_BLOCK_LIST_TEST_ENCLOSING_INNER_BLOCK_SEPARATED_FROM_OUTER_FUNCTION_AND_CALCULATE_SCOPE_BLOCK_LIST_TEST_VTABLE: rt::Const<(rt::VTable<DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTestVtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTestVtable { destroy: DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest::destroy, delete: |p0| unsafe {
-        DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest::destroy(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) }, tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) }, test_body: DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTest::test_body, setup: |p0| unsafe { Test::setup(p0 as *mut Test) } } },
+    rt::VTable { offset_to_top: 0, type_info: ptr::null(), slots: DebugBlockListTestEnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockListTestVtable { destroy: |p0| unsafe { (*p0).destroy() }, delete: |p0| unsafe {
+        (*p0).destroy();
+        rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+    }, set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() }, tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() }, test_body: |p0| unsafe { (*p0).test_body() }, setup: |p0| unsafe {
+        let p_ = Ptr::new(p0 as *mut Test).setup();
+        p_.raw()
+    } } },
 ));

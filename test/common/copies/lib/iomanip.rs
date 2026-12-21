@@ -11,7 +11,8 @@
 
 use crate::lib::iomanip::__quoted_output_proxy;
 use crate::lib::string::{CharTraitsI8, string};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn quoted(__s: *const string, __delim: i8, __escape: i8) -> __quoted_output_proxy<CharTraitsI8> {
-    __quoted_output_proxy::new(string::data(__s), string::data(__s).add(string::size(__s)), __delim, __escape)
+pub unsafe fn quoted(__s: Ptr<string>, __delim: i8, __escape: i8) -> __quoted_output_proxy<CharTraitsI8> {
+    __quoted_output_proxy::new(__s.data(), __s.data().add(__s.size()), __delim, __escape)
 }

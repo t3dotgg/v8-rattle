@@ -5,7 +5,6 @@ pub mod atomic;
 pub mod bit;
 pub mod charconv;
 pub mod compare;
-pub mod cwchar;
 pub mod deque;
 pub mod fstream;
 pub mod functional;

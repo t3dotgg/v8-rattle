@@ -1,6 +1,5 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ZonedDateTime.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/ZonedDateTime.hpp
 
-use std::ptr;
 use crate::opaque;
 use crate::imports::{
     temporal_rs_zoned_date_time_add_with_provider, temporal_rs_zoned_date_time_calendar,
@@ -30,7 +29,7 @@ use crate::imports::{
     temporal_rs_zoned_date_time_year, temporal_rs_zoned_date_time_year_of_week,
 };
 use crate::lib::memory::{OperatorDelete, default_delete, unique_ptr};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_2, optional_3};
 use crate::lib::string::string;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::AnyCalendarKind::AnyCalendarKind;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ArithmeticOverflow::{ArithmeticOverflow,
@@ -62,10 +61,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err,
 Ok, ResultDuration, ResultZonedDateTime, result, write_from_string};
 use crate::lib::variant::{VariantBool, VariantF64, VariantString};
-use crate::src::objects::js_date_time_format;
-use crate::src::objects::js_temporal_objects::{
-    Day, Hour, Microsecond, Millisecond, Minute, Month, Nanosecond, Second, Year,
-};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -74,6 +70,22 @@ pub struct ZonedDateTime {
 }
 
 impl ZonedDateTime {
+    pub unsafe fn to_instant_plain(p0: *const Self) -> unique_ptr<Instant, default_delete<Instant>> {
+        (*p0).to_instant()
+    }
+
+    pub unsafe fn to_plain_datetime_plain(p0: *const Self) -> unique_ptr<PlainDateTime, default_delete<PlainDateTime>> {
+        (*p0).to_plain_datetime()
+    }
+
+    pub unsafe fn to_plain_date_plain(p0: *const Self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
+        (*p0).to_plain_date()
+    }
+
+    pub unsafe fn to_plain_time_plain(p0: *const Self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
+        (*p0).to_plain_time()
+    }
+
     pub unsafe fn to_ixdtf_string_with_provider_plain(
         p0: *mut result<string, TemporalError, VariantString>,
         p1: *const Self,
@@ -83,7 +95,14 @@ impl ZonedDateTime {
         p5: ToStringRoundingOptions,
         p6: *const Provider,
     ) {
-        Self::to_ixdtf_string_with_provider(p0, p1, rt::same_bytes(p2), rt::same_bytes(p3), rt::same_bytes(p4), p5, p6)
+        (*p1).to_ixdtf_string_with_provider(
+            Ptr::new(p0),
+            rt::same_bytes(p2),
+            rt::same_bytes(p3),
+            rt::same_bytes(p4),
+            p5,
+            Ptr::new(p6),
+        )
     }
 
     pub unsafe fn add_with_provider_plain(
@@ -93,7 +112,7 @@ impl ZonedDateTime {
         p3: usize,
         p4: *const Provider,
     ) {
-        Self::add_with_provider(p0, p1, p2, rt::same_bytes(p3), p4)
+        (*p1).add_with_provider(Ptr::new(p0), Ptr::new(p2), rt::same_bytes(p3), Ptr::new(p4))
     }
 
     pub unsafe fn subtract_with_provider_plain(
@@ -103,7 +122,27 @@ impl ZonedDateTime {
         p3: usize,
         p4: *const Provider,
     ) {
-        Self::subtract_with_provider(p0, p1, p2, rt::same_bytes(p3), p4)
+        (*p1).subtract_with_provider(Ptr::new(p0), Ptr::new(p2), rt::same_bytes(p3), Ptr::new(p4))
+    }
+
+    pub unsafe fn until_with_provider_plain(
+        p0: *mut ResultDuration,
+        p1: *const Self,
+        p2: *const Self,
+        p3: DifferenceSettings,
+        p4: *const Provider,
+    ) {
+        (*p1).until_with_provider(Ptr::new(p0), Ptr::new(p2), p3, Ptr::new(p4))
+    }
+
+    pub unsafe fn since_with_provider_plain(
+        p0: *mut ResultDuration,
+        p1: *const Self,
+        p2: *const Self,
+        p3: DifferenceSettings,
+        p4: *const Provider,
+    ) {
+        (*p1).since_with_provider(Ptr::new(p0), Ptr::new(p2), p3, Ptr::new(p4))
     }
 }
 
@@ -116,12 +155,12 @@ pub struct TemporalRsZonedDateTimeTryNewWithProviderResult {
 
 impl TemporalRsZonedDateTimeTryNewWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -133,12 +172,12 @@ pub struct TemporalRsZonedDateTimeFromPartialWithProviderResult {
 
 impl TemporalRsZonedDateTimeFromPartialWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -150,12 +189,12 @@ pub struct TemporalRsZonedDateTimeFromParsedWithProviderResult {
 
 impl TemporalRsZonedDateTimeFromParsedWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -167,12 +206,12 @@ pub struct TemporalRsZonedDateTimeWithWithProviderResult {
 
 impl TemporalRsZonedDateTimeWithWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -184,12 +223,12 @@ pub struct TemporalRsZonedDateTimeWithTimezoneWithProviderResult {
 
 impl TemporalRsZonedDateTimeWithTimezoneWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -201,7 +240,7 @@ pub struct TemporalRsZonedDateTimeEqualsWithProviderResult {
 
 impl TemporalRsZonedDateTimeEqualsWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut bool { &raw const self.err as *mut bool }
+    pub unsafe fn ok(&self) -> Ptr<bool> { Ptr::new(&raw const self.err as *mut bool) }
 }
 
 #[repr(C)]
@@ -220,12 +259,12 @@ pub struct TemporalRsZonedDateTimeStartOfDayWithProviderResult {
 
 impl TemporalRsZonedDateTimeStartOfDayWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -237,12 +276,12 @@ pub struct TemporalRsZonedDateTimeGetTimeZoneTransitionWithProviderResult {
 
 impl TemporalRsZonedDateTimeGetTimeZoneTransitionWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -254,10 +293,10 @@ pub struct TemporalRsZonedDateTimeHoursInDayWithProviderResult {
 
 impl TemporalRsZonedDateTimeHoursInDayWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut f64 { &raw const self.bytes as *mut f64 }
+    pub unsafe fn ok(&self) -> Ptr<f64> { Ptr::new(&raw const self.bytes as *mut f64) }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -276,12 +315,12 @@ pub struct TemporalRsZonedDateTimeWithPlainTimeAndProviderResult {
 
 impl TemporalRsZonedDateTimeWithPlainTimeAndProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -293,12 +332,12 @@ pub struct TemporalRsZonedDateTimeAddWithProviderResult {
 
 impl TemporalRsZonedDateTimeAddWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -310,12 +349,12 @@ pub struct TemporalRsZonedDateTimeSubtractWithProviderResult {
 
 impl TemporalRsZonedDateTimeSubtractWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -327,10 +366,12 @@ pub struct TemporalRsZonedDateTimeUntilWithProviderResult {
 
 impl TemporalRsZonedDateTimeUntilWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -342,10 +383,12 @@ pub struct TemporalRsZonedDateTimeSinceWithProviderResult {
 
 impl TemporalRsZonedDateTimeSinceWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::Duration { &raw const self.bytes as *mut *mut opaque::Duration }
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::Duration>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::Duration>)
+    }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -357,12 +400,12 @@ pub struct TemporalRsZonedDateTimeRoundWithProviderResult {
 
 impl TemporalRsZonedDateTimeRoundWithProviderResult {
     #[inline(always)]
-    pub unsafe fn ok(&self) -> *mut *mut opaque::ZonedDateTime {
-        &raw const self.bytes as *mut *mut opaque::ZonedDateTime
+    pub unsafe fn ok(&self) -> Ptr<Ptr<opaque::ZonedDateTime>> {
+        Ptr::new(&raw const self.bytes as *mut Ptr<opaque::ZonedDateTime>)
     }
 
     #[inline(always)]
-    pub unsafe fn err(&self) -> *mut CapiTemporalError { &raw const self.bytes as *mut CapiTemporalError }
+    pub unsafe fn err(&self) -> Ptr<CapiTemporalError> { Ptr::new(&raw const self.bytes as *mut CapiTemporalError) }
 }
 
 #[repr(C)]
@@ -389,815 +432,760 @@ pub struct TemporalRsZonedDateTimeEraYearResult {
 impl ZonedDateTime {
     #[inline]
     pub unsafe fn try_new_with_provider(
-        ret: *mut ResultZonedDateTime,
+        ret: Ptr<ResultZonedDateTime>,
         nanosecond: I128Nanoseconds,
         calendar: AnyCalendarKind,
         time_zone: TimeZone,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_try_new_with_provider(
-            nanosecond.as_ffi(),
-            calendar.as_ffi(),
-            TimeZone::as_ffi(&raw const time_zone),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeTryNewWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_try_new_with_provider(
+                nanosecond.as_ffi(),
+                calendar.as_ffi(),
+                time_zone.as_ffi(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_partial_with_provider(
-        ret: *mut ResultZonedDateTime,
+        ret: Ptr<ResultZonedDateTime>,
         partial: PartialZonedDateTime,
-        mut overflow: optional<ArithmeticOverflow>,
-        mut disambiguation: optional<Disambiguation>,
-        mut offset_option: optional<OffsetDisambiguation>,
-        p: *const Provider,
+        overflow: optional_3<ArithmeticOverflow>,
+        disambiguation: optional_3<Disambiguation>,
+        offset_option: optional_3<OffsetDisambiguation>,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_from_partial_with_provider(
-            PartialZonedDateTime::as_ffi(&raw const partial),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
-            } else {
-                ArithmeticOverflowOption { ok: 0, is_ok: false }
-            }),
-            rt::same_bytes::<DisambiguationOption, usize>(if disambiguation.base.base.base.base.base.has_value() {
-                DisambiguationOption { ok: (*optional::value_mut(&raw mut disambiguation)).as_ffi(), is_ok: true }
-            } else {
-                DisambiguationOption { ok: 0, is_ok: false }
-            }),
-            rt::same_bytes::<OffsetDisambiguationOption, usize>(
-                if offset_option.base.base.base.base.base.has_value() {
-                    OffsetDisambiguationOption {
-                        ok: (*optional::value_mut(&raw mut offset_option)).as_ffi(),
-                        is_ok: true,
-                    }
+        let result: TemporalRsZonedDateTimeFromPartialWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_from_partial_with_provider(
+                rt::same_bytes(partial.as_ffi()),
+                rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                    ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
+                } else {
+                    ArithmeticOverflowOption { ok: 0, is_ok: false }
+                }),
+                rt::same_bytes::<DisambiguationOption, usize>(if disambiguation.base.has_value() {
+                    DisambiguationOption { ok: disambiguation.value_mut().as_ffi(), is_ok: true }
+                } else {
+                    DisambiguationOption { ok: 0, is_ok: false }
+                }),
+                rt::same_bytes::<OffsetDisambiguationOption, usize>(if offset_option.base.has_value() {
+                    OffsetDisambiguationOption { ok: offset_option.value_mut().as_ffi(), is_ok: true }
                 } else {
                     OffsetDisambiguationOption { ok: 0, is_ok: false }
-                },
-            ),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+                }),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn from_parsed_with_provider(
-        ret: *mut ResultZonedDateTime,
-        parsed: *const ParsedZonedDateTime,
+        ret: Ptr<ResultZonedDateTime>,
+        parsed: Ptr<ParsedZonedDateTime>,
         disambiguation: Disambiguation,
         offset_option: OffsetDisambiguation,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_from_parsed_with_provider(
-            ParsedZonedDateTime::as_ffi(parsed),
-            disambiguation.as_ffi(),
-            offset_option.as_ffi(),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeFromParsedWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_from_parsed_with_provider(
+                parsed.as_ffi().raw(),
+                disambiguation.as_ffi(),
+                offset_option.as_ffi(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn epoch_milliseconds(this: *const Self) -> isize {
-        let result = temporal_rs_zoned_date_time_epoch_milliseconds(Self::as_ffi(this));
+    pub unsafe fn epoch_milliseconds(&self) -> isize {
+        let result = temporal_rs_zoned_date_time_epoch_milliseconds(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn epoch_nanoseconds(this: *const Self) -> I128Nanoseconds {
-        let result = temporal_rs_zoned_date_time_epoch_nanoseconds(Self::as_ffi(this));
+    pub unsafe fn epoch_nanoseconds(&self) -> I128Nanoseconds {
+        let result = temporal_rs_zoned_date_time_epoch_nanoseconds(self.as_ffi().raw());
         I128Nanoseconds::from_ffi(result)
     }
 
     #[inline]
-    pub unsafe fn offset_nanoseconds(this: *const Self) -> isize {
-        let result = temporal_rs_zoned_date_time_offset_nanoseconds(Self::as_ffi(this));
+    pub unsafe fn offset_nanoseconds(&self) -> isize {
+        let result = temporal_rs_zoned_date_time_offset_nanoseconds(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn to_instant(this: *const Self) -> unique_ptr<Instant, default_delete<Instant>> {
-        let result = temporal_rs_zoned_date_time_to_instant(Self::as_ffi(this));
+    pub unsafe fn to_instant(&self) -> unique_ptr<Instant, default_delete<Instant>> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_to_instant(self.as_ffi().raw()));
         unique_ptr::with_ptr(Instant::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn with_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
         partial: PartialZonedDateTime,
-        mut disambiguation: optional<Disambiguation>,
-        mut offset_option: optional<OffsetDisambiguation>,
-        mut overflow: optional<ArithmeticOverflow>,
-        p: *const Provider,
+        disambiguation: optional_3<Disambiguation>,
+        offset_option: optional_3<OffsetDisambiguation>,
+        overflow: optional_3<ArithmeticOverflow>,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_with_with_provider(
-            Self::as_ffi(this),
-            PartialZonedDateTime::as_ffi(&raw const partial),
-            rt::same_bytes::<DisambiguationOption, usize>(if disambiguation.base.base.base.base.base.has_value() {
-                DisambiguationOption { ok: (*optional::value_mut(&raw mut disambiguation)).as_ffi(), is_ok: true }
-            } else {
-                DisambiguationOption { ok: 0, is_ok: false }
-            }),
-            rt::same_bytes::<OffsetDisambiguationOption, usize>(
-                if offset_option.base.base.base.base.base.has_value() {
-                    OffsetDisambiguationOption {
-                        ok: (*optional::value_mut(&raw mut offset_option)).as_ffi(),
-                        is_ok: true,
-                    }
+        let result: TemporalRsZonedDateTimeWithWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_with_with_provider(
+                self.as_ffi().raw(),
+                rt::same_bytes(partial.as_ffi()),
+                rt::same_bytes::<DisambiguationOption, usize>(if disambiguation.base.has_value() {
+                    DisambiguationOption { ok: disambiguation.value_mut().as_ffi(), is_ok: true }
+                } else {
+                    DisambiguationOption { ok: 0, is_ok: false }
+                }),
+                rt::same_bytes::<OffsetDisambiguationOption, usize>(if offset_option.base.has_value() {
+                    OffsetDisambiguationOption { ok: offset_option.value_mut().as_ffi(), is_ok: true }
                 } else {
                     OffsetDisambiguationOption { ok: 0, is_ok: false }
-                },
-            ),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
-            } else {
-                ArithmeticOverflowOption { ok: 0, is_ok: false }
-            }),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+                }),
+                rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                    ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
+                } else {
+                    ArithmeticOverflowOption { ok: 0, is_ok: false }
+                }),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn with_timezone_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
-        zone: TimeZone,
-        p: *const Provider,
-    ) {
-        let mut result = temporal_rs_zoned_date_time_with_timezone_with_provider(
-            Self::as_ffi(this),
-            TimeZone::as_ffi(&raw const zone),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+    pub unsafe fn with_timezone_with_provider(&self, ret: Ptr<ResultZonedDateTime>, zone: TimeZone, p: Ptr<Provider>) {
+        let result: TemporalRsZonedDateTimeWithTimezoneWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_with_timezone_with_provider(
+                self.as_ffi().raw(),
+                zone.as_ffi(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn timezone(this: *const Self) -> TimeZone {
-        let result = temporal_rs_zoned_date_time_timezone(Self::as_ffi(this));
+    pub unsafe fn timezone(&self) -> TimeZone {
+        let result = temporal_rs_zoned_date_time_timezone(self.as_ffi().raw());
         TimeZone::from_ffi(result)
     }
 
     #[inline]
-    pub unsafe fn compare_instant(this: *const Self, other: *const Self) -> i8 {
-        let result = temporal_rs_zoned_date_time_compare_instant(Self::as_ffi(this), Self::as_ffi(other));
+    pub unsafe fn compare_instant(&self, other: Ptr<Self>) -> i8 {
+        let result = temporal_rs_zoned_date_time_compare_instant(self.as_ffi().raw(), other.as_ffi().raw());
         result
     }
 
     #[inline]
     pub unsafe fn equals_with_provider(
-        this: *const Self,
-        other: *const Self,
-        p: *const Provider,
+        &self,
+        other: Ptr<Self>,
+        p: Ptr<Provider>,
     ) -> result<bool, TemporalError, VariantBool> {
-        let mut result = temporal_rs_zoned_date_time_equals_with_provider(
-            Self::as_ffi(this),
-            Self::as_ffi(other),
-            Provider::as_ffi(p),
-        );
+        let result: TemporalRsZonedDateTimeEqualsWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_equals_with_provider(
+                self.as_ffi().raw(),
+                other.as_ffi().raw(),
+                p.as_ffi().raw(),
+            ));
         if result.is_ok {
             result::<bool, TemporalError, VariantBool>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
-            result::<bool, TemporalError, VariantBool>::from_err_2(&mut Err::<TemporalError>::new(
+            result::<bool, TemporalError, VariantBool>::from_err_2(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
                 &mut TemporalError::from_ffi(result.err),
-            ))
+            ))))
         }
     }
 
     #[inline]
-    pub unsafe fn offset(ret: *mut result<string, TemporalError, VariantString>, this: *const Self) {
+    pub unsafe fn offset(&self, ret: Ptr<result<string, TemporalError, VariantString>>) {
         rt::scoped!(string, output = string::new());
-        let mut write = write_from_string(&raw mut output);
-        let result = temporal_rs_zoned_date_time_offset(Self::as_ffi(this), &raw mut write);
-        *ret = {
+        let mut write = write_from_string(output.p());
+        let result: TemporalRsZonedDateTimeOffsetResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_offset(self.as_ffi().raw(), write.p().raw()));
+        *ret.m() = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
+                result::<string, TemporalError, VariantString>::new(Ptr::to(&mut rt::scoped(Ok::new(output.p())).0))
             } else {
-                result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(result.err),
-                ))
+                result::<string, TemporalError, VariantString>::from_err(Ptr::to(&mut Err::<TemporalError>::new(
+                    Ptr::to(&mut TemporalError::from_ffi(result.err)),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn start_of_day_with_provider(ret: *mut ResultZonedDateTime, this: *const Self, p: *const Provider) {
-        let mut result =
-            temporal_rs_zoned_date_time_start_of_day_with_provider(Self::as_ffi(this), Provider::as_ffi(p));
-        *ret = {
+    pub unsafe fn start_of_day_with_provider(&self, ret: Ptr<ResultZonedDateTime>, p: Ptr<Provider>) {
+        let result: TemporalRsZonedDateTimeStartOfDayWithProviderResult = rt::same_bytes(
+            temporal_rs_zoned_date_time_start_of_day_with_provider(self.as_ffi().raw(), p.as_ffi().raw()),
+        );
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn get_time_zone_transition_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
         direction: TransitionDirection,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_get_time_zone_transition_with_provider(
-            Self::as_ffi(this),
-            direction.as_ffi(),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeGetTimeZoneTransitionWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_get_time_zone_transition_with_provider(
+                self.as_ffi().raw(),
+                direction.as_ffi(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn hours_in_day_with_provider(
-        this: *const Self,
-        p: *const Provider,
-    ) -> result<f64, TemporalError, VariantF64> {
-        let mut result =
-            temporal_rs_zoned_date_time_hours_in_day_with_provider(Self::as_ffi(this), Provider::as_ffi(p));
+    pub unsafe fn hours_in_day_with_provider(&self, p: Ptr<Provider>) -> result<f64, TemporalError, VariantF64> {
+        let result: TemporalRsZonedDateTimeHoursInDayWithProviderResult = rt::same_bytes(
+            temporal_rs_zoned_date_time_hours_in_day_with_provider(self.as_ffi().raw(), p.as_ffi().raw()),
+        );
         if result.is_ok {
             result::<f64, TemporalError, VariantF64>::from_ok_move(Ok::from_copy(*result.ok()))
         } else {
-            result::<f64, TemporalError, VariantF64>::from_err(&mut Err::<TemporalError>::new(
+            result::<f64, TemporalError, VariantF64>::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
                 &mut TemporalError::from_ffi(*result.err()),
-            ))
+            ))))
         }
     }
 
     #[inline]
-    pub unsafe fn to_plain_datetime(this: *const Self) -> unique_ptr<PlainDateTime, default_delete<PlainDateTime>> {
-        let result = temporal_rs_zoned_date_time_to_plain_datetime(Self::as_ffi(this));
+    pub unsafe fn to_plain_datetime(&self) -> unique_ptr<PlainDateTime, default_delete<PlainDateTime>> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_to_plain_datetime(self.as_ffi().raw()));
         unique_ptr::with_ptr(PlainDateTime::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn to_plain_date(this: *const Self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
-        let result = temporal_rs_zoned_date_time_to_plain_date(Self::as_ffi(this));
+    pub unsafe fn to_plain_date(&self) -> unique_ptr<PlainDate, default_delete<PlainDate>> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_to_plain_date(self.as_ffi().raw()));
         unique_ptr::with_ptr(PlainDate::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn to_plain_time(this: *const Self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
-        let result = temporal_rs_zoned_date_time_to_plain_time(Self::as_ffi(this));
+    pub unsafe fn to_plain_time(&self) -> unique_ptr<PlainTime, default_delete<PlainTime>> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_to_plain_time(self.as_ffi().raw()));
         unique_ptr::with_ptr(PlainTime::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn to_ixdtf_string_with_provider(
-        ret: *mut result<string, TemporalError, VariantString>,
-        this: *const Self,
+        &self,
+        ret: Ptr<result<string, TemporalError, VariantString>>,
         display_offset: DisplayOffset,
         display_timezone: DisplayTimeZone,
         display_calendar: DisplayCalendar,
         options: ToStringRoundingOptions,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
         rt::scoped!(string, output = string::new());
-        let mut write = write_from_string(&raw mut output);
-        let result = temporal_rs_zoned_date_time_to_ixdtf_string_with_provider(
-            Self::as_ffi(this),
-            display_offset.as_ffi(),
-            display_timezone.as_ffi(),
-            display_calendar.as_ffi(),
-            ToStringRoundingOptions::as_ffi(&raw const options),
-            Provider::as_ffi(p),
-            &raw mut write,
-        );
-        *ret = {
+        let mut write = write_from_string(output.p());
+        let result: TemporalRsZonedDateTimeToIxdtfStringWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_to_ixdtf_string_with_provider(
+                self.as_ffi().raw(),
+                display_offset.as_ffi(),
+                display_timezone.as_ffi(),
+                display_calendar.as_ffi(),
+                options.as_ffi(),
+                p.as_ffi().raw(),
+                write.p().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                result::<string, TemporalError, VariantString>::new(&mut rt::scoped(Ok::new(&raw mut output)).0)
+                result::<string, TemporalError, VariantString>::new(Ptr::to(&mut rt::scoped(Ok::new(output.p())).0))
             } else {
-                result::<string, TemporalError, VariantString>::from_err(&mut Err::<TemporalError>::new(
-                    &mut TemporalError::from_ffi(result.err),
-                ))
+                result::<string, TemporalError, VariantString>::from_err(Ptr::to(&mut Err::<TemporalError>::new(
+                    Ptr::to(&mut TemporalError::from_ffi(result.err)),
+                )))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn with_calendar(
-        this: *const Self,
-        calendar: AnyCalendarKind,
-    ) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_zoned_date_time_with_calendar(Self::as_ffi(this), calendar.as_ffi());
+    pub unsafe fn with_calendar(&self, calendar: AnyCalendarKind) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_with_calendar(self.as_ffi().raw(), calendar.as_ffi()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
     pub unsafe fn with_plain_time_and_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
-        time: *const PlainTime,
-        p: *const Provider,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
+        time: Ptr<PlainTime>,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_with_plain_time_and_provider(
-            Self::as_ffi(this),
-            if !time.is_null() { PlainTime::as_ffi(time) } else { ptr::null() },
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeWithPlainTimeAndProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_with_plain_time_and_provider(
+                self.as_ffi().raw(),
+                (if !time.is_null() { time.as_ffi() } else { Ptr::<opaque::PlainTime>::null() }).raw(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn add_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
-        duration: *const Duration,
-        mut overflow: optional<ArithmeticOverflow>,
-        p: *const Provider,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
+        duration: Ptr<Duration>,
+        overflow: optional_3<ArithmeticOverflow>,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_add_with_provider(
-            Self::as_ffi(this),
-            Duration::as_ffi(duration),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
-            } else {
-                ArithmeticOverflowOption { ok: 0, is_ok: false }
-            }),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeAddWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_add_with_provider(
+                self.as_ffi().raw(),
+                duration.as_ffi().raw(),
+                rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                    ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
+                } else {
+                    ArithmeticOverflowOption { ok: 0, is_ok: false }
+                }),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn subtract_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
-        duration: *const Duration,
-        mut overflow: optional<ArithmeticOverflow>,
-        p: *const Provider,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
+        duration: Ptr<Duration>,
+        overflow: optional_3<ArithmeticOverflow>,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_subtract_with_provider(
-            Self::as_ffi(this),
-            Duration::as_ffi(duration),
-            rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.base.base.base.base.has_value() {
-                ArithmeticOverflowOption { ok: (*optional::value_mut(&raw mut overflow)).as_ffi(), is_ok: true }
-            } else {
-                ArithmeticOverflowOption { ok: 0, is_ok: false }
-            }),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeSubtractWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_subtract_with_provider(
+                self.as_ffi().raw(),
+                duration.as_ffi().raw(),
+                rt::same_bytes::<ArithmeticOverflowOption, usize>(if overflow.base.has_value() {
+                    ArithmeticOverflowOption { ok: overflow.value_mut().as_ffi(), is_ok: true }
+                } else {
+                    ArithmeticOverflowOption { ok: 0, is_ok: false }
+                }),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn until_with_provider(
-        ret: *mut ResultDuration,
-        this: *const Self,
-        other: *const Self,
+        &self,
+        ret: Ptr<ResultDuration>,
+        other: Ptr<Self>,
         settings: DifferenceSettings,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_until_with_provider(
-            Self::as_ffi(this),
-            Self::as_ffi(other),
-            DifferenceSettings::as_ffi(&raw const settings),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeUntilWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_until_with_provider(
+                self.as_ffi().raw(),
+                other.as_ffi().raw(),
+                settings.as_ffi(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
                             Duration::from_ffi(*result.ok()),
                         ))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn since_with_provider(
-        ret: *mut ResultDuration,
-        this: *const Self,
-        other: *const Self,
+        &self,
+        ret: Ptr<ResultDuration>,
+        other: Ptr<Self>,
         settings: DifferenceSettings,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_since_with_provider(
-            Self::as_ffi(this),
-            Self::as_ffi(other),
-            DifferenceSettings::as_ffi(&raw const settings),
-            Provider::as_ffi(p),
-        );
-        *ret = {
+        let result: TemporalRsZonedDateTimeSinceWithProviderResult =
+            rt::same_bytes(temporal_rs_zoned_date_time_since_with_provider(
+                self.as_ffi().raw(),
+                other.as_ffi().raw(),
+                settings.as_ffi(),
+                p.as_ffi().raw(),
+            ));
+        *ret.m() = {
             if result.is_ok {
-                ResultDuration::new(
-                    &mut rt::scoped(Ok::new(
+                ResultDuration::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Duration, default_delete<Duration>>::with_ptr(
                             Duration::from_ffi(*result.ok()),
                         ))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultDuration::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(*result.err())))
+                ResultDuration::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
     pub unsafe fn round_with_provider(
-        ret: *mut ResultZonedDateTime,
-        this: *const Self,
+        &self,
+        ret: Ptr<ResultZonedDateTime>,
         options: RoundingOptions,
-        p: *const Provider,
+        p: Ptr<Provider>,
     ) {
-        let mut result = temporal_rs_zoned_date_time_round_with_provider(
-            Self::as_ffi(this),
-            RoundingOptions::as_ffi(&raw const options),
-            Provider::as_ffi(p),
+        let result: TemporalRsZonedDateTimeRoundWithProviderResult = rt::same_bytes(
+            temporal_rs_zoned_date_time_round_with_provider(self.as_ffi().raw(), options.as_ffi(), p.as_ffi().raw()),
         );
-        *ret = {
+        *ret.m() = {
             if result.is_ok {
-                ResultZonedDateTime::new(
-                    &mut rt::scoped(Ok::new(
+                ResultZonedDateTime::new(Ptr::to(
+                    &mut rt::scoped(Ok::new(Ptr::to(
                         &mut rt::scoped(unique_ptr::<Self, default_delete<Self>>::with_ptr(Self::from_ffi(
                             *result.ok(),
                         )))
                         .0,
-                    ))
+                    )))
                     .0,
-                )
+                ))
             } else {
-                ResultZonedDateTime::from_err(&mut Err::<TemporalError>::new(&mut TemporalError::from_ffi(
-                    *result.err(),
-                )))
+                ResultZonedDateTime::from_err(Ptr::to(&mut Err::<TemporalError>::new(Ptr::to(
+                    &mut TemporalError::from_ffi(*result.err()),
+                ))))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn hour(this: *const Self) -> u8 {
-        let result = temporal_rs_zoned_date_time_hour(Self::as_ffi(this));
+    pub unsafe fn hour(&self) -> u8 {
+        let result = temporal_rs_zoned_date_time_hour(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Hour: hour(this: *const Self) -> u8 = Self::hour);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn minute(this: *const Self) -> u8 {
-        let result = temporal_rs_zoned_date_time_minute(Self::as_ffi(this));
+    pub unsafe fn minute(&self) -> u8 {
+        let result = temporal_rs_zoned_date_time_minute(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Minute: minute(this: *const Self) -> u8 = Self::minute);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn second(this: *const Self) -> u8 {
-        let result = temporal_rs_zoned_date_time_second(Self::as_ffi(this));
+    pub unsafe fn second(&self) -> u8 {
+        let result = temporal_rs_zoned_date_time_second(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Second: second(this: *const Self) -> u8 = Self::second);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn millisecond(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_millisecond(Self::as_ffi(this));
+    pub unsafe fn millisecond(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_millisecond(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Millisecond: millisecond(this: *const Self) -> u16 = Self::millisecond);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn microsecond(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_microsecond(Self::as_ffi(this));
+    pub unsafe fn microsecond(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_microsecond(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Microsecond: microsecond(this: *const Self) -> u16 = Self::microsecond);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn nanosecond(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_nanosecond(Self::as_ffi(this));
+    pub unsafe fn nanosecond(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_nanosecond(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Nanosecond: nanosecond(this: *const Self) -> u16 = Self::nanosecond);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn calendar(this: *const Self) -> *const Calendar {
-        let result = temporal_rs_zoned_date_time_calendar(Self::as_ffi(this));
+    pub unsafe fn calendar(&self) -> Ptr<Calendar> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_calendar(self.as_ffi().raw()));
         Calendar::from_ffi(result)
     }
-}
 
-rt::forward!(ZonedDateTime as js_date_time_format::Calendar: calendar(this: *const Self) -> *const Calendar = Self::calendar);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn year(this: *const Self) -> i32 {
-        let result = temporal_rs_zoned_date_time_year(Self::as_ffi(this));
+    pub unsafe fn year(&self) -> i32 {
+        let result = temporal_rs_zoned_date_time_year(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Year: year(this: *const Self) -> i32 = Self::year);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn month(this: *const Self) -> u8 {
-        let result = temporal_rs_zoned_date_time_month(Self::as_ffi(this));
+    pub unsafe fn month(&self) -> u8 {
+        let result = temporal_rs_zoned_date_time_month(self.as_ffi().raw());
         result
     }
-}
 
-rt::forward!(ZonedDateTime as Month: month(this: *const Self) -> u8 = Self::month);
-
-impl ZonedDateTime {
     #[inline]
-    pub unsafe fn month_code(ret: *mut string, this: *const Self) {
-        *ret = string::new();
+    pub unsafe fn month_code(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
-        temporal_rs_zoned_date_time_month_code(Self::as_ffi(this), &raw mut write);
+        temporal_rs_zoned_date_time_month_code(self.as_ffi().raw(), write.p().raw());
         core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn day(this: *const Self) -> u8 {
-        let result = temporal_rs_zoned_date_time_day(Self::as_ffi(this));
-        result
-    }
-}
-
-rt::forward!(ZonedDateTime as Day: day(this: *const Self) -> u8 = Self::day);
-
-impl ZonedDateTime {
-    #[inline]
-    pub unsafe fn day_of_week(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_day_of_week(Self::as_ffi(this));
+    pub unsafe fn day(&self) -> u8 {
+        let result = temporal_rs_zoned_date_time_day(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn day_of_year(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_day_of_year(Self::as_ffi(this));
+    pub unsafe fn day_of_week(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_day_of_week(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn week_of_year(this: *const Self) -> optional<u8> {
+    pub unsafe fn day_of_year(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_day_of_year(self.as_ffi().raw());
+        result
+    }
+
+    #[inline]
+    pub unsafe fn week_of_year(&self) -> optional_2<u8> {
         let result: TemporalRsZonedDateTimeWeekOfYearResult =
-            rt::same_bytes(temporal_rs_zoned_date_time_week_of_year(Self::as_ffi(this)));
-        if result.is_ok {
-            optional::from_value_ref(result.ok)
-        } else {
-            optional::<u8>::from_nullopt_t_nullopt_t(NULLOPT)
-        }
+            rt::same_bytes(temporal_rs_zoned_date_time_week_of_year(self.as_ffi().raw()));
+        if result.is_ok { optional_2::from_value_2(result.ok) } else { optional_2::<u8>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn year_of_week(this: *const Self) -> optional<i32> {
+    pub unsafe fn year_of_week(&self) -> optional_2<i32> {
         let result: TemporalRsZonedDateTimeYearOfWeekResult =
-            rt::same_bytes(temporal_rs_zoned_date_time_year_of_week(Self::as_ffi(this)));
-        if result.is_ok {
-            optional::from_value_ref(result.ok)
-        } else {
-            optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
-        }
+            rt::same_bytes(temporal_rs_zoned_date_time_year_of_week(self.as_ffi().raw()));
+        if result.is_ok { optional_2::from_value_2(result.ok) } else { optional_2::<i32>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn days_in_week(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_days_in_week(Self::as_ffi(this));
+    pub unsafe fn days_in_week(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_days_in_week(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn days_in_month(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_days_in_month(Self::as_ffi(this));
+    pub unsafe fn days_in_month(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_days_in_month(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn days_in_year(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_days_in_year(Self::as_ffi(this));
+    pub unsafe fn days_in_year(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_days_in_year(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn months_in_year(this: *const Self) -> u16 {
-        let result = temporal_rs_zoned_date_time_months_in_year(Self::as_ffi(this));
+    pub unsafe fn months_in_year(&self) -> u16 {
+        let result = temporal_rs_zoned_date_time_months_in_year(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn in_leap_year(this: *const Self) -> bool {
-        let result = temporal_rs_zoned_date_time_in_leap_year(Self::as_ffi(this));
+    pub unsafe fn in_leap_year(&self) -> bool {
+        let result = temporal_rs_zoned_date_time_in_leap_year(self.as_ffi().raw());
         result
     }
 
     #[inline]
-    pub unsafe fn era(ret: *mut string, this: *const Self) {
-        *ret = string::new();
+    pub unsafe fn era(&self, ret: Ptr<string>) {
+        *ret.m() = string::new();
         let _output = rt::guard(ret);
         let mut write = write_from_string(ret);
-        temporal_rs_zoned_date_time_era(Self::as_ffi(this), &raw mut write);
+        temporal_rs_zoned_date_time_era(self.as_ffi().raw(), write.p().raw());
         core::mem::forget(_output);
     }
 
     #[inline]
-    pub unsafe fn era_year(this: *const Self) -> optional<i32> {
+    pub unsafe fn era_year(&self) -> optional_2<i32> {
         let result: TemporalRsZonedDateTimeEraYearResult =
-            rt::same_bytes(temporal_rs_zoned_date_time_era_year(Self::as_ffi(this)));
-        if result.is_ok {
-            optional::from_value_ref(result.ok)
-        } else {
-            optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT)
-        }
+            rt::same_bytes(temporal_rs_zoned_date_time_era_year(self.as_ffi().raw()));
+        if result.is_ok { optional_2::from_value_2(result.ok) } else { optional_2::<i32>::from_nullopt_t(NULLOPT) }
     }
 
     #[inline]
-    pub unsafe fn clone(this: *const Self) -> unique_ptr<Self, default_delete<Self>> {
-        let result = temporal_rs_zoned_date_time_clone(Self::as_ffi(this));
+    pub unsafe fn clone(&self) -> unique_ptr<Self, default_delete<Self>> {
+        let result = Ptr::new(temporal_rs_zoned_date_time_clone(self.as_ffi().raw()));
         unique_ptr::with_ptr(Self::from_ffi(result))
     }
 
     #[inline]
-    pub unsafe fn as_ffi(this: *const Self) -> *const opaque::ZonedDateTime { this as *const opaque::ZonedDateTime }
+    pub unsafe fn as_ffi(&self) -> Ptr<opaque::ZonedDateTime> { self.p().cast() }
 
     #[inline]
-    pub unsafe fn from_ffi(ptr: *mut opaque::ZonedDateTime) -> *mut Self { ptr as *mut Self }
+    pub unsafe fn from_ffi(ptr: Ptr<opaque::ZonedDateTime>) -> Ptr<Self> { ptr.cast() }
 
     #[inline]
-    pub unsafe fn operator_delete(ptr: *mut rt::c_void) {
-        temporal_rs_zoned_date_time_destroy(ptr as *mut opaque::ZonedDateTime);
+    pub unsafe fn operator_delete(ptr: Ptr<rt::c_void>) {
+        temporal_rs_zoned_date_time_destroy(ptr.raw() as *mut opaque::ZonedDateTime);
     }
 }
 
-rt::forward!(ZonedDateTime as OperatorDelete: operator_delete(ptr: *mut rt::c_void) = Self::operator_delete);
+rt::forward!(ZonedDateTime as OperatorDelete: operator_delete(ptr: Ptr<rt::c_void>) = Self::operator_delete);

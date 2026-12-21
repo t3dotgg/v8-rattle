@@ -15,34 +15,31 @@ use crate::lib::thread::__thread_struct;
 use crate::lib::tuple::{
     TupleImplFnFunction, TupleLeafThreadStruct, TupleThreadStructFnFunction, __forward_args, __tuple_leaf,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl __tuple_leaf<1, function<*const __policy_storage, i32>> {
     #[inline]
-    pub unsafe fn destroy_fn_function(this: *mut Self) {
-        function::<*const __policy_storage, i32>::destroy_fn(&raw mut (*this).__value);
-    }
+    pub unsafe fn destroy(&self) { self.__value.destroy_fn(); }
 
     #[inline]
-    pub unsafe fn with_value_fn(__t: *const function<*const __policy_storage, i32>) -> Self {
+    pub unsafe fn with_value_fn(__t: Ptr<function<*const __policy_storage, i32>>) -> Self {
         Self { __value: function::<*const __policy_storage, i32>::new_copy_fn(__t) }
     }
 }
 
 impl TupleImplFnFunction {
     #[inline]
-    pub unsafe fn destroy_fn_function(this: *mut Self) {
-        __tuple_leaf::<1, function<*const __policy_storage, i32>>::destroy_fn_function(
-            &raw mut (*this).base___tuple_leaf_,
-        );
-        TupleLeafThreadStruct::destroy_thread_struct(this as *mut TupleLeafThreadStruct);
+    pub unsafe fn destroy_thread_struct(&self) {
+        self.base___tuple_leaf_.destroy();
+        TupleLeafThreadStruct::destroy(self);
     }
 
     #[inline]
     pub unsafe fn with___forward_args_fn(
         p1: __forward_args,
-        __args: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __args_2: *const function<*const __policy_storage, i32>,
-        __args_3: *mut i32,
+        __args: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __args_2: Ptr<function<*const __policy_storage, i32>>,
+        __args_3: Ptr<i32>,
     ) -> Self {
         Self {
             base___tuple_leaf: TupleLeafThreadStruct::with_value_2(__args),
@@ -54,15 +51,10 @@ impl TupleImplFnFunction {
 
 impl TupleThreadStructFnFunction {
     #[inline]
-    pub unsafe fn destroy_fn_function(this: *mut Self) {
-        TupleImplFnFunction::destroy_fn_function(&raw mut (*this).__base);
-    }
-
-    #[inline]
     pub unsafe fn with_3_values_0_fn(
-        __u: *mut unique_ptr<__thread_struct, default_delete<__thread_struct>>,
-        __u_2: *const function<*const __policy_storage, i32>,
-        __u_3: *mut i32,
+        __u: Ptr<unique_ptr<__thread_struct, default_delete<__thread_struct>>>,
+        __u_2: Ptr<function<*const __policy_storage, i32>>,
+        __u_3: Ptr<i32>,
     ) -> Self {
         Self { __base: TupleImplFnFunction::with___forward_args_fn(__forward_args { _empty: 0 }, __u, __u_2, __u_3) }
     }

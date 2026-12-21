@@ -4,6 +4,10 @@
 //
 // From include/v8-microtask.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 impl MicrotasksPolicy {
     // The one with this number. There has to be one.
     #[inline(always)]

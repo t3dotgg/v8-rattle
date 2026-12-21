@@ -15,15 +15,15 @@ pub struct TracedValueVtable {
     pub append_as_trace_format: unsafe extern "C" fn(*const TracedValue, *mut string),
 }
 
-unsafe extern "C" fn traced_value_vtable_destroy(p0: *mut TracedValue) { TracedValue::destroy(p0) }
+unsafe extern "C" fn traced_value_vtable_destroy(p0: *mut TracedValue) { (*p0).destroy() }
 
 unsafe extern "C" fn traced_value_vtable_delete(p0: *mut TracedValue) {
-    TracedValue::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn traced_value_vtable_append_as_trace_format(p0: *const TracedValue, p1: *mut string) {
-    TracedValue::append_as_trace_format(p0, p1)
+    (*p0).append_as_trace_format(Ptr::new(p1))
 }
 
 pub static TRACED_VALUE_VTABLE: rt::Const<(rt::VTable<TracedValueVtable>,)> = rt::Const::new((rt::VTable {
@@ -37,10 +37,10 @@ pub static TRACED_VALUE_VTABLE: rt::Const<(rt::VTable<TracedValueVtable>,)> = rt
 },));
 
 impl TracedValue {
-    pub unsafe fn set_value(this: *mut Self, name: *const i8, value: *mut Self) {
-        Self::write_name(this, name);
+    pub unsafe fn set_value(&self, name: Ptr<i8>, value: Ptr<Self>) {
+        self.write_name(name);
         rt::scoped!(string, tmp = string::new());
-        ((**(value as *const *const TracedValueVtable)).append_as_trace_format)(value, &raw mut tmp);
-        string::add_assign(&raw mut (*this).data, &raw const tmp);
+        ((*value.cast::<Ptr<TracedValueVtable>>()).append_as_trace_format)(value.raw(), tmp.p().raw());
+        self.data.add_assign(tmp.p());
     }
 }

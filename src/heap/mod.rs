@@ -108,6 +108,7 @@ pub mod memory_chunk_constants;
 pub mod memory_chunk_layout;
 #[cfg(feature = "v8")]
 pub mod memory_measurement;
+#[cfg(feature = "v8")]
 pub mod memory_pool;
 #[cfg(feature = "v8")]
 pub mod memory_reducer;

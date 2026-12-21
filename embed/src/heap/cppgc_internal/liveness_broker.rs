@@ -8,6 +8,9 @@
 use super::*;
 
 pub unsafe fn liveness_broker_is_heap_object_alive_impl_for_cxx(i0: usize, i1: usize) -> usize {
-    let r = LivenessBroker::is_heap_object_alive_impl(i0 as *const LivenessBroker, i1 as *const rt::c_void);
+    let r = LivenessBroker::is_heap_object_alive_impl(
+        rt::this(Ptr::new(i0 as *mut LivenessBroker)),
+        Ptr::new(i1 as *mut rt::c_void),
+    );
     r as usize
 }

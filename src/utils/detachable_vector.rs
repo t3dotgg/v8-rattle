@@ -6,42 +6,42 @@
 // From src/utils/detachable-vector.cc, src/utils/detachable-vector.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::lib::algorithm::copy;
 use crate::src::objects::tagged::Tagged;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DetachableVectorBase {
-    pub data: *mut rt::c_void,
+    pub data: Ptr<rt::c_void>,
     pub capacity: usize,
     pub size: usize,
 }
 
 impl DetachableVectorBase {
     #[inline]
-    pub unsafe fn new() -> Self { Self { data: ptr::null_mut(), capacity: 0, size: 0 } }
+    pub unsafe fn new() -> Self { Self { data: Ptr::null(), capacity: 0, size: 0 } }
 
     /// Clear our reference to the backing store. Does not delete it!
     #[inline]
-    pub unsafe fn detach(this: *mut Self) {
-        (*this).data = ptr::null_mut();
-        (*this).capacity = 0;
-        (*this).size = 0;
+    pub unsafe fn detach(&self) {
+        self.m().data = Ptr::null();
+        self.m().capacity = 0;
+        self.m().size = 0;
     }
 
     #[inline]
-    pub unsafe fn pop_back(this: *mut Self) { (*this).size = (*this).size.wrapping_sub(1); }
+    pub unsafe fn pop_back(&self) { self.m().size = self.size.wrapping_sub(1); }
 
     #[inline]
-    pub unsafe fn capacity(this: *const Self) -> usize { (*this).capacity }
+    pub unsafe fn capacity(&self) -> usize { self.capacity }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).size }
+    pub unsafe fn size(&self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { (*this).size == 0 }
+    pub unsafe fn empty(&self) -> bool { self.size == 0 }
 }
 
 /// This class wraps an array and provides a few of the common member
@@ -56,115 +56,115 @@ pub struct DetachableVector<T> {
     pub _of: PhantomData<T>,
 }
 
+rt::derives!([T: Copy] DetachableVector<T>, base: DetachableVectorBase);
+
 impl<T: Copy> DetachableVector<T> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: DetachableVectorBase::new(), _of: PhantomData } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        let p = Self::data(this);
+    pub unsafe fn destroy(&self) {
+        let p = self.data();
         if !p.is_null() {
-            rt::operator_delete_array(p as *mut rt::c_void);
+            rt::operator_delete_array(p.cast::<rt::c_void>());
         }
     }
 
     #[inline]
-    pub unsafe fn push_back(this: *mut Self, value: *const T)
+    pub unsafe fn push_back(&self, value: Ptr<T>)
     where
         Self: Resize,
     {
-        if (*this).base.size == (*this).base.capacity {
-            let new_capacity = (*MINIMUM_CAPACITY.p()).max(2usize.wrapping_mul((*this).base.capacity));
-            <Self as Resize>::resize(this, new_capacity);
+        if self.size == self.capacity {
+            let new_capacity = (*MINIMUM_CAPACITY.p()).max(2usize.wrapping_mul(self.capacity));
+            <Self as Resize>::resize(self, new_capacity);
         }
-        *Self::data(this).add((*this).base.size) = *value;
-        (*this).base.size = (*this).base.size.wrapping_add(1);
+        *self.data().add(self.size).m() = *value;
+        self.m().size = self.size.wrapping_add(1);
     }
 
     /// Free the backing store and clear our reference to it.
     #[inline]
-    pub unsafe fn free(this: *mut Self) {
-        let p = Self::data(this);
+    pub unsafe fn free(&self) {
+        let p = self.data();
         if !p.is_null() {
-            rt::operator_delete_array(p as *mut rt::c_void);
+            rt::operator_delete_array(p.cast::<rt::c_void>());
         }
-        (*this).base.data = ptr::null_mut();
-        (*this).base.capacity = 0;
-        (*this).base.size = 0;
+        self.m().data = Ptr::null();
+        self.m().capacity = 0;
+        self.m().size = 0;
     }
 
     #[inline]
     // DCHECK_LT(i, size);
-    pub unsafe fn at(this: *const Self, i: usize) -> *mut T { Self::data(this).add(i) }
+    pub unsafe fn at(&self, i: usize) -> Ptr<T> { self.data().add(i) }
 
     #[inline]
-    pub unsafe fn back(this: *const Self) -> *mut T { Self::at(this, (*this).base.size.wrapping_sub(1)) }
+    pub unsafe fn back(&self) -> Ptr<T> { self.at(self.size.wrapping_sub(1)) }
 
     #[inline]
-    pub unsafe fn front(this: *const Self) -> *mut T { Self::at(this, 0) }
+    pub unsafe fn front(&self) -> Ptr<T> { self.at(0) }
 
     #[inline]
-    pub unsafe fn shrink_to_fit(this: *mut Self)
+    pub unsafe fn shrink_to_fit(&self)
     where
         Self: Resize,
     {
-        let new_capacity = (*this).base.size.max(*MINIMUM_CAPACITY.p());
-        if new_capacity < (*this).base.capacity / 2 {
-            <Self as Resize>::resize(this, new_capacity);
+        let new_capacity = self.size.max(*MINIMUM_CAPACITY.p());
+        if new_capacity < self.capacity / 2 {
+            <Self as Resize>::resize(self, new_capacity);
         }
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *mut T { (*this).base.data as *mut T }
+    pub unsafe fn data(&self) -> Ptr<T> { self.data.cast() }
 
     #[inline]
-    pub unsafe fn resize(this: *mut Self, new_capacity: usize) {
+    pub unsafe fn resize(&self, new_capacity: usize) {
         // DCHECK_LE(size, new_capacity);
-        let new_data_ = rt::operator_new_array(rt::array_size::<T>(new_capacity, 0)) as *mut T;
-        copy::<_, _, *mut T>(Self::data(this), Self::data(this).add((*this).base.size), new_data_);
-        let p = Self::data(this);
+        let new_data_ = rt::operator_new_array(rt::array_size::<T>(new_capacity, 0)).cast::<T>();
+        copy::<_, _, T>(self.data(), self.data().add(self.size), new_data_);
+        let p = self.data();
         if !p.is_null() {
-            rt::operator_delete_array(p as *mut rt::c_void);
+            rt::operator_delete_array(p.cast::<rt::c_void>());
         }
-        (*this).base.data = new_data_ as *mut rt::c_void;
-        (*this).base.capacity = new_capacity;
+        self.m().data = new_data_.cast();
+        self.m().capacity = new_capacity;
     }
 }
 
 impl<T: Copy> DetachableVector<Tagged<T>> {
     #[inline]
-    pub unsafe fn resize_2(this: *mut Self, new_capacity: usize) {
+    pub unsafe fn resize_2(&self, new_capacity: usize) {
         // DCHECK_LE(size, new_capacity);
-        let new_data_ = rt::operator_new_array(rt::array_size::<Tagged<T>>(new_capacity, 0)) as *mut Tagged<T>;
-        rt::construct_array(new_data_, new_capacity, |e_2| *e_2 = <Tagged<T>>::new());
-        copy::<_, _, *mut Tagged<T>>(Self::data(this), Self::data(this).add((*this).base.size), new_data_);
-        let p = Self::data(this);
+        let new_data_ = rt::operator_new_array(rt::array_size::<Tagged<T>>(new_capacity, 0)).cast::<Tagged<T>>();
+        rt::construct_array(new_data_, new_capacity, |e_2| *e_2.m() = <Tagged<T>>::new());
+        copy::<_, _, Tagged<T>>(self.data(), self.data().add(self.size), new_data_);
+        let p = self.data();
         if !p.is_null() {
-            rt::operator_delete_array(p as *mut rt::c_void);
+            rt::operator_delete_array(p.cast::<rt::c_void>());
         }
-        (*this).base.data = new_data_ as *mut rt::c_void;
-        (*this).base.capacity = new_capacity;
+        self.m().data = new_data_.cast();
+        self.m().capacity = new_capacity;
     }
 }
 
 impl<T: Copy> rt::Destroy for DetachableVector<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DetachableVector<T>) { DetachableVector::destroy(this) }
+    unsafe fn destroy(this: *mut DetachableVector<T>) { DetachableVector::<T>::destroy(&*this) }
 }
 
 pub trait Resize: Sized {
-    unsafe fn resize(this: *mut Self, new_capacity: usize);
+    unsafe fn resize(&self, new_capacity: usize);
 }
 
-rt::forward!(DetachableVector<i32> as Resize: resize(this: *mut Self, new_capacity: usize) = Self::resize);
-rt::forward!(DetachableVector<*mut usize> as Resize: resize(this: *mut Self, new_capacity: usize) = Self::resize);
-rt::forward!(DetachableVector<usize> as Resize: resize(this: *mut Self, new_capacity: usize) = Self::resize);
+rt::forward!(DetachableVector<i32> as Resize: resize(&self, new_capacity: usize) = Self::resize);
+rt::forward!(DetachableVector<Ptr<usize>> as Resize: resize(&self, new_capacity: usize) = Self::resize);
+rt::forward!(DetachableVector<usize> as Resize: resize(&self, new_capacity: usize) = Self::resize);
 
 impl<T: Copy> Resize for DetachableVector<Tagged<T>> {
     #[inline(always)]
-    unsafe fn resize(this: *mut Self, new_capacity: usize) {
-        DetachableVector::<Tagged<T>>::resize_2(this, new_capacity)
-    }
+    unsafe fn resize(&self, new_capacity: usize) { DetachableVector::<Tagged<T>>::resize_2(self, new_capacity) }
 }
 
 pub static MINIMUM_CAPACITY: rt::Const<usize> = rt::Const::new(8);

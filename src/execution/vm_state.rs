@@ -4,14 +4,13 @@
 //
 // From src/execution/vm-state-inl.h, src/execution/vm-state.h
 
-use std::ptr;
 use crate::include::v8_exception::ExceptionContext;
 use crate::include::v8_internal::NULL_ADDRESS;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::include::v8_unwinder::StateTag;
 use crate::src::execution::isolate::Isolate;
-use crate::src::logging::counters::Counters;
 use crate::src::logging::counters_scopes::PauseNestedTimedHistogramScope;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Logging and profiling. A StateTag represents a possible state of the VM. The
 /// logger maintains a stack of these. Creating a VMState object enters a state
@@ -20,13 +19,13 @@ use crate::src::logging::counters_scopes::PauseNestedTimedHistogramScope;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VMState<const TAG: u16> {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub previous_tag: StateTag,
 }
 
 impl<const TAG: u16> rt::Destroy for VMState<TAG> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut VMState<TAG>) { VMState::destroy(this) }
+    unsafe fn destroy(this: *mut VMState<TAG>) { VMState::<TAG>::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -34,8 +33,8 @@ impl<const TAG: u16> rt::Destroy for VMState<TAG> {
 pub struct ExternalCallbackScope {
     pub callback: usize,
     /// v8::FunctionCallbackInfo* or v8::PropertyCallbackInfo* or nullptr.
-    pub callback_info: *const rt::c_void,
-    pub previous_scope: *mut ExternalCallbackScope,
+    pub callback_info: Ptr<rt::c_void>,
+    pub previous_scope: Ptr<ExternalCallbackScope>,
     pub vm_state: VMState<{ StateTag::EXTERNAL as u16 }>,
     pub exception_context: ExceptionContext,
     pub pause_timed_histogram_scope: PauseNestedTimedHistogramScope,
@@ -43,109 +42,103 @@ pub struct ExternalCallbackScope {
 
 impl ExternalCallbackScope {
     #[inline]
-    pub unsafe fn callback(this: *mut Self) -> usize { (*this).callback }
+    pub unsafe fn callback(&self) -> usize { self.callback }
 
     #[inline]
-    pub unsafe fn callback_entrypoint_address(this: *mut Self) -> *mut usize {
-        if (*this).callback == NULL_ADDRESS {
-            return ptr::null_mut();
+    pub unsafe fn callback_entrypoint_address(&self) -> Ptr<usize> {
+        if self.callback == NULL_ADDRESS {
+            return Ptr::null();
         }
-        &raw mut (*this).callback
+        self.callback.p()
     }
 
     #[inline]
-    pub unsafe fn previous(this: *mut Self) -> *mut Self { (*this).previous_scope }
+    pub unsafe fn previous(&self) -> Ptr<Self> { self.previous_scope }
 
     #[inline]
-    pub unsafe fn exception_context(this: *const Self) -> ExceptionContext { (*this).exception_context }
+    pub unsafe fn exception_context(&self) -> ExceptionContext { self.exception_context }
 
     #[inline]
-    pub unsafe fn callback_info(this: *mut Self) -> *const rt::c_void { (*this).callback_info }
+    pub unsafe fn callback_info(&self) -> Ptr<rt::c_void> { self.callback_info }
 }
 
 impl rt::Destroy for ExternalCallbackScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExternalCallbackScope) { ExternalCallbackScope::destroy(this) }
+    unsafe fn destroy(this: *mut ExternalCallbackScope) { ExternalCallbackScope::destroy(&*this) }
 }
 
 // Include the non-inl header before the rest of the headers.
 
 #[inline]
-pub unsafe fn to_string(state: StateTag) -> *const i8 {
+pub unsafe fn to_string(state: StateTag) -> Ptr<i8> {
     match state {
-        StateTag::JS => c"JS".as_ptr(),
-        StateTag::GC => c"GC".as_ptr(),
-        StateTag::PARSER => c"PARSER".as_ptr(),
-        StateTag::BYTECODE_COMPILER => c"BYTECODE_COMPILER".as_ptr(),
-        StateTag::COMPILER => c"COMPILER".as_ptr(),
-        StateTag::OTHER => c"OTHER".as_ptr(),
-        StateTag::EXTERNAL => c"EXTERNAL".as_ptr(),
-        StateTag::ATOMICS_WAIT => c"ATOMICS_WAIT".as_ptr(),
-        StateTag::IDLE => c"IDLE".as_ptr(),
-        StateTag::IDLE_EXTERNAL => c"IDLE_EXTERNAL".as_ptr(),
-        StateTag::LOGGING => c"LOGGING".as_ptr(),
+        StateTag::JS => c"JS".p(),
+        StateTag::GC => c"GC".p(),
+        StateTag::PARSER => c"PARSER".p(),
+        StateTag::BYTECODE_COMPILER => c"BYTECODE_COMPILER".p(),
+        StateTag::COMPILER => c"COMPILER".p(),
+        StateTag::OTHER => c"OTHER".p(),
+        StateTag::EXTERNAL => c"EXTERNAL".p(),
+        StateTag::ATOMICS_WAIT => c"ATOMICS_WAIT".p(),
+        StateTag::IDLE => c"IDLE".p(),
+        StateTag::IDLE_EXTERNAL => c"IDLE_EXTERNAL".p(),
+        StateTag::LOGGING => c"LOGGING".p(),
     }
 }
 
 impl<const TAG: u16> VMState<TAG> {
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self {
-        let this = Self { isolate, previous_tag: Isolate::current_vm_state(isolate) };
-        Isolate::set_current_vm_state(this.isolate, StateTag::from_raw(TAG));
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self {
+        let this = Self { isolate, previous_tag: isolate.current_vm_state() };
+        this.isolate.set_current_vm_state(StateTag::from_raw(TAG));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Isolate::set_current_vm_state((*this).isolate, (*this).previous_tag); }
+    pub unsafe fn destroy(&self) { self.isolate.set_current_vm_state(self.previous_tag); }
 }
 
-impl<const TAG: u16> NewWithZone<*mut Isolate, (), false, (), (), false> for VMState<TAG> {
+impl<const TAG: u16> NewWithZone<Ptr<Isolate>, false, (), (), (), false> for VMState<TAG> {
     #[inline(always)]
-    unsafe fn new(isolate: *mut Isolate) -> Self { VMState::<TAG>::new(isolate) }
-}
-
-impl<const TAG: u16> Dtor<(), (), (), 0, 0, 0> for VMState<TAG> {
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) { VMState::<TAG>::destroy(this) }
+    unsafe fn new(isolate: Ptr<Isolate>) -> Self { VMState::<TAG>::new(isolate) }
 }
 
 impl ExternalCallbackScope {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         callback: usize,
         exception_context: ExceptionContext,
-        callback_info: *const rt::c_void,
+        callback_info: Ptr<rt::c_void>,
     ) {
-        (*this).callback = callback;
-        (*this).callback_info = callback_info;
-        (*this).previous_scope = Isolate::external_callback_scope(isolate);
-        (*this).vm_state = VMState::new(isolate);
-        (*this).exception_context = exception_context;
-        (*this).pause_timed_histogram_scope =
-            PauseNestedTimedHistogramScope::new(Counters::execute(Isolate::counters(isolate)));
-        Isolate::set_external_callback_scope((*this).vm_state.isolate, this);
+        self.m().callback = callback;
+        self.m().callback_info = callback_info;
+        self.m().previous_scope = isolate.external_callback_scope();
+        self.m().vm_state = VMState::<{ StateTag::EXTERNAL as u16 }>::new(isolate);
+        self.m().exception_context = exception_context;
+        self.m().pause_timed_histogram_scope = PauseNestedTimedHistogramScope::new(isolate.counters().execute());
+        self.vm_state.isolate.set_external_callback_scope(self.p());
         // The external callback might be called via different code paths and on some
         // of them it's not guaranteed that the topmost_script_having_context value
         // is still valid (in particular, when the callback call is initiated by
         // embedder via V8 Api). So, clear it to ensure correctness of
         // Isolate::get_incumbent_context().
-        Isolate::clear_topmost_script_having_context((*this).vm_state.isolate);
+        self.vm_state.isolate.clear_topmost_script_having_context();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        Isolate::set_external_callback_scope((*this).vm_state.isolate, (*this).previous_scope);
+    pub unsafe fn destroy(&self) {
+        self.vm_state.isolate.set_external_callback_scope(self.previous_scope);
         // JS code might have been executed by the callback and it could have changed
         // {topmost_script_having_context}, clear it to ensure correctness of
         // Isolate::get_incumbent_context() in case it'll be called after returning
         // from the callback.
-        Isolate::clear_topmost_script_having_context((*this).vm_state.isolate);
-        PauseNestedTimedHistogramScope::destroy(&raw mut (*this).pause_timed_histogram_scope);
-        VMState::destroy(&raw mut (*this).vm_state);
+        self.vm_state.isolate.clear_topmost_script_having_context();
+        self.pause_timed_histogram_scope.destroy();
+        self.vm_state.destroy();
     }
 
     #[inline]
-    pub unsafe fn js_stack_comparable_address(this: *mut Self) -> usize { this as usize }
+    pub unsafe fn js_stack_comparable_address(&self) -> usize { self.p().raw() as usize }
 }

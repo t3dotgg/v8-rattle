@@ -5,12 +5,13 @@
 // From src/codegen/x64/cpu-x64.cc
 
 use crate::src::codegen::cpu_features::CpuFeatures;
+use rt::{Place as _, Ptr, Text as _};
 
 impl CpuFeatures {
     // CPU specific code for x64 independent of OS goes here.
 
     /// Flush instruction cache.
-    pub unsafe fn flush_i_cache(start: *mut rt::c_void, size: usize) {
+    pub unsafe fn flush_i_cache(start: Ptr<rt::c_void>, size: usize) {
         // No need to flush the instruction cache on Intel. On Intel instruction
         // cache flushing is only necessary when multiple cores running the same
         // code simultaneously. V8 (and JavaScript) is single threaded and when code

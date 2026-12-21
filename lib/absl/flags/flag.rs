@@ -28,9 +28,8 @@
 //
 // From third_party/abseil-cpp/absl/flags/flag.h
 
-use crate::lib::absl::flags::internal::flag::{
-    Flag, FlagImpl, FlagImplPeer, FlagValue, FlagValueSequenceLocked, Get, GetU, GetWithSequenceLock, New, Read,
-};
+use crate::lib::absl::flags::internal::flag::{Flag, FlagImplPeer, FlagValueHeapAllocated, Get, Get_2};
+use rt::{Place as _, Ptr, Text as _};
 
 /// get_flag()
 ///
@@ -48,24 +47,18 @@ use crate::lib::absl::flags::internal::flag::{
 ///
 ///   // FLAGS_firstname is a Flag of type `std::string`
 ///   std::string first_name = absl::get_flag(FLAGS_firstname);
-pub unsafe fn get_flag_2<T: Copy>(flag: *const Flag<T, FlagValueSequenceLocked<T>>) -> T {
-    FlagImplPeer::invoke_get_2(flag)
-}
-
-pub unsafe fn get_flag_bool(flag: *const Flag<bool>) -> bool { FlagImplPeer::invoke_get_bool(flag) }
-
-pub unsafe fn get_flag_3<T: Copy, U: Copy>(flag: *const Flag<T, U>) -> T
+pub unsafe fn get_flag_2<T: Copy, U: Copy>(flag: Ptr<Flag<T, U>>) -> T
 where
-    GetU<T>: New,
-    U: GetWithSequenceLock<T>,
-    FlagImpl: Read<T>,
+    Flag<T, U>: Get<T>,
 {
     FlagImplPeer::invoke_get(flag)
 }
 
-pub unsafe fn get_flag<T: Copy>(ret: *mut T, flag: *const Flag<T, FlagValue<T>>)
+pub unsafe fn get_flag_bool(flag: Ptr<Flag<bool>>) -> bool { FlagImplPeer::invoke_get_bool(flag) }
+
+pub unsafe fn get_flag<T: Copy>(ret: Ptr<T>, flag: Ptr<Flag<T, FlagValueHeapAllocated<T>>>)
 where
-    Flag<T, FlagValue<T>>: Get<T>,
+    Flag<T, FlagValueHeapAllocated<T>>: Get_2<T>,
 {
-    FlagImplPeer::invoke_get_3(ret, flag);
+    FlagImplPeer::invoke_get_2(ret, flag);
 }

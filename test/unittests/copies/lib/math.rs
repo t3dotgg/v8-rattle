@@ -9,6 +9,7 @@
 // From third_party/libc++/src/include/__math/logarithms.h
 
 use crate::imports;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn log(__x: usize) -> f64 { imports::log(__x as f64) }

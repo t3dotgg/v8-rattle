@@ -5,6 +5,7 @@
 // From src/sandbox/hardware-support.h
 
 use crate::src::sandbox::segmented_table::New;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Scope object to document and enforce that code does not access in-sandbox
 /// data. This provides a certain level of guarantees that code cannot be
@@ -26,10 +27,10 @@ pub struct DisallowSandboxAccess {
 
 impl DisallowSandboxAccess {
     #[inline]
-    pub unsafe fn new(reason: *const i8) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(reason: Ptr<i8>) -> Self { Self { _empty: 0 } }
 }
 
-rt::forward!(DisallowSandboxAccess as New: new(reason: *const i8) -> Self = Self::new);
+rt::forward!(DisallowSandboxAccess as New<i8>: new(reason: Ptr<i8>) -> Self = Self::new);
 
 /// Convenience function to test whether we can use signal handlers from
 /// sandboxed code. See https://crbug.com/429173713 for more details.

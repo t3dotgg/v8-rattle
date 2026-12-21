@@ -6,11 +6,12 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::base::logging::{v8_dcheck, v8_fatal};
+use rt::{Place as _, Ptr, Text as _};
 
-pub unsafe fn d_check_impl(message: *const i8, loc: SourceLocation) { v8_dcheck(message); }
+pub unsafe fn d_check_impl(message: Ptr<i8>, loc: SourceLocation) { v8_dcheck(message); }
 
-pub unsafe fn fatal_impl(message: *const i8, loc: SourceLocation) -> ! {
-    v8_fatal(c"Check failed: %s.".as_ptr(), rt::va!(message))
+pub unsafe fn fatal_impl(message: Ptr<i8>, loc: SourceLocation) -> ! {
+    v8_fatal(c"Check failed: %s.".p(), rt::va!(message))
 }
 
 #[cfg(feature = "libv8.so")]

@@ -18,6 +18,7 @@
 // From third_party/dragonbox/src/include/dragonbox/dragonbox.h
 
 use crate::lib::bit;
+use rt::{Place as _, Ptr, Text as _};
 
 //
 // Utilities for static data.
@@ -31,14 +32,14 @@ pub struct array {
 
 impl array {
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const Uint128 { &raw const (*this).data as *const Uint128 }
+    pub unsafe fn data(&self) -> Ptr<Uint128> { self.data.p().cast() }
 }
 
 /// Platforms may require special instructions for reading static data declared with
 /// JKJ_STATIC_DATA_SECTION. Users can specify such instructions by defining the macro
 /// JKJ_READ_STATIC_DATA.
 #[inline]
-pub unsafe fn read_static_data(ptr: *const Uint128) -> Uint128 { *ptr }
+pub unsafe fn read_static_data(ptr: Ptr<Uint128>) -> Uint128 { *ptr }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -51,7 +52,7 @@ impl value_bits {
 }
 
 #[inline]
-pub unsafe fn bit_cast(from: *const f64) -> usize { bit::bit_cast(from) }
+pub unsafe fn bit_cast(from: Ptr<f64>) -> usize { bit::bit_cast(from) }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -131,7 +132,7 @@ pub struct default_float_bit_carrier_conversion_traits {
 impl default_float_bit_carrier_conversion_traits {
     /// Converts the floating-point type into the bit-carrier unsigned integer type.
     #[inline]
-    pub unsafe fn float_to_carrier(x: f64) -> usize { bit_cast(&raw const x) }
+    pub unsafe fn float_to_carrier(x: f64) -> usize { bit_cast(x.p()) }
 }
 
 // Convenient wrappers for floating-point traits classes.
@@ -219,19 +220,19 @@ impl Uint128 {
     pub unsafe fn low(self) -> usize { self.low }
 
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, n: usize) -> *mut Self {
+    pub unsafe fn add_assign(&self, n: usize) -> Ptr<Self> {
         let generic_impl = move || {
-            let sum = (*this).low.wrapping_add(n) & 0xffffffffffffffff;
-            (*this).high = (*this).high.wrapping_add(if sum < (*this).low { 1i32 } else { 0i32 } as usize);
-            (*this).low = sum;
+            let sum = self.low.wrapping_add(n) & 0xffffffffffffffff;
+            self.m().high = self.high.wrapping_add(if sum < self.low { 1i32 } else { 0i32 } as usize);
+            self.m().low = sum;
         };
         // To suppress warning.
         // See https://github.com/fmtlib/fmt/pull/2985.
 
         let mut carry: usize = 0;
-        (*this).low = rt::addc((*this).low, n, 0usize, &raw mut carry);
-        (*this).high = rt::addc((*this).high, 0usize, carry, &raw mut carry);
-        this
+        self.m().low = rt::addc(self.low, n, 0usize, carry.p());
+        self.m().high = rt::addc(self.high, 0usize, carry, carry.p());
+        self.p()
     }
 }
 
@@ -281,8 +282,8 @@ pub unsafe fn umul128_upper64(x: usize, y: usize) -> usize {
 
 #[inline]
 pub unsafe fn umul192_upper128(x: usize, y: Uint128) -> Uint128 {
-    let mut r = umul128(x, y.high());
-    Uint128::add_assign(&raw mut r, umul128_upper64(x, y.low()));
+    let r = umul128(x, y.high());
+    r.add_assign(umul128_upper64(x, y.low()));
     r
 }
 
@@ -562,12 +563,12 @@ impl divide_by_pow10_info {
 }
 
 #[inline]
-pub unsafe fn check_divisibility_and_divide_by_pow10(n: *mut usize) -> bool {
+pub unsafe fn check_divisibility_and_divide_by_pow10(n: Ptr<usize>) -> bool {
     // Make sure the computation for max_n does not overflow.
     let prod = (*n).wrapping_mul(divide_by_pow10_info::MAGIC_NUMBER);
     let mask: usize = (1 << divide_by_pow10_info::SHIFT_AMOUNT) - 1;
     let result = (prod & mask) < divide_by_pow10_info::MAGIC_NUMBER;
-    *n = prod.wrapping_shr(divide_by_pow10_info::SHIFT_AMOUNT as u32);
+    *n.m() = prod.wrapping_shr(divide_by_pow10_info::SHIFT_AMOUNT as u32);
     result
 }
 
@@ -1313,7 +1314,7 @@ pub struct remove_t {
 impl remove_t {
     #[inline(always)]
     pub unsafe fn on_trailing_zeros(mut significand: usize, mut exponent: i32) -> DecimalFpNoIsSigned {
-        remove_trailing_zeros_traits::remove_trailing_zeros(&raw mut significand, &raw mut exponent);
+        remove_trailing_zeros_traits::remove_trailing_zeros(significand.p(), exponent.p());
         DecimalFpNoIsSigned { significand, exponent }
     }
 
@@ -1361,11 +1362,11 @@ impl nearest_to_even_t {
     #[inline(always)]
     pub unsafe fn delegate(
         p1: signed_significand_bits,
-        mut f: to_decimal_dispatcher,
+        f: to_decimal_dispatcher,
         args: signed_significand_bits,
         args_2: i32,
     ) -> DecimalFpIsSigned {
-        to_decimal_dispatcher::call(&raw mut f, Self { _empty: 0 }, args, args_2)
+        f.call(Self { _empty: 0 }, args, args_2)
     }
 
     #[inline]
@@ -1394,7 +1395,7 @@ pub struct full_t {
 impl full_t {
     #[inline]
     pub unsafe fn get_cache(k: i32) -> Uint128 {
-        read_static_data(array::data(CACHE_HOLDER_CACHE.p()).add(k.wrapping_sub(cache_holder::MIN_K) as usize))
+        read_static_data(CACHE_HOLDER_CACHE.p().data().add(k.wrapping_sub(cache_holder::MIN_K) as usize))
     }
 }
 
@@ -1406,7 +1407,7 @@ pub struct remove_trailing_zeros_traits {
 
 impl remove_trailing_zeros_traits {
     #[inline(always)]
-    pub unsafe fn remove_trailing_zeros(significand: *mut usize, exponent: *mut i32) {
+    pub unsafe fn remove_trailing_zeros(significand: Ptr<usize>, exponent: Ptr<i32>) {
         // See https://github.com/jk-jeon/rtz_benchmark.
         // The idea of branchless search below is by reddit users r/pigeon768 and
         // r/TheoreticalDumbass.
@@ -1414,20 +1415,20 @@ impl remove_trailing_zeros_traits {
         let mut r = rotr((*significand).wrapping_mul(28999941890838049), 8);
         let mut b = r < 184467440738;
         let mut s = b as i32;
-        *significand = if b { r } else { *significand };
+        *significand.m() = if b { r } else { *significand };
         r = rotr((*significand).wrapping_mul(182622766329724561), 4);
         b = r < 1844674407370956;
         s = s.wrapping_mul(2).wrapping_add(b as i32);
-        *significand = if b { r } else { *significand };
+        *significand.m() = if b { r } else { *significand };
         r = rotr((*significand).wrapping_mul(10330176681277348905), 2);
         b = r < 184467440737095517;
         s = s.wrapping_mul(2).wrapping_add(b as i32);
-        *significand = if b { r } else { *significand };
+        *significand.m() = if b { r } else { *significand };
         r = rotr((*significand).wrapping_mul(14757395258967641293), 1);
         b = r < 1844674407370955162;
         s = s.wrapping_mul(2).wrapping_add(b as i32);
-        *significand = if b { r } else { *significand };
-        *exponent = (*exponent).wrapping_add(s);
+        *significand.m() = if b { r } else { *significand };
+        *exponent.m() = (*exponent).wrapping_add(s);
     }
 }
 
@@ -1693,7 +1694,7 @@ impl impl_ {
         let mut dist = r.wrapping_sub(deltai / 2).wrapping_add(small_divisor / 2);
         let approx_y_parity = ((dist ^ (small_divisor / 2)) & 1) != 0;
         // Is dist divisible by 10^kappa?
-        let divisible_by_small_divisor = check_divisibility_and_divide_by_pow10(&raw mut dist);
+        let divisible_by_small_divisor = check_divisibility_and_divide_by_pow10(dist.p());
         // Add dist / 10^kappa to the significand.
         decimal_significand = decimal_significand.wrapping_add(dist);
         if divisible_by_small_divisor {
@@ -1743,7 +1744,7 @@ pub struct to_decimal_dispatcher {
 impl to_decimal_dispatcher {
     #[inline(always)]
     pub unsafe fn call(
-        this: *mut Self,
+        &self,
         p1: nearest_to_even_t,
         s: signed_significand_bits,
         exponent_bits: i32,

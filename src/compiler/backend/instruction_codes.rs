@@ -6,6 +6,9 @@
 
 use crate::src::base::logging::unreachable;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Modes for ArchStoreWithWriteBarrier below.
 #[repr(i32)]
@@ -240,6 +243,7 @@ pub enum ArchOpcode {
     X64Cmp32,
     X64Cmp16,
     X64Cmp8,
+    X64Cmp32Any,
     X64Test,
     X64Test32,
     X64Test16,
@@ -410,6 +414,8 @@ pub enum ArchOpcode {
     X64I64x2ExtMulHighI32x4S,
     X64I64x2ExtMulLowI32x4U,
     X64I64x2ExtMulHighI32x4U,
+    X64I64x2ExtMulEvenI32x4S,
+    X64I64x2ExtMulEvenI32x4U,
     X64I64x2SConvertI32x4Low,
     X64I64x2SConvertI32x4High,
     X64I64x4SConvertI32x4,
@@ -490,11 +496,13 @@ pub enum ArchOpcode {
     X64I8x16Swizzle,
     X64I8x16Shuffle,
     X64Vpshufd,
+    X64Vpermq,
     X64I8x16Popcnt,
     X64Shufps,
     X64S32x4Rotate,
     X64S32x4Swizzle,
     X64S32x4Shuffle,
+    X64Vpshufb,
     X64S16x8Blend,
     X64S16x8HalfShuffle1,
     X64S16x8HalfShuffle2,
@@ -527,6 +535,8 @@ pub enum ArchOpcode {
     X64Pblendvb,
     X64I64x4ExtMulI32x4S,
     X64I64x4ExtMulI32x4U,
+    X64I64x4MulEvenI32x8S,
+    X64I64x4MulEvenI32x8U,
     X64I32x8ExtMulI16x8S,
     X64I32x8ExtMulI16x8U,
     X64I16x16ExtMulI8x16S,
@@ -741,6 +751,16 @@ pub enum LaneSize {
     L16 = 1,
     L32 = 2,
     L64 = 3,
+}
+
+#[inline]
+pub unsafe fn lane_size_bits(size: LaneSize) -> i32 {
+    match size {
+        LaneSize::L8 => 8,
+        LaneSize::L16 => 16,
+        LaneSize::L32 => 32,
+        LaneSize::L64 => 64,
+    }
 }
 
 impl VectorLength {

@@ -16,9 +16,8 @@ use crate::lib::absl::synchronization::internal::kernel_timeout::KernelTimeout;
 use crate::lib::absl::synchronization::mutex::{CondVar, Mutex, OnDeadlockCycle};
 use crate::lib::absl::time::time::Time;
 use crate::lib::algorithm::__less;
-use crate::lib::atomic::{AtomicBaseTrue, atomic};
+use crate::lib::atomic::{__atomic_base, atomic};
 use crate::lib::exception::exception;
-use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios_base, ios_base_event};
 use crate::lib::locale_dir::{locale_facet, locale_id};
 use crate::lib::memory::{__shared_count, __shared_weak_count, __sp_mut};
@@ -26,7 +25,6 @@ use crate::lib::new::bad_array_new_length;
 use crate::lib::ostream::ostream;
 use crate::lib::stdexcept::{invalid_argument, length_error, logic_error, out_of_range};
 use crate::lib::string::string;
-use crate::lib::string_view::{string_view, u16string_view};
 use crate::lib::third_party::icu::source::common::unicode::locid::{Locale, LocaleIterator};
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::unistr::{EInvariant, UnicodeString};
@@ -50,10 +48,9 @@ use crate::opaque::{
     Duration, Instant, ParsedDate, ParsedDateTime, ParsedZonedDateTime, PlainDate, PlainDateTime, PlainMonthDay,
     PlainTime, PlainYearMonth, Provider, UEnumeration, UResourceBundle, ZonedDateTime, __dirstream,
 };
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "benchmarks")]
 use crate::lib::linux::perf_event::perf_event_attr;
-#[cfg(feature = "benchmarks")]
-use crate::third_party::libpfm4::src::include::perfmon::pfmlib::pfm_os_t;
 #[cfg(feature = "shell")]
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_alloc::PartitionAllocator;
 #[cfg(feature = "shell")]
@@ -260,90 +257,20 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::DisplayTimeZone::CapiDisplayTimeZone;
 #[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Duration::{
-    TemporalRsDurationAddResult, TemporalRsDurationCompareWithProviderResult, TemporalRsDurationCreateResult,
-    TemporalRsDurationFromPartialDurationResult, TemporalRsDurationFromUtf16Result, TemporalRsDurationFromUtf8Result,
-    TemporalRsDurationRoundWithProviderResult, TemporalRsDurationSubtractResult, TemporalRsDurationToStringResult,
-    TemporalRsDurationTotalWithProviderResult,
-};
-#[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::I128Nanoseconds::CapiI128Nanoseconds;
 #[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Instant::{
-    TemporalRsInstantAddResult, TemporalRsInstantFromEpochMillisecondsResult, TemporalRsInstantFromUtf16Result,
-    TemporalRsInstantFromUtf8Result, TemporalRsInstantRoundResult, TemporalRsInstantSinceResult,
-    TemporalRsInstantSubtractResult, TemporalRsInstantToIxdtfStringWithProviderResult,
-    TemporalRsInstantToZonedDateTimeIsoWithProviderResult, TemporalRsInstantTryNewResult, TemporalRsInstantUntilResult,
-};
-#[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OffsetDisambiguation::CapiOffsetDisambiguation;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::{TemporalRsOwnedRelativeToFromUtf16WithProviderResult,
-TemporalRsOwnedRelativeToFromUtf8WithProviderResult};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedDate::{TemporalRsParsedDateFromUtf16Result,
-    TemporalRsParsedDateFromUtf8Result, TemporalRsParsedDateMonthDayFromUtf16Result, TemporalRsParsedDateMonthDayFromUtf8Result,
-TemporalRsParsedDateYearMonthFromUtf16Result, TemporalRsParsedDateYearMonthFromUtf8Result};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedDateTime::{TemporalRsParsedDateTimeFromUtf16Result,
-TemporalRsParsedDateTimeFromUtf8Result};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ParsedZonedDateTime::{TemporalRsParsedZonedDateTimeFromUtf16WithProviderResult,
-TemporalRsParsedZonedDateTimeFromUtf8WithProviderResult};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDate::{CapiPartialDate,
-PartialDateOption};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDateTime::CapiPartialDateTime;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialDuration::CapiPartialDuration;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialTime::CapiPartialTime;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PartialZonedDateTime::CapiPartialZonedDateTime;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDate::{
-    TemporalRsPlainDateAddResult, TemporalRsPlainDateEpochMsForUtcResult, TemporalRsPlainDateFromParsedResult,
-    TemporalRsPlainDateFromPartialResult, TemporalRsPlainDateSinceResult, TemporalRsPlainDateSubtractResult,
-    TemporalRsPlainDateToPlainDateTimeResult, TemporalRsPlainDateToPlainMonthDayResult,
-    TemporalRsPlainDateToPlainYearMonthResult, TemporalRsPlainDateToZonedDateTimeWithProviderResult,
-    TemporalRsPlainDateTryNewResult, TemporalRsPlainDateUntilResult, TemporalRsPlainDateWithResult,
-};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainDateTime::{TemporalRsPlainDateTimeAddResult,
-    TemporalRsPlainDateTimeEpochMsForUtcResult, TemporalRsPlainDateTimeFromParsedResult, TemporalRsPlainDateTimeFromPartialResult,
-    TemporalRsPlainDateTimeRoundResult, TemporalRsPlainDateTimeSinceResult, TemporalRsPlainDateTimeSubtractResult, TemporalRsPlainDateTimeToIxdtfStringResult,
-    TemporalRsPlainDateTimeToZonedDateTimeWithProviderResult, TemporalRsPlainDateTimeTryNewResult, TemporalRsPlainDateTimeUntilResult,
-TemporalRsPlainDateTimeWithResult, TemporalRsPlainDateTimeWithTimeResult};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::{TemporalRsPlainMonthDayEpochMsForUtcResult,
-    TemporalRsPlainMonthDayFromParsedResult, TemporalRsPlainMonthDayFromPartialResult, TemporalRsPlainMonthDayToPlainDateResult,
-TemporalRsPlainMonthDayTryNewWithOverflowResult, TemporalRsPlainMonthDayWithResult};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainTime::{
-    TemporalRsPlainTimeAddResult, TemporalRsPlainTimeEpochMsForUtcResult, TemporalRsPlainTimeFromPartialResult,
-    TemporalRsPlainTimeFromUtf16Result, TemporalRsPlainTimeFromUtf8Result, TemporalRsPlainTimeRoundResult,
-    TemporalRsPlainTimeSinceResult, TemporalRsPlainTimeSubtractResult, TemporalRsPlainTimeToIxdtfStringResult,
-    TemporalRsPlainTimeTryNewResult, TemporalRsPlainTimeUntilResult, TemporalRsPlainTimeWithResult,
-};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::{TemporalRsPlainYearMonthAddResult,
-    TemporalRsPlainYearMonthEpochMsForUtcResult, TemporalRsPlainYearMonthFromParsedResult, TemporalRsPlainYearMonthFromPartialResult,
-    TemporalRsPlainYearMonthSinceResult, TemporalRsPlainYearMonthSubtractResult, TemporalRsPlainYearMonthToPlainDateResult,
-TemporalRsPlainYearMonthTryNewWithOverflowResult, TemporalRsPlainYearMonthUntilResult, TemporalRsPlainYearMonthWithResult};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::TemporalRsProviderNewZoneinfo64Result;
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RelativeTo::RelativeTo;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::RoundingOptions::CapiRoundingOptions;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Sign::Sign;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TimeZone::{
-    CapiTimeZone, TemporalRsTimeZoneIdentifierWithProviderResult,
-    TemporalRsTimeZoneTryFromIdentifierStrWithProviderResult, TemporalRsTimeZoneTryFromOffsetStrResult,
-    TemporalRsTimeZoneTryFromStrWithProviderResult, TemporalRsTimeZoneUtcWithProviderResult, TimeZoneOption,
+    CapiTimeZone, TimeZoneOption,
 };
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ToStringRoundingOptions::CapiToStringRoundingOptions;
@@ -352,16 +279,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 #[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Unit::CapiUnit;
 #[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::{TemporalRsZonedDateTimeAddWithProviderResult,
-    TemporalRsZonedDateTimeEqualsWithProviderResult, TemporalRsZonedDateTimeFromParsedWithProviderResult, TemporalRsZonedDateTimeFromPartialWithProviderResult,
-    TemporalRsZonedDateTimeGetTimeZoneTransitionWithProviderResult, TemporalRsZonedDateTimeHoursInDayWithProviderResult, TemporalRsZonedDateTimeOffsetResult,
-    TemporalRsZonedDateTimeRoundWithProviderResult, TemporalRsZonedDateTimeSinceWithProviderResult, TemporalRsZonedDateTimeStartOfDayWithProviderResult,
-    TemporalRsZonedDateTimeSubtractWithProviderResult, TemporalRsZonedDateTimeToIxdtfStringWithProviderResult, TemporalRsZonedDateTimeTryNewWithProviderResult,
-    TemporalRsZonedDateTimeUntilWithProviderResult, TemporalRsZonedDateTimeWithPlainTimeAndProviderResult, TemporalRsZonedDateTimeWithTimezoneWithProviderResult,
-TemporalRsZonedDateTimeWithWithProviderResult};
-#[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
-DiplomatStringView, DiplomatU32View, DiplomatWrite};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::DiplomatWrite;
 #[cfg(feature = "v8")]
 use crate::lib::thread::{__thread_specific_ptr, __thread_struct, thread};
 #[cfg(feature = "v8")]
@@ -375,11 +293,9 @@ use crate::lib::memory;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::absl::numeric::int128::Int128;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::types::span::Span;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::array::array;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::charconv::{chars_format, to_chars_result};
+use crate::lib::charconv::chars_format;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::exception::exception_ptr;
 #[cfg(not(feature = "libv8.so"))]
@@ -391,8 +307,6 @@ use crate::lib::optional::bad_optional_access;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::system_error::{error_category, error_code};
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::utility::pair;
-#[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::{VectorF64Pair, vector};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_mutexattr_t;
@@ -402,15 +316,6 @@ use crate::lib::x86_64_linux_gnu::bits::resource::__rlimit_resource;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 #[cfg(not(feature = "libv8.so"))]
 use crate::opaque::LogMessageData;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::strings::internal::str_format::arg::FormatArgImpl;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::strings::internal::str_format::bind::UntypedFormatSpecImpl;
-#[cfg(feature = "v8")]
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::absl::strings::internal::str_format::extension::FormatRawSinkImpl;
 #[cfg(feature = "v8")]
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::chrono::{microseconds, system_clock, time_point};
@@ -447,7 +352,7 @@ unsafe extern "C" {
     pub fn fputs(p0: *const i8, p1: *mut IOFILE) -> i32;
     pub fn rewind(p0: *mut IOFILE);
     pub fn feof(p0: *mut IOFILE) -> i32;
-    pub fn posix_memalign(p0: *mut *mut rt::c_void, p1: usize, p2: usize) -> i32;
+    pub fn posix_memalign(p0: *mut Ptr<rt::c_void>, p1: usize, p2: usize) -> i32;
     pub fn atexit(p0: Option<unsafe extern "C" fn()>) -> i32;
     pub fn getenv(p0: *const i8) -> *mut i8;
     pub fn setenv(p0: *const i8, p1: *const i8, p2: i32) -> i32;
@@ -539,17 +444,21 @@ unsafe extern "C" {
     #[link_name = "_ZN6icu_7813LocaleBuilder9setLocaleERKNS_6LocaleE"]
     pub fn set_locale(p0: *mut LocaleBuilder, p1: *const Locale) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder14setLanguageTagENS_11StringPieceE"]
-    pub fn set_language_tag(p0: *mut LocaleBuilder, p1: StringPiece) -> *mut LocaleBuilder;
+    pub fn set_language_tag(p0: *mut LocaleBuilder, p1: rt::Words<u64, u64>) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder11setLanguageENS_11StringPieceE"]
-    pub fn set_language(p0: *mut LocaleBuilder, p1: StringPiece) -> *mut LocaleBuilder;
+    pub fn set_language(p0: *mut LocaleBuilder, p1: rt::Words<u64, u64>) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder9setScriptENS_11StringPieceE"]
-    pub fn set_script(p0: *mut LocaleBuilder, p1: StringPiece) -> *mut LocaleBuilder;
+    pub fn set_script(p0: *mut LocaleBuilder, p1: rt::Words<u64, u64>) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder9setRegionENS_11StringPieceE"]
-    pub fn set_region(p0: *mut LocaleBuilder, p1: StringPiece) -> *mut LocaleBuilder;
+    pub fn set_region(p0: *mut LocaleBuilder, p1: rt::Words<u64, u64>) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder10setVariantENS_11StringPieceE"]
-    pub fn set_variant(p0: *mut LocaleBuilder, p1: StringPiece) -> *mut LocaleBuilder;
+    pub fn set_variant(p0: *mut LocaleBuilder, p1: rt::Words<u64, u64>) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder23setUnicodeLocaleKeywordENS_11StringPieceES1_"]
-    pub fn set_unicode_locale_keyword(p0: *mut LocaleBuilder, p1: StringPiece, p2: StringPiece) -> *mut LocaleBuilder;
+    pub fn set_unicode_locale_keyword(
+        p0: *mut LocaleBuilder,
+        p1: rt::Words<u64, u64>,
+        p2: rt::Words<u64, u64>,
+    ) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder15clearExtensionsEv"]
     pub fn clear_extensions(p0: *mut LocaleBuilder) -> *mut LocaleBuilder;
     #[link_name = "_ZN6icu_7813LocaleBuilder5buildER10UErrorCode"]
@@ -611,7 +520,7 @@ unsafe extern "C" {
     #[link_name = "_ZN6icu_786Locale10setDefaultERKS0_R10UErrorCode"]
     pub fn set_default(p0: *const Locale, p1: *mut UErrorCode);
     #[link_name = "_ZN6icu_786Locale14forLanguageTagENS_11StringPieceER10UErrorCode"]
-    pub fn for_language_tag(p0: *mut Locale, p1: StringPiece, p2: *mut UErrorCode);
+    pub fn for_language_tag(p0: *mut Locale, p1: rt::Words<u64, u64>, p2: *mut UErrorCode);
     #[link_name = "_ZNK6icu_786Locale13toLanguageTagERNS_8ByteSinkER10UErrorCode"]
     pub fn to_language_tag(p0: *const Locale, p1: *mut ByteSink, p2: *mut UErrorCode);
     #[link_name = "_ZN6icu_786Locale14createFromNameEPKc"]
@@ -641,9 +550,19 @@ unsafe extern "C" {
     #[link_name = "_ZNK6icu_786Locale15getKeywordValueEPKcPciR10UErrorCode"]
     pub fn get_keyword_value(p0: *const Locale, p1: *const i8, p2: *mut i8, p3: i32, p4: *mut UErrorCode) -> i32;
     #[link_name = "_ZNK6icu_786Locale22getUnicodeKeywordValueENS_11StringPieceERNS_8ByteSinkER10UErrorCode"]
-    pub fn get_unicode_keyword_value(p0: *const Locale, p1: StringPiece, p2: *mut ByteSink, p3: *mut UErrorCode);
+    pub fn get_unicode_keyword_value(
+        p0: *const Locale,
+        p1: rt::Words<u64, u64>,
+        p2: *mut ByteSink,
+        p3: *mut UErrorCode,
+    );
     #[link_name = "_ZN6icu_786Locale22setUnicodeKeywordValueENS_11StringPieceES1_R10UErrorCode"]
-    pub fn set_unicode_keyword_value(p0: *mut Locale, p1: StringPiece, p2: StringPiece, p3: *mut UErrorCode);
+    pub fn set_unicode_keyword_value(
+        p0: *mut Locale,
+        p1: rt::Words<u64, u64>,
+        p2: rt::Words<u64, u64>,
+        p3: *mut UErrorCode,
+    );
     #[link_name = "_ZNK6icu_786Locale13isRightToLeftEv"]
     pub fn is_right_to_left(p0: *const Locale) -> i8;
     #[link_name = "_ZN6icu_7811Normalizer211getInstanceEPKcS2_19UNormalization2ModeR10UErrorCode"]
@@ -804,7 +723,7 @@ unsafe extern "C" {
         p5: i32,
     ) -> *mut UnicodeString;
     #[link_name = "_ZN6icu_7813UnicodeString9doReplaceEiiNSt4__Cr17basic_string_viewIDsNS1_11char_traitsIDsEEEE"]
-    pub fn do_replace(p0: *mut UnicodeString, p1: i32, p2: i32, p3: u16string_view) -> *mut UnicodeString;
+    pub fn do_replace(p0: *mut UnicodeString, p1: i32, p2: i32, p3: rt::Words<u64, u64>) -> *mut UnicodeString;
     #[link_name = "_ZN6icu_7813UnicodeString8doAppendERKS0_ii"]
     pub fn do_append_unicode_string(
         p0: *mut UnicodeString,
@@ -815,7 +734,7 @@ unsafe extern "C" {
     #[link_name = "_ZN6icu_7813UnicodeString8doAppendEPKDsii"]
     pub fn do_append_u16(p0: *mut UnicodeString, p1: *const u16, p2: i32, p3: i32) -> *mut UnicodeString;
     #[link_name = "_ZN6icu_7813UnicodeString8doAppendENSt4__Cr17basic_string_viewIDsNS1_11char_traitsIDsEEEE"]
-    pub fn do_append(p0: *mut UnicodeString, p1: u16string_view) -> *mut UnicodeString;
+    pub fn do_append(p0: *mut UnicodeString, p1: rt::Words<u64, u64>) -> *mut UnicodeString;
     #[link_name = "_ZN6icu_7813UnicodeString7unBogusEv"]
     pub fn un_bogus(p0: *mut UnicodeString);
     #[link_name = "_ZN6icu_787UMemorynwEm"]
@@ -960,7 +879,7 @@ unsafe extern "C" {
     #[link_name = "_ZN6icu_7811FormattableC1Ed"]
     pub fn construct_from_f64(p0: *mut Formattable, p1: f64);
     #[link_name = "_ZN6icu_7811FormattableC1ENS_11StringPieceER10UErrorCode"]
-    pub fn construct_with_number(p0: *mut Formattable, p1: StringPiece, p2: *mut UErrorCode);
+    pub fn construct_with_number(p0: *mut Formattable, p1: rt::Words<u64, u64>, p2: *mut UErrorCode);
     #[link_name = "_ZN6icu_7811FormattableC1ERKS0_"]
     pub fn construct_copy_formattable(p0: *mut Formattable, p1: *const Formattable);
     #[link_name = "_ZN6icu_7811FormattableaSERKS0_"]
@@ -1242,7 +1161,7 @@ unsafe extern "C" {
     pub fn format_decimal(
         p0: *mut FormattedNumber,
         p1: *const LocalizedNumberFormatter,
-        p2: StringPiece,
+        p2: rt::Words<u64, u64>,
         p3: *mut UErrorCode,
     );
     #[link_name = "_ZN6icu_786number24LocalizedNumberFormatterC1ERKS1_"]
@@ -1469,6 +1388,8 @@ unsafe extern "C" {
     pub fn to_well_formed_utf16(p0: *const u16, p1: usize, p2: *mut u16);
     #[link_name = "_ZN7simdutf23utf8_length_from_latin1EPKcm"]
     pub fn utf8_length_from_latin1(p0: *const i8, p1: usize) -> usize;
+    #[link_name = "_ZN7simdutf33convert_utf16_to_utf8_with_errorsEPKDsmPc"]
+    pub fn convert_utf16_to_utf8_with_errors(p0: *const u16, p1: usize, p2: *mut i8) -> result;
     #[link_name = "_ZN7simdutf22utf8_length_from_utf16EPKDsm"]
     pub fn utf8_length_from_utf16(p0: *const u16, p1: usize) -> usize;
     #[link_name = "_ZN7simdutf33maximal_binary_length_from_base64EPKcm"]
@@ -1530,11 +1451,11 @@ unsafe extern "C" {
     #[link_name = "_ZNKSt4__Cr23__match_any_but_newlineIcE6__execERNS_7__stateIcEE"]
     pub fn __exec(p0: *const __match_any_but_newline, p1: *mut __state);
     #[link_name = "temporal_rs_AnyCalendarKind_get_for_str"]
-    pub fn temporal_rs_any_calendar_kind_get_for_str(p0: DiplomatStringView) -> usize;
+    pub fn temporal_rs_any_calendar_kind_get_for_str(p0: rt::Words<u64, u64>) -> usize;
     #[link_name = "temporal_rs_AnyCalendarKind_parse_temporal_calendar_string"]
-    pub fn temporal_rs_any_calendar_kind_parse_temporal_calendar_string(p0: DiplomatStringView) -> usize;
+    pub fn temporal_rs_any_calendar_kind_parse_temporal_calendar_string(p0: rt::Words<u64, u64>) -> usize;
     #[link_name = "temporal_rs_Calendar_identifier"]
-    pub fn temporal_rs_calendar_identifier(p0: *const opaque::Calendar) -> DiplomatStringView;
+    pub fn temporal_rs_calendar_identifier(p0: *const opaque::Calendar) -> rt::Words<u64, u64>;
     #[link_name = "temporal_rs_Calendar_kind"]
     pub fn temporal_rs_calendar_kind(p0: *const opaque::Calendar) -> CapiAnyCalendarKind;
     #[link_name = "temporal_rs_Duration_create"]
@@ -1549,15 +1470,13 @@ unsafe extern "C" {
         p7: isize,
         p8: f64,
         p9: f64,
-    ) -> TemporalRsDurationCreateResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_from_partial_duration"]
-    pub fn temporal_rs_duration_from_partial_duration(
-        p0: CapiPartialDuration,
-    ) -> TemporalRsDurationFromPartialDurationResult;
+    pub fn temporal_rs_duration_from_partial_duration(p0: CapiPartialDuration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_from_utf8"]
-    pub fn temporal_rs_duration_from_utf8(p0: DiplomatStringView) -> TemporalRsDurationFromUtf8Result;
+    pub fn temporal_rs_duration_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_from_utf16"]
-    pub fn temporal_rs_duration_from_utf16(p0: DiplomatString16View) -> TemporalRsDurationFromUtf16Result;
+    pub fn temporal_rs_duration_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_years"]
     pub fn temporal_rs_duration_years(p0: *const Duration) -> isize;
     #[link_name = "temporal_rs_Duration_months"]
@@ -1585,36 +1504,36 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_Duration_negated"]
     pub fn temporal_rs_duration_negated(p0: *const Duration) -> *mut Duration;
     #[link_name = "temporal_rs_Duration_add"]
-    pub fn temporal_rs_duration_add(p0: *const Duration, p1: *const Duration) -> TemporalRsDurationAddResult;
+    pub fn temporal_rs_duration_add(p0: *const Duration, p1: *const Duration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_subtract"]
-    pub fn temporal_rs_duration_subtract(p0: *const Duration, p1: *const Duration) -> TemporalRsDurationSubtractResult;
+    pub fn temporal_rs_duration_subtract(p0: *const Duration, p1: *const Duration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_to_string"]
     pub fn temporal_rs_duration_to_string(
         p0: *const Duration,
         p1: CapiToStringRoundingOptions,
         p2: *mut DiplomatWrite,
-    ) -> TemporalRsDurationToStringResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_round_with_provider"]
     pub fn temporal_rs_duration_round_with_provider(
         p0: *const Duration,
         p1: CapiRoundingOptions,
-        p2: RelativeTo,
+        p2: rt::Words<u64, u64>,
         p3: *const Provider,
-    ) -> TemporalRsDurationRoundWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_compare_with_provider"]
     pub fn temporal_rs_duration_compare_with_provider(
         p0: *const Duration,
         p1: *const Duration,
-        p2: RelativeTo,
+        p2: rt::Words<u64, u64>,
         p3: *const Provider,
-    ) -> TemporalRsDurationCompareWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_total_with_provider"]
     pub fn temporal_rs_duration_total_with_provider(
         p0: *const Duration,
         p1: CapiUnit,
-        p2: RelativeTo,
+        p2: rt::Words<u64, u64>,
         p3: *const Provider,
-    ) -> TemporalRsDurationTotalWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Duration_clone"]
     pub fn temporal_rs_duration_clone(p0: *const Duration) -> *mut Duration;
     #[link_name = "temporal_rs_Duration_destroy"]
@@ -1622,31 +1541,31 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_I128Nanoseconds_is_valid"]
     pub fn temporal_rs_i128_nanoseconds_is_valid(p0: CapiI128Nanoseconds) -> bool;
     #[link_name = "temporal_rs_Instant_try_new"]
-    pub fn temporal_rs_instant_try_new(p0: CapiI128Nanoseconds) -> TemporalRsInstantTryNewResult;
+    pub fn temporal_rs_instant_try_new(p0: CapiI128Nanoseconds) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_from_epoch_milliseconds"]
-    pub fn temporal_rs_instant_from_epoch_milliseconds(p0: isize) -> TemporalRsInstantFromEpochMillisecondsResult;
+    pub fn temporal_rs_instant_from_epoch_milliseconds(p0: isize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_from_utf8"]
-    pub fn temporal_rs_instant_from_utf8(p0: DiplomatStringView) -> TemporalRsInstantFromUtf8Result;
+    pub fn temporal_rs_instant_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_from_utf16"]
-    pub fn temporal_rs_instant_from_utf16(p0: DiplomatString16View) -> TemporalRsInstantFromUtf16Result;
+    pub fn temporal_rs_instant_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_add"]
-    pub fn temporal_rs_instant_add(p0: *const Instant, p1: *const Duration) -> TemporalRsInstantAddResult;
+    pub fn temporal_rs_instant_add(p0: *const Instant, p1: *const Duration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_subtract"]
-    pub fn temporal_rs_instant_subtract(p0: *const Instant, p1: *const Duration) -> TemporalRsInstantSubtractResult;
+    pub fn temporal_rs_instant_subtract(p0: *const Instant, p1: *const Duration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_since"]
     pub fn temporal_rs_instant_since(
         p0: *const Instant,
         p1: *const Instant,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsInstantSinceResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_until"]
     pub fn temporal_rs_instant_until(
         p0: *const Instant,
         p1: *const Instant,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsInstantUntilResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_round"]
-    pub fn temporal_rs_instant_round(p0: *const Instant, p1: CapiRoundingOptions) -> TemporalRsInstantRoundResult;
+    pub fn temporal_rs_instant_round(p0: *const Instant, p1: CapiRoundingOptions) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_compare"]
     pub fn temporal_rs_instant_compare(p0: *const Instant, p1: *const Instant) -> i8;
     #[link_name = "temporal_rs_Instant_epoch_milliseconds"]
@@ -1660,113 +1579,95 @@ unsafe extern "C" {
         p2: CapiToStringRoundingOptions,
         p3: *const Provider,
         p4: *mut DiplomatWrite,
-    ) -> TemporalRsInstantToIxdtfStringWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_to_zoned_date_time_iso_with_provider"]
     pub fn temporal_rs_instant_to_zoned_date_time_iso_with_provider(
         p0: *const Instant,
         p1: CapiTimeZone,
         p2: *const Provider,
-    ) -> TemporalRsInstantToZonedDateTimeIsoWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_Instant_clone"]
     pub fn temporal_rs_instant_clone(p0: *const Instant) -> *mut Instant;
     #[link_name = "temporal_rs_Instant_destroy"]
     pub fn temporal_rs_instant_destroy(p0: *mut Instant);
     #[link_name = "temporal_rs_OwnedRelativeTo_from_utf8_with_provider"]
     pub fn temporal_rs_owned_relative_to_from_utf8_with_provider(
-        p0: DiplomatStringView,
+        p0: rt::Words<u64, u64>,
         p1: *const Provider,
-    ) -> TemporalRsOwnedRelativeToFromUtf8WithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_OwnedRelativeTo_from_utf16_with_provider"]
     pub fn temporal_rs_owned_relative_to_from_utf16_with_provider(
-        p0: DiplomatString16View,
+        p0: rt::Words<u64, u64>,
         p1: *const Provider,
-    ) -> TemporalRsOwnedRelativeToFromUtf16WithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_from_utf8"]
-    pub fn temporal_rs_parsed_date_from_utf8(p0: DiplomatStringView) -> TemporalRsParsedDateFromUtf8Result;
+    pub fn temporal_rs_parsed_date_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_from_utf16"]
-    pub fn temporal_rs_parsed_date_from_utf16(p0: DiplomatString16View) -> TemporalRsParsedDateFromUtf16Result;
+    pub fn temporal_rs_parsed_date_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_year_month_from_utf8"]
-    pub fn temporal_rs_parsed_date_year_month_from_utf8(
-        p0: DiplomatStringView,
-    ) -> TemporalRsParsedDateYearMonthFromUtf8Result;
+    pub fn temporal_rs_parsed_date_year_month_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_year_month_from_utf16"]
-    pub fn temporal_rs_parsed_date_year_month_from_utf16(
-        p0: DiplomatString16View,
-    ) -> TemporalRsParsedDateYearMonthFromUtf16Result;
+    pub fn temporal_rs_parsed_date_year_month_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_month_day_from_utf8"]
-    pub fn temporal_rs_parsed_date_month_day_from_utf8(
-        p0: DiplomatStringView,
-    ) -> TemporalRsParsedDateMonthDayFromUtf8Result;
+    pub fn temporal_rs_parsed_date_month_day_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_month_day_from_utf16"]
-    pub fn temporal_rs_parsed_date_month_day_from_utf16(
-        p0: DiplomatString16View,
-    ) -> TemporalRsParsedDateMonthDayFromUtf16Result;
+    pub fn temporal_rs_parsed_date_month_day_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDate_destroy"]
     pub fn temporal_rs_parsed_date_destroy(p0: *mut ParsedDate);
     #[link_name = "temporal_rs_ParsedDateTime_from_utf8"]
-    pub fn temporal_rs_parsed_date_time_from_utf8(p0: DiplomatStringView) -> TemporalRsParsedDateTimeFromUtf8Result;
+    pub fn temporal_rs_parsed_date_time_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDateTime_from_utf16"]
-    pub fn temporal_rs_parsed_date_time_from_utf16(p0: DiplomatString16View)
-    -> TemporalRsParsedDateTimeFromUtf16Result;
+    pub fn temporal_rs_parsed_date_time_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedDateTime_destroy"]
     pub fn temporal_rs_parsed_date_time_destroy(p0: *mut ParsedDateTime);
     #[link_name = "temporal_rs_ParsedZonedDateTime_from_utf8_with_provider"]
     pub fn temporal_rs_parsed_zoned_date_time_from_utf8_with_provider(
-        p0: DiplomatStringView,
+        p0: rt::Words<u64, u64>,
         p1: *const Provider,
-    ) -> TemporalRsParsedZonedDateTimeFromUtf8WithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedZonedDateTime_from_utf16_with_provider"]
     pub fn temporal_rs_parsed_zoned_date_time_from_utf16_with_provider(
-        p0: DiplomatString16View,
+        p0: rt::Words<u64, u64>,
         p1: *const Provider,
-    ) -> TemporalRsParsedZonedDateTimeFromUtf16WithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ParsedZonedDateTime_destroy"]
     pub fn temporal_rs_parsed_zoned_date_time_destroy(p0: *mut ParsedZonedDateTime);
     #[link_name = "temporal_rs_PlainDate_try_new"]
-    pub fn temporal_rs_plain_date_try_new(
-        p0: i32,
-        p1: u8,
-        p2: u8,
-        p3: CapiAnyCalendarKind,
-    ) -> TemporalRsPlainDateTryNewResult;
+    pub fn temporal_rs_plain_date_try_new(p0: i32, p1: u8, p2: u8, p3: CapiAnyCalendarKind) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_from_partial"]
-    pub fn temporal_rs_plain_date_from_partial(p0: CapiPartialDate, p1: usize) -> TemporalRsPlainDateFromPartialResult;
+    pub fn temporal_rs_plain_date_from_partial(p0: rt::InMemory<[u64; 9]>, p1: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_from_parsed"]
-    pub fn temporal_rs_plain_date_from_parsed(p0: *const ParsedDate) -> TemporalRsPlainDateFromParsedResult;
+    pub fn temporal_rs_plain_date_from_parsed(p0: *const ParsedDate) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_with"]
     pub fn temporal_rs_plain_date_with(
         p0: *const PlainDate,
-        p1: CapiPartialDate,
+        p1: rt::InMemory<[u64; 9]>,
         p2: usize,
-    ) -> TemporalRsPlainDateWithResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_with_calendar"]
     pub fn temporal_rs_plain_date_with_calendar(p0: *const PlainDate, p1: CapiAnyCalendarKind) -> *mut PlainDate;
     #[link_name = "temporal_rs_PlainDate_calendar"]
     pub fn temporal_rs_plain_date_calendar(p0: *const PlainDate) -> *const opaque::Calendar;
     #[link_name = "temporal_rs_PlainDate_add"]
-    pub fn temporal_rs_plain_date_add(
-        p0: *const PlainDate,
-        p1: *const Duration,
-        p2: usize,
-    ) -> TemporalRsPlainDateAddResult;
+    pub fn temporal_rs_plain_date_add(p0: *const PlainDate, p1: *const Duration, p2: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_subtract"]
     pub fn temporal_rs_plain_date_subtract(
         p0: *const PlainDate,
         p1: *const Duration,
         p2: usize,
-    ) -> TemporalRsPlainDateSubtractResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_until"]
     pub fn temporal_rs_plain_date_until(
         p0: *const PlainDate,
         p1: *const PlainDate,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainDateUntilResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_since"]
     pub fn temporal_rs_plain_date_since(
         p0: *const PlainDate,
         p1: *const PlainDate,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainDateSinceResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_equals"]
     pub fn temporal_rs_plain_date_equals(p0: *const PlainDate, p1: *const PlainDate) -> bool;
     #[link_name = "temporal_rs_PlainDate_compare"]
@@ -1805,22 +1706,20 @@ unsafe extern "C" {
     pub fn temporal_rs_plain_date_to_plain_date_time(
         p0: *const PlainDate,
         p1: *const PlainTime,
-    ) -> TemporalRsPlainDateToPlainDateTimeResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_to_plain_month_day"]
-    pub fn temporal_rs_plain_date_to_plain_month_day(p0: *const PlainDate) -> TemporalRsPlainDateToPlainMonthDayResult;
+    pub fn temporal_rs_plain_date_to_plain_month_day(p0: *const PlainDate) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_to_plain_year_month"]
-    pub fn temporal_rs_plain_date_to_plain_year_month(
-        p0: *const PlainDate,
-    ) -> TemporalRsPlainDateToPlainYearMonthResult;
+    pub fn temporal_rs_plain_date_to_plain_year_month(p0: *const PlainDate) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_to_zoned_date_time_with_provider"]
     pub fn temporal_rs_plain_date_to_zoned_date_time_with_provider(
         p0: *const PlainDate,
         p1: CapiTimeZone,
         p2: *const PlainTime,
         p3: *const Provider,
-    ) -> TemporalRsPlainDateToZonedDateTimeWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_epoch_ms_for_utc"]
-    pub fn temporal_rs_plain_date_epoch_ms_for_utc(p0: *const PlainDate) -> TemporalRsPlainDateEpochMsForUtcResult;
+    pub fn temporal_rs_plain_date_epoch_ms_for_utc(p0: *const PlainDate) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDate_to_ixdtf_string"]
     pub fn temporal_rs_plain_date_to_ixdtf_string(
         p0: *const PlainDate,
@@ -1843,27 +1742,22 @@ unsafe extern "C" {
         p7: u16,
         p8: u16,
         p9: CapiAnyCalendarKind,
-    ) -> TemporalRsPlainDateTimeTryNewResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_from_partial"]
-    pub fn temporal_rs_plain_date_time_from_partial(
-        p0: CapiPartialDateTime,
-        p1: usize,
-    ) -> TemporalRsPlainDateTimeFromPartialResult;
+    pub fn temporal_rs_plain_date_time_from_partial(p0: rt::InMemory<[u64; 12]>, p1: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_from_parsed"]
-    pub fn temporal_rs_plain_date_time_from_parsed(
-        p0: *const ParsedDateTime,
-    ) -> TemporalRsPlainDateTimeFromParsedResult;
+    pub fn temporal_rs_plain_date_time_from_parsed(p0: *const ParsedDateTime) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_with"]
     pub fn temporal_rs_plain_date_time_with(
         p0: *const PlainDateTime,
-        p1: CapiPartialDateTime,
+        p1: rt::InMemory<[u64; 12]>,
         p2: usize,
-    ) -> TemporalRsPlainDateTimeWithResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_with_time"]
     pub fn temporal_rs_plain_date_time_with_time(
         p0: *const PlainDateTime,
         p1: *const PlainTime,
-    ) -> TemporalRsPlainDateTimeWithTimeResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_with_calendar"]
     pub fn temporal_rs_plain_date_time_with_calendar(
         p0: *const PlainDateTime,
@@ -1918,25 +1812,25 @@ unsafe extern "C" {
         p0: *const PlainDateTime,
         p1: *const Duration,
         p2: usize,
-    ) -> TemporalRsPlainDateTimeAddResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_subtract"]
     pub fn temporal_rs_plain_date_time_subtract(
         p0: *const PlainDateTime,
         p1: *const Duration,
         p2: usize,
-    ) -> TemporalRsPlainDateTimeSubtractResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_until"]
     pub fn temporal_rs_plain_date_time_until(
         p0: *const PlainDateTime,
         p1: *const PlainDateTime,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainDateTimeUntilResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_since"]
     pub fn temporal_rs_plain_date_time_since(
         p0: *const PlainDateTime,
         p1: *const PlainDateTime,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainDateTimeSinceResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_equals"]
     pub fn temporal_rs_plain_date_time_equals(p0: *const PlainDateTime, p1: *const PlainDateTime) -> bool;
     #[link_name = "temporal_rs_PlainDateTime_compare"]
@@ -1945,7 +1839,7 @@ unsafe extern "C" {
     pub fn temporal_rs_plain_date_time_round(
         p0: *const PlainDateTime,
         p1: CapiRoundingOptions,
-    ) -> TemporalRsPlainDateTimeRoundResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_to_plain_date"]
     pub fn temporal_rs_plain_date_time_to_plain_date(p0: *const PlainDateTime) -> *mut PlainDate;
     #[link_name = "temporal_rs_PlainDateTime_to_plain_time"]
@@ -1956,18 +1850,16 @@ unsafe extern "C" {
         p1: CapiTimeZone,
         p2: CapiDisambiguation,
         p3: *const Provider,
-    ) -> TemporalRsPlainDateTimeToZonedDateTimeWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_epoch_ms_for_utc"]
-    pub fn temporal_rs_plain_date_time_epoch_ms_for_utc(
-        p0: *const PlainDateTime,
-    ) -> TemporalRsPlainDateTimeEpochMsForUtcResult;
+    pub fn temporal_rs_plain_date_time_epoch_ms_for_utc(p0: *const PlainDateTime) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_to_ixdtf_string"]
     pub fn temporal_rs_plain_date_time_to_ixdtf_string(
         p0: *const PlainDateTime,
         p1: CapiToStringRoundingOptions,
         p2: CapiDisplayCalendar,
         p3: *mut DiplomatWrite,
-    ) -> TemporalRsPlainDateTimeToIxdtfStringResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainDateTime_clone"]
     pub fn temporal_rs_plain_date_time_clone(p0: *const PlainDateTime) -> *mut PlainDateTime;
     #[link_name = "temporal_rs_PlainDateTime_destroy"]
@@ -1979,20 +1871,17 @@ unsafe extern "C" {
         p2: CapiAnyCalendarKind,
         p3: CapiArithmeticOverflow,
         p4: usize,
-    ) -> TemporalRsPlainMonthDayTryNewWithOverflowResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainMonthDay_from_partial"]
-    pub fn temporal_rs_plain_month_day_from_partial(
-        p0: CapiPartialDate,
-        p1: usize,
-    ) -> TemporalRsPlainMonthDayFromPartialResult;
+    pub fn temporal_rs_plain_month_day_from_partial(p0: rt::InMemory<[u64; 9]>, p1: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainMonthDay_from_parsed"]
-    pub fn temporal_rs_plain_month_day_from_parsed(p0: *const ParsedDate) -> TemporalRsPlainMonthDayFromParsedResult;
+    pub fn temporal_rs_plain_month_day_from_parsed(p0: *const ParsedDate) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainMonthDay_with"]
     pub fn temporal_rs_plain_month_day_with(
         p0: *const PlainMonthDay,
-        p1: CapiPartialDate,
+        p1: rt::InMemory<[u64; 9]>,
         p2: usize,
-    ) -> TemporalRsPlainMonthDayWithResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainMonthDay_equals"]
     pub fn temporal_rs_plain_month_day_equals(p0: *const PlainMonthDay, p1: *const PlainMonthDay) -> bool;
     #[link_name = "temporal_rs_PlainMonthDay_day"]
@@ -2004,12 +1893,10 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_PlainMonthDay_to_plain_date"]
     pub fn temporal_rs_plain_month_day_to_plain_date(
         p0: *const PlainMonthDay,
-        p1: PartialDateOption,
-    ) -> TemporalRsPlainMonthDayToPlainDateResult;
+        p1: rt::InMemory<[u64; 10]>,
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainMonthDay_epoch_ms_for_utc"]
-    pub fn temporal_rs_plain_month_day_epoch_ms_for_utc(
-        p0: *const PlainMonthDay,
-    ) -> TemporalRsPlainMonthDayEpochMsForUtcResult;
+    pub fn temporal_rs_plain_month_day_epoch_ms_for_utc(p0: *const PlainMonthDay) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainMonthDay_to_ixdtf_string"]
     pub fn temporal_rs_plain_month_day_to_ixdtf_string(
         p0: *const PlainMonthDay,
@@ -2021,28 +1908,17 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_PlainMonthDay_destroy"]
     pub fn temporal_rs_plain_month_day_destroy(p0: *mut PlainMonthDay);
     #[link_name = "temporal_rs_PlainTime_try_new"]
-    pub fn temporal_rs_plain_time_try_new(
-        p0: u8,
-        p1: u8,
-        p2: u8,
-        p3: u16,
-        p4: u16,
-        p5: u16,
-    ) -> TemporalRsPlainTimeTryNewResult;
+    pub fn temporal_rs_plain_time_try_new(p0: u8, p1: u8, p2: u8, p3: u16, p4: u16, p5: u16) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_from_partial"]
-    pub fn temporal_rs_plain_time_from_partial(p0: CapiPartialTime, p1: usize) -> TemporalRsPlainTimeFromPartialResult;
+    pub fn temporal_rs_plain_time_from_partial(p0: CapiPartialTime, p1: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_epoch_ms_for_utc"]
-    pub fn temporal_rs_plain_time_epoch_ms_for_utc(p0: *const PlainTime) -> TemporalRsPlainTimeEpochMsForUtcResult;
+    pub fn temporal_rs_plain_time_epoch_ms_for_utc(p0: *const PlainTime) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_with"]
-    pub fn temporal_rs_plain_time_with(
-        p0: *const PlainTime,
-        p1: CapiPartialTime,
-        p2: usize,
-    ) -> TemporalRsPlainTimeWithResult;
+    pub fn temporal_rs_plain_time_with(p0: *const PlainTime, p1: CapiPartialTime, p2: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_from_utf8"]
-    pub fn temporal_rs_plain_time_from_utf8(p0: DiplomatStringView) -> TemporalRsPlainTimeFromUtf8Result;
+    pub fn temporal_rs_plain_time_from_utf8(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_from_utf16"]
-    pub fn temporal_rs_plain_time_from_utf16(p0: DiplomatString16View) -> TemporalRsPlainTimeFromUtf16Result;
+    pub fn temporal_rs_plain_time_from_utf16(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_hour"]
     pub fn temporal_rs_plain_time_hour(p0: *const PlainTime) -> u8;
     #[link_name = "temporal_rs_PlainTime_minute"]
@@ -2056,39 +1932,33 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_PlainTime_nanosecond"]
     pub fn temporal_rs_plain_time_nanosecond(p0: *const PlainTime) -> u16;
     #[link_name = "temporal_rs_PlainTime_add"]
-    pub fn temporal_rs_plain_time_add(p0: *const PlainTime, p1: *const Duration) -> TemporalRsPlainTimeAddResult;
+    pub fn temporal_rs_plain_time_add(p0: *const PlainTime, p1: *const Duration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_subtract"]
-    pub fn temporal_rs_plain_time_subtract(
-        p0: *const PlainTime,
-        p1: *const Duration,
-    ) -> TemporalRsPlainTimeSubtractResult;
+    pub fn temporal_rs_plain_time_subtract(p0: *const PlainTime, p1: *const Duration) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_until"]
     pub fn temporal_rs_plain_time_until(
         p0: *const PlainTime,
         p1: *const PlainTime,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainTimeUntilResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_since"]
     pub fn temporal_rs_plain_time_since(
         p0: *const PlainTime,
         p1: *const PlainTime,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainTimeSinceResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_equals"]
     pub fn temporal_rs_plain_time_equals(p0: *const PlainTime, p1: *const PlainTime) -> bool;
     #[link_name = "temporal_rs_PlainTime_compare"]
     pub fn temporal_rs_plain_time_compare(p0: *const PlainTime, p1: *const PlainTime) -> i8;
     #[link_name = "temporal_rs_PlainTime_round"]
-    pub fn temporal_rs_plain_time_round(
-        p0: *const PlainTime,
-        p1: CapiRoundingOptions,
-    ) -> TemporalRsPlainTimeRoundResult;
+    pub fn temporal_rs_plain_time_round(p0: *const PlainTime, p1: CapiRoundingOptions) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_to_ixdtf_string"]
     pub fn temporal_rs_plain_time_to_ixdtf_string(
         p0: *const PlainTime,
         p1: CapiToStringRoundingOptions,
         p2: *mut DiplomatWrite,
-    ) -> TemporalRsPlainTimeToIxdtfStringResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainTime_clone"]
     pub fn temporal_rs_plain_time_clone(p0: *const PlainTime) -> *mut PlainTime;
     #[link_name = "temporal_rs_PlainTime_destroy"]
@@ -2100,20 +1970,17 @@ unsafe extern "C" {
         p2: u16,
         p3: CapiAnyCalendarKind,
         p4: CapiArithmeticOverflow,
-    ) -> TemporalRsPlainYearMonthTryNewWithOverflowResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_from_partial"]
-    pub fn temporal_rs_plain_year_month_from_partial(
-        p0: CapiPartialDate,
-        p1: usize,
-    ) -> TemporalRsPlainYearMonthFromPartialResult;
+    pub fn temporal_rs_plain_year_month_from_partial(p0: rt::InMemory<[u64; 9]>, p1: usize) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_from_parsed"]
-    pub fn temporal_rs_plain_year_month_from_parsed(p0: *const ParsedDate) -> TemporalRsPlainYearMonthFromParsedResult;
+    pub fn temporal_rs_plain_year_month_from_parsed(p0: *const ParsedDate) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_with"]
     pub fn temporal_rs_plain_year_month_with(
         p0: *const PlainYearMonth,
-        p1: CapiPartialDate,
+        p1: rt::InMemory<[u64; 9]>,
         p2: usize,
-    ) -> TemporalRsPlainYearMonthWithResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_year"]
     pub fn temporal_rs_plain_year_month_year(p0: *const PlainYearMonth) -> i32;
     #[link_name = "temporal_rs_PlainYearMonth_month"]
@@ -2139,25 +2006,25 @@ unsafe extern "C" {
         p0: *const PlainYearMonth,
         p1: *const Duration,
         p2: CapiArithmeticOverflow,
-    ) -> TemporalRsPlainYearMonthAddResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_subtract"]
     pub fn temporal_rs_plain_year_month_subtract(
         p0: *const PlainYearMonth,
         p1: *const Duration,
         p2: CapiArithmeticOverflow,
-    ) -> TemporalRsPlainYearMonthSubtractResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_until"]
     pub fn temporal_rs_plain_year_month_until(
         p0: *const PlainYearMonth,
         p1: *const PlainYearMonth,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainYearMonthUntilResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_since"]
     pub fn temporal_rs_plain_year_month_since(
         p0: *const PlainYearMonth,
         p1: *const PlainYearMonth,
         p2: CapiDifferenceSettings,
-    ) -> TemporalRsPlainYearMonthSinceResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_equals"]
     pub fn temporal_rs_plain_year_month_equals(p0: *const PlainYearMonth, p1: *const PlainYearMonth) -> bool;
     #[link_name = "temporal_rs_PlainYearMonth_compare"]
@@ -2165,12 +2032,10 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_PlainYearMonth_to_plain_date"]
     pub fn temporal_rs_plain_year_month_to_plain_date(
         p0: *const PlainYearMonth,
-        p1: PartialDateOption,
-    ) -> TemporalRsPlainYearMonthToPlainDateResult;
+        p1: rt::InMemory<[u64; 10]>,
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_epoch_ms_for_utc"]
-    pub fn temporal_rs_plain_year_month_epoch_ms_for_utc(
-        p0: *const PlainYearMonth,
-    ) -> TemporalRsPlainYearMonthEpochMsForUtcResult;
+    pub fn temporal_rs_plain_year_month_epoch_ms_for_utc(p0: *const PlainYearMonth) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_PlainYearMonth_to_ixdtf_string"]
     pub fn temporal_rs_plain_year_month_to_ixdtf_string(
         p0: *const PlainYearMonth,
@@ -2182,33 +2047,31 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_PlainYearMonth_destroy"]
     pub fn temporal_rs_plain_year_month_destroy(p0: *mut PlainYearMonth);
     #[link_name = "temporal_rs_Provider_new_zoneinfo64"]
-    pub fn temporal_rs_provider_new_zoneinfo64(p0: DiplomatU32View) -> TemporalRsProviderNewZoneinfo64Result;
+    pub fn temporal_rs_provider_new_zoneinfo64(p0: rt::Words<u64, u64>) -> rt::Words<u64, u64>;
     #[link_name = "temporal_rs_Provider_empty"]
     pub fn temporal_rs_provider_empty() -> *mut Provider;
     #[link_name = "temporal_rs_Provider_destroy"]
     pub fn temporal_rs_provider_destroy(p0: *mut Provider);
     #[link_name = "temporal_rs_TimeZone_try_from_identifier_str_with_provider"]
     pub fn temporal_rs_time_zone_try_from_identifier_str_with_provider(
-        p0: DiplomatStringView,
+        p0: rt::Words<u64, u64>,
         p1: *const Provider,
-    ) -> TemporalRsTimeZoneTryFromIdentifierStrWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_TimeZone_try_from_offset_str"]
-    pub fn temporal_rs_time_zone_try_from_offset_str(
-        p0: DiplomatStringView,
-    ) -> TemporalRsTimeZoneTryFromOffsetStrResult;
+    pub fn temporal_rs_time_zone_try_from_offset_str(p0: rt::Words<u64, u64>) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_TimeZone_try_from_str_with_provider"]
     pub fn temporal_rs_time_zone_try_from_str_with_provider(
-        p0: DiplomatStringView,
+        p0: rt::Words<u64, u64>,
         p1: *const Provider,
-    ) -> TemporalRsTimeZoneTryFromStrWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_TimeZone_identifier_with_provider"]
     pub fn temporal_rs_time_zone_identifier_with_provider(
         p0: CapiTimeZone,
         p1: *const Provider,
         p2: *mut DiplomatWrite,
-    ) -> TemporalRsTimeZoneIdentifierWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_TimeZone_utc_with_provider"]
-    pub fn temporal_rs_time_zone_utc_with_provider(p0: *const Provider) -> TemporalRsTimeZoneUtcWithProviderResult;
+    pub fn temporal_rs_time_zone_utc_with_provider(p0: *const Provider) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_TimeZone_zero"]
     pub fn temporal_rs_time_zone_zero() -> CapiTimeZone;
     #[link_name = "temporal_rs_ZonedDateTime_try_new_with_provider"]
@@ -2217,22 +2080,22 @@ unsafe extern "C" {
         p1: CapiAnyCalendarKind,
         p2: CapiTimeZone,
         p3: *const Provider,
-    ) -> TemporalRsZonedDateTimeTryNewWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_from_partial_with_provider"]
     pub fn temporal_rs_zoned_date_time_from_partial_with_provider(
-        p0: CapiPartialZonedDateTime,
+        p0: rt::InMemory<[u64; 20]>,
         p1: usize,
         p2: usize,
         p3: usize,
         p4: *const Provider,
-    ) -> TemporalRsZonedDateTimeFromPartialWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_from_parsed_with_provider"]
     pub fn temporal_rs_zoned_date_time_from_parsed_with_provider(
         p0: *const ParsedZonedDateTime,
         p1: CapiDisambiguation,
         p2: CapiOffsetDisambiguation,
         p3: *const Provider,
-    ) -> TemporalRsZonedDateTimeFromParsedWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_epoch_milliseconds"]
     pub fn temporal_rs_zoned_date_time_epoch_milliseconds(p0: *const ZonedDateTime) -> isize;
     #[link_name = "temporal_rs_ZonedDateTime_epoch_nanoseconds"]
@@ -2244,18 +2107,18 @@ unsafe extern "C" {
     #[link_name = "temporal_rs_ZonedDateTime_with_with_provider"]
     pub fn temporal_rs_zoned_date_time_with_with_provider(
         p0: *const ZonedDateTime,
-        p1: CapiPartialZonedDateTime,
+        p1: rt::InMemory<[u64; 20]>,
         p2: usize,
         p3: usize,
         p4: usize,
         p5: *const Provider,
-    ) -> TemporalRsZonedDateTimeWithWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_with_timezone_with_provider"]
     pub fn temporal_rs_zoned_date_time_with_timezone_with_provider(
         p0: *const ZonedDateTime,
         p1: CapiTimeZone,
         p2: *const Provider,
-    ) -> TemporalRsZonedDateTimeWithTimezoneWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_timezone"]
     pub fn temporal_rs_zoned_date_time_timezone(p0: *const ZonedDateTime) -> CapiTimeZone;
     #[link_name = "temporal_rs_ZonedDateTime_compare_instant"]
@@ -2265,28 +2128,28 @@ unsafe extern "C" {
         p0: *const ZonedDateTime,
         p1: *const ZonedDateTime,
         p2: *const Provider,
-    ) -> TemporalRsZonedDateTimeEqualsWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_offset"]
     pub fn temporal_rs_zoned_date_time_offset(
         p0: *const ZonedDateTime,
         p1: *mut DiplomatWrite,
-    ) -> TemporalRsZonedDateTimeOffsetResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_start_of_day_with_provider"]
     pub fn temporal_rs_zoned_date_time_start_of_day_with_provider(
         p0: *const ZonedDateTime,
         p1: *const Provider,
-    ) -> TemporalRsZonedDateTimeStartOfDayWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_get_time_zone_transition_with_provider"]
     pub fn temporal_rs_zoned_date_time_get_time_zone_transition_with_provider(
         p0: *const ZonedDateTime,
         p1: CapiTransitionDirection,
         p2: *const Provider,
-    ) -> TemporalRsZonedDateTimeGetTimeZoneTransitionWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_hours_in_day_with_provider"]
     pub fn temporal_rs_zoned_date_time_hours_in_day_with_provider(
         p0: *const ZonedDateTime,
         p1: *const Provider,
-    ) -> TemporalRsZonedDateTimeHoursInDayWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_to_plain_datetime"]
     pub fn temporal_rs_zoned_date_time_to_plain_datetime(p0: *const ZonedDateTime) -> *mut PlainDateTime;
     #[link_name = "temporal_rs_ZonedDateTime_to_plain_date"]
@@ -2302,7 +2165,7 @@ unsafe extern "C" {
         p4: CapiToStringRoundingOptions,
         p5: *const Provider,
         p6: *mut DiplomatWrite,
-    ) -> TemporalRsZonedDateTimeToIxdtfStringWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_with_calendar"]
     pub fn temporal_rs_zoned_date_time_with_calendar(
         p0: *const ZonedDateTime,
@@ -2313,41 +2176,41 @@ unsafe extern "C" {
         p0: *const ZonedDateTime,
         p1: *const PlainTime,
         p2: *const Provider,
-    ) -> TemporalRsZonedDateTimeWithPlainTimeAndProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_add_with_provider"]
     pub fn temporal_rs_zoned_date_time_add_with_provider(
         p0: *const ZonedDateTime,
         p1: *const Duration,
         p2: usize,
         p3: *const Provider,
-    ) -> TemporalRsZonedDateTimeAddWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_subtract_with_provider"]
     pub fn temporal_rs_zoned_date_time_subtract_with_provider(
         p0: *const ZonedDateTime,
         p1: *const Duration,
         p2: usize,
         p3: *const Provider,
-    ) -> TemporalRsZonedDateTimeSubtractWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_until_with_provider"]
     pub fn temporal_rs_zoned_date_time_until_with_provider(
         p0: *const ZonedDateTime,
         p1: *const ZonedDateTime,
         p2: CapiDifferenceSettings,
         p3: *const Provider,
-    ) -> TemporalRsZonedDateTimeUntilWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_since_with_provider"]
     pub fn temporal_rs_zoned_date_time_since_with_provider(
         p0: *const ZonedDateTime,
         p1: *const ZonedDateTime,
         p2: CapiDifferenceSettings,
         p3: *const Provider,
-    ) -> TemporalRsZonedDateTimeSinceWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_round_with_provider"]
     pub fn temporal_rs_zoned_date_time_round_with_provider(
         p0: *const ZonedDateTime,
         p1: CapiRoundingOptions,
         p2: *const Provider,
-    ) -> TemporalRsZonedDateTimeRoundWithProviderResult;
+    ) -> rt::InMemory<[u64; 5]>;
     #[link_name = "temporal_rs_ZonedDateTime_hour"]
     pub fn temporal_rs_zoned_date_time_hour(p0: *const ZonedDateTime) -> u8;
     #[link_name = "temporal_rs_ZonedDateTime_minute"]
@@ -2416,8 +2279,8 @@ unsafe extern "C" {
         p1: *const i8,
         p2: *const posix_spawn_file_actions_t,
         p3: *const posix_spawnattr_t,
-        p4: *const *mut i8,
-        p5: *const *mut i8,
+        p4: *const Ptr<i8>,
+        p5: *const Ptr<i8>,
     ) -> i32;
     pub fn posix_spawn_file_actions_addclose(p0: *mut posix_spawn_file_actions_t, p1: i32) -> i32;
     pub fn aligned_alloc(p0: usize, p1: usize) -> *mut rt::c_void;
@@ -2436,6 +2299,8 @@ unsafe extern "C" {
     pub fn nearbyintf(p0: f32) -> f32;
     pub fn trunc(p0: f64) -> f64;
     pub fn truncf(p0: f32) -> f32;
+    #[link_name = "setrlimit64"]
+    pub fn setrlimit(p0: i32, p1: *const rlimit) -> i32;
     pub fn utimes(p0: *const i8, p1: *const timeval) -> i32;
     #[link_name = "_ZN4absl9SymbolizeEPKvPci"]
     pub fn symbolize(p0: *const rt::c_void, p1: *mut i8, p2: i32) -> bool;
@@ -2448,17 +2313,17 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl14flags_internal8FlagImpl11SetCallbackEPFvvE"]
     pub fn set_callback(p0: *mut FlagImpl, p1: Option<unsafe extern "C" fn()>);
     #[link_name = "_ZNK4absl14flags_internal8FlagImpl4NameEv"]
-    pub fn name(p0: *const FlagImpl) -> string_view;
+    pub fn name(p0: *const FlagImpl) -> rt::Words<u64, u64>;
     #[link_name = "_ZN4absl14flags_internal23RegisterCommandLineFlagERNS_15CommandLineFlagEPKc"]
     pub fn register_command_line_flag(p0: *mut CommandLineFlag, p1: *const i8) -> bool;
     #[link_name = "_ZN4absl14flags_internal13AbslParseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPbPNS1_12basic_stringIcS4_NS1_9allocatorIcEEEE"]
-    pub fn absl_parse_flag(p0: string_view, p1: *mut bool, p2: *mut string) -> bool;
+    pub fn absl_parse_flag(p0: rt::Words<u64, u64>, p1: *mut bool, p2: *mut string) -> bool;
     #[link_name = "_ZN4absl14flags_internal13AbslParseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPmPNS1_12basic_stringIcS4_NS1_9allocatorIcEEEE"]
-    pub fn absl_parse_flag_usize(p0: string_view, p1: *mut usize, p2: *mut string) -> bool;
+    pub fn absl_parse_flag_usize(p0: rt::Words<u64, u64>, p1: *mut usize, p2: *mut string) -> bool;
     #[link_name = "_ZN4absl14flags_internal13AbslParseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPNS1_12basic_stringIcS4_NS1_9allocatorIcEEEESA_"]
-    pub fn absl_parse_flag_string(p0: string_view, p1: *mut string, p2: *mut string) -> bool;
+    pub fn absl_parse_flag_string(p0: rt::Words<u64, u64>, p1: *mut string, p2: *mut string) -> bool;
     #[link_name = "_ZN4absl14flags_internal15AbslUnparseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEE"]
-    pub fn absl_unparse_flag(p0: *mut string, p1: string_view);
+    pub fn absl_unparse_flag(p0: *mut string, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl14flags_internal7UnparseEb"]
     pub fn unparse(p0: *mut string, p1: bool);
     #[link_name = "_ZN4absl14flags_internal7UnparseEm"]
@@ -2466,12 +2331,12 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl20ParseAbseilFlagsOnlyEiPPcRNSt4__Cr6vectorIS0_NS2_9allocatorIS0_EEEERNS3_INS_16UnrecognizedFlagENS4_IS8_EEEE"]
     pub fn parse_abseil_flags_only(
         p0: i32,
-        p1: *mut *mut i8,
-        p2: *mut vector<*mut i8, memory::allocator<*mut i8>>,
+        p1: *mut Ptr<i8>,
+        p2: *mut vector<Ptr<i8>, memory::allocator<Ptr<i8>>>,
         p3: *mut vector<UnrecognizedFlag, memory::allocator<UnrecognizedFlag>>,
     );
     #[link_name = "_ZN4absl16ParseCommandLineEiPPc"]
-    pub fn parse_command_line(p0: *mut vector<*mut i8, memory::allocator<*mut i8>>, p1: i32, p2: *mut *mut i8);
+    pub fn parse_command_line(p0: *mut vector<Ptr<i8>, memory::allocator<Ptr<i8>>>, p1: i32, p2: *mut Ptr<i8>);
     #[link_name = "_ZN4absl12log_internal21CheckOpMessageBuilderC1EPKc"]
     pub fn construct_with_exprtext(p0: *mut CheckOpMessageBuilder, p1: *const i8);
     #[link_name = "_ZN4absl12log_internal21CheckOpMessageBuilder7ForVar2Ev"]
@@ -2497,13 +2362,13 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl12log_internal10LogMessagelsERKNSt4__Cr12basic_stringIcNS2_11char_traitsIcEENS2_9allocatorIcEEEE"]
     pub fn shl(p0: *mut LogMessage, p1: *const string) -> *mut LogMessage;
     #[link_name = "_ZN4absl12log_internal10LogMessagelsENSt4__Cr17basic_string_viewIcNS2_11char_traitsIcEEEE"]
-    pub fn shl_string_view(p0: *mut LogMessage, p1: string_view) -> *mut LogMessage;
+    pub fn shl_string_view(p0: *mut LogMessage, p1: rt::Words<u64, u64>) -> *mut LogMessage;
     #[link_name = "_ZN4absl12log_internal10LogMessage5FlushEv"]
     pub fn flush(p0: *mut LogMessage);
     #[link_name = "_ZN4absl12log_internal10LogMessage19CopyToEncodedBufferILNS1_10StringTypeE0EEEvNSt4__Cr17basic_string_viewIcNS4_11char_traitsIcEEEE"]
-    pub fn copy_to_encoded_buffer_literal(p0: *mut LogMessage, p1: string_view);
+    pub fn copy_to_encoded_buffer_literal(p0: *mut LogMessage, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl12log_internal10LogMessage19CopyToEncodedBufferILNS1_10StringTypeE1EEEvNSt4__Cr17basic_string_viewIcNS4_11char_traitsIcEEEE"]
-    pub fn copy_to_encoded_buffer_not_literal(p0: *mut LogMessage, p1: string_view);
+    pub fn copy_to_encoded_buffer_not_literal(p0: *mut LogMessage, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl12log_internal15LogMessageFatalC1EPKci"]
     pub fn construct_with_file(p0: *mut LogMessageFatal, p1: *const i8, p2: i32);
     #[link_name = "_ZN4absl12log_internal15LogMessageFatalC1EPKciS3_"]
@@ -2525,18 +2390,18 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl15random_internal10RandenSlow6AbsorbEPKvPv"]
     pub fn absorb_2(p0: *const rt::c_void, p1: *mut rt::c_void);
     #[link_name = "_ZN4absl9CUnescapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS0_12basic_stringIcS3_NS0_9allocatorIcEEEES9_"]
-    pub fn c_unescape(p0: string_view, p1: *mut string, p2: *mut string) -> bool;
+    pub fn c_unescape(p0: rt::Words<u64, u64>, p1: *mut string, p2: *mut string) -> bool;
     #[link_name = "_ZN4absl7CEscapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEE"]
-    pub fn c_escape(p0: *mut string, p1: string_view);
+    pub fn c_escape(p0: *mut string, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl19WebSafeBase64EscapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEE"]
-    pub fn web_safe_base64_escape(p0: *mut string, p1: string_view);
+    pub fn web_safe_base64_escape(p0: *mut string, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl21WebSafeBase64UnescapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS0_12basic_stringIcS3_NS0_9allocatorIcEEEE"]
-    pub fn web_safe_base64_unescape(p0: string_view, p1: *mut string) -> bool;
+    pub fn web_safe_base64_unescape(p0: rt::Words<u64, u64>, p1: *mut string) -> bool;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplENS0_7VoidPtrENS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
     pub fn format_convert_impl(p0: usize, p1: FormatConversionSpecImpl, p2: *mut FormatSinkImpl) -> u8;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEENS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
     pub fn format_convert_impl_string_view(
-        p0: string_view,
+        p0: rt::Words<u64, u64>,
         p1: FormatConversionSpecImpl,
         p2: *mut FormatSinkImpl,
     ) -> u8;
@@ -2559,33 +2424,33 @@ unsafe extern "C" {
         p2: *mut FormatSinkImpl,
     ) -> u8;
     #[link_name = "_ZN4absl19str_format_internal13FormatUntypedENS0_17FormatRawSinkImplENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn format_untyped(p0: FormatRawSinkImpl, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>) -> bool;
+    pub fn format_untyped(p0: rt::Words<u64, u64>, p1: rt::Words<u64, u64>, p2: rt::Words<u64, u64>) -> bool;
     #[link_name = "_ZN4absl19str_format_internal10AppendPackEPNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn append_pack(p0: *mut string, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>) -> *mut string;
+    pub fn append_pack(p0: *mut string, p1: rt::Words<u64, u64>, p2: rt::Words<u64, u64>) -> *mut string;
     #[link_name = "_ZN4absl19str_format_internal10FormatPackENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn format_pack(p0: *mut string, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>);
+    pub fn format_pack(p0: *mut string, p1: rt::Words<u64, u64>, p2: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl19str_format_internal7FprintFEP8_IO_FILENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn fprint_f(p0: *mut IOFILE, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>) -> i32;
+    pub fn fprint_f(p0: *mut IOFILE, p1: rt::Words<u64, u64>, p2: rt::Words<u64, u64>) -> i32;
     #[link_name = "_ZN4absl16strings_internal13StringifySink6AppendENSt4__Cr17basic_string_viewIcNS2_11char_traitsIcEEEE"]
-    pub fn append(p0: *mut StringifySink, p1: string_view);
+    pub fn append(p0: *mut StringifySink, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl10SimpleAtodENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPd"]
-    pub fn simple_atod(p0: string_view, p1: *mut f64) -> bool;
+    pub fn simple_atod(p0: rt::Words<u64, u64>, p1: *mut f64) -> bool;
     #[link_name = "_ZN4absl16numbers_internal16safe_strto8_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPai"]
-    pub fn safe_strto8_base(p0: string_view, p1: *mut i8, p2: i32) -> bool;
+    pub fn safe_strto8_base(p0: rt::Words<u64, u64>, p1: *mut i8, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal17safe_strto16_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPsi"]
-    pub fn safe_strto16_base(p0: string_view, p1: *mut i16, p2: i32) -> bool;
+    pub fn safe_strto16_base(p0: rt::Words<u64, u64>, p1: *mut i16, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal17safe_strto32_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPii"]
-    pub fn safe_strto32_base(p0: string_view, p1: *mut i32, p2: i32) -> bool;
+    pub fn safe_strto32_base(p0: rt::Words<u64, u64>, p1: *mut i32, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal17safe_strto64_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPli"]
-    pub fn safe_strto64_base(p0: string_view, p1: *mut isize, p2: i32) -> bool;
+    pub fn safe_strto64_base(p0: rt::Words<u64, u64>, p1: *mut isize, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal17safe_strtou8_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPhi"]
-    pub fn safe_strtou8_base(p0: string_view, p1: *mut u8, p2: i32) -> bool;
+    pub fn safe_strtou8_base(p0: rt::Words<u64, u64>, p1: *mut u8, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal18safe_strtou16_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPti"]
-    pub fn safe_strtou16_base(p0: string_view, p1: *mut u16, p2: i32) -> bool;
+    pub fn safe_strtou16_base(p0: rt::Words<u64, u64>, p1: *mut u16, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal18safe_strtou32_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPji"]
-    pub fn safe_strtou32_base(p0: string_view, p1: *mut u32, p2: i32) -> bool;
+    pub fn safe_strtou32_base(p0: rt::Words<u64, u64>, p1: *mut u32, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal18safe_strtou64_baseENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPmi"]
-    pub fn safe_strtou64_base(p0: string_view, p1: *mut usize, p2: i32) -> bool;
+    pub fn safe_strtou64_base(p0: rt::Words<u64, u64>, p1: *mut usize, p2: i32) -> bool;
     #[link_name = "_ZN4absl16numbers_internal15FastIntToBufferEiPc"]
     pub fn fast_int_to_buffer(p0: i32, p1: *mut i8) -> *mut i8;
     #[link_name = "_ZN4absl16numbers_internal15FastIntToBufferElPc"]
@@ -2593,13 +2458,13 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl16numbers_internal15FastIntToBufferEmPc"]
     pub fn fast_int_to_buffer_usize(p0: usize, p1: *mut i8) -> *mut i8;
     #[link_name = "_ZN4absl16strings_internal9CatPiecesESt16initializer_listINSt4__Cr17basic_string_viewIcNS2_11char_traitsIcEEEEE"]
-    pub fn cat_pieces(p0: *mut string, p1: initializer_list<string_view>);
+    pub fn cat_pieces(p0: *mut string, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumE"]
     pub fn str_append(p0: *mut string, p1: *const AlphaNum);
     #[link_name = "_ZN4absl13StrReplaceAllENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEESt16initializer_listINS0_4pairIS4_S4_EEE"]
-    pub fn str_replace_all(p0: *mut string, p1: string_view, p2: initializer_list<pair<string_view, string_view>>);
+    pub fn str_replace_all(p0: *mut string, p1: rt::Words<u64, u64>, p2: rt::Words<u64, u64>);
     #[link_name = "_ZNK4absl6ByChar4FindENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEm"]
-    pub fn find(p0: *const ByChar, p1: string_view, p2: usize) -> string_view;
+    pub fn find(p0: *const ByChar, p1: rt::Words<u64, u64>, p2: usize) -> rt::Words<u64, u64>;
     #[link_name = "_ZN4absl5Mutex11lock_sharedEv"]
     pub fn lock_shared(p0: *mut Mutex);
     #[link_name = "_ZN4absl5Mutex13unlock_sharedEv"]
@@ -2636,10 +2501,10 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl14FormatDurationENS_8DurationE"]
     pub fn format_duration(p0: *mut string, p1: crate::lib::absl::time::time::Duration);
     #[link_name = "_ZN4absl13ParseDurationENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS_8DurationE"]
-    pub fn parse_duration(p0: string_view, p1: *mut crate::lib::absl::time::time::Duration) -> bool;
+    pub fn parse_duration(p0: rt::Words<u64, u64>, p1: *mut crate::lib::absl::time::time::Duration) -> bool;
     #[link_name = "_ZN4absl13AbslParseFlagENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS_8DurationEPNS0_12basic_stringIcS3_NS0_9allocatorIcEEEE"]
     pub fn absl_parse_flag_duration(
-        p0: string_view,
+        p0: rt::Words<u64, u64>,
         p1: *mut crate::lib::absl::time::time::Duration,
         p2: *mut string,
     ) -> bool;
@@ -2708,9 +2573,9 @@ unsafe extern "C" {
     #[link_name = "_ZNSt4__Cr10filesystem21__temp_directory_pathEPNS_10error_codeE"]
     pub fn __temp_directory_path(p0: *mut path, p1: *mut error_code);
     #[link_name = "_ZNKSt4__Cr10filesystem4path13__parent_pathEv"]
-    pub fn __parent_path(p0: *const path) -> string_view;
+    pub fn __parent_path(p0: *const path) -> rt::Words<u64, u64>;
     #[link_name = "_ZNKSt4__Cr10filesystem4path6__stemEv"]
-    pub fn __stem(p0: *const path) -> string_view;
+    pub fn __stem(p0: *const path) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr10filesystem28recursive_directory_iteratorC1ERKNS0_4pathENS0_17directory_optionsEPNS_10error_codeE"]
     pub fn construct_with_path_and_opt(
         p0: *mut recursive_directory_iterator,
@@ -2764,22 +2629,22 @@ unsafe extern "C" {
 unsafe extern "C" {
     pub fn nan(p0: *const i8) -> f64;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_f"]
-    pub fn to_chars(p0: *mut i8, p1: *mut i8, p2: f32) -> to_chars_result;
+    pub fn to_chars(p0: *mut i8, p1: *mut i8, p2: f32) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_d"]
-    pub fn to_chars_f64(p0: *mut i8, p1: *mut i8, p2: f64) -> to_chars_result;
+    pub fn to_chars_f64(p0: *mut i8, p1: *mut i8, p2: f64) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_e"]
-    pub fn to_chars_rtf80(p0: *mut i8, p1: *mut i8, p2: rt::InMemory<[u64; 3]>) -> to_chars_result;
+    pub fn to_chars_rtf80(p0: *mut i8, p1: *mut i8, p2: rt::InMemory<[u64; 3]>) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_fNS_12chars_formatE"]
-    pub fn to_chars_with_fmt(p0: *mut i8, p1: *mut i8, p2: f32, p3: chars_format) -> to_chars_result;
+    pub fn to_chars_with_fmt(p0: *mut i8, p1: *mut i8, p2: f32, p3: chars_format) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_dNS_12chars_formatE"]
-    pub fn to_chars_f64_with_fmt(p0: *mut i8, p1: *mut i8, p2: f64, p3: chars_format) -> to_chars_result;
+    pub fn to_chars_f64_with_fmt(p0: *mut i8, p1: *mut i8, p2: f64, p3: chars_format) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_eNS_12chars_formatE"]
     pub fn to_chars_rtf80_with_fmt(
         p0: *mut i8,
         p1: *mut i8,
         p2: rt::InMemory<[u64; 3]>,
         p3: chars_format,
-    ) -> to_chars_result;
+    ) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_fNS_12chars_formatEi"]
     pub fn to_chars_with_fmt_and_precision(
         p0: *mut i8,
@@ -2787,7 +2652,7 @@ unsafe extern "C" {
         p2: f32,
         p3: chars_format,
         p4: i32,
-    ) -> to_chars_result;
+    ) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_dNS_12chars_formatEi"]
     pub fn to_chars_f64_with_fmt_and_precision(
         p0: *mut i8,
@@ -2795,7 +2660,7 @@ unsafe extern "C" {
         p2: f64,
         p3: chars_format,
         p4: i32,
-    ) -> to_chars_result;
+    ) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr8to_charsEPcS0_eNS_12chars_formatEi"]
     pub fn to_chars_rtf80_with_fmt_and_precision(
         p0: *mut i8,
@@ -2803,13 +2668,13 @@ unsafe extern "C" {
         p2: rt::InMemory<[u64; 3]>,
         p3: chars_format,
         p4: i32,
-    ) -> to_chars_result;
+    ) -> rt::Words<u64, u64>;
 }
 
 #[cfg(feature = "testing")]
 unsafe extern "C" {
     pub fn setlocale(p0: i32, p1: *const i8) -> *mut i8;
-    pub fn getaddrinfo(p0: *const i8, p1: *const i8, p2: *const addrinfo, p3: *mut *mut addrinfo) -> i32;
+    pub fn getaddrinfo(p0: *const i8, p1: *const i8, p2: *const addrinfo, p3: *mut Ptr<addrinfo>) -> i32;
     pub fn freeaddrinfo(p0: *mut addrinfo);
     pub fn gai_strerror(p0: i32) -> *const i8;
     pub fn pthread_mutex_init(p0: *mut pthread_mutex_t, p1: *const pthread_mutexattr_t) -> i32;
@@ -2823,7 +2688,7 @@ unsafe extern "C" {
     pub fn strcasecmp(p0: *const i8, p1: *const i8) -> i32;
     pub fn tzset();
     pub fn dup(p0: i32) -> i32;
-    pub fn execv(p0: *const i8, p1: *const *mut i8) -> i32;
+    pub fn execv(p0: *const i8, p1: *const Ptr<i8>) -> i32;
     pub fn getpagesize() -> i32;
     pub fn wcscmp(p0: *const i32, p1: *const i32) -> i32;
     pub fn wcscasecmp(p0: *const i32, p1: *const i32) -> i32;
@@ -2864,13 +2729,13 @@ unsafe extern "C" {
     #[link_name = "_ZNSt4__Cr10filesystem8__statusERKNS0_4pathEPNS_10error_codeE"]
     pub fn __status(p0: *mut file_status, p1: *const path, p2: *mut error_code);
     #[link_name = "_ZNKSt4__Cr10filesystem4path9__compareENS_17basic_string_viewIcNS_11char_traitsIcEEEE"]
-    pub fn __compare(p0: *const path, p1: string_view) -> i32;
+    pub fn __compare(p0: *const path, p1: rt::Words<u64, u64>) -> i32;
     #[link_name = "_ZNKSt4__Cr10filesystem4path16__root_directoryEv"]
-    pub fn __root_directory(p0: *const path) -> string_view;
+    pub fn __root_directory(p0: *const path) -> rt::Words<u64, u64>;
     #[link_name = "_ZNKSt4__Cr10filesystem4path10__filenameEv"]
-    pub fn __filename(p0: *const path) -> string_view;
+    pub fn __filename(p0: *const path) -> rt::Words<u64, u64>;
     #[link_name = "_ZNKSt4__Cr10filesystem4path11__extensionEv"]
-    pub fn __extension(p0: *const path) -> string_view;
+    pub fn __extension(p0: *const path) -> rt::Words<u64, u64>;
     #[link_name = "_ZNSt4__Cr6localeaSERKS0_"]
     pub fn assign_locale(p0: *mut locale_dir::locale, p1: *const locale_dir::locale) -> *const locale_dir::locale;
     pub fn log2(p0: f64) -> f64;
@@ -2883,7 +2748,7 @@ unsafe extern "C" {
 #[cfg(feature = "shell")]
 unsafe extern "C" {
     pub fn unsetenv(p0: *const i8) -> i32;
-    pub fn execvp(p0: *const i8, p1: *const *mut i8) -> i32;
+    pub fn execvp(p0: *const i8, p1: *const Ptr<i8>) -> i32;
     #[link_name = "select"]
     pub fn select_i32(p0: i32, p1: *mut fd_set, p2: *mut fd_set, p3: *mut fd_set, p4: *mut timeval) -> i32;
     pub fn send(p0: i32, p1: *const rt::c_void, p2: usize, p3: i32) -> isize;
@@ -2937,8 +2802,8 @@ unsafe extern "C" {
         p1: *const i8,
         p2: *const posix_spawn_file_actions_t,
         p3: *const posix_spawnattr_t,
-        p4: *const *mut i8,
-        p5: *const *mut i8,
+        p4: *const Ptr<i8>,
+        p5: *const Ptr<i8>,
     ) -> i32;
     pub fn posix_spawnattr_init(p0: *mut posix_spawnattr_t) -> i32;
     pub fn posix_spawnattr_destroy(p0: *mut posix_spawnattr_t) -> i32;
@@ -2993,8 +2858,6 @@ unsafe extern "C" {
     pub fn dispose_44(p0: *mut random_device);
     #[link_name = "_ZNSt4__Cr13random_deviceclEv"]
     pub fn call(p0: *mut random_device) -> u32;
-    pub fn pfm_initialize() -> i32;
-    pub fn pfm_get_os_event_encoding(p0: *const i8, p1: i32, p2: pfm_os_t, p3: *mut rt::c_void) -> i32;
     #[link_name = "_ZNSt4__Cr8ios_base4InitC1Ev"]
     pub fn construct_16(p0: *mut IosBaseInit);
     #[link_name = "_ZNSt4__Cr8ios_base4InitD1Ev"]
@@ -3002,21 +2865,19 @@ unsafe extern "C" {
 }
 
 unsafe extern "C" {
-    pub fn __ctype_b_loc() -> *mut *const u16;
-    pub fn __ctype_tolower_loc() -> *mut *const i32;
-    pub fn __ctype_toupper_loc() -> *mut *const i32;
+    pub fn __ctype_b_loc() -> *mut Ptr<u16>;
+    pub fn __ctype_tolower_loc() -> *mut Ptr<i32>;
+    pub fn __ctype_toupper_loc() -> *mut Ptr<i32>;
     pub fn dlsym(p0: *mut rt::c_void, p1: *const i8) -> *mut rt::c_void;
     pub fn __errno_location() -> *mut i32;
-    pub fn backtrace(p0: *mut *mut rt::c_void, p1: i32) -> i32;
-    pub fn backtrace_symbols(p0: *const *mut rt::c_void, p1: i32) -> *mut *mut i8;
-    pub fn backtrace_symbols_fd(p0: *const *mut rt::c_void, p1: i32, p2: i32);
+    pub fn backtrace(p0: *mut Ptr<rt::c_void>, p1: i32) -> i32;
     pub fn open64(p0: *const i8, p1: i32) -> i32;
-    pub fn pthread_join(p0: usize, p1: *mut *mut rt::c_void) -> i32;
+    pub fn pthread_join(p0: usize, p1: *mut Ptr<rt::c_void>) -> i32;
     pub fn pthread_self() -> usize;
     pub fn pthread_attr_init(p0: *mut pthread_attr_t) -> i32;
     pub fn pthread_attr_destroy(p0: *mut pthread_attr_t) -> i32;
     pub fn pthread_attr_setstacksize(p0: *mut pthread_attr_t, p1: usize) -> i32;
-    pub fn pthread_attr_getstack(p0: *const pthread_attr_t, p1: *mut *mut rt::c_void, p2: *mut usize) -> i32;
+    pub fn pthread_attr_getstack(p0: *const pthread_attr_t, p1: *mut Ptr<rt::c_void>, p2: *mut usize) -> i32;
     pub fn pthread_getattr_np(p0: usize, p1: *mut pthread_attr_t) -> i32;
     pub fn pthread_key_create(p0: *mut u32, p1: Option<unsafe extern "C" fn(*mut rt::c_void)>) -> i32;
     pub fn pthread_key_delete(p0: u32) -> i32;
@@ -3045,12 +2906,12 @@ unsafe extern "C" {
     pub fn ftell(p0: *mut IOFILE) -> isize;
     pub fn ferror(p0: *mut IOFILE) -> i32;
     pub fn fileno(p0: *mut IOFILE) -> i32;
-    pub fn strtod(p0: *const i8, p1: *mut *mut i8) -> f64;
-    pub fn strtof(p0: *const i8, p1: *mut *mut i8) -> f32;
-    pub fn strtol(p0: *const i8, p1: *mut *mut i8, p2: i32) -> isize;
-    pub fn strtoul(p0: *const i8, p1: *mut *mut i8, p2: i32) -> usize;
-    pub fn strtoll(p0: *const i8, p1: *mut *mut i8, p2: i32) -> i64;
-    pub fn strtoull(p0: *const i8, p1: *mut *mut i8, p2: i32) -> u64;
+    pub fn strtod(p0: *const i8, p1: *mut Ptr<i8>) -> f64;
+    pub fn strtof(p0: *const i8, p1: *mut Ptr<i8>) -> f32;
+    pub fn strtol(p0: *const i8, p1: *mut Ptr<i8>, p2: i32) -> isize;
+    pub fn strtoul(p0: *const i8, p1: *mut Ptr<i8>, p2: i32) -> usize;
+    pub fn strtoll(p0: *const i8, p1: *mut Ptr<i8>, p2: i32) -> i64;
+    pub fn strtoull(p0: *const i8, p1: *mut Ptr<i8>, p2: i32) -> u64;
     pub fn abort() -> !;
     pub fn exit(p0: i32) -> !;
     #[link_name = "mkstemp64"]
@@ -3075,12 +2936,12 @@ unsafe extern "C" {
     pub fn syscall_3(p0: isize) -> isize;
     #[link_name = "syscall"]
     pub fn syscall_2(p0: isize, p1: i32, p2: *mut usize) -> isize;
-    pub fn wcstod(p0: *const i32, p1: *mut *mut i32) -> f64;
-    pub fn wcstof(p0: *const i32, p1: *mut *mut i32) -> f32;
-    pub fn wcstol(p0: *const i32, p1: *mut *mut i32, p2: i32) -> isize;
-    pub fn wcstoul(p0: *const i32, p1: *mut *mut i32, p2: i32) -> usize;
-    pub fn wcstoll(p0: *const i32, p1: *mut *mut i32, p2: i32) -> i64;
-    pub fn wcstoull(p0: *const i32, p1: *mut *mut i32, p2: i32) -> u64;
+    pub fn wcstod(p0: *const i32, p1: *mut Ptr<i32>) -> f64;
+    pub fn wcstof(p0: *const i32, p1: *mut Ptr<i32>) -> f32;
+    pub fn wcstol(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> isize;
+    pub fn wcstoul(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> usize;
+    pub fn wcstoll(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> i64;
+    pub fn wcstoull(p0: *const i32, p1: *mut Ptr<i32>, p2: i32) -> u64;
     pub fn __vsnprintf_chk(p0: *mut i8, p1: usize, p2: i32, p3: usize, p4: *const i8, p5: *mut __va_list_tag) -> i32;
     #[link_name = "fread"]
     pub fn __fread_alias(p0: *mut rt::c_void, p1: usize, p2: usize, p3: *mut IOFILE) -> usize;
@@ -3092,9 +2953,10 @@ unsafe extern "C" {
     pub fn mprotect(p0: *mut rt::c_void, p1: usize, p2: i32) -> i32;
     pub fn madvise(p0: *mut rt::c_void, p1: usize, p2: i32) -> i32;
     pub fn mremap(p0: *mut rt::c_void, p1: usize, p2: usize, p3: i32, p4: *mut rt::c_void) -> *mut rt::c_void;
-    pub fn prctl(p0: i32, p1: i32, p2: *const rt::c_void, p3: usize, p4: *const i8) -> i32;
+    pub fn prctl(p0: i32, p1: i32, p2: *mut rt::c_void, p3: usize, p4: *mut i8) -> i32;
     #[link_name = "prctl"]
     pub fn prctl_2(p0: i32, p1: usize, p2: i32, p3: i32, p4: i32) -> i32;
+    pub fn getrandom(p0: *mut rt::c_void, p1: usize, p2: u32) -> isize;
     #[link_name = "getrlimit64"]
     pub fn getrlimit(p0: i32, p1: *mut rlimit) -> i32;
     pub fn getrusage(p0: i32, p1: *mut rusage) -> i32;
@@ -3108,18 +2970,18 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl16raw_log_internal6RawLogENS_11LogSeverityEPKciS3_z"]
     pub fn raw_log(p0: LogSeverity, p1: *const i8, p2: i32, p3: *const i8);
     #[link_name = "_ZN4absl16raw_log_internal6RawLogENS_11LogSeverityEPKciS3_z"]
-    pub fn raw_log_3(p0: LogSeverity, p1: *const i8, p2: i32, p3: *const i8, p4: *const i8);
+    pub fn raw_log_3(p0: LogSeverity, p1: *const i8, p2: i32, p3: *const i8, p4: *mut i8);
     #[link_name = "_ZN4absl16raw_log_internal6RawLogENS_11LogSeverityEPKciS3_z"]
     pub fn raw_log_2(p0: LogSeverity, p1: *const i8, p2: i32, p3: *const i8, p4: i64);
     #[link_name = "_ZN4absl13base_internal12SpinLockWaitEPNSt4__Cr6atomicIjEEiPKNS0_22SpinLockWaitTransitionENS0_14SchedulingModeE"]
     pub fn spin_lock_wait(
-        p0: *mut atomic<u32, AtomicBaseTrue<u32>>,
+        p0: *mut atomic<u32, __atomic_base<u32>>,
         p1: i32,
         p2: *const SpinLockWaitTransition,
         p3: SchedulingMode,
     ) -> u32;
     #[link_name = "AbslInternalSpinLockWake"]
-    pub fn absl_internal_spin_lock_wake(p0: *mut atomic<u32, AtomicBaseTrue<u32>>, p1: bool);
+    pub fn absl_internal_spin_lock_wake(p0: *mut atomic<u32, __atomic_base<u32>>, p1: bool);
     #[link_name = "_ZN4absl13base_internal8StrErrorEi"]
     pub fn str_error(p0: *mut string, p1: i32);
     #[link_name = "_ZN4absl13base_internal30CurrentThreadIdentityIfPresentEv"]
@@ -3129,7 +2991,7 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl12DoIgnoreLeakEPKv"]
     pub fn do_ignore_leak(p0: *const rt::c_void);
     #[link_name = "_ZN4absl13GetStackTraceEPPvii"]
-    pub fn get_stack_trace(p0: *mut *mut rt::c_void, p1: i32, p2: i32) -> i32;
+    pub fn get_stack_trace(p0: *mut Ptr<rt::c_void>, p1: i32, p2: i32) -> i32;
     #[link_name = "_ZN4absl4Cord9InlineRep9UnrefTreeEv"]
     pub fn unref_tree(p0: *mut InlineRep);
     #[link_name = "_ZNK4absl4CordcvNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEEEv"]
@@ -3139,7 +3001,7 @@ unsafe extern "C" {
     #[link_name = "_ZNK4absl4Cord10EqualsImplERKS0_m"]
     pub fn equals_impl(p0: *const Cord, p1: *const Cord, p2: usize) -> bool;
     #[link_name = "_ZN4absl10CHexEscapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEE"]
-    pub fn c_hex_escape(p0: *mut string, p1: string_view);
+    pub fn c_hex_escape(p0: *mut string, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl13cord_internal16RefcountAndFlags17IncrementOverflowEv"]
     pub fn increment_overflow();
     #[link_name = "_ZN4absl13cord_internal9CordzInfo18MaybeTrackCordImplERNS0_10InlineDataERKS2_NS0_18CordzUpdateTracker16MethodIdentifierE"]
@@ -3151,7 +3013,7 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl16numbers_internal15FastIntToBufferEjPc"]
     pub fn fast_int_to_buffer_u32(p0: u32, p1: *mut i8) -> *mut i8;
     #[link_name = "_ZN4absl16strings_internal12AppendPiecesEPNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEESt16initializer_listINS1_17basic_string_viewIcS4_EEE"]
-    pub fn append_pieces(p0: *mut string, p1: initializer_list<string_view>);
+    pub fn append_pieces(p0: *mut string, p1: rt::Words<u64, u64>);
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_"]
     pub fn str_cat(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum);
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_S2_"]
@@ -3271,7 +3133,7 @@ unsafe extern "C" {
     #[link_name = "_ZNSt4__Cr22__libcpp_verbose_abortEPKcz"]
     pub fn __libcpp_verbose_abort_2(p0: *const i8) -> !;
     #[link_name = "_ZNSt4__Cr22__libcpp_verbose_abortEPKcz"]
-    pub fn __libcpp_verbose_abort(p0: *const i8, p1: *const i8) -> !;
+    pub fn __libcpp_verbose_abort(p0: *const i8, p1: *mut i8) -> !;
     pub fn wcslen(p0: *const i32) -> usize;
     pub fn wmemcmp(p0: *const i32, p1: *const i32, p2: usize) -> i32;
     pub fn wmemchr(p0: *const i32, p1: i32, p2: usize) -> *mut i32;
@@ -3360,14 +3222,14 @@ unsafe extern "C" {
 }
 
 #[cfg(feature = "v8")]
-pub static stdin: rt::Extern<*mut IOFILE> = rt::Extern::new(address_of_stdin);
+pub static stdin: rt::Extern<Ptr<IOFILE>> = rt::Extern::new(address_of_stdin);
 
-pub static stdout: rt::Extern<*mut IOFILE> = rt::Extern::new(address_of_stdout);
+pub static stdout: rt::Extern<Ptr<IOFILE>> = rt::Extern::new(address_of_stdout);
 
-pub static stderr: rt::Extern<*mut IOFILE> = rt::Extern::new(address_of_stderr);
+pub static stderr: rt::Extern<Ptr<IOFILE>> = rt::Extern::new(address_of_stderr);
 
 #[cfg(feature = "v8")]
-pub static environ: rt::Extern<*mut *mut i8> = rt::Extern::new(address_of_environ);
+pub static environ: rt::Extern<Ptr<Ptr<i8>>> = rt::Extern::new(address_of_environ);
 
 pub static internal_log_function: rt::Extern<
     AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>,
@@ -3458,7 +3320,7 @@ pub static basic_ostream_vtt: rt::Extern<rt::Table> =
 pub static zero_segment_size_: rt::Extern<usize> =
     rt::Extern::new(address_of__ZN15partition_alloc8internal21PartitionAddressSpace18zero_segment_size_E);
 
-pub static __libc_stack_end: rt::Extern<*mut rt::c_void> = rt::Extern::new(address_of___libc_stack_end);
+pub static __libc_stack_end: rt::Extern<Ptr<rt::c_void>> = rt::Extern::new(address_of___libc_stack_end);
 
 #[cfg(feature = "v8")]
 pub static v8_default_embedded_blob_code_: rt::ExternConst<[u8; 0]> =

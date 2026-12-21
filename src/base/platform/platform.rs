@@ -6,12 +6,12 @@
 // From src/base/platform/platform.cc, src/base/platform/platform.h
 
 use std::ptr;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
-use crate::lib::memory::Delete;
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::string::string;
-use crate::src::base::logging::{check, check_not_null, cmp_le_impl_void, v8_fatal};
+use crate::src::base::logging::{check, check_le, check_not_null};
 use crate::src::base::platform::platform_posix::ThreadPlatformData;
 use crate::src::base::platform::semaphore::Semaphore;
+use rt::{Place as _, Ptr, Text as _};
 
 // ----------------------------------------------------------------------------
 // OS
@@ -44,7 +44,7 @@ pub enum MemoryPermission {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MemoryMappedFile {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 #[repr(i32)]
@@ -56,10 +56,10 @@ pub enum FileMode {
 
 impl MemoryMappedFile {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const MemoryMappedFileVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<MemoryMappedFileVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -84,7 +84,7 @@ pub struct SharedLibraryAddress {
 
 impl SharedLibraryAddress {
     #[inline]
-    pub unsafe fn new(library_path: *const string, start: usize, end: usize) -> Self {
+    pub unsafe fn new(library_path: Ptr<string>, start: usize, end: usize) -> Self {
         Self { library_path: string::new_copy(library_path), start, end, aslr_slide: 0 }
     }
 }
@@ -109,17 +109,17 @@ impl MemoryPermission {
 
 impl MemoryMappedFile {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(MEMORY_MAPPED_FILE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(MEMORY_MAPPED_FILE_VTABLE)) } }
 }
 
 pub static MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<MemoryMappedFileVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: MemoryMappedFileVtable {
-        destroy: MemoryMappedFile::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            MemoryMappedFile::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         memory: |p0| rt::pure_virtual(),
         size: |p0| rt::pure_virtual(),
@@ -128,22 +128,20 @@ pub static MEMORY_MAPPED_FILE_VTABLE: rt::Const<(rt::VTable<MemoryMappedFileVtab
 
 impl SharedLibraryAddress {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            library_path: string::new_move(&raw mut (*other).library_path),
-            start: (*other).start,
-            end: (*other).end,
-            aslr_slide: (*other).aslr_slide,
+            library_path: string::new_move(other.library_path.p()),
+            start: other.start,
+            end: other.end,
+            aslr_slide: other.aslr_slide,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).library_path); }
+    pub unsafe fn destroy(&self) { self.library_path.destroy(); }
 }
 
-rt::forward!(MemoryMappedFile as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-rt::forward!(SharedLibraryAddress as NewWithZone<*mut SharedLibraryAddress, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(SharedLibraryAddress as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(SharedLibraryAddress as NewWithZone<Ptr<SharedLibraryAddress>, false, (), (), (), false>: new(other: Ptr<SharedLibraryAddress>) -> Self = Self::new_move);
 
 /// ----------------------------------------------------------------------------
 /// AddressSpaceReservation
@@ -157,24 +155,22 @@ rt::forward!(SharedLibraryAddress as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AddressSpaceReservation {
-    pub base: *mut rt::c_void,
+    pub base: Ptr<rt::c_void>,
     pub size: usize,
 }
 
 impl AddressSpaceReservation {
     #[inline]
-    pub unsafe fn base(self) -> *mut rt::c_void { self.base }
+    pub unsafe fn base(self) -> Ptr<rt::c_void> { self.base }
 
     #[inline]
     pub unsafe fn size(self) -> usize { self.size }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, name: *const i8) -> bool {
-        OS::set_memory_region_name((*this).base, (*this).size, name)
-    }
+    pub unsafe fn set_name(&self, name: Ptr<i8>) -> bool { OS::set_memory_region_name(self.base, self.size, name) }
 
     #[inline]
-    pub unsafe fn new(base: *mut rt::c_void, size: usize) -> Self { Self { base, size } }
+    pub unsafe fn new(base: Ptr<rt::c_void>, size: usize) -> Self { Self { base, size } }
 }
 
 // ----------------------------------------------------------------------------
@@ -188,12 +184,12 @@ impl AddressSpaceReservation {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Thread {
-    pub vptr: *const rt::Table,
-    pub data: *mut ThreadPlatformData,
+    pub vptr: Ptr<rt::Table>,
+    pub data: Ptr<ThreadPlatformData>,
     pub name: [i8; Thread::MAX_THREAD_NAME_LENGTH as usize],
     pub stack_size: i32,
     pub priority: ThreadPriority,
-    pub start_semaphore: *mut Semaphore,
+    pub start_semaphore: Ptr<Semaphore>,
 }
 
 /// Priority class for the thread. Use kDefault to keep the priority
@@ -210,27 +206,27 @@ pub enum ThreadPriority {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThreadOptions {
-    pub name: *const i8,
+    pub name: Ptr<i8>,
     pub priority: ThreadPriority,
     pub stack_size: i32,
 }
 
 impl ThreadOptions {
     #[inline]
-    pub unsafe fn new() -> Self { Self::with_name(c"v8:<unknown>".as_ptr(), 0) }
+    pub unsafe fn new() -> Self { Self::with_name(c"v8:<unknown>".p(), 0) }
 
     #[inline]
-    pub unsafe fn with_name(name: *const i8, stack_size: i32) -> Self {
+    pub unsafe fn with_name(name: Ptr<i8>, stack_size: i32) -> Self {
         Self::with_name_and_priority(name, ThreadPriority::Default, stack_size)
     }
 
     #[inline]
-    pub unsafe fn with_name_and_priority(name: *const i8, priority: ThreadPriority, stack_size: i32) -> Self {
+    pub unsafe fn with_name_and_priority(name: Ptr<i8>, priority: ThreadPriority, stack_size: i32) -> Self {
         Self { name, priority, stack_size }
     }
 
     #[inline]
-    pub unsafe fn name(self) -> *const i8 { self.name }
+    pub unsafe fn name(self) -> Ptr<i8> { self.name }
 
     #[inline]
     pub unsafe fn stack_size(self) -> i32 { self.stack_size }
@@ -241,64 +237,64 @@ impl ThreadOptions {
 
 impl Thread {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const ThreadVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<ThreadVtable>>()).delete)(self.p().raw()) }
 
     /// Start new thread and wait until Run() method is called on the new thread.
     #[inline]
-    pub unsafe fn start_synchronously(this: *mut Self) -> bool {
-        let p = rt::operator_new(size_of::<Semaphore>()) as *mut Semaphore;
-        Semaphore::construct(p, 0);
-        (*this).start_semaphore = p;
-        if !Self::start(this) {
+    pub unsafe fn start_synchronously(&self) -> bool {
+        let p = rt::operator_new(size_of::<Semaphore>()).cast::<Semaphore>();
+        p.construct(0);
+        self.m().start_semaphore = p;
+        if !self.start() {
             return false;
         }
-        Semaphore::wait((*this).start_semaphore);
-        if !(*this).start_semaphore.is_null() {
-            Semaphore::destroy((*this).start_semaphore);
-            rt::operator_delete((*this).start_semaphore as *mut rt::c_void);
+        self.start_semaphore.wait();
+        if !self.start_semaphore.is_null() {
+            self.start_semaphore.destroy();
+            rt::operator_delete(self.start_semaphore.cast::<rt::c_void>());
         }
-        (*this).start_semaphore = ptr::null_mut();
+        self.m().start_semaphore = Ptr::null();
         true
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { &raw const (*this).name as *const i8 }
+    pub unsafe fn name(&self) -> Ptr<i8> { self.name.p().cast() }
 
     /// Abstract method for run handler.
     #[inline(always)]
-    pub unsafe fn run(this: *mut Self) { ((**(this as *const *const ThreadVtable)).run)(this) }
+    pub unsafe fn run(&self) { ((*self.p().cast::<Ptr<ThreadVtable>>()).run)(self.p().raw()) }
 
     #[inline]
     pub unsafe fn has_thread_local(key: i32) -> bool { !Self::get_thread_local(key).is_null() }
 
     #[inline]
-    pub unsafe fn get_existing_thread_local(key: i32) -> *mut rt::c_void { Self::get_thread_local(key) }
+    pub unsafe fn get_existing_thread_local(key: i32) -> Ptr<rt::c_void> { Self::get_thread_local(key) }
 
     /// The thread name length is limited to 16 based on Linux's implementation of
     /// prctl().
     pub const MAX_THREAD_NAME_LENGTH: i32 = 16;
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut ThreadPlatformData { (*this).data }
+    pub unsafe fn data(&self) -> Ptr<ThreadPlatformData> { self.data }
 
     #[inline]
-    pub unsafe fn priority(this: *const Self) -> ThreadPriority { (*this).priority }
+    pub unsafe fn priority(&self) -> ThreadPriority { self.priority }
 
     #[inline]
-    pub unsafe fn notify_started_and_dispatch(this: *mut Self) {
-        if !(*this).start_semaphore.is_null() {
-            Semaphore::signal((*this).start_semaphore);
+    pub unsafe fn notify_started_and_dispatch(&self) {
+        if !self.start_semaphore.is_null() {
+            self.start_semaphore.signal();
         }
-        Self::dyn_dispatch(this);
+        self.dyn_dispatch();
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_dispatch(this: *mut Self) { ((**(this as *const *const ThreadVtable)).dispatch)(this) }
+    pub unsafe fn dyn_dispatch(&self) { ((*self.p().cast::<Ptr<ThreadVtable>>()).dispatch)(self.p().raw()) }
 
     /// The default implementation simply calls Run().
     /// This can be overridden to perform initialization before Run() is called.
     #[inline]
-    pub unsafe fn dispatch(this: *mut Self) { Self::run(this); }
+    pub unsafe fn dispatch(&self) { self.run(); }
 }
 
 #[repr(C)]
@@ -315,14 +311,14 @@ pub static THREAD_VTABLE: rt::Const<(rt::VTable<ThreadVtable>,)> = rt::Const::ne
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ThreadVtable {
-        destroy: Thread::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Thread::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         run: |p0| rt::pure_virtual(),
-        notify_started_and_dispatch: Thread::notify_started_and_dispatch,
-        dispatch: Thread::dispatch,
+        notify_started_and_dispatch: |p0| unsafe { (*p0).notify_started_and_dispatch() },
+        dispatch: |p0| unsafe { (*p0).dispatch() },
     },
 },));
 
@@ -350,11 +346,11 @@ pub struct StackSlot {
 impl StackSlot {
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn new(value: *mut rt::c_void) -> Self { Self { value: value as usize } }
+    pub unsafe fn new(value: Ptr<rt::c_void>) -> Self { Self { value: value.raw() as usize } }
 
     /// NOLINTNEXTLINE
     #[inline]
-    pub unsafe fn to_void_ptr(self) -> *mut rt::c_void { self.value as *mut rt::c_void }
+    pub unsafe fn to_void_ptr(self) -> Ptr<rt::c_void> { Ptr::new(self.value as *mut rt::c_void) }
 
     /// NOLINT
     #[inline]
@@ -362,9 +358,7 @@ impl StackSlot {
 }
 
 #[inline]
-pub unsafe fn eq(slot: StackSlot, other: *mut rt::c_void) -> bool {
-    slot.value == StackSlot::new(ptr::null_mut()).value
-}
+pub unsafe fn eq(slot: StackSlot, other: Ptr<rt::c_void>) -> bool { slot.value == StackSlot::new(Ptr::null()).value }
 
 impl Stack {
     /// Same as `get_current_stack_position()` with the difference that it uses a
@@ -373,7 +367,7 @@ impl Stack {
     #[inline(always)]
     pub unsafe fn get_current_frame_address(
         p1: PreventNonDefaultParameters,
-        frame_address: *mut rt::c_void,
+        frame_address: Ptr<rt::c_void>,
     ) -> StackSlot {
         StackSlot::new(frame_address)
     }
@@ -384,21 +378,28 @@ impl Stack {
     pub unsafe fn get_real_stack_address_for_slot(slot: StackSlot) -> StackSlot { slot }
 }
 
+macro_rules! default_current_frame_address {
+    () => {
+        Ptr::new(rt::frame_address())
+    };
+}
+pub(crate) use default_current_frame_address;
+
 /// A pointer to current thread's stack beginning, as reported by the OS.
-rt::thread_local! { pub static OS_THREAD_STACK_START: *mut rt::c_void; }
+rt::thread_local! { pub static OS_THREAD_STACK_START: Ptr<rt::c_void>; }
 
 /// A pointer to current thread's stack start, as overridden by V8 or by the
 /// embedder.
-rt::thread_local! { pub static CUSTOM_THREAD_STACK_START: *mut rt::c_void; }
+rt::thread_local! { pub static CUSTOM_THREAD_STACK_START: Ptr<rt::c_void>; }
 
 /// A pointer to current thread's reserved stack limit.
-rt::thread_local! { pub static THREAD_RESERVED_STACK_LIMIT: *mut rt::c_void; }
+rt::thread_local! { pub static THREAD_RESERVED_STACK_LIMIT: Ptr<rt::c_void>; }
 
 impl Stack {
     /// Gets the lowest address that the stack can grow to.
     pub unsafe fn get_reserved_stack_limit() -> StackSlot {
         if (*THREAD_RESERVED_STACK_LIMIT.p()).is_null() {
-            *THREAD_RESERVED_STACK_LIMIT.p() = Self::obtain_current_thread_stack_reserved_limit().to_void_ptr();
+            *THREAD_RESERVED_STACK_LIMIT.p().m() = Self::obtain_current_thread_stack_reserved_limit().to_void_ptr();
         }
         StackSlot::new(*THREAD_RESERVED_STACK_LIMIT.p())
     }
@@ -406,7 +407,7 @@ impl Stack {
     /// Gets the start of the stack of the current thread.
     pub unsafe fn get_stack_start() -> StackSlot {
         if (*OS_THREAD_STACK_START.p()).is_null() {
-            *OS_THREAD_STACK_START.p() = Self::obtain_current_thread_stack_start().to_void_ptr();
+            *OS_THREAD_STACK_START.p().m() = Self::obtain_current_thread_stack_start().to_void_ptr();
         }
         StackSlot::new(*OS_THREAD_STACK_START.p())
     }
@@ -425,9 +426,9 @@ impl Stack {
     pub unsafe fn set_current_thread_stack_start(stack_start: StackSlot) -> StackSlot {
         // DCHECK_LE(get_current_stack_position(), stack_start);
         // DCHECK_LE(stack_start, get_stack_start());
-        if !eq(stack_start, ptr::null_mut()) {}
+        if !eq(stack_start, Ptr::null()) {}
         let previous = StackSlot::new(*CUSTOM_THREAD_STACK_START.p());
-        *CUSTOM_THREAD_STACK_START.p() = stack_start.to_void_ptr();
+        *CUSTOM_THREAD_STACK_START.p().m() = stack_start.to_void_ptr();
         previous
     }
 
@@ -436,17 +437,14 @@ impl Stack {
     pub unsafe fn has_custom_current_thread_stack_start() -> bool { !(*CUSTOM_THREAD_STACK_START.p()).is_null() }
 
     /// Checks that [top, start) is a valid stack segment.
-    pub unsafe fn validate_stack_segment(start: *const rt::c_void, top: *const rt::c_void, check_for_tls: bool) {
+    pub unsafe fn validate_stack_segment(start: Ptr<rt::c_void>, top: Ptr<rt::c_void>, check_for_tls: bool) {
         check_not_null!(start, c"(start) != nullptr");
         check_not_null!(top, c"(top) != nullptr");
-        let _cmp = cmp_le_impl_void(top, start);
-        rt::check!(_cmp, v8_fatal, c"top <= start");
-        let current_stack_start = Self::get_stack_start().to_void_ptr() as *const rt::c_void;
-        let current_stack_top = Self::get_current_stack_position().to_void_ptr() as *const rt::c_void;
-        let _cmp = cmp_le_impl_void(current_stack_top, top);
-        rt::check!(_cmp, v8_fatal, c"current_stack_top <= top");
-        let _cmp = cmp_le_impl_void(start, current_stack_start);
-        rt::check!(_cmp, v8_fatal, c"start <= current_stack_start");
+        check_le!(top, start, c"top <= start");
+        let current_stack_start = Self::get_stack_start().to_void_ptr();
+        let current_stack_top = Self::get_current_stack_position().to_void_ptr();
+        check_le!(current_stack_top, top, c"current_stack_top <= top");
+        check_le!(start, current_stack_start, c"start <= current_stack_start");
         // TODO(540324230): Remove check_for_tls entirely and check this
         // unconditionally, once embedders correctly set the stack start for all
         // threads.
@@ -459,7 +457,7 @@ impl Stack {
             // If this check fails, it probably means that an embedder using V8
             // should have used v8::StackStartScope to appropriately set the stack
             // start for the current thread.
-            let tls = OS_THREAD_STACK_START.p() as *const rt::c_void;
+            let tls = OS_THREAD_STACK_START.p().cast::<rt::c_void>();
             check!(!(top <= tls && tls < start), c"!(top <= tls && tls < start)");
         }
     }
@@ -468,8 +466,8 @@ impl Stack {
 impl OS {
     pub unsafe fn get_current_thread_id() -> i32 {
         if !*GET_CURRENT_THREAD_ID_ID_GUARD.p() {
-            *GET_CURRENT_THREAD_ID_ID.p() = Self::get_current_thread_id_internal();
-            *GET_CURRENT_THREAD_ID_ID_GUARD.p() = true;
+            *GET_CURRENT_THREAD_ID_ID.p().m() = Self::get_current_thread_id_internal();
+            *GET_CURRENT_THREAD_ID_ID_GUARD.p().m() = true;
         }
         *GET_CURRENT_THREAD_ID_ID.p()
     }

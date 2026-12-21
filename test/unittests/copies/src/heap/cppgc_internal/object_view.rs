@@ -5,17 +5,13 @@
 // From src/heap/cppgc-internal/object-view.h
 
 use crate::src::heap::cppgc_internal::globals::AccessMode;
-use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::LargePage;
 use crate::src::heap::cppgc_internal::object_view::ObjectView;
+use rt::{Place as _, Ptr, Text as _};
 
 impl ObjectView<{ AccessMode::NonAtomic as u8 }> {
     #[inline(always)]
-    pub unsafe fn end(this: *const Self) -> *const u8 {
-        if (*this).is_large_object {
-            LargePage::payload_end(LargePage::from((*this).base_page))
-        } else {
-            HeapObjectHeader::object_end((*this).header)
-        }
+    pub unsafe fn end(&self) -> Ptr<u8> {
+        if self.is_large_object { LargePage::from(self.base_page).payload_end() } else { self.header.object_end() }
     }
 }

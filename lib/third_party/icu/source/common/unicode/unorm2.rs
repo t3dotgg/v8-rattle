@@ -18,6 +18,10 @@
 //
 // From third_party/icu/source/common/unicode/unorm2.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UNormalization2Mode = u32;
 /// Decomposition followed by composition.
 /// Same as standard NFC when using an "nfc" instance.

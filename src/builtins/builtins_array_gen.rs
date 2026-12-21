@@ -6,12 +6,10 @@
 
 use crate::include::v8_source_location::SourceLocation;
 use crate::src::codegen::tnode::TNode;
-use crate::src::compiler::code_assembler::CodeAssembler;
 use crate::src::objects::contexts::ContextField;
+use rt::{Place as _, Text as _};
 #[cfg(feature = "builtins")]
-use crate::gen_::torque_generated::exported_macros_assembler::TorqueGeneratedExportedMacrosAssembler;
-#[cfg(feature = "builtins")]
-use crate::lib::functional::function_26;
+use crate::lib::functional::{function_26, function_34};
 #[cfg(feature = "builtins")]
 use crate::src::builtins::builtins_constructor_gen::ConstructorBuiltinsAssembler;
 #[cfg(feature = "builtins")]
@@ -30,87 +28,88 @@ use crate::src::builtins::builtins_descriptors::{
 use crate::src::builtins::builtins_string_gen::StringBuiltinsAssembler;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::lib::source_location::{
-    SOURCE_LOCATION_IMPL_1023_VALUE, SOURCE_LOCATION_IMPL_1027_VALUE, SOURCE_LOCATION_IMPL_1035_VALUE,
-    SOURCE_LOCATION_IMPL_1062_VALUE, SOURCE_LOCATION_IMPL_1068_VALUE, SOURCE_LOCATION_IMPL_107_VALUE,
-    SOURCE_LOCATION_IMPL_1101_VALUE, SOURCE_LOCATION_IMPL_1116_VALUE, SOURCE_LOCATION_IMPL_1136_VALUE,
-    SOURCE_LOCATION_IMPL_11_VALUE, SOURCE_LOCATION_IMPL_1200_VALUE, SOURCE_LOCATION_IMPL_1223_VALUE,
-    SOURCE_LOCATION_IMPL_1225_VALUE, SOURCE_LOCATION_IMPL_1229_VALUE, SOURCE_LOCATION_IMPL_1250_VALUE,
-    SOURCE_LOCATION_IMPL_1289_VALUE, SOURCE_LOCATION_IMPL_1294_VALUE, SOURCE_LOCATION_IMPL_1337_VALUE,
-    SOURCE_LOCATION_IMPL_1338_VALUE, SOURCE_LOCATION_IMPL_1353_VALUE, SOURCE_LOCATION_IMPL_1359_VALUE,
-    SOURCE_LOCATION_IMPL_136_VALUE, SOURCE_LOCATION_IMPL_1386_VALUE, SOURCE_LOCATION_IMPL_1396_VALUE,
-    SOURCE_LOCATION_IMPL_1438_VALUE, SOURCE_LOCATION_IMPL_1498_VALUE, SOURCE_LOCATION_IMPL_1517_VALUE,
-    SOURCE_LOCATION_IMPL_1539_VALUE, SOURCE_LOCATION_IMPL_1593_VALUE, SOURCE_LOCATION_IMPL_1606_VALUE,
-    SOURCE_LOCATION_IMPL_1619_VALUE, SOURCE_LOCATION_IMPL_1622_VALUE, SOURCE_LOCATION_IMPL_1670_VALUE,
-    SOURCE_LOCATION_IMPL_1676_VALUE, SOURCE_LOCATION_IMPL_1690_VALUE, SOURCE_LOCATION_IMPL_1693_VALUE,
-    SOURCE_LOCATION_IMPL_1706_VALUE, SOURCE_LOCATION_IMPL_1735_VALUE, SOURCE_LOCATION_IMPL_1743_VALUE,
-    SOURCE_LOCATION_IMPL_1747_VALUE, SOURCE_LOCATION_IMPL_1761_VALUE, SOURCE_LOCATION_IMPL_1763_VALUE,
-    SOURCE_LOCATION_IMPL_1769_VALUE, SOURCE_LOCATION_IMPL_1775_VALUE, SOURCE_LOCATION_IMPL_1781_VALUE,
-    SOURCE_LOCATION_IMPL_1783_VALUE, SOURCE_LOCATION_IMPL_1786_VALUE, SOURCE_LOCATION_IMPL_1796_VALUE,
-    SOURCE_LOCATION_IMPL_181_VALUE, SOURCE_LOCATION_IMPL_182_VALUE, SOURCE_LOCATION_IMPL_1834_VALUE,
-    SOURCE_LOCATION_IMPL_1849_VALUE, SOURCE_LOCATION_IMPL_1852_VALUE, SOURCE_LOCATION_IMPL_1859_VALUE,
-    SOURCE_LOCATION_IMPL_1911_VALUE, SOURCE_LOCATION_IMPL_1920_VALUE, SOURCE_LOCATION_IMPL_1952_VALUE,
-    SOURCE_LOCATION_IMPL_19_VALUE, SOURCE_LOCATION_IMPL_2009_VALUE, SOURCE_LOCATION_IMPL_221_VALUE,
-    SOURCE_LOCATION_IMPL_239_VALUE, SOURCE_LOCATION_IMPL_255_VALUE, SOURCE_LOCATION_IMPL_293_VALUE,
-    SOURCE_LOCATION_IMPL_339_VALUE, SOURCE_LOCATION_IMPL_356_VALUE, SOURCE_LOCATION_IMPL_399_VALUE,
-    SOURCE_LOCATION_IMPL_404_VALUE, SOURCE_LOCATION_IMPL_439_VALUE, SOURCE_LOCATION_IMPL_464_VALUE,
-    SOURCE_LOCATION_IMPL_466_VALUE, SOURCE_LOCATION_IMPL_483_VALUE, SOURCE_LOCATION_IMPL_507_VALUE,
-    SOURCE_LOCATION_IMPL_513_VALUE, SOURCE_LOCATION_IMPL_534_VALUE, SOURCE_LOCATION_IMPL_538_VALUE,
-    SOURCE_LOCATION_IMPL_545_VALUE, SOURCE_LOCATION_IMPL_562_VALUE, SOURCE_LOCATION_IMPL_594_VALUE,
-    SOURCE_LOCATION_IMPL_60_VALUE, SOURCE_LOCATION_IMPL_618_VALUE, SOURCE_LOCATION_IMPL_622_VALUE,
-    SOURCE_LOCATION_IMPL_645_VALUE, SOURCE_LOCATION_IMPL_669_VALUE, SOURCE_LOCATION_IMPL_673_VALUE,
-    SOURCE_LOCATION_IMPL_686_VALUE, SOURCE_LOCATION_IMPL_692_VALUE, SOURCE_LOCATION_IMPL_716_VALUE,
-    SOURCE_LOCATION_IMPL_722_VALUE, SOURCE_LOCATION_IMPL_729_VALUE, SOURCE_LOCATION_IMPL_734_VALUE,
-    SOURCE_LOCATION_IMPL_741_VALUE, SOURCE_LOCATION_IMPL_743_VALUE, SOURCE_LOCATION_IMPL_762_VALUE,
-    SOURCE_LOCATION_IMPL_790_VALUE, SOURCE_LOCATION_IMPL_803_VALUE, SOURCE_LOCATION_IMPL_815_VALUE,
-    SOURCE_LOCATION_IMPL_839_VALUE, SOURCE_LOCATION_IMPL_83_VALUE, SOURCE_LOCATION_IMPL_844_VALUE,
-    SOURCE_LOCATION_IMPL_858_VALUE, SOURCE_LOCATION_IMPL_870_VALUE, SOURCE_LOCATION_IMPL_873_VALUE,
-    SOURCE_LOCATION_IMPL_879_VALUE, SOURCE_LOCATION_IMPL_88_VALUE, SOURCE_LOCATION_IMPL_890_VALUE,
-    SOURCE_LOCATION_IMPL_918_VALUE, SOURCE_LOCATION_IMPL_984_VALUE, SOURCE_LOCATION_IMPL_991_VALUE,
-    SOURCE_LOCATION_IMPL_992_VALUE, SOURCE_LOCATION_IMPL_995_VALUE,
+    SOURCE_LOCATION_IMPL_1014_VALUE, SOURCE_LOCATION_IMPL_1024_VALUE, SOURCE_LOCATION_IMPL_1025_VALUE,
+    SOURCE_LOCATION_IMPL_1027_VALUE, SOURCE_LOCATION_IMPL_1028_VALUE, SOURCE_LOCATION_IMPL_1069_VALUE,
+    SOURCE_LOCATION_IMPL_107_VALUE, SOURCE_LOCATION_IMPL_1093_VALUE, SOURCE_LOCATION_IMPL_1113_VALUE,
+    SOURCE_LOCATION_IMPL_1132_VALUE, SOURCE_LOCATION_IMPL_1135_VALUE, SOURCE_LOCATION_IMPL_1149_VALUE,
+    SOURCE_LOCATION_IMPL_1155_VALUE, SOURCE_LOCATION_IMPL_1161_VALUE, SOURCE_LOCATION_IMPL_1163_VALUE,
+    SOURCE_LOCATION_IMPL_1193_VALUE, SOURCE_LOCATION_IMPL_1211_VALUE, SOURCE_LOCATION_IMPL_1217_VALUE,
+    SOURCE_LOCATION_IMPL_1243_VALUE, SOURCE_LOCATION_IMPL_1292_VALUE, SOURCE_LOCATION_IMPL_1306_VALUE,
+    SOURCE_LOCATION_IMPL_1347_VALUE, SOURCE_LOCATION_IMPL_1350_VALUE, SOURCE_LOCATION_IMPL_1370_VALUE,
+    SOURCE_LOCATION_IMPL_1395_VALUE, SOURCE_LOCATION_IMPL_1403_VALUE, SOURCE_LOCATION_IMPL_1443_VALUE,
+    SOURCE_LOCATION_IMPL_1447_VALUE, SOURCE_LOCATION_IMPL_1449_VALUE, SOURCE_LOCATION_IMPL_144_VALUE,
+    SOURCE_LOCATION_IMPL_1521_VALUE, SOURCE_LOCATION_IMPL_1586_VALUE, SOURCE_LOCATION_IMPL_1598_VALUE,
+    SOURCE_LOCATION_IMPL_1657_VALUE, SOURCE_LOCATION_IMPL_1666_VALUE, SOURCE_LOCATION_IMPL_1669_VALUE,
+    SOURCE_LOCATION_IMPL_166_VALUE, SOURCE_LOCATION_IMPL_1680_VALUE, SOURCE_LOCATION_IMPL_1686_VALUE,
+    SOURCE_LOCATION_IMPL_1704_VALUE, SOURCE_LOCATION_IMPL_1711_VALUE, SOURCE_LOCATION_IMPL_1720_VALUE,
+    SOURCE_LOCATION_IMPL_1742_VALUE, SOURCE_LOCATION_IMPL_1836_VALUE, SOURCE_LOCATION_IMPL_1841_VALUE,
+    SOURCE_LOCATION_IMPL_185_VALUE, SOURCE_LOCATION_IMPL_1872_VALUE, SOURCE_LOCATION_IMPL_1887_VALUE,
+    SOURCE_LOCATION_IMPL_1889_VALUE, SOURCE_LOCATION_IMPL_1914_VALUE, SOURCE_LOCATION_IMPL_1988_VALUE,
+    SOURCE_LOCATION_IMPL_198_VALUE, SOURCE_LOCATION_IMPL_2004_VALUE, SOURCE_LOCATION_IMPL_2006_VALUE,
+    SOURCE_LOCATION_IMPL_2022_VALUE, SOURCE_LOCATION_IMPL_2033_VALUE, SOURCE_LOCATION_IMPL_2100_VALUE,
+    SOURCE_LOCATION_IMPL_215_VALUE, SOURCE_LOCATION_IMPL_225_VALUE, SOURCE_LOCATION_IMPL_231_VALUE,
+    SOURCE_LOCATION_IMPL_233_VALUE, SOURCE_LOCATION_IMPL_238_VALUE, SOURCE_LOCATION_IMPL_244_VALUE,
+    SOURCE_LOCATION_IMPL_249_VALUE, SOURCE_LOCATION_IMPL_265_VALUE, SOURCE_LOCATION_IMPL_294_VALUE,
+    SOURCE_LOCATION_IMPL_305_VALUE, SOURCE_LOCATION_IMPL_313_VALUE, SOURCE_LOCATION_IMPL_322_VALUE,
+    SOURCE_LOCATION_IMPL_328_VALUE, SOURCE_LOCATION_IMPL_346_VALUE, SOURCE_LOCATION_IMPL_353_VALUE,
+    SOURCE_LOCATION_IMPL_36_VALUE, SOURCE_LOCATION_IMPL_373_VALUE, SOURCE_LOCATION_IMPL_402_VALUE,
+    SOURCE_LOCATION_IMPL_423_VALUE, SOURCE_LOCATION_IMPL_426_VALUE, SOURCE_LOCATION_IMPL_427_VALUE,
+    SOURCE_LOCATION_IMPL_472_VALUE, SOURCE_LOCATION_IMPL_478_VALUE, SOURCE_LOCATION_IMPL_47_VALUE,
+    SOURCE_LOCATION_IMPL_488_VALUE, SOURCE_LOCATION_IMPL_48_VALUE, SOURCE_LOCATION_IMPL_520_VALUE,
+    SOURCE_LOCATION_IMPL_530_VALUE, SOURCE_LOCATION_IMPL_538_VALUE, SOURCE_LOCATION_IMPL_597_VALUE,
+    SOURCE_LOCATION_IMPL_620_VALUE, SOURCE_LOCATION_IMPL_65_VALUE, SOURCE_LOCATION_IMPL_662_VALUE,
+    SOURCE_LOCATION_IMPL_663_VALUE, SOURCE_LOCATION_IMPL_66_VALUE, SOURCE_LOCATION_IMPL_68_VALUE,
+    SOURCE_LOCATION_IMPL_704_VALUE, SOURCE_LOCATION_IMPL_734_VALUE, SOURCE_LOCATION_IMPL_773_VALUE,
+    SOURCE_LOCATION_IMPL_785_VALUE, SOURCE_LOCATION_IMPL_798_VALUE, SOURCE_LOCATION_IMPL_802_VALUE,
+    SOURCE_LOCATION_IMPL_803_VALUE, SOURCE_LOCATION_IMPL_809_VALUE, SOURCE_LOCATION_IMPL_814_VALUE,
+    SOURCE_LOCATION_IMPL_821_VALUE, SOURCE_LOCATION_IMPL_822_VALUE, SOURCE_LOCATION_IMPL_834_VALUE,
+    SOURCE_LOCATION_IMPL_843_VALUE, SOURCE_LOCATION_IMPL_87_VALUE, SOURCE_LOCATION_IMPL_891_VALUE,
+    SOURCE_LOCATION_IMPL_924_VALUE, SOURCE_LOCATION_IMPL_976_VALUE, SOURCE_LOCATION_IMPL_989_VALUE,
 };
 #[cfg(feature = "builtins")]
 use crate::src::builtins::copies::src::codegen::tnode::{
     PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T, PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T,
+    PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY,
 };
 #[cfg(feature = "builtins")]
 use crate::src::codegen::code_stub_assembler::{CodeStubArguments, CodeStubAssembler};
-#[cfg(feature = "builtins")]
-use crate::src::codegen::define_code_stub_assembler_macros::bind;
 #[cfg(feature = "builtins")]
 use crate::src::codegen::interface_descriptors::{
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_11, ArrayIncludesHoleyDoublesDescriptorParameterIndices_12,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_13, ArrayIncludesHoleyDoublesDescriptorParameterIndices_14,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_18, ArrayIncludesHoleyDoublesDescriptorParameterIndices_2,
     ArrayIncludesHoleyDoublesDescriptorParameterIndices_3, ArrayIncludesHoleyDoublesDescriptorParameterIndices_4,
-    ArrayIncludesHoleyDoublesDescriptorParameterIndices_5, ArrayIncludesHoleyDoublesDescriptorParameterIndices_54,
-    ArrayIncludesHoleyDoublesDescriptorParameterIndices_55,
+    ArrayIncludesHoleyDoublesDescriptorParameterIndices_5, ArrayIncludesHoleyDoublesDescriptorParameterIndices_57,
+    ArrayIncludesHoleyDoublesDescriptorParameterIndices_58,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::instance_types;
 #[cfg(not(feature = "libv8.so"))]
 use crate::builtin_definitions::builtin;
 #[cfg(not(feature = "libv8.so"))]
+use crate::include::v8_internal::HEAP_OBJECT_TAG;
+#[cfg(not(feature = "libv8.so"))]
 use crate::lib::functional::{__policy_storage, function};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::initializer_list::initializer_list;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::list::{__list_iterator, list, ne};
+use crate::lib::list::{list, ne};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::memory::allocator;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::source_location::source_location;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::type_traits::{CallWithArgs, CallWithRet};
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::utility::{make_pair, swap_mut};
+use crate::lib::utility::{make_pair, pair, swap_mut};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::vector::vector;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BitField};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::base::flags::Flags;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::base::strong_alias::StrongAlias;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::builtins::builtins::{Builtin, Generate};
 #[cfg(not(feature = "libv8.so"))]
@@ -134,12 +133,13 @@ use crate::src::codegen::interface_descriptors::{
     CreateFromSlowBoilerplateHelperDescriptorParameterIndices, JSTrampolineDescriptorParameterIndices,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::machine_type::MachineType;
+use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::tnode::{
-    BoolT, Float64T, Int32T, IntPtrT, MachineRepresentationOf, MachineTypeOf_2, PHI_MACHINE_REPRESENTATION_OF,
-    PHI_MACHINE_REPRESENTATION_OF_BOOLEAN, PHI_MACHINE_REPRESENTATION_OF_JS_ANY, PHI_MACHINE_REPRESENTATION_OF_NUMBER,
-    PHI_MACHINE_REPRESENTATION_OF_OBJECT, PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, PairT, Uint32T, UintPtrT,
+    BoolT, Float64T, Int32T, IntPtrT, MachineRepresentationOf, MachineTypeOfUnion, MachineTypeOf_2,
+    PHI_MACHINE_REPRESENTATION_OF, PHI_MACHINE_REPRESENTATION_OF_BOOLEAN, PHI_MACHINE_REPRESENTATION_OF_JS_ANY,
+    PHI_MACHINE_REPRESENTATION_OF_NUMBER, PHI_MACHINE_REPRESENTATION_OF_OBJECT,
+    PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T, PairT, Uint32T, UintPtrT,
 };
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::{
@@ -150,17 +150,15 @@ use crate::src::common::globals::{
 use crate::src::common::message_template::MessageTemplate;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::code_assembler::{
-    CheckBounds, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType, CodeAssemblerState,
-    CodeAssemblerVariable, TypedCodeAssemblerVariable, cast,
+    CheckBounds, CodeAssembler, CodeAssemblerCheckedNode, CodeAssemblerLabel, CodeAssemblerLabelType,
+    CodeAssemblerState, TypedCodeAssemblerVariable, cast, cast_2,
 };
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::handles::handles::Handle;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::factory::Factory;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::Handle_2;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::allocation_site::AllocationSite;
+#[cfg(not(feature = "libv8.so"))]
+use crate::src::objects::code::Code;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::contexts::{Context, NativeContext};
 #[cfg(not(feature = "libv8.so"))]
@@ -204,15 +202,13 @@ use crate::src::objects::string::String;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::tagged_index::TaggedIndex;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::objects::union::{JSAny, JSAnyNotSmi, Number};
+use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Number, UnionHeapObject};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::runtime::runtime::FunctionId;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::zone::zone_containers::CodeAssemblerVariableList;
 #[cfg(not(feature = "libv8.so"))]
-use rt::offset_of;
-#[cfg(not(feature = "libv8.so"))]
-use std::ptr;
+use rt::{Ptr, offset_of};
 
 #[cfg(feature = "builtins")]
 #[repr(C)]
@@ -227,7 +223,7 @@ pub struct ArrayBuiltinsAssembler {
     pub receiver: TNode<JSAny>,
     pub argc: TNode<IntPtrT>,
     pub fast_typed_array_target: TNode<BoolT>,
-    pub name: *const i8,
+    pub name: Ptr<i8>,
     pub k: TypedCodeAssemblerVariable<UintPtrT>,
     pub a: TypedCodeAssemblerVariable<JSAny>,
     pub fully_spec_compliant: CodeAssemblerLabel,
@@ -235,74 +231,88 @@ pub struct ArrayBuiltinsAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayBuiltinsAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayBuiltinsAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        CodeAssemblerLabel::destroy(&raw mut (*this).fully_spec_compliant);
-        TypedCodeAssemblerVariable::destroy(&raw mut (*this).a);
-        TypedCodeAssemblerVariable::destroy(&raw mut (*this).k);
-        CodeStubAssembler::destroy(this as *mut CodeStubAssembler);
+    pub unsafe fn destroy(&self) {
+        self.fully_spec_compliant.destroy();
+        self.a.destroy();
+        self.k.destroy();
+        CodeStubAssembler::destroy(self);
     }
 
+    pub unsafe fn typed_array_map_result_generator_plain(p0: *mut Self) { (*p0).typed_array_map_result_generator() }
+
     pub unsafe fn typed_array_map_processor_plain(p0: *mut Self, p1: usize, p2: usize) -> TNode<JSAny> {
-        Self::typed_array_map_processor(p0, rt::same_bytes(p1), rt::same_bytes(p2))
+        (*p0).typed_array_map_processor(rt::same_bytes(p1), rt::same_bytes(p2))
     }
 
     #[inline]
     pub unsafe fn call_js_array_array_join_concat_to_sequential_string(
-        this: *mut Self,
+        &self,
         fixed_array: TNode<FixedArray>,
         length: TNode<IntPtrT>,
         sep: TNode<String>,
         dest: TNode<String>,
     ) -> TNode<String> {
-        let func = CodeAssembler::external_constant(
-            this as *mut CodeAssembler,
-            ExternalReference::jsarray_array_join_concat_to_sequential_string(),
-        );
-        let isolate_ptr =
-            CodeAssembler::external_constant(this as *mut CodeAssembler, ExternalReference::isolate_address());
-        CodeAssembler::unchecked_cast::<String>(
-            this as *mut CodeAssembler,
-            CodeAssembler::call_c_function_with_5_cargs(
-                this as *mut CodeAssembler,
+        let func = self.external_constant(ExternalReference::jsarray_array_join_concat_to_sequential_string());
+        let isolate_ptr = self.external_constant(ExternalReference::isolate_address());
+        self.unchecked_cast::<String>(
+            self.call_c_function_with_5_cargs::<ExternalReference, FixedArray, IntPtrT, String, String>(
                 func.to_node_ptr(),
-                optional::from_value(/* <return> String */ MachineType::AnyTagged()),
-                make_pair(MachineType::Pointer(), isolate_ptr),
-                make_pair(MachineType::AnyTagged(), fixed_array),
-                make_pair(MachineType::IntPtr(), length),
-                make_pair(MachineType::AnyTagged(), sep),
-                make_pair(MachineType::AnyTagged(), dest),
+                optional_3::from_value(/* <return> String */ MachineType::AnyTagged()),
+                make_pair::<MachineType, Ptr<TNode<ExternalReference>>, _, _, MachineType, TNode<ExternalReference>>(
+                    MachineType::Pointer(),
+                    isolate_ptr,
+                ),
+                make_pair::<MachineType, Ptr<TNode<FixedArray>>, _, _, MachineType, TNode<FixedArray>>(
+                    MachineType::AnyTagged(),
+                    fixed_array,
+                ),
+                make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                    MachineType::IntPtr(),
+                    length,
+                ),
+                make_pair::<MachineType, Ptr<TNode<String>>, _, _, MachineType, TNode<String>>(
+                    MachineType::AnyTagged(),
+                    sep,
+                ),
+                make_pair::<MachineType, Ptr<TNode<String>>, _, _, MachineType, TNode<String>>(
+                    MachineType::AnyTagged(),
+                    dest,
+                ),
             ),
         )
     }
 
     #[inline]
-    pub unsafe fn context(this: *mut Self) -> TNode<Context> { (*this).context }
+    pub unsafe fn context(&self) -> TNode<Context> { self.context }
 
     #[inline]
-    pub unsafe fn argc(this: *mut Self) -> TNode<IntPtrT> { (*this).argc }
+    pub unsafe fn argc(&self) -> TNode<IntPtrT> { self.argc }
 
     #[inline]
-    pub unsafe fn o(this: *mut Self) -> TNode<JSReceiver> { (*this).o }
+    pub unsafe fn o(&self) -> TNode<JSReceiver> { self.o }
 
     #[inline]
-    pub unsafe fn len(this: *mut Self) -> TNode<UintPtrT> { (*this).len }
+    pub unsafe fn len(&self) -> TNode<UintPtrT> { self.len }
 
     #[inline]
-    pub unsafe fn callbackfn(this: *mut Self) -> TNode<Object> { (*this).callbackfn }
+    pub unsafe fn callbackfn(&self) -> TNode<Object> { self.callbackfn }
 
     #[inline]
-    pub unsafe fn this_arg(this: *mut Self) -> TNode<JSAny> { (*this).this_arg }
+    pub unsafe fn this_arg(&self) -> TNode<JSAny> { self.this_arg }
 
     #[inline]
-    pub unsafe fn a(this: *mut Self) -> TNode<JSAny> { TypedCodeAssemblerVariable::value(&raw const (*this).a) }
+    pub unsafe fn a(&self) -> TNode<JSAny> { self.a.value() }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayBuiltinsAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayBuiltinsAssembler) { ArrayBuiltinsAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayBuiltinsAssembler) { ArrayBuiltinsAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -397,122 +407,79 @@ pub enum ArrayFromAsyncLabels {
 
 #[cfg(feature = "builtins")]
 impl ArrayBuiltinsAssembler {
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-        (*this).callbackfn = TNode::new();
-        (*this).o = TNode::new();
-        (*this).this_arg = TNode::new();
-        (*this).len = TNode::new();
-        (*this).context = TNode::new();
-        (*this).receiver = TNode::new();
-        (*this).argc = TNode::new();
-        (*this).fast_typed_array_target = TNode::new();
-        (*this).name = ptr::null();
-        TypedCodeAssemblerVariable::construct::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(
-            &raw mut (*this).k,
-            this as *mut CodeAssembler,
-        );
-        TypedCodeAssemblerVariable::construct::<{ PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 }>(
-            &raw mut (*this).a,
-            this as *mut CodeAssembler,
-        );
-        CodeAssemblerLabel::construct_with_vars(
-            &raw mut (*this).fully_spec_compliant,
-            this as *mut CodeAssembler,
-            initializer_list::of(&[
-                &raw mut (*this).k as *mut CodeAssemblerVariable,
-                &raw mut (*this).a as *mut CodeAssemblerVariable,
-            ]),
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
+        self.m().callbackfn = TNode::<Object>::new();
+        self.m().o = TNode::<JSReceiver>::new();
+        self.m().this_arg = TNode::<JSAny>::new();
+        self.m().len = TNode::<UintPtrT>::new();
+        self.m().context = TNode::<Context>::new();
+        self.m().receiver = TNode::<JSAny>::new();
+        self.m().argc = TNode::<IntPtrT>::new();
+        self.m().fast_typed_array_target = TNode::<BoolT>::new();
+        self.m().name = Ptr::null();
+        self.k.construct::<{ PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(self.p().cast());
+        self.a.construct::<{ PHI_MACHINE_REPRESENTATION_OF_JS_ANY as u8 }>(self.p().cast());
+        self.fully_spec_compliant.construct_with_vars(
+            self.p().cast(),
+            initializer_list::of(&[self.k.p().cast(), self.a.p().cast()]),
             CodeAssemblerLabelType::NonDeferred,
         );
-        (*this).source_elements_kind = ElementsKind::NO_ELEMENTS;
+        self.m().source_elements_kind = ElementsKind::NO_ELEMENTS;
     }
 
-    pub unsafe fn typed_array_map_result_generator(this: *mut Self) {
+    pub unsafe fn typed_array_map_result_generator(&self) {
         // 6. Let A be ? TypedArraySpeciesCreate(O, len).
-        let original_array = cast!(this as *mut CodeAssembler, Self::o(this), JSTypedArray);
-        let method_name: *const i8 = c"%TypedArray%.prototype.map".as_ptr();
-        let a = TorqueGeneratedExportedMacrosAssembler::TypedArraySpeciesCreateByLength(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            Self::context(this),
+        let original_array = cast!(self, self.o(), JSReceiver, JSTypedArray);
+        let method_name = c"%TypedArray%.prototype.map".p();
+        let a = self.base_torque_generated_exported_macros_assembler.TypedArraySpeciesCreateByLength(
+            self.context(),
             method_name,
             original_array,
-            Self::len(this),
+            self.len(),
             TypedArrayAccessMode::Write,
         );
         // TODO(v8:11111): Make storing fast when the elements kinds only differ
         // because of their RAB/GSABness.
-        (*this).fast_typed_array_target = CodeAssembler::word32_equal_word32_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_int32_t(CodeStubAssembler::load_elements_kind(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_typed_array(original_array),
-            )),
-            TNode::from_t_node_int32_t(CodeStubAssembler::load_elements_kind(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_typed_array(a),
-            )),
+        self.m().fast_typed_array_target = self.word32_equal_word32_t(
+            TNode::from_t_node_int32_t(self.load_elements_kind(TNode::from_t_node_js_typed_array(original_array))),
+            TNode::from_t_node_int32_t(self.load_elements_kind(TNode::from_t_node_js_typed_array(a))),
         );
-        TypedCodeAssemblerVariable::assign(&raw mut (*this).a, TNode::<JSAny>::from_t_node_js_typed_array(a));
+        self.a.assign(TNode::<JSAny>::from_t_node_js_typed_array(a));
     }
 
     /// See https://tc39.es/ecma262/#sec-%typedarray%.prototype.map.
-    pub unsafe fn typed_array_map_processor(
-        this: *mut Self,
-        k_value: TNode<Object>,
-        k: TNode<UintPtrT>,
-    ) -> TNode<JSAny> {
+    pub unsafe fn typed_array_map_processor(&self, k_value: TNode<Object>, k: TNode<UintPtrT>) -> TNode<JSAny> {
         // 7c. Let mapped_value be ? Call(callbackfn, T, « kValue, k, O »).
-        let k_number = CodeStubAssembler::change_uint_ptr_to_tagged(this as *mut CodeStubAssembler, k);
-        let mapped_value = CodeStubAssembler::call_js_any_with_3_args(
-            this as *mut CodeStubAssembler,
-            Self::context(this),
-            Self::callbackfn(this),
-            Self::this_arg(this),
+        let k_number = self.change_uint_ptr_to_tagged(k);
+        let mapped_value = self.call_js_any_with_3_args::<Object, Object, Number, JSReceiver>(
+            self.context(),
+            self.callbackfn(),
+            self.this_arg(),
             k_value,
             k_number,
-            Self::o(this),
+            self.o(),
         );
-        rt::object!(
-            fast = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            slow = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            done = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            bailout = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
+        rt::object!(fast = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(slow = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(bailout = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
         // 7d. Perform ? Set(A, Pk, mapped_value, true).
         // Since we know that A is a TypedArray, this always ends up in
         // https://tc39.es/ecma262/#sec-integer-indexed-exotic-objects-set-p-v-receiver
         // and then https://tc39.es/ecma262/#sec-integerindexedelementset .
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node((*this).fast_typed_array_target),
-            fast,
-            slow,
-            BranchHint::None,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fast);
+        self.branch_integral_t(TNode::from_t_node(self.fast_typed_array_target), fast, slow, BranchHint::None);
+        self.bind(fast);
         // https://tc39.es/ecma262/#sec-integerindexedelementset
         // 2. If arrayTypeName is "BigUint64Array" or "BigInt64Array", let
         // numValue be ? ToBigInt(v).
         // 3. Otherwise, let numValue be ? ToNumber(value).
-        let num_value: TNode<Object> = if is_bigint_typed_array_elements_kind((*this).source_elements_kind) {
-            TNode::<Object>::from_t_node_bigint(CodeStubAssembler::to_bigint(
-                this as *mut CodeStubAssembler,
-                Self::context(this),
-                TNode::from_t_node_js_any(mapped_value),
-            ))
+        let num_value: TNode<Object> = if is_bigint_typed_array_elements_kind(self.source_elements_kind) {
+            TNode::<Object>::from_t_node_bigint(self.to_bigint(self.context(), TNode::from_t_node_js_any(mapped_value)))
         } else {
-            TNode::<Object>::from_t_node_number(CodeStubAssembler::to_number_inline(
-                this as *mut CodeStubAssembler,
-                Self::context(this),
-                TNode::from_t_node_js_any(mapped_value),
-            ))
+            TNode::<Object>::from_t_node_number(
+                self.to_number_inline(self.context(), TNode::from_t_node_js_any(mapped_value)),
+            )
         };
         // TODO(v8:4153): Consider checking IsDetachedBuffer() and calling
         // TypedArrayBuiltinsAssembler::store_js_typed_array_element_from_numeric() here
@@ -524,177 +491,128 @@ impl ArrayBuiltinsAssembler {
 
         // This can bailout if ValidateArray with kWrite fails (i.e., on a detached,
         // out of bounds, or immutable buffer).
-        CodeStubAssembler::emit_element_store(
-            this as *mut CodeStubAssembler,
-            cast!(this as *mut CodeAssembler, Self::a(this), JSObject),
+        self.emit_element_store(
+            cast!(self, self.a(), JSAny, JSObject),
             TNode::from_t_node_number(k_number),
             num_value,
-            (*this).source_elements_kind,
+            self.source_elements_kind,
             KeyedAccessStoreMode::InBounds,
             bailout,
-            Self::context(this),
-            ptr::null_mut(),
+            self.context(),
+            Ptr::null(),
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow);
-        CodeStubAssembler::set_property_strict(
-            this as *mut CodeStubAssembler,
-            Self::context(this),
-            Self::a(this),
+        self.goto(done);
+        self.bind(slow);
+        self.set_property_strict(
+            self.context(),
+            self.a(),
             TNode::from_t_node_number(k_number),
             TNode::from_t_node_js_any(mapped_value),
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, done);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, bailout);
-        CodeStubAssembler::throw_type_error(
-            this as *mut CodeStubAssembler,
-            (*this).context,
+        self.goto(done);
+        self.bind(bailout);
+        self.throw_type_error(
+            self.context,
             MessageTemplate::TypedArrayValidateWriteErrorOperation,
-            (*this).name,
-            ptr::null(),
+            self.name,
+            Ptr::null(),
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
-        Self::a(this)
+        self.bind(done);
+        self.a()
     }
 
-    pub unsafe fn return_from_builtin(this: *mut Self, value: TNode<Object>) {
-        if (*this).argc.to_node_ptr().is_null() {
-            CodeAssembler::return_(this as *mut CodeAssembler, value);
+    pub unsafe fn return_from_builtin(&self, value: TNode<Object>) {
+        if self.argc.to_node_ptr().is_null() {
+            self.return_(value);
         } else {
-            rt::local!(args = CodeStubArguments::construct(this as *mut CodeStubAssembler, Self::argc(this)));
-            CodeAssembler::pop_and_return(
-                this as *mut CodeAssembler,
-                CodeStubArguments::get_length_with_receiver(args).to_node_ptr(),
-                value.to_node_ptr(),
-            );
+            rt::local!(args = CodeStubArguments::construct(self.p().cast(), self.argc()));
+            self.pop_and_return(args.get_length_with_receiver().to_node_ptr(), value.to_node_ptr());
         }
     }
 
     pub unsafe fn init_iterating_array_builtin_body(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         receiver: TNode<JSAny>,
         callbackfn: TNode<Object>,
         this_arg: TNode<JSAny>,
         argc: TNode<IntPtrT>,
     ) {
-        (*this).context = context;
-        (*this).receiver = receiver;
-        (*this).callbackfn = callbackfn;
-        (*this).this_arg = this_arg;
-        (*this).argc = argc;
+        self.m().context = context;
+        self.m().receiver = receiver;
+        self.m().callbackfn = callbackfn;
+        self.m().this_arg = this_arg;
+        self.m().argc = argc;
     }
 
     pub unsafe fn generate_iterating_typed_array_builtin_body(
-        this: *mut Self,
-        name: *const i8,
-        generator: *const function<*const __policy_storage, *mut Self>,
-        processor: *const function_26,
+        &self,
+        name: Ptr<i8>,
+        generator: Ptr<function<*const __policy_storage, *mut Self>>,
+        processor: Ptr<function_26>,
         direction: ForEachDirection,
     ) {
-        (*this).name = name;
+        self.m().name = name;
         // ValidateTypedArray: https://tc39.es/ecma262/#sec-validatetypedarray
 
         rt::object!(
-            throw_not_typed_array =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
+            throw_not_typed_array = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred)
         );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_any((*this).receiver),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_js_any(self.receiver))),
             throw_not_typed_array,
             GotoHint::None,
         );
-        let typed_array_map = CodeStubAssembler::load_map(
-            this as *mut CodeStubAssembler,
-            cast!(this as *mut CodeAssembler, (*this).receiver, HeapObject),
-        );
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_typed_array_map(
-                this as *mut CodeStubAssembler,
-                typed_array_map,
-            )),
+        let typed_array_map = self.load_map(cast!(self, self.receiver, JSAny, HeapObject));
+        self.goto_if_not(
+            TNode::from_t_node(self.is_js_typed_array_map(typed_array_map)),
             throw_not_typed_array,
             GotoHint::None,
         );
-        let typed_array = cast!(this as *mut CodeAssembler, (*this).receiver, JSTypedArray);
-        (*this).o = TNode::from_t_node_js_typed_array(typed_array);
-        rt::object!(
-            throw_detached =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        (*this).len = CodeStubAssembler::load_js_typed_array_length_and_validate(
-            this as *mut CodeStubAssembler,
+        let typed_array = cast!(self, self.receiver, JSAny, JSTypedArray);
+        self.m().o = TNode::<JSReceiver>::from_t_node_js_typed_array(typed_array);
+        rt::object!(throw_detached = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.m().len = self.load_js_typed_array_length_and_validate(
             typed_array,
             TypedArrayAccessMode::Read,
             throw_detached,
-            optional::from_nullopt_t(NULLOPT),
+            optional_3::from_nullopt_t(NULLOPT),
         );
         rt::object!(
-            throw_not_callable =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
+            throw_not_callable = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred)
         );
         rt::object!(
-            distinguish_types =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            distinguish_types = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object((*this).callbackfn),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(self.callbackfn))),
             throw_not_callable,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_callable_map(
-                this as *mut CodeStubAssembler,
-                CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    cast!(this as *mut CodeAssembler, (*this).callbackfn, HeapObject),
-                ),
-            )),
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_callable_map(self.load_map(cast!(self, self.callbackfn, Object, HeapObject)))),
             distinguish_types,
             throw_not_callable,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_not_typed_array);
-        CodeStubAssembler::throw_type_error(
-            this as *mut CodeStubAssembler,
-            (*this).context,
-            MessageTemplate::NotTypedArray,
-            ptr::null(),
-            ptr::null(),
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_not_callable);
-        CodeStubAssembler::throw_type_error_object(
-            this as *mut CodeStubAssembler,
-            (*this).context,
+        self.bind(throw_not_typed_array);
+        self.throw_type_error(self.context, MessageTemplate::NotTypedArray, Ptr::null(), Ptr::null());
+        self.bind(throw_not_callable);
+        self.throw_type_error_object(
+            self.context,
             MessageTemplate::CalledNonCallable,
-            optional::from_value_ref((*this).callbackfn),
-            optional::from_nullopt_t(NULLOPT),
-            optional::from_nullopt_t(NULLOPT),
+            optional_3::from_value_2(self.callbackfn),
+            optional_3::from_nullopt_t(NULLOPT),
+            optional_3::from_nullopt_t(NULLOPT),
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, throw_detached);
-        CodeStubAssembler::throw_type_error(
-            this as *mut CodeStubAssembler,
-            (*this).context,
-            MessageTemplate::TypedArrayValidateErrorOperation,
-            (*this).name,
-            ptr::null(),
-        );
+        self.bind(throw_detached);
+        self.throw_type_error(self.context, MessageTemplate::TypedArrayValidateErrorOperation, self.name, Ptr::null());
         rt::object!(
             unexpected_instance_type =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, unexpected_instance_type);
-        CodeAssembler::unreachable(this as *mut CodeAssembler);
+        self.bind(unexpected_instance_type);
+        self.unreachable();
         rt::scoped!(vector<i32, allocator<i32>>, elements_kinds = vector::from_initializer_list(initializer_list::of(&[
             ElementsKind::UINT8_ELEMENTS as i32,
             ElementsKind::INT8_ELEMENTS as i32,
@@ -723,206 +641,318 @@ impl ArrayBuiltinsAssembler {
         ])));
         rt::object!(labels = list::<CodeAssemblerLabel, allocator<CodeAssemblerLabel>>::construct());
         let mut i: usize = 0;
-        while i < vector::size(&raw const elements_kinds) {
-            list::<CodeAssemblerLabel, allocator<CodeAssemblerLabel>>::emplace_back_array_builtins_assembler(
-                labels,
-                &mut { this },
-            );
+        while i < elements_kinds.size() {
+            labels.emplace_back::<Ptr<Self>>(Ptr::to(&mut { self.p() }));
             i += 1;
         }
         rt::scoped!(
-            vector<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>,
-            label_ptrs = vector::<*mut CodeAssemblerLabel, allocator<*mut CodeAssemblerLabel>>::new()
+            vector<Ptr<CodeAssemblerLabel>, allocator<Ptr<CodeAssemblerLabel>>>,
+            label_ptrs = vector::<Ptr<CodeAssemblerLabel>, allocator<Ptr<CodeAssemblerLabel>>>::new()
         );
-        let mut begin = list::begin_mut(labels);
-        let end = list::end_mut(labels);
+        let begin = labels.begin_mut();
+        let end = labels.end_mut();
         while ne(begin, end) {
             let label = begin.deref();
-            vector::push_back(&raw mut label_ptrs, label);
-            __list_iterator::inc(&raw mut begin);
+            label_ptrs.push_back_move(label);
+            begin.inc();
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, distinguish_types);
-        function::call_2(generator, this);
-        let array_buffer = CodeStubAssembler::load_js_array_buffer_view_buffer(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_js_typed_array(typed_array),
-        );
-        let elements_kind = CodeStubAssembler::load_map_elements_kind(this as *mut CodeStubAssembler, typed_array_map);
-        CodeAssembler::switch_i32(
-            this as *mut CodeAssembler,
+        self.bind(distinguish_types);
+        generator.call(self.p());
+        let array_buffer = self.load_js_array_buffer_view_buffer(TNode::from_t_node_js_typed_array(typed_array));
+        let elements_kind = self.load_map_elements_kind(typed_array_map);
+        self.switch_i32(
             elements_kind.to_node_ptr(),
             unexpected_instance_type,
-            vector::data_mut(&raw mut elements_kinds),
-            vector::data_mut(&raw mut label_ptrs),
-            list::size(labels),
+            elements_kinds.data_mut(),
+            label_ptrs.data_mut(),
+            labels.size(),
         );
         let mut i: usize = 0;
-        let mut it = list::begin_mut(labels);
-        while ne(it, list::end_mut(labels)) {
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, it.deref());
-            (*this).source_elements_kind = ElementsKind::from_raw(*vector::index_mut(&raw mut elements_kinds, i) as u8);
-            Self::visit_all_typed_array_elements(this, array_buffer, processor, direction, typed_array);
-            Self::return_from_builtin(
-                this,
-                TNode::from_t_node_js_any(TypedCodeAssemblerVariable::value(&raw const (*this).a)),
-            );
+        let it = labels.begin_mut();
+        while ne(it, labels.end_mut()) {
+            self.bind(it.deref());
+            self.m().source_elements_kind = ElementsKind::from_raw(*elements_kinds.index_mut(i) as u8);
+            self.visit_all_typed_array_elements(array_buffer, processor, direction, typed_array);
+            self.return_from_builtin(TNode::from_t_node_js_any(self.a.value()));
             i = i.wrapping_add(1);
-            __list_iterator::inc(&raw mut it);
+            it.inc();
         }
     }
 
     pub unsafe fn visit_all_typed_array_elements(
-        this: *mut Self,
-        mut array_buffer: TNode<JSArrayBuffer>,
-        processor: *const function_26,
+        &self,
+        array_buffer: TNode<JSArrayBuffer>,
+        processor: Ptr<function_26>,
         direction: ForEachDirection,
-        mut typed_array: TNode<JSTypedArray>,
+        typed_array: TNode<JSTypedArray>,
     ) {
         let list = CodeAssemblerVariableList::with_list(
-            initializer_list::of(&[
-                &raw mut (*this).a as *mut CodeAssemblerVariable,
-                &raw mut (*this).k as *mut CodeAssemblerVariable,
-            ]),
-            CodeAssembler::zone(this as *const CodeAssembler),
+            initializer_list::of(&[self.a.p().cast(), self.k.p().cast()]),
+            self.zone(),
         );
-        let mut start = CodeAssembler::uint_ptr_constant(this as *mut CodeAssembler, 0);
-        let mut end = (*this).len;
+        let mut start = self.uint_ptr_constant(0);
+        let mut end = self.len;
         let mut advance_mode = IndexAdvanceMode::Post;
         let mut incr: i32 = 1;
         if matches!(direction, ForEachDirection::Reverse) {
-            swap_mut(&raw mut start, &raw mut end);
+            swap_mut(start.p(), end.p());
             advance_mode = IndexAdvanceMode::Pre;
             incr = -1;
         }
-        TypedCodeAssemblerVariable::assign(&raw mut (*this).k, start);
+        self.k.assign(start);
         // TODO(v8:11111): Only RAB-backed TAs need special handling here since the
         // backing store can shrink mid-iteration. This implementation has an
         // overzealous check for GSAB-backed length-tracking TAs. Then again, the
         // non-RAB/GSAB code also has an overzealous detached check for SABs.
-        let mut effective_elements_kind = (*this).source_elements_kind;
-        let mut is_rab_gsab = is_rab_gsab_typed_array_elements_kind(effective_elements_kind);
+        let mut effective_elements_kind = self.source_elements_kind;
+        let is_rab_gsab = is_rab_gsab_typed_array_elements_kind(effective_elements_kind);
         if is_rab_gsab {
             effective_elements_kind = get_corresponding_non_rab_gsab_elements_kind(effective_elements_kind);
         }
+        self.build_fast_loop_code_assembler_variable_list::<UintPtrT, { PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 }>(list.p(), start, end, Ptr::to(&mut rt::scoped::<function<*const __policy_storage, *mut TNode<UintPtrT>>>(rt::function!({
+            let effective_elements_kind = effective_elements_kind.p();
+            move |index: *mut TNode<UintPtrT>| {
+                let index = *index;
+                rt::object!(TypedCodeAssemblerVariable<Object>, value = TypedCodeAssemblerVariable::<Object>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(self.p().cast()));
+                rt::object!(detached = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+                rt::object!(process = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+                if is_rab_gsab {
+                    // If `index` is out of bounds, Get returns undefined.
+                    self.check_is_valid_integer_index(typed_array, index, detached);
+                } else {
+                    self.goto_if(TNode::from_t_node(self.base_torque_generated_exported_macros_assembler.IsDetachedBuffer(array_buffer)), detached, GotoHint::None);
+                }
+                let data_ptr = self.load_js_typed_array_data_ptr(typed_array);
+                value.assign(TNode::<Object>::from_t_node_numeric(self.load_fixed_typed_array_element_as_tagged(data_ptr, index, *effective_elements_kind)));
+                self.goto(process);
+                self.bind(detached);
+                value.assign(TNode::<Object>::from_t_node_undefined_read_only(self.undefined_constant()));
+                self.goto(process);
+                self.bind(process);
+                self.k.assign(index);
+                self.a.assign(processor.call_object(self.p(), value.value(), index));
+            }
+        })).0), incr, CodeStubAssembler::NO_LOOP_UNROLLING, advance_mode);
+    }
+
+    /// Returns a new array with the elements of {first} and then those of
+    /// {second}. Jumps to {bailout} if they are many, or if that takes more than
+    /// to copy them.
+    pub unsafe fn concat_fast_js_arrays(
+        &self,
+        context: TNode<Context>,
+        first: TNode<JSArray>,
+        second: TNode<JSArray>,
+        bailout: Ptr<CodeAssemblerLabel>,
+    ) -> TNode<JSArray> {
+        // The bits of a fast elements kind say what the array can have: holes,
+        // objects, doubles. So those of both arrays together are the kind of the
+        // result, see ElementsAccessor::concat(). Objects beside doubles would need
+        // HeapNumbers for these.
+        const { assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == 0 && ElementsKind::HOLEY_SMI_ELEMENTS as i32 == 1) };
+        const { assert!(ElementsKind::PACKED_ELEMENTS as i32 == 2 && ElementsKind::HOLEY_ELEMENTS as i32 == 3) };
+        const {
+            assert!(ElementsKind::PACKED_DOUBLE_ELEMENTS as i32 == 4 && ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32 == 5)
+        };
+        let first_kind = self.load_elements_kind(TNode::from_t_node_js_array(first));
+        let second_kind = self.load_elements_kind(TNode::from_t_node_js_array(second));
+        let kind = self.word32_or(first_kind, second_kind);
+        self.goto_if(
+            TNode::from_t_node(self.int32_greater_than(
+                TNode::from_t_node_int32_t(kind),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32)),
+            )),
+            bailout,
+            GotoHint::None,
+        );
+        let first_length = self.load_fast_js_array_length(first);
+        let second_length = self.load_fast_js_array_length(second);
+        let length = self.smi_add(first_length, second_length);
+        self.goto_if(
+            TNode::from_t_node(self.smi_above(length, self.smi_constant_i32(JSArray::MAX_COPY_ELEMENTS))),
+            bailout,
+            GotoHint::None,
+        );
+        let first_count = self.positive_smi_untag(first_length);
+        let second_count = self.positive_smi_untag(second_length);
+        let capacity = self.positive_smi_untag(length);
+        let map = self.load_js_array_elements_map(kind, self.load_native_context(context));
+        rt::object!(
+            TypedCodeAssemblerVariable<JSArray>,
+            var_result = TypedCodeAssemblerVariable::<JSArray>::construct::<
+                { PHI_MACHINE_REPRESENTATION_OF_JS_ARRAY as u8 },
+            >(self.p().cast())
+        );
+        rt::object!(if_double = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(done = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.goto_if(TNode::from_t_node(self.is_double_elements_kind_int32_t(kind)), if_double, GotoHint::None);
         {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<UintPtrT>>);
-            CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
-                _,
-                { PHI_MACHINE_REPRESENTATION_OF_UINT_PTR_T as u8 },
-            >(
-                this as *mut CodeStubAssembler,
-                &raw const list,
-                start,
-                end,
-                {
-                    function::<*const __policy_storage, *mut TNode<UintPtrT>>::construct(
-                        t.p(),
-                        VisitAllTypedArrayElementsClosure {
-                            this_: this,
-                            is_rab_gsab: &raw mut is_rab_gsab,
-                            typed_array: &raw mut typed_array,
-                            array_buffer: &raw mut array_buffer,
-                            effective_elements_kind: &raw mut effective_elements_kind,
-                            processor,
-                        },
-                    );
-                    t.live()
-                },
-                incr,
-                CodeStubAssembler::NO_LOOP_UNROLLING,
-                advance_mode,
-            );
+            let pair { first: result, second: mut elements } = self
+                .allocate_uninitialized_js_array_with_elements_folded(
+                    ElementsKind::HOLEY_ELEMENTS,
+                    map,
+                    length,
+                    optional_3::from_nullopt_t(NULLOPT),
+                    capacity,
+                    bailout,
+                    JSArray::HEADER_SIZE,
+                );
+            let copy = move |from: TNode<JSArray>, count: TNode<IntPtrT>, to_index: TNode<IntPtrT>| {
+                let delta = self.times_tagged_size(to_index);
+                self.build_fast_array_for_each_int_ptr_t(
+                    TNode::from_t_node_fixed_array_base(self.load_elements(TNode::from_t_node_js_array(from))),
+                    ElementsKind::HOLEY_ELEMENTS,
+                    self.int_ptr_constant(0),
+                    count,
+                    Ptr::to(
+                        &mut rt::scoped::<function_34>(rt::function!(
+                            move |from_elements: *mut TNode<HeapObject>, offset: *mut TNode<IntPtrT>| {
+                                let from_elements = *from_elements;
+                                let offset = *offset;
+                                // {elements} is new, and no collection has seen it.
+                                self.unsafe_store_no_write_barrier_with_value(
+                                    MachineRepresentation::Tagged,
+                                    elements.to_node_ptr(),
+                                    self.int_ptr_add(offset, delta).to_node_ptr(),
+                                    self.load_with_offset::<UnionHeapObject, MachineTypeOfUnion<UnionHeapObject>>(
+                                        from_elements.to_node_ptr(),
+                                        TNode::from_t_node_int_ptr_t(offset),
+                                    )
+                                    .to_node_ptr(),
+                                );
+                            }
+                        ))
+                        .0,
+                    ),
+                    StrongAlias::new(false),
+                    ForEachDirection::Forward,
+                );
+            };
+            copy(first, first_count, self.int_ptr_constant(0));
+            copy(second, second_count, first_count);
+            var_result.assign(result);
+            self.goto(done);
         }
+        self.bind(if_double);
+        {
+            let pair { first: result, second: mut elements } = self
+                .allocate_uninitialized_js_array_with_elements_folded(
+                    ElementsKind::HOLEY_DOUBLE_ELEMENTS,
+                    map,
+                    length,
+                    optional_3::from_nullopt_t(NULLOPT),
+                    capacity,
+                    bailout,
+                    JSArray::HEADER_SIZE,
+                );
+            let elements = elements.p();
+            let copy = move |from: TNode<JSArray>,
+                             from_kind: TNode<Int32T>,
+                             count: TNode<IntPtrT>,
+                             to_index: TNode<IntPtrT>| {
+                rt::object!(
+                    if_smi = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
+                );
+                rt::object!(
+                    copied = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
+                );
+                let from_elements = self.load_elements(TNode::from_t_node_js_array(from));
+                // An empty array of doubles has the empty FixedArray.
+                self.goto_if(
+                    TNode::from_t_node(self.int_ptr_equal(
+                        TNode::from_t_node_int_ptr_t(count),
+                        TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
+                    )),
+                    copied,
+                    GotoHint::None,
+                );
+                self.goto_if_not(
+                    TNode::from_t_node(self.is_double_elements_kind_int32_t(from_kind)),
+                    if_smi,
+                    GotoHint::None,
+                );
+                self.copy_elements(
+                    ElementsKind::HOLEY_DOUBLE_ELEMENTS,
+                    *elements,
+                    to_index,
+                    from_elements,
+                    self.int_ptr_constant(0),
+                    count,
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
+                self.goto(copied);
+                self.bind(if_smi);
+                self.build_fast_loop(
+                    self.int_ptr_constant(0),
+                    count,
+                    Ptr::to(
+                        &mut rt::scoped::<function<*const __policy_storage, *mut TNode<IntPtrT>>>(rt::function!(
+                            move |index: *mut TNode<IntPtrT>| {
+                                let index = *index;
+                                rt::object!(
+                                    if_hole = CodeAssemblerLabel::construct(
+                                        self.p().cast(),
+                                        CodeAssemblerLabelType::NonDeferred
+                                    )
+                                );
+                                rt::object!(
+                                    next = CodeAssemblerLabel::construct(
+                                        self.p().cast(),
+                                        CodeAssemblerLabelType::NonDeferred
+                                    )
+                                );
+                                let element = self.unsafe_load_fixed_array_element(
+                                    cast!(self, from_elements, FixedArrayBase, FixedArray),
+                                    index,
+                                    0,
+                                );
+                                let offset = self.element_offset_from_index::<IntPtrT>(
+                                    self.int_ptr_add(to_index, index),
+                                    ElementsKind::HOLEY_DOUBLE_ELEMENTS,
+                                    (FixedArrayBase::HEADER_SIZE as i32).wrapping_sub(HEAP_OBJECT_TAG),
+                                );
+                                self.goto_if(
+                                    TNode::from_t_node(self.tagged_equal(
+                                        TNode::from_t_node_object(element),
+                                        TNode::from_t_node_the_hole_read_only(self.the_hole_constant()),
+                                        SourceLocation::current(source_location {
+                                            __ptr: SOURCE_LOCATION_IMPL_1027_VALUE.p(),
+                                        }),
+                                    )),
+                                    if_hole,
+                                    GotoHint::None,
+                                );
+                                self.store_no_write_barrier_with_value(
+                                    MachineRepresentation::Float64,
+                                    elements.to_node_ptr(),
+                                    offset.to_node_ptr(),
+                                    self.smi_to_float64(cast!(self, element, Object, Smi)).to_node_ptr(),
+                                );
+                                self.goto(next);
+                                self.bind(if_hole);
+                                self.store_double_hole(TNode::from_t_node_fixed_array_base(*elements), offset);
+                                self.goto(next);
+                                self.bind(next);
+                            }
+                        ))
+                        .0,
+                    ),
+                    1,
+                    StrongAlias::new(false),
+                    IndexAdvanceMode::Post,
+                );
+                self.goto(copied);
+                self.bind(copied);
+            };
+            copy(first, first_kind, first_count, self.int_ptr_constant(0));
+            copy(second, second_kind, second_count, first_count);
+            var_result.assign(result);
+            self.goto(done);
+        }
+        self.bind(done);
+        var_result.value()
     }
 }
-
-#[cfg(feature = "builtins")]
-#[repr(C)]
-#[derive(Clone, Copy)]
-pub struct VisitAllTypedArrayElementsClosure {
-    pub this_: *mut ArrayBuiltinsAssembler,
-    pub is_rab_gsab: *mut bool,
-    pub typed_array: *mut TNode<JSTypedArray>,
-    pub array_buffer: *mut TNode<JSArrayBuffer>,
-    pub effective_elements_kind: *mut ElementsKind,
-    pub processor: *const function_26,
-}
-
-#[cfg(feature = "builtins")]
-impl VisitAllTypedArrayElementsClosure {
-    #[inline]
-    pub unsafe fn call(this: *const Self, index: TNode<UintPtrT>) {
-        rt::object!(
-            TypedCodeAssemblerVariable<Object>,
-            value = TypedCodeAssemblerVariable::<Object>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                (*this).this_ as *mut CodeAssembler
-            )
-        );
-        rt::object!(
-            detached =
-                CodeAssemblerLabel::construct((*this).this_ as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        rt::object!(
-            process =
-                CodeAssemblerLabel::construct((*this).this_ as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        if *(*this).is_rab_gsab {
-            // If `index` is out of bounds, Get returns undefined.
-            CodeStubAssembler::check_is_valid_integer_index(
-                (*this).this_ as *mut CodeStubAssembler,
-                *(*this).typed_array,
-                index,
-                detached,
-            );
-        } else {
-            CodeAssembler::goto_if(
-                (*this).this_ as *mut CodeAssembler,
-                TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsDetachedBuffer(
-                    &raw mut (*(*this).this_).base.base_torque_generated_exported_macros_assembler,
-                    *(*this).array_buffer,
-                )),
-                detached,
-                GotoHint::None,
-            );
-        }
-        let data_ptr = CodeStubAssembler::load_js_typed_array_data_ptr(
-            (*this).this_ as *mut CodeStubAssembler,
-            *(*this).typed_array,
-        );
-        TypedCodeAssemblerVariable::assign(
-            value,
-            TNode::<Object>::from_t_node_numeric(CodeStubAssembler::load_fixed_typed_array_element_as_tagged(
-                (*this).this_ as *mut CodeStubAssembler,
-                data_ptr,
-                index,
-                *(*this).effective_elements_kind,
-            )),
-        );
-        CodeAssembler::goto((*this).this_ as *mut CodeAssembler, process);
-        bind!(this, detached);
-        TypedCodeAssemblerVariable::assign(
-            value,
-            TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                (*this).this_ as *mut CodeStubAssembler,
-            )),
-        );
-        CodeAssembler::goto((*this).this_ as *mut CodeAssembler, process);
-        bind!(this, process);
-        TypedCodeAssemblerVariable::assign(&raw mut (*(*this).this_).k, index);
-        TypedCodeAssemblerVariable::assign(
-            &raw mut (*(*this).this_).a,
-            function_26::call_object(
-                (*this).processor,
-                (*this).this_,
-                TypedCodeAssemblerVariable::<Object>::value_object(value),
-                index,
-            ),
-        );
-    }
-}
-
-#[cfg(feature = "builtins")]
-rt::forward!(VisitAllTypedArrayElementsClosure as CallWithArgs<TNode<UintPtrT>, ()>: call(this: *const Self, index: TNode<UintPtrT>) = Self::call);
 
 #[cfg(feature = "builtins")]
 #[repr(C)]
@@ -932,30 +962,24 @@ pub struct ArrayPrototypePopAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayPrototypePopAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayPrototypePopAssembler {
-    pub unsafe fn generate_array_prototype_pop_impl(this: *mut Self) {
-        let argc = Self::unchecked_parameter(
-            this,
-            BuiltinArrayIncludesInterfaceDescriptorParameterIndices_69::JSActualArgumentsCount,
-        );
-        let context = Self::parameter(
-            this,
+    pub unsafe fn generate_array_prototype_pop_impl(&self) {
+        let argc = self
+            .unchecked_parameter(BuiltinArrayIncludesInterfaceDescriptorParameterIndices_69::JSActualArgumentsCount);
+        let context = self.parameter(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_69::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_673_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_346_VALUE.p() }),
         );
-        rt::local!(args = CodeStubArguments::construct_int32_t(this as *mut CodeStubAssembler, argc));
-        let receiver = TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_receiver(args));
+        rt::local!(args = CodeStubArguments::construct_int32_t(self.p().cast(), argc));
+        let receiver = TNode::<Object>::from_t_node_js_any(args.get_receiver());
         rt::object!(
-            runtime = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            runtime = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         rt::object!(
-            fast = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            fast = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         // Only pop in this stub if
         // 1) the array has fast elements
@@ -964,262 +988,171 @@ impl ArrayPrototypePopAssembler {
         // 4) we aren't supposed to shrink the backing store.
 
         // 1) Check that the array has fast elements.
-        TorqueGeneratedExportedMacrosAssembler::BranchIfFastJSArray(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            receiver,
-            context,
-            fast,
-            runtime,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fast);
+        self.base_torque_generated_exported_macros_assembler.BranchIfFastJSArray(receiver, context, fast, runtime);
+        self.bind(fast);
         {
-            let array_receiver = cast!(&raw mut (*this).base.base_code_assembler, receiver, JSArray);
-            let length = CodeStubAssembler::load_and_untag_to_word32_object_field(
-                this as *mut CodeStubAssembler,
+            let array_receiver = cast!(self, receiver, Object, JSArray);
+            let length = self.load_and_untag_to_word32_object_field(
                 TNode::from_t_node_js_array(array_receiver),
                 offset_of!(JSArray, length) as i32,
             );
             rt::object!(
-                pop_and_return_undefined = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                pop_and_return_undefined =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                return_undefined = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                return_undefined =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                fast_elements = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                fast_elements =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             // 2) Ensure that the length is writable.
-            TorqueGeneratedExportedMacrosAssembler::EnsureArrayLengthWritable(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+            self.base_torque_generated_exported_macros_assembler.EnsureArrayLengthWritable(
                 context,
-                CodeStubAssembler::load_map(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_js_array(array_receiver),
-                ),
+                self.load_map(TNode::from_t_node_js_array(array_receiver)),
                 runtime,
             );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                    &raw mut (*this).base.base_code_assembler,
+            self.goto_if(
+                TNode::from_t_node(self.word32_equal_word32_t(
                     TNode::from_t_node_int32_t(length),
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0,
-                    )),
+                    TNode::from_t_node_int32_t(self.int32_constant(0)),
                 )),
                 return_undefined,
                 GotoHint::None,
             );
             // 3) Check that the elements backing store isn't copy-on-write.
-            let elements = CodeStubAssembler::load_elements(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_array(array_receiver),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_map(CodeStubAssembler::load_map(
-                        this as *mut CodeStubAssembler,
-                        TNode::from_t_node_fixed_array_base(elements),
-                    )),
-                    TNode::from_t_node_map_read_only(CodeStubAssembler::fixed_cow_array_map_constant(
-                        this as *mut CodeStubAssembler,
-                    )),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1619_VALUE.p() }),
+            let elements = self.load_elements(TNode::from_t_node_js_array(array_receiver));
+            self.goto_if(
+                TNode::from_t_node(self.tagged_equal(
+                    TNode::from_t_node_map(self.load_map(TNode::from_t_node_fixed_array_base(elements))),
+                    TNode::from_t_node_map_read_only(self.fixed_cow_array_map_constant()),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_65_VALUE.p() }),
                 )),
                 runtime,
                 GotoHint::None,
             );
-            let new_length = CodeAssembler::int32_sub(
-                &raw mut (*this).base.base_code_assembler,
-                length,
-                CodeAssembler::int32_constant(&raw mut (*this).base.base_code_assembler, 1),
-            );
+            let new_length = self.int32_sub(length, self.int32_constant(1));
             // 4) Check that we're not supposed to shrink the backing store, as
-            //    implemented in elements.cc:ElementsAccessorBase::SetLengthImpl.
-            let capacity =
-                CodeStubAssembler::load_fixed_array_base_length_as_uint32(this as *mut CodeStubAssembler, elements);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int32_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_add(
-                        &raw mut (*this).base.base_code_assembler,
-                        CodeAssembler::int32_add(&raw mut (*this).base.base_code_assembler, new_length, new_length),
-                        CodeAssembler::int32_constant(
-                            &raw mut (*this).base.base_code_assembler,
-                            JSObject::MIN_ADDED_ELEMENTS_CAPACITY as i32,
-                        ),
+            //    implemented in elements.cc:ElementsAccessorBase::SetLengthImpl. The
+            //    backing store that the first push makes, with one element more than
+            //    MIN_ADDED_ELEMENTS_CAPACITY, stays also when the array gets empty. The
+            //    next push would only make it again.
+            let capacity = self.load_fixed_array_base_length_as_uint32(elements);
+            self.goto_if(
+                TNode::from_t_node(self.int32_less_than(
+                    TNode::from_t_node_int32_t(self.int32_add(
+                        self.int32_add(new_length, new_length),
+                        self.int32_constant((JSObject::MIN_ADDED_ELEMENTS_CAPACITY + 1) as i32),
                     )),
                     TNode::from_t_node_uint32_t(capacity),
                 )),
                 runtime,
                 GotoHint::None,
             );
-            let new_length_intptr =
-                CodeStubAssembler::change_positive_int32_to_int_ptr(this as *mut CodeStubAssembler, new_length);
-            CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-                _,
-                { MachineRepresentationOf::<Smi>::VALUE as u8 },
-            >(
-                this as *mut CodeStubAssembler,
+            let new_length_intptr = self.change_positive_int32_to_int_ptr(new_length);
+            self.store_object_field_no_write_barrier_i32::<Smi, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
                 TNode::from_t_node_js_array(array_receiver),
                 offset_of!(JSArray, length) as i32,
-                CodeStubAssembler::smi_tag(this as *mut CodeStubAssembler, new_length_intptr),
+                self.smi_tag(new_length_intptr),
             );
-            let elements_kind = CodeStubAssembler::load_elements_kind(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_array(array_receiver),
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int32_less_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
+            let elements_kind = self.load_elements_kind(TNode::from_t_node_js_array(array_receiver));
+            self.goto_if(
+                TNode::from_t_node(self.int32_less_than_or_equal(
                     TNode::from_t_node_int32_t(elements_kind),
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        ElementsKind::TERMINAL_FAST_ELEMENTS_KIND as i32,
-                    )),
+                    TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::TERMINAL_FAST_ELEMENTS_KIND as i32)),
                 )),
                 fast_elements,
                 GotoHint::None,
             );
-            let elements_known_double_array = CodeAssembler::reinterpret_cast::<FixedDoubleArray>(
-                &raw mut (*this).base.base_code_assembler,
-                elements.to_node_ptr(),
-            );
-            let value = CodeStubAssembler::load_fixed_double_array_element(
-                this as *mut CodeStubAssembler,
+            let elements_known_double_array = self.reinterpret_cast::<FixedDoubleArray>(elements.to_node_ptr());
+            let value = self.load_fixed_double_array_element(
                 elements_known_double_array,
                 new_length_intptr,
                 pop_and_return_undefined,
                 return_undefined,
                 MachineType::Float64(),
             );
-            CodeStubAssembler::store_fixed_double_array_hole(
-                this as *mut CodeStubAssembler,
-                elements_known_double_array,
-                new_length_intptr,
-            );
-            CodeStubArguments::pop_and_return(
-                args,
-                TNode::from_t_node_heap_number(CodeStubAssembler::allocate_heap_number_with_value(
-                    this as *mut CodeStubAssembler,
-                    value,
-                )),
-            );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, pop_and_return_undefined);
-            CodeStubAssembler::store_fixed_double_array_hole(
-                this as *mut CodeStubAssembler,
-                elements_known_double_array,
-                new_length_intptr,
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, return_undefined);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, fast_elements);
-            let elements_known_fixed_array = cast!(&raw mut (*this).base.base_code_assembler, elements, FixedArray);
-            let value = CodeStubAssembler::load_fixed_array_element_t_node(
-                this as *mut CodeStubAssembler,
+            self.store_fixed_double_array_hole(elements_known_double_array, new_length_intptr);
+            args.pop_and_return(TNode::from_t_node_heap_number(self.allocate_heap_number_with_value(value)));
+            self.bind(pop_and_return_undefined);
+            self.store_fixed_double_array_hole(elements_known_double_array, new_length_intptr);
+            self.goto(return_undefined);
+            self.bind(fast_elements);
+            let elements_known_fixed_array = cast!(self, elements, FixedArrayBase, FixedArray);
+            let value = self.load_fixed_array_element_t_node::<IntPtrT>(
                 elements_known_fixed_array,
                 new_length_intptr,
                 0,
                 CheckBounds::Always,
             );
-            CodeStubAssembler::store_fixed_array_element_t_node_object(
-                this as *mut CodeStubAssembler,
+            self.store_fixed_array_element_t_node_object::<IntPtrT>(
                 elements_known_fixed_array,
                 new_length_intptr,
-                TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_the_hole_read_only(self.the_hole_constant()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 0,
                 CheckBounds::Always,
             );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                    this as *mut CodeStubAssembler,
+            self.goto_if(
+                TNode::from_t_node(self.tagged_equal(
                     TNode::from_t_node_object(value),
-                    TNode::from_t_node_the_hole_read_only(CodeStubAssembler::the_hole_constant(
-                        this as *mut CodeStubAssembler,
-                    )),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1852_VALUE.p() }),
+                    TNode::from_t_node_the_hole_read_only(self.the_hole_constant()),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_225_VALUE.p() }),
                 )),
                 return_undefined,
                 GotoHint::None,
             );
-            CodeStubArguments::pop_and_return(args, cast!(&raw mut (*this).base.base_code_assembler, value, JSAny));
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_undefined);
-            CodeStubArguments::pop_and_return(
-                args,
-                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler,
-                )),
-            );
+            args.pop_and_return(cast!(self, value, Object, JSAny));
+            self.bind(return_undefined);
+            args.pop_and_return(TNode::from_t_node_undefined_read_only(self.undefined_constant()));
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
+        self.bind(runtime);
         // We are not using Parameter(Descriptor::JSTarget) and loading the value
         // from the current frame here in order to reduce register pressure on the
         // fast path.
-        let target = TorqueGeneratedExportedMacrosAssembler::LoadTargetFromFrame(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-        );
-        CodeAssembler::tail_call_js_builtin(
-            &raw mut (*this).base.base_code_assembler,
+        let target = self.base_torque_generated_exported_macros_assembler.LoadTargetFromFrame();
+        self.tail_call_js_builtin(
             builtin::ArrayPop,
             TNode::from_t_node_context(context),
             TNode::from_t_node_js_function(target),
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             argc,
-            CodeStubAssembler::invalid_dispatch_handle_constant(this as *mut CodeStubAssembler),
+            self.invalid_dispatch_handle_constant(),
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayPrototypePop(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayPrototypePopAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayPrototypePop".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            276,
+        state.set_initial_debug_information(
+            c"ArrayPrototypePop".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            376,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayPrototypePop);
-        ArrayPrototypePopAssembler::generate_array_prototype_pop_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayPrototypePop);
+        assembler.generate_array_prototype_pop_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayPrototypePopAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayPrototypePopAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayPrototypePopAssembler) { ArrayPrototypePopAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayPrototypePopAssembler) { ArrayPrototypePopAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -1230,406 +1163,292 @@ pub struct ArrayPrototypePushAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayPrototypePushAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayPrototypePushAssembler {
-    pub unsafe fn generate_array_prototype_push_impl(this: *mut Self) {
+    pub unsafe fn generate_array_prototype_push_impl(&self) {
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             arg_index = TypedCodeAssemblerVariable::<IntPtrT>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
         rt::object!(
             default_label = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                arg_index as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                arg_index.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            smi_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            smi_transition =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            object_push_pre = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            object_push_pre =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             object_push = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                arg_index as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                arg_index.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             double_push = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                arg_index as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                arg_index.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            double_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            double_transition =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             holey_double_push = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                arg_index as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                arg_index.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            holey_double_transition = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            holey_double_transition =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            runtime = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            runtime = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
-        let argc = Self::unchecked_parameter(
-            this,
-            BuiltinArrayIncludesInterfaceDescriptorParameterIndices_70::JSActualArgumentsCount,
-        );
-        let context = Self::parameter(
-            this,
+        let argc = self
+            .unchecked_parameter(BuiltinArrayIncludesInterfaceDescriptorParameterIndices_70::JSActualArgumentsCount);
+        let context = self.parameter(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_70::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_984_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_66_VALUE.p() }),
         );
-        rt::local!(args = CodeStubArguments::construct_int32_t(this as *mut CodeStubAssembler, argc));
-        let receiver = TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_receiver(args));
+        rt::local!(args = CodeStubArguments::construct_int32_t(self.p().cast(), argc));
+        let receiver = TNode::<Object>::from_t_node_js_any(args.get_receiver());
         rt::object!(
-            fast = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            fast = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        TorqueGeneratedExportedMacrosAssembler::BranchIfFastJSArray(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            receiver,
-            context,
-            fast,
-            runtime,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fast);
-        let array_receiver = cast!(&raw mut (*this).base.base_code_assembler, receiver, JSArray);
-        TypedCodeAssemblerVariable::assign(
-            arg_index,
-            CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-        );
-        let kind = CodeStubAssembler::ensure_array_pushable(
-            this as *mut CodeStubAssembler,
-            context,
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_array(array_receiver)),
-            runtime,
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_elements_kind_greater_than(
-                this as *mut CodeStubAssembler,
-                kind,
-                ElementsKind::HOLEY_SMI_ELEMENTS,
-            )),
+        self.base_torque_generated_exported_macros_assembler.BranchIfFastJSArray(receiver, context, fast, runtime);
+        self.bind(fast);
+        let array_receiver = cast!(self, receiver, Object, JSArray);
+        arg_index.assign(self.int_ptr_constant(0));
+        let kind =
+            self.ensure_array_pushable(context, self.load_map(TNode::from_t_node_js_array(array_receiver)), runtime);
+        self.goto_if(
+            TNode::from_t_node(self.is_elements_kind_greater_than(kind, ElementsKind::HOLEY_SMI_ELEMENTS)),
             object_push_pre,
             GotoHint::None,
         );
-        let new_length = CodeStubAssembler::build_append_js_array_code_stub_arguments(
-            this as *mut CodeStubAssembler,
+        let new_length = self.build_append_js_array_code_stub_arguments(
             ElementsKind::PACKED_SMI_ELEMENTS,
             array_receiver,
             args,
             arg_index,
             smi_transition,
         );
-        CodeStubArguments::pop_and_return(args, TNode::from_t_node_smi(new_length));
+        args.pop_and_return(TNode::from_t_node_smi(new_length));
         // If the argument is not a smi, then use a heavyweight set_property to
         // transition the array for only the single next element. If the argument is
         // a smi, the failure is due to some other reason and we should fall back on
         // the most generic implementation for the rest of the array.
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, smi_transition);
-        let arg = TNode::<Object>::from_t_node_js_any(CodeStubArguments::at_index(
-            args,
-            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(arg_index),
-        ));
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(arg),
-            )),
+        self.bind(smi_transition);
+        let arg = TNode::<Object>::from_t_node_js_any(args.at_index(arg_index.value()));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(arg))),
             default_label,
             GotoHint::None,
         );
-        let length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            array_receiver,
-        );
+        let length = self.base_torque_generated_exported_macros_assembler.LoadJSArrayLength(array_receiver);
         // TODO(danno): Use the keyed_store_generic stub here when possible,
         // calling into the runtime to do the elements transition is overkill.
-        CodeStubAssembler::set_property_strict(
-            this as *mut CodeStubAssembler,
+        self.set_property_strict(
             context,
             TNode::from_t_node_js_array(array_receiver),
             TNode::from_t_node_number(length),
             arg,
         );
-        CodeStubAssembler::increment(this as *mut CodeStubAssembler, arg_index, 1);
+        self.increment::<IntPtrT>(arg_index, 1);
         // The runtime set_property call could have converted the array to dictionary
         // mode, which must be detected to abort the fast-path.
-        let elements_kind = CodeStubAssembler::load_elements_kind(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_js_array(array_receiver),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
+        let elements_kind = self.load_elements_kind(TNode::from_t_node_js_array(array_receiver));
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::DICTIONARY_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::DICTIONARY_ELEMENTS as i32)),
             )),
             default_label,
             GotoHint::None,
         );
-        CodeStubAssembler::goto_if_not_number_or_undefined(this as *mut CodeStubAssembler, arg, object_push);
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_elements_kind_greater_than(
-                this as *mut CodeStubAssembler,
-                elements_kind,
-                ElementsKind::PACKED_DOUBLE_ELEMENTS,
-            )),
+        self.goto_if_not_number_or_undefined(arg, object_push);
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_elements_kind_greater_than(elements_kind, ElementsKind::PACKED_DOUBLE_ELEMENTS)),
             holey_double_push,
             double_push,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, object_push_pre);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
+        self.bind(object_push_pre);
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32)),
             )),
             holey_double_push,
             GotoHint::None,
         );
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_elements_kind_greater_than(
-                this as *mut CodeStubAssembler,
-                kind,
-                ElementsKind::HOLEY_ELEMENTS,
-            )),
+        self.branch_integral_t(
+            TNode::from_t_node(self.is_elements_kind_greater_than(kind, ElementsKind::HOLEY_ELEMENTS)),
             double_push,
             object_push,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, object_push);
-        let new_length = CodeStubAssembler::build_append_js_array_code_stub_arguments(
-            this as *mut CodeStubAssembler,
+        self.bind(object_push);
+        let new_length = self.build_append_js_array_code_stub_arguments(
             ElementsKind::PACKED_ELEMENTS,
             array_receiver,
             args,
             arg_index,
             default_label,
         );
-        CodeStubArguments::pop_and_return(args, TNode::from_t_node_smi(new_length));
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, double_push);
-        let new_length = CodeStubAssembler::build_append_js_array_code_stub_arguments(
-            this as *mut CodeStubAssembler,
+        args.pop_and_return(TNode::from_t_node_smi(new_length));
+        self.bind(double_push);
+        let new_length = self.build_append_js_array_code_stub_arguments(
             ElementsKind::PACKED_DOUBLE_ELEMENTS,
             array_receiver,
             args,
             arg_index,
             double_transition,
         );
-        CodeStubArguments::pop_and_return(args, TNode::from_t_node_smi(new_length));
+        args.pop_and_return(TNode::from_t_node_smi(new_length));
         // If the argument is not a double, then use a heavyweight set_property to
         // transition the array for only the single next element. If the argument is
         // a double, the failure is due to some other reason and we should fall back
         // on the most generic implementation for the rest of the array.
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, double_transition);
-        let arg = TNode::<Object>::from_t_node_js_any(CodeStubArguments::at_index(
-            args,
-            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(arg_index),
-        ));
-        CodeStubAssembler::goto_if_number(this as *mut CodeStubAssembler, arg, default_label);
-        let length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            array_receiver,
-        );
+        self.bind(double_transition);
+        let arg = TNode::<Object>::from_t_node_js_any(args.at_index(arg_index.value()));
+        self.goto_if_number(arg, default_label);
+        let length = self.base_torque_generated_exported_macros_assembler.LoadJSArrayLength(array_receiver);
         // TODO(danno): Use the keyed_store_generic stub here when possible,
         // calling into the runtime to do the elements transition is overkill.
-        CodeStubAssembler::set_property_strict(
-            this as *mut CodeStubAssembler,
+        self.set_property_strict(
             context,
             TNode::from_t_node_js_array(array_receiver),
             TNode::from_t_node_number(length),
             arg,
         );
-        CodeStubAssembler::increment(this as *mut CodeStubAssembler, arg_index, 1);
+        self.increment::<IntPtrT>(arg_index, 1);
         // The runtime set_property call could have converted the array to dictionary
         // mode, which must be detected to abort the fast-path.
-        let elements_kind = CodeStubAssembler::load_elements_kind(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_js_array(array_receiver),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
+        let elements_kind = self.load_elements_kind(TNode::from_t_node_js_array(array_receiver));
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::DICTIONARY_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::DICTIONARY_ELEMENTS as i32)),
             )),
             default_label,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32)),
             )),
             holey_double_push,
             GotoHint::None,
         );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, object_push);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, holey_double_push);
-        let new_length = CodeStubAssembler::build_append_js_array_code_stub_arguments(
-            this as *mut CodeStubAssembler,
+        self.goto(object_push);
+        self.bind(holey_double_push);
+        let new_length = self.build_append_js_array_code_stub_arguments(
             ElementsKind::HOLEY_DOUBLE_ELEMENTS,
             array_receiver,
             args,
             arg_index,
             holey_double_transition,
         );
-        CodeStubArguments::pop_and_return(args, TNode::from_t_node_smi(new_length));
+        args.pop_and_return(TNode::from_t_node_smi(new_length));
         // If the argument is not a double, then use a heavyweight set_property to
         // transition the array for only the single next element. If the argument is
         // a double, the failure is due to some other reason and we should fall back
         // on the most generic implementation for the rest of the array.
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, holey_double_transition);
-        let arg = TNode::<Object>::from_t_node_js_any(CodeStubArguments::at_index(
-            args,
-            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(arg_index),
-        ));
-        CodeStubAssembler::goto_if_number_or_undefined(this as *mut CodeStubAssembler, arg, default_label);
-        let length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            array_receiver,
-        );
+        self.bind(holey_double_transition);
+        let arg = TNode::<Object>::from_t_node_js_any(args.at_index(arg_index.value()));
+        self.goto_if_number_or_undefined(arg, default_label);
+        let length = self.base_torque_generated_exported_macros_assembler.LoadJSArrayLength(array_receiver);
         // TODO(danno): Use the keyed_store_generic stub here when possible,
         // calling into the runtime to do the elements transition is overkill.
-        CodeStubAssembler::set_property_strict(
-            this as *mut CodeStubAssembler,
+        self.set_property_strict(
             context,
             TNode::from_t_node_js_array(array_receiver),
             TNode::from_t_node_number(length),
             arg,
         );
-        CodeStubAssembler::increment(this as *mut CodeStubAssembler, arg_index, 1);
+        self.increment::<IntPtrT>(arg_index, 1);
         // The runtime set_property call could have converted the array to dictionary
         // mode, which must be detected to abort the fast-path.
-        let elements_kind = CodeStubAssembler::load_elements_kind(
-            this as *mut CodeStubAssembler,
-            TNode::from_t_node_js_array(array_receiver),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
+        let elements_kind = self.load_elements_kind(TNode::from_t_node_js_array(array_receiver));
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::DICTIONARY_ELEMENTS as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::DICTIONARY_ELEMENTS as i32)),
             )),
             default_label,
             GotoHint::None,
         );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, object_push);
+        self.goto(object_push);
         // Fallback that stores un-processed arguments using the full, heavyweight
         // set_property machinery.
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, default_label);
+        self.bind(default_label);
         {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<JSAny>>);
-            function::<*const __policy_storage, *mut TNode<JSAny>>::construct(
-                t.p(),
-                GenerateArrayPrototypePushImplClosure { this_: this, array_receiver, context },
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<JSAny>>,
+                t = function::<*const __policy_storage, *mut TNode<JSAny>>::construct::<
+                    GenerateArrayPrototypePushImplClosure,
+                >(GenerateArrayPrototypePushImplClosure {
+                    this_: self.p(),
+                    array_receiver,
+                    context
+                })
             );
-            CodeStubArguments::for_each(
-                args,
-                t.live(),
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(arg_index),
-                TNode::new(),
-            );
+            args.for_each(t, arg_index.value(), TNode::new());
         }
-        CodeStubArguments::pop_and_return(
-            args,
-            TNode::from_t_node_number(TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                array_receiver,
-            )),
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
+        args.pop_and_return(TNode::from_t_node_number(
+            self.base_torque_generated_exported_macros_assembler.LoadJSArrayLength(array_receiver),
+        ));
+        self.bind(runtime);
         // We are not using Parameter(Descriptor::JSTarget) and loading the value
         // from the current frame here in order to reduce register pressure on the
         // fast path.
-        let target = TorqueGeneratedExportedMacrosAssembler::LoadTargetFromFrame(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-        );
-        CodeAssembler::tail_call_js_builtin(
-            &raw mut (*this).base.base_code_assembler,
+        let target = self.base_torque_generated_exported_macros_assembler.LoadTargetFromFrame();
+        self.tail_call_js_builtin(
             builtin::ArrayPush,
             TNode::from_t_node_context(context),
             TNode::from_t_node_js_function(target),
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                this as *mut CodeStubAssembler,
-            )),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
             argc,
-            CodeStubAssembler::invalid_dispatch_handle_constant(this as *mut CodeStubAssembler),
+            self.invalid_dispatch_handle_constant(),
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayPrototypePush(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayPrototypePushAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayPrototypePush".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            383,
+        state.set_initial_debug_information(
+            c"ArrayPrototypePush".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            488,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayPrototypePush);
-        ArrayPrototypePushAssembler::generate_array_prototype_push_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayPrototypePush);
+        assembler.generate_array_prototype_push_impl();
     }
 }
 
@@ -1637,7 +1456,7 @@ impl Generate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenerateArrayPrototypePushImplClosure {
-    pub this_: *mut ArrayPrototypePushAssembler,
+    pub this_: Ptr<ArrayPrototypePushAssembler>,
     pub array_receiver: TNode<JSArray>,
     pub context: TNode<Context>,
 }
@@ -1645,15 +1464,11 @@ pub struct GenerateArrayPrototypePushImplClosure {
 #[cfg(feature = "builtins")]
 impl GenerateArrayPrototypePushImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
-        let length = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
-            &raw mut (*(*this).this_).base.base_torque_generated_exported_macros_assembler,
-            (*this).array_receiver,
-        );
-        CodeStubAssembler::set_property_strict(
-            (*this).this_ as *mut CodeStubAssembler,
-            (*this).context,
-            TNode::from_t_node_js_array((*this).array_receiver),
+    pub unsafe fn call(&self, arg: TNode<Object>) {
+        let length = self.this_.base_torque_generated_exported_macros_assembler.LoadJSArrayLength(self.array_receiver);
+        self.this_.set_property_strict(
+            self.context,
+            TNode::from_t_node_js_array(self.array_receiver),
             TNode::from_t_node_number(length),
             arg,
         );
@@ -1663,33 +1478,28 @@ impl GenerateArrayPrototypePushImplClosure {
 #[cfg(feature = "builtins")]
 impl ArrayPrototypePushAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayPrototypePushAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayPrototypePushAssembler) { ArrayPrototypePushAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayPrototypePushAssembler) { ArrayPrototypePushAssembler::destroy(&*this) }
 }
-
-#[cfg(feature = "builtins")]
-rt::forward!(GenerateArrayPrototypePushImplClosure as CallWithRet<TNode<Object>>: call(this: *const Self, arg: TNode<Object>) = Self::call);
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ExtractFastJSArray(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ExtractFastJSArrayAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ExtractFastJSArray".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            557,
+        state.set_initial_debug_information(
+            c"ExtractFastJSArray".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            662,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ExtractFastJSArray);
-        ExtractFastJSArrayAssembler::generate_extract_fast_js_array_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ExtractFastJSArray);
+        assembler.generate_extract_fast_js_array_impl();
     }
 }
 
@@ -1701,93 +1511,75 @@ pub struct ExtractFastJSArrayAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ExtractFastJSArrayAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ExtractFastJSArrayAssembler {
-    pub unsafe fn generate_extract_fast_js_array_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_extract_fast_js_array_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_18::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_734_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2022_VALUE.p() }),
         );
-        let array = Self::parameter::<JSArray>(
-            this,
+        let array = self.parameter::<JSArray>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_18::Source,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_995_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_328_VALUE.p() }),
         );
-        let begin = CodeStubAssembler::smi_to_b_int(
-            this as *mut CodeStubAssembler,
-            Self::parameter::<Smi>(
-                this,
-                ArrayIncludesHoleyDoublesDescriptorParameterIndices_18::Begin,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1386_VALUE.p() }),
-            ),
-        );
-        let count = CodeStubAssembler::smi_to_b_int(
-            this as *mut CodeStubAssembler,
-            Self::parameter::<Smi>(
-                this,
-                ArrayIncludesHoleyDoublesDescriptorParameterIndices_18::Count,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_873_VALUE.p() }),
-            ),
-        );
-        CodeAssembler::return_(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_js_array(CodeStubAssembler::extract_fast_js_array(
-                this as *mut CodeStubAssembler,
-                context,
-                array,
-                begin,
-                count,
-            )),
-        );
+        let begin = self.smi_to_b_int(self.parameter::<Smi>(
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_18::Begin,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1347_VALUE.p() }),
+        ));
+        let count = self.smi_to_b_int(self.parameter::<Smi>(
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_18::Count,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1586_VALUE.p() }),
+        ));
+        self.return_(TNode::from_t_node_js_array(self.extract_fast_js_array(context, array, begin, count)));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 pub trait Parameter<T>: Sized {
-    unsafe fn parameter(this: *mut CodeAssembler, value: i32, loc: SourceLocation) -> TNode<T>;
+    unsafe fn parameter(&self, value: i32, loc: SourceLocation) -> TNode<T>;
 }
 
 #[cfg(feature = "builtins")]
 impl ExtractFastJSArrayAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_18,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(this as *mut CodeAssembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ExtractFastJSArrayAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ExtractFastJSArrayAssembler) { ExtractFastJSArrayAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ExtractFastJSArrayAssembler) { ExtractFastJSArrayAssembler::destroy(&*this) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn CloneFastJSArray(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = CloneFastJSArrayAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CloneFastJSArray".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            568,
+        state.set_initial_debug_information(
+            c"CloneFastJSArray".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            673,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::CloneFastJSArray);
-        CloneFastJSArrayAssembler::generate_clone_fast_js_array_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::CloneFastJSArray);
+        assembler.generate_clone_fast_js_array_impl();
     }
 }
 
@@ -1799,52 +1591,47 @@ pub struct CloneFastJSArrayAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(CloneFastJSArrayAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl CloneFastJSArrayAssembler {
-    pub unsafe fn generate_clone_fast_js_array_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_54::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1952_VALUE.p() }),
+    pub unsafe fn generate_clone_fast_js_array_impl(&self) {
+        let context = self.parameter::<Context>(
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_57::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_233_VALUE.p() }),
         );
-        let array = Self::parameter::<JSArray>(
-            this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_54::Source,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_991_VALUE.p() }),
+        let array = self.parameter::<JSArray>(
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_57::Source,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1836_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_js_array(CodeStubAssembler::clone_fast_js_array(
-                this as *mut CodeStubAssembler,
-                context,
-                array,
-                optional::from_nullopt_t(NULLOPT),
-                HoleConversionMode::DontConvert,
-            )),
-        );
+        self.return_(TNode::from_t_node_js_array(self.clone_fast_js_array(
+            context,
+            array,
+            optional_3::from_nullopt_t(NULLOPT),
+            HoleConversionMode::DontConvert,
+        )));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
-        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_54,
+        &self,
+        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_57,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(this as *mut CodeAssembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for CloneFastJSArrayAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CloneFastJSArrayAssembler) { CloneFastJSArrayAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CloneFastJSArrayAssembler) { CloneFastJSArrayAssembler::destroy(&*this) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -1858,6 +1645,7 @@ impl Generate {
     /// PACKED_ELEMENTS (such that undefined can be stored).
     #[cfg(feature = "builtins")]
     pub unsafe fn CloneFastJSArrayFillingHoles(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // This builtin copies the backing store of fast arrays, while converting any
         // holes to undefined.
         // - If there are no holes in the source, its ElementsKind will be preserved. In
@@ -1866,17 +1654,13 @@ impl Generate {
         // - If there are holes in the source, the ElementsKind of the "copy" will be
         // PACKED_ELEMENTS (such that undefined can be stored).
         rt::object!(assembler = CloneFastJSArrayFillingHolesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CloneFastJSArrayFillingHoles".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            587,
+        state.set_initial_debug_information(
+            c"CloneFastJSArrayFillingHoles".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            692,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::CloneFastJSArrayFillingHoles,
-        );
-        CloneFastJSArrayFillingHolesAssembler::generate_clone_fast_js_array_filling_holes_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::CloneFastJSArrayFillingHoles);
+        assembler.generate_clone_fast_js_array_filling_holes_impl();
     }
 }
 
@@ -1888,36 +1672,33 @@ pub struct CloneFastJSArrayFillingHolesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(CloneFastJSArrayFillingHolesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl CloneFastJSArrayFillingHolesAssembler {
-    pub unsafe fn generate_clone_fast_js_array_filling_holes_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_55::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_339_VALUE.p() }),
+    pub unsafe fn generate_clone_fast_js_array_filling_holes_impl(&self) {
+        let context = self.parameter::<Context>(
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_58::CONTEXT,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1443_VALUE.p() }),
         );
-        let array = Self::parameter::<JSArray>(
-            this,
-            ArrayIncludesHoleyDoublesDescriptorParameterIndices_55::Source,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1539_VALUE.p() }),
+        let array = self.parameter::<JSArray>(
+            ArrayIncludesHoleyDoublesDescriptorParameterIndices_58::Source,
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_798_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_js_array(CodeStubAssembler::clone_fast_js_array(
-                this as *mut CodeStubAssembler,
-                context,
-                array,
-                optional::from_nullopt_t(NULLOPT),
-                HoleConversionMode::ConvertToUndefined,
-            )),
-        );
+        self.return_(TNode::from_t_node_js_array(self.clone_fast_js_array(
+            context,
+            array,
+            optional_3::from_nullopt_t(NULLOPT),
+            HoleConversionMode::ConvertToUndefined,
+        )));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayBuiltinsAssembler::construct(self, state);
         // This builtin copies the backing store of fast arrays, while converting any
         // holes to undefined.
         // - If there are no holes in the source, its ElementsKind will be preserved. In
@@ -1929,8 +1710,8 @@ impl CloneFastJSArrayFillingHolesAssembler {
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
-        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_55,
+        &self,
+        index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_58,
         loc: SourceLocation,
     ) -> TNode<T> {
         // This builtin copies the backing store of fast arrays, while converting any
@@ -1940,7 +1721,7 @@ impl CloneFastJSArrayFillingHolesAssembler {
         // for fast packed arrays, the behavior is equivalent to clone_fast_js_array.)
         // - If there are holes in the source, the ElementsKind of the "copy" will be
         // PACKED_ELEMENTS (such that undefined can be stored).
-        CodeAssembler::parameter::<T>(this as *mut CodeAssembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
@@ -1948,7 +1729,7 @@ impl CloneFastJSArrayFillingHolesAssembler {
 impl rt::Destroy for CloneFastJSArrayFillingHolesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CloneFastJSArrayFillingHolesAssembler) {
-        CloneFastJSArrayFillingHolesAssembler::destroy(this)
+        CloneFastJSArrayFillingHolesAssembler::destroy(&*this)
     }
 }
 
@@ -1956,15 +1737,15 @@ impl rt::Destroy for CloneFastJSArrayFillingHolesAssembler {
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn TypedArrayPrototypeMap(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = TypedArrayPrototypeMapAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"TypedArrayPrototypeMap".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            661,
+        state.set_initial_debug_information(
+            c"TypedArrayPrototypeMap".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            766,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::TypedArrayPrototypeMap);
-        TypedArrayPrototypeMapAssembler::generate_typed_array_prototype_map_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::TypedArrayPrototypeMap);
+        assembler.generate_typed_array_prototype_map_impl();
     }
 }
 
@@ -1976,76 +1757,65 @@ pub struct TypedArrayPrototypeMapAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(TypedArrayPrototypeMapAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl TypedArrayPrototypeMapAssembler {
-    pub unsafe fn generate_typed_array_prototype_map_impl(this: *mut Self) {
-        let argc = CodeAssembler::change_int32_to_int_ptr(
-            this as *mut CodeAssembler,
-            TNode::from_t_node_int32_t(Self::unchecked_parameter(
-                this,
+    pub unsafe fn generate_typed_array_prototype_map_impl(&self) {
+        let argc =
+            self.change_int32_to_int_ptr(TNode::from_t_node_int32_t(self.unchecked_parameter(
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_124::JSActualArgumentsCount,
-            )),
-        );
-        rt::local!(args = CodeStubArguments::construct(this as *mut CodeStubAssembler, argc));
-        let context = Self::parameter(
-            this,
+            )));
+        rt::local!(args = CodeStubArguments::construct(self.p().cast(), argc));
+        let context = self.parameter(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_124::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1101_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1370_VALUE.p() }),
         );
-        let receiver = CodeStubArguments::get_receiver(args);
-        let callbackfn = CodeStubArguments::get_optional_argument_value_i32(args, 0);
-        let this_arg = CodeStubArguments::get_optional_argument_value_i32(args, 1);
-        ArrayBuiltinsAssembler::init_iterating_array_builtin_body(
-            this as *mut ArrayBuiltinsAssembler,
+        let receiver = args.get_receiver();
+        let callbackfn = args.get_optional_argument_value_i32(0);
+        let this_arg = args.get_optional_argument_value_i32(1);
+        self.init_iterating_array_builtin_body(
             context,
             receiver,
             TNode::from_t_node_js_any(callbackfn),
             this_arg,
             argc,
         );
-        {
-            rt::temp!(t, function<*const __policy_storage, *mut ArrayBuiltinsAssembler>);
-            rt::temp!(t_2, function_26);
-            ArrayBuiltinsAssembler::generate_iterating_typed_array_builtin_body(
-                this as *mut ArrayBuiltinsAssembler,
-                c"%TypedArray%.prototype.map".as_ptr(),
-                {
-                    function::<*const __policy_storage, *mut ArrayBuiltinsAssembler>::construct::<rt::MemberFn>(
-                        t.p(),
-                        rt::MemberFn::new(
-                            ArrayBuiltinsAssembler::typed_array_map_result_generator
-                                as unsafe fn(*mut ArrayBuiltinsAssembler),
-                        ),
-                    );
-                    t.live()
-                },
-                {
-                    function_26::construct::<rt::MemberFn>(
-                        t_2.p(),
-                        rt::MemberFn::new(
-                            ArrayBuiltinsAssembler::typed_array_map_processor_plain
-                                as unsafe fn(*mut ArrayBuiltinsAssembler, usize, usize) -> TNode<JSAny>,
-                        ),
-                    );
-                    t_2.live()
-                },
-                ForEachDirection::Forward,
-            );
-        }
+        rt::object!(
+            function<*const __policy_storage, *mut ArrayBuiltinsAssembler>,
+            t = function::<*const __policy_storage, *mut ArrayBuiltinsAssembler>::construct::<rt::MemberFn>(
+                rt::MemberFn::new(
+                    ArrayBuiltinsAssembler::typed_array_map_result_generator_plain
+                        as unsafe fn(*mut ArrayBuiltinsAssembler)
+                )
+            )
+        );
+        rt::object!(
+            function_26,
+            t_2 = function_26::construct::<rt::MemberFn>(rt::MemberFn::new(
+                ArrayBuiltinsAssembler::typed_array_map_processor_plain
+                    as unsafe fn(*mut ArrayBuiltinsAssembler, usize, usize) -> TNode<JSAny>
+            ))
+        );
+        self.generate_iterating_typed_array_builtin_body(
+            c"%TypedArray%.prototype.map".p(),
+            t,
+            t_2,
+            ForEachDirection::Forward,
+        );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for TypedArrayPrototypeMapAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut TypedArrayPrototypeMapAssembler) { TypedArrayPrototypeMapAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut TypedArrayPrototypeMapAssembler) { TypedArrayPrototypeMapAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -2065,9 +1835,12 @@ pub struct ArrayIncludesIndexofAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIncludesIndexofAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIncludesIndexofAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(feature = "builtins")]
@@ -2088,399 +1861,285 @@ pub enum SimpleElementKind {
 #[cfg(feature = "builtins")]
 impl ArrayIncludesIndexofAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-        (*this).simd_threshold = 48;
-        (*this).can_vectorize = true;
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
+        self.m().simd_threshold = 48;
+        self.m().can_vectorize = true;
     }
 
     #[inline]
-    pub unsafe fn return_if_empty(this: *mut Self, length: TNode<Smi>, value: TNode<Object>) {
+    pub unsafe fn return_if_empty(&self, length: TNode<Smi>, value: TNode<Object>) {
         rt::object!(
-            done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            done = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::smi_greater_than(
-                this as *mut CodeStubAssembler,
-                length,
-                CodeAssembler::smi_constant_i32(&raw mut (*this).base.base_code_assembler, 0),
-            )),
-            done,
-            GotoHint::None,
-        );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, value);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+        self.goto_if(TNode::from_t_node(self.smi_greater_than(length, self.smi_constant_i32(0))), done, GotoHint::None);
+        self.return_(value);
+        self.bind(done);
     }
 
-    pub unsafe fn generate(this: *mut Self, variant: SearchVariant, argc: TNode<IntPtrT>, context: TNode<Context>) {
+    pub unsafe fn generate(&self, variant: SearchVariant, argc: TNode<IntPtrT>, context: TNode<Context>) {
         let search_element_arg: i32 = 0;
         let from_index_arg: i32 = 1;
-        rt::local!(args = CodeStubArguments::construct(this as *mut CodeStubAssembler, argc));
-        let receiver = TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_receiver(args));
-        let search_element = TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_optional_argument_value_i32(
-            args,
-            search_element_arg,
-        ));
-        let intptr_zero = CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0);
+        rt::local!(args = CodeStubArguments::construct(self.p().cast(), argc));
+        let receiver = TNode::<Object>::from_t_node_js_any(args.get_receiver());
+        let search_element =
+            TNode::<Object>::from_t_node_js_any(args.get_optional_argument_value_i32(search_element_arg));
+        let intptr_zero = self.int_ptr_constant(0);
         rt::object!(
-            init_index = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            init_index =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_not_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_not_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            call_runtime = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            call_runtime =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         // Take slow path if not a JSArray, if retrieving elements requires
         // traversing prototype, or if access checks are required.
-        TorqueGeneratedExportedMacrosAssembler::BranchIfFastJSArrayForRead(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+        self.base_torque_generated_exported_macros_assembler.BranchIfFastJSArrayForRead(
             receiver,
             context,
             init_index,
             call_runtime,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, init_index);
+        self.bind(init_index);
         rt::object!(
             TypedCodeAssemblerVariable<IntPtrT>,
             index_var = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(intptr_zero, &raw mut (*this).base.base_code_assembler)
+            >(intptr_zero, self.base_code_assembler.p())
         );
-        let array = cast!(&raw mut (*this).base.base_code_assembler, receiver, JSArray);
+        let array = cast!(self, receiver, Object, JSArray);
         // JSArray length is always a positive Smi for fast arrays.
-        let array_length = CodeStubAssembler::load_fast_js_array_length(this as *mut CodeStubAssembler, array);
-        let array_length_untagged = CodeStubAssembler::positive_smi_untag(this as *mut CodeStubAssembler, array_length);
+        let array_length = self.load_fast_js_array_length(array);
+        let array_length_untagged = self.positive_smi_untag(array_length);
         {
             // Initialize fromIndex.
             rt::object!(
-                is_smi = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                is_smi =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                is_nonsmi = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                is_nonsmi =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                done = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                done = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             // If no fromIndex was passed, default to 0.
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_less_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(CodeStubArguments::get_length_without_receiver(args)),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        from_index_arg as isize,
-                    )),
+            self.goto_if(
+                TNode::from_t_node(self.int_ptr_less_than_or_equal(
+                    TNode::from_t_node_int_ptr_t(args.get_length_without_receiver()),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(from_index_arg as isize)),
                 )),
                 done,
                 GotoHint::None,
             );
-            let start_from = TNode::<Object>::from_t_node_js_any(CodeStubArguments::at_index_i32(args, from_index_arg));
+            let start_from = TNode::<Object>::from_t_node_js_any(args.at_index_i32(from_index_arg));
             // Handle Smis and undefined here and everything else in runtime.
             // We must be very careful with side effects from the to_integer conversion,
             // as the side effects might render previously checked assumptions about
             // the receiver being a fast JSArray and its length invalid.
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_object(start_from),
-                )),
+            self.branch_integral_t(
+                TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(start_from))),
                 is_smi,
                 is_nonsmi,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_nonsmi);
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_undefined(
-                    this as *mut CodeStubAssembler,
+            self.bind(is_nonsmi);
+            self.goto_if_not(
+                TNode::from_t_node(self.is_undefined(
                     start_from,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_11_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_834_VALUE.p() }),
                 )),
                 call_runtime,
                 GotoHint::None,
             );
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_smi);
-            let intptr_start_from = CodeStubAssembler::smi_untag(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, start_from, Smi),
-            );
-            TypedCodeAssemblerVariable::assign(index_var, intptr_start_from);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto(done);
+            self.bind(is_smi);
+            let intptr_start_from = self.smi_untag(cast!(self, start_from, Object, Smi));
+            index_var.assign(intptr_start_from);
+            self.goto_if(
+                TNode::from_t_node(self.int_ptr_greater_than_or_equal(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(intptr_zero),
                 )),
                 done,
                 GotoHint::None,
             );
             // The fromIndex is negative: add it to the array's length.
-            TypedCodeAssemblerVariable::assign(
-                index_var,
-                CodeAssembler::int_ptr_add(
-                    &raw mut (*this).base.base_code_assembler,
-                    array_length_untagged,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                ),
-            );
+            index_var.assign(self.int_ptr_add(array_length_untagged, index_var.value()));
             // Clamp negative results at zero.
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto_if(
+                TNode::from_t_node(self.int_ptr_greater_than_or_equal(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(intptr_zero),
                 )),
                 done,
                 GotoHint::None,
             );
-            TypedCodeAssemblerVariable::assign(index_var, intptr_zero);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, done);
+            index_var.assign(intptr_zero);
+            self.goto(done);
+            self.bind(done);
         }
         // Fail early if startIndex >= array.length.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_greater_than_or_equal(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+        self.goto_if(
+            TNode::from_t_node(self.int_ptr_greater_than_or_equal(
+                TNode::from_t_node_int_ptr_t(index_var.value()),
                 TNode::from_t_node_int_ptr_t(array_length_untagged),
             )),
             return_not_found,
             GotoHint::None,
         );
         rt::object!(
-            if_smi = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_smi = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_smiorobjects = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_smiorobjects =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_packed_doubles = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_packed_doubles =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_holey_doubles = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_holey_doubles =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let elements_kind =
-            CodeStubAssembler::load_elements_kind(this as *mut CodeStubAssembler, TNode::from_t_node_js_array(array));
-        let elements =
-            CodeStubAssembler::load_elements(this as *mut CodeStubAssembler, TNode::from_t_node_js_array(array));
+        let elements_kind = self.load_elements_kind(TNode::from_t_node_js_array(array));
+        let elements = self.load_elements(TNode::from_t_node_js_array(array));
         const { assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == 0) };
         const { assert!(ElementsKind::HOLEY_SMI_ELEMENTS as i32 == 1) };
         const { assert!(ElementsKind::PACKED_ELEMENTS as i32 == 2) };
         const { assert!(ElementsKind::HOLEY_ELEMENTS as i32 == 3) };
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_elements_kind_less_than_or_equal(
-                this as *mut CodeStubAssembler,
-                elements_kind,
-                ElementsKind::HOLEY_SMI_ELEMENTS,
-            )),
+        self.goto_if(
+            TNode::from_t_node(
+                self.is_elements_kind_less_than_or_equal(elements_kind, ElementsKind::HOLEY_SMI_ELEMENTS),
+            ),
             if_smi,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_elements_kind_less_than_or_equal(
-                this as *mut CodeStubAssembler,
-                elements_kind,
-                ElementsKind::HOLEY_ELEMENTS,
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.is_elements_kind_less_than_or_equal(elements_kind, ElementsKind::HOLEY_ELEMENTS)),
             if_smiorobjects,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::elements_kind_equal(
-                this as *mut CodeStubAssembler,
-                elements_kind,
-                CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::PACKED_DOUBLE_ELEMENTS as i32,
+        self.goto_if(
+            TNode::from_t_node(
+                self.elements_kind_equal(
+                    elements_kind,
+                    self.int32_constant(ElementsKind::PACKED_DOUBLE_ELEMENTS as i32),
                 ),
-            )),
+            ),
             if_packed_doubles,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::elements_kind_equal(
-                this as *mut CodeStubAssembler,
-                elements_kind,
-                CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32,
+        self.goto_if(
+            TNode::from_t_node(
+                self.elements_kind_equal(
+                    elements_kind,
+                    self.int32_constant(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32),
                 ),
-            )),
+            ),
             if_holey_doubles,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_elements_kind_less_than_or_equal(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_elements_kind_less_than_or_equal(
                 elements_kind,
                 ElementsKind::LAST_ANY_NONEXTENSIBLE_ELEMENTS_KIND,
             )),
             if_smiorobjects,
             GotoHint::None,
         );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, return_not_found);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smi);
+        self.goto(return_not_found);
+        self.bind(if_smi);
         let builtin: Builtin = if matches!(variant, SearchVariant::Includes) {
             builtin::ArrayIncludesSmi
         } else {
             builtin::ArrayIndexOfSmi
         };
-        let result = CodeAssembler::call_builtin_with_4_args::<JSAny, _, _, _, _>(
-            &raw mut (*this).base.base_code_assembler,
+        let result = self.call_builtin_with_4_args::<JSAny, FixedArrayBase, Object, Smi, Smi>(
             builtin,
             TNode::from_t_node_context(context),
             elements,
             search_element,
             array_length,
-            CodeStubAssembler::smi_tag(
-                this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-            ),
+            self.smi_tag(index_var.value()),
         );
-        CodeStubArguments::pop_and_return(args, result);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_smiorobjects);
+        args.pop_and_return(result);
+        self.bind(if_smiorobjects);
         let builtin: Builtin = if matches!(variant, SearchVariant::Includes) {
             builtin::ArrayIncludesSmiOrObject
         } else {
             builtin::ArrayIndexOfSmiOrObject
         };
-        let result = CodeAssembler::call_builtin_with_4_args::<JSAny, _, _, _, _>(
-            &raw mut (*this).base.base_code_assembler,
+        let result = self.call_builtin_with_4_args::<JSAny, FixedArrayBase, Object, Smi, Smi>(
             builtin,
             TNode::from_t_node_context(context),
             elements,
             search_element,
             array_length,
-            CodeStubAssembler::smi_tag(
-                this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-            ),
+            self.smi_tag(index_var.value()),
         );
-        CodeStubArguments::pop_and_return(args, result);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_packed_doubles);
+        args.pop_and_return(result);
+        self.bind(if_packed_doubles);
         let builtin: Builtin = if matches!(variant, SearchVariant::Includes) {
             builtin::ArrayIncludesPackedDoubles
         } else {
             builtin::ArrayIndexOfPackedDoubles
         };
-        let result = CodeAssembler::call_builtin_with_4_args::<JSAny, _, _, _, _>(
-            &raw mut (*this).base.base_code_assembler,
+        let result = self.call_builtin_with_4_args::<JSAny, FixedArrayBase, Object, Smi, Smi>(
             builtin,
             TNode::from_t_node_context(context),
             elements,
             search_element,
             array_length,
-            CodeStubAssembler::smi_tag(
-                this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-            ),
+            self.smi_tag(index_var.value()),
         );
-        CodeStubArguments::pop_and_return(args, result);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_holey_doubles);
+        args.pop_and_return(result);
+        self.bind(if_holey_doubles);
         let builtin: Builtin = if matches!(variant, SearchVariant::Includes) {
             builtin::ArrayIncludesHoleyDoubles
         } else {
             builtin::ArrayIndexOfHoleyDoubles
         };
-        let result = CodeAssembler::call_builtin_with_4_args::<JSAny, _, _, _, _>(
-            &raw mut (*this).base.base_code_assembler,
+        let result = self.call_builtin_with_4_args::<JSAny, FixedArrayBase, Object, Smi, Smi>(
             builtin,
             TNode::from_t_node_context(context),
             elements,
             search_element,
             array_length,
-            CodeStubAssembler::smi_tag(
-                this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-            ),
+            self.smi_tag(index_var.value()),
         );
-        CodeStubArguments::pop_and_return(args, result);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_not_found);
+        args.pop_and_return(result);
+        self.bind(return_not_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeStubArguments::pop_and_return(
-                args,
-                TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            );
+            args.pop_and_return(TNode::from_t_node_false_read_only(self.false_constant()));
         } else {
-            CodeStubArguments::pop_and_return(
-                args,
-                TNode::from_t_node_number(CodeAssembler::number_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    -1.0,
-                )),
-            );
+            args.pop_and_return(TNode::from_t_node_number(self.number_constant(-1.0)));
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_runtime);
-        let start_from = TNode::<Object>::from_t_node_js_any(CodeStubArguments::get_optional_argument_value_i32(
-            args,
-            from_index_arg,
-        ));
+        self.bind(call_runtime);
+        let start_from = TNode::<Object>::from_t_node_js_any(args.get_optional_argument_value_i32(from_index_arg));
         let function: FunctionId = if matches!(variant, SearchVariant::Includes) {
             FunctionId::ArrayIncludes_Slow
         } else {
             FunctionId::ArrayIndexOf
         };
-        CodeStubArguments::pop_and_return(
-            args,
-            CodeAssembler::call_runtime_function_id_object::<JSAny, _>(
-                &raw mut (*this).base.base_code_assembler,
-                function,
-                TNode::from_t_node_context(context),
-                array,
-                search_element,
-                start_from,
-            ),
-        );
+        args.pop_and_return(self.call_runtime_object_object::<JSAny, JSArray>(
+            function,
+            TNode::from_t_node_context(context),
+            array,
+            search_element,
+            start_from,
+        ));
     }
 
     pub unsafe fn generate_smi_or_object(
-        this: *mut Self,
+        &self,
         variant: SearchVariant,
         context: TNode<Context>,
         elements: TNode<FixedArray>,
@@ -2493,337 +2152,243 @@ impl ArrayIncludesIndexofAssembler {
             TypedCodeAssemblerVariable<IntPtrT>,
             index_var = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(
-                CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, from_index),
-                &raw mut (*this).base.base_code_assembler
-            )
+            >(self.smi_untag(from_index), self.base_code_assembler.p())
         );
         rt::object!(
             TypedCodeAssemblerVariable<Float64T>,
             search_num = TypedCodeAssemblerVariable::<Float64T>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        let array_length_untagged = CodeStubAssembler::positive_smi_untag(this as *mut CodeStubAssembler, array_length);
+        let array_length_untagged = self.positive_smi_untag(array_length);
         rt::object!(
             ident_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             heap_num_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                search_num as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                search_num.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            string_loop = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            string_loop =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             bigint_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             undef_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            not_smi = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            not_smi = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            not_heap_num = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            not_heap_num =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_not_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_not_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(search_element),
-            )),
+        self.goto_if_not(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(search_element))),
             not_smi,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeStubAssembler::smi_to_float64(
-                this as *mut CodeStubAssembler,
-                CodeAssembler::unchecked_cast_t_node::<Smi, _>(
-                    &raw mut (*this).base.base_code_assembler,
-                    search_element,
-                ),
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, heap_num_loop);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_smi);
-        let ho_search_element = CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(
-            &raw mut (*this).base.base_code_assembler,
-            search_element,
-        );
+        search_num.assign(self.smi_to_float64(self.unchecked_cast_t_node::<Smi, Object>(search_element)));
+        self.goto(heap_num_loop);
+        self.bind(not_smi);
+        let ho_search_element = self.unchecked_cast_t_node::<HeapObject, Object>(search_element);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_undefined(
-                    this as *mut CodeStubAssembler,
+            self.goto_if(
+                TNode::from_t_node(self.is_undefined(
                     TNode::from_t_node_heap_object(ho_search_element),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_399_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_821_VALUE.p() }),
                 )),
                 undef_loop,
                 GotoHint::None,
             );
         }
-        let map = CodeStubAssembler::load_map(this as *mut CodeStubAssembler, ho_search_element);
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_heap_number_map(
-                this as *mut CodeStubAssembler,
+        let map = self.load_map(ho_search_element);
+        self.goto_if_not(
+            TNode::from_t_node(self.is_heap_number_map(
                 TNode::from_t_node_map(map),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_513_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2033_VALUE.p() }),
             )),
             not_heap_num,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeStubAssembler::load_heap_number_value(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_heap_number(CodeAssembler::unchecked_cast_t_node::<HeapNumber, _>(
-                    &raw mut (*this).base.base_code_assembler,
-                    ho_search_element,
-                )),
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, heap_num_loop);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_heap_num);
-        let search_type = CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, map);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_uint16_t(search_type),
-            )),
+        search_num.assign(self.load_heap_number_value(TNode::from_t_node_heap_number(
+            self.unchecked_cast_t_node::<HeapNumber, HeapObject>(ho_search_element),
+        )));
+        self.goto(heap_num_loop);
+        self.bind(not_heap_num);
+        let search_type = self.load_map_instance_type(map);
+        self.goto_if(
+            TNode::from_t_node(self.is_string_instance_type(TNode::from_t_node_uint16_t(search_type))),
             string_loop,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_bigint_instance_type(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_uint16_t(search_type),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.is_bigint_instance_type(TNode::from_t_node_uint16_t(search_type))),
             bigint_loop,
             GotoHint::None,
         );
         // Use unique_int32_constant instead of BoolConstant here in order to ensure
         // that the graph structure does not depend on the value of the predicate
         // (BoolConstant uses cached nodes).
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_int32_t(CodeAssembler::unique_int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                (*this).can_vectorize as i32,
-            )),
+        self.goto_if_not(
+            TNode::from_t_node_int32_t(self.unique_int32_constant(self.can_vectorize as i32)),
             ident_loop,
             GotoHint::None,
         );
         {
             rt::object!(
-                simd_call = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                simd_call =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
+            self.branch_integral_t(
+                TNode::from_t_node(self.uint_ptr_less_than(
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        (*this).simd_threshold as isize,
-                    )),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(self.simd_threshold as isize)),
                 )),
                 ident_loop,
                 simd_call,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, simd_call);
-            let simd_function = CodeAssembler::external_constant(
-                &raw mut (*this).base.base_code_assembler,
-                ExternalReference::array_indexof_includes_smi_or_object(),
-            );
-            let result = CodeAssembler::unchecked_cast::<IntPtrT>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_c_function_with_4_cargs(
-                    &raw mut (*this).base.base_code_assembler,
+            self.bind(simd_call);
+            let simd_function = self.external_constant(ExternalReference::array_indexof_includes_smi_or_object());
+            let result = self.unchecked_cast::<IntPtrT>(
+                self.call_c_function_with_4_cargs::<FixedArray, IntPtrT, IntPtrT, Object>(
                     simd_function.to_node_ptr(),
-                    optional::from_value(MachineType::UintPtr()),
-                    make_pair(MachineType::TaggedPointer(), elements),
-                    make_pair(MachineType::UintPtr(), array_length_untagged),
-                    make_pair(
-                        MachineType::UintPtr(),
-                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
+                    optional_3::from_value(MachineType::UintPtr()),
+                    make_pair::<MachineType, Ptr<TNode<FixedArray>>, _, _, MachineType, TNode<FixedArray>>(
+                        MachineType::TaggedPointer(),
+                        elements,
                     ),
-                    make_pair(MachineType::TaggedPointer(), search_element),
+                    make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                        MachineType::UintPtr(),
+                        array_length_untagged,
+                    ),
+                    make_pair::<MachineType, TNode<IntPtrT>, _, _, MachineType, TNode<IntPtrT>>(
+                        MachineType::UintPtr(),
+                        index_var.value(),
+                    ),
+                    make_pair::<MachineType, Ptr<TNode<Object>>, _, _, MachineType, TNode<Object>>(
+                        MachineType::TaggedPointer(),
+                        search_element,
+                    ),
                 ),
             );
-            TypedCodeAssemblerVariable::assign(
-                index_var,
-                CodeAssembler::reinterpret_cast::<IntPtrT>(
-                    &raw mut (*this).base.base_code_assembler,
-                    result.to_node_ptr(),
-                ),
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0,
-                    )),
+            index_var.assign(self.reinterpret_cast::<IntPtrT>(result.to_node_ptr()));
+            self.branch_integral_t(
+                TNode::from_t_node(self.int_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
                 )),
                 return_not_found,
                 return_found,
                 BranchHint::None,
             );
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, ident_loop);
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+        self.bind(ident_loop);
+        self.goto_if_not(
+            TNode::from_t_node(self.uint_ptr_less_than(
+                TNode::from_t_node_int_ptr_t(index_var.value()),
                 TNode::from_t_node_int_ptr_t(array_length_untagged),
             )),
             return_not_found,
             GotoHint::None,
         );
-        let element_k = CodeStubAssembler::unsafe_load_fixed_array_element(
-            this as *mut CodeStubAssembler,
-            elements,
-            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-            0,
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                this as *mut CodeStubAssembler,
+        let element_k = self.unsafe_load_fixed_array_element(elements, index_var.value(), 0);
+        self.goto_if(
+            TNode::from_t_node(self.tagged_equal(
                 TNode::from_t_node_object(element_k),
                 TNode::from_t_node_object(search_element),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1693_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1872_VALUE.p() }),
             )),
             return_found,
             GotoHint::None,
         );
-        CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, ident_loop);
+        self.increment::<IntPtrT>(index_var, 1);
+        self.goto(ident_loop);
         if matches!(variant, SearchVariant::Includes) {
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, undef_loop);
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.bind(undef_loop);
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
                 GotoHint::None,
             );
-            let element_k = CodeStubAssembler::unsafe_load_fixed_array_element(
-                this as *mut CodeStubAssembler,
-                elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                0,
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_the_hole(
-                    this as *mut CodeStubAssembler,
+            let element_k = self.unsafe_load_fixed_array_element(elements, index_var.value(), 0);
+            self.goto_if(
+                TNode::from_t_node(self.is_the_hole(
                     element_k,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_83_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_313_VALUE.p() }),
                 )),
                 return_found,
                 GotoHint::None,
             );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_undefined(
-                    this as *mut CodeStubAssembler,
+            self.goto_if(
+                TNode::from_t_node(self.is_undefined(
                     element_k,
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1294_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2006_VALUE.p() }),
                 )),
                 return_found,
                 GotoHint::None,
             );
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, undef_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(undef_loop);
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, heap_num_loop);
+        self.bind(heap_num_loop);
         {
             rt::object!(
                 nan_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    index_var as *mut CodeAssemblerVariable,
+                    self.base_code_assembler.p(),
+                    index_var.cast(),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
             rt::object!(
                 not_nan_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    index_var as *mut CodeAssemblerVariable,
+                    self.base_code_assembler.p(),
+                    index_var.cast(),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
-            let nan_handling: *mut CodeAssemblerLabel =
+            let nan_handling: Ptr<CodeAssemblerLabel> =
                 if matches!(variant, SearchVariant::Includes) { nan_loop } else { return_not_found };
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::float64_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::value(search_num),
-                    TypedCodeAssemblerVariable::value(search_num),
-                )),
+            self.goto_if_not(
+                TNode::from_t_node(self.float64_equal(search_num.value(), search_num.value())),
                 nan_handling,
                 GotoHint::None,
             );
             // Use unique_int32_constant instead of BoolConstant here in order to ensure
             // that the graph structure does not depend on the value of the predicate
             // (BoolConstant uses cached nodes).
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int32_t(CodeAssembler::unique_int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ((*this).can_vectorize && matches!(array_kind, SimpleElementKind::SmiOrHole)) as i32,
+            self.goto_if_not(
+                TNode::from_t_node_int32_t(self.unique_int32_constant(
+                    (self.can_vectorize && matches!(array_kind, SimpleElementKind::SmiOrHole)) as i32,
                 )),
                 not_nan_loop,
                 GotoHint::None,
@@ -2831,330 +2396,227 @@ impl ArrayIncludesIndexofAssembler {
             {
                 rt::object!(
                     smi_check = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
                 rt::object!(
                     simd_call = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                        &raw mut (*this).base.base_code_assembler,
+                self.branch_integral_t(
+                    TNode::from_t_node(self.uint_ptr_less_than(
                         TNode::from_t_node_int_ptr_t(array_length_untagged),
-                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base_code_assembler,
-                            (*this).simd_threshold as isize,
-                        )),
+                        TNode::from_t_node_int_ptr_t(self.int_ptr_constant(self.simd_threshold as isize)),
                     )),
                     not_nan_loop,
                     smi_check,
                     BranchHint::None,
                 );
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, smi_check);
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                        this as *mut CodeStubAssembler,
-                        TNode::from_t_node_object(search_element),
-                    )),
+                self.bind(smi_check);
+                self.branch_integral_t(
+                    TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(search_element))),
                     simd_call,
                     not_nan_loop,
                     BranchHint::None,
                 );
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, simd_call);
-                let simd_function = CodeAssembler::external_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    ExternalReference::array_indexof_includes_smi_or_object(),
-                );
-                let result = CodeAssembler::unchecked_cast::<IntPtrT>(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssembler::call_c_function_with_4_cargs(
-                        &raw mut (*this).base.base_code_assembler,
+                self.bind(simd_call);
+                let simd_function = self.external_constant(ExternalReference::array_indexof_includes_smi_or_object());
+                let result = self.unchecked_cast::<IntPtrT>(
+                    self.call_c_function_with_4_cargs::<FixedArray, IntPtrT, IntPtrT, Object>(
                         simd_function.to_node_ptr(),
-                        optional::from_value(MachineType::UintPtr()),
-                        make_pair(MachineType::TaggedPointer(), elements),
-                        make_pair(MachineType::UintPtr(), array_length_untagged),
-                        make_pair(
-                            MachineType::UintPtr(),
-                            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
+                        optional_3::from_value(MachineType::UintPtr()),
+                        make_pair::<MachineType, Ptr<TNode<FixedArray>>, _, _, MachineType, TNode<FixedArray>>(
+                            MachineType::TaggedPointer(),
+                            elements,
                         ),
-                        make_pair(MachineType::TaggedPointer(), search_element),
+                        make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                            MachineType::UintPtr(),
+                            array_length_untagged,
+                        ),
+                        make_pair::<MachineType, TNode<IntPtrT>, _, _, MachineType, TNode<IntPtrT>>(
+                            MachineType::UintPtr(),
+                            index_var.value(),
+                        ),
+                        make_pair::<MachineType, Ptr<TNode<Object>>, _, _, MachineType, TNode<Object>>(
+                            MachineType::TaggedPointer(),
+                            search_element,
+                        ),
                     ),
                 );
-                TypedCodeAssemblerVariable::assign(
-                    index_var,
-                    CodeAssembler::reinterpret_cast::<IntPtrT>(
-                        &raw mut (*this).base.base_code_assembler,
-                        result.to_node_ptr(),
-                    ),
-                );
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeAssembler::int_ptr_less_than(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
-                        TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                            &raw mut (*this).base.base_code_assembler,
-                            0,
-                        )),
+                index_var.assign(self.reinterpret_cast::<IntPtrT>(result.to_node_ptr()));
+                self.branch_integral_t(
+                    TNode::from_t_node(self.int_ptr_less_than(
+                        TNode::from_t_node_int_ptr_t(index_var.value()),
+                        TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
                     )),
                     return_not_found,
                     return_found,
                     BranchHint::None,
                 );
             }
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_nan_loop);
+            self.bind(not_nan_loop);
             {
                 rt::object!(
                     continue_loop = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
                 rt::object!(
                     element_k_not_smi = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
-                CodeAssembler::goto_if_not(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+                self.goto_if_not(
+                    TNode::from_t_node(self.uint_ptr_less_than(
+                        TNode::from_t_node_int_ptr_t(index_var.value()),
                         TNode::from_t_node_int_ptr_t(array_length_untagged),
                     )),
                     return_not_found,
                     GotoHint::None,
                 );
-                let element_k = CodeStubAssembler::unsafe_load_fixed_array_element(
-                    this as *mut CodeStubAssembler,
-                    elements,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                    0,
-                );
-                CodeAssembler::goto_if_not(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                        this as *mut CodeStubAssembler,
-                        TNode::from_t_node_object(element_k),
-                    )),
+                let element_k = self.unsafe_load_fixed_array_element(elements, index_var.value(), 0);
+                self.goto_if_not(
+                    TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(element_k))),
                     element_k_not_smi,
                     GotoHint::None,
                 );
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeAssembler::float64_equal(
-                        &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::value(search_num),
-                        CodeStubAssembler::smi_to_float64(
-                            this as *mut CodeStubAssembler,
-                            cast!(&raw mut (*this).base.base_code_assembler, element_k, Smi),
+                self.branch_integral_t(
+                    TNode::from_t_node(
+                        self.float64_equal(
+                            search_num.value(),
+                            self.smi_to_float64(cast!(self, element_k, Object, Smi)),
                         ),
-                    )),
+                    ),
                     return_found,
                     continue_loop,
                     BranchHint::None,
                 );
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, element_k_not_smi);
-                let ho_element_k = CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(
-                    &raw mut (*this).base.base_code_assembler,
-                    element_k,
-                );
-                CodeAssembler::goto_if_not(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
-                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        ho_element_k,
-                    )),
+                self.bind(element_k_not_smi);
+                let ho_element_k = self.unchecked_cast_t_node::<HeapObject, Object>(element_k);
+                self.goto_if_not(
+                    TNode::from_t_node(self.base_torque_generated_exported_macros_assembler.IsHeapNumber(ho_element_k)),
                     continue_loop,
                     GotoHint::None,
                 );
-                CodeAssembler::branch_integral_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeAssembler::float64_equal(
-                        &raw mut (*this).base.base_code_assembler,
-                        TypedCodeAssemblerVariable::value(search_num),
-                        CodeStubAssembler::load_heap_number_value(this as *mut CodeStubAssembler, ho_element_k),
-                    )),
+                self.branch_integral_t(
+                    TNode::from_t_node(
+                        self.float64_equal(search_num.value(), self.load_heap_number_value(ho_element_k)),
+                    ),
                     return_found,
                     continue_loop,
                     BranchHint::None,
                 );
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-                CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-                CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, not_nan_loop);
+                self.bind(continue_loop);
+                self.increment::<IntPtrT>(index_var, 1);
+                self.goto(not_nan_loop);
             }
             // Array.p.includes uses same_value_zero comparisons, where NaN == NaN.
             if matches!(variant, SearchVariant::Includes) {
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, nan_loop);
+                self.bind(nan_loop);
                 rt::object!(
                     continue_loop = CodeAssemblerLabel::construct(
-                        &raw mut (*this).base.base_code_assembler,
+                        self.base_code_assembler.p(),
                         CodeAssemblerLabelType::NonDeferred
                     )
                 );
-                CodeAssembler::goto_if_not(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+                self.goto_if_not(
+                    TNode::from_t_node(self.uint_ptr_less_than(
+                        TNode::from_t_node_int_ptr_t(index_var.value()),
                         TNode::from_t_node_int_ptr_t(array_length_untagged),
                     )),
                     return_not_found,
                     GotoHint::None,
                 );
-                let element_k = CodeStubAssembler::unsafe_load_fixed_array_element(
-                    this as *mut CodeStubAssembler,
-                    elements,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                    0,
-                );
-                CodeAssembler::goto_if(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                        this as *mut CodeStubAssembler,
-                        TNode::from_t_node_object(element_k),
-                    )),
+                let element_k = self.unsafe_load_fixed_array_element(elements, index_var.value(), 0);
+                self.goto_if(
+                    TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(element_k))),
                     continue_loop,
                     GotoHint::None,
                 );
-                let ho_element_k = CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(
-                    &raw mut (*this).base.base_code_assembler,
-                    element_k,
-                );
-                CodeAssembler::goto_if_not(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
-                        &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                        ho_element_k,
-                    )),
+                let ho_element_k = self.unchecked_cast_t_node::<HeapObject, Object>(element_k);
+                self.goto_if_not(
+                    TNode::from_t_node(self.base_torque_generated_exported_macros_assembler.IsHeapNumber(ho_element_k)),
                     continue_loop,
                     GotoHint::None,
                 );
-                CodeStubAssembler::branch_if_float64_is_nan(
-                    this as *mut CodeStubAssembler,
-                    CodeStubAssembler::load_heap_number_value(this as *mut CodeStubAssembler, ho_element_k),
-                    return_found,
-                    continue_loop,
-                );
-                CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-                CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-                CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, nan_loop);
+                self.branch_if_float64_is_nan(self.load_heap_number_value(ho_element_k), return_found, continue_loop);
+                self.bind(continue_loop);
+                self.increment::<IntPtrT>(index_var, 1);
+                self.goto(nan_loop);
             }
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, string_loop);
+        self.bind(string_loop);
         {
-            let search_element_string = cast!(&raw mut (*this).base.base_code_assembler, search_element, String);
+            let search_element_string = cast!(self, search_element, Object, String);
             rt::object!(
-                continue_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                continue_loop =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
                 next_iteration = CodeAssemblerLabel::construct_with_merged_variable(
-                    &raw mut (*this).base.base_code_assembler,
-                    index_var as *mut CodeAssemblerVariable,
+                    self.base_code_assembler.p(),
+                    index_var.cast(),
                     CodeAssemblerLabelType::NonDeferred
                 )
             );
             rt::object!(
-                slow_compare = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                slow_compare =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
-                runtime = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::Deferred
-                )
+                runtime = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
             );
-            let search_length =
-                CodeStubAssembler::load_string_length_as_word(this as *mut CodeStubAssembler, search_element_string);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next_iteration);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, next_iteration);
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            let search_length = self.load_string_length_as_word(search_element_string);
+            self.goto(next_iteration);
+            self.bind(next_iteration);
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
                 GotoHint::None,
             );
-            let element_k = CodeStubAssembler::unsafe_load_fixed_array_element(
-                this as *mut CodeStubAssembler,
-                elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                0,
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_object(element_k),
-                )),
+            let element_k = self.unsafe_load_fixed_array_element(elements, index_var.value(), 0);
+            self.goto_if(
+                TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(element_k))),
                 continue_loop,
                 GotoHint::None,
             );
-            let ho_element_k = CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(
-                &raw mut (*this).base.base_code_assembler,
-                element_k,
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                    this as *mut CodeStubAssembler,
+            let ho_element_k = self.unchecked_cast_t_node::<HeapObject, Object>(element_k);
+            self.goto_if(
+                TNode::from_t_node(self.tagged_equal(
                     TNode::from_t_node_string(search_element_string),
                     TNode::from_t_node_heap_object(ho_element_k),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_622_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_244_VALUE.p() }),
                 )),
                 return_found,
                 GotoHint::None,
             );
-            let element_k_type = CodeStubAssembler::load_instance_type(this as *mut CodeStubAssembler, ho_element_k);
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_string_instance_type(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_uint16_t(element_k_type),
-                )),
+            let element_k_type = self.load_instance_type(ho_element_k);
+            self.goto_if_not(
+                TNode::from_t_node(self.is_string_instance_type(TNode::from_t_node_uint16_t(element_k_type))),
                 continue_loop,
                 GotoHint::None,
             );
-            let string_element_k = CodeAssembler::unchecked_cast_t_node::<String, _>(
-                &raw mut (*this).base.base_code_assembler,
-                ho_element_k,
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_equal(
-                    &raw mut (*this).base.base_code_assembler,
+            let string_element_k = self.unchecked_cast_t_node::<String, HeapObject>(ho_element_k);
+            self.branch_integral_t(
+                TNode::from_t_node(self.int_ptr_equal(
                     TNode::from_t_node_int_ptr_t(search_length),
-                    TNode::from_t_node_int_ptr_t(CodeStubAssembler::load_string_length_as_word(
-                        this as *mut CodeStubAssembler,
-                        string_element_k,
-                    )),
+                    TNode::from_t_node_int_ptr_t(self.load_string_length_as_word(string_element_k)),
                 )),
                 slow_compare,
                 continue_loop,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, slow_compare);
-            rt::object!(
-                string_asm =
-                    StringBuiltinsAssembler::construct(CodeAssembler::state(&raw mut (*this).base.base_code_assembler))
-            );
-            StringBuiltinsAssembler::string_equal_core(
-                string_asm,
+            self.bind(slow_compare);
+            rt::object!(string_asm = StringBuiltinsAssembler::construct(self.state()));
+            string_asm.string_equal_core(
                 search_element_string,
                 TNode::from_t_node_uint16_t(search_type),
                 string_element_k,
@@ -3164,140 +2626,93 @@ impl ArrayIncludesIndexofAssembler {
                 continue_loop,
                 runtime,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
-            let result = CodeAssembler::call_runtime_object_t_node::<Object, _>(
-                &raw mut (*this).base.base_code_assembler,
+            self.bind(runtime);
+            let result = self.call_runtime_object_t_node::<Object, String>(
                 FunctionId::StringEqual,
                 TNode::from_t_node_context(context),
                 search_element_string,
                 element_k,
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                    this as *mut CodeStubAssembler,
+            self.branch_integral_t(
+                TNode::from_t_node(self.tagged_equal(
                     TNode::from_t_node_object(result),
-                    TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_136_VALUE.p() }),
+                    TNode::from_t_node_true_read_only(self.true_constant()),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1914_VALUE.p() }),
                 )),
                 return_found,
                 continue_loop,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, next_iteration);
+            self.bind(continue_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(next_iteration);
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, bigint_loop);
+        self.bind(bigint_loop);
         {
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
                 GotoHint::None,
             );
-            let element_k = CodeStubAssembler::unsafe_load_fixed_array_element(
-                this as *mut CodeStubAssembler,
-                elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                0,
-            );
+            let element_k = self.unsafe_load_fixed_array_element(elements, index_var.value(), 0);
             rt::object!(
-                continue_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                continue_loop =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_object(element_k),
-                )),
+            self.goto_if(
+                TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(element_k))),
                 continue_loop,
                 GotoHint::None,
             );
-            let ho_element_k = CodeAssembler::unchecked_cast_t_node::<HeapObject, _>(
-                &raw mut (*this).base.base_code_assembler,
-                element_k,
-            );
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_the_hole(
-                    this as *mut CodeStubAssembler,
+            let ho_element_k = self.unchecked_cast_t_node::<HeapObject, Object>(element_k);
+            self.goto_if(
+                TNode::from_t_node(self.is_the_hole(
                     TNode::from_t_node_heap_object(ho_element_k),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1359_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_891_VALUE.p() }),
                 )),
                 continue_loop,
                 GotoHint::None,
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_bigint(this as *mut CodeStubAssembler, ho_element_k)),
-                continue_loop,
-                GotoHint::None,
-            );
-            let result = CodeAssembler::call_runtime_with_2_args::<Object>(
-                &raw mut (*this).base.base_code_assembler,
+            self.goto_if_not(TNode::from_t_node(self.is_bigint(ho_element_k)), continue_loop, GotoHint::None);
+            let result = self.call_runtime_with_2_args::<Object>(
                 FunctionId::BigIntEqualToBigInt,
                 TNode::from_t_node_context(context),
                 search_element,
                 element_k,
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                    this as *mut CodeStubAssembler,
+            self.branch_integral_t(
+                TNode::from_t_node(self.tagged_equal(
                     TNode::from_t_node_object(result),
-                    TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1849_VALUE.p() }),
+                    TNode::from_t_node_true_read_only(self.true_constant()),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1598_VALUE.p() }),
                 )),
                 return_found,
                 continue_loop,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, bigint_loop);
+            self.bind(continue_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(bigint_loop);
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_found);
+        self.bind(return_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-            );
+            self.return_(TNode::from_t_node_true_read_only(self.true_constant()));
         } else {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
-                    this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                )),
-            );
+            self.return_(TNode::from_t_node_smi(self.smi_tag(index_var.value())));
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_not_found);
+        self.bind(return_not_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            );
+            self.return_(TNode::from_t_node_false_read_only(self.false_constant()));
         } else {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_number(CodeAssembler::number_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    -1.0,
-                )),
-            );
+            self.return_(TNode::from_t_node_number(self.number_constant(-1.0)));
         }
     }
 
     pub unsafe fn generate_packed_doubles(
-        this: *mut Self,
+        &self,
         variant: SearchVariant,
         elements: TNode<FixedDoubleArray>,
         search_element: TNode<Object>,
@@ -3308,297 +2723,207 @@ impl ArrayIncludesIndexofAssembler {
             TypedCodeAssemblerVariable<IntPtrT>,
             index_var = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(
-                CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, from_index),
-                &raw mut (*this).base.base_code_assembler
-            )
+            >(self.smi_untag(from_index), self.base_code_assembler.p())
         );
-        let array_length_untagged = CodeStubAssembler::positive_smi_untag(this as *mut CodeStubAssembler, array_length);
+        let array_length_untagged = self.positive_smi_untag(array_length);
         rt::object!(
             nan_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            not_nan_case = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            not_nan_case =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             not_nan_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             hole_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            search_notnan = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            search_notnan =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_not_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_not_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             TypedCodeAssemblerVariable<Float64T>,
             search_num = TypedCodeAssemblerVariable::<Float64T>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeAssembler::float64_constant(&raw mut (*this).base.base_code_assembler, 0.0),
-        );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(search_element),
-            )),
+        search_num.assign(self.float64_constant(0.0));
+        self.goto_if_not(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(search_element))),
             search_notnan,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeStubAssembler::smi_to_float64(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, search_element, Smi),
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, not_nan_case);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, search_notnan);
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                cast!(&raw mut (*this).base.base_code_assembler, search_element, HeapObject),
-            )),
+        search_num.assign(self.smi_to_float64(cast!(self, search_element, Object, Smi)));
+        self.goto(not_nan_case);
+        self.bind(search_notnan);
+        self.goto_if_not(
+            TNode::from_t_node(self.base_torque_generated_exported_macros_assembler.IsHeapNumber(cast!(
+                self,
+                search_element,
+                Object,
+                HeapObject
+            ))),
             return_not_found,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeStubAssembler::load_heap_number_value(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, search_element, HeapObject),
-            ),
-        );
-        let nan_handling: *mut CodeAssemblerLabel =
+        search_num.assign(self.load_heap_number_value(cast!(self, search_element, Object, HeapObject)));
+        let nan_handling: Ptr<CodeAssemblerLabel> =
             if matches!(variant, SearchVariant::Includes) { nan_loop } else { return_not_found };
-        CodeStubAssembler::branch_if_float64_is_nan(
-            this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::value(search_num),
-            nan_handling,
-            not_nan_case,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_nan_case);
+        self.branch_if_float64_is_nan(search_num.value(), nan_handling, not_nan_case);
+        self.bind(not_nan_case);
         // Use unique_int32_constant instead of BoolConstant here in order to ensure
         // that the graph structure does not depend on the value of the predicate
         // (BoolConstant uses cached nodes).
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_int32_t(CodeAssembler::unique_int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                (*this).can_vectorize as i32,
-            )),
+        self.goto_if_not(
+            TNode::from_t_node_int32_t(self.unique_int32_constant(self.can_vectorize as i32)),
             not_nan_loop,
             GotoHint::None,
         );
         {
             rt::object!(
-                simd_call = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                simd_call =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
+            self.branch_integral_t(
+                TNode::from_t_node(self.uint_ptr_less_than(
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        (*this).simd_threshold as isize,
-                    )),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(self.simd_threshold as isize)),
                 )),
                 not_nan_loop,
                 simd_call,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, simd_call);
-            let simd_function = CodeAssembler::external_constant(
-                &raw mut (*this).base.base_code_assembler,
-                ExternalReference::array_indexof_includes_double(),
-            );
-            let result = CodeAssembler::unchecked_cast::<IntPtrT>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_c_function_with_4_cargs(
-                    &raw mut (*this).base.base_code_assembler,
+            self.bind(simd_call);
+            let simd_function = self.external_constant(ExternalReference::array_indexof_includes_double());
+            let result = self.unchecked_cast::<IntPtrT>(
+                self.call_c_function_with_4_cargs::<FixedDoubleArray, IntPtrT, IntPtrT, Object>(
                     simd_function.to_node_ptr(),
-                    optional::from_value(MachineType::UintPtr()),
-                    make_pair(MachineType::TaggedPointer(), elements),
-                    make_pair(MachineType::UintPtr(), array_length_untagged),
-                    make_pair(
-                        MachineType::UintPtr(),
-                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
+                    optional_3::from_value(MachineType::UintPtr()),
+                    make_pair::<MachineType, Ptr<TNode<FixedDoubleArray>>, _, _, MachineType, TNode<FixedDoubleArray>>(
+                        MachineType::TaggedPointer(),
+                        elements,
                     ),
-                    make_pair(MachineType::TaggedPointer(), search_element),
+                    make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                        MachineType::UintPtr(),
+                        array_length_untagged,
+                    ),
+                    make_pair::<MachineType, TNode<IntPtrT>, _, _, MachineType, TNode<IntPtrT>>(
+                        MachineType::UintPtr(),
+                        index_var.value(),
+                    ),
+                    make_pair::<MachineType, Ptr<TNode<Object>>, _, _, MachineType, TNode<Object>>(
+                        MachineType::TaggedPointer(),
+                        search_element,
+                    ),
                 ),
             );
-            TypedCodeAssemblerVariable::assign(
-                index_var,
-                CodeAssembler::reinterpret_cast::<IntPtrT>(
-                    &raw mut (*this).base.base_code_assembler,
-                    result.to_node_ptr(),
-                ),
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0,
-                    )),
+            index_var.assign(self.reinterpret_cast::<IntPtrT>(result.to_node_ptr()));
+            self.branch_integral_t(
+                TNode::from_t_node(self.int_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
                 )),
                 return_not_found,
                 return_found,
                 BranchHint::None,
             );
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_nan_loop);
+        self.bind(not_nan_loop);
         {
             rt::object!(
-                continue_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                continue_loop =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
                 GotoHint::None,
             );
-            let element_k = CodeStubAssembler::load_fixed_double_array_element(
-                this as *mut CodeStubAssembler,
+            let element_k = self.load_fixed_double_array_element(
                 elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                ptr::null_mut(),
-                ptr::null_mut(),
+                index_var.value(),
+                Ptr::null(),
+                Ptr::null(),
                 MachineType::Float64(),
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::float64_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    element_k,
-                    TypedCodeAssemblerVariable::value(search_num),
-                )),
+            self.branch_integral_t(
+                TNode::from_t_node(self.float64_equal(element_k, search_num.value())),
                 return_found,
                 continue_loop,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, not_nan_loop);
+            self.bind(continue_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(not_nan_loop);
         }
         // Array.p.includes uses same_value_zero comparisons, where NaN == NaN.
         if matches!(variant, SearchVariant::Includes) {
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, nan_loop);
+            self.bind(nan_loop);
             rt::object!(
-                continue_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                continue_loop =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
                 GotoHint::None,
             );
-            let element_k = CodeStubAssembler::load_fixed_double_array_element(
-                this as *mut CodeStubAssembler,
+            let element_k = self.load_fixed_double_array_element(
                 elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                ptr::null_mut(),
-                ptr::null_mut(),
+                index_var.value(),
+                Ptr::null(),
+                Ptr::null(),
                 MachineType::Float64(),
             );
-            CodeStubAssembler::branch_if_float64_is_nan(
-                this as *mut CodeStubAssembler,
-                element_k,
-                return_found,
-                continue_loop,
-            );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, nan_loop);
+            self.branch_if_float64_is_nan(element_k, return_found, continue_loop);
+            self.bind(continue_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(nan_loop);
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_found);
+        self.bind(return_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-            );
+            self.return_(TNode::from_t_node_true_read_only(self.true_constant()));
         } else {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
-                    this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                )),
-            );
+            self.return_(TNode::from_t_node_smi(self.smi_tag(index_var.value())));
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_not_found);
+        self.bind(return_not_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            );
+            self.return_(TNode::from_t_node_false_read_only(self.false_constant()));
         } else {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_number(CodeAssembler::number_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    -1.0,
-                )),
-            );
+            self.return_(TNode::from_t_node_number(self.number_constant(-1.0)));
         }
     }
 
     pub unsafe fn generate_holey_doubles(
-        this: *mut Self,
+        &self,
         variant: SearchVariant,
         elements: TNode<FixedDoubleArray>,
         search_element: TNode<Object>,
@@ -3609,208 +2934,150 @@ impl ArrayIncludesIndexofAssembler {
             TypedCodeAssemblerVariable<IntPtrT>,
             index_var = TypedCodeAssemblerVariable::<IntPtrT>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(
-                CodeStubAssembler::smi_untag(this as *mut CodeStubAssembler, from_index),
-                &raw mut (*this).base.base_code_assembler
-            )
+            >(self.smi_untag(from_index), self.base_code_assembler.p())
         );
-        let array_length_untagged = CodeStubAssembler::positive_smi_untag(this as *mut CodeStubAssembler, array_length);
+        let array_length_untagged = self.positive_smi_untag(array_length);
         rt::object!(
             nan_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            not_nan_case = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            not_nan_case =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             not_nan_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             hole_loop = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                index_var as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                index_var.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
-            search_notnan = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            search_notnan =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            return_not_found = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            return_not_found =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
             TypedCodeAssemblerVariable<Float64T>,
             search_num = TypedCodeAssemblerVariable::<Float64T>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_FLOAT64_T as u8 },
-            >(&raw mut (*this).base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeAssembler::float64_constant(&raw mut (*this).base.base_code_assembler, 0.0),
-        );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(search_element),
-            )),
+        search_num.assign(self.float64_constant(0.0));
+        self.goto_if_not(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(search_element))),
             search_notnan,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeStubAssembler::smi_to_float64(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, search_element, Smi),
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, not_nan_case);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, search_notnan);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+        search_num.assign(self.smi_to_float64(cast!(self, search_element, Object, Smi)));
+        self.goto(not_nan_case);
+        self.bind(search_notnan);
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 search_element,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1670_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_166_VALUE.p() }),
             )),
             hole_loop,
             GotoHint::None,
         );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(TorqueGeneratedExportedMacrosAssembler::IsHeapNumber(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                cast!(&raw mut (*this).base.base_code_assembler, search_element, HeapObject),
-            )),
+        self.goto_if_not(
+            TNode::from_t_node(self.base_torque_generated_exported_macros_assembler.IsHeapNumber(cast!(
+                self,
+                search_element,
+                Object,
+                HeapObject
+            ))),
             return_not_found,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            search_num,
-            CodeStubAssembler::load_heap_number_value(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, search_element, HeapObject),
-            ),
-        );
-        let nan_handling: *mut CodeAssemblerLabel =
+        search_num.assign(self.load_heap_number_value(cast!(self, search_element, Object, HeapObject)));
+        let nan_handling: Ptr<CodeAssemblerLabel> =
             if matches!(variant, SearchVariant::Includes) { nan_loop } else { return_not_found };
-        CodeStubAssembler::branch_if_float64_is_nan(
-            this as *mut CodeStubAssembler,
-            TypedCodeAssemblerVariable::value(search_num),
-            nan_handling,
-            not_nan_case,
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_nan_case);
+        self.branch_if_float64_is_nan(search_num.value(), nan_handling, not_nan_case);
+        self.bind(not_nan_case);
         // Use unique_int32_constant instead of BoolConstant here in order to ensure
         // that the graph structure does not depend on the value of the predicate
         // (BoolConstant uses cached nodes).
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_int32_t(CodeAssembler::unique_int32_constant(
-                &raw mut (*this).base.base_code_assembler,
-                (*this).can_vectorize as i32,
-            )),
+        self.goto_if_not(
+            TNode::from_t_node_int32_t(self.unique_int32_constant(self.can_vectorize as i32)),
             not_nan_loop,
             GotoHint::None,
         );
         {
             rt::object!(
-                simd_call = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                simd_call =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
+            self.branch_integral_t(
+                TNode::from_t_node(self.uint_ptr_less_than(
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        (*this).simd_threshold as isize,
-                    )),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(self.simd_threshold as isize)),
                 )),
                 not_nan_loop,
                 simd_call,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, simd_call);
-            let simd_function = CodeAssembler::external_constant(
-                &raw mut (*this).base.base_code_assembler,
-                ExternalReference::array_indexof_includes_double(),
-            );
-            let result = CodeAssembler::unchecked_cast::<IntPtrT>(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssembler::call_c_function_with_4_cargs(
-                    &raw mut (*this).base.base_code_assembler,
+            self.bind(simd_call);
+            let simd_function = self.external_constant(ExternalReference::array_indexof_includes_double());
+            let result = self.unchecked_cast::<IntPtrT>(
+                self.call_c_function_with_4_cargs::<FixedDoubleArray, IntPtrT, IntPtrT, Object>(
                     simd_function.to_node_ptr(),
-                    optional::from_value(MachineType::UintPtr()),
-                    make_pair(MachineType::TaggedPointer(), elements),
-                    make_pair(MachineType::UintPtr(), array_length_untagged),
-                    make_pair(
-                        MachineType::UintPtr(),
-                        TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
+                    optional_3::from_value(MachineType::UintPtr()),
+                    make_pair::<MachineType, Ptr<TNode<FixedDoubleArray>>, _, _, MachineType, TNode<FixedDoubleArray>>(
+                        MachineType::TaggedPointer(),
+                        elements,
                     ),
-                    make_pair(MachineType::TaggedPointer(), search_element),
+                    make_pair::<MachineType, Ptr<TNode<IntPtrT>>, _, _, MachineType, TNode<IntPtrT>>(
+                        MachineType::UintPtr(),
+                        array_length_untagged,
+                    ),
+                    make_pair::<MachineType, TNode<IntPtrT>, _, _, MachineType, TNode<IntPtrT>>(
+                        MachineType::UintPtr(),
+                        index_var.value(),
+                    ),
+                    make_pair::<MachineType, Ptr<TNode<Object>>, _, _, MachineType, TNode<Object>>(
+                        MachineType::TaggedPointer(),
+                        search_element,
+                    ),
                 ),
             );
-            TypedCodeAssemblerVariable::assign(
-                index_var,
-                CodeAssembler::reinterpret_cast::<IntPtrT>(
-                    &raw mut (*this).base.base_code_assembler,
-                    result.to_node_ptr(),
-                ),
-            );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::int_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
-                    TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        0,
-                    )),
+            index_var.assign(self.reinterpret_cast::<IntPtrT>(result.to_node_ptr()));
+            self.branch_integral_t(
+                TNode::from_t_node(self.int_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
+                    TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
                 )),
                 return_not_found,
                 return_found,
                 BranchHint::None,
             );
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, not_nan_loop);
+        self.bind(not_nan_loop);
         {
             rt::object!(
-                continue_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                continue_loop =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
@@ -3818,74 +3085,56 @@ impl ArrayIncludesIndexofAssembler {
             );
             // No need for hole checking here; the following Float64Equal will
             // return 'not equal' for holes anyway.
-            let element_k = CodeStubAssembler::load_fixed_double_array_element(
-                this as *mut CodeStubAssembler,
+            let element_k = self.load_fixed_double_array_element(
                 elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                ptr::null_mut(),
-                ptr::null_mut(),
+                index_var.value(),
+                Ptr::null(),
+                Ptr::null(),
                 MachineType::Float64(),
             );
-            CodeAssembler::branch_integral_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::float64_equal(
-                    &raw mut (*this).base.base_code_assembler,
-                    element_k,
-                    TypedCodeAssemblerVariable::value(search_num),
-                )),
+            self.branch_integral_t(
+                TNode::from_t_node(self.float64_equal(element_k, search_num.value())),
                 return_found,
                 continue_loop,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, not_nan_loop);
+            self.bind(continue_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(not_nan_loop);
         }
         // Array.p.includes uses same_value_zero comparisons, where NaN == NaN.
         if matches!(variant, SearchVariant::Includes) {
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, nan_loop);
+            self.bind(nan_loop);
             rt::object!(
-                continue_loop = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                continue_loop =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+            self.goto_if_not(
+                TNode::from_t_node(self.uint_ptr_less_than(
+                    TNode::from_t_node_int_ptr_t(index_var.value()),
                     TNode::from_t_node_int_ptr_t(array_length_untagged),
                 )),
                 return_not_found,
                 GotoHint::None,
             );
             // Load double value or continue if it's the hole NaN.
-            let element_k = CodeStubAssembler::load_fixed_double_array_element(
-                this as *mut CodeStubAssembler,
+            let element_k = self.load_fixed_double_array_element(
                 elements,
-                TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
+                index_var.value(),
                 continue_loop,
                 continue_loop,
                 MachineType::Float64(),
             );
-            CodeStubAssembler::branch_if_float64_is_nan(
-                this as *mut CodeStubAssembler,
-                element_k,
-                return_found,
-                continue_loop,
-            );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, continue_loop);
-            CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, nan_loop);
+            self.branch_if_float64_is_nan(element_k, return_found, continue_loop);
+            self.bind(continue_loop);
+            self.increment::<IntPtrT>(index_var, 1);
+            self.goto(nan_loop);
         }
         // Array.p.includes treats the hole as undefined.
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, hole_loop);
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int_ptr_t(TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var)),
+        self.bind(hole_loop);
+        self.goto_if_not(
+            TNode::from_t_node(self.uint_ptr_less_than(
+                TNode::from_t_node_int_ptr_t(index_var.value()),
                 TNode::from_t_node_int_ptr_t(array_length_untagged),
             )),
             return_not_found,
@@ -3895,45 +3144,26 @@ impl ArrayIncludesIndexofAssembler {
         // go to `return_found`. For double holes, go to `return_found` only if we
         // check for existance of undefined. When computing the index, holes are
         // ignored (we don't pass a label).
-        CodeStubAssembler::load_fixed_double_array_element(
-            this as *mut CodeStubAssembler,
+        self.load_fixed_double_array_element(
             elements,
-            TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
+            index_var.value(),
             return_found,
-            if matches!(variant, SearchVariant::Includes) { return_found } else { ptr::null_mut() },
+            if matches!(variant, SearchVariant::Includes) { return_found } else { Ptr::null() },
             MachineType::None_(),
         );
-        CodeStubAssembler::increment(this as *mut CodeStubAssembler, index_var, 1);
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, hole_loop);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_found);
+        self.increment::<IntPtrT>(index_var, 1);
+        self.goto(hole_loop);
+        self.bind(return_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_true_read_only(CodeStubAssembler::true_constant(this as *mut CodeStubAssembler)),
-            );
+            self.return_(TNode::from_t_node_true_read_only(self.true_constant()));
         } else {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_smi(CodeStubAssembler::smi_tag(
-                    this as *mut CodeStubAssembler,
-                    TypedCodeAssemblerVariable::<IntPtrT>::value_int_ptr_t(index_var),
-                )),
-            );
+            self.return_(TNode::from_t_node_smi(self.smi_tag(index_var.value())));
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, return_not_found);
+        self.bind(return_not_found);
         if matches!(variant, SearchVariant::Includes) {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(this as *mut CodeStubAssembler)),
-            );
+            self.return_(TNode::from_t_node_false_read_only(self.false_constant()));
         } else {
-            CodeAssembler::return_(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_number(CodeAssembler::number_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    -1.0,
-                )),
-            );
+            self.return_(TNode::from_t_node_number(self.number_constant(-1.0)));
         }
     }
 }
@@ -3947,56 +3177,48 @@ pub struct ArrayIncludesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIncludesAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIncludesAssembler {
-    pub unsafe fn generate_array_includes_impl(this: *mut Self) {
-        let argc = CodeAssembler::change_int32_to_int_ptr(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node_int32_t(Self::unchecked_parameter(
-                this,
+    pub unsafe fn generate_array_includes_impl(&self) {
+        let argc =
+            self.change_int32_to_int_ptr(TNode::from_t_node_int32_t(self.unchecked_parameter(
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_64::JSActualArgumentsCount,
-            )),
-        );
-        let context = Self::parameter(
-            this,
+            )));
+        let context = self.parameter(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_64::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1786_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1447_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::generate(
-            this as *mut ArrayIncludesIndexofAssembler,
-            SearchVariant::Includes,
-            argc,
-            context,
-        );
+        self.generate(SearchVariant::Includes, argc, context);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIncludes(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/ecma262/#sec-array.prototype.includes
         rt::object!(assembler = ArrayIncludesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIncludes".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1325,
+        state.set_initial_debug_information(
+            c"ArrayIncludes".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1430,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIncludes);
-        ArrayIncludesAssembler::generate_array_includes_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIncludes);
+        assembler.generate_array_includes_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
         // https://tc39.es/ecma262/#sec-array.prototype.includes
     }
 }
@@ -4004,7 +3226,7 @@ impl ArrayIncludesAssembler {
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIncludesAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIncludesAssembler) { ArrayIncludesAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIncludesAssembler) { ArrayIncludesAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -4015,35 +3237,32 @@ pub struct ArrayIncludesSmiAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIncludesSmiAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIncludesSmiAssembler {
-    pub unsafe fn generate_array_includes_smi_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_array_includes_smi_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_2::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_992_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_68_VALUE.p() }),
         );
-        let elements = Self::parameter::<FixedArray>(
-            this,
+        let elements = self.parameter::<FixedArray>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_2::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1690_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1680_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_2::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1622_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1887_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_2::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1250_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_520_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_2::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_618_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_238_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::generate_smi_or_object(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.generate_smi_or_object(
             SearchVariant::Includes,
             context,
             elements,
@@ -4055,51 +3274,49 @@ impl ArrayIncludesSmiAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIncludesSmi(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIncludesSmiAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIncludesSmi".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1333,
+        state.set_initial_debug_information(
+            c"ArrayIncludesSmi".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1438,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIncludesSmi);
-        ArrayIncludesSmiAssembler::generate_array_includes_smi_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIncludesSmi);
+        assembler.generate_array_includes_smi_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesSmiAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_2,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIncludesSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIncludesSmiAssembler) { ArrayIncludesSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIncludesSmiAssembler) { ArrayIncludesSmiAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -4110,35 +3327,32 @@ pub struct ArrayIncludesSmiOrObjectAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIncludesSmiOrObjectAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIncludesSmiOrObjectAssembler {
-    pub unsafe fn generate_array_includes_smi_or_object_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_array_includes_smi_or_object_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_3::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_239_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_198_VALUE.p() }),
         );
-        let elements = Self::parameter::<FixedArray>(
-            this,
+        let elements = self.parameter::<FixedArray>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_3::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_803_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1350_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_3::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_464_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1988_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_3::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_722_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1243_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_3::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_686_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_662_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::generate_smi_or_object(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.generate_smi_or_object(
             SearchVariant::Includes,
             context,
             elements,
@@ -4150,51 +3364,51 @@ impl ArrayIncludesSmiOrObjectAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIncludesSmiOrObject(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIncludesSmiOrObjectAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIncludesSmiOrObject".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1344,
+        state.set_initial_debug_information(
+            c"ArrayIncludesSmiOrObject".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1449,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIncludesSmiOrObject);
-        ArrayIncludesSmiOrObjectAssembler::generate_array_includes_smi_or_object_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIncludesSmiOrObject);
+        assembler.generate_array_includes_smi_or_object_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesSmiOrObjectAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_3,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIncludesSmiOrObjectAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIncludesSmiOrObjectAssembler) { ArrayIncludesSmiOrObjectAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIncludesSmiOrObjectAssembler) {
+        ArrayIncludesSmiOrObjectAssembler::destroy(&*this)
+    }
 }
 
 #[cfg(feature = "builtins")]
@@ -4205,37 +3419,31 @@ pub struct ArrayIncludesPackedDoublesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIncludesPackedDoublesAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIncludesPackedDoublesAssembler {
-    pub unsafe fn generate_array_includes_packed_doubles_impl(this: *mut Self) {
-        let elements = Self::parameter::<FixedArrayBase>(
-            this,
+    pub unsafe fn generate_array_includes_packed_doubles_impl(&self) {
+        let elements = self.parameter::<FixedArrayBase>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_12::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1225_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_802_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_12::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1517_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1025_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_12::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_858_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_734_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_12::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1593_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_822_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::return_if_empty(
-            this as *mut ArrayIncludesIndexofAssembler,
-            array_length,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base)),
-        );
-        ArrayIncludesIndexofAssembler::generate_packed_doubles(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.return_if_empty(array_length, TNode::from_t_node_false_read_only(self.false_constant()));
+        self.generate_packed_doubles(
             SearchVariant::Includes,
-            cast!(&raw mut (*this).base.base.base_code_assembler, elements, FixedDoubleArray),
+            cast!(self, elements, FixedArrayBase, FixedDoubleArray),
             search_element,
             array_length,
             from_index,
@@ -4243,44 +3451,42 @@ impl ArrayIncludesPackedDoublesAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIncludesPackedDoubles(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIncludesPackedDoublesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIncludesPackedDoubles".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1355,
+        state.set_initial_debug_information(
+            c"ArrayIncludesPackedDoubles".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1460,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIncludesPackedDoubles);
-        ArrayIncludesPackedDoublesAssembler::generate_array_includes_packed_doubles_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIncludesPackedDoubles);
+        assembler.generate_array_includes_packed_doubles_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesPackedDoublesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_12,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
@@ -4288,7 +3494,7 @@ impl ArrayIncludesPackedDoublesAssembler {
 impl rt::Destroy for ArrayIncludesPackedDoublesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayIncludesPackedDoublesAssembler) {
-        ArrayIncludesPackedDoublesAssembler::destroy(this)
+        ArrayIncludesPackedDoublesAssembler::destroy(&*this)
     }
 }
 
@@ -4300,37 +3506,31 @@ pub struct ArrayIncludesHoleyDoublesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIncludesHoleyDoublesAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesAssembler {
-    pub unsafe fn generate_array_includes_holey_doubles_impl(this: *mut Self) {
-        let elements = Self::parameter::<FixedArrayBase>(
-            this,
+    pub unsafe fn generate_array_includes_holey_doubles_impl(&self) {
+        let elements = self.parameter::<FixedArrayBase>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_11::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_534_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1149_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_11::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_844_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1403_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_11::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1289_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_989_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_11::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_293_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_426_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::return_if_empty(
-            this as *mut ArrayIncludesIndexofAssembler,
-            array_length,
-            TNode::from_t_node_false_read_only(CodeStubAssembler::false_constant(&raw mut (*this).base.base)),
-        );
-        ArrayIncludesIndexofAssembler::generate_holey_doubles(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.return_if_empty(array_length, TNode::from_t_node_false_read_only(self.false_constant()));
+        self.generate_holey_doubles(
             SearchVariant::Includes,
-            cast!(&raw mut (*this).base.base.base_code_assembler, elements, FixedDoubleArray),
+            cast!(self, elements, FixedArrayBase, FixedDoubleArray),
             search_element,
             array_length,
             from_index,
@@ -4338,44 +3538,42 @@ impl ArrayIncludesHoleyDoublesAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIncludesHoleyDoubles(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIncludesHoleyDoublesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIncludesHoleyDoubles".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1366,
+        state.set_initial_debug_information(
+            c"ArrayIncludesHoleyDoubles".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1471,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIncludesHoleyDoubles);
-        ArrayIncludesHoleyDoublesAssembler::generate_array_includes_holey_doubles_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIncludesHoleyDoubles);
+        assembler.generate_array_includes_holey_doubles_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIncludesHoleyDoublesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_11,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
@@ -4383,7 +3581,7 @@ impl ArrayIncludesHoleyDoublesAssembler {
 impl rt::Destroy for ArrayIncludesHoleyDoublesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayIncludesHoleyDoublesAssembler) {
-        ArrayIncludesHoleyDoublesAssembler::destroy(this)
+        ArrayIncludesHoleyDoublesAssembler::destroy(&*this)
     }
 }
 
@@ -4396,56 +3594,44 @@ pub struct ArrayIndexOfAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIndexOfAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIndexOfAssembler {
-    pub unsafe fn generate_array_index_of_impl(this: *mut Self) {
-        let argc = CodeAssembler::change_int32_to_int_ptr(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node_int32_t(Self::unchecked_parameter(
-                this,
+    pub unsafe fn generate_array_index_of_impl(&self) {
+        let argc =
+            self.change_int32_to_int_ptr(TNode::from_t_node_int32_t(self.unchecked_parameter(
                 BuiltinArrayIncludesInterfaceDescriptorParameterIndices_65::JSActualArgumentsCount,
-            )),
-        );
-        let context = Self::parameter(
-            this,
+            )));
+        let context = self.parameter(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_65::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_669_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1163_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::generate(
-            this as *mut ArrayIncludesIndexofAssembler,
-            SearchVariant::IndexOf,
-            argc,
-            context,
-        );
+        self.generate(SearchVariant::IndexOf, argc, context);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIndexOf(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/ecma262/#sec-array.prototype.indexof
         rt::object!(assembler = ArrayIndexOfAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIndexOf".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1378,
-        );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIndexOf);
-        ArrayIndexOfAssembler::generate_array_index_of_impl(assembler);
+        state.set_initial_debug_information(c"ArrayIndexOf".p(), c"../../src/builtins/builtins-array-gen.cc".p(), 1483);
+        assembler.emit_builtin_prolog(builtin::ArrayIndexOf);
+        assembler.generate_array_index_of_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIndexOfAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
         // https://tc39.es/ecma262/#sec-array.prototype.indexof
     }
 }
@@ -4453,7 +3639,7 @@ impl ArrayIndexOfAssembler {
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIndexOfAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIndexOfAssembler) { ArrayIndexOfAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIndexOfAssembler) { ArrayIndexOfAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -4464,35 +3650,32 @@ pub struct ArrayIndexOfSmiAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIndexOfSmiAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIndexOfSmiAssembler {
-    pub unsafe fn generate_array_index_of_smi_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_array_index_of_smi_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_4::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_182_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1024_VALUE.p() }),
         );
-        let elements = Self::parameter::<FixedArray>(
-            this,
+        let elements = self.parameter::<FixedArray>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_4::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1223_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_107_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_4::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_692_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_773_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_4::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_729_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2100_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_4::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1920_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1711_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::generate_smi_or_object(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.generate_smi_or_object(
             SearchVariant::IndexOf,
             context,
             elements,
@@ -4504,51 +3687,49 @@ impl ArrayIndexOfSmiAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIndexOfSmi(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIndexOfSmiAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIndexOfSmi".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1386,
+        state.set_initial_debug_information(
+            c"ArrayIndexOfSmi".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1491,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIndexOfSmi);
-        ArrayIndexOfSmiAssembler::generate_array_index_of_smi_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIndexOfSmi);
+        assembler.generate_array_index_of_smi_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIndexOfSmiAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_4,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIndexOfSmiAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIndexOfSmiAssembler) { ArrayIndexOfSmiAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIndexOfSmiAssembler) { ArrayIndexOfSmiAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -4559,35 +3740,32 @@ pub struct ArrayIndexOfSmiOrObjectAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIndexOfSmiOrObjectAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIndexOfSmiOrObjectAssembler {
-    pub unsafe fn generate_array_index_of_smi_or_object_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_array_index_of_smi_or_object_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_5::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_356_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_478_VALUE.p() }),
         );
-        let elements = Self::parameter::<FixedArray>(
-            this,
+        let elements = self.parameter::<FixedArray>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_5::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_483_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_620_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_5::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1116_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1449_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_5::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_404_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1028_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_5::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_507_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_87_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::generate_smi_or_object(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.generate_smi_or_object(
             SearchVariant::IndexOf,
             context,
             elements,
@@ -4599,51 +3777,49 @@ impl ArrayIndexOfSmiOrObjectAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIndexOfSmiOrObject(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIndexOfSmiOrObjectAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIndexOfSmiOrObject".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1397,
+        state.set_initial_debug_information(
+            c"ArrayIndexOfSmiOrObject".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1502,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIndexOfSmiOrObject);
-        ArrayIndexOfSmiOrObjectAssembler::generate_array_index_of_smi_or_object_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIndexOfSmiOrObject);
+        assembler.generate_array_index_of_smi_or_object_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIndexOfSmiOrObjectAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_5,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIndexOfSmiOrObjectAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIndexOfSmiOrObjectAssembler) { ArrayIndexOfSmiOrObjectAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIndexOfSmiOrObjectAssembler) { ArrayIndexOfSmiOrObjectAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
@@ -4654,40 +3830,31 @@ pub struct ArrayIndexOfPackedDoublesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIndexOfPackedDoublesAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIndexOfPackedDoublesAssembler {
-    pub unsafe fn generate_array_index_of_packed_doubles_impl(this: *mut Self) {
-        let elements = Self::parameter::<FixedArrayBase>(
-            this,
+    pub unsafe fn generate_array_index_of_packed_doubles_impl(&self) {
+        let elements = self.parameter::<FixedArrayBase>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_14::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1027_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1155_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_14::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_716_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1395_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_14::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1023_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1720_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_14::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1606_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2004_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::return_if_empty(
-            this as *mut ArrayIncludesIndexofAssembler,
-            array_length,
-            TNode::from_t_node_number(CodeAssembler::number_constant(
-                &raw mut (*this).base.base.base_code_assembler,
-                -1.0,
-            )),
-        );
-        ArrayIncludesIndexofAssembler::generate_packed_doubles(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.return_if_empty(array_length, TNode::from_t_node_number(self.number_constant(-1.0)));
+        self.generate_packed_doubles(
             SearchVariant::IndexOf,
-            cast!(&raw mut (*this).base.base.base_code_assembler, elements, FixedDoubleArray),
+            cast!(self, elements, FixedArrayBase, FixedDoubleArray),
             search_element,
             array_length,
             from_index,
@@ -4695,44 +3862,42 @@ impl ArrayIndexOfPackedDoublesAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIndexOfPackedDoubles(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIndexOfPackedDoublesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIndexOfPackedDoubles".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1408,
+        state.set_initial_debug_information(
+            c"ArrayIndexOfPackedDoubles".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1513,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIndexOfPackedDoubles);
-        ArrayIndexOfPackedDoublesAssembler::generate_array_index_of_packed_doubles_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIndexOfPackedDoubles);
+        assembler.generate_array_index_of_packed_doubles_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIndexOfPackedDoublesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_14,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
@@ -4740,7 +3905,7 @@ impl ArrayIndexOfPackedDoublesAssembler {
 impl rt::Destroy for ArrayIndexOfPackedDoublesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayIndexOfPackedDoublesAssembler) {
-        ArrayIndexOfPackedDoublesAssembler::destroy(this)
+        ArrayIndexOfPackedDoublesAssembler::destroy(&*this)
     }
 }
 
@@ -4752,40 +3917,31 @@ pub struct ArrayIndexOfHoleyDoublesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIndexOfHoleyDoublesAssembler, base: ArrayIncludesIndexofAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIndexOfHoleyDoublesAssembler {
-    pub unsafe fn generate_array_index_of_holey_doubles_impl(this: *mut Self) {
-        let elements = Self::parameter::<FixedArrayBase>(
-            this,
+    pub unsafe fn generate_array_index_of_holey_doubles_impl(&self) {
+        let elements = self.parameter::<FixedArrayBase>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_13::Elements,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1747_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_294_VALUE.p() }),
         );
-        let search_element = Self::parameter::<Object>(
-            this,
+        let search_element = self.parameter::<Object>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_13::SearchElement,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_562_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_48_VALUE.p() }),
         );
-        let array_length = Self::parameter::<Smi>(
-            this,
+        let array_length = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_13::Length,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1735_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1657_VALUE.p() }),
         );
-        let from_index = Self::parameter::<Smi>(
-            this,
+        let from_index = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_13::FromIndex,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_545_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_305_VALUE.p() }),
         );
-        ArrayIncludesIndexofAssembler::return_if_empty(
-            this as *mut ArrayIncludesIndexofAssembler,
-            array_length,
-            TNode::from_t_node_number(CodeAssembler::number_constant(
-                &raw mut (*this).base.base.base_code_assembler,
-                -1.0,
-            )),
-        );
-        ArrayIncludesIndexofAssembler::generate_holey_doubles(
-            this as *mut ArrayIncludesIndexofAssembler,
+        self.return_if_empty(array_length, TNode::from_t_node_number(self.number_constant(-1.0)));
+        self.generate_holey_doubles(
             SearchVariant::IndexOf,
-            cast!(&raw mut (*this).base.base.base_code_assembler, elements, FixedDoubleArray),
+            cast!(self, elements, FixedArrayBase, FixedDoubleArray),
             search_element,
             array_length,
             from_index,
@@ -4793,51 +3949,51 @@ impl ArrayIndexOfHoleyDoublesAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ArrayIncludesIndexofAssembler::destroy(this as *mut ArrayIncludesIndexofAssembler);
-    }
+    pub unsafe fn destroy(&self) { ArrayIncludesIndexofAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIndexOfHoleyDoubles(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayIndexOfHoleyDoublesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIndexOfHoleyDoubles".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1419,
+        state.set_initial_debug_information(
+            c"ArrayIndexOfHoleyDoubles".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1524,
         );
-        CodeStubAssembler::emit_builtin_prolog(&raw mut (*assembler).base.base, builtin::ArrayIndexOfHoleyDoubles);
-        ArrayIndexOfHoleyDoublesAssembler::generate_array_index_of_holey_doubles_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIndexOfHoleyDoubles);
+        assembler.generate_array_index_of_holey_doubles_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIndexOfHoleyDoublesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayIncludesIndexofAssembler::construct(this as *mut ArrayIncludesIndexofAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayIncludesIndexofAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_13,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayIndexOfHoleyDoublesAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayIndexOfHoleyDoublesAssembler) { ArrayIndexOfHoleyDoublesAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayIndexOfHoleyDoublesAssembler) {
+        ArrayIndexOfHoleyDoublesAssembler::destroy(&*this)
+    }
 }
 
 /// https://tc39.es/ecma262/#sec-array.prototype.values
@@ -4849,77 +4005,72 @@ pub struct ArrayPrototypeValuesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayPrototypeValuesAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayPrototypeValuesAssembler {
-    pub unsafe fn generate_array_prototype_values_impl(this: *mut Self) {
-        let context = Self::parameter::<NativeContext>(
-            this,
+    pub unsafe fn generate_array_prototype_values_impl(&self) {
+        let context = self.parameter::<NativeContext>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_71::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1062_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_843_VALUE.p() }),
         );
-        let receiver = Self::parameter::<Object>(
-            this,
+        let receiver = self.parameter::<Object>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_71::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1706_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1132_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_js_array_iterator(TorqueGeneratedExportedMacrosAssembler::CreateArrayIterator_2(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+        self.return_(TNode::from_t_node_js_array_iterator(
+            self.base_torque_generated_exported_macros_assembler.CreateArrayIterator_2(
                 context,
-                CodeStubAssembler::to_object_inline(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_native_context(context),
-                    receiver,
-                ),
+                self.to_object_inline(TNode::from_t_node_native_context(context), receiver),
                 IterationKind::Values,
-            )),
-        );
+            ),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayPrototypeValues(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/ecma262/#sec-array.prototype.values
         rt::object!(assembler = ArrayPrototypeValuesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayPrototypeValues".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1431,
+        state.set_initial_debug_information(
+            c"ArrayPrototypeValues".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1536,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayPrototypeValues);
-        ArrayPrototypeValuesAssembler::generate_array_prototype_values_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayPrototypeValues);
+        assembler.generate_array_prototype_values_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayPrototypeValuesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/ecma262/#sec-array.prototype.values
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_71,
         loc: SourceLocation,
     ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-array.prototype.values
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayPrototypeValuesAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayPrototypeValuesAssembler) { ArrayPrototypeValuesAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayPrototypeValuesAssembler) { ArrayPrototypeValuesAssembler::destroy(&*this) }
 }
 
 /// https://tc39.es/ecma262/#sec-array.prototype.entries
@@ -4931,77 +4082,72 @@ pub struct ArrayPrototypeEntriesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayPrototypeEntriesAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayPrototypeEntriesAssembler {
-    pub unsafe fn generate_array_prototype_entries_impl(this: *mut Self) {
-        let context = Self::parameter::<NativeContext>(
-            this,
+    pub unsafe fn generate_array_prototype_entries_impl(&self) {
+        let context = self.parameter::<NativeContext>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_67::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_107_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1666_VALUE.p() }),
         );
-        let receiver = Self::parameter::<Object>(
-            this,
+        let receiver = self.parameter::<Object>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_67::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_839_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_265_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_js_array_iterator(TorqueGeneratedExportedMacrosAssembler::CreateArrayIterator_2(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+        self.return_(TNode::from_t_node_js_array_iterator(
+            self.base_torque_generated_exported_macros_assembler.CreateArrayIterator_2(
                 context,
-                CodeStubAssembler::to_object_inline(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_native_context(context),
-                    receiver,
-                ),
+                self.to_object_inline(TNode::from_t_node_native_context(context), receiver),
                 IterationKind::Entries,
-            )),
-        );
+            ),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayPrototypeEntries(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/ecma262/#sec-array.prototype.entries
         rt::object!(assembler = ArrayPrototypeEntriesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayPrototypeEntries".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1439,
+        state.set_initial_debug_information(
+            c"ArrayPrototypeEntries".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1544,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayPrototypeEntries);
-        ArrayPrototypeEntriesAssembler::generate_array_prototype_entries_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayPrototypeEntries);
+        assembler.generate_array_prototype_entries_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayPrototypeEntriesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/ecma262/#sec-array.prototype.entries
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_67,
         loc: SourceLocation,
     ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-array.prototype.entries
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayPrototypeEntriesAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayPrototypeEntriesAssembler) { ArrayPrototypeEntriesAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayPrototypeEntriesAssembler) { ArrayPrototypeEntriesAssembler::destroy(&*this) }
 }
 
 /// https://tc39.es/ecma262/#sec-array.prototype.keys
@@ -5013,77 +4159,72 @@ pub struct ArrayPrototypeKeysAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayPrototypeKeysAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayPrototypeKeysAssembler {
-    pub unsafe fn generate_array_prototype_keys_impl(this: *mut Self) {
-        let context = Self::parameter::<NativeContext>(
-            this,
+    pub unsafe fn generate_array_prototype_keys_impl(&self) {
+        let context = self.parameter::<NativeContext>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_68::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_466_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1686_VALUE.p() }),
         );
-        let receiver = Self::parameter::<Object>(
-            this,
+        let receiver = self.parameter::<Object>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_68::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_762_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_144_VALUE.p() }),
         );
-        CodeAssembler::return_(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node_js_array_iterator(TorqueGeneratedExportedMacrosAssembler::CreateArrayIterator_2(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+        self.return_(TNode::from_t_node_js_array_iterator(
+            self.base_torque_generated_exported_macros_assembler.CreateArrayIterator_2(
                 context,
-                CodeStubAssembler::to_object_inline(
-                    this as *mut CodeStubAssembler,
-                    TNode::from_t_node_native_context(context),
-                    receiver,
-                ),
+                self.to_object_inline(TNode::from_t_node_native_context(context), receiver),
                 IterationKind::Keys,
-            )),
-        );
+            ),
+        ));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayPrototypeKeys(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/ecma262/#sec-array.prototype.keys
         rt::object!(assembler = ArrayPrototypeKeysAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayPrototypeKeys".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1447,
+        state.set_initial_debug_information(
+            c"ArrayPrototypeKeys".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1552,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayPrototypeKeys);
-        ArrayPrototypeKeysAssembler::generate_array_prototype_keys_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayPrototypeKeys);
+        assembler.generate_array_prototype_keys_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayPrototypeKeysAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/ecma262/#sec-array.prototype.keys
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_68,
         loc: SourceLocation,
     ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-array.prototype.keys
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayPrototypeKeysAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayPrototypeKeysAssembler) { ArrayPrototypeKeysAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayPrototypeKeysAssembler) { ArrayPrototypeKeysAssembler::destroy(&*this) }
 }
 
 /// https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
@@ -5095,28 +4236,27 @@ pub struct ArrayIteratorPrototypeNextAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayIteratorPrototypeNextAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayIteratorPrototypeNextAssembler {
-    pub unsafe fn generate_array_iterator_prototype_next_impl(this: *mut Self) {
-        let method_name: *const i8 = c"Array Iterator.prototype.next".as_ptr();
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_array_iterator_prototype_next_impl(&self) {
+        let method_name = c"Array Iterator.prototype.next".p();
+        let context = self.parameter::<Context>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_66::Context,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_19_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1217_VALUE.p() }),
         );
-        let maybe_iterator = Self::parameter::<Object>(
-            this,
+        let maybe_iterator = self.parameter::<Object>(
             BuiltinArrayIncludesInterfaceDescriptorParameterIndices_66::Receiver,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1761_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1093_VALUE.p() }),
         );
         rt::object!(
             TypedCodeAssemblerVariable<Boolean>,
             var_done = TypedCodeAssemblerVariable::<Boolean>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_BOOLEAN as u8 },
             >(
-                TNode::<Boolean>::from_t_node_true_read_only(CodeStubAssembler::true_constant(
-                    this as *mut CodeStubAssembler
-                )),
-                &raw mut (*this).base.base_code_assembler
+                TNode::<Boolean>::from_t_node_true_read_only(self.true_constant()),
+                self.base_code_assembler.p()
             )
         );
         rt::object!(
@@ -5124,260 +4264,145 @@ impl ArrayIteratorPrototypeNextAssembler {
             var_value = TypedCodeAssemblerVariable::<Object>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
             >(
-                TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler
-                )),
-                &raw mut (*this).base.base_code_assembler
+                TNode::<Object>::from_t_node_undefined_read_only(self.undefined_constant()),
+                self.base_code_assembler.p()
             )
         );
         rt::object!(
-            allocate_entry_if_needed = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            allocate_entry_if_needed =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            allocate_iterator_result = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            allocate_iterator_result =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_typedarray = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_typedarray =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_other = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            if_other = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         rt::object!(
-            if_array = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_array = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
         rt::object!(
-            if_generic = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            if_generic = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         rt::object!(
-            set_done = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::Deferred
-            )
+            set_done = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
         );
         // If O does not have all of the internal slots of an Array Iterator Instance
         // (22.1.5.3), throw a type_error exception
-        CodeStubAssembler::throw_if_not_instance_type(
-            this as *mut CodeStubAssembler,
-            context,
-            maybe_iterator,
-            instance_types::JS_ARRAY_ITERATOR_TYPE,
-            method_name,
-        );
-        let iterator = cast!(&raw mut (*this).base.base_code_assembler, maybe_iterator, JSArrayIterator);
+        self.throw_if_not_instance_type(context, maybe_iterator, instance_types::JS_ARRAY_ITERATOR_TYPE, method_name);
+        let iterator = cast!(self, maybe_iterator, Object, JSArrayIterator);
         // Let a be O.[[IteratedObject]].
-        let array = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayIteratorIteratedObject(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            iterator,
-        );
+        let array = self.base_torque_generated_exported_macros_assembler.LoadJSArrayIteratorIteratedObject(iterator);
         // Let index be O.[[ArrayIteratorNextIndex]].
-        let index = TorqueGeneratedExportedMacrosAssembler::LoadJSArrayIteratorNextIndex(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            iterator,
-        );
+        let index = self.base_torque_generated_exported_macros_assembler.LoadJSArrayIteratorNextIndex(iterator);
         rt::object!(
             TypedCodeAssemblerVariable<Number>,
             var_max_length = TypedCodeAssemblerVariable::<Number>::construct_with_initial_value::<
                 { PHI_MACHINE_REPRESENTATION_OF_NUMBER as u8 },
-            >(
-                CodeAssembler::number_constant(&raw mut (*this).base.base_code_assembler, MAX_SAFE_INTEGER),
-                &raw mut (*this).base.base_code_assembler
-            )
+            >(self.number_constant(MAX_SAFE_INTEGER), self.base_code_assembler.p())
         );
         // Dispatch based on the type of the {array}.
-        let array_map =
-            CodeStubAssembler::load_map(this as *mut CodeStubAssembler, TNode::from_t_node_js_receiver(array));
-        let array_type = CodeStubAssembler::load_map_instance_type(this as *mut CodeStubAssembler, array_map);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_uint16_t(array_type),
-                instance_types::JS_ARRAY_TYPE as i32,
-            )),
+        let array_map = self.load_map(TNode::from_t_node_js_receiver(array));
+        let array_type = self.load_map_instance_type(array_map);
+        self.goto_if(
+            TNode::from_t_node(
+                self.instance_type_equal(TNode::from_t_node_uint16_t(array_type), instance_types::JS_ARRAY_TYPE as i32),
+            ),
             if_array,
             GotoHint::None,
         );
-        CodeStubAssembler::goto_if_number_greater_than_or_equal(
-            this as *mut CodeStubAssembler,
-            index,
-            TypedCodeAssemblerVariable::value(var_max_length),
-            allocate_iterator_result,
-        );
+        self.goto_if_number_greater_than_or_equal(index, var_max_length.value(), allocate_iterator_result);
         // For performance we don't check against the detached instance type here, as
         // this is a very uncommon case. Instead it will be handled in if_oob.
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_typed_array_instance_type_maybe_false_if_detached(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_uint16_t(array_type),
-            )),
+        self.branch_integral_t(
+            TNode::from_t_node(
+                self.is_js_typed_array_instance_type_maybe_false_if_detached(TNode::from_t_node_uint16_t(array_type)),
+            ),
             if_typedarray,
             if_other,
             BranchHint::None,
         );
         rt::object!(
-            if_detached_typed_array = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            if_detached_typed_array =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_array);
+        self.bind(if_array);
         {
             // If {array} is a JSArray, then the {index} must be in Unsigned32 range.
-            TypedCodeAssemblerVariable::assign(
-                var_max_length,
-                CodeAssembler::number_constant(&raw mut (*this).base.base_code_assembler, MAX_UINT32 as f64),
-            );
+            var_max_length.assign(self.number_constant(MAX_UINT32 as f64));
             // Check that the {index} is within range for the {array}. We handle all
             // kinds of JSArray's here, so we do the computation on Uint32.
-            let index32 =
-                CodeStubAssembler::change_non_negative_number_to_uint32(this as *mut CodeStubAssembler, index);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint32_greater_than_or_equal(
-                    &raw mut (*this).base.base_code_assembler,
+            let index32 = self.change_non_negative_number_to_uint32(index);
+            self.goto_if(
+                TNode::from_t_node(self.uint32_greater_than_or_equal(
                     TNode::from_t_node_uint32_t(index32),
-                    TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        MAX_UINT32,
-                    )),
+                    TNode::from_t_node_uint32_t(self.uint32_constant(MAX_UINT32)),
                 )),
                 allocate_iterator_result,
                 GotoHint::None,
             );
-            let length32 = CodeStubAssembler::change_non_negative_number_to_uint32(
-                this as *mut CodeStubAssembler,
-                TorqueGeneratedExportedMacrosAssembler::LoadJSArrayLength(
-                    &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-                    cast!(&raw mut (*this).base.base_code_assembler, array, JSArray),
-                ),
+            let length32 = self.change_non_negative_number_to_uint32(
+                self.base_torque_generated_exported_macros_assembler
+                    .LoadJSArrayLength(cast!(self, array, JSReceiver, JSArray)),
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::uint32_less_than(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_uint32_t(index32),
-                    TNode::from_t_node_uint32_t(length32),
-                )),
+            self.goto_if_not(
+                TNode::from_t_node(
+                    self.uint32_less_than(TNode::from_t_node_uint32_t(index32), TNode::from_t_node_uint32_t(length32)),
+                ),
                 set_done,
                 GotoHint::None,
             );
-            TorqueGeneratedExportedMacrosAssembler::StoreJSArrayIteratorNextIndex(
-                &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+            self.base_torque_generated_exported_macros_assembler.StoreJSArrayIteratorNextIndex(
                 iterator,
-                CodeStubAssembler::change_uint32_to_tagged(
-                    this as *mut CodeStubAssembler,
-                    CodeAssembler::uint32_add(
-                        &raw mut (*this).base.base_code_assembler,
-                        index32,
-                        CodeAssembler::uint32_constant(&raw mut (*this).base.base_code_assembler, 1),
-                    ),
-                ),
+                self.change_uint32_to_tagged(self.uint32_add(index32, self.uint32_constant(1))),
             );
-            TypedCodeAssemblerVariable::assign(
-                var_done,
-                TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                    this as *mut CodeStubAssembler,
-                )),
-            );
-            TypedCodeAssemblerVariable::assign(var_value, TNode::<Object>::from_t_node_number(index));
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
-                        this as *mut CodeStubAssembler,
+            var_done.assign(TNode::<Boolean>::from_t_node_false_read_only(self.false_constant()));
+            var_value.assign(TNode::<Object>::from_t_node_number(index));
+            self.goto_if(
+                TNode::from_t_node(self.word32_equal_word32_t(
+                    TNode::from_t_node_int32_t(self.load_and_untag_to_word32_object_field(
                         TNode::from_t_node_js_array_iterator(iterator),
                         offset_of!(JSArrayIterator, kind) as i32,
                     )),
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                        &raw mut (*this).base.base_code_assembler,
-                        IterationKind::Keys as i32,
-                    )),
+                    TNode::from_t_node_int32_t(self.int32_constant(IterationKind::Keys as i32)),
                 )),
                 allocate_iterator_result,
                 GotoHint::None,
             );
             rt::object!(
-                if_hole = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base_code_assembler,
-                    CodeAssemblerLabelType::Deferred
-                )
+                if_hole = CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::Deferred)
             );
-            let elements_kind = CodeStubAssembler::load_map_elements_kind(this as *mut CodeStubAssembler, array_map);
-            let elements = CodeStubAssembler::load_elements(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, array, JSObject),
-            );
-            CodeStubAssembler::goto_if_force_slow_path(this as *mut CodeStubAssembler, if_generic);
-            TypedCodeAssemblerVariable::assign(
-                var_value,
-                CodeStubAssembler::load_fixed_array_base_element_as_tagged(
-                    this as *mut CodeStubAssembler,
-                    elements,
-                    CodeAssembler::signed_word_t(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
-                            &raw mut (*this).base.base_code_assembler,
-                            TNode::from_t_node_uint32_t(index32),
-                        )),
-                    ),
-                    elements_kind,
-                    if_generic,
-                    if_hole,
-                ),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocate_entry_if_needed);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_hole);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_no_elements_protector_cell_invalid(
-                    this as *mut CodeStubAssembler,
+            let elements_kind = self.load_map_elements_kind(array_map);
+            let elements = self.load_elements(cast!(self, array, JSReceiver, JSObject));
+            self.goto_if_force_slow_path(if_generic);
+            var_value.assign(self.load_fixed_array_base_element_as_tagged(
+                elements,
+                self.signed_word_t(TNode::from_t_node_uint_ptr_t(
+                    self.change_uint32_to_word(TNode::from_t_node_uint32_t(index32)),
                 )),
+                elements_kind,
+                if_generic,
+                if_hole,
+            ));
+            self.goto(allocate_entry_if_needed);
+            self.bind(if_hole);
+            self.goto_if(TNode::from_t_node(self.is_no_elements_protector_cell_invalid()), if_generic, GotoHint::None);
+            self.goto_if_not(
+                TNode::from_t_node(self.is_prototype_initial_array_prototype(context, array_map)),
                 if_generic,
                 GotoHint::None,
             );
-            CodeAssembler::goto_if_not(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_prototype_initial_array_prototype(
-                    this as *mut CodeStubAssembler,
-                    context,
-                    array_map,
-                )),
-                if_generic,
-                GotoHint::None,
-            );
-            TypedCodeAssemblerVariable::assign(
-                var_value,
-                TNode::<Object>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler,
-                )),
-            );
-            CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocate_entry_if_needed);
+            var_value.assign(TNode::<Object>::from_t_node_undefined_read_only(self.undefined_constant()));
+            self.goto(allocate_entry_if_needed);
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_other);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::instance_type_equal(
-                this as *mut CodeStubAssembler,
+        self.bind(if_other);
+        self.goto_if(
+            TNode::from_t_node(self.instance_type_equal(
                 TNode::from_t_node_uint16_t(array_type),
                 instance_types::JS_DETACHED_TYPED_ARRAY_TYPE as i32,
             )),
@@ -5387,61 +4412,38 @@ impl ArrayIteratorPrototypeNextAssembler {
         // We cannot enter here with either JSArray's or JSTypedArray's.
         // Check that the {index} is within the bounds of the {array}s "length".
         let length = cast!(
-            &raw mut (*this).base.base_code_assembler,
-            CodeAssembler::call_builtin_with_arg(
-                &raw mut (*this).base.base_code_assembler,
+            self,
+            self.call_builtin_with_arg::<Object, JSAny>(
                 builtin::ToLength,
                 TNode::from_t_node_context(context),
-                CodeStubAssembler::get_property(
-                    this as *mut CodeStubAssembler,
+                self.get_property(
                     context,
                     TNode::from_t_node_js_receiver(array),
-                    Handle::from_handle(FactoryBase::<Factory>::length_string(CodeAssembler::factory(
-                        &raw const (*this).base.base_code_assembler
-                    )
-                        as *mut FactoryBase<Factory>))
+                    Handle_2::from_handle(self.factory().length_string())
                 )
             ),
+            Object,
             Number
         );
-        CodeStubAssembler::goto_if_number_greater_than_or_equal(
-            this as *mut CodeStubAssembler,
-            index,
-            length,
-            set_done,
-        );
+        self.goto_if_number_greater_than_or_equal(index, length, set_done);
         // Detached typed array must have length 0.
-        TorqueGeneratedExportedMacrosAssembler::StoreJSArrayIteratorNextIndex(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            iterator,
-            CodeStubAssembler::number_inc(this as *mut CodeStubAssembler, index),
-        );
-        TypedCodeAssemblerVariable::assign(
-            var_done,
-            TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        TypedCodeAssemblerVariable::assign(var_value, TNode::<Object>::from_t_node_number(index));
-        CodeAssembler::branch_integral_t(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
-                    this as *mut CodeStubAssembler,
+        self.base_torque_generated_exported_macros_assembler
+            .StoreJSArrayIteratorNextIndex(iterator, self.number_inc(index));
+        var_done.assign(TNode::<Boolean>::from_t_node_false_read_only(self.false_constant()));
+        var_value.assign(TNode::<Object>::from_t_node_number(index));
+        self.branch_integral_t(
+            TNode::from_t_node(self.word32_equal_word32_t(
+                TNode::from_t_node_int32_t(self.load_and_untag_to_word32_object_field(
                     TNode::from_t_node_js_array_iterator(iterator),
                     offset_of!(JSArrayIterator, kind) as i32,
                 )),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    IterationKind::Keys as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(IterationKind::Keys as i32)),
             )),
             allocate_iterator_result,
             if_generic,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, set_done);
+        self.bind(set_done);
         // Change the [[ArrayIteratorNextIndex]] such that the {iterator} will
         // never produce values anymore, because it will always fail the bounds
         // check. Note that this is different from what the specification does,
@@ -5456,45 +4458,33 @@ impl ArrayIteratorPrototypeNextAssembler {
         // And TypedArray does have JSArrayBuffer::kMaxSafeInteger also. For other
         // JSReceiver's we have to use kMaxSafeInteger, since the "length" can
         // be any arbitrary value in the safe integer range.
-        TorqueGeneratedExportedMacrosAssembler::StoreJSArrayIteratorNextIndex(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            iterator,
-            TypedCodeAssemblerVariable::value(var_max_length),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocate_iterator_result);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_generic);
-        TypedCodeAssemblerVariable::assign(
-            var_value,
-            TNode::<Object>::from_t_node_js_any(CodeStubAssembler::get_property_object(
-                this as *mut CodeStubAssembler,
-                context,
-                TNode::from_t_node_js_receiver(array),
-                TNode::from_t_node_number(index),
-            )),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocate_entry_if_needed);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_typedarray);
+        self.base_torque_generated_exported_macros_assembler
+            .StoreJSArrayIteratorNextIndex(iterator, var_max_length.value());
+        self.goto(allocate_iterator_result);
+        self.bind(if_generic);
+        var_value.assign(TNode::<Object>::from_t_node_js_any(self.get_property_object(
+            context,
+            TNode::from_t_node_js_receiver(array),
+            TNode::from_t_node_number(index),
+        )));
+        self.goto(allocate_entry_if_needed);
+        self.bind(if_typedarray);
         // Overflowing uintptr range also means end of iteration.
-        let index_uintptr = TorqueGeneratedExportedMacrosAssembler::ChangeSafeIntegerNumberToUintPtr(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
-            index,
-            allocate_iterator_result,
-        );
+        let index_uintptr = self
+            .base_torque_generated_exported_macros_assembler
+            .ChangeSafeIntegerNumberToUintPtr(index, allocate_iterator_result);
         // If we go outside of the {length}, we don't need to update the
         // [[ArrayIteratorNextIndex]] anymore, since a JSTypedArray's
         // length cannot change anymore, so this {iterator} will never
         // produce values again anyways.
-        let length = CodeStubAssembler::load_js_typed_array_length_and_validate(
-            this as *mut CodeStubAssembler,
-            cast!(&raw mut (*this).base.base_code_assembler, array, JSTypedArray),
+        let length = self.load_js_typed_array_length_and_validate(
+            cast!(self, array, JSReceiver, JSTypedArray),
             TypedArrayAccessMode::Read,
             if_detached_typed_array,
-            optional::from_nullopt_t(NULLOPT),
+            optional_3::from_nullopt_t(NULLOPT),
         );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint_ptr_less_than(
-                &raw mut (*this).base.base_code_assembler,
+        self.goto_if_not(
+            TNode::from_t_node(self.uint_ptr_less_than(
                 TNode::from_t_node_uint_ptr_t(index_uintptr),
                 TNode::from_t_node_uint_ptr_t(length),
             )),
@@ -5503,140 +4493,90 @@ impl ArrayIteratorPrototypeNextAssembler {
         );
         // TODO(v8:4153): Consider storing next index as uintptr. Update this and
         // the relevant TurboFan code.
-        TorqueGeneratedExportedMacrosAssembler::StoreJSArrayIteratorNextIndex(
-            &raw mut (*this).base.base_torque_generated_exported_macros_assembler,
+        self.base_torque_generated_exported_macros_assembler.StoreJSArrayIteratorNextIndex(
             iterator,
-            CodeStubAssembler::change_uint_ptr_to_tagged(
-                this as *mut CodeStubAssembler,
-                CodeAssembler::uint_ptr_add(
-                    &raw mut (*this).base.base_code_assembler,
-                    index_uintptr,
-                    CodeAssembler::uint_ptr_constant(&raw mut (*this).base.base_code_assembler, 1),
-                ),
-            ),
+            self.change_uint_ptr_to_tagged(self.uint_ptr_add(index_uintptr, self.uint_ptr_constant(1))),
         );
-        TypedCodeAssemblerVariable::assign(
-            var_done,
-            TNode::<Boolean>::from_t_node_false_read_only(CodeStubAssembler::false_constant(
-                this as *mut CodeStubAssembler,
-            )),
-        );
-        TypedCodeAssemblerVariable::assign(var_value, TNode::<Object>::from_t_node_number(index));
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
-                    this as *mut CodeStubAssembler,
+        var_done.assign(TNode::<Boolean>::from_t_node_false_read_only(self.false_constant()));
+        var_value.assign(TNode::<Object>::from_t_node_number(index));
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
+                TNode::from_t_node_int32_t(self.load_and_untag_to_word32_object_field(
                     TNode::from_t_node_js_array_iterator(iterator),
                     offset_of!(JSArrayIterator, kind) as i32,
                 )),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    IterationKind::Keys as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(IterationKind::Keys as i32)),
             )),
             allocate_iterator_result,
             GotoHint::None,
         );
-        let elements_kind = CodeStubAssembler::load_map_elements_kind(this as *mut CodeStubAssembler, array_map);
-        let data_ptr = CodeStubAssembler::load_js_typed_array_data_ptr(
-            this as *mut CodeStubAssembler,
-            cast!(&raw mut (*this).base.base_code_assembler, array, JSTypedArray),
-        );
-        TypedCodeAssemblerVariable::assign(
-            var_value,
-            TNode::<Object>::from_t_node_numeric(CodeStubAssembler::load_fixed_typed_array_element_as_tagged_int32_t(
-                this as *mut CodeStubAssembler,
-                data_ptr,
-                index_uintptr,
-                elements_kind,
-            )),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, allocate_entry_if_needed);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, if_detached_typed_array);
-        CodeStubAssembler::throw_type_error(
-            this as *mut CodeStubAssembler,
-            context,
-            MessageTemplate::TypedArrayValidateErrorOperation,
-            method_name,
-            ptr::null(),
-        );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, allocate_entry_if_needed);
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base_code_assembler,
-                TNode::from_t_node_int32_t(CodeStubAssembler::load_and_untag_to_word32_object_field(
-                    this as *mut CodeStubAssembler,
+        let elements_kind = self.load_map_elements_kind(array_map);
+        let data_ptr = self.load_js_typed_array_data_ptr(cast!(self, array, JSReceiver, JSTypedArray));
+        var_value.assign(TNode::<Object>::from_t_node_numeric(self.load_fixed_typed_array_element_as_tagged_int32_t(
+            data_ptr,
+            index_uintptr,
+            elements_kind,
+        )));
+        self.goto(allocate_entry_if_needed);
+        self.bind(if_detached_typed_array);
+        self.throw_type_error(context, MessageTemplate::TypedArrayValidateErrorOperation, method_name, Ptr::null());
+        self.bind(allocate_entry_if_needed);
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
+                TNode::from_t_node_int32_t(self.load_and_untag_to_word32_object_field(
                     TNode::from_t_node_js_array_iterator(iterator),
                     offset_of!(JSArrayIterator, kind) as i32,
                 )),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base_code_assembler,
-                    IterationKind::Values as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(IterationKind::Values as i32)),
             )),
             allocate_iterator_result,
             GotoHint::None,
         );
-        let result = CodeStubAssembler::allocate_js_iterator_result_for_entry(
-            this as *mut CodeStubAssembler,
-            context,
-            TNode::from_t_node_number(index),
-            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
-        );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_object(result));
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, allocate_iterator_result);
-        let result = CodeStubAssembler::allocate_js_iterator_result(
-            this as *mut CodeStubAssembler,
-            context,
-            TypedCodeAssemblerVariable::<Object>::value_object(var_value),
-            TypedCodeAssemblerVariable::value(var_done),
-        );
-        CodeAssembler::return_(&raw mut (*this).base.base_code_assembler, TNode::from_t_node_js_object(result));
+        let result =
+            self.allocate_js_iterator_result_for_entry(context, TNode::from_t_node_number(index), var_value.value());
+        self.return_(TNode::from_t_node_js_object(result));
+        self.bind(allocate_iterator_result);
+        let result = self.allocate_js_iterator_result(context, var_value.value(), var_done.value());
+        self.return_(TNode::from_t_node_js_object(result));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayIteratorPrototypeNext(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
         rt::object!(assembler = ArrayIteratorPrototypeNextAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayIteratorPrototypeNext".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1455,
+        state.set_initial_debug_information(
+            c"ArrayIteratorPrototypeNext".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1560,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayIteratorPrototypeNext,
-        );
-        ArrayIteratorPrototypeNextAssembler::generate_array_iterator_prototype_next_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayIteratorPrototypeNext);
+        assembler.generate_array_iterator_prototype_next_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayIteratorPrototypeNextAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        CodeStubAssembler::construct(self, state);
         // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: BuiltinArrayIncludesInterfaceDescriptorParameterIndices_66,
         loc: SourceLocation,
     ) -> TNode<T> {
         // https://tc39.es/ecma262/#sec-%arrayiteratorprototype%.next
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
@@ -5644,7 +4584,7 @@ impl ArrayIteratorPrototypeNextAssembler {
 impl rt::Destroy for ArrayIteratorPrototypeNextAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayIteratorPrototypeNextAssembler) {
-        ArrayIteratorPrototypeNextAssembler::destroy(this)
+        ArrayIteratorPrototypeNextAssembler::destroy(&*this)
     }
 }
 
@@ -5656,44 +4596,39 @@ pub struct ArrayConstructorAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayConstructorAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayConstructorAssembler {
-    pub unsafe fn generate_array_constructor_impl(this: *mut Self) {
+    pub unsafe fn generate_array_constructor_impl(&self) {
         // This is a trampoline to ArrayConstructorImpl which just adds
         // allocation_site parameter value and sets new_target if necessary.
-        let context = Self::parameter::<Context>(
-            this,
+        let context = self.parameter::<Context>(
             JSTrampolineDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1743_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_231_VALUE.p() }),
         );
-        let function = Self::parameter::<JSFunction>(
-            this,
+        let function = self.parameter::<JSFunction>(
             JSTrampolineDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1859_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_402_VALUE.p() }),
         );
-        let mut new_target = Self::parameter::<Object>(
-            this,
+        let mut new_target = self.parameter::<Object>(
             JSTrampolineDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_60_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1069_VALUE.p() }),
         );
-        let argc = Self::unchecked_parameter(this, JSTrampolineDescriptorParameterIndices::ActualArgumentsCount);
+        let argc = self.unchecked_parameter(JSTrampolineDescriptorParameterIndices::ActualArgumentsCount);
         // If new_target is undefined, then this is the 'Call' case, so set new_target
         // to function.
-        new_target = CodeStubAssembler::select_constant::<_, { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-            this as *mut CodeStubAssembler,
-            CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+        new_target = self.select_constant::<Object, { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
+            self.is_undefined(
                 new_target,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1781_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1704_VALUE.p() }),
             ),
             TNode::<Object>::from_t_node_js_function(function),
             new_target,
         );
         // Run the native code for the Array function called as a normal function.
-        let no_gc_site = TNode::<Oddball>::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-            this as *mut CodeStubAssembler,
-        ));
-        CodeAssembler::tail_call_builtin_with_4_args(
-            this as *mut CodeAssembler,
+        let no_gc_site = TNode::<Oddball>::from_t_node_undefined_read_only(self.undefined_constant());
+        self.tail_call_builtin_with_4_args::<JSFunction, Object, Int32T, Oddball>(
             builtin::ArrayConstructorImpl,
             TNode::from_t_node_context(context),
             function,
@@ -5704,59 +4639,57 @@ impl ArrayConstructorAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayConstructor(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayConstructorAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayConstructor".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1656,
+        state.set_initial_debug_information(
+            c"ArrayConstructor".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1761,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayConstructor);
-        ArrayConstructorAssembler::generate_array_constructor_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayConstructor);
+        assembler.generate_array_constructor_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayConstructorAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: JSTrampolineDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(this as *mut CodeAssembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayConstructorAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayConstructorAssembler) { ArrayConstructorAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayConstructorAssembler) { ArrayConstructorAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayBuiltinsAssembler {
     pub unsafe fn tail_call_array_constructor_stub(
-        this: *mut Self,
-        callable: *const Callable,
+        &self,
+        callable: Ptr<Callable>,
         context: TNode<Context>,
         target: TNode<JSFunction>,
         allocation_site_or_undefined: TNode<HeapObject>,
         argc: TNode<Int32T>,
     ) {
-        let code = CodeAssembler::heap_constant_no_hole(this as *mut CodeAssembler, (*callable).code());
+        let code = self.heap_constant_no_hole::<Code, Handle_2<Code>>(callable.code());
         // We are going to call here ArrayNoArgumentsConstructor or
         // ArraySingleArgumentsConstructor which in addition to the register arguments
         // also expect some number of arguments on the expression stack.
@@ -5771,9 +4704,8 @@ impl ArrayBuiltinsAssembler {
         // pops the current frame but leaves all the incoming JS arguments on the
         // expression stack so that the target builtin can still find them where it
         // expects.
-        CodeAssembler::tail_call_stub_with_3_args(
-            this as *mut CodeAssembler,
-            &ArrayNArgumentsConstructorDescriptor::new().base.base,
+        self.tail_call_stub_with_3_args::<JSFunction, HeapObject, Int32T>(
+            Ptr::to(&mut ArrayNArgumentsConstructorDescriptor::new().base.base),
             code,
             TNode::from_t_node_context(context),
             target,
@@ -5783,36 +4715,27 @@ impl ArrayBuiltinsAssembler {
     }
 
     pub unsafe fn create_array_dispatch_no_argument(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         target: TNode<JSFunction>,
         argc: TNode<Int32T>,
         mode: AllocationSiteOverrideMode,
-        mut allocation_site: optional<TNode<AllocationSite>>,
+        allocation_site: optional_3<TNode<AllocationSite>>,
     ) {
         if matches!(mode, AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES) {
-            let callable = CodeFactory::array_no_argument_constructor(
-                CodeAssembler::isolate(this as *const CodeAssembler),
-                get_initial_fast_elements_kind(),
-                mode,
-            );
-            Self::tail_call_array_constructor_stub(
-                this,
-                &raw const callable,
+            let callable =
+                CodeFactory::array_no_argument_constructor(self.isolate(), get_initial_fast_elements_kind(), mode);
+            self.tail_call_array_constructor_stub(
+                callable.p(),
                 context,
                 target,
-                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_undefined_read_only(self.undefined_constant()),
                 argc,
             );
         } else {
             rt::dcheck!(matches!(mode, AllocationSiteOverrideMode::DONT_OVERRIDE));
             // DCHECK(allocation_site);
-            let elements_kind = CodeStubAssembler::load_elements_kind_allocation_site(
-                this as *mut CodeStubAssembler,
-                *optional::deref_mut(&raw mut allocation_site),
-            );
+            let elements_kind = self.load_elements_kind_allocation_site(*allocation_site.deref_mut_2());
             // TODO(ishell): Compute the builtin index dynamically instead of
             // iterating over all expected elements kinds.
             let last_index = get_sequence_index_from_fast_elements_kind(ElementsKind::TERMINAL_FAST_ELEMENTS_KIND);
@@ -5820,83 +4743,57 @@ impl ArrayBuiltinsAssembler {
             while i <= last_index {
                 {
                     rt::object!(
-                        next = CodeAssemblerLabel::construct(
-                            this as *mut CodeAssembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
+                        next = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
                     );
                     let kind = get_fast_elements_kind_from_sequence_index(i);
-                    CodeAssembler::goto_if_not(
-                        this as *mut CodeAssembler,
-                        TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                            this as *mut CodeAssembler,
+                    self.goto_if_not(
+                        TNode::from_t_node(self.word32_equal_word32_t(
                             TNode::from_t_node_int32_t(elements_kind),
-                            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                                this as *mut CodeAssembler,
-                                kind as i32,
-                            )),
+                            TNode::from_t_node_int32_t(self.int32_constant(kind as i32)),
                         )),
                         next,
                         GotoHint::None,
                     );
-                    let callable = CodeFactory::array_no_argument_constructor(
-                        CodeAssembler::isolate(this as *const CodeAssembler),
-                        kind,
-                        mode,
-                    );
-                    Self::tail_call_array_constructor_stub(
-                        this,
-                        &raw const callable,
+                    let callable = CodeFactory::array_no_argument_constructor(self.isolate(), kind, mode);
+                    self.tail_call_array_constructor_stub(
+                        callable.p(),
                         context,
                         target,
-                        TNode::from_t_node_allocation_site(*optional::deref_mut(&raw mut allocation_site)),
+                        TNode::from_t_node_allocation_site(*allocation_site.deref_mut_2()),
                         argc,
                     );
-                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
+                    self.bind(next);
                 }
                 i = i.wrapping_add(1);
             }
             // If we reached this point there is a problem.
-            CodeStubAssembler::abort(
-                this as *mut CodeStubAssembler,
-                AbortReason::UnexpectedElementsKindInArrayConstructor,
-            );
+            self.abort(AbortReason::UnexpectedElementsKindInArrayConstructor);
         }
     }
 
     pub unsafe fn create_array_dispatch_single_argument(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         target: TNode<JSFunction>,
         argc: TNode<Int32T>,
         mode: AllocationSiteOverrideMode,
-        mut allocation_site: optional<TNode<AllocationSite>>,
+        allocation_site: optional_3<TNode<AllocationSite>>,
     ) {
         if matches!(mode, AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES) {
             let initial = get_initial_fast_elements_kind();
             let holey_initial = get_holey_elements_kind(initial);
-            let callable = CodeFactory::array_single_argument_constructor(
-                CodeAssembler::isolate(this as *const CodeAssembler),
-                holey_initial,
-                mode,
-            );
-            Self::tail_call_array_constructor_stub(
-                this,
-                &raw const callable,
+            let callable = CodeFactory::array_single_argument_constructor(self.isolate(), holey_initial, mode);
+            self.tail_call_array_constructor_stub(
+                callable.p(),
                 context,
                 target,
-                TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(
-                    this as *mut CodeStubAssembler,
-                )),
+                TNode::from_t_node_undefined_read_only(self.undefined_constant()),
                 argc,
             );
         } else {
             rt::dcheck!(matches!(mode, AllocationSiteOverrideMode::DONT_OVERRIDE));
             // DCHECK(allocation_site);
-            let transition_info = CodeStubAssembler::load_transition_info(
-                this as *mut CodeStubAssembler,
-                *optional::deref_mut(&raw mut allocation_site),
-            );
+            let transition_info = self.load_transition_info(*allocation_site.deref_mut_2());
             // Least significant bit in fast array elements kind means holeyness.
             const { assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == 0) };
             const { assert!(ElementsKind::HOLEY_SMI_ELEMENTS as i32 == 1) };
@@ -5905,68 +4802,39 @@ impl ArrayBuiltinsAssembler {
             const { assert!(ElementsKind::PACKED_DOUBLE_ELEMENTS as i32 == 4) };
             const { assert!(ElementsKind::HOLEY_DOUBLE_ELEMENTS as i32 == 5) };
             rt::object!(
-                normal_sequence =
-                    CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+                normal_sequence = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
             );
             rt::object!(
                 TypedCodeAssemblerVariable<Int32T>,
                 var_elements_kind = TypedCodeAssemblerVariable::<Int32T>::construct_with_initial_value::<
                     { PHI_MACHINE_REPRESENTATION_OF as u8 },
                 >(
-                    CodeAssembler::signed(
-                        this as *mut CodeAssembler,
-                        TNode::from_t_node_uint32_t(CodeStubAssembler::decode_word32::<
-                            { BIT_FIELD_SHIFT_0 },
-                            { <BitField<ElementsKind, 0, 6>>::MASK_ELEMENTS_KIND },
-                        >(
-                            this as *mut CodeStubAssembler,
-                            TNode::from_t_node_int32_t(CodeStubAssembler::smi_to_int32(
-                                this as *mut CodeStubAssembler,
-                                transition_info
-                            ))
-                        ))
-                    ),
-                    this as *mut CodeAssembler
+                    self.signed(TNode::from_t_node_uint32_t(self.decode_word32::<{ BIT_FIELD_SHIFT_0 }, {
+                        <BitField<ElementsKind, 0, 6>>::MASK_ELEMENTS_KIND
+                    }>(TNode::from_t_node_int32_t(
+                        self.smi_to_int32(transition_info)
+                    )))),
+                    self.p().cast()
                 )
             );
             // Is the low bit set? If so, we are holey and that is good.
             let fast_elements_kind_holey_mask =
                 <BitField<ElementsKind, 0, 6>>::encode::<{ BIT_FIELD_SHIFT_0 }>(ElementsKind::HOLEY_SMI_ELEMENTS)
                     as i32;
-            CodeAssembler::goto_if(
-                this as *mut CodeAssembler,
-                TNode::from_t_node(CodeStubAssembler::is_set_smi(
-                    this as *mut CodeStubAssembler,
-                    transition_info,
-                    fast_elements_kind_holey_mask,
-                )),
+            self.goto_if(
+                TNode::from_t_node(self.is_set_smi(transition_info, fast_elements_kind_holey_mask)),
                 normal_sequence,
                 GotoHint::None,
             );
             // Make elements kind holey and update elements kind in the type info.
-            TypedCodeAssemblerVariable::assign(
-                var_elements_kind,
-                CodeAssembler::word32_or(
-                    this as *mut CodeAssembler,
-                    TypedCodeAssemblerVariable::value(var_elements_kind),
-                    CodeAssembler::int32_constant(this as *mut CodeAssembler, 1),
-                ),
-            );
-            CodeStubAssembler::store_object_field_no_write_barrier_i32::<
-                _,
-                { MachineRepresentationOf::<Smi>::VALUE as u8 },
-            >(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_allocation_site(*optional::deref_mut(&raw mut allocation_site)),
+            var_elements_kind.assign(self.word32_or(var_elements_kind.value(), self.int32_constant(1)));
+            self.store_object_field_no_write_barrier_i32::<Smi, { MachineRepresentationOf::<Smi>::VALUE as u8 }>(
+                TNode::from_t_node_allocation_site(*allocation_site.deref_mut_2()),
                 offset_of!(AllocationSite, transition_info_or_boilerplate) as i32,
-                CodeStubAssembler::smi_or(
-                    this as *mut CodeStubAssembler,
-                    transition_info,
-                    CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, fast_elements_kind_holey_mask),
-                ),
+                self.smi_or(transition_info, self.smi_constant_i32(fast_elements_kind_holey_mask)),
             );
-            CodeAssembler::goto(this as *mut CodeAssembler, normal_sequence);
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, normal_sequence);
+            self.goto(normal_sequence);
+            self.bind(normal_sequence);
             // TODO(ishell): Compute the builtin index dynamically instead of
             // iterating over all expected elements kinds.
             // TODO(ishell): Given that the code above ensures that the elements kind
@@ -5976,91 +4844,67 @@ impl ArrayBuiltinsAssembler {
             while i <= last_index {
                 {
                     rt::object!(
-                        next = CodeAssemblerLabel::construct(
-                            this as *mut CodeAssembler,
-                            CodeAssemblerLabelType::NonDeferred
-                        )
+                        next = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
                     );
                     let kind = get_fast_elements_kind_from_sequence_index(i);
-                    CodeAssembler::goto_if_not(
-                        this as *mut CodeAssembler,
-                        TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                            this as *mut CodeAssembler,
-                            TNode::from_t_node_int32_t(TypedCodeAssemblerVariable::value(var_elements_kind)),
-                            TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                                this as *mut CodeAssembler,
-                                kind as i32,
-                            )),
+                    self.goto_if_not(
+                        TNode::from_t_node(self.word32_equal_word32_t(
+                            TNode::from_t_node_int32_t(var_elements_kind.value()),
+                            TNode::from_t_node_int32_t(self.int32_constant(kind as i32)),
                         )),
                         next,
                         GotoHint::None,
                     );
-                    let callable = CodeFactory::array_single_argument_constructor(
-                        CodeAssembler::isolate(this as *const CodeAssembler),
-                        kind,
-                        mode,
-                    );
-                    Self::tail_call_array_constructor_stub(
-                        this,
-                        &raw const callable,
+                    let callable = CodeFactory::array_single_argument_constructor(self.isolate(), kind, mode);
+                    self.tail_call_array_constructor_stub(
+                        callable.p(),
                         context,
                         target,
-                        TNode::from_t_node_allocation_site(*optional::deref_mut(&raw mut allocation_site)),
+                        TNode::from_t_node_allocation_site(*allocation_site.deref_mut_2()),
                         argc,
                     );
-                    CodeStubAssembler::bind(this as *mut CodeStubAssembler, next);
+                    self.bind(next);
                 }
                 i = i.wrapping_add(1);
             }
             // If we reached this point there is a problem.
-            CodeStubAssembler::abort(
-                this as *mut CodeStubAssembler,
-                AbortReason::UnexpectedElementsKindInArrayConstructor,
-            );
+            self.abort(AbortReason::UnexpectedElementsKindInArrayConstructor);
         }
     }
 
     pub unsafe fn generate_dispatch_to_array_stub(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         target: TNode<JSFunction>,
         argc: TNode<Int32T>,
         mode: AllocationSiteOverrideMode,
-        allocation_site: optional<TNode<AllocationSite>>,
+        allocation_site: optional_3<TNode<AllocationSite>>,
     ) {
-        rt::local!(args = CodeStubArguments::construct_int32_t(this as *mut CodeStubAssembler, argc));
+        rt::local!(args = CodeStubArguments::construct_int32_t(self.p().cast(), argc));
         rt::object!(
-            check_one_case =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            check_one_case = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        rt::object!(
-            fallthrough =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_equal(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_int_ptr_t(CodeStubArguments::get_length_without_receiver(args)),
-                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 0)),
+        rt::object!(fallthrough = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        self.goto_if_not(
+            TNode::from_t_node(self.int_ptr_equal(
+                TNode::from_t_node_int_ptr_t(args.get_length_without_receiver()),
+                TNode::from_t_node_int_ptr_t(self.int_ptr_constant(0)),
             )),
             check_one_case,
             GotoHint::None,
         );
-        Self::create_array_dispatch_no_argument(this, context, target, argc, mode, allocation_site);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, check_one_case);
-        CodeAssembler::goto_if_not(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeAssembler::int_ptr_equal(
-                this as *mut CodeAssembler,
-                TNode::from_t_node_int_ptr_t(CodeStubArguments::get_length_without_receiver(args)),
-                TNode::from_t_node_int_ptr_t(CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, 1)),
+        self.create_array_dispatch_no_argument(context, target, argc, mode, allocation_site);
+        self.bind(check_one_case);
+        self.goto_if_not(
+            TNode::from_t_node(self.int_ptr_equal(
+                TNode::from_t_node_int_ptr_t(args.get_length_without_receiver()),
+                TNode::from_t_node_int_ptr_t(self.int_ptr_constant(1)),
             )),
             fallthrough,
             GotoHint::None,
         );
-        Self::create_array_dispatch_single_argument(this, context, target, argc, mode, allocation_site);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, fallthrough);
+        self.create_array_dispatch_single_argument(context, target, argc, mode, allocation_site);
+        self.bind(fallthrough);
     }
 }
 
@@ -6072,146 +4916,122 @@ pub struct ArrayConstructorImplAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayConstructorImplAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayConstructorImplAssembler {
-    pub unsafe fn generate_array_constructor_impl_impl(this: *mut Self) {
-        let target = Self::parameter::<JSFunction>(
-            this,
+    pub unsafe fn generate_array_constructor_impl_impl(&self) {
+        let target = self.parameter::<JSFunction>(
             ArrayConstructorDescriptorParameterIndices::Target,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_890_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_249_VALUE.p() }),
         );
-        let new_target = Self::parameter::<Object>(
-            this,
+        let new_target = self.parameter::<Object>(
             ArrayConstructorDescriptorParameterIndices::NewTarget,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1911_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_47_VALUE.p() }),
         );
-        let argc = Self::unchecked_parameter(this, ArrayConstructorDescriptorParameterIndices::ActualArgumentsCount);
-        let maybe_allocation_site = Self::parameter::<HeapObject>(
-            this,
+        let argc = self.unchecked_parameter(ArrayConstructorDescriptorParameterIndices::ActualArgumentsCount);
+        let maybe_allocation_site = self.parameter::<HeapObject>(
             ArrayConstructorDescriptorParameterIndices::AllocationSite,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1337_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1113_VALUE.p() }),
         );
         // Initial map for the builtin Array functions should be Map.
         // We should either have undefined or a valid AllocationSite
         // "Enter" the context of the Array function.
         let context = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_function(target),
-                offset_of!(JSFunction, context) as i32
-            ),
+            self,
+            self.load_object_field(TNode::from_t_node_js_function(target), offset_of!(JSFunction, context) as i32),
+            Object,
             Context
         );
-        rt::object!(
-            runtime = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_not_equal(
-                this as *mut CodeStubAssembler,
+        rt::object!(runtime = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.goto_if(
+            TNode::from_t_node(self.tagged_not_equal(
                 TNode::from_t_node_js_function(target),
                 TNode::from_t_node_object(new_target),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1229_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_785_VALUE.p() }),
             )),
             runtime,
             GotoHint::None,
         );
-        rt::object!(
-            no_info = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
+        rt::object!(no_info = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         // If the feedback vector is the undefined value call an array constructor
         // that doesn't use AllocationSites.
-        CodeAssembler::goto_if(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 TNode::from_t_node_heap_object(maybe_allocation_site),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_870_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_530_VALUE.p() }),
             )),
             no_info,
             GotoHint::None,
         );
-        ArrayBuiltinsAssembler::generate_dispatch_to_array_stub(
-            this as *mut ArrayBuiltinsAssembler,
+        self.generate_dispatch_to_array_stub(
             context,
             target,
             argc,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
-            optional::<TNode<AllocationSite>>::from_value_checked_node(&mut CodeAssembler::cast_t_node(
-                this as *mut CodeAssembler,
-                maybe_allocation_site,
-                rt::EMPTY.as_ptr(),
+            optional_3::<TNode<AllocationSite>>::from_value_checked_node(Ptr::to(
+                &mut self.cast_t_node::<HeapObject>(maybe_allocation_site, Ptr::new(rt::EMPTY.as_ptr())),
             )),
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, runtime);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, no_info);
-        ArrayBuiltinsAssembler::generate_dispatch_to_array_stub(
-            this as *mut ArrayBuiltinsAssembler,
+        self.goto(runtime);
+        self.bind(no_info);
+        self.generate_dispatch_to_array_stub(
             context,
             target,
             argc,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
-            optional::from_nullopt_t(NULLOPT),
+            optional_3::from_nullopt_t(NULLOPT),
         );
-        CodeAssembler::goto(this as *mut CodeAssembler, runtime);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, runtime);
-        ArrayBuiltinsAssembler::generate_array_n_arguments_constructor(
-            this as *mut ArrayBuiltinsAssembler,
-            context,
-            target,
-            new_target,
-            argc,
-            maybe_allocation_site,
-        );
+        self.goto(runtime);
+        self.bind(runtime);
+        self.generate_array_n_arguments_constructor(context, target, new_target, argc, maybe_allocation_site);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayConstructorImpl(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayConstructorImplAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayConstructorImpl".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1826,
+        state.set_initial_debug_information(
+            c"ArrayConstructorImpl".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            1931,
         );
-        CodeStubAssembler::emit_builtin_prolog(assembler as *mut CodeStubAssembler, builtin::ArrayConstructorImpl);
-        ArrayConstructorImplAssembler::generate_array_constructor_impl_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayConstructorImpl);
+        assembler.generate_array_constructor_impl_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayConstructorImplAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayConstructorDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(this as *mut CodeAssembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayConstructorImplAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ArrayConstructorImplAssembler) { ArrayConstructorImplAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut ArrayConstructorImplAssembler) { ArrayConstructorImplAssembler::destroy(&*this) }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayBuiltinsAssembler {
     pub unsafe fn generate_constructor(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         array_function: TNode<JSAnyNotSmi>,
         array_map: TNode<Map>,
@@ -6220,95 +5040,62 @@ impl ArrayBuiltinsAssembler {
         elements_kind: ElementsKind,
         mode: AllocationSiteMode,
     ) {
+        rt::object!(ok = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
+        rt::object!(smi_size = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred));
         rt::object!(
-            ok = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
+            small_smi_size = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::NonDeferred)
         );
-        rt::object!(
-            smi_size = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            small_smi_size =
-                CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::NonDeferred)
-        );
-        rt::object!(
-            call_runtime = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-        );
-        CodeAssembler::branch_integral_t(
-            this as *mut CodeAssembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(array_size),
-            )),
+        rt::object!(call_runtime = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+        self.branch_integral_t(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(array_size))),
             smi_size,
             call_runtime,
             BranchHint::None,
         );
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, smi_size);
-        let array_size_smi = cast!(this as *mut CodeAssembler, array_size, Smi);
-        if CodeStubAssembler::is_fast_packed_elements_kind(this as *mut CodeStubAssembler, elements_kind) {
-            rt::object!(
-                abort = CodeAssemblerLabel::construct(this as *mut CodeAssembler, CodeAssemblerLabelType::Deferred)
-            );
-            CodeAssembler::branch_integral_t(
-                this as *mut CodeAssembler,
-                TNode::from_t_node(CodeStubAssembler::smi_equal(
-                    this as *mut CodeStubAssembler,
-                    array_size_smi,
-                    CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, 0),
-                )),
+        self.bind(smi_size);
+        let array_size_smi = cast!(self, array_size, Object, Smi);
+        if self.is_fast_packed_elements_kind(elements_kind) {
+            rt::object!(abort = CodeAssemblerLabel::construct(self.p().cast(), CodeAssemblerLabelType::Deferred));
+            self.branch_integral_t(
+                TNode::from_t_node(self.smi_equal(array_size_smi, self.smi_constant_i32(0))),
                 small_smi_size,
                 abort,
                 BranchHint::None,
             );
-            CodeStubAssembler::bind(this as *mut CodeStubAssembler, abort);
-            let reason = CodeAssembler::smi_constant_abort_reason(
-                this as *mut CodeAssembler,
-                AbortReason::AllocatingNonEmptyPackedArray,
-            );
-            CodeAssembler::tail_call_runtime_with_arg_2(
-                this as *mut CodeAssembler,
-                FunctionId::Abort,
-                TNode::from_t_node_context(context),
-                reason,
-            );
+            self.bind(abort);
+            let reason = self.smi_constant_abort_reason(AbortReason::AllocatingNonEmptyPackedArray);
+            self.tail_call_runtime_with_arg_2::<Smi>(FunctionId::Abort, TNode::from_t_node_context(context), reason);
         } else {
-            CodeAssembler::branch_integral_t(
-                this as *mut CodeAssembler,
-                TNode::from_t_node(CodeStubAssembler::smi_above_or_equal(
-                    this as *mut CodeStubAssembler,
+            self.branch_integral_t(
+                TNode::from_t_node(self.smi_above_or_equal(
                     array_size_smi,
-                    CodeAssembler::smi_constant_i32(
-                        this as *mut CodeAssembler,
-                        JSArray::INITIAL_MAX_FAST_ELEMENT_ARRAY,
-                    ),
+                    self.smi_constant_i32(JSArray::INITIAL_MAX_FAST_ELEMENT_ARRAY),
                 )),
                 call_runtime,
                 small_smi_size,
                 BranchHint::None,
             );
         }
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, small_smi_size);
+        self.bind(small_smi_size);
         let array: TNode<JSArray> = {
             let mut t = rt::room!(CodeAssemblerCheckedNode<HeapObject, true>);
-            CodeStubAssembler::allocate_js_array_allocation_site(
-                this as *mut CodeStubAssembler,
+            self.allocate_js_array_allocation_site(
                 elements_kind,
                 array_map,
                 array_size_smi,
                 array_size_smi,
                 if matches!(mode, AllocationSiteMode::DONT_TRACK_ALLOCATION_SITE) {
-                    optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT)
+                    optional_3::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT)
                 } else {
-                    t = CodeAssembler::cast_t_node(this as *mut CodeAssembler, allocation_site, rt::EMPTY.as_ptr());
-                    optional::<TNode<AllocationSite>>::from_value_checked_node(&raw mut t)
+                    t = self.cast_t_node::<HeapObject>(allocation_site, Ptr::new(rt::EMPTY.as_ptr()));
+                    optional_3::<TNode<AllocationSite>>::from_value_checked_node(t.p())
                 },
                 <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
             )
         };
-        CodeAssembler::return_(this as *mut CodeAssembler, TNode::from_t_node_js_array(array));
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, call_runtime);
-        CodeStubAssembler::tail_call_runtime_new_array(
-            this as *mut CodeStubAssembler,
+        self.return_(TNode::from_t_node_js_array(array));
+        self.bind(call_runtime);
+        self.tail_call_runtime_new_array(
             context,
             TNode::from_t_node_js_any_not_smi(array_function),
             array_size,
@@ -6317,77 +5104,56 @@ impl ArrayBuiltinsAssembler {
         );
     }
 
-    pub unsafe fn generate_array_no_argument_constructor(
-        this: *mut Self,
-        kind: ElementsKind,
-        mode: AllocationSiteOverrideMode,
-    ) {
-        let native_context = CodeStubAssembler::load_object_field_as::<NativeContext, MachineTypeOf_2<NativeContext>>(
-            this as *mut CodeStubAssembler,
-            CodeAssembler::parameter::<HeapObject>(
-                this as *mut CodeAssembler,
+    pub unsafe fn generate_array_no_argument_constructor(&self, kind: ElementsKind, mode: AllocationSiteOverrideMode) {
+        let native_context = self.load_object_field_as::<NativeContext, MachineTypeOf_2<NativeContext>>(
+            self.parameter::<HeapObject>(
                 ArrayNoArgumentConstructorDescriptorParameterIndices::Function as i32,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1438_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_472_VALUE.p() }),
             ),
             offset_of!(JSFunction, context) as i32,
         );
         let track_allocation_site =
             AllocationSite::should_track(kind) && !matches!(mode, AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES);
-        let allocation_site: optional<TNode<AllocationSite>> = if track_allocation_site {
-            optional::from_value(CodeAssembler::parameter::<AllocationSite>(
-                this as *mut CodeAssembler,
+        let allocation_site: optional_3<TNode<AllocationSite>> = if track_allocation_site {
+            optional_3::from_value(self.parameter::<AllocationSite>(
                 ArrayNoArgumentConstructorDescriptorParameterIndices::AllocationSite as i32,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_790_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_427_VALUE.p() }),
             ))
         } else {
-            optional::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT)
+            optional_3::<TNode<AllocationSite>>::from_nullopt_t(NULLOPT)
         };
-        let array_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
-            this as *mut CodeStubAssembler,
-            kind,
-            native_context,
-        );
-        let array = CodeStubAssembler::allocate_js_array_int_ptr_t_allocation_site(
-            this as *mut CodeStubAssembler,
+        let array_map = self.load_js_array_elements_map_elements_kind(kind, native_context);
+        let array = self.allocate_js_array_int_ptr_t_allocation_site(
             kind,
             array_map,
-            CodeAssembler::int_ptr_constant(this as *mut CodeAssembler, JSArray::PREALLOCATED_ARRAY_ELEMENTS as isize),
-            CodeAssembler::smi_constant_i32(this as *mut CodeAssembler, 0),
+            self.int_ptr_constant(JSArray::PREALLOCATED_ARRAY_ELEMENTS as isize),
+            self.smi_constant_i32(0),
             allocation_site,
             <Flags<AllocationFlag, u8>>::from_flag_allocation_flag(AllocationFlag::None),
         );
-        CodeAssembler::return_(this as *mut CodeAssembler, TNode::from_t_node_js_array(array));
+        self.return_(TNode::from_t_node_js_array(array));
     }
 
     pub unsafe fn generate_array_single_argument_constructor(
-        this: *mut Self,
+        &self,
         kind: ElementsKind,
         mode: AllocationSiteOverrideMode,
     ) {
-        let context = CodeAssembler::parameter::<Context>(
-            this as *mut CodeAssembler,
+        let context = self.parameter::<Context>(
             ArraySingleArgumentConstructorDescriptorParameterIndices::CONTEXT as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_918_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1014_VALUE.p() }),
         );
-        let function = CodeAssembler::parameter::<JSAnyNotSmi>(
-            this as *mut CodeAssembler,
+        let function = self.parameter::<JSAnyNotSmi>(
             ArraySingleArgumentConstructorDescriptorParameterIndices::Function as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_221_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1193_VALUE.p() }),
         );
         let native_context = cast!(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::load_object_field(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_js_any_not_smi(function),
-                offset_of!(JSFunction, context) as i32
-            ),
+            self,
+            self.load_object_field(TNode::from_t_node_js_any_not_smi(function), offset_of!(JSFunction, context) as i32),
+            Object,
             NativeContext
         );
-        let array_map = CodeStubAssembler::load_js_array_elements_map_elements_kind(
-            this as *mut CodeStubAssembler,
-            kind,
-            native_context,
-        );
+        let array_map = self.load_js_array_elements_map_elements_kind(kind, native_context);
         let mut allocation_site_mode = AllocationSiteMode::DONT_TRACK_ALLOCATION_SITE;
         if matches!(mode, AllocationSiteOverrideMode::DONT_OVERRIDE) {
             allocation_site_mode = if AllocationSite::should_track(kind) {
@@ -6396,19 +5162,16 @@ impl ArrayBuiltinsAssembler {
                 AllocationSiteMode::DONT_TRACK_ALLOCATION_SITE
             };
         }
-        let array_size = CodeAssembler::parameter::<Object>(
-            this as *mut CodeAssembler,
+        let array_size = self.parameter::<Object>(
             ArraySingleArgumentConstructorDescriptorParameterIndices::ArraySizeSmiParameter as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1035_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1292_VALUE.p() }),
         );
         // allocation_site can be Undefined or an AllocationSite
-        let allocation_site = CodeAssembler::parameter::<HeapObject>(
-            this as *mut CodeAssembler,
+        let allocation_site = self.parameter::<HeapObject>(
             ArraySingleArgumentConstructorDescriptorParameterIndices::AllocationSite as i32,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1796_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_597_VALUE.p() }),
         );
-        Self::generate_constructor(
-            this,
+        self.generate_constructor(
             context,
             function,
             array_map,
@@ -6420,7 +5183,7 @@ impl ArrayBuiltinsAssembler {
     }
 
     pub unsafe fn generate_array_n_arguments_constructor(
-        this: *mut Self,
+        &self,
         context: TNode<Context>,
         target: TNode<JSFunction>,
         new_target: TNode<Object>,
@@ -6430,20 +5193,12 @@ impl ArrayBuiltinsAssembler {
         // Replace incoming JS receiver argument with the target.
         // TODO(ishell): Avoid replacing the target on the stack and just add it
         // as another additional parameter for Runtime::NewArray.
-        rt::local!(args = CodeStubArguments::construct_int32_t(this as *mut CodeStubAssembler, argc));
-        CodeStubArguments::set_receiver(args, TNode::from_t_node_js_function(target));
+        rt::local!(args = CodeStubArguments::construct_int32_t(self.p().cast(), argc));
+        args.set_receiver(TNode::from_t_node_js_function(target));
         // Adjust arguments count for the runtime call:
         // +2 for new_target and maybe_allocation_site.
-        argc = CodeAssembler::int32_add(
-            this as *mut CodeAssembler,
-            CodeStubAssembler::truncate_int_ptr_to_int32(
-                this as *mut CodeStubAssembler,
-                CodeStubArguments::get_length_with_receiver(args),
-            ),
-            CodeAssembler::int32_constant(this as *mut CodeAssembler, 2),
-        );
-        CodeAssembler::tail_call_runtime_int32_t(
-            this as *mut CodeAssembler,
+        argc = self.int32_add(self.truncate_int_ptr_to_int32(args.get_length_with_receiver()), self.int32_constant(2));
+        self.tail_call_runtime_int32_t(
             FunctionId::NewArray,
             argc,
             TNode::from_t_node_context(context),
@@ -6461,27 +5216,25 @@ pub struct ArrayNArgumentsConstructorAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNArgumentsConstructorAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNArgumentsConstructorAssembler {
-    pub unsafe fn generate_array_n_arguments_constructor_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_array_n_arguments_constructor_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayNArgumentsConstructorDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_255_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_814_VALUE.p() }),
         );
-        let target = Self::parameter::<JSFunction>(
-            this,
+        let target = self.parameter::<JSFunction>(
             ArrayNArgumentsConstructorDescriptorParameterIndices::Function,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_439_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1841_VALUE.p() }),
         );
-        let argc =
-            Self::unchecked_parameter(this, ArrayNArgumentsConstructorDescriptorParameterIndices::ActualArgumentsCount);
-        let maybe_allocation_site = Self::parameter::<HeapObject>(
-            this,
+        let argc = self.unchecked_parameter(ArrayNArgumentsConstructorDescriptorParameterIndices::ActualArgumentsCount);
+        let maybe_allocation_site = self.parameter::<HeapObject>(
             ArrayNArgumentsConstructorDescriptorParameterIndices::AllocationSite,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_181_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_663_VALUE.p() }),
         );
-        ArrayBuiltinsAssembler::generate_array_n_arguments_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+        self.generate_array_n_arguments_constructor(
             context,
             target,
             TNode::from_t_node_js_function(target),
@@ -6491,42 +5244,37 @@ impl ArrayNArgumentsConstructorAssembler {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNArgumentsConstructor(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNArgumentsConstructorAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNArgumentsConstructor".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1973,
+        state.set_initial_debug_information(
+            c"ArrayNArgumentsConstructor".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2078,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNArgumentsConstructor,
-        );
-        ArrayNArgumentsConstructorAssembler::generate_array_n_arguments_constructor_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNArgumentsConstructor);
+        assembler.generate_array_n_arguments_constructor_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNArgumentsConstructorAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayNArgumentsConstructorDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(this as *mut CodeAssembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
@@ -6534,7 +5282,7 @@ impl ArrayNArgumentsConstructorAssembler {
 impl rt::Destroy for ArrayNArgumentsConstructorAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNArgumentsConstructorAssembler) {
-        ArrayNArgumentsConstructorAssembler::destroy(this)
+        ArrayNArgumentsConstructorAssembler::destroy(&*this)
     }
 }
 
@@ -6547,45 +5295,44 @@ pub struct ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_packed_smi_dont_override_impl(this: *mut Self) {
+    pub unsafe fn generate_array_no_argument_constructor_packed_smi_dont_override_impl(&self) {
         // The array_no_argument_constructor builtin family.
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+        self.generate_array_no_argument_constructor(
             ElementsKind::PACKED_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_PackedSmi_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // The array_no_argument_constructor builtin family.
         rt::object!(assembler = ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_PackedSmi_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1993,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_PackedSmi_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2098,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_PackedSmi_DontOverride,
-        );
-        ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler::generate_array_no_argument_constructor_packed_smi_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_PackedSmi_DontOverride);
+        assembler.generate_array_no_argument_constructor_packed_smi_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayBuiltinsAssembler::construct(self, state);
         // The array_no_argument_constructor builtin family.
     }
 }
@@ -6594,7 +5341,7 @@ impl ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler {
 impl rt::Destroy for ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler) {
-        ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler::destroy(this)
+        ArrayNoArgumentConstructorPackedSmiDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -6606,51 +5353,48 @@ pub struct ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_holey_smi_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_holey_smi_dont_override_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::HOLEY_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_HoleySmi_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_HoleySmi_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1995,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_HoleySmi_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2100,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_HoleySmi_DontOverride,
-        );
-        ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler::generate_array_no_argument_constructor_holey_smi_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_HoleySmi_DontOverride);
+        assembler.generate_array_no_argument_constructor_holey_smi_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler) {
-        ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler::destroy(this)
+        ArrayNoArgumentConstructorHoleySmiDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -6662,51 +5406,48 @@ pub struct ArrayNoArgumentConstructorPackedDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorPackedDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDontOverrideAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_packed_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_packed_dont_override_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::PACKED_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_Packed_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorPackedDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_Packed_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1997,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_Packed_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2102,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_Packed_DontOverride,
-        );
-        ArrayNoArgumentConstructorPackedDontOverrideAssembler::generate_array_no_argument_constructor_packed_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_Packed_DontOverride);
+        assembler.generate_array_no_argument_constructor_packed_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorPackedDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorPackedDontOverrideAssembler) {
-        ArrayNoArgumentConstructorPackedDontOverrideAssembler::destroy(this)
+        ArrayNoArgumentConstructorPackedDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -6718,51 +5459,48 @@ pub struct ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_packed_double_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_packed_double_dont_override_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::PACKED_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_PackedDouble_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_PackedDouble_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            1999,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_PackedDouble_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2104,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_PackedDouble_DontOverride,
-        );
-        ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler::generate_array_no_argument_constructor_packed_double_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_PackedDouble_DontOverride);
+        assembler.generate_array_no_argument_constructor_packed_double_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler) {
-        ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler::destroy(this)
+        ArrayNoArgumentConstructorPackedDoubleDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -6774,51 +5512,48 @@ pub struct ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_holey_double_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_holey_double_dont_override_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::HOLEY_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_HoleyDouble_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_HoleyDouble_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2001,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_HoleyDouble_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2106,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_HoleyDouble_DontOverride,
-        );
-        ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler::generate_array_no_argument_constructor_holey_double_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_HoleyDouble_DontOverride);
+        assembler.generate_array_no_argument_constructor_holey_double_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler) {
-        ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler::destroy(this)
+        ArrayNoArgumentConstructorHoleyDoubleDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -6830,51 +5565,48 @@ pub struct ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_packed_smi_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_packed_smi_disable_allocation_sites_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::PACKED_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2003,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2108,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites,
-        );
-        ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler::generate_array_no_argument_constructor_packed_smi_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_PackedSmi_DisableAllocationSites);
+        assembler.generate_array_no_argument_constructor_packed_smi_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler) {
-        ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler::destroy(this)
+        ArrayNoArgumentConstructorPackedSmiDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -6886,51 +5618,48 @@ pub struct ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_holey_smi_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_holey_smi_disable_allocation_sites_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::HOLEY_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_HoleySmi_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_HoleySmi_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2005,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_HoleySmi_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2110,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_HoleySmi_DisableAllocationSites,
-        );
-        ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler::generate_array_no_argument_constructor_holey_smi_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_HoleySmi_DisableAllocationSites);
+        assembler.generate_array_no_argument_constructor_holey_smi_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler) {
-        ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler::destroy(this)
+        ArrayNoArgumentConstructorHoleySmiDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -6942,51 +5671,48 @@ pub struct ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_packed_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_packed_disable_allocation_sites_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::PACKED_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_Packed_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_Packed_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2007,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_Packed_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2112,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_Packed_DisableAllocationSites,
-        );
-        ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler::generate_array_no_argument_constructor_packed_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_Packed_DisableAllocationSites);
+        assembler.generate_array_no_argument_constructor_packed_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler) {
-        ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler::destroy(this)
+        ArrayNoArgumentConstructorPackedDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -6998,51 +5724,48 @@ pub struct ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_holey_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_holey_disable_allocation_sites_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::HOLEY_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_Holey_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_Holey_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2009,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_Holey_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2114,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_Holey_DisableAllocationSites,
-        );
-        ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler::generate_array_no_argument_constructor_holey_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_Holey_DisableAllocationSites);
+        assembler.generate_array_no_argument_constructor_holey_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler) {
-        ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler::destroy(this)
+        ArrayNoArgumentConstructorHoleyDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7054,53 +5777,50 @@ pub struct ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_packed_double_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_packed_double_disable_allocation_sites_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::PACKED_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_PackedDouble_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(
             assembler = ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::construct(state)
         );
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_PackedDouble_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2011,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_PackedDouble_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2116,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_PackedDouble_DisableAllocationSites,
-        );
-        ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::generate_array_no_argument_constructor_packed_double_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_PackedDouble_DisableAllocationSites);
+        assembler.generate_array_no_argument_constructor_packed_double_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler) {
-        ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::destroy(this)
+        ArrayNoArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7112,51 +5832,48 @@ pub struct ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler 
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_no_argument_constructor_holey_double_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_no_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_no_argument_constructor_holey_double_disable_allocation_sites_impl(&self) {
+        self.generate_array_no_argument_constructor(
             ElementsKind::HOLEY_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArrayNoArgumentConstructor_HoleyDouble_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArrayNoArgumentConstructor_HoleyDouble_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2013,
+        state.set_initial_debug_information(
+            c"ArrayNoArgumentConstructor_HoleyDouble_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2118,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArrayNoArgumentConstructor_HoleyDouble_DisableAllocationSites,
-        );
-        ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::generate_array_no_argument_constructor_holey_double_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArrayNoArgumentConstructor_HoleyDouble_DisableAllocationSites);
+        assembler.generate_array_no_argument_constructor_holey_double_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler) {
-        ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::destroy(this)
+        ArrayNoArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7169,45 +5886,44 @@ pub struct ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_packed_smi_dont_override_impl(this: *mut Self) {
+    pub unsafe fn generate_array_single_argument_constructor_packed_smi_dont_override_impl(&self) {
         // The array_single_argument_constructor builtin family.
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+        self.generate_array_single_argument_constructor(
             ElementsKind::PACKED_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_PackedSmi_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         // The array_single_argument_constructor builtin family.
         rt::object!(assembler = ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_PackedSmi_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2017,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_PackedSmi_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2122,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_PackedSmi_DontOverride,
-        );
-        ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler::generate_array_single_argument_constructor_packed_smi_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_PackedSmi_DontOverride);
+        assembler.generate_array_single_argument_constructor_packed_smi_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        ArrayBuiltinsAssembler::construct(self, state);
         // The array_single_argument_constructor builtin family.
     }
 }
@@ -7216,7 +5932,7 @@ impl ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler {
 impl rt::Destroy for ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler) {
-        ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler::destroy(this)
+        ArraySingleArgumentConstructorPackedSmiDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -7228,51 +5944,48 @@ pub struct ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_holey_smi_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_holey_smi_dont_override_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::HOLEY_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_HoleySmi_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_HoleySmi_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2019,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_HoleySmi_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2124,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_HoleySmi_DontOverride,
-        );
-        ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler::generate_array_single_argument_constructor_holey_smi_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_HoleySmi_DontOverride);
+        assembler.generate_array_single_argument_constructor_holey_smi_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler) {
-        ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler::destroy(this)
+        ArraySingleArgumentConstructorHoleySmiDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -7284,51 +5997,48 @@ pub struct ArraySingleArgumentConstructorPackedDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorPackedDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDontOverrideAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_packed_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_packed_dont_override_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::PACKED_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_Packed_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArraySingleArgumentConstructorPackedDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_Packed_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2021,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_Packed_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2126,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_Packed_DontOverride,
-        );
-        ArraySingleArgumentConstructorPackedDontOverrideAssembler::generate_array_single_argument_constructor_packed_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_Packed_DontOverride);
+        assembler.generate_array_single_argument_constructor_packed_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorPackedDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorPackedDontOverrideAssembler) {
-        ArraySingleArgumentConstructorPackedDontOverrideAssembler::destroy(this)
+        ArraySingleArgumentConstructorPackedDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -7340,51 +6050,48 @@ pub struct ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_packed_double_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_packed_double_dont_override_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::PACKED_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_PackedDouble_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_PackedDouble_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2023,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_PackedDouble_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2128,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_PackedDouble_DontOverride,
-        );
-        ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler::generate_array_single_argument_constructor_packed_double_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_PackedDouble_DontOverride);
+        assembler.generate_array_single_argument_constructor_packed_double_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler) {
-        ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler::destroy(this)
+        ArraySingleArgumentConstructorPackedDoubleDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -7396,51 +6103,48 @@ pub struct ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_holey_double_dont_override_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_holey_double_dont_override_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::HOLEY_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DONT_OVERRIDE,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_HoleyDouble_DontOverride(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_HoleyDouble_DontOverride".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2025,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_HoleyDouble_DontOverride".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2130,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_HoleyDouble_DontOverride,
-        );
-        ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler::generate_array_single_argument_constructor_holey_double_dont_override_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_HoleyDouble_DontOverride);
+        assembler.generate_array_single_argument_constructor_holey_double_dont_override_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler) {
-        ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler::destroy(this)
+        ArraySingleArgumentConstructorHoleyDoubleDontOverrideAssembler::destroy(&*this)
     }
 }
 
@@ -7452,53 +6156,50 @@ pub struct ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssemble
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_packed_smi_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_packed_smi_disable_allocation_sites_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::PACKED_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_PackedSmi_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(
             assembler = ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler::construct(state)
         );
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_PackedSmi_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2027,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_PackedSmi_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2132,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_PackedSmi_DisableAllocationSites,
-        );
-        ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler::generate_array_single_argument_constructor_packed_smi_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_PackedSmi_DisableAllocationSites);
+        assembler.generate_array_single_argument_constructor_packed_smi_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler) {
-        ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler::destroy(this)
+        ArraySingleArgumentConstructorPackedSmiDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7510,53 +6211,50 @@ pub struct ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_holey_smi_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_holey_smi_disable_allocation_sites_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::HOLEY_SMI_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_HoleySmi_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(
             assembler = ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler::construct(state)
         );
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_HoleySmi_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2029,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_HoleySmi_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2134,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_HoleySmi_DisableAllocationSites,
-        );
-        ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler::generate_array_single_argument_constructor_holey_smi_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_HoleySmi_DisableAllocationSites);
+        assembler.generate_array_single_argument_constructor_holey_smi_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler) {
-        ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler::destroy(this)
+        ArraySingleArgumentConstructorHoleySmiDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7568,51 +6266,48 @@ pub struct ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_packed_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_packed_disable_allocation_sites_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::PACKED_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_Packed_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_Packed_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2031,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_Packed_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2136,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_Packed_DisableAllocationSites,
-        );
-        ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler::generate_array_single_argument_constructor_packed_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_Packed_DisableAllocationSites);
+        assembler.generate_array_single_argument_constructor_packed_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler) {
-        ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler::destroy(this)
+        ArraySingleArgumentConstructorPackedDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7624,51 +6319,48 @@ pub struct ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_holey_disable_allocation_sites_impl(this: *mut Self) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_holey_disable_allocation_sites_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::HOLEY_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_Holey_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_Holey_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2033,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_Holey_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2138,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_Holey_DisableAllocationSites,
-        );
-        ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler::generate_array_single_argument_constructor_holey_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_Holey_DisableAllocationSites);
+        assembler.generate_array_single_argument_constructor_holey_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler) {
-        ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler::destroy(this)
+        ArraySingleArgumentConstructorHoleyDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7680,55 +6372,50 @@ pub struct ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssem
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_packed_double_disable_allocation_sites_impl(
-        this: *mut Self,
-    ) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_packed_double_disable_allocation_sites_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::PACKED_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_PackedDouble_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(
             assembler = ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::construct(state)
         );
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_PackedDouble_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2035,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_PackedDouble_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2140,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_PackedDouble_DisableAllocationSites,
-        );
-        ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::generate_array_single_argument_constructor_packed_double_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_PackedDouble_DisableAllocationSites);
+        assembler.generate_array_single_argument_constructor_packed_double_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler) {
-        ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::destroy(this)
+        ArraySingleArgumentConstructorPackedDoubleDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7740,55 +6427,50 @@ pub struct ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssemb
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler, base: ArrayBuiltinsAssembler);
+
+#[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler {
-    pub unsafe fn generate_array_single_argument_constructor_holey_double_disable_allocation_sites_impl(
-        this: *mut Self,
-    ) {
-        ArrayBuiltinsAssembler::generate_array_single_argument_constructor(
-            this as *mut ArrayBuiltinsAssembler,
+    pub unsafe fn generate_array_single_argument_constructor_holey_double_disable_allocation_sites_impl(&self) {
+        self.generate_array_single_argument_constructor(
             ElementsKind::HOLEY_DOUBLE_ELEMENTS,
             AllocationSiteOverrideMode::DISABLE_ALLOCATION_SITES,
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ArrayBuiltinsAssembler::destroy(this as *mut ArrayBuiltinsAssembler); }
+    pub unsafe fn destroy(&self) { ArrayBuiltinsAssembler::destroy(self); }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn ArraySingleArgumentConstructor_HoleyDouble_DisableAllocationSites(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(
             assembler = ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::construct(state)
         );
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"ArraySingleArgumentConstructor_HoleyDouble_DisableAllocationSites".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2037,
+        state.set_initial_debug_information(
+            c"ArraySingleArgumentConstructor_HoleyDouble_DisableAllocationSites".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2142,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            assembler as *mut CodeStubAssembler,
-            builtin::ArraySingleArgumentConstructor_HoleyDouble_DisableAllocationSites,
-        );
-        ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::generate_array_single_argument_constructor_holey_double_disable_allocation_sites_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::ArraySingleArgumentConstructor_HoleyDouble_DisableAllocationSites);
+        assembler.generate_array_single_argument_constructor_holey_double_disable_allocation_sites_impl();
     }
 }
 
 #[cfg(feature = "builtins")]
 impl ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        ArrayBuiltinsAssembler::construct(this as *mut ArrayBuiltinsAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { ArrayBuiltinsAssembler::construct(self, state); }
 }
 
 #[cfg(feature = "builtins")]
 impl rt::Destroy for ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler) {
-        ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::destroy(this)
+        ArraySingleArgumentConstructorHoleyDoubleDisableAllocationSitesAssembler::destroy(&*this)
     }
 }
 
@@ -7800,202 +6482,142 @@ pub struct SlowBoilerplateCloneAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(SlowBoilerplateCloneAssembler, base: CodeStubAssembler);
+
+#[cfg(feature = "builtins")]
 impl SlowBoilerplateCloneAssembler {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { CodeStubAssembler::destroy(this as *mut CodeStubAssembler); }
+    pub unsafe fn destroy(&self) { CodeStubAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        CodeStubAssembler::construct(this as *mut CodeStubAssembler, state);
-    }
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) { CodeStubAssembler::construct(self, state); }
 
     /// If `item` is an object or an array, deep-clone it and jump to `cloned`.
     #[inline]
     pub unsafe fn clone_if_object_or_array(
-        this: *mut Self,
+        &self,
         item: TNode<Object>,
-        clone: *mut TypedCodeAssemblerVariable<Object>,
-        current_allocation_site: *mut TypedCodeAssemblerVariable<Object>,
+        clone: Ptr<TypedCodeAssemblerVariable<Object>>,
+        current_allocation_site: Ptr<TypedCodeAssemblerVariable<Object>>,
         context: TNode<Context>,
-        cloned: *mut CodeAssemblerLabel,
-        not_cloned: *mut CodeAssemblerLabel,
-        bailout: *mut CodeAssemblerLabel,
+        cloned: Ptr<CodeAssemblerLabel>,
+        not_cloned: Ptr<CodeAssemblerLabel>,
+        bailout: Ptr<CodeAssemblerLabel>,
     ) {
         rt::object!(
             is_object = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                current_allocation_site as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                current_allocation_site.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             is_array = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base_code_assembler,
-                current_allocation_site as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                current_allocation_site.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_is_smi(
-                this as *mut CodeStubAssembler,
-                TNode::from_t_node_object(item),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.tagged_is_smi(TNode::from_t_node_object(item))),
             not_cloned,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_array(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, item, HeapObject),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.is_js_array(cast!(self, item, Object, HeapObject))),
             is_array,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_js_object(
-                this as *mut CodeStubAssembler,
-                cast!(&raw mut (*this).base.base_code_assembler, item, HeapObject),
-            )),
+        self.goto_if(
+            TNode::from_t_node(self.is_js_object(cast!(self, item, Object, HeapObject))),
             is_object,
             GotoHint::None,
         );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, not_cloned);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_array);
+        self.goto(not_cloned);
+        self.bind(is_array);
         // Consume the next AllocationSite. All objects inside this array, as well
         // as all sibling objects (until a new array is encountered) will use this
         // AllocationSite. E.g., in [1, 2, {a: 3}, [4, 5], {b: 6}], the object {a:
         // 3} uses the topmost AllocationSite, and the object {b: 6} uses the
         // AllocationSite of [4, 5].
-        TypedCodeAssemblerVariable::assign(
-            current_allocation_site,
-            CodeStubAssembler::load_nested_allocation_site(
-                this as *mut CodeStubAssembler,
-                cast!(
-                    &raw mut (*this).base.base_code_assembler,
-                    TypedCodeAssemblerVariable::<Object>::value_object(current_allocation_site),
-                    AllocationSite
-                ),
-            ),
-        );
+        current_allocation_site.assign(self.load_nested_allocation_site(cast!(
+            self,
+            current_allocation_site.value(),
+            Object,
+            AllocationSite
+        )));
         // Ensure we're consuming the AllocationSites in the correct order.
-        let clone_and_next_allocation_site = CodeAssembler::call_builtin_with_2_args::<PairT<Object, Object>, _, _>(
-            &raw mut (*this).base.base_code_assembler,
+        let clone_and_next_allocation_site = self.call_builtin_with_2_args::<PairT<Object, Object>, Object, Object>(
             builtin::CreateArrayFromSlowBoilerplateHelper,
             TNode::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value_object(current_allocation_site),
+            current_allocation_site.value(),
             item,
         );
-        TypedCodeAssemblerVariable::assign(
-            clone,
-            CodeAssembler::projection::<0, _, _, Object>(
-                &raw mut (*this).base.base_code_assembler,
-                clone_and_next_allocation_site,
-            ),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Object>::value_object(clone),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1068_VALUE.p() }),
+        clone.assign(self.projection::<0, Object, Object, Object>(clone_and_next_allocation_site));
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
+                clone.value(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_353_VALUE.p() }),
             )),
             bailout,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            current_allocation_site,
-            CodeAssembler::projection::<1, _, _, Object>(
-                &raw mut (*this).base.base_code_assembler,
-                clone_and_next_allocation_site,
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, cloned);
-        CodeStubAssembler::bind(this as *mut CodeStubAssembler, is_object);
-        let clone_and_next_allocation_site = CodeAssembler::call_builtin_with_2_args::<PairT<Object, Object>, _, _>(
-            &raw mut (*this).base.base_code_assembler,
+        current_allocation_site.assign(self.projection::<1, Object, Object, Object>(clone_and_next_allocation_site));
+        self.goto(cloned);
+        self.bind(is_object);
+        let clone_and_next_allocation_site = self.call_builtin_with_2_args::<PairT<Object, Object>, Object, Object>(
             builtin::CreateObjectFromSlowBoilerplateHelper,
             TNode::from_t_node_context(context),
-            TypedCodeAssemblerVariable::<Object>::value_object(current_allocation_site),
+            current_allocation_site.value(),
             item,
         );
-        TypedCodeAssemblerVariable::assign(
-            clone,
-            CodeAssembler::projection::<0, _, _, Object>(
-                &raw mut (*this).base.base_code_assembler,
-                clone_and_next_allocation_site,
-            ),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                this as *mut CodeStubAssembler,
-                TypedCodeAssemblerVariable::<Object>::value_object(clone),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_88_VALUE.p() }),
+        clone.assign(self.projection::<0, Object, Object, Object>(clone_and_next_allocation_site));
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
+                clone.value(),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_185_VALUE.p() }),
             )),
             bailout,
             GotoHint::None,
         );
-        TypedCodeAssemblerVariable::assign(
-            current_allocation_site,
-            CodeAssembler::projection::<1, _, _, Object>(
-                &raw mut (*this).base.base_code_assembler,
-                clone_and_next_allocation_site,
-            ),
-        );
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, cloned);
+        current_allocation_site.assign(self.projection::<1, Object, Object, Object>(clone_and_next_allocation_site));
+        self.goto(cloned);
     }
 
     #[inline]
     pub unsafe fn clone_elements_of_fixed_array(
-        this: *mut Self,
+        &self,
         mut elements: TNode<FixedArrayBase>,
         length: TNode<Uint32T>,
         elements_kind: TNode<Int32T>,
-        current_allocation_site: *mut TypedCodeAssemblerVariable<Object>,
+        current_allocation_site: Ptr<TypedCodeAssemblerVariable<Object>>,
         mut context: TNode<Context>,
-        done: *mut CodeAssemblerLabel,
-        mut bailout: *mut CodeAssemblerLabel,
+        done: Ptr<CodeAssemblerLabel>,
+        mut bailout: Ptr<CodeAssemblerLabel>,
     ) {
         let loop_body = CloneElementsOfFixedArrayClosure {
-            this_: this,
+            this_: self.p(),
             current_allocation_site,
-            elements: &raw mut elements,
-            context: &raw mut context,
-            bailout: &raw mut bailout,
+            elements: elements.p(),
+            context: context.p(),
+            bailout: bailout.p(),
         };
-        let loop_vars = CodeAssemblerVariableList::with_list(
-            initializer_list::of(&[current_allocation_site as *mut CodeAssemblerVariable]),
-            CodeAssembler::zone(&raw const (*this).base.base_code_assembler),
-        );
+        let loop_vars =
+            CodeAssemblerVariableList::with_list(initializer_list::of(&[current_allocation_site.cast()]), self.zone());
         {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
-            CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
-                _,
-                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(
-                this as *mut CodeStubAssembler,
-                &raw const loop_vars,
-                CodeAssembler::int_ptr_constant(&raw mut (*this).base.base_code_assembler, 0),
-                CodeAssembler::signed_word_t(
-                    &raw mut (*this).base.base_code_assembler,
-                    TNode::from_t_node_uint_ptr_t(CodeAssembler::change_uint32_to_word(
-                        &raw mut (*this).base.base_code_assembler,
-                        TNode::from_t_node_uint32_t(length),
-                    )),
-                ),
-                {
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(t.p(), loop_body);
-                    t.live()
-                },
-                1,
-                CodeStubAssembler::LOOP_UNROLLING,
-                IndexAdvanceMode::Post,
+            let a = self.int_ptr_constant(0);
+            let a_2 = self.signed_word_t(TNode::from_t_node_uint_ptr_t(
+                self.change_uint32_to_word(TNode::from_t_node_uint32_t(length)),
+            ));
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<IntPtrT>>,
+                t = function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                    CloneElementsOfFixedArrayClosure,
+                >(loop_body)
             );
+            self.build_fast_loop_code_assembler_variable_list::<IntPtrT, { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 }>(loop_vars.p(), a, a_2, t, 1, CodeStubAssembler::LOOP_UNROLLING, IndexAdvanceMode::Post);
         }
-        CodeAssembler::goto(&raw mut (*this).base.base_code_assembler, done);
+        self.goto(done);
     }
 }
 
@@ -8003,96 +6625,79 @@ impl SlowBoilerplateCloneAssembler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CloneElementsOfFixedArrayClosure {
-    pub this_: *mut SlowBoilerplateCloneAssembler,
-    pub current_allocation_site: *mut TypedCodeAssemblerVariable<Object>,
-    pub elements: *mut TNode<FixedArrayBase>,
-    pub context: *mut TNode<Context>,
-    pub bailout: *mut *mut CodeAssemblerLabel,
+    pub this_: Ptr<SlowBoilerplateCloneAssembler>,
+    pub current_allocation_site: Ptr<TypedCodeAssemblerVariable<Object>>,
+    pub elements: Ptr<TNode<FixedArrayBase>>,
+    pub context: Ptr<TNode<Context>>,
+    pub bailout: Ptr<Ptr<CodeAssemblerLabel>>,
 }
 
 #[cfg(feature = "builtins")]
 impl CloneElementsOfFixedArrayClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, index: TNode<IntPtrT>) {
+    pub unsafe fn call(&self, index: TNode<IntPtrT>) {
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             clone = TypedCodeAssemblerVariable::<Object>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                &raw mut (*(*this).this_).base.base_code_assembler
+                self.this_.base_code_assembler.p()
             )
         );
         rt::object!(
             cloned = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                clone as *mut CodeAssemblerVariable,
+                self.this_.base_code_assembler.p(),
+                clone.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             done_with_element = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                (*this).current_allocation_site as *mut CodeAssemblerVariable,
+                self.this_.base_code_assembler.p(),
+                self.current_allocation_site.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let element = CodeStubAssembler::load_fixed_array_element_t_node(
-            (*this).this_ as *mut CodeStubAssembler,
-            CodeAssemblerCheckedNode::to_t_node::<FixedArray>(&mut CodeAssembler::cast_t_node(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                *(*this).elements,
-                rt::EMPTY.as_ptr(),
-            )),
+        let element = self.this_.load_fixed_array_element_t_node::<IntPtrT>(
+            cast_2!(self, *self.elements, FixedArrayBase, FixedArray),
             index,
             0,
             CheckBounds::Always,
         );
-        SlowBoilerplateCloneAssembler::clone_if_object_or_array(
-            (*this).this_,
+        self.this_.clone_if_object_or_array(
             element,
             clone,
-            (*this).current_allocation_site,
-            *(*this).context,
+            self.current_allocation_site,
+            *self.context,
             cloned,
             done_with_element,
-            *(*this).bailout,
+            *self.bailout,
         );
-        bind!(this, cloned);
-        CodeStubAssembler::store_fixed_array_element_t_node_object(
-            (*this).this_ as *mut CodeStubAssembler,
-            CodeAssemblerCheckedNode::to_t_node::<FixedArray>(&mut CodeAssembler::cast_t_node(
-                &raw mut (*(*this).this_).base.base_code_assembler,
-                *(*this).elements,
-                rt::EMPTY.as_ptr(),
-            )),
+        self.this_.bind(cloned);
+        self.this_.store_fixed_array_element_t_node_object::<IntPtrT>(
+            cast_2!(self, *self.elements, FixedArrayBase, FixedArray),
             index,
-            TypedCodeAssemblerVariable::<Object>::value_object(clone),
+            clone.value(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             0,
             CheckBounds::Always,
         );
-        CodeAssembler::goto(&raw mut (*(*this).this_).base.base_code_assembler, done_with_element);
-        bind!(this, done_with_element);
+        self.this_.goto(done_with_element);
+        self.this_.bind(done_with_element);
     }
 }
-
-#[cfg(feature = "builtins")]
-rt::forward!(CloneElementsOfFixedArrayClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, index: TNode<IntPtrT>) = Self::call);
 
 #[cfg(not(feature = "libv8.so"))]
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn CreateArrayFromSlowBoilerplate(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = CreateArrayFromSlowBoilerplateAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateArrayFromSlowBoilerplate".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2132,
+        state.set_initial_debug_information(
+            c"CreateArrayFromSlowBoilerplate".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2237,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            &raw mut (*assembler).base.base,
-            builtin::CreateArrayFromSlowBoilerplate,
-        );
-        CreateArrayFromSlowBoilerplateAssembler::generate_create_array_from_slow_boilerplate_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::CreateArrayFromSlowBoilerplate);
+        assembler.generate_create_array_from_slow_boilerplate_impl();
     }
 }
 
@@ -8104,112 +6709,88 @@ pub struct CreateArrayFromSlowBoilerplateAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(CreateArrayFromSlowBoilerplateAssembler, base: SlowBoilerplateCloneAssembler);
+
+#[cfg(feature = "builtins")]
 impl CreateArrayFromSlowBoilerplateAssembler {
-    pub unsafe fn generate_create_array_from_slow_boilerplate_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_create_array_from_slow_boilerplate_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_6::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_743_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_36_VALUE.p() }),
         );
-        let feedback_vector = Self::parameter::<FeedbackVector>(
-            this,
+        let feedback_vector = self.parameter::<FeedbackVector>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_6::FeedbackVector,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1775_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_976_VALUE.p() }),
         );
-        let slot = Self::parameter::<TaggedIndex>(
-            this,
+        let slot = self.parameter::<TaggedIndex>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_6::Slot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_815_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1135_VALUE.p() }),
         );
         rt::object!(
-            call_runtime = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            call_runtime =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let maybe_allocation_site = cast!(
-            &raw mut (*this).base.base.base_code_assembler,
-            CodeStubAssembler::load_feedback_vector_slot(&raw mut (*this).base.base, feedback_vector, slot, 0),
-            Object
-        );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::has_boilerplate(&raw mut (*this).base.base, maybe_allocation_site)),
-            call_runtime,
-            GotoHint::None,
-        );
-        let allocation_site =
-            cast!(&raw mut (*this).base.base.base_code_assembler, maybe_allocation_site, AllocationSite);
-        let boilerplate = cast!(
-            &raw mut (*this).base.base.base_code_assembler,
-            CodeStubAssembler::load_boilerplate(&raw mut (*this).base.base, allocation_site),
-            JSArray
-        );
-        let clone_and_next_allocation_site = CodeAssembler::call_builtin_with_2_args::<PairT<Object, Object>, _, _>(
-            &raw mut (*this).base.base.base_code_assembler,
-            builtin::CreateArrayFromSlowBoilerplateHelper,
-            TNode::from_t_node_context(context),
-            allocation_site,
-            boilerplate,
-        );
-        let result = CodeAssembler::projection::<0, _, _, Object>(
-            &raw mut (*this).base.base.base_code_assembler,
-            clone_and_next_allocation_site,
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                &raw mut (*this).base.base,
+        let maybe_allocation_site =
+            cast!(self, self.load_feedback_vector_slot::<TaggedIndex>(feedback_vector, slot, 0), MaybeObject, Object);
+        self.goto_if_not(TNode::from_t_node(self.has_boilerplate(maybe_allocation_site)), call_runtime, GotoHint::None);
+        let allocation_site = cast!(self, maybe_allocation_site, Object, AllocationSite);
+        let boilerplate = cast!(self, self.load_boilerplate(allocation_site), JSObject, JSArray);
+        let clone_and_next_allocation_site = self
+            .call_builtin_with_2_args::<PairT<Object, Object>, AllocationSite, JSArray>(
+                builtin::CreateArrayFromSlowBoilerplateHelper,
+                TNode::from_t_node_context(context),
+                allocation_site,
+                boilerplate,
+            );
+        let result = self.projection::<0, Object, Object, Object>(clone_and_next_allocation_site);
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 result,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_538_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_809_VALUE.p() }),
             )),
             call_runtime,
             GotoHint::None,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, call_runtime);
-        let boilerplate_descriptor = Self::parameter::<ArrayBoilerplateDescription>(
-            this,
+        self.return_(result);
+        self.bind(call_runtime);
+        let boilerplate_descriptor = self.parameter::<ArrayBoilerplateDescription>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_6::BoilerplateDescriptor,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1676_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1521_VALUE.p() }),
         );
-        let flags = Self::parameter::<Smi>(
-            this,
+        let flags = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_6::Flags,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1783_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_488_VALUE.p() }),
         );
-        let result = CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
-            &raw mut (*this).base.base.base_code_assembler,
-            FunctionId::CreateArrayLiteral,
-            TNode::from_t_node_context(context),
-            feedback_vector,
-            slot,
-            boilerplate_descriptor,
-            flags,
-        );
-        CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
+        let result = self
+            .call_runtime_with_4_args_2::<Object, FeedbackVector, TaggedIndex, ArrayBoilerplateDescription, Smi>(
+                FunctionId::CreateArrayLiteral,
+                TNode::from_t_node_context(context),
+                feedback_vector,
+                slot,
+                boilerplate_descriptor,
+                flags,
+            );
+        self.return_(result);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        SlowBoilerplateCloneAssembler::destroy(this as *mut SlowBoilerplateCloneAssembler);
-    }
+    pub unsafe fn destroy(&self) { SlowBoilerplateCloneAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        SlowBoilerplateCloneAssembler::construct(this as *mut SlowBoilerplateCloneAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        SlowBoilerplateCloneAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_6,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
@@ -8217,7 +6798,7 @@ impl CreateArrayFromSlowBoilerplateAssembler {
 impl rt::Destroy for CreateArrayFromSlowBoilerplateAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CreateArrayFromSlowBoilerplateAssembler) {
-        CreateArrayFromSlowBoilerplateAssembler::destroy(this)
+        CreateArrayFromSlowBoilerplateAssembler::destroy(&*this)
     }
 }
 
@@ -8225,18 +6806,15 @@ impl rt::Destroy for CreateArrayFromSlowBoilerplateAssembler {
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn CreateObjectFromSlowBoilerplate(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = CreateObjectFromSlowBoilerplateAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateObjectFromSlowBoilerplate".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2168,
+        state.set_initial_debug_information(
+            c"CreateObjectFromSlowBoilerplate".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2273,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            &raw mut (*assembler).base.base,
-            builtin::CreateObjectFromSlowBoilerplate,
-        );
-        CreateObjectFromSlowBoilerplateAssembler::generate_create_object_from_slow_boilerplate_impl(assembler);
+        assembler.emit_builtin_prolog(builtin::CreateObjectFromSlowBoilerplate);
+        assembler.generate_create_object_from_slow_boilerplate_impl();
     }
 }
 
@@ -8248,108 +6826,88 @@ pub struct CreateObjectFromSlowBoilerplateAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(CreateObjectFromSlowBoilerplateAssembler, base: SlowBoilerplateCloneAssembler);
+
+#[cfg(feature = "builtins")]
 impl CreateObjectFromSlowBoilerplateAssembler {
-    pub unsafe fn generate_create_object_from_slow_boilerplate_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_create_object_from_slow_boilerplate_impl(&self) {
+        let context = self.parameter::<Context>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_7::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_879_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1742_VALUE.p() }),
         );
-        let feedback_vector = Self::parameter::<FeedbackVector>(
-            this,
+        let feedback_vector = self.parameter::<FeedbackVector>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_7::FeedbackVector,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_2009_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1211_VALUE.p() }),
         );
-        let slot = Self::parameter::<TaggedIndex>(
-            this,
+        let slot = self.parameter::<TaggedIndex>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_7::Slot,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1763_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_215_VALUE.p() }),
         );
         rt::object!(
-            call_runtime = CodeAssemblerLabel::construct(
-                &raw mut (*this).base.base.base_code_assembler,
-                CodeAssemblerLabelType::NonDeferred
-            )
+            call_runtime =
+                CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
         );
-        let maybe_allocation_site = cast!(
-            &raw mut (*this).base.base.base_code_assembler,
-            CodeStubAssembler::load_feedback_vector_slot(&raw mut (*this).base.base, feedback_vector, slot, 0),
-            Object
-        );
-        CodeAssembler::goto_if_not(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::has_boilerplate(&raw mut (*this).base.base, maybe_allocation_site)),
-            call_runtime,
-            GotoHint::None,
-        );
-        let allocation_site =
-            cast!(&raw mut (*this).base.base.base_code_assembler, maybe_allocation_site, AllocationSite);
-        let boilerplate = CodeStubAssembler::load_boilerplate(&raw mut (*this).base.base, allocation_site);
-        let clone_and_next_allocation_site = CodeAssembler::call_builtin_with_2_args::<PairT<Object, Object>, _, _>(
-            &raw mut (*this).base.base.base_code_assembler,
-            builtin::CreateObjectFromSlowBoilerplateHelper,
-            TNode::from_t_node_context(context),
-            allocation_site,
-            boilerplate,
-        );
-        let result = CodeAssembler::projection::<0, _, _, Object>(
-            &raw mut (*this).base.base.base_code_assembler,
-            clone_and_next_allocation_site,
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::is_undefined(
-                &raw mut (*this).base.base,
+        let maybe_allocation_site =
+            cast!(self, self.load_feedback_vector_slot::<TaggedIndex>(feedback_vector, slot, 0), MaybeObject, Object);
+        self.goto_if_not(TNode::from_t_node(self.has_boilerplate(maybe_allocation_site)), call_runtime, GotoHint::None);
+        let allocation_site = cast!(self, maybe_allocation_site, Object, AllocationSite);
+        let boilerplate = self.load_boilerplate(allocation_site);
+        let clone_and_next_allocation_site = self
+            .call_builtin_with_2_args::<PairT<Object, Object>, AllocationSite, JSObject>(
+                builtin::CreateObjectFromSlowBoilerplateHelper,
+                TNode::from_t_node_context(context),
+                allocation_site,
+                boilerplate,
+            );
+        let result = self.projection::<0, Object, Object, Object>(clone_and_next_allocation_site);
+        self.goto_if(
+            TNode::from_t_node(self.is_undefined(
                 result,
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_645_VALUE.p() }),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_704_VALUE.p() }),
             )),
             call_runtime,
             GotoHint::None,
         );
-        CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
-        CodeStubAssembler::bind(&raw mut (*this).base.base, call_runtime);
-        let boilerplate_descriptor = Self::parameter::<ObjectBoilerplateDescription>(
-            this,
+        self.return_(result);
+        self.bind(call_runtime);
+        let boilerplate_descriptor = self.parameter::<ObjectBoilerplateDescription>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_7::BoilerplateDescriptor,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1353_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1306_VALUE.p() }),
         );
-        let flags = Self::parameter::<Smi>(
-            this,
+        let flags = self.parameter::<Smi>(
             ArrayIncludesHoleyDoublesDescriptorParameterIndices_7::Flags,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_594_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_373_VALUE.p() }),
         );
-        let result = CodeAssembler::call_runtime_with_4_args_2::<Object, _, _, _, _>(
-            &raw mut (*this).base.base.base_code_assembler,
-            FunctionId::CreateObjectLiteral,
-            TNode::from_t_node_context(context),
-            feedback_vector,
-            slot,
-            boilerplate_descriptor,
-            flags,
-        );
-        CodeAssembler::return_(&raw mut (*this).base.base.base_code_assembler, result);
+        let result = self
+            .call_runtime_with_4_args_2::<Object, FeedbackVector, TaggedIndex, ObjectBoilerplateDescription, Smi>(
+                FunctionId::CreateObjectLiteral,
+                TNode::from_t_node_context(context),
+                feedback_vector,
+                slot,
+                boilerplate_descriptor,
+                flags,
+            );
+        self.return_(result);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        SlowBoilerplateCloneAssembler::destroy(this as *mut SlowBoilerplateCloneAssembler);
-    }
+    pub unsafe fn destroy(&self) { SlowBoilerplateCloneAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        SlowBoilerplateCloneAssembler::construct(this as *mut SlowBoilerplateCloneAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        SlowBoilerplateCloneAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: ArrayIncludesHoleyDoublesDescriptorParameterIndices_7,
         loc: SourceLocation,
     ) -> TNode<T>
     where
         CodeAssembler: Parameter<T>,
     {
-        <CodeAssembler as Parameter<T>>::parameter(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        <CodeAssembler as Parameter<T>>::parameter(self, index as i32, loc)
     }
 }
 
@@ -8357,7 +6915,7 @@ impl CreateObjectFromSlowBoilerplateAssembler {
 impl rt::Destroy for CreateObjectFromSlowBoilerplateAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CreateObjectFromSlowBoilerplateAssembler) {
-        CreateObjectFromSlowBoilerplateAssembler::destroy(this)
+        CreateObjectFromSlowBoilerplateAssembler::destroy(&*this)
     }
 }
 
@@ -8365,20 +6923,15 @@ impl rt::Destroy for CreateObjectFromSlowBoilerplateAssembler {
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn CreateArrayFromSlowBoilerplateHelper(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = CreateArrayFromSlowBoilerplateHelperAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateArrayFromSlowBoilerplateHelper".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2205,
+        state.set_initial_debug_information(
+            c"CreateArrayFromSlowBoilerplateHelper".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2310,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            &raw mut (*assembler).base.base,
-            builtin::CreateArrayFromSlowBoilerplateHelper,
-        );
-        CreateArrayFromSlowBoilerplateHelperAssembler::generate_create_array_from_slow_boilerplate_helper_impl(
-            assembler,
-        );
+        assembler.emit_builtin_prolog(builtin::CreateArrayFromSlowBoilerplateHelper);
+        assembler.generate_create_array_from_slow_boilerplate_helper_impl();
     }
 }
 
@@ -8390,28 +6943,26 @@ pub struct CreateArrayFromSlowBoilerplateHelperAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(CreateArrayFromSlowBoilerplateHelperAssembler, base: SlowBoilerplateCloneAssembler);
+
+#[cfg(feature = "builtins")]
 impl CreateArrayFromSlowBoilerplateHelperAssembler {
-    pub unsafe fn generate_create_array_from_slow_boilerplate_helper_impl(this: *mut Self) {
-        let context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_create_array_from_slow_boilerplate_helper_impl(&self) {
+        let context = self.parameter::<Context>(
             CreateFromSlowBoilerplateHelperDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_741_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_538_VALUE.p() }),
         );
-        let allocation_site = Self::parameter::<AllocationSite>(
-            this,
+        let allocation_site = self.parameter::<AllocationSite>(
             CreateFromSlowBoilerplateHelperDescriptorParameterIndices::AllocationSite,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1338_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1669_VALUE.p() }),
         );
-        let boilerplate = Self::parameter::<JSArray>(
-            this,
+        let boilerplate = self.parameter::<JSArray>(
             CreateFromSlowBoilerplateHelperDescriptorParameterIndices::Boilerplate,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1136_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_803_VALUE.p() }),
         );
-        CodeStubAssembler::perform_stack_check(&raw mut (*this).base.base, context);
-        let boilerplate_elements =
-            CodeStubAssembler::load_elements(&raw mut (*this).base.base, TNode::from_t_node_js_array(boilerplate));
-        let length =
-            CodeStubAssembler::load_fixed_array_base_length_as_uint32(&raw mut (*this).base.base, boilerplate_elements);
+        self.perform_stack_check(context);
+        let boilerplate_elements = self.load_elements(TNode::from_t_node_js_array(boilerplate));
+        let length = self.load_fixed_array_base_length_as_uint32(boilerplate_elements);
         // If the array contains other arrays (either directly or inside objects),
         // the AllocationSite tree is stored as a list (AllocationSite::nested_site)
         // in pre-order. See AllocationSiteUsageContext.
@@ -8419,110 +6970,78 @@ impl CreateArrayFromSlowBoilerplateHelperAssembler {
             TypedCodeAssemblerVariable<Object>,
             current_allocation_site = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        TypedCodeAssemblerVariable::assign(
-            current_allocation_site,
-            TNode::<Object>::from_t_node_allocation_site(allocation_site),
-        );
+        current_allocation_site.assign(TNode::<Object>::from_t_node_allocation_site(allocation_site));
         rt::object!(
             done = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base.base_code_assembler,
-                current_allocation_site as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                current_allocation_site.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             bailout = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base.base_code_assembler,
-                current_allocation_site as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                current_allocation_site.cast(),
                 CodeAssemblerLabelType::Deferred
             )
         );
         // Keep in sync with ArrayLiteralBoilerplateBuilder::is_fast_cloning_supported.
         // TODO(42204675): Detect this in advance when constructing the boilerplate.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint32_greater_than_or_equal(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.uint32_greater_than_or_equal(
                 TNode::from_t_node_uint32_t(length),
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    ConstructorBuiltins::MAXIMUM_CLONED_SHALLOW_ARRAY_ELEMENTS as u32,
-                )),
+                TNode::from_t_node_uint32_t(
+                    self.uint32_constant(ConstructorBuiltins::MAXIMUM_CLONED_SHALLOW_ARRAY_ELEMENTS as u32),
+                ),
             )),
             bailout,
             GotoHint::None,
         );
         // First clone the array as if was a simple, shallow array:
-        let array = CodeStubAssembler::clone_fast_js_array(
-            &raw mut (*this).base.base,
+        let array = self.clone_fast_js_array(
             context,
             boilerplate,
-            optional::from_value_ref(allocation_site),
+            optional_3::from_value_2(allocation_site),
             HoleConversionMode::DontConvert,
         );
         // Then fix up each element by cloning it (if it's an object or an array).
-        let elements = CodeStubAssembler::load_elements(&raw mut (*this).base.base, TNode::from_t_node_js_array(array));
+        let elements = self.load_elements(TNode::from_t_node_js_array(array));
         // If the boilerplate array is COW, it won't contain objects or arrays.
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeStubAssembler::tagged_equal(
-                &raw mut (*this).base.base,
-                TNode::from_t_node_map(CodeStubAssembler::load_map(
-                    &raw mut (*this).base.base,
-                    TNode::from_t_node_fixed_array_base(elements),
-                )),
-                TNode::from_t_node_map_read_only(CodeStubAssembler::fixed_cow_array_map_constant(
-                    &raw mut (*this).base.base,
-                )),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1396_VALUE.p() }),
+        self.goto_if(
+            TNode::from_t_node(self.tagged_equal(
+                TNode::from_t_node_map(self.load_map(TNode::from_t_node_fixed_array_base(elements))),
+                TNode::from_t_node_map_read_only(self.fixed_cow_array_map_constant()),
+                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_322_VALUE.p() }),
             )),
             done,
             GotoHint::None,
         );
         // If the elements kind is not between PACKED_ELEMENTS and HOLEY_ELEMENTS, it
         // cannot contain objects or arrays.
-        let elements_kind =
-            CodeStubAssembler::load_elements_kind(&raw mut (*this).base.base, TNode::from_t_node_js_array(boilerplate));
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::uint32_greater_than(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node_uint32_t(CodeAssembler::unsigned(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    TNode::from_t_node_int32_t(CodeAssembler::int32_sub(
-                        &raw mut (*this).base.base.base_code_assembler,
-                        elements_kind,
-                        CodeAssembler::int32_constant(
-                            &raw mut (*this).base.base.base_code_assembler,
-                            ElementsKind::PACKED_ELEMENTS as i32,
-                        ),
-                    )),
-                )),
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
+        let elements_kind = self.load_elements_kind(TNode::from_t_node_js_array(boilerplate));
+        self.goto_if(
+            TNode::from_t_node(self.uint32_greater_than(
+                TNode::from_t_node_uint32_t(self.unsigned(TNode::from_t_node_int32_t(
+                    self.int32_sub(elements_kind, self.int32_constant(ElementsKind::PACKED_ELEMENTS as i32)),
+                ))),
+                TNode::from_t_node_uint32_t(self.uint32_constant(
                     (ElementsKind::HOLEY_ELEMENTS as u32).wrapping_sub(ElementsKind::PACKED_ELEMENTS as u32),
                 )),
             )),
             done,
             GotoHint::None,
         );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::word32_equal_word32_t(
-                &raw mut (*this).base.base.base_code_assembler,
+        self.goto_if(
+            TNode::from_t_node(self.word32_equal_word32_t(
                 TNode::from_t_node_uint32_t(length),
-                TNode::from_t_node_uint32_t(CodeAssembler::uint32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    0,
-                )),
+                TNode::from_t_node_uint32_t(self.uint32_constant(0)),
             )),
             done,
             GotoHint::None,
         );
-        SlowBoilerplateCloneAssembler::clone_elements_of_fixed_array(
-            this as *mut SlowBoilerplateCloneAssembler,
+        self.clone_elements_of_fixed_array(
             elements,
             length,
             elements_kind,
@@ -8531,37 +7050,30 @@ impl CreateArrayFromSlowBoilerplateHelperAssembler {
             done,
             bailout,
         );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, done);
-        CodeAssembler::return_with_value2(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node_js_array(array),
-            TypedCodeAssemblerVariable::<Object>::value_object(current_allocation_site),
-        );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, bailout);
-        CodeAssembler::return_with_value2(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
+        self.bind(done);
+        self.return_with_value2(TNode::from_t_node_js_array(array), current_allocation_site.value());
+        self.bind(bailout);
+        self.return_with_value2(
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        SlowBoilerplateCloneAssembler::destroy(this as *mut SlowBoilerplateCloneAssembler);
-    }
+    pub unsafe fn destroy(&self) { SlowBoilerplateCloneAssembler::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        SlowBoilerplateCloneAssembler::construct(this as *mut SlowBoilerplateCloneAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        SlowBoilerplateCloneAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: CreateFromSlowBoilerplateHelperDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
@@ -8569,7 +7081,7 @@ impl CreateArrayFromSlowBoilerplateHelperAssembler {
 impl rt::Destroy for CreateArrayFromSlowBoilerplateHelperAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CreateArrayFromSlowBoilerplateHelperAssembler) {
-        CreateArrayFromSlowBoilerplateHelperAssembler::destroy(this)
+        CreateArrayFromSlowBoilerplateHelperAssembler::destroy(&*this)
     }
 }
 
@@ -8577,20 +7089,15 @@ impl rt::Destroy for CreateArrayFromSlowBoilerplateHelperAssembler {
 impl Generate {
     #[cfg(feature = "builtins")]
     pub unsafe fn CreateObjectFromSlowBoilerplateHelper(state: *mut CodeAssemblerState) {
+        let state = Ptr::new(state);
         rt::object!(assembler = CreateObjectFromSlowBoilerplateHelperAssembler::construct(state));
-        CodeAssemblerState::set_initial_debug_information(
-            state,
-            c"CreateObjectFromSlowBoilerplateHelper".as_ptr(),
-            c"../../src/builtins/builtins-array-gen.cc".as_ptr(),
-            2266,
+        state.set_initial_debug_information(
+            c"CreateObjectFromSlowBoilerplateHelper".p(),
+            c"../../src/builtins/builtins-array-gen.cc".p(),
+            2371,
         );
-        CodeStubAssembler::emit_builtin_prolog(
-            &raw mut (*assembler).base.base,
-            builtin::CreateObjectFromSlowBoilerplateHelper,
-        );
-        CreateObjectFromSlowBoilerplateHelperAssembler::generate_create_object_from_slow_boilerplate_helper_impl(
-            assembler,
-        );
+        assembler.emit_builtin_prolog(builtin::CreateObjectFromSlowBoilerplateHelper);
+        assembler.generate_create_object_from_slow_boilerplate_helper_impl();
     }
 }
 
@@ -8602,38 +7109,35 @@ pub struct CreateObjectFromSlowBoilerplateHelperAssembler {
 }
 
 #[cfg(feature = "builtins")]
+rt::derives!(CreateObjectFromSlowBoilerplateHelperAssembler, base: SlowBoilerplateCloneAssembler);
+
+#[cfg(feature = "builtins")]
 impl CreateObjectFromSlowBoilerplateHelperAssembler {
-    pub unsafe fn generate_create_object_from_slow_boilerplate_helper_impl(this: *mut Self) {
-        let mut context = Self::parameter::<Context>(
-            this,
+    pub unsafe fn generate_create_object_from_slow_boilerplate_helper_impl(&self) {
+        let mut context = self.parameter::<Context>(
             CreateFromSlowBoilerplateHelperDescriptorParameterIndices::CONTEXT,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1769_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_924_VALUE.p() }),
         );
-        let allocation_site = Self::parameter::<AllocationSite>(
-            this,
+        let allocation_site = self.parameter::<AllocationSite>(
             CreateFromSlowBoilerplateHelperDescriptorParameterIndices::AllocationSite,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1834_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_423_VALUE.p() }),
         );
-        let boilerplate = Self::parameter::<JSObject>(
-            this,
+        let boilerplate = self.parameter::<JSObject>(
             CreateFromSlowBoilerplateHelperDescriptorParameterIndices::Boilerplate,
-            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1498_VALUE.p() }),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1161_VALUE.p() }),
         );
-        CodeStubAssembler::perform_stack_check(&raw mut (*this).base.base, context);
+        self.perform_stack_check(context);
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             current_allocation_site = TypedCodeAssemblerVariable::<Object>::construct::<
                 { PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 },
-            >(&raw mut (*this).base.base.base_code_assembler)
+            >(self.base_code_assembler.p())
         );
-        TypedCodeAssemblerVariable::assign(
-            current_allocation_site,
-            TNode::<Object>::from_t_node_allocation_site(allocation_site),
-        );
+        current_allocation_site.assign(TNode::<Object>::from_t_node_allocation_site(allocation_site));
         rt::object!(
             bailout = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*this).base.base.base_code_assembler,
-                current_allocation_site as *mut CodeAssemblerVariable,
+                self.base_code_assembler.p(),
+                current_allocation_site.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
@@ -8643,37 +7147,25 @@ impl CreateObjectFromSlowBoilerplateHelperAssembler {
         // CreateShallowObjectLiteral already bails out if all properties don't fit
         // in-object, so we don't need to check the property count here.
         // TODO(42204675): Detect this in advance when constructing the boilerplate.
-        let elements_kind = CodeStubAssembler::load_elements_kind(
-            &raw mut (*this).base.base,
-            TNode::from_t_node_js_object(boilerplate),
-        );
-        CodeAssembler::goto_if(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node(CodeAssembler::int32_greater_than(
-                &raw mut (*this).base.base.base_code_assembler,
+        let elements_kind = self.load_elements_kind(TNode::from_t_node_js_object(boilerplate));
+        self.goto_if(
+            TNode::from_t_node(self.int32_greater_than(
                 TNode::from_t_node_int32_t(elements_kind),
-                TNode::from_t_node_int32_t(CodeAssembler::int32_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    ElementsKind::LAST_FAST_ELEMENTS_KIND as i32,
-                )),
+                TNode::from_t_node_int32_t(self.int32_constant(ElementsKind::LAST_FAST_ELEMENTS_KIND as i32)),
             )),
             bailout,
             GotoHint::None,
         );
         let bailout_if_dictionary_properties_true = true;
-        rt::object!(
-            constructor_assembler = ConstructorBuiltinsAssembler::construct(CodeAssembler::state(
-                &raw mut (*this).base.base.base_code_assembler
-            ))
-        );
+        rt::object!(constructor_assembler = ConstructorBuiltinsAssembler::construct(self.state()));
         let mut object = cast!(
-            &raw mut (*this).base.base.base_code_assembler,
-            ConstructorBuiltinsAssembler::create_shallow_object_literal_js_object(
-                constructor_assembler,
+            self,
+            constructor_assembler.create_shallow_object_literal_js_object(
                 boilerplate,
                 bailout,
                 bailout_if_dictionary_properties_true
             ),
+            HeapObject,
             JSObject
         );
         // Fix up the object properties and elements and consume the correct amount of
@@ -8683,175 +7175,141 @@ impl CreateObjectFromSlowBoilerplateHelperAssembler {
         // Assert that there aren't any out of object properties (if there are, we
         // must have bailed out already):
         // In-object properties:
-        let loop_body = GenerateCreateObjectFromSlowBoilerplateHelperImplClosure {
-            this_: this,
-            current_allocation_site,
-            object: &raw mut object,
-            context: &raw mut context,
-            bailout,
-        };
-        let boilerplate_map =
-            CodeStubAssembler::load_map(&raw mut (*this).base.base, TNode::from_t_node_js_object(boilerplate));
-        let instance_size = CodeStubAssembler::times_tagged_size(
-            &raw mut (*this).base.base,
-            CodeStubAssembler::load_map_instance_size_in_words(&raw mut (*this).base.base, boilerplate_map),
-        );
-        let loop_vars = CodeAssemblerVariableList::with_list(
-            initializer_list::of(&[current_allocation_site as *mut CodeAssemblerVariable]),
-            CodeAssembler::zone(&raw const (*this).base.base.base_code_assembler),
-        );
         {
-            rt::temp!(t, function<*const __policy_storage, *mut TNode<IntPtrT>>);
-            CodeStubAssembler::build_fast_loop_code_assembler_variable_list::<
-                _,
-                { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 },
-            >(
-                &raw mut (*this).base.base,
-                &raw const loop_vars,
-                CodeAssembler::int_ptr_constant(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    JSObject::HEADER_SIZE as isize,
-                ),
-                instance_size,
-                {
-                    function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct(t.p(), loop_body);
-                    t.live()
-                },
-                TAGGED_SIZE,
-                CodeStubAssembler::LOOP_UNROLLING,
-                IndexAdvanceMode::Post,
+            let loop_body = GenerateCreateObjectFromSlowBoilerplateHelperImplClosure {
+                this_: self.p(),
+                current_allocation_site,
+                object: object.p(),
+                context: context.p(),
+                bailout,
+            };
+            let boilerplate_map = self.load_map(TNode::from_t_node_js_object(boilerplate));
+            let instance_size = self.times_tagged_size(self.load_map_instance_size_in_words(boilerplate_map));
+            let loop_vars = CodeAssemblerVariableList::with_list(
+                initializer_list::of(&[current_allocation_site.cast()]),
+                self.zone(),
             );
+            let a = self.int_ptr_constant(JSObject::HEADER_SIZE as isize);
+            rt::object!(
+                function<*const __policy_storage, *mut TNode<IntPtrT>>,
+                t = function::<*const __policy_storage, *mut TNode<IntPtrT>>::construct::<
+                    GenerateCreateObjectFromSlowBoilerplateHelperImplClosure,
+                >(loop_body)
+            );
+            self.build_fast_loop_code_assembler_variable_list::<IntPtrT, { PHI_MACHINE_REPRESENTATION_OF_INT_PTR_T as u8 }>(loop_vars.p(), a, instance_size, t, TAGGED_SIZE, CodeStubAssembler::LOOP_UNROLLING, IndexAdvanceMode::Post);
         }
         // Elements:
         {
             rt::object!(
-                done_with_elements = CodeAssemblerLabel::construct(
-                    &raw mut (*this).base.base.base_code_assembler,
-                    CodeAssemblerLabelType::NonDeferred
-                )
+                done_with_elements =
+                    CodeAssemblerLabel::construct(self.base_code_assembler.p(), CodeAssemblerLabelType::NonDeferred)
             );
-            let elements = CodeStubAssembler::load_elements(&raw mut (*this).base.base, object);
-            CodeAssembler::goto_if(
-                &raw mut (*this).base.base.base_code_assembler,
-                TNode::from_t_node(CodeStubAssembler::is_empty_fixed_array(
-                    &raw mut (*this).base.base,
+            let elements = self.load_elements(object);
+            self.goto_if(
+                TNode::from_t_node(self.is_empty_fixed_array(
                     TNode::from_t_node_fixed_array_base(elements),
-                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1200_VALUE.p() }),
+                    SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_1889_VALUE.p() }),
                 )),
                 done_with_elements,
                 GotoHint::None,
             );
             // Object elements are never COW and never SMI_ELEMENTS etc.
-            SlowBoilerplateCloneAssembler::clone_elements_of_fixed_array(
-                this as *mut SlowBoilerplateCloneAssembler,
+            self.clone_elements_of_fixed_array(
                 elements,
-                CodeStubAssembler::load_fixed_array_base_length_as_uint32(&raw mut (*this).base.base, elements),
-                CodeStubAssembler::load_elements_kind(&raw mut (*this).base.base, TNode::from_t_node_js_object(object)),
+                self.load_fixed_array_base_length_as_uint32(elements),
+                self.load_elements_kind(TNode::from_t_node_js_object(object)),
                 current_allocation_site,
                 context,
                 done_with_elements,
                 bailout,
             );
-            CodeStubAssembler::bind(&raw mut (*this).base.base, done_with_elements);
+            self.bind(done_with_elements);
         }
-        CodeAssembler::return_with_value2(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node_js_object(object),
-            TypedCodeAssemblerVariable::<Object>::value_object(current_allocation_site),
-        );
-        CodeStubAssembler::bind(&raw mut (*this).base.base, bailout);
+        self.return_with_value2(TNode::from_t_node_js_object(object), current_allocation_site.value());
+        self.bind(bailout);
         // We can't solve this case by calling into runtime_create_object_literal,
         // since it's currently not suitable for creating a nested objects (e.g.,
         // doesn't return the next AllocationSite).
-        CodeAssembler::return_with_value2(
-            &raw mut (*this).base.base.base_code_assembler,
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
-            TNode::from_t_node_undefined_read_only(CodeStubAssembler::undefined_constant(&raw mut (*this).base.base)),
+        self.return_with_value2(
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
+            TNode::from_t_node_undefined_read_only(self.undefined_constant()),
         );
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        SlowBoilerplateCloneAssembler::destroy(this as *mut SlowBoilerplateCloneAssembler);
-    }
+    pub unsafe fn destroy(&self) { SlowBoilerplateCloneAssembler::destroy(self); }
 }
 
 #[cfg(feature = "builtins")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenerateCreateObjectFromSlowBoilerplateHelperImplClosure {
-    pub this_: *mut CreateObjectFromSlowBoilerplateHelperAssembler,
-    pub current_allocation_site: *mut TypedCodeAssemblerVariable<Object>,
-    pub object: *mut TNode<JSObject>,
-    pub context: *mut TNode<Context>,
-    pub bailout: *mut CodeAssemblerLabel,
+    pub this_: Ptr<CreateObjectFromSlowBoilerplateHelperAssembler>,
+    pub current_allocation_site: Ptr<TypedCodeAssemblerVariable<Object>>,
+    pub object: Ptr<TNode<JSObject>>,
+    pub context: Ptr<TNode<Context>>,
+    pub bailout: Ptr<CodeAssemblerLabel>,
 }
 
 #[cfg(feature = "builtins")]
 impl GenerateCreateObjectFromSlowBoilerplateHelperImplClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, offset: TNode<IntPtrT>) {
+    pub unsafe fn call(&self, offset: TNode<IntPtrT>) {
         rt::object!(
             TypedCodeAssemblerVariable<Object>,
             clone = TypedCodeAssemblerVariable::<Object>::construct::<{ PHI_MACHINE_REPRESENTATION_OF_OBJECT as u8 }>(
-                &raw mut (*(*this).this_).base.base.base_code_assembler
+                self.this_.base_code_assembler.p()
             )
         );
         rt::object!(
             cloned = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*(*this).this_).base.base.base_code_assembler,
-                clone as *mut CodeAssemblerVariable,
+                self.this_.base_code_assembler.p(),
+                clone.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
         rt::object!(
             done_with_field = CodeAssemblerLabel::construct_with_merged_variable(
-                &raw mut (*(*this).this_).base.base.base_code_assembler,
-                (*this).current_allocation_site as *mut CodeAssemblerVariable,
+                self.this_.base_code_assembler.p(),
+                self.current_allocation_site.cast(),
                 CodeAssemblerLabelType::NonDeferred
             )
         );
-        let field = CodeStubAssembler::load_object_field_int_ptr_t(
-            &raw mut (*(*this).this_).base.base,
-            TNode::from_t_node_js_object(*(*this).object),
-            offset,
-        );
-        SlowBoilerplateCloneAssembler::clone_if_object_or_array(
-            (*this).this_ as *mut SlowBoilerplateCloneAssembler,
+        let field = self.this_.load_object_field_int_ptr_t(TNode::from_t_node_js_object(*self.object), offset);
+        self.this_.clone_if_object_or_array(
             field,
             clone,
-            (*this).current_allocation_site,
-            *(*this).context,
+            self.current_allocation_site,
+            *self.context,
             cloned,
             done_with_field,
-            (*this).bailout,
+            self.bailout,
         );
-        CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base, cloned);
-        CodeStubAssembler::store_object_field_int_ptr_t_object(
-            &raw mut (*(*this).this_).base.base,
-            TNode::from_t_node_js_object(*(*this).object),
+        self.this_.bind(cloned);
+        self.this_.store_object_field_int_ptr_t_object(
+            TNode::from_t_node_js_object(*self.object),
             offset,
-            TypedCodeAssemblerVariable::<Object>::value_object(clone),
+            clone.value(),
         );
-        CodeAssembler::goto(&raw mut (*(*this).this_).base.base.base_code_assembler, done_with_field);
-        CodeStubAssembler::bind(&raw mut (*(*this).this_).base.base, done_with_field);
+        self.this_.goto(done_with_field);
+        self.this_.bind(done_with_field);
     }
 }
 
 #[cfg(feature = "builtins")]
 impl CreateObjectFromSlowBoilerplateHelperAssembler {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, state: *mut CodeAssemblerState) {
-        SlowBoilerplateCloneAssembler::construct(this as *mut SlowBoilerplateCloneAssembler, state);
+    pub unsafe fn construct(&self, state: Ptr<CodeAssemblerState>) {
+        SlowBoilerplateCloneAssembler::construct(self, state);
     }
 
     #[inline]
     pub unsafe fn parameter<T: Copy>(
-        this: *mut Self,
+        &self,
         index: CreateFromSlowBoilerplateHelperDescriptorParameterIndices,
         loc: SourceLocation,
     ) -> TNode<T> {
-        CodeAssembler::parameter::<T>(&raw mut (*this).base.base.base_code_assembler, index as i32, loc)
+        CodeAssembler::parameter::<T>(self, index as i32, loc)
     }
 }
 
@@ -8859,9 +7317,6 @@ impl CreateObjectFromSlowBoilerplateHelperAssembler {
 impl rt::Destroy for CreateObjectFromSlowBoilerplateHelperAssembler {
     #[inline(always)]
     unsafe fn destroy(this: *mut CreateObjectFromSlowBoilerplateHelperAssembler) {
-        CreateObjectFromSlowBoilerplateHelperAssembler::destroy(this)
+        CreateObjectFromSlowBoilerplateHelperAssembler::destroy(&*this)
     }
 }
-
-#[cfg(feature = "builtins")]
-rt::forward!(GenerateCreateObjectFromSlowBoilerplateHelperImplClosure as CallWithArgs<TNode<IntPtrT>, ()>: call(this: *const Self, offset: TNode<IntPtrT>) = Self::call);

@@ -5,6 +5,8 @@
 //
 // From src/base/cpu/cpu.cc, src/base/cpu/cpu.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // This module contains the architecture-specific code. This make the rest of
 // the code less dependent on differences between different processor
 // architecture.
@@ -114,187 +116,187 @@ pub enum RVMMUMODE {
 impl CPU {
     /// General features
     #[inline]
-    pub unsafe fn has_fpu(this: *const Self) -> bool { (*this).has_fpu }
+    pub unsafe fn has_fpu(&self) -> bool { self.has_fpu }
 
     pub const UNKNOWN_CACHE_LINE_SIZE: i32 = 0;
 
     /// x86 features
     #[inline]
-    pub unsafe fn has_cmov(this: *const Self) -> bool { (*this).has_cmov }
+    pub unsafe fn has_cmov(&self) -> bool { self.has_cmov }
 
     #[inline]
-    pub unsafe fn has_sahf(this: *const Self) -> bool { (*this).has_sahf }
+    pub unsafe fn has_sahf(&self) -> bool { self.has_sahf }
 
     #[inline]
-    pub unsafe fn has_mmx(this: *const Self) -> bool { (*this).has_mmx }
+    pub unsafe fn has_mmx(&self) -> bool { self.has_mmx }
 
     #[inline]
-    pub unsafe fn has_sse(this: *const Self) -> bool { (*this).has_sse }
+    pub unsafe fn has_sse(&self) -> bool { self.has_sse }
 
     #[inline]
-    pub unsafe fn has_sse2(this: *const Self) -> bool { (*this).has_sse2 }
+    pub unsafe fn has_sse2(&self) -> bool { self.has_sse2 }
 
     #[inline]
-    pub unsafe fn has_sse3(this: *const Self) -> bool { (*this).has_sse3 }
+    pub unsafe fn has_sse3(&self) -> bool { self.has_sse3 }
 
     #[inline]
-    pub unsafe fn has_ssse3(this: *const Self) -> bool { (*this).has_ssse3 }
+    pub unsafe fn has_ssse3(&self) -> bool { self.has_ssse3 }
 
     #[inline]
-    pub unsafe fn has_sse41(this: *const Self) -> bool { (*this).has_sse41 }
+    pub unsafe fn has_sse41(&self) -> bool { self.has_sse41 }
 
     #[inline]
-    pub unsafe fn has_sse42(this: *const Self) -> bool { (*this).has_sse42 }
+    pub unsafe fn has_sse42(&self) -> bool { self.has_sse42 }
 
     #[inline]
-    pub unsafe fn has_osxsave(this: *const Self) -> bool { (*this).has_osxsave }
+    pub unsafe fn has_osxsave(&self) -> bool { self.has_osxsave }
 
     #[inline]
-    pub unsafe fn has_avx(this: *const Self) -> bool { (*this).has_avx }
+    pub unsafe fn has_avx(&self) -> bool { self.has_avx }
 
     #[inline]
-    pub unsafe fn has_avx2(this: *const Self) -> bool { (*this).has_avx2 }
+    pub unsafe fn has_avx2(&self) -> bool { self.has_avx2 }
 
     #[inline]
-    pub unsafe fn has_avx_vnni(this: *const Self) -> bool { (*this).has_avx_vnni }
+    pub unsafe fn has_avx_vnni(&self) -> bool { self.has_avx_vnni }
 
     #[inline]
-    pub unsafe fn has_avx_vnni_int8(this: *const Self) -> bool { (*this).has_avx_vnni_int8 }
+    pub unsafe fn has_avx_vnni_int8(&self) -> bool { self.has_avx_vnni_int8 }
 
     #[inline]
-    pub unsafe fn has_fma3(this: *const Self) -> bool { (*this).has_fma3 }
+    pub unsafe fn has_fma3(&self) -> bool { self.has_fma3 }
 
     #[inline]
-    pub unsafe fn has_f16c(this: *const Self) -> bool { (*this).has_f16c }
+    pub unsafe fn has_f16c(&self) -> bool { self.has_f16c }
 
     #[inline]
-    pub unsafe fn has_bmi1(this: *const Self) -> bool { (*this).has_bmi1 }
+    pub unsafe fn has_bmi1(&self) -> bool { self.has_bmi1 }
 
     #[inline]
-    pub unsafe fn has_bmi2(this: *const Self) -> bool { (*this).has_bmi2 }
+    pub unsafe fn has_bmi2(&self) -> bool { self.has_bmi2 }
 
     #[inline]
-    pub unsafe fn has_lzcnt(this: *const Self) -> bool { (*this).has_lzcnt }
+    pub unsafe fn has_lzcnt(&self) -> bool { self.has_lzcnt }
 
     #[inline]
-    pub unsafe fn has_popcnt(this: *const Self) -> bool { (*this).has_popcnt }
+    pub unsafe fn has_popcnt(&self) -> bool { self.has_popcnt }
 
     #[inline]
-    pub unsafe fn has_avx10_1(this: *const Self) -> bool { (*this).has_avx10_1 }
+    pub unsafe fn has_avx10_1(&self) -> bool { self.has_avx10_1 }
 
     #[inline]
-    pub unsafe fn is_atom(this: *const Self) -> bool { (*this).is_atom }
+    pub unsafe fn is_atom(&self) -> bool { self.is_atom }
 
     #[inline]
-    pub unsafe fn has_intel_jcc_erratum(this: *const Self) -> bool { (*this).has_intel_jcc_erratum }
+    pub unsafe fn has_intel_jcc_erratum(&self) -> bool { self.has_intel_jcc_erratum }
 
     #[inline]
-    pub unsafe fn has_cetss(this: *const Self) -> bool { (*this).has_cetss }
+    pub unsafe fn has_cetss(&self) -> bool { self.has_cetss }
 
     #[inline]
-    pub unsafe fn exposes_num_virtual_address_bits(this: *const Self) -> bool {
-        (*this).num_virtual_address_bits != Self::UNKNOWN_NUM_VIRTUAL_ADDRESS_BITS
+    pub unsafe fn exposes_num_virtual_address_bits(&self) -> bool {
+        self.num_virtual_address_bits != Self::UNKNOWN_NUM_VIRTUAL_ADDRESS_BITS
     }
 
     #[inline]
     // DCHECK(exposes_num_virtual_address_bits());
-    pub unsafe fn num_virtual_address_bits(this: *const Self) -> i32 { (*this).num_virtual_address_bits }
+    pub unsafe fn num_virtual_address_bits(&self) -> i32 { self.num_virtual_address_bits }
 
     pub const UNKNOWN_NUM_VIRTUAL_ADDRESS_BITS: i32 = 0;
 
     #[inline]
-    pub unsafe fn has_vfp3(this: *const Self) -> bool { (*this).has_vfp3 }
+    pub unsafe fn has_vfp3(&self) -> bool { self.has_vfp3 }
 
     #[inline]
-    pub unsafe fn has_vfp3_d32(this: *const Self) -> bool { (*this).has_vfp3_d32 }
+    pub unsafe fn has_vfp3_d32(&self) -> bool { self.has_vfp3_d32 }
 
     pub const UNKNOWN_VLEN: u32 = 0;
 
-    pub unsafe fn construct(this: *mut Self) {
-        (*this).vendor = [0; 13];
-        (*this).stepping = 0;
-        (*this).model = 0;
-        (*this).ext_model = 0;
-        (*this).family = 0;
-        (*this).ext_family = 0;
-        (*this).type_ = 0;
-        (*this).implementer = 0;
-        (*this).architecture = 0;
-        (*this).variant = -1;
-        (*this).part = 0;
-        (*this).icache_line_size = Self::UNKNOWN_CACHE_LINE_SIZE;
-        (*this).dcache_line_size = Self::UNKNOWN_CACHE_LINE_SIZE;
-        (*this).num_virtual_address_bits = Self::UNKNOWN_NUM_VIRTUAL_ADDRESS_BITS;
-        (*this).has_fpu = false;
-        (*this).has_cmov = false;
-        (*this).has_sahf = false;
-        (*this).has_mmx = false;
-        (*this).has_sse = false;
-        (*this).has_sse2 = false;
-        (*this).has_sse3 = false;
-        (*this).has_ssse3 = false;
-        (*this).has_sse41 = false;
-        (*this).has_sse42 = false;
-        (*this).is_atom = false;
-        (*this).has_intel_jcc_erratum = false;
-        (*this).has_cetss = false;
-        (*this).has_osxsave = false;
-        (*this).has_avx = false;
-        (*this).has_avx2 = false;
-        (*this).has_avx_vnni = false;
-        (*this).has_avx_vnni_int8 = false;
-        (*this).has_fma3 = false;
-        (*this).has_f16c = false;
-        (*this).has_bmi1 = false;
-        (*this).has_bmi2 = false;
-        (*this).has_lzcnt = false;
-        (*this).has_popcnt = false;
-        (*this).has_apx_f = false;
-        (*this).has_avx10_1 = false;
-        (*this).has_idiva = false;
-        (*this).has_neon = false;
-        (*this).has_thumb2 = false;
-        (*this).has_vfp = false;
-        (*this).has_vfp3 = false;
-        (*this).has_vfp3_d32 = false;
-        (*this).has_jscvt = false;
-        (*this).has_dot_prod = false;
-        (*this).has_lse = false;
-        (*this).has_mte = false;
-        (*this).has_sha3 = false;
-        (*this).has_pmull1q = false;
-        (*this).has_fp16 = false;
-        (*this).has_hbc = false;
-        (*this).has_cssc = false;
-        (*this).has_mops = false;
-        (*this).has_sve = false;
-        (*this).has_sve2 = false;
-        (*this).has_svebitperm = false;
-        (*this).has_lrcpc2 = false;
-        (*this).is_fp64_mode = false;
-        (*this).has_non_stop_time_stamp_counter = false;
-        (*this).is_running_in_vm = false;
-        (*this).has_msa = false;
-        (*this).riscv_mmu = RVMMUMODE::RiscvSV48;
-        (*this).vlen = Self::UNKNOWN_VLEN;
-        (*this).has_rvv = false;
-        (*this).has_zba = false;
-        (*this).has_zbb = false;
-        (*this).has_zbs = false;
-        (*this).has_zfa = false;
-        (*this).has_zfh = false;
-        (*this).has_zvfh = false;
-        (*this).has_rvc = false;
-        (*this).has_lsx = false;
-        (*this).has_lasx = false;
-        rt::memcpy_inline(&raw mut (*this).vendor as *mut rt::c_void, c"Unknown".as_ptr() as *const rt::c_void, 8usize);
-        Self::detect_features(this);
+    pub unsafe fn construct(&self) {
+        self.m().vendor = [0; 13];
+        self.m().stepping = 0;
+        self.m().model = 0;
+        self.m().ext_model = 0;
+        self.m().family = 0;
+        self.m().ext_family = 0;
+        self.m().type_ = 0;
+        self.m().implementer = 0;
+        self.m().architecture = 0;
+        self.m().variant = -1;
+        self.m().part = 0;
+        self.m().icache_line_size = Self::UNKNOWN_CACHE_LINE_SIZE;
+        self.m().dcache_line_size = Self::UNKNOWN_CACHE_LINE_SIZE;
+        self.m().num_virtual_address_bits = Self::UNKNOWN_NUM_VIRTUAL_ADDRESS_BITS;
+        self.m().has_fpu = false;
+        self.m().has_cmov = false;
+        self.m().has_sahf = false;
+        self.m().has_mmx = false;
+        self.m().has_sse = false;
+        self.m().has_sse2 = false;
+        self.m().has_sse3 = false;
+        self.m().has_ssse3 = false;
+        self.m().has_sse41 = false;
+        self.m().has_sse42 = false;
+        self.m().is_atom = false;
+        self.m().has_intel_jcc_erratum = false;
+        self.m().has_cetss = false;
+        self.m().has_osxsave = false;
+        self.m().has_avx = false;
+        self.m().has_avx2 = false;
+        self.m().has_avx_vnni = false;
+        self.m().has_avx_vnni_int8 = false;
+        self.m().has_fma3 = false;
+        self.m().has_f16c = false;
+        self.m().has_bmi1 = false;
+        self.m().has_bmi2 = false;
+        self.m().has_lzcnt = false;
+        self.m().has_popcnt = false;
+        self.m().has_apx_f = false;
+        self.m().has_avx10_1 = false;
+        self.m().has_idiva = false;
+        self.m().has_neon = false;
+        self.m().has_thumb2 = false;
+        self.m().has_vfp = false;
+        self.m().has_vfp3 = false;
+        self.m().has_vfp3_d32 = false;
+        self.m().has_jscvt = false;
+        self.m().has_dot_prod = false;
+        self.m().has_lse = false;
+        self.m().has_mte = false;
+        self.m().has_sha3 = false;
+        self.m().has_pmull1q = false;
+        self.m().has_fp16 = false;
+        self.m().has_hbc = false;
+        self.m().has_cssc = false;
+        self.m().has_mops = false;
+        self.m().has_sve = false;
+        self.m().has_sve2 = false;
+        self.m().has_svebitperm = false;
+        self.m().has_lrcpc2 = false;
+        self.m().is_fp64_mode = false;
+        self.m().has_non_stop_time_stamp_counter = false;
+        self.m().is_running_in_vm = false;
+        self.m().has_msa = false;
+        self.m().riscv_mmu = RVMMUMODE::RiscvSV48;
+        self.m().vlen = Self::UNKNOWN_VLEN;
+        self.m().has_rvv = false;
+        self.m().has_zba = false;
+        self.m().has_zbb = false;
+        self.m().has_zbs = false;
+        self.m().has_zfa = false;
+        self.m().has_zfh = false;
+        self.m().has_zvfh = false;
+        self.m().has_rvc = false;
+        self.m().has_lsx = false;
+        self.m().has_lasx = false;
+        rt::memcpy_inline(self.vendor.p().cast::<rt::c_void>(), c"Unknown".p().cast::<rt::c_void>(), 8usize);
+        self.detect_features();
     }
 
     /// Get a lazily allocated instance of CPU as a fast path.
-    pub unsafe fn get_instance() -> *const Self {
+    pub unsafe fn get_instance() -> Ptr<Self> {
         if GET_INSTANCE_CPU_GUARD.begin() {
-            Self::construct(GET_INSTANCE_CPU.start());
+            GET_INSTANCE_CPU.start().construct();
             GET_INSTANCE_CPU_GUARD.end();
         }
         GET_INSTANCE_CPU.p()

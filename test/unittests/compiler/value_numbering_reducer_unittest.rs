@@ -15,30 +15,25 @@ use crate::lib::memory::{
 };
 use crate::lib::ostream::ostream;
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
 use crate::src::base::flags::Flags;
 use crate::src::compiler::graph_reducer::Reduction;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::{Operator, OperatorProperty, PrintVerbosity};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::value_numbering_reducer::ValueNumberingReducer;
-use crate::src::zone::zone::{Zone, ZoneObject};
+use crate::src::zone::zone::ZoneObject;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_value_numbering_reducer_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_false_3,
-};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
-    AssertionResult, AssertionResultExpectation,
+    ScopedTrace, Test, TestInfo, TestSetupShouldBeSpelledSetUp, assert_true, expect_eq_4, expect_eq_5, expect_false,
+    expect_false_2, expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{
-    get_bool_assertion_failure_message, make_and_register_test_info,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -46,31 +41,22 @@ pub struct TestOperator {
     pub base: Operator,
 }
 
+rt::derives!(TestOperator, base: Operator);
+
 impl TestOperator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Operator::destroy(this as *mut Operator); }
+    pub unsafe fn destroy(&self) { Operator::destroy(self); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
+        &self,
         opcode: u16,
         properties: Flags<OperatorProperty, u8>,
         value_in: usize,
         value_out: usize,
     ) {
-        Operator::construct(
-            this as *mut Operator,
-            opcode,
-            properties,
-            c"TestOp".as_ptr(),
-            value_in,
-            0,
-            0,
-            value_out,
-            0,
-            0,
-        );
-        (*this).base.vptr = rt::table!(TEST_OPERATOR_VTABLE);
+        Operator::construct(self, opcode, properties, c"TestOp".p(), value_in, 0, 0, value_out, 0, 0);
+        self.m().vptr = Ptr::new(rt::table!(TEST_OPERATOR_VTABLE));
     }
 }
 
@@ -88,15 +74,15 @@ pub static TEST_OPERATOR_VTABLE: rt::Const<(rt::VTable<TestOperatorVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: TestOperatorVtable {
-        destroy: TestOperator::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TestOperator::destroy(p0);
-            ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<TestOperator>());
+            (*p0).destroy();
+            ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<TestOperator>());
         },
-        equals: |p0, p1| unsafe { Operator::equals(p0 as *const Operator, p1) },
-        hash_code: |p0| unsafe { Operator::hash_code(p0 as *const Operator) },
+        equals: |p0, p1| unsafe { Ptr::new(p0 as *mut Operator).equals(Ptr::new(p1)) },
+        hash_code: |p0| unsafe { Ptr::new(p0 as *mut Operator).hash_code() },
         print_to_impl: |p0, p1, p2| unsafe {
-            Operator::print_to_impl(p0 as *const Operator, p1, PrintVerbosity::from_raw(p2))
+            Ptr::new(p0 as *mut Operator).print_to_impl(Ptr::new(p1), PrintVerbosity::from_raw(p2))
         },
     },
 },));
@@ -104,8 +90,7 @@ pub static TEST_OPERATOR_VTABLE: rt::Const<(rt::VTable<TestOperatorVtable>,)> = 
 pub static OP0: rt::Late<TestOperator> = rt::Late::zeroed();
 
 pub unsafe fn start_op0() {
-    TestOperator::construct(
-        OP0.start(),
+    OP0.start().construct(
         0,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Idempotent),
         0,
@@ -116,8 +101,7 @@ pub unsafe fn start_op0() {
 pub static OP1: rt::Late<TestOperator> = rt::Late::zeroed();
 
 pub unsafe fn start_op1() {
-    TestOperator::construct(
-        OP1.start(),
+    OP1.start().construct(
         1,
         <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Idempotent),
         1,
@@ -133,33 +117,29 @@ pub struct ValueNumberingReducerTest {
     pub reducer: ValueNumberingReducer,
 }
 
+rt::derives!(ValueNumberingReducerTest, base: TestWithZone);
+
 impl ValueNumberingReducerTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        *(this as *mut *const rt::Table) = rt::table!(VALUE_NUMBERING_REDUCER_TEST_VTABLE);
-        ValueNumberingReducer::destroy(&raw mut (*this).reducer);
-        TestWithZone::destroy(this as *mut TestWithZone);
+    pub unsafe fn destroy(&self) {
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_VTABLE));
+        self.reducer.destroy();
+        TestWithZone::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(VALUE_NUMBERING_REDUCER_TEST_VTABLE);
-        TFGraph::construct(&raw mut (*this).graph, TestWithZone::zone(this as *mut TestWithZone));
-        ValueNumberingReducer::construct(
-            &raw mut (*this).reducer,
-            TestWithZone::zone(this as *mut TestWithZone),
-            TFGraph::zone(Self::graph(this)),
-        );
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_VTABLE));
+        self.graph.construct(self.zone());
+        self.reducer.construct(self.zone(), self.graph().zone());
     }
 
     #[inline]
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        ValueNumberingReducer::reduce(&raw mut (*this).reducer, node)
-    }
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction { self.reducer.reduce(node) }
 
     #[inline]
-    pub unsafe fn graph(this: *mut Self) -> *mut TFGraph { &raw mut (*this).graph }
+    pub unsafe fn graph(&self) -> Ptr<TFGraph> { self.graph.p() }
 }
 
 #[repr(C)]
@@ -178,15 +158,18 @@ pub static VALUE_NUMBERING_REDUCER_TEST_VTABLE: rt::Const<(rt::VTable<ValueNumbe
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ValueNumberingReducerTestVtable {
-            destroy: ValueNumberingReducerTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ValueNumberingReducerTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -196,122 +179,47 @@ pub struct ValueNumberingReducerTestAllInputsAreCheckedTest {
     pub base: ValueNumberingReducerTest,
 }
 
+rt::derives!(ValueNumberingReducerTestAllInputsAreCheckedTest, base: ValueNumberingReducerTest);
+
 impl ValueNumberingReducerTestAllInputsAreCheckedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let na = TFGraph::new_node_2(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP0.p() as *const Operator,
+    pub unsafe fn test_body(&self) {
+        let na = self.graph().new_node_2(OP0.p().cast());
+        let nb = self.graph().new_node_2(OP0.p().cast());
+        let n1 = self.graph().new_node_with_node(OP1.p().cast(), na);
+        let n2 = self.graph().new_node_with_node(OP1.p().cast(), nb);
+        expect_false!(
+            self.reduce(n1).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(n1).Changed()",
+            52
         );
-        let nb = TFGraph::new_node_2(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP0.p() as *const Operator,
+        expect_false_2!(
+            self.reduce(n2).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(n2).Changed()",
+            53
         );
-        let n1 = TFGraph::new_node_with_node(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP1.p() as *const Operator,
-            na,
-        );
-        let n2 = TFGraph::new_node_with_node(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP1.p() as *const Operator,
-            nb,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        52,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(n1).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n2).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        53,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(n2).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AllInputsAreChecked".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 47)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 47), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 47), UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest>(TestFactoryImpl::<ValueNumberingReducerTestAllInputsAreCheckedTest>::new_value_numbering_reducer_test_all_inputs_are_checked_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"AllInputsAreChecked".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 47)).0), get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 47), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 47), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestAllInputsAreCheckedTest>(TestFactoryImpl::<ValueNumberingReducerTestAllInputsAreCheckedTest>::new_value_numbering_reducer_test_all_inputs_are_checked_test())).0).release().cast())
     };
 }
 
 impl ValueNumberingReducerTestAllInputsAreCheckedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ValueNumberingReducerTest::construct(this as *mut ValueNumberingReducerTest);
-        *(this as *mut *const rt::Table) = rt::table!(VALUE_NUMBERING_REDUCER_TEST_ALL_INPUTS_ARE_CHECKED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ValueNumberingReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_ALL_INPUTS_ARE_CHECKED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ValueNumberingReducerTest::destroy(this as *mut ValueNumberingReducerTest);
-    }
+    pub unsafe fn destroy(&self) { ValueNumberingReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -331,15 +239,18 @@ pub static VALUE_NUMBERING_REDUCER_TEST_ALL_INPUTS_ARE_CHECKED_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueNumberingReducerTestAllInputsAreCheckedTestVtable {
-        destroy: ValueNumberingReducerTestAllInputsAreCheckedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ValueNumberingReducerTestAllInputsAreCheckedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ValueNumberingReducerTestAllInputsAreCheckedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -349,124 +260,47 @@ pub struct ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
     pub base: ValueNumberingReducerTest,
 }
 
+rt::derives!(ValueNumberingReducerTestDeadNodesAreNeverReturnedTest, base: ValueNumberingReducerTest);
+
 impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n0 = TFGraph::new_node_2(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP0.p() as *const Operator,
+    pub unsafe fn test_body(&self) {
+        let n0 = self.graph().new_node_2(OP0.p().cast());
+        let n1 = self.graph().new_node_with_node(OP1.p().cast(), n0);
+        expect_false!(
+            self.reduce(n1).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(n1).Changed()",
+            60
         );
-        let n1 = TFGraph::new_node_with_node(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP1.p() as *const Operator,
-            n0,
+        n1.kill();
+        expect_false_2!(
+            self.reduce(self.graph().new_node_with_node(OP1.p().cast(), n0)).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(graph()->NewNode(&kOp1, n0)).Changed()",
+            62
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        60,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(n1).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        Node::kill(n1);
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(
-                            this as *mut ValueNumberingReducerTest,
-                            TFGraph::new_node_with_node(
-                                ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                OP1.p() as *const Operator,
-                                n0
-                            )
-                        )
-                        .changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        62,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(graph()->NewNode(&kOp1, n0)).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_value_numbering_reducer_test_dead_nodes_are_never_returned_test_test_info() {
-    *VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"DeadNodesAreNeverReturned".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 57)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 57), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 57), UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest>(TestFactoryImpl::<ValueNumberingReducerTestDeadNodesAreNeverReturnedTest>::new_value_numbering_reducer_test_dead_nodes_are_never_returned_test())).0) as *mut TestFactoryBase)
+    *VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"DeadNodesAreNeverReturned".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 57)).0), get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 57), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 57), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestDeadNodesAreNeverReturnedTest>(TestFactoryImpl::<ValueNumberingReducerTestDeadNodesAreNeverReturnedTest>::new_value_numbering_reducer_test_dead_nodes_are_never_returned_test())).0).release().cast())
     };
 }
 
 impl ValueNumberingReducerTestDeadNodesAreNeverReturnedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ValueNumberingReducerTest::construct(this as *mut ValueNumberingReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ValueNumberingReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ValueNumberingReducerTest::destroy(this as *mut ValueNumberingReducerTest);
-    }
+    pub unsafe fn destroy(&self) { ValueNumberingReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -487,15 +321,18 @@ pub static VALUE_NUMBERING_REDUCER_TEST_DEAD_NODES_ARE_NEVER_RETURNED_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueNumberingReducerTestDeadNodesAreNeverReturnedTestVtable {
-        destroy: ValueNumberingReducerTestDeadNodesAreNeverReturnedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ValueNumberingReducerTestDeadNodesAreNeverReturnedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ValueNumberingReducerTestDeadNodesAreNeverReturnedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -505,8 +342,10 @@ pub struct ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
     pub base: ValueNumberingReducerTest,
 }
 
+rt::derives!(ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest, base: ValueNumberingReducerTest);
+
 impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             op = TestOperator::construct(
                 0,
@@ -515,112 +354,42 @@ impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
                 1
             )
         );
-        let n0 = TFGraph::new_node_2(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            op as *const Operator,
+        let n0 = self.graph().new_node_2(op.cast());
+        let n1 = self.graph().new_node_2(op.cast());
+        expect_false!(
+            self.reduce(n0).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(n0).Changed()",
+            70
         );
-        let n1 = TFGraph::new_node_2(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            op as *const Operator,
+        expect_false_2!(
+            self.reduce(n1).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(n1).Changed()",
+            71
         );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n0).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        70,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(n0).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        71,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(n1).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
     }
 }
 
-pub static VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_value_numbering_reducer_test_only_eliminatable_nodes_are_reduced_test_test_info() {
-    *VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OnlyEliminatableNodesAreReduced".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 66)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 66), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 66), UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>(TestFactoryImpl::<ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>::new_value_numbering_reducer_test_only_eliminatable_nodes_are_reduced_test())).0) as *mut TestFactoryBase)
+    *VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"OnlyEliminatableNodesAreReduced".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 66)).0), get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 66), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 66), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>(TestFactoryImpl::<ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest>::new_value_numbering_reducer_test_only_eliminatable_nodes_are_reduced_test())).0).release().cast())
     };
 }
 
 impl ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ValueNumberingReducerTest::construct(this as *mut ValueNumberingReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ValueNumberingReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ValueNumberingReducerTest::destroy(this as *mut ValueNumberingReducerTest);
-    }
+    pub unsafe fn destroy(&self) { ValueNumberingReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -642,15 +411,18 @@ pub static VALUE_NUMBERING_REDUCER_TEST_ONLY_ELIMINATABLE_NODES_ARE_REDUCED_TEST
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTestVtable {
-        destroy: ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ValueNumberingReducerTestOnlyEliminatableNodesAreReducedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -660,21 +432,23 @@ pub struct ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
     pub base: ValueNumberingReducerTest,
 }
 
+rt::derives!(ValueNumberingReducerTestOperatorEqualityNotIdentityTest, base: ValueNumberingReducerTest);
+
 impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(inputs, [*mut Node; MAX_INPUT_COUNT]);
+    pub unsafe fn test_body(&self) {
+        rt::local!(inputs, [Ptr<Node>; MAX_INPUT_COUNT]);
         let mut i: usize = 0;
         while i < rt::len(inputs) {
             let opcode = (MAX_INPUT_COUNT + i) as u16;
-            *(inputs as *mut *mut Node).add(i) = TFGraph::new_node_2(
-                ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                Zone::make_test_operator(
-                    TestWithZone::zone(this as *mut TestWithZone),
-                    opcode,
-                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Idempotent),
-                    0,
-                    1,
-                ) as *const Operator,
+            *inputs.cast::<Ptr<Node>>().add(i).m() = self.graph().new_node_2(
+                self.zone()
+                    .make_test_operator(
+                        opcode,
+                        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Idempotent),
+                        0,
+                        1,
+                    )
+                    .cast(),
             );
             i += 1;
         }
@@ -684,145 +458,76 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
             while !input_count_done {
                 let input_count = input_count_i;
                 while !input_count_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(),
+                            83,
+                            t.shl_i8_array::<12>(Ptr::new(rt::literal(b"input_count\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(input_count),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !input_count_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                                83,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"input_count\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
+                            rt::local!(
+                                op1 = TestOperator::construct(
+                                    input_count as u16,
+                                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                                        OperatorProperty::Idempotent
                                     ),
                                     input_count,
-                                ),
+                                    1
+                                )
+                            );
+                            let n1 = self.graph().new_node_with_input_count(
+                                op1.cast(),
+                                input_count as i32,
+                                inputs.cast(),
+                                false,
+                            );
+                            let r1 = self.reduce(n1);
+                            expect_false!(
+                                r1.changed(),
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                c"r1.Changed()",
+                                88
+                            );
+                            rt::local!(
+                                op2 = TestOperator::construct(
+                                    input_count as u16,
+                                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                                        OperatorProperty::Idempotent
+                                    ),
+                                    input_count,
+                                    1
+                                )
+                            );
+                            let n2 = self.graph().new_node_with_input_count(
+                                op2.cast(),
+                                input_count as i32,
+                                inputs.cast(),
+                                false,
+                            );
+                            let r2 = self.reduce(n2);
+                            expect_true!(
+                                r2.changed(),
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                c"r2.Changed()",
+                                94
+                            );
+                            expect_eq_5!(
+                                n1.p(),
+                                Ptr::to(&mut r2.replacement()),
+                                c"n1",
+                                c"r2.replacement()",
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                95
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !input_count_done {
-                            {
-                                rt::local!(
-                                    op1 = TestOperator::construct(
-                                        input_count as u16,
-                                        <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                                            OperatorProperty::Idempotent
-                                        ),
-                                        input_count,
-                                        1
-                                    )
-                                );
-                                let n1 = TFGraph::new_node_with_input_count(
-                                    ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                    op1 as *const Operator,
-                                    input_count as i32,
-                                    inputs as *const *mut Node,
-                                    false,
-                                );
-                                let r1 = ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n1);
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(r1.changed()),
-                                            expected_result: false
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, string);
-                                            rt::temp!(t_3, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 88, string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r1.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                                                t_2.live()
-                                            }));
-                                            AssertHelper::assign(t_3.live(), a);
-                                        }
-                                    }
-                                }
-                                rt::local!(
-                                    op2 = TestOperator::construct(
-                                        input_count as u16,
-                                        <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                                            OperatorProperty::Idempotent
-                                        ),
-                                        input_count,
-                                        1
-                                    )
-                                );
-                                let n2 = TFGraph::new_node_with_input_count(
-                                    ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                    op2 as *const Operator,
-                                    input_count as i32,
-                                    inputs as *const *mut Node,
-                                    false,
-                                );
-                                let r2 = ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n2);
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(r2.changed()),
-                                            expected_result: true
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, string);
-                                            rt::temp!(t_3, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 94, string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r2.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                t_2.live()
-                                            }));
-                                            AssertHelper::assign(t_3.live(), a);
-                                        }
-                                    }
-                                }
-                                {
-                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare(
-                                        &raw mut gtest_ar,
-                                        c"n1".as_ptr(),
-                                        c"r2.replacement()".as_ptr(),
-                                        &raw const n1,
-                                        &r2.replacement(),
-                                    );
-                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct(
-                                                t_2.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"
-                                                    .as_ptr(),
-                                                95,
-                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                            );
-                                            AssertHelper::assign(t_2.live(), a);
-                                        }
-                                    }
-                                }
-                            }
-                            input_count_done = true;
-                        }
+                        input_count_done = true;
                     }
                 }
             }
@@ -831,12 +536,12 @@ impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
     }
 }
 
-pub static VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_value_numbering_reducer_test_operator_equality_not_identity_test_test_info() {
-    *VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"OperatorEqualityNotIdentity".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 75)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 75), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 75), UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest>(TestFactoryImpl::<ValueNumberingReducerTestOperatorEqualityNotIdentityTest>::new_value_numbering_reducer_test_operator_equality_not_identity_test())).0) as *mut TestFactoryBase)
+    *VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"OperatorEqualityNotIdentity".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 75)).0), get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 75), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 75), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestOperatorEqualityNotIdentityTest>(TestFactoryImpl::<ValueNumberingReducerTestOperatorEqualityNotIdentityTest>::new_value_numbering_reducer_test_operator_equality_not_identity_test())).0).release().cast())
     };
 }
 
@@ -844,16 +549,14 @@ pub const MAX_INPUT_COUNT: usize = 16;
 
 impl ValueNumberingReducerTestOperatorEqualityNotIdentityTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ValueNumberingReducerTest::construct(this as *mut ValueNumberingReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ValueNumberingReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ValueNumberingReducerTest::destroy(this as *mut ValueNumberingReducerTest);
-    }
+    pub unsafe fn destroy(&self) { ValueNumberingReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -874,15 +577,18 @@ pub static VALUE_NUMBERING_REDUCER_TEST_OPERATOR_EQUALITY_NOT_IDENTITY_TEST_VTAB
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueNumberingReducerTestOperatorEqualityNotIdentityTestVtable {
-        destroy: ValueNumberingReducerTestOperatorEqualityNotIdentityTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ValueNumberingReducerTestOperatorEqualityNotIdentityTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ValueNumberingReducerTestOperatorEqualityNotIdentityTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -892,21 +598,23 @@ pub struct ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
     pub base: ValueNumberingReducerTest,
 }
 
+rt::derives!(ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest, base: ValueNumberingReducerTest);
+
 impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(inputs, [*mut Node; TEST_BODY_MAX_INPUT_COUNT]);
+    pub unsafe fn test_body(&self) {
+        rt::local!(inputs, [Ptr<Node>; TEST_BODY_MAX_INPUT_COUNT]);
         let mut i: usize = 0;
         while i < rt::len(inputs) {
             let opcode = (2 + i) as u16;
-            *(inputs as *mut *mut Node).add(i) = TFGraph::new_node_2(
-                ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                Zone::make_test_operator(
-                    TestWithZone::zone(this as *mut TestWithZone),
-                    opcode,
-                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Idempotent),
-                    0,
-                    1,
-                ) as *const Operator,
+            *inputs.cast::<Ptr<Node>>().add(i).m() = self.graph().new_node_2(
+                self.zone()
+                    .make_test_operator(
+                        opcode,
+                        <Flags<OperatorProperty, u8>>::from_flag_operator_property(OperatorProperty::Idempotent),
+                        0,
+                        1,
+                    )
+                    .cast(),
             );
             i += 1;
         }
@@ -916,201 +624,85 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
             while !input_count_done {
                 let input_count = input_count_i;
                 while !input_count_done {
+                    rt::local!(gtest_trace, ScopedTrace);
                     {
-                        rt::local!(gtest_trace, ScopedTrace);
+                        rt::object!(t = Message::construct());
+                        gtest_trace.construct_message(
+                            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(),
+                            108,
+                            t.shl_i8_array::<12>(Ptr::new(rt::literal(b"input_count\0")))
+                                .shl_i8_array::<4>(Ptr::new(rt::literal(b" = \0")))
+                                .shl(input_count),
+                        );
+                    }
+                    let _gtest_trace = rt::guard(gtest_trace);
+                    while !input_count_done {
                         {
-                            rt::temp!(t, Message);
-                            ScopedTrace::construct_message(
-                                gtest_trace,
-                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(),
-                                108,
-                                Message::shl(
-                                    Message::shl_i8_array(
-                                        Message::shl_i8_array(
-                                            {
-                                                Message::construct(t.p());
-                                                t.live()
-                                            },
-                                            rt::literal(b"input_count\0"),
-                                        ),
-                                        rt::literal(b" = \0"),
+                            rt::local!(
+                                op1 = TestOperator::construct(
+                                    1,
+                                    <Flags<OperatorProperty, u8>>::from_flag_operator_property(
+                                        OperatorProperty::Idempotent
                                     ),
                                     input_count,
-                                ),
+                                    1
+                                )
+                            );
+                            let n = self.graph().new_node_with_input_count(
+                                op1.cast(),
+                                input_count as i32,
+                                inputs.cast(),
+                                false,
+                            );
+                            let mut r = self.reduce(n);
+                            expect_false!(
+                                r.changed(),
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                c"r.Changed()",
+                                112
+                            );
+                            r = self.reduce(self.graph().new_node_with_input_count(
+                                op1.cast(),
+                                input_count as i32,
+                                inputs.cast(),
+                                false,
+                            ));
+                            assert_true!(
+                                r.changed(),
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                c"r.Changed()",
+                                115
+                            );
+                            expect_eq_4!(
+                                n.p(),
+                                Ptr::to(&mut r.replacement()),
+                                c"n",
+                                c"r.replacement()",
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                116
+                            );
+                            r = self.reduce(self.graph().new_node_with_input_count(
+                                op1.cast(),
+                                input_count as i32,
+                                inputs.cast(),
+                                false,
+                            ));
+                            assert_true!(
+                                r.changed(),
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                c"r.Changed()",
+                                119
+                            );
+                            expect_eq_5!(
+                                n.p(),
+                                Ptr::to(&mut r.replacement()),
+                                c"n",
+                                c"r.replacement()",
+                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+                                120
                             );
                         }
-                        let _gtest_trace = rt::guard(gtest_trace);
-                        while !input_count_done {
-                            {
-                                rt::local!(
-                                    op1 = TestOperator::construct(
-                                        1,
-                                        <Flags<OperatorProperty, u8>>::from_flag_operator_property(
-                                            OperatorProperty::Idempotent
-                                        ),
-                                        input_count,
-                                        1
-                                    )
-                                );
-                                let n = TFGraph::new_node_with_input_count(
-                                    ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                    op1 as *const Operator,
-                                    input_count as i32,
-                                    inputs as *const *mut Node,
-                                    false,
-                                );
-                                let mut r =
-                                    ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n);
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
-                                            expected_result: false
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, string);
-                                            rt::temp!(t_3, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::NonFatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 112, string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
-                                                t_2.live()
-                                            }));
-                                            AssertHelper::assign(t_3.live(), a);
-                                        }
-                                    }
-                                }
-                                r = ValueNumberingReducerTest::reduce(
-                                    this as *mut ValueNumberingReducerTest,
-                                    TFGraph::new_node_with_input_count(
-                                        ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                        op1 as *const Operator,
-                                        input_count as i32,
-                                        inputs as *const *mut Node,
-                                        false,
-                                    ),
-                                );
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
-                                            expected_result: true
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, string);
-                                            rt::temp!(t_3, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 115, string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                t_2.live()
-                                            }));
-                                            AssertHelper::assign(t_3.live(), a);
-                                        }
-                                        return;
-                                    }
-                                }
-                                {
-                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare(
-                                        &raw mut gtest_ar,
-                                        c"n".as_ptr(),
-                                        c"r.replacement()".as_ptr(),
-                                        &raw const n,
-                                        &r.replacement(),
-                                    );
-                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct(
-                                                t_2.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"
-                                                    .as_ptr(),
-                                                116,
-                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                            );
-                                            AssertHelper::assign(t_2.live(), a);
-                                        }
-                                    }
-                                }
-                                r = ValueNumberingReducerTest::reduce(
-                                    this as *mut ValueNumberingReducerTest,
-                                    TFGraph::new_node_with_input_count(
-                                        ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-                                        op1 as *const Operator,
-                                        input_count as i32,
-                                        inputs as *const *mut Node,
-                                        false,
-                                    ),
-                                );
-                                {
-                                    rt::scoped!(
-                                        AssertionResultExpectation,
-                                        gtest_are_ = AssertionResultExpectation {
-                                            assertion_result: AssertionResult::from_bool_2(r.changed()),
-                                            expected_result: true
-                                        }
-                                    );
-                                    if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, string);
-                                            rt::temp!(t_3, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct_string_view(t_3.p(), TestPartResultType::FatalFailure, string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"), 119, string::to_basic_string_view({
-                                                get_bool_assertion_failure_message(t_2.p(), &raw const gtest_are_.assertion_result, c"r.Changed()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
-                                                t_2.live()
-                                            }));
-                                            AssertHelper::assign(t_3.live(), a);
-                                        }
-                                        return;
-                                    }
-                                }
-                                {
-                                    let mut gtest_ar = rt::room!(AssertionResult);
-                                    EqHelper::compare(
-                                        &raw mut gtest_ar,
-                                        c"n".as_ptr(),
-                                        c"r.replacement()".as_ptr(),
-                                        &raw const n,
-                                        &r.replacement(),
-                                    );
-                                    let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                                    if !AssertionResult::to_bool(&raw const gtest_ar) {
-                                        {
-                                            rt::temp!(t, Message);
-                                            rt::temp!(t_2, AssertHelper);
-                                            Message::construct(t.p());
-                                            let a = t.live() as *const Message;
-                                            AssertHelper::construct(
-                                                t_2.p(),
-                                                TestPartResultType::NonFatalFailure,
-                                                c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"
-                                                    .as_ptr(),
-                                                120,
-                                                AssertionResult::failure_message(&raw const gtest_ar),
-                                            );
-                                            AssertHelper::assign(t_2.live(), a);
-                                        }
-                                    }
-                                }
-                            }
-                            input_count_done = true;
-                        }
+                        input_count_done = true;
                     }
                 }
             }
@@ -1120,12 +712,12 @@ impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
 }
 
 pub static VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NODE_TEST_TEST_INFO: rt::Late<
-    *mut TestInfo,
+    Ptr<TestInfo>,
 > = rt::Late::zeroed();
 
 pub unsafe fn start_value_numbering_reducer_test_subsequent_reductions_yield_the_same_node_test_test_info() {
-    *VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NODE_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SubsequentReductionsYieldTheSameNode".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 100)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 100), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 100), UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>(TestFactoryImpl::<ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>::new_value_numbering_reducer_test_subsequent_reductions_yield_the_same_node_test())).0) as *mut TestFactoryBase)
+    *VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NODE_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"SubsequentReductionsYieldTheSameNode".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 100)).0), get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 100), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 100), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>(TestFactoryImpl::<ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest>::new_value_numbering_reducer_test_subsequent_reductions_yield_the_same_node_test())).0).release().cast())
     };
 }
 
@@ -1133,16 +725,14 @@ pub const TEST_BODY_MAX_INPUT_COUNT: usize = 16;
 
 impl ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ValueNumberingReducerTest::construct(this as *mut ValueNumberingReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NODE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ValueNumberingReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NODE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ValueNumberingReducerTest::destroy(this as *mut ValueNumberingReducerTest);
-    }
+    pub unsafe fn destroy(&self) { ValueNumberingReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1164,15 +754,18 @@ pub static VALUE_NUMBERING_REDUCER_TEST_SUBSEQUENT_REDUCTIONS_YIELD_THE_SAME_NOD
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTestVtable {
-        destroy: ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ValueNumberingReducerTestSubsequentReductionsYieldTheSameNodeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1182,78 +775,45 @@ pub struct ValueNumberingReducerTestWontReplaceNodeWithItselfTest {
     pub base: ValueNumberingReducerTest,
 }
 
+rt::derives!(ValueNumberingReducerTestWontReplaceNodeWithItselfTest, base: ValueNumberingReducerTest);
+
 impl ValueNumberingReducerTestWontReplaceNodeWithItselfTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let n = TFGraph::new_node_2(
-            ValueNumberingReducerTest::graph(this as *mut ValueNumberingReducerTest),
-            OP0.p() as *const Operator,
-        );
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(
-                        ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n).changed()
-                    ),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc"),
-                        127,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"Reduce(n).Changed()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_false_3!(
-            ValueNumberingReducerTest::reduce(this as *mut ValueNumberingReducerTest, n).changed(),
+    pub unsafe fn test_body(&self) {
+        let n = self.graph().new_node_2(OP0.p().cast());
+        expect_false!(
+            self.reduce(n).changed(),
             c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
-            c"Reduce(n).Changed()"
+            c"Reduce(n).Changed()",
+            127
+        );
+        expect_false_2!(
+            self.reduce(n).changed(),
+            c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc",
+            c"Reduce(n).Changed()",
+            128
         );
     }
 }
 
-pub static VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_value_numbering_reducer_test_wont_replace_node_with_itself_test_test_info() {
-    *VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"WontReplaceNodeWithItself".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 125)).0, get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 125), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".as_ptr(), 125), UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest::release(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest>(TestFactoryImpl::<ValueNumberingReducerTestWontReplaceNodeWithItselfTest>::new_value_numbering_reducer_test_wont_replace_node_with_itself_test())).0) as *mut TestFactoryBase)
+    *VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"ValueNumberingReducerTest".p(), rt::zeroed!(allocator<i8>))).0), c"WontReplaceNodeWithItself".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 125)).0), get_type_id_value_numbering_reducer_test(), SuiteApiResolver::<ValueNumberingReducerTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 125), SuiteApiResolver::<ValueNumberingReducerTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/value-numbering-reducer-unittest.cc".p(), 125), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrValueNumberingReducerTestWontReplaceNodeWithItselfTest>(TestFactoryImpl::<ValueNumberingReducerTestWontReplaceNodeWithItselfTest>::new_value_numbering_reducer_test_wont_replace_node_with_itself_test())).0).release().cast())
     };
 }
 
 impl ValueNumberingReducerTestWontReplaceNodeWithItselfTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        ValueNumberingReducerTest::construct(this as *mut ValueNumberingReducerTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        ValueNumberingReducerTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ValueNumberingReducerTest::destroy(this as *mut ValueNumberingReducerTest);
-    }
+    pub unsafe fn destroy(&self) { ValueNumberingReducerTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1274,14 +834,17 @@ pub static VALUE_NUMBERING_REDUCER_TEST_WONT_REPLACE_NODE_WITH_ITSELF_TEST_VTABL
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: ValueNumberingReducerTestWontReplaceNodeWithItselfTestVtable {
-        destroy: ValueNumberingReducerTestWontReplaceNodeWithItselfTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            ValueNumberingReducerTestWontReplaceNodeWithItselfTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: ValueNumberingReducerTestWontReplaceNodeWithItselfTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

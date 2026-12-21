@@ -5,32 +5,46 @@
 // From src/maglev/maglev-kna-map.h
 
 use std::marker::PhantomData;
-use std::ptr;
 use crate::lib::new::launder;
 use crate::lib::utility::{PairI32, pair};
 use crate::src::base::logging::check_lt;
 use crate::src::base::small_vector::{SmallVector, SmallVectorLeafNode};
-use crate::src::copies::base::small_vector::INLINE_SIZE_64;
+use crate::src::copies::maglev::maglev_kna_map::MAX_DEPTH;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::maglev::maglev_kna_map::{
     DefaultMergeFunc, InternalNode, InternalNodeI32, KnaMapConstIteratorI32KnaMap, KnaMapConstIteratorI32_4,
-    KnaMapConstIteratorMockAvailableExpression, KnaMapConstIteratorMockNodeInfo,
+    KnaMapConstIteratorI32_8, KnaMapConstIteratorMockAvailableExpression, KnaMapConstIteratorMockNodeInfo,
     KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc, KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc_2,
-    KnaMapDestructivelyMergeWithClosureI32KnaMap, KnaMapDestructivelyMergeWithClosureI32KnaMap_2, KnaMapI32,
-    KnaMapPoolI32_4, KnaMap_2, LeafNodeI32, LeafNode_2, MAX_DEPTH, NeverKeepLhsOnly, PathEntry, PathEntryI32,
-    TreeNodeBase, TreeNodeBaseI32,
+    KnaMapDestructivelyMergeWithClosureI32KnaMap, KnaMapDestructivelyMergeWithClosureI32KnaMap_2,
+    KnaMapDestructivelyMergeWithClosureMockAvailableExpression,
+    KnaMapDestructivelyMergeWithClosureMockAvailableExpression_2, KnaMapDestructivelyMergeWithClosureMockNodeInfo,
+    KnaMapDestructivelyMergeWithClosureMockNodeInfo_2, KnaMapI32, KnaMapPoolI32_4, KnaMap_2, LeafNodeI32, LeafNode_2,
+    NeverKeepLhsOnly, PathEntry, PathEntryI32, TreeNodeBase, TreeNodeBaseI32,
 };
 use crate::test_::unittests::maglev::maglev_kna_map_unittest::{
     KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure,
     KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2,
+    KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3,
+    KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4,
     KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure, MockAvailableExpression,
     MockNodeInfo,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 impl DefaultMergeFunc {
     #[inline]
-    pub unsafe fn call_i32(self, p1: *const i32, lhs: i32, rhs: i32) -> bool { lhs == rhs }
+    pub unsafe fn call_i32(self, p1: Ptr<i32>, lhs: i32, rhs: i32) -> bool { lhs == rhs }
 }
+
+rt::leads!(KnaMapConstIteratorI32_4 => pair<i32, i32>, |this| this.arrow());
+
+rt::leads!(KnaMapConstIteratorI32_8 => pair<i32, i32>, |this| this.arrow());
+
+rt::leads!(KnaMapConstIteratorMockNodeInfo => pair<i32, MockNodeInfo>, |this| this.arrow());
+
+rt::leads!(KnaMapConstIteratorI32KnaMap => PairI32, |this| this.arrow());
+
+rt::leads!(KnaMapConstIteratorMockAvailableExpression => pair<u32, MockAvailableExpression>, |this| this.arrow());
 
 pub const MIN_KEYS: usize = 4 / 2;
 
@@ -38,10 +52,10 @@ pub const MAX_CHILDREN: usize = 4 + 1;
 
 impl KnaMap_2<i32, i32, 4, 5> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        let this = Self { root: (*other).root, pool: (*other).pool, size: (*other).size };
-        (*other).root = ptr::null_mut();
-        (*other).size = 0;
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        let this = Self { root: other.root, pool: other.pool, size: other.size };
+        other.m().root = Ptr::null();
+        other.m().size = 0;
         this
     }
 
@@ -59,138 +73,126 @@ impl KnaMap_2<i32, i32, 4, 5> {
     /// - Keys only in `rhs`: dropped.
     #[inline]
     pub unsafe fn destructively_merge_with_default_merge_func(
-        this: *mut Self,
-        rhs: *const Self,
-        merge: *mut DefaultMergeFunc,
-        keep_lhs_only: *mut NeverKeepLhsOnly,
+        &self,
+        rhs: Ptr<Self>,
+        merge: Ptr<DefaultMergeFunc>,
+        keep_lhs_only: Ptr<NeverKeepLhsOnly>,
     ) {
         // DCHECK_NE(this, &rhs);
         // DCHECK_EQ(pool->zone, rhs.pool->zone);
-        if (*this).root.is_null() {
+        if self.root.is_null() {
             return;
         }
-        if (*rhs).root.is_null() {
-            Self::clear(this);
+        if rhs.root.is_null() {
+            self.clear();
             return;
         }
-        if Self::is_shared_with(this, rhs)
-            && Self::can_skip_shared_range::<true, _, _>(Self::begin(this), Self::end(this), *merge)
-        {
+        if self.is_shared_with(rhs) && Self::can_skip_shared_range::<true, _, _>(self.begin(), self.end(), *merge) {
             return;
         }
-        let mut rhs_it = Self::begin(rhs);
-        let mut rhs_end = Self::end(rhs);
+        let mut rhs_it = rhs.begin();
+        let mut rhs_end = rhs.end();
         let mut eval_entry = KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc { merge, _of: PhantomData };
         let process_leaf = KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc_2 {
-            rhs_it: &raw mut rhs_it,
-            rhs_end: &raw mut rhs_end,
-            eval_entry: &raw mut eval_entry,
+            rhs_it: rhs_it.p(),
+            rhs_end: rhs_end.p(),
+            eval_entry: eval_entry.p(),
             keep_lhs_only,
             _of: PhantomData,
         };
-        if (*(*this).root).is_leaf {
-            let mut leaf = (*this).root as *mut LeafNode_2<i32, i32, 4>;
-            let old_count = (*leaf).base.num_keys as usize;
-            let write_idx = KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc_2::call(
-                &raw const process_leaf,
-                &raw mut leaf,
-                (*leaf).base.ref_count == 1,
-                move |l: *mut *mut LeafNode_2<i32, i32, 4>| {
-                    *l = Self::unshare_leaf(this, *l);
-                    (*this).root = *l as *mut TreeNodeBase<i32, i32, 4>;
-                },
-            );
+        if self.root.is_leaf {
+            let mut leaf = self.root.cast::<LeafNode_2<i32, i32, 4>>();
+            let old_count = leaf.num_keys as usize;
+            let write_idx =
+                process_leaf.call(leaf.p(), leaf.ref_count == 1, move |l: Ptr<Ptr<LeafNode_2<i32, i32, 4>>>| {
+                    *l.m() = self.unshare_leaf(*l);
+                    self.m().root = (*l).cast();
+                });
             if write_idx == old_count {
                 return;
             }
             if write_idx == 0 {
-                Self::release(this, (*this).root);
-                (*this).root = ptr::null_mut();
-                (*this).size = 0;
+                self.release(self.root);
+                self.m().root = Ptr::null();
+                self.m().size = 0;
                 return;
             }
-            (*leaf).base.num_keys = write_idx as u16;
-            (*this).size = write_idx as u32;
+            leaf.m().num_keys = write_idx as u16;
+            self.m().size = write_idx as u32;
             return;
         }
-        rt::object!(SmallVectorLeafNode, old_leaves = SmallVectorLeafNode::construct::<{ INLINE_SIZE_64 }>());
-        Self::collect_leaves((*this).root, old_leaves);
-        rt::object!(SmallVectorLeafNode, out_leaves = SmallVectorLeafNode::construct::<{ INLINE_SIZE_64 }>());
+        rt::object!(old_leaves = SmallVectorLeafNode::construct());
+        Self::collect_leaves(self.root, old_leaves);
+        rt::object!(out_leaves = SmallVectorLeafNode::construct());
         let mut tree_detached = false;
         let mut leaf_idx: usize = 0;
         let ensure_detached = {
-            let tree_detached = &raw mut tree_detached;
-            let leaf_idx = &raw const leaf_idx;
+            let tree_detached = tree_detached.p();
+            let leaf_idx = leaf_idx.p();
             move || {
                 if *tree_detached {
                     return;
                 }
-                *tree_detached = true;
-                for l in
-                    rt::values(SmallVectorLeafNode::begin_mut(old_leaves), SmallVectorLeafNode::end_mut(old_leaves))
-                {
-                    Self::add_ref(l as *mut TreeNodeBase<i32, i32, 4>);
+                *tree_detached.m() = true;
+                for l in rt::values(old_leaves.begin_mut(), old_leaves.end_mut()) {
+                    Self::add_ref(l.cast());
                 }
-                Self::release(this, (*this).root);
-                (*this).root = ptr::null_mut();
-                SmallVectorLeafNode::reserve(out_leaves, SmallVectorLeafNode::size(old_leaves));
+                self.release(self.root);
+                self.m().root = Ptr::null();
+                out_leaves.reserve(old_leaves.size());
                 let mut j: usize = 0;
                 while j < *leaf_idx {
-                    SmallVectorLeafNode::push_back(out_leaves, *SmallVectorLeafNode::index_mut(old_leaves, j));
+                    out_leaves.push_back(*old_leaves.index_mut(j));
                     j += 1;
                 }
             }
         };
         let mut new_total_size: usize = 0;
-        while leaf_idx < SmallVectorLeafNode::size(old_leaves) {
+        while leaf_idx < old_leaves.size() {
             'next: {
-                let mut leaf = *SmallVectorLeafNode::index_mut(old_leaves, leaf_idx);
-                let old_count = (*leaf).base.num_keys as usize;
-                let first_k = LeafNode_2::key(leaf, 0);
-                while KnaMapConstIteratorI32_4::ne(&raw const rhs_it, &raw const rhs_end)
-                    && (*KnaMapConstIteratorI32_4::arrow(&raw const rhs_it)).first < *first_k
-                {
-                    KnaMapConstIteratorI32_4::inc(&raw mut rhs_it);
+                let mut leaf = *old_leaves.index_mut(leaf_idx);
+                let old_count = leaf.num_keys as usize;
+                let first_k = leaf.key(0);
+                while rhs_it.ne(rhs_end.p()) && rhs_it.arrow().first < *first_k {
+                    rhs_it.inc();
                 }
-                if KnaMapConstIteratorI32_4::ne(&raw const rhs_it, &raw const rhs_end)
-                    && KnaMapConstIteratorI32_4::current_leaf(&raw const rhs_it)
-                        == leaf as *const LeafNode_2<i32, i32, 4>
+                if rhs_it.ne(rhs_end.p())
+                    && rhs_it.current_leaf() == leaf
                     && Self::can_skip_shared_range::<true, _, _>(
-                        LeafNode_2::entries_mut(leaf),
-                        LeafNode_2::entries_mut(leaf).add(old_count),
+                        leaf.entries_mut(),
+                        leaf.entries_mut().add(old_count),
                         *merge,
                     )
                 {
                     // DCHECK_EQ(rhs_it.current_index(), 0);
-                    KnaMapConstIteratorI32_4::skip_current_leaf(&raw mut rhs_it);
+                    rhs_it.skip_current_leaf();
                     new_total_size = new_total_size.wrapping_add(old_count);
                     if tree_detached {
-                        Self::append_or_coalesce_leaf::<{ MIN_KEYS }>(this, out_leaves, leaf);
+                        self.append_or_coalesce_leaf::<{ MIN_KEYS }>(out_leaves, leaf);
                     }
                     break 'next;
                 }
-                let write_idx = KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc_2::call(
-                    &raw const process_leaf,
-                    &raw mut leaf,
-                    tree_detached && (*leaf).base.ref_count == 1,
-                    move |l: *mut *mut LeafNode_2<i32, i32, 4>| {
+                let write_idx = process_leaf.call(
+                    leaf.p(),
+                    tree_detached && leaf.ref_count == 1,
+                    move |l: Ptr<Ptr<LeafNode_2<i32, i32, 4>>>| {
                         ensure_detached();
-                        if (**l).base.ref_count > 1 {
-                            *l = Self::unshare_leaf(this, *l);
+                        if (*l).ref_count > 1 {
+                            *l.m() = self.unshare_leaf(*l);
                         }
                     },
                 );
                 if write_idx == 0 {
                     ensure_detached();
-                    Self::release(this, leaf as *mut TreeNodeBase<i32, i32, 4>);
+                    self.release(leaf.cast());
                     break 'next;
                 }
                 if write_idx < old_count {
-                    (*leaf).base.num_keys = write_idx as u16;
+                    leaf.m().num_keys = write_idx as u16;
                 }
                 new_total_size = new_total_size.wrapping_add(write_idx);
                 if tree_detached {
-                    Self::append_or_coalesce_leaf::<{ MIN_KEYS }>(this, out_leaves, leaf);
+                    self.append_or_coalesce_leaf::<{ MIN_KEYS }>(out_leaves, leaf);
                 }
             }
             leaf_idx = leaf_idx.wrapping_add(1);
@@ -198,33 +200,33 @@ impl KnaMap_2<i32, i32, 4, 5> {
         if !tree_detached {
             return;
         }
-        Self::build_tree_from_leaves::<{ MAX_CHILDREN }, { MIN_KEYS }>(this, out_leaves, new_total_size);
+        self.build_tree_from_leaves::<{ MAX_CHILDREN }, { MIN_KEYS }>(out_leaves, new_total_size);
     }
 
     #[inline]
     pub unsafe fn mutate_values_rec_i32(
-        this: *mut Self,
-        curr: *mut TreeNodeBase<i32, i32, 4>,
-        path: *mut PathEntry<i32, i32, 4, 5>,
+        &self,
+        curr: Ptr<TreeNodeBase<i32, i32, 4>>,
+        path: Ptr<PathEntry<i32, i32, 4, 5>>,
         depth: usize,
         mut path_unshared: bool,
-        fn_: impl Fn(*const i32, *mut i32) + Copy,
+        fn_: impl Fn(Ptr<i32>, Ptr<i32>) + Copy,
     ) {
-        if (*curr).is_leaf {
-            let mut leaf = curr as *mut LeafNode_2<i32, i32, 4>;
-            let mut unshared = path_unshared && (*leaf).base.ref_count == 1;
+        if curr.is_leaf {
+            let mut leaf = curr.cast::<LeafNode_2<i32, i32, 4>>();
+            let mut unshared = path_unshared && leaf.ref_count == 1;
             let mut i: usize = 0;
-            let n = (*leaf).base.num_keys as usize;
+            let n = leaf.num_keys as usize;
             while i < n {
                 'next: {
                     if !unshared {
-                        let temp_val = *LeafNode_2::value(leaf, i);
-                        if Self::value_equals(temp_val, *LeafNode_2::value(leaf, i)) {
+                        let temp_val = *leaf.value(i);
+                        if Self::value_equals(temp_val, *leaf.value(i)) {
                             break 'next;
                         }
-                        leaf = Self::unshare_path_to_leaf(this, path, depth, leaf);
+                        leaf = self.unshare_path_to_leaf(path, depth, leaf);
                         unshared = true;
-                        *LeafNode_2::value(leaf, i) = temp_val;
+                        *leaf.value(i).m() = temp_val;
                     }
                 }
                 i += 1;
@@ -232,23 +234,23 @@ impl KnaMap_2<i32, i32, 4, 5> {
             return;
         }
         // DCHECK_LT(depth, MAX_DEPTH);
-        let mut internal = curr as *mut InternalNode<i32, i32, 4, 5>;
-        let count = (*internal).base.num_keys as usize;
+        let mut internal = curr.cast::<InternalNode<i32, i32, 4, 5>>();
+        let count = internal.num_keys as usize;
         let mut i: usize = 0;
         while i <= count {
-            *path.add(depth) = PathEntry::<i32, i32, 4, 5> { parent: internal, child_idx: i as u16, _of: PhantomData };
-            Self::mutate_values_rec_i32(
-                this,
-                *(&raw mut (*internal).children as *mut *mut TreeNodeBase<i32, i32, 4>).add(i),
+            *path.add(depth).m() =
+                PathEntry::<i32, i32, 4, 5> { parent: internal, child_idx: i as u16, _of: PhantomData };
+            self.mutate_values_rec_i32(
+                *internal.children.p().cast::<Ptr<TreeNodeBase<i32, i32, 4>>>().add(i),
                 path,
                 depth.wrapping_add(1),
-                path_unshared && (*internal).base.ref_count == 1,
+                path_unshared && internal.ref_count == 1,
                 fn_,
             );
             // Reload `internal` in case a descendant unshared the path; if so, the
             // path down to `internal` is now exclusively owned (`ref_count == 1`).
-            if (*path.add(depth)).parent != internal {
-                internal = (*path.add(depth)).parent;
+            if path.add(depth).parent != internal {
+                internal = path.add(depth).parent;
                 path_unshared = true;
             }
             i += 1;
@@ -258,151 +260,131 @@ impl KnaMap_2<i32, i32, 4, 5> {
 
 impl KnaMapI32 {
     #[inline]
-    pub unsafe fn contains(this: *const Self, k: *const i32) -> bool { !Self::find_entry(this, k).is_null() }
+    pub unsafe fn contains(&self, k: Ptr<i32>) -> bool { !self.find_entry(k).is_null() }
 
     #[inline]
     pub unsafe fn destructively_merge_with(
-        this: *mut Self,
-        rhs: *const Self,
-        merge: *mut KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure,
-        keep_lhs_only: *mut NeverKeepLhsOnly,
+        &self,
+        rhs: Ptr<Self>,
+        merge: Ptr<KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure>,
+        keep_lhs_only: Ptr<NeverKeepLhsOnly>,
     ) {
         // DCHECK_NE(this, &rhs);
         // DCHECK_EQ(pool->zone, rhs.pool->zone);
-        if (*this).root.is_null() {
+        if self.root.is_null() {
             return;
         }
-        if (*rhs).root.is_null() {
-            Self::clear(this);
+        if rhs.root.is_null() {
+            self.clear();
             return;
         }
-        if Self::is_shared_with(this, rhs)
-            && Self::can_skip_shared_range_2_const_iterators(Self::begin(this), Self::end(this), merge)
-        {
+        if self.is_shared_with(rhs) && Self::can_skip_shared_range_i32(self.begin(), self.end(), merge) {
             return;
         }
-        let mut rhs_it = Self::begin(rhs);
-        let mut rhs_end = Self::end(rhs);
+        let mut rhs_it = rhs.begin();
+        let mut rhs_end = rhs.end();
         let mut eval_entry = KnaMapDestructivelyMergeWithClosureI32KnaMap { merge, _of: PhantomData };
         let process_leaf = KnaMapDestructivelyMergeWithClosureI32KnaMap_2 {
-            rhs_it: &raw mut rhs_it,
-            rhs_end: &raw mut rhs_end,
-            eval_entry: &raw mut eval_entry,
+            rhs_it: rhs_it.p(),
+            rhs_end: rhs_end.p(),
+            eval_entry: eval_entry.p(),
             keep_lhs_only,
             _of: PhantomData,
         };
-        if (*(*this).root).is_leaf {
-            let mut leaf = (*this).root as *mut LeafNodeI32;
-            let old_count = (*leaf).base.num_keys as usize;
-            let write_idx = KnaMapDestructivelyMergeWithClosureI32KnaMap_2::call(
-                &raw const process_leaf,
-                &raw mut leaf,
-                (*leaf).base.ref_count == 1,
-                move |l: *mut *mut LeafNodeI32| {
-                    *l = Self::unshare_leaf_2(this, *l);
-                    (*this).root = *l as *mut TreeNodeBaseI32;
-                },
-            );
+        if self.root.is_leaf {
+            let mut leaf = self.root.cast::<LeafNodeI32>();
+            let old_count = leaf.num_keys as usize;
+            let write_idx = process_leaf.call(leaf.p(), leaf.ref_count == 1, move |l: Ptr<Ptr<LeafNodeI32>>| {
+                *l.m() = self.unshare_leaf_2(*l);
+                self.m().root = (*l).cast();
+            });
             if write_idx == old_count {
                 return;
             }
             if write_idx == 0 {
-                Self::release_2(this, (*this).root);
-                (*this).root = ptr::null_mut();
-                (*this).size = 0;
+                self.release_2(self.root);
+                self.m().root = Ptr::null();
+                self.m().size = 0;
                 return;
             }
             for i in write_idx..old_count {
-                PairI32::destroy::<(), 0>(LeafNodeI32::entries_mut(leaf).add(i));
+                leaf.entries_mut().add(i).destroy();
             }
-            (*leaf).base.num_keys = write_idx as u16;
-            (*this).size = write_idx as u32;
+            leaf.m().num_keys = write_idx as u16;
+            self.m().size = write_idx as u32;
             return;
         }
-        rt::object!(
-            SmallVector<*mut LeafNodeI32, 64>,
-            old_leaves = <SmallVector<*mut LeafNodeI32, 64>>::construct::<{ INLINE_SIZE_64 }>()
-        );
-        Self::collect_leaves((*this).root, old_leaves);
-        rt::object!(
-            SmallVector<*mut LeafNodeI32, 64>,
-            out_leaves = <SmallVector<*mut LeafNodeI32, 64>>::construct::<{ INLINE_SIZE_64 }>()
-        );
+        rt::object!(SmallVector<Ptr<LeafNodeI32>, 64>, old_leaves = <SmallVector<Ptr<LeafNodeI32>, 64>>::construct());
+        Self::collect_leaves(self.root, old_leaves);
+        rt::object!(SmallVector<Ptr<LeafNodeI32>, 64>, out_leaves = <SmallVector<Ptr<LeafNodeI32>, 64>>::construct());
         let mut tree_detached = false;
         let mut leaf_idx: usize = 0;
         let ensure_detached = {
-            let tree_detached = &raw mut tree_detached;
-            let leaf_idx = &raw const leaf_idx;
+            let tree_detached = tree_detached.p();
+            let leaf_idx = leaf_idx.p();
             move || {
                 if *tree_detached {
                     return;
                 }
-                *tree_detached = true;
-                for l in rt::values(SmallVector::begin_mut(old_leaves), SmallVector::end_mut(old_leaves)) {
-                    Self::add_ref(l as *mut TreeNodeBaseI32);
+                *tree_detached.m() = true;
+                for l in rt::values(old_leaves.begin_mut(), old_leaves.end_mut()) {
+                    Self::add_ref(l.cast());
                 }
-                Self::release_2(this, (*this).root);
-                (*this).root = ptr::null_mut();
-                SmallVector::reserve(out_leaves, SmallVector::size(old_leaves));
+                self.release_2(self.root);
+                self.m().root = Ptr::null();
+                out_leaves.reserve(old_leaves.size());
                 let mut j: usize = 0;
                 while j < *leaf_idx {
-                    SmallVector::push_back(out_leaves, *SmallVector::index_mut(old_leaves, j));
+                    out_leaves.push_back(*old_leaves.index_mut(j));
                     j += 1;
                 }
             }
         };
         let mut new_total_size: usize = 0;
-        while leaf_idx < SmallVector::size(old_leaves) {
+        while leaf_idx < old_leaves.size() {
             'next: {
-                let mut leaf = *SmallVector::index_mut(old_leaves, leaf_idx);
-                let old_count = (*leaf).base.num_keys as usize;
-                let first_k = LeafNodeI32::key(leaf, 0);
-                while KnaMapConstIteratorI32KnaMap::ne(&raw const rhs_it, &raw const rhs_end)
-                    && (*KnaMapConstIteratorI32KnaMap::arrow(&raw const rhs_it)).first < *first_k
-                {
-                    KnaMapConstIteratorI32KnaMap::inc(&raw mut rhs_it);
+                let mut leaf = *old_leaves.index_mut(leaf_idx);
+                let old_count = leaf.num_keys as usize;
+                let first_k = leaf.key(0);
+                while rhs_it.ne(rhs_end.p()) && rhs_it.arrow().first < *first_k {
+                    rhs_it.inc();
                 }
-                if KnaMapConstIteratorI32KnaMap::ne(&raw const rhs_it, &raw const rhs_end)
-                    && KnaMapConstIteratorI32KnaMap::current_leaf(&raw const rhs_it) == leaf as *const LeafNodeI32
-                    && Self::can_skip_shared_range_pair_ptr(
-                        LeafNodeI32::entries_mut(leaf),
-                        LeafNodeI32::entries_mut(leaf).add(old_count),
-                        merge,
-                    )
+                if rhs_it.ne(rhs_end.p())
+                    && rhs_it.current_leaf() == leaf
+                    && Self::can_skip_shared_range(leaf.entries_mut(), leaf.entries_mut().add(old_count), merge)
                 {
                     // DCHECK_EQ(rhs_it.current_index(), 0);
-                    KnaMapConstIteratorI32KnaMap::skip_current_leaf(&raw mut rhs_it);
+                    rhs_it.skip_current_leaf();
                     new_total_size = new_total_size.wrapping_add(old_count);
                     if tree_detached {
-                        Self::append_or_coalesce_leaf_3::<{ MIN_KEYS }>(this, out_leaves, leaf);
+                        self.append_or_coalesce_leaf_2::<{ MIN_KEYS }>(out_leaves, leaf);
                     }
                     break 'next;
                 }
-                let write_idx = KnaMapDestructivelyMergeWithClosureI32KnaMap_2::call(
-                    &raw const process_leaf,
-                    &raw mut leaf,
-                    tree_detached && (*leaf).base.ref_count == 1,
-                    move |l: *mut *mut LeafNodeI32| {
+                let write_idx = process_leaf.call(
+                    leaf.p(),
+                    tree_detached && leaf.ref_count == 1,
+                    move |l: Ptr<Ptr<LeafNodeI32>>| {
                         ensure_detached();
-                        if (**l).base.ref_count > 1 {
-                            *l = Self::unshare_leaf_2(this, *l);
+                        if (*l).ref_count > 1 {
+                            *l.m() = self.unshare_leaf_2(*l);
                         }
                     },
                 );
                 if write_idx == 0 {
                     ensure_detached();
-                    Self::release_2(this, leaf as *mut TreeNodeBaseI32);
+                    self.release_2(leaf.cast());
                     break 'next;
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        PairI32::destroy::<(), 0>(LeafNodeI32::entries_mut(leaf).add(i));
+                        leaf.entries_mut().add(i).destroy();
                     }
-                    (*leaf).base.num_keys = write_idx as u16;
+                    leaf.m().num_keys = write_idx as u16;
                 }
                 new_total_size = new_total_size.wrapping_add(write_idx);
                 if tree_detached {
-                    Self::append_or_coalesce_leaf_3::<{ MIN_KEYS }>(this, out_leaves, leaf);
+                    self.append_or_coalesce_leaf_2::<{ MIN_KEYS }>(out_leaves, leaf);
                 }
             }
             leaf_idx = leaf_idx.wrapping_add(1);
@@ -410,14 +392,70 @@ impl KnaMapI32 {
         if !tree_detached {
             return;
         }
-        Self::build_tree_from_leaves::<{ MAX_CHILDREN }, { MIN_KEYS }>(this, out_leaves, new_total_size);
+        self.build_tree_from_leaves::<{ MAX_CHILDREN }, { MIN_KEYS }>(out_leaves, new_total_size);
+    }
+
+    /// LINT.IfChange(KnaMergeSkipShared)
+    #[inline]
+    pub unsafe fn can_skip_shared_range(
+        first: Ptr<PairI32>,
+        last: Ptr<PairI32>,
+        merge: Ptr<KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure>,
+    ) -> bool {
+        // `LoadedPropertyMap` (`KnaMap<PropertyKey, PropertyObjectMap>`) retains
+        // an entry only if its merged inner map is non-empty, while
+        // `clear_loaded_properties_for_key` clears an inner map in place without
+        // erasing the outer entry. Only skip the merge if every inner map is
+        // non-empty.
+        let mut it = first;
+        while it != last {
+            if it.second.empty() {
+                return false;
+            }
+            it = it.add(1);
+        }
+        true
     }
 
     #[inline]
-    pub unsafe fn find_child_index(node: *const InternalNodeI32, k: *const i32) -> usize {
+    pub unsafe fn can_skip_shared_range_i32(
+        first: KnaMapConstIteratorI32KnaMap,
+        last: KnaMapConstIteratorI32KnaMap,
+        merge: Ptr<KnaMapTestFindConstVsMutableAndSharedInnerMapDestructiveMergeTestTestBodyClosure>,
+    ) -> bool {
+        // `LoadedPropertyMap` (`KnaMap<PropertyKey, PropertyObjectMap>`) retains
+        // an entry only if its merged inner map is non-empty, while
+        // `clear_loaded_properties_for_key` clears an inner map in place without
+        // erasing the outer entry. Only skip the merge if every inner map is
+        // non-empty.
+        let it = first;
+        while it.ne(last.p()) {
+            if it.arrow().second.empty() {
+                return false;
+            }
+            it.inc();
+        }
+        true
+    }
+
+    // LINT.ThenChange(maglev-known-node-aspects.cc:KnaMergeSkipShared)
+
+    /// Tests whether a tentatively mutated copy `a` (initialized from `b`) is
+    /// identical to `b`, allowing `erase_if`, `mutate_values`, and
+    /// `DestructivelyMergeWith` to avoid unsharing a leaf when a callback leaves
+    /// the value unchanged.
+    #[inline]
+    pub unsafe fn value_equals(a: Ptr<KnaMap_2<i32, i32, 4, 5>>, b: Ptr<KnaMap_2<i32, i32, 4, 5>>) -> bool {
+        // `a` was copy-constructed from `b` before invoking the callback; if the
+        // callback did not mutate `a`, `a.root == b.root`.
+        a.is_shared_with(b)
+    }
+
+    #[inline]
+    pub unsafe fn find_child_index(node: Ptr<InternalNodeI32>, k: Ptr<i32>) -> usize {
         let mut i: usize = 0;
-        let count = (*node).base.num_keys as usize;
-        let keys = InternalNodeI32::keys(node);
+        let count = node.num_keys as usize;
+        let keys = node.keys();
         while i < count && *k >= *keys.add(i) {
             i += 1;
         }
@@ -425,231 +463,254 @@ impl KnaMapI32 {
     }
 
     #[inline]
-    pub unsafe fn lower_bound(leaf: *const LeafNodeI32, k: *const i32) -> usize {
+    pub unsafe fn lower_bound(leaf: Ptr<LeafNodeI32>, k: Ptr<i32>) -> usize {
         let mut i: usize = 0;
-        let count = (*leaf).base.num_keys as usize;
-        let entries = LeafNodeI32::entries(leaf);
-        while i < count && (*entries.add(i)).first < *k {
+        let count = leaf.num_keys as usize;
+        let entries = leaf.entries();
+        while i < count && entries.add(i).first < *k {
             i += 1;
         }
         i
     }
 
     #[inline]
-    pub unsafe fn find_const_iterator(this: *const Self, k: *const i32) -> KnaMapConstIteratorI32KnaMap {
-        if (*this).root.is_null() {
-            return {
-                rt::local!(v = KnaMapConstIteratorI32KnaMap::construct());
-                *v
-            };
-        }
-        let mut curr = (*this).root as *const TreeNodeBaseI32;
-        while !(*curr).is_leaf {
-            let internal = curr as *const InternalNodeI32;
-            curr = *(&raw const (*internal).children as *const *mut TreeNodeBaseI32)
-                .add(Self::find_child_index(internal, k));
-        }
-        let leaf = curr as *const LeafNodeI32;
-        let pos = Self::lower_bound(leaf, k);
-        if pos < (*leaf).base.num_keys as usize && *LeafNodeI32::key(leaf, pos) == *k {
-            return {
-                rt::local!(v = KnaMapConstIteratorI32KnaMap::construct_with_leaf(leaf, pos as u16));
-                *v
-            };
-        }
-        {
+    pub unsafe fn find_const_iterator(&self, k: Ptr<i32>) -> KnaMapConstIteratorI32KnaMap {
+        if self.root.is_null() {
             rt::local!(v = KnaMapConstIteratorI32KnaMap::construct());
-            *v
+            return *v;
         }
+        let mut curr = self.root;
+        while !curr.is_leaf {
+            let internal = curr.cast::<InternalNodeI32>();
+            curr = *internal.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(Self::find_child_index(internal, k));
+        }
+        let leaf = curr.cast::<LeafNodeI32>();
+        let pos = Self::lower_bound(leaf, k);
+        if pos < leaf.num_keys as usize && *leaf.key(pos) == *k {
+            rt::local!(v = KnaMapConstIteratorI32KnaMap::construct_with_leaf(leaf, pos as u16));
+            return *v;
+        }
+        rt::local!(v = KnaMapConstIteratorI32KnaMap::construct());
+        *v
     }
 
     #[inline]
-    pub unsafe fn find_entry(this: *const Self, k: *const i32) -> *const PairI32 {
-        let it = Self::find_const_iterator(this, k);
-        if KnaMapConstIteratorI32KnaMap::ne(&raw const it, &Self::end(this)) {
-            KnaMapConstIteratorI32KnaMap::deref(&raw const it)
-        } else {
-            ptr::null()
-        }
+    pub unsafe fn find_entry(&self, k: Ptr<i32>) -> Ptr<PairI32> {
+        let it = self.find_const_iterator(k);
+        if it.ne(Ptr::to(&mut self.end())) { it.deref() } else { Ptr::null() }
     }
 
     #[inline]
-    pub unsafe fn find_mutable_entry(this: *mut Self, k: *const i32) -> *mut PairI32 {
-        if (*this).root.is_null() {
-            return ptr::null_mut();
+    pub unsafe fn find_mutable_entry(&self, k: Ptr<i32>) -> Ptr<PairI32> {
+        if self.root.is_null() {
+            return Ptr::null();
         }
         rt::local!(path, [PathEntryI32; MAX_DEPTH]);
         let mut depth: usize = 0;
-        let mut curr = (*this).root;
-        while !(*curr).is_leaf {
-            let internal = curr as *mut InternalNodeI32;
+        let mut curr = self.root;
+        while !curr.is_leaf {
+            let internal = curr.cast::<InternalNodeI32>();
             let idx = Self::find_child_index(internal, k);
             // DCHECK_LT(depth, MAX_DEPTH);
-            *(path as *mut PathEntryI32).add(depth) =
+            *path.cast::<PathEntryI32>().add(depth).m() =
                 PathEntryI32 { parent: internal, child_idx: idx as u16, _of: PhantomData };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut TreeNodeBaseI32).add(idx);
+            curr = *internal.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(idx);
         }
-        let mut leaf = curr as *mut LeafNodeI32;
+        let mut leaf = curr.cast::<LeafNodeI32>();
         let pos = Self::lower_bound(leaf, k);
-        if pos == (*leaf).base.num_keys as usize || *LeafNodeI32::key(leaf, pos) != *k {
-            return ptr::null_mut();
+        if pos == leaf.num_keys as usize || *leaf.key(pos) != *k {
+            return Ptr::null();
         }
-        leaf = Self::unshare_path_to_leaf(this, path as *mut PathEntryI32, depth, leaf);
-        LeafNodeI32::entries_mut(leaf).add(pos)
+        leaf = self.unshare_path_to_leaf(path.cast(), depth, leaf);
+        leaf.entries_mut().add(pos)
     }
 
     #[inline]
-    pub unsafe fn insert_impl(
-        this: *mut Self,
-        k: *const i32,
-        args: *mut *mut KnaMapPoolI32_4,
-    ) -> pair<*mut PairI32, bool> {
-        if (*this).root.is_null() {
-            let mut leaf = Self::alloc_leaf(this);
+    pub unsafe fn insert_impl(&self, k: Ptr<i32>, args: Ptr<Ptr<KnaMapPoolI32_4>>) -> pair<Ptr<PairI32>, bool> {
+        if self.root.is_null() {
+            let mut leaf = self.alloc_leaf();
             let res = Self::insert_into_non_full_leaf_kna_map_pool(leaf, 0, k, args);
-            (*this).root = leaf as *mut TreeNodeBaseI32;
-            (*this).size = 1;
+            self.m().root = leaf.cast();
+            self.m().size = 1;
             return pair::with_u1(res, true);
         }
         rt::local!(path, [PathEntryI32; MAX_DEPTH]);
         let mut depth: usize = 0;
-        let mut curr = (*this).root;
-        while !(*curr).is_leaf {
-            let internal = curr as *mut InternalNodeI32;
+        let mut curr = self.root;
+        while !curr.is_leaf {
+            let internal = curr.cast::<InternalNodeI32>();
             let idx = Self::find_child_index(internal, k);
             // DCHECK_LT(depth, MAX_DEPTH);
-            *(path as *mut PathEntryI32).add(depth) =
+            *path.cast::<PathEntryI32>().add(depth).m() =
                 PathEntryI32 { parent: internal, child_idx: idx as u16, _of: PhantomData };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut TreeNodeBaseI32).add(idx);
+            curr = *internal.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(idx);
         }
-        let mut leaf = curr as *mut LeafNodeI32;
+        let mut leaf = curr.cast::<LeafNodeI32>();
         let pos = Self::lower_bound(leaf, k);
-        leaf = Self::unshare_path_to_leaf(this, path as *mut PathEntryI32, depth, leaf);
-        if pos < (*leaf).base.num_keys as usize && *LeafNodeI32::key(leaf, pos) == *k {
-            return pair::with_u1(LeafNodeI32::entries_mut(leaf).add(pos), false);
+        leaf = self.unshare_path_to_leaf(path.cast(), depth, leaf);
+        if pos < leaf.num_keys as usize && *leaf.key(pos) == *k {
+            return pair::with_u1(leaf.entries_mut().add(pos), false);
         }
-        (*this).size = (*this).size.wrapping_add(1);
-        if (*leaf).base.num_keys < 4 {
+        self.m().size = self.size.wrapping_add(1);
+        if leaf.num_keys < 4 {
             return pair::with_u1(Self::insert_into_non_full_leaf_kna_map_pool(leaf, pos, k, args), true);
         }
         // Split full leaf into `leaf` (left) and `right`.
-        let right = Self::alloc_leaf(this);
-        let left_entries = LeafNodeI32::entries_mut(leaf);
-        let right_entries = LeafNodeI32::entries_mut(right);
-        let inserted_ptr: *mut PairI32 = if pos <= MIN_KEYS {
+        let right = self.alloc_leaf();
+        let left_entries = leaf.entries_mut();
+        let right_entries = right.entries_mut();
+        let inserted_ptr: Ptr<PairI32> = if pos <= MIN_KEYS {
             for i in 0..MIN_KEYS {
-                rt::new_at(
-                    right_entries.add(i),
-                    PairI32::new_move_pair_move::<(), false, (), (), false>(left_entries.add(MIN_KEYS.wrapping_add(i))),
-                );
-                PairI32::destroy::<(), 0>(left_entries.add(MIN_KEYS.wrapping_add(i)));
+                rt::new_at(right_entries.add(i), PairI32::new_move_i32(left_entries.add(MIN_KEYS.wrapping_add(i))));
+                left_entries.add(MIN_KEYS.wrapping_add(i)).destroy();
             }
-            (*right).base.num_keys = MIN_KEYS as u16;
-            (*leaf).base.num_keys = MIN_KEYS as u16;
+            right.m().num_keys = MIN_KEYS as u16;
+            leaf.m().num_keys = MIN_KEYS as u16;
             Self::insert_into_non_full_leaf_kna_map_pool(leaf, pos, k, args)
         } else {
             let split = MIN_KEYS + 1;
             let right_initial: usize = 4 - (MIN_KEYS + 1);
             for i in 0..right_initial {
-                rt::new_at(
-                    right_entries.add(i),
-                    PairI32::new_move_pair_move::<(), false, (), (), false>(left_entries.add(split.wrapping_add(i))),
-                );
-                PairI32::destroy::<(), 0>(left_entries.add(split.wrapping_add(i)));
+                rt::new_at(right_entries.add(i), PairI32::new_move_i32(left_entries.add(split.wrapping_add(i))));
+                left_entries.add(split.wrapping_add(i)).destroy();
             }
-            (*leaf).base.num_keys = split as u16;
-            (*right).base.num_keys = right_initial as u16;
+            leaf.m().num_keys = split as u16;
+            right.m().num_keys = right_initial as u16;
             Self::insert_into_non_full_leaf_kna_map_pool(right, pos.wrapping_sub(split), k, args)
         };
-        let mut up_key = *LeafNodeI32::key(right, 0);
-        let mut up_child = right as *mut TreeNodeBaseI32;
+        let mut up_key = *right.key(0);
+        let mut up_child = right.cast::<TreeNodeBaseI32>();
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
-                let parent = (*(path as *mut PathEntryI32).offset(d as isize)).parent;
-                let idx = (*(path as *mut PathEntryI32).offset(d as isize)).child_idx as usize;
-                let p_count = (*parent).base.num_keys as usize;
+                let parent = path.cast::<PathEntryI32>().offset(d as isize).parent;
+                let idx = path.cast::<PathEntryI32>().offset(d as isize).child_idx as usize;
+                let p_count = parent.num_keys as usize;
                 if p_count < 4 {
-                    let p_keys = InternalNodeI32::keys_mut(parent);
+                    let p_keys = parent.keys_mut();
                     let mut i = p_count;
                     while i > idx {
                         Self::set_key(parent, i, *p_keys.add(i - 1));
-                        *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(i.wrapping_add(1)) =
-                            *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(i);
+                        *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(i.wrapping_add(1)).m() =
+                            *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(i);
                         i -= 1;
                     }
                     Self::set_key(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(idx + 1) = up_child;
-                    (*parent).base.num_keys = (p_count + 1) as u16;
+                    *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(idx + 1).m() = up_child;
+                    parent.m().num_keys = (p_count + 1) as u16;
                     return pair::with_u1(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
-                let tmp_keys = launder(&raw mut (*tmp_keys_buf).0 as *mut i32);
-                rt::local!(tmp_children, [*mut TreeNodeBaseI32; 6]);
-                let p_keys = InternalNodeI32::keys_mut(parent) as *const i32;
+                let tmp_keys = launder::<i32>((*tmp_keys_buf).0.p().cast());
+                rt::local!(tmp_children, [Ptr<TreeNodeBaseI32>; 6]);
+                let p_keys = parent.keys_mut();
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut TreeNodeBaseI32).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(i);
+                    *tmp_children.cast::<Ptr<TreeNodeBaseI32>>().add(i).m() =
+                        *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(i);
                 }
-                *(tmp_children as *mut *mut TreeNodeBaseI32).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(idx);
+                *tmp_children.cast::<Ptr<TreeNodeBaseI32>>().add(idx).m() =
+                    *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut TreeNodeBaseI32).add(idx + 1) = up_child;
+                *tmp_children.cast::<Ptr<TreeNodeBaseI32>>().add(idx + 1).m() = up_child;
                 for i in idx..4 {
                     rt::new_at(tmp_keys.add(i + 1), *p_keys.add(i));
-                    *(tmp_children as *mut *mut TreeNodeBaseI32).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(i + 1);
+                    *tmp_children.cast::<Ptr<TreeNodeBaseI32>>().add(i.wrapping_add(2)).m() =
+                        *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(i + 1);
                 }
-                (*parent).base.num_keys = MIN_KEYS as u16;
+                parent.m().num_keys = MIN_KEYS as u16;
                 for i in 0..MIN_KEYS {
                     Self::set_key(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut TreeNodeBaseI32).add(i) =
-                        *(tmp_children as *mut *mut TreeNodeBaseI32).add(i);
+                    *parent.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(i).m() =
+                        *tmp_children.cast::<Ptr<TreeNodeBaseI32>>().add(i);
                 }
-                (*parent).children[MIN_KEYS] = (*tmp_children)[MIN_KEYS];
-                let right_internal = Self::alloc_internal(this);
-                (*right_internal).base.num_keys = MIN_KEYS as u16;
+                parent.m().children[MIN_KEYS] = tmp_children[MIN_KEYS];
+                let right_internal = self.alloc_internal();
+                right_internal.m().num_keys = MIN_KEYS as u16;
                 for i in 0..MIN_KEYS {
                     Self::set_key(right_internal, i, *tmp_keys.add((MIN_KEYS + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut TreeNodeBaseI32).add(i) =
-                        *(tmp_children as *mut *mut TreeNodeBaseI32).add((MIN_KEYS + 1).wrapping_add(i));
+                    *right_internal.children.p().cast::<Ptr<TreeNodeBaseI32>>().add(i).m() =
+                        *tmp_children.cast::<Ptr<TreeNodeBaseI32>>().add((MIN_KEYS + 1).wrapping_add(i));
                 }
-                (*right_internal).children[MIN_KEYS] = (*tmp_children)[4 + 1];
+                right_internal.m().children[MIN_KEYS] = tmp_children[4 + 1];
                 up_key = *tmp_keys.add(MIN_KEYS);
-                up_child = right_internal as *mut TreeNodeBaseI32;
+                up_child = right_internal.cast();
             }
             d -= 1;
         }
         check_lt!(depth.wrapping_add(1));
-        let new_root = Self::alloc_internal(this);
-        (*new_root).base.num_keys = 1;
+        let new_root = self.alloc_internal();
+        new_root.m().num_keys = 1;
         Self::set_key(new_root, 0, up_key);
-        (*new_root).children[0] = (*this).root;
-        (*new_root).children[1] = up_child;
-        (*this).root = new_root as *mut TreeNodeBaseI32;
+        new_root.m().children[0] = self.root;
+        new_root.m().children[1] = up_child;
+        self.m().root = new_root.cast();
         pair::with_u1(inserted_ptr, true)
     }
 }
 
 impl KnaMapDestructivelyMergeWithClosureI32DefaultMergeFunc {
     #[inline]
-    pub unsafe fn call_default_merge_func(this: *const Self, k: *const i32, lhs_val: i32, rhs_val: i32) -> bool {
-        let keep_value = (*(*this).merge).call_i32(k, lhs_val, rhs_val);
+    pub unsafe fn call(&self, k: Ptr<i32>, lhs_val: i32, rhs_val: i32) -> bool {
+        let keep_value = self.merge.call_i32(k, lhs_val, rhs_val);
+        keep_value
+    }
+}
+
+impl KnaMapDestructivelyMergeWithClosureMockNodeInfo {
+    #[inline]
+    pub unsafe fn call(&self, k: Ptr<i32>, lhs_val: Ptr<MockNodeInfo>, rhs_val: Ptr<MockNodeInfo>) -> bool {
+        let keep_value = self.merge.call(k, lhs_val, rhs_val);
+        keep_value
+    }
+}
+
+impl KnaMapDestructivelyMergeWithClosureMockNodeInfo_2 {
+    #[inline]
+    pub unsafe fn call(&self, k: Ptr<i32>, lhs_val: MockNodeInfo, rhs_val: Ptr<MockNodeInfo>) -> bool {
+        let keep_value = self.merge.call(k, lhs_val, rhs_val);
+        keep_value
+    }
+}
+
+impl KnaMapDestructivelyMergeWithClosureI32KnaMap {
+    #[inline]
+    pub unsafe fn call(
+        &self,
+        k: Ptr<i32>,
+        lhs_val: Ptr<KnaMap_2<i32, i32, 4, 5>>,
+        rhs_val: Ptr<KnaMap_2<i32, i32, 4, 5>>,
+    ) -> bool {
+        let keep_value = self.merge.call(k, lhs_val, rhs_val);
+        keep_value
+    }
+}
+
+impl KnaMapDestructivelyMergeWithClosureMockAvailableExpression_2 {
+    #[inline]
+    pub unsafe fn call(&self, k: Ptr<u32>, lhs_val: MockAvailableExpression, rhs_val: MockAvailableExpression) -> bool {
+        let keep_value = self.merge.call(k, lhs_val, rhs_val);
+        keep_value
+    }
+}
+
+impl KnaMapDestructivelyMergeWithClosureMockAvailableExpression {
+    #[inline]
+    pub unsafe fn call(&self, k: Ptr<u32>, lhs_val: MockAvailableExpression, rhs_val: MockAvailableExpression) -> bool {
+        let keep_value = self.merge.call(k, lhs_val, rhs_val);
         keep_value
     }
 }
 
 impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
-    /// LINT.IfChange(KnaMergeSkipShared)
     #[inline]
     pub unsafe fn can_skip_shared_range(
-        first: *mut pair<i32, MockNodeInfo>,
-        last: *mut pair<i32, MockNodeInfo>,
-        merge: *mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure,
+        first: Ptr<pair<i32, MockNodeInfo>>,
+        last: Ptr<pair<i32, MockNodeInfo>>,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure>,
     ) -> bool {
         // When two control-flow paths share the exact same `node_infos` tree or
         // leaf, merging any entry `(k, v)` with itself is idempotent and retains
@@ -661,34 +722,29 @@ impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
         if V8_FLAGS.trace_maglev_kna.to_value() {
             return false;
         }
-        let mut unstable_entry: *const pair<i32, MockNodeInfo> = ptr::null();
+        let mut unstable_entry: Ptr<pair<i32, MockNodeInfo>> = Ptr::null();
         let mut it = first;
         while it != last {
-            if (*it).second.no_info_available() {
+            if it.second.no_info_available() {
                 return false;
             }
-            if unstable_entry.is_null() && (*it).second.any_map_is_unstable() && !(*it).second.maps_are_stale() {
+            if unstable_entry.is_null() && it.second.any_map_is_unstable() && !it.second.maps_are_stale() {
                 unstable_entry = it;
             }
             it = it.add(1);
         }
         if !unstable_entry.is_null() {
-            let mut temp_val = (*unstable_entry).second;
-            KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure::call(
-                merge,
-                &raw const (*unstable_entry).first,
-                &raw mut temp_val,
-                &raw const (*unstable_entry).second,
-            );
+            let mut temp_val = unstable_entry.second;
+            merge.call(unstable_entry.first.p(), temp_val.p(), unstable_entry.second.p());
         }
         true
     }
 
     #[inline]
     pub unsafe fn can_skip_shared_range_i32(
-        first: *mut pair<i32, MockNodeInfo>,
-        last: *mut pair<i32, MockNodeInfo>,
-        merge: *mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2,
+        first: Ptr<pair<i32, MockNodeInfo>>,
+        last: Ptr<pair<i32, MockNodeInfo>>,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2>,
     ) -> bool {
         // When two control-flow paths share the exact same `node_infos` tree or
         // leaf, merging any entry `(k, v)` with itself is idempotent and retains
@@ -700,13 +756,13 @@ impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
         if V8_FLAGS.trace_maglev_kna.to_value() {
             return false;
         }
-        let mut unstable_entry: *const pair<i32, MockNodeInfo> = ptr::null();
+        let mut unstable_entry: Ptr<pair<i32, MockNodeInfo>> = Ptr::null();
         let mut it = first;
         while it != last {
-            if (*it).second.no_info_available() {
+            if it.second.no_info_available() {
                 return false;
             }
-            if unstable_entry.is_null() && (*it).second.any_map_is_unstable() && !(*it).second.maps_are_stale() {
+            if unstable_entry.is_null() && it.second.any_map_is_unstable() && !it.second.maps_are_stale() {
                 unstable_entry = it;
             }
             it = it.add(1);
@@ -719,7 +775,7 @@ impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
     pub unsafe fn can_skip_shared_range_const_iterator_i32(
         first: KnaMapConstIteratorMockNodeInfo,
         last: KnaMapConstIteratorMockNodeInfo,
-        merge: *mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure>,
     ) -> bool {
         // When two control-flow paths share the exact same `node_infos` tree or
         // leaf, merging any entry `(k, v)` with itself is idempotent and retains
@@ -731,28 +787,23 @@ impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
         if V8_FLAGS.trace_maglev_kna.to_value() {
             return false;
         }
-        let mut unstable_entry: *const pair<i32, MockNodeInfo> = ptr::null();
-        let mut it = first;
-        while KnaMapConstIteratorMockNodeInfo::ne(&raw const it, &raw const last) {
-            if (*KnaMapConstIteratorMockNodeInfo::arrow(&raw const it)).second.no_info_available() {
+        let mut unstable_entry: Ptr<pair<i32, MockNodeInfo>> = Ptr::null();
+        let it = first;
+        while it.ne(last.p()) {
+            if it.arrow().second.no_info_available() {
                 return false;
             }
             if unstable_entry.is_null()
-                && (*KnaMapConstIteratorMockNodeInfo::arrow(&raw const it)).second.any_map_is_unstable()
-                && !(*KnaMapConstIteratorMockNodeInfo::arrow(&raw const it)).second.maps_are_stale()
+                && it.arrow().second.any_map_is_unstable()
+                && !it.arrow().second.maps_are_stale()
             {
-                unstable_entry = KnaMapConstIteratorMockNodeInfo::deref(&raw const it);
+                unstable_entry = it.deref();
             }
-            KnaMapConstIteratorMockNodeInfo::inc(&raw mut it);
+            it.inc();
         }
         if !unstable_entry.is_null() {
-            let mut temp_val = (*unstable_entry).second;
-            KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure::call(
-                merge,
-                &raw const (*unstable_entry).first,
-                &raw mut temp_val,
-                &raw const (*unstable_entry).second,
-            );
+            let mut temp_val = unstable_entry.second;
+            merge.call(unstable_entry.first.p(), temp_val.p(), unstable_entry.second.p());
         }
         true
     }
@@ -761,7 +812,7 @@ impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
     pub unsafe fn can_skip_shared_range_const_iterator_i32_2(
         first: KnaMapConstIteratorMockNodeInfo,
         last: KnaMapConstIteratorMockNodeInfo,
-        merge: *mut KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_2>,
     ) -> bool {
         // When two control-flow paths share the exact same `node_infos` tree or
         // leaf, merging any entry `(k, v)` with itself is idempotent and retains
@@ -773,34 +824,105 @@ impl KnaMap_2<i32, MockNodeInfo, 4, 5> {
         if V8_FLAGS.trace_maglev_kna.to_value() {
             return false;
         }
-        let mut unstable_entry: *const pair<i32, MockNodeInfo> = ptr::null();
-        let mut it = first;
-        while KnaMapConstIteratorMockNodeInfo::ne(&raw const it, &raw const last) {
-            if (*KnaMapConstIteratorMockNodeInfo::arrow(&raw const it)).second.no_info_available() {
+        let mut unstable_entry: Ptr<pair<i32, MockNodeInfo>> = Ptr::null();
+        let it = first;
+        while it.ne(last.p()) {
+            if it.arrow().second.no_info_available() {
                 return false;
             }
             if unstable_entry.is_null()
-                && (*KnaMapConstIteratorMockNodeInfo::arrow(&raw const it)).second.any_map_is_unstable()
-                && !(*KnaMapConstIteratorMockNodeInfo::arrow(&raw const it)).second.maps_are_stale()
+                && it.arrow().second.any_map_is_unstable()
+                && !it.arrow().second.maps_are_stale()
             {
-                unstable_entry = KnaMapConstIteratorMockNodeInfo::deref(&raw const it);
+                unstable_entry = it.deref();
             }
-            KnaMapConstIteratorMockNodeInfo::inc(&raw mut it);
+            it.inc();
         }
         if !unstable_entry.is_null() {}
         true
     }
+
+    #[inline]
+    pub unsafe fn value_equals(a: MockNodeInfo, b: MockNodeInfo) -> bool { a.eq(b) }
 }
 
 impl KnaMap_2<u32, MockAvailableExpression, 4, 5> {
     #[inline]
-    pub unsafe fn find_child_index(
-        node: *const InternalNode<u32, MockAvailableExpression, 4, 5>,
-        k: *const u32,
-    ) -> usize {
+    pub unsafe fn can_skip_shared_range(
+        first: Ptr<pair<u32, MockAvailableExpression>>,
+        last: Ptr<pair<u32, MockAvailableExpression>>,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3>,
+    ) -> bool {
+        let mut it = first;
+        while it != last {
+            let temp_val = it.second;
+            if !merge.call(it.first.p(), temp_val, it.second) {
+                return false;
+            }
+            it = it.add(1);
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn can_skip_shared_range_u32(
+        first: Ptr<pair<u32, MockAvailableExpression>>,
+        last: Ptr<pair<u32, MockAvailableExpression>>,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4>,
+    ) -> bool {
+        let mut it = first;
+        while it != last {
+            let temp_val = it.second;
+            if !merge.call(it.first.p(), temp_val, it.second) {
+                return false;
+            }
+            it = it.add(1);
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn can_skip_shared_range_const_iterator_u32(
+        first: KnaMapConstIteratorMockAvailableExpression,
+        last: KnaMapConstIteratorMockAvailableExpression,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_3>,
+    ) -> bool {
+        let it = first;
+        while it.ne(last.p()) {
+            let temp_val = it.arrow().second;
+            if !merge.call(it.arrow().first.p(), temp_val, it.arrow().second) {
+                return false;
+            }
+            it.inc();
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn can_skip_shared_range_const_iterator_u32_2(
+        first: KnaMapConstIteratorMockAvailableExpression,
+        last: KnaMapConstIteratorMockAvailableExpression,
+        merge: Ptr<KnaMapTestDestructivelyMergeWithNodeInfoAndAvailableExpressionFlavorsTestTestBodyClosure_4>,
+    ) -> bool {
+        let it = first;
+        while it.ne(last.p()) {
+            let temp_val = it.arrow().second;
+            if !merge.call(it.arrow().first.p(), temp_val, it.arrow().second) {
+                return false;
+            }
+            it.inc();
+        }
+        true
+    }
+
+    #[inline]
+    pub unsafe fn value_equals(a: MockAvailableExpression, b: MockAvailableExpression) -> bool { a.eq(b) }
+
+    #[inline]
+    pub unsafe fn find_child_index(node: Ptr<InternalNode<u32, MockAvailableExpression, 4, 5>>, k: Ptr<u32>) -> usize {
         let mut i: usize = 0;
-        let count = (*node).base.num_keys as usize;
-        let keys = InternalNode::keys(node);
+        let count = node.num_keys as usize;
+        let keys = node.keys();
         while i < count && *k >= *keys.add(i) {
             i += 1;
         }
@@ -808,90 +930,86 @@ impl KnaMap_2<u32, MockAvailableExpression, 4, 5> {
     }
 
     #[inline]
-    pub unsafe fn lower_bound(leaf: *const LeafNode_2<u32, MockAvailableExpression, 4>, k: *const u32) -> usize {
+    pub unsafe fn lower_bound(leaf: Ptr<LeafNode_2<u32, MockAvailableExpression, 4>>, k: Ptr<u32>) -> usize {
         let mut i: usize = 0;
-        let count = (*leaf).base.num_keys as usize;
-        let entries = LeafNode_2::entries(leaf);
-        while i < count && (*entries.add(i)).first < *k {
+        let count = leaf.num_keys as usize;
+        let entries = leaf.entries();
+        while i < count && entries.add(i).first < *k {
             i += 1;
         }
         i
     }
 
     #[inline]
-    pub unsafe fn find_const_iterator(this: *const Self, k: *const u32) -> KnaMapConstIteratorMockAvailableExpression {
-        if (*this).root.is_null() {
-            return {
-                rt::local!(v = KnaMapConstIteratorMockAvailableExpression::construct());
-                *v
-            };
+    pub unsafe fn find_const_iterator(&self, k: Ptr<u32>) -> KnaMapConstIteratorMockAvailableExpression {
+        if self.root.is_null() {
+            rt::local!(v = KnaMapConstIteratorMockAvailableExpression::construct());
+            return *v;
         }
-        let mut curr = (*this).root as *const TreeNodeBase<u32, MockAvailableExpression, 4>;
-        while !(*curr).is_leaf {
-            let internal = curr as *const InternalNode<u32, MockAvailableExpression, 4, 5>;
-            curr = *(&raw const (*internal).children as *const *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
+        let mut curr = self.root;
+        while !curr.is_leaf {
+            let internal = curr.cast::<InternalNode<u32, MockAvailableExpression, 4, 5>>();
+            curr = *internal
+                .children
+                .p()
+                .cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>()
                 .add(Self::find_child_index(internal, k));
         }
-        let leaf = curr as *const LeafNode_2<u32, MockAvailableExpression, 4>;
+        let leaf = curr.cast::<LeafNode_2<u32, MockAvailableExpression, 4>>();
         let pos = Self::lower_bound(leaf, k);
-        if pos < (*leaf).base.num_keys as usize && *LeafNode_2::key(leaf, pos) == *k {
-            return {
-                rt::local!(v = KnaMapConstIteratorMockAvailableExpression::construct_with_leaf(leaf, pos as u16));
-                *v
-            };
+        if pos < leaf.num_keys as usize && *leaf.key(pos) == *k {
+            rt::local!(v = KnaMapConstIteratorMockAvailableExpression::construct_with_leaf(leaf, pos as u16));
+            return *v;
         }
-        {
-            rt::local!(v = KnaMapConstIteratorMockAvailableExpression::construct());
-            *v
-        }
+        rt::local!(v = KnaMapConstIteratorMockAvailableExpression::construct());
+        *v
     }
 
     #[inline]
-    pub unsafe fn insert_impl(this: *mut Self, k: *const u32) -> pair<*mut pair<u32, MockAvailableExpression>, bool> {
-        if (*this).root.is_null() {
-            let mut leaf = Self::alloc_leaf(this);
+    pub unsafe fn insert_impl(&self, k: Ptr<u32>) -> pair<Ptr<pair<u32, MockAvailableExpression>>, bool> {
+        if self.root.is_null() {
+            let mut leaf = self.alloc_leaf();
             let res = Self::insert_into_non_full_leaf(leaf, 0, k);
-            (*this).root = leaf as *mut TreeNodeBase<u32, MockAvailableExpression, 4>;
-            (*this).size = 1;
+            self.m().root = leaf.cast();
+            self.m().size = 1;
             return pair::with_u1(res, true);
         }
         rt::local!(path, [PathEntry<u32, MockAvailableExpression, 4, 5>; MAX_DEPTH]);
         let mut depth: usize = 0;
-        let mut curr = (*this).root;
-        while !(*curr).is_leaf {
-            let internal = curr as *mut InternalNode<u32, MockAvailableExpression, 4, 5>;
+        let mut curr = self.root;
+        while !curr.is_leaf {
+            let internal = curr.cast::<InternalNode<u32, MockAvailableExpression, 4, 5>>();
             let idx = Self::find_child_index(internal, k);
             // DCHECK_LT(depth, MAX_DEPTH);
-            *(path as *mut PathEntry<u32, MockAvailableExpression, 4, 5>).add(depth) =
+            *path.cast::<PathEntry<u32, MockAvailableExpression, 4, 5>>().add(depth).m() =
                 PathEntry::<u32, MockAvailableExpression, 4, 5> {
                     parent: internal,
                     child_idx: idx as u16,
                     _of: PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(idx);
+            curr = *internal.children.p().cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(idx);
         }
-        let mut leaf = curr as *mut LeafNode_2<u32, MockAvailableExpression, 4>;
+        let mut leaf = curr.cast::<LeafNode_2<u32, MockAvailableExpression, 4>>();
         let pos = Self::lower_bound(leaf, k);
-        leaf =
-            Self::unshare_path_to_leaf(this, path as *mut PathEntry<u32, MockAvailableExpression, 4, 5>, depth, leaf);
-        if pos < (*leaf).base.num_keys as usize && *LeafNode_2::key(leaf, pos) == *k {
-            return pair::with_u1(LeafNode_2::entries_mut(leaf).add(pos), false);
+        leaf = self.unshare_path_to_leaf(path.cast(), depth, leaf);
+        if pos < leaf.num_keys as usize && *leaf.key(pos) == *k {
+            return pair::with_u1(leaf.entries_mut().add(pos), false);
         }
-        (*this).size = (*this).size.wrapping_add(1);
-        if (*leaf).base.num_keys < 4 {
+        self.m().size = self.size.wrapping_add(1);
+        if leaf.num_keys < 4 {
             return pair::with_u1(Self::insert_into_non_full_leaf(leaf, pos, k), true);
         }
         // Split full leaf into `leaf` (left) and `right`.
-        let right = Self::alloc_leaf(this);
-        let left_entries = LeafNode_2::entries_mut(leaf);
-        let right_entries = LeafNode_2::entries_mut(right);
-        let inserted_ptr: *mut pair<u32, MockAvailableExpression> = if pos <= MIN_KEYS {
+        let right = self.alloc_leaf();
+        let left_entries = leaf.entries_mut();
+        let right_entries = right.entries_mut();
+        let inserted_ptr: Ptr<pair<u32, MockAvailableExpression>> = if pos <= MIN_KEYS {
             for i in 0..MIN_KEYS {
                 rt::new_at(right_entries.add(i), *left_entries.add(MIN_KEYS.wrapping_add(i)));
             }
-            (*right).base.num_keys = MIN_KEYS as u16;
-            (*leaf).base.num_keys = MIN_KEYS as u16;
+            right.m().num_keys = MIN_KEYS as u16;
+            leaf.m().num_keys = MIN_KEYS as u16;
             Self::insert_into_non_full_leaf(leaf, pos, k)
         } else {
             let split = MIN_KEYS + 1;
@@ -899,85 +1017,98 @@ impl KnaMap_2<u32, MockAvailableExpression, 4, 5> {
             for i in 0..right_initial {
                 rt::new_at(right_entries.add(i), *left_entries.add(split.wrapping_add(i)));
             }
-            (*leaf).base.num_keys = split as u16;
-            (*right).base.num_keys = right_initial as u16;
+            leaf.m().num_keys = split as u16;
+            right.m().num_keys = right_initial as u16;
             Self::insert_into_non_full_leaf(right, pos.wrapping_sub(split), k)
         };
-        let mut up_key = *LeafNode_2::key(right, 0);
-        let mut up_child = right as *mut TreeNodeBase<u32, MockAvailableExpression, 4>;
+        let mut up_key = *right.key(0);
+        let mut up_child = right.cast::<TreeNodeBase<u32, MockAvailableExpression, 4>>();
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
-                let parent = (*(path as *mut PathEntry<u32, MockAvailableExpression, 4, 5>).offset(d as isize)).parent;
-                let idx = (*(path as *mut PathEntry<u32, MockAvailableExpression, 4, 5>).offset(d as isize)).child_idx
-                    as usize;
-                let p_count = (*parent).base.num_keys as usize;
+                let parent = path.cast::<PathEntry<u32, MockAvailableExpression, 4, 5>>().offset(d as isize).parent;
+                let idx =
+                    path.cast::<PathEntry<u32, MockAvailableExpression, 4, 5>>().offset(d as isize).child_idx as usize;
+                let p_count = parent.num_keys as usize;
                 if p_count < 4 {
-                    let p_keys = InternalNode::keys_mut(parent);
+                    let p_keys = parent.keys_mut();
                     let mut i = p_count;
                     while i > idx {
                         Self::set_key(parent, i, *p_keys.add(i - 1));
-                        *(&raw mut (*parent).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
-                            .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
-                            .add(i);
+                        *parent
+                            .children
+                            .p()
+                            .cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>()
+                            .add(i.wrapping_add(1))
+                            .m() =
+                            *parent.children.p().cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(i);
                         i -= 1;
                     }
                     Self::set_key(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
-                        .add(idx + 1) = up_child;
-                    (*parent).base.num_keys = (p_count + 1) as u16;
+                    *parent
+                        .children
+                        .p()
+                        .cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>()
+                        .add(idx + 1)
+                        .m() = up_child;
+                    parent.m().num_keys = (p_count + 1) as u16;
                     return pair::with_u1(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align4<[i8; 20]>);
-                let tmp_keys = launder(&raw mut (*tmp_keys_buf).0 as *mut u32);
-                rt::local!(tmp_children, [*mut TreeNodeBase<u32, MockAvailableExpression, 4>; 6]);
-                let p_keys = InternalNode::keys_mut(parent) as *const u32;
+                let tmp_keys = launder::<u32>((*tmp_keys_buf).0.p().cast());
+                rt::local!(tmp_children, [Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>; 6]);
+                let p_keys = parent.keys_mut();
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
-                            .add(i);
+                    *tmp_children.cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(i).m() =
+                        *parent.children.p().cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(i);
                 }
-                *(tmp_children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(idx);
+                *tmp_children.cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(idx).m() =
+                    *parent.children.p().cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(idx + 1) = up_child;
+                *tmp_children.cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(idx + 1).m() = up_child;
                 for i in idx..4 {
                     rt::new_at(tmp_keys.add(i + 1), *p_keys.add(i));
-                    *(tmp_children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
-                            .add(i + 1);
+                    *tmp_children
+                        .cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>()
+                        .add(i.wrapping_add(2))
+                        .m() =
+                        *parent.children.p().cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(i + 1);
                 }
-                (*parent).base.num_keys = MIN_KEYS as u16;
+                parent.m().num_keys = MIN_KEYS as u16;
                 for i in 0..MIN_KEYS {
                     Self::set_key(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(i) =
-                        *(tmp_children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>).add(i);
+                    *parent.children.p().cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(i).m() =
+                        *tmp_children.cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>().add(i);
                 }
-                (*parent).children[MIN_KEYS] = (*tmp_children)[MIN_KEYS];
-                let right_internal = Self::alloc_internal(this);
-                (*right_internal).base.num_keys = MIN_KEYS as u16;
+                parent.m().children[MIN_KEYS] = tmp_children[MIN_KEYS];
+                let right_internal = self.alloc_internal();
+                right_internal.m().num_keys = MIN_KEYS as u16;
                 for i in 0..MIN_KEYS {
                     Self::set_key(right_internal, i, *tmp_keys.add((MIN_KEYS + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
-                        .add(i) = *(tmp_children as *mut *mut TreeNodeBase<u32, MockAvailableExpression, 4>)
+                    *right_internal
+                        .children
+                        .p()
+                        .cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>()
+                        .add(i)
+                        .m() = *tmp_children
+                        .cast::<Ptr<TreeNodeBase<u32, MockAvailableExpression, 4>>>()
                         .add((MIN_KEYS + 1).wrapping_add(i));
                 }
-                (*right_internal).children[MIN_KEYS] = (*tmp_children)[4 + 1];
+                right_internal.m().children[MIN_KEYS] = tmp_children[4 + 1];
                 up_key = *tmp_keys.add(MIN_KEYS);
-                up_child = right_internal as *mut TreeNodeBase<u32, MockAvailableExpression, 4>;
+                up_child = right_internal.cast();
             }
             d -= 1;
         }
         check_lt!(depth.wrapping_add(1));
-        let new_root = Self::alloc_internal(this);
-        (*new_root).base.num_keys = 1;
+        let new_root = self.alloc_internal();
+        new_root.m().num_keys = 1;
         Self::set_key(new_root, 0, up_key);
-        (*new_root).children[0] = (*this).root;
-        (*new_root).children[1] = up_child;
-        (*this).root = new_root as *mut TreeNodeBase<u32, MockAvailableExpression, 4>;
+        new_root.m().children[0] = self.root;
+        new_root.m().children[1] = up_child;
+        self.m().root = new_root.cast();
         pair::with_u1(inserted_ptr, true)
     }
 }

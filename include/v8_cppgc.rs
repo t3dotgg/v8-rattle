@@ -7,17 +7,17 @@
 use crate::include::cppgc::heap::{HeapMarkingType, HeapSweepingType, StackStartMarker};
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::platform::AllocationSampler;
-use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::include::cppgc::visitor::{Trace, Visitor, VisitorKey};
 use crate::include::v8_traced_handle::{TracedReference, TracedReferenceBase};
-use crate::lib::optional::{NULLOPT, optional};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::vector::VectorCustomSpaceBase;
+use rt::{Place as _, Ptr, Text as _};
 use std::ptr;
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::include::cppgc::custom_space::CustomSpaceIndex;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use crate::include::cppgc::trace_trait::TraceDescriptor;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -32,30 +32,30 @@ pub struct CppHeapCreateParams {
     /// Optional marker representing the stack start of the thread creating the
     /// heap.
     /// TODO(540324230): Remove once embedders migrate to StackStartScope.
-    pub stack_start_marker: optional<StackStartMarker>,
+    pub stack_start_marker: optional_3<StackStartMarker>,
     /// Optional allocation sampler.
-    pub allocation_sampler: *mut AllocationSampler,
+    pub allocation_sampler: Ptr<AllocationSampler>,
 }
 
 impl CppHeapCreateParams {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorCustomSpaceBase::destroy_2(&raw mut (*this).custom_spaces); }
+    pub unsafe fn destroy(&self) { self.custom_spaces.destroy_2(); }
 
     #[inline]
-    pub unsafe fn new(custom_spaces: *mut VectorCustomSpaceBase) -> Self {
+    pub unsafe fn new(custom_spaces: Ptr<VectorCustomSpaceBase>) -> Self {
         Self {
             custom_spaces: VectorCustomSpaceBase::new_move(custom_spaces),
             marking_support: HeapMarkingType::IncrementalAndConcurrent,
             sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
-            stack_start_marker: optional::from_nullopt_t(NULLOPT),
-            allocation_sampler: ptr::null_mut(),
+            stack_start_marker: optional_3::from_nullopt_t(NULLOPT),
+            allocation_sampler: Ptr::null(),
         }
     }
 }
 
 impl rt::Destroy for CppHeapCreateParams {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CppHeapCreateParams) { CppHeapCreateParams::destroy(this) }
+    unsafe fn destroy(this: *mut CppHeapCreateParams) { CppHeapCreateParams::destroy(&*this) }
 }
 
 /// A heap for allocating managed C++ objects.
@@ -66,19 +66,19 @@ impl rt::Destroy for CppHeapCreateParams {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeap {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl CppHeap {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const CppHeapVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<CppHeapVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CPP_HEAP_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(CPP_HEAP_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -94,16 +94,13 @@ pub static CPP_HEAP_VTABLE: rt::Const<(rt::VTable<CppHeapVtable>,)> = rt::Const:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: CppHeapVtable {
-        destroy: CppHeap::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            CppHeap::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(CppHeap as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -111,34 +108,36 @@ pub struct JSVisitor {
     pub base: Visitor,
 }
 
+rt::derives!(JSVisitor, base: Visitor);
+
 impl JSVisitor {
     #[inline]
     pub unsafe fn new(key: VisitorKey) -> Self {
         let mut this = Self { base: Visitor::new(key) };
-        this.base.vptr = rt::table!(JS_VISITOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(JS_VISITOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Visitor::destroy(this as *mut Visitor); }
+    pub unsafe fn destroy(&self) { Visitor::destroy(self); }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn trace(this: *mut Self, ref_: *const TracedReferenceBase) {
-        if TracedReferenceBase::is_empty_thread_safe(ref_) {
+    pub unsafe fn trace(&self, ref_: Ptr<TracedReferenceBase>) {
+        if ref_.is_empty_thread_safe() {
             return;
         }
-        Self::dyn_visit(this, ref_);
+        self.dyn_visit(ref_);
     }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn dyn_visit(this: *mut Self, ref_: *const TracedReferenceBase) {
-        ((**(this as *const *const JSVisitorVtable)).visit_2)(this, ref_)
+    pub unsafe fn dyn_visit(&self, ref_: Ptr<TracedReferenceBase>) {
+        ((*self.p().cast::<Ptr<JSVisitorVtable>>()).visit_2)(self.p().raw(), ref_.raw())
     }
 
     #[inline]
-    pub unsafe fn visit(this: *mut Self, ref_: *const TracedReferenceBase) {}
+    pub unsafe fn visit(&self, ref_: Ptr<TracedReferenceBase>) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -169,7 +168,7 @@ pub struct JSVisitorVtable {
         Option<unsafe fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe fn(*mut JSVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe fn(*mut JSVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member:
         unsafe fn(*mut JSVisitor, *const rt::c_void, usize, Option<unsafe fn(*const rt::c_void) -> TraceDescriptor>),
     pub visit_multiple_compressed_member:
@@ -182,30 +181,38 @@ pub static JS_VISITOR_VTABLE: rt::Const<(rt::VTable<JSVisitorVtable>,)> = rt::Co
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: JSVisitorVtable {
-        destroy: JSVisitor::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            JSVisitor::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        register_weak_callback: |p0, p1, p2| unsafe { Visitor::register_weak_callback(p0 as *mut Visitor, p1, p2) },
+        register_weak_callback: |p0, p1, p2| unsafe {
+            Ptr::new(p0 as *mut Visitor).register_weak_callback(p1, Ptr::new(p2))
+        },
         defer_trace_to_mutator_thread_if_concurrent: |p0, p1, p2, p3| unsafe {
-            Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+            Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
         },
-        is_concurrent: |p0| unsafe { Visitor::is_concurrent(p0 as *const Visitor) },
-        visit: |p0, p1, p2| unsafe { Visitor::visit(p0 as *mut Visitor, p1, p2) },
-        visit_weak: |p0, p1, p2, p3, p4| unsafe { Visitor::visit_weak(p0 as *mut Visitor, p1, p2, p3, p4) },
-        visit_ephemeron: |p0, p1, p2, p3| unsafe { Visitor::visit_ephemeron(p0 as *mut Visitor, p1, p2, p3) },
+        is_concurrent: |p0| unsafe { Ptr::new(p0 as *mut Visitor).is_concurrent() },
+        visit: |p0, p1, p2| unsafe { Ptr::new(p0 as *mut Visitor).visit(Ptr::new(p1), p2) },
+        visit_weak: |p0, p1, p2, p3, p4| unsafe {
+            Ptr::new(p0 as *mut Visitor).visit_weak(Ptr::new(p1), p2, p3, Ptr::new(p4))
+        },
+        visit_ephemeron: |p0, p1, p2, p3| unsafe {
+            Ptr::new(p0 as *mut Visitor).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), p3)
+        },
         visit_weak_container: |p0, p1, p2, p3, p4, p5| unsafe {
-            Visitor::visit_weak_container(p0 as *mut Visitor, p1, p2, p3, p4, p5)
+            Ptr::new(p0 as *mut Visitor).visit_weak_container(Ptr::new(p1), p2, p3, p4, Ptr::new(p5))
         },
-        handle_movable_reference: |p0, p1| unsafe { Visitor::handle_movable_reference(p0 as *mut Visitor, p1) },
+        handle_movable_reference: |p0, p1| unsafe {
+            Ptr::new(p0 as *mut Visitor).handle_movable_reference(Ptr::new(p1))
+        },
         visit_multiple_uncompressed_member: |p0, p1, p2, p3| unsafe {
-            Visitor::visit_multiple_uncompressed_member(p0 as *mut Visitor, p1, p2, p3)
+            Ptr::new(p0 as *mut Visitor).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
         },
         visit_multiple_compressed_member: |p0, p1, p2, p3| unsafe {
-            Visitor::visit_multiple_compressed_member(p0 as *mut Visitor, p1, p2, p3)
+            Ptr::new(p0 as *mut Visitor).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
         },
-        visit_2: JSVisitor::visit,
+        visit_2: |p0, p1| unsafe { (*p0).visit(Ptr::new(p1)) },
     },
 },));
 
@@ -215,21 +222,21 @@ pub static JS_VISITOR_VTABLE: rt::Const<(rt::VTable<JSVisitorVtable>,)> = rt::Co
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CustomSpaceStatisticsReceiver {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl CustomSpaceStatisticsReceiver {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(CUSTOM_SPACE_STATISTICS_RECEIVER_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(CUSTOM_SPACE_STATISTICS_RECEIVER_VTABLE)) } }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) {
-        ((**(this as *const *const CustomSpaceStatisticsReceiverVtable)).delete)(this)
+    pub unsafe fn delete(&self) {
+        ((*self.p().cast::<Ptr<CustomSpaceStatisticsReceiverVtable>>()).delete)(self.p().raw())
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[cfg(not(feature = "libv8.so"))]
     /// Reports the size of a space at the last GC. It is called for each space
@@ -239,9 +246,9 @@ impl CustomSpaceStatisticsReceiver {
     /// \param bytes The total size of live objects in the space at the last GC.
     ///   It is zero if there was no GC yet.
     #[inline(always)]
-    pub unsafe fn allocated_bytes(this: *mut Self, space_index: CustomSpaceIndex, bytes: usize) {
-        ((**(this as *const *const CustomSpaceStatisticsReceiverVtable)).allocated_bytes)(
-            this,
+    pub unsafe fn allocated_bytes(&self, space_index: CustomSpaceIndex, bytes: usize) {
+        ((*self.p().cast::<Ptr<CustomSpaceStatisticsReceiverVtable>>()).allocated_bytes)(
+            self.p().raw(),
             rt::same_bytes(space_index),
             bytes,
         )
@@ -263,17 +270,14 @@ pub static CUSTOM_SPACE_STATISTICS_RECEIVER_VTABLE: rt::Const<(rt::VTable<Custom
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: CustomSpaceStatisticsReceiverVtable {
-            destroy: CustomSpaceStatisticsReceiver::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                CustomSpaceStatisticsReceiver::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             allocated_bytes: |p0, p1, p2| rt::pure_virtual(),
         },
     },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(CustomSpaceStatisticsReceiver as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -284,14 +288,14 @@ pub struct TraceTraitTracedReference<T> {
 
 impl<T: Copy> TraceTraitTracedReference<TracedReference<T>> {
     #[inline]
-    pub unsafe fn trace(visitor: *mut Visitor, self_: *const rt::c_void) {
-        JSVisitor::trace(visitor as *mut JSVisitor, &raw const (*(self_ as *const TracedReference<T>)).base.base);
+    pub unsafe fn trace(visitor: Ptr<Visitor>, self_: Ptr<rt::c_void>) {
+        visitor.cast::<JSVisitor>().trace(self_.cast::<TracedReference<T>>().base.base.p());
     }
 }
 
 impl<T: Copy> Trace for TraceTraitTracedReference<TracedReference<T>> {
     #[inline(always)]
-    unsafe fn trace(visitor: *mut Visitor, self_: *const rt::c_void) {
+    unsafe fn trace(visitor: Ptr<Visitor>, self_: Ptr<rt::c_void>) {
         TraceTraitTracedReference::<TracedReference<T>>::trace(visitor, self_)
     }
 }

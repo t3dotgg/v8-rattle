@@ -4,6 +4,10 @@
 //
 // From src/codegen/x64/constants-x64.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// The actual value of the ROOT_REGISTER is offset from the IsolateData's start
 /// to take advantage of negative displacement values.
 /// On x64, the smallest operand encoding allows int8 offsets, thus we select the

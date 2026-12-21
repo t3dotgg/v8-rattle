@@ -4,33 +4,32 @@
 //
 // From include/cppgc/heap.h
 
-use crate::include::cppgc::platform::AllocationSampler;
-use crate::lib::optional::{NULLOPT, optional};
-use crate::lib::vector::VectorCustomSpaceBase;
 use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use crate::include::cppgc::platform::AllocationSampler;
+use crate::lib::optional::{NULLOPT, optional_3};
+use crate::lib::vector::VectorCustomSpaceBase;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A marker that captures the current stack start address.
 /// TODO(540324230): Remove once embedders migrate to StackStartScope.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackStartMarker {
-    pub stack_start: *mut rt::c_void,
+    pub stack_start: Ptr<rt::c_void>,
 }
 
 impl StackStartMarker {
     #[inline]
-    pub unsafe fn new() -> Self { Self { stack_start: rt::frame_address() } }
+    pub unsafe fn new() -> Self { Self { stack_start: Ptr::new(rt::frame_address()) } }
 
     #[inline]
-    pub unsafe fn stack_start(self) -> *mut rt::c_void { self.stack_start }
+    pub unsafe fn stack_start(self) -> Ptr<rt::c_void> { self.stack_start }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Heap {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 /// Specifies whether conservative stack scanning is supported.
@@ -108,9 +107,9 @@ pub struct HeapOptions {
     pub resource_constraints: HeapResourceConstraints,
     /// Optional marker representing the stack start of the thread creating the
     /// heap.
-    pub stack_start_marker: optional<StackStartMarker>,
+    pub stack_start_marker: optional_3<StackStartMarker>,
     /// Optional allocation sampler.
-    pub allocation_sampler: *mut AllocationSampler,
+    pub allocation_sampler: Ptr<AllocationSampler>,
 }
 
 impl HeapOptions {
@@ -118,22 +117,22 @@ impl HeapOptions {
     ///
     /// \returns the HeapOptions that can be passed to `Heap::Create()`.
     #[inline]
-    pub unsafe fn default(ret: *mut Self) {
-        *ret = Self {
+    pub unsafe fn default(ret: Ptr<Self>) {
+        *ret.m() = Self {
             custom_spaces: VectorCustomSpaceBase::new(),
             stack_support: StackSupport::SupportsConservativeStackScan,
             marking_support: HeapMarkingType::IncrementalAndConcurrent,
             sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
             resource_constraints: HeapResourceConstraints { initial_heap_size_bytes: 0 },
-            stack_start_marker: optional::from_nullopt_t(NULLOPT),
-            allocation_sampler: ptr::null_mut(),
+            stack_start_marker: optional_3::from_nullopt_t(NULLOPT),
+            allocation_sampler: Ptr::null(),
         };
     }
 }
 
 impl rt::Destroy for HeapOptions {
     #[inline(always)]
-    unsafe fn destroy(this: *mut HeapOptions) { HeapOptions::destroy(this) }
+    unsafe fn destroy(this: *mut HeapOptions) { HeapOptions::destroy(&*this) }
 }
 
 impl HeapResourceConstraints {
@@ -150,38 +149,38 @@ impl HeapOptions {
             marking_support: HeapMarkingType::IncrementalAndConcurrent,
             sweeping_support: HeapSweepingType::IncrementalAndConcurrent,
             resource_constraints: HeapResourceConstraints::new(),
-            stack_start_marker: optional::from_nullopt_t(NULLOPT),
-            allocation_sampler: ptr::null_mut(),
+            stack_start_marker: optional_3::from_nullopt_t(NULLOPT),
+            allocation_sampler: Ptr::null(),
         }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            custom_spaces: VectorCustomSpaceBase::new_move(&raw mut (*other).custom_spaces),
-            stack_support: (*other).stack_support,
-            marking_support: (*other).marking_support,
-            sweeping_support: (*other).sweeping_support,
-            resource_constraints: (*other).resource_constraints,
-            stack_start_marker: (*other).stack_start_marker,
-            allocation_sampler: (*other).allocation_sampler,
+            custom_spaces: VectorCustomSpaceBase::new_move(other.custom_spaces.p()),
+            stack_support: other.stack_support,
+            marking_support: other.marking_support,
+            sweeping_support: other.sweeping_support,
+            resource_constraints: other.resource_constraints,
+            stack_start_marker: other.stack_start_marker,
+            allocation_sampler: other.allocation_sampler,
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorCustomSpaceBase::destroy_2(&raw mut (*this).custom_spaces); }
+    pub unsafe fn destroy(&self) { self.custom_spaces.destroy_2(); }
 }
 
 impl Heap {
     #[cfg(not(feature = "libv8.so"))]
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const HeapVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<HeapVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(HEAP_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(HEAP_VTABLE)) } }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -197,16 +196,13 @@ pub static HEAP_VTABLE: rt::Const<(rt::VTable<HeapVtable>,)> = rt::Const::new((r
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: HeapVtable {
-        destroy: Heap::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            Heap::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));
-
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(Heap as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[cfg(feature = "libv8.so")]
 #[path = "../../embed/include/cppgc/heap.rs"]

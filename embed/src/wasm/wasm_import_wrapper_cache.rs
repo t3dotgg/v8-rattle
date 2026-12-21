@@ -10,12 +10,9 @@ use super::*;
 use crate::lib::atomic::__cxx_atomic_base_impl;
 
 impl WasmWrapperHandle {
-    pub unsafe fn construct(this: *mut Self, addr: usize, signature_hash: usize) {
-        (*this).code_pointer = WasmCodePointerTable::allocate_and_initialize_entry(
-            get_process_wide_wasm_code_pointer_table(),
-            addr,
-            signature_hash,
-        );
-        (*this).code = AtomicPtr::<*mut WasmCode, __cxx_atomic_base_impl<*mut WasmCode>>::from_value(ptr::null_mut());
+    pub unsafe fn construct(&self, addr: usize, signature_hash: usize) {
+        self.m().code_pointer =
+            get_process_wide_wasm_code_pointer_table().allocate_and_initialize_entry(addr, signature_hash);
+        self.m().code = AtomicPtr::<Ptr<WasmCode>, __cxx_atomic_base_impl<Ptr<WasmCode>>>::from_value(Ptr::null());
     }
 }

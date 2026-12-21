@@ -4,10 +4,8 @@
 //
 // From src/objects/embedder-data-slot-inl.h, src/objects/embedder-data-slot.h
 
-use std::ptr;
 use crate::include::v8_isolate;
-use crate::include::cppgc::allocation::make_garbage_collected_void;
-use crate::include::v8_cppgc::CppHeap;
+use crate::include::cppgc::allocation::make_garbage_collected_allocation_handle;
 use crate::include::v8_internal::{
     CppHeapPointerTagRange, ExternalPointerTag, FIRST_EMBEDDER_DATA_TAG, HEAP_OBJECT_TAG, LAST_EMBEDDER_DATA_TAG,
     NULL_ADDRESS, NULL_CPP_HEAP_POINTER_HANDLE, SMI_SHIFT_SIZE, SMI_VALUE_SIZE,
@@ -34,25 +32,25 @@ use crate::src::objects::slots::{CppHeapPointerSlot, SlotBase};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedSmi};
 use crate::src::objects::union::UnionCppGCManagedBase;
-use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::cppheap_pointer_tag::EMBEDDER_DATA_SLOT_TAG;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A wrapper CppGC object referenced by the CppHeapPointerTable for entries in
 /// EmbedderDataSlot that store arbitrary C++ pointers.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderDataSlotWrapper {
-    pub pointer: *mut rt::c_void,
+    pub pointer: Ptr<rt::c_void>,
     pub tag: ExternalPointerTag,
 }
 
 impl EmbedderDataSlotWrapper {
     #[inline]
-    pub unsafe fn new(pointer: *mut rt::c_void, tag: ExternalPointerTag) -> Self { Self { pointer, tag } }
+    pub unsafe fn new(pointer: Ptr<rt::c_void>, tag: ExternalPointerTag) -> Self { Self { pointer, tag } }
 
     #[inline]
-    pub unsafe fn pointer(self) -> *mut rt::c_void { self.pointer }
+    pub unsafe fn pointer(self) -> Ptr<rt::c_void> { self.pointer }
 
     #[inline]
     pub unsafe fn tag(self) -> ExternalPointerTag { self.tag }
@@ -71,6 +69,8 @@ impl EmbedderDataSlotWrapper {
 pub struct EmbedderDataSlot {
     pub base: SlotBase<EmbedderDataSlot, usize, 4>,
 }
+
+rt::derives!(EmbedderDataSlot, base: SlotBase<EmbedderDataSlot, usize, 4>);
 
 impl EmbedderDataSlot {
     /// When the sandbox is enabled, an EmbedderDataSlot always contains a valid
@@ -107,10 +107,7 @@ impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn with_object(object: Tagged<JSObject>, embedder_field_index: i32) -> Self {
         Self {
-            base: SlotBase::new(field_addr!(
-                object,
-                JSObject::get_embedder_field_offset(object.arrow(), embedder_field_index) as usize
-            )),
+            base: SlotBase::new(field_addr!(object, object.get_embedder_field_offset(embedder_field_index) as usize)),
         }
     }
 }
@@ -119,26 +116,25 @@ rt::forward!(EmbedderDataSlot as New<JSObject>: new(object: Tagged<JSObject>, em
 
 impl EmbedderDataSlot {
     #[inline(always)]
-    pub unsafe fn initialize(this: *mut Self, initial_value: TaggedObject) {
+    pub unsafe fn initialize(&self, initial_value: TaggedObject) {
         // TODO(v8) initialize the slot with Smi::zero() instead. This'll also
         // guarantee that we don't need a write barrier.
         // DCHECK(is_smi(initial_value) || ReadOnlyHeap::Contains(Cast<HeapObject>(initial_value)));
-        CompressedObjectSlot::new((*this).base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
-            .relaxed_store(initial_value);
-        Self::clear_cpp_heap_pointer_field((*this).base.address());
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize).relaxed_store(initial_value);
+        Self::clear_cpp_heap_pointer_field(self.address());
     }
 
     #[inline(always)]
     pub unsafe fn load_tagged(self) -> TaggedObject {
-        CompressedObjectSlot::new(self.base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize).relaxed_load()
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize).relaxed_load()
     }
 
     #[inline(always)]
-    pub unsafe fn store_smi(this: *mut Self, value: TaggedSmi) {
-        CompressedObjectSlot::new((*this).base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
+    pub unsafe fn store_smi(&self, value: TaggedSmi) {
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
             .relaxed_store(TaggedObject::from_tagged_impl(value.base));
         // See store_raw() for the reasons behind two stores.
-        Self::clear_cpp_heap_pointer_field((*this).base.address());
+        Self::clear_cpp_heap_pointer_field(self.address());
     }
 
     /// Setting an arbitrary tagged value requires triggering a write barrier
@@ -146,14 +142,13 @@ impl EmbedderDataSlot {
     /// functions also has the target object parameter.
     #[inline(always)]
     pub unsafe fn store_tagged(array: Tagged<EmbedderDataArray>, entry_index: i32, value: TaggedObject) {
-        check!(is_smi_object(value) || V8HeapCompressionScheme::get_ptr_compr_cage_base_address(value.base.ptr()) == V8HeapCompressionScheme::get_ptr_compr_cage_base_address(array.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(array.ptr())");
+        check!(is_smi_object(value) || V8HeapCompressionScheme::get_ptr_compr_cage_base_address(value.ptr()) == V8HeapCompressionScheme::get_ptr_compr_cage_base_address(array.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(array.ptr())");
         let slot_offset = EmbedderDataArray::offset_of_element_at(entry_index);
-        let tagged_addr = (HeapObject::ptr(array.arrow() as *const HeapObject).wrapping_add(slot_offset as usize)
-            + Self::TAGGED_PAYLOAD_OFFSET as usize)
+        let tagged_addr = (array.ptr().wrapping_add(slot_offset as usize) + Self::TAGGED_PAYLOAD_OFFSET as usize)
             .wrapping_sub(HEAP_OBJECT_TAG as usize);
         CompressedObjectSlot::new(tagged_addr).relaxed_store(value);
         WriteBarrier::for_value_ptr_compressed_maybe_object_slot_object(
-            array.deref() as *mut HeapObject,
+            array.deref().cast(),
             CompressedMaybeObjectSlot::new(tagged_addr),
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -164,21 +159,17 @@ impl EmbedderDataSlot {
 
     #[inline(always)]
     pub unsafe fn store_tagged_js_object(object: Tagged<JSObject>, embedder_field_index: i32, value: TaggedObject) {
-        check!(is_smi_object(value) || V8HeapCompressionScheme::get_ptr_compr_cage_base_address(value.base.ptr()) == V8HeapCompressionScheme::get_ptr_compr_cage_base_address(object.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(object.ptr())");
-        let slot_offset = JSObject::get_embedder_field_offset(object.arrow(), embedder_field_index);
+        check!(is_smi_object(value) || V8HeapCompressionScheme::get_ptr_compr_cage_base_address(value.ptr()) == V8HeapCompressionScheme::get_ptr_compr_cage_base_address(object.base.base.ptr()), c"IsSmi(value) || V8HeapCompressionScheme::GetPtrComprCageBaseAddress(value.ptr()) == V8HeapCompressionScheme::GetPtrComprCageBaseAddress(object.ptr())");
+        let slot_offset = object.get_embedder_field_offset(embedder_field_index);
         CompressedObjectSlot::new(
-            (HeapObject::ptr(object.arrow() as *const HeapObject).wrapping_add(slot_offset as usize)
-                + Self::TAGGED_PAYLOAD_OFFSET as usize)
+            (object.ptr().wrapping_add(slot_offset as usize) + Self::TAGGED_PAYLOAD_OFFSET as usize)
                 .wrapping_sub(HEAP_OBJECT_TAG as usize),
         )
         .relaxed_store(value);
         // DCHECK(TrustedHeapLayout::IsOwnedByAnyHeap(object));
         WriteBarrier::for_value_object(
             object.base,
-            HeapObject::raw_maybe_weak_field(
-                object.arrow() as *const HeapObject,
-                slot_offset + Self::TAGGED_PAYLOAD_OFFSET,
-            ),
+            object.raw_maybe_weak_field(slot_offset + Self::TAGGED_PAYLOAD_OFFSET),
             value,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
@@ -195,8 +186,8 @@ impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn to_aligned_pointer(
         self,
-        mut isolate: IsolateForPointerCompression,
-        out_pointer: *mut *mut rt::c_void,
+        isolate: IsolateForPointerCompression,
+        out_pointer: Ptr<Ptr<rt::c_void>>,
         tag_range: CppHeapPointerTagRange,
     ) -> bool {
         // We don't care about atomicity of access here because embedder slots
@@ -204,22 +195,18 @@ impl EmbedderDataSlot {
         // phase which is properly synched with GC (concurrent marker may still look
         // at the tagged part of the embedder slot but read-only access is ok).
 
-        let slot = CppHeapPointerSlot::new(self.base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize));
+        let slot = CppHeapPointerSlot::new(self.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize));
         let handle = slot.relaxed_load_handle();
         if handle == NULL_CPP_HEAP_POINTER_HANDLE {
-            *out_pointer = ptr::null_mut();
+            *out_pointer.m() = Ptr::null();
             return true;
         }
-        let wrapper_addr = CppHeapPointerTable::get(
-            IsolateForPointerCompression::get_cpp_heap_pointer_table(&raw mut isolate),
-            handle,
-            tag_range,
-        );
+        let wrapper_addr = isolate.get_cpp_heap_pointer_table().get(handle, tag_range);
         if wrapper_addr == NULL_ADDRESS {
-            *out_pointer = ptr::null_mut();
+            *out_pointer.m() = Ptr::null();
             return true;
         }
-        *out_pointer = wrapper_addr as *mut rt::c_void;
+        *out_pointer.m() = Ptr::new(wrapper_addr as *mut rt::c_void);
         true
     }
 
@@ -234,24 +221,24 @@ impl EmbedderDataSlot {
     pub unsafe fn to_aligned_pointer_external_pointer_tag_range(
         self,
         isolate: IsolateForPointerCompression,
-        out_pointer: *mut *mut rt::c_void,
+        out_pointer: Ptr<Ptr<rt::c_void>>,
         tag_range: CppHeapPointerTagRange,
     ) -> bool {
-        let mut raw_ptr: *mut rt::c_void = ptr::null_mut();
-        if !self.to_aligned_pointer(isolate, &raw mut raw_ptr, CppHeapPointerTagRange::new(EMBEDDER_DATA_SLOT_TAG)) {
-            *out_pointer = ptr::null_mut();
+        let mut raw_ptr: Ptr<rt::c_void> = Ptr::null();
+        if !self.to_aligned_pointer(isolate, raw_ptr.p(), CppHeapPointerTagRange::new(EMBEDDER_DATA_SLOT_TAG)) {
+            *out_pointer.m() = Ptr::null();
             return false;
         }
         if raw_ptr.is_null() {
-            *out_pointer = ptr::null_mut();
+            *out_pointer.m() = Ptr::null();
             return true;
         }
-        let wrapper = raw_ptr as *mut EmbedderDataSlotWrapper;
-        if tag_range.contains((*wrapper).tag()) {
-            *out_pointer = (*wrapper).pointer();
+        let wrapper = raw_ptr.cast::<EmbedderDataSlotWrapper>();
+        if tag_range.contains(wrapper.tag()) {
+            *out_pointer.m() = wrapper.pointer();
             return true;
         }
-        *out_pointer = ptr::null_mut();
+        *out_pointer.m() = Ptr::null();
         true
     }
 
@@ -262,7 +249,7 @@ impl EmbedderDataSlot {
     pub unsafe fn deprecated_to_aligned_pointer(
         self,
         isolate: IsolateForPointerCompression,
-        out_pointer: *mut *mut rt::c_void,
+        out_pointer: Ptr<Ptr<rt::c_void>>,
     ) -> bool {
         self.to_aligned_pointer_external_pointer_tag_range(
             isolate,
@@ -275,34 +262,31 @@ impl EmbedderDataSlot {
     /// was improperly aligned.
     #[inline(always)]
     pub unsafe fn store_aligned_pointer(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         host: TaggedHeapObject,
-        ptr: *mut rt::c_void,
+        ptr: Ptr<rt::c_void>,
         tag: CppHeapPointerTag,
     ) -> bool {
-        let value = ptr as usize;
-        let slot = CppHeapPointerSlot::new((*this).base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize));
+        let value = ptr.raw() as usize;
+        let slot = CppHeapPointerSlot::new(self.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize));
         let mut handle = slot.relaxed_load_handle();
-        let table =
-            IsolateForPointerCompression::get_cpp_heap_pointer_table(&mut IsolateForPointerCompression::new(isolate));
+        let table = Ptr::to(&mut IsolateForPointerCompression::new(isolate)).get_cpp_heap_pointer_table();
         if ptr.is_null() {
             if handle != NULL_CPP_HEAP_POINTER_HANDLE {
-                CppHeapPointerTable::set(table, handle, NULL_ADDRESS, tag);
+                table.set(handle, NULL_ADDRESS, tag);
             }
         } else {
             if handle == NULL_CPP_HEAP_POINTER_HANDLE {
-                let space = IsolateForPointerCompression::get_cpp_heap_pointer_table_space(
-                    &mut IsolateForPointerCompression::new(isolate),
-                );
-                handle = CppHeapPointerTable::allocate_and_initialize_entry(table, space, value, tag);
+                let space = Ptr::to(&mut IsolateForPointerCompression::new(isolate)).get_cpp_heap_pointer_table_space();
+                handle = table.allocate_and_initialize_entry(space, value, tag);
                 slot.release_store_handle(handle);
             } else {
-                CppHeapPointerTable::set(table, handle, value, tag);
+                table.set(handle, value, tag);
             }
             WriteBarrier::for_cpp_heap_pointer(cast::<UnionCppGCManagedBase, HeapObject, _, _>(host), slot, ptr);
         }
-        CompressedObjectSlot::new((*this).base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
             .relaxed_store(TaggedObject::from_tagged_impl(Smi::zero().base));
         true
     }
@@ -315,54 +299,48 @@ pub trait New<T>: Sized {
 impl EmbedderDataSlot {
     #[inline(always)]
     pub unsafe fn store_aligned_pointer_direct_handle<T: Copy>(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         host: DirectHandle<T>,
         entry_or_embedder_field_index: i32,
-        mut ptr: *mut rt::c_void,
+        mut ptr: Ptr<rt::c_void>,
         mut tag: ExternalPointerTag,
     ) -> bool
     where
         Self: New<T>,
     {
-        let mut wrapper: *mut EmbedderDataSlotWrapper = ptr::null_mut();
+        let mut wrapper: Ptr<EmbedderDataSlotWrapper> = Ptr::null();
         if !ptr.is_null() {
-            let v8_isolate = isolate as *mut v8_isolate::Isolate;
-            let alloc_handle = CppHeap::get_allocation_handle(v8_isolate::Isolate::get_cpp_heap(v8_isolate));
-            wrapper = make_garbage_collected_void(alloc_handle, &raw mut ptr, &raw mut tag);
+            let v8_isolate = isolate.cast::<v8_isolate::Isolate>();
+            let alloc_handle = v8_isolate.get_cpp_heap().get_allocation_handle();
+            wrapper = make_garbage_collected_allocation_handle::<EmbedderDataSlotWrapper, _, _, _, _>(
+                alloc_handle,
+                ptr.p(),
+                tag.p(),
+            );
         }
-        let mut slot = <Self as New<T>>::new(host.deref(), entry_or_embedder_field_index);
-        Self::store_aligned_pointer(
-            &raw mut slot,
-            isolate,
-            host.deref().base,
-            wrapper as *mut rt::c_void,
-            EMBEDDER_DATA_SLOT_TAG,
-        )
+        let slot = <Self as New<T>>::new(host.deref(), entry_or_embedder_field_index);
+        slot.store_aligned_pointer(isolate, host.deref().base, wrapper.cast(), EMBEDDER_DATA_SLOT_TAG)
     }
 
     #[inline(always)]
-    pub unsafe fn store_tagged_without_barrier(this: *mut Self, value: TaggedObject) {
-        CompressedObjectSlot::new((*this).base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize).relaxed_store(value);
-        Self::clear_cpp_heap_pointer_field((*this).base.address());
+    pub unsafe fn store_tagged_without_barrier(&self, value: TaggedObject) {
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize).relaxed_store(value);
+        Self::clear_cpp_heap_pointer_field(self.address());
     }
 
     #[inline(always)]
-    pub unsafe fn store_handle_without_barrier(
-        this: *mut Self,
-        mut isolate: IsolateForPointerCompression,
-        handle: u32,
-    ) -> bool {
+    pub unsafe fn store_handle_without_barrier(&self, isolate: IsolateForPointerCompression, handle: u32) -> bool {
         rt::dcheck!(handle != NULL_CPP_HEAP_POINTER_HANDLE);
-        let table = IsolateForPointerCompression::get_cpp_heap_pointer_table(&raw mut isolate);
-        let space = IsolateForPointerCompression::get_cpp_heap_pointer_table_space(&raw mut isolate);
-        let new_handle = CppHeapPointerTable::duplicate_entry(table, space, handle);
+        let table = isolate.get_cpp_heap_pointer_table();
+        let space = isolate.get_cpp_heap_pointer_table_space();
+        let new_handle = table.duplicate_entry(space, handle);
         if new_handle == NULL_CPP_HEAP_POINTER_HANDLE {
             return false;
         }
-        let slot = CppHeapPointerSlot::new((*this).base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize));
+        let slot = CppHeapPointerSlot::new(self.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize));
         rt::dcheck!(slot.relaxed_load_handle() == NULL_CPP_HEAP_POINTER_HANDLE);
         slot.release_store_handle(new_handle);
-        CompressedObjectSlot::new((*this).base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
             .relaxed_store(TaggedObject::from_tagged_impl(Smi::zero().base));
         true
     }
@@ -384,7 +362,7 @@ impl EmbedderDataSlot {
         // fields (external pointers, doubles and BigInt data) are only TAGGED_SIZE
         // aligned so we have to use unaligned pointer friendly way of accessing them
         // in order to avoid undefined behavior in C++ code.
-        read_unaligned_value(self.base.address())
+        read_unaligned_value(self.address())
     }
 
     /// IMPORTANT: load_raw and store_raw are strictly intended for temporary
@@ -395,7 +373,7 @@ impl EmbedderDataSlot {
     /// CppHeapPointerHandles without updating the CppHeapPointerTable.
     #[inline(always)]
     pub unsafe fn store_raw(
-        this: *mut Self,
+        &self,
         isolate: IsolateForPointerCompression,
         value: usize,
         no_gc: DisallowGarbageCollection,
@@ -412,26 +390,26 @@ impl EmbedderDataSlot {
         // TODO(ishell, v8:8875): revisit this once the allocation alignment
         // inconsistency is fixed.
         let lo = value as i32 as usize;
-        CompressedObjectSlot::new((*this).base.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
+        CompressedObjectSlot::new(self.address() + Self::TAGGED_PAYLOAD_OFFSET as usize)
             .relaxed_store(TaggedObject::from_tagged_impl(TaggedSmi::with_ptr(lo).base));
         let hi = (value >> 32) as u32;
         // The raw part of the payload does not contain a valid tagged value, so we
         // need to use a raw store operation for it here.
         AsAtomic32::relaxed_store_2(
-            (*this).base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize) as *mut i32,
+            Ptr::new(self.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize) as *mut i32),
             hi as i32,
         );
     }
 
     #[inline(always)]
-    pub unsafe fn must_clear_during_serialization(this: *mut Self, no_gc: DisallowGarbageCollection) -> bool {
+    pub unsafe fn must_clear_during_serialization(&self, no_gc: DisallowGarbageCollection) -> bool {
         // Serialization must avoid writing external pointer handles.  If we were to
         // accidentally write an external pointer handle, that ends up deserializing
         // as a dangling pointer.  For consistency it would be nice to avoid writing
         // external pointers also in the wide-pointer case, but as we can't
         // distinguish between Smi values and pointers we just leave them be.
 
-        let location = (*this).base.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize) as *mut u32;
+        let location = Ptr::new(self.address().wrapping_add(Self::CPP_HEAP_POINTER_OFFSET as usize) as *mut u32);
         AsAtomic32::relaxed_load_u32(location) != NULL_CPP_HEAP_POINTER_HANDLE
     }
 }

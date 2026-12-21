@@ -6,26 +6,27 @@
 
 use std::ptr;
 use crate::imports::cout;
-use crate::include::cppgc::allocation::{AllocationDispatcher, CanContainMixins, New, make_garbage_collected};
+use crate::include::cppgc::allocation::{New, make_garbage_collected};
 use crate::include::cppgc::heap::Heap;
 use crate::include::cppgc::internal::pointer_policies::{DijkstraWriteBarrierPolicy, StrongPersistentPolicy};
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::memory::{Delete, allocator, default_delete, make_unique_2, unique_ptr};
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::ostream::print_str;
 use crate::lib::source_location::source_location;
 use crate::lib::string::string;
 use crate::opaque::StrongMemberTag;
-use crate::src::base::lazy_instance::Construct;
-use crate::src::copies::lib::ostream::endl;
+use crate::src::copies::lib::ostream::endl_plain;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
+use crate::test_::benchmarks::cpp::cppgc::copies::lib::memory::make_unique_binary_trees_v1_benchmark;
 use crate::test_::benchmarks::cpp::cppgc::copies::lib::source_location::SOURCE_LOCATION_IMPL_3_VALUE;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Fixture};
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::{State, StateIterator};
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::src::benchmark_register::register_benchmark_internal;
+use rt::{Place as _, Ptr, Text as _};
 
 // Implementation of the binary trees benchmark of the computer language
 // benchmarks game. See
@@ -37,15 +38,17 @@ pub struct BinaryTrees {
     pub base: BenchmarkWithHeap,
 }
 
+rt::derives!(BinaryTrees, base: BenchmarkWithHeap);
+
 impl BinaryTrees {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BenchmarkWithHeap::destroy(this as *mut BenchmarkWithHeap); }
+    pub unsafe fn destroy(&self) { BenchmarkWithHeap::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BenchmarkWithHeap::construct(this as *mut BenchmarkWithHeap);
-        *(this as *mut *const rt::Table) = rt::table!(BINARY_TREES_VTABLE);
-        Benchmark::iterations(this as *mut Benchmark, 1);
+    pub unsafe fn construct(&self) {
+        BenchmarkWithHeap::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BINARY_TREES_VTABLE));
+        self.iterations(1);
     }
 }
 
@@ -66,16 +69,16 @@ pub static BINARY_TREES_VTABLE: rt::Const<(rt::VTable<BinaryTreesVtable>,)> = rt
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: BinaryTreesVtable {
-        destroy: BinaryTrees::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            BinaryTrees::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
-        set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
-        tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-        set_up_2: |p0, p1| unsafe { BenchmarkWithHeap::set_up(p0 as *mut BenchmarkWithHeap, p1) },
-        tear_down_2: |p0, p1| unsafe { BenchmarkWithHeap::tear_down(p0 as *mut BenchmarkWithHeap, p1) },
+        run: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).run(Ptr::new(p1)) },
+        set_up: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).set_up(Ptr::new(p1)) },
+        tear_down: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).tear_down(Ptr::new(p1)) },
+        set_up_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).set_up(Ptr::new(p1)) },
+        tear_down_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).tear_down(Ptr::new(p1)) },
         benchmark_case: |p0, p1| rt::pure_virtual(),
     },
 },));
@@ -96,69 +99,52 @@ rt::forward!(TreeNode as New: new() -> Self = Self::new);
 
 impl TreeNode {
     #[inline]
-    pub unsafe fn trace(this: *const Self, visitor: *mut Visitor) {
-        Visitor::trace(visitor, &raw const (*this).left);
-        Visitor::trace(visitor, &raw const (*this).right);
+    pub unsafe fn trace(&self, visitor: Ptr<Visitor>) {
+        visitor.trace(self.left.p());
+        visitor.trace(self.right.p());
     }
 
     #[inline]
-    pub unsafe fn left(this: *const Self) -> *const Self { BasicMember::to_ptr(&raw const (*this).left) }
+    pub unsafe fn left(&self) -> Ptr<Self> { self.left.to_ptr() }
 
     #[inline]
-    pub unsafe fn set_left(this: *mut Self, node: *mut Self) {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(&raw mut (*this).left, node);
-    }
+    pub unsafe fn set_left(&self, node: Ptr<Self>) { self.left.assign_ptr(node); }
 
     #[inline]
-    pub unsafe fn right(this: *const Self) -> *const Self { BasicMember::to_ptr(&raw const (*this).right) }
+    pub unsafe fn right(&self) -> Ptr<Self> { self.right.to_ptr() }
 
     #[inline]
-    pub unsafe fn set_right(this: *mut Self, node: *mut Self) {
-        <BasicMember<Self, StrongMemberTag, DijkstraWriteBarrierPolicy>>::assign_ptr(&raw mut (*this).right, node);
-    }
+    pub unsafe fn set_right(&self, node: Ptr<Self>) { self.right.assign_ptr(node); }
 
     #[inline]
-    pub unsafe fn check(this: *const Self) -> usize {
-        if !Self::left(this).is_null() {
-            Self::check(Self::left(this)).wrapping_add(Self::check(Self::right(this))).wrapping_add(1)
-        } else {
-            1
-        }
+    pub unsafe fn check(&self) -> usize {
+        if !self.left().is_null() { self.left().check().wrapping_add(self.right().check()).wrapping_add(1) } else { 1 }
     }
 }
 
-pub unsafe fn create_tree(alloc_handle: *mut AllocationHandle, depth: usize) -> *mut TreeNode {
-    let node = make_garbage_collected::<TreeNode, AllocationDispatcher<TreeNode, { CanContainMixins::No as i32 }>, 0>(
-        alloc_handle,
-    );
+pub unsafe fn create_tree(alloc_handle: Ptr<AllocationHandle>, depth: usize) -> Ptr<TreeNode> {
+    let node = make_garbage_collected::<TreeNode>(alloc_handle);
     if depth > 0 {
-        TreeNode::set_left(node, create_tree(alloc_handle, depth - 1));
-        TreeNode::set_right(node, create_tree(alloc_handle, depth - 1));
+        node.set_left(create_tree(alloc_handle, depth - 1));
+        node.set_right(create_tree(alloc_handle, depth - 1));
     }
     node
 }
 
-pub unsafe fn loop_(alloc_handle: *mut AllocationHandle, iterations: usize, depth: usize) {
+pub unsafe fn loop_(alloc_handle: Ptr<AllocationHandle>, iterations: usize, depth: usize) {
     let mut check: usize = 0;
     for _ in 0..iterations {
-        check = check.wrapping_add(TreeNode::check(create_tree(alloc_handle, depth)));
+        check = check.wrapping_add(create_tree(alloc_handle, depth).check());
     }
-    ostream::shl(
-        ostream::shl_usize(
-            print_str(
-                ostream::shl_usize(
-                    print_str(ostream::shl_usize(cout.p(), iterations), c"\t  trees of depth ".as_ptr()),
-                    depth,
-                ),
-                c"\t check: ".as_ptr(),
-            ),
-            check,
-        ),
-        Some(endl),
-    );
+    print_str(
+        print_str(cout.p().shl_usize(iterations), c"\t  trees of depth ".p()).shl_usize(depth),
+        c"\t check: ".p(),
+    )
+    .shl_usize(check)
+    .shl(Some(endl_plain));
 }
 
-pub unsafe fn trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
+pub unsafe fn trees(alloc_handle: Ptr<AllocationHandle>, max_depth: usize) {
     // Keep the long-lived tree in a Persistent to allow for concurrent GC to
     // immediately find it.
     rt::object!(
@@ -176,37 +162,25 @@ pub unsafe fn trees(alloc_handle: *mut AllocationHandle, max_depth: usize) {
         depth = depth.wrapping_add(2);
     }
     print_str(
-        ostream::shl_usize(
-            print_str(
-                print_str(
-                    ostream::shl_usize(print_str(cout.p(), c"long lived tree of depth ".as_ptr()), max_depth),
-                    c"\t ".as_ptr(),
-                ),
-                c"check: ".as_ptr(),
-            ),
-            TreeNode::check(BasicPersistent::arrow(long_lived_tree)),
-        ),
-        c"\n".as_ptr(),
+        print_str(
+            print_str(print_str(cout.p(), c"long lived tree of depth ".p()).shl_usize(max_depth), c"\t ".p()),
+            c"check: ".p(),
+        )
+        .shl_usize(long_lived_tree.check()),
+        c"\n".p(),
     );
 }
 
-pub unsafe fn run_binary_trees(heap: *mut Heap) {
+pub unsafe fn run_binary_trees(heap: Ptr<Heap>) {
     let max_depth: usize = 21;
-    let alloc_handle = Heap::get_allocation_handle(heap);
+    let alloc_handle = heap.get_allocation_handle();
     let stretch_depth = max_depth + 1;
-    ostream::shl(
-        ostream::shl_usize(
-            print_str(
-                print_str(
-                    ostream::shl_usize(print_str(cout.p(), c"stretch tree of depth ".as_ptr()), stretch_depth),
-                    c"\t ".as_ptr(),
-                ),
-                c"check: ".as_ptr(),
-            ),
-            TreeNode::check(create_tree(alloc_handle, stretch_depth)),
-        ),
-        Some(endl),
-    );
+    print_str(
+        print_str(print_str(cout.p(), c"stretch tree of depth ".p()).shl_usize(stretch_depth), c"\t ".p()),
+        c"check: ".p(),
+    )
+    .shl_usize(create_tree(alloc_handle, stretch_depth).check())
+    .shl(Some(endl_plain));
     trees(alloc_handle, max_depth);
 }
 
@@ -216,45 +190,43 @@ pub struct BinaryTreesV1Benchmark {
     pub base: BinaryTrees,
 }
 
+rt::derives!(BinaryTreesV1Benchmark, base: BinaryTrees);
+
 impl BinaryTreesV1Benchmark {
-    pub unsafe fn benchmark_case(this: *mut Self, st: *mut State) {
-        let mut begin = State::begin(st);
-        let end = State::end(st);
-        while begin.ne(&raw const end) {
-            run_binary_trees(BenchmarkWithHeap::heap(this as *const BenchmarkWithHeap));
-            StateIterator::inc(&raw mut begin);
+    pub unsafe fn benchmark_case(&self, st: Ptr<State>) {
+        let begin = st.begin();
+        let end = st.end();
+        while begin.ne(end.p()) {
+            run_binary_trees(self.heap());
+            begin.inc();
         }
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const BinaryTreesV1BenchmarkVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<BinaryTreesV1BenchmarkVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { BinaryTrees::destroy(this as *mut BinaryTrees); }
+    pub unsafe fn destroy(&self) { BinaryTrees::destroy(self); }
 }
 
-pub static BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK: rt::Late<*const Benchmark> = rt::Late::zeroed();
+pub static BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK: rt::Late<Ptr<Benchmark>> = rt::Late::zeroed();
 
 pub unsafe fn start_benchmark_uniq_2_binary_trees_v1_benchmark() {
-    *BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK.start() = {
-        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_2::<BinaryTreesV1Benchmark>()).0,
-        ))
+    *BENCHMARK_UNIQ_2_BINARY_TREES_V1_BENCHMARK.start().m() = {
+        register_benchmark_internal(unique_ptr::<Benchmark, default_delete<Benchmark>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_binary_trees_v1_benchmark()).0,
+        )))
     };
 }
 
-rt::forward!(BinaryTreesV1Benchmark as Construct: construct(this: *mut Self) = Self::construct);
-rt::forward!(BinaryTreesV1Benchmark as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
 impl BinaryTreesV1Benchmark {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        BinaryTrees::construct(this as *mut BinaryTrees);
-        *(this as *mut *const rt::Table) = rt::table!(BINARY_TREES_V1_BENCHMARK_VTABLE);
-        Benchmark::set_name(
-            this as *mut Benchmark,
-            &rt::scoped(string::with_value(c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-        );
+    pub unsafe fn construct(&self) {
+        BinaryTrees::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(BINARY_TREES_V1_BENCHMARK_VTABLE));
+        self.set_name(Ptr::to(
+            &mut rt::scoped(string::with_value(c"BinaryTrees/V1".p(), rt::zeroed!(allocator<i8>))).0,
+        ));
     }
 }
 
@@ -276,16 +248,16 @@ pub static BINARY_TREES_V1_BENCHMARK_VTABLE: rt::Const<(rt::VTable<BinaryTreesV1
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: BinaryTreesV1BenchmarkVtable {
-            destroy: BinaryTreesV1Benchmark::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                BinaryTreesV1Benchmark::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0, p1| unsafe { Fixture::run(p0 as *mut Fixture, p1) },
-            set_up: |p0, p1| unsafe { Fixture::set_up(p0 as *mut Fixture, p1) },
-            tear_down: |p0, p1| unsafe { Fixture::tear_down(p0 as *mut Fixture, p1) },
-            set_up_2: |p0, p1| unsafe { BenchmarkWithHeap::set_up(p0 as *mut BenchmarkWithHeap, p1) },
-            tear_down_2: |p0, p1| unsafe { BenchmarkWithHeap::tear_down(p0 as *mut BenchmarkWithHeap, p1) },
-            benchmark_case: BinaryTreesV1Benchmark::benchmark_case,
+            run: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).run(Ptr::new(p1)) },
+            set_up: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).set_up(Ptr::new(p1)) },
+            tear_down: |p0, p1| unsafe { Ptr::new(p0 as *mut Fixture).tear_down(Ptr::new(p1)) },
+            set_up_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).set_up(Ptr::new(p1)) },
+            tear_down_2: |p0, p1| unsafe { Ptr::new(p0 as *mut BenchmarkWithHeap).tear_down(Ptr::new(p1)) },
+            benchmark_case: |p0, p1| unsafe { (*p0).benchmark_case(Ptr::new(p1)) },
         },
     },));

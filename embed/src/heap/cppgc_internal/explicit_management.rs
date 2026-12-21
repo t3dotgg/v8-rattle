@@ -8,11 +8,11 @@
 use super::*;
 
 pub unsafe fn explicit_management_impl_free_unreferenced_object_for_cxx(i0: usize, i1: usize) -> usize {
-    ExplicitManagementImpl::free_unreferenced_object(i0 as *mut HeapHandle, i1 as *mut rt::c_void);
+    ExplicitManagementImpl::free_unreferenced_object(Ptr::new(i0 as *mut HeapHandle), Ptr::new(i1 as *mut rt::c_void));
     0
 }
 
 pub unsafe fn explicit_management_impl_resize_for_cxx(i0: usize, i1: usize) -> usize {
-    let r = ExplicitManagementImpl::resize(i0 as *mut rt::c_void, i1 as usize);
+    let r = ExplicitManagementImpl::resize(Ptr::new(i0 as *mut rt::c_void), i1 as usize);
     r as usize
 }

@@ -5,8 +5,8 @@
 // From test/unittests/base/iterator-unittest.cc
 
 use std::ptr;
-use crate::lib::algorithm::count;
-use crate::lib::deque::{__deque_iterator, deque, eq};
+use crate::lib::algorithm::{count, find_ptr};
+use crate::lib::deque::{deque, eq};
 use crate::lib::memory::{
     UniquePtrIteratorTestIteratorRangeArrayTest, UniquePtrIteratorTestIteratorRangeDequeTest,
     UniquePtrIteratorTestIteratorRangeEmptyTest, UniquePtrIteratorTestIteratorTypeDeductionTest, allocator,
@@ -16,21 +16,23 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::iterator::{iterator_range, make_iterator_range};
 use crate::src::base::macros::arraysize;
-use crate::test_::unittests::copies::lib::algorithm::find_i32;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_true_3,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq, expect_eq_2, expect_false,
+    expect_true,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::FormatForComparisonPtrI8;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     get_bool_assertion_failure_message, get_test_type_id, make_and_register_test_info,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,190 +40,123 @@ pub struct IteratorTestIteratorRangeEmptyTest {
     pub base: Test,
 }
 
+rt::derives!(IteratorTestIteratorRangeEmptyTest, base: Test);
+
 impl IteratorTestIteratorRangeEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let r = iterator_range::<*mut i8>::new();
+    pub unsafe fn test_body(&self) {
+        let r = iterator_range::<Ptr<i8>>::new();
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(
-                &raw mut gtest_ar,
-                c"r.begin()".as_ptr(),
-                c"r.end()".as_ptr(),
-                &r.begin(),
-                &r.end(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r.begin()".p(), c"r.end()".p(), Ptr::to(&mut r.begin_2()), Ptr::to(&mut r.end_2())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
                         16,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(&raw mut gtest_ar, c"r.end()".as_ptr(), c"r.cend()".as_ptr(), &r.end(), &r.cend());
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r.end()".p(), c"r.cend()".p(), Ptr::to(&mut r.end_2()), Ptr::to(&mut r.cend())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
                         17,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(
-                &raw mut gtest_ar,
-                c"r.begin()".as_ptr(),
-                c"r.cbegin()".as_ptr(),
-                &r.begin(),
-                &r.cbegin(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r.begin()".p(), c"r.cbegin()".p(), Ptr::to(&mut r.begin_2()), Ptr::to(&mut r.cbegin())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
                         18,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(r.empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/iterator-unittest.cc"),
-                        19,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"r.size()".as_ptr(), &0, &r.size());
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        20,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_true!(r.empty(), c"../../test/unittests/base/iterator-unittest.cc", c"r.empty()", 19);
+        expect_eq_2!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut r.size()),
+            i32,
+            isize,
+            c"0",
+            c"r.size()",
+            c"../../test/unittests/base/iterator-unittest.cc",
+            20
+        );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratorRangeEmpty".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IteratorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IteratorRangeEmpty".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/iterator-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    14,
                 ))
                 .0,
-                14,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/iterator-unittest.cc".p(),
                 14,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/iterator-unittest.cc".p(),
                 14,
             ),
-            UniquePtrIteratorTestIteratorRangeEmptyTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIteratorTestIteratorRangeEmptyTest>(
                     TestFactoryImpl::<IteratorTestIteratorRangeEmptyTest>::new_iterator_test_iterator_range_empty_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IteratorTestIteratorRangeEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ITERATOR_TEST_ITERATOR_RANGE_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ITERATOR_TEST_ITERATOR_RANGE_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -241,15 +176,18 @@ pub static ITERATOR_TEST_ITERATOR_RANGE_EMPTY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IteratorTestIteratorRangeEmptyTestVtable {
-        destroy: IteratorTestIteratorRangeEmptyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IteratorTestIteratorRangeEmptyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IteratorTestIteratorRangeEmptyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -259,262 +197,134 @@ pub struct IteratorTestIteratorRangeArrayTest {
     pub base: Test,
 }
 
+rt::derives!(IteratorTestIteratorRangeArrayTest, base: Test);
+
 impl IteratorTestIteratorRangeArrayTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut array: [i32; 10] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-        let mut r1 = iterator_range::with_begin(&raw mut array[0], (&raw mut array as *mut i32).add(10));
-        for i in rt::values(r1.begin(), r1.end()) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"array[i]".as_ptr(),
-                    c"i".as_ptr(),
-                    (&raw mut array as *mut i32).offset(i as isize),
-                    &raw const i,
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                            27,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"10".as_ptr(), c"r1.size()".as_ptr(), &10, &r1.size());
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        29,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(r1.empty()),
-                    expected_result: false
-                }
+        let r1 = iterator_range::with_begin(array[0].p(), array.p().cast::<i32>().add(10));
+        for i in rt::values(r1.begin_2(), r1.end_2()) {
+            expect_eq_2!(
+                array.p().cast::<i32>().offset(i as isize),
+                i.p(),
+                i32,
+                i32,
+                c"array[i]",
+                c"i",
+                c"../../test/unittests/base/iterator-unittest.cc",
+                27
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/iterator-unittest.cc"),
-                        30,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r1.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
         }
+        expect_eq!(
+            Ptr::to(&mut 10),
+            Ptr::to(&mut r1.size()),
+            i32,
+            isize,
+            c"10",
+            c"r1.size()",
+            c"../../test/unittests/base/iterator-unittest.cc",
+            29
+        );
+        expect_false!(r1.empty(), c"../../test/unittests/base/iterator-unittest.cc", c"r1.empty()", 30);
         let mut i: usize = 0;
         while i < arraysize!(array) {
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"r1[i]".as_ptr(),
-                    c"array[i]".as_ptr(),
-                    iterator_range::<*mut i32>::index(&raw mut r1, i as isize),
-                    (&raw mut array as *mut i32).add(i),
+                expect_eq_2!(
+                    r1.index(i as isize),
+                    array.p().cast::<i32>().add(i),
+                    i32,
+                    i32,
+                    c"r1[i]",
+                    c"array[i]",
+                    c"../../test/unittests/base/iterator-unittest.cc",
+                    32
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                            32,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
             }
             i += 1;
         }
-        let r2 = iterator_range::with_begin(&raw mut array[0], &raw mut array[0]);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(&raw mut gtest_ar, c"0".as_ptr(), c"r2.size()".as_ptr(), &0, &r2.size());
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+        let r2 = iterator_range::with_begin(array[0].p(), array[0].p());
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut r2.size()),
+            i32,
+            isize,
+            c"0",
+            c"r2.size()",
+            c"../../test/unittests/base/iterator-unittest.cc",
+            35
+        );
+        expect_true!(r2.empty(), c"../../test/unittests/base/iterator-unittest.cc", c"r2.empty()", 36);
+        for i in rt::values_in(array.p()) {
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<i32>, Ptr<i32>, ()>(c"r2.end()".p(), c"std::find(r2.begin(), r2.end(), i)".p(), Ptr::to(&mut r2.end_2()), Ptr::to(&mut find_ptr(r2.begin_2(), r2.end_2(), i))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        35,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(r2.empty()),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/iterator-unittest.cc"),
-                        36,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r2.empty()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        for i in rt::values_in(&raw const array) {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare(
-                    &raw mut gtest_ar,
-                    c"r2.end()".as_ptr(),
-                    c"std::find(r2.begin(), r2.end(), i)".as_ptr(),
-                    &r2.end(),
-                    &find_i32(r2.begin(), r2.end(), i),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
+                        38,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                            38,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
     }
 }
 
-pub static ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_iterator_test_iterator_range_array_test_test_info() {
-    *ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_TEST_INFO.start() = {
+    *ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratorRangeArray".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IteratorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IteratorRangeArray".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/iterator-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    23,
                 ))
                 .0,
-                23,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/iterator-unittest.cc".p(),
                 23,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/iterator-unittest.cc".p(),
                 23,
             ),
-            UniquePtrIteratorTestIteratorRangeArrayTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIteratorTestIteratorRangeArrayTest>(
                     TestFactoryImpl::<IteratorTestIteratorRangeArrayTest>::new_iterator_test_iterator_range_array_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IteratorTestIteratorRangeArrayTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -534,15 +344,18 @@ pub static ITERATOR_TEST_ITERATOR_RANGE_ARRAY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IteratorTestIteratorRangeArrayTestVtable {
-        destroy: IteratorTestIteratorRangeArrayTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IteratorTestIteratorRangeArrayTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IteratorTestIteratorRangeArrayTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -552,251 +365,124 @@ pub struct IteratorTestIteratorRangeDequeTest {
     pub base: Test,
 }
 
+rt::derives!(IteratorTestIteratorRangeDequeTest, base: Test);
+
 impl IteratorTestIteratorRangeDequeTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::scoped!(deque<i32>, c = deque::<i32>::new());
-        deque::push_back_move::<128>(&raw mut c, &mut 1);
-        deque::push_back_move::<128>(&raw mut c, &mut 2);
-        deque::push_back_move::<128>(&raw mut c, &mut 2);
-        let r = iterator_range::with_begin(deque::begin_mut::<128>(&raw mut c), deque::end_mut::<128>(&raw mut c));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"3".as_ptr(),
-                c"r.size()".as_ptr(),
-                &3,
-                &iterator_range::<__deque_iterator<i32, *mut i32, *mut *mut i32>>::size(&raw const r),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        49,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(iterator_range::<
-                        __deque_iterator<i32, *mut i32, *mut *mut i32>,
-                    >::empty(&raw const r)),
-                    expected_result: false
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/iterator-unittest.cc"),
-                        50,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"r.empty()".as_ptr(),
-                                c"true".as_ptr(),
-                                c"false".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        {
-            rt::scoped!(
-                AssertionResultExpectation,
-                gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(eq(
-                        deque::begin_mut::<128>(&raw mut c),
-                        iterator_range::begin_2(&raw const r)
-                    )),
-                    expected_result: true
-                }
-            );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
-                        TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/iterator-unittest.cc"),
-                        51,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"c.begin() == r.begin()".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
-            }
-        }
-        expect_true_3!(
-            eq(deque::end_mut::<128>(&raw mut c), iterator_range::end_2(&raw const r)),
+        c.push_back_move::<128>(Ptr::to(&mut 1));
+        c.push_back_move::<128>(Ptr::to(&mut 2));
+        c.push_back_move::<128>(Ptr::to(&mut 2));
+        let r = iterator_range::with_begin(c.begin_mut::<128>(), c.end_mut::<128>());
+        expect_eq!(
+            Ptr::to(&mut 3),
+            Ptr::to(&mut r.size()),
+            i32,
+            isize,
+            c"3",
+            c"r.size()",
             c"../../test/unittests/base/iterator-unittest.cc",
-            c"c.end() == r.end()"
+            49
         );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"0".as_ptr(),
-                c"std::count(r.begin(), r.end(), 0)".as_ptr(),
-                &0,
-                &count::<_, *const i32>(iterator_range::begin_2(&raw const r), iterator_range::end_2(&raw const r), &0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        53,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"1".as_ptr(),
-                c"std::count(r.begin(), r.end(), 1)".as_ptr(),
-                &1,
-                &count::<_, *const i32>(iterator_range::begin_2(&raw const r), iterator_range::end_2(&raw const r), &1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        54,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<i32, _>(
-                &raw mut gtest_ar,
-                c"2".as_ptr(),
-                c"std::count(r.begin(), r.end(), 2)".as_ptr(),
-                &2,
-                &count::<_, *const i32>(iterator_range::begin_2(&raw const r), iterator_range::end_2(&raw const r), &2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        55,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_false!(r.empty(), c"../../test/unittests/base/iterator-unittest.cc", c"r.empty()", 50);
+        expect_true!(
+            eq(c.begin_mut::<128>(), r.begin()),
+            c"../../test/unittests/base/iterator-unittest.cc",
+            c"c.begin() == r.begin()",
+            51
+        );
+        expect_true!(
+            eq(c.end_mut::<128>(), r.end()),
+            c"../../test/unittests/base/iterator-unittest.cc",
+            c"c.end() == r.end()",
+            52
+        );
+        expect_eq!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut count::<_, Ptr<i32>>(r.begin(), r.end(), Ptr::to(&mut 0))),
+            i32,
+            isize,
+            c"0",
+            c"std::count(r.begin(), r.end(), 0)",
+            c"../../test/unittests/base/iterator-unittest.cc",
+            53
+        );
+        expect_eq!(
+            Ptr::to(&mut 1),
+            Ptr::to(&mut count::<_, Ptr<i32>>(r.begin(), r.end(), Ptr::to(&mut 1))),
+            i32,
+            isize,
+            c"1",
+            c"std::count(r.begin(), r.end(), 1)",
+            c"../../test/unittests/base/iterator-unittest.cc",
+            54
+        );
+        expect_eq_2!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut count::<_, Ptr<i32>>(r.begin(), r.end(), Ptr::to(&mut 2))),
+            i32,
+            isize,
+            c"2",
+            c"std::count(r.begin(), r.end(), 2)",
+            c"../../test/unittests/base/iterator-unittest.cc",
+            55
+        );
     }
 }
 
-pub static ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_iterator_test_iterator_range_deque_test_test_info() {
-    *ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_TEST_INFO.start() = {
+    *ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"IteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"IteratorRangeDeque".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"IteratorTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"IteratorRangeDeque".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/iterator-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    42,
                 ))
                 .0,
-                42,
-            ))
-            .0,
+            ),
             get_test_type_id(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/iterator-unittest.cc".p(),
                 42,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/iterator-unittest.cc".p(),
                 42,
             ),
-            UniquePtrIteratorTestIteratorRangeDequeTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrIteratorTestIteratorRangeDequeTest>(
                     TestFactoryImpl::<IteratorTestIteratorRangeDequeTest>::new_iterator_test_iterator_range_deque_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl IteratorTestIteratorRangeDequeTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -816,15 +502,18 @@ pub static ITERATOR_TEST_ITERATOR_RANGE_DEQUE_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IteratorTestIteratorRangeDequeTestVtable {
-        destroy: IteratorTestIteratorRangeDequeTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IteratorTestIteratorRangeDequeTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IteratorTestIteratorRangeDequeTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -834,66 +523,44 @@ pub struct IteratorTestIteratorTypeDeductionTest {
     pub base: Test,
 }
 
+rt::derives!(IteratorTestIteratorTypeDeductionTest, base: Test);
+
 impl IteratorTestIteratorTypeDeductionTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let r = iterator_range::<*mut i8>::new();
-        let r2 = make_iterator_range(r.begin(), r.end());
+    pub unsafe fn test_body(&self) {
+        let r = iterator_range::<Ptr<i8>>::new();
+        let r2 = make_iterator_range(r.begin_2(), r.end_2());
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(
-                &raw mut gtest_ar,
-                c"r2.begin()".as_ptr(),
-                c"r.begin()".as_ptr(),
-                &r2.begin(),
-                &r.begin(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r2.begin()".p(), c"r.begin()".p(), Ptr::to(&mut r2.begin_2()), Ptr::to(&mut r.begin_2())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
                         61,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(
-                &raw mut gtest_ar,
-                c"r2.end()".as_ptr(),
-                c"r2.end()".as_ptr(),
-                &r2.end(),
-                &r2.end(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r2.end()".p(), c"r2.end()".p(), Ptr::to(&mut r2.end_2()), Ptr::to(&mut r2.end_2())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
                         62,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        let i = r.begin();
-        let e = r.end();
+        let i = r.begin_2();
+        let e = r.end_2();
         // Check that this compiles and does the correct thing even if the iterators
         // are lvalues:
         let r3 = make_iterator_range(i, e);
@@ -901,111 +568,81 @@ impl IteratorTestIteratorTypeDeductionTest {
             rt::scoped!(
                 AssertionResultExpectation,
                 gtest_are_ = AssertionResultExpectation {
-                    assertion_result: AssertionResult::from_bool_2(true),
+                    assertion_result: AssertionResult::from_bool(true),
                     expected_result: true
                 }
             );
-            if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct_string_view(
-                        t_3.p(),
+            if !gtest_are_.to_bool() {
+                rt::object!(t = Message::construct());
+                let a = string_view::of(c"../../test/unittests/base/iterator-unittest.cc");
+                rt::object!(
+                    string,
+                    t_2 = get_bool_assertion_failure_message(
+                        gtest_are_.assertion_result.p(),
+                        c"(std::is_same_v<decltype(r2), decltype(r3)>)".p(),
+                        c"false".p(),
+                        c"true".p()
+                    )
+                );
+                rt::object!(
+                    t_3 = AssertHelper::construct_string_view(
                         TestPartResultType::NonFatalFailure,
-                        string_view::of(c"../../test/unittests/base/iterator-unittest.cc"),
+                        a,
                         67,
-                        string::to_basic_string_view({
-                            get_bool_assertion_failure_message(
-                                t_2.p(),
-                                &raw const gtest_are_.assertion_result,
-                                c"(std::is_same_v<decltype(r2), decltype(r3)>)".as_ptr(),
-                                c"false".as_ptr(),
-                                c"true".as_ptr(),
-                            );
-                            t_2.live()
-                        }),
-                    );
-                    AssertHelper::assign(t_3.live(), a);
-                }
+                        t_2.to_basic_string_view()
+                    )
+                );
+                t_3.assign(t);
             }
         }
         {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(
-                &raw mut gtest_ar,
-                c"r3.begin()".as_ptr(),
-                c"r.begin()".as_ptr(),
-                &r3.begin(),
-                &r.begin(),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r3.begin()".p(), c"r.begin()".p(), Ptr::to(&mut r3.begin_2()), Ptr::to(&mut r.begin_2())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
                         TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
+                        c"../../test/unittests/base/iterator-unittest.cc".p(),
                         68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
+                        gtest_ar.failure_message()
+                    )
+                );
+                t_2.assign(t);
             }
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_i8_ptr(
-                &raw mut gtest_ar,
-                c"r3.end()".as_ptr(),
-                c"r2.end()".as_ptr(),
-                &r3.end(),
-                &r2.end(),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_3::<FormatForComparisonPtrI8<Ptr<i8>>>(c"r3.end()".p(), c"r2.end()".p(), Ptr::to(&mut r3.end_2()), Ptr::to(&mut r2.end_2())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/base/iterator-unittest.cc".p(),
+                    69,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/base/iterator-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_iterator_test_iterator_type_deduction_test_test_info() {
-    *ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"IteratorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"IteratorTypeDeduction".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/base/iterator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 58)).0, get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/iterator-unittest.cc".as_ptr(), 58), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/iterator-unittest.cc".as_ptr(), 58), UniquePtrIteratorTestIteratorTypeDeductionTest::release(&mut rt::scoped(make_unique::<_, UniquePtrIteratorTestIteratorTypeDeductionTest>(TestFactoryImpl::<IteratorTestIteratorTypeDeductionTest>::new_iterator_test_iterator_type_deduction_test())).0) as *mut TestFactoryBase)
+    *ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"IteratorTest".p(), rt::zeroed!(allocator<i8>))).0), c"IteratorTypeDeduction".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/base/iterator-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 58)).0), get_test_type_id(), SuiteApiResolver::<Test>::get_set_up_case_or_suite(c"../../test/unittests/base/iterator-unittest.cc".p(), 58), SuiteApiResolver::<Test>::get_tear_down_case_or_suite(c"../../test/unittests/base/iterator-unittest.cc".p(), 58), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrIteratorTestIteratorTypeDeductionTest>(TestFactoryImpl::<IteratorTestIteratorTypeDeductionTest>::new_iterator_test_iterator_type_deduction_test())).0).release().cast())
     };
 }
 
 impl IteratorTestIteratorTypeDeductionTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -1025,14 +662,17 @@ pub static ITERATOR_TEST_ITERATOR_TYPE_DEDUCTION_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: IteratorTestIteratorTypeDeductionTestVtable {
-        destroy: IteratorTestIteratorTypeDeductionTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            IteratorTestIteratorTypeDeductionTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: IteratorTestIteratorTypeDeductionTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

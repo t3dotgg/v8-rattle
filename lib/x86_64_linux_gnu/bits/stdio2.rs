@@ -23,10 +23,14 @@ use crate::imports::{__fread_alias, __vsnprintf_chk};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::IOFILE;
 #[cfg(feature = "v8")]
 use crate::imports::__fgets_alias;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline(always)]
 pub unsafe fn vsnprintf(__s: *mut i8, __n: usize, __fmt: *const i8, __ap: *mut __va_list_tag) -> i32 {
-    __vsnprintf_chk(__s, __n, 0 - 1, usize::MAX, __fmt, __ap)
+    let __s = Ptr::new(__s);
+    let __fmt = Ptr::new(__fmt);
+    let __ap = Ptr::new(__ap);
+    __vsnprintf_chk(__s.raw(), __n, 0 - 1, usize::MAX, __fmt.raw(), __ap.raw())
 }
 
 /// Get a newline-terminated string of finite length from STREAM.
@@ -35,7 +39,11 @@ pub unsafe fn vsnprintf(__s: *mut i8, __n: usize, __fmt: *const i8, __ap: *mut _
 /// marked with __THROW.
 #[cfg(feature = "v8")]
 #[inline(always)]
-pub unsafe fn fgets(__s: *mut i8, __n: i32, __stream: *mut IOFILE) -> *mut i8 { __fgets_alias(__s, __n, __stream) }
+pub unsafe fn fgets(__s: *mut i8, __n: i32, __stream: *mut IOFILE) -> *mut i8 {
+    let __s = Ptr::new(__s);
+    let __stream = Ptr::new(__stream);
+    __fgets_alias(__s.raw(), __n, __stream.raw())
+}
 
 /// Read chunks of generic data from STREAM.
 ///
@@ -43,5 +51,7 @@ pub unsafe fn fgets(__s: *mut i8, __n: i32, __stream: *mut IOFILE) -> *mut i8 { 
 /// marked with __THROW.
 #[inline(always)]
 pub unsafe fn fread(__ptr: *mut rt::c_void, __size: usize, __n: usize, __stream: *mut IOFILE) -> usize {
-    __fread_alias(__ptr, __size, __n, __stream)
+    let __ptr = Ptr::new(__ptr);
+    let __stream = Ptr::new(__stream);
+    __fread_alias(__ptr.raw(), __size, __n, __stream.raw())
 }

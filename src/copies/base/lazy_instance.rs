@@ -4,500 +4,527 @@
 //
 // From src/base/lazy-instance.h
 
-use std::ptr;
 use crate::include::v8_platform::PageAllocator;
 use crate::lib::functional::less;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::memory::{allocator, unique_ptr};
+use crate::lib::map::WasmCompileControlsMap;
+use crate::lib::memory::unique_ptr;
 use crate::lib::set::SetStringView;
 use crate::lib::string_view::string_view;
-use crate::lib::vector::vector;
+use crate::src::base::page_allocator;
 use crate::src::base::lazy_instance::{
     DefaultConstructTrait, LazyInstanceImpl, LazyInstanceImplCheckCalendar, LazyInstanceImplCheckCalendar_2,
     LazyInstanceImplCheckListPattern, LazyInstanceImplCheckNumberElements, LazyInstanceImplHeapBase,
-    LazyInstanceImplSkipResourceCheck, LazyRecursiveMutex, LeakyObject, StaticallyAllocatedInstanceTrait,
-    ThreadSafeInitOnceTrait,
+    LazyInstanceImplSkipResourceCheck, LazyRecursiveMutex, LeakyObject, ThreadSafeInitOnceTrait,
 };
 use crate::src::base::platform::mutex::RecursiveMutex;
+use crate::src::base::virtual_address_space::VirtualAddressSpace;
+use crate::src::codegen::register_configuration::ArchDefaultRegisterConfiguration;
+use crate::src::compiler::common_operator::CommonOperatorGlobalCache;
+use crate::src::compiler::js_operator::JSOperatorGlobalCache;
+use crate::src::compiler::machine_operator::MachineOperatorGlobalCache;
+use crate::src::compiler::simplified_operator::SimplifiedOperatorGlobalCache;
 use crate::src::compiler::type_cache::TypeCache;
+use crate::src::diagnostics::basic_block_profiler::{BasicBlockProfiler, BuiltinsCallGraph};
+use crate::src::diagnostics::x64::disasm_x64::InstructionTable;
+use crate::src::execution::futex_emulation::FutexWaitList;
+use crate::src::heap::code_range::CodeRangeAddressHint;
 use crate::src::heap::cppgc_internal::caged_heap::CagedHeap;
-use crate::src::heap::cppgc_internal::heap_base::HeapBase;
+use crate::src::heap::cppgc_internal::write_barrier::YoungGenerationEnabler;
 use crate::src::ic::ic_stats::ICStats;
 use crate::src::logging::code_events::CodeTag;
-use crate::src::objects::intl_objects;
-use crate::src::objects::intl_objects::{AvailableLocales, ResourceAvailableCurrencies, SkipResourceCheck};
+use crate::src::objects::backing_store::GlobalBackingStoreRegistryImpl;
+use crate::src::objects::intl_objects::ResourceAvailableCurrencies;
 use crate::src::objects::js_collator::CollatorAvailableLocales;
 use crate::src::objects::js_date_time_format::{
     CalendarCache, DateFormatCache, DateTimePatternGeneratorCache, H11Trait, H12Trait, H23Trait, H24Trait,
     HDefaultTrait, Pattern, PatternItems, SpecialTimeZoneMap,
 };
-use crate::src::objects::js_display_names::CheckCalendar;
-use crate::src::objects::js_list_format::CheckListPattern;
-use crate::src::objects::js_number_format::{CheckNumberElements, UnitFactory};
+use crate::src::objects::js_number_format::UnitFactory;
 use crate::src::objects::js_plural_rules::PluralRulesAvailableLocales;
+use crate::src::profiler::cpu_profiler::CpuProfilersManager;
 use crate::src::profiler::profile_generator::{CodeEntry, CodeEntryCodeType, LineAndColumn};
+use crate::src::regexp::regexp_bytecode_peephole::BytecodePeepholeSequences;
+use crate::src::wasm::wasm_code_pointer_table::WasmCodePointerTable;
+use rt::{Place as _, Ptr, Text as _};
 
+impl DefaultConstructTrait<RecursiveMutex> {
+    /// Constructs the provided object which was already allocated.
+    #[inline]
+    pub unsafe fn construct_recursive_mutex(allocated_ptr: Ptr<rt::c_void>) {
+        let p = allocated_ptr.cast::<RecursiveMutex>();
+        *p.m() = rt::zeroed!(RecursiveMutex);
+        p.construct();
+    }
+}
+
+impl DefaultConstructTrait<CalendarCache> {
+    #[inline]
+    pub unsafe fn construct_calendar_cache(allocated_ptr: Ptr<rt::c_void>) {
+        let p = allocated_ptr.cast::<CalendarCache>();
+        *p.m() = rt::zeroed!(CalendarCache);
+        p.construct();
+    }
+}
+
+impl DefaultConstructTrait<CollatorAvailableLocales> {
+    #[inline]
+    pub unsafe fn construct_collator_available_locales(allocated_ptr: Ptr<rt::c_void>) {
+        allocated_ptr.cast::<CollatorAvailableLocales>().construct();
+    }
+}
+
+impl DefaultConstructTrait<DateFormatCache> {
+    #[inline]
+    pub unsafe fn construct_date_format_cache(allocated_ptr: Ptr<rt::c_void>) {
+        let p = allocated_ptr.cast::<DateFormatCache>();
+        *p.m() = rt::zeroed!(DateFormatCache);
+        p.construct();
+    }
+}
+
+impl DefaultConstructTrait<DateTimePatternGeneratorCache> {
+    #[inline]
+    pub unsafe fn construct_date_time_pattern_generator_cache(allocated_ptr: Ptr<rt::c_void>) {
+        let p = allocated_ptr.cast::<DateTimePatternGeneratorCache>();
+        *p.m() = rt::zeroed!(DateTimePatternGeneratorCache);
+        p.construct();
+    }
+}
+
+impl DefaultConstructTrait<PluralRulesAvailableLocales> {
+    #[inline]
+    pub unsafe fn construct_plural_rules_available_locales(allocated_ptr: Ptr<rt::c_void>) {
+        allocated_ptr.cast::<PluralRulesAvailableLocales>().construct();
+    }
+}
+
+impl DefaultConstructTrait<SpecialTimeZoneMap> {
+    #[inline]
+    pub unsafe fn construct_special_time_zone_map(allocated_ptr: Ptr<rt::c_void>) {
+        allocated_ptr.cast::<SpecialTimeZoneMap>().construct();
+    }
+}
+
+impl DefaultConstructTrait<UnitFactory> {
+    #[inline]
+    pub unsafe fn construct_unit_factory(allocated_ptr: Ptr<rt::c_void>) {
+        allocated_ptr.cast::<UnitFactory>().construct();
+    }
+}
+
+impl DefaultConstructTrait<ICStats> {
+    #[inline]
+    pub unsafe fn construct_ic_stats(allocated_ptr: Ptr<rt::c_void>) { allocated_ptr.cast::<ICStats>().construct(); }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImplHeapBase {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<vector<*mut HeapBase, allocator<*mut HeapBase>>>::init_storage_using_trait_default_construct_trait_2(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyRecursiveMutex {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<RecursiveMutex>::init_storage_using_trait_default_construct_trait(
-            storage as *mut [i8; 16],
-        );
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<16>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<ResourceAvailableCurrencies>::init_storage_using_trait_default_construct_trait_2(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<CalendarCache, DefaultConstructTrait<CalendarCache>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<CalendarCache>::init_storage_using_trait_default_construct_trait(
-            storage as *mut [i8; 312],
-        );
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<312>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<CollatorAvailableLocales, DefaultConstructTrait<CollatorAvailableLocales>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<CollatorAvailableLocales>::init_storage_using_trait::<
-            DefaultConstructTrait<CollatorAvailableLocales>,
-            _,
-        >(storage as *mut [i8; 32]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<DateFormatCache, DefaultConstructTrait<DateFormatCache>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<DateFormatCache>::init_storage_using_trait_default_construct_trait(
-            storage as *mut [i8; 312],
-        );
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<312>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<DateTimePatternGeneratorCache, DefaultConstructTrait<DateTimePatternGeneratorCache>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<DateTimePatternGeneratorCache>::init_storage_using_trait_default_construct_trait(storage as *mut [i8; 312]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<312>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<Pattern, H11Trait> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<Pattern>::init_storage_using_trait::<H11Trait, _>(storage as *mut [i8; 32]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<Pattern, H12Trait> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<Pattern>::init_storage_using_trait::<H12Trait, _>(storage as *mut [i8; 32]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<Pattern, H23Trait> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<Pattern>::init_storage_using_trait::<H23Trait, _>(storage as *mut [i8; 32]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<Pattern, H24Trait> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<Pattern>::init_storage_using_trait::<H24Trait, _>(storage as *mut [i8; 32]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<Pattern, HDefaultTrait> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<Pattern>::init_storage_using_trait::<HDefaultTrait, _>(
-            storage as *mut [i8; 32],
-        );
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<PatternItems, DefaultConstructTrait<PatternItems>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<PatternItems>::init_storage_using_trait_default_construct_trait_2(
-            storage as *mut [i8; 32],
-        );
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralRulesAvailableLocales>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<PluralRulesAvailableLocales>::init_storage_using_trait::<
-            DefaultConstructTrait<PluralRulesAvailableLocales>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<SpecialTimeZoneMap>::init_storage_using_trait::<
-            DefaultConstructTrait<SpecialTimeZoneMap>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<UnitFactory>::init_storage_using_trait::<
-            DefaultConstructTrait<UnitFactory>,
-            _,
-        >(storage as *mut [i8; 32]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<32>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>> {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<ICStats>::init_storage_using_trait::<DefaultConstructTrait<ICStats>, _>(
-            storage as *mut [i8; 128],
-        );
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<128>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
-impl LazyInstanceImplCheckCalendar_2 {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<AvailableLocales<CheckCalendar>>::init_storage_using_trait::<
-            DefaultConstructTrait<AvailableLocales<CheckCalendar>>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
-
-    #[cfg(not(feature = "libv8.so"))]
-    #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
-    }
-}
-
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImplCheckCalendar {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<AvailableLocales<intl_objects::CheckCalendar>>::init_storage_using_trait::<
-            DefaultConstructTrait<AvailableLocales<intl_objects::CheckCalendar>>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
+impl LazyInstanceImplCheckCalendar_2 {
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
+
+    #[inline]
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
+    }
+}
+
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImplCheckListPattern {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<AvailableLocales<CheckListPattern>>::init_storage_using_trait::<
-            DefaultConstructTrait<AvailableLocales<CheckListPattern>>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImplCheckNumberElements {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<AvailableLocales<CheckNumberElements>>::init_storage_using_trait::<
-            DefaultConstructTrait<AvailableLocales<CheckNumberElements>>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
+#[cfg(not(feature = "libv8.so"))]
 impl LazyInstanceImplSkipResourceCheck {
-    #[inline]
-    pub unsafe fn init_instance(storage: *mut rt::c_void) {
-        StaticallyAllocatedInstanceTrait::<AvailableLocales<SkipResourceCheck>>::init_storage_using_trait::<
-            DefaultConstructTrait<AvailableLocales<SkipResourceCheck>>,
-            _,
-        >(storage as *mut [i8; 24]);
-    }
+    pub unsafe fn init_instance_plain(p0: *mut rt::c_void) { Self::init_instance::<24>(Ptr::new(p0)) }
 
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn init(this: *const Self) {
-        ThreadSafeInitOnceTrait::init(
-            &raw mut (*(this as *mut Self)).once,
-            Some(Self::init_instance),
-            &raw mut (*(this as *mut Self)).storage as *mut rt::c_void,
-        );
-    }
-}
-
-impl LeakyObject<CagedHeap> {
-    #[inline]
-    pub unsafe fn construct_page_allocator(this: *mut Self, args: *mut PageAllocator, args_2: usize) {
-        CagedHeap::construct(&raw mut (*this).storage as *mut CagedHeap, args, args_2);
-    }
-}
-
-impl LeakyObject<SetStringView> {
-    #[inline]
-    pub unsafe fn construct_from_string_view(this: *mut Self, args: initializer_list<string_view>) {
-        SetStringView::construct_with_il_2(
-            &raw mut (*this).storage as *mut SetStringView,
-            args,
-            rt::zeroed!(less<string_view>),
-        );
-    }
-}
-
-impl LeakyObject<CodeEntry> {
-    #[inline]
-    pub unsafe fn construct_code_tag(
-        this: *mut Self,
-        args: CodeTag,
-        args_2: *const i8,
-        args_3: *const i8,
-        args_4: LineAndColumn,
-        args_5: *mut *mut rt::c_void,
-        args_6: *mut bool,
-        args_7: *mut CodeEntryCodeType,
-    ) {
-        rt::new_at(
-            &raw mut (*this).storage as *mut CodeEntry,
-            CodeEntry::new(
-                args,
-                args_2,
-                args_3,
-                args_4,
-                unique_ptr::from_mutrtcvoid(ptr::null_mut()),
-                *args_6,
-                *args_7,
-            ),
-        );
+    pub unsafe fn init(&self) {
+        ThreadSafeInitOnceTrait::init(self.once.p(), Some(Self::init_instance_plain), self.storage.p().cast());
     }
 }
 
 impl LeakyObject<TypeCache> {
     #[inline]
-    pub unsafe fn get_type_cache(this: *mut Self) -> *const TypeCache { &raw mut (*this).storage as *const TypeCache }
+    pub unsafe fn construct_type_cache(&self) { self.storage.p().cast::<TypeCache>().construct(); }
+}
+
+impl LeakyObject<CagedHeap> {
+    #[inline]
+    pub unsafe fn construct_page_allocator_ref(&self, args: Ptr<PageAllocator>, args_2: usize) {
+        self.storage.p().cast::<CagedHeap>().construct(args, args_2);
+    }
+}
+
+impl LeakyObject<YoungGenerationEnabler> {
+    #[inline]
+    pub unsafe fn construct_young_generation_enabler(&self) {
+        let p = self.storage.p().cast::<YoungGenerationEnabler>();
+        *p.m() = rt::zeroed!(YoungGenerationEnabler);
+        p.construct();
+    }
+}
+
+impl LeakyObject<InstructionTable> {
+    #[inline]
+    pub unsafe fn construct_instruction_table(&self) { self.storage.p().cast::<InstructionTable>().construct(); }
+}
+
+impl LeakyObject<WasmCompileControlsMap> {
+    #[inline]
+    pub unsafe fn construct_wasm_compile_controls_map(&self) {
+        self.storage.p().cast::<WasmCompileControlsMap>().construct();
+    }
+}
+
+impl LeakyObject<SetStringView> {
+    #[inline]
+    pub unsafe fn construct_from_string_view(&self, args: initializer_list<string_view>) {
+        self.storage.p().cast::<SetStringView>().construct_with_il(args, rt::zeroed!(less<string_view>));
+    }
+}
+
+impl LeakyObject<page_allocator::PageAllocator> {
+    #[inline]
+    pub unsafe fn construct_page_allocator(&self) {
+        self.storage.p().cast::<page_allocator::PageAllocator>().construct();
+    }
+}
+
+impl LeakyObject<RecursiveMutex> {
+    #[inline]
+    pub unsafe fn construct_recursive_mutex(&self) {
+        let p = self.storage.p().cast::<RecursiveMutex>();
+        *p.m() = rt::zeroed!(RecursiveMutex);
+        p.construct();
+    }
+}
+
+impl LeakyObject<VirtualAddressSpace> {
+    #[inline]
+    pub unsafe fn construct_virtual_address_space(&self) { self.storage.p().cast::<VirtualAddressSpace>().construct(); }
+}
+
+impl LeakyObject<ArchDefaultRegisterConfiguration> {
+    #[inline]
+    pub unsafe fn construct_arch_default_register_configuration(&self) {
+        self.storage.p().cast::<ArchDefaultRegisterConfiguration>().construct();
+    }
+}
+
+impl LeakyObject<CpuProfilersManager> {
+    #[inline]
+    pub unsafe fn construct_cpu_profilers_manager(&self) {
+        let p = self.storage.p().cast::<CpuProfilersManager>();
+        *p.m() = rt::zeroed!(CpuProfilersManager);
+        p.construct();
+    }
+}
+
+impl LeakyObject<GlobalBackingStoreRegistryImpl> {
+    #[inline]
+    pub unsafe fn construct_global_backing_store_registry_impl(&self) {
+        let p = self.storage.p().cast::<GlobalBackingStoreRegistryImpl>();
+        *p.m() = rt::zeroed!(GlobalBackingStoreRegistryImpl);
+        p.construct();
+    }
+}
+
+impl LeakyObject<BasicBlockProfiler> {
+    #[inline]
+    pub unsafe fn construct_basic_block_profiler(&self) {
+        let p = self.storage.p().cast::<BasicBlockProfiler>();
+        *p.m() = rt::zeroed!(BasicBlockProfiler);
+        p.construct();
+    }
+}
+
+impl LeakyObject<BuiltinsCallGraph> {
+    #[inline]
+    pub unsafe fn construct_builtins_call_graph(&self) { self.storage.p().cast::<BuiltinsCallGraph>().construct(); }
+}
+
+impl LeakyObject<CodeEntry> {
+    #[inline]
+    pub unsafe fn construct_code_tag(
+        &self,
+        args: CodeTag,
+        args_2: Ptr<i8>,
+        args_3: Ptr<i8>,
+        args_4: LineAndColumn,
+        args_5: Ptr<Ptr<rt::c_void>>,
+        args_6: Ptr<bool>,
+        args_7: Ptr<CodeEntryCodeType>,
+    ) {
+        rt::new_at(
+            self.storage.p().cast::<CodeEntry>(),
+            CodeEntry::new(args, args_2, args_3, args_4, unique_ptr::from_ptrrtcvoid(Ptr::null()), *args_6, *args_7),
+        );
+    }
+}
+
+impl LeakyObject<CodeRangeAddressHint> {
+    #[inline]
+    pub unsafe fn construct_code_range_address_hint(&self) {
+        let p = self.storage.p().cast::<CodeRangeAddressHint>();
+        *p.m() = rt::zeroed!(CodeRangeAddressHint);
+        p.construct();
+    }
+}
+
+impl LeakyObject<FutexWaitList> {
+    #[inline]
+    pub unsafe fn construct_futex_wait_list(&self) {
+        let p = self.storage.p().cast::<FutexWaitList>();
+        *p.m() = rt::zeroed!(FutexWaitList);
+        p.construct();
+    }
+}
+
+impl LeakyObject<CommonOperatorGlobalCache> {
+    #[inline]
+    pub unsafe fn construct_common_operator_global_cache(&self) {
+        let p = self.storage.p().cast::<CommonOperatorGlobalCache>();
+        *p.m() = rt::zeroed!(CommonOperatorGlobalCache);
+        p.construct();
+    }
+}
+
+impl LeakyObject<JSOperatorGlobalCache> {
+    #[inline]
+    pub unsafe fn construct_js_operator_global_cache(&self) {
+        let p = self.storage.p().cast::<JSOperatorGlobalCache>();
+        *p.m() = rt::zeroed!(JSOperatorGlobalCache);
+        p.construct();
+    }
+}
+
+impl LeakyObject<MachineOperatorGlobalCache> {
+    #[inline]
+    pub unsafe fn construct_machine_operator_global_cache(&self) {
+        let p = self.storage.p().cast::<MachineOperatorGlobalCache>();
+        *p.m() = rt::zeroed!(MachineOperatorGlobalCache);
+        p.construct();
+    }
+}
+
+impl LeakyObject<SimplifiedOperatorGlobalCache> {
+    #[inline]
+    pub unsafe fn construct_simplified_operator_global_cache(&self) {
+        let p = self.storage.p().cast::<SimplifiedOperatorGlobalCache>();
+        *p.m() = rt::zeroed!(SimplifiedOperatorGlobalCache);
+        p.construct();
+    }
+}
+
+impl LeakyObject<BytecodePeepholeSequences> {
+    #[inline]
+    pub unsafe fn construct_bytecode_peephole_sequences(&self) {
+        self.storage.p().cast::<BytecodePeepholeSequences>().construct();
+    }
+}
+
+impl LeakyObject<WasmCodePointerTable> {
+    #[inline]
+    pub unsafe fn construct_wasm_code_pointer_table(&self) {
+        let p = self.storage.p().cast::<WasmCodePointerTable>();
+        *p.m() = rt::zeroed!(WasmCodePointerTable);
+        p.construct();
+    }
 }
 
 #[cfg(feature = "libv8.so")]

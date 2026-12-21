@@ -4,6 +4,8 @@
 //
 // From third_party/partition_alloc/src/partition_alloc/partition_alloc_base/rand_util.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Fast, insecure pseudo-random number generator.
 ///
 /// WARNING: This is not the generator you are looking for. This has significant

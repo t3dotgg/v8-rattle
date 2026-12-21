@@ -10,63 +10,47 @@
 // From third_party/libc++/src/include/unordered_set
 
 use crate::lib::functional::equal_to;
-use crate::lib::hash_table::{
-    HashTableBlockBlock, HashTableClassType, __hash_const_iterator, __hash_iterator, __hash_node, __hash_table,
-    ne_hash_const_iterator,
-};
+use crate::lib::hash_table::{__hash_const_iterator, __hash_node, __hash_table, ne_hash_const_iterator};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{HashBasicString, string};
 use crate::lib::unordered_set::{
     UnorderedSetBlock, UnorderedSetBuiltinPointerType, UnorderedSetClassType, UnorderedSetMacro, UnorderedSetString,
     UnorderedSetUnionType,
 };
-use crate::lib::utility::PairClassTypeHashConstIterator;
 use crate::src::torque::cfg::Block;
-use crate::src::torque::types::ClassType;
-
-impl UnorderedSetClassType {
-    #[inline]
-    pub unsafe fn insert_class_type(this: *mut Self, __x: *mut *const ClassType) -> PairClassTypeHashConstIterator {
-        PairClassTypeHashConstIterator::from_pair::<__hash_iterator<*mut __hash_node<*const ClassType, *const ClassType>>>(
-            HashTableClassType::__emplace_unique_class_type(&raw mut (*this).__table, __x),
-        )
-    }
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl UnorderedSetBlock {
     #[inline]
     pub unsafe fn find_mut_block(
-        this: *mut Self,
-        __k: *const *mut Block,
-    ) -> __hash_const_iterator<*mut __hash_node<*mut Block, *mut Block>> {
-        __hash_const_iterator::from___hash_node(HashTableBlockBlock::find_mut_3(&raw mut (*this).__table, __k))
+        &self,
+        __k: Ptr<Ptr<Block>>,
+    ) -> __hash_const_iterator<Ptr<__hash_node<Ptr<Block>, Ptr<Block>>>> {
+        __hash_const_iterator::from___hash_node(self.__table.find_mut(__k))
     }
 }
 
 impl UnorderedSetString {
     #[inline]
-    pub unsafe fn find(
-        this: *const Self,
-        __k: *const string,
-    ) -> __hash_const_iterator<*mut __hash_node<string, string>> {
-        <__hash_table<string, HashBasicString, equal_to<string>>>::find_string(&raw const (*this).__table, __k)
+    pub unsafe fn find_string(&self, __k: Ptr<string>) -> __hash_const_iterator<Ptr<__hash_node<string, string>>> {
+        self.__table.find_string(__k)
     }
 
     #[inline]
-    pub unsafe fn contains_string(this: *const Self, __k: *const string) -> bool {
-        ne_hash_const_iterator::<string, string>(Self::find(this, __k), Self::end(this))
+    pub unsafe fn contains_string(&self, __k: Ptr<string>) -> bool {
+        ne_hash_const_iterator::<string, string>(self.find_string(__k), self.end())
     }
 
-    pub unsafe fn construct(this: *mut Self, __il: initializer_list<string>) {
-        (*this).__table = __hash_table::new_2();
+    pub unsafe fn construct_from_string(&self, __il: initializer_list<string>) {
+        self.m().__table = <__hash_table<string, HashBasicString, equal_to<string>>>::new_2();
 
-        Self::insert_copy_with_last(this, __il.begin(), __il.end());
+        self.insert_copy_with_last_string(__il.begin(), __il.end());
     }
 
     #[inline]
-    pub unsafe fn insert_copy_with_last(this: *mut Self, mut __first: *const string, __last: *const string) {
+    pub unsafe fn insert_copy_with_last_string(&self, mut __first: Ptr<string>, __last: Ptr<string>) {
         while __first != __last {
-            __hash_table::__emplace_unique::<*const string, _, string>(&raw mut (*this).__table, __first);
+            self.__table.__emplace_unique_4::<Ptr<string>, string>(__first);
             __first = __first.add(1);
         }
     }
@@ -74,25 +58,25 @@ impl UnorderedSetString {
 
 impl rt::Destroy for UnorderedSetClassType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetClassType) { UnorderedSetClassType::destroy_3(this) }
+    unsafe fn destroy(this: *mut UnorderedSetClassType) { UnorderedSetClassType::destroy_3(&*this) }
 }
 
 impl rt::Destroy for UnorderedSetMacro {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetMacro) { UnorderedSetMacro::destroy_3(this) }
+    unsafe fn destroy(this: *mut UnorderedSetMacro) { UnorderedSetMacro::destroy_3(&*this) }
 }
 
 impl rt::Destroy for UnorderedSetBlock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetBlock) { UnorderedSetBlock::destroy_3(this) }
+    unsafe fn destroy(this: *mut UnorderedSetBlock) { UnorderedSetBlock::destroy_3(&*this) }
 }
 
 impl rt::Destroy for UnorderedSetBuiltinPointerType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetBuiltinPointerType) { UnorderedSetBuiltinPointerType::destroy_4(this) }
+    unsafe fn destroy(this: *mut UnorderedSetBuiltinPointerType) { UnorderedSetBuiltinPointerType::destroy_4(&*this) }
 }
 
 impl rt::Destroy for UnorderedSetUnionType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut UnorderedSetUnionType) { UnorderedSetUnionType::destroy_4(this) }
+    unsafe fn destroy(this: *mut UnorderedSetUnionType) { UnorderedSetUnionType::destroy_4(&*this) }
 }

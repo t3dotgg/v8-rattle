@@ -18,32 +18,30 @@ pub struct TraceBufferRingBufferVtable {
     pub flush: unsafe extern "C" fn(*mut TraceBufferRingBuffer) -> bool,
 }
 
-unsafe extern "C" fn trace_buffer_ring_buffer_vtable_destroy(p0: *mut TraceBufferRingBuffer) {
-    TraceBufferRingBuffer::destroy(p0)
-}
+unsafe extern "C" fn trace_buffer_ring_buffer_vtable_destroy(p0: *mut TraceBufferRingBuffer) { (*p0).destroy() }
 
 unsafe extern "C" fn trace_buffer_ring_buffer_vtable_delete(p0: *mut TraceBufferRingBuffer) {
-    TraceBufferRingBuffer::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn trace_buffer_ring_buffer_vtable_add_trace_event(
     p0: *mut TraceBufferRingBuffer,
     p1: *mut usize,
 ) -> *mut TraceObject {
-    TraceBufferRingBuffer::add_trace_event(p0, p1)
+    let p_ = (*p0).add_trace_event(Ptr::new(p1));
+    p_.raw()
 }
 
 unsafe extern "C" fn trace_buffer_ring_buffer_vtable_get_event_by_handle(
     p0: *mut TraceBufferRingBuffer,
     p1: usize,
 ) -> *mut TraceObject {
-    TraceBufferRingBuffer::get_event_by_handle(p0, p1)
+    let p_ = (*p0).get_event_by_handle(p1);
+    p_.raw()
 }
 
-unsafe extern "C" fn trace_buffer_ring_buffer_vtable_flush(p0: *mut TraceBufferRingBuffer) -> bool {
-    TraceBufferRingBuffer::flush(p0)
-}
+unsafe extern "C" fn trace_buffer_ring_buffer_vtable_flush(p0: *mut TraceBufferRingBuffer) -> bool { (*p0).flush() }
 
 pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRingBufferVtable>,)> =
     rt::Const::new((rt::VTable {
@@ -59,54 +57,55 @@ pub static TRACE_BUFFER_RING_BUFFER_VTABLE: rt::Const<(rt::VTable<TraceBufferRin
     },));
 
 impl TraceBufferRingBuffer {
-    pub unsafe fn flush(this: *mut Self) -> bool {
-        let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
+    pub unsafe fn flush(&self) -> bool {
+        let _guard = rt::scoped(MutexGuard::new(self.mutex.p()));
         // This flushes all the traces stored in the buffer.
-        if !(*this).is_empty {
-            let mut i = Self::next_chunk_index(this, (*this).chunk_index);
+        if !self.is_empty {
+            let mut i = self.next_chunk_index(self.chunk_index);
             loop {
-                let chunk = VectorTraceBufferChunk::index_mut(&raw mut (*this).chunks, i);
-                if (*chunk).to_bool() {
+                let chunk = self.chunks.index_mut(i);
+                if chunk.to_bool() {
                     let mut j: usize = 0;
-                    while j < TraceBufferChunk::size((*chunk).arrow()) {
-                        let object = (*this).trace_writer.arrow();
-                        ((**(object as *const *const TraceWriterVtable)).append_trace_event)(
-                            object,
-                            TraceBufferChunk::get_event_at((*chunk).arrow(), j),
+                    while j < chunk.size() {
+                        let object = self.trace_writer.arrow();
+                        ((*object.cast::<Ptr<TraceWriterVtable>>()).append_trace_event)(
+                            object.raw(),
+                            chunk.get_event_at(j).raw(),
                         );
                         j += 1;
                     }
                 }
-                if i == (*this).chunk_index {
+                if i == self.chunk_index {
                     break;
                 }
-                i = Self::next_chunk_index(this, i);
+                i = self.next_chunk_index(i);
             }
         }
-        let object = (*this).trace_writer.arrow();
-        ((**(object as *const *const TraceWriterVtable)).flush)(object);
+        let object = self.trace_writer.arrow();
+        ((*object.cast::<Ptr<TraceWriterVtable>>()).flush)(object.raw());
         // This resets the trace buffer.
-        (*this).is_empty = true;
+        self.m().is_empty = true;
         true
     }
 }
 
 pub unsafe fn trace_buffer_chunk_construct_for_cxx(i0: usize, i1: usize) -> usize {
-    TraceBufferChunk::construct(i0 as *mut TraceBufferChunk, i1 as u32);
+    TraceBufferChunk::construct(rt::this(Ptr::new(i0 as *mut TraceBufferChunk)), i1 as u32);
     0
 }
 
 pub unsafe fn trace_buffer_chunk_reset_for_cxx(i0: usize, i1: usize) -> usize {
-    TraceBufferChunk::reset(i0 as *mut TraceBufferChunk, i1 as u32);
+    TraceBufferChunk::reset(rt::this(Ptr::new(i0 as *mut TraceBufferChunk)), i1 as u32);
     0
 }
 
 pub unsafe fn trace_buffer_chunk_add_trace_event_for_cxx(i0: usize, i1: usize) -> usize {
-    let r = TraceBufferChunk::add_trace_event(i0 as *mut TraceBufferChunk, i1 as *mut usize);
-    r as usize
+    let r =
+        TraceBufferChunk::add_trace_event(rt::this(Ptr::new(i0 as *mut TraceBufferChunk)), Ptr::new(i1 as *mut usize));
+    r.raw() as usize
 }
 
 pub unsafe fn trace_buffer_create_trace_buffer_ring_buffer_for_cxx(i0: usize, i1: usize) -> usize {
-    let r = TraceBuffer::create_trace_buffer_ring_buffer(i0 as usize, i1 as *mut TraceWriter);
-    r as usize
+    let r = TraceBuffer::create_trace_buffer_ring_buffer(i0 as usize, Ptr::new(i1 as *mut TraceWriter));
+    r.raw() as usize
 }

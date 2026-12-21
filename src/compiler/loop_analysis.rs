@@ -4,12 +4,11 @@
 //
 // From src/compiler/loop-analysis.cc, src/compiler/loop-analysis.h
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
+use crate::lib::iterator;
 use crate::lib::algorithm::count;
 use crate::lib::deque::DequeRecyclingZoneAllocator;
 use crate::lib::hash_table::{__hash_const_iterator, __hash_node, ne_hash_const_iterator};
-use crate::lib::iterator::{begin_const, end_const};
 use crate::lib::memory::allocator;
 use crate::lib::unordered_set::UnorderedSetNodeZoneAllocator;
 use crate::lib::vector::vector;
@@ -20,18 +19,18 @@ use crate::src::codegen::tick_counter::TickCounter;
 use crate::src::compiler::all_nodes::AllNodes;
 use crate::src::compiler::common_operator::RelocatablePtrConstantInfo;
 use crate::src::compiler::compiler_source_position_table::{SourcePositionTable, SourcePositionTableScope};
-use crate::src::compiler::node::{InputEdges, InputEdgesIterator, Node, UseEdgesIterator, UsesConstIterator};
+use crate::src::compiler::node::Node;
 use crate::src::compiler::node_marker::NodeMarker;
 use crate::src::compiler::node_origin_table::{NodeOriginTable, NodeOriginTableScope};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
-use crate::src::compiler::operator::{OpEqualTo, OpHash, Operator, op_parameter};
+use crate::src::compiler::operator::{OpEqualTo, OpHash, op_parameter};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::flags::flags::FlagValues;
-use crate::src::heap::memory_pool::Ctor;
 use crate::src::utils::utils::printf;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{IntVector, NodeDeque, NodeVector, ZoneUnorderedSetNode, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::compiler::opcodes::IrOpcode};
 
@@ -43,8 +42,8 @@ pub const ASSUMED_LOOP_ENTRY_INDEX: i32 = 0;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopTree {
-    pub zone: *mut Zone,
-    pub outer_loops: ZoneVector<*mut LoopTreeLoop>,
+    pub zone: Ptr<Zone>,
+    pub outer_loops: ZoneVector<Ptr<LoopTreeLoop>>,
     pub all_loops: ZoneVector<LoopTreeLoop>,
     pub node_to_loop_num: IntVector,
     pub loop_nodes: NodeVector,
@@ -55,9 +54,9 @@ pub struct LoopTree {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopTreeLoop {
-    pub parent: *mut LoopTreeLoop,
+    pub parent: Ptr<LoopTreeLoop>,
     pub depth: i32,
-    pub children: ZoneVector<*mut LoopTreeLoop>,
+    pub children: ZoneVector<Ptr<LoopTreeLoop>>,
     pub header_start: i32,
     pub body_start: i32,
     pub exits_start: i32,
@@ -66,27 +65,27 @@ pub struct LoopTreeLoop {
 
 impl LoopTreeLoop {
     #[inline]
-    pub unsafe fn parent(this: *const Self) -> *mut Self { (*this).parent }
+    pub unsafe fn parent(&self) -> Ptr<Self> { self.parent }
 
     #[inline]
-    pub unsafe fn children(this: *const Self) -> *const ZoneVector<*mut Self> { &raw const (*this).children }
+    pub unsafe fn children(&self) -> Ptr<ZoneVector<Ptr<Self>>> { self.children.p() }
 
     #[inline]
-    pub unsafe fn header_size(this: *const Self) -> u32 { (*this).body_start.wrapping_sub((*this).header_start) as u32 }
+    pub unsafe fn header_size(&self) -> u32 { self.body_start.wrapping_sub(self.header_start) as u32 }
 
     #[inline]
-    pub unsafe fn body_size(this: *const Self) -> u32 { (*this).exits_start.wrapping_sub((*this).body_start) as u32 }
+    pub unsafe fn body_size(&self) -> u32 { self.exits_start.wrapping_sub(self.body_start) as u32 }
 
     #[inline]
-    pub unsafe fn total_size(this: *const Self) -> u32 { (*this).exits_end.wrapping_sub((*this).header_start) as u32 }
+    pub unsafe fn total_size(&self) -> u32 { self.exits_end.wrapping_sub(self.header_start) as u32 }
 
     #[inline]
-    pub unsafe fn depth(this: *const Self) -> u32 { (*this).depth as u32 }
+    pub unsafe fn depth(&self) -> u32 { self.depth as u32 }
 
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self {
         Self {
-            parent: ptr::null_mut(),
+            parent: Ptr::null(),
             depth: 0,
             children: ZoneVector::new(zone),
             header_start: -1,
@@ -99,108 +98,106 @@ impl LoopTreeLoop {
 
 impl LoopTree {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, num_nodes: usize, zone: *mut Zone) {
-        (*this).zone = zone;
-        (*this).outer_loops = ZoneVector::new(zone);
-        (*this).all_loops = ZoneVector::new(zone);
-        (*this).node_to_loop_num = IntVector::with_size_and_def(num_nodes as i32 as usize, -1, zone);
-        (*this).loop_nodes = NodeVector::new(zone);
+    pub unsafe fn construct(&self, num_nodes: usize, zone: Ptr<Zone>) {
+        self.m().zone = zone;
+        self.m().outer_loops = ZoneVector::<Ptr<LoopTreeLoop>>::new(zone);
+        self.m().all_loops = ZoneVector::<LoopTreeLoop>::new(zone);
+        self.m().node_to_loop_num = IntVector::with_size_and_def(num_nodes as i32 as usize, -1, zone);
+        self.m().loop_nodes = NodeVector::new(zone);
     }
 }
 
 impl LoopTreeLoop {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).parent = (*other).parent;
-        (*this).depth = (*other).depth;
-        ZoneVector::construct_move(&raw mut (*this).children, &raw mut (*other).children);
-        (*this).header_start = (*other).header_start;
-        (*this).body_start = (*other).body_start;
-        (*this).exits_start = (*other).exits_start;
-        (*this).exits_end = (*other).exits_end;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().parent = other.parent;
+        self.m().depth = other.depth;
+        self.children.construct_move(other.children.p());
+        self.m().header_start = other.header_start;
+        self.m().body_start = other.body_start;
+        self.m().exits_start = other.exits_start;
+        self.m().exits_end = other.exits_end;
     }
 }
 
 impl LoopTree {
     /// Return the innermost nested loop, if any, that contains {node}.
     #[inline]
-    pub unsafe fn containing_loop(this: *mut Self, node: *mut Node) -> *mut LoopTreeLoop {
-        if Node::id(node) as usize >= IntVector::size(&raw const (*this).node_to_loop_num) {
-            return ptr::null_mut();
+    pub unsafe fn containing_loop(&self, node: Ptr<Node>) -> Ptr<LoopTreeLoop> {
+        if node.id() as usize >= self.node_to_loop_num.size() {
+            return Ptr::null();
         }
-        let num = *IntVector::index_mut(&raw mut (*this).node_to_loop_num, Node::id(node) as usize);
-        if num > 0 { ZoneVector::index_mut(&raw mut (*this).all_loops, (num - 1) as usize) } else { ptr::null_mut() }
+        let num = *self.node_to_loop_num.index_mut(node.id() as usize);
+        if num > 0 { self.all_loops.index_mut((num - 1) as usize) } else { Ptr::null() }
     }
 
     /// Check if the {loop} contains the {node}, either directly or by containing
     /// a nested loop that contains {node}.
     #[inline]
-    pub unsafe fn contains(this: *mut Self, loop_: *const LoopTreeLoop, node: *mut Node) -> bool {
-        let mut c = Self::containing_loop(this, node);
+    pub unsafe fn contains(&self, loop_: Ptr<LoopTreeLoop>, node: Ptr<Node>) -> bool {
+        let mut c = self.containing_loop(node);
         while !c.is_null() {
-            if c as *const LoopTreeLoop == loop_ {
+            if c == loop_ {
                 return true;
             }
-            c = (*c).parent;
+            c = c.parent;
         }
         false
     }
 
     /// Return the list of outer loops.
     #[inline]
-    pub unsafe fn outer_loops(this: *const Self) -> *const ZoneVector<*mut LoopTreeLoop> {
-        &raw const (*this).outer_loops
-    }
+    pub unsafe fn outer_loops(&self) -> Ptr<ZoneVector<Ptr<LoopTreeLoop>>> { self.outer_loops.p() }
 
     /// Return the unique loop number for a given loop. Loop numbers start at {1}.
     #[inline]
-    pub unsafe fn loop_num(this: *const Self, loop_: *const LoopTreeLoop) -> i32 {
-        1i32.wrapping_add(rt::ptr_diff(loop_, ZoneVector::index(&raw const (*this).all_loops, 0)) as i32)
+    pub unsafe fn loop_num(&self, loop_: Ptr<LoopTreeLoop>) -> i32 {
+        1i32.wrapping_add(rt::ptr_diff(loop_, self.all_loops.index(0)) as i32)
     }
 
     /// Return a range which can iterate over the header nodes of {loop}.
     #[inline]
-    pub unsafe fn header_nodes(this: *mut Self, loop_: *const LoopTreeLoop) -> iterator_range<*mut *mut Node> {
+    pub unsafe fn header_nodes(&self, loop_: Ptr<LoopTreeLoop>) -> iterator_range<Ptr<Ptr<Node>>> {
         iterator_range::with_begin(
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).header_start as isize),
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).body_start as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.header_start as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.body_start as isize),
         )
     }
 
     /// Return a range which can iterate over the body nodes of {loop}.
     #[inline]
-    pub unsafe fn body_nodes(this: *mut Self, loop_: *const LoopTreeLoop) -> iterator_range<*mut *mut Node> {
+    pub unsafe fn body_nodes(&self, loop_: Ptr<LoopTreeLoop>) -> iterator_range<Ptr<Ptr<Node>>> {
         iterator_range::with_begin(
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).body_start as isize),
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).exits_start as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.body_start as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.exits_start as isize),
         )
     }
 
     /// Return a range which can iterate over the body nodes of {loop}.
     #[inline]
-    pub unsafe fn exit_nodes(this: *mut Self, loop_: *const LoopTreeLoop) -> iterator_range<*mut *mut Node> {
+    pub unsafe fn exit_nodes(&self, loop_: Ptr<LoopTreeLoop>) -> iterator_range<Ptr<Ptr<Node>>> {
         iterator_range::with_begin(
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).exits_start as isize),
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).exits_end as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.exits_start as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.exits_end as isize),
         )
     }
 
     /// Return a range which can iterate over the nodes of {loop}.
     #[inline]
-    pub unsafe fn loop_nodes(this: *mut Self, loop_: *const LoopTreeLoop) -> iterator_range<*mut *mut Node> {
+    pub unsafe fn loop_nodes(&self, loop_: Ptr<LoopTreeLoop>) -> iterator_range<Ptr<Ptr<Node>>> {
         iterator_range::with_begin(
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).header_start as isize),
-            NodeVector::index_mut(&raw mut (*this).loop_nodes, 0).offset((*loop_).exits_end as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.header_start as isize),
+            self.loop_nodes.index_mut(0).offset(loop_.exits_end as isize),
         )
     }
 
     /// Return the node that represents the control, i.e. the loop node itself.
     #[inline]
-    pub unsafe fn get_loop_control(this: *mut Self, loop_: *const LoopTreeLoop) -> *mut Node {
+    pub unsafe fn get_loop_control(&self, loop_: Ptr<LoopTreeLoop>) -> Ptr<Node> {
         // TODO(turbofan): make the loop control node always first?
-        let range = Self::header_nodes(this, loop_);
-        for node in rt::values(range.begin(), range.end()) {
-            if matches!(Node::opcode(node), IrOpcodeValue::Loop) {
+        let range = self.header_nodes(loop_);
+        for node in rt::values(range.begin_2(), range.end_2()) {
+            if matches!(node.opcode(), IrOpcodeValue::Loop) {
                 return node;
             }
         }
@@ -208,25 +205,23 @@ impl LoopTree {
     }
 
     #[inline]
-    pub unsafe fn new_loop(this: *mut Self) -> *mut LoopTreeLoop {
-        ZoneVector::push_back_3(&raw mut (*this).all_loops, &mut LoopTreeLoop::new((*this).zone));
-        let result = ZoneVector::back_mut(&raw mut (*this).all_loops);
+    pub unsafe fn new_loop(&self) -> Ptr<LoopTreeLoop> {
+        self.all_loops.push_back_loop_tree_loop(Ptr::to(&mut LoopTreeLoop::new(self.zone)));
+        let result = self.all_loops.back_mut();
         result
     }
 
     #[inline]
-    pub unsafe fn set_parent(this: *mut Self, parent: *mut LoopTreeLoop, child: *mut LoopTreeLoop) {
+    pub unsafe fn set_parent(&self, parent: Ptr<LoopTreeLoop>, child: Ptr<LoopTreeLoop>) {
         if !parent.is_null() {
-            ZoneVector::push_back_copy(&raw mut (*parent).children, &raw const child);
-            (*child).parent = parent;
-            (*child).depth = (*parent).depth.wrapping_add(1);
+            parent.children.push_back_copy(child.p());
+            child.m().parent = parent;
+            child.m().depth = parent.depth.wrapping_add(1);
         } else {
-            ZoneVector::push_back_copy(&raw mut (*this).outer_loops, &raw const child);
+            self.outer_loops.push_back_copy(child.p());
         }
     }
 }
-
-rt::forward!(LoopTreeLoop as Ctor<*mut LoopTreeLoop, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -248,7 +243,7 @@ pub struct NodeCopier {
     /// Maps a node to its index in the {copies} vector.
     pub node_map: NodeMarker<usize>,
     /// The vector which contains the mapped nodes.
-    pub copies: *mut NodeVector,
+    pub copies: Ptr<NodeVector>,
     /// How many copies of the nodes should be generated.
     pub copy_count: u32,
 }
@@ -259,112 +254,95 @@ impl NodeCopier {
     /// {p}: A vector that holds the original nodes and all copies.
     /// {copy_count}: How many times the nodes should be copied.
     #[inline]
-    pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, max: u32, p: *mut NodeVector, copy_count: u32) {
-        NodeMarker::construct(&raw mut (*this).node_map, graph, max);
-        (*this).copies = p;
-        (*this).copy_count = copy_count;
+    pub unsafe fn construct(&self, graph: Ptr<TFGraph>, max: u32, p: Ptr<NodeVector>, copy_count: u32) {
+        self.node_map.construct(graph, max);
+        self.m().copies = p;
+        self.m().copy_count = copy_count;
         rt::dcheck!(copy_count > 0);
     }
 
     /// Helper version of {map} for one copy.
     #[inline(always)]
-    pub unsafe fn map(this: *mut Self, node: *mut Node) -> *mut Node { Self::map_with_copy_index(this, node, 0) }
+    pub unsafe fn map(&self, node: Ptr<Node>) -> Ptr<Node> { self.map_with_copy_index(node, 0) }
 
     #[inline]
     pub unsafe fn copy_nodes_hash_node(
-        this: *mut Self,
-        graph: *mut TFGraph,
-        tmp_zone_: *mut Zone,
-        dead: *mut Node,
-        nodes: iterator_range<__hash_const_iterator<*mut __hash_node<*mut Node, *mut Node>>>,
-        source_positions: *mut SourcePositionTable,
-        node_origins: *mut NodeOriginTable,
+        &self,
+        graph: Ptr<TFGraph>,
+        tmp_zone_: Ptr<Zone>,
+        dead: Ptr<Node>,
+        nodes: iterator_range<__hash_const_iterator<Ptr<__hash_node<Ptr<Node>, Ptr<Node>>>>>,
+        source_positions: Ptr<SourcePositionTable>,
+        node_origins: Ptr<NodeOriginTable>,
     ) {
         // Copy all the nodes first.
-        let mut begin = nodes.begin();
-        let end = nodes.end();
+        let begin = nodes.begin_2();
+        let end = nodes.end_2();
         while ne_hash_const_iterator(begin, end) {
             {
                 let original = *begin.deref();
                 let _position = rt::scoped(SourcePositionTableScope::new(
                     source_positions,
-                    SourcePositionTable::get_source_position(source_positions, original),
+                    source_positions.get_source_position(original),
                 ));
-                let _origin_scope =
-                    rt::scoped(NodeOriginTableScope::new(node_origins, c"copy nodes".as_ptr(), original));
-                NodeMarker::<usize>::set(
-                    &raw mut (*this).node_map,
-                    original,
-                    NodeVector::size((*this).copies).wrapping_add(1),
-                );
-                NodeVector::push_back_copy((*this).copies, &raw const original);
-                for _ in 0..(*this).copy_count {
-                    let copy = TFGraph::clone_node(graph, original);
-                    NodeVector::push_back_copy((*this).copies, &raw const copy);
+                let _origin_scope = rt::scoped(NodeOriginTableScope::new(node_origins, c"copy nodes".p(), original));
+                self.node_map.set(original, self.copies.size().wrapping_add(1));
+                self.copies.push_back_copy(original.p());
+                for _ in 0..self.copy_count {
+                    let copy = graph.clone_node(original);
+                    self.copies.push_back_copy(copy.p());
                 }
             }
-            __hash_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         // Fix inputs of the copies.
-        let mut begin_2 = nodes.begin();
-        let end_2 = nodes.end();
+        let begin_2 = nodes.begin_2();
+        let end_2 = nodes.end_2();
         while ne_hash_const_iterator(begin_2, end_2) {
             let original = *begin_2.deref();
-            for copy_index in 0..(*this).copy_count {
-                let copy = Self::map_with_copy_index(this, original, copy_index);
+            for copy_index in 0..self.copy_count {
+                let copy = self.map_with_copy_index(original, copy_index);
                 let mut i: i32 = 0;
-                while i < Node::input_count(copy) {
-                    Node::replace_input(
-                        copy,
-                        i,
-                        Self::map_with_copy_index(this, Node::input_at(original, i), copy_index),
-                    );
+                while i < copy.input_count() {
+                    copy.replace_input(i, self.map_with_copy_index(original.input_at(i), copy_index));
                     i += 1;
                 }
             }
-            __hash_const_iterator::inc(&raw mut begin_2);
+            begin_2.inc();
         }
     }
 
     #[inline]
     pub unsafe fn copy_nodes_ptr(
-        this: *mut Self,
-        graph: *mut TFGraph,
-        tmp_zone_: *mut Zone,
-        dead: *mut Node,
-        nodes: iterator_range<*mut *mut Node>,
-        source_positions: *mut SourcePositionTable,
-        node_origins: *mut NodeOriginTable,
+        &self,
+        graph: Ptr<TFGraph>,
+        tmp_zone_: Ptr<Zone>,
+        dead: Ptr<Node>,
+        nodes: iterator_range<Ptr<Ptr<Node>>>,
+        source_positions: Ptr<SourcePositionTable>,
+        node_origins: Ptr<NodeOriginTable>,
     ) {
         // Copy all the nodes first.
-        for original in rt::values(nodes.begin(), nodes.end()) {
+        for original in rt::values(nodes.begin_2(), nodes.end_2()) {
             let _position = rt::scoped(SourcePositionTableScope::new(
                 source_positions,
-                SourcePositionTable::get_source_position(source_positions, original),
+                source_positions.get_source_position(original),
             ));
-            let _origin_scope = rt::scoped(NodeOriginTableScope::new(node_origins, c"copy nodes".as_ptr(), original));
-            NodeMarker::<usize>::set(
-                &raw mut (*this).node_map,
-                original,
-                NodeVector::size((*this).copies).wrapping_add(1),
-            );
-            NodeVector::push_back_copy((*this).copies, &raw const original);
-            for _ in 0..(*this).copy_count {
-                let copy = TFGraph::clone_node(graph, original);
-                NodeVector::push_back_copy((*this).copies, &raw const copy);
+            let _origin_scope = rt::scoped(NodeOriginTableScope::new(node_origins, c"copy nodes".p(), original));
+            self.node_map.set(original, self.copies.size().wrapping_add(1));
+            self.copies.push_back_copy(original.p());
+            for _ in 0..self.copy_count {
+                let copy = graph.clone_node(original);
+                self.copies.push_back_copy(copy.p());
             }
         }
         // Fix inputs of the copies.
-        for original in rt::values(nodes.begin(), nodes.end()) {
-            for copy_index in 0..(*this).copy_count {
-                let copy = Self::map_with_copy_index(this, original, copy_index);
+        for original in rt::values(nodes.begin_2(), nodes.end_2()) {
+            for copy_index in 0..self.copy_count {
+                let copy = self.map_with_copy_index(original, copy_index);
                 let mut i: i32 = 0;
-                while i < Node::input_count(copy) {
-                    Node::replace_input(
-                        copy,
-                        i,
-                        Self::map_with_copy_index(this, Node::input_at(original, i), copy_index),
-                    );
+                while i < copy.input_count() {
+                    copy.replace_input(i, self.map_with_copy_index(original.input_at(i), copy_index));
                     i += 1;
                 }
             }
@@ -376,9 +354,9 @@ impl NodeCopier {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeInfo {
-    pub node: *mut Node,
+    pub node: Ptr<Node>,
     /// link in chaining loop members
-    pub next: *mut NodeInfo,
+    pub next: Ptr<NodeInfo>,
     pub backwards_visited: bool,
 }
 
@@ -386,11 +364,11 @@ pub struct NodeInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TempLoopInfo {
-    pub header: *mut Node,
-    pub header_list: *mut NodeInfo,
-    pub exit_list: *mut NodeInfo,
-    pub body_list: *mut NodeInfo,
-    pub loop_: *mut LoopTreeLoop,
+    pub header: Ptr<Node>,
+    pub header_list: Ptr<NodeInfo>,
+    pub exit_list: Ptr<NodeInfo>,
+    pub body_list: Ptr<NodeInfo>,
+    pub loop_: Ptr<LoopTreeLoop>,
 }
 
 /// Encapsulation of the loop finding algorithm.
@@ -412,117 +390,112 @@ pub struct TempLoopInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopFinderImpl {
-    pub zone: *mut Zone,
-    pub end: *mut Node,
+    pub zone: Ptr<Zone>,
+    pub end: Ptr<Node>,
     pub queue: NodeDeque,
     pub queued: NodeMarker<bool>,
     pub info: ZoneVector<NodeInfo>,
     pub loops: ZoneVector<TempLoopInfo>,
     pub loop_num: IntVector,
-    pub loop_tree: *mut LoopTree,
+    pub loop_tree: Ptr<LoopTree>,
     pub loops_found: i32,
     pub width: i32,
-    pub backward: *mut u32,
-    pub forward: *mut u32,
-    pub tick_counter: *mut TickCounter,
+    pub backward: Ptr<u32>,
+    pub forward: Ptr<u32>,
+    pub tick_counter: Ptr<TickCounter>,
 }
 
 impl LoopFinderImpl {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { NodeDeque::destroy::<64, 64>(&raw mut (*this).queue); }
+    pub unsafe fn destroy(&self) { self.queue.destroy::<64, 64>(); }
 
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        graph: *mut TFGraph,
-        loop_tree: *mut LoopTree,
-        tick_counter: *mut TickCounter,
-        zone: *mut Zone,
+        &self,
+        graph: Ptr<TFGraph>,
+        loop_tree: Ptr<LoopTree>,
+        tick_counter: Ptr<TickCounter>,
+        zone: Ptr<Zone>,
     ) {
-        (*this).zone = zone;
-        (*this).end = TFGraph::end(graph);
-        (*this).queue = NodeDeque::new(zone);
-        NodeMarker::construct(&raw mut (*this).queued, graph, 2);
-        (*this).info = ZoneVector::with_size_and_def(
-            TFGraph::node_count(graph),
-            NodeInfo { node: ptr::null_mut(), next: ptr::null_mut(), backwards_visited: false },
+        self.m().zone = zone;
+        self.m().end = graph.end();
+        self.m().queue = NodeDeque::new(zone);
+        self.queued.construct(graph, 2);
+        self.m().info = ZoneVector::with_size_and_def(
+            graph.node_count(),
+            NodeInfo { node: Ptr::null(), next: Ptr::null(), backwards_visited: false },
             zone,
         );
-        (*this).loops = ZoneVector::new(zone);
-        (*this).loop_num = IntVector::with_size_and_def(TFGraph::node_count(graph), -1, zone);
-        (*this).loop_tree = loop_tree;
-        (*this).loops_found = 0;
-        (*this).width = 0;
-        (*this).backward = ptr::null_mut();
-        (*this).forward = ptr::null_mut();
-        (*this).tick_counter = tick_counter;
+        self.m().loops = ZoneVector::<TempLoopInfo>::new(zone);
+        self.m().loop_num = IntVector::with_size_and_def(graph.node_count(), -1, zone);
+        self.m().loop_tree = loop_tree;
+        self.m().loops_found = 0;
+        self.m().width = 0;
+        self.m().backward = Ptr::null();
+        self.m().forward = Ptr::null();
+        self.m().tick_counter = tick_counter;
     }
 
     #[inline]
-    pub unsafe fn run(this: *mut Self) {
-        Self::propagate_backward(this);
-        Self::propagate_forward(this);
-        Self::finish_loop_tree(this);
+    pub unsafe fn run(&self) {
+        self.propagate_backward();
+        self.propagate_forward();
+        self.finish_loop_tree();
     }
 
     #[inline]
-    pub unsafe fn print(this: *mut Self) {
+    pub unsafe fn print(&self) {
         // Print out the results.
-        for ni in rt::each(ZoneVector::begin_mut(&raw mut (*this).info), ZoneVector::end_mut(&raw mut (*this).info)) {
-            if (*ni).node.is_null() {
+        for ni in rt::each(self.info.begin_mut(), self.info.end_mut()) {
+            if ni.node.is_null() {
                 continue;
             }
             let mut i: i32 = 1;
-            while i <= (*this).loops_found {
-                let index = (Node::id((*ni).node) as i32).wrapping_mul((*this).width).wrapping_add(i >> 5);
-                let marked_forward = (*(*this).forward.offset(index as isize) & (1 << (i & 0x1F))) != 0;
-                let marked_backward = (*(*this).backward.offset(index as isize) & (1 << (i & 0x1F))) != 0;
+            while i <= self.loops_found {
+                let index = (ni.node.id() as i32).wrapping_mul(self.width).wrapping_add(i >> 5);
+                let marked_forward = (*self.forward.offset(index as isize) & (1 << (i & 0x1F))) != 0;
+                let marked_backward = (*self.backward.offset(index as isize) & (1 << (i & 0x1F))) != 0;
                 if marked_forward && marked_backward {
-                    printf(c"X".as_ptr(), rt::va!());
+                    printf(c"X".p(), rt::va!());
                 } else if marked_forward {
-                    printf(c">".as_ptr(), rt::va!());
+                    printf(c">".p(), rt::va!());
                 } else if marked_backward {
-                    printf(c"<".as_ptr(), rt::va!());
+                    printf(c"<".p(), rt::va!());
                 } else {
-                    printf(c" ".as_ptr(), rt::va!());
+                    printf(c" ".p(), rt::va!());
                 }
                 i = i.wrapping_add(1);
             }
-            printf(c" #%d:%s\n".as_ptr(), rt::va!(Node::id((*ni).node), Operator::mnemonic(Node::op((*ni).node))));
+            printf(c" #%d:%s\n".p(), rt::va!(ni.node.id(), ni.node.op().mnemonic()));
         }
         let mut i: i32 = 0;
-        for li in rt::each(ZoneVector::begin_mut(&raw mut (*this).loops), ZoneVector::end_mut(&raw mut (*this).loops)) {
-            printf(c"Loop %d headed at #%d\n".as_ptr(), rt::va!(i, Node::id((*li).header)));
+        for li in rt::each(self.loops.begin_mut(), self.loops.end_mut()) {
+            printf(c"Loop %d headed at #%d\n".p(), rt::va!(i, li.header.id()));
             i = i.wrapping_add(1);
         }
-        for loop_ in rt::values(
-            ZoneVector::begin_mut(&raw mut (*(*this).loop_tree).outer_loops),
-            ZoneVector::end_mut(&raw mut (*(*this).loop_tree).outer_loops),
-        ) {
-            Self::print_loop(this, loop_);
+        for loop_ in rt::values(self.loop_tree.outer_loops.begin_mut(), self.loop_tree.outer_loops.end_mut()) {
+            self.print_loop(loop_);
         }
     }
 
     #[inline]
-    pub unsafe fn num_nodes(this: *mut Self) -> i32 {
-        IntVector::size(&raw const (*(*this).loop_tree).node_to_loop_num) as i32
-    }
+    pub unsafe fn num_nodes(&self) -> i32 { self.loop_tree.node_to_loop_num.size() as i32 }
 
     /// Tb = Tb | (Fb - loop_filter)
     #[inline]
-    pub unsafe fn propagate_backward_marks(this: *mut Self, from: *mut Node, to: *mut Node, loop_filter: i32) -> bool {
+    pub unsafe fn propagate_backward_marks(&self, from: Ptr<Node>, to: Ptr<Node>, loop_filter: i32) -> bool {
         if from == to {
             return false;
         }
-        let fp = (*this).backward.offset(Node::id(from).wrapping_mul((*this).width as u32) as isize);
-        let tp = (*this).backward.offset(Node::id(to).wrapping_mul((*this).width as u32) as isize);
+        let fp = self.backward.offset(from.id().wrapping_mul(self.width as u32) as isize);
+        let tp = self.backward.offset(to.id().wrapping_mul(self.width as u32) as isize);
         let mut change = false;
         let mut i: i32 = 0;
-        while i < (*this).width {
+        while i < self.width {
             let mask: u32 = if i == loop_filter >> 5 { !(1 << (loop_filter & 0x1F)) } else { 0xFFFFFFFF };
             let prev = *tp.offset(i as isize);
             let next = prev | (*fp.offset(i as isize) & mask);
-            *tp.offset(i as isize) = next;
+            *tp.offset(i as isize).m() = next;
             if !change && prev != next {
                 change = true;
             }
@@ -533,44 +506,42 @@ impl LoopFinderImpl {
 
     /// Tb = Tb | B
     #[inline]
-    pub unsafe fn set_backward_mark(this: *mut Self, to: *mut Node, loop_num: i32) -> bool {
-        let tp = (*this)
-            .backward
-            .offset(Node::id(to).wrapping_mul((*this).width as u32).wrapping_add((loop_num >> 5) as u32) as isize);
+    pub unsafe fn set_backward_mark(&self, to: Ptr<Node>, loop_num: i32) -> bool {
+        let tp =
+            self.backward.offset(to.id().wrapping_mul(self.width as u32).wrapping_add((loop_num >> 5) as u32) as isize);
         let prev = *tp.add(0);
         let next = prev | (1 << (loop_num & 0x1F));
-        *tp.add(0) = next;
+        *tp.add(0).m() = next;
         next != prev
     }
 
     /// Tf = Tf | B
     #[inline]
-    pub unsafe fn set_forward_mark(this: *mut Self, to: *mut Node, loop_num: i32) -> bool {
-        let tp = (*this)
-            .forward
-            .offset(Node::id(to).wrapping_mul((*this).width as u32).wrapping_add((loop_num >> 5) as u32) as isize);
+    pub unsafe fn set_forward_mark(&self, to: Ptr<Node>, loop_num: i32) -> bool {
+        let tp =
+            self.forward.offset(to.id().wrapping_mul(self.width as u32).wrapping_add((loop_num >> 5) as u32) as isize);
         let prev = *tp.add(0);
         let next = prev | (1 << (loop_num & 0x1F));
-        *tp.add(0) = next;
+        *tp.add(0).m() = next;
         next != prev
     }
 
     /// Tf = Tf | (Ff & Tb)
     #[inline]
-    pub unsafe fn propagate_forward_marks(this: *mut Self, from: *mut Node, to: *mut Node) -> bool {
+    pub unsafe fn propagate_forward_marks(&self, from: Ptr<Node>, to: Ptr<Node>) -> bool {
         if from == to {
             return false;
         }
         let mut change = false;
-        let findex = (Node::id(from) as i32).wrapping_mul((*this).width);
-        let tindex = (Node::id(to) as i32).wrapping_mul((*this).width);
+        let findex = (from.id() as i32).wrapping_mul(self.width);
+        let tindex = (to.id() as i32).wrapping_mul(self.width);
         let mut i: i32 = 0;
-        while i < (*this).width {
-            let marks = *(*this).backward.offset(tindex.wrapping_add(i) as isize)
-                & *(*this).forward.offset(findex.wrapping_add(i) as isize);
-            let prev = *(*this).forward.offset(tindex.wrapping_add(i) as isize);
+        while i < self.width {
+            let marks = *self.backward.offset(tindex.wrapping_add(i) as isize)
+                & *self.forward.offset(findex.wrapping_add(i) as isize);
+            let prev = *self.forward.offset(tindex.wrapping_add(i) as isize);
             let next = prev | marks;
-            *(*this).forward.offset(tindex.wrapping_add(i) as isize) = next;
+            *self.forward.offset(tindex.wrapping_add(i) as isize).m() = next;
             if !change && prev != next {
                 change = true;
             }
@@ -580,66 +551,61 @@ impl LoopFinderImpl {
     }
 
     #[inline]
-    pub unsafe fn is_in_loop(this: *mut Self, node: *mut Node, loop_num: i32) -> bool {
-        let offset = (Node::id(node) as i32).wrapping_mul((*this).width).wrapping_add(loop_num >> 5);
-        (*(*this).backward.offset(offset as isize)
-            & *(*this).forward.offset(offset as isize)
-            & (1 << (loop_num & 0x1F)))
-            != 0
+    pub unsafe fn is_in_loop(&self, node: Ptr<Node>, loop_num: i32) -> bool {
+        let offset = (node.id() as i32).wrapping_mul(self.width).wrapping_add(loop_num >> 5);
+        (*self.backward.offset(offset as isize) & *self.forward.offset(offset as isize) & (1 << (loop_num & 0x1F))) != 0
     }
 
     /// Propagate marks backward from loop headers.
     #[inline]
-    pub unsafe fn propagate_backward(this: *mut Self) {
-        Self::resize_backward_marks(this);
-        Self::set_backward_mark(this, (*this).end, 0);
-        Self::queue(this, (*this).end);
-        while !DequeRecyclingZoneAllocator::empty(&raw const (*this).queue.base) {
-            TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
-            let node = *DequeRecyclingZoneAllocator::front::<64>(&raw mut (*this).queue.base);
-            (*Self::info(this, node)).backwards_visited = true;
-            DequeRecyclingZoneAllocator::pop_front::<64>(&raw mut (*this).queue.base);
-            NodeMarker::<bool>::set(&raw mut (*this).queued, node, false);
+    pub unsafe fn propagate_backward(&self) {
+        self.resize_backward_marks();
+        self.set_backward_mark(self.end, 0);
+        self.queue(self.end);
+        while !DequeRecyclingZoneAllocator::<Ptr<Node>>::empty(&self.queue) {
+            self.tick_counter.tick_and_maybe_enter_safepoint();
+            let node = *DequeRecyclingZoneAllocator::<Ptr<Node>>::front::<64>(&self.queue);
+            self.info(node).m().backwards_visited = true;
+            DequeRecyclingZoneAllocator::<Ptr<Node>>::pop_front::<64>(&self.queue);
+            self.queued.set(node, false);
             let mut loop_num: i32 = -1;
             // Setup loop headers first.
-            if matches!(Node::opcode(node), IrOpcodeValue::Loop) {
+            if matches!(node.opcode(), IrOpcodeValue::Loop) {
                 // found the loop node first.
-                loop_num = Self::create_loop_info(this, node);
+                loop_num = self.create_loop_info(node);
             } else if NodeProperties::is_phi(node) {
                 // found a phi first.
-                let merge = Node::input_at(node, Node::input_count(node).wrapping_sub(1));
-                if matches!(Node::opcode(merge), IrOpcodeValue::Loop) {
-                    loop_num = Self::create_loop_info(this, merge);
+                let merge = node.input_at(node.input_count().wrapping_sub(1));
+                if matches!(merge.opcode(), IrOpcodeValue::Loop) {
+                    loop_num = self.create_loop_info(merge);
                 }
-            } else if matches!(Node::opcode(node), IrOpcodeValue::LoopExit) {
+            } else if matches!(node.opcode(), IrOpcodeValue::LoopExit) {
                 // Intentionally ignore return value. Loop exit node marks
                 // are propagated normally.
-                Self::create_loop_info(this, Node::input_at(node, 1));
-            } else if matches!(Node::opcode(node), IrOpcodeValue::LoopExitValue)
-                || matches!(Node::opcode(node), IrOpcodeValue::LoopExitEffect)
+                self.create_loop_info(node.input_at(1));
+            } else if matches!(node.opcode(), IrOpcodeValue::LoopExitValue)
+                || matches!(node.opcode(), IrOpcodeValue::LoopExitEffect)
             {
                 let loop_exit = NodeProperties::get_control_input(node, 0);
                 // Intentionally ignore return value. Loop exit node marks
                 // are propagated normally.
-                Self::create_loop_info(this, Node::input_at(loop_exit, 1));
+                self.create_loop_info(loop_exit.input_at(1));
             }
             // Propagate marks backwards from this node.
             let mut i: i32 = 0;
-            while i < Node::input_count(node) {
-                let input = Node::input_at(node, i);
-                if Self::is_backedge(this, node, i) {
+            while i < node.input_count() {
+                let input = node.input_at(i);
+                if self.is_backedge(node, i) {
                     // Only propagate the loop mark on backedges.
-                    if Self::set_backward_mark(this, input, loop_num) || !(*Self::info(this, input)).backwards_visited {
-                        Self::queue(this, input);
+                    if self.set_backward_mark(input, loop_num) || !self.info(input).backwards_visited {
+                        self.queue(input);
                     }
                 } else {
                     // Entry or normal edge. Propagate all marks except loop_num.
                     // TODO(manoskouk): Add test that needs backwards_visited to function
                     // correctly, probably using wasm loop unrolling when it is available.
-                    if Self::propagate_backward_marks(this, node, input, loop_num)
-                        || !(*Self::info(this, input)).backwards_visited
-                    {
-                        Self::queue(this, input);
+                    if self.propagate_backward_marks(node, input, loop_num) || !self.info(input).backwards_visited {
+                        self.queue(input);
                     }
                 }
                 i += 1;
@@ -649,157 +615,154 @@ impl LoopFinderImpl {
 
     /// Make a new loop if necessary for the given node.
     #[inline]
-    pub unsafe fn create_loop_info(this: *mut Self, node: *mut Node) -> i32 {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Loop));
-        let mut loop_num = Self::loop_num(this, node);
+    pub unsafe fn create_loop_info(&self, node: Ptr<Node>) -> i32 {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::Loop));
+        let mut loop_num = self.loop_num(node);
         if loop_num > 0 {
             return loop_num;
         }
-        (*this).loops_found = (*this).loops_found.wrapping_add(1);
-        loop_num = (*this).loops_found;
-        if loop_num >> 5 >= (*this).width {
-            Self::resize_backward_marks(this);
+        self.m().loops_found = self.loops_found.wrapping_add(1);
+        loop_num = self.loops_found;
+        if loop_num >> 5 >= self.width {
+            self.resize_backward_marks();
         }
         // Create a new loop.
-        ZoneVector::push_back(
-            &raw mut (*this).loops,
-            &mut TempLoopInfo {
-                header: node,
-                header_list: ptr::null_mut(),
-                exit_list: ptr::null_mut(),
-                body_list: ptr::null_mut(),
-                loop_: ptr::null_mut(),
-            },
-        );
-        LoopTree::new_loop((*this).loop_tree);
-        Self::set_loop_mark_for_loop_header(this, node, loop_num);
+        self.loops.push_back(Ptr::to(&mut TempLoopInfo {
+            header: node,
+            header_list: Ptr::null(),
+            exit_list: Ptr::null(),
+            body_list: Ptr::null(),
+            loop_: Ptr::null(),
+        }));
+        self.loop_tree.new_loop();
+        self.set_loop_mark_for_loop_header(node, loop_num);
         loop_num
     }
 
     #[inline]
-    pub unsafe fn set_loop_mark(this: *mut Self, node: *mut Node, loop_num: i32) {
-        Self::info(this, node); // create the NodeInfo
-        Self::set_backward_mark(this, node, loop_num);
-        *IntVector::index_mut(&raw mut (*(*this).loop_tree).node_to_loop_num, Node::id(node) as usize) = loop_num;
+    pub unsafe fn set_loop_mark(&self, node: Ptr<Node>, loop_num: i32) {
+        self.info(node); // create the NodeInfo
+        self.set_backward_mark(node, loop_num);
+        *self.loop_tree.node_to_loop_num.index_mut(node.id() as usize).m() = loop_num;
     }
 
     #[inline]
-    pub unsafe fn set_loop_mark_for_loop_header(this: *mut Self, node: *mut Node, loop_num: i32) {
-        rt::dcheck!(matches!(Node::opcode(node), IrOpcodeValue::Loop));
-        Self::set_loop_mark(this, node, loop_num);
-        let range = Node::uses(node);
-        let mut begin = range.begin();
+    pub unsafe fn set_loop_mark_for_loop_header(&self, node: Ptr<Node>, loop_num: i32) {
+        rt::dcheck!(matches!(node.opcode(), IrOpcodeValue::Loop));
+        self.set_loop_mark(node, loop_num);
+        let range = node.uses();
+        let begin = range.begin();
         let end = range.end();
         while begin.ne(end) {
             'next: {
                 let use_ = begin.deref();
                 if NodeProperties::is_phi(use_) {
-                    Self::set_loop_mark(this, use_, loop_num);
+                    self.set_loop_mark(use_, loop_num);
                 }
                 // Do not keep the loop alive if it does not have any backedges.
-                if Node::input_count(node) <= 1 {
+                if node.input_count() <= 1 {
                     break 'next;
                 }
-                if matches!(Node::opcode(use_), IrOpcodeValue::LoopExit) {
-                    Self::set_loop_mark(this, use_, loop_num);
-                    let range_2 = Node::uses(use_);
-                    let mut begin_2 = range_2.begin();
+                if matches!(use_.opcode(), IrOpcodeValue::LoopExit) {
+                    self.set_loop_mark(use_, loop_num);
+                    let range_2 = use_.uses();
+                    let begin_2 = range_2.begin();
                     let end_2 = range_2.end();
                     while begin_2.ne(end_2) {
                         let exit_use = begin_2.deref();
-                        if matches!(Node::opcode(exit_use), IrOpcodeValue::LoopExitValue)
-                            || matches!(Node::opcode(exit_use), IrOpcodeValue::LoopExitEffect)
+                        if matches!(exit_use.opcode(), IrOpcodeValue::LoopExitValue)
+                            || matches!(exit_use.opcode(), IrOpcodeValue::LoopExitEffect)
                         {
-                            Self::set_loop_mark(this, exit_use, loop_num);
+                            self.set_loop_mark(exit_use, loop_num);
                         }
-                        UsesConstIterator::inc(&raw mut begin_2);
+                        begin_2.inc();
                     }
                 }
             }
-            UsesConstIterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn resize_backward_marks(this: *mut Self) {
-        let new_width = (*this).width.wrapping_add(1);
-        let max = Self::num_nodes(this);
-        let new_backward = Zone::allocate_array::<u32>((*this).zone, new_width.wrapping_mul(max) as usize);
+    pub unsafe fn resize_backward_marks(&self) {
+        let new_width = self.width.wrapping_add(1);
+        let max = self.num_nodes();
+        let new_backward = self.zone.allocate_array::<u32>(new_width.wrapping_mul(max) as usize);
         rt::memset(
-            new_backward as *mut rt::c_void,
+            new_backward.cast::<rt::c_void>(),
             0i32,
             (new_width.wrapping_mul(max) as usize).wrapping_mul(size_of::<u32>()),
         );
-        if (*this).width > 0 {
+        if self.width > 0 {
             // copy old matrix data.
             for i in 0..max {
                 let np = new_backward.offset(i.wrapping_mul(new_width) as isize);
-                let op = (*this).backward.offset(i.wrapping_mul((*this).width) as isize);
+                let op = self.backward.offset(i.wrapping_mul(self.width) as isize);
                 let mut j: i32 = 0;
-                while j < (*this).width {
-                    *np.offset(j as isize) = *op.offset(j as isize);
+                while j < self.width {
+                    *np.offset(j as isize).m() = *op.offset(j as isize);
                     j += 1;
                 }
             }
         }
-        (*this).width = new_width;
-        (*this).backward = new_backward;
+        self.m().width = new_width;
+        self.m().backward = new_backward;
     }
 
     #[inline]
-    pub unsafe fn resize_forward_marks(this: *mut Self) {
-        let max = Self::num_nodes(this);
-        (*this).forward = Zone::allocate_array::<u32>((*this).zone, (*this).width.wrapping_mul(max) as usize);
+    pub unsafe fn resize_forward_marks(&self) {
+        let max = self.num_nodes();
+        self.m().forward = self.zone.allocate_array::<u32>(self.width.wrapping_mul(max) as usize);
         rt::memset(
-            (*this).forward as *mut rt::c_void,
+            self.forward.cast::<rt::c_void>(),
             0i32,
-            ((*this).width.wrapping_mul(max) as usize).wrapping_mul(size_of::<u32>()),
+            (self.width.wrapping_mul(max) as usize).wrapping_mul(size_of::<u32>()),
         );
     }
 
     /// Propagate marks forward from loops.
     #[inline]
-    pub unsafe fn propagate_forward(this: *mut Self) {
-        Self::resize_forward_marks(this);
-        for li in rt::each(ZoneVector::begin_mut(&raw mut (*this).loops), ZoneVector::end_mut(&raw mut (*this).loops)) {
-            Self::set_forward_mark(this, (*li).header, Self::loop_num(this, (*li).header));
-            Self::queue(this, (*li).header);
+    pub unsafe fn propagate_forward(&self) {
+        self.resize_forward_marks();
+        for li in rt::each(self.loops.begin_mut(), self.loops.end_mut()) {
+            self.set_forward_mark(li.header, self.loop_num(li.header));
+            self.queue(li.header);
         }
         // Propagate forward on paths that were backward reachable from backedges.
-        while !DequeRecyclingZoneAllocator::empty(&raw const (*this).queue.base) {
-            TickCounter::tick_and_maybe_enter_safepoint((*this).tick_counter);
-            let node = *DequeRecyclingZoneAllocator::front::<64>(&raw mut (*this).queue.base);
-            DequeRecyclingZoneAllocator::pop_front::<64>(&raw mut (*this).queue.base);
-            NodeMarker::<bool>::set(&raw mut (*this).queued, node, false);
-            let range = Node::use_edges(node);
-            let mut begin = range.begin();
+        while !DequeRecyclingZoneAllocator::<Ptr<Node>>::empty(&self.queue) {
+            self.tick_counter.tick_and_maybe_enter_safepoint();
+            let node = *DequeRecyclingZoneAllocator::<Ptr<Node>>::front::<64>(&self.queue);
+            DequeRecyclingZoneAllocator::<Ptr<Node>>::pop_front::<64>(&self.queue);
+            self.queued.set(node, false);
+            let range = node.use_edges();
+            let begin = range.begin();
             let end = range.end();
             while begin.ne(end) {
                 let edge = begin.deref();
                 let use_ = edge.from();
-                if !Self::is_backedge(this, use_, edge.index()) {
-                    if Self::propagate_forward_marks(this, node, use_) {
-                        Self::queue(this, use_);
+                if !self.is_backedge(use_, edge.index()) {
+                    if self.propagate_forward_marks(node, use_) {
+                        self.queue(use_);
                     }
                 }
-                UseEdgesIterator::inc(&raw mut begin);
+                begin.inc();
             }
         }
     }
 
     #[inline]
-    pub unsafe fn is_loop_header_node(this: *mut Self, node: *mut Node) -> bool {
-        matches!(Node::opcode(node), IrOpcodeValue::Loop) || NodeProperties::is_phi(node)
+    pub unsafe fn is_loop_header_node(&self, node: Ptr<Node>) -> bool {
+        matches!(node.opcode(), IrOpcodeValue::Loop) || NodeProperties::is_phi(node)
     }
 
     #[inline]
-    pub unsafe fn is_backedge(this: *mut Self, use_: *mut Node, index: i32) -> bool {
-        if Self::loop_num(this, use_) <= 0 {
+    pub unsafe fn is_backedge(&self, use_: Ptr<Node>, index: i32) -> bool {
+        if self.loop_num(use_) <= 0 {
             return false;
         }
         if NodeProperties::is_phi(use_) {
             return index != NodeProperties::first_control_index(use_) && index != ASSUMED_LOOP_ENTRY_INDEX;
-        } else if matches!(Node::opcode(use_), IrOpcodeValue::Loop) {
+        } else if matches!(use_.opcode(), IrOpcodeValue::Loop) {
             return index != ASSUMED_LOOP_ENTRY_INDEX;
         }
         // DCHECK(IsLoopExitNode(use));
@@ -807,82 +770,82 @@ impl LoopFinderImpl {
     }
 
     #[inline]
-    pub unsafe fn loop_num(this: *mut Self, node: *mut Node) -> i32 {
-        *IntVector::index_mut(&raw mut (*(*this).loop_tree).node_to_loop_num, Node::id(node) as usize)
+    pub unsafe fn loop_num(&self, node: Ptr<Node>) -> i32 {
+        *self.loop_tree.node_to_loop_num.index_mut(node.id() as usize)
     }
 
     #[inline]
-    pub unsafe fn info(this: *mut Self, node: *mut Node) -> *mut NodeInfo {
-        let i = ZoneVector::index_mut(&raw mut (*this).info, Node::id(node) as usize);
-        if (*i).node.is_null() {
-            (*i).node = node;
+    pub unsafe fn info(&self, node: Ptr<Node>) -> Ptr<NodeInfo> {
+        let i = self.info.index_mut(node.id() as usize);
+        if i.node.is_null() {
+            i.m().node = node;
         }
         i
     }
 
     #[inline]
-    pub unsafe fn queue(this: *mut Self, node: *mut Node) {
-        if !NodeMarker::<bool>::get(&raw mut (*this).queued, node) {
-            DequeRecyclingZoneAllocator::push_back_copy::<64>(&raw mut (*this).queue.base, &raw const node);
-            NodeMarker::<bool>::set(&raw mut (*this).queued, node, true);
+    pub unsafe fn queue(&self, node: Ptr<Node>) {
+        if !self.queued.get(node) {
+            DequeRecyclingZoneAllocator::<Ptr<Node>>::push_back_copy::<64>(&self.queue, node.p());
+            self.queued.set(node, true);
         }
     }
 
     #[inline]
-    pub unsafe fn add_node_to_loop(this: *mut Self, node_info: *mut NodeInfo, loop_: *mut TempLoopInfo, loop_num: i32) {
-        if Self::loop_num(this, (*node_info).node) == loop_num {
-            if Self::is_loop_header_node(this, (*node_info).node) {
-                (*node_info).next = (*loop_).header_list;
-                (*loop_).header_list = node_info;
+    pub unsafe fn add_node_to_loop(&self, node_info: Ptr<NodeInfo>, loop_: Ptr<TempLoopInfo>, loop_num: i32) {
+        if self.loop_num(node_info.node) == loop_num {
+            if self.is_loop_header_node(node_info.node) {
+                node_info.m().next = loop_.header_list;
+                loop_.m().header_list = node_info;
             } else {
                 // DCHECK(IsLoopExitNode(node_info->node));
-                (*node_info).next = (*loop_).exit_list;
-                (*loop_).exit_list = node_info;
+                node_info.m().next = loop_.exit_list;
+                loop_.m().exit_list = node_info;
             }
         } else {
-            (*node_info).next = (*loop_).body_list;
-            (*loop_).body_list = node_info;
+            node_info.m().next = loop_.body_list;
+            loop_.m().body_list = node_info;
         }
     }
 
     #[inline]
-    pub unsafe fn finish_loop_tree(this: *mut Self) {
+    pub unsafe fn finish_loop_tree(&self) {
         // DCHECK(loops_found == static_cast<int>(loops.size()));
         // DCHECK(loops_found == static_cast<int>(loop_tree->all_loops.size()));
         // Degenerate cases.
-        if (*this).loops_found == 0 {
+        if self.loops_found == 0 {
             return;
         }
-        if (*this).loops_found == 1 {
-            Self::finish_single_loop(this);
+        if self.loops_found == 1 {
+            self.finish_single_loop();
             return;
         }
         let mut i: i32 = 1;
-        while i <= (*this).loops_found {
-            Self::connect_loop_tree(this, i);
+        while i <= self.loops_found {
+            self.connect_loop_tree(i);
             i = i.wrapping_add(1);
         }
         let mut count: usize = 0;
         // Place the node into the innermost nested loop of which it is a member.
-        for ni in rt::each(ZoneVector::begin_mut(&raw mut (*this).info), ZoneVector::end_mut(&raw mut (*this).info)) {
-            if (*ni).node.is_null() {
+        for ni in rt::each(self.info.begin_mut(), self.info.end_mut()) {
+            if ni.node.is_null() {
                 continue;
             }
-            let mut innermost: *mut TempLoopInfo = ptr::null_mut();
+            let mut innermost: Ptr<TempLoopInfo> = Ptr::null();
             let mut innermost_index: i32 = 0;
-            let pos = (Node::id((*ni).node) as i32).wrapping_mul((*this).width);
+            let pos = (ni.node.id() as i32).wrapping_mul(self.width);
             // Search the marks word by word.
-            for i in 0..(*this).width {
-                let marks = *(*this).backward.offset(pos.wrapping_add(i) as isize)
-                    & *(*this).forward.offset(pos.wrapping_add(i) as isize);
+            for i in 0..self.width {
+                let marks = *self.backward.offset(pos.wrapping_add(i) as isize)
+                    & *self.forward.offset(pos.wrapping_add(i) as isize);
                 for j in 0..32i32 {
                     if (marks & (1 << j)) != 0 {
                         let loop_num = i.wrapping_mul(32).wrapping_add(j);
                         if loop_num == 0 {
                             continue;
                         }
-                        let loop_ = ZoneVector::index_mut(&raw mut (*this).loops, loop_num.wrapping_sub(1) as usize);
-                        if innermost.is_null() || (*(*loop_).loop_).depth > (*(*innermost).loop_).depth {
+                        let loop_ = self.loops.index_mut(loop_num.wrapping_sub(1) as usize);
+                        if innermost.is_null() || loop_.loop_.depth > innermost.loop_.depth {
                             innermost = loop_;
                             innermost_index = loop_num;
                         }
@@ -893,178 +856,151 @@ impl LoopFinderImpl {
                 continue;
             }
             // Return statements should never be found by forward or backward walk.
-            check!(
-                !matches!(Node::opcode((*ni).node), IrOpcodeValue::Return),
-                c"ni.node->opcode() != IrOpcode::kReturn"
-            );
-            Self::add_node_to_loop(this, ni, innermost, innermost_index);
+            check!(!matches!(ni.node.opcode(), IrOpcodeValue::Return), c"ni.node->opcode() != IrOpcode::kReturn");
+            self.add_node_to_loop(ni, innermost, innermost_index);
             count = count.wrapping_add(1);
         }
         // Serialize the node lists for loops into the loop tree.
-        NodeVector::reserve(&raw mut (*(*this).loop_tree).loop_nodes, count);
-        for loop_ in rt::values(
-            ZoneVector::begin_mut(&raw mut (*(*this).loop_tree).outer_loops),
-            ZoneVector::end_mut(&raw mut (*(*this).loop_tree).outer_loops),
-        ) {
-            Self::serialize_loop(this, loop_);
+        self.loop_tree.loop_nodes.reserve(count);
+        for loop_ in rt::values(self.loop_tree.outer_loops.begin_mut(), self.loop_tree.outer_loops.end_mut()) {
+            self.serialize_loop(loop_);
         }
     }
 
     /// Handle the simpler case of a single loop (no checks for nesting necessary).
     #[inline]
-    pub unsafe fn finish_single_loop(this: *mut Self) {
+    pub unsafe fn finish_single_loop(&self) {
         // Place nodes into the loop header and body.
-        let li = ZoneVector::index_mut(&raw mut (*this).loops, 0);
-        (*li).loop_ = ZoneVector::index_mut(&raw mut (*(*this).loop_tree).all_loops, 0);
-        LoopTree::set_parent((*this).loop_tree, ptr::null_mut(), (*li).loop_);
+        let li = self.loops.index_mut(0);
+        li.m().loop_ = self.loop_tree.all_loops.index_mut(0);
+        self.loop_tree.set_parent(Ptr::null(), li.loop_);
         let mut count: usize = 0;
-        for ni in rt::each(ZoneVector::begin_mut(&raw mut (*this).info), ZoneVector::end_mut(&raw mut (*this).info)) {
-            if (*ni).node.is_null() || !Self::is_in_loop(this, (*ni).node, 1) {
+        for ni in rt::each(self.info.begin_mut(), self.info.end_mut()) {
+            if ni.node.is_null() || !self.is_in_loop(ni.node, 1) {
                 continue;
             }
             // Return statements should never be found by forward or backward walk.
-            check!(
-                !matches!(Node::opcode((*ni).node), IrOpcodeValue::Return),
-                c"ni.node->opcode() != IrOpcode::kReturn"
-            );
-            Self::add_node_to_loop(this, ni, li, 1);
+            check!(!matches!(ni.node.opcode(), IrOpcodeValue::Return), c"ni.node->opcode() != IrOpcode::kReturn");
+            self.add_node_to_loop(ni, li, 1);
             count = count.wrapping_add(1);
         }
         // Serialize the node lists for the loop into the loop tree.
-        NodeVector::reserve(&raw mut (*(*this).loop_tree).loop_nodes, count);
-        Self::serialize_loop(this, (*li).loop_);
+        self.loop_tree.loop_nodes.reserve(count);
+        self.serialize_loop(li.loop_);
     }
 
     /// Recursively serialize the list of header nodes and body nodes
     /// so that nested loops occupy nested intervals.
     #[inline]
-    pub unsafe fn serialize_loop(this: *mut Self, loop_: *mut LoopTreeLoop) {
-        let loop_num = LoopTree::loop_num((*this).loop_tree, loop_);
-        let li = ZoneVector::index_mut(&raw mut (*this).loops, loop_num.wrapping_sub(1) as usize);
+    pub unsafe fn serialize_loop(&self, loop_: Ptr<LoopTreeLoop>) {
+        let loop_num = self.loop_tree.loop_num(loop_);
+        let li = self.loops.index_mut(loop_num.wrapping_sub(1) as usize);
         // Serialize the header.
-        (*loop_).header_start = NodeVector::size(&raw const (*(*this).loop_tree).loop_nodes) as i32;
-        let mut ni = (*li).header_list;
+        loop_.m().header_start = self.loop_tree.loop_nodes.size() as i32;
+        let mut ni = li.header_list;
         while !ni.is_null() {
-            NodeVector::push_back_copy(&raw mut (*(*this).loop_tree).loop_nodes, &raw const (*ni).node);
-            *IntVector::index_mut(&raw mut (*(*this).loop_tree).node_to_loop_num, Node::id((*ni).node) as usize) =
-                loop_num;
-            ni = (*ni).next;
+            self.loop_tree.loop_nodes.push_back_copy(ni.node.p());
+            *self.loop_tree.node_to_loop_num.index_mut(ni.node.id() as usize).m() = loop_num;
+            ni = ni.next;
         }
         // Serialize the body.
-        (*loop_).body_start = NodeVector::size(&raw const (*(*this).loop_tree).loop_nodes) as i32;
-        let mut ni = (*li).body_list;
+        loop_.m().body_start = self.loop_tree.loop_nodes.size() as i32;
+        let mut ni = li.body_list;
         while !ni.is_null() {
-            NodeVector::push_back_copy(&raw mut (*(*this).loop_tree).loop_nodes, &raw const (*ni).node);
-            *IntVector::index_mut(&raw mut (*(*this).loop_tree).node_to_loop_num, Node::id((*ni).node) as usize) =
-                loop_num;
-            ni = (*ni).next;
+            self.loop_tree.loop_nodes.push_back_copy(ni.node.p());
+            *self.loop_tree.node_to_loop_num.index_mut(ni.node.id() as usize).m() = loop_num;
+            ni = ni.next;
         }
         // Serialize nested loops.
-        for child in rt::values(
-            ZoneVector::begin_mut(&raw mut (*loop_).children),
-            ZoneVector::end_mut(&raw mut (*loop_).children),
-        ) {
-            Self::serialize_loop(this, child);
+        for child in rt::values(loop_.children.begin_mut(), loop_.children.end_mut()) {
+            self.serialize_loop(child);
         }
         // Serialize the exits.
-        (*loop_).exits_start = NodeVector::size(&raw const (*(*this).loop_tree).loop_nodes) as i32;
-        let mut ni = (*li).exit_list;
+        loop_.m().exits_start = self.loop_tree.loop_nodes.size() as i32;
+        let mut ni = li.exit_list;
         while !ni.is_null() {
-            NodeVector::push_back_copy(&raw mut (*(*this).loop_tree).loop_nodes, &raw const (*ni).node);
-            *IntVector::index_mut(&raw mut (*(*this).loop_tree).node_to_loop_num, Node::id((*ni).node) as usize) =
-                loop_num;
-            ni = (*ni).next;
+            self.loop_tree.loop_nodes.push_back_copy(ni.node.p());
+            *self.loop_tree.node_to_loop_num.index_mut(ni.node.id() as usize).m() = loop_num;
+            ni = ni.next;
         }
-        (*loop_).exits_end = NodeVector::size(&raw const (*(*this).loop_tree).loop_nodes) as i32;
+        loop_.m().exits_end = self.loop_tree.loop_nodes.size() as i32;
     }
 
     /// Connect the LoopTree loops to their parents recursively.
     #[inline]
-    pub unsafe fn connect_loop_tree(this: *mut Self, loop_num: i32) -> *mut LoopTreeLoop {
-        let li = ZoneVector::index_mut(&raw mut (*this).loops, loop_num.wrapping_sub(1) as usize);
-        if !(*li).loop_.is_null() {
-            return (*li).loop_;
+    pub unsafe fn connect_loop_tree(&self, loop_num: i32) -> Ptr<LoopTreeLoop> {
+        let li = self.loops.index_mut(loop_num.wrapping_sub(1) as usize);
+        if !li.loop_.is_null() {
+            return li.loop_;
         }
-        let ni = Self::info(this, (*li).header);
-        let mut parent: *mut LoopTreeLoop = ptr::null_mut();
+        let ni = self.info(li.header);
+        let mut parent: Ptr<LoopTreeLoop> = Ptr::null();
         let mut i: i32 = 1;
-        while i <= (*this).loops_found {
+        while i <= self.loops_found {
             'next: {
                 if i == loop_num {
                     break 'next;
                 }
-                if Self::is_in_loop(this, (*ni).node, i) {
+                if self.is_in_loop(ni.node, i) {
                     // recursively create potential parent loops first.
-                    let upper = Self::connect_loop_tree(this, i);
-                    if parent.is_null() || (*upper).depth > (*parent).depth {
+                    let upper = self.connect_loop_tree(i);
+                    if parent.is_null() || upper.depth > parent.depth {
                         parent = upper;
                     }
                 }
             }
             i = i.wrapping_add(1);
         }
-        (*li).loop_ = ZoneVector::index_mut(&raw mut (*(*this).loop_tree).all_loops, loop_num.wrapping_sub(1) as usize);
-        LoopTree::set_parent((*this).loop_tree, parent, (*li).loop_);
-        (*li).loop_
+        li.m().loop_ = self.loop_tree.all_loops.index_mut(loop_num.wrapping_sub(1) as usize);
+        self.loop_tree.set_parent(parent, li.loop_);
+        li.loop_
     }
 
     #[inline]
-    pub unsafe fn print_loop(this: *mut Self, loop_: *mut LoopTreeLoop) {
+    pub unsafe fn print_loop(&self, loop_: Ptr<LoopTreeLoop>) {
         let mut i: i32 = 0;
-        while i < (*loop_).depth {
-            printf(c"  ".as_ptr(), rt::va!());
+        while i < loop_.depth {
+            printf(c"  ".p(), rt::va!());
             i += 1;
         }
-        printf(c"Loop depth = %d ".as_ptr(), rt::va!((*loop_).depth));
-        let mut i = (*loop_).header_start;
-        while i < (*loop_).body_start {
-            printf(
-                c" H#%d".as_ptr(),
-                rt::va!(Node::id(*NodeVector::index_mut(&raw mut (*(*this).loop_tree).loop_nodes, i as usize))),
-            );
+        printf(c"Loop depth = %d ".p(), rt::va!(loop_.depth));
+        let mut i = loop_.header_start;
+        while i < loop_.body_start {
+            printf(c" H#%d".p(), rt::va!((*self.loop_tree.loop_nodes.index_mut(i as usize)).id()));
             i += 1;
         }
-        while i < (*loop_).exits_start {
-            printf(
-                c" B#%d".as_ptr(),
-                rt::va!(Node::id(*NodeVector::index_mut(&raw mut (*(*this).loop_tree).loop_nodes, i as usize))),
-            );
+        while i < loop_.exits_start {
+            printf(c" B#%d".p(), rt::va!((*self.loop_tree.loop_nodes.index_mut(i as usize)).id()));
             i += 1;
         }
-        while i < (*loop_).exits_end {
-            printf(
-                c" E#%d".as_ptr(),
-                rt::va!(Node::id(*NodeVector::index_mut(&raw mut (*(*this).loop_tree).loop_nodes, i as usize))),
-            );
+        while i < loop_.exits_end {
+            printf(c" E#%d".p(), rt::va!((*self.loop_tree.loop_nodes.index_mut(i as usize)).id()));
             i += 1;
         }
-        printf(c"\n".as_ptr(), rt::va!());
-        for child in rt::values(
-            ZoneVector::begin_mut(&raw mut (*loop_).children),
-            ZoneVector::end_mut(&raw mut (*loop_).children),
-        ) {
-            Self::print_loop(this, child);
+        printf(c"\n".p(), rt::va!());
+        for child in rt::values(loop_.children.begin_mut(), loop_.children.end_mut()) {
+            self.print_loop(child);
         }
     }
 }
 
 impl rt::Destroy for LoopFinderImpl {
     #[inline(always)]
-    unsafe fn destroy(this: *mut LoopFinderImpl) { LoopFinderImpl::destroy(this) }
+    unsafe fn destroy(this: *mut LoopFinderImpl) { LoopFinderImpl::destroy(&*this) }
 }
 
 impl LoopFinder {
     /// Build a loop tree for the entire graph.
     pub unsafe fn build_loop_tree(
-        graph: *mut TFGraph,
-        tick_counter: *mut TickCounter,
-        zone: *mut Zone,
-    ) -> *mut LoopTree {
-        let loop_tree = Zone::make_loop_tree(TFGraph::zone(graph), TFGraph::node_count(graph), TFGraph::zone(graph));
+        graph: Ptr<TFGraph>,
+        tick_counter: Ptr<TickCounter>,
+        zone: Ptr<Zone>,
+    ) -> Ptr<LoopTree> {
+        let loop_tree = graph.zone().make_loop_tree(graph.node_count(), graph.zone());
         rt::object!(finder = LoopFinderImpl::construct(graph, loop_tree, tick_counter, zone));
-        LoopFinderImpl::run(finder);
+        finder.run();
         if FlagValues::TRACE_TURBO_LOOP.to_value() {
-            LoopFinderImpl::print(finder);
+            finder.print();
         }
         loop_tree
     }
@@ -1079,128 +1015,113 @@ impl LoopFinder {
     ///    calls to a set of wasm builtins,
     /// 3) a nested loop is found in the loop.
     pub unsafe fn find_small_innermost_loop_from_header(
-        loop_header: *mut Node,
-        all_nodes: *mut AllNodes,
-        zone: *mut Zone,
+        loop_header: Ptr<Node>,
+        all_nodes: Ptr<AllNodes>,
+        zone: Ptr<Zone>,
         max_size: usize,
         purpose: LoopFinderPurpose,
-    ) -> *mut ZoneUnorderedSetNode {
-        let visited = Zone::make_ptr_2::<Node>(zone, zone, 0);
-        rt::scoped!(vector<*mut Node, allocator<*mut Node>>, queue = vector::<*mut Node, allocator<*mut Node>>::new());
-        rt::dcheck!(matches!(Node::opcode(loop_header), IrOpcodeValue::Loop));
-        vector::push_back_copy(&raw mut queue, loop_header);
-        UnorderedSetNodeZoneAllocator::insert_copy(
-            visited as *mut UnorderedSetNodeZoneAllocator,
-            &raw const loop_header,
-        );
+    ) -> Ptr<ZoneUnorderedSetNode> {
+        let visited = zone.make_ptr::<Node>(zone, 0);
+        rt::scoped!(vector<Ptr<Node>, allocator<Ptr<Node>>>, queue = vector::<Ptr<Node>, allocator<Ptr<Node>>>::new());
+        rt::dcheck!(matches!(loop_header.opcode(), IrOpcodeValue::Loop));
+        queue.push_back_copy(loop_header);
+        UnorderedSetNodeZoneAllocator::insert_copy(&*visited, loop_header.p());
         let mut has_instruction_worth_peeling = false;
-        while !vector::empty(&raw const queue) {
-            let node = *vector::back_mut(&raw mut queue);
-            vector::pop_back(&raw mut queue);
-            if matches!(Node::opcode(node), IrOpcodeValue::End) {
+        while !queue.empty() {
+            let node = *queue.back_mut();
+            queue.pop_back();
+            if matches!(node.opcode(), IrOpcodeValue::End) {
                 // We reached the end of the graph. The end node is not part of the loop.
-                UnorderedSetNodeZoneAllocator::erase_value(
-                    visited as *mut UnorderedSetNodeZoneAllocator,
-                    &raw const node,
-                );
+                UnorderedSetNodeZoneAllocator::erase_value(&*visited, node.p());
                 continue;
             }
-            if UnorderedSetNodeZoneAllocator::size(visited as *const UnorderedSetNodeZoneAllocator) > max_size {
-                return ptr::null_mut();
+            if UnorderedSetNodeZoneAllocator::size(&*visited) > max_size {
+                return Ptr::null();
             }
-            let on = Node::opcode(node);
+            let on = node.opcode();
             match on {
                 IrOpcodeValue::Loop => {
                     // Found nested loop.
                     if node != loop_header {
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    enqueue_uses!(range, begin, end, use_, &raw const use_, use_, node, visited, queue);
+                    enqueue_uses!(range, begin, end, use_, use_.p(), use_, node, visited, queue);
                 }
                 IrOpcodeValue::LoopExit => {
                     // Found nested loop.
-                    if Node::input_at(node, 1) != loop_header {
-                        return ptr::null_mut();
+                    if node.input_at(1) != loop_header {
+                        return Ptr::null();
                     }
                     // LoopExitValue/Effect uses are inside the loop. The rest are not.
-                    let range = Node::uses(node);
-                    let mut begin = range.begin();
+                    let range = node.uses();
+                    let begin = range.begin();
                     let end = range.end();
                     while begin.ne(end) {
                         let use_ = begin.deref();
-                        if (matches!(Node::opcode(use_), IrOpcodeValue::LoopExitEffect)
-                            || matches!(Node::opcode(use_), IrOpcodeValue::LoopExitValue))
-                            && UnorderedSetNodeZoneAllocator::count::<Node>(
-                                visited as *const UnorderedSetNodeZoneAllocator,
-                                &raw const use_,
-                            ) == 0
+                        if (matches!(use_.opcode(), IrOpcodeValue::LoopExitEffect)
+                            || matches!(use_.opcode(), IrOpcodeValue::LoopExitValue))
+                            && UnorderedSetNodeZoneAllocator::count(&*visited, use_.p()) == 0
                         {
-                            UnorderedSetNodeZoneAllocator::insert_copy(
-                                visited as *mut UnorderedSetNodeZoneAllocator,
-                                &raw const use_,
-                            );
-                            vector::push_back_copy(&raw mut queue, use_);
+                            UnorderedSetNodeZoneAllocator::insert_copy(&*visited, use_.p());
+                            queue.push_back_copy(use_);
                         }
-                        UsesConstIterator::inc(&raw mut begin);
+                        begin.inc();
                     }
                 }
                 IrOpcodeValue::LoopExitEffect | IrOpcodeValue::LoopExitValue => {
-                    if Node::input_at(NodeProperties::get_control_input(node, 0), 1) != loop_header {
+                    if NodeProperties::get_control_input(node, 0).input_at(1) != loop_header {
                         // Found nested loop.
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
                 }
                 // If unrolling, call nodes are considered to have unbounded size,
                 // i.e. >max_size, with the exception of certain wasm builtins.
                 IrOpcodeValue::TailCall | IrOpcodeValue::JSWasmCall | IrOpcodeValue::JSCall => {
                     if matches!(purpose, LoopFinderPurpose::LoopUnrolling) {
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    enqueue_uses!(range, begin, end, use_, &raw const use_, use_, node, visited, queue);
+                    enqueue_uses!(range, begin, end, use_, use_.p(), use_, node, visited, queue);
                 }
                 IrOpcodeValue::Call => 'switch: {
                     if matches!(purpose, LoopFinderPurpose::LoopPeeling) {
-                        enqueue_uses!(range, begin, end, use_, &raw const use_, use_, node, visited, queue);
+                        enqueue_uses!(range, begin, end, use_, use_.p(), use_, node, visited, queue);
                         break 'switch;
                     }
-                    let callee = Node::input_at(node, 0);
-                    if !matches!(Node::opcode(callee), IrOpcodeValue::RelocatableInt32Constant)
-                        && !matches!(Node::opcode(callee), IrOpcodeValue::RelocatableInt64Constant)
+                    let callee = node.input_at(0);
+                    if !matches!(callee.opcode(), IrOpcodeValue::RelocatableInt32Constant)
+                        && !matches!(callee.opcode(), IrOpcodeValue::RelocatableInt64Constant)
                     {
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    let builtin = (*op_parameter::<
+                    let builtin = op_parameter::<
                         RelocatablePtrConstantInfo,
                         OpEqualTo<RelocatablePtrConstantInfo>,
                         OpHash<RelocatablePtrConstantInfo>,
-                    >(Node::op(callee)))
+                    >(callee.op())
                     .value() as Builtin;
                     if count(
-                        begin_const::<Builtin, 14>(UNROLLABLE_BUILTINS.p()),
-                        end_const::<Builtin, 14>(UNROLLABLE_BUILTINS.p()),
-                        &raw const builtin,
+                        iterator::begin::<Builtin, 14>(UNROLLABLE_BUILTINS.p()),
+                        iterator::end::<Builtin, 14>(UNROLLABLE_BUILTINS.p()),
+                        builtin.p(),
                     ) == 0
                     {
-                        return ptr::null_mut();
+                        return Ptr::null();
                     }
-                    enqueue_uses!(range, begin, end, use_, &raw const use_, use_, node, visited, queue);
+                    enqueue_uses!(range, begin, end, use_, use_.p(), use_, node, visited, queue);
                 }
                 IrOpcodeValue::WasmStructGet => {
                     // When a chained load occurs in the loop, assume that peeling might
                     // help.
-                    let object = Node::input_at(node, 0);
-                    if matches!(Node::opcode(object), IrOpcodeValue::WasmStructGet)
+                    let object = node.input_at(0);
+                    if matches!(object.opcode(), IrOpcodeValue::WasmStructGet)
                         && ne_hash_const_iterator(
-                            UnorderedSetNodeZoneAllocator::find_mut_node(
-                                visited as *mut UnorderedSetNodeZoneAllocator,
-                                &raw const object,
-                            ),
-                            UnorderedSetNodeZoneAllocator::end_mut(visited as *mut UnorderedSetNodeZoneAllocator),
+                            UnorderedSetNodeZoneAllocator::find_mut(&*visited, object.p()),
+                            UnorderedSetNodeZoneAllocator::end_mut(&*visited),
                         )
                     {
                         has_instruction_worth_peeling = true;
                     }
-                    enqueue_uses!(range, begin, end, use_, &raw const use_, use_, node, visited, queue);
+                    enqueue_uses!(range, begin, end, use_, use_.p(), use_, node, visited, queue);
                 }
                 // Rationale for array.get: loops that contain an array.get also
                 // contain a bounds check, which needs to load the array's length,
@@ -1211,7 +1132,7 @@ impl LoopFinder {
                         // specifically designed for being hoisted out of loops.
                         has_instruction_worth_peeling = true;
                     }
-                    enqueue_uses!(range, begin, end, use_, &raw const use_, use_, node, visited, queue);
+                    enqueue_uses!(range, begin, end, use_, use_.p(), use_, node, visited, queue);
                 }
             }
         }
@@ -1221,8 +1142,8 @@ impl LoopFinder {
         // TODO(manoskouk): This is a safety check. Consider making it DEBUG-only when
         // we are confident there is no incompatible floating control generated in
         // wasm.
-        let mut begin = UnorderedSetNodeZoneAllocator::begin_mut(visited as *mut UnorderedSetNodeZoneAllocator);
-        let end = UnorderedSetNodeZoneAllocator::end_mut(visited as *mut UnorderedSetNodeZoneAllocator);
+        let begin = UnorderedSetNodeZoneAllocator::begin_mut(&*visited);
+        let end = UnorderedSetNodeZoneAllocator::end_mut(&*visited);
         while ne_hash_const_iterator(begin, end) {
             'next: {
                 let node = *begin.deref();
@@ -1230,34 +1151,31 @@ impl LoopFinder {
                 if node == loop_header {
                     break 'next;
                 }
-                if !AllNodes::is_live(all_nodes, node) {
+                if !all_nodes.is_live(node) {
                     break 'next;
                 }
-                let range = Node::input_edges(node);
-                let mut begin_2 = InputEdges::begin(&raw const range);
-                let end_2 = InputEdges::end(&raw const range);
+                let range = node.input_edges();
+                let begin_2 = range.begin();
+                let end_2 = range.end();
                 while begin_2.ne(end_2) {
                     let edge = begin_2.deref();
                     let input = edge.to();
                     if NodeProperties::is_control_edge(edge)
-                        && UnorderedSetNodeZoneAllocator::count::<Node>(
-                            visited as *const UnorderedSetNodeZoneAllocator,
-                            &raw const input,
-                        ) == 0
-                        && !matches!(Node::opcode(input), IrOpcodeValue::Start)
+                        && UnorderedSetNodeZoneAllocator::count(&*visited, input.p()) == 0
+                        && !matches!(input.opcode(), IrOpcodeValue::Start)
                     {
-                        v8_fatal(c"Floating control detected in wasm turbofan graph: Node #%d:%s is inside loop headed by #%d, but its control dependency #%d:%s is outside".as_ptr(), rt::va!(Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(loop_header), Node::id(input), Operator::mnemonic(Node::op(input))));
+                        v8_fatal(c"Floating control detected in wasm turbofan graph: Node #%d:%s is inside loop headed by #%d, but its control dependency #%d:%s is outside".p(), rt::va!(node.id(), node.op().mnemonic(), loop_header.id(), input.id(), input.op().mnemonic()));
                     }
-                    InputEdgesIterator::inc(&raw mut begin_2);
+                    begin_2.inc();
                 }
             }
-            __hash_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         // Only peel functions containing instructions for which loop peeling is known
         // to be useful. TODO(14034): Add more instructions to get more benefits out
         // of loop peeling.
         if matches!(purpose, LoopFinderPurpose::LoopPeeling) && !has_instruction_worth_peeling {
-            return ptr::null_mut();
+            return Ptr::null();
         }
         visited
     }
@@ -1282,56 +1200,49 @@ pub static UNROLLABLE_BUILTINS: rt::Const<[Builtin; 14]> = rt::Const::new([
 
 macro_rules! enqueue_uses {
     ($range:ident, $begin:ident, $end:ident, $use:ident, $use_name:expr, $use_name_2:expr, $node:expr, $visited:expr, $queue:expr) => {
-        let $range = crate::src::compiler::node::Node::uses($node);
-        let mut $begin = $range.begin();
+        let $range = $node.uses();
+        let $begin = $range.begin();
         let $end = $range.end();
         while $begin.ne($end) {
             let $use = $begin.deref();
-            if crate::lib::unordered_set::UnorderedSetNodeZoneAllocator::count::<crate::src::compiler::node::Node>(
-                $visited as *const crate::lib::unordered_set::UnorderedSetNodeZoneAllocator,
-                $use_name,
-            ) == 0
-            {
-                crate::lib::unordered_set::UnorderedSetNodeZoneAllocator::insert_copy(
-                    $visited as *mut crate::lib::unordered_set::UnorderedSetNodeZoneAllocator,
-                    $use_name,
-                );
-                crate::lib::vector::vector::push_back_copy(&raw mut $queue, $use_name_2);
+            if crate::lib::unordered_set::UnorderedSetNodeZoneAllocator::count(&*$visited, $use_name) == 0 {
+                crate::lib::unordered_set::UnorderedSetNodeZoneAllocator::insert_copy(&*$visited, $use_name);
+                $queue.push_back_copy($use_name_2);
             }
-            crate::src::compiler::node::UsesConstIterator::inc(&raw mut $begin);
+            $begin.inc();
         }
     };
 }
 pub(crate) use enqueue_uses;
 
 impl LoopFinder {
-    pub unsafe fn has_marked_exits(loop_tree: *mut LoopTree, loop_: *const LoopTreeLoop) -> bool {
+    pub unsafe fn has_marked_exits(loop_tree: Ptr<LoopTree>, loop_: Ptr<LoopTreeLoop>) -> bool {
         // Look for returns and if projections that are outside the loop but whose
         // control input is inside the loop.
-        let loop_node = LoopTree::get_loop_control(loop_tree, loop_);
-        let range = LoopTree::loop_nodes(loop_tree, loop_);
-        for node in rt::values(range.begin(), range.end()) {
-            let range_2 = Node::uses(node);
-            let mut begin = range_2.begin();
+        let loop_node = loop_tree.get_loop_control(loop_);
+        let range = loop_tree.loop_nodes(loop_);
+        for node in rt::values(range.begin_2(), range.end_2()) {
+            let range_2 = node.uses();
+            let begin = range_2.begin();
             let end = range_2.end();
             while begin.ne(end) {
                 let use_ = begin.deref();
-                if !LoopTree::contains(loop_tree, loop_, use_) {
-                    let unmarked_exit: bool = match Node::opcode(node) {
-                        IrOpcodeValue::LoopExit => Node::input_at(node, 1) != loop_node,
+                if !loop_tree.contains(loop_, use_) {
+                    let unmarked_exit: bool = match node.opcode() {
+                        IrOpcodeValue::LoopExit => node.input_at(1) != loop_node,
                         IrOpcodeValue::LoopExitValue | IrOpcodeValue::LoopExitEffect => {
-                            Node::input_at(Node::input_at(node, 1), 1) != loop_node
+                            node.input_at(1).input_at(1) != loop_node
                         }
-                        _ => !matches!(Node::opcode(use_), IrOpcodeValue::Terminate),
+                        _ => !matches!(use_.opcode(), IrOpcodeValue::Terminate),
                     };
                     if unmarked_exit {
                         if FlagValues::TRACE_TURBO_LOOP.to_value() {
-                            printf(c"Cannot peel loop %i. Loop exit without explicit mark: Node %i (%s) is inside loop, but its use %i (%s) is outside.\n".as_ptr(), rt::va!(Node::id(loop_node), Node::id(node), Operator::mnemonic(Node::op(node)), Node::id(use_), Operator::mnemonic(Node::op(use_))));
+                            printf(c"Cannot peel loop %i. Loop exit without explicit mark: Node %i (%s) is inside loop, but its use %i (%s) is outside.\n".p(), rt::va!(loop_node.id(), node.id(), node.op().mnemonic(), use_.id(), use_.op().mnemonic()));
                         }
                         return false;
                     }
                 }
-                UsesConstIterator::inc(&raw mut begin);
+                begin.inc();
             }
         }
         true
@@ -1340,14 +1251,14 @@ impl LoopFinder {
 
 impl LoopTree {
     /// Return the header control node for a loop.
-    pub unsafe fn header_node(this: *mut Self, loop_: *const LoopTreeLoop) -> *mut Node {
-        let first = *Self::header_nodes(this, loop_).begin();
-        if matches!(Node::opcode(first), IrOpcodeValue::Loop) {
+    pub unsafe fn header_node(&self, loop_: Ptr<LoopTreeLoop>) -> Ptr<Node> {
+        let first = *self.header_nodes(loop_).begin_2();
+        if matches!(first.opcode(), IrOpcodeValue::Loop) {
             return first;
         }
-        rt::dcheck!(IrOpcode::is_phi_opcode(Node::opcode(first)));
+        rt::dcheck!(IrOpcode::is_phi_opcode(first.opcode()));
         let header = NodeProperties::get_control_input(first, 0);
-        rt::dcheck!(matches!(Node::opcode(header), IrOpcodeValue::Loop));
+        rt::dcheck!(matches!(header.opcode(), IrOpcodeValue::Loop));
         header
     }
 }
@@ -1355,35 +1266,27 @@ impl LoopTree {
 impl NodeCopier {
     /// Returns the mapping of {node} in the {copy_index}'th copy, or {node} itself
     /// if it is not present in the mapping. The copies are 0-indexed.
-    pub unsafe fn map_with_copy_index(this: *mut Self, node: *mut Node, copy_index: u32) -> *mut Node {
-        rt::dcheck!(copy_index < (*this).copy_count);
-        if NodeMarker::<usize>::get(&raw mut (*this).node_map, node) == 0 {
+    pub unsafe fn map_with_copy_index(&self, node: Ptr<Node>, copy_index: u32) -> Ptr<Node> {
+        rt::dcheck!(copy_index < self.copy_count);
+        if self.node_map.get(node) == 0 {
             return node;
         }
-        *NodeVector::at_mut(
-            (*this).copies,
-            NodeMarker::<usize>::get(&raw mut (*this).node_map, node).wrapping_add(copy_index as usize),
-        )
+        *self.copies.at_mut(self.node_map.get(node).wrapping_add(copy_index as usize))
     }
 
     /// Insert a new mapping from {original} to {new_copies} into the copier.
-    pub unsafe fn insert(this: *mut Self, original: *mut Node, new_copies: *const NodeVector) {
+    pub unsafe fn insert(&self, original: Ptr<Node>, new_copies: Ptr<NodeVector>) {
         // DCHECK_EQ(new_copies.size(), copy_count);
-        NodeMarker::<usize>::set(&raw mut (*this).node_map, original, NodeVector::size((*this).copies).wrapping_add(1));
-        NodeVector::push_back_copy((*this).copies, &raw const original);
-        NodeVector::insert_2(
-            (*this).copies,
-            NodeVector::end_mut((*this).copies),
-            NodeVector::begin(new_copies),
-            NodeVector::end(new_copies),
-        );
+        self.node_map.set(original, self.copies.size().wrapping_add(1));
+        self.copies.push_back_copy(original.p());
+        self.copies.insert(self.copies.end_mut(), new_copies.begin(), new_copies.end());
     }
 
     /// Helper version of {Insert} for one copy.
-    pub unsafe fn insert_node(this: *mut Self, original: *mut Node, copy: *mut Node) {
-        rt::dcheck!((*this).copy_count == 1);
-        NodeMarker::<usize>::set(&raw mut (*this).node_map, original, NodeVector::size((*this).copies).wrapping_add(1));
-        NodeVector::push_back_copy((*this).copies, &raw const original);
-        NodeVector::push_back_copy((*this).copies, &raw const copy);
+    pub unsafe fn insert_node(&self, original: Ptr<Node>, copy: Ptr<Node>) {
+        rt::dcheck!(self.copy_count == 1);
+        self.node_map.set(original, self.copies.size().wrapping_add(1));
+        self.copies.push_back_copy(original.p());
+        self.copies.push_back_copy(copy.p());
     }
 }

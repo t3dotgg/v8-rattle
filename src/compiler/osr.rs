@@ -7,7 +7,7 @@
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::frame::Frame;
 use crate::src::execution::frame_constants::UnoptimizedFrameConstants;
-use crate::src::objects::bytecode_array::BytecodeArray;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Encapsulates logic relating to OSR compilations as well has handles some
 /// details of the frame layout.
@@ -21,7 +21,7 @@ pub struct OsrHelper {
 impl OsrHelper {
     /// Returns the number of unoptimized frame slots for this OSR.
     #[inline]
-    pub unsafe fn unoptimized_frame_slots(this: *mut Self) -> usize { (*this).stack_slot_count }
+    pub unsafe fn unoptimized_frame_slots(&self) -> usize { self.stack_slot_count }
 
     /// Returns the environment index of the first stack slot.
     #[inline]
@@ -31,18 +31,16 @@ impl OsrHelper {
         1i32.wrapping_add(parameter_count)
     }
 
-    pub unsafe fn construct(this: *mut Self, info: *mut OptimizedCompilationInfo) {
-        (*this).parameter_count =
-            BytecodeArray::parameter_count(OptimizedCompilationInfo::bytecode_array(info).arrow().arrow()) as usize;
-        (*this).stack_slot_count = UnoptimizedFrameConstants::register_stack_slot_count(BytecodeArray::register_count(
-            OptimizedCompilationInfo::bytecode_array(info).arrow().arrow(),
-        ))
-        .wrapping_add(UnoptimizedFrameConstants::EXTRA_SLOT_COUNT) as usize;
+    pub unsafe fn construct(&self, info: Ptr<OptimizedCompilationInfo>) {
+        self.m().parameter_count = info.bytecode_array().parameter_count() as usize;
+        self.m().stack_slot_count =
+            UnoptimizedFrameConstants::register_stack_slot_count(info.bytecode_array().register_count())
+                .wrapping_add(UnoptimizedFrameConstants::EXTRA_SLOT_COUNT) as usize;
     }
 
-    pub unsafe fn setup_frame(this: *mut Self, frame: *mut Frame) {
+    pub unsafe fn setup_frame(&self, frame: Ptr<Frame>) {
         // The optimized frame will subsume the unoptimized frame. Do so by reserving
         // the first spill slots.
-        Frame::reserve_spill_slots(frame, Self::unoptimized_frame_slots(this));
+        frame.reserve_spill_slots(self.unoptimized_frame_slots());
     }
 }

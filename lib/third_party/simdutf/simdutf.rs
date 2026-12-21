@@ -1,5 +1,9 @@
 // From third_party/simdutf/simdutf.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 // end file include/simdutf/encoding_types.h */
 // begin file include/simdutf/error.h
 

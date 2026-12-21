@@ -16,7 +16,6 @@ use crate::imports::{
     posix_spawnattr_setpgroup, posix_spawnattr_setsigdefault, posix_spawnattr_setsigmask, prlimit, sigaddset,
     sigemptyset, strerror, usleep, waitpid, write,
 };
-use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::function;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
@@ -25,8 +24,6 @@ use crate::lib::mutex::once_flag;
 use crate::lib::spawn::{posix_spawn_file_actions_t, posix_spawnattr_t};
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::Call_2;
-use crate::lib::utility::pair;
 use crate::lib::vector::{VectorStringPairString, vector};
 use crate::lib::x86_64_linux_gnu::bits::poll2::poll;
 use crate::lib::x86_64_linux_gnu::bits::resource::{RLIMIT_CORE, rlimit};
@@ -34,6 +31,7 @@ use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
 use crate::lib::x86_64_linux_gnu::bits::types::sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
 use crate::lib::x86_64_linux_gnu::sys::poll::pollfd;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Drives one target process over the REPRL ("read-eval-print-reset-loop")
 /// protocol implemented by d8 when built with v8_redline=true. This is a C++
@@ -60,8 +58,8 @@ pub struct ReprlChild {
     pub options: ReprlChildOptions,
     pub argv_storage: vector<string, allocator<string>>,
     pub env_storage: vector<string, allocator<string>>,
-    pub argv: vector<*mut i8, allocator<*mut i8>>,
-    pub envp: vector<*mut i8, allocator<*mut i8>>,
+    pub argv: vector<Ptr<i8>, allocator<Ptr<i8>>>,
+    pub envp: vector<Ptr<i8>, allocator<Ptr<i8>>>,
     pub random_args: vector<string, allocator<string>>,
     pub pinned: bool,
     /// parent -> child (fd 102)
@@ -106,7 +104,7 @@ pub struct ReprlChildOptions {
 
 impl rt::Destroy for ReprlChildOptions {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ReprlChildOptions) { ReprlChildOptions::destroy(this) }
+    unsafe fn destroy(this: *mut ReprlChildOptions) { ReprlChildOptions::destroy(&*this) }
 }
 
 impl ReprlChildOptions {
@@ -125,53 +123,51 @@ impl ReprlChildOptions {
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            executable: string::new_move(&raw mut (*other).executable),
-            args: vector::new_move(&raw mut (*other).args),
-            env: VectorStringPairString::new_move(&raw mut (*other).env),
-            capture_stdout: (*other).capture_stdout,
-            capture_stderr: (*other).capture_stderr,
-            max_execs_before_respawn: (*other).max_execs_before_respawn,
-            startup_timeout_us: (*other).startup_timeout_us,
-            random_args: function::new_move(&raw mut (*other).random_args),
+            executable: string::new_move(other.executable.p()),
+            args: vector::new_move(other.args.p()),
+            env: VectorStringPairString::new_move(other.env.p()),
+            capture_stdout: other.capture_stdout,
+            capture_stderr: other.capture_stderr,
+            max_execs_before_respawn: other.max_execs_before_respawn,
+            startup_timeout_us: other.startup_timeout_us,
+            random_args: function::new_move(other.random_args.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function::destroy(&raw mut (*this).random_args);
-        VectorStringPairString::destroy_6(&raw mut (*this).env);
-        vector::destroy_2(&raw mut (*this).args);
-        string::destroy(&raw mut (*this).executable);
+    pub unsafe fn destroy(&self) {
+        self.random_args.destroy();
+        self.env.destroy_2();
+        self.args.destroy_2();
+        self.executable.destroy();
     }
 }
 
 impl ReprlChild {
     #[inline]
-    pub unsafe fn is_running(this: *const Self) -> bool { (*this).pid != 0 }
+    pub unsafe fn is_running(&self) -> bool { self.pid != 0 }
 
     #[inline]
-    pub unsafe fn pid(this: *const Self) -> i32 { (*this).pid }
+    pub unsafe fn pid(&self) -> i32 { self.pid }
 
     #[inline]
-    pub unsafe fn execs_since_spawn(this: *const Self) -> i32 { (*this).execs_since_spawn }
+    pub unsafe fn execs_since_spawn(&self) -> i32 { self.execs_since_spawn }
 
     #[inline]
-    pub unsafe fn total_spawns(this: *const Self) -> usize { (*this).total_spawns }
+    pub unsafe fn total_spawns(&self) -> usize { self.total_spawns }
 
     #[inline]
-    pub unsafe fn pinned(this: *const Self) -> bool { (*this).pinned }
+    pub unsafe fn pinned(&self) -> bool { self.pinned }
 
     /// Executions since the last draw of random flags.
     #[inline]
-    pub unsafe fn execs_since_draw(this: *const Self) -> i32 { (*this).execs_since_draw }
+    pub unsafe fn execs_since_draw(&self) -> i32 { self.execs_since_draw }
 
     /// The random flags of the current (or last) child, and all its flags.
     #[inline]
-    pub unsafe fn random_args(this: *const Self) -> *const vector<string, allocator<string>> {
-        &raw const (*this).random_args
-    }
+    pub unsafe fn random_args(&self) -> Ptr<vector<string, allocator<string>>> { self.random_args.p() }
 }
 
 /// Well-known file descriptor numbers on the child side.
@@ -190,17 +186,17 @@ pub const MAX_DATA_SIZE: usize = 16 << 20;
 /// poll(2) takes an int number of milliseconds.
 pub const MAX_TIMEOUT_US: usize = 2147483647 * 1000;
 
-pub static LOG: rt::Const<*const i8> = rt::Const::new(c"reprl".as_ptr());
+pub static LOG: rt::Const<Ptr<i8>> = rt::Const::new(Ptr::new(c"reprl".as_ptr()));
 
-pub unsafe fn errno(ret: *mut string, what: *const i8) {
-    string_printf(ret, c"%s: %s".as_ptr(), rt::va!(what, strerror(*__errno_location())));
+pub unsafe fn errno(ret: Ptr<string>, what: Ptr<i8>) {
+    string_printf(ret, c"%s: %s".p(), rt::va!(what, Ptr::new(strerror(*__errno_location()))));
 }
 
-pub unsafe fn read_exact(fd: i32, dst: *mut rt::c_void, len: usize) -> bool {
-    let mut p = dst as *mut u8;
+pub unsafe fn read_exact(fd: i32, dst: Ptr<rt::c_void>, len: usize) -> bool {
+    let mut p = dst.cast::<u8>();
     let mut remaining = len;
     while remaining > 0 {
-        let n = read(fd, p as *mut rt::c_void, remaining);
+        let n = read(fd, p.raw() as *mut rt::c_void, remaining);
         if n < 0 {
             if *__errno_location() == 4 {
                 continue;
@@ -216,11 +212,11 @@ pub unsafe fn read_exact(fd: i32, dst: *mut rt::c_void, len: usize) -> bool {
     true
 }
 
-pub unsafe fn write_exact(fd: i32, src: *const rt::c_void, len: usize) -> bool {
-    let mut p = src as *const u8;
+pub unsafe fn write_exact(fd: i32, src: Ptr<rt::c_void>, len: usize) -> bool {
+    let mut p = src.cast::<u8>();
     let mut remaining = len;
     while remaining > 0 {
-        let n = write(fd, p as *const rt::c_void, remaining);
+        let n = write(fd, p.raw() as *const rt::c_void, remaining);
         if n < 0 {
             if *__errno_location() == 4 {
                 continue;
@@ -240,7 +236,7 @@ pub unsafe fn write_exact(fd: i32, src: *const rt::c_void, len: usize) -> bool {
 pub unsafe fn initialize_process_once() {
     call_once_initialize_process_once_closure(
         INITIALIZE_PROCESS_ONCE_ONCE.p(),
-        &mut InitializeProcessOnceClosure { _empty: 0 },
+        Ptr::to(&mut InitializeProcessOnceClosure { _empty: 0 }),
     );
 }
 
@@ -254,16 +250,16 @@ pub struct InitializeProcessOnceClosure {
 
 impl InitializeProcessOnceClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self) {
+    pub unsafe fn call(&self) {
         let devnull = open64(c"/dev/null".as_ptr(), 2 | 0o2000000);
         if devnull >= 0 {
             {
                 let mut t = rt::room!([i32; 4]);
-                *(&raw mut t as *mut i32) = CHILD_CTRL_IN;
-                *(&raw mut t as *mut i32).add(1) = CHILD_CTRL_OUT;
-                *(&raw mut t as *mut i32).add(2) = CHILD_DATA_IN;
-                *(&raw mut t as *mut i32).add(3) = CHILD_DATA_OUT;
-                let range = initializer_list::<i32>::of(&raw mut t);
+                *t.p().cast::<i32>().m() = CHILD_CTRL_IN;
+                *t.p().cast::<i32>().add(1).m() = CHILD_CTRL_OUT;
+                *t.p().cast::<i32>().add(2).m() = CHILD_DATA_IN;
+                *t.p().cast::<i32>().add(3).m() = CHILD_DATA_OUT;
+                let range = initializer_list::<i32>::of(t.p().raw());
                 for fd in rt::values(range.begin(), range.end()) {
                     dup3(devnull, fd, 0o2000000);
                 }
@@ -274,8 +270,6 @@ impl InitializeProcessOnceClosure {
     }
 }
 
-rt::forward!(InitializeProcessOnceClosure as Call_2: call(this: *const Self) = Self::call);
-
 /// A unidirectional channel for larger amounts of data, implemented as a
 /// RAM-backed file whose descriptor is shared with the child and which is
 /// mapped into our address space. Because the child's descriptor is a dup of
@@ -285,29 +279,27 @@ rt::forward!(InitializeProcessOnceClosure as Call_2: call(this: *const Self) = S
 #[derive(Clone, Copy)]
 pub struct DataChannel {
     pub fd: i32,
-    pub mapping: *mut i8,
+    pub mapping: Ptr<i8>,
 }
 
 impl DataChannel {
     #[inline]
-    pub unsafe fn create(name: *const i8, error: *mut string) -> unique_ptr<Self, default_delete<Self>> {
-        let fd = memfd_create(name, 1 | 2);
+    pub unsafe fn create(name: Ptr<i8>, error: Ptr<string>) -> unique_ptr<Self, default_delete<Self>> {
+        let fd = memfd_create(name.raw(), 1 | 2);
         if fd < 0 {
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"memfd_create".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"memfd_create".p()));
+                error.assign_move(t);
             }
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         if ftruncate(fd, MAX_DATA_SIZE as isize) != 0 {
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"ftruncate".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"ftruncate".p()));
+                error.assign_move(t);
             }
             close(fd);
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         // Seal the size of the file to the size of our mapping. A child cannot
         // shrink the file, which would make the mapping fault with SIGBUS. A child
@@ -315,252 +307,224 @@ impl DataChannel {
         // channel uses at most MAX_DATA_SIZE of memory.
         if fcntl_2(fd, 1033, 2 | 4) != 0 {
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"fcntl(F_ADD_SEALS)".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"fcntl(F_ADD_SEALS)".p()));
+                error.assign_move(t);
             }
             close(fd);
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        let mapping = mmap(ptr::null_mut(), MAX_DATA_SIZE, 1 | 2, 1, fd, 0);
-        if mapping == usize::MAX as *mut rt::c_void {
+        let mapping = Ptr::new(mmap(ptr::null_mut(), MAX_DATA_SIZE, 1 | 2, 1, fd, 0));
+        if mapping == Ptr::new(usize::MAX as *mut rt::c_void) {
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"mmap".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"mmap".p()));
+                error.assign_move(t);
             }
             close(fd);
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
         unique_ptr::with_ptr(rt::new_at(
-            rt::operator_new(size_of::<Self>()) as *mut Self,
-            Self::new(fd, mapping as *mut i8),
+            rt::operator_new(size_of::<Self>()).cast::<Self>(),
+            Self::new(fd, mapping.cast()),
         ))
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        munmap((*this).mapping as *mut rt::c_void, MAX_DATA_SIZE);
-        close((*this).fd);
+    pub unsafe fn destroy(&self) {
+        munmap(self.mapping.raw() as *mut rt::c_void, MAX_DATA_SIZE);
+        close(self.fd);
     }
 
     #[inline]
-    pub unsafe fn fd(this: *const Self) -> i32 { (*this).fd }
+    pub unsafe fn fd(&self) -> i32 { self.fd }
 
     #[inline]
-    pub unsafe fn mapping(this: *mut Self) -> *mut i8 { (*this).mapping }
+    pub unsafe fn mapping(&self) -> Ptr<i8> { self.mapping }
 
     #[inline]
-    pub unsafe fn rewind(this: *mut Self) { lseek((*this).fd, 0, 0); }
+    pub unsafe fn rewind(&self) { lseek(self.fd, 0, 0); }
 
     #[inline]
-    pub unsafe fn content(this: *const Self) -> string_view {
-        let mut pos = lseek((*this).fd, 0, 1);
+    pub unsafe fn content(&self) -> string_view {
+        let mut pos = lseek(self.fd, 0, 1);
         if pos < 0 {
             pos = 0;
         }
         let size = (pos as usize).min(MAX_DATA_SIZE);
-        string_view::with_value((*this).mapping, size)
+        string_view::with_value(self.mapping, size)
     }
 
     #[inline]
-    pub unsafe fn new(fd: i32, mapping: *mut i8) -> Self { Self { fd, mapping } }
+    pub unsafe fn new(fd: i32, mapping: Ptr<i8>) -> Self { Self { fd, mapping } }
 }
-
-rt::forward!(DataChannel as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
 
 impl ReprlChild {
     pub unsafe fn create(
-        options: *mut ReprlChildOptions,
-        error: *mut string,
+        options: Ptr<ReprlChildOptions>,
+        error: Ptr<string>,
     ) -> unique_ptr<Self, default_delete<Self>> {
         initialize_process_once();
         rt::scoped!(unique_ptr<Self, default_delete<Self>>, child = {
-            rt::temp!(t, ReprlChildOptions);
-            let p = rt::operator_new(size_of::<Self>()) as *mut Self;
-            *t.p() = ReprlChildOptions::new_move(options);
-            Self::construct(p, t.live());
+            let p = rt::operator_new(size_of::<Self>()).cast::<Self>();
+            rt::scoped!(ReprlChildOptions, t = ReprlChildOptions::new_move(options));
+            p.construct(t.p());
             unique_ptr::<Self, default_delete<Self>>::with_ptr(p)
         });
-        if !Self::initialize(child.arrow(), error) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !child.initialize(error) {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        unique_ptr::new_move(&raw mut child)
+        unique_ptr::new_move(child.p())
     }
 
-    pub unsafe fn construct(this: *mut Self, options: *mut ReprlChildOptions) {
-        (*this).options = ReprlChildOptions::new_move(options);
-        (*this).argv_storage = vector::new();
-        (*this).env_storage = vector::new();
-        (*this).argv = vector::new();
-        (*this).envp = vector::new();
-        (*this).random_args = vector::new();
-        (*this).pinned = false;
-        (*this).script_channel = unique_ptr::new();
-        (*this).fuzzout_channel = unique_ptr::new();
-        (*this).stdout_channel = unique_ptr::new();
-        (*this).stderr_channel = unique_ptr::new();
-        (*this).pid = 0;
-        (*this).ctrl_in = -1;
-        (*this).ctrl_out = -1;
-        (*this).execs_since_spawn = 0;
-        (*this).execs_since_draw = 0;
-        (*this).total_spawns = 0;
-        (*this).total_executions = 0;
+    pub unsafe fn construct(&self, options: Ptr<ReprlChildOptions>) {
+        self.m().options = ReprlChildOptions::new_move(options);
+        self.m().argv_storage = vector::<string, allocator<string>>::new();
+        self.m().env_storage = vector::<string, allocator<string>>::new();
+        self.m().argv = vector::<Ptr<i8>, allocator<Ptr<i8>>>::new();
+        self.m().envp = vector::<Ptr<i8>, allocator<Ptr<i8>>>::new();
+        self.m().random_args = vector::<string, allocator<string>>::new();
+        self.m().pinned = false;
+        self.m().script_channel = unique_ptr::<DataChannel, default_delete<DataChannel>>::new();
+        self.m().fuzzout_channel = unique_ptr::<DataChannel, default_delete<DataChannel>>::new();
+        self.m().stdout_channel = unique_ptr::<DataChannel, default_delete<DataChannel>>::new();
+        self.m().stderr_channel = unique_ptr::<DataChannel, default_delete<DataChannel>>::new();
+        self.m().pid = 0;
+        self.m().ctrl_in = -1;
+        self.m().ctrl_out = -1;
+        self.m().execs_since_spawn = 0;
+        self.m().execs_since_draw = 0;
+        self.m().total_spawns = 0;
+        self.m().total_executions = 0;
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::kill(this);
-        unique_ptr::<DataChannel, default_delete<DataChannel>>::destroy_2::<()>(&raw mut (*this).stderr_channel);
-        unique_ptr::<DataChannel, default_delete<DataChannel>>::destroy_2::<()>(&raw mut (*this).stdout_channel);
-        unique_ptr::<DataChannel, default_delete<DataChannel>>::destroy_2::<()>(&raw mut (*this).fuzzout_channel);
-        unique_ptr::<DataChannel, default_delete<DataChannel>>::destroy_2::<()>(&raw mut (*this).script_channel);
-        vector::destroy_2(&raw mut (*this).random_args);
-        vector::destroy(&raw mut (*this).envp);
-        vector::destroy(&raw mut (*this).argv);
-        vector::destroy_2(&raw mut (*this).env_storage);
-        vector::destroy_2(&raw mut (*this).argv_storage);
-        ReprlChildOptions::destroy(&raw mut (*this).options);
+    pub unsafe fn destroy(&self) {
+        self.kill();
+        self.stderr_channel.destroy::<(), (), (), ()>();
+        self.stdout_channel.destroy::<(), (), (), ()>();
+        self.fuzzout_channel.destroy::<(), (), (), ()>();
+        self.script_channel.destroy::<(), (), (), ()>();
+        self.random_args.destroy_2();
+        self.envp.destroy();
+        self.argv.destroy();
+        self.env_storage.destroy_2();
+        self.argv_storage.destroy_2();
+        self.options.destroy();
     }
-}
 
-rt::forward!(ReprlChild as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl ReprlChild {
-    pub unsafe fn initialize(this: *mut Self, error: *mut string) -> bool {
-        if string::empty(&raw const (*this).options.executable) {
-            string::assign_str_2(error, c"No target executable given".as_ptr());
+    pub unsafe fn initialize(&self, error: Ptr<string>) -> bool {
+        if self.options.executable.empty() {
+            error.assign_str_2(c"No target executable given".p());
             return false;
         }
-        if access(string::c_str_i8(&raw const (*this).options.executable), 1) != 0 {
+        if access(self.options.executable.c_str().raw(), 1) != 0 {
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"Target executable %s is not executable: %s".as_ptr(),
-                    rt::va!(string::c_str_i8(&raw const (*this).options.executable), strerror(*__errno_location())),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"Target executable %s is not executable: %s".p(),
+                        rt::va!(self.options.executable.c_str(), Ptr::new(strerror(*__errno_location())))
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
             return false;
         }
-        Self::build_argv(this);
-        let mut begin = VectorStringPairString::begin_mut(&raw mut (*this).options.env);
-        let end = VectorStringPairString::end_mut(&raw mut (*this).options.env);
+        self.build_argv();
+        let begin = self.options.env.begin_mut();
+        let end = self.options.env.end_mut();
         while !eq_wrap_iter(begin, end) {
             {
-                let parts = begin.deref() as *const pair<string, string>;
-                let key = &raw const (*parts).first;
-                let value = &raw const (*parts).second;
+                let parts = begin.deref();
+                let key = parts.first.p();
+                let value = parts.second.p();
                 rt::scoped!(string, entry = string::new_copy(key));
-                string::add_assign_i8(&raw mut entry, b'=' as i8);
-                string::add_assign(&raw mut entry, value);
-                vector::<string, allocator<string>>::push_back_string_basic_string(
-                    &raw mut (*this).env_storage,
-                    &raw mut entry,
-                );
+                entry.add_assign_i8(b'=' as i8);
+                entry.add_assign(value);
+                self.env_storage.push_back(entry.p());
             }
-            __wrap_iter::<*mut pair<string, string>>::inc(&raw mut begin);
+            begin.inc();
         }
-        for s in rt::each(
-            vector::begin_mut(&raw mut (*this).env_storage).__i,
-            vector::end_mut(&raw mut (*this).env_storage).__i,
-        ) {
-            vector::push_back(&raw mut (*this).envp, string::data_mut_i8(s));
+        for s in rt::each(self.env_storage.begin_mut().__i, self.env_storage.end_mut().__i) {
+            self.envp.push_back_move(s.data_mut());
         }
-        vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut (*this).envp, ptr::null_mut());
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut (*this).script_channel,
-            &mut rt::scoped(DataChannel::create(c"redline_reprl_script".as_ptr(), error)).0,
-        );
-        if !(*this).script_channel.to_bool() {
+        self.envp.push_back_move(Ptr::null());
+        self.script_channel.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(DataChannel::create(c"redline_reprl_script".p(), error)).0,
+        ));
+        if !self.script_channel.to_bool() {
             return false;
         }
-        unique_ptr::assign_move_unique_ptr(
-            &raw mut (*this).fuzzout_channel,
-            &mut rt::scoped(DataChannel::create(c"redline_reprl_fuzzout".as_ptr(), error)).0,
-        );
-        if !(*this).fuzzout_channel.to_bool() {
+        self.fuzzout_channel.assign_move::<(), (), ()>(Ptr::to(
+            &mut rt::scoped(DataChannel::create(c"redline_reprl_fuzzout".p(), error)).0,
+        ));
+        if !self.fuzzout_channel.to_bool() {
             return false;
         }
-        if (*this).options.capture_stdout {
-            unique_ptr::assign_move_unique_ptr(
-                &raw mut (*this).stdout_channel,
-                &mut rt::scoped(DataChannel::create(c"redline_reprl_stdout".as_ptr(), error)).0,
-            );
-            if !(*this).stdout_channel.to_bool() {
+        if self.options.capture_stdout {
+            self.stdout_channel.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(DataChannel::create(c"redline_reprl_stdout".p(), error)).0,
+            ));
+            if !self.stdout_channel.to_bool() {
                 return false;
             }
         }
-        if (*this).options.capture_stderr {
-            unique_ptr::assign_move_unique_ptr(
-                &raw mut (*this).stderr_channel,
-                &mut rt::scoped(DataChannel::create(c"redline_reprl_stderr".as_ptr(), error)).0,
-            );
-            if !(*this).stderr_channel.to_bool() {
+        if self.options.capture_stderr {
+            self.stderr_channel.assign_move::<(), (), ()>(Ptr::to(
+                &mut rt::scoped(DataChannel::create(c"redline_reprl_stderr".p(), error)).0,
+            ));
+            if !self.stderr_channel.to_bool() {
                 return false;
             }
         }
         true
     }
 
-    pub unsafe fn on_child_terminated(this: *mut Self) {
-        if (*this).pid == 0 {
+    pub unsafe fn on_child_terminated(&self) {
+        if self.pid == 0 {
             return;
         }
-        (*this).pid = 0;
-        close((*this).ctrl_in);
-        close((*this).ctrl_out);
-        (*this).ctrl_out = -1;
-        (*this).ctrl_in = -1;
+        self.m().pid = 0;
+        close(self.ctrl_in);
+        close(self.ctrl_out);
+        self.m().ctrl_out = -1;
+        self.m().ctrl_in = -1;
     }
 
     /// Terminates the current child, if any.
-    pub unsafe fn kill(this: *mut Self) {
-        if (*this).pid == 0 {
+    pub unsafe fn kill(&self) {
+        if self.pid == 0 {
             return;
         }
-        kill((*this).pid.wrapping_neg(), 9);
-        kill((*this).pid, 9);
+        kill(self.pid.wrapping_neg(), 9);
+        kill(self.pid, 9);
         let mut status: i32 = 0;
-        while waitpid((*this).pid, &raw mut status, 0) < 0 && *__errno_location() == 4 {}
-        Self::on_child_terminated(this);
+        while waitpid(self.pid, status.p().raw(), 0) < 0 && *__errno_location() == 4 {}
+        self.on_child_terminated();
     }
 
     /// Builds argv from the executable, random_args and the options.
-    pub unsafe fn build_argv(this: *mut Self) {
-        vector::clear_2(&raw mut (*this).argv_storage);
-        vector::clear(&raw mut (*this).argv);
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-            &raw mut (*this).argv_storage,
-            &raw const (*this).options.executable,
-        );
+    pub unsafe fn build_argv(&self) {
+        self.argv_storage.clear_2();
+        self.argv.clear();
+        self.argv_storage.push_back_copy_3(self.options.executable.p());
         {
-            rt::object!(vector<string, allocator<string>>, range = Self::current_args(this));
-            for arg in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-                    &raw mut (*this).argv_storage,
-                    arg,
-                );
+            rt::object!(vector<string, allocator<string>>, range = self.current_args());
+            for arg in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+                self.argv_storage.push_back_copy_3(arg);
             }
         }
-        for s in rt::each(
-            vector::begin_mut(&raw mut (*this).argv_storage).__i,
-            vector::end_mut(&raw mut (*this).argv_storage).__i,
-        ) {
-            vector::push_back(&raw mut (*this).argv, string::data_mut_i8(s));
+        for s in rt::each(self.argv_storage.begin_mut().__i, self.argv_storage.end_mut().__i) {
+            self.argv.push_back_move(s.data_mut());
         }
-        vector::<*mut i8, allocator<*mut i8>>::push_back(&raw mut (*this).argv, ptr::null_mut());
+        self.argv.push_back_move(Ptr::null());
     }
 
-    pub unsafe fn current_args(ret: *mut vector<string, allocator<string>>, this: *const Self) {
-        *ret = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*this).random_args);
+    pub unsafe fn current_args(&self, ret: Ptr<vector<string, allocator<string>>>) {
+        *ret.m() = vector::new_copy_vector(self.random_args.p());
         let _args = rt::guard(ret);
-        vector::<string, allocator<string>>::insert_copy_with_last_string(
-            ret,
-            __wrap_iter::from_ptr(vector::end_mut(ret)),
-            vector::begin(&raw const (*this).options.args),
-            vector::end(&raw const (*this).options.args),
+        ret.insert_copy_with_last_wrap_iter_ptr_2(
+            __wrap_iter::from_ptr(ret.end_mut()),
+            self.options.args.begin(),
+            self.options.args.end(),
         );
         core::mem::forget(_args);
     }
@@ -569,46 +533,43 @@ impl ReprlChild {
     /// until pin(false). Most executions run pinned (the reruns and the
     /// minimizer), so most respawns happen there. Thus pin(false) kills the
     /// child if its flags ran max_execs_before_respawn executions.
-    pub unsafe fn pin_(this: *mut Self, pinned: bool) {
-        (*this).pinned = pinned;
+    pub unsafe fn pin_(&self, pinned: bool) {
+        self.m().pinned = pinned;
         // The respawns while pinned kept the flags. Replace a child whose flags
         // are as old as the respawn limit: the next child draws new flags.
         if !pinned
-            && function::to_bool(&raw const (*this).options.random_args)
-            && (*this).options.max_execs_before_respawn > 0
-            && (*this).execs_since_draw >= (*this).options.max_execs_before_respawn
+            && self.options.random_args.to_bool()
+            && self.options.max_execs_before_respawn > 0
+            && self.execs_since_draw >= self.options.max_execs_before_respawn
         {
-            Self::kill(this);
+            self.kill();
         }
     }
 
-    pub unsafe fn spawn(this: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn spawn(&self, error: Ptr<string>) -> bool {
         // A new child gets new random flags, unless they are pinned. The first
         // child always gets them.
-        if function::to_bool(&raw const (*this).options.random_args) && (!(*this).pinned || (*this).total_spawns == 0) {
+        if self.options.random_args.to_bool() && (!self.pinned || self.total_spawns == 0) {
             {
-                rt::temp!(t, vector<string, allocator<string>>);
-                <function<*mut vector<string, allocator<string>>>>::call(t.p(), &raw const (*this).options.random_args);
-                vector::assign_move_move(&raw mut (*this).random_args, t.live());
+                rt::object!(vector<string, allocator<string>>, t = self.options.random_args.call());
+                self.random_args.assign_move_move(t);
             }
-            (*this).execs_since_draw = 0;
-            Self::build_argv(this);
+            self.m().execs_since_draw = 0;
+            self.build_argv();
         }
         let mut child_to_parent: [i32; 2] = [-1, -1];
         let mut parent_to_child: [i32; 2] = [-1, -1];
-        if pipe2(&raw mut child_to_parent as *mut i32, 0o2000000) != 0 {
+        if pipe2(child_to_parent.p().raw() as *mut i32, 0o2000000) != 0 {
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"pipe2".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"pipe2".p()));
+                error.assign_move(t);
             }
             return false;
         }
-        if pipe2(&raw mut parent_to_child as *mut i32, 0o2000000) != 0 {
+        if pipe2(parent_to_child.p().raw() as *mut i32, 0o2000000) != 0 {
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"pipe2".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"pipe2".p()));
+                error.assign_move(t);
             }
             close(child_to_parent[0]);
             close(child_to_parent[1]);
@@ -617,73 +578,78 @@ impl ReprlChild {
         // posix_spawn uses vfork semantics on Linux, which is what makes
         // respawning cheap. All descriptors we own are O_CLOEXEC, so only the
         // explicitly dup2'ed ones survive the exec.
-        rt::local!(posix_spawn_file_actions_t, actions = posix_spawn_file_actions_init());
-        posix_spawn_file_actions_adddup2(actions, parent_to_child[0], CHILD_CTRL_IN);
-        posix_spawn_file_actions_adddup2(actions, child_to_parent[1], CHILD_CTRL_OUT);
-        posix_spawn_file_actions_adddup2(actions, DataChannel::fd((*this).script_channel.arrow()), CHILD_DATA_IN);
-        posix_spawn_file_actions_adddup2(actions, DataChannel::fd((*this).fuzzout_channel.arrow()), CHILD_DATA_OUT);
-        posix_spawn_file_actions_addopen(actions, 0, c"/dev/null".as_ptr(), 0, 0);
-        if (*this).stdout_channel.to_bool() {
-            posix_spawn_file_actions_adddup2(actions, DataChannel::fd((*this).stdout_channel.arrow()), 1);
+        rt::local!(actions, posix_spawn_file_actions_t);
+        posix_spawn_file_actions_init(actions.raw());
+        posix_spawn_file_actions_adddup2(actions.raw(), parent_to_child[0], CHILD_CTRL_IN);
+        posix_spawn_file_actions_adddup2(actions.raw(), child_to_parent[1], CHILD_CTRL_OUT);
+        posix_spawn_file_actions_adddup2(actions.raw(), self.script_channel.fd(), CHILD_DATA_IN);
+        posix_spawn_file_actions_adddup2(actions.raw(), self.fuzzout_channel.fd(), CHILD_DATA_OUT);
+        posix_spawn_file_actions_addopen(actions.raw(), 0, c"/dev/null".as_ptr(), 0, 0);
+        if self.stdout_channel.to_bool() {
+            posix_spawn_file_actions_adddup2(actions.raw(), self.stdout_channel.fd(), 1);
         } else {
-            posix_spawn_file_actions_addopen(actions, 1, c"/dev/null".as_ptr(), 1, 0);
+            posix_spawn_file_actions_addopen(actions.raw(), 1, c"/dev/null".as_ptr(), 1, 0);
         }
-        if (*this).stderr_channel.to_bool() {
-            posix_spawn_file_actions_adddup2(actions, DataChannel::fd((*this).stderr_channel.arrow()), 2);
+        if self.stderr_channel.to_bool() {
+            posix_spawn_file_actions_adddup2(actions.raw(), self.stderr_channel.fd(), 2);
         } else {
-            posix_spawn_file_actions_addopen(actions, 2, c"/dev/null".as_ptr(), 1, 0);
+            posix_spawn_file_actions_addopen(actions.raw(), 2, c"/dev/null".as_ptr(), 1, 0);
         }
-        rt::local!(posix_spawnattr_t, attr = posix_spawnattr_init());
+        rt::local!(attr, posix_spawnattr_t);
+        posix_spawnattr_init(attr.raw());
         // Start the child with a clean signal mask and default dispositions
         // (we ignore SIGPIPE ourselves, the child should not inherit that).
-        rt::local!(__sigset_t, empty_set = sigemptyset());
-        posix_spawnattr_setsigmask(attr, empty_set);
-        rt::local!(__sigset_t, default_set = sigemptyset());
-        sigaddset(default_set, 13);
-        posix_spawnattr_setsigdefault(attr, default_set);
-        posix_spawnattr_setpgroup(attr, 0);
-        posix_spawnattr_setflags(attr, 8 | 4 | 2);
+        rt::local!(empty_set, __sigset_t);
+        sigemptyset(empty_set.raw());
+        posix_spawnattr_setsigmask(attr.raw(), empty_set.raw());
+        rt::local!(default_set, __sigset_t);
+        sigemptyset(default_set.raw());
+        sigaddset(default_set.raw(), 13);
+        posix_spawnattr_setsigdefault(attr.raw(), default_set.raw());
+        posix_spawnattr_setpgroup(attr.raw(), 0);
+        posix_spawnattr_setflags(attr.raw(), 8 | 4 | 2);
         let mut pid: i32 = 0;
         let rc = posix_spawn(
-            &raw mut pid,
-            *vector::index_mut(&raw mut (*this).argv, 0),
-            actions,
-            attr,
-            vector::data_mut(&raw mut (*this).argv),
-            vector::data_mut(&raw mut (*this).envp),
+            pid.p().raw(),
+            (*self.argv.index_mut(0)).raw(),
+            actions.raw(),
+            attr.raw(),
+            self.argv.data_mut().raw(),
+            self.envp.data_mut().raw(),
         );
-        posix_spawn_file_actions_destroy(actions);
-        posix_spawnattr_destroy(attr);
+        posix_spawn_file_actions_destroy(actions.raw());
+        posix_spawnattr_destroy(attr.raw());
         close(child_to_parent[1]);
         close(parent_to_child[0]);
         if rc != 0 {
             close(child_to_parent[0]);
             close(parent_to_child[1]);
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"posix_spawn(%s) failed: %s".as_ptr(),
-                    rt::va!(*vector::index_mut(&raw mut (*this).argv, 0), strerror(rc)),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"posix_spawn(%s) failed: %s".p(),
+                        rt::va!(*self.argv.index_mut(0), Ptr::new(strerror(rc)))
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
             return false;
         }
-        (*this).pid = pid;
-        (*this).ctrl_in = child_to_parent[0];
-        (*this).ctrl_out = parent_to_child[1];
-        (*this).execs_since_spawn = 0;
-        (*this).total_spawns = (*this).total_spawns.wrapping_add(1);
+        self.m().pid = pid;
+        self.m().ctrl_in = child_to_parent[0];
+        self.m().ctrl_out = parent_to_child[1];
+        self.m().execs_since_spawn = 0;
+        self.m().total_spawns = self.total_spawns.wrapping_add(1);
         // No core dumps from the target: with crashes being the point of the
         // exercise they would fill the disk. Doing this from the parent keeps
         // core dumps enabled for redline itself.
-        let no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
-        if prlimit((*this).pid, RLIMIT_CORE, &raw const no_core, ptr::null_mut()) != 0 {
-            redline_warn!(*LOG.p(), c"prlimit(RLIMIT_CORE) failed: %s".as_ptr(), strerror(*__errno_location()));
+        let mut no_core = rlimit { rlim_cur: 0, rlim_max: 0 };
+        if prlimit(self.pid, RLIMIT_CORE, no_core.p().raw(), ptr::null_mut()) != 0 {
+            redline_warn!(*LOG.p(), c"prlimit(RLIMIT_CORE) failed: %s".p(), Ptr::new(strerror(*__errno_location())));
         }
         // HELO handshake.
-        let startup_deadline = monotonic_now_us().wrapping_add((*this).options.startup_timeout_us);
+        let startup_deadline = monotonic_now_us().wrapping_add(self.options.startup_timeout_us);
         let mut res: i32 = 0;
         loop {
             let now = monotonic_now_us();
@@ -692,96 +658,80 @@ impl ReprlChild {
             } else {
                 (startup_deadline.wrapping_sub(now).wrapping_add(999) / 1000).min(2147483647) as i32
             };
-            let mut pfd = pollfd { fd: (*this).ctrl_in, events: 1, revents: 0 };
-            res = poll(&raw mut pfd, 1, remaining_ms);
+            let mut pfd = pollfd { fd: self.ctrl_in, events: 1, revents: 0 };
+            res = poll(pfd.p().raw(), 1, remaining_ms);
             if res < 0 && *__errno_location() == 4 {
                 continue;
             }
             break;
         }
         let mut helo: [i8; 4] = [0, 0, 0, 0];
-        if res != 1 || !read_exact((*this).ctrl_in, &raw mut helo as *mut rt::c_void, 4) {
+        if res != 1 || !read_exact(self.ctrl_in, helo.p().cast(), 4) {
             rt::scoped!(string, output = string::new());
-            if (*this).stderr_channel.to_bool() {
-                string::assign_move(
-                    &raw mut output,
+            if self.stderr_channel.to_bool() {
+                output.assign_move(Ptr::to(
                     &mut rt::scoped(string::with_string_view(
-                        DataChannel::content((*this).stderr_channel.arrow()),
+                        self.stderr_channel.content(),
                         rt::zeroed!(allocator<i8>),
                     ))
                     .0,
-                );
+                ));
             }
-            Self::kill(this);
+            self.kill();
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"Did not receive HELO from target %s (%s). Is it built with v8_redline=true? stderr: %s".as_ptr(),
-                    rt::va!(
-                        *vector::index_mut(&raw mut (*this).argv, 0),
-                        if res == 0 { c"timeout".as_ptr() } else { c"child exited".as_ptr() },
-                        string::c_str_i8(&raw const output)
-                    ),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"Did not receive HELO from target %s (%s). Is it built with v8_redline=true? stderr: %s".p(),
+                        rt::va!(
+                            *self.argv.index_mut(0),
+                            if res == 0 { c"timeout".p() } else { c"child exited".p() },
+                            output.c_str()
+                        )
+                    )
                 );
-                string::assign_move(error, t.live());
+                error.assign_move(t);
             }
             return false;
         }
-        if rt::memcmp(&raw mut helo as *const rt::c_void, c"HELO".as_ptr() as *const rt::c_void, 4usize) != 0 {
-            Self::kill(this);
-            string::assign_str_2(error, c"Received invalid HELO message from target".as_ptr());
+        if rt::memcmp(helo.p().cast::<rt::c_void>(), c"HELO".p().cast::<rt::c_void>(), 4usize) != 0 {
+            self.kill();
+            error.assign_str_2(c"Received invalid HELO message from target".p());
             return false;
         }
-        if !write_exact((*this).ctrl_out, c"HELO".as_ptr() as *const rt::c_void, 4) {
-            Self::kill(this);
+        if !write_exact(self.ctrl_out, c"HELO".p().cast(), 4) {
+            self.kill();
             {
-                rt::temp!(t, string);
-                errno(t.p(), c"Failed to send HELO reply".as_ptr());
-                string::assign_move(error, t.live());
+                rt::object!(string, t = errno(c"Failed to send HELO reply".p()));
+                error.assign_move(t);
             }
             return false;
         }
         // Detect targets that re-enable core dumps themselves.
         let mut core_limit = rlimit { rlim_cur: 0, rlim_max: 0 };
-        if prlimit((*this).pid, RLIMIT_CORE, ptr::null(), &raw mut core_limit) == 0
+        if prlimit(self.pid, RLIMIT_CORE, ptr::null(), core_limit.p().raw()) == 0
             && (core_limit.rlim_cur != 0 || core_limit.rlim_max != 0)
         {
-            Self::kill(this);
-            string::assign_str_2(error, c"Target raised RLIMIT_CORE; refusing to fuzz it".as_ptr());
+            self.kill();
+            error.assign_str_2(c"Target raised RLIMIT_CORE; refusing to fuzz it".p());
             return false;
         }
         true
     }
 
-    pub unsafe fn collect_output(this: *mut Self, result: *mut Execution) {
-        string::assign_move(
-            &raw mut (*result).fuzzout,
-            &mut rt::scoped(string::with_string_view(
-                DataChannel::content((*this).fuzzout_channel.arrow()),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-        );
-        if (*this).stdout_channel.to_bool() {
-            string::assign_move(
-                &raw mut (*result).stdout_output,
-                &mut rt::scoped(string::with_string_view(
-                    DataChannel::content((*this).stdout_channel.arrow()),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-            );
+    pub unsafe fn collect_output(&self, result: Ptr<Execution>) {
+        result.fuzzout.assign_move(Ptr::to(
+            &mut rt::scoped(string::with_string_view(self.fuzzout_channel.content(), rt::zeroed!(allocator<i8>))).0,
+        ));
+        if self.stdout_channel.to_bool() {
+            result.stdout_output.assign_move(Ptr::to(
+                &mut rt::scoped(string::with_string_view(self.stdout_channel.content(), rt::zeroed!(allocator<i8>))).0,
+            ));
         }
-        if (*this).stderr_channel.to_bool() {
-            string::assign_move(
-                &raw mut (*result).stderr_output,
-                &mut rt::scoped(string::with_string_view(
-                    DataChannel::content((*this).stderr_channel.arrow()),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-            );
+        if self.stderr_channel.to_bool() {
+            result.stderr_output.assign_move(Ptr::to(
+                &mut rt::scoped(string::with_string_view(self.stderr_channel.content(), rt::zeroed!(allocator<i8>))).0,
+            ));
         }
     }
 
@@ -791,87 +741,83 @@ impl ReprlChild {
     /// description in *error; the child, if any, has been killed in that case
     /// and the next call will spawn a fresh one.
     pub unsafe fn execute(
-        this: *mut Self,
+        &self,
         script: string_view,
         timeout_us: usize,
-        result: *mut Execution,
-        error: *mut string,
+        result: Ptr<Execution>,
+        error: Ptr<string>,
     ) -> bool {
-        Execution::assign_move(result, &mut rt::scoped(Execution::new()).0);
+        result.assign_move(Ptr::to(&mut rt::scoped(Execution::new()).0));
         if script.size() > MAX_DATA_SIZE {
             {
-                rt::temp!(t, string);
-                string_printf(t.p(), c"Script too large (%zu bytes)".as_ptr(), rt::va!(script.size()));
-                string::assign_move(error, t.live());
+                rt::object!(string, t = string_printf(c"Script too large (%zu bytes)".p(), rt::va!(script.size())));
+                error.assign_move(t);
             }
             return false;
         }
         if timeout_us > MAX_TIMEOUT_US {
-            string::assign_str_2(error, c"Timeout too large".as_ptr());
+            error.assign_str_2(c"Timeout too large".p());
             return false;
         }
-        if (*this).pid != 0
-            && (*this).options.max_execs_before_respawn > 0
-            && (*this).execs_since_spawn >= (*this).options.max_execs_before_respawn
+        if self.pid != 0
+            && self.options.max_execs_before_respawn > 0
+            && self.execs_since_spawn >= self.options.max_execs_before_respawn
         {
-            Self::kill(this);
+            self.kill();
         }
         // Reset the file positions so the child can simply read(2) and write(2).
-        DataChannel::rewind((*this).script_channel.arrow());
-        DataChannel::rewind((*this).fuzzout_channel.arrow());
-        if (*this).stdout_channel.to_bool() {
-            DataChannel::rewind((*this).stdout_channel.arrow());
+        self.script_channel.rewind();
+        self.fuzzout_channel.rewind();
+        if self.stdout_channel.to_bool() {
+            self.stdout_channel.rewind();
         }
-        if (*this).stderr_channel.to_bool() {
-            DataChannel::rewind((*this).stderr_channel.arrow());
+        if self.stderr_channel.to_bool() {
+            self.stderr_channel.rewind();
         }
-        if (*this).pid == 0 && !Self::spawn(this, error) {
+        if self.pid == 0 && !self.spawn(error) {
             return false;
         }
         memcpy(
-            DataChannel::mapping((*this).script_channel.arrow()) as *mut rt::c_void,
-            script.data() as *const rt::c_void,
+            self.script_channel.mapping().raw() as *mut rt::c_void,
+            script.data().raw() as *const rt::c_void,
             script.size(),
         );
         let mut script_size = script.size();
-        if !write_exact((*this).ctrl_out, c"exec".as_ptr() as *const rt::c_void, 4)
-            || !write_exact((*this).ctrl_out, &raw mut script_size as *const rt::c_void, 8)
+        if !write_exact(self.ctrl_out, c"exec".p().cast(), 4) || !write_exact(self.ctrl_out, script_size.p().cast(), 8)
         {
             // The child may have died between executions.
             let mut status: i32 = 0;
-            if waitpid((*this).pid, &raw mut status, 1) == (*this).pid {
-                Self::on_child_terminated(this);
+            if waitpid(self.pid, status.p().raw(), 1) == self.pid {
+                self.on_child_terminated();
                 if (status & 0x7f) == 0 {
-                    {
-                        rt::temp!(t, string);
-                        string_printf(
-                            t.p(),
-                            c"Child unexpectedly exited with status %d between executions".as_ptr(),
-                            rt::va!((status & 0xff00) >> 8),
-                        );
-                        string::assign_move(error, t.live());
-                    }
+                    rt::object!(
+                        string,
+                        t = string_printf(
+                            c"Child unexpectedly exited with status %d between executions".p(),
+                            rt::va!((status & 0xff00) >> 8)
+                        )
+                    );
+                    error.assign_move(t);
                 } else {
-                    {
-                        rt::temp!(t, string);
-                        string_printf(
-                            t.p(),
-                            c"Child unexpectedly terminated with signal %d between executions".as_ptr(),
-                            rt::va!(status & 0x7f),
-                        );
-                        string::assign_move(error, t.live());
-                    }
+                    rt::object!(
+                        string,
+                        t = string_printf(
+                            c"Child unexpectedly terminated with signal %d between executions".p(),
+                            rt::va!(status & 0x7f)
+                        )
+                    );
+                    error.assign_move(t);
                 }
                 return false;
             }
-            rt::object!(string, message = errno(c"Failed to send command to child".as_ptr()));
-            Self::kill(this);
-            string::assign_str_str_2(error, message);
+            rt::object!(string, message = errno(c"Failed to send command to child".p()));
+            self.kill();
+            error.assign_str_str_2(message);
             return false;
         }
-        (*this).total_executions = (*this).total_executions.wrapping_add(1);
-        (*this).execs_since_spawn = (*this).execs_since_spawn.wrapping_add(1);
-        (*this).execs_since_draw = (*this).execs_since_draw.wrapping_add(1);
+        self.m().total_executions = self.total_executions.wrapping_add(1);
+        self.m().execs_since_spawn = self.execs_since_spawn.wrapping_add(1);
+        self.m().execs_since_draw = self.execs_since_draw.wrapping_add(1);
         // Wait for the status word, EOF (child died) or the timeout.
         let start = monotonic_now_us();
         let deadline = start.wrapping_add(timeout_us);
@@ -883,38 +829,38 @@ impl ReprlChild {
             } else {
                 (deadline.wrapping_sub(now).wrapping_add(999) / 1000).min(2147483647) as i32
             };
-            let mut pfd = pollfd { fd: (*this).ctrl_in, events: 1, revents: 0 };
-            res = poll(&raw mut pfd, 1, remaining_ms);
+            let mut pfd = pollfd { fd: self.ctrl_in, events: 1, revents: 0 };
+            res = poll(pfd.p().raw(), 1, remaining_ms);
             if res < 0 && *__errno_location() == 4 {
                 continue;
             }
             break;
         }
-        (*result).exec_time_us = monotonic_now_us().wrapping_sub(start);
+        result.m().exec_time_us = monotonic_now_us().wrapping_sub(start);
         if res == 0 {
-            Self::kill(this);
-            (*result).outcome = Outcome::TimedOut;
-            Self::collect_output(this, result);
+            self.kill();
+            result.m().outcome = Outcome::TimedOut;
+            self.collect_output(result);
             return true;
         }
         if res < 0 {
-            rt::object!(string, message = errno(c"poll".as_ptr()));
-            Self::kill(this);
-            string::assign_str_str_2(error, message);
+            rt::object!(string, message = errno(c"poll".p()));
+            self.kill();
+            error.assign_str_str_2(message);
             return false;
         }
         let mut status: i32 = 0;
         let mut rv: isize = 0;
         loop {
-            rv = read((*this).ctrl_in, &raw mut status as *mut rt::c_void, 4);
+            rv = read(self.ctrl_in, status.p().raw() as *mut rt::c_void, 4);
             if !(rv < 0 && *__errno_location() == 4) {
                 break;
             }
         }
         if rv < 0 {
-            rt::object!(string, message = errno(c"Failed to read from control pipe".as_ptr()));
-            Self::kill(this);
-            string::assign_str_str_2(error, message);
+            rt::object!(string, message = errno(c"Failed to read from control pipe".p()));
+            self.kill();
+            error.assign_str_str_2(message);
             return false;
         }
         if rv != 4 {
@@ -924,8 +870,8 @@ impl ReprlChild {
             let mut reaped = false;
             let wait_deadline = monotonic_now_us().wrapping_add(timeout_us.max(1000000));
             while monotonic_now_us() < wait_deadline {
-                let r = waitpid((*this).pid, &raw mut wait_status, 1);
-                if r == (*this).pid {
+                let r = waitpid(self.pid, wait_status.p().raw(), 1);
+                if r == self.pid {
                     reaped = true;
                     break;
                 }
@@ -935,30 +881,31 @@ impl ReprlChild {
                 usleep(10);
             }
             if !reaped {
-                Self::kill(this);
-                string::assign_str_2(error, c"Child in unexpected state after execution".as_ptr());
+                self.kill();
+                error.assign_str_2(c"Child in unexpected state after execution".p());
                 return false;
             }
-            Self::on_child_terminated(this);
+            self.on_child_terminated();
             if (wait_status & 0x7f) == 0 {
                 status = ((wait_status & 0xff00) >> 8) << 8;
             } else if ((wait_status & 0x7f) + 1) as i8 as i32 >> 1 > 0 {
                 status = wait_status & 0x7f;
             } else {
                 {
-                    rt::temp!(t, string);
-                    string_printf(t.p(), c"waitpid returned unexpected child state %d".as_ptr(), rt::va!(wait_status));
-                    string::assign_move(error, t.live());
+                    rt::object!(
+                        string,
+                        t = string_printf(c"waitpid returned unexpected child state %d".p(), rt::va!(wait_status))
+                    );
+                    error.assign_move(t);
                 }
                 return false;
             }
         }
         if status < 0 {
-            Self::kill(this);
+            self.kill();
             {
-                rt::temp!(t, string);
-                string_printf(t.p(), c"Child reported invalid status %d".as_ptr(), rt::va!(status));
-                string::assign_move(error, t.live());
+                rt::object!(string, t = string_printf(c"Child reported invalid status %d".p(), rt::va!(status)));
+                error.assign_move(t);
             }
             return false;
         }
@@ -966,17 +913,17 @@ impl ReprlChild {
         let signal_number = status & 0xff;
         let exit_code = (status >> 8) & 0xff;
         if signal_number != 0 {
-            (*result).outcome = Outcome::Crashed;
-            (*result).signal = signal_number;
+            result.m().outcome = Outcome::Crashed;
+            result.m().signal = signal_number;
             // A child that reported a signal in-band cannot be trusted anymore.
-            if (*this).pid != 0 {
-                Self::kill(this);
+            if self.pid != 0 {
+                self.kill();
             }
         } else {
-            (*result).exit_code = exit_code;
-            (*result).outcome = if exit_code == 0 { Outcome::Succeeded } else { Outcome::Failed };
+            result.m().exit_code = exit_code;
+            result.m().outcome = if exit_code == 0 { Outcome::Succeeded } else { Outcome::Failed };
         }
-        Self::collect_output(this, result);
+        self.collect_output(result);
         true
     }
 }

@@ -15,17 +15,19 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/unaligned_access.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[inline]
-pub unsafe fn unaligned_load32(p: *const rt::c_void) -> u32 {
-    let t: u32 = (p as *const u32).read_unaligned();
+pub unsafe fn unaligned_load32(p: Ptr<rt::c_void>) -> u32 {
+    let t: u32 = p.cast::<u32>().read_unaligned();
     t
 }
 
 #[inline]
-pub unsafe fn unaligned_load64(p: *const rt::c_void) -> usize {
-    let t: usize = (p as *const usize).read_unaligned();
+pub unsafe fn unaligned_load64(p: Ptr<rt::c_void>) -> usize {
+    let t: usize = p.cast::<usize>().read_unaligned();
     t
 }
 
 #[inline]
-pub unsafe fn unaligned_store64(p: *mut rt::c_void, v: usize) { (p as *mut usize).write_unaligned(v); }
+pub unsafe fn unaligned_store64(p: Ptr<rt::c_void>, v: usize) { p.cast::<usize>().write_unaligned(v); }

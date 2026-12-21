@@ -8,15 +8,16 @@ use std::ptr;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::node_aux_data::{NodeAuxData, NodeAuxDataConstIterator};
+use crate::src::compiler::node_aux_data::NodeAuxData;
 use crate::src::compiler::turbofan_graph::{GraphDecorator, TFGraph};
-use crate::src::zone::zone::{ConstructWithGraph, Zone, ZoneObject};
+use crate::src::zone::zone::{Zone, ZoneObject};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTable {
-    pub graph: *mut TFGraph,
-    pub decorator: *mut SourcePositionTableDecorator,
+    pub graph: Ptr<TFGraph>,
+    pub decorator: Ptr<SourcePositionTableDecorator>,
     pub current_position: SourcePosition,
     pub table: NodeAuxData<SourcePosition>,
     pub enabled: bool,
@@ -25,79 +26,77 @@ pub struct SourcePositionTable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableScope {
-    pub source_positions: *mut SourcePositionTable,
+    pub source_positions: Ptr<SourcePositionTable>,
     pub prev_position: SourcePosition,
 }
 
 impl SourcePositionTableScope {
     #[inline]
-    pub unsafe fn new(source_positions: *mut SourcePositionTable, position: SourcePosition) -> Self {
-        let mut this = Self { source_positions, prev_position: (*source_positions).current_position };
-        Self::init(&raw mut this, position);
+    pub unsafe fn new(source_positions: Ptr<SourcePositionTable>, position: SourcePosition) -> Self {
+        let this = Self { source_positions, prev_position: source_positions.current_position };
+        this.init(position);
         this
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { (*(*this).source_positions).current_position = (*this).prev_position; }
+    pub unsafe fn destroy(&self) { self.source_positions.m().current_position = self.prev_position; }
 
     #[inline]
-    pub unsafe fn init(this: *mut Self, position: SourcePosition) {
+    pub unsafe fn init(&self, position: SourcePosition) {
         if position.is_known() {
-            (*(*this).source_positions).current_position = position;
+            self.source_positions.m().current_position = position;
         }
     }
 }
 
 impl rt::Destroy for SourcePositionTableScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SourcePositionTableScope) { SourcePositionTableScope::destroy(this) }
+    unsafe fn destroy(this: *mut SourcePositionTableScope) { SourcePositionTableScope::destroy(&*this) }
 }
 
 impl SourcePositionTable {
     #[inline]
-    pub unsafe fn set_current_position(this: *mut Self, pos: SourcePosition) { (*this).current_position = pos; }
+    pub unsafe fn set_current_position(&self, pos: SourcePosition) { self.m().current_position = pos; }
 
     #[inline]
-    pub unsafe fn get_current_position(this: *const Self) -> SourcePosition { (*this).current_position }
+    pub unsafe fn get_current_position(&self) -> SourcePosition { self.current_position }
 
     #[inline]
-    pub unsafe fn disable(this: *mut Self) { (*this).enabled = false; }
+    pub unsafe fn disable(&self) { self.m().enabled = false; }
 
     #[inline]
-    pub unsafe fn enable(this: *mut Self) { (*this).enabled = true; }
+    pub unsafe fn enable(&self) { self.m().enabled = true; }
 
     #[inline]
-    pub unsafe fn is_enabled(this: *const Self) -> bool { (*this).enabled }
+    pub unsafe fn is_enabled(&self) -> bool { self.enabled }
 
     #[inline]
-    pub unsafe fn unknown_source_position(zone: *mut Zone) -> SourcePosition { SourcePosition::unknown() }
+    pub unsafe fn unknown_source_position(zone: Ptr<Zone>) -> SourcePosition { SourcePosition::unknown() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableDecorator {
     pub base: GraphDecorator,
-    pub source_positions: *mut SourcePositionTable,
+    pub source_positions: Ptr<SourcePositionTable>,
 }
+
+rt::derives!(SourcePositionTableDecorator, base: GraphDecorator);
 
 impl SourcePositionTableDecorator {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { GraphDecorator::destroy(this as *mut GraphDecorator); }
+    pub unsafe fn destroy(&self) { GraphDecorator::destroy(self); }
 
     #[inline]
-    pub unsafe fn new(source_positions: *mut SourcePositionTable) -> Self {
+    pub unsafe fn new(source_positions: Ptr<SourcePositionTable>) -> Self {
         let mut this = Self { base: GraphDecorator::new(), source_positions };
-        this.base.vptr = rt::table!(SOURCE_POSITION_TABLE_DECORATOR_VTABLE);
+        this.vptr = Ptr::new(rt::table!(SOURCE_POSITION_TABLE_DECORATOR_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn decorate(this: *mut Self, node: *mut Node) {
-        SourcePositionTable::set_source_position(
-            (*this).source_positions,
-            node,
-            (*(*this).source_positions).current_position,
-        );
+    pub unsafe fn decorate(&self, node: Ptr<Node>) {
+        self.source_positions.set_source_position(node, self.source_positions.current_position);
     }
 }
 
@@ -114,78 +113,70 @@ pub static SOURCE_POSITION_TABLE_DECORATOR_VTABLE: rt::Const<(rt::VTable<SourceP
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SourcePositionTableDecoratorVtable {
-            destroy: SourcePositionTableDecorator::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SourcePositionTableDecorator::destroy(p0);
-                ZoneObject::operator_delete(p0 as *mut rt::c_void, size_of::<SourcePositionTableDecorator>());
+                (*p0).destroy();
+                ZoneObject::operator_delete(Ptr::new(p0 as *mut rt::c_void), size_of::<SourcePositionTableDecorator>());
             },
-            decorate: SourcePositionTableDecorator::decorate,
+            decorate: |p0, p1| unsafe { (*p0).decorate(Ptr::new(p1)) },
         },
     },));
 
 impl SourcePositionTable {
-    pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph) {
-        (*this).graph = graph;
-        (*this).decorator = ptr::null_mut();
-        (*this).current_position = SourcePosition::unknown();
-        (*this).table = NodeAuxData::new(TFGraph::zone(graph));
-        (*this).enabled = true;
+    pub unsafe fn construct(&self, graph: Ptr<TFGraph>) {
+        self.m().graph = graph;
+        self.m().decorator = Ptr::null();
+        self.m().current_position = SourcePosition::unknown();
+        self.m().table = NodeAuxData::<SourcePosition>::new(graph.zone());
+        self.m().enabled = true;
     }
-}
 
-rt::forward!(SourcePositionTable as ConstructWithGraph: construct(this: *mut Self, graph: *mut TFGraph) = Self::construct);
-
-impl SourcePositionTable {
-    pub unsafe fn add_decorator(this: *mut Self) {
-        rt::dcheck!((*this).decorator.is_null());
-        if !(*this).enabled {
+    pub unsafe fn add_decorator(&self) {
+        rt::dcheck!(self.decorator.is_null());
+        if !self.enabled {
             return;
         }
-        (*this).decorator = Zone::make(TFGraph::zone((*this).graph), SourcePositionTableDecorator::new(this));
-        TFGraph::add_decorator((*this).graph, (*this).decorator as *mut GraphDecorator);
+        self.m().decorator = self.graph.zone().make(SourcePositionTableDecorator::new(self.p()));
+        self.graph.add_decorator(self.decorator.cast());
     }
 
-    pub unsafe fn remove_decorator(this: *mut Self) {
-        if !(*this).enabled {
-            rt::dcheck!((*this).decorator.is_null());
+    pub unsafe fn remove_decorator(&self) {
+        if !self.enabled {
+            rt::dcheck!(self.decorator.is_null());
             return;
         }
-        rt::dcheck!(!(*this).decorator.is_null());
-        TFGraph::remove_decorator((*this).graph, (*this).decorator as *mut GraphDecorator);
-        (*this).decorator = ptr::null_mut();
+        rt::dcheck!(!self.decorator.is_null());
+        self.graph.remove_decorator(self.decorator.cast());
+        self.m().decorator = Ptr::null();
     }
 
-    pub unsafe fn get_source_position(this: *const Self, node: *mut Node) -> SourcePosition {
-        NodeAuxData::<SourcePosition>::get_source_position(&raw const (*this).table, node)
+    pub unsafe fn get_source_position(&self, node: Ptr<Node>) -> SourcePosition { self.table.get_source_position(node) }
+
+    pub unsafe fn get_source_position_u32(&self, id: u32) -> SourcePosition { self.table.get_u32_source_position(id) }
+
+    pub unsafe fn set_source_position(&self, node: Ptr<Node>, position: SourcePosition) {
+        rt::dcheck!(self.is_enabled());
+        self.table.set(node, position.p());
     }
 
-    pub unsafe fn get_source_position_u32(this: *const Self, id: u32) -> SourcePosition {
-        NodeAuxData::<SourcePosition>::get_u32_source_position(&raw const (*this).table, id)
-    }
-
-    pub unsafe fn set_source_position(this: *mut Self, node: *mut Node, position: SourcePosition) {
-        rt::dcheck!(Self::is_enabled(this));
-        NodeAuxData::set(&raw mut (*this).table, node, &raw const position);
-    }
-
-    pub unsafe fn print_json(this: *const Self, os: *mut ostream) {
-        print_str(os, c"{".as_ptr());
+    pub unsafe fn print_json(&self, os: Ptr<ostream>) {
+        print_str(os, c"{".p());
         let mut needs_comma = false;
-        let mut begin = NodeAuxData::begin(&raw const (*this).table);
-        let end = NodeAuxData::end(&raw const (*this).table);
+        let begin = self.table.begin();
+        let end = self.table.end();
         while begin.ne(end) {
-            let i = NodeAuxDataConstIterator::<SourcePosition>::deref(&raw const begin);
+            let i = begin.deref();
             let pos = i.second;
             if pos.is_known() {
                 if needs_comma {
-                    print_str(os, c",".as_ptr());
+                    print_str(os, c",".p());
                 }
-                print_str(ostream::shl_usize(print_str(os, c"\"".as_ptr()), i.first), c"\" : ".as_ptr());
-                SourcePosition::print_json(&raw const pos, os);
+                print_str(print_str(os, c"\"".p()).shl_usize(i.first), c"\" : ".p());
+                pos.print_json(os);
                 needs_comma = true;
             }
-            NodeAuxDataConstIterator::inc(&raw mut begin);
+            begin.inc();
         }
-        print_str(os, c"}".as_ptr());
+        print_str(os, c"}".p());
     }
 }

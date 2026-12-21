@@ -14,6 +14,9 @@
 // From third_party/icu/source/i18n/unicode/curramt.h
 
 use crate::lib::third_party::icu::source::i18n::unicode::measure::Measure;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 ///
 /// A currency together with a numeric amount, such as 200 USD.
@@ -25,3 +28,5 @@ use crate::lib::third_party::icu::source::i18n::unicode::measure::Measure;
 pub struct CurrencyAmount {
     pub base: Measure,
 }
+
+rt::derives!(CurrencyAmount, base: Measure);

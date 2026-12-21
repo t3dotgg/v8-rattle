@@ -29,53 +29,21 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-printers.h
 
-use std::ptr;
-use crate::lib::optional::{NULLOPT, nullopt_t, optional};
-use crate::lib::ostream::{ostream, print_i8, print_str};
+use crate::lib::optional::{NULLOPT, nullopt_t, optional_2};
+use crate::lib::ostream::{ostream, print_i8};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{string, wstring};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
-    FormatForComparison, PointerPrinter, UniversalPrinter, UniversalPrinterNulloptT, UniversalPrinterOptional,
-    UniversalTersePrinter, print_to_bool, print_to_f32, print_to_f64, print_to_i8, print_to_mutrtcvoid,
-    print_to_string_, print_to_wstring, universal_print_2,
+    FormatForComparison, UniversalPrinter, UniversalPrinterNulloptT, UniversalPrinterOptional, UniversalTersePrinter,
+    print_to_bool, print_to_f32, print_to_f64, print_to_i8, print_to_ptrrtcvoid, print_to_string_, print_to_wstring,
+    universal_print,
 };
 use rt::offset_of;
-
-impl PointerPrinter {
-    #[inline]
-    pub unsafe fn print_value_void(p: *mut rt::c_void, os: *mut ostream) {
-        if p.is_null() {
-            print_str(os, c"NULL".as_ptr());
-        } else {
-            // T is not a function type.  We just call << to print p,
-            // relying on ADL to pick up user-defined << for their pointer
-            // types, if any.
-            ostream::shl_void(os, p);
-        }
-    }
-}
-
-/// Select the best printer in the following order:
-///  - Print containers (they have begin/end/etc).
-///  - Print function pointers.
-///  - Print object pointers.
-///  - Print protocol buffers.
-///  - Use the stream operator, if available.
-///  - Print types convertible to intmax_t.
-///  - Print types convertible to StringView, if available.
-///  - Fallback to printing the raw bytes of the object.
-pub unsafe fn print_with_fallback(value: *mut rt::c_void, os: *mut ostream) {
-    PointerPrinter::print_value_void(value, os);
-}
+use rt::{Place as _, Ptr, Text as _};
 
 impl FormatForComparison {
     #[inline]
-    pub unsafe fn format_f32(ret: *mut string, value: *const f32) { print_to_string_f32(ret, value); }
-
-    #[inline]
-    pub unsafe fn format_f64_optional(ret: *mut string, value: *const optional<f64>) {
-        print_to_string_f64_optional(ret, value);
-    }
+    pub unsafe fn format_f64(ret: Ptr<string>, value: Ptr<optional_2<f64>>) { print_to_string_f64(ret, value); }
 }
 
 /// Formats a comparison assertion (e.g. ASSERT_EQ, EXPECT_LT, and etc)
@@ -86,26 +54,9 @@ impl FormatForComparison {
 /// against an std::string object, for example.
 ///
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
-pub unsafe fn format_for_comparison_failure_message_f32(ret: *mut string, value: *const f32, p2: *const f32) {
-    FormatForComparison::format_f32(ret, value);
+pub unsafe fn format_for_comparison_failure_message(ret: Ptr<string>, value: Ptr<optional_2<f64>>, p2: nullopt_t) {
+    FormatForComparison::format_f64(ret, value);
 }
-
-pub unsafe fn format_for_comparison_failure_message_f64(ret: *mut string, value: *const optional<f64>, p2: nullopt_t) {
-    FormatForComparison::format_f64_optional(ret, value);
-}
-
-/// Prints the given value using the << operator if it has one;
-/// otherwise prints the bytes in it.  This is what
-/// UniversalPrinter<T>::Print() does when PrintTo() is not specialized
-/// or overloaded for type T.
-///
-/// A user can override this behavior for a class type Foo by defining
-/// an overload of PrintTo() in the namespace where Foo is defined.  We
-/// give the user this option as sometimes defining a << operator for
-/// Foo is not desirable (e.g. the coding style may prevent doing it,
-/// or there is already a << operator but it doesn't do what the user
-/// wants).
-pub unsafe fn print_to(value: *mut rt::c_void, os: *mut ostream) { print_with_fallback(value, os); }
 
 /// The default resolution used to print floating-point values uses only
 /// 6 digits, which can be confusing if a test compares two values whose
@@ -242,7 +193,7 @@ impl UniversalPrinter {
     /// conflicts with ::testing::internal::PrintTo in the body of the
     /// function.
     #[inline]
-    pub unsafe fn print_bool(value: bool, os: *mut ostream) {
+    pub unsafe fn print_bool(value: bool, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -255,7 +206,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_i8(value: i8, os: *mut ostream) {
+    pub unsafe fn print_i8(value: i8, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -268,7 +219,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_f64(value: f64, os: *mut ostream) {
+    pub unsafe fn print_f64(value: f64, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -281,7 +232,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_f32(value: f32, os: *mut ostream) {
+    pub unsafe fn print_f32(value: f32, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -294,7 +245,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_mutrtcvoid(value: *const *mut rt::c_void, os: *mut ostream) {
+    pub unsafe fn print_ptrrtcvoid(value: Ptr<Ptr<rt::c_void>>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -303,11 +254,11 @@ impl UniversalPrinter {
         // be visible here.  Since it is more specific than the generic ones
         // in ::testing::internal, it will be picked by the compiler in the
         // following statement - exactly what we want.
-        print_to_mutrtcvoid(ptr::null_mut(), os);
+        print_to_ptrrtcvoid(Ptr::null(), os);
     }
 
     #[inline]
-    pub unsafe fn print_string(value: *const string, os: *mut ostream) {
+    pub unsafe fn print_string(value: Ptr<string>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -320,7 +271,7 @@ impl UniversalPrinter {
     }
 
     #[inline]
-    pub unsafe fn print_wstring(value: *const wstring, os: *mut ostream) {
+    pub unsafe fn print_wstring(value: Ptr<wstring>, os: Ptr<ostream>) {
         // By default, ::testing::internal::PrintTo() is used for printing
         // the value.
         //
@@ -331,29 +282,16 @@ impl UniversalPrinter {
         // following statement - exactly what we want.
         print_to_wstring(value, os);
     }
-
-    #[inline]
-    pub unsafe fn print_void_2(value: *mut rt::c_void, os: *mut ostream) {
-        // By default, ::testing::internal::PrintTo() is used for printing
-        // the value.
-        //
-        // Thanks to Koenig look-up, if T is a class and has its own
-        // PrintTo() function defined in its namespace, that function will
-        // be visible here.  Since it is more specific than the generic ones
-        // in ::testing::internal, it will be picked by the compiler in the
-        // following statement - exactly what we want.
-        print_to(value, os);
-    }
 }
 
-impl UniversalPrinterOptional<optional<f64>> {
+impl UniversalPrinterOptional<optional_2<f64>> {
     #[inline]
-    pub unsafe fn print_f64(value: *const optional<f64>, os: *mut ostream) {
-        if !(*value).to_bool() {
-            universal_print_2::<_, UniversalPrinterNulloptT>(NULLOPT, os);
+    pub unsafe fn print_f64(value: Ptr<optional_2<f64>>, os: Ptr<ostream>) {
+        if !value.to_bool() {
+            universal_print::<_, UniversalPrinterNulloptT>(NULLOPT, os);
         } else {
             print_i8(os, b'(' as i8);
-            universal_print_f64(*optional::deref(value), os);
+            universal_print::<_, UniversalPrinter>(*(*value).deref(), os);
             print_i8(os, b')' as i8);
         }
     }
@@ -361,29 +299,12 @@ impl UniversalPrinterOptional<optional<f64>> {
 
 impl UniversalTersePrinter {
     #[inline]
-    pub unsafe fn print_bool(value: bool, os: *mut ostream) { universal_print_bool(value, os); }
-
-    #[inline]
-    pub unsafe fn print_i8(value: i8, os: *mut ostream) { universal_print_i8(value, os); }
-
-    #[inline]
-    pub unsafe fn print_f64(value: f64, os: *mut ostream) { universal_print_f64(value, os); }
-
-    #[inline]
-    pub unsafe fn print_f32(value: f32, os: *mut ostream) { universal_print_f32(value, os); }
-
-    #[inline]
-    pub unsafe fn print_mutrtcvoid(value: *const *mut rt::c_void, os: *mut ostream) {
-        universal_print_mutrtcvoid(value, os);
+    pub unsafe fn print_ptrrtcvoid(value: Ptr<Ptr<rt::c_void>>, os: Ptr<ostream>) {
+        universal_print_ptrrtcvoid(value, os);
     }
 
     #[inline]
-    pub unsafe fn print_f64_optional(value: *const optional<f64>, os: *mut ostream) {
-        universal_print_f64_optional(value, os);
-    }
-
-    #[inline]
-    pub unsafe fn print_void_2(value: *mut rt::c_void, os: *mut ostream) { universal_print_void(value, os); }
+    pub unsafe fn print_f64(value: Ptr<optional_2<f64>>, os: Ptr<ostream>) { universal_print_f64(value, os); }
 }
 
 // Google Test - The Google C++ Testing and Mocking Framework
@@ -424,7 +345,7 @@ impl UniversalTersePrinter {
 //   // Prints a value to a string.  For a (const or not) char
 //   // pointer, the NUL-terminated string (but not the pointer) is
 //   // printed.
-//   std::string ::testing::PrintToString(const T& value);
+//   std::string ::testing::print_to_string(const T& value);
 //
 //   // Prints a value tersely: for a reference type, the referenced
 //   // value (but not the address) is printed; for a (const or not) char
@@ -467,104 +388,32 @@ impl UniversalTersePrinter {
 /// difference between this and UniversalTersePrint() is that for a
 /// (const) char pointer, this prints both the pointer and the
 /// NUL-terminated string.
-pub unsafe fn universal_print_bool(value: bool, os: *mut ostream) {
+pub unsafe fn universal_print_ptrrtcvoid(value: Ptr<Ptr<rt::c_void>>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_bool(value, os);
+    UniversalPrinter::print_ptrrtcvoid(value, os);
 }
 
-pub unsafe fn universal_print_i8(value: i8, os: *mut ostream) {
+pub unsafe fn universal_print_f64(value: Ptr<optional_2<f64>>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
-    UniversalPrinter::print_i8(value, os);
+    UniversalPrinterOptional::<optional_2<f64>>::print_f64(value, os);
 }
 
-pub unsafe fn universal_print_f64(value: f64, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_f64(value, os);
-}
-
-pub unsafe fn universal_print_f32(value: f32, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_f32(value, os);
-}
-
-pub unsafe fn universal_print_mutrtcvoid(value: *const *mut rt::c_void, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_mutrtcvoid(value, os);
-}
-
-pub unsafe fn universal_print_f64_optional(value: *const optional<f64>, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinterOptional::<optional<f64>>::print_f64(value, os);
-}
-
-pub unsafe fn universal_print_string(value: *const string, os: *mut ostream) {
+pub unsafe fn universal_print_string(value: Ptr<string>, os: Ptr<ostream>) {
     // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
     // UniversalPrinter with T directly.
     UniversalPrinter::print_string(value, os);
 }
 
-pub unsafe fn universal_print_wstring(value: *const wstring, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_wstring(value, os);
-}
-
-pub unsafe fn universal_print_void(value: *mut rt::c_void, os: *mut ostream) {
-    // A workarond for the bug in VC++ 7.1 that prevents us from instantiating
-    // UniversalPrinter with T directly.
-    UniversalPrinter::print_void_2(value, os);
-}
-
-pub unsafe fn print_to_string_bool(ret: *mut string, value: *const bool) {
+pub unsafe fn print_to_string_ptrrtcvoid(ret: Ptr<string>, value: Ptr<Ptr<rt::c_void>>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_bool(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_ptrrtcvoid(value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }
 
-pub unsafe fn print_to_string_i8(ret: *mut string, value: *const i8) {
+pub unsafe fn print_to_string_f64(ret: Ptr<string>, value: Ptr<optional_2<f64>>) {
     rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_i8(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_f64(ret: *mut string, value: *const f64) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_f64(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_f32(ret: *mut string, value: *const f32) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_f32(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_mutrtcvoid(ret: *mut string, value: *const *mut rt::c_void) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_mutrtcvoid(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_f64_optional(ret: *mut string, value: *const optional<f64>) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_f64_optional(
-        value,
-        (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-    );
-    stringstream::str(ret, ss);
-}
-
-pub unsafe fn print_to_string_void(ret: *mut string, value: *const *mut rt::c_void) {
-    rt::object!(ss = stringstream::construct());
-    UniversalTersePrinter::print_void_2(*value, (ss as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream);
-    stringstream::str(ret, ss);
+    UniversalTersePrinter::print_f64(value, ss.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+    ss.str(ret);
 }

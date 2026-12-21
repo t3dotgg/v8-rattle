@@ -11,8 +11,9 @@
 
 use crate::lib::iterator::__wrap_iter;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 impl string {
     #[inline]
-    pub unsafe fn cend(this: *const Self) -> __wrap_iter<*const i8> { Self::end(this) }
+    pub unsafe fn cend(&self) -> __wrap_iter<Ptr<i8>> { self.end() }
 }

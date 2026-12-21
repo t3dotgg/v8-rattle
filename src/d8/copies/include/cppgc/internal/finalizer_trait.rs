@@ -4,10 +4,15 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
-use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl};
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImplDestructor};
 use crate::src::d8::d8_console::D8Console;
+use rt::{Place as _, Ptr, Text as _};
+
+impl FinalizerTraitImplDestructor<D8Console> {
+    #[inline]
+    pub unsafe fn call(obj: Ptr<rt::c_void>) { obj.cast::<D8Console>().dyn_destroy(); }
+}
 
 impl FinalizerTrait<D8Console> {
-    #[inline]
-    pub unsafe fn finalize_d8_console(obj: *mut rt::c_void) { FinalizerTraitImpl::<D8Console>::finalize(obj); }
+    pub unsafe fn finalize_plain_d8_console(p0: *mut rt::c_void) { Self::finalize(Ptr::new(p0)) }
 }

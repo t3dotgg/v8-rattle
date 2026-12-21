@@ -9,6 +9,7 @@ use crate::src::base::logging::unreachable;
 use crate::src::compiler::operator::OpShl;
 #[cfg(feature = "v8")]
 use crate::src::base::bounds::is_in_range_operand_type;
+use rt::{Place as _, Ptr, Text as _};
 
 pub type OperandScale = u8;
 pub mod operand_scale {
@@ -193,82 +194,82 @@ impl BytecodeOperands {
     }
 }
 
-pub unsafe fn implicit_register_use_to_string(implicit_register_use: ImplicitRegisterUse) -> *const i8 {
+pub unsafe fn implicit_register_use_to_string(implicit_register_use: ImplicitRegisterUse) -> Ptr<i8> {
     match implicit_register_use {
-        implicit_register_use::NONE => return c"None".as_ptr(),
-        implicit_register_use::READ_ACCUMULATOR => return c"ReadAccumulator".as_ptr(),
-        implicit_register_use::WRITE_ACCUMULATOR => return c"WriteAccumulator".as_ptr(),
-        implicit_register_use::CLOBBER_ACCUMULATOR => return c"ClobberAccumulator".as_ptr(),
-        implicit_register_use::WRITE_SHORT_STAR => return c"WriteShortStar".as_ptr(),
-        implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR => return c"ReadAndClobberAccumulator".as_ptr(),
-        implicit_register_use::READ_WRITE_ACCUMULATOR => return c"ReadWriteAccumulator".as_ptr(),
-        implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR => return c"ReadAccumulatorWriteShortStar".as_ptr(),
+        implicit_register_use::NONE => return c"None".p(),
+        implicit_register_use::READ_ACCUMULATOR => return c"ReadAccumulator".p(),
+        implicit_register_use::WRITE_ACCUMULATOR => return c"WriteAccumulator".p(),
+        implicit_register_use::CLOBBER_ACCUMULATOR => return c"ClobberAccumulator".p(),
+        implicit_register_use::WRITE_SHORT_STAR => return c"WriteShortStar".p(),
+        implicit_register_use::READ_AND_CLOBBER_ACCUMULATOR => return c"ReadAndClobberAccumulator".p(),
+        implicit_register_use::READ_WRITE_ACCUMULATOR => return c"ReadWriteAccumulator".p(),
+        implicit_register_use::READ_ACCUMULATOR_WRITE_SHORT_STAR => return c"ReadAccumulatorWriteShortStar".p(),
         _ => {}
     }
     unreachable!()
 }
 
-pub unsafe fn operand_type_to_string(operand_type: OperandType) -> *const i8 {
+pub unsafe fn operand_type_to_string(operand_type: OperandType) -> Ptr<i8> {
     match operand_type {
-        OperandType::None => c"None".as_ptr(),
-        OperandType::Flag8 => c"Flag8".as_ptr(),
-        OperandType::Flag16 => c"Flag16".as_ptr(),
-        OperandType::IntrinsicId => c"IntrinsicId".as_ptr(),
-        OperandType::RuntimeId => c"RuntimeId".as_ptr(),
-        OperandType::NativeContextIndex => c"NativeContextIndex".as_ptr(),
-        OperandType::AbortReason => c"AbortReason".as_ptr(),
-        OperandType::EmbeddedFeedback => c"EmbeddedFeedback".as_ptr(),
-        OperandType::ConstantPoolIndex => c"ConstantPoolIndex".as_ptr(),
-        OperandType::FeedbackSlot => c"FeedbackSlot".as_ptr(),
-        OperandType::ContextSlot => c"ContextSlot".as_ptr(),
-        OperandType::CoverageSlot => c"CoverageSlot".as_ptr(),
-        OperandType::UImm => c"UImm".as_ptr(),
-        OperandType::RegCount => c"RegCount".as_ptr(),
-        OperandType::Imm => c"Imm".as_ptr(),
-        OperandType::Reg => c"Reg".as_ptr(),
-        OperandType::RegList => c"RegList".as_ptr(),
-        OperandType::RegPair => c"RegPair".as_ptr(),
-        OperandType::RegOut => c"RegOut".as_ptr(),
-        OperandType::RegOutList => c"RegOutList".as_ptr(),
-        OperandType::RegOutPair => c"RegOutPair".as_ptr(),
-        OperandType::RegOutTriple => c"RegOutTriple".as_ptr(),
-        OperandType::RegInOut => c"RegInOut".as_ptr(),
+        OperandType::None => c"None".p(),
+        OperandType::Flag8 => c"Flag8".p(),
+        OperandType::Flag16 => c"Flag16".p(),
+        OperandType::IntrinsicId => c"IntrinsicId".p(),
+        OperandType::RuntimeId => c"RuntimeId".p(),
+        OperandType::NativeContextIndex => c"NativeContextIndex".p(),
+        OperandType::AbortReason => c"AbortReason".p(),
+        OperandType::EmbeddedFeedback => c"EmbeddedFeedback".p(),
+        OperandType::ConstantPoolIndex => c"ConstantPoolIndex".p(),
+        OperandType::FeedbackSlot => c"FeedbackSlot".p(),
+        OperandType::ContextSlot => c"ContextSlot".p(),
+        OperandType::CoverageSlot => c"CoverageSlot".p(),
+        OperandType::UImm => c"UImm".p(),
+        OperandType::RegCount => c"RegCount".p(),
+        OperandType::Imm => c"Imm".p(),
+        OperandType::Reg => c"Reg".p(),
+        OperandType::RegList => c"RegList".p(),
+        OperandType::RegPair => c"RegPair".p(),
+        OperandType::RegOut => c"RegOut".p(),
+        OperandType::RegOutList => c"RegOutList".p(),
+        OperandType::RegOutPair => c"RegOutPair".p(),
+        OperandType::RegOutTriple => c"RegOutTriple".p(),
+        OperandType::RegInOut => c"RegInOut".p(),
     }
 }
 
-pub unsafe fn operand_scale_to_string(operand_scale: OperandScale) -> *const i8 {
+pub unsafe fn operand_scale_to_string(operand_scale: OperandScale) -> Ptr<i8> {
     match operand_scale {
-        operand_scale::SINGLE => return c"Single".as_ptr(),
-        operand_scale::DOUBLE => return c"Double".as_ptr(),
-        operand_scale::QUADRUPLE => return c"Quadruple".as_ptr(),
+        operand_scale::SINGLE => return c"Single".p(),
+        operand_scale::DOUBLE => return c"Double".p(),
+        operand_scale::QUADRUPLE => return c"Quadruple".p(),
         _ => {}
     }
     unreachable!()
 }
 
-pub unsafe fn operand_size_to_string(operand_size: OperandSize) -> *const i8 {
+pub unsafe fn operand_size_to_string(operand_size: OperandSize) -> Ptr<i8> {
     match operand_size {
-        OperandSize::None => c"None".as_ptr(),
-        OperandSize::Byte => c"Byte".as_ptr(),
-        OperandSize::Short => c"Short".as_ptr(),
-        OperandSize::Quad => c"Quad".as_ptr(),
+        OperandSize::None => c"None".p(),
+        OperandSize::Byte => c"Byte".p(),
+        OperandSize::Short => c"Short".p(),
+        OperandSize::Quad => c"Quad".p(),
     }
 }
 
-pub unsafe fn print_implicit_register_use(os: *mut ostream, use_: *const ImplicitRegisterUse) -> *mut ostream {
+pub unsafe fn print_implicit_register_use(os: Ptr<ostream>, use_: Ptr<ImplicitRegisterUse>) -> Ptr<ostream> {
     print_str(os, implicit_register_use_to_string(*use_))
 }
 
-pub unsafe fn print_operand_size(os: *mut ostream, operand_size: *const OperandSize) -> *mut ostream {
+pub unsafe fn print_operand_size(os: Ptr<ostream>, operand_size: Ptr<OperandSize>) -> Ptr<ostream> {
     print_str(os, operand_size_to_string(*operand_size))
 }
 
-pub unsafe fn print_operand_scale(os: *mut ostream, operand_scale: *const OperandScale) -> *mut ostream {
+pub unsafe fn print_operand_scale(os: Ptr<ostream>, operand_scale: Ptr<OperandScale>) -> Ptr<ostream> {
     print_str(os, operand_scale_to_string(*operand_scale))
 }
 
-rt::forward!(*mut ostream as OpShl<*const OperandScale>: op_shl(os: Self, operand_scale: *const OperandScale) -> Self = print_operand_scale);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<OperandScale>>: op_shl(os: Self, operand_scale: Ptr<OperandScale>) -> Self = print_operand_scale);
 
-pub unsafe fn print_operand_type(os: *mut ostream, operand_type: *const OperandType) -> *mut ostream {
+pub unsafe fn print_operand_type(os: Ptr<ostream>, operand_type: Ptr<OperandType>) -> Ptr<ostream> {
     print_str(os, operand_type_to_string(*operand_type))
 }

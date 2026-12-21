@@ -5,6 +5,9 @@
 // From src/execution/frame-constants.h
 
 use crate::src::common::globals::{FP_ON_STACK_SIZE, PC_ON_STACK_SIZE, SYSTEM_POINTER_SIZE};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Every pointer in a frame has a slot id. On 32-bit platforms, doubles consume
 /// two slots.

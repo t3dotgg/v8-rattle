@@ -9,13 +9,14 @@ use crate::include::v8_array_buffer::{ArrayBuffer, ArrayBufferBase};
 use crate::include::v8_data::Data;
 use crate::include::v8_local_handle::{EscapableHandleScope, Local, LocalBase, MaybeLocal};
 use crate::include::v8_object::Private;
-use crate::include::v8_persistent_handle::{Persistent, PersistentBase};
+use crate::include::v8_persistent_handle::Persistent;
 use crate::include::v8_primitive::{Int32, Number, PrimitiveArray, String};
 use crate::include::v8_script::Module;
 use crate::include::v8_typed_array::{
     Float32Array, Float64Array, Int16Array, Int32Array, Int8Array, Uint16Array, Uint32Array, Uint8ClampedArray,
 };
 use crate::include::v8_value::Value;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Local<Data> {
     /// Constructor for handling automatic up casting.
@@ -79,9 +80,7 @@ impl Local<Value> {
 
 impl Local<String> {
     #[inline(always)]
-    pub unsafe fn ne_string(this: *const Self, that: *const Persistent<String>) -> bool {
-        !Self::eq_persistent_base(this, that as *const PersistentBase<String>)
-    }
+    pub unsafe fn ne_string(&self, that: Ptr<Persistent<String>>) -> bool { !self.eq_persistent_base(that.cast()) }
 }
 
 impl Local<ArrayBuffer> {
@@ -100,7 +99,7 @@ impl Local<Int32> {
 
 impl EscapableHandleScope {
     #[inline(always)]
-    pub unsafe fn escape_maybe(this: *mut Self, value: MaybeLocal<String>) -> MaybeLocal<String> {
-        MaybeLocal::from_local(Self::escape(this, value.from_maybe(Local::<String>::new())))
+    pub unsafe fn escape_maybe(&self, value: MaybeLocal<String>) -> MaybeLocal<String> {
+        MaybeLocal::from_local(self.escape(value.from_maybe(Local::<String>::new())))
     }
 }

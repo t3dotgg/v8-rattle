@@ -8,6 +8,7 @@ use crate::src::base::logging::unreachable;
 use crate::src::codegen::machine_type::{MachineRepresentation, is_floating_point, is_simd128, is_simd256};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::{DOUBLE_SIZE, SIMD128_SIZE, SIMD256_SIZE, SYSTEM_POINTER_SIZE};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -33,31 +34,31 @@ pub unsafe fn register_kind_for(rep: MachineRepresentation) -> RegisterKind {
 }
 
 #[inline]
-pub unsafe fn get_register_count(config: *const RegisterConfiguration, kind: RegisterKind) -> i32 {
+pub unsafe fn get_register_count(config: Ptr<RegisterConfiguration>, kind: RegisterKind) -> i32 {
     match kind {
-        RegisterKind::General => RegisterConfiguration::num_general_registers(config),
-        RegisterKind::Double => RegisterConfiguration::num_double_registers(config),
-        RegisterKind::Simd128 => RegisterConfiguration::num_simd128_registers(config),
+        RegisterKind::General => config.num_general_registers(),
+        RegisterKind::Double => config.num_double_registers(),
+        RegisterKind::Simd128 => config.num_simd128_registers(),
         RegisterKind::Simd256 => unreachable!(),
     }
 }
 
 #[inline]
-pub unsafe fn get_allocatable_register_count(config: *const RegisterConfiguration, kind: RegisterKind) -> i32 {
+pub unsafe fn get_allocatable_register_count(config: Ptr<RegisterConfiguration>, kind: RegisterKind) -> i32 {
     match kind {
-        RegisterKind::General => RegisterConfiguration::num_allocatable_general_registers(config),
-        RegisterKind::Double => RegisterConfiguration::num_allocatable_double_registers(config),
-        RegisterKind::Simd128 => RegisterConfiguration::num_allocatable_simd128_registers(config),
+        RegisterKind::General => config.num_allocatable_general_registers(),
+        RegisterKind::Double => config.num_allocatable_double_registers(),
+        RegisterKind::Simd128 => config.num_allocatable_simd128_registers(),
         RegisterKind::Simd256 => unreachable!(),
     }
 }
 
 #[inline]
-pub unsafe fn get_allocatable_register_codes(config: *const RegisterConfiguration, kind: RegisterKind) -> *const i32 {
+pub unsafe fn get_allocatable_register_codes(config: Ptr<RegisterConfiguration>, kind: RegisterKind) -> Ptr<i32> {
     match kind {
-        RegisterKind::General => RegisterConfiguration::allocatable_general_codes(config),
-        RegisterKind::Double => RegisterConfiguration::allocatable_double_codes(config),
-        RegisterKind::Simd128 => RegisterConfiguration::allocatable_simd128_codes(config),
+        RegisterKind::General => config.allocatable_general_codes(),
+        RegisterKind::Double => config.allocatable_double_codes(),
+        RegisterKind::Simd128 => config.allocatable_simd128_codes(),
         RegisterKind::Simd256 => unreachable!(),
     }
 }

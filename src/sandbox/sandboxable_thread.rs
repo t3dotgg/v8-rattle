@@ -6,6 +6,7 @@
 
 use std::ptr;
 use crate::src::base::platform::platform::{Thread, ThreadOptions};
+use rt::{Place as _, Ptr, Text as _};
 
 ///
 /// A thread that can be used with the V8 Sandbox's hardware support.
@@ -19,14 +20,16 @@ pub struct SandboxableThread {
     pub base: Thread,
 }
 
+rt::derives!(SandboxableThread, base: Thread);
+
 impl SandboxableThread {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Thread::destroy(this as *mut Thread); }
+    pub unsafe fn destroy(&self) { Thread::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, options: *const ThreadOptions) {
-        Thread::construct(this as *mut Thread, options);
-        (*this).base.vptr = rt::table!(SANDBOXABLE_THREAD_VTABLE);
+    pub unsafe fn construct(&self, options: Ptr<ThreadOptions>) {
+        Thread::construct(self, options);
+        self.m().vptr = Ptr::new(rt::table!(SANDBOXABLE_THREAD_VTABLE));
     }
 }
 
@@ -45,18 +48,18 @@ pub static SANDBOXABLE_THREAD_VTABLE: rt::Const<(rt::VTable<SandboxableThreadVta
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: SandboxableThreadVtable {
-            destroy: SandboxableThread::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                SandboxableThread::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
             run: |p0| rt::pure_virtual(),
-            notify_started_and_dispatch: |p0| unsafe { Thread::notify_started_and_dispatch(p0 as *mut Thread) },
-            dispatch: SandboxableThread::dispatch,
+            notify_started_and_dispatch: |p0| unsafe { Ptr::new(p0 as *mut Thread).notify_started_and_dispatch() },
+            dispatch: |p0| unsafe { (*p0).dispatch() },
         },
     },));
 
 impl SandboxableThread {
     /// Perform per-thread hardware sandbox initialization before calling Run().
-    pub unsafe fn dispatch(this: *mut Self) { Thread::run(this as *mut Thread); }
+    pub unsafe fn dispatch(&self) { self.run(); }
 }

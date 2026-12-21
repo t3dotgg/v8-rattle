@@ -19,6 +19,7 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::x86_64::nearest_
 use crate::third_party::llvm_libc::src::src::__support::big_int::BigInt;
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const PI: NumberPair = NumberPair { lo: 1.2246467991473532e-16, hi: 3.141592653589793 };
 
@@ -214,49 +215,49 @@ pub static ASIN_COEFFS: rt::Const<[[f64; 12]; 9]> = rt::Const::new([
 
 /// We calculate the lower part of the approximation P(u).
 #[inline]
-pub unsafe fn asin_eval_f64(u: *const NumberPair, idx: *mut u32, err: *mut f64) -> NumberPair {
+pub unsafe fn asin_eval_f64(u: Ptr<NumberPair>, idx: Ptr<u32>, err: Ptr<f64>) -> NumberPair {
     // k = round(u * 32).
-    let k = nearest_integer((*u).hi * 32.0);
-    *idx = rt::f64_to_u32(k);
+    let k = nearest_integer(u.hi * 32.0);
+    *idx.m() = rt::f64_to_u32(k);
     // y = u - k/32.
-    let y_hi = multiply_add(k, -0.03125, (*u).hi); // Exact
-    let y = exact_add_fast2_sum(y_hi, (*u).lo);
+    let y_hi = multiply_add(k, -0.03125, u.hi); // Exact
+    let y = exact_add_fast2_sum(y_hi, u.lo);
     let y2 = y.hi * y.hi;
     // Add double-double errors in addition to the relative errors from y2.
-    *err = multiply_add(*err, y2, 1.9721522630525295e-31);
+    *err.m() = multiply_add(*err, y2, 1.9721522630525295e-31);
     let c0 = quick_mult_number_pair(
         y,
         NumberPair {
-            lo: (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[3],
-            hi: (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[2],
+            lo: ASIN_COEFFS.p()[0].p().offset(*idx as isize)[3],
+            hi: ASIN_COEFFS.p()[0].p().offset(*idx as isize)[2],
         },
     );
     let c1 = multiply_add(
         y.hi,
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[5],
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[4],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[5],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[4],
     );
     let c2 = multiply_add(
         y.hi,
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[7],
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[6],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[7],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[6],
     );
     let c3 = multiply_add(
         y.hi,
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[9],
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[8],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[9],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[8],
     );
     let c4 = multiply_add(
         y.hi,
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[11],
-        (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[10],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[11],
+        ASIN_COEFFS.p()[0].p().offset(*idx as isize)[10],
     );
     let y4 = y2 * y2;
     let d0 = multiply_add(y2, c2, c1);
     let d1 = multiply_add(y2, c4, c3);
-    let mut r = exact_add_fast2_sum((*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[0], c0.hi);
+    let mut r = exact_add_fast2_sum(ASIN_COEFFS.p()[0].p().offset(*idx as isize)[0], c0.hi);
     let e1 = multiply_add(y4, d1, d0);
-    r.lo = multiply_add(y2, e1, (*(&raw const (*ASIN_COEFFS.p())[0]).offset(*idx as isize))[1] + c0.lo + r.lo);
+    r.lo = multiply_add(y2, e1, ASIN_COEFFS.p()[0].p().offset(*idx as isize)[1] + c0.lo + r.lo);
     r
 }
 
@@ -1713,24 +1714,24 @@ pub static PI_F128: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat:
 });
 
 #[inline]
-pub unsafe fn asin_eval(u: *const DyadicFloat<128, 2>, idx: u32) -> DyadicFloat<128, 2> {
+pub unsafe fn asin_eval(u: Ptr<DyadicFloat<128, 2>>, idx: u32) -> DyadicFloat<128, 2> {
     polyeval_with_value_with_15_args(
         u,
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[0],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[1],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[2],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[3],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[4],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[5],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[6],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[7],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[8],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[9],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[10],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[11],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[12],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[13],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[14],
-        &raw const (*(&raw const (*ASIN_COEFFS_F128.p())[0]).offset(idx as isize))[15],
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[0].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[1].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[2].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[3].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[4].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[5].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[6].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[7].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[8].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[9].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[10].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[11].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[12].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[13].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[14].p(),
+        ASIN_COEFFS_F128.p()[0].p().offset(idx as isize)[15].p(),
     )
 }

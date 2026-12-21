@@ -51,16 +51,17 @@ use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn str_join_ptr(
-    ret: *mut string,
-    start: __wrap_iter<*mut string>,
-    end: __wrap_iter<*mut string>,
+    ret: Ptr<string>,
+    start: __wrap_iter<Ptr<string>>,
+    end: __wrap_iter<Ptr<string>>,
     separator: string_view,
 ) {
     join_range_ptr(ret, start, end, separator);
 }
 
-pub unsafe fn str_join(ret: *mut string, range: *const vector<string, allocator<string>>, separator: string_view) {
+pub unsafe fn str_join(ret: Ptr<string>, range: Ptr<vector<string, allocator<string>>>, separator: string_view) {
     join_range(ret, range, separator);
 }

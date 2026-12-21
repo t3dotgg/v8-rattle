@@ -15,10 +15,8 @@ use crate::lib::memory::{
     UniquePtrRunJSCallsTestSimpleCall2Test, UniquePtrRunJSCallsTestSimpleCallTest, allocator, make_unique,
 };
 use crate::lib::string::string;
-use crate::src::flags::flags::{FlagValue, V8_FLAGS};
+use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::contexts::Context;
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::tagged::Tagged;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
@@ -28,9 +26,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -38,91 +37,93 @@ pub struct RunJSCallsTestSimpleCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestSimpleCallTest, base: TestWithContext);
+
 impl RunJSCallsTestSimpleCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(foo,a) { return foo(a); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(foo,a) { return foo(a); })".p(),
                 0
             )
         );
-        let foo = FunctionTester::new_function(t, c"(function(a) { return a; })".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        let foo = t.new_function(c"(function(a) { return a; })".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(3.0)),
             DirectHandle::from_handle_js_function(foo),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.1)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(3.1)),
             DirectHandle::from_handle_js_function(foo),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.1)),
+            DirectHandle::from_handle(t.new_number(3.1)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
+        t.check_call_with_object_and_object(
             DirectHandle::from_handle_js_function(foo),
             DirectHandle::from_handle_js_function(foo),
             DirectHandle::from_handle_js_function(foo),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"Abba".p())),
             DirectHandle::from_handle_js_function(foo),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba".as_ptr())),
+            DirectHandle::from_handle_string(t.new_string(c"Abba".p())),
         );
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SimpleCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SimpleCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    18,
                 ))
                 .0,
-                18,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 18,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 18,
             ),
-            UniquePtrRunJSCallsTestSimpleCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestSimpleCallTest>(
                     TestFactoryImpl::<RunJSCallsTestSimpleCallTest>::new_run_js_calls_test_simple_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestSimpleCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_SIMPLE_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_SIMPLE_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -141,15 +142,18 @@ pub static RUN_JS_CALLS_TEST_SIMPLE_CALL_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestSimpleCallTestVtable {
-            destroy: RunJSCallsTestSimpleCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestSimpleCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestSimpleCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -159,97 +163,95 @@ pub struct RunJSCallsTestSimpleCall2Test {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestSimpleCall2Test, base: TestWithContext);
+
 impl RunJSCallsTestSimpleCall2Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(foo,a) { return foo(a); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(foo,a) { return foo(a); })".p(),
                 0
             )
         );
         rt::local!(
-            u = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a) { return a; })".as_ptr(),
-                0
-            )
+            u = FunctionTester::construct(TestWithIsolate::i_isolate(self), c"(function(a) { return a; })".p(), 0)
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(3.0)),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.1)),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.1)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(3.1)),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle(t.new_number(3.1)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_js_function((*u).function),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_js_function(u.function),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba".as_ptr())),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"Abba".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_string(t.new_string(c"Abba".p())),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_simple_call2_test_test_info() {
-    *RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SimpleCall2".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SimpleCall2".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    28,
                 ))
                 .0,
-                28,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 28,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 28,
             ),
-            UniquePtrRunJSCallsTestSimpleCall2Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestSimpleCall2Test>(
                     TestFactoryImpl::<RunJSCallsTestSimpleCall2Test>::new_run_js_calls_test_simple_call2_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestSimpleCall2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -268,15 +270,18 @@ pub static RUN_JS_CALLS_TEST_SIMPLE_CALL2_TEST_VTABLE: rt::Const<(rt::VTable<Run
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestSimpleCall2TestVtable {
-            destroy: RunJSCallsTestSimpleCall2Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestSimpleCall2Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestSimpleCall2Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -286,100 +291,99 @@ pub struct RunJSCallsTestConstCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestConstCallTest, base: TestWithContext);
+
 impl RunJSCallsTestConstCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(foo,a) { return foo(a,3); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(foo,a) { return foo(a,3); })".p(),
                 0
             )
         );
         rt::local!(
             u = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function (a,b) { return a + b; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function (a,b) { return a + b; })".p(),
                 0
             )
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 6.0)),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(6.0)),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 6.1)),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.1)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(6.1)),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle(t.new_number(3.1)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(
-                t,
-                c"function (a,b) { return a + b; }3".as_ptr(),
-            )),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_js_function((*u).function),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"function (a,b) { return a + b; }3".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_js_function(u.function),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba3".as_ptr())),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"Abba3".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_string(t.new_string(c"Abba".p())),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_CONST_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_CONST_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_const_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_CONST_CALL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_CONST_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ConstCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ConstCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    38,
                 ))
                 .0,
-                38,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 38,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 38,
             ),
-            UniquePtrRunJSCallsTestConstCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestConstCallTest>(
                     TestFactoryImpl::<RunJSCallsTestConstCallTest>::new_run_js_calls_test_const_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestConstCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_CONST_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_CONST_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -398,15 +402,18 @@ pub static RUN_JS_CALLS_TEST_CONST_CALL_TEST_VTABLE: rt::Const<(rt::VTable<RunJS
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestConstCallTestVtable {
-            destroy: RunJSCallsTestConstCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestConstCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestConstCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -416,100 +423,99 @@ pub struct RunJSCallsTestConstCall2Test {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestConstCall2Test, base: TestWithContext);
+
 impl RunJSCallsTestConstCall2Test {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(foo,a) { return foo(a,\"3\"); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(foo,a) { return foo(a,\"3\"); })".p(),
                 0
             )
         );
         rt::local!(
             u = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function (a,b) { return a + b; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function (a,b) { return a + b; })".p(),
                 0
             )
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"33".as_ptr())),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"33".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"3.13".as_ptr())),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.1)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"3.13".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle(t.new_number(3.1)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(
-                t,
-                c"function (a,b) { return a + b; }3".as_ptr(),
-            )),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_js_function((*u).function),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"function (a,b) { return a + b; }3".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_js_function(u.function),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba3".as_ptr())),
-            DirectHandle::from_handle_js_function((*u).function),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"Abba".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"Abba3".p())),
+            DirectHandle::from_handle_js_function(u.function),
+            DirectHandle::from_handle_string(t.new_string(c"Abba".p())),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_CONST_CALL2_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_CONST_CALL2_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_const_call2_test_test_info() {
-    *RUN_JS_CALLS_TEST_CONST_CALL2_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_CONST_CALL2_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ConstCall2".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ConstCall2".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    49,
                 ))
                 .0,
-                49,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 49,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 49,
             ),
-            UniquePtrRunJSCallsTestConstCall2Test::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestConstCall2Test>(
                     TestFactoryImpl::<RunJSCallsTestConstCall2Test>::new_run_js_calls_test_const_call2_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestConstCall2Test {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_CONST_CALL2_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_CONST_CALL2_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -528,15 +534,18 @@ pub static RUN_JS_CALLS_TEST_CONST_CALL2_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestConstCall2TestVtable {
-            destroy: RunJSCallsTestConstCall2Test::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestConstCall2Test::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestConstCall2Test::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -546,59 +555,54 @@ pub struct RunJSCallsTestPropertyNamedCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestPropertyNamedCallTest, base: TestWithContext);
+
 impl RunJSCallsTestPropertyNamedCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { return a.foo(b,23); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { return a.foo(b,23); })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function foo(y,z) { return this.x + y + z; }".as_ptr(),
+        TestWithIsolate::try_run_js(self, c"function foo(y,z) { return this.x + y + z; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(32.0)),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:foo, x:4 })".p())),
+            DirectHandle::from_handle(t.new_number(5.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 32.0)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:foo, x:4 })".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"xy23".p())),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:foo, x:'x' })".p())),
+            DirectHandle::from_handle_string(t.new_string(c"y".p())),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xy23".as_ptr())),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:foo, x:'x' })".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::nan(t)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:foo, y:0 })".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.nan()),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:foo, y:0 })".p())),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_property_named_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyNamedCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 60)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 60), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 60), UniquePtrRunJSCallsTestPropertyNamedCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestPropertyNamedCallTest>(TestFactoryImpl::<RunJSCallsTestPropertyNamedCallTest>::new_run_js_calls_test_property_named_call_test())).0) as *mut TestFactoryBase)
+    *RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0), c"PropertyNamedCall".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 60)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 60), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 60), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestPropertyNamedCallTest>(TestFactoryImpl::<RunJSCallsTestPropertyNamedCallTest>::new_run_js_calls_test_property_named_call_test())).0).release().cast())
     };
 }
 
 impl RunJSCallsTestPropertyNamedCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -618,15 +622,18 @@ pub static RUN_JS_CALLS_TEST_PROPERTY_NAMED_CALL_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSCallsTestPropertyNamedCallTestVtable {
-        destroy: RunJSCallsTestPropertyNamedCallTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSCallsTestPropertyNamedCallTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSCallsTestPropertyNamedCallTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -636,59 +643,54 @@ pub struct RunJSCallsTestPropertyKeyedCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestPropertyKeyedCallTest, base: TestWithContext);
+
 impl RunJSCallsTestPropertyKeyedCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { var f = 'foo'; return a[f](b,23); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { var f = 'foo'; return a[f](b,23); })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function foo(y,z) { return this.x + y + z; }".as_ptr(),
+        TestWithIsolate::try_run_js(self, c"function foo(y,z) { return this.x + y + z; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(32.0)),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:foo, x:4 })".p())),
+            DirectHandle::from_handle(t.new_number(5.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 32.0)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:foo, x:4 })".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"xy23".p())),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:foo, x:'x' })".p())),
+            DirectHandle::from_handle_string(t.new_string(c"y".p())),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xy23".as_ptr())),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:foo, x:'x' })".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::nan(t)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:foo, y:0 })".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.nan()),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:foo, y:0 })".p())),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_property_keyed_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"PropertyKeyedCall".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 71)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 71), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 71), UniquePtrRunJSCallsTestPropertyKeyedCallTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestPropertyKeyedCallTest>(TestFactoryImpl::<RunJSCallsTestPropertyKeyedCallTest>::new_run_js_calls_test_property_keyed_call_test())).0) as *mut TestFactoryBase)
+    *RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0), c"PropertyKeyedCall".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 71)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 71), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 71), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestPropertyKeyedCallTest>(TestFactoryImpl::<RunJSCallsTestPropertyKeyedCallTest>::new_run_js_calls_test_property_keyed_call_test())).0).release().cast())
     };
 }
 
 impl RunJSCallsTestPropertyKeyedCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -708,15 +710,18 @@ pub static RUN_JS_CALLS_TEST_PROPERTY_KEYED_CALL_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSCallsTestPropertyKeyedCallTestVtable {
-        destroy: RunJSCallsTestPropertyKeyedCallTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSCallsTestPropertyKeyedCallTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSCallsTestPropertyKeyedCallTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -726,89 +731,89 @@ pub struct RunJSCallsTestGlobalCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestGlobalCallTest, base: TestWithContext);
+
 impl RunJSCallsTestGlobalCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { return foo(a,b); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { return foo(a,b); })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function foo(a,b) { return a + b + this.c; }".as_ptr(),
+        TestWithIsolate::try_run_js(self, c"function foo(a,b) { return a + b + this.c; }".p());
+        TestWithIsolate::try_run_js(self, c"var c = 23;".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(32.0)),
+            DirectHandle::from_handle(t.new_number(4.0)),
+            DirectHandle::from_handle(t.new_number(5.0)),
         );
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"var c = 23;".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 32.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"xy23".p())),
+            DirectHandle::from_handle_string(t.new_string(c"x".p())),
+            DirectHandle::from_handle_string(t.new_string(c"y".p())),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xy23".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::nan(t)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.nan()),
+            DirectHandle::from_handle(t.undefined()),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_global_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"GlobalCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"GlobalCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    83,
                 ))
                 .0,
-                83,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 83,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 83,
             ),
-            UniquePtrRunJSCallsTestGlobalCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestGlobalCallTest>(
                     TestFactoryImpl::<RunJSCallsTestGlobalCallTest>::new_run_js_calls_test_global_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestGlobalCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -827,15 +832,18 @@ pub static RUN_JS_CALLS_TEST_GLOBAL_CALL_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestGlobalCallTestVtable {
-            destroy: RunJSCallsTestGlobalCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestGlobalCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestGlobalCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -845,95 +853,94 @@ pub struct RunJSCallsTestLookupCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestLookupCallTest, base: TestWithContext);
+
 impl RunJSCallsTestLookupCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { with (a) { return foo(a,b); } })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { with (a) { return foo(a,b); } })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function f1(a,b) { return a.val + b; }".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:f1, val:2 })".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        TestWithIsolate::try_run_js(self, c"function f1(a,b) { return a.val + b; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(5.0)),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:f1, val:2 })".p())),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xy".as_ptr())),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:f1, val:'x' })".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"xy".p())),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:f1, val:'x' })".p())),
+            DirectHandle::from_handle_string(t.new_string(c"y".p())),
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function f2(a,b) { return this.val + b; }".as_ptr(),
+        TestWithIsolate::try_run_js(self, c"function f2(a,b) { return this.val + b; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(9.0)),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:f2, val:4 })".p())),
+            DirectHandle::from_handle(t.new_number(5.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 9.0)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:f2, val:4 })".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xy".as_ptr())),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({ foo:f2, val:'x' })".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"xy".p())),
+            DirectHandle::from_handle_js_object(t.new_object(c"({ foo:f2, val:'x' })".p())),
+            DirectHandle::from_handle_string(t.new_string(c"y".p())),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_lookup_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"LookupCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"LookupCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    93,
                 ))
                 .0,
-                93,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 93,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 93,
             ),
-            UniquePtrRunJSCallsTestLookupCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestLookupCallTest>(
                     TestFactoryImpl::<RunJSCallsTestLookupCallTest>::new_run_js_calls_test_lookup_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestLookupCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -952,15 +959,18 @@ pub static RUN_JS_CALLS_TEST_LOOKUP_CALL_TEST_VTABLE: rt::Const<(rt::VTable<RunJ
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestLookupCallTestVtable {
-            destroy: RunJSCallsTestLookupCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestLookupCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestLookupCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -970,59 +980,54 @@ pub struct RunJSCallsTestMismatchCallTooFewTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestMismatchCallTooFewTest, base: TestWithContext);
+
 impl RunJSCallsTestMismatchCallTooFewTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { return foo(a,b); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { return foo(a,b); })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function foo(a,b,c) { return a + b + c; }".as_ptr(),
+        TestWithIsolate::try_run_js(self, c"function foo(a,b,c) { return a + b + c; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.nan()),
+            DirectHandle::from_handle(t.new_number(23.0)),
+            DirectHandle::from_handle(t.new_number(42.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::nan(t)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.nan()),
+            DirectHandle::from_handle(t.new_number(4.2)),
+            DirectHandle::from_handle(t.new_number(2.3)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::nan(t)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 4.2)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 2.3)),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"abundefined".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"abundefined".p())),
+            DirectHandle::from_handle_string(t.new_string(c"a".p())),
+            DirectHandle::from_handle_string(t.new_string(c"b".p())),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_mismatch_call_too_few_test_test_info() {
-    *RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MismatchCallTooFew".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 110)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 110), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 110), UniquePtrRunJSCallsTestMismatchCallTooFewTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestMismatchCallTooFewTest>(TestFactoryImpl::<RunJSCallsTestMismatchCallTooFewTest>::new_run_js_calls_test_mismatch_call_too_few_test())).0) as *mut TestFactoryBase)
+    *RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0), c"MismatchCallTooFew".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 110)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 110), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 110), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestMismatchCallTooFewTest>(TestFactoryImpl::<RunJSCallsTestMismatchCallTooFewTest>::new_run_js_calls_test_mismatch_call_too_few_test())).0).release().cast())
     };
 }
 
 impl RunJSCallsTestMismatchCallTooFewTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1042,15 +1047,18 @@ pub static RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_FEW_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSCallsTestMismatchCallTooFewTestVtable {
-        destroy: RunJSCallsTestMismatchCallTooFewTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSCallsTestMismatchCallTooFewTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSCallsTestMismatchCallTooFewTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1060,56 +1068,54 @@ pub struct RunJSCallsTestMismatchCallTooManyTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestMismatchCallTooManyTest, base: TestWithContext);
+
 impl RunJSCallsTestMismatchCallTooManyTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { return foo(a,b); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { return foo(a,b); })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"function foo(a) { return a; }".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
+        TestWithIsolate::try_run_js(self, c"function foo(a) { return a; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(23.0)),
+            DirectHandle::from_handle(t.new_number(23.0)),
+            DirectHandle::from_handle(t.new_number(42.0)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 4.2)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 4.2)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 2.3)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(4.2)),
+            DirectHandle::from_handle(t.new_number(4.2)),
+            DirectHandle::from_handle(t.new_number(2.3)),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"a".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"a".p())),
+            DirectHandle::from_handle_string(t.new_string(c"a".p())),
+            DirectHandle::from_handle_string(t.new_string(c"b".p())),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_mismatch_call_too_many_test_test_info() {
-    *RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MismatchCallTooMany".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 119)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 119), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(), 119), UniquePtrRunJSCallsTestMismatchCallTooManyTest::release(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestMismatchCallTooManyTest>(TestFactoryImpl::<RunJSCallsTestMismatchCallTooManyTest>::new_run_js_calls_test_mismatch_call_too_many_test())).0) as *mut TestFactoryBase)
+    *RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0), c"MismatchCallTooMany".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 119)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 119), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(), 119), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestMismatchCallTooManyTest>(TestFactoryImpl::<RunJSCallsTestMismatchCallTooManyTest>::new_run_js_calls_test_mismatch_call_too_many_test())).0).release().cast())
     };
 }
 
 impl RunJSCallsTestMismatchCallTooManyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1129,15 +1135,18 @@ pub static RUN_JS_CALLS_TEST_MISMATCH_CALL_TOO_MANY_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSCallsTestMismatchCallTooManyTestVtable {
-        destroy: RunJSCallsTestMismatchCallTooManyTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSCallsTestMismatchCallTooManyTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSCallsTestMismatchCallTooManyTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1147,89 +1156,89 @@ pub struct RunJSCallsTestConstructorCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestConstructorCallTest, base: TestWithContext);
+
 impl RunJSCallsTestConstructorCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { return new foo(a,b).value; })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { return new foo(a,b).value; })".p(),
                 0
             )
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"function foo(a,b) { return { value: a + b + this.c }; }".as_ptr(),
+        TestWithIsolate::try_run_js(self, c"function foo(a,b) { return { value: a + b + this.c }; }".p());
+        TestWithIsolate::try_run_js(self, c"foo.prototype.c = 23;".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(32.0)),
+            DirectHandle::from_handle(t.new_number(4.0)),
+            DirectHandle::from_handle(t.new_number(5.0)),
         );
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"foo.prototype.c = 23;".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 32.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 4.0)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 5.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"xy23".p())),
+            DirectHandle::from_handle_string(t.new_string(c"x".p())),
+            DirectHandle::from_handle_string(t.new_string(c"y".p())),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"xy23".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"y".as_ptr())),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::nan(t)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 3.0)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.nan()),
+            DirectHandle::from_handle(t.undefined()),
+            DirectHandle::from_handle(t.new_number(3.0)),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_constructor_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ConstructorCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ConstructorCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    128,
                 ))
                 .0,
-                128,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 128,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 128,
             ),
-            UniquePtrRunJSCallsTestConstructorCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestConstructorCallTest>(
                     TestFactoryImpl::<RunJSCallsTestConstructorCallTest>::new_run_js_calls_test_constructor_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestConstructorCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1249,15 +1258,18 @@ pub static RUN_JS_CALLS_TEST_CONSTRUCTOR_CALL_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSCallsTestConstructorCallTestVtable {
-        destroy: RunJSCallsTestConstructorCallTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSCallsTestConstructorCallTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSCallsTestConstructorCallTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1267,115 +1279,113 @@ pub struct RunJSCallsTestRuntimeCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestRuntimeCallTest, base: TestWithContext);
+
 impl RunJSCallsTestRuntimeCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        FlagValue::<bool>::set(&raw mut (*V8_FLAGS.p()).allow_natives_syntax, true);
+    pub unsafe fn test_body(&self) {
+        V8_FLAGS.allow_natives_syntax.set(true);
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a) { return %IsJSReceiver(a); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a) { return %IsJSReceiver(a); })".p(),
                 0
             )
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle(t.new_number(23.0)),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle(FunctionTester::new_number(t, 4.2)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle(t.new_number(4.2)),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"str".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle_string(t.new_string(c"str".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle(t.true_value()),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::false_value(t)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.false_value()),
+            DirectHandle::from_handle(t.undefined()),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"({})".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.true_value()),
+            DirectHandle::from_handle_js_object(t.new_object(c"({})".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::true_value(t)),
-            DirectHandle::from_handle_js_object(FunctionTester::new_object(t, c"([])".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.true_value()),
+            DirectHandle::from_handle_js_object(t.new_object(c"([])".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_runtime_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"RuntimeCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"RuntimeCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    139,
                 ))
                 .0,
-                139,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 139,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 139,
             ),
-            UniquePtrRunJSCallsTestRuntimeCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestRuntimeCallTest>(
                     TestFactoryImpl::<RunJSCallsTestRuntimeCallTest>::new_run_js_calls_test_runtime_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestRuntimeCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1394,15 +1404,18 @@ pub static RUN_JS_CALLS_TEST_RUNTIME_CALL_TEST_VTABLE: rt::Const<(rt::VTable<Run
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestRuntimeCallTestVtable {
-            destroy: RunJSCallsTestRuntimeCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestRuntimeCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestRuntimeCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1412,126 +1425,119 @@ pub struct RunJSCallsTestEvalCallTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestEvalCallTest, base: TestWithContext);
+
 impl RunJSCallsTestEvalCallTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a,b) { return eval(a); })".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"(function(a,b) { return eval(a); })".p(),
                 0
             )
         );
-        let g = DirectHandle::with_object(
-            <Tagged<JSObject>>::from_tagged(Context::global_proxy(
-                JSFunction::context((*t).function.arrow().arrow()).arrow(),
-            )),
-            (*t).isolate,
+        let g = <DirectHandle<JSObject>>::with_object(
+            <Tagged<JSObject>>::from_tagged(t.function.context().global_proxy()),
+            t.isolate,
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 23.0)),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"17 + 6".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(23.0)),
+            DirectHandle::from_handle_string(t.new_string(c"17 + 6".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"'Y'; a".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"'Y'; a".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b-val".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"'Y'; a".p())),
+            DirectHandle::from_handle_string(t.new_string(c"'Y'; a".p())),
+            DirectHandle::from_handle_string(t.new_string(c"b-val".p())),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b-val".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"'Y'; b".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"b-val".as_ptr())),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"b-val".p())),
+            DirectHandle::from_handle_string(t.new_string(c"'Y'; b".p())),
+            DirectHandle::from_handle_string(t.new_string(c"b-val".p())),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
+        t.check_call_with_object_and_object(
             DirectHandle::from_direct_handle_js_object(g),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"this".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_string(t.new_string(c"this".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
+        t.check_call_with_object_and_object(
             DirectHandle::from_direct_handle_js_object(g),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"'use strict'; this".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_string(t.new_string(c"'use strict'; this".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"eval = function(x) { return x; }".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"17 + 6".as_ptr())),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"17 + 6".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        TestWithIsolate::try_run_js(self, c"eval = function(x) { return x; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle_string(t.new_string(c"17 + 6".p())),
+            DirectHandle::from_handle_string(t.new_string(c"17 + 6".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        TestWithIsolate::try_run_js(this as *mut TestWithIsolate, c"eval = function(x) { return this; }".as_ptr());
-        FunctionTester::check_call_with_object_and_object(
-            t,
+        TestWithIsolate::try_run_js(self, c"eval = function(x) { return this; }".p());
+        t.check_call_with_object_and_object(
             DirectHandle::from_direct_handle_js_object(g),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"17 + 6".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle_string(t.new_string(c"17 + 6".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
-        TestWithIsolate::try_run_js(
-            this as *mut TestWithIsolate,
-            c"eval = function(x) { 'use strict'; return this; }".as_ptr(),
-        );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"17 + 6".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        TestWithIsolate::try_run_js(self, c"eval = function(x) { 'use strict'; return this; }".p());
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.undefined()),
+            DirectHandle::from_handle_string(t.new_string(c"17 + 6".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_EVAL_CALL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_EVAL_CALL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_eval_call_test_test_info() {
-    *RUN_JS_CALLS_TEST_EVAL_CALL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_EVAL_CALL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"EvalCall".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"EvalCall".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    153,
                 ))
                 .0,
-                153,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 153,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 153,
             ),
-            UniquePtrRunJSCallsTestEvalCallTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestEvalCallTest>(
                     TestFactoryImpl::<RunJSCallsTestEvalCallTest>::new_run_js_calls_test_eval_call_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestEvalCallTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_EVAL_CALL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_EVAL_CALL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1550,15 +1556,18 @@ pub static RUN_JS_CALLS_TEST_EVAL_CALL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSC
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestEvalCallTestVtable {
-            destroy: RunJSCallsTestEvalCallTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestEvalCallTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestEvalCallTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -1568,81 +1577,80 @@ pub struct RunJSCallsTestReceiverPatchingTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestReceiverPatchingTest, base: TestWithContext);
+
 impl RunJSCallsTestReceiverPatchingTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         // TODO(turbofan): Note that this test only checks that the function prologue
         // patches an undefined receiver to the global receiver. If this starts to
         // fail once we fix the calling protocol, just remove this test.
         rt::local!(
-            t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"(function(a) { return this; })".as_ptr(),
-                0
-            )
+            t = FunctionTester::construct(TestWithIsolate::i_isolate(self), c"(function(a) { return this; })".p(), 0)
         );
-        let g = DirectHandle::with_object(
-            <Tagged<JSObject>>::from_tagged(Context::global_proxy(
-                JSFunction::context((*t).function.arrow().arrow()).arrow(),
-            )),
-            (*t).isolate,
+        let g = <DirectHandle<JSObject>>::with_object(
+            <Tagged<JSObject>>::from_tagged(t.function.context().global_proxy()),
+            t.isolate,
         );
-        FunctionTester::check_call_with_object(
-            t,
+        t.check_call_with_object(
             DirectHandle::from_direct_handle_js_object(g),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+            DirectHandle::from_handle(t.undefined()),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_receiver_patching_test_test_info() {
-    *RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"ReceiverPatching".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"ReceiverPatching".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    175,
                 ))
                 .0,
-                175,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 175,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 175,
             ),
-            UniquePtrRunJSCallsTestReceiverPatchingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestReceiverPatchingTest>(
                     TestFactoryImpl::<RunJSCallsTestReceiverPatchingTest>::new_run_js_calls_test_receiver_patching_test(
                     ),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestReceiverPatchingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1662,15 +1670,18 @@ pub static RUN_JS_CALLS_TEST_RECEIVER_PATCHING_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: RunJSCallsTestReceiverPatchingTestVtable {
-        destroy: RunJSCallsTestReceiverPatchingTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            RunJSCallsTestReceiverPatchingTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: RunJSCallsTestReceiverPatchingTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1680,72 +1691,77 @@ pub struct RunJSCallsTestCallEvalTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(RunJSCallsTestCallEvalTest, base: TestWithContext);
+
 impl RunJSCallsTestCallEvalTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         rt::local!(
             t = FunctionTester::construct(
-                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                c"var x = 42;(function () {function bar() { return eval('x') };return bar;})();".as_ptr(),
+                TestWithIsolate::i_isolate(self),
+                c"var x = 42;(function () {function bar() { return eval('x') };return bar;})();".p(),
                 0
             )
         );
-        FunctionTester::check_call_with_object_and_object(
-            t,
-            DirectHandle::from_handle(FunctionTester::new_number(t, 42.0)),
-            DirectHandle::from_handle_string(FunctionTester::new_string(t, c"x".as_ptr())),
-            DirectHandle::from_handle(FunctionTester::undefined(t)),
+        t.check_call_with_object_and_object(
+            DirectHandle::from_handle(t.new_number(42.0)),
+            DirectHandle::from_handle_string(t.new_string(c"x".p())),
+            DirectHandle::from_handle(t.undefined()),
         );
     }
 }
 
-pub static RUN_JS_CALLS_TEST_CALL_EVAL_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static RUN_JS_CALLS_TEST_CALL_EVAL_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_run_js_calls_test_call_eval_test_test_info() {
-    *RUN_JS_CALLS_TEST_CALL_EVAL_TEST_TEST_INFO.start() = {
+    *RUN_JS_CALLS_TEST_CALL_EVAL_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CallEval".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"RunJSCallsTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CallEval".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    184,
                 ))
                 .0,
-                184,
-            ))
-            .0,
+            ),
             get_type_id_test_with_context(),
             SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 184,
             ),
             SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(
-                c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
+                c"../../test/unittests/compiler/run-jscalls-unittest.cc".p(),
                 184,
             ),
-            UniquePtrRunJSCallsTestCallEvalTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrRunJSCallsTestCallEvalTest>(
                     TestFactoryImpl::<RunJSCallsTestCallEvalTest>::new_run_js_calls_test_call_eval_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl RunJSCallsTestCallEvalTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) = rt::table!(RUN_JS_CALLS_TEST_CALL_EVAL_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(RUN_JS_CALLS_TEST_CALL_EVAL_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -1764,14 +1780,17 @@ pub static RUN_JS_CALLS_TEST_CALL_EVAL_TEST_VTABLE: rt::Const<(rt::VTable<RunJSC
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: RunJSCallsTestCallEvalTestVtable {
-            destroy: RunJSCallsTestCallEvalTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                RunJSCallsTestCallEvalTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: RunJSCallsTestCallEvalTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

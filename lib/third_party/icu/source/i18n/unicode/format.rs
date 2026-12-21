@@ -21,6 +21,9 @@
 
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Base class for all formats.  This is an abstract base class which
 /// specifies the protocol for classes which convert other objects or
@@ -77,3 +80,5 @@ pub struct Format {
     pub actual_locale: Locale,
     pub valid_locale: Locale,
 }
+
+rt::derives!(Format, base: UObject);

@@ -5,7 +5,6 @@
 //
 // From src/execution/x64/frame-constants-x64.cc, src/execution/x64/frame-constants-x64.h
 
-use std::marker::PhantomData;
 use crate::src::base::logging::unreachable;
 use crate::src::codegen::reglist_base::RegListBase;
 use crate::src::codegen::x64::register_x64::{RBP, RSI, Register, XMMRegister};
@@ -15,6 +14,10 @@ use crate::src::execution::frame_constants::{
     BuiltinContinuationFrameConstants, StandardFrameConstants, TypedFrameConstants, UnoptimizedFrameConstants,
 };
 use crate::src::execution::frames::{JavaScriptFrame, MaglevFrame};
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

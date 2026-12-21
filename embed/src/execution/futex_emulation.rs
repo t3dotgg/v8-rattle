@@ -8,24 +8,24 @@
 use super::*;
 
 unsafe extern "C" fn resolve_async_waiter_promises_task_vtable_destroy(p0: *mut Task) {
-    ResolveAsyncWaiterPromisesTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task))
-            as *mut ResolveAsyncWaiterPromisesTask,
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task))
+        .cast::<ResolveAsyncWaiterPromisesTask>()
+        .destroy()
 }
 
 unsafe extern "C" fn resolve_async_waiter_promises_task_vtable_delete(p0: *mut Task) {
-    ResolveAsyncWaiterPromisesTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task))
-            as *mut ResolveAsyncWaiterPromisesTask,
-    );
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task))
+        .cast::<ResolveAsyncWaiterPromisesTask>()
+        .destroy();
     rt::operator_delete(
-        (p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task)) as *mut rt::c_void
+        Ptr::new(p0 as *mut u8).sub(offset_of!(ResolveAsyncWaiterPromisesTask, base.base_task)).cast::<rt::c_void>(),
     );
 }
 
 unsafe extern "C" fn resolve_async_waiter_promises_task_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
@@ -36,13 +36,13 @@ pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: ResolveAsyncWaiterPromisesTaskVtable {
-            destroy: ResolveAsyncWaiterPromisesTask::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                ResolveAsyncWaiterPromisesTask::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-            run_internal: ResolveAsyncWaiterPromisesTask::run_internal,
+            run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+            run_internal: |p0| unsafe { (*p0).run_internal() },
         },
     },
     rt::VTable {
@@ -57,20 +57,24 @@ pub static RESOLVE_ASYNC_WAITER_PROMISES_TASK_VTABLE: rt::Const<(
 ));
 
 unsafe extern "C" fn async_waiter_timeout_task_vtable_destroy(p0: *mut Task) {
-    AsyncWaiterTimeoutTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_task)) as *mut AsyncWaiterTimeoutTask
-    )
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(AsyncWaiterTimeoutTask, base.base_task))
+        .cast::<AsyncWaiterTimeoutTask>()
+        .destroy()
 }
 
 unsafe extern "C" fn async_waiter_timeout_task_vtable_delete(p0: *mut Task) {
-    AsyncWaiterTimeoutTask::destroy(
-        (p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_task)) as *mut AsyncWaiterTimeoutTask
+    Ptr::new(p0 as *mut u8)
+        .sub(offset_of!(AsyncWaiterTimeoutTask, base.base_task))
+        .cast::<AsyncWaiterTimeoutTask>()
+        .destroy();
+    rt::operator_delete(
+        Ptr::new(p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_task)).cast::<rt::c_void>(),
     );
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(AsyncWaiterTimeoutTask, base.base_task)) as *mut rt::c_void);
 }
 
 unsafe extern "C" fn async_waiter_timeout_task_vtable_run(p0: *mut Task) {
-    CancelableTask::run((p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)) as *mut CancelableTask)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(CancelableTask, base_task)).cast::<CancelableTask>().run()
 }
 
 pub static ASYNC_WAITER_TIMEOUT_TASK_VTABLE: rt::Const<(
@@ -81,13 +85,13 @@ pub static ASYNC_WAITER_TIMEOUT_TASK_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AsyncWaiterTimeoutTaskVtable {
-            destroy: AsyncWaiterTimeoutTask::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AsyncWaiterTimeoutTask::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            run: |p0| unsafe { CancelableTask::run(p0 as *mut CancelableTask) },
-            run_internal: AsyncWaiterTimeoutTask::run_internal,
+            run: |p0| unsafe { Ptr::new(p0 as *mut CancelableTask).run() },
+            run_internal: |p0| unsafe { (*p0).run_internal() },
         },
     },
     rt::VTable {

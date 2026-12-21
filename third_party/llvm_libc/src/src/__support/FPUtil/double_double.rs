@@ -9,6 +9,9 @@
 // From third_party/llvm-libc/src/src/__support/FPUtil/double_double.h
 
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Dekker's FastTwoSum:
 ///   r_hi + r_lo ~ a + b

@@ -9,41 +9,38 @@
 use super::*;
 
 impl BytecodeArrayIterator {
-    pub unsafe extern "C" fn update_pointers_callback_c(p0: *mut rt::c_void) { Self::update_pointers_callback(p0) }
+    pub unsafe extern "C" fn update_pointers_callback_c(p0: *mut rt::c_void) {
+        Self::update_pointers_callback(Ptr::new(p0))
+    }
 }
 
 impl BytecodeArrayIterator {
-    pub unsafe fn construct(this: *mut Self, bytecode_array: Handle<BytecodeArray>, initial_offset: i32) {
-        (*this).bytecode_array = bytecode_array;
-        (*this).start = BytecodeArray::get_first_bytecode_address((*this).bytecode_array.arrow().arrow()) as *mut u8;
-        (*this).end = (*this).start.offset(BytecodeArray::length((*this).bytecode_array.arrow().arrow()) as isize);
-        (*this).cursor = (*this).start;
-        (*this).operand_scale = operand_scale::SINGLE;
-        (*this).prefix_size = 0;
-        (*this).local_heap = if !LocalHeap::current().is_null() {
+    pub unsafe fn construct(&self, bytecode_array: Handle_2<BytecodeArray>, initial_offset: i32) {
+        self.m().bytecode_array = bytecode_array;
+        self.m().start = Ptr::new(self.bytecode_array.get_first_bytecode_address() as *mut u8);
+        self.m().end = self.start.offset(self.bytecode_array.length() as isize);
+        self.m().cursor = self.start;
+        self.m().operand_scale = operand_scale::SINGLE;
+        self.m().prefix_size = 0;
+        self.m().local_heap = if !LocalHeap::current().is_null() {
             LocalHeap::current()
         } else {
-            Isolate::main_thread_local_heap(Isolate::Current())
+            Isolate::Current().main_thread_local_heap()
         };
-        LocalHeap::add_gc_epilogue_callback(
-            (*this).local_heap,
+        self.local_heap.add_gc_epilogue_callback(
             Some(Self::update_pointers_callback_c),
-            this as *mut rt::c_void,
+            self.p().cast(),
             GCCallbacksInSafepoint::ALL,
         );
-        Self::update_current_bytecode(this);
+        self.update_current_bytecode();
         if initial_offset != 0 {
-            Self::advance_to(this, initial_offset);
+            self.advance_to(initial_offset);
         }
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        if !(*this).local_heap.is_null() {
-            LocalHeap::remove_gc_epilogue_callback(
-                (*this).local_heap,
-                Some(Self::update_pointers_callback_c),
-                this as *mut rt::c_void,
-            );
+    pub unsafe fn destroy(&self) {
+        if !self.local_heap.is_null() {
+            self.local_heap.remove_gc_epilogue_callback(Some(Self::update_pointers_callback_c), self.p().cast());
         }
     }
 }

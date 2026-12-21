@@ -31,38 +31,37 @@
 //
 // From third_party/abseil-cpp/absl/container/flat_hash_map.h
 
-use crate::include::v8_maybe::{Dtor, NewWithZone, OpAssign};
+use crate::lib::{memory, utility};
 use crate::lib::absl::functional::function_ref;
 use crate::lib::absl::functional::function_ref::FunctionRef;
 use crate::lib::functional::equal_to;
-use crate::lib::memory::{ConstructAt, allocator, default_delete, unique_ptr};
+use crate::lib::memory::{ConstructAtChunkSourceChunk, ConstructWithU1, allocator, default_delete, unique_ptr};
 use crate::lib::string::string;
 use crate::lib::tuple::{tuple_0, tuple_1};
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::{NewPiecewiseConstructT, pair, piecewise_construct_t};
+use crate::lib::utility::{pair, piecewise_construct_t};
 use crate::lib::vector::vector;
-use crate::src::base::lazy_instance;
+use crate::src::base::iterator;
 use crate::src::base::hashing::hash;
 use crate::src::base::small_vector::SmallVector;
 use crate::src::common::globals::WasmCodePointer;
-use crate::src::heap::memory_pool::Ctor;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{New, NewMove};
-use crate::third_party::abseil_cpp::absl::container::internal::{common_policy_traits, container_memory};
-use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{ConstructAllocateOp, Element};
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits;
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::Element;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    CallMutablePage, CallWithLhsHeapObjectHeader, EqualElement, HashKey, decompose_pair, decompose_pair_ref_2,
+    Call, CallAstRawString, CallWithHeapObjectHeaderConst, CallWithLhsStringView, EqualElement, HashElement, HashKey,
+    decompose_pair_emplace_decomposable_3, decompose_pair_equal_element_pair_ref, decompose_pair_hash_element,
     map_slot_policy, map_slot_type,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::Apply;
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
-    AssignMove, FindOrPrepareInsert, raw_hash_map,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    CommonFields, CreateDefault, EmplaceDecomposable, EqualToAstRawString, FindOrPrepareInsertSmall, POf,
-    RawHashSetHash, RawHashSetIteratorZoneAllocator, ToSlot, Value_2, raw_hash_set_2, raw_hash_set_iterator,
+    Apply, CommonFields, CreateDefault, EmplaceDecomposable, EqualTo, FindOrPrepareInsertSmall,
+    FindOrPrepareInsertSmallI32, POf, RawHashSetHash, RawHashSetIteratorZoneAllocator, ToSlot, Value, Value_2,
+    raw_hash_set_2, raw_hash_set_iterator,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed};
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashWithSeed_2};
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Node;
@@ -93,12 +92,13 @@ use crate::third_party::re2::src::re2::regexp::Regexp;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 #[cfg(feature = "v8")]
-use crate::lib::memory::AllocatorHeapObjectTagged;
+use crate::lib::memory::{AllocatorHeapObjectTagged, AllocatorPhi};
 #[cfg(feature = "v8")]
 use crate::lib::optional::OptionalVariable;
 #[cfg(feature = "v8")]
 use crate::lib::utility::{
     PairBasicBlock, PairIsolatePtrPooledPage, PairIsolatePtrPooledVirtualMemory, PairMutablePage, PairStringV,
+    PairValueNodePairConst,
 };
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstRawString;
@@ -110,6 +110,8 @@ use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction::Instruction;
+#[cfg(feature = "v8")]
+use crate::src::compiler::backend::instruction_selector::InstructionSelectorSum;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::Block;
 #[cfg(feature = "v8")]
@@ -132,7 +134,7 @@ use crate::src::compiler::turboshaft::string_escape_analysis_reducer::{
 #[cfg(feature = "v8")]
 use crate::src::execution::isolate::Isolate;
 #[cfg(feature = "v8")]
-use crate::src::handles::handles::Handle;
+use crate::src::handles::handles::Handle_2;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
@@ -183,7 +185,7 @@ use crate::src::zone::zone_allocator::{
 use crate::src::zone::zone_containers::ZoneVector;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    decompose_pair_3, decompose_pair_emplace_decomposable_ref, decompose_pair_isolate,
+    decompose_pair_emplace_decomposable_2, decompose_pair_emplace_decomposable_4, decompose_pair_ptrrtcvoid,
 };
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{
@@ -192,14 +194,14 @@ use crate::third_party::abseil_cpp::absl::container::internal::hash_function_def
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     RawHashSetAllocateOp, RawHashSetBaseData, RawHashSetBasePage, RawHashSetBasicBlockBasicBlockFlatHashMapPolicy,
-    RawHashSetBasicBlockBasicBlockFlatHashMapPolicy_2, RawHashSetBasicBlockInlinedAllocation,
-    RawHashSetBasicBlockValueNode, RawHashSetBlockIndex, RawHashSetBlockPhis, RawHashSetBool,
-    RawHashSetCandidateStatus, RawHashSetElidedStringPart, RawHashSetHeapObject, RawHashSetI32, RawHashSetIsize,
-    RawHashSetKey, RawHashSetMapMaskAndOr, RawHashSetMaybeSnapshot, RawHashSetOpIndexDoublyThreadedList,
-    RawHashSetOpIndexSnapshotTableKey, RawHashSetOpIndexZoneVector, RawHashSetPhiFlatHashMapPolicy, RawHashSetPhiPair,
-    RawHashSetRegister, RawHashSetSnapshotTableSnapshot, RawHashSetSourcePosition, RawHashSetStoreObservability,
-    RawHashSetStringEscapeAnalysisReducerDeduplicator, RawHashSetU32AllocateOp, RawHashSetU32U32FlatHashMapPolicy,
-    RawHashSetValueNodeLoadTaggedField, RawHashSetValueNodeSnapshotTableKey,
+    RawHashSetBasicBlockInlinedAllocation, RawHashSetBasicBlockValueNode, RawHashSetBasicBlockZoneVector,
+    RawHashSetBlockIndex, RawHashSetBlockPhis, RawHashSetBool, RawHashSetCandidateStatus, RawHashSetElidedStringPart,
+    RawHashSetHeapObject, RawHashSetI32, RawHashSetInstructionSelectorSum, RawHashSetIsize, RawHashSetKey,
+    RawHashSetMapMaskAndOr, RawHashSetMaybeSnapshot, RawHashSetOpIndexDoublyThreadedList,
+    RawHashSetOpIndexSnapshotTableKey, RawHashSetOpIndexZoneVector, RawHashSetPhi, RawHashSetPhiFlatHashMapPolicy,
+    RawHashSetPhiPair, RawHashSetRegister, RawHashSetSnapshotTableSnapshot, RawHashSetSourcePosition,
+    RawHashSetStoreObservability, RawHashSetStringEscapeAnalysisReducerDeduplicator, RawHashSetU32AllocateOp,
+    RawHashSetU32U32FlatHashMapPolicy, RawHashSetValueNodeLoadTaggedField, RawHashSetValueNodeSnapshotTableKey,
     RawHashSetValueNodeValueNodeFlatHashMapPolicy, RawHashSetValueType, RawHashSetVariable, raw_hash_set,
 };
 #[cfg(not(feature = "libv8.so"))]
@@ -300,6 +302,8 @@ pub struct flat_hash_map<K, V, Hash, Eq, Allocator, T> {
     pub _of: PhantomData<(K, V, Hash, Eq, Allocator)>,
 }
 
+rt::derives!([K: Copy, V: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, T: Copy] flat_hash_map<K, V, Hash, Eq, Allocator, T>, base: raw_hash_map<T>);
+
 #[cfg(feature = "unittests")]
 pub type FlatHashMapFn = flat_hash_map<
     FastTypeIdType,
@@ -312,78 +316,78 @@ pub type FlatHashMapFn = flat_hash_map<
 
 impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, T: Copy> flat_hash_map<K, V, Hash, Eq, Allocator, T> {
     #[inline]
-    pub unsafe fn new_move<const N: bool, U: Copy, W: Copy, X: Copy>(other: *mut Self) -> Self
+    pub unsafe fn new_move<const N: bool, U: Copy, W: Copy, X: Copy>(other: Ptr<Self>) -> Self
     where
         T: NewMove<N, U, W, X, false>,
     {
-        Self { base: raw_hash_map::<T>::new_move::<N, U, W, X>(other as *mut raw_hash_map<T>), _of: PhantomData }
+        Self { base: raw_hash_map::<T>::new_move::<N, U, W, X>(other.cast()), _of: PhantomData }
     }
 
     #[inline]
-    pub unsafe fn destroy<const N: u32>(this: *mut Self)
+    pub unsafe fn destroy<const N: u32>(&self)
     where
-        T: flat_hash_set::Destroy<N>,
+        raw_hash_map<T>: Destroy<N>,
     {
-        raw_hash_map::<T>::destroy::<N>(this as *mut raw_hash_map<T>);
+        <raw_hash_map<T> as Destroy<N>>::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self>
     where
-        T: AssignMove,
+        raw_hash_map<T>: AssignMove,
     {
-        raw_hash_map::<T>::assign_move(this as *mut raw_hash_map<T>, other as *mut raw_hash_map<T>);
-        this
+        <raw_hash_map<T> as AssignMove>::assign_move(self, other.cast());
+        self.p()
     }
 }
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapTraceDescriptor = flat_hash_map<
-    *const HeapObjectHeader,
+    Ptr<HeapObjectHeader>,
     TraceDescriptor,
-    HashEqHash<*const HeapObjectHeader>,
-    HashEqEq<*const HeapObjectHeader>,
-    allocator<pair<*const HeapObjectHeader, TraceDescriptor>>,
-    raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, TraceDescriptor>>,
+    HashEqHash<Ptr<HeapObjectHeader>>,
+    HashEqEq<Ptr<HeapObjectHeader>>,
+    allocator<pair<Ptr<HeapObjectHeader>, TraceDescriptor>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<HeapObjectHeader>, TraceDescriptor>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapWrapperInfo = flat_hash_map<
-    *const HeapObjectHeader,
+    Ptr<HeapObjectHeader>,
     WrapperInfo,
-    HashEqHash<*const HeapObjectHeader>,
-    HashEqEq<*const HeapObjectHeader>,
-    allocator<pair<*const HeapObjectHeader, WrapperInfo>>,
-    raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, WrapperInfo>>,
+    HashEqHash<Ptr<HeapObjectHeader>>,
+    HashEqEq<Ptr<HeapObjectHeader>>,
+    allocator<pair<Ptr<HeapObjectHeader>, WrapperInfo>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<HeapObjectHeader>, WrapperInfo>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapHeapEntryHeapObjectHeader = flat_hash_map<
-    *const HeapObjectHeader,
-    *mut HeapEntry,
-    HashEqHash<*const HeapObjectHeader>,
-    HashEqEq<*const HeapObjectHeader>,
-    allocator<pair<*const HeapObjectHeader, *mut HeapEntry>>,
-    raw_hash_set_2<FlatHashMapPolicy<*const HeapObjectHeader, *mut HeapEntry>>,
+    Ptr<HeapObjectHeader>,
+    Ptr<HeapEntry>,
+    HashEqHash<Ptr<HeapObjectHeader>>,
+    HashEqEq<Ptr<HeapObjectHeader>>,
+    allocator<pair<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<HeapObjectHeader>, Ptr<HeapEntry>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type FlatHashMapNode = flat_hash_map<
-    *const Node,
-    *mut Node,
-    HashEqHash<*const Node>,
-    HashEqEq<*const Node>,
-    allocator<pair<*const Node, *mut Node>>,
-    raw_hash_set_2<FlatHashMapPolicy<*const Node, *mut Node>>,
+    Ptr<Node>,
+    Ptr<Node>,
+    HashEqHash<Ptr<Node>>,
+    HashEqEq<Ptr<Node>>,
+    allocator<pair<Ptr<Node>, Ptr<Node>>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<Node>, Ptr<Node>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapI32AstRawString = flat_hash_map<
-    *const AstRawString,
+    Ptr<AstRawString>,
     i32,
-    HashEqHash<*const AstRawString>,
-    HashEqEq<*const AstRawString>,
-    ZoneAllocator<pair<*const AstRawString, i32>>,
+    HashEqHash<Ptr<AstRawString>>,
+    HashEqEq<Ptr<AstRawString>>,
+    ZoneAllocator<pair<Ptr<AstRawString>, i32>>,
     RawHashSetI32,
 >;
 
@@ -399,78 +403,74 @@ impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy>
     >
 {
     #[inline]
-    pub unsafe fn construct<const N: bool>(this: *mut Self, p1: usize, p2: Hash, p3: Eq, p4: ZoneAllocator<pair<K, V>>)
+    pub unsafe fn construct<const N: bool>(&self, p1: usize, p2: Hash, p3: Eq, p4: ZoneAllocator<pair<K, V>>)
     where
         CommonFields: CreateDefault<N>,
         FlatHashMapPolicy<K, V>: Value_2<Hash, Eq, ZoneAllocator<pair<K, V>>>,
     {
         raw_hash_map::<raw_hash_set<FlatHashMapPolicy<K, V>, Hash, Eq, ZoneAllocator<pair<K, V>>>>::construct::<N>(
-            this as *mut raw_hash_map<raw_hash_set<FlatHashMapPolicy<K, V>, Hash, Eq, ZoneAllocator<pair<K, V>>>>,
-            p1,
-            p2,
-            p3,
-            p4,
+            self, p1, p2, p3, p4,
         );
     }
 }
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapSourcePosition = flat_hash_map<
-    *const Instruction,
+    Ptr<Instruction>,
     SourcePosition,
-    HashEqHash<*const Instruction>,
-    HashEqEq<*const Instruction>,
-    ZoneAllocator<pair<*const Instruction, SourcePosition>>,
+    HashEqHash<Ptr<Instruction>>,
+    HashEqEq<Ptr<Instruction>>,
+    ZoneAllocator<pair<Ptr<Instruction>, SourcePosition>>,
     RawHashSetSourcePosition,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapAllocateOp = flat_hash_map<
-    *const AllocateOp,
-    *const AllocateOp,
-    HashEqHash<*const AllocateOp>,
-    HashEqEq<*const AllocateOp>,
-    ZoneAllocator<pair<*const AllocateOp, *const AllocateOp>>,
+    Ptr<AllocateOp>,
+    Ptr<AllocateOp>,
+    HashEqHash<Ptr<AllocateOp>>,
+    HashEqEq<Ptr<AllocateOp>>,
+    ZoneAllocator<pair<Ptr<AllocateOp>, Ptr<AllocateOp>>>,
     RawHashSetAllocateOp,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapU32AllocateOp = flat_hash_map<
-    *const AllocateOp,
+    Ptr<AllocateOp>,
     u32,
-    HashEqHash<*const AllocateOp>,
-    HashEqEq<*const AllocateOp>,
-    ZoneAllocator<pair<*const AllocateOp, u32>>,
+    HashEqHash<Ptr<AllocateOp>>,
+    HashEqEq<Ptr<AllocateOp>>,
+    ZoneAllocator<pair<Ptr<AllocateOp>, u32>>,
     RawHashSetU32AllocateOp,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapBasicBlockBasicBlock = flat_hash_map<
-    *const BasicBlock,
-    *const BasicBlock,
-    HashEqHash<*const BasicBlock>,
-    HashEqEq<*const BasicBlock>,
-    ZoneAllocator<pair<*const BasicBlock, *const BasicBlock>>,
+    Ptr<BasicBlock>,
+    Ptr<BasicBlock>,
+    HashEqHash<Ptr<BasicBlock>>,
+    HashEqEq<Ptr<BasicBlock>>,
+    ZoneAllocator<pair<Ptr<BasicBlock>, Ptr<BasicBlock>>>,
     RawHashSetBasicBlockBasicBlockFlatHashMapPolicy,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapNodeInfo = flat_hash_map<
-    *const NodeBase,
+    Ptr<NodeBase>,
     MaglevGraphLabellerNodeInfo,
-    HashEqHash<*const NodeBase>,
-    HashEqEq<*const NodeBase>,
-    allocator<pair<*const NodeBase, MaglevGraphLabellerNodeInfo>>,
-    raw_hash_set_2<FlatHashMapPolicy<*const NodeBase, MaglevGraphLabellerNodeInfo>>,
+    HashEqHash<Ptr<NodeBase>>,
+    HashEqEq<Ptr<NodeBase>>,
+    allocator<pair<Ptr<NodeBase>, MaglevGraphLabellerNodeInfo>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<NodeBase>, MaglevGraphLabellerNodeInfo>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapIsizeBasePage = flat_hash_map<
-    *mut BasePage,
+    Ptr<BasePage>,
     isize,
-    hash<*mut BasePage>,
-    HashEqEq<*mut BasePage>,
-    allocator<pair<*mut BasePage, isize>>,
+    hash<Ptr<BasePage>>,
+    HashEqEq<Ptr<BasePage>>,
+    allocator<pair<Ptr<BasePage>, isize>>,
     RawHashSetBasePage,
 >;
 
@@ -488,9 +488,7 @@ impl<K: Copy, V: Copy>
 {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn destroy_3(this: *mut Self) {
-        raw_hash_map::destroy_3(this as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<K, V>>>);
-    }
+    pub unsafe fn destroy_3(&self) { raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<K, V>>>::destroy_3(self); }
 
     /// Constructors and Assignment Operators
     ///
@@ -551,7 +549,7 @@ impl<K: Copy, V: Copy>
 #[cfg(feature = "unittests")]
 pub type FlatHashMapASTNode = flat_hash_map<
     i32,
-    vector<*mut ASTNode, allocator<*mut ASTNode>>,
+    vector<Ptr<ASTNode>, allocator<Ptr<ASTNode>>>,
     Hash<i32>,
     equal_to<i32>,
     allocator<PairI32ConstASTNode>,
@@ -562,13 +560,11 @@ impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy>
     flat_hash_map<K, V, Hash, Eq, allocator<pair<K, V>>, raw_hash_set_2<FlatHashMapPolicy<K, V>>>
 {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
+    pub unsafe fn destroy_2(&self)
     where
         raw_hash_set_2<FlatHashMapPolicy<K, V>>: POf,
     {
-        raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<K, V>>>::destroy_2(
-            this as *mut raw_hash_map<raw_hash_set_2<FlatHashMapPolicy<K, V>>>,
-        );
+        raw_hash_map::<raw_hash_set_2<FlatHashMapPolicy<K, V>>>::destroy_2(self);
     }
 }
 
@@ -585,11 +581,11 @@ pub type FlatHashMapOpIndexDoublyThreadedList = flat_hash_map<
 #[cfg(feature = "v8")]
 pub type FlatHashMapHeapEntryI32 = flat_hash_map<
     i32,
-    *mut HeapEntry,
+    Ptr<HeapEntry>,
     Hash<i32>,
     equal_to<i32>,
-    allocator<pair<i32, *mut HeapEntry>>,
-    raw_hash_set_2<FlatHashMapPolicy<i32, *mut HeapEntry>>,
+    allocator<pair<i32, Ptr<HeapEntry>>>,
+    raw_hash_set_2<FlatHashMapPolicy<i32, Ptr<HeapEntry>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -624,32 +620,32 @@ pub type FlatHashMapGapMoveTargets_3 = flat_hash_map<
 
 #[cfg(feature = "unittests")]
 pub type FlatHashMapI32DFAState = flat_hash_map<
-    *mut DFAState,
+    Ptr<DFAState>,
     i32,
-    HashEqHash<*mut DFAState>,
-    HashEqEq<*mut DFAState>,
-    allocator<pair<*mut DFAState, i32>>,
-    raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>>,
+    HashEqHash<Ptr<DFAState>>,
+    HashEqEq<Ptr<DFAState>>,
+    allocator<pair<Ptr<DFAState>, i32>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<DFAState>, i32>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type FlatHashMapI32Regexp = flat_hash_map<
-    *mut Regexp,
+    Ptr<Regexp>,
     i32,
-    HashEqHash<*mut Regexp>,
-    HashEqEq<*mut Regexp>,
-    allocator<pair<*mut Regexp, i32>>,
-    raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>>,
+    HashEqHash<Ptr<Regexp>>,
+    HashEqEq<Ptr<Regexp>>,
+    allocator<pair<Ptr<Regexp>, i32>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<Regexp>, i32>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type FlatHashMapStringView = flat_hash_map<
-    *mut Scope,
+    Ptr<Scope>,
     FlatHashSetStringView,
-    HashEqHash<*mut Scope>,
-    HashEqEq<*mut Scope>,
-    allocator<pair<*mut Scope, FlatHashSetStringView>>,
-    raw_hash_set_2<FlatHashMapPolicy<*mut Scope, FlatHashSetStringView>>,
+    HashEqHash<Ptr<Scope>>,
+    HashEqEq<Ptr<Scope>>,
+    allocator<pair<Ptr<Scope>, FlatHashSetStringView>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<Scope>, FlatHashSetStringView>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -660,6 +656,26 @@ pub type FlatHashMapStoreObservability = flat_hash_map<
     equal_to<pair<OpIndex, i32>>,
     ZoneAllocatorOpIndexPair,
     RawHashSetStoreObservability,
+>;
+
+#[cfg(feature = "v8")]
+pub type FlatHashMapPhiPair = flat_hash_map<
+    pair<Ptr<Phi>, Ptr<BasicBlock>>,
+    Ptr<Phi>,
+    Hash<pair<Ptr<Phi>, Ptr<BasicBlock>>>,
+    equal_to<pair<Ptr<Phi>, Ptr<BasicBlock>>>,
+    AllocatorPhi,
+    RawHashSetPhi,
+>;
+
+#[cfg(feature = "v8")]
+pub type FlatHashMapBasicBlockZoneVector = flat_hash_map<
+    pair<Ptr<ValueNode>, Ptr<ValueNode>>,
+    ZoneVector<Ptr<BasicBlock>>,
+    Hash<pair<Ptr<ValueNode>, Ptr<ValueNode>>>,
+    equal_to<pair<Ptr<ValueNode>, Ptr<ValueNode>>>,
+    ZoneAllocator<PairValueNodePairConst>,
+    RawHashSetBasicBlockZoneVector,
 >;
 
 #[cfg(feature = "unittests")]
@@ -695,21 +711,21 @@ pub type FlatHashMapMoveOnlyAny = flat_hash_map<
 #[cfg(feature = "v8")]
 pub type FlatHashMapHeapEntryString = flat_hash_map<
     string,
-    *mut HeapEntry,
+    Ptr<HeapEntry>,
     StringHash,
     StringEq,
-    allocator<pair<string, *mut HeapEntry>>,
-    raw_hash_set_2<FlatHashMapPolicy<string, *mut HeapEntry>>,
+    allocator<pair<string, Ptr<HeapEntry>>>,
+    raw_hash_set_2<FlatHashMapPolicy<string, Ptr<HeapEntry>>>,
 >;
 
 #[cfg(feature = "redline")]
 pub type FlatHashMapBinding = flat_hash_map<
     string_view,
-    *mut Binding,
+    Ptr<Binding>,
     StringHash,
     StringEq,
-    allocator<pair<string_view, *mut Binding>>,
-    raw_hash_set_2<FlatHashMapPolicy<string_view, *mut Binding>>,
+    allocator<pair<string_view, Ptr<Binding>>>,
+    raw_hash_set_2<FlatHashMapPolicy<string_view, Ptr<Binding>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -728,32 +744,30 @@ impl<K: Copy, V: Copy>
     >
 {
     #[inline]
-    pub unsafe fn destroy_2(this: *mut Self)
+    pub unsafe fn destroy_2(&self)
     where
         raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>: POf,
     {
-        raw_hash_map::<raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>>::destroy_2(this as *mut raw_hash_map<raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>>);
+        raw_hash_map::<raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>>::destroy_2(self);
+    }
+
+    #[inline]
+    pub unsafe fn destroy_3(&self)
+    where
+        raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>: POf,
+    {
+        raw_hash_map::<raw_hash_set<FlatHashMapPolicy<K, V>, Hash<K>, equal_to<K>, ZoneAllocator<pair<K, V>>>>::destroy_3(self);
     }
 }
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapHeapEntryU32 = flat_hash_map<
     u32,
-    *mut HeapEntry,
+    Ptr<HeapEntry>,
     Hash<u32>,
     equal_to<u32>,
-    allocator<pair<u32, *mut HeapEntry>>,
-    raw_hash_set_2<FlatHashMapPolicy<u32, *mut HeapEntry>>,
->;
-
-#[cfg(feature = "v8")]
-pub type FlatHashMapSnapshotTableSnapshotU32 = flat_hash_map<
-    u32,
-    SnapshotTableSnapshot<*mut ValueNode>,
-    Hash<u32>,
-    equal_to<u32>,
-    allocator<pair<u32, SnapshotTableSnapshot<*mut ValueNode>>>,
-    raw_hash_set_2<FlatHashMapPolicy<u32, SnapshotTableSnapshot<*mut ValueNode>>>,
+    allocator<pair<u32, Ptr<HeapEntry>>>,
+    raw_hash_set_2<FlatHashMapPolicy<u32, Ptr<HeapEntry>>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -778,49 +792,49 @@ pub type FlatHashMapI32Usize = flat_hash_map<
 #[cfg(feature = "v8")]
 pub type FlatHashMapHeapNumber = flat_hash_map<
     usize,
-    Handle<HeapNumber>,
+    Handle_2<HeapNumber>,
     Hash<usize>,
     equal_to<usize>,
-    allocator<pair<usize, Handle<HeapNumber>>>,
-    raw_hash_set_2<FlatHashMapPolicy<usize, Handle<HeapNumber>>>,
+    allocator<pair<usize, Handle_2<HeapNumber>>>,
+    raw_hash_set_2<FlatHashMapPolicy<usize, Handle_2<HeapNumber>>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type FlatHashMapSnapshotSourceScopeData = flat_hash_map<
     SnapshotScopeId,
-    *mut SnapshotSourceScopeData,
+    Ptr<SnapshotSourceScopeData>,
     Hash<SnapshotScopeId>,
     equal_to<SnapshotScopeId>,
-    allocator<pair<SnapshotScopeId, *mut SnapshotSourceScopeData>>,
-    raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>,
+    allocator<pair<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>,
+    raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapPooledVirtualMemory = flat_hash_map<
-    *mut Isolate,
+    Ptr<Isolate>,
     vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>,
-    HashEqHash<*mut Isolate>,
-    HashEqEq<*mut Isolate>,
+    HashEqHash<Ptr<Isolate>>,
+    HashEqEq<Ptr<Isolate>>,
     allocator<PairIsolatePtrPooledVirtualMemory>,
     raw_hash_set_2<FlatHashMapPolicyPooledVirtualMemory>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapPooledPage = flat_hash_map<
-    *mut Isolate,
+    Ptr<Isolate>,
     vector<PooledPage, allocator<PooledPage>>,
-    HashEqHash<*mut Isolate>,
-    HashEqEq<*mut Isolate>,
+    HashEqHash<Ptr<Isolate>>,
+    HashEqEq<Ptr<Isolate>>,
     allocator<PairIsolatePtrPooledPage>,
     raw_hash_set_2<FlatHashMapPolicyPooledPage>,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapTypedSlots = flat_hash_map<
-    *mut MutablePage,
+    Ptr<MutablePage>,
     unique_ptr<TypedSlots, default_delete<TypedSlots>>,
     HashMutablePage,
-    HashEqEq<*mut MutablePage>,
+    HashEqEq<Ptr<MutablePage>>,
     allocator<PairMutablePage>,
     RawHashSetHash<FlatHashMapPolicyTypedSlots, HashMutablePage>,
 >;
@@ -846,11 +860,11 @@ pub type FlatHashMapU32WasmCodePointer = flat_hash_map<
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapBlockPhis = flat_hash_map<
-    *mut Block,
+    Ptr<Block>,
     BlockPhis,
-    HashEqHash<*mut Block>,
-    HashEqEq<*mut Block>,
-    ZoneAllocator<pair<*mut Block, BlockPhis>>,
+    HashEqHash<Ptr<Block>>,
+    HashEqEq<Ptr<Block>>,
+    ZoneAllocator<pair<Ptr<Block>, BlockPhis>>,
     RawHashSetBlockPhis,
 >;
 
@@ -882,6 +896,16 @@ pub type FlatHashMapOpIndexZoneVector = flat_hash_map<
     equal_to<OpIndex>,
     ZoneAllocator<pair<OpIndex, ZoneVector<OpIndex>>>,
     RawHashSetOpIndexZoneVector,
+>;
+
+#[cfg(feature = "v8")]
+pub type FlatHashMapInstructionSelectorSum = flat_hash_map<
+    OpIndex,
+    InstructionSelectorSum,
+    Hash<OpIndex>,
+    equal_to<OpIndex>,
+    ZoneAllocator<pair<OpIndex, InstructionSelectorSum>>,
+    RawHashSetInstructionSelectorSum,
 >;
 
 #[cfg(feature = "v8")]
@@ -937,10 +961,10 @@ pub type FlatHashMapValueType = flat_hash_map<
 #[cfg(feature = "v8")]
 pub type FlatHashMapStringEscapeAnalysisReducerDeduplicator = flat_hash_map<
     OpIndex,
-    *mut StringEscapeAnalysisReducerDeduplicator,
+    Ptr<StringEscapeAnalysisReducerDeduplicator>,
     Hash<OpIndex>,
     equal_to<OpIndex>,
-    ZoneAllocator<pair<OpIndex, *mut StringEscapeAnalysisReducerDeduplicator>>,
+    ZoneAllocator<pair<OpIndex, Ptr<StringEscapeAnalysisReducerDeduplicator>>>,
     RawHashSetStringEscapeAnalysisReducerDeduplicator,
 >;
 
@@ -955,81 +979,71 @@ pub type FlatHashMapElidedStringPart = flat_hash_map<
 >;
 
 #[cfg(feature = "v8")]
-pub type FlatHashMapPhiPair = flat_hash_map<
-    *mut BasicBlock,
-    *mut ZoneVector<pair<*mut Phi, Key>>,
-    HashEqHash<*mut BasicBlock>,
-    HashEqEq<*mut BasicBlock>,
+pub type FlatHashMapPhiPair_2 = flat_hash_map<
+    Ptr<BasicBlock>,
+    Ptr<ZoneVector<pair<Ptr<Phi>, Key>>>,
+    HashEqHash<Ptr<BasicBlock>>,
+    HashEqEq<Ptr<BasicBlock>>,
     ZoneAllocator<PairBasicBlock>,
     RawHashSetPhiPair,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapMaybeSnapshot = flat_hash_map<
-    *mut BasicBlock,
-    MaybeSnapshot<*mut ValueNode, ObjectField>,
-    HashEqHash<*mut BasicBlock>,
-    HashEqEq<*mut BasicBlock>,
+    Ptr<BasicBlock>,
+    MaybeSnapshot<Ptr<ValueNode>, ObjectField>,
+    HashEqHash<Ptr<BasicBlock>>,
+    HashEqEq<Ptr<BasicBlock>>,
     ZoneAllocatorBasicBlock,
     RawHashSetMaybeSnapshot,
 >;
 
 #[cfg(feature = "v8")]
-pub type FlatHashMapBasicBlockBasicBlock_2 = flat_hash_map<
-    *mut BasicBlock,
-    *mut BasicBlock,
-    HashEqHash<*mut BasicBlock>,
-    HashEqEq<*mut BasicBlock>,
-    ZoneAllocator<pair<*mut BasicBlock, *mut BasicBlock>>,
-    RawHashSetBasicBlockBasicBlockFlatHashMapPolicy_2,
->;
-
-#[cfg(feature = "v8")]
 pub type FlatHashMapRegister = flat_hash_map<
-    *mut DeoptFrame,
+    Ptr<DeoptFrame>,
     pair<bytecode_register::Register, i32>,
-    HashEqHash<*mut DeoptFrame>,
-    HashEqEq<*mut DeoptFrame>,
+    HashEqHash<Ptr<DeoptFrame>>,
+    HashEqEq<Ptr<DeoptFrame>>,
     ZoneAllocatorDeoptFrame,
     RawHashSetRegister,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapBasicBlockInlinedAllocation = flat_hash_map<
-    *mut InlinedAllocation,
-    *mut BasicBlock,
-    HashEqHash<*mut InlinedAllocation>,
-    HashEqEq<*mut InlinedAllocation>,
-    ZoneAllocator<pair<*mut InlinedAllocation, *mut BasicBlock>>,
+    Ptr<InlinedAllocation>,
+    Ptr<BasicBlock>,
+    HashEqHash<Ptr<InlinedAllocation>>,
+    HashEqEq<Ptr<InlinedAllocation>>,
+    ZoneAllocator<pair<Ptr<InlinedAllocation>, Ptr<BasicBlock>>>,
     RawHashSetBasicBlockInlinedAllocation,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapCandidateStatus = flat_hash_map<
-    *mut InlinedAllocation,
+    Ptr<InlinedAllocation>,
     CandidateStatus,
-    HashEqHash<*mut InlinedAllocation>,
-    HashEqEq<*mut InlinedAllocation>,
-    ZoneAllocator<pair<*mut InlinedAllocation, CandidateStatus>>,
+    HashEqHash<Ptr<InlinedAllocation>>,
+    HashEqEq<Ptr<InlinedAllocation>>,
+    ZoneAllocator<pair<Ptr<InlinedAllocation>, CandidateStatus>>,
     RawHashSetCandidateStatus,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapValueNodeLoadTaggedField = flat_hash_map<
-    *mut LoadTaggedField,
-    *mut ValueNode,
-    HashEqHash<*mut LoadTaggedField>,
-    HashEqEq<*mut LoadTaggedField>,
-    ZoneAllocator<pair<*mut LoadTaggedField, *mut ValueNode>>,
+    Ptr<LoadTaggedField>,
+    Ptr<ValueNode>,
+    HashEqHash<Ptr<LoadTaggedField>>,
+    HashEqEq<Ptr<LoadTaggedField>>,
+    ZoneAllocator<pair<Ptr<LoadTaggedField>, Ptr<ValueNode>>>,
     RawHashSetValueNodeLoadTaggedField,
 >;
 
 #[cfg(feature = "v8")]
-pub type FlatHashMapSnapshotTableSnapshotNodeBase = flat_hash_map<
-    *mut NodeBase,
-    SnapshotTableSnapshot<*mut ValueNode, ObjectField>,
-    HashEqHash<*mut NodeBase>,
-    HashEqEq<*mut NodeBase>,
+pub type FlatHashMapSnapshotTableSnapshot = flat_hash_map<
+    Ptr<NodeBase>,
+    SnapshotTableSnapshot<Ptr<ValueNode>, ObjectField>,
+    HashEqHash<Ptr<NodeBase>>,
+    HashEqEq<Ptr<NodeBase>>,
     ZoneAllocatorNodeBase,
     RawHashSetSnapshotTableSnapshot,
 >;
@@ -1045,88 +1059,81 @@ pub type FlatHashMapKey = flat_hash_map<
 >;
 
 #[cfg(feature = "v8")]
+pub type FlatHashMapI32Phi = flat_hash_map<
+    Ptr<Phi>,
+    i32,
+    HashEqHash<Ptr<Phi>>,
+    HashEqEq<Ptr<Phi>>,
+    allocator<pair<Ptr<Phi>, i32>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<Phi>, i32>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type FlatHashMapValueNodeSnapshotTableKey = flat_hash_map<
-    *mut Phi,
-    SnapshotTableKey<*mut ValueNode, NoKeyData>,
-    HashEqHash<*mut Phi>,
-    HashEqEq<*mut Phi>,
+    Ptr<Phi>,
+    SnapshotTableKey<Ptr<ValueNode>, NoKeyData>,
+    HashEqHash<Ptr<Phi>>,
+    HashEqEq<Ptr<Phi>>,
     ZoneAllocatorPhi,
     RawHashSetValueNodeSnapshotTableKey,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapPhi = flat_hash_map<
-    *mut Phi,
-    *mut Phi,
-    HashEqHash<*mut Phi>,
-    HashEqEq<*mut Phi>,
-    ZoneAllocator<pair<*mut Phi, *mut Phi>>,
+    Ptr<Phi>,
+    Ptr<Phi>,
+    HashEqHash<Ptr<Phi>>,
+    HashEqEq<Ptr<Phi>>,
+    ZoneAllocator<pair<Ptr<Phi>, Ptr<Phi>>>,
     RawHashSetPhiFlatHashMapPolicy,
 >;
 
 #[cfg(feature = "v8")]
+pub type FlatHashMapValueNodePhi = flat_hash_map<
+    Ptr<Phi>,
+    Ptr<ValueNode>,
+    HashEqHash<Ptr<Phi>>,
+    HashEqEq<Ptr<Phi>>,
+    allocator<pair<Ptr<Phi>, Ptr<ValueNode>>>,
+    raw_hash_set_2<FlatHashMapPolicy<Ptr<Phi>, Ptr<ValueNode>>>,
+>;
+
+#[cfg(feature = "v8")]
 pub type FlatHashMapIsizeValueNode = flat_hash_map<
-    *mut ValueNode,
+    Ptr<ValueNode>,
     isize,
-    HashEqHash<*mut ValueNode>,
-    HashEqEq<*mut ValueNode>,
-    ZoneAllocator<pair<*mut ValueNode, isize>>,
+    HashEqHash<Ptr<ValueNode>>,
+    HashEqEq<Ptr<ValueNode>>,
+    ZoneAllocator<pair<Ptr<ValueNode>, isize>>,
     RawHashSetIsize,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapBasicBlockValueNode = flat_hash_map<
-    *mut ValueNode,
-    *mut BasicBlock,
-    HashEqHash<*mut ValueNode>,
-    HashEqEq<*mut ValueNode>,
-    ZoneAllocator<pair<*mut ValueNode, *mut BasicBlock>>,
+    Ptr<ValueNode>,
+    Ptr<BasicBlock>,
+    HashEqHash<Ptr<ValueNode>>,
+    HashEqEq<Ptr<ValueNode>>,
+    ZoneAllocator<pair<Ptr<ValueNode>, Ptr<BasicBlock>>>,
     RawHashSetBasicBlockValueNode,
 >;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapValueNodeValueNode = flat_hash_map<
-    *mut ValueNode,
-    *mut ValueNode,
-    HashEqHash<*mut ValueNode>,
-    HashEqEq<*mut ValueNode>,
-    ZoneAllocator<pair<*mut ValueNode, *mut ValueNode>>,
+    Ptr<ValueNode>,
+    Ptr<ValueNode>,
+    HashEqHash<Ptr<ValueNode>>,
+    HashEqEq<Ptr<ValueNode>>,
+    ZoneAllocator<pair<Ptr<ValueNode>, Ptr<ValueNode>>>,
     RawHashSetValueNodeValueNodeFlatHashMapPolicy,
 >;
 
-impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, T: Copy, const N: bool, U: Copy, W: Copy, X: Copy>
-    NewWithZone<*mut flat_hash_map<K, V, Hash, Eq, Allocator, T>, U, N, W, X, false>
-    for flat_hash_map<K, V, Hash, Eq, Allocator, T>
-where
-    T: NewMove<N, U, W, X, false>,
-{
-    #[inline(always)]
-    unsafe fn new(other: *mut Self) -> Self {
-        flat_hash_map::<K, V, Hash, Eq, Allocator, T>::new_move::<N, U, W, X>(other)
-    }
+pub trait Destroy<const N: u32>: Sized {
+    unsafe fn destroy(&self);
 }
 
-impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy> Dtor<(), (), (), 0, 0, 0>
-    for flat_hash_map<K, V, Hash, Eq, allocator<pair<K, V>>, raw_hash_set_2<FlatHashMapPolicy<K, V>>>
-where
-    raw_hash_set_2<FlatHashMapPolicy<K, V>>: POf,
-{
-    #[inline(always)]
-    unsafe fn dtor(this: *mut Self) {
-        flat_hash_map::<K, V, Hash, Eq, allocator<pair<K, V>>, raw_hash_set_2<FlatHashMapPolicy<K, V>>>::destroy_2(this)
-    }
-}
-
-impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, Allocator: Copy, T: Copy>
-    OpAssign<*mut flat_hash_map<K, V, Hash, Eq, Allocator, T>, (), (), ()>
-    for flat_hash_map<K, V, Hash, Eq, Allocator, T>
-where
-    T: AssignMove,
-{
-    #[inline(always)]
-    unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
-        flat_hash_map::<K, V, Hash, Eq, Allocator, T>::assign_move(this, other)
-    }
+pub trait AssignMove: Sized {
+    unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self>;
 }
 
 impl<K: Copy, V: Copy, Hash: Copy, Eq: Copy, T: Copy> flat_hash_map<K, V, Hash, Eq, allocator<pair<K, V>>, T> {
@@ -1152,7 +1159,7 @@ impl FlatHashMapPolicyBase {
     #[inline]
     pub unsafe fn apply<F: Copy, Args0: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
         f: T,
-        args: *mut pair<U, V>,
+        args: Ptr<pair<U, V>>,
     ) -> W
     where
         T: DecomposePair<U, V, W, F, Args0, X>,
@@ -1162,78 +1169,73 @@ impl FlatHashMapPolicyBase {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn apply_isolate<T: Copy>(
-        f: *mut EqualElement<*mut rt::c_void, HashEqEq<*mut Isolate>>,
-        args: *mut pair<*mut Isolate, vector<T, allocator<T>>>,
+    pub unsafe fn apply_ptrrtcvoid<T: Copy>(
+        f: Ptr<EqualElement<Ptr<rt::c_void>, HashEqEq<Ptr<Isolate>>>>,
+        args: Ptr<pair<Ptr<Isolate>, vector<T, allocator<T>>>>,
     ) -> bool {
-        decompose_pair_isolate(f, args)
+        decompose_pair_ptrrtcvoid(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_2<F: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy, Y: Copy>(
-        f: *mut F,
-        args: *mut pair<T, U>,
-    ) -> V
+    pub unsafe fn apply_equal_element<T: Copy, U: Copy, V: Copy>(f: EqualElement<T, U>, args: Ptr<pair<T, V>>) -> bool
     where
-        F: CallWithLhsHeapObjectHeader<*const T, *const T, U, V, T, W, X, Y, ()>,
+        EqualElement<T, U>: CallWithLhsStringView<T, V, Ptr<T>, Ptr<V>>,
     {
-        decompose_pair::<_, _, _, _, W, X, Y>(f, args)
+        decompose_pair_equal_element_pair_ref(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_pair<F: Copy, T: Copy, U: Copy, V: Copy>(f: F, args: *mut pair<T, U>) -> V
+    pub unsafe fn apply_hash_element<T: Copy, U: Copy, V: Copy>(
+        f: Ptr<HashElement<T, true, 0>>,
+        args: Ptr<pair<U, V>>,
+    ) -> usize
     where
-        F: CallMutablePage<T, U, V, *const T, *mut U>,
+        HashElement<T, true, 0>: CallWithHeapObjectHeaderConst<Ptr<U>, U, V, Ptr<U>, Ptr<V>>,
     {
-        decompose_pair_ref_2(f, args)
+        decompose_pair_hash_element(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_emplace_decomposable<
-        Args0: Copy,
-        Args1: Copy,
-        T: Copy,
-        U: Copy,
-        V: Copy,
-        W: Copy,
-        X: Copy,
-        Y: Copy,
-    >(
-        f: *mut EmplaceDecomposable<T>,
-        args: U,
-        args_2: *mut V,
+    pub unsafe fn apply_2<Args0: Copy, Args1: Copy, T: Copy, U: Copy, V: Copy, W: Copy, X: Copy>(
+        f: Ptr<EmplaceDecomposable<T>>,
+        args: Ptr<U>,
+        args_2: Ptr<V>,
     ) -> pair<W, bool>
     where
-        *mut EmplaceDecomposable<T>: DecomposePairEmplaceDecomposable<U, V, W, Args0, Args1, X, Y>,
+        EmplaceDecomposable<T>: CallAstRawString<U, V, W, Args0, Args1, X>,
     {
-        <*mut EmplaceDecomposable<T> as DecomposePairEmplaceDecomposable<U, V, W, Args0, Args1, X, Y>>::decompose_pair(
-            f, args, args_2,
-        )
+        decompose_pair_emplace_decomposable_3::<Args0, Args1, _, _, _, _, X>(f, args, args_2)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn apply_ptr<Args1: Copy, T: Copy, U: Copy>(
-        f: *mut EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<*const T, U>>>,
-        args: *mut *const T,
-        args_2: *mut U,
-    ) -> pair<raw_hash_set_iterator<FlatHashMapPolicy<*const T, U>, map_slot_type<*const T, U>>, bool>
+    pub unsafe fn apply_3<Args1: Copy, T: Copy, U: Copy>(
+        f: Ptr<EmplaceDecomposable<raw_hash_set_2<FlatHashMapPolicy<Ptr<T>, U>>>>,
+        args: Ptr<Ptr<T>>,
+        args_2: Ptr<U>,
+    ) -> pair<raw_hash_set_iterator<FlatHashMapPolicy<Ptr<T>, U>, map_slot_type<Ptr<T>, U>>, bool>
     where
-        raw_hash_set_2<FlatHashMapPolicy<*const T, U>>:
-            FindOrPrepareInsert<*const T, map_slot_type<*const T, U>, (), (), (), (), ()>,
-        *mut pair<*const T, U>:
-            ConstructAt<*const T, *mut U, *mut *const T, Args1> + ConstructAt<*const T, *mut U, *mut *const T, Args1>,
+        raw_hash_set_2<FlatHashMapPolicy<Ptr<T>, U>>: FindOrPrepareInsertSmallI32<Ptr<T>, map_slot_type<Ptr<T>, U>>
+            + EqualTo<Ptr<T>, map_slot_type<Ptr<T>, U>, Ptr<T>>,
+        HashEqHash<Ptr<T>>: HashWithSeed_2<T, Ptr<T>>,
+        FlatHashMapPolicy<Ptr<T>, U>: Value,
+        FunctionRef<unsafe fn(usize, usize) -> usize>: function_ref::New<
+                HashKey<HashEqHash<Ptr<T>>, Ptr<T>, true, 0>,
+                HashKey<HashEqHash<Ptr<T>>, Ptr<T>, true, 0>,
+            >,
+        pair<Ptr<T>, U>:
+            iterator::New<Ptr<T>, Ptr<U>, Ptr<Ptr<T>>, Args1> + iterator::New<Ptr<T>, Ptr<U>, Ptr<Ptr<T>>, Args1>,
     {
-        decompose_pair_emplace_decomposable_ref::<Args1, T, U>(f, args, args_2)
+        decompose_pair_emplace_decomposable_4::<Args1, _, _>(f, args, args_2)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn apply_3<T: Copy, U: Copy>(
-        f: *mut EmplaceDecomposable<
-            raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+    pub unsafe fn apply_emplace_decomposable_pair<T: Copy, U: Copy>(
+        f: Ptr<
+            EmplaceDecomposable<raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>>,
         >,
-        args: *mut pair<T, U>,
+        args: Ptr<pair<T, U>>,
     ) -> pair<
         RawHashSetIteratorZoneAllocator<
             FlatHashMapPolicy<T, U>,
@@ -1246,40 +1248,43 @@ impl FlatHashMapPolicyBase {
     >
     where
         raw_hash_set<FlatHashMapPolicy<T, U>, Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>:
-            FindOrPrepareInsertSmall<T, map_slot_type<T, U>, ()>
-                + EqualToAstRawString<T, map_slot_type<T, U>, T, ()>
-                + ToSlot<map_slot_type<T, U>>,
-        HashWithSeed: container_memory::Hash<T, T, Hash<T>>,
+            FindOrPrepareInsertSmall<T, map_slot_type<T, U>> + ToSlot<map_slot_type<T, U>>,
+        HashElement<Hash<T>, true, 0>: Call<T, T>,
         FlatHashMapPolicy<T, U>: Value_2<Hash<T>, equal_to<T>, ZoneAllocator<pair<T, U>>>,
+        pair<T, U>: ConstructWithU1<T, U, T, U> + ConstructWithU1<T, U, T, U>,
+        hash_policy_traits<FlatHashMapPolicy<T, U>>: Apply<
+                Ptr<EqualElement<T, equal_to<T>>>,
+                pair<T, U>,
+                bool,
+                EqualElement<T, equal_to<T>>,
+                Ptr<pair<T, U>>,
+                (),
+            >,
         FunctionRef<unsafe fn(usize, usize) -> usize>:
-            function_ref::New<*mut HashKey<Hash<T>, T, true, 0>, HashKey<Hash<T>, T, true, 0>>,
-        *mut pair<T, U>: ConstructAt<T, *mut U, T, U> + ConstructAt<T, *mut U, T, U>,
+            function_ref::New<HashKey<Hash<T>, T, true, 0>, HashKey<Hash<T>, T, true, 0>>,
     {
-        decompose_pair_3::<T, U>(f, args)
+        decompose_pair_emplace_decomposable_2(f, args)
     }
 
     #[inline]
-    pub unsafe fn value_mut<K: Copy, V: Copy>(kv: *mut pair<K, V>) -> *mut V { &raw mut (*kv).second }
+    pub unsafe fn value_mut<K: Copy, V: Copy>(kv: Ptr<pair<K, V>>) -> Ptr<V> { kv.second.p() }
 
     #[inline]
-    pub unsafe fn value<K: Copy, V: Copy>(kv: *const pair<K, V>) -> *const V { &raw const (*kv).second }
+    pub unsafe fn value<K: Copy, V: Copy>(kv: Ptr<pair<K, V>>) -> Ptr<V> { kv.second.p() }
 }
 
 pub trait DecomposePair<T, U, V, F, Pair, W>: Sized {
-    unsafe fn decompose_pair(f: Self, p: *mut pair<T, U>) -> V;
-}
-
-pub trait DecomposePairEmplaceDecomposable<T, U, V, K, V_2, W, X>: Sized {
-    unsafe fn decompose_pair(f: Self, k: T, v: *mut U) -> pair<V, bool>;
+    unsafe fn decompose_pair(f: Self, p: Ptr<pair<T, U>>) -> V;
 }
 
 impl<T: Copy, U: Copy, V: Copy, W: Copy, F: Copy, Args0: Copy, X: Copy>
-    Apply<T, *mut pair<U, V>, W, F, Args0, X, (), (), ()> for FlatHashMapPolicyBase
+    crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::Apply<T, pair<U, V>, W, F, Args0, X>
+    for FlatHashMapPolicyBase
 where
     T: DecomposePair<U, V, W, F, Args0, X>,
 {
     #[inline(always)]
-    unsafe fn apply(f: T, args: *mut pair<U, V>) -> W {
+    unsafe fn apply(f: T, args: Ptr<pair<U, V>>) -> W {
         FlatHashMapPolicyBase::apply::<F, Args0, T, U, V, W, X>(f, args)
     }
 }
@@ -1292,35 +1297,39 @@ pub struct FlatHashMapPolicy<K, V> {
 }
 
 #[cfg(feature = "unittests")]
-pub type FlatHashMapPolicyASTNode = FlatHashMapPolicy<i32, vector<*mut ASTNode, allocator<*mut ASTNode>>>;
+pub type FlatHashMapPolicyASTNode = FlatHashMapPolicy<i32, vector<Ptr<ASTNode>, allocator<Ptr<ASTNode>>>>;
+
+#[cfg(feature = "v8")]
+pub type FlatHashMapPolicyBasicBlock =
+    FlatHashMapPolicy<pair<Ptr<ValueNode>, Ptr<ValueNode>>, ZoneVector<Ptr<BasicBlock>>>;
 
 #[cfg(feature = "unittests")]
 pub type FlatHashMapPolicyMoveOnlyAny = FlatHashMapPolicy<string, unique_ptr<MoveOnlyAny, default_delete<MoveOnlyAny>>>;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapPolicyPooledVirtualMemory =
-    FlatHashMapPolicy<*mut Isolate, vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>>;
+    FlatHashMapPolicy<Ptr<Isolate>, vector<PooledVirtualMemory, allocator<PooledVirtualMemory>>>;
 
 #[cfg(feature = "v8")]
-pub type FlatHashMapPolicyPooledPage = FlatHashMapPolicy<*mut Isolate, vector<PooledPage, allocator<PooledPage>>>;
+pub type FlatHashMapPolicyPooledPage = FlatHashMapPolicy<Ptr<Isolate>, vector<PooledPage, allocator<PooledPage>>>;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapPolicyTypedSlots =
-    FlatHashMapPolicy<*mut MutablePage, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
+    FlatHashMapPolicy<Ptr<MutablePage>, unique_ptr<TypedSlots, default_delete<TypedSlots>>>;
 
 #[cfg(feature = "v8")]
 pub type FlatHashMapPolicyElidedStringPart = FlatHashMapPolicy<V<String>, pair<ElidedStringPart, ElidedStringPart>>;
 
 #[cfg(feature = "v8")]
-pub type FlatHashMapPolicyPhi = FlatHashMapPolicy<*mut BasicBlock, *mut ZoneVector<pair<*mut Phi, Key>>>;
+pub type FlatHashMapPolicyPhi = FlatHashMapPolicy<Ptr<BasicBlock>, Ptr<ZoneVector<pair<Ptr<Phi>, Key>>>>;
 
 impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
     #[inline]
     pub unsafe fn construct<Allocator: Copy, Args0: Copy, Args1: Copy, T: Copy, U: Copy>(
-        alloc_: *mut Allocator,
-        slot: *mut map_slot_type<K, V>,
-        args: T,
-        args_2: *mut U,
+        alloc_: Ptr<Allocator>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<T>,
+        args_2: Ptr<U>,
     ) where
         map_slot_policy<K, V>: Construct<Allocator, K, V, T, U, Args0, Args1>,
     {
@@ -1329,85 +1338,75 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
         );
     }
 
+    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_piecewise_construct_t<Allocator: Copy, Args1: Copy, Args2: Copy, T: Copy>(
-        alloc_: *mut Allocator,
-        slot: *mut map_slot_type<K, V>,
-        args: *const piecewise_construct_t,
-        args_2: *mut Args1,
-        args_3: *mut Args2,
+    pub unsafe fn construct_allocator<Args0: Copy, Args1: Copy, T: Copy, U: Copy>(
+        alloc_: Ptr<allocator<pair<K, V>>>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<T>,
+        args_2: Ptr<U>,
     ) where
-        map_slot_policy<K, V>: ConstructBasicBlock<Allocator, K, V, Args1, Args2, T>,
+        pair<K, V>: iterator::New<T, Ptr<U>, Args0, Args1> + iterator::New<T, Ptr<U>, Args0, Args1>,
     {
-        <map_slot_policy<K, V> as ConstructBasicBlock<Allocator, K, V, Args1, Args2, T>>::construct(
+        map_slot_policy::<K, V>::construct_ptr_allocator_2::<Args0, Args1, T, U>(alloc_, slot, args, args_2);
+    }
+
+    #[inline]
+    pub unsafe fn construct_2<Allocator: Copy, Args2: Copy, T: Copy>(
+        alloc_: Ptr<Allocator>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<piecewise_construct_t>,
+        args_2: Ptr<tuple_1<Ptr<T>>>,
+        args_3: Ptr<Args2>,
+    ) where
+        map_slot_policy<K, V>: ConstructAllocateOp<Allocator, K, V, T, Args2, tuple_1<Ptr<T>>>,
+    {
+        <map_slot_policy<K, V> as ConstructAllocateOp<Allocator, K, V, T, Args2, tuple_1<Ptr<T>>>>::construct(
             alloc_, slot, args, args_2, args_3,
         );
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_zone_allocator<Args0: Copy, Args1: Copy>(
-        alloc_: *mut ZoneAllocator<pair<K, V>>,
-        slot: *mut map_slot_type<K, V>,
-        args: *mut K,
-        args_2: *mut Args1,
+    pub unsafe fn construct_zone_allocator<Args0: Copy>(
+        alloc_: Ptr<ZoneAllocator<pair<K, V>>>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<K>,
+        args_2: Ptr<V>,
     ) where
-        *mut pair<K, V>: ConstructAt<K, *mut Args1, Args0, Args1> + ConstructAt<K, *mut Args1, Args0, Args1>,
+        pair<K, V>: ConstructWithU1<K, V, Args0, V> + ConstructWithU1<K, V, Args0, V>,
     {
-        map_slot_policy::<K, V>::construct_ptr_ptr_zone_allocator_move::<Args0, Args1>(alloc_, slot, args, args_2);
+        map_slot_policy::<K, V>::construct_ptr_zone_allocator_move::<Args0>(alloc_, slot, args, args_2);
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct_allocator<T: Copy>(
-        alloc_: *mut allocator<pair<K, V>>,
-        slot: *mut map_slot_type<K, V>,
-        args: *const T,
-        args_2: *mut V,
+    pub unsafe fn construct_tuple(
+        alloc_: Ptr<allocator<pair<K, V>>>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<piecewise_construct_t>,
+        args_2: Ptr<tuple_1<Ptr<K>>>,
+        args_3: Ptr<tuple_0>,
     ) where
-        *mut pair<K, V>: ConstructAt<T, *mut V, *const T, V> + ConstructAt<T, *mut V, *const T, V>,
+        pair<K, V>: utility::Construct<K, Ptr<K>> + utility::Construct<K, Ptr<K>>,
     {
-        map_slot_policy::<K, V>::construct_ptr_ptr_allocator_move_2::<T>(alloc_, slot, args, args_2);
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn construct_zone_allocator_piecewise_construct_t<Args1: Copy, T: Copy>(
-        alloc_: *mut ZoneAllocator<pair<K, V>>,
-        slot: *mut map_slot_type<K, V>,
-        args: *const piecewise_construct_t,
-        args_2: *mut Args1,
-        args_3: *mut tuple_0,
-    ) where
-        pair<K, V>: NewPiecewiseConstructT<Args1, T> + NewPiecewiseConstructT<Args1, T>,
-    {
-        map_slot_policy::<K, V>::construct_ptr_zone_allocator::<Args1, T>(alloc_, slot, args, args_2, args_3);
+        map_slot_policy::<K, V>::construct_ptr(alloc_, slot, args, args_2, args_3);
     }
 
     /// Returns std::true_type in case destroy is trivial.
     #[inline]
-    pub unsafe fn destroy<Allocator: Copy>(alloc_: *mut Allocator, slot: *mut map_slot_type<K, V>) -> false_type
+    pub unsafe fn destroy<Allocator: Copy>(alloc_: Ptr<Allocator>, slot: Ptr<map_slot_type<K, V>>) -> false_type
     where
-        map_slot_policy<K, V>: Destroy<Allocator, map_slot_type<K, V>>,
+        map_slot_policy<K, V>: DestroyWithAlloc<Allocator, map_slot_type<K, V>>,
     {
-        <map_slot_policy<K, V> as Destroy<Allocator, map_slot_type<K, V>>>::destroy(alloc_, slot)
-    }
-
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn transfer_allocator(
-        alloc_: *mut allocator<pair<K, V>>,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
-    ) -> false_type {
-        map_slot_policy::transfer_pair_allocator(alloc_, new_slot, old_slot)
+        <map_slot_policy<K, V> as DestroyWithAlloc<Allocator, map_slot_type<K, V>>>::destroy(alloc_, slot)
     }
 
     #[inline]
     pub unsafe fn transfer<Allocator: Copy, const N: bool>(
-        alloc_: *mut Allocator,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
+        alloc_: Ptr<Allocator>,
+        new_slot: Ptr<map_slot_type<K, V>>,
+        old_slot: Ptr<map_slot_type<K, V>>,
     ) -> false_type
     where
         map_slot_policy<K, V>: Transfer<Allocator, K, V, N>,
@@ -1417,159 +1416,125 @@ impl<K: Copy, V: Copy> FlatHashMapPolicy<K, V> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_zone_allocator(
-        alloc_: *mut ZoneAllocator<pair<K, V>>,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
+    pub unsafe fn transfer_allocator<const N: bool>(
+        alloc_: Ptr<allocator<pair<K, V>>>,
+        new_slot: Ptr<map_slot_type<K, V>>,
+        old_slot: Ptr<map_slot_type<K, V>>,
     ) -> false_type
     where
-        V: Ctor<*mut V, 0, (), (), (), (), (), (), (), (), (), ()>,
+        Ptr<pair<K, V>>: ConstructAtChunkSourceChunk<Ptr<pair<K, V>>, pair<K, V>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<pair<K, V>>, pair<K, V>, 0, 0, false>,
     {
-        map_slot_policy::<K, V>::transfer_pair_zone_allocator(alloc_, new_slot, old_slot)
+        map_slot_policy::<K, V>::transfer_allocator_2::<N>(alloc_, new_slot, old_slot)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_allocator_2<const N: usize>(
-        alloc_: *mut allocator<pair<K, V>>,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
+    pub unsafe fn transfer_ptr<T: Copy, const N: usize, const M: usize>(
+        alloc_: Ptr<allocator<T>>,
+        new_slot: Ptr<map_slot_type<K, V>>,
+        old_slot: Ptr<map_slot_type<K, V>>,
     ) -> false_type
     where
-        V: Ctor<*mut V, N, (), (), (), (), (), (), (), (), (), ()> + Dtor<(), (), (), 0, 0, 0>,
+        Ptr<pair<K, V>>: ConstructAtChunkSourceChunk<Ptr<pair<K, V>>, pair<K, V>, N, M, false>
+            + ConstructAtChunkSourceChunk<Ptr<pair<K, V>>, pair<K, V>, N, M, false>,
+        pair<K, V>: memory::Destroy + memory::Destroy,
     {
-        map_slot_policy::<K, V>::transfer::<N>(alloc_, new_slot, old_slot)
+        map_slot_policy::<K, V>::transfer::<T, N, M>(alloc_, new_slot, old_slot)
     }
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_zone_allocator_2<const N: bool>(
-        alloc_: *mut ZoneAllocator<pair<K, V>>,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
-    ) -> false_type {
-        map_slot_policy::transfer_pair_zone_allocator_2::<N>(alloc_, new_slot, old_slot)
-    }
-
-    #[inline]
-    pub unsafe fn element(slot: *mut map_slot_type<K, V>) -> *mut pair<K, V> { &raw mut (*slot).value }
-}
-
-impl<T: Copy, V: Copy> FlatHashMapPolicy<*const T, V> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn construct_pair<Args1: Copy>(
-        alloc_: *mut allocator<pair<*const T, V>>,
-        slot: *mut map_slot_type<*const T, V>,
-        args: *mut *const T,
-        args_2: *mut V,
-    ) where
-        *mut pair<*const T, V>:
-            ConstructAt<*const T, *mut V, *mut *const T, Args1> + ConstructAt<*const T, *mut V, *mut *const T, Args1>,
+    pub unsafe fn transfer_zone_allocator<const N: bool>(
+        alloc_: Ptr<ZoneAllocator<pair<K, V>>>,
+        new_slot: Ptr<map_slot_type<K, V>>,
+        old_slot: Ptr<map_slot_type<K, V>>,
+    ) -> false_type
+    where
+        Ptr<pair<K, V>>: ConstructAtChunkSourceChunk<Ptr<pair<K, V>>, pair<K, V>, 0, 0, false>
+            + ConstructAtChunkSourceChunk<Ptr<pair<K, V>>, pair<K, V>, 0, 0, false>,
     {
-        map_slot_policy::<*const T, V>::construct_ptr_map_slot_type::<Args1>(alloc_, slot, args, args_2);
+        map_slot_policy::<K, V>::transfer_zone_allocator::<N>(alloc_, new_slot, old_slot)
     }
 
-    #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn transfer_pair(
-        alloc_: *mut allocator<pair<*const T, V>>,
-        new_slot: *mut map_slot_type<*const T, V>,
-        old_slot: *mut map_slot_type<*const T, V>,
-    ) -> false_type {
-        map_slot_policy::transfer_ptr(alloc_, new_slot, old_slot)
-    }
-}
-
-impl<V: Copy> FlatHashMapPolicy<i32, V> {
-    #[cfg(feature = "v8")]
-    #[inline]
-    pub unsafe fn construct_i32(
-        alloc_: *mut allocator<pair<i32, V>>,
-        slot: *mut map_slot_type<i32, V>,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1<*const i32>,
-        args_3: *mut tuple_0,
-    ) where
-        V: lazy_instance::Construct,
-    {
-        map_slot_policy::<i32, V>::construct_ptr_i32(alloc_, slot, args, args_2, args_3);
-    }
+    pub unsafe fn element(slot: Ptr<map_slot_type<K, V>>) -> Ptr<pair<K, V>> { slot.value.p() }
 }
 
 impl<V: Copy> FlatHashMapPolicy<string, V> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn transfer_string_pair(
-        alloc_: *mut allocator<pair<string, V>>,
-        new_slot: *mut map_slot_type<string, V>,
-        old_slot: *mut map_slot_type<string, V>,
-    ) -> false_type {
-        map_slot_policy::transfer_string_pair(alloc_, new_slot, old_slot)
+        alloc_: Ptr<allocator<pair<string, V>>>,
+        new_slot: Ptr<map_slot_type<string, V>>,
+        old_slot: Ptr<map_slot_type<string, V>>,
+    ) -> false_type
+    where
+        Ptr<pair<string, V>>: ConstructAtChunkSourceChunk<Ptr<pair<string, V>>, pair<string, V>, 0, 0, false>,
+        pair<string, V>: memory::Destroy + memory::Destroy,
+    {
+        map_slot_policy::<string, V>::transfer_string_pair(alloc_, new_slot, old_slot)
     }
 }
 
 pub trait Construct<Allocator, K, V, T, U, Args0, Args1>: Sized {
-    unsafe fn construct(alloc_: *mut Allocator, slot: *mut map_slot_type<K, V>, args: T, args_2: *mut U);
+    unsafe fn construct(alloc_: Ptr<Allocator>, slot: Ptr<map_slot_type<K, V>>, args: Ptr<T>, args_2: Ptr<U>);
 }
 
-pub trait ConstructBasicBlock<Allocator, K, V, Args1, Args2, T>: Sized {
+pub trait ConstructAllocateOp<Allocator, K, V, T, Args2, Args1>: Sized {
     unsafe fn construct(
-        alloc_: *mut Allocator,
-        slot: *mut map_slot_type<K, V>,
-        args: *const piecewise_construct_t,
-        args_2: *mut Args1,
-        args_3: *mut Args2,
+        alloc_: Ptr<Allocator>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<piecewise_construct_t>,
+        args_2: Ptr<Args1>,
+        args_3: Ptr<Args2>,
     );
 }
 
-impl<Allocator: Copy, K: Copy, V: Copy, Args1: Copy, Args2: Copy, T: Copy>
-    ConstructAllocateOp<
+impl<Allocator: Copy, K: Copy, V: Copy, T: Copy, Args2: Copy>
+    common_policy_traits::ConstructAllocateOp<
         Allocator,
         map_slot_type<K, V>,
-        *const piecewise_construct_t,
-        *mut Args1,
-        *mut Args2,
-        Args1,
+        Ptr<piecewise_construct_t>,
+        Ptr<tuple_1<Ptr<T>>>,
+        Ptr<Args2>,
+        tuple_1<Ptr<T>>,
         Args2,
-        T,
     > for FlatHashMapPolicy<K, V>
 where
-    map_slot_policy<K, V>: ConstructBasicBlock<Allocator, K, V, Args1, Args2, T>,
+    map_slot_policy<K, V>: ConstructAllocateOp<Allocator, K, V, T, Args2, tuple_1<Ptr<T>>>,
 {
     #[inline(always)]
     unsafe fn construct(
-        alloc_: *mut Allocator,
-        slot: *mut map_slot_type<K, V>,
-        args: *const piecewise_construct_t,
-        args_2: *mut Args1,
-        args_3: *mut Args2,
+        alloc_: Ptr<Allocator>,
+        slot: Ptr<map_slot_type<K, V>>,
+        args: Ptr<piecewise_construct_t>,
+        args_2: Ptr<tuple_1<Ptr<T>>>,
+        args_3: Ptr<Args2>,
     ) {
-        FlatHashMapPolicy::<K, V>::construct_piecewise_construct_t::<Allocator, Args1, Args2, T>(
-            alloc_, slot, args, args_2, args_3,
-        )
+        FlatHashMapPolicy::<K, V>::construct_2::<Allocator, Args2, T>(alloc_, slot, args, args_2, args_3)
     }
 }
 
-pub trait Destroy<T, U>: Sized {
-    unsafe fn destroy(alloc_: *mut T, slot: *mut U) -> false_type;
+pub trait DestroyWithAlloc<T, U>: Sized {
+    unsafe fn destroy(alloc_: Ptr<T>, slot: Ptr<U>) -> false_type;
 }
 
-impl<Allocator: Copy, K: Copy, V: Copy> Destroy<Allocator, map_slot_type<K, V>> for FlatHashMapPolicy<K, V>
+impl<Allocator: Copy, K: Copy, V: Copy> DestroyWithAlloc<Allocator, map_slot_type<K, V>> for FlatHashMapPolicy<K, V>
 where
-    map_slot_policy<K, V>: Destroy<Allocator, map_slot_type<K, V>>,
+    map_slot_policy<K, V>: DestroyWithAlloc<Allocator, map_slot_type<K, V>>,
 {
     #[inline(always)]
-    unsafe fn destroy(alloc_: *mut Allocator, slot: *mut map_slot_type<K, V>) -> false_type {
+    unsafe fn destroy(alloc_: Ptr<Allocator>, slot: Ptr<map_slot_type<K, V>>) -> false_type {
         FlatHashMapPolicy::<K, V>::destroy::<Allocator>(alloc_, slot)
     }
 }
 
 pub trait Transfer<Allocator, K, V, const N: bool>: Sized {
     unsafe fn transfer(
-        alloc_: *mut Allocator,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
+        alloc_: Ptr<Allocator>,
+        new_slot: Ptr<map_slot_type<K, V>>,
+        old_slot: Ptr<map_slot_type<K, V>>,
     ) -> false_type;
 }
 
@@ -1580,9 +1545,9 @@ where
 {
     #[inline(always)]
     unsafe fn transfer(
-        alloc_: *mut Allocator,
-        new_slot: *mut map_slot_type<K, V>,
-        old_slot: *mut map_slot_type<K, V>,
+        alloc_: Ptr<Allocator>,
+        new_slot: Ptr<map_slot_type<K, V>>,
+        old_slot: Ptr<map_slot_type<K, V>>,
     ) -> false_type {
         FlatHashMapPolicy::<K, V>::transfer::<Allocator, N>(alloc_, new_slot, old_slot)
     }
@@ -1590,5 +1555,5 @@ where
 
 impl<K: Copy, V: Copy> Element<map_slot_type<K, V>, pair<K, V>> for FlatHashMapPolicy<K, V> {
     #[inline(always)]
-    unsafe fn element(slot: *mut map_slot_type<K, V>) -> *mut pair<K, V> { FlatHashMapPolicy::<K, V>::element(slot) }
+    unsafe fn element(slot: Ptr<map_slot_type<K, V>>) -> Ptr<pair<K, V>> { FlatHashMapPolicy::<K, V>::element(slot) }
 }

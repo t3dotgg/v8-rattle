@@ -146,64 +146,55 @@
 
 use crate::lib::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::functional::{EqualToI32, EqualToU16, EqualToU8, equal_to};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::memory::{allocator, allocator_traits};
 use crate::lib::string::string;
-use crate::lib::string_view::string_view;
-use crate::lib::tuple::{tuple_0, tuple_1_2};
 use crate::lib::utility::{
-    PairFastTypeIdType, PairI32ConstASTNode, PairI32VectorDictionaryEntryBool, PairRawHashSetIteratorBool_10,
-    PairStringBasicStringMoveOnlyAny, PairU16DictionaryEntryBool, PairU8VectorDictionaryEntryBool, pair,
-    piecewise_construct_t,
+    PairFastTypeIdType, PairI32ConstASTNode, PairI32VectorDictionaryEntryBool, PairStringBasicStringMoveOnlyAny,
+    PairU16DictionaryEntryBool, PairU8VectorDictionaryEntryBool, pair,
 };
 use crate::lib::vector::vector;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::compiler::backend::instruction::Instruction;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    type_erased_apply_to_slot_fn_i32, type_erased_apply_to_slot_fn_string, type_erased_apply_to_slot_fn_u32,
-    type_erased_apply_to_slot_fn_usize,
+    type_erased_apply_to_slot_fn_plain_i32, type_erased_apply_to_slot_fn_plain_string,
+    type_erased_apply_to_slot_fn_plain_u32, type_erased_apply_to_slot_fn_plain_usize,
 };
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     P_16_8_STATIC, P_32_24_STATIC, P_8_STATIC, S_P_FLAT_HASH_MAP_POLICY, S_P_FLAT_HASH_SET_POLICY,
-    transfer_n_relocatable_16, transfer_n_relocatable_4,
+    transfer_n_relocatable_plain_16, transfer_n_relocatable_plain_4,
 };
 use crate::src::zone::zone_allocator::ZoneAllocator;
+use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    AlignedType2, allocate, deallocate, type_erased_apply_to_slot_fn_fast_type_id_type,
-    type_erased_apply_to_slot_fn_hash_eq_hash_dfa_state, type_erased_apply_to_slot_fn_hash_eq_hash_regexp,
-    type_erased_apply_to_slot_fn_prefilter_hash, type_erased_apply_to_slot_fn_snapshot_scope_id,
-    type_erased_apply_to_slot_fn_state_hash, type_erased_apply_to_slot_fn_u16_hash,
-    type_erased_apply_to_slot_fn_u16_vector, type_erased_apply_to_slot_fn_u8_hash,
-    type_erased_apply_to_slot_fn_u8_vector,
+    AlignedType2, allocate, deallocate, type_erased_apply_to_slot_fn_plain_fast_type_id_type,
+    type_erased_apply_to_slot_fn_plain_hash_eq_hash_dfa_state, type_erased_apply_to_slot_fn_plain_hash_eq_hash_regexp,
+    type_erased_apply_to_slot_fn_plain_prefilter_hash, type_erased_apply_to_slot_fn_plain_snapshot_scope_id,
+    type_erased_apply_to_slot_fn_plain_state_hash, type_erased_apply_to_slot_fn_plain_u16_hash,
+    type_erased_apply_to_slot_fn_plain_u16_vector, type_erased_apply_to_slot_fn_plain_u8_hash,
+    type_erased_apply_to_slot_fn_plain_u8_vector,
 };
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy, FlatHashMapPolicyASTNode, FlatHashMapPolicyBase, FlatHashMapPolicyMoveOnlyAny,
+    FlatHashMapPolicy, FlatHashMapPolicyASTNode, FlatHashMapPolicyMoveOnlyAny,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
     FlatHashSetPolicy, FlatHashSetPolicyI32, FlatHashSetPolicyU16, FlatHashSetPolicyU8,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory;
-use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    CommonPolicyTraitsFnPair, common_policy_traits,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set;
+use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::common_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, HashElement, HashKey, HashKeyDFAState, HashKeyFastTypeIdType, HashKeyI32U32, HashKeyI32Vector,
-    HashKeyI8, HashKeyRegexp, HashKeySnapshotScopeId, HashKeyStringDictionaryEntry, HashKeyU16, HashKeyU16Vector,
-    HashKeyU32, HashKeyU8, HashKeyU8Vector, HashtableTypeInfo, MapSlotTypeASTNode, MapSlotTypeMoveOnlyAny,
-    map_slot_type,
+    HashKey, HashKeyDFAState, HashKeyFastTypeIdType, HashKeyI32U32, HashKeyI32Vector, HashKeyI8, HashKeyRegexp,
+    HashKeySnapshotScopeId, HashKeyStringDictionaryEntry, HashKeyU16, HashKeyU16Vector, HashKeyU32, HashKeyU8,
+    HashKeyU8Vector, HashtableTypeInfo, MapSlotTypeASTNode, MapSlotTypeMoveOnlyAny, map_slot_type,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash, StringEq};
-use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
-    HashPolicyTraitsFnPair, hash_policy_traits,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqEq, HashEqHash, StringHash};
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::ctrl_t;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    AllocPolicy, AllocPolicyP, CommonFields, CustomAllocPolicy, DtorPolicy, EmplaceDecomposable, PolicyFunctions,
-    RawHashSetFastTypeIdType, RawHashSetI8, RawHashSetIteratorPrefilter, RawHashSetSourcePosition,
+    AllocPolicy, AllocPolicyP, CommonFields, CustomAllocPolicy, DtorPolicy, PolicyFunctions,
+    RawHashSetConstIteratorPrefilter, RawHashSetFastTypeIdType, RawHashSetI8, RawHashSetSourcePosition,
     RawHashSetU32U32FlatHashSetPolicy, copy, eq_4, grow_soo_table_to_next_capacity_and_prepare_insert,
-    prepare_insert_small_non_soo, raw_hash_set_2, raw_hash_set_2_2, raw_hash_set_const_iterator,
-    transfer_n_relocatable,
+    prepare_insert_small_non_soo, raw_hash_set_2, raw_hash_set_2_2, transfer_n_relocatable,
+    transfer_n_relocatable_plain,
 };
 use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, HashI32, HashU16, HashU8};
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
@@ -212,22 +203,31 @@ use crate::third_party::re2::src::re2::dfa::{DFAState, StateEqual, StateHash};
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 use crate::third_party::re2::src::re2::prefilter_tree::{PrefilterEqual, PrefilterHash};
 use crate::third_party::re2::src::re2::regexp::Regexp;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Allocates `n` bytes for a backing array.
-pub unsafe fn allocate_backing_array_1(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    allocate(alloc_ as *mut allocator<i8>, n)
+pub unsafe fn allocate_backing_array(alloc_: Ptr<rt::c_void>, n: usize) -> Ptr<rt::c_void> {
+    allocate(alloc_.cast(), n)
 }
 
-pub unsafe fn allocate_backing_array_2(alloc_: *mut rt::c_void, n: usize) -> *mut rt::c_void {
-    container_memory::allocate::<_, allocator<AlignedType2>, _, _>(alloc_ as *mut allocator<i8>, n)
+pub unsafe fn allocate_backing_array_plain_1(p0: *mut rt::c_void, p1: usize) -> *mut rt::c_void {
+    allocate_backing_array(Ptr::new(p0), p1).raw()
 }
 
-pub unsafe fn deallocate_backing_array_1(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
-    deallocate(alloc_ as *mut allocator<i8>, backing_array, n);
+pub unsafe fn allocate_backing_array_plain_2(p0: *mut rt::c_void, p1: usize) -> *mut rt::c_void {
+    raw_hash_set::allocate_backing_array::<allocator<i8>, allocator<AlignedType2>, _>(Ptr::new(p0), p1).raw()
 }
 
-pub unsafe fn deallocate_backing_array_2(alloc_: *mut rt::c_void, backing_array: *mut rt::c_void, n: usize) {
-    container_memory::deallocate::<_, AlignedType2>(alloc_ as *mut allocator<i8>, backing_array, n);
+pub unsafe fn deallocate_backing_array(alloc_: Ptr<rt::c_void>, backing_array: Ptr<rt::c_void>, n: usize) {
+    deallocate(alloc_.cast(), backing_array, n);
+}
+
+pub unsafe fn deallocate_backing_array_plain_1(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: usize) {
+    deallocate_backing_array(Ptr::new(p0), Ptr::new(p1), p2)
+}
+
+pub unsafe fn deallocate_backing_array_plain_2(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: usize) {
+    raw_hash_set::deallocate_backing_array::<AlignedType2>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
 impl AllocPolicyP<24, 24, 24> {
@@ -302,8 +302,8 @@ pub static S_P_U8: rt::Const<CustomAllocPolicy> = rt::Const::new(CustomAllocPoli
         },
     },
     alloc_offset: 0,
-    alloc_: Some(allocate_backing_array_1),
-    dealloc: Some(deallocate_backing_array_1),
+    alloc_: Some(allocate_backing_array_plain_1),
+    dealloc: Some(deallocate_backing_array_plain_1),
 });
 
 pub static S_P_U16: rt::Const<CustomAllocPolicy> = rt::Const::new(CustomAllocPolicy {
@@ -318,8 +318,8 @@ pub static S_P_U16: rt::Const<CustomAllocPolicy> = rt::Const::new(CustomAllocPol
         },
     },
     alloc_offset: 0,
-    alloc_: Some(allocate_backing_array_2),
-    dealloc: Some(deallocate_backing_array_2),
+    alloc_: Some(allocate_backing_array_plain_2),
+    dealloc: Some(deallocate_backing_array_plain_2),
 });
 
 impl DtorPolicy {
@@ -327,10 +327,10 @@ impl DtorPolicy {
     /// instantiated way more often than other functions, so we make a small effort
     /// to minimize the name length of static variables.
     #[inline]
-    pub unsafe fn r_1() -> *const Self { R_P_1.p() }
+    pub unsafe fn r_1() -> Ptr<Self> { R_P_1.p() }
 
     #[inline]
-    pub unsafe fn r_2() -> *const Self { R_P_2.p() }
+    pub unsafe fn r_2() -> Ptr<Self> { R_P_2.p() }
 }
 
 pub static R_P_1: rt::Const<DtorPolicy> =
@@ -342,736 +342,482 @@ pub static R_P_2: rt::Const<DtorPolicy> =
 pub static R_P_U8: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<DictionaryEntry<vector<u8, allocator<u8>>>>() as u32,
     slot_align_mask: (align_of::<DictionaryEntry<vector<u8, allocator<u8>>>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicyU8>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicyU8>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_I32_FLAT_HASH_MAP_POLICY: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<MapSlotTypeASTNode>() as u32,
     slot_align_mask: (align_of::<MapSlotTypeASTNode>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashMapPolicyASTNode>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashMapPolicyASTNode>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_INSTRUCTION: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<*const Instruction, SourcePosition>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<*const Instruction, SourcePosition>>() - 1) as u16,
-    destroy_slot: Some(RawHashSetSourcePosition::destroy_slot_fn_impl),
+    slot_size: size_of::<map_slot_type<Ptr<Instruction>, SourcePosition>>() as u32,
+    slot_align_mask: (align_of::<map_slot_type<Ptr<Instruction>, SourcePosition>>() - 1) as u16,
+    destroy_slot: Some(RawHashSetSourcePosition::destroy_slot_fn_impl_plain_source_position),
 });
 
 pub static R_P_I32_VECTOR: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<DictionaryEntry<vector<i32, allocator<i32>>>>() as u32,
     slot_align_mask: (align_of::<DictionaryEntry<vector<i32, allocator<i32>>>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicyI32>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicyI32>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_STRING_FLAT_HASH_SET_POLICY: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<string>() as u32,
     slot_align_mask: (align_of::<string>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicy<string>>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicy<string>>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_U16: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<DictionaryEntry<vector<u16, allocator<u16>>>>() as u32,
     slot_align_mask: (align_of::<DictionaryEntry<vector<u16, allocator<u16>>>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicyU16>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicyU16>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_STRING_DICTIONARY_ENTRY: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<DictionaryEntry<string>>() as u32,
     slot_align_mask: (align_of::<DictionaryEntry<string>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_STRING_FLAT_HASH_MAP_POLICY: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<MapSlotTypeMoveOnlyAny>() as u32,
     slot_align_mask: (align_of::<MapSlotTypeMoveOnlyAny>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::destroy_slot_fn_impl),
+    destroy_slot: Some(raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::destroy_slot_fn_impl_plain),
 });
 
 pub static R_P_U32: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<u32>() as u32,
     slot_align_mask: (align_of::<u32>() - 1) as u16,
-    destroy_slot: Some(RawHashSetU32U32FlatHashSetPolicy::destroy_slot_fn_impl),
+    destroy_slot: Some(RawHashSetU32U32FlatHashSetPolicy::destroy_slot_fn_impl_plain_u32),
 });
 
-/// For trivially relocatable types we use memcpy directly. This allows us to
-/// share the same function body for raw_hash_set instantiations that have the
-/// same slot size as long as they are relocatable.
-/// Separate function for relocating single slot cause significant binary bloat.
-#[inline(never)]
-pub unsafe fn transfer_n_relocatable_1(p1: *mut rt::c_void, dst: *mut rt::c_void, src: *mut rt::c_void, count: usize) {
-    // TODO(b/382423690): Experiment with making specialization for power of 2 and
-    // non power of 2. This would require passing the size of the slot.
-    rt::memcpy(dst, src, 1usize.wrapping_mul(count));
+pub unsafe fn transfer_n_relocatable_plain_1(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+    transfer_n_relocatable::<1>(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
 }
 
-#[inline(never)]
-pub unsafe fn transfer_n_relocatable_2(p1: *mut rt::c_void, dst: *mut rt::c_void, src: *mut rt::c_void, count: usize) {
-    // TODO(b/382423690): Experiment with making specialization for power of 2 and
-    // non power of 2. This would require passing the size of the slot.
-    rt::memcpy(dst, src, 2usize.wrapping_mul(count));
+pub unsafe fn transfer_n_relocatable_plain_2(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+    transfer_n_relocatable::<2>(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
+}
+
+impl RawHashSetConstIteratorPrefilter {
+    #[inline]
+    pub unsafe fn deref(&self) -> Ptr<Ptr<Prefilter>> { self.inner.deref::<Ptr<Prefilter>>() }
+
+    #[inline]
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.inner.inc();
+        self.p()
+    }
 }
 
 #[inline]
-pub unsafe fn eq(
-    a: *const raw_hash_set_const_iterator<RawHashSetIteratorPrefilter>,
-    b: *const raw_hash_set_const_iterator<RawHashSetIteratorPrefilter>,
-) -> bool {
-    eq_4(&raw const (*a).inner, &raw const (*b).inner)
+pub unsafe fn eq(a: Ptr<RawHashSetConstIteratorPrefilter>, b: Ptr<RawHashSetConstIteratorPrefilter>) -> bool {
+    eq_4(a.inner.p(), b.inner.p())
+}
+
+#[inline]
+pub unsafe fn ne(a: Ptr<RawHashSetConstIteratorPrefilter>, b: Ptr<RawHashSetConstIteratorPrefilter>) -> bool {
+    !eq(a, b)
 }
 
 impl RawHashSetU32U32FlatHashSetPolicy {
     #[inline]
-    pub unsafe fn construct_copy(this: *mut Self, that: *const Self) {
-        Self::construct(
-            this,
+    pub unsafe fn construct_copy(&self, that: Ptr<Self>) {
+        self.construct(
             that,
             allocator_traits::select_on_container_copy_construction(ZoneAllocator::<u32>::from_other(
-                *Self::char_alloc_ref(that),
+                *that.char_alloc_ref(),
             )),
         );
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, that: *const Self, a: ZoneAllocator<u32>) {
-        Self::construct_with_reservation_size::<true, u32>(this, 0, *Self::hash_ref(that), *Self::eq_ref(that), a);
-        copy(Self::common_mut(this), Self::get_policy_functions(), Self::common(that), Some(Self::copy_slot_fn));
+    pub unsafe fn construct(&self, that: Ptr<Self>, a: ZoneAllocator<u32>) {
+        self.construct_with_reservation_size::<true, u32>(0, *that.hash_ref(), *that.eq_ref(), a);
+        copy(self.common_mut(), Self::get_policy_functions(), that.common(), Some(Self::copy_slot_fn_plain));
     }
 
     #[inline]
-    pub unsafe fn char_alloc_ref(this: *const Self) -> *const ZoneAllocator<i8> { &raw const (*this).alloc_ }
+    pub unsafe fn char_alloc_ref(&self) -> Ptr<ZoneAllocator<i8>> { self.alloc_.p() }
 
     #[inline]
-    pub unsafe fn copy_slot_fn(set: *mut rt::c_void, dst: *mut rt::c_void, src: *const rt::c_void) {
+    pub unsafe fn copy_slot_fn(set: Ptr<rt::c_void>, dst: Ptr<rt::c_void>, src: Ptr<rt::c_void>) {
         // TODO(b/413598253): type erase for trivially copyable types via
         // PolicyTraits.
-        Self::construct_ptr::<*mut u32>(
-            set as *mut Self,
+        set.cast::<Self>().construct_ptr::<Ptr<u32>, _>(
             Self::to_slot(dst),
-            *common_policy_traits::<FlatHashSetPolicy<u32>>::element::<_, u32, FlatHashSetPolicy<u32>>(src as *mut u32),
+            *common_policy_traits::<FlatHashSetPolicy<u32>>::element::<u32, u32, FlatHashSetPolicy<u32>>(src.cast()),
         );
+    }
+
+    pub unsafe fn copy_slot_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *const rt::c_void) {
+        Self::copy_slot_fn(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2))
     }
 }
 
-impl raw_hash_set_2<FlatHashSetPolicy<string>> {
-    /// This overload kicks in if we can deduce the key from args. This enables us
-    /// to avoid constructing value_type if an entry with the same key already
-    /// exists.
-    ///
-    /// For example:
-    ///
-    ///   flat_hash_map<std::string, std::string> m = {{"abc", "def"}};
-    ///   // Creates no std::string copies and makes no heap allocations.
-    ///   m.emplace("abc", "xyz");
-    #[inline]
-    pub unsafe fn emplace_string(this: *mut Self, args: *mut string) -> PairRawHashSetIteratorBool_10 {
-        hash_policy_traits::<FlatHashSetPolicy<string>>::apply_string(
-            &mut EmplaceDecomposable::<raw_hash_set_2<FlatHashSetPolicy<string>>> { s: this },
-            args,
-        )
+impl raw_hash_set_2_2<FlatHashSetPolicy<Ptr<DFAState>>, StateHash, StateEqual> {
+    #[inline(always)]
+    pub unsafe fn find_or_prepare_insert_soo_dfa_state(
+        &self,
+        key: Ptr<Ptr<DFAState>>,
+    ) -> pair<Ptr<Ptr<DFAState>>, bool> {
+        let mut slot = self.single_slot::<Ptr<DFAState>>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
+                return pair::with_u1(slot, true);
+            }
+            true
+        } else if self.equal_to::<_, _, Ptr<DFAState>>(*key, slot) {
+            return pair::with_u1(slot, false);
+        } else {
+            false
+        };
+        let mut hash_key: HashKey<StateHash, Ptr<DFAState>, false, 8> = {
+            let mut v = rt::room!(HashKey<StateHash, Ptr<DFAState>, false, 8>);
+            _ = *self.hash_ref_mut();
+            v.key = *key;
+            v
+        };
+        slot = Self::to_slot::<Ptr<DFAState>>(grow_soo_table_to_next_capacity_and_prepare_insert::<8>(
+            self.common_mut(),
+            Self::get_policy_functions(),
+            hash_key.p().cast(),
+            Some(<HashKey<StateHash, Ptr<DFAState>, false, 8>>::get_hash_plain_dfa_state),
+            force_sampling,
+        ));
+        pair::with_u1(slot, true)
     }
 
     #[inline]
-    pub unsafe fn construct_ptr_string(this: *mut Self, slot: *mut string, args: *mut string) {
-        let mut alloc_ = allocator::<string>::new(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<string>>::construct_string(&raw mut alloc_, slot, args);
+    pub unsafe fn destroy_slot_fn_impl(set: Ptr<rt::c_void>, slot: Ptr<rt::c_void>) {}
+
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn insert_range(this: *mut Self, mut first: __wrap_iter<*mut string>, last: __wrap_iter<*mut string>) {
-        while !eq_wrap_iter(first, last) {
-            Self::emplace_string(this, first.deref());
-            __wrap_iter::<*mut string>::inc(&raw mut first);
+    pub unsafe fn get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
+        if common_policy_traits::<FlatHashSetPolicy<Ptr<DFAState>>>::destroy_is_trivial_allocator() {
+            None
+        } else {
+            Some(Self::destroy_slot_fn_impl_plain)
         }
     }
 
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_n_slots_fn::<string>(set, dst, src, count)
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot::<_, string>(h, Self::to_slot::<string>(slot));
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<string>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<Ptr<DFAState>, (), (), Ptr<DFAState>>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 }
 
-impl raw_hash_set_2<FlatHashMapPolicyMoveOnlyAny> {
-    #[inline]
-    pub unsafe fn construct_ptr_string_view(
-        this: *mut Self,
-        slot: *mut MapSlotTypeMoveOnlyAny,
-        args: *const piecewise_construct_t,
-        args_2: *mut tuple_1_2<*mut string_view>,
-        args_3: *mut tuple_0,
+impl raw_hash_set_2_2<FlatHashSetPolicy<Ptr<Prefilter>>, PrefilterHash, PrefilterEqual> {
+    #[inline(always)]
+    pub unsafe fn find_or_prepare_insert_soo_prefilter(
+        &self,
+        key: Ptr<Ptr<Prefilter>>,
+    ) -> pair<Ptr<Ptr<Prefilter>>, bool> {
+        let mut slot = self.single_slot::<Ptr<Prefilter>>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
+                return pair::with_u1(slot, true);
+            }
+            true
+        } else if self.equal_to::<_, _, Ptr<Prefilter>>(*key, slot) {
+            return pair::with_u1(slot, false);
+        } else {
+            false
+        };
+        let mut hash_key: HashKey<PrefilterHash, Ptr<Prefilter>, false, 8> = {
+            let mut v = rt::room!(HashKey<PrefilterHash, Ptr<Prefilter>, false, 8>);
+            _ = *self.hash_ref_mut();
+            v.key = *key;
+            v
+        };
+        slot = Self::to_slot::<Ptr<Prefilter>>(grow_soo_table_to_next_capacity_and_prepare_insert::<8>(
+            self.common_mut(),
+            Self::get_policy_functions(),
+            hash_key.p().cast(),
+            Some(<HashKey<PrefilterHash, Ptr<Prefilter>, false, 8>>::get_hash_plain_prefilter),
+            force_sampling,
+        ));
+        pair::with_u1(slot, true)
+    }
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        let mut alloc_ = allocator::<PairStringBasicStringMoveOnlyAny>::new(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicyMoveOnlyAny>::construct_string_view(
-            &raw mut alloc_,
-            slot,
-            args,
-            args_2,
-            args_3,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn destroy_with_slot_move_only_any(this: *mut Self, slot: *mut MapSlotTypeMoveOnlyAny) {
-        let mut alloc_ = allocator::<PairStringBasicStringMoveOnlyAny>::new(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicyMoveOnlyAny>::destroy_string(&raw mut alloc_, slot);
-    }
-
-    #[inline]
-    pub unsafe fn transfer_string_flat_hash_map_policy(
-        this: *mut Self,
-        to: *mut MapSlotTypeMoveOnlyAny,
-        from: *mut MapSlotTypeMoveOnlyAny,
-    ) {
-        let mut alloc_ = allocator::<PairStringBasicStringMoveOnlyAny>::new(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashMapPolicyMoveOnlyAny>::transfer_string_flat_hash_map_policy(
-            &raw mut alloc_,
-            to,
-            from,
-        );
-    }
-
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<MapSlotTypeMoveOnlyAny>(set, dst, src, count)
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot_move_only_any(h, Self::to_slot::<MapSlotTypeMoveOnlyAny>(slot));
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<MapSlotTypeMoveOnlyAny>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<Ptr<Prefilter>, (), (), Ptr<Prefilter>>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicy<u8>> {
-    #[inline]
-    pub unsafe fn construct_ptr_u8(this: *mut Self, slot: *mut u8, args: i8) {
-        let mut alloc_ = allocator::<u8>::new(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<u8>>::construct_u8(&raw mut alloc_, slot, args);
-    }
-
     #[inline(always)]
-    pub unsafe fn hash_of_i8(this: *const Self, key: i8) -> usize {
-        HashElement::<Hash<u8>, true, 0>::call_u8(
-            &HashElement::<Hash<u8>, true, 0>::new(
-                *Self::hash_ref::<Hash<u8>>(this),
-                (*Self::common(this)).seed().seed(),
-            ),
-            key,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_i8(this: *mut Self, key: *const i8) -> pair<*mut u8, bool> {
-        let mut slot = Self::single_slot::<u8>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
+    pub unsafe fn find_or_prepare_insert_soo_i8(&self, key: Ptr<i8>) -> pair<Ptr<u8>, bool> {
+        let mut slot = self.single_slot::<u8>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to_3::<_, equal_to<u8>>(this, *key, slot) {
+        } else if self.equal_to_2::<_, _, equal_to<u8>, u8>(*key, slot) {
             return pair::with_u1(slot, false);
         } else {
             false
         };
         let mut hash_key: HashKeyI8 = {
             let mut v = rt::room!(HashKeyI8);
-            _ = *Self::hash_ref_mut::<Hash<u8>>(this);
+            _ = *self.hash_ref_mut::<Hash<u8>>();
             v.key = *key;
             v
         };
         slot = Self::to_slot::<u8>(grow_soo_table_to_next_capacity_and_prepare_insert::<1>(
-            Self::common_mut(this),
+            self.common_mut(),
             Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(HashKeyI8::get_hash),
+            hash_key.p().cast(),
+            Some(HashKeyI8::get_hash_plain_i8),
             force_sampling,
         ));
         pair::with_u1(slot, true)
     }
 
     #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_u8(this: *mut Self, key: *const u8) -> pair<*mut u8, bool> {
-        let mut slot = Self::single_slot::<u8>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
+    pub unsafe fn find_or_prepare_insert_soo_u8(&self, key: Ptr<u8>) -> pair<Ptr<u8>, bool> {
+        let mut slot = self.single_slot::<u8>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<u8, _, _, equal_to<u8>, u8, FlatHashSetPolicy<u8>>(this, *key, slot) {
+        } else if self.equal_to::<u8, _, _, equal_to<u8>, u8, ()>(*key, slot) {
             return pair::with_u1(slot, false);
         } else {
             false
         };
         let mut hash_key: HashKeyU8 = {
             let mut v = rt::room!(HashKeyU8);
-            _ = *Self::hash_ref_mut::<Hash<u8>>(this);
+            _ = *self.hash_ref_mut::<Hash<u8>>();
             v.key = *key;
             v
         };
         slot = Self::to_slot::<u8>(grow_soo_table_to_next_capacity_and_prepare_insert::<1>(
-            Self::common_mut(this),
+            self.common_mut(),
             Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(HashKeyU8::get_hash),
+            hash_key.p().cast(),
+            Some(HashKeyU8::get_hash_plain_u8),
             force_sampling,
         ));
         pair::with_u1(slot, true)
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_u8_flat_hash_set_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<u8>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<u8, Hash<u8>, u8, ()>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 
     #[inline]
     pub unsafe fn get_dealloc_backing_array_fn_u8() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> {
-        Some(deallocate_backing_array_1)
+        Some(deallocate_backing_array_plain_1)
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicy<u32>> {
-    #[inline]
-    pub unsafe fn construct_ptr_u32(this: *mut Self, slot: *mut u32, args: i32) {
-        let mut alloc_ = allocator::<u32>::new(*Self::char_alloc_ref_mut(this));
-        common_policy_traits::<FlatHashSetPolicy<u32>>::construct_u32_flat_hash_set_policy(&raw mut alloc_, slot, args);
-    }
-
     #[inline(always)]
-    pub unsafe fn hash_of_i32(this: *const Self, key: i32) -> usize {
-        HashElement::<Hash<u32>, true, 0>::call_u32(
-            &HashElement::<Hash<u32>, true, 0>::new(
-                *Self::hash_ref::<Hash<u32>>(this),
-                (*Self::common(this)).seed().seed(),
-            ),
-            key,
-        )
-    }
-
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_i32(this: *mut Self, key: *const i32) -> pair<*mut u32, bool> {
-        let mut slot = Self::single_slot::<u32>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
+    pub unsafe fn find_or_prepare_insert_soo_i32(&self, key: Ptr<i32>) -> pair<Ptr<u32>, bool> {
+        let mut slot = self.single_slot::<u32>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to_3::<_, equal_to<u32>>(this, *key, slot) {
+        } else if self.equal_to_2::<_, _, equal_to<u32>, u32>(*key, slot) {
             return pair::with_u1(slot, false);
         } else {
             false
         };
         let mut hash_key: HashKeyI32U32 = {
             let mut v = rt::room!(HashKeyI32U32);
-            _ = *Self::hash_ref_mut::<Hash<u32>>(this);
+            _ = *self.hash_ref_mut::<Hash<u32>>();
             v.key = *key;
             v
         };
         slot = Self::to_slot::<u32>(grow_soo_table_to_next_capacity_and_prepare_insert::<8>(
-            Self::common_mut(this),
+            self.common_mut(),
             Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(HashKeyI32U32::get_hash),
+            hash_key.p().cast(),
+            Some(HashKeyI32U32::get_hash_plain_i32),
             force_sampling,
         ));
         pair::with_u1(slot, true)
     }
 
     #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_u32(this: *mut Self, key: *const u32) -> pair<*mut u32, bool> {
-        let mut slot = Self::single_slot::<u32>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
+    pub unsafe fn find_or_prepare_insert_soo_u32(&self, key: Ptr<u32>) -> pair<Ptr<u32>, bool> {
+        let mut slot = self.single_slot::<u32>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<u32, _, _, equal_to<u32>, u32, FlatHashSetPolicy<u32>>(this, *key, slot) {
+        } else if self.equal_to::<u32, _, _, equal_to<u32>, u32, ()>(*key, slot) {
             return pair::with_u1(slot, false);
         } else {
             false
         };
         let mut hash_key: HashKeyU32 = {
             let mut v = rt::room!(HashKeyU32);
-            _ = *Self::hash_ref_mut::<Hash<u32>>(this);
+            _ = *self.hash_ref_mut::<Hash<u32>>();
             v.key = *key;
             v
         };
         slot = Self::to_slot::<u32>(grow_soo_table_to_next_capacity_and_prepare_insert::<8>(
-            Self::common_mut(this),
+            self.common_mut(),
             Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(HashKeyU32::get_hash),
+            hash_key.p().cast(),
+            Some(HashKeyU32::get_hash_plain_u32),
             force_sampling,
         ));
         pair::with_u1(slot, true)
     }
 
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_small_u32_flat_hash_set_policy(
-        this: *mut Self,
-        key: *const i32,
-    ) -> pair<*mut u32, bool> {
-        Self::find_or_prepare_insert_soo_i32(this, key)
-    }
-
-    /// Attempts to find `key` in the table; if it isn't found, returns an iterator
-    /// where the value can be inserted into, with the control byte already set to
-    /// `key`'s H2. Returns a bool indicating whether an insertion can take place.
-    #[inline]
-    pub unsafe fn find_or_prepare_insert_u32_flat_hash_set_policy(
-        this: *mut Self,
-        key: *const i32,
-    ) -> pair<*mut u32, bool> {
-        if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_u32_flat_hash_set_policy(this, key)
-        } else {
-            Self::find_or_prepare_insert_large::<_, u32, i32, (), (), (), Hash<u32>, (), ()>(this, *key)
-        }
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_u32_flat_hash_set_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<u32>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
-    }
-}
-
-impl RawHashSetI8 {
-    #[inline(always)]
-    pub unsafe fn equal_to_string(
-        this: *const Self,
-        key: *const string,
-        slot: *mut map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-    ) -> bool {
-        HashPolicyTraitsFnPair::apply_flat_hash_map_policy::<
-            EqualElement<string, StringEq, *const string>,
-            bool,
-            *const string,
-            *mut pair<Option<unsafe fn()>, Option<unsafe fn()>>,
-            (),
-        >(
-            &mut {
-                let mut v = rt::room!(EqualElement<string, StringEq, *const string>);
-                v.rhs = key;
-                _ = *Self::eq_ref::<StringEq>(this);
-                v
-            },
-            CommonPolicyTraitsFnPair::element::<
-                _,
-                pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-                FlatHashMapPolicy<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-            >(slot),
-        )
-    }
-
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>(
-            set, dst, src, count,
-        )
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<
-            map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
-        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
-    }
-}
-
-impl raw_hash_set_2_2<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual> {
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_dfa_state(
-        this: *mut Self,
-        key: *const *mut DFAState,
-    ) -> pair<*mut *mut DFAState, bool> {
-        let mut slot = Self::single_slot::<*mut DFAState>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
-                return pair::with_u1(slot, true);
-            }
-            true
-        } else if Self::equal_to(this, *key, slot) {
-            return pair::with_u1(slot, false);
-        } else {
-            false
-        };
-        let mut hash_key: HashKey<StateHash, *mut DFAState, false, 8> = {
-            let mut v = rt::room!(HashKey<StateHash, *mut DFAState, false, 8>);
-            _ = *Self::hash_ref_mut(this);
-            v.key = *key;
-            v
-        };
-        slot = Self::to_slot::<*mut DFAState>(grow_soo_table_to_next_capacity_and_prepare_insert::<8>(
-            Self::common_mut(this),
-            Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(<HashKey<StateHash, *mut DFAState, false, 8>>::get_hash),
-            force_sampling,
-        ));
-        pair::with_u1(slot, true)
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
-
-    #[inline]
-    pub unsafe fn get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
-        if common_policy_traits::<FlatHashSetPolicy<*mut DFAState>>::destroy_is_trivial_allocator() {
-            None
-        } else {
-            Some(Self::destroy_slot_fn_impl)
-        }
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<*mut DFAState>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
-    }
-}
-
-impl raw_hash_set_2_2<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual> {
-    #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_prefilter(
-        this: *mut Self,
-        key: *const *mut Prefilter,
-    ) -> pair<*mut *mut Prefilter, bool> {
-        let mut slot = Self::single_slot::<*mut Prefilter>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
-                return pair::with_u1(slot, true);
-            }
-            true
-        } else if Self::equal_to(this, *key, slot) {
-            return pair::with_u1(slot, false);
-        } else {
-            false
-        };
-        let mut hash_key: HashKey<PrefilterHash, *mut Prefilter, false, 8> = {
-            let mut v = rt::room!(HashKey<PrefilterHash, *mut Prefilter, false, 8>);
-            _ = *Self::hash_ref_mut(this);
-            v.key = *key;
-            v
-        };
-        slot = Self::to_slot::<*mut Prefilter>(grow_soo_table_to_next_capacity_and_prepare_insert::<8>(
-            Self::common_mut(this),
-            Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(<HashKey<PrefilterHash, *mut Prefilter, false, 8>>::get_hash),
-            force_sampling,
-        ));
-        pair::with_u1(slot, true)
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<*mut Prefilter>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<u32, Hash<u32>, u32, ()>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicy<u16>> {
     #[inline(always)]
-    pub unsafe fn find_or_prepare_insert_soo_u16(this: *mut Self, key: *const u16) -> pair<*mut u16, bool> {
-        let mut slot = Self::single_slot::<u16>(this);
-        let force_sampling: bool = if Self::empty_when_small(this) {
-            if !Self::should_sample_soo(this) {
-                CommonFields::set_full_soo(Self::common_mut(this));
+    pub unsafe fn find_or_prepare_insert_soo_u16(&self, key: Ptr<u16>) -> pair<Ptr<u16>, bool> {
+        let mut slot = self.single_slot::<u16>();
+        let force_sampling: bool = if self.empty_when_small() {
+            if !self.should_sample_soo() {
+                self.common_mut().set_full_soo();
                 return pair::with_u1(slot, true);
             }
             true
-        } else if Self::equal_to::<u16, _, _, equal_to<u16>, u16, FlatHashSetPolicy<u16>>(this, *key, slot) {
+        } else if self.equal_to::<u16, _, _, equal_to<u16>, u16, ()>(*key, slot) {
             return pair::with_u1(slot, false);
         } else {
             false
         };
         let mut hash_key: HashKeyU16 = {
             let mut v = rt::room!(HashKeyU16);
-            _ = *Self::hash_ref_mut::<Hash<u16>>(this);
+            _ = *self.hash_ref_mut::<Hash<u16>>();
             v.key = *key;
             v
         };
         slot = Self::to_slot::<u16>(grow_soo_table_to_next_capacity_and_prepare_insert::<4>(
-            Self::common_mut(this),
+            self.common_mut(),
             Self::get_policy_functions(),
-            &raw mut hash_key as *mut rt::c_void,
-            Some(HashKeyU16::get_hash),
+            hash_key.p().cast(),
+            Some(HashKeyU16::get_hash_plain_u16),
             force_sampling,
         ));
         pair::with_u1(slot, true)
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_u16_flat_hash_set_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<u16>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<u16, Hash<u16>, u16, ()>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 
     #[inline]
     pub unsafe fn get_dealloc_backing_array_fn_u16() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void, usize)> {
-        Some(deallocate_backing_array_2)
+        Some(deallocate_backing_array_plain_2)
     }
 }
 
 impl RawHashSetFastTypeIdType {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_fast_type_id_type(
-        this: *mut Self,
-        key: *const FastTypeIdType,
+        &self,
+        key: Ptr<FastTypeIdType>,
     ) -> PairFastTypeIdType {
-        if !Self::empty_when_small(this) {
-            let a = Self::single_slot::<
-                map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-            >(this);
-            if Self::equal_to::<
-                FastTypeIdType,
-                _,
-                _,
-                equal_to<FastTypeIdType>,
-                pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-                FlatHashMapPolicyBase,
-            >(this, *key, a)
-            {
-                return PairFastTypeIdType::with_u1(
-                    Self::single_slot::<
-                        map_slot_type<
-                            FastTypeIdType,
-                            Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
-                        >,
-                    >(this),
-                    false,
-                );
+        if !self.empty_when_small() {
+            let a =
+                self.single_slot::<map_slot_type<
+                    FastTypeIdType,
+                    Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>,
+                >>();
+            if self.equal_to::<FastTypeIdType, _, _, equal_to<FastTypeIdType>, pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>, ()>(*key, a) {
+                return PairFastTypeIdType::with_u1(self.single_slot::<map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>>(), false);
             }
         }
         let mut hash_key: HashKeyFastTypeIdType = {
             let mut v = rt::room!(HashKeyFastTypeIdType);
-            _ = *Self::hash_ref_mut::<Hash<FastTypeIdType>>(this);
+            _ = *self.hash_ref_mut::<Hash<FastTypeIdType>>();
             v.key = *key;
             v
         };
@@ -1079,816 +825,688 @@ impl RawHashSetFastTypeIdType {
             Self::to_slot::<
                 map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
             >(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyFastTypeIdType::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyFastTypeIdType::get_hash_plain_fast_type_id_type),
             )),
             true,
         )
     }
 
-    #[inline]
-    pub unsafe fn find_or_prepare_insert_fast_type_id_type(
-        this: *mut Self,
-        key: *const FastTypeIdType,
-    ) -> PairFastTypeIdType {
-        if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_fast_type_id_type(this, key)
-        } else {
-            Self::find_or_prepare_insert_large::<
-                _,
-                map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-                FastTypeIdType,
-                (),
-                (),
-                (),
-                Hash<FastTypeIdType>,
-                (),
-                (),
-            >(this, *key)
-        }
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_fast_type_id_type(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
         Self::transfer_unprobed_elements_to_next_capacity_fn::<
             map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
-        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
+            Hash<FastTypeIdType>,
+            pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
-impl raw_hash_set_2<FlatHashMapPolicy<*mut DFAState, i32>> {
+impl raw_hash_set_2<FlatHashMapPolicy<Ptr<DFAState>, i32>> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_dfa_state(
-        this: *mut Self,
-        key: *const *mut DFAState,
-    ) -> pair<*mut map_slot_type<*mut DFAState, i32>, bool> {
-        if !Self::empty_when_small(this) {
-            let a = Self::single_slot::<map_slot_type<*mut DFAState, i32>>(this);
-            if Self::equal_to::<
-                *mut DFAState,
-                _,
-                _,
-                HashEqEq<*mut DFAState>,
-                pair<*mut DFAState, i32>,
-                FlatHashMapPolicyBase,
-            >(this, *key, a)
-            {
-                return pair::with_u1(Self::single_slot::<map_slot_type<*mut DFAState, i32>>(this), false);
+        &self,
+        key: Ptr<Ptr<DFAState>>,
+    ) -> pair<Ptr<map_slot_type<Ptr<DFAState>, i32>>, bool> {
+        if !self.empty_when_small() {
+            let a = self.single_slot::<map_slot_type<Ptr<DFAState>, i32>>();
+            if self.equal_to::<Ptr<DFAState>, _, _, HashEqEq<Ptr<DFAState>>, pair<Ptr<DFAState>, i32>, ()>(*key, a) {
+                return pair::with_u1(self.single_slot::<map_slot_type<Ptr<DFAState>, i32>>(), false);
             }
         }
         let mut hash_key: HashKeyDFAState = {
             let mut v = rt::room!(HashKeyDFAState);
-            _ = *Self::hash_ref_mut::<HashEqHash<*mut DFAState>>(this);
+            _ = *self.hash_ref_mut::<HashEqHash<Ptr<DFAState>>>();
             v.key = *key;
             v
         };
         pair::with_u1(
-            Self::to_slot::<map_slot_type<*mut DFAState, i32>>(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+            Self::to_slot::<map_slot_type<Ptr<DFAState>, i32>>(prepare_insert_small_non_soo(
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyDFAState::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyDFAState::get_hash_plain_dfa_state),
             )),
             true,
         )
     }
 
-    #[inline]
-    pub unsafe fn find_or_prepare_insert_dfa_state(
-        this: *mut Self,
-        key: *const *mut DFAState,
-    ) -> pair<*mut map_slot_type<*mut DFAState, i32>, bool> {
-        if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_dfa_state(this, key)
-        } else {
-            Self::find_or_prepare_insert_large::<
-                _,
-                map_slot_type<*mut DFAState, i32>,
-                *mut DFAState,
-                *mut DFAState,
-                *mut DFAState,
-                pair<*mut DFAState, i32>,
-                HashEqHash<*mut DFAState>,
-                pair<*mut DFAState, i32>,
-                FlatHashMapPolicyBase,
-            >(this, *key)
-        }
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl_2(Ptr::new(p0), Ptr::new(p1))
     }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
 
     #[inline]
     pub unsafe fn get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
-        if common_policy_traits::<FlatHashMapPolicy<*mut DFAState, i32>>::destroy_is_trivial_allocator() {
+        if common_policy_traits::<FlatHashMapPolicy<Ptr<DFAState>, i32>>::destroy_is_trivial_allocator() {
             None
         } else {
-            Some(Self::destroy_slot_fn_impl)
+            Some(Self::destroy_slot_fn_impl_plain)
         }
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_dfa_state(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<*mut DFAState, i32>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            map_slot_type<Ptr<DFAState>, i32>,
+            HashEqHash<Ptr<DFAState>>,
+            pair<Ptr<DFAState>, i32>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
-impl raw_hash_set_2<FlatHashMapPolicy<*mut Regexp, i32>> {
+impl raw_hash_set_2<FlatHashMapPolicy<Ptr<Regexp>, i32>> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_regexp(
-        this: *mut Self,
-        key: *const *mut Regexp,
-    ) -> pair<*mut map_slot_type<*mut Regexp, i32>, bool> {
-        if !Self::empty_when_small(this) {
-            let a = Self::single_slot::<map_slot_type<*mut Regexp, i32>>(this);
-            if Self::equal_to::<*mut Regexp, _, _, HashEqEq<*mut Regexp>, pair<*mut Regexp, i32>, FlatHashMapPolicyBase>(
-                this, *key, a,
-            ) {
-                return pair::with_u1(Self::single_slot::<map_slot_type<*mut Regexp, i32>>(this), false);
+        &self,
+        key: Ptr<Ptr<Regexp>>,
+    ) -> pair<Ptr<map_slot_type<Ptr<Regexp>, i32>>, bool> {
+        if !self.empty_when_small() {
+            let a = self.single_slot::<map_slot_type<Ptr<Regexp>, i32>>();
+            if self.equal_to::<Ptr<Regexp>, _, _, HashEqEq<Ptr<Regexp>>, pair<Ptr<Regexp>, i32>, ()>(*key, a) {
+                return pair::with_u1(self.single_slot::<map_slot_type<Ptr<Regexp>, i32>>(), false);
             }
         }
         let mut hash_key: HashKeyRegexp = {
             let mut v = rt::room!(HashKeyRegexp);
-            _ = *Self::hash_ref_mut::<HashEqHash<*mut Regexp>>(this);
+            _ = *self.hash_ref_mut::<HashEqHash<Ptr<Regexp>>>();
             v.key = *key;
             v
         };
         pair::with_u1(
-            Self::to_slot::<map_slot_type<*mut Regexp, i32>>(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+            Self::to_slot::<map_slot_type<Ptr<Regexp>, i32>>(prepare_insert_small_non_soo(
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyRegexp::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyRegexp::get_hash_plain_regexp),
             )),
             true,
         )
     }
 
-    #[inline]
-    pub unsafe fn find_or_prepare_insert_regexp(
-        this: *mut Self,
-        key: *const *mut Regexp,
-    ) -> pair<*mut map_slot_type<*mut Regexp, i32>, bool> {
-        if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_regexp(this, key)
-        } else {
-            Self::find_or_prepare_insert_large::<
-                _,
-                map_slot_type<*mut Regexp, i32>,
-                *mut Regexp,
-                *mut Regexp,
-                *mut Regexp,
-                pair<*mut Regexp, i32>,
-                HashEqHash<*mut Regexp>,
-                pair<*mut Regexp, i32>,
-                FlatHashMapPolicyBase,
-            >(this, *key)
-        }
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_regexp(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<*mut Regexp, i32>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            map_slot_type<Ptr<Regexp>, i32>,
+            HashEqHash<Ptr<Regexp>>,
+            pair<Ptr<Regexp>, i32>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
-impl raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>> {
+impl raw_hash_set_2<FlatHashMapPolicy<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_snapshot_scope_id(
-        this: *mut Self,
-        key: *const SnapshotScopeId,
-    ) -> pair<*mut map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, bool> {
-        if !Self::empty_when_small(this) {
-            let a = Self::single_slot::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>(this);
-            if Self::equal_to::<
-                SnapshotScopeId,
-                _,
-                _,
-                equal_to<SnapshotScopeId>,
-                pair<SnapshotScopeId, *mut SnapshotSourceScopeData>,
-                FlatHashMapPolicyBase,
-            >(this, *key, a)
-            {
-                return pair::with_u1(
-                    Self::single_slot::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>(this),
-                    false,
-                );
+        &self,
+        key: Ptr<SnapshotScopeId>,
+    ) -> pair<Ptr<map_slot_type<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>, bool> {
+        if !self.empty_when_small() {
+            let a = self.single_slot::<map_slot_type<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>();
+            if self.equal_to::<SnapshotScopeId, _, _, equal_to<SnapshotScopeId>, pair<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>, ()>(*key, a) {
+                return pair::with_u1(self.single_slot::<map_slot_type<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>(), false);
             }
         }
         let mut hash_key: HashKeySnapshotScopeId = {
             let mut v = rt::room!(HashKeySnapshotScopeId);
-            _ = *Self::hash_ref_mut::<Hash<SnapshotScopeId>>(this);
+            _ = *self.hash_ref_mut::<Hash<SnapshotScopeId>>();
             v.key = *key;
             v
         };
         pair::with_u1(
-            Self::to_slot::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>(
+            Self::to_slot::<map_slot_type<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>(
                 prepare_insert_small_non_soo(
-                    Self::common_mut(this),
+                    self.common_mut(),
                     Self::get_policy_functions(),
-                    &raw mut hash_key as *mut rt::c_void,
-                    Some(HashKeySnapshotScopeId::get_hash),
+                    hash_key.p().cast(),
+                    Some(HashKeySnapshotScopeId::get_hash_plain_snapshot_scope_id),
                 ),
             ),
             true,
         )
     }
 
-    #[inline]
-    pub unsafe fn find_or_prepare_insert_snapshot_scope_id(
-        this: *mut Self,
-        key: *const SnapshotScopeId,
-    ) -> pair<*mut map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>, bool> {
-        if Self::is_small(this) {
-            Self::find_or_prepare_insert_small_snapshot_scope_id(this, key)
-        } else {
-            Self::find_or_prepare_insert_large::<
-                _,
-                map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>,
-                SnapshotScopeId,
-                (),
-                (),
-                (),
-                Hash<SnapshotScopeId>,
-                (),
-                (),
-            >(this, *key)
-        }
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_snapshot_scope_id(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
         Self::transfer_unprobed_elements_to_next_capacity_fn::<
-            map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>,
-        >(common, old_ctrl, probed_storage, old_slots, old_capacity, encode_probed_element)
+            map_slot_type<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>,
+            Hash<SnapshotScopeId>,
+            pair<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicy<DictionaryEntry<string>>> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_string_dictionary_entry(
-        this: *mut Self,
-        key: *const DictionaryEntry<string>,
-    ) -> pair<*mut DictionaryEntry<string>, bool> {
-        if !Self::empty_when_small(this) {
-            if Self::equal_to_2::<equal_to<DictionaryEntry<string>>>(
-                this,
-                key,
-                Self::single_slot::<DictionaryEntry<string>>(this),
-            ) {
-                return pair::with_u1(Self::single_slot::<DictionaryEntry<string>>(this), false);
+        &self,
+        key: Ptr<DictionaryEntry<string>>,
+    ) -> pair<Ptr<DictionaryEntry<string>>, bool> {
+        if !self.empty_when_small() {
+            if self.equal_to::<DictionaryEntry<string>, _, _, equal_to<DictionaryEntry<string>>, DictionaryEntry<string>, ()>(key, self.single_slot::<DictionaryEntry<string>>()) {
+                return pair::with_u1(self.single_slot::<DictionaryEntry<string>>(), false);
             }
         }
         let mut hash_key: HashKeyStringDictionaryEntry = {
             let mut v = rt::room!(HashKeyStringDictionaryEntry);
-            _ = *Self::hash_ref_mut::<Hash<DictionaryEntry<string>>>(this);
+            _ = *self.hash_ref_mut::<Hash<DictionaryEntry<string>>>();
             v.key = key;
             v
         };
         pair::with_u1(
             Self::to_slot::<DictionaryEntry<string>>(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyStringDictionaryEntry::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyStringDictionaryEntry::get_hash_plain_string_dictionary_entry),
             )),
             true,
         )
     }
 
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<DictionaryEntry<string>>(set, dst, src, count)
-    }
-
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot::<_, DictionaryEntry<string>>(h, Self::to_slot::<DictionaryEntry<string>>(slot));
-    }
-
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
-    ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<DictionaryEntry<string>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<DictionaryEntry<string>, DictionaryEntry<string>>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            p3,
         )
+    }
+
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<DictionaryEntry<string>, DictionaryEntry<string>>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_string_dictionary_entry(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            DictionaryEntry<string>,
+            Hash<DictionaryEntry<string>>,
+            DictionaryEntry<string>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicyI32> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_i32_vector(
-        this: *mut Self,
-        key: *const DictionaryEntry<vector<i32, allocator<i32>>>,
+        &self,
+        key: Ptr<DictionaryEntry<vector<i32, allocator<i32>>>>,
     ) -> PairI32VectorDictionaryEntryBool {
-        if !Self::empty_when_small(this) {
-            if Self::equal_to_2::<EqualToI32>(
-                this,
-                key,
-                Self::single_slot::<DictionaryEntry<vector<i32, allocator<i32>>>>(this),
-            ) {
-                return PairI32VectorDictionaryEntryBool::with_u1(
-                    Self::single_slot::<DictionaryEntry<vector<i32, allocator<i32>>>>(this),
-                    false,
-                );
+        if !self.empty_when_small() {
+            if self.equal_to::<DictionaryEntry<vector<i32, allocator<i32>>>, _, _, EqualToI32, DictionaryEntry<vector<i32, allocator<i32>>>, ()>(key, self.single_slot::<DictionaryEntry<vector<i32, allocator<i32>>>>()) {
+                return PairI32VectorDictionaryEntryBool::with_u1(self.single_slot::<DictionaryEntry<vector<i32, allocator<i32>>>>(), false);
             }
         }
         let mut hash_key: HashKeyI32Vector = {
             let mut v = rt::room!(HashKeyI32Vector);
-            _ = *Self::hash_ref_mut::<HashI32>(this);
+            _ = *self.hash_ref_mut::<HashI32>();
             v.key = key;
             v
         };
         PairI32VectorDictionaryEntryBool::with_u1(
             Self::to_slot::<DictionaryEntry<vector<i32, allocator<i32>>>>(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyI32Vector::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyI32Vector::get_hash_plain_i32_vector),
             )),
             true,
         )
     }
 
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<DictionaryEntry<vector<i32, allocator<i32>>>>(set, dst, src, count)
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<
+            DictionaryEntry<vector<i32, allocator<i32>>>,
+            DictionaryEntry<vector<i32, allocator<i32>>>,
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
     }
 
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot::<_, DictionaryEntry<vector<i32, allocator<i32>>>>(
-            h,
-            Self::to_slot::<DictionaryEntry<vector<i32, allocator<i32>>>>(slot),
-        );
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<
+            DictionaryEntry<vector<i32, allocator<i32>>>,
+            DictionaryEntry<vector<i32, allocator<i32>>>,
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_i32_vector(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<DictionaryEntry<vector<i32, allocator<i32>>>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            DictionaryEntry<vector<i32, allocator<i32>>>,
+            HashI32,
+            DictionaryEntry<vector<i32, allocator<i32>>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicyU8> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_u8(
-        this: *mut Self,
-        key: *const DictionaryEntry<vector<u8, allocator<u8>>>,
+        &self,
+        key: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
     ) -> PairU8VectorDictionaryEntryBool {
-        if !Self::empty_when_small(this) {
-            if Self::equal_to_2::<EqualToU8>(
-                this,
-                key,
-                Self::single_slot::<DictionaryEntry<vector<u8, allocator<u8>>>>(this),
-            ) {
-                return PairU8VectorDictionaryEntryBool::with_u1(
-                    Self::single_slot::<DictionaryEntry<vector<u8, allocator<u8>>>>(this),
-                    false,
-                );
+        if !self.empty_when_small() {
+            if self.equal_to::<DictionaryEntry<vector<u8, allocator<u8>>>, _, _, EqualToU8, DictionaryEntry<vector<u8, allocator<u8>>>, ()>(key, self.single_slot::<DictionaryEntry<vector<u8, allocator<u8>>>>()) {
+                return PairU8VectorDictionaryEntryBool::with_u1(self.single_slot::<DictionaryEntry<vector<u8, allocator<u8>>>>(), false);
             }
         }
         let mut hash_key: HashKeyU8Vector = {
             let mut v = rt::room!(HashKeyU8Vector);
-            _ = *Self::hash_ref_mut::<HashU8>(this);
+            _ = *self.hash_ref_mut::<HashU8>();
             v.key = key;
             v
         };
         PairU8VectorDictionaryEntryBool::with_u1(
             Self::to_slot::<DictionaryEntry<vector<u8, allocator<u8>>>>(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyU8Vector::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyU8Vector::get_hash_plain_u8_vector),
             )),
             true,
         )
     }
 
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<DictionaryEntry<vector<u8, allocator<u8>>>>(set, dst, src, count)
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<
+            DictionaryEntry<vector<u8, allocator<u8>>>,
+            DictionaryEntry<vector<u8, allocator<u8>>>,
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
     }
 
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot::<_, DictionaryEntry<vector<u8, allocator<u8>>>>(
-            h,
-            Self::to_slot::<DictionaryEntry<vector<u8, allocator<u8>>>>(slot),
-        );
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<
+            DictionaryEntry<vector<u8, allocator<u8>>>,
+            DictionaryEntry<vector<u8, allocator<u8>>>,
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_u8_vector(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<DictionaryEntry<vector<u8, allocator<u8>>>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            DictionaryEntry<vector<u8, allocator<u8>>>,
+            HashU8,
+            DictionaryEntry<vector<u8, allocator<u8>>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
 impl raw_hash_set_2<FlatHashSetPolicyU16> {
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_u16(
-        this: *mut Self,
-        key: *const DictionaryEntry<vector<u16, allocator<u16>>>,
+        &self,
+        key: Ptr<DictionaryEntry<vector<u16, allocator<u16>>>>,
     ) -> PairU16DictionaryEntryBool {
-        if !Self::empty_when_small(this) {
-            if Self::equal_to_2::<EqualToU16>(
-                this,
-                key,
-                Self::single_slot::<DictionaryEntry<vector<u16, allocator<u16>>>>(this),
-            ) {
-                return PairU16DictionaryEntryBool::with_u1(
-                    Self::single_slot::<DictionaryEntry<vector<u16, allocator<u16>>>>(this),
-                    false,
-                );
+        if !self.empty_when_small() {
+            if self.equal_to::<DictionaryEntry<vector<u16, allocator<u16>>>, _, _, EqualToU16, DictionaryEntry<vector<u16, allocator<u16>>>, ()>(key, self.single_slot::<DictionaryEntry<vector<u16, allocator<u16>>>>()) {
+                return PairU16DictionaryEntryBool::with_u1(self.single_slot::<DictionaryEntry<vector<u16, allocator<u16>>>>(), false);
             }
         }
         let mut hash_key: HashKeyU16Vector = {
             let mut v = rt::room!(HashKeyU16Vector);
-            _ = *Self::hash_ref_mut::<HashU16>(this);
+            _ = *self.hash_ref_mut::<HashU16>();
             v.key = key;
             v
         };
         PairU16DictionaryEntryBool::with_u1(
             Self::to_slot::<DictionaryEntry<vector<u16, allocator<u16>>>>(prepare_insert_small_non_soo(
-                Self::common_mut(this),
+                self.common_mut(),
                 Self::get_policy_functions(),
-                &raw mut hash_key as *mut rt::c_void,
-                Some(HashKeyU16Vector::get_hash),
+                hash_key.p().cast(),
+                Some(HashKeyU16Vector::get_hash_plain_u16_vector),
             )),
             true,
         )
     }
 
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<DictionaryEntry<vector<u16, allocator<u16>>>>(set, dst, src, count)
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<
+            DictionaryEntry<vector<u16, allocator<u16>>>,
+            DictionaryEntry<vector<u16, allocator<u16>>>,
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
     }
 
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot::<_, DictionaryEntry<vector<u16, allocator<u16>>>>(
-            h,
-            Self::to_slot::<DictionaryEntry<vector<u16, allocator<u16>>>>(slot),
-        );
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<
+            DictionaryEntry<vector<u16, allocator<u16>>>,
+            DictionaryEntry<vector<u16, allocator<u16>>>,
+        >(Ptr::new(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_u16_vector(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<DictionaryEntry<vector<u16, allocator<u16>>>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            DictionaryEntry<vector<u16, allocator<u16>>>,
+            HashU16,
+            DictionaryEntry<vector<u16, allocator<u16>>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
 impl raw_hash_set_2<FlatHashMapPolicyASTNode> {
-    pub unsafe fn transfer_n_slots_fn_by_pointer(
-        set: *mut rt::c_void,
-        dst: *mut rt::c_void,
-        src: *mut rt::c_void,
-        count: usize,
-    ) {
-        Self::transfer_n_slots_fn::<MapSlotTypeASTNode>(set, dst, src, count)
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<MapSlotTypeASTNode, PairI32ConstASTNode>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            p3,
+        )
     }
 
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {
-        let h = set as *mut Self;
-        Self::destroy_with_slot::<_, PairI32ConstASTNode>(h, Self::to_slot::<MapSlotTypeASTNode>(slot));
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<MapSlotTypeASTNode, PairI32ConstASTNode>(Ptr::new(p0), Ptr::new(p1))
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_i32_flat_hash_map_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<MapSlotTypeASTNode>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<MapSlotTypeASTNode, Hash<i32>, PairI32ConstASTNode, ()>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
+        )
+    }
+}
+
+impl RawHashSetI8 {
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<
+            map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
+            pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
+    }
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_string_flat_hash_map_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
+            StringHash,
+            pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
+    }
+}
+
+impl raw_hash_set_2<FlatHashMapPolicyMoveOnlyAny> {
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<MapSlotTypeMoveOnlyAny, PairStringBasicStringMoveOnlyAny>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            p3,
+        )
+    }
+
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<MapSlotTypeMoveOnlyAny, PairStringBasicStringMoveOnlyAny>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+        )
+    }
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_string_flat_hash_map_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            MapSlotTypeMoveOnlyAny,
+            StringHash,
+            PairStringBasicStringMoveOnlyAny,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
+    }
+}
+
+impl raw_hash_set_2<FlatHashSetPolicy<string>> {
+    pub unsafe fn transfer_n_slots_fn_plain(p0: *mut rt::c_void, p1: *mut rt::c_void, p2: *mut rt::c_void, p3: usize) {
+        Self::transfer_n_slots_fn::<string, string>(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), p3)
+    }
+
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl::<string, string>(Ptr::new(p0), Ptr::new(p1))
+    }
+
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_string_flat_hash_set_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    ) {
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<string, StringHash, string, ()>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 }
 
 impl RawHashSetSourcePosition {
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
+    pub unsafe fn destroy_slot_fn_impl_plain_source_position(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl(Ptr::new(p0), Ptr::new(p1))
+    }
 }
 
 impl raw_hash_set_2<FlatHashMapPolicy<usize, i32>> {
-    #[inline]
-    pub unsafe fn destroy_slot_fn_impl(set: *mut rt::c_void, slot: *mut rt::c_void) {}
+    pub unsafe fn destroy_slot_fn_impl_plain(p0: *mut rt::c_void, p1: *mut rt::c_void) {
+        Self::destroy_slot_fn_impl_2(Ptr::new(p0), Ptr::new(p1))
+    }
 
     #[inline]
     pub unsafe fn get_destroy_slot_fn() -> Option<unsafe fn(*mut rt::c_void, *mut rt::c_void)> {
         if common_policy_traits::<FlatHashMapPolicy<usize, i32>>::destroy_is_trivial_allocator() {
             None
         } else {
-            Some(Self::destroy_slot_fn_impl)
+            Some(Self::destroy_slot_fn_impl_plain)
         }
     }
 
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_usize(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<usize, i32>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
-        )
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<
+            map_slot_type<usize, i32>,
+            Hash<usize>,
+            pair<usize, i32>,
+            (),
+        >(Ptr::new(p0), Ptr::new(p1), Ptr::new(p2), Ptr::new(p3), p4, p5)
     }
 }
 
 impl raw_hash_set_2<FlatHashMapPolicy<i32, i32>> {
-    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_by_pointer(
-        common: *mut CommonFields,
-        old_ctrl: *const ctrl_t,
-        probed_storage: *mut rt::c_void,
-        old_slots: *mut rt::c_void,
-        old_capacity: usize,
-        encode_probed_element: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
+    pub unsafe fn transfer_unprobed_elements_to_next_capacity_fn_plain_i32_flat_hash_map_policy(
+        p0: *mut CommonFields,
+        p1: *const ctrl_t,
+        p2: *mut rt::c_void,
+        p3: *mut rt::c_void,
+        p4: usize,
+        p5: Option<unsafe fn(*mut rt::c_void, usize, usize)>,
     ) {
-        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<i32, i32>>(
-            common,
-            old_ctrl,
-            probed_storage,
-            old_slots,
-            old_capacity,
-            encode_probed_element,
+        Self::transfer_unprobed_elements_to_next_capacity_fn::<map_slot_type<i32, i32>, Hash<i32>, pair<i32, i32>, ()>(
+            Ptr::new(p0),
+            Ptr::new(p1),
+            Ptr::new(p2),
+            Ptr::new(p3),
+            p4,
+            p5,
         )
     }
 }
 
-pub static GET_POLICY_FUNCTIONS_VALUE_DFA_STATE_FLAT_HASH_MAP_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*mut DFAState, i32>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_hash_eq_hash_dfa_state), transfer_n: Some(transfer_n_relocatable_16), alloc_policy: P_16_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<*mut DFAState, i32>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_DFA_STATE_FLAT_HASH_MAP_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<Ptr<DFAState>, i32>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_hash_eq_hash_dfa_state), transfer_n: Some(transfer_n_relocatable_plain_16), alloc_policy: P_16_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<Ptr<DFAState>, i32>>::transfer_unprobed_elements_to_next_capacity_fn_plain_dfa_state) });
 
 pub static GET_POLICY_FUNCTIONS_VALUE_USIZE: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions {
     slot_size: size_of::<map_slot_type<usize, i32>>() as u32,
     hasher_offset: 0,
-    hash_slot: Some(type_erased_apply_to_slot_fn_usize),
-    transfer_n: Some(transfer_n_relocatable_16),
+    hash_slot: Some(type_erased_apply_to_slot_fn_plain_usize),
+    transfer_n: Some(transfer_n_relocatable_plain_16),
     alloc_policy: P_16_8_STATIC.p(),
     transfer_unprobed_elements_to_next_capacity: Some(
-        raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
+        raw_hash_set_2::<FlatHashMapPolicy<usize, i32>>::transfer_unprobed_elements_to_next_capacity_fn_plain_usize,
     ),
 });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_I32_FLAT_HASH_MAP_POLICY: rt::Const<PolicyFunctions> =
-    rt::Const::new(PolicyFunctions {
-        slot_size: size_of::<map_slot_type<i32, i32>>() as u32,
-        hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_i32),
-        transfer_n: Some(transfer_n_relocatable),
-        alloc_policy: S_P_FLAT_HASH_MAP_POLICY.p() as *const AllocPolicy,
-        transfer_unprobed_elements_to_next_capacity: Some(
-            raw_hash_set_2::<FlatHashMapPolicy<i32, i32>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-        ),
-    });
+pub static GET_POLICY_FUNCTIONS_VALUE_I32_FLAT_HASH_MAP_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<i32, i32>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_i32), transfer_n: Some(transfer_n_relocatable_plain), alloc_policy: S_P_FLAT_HASH_MAP_POLICY.p().cast(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<i32, i32>>::transfer_unprobed_elements_to_next_capacity_fn_plain_i32_flat_hash_map_policy) });
 
 pub static GET_POLICY_FUNCTIONS_VALUE_U8_VECTOR: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions {
     slot_size: size_of::<DictionaryEntry<vector<u8, allocator<u8>>>>() as u32,
     hasher_offset: 0,
-    hash_slot: Some(type_erased_apply_to_slot_fn_u8_vector),
-    transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicyU8>::transfer_n_slots_fn_by_pointer),
+    hash_slot: Some(type_erased_apply_to_slot_fn_plain_u8_vector),
+    transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicyU8>::transfer_n_slots_fn_plain),
     alloc_policy: P_40_40_STATIC.p(),
     transfer_unprobed_elements_to_next_capacity: Some(
-        raw_hash_set_2::<FlatHashSetPolicyU8>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
+        raw_hash_set_2::<FlatHashSetPolicyU8>::transfer_unprobed_elements_to_next_capacity_fn_plain_u8_vector,
     ),
 });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_I32_FLAT_HASH_MAP_POLICY_2: rt::Const<PolicyFunctions> =
-    rt::Const::new(PolicyFunctions {
-        slot_size: size_of::<MapSlotTypeASTNode>() as u32,
-        hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_i32),
-        transfer_n: Some(raw_hash_set_2::<FlatHashMapPolicyASTNode>::transfer_n_slots_fn_by_pointer),
-        alloc_policy: P_32_STATIC.p(),
-        transfer_unprobed_elements_to_next_capacity: Some(
-            raw_hash_set_2::<FlatHashMapPolicyASTNode>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-        ),
-    });
+pub static GET_POLICY_FUNCTIONS_VALUE_I32_FLAT_HASH_MAP_POLICY_2: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<MapSlotTypeASTNode>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_i32), transfer_n: Some(raw_hash_set_2::<FlatHashMapPolicyASTNode>::transfer_n_slots_fn_plain), alloc_policy: P_32_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicyASTNode>::transfer_unprobed_elements_to_next_capacity_fn_plain_i32_flat_hash_map_policy) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_REGEXP: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<*mut Regexp, i32>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_hash_eq_hash_regexp), transfer_n: Some(transfer_n_relocatable_16), alloc_policy: P_16_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<*mut Regexp, i32>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_REGEXP: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<Ptr<Regexp>, i32>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_hash_eq_hash_regexp), transfer_n: Some(transfer_n_relocatable_plain_16), alloc_policy: P_16_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<Ptr<Regexp>, i32>>::transfer_unprobed_elements_to_next_capacity_fn_plain_regexp) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_I32_VECTOR: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<vector<i32, allocator<i32>>>>() as u32, hasher_offset: 0, hash_slot: Some(crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::type_erased_apply_to_slot_fn_i32), transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicyI32>::transfer_n_slots_fn_by_pointer), alloc_policy: P_40_40_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicyI32>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_I32_VECTOR: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions {
+    slot_size: size_of::<DictionaryEntry<vector<i32, allocator<i32>>>>() as u32,
+    hasher_offset: 0,
+    hash_slot: Some(container_memory::type_erased_apply_to_slot_fn_plain_i32),
+    transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicyI32>::transfer_n_slots_fn_plain),
+    alloc_policy: P_40_40_STATIC.p(),
+    transfer_unprobed_elements_to_next_capacity: Some(
+        raw_hash_set_2::<FlatHashSetPolicyI32>::transfer_unprobed_elements_to_next_capacity_fn_plain_i32_vector,
+    ),
+});
 
-pub static GET_POLICY_FUNCTIONS_VALUE_STRING_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> =
-    rt::Const::new(PolicyFunctions {
-        slot_size: size_of::<string>() as u32,
-        hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_string),
-        transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicy<string>>::transfer_n_slots_fn_by_pointer),
-        alloc_policy: P_24_STATIC.p(),
-        transfer_unprobed_elements_to_next_capacity: Some(
-            raw_hash_set_2::<FlatHashSetPolicy<string>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-        ),
-    });
+pub static GET_POLICY_FUNCTIONS_VALUE_STRING_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<string>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_string), transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicy<string>>::transfer_n_slots_fn_plain), alloc_policy: P_24_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicy<string>>::transfer_unprobed_elements_to_next_capacity_fn_plain_string_flat_hash_set_policy) });
 
 pub static GET_POLICY_FUNCTIONS_VALUE_STRING_FLAT_HASH_MAP_POLICY: rt::Const<PolicyFunctions> =
     rt::Const::new(PolicyFunctions {
         slot_size: size_of::<map_slot_type<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>>() as u32,
         hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_string),
-        transfer_n: Some(RawHashSetI8::transfer_n_slots_fn_by_pointer),
+        hash_slot: Some(type_erased_apply_to_slot_fn_plain_string),
+        transfer_n: Some(RawHashSetI8::transfer_n_slots_fn_plain),
         alloc_policy: P_40_24_STATIC.p(),
         transfer_unprobed_elements_to_next_capacity: Some(
-            RawHashSetI8::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
+            RawHashSetI8::transfer_unprobed_elements_to_next_capacity_fn_plain_string_flat_hash_map_policy,
         ),
     });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_SNAPSHOT_SCOPE_ID: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<SnapshotScopeId, *mut SnapshotSourceScopeData>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_snapshot_scope_id), transfer_n: Some(transfer_n_relocatable_16), alloc_policy: P_16_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<SnapshotScopeId, *mut SnapshotSourceScopeData>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_SNAPSHOT_SCOPE_ID: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_snapshot_scope_id), transfer_n: Some(transfer_n_relocatable_plain_16), alloc_policy: P_16_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicy<SnapshotScopeId, Ptr<SnapshotSourceScopeData>>>::transfer_unprobed_elements_to_next_capacity_fn_plain_snapshot_scope_id) });
 
 pub static GET_POLICY_FUNCTIONS_VALUE_U16_VECTOR: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions {
     slot_size: size_of::<DictionaryEntry<vector<u16, allocator<u16>>>>() as u32,
     hasher_offset: 0,
-    hash_slot: Some(type_erased_apply_to_slot_fn_u16_vector),
-    transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicyU16>::transfer_n_slots_fn_by_pointer),
+    hash_slot: Some(type_erased_apply_to_slot_fn_plain_u16_vector),
+    transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicyU16>::transfer_n_slots_fn_plain),
     alloc_policy: P_40_40_STATIC.p(),
     transfer_unprobed_elements_to_next_capacity: Some(
-        raw_hash_set_2::<FlatHashSetPolicyU16>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
+        raw_hash_set_2::<FlatHashSetPolicyU16>::transfer_unprobed_elements_to_next_capacity_fn_plain_u16_vector,
     ),
 });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_STRING_DICTIONARY_ENTRY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<string>>() as u32, hasher_offset: 0, hash_slot: Some(crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::type_erased_apply_to_slot_fn_string), transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::transfer_n_slots_fn_by_pointer), alloc_policy: P_40_40_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_STRING_DICTIONARY_ENTRY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<string>>() as u32, hasher_offset: 0, hash_slot: Some(container_memory::type_erased_apply_to_slot_fn_plain_string), transfer_n: Some(raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::transfer_n_slots_fn_plain), alloc_policy: P_40_40_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicy<DictionaryEntry<string>>>::transfer_unprobed_elements_to_next_capacity_fn_plain_string_dictionary_entry) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_STRING_FLAT_HASH_MAP_POLICY_2: rt::Const<PolicyFunctions> =
-    rt::Const::new(PolicyFunctions {
-        slot_size: size_of::<MapSlotTypeMoveOnlyAny>() as u32,
-        hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_string),
-        transfer_n: Some(raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::transfer_n_slots_fn_by_pointer),
-        alloc_policy: P_32_24_STATIC.p(),
-        transfer_unprobed_elements_to_next_capacity: Some(
-            raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-        ),
-    });
+pub static GET_POLICY_FUNCTIONS_VALUE_STRING_FLAT_HASH_MAP_POLICY_2: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<MapSlotTypeMoveOnlyAny>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_string), transfer_n: Some(raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::transfer_n_slots_fn_plain), alloc_policy: P_32_24_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashMapPolicyMoveOnlyAny>::transfer_unprobed_elements_to_next_capacity_fn_plain_string_flat_hash_map_policy) });
 
 pub static GET_POLICY_FUNCTIONS_VALUE_FAST_TYPE_ID_TYPE: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions {
     slot_size: size_of::<
         map_slot_type<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>,
     >() as u32,
     hasher_offset: 0,
-    hash_slot: Some(type_erased_apply_to_slot_fn_fast_type_id_type),
-    transfer_n: Some(transfer_n_relocatable_16),
+    hash_slot: Some(type_erased_apply_to_slot_fn_plain_fast_type_id_type),
+    transfer_n: Some(transfer_n_relocatable_plain_16),
     alloc_policy: P_16_8_STATIC.p(),
     transfer_unprobed_elements_to_next_capacity: Some(
-        RawHashSetFastTypeIdType::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
+        RawHashSetFastTypeIdType::transfer_unprobed_elements_to_next_capacity_fn_plain_fast_type_id_type,
     ),
 });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_PREFILTER: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<*mut Prefilter>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_prefilter_hash), transfer_n: Some(transfer_n_relocatable), alloc_policy: P_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2_2::<FlatHashSetPolicy<*mut Prefilter>, PrefilterHash, PrefilterEqual>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_PREFILTER: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<Ptr<Prefilter>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_prefilter_hash), transfer_n: Some(transfer_n_relocatable_plain), alloc_policy: P_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2_2::<FlatHashSetPolicy<Ptr<Prefilter>>, PrefilterHash, PrefilterEqual>::transfer_unprobed_elements_to_next_capacity_fn_plain) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_DFA_STATE_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<*mut DFAState>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_state_hash), transfer_n: Some(transfer_n_relocatable), alloc_policy: P_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2_2::<FlatHashSetPolicy<*mut DFAState>, StateHash, StateEqual>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer) });
+pub static GET_POLICY_FUNCTIONS_VALUE_DFA_STATE_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<Ptr<DFAState>>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_state_hash), transfer_n: Some(transfer_n_relocatable_plain), alloc_policy: P_8_STATIC.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2_2::<FlatHashSetPolicy<Ptr<DFAState>>, StateHash, StateEqual>::transfer_unprobed_elements_to_next_capacity_fn_plain) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_U16_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> =
-    rt::Const::new(PolicyFunctions {
-        slot_size: size_of::<u16>() as u32,
-        hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_u16_hash),
-        transfer_n: Some(transfer_n_relocatable_2),
-        alloc_policy: S_P_U16.p() as *const AllocPolicy,
-        transfer_unprobed_elements_to_next_capacity: Some(
-            raw_hash_set_2::<FlatHashSetPolicy<u16>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-        ),
-    });
+pub static GET_POLICY_FUNCTIONS_VALUE_U16_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<u16>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_u16_hash), transfer_n: Some(transfer_n_relocatable_plain_2), alloc_policy: S_P_U16.p().cast(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicy<u16>>::transfer_unprobed_elements_to_next_capacity_fn_plain_u16_flat_hash_set_policy) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_U32: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions {
-    slot_size: size_of::<u32>() as u32,
-    hasher_offset: 0,
-    hash_slot: Some(type_erased_apply_to_slot_fn_u32),
-    transfer_n: Some(transfer_n_relocatable_4),
-    alloc_policy: S_P_FLAT_HASH_SET_POLICY.p() as *const AllocPolicy,
-    transfer_unprobed_elements_to_next_capacity: Some(
-        raw_hash_set_2::<FlatHashSetPolicy<u32>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-    ),
-});
+pub static GET_POLICY_FUNCTIONS_VALUE_U32: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<u32>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_u32), transfer_n: Some(transfer_n_relocatable_plain_4), alloc_policy: S_P_FLAT_HASH_SET_POLICY.p().cast(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicy<u32>>::transfer_unprobed_elements_to_next_capacity_fn_plain_u32_flat_hash_set_policy) });
 
-pub static GET_POLICY_FUNCTIONS_VALUE_U8_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> =
-    rt::Const::new(PolicyFunctions {
-        slot_size: size_of::<u8>() as u32,
-        hasher_offset: 0,
-        hash_slot: Some(type_erased_apply_to_slot_fn_u8_hash),
-        transfer_n: Some(transfer_n_relocatable_1),
-        alloc_policy: S_P_U8.p() as *const AllocPolicy,
-        transfer_unprobed_elements_to_next_capacity: Some(
-            raw_hash_set_2::<FlatHashSetPolicy<u8>>::transfer_unprobed_elements_to_next_capacity_fn_by_pointer,
-        ),
-    });
+pub static GET_POLICY_FUNCTIONS_VALUE_U8_FLAT_HASH_SET_POLICY: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<u8>() as u32, hasher_offset: 0, hash_slot: Some(type_erased_apply_to_slot_fn_plain_u8_hash), transfer_n: Some(transfer_n_relocatable_plain_1), alloc_policy: S_P_U8.p().cast(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2::<FlatHashSetPolicy<u8>>::transfer_unprobed_elements_to_next_capacity_fn_plain_u8_flat_hash_set_policy) });

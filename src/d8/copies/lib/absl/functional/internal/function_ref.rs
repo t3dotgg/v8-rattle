@@ -14,34 +14,34 @@
 //
 // From third_party/abseil-cpp/absl/functional/internal/function_ref.h
 
-use crate::lib::absl::functional::internal::function_ref::{
-    VoidPtr, invoke_object_execute_main_thread_while_parked_closure, invoke_object_ref_void_ptr,
-};
+use crate::lib::absl::functional::internal::function_ref::{VoidPtr, invoke_object_void_void_ptr};
 use crate::src::d8::copies::lib::functional::invoke;
 use crate::src::d8::d8::{
     JoinAllWorkerAndIsolateThreadsClosure, MainClosure, QuitOnceClosure, WaitForAllWorkerAndIsolateThreadsClosure,
-    WorkerTerminateAndWaitClosure,
 };
 use crate::src::heap::local_heap::ExecuteMainThreadWhileParkedClosure;
+use rt::{Place as _, Ptr, Text as _};
+
+pub unsafe fn invoke_object_plain_4(p0: usize) {
+    invoke_object_void_void_ptr::<ExecuteMainThreadWhileParkedClosure<WaitForAllWorkerAndIsolateThreadsClosure>>(
+        rt::same_bytes(p0),
+    )
+}
 
 pub unsafe fn invoke_object_plain(p0: usize) { invoke_object(rt::same_bytes(p0)) }
 
-pub unsafe fn invoke_object_plain_2(p0: usize) {
-    invoke_object_ref_void_ptr::<ExecuteMainThreadWhileParkedClosure<MainClosure>>(rt::same_bytes(p0))
-}
-
 pub unsafe fn invoke_object_plain_5(p0: usize) {
-    invoke_object_execute_main_thread_while_parked_closure::<QuitOnceClosure>(rt::same_bytes(p0))
-}
-
-pub unsafe fn invoke_object_plain_4(p0: usize) {
-    invoke_object_execute_main_thread_while_parked_closure::<JoinAllWorkerAndIsolateThreadsClosure>(rt::same_bytes(p0))
+    invoke_object_void_void_ptr::<ExecuteMainThreadWhileParkedClosure<MainClosure>>(rt::same_bytes(p0))
 }
 
 pub unsafe fn invoke_object_plain_3(p0: usize) {
-    invoke_object_execute_main_thread_while_parked_closure::<WaitForAllWorkerAndIsolateThreadsClosure>(rt::same_bytes(
-        p0,
-    ))
+    invoke_object_void_void_ptr::<ExecuteMainThreadWhileParkedClosure<QuitOnceClosure>>(rt::same_bytes(p0))
+}
+
+pub unsafe fn invoke_object_plain_2(p0: usize) {
+    invoke_object_void_void_ptr::<ExecuteMainThreadWhileParkedClosure<JoinAllWorkerAndIsolateThreadsClosure>>(
+        rt::same_bytes(p0),
+    )
 }
 
 ///
@@ -49,6 +49,4 @@ pub unsafe fn invoke_object_plain_3(p0: usize) {
 /// used as Invokers for objects or functions respectively.
 ///
 /// static_cast<R> handles the case the return type is void.
-pub unsafe fn invoke_object(ptr: VoidPtr) {
-    invoke(ptr.obj as *mut ExecuteMainThreadWhileParkedClosure<WorkerTerminateAndWaitClosure>);
-}
+pub unsafe fn invoke_object(ptr: VoidPtr) { invoke(ptr.obj.cast()); }

@@ -5,10 +5,11 @@
 // From src/compiler/refs-map.cc, src/compiler/refs-map.h
 
 use crate::src::base::hashing::hash64;
-use crate::src::base::hashmap::{Call, TemplateHashMapImplAddressMatcher};
+use crate::src::base::hashmap::TemplateHashMapImplAddressMatcher;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::compiler::heap_refs::ObjectData;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,8 +21,6 @@ impl AddressMatcher {
     #[inline]
     pub unsafe fn call(self, hash1: u32, hash2: u32, key1: usize, key2: usize) -> bool { key1 == key2 }
 }
-
-rt::forward!(AddressMatcher as Call<usize>: call(this: Self, hash1: u32, hash2: u32, key1: usize, key2: usize) -> bool = Self::call);
 
 /// This class employs our own implementation of hash map for the purpose of
 /// storing the mapping between canonical Addresses and allocated ObjectData.
@@ -35,47 +34,33 @@ pub struct RefsMap {
     pub base: TemplateHashMapImplAddressMatcher,
 }
 
+rt::derives!(RefsMap, base: TemplateHashMapImplAddressMatcher);
+
 impl RefsMap {
-    pub unsafe fn construct_with_capacity(this: *mut Self, capacity: u32, match_: AddressMatcher, zone: *mut Zone) {
+    pub unsafe fn construct_with_capacity(&self, capacity: u32, match_: AddressMatcher, zone: Ptr<Zone>) {
         TemplateHashMapImplAddressMatcher::construct_with_initial_capacity(
-            this as *mut TemplateHashMapImplAddressMatcher,
+            self,
             capacity,
             match_,
             ZoneAllocationPolicy::with_zone(zone),
         );
     }
 
-    pub unsafe fn construct(this: *mut Self, other: *const Self, zone: *mut Zone) {
-        TemplateHashMapImplAddressMatcher::construct(
-            this as *mut TemplateHashMapImplAddressMatcher,
-            other as *const TemplateHashMapImplAddressMatcher,
-            ZoneAllocationPolicy::with_zone(zone),
-        );
+    pub unsafe fn construct(&self, other: Ptr<Self>, zone: Ptr<Zone>) {
+        TemplateHashMapImplAddressMatcher::construct(self, other.cast(), ZoneAllocationPolicy::with_zone(zone));
     }
 
     /// Wrappers around methods from UnderlyingMap
-    pub unsafe fn lookup(this: *const Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
-        TemplateHashMapImplAddressMatcher::lookup(
-            this as *const TemplateHashMapImplAddressMatcher,
-            key,
-            Self::hash(*key),
-        )
+    pub unsafe fn lookup(&self, key: Ptr<usize>) -> Ptr<TemplateHashMapEntry<usize, Ptr<ObjectData>>> {
+        TemplateHashMapImplAddressMatcher::lookup(self, key, Self::hash(*key))
     }
 
-    pub unsafe fn insert_new(this: *mut Self, key: *const usize) -> *mut TemplateHashMapEntry<usize, *mut ObjectData> {
-        TemplateHashMapImplAddressMatcher::insert_new(
-            this as *mut TemplateHashMapImplAddressMatcher,
-            key,
-            Self::hash(*key),
-        )
+    pub unsafe fn insert_new(&self, key: Ptr<usize>) -> Ptr<TemplateHashMapEntry<usize, Ptr<ObjectData>>> {
+        TemplateHashMapImplAddressMatcher::insert_new(self, key, Self::hash(*key))
     }
 
-    pub unsafe fn remove(this: *mut Self, key: *const usize) -> *mut ObjectData {
-        TemplateHashMapImplAddressMatcher::remove_key(
-            this as *mut TemplateHashMapImplAddressMatcher,
-            key,
-            Self::hash(*key),
-        )
+    pub unsafe fn remove(&self, key: Ptr<usize>) -> Ptr<ObjectData> {
+        TemplateHashMapImplAddressMatcher::remove_key(self, key, Self::hash(*key))
     }
 
     pub unsafe fn hash(addr: usize) -> u32 {

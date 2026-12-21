@@ -12,6 +12,7 @@ use crate::imports;
 use crate::imports::id_2;
 use crate::lib::locale_dir::{locale, locale_facet};
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 // template <class _CharT> class collate;
 
@@ -21,12 +22,14 @@ pub struct collate {
     pub base: locale_facet,
 }
 
+rt::derives!(collate, base: locale_facet);
+
 impl collate {
     /// FIXME(EricWF): The _LIBCPP_ALWAYS_INLINE is needed on Windows to work
     /// around a dllimport bug that expects an external instantiation.
     #[inline(always)]
-    pub unsafe fn transform(ret: *mut string, this: *const Self, __lo: *const i8, __hi: *const i8) {
-        ((**(this as *const *const CollateVtable)).do_transform)(ret, this, __lo, __hi);
+    pub unsafe fn transform(&self, ret: Ptr<string>, __lo: Ptr<i8>, __hi: Ptr<i8>) {
+        ((*self.p().cast::<Ptr<CollateVtable>>()).do_transform)(ret.raw(), self.p().raw(), __lo.raw(), __hi.raw());
     }
 }
 
@@ -42,4 +45,6 @@ pub struct CollateVtable {
 }
 
 #[inline]
-pub unsafe fn use_facet(__l: *const locale) -> *const collate { imports::use_facet(__l, id_2.p()) as *const collate }
+pub unsafe fn use_facet(__l: Ptr<locale>) -> Ptr<collate> {
+    Ptr::new(imports::use_facet(__l.raw(), id_2.p().raw()) as *mut collate)
+}

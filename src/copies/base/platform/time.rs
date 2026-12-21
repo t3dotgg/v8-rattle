@@ -5,6 +5,9 @@
 // From src/base/platform/time.h
 
 use crate::src::base::platform::time::{TimeBase, TimeConstants, TimeDelta, TimeTicks};
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 impl TimeConstants {
     #[inline]

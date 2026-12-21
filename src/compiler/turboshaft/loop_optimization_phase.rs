@@ -10,8 +10,8 @@ use crate::src::compiler::turboshaft::assembler::AssemblerLoopOptimizationReduce
 use crate::src::compiler::turboshaft::copying_phase::CopyingPhase2;
 use crate::src::compiler::turboshaft::loop_optimization_reducer::LoopOptimizationReducer;
 use crate::src::compiler::turboshaft::phase::PipelineData;
-use crate::src::compiler::turboshaft::pipelines::{PhaseName, Run, SynchronizationPointName};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -21,20 +21,13 @@ pub struct LoopOptimizationPhase {
 
 impl LoopOptimizationPhase {
     #[inline]
-    pub unsafe fn phase_name() -> *const i8 { c"V8.TFTurboshaftLoopOptimization".as_ptr() }
+    pub unsafe fn phase_name() -> Ptr<i8> { c"V8.TFTurboshaftLoopOptimization".p() }
 
     #[inline]
     pub unsafe fn synchronization_point_name() -> string_view { string_view::of(c"TurboshaftLoopOptimization") }
-}
 
-rt::forward!(LoopOptimizationPhase as PhaseName: phase_name() -> *const i8 = Self::phase_name);
-rt::forward!(LoopOptimizationPhase as SynchronizationPointName: synchronization_point_name() -> string_view = Self::synchronization_point_name);
-
-impl LoopOptimizationPhase {
-    pub unsafe fn run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) {
-        rt::object!(scope = UnparkedScopeIfNeeded::construct(PipelineData::broker(data), true));
-        CopyingPhase2::run::<AssemblerLoopOptimizationReducer, LoopOptimizationReducer, _, _, _, _>(data, temp_zone);
+    pub unsafe fn run(&self, data: Ptr<PipelineData>, temp_zone: Ptr<Zone>) {
+        rt::object!(scope = UnparkedScopeIfNeeded::construct(data.broker(), true));
+        CopyingPhase2::run::<AssemblerLoopOptimizationReducer, LoopOptimizationReducer>(data, temp_zone);
     }
 }
-
-rt::forward!(LoopOptimizationPhase as Run: run(this: *mut Self, data: *mut PipelineData, temp_zone: *mut Zone) = Self::run);

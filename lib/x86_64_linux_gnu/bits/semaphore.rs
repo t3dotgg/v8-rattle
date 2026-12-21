@@ -18,6 +18,8 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/semaphore.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
 pub struct sem_t {
@@ -26,5 +28,5 @@ pub struct sem_t {
 
 impl sem_t {
     #[inline(always)]
-    pub unsafe fn __align(&self) -> *mut isize { &raw const self.__size as *mut isize }
+    pub unsafe fn __align(&self) -> Ptr<isize> { Ptr::new(&raw const self.__size as *mut isize) }
 }

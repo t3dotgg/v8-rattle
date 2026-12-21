@@ -4,10 +4,15 @@
 //
 // From include/cppgc/internal/finalizer-trait.h
 
-use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImpl};
+use crate::include::cppgc::internal::finalizer_trait::{FinalizerTrait, FinalizerTraitImplDestructor};
 use crate::samples::cppgc::hello_world::Rope;
+use rt::{Place as _, Ptr, Text as _};
+
+impl FinalizerTraitImplDestructor<Rope> {
+    #[inline]
+    pub unsafe fn call(obj: Ptr<rt::c_void>) { obj.cast::<Rope>().destroy(); }
+}
 
 impl FinalizerTrait<Rope> {
-    #[inline]
-    pub unsafe fn finalize_rope(obj: *mut rt::c_void) { FinalizerTraitImpl::<Rope>::finalize(obj); }
+    pub unsafe fn finalize_plain_rope(p0: *mut rt::c_void) { Self::finalize(Ptr::new(p0)) }
 }

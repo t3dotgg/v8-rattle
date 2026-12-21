@@ -13,6 +13,7 @@ use crate::src::objects::embedder_data_slot::EmbedderDataSlotWrapper;
 use crate::src::objects::managed::CppGCManagedWrapper;
 use crate::src::objects::string::ExternalStringResourceWrapper;
 use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::copies::include::cppgc::internal::name_trait;
@@ -92,8 +93,8 @@ use crate::test_::unittests::heap::cppgc::{
     allocation_unittest, compactor_unittest, concurrent_marking_unittest, cross_thread_persistent_unittest,
     ephemeron_pair_unittest, garbage_collected_unittest, heap_page_unittest, heap_registry_unittest, heap_unittest,
     liveness_broker_unittest, marker_unittest, marking_verifier_unittest, marking_visitor_unittest, member_unittest,
-    object_size_trait_unittest, persistent_family_unittest, prefinalizer_unittest, sweeper_unittest, testing_unittest,
-    visitor_unittest, write_barrier_unittest,
+    minor_gc_unittest, object_size_trait_unittest, persistent_family_unittest, prefinalizer_unittest, sweeper_unittest,
+    testing_unittest, visitor_unittest, write_barrier_unittest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::allocation_unittest::{
@@ -144,7 +145,9 @@ use crate::test_::unittests::heap::cppgc::marking_visitor_unittest::{
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::member_unittest::{DerivedGCed, GCedWithConstWeakMember, GCedWithMembers};
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{InConstructionWithYoungRef, Large, SimpleGCed, Small};
+use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{
+    GCType, InConstructionWithYoungRef, Large, SimpleGCed, Small,
+};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc::name_trait_unittest::{NoName, OtherNoName};
 #[cfg(feature = "unittests")]
@@ -186,10 +189,6 @@ use crate::include::cppgc::name_provider::HIDDEN_NAME;
 use crate::test_::cctest::test_api;
 #[cfg(not(feature = "libv8.so"))]
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
-#[cfg(not(feature = "libv8.so"))]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest;
-#[cfg(not(feature = "libv8.so"))]
-use crate::test_::unittests::heap::cppgc::minor_gc_unittest::GCType;
 #[cfg(feature = "libv8.so")]
 use crate::imports::HIDDEN_NAME;
 
@@ -201,340 +200,340 @@ pub struct NameBuffer<const SIZE: usize, const N: usize> {
     pub name: [i8; N],
 }
 
-pub unsafe fn get_typename_21<T: Copy>() -> *const i8
+pub unsafe fn get_typename_21<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_27,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_27>::value().p()).name as *const i8
+    <T as Buffer_27>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_22<T: Copy>() -> *const i8
+pub unsafe fn get_typename_22<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_22,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_22>::value().p()).name as *const i8
+    <T as Buffer_22>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_23<T: Copy>() -> *const i8
+pub unsafe fn get_typename_23<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_23,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_23>::value().p()).name as *const i8
+    <T as Buffer_23>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_17<T: Copy>() -> *const i8
+pub unsafe fn get_typename_17<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_19,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_19>::value().p()).name as *const i8
+    <T as Buffer_19>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_24<T: Copy>() -> *const i8
+pub unsafe fn get_typename_24<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_26,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_26>::value().p()).name as *const i8
+    <T as Buffer_26>::value().p().name.p().cast()
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn get_typename_10<T: Copy>() -> *const i8
+pub unsafe fn get_typename_10<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_11,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_11>::value().p()).name as *const i8
+    <T as Buffer_11>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_7<T: Copy>() -> *const i8
+pub unsafe fn get_typename_7<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_10,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_10>::value().p()).name as *const i8
+    <T as Buffer_10>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_11<T: Copy>() -> *const i8
+pub unsafe fn get_typename_11<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_14,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_14>::value().p()).name as *const i8
+    <T as Buffer_14>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_child<T: Copy>() -> *const i8
+pub unsafe fn get_typename_child<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_34,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_34>::value().p()).name as *const i8
+    <T as Buffer_34>::value().p().name.p().cast()
 }
 
 #[cfg(not(feature = "libv8.so"))]
-pub unsafe fn get_typename_18<T: Copy>() -> *const i8
+pub unsafe fn get_typename_18<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_18,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_18>::value().p()).name as *const i8
+    <T as Buffer_18>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_25<T: Copy>() -> *const i8
+pub unsafe fn get_typename_25<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_33,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_33>::value().p()).name as *const i8
+    <T as Buffer_33>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_26<T: Copy>() -> *const i8
+pub unsafe fn get_typename_26<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_29,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_29>::value().p()).name as *const i8
+    <T as Buffer_29>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_8<T: Copy>() -> *const i8
+pub unsafe fn get_typename_8<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_9,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_9>::value().p()).name as *const i8
+    <T as Buffer_9>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_27<T: Copy>() -> *const i8
+pub unsafe fn get_typename_27<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_31,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_31>::value().p()).name as *const i8
+    <T as Buffer_31>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_12<T: Copy>() -> *const i8
+pub unsafe fn get_typename_12<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_15,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_15>::value().p()).name as *const i8
+    <T as Buffer_15>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename<T: Copy>() -> *const i8
+pub unsafe fn get_typename<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_2,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_2>::value().p()).name as *const i8
+    <T as Buffer_2>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_4<T: Copy>() -> *const i8
+pub unsafe fn get_typename_4<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_5,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_5>::value().p()).name as *const i8
+    <T as Buffer_5>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_28<T: Copy>() -> *const i8
+pub unsafe fn get_typename_28<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_25,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_25>::value().p()).name as *const i8
+    <T as Buffer_25>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_15<T: Copy>() -> *const i8
+pub unsafe fn get_typename_15<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_17,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_17>::value().p()).name as *const i8
+    <T as Buffer_17>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_16<T: Copy>() -> *const i8
+pub unsafe fn get_typename_16<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_16,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_16>::value().p()).name as *const i8
+    <T as Buffer_16>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_2<T: Copy>() -> *const i8
+pub unsafe fn get_typename_2<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_4,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_4>::value().p()).name as *const i8
+    <T as Buffer_4>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_19<T: Copy>() -> *const i8
+pub unsafe fn get_typename_19<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_21,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_21>::value().p()).name as *const i8
+    <T as Buffer_21>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_9<T: Copy>() -> *const i8
+pub unsafe fn get_typename_9<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_8,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_8>::value().p()).name as *const i8
+    <T as Buffer_8>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_5<T: Copy>() -> *const i8
+pub unsafe fn get_typename_5<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_6,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_6>::value().p()).name as *const i8
+    <T as Buffer_6>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_6<T: Copy>() -> *const i8
+pub unsafe fn get_typename_6<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_7,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_7>::value().p()).name as *const i8
+    <T as Buffer_7>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced<T: Copy>() -> *const i8
+pub unsafe fn get_typename_g_ced<T: Copy>() -> Ptr<i8>
 where
     T: Buffer,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer>::value().p()).name as *const i8
+    <T as Buffer>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_29<T: Copy>() -> *const i8
+pub unsafe fn get_typename_29<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_32,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_32>::value().p()).name as *const i8
+    <T as Buffer_32>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_20<T: Copy>() -> *const i8
+pub unsafe fn get_typename_20<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_20,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_20>::value().p()).name as *const i8
+    <T as Buffer_20>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_g_ced_with_custom_weak_callback<T: Copy>() -> *const i8
+pub unsafe fn get_typename_g_ced_with_custom_weak_callback<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_28,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_28>::value().p()).name as *const i8
+    <T as Buffer_28>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_30<T: Copy>() -> *const i8
+pub unsafe fn get_typename_30<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_30,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_30>::value().p()).name as *const i8
+    <T as Buffer_30>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_3<T: Copy>() -> *const i8
+pub unsafe fn get_typename_3<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_3,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_3>::value().p()).name as *const i8
+    <T as Buffer_3>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_31<T: Copy>() -> *const i8
+pub unsafe fn get_typename_31<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_24,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_24>::value().p()).name as *const i8
+    <T as Buffer_24>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_13<T: Copy>() -> *const i8
+pub unsafe fn get_typename_13<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_12,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_12>::value().p()).name as *const i8
+    <T as Buffer_12>::value().p().name.p().cast()
 }
 
 #[cfg(feature = "unittests")]
-pub unsafe fn get_typename_in_construction_with_young_ref<const N: i32>() -> *const i8
+pub unsafe fn get_typename_in_construction_with_young_ref<const N: i32>() -> Ptr<i8>
 where
     InConstructionWithYoungRef<N>: Buffer_35,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<InConstructionWithYoungRef<N> as Buffer_35>::value().p()).name as *const i8
+    <InConstructionWithYoungRef<N> as Buffer_35>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_14<T: Copy>() -> *const i8
+pub unsafe fn get_typename_14<T: Copy>() -> Ptr<i8>
 where
     T: Buffer_13,
 {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*<T as Buffer_13>::value().p()).name as *const i8
+    <T as Buffer_13>::value().p().name.p().cast()
 }
 
-pub unsafe fn get_typename_cpp_gc_managed_wrapper() -> *const i8 {
+pub unsafe fn get_typename_cpp_gc_managed_wrapper() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_CPP_GC_MANAGED_WRAPPER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_CPP_GC_MANAGED_WRAPPER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_embedder_data_slot_wrapper() -> *const i8 {
+pub unsafe fn get_typename_embedder_data_slot_wrapper() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_EMBEDDER_DATA_SLOT_WRAPPER.p()).name as *const i8
+    GET_TYPENAME_BUFFER_EMBEDDER_DATA_SLOT_WRAPPER.p().name.p().cast()
 }
 
-pub unsafe fn get_typename_v8_console() -> *const i8 {
+pub unsafe fn get_typename_v8_console() -> Ptr<i8> {
     // NameBuffer is an indirection that is needed to make sure that only a
     // substring of __PRETTY_FUNCTION__ gets materialized in the binary.
-    &raw const (*GET_TYPENAME_BUFFER_V8_CONSOLE.p()).name as *const i8
+    GET_TYPENAME_BUFFER_V8_CONSOLE.p().name.p().cast()
 }
 
 pub trait Buffer_6: Sized {
@@ -1042,7 +1041,7 @@ rt::forward!(LargeFinalizable as Buffer_26: value() -> &'static rt::Const<NameBu
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapObjectName {
-    pub value: *const i8,
+    pub value: Ptr<i8>,
     pub name_was_hidden: bool,
 }
 
@@ -1083,15 +1082,15 @@ impl<T: Copy> NameTrait<T> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_name_void(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
-        Self::get_name_for(obj as *const NameProvider, name_retrieval_mode)
+        Self::get_name_for(obj.cast(), name_retrieval_mode)
     }
 
     #[inline]
     pub unsafe fn get_name_void_22(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1102,7 +1101,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_23(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1113,7 +1112,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_24(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1124,7 +1123,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_18(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1135,7 +1134,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_25(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1147,7 +1146,7 @@ impl<T: Copy> NameTrait<T> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_name_void_12(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1158,7 +1157,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_9(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1169,7 +1168,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_13(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1180,7 +1179,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_26(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1192,7 +1191,7 @@ impl<T: Copy> NameTrait<T> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_name_void_19(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1203,7 +1202,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_27(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1214,7 +1213,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_28(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1225,7 +1224,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_10(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1236,7 +1235,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_29(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1247,7 +1246,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_14(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1258,7 +1257,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_2(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1269,7 +1268,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_5(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1280,7 +1279,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_30(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1291,7 +1290,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_16(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1302,7 +1301,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_17(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1313,7 +1312,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_3(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1324,7 +1323,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_20(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1335,7 +1334,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_11(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1346,7 +1345,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_6(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1357,7 +1356,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_7(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1367,10 +1366,7 @@ impl<T: Copy> NameTrait<T> {
     }
 
     #[inline]
-    pub unsafe fn get_name(
-        obj: *const rt::c_void,
-        name_retrieval_mode: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName
+    pub unsafe fn get_name(obj: Ptr<rt::c_void>, name_retrieval_mode: HeapObjectNameForUnnamedObject) -> HeapObjectName
     where
         T: Buffer,
     {
@@ -1379,7 +1375,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_31(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1390,7 +1386,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_21(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1401,7 +1397,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_32(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1412,7 +1408,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_33(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1423,7 +1419,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_4(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1434,7 +1430,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_34(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1445,7 +1441,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_8(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1456,7 +1452,7 @@ impl<T: Copy> NameTrait<T> {
 
     #[inline]
     pub unsafe fn get_name_void_15(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1467,81 +1463,78 @@ impl<T: Copy> NameTrait<T> {
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn get_name_for(
-        name_provider: *const NameProvider,
-        p2: HeapObjectNameForUnnamedObject,
-    ) -> HeapObjectName {
+    pub unsafe fn get_name_for(name_provider: Ptr<NameProvider>, p2: HeapObjectNameForUnnamedObject) -> HeapObjectName {
         // Objects inheriting from `NameProvider` are not considered unnamed as
         // users already provided a name for them.
-        HeapObjectName { value: NameProvider::get_human_readable_name(name_provider), name_was_hidden: false }
+        HeapObjectName { value: name_provider.get_human_readable_name(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_21(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_27,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_21::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_22(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_22,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_22::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_23(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_23,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_23::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_17(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_19,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_17::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_24(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_26,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_24::<T>(), name_was_hidden: false }
     }
@@ -1549,56 +1542,56 @@ impl<T: Copy> NameTrait<T> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_name_for_void_void_10(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_11,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_10::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_7(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_10,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_7::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_11(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_14,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_11::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_25(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_34,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_child::<T>(), name_was_hidden: false }
     }
@@ -1606,350 +1599,350 @@ impl<T: Copy> NameTrait<T> {
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
     pub unsafe fn get_name_for_void_void_18(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_18,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_18::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_26(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_33,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_25::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_27(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_29,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_26::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_8(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_9,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_8::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_28(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_31,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_27::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_12(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_15,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_12::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_2,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_4(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_5,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_4::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_29(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_25,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_28::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_15(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_17,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_15::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_16(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_16,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_16::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_2(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_4,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_2::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_19(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_21,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_19::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_9(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_8,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_9::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_5(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_6,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_5::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_6(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_7,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_6::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_30(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_32,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_29::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_20(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_20,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_20::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_31(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_28,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_g_ced_with_custom_weak_callback::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_32(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_30,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_30::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_3(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_3,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_3::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_33(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_24,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_31::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_13(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_12,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_13::<T>(), name_was_hidden: false }
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_void_14(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         T: Buffer_13,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_14::<T>(), name_was_hidden: false }
     }
@@ -1959,7 +1952,7 @@ impl<T: Copy> NameTrait<T> {
 impl<const N: i32> NameTrait<InConstructionWithYoungRef<N>> {
     #[inline]
     pub unsafe fn get_name_void_35(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
@@ -1970,14 +1963,14 @@ impl<const N: i32> NameTrait<InConstructionWithYoungRef<N>> {
 
     #[inline]
     pub unsafe fn get_name_for_void_void_34(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName
     where
         InConstructionWithYoungRef<N>: Buffer_35,
     {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_in_construction_with_young_ref::<N>(), name_was_hidden: false }
     }
@@ -1986,14 +1979,14 @@ impl<const N: i32> NameTrait<InConstructionWithYoungRef<N>> {
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<GCedBuffer> {
     pub unsafe fn get_name_plain_g_ced_buffer(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_6(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_6(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<CppGCManagedWrapper> {
     #[inline]
     pub unsafe fn get_name_cpp_gc_managed_wrapper(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_cpp_gc_managed_wrapper(obj, name_retrieval_mode)
@@ -2001,16 +1994,16 @@ impl NameTrait<CppGCManagedWrapper> {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_name_plain_cpp_gc_managed_wrapper(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_cpp_gc_managed_wrapper(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_cpp_gc_managed_wrapper(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_cpp_gc_managed_wrapper(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_cpp_gc_managed_wrapper(), name_was_hidden: false }
     }
@@ -2019,7 +2012,7 @@ impl NameTrait<CppGCManagedWrapper> {
 impl NameTrait<EmbedderDataSlotWrapper> {
     #[inline]
     pub unsafe fn get_name_embedder_data_slot_wrapper(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_embedder_data_slot_wrapper(obj, name_retrieval_mode)
@@ -2027,16 +2020,16 @@ impl NameTrait<EmbedderDataSlotWrapper> {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_name_plain_embedder_data_slot_wrapper(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_embedder_data_slot_wrapper(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_embedder_data_slot_wrapper(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_embedder_data_slot_wrapper(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_embedder_data_slot_wrapper(), name_was_hidden: false }
     }
@@ -2045,56 +2038,56 @@ impl NameTrait<EmbedderDataSlotWrapper> {
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<ExternalStringResourceWrapper> {
     pub unsafe fn get_name_plain_external_string_resource_wrapper(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_20(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_20(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<MicrotaskQueue> {
     pub unsafe fn get_name_plain_microtask_queue(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<WasmMemoryMapDescriptor> {
     pub unsafe fn get_name_plain_wasm_memory_map_descriptor(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<ChannelWrapper> {
     pub unsafe fn get_name_plain_channel_wrapper(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_2(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_2(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<TaskInfo> {
     pub unsafe fn get_name_plain_task_info(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<CommandLineAPIData> {
     pub unsafe fn get_name_plain_command_line_api_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_20(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_20(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 #[cfg(not(feature = "libv8.so"))]
 impl NameTrait<CommandLineAPIScopeData> {
     pub unsafe fn get_name_plain_command_line_api_scope_data(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_void_15(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_void_15(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 }
 
 impl NameTrait<V8Console> {
     #[inline]
     pub unsafe fn get_name_v8_console(
-        obj: *const rt::c_void,
+        obj: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         Self::get_name_for_void_v8_console(obj, name_retrieval_mode)
@@ -2102,16 +2095,16 @@ impl NameTrait<V8Console> {
 
     #[cfg(not(feature = "libv8.so"))]
     pub unsafe fn get_name_plain_v8_console(p0: *const rt::c_void, p1: u8) -> HeapObjectName {
-        Self::get_name_v8_console(p0, HeapObjectNameForUnnamedObject::from_raw(p1))
+        Self::get_name_v8_console(Ptr::new(p0), HeapObjectNameForUnnamedObject::from_raw(p1))
     }
 
     #[inline]
     pub unsafe fn get_name_for_void_v8_console(
-        p1: *const rt::c_void,
+        p1: Ptr<rt::c_void>,
         name_retrieval_mode: HeapObjectNameForUnnamedObject,
     ) -> HeapObjectName {
         if matches!(name_retrieval_mode, HeapObjectNameForUnnamedObject::UseHiddenName) {
-            return HeapObjectName { value: HIDDEN_NAME.p() as *const i8, name_was_hidden: true };
+            return HeapObjectName { value: HIDDEN_NAME.p().cast(), name_was_hidden: true };
         }
         HeapObjectName { value: get_typename_v8_console(), name_was_hidden: false }
     }

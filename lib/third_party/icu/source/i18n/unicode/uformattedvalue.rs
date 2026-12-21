@@ -3,6 +3,10 @@
 //
 // From third_party/icu/source/i18n/unicode/uformattedvalue.h
 
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 pub type UFieldCategory = u32;
 /// For an undefined field category.
 ///

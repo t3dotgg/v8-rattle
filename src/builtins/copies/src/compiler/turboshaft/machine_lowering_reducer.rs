@@ -6,75 +6,75 @@
 
 use crate::include::v8_internal::{is64, smi_values_are32_bits};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::tuple::{TupleBoolV, TupleConstOrV, TupleV, tuple_0};
+use crate::lib::optional::optional_2;
+use crate::lib::tuple::TupleV;
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_8, BitField};
 use crate::src::base::logging::{unreachable, v8_fatal};
+use crate::src::base::strong_alias::SharedFlag;
 use crate::src::base::template_meta_programming::list::List1_2;
 use crate::src::builtins::copies::src::compiler::turboshaft::assembler::AssemblerBytecodeHandlerReducer;
-use crate::src::codegen::machine_type::MachineType;
 use crate::src::common::globals::{
-    AllocationType, BranchHint, HOLE_NAN_UPPER32, MAX_SAFE_INTEGER, UNDEFINED_NAN_UPPER32, UnicodeEncoding,
+    AllocationAlignment, AllocationType, BranchHint, HOLE_NAN_UPPER32, MAX_SAFE_INTEGER, UNDEFINED_NAN_UPPER32,
+    UnicodeEncoding,
 };
+use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::globals::{CheckForMinusZeroMode, MINUS_ZERO_BITS, MINUS_ZERO_HI_BITS, MINUS_ZERO_LO_BITS};
-use crate::src::compiler::turboshaft::access_builder::AccessBuilderTS;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer, ConditionWithHint,
     ControlFlowHelperIfStateBytecodeHandlerReducer, EmitProjectionReducer, Label, LabelBase, LabelBaseLikelyness,
     LabelBase_2, LabelHeapNumber,
 };
-use crate::src::compiler::turboshaft::index::{
-    ConstOrV, Float, Float32, Float64, OptionalOpIndex, OptionalV, Untagged, V, Word32, Word64,
+use crate::src::compiler::turboshaft::define_assembler_macros::{
+    goto, goto_4, goto_5, goto_if, goto_if_2, goto_if_3, goto_if_not, goto_if_not_2,
 };
-use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
+use crate::src::compiler::turboshaft::index::{ConstOrV, Float, Float32, Float64, OptionalV, Untagged, V, Word32, Word64};
+use crate::src::compiler::turboshaft::machine_lowering_reducer::{MachineLoweringReducer, ZERO_BITFIELD};
 use crate::src::compiler::turboshaft::operations::{
     ConvertUntaggedToJSPrimitiveOpInputInterpretation, ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind, FloatUnaryOp,
     FloatUnaryOpKind, NumericKind,
 };
-use crate::src::compiler::turboshaft::representations::{
-    FloatRepresentation, MemoryRepresentation, RegisterRepresentation, eq,
-};
+use crate::src::compiler::turboshaft::representations::{FloatRepresentation, RegisterRepresentation, eq};
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
-use crate::src::copies::base::logging::cmp_eq_impl_input_interpretation;
-use crate::src::copies::lib::tuple::TupleBool;
-use crate::src::execution::isolate_data::IsolateData;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::bigint::BigInt;
+use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
+use crate::src::handles::handles::Handle_2;
+use crate::src::objects::bigint::{BigInt, FreshlyAllocatedBigInt};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::oddball::{Boolean, False, True, Undefined};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::{SeqTwoByteString, String};
 use crate::src::objects::union::{JSPrimitive, Number, Union};
-use crate::src::roots::roots::RootIndex;
+use rt::{Place as _, Ptr, Text as _};
 
 impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>> {
     #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerBytecodeHandlerReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>()) as *mut AssemblerBytecodeHandlerReducer
+    pub unsafe fn construct(&self) {
+        VariableReducer::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>::construct_assembler(self);
+        self.m().isolate = self.asm().data().isolate();
+        self.m().factory = if !self.isolate.is_null() { self.isolate.factory() } else { Ptr::null() };
+        self.m().broker = self.asm().data().broker();
+        self.m().undetectable_objects_protector = optional_2::<bool>::new();
     }
 
     #[inline]
-    pub unsafe fn reduce_float_is(
-        this: *mut Self,
-        value: V<Float>,
-        kind: NumericKind,
-        rep: FloatRepresentation,
-    ) -> V<Word32> {
+    pub unsafe fn destroy(&self) {
+        VariableReducer::<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>::destroy(self);
+    }
+
+    #[inline]
+    pub unsafe fn asm(&self) -> Ptr<AssemblerBytecodeHandlerReducer> {
+        self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast()
+    }
+
+    #[inline]
+    pub unsafe fn reduce_float_is(&self, value: V<Float>, kind: NumericKind, rep: FloatRepresentation) -> V<Word32> {
         if eq(rep.base.base, FloatRepresentation::float32().base.base) {
             match kind {
                 NumericKind::Finite => {
                     let value_f32 = V::<Float32>::cast(value);
-                    let diff = AssemblerOpInterfaceBytecodeHandlerReducer::float32_sub::<(), (), (), (), (), ()>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float32, f32>::from_v(value_f32),
-                        ConstOrV::<Float32, f32>::from_v(value_f32),
-                    );
-                    return AssemblerOpInterfaceBytecodeHandlerReducer::float32_equal::<(), (), (), (), ()>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float32, f32>::from_v(diff),
-                        ConstOrV::<Float32, f32>::from_v(diff),
-                    );
+                    let diff = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .float32_sub(ConstOrV::from_v(value_f32), ConstOrV::from_v(value_f32));
+                    return rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .float32_equal(ConstOrV::from_v(diff), ConstOrV::from_v(diff));
                 }
                 _ => {
                     unreachable!();
@@ -86,622 +86,395 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
         match kind {
             NumericKind::Float64Hole => {
                 rt::object!(
-                    Label<LabelBase<false, Word32>>,
-                    done = Label::<LabelBase<false, Word32>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
                 // First check whether {value} is a NaN at all...
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                goto_if_2!(
+                    self,
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                        ),
-                        BranchHint::True,
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_equal(
+                                <ConstOrV<Float64, f64>>::from_v(value_f64),
+                                <ConstOrV<Float64, f64>>::from_v(value_f64)
+                            ),
+                        BranchHint::True
                     ),
                     done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
                 // ...and only if {value} is a NaN, perform the expensive bit
                 // check. See http://crbug.com/v8/8264 for details.
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                                ),
-                            ),
-                            ConstOrV::<Word32, u32>::new(HOLE_NAN_UPPER32),
-                        ),
-                    ),
-                );
-                let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts()
-                .1;
+                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).word32_equal(<ConstOrV<Word32, u32>>::from_v(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_extract_high_word32(<ConstOrV<Float64, f64>>::from_v(value_f64))), <ConstOrV<Word32, u32>>::new(HOLE_NAN_UPPER32)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Word32, u32>);
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                    .parts()
+                    .1;
                 result
             }
             NumericKind::Float64Undefined => {
                 rt::object!(
-                    Label<LabelBase<false, Word32>>,
-                    done = Label::<LabelBase<false, Word32>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
                 // First check whether {value} is a NaN at all...
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                goto_if_2!(
+                    self,
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                        ),
-                        BranchHint::True,
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_equal(
+                                <ConstOrV<Float64, f64>>::from_v(value_f64),
+                                <ConstOrV<Float64, f64>>::from_v(value_f64)
+                            ),
+                        BranchHint::True
                     ),
                     done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
                 // ...and only if {value} is a NaN, perform the expensive bit
                 // check. See http://crbug.com/v8/8264 for details.
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                                ),
-                            ),
-                            ConstOrV::<Word32, u32>::new(UNDEFINED_NAN_UPPER32),
-                        ),
-                    ),
-                );
-                let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts()
-                .1;
+                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).word32_equal(<ConstOrV<Word32, u32>>::from_v(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_extract_high_word32(<ConstOrV<Float64, f64>>::from_v(value_f64))), <ConstOrV<Word32, u32>>::new(UNDEFINED_NAN_UPPER32)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Word32, u32>);
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                    .parts()
+                    .1;
                 result
             }
             NumericKind::Float64UndefinedOrHole => {
                 rt::object!(
-                    Label<LabelBase<false, Word32>>,
-                    done = Label::<LabelBase<false, Word32>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
                 // First check whether {value} is a NaN at all...
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                goto_if_2!(
+                    self,
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                        ),
-                        BranchHint::True,
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_equal(
+                                <ConstOrV<Float64, f64>>::from_v(value_f64),
+                                <ConstOrV<Float64, f64>>::from_v(value_f64)
+                            ),
+                        BranchHint::True
                     ),
                     done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
                 // ...and only if {value} is a NaN, perform the expensive bit
                 // check. See http://crbug.com/v8/8264 for details.
-                let hi = AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                let hi = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_extract_high_word32(ConstOrV::from_v(value_f64));
+                goto_if_2!(
+                    self,
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(hi),
-                            ConstOrV::new(UNDEFINED_NAN_UPPER32),
-                        ),
-                        BranchHint::None,
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .word32_equal(ConstOrV::from_v(hi), <ConstOrV<Word32, u32>>::new(UNDEFINED_NAN_UPPER32)),
+                        BranchHint::None
                     ),
                     done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
+                    1,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(hi),
-                            ConstOrV::<Word32, u32>::new(HOLE_NAN_UPPER32),
-                        ),
-                    ),
-                );
-                let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts()
-                .1;
+                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).word32_equal(<ConstOrV<Word32, u32>>::from_v(hi), <ConstOrV<Word32, u32>>::new(HOLE_NAN_UPPER32)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Word32, u32>);
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                    .parts()
+                    .1;
                 result
             }
             NumericKind::Finite => {
-                let diff = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(diff),
-                    ConstOrV::<Float64, f64>::from_v(diff),
-                )
+                let diff = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_sub(ConstOrV::from_v(value_f64), ConstOrV::from_v(value_f64));
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_equal(ConstOrV::from_v(diff), ConstOrV::from_v(diff))
             }
             NumericKind::Integer => {
-                let trunc = AssemblerOpInterfaceBytecodeHandlerReducer::float64_round_to_zero(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                );
-                let diff = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                    ConstOrV::<Float64, f64>::from_v(trunc),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(diff),
-                    ConstOrV::new(0.0),
-                )
+                let trunc = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_round_to_zero(ConstOrV::from_v(value_f64));
+                let diff = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_sub(ConstOrV::from_v(value_f64), ConstOrV::from_v(trunc));
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_equal(ConstOrV::from_v(diff), <ConstOrV<Float64, f64>>::new(0.0))
             }
             NumericKind::SafeInteger => {
                 rt::object!(
-                    Label<LabelBase<false, Word32>>,
-                    done = Label::<LabelBase<false, Word32>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
-                let trunc = AssemblerOpInterfaceBytecodeHandlerReducer::float64_round_to_zero(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                );
-                let diff = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                    ConstOrV::<Float64, f64>::from_v(trunc),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                let trunc = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_round_to_zero(ConstOrV::from_v(value_f64));
+                let diff = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_sub(ConstOrV::from_v(value_f64), ConstOrV::from_v(trunc));
+                goto_if_not_2!(
+                    self,
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(diff),
-                            ConstOrV::new(0.0),
-                        ),
-                        BranchHint::None,
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_equal(ConstOrV::from_v(diff), <ConstOrV<Float64, f64>>::new(0.0)),
+                        BranchHint::None
                     ),
                     done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
-                let in_range =
-                    AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_abs(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(trunc),
-                        )),
-                        ConstOrV::new(MAX_SAFE_INTEGER),
+                let in_range = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_less_than_or_equal(
+                        ConstOrV::from_v(
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .float64_abs(ConstOrV::from_v(trunc)),
+                        ),
+                        <ConstOrV<Float64, f64>>::new(MAX_SAFE_INTEGER),
                     );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::new(in_range),
-                );
-                let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts()
-                .1;
+                goto!(self, done, in_range, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Word32, u32>);
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                    .parts()
+                    .1;
                 result
             }
             NumericKind::Int32 => {
                 rt::object!(
-                    Label<LabelBase<false, Word32>>,
-                    done = Label::<LabelBase<false, Word32>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
-                let v32 = AssemblerOpInterfaceBytecodeHandlerReducer::truncate_float64_to_int32_overflow_undefined(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
+                let v32 = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .truncate_float64_to_int32_overflow_undefined(ConstOrV::from_v(value_f64));
+                goto_if_not_2!(
+                    self,
+                    ConditionWithHint::new(
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_equal(
+                                ConstOrV::from_v(value_f64),
+                                ConstOrV::from_v(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .change_int32_to_float64(ConstOrV::from_v(v32))
+                                )
+                            ),
+                        BranchHint::None
+                    ),
+                    done,
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(value_f64), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(v32)))), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0));
                 {
                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_v(v32),
-                                ConstOrV::<Word32, u32>::new(0),
-                            ),
-                            BranchHint::None,
-                        ),
-                        &raw mut state,
-                    ) {
-                        // Checking -0.
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                            _,
-                            *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                            TupleV<V<Word32>>,
-                            TupleConstOrV<ConstOrV<Word32, u32>>,
-                            (),
-                            List1_2,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind_if(
                             ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::int32_less_than(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Word32, u32>::from_v(
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                                        ),
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .word32_equal(
+                                        <ConstOrV<Word32, u32>>::from_v(v32),
+                                        <ConstOrV<Word32, u32>>::new(0),
                                     ),
-                                    ConstOrV::new(0),
-                                ),
                                 BranchHint::None,
                             ),
+                            state.p(),
+                        )
+                    {
+                        // Checking -0.
+                        goto_if_2!(
+                            self,
+                            ConditionWithHint::new(
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .int32_less_than(
+                                        ConstOrV::from_v(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_extract_high_word32(ConstOrV::from_v(value_f64))
+                                        ),
+                                        <ConstOrV<Word32, u32>>::new(0)
+                                    ),
+                                BranchHint::None
+                            ),
                             done,
-                            &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                            0,
+                            AssemblerOpInterfaceBytecodeHandlerReducer
                         );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_finish_if_block(state.p());
                     }
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_end_if(state.p());
                 }
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
-                );
-                let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts()
-                .1;
+                goto_4!(self, done, 1, AssemblerOpInterfaceBytecodeHandlerReducer);
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                    .parts()
+                    .1;
                 result
             }
             NumericKind::Smi => {
                 rt::object!(
-                    Label<LabelBase<false, Word32>>,
-                    done = Label::<LabelBase<false, Word32>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
-                let v32 = AssemblerOpInterfaceBytecodeHandlerReducer::truncate_float64_to_int32_overflow_undefined(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
+                let v32 = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .truncate_float64_to_int32_overflow_undefined(ConstOrV::from_v(value_f64));
+                goto_if_not_2!(
+                    self,
+                    ConditionWithHint::new(
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_equal(
+                                ConstOrV::from_v(value_f64),
+                                ConstOrV::from_v(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .change_int32_to_float64(ConstOrV::from_v(v32))
+                                )
+                            ),
+                        BranchHint::None
+                    ),
+                    done,
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Word32, u32>>, TupleV<V<Word32>>, TupleConstOrV<ConstOrV<Word32, u32>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(value_f64), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(v32)))), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0));
                 {
                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_v(v32),
-                                ConstOrV::<Word32, u32>::new(0),
-                            ),
-                            BranchHint::None,
-                        ),
-                        &raw mut state,
-                    ) {
-                        // Checking -0.
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                            _,
-                            *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                            TupleV<V<Word32>>,
-                            TupleConstOrV<ConstOrV<Word32, u32>>,
-                            (),
-                            List1_2,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind_if(
                             ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::int32_less_than(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Word32, u32>::from_v(
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                            ConstOrV::<Float64, f64>::from_v(value_f64),
-                                        ),
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .word32_equal(
+                                        <ConstOrV<Word32, u32>>::from_v(v32),
+                                        <ConstOrV<Word32, u32>>::new(0),
                                     ),
-                                    ConstOrV::new(0),
-                                ),
                                 BranchHint::None,
                             ),
+                            state.p(),
+                        )
+                    {
+                        // Checking -0.
+                        goto_if_2!(
+                            self,
+                            ConditionWithHint::new(
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .int32_less_than(
+                                        ConstOrV::from_v(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_extract_high_word32(ConstOrV::from_v(value_f64))
+                                        ),
+                                        <ConstOrV<Word32, u32>>::new(0)
+                                    ),
+                                BranchHint::None
+                            ),
                             done,
-                            &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                            0,
+                            AssemblerOpInterfaceBytecodeHandlerReducer
                         );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_finish_if_block(state.p());
                     }
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_end_if(state.p());
                 }
-                let add = AssemblerOpInterfaceBytecodeHandlerReducer::int32_add_check_overflow_3::<(), (), (), (), ()>(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(v32),
-                    ConstOrV::<Word32, u32>::from_v(v32),
-                );
-                let overflow = AssemblerOpInterfaceBytecodeHandlerReducer::projection_bytecode_handler_reducer_1(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    add,
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                let add = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .int32_add_check_overflow(ConstOrV::from_v(v32), ConstOrV::from_v(v32));
+                let overflow = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .projection::<1, _, 32>(add);
+                goto_if_2!(
+                    self,
                     ConditionWithHint::new(overflow, BranchHint::None),
                     done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                    0,
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                    TupleV<V<Word32>>,
-                    TupleConstOrV<ConstOrV<Word32, u32>>,
-                    (),
-                    List1_2,
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(1),
-                );
-                let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    SourceLocation::current_if_debug(),
-                )
-                .parts()
-                .1;
+                goto_4!(self, done, 1, AssemblerOpInterfaceBytecodeHandlerReducer);
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                    .parts()
+                    .1;
                 result
             }
             NumericKind::MinusZero => {
                 if is64() {
-                    let value64 = AssemblerOpInterfaceBytecodeHandlerReducer::bitcast_float64_to_word64(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_v(value_f64),
-                    );
-                    AssemblerOpInterfaceBytecodeHandlerReducer::word64_equal(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word64, usize>::from_v(value64),
-                        ConstOrV::new(MINUS_ZERO_BITS as usize),
+                    let value64 =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .bitcast_float64_to_word64(ConstOrV::from_v(value_f64));
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).word64_equal(
+                        ConstOrV::from_v(value64),
+                        ConstOrV::<Word64, usize, optional_2<usize>>::new(MINUS_ZERO_BITS as usize),
                     )
                 } else {
                     rt::object!(
-                        Label<LabelBase<false, Word32>>,
-                        done = Label::<LabelBase<false, Word32>>::construct::<
-                            MachineLoweringReducer<
-                                VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                            >,
-                            AssemblerBytecodeHandlerReducer,
-                        >(
-                            this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                        done = Label::<LabelBase<false, Word32>>::construct_graph_emitter_machine_lowering_reducer(
+                            self.p(),
+                            LabelBaseLikelyness::Unknown,
+                            SourceLocation::current_if_debug()
                         )
                     );
-                    let value_lo = AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_low_word32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_v(value_f64),
-                    );
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<
-                        _,
-                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                        TupleV<V<Word32>>,
-                        TupleConstOrV<ConstOrV<Word32, u32>>,
-                        (),
-                        List1_2,
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    let value_lo =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_extract_low_word32(ConstOrV::from_v(value_f64));
+                    goto_if_not_2!(
+                        self,
                         ConditionWithHint::new(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_v(value_lo),
-                                ConstOrV::new(MINUS_ZERO_LO_BITS as u32),
-                            ),
-                            BranchHint::None,
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .word32_equal(
+                                    ConstOrV::from_v(value_lo),
+                                    <ConstOrV<Word32, u32>>::new(MINUS_ZERO_LO_BITS as u32)
+                                ),
+                            BranchHint::None
                         ),
                         done,
-                        &TupleConstOrV::<ConstOrV<Word32, u32>>::from_i32(0),
+                        0,
+                        AssemblerOpInterfaceBytecodeHandlerReducer
                     );
-                    let value_hi = AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_v(value_f64),
-                    );
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                        _,
-                        *const TupleConstOrV<ConstOrV<Word32, u32>>,
-                        TupleV<V<Word32>>,
-                        TupleConstOrV<ConstOrV<Word32, u32>>,
-                        (),
-                        List1_2,
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        &TupleConstOrV::<ConstOrV<Word32, u32>>::new(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_v(value_hi),
-                                ConstOrV::<Word32, u32>::new(MINUS_ZERO_HI_BITS as u32),
-                            ),
-                        ),
-                    );
-                    let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_word32(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        SourceLocation::current_if_debug(),
-                    )
-                    .parts()
-                    .1;
+                    let value_hi =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_extract_high_word32(ConstOrV::from_v(value_f64));
+                    goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).word32_equal(<ConstOrV<Word32, u32>>::from_v(value_hi), <ConstOrV<Word32, u32>>::new(MINUS_ZERO_HI_BITS as u32)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Word32, u32>);
+                    let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                        .parts()
+                        .1;
                     result
                 }
             }
             NumericKind::NaN => {
-                let diff = AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                    ConstOrV::<Float64, f64>::from_v(value_f64),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(diff),
-                    ConstOrV::new(0),
-                )
+                let diff = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .float64_equal(ConstOrV::from_v(value_f64), ConstOrV::from_v(value_f64));
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .word32_equal(ConstOrV::from_v(diff), <ConstOrV<Word32, u32>>::new(0))
             }
         }
     }
 
     #[inline]
     pub unsafe fn reduce_convert_untagged_to_js_primitive(
-        this: *mut Self,
+        &self,
         input: V<Untagged>,
         kind: ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind,
         input_rep: RegisterRepresentation,
@@ -714,464 +487,470 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                 // DCHECK_EQ(input_rep, RegisterRepresentation::word64());
                 let input_w64 = V::<Word64>::cast(input);
                 rt::object!(
-                    Label<LabelBase<false, BigInt>>,
-                    done = Label::<LabelBase<false, BigInt>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, BigInt>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
                 // BigInts with value 0 must be of size 0 (canonical form).
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                    _,
-                    *const TupleV<V<BigInt>>,
-                    TupleV<V<BigInt>>,
-                    TupleV<V<BigInt>>,
-                    (),
-                    (),
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                goto_if_3!(
+                    self,
                     ConditionWithHint::new(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::word64_equal(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word64, usize>::from_v(input_w64),
-                            ConstOrV::new(0),
-                        ),
-                        BranchHint::None,
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .word64_equal(
+                                ConstOrV::from_v(input_w64),
+                                ConstOrV::<Word64, usize, optional_2<usize>>::new(0)
+                            ),
+                        BranchHint::None
                     ),
                     done,
-                    &TupleV::from_value(Self::allocate_bigint::<AssemblerBytecodeHandlerReducer, List1_2>(
-                        this,
-                        V::invalid(),
-                        V::invalid(),
-                    )),
+                    self.allocate_bigint(V::invalid(), V::invalid()),
+                    AssemblerOpInterfaceBytecodeHandlerReducer
                 );
                 // The GOTO_IF above could have been changed to an unconditional GOTO,
                 // in which case we are now in unreachable code, so we can skip the
                 // following step and return.
                 if matches!(input_interpretation, ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed) {
                     // Shift sign bit into BigInt's sign bit position.
-                    let bitfield = AssemblerOpInterfaceBytecodeHandlerReducer::word32_bitwise_or(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::new(BitField::<u32, 8, 24, u32>::encode::<{ BitField::<u32, 8, 24, u32>::MAX }, { BIT_FIELD_SHIFT_8 }>(1)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::truncate_word64_to_word32_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word64_shift_right_logical(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(input_w64), ConstOrV::new((63 - BIT_FIELD_SHIFT_0) as u32))))));
+                    let bitfield =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .word32_bitwise_or(
+                                <ConstOrV<Word32, u32>>::new(BitField::<u32, 8, 24, u32>::encode::<
+                                    { BitField::<u32, 8, 24, u32>::MAX },
+                                    { BIT_FIELD_SHIFT_8 },
+                                >(1)),
+                                ConstOrV::from_v(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .truncate_word64_to_word32(ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .word64_shift_right_logical(
+                                            ConstOrV::from_v(input_w64),
+                                            <ConstOrV<Word32, u32>>::new((63 - BIT_FIELD_SHIFT_0) as u32),
+                                        ),
+                                    )),
+                                ),
+                            );
                     // We use (value XOR (value >> 63)) - (value >> 63) to compute the
                     // absolute value, in a branchless fashion.
-                    let sign_mask = AssemblerOpInterfaceBytecodeHandlerReducer::word64_shift_right_arithmetic(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word64, usize>::from_v(input_w64),
-                        ConstOrV::new(63),
-                    );
-                    let absolute_value = AssemblerOpInterfaceBytecodeHandlerReducer::word64_sub(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word64, usize>::from_v(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word64_bitwise_xor(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word64, usize>::from_v(input_w64),
-                                ConstOrV::<Word64, usize>::from_v(sign_mask),
-                            ),
-                        ),
-                        ConstOrV::<Word64, usize>::from_v(sign_mask),
-                    );
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                        _,
-                        *const TupleV<V<BigInt>>,
-                        TupleV<V<BigInt>>,
-                        TupleV<V<BigInt>>,
-                        (),
-                        (),
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    let sign_mask =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .word64_shift_right_arithmetic(
+                                ConstOrV::from_v(input_w64),
+                                <ConstOrV<Word32, u32>>::new(63),
+                            );
+                    let absolute_value =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .word64_sub(
+                                ConstOrV::from_v(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .word64_bitwise_xor(ConstOrV::from_v(input_w64), ConstOrV::from_v(sign_mask)),
+                                ),
+                                ConstOrV::from_v(sign_mask),
+                            );
+                    goto!(
+                        self,
                         done,
-                        &TupleV::from_value(Self::allocate_bigint::<AssemblerBytecodeHandlerReducer, List1_2>(
-                            this,
-                            bitfield,
-                            absolute_value,
-                        )),
+                        self.allocate_bigint(bitfield, absolute_value),
+                        AssemblerOpInterfaceBytecodeHandlerReducer
                     );
                 } else {
                     // DCHECK_EQ(input_interpretation, ConvertUntaggedToJSPrimitiveOp::InputInterpretation::Unsigned);
                     let bitfield: u32 = 256;
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                        _,
-                        *const TupleV<V<BigInt>>,
-                        TupleV<V<BigInt>>,
-                        TupleV<V<BigInt>>,
-                        (),
-                        (),
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    goto!(
+                        self,
                         done,
-                        &TupleV::from_value(Self::allocate_bigint::<AssemblerBytecodeHandlerReducer, List1_2>(
-                            this,
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word32_constant_bytecode_handler_reducer(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                bitfield,
-                            ),
-                            input_w64,
-                        )),
+                        self.allocate_bigint(
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .word32_constant(bitfield),
+                            input_w64
+                        ),
+                        AssemblerOpInterfaceBytecodeHandlerReducer
                     );
                 }
-                let result =
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                        _,
-                        TupleBoolV<V<BigInt>>,
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
-                    )
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
                     .parts()
                     .1;
-                V::<JSPrimitive>::from_v(result)
+                V::<JSPrimitive>::from_v_bigint(result)
             }
             ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Number => {
                 if eq(input_rep.base, RegisterRepresentation::word32().base) {
                     let input_w32 = V::<Word32>::cast(input);
                     if matches!(input_interpretation, ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed) {
                         if smi_values_are32_bits() {
-                            return V::from_v(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::tag_smi_feedback_collector_reducer(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Word32, u32>::from_v(input_w32),
-                                ),
+                            return V::from_v_smi(
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .tag_smi(ConstOrV::from_v(input_w32)),
                             );
                         }
                         // DCHECK(smi_values_are31_bits());
                         rt::object!(
-                            Label<LabelBase<false, Number>>,
-                            done = Label::<LabelBase<false, Number>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Number>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
                         rt::object!(
-                            Label<LabelBase_2<false>>,
-                            overflow = Label::<LabelBase_2<false>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            overflow = Label::<LabelBase_2<false>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
-                        Self::tag_smi_or_overflow(this, input_w32, overflow, done);
-                        let is_bound_979 =
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBool, ()>(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                overflow,
-                                SourceLocation::current_if_debug(),
-                            )
-                            .parts()
-                            .0;
-                        if is_bound_979 {
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleV<V<Number>>, TupleV<V<Number>>, TupleV<V<Number>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::<V<Number>>::from_value_2::<_, HeapNumber>(Self::allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(this, AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(input_w32)))));
+                        self.tag_smi_or_overflow::<AssemblerBytecodeHandlerReducer, List1_2>(input_w32, overflow, done);
+                        let is_bound_1001 =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_label(overflow, SourceLocation::current_if_debug())
+                                .parts()
+                                .0;
+                        if is_bound_1001 {
+                            goto_5!(
+                                self,
+                                done,
+                                self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .change_int32_to_float64(<ConstOrV<Word32, u32>>::from_v(input_w32))
+                                )
+                            );
                         }
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                            _,
-                            TupleBoolV<V<Number>>,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        V::<JSPrimitive>::from_v(result)
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        V::<JSPrimitive>::from_v_number(result)
                     } else {
-                        let _cmp = cmp_eq_impl_input_interpretation(
-                            input_interpretation,
-                            ConvertUntaggedToJSPrimitiveOpInputInterpretation::Unsigned,
-                        );
+                        let _cmp =
+                            matches!(input_interpretation, ConvertUntaggedToJSPrimitiveOpInputInterpretation::Unsigned);
                         rt::check!(
                             _cmp,
                             v8_fatal,
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
                         rt::object!(
-                            Label<LabelBase<false, Number>>,
-                            done = Label::<LabelBase<false, Number>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Number>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleV<V<Number>>, TupleV<V<Number>>, TupleV<V<Number>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::uint32_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(input_w32), ConstOrV::new(Smi::MAX_VALUE as u32)), BranchHint::None), done, &TupleV::<V<Number>>::from_value_2::<_, Smi>(AssemblerOpInterfaceBytecodeHandlerReducer::tag_smi_feedback_collector_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(input_w32))));
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleV<V<Number>>, TupleV<V<Number>>, TupleV<V<Number>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::<V<Number>>::from_value_2::<_, HeapNumber>(Self::allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(this, AssemblerOpInterfaceBytecodeHandlerReducer::change_uint32_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(input_w32)))));
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                            _,
-                            TupleBoolV<V<Number>>,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_goto_if(
+                                ConditionWithHint::new(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .uint32_less_than_or_equal(
+                                        ConstOrV::from_v(input_w32),
+                                        <ConstOrV<Word32, u32>>::new(Smi::MAX_VALUE as u32),
+                                    ),
+                                    BranchHint::None,
+                                ),
+                                done,
+                                Ptr::to(&mut TupleV::<V<Number>>::from_value_2::<_, Smi>(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .tag_smi(<ConstOrV<Word32, u32>>::from_v(input_w32)),
+                                )),
+                            );
+                        goto_5!(
+                            self,
                             done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        V::<JSPrimitive>::from_v(result)
+                            self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .change_uint32_to_float64(<ConstOrV<Word32, u32>>::from_v(input_w32))
+                            )
+                        );
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        V::<JSPrimitive>::from_v_number(result)
                     }
                 } else if eq(input_rep.base, RegisterRepresentation::word64().base) {
                     let input_w64 = V::<Word64>::cast(input);
                     if matches!(input_interpretation, ConvertUntaggedToJSPrimitiveOpInputInterpretation::Signed) {
                         rt::object!(
-                            Label<LabelBase<false, Number>>,
-                            done = Label::<LabelBase<false, Number>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
-                            )
-                        );
-                        rt::object!(
-                            Label<LabelBase_2<false>>,
-                            outside_smi_range = Label::<LabelBase_2<false>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this,
+                            done = Label::<LabelBase<false, Number>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
                                 LabelBaseLikelyness::Unknown,
                                 SourceLocation::current_if_debug()
                             )
                         );
-                        let v32 = AssemblerOpInterfaceBytecodeHandlerReducer::truncate_word64_to_word32_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(input_w64));
-                        let v64 = AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_int64(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(v32),
+                        rt::object!(
+                            outside_smi_range =
+                                Label::<LabelBase_2<false>>::construct_graph_emitter_machine_lowering_reducer(
+                                    self.p(),
+                                    LabelBaseLikelyness::Unknown,
+                                    SourceLocation::current_if_debug()
+                                )
                         );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<
-                            _,
-                            tuple_0,
-                            tuple_0,
-                            tuple_0,
-                            (),
-                            (),
-                            (),
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        let v32 =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .truncate_word64_to_word32(ConstOrV::from_v(input_w64));
+                        let v64 =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .change_int32_to_int64(ConstOrV::from_v(v32));
+                        goto_if_not!(
+                            self,
                             ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::word64_equal(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Word64, usize>::from_v(v64),
-                                    ConstOrV::<Word64, usize>::from_v(input_w64),
-                                ),
-                                BranchHint::None,
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .word64_equal(ConstOrV::from_v(v64), ConstOrV::from_v(input_w64)),
+                                BranchHint::None
                             ),
                             outside_smi_range,
-                            rt::zeroed!(tuple_0),
+                            AssemblerOpInterfaceBytecodeHandlerReducer
                         );
-                        Self::tag_smi_or_overflow(this, v32, outside_smi_range, done);
-                        let is_bound_1016 =
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBool, ()>(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                outside_smi_range,
-                                SourceLocation::current_if_debug(),
-                            )
-                            .parts()
-                            .0;
-                        if is_bound_1016 {
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleV<V<Number>>, TupleV<V<Number>>, TupleV<V<Number>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::<V<Number>>::from_value_2::<_, HeapNumber>(Self::allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(this, AssemblerOpInterfaceBytecodeHandlerReducer::change_int64_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(input_w64)))));
-                        }
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                            _,
-                            TupleBoolV<V<Number>>,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        self.tag_smi_or_overflow::<AssemblerBytecodeHandlerReducer, List1_2>(
+                            v32,
+                            outside_smi_range,
                             done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        V::<JSPrimitive>::from_v(result)
-                    } else {
-                        let _cmp = cmp_eq_impl_input_interpretation(
-                            input_interpretation,
-                            ConvertUntaggedToJSPrimitiveOpInputInterpretation::Unsigned,
                         );
+                        let is_bound_1038 =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_label(outside_smi_range, SourceLocation::current_if_debug())
+                                .parts()
+                                .0;
+                        if is_bound_1038 {
+                            goto_5!(
+                                self,
+                                done,
+                                self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .change_int64_to_float64(ConstOrV::<
+                                        Word64,
+                                        usize,
+                                        optional_2<usize>,
+                                    >::from_v(
+                                        input_w64
+                                    ))
+                                )
+                            );
+                        }
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        V::<JSPrimitive>::from_v_number(result)
+                    } else {
+                        let _cmp =
+                            matches!(input_interpretation, ConvertUntaggedToJSPrimitiveOpInputInterpretation::Unsigned);
                         rt::check!(
                             _cmp,
                             v8_fatal,
                             c"input_interpretation == ConvertUntaggedToJSPrimitiveOp::InputInterpretation::kUnsigned"
                         );
                         rt::object!(
-                            Label<LabelBase<false, Number>>,
-                            done = Label::<LabelBase<false, Number>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Number>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleV<V<Number>>, TupleV<V<Number>>, TupleV<V<Number>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::uint64_less_than_or_equal(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(input_w64), ConstOrV::new(Smi::MAX_VALUE as usize)), BranchHint::None), done, &TupleV::<V<Number>>::from_value_2::<_, Smi>(AssemblerOpInterfaceBytecodeHandlerReducer::tag_smi_feedback_collector_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::truncate_word64_to_word32_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(input_w64))))));
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleV<V<Number>>, TupleV<V<Number>>, TupleV<V<Number>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::<V<Number>>::from_value_2::<_, HeapNumber>(Self::allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(this, AssemblerOpInterfaceBytecodeHandlerReducer::change_int64_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word64, usize>::from_v(input_w64)))));
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                            _,
-                            TupleBoolV<V<Number>>,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_goto_if(
+                                ConditionWithHint::new(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .uint64_less_than_or_equal(
+                                        ConstOrV::from_v(input_w64),
+                                        ConstOrV::<Word64, usize, optional_2<usize>>::new(Smi::MAX_VALUE as usize),
+                                    ),
+                                    BranchHint::None,
+                                ),
+                                done,
+                                Ptr::to(&mut TupleV::<V<Number>>::from_value_2::<_, Smi>(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .tag_smi(<ConstOrV<Word32, u32>>::from_v(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .truncate_word64_to_word32(ConstOrV::<
+                                            Word64,
+                                            usize,
+                                            optional_2<usize>,
+                                        >::from_v(
+                                            input_w64
+                                        )),
+                                    )),
+                                )),
+                            );
+                        goto_5!(
+                            self,
                             done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        V::<JSPrimitive>::from_v(result)
+                            self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .change_int64_to_float64(ConstOrV::<Word64, usize, optional_2<usize>>::from_v(
+                                        input_w64
+                                    ))
+                            )
+                        );
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        V::<JSPrimitive>::from_v_number(result)
                     }
                 } else {
                     // DCHECK_EQ(input_rep, RegisterRepresentation::Float64());
                     let input_f64 = V::<Float64>::cast(input);
                     rt::object!(
-                        Label<LabelBase<false, Number>>,
-                        done = Label::<LabelBase<false, Number>>::construct::<
-                            MachineLoweringReducer<
-                                VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                            >,
-                            AssemblerBytecodeHandlerReducer,
-                        >(
-                            this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                        done = Label::<LabelBase<false, Number>>::construct_graph_emitter_machine_lowering_reducer(
+                            self.p(),
+                            LabelBaseLikelyness::Unknown,
+                            SourceLocation::current_if_debug()
                         )
                     );
                     rt::object!(
-                        Label<LabelBase_2<false>>,
-                        outside_smi_range = Label::<LabelBase_2<false>>::construct::<
-                            MachineLoweringReducer<
-                                VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                            >,
-                            AssemblerBytecodeHandlerReducer,
-                        >(
-                            this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
-                        )
+                        outside_smi_range =
+                            Label::<LabelBase_2<false>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
+                            )
                     );
-                    let v32 = AssemblerOpInterfaceBytecodeHandlerReducer::truncate_float64_to_int32_overflow_undefined(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Float64, f64>::from_v(input_f64),
+                    let v32 = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .truncate_float64_to_int32_overflow_undefined(ConstOrV::from_v(input_f64));
+                    goto_if_not!(
+                        self,
+                        ConditionWithHint::new(
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .float64_equal(
+                                    ConstOrV::from_v(input_f64),
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .change_int32_to_float64(ConstOrV::from_v(v32))
+                                    )
+                                ),
+                            BranchHint::None
+                        ),
+                        outside_smi_range,
+                        AssemblerOpInterfaceBytecodeHandlerReducer
                     );
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, tuple_0, tuple_0, tuple_0, (), (), ()>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_float64_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(v32)))), BranchHint::None), outside_smi_range, rt::zeroed!(tuple_0));
                     if matches!(minus_zero_mode, CheckForMinusZeroMode::CheckForMinusZero) {
                         // In case of 0, we need to check the high bits for the IEEE -0
                         // pattern.
-                        {
-                            let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                        let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
+                        if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_bind_if(
                                 ConditionWithHint::new(
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        ConstOrV::<Word32, u32>::from_v(v32),
-                                        ConstOrV::<Word32, u32>::new(0),
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .word32_equal(
+                                        <ConstOrV<Word32, u32>>::from_v(v32),
+                                        <ConstOrV<Word32, u32>>::new(0),
                                     ),
                                     BranchHint::None,
                                 ),
-                                &raw mut state,
-                            ) {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                                    _,
-                                    tuple_0,
-                                    tuple_0,
-                                    tuple_0,
-                                    (),
-                                    (),
-                                    (),
-                                >(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConditionWithHint::new(
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::int32_less_than(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                            ConstOrV::<Word32, u32>::from_v(
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                    ConstOrV::<Float64, f64>::from_v(input_f64),
-                                                ),
-                                            ),
-                                            ConstOrV::new(0),
+                                state.p(),
+                            )
+                        {
+                            goto_if!(
+                                self,
+                                ConditionWithHint::new(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .int32_less_than(
+                                        ConstOrV::from_v(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_extract_high_word32(ConstOrV::from_v(input_f64))
                                         ),
-                                        BranchHint::None,
+                                        <ConstOrV<Word32, u32>>::new(0)
                                     ),
-                                    outside_smi_range,
-                                    rt::zeroed!(tuple_0),
-                                );
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    &raw mut state,
-                                );
-                            }
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
+                                    BranchHint::None
+                                ),
+                                outside_smi_range,
+                                AssemblerOpInterfaceBytecodeHandlerReducer
                             );
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_finish_if_block(state.p());
                         }
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_end_if(state.p());
                     }
-                    Self::tag_smi_or_overflow(this, v32, outside_smi_range, done);
-                    let is_bound_1062 =
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBool, ()>(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            outside_smi_range,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .0;
-                    if is_bound_1062 {
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                            _,
-                            *const TupleV<V<Number>>,
-                            TupleV<V<Number>>,
-                            TupleV<V<Number>>,
-                            (),
-                            (),
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+                    self.tag_smi_or_overflow::<AssemblerBytecodeHandlerReducer, List1_2>(v32, outside_smi_range, done);
+                    let is_bound_1084 =
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_bind_label(outside_smi_range, SourceLocation::current_if_debug())
+                            .parts()
+                            .0;
+                    if is_bound_1084 {
+                        goto_5!(
+                            self,
                             done,
-                            &TupleV::<V<Number>>::from_value_2::<_, HeapNumber>(Self::allocate_heap_number::<
-                                AssemblerBytecodeHandlerReducer,
-                                List1_2,
-                            >(
-                                this, input_f64
-                            )),
+                            self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(input_f64)
                         );
                     }
-                    let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                        _,
-                        TupleBoolV<V<Number>>,
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        done,
-                        SourceLocation::current_if_debug(),
-                    )
-                    .parts()
-                    .1;
-                    V::<JSPrimitive>::from_v(result)
+                    let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                        .parts()
+                        .1;
+                    V::<JSPrimitive>::from_v_number(result)
                 }
             }
             ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumber => {
                 let f64_input: V<Float64> = if eq(input_rep.base, RegisterRepresentation::word32().base) {
-                    AssemblerOpInterfaceBytecodeHandlerReducer::change_int32_to_float64_bytecode_handler_reducer(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(V::cast(input)),
-                    )
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .change_int32_to_float64(ConstOrV::from_v(V::<Word32>::cast(input)))
                 } else {
                     V::<Float64>::cast(input)
                 };
-                V::<JSPrimitive>::from_v(Self::allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(
-                    this, f64_input,
-                ))
+                V::<JSPrimitive>::from_v_heap_number(
+                    self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(f64_input),
+                )
             }
             ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::HeapNumberOrUndefined => {
                 // DCHECK_EQ(input_rep, RegisterRepresentation::Float64());
@@ -1180,39 +959,33 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                 //     ConvertUntaggedToJSPrimitiveOp::InputInterpretation:: DoubleOrUndefined,
                 //     ConvertUntaggedToJSPrimitiveOp::InputInterpretation:: DoubleOrUndefinedOrHole));
                 rt::object!(
-                    LabelHeapNumber,
-                    done = LabelHeapNumber::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = LabelHeapNumber::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
                 rt::object!(
-                    Label<LabelBase_2<false>>,
-                    allocate_heap_number = Label::<LabelBase_2<false>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(
-                        this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
-                    )
+                    allocate_heap_number =
+                        Label::<LabelBase_2<false>>::construct_graph_emitter_machine_lowering_reducer(
+                            self.p(),
+                            LabelBaseLikelyness::Unknown,
+                            SourceLocation::current_if_debug()
+                        )
                 );
                 // First check whether {input} is a NaN at all...
                 {
                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConditionWithHint::new(
-                            AssemblerOpInterfaceBytecodeHandlerReducer::float64_is_nan(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                input_f64,
+                    if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind_if(
+                            ConditionWithHint::new(
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .float64_is_nan(input_f64),
+                                BranchHint::False,
                             ),
-                            BranchHint::False,
-                        ),
-                        &raw mut state,
-                    ) {
+                            state.p(),
+                        )
+                    {
                         // ...and only if {input} is a NaN, perform the expensive signaling
                         // NaN bit check. See http://crbug.com/v8/8264 for details.
                         let mut need_hole_check = false;
@@ -1237,171 +1010,178 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                         let mut high_word = OptionalV::<Word32>::new();
                         if need_hole_check {
                             high_word = OptionalV::from_v(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(input_f64),
-                                ),
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .float64_extract_high_word32(ConstOrV::from_v(input_f64)),
                             );
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleV<V<Union<HeapNumber, Undefined>>>, TupleV<V<Union<HeapNumber, Undefined>>>, TupleV<V<Union<HeapNumber, Undefined>>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(high_word.value()), ConstOrV::new(HOLE_NAN_UPPER32)), BranchHint::None), done, &TupleV::<V<Union<HeapNumber, Undefined>>>::from_value_2::<_, Undefined>(AssemblerOpInterfaceBytecodeHandlerReducer::heap_constant_builtins_reducer_undefined(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), FactoryBase::<Factory>::undefined_value((*this).factory as *mut FactoryBase<Factory>))));
-                        }
-                        if need_undefined_check {
-                            if !high_word.base.has_value() {
-                                high_word = OptionalV::from_v(
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::float64_extract_high_word32(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        ConstOrV::<Float64, f64>::from_v(input_f64),
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_goto_if(
+                                    ConditionWithHint::new(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .word32_equal(
+                                            ConstOrV::from_v(high_word.value()),
+                                            <ConstOrV<Word32, u32>>::new(HOLE_NAN_UPPER32),
+                                        ),
+                                        BranchHint::None,
+                                    ),
+                                    done,
+                                    Ptr::to(
+                                        &mut TupleV::<V<Union<HeapNumber, Undefined>>>::from_value_2::<_, Undefined>(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .heap_constant::<Undefined, Handle_2<Undefined>>(
+                                                self.factory.undefined_value(),
+                                            ),
+                                        ),
                                     ),
                                 );
-                            }
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleV<V<Union<HeapNumber, Undefined>>>, TupleV<V<Union<HeapNumber, Undefined>>>, TupleV<V<Union<HeapNumber, Undefined>>>, (), (), List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::word32_equal_feedback_collector_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Word32, u32>::from_v(high_word.value()), ConstOrV::new(UNDEFINED_NAN_UPPER32)), BranchHint::None), done, &TupleV::<V<Union<HeapNumber, Undefined>>>::from_value_2::<_, Undefined>(AssemblerOpInterfaceBytecodeHandlerReducer::heap_constant_builtins_reducer_undefined(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), FactoryBase::<Factory>::undefined_value((*this).factory as *mut FactoryBase<Factory>))));
                         }
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
+                        if need_undefined_check {
+                            if !high_word.has_value() {
+                                high_word = OptionalV::from_v(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .float64_extract_high_word32(ConstOrV::from_v(input_f64)),
+                                );
+                            }
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_goto_if(
+                                    ConditionWithHint::new(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .word32_equal(
+                                            ConstOrV::from_v(high_word.value()),
+                                            <ConstOrV<Word32, u32>>::new(UNDEFINED_NAN_UPPER32),
+                                        ),
+                                        BranchHint::None,
+                                    ),
+                                    done,
+                                    Ptr::to(
+                                        &mut TupleV::<V<Union<HeapNumber, Undefined>>>::from_value_2::<_, Undefined>(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .heap_constant::<Undefined, Handle_2<Undefined>>(
+                                                self.factory.undefined_value(),
+                                            ),
+                                        ),
+                                    ),
+                                );
+                        }
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_finish_if_block(state.p());
                     }
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_end_if(state.p());
                 }
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleV<V<Union<HeapNumber, Undefined>>>,
-                    TupleV<V<Union<HeapNumber, Undefined>>>,
-                    TupleV<V<Union<HeapNumber, Undefined>>>,
-                    (),
-                    (),
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleV::<V<Union<HeapNumber, Undefined>>>::from_value_2::<_, HeapNumber>(
-                        Self::allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(this, input_f64),
-                    ),
-                );
-                let result =
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                        _,
-                        TupleBoolV<V<Union<HeapNumber, Undefined>>>,
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
-                    )
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_goto(
+                        done,
+                        Ptr::to(&mut TupleV::<V<Union<HeapNumber, Undefined>>>::from_value_2::<_, HeapNumber>(
+                            self.allocate_heap_number::<AssemblerBytecodeHandlerReducer, List1_2>(input_f64),
+                        )),
+                    );
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
                     .parts()
                     .1;
-                V::<JSPrimitive>::from_v(result)
+                V::<JSPrimitive>::from_v_heap_number_union(result)
             }
             // DCHECK_EQ(input_rep, RegisterRepresentation::word32());
             // DCHECK_EQ(input_interpretation, ConvertUntaggedToJSPrimitiveOp::InputInterpretation::Signed);
-            ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi => V::<JSPrimitive>::from_v(
-                AssemblerOpInterfaceBytecodeHandlerReducer::tag_smi_feedback_collector_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(V::cast(input)),
-                ),
+            ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Smi => V::<JSPrimitive>::from_v_smi(
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .tag_smi(ConstOrV::from_v(V::<Word32>::cast(input))),
             ),
             ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::Boolean => {
                 // DCHECK_EQ(input_rep, RegisterRepresentation::word32());
                 // DCHECK_EQ(input_interpretation, ConvertUntaggedToJSPrimitiveOp::InputInterpretation::Signed);
                 rt::object!(
-                    Label<LabelBase<false, Boolean>>,
-                    done = Label::<LabelBase<false, Boolean>>::construct::<
-                        MachineLoweringReducer<
-                            VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                        >,
-                        AssemblerBytecodeHandlerReducer,
-                    >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+                    done = Label::<LabelBase<false, Boolean>>::construct_graph_emitter_machine_lowering_reducer(
+                        self.p(),
+                        LabelBaseLikelyness::Unknown,
+                        SourceLocation::current_if_debug()
+                    )
                 );
                 {
                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConditionWithHint::new(V::cast(input), BranchHint::None),
-                        &raw mut state,
-                    ) {
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                            _,
-                            *const TupleV<V<Boolean>>,
-                            TupleV<V<Boolean>>,
-                            TupleV<V<Boolean>>,
-                            (),
-                            (),
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            &TupleV::<V<Boolean>>::from_value_2::<_, True>(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::heap_constant_builtins_reducer_true(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    FactoryBase::<Factory>::true_value((*this).factory as *mut FactoryBase<Factory>),
-                                ),
-                            ),
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
+                    if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind_if(
+                            ConditionWithHint::new(V::cast(input), BranchHint::None),
+                            state.p(),
+                        )
+                    {
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_goto(
+                                done,
+                                Ptr::to(&mut TupleV::<V<Boolean>>::from_value_2::<_, True>(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .heap_constant::<True, Handle_2<True>>(self.factory.true_value()),
+                                )),
+                            );
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_finish_if_block(state.p());
                     }
-                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    ) {
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                            _,
-                            *const TupleV<V<Boolean>>,
-                            TupleV<V<Boolean>>,
-                            TupleV<V<Boolean>>,
-                            (),
-                            (),
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            &TupleV::<V<Boolean>>::from_value_2::<_, False>(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::heap_constant_builtins_reducer_false(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    FactoryBase::<Factory>::false_value((*this).factory as *mut FactoryBase<Factory>),
-                                ),
-                            ),
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut state,
-                        );
+                    if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_bind_else(state.p())
+                    {
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_goto(
+                                done,
+                                Ptr::to(&mut TupleV::<V<Boolean>>::from_value_2::<_, False>(
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .heap_constant::<False, Handle_2<False>>(self.factory.false_value()),
+                                )),
+                            );
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .control_flow_helper_finish_if_block(state.p());
                     }
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        &raw mut state,
-                    );
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .control_flow_helper_end_if(state.p());
                 }
-                let result =
-                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<
-                        _,
-                        TupleBoolV<V<Boolean>>,
-                        List1_2,
-                    >(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
-                    )
+                let result = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .control_flow_helper_bind(done, SourceLocation::current_if_debug())
                     .parts()
                     .1;
-                V::<JSPrimitive>::from_v(result)
+                V::<JSPrimitive>::from_v_boolean(result)
             }
             ConvertUntaggedToJSPrimitiveOpJSPrimitiveKind::String => {
                 // DCHECK_EQ(input_rep, RegisterRepresentation::word32());
                 let input_w32 = V::<Word32>::cast(input);
                 match input_interpretation {
-                    ConvertUntaggedToJSPrimitiveOpInputInterpretation::CharCode => {
-                        V::<JSPrimitive>::from_v(Self::string_from_single_char_code(
-                            this,
-                            AssemblerOpInterfaceBytecodeHandlerReducer::word32_bitwise_and(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                ConstOrV::<Word32, u32>::from_v(input_w32),
-                                ConstOrV::new(0xFFFF),
-                            ),
-                        ))
-                    }
-                    ConvertUntaggedToJSPrimitiveOpInputInterpretation::CodePoint => V::<JSPrimitive>::from_v(
-                        Self::string_from_single_code_point(this, input_w32, UnicodeEncoding::UTF32),
+                    ConvertUntaggedToJSPrimitiveOpInputInterpretation::CharCode => V::<JSPrimitive>::from_v_string(
+                        self.string_from_single_char_code::<AssemblerBytecodeHandlerReducer, List1_2>(
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .word32_bitwise_and(ConstOrV::from_v(input_w32), <ConstOrV<Word32, u32>>::new(0xFFFF)),
+                        ),
+                    ),
+                    ConvertUntaggedToJSPrimitiveOpInputInterpretation::CodePoint => V::<JSPrimitive>::from_v_string(
+                        self.string_from_single_code_point::<AssemblerBytecodeHandlerReducer, List1_2>(
+                            input_w32,
+                            UnicodeEncoding::UTF32,
+                        ),
                     ),
                     _ => unreachable!(),
                 }
@@ -1411,7 +1191,7 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
 
     #[inline]
     pub unsafe fn reduce_float_unary(
-        this: *mut Self,
+        &self,
         input: V<Float>,
         kind: FloatUnaryOpKind,
         rep: FloatRepresentation,
@@ -1433,15 +1213,11 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                         break 'no_change;
                     }
                     // Otherwise we have to lower it.
-                    let two_52 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_constant_f64::<(), (), (), (), ()>(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        4503599627370496.0E0,
-                    );
+                    let two_52 = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .float64_constant_f64(4503599627370496.0E0);
                     let minus_two_52 =
-                        AssemblerOpInterfaceBytecodeHandlerReducer::float64_constant_f64::<(), (), (), (), ()>(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            -4503599627370496.0E0,
-                        );
+                        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                            .float64_constant_f64(-4503599627370496.0E0);
                     if matches!(kind, FloatUnaryOpKind::RoundUp) {
                         // General case for ceil.
                         //
@@ -1466,88 +1242,197 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                         //         if temp1 < temp2 then -0 - (temp2 - 1) else -0 - temp2
 
                         rt::object!(
-                            Label<LabelBase<false, Float64>>,
-                            done = Label::<LabelBase<false, Float64>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Float64>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
                         {
                             let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(0.0), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::True), &raw mut state) {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::False), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                let temp1 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(input_f64))), ConstOrV::<Float64, f64>::from_v(two_52));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp1), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(temp1));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp1), ConstOrV::<Float64, f64>::new(1.0))));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
+                            if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_if(
+                                    ConditionWithHint::new(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .float64_less_than(
+                                            <ConstOrV<Float64, f64>>::new(0.0),
+                                            <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                        ),
+                                        BranchHint::True,
+                                    ),
+                                    state.p(),
+                                )
+                            {
+                                goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than_or_equal(<ConstOrV<Float64, f64>>::from_v(two_52), <ConstOrV<Float64, f64>>::from_v(input_f64)), BranchHint::False), done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                let temp1 = rt::base_after!(
+                                    self.asm(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                )
+                                .float64_sub(
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .float64_add(ConstOrV::from_v(two_52), ConstOrV::from_v(input_f64)),
+                                    ),
+                                    ConstOrV::from_v(two_52),
+                                );
+                                goto_if_not_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(ConstOrV::from_v(temp1), ConstOrV::from_v(input_f64)), BranchHint::None), done, temp1, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_add(<ConstOrV<Float64, f64>>::from_v(temp1), <ConstOrV<Float64, f64>>::new(1.0)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .control_flow_helper_finish_if_block(state.p());
                             }
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            ) {
+                            if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_else(state.p())
+                            {
                                 {
                                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::new(0.0)), BranchHint::False), &raw mut state) {
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                                    }
-                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        &raw mut state,
+                                    if rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_bind_if(
+                                        ConditionWithHint::new(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_equal(
+                                                <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                                <ConstOrV<Float64, f64>>::new(0.0),
+                                            ),
+                                            BranchHint::False,
+                                        ),
+                                        state.p(),
                                     ) {
+                                        goto!(self, done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .control_flow_helper_finish_if_block(state.p());
+                                    }
+                                    if rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_bind_else(state.p())
+                                    {
                                         {
                                             let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::from_v(minus_two_52)), BranchHint::False), &raw mut state) {
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                                            }
-                                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                &raw mut state,
+                                            if rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .control_flow_helper_bind_if(
+                                                ConditionWithHint::new(
+                                                    rt::base_after!(
+                                                        self.asm(),
+                                                        AssemblerData,
+                                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                                    )
+                                                    .float64_less_than_or_equal(
+                                                        <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                                        <ConstOrV<Float64, f64>>::from_v(minus_two_52),
+                                                    ),
+                                                    BranchHint::False,
+                                                ),
+                                                state.p(),
                                             ) {
-                                                let temp1 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::new(-0.0), ConstOrV::<Float64, f64>::from_v(input_f64));
-                                                let temp2 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(temp1))), ConstOrV::<Float64, f64>::from_v(two_52));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp1), ConstOrV::<Float64, f64>::from_v(temp2)), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(-0.0), ConstOrV::<Float64, f64>::from_v(temp2))));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(-0.0), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp2), ConstOrV::<Float64, f64>::new(1.0))))));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
+                                                goto!(self, done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                                rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .control_flow_helper_finish_if_block(state.p());
                                             }
-                                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                &raw mut state,
-                                            );
+                                            if rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .control_flow_helper_bind_else(state.p())
+                                            {
+                                                let temp1 = rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .float64_sub(
+                                                    <ConstOrV<Float64, f64>>::new(-0.0),
+                                                    ConstOrV::from_v(input_f64),
+                                                );
+                                                let temp2 = rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .float64_sub(
+                                                    ConstOrV::from_v(
+                                                        rt::base_after!(
+                                                            self.asm(),
+                                                            AssemblerData,
+                                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                                        )
+                                                        .float64_add(ConstOrV::from_v(two_52), ConstOrV::from_v(temp1)),
+                                                    ),
+                                                    ConstOrV::from_v(two_52),
+                                                );
+                                                goto_if_not_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(ConstOrV::from_v(temp1), ConstOrV::from_v(temp2)), BranchHint::None), done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::new(-0.0), <ConstOrV<Float64, f64>>::from_v(temp2)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::new(-0.0), <ConstOrV<Float64, f64>>::from_v(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::from_v(temp2), <ConstOrV<Float64, f64>>::new(1.0)))), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                                rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .control_flow_helper_finish_if_block(state.p());
+                                            }
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .control_flow_helper_end_if(state.p());
                                         }
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                            &raw mut state,
-                                        );
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .control_flow_helper_finish_if_block(state.p());
                                     }
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        &raw mut state,
-                                    );
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_end_if(state.p());
                                 }
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    &raw mut state,
-                                );
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .control_flow_helper_finish_if_block(state.p());
                             }
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_end_if(state.p());
                         }
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_float64(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        return V::from_v(result);
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        return V::from_v_float64(result);
                     } else if matches!(kind, FloatUnaryOpKind::RoundDown) {
                         // General case for floor.
                         //
@@ -1575,88 +1460,197 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                         //           -0 - temp2
 
                         rt::object!(
-                            Label<LabelBase<false, Float64>>,
-                            done = Label::<LabelBase<false, Float64>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Float64>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
                         {
                             let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(0.0), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::True), &raw mut state) {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::False), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                let temp1 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(input_f64))), ConstOrV::<Float64, f64>::from_v(two_52));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::from_v(temp1)), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(temp1));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp1), ConstOrV::<Float64, f64>::new(1.0))));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
+                            if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_if(
+                                    ConditionWithHint::new(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .float64_less_than(
+                                            <ConstOrV<Float64, f64>>::new(0.0),
+                                            <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                        ),
+                                        BranchHint::True,
+                                    ),
+                                    state.p(),
+                                )
+                            {
+                                goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than_or_equal(<ConstOrV<Float64, f64>>::from_v(two_52), <ConstOrV<Float64, f64>>::from_v(input_f64)), BranchHint::False), done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                let temp1 = rt::base_after!(
+                                    self.asm(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                )
+                                .float64_sub(
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .float64_add(ConstOrV::from_v(two_52), ConstOrV::from_v(input_f64)),
+                                    ),
+                                    ConstOrV::from_v(two_52),
+                                );
+                                goto_if_not_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(ConstOrV::from_v(input_f64), ConstOrV::from_v(temp1)), BranchHint::None), done, temp1, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::from_v(temp1), <ConstOrV<Float64, f64>>::new(1.0)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .control_flow_helper_finish_if_block(state.p());
                             }
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            ) {
+                            if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_else(state.p())
+                            {
                                 {
                                     let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::new(0.0)), BranchHint::False), &raw mut state) {
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                                    }
-                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        &raw mut state,
+                                    if rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_bind_if(
+                                        ConditionWithHint::new(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_equal(
+                                                <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                                <ConstOrV<Float64, f64>>::new(0.0),
+                                            ),
+                                            BranchHint::False,
+                                        ),
+                                        state.p(),
                                     ) {
+                                        goto!(self, done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .control_flow_helper_finish_if_block(state.p());
+                                    }
+                                    if rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_bind_else(state.p())
+                                    {
                                         {
                                             let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::from_v(minus_two_52)), BranchHint::False), &raw mut state) {
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                                            }
-                                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                &raw mut state,
+                                            if rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .control_flow_helper_bind_if(
+                                                ConditionWithHint::new(
+                                                    rt::base_after!(
+                                                        self.asm(),
+                                                        AssemblerData,
+                                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                                    )
+                                                    .float64_less_than_or_equal(
+                                                        <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                                        <ConstOrV<Float64, f64>>::from_v(minus_two_52),
+                                                    ),
+                                                    BranchHint::False,
+                                                ),
+                                                state.p(),
                                             ) {
-                                                let temp1 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::new(-0.0), ConstOrV::<Float64, f64>::from_v(input_f64));
-                                                let temp2 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(temp1))), ConstOrV::<Float64, f64>::from_v(two_52));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if_not::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp2), ConstOrV::<Float64, f64>::from_v(temp1)), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(-0.0), ConstOrV::<Float64, f64>::from_v(temp2))));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(-1.0), ConstOrV::<Float64, f64>::from_v(temp2))));
-                                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
+                                                goto!(self, done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                                rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .control_flow_helper_finish_if_block(state.p());
                                             }
-                                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                                &raw mut state,
-                                            );
+                                            if rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .control_flow_helper_bind_else(state.p())
+                                            {
+                                                let temp1 = rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .float64_sub(
+                                                    <ConstOrV<Float64, f64>>::new(-0.0),
+                                                    ConstOrV::from_v(input_f64),
+                                                );
+                                                let temp2 = rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .float64_sub(
+                                                    ConstOrV::from_v(
+                                                        rt::base_after!(
+                                                            self.asm(),
+                                                            AssemblerData,
+                                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                                        )
+                                                        .float64_add(ConstOrV::from_v(two_52), ConstOrV::from_v(temp1)),
+                                                    ),
+                                                    ConstOrV::from_v(two_52),
+                                                );
+                                                goto_if_not_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(ConstOrV::from_v(temp2), ConstOrV::from_v(temp1)), BranchHint::None), done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::new(-0.0), <ConstOrV<Float64, f64>>::from_v(temp2)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                                goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::new(-1.0), <ConstOrV<Float64, f64>>::from_v(temp2)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                                rt::base_after!(
+                                                    self.asm(),
+                                                    AssemblerData,
+                                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                                )
+                                                .control_flow_helper_finish_if_block(state.p());
+                                            }
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .control_flow_helper_end_if(state.p());
                                         }
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                            &raw mut state,
-                                        );
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .control_flow_helper_finish_if_block(state.p());
                                     }
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        &raw mut state,
-                                    );
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_end_if(state.p());
                                 }
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    &raw mut state,
-                                );
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .control_flow_helper_finish_if_block(state.p());
                             }
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_end_if(state.p());
                         }
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_float64(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        return V::from_v(result);
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        return V::from_v_float64(result);
                     } else if matches!(kind, FloatUnaryOpKind::RoundTiesEven) {
                         // Generate case for round ties to even:
                         //
@@ -1674,126 +1668,31 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                         //       value + 1.0
 
                         rt::object!(
-                            Label<LabelBase<false, Float64>>,
-                            done = Label::<LabelBase<false, Float64>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Float64>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
-                        let value = AssemblerOpInterfaceBytecodeHandlerReducer::float64_round_down(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(input_f64),
-                        );
-                        let temp1 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(input_f64),
-                            ConstOrV::<Float64, f64>::from_v(value),
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                            _,
-                            *const TupleConstOrV<ConstOrV<Float64, f64>>,
-                            TupleV<V<Float64>>,
-                            TupleConstOrV<ConstOrV<Float64, f64>>,
-                            (),
-                            List1_2,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(temp1),
-                                    ConstOrV::new(0.5),
-                                ),
-                                BranchHint::None,
-                            ),
-                            done,
-                            &TupleConstOrV::<ConstOrV<Float64, f64>>::new(value),
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                            _,
-                            *const TupleConstOrV<ConstOrV<Float64, f64>>,
-                            TupleV<V<Float64>>,
-                            TupleConstOrV<ConstOrV<Float64, f64>>,
-                            (),
-                            List1_2,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::new(0.5),
-                                    ConstOrV::<Float64, f64>::from_v(temp1),
-                                ),
-                                BranchHint::None,
-                            ),
-                            done,
-                            &TupleConstOrV::<ConstOrV<Float64, f64>>::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(value),
-                                    ConstOrV::<Float64, f64>::new(1.0),
-                                ),
-                            ),
-                        );
-                        let temp2 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_mod::<(), ()>(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Float64, f64>::from_v(value),
-                            ConstOrV::new(2.0),
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-                            _,
-                            *const TupleConstOrV<ConstOrV<Float64, f64>>,
-                            TupleV<V<Float64>>,
-                            TupleConstOrV<ConstOrV<Float64, f64>>,
-                            (),
-                            List1_2,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConditionWithHint::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(temp2),
-                                    ConstOrV::new(0.0),
-                                ),
-                                BranchHint::None,
-                            ),
-                            done,
-                            &TupleConstOrV::<ConstOrV<Float64, f64>>::new(value),
-                        );
-                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                            _,
-                            *const TupleConstOrV<ConstOrV<Float64, f64>>,
-                            TupleV<V<Float64>>,
-                            TupleConstOrV<ConstOrV<Float64, f64>>,
-                            (),
-                            List1_2,
-                            List1_2,
-                        >(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            &TupleConstOrV::<ConstOrV<Float64, f64>>::new(
-                                AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    ConstOrV::<Float64, f64>::from_v(value),
-                                    ConstOrV::<Float64, f64>::new(1.0),
-                                ),
-                            ),
-                        );
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_float64(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        return V::from_v(result);
+                        let value =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .float64_round_down(ConstOrV::from_v(input_f64));
+                        let temp1 =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .float64_sub(ConstOrV::from_v(input_f64), ConstOrV::from_v(value));
+                        goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(ConstOrV::from_v(temp1), <ConstOrV<Float64, f64>>::new(0.5)), BranchHint::None), done, value, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                        goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(<ConstOrV<Float64, f64>>::new(0.5), ConstOrV::from_v(temp1)), BranchHint::None), done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_add(<ConstOrV<Float64, f64>>::from_v(value), <ConstOrV<Float64, f64>>::new(1.0)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                        let temp2 =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .float64_mod(ConstOrV::from_v(value), <ConstOrV<Float64, f64>>::new(2.0));
+                        goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_equal(ConstOrV::from_v(temp2), <ConstOrV<Float64, f64>>::new(0.0)), BranchHint::None), done, value, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                        goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_add(<ConstOrV<Float64, f64>>::from_v(value), <ConstOrV<Float64, f64>>::new(1.0)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        return V::from_v_float64(result);
                     } else if matches!(kind, FloatUnaryOpKind::RoundToZero) {
                         // General case for trunc.
                         //
@@ -1820,77 +1719,144 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
                         //          -0 - temp2
 
                         rt::object!(
-                            Label<LabelBase<false, Float64>>,
-                            done = Label::<LabelBase<false, Float64>>::construct::<
-                                MachineLoweringReducer<
-                                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                                >,
-                                AssemblerBytecodeHandlerReducer,
-                            >(
-                                this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug()
+                            done = Label::<LabelBase<false, Float64>>::construct_graph_emitter_machine_lowering_reducer(
+                                self.p(),
+                                LabelBaseLikelyness::Unknown,
+                                SourceLocation::current_if_debug()
                             )
                         );
                         {
                             let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(0.0), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::None), &raw mut state) {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(input_f64)), BranchHint::False), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                let temp1 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(input_f64))), ConstOrV::<Float64, f64>::from_v(two_52));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::from_v(temp1)), BranchHint::None), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp1), ConstOrV::<Float64, f64>::new(1.0))));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(temp1));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                            }
-                            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            ) {
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::new(0.0)), BranchHint::False), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_or_equal_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(input_f64), ConstOrV::<Float64, f64>::from_v(minus_two_52)), BranchHint::False), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(input_f64));
-                                let temp1 =
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        ConstOrV::new(-0.0),
-                                        ConstOrV::<Float64, f64>::from_v(input_f64),
-                                    );
-                                let temp2 = AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_add_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(two_52), ConstOrV::<Float64, f64>::from_v(temp1))), ConstOrV::<Float64, f64>::from_v(two_52));
-                                {
-                                    let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConditionWithHint::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_less_than_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp1), ConstOrV::<Float64, f64>::from_v(temp2)), BranchHint::None), &raw mut state) {
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(-0.0), ConstOrV::<Float64, f64>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::from_v(temp2), ConstOrV::<Float64, f64>::new(1.0))))));
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), &raw mut state);
-                                    }
-                                    if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        &raw mut state,
-                                    ) {
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<_, *const TupleConstOrV<ConstOrV<Float64, f64>>, TupleV<V<Float64>>, TupleConstOrV<ConstOrV<Float64, f64>>, (), List1_2, List1_2>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleConstOrV::<ConstOrV<Float64, f64>>::new(AssemblerOpInterfaceBytecodeHandlerReducer::float64_sub_bytecode_handler_reducer(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), ConstOrV::<Float64, f64>::new(-0.0), ConstOrV::<Float64, f64>::from_v(temp2))));
-                                        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                            &raw mut state,
-                                        );
-                                    }
-                                    AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                        &raw mut state,
-                                    );
-                                }
-                                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                    &raw mut state,
+                            if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_if(
+                                    ConditionWithHint::new(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .float64_less_than(
+                                            <ConstOrV<Float64, f64>>::new(0.0),
+                                            <ConstOrV<Float64, f64>>::from_v(input_f64),
+                                        ),
+                                        BranchHint::None,
+                                    ),
+                                    state.p(),
+                                )
+                            {
+                                goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than_or_equal(<ConstOrV<Float64, f64>>::from_v(two_52), <ConstOrV<Float64, f64>>::from_v(input_f64)), BranchHint::False), done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                let temp1 = rt::base_after!(
+                                    self.asm(),
+                                    AssemblerData,
+                                    AssemblerOpInterfaceBytecodeHandlerReducer
+                                )
+                                .float64_sub(
+                                    ConstOrV::from_v(
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .float64_add(ConstOrV::from_v(two_52), ConstOrV::from_v(input_f64)),
+                                    ),
+                                    ConstOrV::from_v(two_52),
                                 );
+                                goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than(ConstOrV::from_v(input_f64), ConstOrV::from_v(temp1)), BranchHint::None), done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::from_v(temp1), <ConstOrV<Float64, f64>>::new(1.0)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                goto!(self, done, temp1, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .control_flow_helper_finish_if_block(state.p());
                             }
-                            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                                &raw mut state,
-                            );
+                            if rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind_else(state.p())
+                            {
+                                {
+                                    goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_equal(<ConstOrV<Float64, f64>>::from_v(input_f64), <ConstOrV<Float64, f64>>::new(0.0)), BranchHint::False), done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                    goto_if_2!(self, ConditionWithHint::new(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_less_than_or_equal(<ConstOrV<Float64, f64>>::from_v(input_f64), <ConstOrV<Float64, f64>>::from_v(minus_two_52)), BranchHint::False), done, input_f64, AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                    let temp1 = rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .float64_sub(<ConstOrV<Float64, f64>>::new(-0.0), ConstOrV::from_v(input_f64));
+                                    let temp2 = rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .float64_sub(
+                                        ConstOrV::from_v(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_add(ConstOrV::from_v(two_52), ConstOrV::from_v(temp1)),
+                                        ),
+                                        ConstOrV::from_v(two_52),
+                                    );
+                                    let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
+                                    if rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_bind_if(
+                                        ConditionWithHint::new(
+                                            rt::base_after!(
+                                                self.asm(),
+                                                AssemblerData,
+                                                AssemblerOpInterfaceBytecodeHandlerReducer
+                                            )
+                                            .float64_less_than(
+                                                <ConstOrV<Float64, f64>>::from_v(temp1),
+                                                <ConstOrV<Float64, f64>>::from_v(temp2),
+                                            ),
+                                            BranchHint::None,
+                                        ),
+                                        state.p(),
+                                    ) {
+                                        goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::new(-0.0), <ConstOrV<Float64, f64>>::from_v(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::from_v(temp2), <ConstOrV<Float64, f64>>::new(1.0)))), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .control_flow_helper_finish_if_block(state.p());
+                                    }
+                                    if rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_bind_else(state.p())
+                                    {
+                                        goto!(self, done, rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer).float64_sub(<ConstOrV<Float64, f64>>::new(-0.0), <ConstOrV<Float64, f64>>::from_v(temp2)), AssemblerOpInterfaceBytecodeHandlerReducer, ConstOrV<Float64, f64>);
+                                        rt::base_after!(
+                                            self.asm(),
+                                            AssemblerData,
+                                            AssemblerOpInterfaceBytecodeHandlerReducer
+                                        )
+                                        .control_flow_helper_finish_if_block(state.p());
+                                    }
+                                    rt::base_after!(
+                                        self.asm(),
+                                        AssemblerData,
+                                        AssemblerOpInterfaceBytecodeHandlerReducer
+                                    )
+                                    .control_flow_helper_end_if(state.p());
+                                }
+                                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                    .control_flow_helper_finish_if_block(state.p());
+                            }
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_end_if(state.p());
                         }
-                        let result = AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_float64(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            done,
-                            SourceLocation::current_if_debug(),
-                        )
-                        .parts()
-                        .1;
-                        return V::from_v(result);
+                        let result =
+                            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                                .control_flow_helper_bind(done, SourceLocation::current_if_debug())
+                                .parts()
+                                .1;
+                        return V::from_v_float64(result);
                     }
                     unreachable!();
                 }
@@ -1899,304 +1865,58 @@ impl MachineLoweringReducer<VariableReducer<EmitProjectionReducer<AssemblerOpInt
             }
         }
         V::from_op_index(UniformReducerAdapter::<AssemblerOpInterfaceBytecodeHandlerReducer>::reduce_float_unary_float(
-            this as *mut UniformReducerAdapter<AssemblerOpInterfaceBytecodeHandlerReducer>,
-            input,
-            kind,
-            rep,
+            self, input, kind, rep,
         ))
     }
 
+    /// Pass {bitfield} = {digit} = OpIndex::invalid() to construct the canonical
+    /// 0n BigInt.
     #[inline]
-    pub unsafe fn string_from_single_char_code(this: *mut Self, code: V<Word32>) -> V<String> {
-        rt::object!(
-            Label<LabelBase<false, String>>,
-            done = Label::<LabelBase<false, String>>::construct::<
-                MachineLoweringReducer<
-                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                >,
-                AssemblerBytecodeHandlerReducer,
-            >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
-        );
-        // Check if the {code} is a one byte character.
-        {
-            let mut state = rt::room!(ControlFlowHelperIfStateBytecodeHandlerReducer);
-            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_if(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                ConditionWithHint::new(
-                    AssemblerOpInterfaceBytecodeHandlerReducer::uint32_less_than_or_equal_bytecode_handler_reducer(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(code),
-                        ConstOrV::<Word32, u32>::new(String::MAX_ONE_BYTE_CHAR_CODE as u32),
-                    ),
-                    BranchHint::True,
-                ),
-                &raw mut state,
-            ) {
-                // Load the string for the {code} directly from the roots table.
-                let index = AssemblerOpInterfaceBytecodeHandlerReducer::change_uint32_to_uint_ptr(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    code,
-                );
-                let entry = V::<String>::from_op_index(
-                    AssemblerOpInterfaceBytecodeHandlerReducer::load_off_heap_optional_op_index(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        AssemblerOpInterfaceBytecodeHandlerReducer::load_root_register_number_builtins_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ),
-                        OptionalOpIndex::from_op_index(index.base),
-                        IsolateData::root_slot_offset(RootIndex::FIRST_SINGLE_CHARACTER_STRING),
-                        MemoryRepresentation::uncompressed_tagged_pointer(),
-                    ),
-                );
-                // Use the {entry} from the {table}.
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleV<V<String>>,
-                    TupleV<V<String>>,
-                    TupleV<V<String>>,
-                    (),
-                    (),
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::from_value(entry)
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    &raw mut state,
-                );
-            }
-            if AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind_else(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                &raw mut state,
-            ) {
-                let mut string = Self::allocate_seq_two_byte_string::<AssemblerBytecodeHandlerReducer, List1_2>(
-                    this,
-                    1,
-                    AllocationType::Young,
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::initialize_element(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    &raw mut string,
-                    &AccessBuilderTS::for_seq_two_byte_string_character(),
-                    ConstOrV::new(0),
-                    code,
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-                    _,
-                    *const TupleV<V<String>>,
-                    TupleV<V<String>>,
-                    TupleV<V<String>>,
-                    (),
-                    (),
-                    List1_2,
-                >(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    done,
-                    &TupleV::<V<String>>::from_value_2::<_, SeqTwoByteString>(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::finish_initialization_builtins_reducer(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            &raw mut string,
-                        ),
-                    ),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_finish_if_block(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    &raw mut state,
-                );
-            }
-            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_end_if(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                &raw mut state,
-            );
+    pub unsafe fn allocate_bigint(&self, bitfield: V<Word32>, digit: V<Word64>) -> V<BigInt> {
+        if self.asm().generating_unreachable_operations() {
+            return V::invalid();
         }
-        let result =
-            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBoolV<V<String>>, List1_2>(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                done,
-                SourceLocation::current_if_debug(),
-            )
-            .parts()
-            .1;
-        result
-    }
-
-    #[inline]
-    pub unsafe fn string_from_single_code_point(
-        this: *mut Self,
-        codepoint: V<Word32>,
-        encoding: UnicodeEncoding,
-    ) -> V<String> {
-        rt::object!(
-            Label<LabelBase<false, String>>,
-            done = Label::<LabelBase<false, String>>::construct::<
-                MachineLoweringReducer<
-                    VariableReducer<EmitProjectionReducer<AssemblerOpInterfaceBytecodeHandlerReducer>>,
-                >,
-                AssemblerBytecodeHandlerReducer,
-            >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
-        );
-        // Check if the input is a single code unit.
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-            _,
-            *const TupleV<V<String>>,
-            TupleV<V<String>>,
-            TupleV<V<String>>,
-            (),
-            (),
-            List1_2,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConditionWithHint::new(
-                AssemblerOpInterfaceBytecodeHandlerReducer::uint32_less_than_builtins_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(codepoint),
-                    ConstOrV::<Word32, u32>::new(0x10000),
-                ),
-                BranchHint::True,
+        // DCHECK(Is64());
+        // DCHECK_EQ(bitfield.valid(), digit.valid());
+        let map = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+            .heap_constant(self.factory.bigint_map());
+        let mut bigint = rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+            .allocate::<FreshlyAllocatedBigInt>(
+            ConstOrV::from_v(
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                    .int_ptr_constant(BigInt::size_for(if digit.valid() { 1i32 } else { 0i32 } as u32) as isize),
             ),
-            done,
-            &TupleV::from_value(Self::string_from_single_char_code(this, codepoint)),
-        );
-        let code: V<Word32> = match encoding {
-            UnicodeEncoding::UTF16 => codepoint,
-            UnicodeEncoding::UTF32 => {
-                // Convert UTF32 to UTF16 code units and store as a 32 bit word.
-                let lead_offset = AssemblerOpInterfaceBytecodeHandlerReducer::word32_constant_i32(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    0xD800 - (0x10000 >> 10),
-                );
-                // lead = (codepoint >> 10) + LEAD_OFFSET
-                let lead = AssemblerOpInterfaceBytecodeHandlerReducer::word32_add(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(
-                        AssemblerOpInterfaceBytecodeHandlerReducer::word32_shift_right_logical(
-                            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                            ConstOrV::<Word32, u32>::from_v(codepoint),
-                            ConstOrV::new(10),
-                        ),
-                    ),
-                    ConstOrV::<Word32, u32>::from_v(lead_offset),
-                );
-                // trail = (codepoint & 0x3FF) + 0xDC00
-                let trail = AssemblerOpInterfaceBytecodeHandlerReducer::word32_add(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word32_bitwise_and(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(codepoint),
-                        ConstOrV::new(0x3FF),
-                    )),
-                    ConstOrV::new(0xDC00),
-                );
-                AssemblerOpInterfaceBytecodeHandlerReducer::word32_bitwise_or(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    ConstOrV::<Word32, u32>::from_v(AssemblerOpInterfaceBytecodeHandlerReducer::word32_shift_left(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        ConstOrV::<Word32, u32>::from_v(trail),
-                        ConstOrV::new(16),
-                    )),
-                    ConstOrV::<Word32, u32>::from_v(lead),
-                )
-            }
-        };
-        let mut string = Self::allocate_seq_two_byte_string::<AssemblerBytecodeHandlerReducer, List1_2>(
-            this,
-            2,
             AllocationType::Young,
+            AllocationAlignment::TaggedAligned,
         );
-        // Write the code as a single 32-bit value by adapting the elements
-        // access to SeqTwoByteString characters.
-        let mut access = AccessBuilderTS::for_seq_two_byte_string_character();
-        access.machine_type = MachineType::Uint32();
-        AssemblerOpInterfaceBytecodeHandlerReducer::initialize_element(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            &raw mut string,
-            &raw const access,
-            ConstOrV::new(0),
-            code,
-        );
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-            _,
-            *const TupleV<V<String>>,
-            TupleV<V<String>>,
-            TupleV<V<String>>,
-            (),
-            (),
-            List1_2,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            done,
-            &TupleV::<V<String>>::from_value_2::<_, SeqTwoByteString>(
-                AssemblerOpInterfaceBytecodeHandlerReducer::finish_initialization_builtins_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    &raw mut string,
-                ),
-            ),
-        );
-        let result =
-            AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_bind::<_, TupleBoolV<V<String>>, List1_2>(
-                rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                done,
-                SourceLocation::current_if_debug(),
-            )
-            .parts()
-            .1;
-        result
-    }
-
-    #[inline]
-    pub unsafe fn tag_smi_or_overflow(
-        this: *mut Self,
-        input: V<Word32>,
-        overflow: *mut Label<LabelBase_2<false>>,
-        done: *mut Label<LabelBase<false, Number>>,
-    ) {
-        // DCHECK(smi_values_are31_bits());
-        // Check for overflow at the same time that we are smi tagging.
-        // Since smi tagging shifts left by one, it's the same as adding value
-        // twice.
-        let add = AssemblerOpInterfaceBytecodeHandlerReducer::int32_add_check_overflow_3::<(), (), (), (), ()>(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConstOrV::<Word32, u32>::from_v(input),
-            ConstOrV::<Word32, u32>::from_v(input),
-        );
-        let check = AssemblerOpInterfaceBytecodeHandlerReducer::projection_bytecode_handler_reducer_1(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            add,
-        );
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto_if::<
-            _,
-            tuple_0,
-            tuple_0,
-            tuple_0,
-            (),
-            (),
-            (),
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            ConditionWithHint::new(check, BranchHint::False),
-            overflow,
-            rt::zeroed!(tuple_0),
-        );
-        AssemblerOpInterfaceBytecodeHandlerReducer::control_flow_helper_goto::<
-            _,
-            *const TupleV<V<Number>>,
-            TupleV<V<Number>>,
-            TupleV<V<Number>>,
-            (),
-            (),
-            List1_2,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-            done,
-            &TupleV::<V<Number>>::from_value_2::<_, Smi>(
-                AssemblerOpInterfaceBytecodeHandlerReducer::bitcast_word32_to_smi_bytecode_handler_reducer(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    AssemblerOpInterfaceBytecodeHandlerReducer::projection_bytecode_handler_reducer_0(
-                        rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                        add,
-                    ),
-                ),
-            ),
-        );
+        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+            .initialize_field_field_access(
+                bigint.p(),
+                Ptr::to(&mut AccessBuilder::for_map(WriteBarrierKind::MapWriteBarrier, SharedFlag::new(false))),
+                V::from_v_map(map),
+            );
+        rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+            .initialize_field_field_access(
+                bigint.p(),
+                Ptr::to(&mut AccessBuilder::for_bigint_bitfield()),
+                V::from_v_word32_word_with_bits(if bitfield.valid() {
+                    bitfield
+                } else {
+                    rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                        .word32_constant(ZERO_BITFIELD)
+                }),
+            );
+        if digit.valid() {
+            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                .initialize_field_field_access(
+                    bigint.p(),
+                    Ptr::to(&mut AccessBuilder::for_bigint_least_significant_digit64()),
+                    V::from_v_word64_word_with_bits(digit),
+                );
+        }
+        V::cast(
+            rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceBytecodeHandlerReducer)
+                .finish_initialization(bigint.p()),
+        )
     }
 }

@@ -10,11 +10,9 @@ use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::src::base::bit_field::BitField;
 use crate::src::common::globals::ACQUIRE_LOAD;
-use crate::src::execution::isolate::Isolate;
-use crate::src::handles::handles::DirectHandle;
-use crate::src::heap::factory::Factory;
-use crate::src::objects::dictionary::{BaseNameDictionary, GlobalDictionary, GlobalDictionaryShape};
-use crate::src::objects::js_objects::{JSGlobalObject, JSObject};
+use crate::src::handles::handles::{DirectHandle, Handle};
+use crate::src::objects::dictionary::GlobalDictionary;
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::NONE;
@@ -26,9 +24,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,34 +35,25 @@ pub struct EnumIndexOverflowTestGlobalObjectTest {
     pub base: TestWithNativeContextAndZone,
 }
 
+rt::derives!(EnumIndexOverflowTestGlobalObjectTest, base: TestWithNativeContextAndZone);
+
 impl EnumIndexOverflowTestGlobalObjectTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let dictionary = DirectHandle::with_object(
-            JSGlobalObject::global_dictionary(
-                Isolate::global_object(TestWithNativeContext::isolate(this as *const TestWithNativeContext))
-                    .arrow()
-                    .arrow(),
-                ACQUIRE_LOAD,
-            ),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+    pub unsafe fn test_body(&self) {
+        let dictionary = <DirectHandle<GlobalDictionary>>::with_object(
+            TestWithNativeContext::isolate(self).global_object().global_dictionary(ACQUIRE_LOAD),
+            TestWithNativeContext::isolate(self),
         );
-        BaseNameDictionary::set_next_enumeration_index(
-            dictionary.arrow().arrow().arrow() as *mut BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape>,
-            BitField::<u32, 8, 23, u32>::MAX as i32,
-        );
-        let value = DirectHandle::<Object>::with_object_object(
+        dictionary.set_next_enumeration_index(BitField::<u32, 8, 23, u32>::MAX as i32);
+        let value = DirectHandle::<Object, Handle<Object>>::with_object_object(
             TaggedObject::from_tagged_impl(Smi::from_int(42).base),
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
+            TestWithNativeContext::isolate(self),
         );
-        let name = DirectHandle::<Name>::from_handle_string(Factory::internalize_utf8_string(
-            TestWithNativeContext::factory(this as *const TestWithNativeContext),
-            string_view::of(c"eeeee"),
-        ));
+        let name = <DirectHandle<Name>>::from_handle_string(
+            TestWithNativeContext::factory(self).internalize_utf8_string(string_view::of(c"eeeee")),
+        );
         JSObject::add_property(
-            TestWithNativeContext::isolate(this as *const TestWithNativeContext),
-            DirectHandle::from_handle_js_global_object(Isolate::global_object(TestWithNativeContext::isolate(
-                this as *const TestWithNativeContext,
-            ))),
+            TestWithNativeContext::isolate(self),
+            DirectHandle::from_handle_js_global_object(TestWithNativeContext::isolate(self).global_object()),
             name,
             value,
             NONE,
@@ -71,25 +61,24 @@ impl EnumIndexOverflowTestGlobalObjectTest {
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"EnumIndexOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"GlobalObject".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 15)).0, get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), 15), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".as_ptr(), 15), UniquePtrEnumIndexOverflowTestGlobalObjectTest::release(&mut rt::scoped(make_unique::<_, UniquePtrEnumIndexOverflowTestGlobalObjectTest>(TestFactoryImpl::<EnumIndexOverflowTestGlobalObjectTest>::new_enum_index_overflow_test_global_object_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"EnumIndexOverflowTest".p(), rt::zeroed!(allocator<i8>))).0), c"GlobalObject".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 15)).0), get_type_id_test_with_native_context_and_zone(), SuiteApiResolver::<TestWithNativeContextAndZone>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".p(), 15), SuiteApiResolver::<TestWithNativeContextAndZone>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-crbug-1056054-unittest.cc".p(), 15), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrEnumIndexOverflowTestGlobalObjectTest>(TestFactoryImpl::<EnumIndexOverflowTestGlobalObjectTest>::new_enum_index_overflow_test_global_object_test())).0).release().cast())
     };
 }
 
 impl EnumIndexOverflowTestGlobalObjectTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithNativeContextAndZone::construct(this as *mut TestWithNativeContextAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(ENUM_INDEX_OVERFLOW_TEST_GLOBAL_OBJECT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithNativeContextAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ENUM_INDEX_OVERFLOW_TEST_GLOBAL_OBJECT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithNativeContextAndZone::destroy(this as *mut TestWithNativeContextAndZone);
-    }
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -109,14 +98,17 @@ pub static ENUM_INDEX_OVERFLOW_TEST_GLOBAL_OBJECT_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: EnumIndexOverflowTestGlobalObjectTestVtable {
-        destroy: EnumIndexOverflowTestGlobalObjectTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            EnumIndexOverflowTestGlobalObjectTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: EnumIndexOverflowTestGlobalObjectTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

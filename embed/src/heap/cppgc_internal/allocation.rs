@@ -8,8 +8,8 @@
 use super::*;
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx(i0: usize, i1: usize, i2: usize) -> usize {
-    let r = MakeGarbageCollectedTraitInternal::allocate(i0 as *mut AllocationHandle, i1 as usize, i2 as u16);
-    r as usize
+    let r = MakeGarbageCollectedTraitInternal::allocate(Ptr::new(i0 as *mut AllocationHandle), i1 as usize, i2 as u16);
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t(
@@ -19,12 +19,12 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t
     i3: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_align_val_t(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as align_val_t,
         i3 as u16,
     );
-    r as usize
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_with_space_index(
@@ -34,12 +34,12 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_with_space_
     i3: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_with_space_index(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as u16,
         rt::from_c_words::<CustomSpaceIndex, 1>([i3]),
     );
-    r as usize
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t_with_space_index(
@@ -50,13 +50,13 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t
     i4: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_align_val_t_with_space_index(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as align_val_t,
         i3 as u16,
         rt::from_c_words::<CustomSpaceIndex, 1>([i4]),
     );
-    r as usize
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_with_mixin_tag(
@@ -65,12 +65,12 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_with_mixin_
     i2: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_with_mixin_tag(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as u16,
         rt::uninit::<MixinTag>(),
     );
-    r as usize
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t_with_mixin_tag(
@@ -80,13 +80,13 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t
     i3: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_align_val_t_with_mixin_tag(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as align_val_t,
         i3 as u16,
         rt::uninit::<MixinTag>(),
     );
-    r as usize
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_with_space_index_and_mixin_tag(
@@ -96,13 +96,13 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_with_space_
     i3: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_with_space_index_and_mixin_tag(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as u16,
         rt::from_c_words::<CustomSpaceIndex, 1>([i3]),
         rt::uninit::<MixinTag>(),
     );
-    r as usize
+    r.raw() as usize
 }
 
 pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t_with_space_index_and_mixin_tag(
@@ -113,12 +113,12 @@ pub unsafe fn make_garbage_collected_trait_internal_allocate_for_cxx_align_val_t
     i4: usize,
 ) -> usize {
     let r = MakeGarbageCollectedTraitInternal::allocate_align_val_t_with_space_index_and_mixin_tag(
-        i0 as *mut AllocationHandle,
+        Ptr::new(i0 as *mut AllocationHandle),
         i1 as usize,
         i2 as align_val_t,
         i3 as u16,
         rt::from_c_words::<CustomSpaceIndex, 1>([i4]),
         rt::uninit::<MixinTag>(),
     );
-    r as usize
+    r.raw() as usize
 }

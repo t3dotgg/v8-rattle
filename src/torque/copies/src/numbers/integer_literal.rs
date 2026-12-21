@@ -4,8 +4,8 @@
 //
 // From src/numbers/integer-literal.h
 
-use crate::lib::optional::{NULLOPT, optional};
 use crate::src::numbers::integer_literal::IntegerLiteral;
+use rt::{Place as _, Ptr, Text as _};
 
 impl IntegerLiteral {
     #[inline]
@@ -18,22 +18,6 @@ impl IntegerLiteral {
     pub unsafe fn is_representable_as_usize(self) -> bool {
         self.compare(Self::with_perform_dcheck_usize(usize::MIN, false)) >= 0
             && self.compare(Self::with_perform_dcheck_usize(usize::MAX, false)) <= 0
-    }
-
-    #[inline]
-    pub unsafe fn try_to_i32(self) -> optional<i32> {
-        if !self.is_representable_as_i32() {
-            return optional::<i32>::from_nullopt_t_nullopt_t(NULLOPT);
-        }
-        optional::from_value(self.to_i32())
-    }
-
-    #[inline]
-    pub unsafe fn try_to_usize(self) -> optional<usize> {
-        if !self.is_representable_as_usize() {
-            return optional::<usize>::from_nullopt_t_nullopt_t(NULLOPT);
-        }
-        optional::from_value(self.to_usize())
     }
 
     #[inline]

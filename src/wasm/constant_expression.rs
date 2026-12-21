@@ -4,17 +4,13 @@
 //
 // From src/wasm/constant-expression.cc, src/wasm/constant-expression.h
 
-use crate::lib::variant::{
-    UnionWasmValueMessageTemplate, __traits, get_mut_message_template, get_mut_wasm_value, holds_alternative, variant_2,
-};
+use crate::lib::variant::{UnionWasmValueMessageTemplate, __traits_2, get_mut_wasm_value_2, holds_alternative, variant_3};
 use crate::src::base::bit_field::{BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_30, BitField};
 use crate::src::base::logging::unreachable;
-use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0, FunctionSig};
+use crate::src::codegen::signature::{FixedSizeSignature, FixedSizeSignature0};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::cast;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Null;
@@ -24,13 +20,13 @@ use crate::src::wasm::function_body_decoder::FunctionBody;
 use crate::src::wasm::function_body_decoder_impl::{DecodingMode, WasmFullDecoder};
 use crate::src::wasm::module_instantiate::PrecreateExternal;
 use crate::src::wasm::value_type::{HeapType, ValueType};
-use crate::src::wasm::wasm_code_manager::NativeModule;
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
 use crate::src::wasm::wasm_limits::V8_MAX_WASM_MODULE_SIZE;
 use crate::src::wasm::wasm_module::{WasmModule, WireBytesRef};
 use crate::src::wasm::wasm_objects::{WasmNull, WasmTrustedInstanceData};
 use crate::src::wasm::wasm_value::WasmValue;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A representation of a constant expression. The most common expression types
 /// are hard-coded, while the rest are represented as a {WireBytesRef}.
@@ -91,7 +87,7 @@ impl ConstantExpression {
     #[inline]
     pub unsafe fn ref_null(type_: HeapType) -> Self {
         Self::with_bit_field(
-            BitField::<u32, 0, 32, usize>::encode::<{ BIT_FIELD_SHIFT_0 }>(type_.base.raw_bit_field())
+            BitField::<u32, 0, 32, usize>::encode::<{ BIT_FIELD_SHIFT_0 }>(type_.raw_bit_field())
                 | BitField::<ConstantExpressionKind, 60, 3, usize>::encode(ConstantExpressionKind::RefNull),
         )
     }
@@ -151,35 +147,37 @@ impl ConstantExpression {
 const _: () = assert!(size_of::<ConstantExpression>() <= 8);
 
 #[inline(always)]
-pub unsafe fn is_error(result: variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>) -> bool {
-    holds_alternative::<_, 1>(&raw const result)
+pub unsafe fn is_error(
+    result: variant_3<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
+) -> bool {
+    holds_alternative::<_, 1>(result.p())
 }
 
 #[inline(always)]
 pub unsafe fn to_error(
-    mut result: variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
+    mut result: variant_3<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
 ) -> MessageTemplate {
-    *get_mut_message_template(&raw mut result)
+    *get_mut_wasm_value_2::<MessageTemplate, _, 1>(result.p())
 }
 
 #[inline(always)]
 pub unsafe fn to_value(
-    mut result: variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
+    mut result: variant_3<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>,
 ) -> WasmValue {
-    *get_mut_wasm_value(&raw mut result)
+    *get_mut_wasm_value_2::<WasmValue, _, 0>(result.p())
 }
 
 impl ConstantExpression {
     // DCHECK_EQ(kind(), Kind::WireBytesRef);
-    pub unsafe fn wire_bytes_ref(this: *const Self) -> WireBytesRef {
+    pub unsafe fn wire_bytes_ref(&self) -> WireBytesRef {
         WireBytesRef::with_offset(
             BitField::<u32, 0, 30, usize>::decode::<{ BitField::<u32, 0, 30, usize>::MASK_U32 }, { BIT_FIELD_SHIFT_0 }>(
-                (*this).bit_field,
+                self.bit_field,
             ),
             BitField::<u32, 30, 30, usize>::decode::<
                 { BitField::<u32, 30, 30, usize>::MASK_U32 },
                 { BIT_FIELD_SHIFT_30 },
-            >((*this).bit_field),
+            >(self.bit_field),
         )
     }
 }
@@ -189,36 +187,31 @@ impl ConstantExpression {
 /// {MessageTemplate} if it fails.
 /// Resets {zone} so make sure it contains no useful data.
 pub unsafe fn evaluate_constant_expression(
-    zone: *mut Zone,
+    zone: Ptr<Zone>,
     expr: ConstantExpression,
     expected: ValueType,
-    mut module: *const WasmModule,
-    mut isolate: *mut Isolate,
+    mut module: Ptr<WasmModule>,
+    mut isolate: Ptr<Isolate>,
     mut trusted_instance_data: DirectHandle<WasmTrustedInstanceData>,
-) -> variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate> {
+) -> variant_3<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate> {
     match expr.kind() {
         ConstantExpressionKind::Empty => unreachable!(),
         ConstantExpressionKind::I32Const => {
             rt::local!(t = WasmValue::construct_from_i32(expr.i32_value()));
-            variant_2::<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value_move(t)
+            variant_3::<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value(t)
         }
         ConstantExpressionKind::RefNull => {
             rt::local!(
                 t = WasmValue::construct_with_ref(
-                    DirectHandle::<Object>::from_handle(if expected.base.use_wasm_null() {
-                        cast::<Object, WasmNull, _, Handle<Object>>(FactoryBase::<Factory>::wasm_null(
-                            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        ))
+                    DirectHandle::<Object, Handle<Object>>::from_handle(if expected.use_wasm_null() {
+                        cast::<Object, WasmNull, _, Handle<Object>>(isolate.factory().wasm_null())
                     } else {
-                        cast::<Object, Null, _, Handle<Object>>(FactoryBase::<Factory>::null_value(Isolate::factory(
-                            isolate,
-                        )
-                            as *mut FactoryBase<Factory>))
+                        cast::<Object, Null, _, Handle<Object>>(isolate.factory().null_value())
                     }),
-                    WasmModule::canonical_type(module, ValueType::ref_null(expr.type_()))
+                    module.canonical_type(ValueType::ref_null(expr.type_()))
                 )
             );
-            variant_2::<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value_move(t)
+            variant_3::<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value(t)
         }
         ConstantExpressionKind::RefFunc => {
             let index = expr.index();
@@ -228,53 +221,43 @@ pub unsafe fn evaluate_constant_expression(
                 index as i32,
                 PrecreateExternal::OnlyInternalFunction,
             );
-            {
-                rt::local!(
-                    t = WasmValue::construct_with_ref(
-                        DirectHandle::<Object>::from_direct_handle_wasm_func_ref(value),
-                        WasmModule::canonical_type(module, expected)
-                    )
-                );
-                variant_2::<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value_move(
-                    t,
+            rt::local!(
+                t = WasmValue::construct_with_ref(
+                    DirectHandle::<Object, Handle<Object>>::from_direct_handle_wasm_func_ref(value),
+                    module.canonical_type(expected)
                 )
-            }
+            );
+            variant_3::<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value(t)
         }
         ConstantExpressionKind::WireBytesRef => {
-            let ref_ = ConstantExpression::wire_bytes_ref(&raw const expr);
-            let module_bytes = NativeModule::wire_bytes(WasmTrustedInstanceData::native_module(
-                trusted_instance_data.arrow().arrow().arrow(),
-            ));
+            let ref_ = expr.wire_bytes_ref();
+            let module_bytes = trusted_instance_data.native_module().wire_bytes();
             let start = module_bytes.begin().offset(ref_.offset() as isize);
             let end = module_bytes.begin().offset(ref_.end_offset() as isize);
-            let mut sig = rt::room!(FixedSizeSignature<ValueType, 1, 0, 1>);
-            FixedSizeSignature0::returns(&raw mut sig, expected);
-            let body = FunctionBody::new(&raw mut sig as *const FunctionSig, ref_.offset(), start, end);
+            rt::local!(FixedSizeSignature<ValueType, 1, 0, 1>, mut sig = FixedSizeSignature0::<ValueType>::returns(expected));
+            let body = FunctionBody::new(sig.p().cast(), ref_.offset(), start, end);
             let mut detected = WasmDetectedFeatures::new();
-            let result: variant_2<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate> = {
+            let result: variant_3<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate> = {
                 // We need a scope for the decoder because its destructor resets some
                 // Zone elements, which has to be done before we reset the Zone
                 // afterwards.
                 // We use FullValidationTag so we do not have to create another template
                 // instance of WasmFullDecoder, which would cost us >50Kb binary code
                 // size.
-                rt::object!(WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>, decoder = <WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>>::construct(zone, module, WasmEnabledFeatures::all(), &raw mut detected, &raw const body, &raw mut module, &raw mut isolate, &raw mut trusted_instance_data));
-                <WasmFullDecoder<
-                    FullValidationTag,
-                    ConstantExpressionInterface,
-                    { DecodingMode::ConstantExpression as u32 },
-                    ConstantExpressionInterfaceValue,
-                >>::decode_function_body(decoder);
-                if ConstantExpressionInterface::has_error(WasmFullDecoder::interface(decoder)) {
-                    variant_2::<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::new::<
+                rt::object!(WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>, decoder = <WasmFullDecoder<FullValidationTag, ConstantExpressionInterface, { DecodingMode::ConstantExpression as u32 }, ConstantExpressionInterfaceValue>>::construct(zone, module, WasmEnabledFeatures::all(), detected.p(), body.p(), module.p(), isolate.p(), trusted_instance_data.p()));
+                decoder.decode_function_body();
+                if decoder.interface().has_error() {
+                    variant_3::<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::new::<
                         _,
                         MessageTemplate,
-                    >(ConstantExpressionInterface::error(WasmFullDecoder::interface(decoder)))
+                    >(decoder.interface().error())
                 } else {
-                    variant_2::<__traits<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value_move(&mut ConstantExpressionInterface::computed_value(WasmFullDecoder::interface(decoder)))
+                    variant_3::<__traits_2<WasmValue, MessageTemplate>, UnionWasmValueMessageTemplate>::from_wasm_value(
+                        Ptr::to(&mut decoder.interface().computed_value()),
+                    )
                 }
             };
-            Zone::reset(zone);
+            zone.reset();
             result
         }
     }

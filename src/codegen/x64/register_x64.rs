@@ -7,6 +7,7 @@
 use std::marker::PhantomData;
 use crate::src::codegen::register_base::{NUM_REGISTERS, New, RegisterBase};
 use crate::src::common::globals::AliasingKind;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,17 +48,19 @@ pub struct Register {
     pub base: RegisterBase<Register>,
 }
 
+rt::derives!(Register, base: RegisterBase<Register>);
+
 impl Register {
     #[inline]
-    pub unsafe fn is_byte_register(self) -> bool { self.base.code() <= 3 }
+    pub unsafe fn is_byte_register(self) -> bool { self.code() <= 3 }
 
     #[inline]
-    pub unsafe fn high_bit(self) -> i32 { self.base.code() as i32 >> 3 }
+    pub unsafe fn high_bit(self) -> i32 { self.code() as i32 >> 3 }
 
     /// Return the 3 low bits of the register code.  Used when encoding registers
     /// in modR/M, SIB, and opcode bytes.
     #[inline]
-    pub unsafe fn low_bits(self) -> i32 { (self.base.code() & 7) as i32 }
+    pub unsafe fn low_bits(self) -> i32 { (self.code() & 7) as i32 }
 
     #[inline]
     pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::new(code) } }
@@ -78,19 +81,19 @@ impl TaggedRegister {
     pub unsafe fn new(reg: Register) -> Self { Self { reg } }
 
     #[inline]
-    pub unsafe fn reg(this: *mut Self) -> Register { (*this).reg }
+    pub unsafe fn reg(&self) -> Register { self.reg }
 }
 
 const _: () = assert!(size_of::<Register>() <= size_of::<i32>(), "Register can efficiently be passed by value");
 
 /// Assign |source| value to |no_reg| and return the |source|'s previous value.
 #[inline]
-pub unsafe fn reassign_register<RegT: Copy>(source: *mut RegT) -> RegT
+pub unsafe fn reassign_register<RegT: Copy>(source: Ptr<RegT>) -> RegT
 where
     RegT: New,
 {
     let result = *source;
-    *source = RegisterBase::<RegT>::no_reg();
+    *source.m() = RegisterBase::<RegT>::no_reg();
     result
 }
 
@@ -167,21 +170,23 @@ pub struct XMMRegister {
     pub base: RegisterBase<XMMRegister>,
 }
 
+rt::derives!(XMMRegister, base: RegisterBase<XMMRegister>);
+
 impl XMMRegister {
     /// Return the fifth bit of the register code as a 0 or 1. Used together with
     /// high_bit() to encode xmm16-31 in the EVEX prefix.
     #[inline]
-    pub unsafe fn bit4(self) -> i32 { (self.base.code() as i32 >> 4) & 1 }
+    pub unsafe fn bit4(self) -> i32 { (self.code() as i32 >> 4) & 1 }
 
     /// Return the high bit of the register code as a 0 or 1.  Used often
     /// when constructing the REX prefix byte.
     #[inline]
-    pub unsafe fn high_bit(self) -> i32 { self.base.code() as i32 >> 3 }
+    pub unsafe fn high_bit(self) -> i32 { self.code() as i32 >> 3 }
 
     /// Return the 3 low bits of the register code.  Used when encoding registers
     /// in modR/M, SIB, and opcode bytes.
     #[inline]
-    pub unsafe fn low_bits(self) -> i32 { (self.base.code() & 7) as i32 }
+    pub unsafe fn low_bits(self) -> i32 { (self.code() & 7) as i32 }
 
     #[inline]
     pub unsafe fn new(code: i32) -> Self { Self { base: RegisterBase::new(code) } }
@@ -197,6 +202,8 @@ pub struct YMMRegister {
     pub base: XMMRegister,
 }
 
+rt::derives!(YMMRegister, base: XMMRegister);
+
 impl YMMRegister {
     #[inline]
     pub unsafe fn no_reg() -> Self { Self::new(RegisterBase::no_reg()) }
@@ -205,7 +212,7 @@ impl YMMRegister {
     pub unsafe fn from_code(code: i32) -> Self { Self::from_i32(code) }
 
     #[inline]
-    pub unsafe fn from_xmm(xmm: XMMRegister) -> Self { Self::from_i32(xmm.base.code() as i32) }
+    pub unsafe fn from_xmm(xmm: XMMRegister) -> Self { Self::from_i32(xmm.code() as i32) }
 
     #[inline]
     pub unsafe fn new(reg: XMMRegister) -> Self { Self { base: reg } }
@@ -282,91 +289,87 @@ pub const YMM9: YMMRegister = YMMRegister { base: XMM9 };
 
 /// Define {register_name} methods for the register types.
 #[inline]
-pub unsafe fn register_name(reg: Register) -> *const i8 {
+pub unsafe fn register_name(reg: Register) -> Ptr<i8> {
     // Define {register_name} methods for the register types.
     const { assert!(rt::len(REGISTER_NAME_NAMES.p()) == NUM_REGISTERS as usize) };
-    if reg.base.is_valid() {
-        *(REGISTER_NAME_NAMES.p() as *const *const i8).offset(reg.base.code() as isize)
-    } else {
-        c"invalid".as_ptr()
-    }
+    if reg.is_valid() { *REGISTER_NAME_NAMES.p().cast::<Ptr<i8>>().offset(reg.code() as isize) } else { c"invalid".p() }
 }
 
-pub static REGISTER_NAME_NAMES: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"rax".as_ptr(),
-    c"rcx".as_ptr(),
-    c"rdx".as_ptr(),
-    c"rbx".as_ptr(),
-    c"rsp".as_ptr(),
-    c"rbp".as_ptr(),
-    c"rsi".as_ptr(),
-    c"rdi".as_ptr(),
-    c"r8".as_ptr(),
-    c"r9".as_ptr(),
-    c"r10".as_ptr(),
-    c"r11".as_ptr(),
-    c"r12".as_ptr(),
-    c"r13".as_ptr(),
-    c"r14".as_ptr(),
-    c"r15".as_ptr(),
+pub static REGISTER_NAME_NAMES: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"rax".as_ptr()),
+    Ptr::new(c"rcx".as_ptr()),
+    Ptr::new(c"rdx".as_ptr()),
+    Ptr::new(c"rbx".as_ptr()),
+    Ptr::new(c"rsp".as_ptr()),
+    Ptr::new(c"rbp".as_ptr()),
+    Ptr::new(c"rsi".as_ptr()),
+    Ptr::new(c"rdi".as_ptr()),
+    Ptr::new(c"r8".as_ptr()),
+    Ptr::new(c"r9".as_ptr()),
+    Ptr::new(c"r10".as_ptr()),
+    Ptr::new(c"r11".as_ptr()),
+    Ptr::new(c"r12".as_ptr()),
+    Ptr::new(c"r13".as_ptr()),
+    Ptr::new(c"r14".as_ptr()),
+    Ptr::new(c"r15".as_ptr()),
 ]);
 
 #[inline]
-pub unsafe fn register_name_xmm_register(reg: XMMRegister) -> *const i8 {
+pub unsafe fn register_name_xmm_register(reg: XMMRegister) -> Ptr<i8> {
     const { assert!(rt::len(REGISTER_NAME_NAMES_2.p()) == NUM_REGISTERS as usize) };
-    if reg.base.is_valid() {
-        *(REGISTER_NAME_NAMES_2.p() as *const *const i8).offset(reg.base.code() as isize)
+    if reg.is_valid() {
+        *REGISTER_NAME_NAMES_2.p().cast::<Ptr<i8>>().offset(reg.code() as isize)
     } else {
-        c"invalid".as_ptr()
+        c"invalid".p()
     }
 }
 
-pub static REGISTER_NAME_NAMES_2: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"xmm0".as_ptr(),
-    c"xmm1".as_ptr(),
-    c"xmm2".as_ptr(),
-    c"xmm3".as_ptr(),
-    c"xmm4".as_ptr(),
-    c"xmm5".as_ptr(),
-    c"xmm6".as_ptr(),
-    c"xmm7".as_ptr(),
-    c"xmm8".as_ptr(),
-    c"xmm9".as_ptr(),
-    c"xmm10".as_ptr(),
-    c"xmm11".as_ptr(),
-    c"xmm12".as_ptr(),
-    c"xmm13".as_ptr(),
-    c"xmm14".as_ptr(),
-    c"xmm15".as_ptr(),
+pub static REGISTER_NAME_NAMES_2: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"xmm0".as_ptr()),
+    Ptr::new(c"xmm1".as_ptr()),
+    Ptr::new(c"xmm2".as_ptr()),
+    Ptr::new(c"xmm3".as_ptr()),
+    Ptr::new(c"xmm4".as_ptr()),
+    Ptr::new(c"xmm5".as_ptr()),
+    Ptr::new(c"xmm6".as_ptr()),
+    Ptr::new(c"xmm7".as_ptr()),
+    Ptr::new(c"xmm8".as_ptr()),
+    Ptr::new(c"xmm9".as_ptr()),
+    Ptr::new(c"xmm10".as_ptr()),
+    Ptr::new(c"xmm11".as_ptr()),
+    Ptr::new(c"xmm12".as_ptr()),
+    Ptr::new(c"xmm13".as_ptr()),
+    Ptr::new(c"xmm14".as_ptr()),
+    Ptr::new(c"xmm15".as_ptr()),
 ]);
 
 #[inline]
-pub unsafe fn register_name_ymm_register(reg: YMMRegister) -> *const i8 {
+pub unsafe fn register_name_ymm_register(reg: YMMRegister) -> Ptr<i8> {
     const { assert!(rt::len(REGISTER_NAME_NAMES_3.p()) == NUM_REGISTERS as usize) };
-    if reg.base.base.is_valid() {
-        *(REGISTER_NAME_NAMES_3.p() as *const *const i8).offset(reg.base.base.code() as isize)
+    if reg.is_valid() {
+        *REGISTER_NAME_NAMES_3.p().cast::<Ptr<i8>>().offset(reg.code() as isize)
     } else {
-        c"invalid".as_ptr()
+        c"invalid".p()
     }
 }
 
-pub static REGISTER_NAME_NAMES_3: rt::Const<[*const i8; 16]> = rt::Const::new([
-    c"ymm0".as_ptr(),
-    c"ymm1".as_ptr(),
-    c"ymm2".as_ptr(),
-    c"ymm3".as_ptr(),
-    c"ymm4".as_ptr(),
-    c"ymm5".as_ptr(),
-    c"ymm6".as_ptr(),
-    c"ymm7".as_ptr(),
-    c"ymm8".as_ptr(),
-    c"ymm9".as_ptr(),
-    c"ymm10".as_ptr(),
-    c"ymm11".as_ptr(),
-    c"ymm12".as_ptr(),
-    c"ymm13".as_ptr(),
-    c"ymm14".as_ptr(),
-    c"ymm15".as_ptr(),
+pub static REGISTER_NAME_NAMES_3: rt::Const<[Ptr<i8>; 16]> = rt::Const::new([
+    Ptr::new(c"ymm0".as_ptr()),
+    Ptr::new(c"ymm1".as_ptr()),
+    Ptr::new(c"ymm2".as_ptr()),
+    Ptr::new(c"ymm3".as_ptr()),
+    Ptr::new(c"ymm4".as_ptr()),
+    Ptr::new(c"ymm5".as_ptr()),
+    Ptr::new(c"ymm6".as_ptr()),
+    Ptr::new(c"ymm7".as_ptr()),
+    Ptr::new(c"ymm8".as_ptr()),
+    Ptr::new(c"ymm9".as_ptr()),
+    Ptr::new(c"ymm10".as_ptr()),
+    Ptr::new(c"ymm11".as_ptr()),
+    Ptr::new(c"ymm12".as_ptr()),
+    Ptr::new(c"ymm13".as_ptr()),
+    Ptr::new(c"ymm14".as_ptr()),
+    Ptr::new(c"ymm15".as_ptr()),
 ]);
 
 pub const RETURN_REGISTER0: Register = RAX;

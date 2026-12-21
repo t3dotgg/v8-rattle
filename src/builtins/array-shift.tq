@@ -22,8 +22,12 @@ macro TryFastArrayShift(implicit context: Context)(receiver: JSAny): JSAny
   const newLength = array.length - 1;
 
   // Check that we're not supposed to right-trim the backing store, as
-  // implemented in elements.cc:ElementsAccessorBase::SetLengthImpl.
-  if (Convert<intptr>(newLength + newLength + kMinAddedElementsCapacity) <
+  // implemented in elements.cc:ElementsAccessorBase::SetLengthImpl. That gives
+  // away the backing store of an array that gets empty, and the next push makes
+  // a new one. The one that the first push makes has kMinAddedElementsCapacity
+  // + 1 elements. It stays, or a queue that gets empty again and again would
+  // come here each time.
+  if (Convert<intptr>(newLength + newLength + kMinAddedElementsCapacity + 1) <
       array.elements.length_intptr) {
     goto Runtime;
   }

@@ -9,22 +9,53 @@
 //
 // From third_party/libc++/src/include/__type_traits/invoke.h
 
+use crate::experimental::redline::commands::minimize_command::{RunClosure, RunClosure_2, RunClosure_3, RunClosure_4};
+use crate::experimental::redline::commands::roundtrip_command::HarnessRunClosure;
+use crate::experimental::redline::commands::selftest_command::RunSelftestClosure;
 use crate::experimental::redline::commands::selftest_selection::UngeneratedKind;
-use crate::experimental::redline::core_::builder::{KnownKey, Variable};
-use crate::experimental::redline::core_::environment::BuiltinFunction;
-use crate::experimental::redline::core_::selection::ParamSpec;
-use crate::experimental::redline::engine::fuzzer::TargetFlagEntry;
-use crate::experimental::redline::fast::ast::Statement;
-use crate::experimental::redline::fast::scope::Binding;
-use crate::experimental::redline::generators::codegen::CodeGen;
-use crate::experimental::redline::generators::generator::GenContext;
-use crate::experimental::redline::generators::generators::CreateDefaultClosure;
+use crate::experimental::redline::commands::shell_command::{
+    ShellReduceClosure, ShellReduceClosure_2, ShellReduceClosure_3, ShellReduceClosure_4,
+};
+use crate::experimental::redline::core_::program::ScopesClosure;
+use crate::experimental::redline::engine::fuzzer::{FuzzOneClosure, LaunchClosure, ProcessCrashClosure, StartClosure};
+use crate::experimental::redline::exec::reprl::InitializeProcessOnceClosure;
+use crate::experimental::redline::generators::generator::Generator;
+use crate::experimental::redline::mutators::mutators::PickGeneratorClosure;
 use crate::lib::memory::allocator;
-use crate::lib::type_traits::InvokeVoidReturnWrapperVoid;
+use crate::lib::string::string;
 use crate::lib::vector::vector;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
-pub unsafe fn __invoke_str(__args: impl Fn(*const i8) -> bool + Copy, __args_2: *const i8) -> bool { __args(__args_2) }
+pub unsafe fn __invoke_run_closure_ref(__args: Ptr<RunClosure_2>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_run_closure_ref_2(__args: Ptr<RunClosure_4>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_run_closure_ref_3(__args: Ptr<RunClosure>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_run_closure_ref_4(__args: Ptr<RunClosure_3>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
+}
+
+#[inline]
+pub unsafe fn __invoke_run_closure(__args: Ptr<HarnessRunClosure>) { __args.call(); }
+
+#[inline]
+pub unsafe fn __invoke_run_selftest_closure(
+    ret: Ptr<vector<string, allocator<string>>>,
+    __args: Ptr<RunSelftestClosure>,
+) {
+    __args.call(ret);
+}
 
 #[inline]
 pub unsafe fn __invoke_ungenerated_kind(
@@ -35,90 +66,46 @@ pub unsafe fn __invoke_ungenerated_kind(
 }
 
 #[inline]
-pub unsafe fn __invoke_builtin_function(
-    __args: impl Fn(*const BuiltinFunction) -> bool + Copy,
-    __args_2: *mut BuiltinFunction,
-) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_reduce_closure(__args: Ptr<ShellReduceClosure>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_param_spec(
-    __args: impl Fn(*const ParamSpec) -> bool + Copy,
-    __args_2: *const ParamSpec,
-) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_reduce_closure_2(__args: Ptr<ShellReduceClosure_2>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_target_flag_entry(
-    __args: impl Fn(*const TargetFlagEntry, *const TargetFlagEntry) -> bool + Copy,
-    __args_2: *mut TargetFlagEntry,
-    __args_3: *mut TargetFlagEntry,
-) -> bool {
-    __args(__args_2, __args_3)
+pub unsafe fn __invoke_reduce_closure_3(__args: Ptr<ShellReduceClosure_4>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_binding(__args: impl Fn(*mut Binding) -> bool + Copy, __args_2: *mut Binding) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_reduce_closure_4(__args: Ptr<ShellReduceClosure_3>, __args_2: Ptr<string>) -> bool {
+    __args.call(__args_2)
 }
 
 #[inline]
-pub unsafe fn __invoke_variable(__args: impl Fn(*const Variable) -> bool + Copy, __args_2: *mut Variable) -> bool {
-    __args(__args_2)
+pub unsafe fn __invoke_scopes_closure(__args: Ptr<ScopesClosure>) { __args.call(); }
+
+#[inline]
+pub unsafe fn __invoke_start_closure(ret: Ptr<vector<string, allocator<string>>>, __args: Ptr<StartClosure>) {
+    __args.call(ret);
 }
 
 #[inline]
-pub unsafe fn __invoke_create_default_closure(
-    __args: *mut CreateDefaultClosure,
-    __args_2: *const i8,
-    __args_3: *const i8,
-    __args_4: f64,
-    __args_5: u32,
-    __args_6: Option<
-        unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<*mut Statement, allocator<*mut Statement>>) -> bool,
-    >,
-) {
-    CreateDefaultClosure::call(__args, __args_2, __args_3, __args_4, __args_5, __args_6);
-}
+pub unsafe fn __invoke_launch_closure(__args: Ptr<LaunchClosure>) { __args.call(); }
 
 #[inline]
-pub unsafe fn __invoke_known_key(__args: impl Fn(*const KnownKey) -> bool + Copy, __args_2: *mut KnownKey) -> bool {
-    __args(__args_2)
-}
+pub unsafe fn __invoke_process_crash_closure(__args: Ptr<ProcessCrashClosure>) -> bool { __args.call() }
 
 #[inline]
-pub unsafe fn __invoke_statement(__args: impl Fn(*mut Statement) -> bool + Copy, __args_2: *mut Statement) -> bool {
-    __args(__args_2)
-}
-
-impl InvokeVoidReturnWrapperVoid {
-    #[inline]
-    pub unsafe fn __call_str(
-        __args: *mut CreateDefaultClosure,
-        __args_2: *const i8,
-        __args_3: *const i8,
-        __args_4: f64,
-        __args_5: u32,
-        __args_6: Option<
-            unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<*mut Statement, allocator<*mut Statement>>) -> bool,
-        >,
-    ) {
-        __invoke_create_default_closure(__args, __args_2, __args_3, __args_4, __args_5, __args_6);
-    }
-}
+pub unsafe fn __invoke_fuzz_one_closure(__args: Ptr<FuzzOneClosure>) { __args.call(); }
 
 #[inline]
-pub unsafe fn __invoke_r(
-    __args: *mut CreateDefaultClosure,
-    __args_2: *const i8,
-    __args_3: *const i8,
-    __args_4: f64,
-    __args_5: u32,
-    __args_6: Option<
-        unsafe fn(*mut GenContext, *mut CodeGen, *mut vector<*mut Statement, allocator<*mut Statement>>) -> bool,
-    >,
-) {
-    InvokeVoidReturnWrapperVoid::__call_str(__args, __args_2, __args_3, __args_4, __args_5, __args_6);
+pub unsafe fn __invoke_initialize_process_once_closure(__args: Ptr<InitializeProcessOnceClosure>) { __args.call(); }
+
+#[inline]
+pub unsafe fn __invoke_pick_generator_closure(__args: Ptr<PickGeneratorClosure>, __args_2: Ptr<Generator>) -> bool {
+    __args.call(__args_2)
 }

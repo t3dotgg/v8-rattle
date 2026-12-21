@@ -5,6 +5,9 @@
 // From src/objects/function-kind.h
 
 use crate::src::base::bounds::is_in_range_function_kind;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]

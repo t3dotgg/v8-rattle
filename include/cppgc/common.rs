@@ -4,6 +4,8 @@
 //
 // From include/cppgc/common.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Indicator for the stack state of the embedder.
 #[repr(i32)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -31,10 +33,10 @@ impl EmbedderStackState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StackStartScope {
-    pub previous_stack_start: *mut rt::c_void,
+    pub previous_stack_start: Ptr<rt::c_void>,
 }
 
 impl rt::Destroy for StackStartScope {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StackStartScope) { StackStartScope::destroy(this) }
+    unsafe fn destroy(this: *mut StackStartScope) { StackStartScope::destroy(&*this) }
 }

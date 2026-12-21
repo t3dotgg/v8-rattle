@@ -5,16 +5,17 @@
 // From src/base/timezone-cache.h
 
 use std::ptr;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TimezoneCache {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl TimezoneCache {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(TIMEZONE_CACHE_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(TIMEZONE_CACHE_VTABLE)) } }
 }
 
 /// Time zone redetection indicator for Clear function.
@@ -37,15 +38,15 @@ pub enum TimezoneCacheTimeZoneDetection {
 impl TimezoneCache {
     /// Short name of the local timezone (e.g., EST)
     #[inline(always)]
-    pub unsafe fn local_timezone(this: *mut Self, time_ms: f64) -> *const i8 {
-        ((**(this as *const *const TimezoneCacheVtable)).local_timezone)(this, time_ms)
+    pub unsafe fn local_timezone(&self, time_ms: f64) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<TimezoneCacheVtable>>()).local_timezone)(self.p().raw(), time_ms))
     }
 
     /// https://tc39.es/ecma262/#sec-daylight-saving-time-adjustment
     /// Daylight Saving Time Adjustment
     #[inline(always)]
-    pub unsafe fn daylight_savings_offset(this: *mut Self, time_ms: f64) -> f64 {
-        ((**(this as *const *const TimezoneCacheVtable)).daylight_savings_offset)(this, time_ms)
+    pub unsafe fn daylight_savings_offset(&self, time_ms: f64) -> f64 {
+        ((*self.p().cast::<Ptr<TimezoneCacheVtable>>()).daylight_savings_offset)(self.p().raw(), time_ms)
     }
 
     /// https://tc39.es/ecma262/#sec-local-time-zone-adjustment
@@ -53,8 +54,8 @@ impl TimezoneCache {
     ///
     /// https://github.com/tc39/ecma262/pull/778
     #[inline(always)]
-    pub unsafe fn local_time_offset(this: *mut Self, time_ms: f64, is_utc: bool) -> f64 {
-        ((**(this as *const *const TimezoneCacheVtable)).local_time_offset)(this, time_ms, is_utc)
+    pub unsafe fn local_time_offset(&self, time_ms: f64, is_utc: bool) -> f64 {
+        ((*self.p().cast::<Ptr<TimezoneCacheVtable>>()).local_time_offset)(self.p().raw(), time_ms, is_utc)
     }
 }
 
@@ -71,16 +72,16 @@ impl TimezoneCacheTimeZoneDetection {
 impl TimezoneCache {
     /// Called when the local timezone changes
     #[inline(always)]
-    pub unsafe fn clear(this: *mut Self, time_zone_detection: TimezoneCacheTimeZoneDetection) {
-        ((**(this as *const *const TimezoneCacheVtable)).clear)(this, time_zone_detection as i32)
+    pub unsafe fn clear(&self, time_zone_detection: TimezoneCacheTimeZoneDetection) {
+        ((*self.p().cast::<Ptr<TimezoneCacheVtable>>()).clear)(self.p().raw(), time_zone_detection as i32)
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TimezoneCacheVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TimezoneCacheVtable>>()).delete)(self.p().raw()) }
 
     /// Called when tearing down the isolate
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 }
 
 #[repr(C)]
@@ -102,10 +103,10 @@ pub static TIMEZONE_CACHE_VTABLE: rt::Const<(rt::VTable<TimezoneCacheVtable>,)> 
         daylight_savings_offset: |p0, p1| rt::pure_virtual(),
         local_time_offset: |p0, p1, p2| rt::pure_virtual(),
         clear: |p0, p1| rt::pure_virtual(),
-        destroy: TimezoneCache::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TimezoneCache::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
     },
 },));

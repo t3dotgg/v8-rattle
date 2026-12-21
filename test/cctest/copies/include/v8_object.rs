@@ -4,7 +4,6 @@
 //
 // From include/v8-object.h
 
-use crate::include::v8_handle_base::IndirectHandleBase;
 use crate::include::v8_internal::{CppHeapPointerTagRange, Internals, ValueHelper};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_object::Object;
@@ -12,36 +11,27 @@ use crate::include::v8_persistent_handle::PersistentBase;
 use crate::include::v8_sandbox::{CppHeapPointerTag, read_cpp_heap_pointer_field};
 use crate::include::v8_traced_handle::BasicTracedReference;
 use crate::test_::cctest::test_api::TestGarbagedCollectedData;
+use rt::{Place as _, Ptr, Text as _};
 
 impl Object {
     #[inline(always)]
     pub unsafe fn get_pointer_from_internal_field_object(
-        isolate: *mut Isolate,
-        object: *const PersistentBase<Self>,
+        isolate: Ptr<Isolate>,
+        object: Ptr<PersistentBase<Self>>,
         index: i32,
         tag: CppHeapPointerTag,
-    ) -> *mut TestGarbagedCollectedData {
-        Self::get_pointer_from_internal_field(
-            IndirectHandleBase::value::<Self>(object as *const IndirectHandleBase),
-            isolate,
-            index,
-            tag,
-        )
+    ) -> Ptr<TestGarbagedCollectedData> {
+        object.value::<Self>().get_pointer_from_internal_field(isolate, index, tag)
     }
 
     #[inline(always)]
     pub unsafe fn get_pointer_from_internal_field_object_basic_traced_reference(
-        isolate: *mut Isolate,
-        object: *const BasicTracedReference<Self>,
+        isolate: Ptr<Isolate>,
+        object: Ptr<BasicTracedReference<Self>>,
         index: i32,
         tag: CppHeapPointerTag,
-    ) -> *mut TestGarbagedCollectedData {
-        Self::get_pointer_from_internal_field(
-            IndirectHandleBase::value::<Self>(&raw const (*object).base.base),
-            isolate,
-            index,
-            tag,
-        )
+    ) -> Ptr<TestGarbagedCollectedData> {
+        object.value::<Self>().get_pointer_from_internal_field(isolate, index, tag)
     }
 
     /// Sets a pointer to a GarbageCollected object in an internal field. To
@@ -49,12 +39,12 @@ impl Object {
     /// else leads to undefined behavior.
     #[inline]
     pub unsafe fn set_pointer_in_internal_field(
-        this: *mut Self,
+        &self,
         index: i32,
-        value: *mut TestGarbagedCollectedData,
+        value: Ptr<TestGarbagedCollectedData>,
         tag: CppHeapPointerTag,
     ) {
-        Self::set_pointer_in_internal_field_internal(this, index, value as *mut rt::c_void, tag);
+        self.set_pointer_in_internal_field_internal(index, value.cast(), tag);
     }
 
     /// Gets a pointer to a GarbageCollected object from an internal field. This
@@ -62,12 +52,12 @@ impl Object {
     /// leads to undefined behavior.
     #[inline(always)]
     pub unsafe fn get_pointer_from_internal_field(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         index: i32,
         tag: CppHeapPointerTag,
-    ) -> *mut TestGarbagedCollectedData {
-        let obj = ValueHelper::value_as_address(this);
+    ) -> Ptr<TestGarbagedCollectedData> {
+        let obj = ValueHelper::value_as_address(self.p());
         // Fast path: If the object is a plain JSObject, which is the common case, we
         // know where to find the internal fields and can return the value directly.
         let instance_type = Internals::get_instance_type(obj);
@@ -82,6 +72,6 @@ impl Object {
                 CppHeapPointerTagRange::with_last(tag, tag),
             );
         }
-        Self::slow_get_pointer_from_internal_field(this, isolate, index, tag) as *mut TestGarbagedCollectedData
+        self.slow_get_pointer_from_internal_field(isolate, index, tag).cast()
     }
 }

@@ -5,6 +5,7 @@
 // From third_party/partition_alloc/src/partition_alloc/internal_allocator_forward.h
 
 use std::marker::PhantomData;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A class that meets C++ named requirements, Allocator.
 #[repr(C)]

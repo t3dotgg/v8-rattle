@@ -5,13 +5,14 @@
 //! layout count OBJECT PROFILE NEW      puts a counter into each block of the functions that ran, by the profile
 //! layout plan OBJECT PROFILE COUNTS [STARTS]    prints the best order, as lines of a profile, from the sums of those counters. STARTS are the
 //!                                      sums of programs that only start and end: what these run lies together
-//! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE] OBJECT PROFILE NEW      puts the code into that order
-//! layout check NEW PROGRAM             fails unless each part of the code is where `apply` expected it to be
+//! layout apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE] [--constants=FILE] OBJECT PROFILE NEW      puts the code into that order
+//! layout check NEW PROGRAM             fails unless each part of the code is where `apply` expected it to be, and no variable is among what the program makes read-only
 //! layout unwind PROGRAM                adds tables by which debuggers and reports of crashes find the callers (unwind.rs). The last thing that is done to a program
 //!
 //! Functions with the same code are one before all of this (fold.rs), unless `apply` gets `--no-fold`, and `apply` makes the code that runs
 //! shorter (polish.rs), unless it gets `--no-polish`; with a number the functions from there on stay as they are (tools/layout/find.py).
-//! With `--frames`, what a compiler has said of the functions' frames for the same input, bytes that nobody uses go out of them (frame.rs).
+//! With `--frames`, what a compiler has said of the functions' frames for the same input, bytes that nobody uses go out of them (frame.rs), functions that are called run over parts of
+//! them (lift.rs), and calls that are the last thing a function does are jumps (last.rs).
 //! With `--thread`, where the C library's thread local `rt_r14` is, no function needs r14 or r15 any more (free.rs), and `check` does the
 //! rest of that in the finished program.
 //!
@@ -21,10 +22,12 @@
 //! is for the one that comes next in the source. Then follow lines `w SYMBOL`, the order of the functions' warm parts.
 
 mod code;
+mod constants;
 mod fold;
 mod frame;
 mod free;
 mod garbage;
+mod last;
 mod lift;
 mod object;
 mod plan;
@@ -33,9 +36,10 @@ mod unwind;
 
 use code::{COLD, COPY, Counters, DATA, Function, HOT, NUMBER, PARTS, TURNED, UNTESTED, WARM, study};
 use frame::Way;
+use constants::Constants;
 use object::{
-    Definition, FUNCTION, NEAR, Object, RUNTIME, Relocation, STATIC, SYSTEM_CALL, Symbol, THUNK, block_of, definitions, write_code,
-    write_zeros,
+    CONSTANT, Definition, FUNCTION, NEAR, Object, RUNTIME, Relocation, STATIC, SYSTEM_CALL, Symbol, THUNK, block_of, definitions, write_code,
+    write_page, write_zeros,
 };
 use std::collections::{HashMap, HashSet};
 
@@ -65,6 +69,11 @@ fn keep_all(targets: impl Iterator<Item = Symbol>) -> Vec<u8> {
     write_code(symbol, b"layout::keep_all", &[1], &vec![0; 4 * all.len()], &all, &mut out);
     block_of(&[&out])
 }
+
+/// Where the variables begin. Rattle's linker has one section for these and for the constants that hold addresses, such as tables of virtual functions, since a program writes the
+/// addresses at its start. It keeps the order of the object file. So `apply` puts the variables last, on pages of their own, and the program makes all before them read-only
+/// (rt/native/pointers.c), as the linkers of C do (RELRO). Which of the compiler's variables are constants says the source (constants.rs).
+const VARIABLES: (Symbol, &[u8]) = (Symbol { kind: STATIC, more: 0, id: (1 << 40) - 1 }, b"layout::variables");
 
 fn is_code(it: &Definition) -> bool {
     it.code.as_ref().is_some_and(|code| !code.0.is_empty())
@@ -383,7 +392,7 @@ impl Kept {
     }
 }
 
-fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>, way: fn(lift::Circles) -> Way) {
+fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: usize, thread: Option<i32>, mut maps: HashMap<u64, frame::Map>, way: fn(lift::Circles) -> Way, constants: &Constants) {
     let (file, profile) = (read(input), String::from_utf8(read(profile)).unwrap());
     let object = Object::read(&file);
     let mut wanted: HashMap<(u8, u64), usize> = HashMap::new();
@@ -579,15 +588,15 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
     let mut flag = None;
     for (i, all) in blocks.iter().enumerate() {
         let mut new: Vec<Option<Vec<u8>>> = vec![None; all.len()];
-        if let Some(thread) = thread {
+        if thread.is_some() || !maps.is_empty() {
             for (k, it) in all.iter().enumerate().filter(|it| moved[i] >> it.0 & 1 == 0) {
                 if matches!(it.symbol.kind, FUNCTION | THUNK) && is_code(it) {
                     let map = maps.get(&it.symbol.id).filter(|_| it.symbol.kind == FUNCTION);
-                    match free::free_definition(it, thread, |function| frames.shrink(function, map, it.name, &way, it.symbol.id)) {
+                    match free::free_definition(it, thread, untested, |function| frames.shrink(function, map, it.name, &way, it.symbol.id)) {
                         Some(freed) => new[k] = freed,
                         None => kept.add(it),
                     }
-                } else if it.name.ends_with(free::FLAG) {
+                } else if thread.is_some() && it.name.ends_with(free::FLAG) {
                     flag = Some((i, k));
                 }
             }
@@ -605,9 +614,30 @@ fn apply(input: &str, profile: &str, output: &str, is_folded: bool, polished: us
         new[blocks[i][k].data_at] = 2;
         out[first_of_rest + i] = block_of(&[&new]);
     }
+    let mut variables = vec![Vec::new()];
+    write_page(VARIABLES.0, VARIABLES.1, &[1], &mut variables[0]);
+    for (i, _) in blocks.iter().enumerate().filter(|it| it.1.iter().any(|it| it.is_variable)) {
+        let block = std::mem::take(&mut out[first_of_rest + i]);
+        let mut rest = Vec::new();
+        for it in definitions(&block) {
+            let mut whole = it.whole.to_vec();
+            if it.is_variable && !constants.has(it.name) {
+                variables.push(whole);
+                continue;
+            }
+            if it.is_variable {
+                whole[it.contents_at] = CONSTANT;
+            }
+            rest.push(whole);
+        }
+        if !rest.is_empty() {
+            out[first_of_rest + i] = block_of(&rest.iter().map(|it| &it[..]).collect::<Vec<_>>());
+        }
+    }
     out.retain(|it| !it.is_empty());
+    out.extend(variables.iter().map(|it| block_of(&[it])));
     // Each place depends on all those before it, so all of them have to stay.
-    out.push(keep_all(symbols.into_iter()));
+    out.push(keep_all(symbols.into_iter().chain([VARIABLES.0])));
     write(output, &object.write(&out));
     let [hot, hot_tables, warm, warm_tables, cold] = sizes;
     if thread.is_some() {
@@ -670,6 +700,25 @@ fn check(input: &str, path: &str) {
         count += 1;
     }
     eprintln!("layout: {count} parts of functions are where they should be");
+    // Two things may have one name, and what no code leads to isn't in the program.
+    let first = symbols.get(VARIABLES.1).expect("the program doesn't say where its variables are")[0];
+    assert!(first % 4096 == 0, "the variables don't begin with a page");
+    let mut sorts: HashMap<&[u8], u8> = HashMap::new();
+    for it in blocks.iter().flatten().filter(|it| it.symbol.kind == STATIC && it.name.contains(&b':')) {
+        *sorts.entry(it.name).or_default() |= if it.is_variable { 1 } else if it.pointers.is_empty() { 2 } else { 4 };
+    }
+    let (mut constants, mut variables) = (0, 0);
+    for (name, sort) in &sorts {
+        let addresses = symbols.get(name).map_or(&[][..], |it| it);
+        let (count, is_right) = match sort {
+            1 => (&mut variables, addresses.iter().all(|it| *it >= first)),
+            4 => (&mut constants, addresses.iter().all(|it| *it < first)),
+            _ => continue,
+        };
+        assert!(is_right, "{} is on the wrong side of the first variable", String::from_utf8_lossy(name));
+        *count += addresses.len();
+    }
+    eprintln!("layout: {constants} constants with addresses will be read-only, {variables} variables are behind them");
     let is_free = |it: &Definition| it.name.ends_with(free::FLAG) && it.data.first() == Some(&2);
     if !blocks.iter().flatten().any(is_free) {
         return;
@@ -713,17 +762,23 @@ fn main() {
     let thread = words.iter().find_map(|it| it.strip_prefix("--thread=")).map(|it| it.parse().unwrap());
     let frames = words.iter().find_map(|it| it.strip_prefix("--frames="));
     let maps = || frames.map_or_else(HashMap::new, |it| frame::Map::read_all(&String::from_utf8(read(it)).unwrap()));
-    let way: fn(lift::Circles) -> Way = if is_there("--garbage") { Way::Garbage } else if is_there("--no-lift") { |_| Way::Smaller } else { Way::Lifted };
+    let constants = words.iter().find_map(|it| it.strip_prefix("--constants=")).map_or_else(Constants::default, |it| Constants::read(&String::from_utf8(read(it)).unwrap()));
+    let way: fn(lift::Circles) -> Way = match () {
+        _ if is_there("--garbage") => Way::Garbage,
+        _ if is_there("--no-lift") => |_| Way::Smaller,
+        _ if is_there("--no-jumps") => |it| Way::Lifted(it, false),
+        _ => |it| Way::Lifted(it, true),
+    };
     let rest: Vec<&str> = words.iter().copied().filter(|it| !it.starts_with("--")).collect();
     match rest[..] {
         ["count", input, profile, output] => count(input, profile, output),
         ["plan", input, profile, counts] => plan(input, profile, counts, None),
         ["plan", input, profile, counts, starts] => plan(input, profile, counts, Some(starts)),
-        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps(), way),
+        ["apply", input, profile, output] => apply(input, profile, output, !is_there("--no-fold"), polished, thread, maps(), way, &constants),
         ["check", input, program] => check(input, program),
         ["unwind", program] => eprintln!("{}", unwind::add(program)),
         _ => {
-            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE [--no-lift | --garbage]] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM, layout unwind PROGRAM");
+            eprintln!("usage: layout count|apply [--no-fold] [--no-polish[=NUMBER]] [--thread=DISTANCE] [--frames=FILE [--no-lift | --no-jumps | --garbage]] [--constants=FILE] OBJECT PROFILE NEW, layout plan OBJECT PROFILE COUNTS [STARTS], layout check NEW PROGRAM, layout unwind PROGRAM");
             std::process::exit(2);
         }
     }

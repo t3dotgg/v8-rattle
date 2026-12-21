@@ -7,10 +7,11 @@
 use crate::instance_types;
 use crate::lib::ostream::{ostream, print_str};
 use crate::src::base::logging::unreachable;
-use crate::src::compiler::heap_refs::{HeapObjectRef, HoleType, MapRef, ObjectRef};
+use crate::src::compiler::heap_refs::{HoleType, MapRef, ObjectRef};
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::operator::OpShl;
 use crate::src::copies::base::bits::{clear_lsb, count_trailing_zeros_non_zero_u32};
+use rt::{Place as _, Ptr, Text as _};
 
 pub type NodeType = u32;
 pub mod node_type {
@@ -134,119 +135,123 @@ pub unsafe fn node_type_may_be_null_or_undefined(type_: NodeType) -> bool {
     (type_ & node_type::NULL_OR_UNDEFINED) != 0
 }
 
-pub unsafe fn static_type_for_map(map: MapRef, broker: *mut JSHeapBroker) -> NodeType {
-    if MapRef::is_heap_number_map(&raw const map) {
+pub unsafe fn static_type_for_map(map: MapRef, broker: Ptr<JSHeapBroker>) -> NodeType {
+    if map.is_heap_number_map() {
         return node_type::HEAP_NUMBER;
     }
-    if MapRef::is_string_map(&raw const map) {
-        if MapRef::is_internalized_string_map(&raw const map) {
+    // The box of a double field in an object literal. It becomes a HeapNumber
+    // when the field gets its value, and a type has to hold as long as an object
+    // lives.
+    if map.equals(broker.uninitialized_heap_number_map().base.base) {
+        return node_type::ANY_HEAP_OBJECT;
+    }
+    if map.is_string_map() {
+        if map.is_internalized_string_map() {
             return node_type::INTERNALIZED_STRING;
         }
         return node_type::STRING;
     }
-    if MapRef::is_string_wrapper_map(&raw const map) {
+    if map.is_string_wrapper_map() {
         return node_type::STRING_WRAPPER;
     }
-    if MapRef::is_symbol_map(&raw const map) {
+    if map.is_symbol_map() {
         return node_type::SYMBOL;
     }
-    if MapRef::is_bigint_map(&raw const map) {
+    if map.is_bigint_map() {
         return node_type::BIGINT;
     }
-    if MapRef::is_boolean_map(&raw const map, broker) {
+    if map.is_boolean_map(broker) {
         return node_type::BOOLEAN;
     }
-    if MapRef::is_null_map(&raw const map, broker) {
+    if map.is_null_map(broker) {
         return node_type::NULL;
     }
-    if MapRef::is_undefined_map(&raw const map, broker) {
+    if map.is_undefined_map(broker) {
         return node_type::UNDEFINED;
     }
-    rt::dcheck!(!MapRef::is_oddball_map(&raw const map));
-    if MapRef::is_context_map(&raw const map) {
+    rt::dcheck!(!map.is_oddball_map());
+    if map.is_context_map() {
         return node_type::CONTEXT;
     }
-    if MapRef::is_js_array_map(&raw const map) {
+    if map.is_js_array_map() {
         return node_type::JS_ARRAY;
     }
-    if MapRef::is_js_function_map(&raw const map) {
+    if map.is_js_function_map() {
         return node_type::JS_FUNCTION;
     }
-    if MapRef::is_callable(&raw const map) {
+    if map.is_callable() {
         return node_type::CALLABLE;
     }
-    if MapRef::is_js_data_view_map(&raw const map) {
+    if map.is_js_data_view_map() {
         return node_type::JS_DATA_VIEW;
     }
-    if MapRef::instance_type(&raw const map) == instance_types::JS_GENERATOR_OBJECT_TYPE {
+    if map.instance_type() == instance_types::JS_GENERATOR_OBJECT_TYPE {
         return node_type::JS_GENERATOR_OBJECT;
     }
-    if MapRef::is_js_receiver_map(&raw const map) {
+    if map.is_js_receiver_map() {
         // JSReceiver but not any of the above.
         return node_type::OTHER_JS_RECEIVER;
     }
     node_type::OTHER_HEAP_OBJECT
 }
 
-pub unsafe fn static_type_for_constant(broker: *mut JSHeapBroker, ref_: ObjectRef) -> NodeType {
-    if ObjectRef::is_smi(&raw const ref_) {
+pub unsafe fn static_type_for_constant(broker: Ptr<JSHeapBroker>, ref_: ObjectRef) -> NodeType {
+    if ref_.is_smi() {
         return node_type::SMI;
     }
-    if !matches!(ObjectRef::hole_type(&raw const ref_), HoleType::None) {
+    if !matches!(ref_.hole_type(), HoleType::None) {
         return node_type::OTHER_HEAP_OBJECT;
     }
-    let type_ = static_type_for_map(HeapObjectRef::map(&ObjectRef::as_heap_object(&raw const ref_), broker), broker);
+    let type_ = static_type_for_map(ref_.as_heap_object().map(broker), broker);
     rt::dcheck!(!is_empty_node_type(type_));
     type_
 }
 
-pub unsafe fn is_instance_of_leaf_node_type(map: MapRef, type_: NodeType, broker: *mut JSHeapBroker) -> bool {
+pub unsafe fn is_instance_of_leaf_node_type(map: MapRef, type_: NodeType, broker: Ptr<JSHeapBroker>) -> bool {
     match type_ {
         node_type::SMI => false,
-        node_type::HEAP_NUMBER => MapRef::is_heap_number_map(&raw const map),
-        node_type::NULL => MapRef::is_null_map(&raw const map, broker),
-        node_type::UNDEFINED => MapRef::is_undefined_map(&raw const map, broker),
-        node_type::BOOLEAN => MapRef::is_boolean_map(&raw const map, broker),
-        node_type::SYMBOL => MapRef::is_symbol_map(&raw const map),
-        node_type::BIGINT => MapRef::is_bigint_map(&raw const map),
-        node_type::INTERNALIZED_STRING => MapRef::is_internalized_string_map(&raw const map),
+        node_type::HEAP_NUMBER => map.is_heap_number_map(),
+        node_type::NULL => map.is_null_map(broker),
+        node_type::UNDEFINED => map.is_undefined_map(broker),
+        node_type::BOOLEAN => map.is_boolean_map(broker),
+        node_type::SYMBOL => map.is_symbol_map(),
+        node_type::BIGINT => map.is_bigint_map(),
+        node_type::INTERNALIZED_STRING => map.is_internalized_string_map(),
         node_type::OTHER_STRING => {
             // This doesn't exclude other string leaf types, which means one should
             // never test for this node type alone.
-            MapRef::is_string_map(&raw const map)
+            map.is_string_map()
         }
-        node_type::STRING_WRAPPER => MapRef::is_string_wrapper_map(&raw const map),
-        node_type::CONTEXT => MapRef::is_context_map(&raw const map),
-        node_type::JS_ARRAY => MapRef::is_js_array_map(&raw const map),
-        node_type::JS_FUNCTION => MapRef::is_js_function_map(&raw const map),
-        node_type::CALLABLE => MapRef::is_callable(&raw const map),
-        node_type::OTHER_CALLABLE => MapRef::is_callable(&raw const map) && !MapRef::is_js_function_map(&raw const map),
-        node_type::JS_DATA_VIEW => MapRef::is_js_data_view_map(&raw const map),
-        node_type::JS_GENERATOR_OBJECT => {
-            MapRef::instance_type(&raw const map) == instance_types::JS_GENERATOR_OBJECT_TYPE
-        }
+        node_type::STRING_WRAPPER => map.is_string_wrapper_map(),
+        node_type::CONTEXT => map.is_context_map(),
+        node_type::JS_ARRAY => map.is_js_array_map(),
+        node_type::JS_FUNCTION => map.is_js_function_map(),
+        node_type::CALLABLE => map.is_callable(),
+        node_type::OTHER_CALLABLE => map.is_callable() && !map.is_js_function_map(),
+        node_type::JS_DATA_VIEW => map.is_js_data_view_map(),
+        node_type::JS_GENERATOR_OBJECT => map.instance_type() == instance_types::JS_GENERATOR_OBJECT_TYPE,
         node_type::OTHER_JS_RECEIVER => {
-            MapRef::is_js_receiver_map(&raw const map)
-                && !MapRef::is_js_array_map(&raw const map)
-                && !MapRef::is_callable(&raw const map)
-                && !MapRef::is_string_wrapper_map(&raw const map)
-                && !MapRef::is_js_data_view_map(&raw const map)
-                && MapRef::instance_type(&raw const map) != instance_types::JS_GENERATOR_OBJECT_TYPE
+            map.is_js_receiver_map()
+                && !map.is_js_array_map()
+                && !map.is_callable()
+                && !map.is_string_wrapper_map()
+                && !map.is_js_data_view_map()
+                && map.instance_type() != instance_types::JS_GENERATOR_OBJECT_TYPE
         }
         node_type::OTHER_HEAP_OBJECT => {
-            !MapRef::is_heap_number_map(&raw const map)
-                && !MapRef::is_oddball_map(&raw const map)
-                && !MapRef::is_context_map(&raw const map)
-                && !MapRef::is_symbol_map(&raw const map)
-                && !MapRef::is_string_map(&raw const map)
-                && !MapRef::is_js_receiver_map(&raw const map)
-                && !MapRef::is_bigint_map(&raw const map)
+            !map.is_heap_number_map()
+                && !map.is_oddball_map()
+                && !map.is_context_map()
+                && !map.is_symbol_map()
+                && !map.is_string_map()
+                && !map.is_js_receiver_map()
+                && !map.is_bigint_map()
         }
         _ => unreachable!(),
     }
 }
 
-pub unsafe fn is_instance_of_node_type(map: MapRef, type_: NodeType, broker: *mut JSHeapBroker) -> bool {
+pub unsafe fn is_instance_of_node_type(map: MapRef, type_: NodeType, broker: Ptr<JSHeapBroker>) -> bool {
     rt::dcheck!(!node_type_is_never_standalone(type_));
     // Early return for any heap object.
     if node_type_is(node_type::ANY_HEAP_OBJECT, type_, NodeTypeIsVariant::AllowNone) {
@@ -267,184 +272,184 @@ pub unsafe fn is_instance_of_node_type(map: MapRef, type_: NodeType, broker: *mu
     false
 }
 
-pub unsafe fn print_node_type(out: *mut ostream, type_: *const NodeType) -> *mut ostream {
+pub unsafe fn print_node_type(out: Ptr<ostream>, type_: Ptr<NodeType>) -> Ptr<ostream> {
     if is_empty_node_type(*type_) {
-        print_str(out, c"Empty".as_ptr());
+        print_str(out, c"Empty".p());
         return out;
     }
     match *type_ {
         node_type::SMI => {
-            print_str(out, c"Smi".as_ptr());
+            print_str(out, c"Smi".p());
         }
         node_type::HEAP_NUMBER => {
-            print_str(out, c"HeapNumber".as_ptr());
+            print_str(out, c"HeapNumber".p());
         }
         node_type::NULL => {
-            print_str(out, c"Null".as_ptr());
+            print_str(out, c"Null".p());
         }
         node_type::UNDEFINED => {
-            print_str(out, c"Undefined".as_ptr());
+            print_str(out, c"Undefined".p());
         }
         node_type::BOOLEAN => {
-            print_str(out, c"Boolean".as_ptr());
+            print_str(out, c"Boolean".p());
         }
         node_type::SYMBOL => {
-            print_str(out, c"Symbol".as_ptr());
+            print_str(out, c"Symbol".p());
         }
         node_type::INTERNALIZED_STRING => {
-            print_str(out, c"InternalizedString".as_ptr());
+            print_str(out, c"InternalizedString".p());
         }
         node_type::OTHER_STRING => {
-            print_str(out, c"OtherString".as_ptr());
+            print_str(out, c"OtherString".p());
         }
         node_type::CONTEXT => {
-            print_str(out, c"Context".as_ptr());
+            print_str(out, c"Context".p());
         }
         node_type::STRING_WRAPPER => {
-            print_str(out, c"StringWrapper".as_ptr());
+            print_str(out, c"StringWrapper".p());
         }
         node_type::JS_ARRAY => {
-            print_str(out, c"JSArray".as_ptr());
+            print_str(out, c"JSArray".p());
         }
         node_type::JS_FUNCTION => {
-            print_str(out, c"JSFunction".as_ptr());
+            print_str(out, c"JSFunction".p());
         }
         node_type::OTHER_CALLABLE => {
-            print_str(out, c"OtherCallable".as_ptr());
+            print_str(out, c"OtherCallable".p());
         }
         node_type::JS_DATA_VIEW => {
-            print_str(out, c"JSDataView".as_ptr());
+            print_str(out, c"JSDataView".p());
         }
         node_type::JS_GENERATOR_OBJECT => {
-            print_str(out, c"JSGeneratorObject".as_ptr());
+            print_str(out, c"JSGeneratorObject".p());
         }
         node_type::OTHER_HEAP_OBJECT => {
-            print_str(out, c"OtherHeapObject".as_ptr());
+            print_str(out, c"OtherHeapObject".p());
         }
         node_type::OTHER_JS_RECEIVER => {
-            print_str(out, c"OtherJSReceiver".as_ptr());
+            print_str(out, c"OtherJSReceiver".p());
         }
         node_type::BIGINT => {
-            print_str(out, c"BigInt".as_ptr());
+            print_str(out, c"BigInt".p());
         }
         node_type::UNKNOWN => {
-            print_str(out, c"Unknown".as_ptr());
+            print_str(out, c"Unknown".p());
         }
         node_type::NONE => {
-            print_str(out, c"None".as_ptr());
+            print_str(out, c"None".p());
         }
         node_type::CALLABLE => {
-            print_str(out, c"Callable".as_ptr());
+            print_str(out, c"Callable".p());
         }
         node_type::NULL_OR_UNDEFINED => {
-            print_str(out, c"NullOrUndefined".as_ptr());
+            print_str(out, c"NullOrUndefined".p());
         }
         node_type::ODDBALL => {
-            print_str(out, c"Oddball".as_ptr());
+            print_str(out, c"Oddball".p());
         }
         node_type::NUMBER => {
-            print_str(out, c"Number".as_ptr());
+            print_str(out, c"Number".p());
         }
         node_type::NUMERIC => {
-            print_str(out, c"Numeric".as_ptr());
+            print_str(out, c"Numeric".p());
         }
         node_type::NUMBER_OR_BOOLEAN => {
-            print_str(out, c"NumberOrBoolean".as_ptr());
+            print_str(out, c"NumberOrBoolean".p());
         }
         node_type::NUMBER_OR_UNDEFINED => {
-            print_str(out, c"NumberOrUndefined".as_ptr());
+            print_str(out, c"NumberOrUndefined".p());
         }
         node_type::NUMBER_OR_ODDBALL => {
-            print_str(out, c"NumberOrOddball".as_ptr());
+            print_str(out, c"NumberOrOddball".p());
         }
         node_type::STRING => {
-            print_str(out, c"String".as_ptr());
+            print_str(out, c"String".p());
         }
         node_type::STRING_OR_STRING_WRAPPER => {
-            print_str(out, c"StringOrStringWrapper".as_ptr());
+            print_str(out, c"StringOrStringWrapper".p());
         }
         node_type::STRING_OR_ODDBALL => {
-            print_str(out, c"StringOrOddball".as_ptr());
+            print_str(out, c"StringOrOddball".p());
         }
         node_type::NAME => {
-            print_str(out, c"Name".as_ptr());
+            print_str(out, c"Name".p());
         }
         node_type::JS_PRIMITIVE => {
-            print_str(out, c"JSPrimitive".as_ptr());
+            print_str(out, c"JSPrimitive".p());
         }
         node_type::JS_RECEIVER => {
-            print_str(out, c"JSReceiver".as_ptr());
+            print_str(out, c"JSReceiver".p());
         }
         node_type::JS_RECEIVER_OR_NULL => {
-            print_str(out, c"JSReceiverOrNull".as_ptr());
+            print_str(out, c"JSReceiverOrNull".p());
         }
         node_type::JS_RECEIVER_OR_NULL_OR_UNDEFINED => {
-            print_str(out, c"JSReceiverOrNullOrUndefined".as_ptr());
+            print_str(out, c"JSReceiverOrNullOrUndefined".p());
         }
         node_type::NOT_UNDETECTABLE => {
-            print_str(out, c"NotUndetectable".as_ptr());
+            print_str(out, c"NotUndetectable".p());
         }
         node_type::ANY_HEAP_OBJECT => {
-            print_str(out, c"AnyHeapObject".as_ptr());
+            print_str(out, c"AnyHeapObject".p());
         }
         _ => {
             if node_type_can_be_for_printing(*type_, node_type::SMI) {
-                print_str(out, c"Smi|".as_ptr());
+                print_str(out, c"Smi|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::HEAP_NUMBER) {
-                print_str(out, c"HeapNumber|".as_ptr());
+                print_str(out, c"HeapNumber|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::NULL) {
-                print_str(out, c"Null|".as_ptr());
+                print_str(out, c"Null|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::UNDEFINED) {
-                print_str(out, c"Undefined|".as_ptr());
+                print_str(out, c"Undefined|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::BOOLEAN) {
-                print_str(out, c"Boolean|".as_ptr());
+                print_str(out, c"Boolean|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::SYMBOL) {
-                print_str(out, c"Symbol|".as_ptr());
+                print_str(out, c"Symbol|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::INTERNALIZED_STRING) {
-                print_str(out, c"InternalizedString|".as_ptr());
+                print_str(out, c"InternalizedString|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::OTHER_STRING) {
-                print_str(out, c"OtherString|".as_ptr());
+                print_str(out, c"OtherString|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::CONTEXT) {
-                print_str(out, c"Context|".as_ptr());
+                print_str(out, c"Context|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::STRING_WRAPPER) {
-                print_str(out, c"StringWrapper|".as_ptr());
+                print_str(out, c"StringWrapper|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::JS_ARRAY) {
-                print_str(out, c"JSArray|".as_ptr());
+                print_str(out, c"JSArray|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::JS_FUNCTION) {
-                print_str(out, c"JSFunction|".as_ptr());
+                print_str(out, c"JSFunction|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::OTHER_CALLABLE) {
-                print_str(out, c"OtherCallable|".as_ptr());
+                print_str(out, c"OtherCallable|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::JS_DATA_VIEW) {
-                print_str(out, c"JSDataView|".as_ptr());
+                print_str(out, c"JSDataView|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::JS_GENERATOR_OBJECT) {
-                print_str(out, c"JSGeneratorObject|".as_ptr());
+                print_str(out, c"JSGeneratorObject|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::OTHER_HEAP_OBJECT) {
-                print_str(out, c"OtherHeapObject|".as_ptr());
+                print_str(out, c"OtherHeapObject|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::OTHER_JS_RECEIVER) {
-                print_str(out, c"OtherJSReceiver|".as_ptr());
+                print_str(out, c"OtherJSReceiver|".p());
             }
             if node_type_can_be_for_printing(*type_, node_type::BIGINT) {
-                print_str(out, c"BigInt|".as_ptr());
+                print_str(out, c"BigInt|".p());
             }
         }
     }
     out
 }
 
-rt::forward!(*mut ostream as OpShl<*const NodeType>: op_shl(out: Self, type_: *const NodeType) -> Self = print_node_type);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<NodeType>>: op_shl(out: Self, type_: Ptr<NodeType>) -> Self = print_node_type);

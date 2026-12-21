@@ -18,6 +18,7 @@ use crate::lib::absl::time::time::Duration;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::test_::unittests::copies::lib::absl::time::time::absl_stringify_2;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,15 +31,15 @@ impl StringifySink {
     pub unsafe fn new() -> Self { Self { buffer: string::new() } }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { string::destroy(&raw mut (*this).buffer); }
+    pub unsafe fn destroy(&self) { self.buffer.destroy(); }
 }
 
 impl rt::Destroy for StringifySink {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StringifySink) { StringifySink::destroy(this) }
+    unsafe fn destroy(this: *mut StringifySink) { StringifySink::destroy(&*this) }
 }
 
-pub unsafe fn extract_stringification(sink: *mut StringifySink, v: Duration) -> string_view {
+pub unsafe fn extract_stringification(sink: Ptr<StringifySink>, v: Duration) -> string_view {
     absl_stringify_2(sink, v);
-    string::to_basic_string_view(&raw const (*sink).buffer)
+    sink.buffer.to_basic_string_view()
 }

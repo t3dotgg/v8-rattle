@@ -5,6 +5,7 @@
 // From include/v8-source-location.h
 
 use crate::lib::source_location::source_location;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Encapsulates source location information. Mimics C++20's
 /// `std::source_location`.
@@ -32,13 +33,13 @@ impl SourceLocation {
     ///
     /// \returns the function name as cstring.
     #[inline]
-    pub unsafe fn function(self) -> *const i8 { self.loc.function_name() }
+    pub unsafe fn function(self) -> Ptr<i8> { self.loc.function_name() }
 
     /// Returns the name of the current source file represented by this object.
     ///
     /// \returns the file name as cstring.
     #[inline]
-    pub unsafe fn file_name(self) -> *const i8 { self.loc.file_name() }
+    pub unsafe fn file_name(self) -> Ptr<i8> { self.loc.file_name() }
 
     /// Returns the line number represented by this object.
     ///

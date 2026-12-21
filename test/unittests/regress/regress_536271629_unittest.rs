@@ -6,59 +6,42 @@
 
 use std::ptr;
 use crate::include::v8_context::Context;
-use crate::include::v8_data::Data;
-use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
+use crate::include::v8_local_handle::{HandleScope, Local};
 use crate::include::v8_object::Object;
 use crate::include::v8_primitive::String;
-use crate::include::v8_value::Value;
 use crate::lib::memory::{
     UniquePtrSloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest,
-    UniquePtrSloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest, allocator, default_delete,
-    make_unique, unique_ptr,
+    UniquePtrSloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest, allocator, make_unique,
 };
 use crate::lib::string::string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{check, check_eq, check_lt};
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
-use crate::src::objects::{contexts, objects};
+use crate::src::objects::objects;
 use crate::src::objects::casting::cast;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::map::Map;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::scope_info::ScopeInfo;
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_test_with_context;
 use crate::test_::unittests::test_utils::{TestWithContext, TestWithIsolate};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::MatcherString;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
-use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
-    DeathTest, DeathTestAbortReason, ReturnSentinel, TestRole, make_death_test_matcher,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::expect_death_if_supported;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
-use crate::third_party::googletest::src::googletest::src::gtest::{always_true, make_and_register_test_info};
-use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
-    DeathTestImpl, ForkingDeathTest, exited_unsuccessfully,
-};
+use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 pub unsafe fn get_function(
     context: Local<Context>,
     global: Local<Object>,
     name: Local<String>,
 ) -> DirectHandle<JSFunction> {
-    cast::<JSFunction, objects::Object, _, _>(Utils::open_direct_handle_data(Local::deref(
-        &MaybeLocal::<Value>::to_local_checked_value(&mut Object::get(
-            Local::arrow(&raw const global),
-            context,
-            Local::from_local(name),
-        )),
-    ) as *const Data))
+    cast::<JSFunction, objects::Object, _, _>(Utils::open_direct_handle_data(
+        Ptr::to(&mut global.get(context, Local::from_local(name))).to_local_checked().deref().cast(),
+    ))
 }
 
 /// A SharedFunctionInfo whose ScopeInfo says that the parameters are not simple
@@ -71,127 +54,53 @@ pub struct SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest
     pub base: TestWithContext,
 }
 
+rt::derives!(SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest, base: TestWithContext);
+
 impl SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let mut jump: i32 = 0;
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        TestWithIsolate::run_js(this as *mut TestWithIsolate, c"function nonSimple(a, b = 0) { var g = () => a; return arguments[0]; }function duplicate(a, a) { var g = () => a; return arguments[0]; }nonSimple(1, 2);duplicate(1, 2);".as_ptr());
-        let global = Context::global(Local::arrow(&TestWithContext::context(this as *const TestWithContext)));
-        let non_simple = get_function(
-            TestWithContext::context(this as *const TestWithContext),
-            global,
-            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"nonSimple".as_ptr()),
-        );
-        let duplicate = get_function(
-            TestWithContext::context(this as *const TestWithContext),
-            global,
-            TestWithIsolate::new_string(this as *mut TestWithIsolate, c"duplicate".as_ptr()),
-        );
-        let non_simple_scope_info = DirectHandle::with_object(
-            SharedFunctionInfo::scope_info(JSFunction::shared(non_simple.arrow().arrow().arrow()).arrow()),
-            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        TestWithIsolate::run_js(self, c"function nonSimple(a, b = 0) { var g = () => a; return arguments[0]; }function duplicate(a, a) { var g = () => a; return arguments[0]; }nonSimple(1, 2);duplicate(1, 2);".p());
+        let global = self.context().global();
+        let non_simple = get_function(self.context(), global, TestWithIsolate::new_string(self, c"nonSimple".p()));
+        let duplicate = get_function(self.context(), global, TestWithIsolate::new_string(self, c"duplicate".p()));
+        let non_simple_scope_info =
+            <DirectHandle<ScopeInfo>>::with_object(non_simple.shared().scope_info(), TestWithIsolate::i_isolate(self));
+        check!(!non_simple_scope_info.has_simple_parameters(), c"!non_simple_scope_info->HasSimpleParameters()");
         check!(
-            !ScopeInfo::has_simple_parameters(non_simple_scope_info.arrow().arrow().arrow()),
-            c"!non_simple_scope_info->HasSimpleParameters()"
-        );
-        check!(
-            ScopeInfo::has_simple_parameters(
-                SharedFunctionInfo::scope_info(JSFunction::shared(duplicate.arrow().arrow().arrow()).arrow()).arrow()
-            ),
+            duplicate.shared().scope_info().has_simple_parameters(),
             c"duplicate->shared()->scope_info()->HasSimpleParameters()"
         );
-        check!(
-            SharedFunctionInfo::has_duplicate_parameters(JSFunction::shared(duplicate.arrow().arrow().arrow()).arrow()),
-            c"duplicate->shared()->has_duplicate_parameters()"
-        );
+        check!(duplicate.shared().has_duplicate_parameters(), c"duplicate->shared()->has_duplicate_parameters()");
         // Emulate the incompatible ScopeInfo that a mismatched code cache can install
         // on an otherwise simple-parameter function.
-        SharedFunctionInfo::set_scope_info(
-            JSFunction::shared(duplicate.arrow().arrow().arrow()).arrow(),
-            non_simple_scope_info.deref(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
+        duplicate.shared().set_scope_info(non_simple_scope_info.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        expect_death_if_supported!(
+            TestWithIsolate::run_js(self, c"duplicate(1, 2)".p()),
+            Ptr::new(rt::EMPTY.as_ptr()),
+            jump,
+            c"RunJS(\"duplicate(1, 2)\")",
+            c"../../test/unittests/regress/regress-536271629-unittest.cc",
+            58
         );
-        loop {
-            if jump == 0 && always_true() {
-                let mut gtest_dt = ptr::null_mut::<DeathTest>();
-                if {
-                    rt::temp!(t, MatcherString);
-                    !DeathTest::create(
-                        c"RunJS(\"duplicate(1, 2)\")".as_ptr(),
-                        {
-                            make_death_test_matcher(t.p(), rt::EMPTY.as_ptr());
-                            t.live()
-                        },
-                        c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
-                        58,
-                        &raw mut gtest_dt,
-                    )
-                } {
-                    jump = 1;
-                    continue;
-                }
-                if !gtest_dt.is_null() {
-                    let _gtest_dt_ptr =
-                        rt::scoped(unique_ptr::<DeathTest, default_delete<DeathTest>>::with_ptr(gtest_dt));
-                    match DeathTest::assume_role(gtest_dt) {
-                        TestRole::OVERSEE_TEST => {
-                            if !DeathTestImpl::passed(
-                                gtest_dt as *mut DeathTestImpl,
-                                exited_unsuccessfully(ForkingDeathTest::wait(gtest_dt as *mut ForkingDeathTest)),
-                            ) {
-                                jump = 1;
-                                continue;
-                            }
-                        }
-                        TestRole::EXECUTE_TEST => {
-                            let _gtest_sentinel = rt::scoped(ReturnSentinel::new(gtest_dt));
-                            if always_true() {
-                                TestWithIsolate::run_js(this as *mut TestWithIsolate, c"duplicate(1, 2)".as_ptr());
-                            }
-                            DeathTestImpl::abort(
-                                gtest_dt as *mut DeathTestImpl,
-                                DeathTestAbortReason::TEST_DID_NOT_DIE,
-                            );
-                        }
-                    }
-                }
-            } else {
-                jump = 0;
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(),
-                        58,
-                        DeathTest::last_message(),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-            break;
-        }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SloppyArgumentsScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"MappedArgumentsWithNonSimpleScopeInfo".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 33)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(), 33), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(), 33), UniquePtrSloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest>(TestFactoryImpl::<SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest>::new_sloppy_arguments_scope_info_test_mapped_arguments_with_non_simple_scope_info_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SloppyArgumentsScopeInfoTest".p(), rt::zeroed!(allocator<i8>))).0), c"MappedArgumentsWithNonSimpleScopeInfo".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-536271629-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 33)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".p(), 33), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".p(), 33), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest>(TestFactoryImpl::<SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest>::new_sloppy_arguments_scope_info_test_mapped_arguments_with_non_simple_scope_info_test())).0).release().cast())
     };
 }
 
 impl SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_MAPPED_ARGUMENTS_WITH_NON_SIMPLE_SCOPE_INFO_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(
+            SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_MAPPED_ARGUMENTS_WITH_NON_SIMPLE_SCOPE_INFO_TEST_VTABLE
+        ));
         // A SharedFunctionInfo whose ScopeInfo says that the parameters are not simple
         // must never end up on the mapped arguments path: the arguments object would be
         // allocated with the strict arguments map and then be given the larger fast
@@ -199,9 +108,7 @@ impl SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest {
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -223,15 +130,18 @@ pub static SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_MAPPED_ARGUMENTS_WITH_NON_SIMPLE_SCO
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTestVtable {
-        destroy: SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SloppyArgumentsScopeInfoTestMappedArgumentsWithNonSimpleScopeInfoTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -244,61 +154,53 @@ pub struct SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest {
     pub base: TestWithContext,
 }
 
+rt::derives!(SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest, base: TestWithContext);
+
 impl SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
-        let context = Isolate::raw_native_context(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
-        let sloppy_size = Map::instance_size(
-            contexts::Context::sloppy_arguments_map(context.arrow() as *const contexts::Context).arrow(),
-        );
+    pub unsafe fn test_body(&self) {
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(self)));
+        let context = TestWithIsolate::i_isolate(self).raw_native_context();
+        let sloppy_size = context.sloppy_arguments_map().instance_size();
         check_eq!(
             sloppy_size,
-            Map::instance_size(
-                contexts::Context::fast_aliased_arguments_map(context.arrow() as *const contexts::Context).arrow()
-            ),
+            context.fast_aliased_arguments_map().instance_size(),
             c"sloppy_size == context->fast_aliased_arguments_map()->instance_size()"
         );
         check_eq!(
             sloppy_size,
-            Map::instance_size(
-                contexts::Context::slow_aliased_arguments_map(context.arrow() as *const contexts::Context).arrow()
-            ),
+            context.slow_aliased_arguments_map().instance_size(),
             c"sloppy_size == context->slow_aliased_arguments_map()->instance_size()"
         );
         check_lt!(
-            Map::instance_size(
-                contexts::Context::strict_arguments_map(context.arrow() as *const contexts::Context).arrow()
-            ),
+            context.strict_arguments_map().instance_size(),
             sloppy_size,
             c"context->strict_arguments_map()->instance_size() < sloppy_size"
         );
     }
 }
 
-pub static SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 pub unsafe fn start_sloppy_arguments_scope_info_test_arguments_map_instance_sizes_test_test_info() {
-    *SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"SloppyArgumentsScopeInfoTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ArgumentsMapInstanceSizes".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 64)).0, get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(), 64), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".as_ptr(), 64), UniquePtrSloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest::release(&mut rt::scoped(make_unique::<_, UniquePtrSloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest>(TestFactoryImpl::<SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest>::new_sloppy_arguments_scope_info_test_arguments_map_instance_sizes_test())).0) as *mut TestFactoryBase)
+    *SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"SloppyArgumentsScopeInfoTest".p(), rt::zeroed!(allocator<i8>))).0), c"ArgumentsMapInstanceSizes".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/regress/regress-536271629-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 64)).0), get_type_id_test_with_context(), SuiteApiResolver::<TestWithContext>::get_set_up_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".p(), 64), SuiteApiResolver::<TestWithContext>::get_tear_down_case_or_suite(c"../../test/unittests/regress/regress-536271629-unittest.cc".p(), 64), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrSloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest>(TestFactoryImpl::<SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest>::new_sloppy_arguments_scope_info_test_arguments_map_instance_sizes_test())).0).release().cast())
     };
 }
 
 impl SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-        *(this as *mut *const rt::Table) =
-            rt::table!(SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithContext::construct_test_with_isolate_with_isolate_scope_mixin(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_VTABLE));
         // The mapped arguments path allocates with the sloppy arguments map and then
         // installs the fast aliased arguments map, so the two must have the same
         // instance size.
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(this as *mut TestWithContext);
-    }
+    pub unsafe fn destroy(&self) { TestWithContext::destroy_test_with_isolate_with_isolate_scope_mixin(self); }
 }
 
 #[repr(C)]
@@ -319,14 +221,17 @@ pub static SLOPPY_ARGUMENTS_SCOPE_INFO_TEST_ARGUMENTS_MAP_INSTANCE_SIZES_TEST_VT
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTestVtable {
-        destroy: SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: SloppyArgumentsScopeInfoTestArgumentsMapInstanceSizesTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

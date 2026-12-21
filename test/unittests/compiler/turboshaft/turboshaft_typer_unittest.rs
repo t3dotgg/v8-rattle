@@ -9,10 +9,11 @@ use crate::lib::memory::allocator;
 use crate::lib::vector::{VectorConstructTransaction, vector};
 use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType};
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 use std::marker::PhantomData;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TypeParameterizedTest,
+    CodeLocation, Construct_23, Construct_24, Construct_25, Construct_26, TypeParameterizedTest,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::compiler::turboshaft::turboshaft_typer_unittest::{
@@ -25,7 +26,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::Types;
 #[cfg(not(feature = "libv8.so"))]
-use crate::lib::algorithm::{CallWithLhs, SortDispatch, __equal_to};
+use crate::lib::algorithm::{CallWithValue, SortDispatch, __equal_to};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::ostream::ostream;
 #[cfg(not(feature = "libv8.so"))]
@@ -54,6 +55,15 @@ pub struct WordTyperTest<T> {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([T: Copy] WordTyperTest<T>, base: TestWithNativeContextAndZone);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> WordTyperTest<WordType<N>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
+}
+
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WordTyperTestVtable<T> {
@@ -72,6 +82,15 @@ pub struct WordTyperTestVtable<T> {
 pub struct FloatTyperTest<T> {
     pub base: TestWithNativeContextAndZone,
     pub _of: PhantomData<T>,
+}
+
+#[cfg(feature = "unittests")]
+rt::derives!([T: Copy] FloatTyperTest<T>, base: TestWithNativeContextAndZone);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> FloatTyperTest<FloatType<N>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { TestWithNativeContextAndZone::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -95,7 +114,7 @@ pub struct Slices<T> {
 
 impl<T: Copy> Slices<T> {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).slices); }
+    pub unsafe fn destroy(&self) { self.slices.destroy(); }
 
     #[cfg(not(feature = "libv8.so"))]
     #[inline]
@@ -109,30 +128,30 @@ impl<T: Copy> Slices<T> {
 
 impl<T: Copy> rt::Destroy for Slices<T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Slices<T>) { Slices::destroy(this) }
+    unsafe fn destroy(this: *mut Slices<T>) { Slices::<T>::destroy(&*this) }
 }
 
 #[cfg(feature = "unittests")]
-rt::forward!(*mut ostream as OpShl<*const Slices<Word32Type>, Word32Type>: op_shl(os: Self, slices: *const Slices<Word32Type>) -> Self = print_word32_type);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<Slices<Word32Type>>, Word32Type>: op_shl(os: Self, slices: Ptr<Slices<Word32Type>>) -> Self = print_word32_type);
 #[cfg(feature = "unittests")]
-rt::forward!(*mut ostream as OpShl<*const Slices<Word64Type>, Word64Type>: op_shl(os: Self, slices: *const Slices<Word64Type>) -> Self = print_word64_type);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<Slices<Word64Type>>, Word64Type>: op_shl(os: Self, slices: Ptr<Slices<Word64Type>>) -> Self = print_word64_type);
 
 /// We define operator<= here for Type so that we can use gtest's EXPECT_LE to
 /// check for subtyping and have the default printing.
 #[inline]
-pub unsafe fn le(lhs: *const Type, rhs: *const Type) -> bool { Type::is_subtype_of(lhs, rhs) }
+pub unsafe fn le(lhs: Ptr<Type>, rhs: Ptr<Type>) -> bool { lhs.is_subtype_of(rhs) }
 
 pub trait IsSubtypeOf: Sized {
-    unsafe fn is_subtype_of(this: *const Self, other: *const Self) -> bool;
+    unsafe fn is_subtype_of(&self, other: Ptr<Self>) -> bool;
 }
 
 #[inline]
-pub unsafe fn le_slices<const N: usize>(lhs: *const Slices<WordType<N>>, rhs: *const WordType<N>) -> bool
+pub unsafe fn le_slices<const N: usize>(lhs: Ptr<Slices<WordType<N>>>, rhs: Ptr<WordType<N>>) -> bool
 where
     WordType<N>: IsSubtypeOf,
 {
-    for s in rt::each(vector::begin(&raw const (*lhs).slices).__i, vector::end(&raw const (*lhs).slices).__i) {
-        if !<WordType<N> as IsSubtypeOf>::is_subtype_of(s, rhs) {
+    for s in rt::each(lhs.slices.begin().__i, lhs.slices.end().__i) {
+        if !<WordType<N> as IsSubtypeOf>::is_subtype_of(&s, rhs) {
             return false;
         }
     }
@@ -148,61 +167,72 @@ pub struct WordTyperTestAddTest<gtest_TypeParam_> {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([gtest_TypeParam_: Copy] WordTyperTestAddTest<gtest_TypeParam_>, base: WordTyperTest<gtest_TypeParam_>);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> WordTyperTestAddTest<WordType<N>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { WordTyperTest::<WordType<N>>::destroy(self); }
+}
+
+#[cfg(feature = "unittests")]
 pub static GTEST_WORD_TYPER_TEST_ADD_REGISTERED: rt::Global<bool> = rt::Global::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_gtest_word_typer_test_add_registered() {
-    *GTEST_WORD_TYPER_TEST_ADD_REGISTERED.p() = {
-        rt::temp!(t, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, vector<string, allocator<string>>);
+    *GTEST_WORD_TYPER_TEST_ADD_REGISTERED.p().m() = {
+        let a = Ptr::new(rt::EMPTY.as_ptr());
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(),
+                rt::zeroed!(allocator<i8>)
+            )
+        );
+        rt::scoped!(CodeLocation, t_2 = CodeLocation::new(t.p(), 76));
+        rt::object!(vector<string, allocator<string>>, t_3 = generate_names::<Word32Type, Word64Type>());
         TypeParameterizedTest::<Types<Word32Type, Word64Type>>::register_str::<
             WordTyperTestAddTest<Word32Type>,
             WordTyperTestAddTest<Word64Type>,
-        >(
-            rt::EMPTY.as_ptr(),
-            {
-                *t.p() = string::with_value(
-                    c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *t_2.p() = CodeLocation::new(t.live(), 76);
-                t_2.live()
-            },
-            c"WordTyperTest".as_ptr(),
-            c"Add".as_ptr(),
-            0,
-            {
-                generate_names::<Word32Type, Word64Type>(t_3.p());
-                t_3.live()
-            },
-        )
+        >(a, t_2.p(), c"WordTyperTest".p(), c"Add".p(), 0, t_3)
     };
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(WordTyperTestAddTest<Word32Type> as Construct_25: construct(&self) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(WordTyperTestAddTest<Word64Type> as Construct_25: construct(&self) = Self::construct);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> WordTyperTestAddTestTestBodyClosure_2<WordType<N>> {
+    #[inline]
+    pub unsafe fn call<T: Copy>(&self, elements: initializer_list<T>) -> WordType<N>
+    where
+        SmallVector<T, 16>: rt::Destroy,
+        Ptr<T>: SortDispatch,
+        __equal_to: CallWithValue<T, T, T, T>,
+        WordType<N>: types::Set<T> + type_parser::Range<T>,
+        WordOperationTyper<N>: MakeRange<T>,
+    {
+        rt::object!(SmallVector<T, 16>, t = <SmallVector<T, 16>>::construct_with_init::<{ INLINE_SIZE_16 }>(elements, rt::zeroed::<allocator<T>>()));
+        WordOperationTyper::<N>::from_elements::<T>(t, self.this_.zone())
+    }
 }
 
 #[cfg(feature = "unittests")]
 impl<const N: usize> WordTyperTestAddTestTestBodyClosure_3<WordType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, elements: initializer_list<T>) -> WordType<N>
+    pub unsafe fn call<T: Copy>(&self, from: T, to: T) -> WordType<N>
     where
-        SmallVector<T, 16>: rt::Destroy,
-        *mut T: SortDispatch,
-        __equal_to: CallWithLhs<T, T, bool, T, T>,
-        WordType<N>: types::Set<T> + type_parser::Range<T>,
-        WordOperationTyper<N>: MakeRange<T>,
+        WordType<N>: type_parser::Range<T>,
     {
-        rt::temp!(t, SmallVector<T, 16>);
-        <SmallVector<T, 16>>::construct_with_init::<{ INLINE_SIZE_16 }>(t.p(), elements, rt::zeroed::<allocator<T>>());
-        WordOperationTyper::<N>::from_elements::<T>(
-            t.live(),
-            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
-        )
+        <WordType<N> as type_parser::Range<T>>::range(from, to, self.this_.zone())
     }
 }
 
-impl<const N: usize> WordTyperTestAddTestTestBodyClosure_2<WordType<N>> {
+impl<const N: usize> WordTyperTestAddTestTestBodyClosure<WordType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, value: T) -> WordType<N>
+    pub unsafe fn call<T: Copy>(&self, value: T) -> WordType<N>
     where
         WordType<N>: Constant<T>,
     {
@@ -210,24 +240,9 @@ impl<const N: usize> WordTyperTestAddTestTestBodyClosure_2<WordType<N>> {
     }
 }
 
-#[cfg(feature = "unittests")]
-impl<const N: usize> WordTyperTestAddTestTestBodyClosure<WordType<N>> {
-    #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, from: T, to: T) -> WordType<N>
-    where
-        WordType<N>: type_parser::Range<T>,
-    {
-        <WordType<N> as type_parser::Range<T>>::range(
-            from,
-            to,
-            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
-        )
-    }
-}
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WordTyperTestAddTestTestBodyClosure_2<gtest_TypeParam_> {
+pub struct WordTyperTestAddTestTestBodyClosure<gtest_TypeParam_> {
     pub _empty: u8,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
@@ -235,16 +250,16 @@ pub struct WordTyperTestAddTestTestBodyClosure_2<gtest_TypeParam_> {
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WordTyperTestAddTestTestBodyClosure_3<gtest_TypeParam_> {
-    pub this_: *mut WordTyperTestAddTest<gtest_TypeParam_>,
+pub struct WordTyperTestAddTestTestBodyClosure_2<gtest_TypeParam_> {
+    pub this_: Ptr<WordTyperTestAddTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WordTyperTestAddTestTestBodyClosure<gtest_TypeParam_> {
-    pub this_: *mut WordTyperTestAddTest<gtest_TypeParam_>,
+pub struct WordTyperTestAddTestTestBodyClosure_3<gtest_TypeParam_> {
+    pub this_: Ptr<WordTyperTestAddTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
@@ -274,76 +289,72 @@ pub struct WordTyperTestWidenExponentialTest<gtest_TypeParam_> {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([gtest_TypeParam_: Copy] WordTyperTestWidenExponentialTest<gtest_TypeParam_>, base: WordTyperTest<gtest_TypeParam_>);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> WordTyperTestWidenExponentialTest<WordType<N>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { WordTyperTest::<WordType<N>>::destroy(self); }
+}
+
+#[cfg(feature = "unittests")]
 pub static GTEST_WORD_TYPER_TEST_WIDEN_EXPONENTIAL_REGISTERED: rt::Global<bool> = rt::Global::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_gtest_word_typer_test_widen_exponential_registered() {
-    *GTEST_WORD_TYPER_TEST_WIDEN_EXPONENTIAL_REGISTERED.p() = {
-        rt::temp!(t, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, vector<string, allocator<string>>);
+    *GTEST_WORD_TYPER_TEST_WIDEN_EXPONENTIAL_REGISTERED.p().m() = {
+        let a = Ptr::new(rt::EMPTY.as_ptr());
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(),
+                rt::zeroed!(allocator<i8>)
+            )
+        );
+        rt::scoped!(CodeLocation, t_2 = CodeLocation::new(t.p(), 192));
+        rt::object!(vector<string, allocator<string>>, t_3 = generate_names::<Word32Type, Word64Type>());
         TypeParameterizedTest::<Types<Word32Type, Word64Type>>::register_str::<
             WordTyperTestWidenExponentialTest<Word32Type>,
             WordTyperTestWidenExponentialTest<Word64Type>,
-        >(
-            rt::EMPTY.as_ptr(),
-            {
-                *t.p() = string::with_value(
-                    c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *t_2.p() = CodeLocation::new(t.live(), 192);
-                t_2.live()
-            },
-            c"WordTyperTest".as_ptr(),
-            c"WidenExponential".as_ptr(),
-            0,
-            {
-                generate_names::<Word32Type, Word64Type>(t_3.p());
-                t_3.live()
-            },
-        )
+        >(a, t_2.p(), c"WordTyperTest".p(), c"WidenExponential".p(), 0, t_3)
     };
 }
 
 #[cfg(feature = "unittests")]
-impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure<WordType<N>> {
+rt::forward!(WordTyperTestWidenExponentialTest<Word32Type> as Construct_26: construct(&self) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(WordTyperTestWidenExponentialTest<Word64Type> as Construct_26: construct(&self) = Self::construct);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure_3<WordType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, from: T, to: T) -> WordType<N>
+    pub unsafe fn call<T: Copy>(&self, elements: initializer_list<T>) -> WordType<N>
     where
-        WordType<N>: type_parser::Range<T>,
+        SmallVector<T, 16>: rt::Destroy,
+        Ptr<T>: SortDispatch,
+        __equal_to: CallWithValue<T, T, T, T>,
+        WordType<N>: types::Set<T> + type_parser::Range<T>,
+        WordOperationTyper<N>: MakeRange<T>,
     {
-        <WordType<N> as type_parser::Range<T>>::range(
-            from,
-            to,
-            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
-        )
+        rt::object!(SmallVector<T, 16>, t = <SmallVector<T, 16>>::construct_with_init::<{ INLINE_SIZE_16 }>(elements, rt::zeroed::<allocator<T>>()));
+        WordOperationTyper::<N>::from_elements::<T>(t, self.this_.zone())
     }
 }
 
 #[cfg(feature = "unittests")]
 impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure_2<WordType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, elements: initializer_list<T>) -> WordType<N>
+    pub unsafe fn call<T: Copy>(&self, from: T, to: T) -> WordType<N>
     where
-        SmallVector<T, 16>: rt::Destroy,
-        *mut T: SortDispatch,
-        __equal_to: CallWithLhs<T, T, bool, T, T>,
-        WordType<N>: types::Set<T> + type_parser::Range<T>,
-        WordOperationTyper<N>: MakeRange<T>,
+        WordType<N>: type_parser::Range<T>,
     {
-        rt::temp!(t, SmallVector<T, 16>);
-        <SmallVector<T, 16>>::construct_with_init::<{ INLINE_SIZE_16 }>(t.p(), elements, rt::zeroed::<allocator<T>>());
-        WordOperationTyper::<N>::from_elements::<T>(
-            t.live(),
-            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
-        )
+        <WordType<N> as type_parser::Range<T>>::range(from, to, self.this_.zone())
     }
 }
 
-impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure_3<WordType<N>> {
+impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure<WordType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, value: T) -> WordType<N>
+    pub unsafe fn call<T: Copy>(&self, value: T) -> WordType<N>
     where
         WordType<N>: Constant<T>,
     {
@@ -353,7 +364,7 @@ impl<const N: usize> WordTyperTestWidenExponentialTestTestBodyClosure_3<WordType
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WordTyperTestWidenExponentialTestTestBodyClosure_3<gtest_TypeParam_> {
+pub struct WordTyperTestWidenExponentialTestTestBodyClosure<gtest_TypeParam_> {
     pub _empty: u8,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
@@ -361,16 +372,16 @@ pub struct WordTyperTestWidenExponentialTestTestBodyClosure_3<gtest_TypeParam_> 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WordTyperTestWidenExponentialTestTestBodyClosure_2<gtest_TypeParam_> {
-    pub this_: *mut WordTyperTestWidenExponentialTest<gtest_TypeParam_>,
+pub struct WordTyperTestWidenExponentialTestTestBodyClosure_3<gtest_TypeParam_> {
+    pub this_: Ptr<WordTyperTestWidenExponentialTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WordTyperTestWidenExponentialTestTestBodyClosure<gtest_TypeParam_> {
-    pub this_: *mut WordTyperTestWidenExponentialTest<gtest_TypeParam_>,
+pub struct WordTyperTestWidenExponentialTestTestBodyClosure_2<gtest_TypeParam_> {
+    pub this_: Ptr<WordTyperTestWidenExponentialTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
@@ -389,6 +400,80 @@ pub struct WordTyperTestWidenExponentialTestVtable<gtest_TypeParam_> {
 }
 
 #[cfg(feature = "unittests")]
+macro_rules! expect_wexp {
+    ($this:expr, $old_type:expr, $new_type:expr, $doubled_in_size:expr, $n:literal) => {
+        {
+            let ot = $old_type;
+            let nt = $new_type;
+            let result = crate::src::compiler::turboshaft::typer::WordOperationTyper::<32>::widen_exponential(ot.p(), nt, $this.zone());
+            {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le::<32>(c"ot".p(), c"result".p(), ot.p(), result.p()));
+                if !gtest_ar.to_bool() {
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                    t_2.assign(t);
+                }
+            }
+            {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le::<32>(c"nt".p(), c"result".p(), nt.p(), result.p()));
+                if !gtest_ar.to_bool() {
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                    t_2.assign(t);
+                }
+            }
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($doubled_in_size(ot.p(), result.p())), expected_result: true });
+            if !gtest_are_.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                let a = crate::lib::string_view::string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc");
+                rt::object!(crate::lib::string::string, t_2 = crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(gtest_are_.assertion_result.p(), c"DoubledInSize(ot, result)".p(), c"false".p(), c"true".p()));
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_3 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, a, $n, t_2.to_basic_string_view()));
+                t_3.assign(t);
+            }
+        }
+    };
+}
+#[cfg(feature = "unittests")]
+pub(crate) use expect_wexp;
+
+#[cfg(feature = "unittests")]
+macro_rules! expect_wexp_2 {
+    ($this:expr, $old_type:expr, $new_type:expr, $doubled_in_size:expr, $n:literal) => {
+        {
+            let ot = $old_type;
+            let nt = $new_type;
+            let result = crate::src::compiler::turboshaft::typer::WordOperationTyper::<64>::widen_exponential(ot.p(), nt, $this.zone());
+            {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le::<64>(c"ot".p(), c"result".p(), ot.p(), result.p()));
+                if !gtest_ar.to_bool() {
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                    t_2.assign(t);
+                }
+            }
+            {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le::<64>(c"nt".p(), c"result".p(), nt.p(), result.p()));
+                if !gtest_ar.to_bool() {
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                    rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                    t_2.assign(t);
+                }
+            }
+            rt::scoped!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation, gtest_are_ = crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResultExpectation { assertion_result: crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult::from_bool($doubled_in_size(ot.p(), result.p())), expected_result: true });
+            if !gtest_are_.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                let a = crate::lib::string_view::string_view::of(c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc");
+                rt::object!(crate::lib::string::string, t_2 = crate::third_party::googletest::src::googletest::src::gtest::get_bool_assertion_failure_message(gtest_are_.assertion_result.p(), c"DoubledInSize(ot, result)".p(), c"false".p(), c"true".p()));
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_3 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct_string_view(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, a, $n, t_2.to_basic_string_view()));
+                t_3.assign(t);
+            }
+        }
+    };
+}
+#[cfg(feature = "unittests")]
+pub(crate) use expect_wexp_2;
+
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTest<gtest_TypeParam_> {
@@ -397,72 +482,67 @@ pub struct FloatTyperTestDivideTest<gtest_TypeParam_> {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([gtest_TypeParam_: Copy] FloatTyperTestDivideTest<gtest_TypeParam_>, base: FloatTyperTest<gtest_TypeParam_>);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> FloatTyperTestDivideTest<FloatType<N>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { FloatTyperTest::<FloatType<N>>::destroy(self); }
+}
+
+#[cfg(feature = "unittests")]
 pub static GTEST_FLOAT_TYPER_TEST_DIVIDE_REGISTERED: rt::Global<bool> = rt::Global::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_gtest_float_typer_test_divide_registered() {
-    *GTEST_FLOAT_TYPER_TEST_DIVIDE_REGISTERED.p() = {
-        rt::temp!(t, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, vector<string, allocator<string>>);
+    *GTEST_FLOAT_TYPER_TEST_DIVIDE_REGISTERED.p().m() = {
+        let a = Ptr::new(rt::EMPTY.as_ptr());
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(),
+                rt::zeroed!(allocator<i8>)
+            )
+        );
+        rt::scoped!(CodeLocation, t_2 = CodeLocation::new(t.p(), 292));
+        rt::object!(vector<string, allocator<string>>, t_3 = generate_names::<Float32Type, Float64Type>());
         TypeParameterizedTest::<Types<Float32Type, Float64Type>>::register_str::<
             FloatTyperTestDivideTest<Float32Type>,
             FloatTyperTestDivideTest<Float64Type>,
-        >(
-            rt::EMPTY.as_ptr(),
-            {
-                *t.p() = string::with_value(
-                    c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *t_2.p() = CodeLocation::new(t.live(), 292);
-                t_2.live()
-            },
-            c"FloatTyperTest".as_ptr(),
-            c"Divide".as_ptr(),
-            0,
-            {
-                generate_names::<Float32Type, Float64Type>(t_3.p());
-                t_3.live()
-            },
-        )
+        >(a, t_2.p(), c"FloatTyperTest".p(), c"Divide".p(), 0, t_3)
     };
+}
+
+#[cfg(feature = "unittests")]
+rt::forward!(FloatTyperTestDivideTest<Float32Type> as Construct_23: construct(&self) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(FloatTyperTestDivideTest<Float64Type> as Construct_23: construct(&self) = Self::construct);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> FloatTyperTestDivideTestTestBodyClosure_2<FloatType<N>> {
+    #[inline]
+    pub unsafe fn call<T: Copy>(&self, elements: initializer_list<T>, special_values: u32) -> FloatType<N>
+    where
+        FloatType<N>: Set<T>,
+    {
+        <FloatType<N> as Set<T>>::set(elements, special_values, self.this_.zone())
+    }
 }
 
 #[cfg(feature = "unittests")]
 impl<const N: usize> FloatTyperTestDivideTestTestBodyClosure_3<FloatType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, from: T, to: T, special_values: u32) -> FloatType<N>
+    pub unsafe fn call<T: Copy>(&self, from: T, to: T, special_values: u32) -> FloatType<N>
     where
         FloatType<N>: Range<T>,
     {
-        <FloatType<N> as Range<T>>::range(
-            from,
-            to,
-            special_values,
-            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
-        )
-    }
-}
-
-#[cfg(feature = "unittests")]
-impl<const N: usize> FloatTyperTestDivideTestTestBodyClosure_2<FloatType<N>> {
-    #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, elements: initializer_list<T>, special_values: u32) -> FloatType<N>
-    where
-        FloatType<N>: Set<T>,
-    {
-        <FloatType<N> as Set<T>>::set(
-            elements,
-            special_values,
-            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
-        )
+        <FloatType<N> as Range<T>>::range(from, to, special_values, self.this_.zone())
     }
 }
 
 impl<const N: usize> FloatTyperTestDivideTestTestBodyClosure<FloatType<N>> {
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, value: T) -> FloatType<N>
+    pub unsafe fn call<T: Copy>(&self, value: T) -> FloatType<N>
     where
         FloatType<N>: ConstantF64<T>,
     {
@@ -481,7 +561,7 @@ pub struct FloatTyperTestDivideTestTestBodyClosure<gtest_TypeParam_> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTestTestBodyClosure_3<gtest_TypeParam_> {
-    pub this_: *mut FloatTyperTestDivideTest<gtest_TypeParam_>,
+    pub this_: Ptr<FloatTyperTestDivideTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
@@ -489,7 +569,7 @@ pub struct FloatTyperTestDivideTestTestBodyClosure_3<gtest_TypeParam_> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestDivideTestTestBodyClosure_2<gtest_TypeParam_> {
-    pub this_: *mut FloatTyperTestDivideTest<gtest_TypeParam_>,
+    pub this_: Ptr<FloatTyperTestDivideTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
@@ -507,16 +587,48 @@ pub struct FloatTyperTestDivideTestVtable<gtest_TypeParam_> {
 }
 
 pub trait Range<T>: Sized {
-    unsafe fn range(min: T, max: T, special_values: u32, zone: *mut Zone) -> Self;
+    unsafe fn range(min: T, max: T, special_values: u32, zone: Ptr<Zone>) -> Self;
 }
 
 pub trait Set<T>: Sized {
-    unsafe fn set(elements: initializer_list<T>, special_values: u32, zone: *mut Zone) -> Self;
+    unsafe fn set(elements: initializer_list<T>, special_values: u32, zone: Ptr<Zone>) -> Self;
 }
 
 pub trait ConstantF64<T>: Sized {
     unsafe fn constant(constant: T) -> Self;
 }
+
+#[cfg(feature = "unittests")]
+macro_rules! expect_div {
+    ($this:expr, $lhs:expr, $rhs:expr, $result:expr, $text:literal, $text_2:literal, $n:literal) => {
+        {
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_float_type::<32>($text.p(), $text_2.p(), $result, Ptr::to(&mut crate::src::compiler::turboshaft::typer::FloatOperationTyper::<32>::divide($lhs, $rhs, $this.zone()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+}
+#[cfg(feature = "unittests")]
+pub(crate) use expect_div;
+
+#[cfg(feature = "unittests")]
+macro_rules! expect_div_2 {
+    ($this:expr, $lhs:expr, $rhs:expr, $result:expr, $text:literal, $text_2:literal, $n:literal) => {
+        {
+            rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult, mut gtest_ar = crate::third_party::googletest::src::googletest::include::gtest::gtest::cmp_helper_le_float_type::<64>($text.p(), $text_2.p(), $result, Ptr::to(&mut crate::src::compiler::turboshaft::typer::FloatOperationTyper::<64>::divide($lhs, $rhs, $this.zone()))));
+            if !gtest_ar.to_bool() {
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message, t = crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::construct());
+                rt::object!(crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper, t_2 = crate::third_party::googletest::src::googletest::include::gtest::gtest::AssertHelper::construct(crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType::NonFatalFailure, c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(), $n, gtest_ar.failure_message()));
+                t_2.assign(t);
+            }
+        }
+    };
+}
+#[cfg(feature = "unittests")]
+pub(crate) use expect_div_2;
 
 #[cfg(feature = "unittests")]
 #[repr(C)]
@@ -527,37 +639,41 @@ pub struct FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_> {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!([gtest_TypeParam_: Copy] FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>, base: FloatTyperTest<gtest_TypeParam_>);
+
+#[cfg(feature = "unittests")]
+impl<const N: usize> FloatTyperTestSetWithSpecialsAndOverflowTest<FloatType<N>> {
+    #[inline]
+    pub unsafe fn destroy(&self) { FloatTyperTest::<FloatType<N>>::destroy(self); }
+}
+
+#[cfg(feature = "unittests")]
 pub static GTEST_FLOAT_TYPER_TEST_SET_WITH_SPECIALS_AND_OVERFLOW_REGISTERED: rt::Global<bool> = rt::Global::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_gtest_float_typer_test_set_with_specials_and_overflow_registered() {
-    *GTEST_FLOAT_TYPER_TEST_SET_WITH_SPECIALS_AND_OVERFLOW_REGISTERED.p() = {
-        rt::temp!(t, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_3, vector<string, allocator<string>>);
+    *GTEST_FLOAT_TYPER_TEST_SET_WITH_SPECIALS_AND_OVERFLOW_REGISTERED.p().m() = {
+        let a = Ptr::new(rt::EMPTY.as_ptr());
+        rt::scoped!(
+            string,
+            t = string::with_value(
+                c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".p(),
+                rt::zeroed!(allocator<i8>)
+            )
+        );
+        rt::scoped!(CodeLocation, t_2 = CodeLocation::new(t.p(), 342));
+        rt::object!(vector<string, allocator<string>>, t_3 = generate_names::<Float32Type, Float64Type>());
         TypeParameterizedTest::<Types<Float32Type, Float64Type>>::register_str::<
             FloatTyperTestSetWithSpecialsAndOverflowTest<Float32Type>,
             FloatTyperTestSetWithSpecialsAndOverflowTest<Float64Type>,
-        >(
-            rt::EMPTY.as_ptr(),
-            {
-                *t.p() = string::with_value(
-                    c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
-                *t_2.p() = CodeLocation::new(t.live(), 342);
-                t_2.live()
-            },
-            c"FloatTyperTest".as_ptr(),
-            c"SetWithSpecialsAndOverflow".as_ptr(),
-            0,
-            {
-                generate_names::<Float32Type, Float64Type>(t_3.p());
-                t_3.live()
-            },
-        )
+        >(a, t_2.p(), c"FloatTyperTest".p(), c"SetWithSpecialsAndOverflow".p(), 0, t_3)
     };
 }
+
+#[cfg(feature = "unittests")]
+rt::forward!(FloatTyperTestSetWithSpecialsAndOverflowTest<Float32Type> as Construct_24: construct(&self) = Self::construct);
+#[cfg(feature = "unittests")]
+rt::forward!(FloatTyperTestSetWithSpecialsAndOverflowTest<Float64Type> as Construct_24: construct(&self) = Self::construct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -570,7 +686,7 @@ pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure_2<gtest_T
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure<gtest_TypeParam_> {
-    pub this_: *mut FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>,
+    pub this_: Ptr<FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 
@@ -578,7 +694,7 @@ pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure<gtest_Typ
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatTyperTestSetWithSpecialsAndOverflowTestTestBodyClosure_3<gtest_TypeParam_> {
-    pub this_: *mut FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>,
+    pub this_: Ptr<FloatTyperTestSetWithSpecialsAndOverflowTest<gtest_TypeParam_>>,
     pub _of: PhantomData<gtest_TypeParam_>,
 }
 

@@ -8,7 +8,7 @@ use crate::include::v8_context::Context;
 use crate::include::v8_function::Function;
 use crate::include::v8_local_handle::Local;
 use crate::include::v8_maybe::New;
-use crate::include::v8_script::Location;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A single JavaScript stack frame.
 #[repr(C)]
@@ -23,9 +23,7 @@ impl StackFrame {
     /// retrieve the line number, or if LINE_NUMBER was not passed as an option
     /// when capturing the StackTrace.
     #[inline]
-    pub unsafe fn get_line_number(this: *const Self) -> i32 {
-        Location::get_line_number(&mut Self::get_location(this)).wrapping_add(1)
-    }
+    pub unsafe fn get_line_number(&self) -> i32 { Ptr::to(&mut self.get_location()).get_line_number().wrapping_add(1) }
 
     /// Returns the 1-based column offset on the line for the associated function
     /// call.
@@ -33,9 +31,7 @@ impl StackFrame {
     /// the column number, or if COLUMN_OFFSET was not passed as an option when
     /// capturing the StackTrace.
     #[inline]
-    pub unsafe fn get_column(this: *const Self) -> i32 {
-        Location::get_column_number(&mut Self::get_location(this)).wrapping_add(1)
-    }
+    pub unsafe fn get_column(&self) -> i32 { Ptr::to(&mut self.get_location()).get_column_number().wrapping_add(1) }
 }
 
 /// Representation of a JavaScript stack trace. The information collected is a

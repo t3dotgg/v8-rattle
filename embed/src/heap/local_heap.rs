@@ -12,66 +12,65 @@ impl LocalHeap {
     /// The parameter `stack_start` is only used for stack-allocated instances,
     /// where `kind == ThreadKind::Background`.
     pub unsafe fn construct(
-        this: *mut Self,
-        heap: *mut Heap,
+        &self,
+        heap: Ptr<Heap>,
         kind: ThreadKind,
         mut persistent_handles: unique_ptr<PersistentHandles, default_delete<PersistentHandles>>,
         mut stack_start: StackSlot,
     ) {
-        let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        (*this).heap = heap;
-        _ = PtrComprCageAccessScope::new(Heap::isolate(heap));
-        (*this).is_main_thread = matches!(kind, ThreadKind::Main);
-        (*this).state = AtomicThreadState::new(LocalHeapThreadState::parked());
-        (*this).allocation_failed = false;
-        (*this).nested_parked_scopes = 0;
-        (*this).saved_current_local_heap = ptr::null_mut();
-        (*this).saved_current_isolate = ptr::null_mut();
-        (*this).prev = ptr::null_mut();
-        (*this).next = ptr::null_mut();
-        let p = rt::operator_new(size_of::<LocalHandles>()) as *mut LocalHandles;
-        LocalHandles::construct(p);
-        (*this).handles = unique_ptr::with_ptr(p);
-        (*this).persistent_handles = unique_ptr::new_move(&raw mut persistent_handles);
-        (*this).marking_barrier = unique_ptr::new();
-        (*this).boostable_priority = unique_ptr::new();
-        (*this).gc_epilogue_callbacks = GCCallbacksInSafepoint::new();
-        SmallVector::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).roots_providers);
-        HeapAllocator::construct(&raw mut (*this).heap_allocator, this);
-        (*this).saved_marking_barrier = ptr::null_mut();
-        Stack::construct(&raw mut (*this).stack);
-        (*this).stack_start_scope = OptionalStackStartScope::new();
-        if !Self::is_main_thread(this) {
-            HeapAllocator::setup(&raw mut (*this).heap_allocator);
-            Self::set_up_marking_barrier(this);
-            let object = V8::get_current_platform();
-            unique_ptr::assign_move::<(), (), ()>(
-                &raw mut (*this).boostable_priority,
+        let _persistent_handles = rt::guard(persistent_handles.p());
+        self.m().heap = heap;
+        _ = PtrComprCageAccessScope::new(heap.isolate());
+        self.m().is_main_thread = matches!(kind, ThreadKind::Main);
+        self.m().state = AtomicThreadState::new(LocalHeapThreadState::parked());
+        self.m().allocation_failed = false;
+        self.m().nested_parked_scopes = 0;
+        self.m().saved_current_local_heap = Ptr::null();
+        self.m().saved_current_isolate = Ptr::null();
+        self.m().prev = Ptr::null();
+        self.m().next = Ptr::null();
+        let p = rt::operator_new(size_of::<LocalHandles>()).cast::<LocalHandles>();
+        p.construct();
+        self.m().handles = unique_ptr::<LocalHandles, default_delete<LocalHandles>>::with_ptr(p);
+        self.m().persistent_handles = unique_ptr::new_move(persistent_handles.p());
+        self.m().marking_barrier = unique_ptr::<MarkingBarrier, default_delete<MarkingBarrier>>::new();
+        self.m().boostable_priority =
+            unique_ptr::<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>::new();
+        self.m().gc_epilogue_callbacks = GCCallbacksInSafepoint::new();
+        self.roots_providers.construct();
+        self.heap_allocator.construct(self.p());
+        self.m().saved_marking_barrier = Ptr::null();
+        self.stack.construct();
+        self.m().stack_start_scope = OptionalStackStartScope::new();
+        if !self.is_main_thread() {
+            self.heap_allocator.setup();
+            self.set_up_marking_barrier();
+            self.boostable_priority.assign_move::<(), (), ()>(Ptr::to(
                 &mut rt::scoped(rt::same_bytes::<
-                    _,
+                    u64,
                     unique_ptr<ScopedBoostablePriority, default_delete<ScopedBoostablePriority>>,
-                >(
-                    ((**(object as *const *const PlatformVtable)).create_boostable_priority_scope)(object)
-                ))
+                >({
+                    let object = V8::get_current_platform();
+                    ((*object.cast::<Ptr<PlatformVtable>>()).create_boostable_priority_scope)(object.raw())
+                }))
                 .0,
-            );
+            ));
         }
-        IsolateSafepoint::add_local_heap(Heap::safepoint((*this).heap), this, move || {
-            if !Self::is_main_thread(this) {
-                (*this).saved_marking_barrier = WriteBarrier::set_for_thread((*this).marking_barrier.get());
-                if IncrementalMarking::is_marking(Heap::incremental_marking((*this).heap)) {
-                    MarkingBarrier::activate(
-                        (*this).marking_barrier.arrow(),
-                        IncrementalMarking::is_compacting(Heap::incremental_marking((*this).heap)),
-                        IncrementalMarking::marking_mode(Heap::incremental_marking((*this).heap)),
+        self.heap.safepoint().add_local_heap(self.p(), move || {
+            if !self.is_main_thread() {
+                self.m().saved_marking_barrier = WriteBarrier::set_for_thread(self.marking_barrier.get());
+                if self.heap.incremental_marking().is_marking() {
+                    self.marking_barrier.activate(
+                        self.heap.incremental_marking().is_compacting(),
+                        self.heap.incremental_marking().marking_mode(),
                     );
                 }
-                Self::set_up_shared_marking(this);
+                self.set_up_shared_marking();
             }
         });
-        (*this).persistent_handles.to_bool();
-        if !Self::is_main_thread(this) {
-            (*this).saved_current_local_heap = Self::try_get_current();
+        self.persistent_handles.to_bool();
+        if !self.is_main_thread() {
+            self.m().saved_current_local_heap = Self::try_get_current();
             // Set the stack start for the outermost background `LocalHeap` on this
             // thread. When `saved_current_local_heap->is_main_thread()` is true, a
             // parked main thread is constructing a background `LocalHeap` (whose
@@ -79,30 +78,27 @@ impl LocalHeap {
             // `Stack::current_segment`). For nested background `LocalHeap`s, keep the
             // outermost stack start because `Stack::background_stacks` only stores a
             // single segment per thread.
-            if (*this).saved_current_local_heap.is_null() || Self::is_main_thread((*this).saved_current_local_heap) {
-                OptionalStackStartScope::emplace_stack_slot(&raw mut (*this).stack_start_scope, &raw mut stack_start);
+            if self.saved_current_local_heap.is_null() || self.saved_current_local_heap.is_main_thread() {
+                self.stack_start_scope.emplace_with_arg_2::<Ptr<StackSlot>, StackSlot>(stack_start.p());
             }
-            (*this).saved_current_isolate = Isolate::try_get_current();
-            Isolate::set_current(Heap::isolate((*this).heap));
-            Self::set_current(this);
+            self.m().saved_current_isolate = Isolate::try_get_current();
+            Isolate::set_current(self.heap.isolate());
+            Self::set_current(self.p());
         }
-        Stack::set_scan_simulator_callback(
-            &raw mut (*this).stack,
-            Some(Isolate::iterate_registers_and_stack_of_simulator),
-        );
+        self.stack.set_scan_simulator_callback(Some(Isolate::iterate_registers_and_stack_of_simulator_plain));
     }
 
-    pub unsafe fn boost_priority(this: *mut Self) {
-        if (*this).boostable_priority.to_bool() {
-            let object = (*this).boostable_priority.arrow();
-            ((**(object as *const *const ScopedBoostablePriorityVtable)).boost_priority)(object);
+    pub unsafe fn boost_priority(&self) {
+        if self.boostable_priority.to_bool() {
+            let object = self.boostable_priority.arrow();
+            ((*object.cast::<Ptr<ScopedBoostablePriorityVtable>>()).boost_priority)(object.raw());
         }
     }
 
-    pub unsafe fn reset_priority(this: *mut Self) {
-        if (*this).boostable_priority.to_bool() {
-            let object = (*this).boostable_priority.arrow();
-            ((**(object as *const *const ScopedBoostablePriorityVtable)).reset)(object);
+    pub unsafe fn reset_priority(&self) {
+        if self.boostable_priority.to_bool() {
+            let object = self.boostable_priority.arrow();
+            ((*object.cast::<Ptr<ScopedBoostablePriorityVtable>>()).reset)(object.raw());
         }
     }
 }
@@ -113,19 +109,19 @@ impl LocalHeap {
     /// resumes. The callback must not allocate or make any other calls that
     /// can trigger GC.
     pub unsafe fn add_gc_epilogue_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
         gc_type: GCCallbacksInSafepointGCType,
     ) {
-        GCCallbacksInSafepoint::add(&raw mut (*this).gc_epilogue_callbacks, callback, data, gc_type);
+        self.gc_epilogue_callbacks.add(callback, data, gc_type);
     }
 
     pub unsafe fn remove_gc_epilogue_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-        data: *mut rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        GCCallbacksInSafepoint::remove(&raw mut (*this).gc_epilogue_callbacks, callback, data);
+        self.gc_epilogue_callbacks.remove(callback, data);
     }
 }

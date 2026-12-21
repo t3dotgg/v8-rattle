@@ -10,6 +10,7 @@ use crate::src::codegen::x64::register_x64::{
     Register, XMMRegister, YMMRegister, register_name, register_name_xmm_register, register_name_ymm_register,
 };
 use crate::src::maglev::maglev_graph_printer::OpShl;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Base type for CPU Registers.
 ///
@@ -70,7 +71,7 @@ impl<SubType: Copy> RegisterBase<SubType> {
 impl RegisterBase<Register> {
     /// Used to print the name of some special registers.
     #[inline]
-    pub unsafe fn get_special_register_name(code: i32) -> *const i8 { c"UNKNOWN".as_ptr() }
+    pub unsafe fn get_special_register_name(code: i32) -> Ptr<i8> { c"UNKNOWN".p() }
 }
 
 pub trait New: Sized {
@@ -78,17 +79,17 @@ pub trait New: Sized {
 }
 
 #[inline]
-pub unsafe fn print_register(os: *mut ostream, reg: Register) -> *mut ostream { print_str(os, register_name(reg)) }
+pub unsafe fn print_register(os: Ptr<ostream>, reg: Register) -> Ptr<ostream> { print_str(os, register_name(reg)) }
 
 #[inline]
-pub unsafe fn print_xmm_register(os: *mut ostream, reg: XMMRegister) -> *mut ostream {
+pub unsafe fn print_xmm_register(os: Ptr<ostream>, reg: XMMRegister) -> Ptr<ostream> {
     print_str(os, register_name_xmm_register(reg))
 }
 
 #[inline]
-pub unsafe fn print_ymm_register(os: *mut ostream, reg: YMMRegister) -> *mut ostream {
+pub unsafe fn print_ymm_register(os: Ptr<ostream>, reg: YMMRegister) -> Ptr<ostream> {
     print_str(os, register_name_ymm_register(reg))
 }
 
-rt::forward!(*mut ostream as OpShl<Register>: op_shl(os: Self, reg: Register) -> Self = print_register);
-rt::forward!(*mut ostream as OpShl<XMMRegister>: op_shl(os: Self, reg: XMMRegister) -> Self = print_xmm_register);
+rt::forward!(Ptr<ostream> as OpShl<Register>: op_shl(os: Self, reg: Register) -> Self = print_register);
+rt::forward!(Ptr<ostream> as OpShl<XMMRegister>: op_shl(os: Self, reg: XMMRegister) -> Self = print_xmm_register);

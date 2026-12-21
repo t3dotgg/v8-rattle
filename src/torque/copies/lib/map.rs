@@ -11,373 +11,296 @@
 
 use crate::lib::iterator::reverse_iterator;
 use crate::lib::map::{
-    JsonObject, LazySynthThreeWayComparatorStringBasicStringExternMacro, MapAggregateType, MapAnnotationParameter,
-    MapBitFieldStructDeclaration, MapClassType, MapConstIteratorJsonValue, MapDeclarable, MapExternMacro,
-    MapInstanceTypeTree, MapIteratorInstanceTypeTreeI32, MapIteratorInstanceTypeTreeInstanceTypeTree,
-    MapIteratorJsonValue, MapIteratorSymbol, MapJsonObject, MapLocalValue, MapPerFileStreams,
-    MapPublishDiagnosticsNotification, MapSourceId, MapSourceIdSet, MapSourcePosition, MapSourcePositionPair,
-    MapStringBasicStringDefinitionLocation, MapStringBasicStringExternMacro, MapStringBasicStringString,
-    MapStringMapSourcePosition, MapSymbolFn, MapSymbolString, MapValueCompareStringVoidExternMacro, MapVisitResult,
+    JsonObject, MapAggregateType, MapAnnotationParameter, MapBitFieldStructDeclaration, MapClassType,
+    MapConstIteratorJsonValue, MapDeclarable, MapExternMacro, MapInstanceTypeTree, MapIteratorInstanceTypeTreeI32,
+    MapIteratorInstanceTypeTreeInstanceTypeTree, MapIteratorJsonValue, MapIteratorStringConst, MapIteratorSymbol,
+    MapJsonObject, MapLocalValue, MapPerFileStreams, MapPublishDiagnosticsNotification, MapSourceId, MapSourceIdSet,
+    MapSourcePosition, MapSourcePositionPair, MapStringBasicStringDefinitionLocation, MapStringBasicStringExternMacro,
+    MapStringBasicStringString, MapStringMapSourcePosition, MapSymbolFn, MapSymbolString, MapVisitResult,
     MultimapInstanceTypeTree, ne_tree_const_iterator,
 };
-use crate::lib::memory::{UniquePtrStringValueTypeString, __static_fancy_pointer_cast, allocator, unique_ptr_2};
+use crate::lib::memory::__static_fancy_pointer_cast;
 use crate::lib::stdexcept::__throw_out_of_range;
 use crate::lib::string::string;
 use crate::lib::tree::{
-    TreeAnnotationParameter, TreeClassType, TreeExternMacro, TreeInstanceTypeTreeI32,
-    TreeInstanceTypeTreeInstanceTypeTree, TreeJsonObject, TreeJsonValue, TreeNodeJsonValue,
-    TreeNodeStringBasicStringExternMacro, TreeNodeStringConst, TreeNodeSymbolString, TreeNodeVisitResult,
-    TreeSourceIdSet, TreeStringBasicStringExternMacro, TreeStringBasicStringString, TreeStringMapSourcePosition,
-    TreeVisitResult, __tree_const_iterator, __tree_iterator, __tree_node_destructor,
+    TreeNodeJsonValue, TreeNodeStringBasicStringExternMacro, TreeNodeStringConst, TreeNodeVisitResult,
+    __tree_const_iterator, __tree_iterator,
 };
-use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg, tuple_1, tuple_1_2};
+use crate::lib::tuple::{forward_as_tuple, forward_as_tuple_2, forward_as_tuple_with_arg};
 use crate::lib::utility::{PIECEWISE_CONSTRUCT_STATIC, PairI32ConstInstanceTypeTree, pair};
 use crate::opaque::__value_type;
 use crate::src::torque::declarable::ExternMacro;
-use crate::src::torque::earley_parser::Symbol;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::types::VisitResult;
+use rt::{Place as _, Ptr, Text as _};
 
 impl MapIteratorSymbol {
     #[inline]
-    pub unsafe fn dec_string(this: *mut Self) -> *mut Self {
-        __tree_iterator::<__value_type<string, Symbol>, *mut TreeNodeSymbolString>::dec_string(&raw mut (*this).__i);
-        this
+    pub unsafe fn dec_string(&self) -> Ptr<Self> {
+        self.__i.dec_string();
+        self.p()
     }
 }
 
 impl MapStringBasicStringString {
     #[inline]
-    pub unsafe fn construct_copy_string(this: *mut Self, __m: *const Self) {
-        TreeStringBasicStringString::construct_copy_3(&raw mut (*this).__tree, &raw const (*__m).__tree);
+    pub unsafe fn construct_copy_string(&self, __m: Ptr<Self>) { self.__tree.construct_copy_3(__m.__tree.p()); }
+
+    #[inline]
+    pub unsafe fn emplace_string_ref(
+        &self,
+        __args: Ptr<string>,
+        __args_2: Ptr<string>,
+    ) -> pair<MapIteratorStringConst, bool> {
+        pair::<MapIteratorStringConst, bool>::from_pair::<
+            __tree_iterator<__value_type<string, string>, Ptr<TreeNodeStringConst>>,
+        >(self.__tree.__emplace_unique_string_ref(__args, __args_2))
     }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, __k: *const string) -> bool {
-        ne_tree_const_iterator::<string, string, TreeNodeStringConst>(Self::find_string(this, __k), Self::end_2(this))
+    pub unsafe fn insert_string_basic_string(
+        &self,
+        __v: Ptr<pair<string, string>>,
+    ) -> pair<MapIteratorStringConst, bool> {
+        pair::<MapIteratorStringConst, bool>::from_pair::<
+            __tree_iterator<__value_type<string, string>, Ptr<TreeNodeStringConst>>,
+        >(self.__tree.__emplace_unique_string_value_type(__v))
     }
 
-    pub unsafe fn index_copy_string_basic_string_basic_string(this: *mut Self, __k: *const string) -> *mut string {
-        &raw mut (*__tree_iterator::arrow(
-            &TreeStringBasicStringString::__emplace_unique_tuple_tuple::<
-                tuple_1<*const string>,
-                UniquePtrStringValueTypeString,
-                *const string,
-            >(
-                &raw mut (*this).__tree,
+    #[inline]
+    pub unsafe fn contains(&self, __k: Ptr<string>) -> bool {
+        ne_tree_const_iterator::<string, string, TreeNodeStringConst>(self.find_string(__k), self.end_2())
+    }
+
+    pub unsafe fn index_copy_string_basic_string(&self, __k: Ptr<string>) -> Ptr<string> {
+        self.__tree
+            .__emplace_unique_string_tuple_string(
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
-                &mut forward_as_tuple(),
+                Ptr::to(&mut forward_as_tuple_with_arg(__k)),
+                Ptr::to(&mut forward_as_tuple_2()),
             )
-            .first,
-        ))
-        .second
+            .first
+            .arrow()
+            .second
+            .p()
     }
 
-    pub unsafe fn index_string(this: *mut Self, __k: *mut string) -> *mut string {
-        &raw mut (*__tree_iterator::arrow(
-            &TreeStringBasicStringString::__emplace_unique_tuple_tuple::<
-                tuple_1_2<*mut string>,
-                UniquePtrStringValueTypeString,
-                *mut string,
-            >(
-                &raw mut (*this).__tree,
+    pub unsafe fn index_string(&self, __k: Ptr<string>) -> Ptr<string> {
+        self.__tree
+            .__emplace_unique_string_move(
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_2::<string, _, tuple_1_2<*mut string>>(__k),
-                &mut forward_as_tuple(),
+                Ptr::to(&mut forward_as_tuple(__k)),
+                Ptr::to(&mut forward_as_tuple_2()),
             )
-            .first,
-        ))
-        .second
+            .first
+            .arrow()
+            .second
+            .p()
     }
-}
-
-impl MapJsonObject {
-    #[inline]
-    pub unsafe fn assign_move_string(this: *mut Self, __m: *mut Self) -> *mut Self {
-        TreeJsonObject::assign_move_string_value_type(&raw mut (*this).__tree, &raw mut (*__m).__tree);
-        this
-    }
-}
-
-impl MapStringMapSourcePosition {
-    #[inline]
-    pub unsafe fn destroy_string(this: *mut Self) {
-        TreeStringMapSourcePosition::destroy_string(&raw mut (*this).__tree);
-    }
-
-    pub unsafe fn index_copy_string_basic_string_map(this: *mut Self, __k: *const string) -> *mut MapSourcePosition {
-        &raw mut (*__tree_iterator::arrow(
-            &TreeStringMapSourcePosition::__emplace_unique_string_tuple_string(
-                &raw mut (*this).__tree,
-                PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_with_arg::<_, tuple_1<*const string>>(__k),
-                &mut forward_as_tuple(),
-            )
-            .first,
-        ))
-        .second
-    }
-}
-
-impl MapAnnotationParameter {
-    #[inline]
-    pub unsafe fn destroy_annotation_parameter(this: *mut Self) {
-        TreeAnnotationParameter::destroy_annotation_parameter(&raw mut (*this).__tree);
-    }
-}
-
-impl MapExternMacro {
-    #[inline]
-    pub unsafe fn destroy_extern_macro(this: *mut Self) {
-        TreeExternMacro::destroy_extern_macro(&raw mut (*this).__tree);
-    }
-}
-
-impl MapInstanceTypeTree {
-    #[inline]
-    pub unsafe fn destroy_instance_type_tree(this: *mut Self) {
-        TreeInstanceTypeTreeInstanceTypeTree::destroy_6(&raw mut (*this).__tree);
-    }
-
-    #[inline]
-    pub unsafe fn erase_tree_iterator(
-        this: *mut Self,
-        __p: MapIteratorInstanceTypeTreeInstanceTypeTree,
-    ) -> MapIteratorInstanceTypeTreeInstanceTypeTree {
-        MapIteratorInstanceTypeTreeInstanceTypeTree::from___value_type(
-            TreeInstanceTypeTreeInstanceTypeTree::erase_instance_type_tree(
-                &raw mut (*this).__tree,
-                __tree_const_iterator::from___tree_iterator(__p.__i),
-            ),
-        )
-    }
-}
-
-impl MapSourceIdSet {
-    #[inline]
-    pub unsafe fn destroy_source_id(this: *mut Self) { TreeSourceIdSet::destroy_source_id(&raw mut (*this).__tree); }
 }
 
 impl MapSymbolString {
     #[inline]
-    pub unsafe fn rend(this: *mut Self) -> reverse_iterator<MapIteratorSymbol> {
-        reverse_iterator::<MapIteratorSymbol>::new(Self::begin_mut(this))
+    pub unsafe fn rend(&self) -> reverse_iterator<MapIteratorSymbol> {
+        reverse_iterator::<MapIteratorSymbol>::new(self.begin_mut())
     }
 }
 
 impl JsonObject {
     #[inline]
-    pub unsafe fn insert_pair_string_basic_string(
-        this: *mut Self,
-        __p: *mut pair<string, JsonValue>,
-    ) -> pair<MapIteratorJsonValue, bool> {
+    pub unsafe fn insert_pair_string(&self, __p: Ptr<pair<string, JsonValue>>) -> pair<MapIteratorJsonValue, bool> {
         pair::<MapIteratorJsonValue, bool>::from_pair::<
-            __tree_iterator<__value_type<string, JsonValue>, *mut TreeNodeJsonValue>,
-        >(TreeJsonValue::__emplace_unique_6::<
-            pair<string, JsonValue>,
-            _,
-            unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
-        >(&raw mut (*this).__tree, __p))
+            __tree_iterator<__value_type<string, JsonValue>, Ptr<TreeNodeJsonValue>>,
+        >(self.__tree.__emplace_unique_string_pair(__p))
     }
 
     #[inline]
-    pub unsafe fn find_less_i8(this: *const Self, __k: *const [i8; 7]) -> MapConstIteratorJsonValue {
-        MapConstIteratorJsonValue::from___value_type(TreeJsonValue::find_string_value_type(
-            &raw const (*this).__tree,
-            __k,
-        ))
+    pub unsafe fn find_less_i8(&self, __k: Ptr<[i8; 7]>) -> MapConstIteratorJsonValue {
+        MapConstIteratorJsonValue::from___value_type(self.__tree.find_2(__k))
     }
 
-    pub unsafe fn index_json_value(this: *mut Self, __k: *mut string) -> *mut JsonValue {
-        &raw mut (*__tree_iterator::arrow(
-            &TreeJsonValue::__emplace_unique_tuple_tuple::<
-                tuple_1_2<*mut string>,
-                unique_ptr_2<TreeNodeJsonValue, __tree_node_destructor<allocator<TreeNodeJsonValue>>>,
-                *mut string,
-            >(
-                &raw mut (*this).__tree,
+    pub unsafe fn index_json_value(&self, __k: Ptr<string>) -> Ptr<JsonValue> {
+        self.__tree
+            .__emplace_unique_string_move(
                 PIECEWISE_CONSTRUCT_STATIC.p(),
-                &mut forward_as_tuple_2::<string, _, tuple_1_2<*mut string>>(__k),
-                &mut forward_as_tuple(),
+                Ptr::to(&mut forward_as_tuple(__k)),
+                Ptr::to(&mut forward_as_tuple_2()),
             )
-            .first,
-        ))
-        .second
+            .first
+            .arrow()
+            .second
+            .p()
+    }
+}
+
+impl MapInstanceTypeTree {
+    #[inline]
+    pub unsafe fn erase_tree_iterator(
+        &self,
+        __p: MapIteratorInstanceTypeTreeInstanceTypeTree,
+    ) -> MapIteratorInstanceTypeTreeInstanceTypeTree {
+        MapIteratorInstanceTypeTreeInstanceTypeTree::from___value_type(
+            self.__tree.erase_instance_type_tree(__tree_const_iterator::from___tree_iterator(__p.__i)),
+        )
     }
 }
 
 impl MapClassType {
     #[inline]
-    pub unsafe fn count_string(this: *const Self, __k: *const string) -> usize {
-        TreeClassType::__count_unique_string_value_type(&raw const (*this).__tree, __k)
-    }
+    pub unsafe fn count_string(&self, __k: Ptr<string>) -> usize { self.__tree.__count_unique_string_value_type(__k) }
 }
 
 impl rt::Destroy for MapSymbolFn {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapSymbolFn) { MapSymbolFn::destroy_7(this) }
+    unsafe fn destroy(this: *mut MapSymbolFn) { MapSymbolFn::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapStringBasicStringExternMacro {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapStringBasicStringExternMacro) { MapStringBasicStringExternMacro::destroy_7(this) }
+    unsafe fn destroy(this: *mut MapStringBasicStringExternMacro) { MapStringBasicStringExternMacro::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapJsonObject {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapJsonObject) { MapJsonObject::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapJsonObject) { MapJsonObject::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapAggregateType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapAggregateType) { MapAggregateType::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapAggregateType) { MapAggregateType::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapClassType {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapClassType) { MapClassType::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapClassType) { MapClassType::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapStringMapSourcePosition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapStringMapSourcePosition) { MapStringMapSourcePosition::destroy_string(this) }
+    unsafe fn destroy(this: *mut MapStringMapSourcePosition) { MapStringMapSourcePosition::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapAnnotationParameter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapAnnotationParameter) { MapAnnotationParameter::destroy_annotation_parameter(this) }
+    unsafe fn destroy(this: *mut MapAnnotationParameter) { MapAnnotationParameter::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapExternMacro {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapExternMacro) { MapExternMacro::destroy_extern_macro(this) }
+    unsafe fn destroy(this: *mut MapExternMacro) { MapExternMacro::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapBitFieldStructDeclaration {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapBitFieldStructDeclaration) { MapBitFieldStructDeclaration::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapBitFieldStructDeclaration) { MapBitFieldStructDeclaration::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapLocalValue {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapLocalValue) { MapLocalValue::destroy_6(this) }
+    unsafe fn destroy(this: *mut MapLocalValue) { MapLocalValue::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapSourceId {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapSourceId) { MapSourceId::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapSourceId) { MapSourceId::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapSourcePosition {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapSourcePosition) { MapSourcePosition::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapSourcePosition) { MapSourcePosition::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapSymbolString {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapSymbolString) { MapSymbolString::destroy_6(this) }
+    unsafe fn destroy(this: *mut MapSymbolString) { MapSymbolString::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapVisitResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapVisitResult) { MapVisitResult::destroy_6(this) }
+    unsafe fn destroy(this: *mut MapVisitResult) { MapVisitResult::destroy_2(&*this) }
 }
 
 impl rt::Destroy for JsonObject {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JsonObject) { JsonObject::destroy_6(this) }
+    unsafe fn destroy(this: *mut JsonObject) { JsonObject::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapInstanceTypeTree {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapInstanceTypeTree) { MapInstanceTypeTree::destroy_instance_type_tree(this) }
+    unsafe fn destroy(this: *mut MapInstanceTypeTree) { MapInstanceTypeTree::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapStringBasicStringDefinitionLocation {
     #[inline(always)]
     unsafe fn destroy(this: *mut MapStringBasicStringDefinitionLocation) {
-        MapStringBasicStringDefinitionLocation::destroy_7(this)
+        MapStringBasicStringDefinitionLocation::destroy_2(&*this)
     }
 }
 
 impl rt::Destroy for MapSourceIdSet {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapSourceIdSet) { MapSourceIdSet::destroy_source_id(this) }
+    unsafe fn destroy(this: *mut MapSourceIdSet) { MapSourceIdSet::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapSourcePositionPair {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapSourcePositionPair) { MapSourcePositionPair::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapSourcePositionPair) { MapSourcePositionPair::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapDeclarable {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapDeclarable) { MapDeclarable::destroy_4(this) }
+    unsafe fn destroy(this: *mut MapDeclarable) { MapDeclarable::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapPerFileStreams {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapPerFileStreams) { MapPerFileStreams::destroy_7(this) }
+    unsafe fn destroy(this: *mut MapPerFileStreams) { MapPerFileStreams::destroy_2(&*this) }
 }
 
 impl rt::Destroy for MapPublishDiagnosticsNotification {
     #[inline(always)]
     unsafe fn destroy(this: *mut MapPublishDiagnosticsNotification) {
-        MapPublishDiagnosticsNotification::destroy_7(this)
+        MapPublishDiagnosticsNotification::destroy_2(&*this)
     }
 }
 
 impl MapStringBasicStringExternMacro {
-    pub unsafe fn at_value_extern_macro(this: *mut Self, __k: *const *const ExternMacro) -> *mut string {
-        let __child = TreeStringBasicStringExternMacro::__find_equal_mut_8::<
-            _,
-            MapValueCompareStringVoidExternMacro,
-            LazySynthThreeWayComparatorStringBasicStringExternMacro,
-        >(&raw mut (*this).__tree, __k)
-        .second;
+    pub unsafe fn at_value_extern_macro(&self, __k: Ptr<Ptr<ExternMacro>>) -> Ptr<string> {
+        let __child = self.__tree.__find_equal_mut_8(__k).second;
         if (*__child).is_null() {
             {
-                __throw_out_of_range(c"map::at:  key not found".as_ptr());
+                __throw_out_of_range(c"map::at:  key not found".p());
                 return rt::nothing();
             };
         }
-        &raw mut (*TreeNodeStringBasicStringExternMacro::__get_value(__static_fancy_pointer_cast::<
-            _,
-            TreeNodeStringBasicStringExternMacro,
-        >(*__child)))
-        .second
+        __static_fancy_pointer_cast::<_, TreeNodeStringBasicStringExternMacro>(*__child).__get_value().second.p()
     }
 }
 
 impl MapVisitResult {
-    pub unsafe fn at_string_string(this: *const Self, __k: *const string) -> *const VisitResult {
-        let __child = TreeVisitResult::__find_equal_string(&raw const (*this).__tree, __k).second;
+    pub unsafe fn at_string_string(&self, __k: Ptr<string>) -> Ptr<VisitResult> {
+        let __child = self.__tree.__find_equal_2(__k).second;
         if (*__child).is_null() {
             {
-                __throw_out_of_range(c"map::at:  key not found".as_ptr());
+                __throw_out_of_range(c"map::at:  key not found".p());
                 return rt::nothing();
             };
         }
-        &raw const (*TreeNodeVisitResult::__get_value(__static_fancy_pointer_cast::<_, TreeNodeVisitResult>(*__child)))
-            .second
+        __static_fancy_pointer_cast::<_, TreeNodeVisitResult>(*__child).__get_value().second.p()
     }
 }
 
 impl MultimapInstanceTypeTree {
     #[inline]
-    pub unsafe fn destroy_i32(this: *mut Self) { TreeInstanceTypeTreeI32::destroy_6(&raw mut (*this).__tree); }
+    pub unsafe fn destroy_i32(&self) { self.__tree.destroy(); }
 
     #[inline]
-    pub unsafe fn insert(this: *mut Self, __p: *mut PairI32ConstInstanceTypeTree) -> MapIteratorInstanceTypeTreeI32 {
-        MapIteratorInstanceTypeTreeI32::from___value_type(TreeInstanceTypeTreeI32::__emplace_multi_i32(
-            &raw mut (*this).__tree,
-            __p,
-        ))
+    pub unsafe fn insert(&self, __p: Ptr<PairI32ConstInstanceTypeTree>) -> MapIteratorInstanceTypeTreeI32 {
+        MapIteratorInstanceTypeTreeI32::from___value_type(self.__tree.__emplace_multi_i32(__p))
     }
 }
 
 impl rt::Destroy for MultimapInstanceTypeTree {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MultimapInstanceTypeTree) { MultimapInstanceTypeTree::destroy_i32(this) }
+    unsafe fn destroy(this: *mut MultimapInstanceTypeTree) { MultimapInstanceTypeTree::destroy_i32(&*this) }
 }

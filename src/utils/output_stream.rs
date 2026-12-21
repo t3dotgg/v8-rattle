@@ -12,6 +12,7 @@ use crate::lib::ostream::ostream;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -20,24 +21,26 @@ pub struct FileOutputStream {
     pub os: ofstream,
 }
 
+rt::derives!(FileOutputStream, base: OutputStream);
+
 impl FileOutputStream {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, filename: *const i8) {
-        *(this as *mut OutputStream) = OutputStream::new();
-        (*this).base.vptr = rt::table!(FILE_OUTPUT_STREAM_VTABLE);
-        ofstream::construct_with_c_str(&raw mut (*this).os, filename, ios_base::OUT);
+    pub unsafe fn construct(&self, filename: Ptr<i8>) {
+        *self.p().cast::<OutputStream>().m() = OutputStream::new();
+        self.m().vptr = Ptr::new(rt::table!(FILE_OUTPUT_STREAM_VTABLE));
+        self.os.construct_with_c_str(filename, ios_base::OUT);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(FILE_OUTPUT_STREAM_VTABLE);
-        ofstream::close(&raw mut (*this).os);
-        ofstream::destroy(&raw mut (*this).os);
-        OutputStream::destroy(this as *mut OutputStream);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(FILE_OUTPUT_STREAM_VTABLE));
+        self.os.close();
+        self.os.destroy();
+        OutputStream::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn is_open(this: *const Self) -> bool { ofstream::is_open(&raw const (*this).os) }
+    pub unsafe fn is_open(&self) -> bool { self.os.is_open() }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -54,7 +57,7 @@ pub struct FileOutputStreamVtable {
 
 impl rt::Destroy for FileOutputStream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FileOutputStream) { FileOutputStream::destroy(this) }
+    unsafe fn destroy(this: *mut FileOutputStream) { FileOutputStream::destroy(&*this) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -62,16 +65,16 @@ pub static FILE_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<FileOutputStreamVtab
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FileOutputStreamVtable {
-        destroy: FileOutputStream::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FileOutputStream::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        end_of_stream: FileOutputStream::end_of_stream,
-        get_chunk_size: |p0| unsafe { OutputStream::get_chunk_size(p0 as *mut OutputStream) },
-        write_ascii_chunk: |p0, p1, p2| unsafe { FileOutputStream::write_ascii_chunk(p0, p1, p2) as u32 },
+        end_of_stream: |p0| unsafe { (*p0).end_of_stream() },
+        get_chunk_size: |p0| unsafe { Ptr::new(p0 as *mut OutputStream).get_chunk_size() },
+        write_ascii_chunk: |p0, p1, p2| unsafe { (*p0).write_ascii_chunk(Ptr::new(p1), p2) as u32 },
         write_heap_stats_chunk: |p0, p1, p2| unsafe {
-            OutputStream::write_heap_stats_chunk(p0 as *mut OutputStream, p1, p2) as u32
+            Ptr::new(p0 as *mut OutputStream).write_heap_stats_chunk(Ptr::new(p1), p2) as u32
         },
     },
 },));
@@ -83,23 +86,25 @@ pub struct StringOutputStream {
     pub os: stringstream,
 }
 
+rt::derives!(StringOutputStream, base: OutputStream);
+
 impl StringOutputStream {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut OutputStream) = OutputStream::new();
-        (*this).base.vptr = rt::table!(STRING_OUTPUT_STREAM_VTABLE);
-        stringstream::construct(&raw mut (*this).os);
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<OutputStream>().m() = OutputStream::new();
+        self.m().vptr = Ptr::new(rt::table!(STRING_OUTPUT_STREAM_VTABLE));
+        self.os.construct();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(STRING_OUTPUT_STREAM_VTABLE);
-        stringstream::destroy(&raw mut (*this).os);
-        OutputStream::destroy(this as *mut OutputStream);
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(STRING_OUTPUT_STREAM_VTABLE));
+        self.os.destroy();
+        OutputStream::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn end_of_stream(this: *mut Self) {}
+    pub unsafe fn end_of_stream(&self) {}
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -116,7 +121,7 @@ pub struct StringOutputStreamVtable {
 
 impl rt::Destroy for StringOutputStream {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StringOutputStream) { StringOutputStream::destroy(this) }
+    unsafe fn destroy(this: *mut StringOutputStream) { StringOutputStream::destroy(&*this) }
 }
 
 #[cfg(not(feature = "libv8.so"))]
@@ -125,40 +130,36 @@ pub static STRING_OUTPUT_STREAM_VTABLE: rt::Const<(rt::VTable<StringOutputStream
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StringOutputStreamVtable {
-            destroy: StringOutputStream::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StringOutputStream::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            end_of_stream: StringOutputStream::end_of_stream,
-            get_chunk_size: |p0| unsafe { OutputStream::get_chunk_size(p0 as *mut OutputStream) },
-            write_ascii_chunk: |p0, p1, p2| unsafe { StringOutputStream::write_ascii_chunk(p0, p1, p2) as u32 },
+            end_of_stream: |p0| unsafe { (*p0).end_of_stream() },
+            get_chunk_size: |p0| unsafe { Ptr::new(p0 as *mut OutputStream).get_chunk_size() },
+            write_ascii_chunk: |p0, p1, p2| unsafe { (*p0).write_ascii_chunk(Ptr::new(p1), p2) as u32 },
             write_heap_stats_chunk: |p0, p1, p2| unsafe {
-                OutputStream::write_heap_stats_chunk(p0 as *mut OutputStream, p1, p2) as u32
+                Ptr::new(p0 as *mut OutputStream).write_heap_stats_chunk(Ptr::new(p1), p2) as u32
             },
         },
     },));
 
 impl FileOutputStream {
-    pub unsafe fn write_ascii_chunk(this: *mut Self, data: *mut i8, size: i32) -> WriteResult {
-        ostream::write(&raw mut (*this).os as *mut ostream, data, size as isize);
+    pub unsafe fn write_ascii_chunk(&self, data: Ptr<i8>, size: i32) -> WriteResult {
+        self.os.p().cast::<ostream>().write(data, size as isize);
         WriteResult::Continue
     }
 
-    pub unsafe fn end_of_stream(this: *mut Self) { ofstream::close(&raw mut (*this).os); }
+    pub unsafe fn end_of_stream(&self) { self.os.close(); }
 }
 
 impl StringOutputStream {
-    pub unsafe fn write_ascii_chunk(this: *mut Self, data: *mut i8, size: i32) -> WriteResult {
-        ostream::write(
-            (&raw mut (*this).os as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            data,
-            size as isize,
-        );
+    pub unsafe fn write_ascii_chunk(&self, data: Ptr<i8>, size: i32) -> WriteResult {
+        self.os.p().cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast::<ostream>().write(data, size as isize);
         WriteResult::Continue
     }
 
-    pub unsafe fn str(ret: *mut string, this: *mut Self) { stringstream::str(ret, &raw const (*this).os); }
+    pub unsafe fn str(&self, ret: Ptr<string>) { self.os.str(ret); }
 }
 
 #[cfg(feature = "libv8.so")]

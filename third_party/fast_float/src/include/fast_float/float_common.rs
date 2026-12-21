@@ -1,9 +1,9 @@
 // From third_party/fast_float/src/include/fast_float/float_common.h
 
-use std::ptr;
 use crate::lib::bit::bit_cast;
 use crate::lib::system_error::errc;
 use crate::third_party::fast_float::src::include::fast_float::parse_number::IsSpace;
+use rt::{Place as _, Ptr, Text as _};
 
 pub const BASIC_JSON_FMT: chars_format = 1 << 5;
 
@@ -47,7 +47,7 @@ pub mod chars_format_ {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct from_chars_result_t<UC> {
-    pub ptr: *const UC,
+    pub ptr: Ptr<UC>,
     pub ec: errc,
 }
 
@@ -77,8 +77,8 @@ pub unsafe fn cpp20_and_in_constexpr() -> bool { false }
 /// parser it is inlined into.
 #[inline]
 pub unsafe fn fastfloat_strncasecmp_u16(
-    actual_mixedcase: *const u16,
-    expected_lowercase: *const u16,
+    actual_mixedcase: Ptr<u16>,
+    expected_lowercase: Ptr<u16>,
     length: usize,
 ) -> bool {
     for i in 0..length {
@@ -90,11 +90,7 @@ pub unsafe fn fastfloat_strncasecmp_u16(
 }
 
 #[inline]
-pub unsafe fn fastfloat_strncasecmp_i8(
-    actual_mixedcase: *const i8,
-    expected_lowercase: *const i8,
-    length: usize,
-) -> bool {
+pub unsafe fn fastfloat_strncasecmp_i8(actual_mixedcase: Ptr<i8>, expected_lowercase: Ptr<i8>, length: usize) -> bool {
     for i in 0..length {
         if (*actual_mixedcase.add(i) | 32) != *expected_lowercase.add(i) {
             return false;
@@ -107,16 +103,16 @@ pub unsafe fn fastfloat_strncasecmp_i8(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct span<T> {
-    pub ptr: *const T,
+    pub ptr: Ptr<T>,
     pub length: usize,
 }
 
 impl<T: Copy> span<T> {
     #[inline]
-    pub unsafe fn with_ptr(_ptr: *const T, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
+    pub unsafe fn with_ptr(_ptr: Ptr<T>, _length: usize) -> Self { Self { ptr: _ptr, length: _length } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { ptr: ptr::null(), length: 0 } }
+    pub unsafe fn new() -> Self { Self { ptr: Ptr::null(), length: 0 } }
 
     #[inline]
     pub unsafe fn len(self) -> usize { self.length }
@@ -124,7 +120,7 @@ impl<T: Copy> span<T> {
 
 impl span<usize> {
     #[inline]
-    pub unsafe fn index(self, index: usize) -> *const usize { self.ptr.add(index) }
+    pub unsafe fn index(self, index: usize) -> Ptr<usize> { self.ptr.add(index) }
 }
 
 #[repr(C)]
@@ -183,13 +179,13 @@ pub unsafe fn leading_zeroes(input_num: usize) -> i32 {
 pub unsafe fn emulu(x: u32, y: u32) -> usize { x as usize * y as usize }
 
 #[inline(always)]
-pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: *mut usize) -> usize {
+pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: Ptr<usize>) -> usize {
     let ad = emulu((ab >> 32) as u32, cd as u32);
     let bd = emulu(ab as u32, cd as u32);
     let adbc = ad.wrapping_add(emulu(ab as u32, (cd >> 32) as u32));
     let adbc_carry = (adbc < ad) as usize;
     let lo = bd.wrapping_add(adbc << 32);
-    *hi = emulu((ab >> 32) as u32, (cd >> 32) as u32)
+    *hi.m() = emulu((ab >> 32) as u32, (cd >> 32) as u32)
         .wrapping_add(adbc >> 32)
         .wrapping_add(adbc_carry << 32)
         .wrapping_add((lo < bd) as usize);
@@ -201,7 +197,7 @@ pub unsafe fn umul128_generic(ab: usize, cd: usize, hi: *mut usize) -> usize {
 pub unsafe fn full_multiplication(a: usize, b: usize) -> Value128 {
     if cpp20_and_in_constexpr() {
         let mut answer = Value128::new();
-        answer.low = umul128_generic(a, b, &raw mut answer.high);
+        answer.low = umul128_generic(a, b, answer.high.p());
         return answer;
     }
     let mut answer = Value128::new();
@@ -328,13 +324,13 @@ impl binary_format {
         // power >= 0 && power <= 22
         //
         // Work around clang bug https://godbolt.org/z/zedh7rrhc
-        *(MAX_MANTISSA.p() as *const usize).offset(power)
+        *MAX_MANTISSA.p().cast::<usize>().offset(power)
     }
 
     #[inline]
     pub unsafe fn exact_power_of_ten(power: isize) -> f64 {
         // Work around clang bug https://godbolt.org/z/zedh7rrhc
-        *(POWERS_OF_TEN.p() as *const f64).offset(power)
+        *POWERS_OF_TEN.p().cast::<f64>().offset(power)
     }
 
     #[inline]
@@ -348,11 +344,11 @@ impl binary_format {
 }
 
 #[inline(always)]
-pub unsafe fn to_float(negative: bool, am: adjusted_mantissa, value: *mut f64) {
+pub unsafe fn to_float(negative: bool, am: adjusted_mantissa, value: Ptr<f64>) {
     let mut word = am.mantissa;
     word = word | (am.power2 as usize).wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
     word = word | (negative as usize).wrapping_shl(binary_format::sign_index() as u32);
-    *value = bit_cast(&raw const word);
+    *value.m() = bit_cast(word.p());
 }
 
 pub static SPACE_LUT_VALUE: rt::Const<[bool; 256]> = rt::Const::new([
@@ -379,7 +375,7 @@ pub unsafe fn is_space_u16(c: u16) -> bool {
     // wchar_t and char can be signed, so a negative code unit slips past a plain
     // `c < 256` and then indexes the table by its truncated low byte. Compare as
     // unsigned, matching the care taken in ch_to_digit.
-    c < 256 && *(SPACE_LUT_VALUE.p() as *const bool).offset(c as u8 as isize)
+    c < 256 && *SPACE_LUT_VALUE.p().cast::<bool>().offset(c as u8 as isize)
 }
 
 #[inline]
@@ -387,7 +383,7 @@ pub unsafe fn is_space_i8(c: i8) -> bool {
     // wchar_t and char can be signed, so a negative code unit slips past a plain
     // `c < 256` and then indexes the table by its truncated low byte. Compare as
     // unsigned, matching the care taken in ch_to_digit.
-    (c as u8 as i32) < 256 && *(SPACE_LUT_VALUE.p() as *const bool).offset(c as u8 as isize)
+    (c as u8 as i32) < 256 && *SPACE_LUT_VALUE.p().cast::<bool>().offset(c as u8 as isize)
 }
 
 rt::forward!(u16 as IsSpace: is_space(c: Self) -> bool = is_space_u16);
@@ -408,16 +404,16 @@ pub unsafe fn int_cmp_zeros<UC: Copy>() -> usize {
 pub unsafe fn int_cmp_len<UC: Copy>() -> i32 { (size_of::<usize>() / size_of::<UC>()) as i32 }
 
 #[inline]
-pub unsafe fn str_const_nan() -> *const i8 { c"nan".as_ptr() }
+pub unsafe fn str_const_nan() -> Ptr<i8> { c"nan".p() }
 
 #[inline]
-pub unsafe fn str_const_nan_u16() -> *const u16 { (const { &rt::utf16::<4>("nan") }).as_ptr() }
+pub unsafe fn str_const_nan_u16() -> Ptr<u16> { Ptr::new((const { &rt::utf16::<4>("nan") }).as_ptr()) }
 
 #[inline]
-pub unsafe fn str_const_inf() -> *const i8 { c"infinity".as_ptr() }
+pub unsafe fn str_const_inf() -> Ptr<i8> { c"infinity".p() }
 
 #[inline]
-pub unsafe fn str_const_inf_u16() -> *const u16 { (const { &rt::utf16::<9>("infinity") }).as_ptr() }
+pub unsafe fn str_const_inf_u16() -> Ptr<u16> { Ptr::new((const { &rt::utf16::<9>("infinity") }).as_ptr()) }
 
 #[inline]
 pub unsafe fn bitand(lhs: chars_format, rhs: chars_format) -> chars_format { lhs & rhs }

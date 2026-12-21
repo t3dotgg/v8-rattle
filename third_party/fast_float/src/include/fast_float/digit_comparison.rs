@@ -8,6 +8,7 @@ use crate::third_party::fast_float::src::include::fast_float::float_common::{
     INVALID_AM_BIAS, adjusted_mantissa, binary_format, cpp20_and_in_constexpr, int_cmp_len, int_cmp_zeros, span,
     to_float,
 };
+use rt::{Place as _, Ptr, Text as _};
 
 /// 1e0 to 1e19
 pub static POWERS_OF_TEN_UINT64: rt::Const<[usize; 20]> = rt::Const::new([
@@ -62,7 +63,7 @@ pub unsafe fn to_extended(value: f64) -> adjusted_mantissa {
     let hidden_bit_mask: usize = 4503599627370496;
     let mut am = adjusted_mantissa::new();
     let bias = binary_format::mantissa_explicit_bits().wrapping_sub(binary_format::minimum_exponent());
-    let bits = bit_cast::<usize, _>(&raw const value);
+    let bits = bit_cast::<usize, _>(value.p());
     if (bits & exponent_mask) == 0 {
         // denormal
         am.power2 = 1i32.wrapping_sub(bias);
@@ -90,111 +91,111 @@ pub unsafe fn to_extended_halfway(value: f64) -> adjusted_mantissa {
 
 /// round an extended-precision float to the nearest machine float.
 #[inline(always)]
-pub unsafe fn round(am: *mut adjusted_mantissa, cb: impl Fn(*mut adjusted_mantissa, i32) + Copy) {
+pub unsafe fn round(am: Ptr<adjusted_mantissa>, cb: impl Fn(Ptr<adjusted_mantissa>, i32) + Copy) {
     let mantissa_shift: i32 = 64i32.wrapping_sub(binary_format::mantissa_explicit_bits()).wrapping_sub(1);
-    if (*am).power2.wrapping_neg() >= mantissa_shift {
+    if am.power2.wrapping_neg() >= mantissa_shift {
         // have a denormal float
-        let shift = (*am).power2.wrapping_neg().wrapping_add(1);
+        let shift = am.power2.wrapping_neg().wrapping_add(1);
         cb(am, if shift < 64 { shift } else { 64 });
         // check for round-up: if rounding-nearest carried us to the hidden bit.
-        (*am).power2 =
-            if (*am).mantissa < 1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32) { 0 } else { 1 };
+        am.m().power2 =
+            if am.mantissa < 1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32) { 0 } else { 1 };
         return;
     }
     // have a normal float, use the default shift.
     cb(am, mantissa_shift);
     // check for carry
-    if (*am).mantissa >= 2usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32) {
-        (*am).mantissa = 1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
-        (*am).power2 = (*am).power2.wrapping_add(1);
+    if am.mantissa >= 2usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32) {
+        am.m().mantissa = 1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
+        am.m().power2 = am.power2.wrapping_add(1);
     }
     // check for infinite: we could have carried to an infinite power
-    (*am).mantissa &= !1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
-    if (*am).power2 >= binary_format::infinite_power() {
-        (*am).power2 = binary_format::infinite_power();
-        (*am).mantissa = 0;
+    am.m().mantissa &= !1usize.wrapping_shl(binary_format::mantissa_explicit_bits() as u32);
+    if am.power2 >= binary_format::infinite_power() {
+        am.m().power2 = binary_format::infinite_power();
+        am.m().mantissa = 0;
     }
 }
 
 #[inline(always)]
 pub unsafe fn round_nearest_tie_even(
-    am: *mut adjusted_mantissa,
+    am: Ptr<adjusted_mantissa>,
     shift: i32,
     cb: impl Fn(bool, bool, bool) -> bool + Copy,
 ) {
     let mask: usize = if shift == 64 { usize::MAX } else { 1usize.wrapping_shl(shift as u32).wrapping_sub(1) };
     let halfway: usize = if shift == 0 { 0 } else { 1usize.wrapping_shl(shift.wrapping_sub(1) as u32) };
-    let truncated_bits = (*am).mantissa & mask;
+    let truncated_bits = am.mantissa & mask;
     let is_above = truncated_bits > halfway;
     let is_halfway = truncated_bits == halfway;
     // shift digits into position
     if shift == 64 {
-        (*am).mantissa = 0;
+        am.m().mantissa = 0;
     } else {
-        (*am).mantissa = (*am).mantissa.wrapping_shr(shift as u32);
+        am.m().mantissa = am.mantissa.wrapping_shr(shift as u32);
     }
-    (*am).power2 = (*am).power2.wrapping_add(shift);
-    let is_odd = ((*am).mantissa & 1) == 1;
-    (*am).mantissa = (*am).mantissa.wrapping_add(cb(is_odd, is_halfway, is_above) as usize);
+    am.m().power2 = am.power2.wrapping_add(shift);
+    let is_odd = (am.mantissa & 1) == 1;
+    am.m().mantissa = am.mantissa.wrapping_add(cb(is_odd, is_halfway, is_above) as usize);
 }
 
 #[inline(always)]
-pub unsafe fn round_down(am: *mut adjusted_mantissa, shift: i32) {
+pub unsafe fn round_down(am: Ptr<adjusted_mantissa>, shift: i32) {
     if shift == 64 {
-        (*am).mantissa = 0;
+        am.m().mantissa = 0;
     } else {
-        (*am).mantissa = (*am).mantissa.wrapping_shr(shift as u32);
+        am.m().mantissa = am.mantissa.wrapping_shr(shift as u32);
     }
-    (*am).power2 = (*am).power2.wrapping_add(shift);
+    am.m().power2 = am.power2.wrapping_add(shift);
 }
 
 #[inline(always)]
-pub unsafe fn skip_zeros_u16(first: *mut *const u16, last: *const u16) {
+pub unsafe fn skip_zeros_u16(first: Ptr<Ptr<u16>>, last: Ptr<u16>) {
     let mut val: usize = 0;
     while !cpp20_and_in_constexpr() && distance(*first, last) >= int_cmp_len::<u16>() as isize {
-        val = (*first as *const usize).read_unaligned();
+        val = (*first).cast::<usize>().read_unaligned();
         if val != int_cmp_zeros::<u16>() {
             break;
         }
-        *first = (*first).offset(int_cmp_len::<u16>() as isize);
+        *first.m() = (*first).offset(int_cmp_len::<u16>() as isize);
     }
     while *first != last {
         if **first != b'0' as u16 {
             break;
         }
-        *first = (*first).add(1);
+        *first.m() = (*first).add(1);
     }
 }
 
 #[inline(always)]
-pub unsafe fn skip_zeros_i8(first: *mut *const i8, last: *const i8) {
+pub unsafe fn skip_zeros_i8(first: Ptr<Ptr<i8>>, last: Ptr<i8>) {
     let mut val: usize = 0;
     while !cpp20_and_in_constexpr() && distance(*first, last) >= int_cmp_len::<i8>() as isize {
-        val = (*first as *const usize).read_unaligned();
+        val = (*first).cast::<usize>().read_unaligned();
         if val != int_cmp_zeros::<i8>() {
             break;
         }
-        *first = (*first).offset(int_cmp_len::<i8>() as isize);
+        *first.m() = (*first).offset(int_cmp_len::<i8>() as isize);
     }
     while *first != last {
         if **first as u8 != b'0' {
             break;
         }
-        *first = (*first).add(1);
+        *first.m() = (*first).add(1);
     }
 }
 
-rt::forward!(*mut *const u16 as SkipZeros<u16>: skip_zeros(first: Self, last: *const u16) = skip_zeros_u16);
-rt::forward!(*mut *const i8 as SkipZeros<i8>: skip_zeros(first: Self, last: *const i8) = skip_zeros_i8);
+rt::forward!(Ptr<Ptr<u16>> as SkipZeros<u16>: skip_zeros(first: Self, last: Ptr<u16>) = skip_zeros_u16);
+rt::forward!(Ptr<Ptr<i8>> as SkipZeros<i8>: skip_zeros(first: Self, last: Ptr<i8>) = skip_zeros_i8);
 
 /// determine if any non-zero digits were truncated.
 /// all characters must be valid digits.
 #[inline(always)]
-pub unsafe fn is_truncated_first_u16(mut first: *const u16, last: *const u16) -> bool {
+pub unsafe fn is_truncated_first_u16(mut first: Ptr<u16>, last: Ptr<u16>) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
     let mut val: usize = 0;
     while !cpp20_and_in_constexpr() && distance(first, last) >= int_cmp_len::<u16>() as isize {
-        val = (first as *const usize).read_unaligned();
+        val = first.cast::<usize>().read_unaligned();
         if val != int_cmp_zeros::<u16>() {
             return true;
         }
@@ -210,11 +211,11 @@ pub unsafe fn is_truncated_first_u16(mut first: *const u16, last: *const u16) ->
 }
 
 #[inline(always)]
-pub unsafe fn is_truncated_first_i8(mut first: *const i8, last: *const i8) -> bool {
+pub unsafe fn is_truncated_first_i8(mut first: Ptr<i8>, last: Ptr<i8>) -> bool {
     // do 8-bit optimizations, can just compare to 8 literal 0s.
     let mut val: usize = 0;
     while !cpp20_and_in_constexpr() && distance(first, last) >= int_cmp_len::<i8>() as isize {
-        val = (first as *const usize).read_unaligned();
+        val = first.cast::<usize>().read_unaligned();
         if val != int_cmp_zeros::<i8>() {
             return true;
         }
@@ -229,8 +230,8 @@ pub unsafe fn is_truncated_first_i8(mut first: *const i8, last: *const i8) -> bo
     false
 }
 
-rt::forward!(*const u16 as IsTruncated: is_truncated(first: Self, last: Self) -> bool = is_truncated_first_u16);
-rt::forward!(*const i8 as IsTruncated: is_truncated(first: Self, last: Self) -> bool = is_truncated_first_i8);
+rt::forward!(Ptr<u16> as IsTruncated: is_truncated(first: Self, last: Self) -> bool = is_truncated_first_u16);
+rt::forward!(Ptr<i8> as IsTruncated: is_truncated(first: Self, last: Self) -> bool = is_truncated_first_i8);
 
 pub trait IsTruncated: Sized {
     unsafe fn is_truncated(first: Self, last: Self) -> bool;
@@ -239,9 +240,9 @@ pub trait IsTruncated: Sized {
 #[inline(always)]
 pub unsafe fn is_truncated<UC: Copy>(s: span<UC>) -> bool
 where
-    *const UC: IsTruncated,
+    Ptr<UC>: IsTruncated,
 {
-    <*const UC as IsTruncated>::is_truncated(s.ptr, s.ptr.add(s.len()))
+    <Ptr<UC> as IsTruncated>::is_truncated(s.ptr, s.ptr.add(s.len()))
 }
 
 pub trait ParseEightDigitsUnrolled: Sized {
@@ -249,136 +250,131 @@ pub trait ParseEightDigitsUnrolled: Sized {
 }
 
 #[inline(always)]
-pub unsafe fn parse_eight_digits<UC: Copy>(p: *mut *const UC, value: *mut usize, counter: *mut usize, count: *mut usize)
+pub unsafe fn parse_eight_digits<UC: Copy>(p: Ptr<Ptr<UC>>, value: Ptr<usize>, counter: Ptr<usize>, count: Ptr<usize>)
 where
-    *const UC: ParseEightDigitsUnrolled,
+    Ptr<UC>: ParseEightDigitsUnrolled,
 {
-    *value = (*value)
+    *value.m() = (*value)
         .wrapping_mul(100000000)
-        .wrapping_add(<*const UC as ParseEightDigitsUnrolled>::parse_eight_digits_unrolled(*p) as usize);
-    *p = (*p).add(8);
-    *counter = (*counter).wrapping_add(8);
-    *count = (*count).wrapping_add(8);
+        .wrapping_add(<Ptr<UC> as ParseEightDigitsUnrolled>::parse_eight_digits_unrolled(*p) as usize);
+    *p.m() = (*p).add(8);
+    *counter.m() = (*counter).wrapping_add(8);
+    *count.m() = (*count).wrapping_add(8);
 }
 
 #[inline(always)]
-pub unsafe fn parse_one_digit_u16(p: *mut *const u16, value: *mut usize, counter: *mut usize, count: *mut usize) {
-    *value = (*value).wrapping_mul(10).wrapping_add((**p as i32 - b'0' as i32) as usize);
-    *p = (*p).add(1);
-    *counter = (*counter).wrapping_add(1);
-    *count = (*count).wrapping_add(1);
+pub unsafe fn parse_one_digit_u16(p: Ptr<Ptr<u16>>, value: Ptr<usize>, counter: Ptr<usize>, count: Ptr<usize>) {
+    *value.m() = (*value).wrapping_mul(10).wrapping_add((**p as i32 - b'0' as i32) as usize);
+    *p.m() = (*p).add(1);
+    *counter.m() = (*counter).wrapping_add(1);
+    *count.m() = (*count).wrapping_add(1);
 }
 
 #[inline(always)]
-pub unsafe fn parse_one_digit_i8(p: *mut *const i8, value: *mut usize, counter: *mut usize, count: *mut usize) {
-    *value = (*value).wrapping_mul(10).wrapping_add((**p as i32 - b'0' as i32) as usize);
-    *p = (*p).add(1);
-    *counter = (*counter).wrapping_add(1);
-    *count = (*count).wrapping_add(1);
+pub unsafe fn parse_one_digit_i8(p: Ptr<Ptr<i8>>, value: Ptr<usize>, counter: Ptr<usize>, count: Ptr<usize>) {
+    *value.m() = (*value).wrapping_mul(10).wrapping_add((**p as i32 - b'0' as i32) as usize);
+    *p.m() = (*p).add(1);
+    *counter.m() = (*counter).wrapping_add(1);
+    *count.m() = (*count).wrapping_add(1);
 }
 
-rt::forward!(*mut *const u16 as ParseOneDigit: parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize) = parse_one_digit_u16);
-rt::forward!(*mut *const i8 as ParseOneDigit: parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize) = parse_one_digit_i8);
+rt::forward!(Ptr<Ptr<u16>> as ParseOneDigit: parse_one_digit(p: Self, value: Ptr<usize>, counter: Ptr<usize>, count: Ptr<usize>) = parse_one_digit_u16);
+rt::forward!(Ptr<Ptr<i8>> as ParseOneDigit: parse_one_digit(p: Self, value: Ptr<usize>, counter: Ptr<usize>, count: Ptr<usize>) = parse_one_digit_i8);
 
 #[inline(always)]
-pub unsafe fn add_native(big: *mut bigint, power: usize, value: usize) {
-    bigint::mul(big, power);
-    bigint::add(big, value);
+pub unsafe fn add_native(big: Ptr<bigint>, power: usize, value: usize) {
+    big.mul(power);
+    (*big).add(value);
 }
 
 #[inline(always)]
-pub unsafe fn round_up_bigint(big: *mut bigint, count: *mut usize) {
+pub unsafe fn round_up_bigint(big: Ptr<bigint>, count: Ptr<usize>) {
     // need to round-up the digits, but need to avoid rounding
     // ....9999 to ...10000, which could cause a false halfway point.
     add_native(big, 10, 1);
-    *count = (*count).wrapping_add(1);
+    *count.m() = (*count).wrapping_add(1);
 }
 
 pub trait SkipZeros<UC>: Sized {
-    unsafe fn skip_zeros(first: Self, last: *const UC);
+    unsafe fn skip_zeros(first: Self, last: Ptr<UC>);
 }
 
 pub trait ParseOneDigit: Sized {
-    unsafe fn parse_one_digit(p: Self, value: *mut usize, counter: *mut usize, count: *mut usize);
+    unsafe fn parse_one_digit(p: Self, value: Ptr<usize>, counter: Ptr<usize>, count: Ptr<usize>);
 }
 
 /// parse the significant digits into a big integer
 #[inline]
 pub unsafe fn parse_mantissa<UC: Copy>(
-    result: *mut bigint,
-    num: *mut parsed_number_string_t<UC>,
+    result: Ptr<bigint>,
+    num: Ptr<parsed_number_string_t<UC>>,
     max_digits: usize,
-    digits: *mut usize,
+    digits: Ptr<usize>,
 ) where
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
-    *const UC: ParseEightDigitsUnrolled + IsTruncated,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
+    Ptr<UC>: ParseEightDigitsUnrolled + IsTruncated,
 {
     // try to minimize the number of big integer and scalar multiplication.
     // therefore, try to parse 8 digits at a time, and multiply by the largest
     // scalar value (9 or 19 digits) for each step.
     let mut counter: usize = 0;
-    *digits = 0;
+    *digits.m() = 0;
     let mut value: usize = 0;
     let step: usize = 19;
     // process all integer digits.
-    let mut p = (*num).integer.ptr;
-    let mut pend = p.add((*num).integer.len());
-    <*mut *const UC as SkipZeros<UC>>::skip_zeros(&raw mut p, pend);
+    let mut p = num.integer.ptr;
+    let mut pend = p.add(num.integer.len());
+    <Ptr<Ptr<UC>> as SkipZeros<UC>>::skip_zeros(p.p(), pend);
     // process all digits, in increments of step per loop
     while p != pend {
         while distance(p, pend) >= 8 && step.wrapping_sub(counter) >= 8 && max_digits.wrapping_sub(*digits) >= 8 {
-            parse_eight_digits(&raw mut p, &raw mut value, &raw mut counter, digits);
+            parse_eight_digits(p.p(), value.p(), counter.p(), digits);
         }
         while counter < step && p != pend && *digits < max_digits {
-            <*mut *const UC as ParseOneDigit>::parse_one_digit(&raw mut p, &raw mut value, &raw mut counter, digits);
+            <Ptr<Ptr<UC>> as ParseOneDigit>::parse_one_digit(p.p(), value.p(), counter.p(), digits);
         }
         if *digits == max_digits {
             // add the temporary value, then check if we've truncated any digits
-            add_native(result, *(POWERS_OF_TEN_UINT64.p() as *const usize).add(counter), value);
-            let mut truncated = <*const UC as IsTruncated>::is_truncated(p, pend);
-            if !(*num).fraction.ptr.is_null() {
-                truncated |= is_truncated((*num).fraction);
+            add_native(result, *POWERS_OF_TEN_UINT64.p().cast::<usize>().add(counter), value);
+            let mut truncated = <Ptr<UC> as IsTruncated>::is_truncated(p, pend);
+            if !num.fraction.ptr.is_null() {
+                truncated |= is_truncated(num.fraction);
             }
             if truncated {
                 round_up_bigint(result, digits);
             }
             return;
         } else {
-            add_native(result, *(POWERS_OF_TEN_UINT64.p() as *const usize).add(counter), value);
+            add_native(result, *POWERS_OF_TEN_UINT64.p().cast::<usize>().add(counter), value);
             counter = 0;
             value = 0;
         }
     }
     // add our fraction digits, if they're available.
-    if !(*num).fraction.ptr.is_null() {
-        p = (*num).fraction.ptr;
-        pend = p.add((*num).fraction.len());
+    if !num.fraction.ptr.is_null() {
+        p = num.fraction.ptr;
+        pend = p.add(num.fraction.len());
         if *digits == 0 {
-            <*mut *const UC as SkipZeros<UC>>::skip_zeros(&raw mut p, pend);
+            <Ptr<Ptr<UC>> as SkipZeros<UC>>::skip_zeros(p.p(), pend);
         }
         // process all digits, in increments of step per loop
         while p != pend {
             while distance(p, pend) >= 8 && step.wrapping_sub(counter) >= 8 && max_digits.wrapping_sub(*digits) >= 8 {
-                parse_eight_digits(&raw mut p, &raw mut value, &raw mut counter, digits);
+                parse_eight_digits(p.p(), value.p(), counter.p(), digits);
             }
             while counter < step && p != pend && *digits < max_digits {
-                <*mut *const UC as ParseOneDigit>::parse_one_digit(
-                    &raw mut p,
-                    &raw mut value,
-                    &raw mut counter,
-                    digits,
-                );
+                <Ptr<Ptr<UC>> as ParseOneDigit>::parse_one_digit(p.p(), value.p(), counter.p(), digits);
             }
             if *digits == max_digits {
                 // add the temporary value, then check if we've truncated any digits
-                add_native(result, *(POWERS_OF_TEN_UINT64.p() as *const usize).add(counter), value);
-                let mut truncated = <*const UC as IsTruncated>::is_truncated(p, pend);
+                add_native(result, *POWERS_OF_TEN_UINT64.p().cast::<usize>().add(counter), value);
+                let mut truncated = <Ptr<UC> as IsTruncated>::is_truncated(p, pend);
                 if truncated {
                     round_up_bigint(result, digits);
                 }
                 return;
             } else {
-                add_native(result, *(POWERS_OF_TEN_UINT64.p() as *const usize).add(counter), value);
+                add_native(result, *POWERS_OF_TEN_UINT64.p().cast::<usize>().add(counter), value);
                 counter = 0;
                 value = 0;
             }
@@ -387,14 +383,14 @@ pub unsafe fn parse_mantissa<UC: Copy>(
 }
 
 #[inline]
-pub unsafe fn positive_digit_comp(bigmant: *mut bigint, exponent: i32) -> adjusted_mantissa {
-    bigint::pow10(bigmant, exponent as u32);
+pub unsafe fn positive_digit_comp(bigmant: Ptr<bigint>, exponent: i32) -> adjusted_mantissa {
+    bigmant.pow10(exponent as u32);
     let mut answer = adjusted_mantissa::new();
     let mut truncated = false;
-    answer.mantissa = bigint::hi64(bigmant, &raw mut truncated);
+    answer.mantissa = bigmant.hi64(truncated.p());
     let bias = binary_format::mantissa_explicit_bits().wrapping_sub(binary_format::minimum_exponent());
-    answer.power2 = bigint::bit_length(bigmant).wrapping_sub(64).wrapping_add(bias);
-    round(&raw mut answer, move |a: *mut adjusted_mantissa, shift: i32| {
+    answer.power2 = bigmant.bit_length().wrapping_sub(64).wrapping_add(bias);
+    round(answer.p(), move |a: Ptr<adjusted_mantissa>, shift: i32| {
         round_nearest_tie_even(a, shift, move |is_odd: bool, is_halfway: bool, is_above: bool| {
             is_above || (is_halfway && truncated) || (is_odd && is_halfway)
         });
@@ -408,18 +404,18 @@ pub unsafe fn positive_digit_comp(bigmant: *mut bigint, exponent: i32) -> adjust
 /// we then need to scale by `2^(f- e)`, and then the two significant digits
 /// are of the same magnitude.
 #[inline]
-pub unsafe fn negative_digit_comp(bigmant: *mut bigint, am: adjusted_mantissa, exponent: i32) -> adjusted_mantissa {
+pub unsafe fn negative_digit_comp(bigmant: Ptr<bigint>, am: adjusted_mantissa, exponent: i32) -> adjusted_mantissa {
     let real_digits = bigmant;
     let real_exp = exponent;
     // get the value of `b`, rounded down, and get a bigint representation of b+h
     let mut am_b = am;
     // gcc7 buf: use a lambda to remove the noexcept qualifier bug with
     // -Wnoexcept-type.
-    round(&raw mut am_b, |a: *mut adjusted_mantissa, shift: i32| {
+    round(am_b.p(), |a: Ptr<adjusted_mantissa>, shift: i32| {
         round_down(a, shift);
     });
     let mut b = 0.0f64;
-    to_float(false, am_b, &raw mut b);
+    to_float(false, am_b, b.p());
     let theor = to_extended_halfway(b);
     rt::local!(theor_digits = bigint::construct_from_usize(theor.mantissa));
     let theor_exp = theor.power2;
@@ -427,17 +423,17 @@ pub unsafe fn negative_digit_comp(bigmant: *mut bigint, am: adjusted_mantissa, e
     let pow2_exp = theor_exp.wrapping_sub(real_exp);
     let pow5_exp = real_exp.wrapping_neg() as u32;
     if pow5_exp != 0 {
-        bigint::pow5(theor_digits, pow5_exp);
+        theor_digits.pow5(pow5_exp);
     }
     if pow2_exp > 0 {
-        bigint::pow2(theor_digits, pow2_exp as u32);
+        theor_digits.pow2(pow2_exp as u32);
     } else if pow2_exp < 0 {
-        bigint::pow2(real_digits, pow2_exp.wrapping_neg() as u32);
+        real_digits.pow2(pow2_exp.wrapping_neg() as u32);
     }
     // compare digits, and use it to direct rounding
-    let ord = bigint::compare(real_digits, theor_digits);
+    let ord = real_digits.compare(theor_digits);
     let mut answer = am;
-    round(&raw mut answer, move |a: *mut adjusted_mantissa, shift: i32| {
+    round(answer.p(), move |a: Ptr<adjusted_mantissa>, shift: i32| {
         round_nearest_tie_even(a, shift, move |is_odd: bool, unused_: bool, __: bool| {
             if ord > 0 {
                 true
@@ -465,18 +461,18 @@ pub unsafe fn negative_digit_comp(bigmant: *mut bigint, am: adjusted_mantissa, e
 /// the actual digits. we then compare the big integer representations
 /// of both, and use that to direct rounding.
 #[inline]
-pub unsafe fn digit_comp<UC: Copy>(num: *mut parsed_number_string_t<UC>, mut am: adjusted_mantissa) -> adjusted_mantissa
+pub unsafe fn digit_comp<UC: Copy>(num: Ptr<parsed_number_string_t<UC>>, mut am: adjusted_mantissa) -> adjusted_mantissa
 where
-    *mut *const UC: SkipZeros<UC> + ParseOneDigit,
-    *const UC: ParseEightDigitsUnrolled + IsTruncated,
+    Ptr<Ptr<UC>>: SkipZeros<UC> + ParseOneDigit,
+    Ptr<UC>: ParseEightDigitsUnrolled + IsTruncated,
 {
     // remove the invalid exponent bias
     am.power2 = am.power2.wrapping_sub(INVALID_AM_BIAS);
-    let sci_exp = scientific_exponent((*num).mantissa, (*num).exponent as i32);
+    let sci_exp = scientific_exponent(num.mantissa, num.exponent as i32);
     let max_digits = binary_format::max_digits();
     let mut digits: usize = 0;
     rt::local!(bigmant = bigint::construct());
-    parse_mantissa(bigmant, num, max_digits, &raw mut digits);
+    parse_mantissa(bigmant, num, max_digits, digits.p());
     // can't underflow, since digits is at most max_digits.
     let exponent = sci_exp.wrapping_add(1).wrapping_sub(digits as i32);
     if exponent >= 0 { positive_digit_comp(bigmant, exponent) } else { negative_digit_comp(bigmant, am, exponent) }

@@ -4,6 +4,8 @@
 //
 // From third_party/re2/src/re2/unicode_casefold.cc, third_party/re2/src/re2/unicode_casefold.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // Unicode case folding tables.
 
 // The Unicode case folding tables encode the mapping from one Unicode point

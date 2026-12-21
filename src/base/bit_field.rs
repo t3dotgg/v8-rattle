@@ -4,7 +4,6 @@
 //
 // From src/base/bit-field.h
 
-use std::marker::PhantomData;
 use crate::include::v8_callbacks::ModuleImportPhase;
 use crate::include::v8_object::SideEffectType;
 use crate::include::v8_promise::PromiseState;
@@ -87,6 +86,8 @@ use crate::src::wasm::module_instantiate::{Promise, Suspend};
 use crate::src::wasm::value_type::{Exactness, Nullability, RefTypeKind, TypeKind};
 use crate::src::wasm::wasm_code_manager::WasmCodeKind;
 use crate::src::wasm::wasm_tier::{ExecutionTier, ForDebugging};
+use rt::{Place as _, Text as _};
+use std::marker::PhantomData;
 #[cfg(feature = "debug_helper")]
 use crate::tools::debug_helper::copies::src::base::bit_field::{
     SIZE_BOOL_STATIC, SIZE_INITIALIZATION_FLAG_STATIC, SIZE_IS_STATIC_FLAG_STATIC, SIZE_MAYBE_ASSIGNED_FLAG_STATIC,
@@ -94,14 +95,14 @@ use crate::tools::debug_helper::copies::src::base::bit_field::{
 };
 #[cfg(feature = "debug_helper")]
 use crate::tools::debug_helper::get_object_properties::Size;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[inline]
 pub unsafe fn to_value<T: Copy>(value: T) -> T { value }
 
 #[inline]
-pub unsafe fn to_strong_alias<T: Copy>(mut value: StrongAlias<T, bool>) -> bool {
-    *StrongAlias::value_mut(&raw mut value)
-}
+pub unsafe fn to_strong_alias<T: Copy>(value: StrongAlias<T, bool>) -> bool { *value.value_mut() }
 
 // ----------------------------------------------------------------------------
 // BitField is a help template for encoding and decode bitfield with
@@ -574,10 +575,6 @@ impl BitField<bool, 1, 1, usize> {
     pub const MASK_BOOL: usize = (1 << BIT_FIELD_SHIFT_1 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_1);
 }
 
-impl BitField<bool, 1, 1, u16> {
-    pub const MASK_BOOL: u16 = ((1i32 << BIT_FIELD_SHIFT_1 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_1)) as u16;
-}
-
 impl BitField<bool, 10, 1> {
     pub const MASK_BOOL: u32 = (1 << BIT_FIELD_SHIFT_10 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_10);
 }
@@ -640,10 +637,6 @@ impl BitField<bool, 2, 1, u8> {
 
 impl BitField<bool, 2, 1> {
     pub const MASK_BOOL: u32 = (1 << BIT_FIELD_SHIFT_2 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_2);
-}
-
-impl BitField<bool, 2, 1, u16> {
-    pub const MASK_BOOL: u16 = ((1i32 << BIT_FIELD_SHIFT_2 << BIT_FIELD_SIZE_1) - (1 << BIT_FIELD_SHIFT_2)) as u16;
 }
 
 impl BitField<bool, 20, 1> {
@@ -1713,6 +1706,11 @@ impl BitField<Builtin, 8, 20> {
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_8 as u32)
     }
+
+    #[inline]
+    pub unsafe fn update_8(previous: u32, value: Builtin) -> u32 {
+        (previous & !Self::MASK_BUILTIN) | Self::encode_builtin(value)
+    }
 }
 
 impl BitField<CachedTieringDecision, 4, 3, u8> {
@@ -1900,11 +1898,6 @@ impl BitField<DisposableStackState, 0, 1> {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_0(previous: u32, value: DisposableStackState) -> u32 {
-        (previous & !Self::MASK_DISPOSABLE_STACK_STATE) | Self::encode(value)
     }
 
     #[inline]
@@ -2167,11 +2160,6 @@ impl BitField<HoleCheckMode, 12, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_12(previous: u32, value: HoleCheckMode) -> u32 {
-        (previous & !Self::MASK_HOLE_CHECK_MODE) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> HoleCheckMode {
         HoleCheckMode::from_raw((value & Self::MASK_HOLE_CHECK_MODE).wrapping_shr(BIT_FIELD_SHIFT_12 as u32) as i32)
     }
@@ -2329,11 +2317,6 @@ impl BitField<JSDisplayNamesFallback, 2, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_2(previous: u32, value: JSDisplayNamesFallback) -> u32 {
-        (previous & !Self::MASK_JS_DISPLAY_NAMES_FALLBACK) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> JSDisplayNamesFallback {
         JSDisplayNamesFallback::from_raw(
             (value & Self::MASK_JS_DISPLAY_NAMES_FALLBACK).wrapping_shr(BIT_FIELD_SHIFT_2 as u32) as i32,
@@ -2355,11 +2338,6 @@ impl BitField<LanguageDisplay, 3, 1> {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_3 as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_3(previous: u32, value: LanguageDisplay) -> u32 {
-        (previous & !Self::MASK_LANGUAGE_DISPLAY) | Self::encode(value)
     }
 
     #[inline]
@@ -2598,11 +2576,6 @@ impl BitField<JSPluralRulesType, 0, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_0(previous: u32, value: JSPluralRulesType) -> u32 {
-        (previous & !Self::MASK_JS_PLURAL_RULES_TYPE) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> JSPluralRulesType {
         JSPluralRulesType::from_raw(
             (value & Self::MASK_JS_PLURAL_RULES_TYPE).wrapping_shr(BIT_FIELD_SHIFT_0 as u32) as i32
@@ -2625,11 +2598,6 @@ impl BitField<JSRelativeTimeFormatNumeric, 0, 1> {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_0(previous: u32, value: JSRelativeTimeFormatNumeric) -> u32 {
-        (previous & !Self::MASK_JS_RELATIVE_TIME_FORMAT_NUMERIC) | Self::encode(value)
     }
 
     #[inline]
@@ -3008,11 +2976,6 @@ impl BitField<ParseRestriction, 5, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_5(previous: u32, value: ParseRestriction) -> u32 {
-        (previous & !Self::MASK_PARSE_RESTRICTION) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> ParseRestriction {
         ParseRestriction::from_raw(((value & Self::MASK_PARSE_RESTRICTION) != 0) as u8)
     }
@@ -3316,11 +3279,6 @@ impl BitField<ScriptCompilationState, 3, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_3(previous: u32, value: ScriptCompilationState) -> u32 {
-        (previous & !Self::MASK_COMPILATION_STATE) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> ScriptCompilationState {
         ScriptCompilationState::from_raw(
             (value & Self::MASK_COMPILATION_STATE).wrapping_shr(BIT_FIELD_SHIFT_3 as u32) as i32
@@ -3404,11 +3362,6 @@ impl BitField<OnAbruptResume, 7, 1> {
 
 impl BitField<TokenValue, 6, 8> {
     pub const MASK_TOKEN_VALUE: u32 = (1 << BIT_FIELD_SHIFT_6 << BIT_FIELD_SIZE_8) - (1 << BIT_FIELD_SHIFT_6);
-
-    #[inline]
-    pub unsafe fn update_6(previous: u32, value: TokenValue) -> u32 {
-        (previous & !Self::MASK_TOKEN_VALUE) | Self::encode::<{ BIT_FIELD_SHIFT_6 }>(value)
-    }
 }
 
 impl BitField<TokenValue, 7, 7> {
@@ -4345,11 +4298,6 @@ impl BitField<LookaroundType, 1, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_1(previous: u32, value: LookaroundType) -> u32 {
-        (previous & !Self::MASK_LOOKAROUND_TYPE) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> LookaroundType {
         LookaroundType::from_raw((value & Self::MASK_LOOKAROUND_TYPE).wrapping_shr(BIT_FIELD_SHIFT_1 as u32))
     }
@@ -4441,11 +4389,6 @@ impl IsExactField {
     }
 
     #[inline]
-    pub unsafe fn update_3(previous: u32, value: Exactness) -> u32 {
-        (previous & !Self::MASK_EXACTNESS) | Self::encode(value)
-    }
-
-    #[inline]
     pub unsafe fn decode(value: u32) -> Exactness { Exactness::from_raw(((value & Self::MASK_EXACTNESS) != 0) as u8) }
 }
 
@@ -4506,11 +4449,6 @@ impl IsNullableField {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_2 as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_2(previous: u32, value: Nullability) -> u32 {
-        (previous & !Self::MASK_NULLABILITY) | Self::encode(value)
     }
 
     #[inline]
@@ -4577,11 +4515,6 @@ impl BitField<Suspend, 0, 1> {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(BIT_FIELD_SHIFT_0 as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_0(previous: u32, value: Suspend) -> u32 {
-        (previous & !Self::MASK_SUSPEND) | Self::encode(value)
     }
 
     #[inline]
@@ -4755,11 +4688,6 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn update_i32<const N: u32, const M: u32, const K: i32>(previous: u32, value: i32) -> u32 {
-        (previous & !N) | Self::encode::<M, K>(value)
-    }
-
-    #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> i32 { (value & N).wrapping_shr(M as u32) as i32 }
 }
 
@@ -4824,11 +4752,6 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, u32> {
         // information.
         check!(Self::is_valid::<N>(value), c"is_valid(value)");
         Self::to_value(value).wrapping_shl(M as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_u32<const N: u32, const M: u32, const K: i32>(previous: u32, value: u32) -> u32 {
-        (previous & !N) | Self::encode::<M, K>(value)
     }
 
     #[inline]
@@ -5067,11 +4990,6 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<ElementsKind, SHIFT, SIZE> {
     }
 
     #[inline]
-    pub unsafe fn update_elements_kind<const N: u32, const M: i32>(previous: u32, value: ElementsKind) -> u32 {
-        (previous & !N) | Self::encode::<M>(value)
-    }
-
-    #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> ElementsKind {
         ElementsKind::from_raw((value & N).wrapping_shr(M as u32) as u8)
     }
@@ -5132,14 +5050,6 @@ impl<const SHIFT: i32> BitField<JSDurationFormatDisplay, SHIFT, 1> {
     }
 
     #[inline]
-    pub unsafe fn update_js_duration_format_display<const N: u32, const M: i32>(
-        previous: u32,
-        value: JSDurationFormatDisplay,
-    ) -> u32 {
-        (previous & !N) | Self::encode::<M>(value)
-    }
-
-    #[inline]
     pub unsafe fn decode<const N: u32, const M: i32>(value: u32) -> JSDurationFormatDisplay {
         JSDurationFormatDisplay::from_raw((value & N).wrapping_shr(M as u32) as i32)
     }
@@ -5157,11 +5067,6 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<FieldStyle, SHIFT, SIZE> {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(N as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_field_style<const N: u32, const M: i32>(previous: u32, value: FieldStyle) -> u32 {
-        (previous & !N) | Self::encode::<M>(value)
     }
 
     #[inline]
@@ -5197,11 +5102,6 @@ impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1> {
         // because bools can be stored as 1 bit), we trust that they are valid.
         // DCHECK(is_valid(value));
         (Self::to_value(value) as u32).wrapping_shl(N as u32)
-    }
-
-    #[inline]
-    pub unsafe fn update_language_mode<const N: u32, const M: i32>(previous: u32, value: LanguageMode) -> u32 {
-        (previous & !N) | Self::encode::<M>(value)
     }
 
     #[inline]
@@ -5420,15 +5320,15 @@ impl<T: Copy, const SHIFT: i32, const SIZE: i32> BitField<T, SHIFT, SIZE, u8> {
     #[inline]
     pub unsafe fn update<const N: u8, const M: i32, const K: u8>(previous: u8, value: T) -> u8
     where
-        Self: Encode_2<T, M, K>,
+        Self: EncodeBool<T, M, K>,
     {
-        (previous & !N) | <Self as Encode_2<T, M, K>>::encode(value)
+        (previous & !N) | <Self as EncodeBool<T, M, K>>::encode(value)
     }
 }
 
-impl<T: Copy, const SHIFT: i32, const SIZE: i32> BitField<T, SHIFT, SIZE> {
+impl<T: Copy, const SHIFT: i32, const SIZE: i32> BitField<T, SHIFT, SIZE, u32> {
     #[inline]
-    pub unsafe fn update<const N: u32, const M: i32, const K: u32>(previous: u32, value: T) -> u32
+    pub unsafe fn update<const N: u32, const M: u32, const K: i32>(previous: u32, value: T) -> u32
     where
         Self: Encode<T, M, K>,
     {
@@ -5440,16 +5340,9 @@ impl<T: Copy, const SHIFT: i32, const SIZE: i32> BitField<T, SHIFT, SIZE, u16> {
     #[inline]
     pub unsafe fn update<const N: u16, const M: i32>(previous: u16, value: T) -> u16
     where
-        Self: Encode_3<T, M>,
+        Self: EncodeBool_2<T, M>,
     {
-        (previous & !N) | <Self as Encode_3<T, M>>::encode(value)
-    }
-}
-
-impl<const SHIFT: i32> BitField<InstanceType, SHIFT, 12> {
-    #[inline]
-    pub unsafe fn update_instance_type<const N: u32, const M: i32>(previous: u32, value: InstanceType) -> u32 {
-        (previous & !N) | Self::encode::<M>(value)
+        (previous & !N) | <Self as EncodeBool_2<T, M>>::encode(value)
     }
 }
 
@@ -5472,12 +5365,12 @@ rt::forward!(BitField<MaybeAssignedFlag, 5, 1> as Size: value() -> &'static rt::
 rt::forward!(BitField<VariableMode, 0, 4> as Size: value() -> &'static rt::Const<i32> = &SIZE_VARIABLE_MODE_STATIC);
 rt::forward!(BitField<Operation, 53, 5, usize> as EncodeI32<Operation, 0, 0>: encode(value: Operation) -> usize = Self::encode);
 
-impl<const SHIFT: i32, const N: i32> Encode_2<bool, N, 0> for BitField<bool, SHIFT, 1, u8> {
+impl<const SHIFT: i32, const N: i32> EncodeBool<bool, N, 0> for BitField<bool, SHIFT, 1, u8> {
     #[inline(always)]
     unsafe fn encode(value: bool) -> u8 { BitField::<bool, SHIFT, 1, u8>::encode::<N>(value) }
 }
 
-impl<const SHIFT: i32, const N: i32> Encode<bool, N, 0> for BitField<bool, SHIFT, 1> {
+impl<const SHIFT: i32, const N: i32> Encode<bool, 0, N> for BitField<bool, SHIFT, 1> {
     #[inline(always)]
     unsafe fn encode(value: bool) -> u32 { <BitField<bool, SHIFT, 1>>::encode::<N>(value) }
 }
@@ -5487,9 +5380,14 @@ impl<const SHIFT: i32, const N: i32> EncodeI32<bool, 0, N> for BitField<bool, SH
     unsafe fn encode(value: bool) -> usize { BitField::<bool, SHIFT, 1, usize>::encode::<N>(value) }
 }
 
-impl<const SHIFT: i32, const N: i32> Encode_3<bool, N> for BitField<bool, SHIFT, 1, u16> {
+impl<const SHIFT: i32, const N: i32> EncodeBool_2<bool, N> for BitField<bool, SHIFT, 1, u16> {
     #[inline(always)]
     unsafe fn encode(value: bool) -> u16 { BitField::<bool, SHIFT, 1, u16>::encode::<N>(value) }
+}
+
+impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Encode<i32, N, M> for BitField<i32, SHIFT, SIZE> {
+    #[inline(always)]
+    unsafe fn encode(value: i32) -> u32 { <BitField<i32, SHIFT, SIZE>>::encode::<N, M>(value) }
 }
 
 impl<const SHIFT: i32, const SIZE: i32, const N: usize, const M: i32> EncodeI32<i32, N, M>
@@ -5506,16 +5404,23 @@ impl<const SHIFT: i32, const SIZE: i32, const N: usize, const M: i32> EncodeI32<
     unsafe fn encode(value: u8) -> usize { BitField::<u8, SHIFT, SIZE, usize>::encode::<N, M>(value) }
 }
 
-rt::forward!(BitField<u8, 0, 8, u16> as Encode_3<u8, 0>: encode(value: u8) -> u16 = Self::encode);
+rt::forward!(BitField<u8, 0, 8, u16> as EncodeBool_2<u8, 0>: encode(value: u8) -> u16 = Self::encode);
 
-impl<const SHIFT: i32, const N: u32, const M: i32> Encode<u8, M, N> for BitField<u8, SHIFT, 6> {
+impl<const SHIFT: i32, const N: u32, const M: i32> Encode<u8, N, M> for BitField<u8, SHIFT, 6> {
     #[inline(always)]
     unsafe fn encode(value: u8) -> u32 { <BitField<u8, SHIFT, 6>>::encode::<N, M>(value) }
 }
 
-rt::forward!(BitField<u8, 3, 5, u8> as Encode_2<u8, 0, 0>: encode(value: u8) -> u8 = Self::encode);
+rt::forward!(BitField<u8, 3, 5, u8> as EncodeBool<u8, 0, 0>: encode(value: u8) -> u8 = Self::encode);
 
-impl<const SIZE: i32, const N: u8> Encode_2<u32, 0, N> for BitField<u32, 0, SIZE, u8> {
+impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Encode<u32, N, M>
+    for BitField<u32, SHIFT, SIZE, u32>
+{
+    #[inline(always)]
+    unsafe fn encode(value: u32) -> u32 { BitField::<u32, SHIFT, SIZE, u32>::encode::<N, M>(value) }
+}
+
+impl<const SIZE: i32, const N: u8> EncodeBool<u32, 0, N> for BitField<u32, 0, SIZE, u8> {
     #[inline(always)]
     unsafe fn encode(value: u32) -> u8 { BitField::<u32, 0, SIZE, u8>::encode::<N>(value) }
 }
@@ -5534,15 +5439,20 @@ impl<const SHIFT: i32, const SIZE: i32, const N: usize, const M: i32> EncodeI32<
     unsafe fn encode(value: usize) -> usize { BitField::<usize, SHIFT, SIZE, usize>::encode::<N, M>(value) }
 }
 
+impl<const SHIFT: i32, const SIZE: i32, const N: i32> Encode<u16, 0, N> for BitField<u16, SHIFT, SIZE> {
+    #[inline(always)]
+    unsafe fn encode(value: u16) -> u32 { <BitField<u16, SHIFT, SIZE>>::encode::<N>(value) }
+}
+
 rt::forward!(BitField<ModuleImportPhase, 0, 2> as Encode<ModuleImportPhase, 0, 0>: encode(value: ModuleImportPhase) -> u32 = Self::encode);
 rt::forward!(BitField<PromiseState, 0, 2> as Encode<PromiseState, 0, 0>: encode(value: PromiseState) -> u32 = Self::encode);
 
-impl<const SHIFT: i32, const N: i32> Encode<SideEffectType, N, 0> for BitField<SideEffectType, SHIFT, 2> {
+impl<const SHIFT: i32, const N: i32> Encode<SideEffectType, 0, N> for BitField<SideEffectType, SHIFT, 2> {
     #[inline(always)]
     unsafe fn encode(value: SideEffectType) -> u32 { <BitField<SideEffectType, SHIFT, 2>>::encode::<N>(value) }
 }
 
-impl<T: Copy, const SHIFT: i32, const N: i32> Encode<StrongAlias<T, bool>, N, 0>
+impl<T: Copy, const SHIFT: i32, const N: i32> Encode<StrongAlias<T, bool>, 0, N>
     for BitField<StrongAlias<T, bool>, SHIFT, 1>
 {
     #[inline(always)]
@@ -5553,33 +5463,61 @@ impl<T: Copy, const SHIFT: i32, const N: i32> Encode<StrongAlias<T, bool>, N, 0>
 
 rt::forward!(BitField<AllocationType, 53, 4, usize> as EncodeI32<AllocationType, 0, 0>: encode(value: AllocationType) -> usize = Self::encode);
 rt::forward!(BitField<BailoutReason, 18, 4> as Encode<BailoutReason, 0, 0>: encode(value: BailoutReason) -> u32 = Self::encode);
-rt::forward!(BitField<Builtin, 8, 20> as Encode<Builtin, 0, 0>: encode(value: Builtin) -> u32 = Self::encode_builtin);
-rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Encode_2<CachedTieringDecision, 0, 0>: encode(value: CachedTieringDecision) -> u8 = Self::encode);
+rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as EncodeBool<CachedTieringDecision, 0, 0>: encode(value: CachedTieringDecision) -> u8 = Self::encode);
 rt::forward!(BitField<FastIterableState, 0, 2> as Encode<FastIterableState, 0, 0>: encode(value: FastIterableState) -> u32 = Self::encode);
-rt::forward!(BitField<ElementsKind, 2, 6, u8> as Encode_2<ElementsKind, 0, 0>: encode(value: ElementsKind) -> u8 = Self::encode);
-rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Encode_2<ExtendedMapKind, 0, 0>: encode(value: ExtendedMapKind) -> u8 = Self::encode);
+rt::forward!(BitField<DisposableStackState, 0, 1> as Encode<DisposableStackState, 0, 0>: encode(value: DisposableStackState) -> u32 = Self::encode);
 
-impl<const SHIFT: i32, const N: i32> Encode<FunctionKind, N, 0> for BitField<FunctionKind, SHIFT, 5> {
+impl<const SHIFT: i32, const SIZE: i32, const N: i32> Encode<ElementsKind, 0, N>
+    for BitField<ElementsKind, SHIFT, SIZE>
+{
+    #[inline(always)]
+    unsafe fn encode(value: ElementsKind) -> u32 { <BitField<ElementsKind, SHIFT, SIZE>>::encode::<N>(value) }
+}
+
+rt::forward!(BitField<ElementsKind, 2, 6, u8> as EncodeBool<ElementsKind, 0, 0>: encode(value: ElementsKind) -> u8 = Self::encode);
+rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as EncodeBool<ExtendedMapKind, 0, 0>: encode(value: ExtendedMapKind) -> u8 = Self::encode);
+
+impl<const SHIFT: i32, const N: i32> Encode<FunctionKind, 0, N> for BitField<FunctionKind, SHIFT, 5> {
     #[inline(always)]
     unsafe fn encode(value: FunctionKind) -> u32 { <BitField<FunctionKind, SHIFT, 5>>::encode::<N>(value) }
 }
 
 rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Encode<FunctionSyntaxKind, 0, 0>: encode(value: FunctionSyntaxKind) -> u32 = Self::encode);
-rt::forward!(BitField<GlobalHandlesNodeState, 0, 2, u8> as Encode_2<GlobalHandlesNodeState, 0, 0>: encode(value: GlobalHandlesNodeState) -> u8 = Self::encode);
-rt::forward!(BitField<InitializationFlag, 12, 1, u16> as Encode_3<InitializationFlag, 0>: encode(value: InitializationFlag) -> u16 = Self::encode);
-rt::forward!(BitField<IsStaticFlag, 14, 1, u16> as Encode_3<IsStaticFlag, 0>: encode(value: IsStaticFlag) -> u16 = Self::encode);
+rt::forward!(BitField<GlobalHandlesNodeState, 0, 2, u8> as EncodeBool<GlobalHandlesNodeState, 0, 0>: encode(value: GlobalHandlesNodeState) -> u8 = Self::encode);
+rt::forward!(BitField<HoleCheckMode, 12, 1> as Encode<HoleCheckMode, 0, 0>: encode(value: HoleCheckMode) -> u32 = Self::encode);
+rt::forward!(BitField<InitializationFlag, 12, 1, u16> as EncodeBool_2<InitializationFlag, 0>: encode(value: InitializationFlag) -> u16 = Self::encode);
+rt::forward!(BitField<IsStaticFlag, 14, 1, u16> as EncodeBool_2<IsStaticFlag, 0>: encode(value: IsStaticFlag) -> u16 = Self::encode);
 
-impl<const SHIFT: i32, const N: i32> Encode<DateTimeStyle, N, 0> for BitField<DateTimeStyle, SHIFT, 3> {
+impl<const SHIFT: i32, const N: i32> Encode<DateTimeStyle, 0, N> for BitField<DateTimeStyle, SHIFT, 3> {
     #[inline(always)]
     unsafe fn encode(value: DateTimeStyle) -> u32 { <BitField<DateTimeStyle, SHIFT, 3>>::encode::<N>(value) }
 }
 
 rt::forward!(BitField<HourCycle, 0, 3> as Encode<HourCycle, 0, 0>: encode(value: HourCycle) -> u32 = Self::encode);
+rt::forward!(BitField<JSDisplayNamesFallback, 2, 1> as Encode<JSDisplayNamesFallback, 0, 0>: encode(value: JSDisplayNamesFallback) -> u32 = Self::encode);
+rt::forward!(BitField<LanguageDisplay, 3, 1> as Encode<LanguageDisplay, 0, 0>: encode(value: LanguageDisplay) -> u32 = Self::encode);
 rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Encode<JSDisplayNamesStyle, 0, 0>: encode(value: JSDisplayNamesStyle) -> u32 = Self::encode);
+
+impl<const SHIFT: i32, const N: i32> Encode<JSDurationFormatDisplay, 0, N>
+    for BitField<JSDurationFormatDisplay, SHIFT, 1>
+{
+    #[inline(always)]
+    unsafe fn encode(value: JSDurationFormatDisplay) -> u32 {
+        <BitField<JSDurationFormatDisplay, SHIFT, 1>>::encode::<N>(value)
+    }
+}
+
+impl<const SHIFT: i32, const SIZE: i32, const N: i32> Encode<FieldStyle, 0, N> for BitField<FieldStyle, SHIFT, SIZE> {
+    #[inline(always)]
+    unsafe fn encode(value: FieldStyle) -> u32 { <BitField<FieldStyle, SHIFT, SIZE>>::encode::<N>(value) }
+}
+
 rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Encode<JSDurationFormatSeparator, 0, 0>: encode(value: JSDurationFormatSeparator) -> u32 = Self::encode);
 rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Encode<JSDurationFormatStyle, 0, 0>: encode(value: JSDurationFormatStyle) -> u32 = Self::encode);
 rt::forward!(BitField<JSListFormatStyle, 0, 2> as Encode<JSListFormatStyle, 0, 0>: encode(value: JSListFormatStyle) -> u32 = Self::encode);
 rt::forward!(BitField<JSListFormatType, 2, 2> as Encode<JSListFormatType, 0, 0>: encode(value: JSListFormatType) -> u32 = Self::encode);
+rt::forward!(BitField<JSPluralRulesType, 0, 1> as Encode<JSPluralRulesType, 0, 0>: encode(value: JSPluralRulesType) -> u32 = Self::encode);
+rt::forward!(BitField<JSRelativeTimeFormatNumeric, 0, 1> as Encode<JSRelativeTimeFormatNumeric, 0, 0>: encode(value: JSRelativeTimeFormatNumeric) -> u32 = Self::encode);
 rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Encode<JSSegmenterGranularity, 0, 0>: encode(value: JSSegmenterGranularity) -> u32 = Self::encode);
 
 impl Encode<JsonContinuationType, 0, 0> for BitField<JsonContinuationType, 0, 2> {
@@ -5587,24 +5525,38 @@ impl Encode<JsonContinuationType, 0, 0> for BitField<JsonContinuationType, 0, 2>
     unsafe fn encode(value: JsonContinuationType) -> u32 { <BitField<JsonContinuationType, 0, 2>>::encode(value) }
 }
 
+impl<const SHIFT: i32, const N: i32> Encode<LanguageMode, 0, N> for BitField<LanguageMode, SHIFT, 1> {
+    #[inline(always)]
+    unsafe fn encode(value: LanguageMode) -> u32 { <BitField<LanguageMode, SHIFT, 1>>::encode::<N>(value) }
+}
+
 rt::forward!(BitField<LiteralType, 7, 4> as Encode<LiteralType, 0, 0>: encode(value: LiteralType) -> u32 = Self::encode);
 rt::forward!(BitField<DepthKind, 0, 2> as Encode<DepthKind, 0, 0>: encode(value: DepthKind) -> u32 = Self::encode);
 rt::forward!(BitField<CodeTag, 0, 4> as Encode<CodeTag, 0, 0>: encode(value: CodeTag) -> u32 = Self::encode);
 rt::forward!(BitField<MachineRepresentation, 4, 8, usize> as EncodeI32<MachineRepresentation, 0, 0>: encode(value: MachineRepresentation) -> usize = Self::encode);
-rt::forward!(BitField<MaybeAssignedFlag, 13, 1, u16> as Encode_3<MaybeAssignedFlag, 0>: encode(value: MaybeAssignedFlag) -> u16 = Self::encode);
+rt::forward!(BitField<MaybeAssignedFlag, 13, 1, u16> as EncodeBool_2<MaybeAssignedFlag, 0>: encode(value: MaybeAssignedFlag) -> u16 = Self::encode);
+rt::forward!(BitField<HashFieldType, 0, 2> as Encode<HashFieldType, 0, 0>: encode(value: HashFieldType) -> u32 = Self::encode);
+rt::forward!(BitField<ParseRestriction, 5, 1> as Encode<ParseRestriction, 0, 0>: encode(value: ParseRestriction) -> u32 = Self::encode);
 rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Encode<PrivateSymbolKind, 0, 0>: encode(value: PrivateSymbolKind) -> u32 = Self::encode);
 rt::forward!(BitField<PropertyCellType, 5, 3> as Encode<PropertyCellType, 0, 0>: encode(value: PropertyCellType) -> u32 = Self::encode);
+rt::forward!(BitField<PropertyConstness, 1, 1> as Encode<PropertyConstness, 0, 0>: encode(value: PropertyConstness) -> u32 = Self::encode);
 rt::forward!(BitField<ScopeType, 0, 4> as Encode<ScopeType, 0, 0>: encode(value: ScopeType) -> u32 = Self::encode);
 rt::forward!(BitField<CompilationKind, 0, 3> as Encode<CompilationKind, 0, 0>: encode(value: CompilationKind) -> u32 = Self::encode);
+rt::forward!(BitField<ScriptCompilationState, 3, 1> as Encode<ScriptCompilationState, 0, 0>: encode(value: ScriptCompilationState) -> u32 = Self::encode);
 
-impl<const SHIFT: i32, const N: i32> Encode<SpeculationMode, N, 0> for BitField<SpeculationMode, SHIFT, 2> {
+impl<const SHIFT: i32, const N: i32> Encode<SpeculationMode, 0, N> for BitField<SpeculationMode, SHIFT, 2> {
     #[inline(always)]
     unsafe fn encode(value: SpeculationMode) -> u32 { <BitField<SpeculationMode, SHIFT, 2>>::encode::<N>(value) }
 }
 
-rt::forward!(BitField<HoleCheckState, 10, 2, u16> as Encode_3<HoleCheckState, 0>: encode(value: HoleCheckState) -> u16 = Self::encode);
+impl<const SHIFT: i32, const SIZE: i32, const N: i32> Encode<TokenValue, 0, N> for BitField<TokenValue, SHIFT, SIZE> {
+    #[inline(always)]
+    unsafe fn encode(value: TokenValue) -> u32 { <BitField<TokenValue, SHIFT, SIZE>>::encode::<N>(value) }
+}
 
-impl<const SHIFT: i32, const N: i32> Encode<VariableAllocationInfo, N, 0>
+rt::forward!(BitField<HoleCheckState, 10, 2, u16> as EncodeBool_2<HoleCheckState, 0>: encode(value: HoleCheckState) -> u16 = Self::encode);
+
+impl<const SHIFT: i32, const N: i32> Encode<VariableAllocationInfo, 0, N>
     for BitField<VariableAllocationInfo, SHIFT, 2>
 {
     #[inline(always)]
@@ -5613,7 +5565,7 @@ impl<const SHIFT: i32, const N: i32> Encode<VariableAllocationInfo, N, 0>
     }
 }
 
-impl<const SHIFT: i32, const SIZE: i32, const N: i32> Encode_3<VariableLocation, N>
+impl<const SHIFT: i32, const SIZE: i32, const N: i32> EncodeBool_2<VariableLocation, N>
     for BitField<VariableLocation, SHIFT, SIZE, u16>
 {
     #[inline(always)]
@@ -5622,12 +5574,12 @@ impl<const SHIFT: i32, const SIZE: i32, const N: i32> Encode_3<VariableLocation,
     }
 }
 
-impl<const SHIFT: i32, const N: i32> Encode_3<VariableMode, N> for BitField<VariableMode, SHIFT, 4, u16> {
+impl<const SHIFT: i32, const N: i32> EncodeBool_2<VariableMode, N> for BitField<VariableMode, SHIFT, 4, u16> {
     #[inline(always)]
     unsafe fn encode(value: VariableMode) -> u16 { BitField::<VariableMode, SHIFT, 4, u16>::encode::<N>(value) }
 }
 
-rt::forward!(BitField<WeaknessType, 3, 2, u8> as Encode_2<WeaknessType, 0, 0>: encode(value: WeaknessType) -> u8 = Self::encode);
+rt::forward!(BitField<WeaknessType, 3, 2, u8> as EncodeBool<WeaknessType, 0, 0>: encode(value: WeaknessType) -> u8 = Self::encode);
 rt::forward!(BitField<InstructionOperandKind, 0, 3, usize> as EncodeI32<InstructionOperandKind, 0, 0>: encode(value: InstructionOperandKind) -> usize = Self::encode);
 rt::forward!(BitField<SlotUseKind, 20, 2> as Encode<SlotUseKind, 0, 0>: encode(value: SlotUseKind) -> u32 = Self::encode);
 rt::forward!(BitField<SpillType, 24, 2> as Encode<SpillType, 0, 0>: encode(value: SpillType) -> u32 = Self::encode);
@@ -5641,36 +5593,40 @@ rt::forward!(BitField<Opcode, 0, 16, usize> as EncodeI32<Opcode, 0, 0>: encode(v
 rt::forward!(BitField<ThrowFunction, 53, 4, usize> as EncodeI32<ThrowFunction, 0, 0>: encode(value: ThrowFunction) -> usize = Self::encode);
 rt::forward!(BitField<ConversionMode, 53, 1, usize> as EncodeI32<ConversionMode, 0, 0>: encode(value: ConversionMode) -> usize = Self::encode);
 rt::forward!(BitField<ValueRepresentation, 9, 4> as Encode<ValueRepresentation, 0, 0>: encode(value: ValueRepresentation) -> u32 = Self::encode);
+rt::forward!(BitField<LookaroundType, 1, 1> as Encode<LookaroundType, 0, 0>: encode(value: LookaroundType) -> u32 = Self::encode);
 rt::forward!(BitField<ParkedGrant, 3, 2> as Encode<ParkedGrant, 0, 0>: encode(value: ParkedGrant) -> u32 = Self::encode);
 rt::forward!(BitField<TriBool, 0, 2> as Encode<TriBool, 0, 0>: encode(value: TriBool) -> u32 = Self::encode);
+rt::forward!(IsExactField as Encode<Exactness, 0, 0>: encode(value: Exactness) -> u32 = Self::encode);
 
-impl<const SHIFT: i32, const N: i32> Encode_2<ExecutionTier, N, 0> for BitField<ExecutionTier, SHIFT, 2, u8> {
+impl<const SHIFT: i32, const N: i32> EncodeBool<ExecutionTier, N, 0> for BitField<ExecutionTier, SHIFT, 2, u8> {
     #[inline(always)]
     unsafe fn encode(value: ExecutionTier) -> u8 { BitField::<ExecutionTier, SHIFT, 2, u8>::encode::<N>(value) }
 }
 
+rt::forward!(IsNullableField as Encode<Nullability, 0, 0>: encode(value: Nullability) -> u32 = Self::encode);
 rt::forward!(RefTypeKindField as Encode<RefTypeKind, 0, 0>: encode(value: RefTypeKind) -> u32 = Self::encode);
+rt::forward!(BitField<Suspend, 0, 1> as Encode<Suspend, 0, 0>: encode(value: Suspend) -> u32 = Self::encode);
 
 pub trait EncodeI32<T, const N: usize, const M: i32>: Sized {
     unsafe fn encode(value: T) -> usize;
 }
 
-pub trait Encode_2<T, const N: i32, const M: u8>: Sized {
+pub trait EncodeBool<T, const N: i32, const M: u8>: Sized {
     unsafe fn encode(value: T) -> u8;
 }
 
-pub trait Encode<T, const N: i32, const M: u32>: Sized {
+pub trait Encode<T, const N: u32, const M: i32>: Sized {
     unsafe fn encode(value: T) -> u32;
 }
 
-pub trait Encode_3<T, const N: i32>: Sized {
+pub trait EncodeBool_2<T, const N: i32>: Sized {
     unsafe fn encode(value: T) -> u16;
 }
 
-impl<T: Copy, const SHIFT: i32, const SIZE: i32, const N: u8, const M: i32, const K: u8> Update<u8, T, 0, M, 0, N, K, 0>
+impl<T: Copy, const SHIFT: i32, const SIZE: i32, const N: u8, const M: i32, const K: u8> Update<u8, T, 0, 0, M, N, K>
     for BitField<T, SHIFT, SIZE, u8>
 where
-    Self: Encode_2<T, M, K>,
+    Self: EncodeBool<T, M, K>,
 {
     #[inline(always)]
     unsafe fn update(previous: u8, value: T) -> u8 {
@@ -5678,80 +5634,66 @@ where
     }
 }
 
-impl<T: Copy, const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32, const K: u32>
-    Update<u32, T, N, M, K, 0, 0, 0> for BitField<T, SHIFT, SIZE>
+impl<T: Copy, const SHIFT: i32, const SIZE: i32, const N: u32, const M: u32, const K: i32> Update<u32, T, N, M, K, 0, 0>
+    for BitField<T, SHIFT, SIZE, u32>
 where
     Self: Encode<T, M, K>,
 {
     #[inline(always)]
-    unsafe fn update(previous: u32, value: T) -> u32 { <BitField<T, SHIFT, SIZE>>::update::<N, M, K>(previous, value) }
-}
-
-impl<T: Copy, const SHIFT: i32, const SIZE: i32, const N: u16, const M: i32> Update<u16, T, 0, M, 0, 0, 0, N>
-    for BitField<T, SHIFT, SIZE, u16>
-where
-    Self: Encode_3<T, M>,
-{
-    #[inline(always)]
-    unsafe fn update(previous: u16, value: T) -> u16 {
-        BitField::<T, SHIFT, SIZE, u16>::update::<N, M>(previous, value)
+    unsafe fn update(previous: u32, value: T) -> u32 {
+        BitField::<T, SHIFT, SIZE, u32>::update::<N, M, K>(previous, value)
     }
 }
 
-impl<const SHIFT: i32, const N: u8> Decode<u8, bool, 0, 0, N, 0> for BitField<bool, SHIFT, 1, u8> {
+impl<const SHIFT: i32, const N: u8> Decode<u8, bool, 0, 0, N> for BitField<bool, SHIFT, 1, u8> {
     #[inline(always)]
     unsafe fn decode(value: u8) -> bool { BitField::<bool, SHIFT, 1, u8>::decode::<N>(value) }
 }
 
-impl<const SHIFT: i32, const N: u32> Decode<u32, bool, N, 0, 0, 0> for BitField<bool, SHIFT, 1> {
+impl<const SHIFT: i32, const N: u32> Decode<u32, bool, N, 0, 0> for BitField<bool, SHIFT, 1> {
     #[inline(always)]
     unsafe fn decode(value: u32) -> bool { <BitField<bool, SHIFT, 1>>::decode::<N>(value) }
 }
 
-impl<const SHIFT: i32, const N: u16> Decode<u16, bool, 0, 0, 0, N> for BitField<bool, SHIFT, 1, u16> {
-    #[inline(always)]
-    unsafe fn decode(value: u16) -> bool { BitField::<bool, SHIFT, 1, u16>::decode::<N>(value) }
-}
-
-impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, i32, N, M, 0, 0>
+impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, i32, N, M, 0>
     for BitField<i32, SHIFT, SIZE>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> i32 { <BitField<i32, SHIFT, SIZE>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<u8, 3, 5, u8> as Decode<u8, u8, 0, 0, 0, 0>: decode(value: u8) -> u8 = Self::decode);
+rt::forward!(BitField<u8, 3, 5, u8> as Decode<u8, u8, 0, 0, 0>: decode(value: u8) -> u8 = Self::decode);
 
-impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, u32, N, M, 0, 0>
+impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, u32, N, M, 0>
     for BitField<u32, SHIFT, SIZE, u32>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> u32 { BitField::<u32, SHIFT, SIZE, u32>::decode::<N, M>(value) }
 }
 
-impl<const SIZE: i32, const N: u8> Decode<u8, u32, 0, 0, N, 0> for BitField<u32, 0, SIZE, u8> {
+impl<const SIZE: i32, const N: u8> Decode<u8, u32, 0, 0, N> for BitField<u32, 0, SIZE, u8> {
     #[inline(always)]
     unsafe fn decode(value: u8) -> u32 { BitField::<u32, 0, SIZE, u8>::decode::<N>(value) }
 }
 
-impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, u16, N, M, 0, 0>
+impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, u16, N, M, 0>
     for BitField<u16, SHIFT, SIZE>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> u16 { <BitField<u16, SHIFT, SIZE>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<ModuleImportPhase, 0, 2> as Decode<u32, ModuleImportPhase, 0, 0, 0, 0>: decode(value: u32) -> ModuleImportPhase = Self::decode);
-rt::forward!(BitField<PromiseState, 0, 2> as Decode<u32, PromiseState, 0, 0, 0, 0>: decode(value: u32) -> PromiseState = Self::decode);
+rt::forward!(BitField<ModuleImportPhase, 0, 2> as Decode<u32, ModuleImportPhase, 0, 0, 0>: decode(value: u32) -> ModuleImportPhase = Self::decode);
+rt::forward!(BitField<PromiseState, 0, 2> as Decode<u32, PromiseState, 0, 0, 0>: decode(value: u32) -> PromiseState = Self::decode);
 
-impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, SideEffectType, N, M, 0, 0>
+impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, SideEffectType, N, M, 0>
     for BitField<SideEffectType, SHIFT, 2>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> SideEffectType { <BitField<SideEffectType, SHIFT, 2>>::decode::<N, M>(value) }
 }
 
-impl<T: Copy, const SHIFT: i32, const N: u32> Decode<u32, StrongAlias<T, bool>, N, 0, 0, 0>
+impl<T: Copy, const SHIFT: i32, const N: u32> Decode<u32, StrongAlias<T, bool>, N, 0, 0>
     for BitField<StrongAlias<T, bool>, SHIFT, 1>
 {
     #[inline(always)]
@@ -5760,35 +5702,35 @@ impl<T: Copy, const SHIFT: i32, const N: u32> Decode<u32, StrongAlias<T, bool>, 
     }
 }
 
-rt::forward!(BitField<BailoutReason, 18, 4> as Decode<u32, BailoutReason, 0, 0, 0, 0>: decode(value: u32) -> BailoutReason = Self::decode);
-rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Decode<u8, CachedTieringDecision, 0, 0, 0, 0>: decode(value: u8) -> CachedTieringDecision = Self::decode);
-rt::forward!(BitField<FastIterableState, 0, 2> as Decode<u32, FastIterableState, 0, 0, 0, 0>: decode(value: u32) -> FastIterableState = Self::decode);
-rt::forward!(BitField<DisposableStackState, 0, 1> as Decode<u32, DisposableStackState, 0, 0, 0, 0>: decode(value: u32) -> DisposableStackState = Self::decode);
-rt::forward!(BitField<ElementsKind, 2, 6, u8> as Decode<u8, ElementsKind, 0, 0, 0, 0>: decode(value: u8) -> ElementsKind = Self::decode);
-rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Decode<u8, ExtendedMapKind, 0, 0, 0, 0>: decode(value: u8) -> ExtendedMapKind = Self::decode);
+rt::forward!(BitField<BailoutReason, 18, 4> as Decode<u32, BailoutReason, 0, 0, 0>: decode(value: u32) -> BailoutReason = Self::decode);
+rt::forward!(BitField<CachedTieringDecision, 4, 3, u8> as Decode<u8, CachedTieringDecision, 0, 0, 0>: decode(value: u8) -> CachedTieringDecision = Self::decode);
+rt::forward!(BitField<FastIterableState, 0, 2> as Decode<u32, FastIterableState, 0, 0, 0>: decode(value: u32) -> FastIterableState = Self::decode);
+rt::forward!(BitField<DisposableStackState, 0, 1> as Decode<u32, DisposableStackState, 0, 0, 0>: decode(value: u32) -> DisposableStackState = Self::decode);
+rt::forward!(BitField<ElementsKind, 2, 6, u8> as Decode<u8, ElementsKind, 0, 0, 0>: decode(value: u8) -> ElementsKind = Self::decode);
+rt::forward!(BitField<ExtendedMapKind, 0, 3, u8> as Decode<u8, ExtendedMapKind, 0, 0, 0>: decode(value: u8) -> ExtendedMapKind = Self::decode);
 
-impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, FunctionKind, N, M, 0, 0>
+impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, FunctionKind, N, M, 0>
     for BitField<FunctionKind, SHIFT, 5>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> FunctionKind { <BitField<FunctionKind, SHIFT, 5>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Decode<u32, FunctionSyntaxKind, 0, 0, 0, 0>: decode(value: u32) -> FunctionSyntaxKind = Self::decode);
+rt::forward!(BitField<FunctionSyntaxKind, 7, 3> as Decode<u32, FunctionSyntaxKind, 0, 0, 0>: decode(value: u32) -> FunctionSyntaxKind = Self::decode);
 
-impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, DateTimeStyle, N, M, 0, 0>
+impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, DateTimeStyle, N, M, 0>
     for BitField<DateTimeStyle, SHIFT, 3>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> DateTimeStyle { <BitField<DateTimeStyle, SHIFT, 3>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<HourCycle, 0, 3> as Decode<u32, HourCycle, 0, 0, 0, 0>: decode(value: u32) -> HourCycle = Self::decode);
-rt::forward!(BitField<JSDisplayNamesFallback, 2, 1> as Decode<u32, JSDisplayNamesFallback, 0, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesFallback = Self::decode);
-rt::forward!(BitField<LanguageDisplay, 3, 1> as Decode<u32, LanguageDisplay, 0, 0, 0, 0>: decode(value: u32) -> LanguageDisplay = Self::decode);
-rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Decode<u32, JSDisplayNamesStyle, 0, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesStyle = Self::decode);
+rt::forward!(BitField<HourCycle, 0, 3> as Decode<u32, HourCycle, 0, 0, 0>: decode(value: u32) -> HourCycle = Self::decode);
+rt::forward!(BitField<JSDisplayNamesFallback, 2, 1> as Decode<u32, JSDisplayNamesFallback, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesFallback = Self::decode);
+rt::forward!(BitField<LanguageDisplay, 3, 1> as Decode<u32, LanguageDisplay, 0, 0, 0>: decode(value: u32) -> LanguageDisplay = Self::decode);
+rt::forward!(BitField<JSDisplayNamesStyle, 0, 2> as Decode<u32, JSDisplayNamesStyle, 0, 0, 0>: decode(value: u32) -> JSDisplayNamesStyle = Self::decode);
 
-impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, JSDurationFormatDisplay, N, M, 0, 0>
+impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, JSDurationFormatDisplay, N, M, 0>
     for BitField<JSDurationFormatDisplay, SHIFT, 1>
 {
     #[inline(always)]
@@ -5797,32 +5739,32 @@ impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, JSDurationFormatD
     }
 }
 
-impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, FieldStyle, N, M, 0, 0>
+impl<const SHIFT: i32, const SIZE: i32, const N: u32, const M: i32> Decode<u32, FieldStyle, N, M, 0>
     for BitField<FieldStyle, SHIFT, SIZE>
 {
     #[inline(always)]
     unsafe fn decode(value: u32) -> FieldStyle { <BitField<FieldStyle, SHIFT, SIZE>>::decode::<N, M>(value) }
 }
 
-rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Decode<u32, JSDurationFormatSeparator, 0, 0, 0, 0>: decode(value: u32) -> JSDurationFormatSeparator = Self::decode);
-rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Decode<u32, JSDurationFormatStyle, 0, 0, 0, 0>: decode(value: u32) -> JSDurationFormatStyle = Self::decode);
-rt::forward!(BitField<JSListFormatStyle, 0, 2> as Decode<u32, JSListFormatStyle, 0, 0, 0, 0>: decode(value: u32) -> JSListFormatStyle = Self::decode);
-rt::forward!(BitField<JSListFormatType, 2, 2> as Decode<u32, JSListFormatType, 0, 0, 0, 0>: decode(value: u32) -> JSListFormatType = Self::decode);
-rt::forward!(BitField<JSPluralRulesType, 0, 1> as Decode<u32, JSPluralRulesType, 0, 0, 0, 0>: decode(value: u32) -> JSPluralRulesType = Self::decode);
-rt::forward!(BitField<JSRelativeTimeFormatNumeric, 0, 1> as Decode<u32, JSRelativeTimeFormatNumeric, 0, 0, 0, 0>: decode(value: u32) -> JSRelativeTimeFormatNumeric = Self::decode);
-rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Decode<u32, JSSegmenterGranularity, 0, 0, 0, 0>: decode(value: u32) -> JSSegmenterGranularity = Self::decode);
+rt::forward!(BitField<JSDurationFormatSeparator, 28, 2> as Decode<u32, JSDurationFormatSeparator, 0, 0, 0>: decode(value: u32) -> JSDurationFormatSeparator = Self::decode);
+rt::forward!(BitField<JSDurationFormatStyle, 0, 2> as Decode<u32, JSDurationFormatStyle, 0, 0, 0>: decode(value: u32) -> JSDurationFormatStyle = Self::decode);
+rt::forward!(BitField<JSListFormatStyle, 0, 2> as Decode<u32, JSListFormatStyle, 0, 0, 0>: decode(value: u32) -> JSListFormatStyle = Self::decode);
+rt::forward!(BitField<JSListFormatType, 2, 2> as Decode<u32, JSListFormatType, 0, 0, 0>: decode(value: u32) -> JSListFormatType = Self::decode);
+rt::forward!(BitField<JSPluralRulesType, 0, 1> as Decode<u32, JSPluralRulesType, 0, 0, 0>: decode(value: u32) -> JSPluralRulesType = Self::decode);
+rt::forward!(BitField<JSRelativeTimeFormatNumeric, 0, 1> as Decode<u32, JSRelativeTimeFormatNumeric, 0, 0, 0>: decode(value: u32) -> JSRelativeTimeFormatNumeric = Self::decode);
+rt::forward!(BitField<JSSegmenterGranularity, 0, 2> as Decode<u32, JSSegmenterGranularity, 0, 0, 0>: decode(value: u32) -> JSSegmenterGranularity = Self::decode);
 
-impl<const SHIFT: i32, const N: u32> Decode<u32, LanguageMode, N, 0, 0, 0> for BitField<LanguageMode, SHIFT, 1> {
+impl<const SHIFT: i32, const N: u32> Decode<u32, LanguageMode, N, 0, 0> for BitField<LanguageMode, SHIFT, 1> {
     #[inline(always)]
     unsafe fn decode(value: u32) -> LanguageMode { <BitField<LanguageMode, SHIFT, 1>>::decode::<N>(value) }
 }
 
-rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Decode<u32, PrivateSymbolKind, 0, 0, 0, 0>: decode(value: u32) -> PrivateSymbolKind = Self::decode);
-rt::forward!(BitField<ScopeType, 0, 4> as Decode<u32, ScopeType, 0, 0, 0, 0>: decode(value: u32) -> ScopeType = Self::decode);
-rt::forward!(BitField<CompilationKind, 0, 3> as Decode<u32, CompilationKind, 0, 0, 0, 0>: decode(value: u32) -> CompilationKind = Self::decode);
-rt::forward!(BitField<ScriptCompilationState, 3, 1> as Decode<u32, ScriptCompilationState, 0, 0, 0, 0>: decode(value: u32) -> ScriptCompilationState = Self::decode);
+rt::forward!(BitField<PrivateSymbolKind, 0, 2> as Decode<u32, PrivateSymbolKind, 0, 0, 0>: decode(value: u32) -> PrivateSymbolKind = Self::decode);
+rt::forward!(BitField<ScopeType, 0, 4> as Decode<u32, ScopeType, 0, 0, 0>: decode(value: u32) -> ScopeType = Self::decode);
+rt::forward!(BitField<CompilationKind, 0, 3> as Decode<u32, CompilationKind, 0, 0, 0>: decode(value: u32) -> CompilationKind = Self::decode);
+rt::forward!(BitField<ScriptCompilationState, 3, 1> as Decode<u32, ScriptCompilationState, 0, 0, 0>: decode(value: u32) -> ScriptCompilationState = Self::decode);
 
-impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, VariableAllocationInfo, N, M, 0, 0>
+impl<const SHIFT: i32, const N: u32, const M: i32> Decode<u32, VariableAllocationInfo, N, M, 0>
     for BitField<VariableAllocationInfo, SHIFT, 2>
 {
     #[inline(always)]

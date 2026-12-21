@@ -8,50 +8,36 @@ use std::ptr;
 use crate::lib::algorithm::replace;
 use crate::lib::array::array;
 use crate::lib::fstream::{filebuf, ofstream};
-use crate::lib::functional::__hash_impl;
-use crate::lib::hash_table::{__hash_const_iterator, eq_hash_const_iterator, ne_hash_const_iterator};
+use crate::lib::hash_table::{eq_hash_const_iterator, ne_hash_const_iterator};
 use crate::lib::ios::{IosVtable, ios, ios_base};
-use crate::lib::memory::{UniquePtrArray_2, allocator};
+use crate::lib::memory::{DefaultDeleteArray, UniquePtrArray, allocator};
 use crate::lib::ostream::{OstreamVtable, ostream, print_i8, print_str, print_string};
 use crate::lib::span::span;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::string;
 use crate::lib::unordered_map::{
-    UnorderedMapBasicBlockNodeBase, UnorderedMapI32DeoptFrame, UnorderedMapI32VirtualObject, UnorderedMapNodeBase,
-    __hash_map_iterator, eq,
+    UnorderedMapBasicBlockNodeBase, UnorderedMapI32DeoptFrame, UnorderedMapI32VirtualObject, UnorderedMapNodeBase, eq,
 };
 use crate::lib::unordered_set::{UnorderedSetDeoptFrame, UnorderedSetI32EqualTo, UnorderedSetVirtualObject};
-use crate::lib::utility::pair;
-use crate::lib::vector::{VectorSharedFunctionInfoHandle, vector};
+use crate::lib::vector::VectorSharedFunctionInfoHandle;
 use crate::src::base::logging::unreachable;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::string_format::{JSONEscaped, print_json_escaped};
 use crate::src::base::strings::snprintf;
-use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBaseIterator};
-use crate::src::codegen::optimized_compilation_info::InlinedFunctionHolder;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
-use crate::src::compiler::bytecode_liveness_map::BytecodeLivenessState;
-use crate::src::compiler::heap_refs::{BytecodeArrayRef, SharedFunctionInfoRef};
 use crate::src::copies::lib::fstream::OfstreamVtable;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged};
+use crate::src::handles::handles::{DirectHandle, Handle_2, direct_handle_tagged};
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
-use crate::src::maglev::maglev_compilation_unit::MaglevCompilationUnit;
 use crate::src::maglev::maglev_graph::Graph;
 use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller;
-use crate::src::maglev::maglev_graph_processor::{
-    BlockProcessResult, GraphProcessor, New, PostProcessBasicBlock_4, PreProcessBasicBlock_4, ProcessNodeBase,
-    ProcessResult, ProcessingState,
-};
-use crate::src::maglev::maglev_interpreter_frame_state::CompactInterpreterFrameState;
+use crate::src::maglev::maglev_graph_processor::{BlockProcessResult, GraphProcessor, New, ProcessResult, ProcessingState};
 use crate::src::maglev::maglev_ir::{
-    BuiltinContinuationDeoptFrame, ConstructInvokeStubDeoptFrame, DeoptFrame, DeoptInfo, ExceptionHandlerInfo,
-    FrameType, InlinedAllocation, InlinedArgumentsDeoptFrame, InterpretedDeoptFrame, LazyDeoptInfo, Node, NodeBase,
-    Opcode, Phi, ValueNode, ValueRepresentation, VirtualObject, VirtualObjectList, VirtualObjectListIterator,
-    opcode_to_string,
+    DeoptFrame, FrameType, InlinedAllocation, NodeBase, Opcode, Phi, ValueNode, ValueRepresentation, VirtualObject,
+    VirtualObjectList, opcode_to_string,
 };
 use crate::src::maglev::maglev_phase::{MaglevPhase, phase_name};
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -59,7 +45,6 @@ use crate::src::objects::casting::cast;
 use crate::src::objects::code::Code;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::heap_object::{HeapObject, is_string};
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::is_undefined;
@@ -71,25 +56,27 @@ use crate::src::objects::tagged_impl::print_with_os;
 use crate::src::objects::union::Union;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, print_as_escaped_uc16_for_json};
 use crate::src::utils::utils::print_bytecode_offset;
-use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevGraphAsJSON {
-    pub graph: *mut Graph,
+    pub graph: Ptr<Graph>,
 }
 
 #[inline]
-pub unsafe fn as_json(graph: *mut Graph) -> MaglevGraphAsJSON { MaglevGraphAsJSON { graph } }
+pub unsafe fn as_json(graph: Ptr<Graph>) -> MaglevGraphAsJSON { MaglevGraphAsJSON { graph } }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MaglevJsonFile {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub __sb: filebuf,
     pub base: ios,
 }
+
+rt::derives!(MaglevJsonFile, base: ios);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -100,20 +87,20 @@ pub struct MaglevJsonFileVtable {
 
 impl rt::Destroy for MaglevJsonFile {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MaglevJsonFile) { MaglevJsonFile::destroy(this) }
+    unsafe fn destroy(this: *mut MaglevJsonFile) { MaglevJsonFile::destroy(&*this) }
 }
 
-unsafe extern "C" fn maglev_json_file_vtable_destroy(p0: *mut MaglevJsonFile) { MaglevJsonFile::destroy(p0) }
+unsafe extern "C" fn maglev_json_file_vtable_destroy(p0: *mut MaglevJsonFile) { (*p0).destroy() }
 unsafe extern "C" fn maglev_json_file_vtable_delete(p0: *mut MaglevJsonFile) {
-    MaglevJsonFile::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn maglev_json_file_vtable_destroy_2(p0: *mut ios) {
-    MaglevJsonFile::destroy((p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)) as *mut MaglevJsonFile)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)).cast::<MaglevJsonFile>().destroy()
 }
 unsafe extern "C" fn maglev_json_file_vtable_delete_2(p0: *mut ios) {
-    MaglevJsonFile::destroy((p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)) as *mut MaglevJsonFile);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)).cast::<MaglevJsonFile>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(MaglevJsonFile, base)).cast::<rt::c_void>());
 }
 pub static MAGLEV_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<MaglevJsonFileVtable, 1>, rt::VTableOf<IosVtable, 1>)> =
     rt::Const::new((
@@ -134,29 +121,29 @@ pub static MAGLEV_JSON_FILE_VTABLE: rt::Const<(rt::VTableOf<MaglevJsonFileVtable
         },
     ));
 
-unsafe extern "C" fn maglev_json_file_vtt_destroy(p0: *mut ofstream) { ofstream::destroy(p0) }
+unsafe extern "C" fn maglev_json_file_vtt_destroy(p0: *mut ofstream) { (*p0).destroy() }
 unsafe extern "C" fn maglev_json_file_vtt_delete(p0: *mut ofstream) {
-    ofstream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn maglev_json_file_vtt_destroy_2(p0: *mut ios) {
-    ofstream::destroy((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream)
+    Ptr::new(p0 as *mut u8).sub(offset_of!(ofstream, base)).cast::<ofstream>().destroy()
 }
 unsafe extern "C" fn maglev_json_file_vtt_delete_2(p0: *mut ios) {
-    ofstream::destroy((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut ofstream);
-    rt::operator_delete((p0 as *mut u8).sub(offset_of!(ofstream, base)) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(offset_of!(ofstream, base)).cast::<ofstream>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(offset_of!(ofstream, base)).cast::<rt::c_void>());
 }
-unsafe extern "C" fn maglev_json_file_vtt_destroy_3(p0: *mut ostream) { ostream::destroy(p0) }
+unsafe extern "C" fn maglev_json_file_vtt_destroy_3(p0: *mut ostream) { (*p0).destroy() }
 unsafe extern "C" fn maglev_json_file_vtt_delete_3(p0: *mut ostream) {
-    ostream::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 unsafe extern "C" fn maglev_json_file_vtt_destroy_4(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(176) as *mut ostream)
+    Ptr::new(p0 as *mut u8).sub(176).cast::<ostream>().destroy()
 }
 unsafe extern "C" fn maglev_json_file_vtt_delete_4(p0: *mut ios) {
-    ostream::destroy((p0 as *mut u8).sub(176) as *mut ostream);
-    rt::operator_delete((p0 as *mut u8).sub(176) as *mut rt::c_void);
+    Ptr::new(p0 as *mut u8).sub(176).cast::<ostream>().destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut u8).sub(176).cast::<rt::c_void>());
 }
 static MAGLEV_JSON_FILE_VTT_TABLES: rt::Const<(
     rt::VTableOf<OfstreamVtable, 1>,
@@ -189,107 +176,98 @@ static MAGLEV_JSON_FILE_VTT_TABLES: rt::Const<(
         slots: IosVtable { destroy: maglev_json_file_vtt_destroy_4, delete: maglev_json_file_vtt_delete_4 },
     },
 ));
-pub static MAGLEV_JSON_FILE_VTT: rt::Const<[*const rt::Table; 6]> = rt::Const::new([
-    rt::table!(MAGLEV_JSON_FILE_VTABLE),
-    rt::table!(MAGLEV_JSON_FILE_VTT_TABLES),
-    rt::table!(MAGLEV_JSON_FILE_VTT_TABLES, 2),
-    rt::table!(MAGLEV_JSON_FILE_VTT_TABLES, 3),
-    rt::table!(MAGLEV_JSON_FILE_VTT_TABLES, 1),
-    rt::table!(MAGLEV_JSON_FILE_VTABLE, 1),
+pub static MAGLEV_JSON_FILE_VTT: rt::Const<[Ptr<rt::Table>; 6]> = rt::Const::new([
+    Ptr::new(rt::table!(MAGLEV_JSON_FILE_VTABLE)),
+    Ptr::new(rt::table!(MAGLEV_JSON_FILE_VTT_TABLES)),
+    Ptr::new(rt::table!(MAGLEV_JSON_FILE_VTT_TABLES, 2)),
+    Ptr::new(rt::table!(MAGLEV_JSON_FILE_VTT_TABLES, 3)),
+    Ptr::new(rt::table!(MAGLEV_JSON_FILE_VTT_TABLES, 1)),
+    Ptr::new(rt::table!(MAGLEV_JSON_FILE_VTABLE, 1)),
 ]);
 
-pub unsafe fn representation_superscript(repr: ValueRepresentation) -> *const i8 {
+pub unsafe fn representation_superscript(repr: ValueRepresentation) -> Ptr<i8> {
     match repr {
-        ValueRepresentation::Tagged => c"\\u1D40".as_ptr(),
-        ValueRepresentation::Int32 => c"\\u1D35".as_ptr(),
-        ValueRepresentation::Uint32 => c"\\u1D41".as_ptr(),
-        ValueRepresentation::Float64 => c"\\u1DA0".as_ptr(),
-        ValueRepresentation::HoleyFloat64 => c"\\u02B0\\u1DA0".as_ptr(),
+        ValueRepresentation::Tagged => c"\\u1D40".p(),
+        ValueRepresentation::Int32 => c"\\u1D35".p(),
+        ValueRepresentation::Uint32 => c"\\u1D41".p(),
+        ValueRepresentation::Float64 => c"\\u1DA0".p(),
+        ValueRepresentation::HoleyFloat64 => c"\\u02B0\\u1DA0".p(),
         ValueRepresentation::IntPtr | ValueRepresentation::RawPtr | ValueRepresentation::None => unreachable!(),
     }
 }
 
 pub unsafe fn get_maglev_visualizer_log_file_name(
-    info: *mut MaglevCompilationInfo,
-    optional_base_dir: *const i8,
-    phase: *const i8,
-    suffix: *const i8,
-) -> UniquePtrArray_2<[i8; 0], *mut i8> {
+    info: Ptr<MaglevCompilationInfo>,
+    optional_base_dir: Ptr<i8>,
+    phase: Ptr<i8>,
+    suffix: Ptr<i8>,
+) -> UniquePtrArray<DefaultDeleteArray<[i8; 0]>, i8> {
     let mut filename = array::<i8, 256> { __elems: [0; 256] };
-    rt::scoped!(string, debug_name = string::new_copy(MaglevCompilationInfo::function_name(info)));
-    let file_prefix: *const i8 = if MaglevCompilationInfo::is_turbolev(info) {
+    rt::scoped!(string, debug_name = string::new_copy(info.function_name()));
+    let file_prefix: Ptr<i8> = if info.is_turbolev() {
         V8_FLAGS.trace_turbo_file_prefix.value()
     } else {
         V8_FLAGS.trace_maglev_file_prefix.value()
     };
-    let optimization_id = MaglevCompilationInfo::optimization_id(info);
-    if string::length(&raw const debug_name) > 0 {
+    let optimization_id = info.optimization_id();
+    if debug_name.length() > 0 {
         snprintf(
-            <span<i8>>::from_array_mut_i8(&raw mut filename),
-            c"%s-%s-%i".as_ptr(),
-            rt::va!(file_prefix, string::c_str_i8(&raw const debug_name), optimization_id),
+            span::from_array_mut(filename.p()),
+            c"%s-%s-%i".p(),
+            rt::va!(file_prefix, debug_name.c_str(), optimization_id),
         );
     } else {
-        snprintf(
-            <span<i8>>::from_array_mut_i8(&raw mut filename),
-            c"%s-none-%i".as_ptr(),
-            rt::va!(file_prefix, optimization_id),
-        );
+        snprintf(span::from_array_mut(filename.p()), c"%s-none-%i".p(), rt::va!(file_prefix, optimization_id));
     }
     replace(
-        array::<i8, 256>::begin_mut_i8(&raw mut filename),
-        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
-        &(b'/' as i8),
-        &(b'_' as i8),
+        filename.begin_mut(),
+        filename.begin_mut().add(filename.size_2() as isize),
+        Ptr::to(&mut (b'/' as i8)),
+        Ptr::to(&mut (b'_' as i8)),
     );
     replace(
-        array::<i8, 256>::begin_mut_i8(&raw mut filename),
-        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
-        &(b' ' as i8),
-        &(b'_' as i8),
+        filename.begin_mut(),
+        filename.begin_mut().add(filename.size_2() as isize),
+        Ptr::to(&mut (b' ' as i8)),
+        Ptr::to(&mut (b'_' as i8)),
     );
     replace(
-        array::<i8, 256>::begin_mut_i8(&raw mut filename),
-        array::<i8, 256>::begin_mut_i8(&raw mut filename).add(array::size_2(&raw const filename) as isize),
-        &(b':' as i8),
-        &(b'-' as i8),
+        filename.begin_mut(),
+        filename.begin_mut().add(filename.size_2() as isize),
+        Ptr::to(&mut (b':' as i8)),
+        Ptr::to(&mut (b'-' as i8)),
     );
     rt::local!(base_dir, array<i8, 256>);
     if !optional_base_dir.is_null() {
         snprintf(
-            <span<i8>>::from_array_mut_i8(base_dir),
-            c"%s%c".as_ptr(),
+            span::from_array_mut(base_dir),
+            c"%s%c".p(),
             rt::va!(optional_base_dir, OS::directory_separator() as i32),
         );
     } else {
-        *array::index_mut(base_dir, 0) = 0;
+        *base_dir.index_mut(0).m() = 0;
     }
     rt::local!(full_filename, array<i8, 256>);
     if phase.is_null() {
         snprintf(
-            <span<i8>>::from_array_mut_i8(full_filename),
-            c"%s%s.%s".as_ptr(),
-            rt::va!(array::<i8, 256>::data_mut_i8(base_dir), array::<i8, 256>::data_mut_i8(&raw mut filename), suffix),
+            span::from_array_mut(full_filename),
+            c"%s%s.%s".p(),
+            rt::va!(base_dir.data_mut(), filename.data_mut(), suffix),
         );
     } else {
         snprintf(
-            <span<i8>>::from_array_mut_i8(full_filename),
-            c"%s%s-%s.%s".as_ptr(),
-            rt::va!(
-                array::<i8, 256>::data_mut_i8(base_dir),
-                array::<i8, 256>::data_mut_i8(&raw mut filename),
-                phase,
-                suffix
-            ),
+            span::from_array_mut(full_filename),
+            c"%s%s-%s.%s".p(),
+            rt::va!(base_dir.data_mut(), filename.data_mut(), phase, suffix),
         );
     }
-    let buffer = rt::operator_new_array(array::size_2(full_filename) * size_of::<i8>()) as *mut i8;
+    let buffer = rt::operator_new_array(full_filename.size_2() * size_of::<i8>()).cast::<i8>();
     rt::memcpy_inline(
-        buffer as *mut rt::c_void,
-        array::<i8, 256>::data_mut_i8(full_filename) as *const rt::c_void,
-        array::size_2(full_filename),
+        buffer.cast::<rt::c_void>(),
+        full_filename.data_mut().cast::<rt::c_void>(),
+        full_filename.size_2(),
     );
-    UniquePtrArray_2::with_ptr(buffer)
+    UniquePtrArray::with_ptr(buffer)
 }
 
 #[repr(C)]
@@ -302,51 +280,48 @@ pub struct JSONMaglevGraphWriter {
     pub exception_sources: UnorderedMapNodeBase,
     pub node_to_block: UnorderedMapBasicBlockNodeBase,
     pub next_virtual_id: i32,
-    pub os: *mut ostream,
-    pub graph: *mut Graph,
-    pub labeller: *mut MaglevGraphLabeller,
+    pub os: Ptr<ostream>,
+    pub graph: Ptr<Graph>,
+    pub labeller: Ptr<MaglevGraphLabeller>,
 }
 
 impl JSONMaglevGraphWriter {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        UnorderedMapBasicBlockNodeBase::destroy(&raw mut (*this).node_to_block);
-        UnorderedMapNodeBase::destroy_2(&raw mut (*this).exception_sources);
-        UnorderedSetVirtualObject::destroy(&raw mut (*this).printed_virtual_objects);
-        UnorderedSetDeoptFrame::destroy(&raw mut (*this).printed_deopt_frames);
-        UnorderedMapI32VirtualObject::destroy(&raw mut (*this).virtual_object_ids);
-        UnorderedMapI32DeoptFrame::destroy(&raw mut (*this).deopt_frame_ids);
+    pub unsafe fn destroy(&self) {
+        self.node_to_block.destroy_2();
+        self.exception_sources.destroy();
+        self.printed_virtual_objects.destroy();
+        self.printed_deopt_frames.destroy();
+        self.virtual_object_ids.destroy_2();
+        self.deopt_frame_ids.destroy_2();
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VirtualIdAssigner {
-    pub writer: *mut JSONMaglevGraphWriter,
+    pub writer: Ptr<JSONMaglevGraphWriter>,
 }
 
 impl VirtualIdAssigner {
     #[inline]
-    pub unsafe fn new(writer: *mut JSONMaglevGraphWriter) -> Self { Self { writer } }
+    pub unsafe fn new(writer: Ptr<JSONMaglevGraphWriter>) -> Self { Self { writer } }
 
     #[inline]
-    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn pre_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn post_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
-        *UnorderedMapBasicBlockNodeBase::index_copy_ptr(
-            &raw mut (*(*this).writer).node_to_block,
-            &raw const node as *const *const NodeBase,
-        ) = ProcessingState::block(state);
-        JSONMaglevGraphWriter::register_deopt_info((*this).writer, node);
-        JSONMaglevGraphWriter::register_exception_info((*this).writer, node, ProcessingState::block(state));
+    pub unsafe fn process(&self, node: Ptr<NodeBase>, state: Ptr<ProcessingState>) -> ProcessResult {
+        *self.writer.node_to_block.index_copy_2(node.p()).m() = state.block();
+        self.writer.register_deopt_info(node);
+        self.writer.register_exception_info(node, state.block());
         ProcessResult::Continue
     }
 }
@@ -354,844 +329,680 @@ impl VirtualIdAssigner {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodePrinter {
-    pub writer: *mut JSONMaglevGraphWriter,
+    pub writer: Ptr<JSONMaglevGraphWriter>,
     pub first: bool,
 }
 
 impl NodePrinter {
     #[inline]
-    pub unsafe fn new(writer: *mut JSONMaglevGraphWriter) -> Self { Self { writer, first: true } }
+    pub unsafe fn new(writer: Ptr<JSONMaglevGraphWriter>) -> Self { Self { writer, first: true } }
 
     #[inline]
-    pub unsafe fn pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn pre_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult {
+    pub unsafe fn post_process_basic_block(&self, block: Ptr<BasicBlock>) -> BlockProcessResult {
         BlockProcessResult::Continue
     }
 
     #[inline]
-    pub unsafe fn process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult {
-        JSONMaglevGraphWriter::print_node_and_dependencies(
-            (*this).writer,
-            node,
-            ProcessingState::block(state),
-            &raw mut (*this).first,
-        );
+    pub unsafe fn process(&self, node: Ptr<NodeBase>, state: Ptr<ProcessingState>) -> ProcessResult {
+        self.writer.print_node_and_dependencies(node, state.block(), self.first.p());
         ProcessResult::Continue
     }
 }
 
 impl JSONMaglevGraphWriter {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, os: *mut ostream, graph: *mut Graph) {
-        (*this).deopt_frame_ids = UnorderedMapI32DeoptFrame::new();
-        (*this).virtual_object_ids = UnorderedMapI32VirtualObject::new();
-        (*this).printed_deopt_frames = UnorderedSetDeoptFrame::new();
-        (*this).printed_virtual_objects = UnorderedSetVirtualObject::new();
-        (*this).exception_sources = UnorderedMapNodeBase::new();
-        (*this).node_to_block = UnorderedMapBasicBlockNodeBase::new();
-        (*this).next_virtual_id = 0;
-        (*this).os = os;
-        (*this).graph = graph;
-        (*this).labeller = Graph::graph_labeller(graph);
-        rt::dcheck!(!(*this).labeller.is_null());
+    pub unsafe fn construct(&self, os: Ptr<ostream>, graph: Ptr<Graph>) {
+        self.m().deopt_frame_ids = UnorderedMapI32DeoptFrame::new();
+        self.m().virtual_object_ids = UnorderedMapI32VirtualObject::new();
+        self.m().printed_deopt_frames = UnorderedSetDeoptFrame::new();
+        self.m().printed_virtual_objects = UnorderedSetVirtualObject::new();
+        self.m().exception_sources = UnorderedMapNodeBase::new();
+        self.m().node_to_block = UnorderedMapBasicBlockNodeBase::new();
+        self.m().next_virtual_id = 0;
+        self.m().os = os;
+        self.m().graph = graph;
+        self.m().labeller = graph.graph_labeller();
+        rt::dcheck!(!self.labeller.is_null());
     }
 
     #[inline]
-    pub unsafe fn print(this: *mut Self) {
-        Self::initialize_virtual_node_ids(this);
-        print_str((*this).os, c"{\n\"nodes\":[".as_ptr());
-        Self::print_nodes(this);
-        print_str((*this).os, c"\n],\n\"edges\":[".as_ptr());
-        Self::print_edges(this);
-        print_str((*this).os, c"\n],\n\"blocks\":[".as_ptr());
-        Self::print_blocks(this);
-        print_str((*this).os, c"\n]}".as_ptr());
+    pub unsafe fn print(&self) {
+        self.initialize_virtual_node_ids();
+        print_str(self.os, c"{\n\"nodes\":[".p());
+        self.print_nodes();
+        print_str(self.os, c"\n],\n\"edges\":[".p());
+        self.print_edges();
+        print_str(self.os, c"\n],\n\"blocks\":[".p());
+        self.print_blocks();
+        print_str(self.os, c"\n]}".p());
     }
 
     #[inline]
     pub unsafe fn print_deopt_frame_and_dependencies(
-        this: *mut Self,
-        frame: *const DeoptFrame,
-        block: *const BasicBlock,
-        first: *mut bool,
+        &self,
+        frame: Ptr<DeoptFrame>,
+        block: Ptr<BasicBlock>,
+        first: Ptr<bool>,
     ) {
         if frame.is_null() {
             return;
         }
-        if ne_hash_const_iterator(
-            UnorderedSetDeoptFrame::find_mut(&raw mut (*this).printed_deopt_frames, &raw const frame),
-            UnorderedSetDeoptFrame::end_mut(&raw mut (*this).printed_deopt_frames),
-        ) {
+        if ne_hash_const_iterator(self.printed_deopt_frames.find_mut(frame.p()), self.printed_deopt_frames.end_mut()) {
             return;
         }
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::print_deopt_frame_and_dependencies(this, DeoptFrame::parent(frame), block, first);
+        if !frame.parent().is_null() {
+            self.print_deopt_frame_and_dependencies(frame.parent(), block, first);
         }
-        let vos = DeoptFrame::get_virtual_objects(frame);
-        let mut begin = vos.begin();
+        let vos = frame.get_virtual_objects();
+        let begin = vos.begin();
         let end = vos.end();
         while begin.ne(end) {
-            let vo = *VirtualObjectListIterator::deref(&raw mut begin);
-            Self::print_virtual_object_and_dependencies(this, vo, block, first);
-            VirtualObjectListIterator::inc(&raw mut begin);
+            let vo = *begin.deref();
+            self.print_virtual_object_and_dependencies(vo, block, first);
+            begin.inc();
         }
-        let id = *UnorderedMapI32DeoptFrame::index_copy(&raw mut (*this).deopt_frame_ids, &raw const frame);
-        Self::print_deopt_frame_node(this, frame, id, block, first);
-        UnorderedSetDeoptFrame::insert_copy(&raw mut (*this).printed_deopt_frames, &raw const frame);
+        let id = *self.deopt_frame_ids.index_copy_2(frame.p());
+        self.print_deopt_frame_node(frame, id, block, first);
+        self.printed_deopt_frames.insert_copy(frame.p());
     }
 
     #[inline]
     pub unsafe fn print_virtual_object_and_dependencies(
-        this: *mut Self,
-        vo: *const VirtualObject,
-        block: *const BasicBlock,
-        first: *mut bool,
+        &self,
+        vo: Ptr<VirtualObject>,
+        block: Ptr<BasicBlock>,
+        first: Ptr<bool>,
     ) {
         if vo.is_null() {
             return;
         }
-        if ne_hash_const_iterator(
-            UnorderedSetVirtualObject::find_mut(&raw mut (*this).printed_virtual_objects, &raw const vo),
-            UnorderedSetVirtualObject::end_mut(&raw mut (*this).printed_virtual_objects),
-        ) {
+        if ne_hash_const_iterator(self.printed_virtual_objects.find_mut(vo.p()), self.printed_virtual_objects.end_mut())
+        {
             return;
         }
         let mut i: i32 = 0;
-        while i < VirtualObject::slot_count(vo) {
-            let val = VirtualObject::get_by_index(vo, i as u32);
-            if !val.is_null()
-                && NodeBase::is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(&raw const (*val).base.base)
-            {
-                Self::print_virtual_object_and_dependencies(
-                    this,
-                    NodeBase::cast_mut::<VirtualObject>(&raw mut (*val).base.base),
-                    block,
-                    first,
-                );
+        while i < vo.slot_count() {
+            let val = vo.get_by_index(i as u32);
+            if !val.is_null() && val.is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>() {
+                self.print_virtual_object_and_dependencies((*val).cast_mut::<VirtualObject>(), block, first);
             }
             i += 1;
         }
-        let id = *UnorderedMapI32VirtualObject::index_copy(&raw mut (*this).virtual_object_ids, &raw const vo);
-        Self::print_virtual_object_node(this, vo, id, block, first);
-        UnorderedSetVirtualObject::insert_copy(&raw mut (*this).printed_virtual_objects, &raw const vo);
+        let id = *self.virtual_object_ids.index_copy_2(vo.p());
+        self.print_virtual_object_node(vo, id, block, first);
+        self.printed_virtual_objects.insert_copy(vo.p());
     }
 
     #[inline]
-    pub unsafe fn print_node_and_dependencies(
-        this: *mut Self,
-        node: *const NodeBase,
-        block: *const BasicBlock,
-        first: *mut bool,
-    ) {
-        if NodeBase::properties(node).has_eager_deopt_info() {
-            Self::print_deopt_frame_and_dependencies(
-                this,
-                DeoptInfo::top_frame(NodeBase::eager_deopt_info(node) as *const DeoptInfo),
-                block,
-                first,
-            );
+    pub unsafe fn print_node_and_dependencies(&self, node: Ptr<NodeBase>, block: Ptr<BasicBlock>, first: Ptr<bool>) {
+        if node.properties().has_eager_deopt_info() {
+            self.print_deopt_frame_and_dependencies(node.eager_deopt_info().top_frame(), block, first);
         }
-        if NodeBase::properties(node).can_lazy_deopt() {
-            Self::print_deopt_frame_and_dependencies(
-                this,
-                DeoptInfo::top_frame(NodeBase::lazy_deopt_info(node) as *const DeoptInfo),
-                block,
-                first,
-            );
+        if node.properties().can_lazy_deopt() {
+            self.print_deopt_frame_and_dependencies(node.lazy_deopt_info().top_frame(), block, first);
         }
-        Self::print_node(this, node, block, first);
+        self.print_node(node, block, first);
     }
 
     #[inline]
-    pub unsafe fn print_nodes(this: *mut Self) {
-        let mut printer = GraphProcessor::<NodePrinter>::new(this);
-        GraphProcessor::process_graph(&raw mut printer, (*this).graph);
+    pub unsafe fn print_nodes(&self) {
+        let printer = GraphProcessor::<NodePrinter>::new(self.p());
+        printer.process_graph(self.graph);
     }
 
     #[inline]
-    pub unsafe fn print_node(this: *mut Self, node: *const NodeBase, block: *const BasicBlock, first: *mut bool) {
+    pub unsafe fn print_node(&self, node: Ptr<NodeBase>, block: Ptr<BasicBlock>, first: Ptr<bool>) {
         if !*first {
-            print_str((*this).os, c",\n".as_ptr());
+            print_str(self.os, c",\n".p());
         }
-        *first = false;
-        let id = MaglevGraphLabeller::node_id((*this).labeller, node);
-        print_str(ostream::shl_i32(print_str((*this).os, c"{\"id\":".as_ptr()), id), c",".as_ptr());
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(node) {
-            let phi = NodeBase::cast::<Phi>(node);
+        *first.m() = false;
+        let id = self.labeller.node_id(node);
+        print_str(print_str(self.os, c"{\"id\":".p()).shl_i32(id), c",".p());
+        if node.is::<{ NodeBase::OPCODE_OF_PHI as u16 }>() {
+            let phi = (*node).cast::<Phi>();
             print_str(
-                print_str((*this).os, c"\"title\":\"Phi".as_ptr()),
-                representation_superscript(ValueNode::value_representation(phi as *const ValueNode)),
+                print_str(self.os, c"\"title\":\"Phi".p()),
+                representation_superscript(phi.cast::<ValueNode>().value_representation()),
             );
-            if Phi::is_exception_phi(phi) {
-                print_str((*this).os, c"\\u2091".as_ptr());
+            if phi.is_exception_phi() {
+                print_str(self.os, c"\\u2091".p());
             }
-            print_str((*this).os, c"\",".as_ptr());
+            print_str(self.os, c"\",".p());
         } else {
-            print_str(
-                print_str(print_str((*this).os, c"\"title\":\"".as_ptr()), opcode_to_string(NodeBase::opcode(node))),
-                c"\",".as_ptr(),
-            );
+            print_str(print_str(print_str(self.os, c"\"title\":\"".p()), opcode_to_string(node.opcode())), c"\",".p());
         }
         if !block.is_null() {
-            print_str(
-                ostream::shl_u32(print_str((*this).os, c"\"block_id\":".as_ptr()), BasicBlock::id(block)),
-                c",".as_ptr(),
-            );
+            print_str(print_str(self.os, c"\"block_id\":".p()).shl_u32(block.id()), c",".p());
         } else {
-            print_str((*this).os, c"\"block_id\":0,".as_ptr());
+            print_str(self.os, c"\"block_id\":0,".p());
         }
-        if NodeBase::is_control_node(node) || NodeBase::properties(node).can_throw() {
-            print_str((*this).os, c"\"control\":true,".as_ptr());
+        if node.is_control_node() || node.properties().can_throw() {
+            print_str(self.os, c"\"control\":true,".p());
         }
-        print_str((*this).os, c"\"op_effects\":\"\"".as_ptr());
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(node) {
-            let phi = NodeBase::cast::<Phi>(node);
-            {
-                let mut t = rt::room!(Register);
-                rt::temp!(t_2, string);
-                print_str(
-                    print_string(print_str((*this).os, c", \"properties\":\"Owner: ".as_ptr()), {
-                        Register::to_string(t_2.p(), {
-                            t = Phi::owner(phi);
-                            &raw const t
-                        });
-                        t_2.live()
-                    }),
-                    c"\"".as_ptr(),
-                );
-            }
+        print_str(self.os, c"\"op_effects\":\"\"".p());
+        if node.is::<{ NodeBase::OPCODE_OF_PHI as u16 }>() {
+            let phi = (*node).cast::<Phi>();
+            let a = print_str(self.os, c", \"properties\":\"Owner: ".p());
+            rt::object!(string, t = phi.owner().to_string());
+            print_str(print_string(a, t), c"\"".p());
         }
-        let provenance = MaglevGraphLabeller::get_node_provenance((*this).labeller, node);
-        if (*provenance).position.is_known() {
+        let provenance = self.labeller.get_node_provenance(node);
+        if provenance.position.is_known() {
             print_str(
-                ostream::shl_i32(
-                    print_str(
-                        ostream::shl_i32(
-                            print_str((*this).os, c", \"sourcePosition\":{\"scriptOffset\":".as_ptr()),
-                            (*provenance).position.script_offset(),
-                        ),
-                        c",\"inliningId\":".as_ptr(),
-                    ),
-                    (*provenance).position.inlining_id(),
-                ),
-                c"}".as_ptr(),
+                print_str(
+                    print_str(self.os, c", \"sourcePosition\":{\"scriptOffset\":".p())
+                        .shl_i32(provenance.position.script_offset()),
+                    c",\"inliningId\":".p(),
+                )
+                .shl_i32(provenance.position.inlining_id()),
+                c"}".p(),
             );
         }
-        print_str((*this).os, c"}".as_ptr());
+        print_str(self.os, c"}".p());
     }
 
     #[inline]
-    pub unsafe fn print_edges(this: *mut Self) {
+    pub unsafe fn print_edges(&self) {
         let mut first = true;
-        for block in rt::values(Graph::begin((*this).graph), Graph::end((*this).graph)) {
-            if BasicBlock::is_dead(block) {
+        for block in rt::values(self.graph.begin(), self.graph.end()) {
+            if block.is_dead() {
                 continue;
             }
-            if BasicBlock::has_phi(block) {
-                let range = BasicBlock::phis(block);
-                let mut begin = ThreadedListBase::begin_mut(range);
-                let end = ThreadedListBase::end_mut(range);
+            if block.has_phi() {
+                let range = block.phis();
+                let begin = range.begin_mut();
+                let end = range.end_mut();
                 while !begin.eq(end) {
-                    let phi = *ThreadedListBaseIterator::deref(&raw mut begin) as *const Phi;
-                    Self::print_edges_for_node(this, &raw const (*phi).base.base, block, &raw mut first);
-                    ThreadedListBaseIterator::inc(&raw mut begin);
+                    let phi = *begin.deref();
+                    self.print_edges_for_node(phi.base.base.p(), block, first.p());
+                    begin.inc();
                 }
             }
-            let range = BasicBlock::nodes(block);
-            for at_3 in rt::each(ZoneVector::begin_mut(range), ZoneVector::end_mut(range)) {
-                let node = *at_3 as *const Node;
+            let range = block.nodes();
+            for at_3 in rt::each(range.begin_mut(), range.end_mut()) {
+                let node = *at_3;
                 if node.is_null() {
                     continue;
                 }
-                Self::print_edges_for_node(this, node as *const NodeBase, block, &raw mut first);
+                self.print_edges_for_node(node.cast(), block, first.p());
             }
-            if !BasicBlock::control_node(block).is_null() {
-                Self::print_edges_for_node(
-                    this,
-                    BasicBlock::control_node(block) as *const NodeBase,
-                    block,
-                    &raw mut first,
-                );
+            if !block.control_node().is_null() {
+                self.print_edges_for_node(block.control_node().cast(), block, first.p());
             }
         }
-        let mut begin = UnorderedMapI32DeoptFrame::begin_mut(&raw mut (*this).deopt_frame_ids);
-        let end = UnorderedMapI32DeoptFrame::end_mut(&raw mut (*this).deopt_frame_ids);
+        let begin = self.deopt_frame_ids.begin_mut();
+        let end = self.deopt_frame_ids.end_mut();
         while !eq(begin, end) {
-            let parts = begin.deref() as *const pair<*const DeoptFrame, i32>;
-            let frame = &raw const (*parts).first;
-            let id = &raw const (*parts).second;
-            Self::print_edges_for_deopt_frame(this, *frame, *id, &raw mut first);
-            __hash_map_iterator::inc(&raw mut begin);
+            let parts = begin.deref();
+            let frame = parts.first.p();
+            let id = parts.second.p();
+            self.print_edges_for_deopt_frame(*frame, *id, first.p());
+            begin.inc();
         }
-        let mut begin_2 = UnorderedMapI32VirtualObject::begin_mut(&raw mut (*this).virtual_object_ids);
-        let end_2 = UnorderedMapI32VirtualObject::end_mut(&raw mut (*this).virtual_object_ids);
+        let begin_2 = self.virtual_object_ids.begin_mut();
+        let end_2 = self.virtual_object_ids.end_mut();
         while !eq(begin_2, end_2) {
-            let parts = begin_2.deref() as *const pair<*const VirtualObject, i32>;
-            let vo = &raw const (*parts).first;
-            let id = &raw const (*parts).second;
-            Self::print_edges_for_virtual_object(this, *vo, *id, &raw mut first);
-            __hash_map_iterator::inc(&raw mut begin_2);
+            let parts = begin_2.deref();
+            let vo = parts.first.p();
+            let id = parts.second.p();
+            self.print_edges_for_virtual_object(*vo, *id, first.p());
+            begin_2.inc();
         }
     }
 
     #[inline]
-    pub unsafe fn print_edges_for_node(
-        this: *mut Self,
-        node: *const NodeBase,
-        block: *const BasicBlock,
-        first: *mut bool,
-    ) {
-        let target_id = MaglevGraphLabeller::node_id((*this).labeller, node);
+    pub unsafe fn print_edges_for_node(&self, node: Ptr<NodeBase>, block: Ptr<BasicBlock>, first: Ptr<bool>) {
+        let target_id = self.labeller.node_id(node);
         let mut i: i32 = 0;
-        while i < NodeBase::input_count(node) {
-            let input = NodeBase::input_node(node, i);
-            let source_id = MaglevGraphLabeller::node_id((*this).labeller, &raw const (*input).base.base);
+        while i < node.input_count() {
+            let input = node.input_node(i);
+            let source_id = self.labeller.node_id(input.base.base.p());
             if !*first {
-                print_str((*this).os, c",\n".as_ptr());
+                print_str(self.os, c",\n".p());
             }
-            *first = false;
-            print_str(ostream::shl_i32(print_str((*this).os, c"{\"source\":".as_ptr()), source_id), c",".as_ptr());
-            print_str(ostream::shl_i32(print_str((*this).os, c"\"target\":".as_ptr()), target_id), c",".as_ptr());
-            print_str((*this).os, c"\"type\":\"value\"}".as_ptr());
+            *first.m() = false;
+            print_str(print_str(self.os, c"{\"source\":".p()).shl_i32(source_id), c",".p());
+            print_str(print_str(self.os, c"\"target\":".p()).shl_i32(target_id), c",".p());
+            print_str(self.os, c"\"type\":\"value\"}".p());
             i += 1;
         }
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_PHI as u16 }>(node) {
-            let phi = NodeBase::cast::<Phi>(node);
-            if Phi::is_exception_phi(phi) {
-                let it = UnorderedMapNodeBase::find_mut_3(&raw mut (*this).exception_sources, &raw const block);
-                if !eq(it, UnorderedMapNodeBase::end_mut(&raw mut (*this).exception_sources)) {
+        if node.is::<{ NodeBase::OPCODE_OF_PHI as u16 }>() {
+            let phi = (*node).cast::<Phi>();
+            if phi.is_exception_phi() {
+                let it = self.exception_sources.find_mut_3(block.p());
+                if !eq(it, self.exception_sources.end_mut()) {
                     rt::scoped!(UnorderedSetI32EqualTo, printed_sources = UnorderedSetI32EqualTo::new());
-                    let range = &raw mut (*it.arrow()).second;
-                    for source in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                        let mut value_source: *const NodeBase = ptr::null();
-                        if Phi::owner(phi).eq(Register::virtual_accumulator()) {
-                            if matches!(NodeBase::opcode(source), Opcode::Throw) {
-                                value_source = &raw const (*NodeBase::input_node(source, 0)).base.base;
+                    let range = it.second.p();
+                    for source in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                        let mut value_source: Ptr<NodeBase> = Ptr::null();
+                        if phi.owner().eq(Register::virtual_accumulator()) {
+                            if matches!(source.opcode(), Opcode::Throw) {
+                                value_source = source.input_node(0).base.base.p();
                             } else {
                                 value_source = source;
                             }
-                        } else if NodeBase::properties(source).can_lazy_deopt() {
-                            let handler_info = NodeBase::exception_handler_info(source);
-                            let non_const_source = source as *mut NodeBase;
-                            let lazy_frame = LazyDeoptInfo::get_frame_for_exception_handler(
-                                NodeBase::lazy_deopt_info_mut(non_const_source),
-                                handler_info,
-                            );
-                            value_source = &raw const (*CompactInterpreterFrameState::get_value_of(
-                                InterpretedDeoptFrame::frame_state(lazy_frame),
-                                Phi::owner(phi),
-                                InterpretedDeoptFrame::unit(lazy_frame),
-                            ))
-                            .base
-                            .base;
+                        } else if source.properties().can_lazy_deopt() {
+                            let handler_info = source.exception_handler_info();
+                            let non_const_source = source;
+                            let lazy_frame =
+                                non_const_source.lazy_deopt_info_mut().get_frame_for_exception_handler(handler_info);
+                            value_source =
+                                lazy_frame.frame_state().get_value_of(phi.owner(), lazy_frame.unit()).base.base.p();
                         }
                         if !value_source.is_null() {
-                            let source_id = MaglevGraphLabeller::node_id((*this).labeller, value_source);
+                            let source_id = self.labeller.node_id(value_source);
                             if source_id >= 0
                                 && eq_hash_const_iterator(
-                                    UnorderedSetI32EqualTo::find_mut_2::<__hash_impl<i32>>(
-                                        &raw mut printed_sources,
-                                        &raw const source_id,
-                                    ),
-                                    UnorderedSetI32EqualTo::end_mut(&raw mut printed_sources),
+                                    printed_sources.find_mut(source_id.p()),
+                                    printed_sources.end_mut(),
                                 )
                             {
-                                Self::print_virtual_edge(this, source_id, target_id, c"value".as_ptr(), first);
-                                UnorderedSetI32EqualTo::insert_copy_2(&raw mut printed_sources, &raw const source_id);
+                                self.print_virtual_edge(source_id, target_id, c"value".p(), first);
+                                printed_sources.insert_copy(source_id.p());
                             }
                         }
                     }
                 }
             }
         }
-        if NodeBase::properties(node).has_eager_deopt_info() {
-            let frame_id = *UnorderedMapI32DeoptFrame::index_move_2(
-                &raw mut (*this).deopt_frame_ids,
-                &mut DeoptInfo::top_frame(NodeBase::eager_deopt_info(node) as *const DeoptInfo),
-            );
-            Self::print_virtual_edge(this, frame_id, target_id, c"frame-state".as_ptr(), first);
+        if node.properties().has_eager_deopt_info() {
+            let frame_id = *self.deopt_frame_ids.index_move_2(Ptr::to(&mut node.eager_deopt_info().top_frame()));
+            self.print_virtual_edge(frame_id, target_id, c"frame-state".p(), first);
         }
-        if NodeBase::properties(node).can_lazy_deopt() {
-            let frame_id = *UnorderedMapI32DeoptFrame::index_move_2(
-                &raw mut (*this).deopt_frame_ids,
-                &mut DeoptInfo::top_frame(NodeBase::lazy_deopt_info(node) as *const DeoptInfo),
-            );
-            Self::print_virtual_edge(this, frame_id, target_id, c"frame-state".as_ptr(), first);
+        if node.properties().can_lazy_deopt() {
+            let frame_id = *self.deopt_frame_ids.index_move_2(Ptr::to(&mut node.lazy_deopt_info().top_frame()));
+            self.print_virtual_edge(frame_id, target_id, c"frame-state".p(), first);
         }
-        if NodeBase::properties(node).can_throw() {
-            let info = NodeBase::exception_handler_info(node);
-            if ExceptionHandlerInfo::has_exception_handler(info) && !ExceptionHandlerInfo::should_lazy_deopt(info) {
-                let catch_block = ExceptionHandlerInfo::catch_block(info);
+        if node.properties().can_throw() {
+            let info = node.exception_handler_info();
+            if info.has_exception_handler() && !info.should_lazy_deopt() {
+                let catch_block = info.catch_block();
                 if !catch_block.is_null() {
-                    let catch_target_id = MaglevGraphLabeller::node_id(
-                        (*this).labeller,
-                        BasicBlock::control_node(catch_block) as *const NodeBase,
-                    );
-                    Self::print_virtual_edge(this, target_id, catch_target_id, c"control".as_ptr(), first);
+                    let catch_target_id = self.labeller.node_id(catch_block.control_node().cast());
+                    self.print_virtual_edge(target_id, catch_target_id, c"control".p(), first);
                 }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn print_blocks(this: *mut Self) {
+    pub unsafe fn print_blocks(&self) {
         let mut first = true;
-        for block in rt::values(Graph::begin((*this).graph), Graph::end((*this).graph)) {
-            if BasicBlock::is_dead(block) {
+        for block in rt::values(self.graph.begin(), self.graph.end()) {
+            if block.is_dead() {
                 continue;
             }
             if !first {
-                print_str((*this).os, c",\n".as_ptr());
+                print_str(self.os, c",\n".p());
             }
             first = false;
-            print_str(
-                ostream::shl_u32(print_str((*this).os, c"{\"id\":".as_ptr()), BasicBlock::id(block)),
-                c",".as_ptr(),
-            );
-            let mut type_: *const i8 = c"BLOCK".as_ptr();
-            if BasicBlock::is_loop(block) {
-                type_ = c"LOOP".as_ptr();
-            } else if BasicBlock::is_merge_block(block) {
-                type_ = c"MERGE".as_ptr();
+            print_str(print_str(self.os, c"{\"id\":".p()).shl_u32(block.id()), c",".p());
+            let mut type_ = c"BLOCK".p();
+            if block.is_loop() {
+                type_ = c"LOOP".p();
+            } else if block.is_merge_block() {
+                type_ = c"MERGE".p();
             }
-            print_str(print_str(print_str((*this).os, c"\"type\":\"".as_ptr()), type_), c"\",".as_ptr());
+            print_str(print_str(print_str(self.os, c"\"type\":\"".p()), type_), c"\",".p());
             print_str(
                 print_str(
-                    print_str((*this).os, c"\"exception\":".as_ptr()),
-                    if BasicBlock::is_exception_handler_block(block) { c"true".as_ptr() } else { c"false".as_ptr() },
+                    print_str(self.os, c"\"exception\":".p()),
+                    if block.is_exception_handler_block() { c"true".p() } else { c"false".p() },
                 ),
-                c",".as_ptr(),
+                c",".p(),
             );
             print_str(
                 print_str(
-                    print_str((*this).os, c"\"deferred\":".as_ptr()),
-                    if BasicBlock::is_deferred(block) { c"true".as_ptr() } else { c"false".as_ptr() },
+                    print_str(self.os, c"\"deferred\":".p()),
+                    if block.is_deferred() { c"true".p() } else { c"false".p() },
                 ),
-                c",".as_ptr(),
+                c",".p(),
             );
-            print_str((*this).os, c"\"predecessors\":[".as_ptr());
+            print_str(self.os, c"\"predecessors\":[".p());
             let mut first_pred = true;
-            BasicBlock::for_each_predecessor(block, {
-                let first_pred = &raw mut first_pred;
-                move |pred: *mut BasicBlock| {
+            block.for_each_predecessor({
+                let first_pred = first_pred.p();
+                move |pred: Ptr<BasicBlock>| {
                     if !*first_pred {
-                        print_str((*this).os, c", ".as_ptr());
+                        print_str(self.os, c", ".p());
                     }
-                    *first_pred = false;
-                    ostream::shl_u32((*this).os, BasicBlock::id(pred));
+                    *first_pred.m() = false;
+                    self.os.shl_u32(pred.id());
                 }
             });
-            if BasicBlock::is_exception_handler_block(block) {
-                let it = UnorderedMapNodeBase::find_mut_3(
-                    &raw mut (*this).exception_sources,
-                    &raw const block as *const *const BasicBlock,
-                );
-                if !eq(it, UnorderedMapNodeBase::end_mut(&raw mut (*this).exception_sources)) {
+            if block.is_exception_handler_block() {
+                let it = self.exception_sources.find_mut_3(block.p());
+                if !eq(it, self.exception_sources.end_mut()) {
                     rt::scoped!(UnorderedSetI32EqualTo, pred_ids = UnorderedSetI32EqualTo::new());
-                    let range = &raw mut (*it.arrow()).second;
-                    for source in rt::values(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                        let block_it = UnorderedMapBasicBlockNodeBase::find_mut_2(
-                            &raw mut (*this).node_to_block,
-                            &raw const source,
-                        );
-                        if !eq(block_it, UnorderedMapBasicBlockNodeBase::end_mut(&raw mut (*this).node_to_block)) {
-                            UnorderedSetI32EqualTo::insert_move(
-                                &raw mut pred_ids,
-                                &mut (BasicBlock::id((*block_it.arrow()).second) as i32),
-                            );
+                    let range = it.second.p();
+                    for source in rt::values(range.begin_mut().__i, range.end_mut().__i) {
+                        let block_it = self.node_to_block.find_mut_2(source.p());
+                        if !eq(block_it, self.node_to_block.end_mut()) {
+                            pred_ids.insert(Ptr::to(&mut (block_it.second.id() as i32)));
                         }
                     }
-                    let mut begin = UnorderedSetI32EqualTo::begin_mut(&raw mut pred_ids);
-                    let end = UnorderedSetI32EqualTo::end_mut(&raw mut pred_ids);
+                    let begin = pred_ids.begin_mut();
+                    let end = pred_ids.end_mut();
                     while ne_hash_const_iterator(begin, end) {
                         let pred_id = *begin.deref();
                         if !first_pred {
-                            print_str((*this).os, c", ".as_ptr());
+                            print_str(self.os, c", ".p());
                         }
                         first_pred = false;
-                        ostream::shl_i32((*this).os, pred_id);
-                        __hash_const_iterator::inc(&raw mut begin);
+                        self.os.shl_i32(pred_id);
+                        begin.inc();
                     }
                 }
             }
-            print_str((*this).os, c"]}".as_ptr());
+            print_str(self.os, c"]}".p());
         }
     }
 
     #[inline]
-    pub unsafe fn initialize_virtual_node_ids(this: *mut Self) {
-        (*this).next_virtual_id = MaglevGraphLabeller::max_node_id((*this).labeller).wrapping_add(1);
-        let mut assigner = GraphProcessor::<VirtualIdAssigner>::new(this);
-        GraphProcessor::process_graph(&raw mut assigner, (*this).graph);
+    pub unsafe fn initialize_virtual_node_ids(&self) {
+        self.m().next_virtual_id = self.labeller.max_node_id().wrapping_add(1);
+        let assigner = GraphProcessor::<VirtualIdAssigner>::new(self.p());
+        assigner.process_graph(self.graph);
     }
 
     #[inline]
-    pub unsafe fn register_exception_info(this: *mut Self, node: *const NodeBase, block: *const BasicBlock) {
-        if NodeBase::properties(node).can_throw() {
-            let info = NodeBase::exception_handler_info(node);
-            if ExceptionHandlerInfo::has_exception_handler(info) && !ExceptionHandlerInfo::should_lazy_deopt(info) {
-                let catch_block = ExceptionHandlerInfo::catch_block(info);
+    pub unsafe fn register_exception_info(&self, node: Ptr<NodeBase>, block: Ptr<BasicBlock>) {
+        if node.properties().can_throw() {
+            let info = node.exception_handler_info();
+            if info.has_exception_handler() && !info.should_lazy_deopt() {
+                let catch_block = info.catch_block();
                 if !catch_block.is_null() {
-                    vector::push_back_copy(
-                        UnorderedMapNodeBase::index_copy_4(
-                            &raw mut (*this).exception_sources,
-                            &raw const catch_block as *const *const BasicBlock,
-                        ),
-                        node,
-                    );
+                    self.exception_sources.index_copy(catch_block.p()).push_back_copy(node);
                 }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn register_deopt_info(this: *mut Self, node: *const NodeBase) {
-        if NodeBase::properties(node).has_eager_deopt_info() {
-            Self::register_deopt_frame(
-                this,
-                DeoptInfo::top_frame(NodeBase::eager_deopt_info(node) as *const DeoptInfo),
-            );
+    pub unsafe fn register_deopt_info(&self, node: Ptr<NodeBase>) {
+        if node.properties().has_eager_deopt_info() {
+            self.register_deopt_frame(node.eager_deopt_info().top_frame());
         }
-        if NodeBase::properties(node).can_lazy_deopt() {
-            Self::register_deopt_frame(this, DeoptInfo::top_frame(NodeBase::lazy_deopt_info(node) as *const DeoptInfo));
+        if node.properties().can_lazy_deopt() {
+            self.register_deopt_frame(node.lazy_deopt_info().top_frame());
         }
     }
 
     #[inline]
-    pub unsafe fn register_deopt_frame(this: *mut Self, frame: *const DeoptFrame) {
+    pub unsafe fn register_deopt_frame(&self, frame: Ptr<DeoptFrame>) {
         if frame.is_null() {
             return;
         }
-        if !eq(
-            UnorderedMapI32DeoptFrame::find_mut_2(&raw mut (*this).deopt_frame_ids, &raw const frame),
-            UnorderedMapI32DeoptFrame::end_mut(&raw mut (*this).deopt_frame_ids),
-        ) {
+        if !eq(self.deopt_frame_ids.find_mut_2(frame.p()), self.deopt_frame_ids.end_mut()) {
             return;
         }
-        let v = (*this).next_virtual_id;
-        (*this).next_virtual_id = v.wrapping_add(1);
-        *UnorderedMapI32DeoptFrame::index_copy(&raw mut (*this).deopt_frame_ids, &raw const frame) = v;
-        let vos = DeoptFrame::get_virtual_objects(frame);
-        let mut begin = vos.begin();
+        let v = self.next_virtual_id;
+        self.m().next_virtual_id = v.wrapping_add(1);
+        *self.deopt_frame_ids.index_copy_2(frame.p()).m() = v;
+        let vos = frame.get_virtual_objects();
+        let begin = vos.begin();
         let end = vos.end();
         while begin.ne(end) {
-            let vo = *VirtualObjectListIterator::deref(&raw mut begin);
-            Self::register_virtual_object(this, vo);
-            VirtualObjectListIterator::inc(&raw mut begin);
+            let vo = *begin.deref();
+            self.register_virtual_object(vo);
+            begin.inc();
         }
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::register_deopt_frame(this, DeoptFrame::parent(frame));
+        if !frame.parent().is_null() {
+            self.register_deopt_frame(frame.parent());
         }
     }
 
     #[inline]
-    pub unsafe fn register_virtual_object(this: *mut Self, vo: *const VirtualObject) {
+    pub unsafe fn register_virtual_object(&self, vo: Ptr<VirtualObject>) {
         if vo.is_null() {
             return;
         }
-        if !eq(
-            UnorderedMapI32VirtualObject::find_mut_2(&raw mut (*this).virtual_object_ids, &raw const vo),
-            UnorderedMapI32VirtualObject::end_mut(&raw mut (*this).virtual_object_ids),
-        ) {
+        if !eq(self.virtual_object_ids.find_mut_2(vo.p()), self.virtual_object_ids.end_mut()) {
             return;
         }
-        let v = (*this).next_virtual_id;
-        (*this).next_virtual_id = v.wrapping_add(1);
-        *UnorderedMapI32VirtualObject::index_copy(&raw mut (*this).virtual_object_ids, &raw const vo) = v;
+        let v = self.next_virtual_id;
+        self.m().next_virtual_id = v.wrapping_add(1);
+        *self.virtual_object_ids.index_copy_2(vo.p()).m() = v;
         let mut i: i32 = 0;
-        while i < VirtualObject::slot_count(vo) {
-            let val = VirtualObject::get_by_index(vo, i as u32);
-            if !val.is_null()
-                && NodeBase::is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(&raw const (*val).base.base)
-            {
-                Self::register_virtual_object(this, NodeBase::cast_mut::<VirtualObject>(&raw mut (*val).base.base));
+        while i < vo.slot_count() {
+            let val = vo.get_by_index(i as u32);
+            if !val.is_null() && val.is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>() {
+                self.register_virtual_object((*val).cast_mut::<VirtualObject>());
             }
             i += 1;
         }
     }
 
     #[inline]
-    pub unsafe fn get_value_node_id(this: *mut Self, mut val: *const ValueNode, vos: *const VirtualObjectList) -> i32 {
-        val = ValueNode::unwrap_identities(val);
-        if NodeBase::is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(&raw const (*val).base.base) {
-            let it = UnorderedMapI32VirtualObject::find_mut_2(
-                &raw mut (*this).virtual_object_ids,
-                &NodeBase::cast::<VirtualObject>(&raw const (*val).base.base),
-            );
+    pub unsafe fn get_value_node_id(&self, mut val: Ptr<ValueNode>, vos: Ptr<VirtualObjectList>) -> i32 {
+        val = val.unwrap_identities();
+        if val.is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>() {
+            let it = self.virtual_object_ids.find_mut_2(Ptr::to(&mut (*val).cast::<VirtualObject>()));
             // DCHECK(it != virtual_object_ids.end());
-            return (*it.arrow()).second;
+            return it.second;
         }
-        if matches!(NodeBase::opcode(&raw const (*val).base.base), Opcode::InlinedAllocation) && !(*vos).is_empty() {
-            let alloc_ = NodeBase::cast::<InlinedAllocation>(&raw const (*val).base.base);
-            if InlinedAllocation::has_been_analysed(alloc_) && InlinedAllocation::has_been_elided(alloc_) {
-                let vo = VirtualObjectList::find_allocated_with(vos, alloc_);
+        if matches!(val.opcode(), Opcode::InlinedAllocation) && !vos.is_empty() {
+            let alloc_ = (*val).cast::<InlinedAllocation>();
+            if alloc_.has_been_analysed() && alloc_.has_been_elided() {
+                let vo = vos.find_allocated_with(alloc_);
                 if !vo.is_null() {
-                    let it = UnorderedMapI32VirtualObject::find_mut_2(
-                        &raw mut (*this).virtual_object_ids,
-                        &raw const vo as *const *const VirtualObject,
-                    );
+                    let it = self.virtual_object_ids.find_mut_2(vo.p());
                     // DCHECK(it != virtual_object_ids.end());
-                    return (*it.arrow()).second;
+                    return it.second;
                 }
             }
         }
-        MaglevGraphLabeller::node_id((*this).labeller, &raw const (*val).base.base)
+        self.labeller.node_id(val.base.base.p())
     }
 
     #[inline]
     pub unsafe fn print_deopt_frame_node(
-        this: *mut Self,
-        frame: *const DeoptFrame,
+        &self,
+        frame: Ptr<DeoptFrame>,
         id: i32,
-        block: *const BasicBlock,
-        first: *mut bool,
+        block: Ptr<BasicBlock>,
+        first: Ptr<bool>,
     ) {
         if !*first {
-            print_str((*this).os, c",\n".as_ptr());
+            print_str(self.os, c",\n".p());
         }
-        *first = false;
-        print_str(ostream::shl_i32(print_str((*this).os, c"{\"id\":".as_ptr()), id), c",".as_ptr());
+        *first.m() = false;
+        print_str(print_str(self.os, c"{\"id\":".p()).shl_i32(id), c",".p());
         print_str(
-            print_str(
-                print_str((*this).os, c"\"title\":\"*".as_ptr()),
-                Self::frame_type_to_string(this, DeoptFrame::type_(frame)),
-            ),
-            c"\",".as_ptr(),
+            print_str(print_str(self.os, c"\"title\":\"*".p()), self.frame_type_to_string(frame.type_())),
+            c"\",".p(),
         );
-        print_str(
-            ostream::shl_u32(print_str((*this).os, c"\"block_id\":".as_ptr()), BasicBlock::id(block)),
-            c",".as_ptr(),
-        );
-        print_str((*this).os, c"\"op_effects\":\"\",".as_ptr());
-        print_str((*this).os, c"\"properties\":\"".as_ptr());
-        print_str(
-            print_str(
-                print_str((*this).os, c"Type: ".as_ptr()),
-                Self::frame_type_to_string(this, DeoptFrame::type_(frame)),
-            ),
-            c"\\n".as_ptr(),
-        );
-        if matches!(DeoptFrame::type_(frame), FrameType::InterpretedFrame) {
+        print_str(print_str(self.os, c"\"block_id\":".p()).shl_u32(block.id()), c",".p());
+        print_str(self.os, c"\"op_effects\":\"\",".p());
+        print_str(self.os, c"\"properties\":\"".p());
+        print_str(print_str(print_str(self.os, c"Type: ".p()), self.frame_type_to_string(frame.type_())), c"\\n".p());
+        if matches!(frame.type_(), FrameType::InterpretedFrame) {
             print_str(
                 print_bytecode_offset(
-                    print_str((*this).os, c"Bytecode offset: ".as_ptr()),
-                    InterpretedDeoptFrame::bytecode_position(DeoptFrame::as_interpreted(frame)),
+                    print_str(self.os, c"Bytecode offset: ".p()),
+                    frame.as_interpreted().bytecode_position(),
                 ),
-                c"\\n".as_ptr(),
+                c"\\n".p(),
             );
         }
         print_str(
             print_str(
-                print_str((*this).os, c"Func: ".as_ptr()),
-                rt::scoped(SharedFunctionInfo::debug_name_c_str(
-                    SharedFunctionInfoRef::object(&DeoptFrame::get_shared_function_info(frame)).arrow().arrow(),
-                ))
-                .0
-                .get(),
+                print_str(self.os, c"Func: ".p()),
+                rt::scoped(frame.get_shared_function_info().object().debug_name_c_str()).0.get(),
             ),
-            c"\\n".as_ptr(),
+            c"\\n".p(),
         );
-        print_str((*this).os, c"\"".as_ptr());
-        let pos = DeoptFrame::get_source_position(frame);
+        print_str(self.os, c"\"".p());
+        let pos = frame.get_source_position();
         if pos.is_known() {
             print_str(
-                ostream::shl_i32(
-                    print_str(
-                        ostream::shl_i32(
-                            print_str((*this).os, c", \"sourcePosition\":{\"scriptOffset\":".as_ptr()),
-                            pos.script_offset(),
-                        ),
-                        c",\"inliningId\":".as_ptr(),
-                    ),
-                    pos.inlining_id(),
-                ),
-                c"}".as_ptr(),
+                print_str(
+                    print_str(self.os, c", \"sourcePosition\":{\"scriptOffset\":".p()).shl_i32(pos.script_offset()),
+                    c",\"inliningId\":".p(),
+                )
+                .shl_i32(pos.inlining_id()),
+                c"}".p(),
             );
         }
-        print_str((*this).os, c"}".as_ptr());
+        print_str(self.os, c"}".p());
     }
 
     #[inline]
-    pub unsafe fn frame_type_to_string(this: *mut Self, type_: FrameType) -> *const i8 {
+    pub unsafe fn frame_type_to_string(&self, type_: FrameType) -> Ptr<i8> {
         match type_ {
-            FrameType::InterpretedFrame => c"FrameState".as_ptr(),
-            FrameType::InlinedArgumentsFrame => c"InlinedArgumentsFrame".as_ptr(),
-            FrameType::ConstructInvokeStubFrame => c"ConstructInvokeStubFrame".as_ptr(),
-            FrameType::BuiltinContinuationFrame => c"BuiltinContinuationFrame".as_ptr(),
+            FrameType::InterpretedFrame => c"FrameState".p(),
+            FrameType::InlinedArgumentsFrame => c"InlinedArgumentsFrame".p(),
+            FrameType::ConstructInvokeStubFrame => c"ConstructInvokeStubFrame".p(),
+            FrameType::BuiltinContinuationFrame => c"BuiltinContinuationFrame".p(),
         }
     }
 
     #[inline]
     pub unsafe fn print_virtual_object_node(
-        this: *mut Self,
-        vo: *const VirtualObject,
+        &self,
+        vo: Ptr<VirtualObject>,
         id: i32,
-        block: *const BasicBlock,
-        first: *mut bool,
+        block: Ptr<BasicBlock>,
+        first: Ptr<bool>,
     ) {
         if !*first {
-            print_str((*this).os, c",\n".as_ptr());
+            print_str(self.os, c",\n".p());
         }
-        *first = false;
-        print_str(ostream::shl_i32(print_str((*this).os, c"{\"id\":".as_ptr()), id), c",".as_ptr());
-        print_str(
-            ostream::shl_u32(print_str((*this).os, c"\"title\":\"*VirtualObject[#".as_ptr()), VirtualObject::id(vo)),
-            c"]\",".as_ptr(),
-        );
-        print_str(
-            ostream::shl_u32(print_str((*this).os, c"\"block_id\":".as_ptr()), BasicBlock::id(block)),
-            c",".as_ptr(),
-        );
-        print_str((*this).os, c"\"op_effects\":\"\",".as_ptr());
-        print_str((*this).os, c"\"properties\":\"".as_ptr());
-        print_str(
-            ostream::shl_i32(print_str((*this).os, c"Slots: ".as_ptr()), VirtualObject::slot_count(vo)),
-            c"\\n".as_ptr(),
-        );
+        *first.m() = false;
+        print_str(print_str(self.os, c"{\"id\":".p()).shl_i32(id), c",".p());
+        print_str(print_str(self.os, c"\"title\":\"*VirtualObject[#".p()).shl_u32(vo.id()), c"]\",".p());
+        print_str(print_str(self.os, c"\"block_id\":".p()).shl_u32(block.id()), c",".p());
+        print_str(self.os, c"\"op_effects\":\"\",".p());
+        print_str(self.os, c"\"properties\":\"".p());
+        print_str(print_str(self.os, c"Slots: ".p()).shl_i32(vo.slot_count()), c"\\n".p());
         let mut i: i32 = 0;
-        while i < VirtualObject::slot_count(vo) {
-            let val = VirtualObject::get_by_index(vo, i as u32);
-            print_str(ostream::shl_i32(print_str((*this).os, c"  slot ".as_ptr()), i), c": ".as_ptr());
+        while i < vo.slot_count() {
+            let val = vo.get_by_index(i as u32);
+            print_str(print_str(self.os, c"  slot ".p()).shl_i32(i), c": ".p());
             if !val.is_null() {
-                if NodeBase::is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>(&raw const (*val).base.base) {
+                if val.is::<{ NodeBase::OPCODE_OF_VIRTUAL_OBJECT as u16 }>() {
                     print_str(
-                        ostream::shl_u32(
-                            print_str((*this).os, c"VirtualObject[#".as_ptr()),
-                            VirtualObject::id(NodeBase::cast_mut::<VirtualObject>(&raw mut (*val).base.base)),
-                        ),
-                        c"]".as_ptr(),
+                        print_str(self.os, c"VirtualObject[#".p()).shl_u32((*val).cast_mut::<VirtualObject>().id()),
+                        c"]".p(),
                     );
                 } else {
-                    ostream::shl_i32(
-                        print_str(
-                            print_str((*this).os, opcode_to_string(NodeBase::opcode(&raw const (*val).base.base))),
-                            c"n".as_ptr(),
-                        ),
-                        MaglevGraphLabeller::node_id((*this).labeller, &raw const (*val).base.base),
-                    );
+                    print_str(print_str(self.os, opcode_to_string(val.opcode())), c"n".p())
+                        .shl_i32(self.labeller.node_id(val.base.base.p()));
                 }
             } else {
-                print_str((*this).os, c"empty".as_ptr());
+                print_str(self.os, c"empty".p());
             }
-            print_str((*this).os, c"\\n".as_ptr());
+            print_str(self.os, c"\\n".p());
             i += 1;
         }
-        print_str((*this).os, c"\"".as_ptr());
-        print_str((*this).os, c"}".as_ptr());
+        print_str(self.os, c"\"".p());
+        print_str(self.os, c"}".p());
     }
 
     #[inline]
-    pub unsafe fn print_virtual_edge(
-        this: *mut Self,
-        source_id: i32,
-        target_id: i32,
-        type_: *const i8,
-        first: *mut bool,
-    ) {
+    pub unsafe fn print_virtual_edge(&self, source_id: i32, target_id: i32, type_: Ptr<i8>, first: Ptr<bool>) {
         if !*first {
-            print_str((*this).os, c",\n".as_ptr());
+            print_str(self.os, c",\n".p());
         }
-        *first = false;
-        print_str(ostream::shl_i32(print_str((*this).os, c"{\"source\":".as_ptr()), source_id), c",".as_ptr());
-        print_str(ostream::shl_i32(print_str((*this).os, c"\"target\":".as_ptr()), target_id), c",".as_ptr());
-        print_str(print_str(print_str((*this).os, c"\"type\":\"".as_ptr()), type_), c"\"}".as_ptr());
+        *first.m() = false;
+        print_str(print_str(self.os, c"{\"source\":".p()).shl_i32(source_id), c",".p());
+        print_str(print_str(self.os, c"\"target\":".p()).shl_i32(target_id), c",".p());
+        print_str(print_str(print_str(self.os, c"\"type\":\"".p()), type_), c"\"}".p());
     }
 
     #[inline]
-    pub unsafe fn print_edges_for_deopt_frame(this: *mut Self, frame: *const DeoptFrame, id: i32, first: *mut bool) {
-        if !DeoptFrame::parent(frame).is_null() {
-            let parent_id = *UnorderedMapI32DeoptFrame::index_move_2(
-                &raw mut (*this).deopt_frame_ids,
-                &mut DeoptFrame::parent(frame),
-            );
-            Self::print_virtual_edge(this, parent_id, id, c"frame-state".as_ptr(), first);
+    pub unsafe fn print_edges_for_deopt_frame(&self, frame: Ptr<DeoptFrame>, id: i32, first: Ptr<bool>) {
+        if !frame.parent().is_null() {
+            let parent_id = *self.deopt_frame_ids.index_move_2(Ptr::to(&mut frame.parent()));
+            self.print_virtual_edge(parent_id, id, c"frame-state".p(), first);
         }
-        let mut vos = DeoptFrame::get_virtual_objects(frame);
-        if matches!(DeoptFrame::type_(frame), FrameType::InterpretedFrame) {
-            let state = InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame));
-            let unit = InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame));
-            CompactInterpreterFrameState::for_each_parameter(state, unit, {
-                let vos = &raw mut vos;
-                move |val: *mut ValueNode, reg: Register| {
+        let mut vos = frame.get_virtual_objects();
+        if matches!(frame.type_(), FrameType::InterpretedFrame) {
+            let state = frame.as_interpreted().frame_state();
+            let unit = frame.as_interpreted().unit();
+            state.for_each_parameter(unit, {
+                let vos = vos.p();
+                move |val: Ptr<ValueNode>, reg: Register| {
                     if !val.is_null() {
-                        let val_id = Self::get_value_node_id(this, val, vos);
-                        Self::print_virtual_edge(this, val_id, id, c"frame-state".as_ptr(), first);
+                        let val_id = self.get_value_node_id(val, vos);
+                        self.print_virtual_edge(val_id, id, c"frame-state".p(), first);
                     }
                 }
             });
-            CompactInterpreterFrameState::for_each_local(state, unit, {
-                let vos = &raw mut vos;
-                move |val: *mut ValueNode, reg: Register| {
+            state.for_each_local(unit, {
+                let vos = vos.p();
+                move |val: Ptr<ValueNode>, reg: Register| {
                     if !val.is_null() {
-                        let val_id = Self::get_value_node_id(this, val, vos);
-                        Self::print_virtual_edge(this, val_id, id, c"frame-state".as_ptr(), first);
+                        let val_id = self.get_value_node_id(val, vos);
+                        self.print_virtual_edge(val_id, id, c"frame-state".p(), first);
                     }
                 }
             });
-            if BytecodeLivenessState::accumulator_is_live(CompactInterpreterFrameState::liveness(state)) {
-                let val = *CompactInterpreterFrameState::accumulator(state, unit);
+            if state.liveness().accumulator_is_live() {
+                let val = *state.accumulator(unit);
                 if !val.is_null() {
-                    let val_id = Self::get_value_node_id(this, val, &raw const vos);
-                    Self::print_virtual_edge(this, val_id, id, c"frame-state".as_ptr(), first);
+                    let val_id = self.get_value_node_id(val, vos.p());
+                    self.print_virtual_edge(val_id, id, c"frame-state".p(), first);
                 }
             }
-            let closure = InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame));
+            let closure = frame.as_interpreted().closure();
             if !closure.is_null() {
-                let closure_id = Self::get_value_node_id(this, closure, &raw const vos);
-                Self::print_virtual_edge(this, closure_id, id, c"frame-state".as_ptr(), first);
+                let closure_id = self.get_value_node_id(closure, vos.p());
+                self.print_virtual_edge(closure_id, id, c"frame-state".p(), first);
             }
-        } else if matches!(DeoptFrame::type_(frame), FrameType::InlinedArgumentsFrame) {
-            let closure = InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame));
+        } else if matches!(frame.type_(), FrameType::InlinedArgumentsFrame) {
+            let closure = frame.as_inlined_arguments().closure();
             if !closure.is_null() {
-                let closure_id = Self::get_value_node_id(this, closure, &raw const vos);
-                Self::print_virtual_edge(this, closure_id, id, c"frame-state".as_ptr(), first);
+                let closure_id = self.get_value_node_id(closure, vos.p());
+                self.print_virtual_edge(closure_id, id, c"frame-state".p(), first);
             }
-            let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
+            let range = frame.as_inlined_arguments().arguments();
             for val in rt::values(range.begin(), range.end()) {
                 if !val.is_null() {
-                    let val_id = Self::get_value_node_id(this, val, &raw const vos);
-                    Self::print_virtual_edge(this, val_id, id, c"frame-state".as_ptr(), first);
+                    let val_id = self.get_value_node_id(val, vos.p());
+                    self.print_virtual_edge(val_id, id, c"frame-state".p(), first);
                 }
             }
-        } else if matches!(DeoptFrame::type_(frame), FrameType::ConstructInvokeStubFrame) {
-            let receiver = ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame));
+        } else if matches!(frame.type_(), FrameType::ConstructInvokeStubFrame) {
+            let receiver = frame.as_construct_stub().receiver();
             if !receiver.is_null() {
-                let receiver_id = Self::get_value_node_id(this, receiver, &raw const vos);
-                Self::print_virtual_edge(this, receiver_id, id, c"frame-state".as_ptr(), first);
+                let receiver_id = self.get_value_node_id(receiver, vos.p());
+                self.print_virtual_edge(receiver_id, id, c"frame-state".p(), first);
             }
-            let context = ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame));
+            let context = frame.as_construct_stub().context();
             if !context.is_null() {
-                let context_id = Self::get_value_node_id(this, context, &raw const vos);
-                Self::print_virtual_edge(this, context_id, id, c"frame-state".as_ptr(), first);
+                let context_id = self.get_value_node_id(context, vos.p());
+                self.print_virtual_edge(context_id, id, c"frame-state".p(), first);
             }
-        } else if matches!(DeoptFrame::type_(frame), FrameType::BuiltinContinuationFrame) {
-            let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
+        } else if matches!(frame.type_(), FrameType::BuiltinContinuationFrame) {
+            let range = frame.as_builtin_continuation().parameters();
             for val in rt::values(range.begin(), range.end()) {
                 if !val.is_null() {
-                    let val_id = Self::get_value_node_id(this, val, &raw const vos);
-                    Self::print_virtual_edge(this, val_id, id, c"frame-state".as_ptr(), first);
+                    let val_id = self.get_value_node_id(val, vos.p());
+                    self.print_virtual_edge(val_id, id, c"frame-state".p(), first);
                 }
             }
-            let context = BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame));
+            let context = frame.as_builtin_continuation().context();
             if !context.is_null() {
-                let context_id = Self::get_value_node_id(this, context, &raw const vos);
-                Self::print_virtual_edge(this, context_id, id, c"frame-state".as_ptr(), first);
+                let context_id = self.get_value_node_id(context, vos.p());
+                self.print_virtual_edge(context_id, id, c"frame-state".p(), first);
             }
         }
     }
 
     #[inline]
-    pub unsafe fn print_edges_for_virtual_object(this: *mut Self, vo: *const VirtualObject, id: i32, first: *mut bool) {
+    pub unsafe fn print_edges_for_virtual_object(&self, vo: Ptr<VirtualObject>, id: i32, first: Ptr<bool>) {
         let mut i: i32 = 0;
-        while i < VirtualObject::slot_count(vo) {
-            let val = VirtualObject::get_by_index(vo, i as u32);
+        while i < vo.slot_count() {
+            let val = vo.get_by_index(i as u32);
             if !val.is_null() {
-                let val_id = Self::get_value_node_id(this, val, &VirtualObjectList::new());
-                Self::print_virtual_edge(this, val_id, id, c"frame-state".as_ptr(), first);
+                let val_id = self.get_value_node_id(val, Ptr::to(&mut VirtualObjectList::new()));
+                self.print_virtual_edge(val_id, id, c"frame-state".p(), first);
             }
             i += 1;
         }
@@ -1200,17 +1011,11 @@ impl JSONMaglevGraphWriter {
 
 impl rt::Destroy for JSONMaglevGraphWriter {
     #[inline(always)]
-    unsafe fn destroy(this: *mut JSONMaglevGraphWriter) { JSONMaglevGraphWriter::destroy(this) }
+    unsafe fn destroy(this: *mut JSONMaglevGraphWriter) { JSONMaglevGraphWriter::destroy(&*this) }
 }
 
-rt::forward!(VirtualIdAssigner as New<JSONMaglevGraphWriter>: new(writer: *mut JSONMaglevGraphWriter) -> Self = Self::new);
-rt::forward!(VirtualIdAssigner as PreProcessBasicBlock_4: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
-rt::forward!(VirtualIdAssigner as PostProcessBasicBlock_4: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
-rt::forward!(VirtualIdAssigner as ProcessNodeBase<NodeBase>: process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult = Self::process);
-rt::forward!(NodePrinter as New<JSONMaglevGraphWriter>: new(writer: *mut JSONMaglevGraphWriter) -> Self = Self::new);
-rt::forward!(NodePrinter as PreProcessBasicBlock_4: pre_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::pre_process_basic_block);
-rt::forward!(NodePrinter as PostProcessBasicBlock_4: post_process_basic_block(this: *mut Self, block: *mut BasicBlock) -> BlockProcessResult = Self::post_process_basic_block);
-rt::forward!(NodePrinter as ProcessNodeBase<NodeBase>: process(this: *mut Self, node: *mut NodeBase, state: *const ProcessingState) -> ProcessResult = Self::process);
+rt::forward!(VirtualIdAssigner as New<JSONMaglevGraphWriter>: new(writer: Ptr<JSONMaglevGraphWriter>) -> Self = Self::new);
+rt::forward!(NodePrinter as New<JSONMaglevGraphWriter>: new(writer: Ptr<JSONMaglevGraphWriter>) -> Self = Self::new);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1220,301 +1025,269 @@ pub struct SourceIdAssigner {
 
 impl SourceIdAssigner {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { VectorSharedFunctionInfoHandle::destroy(&raw mut (*this).printed); }
+    pub unsafe fn destroy(&self) { self.printed.destroy(); }
 
     #[inline]
     pub unsafe fn new(reserve: usize) -> Self {
-        let mut this = Self { printed: VectorSharedFunctionInfoHandle::new() };
-        VectorSharedFunctionInfoHandle::reserve(&raw mut this.printed, reserve);
+        let this = Self { printed: VectorSharedFunctionInfoHandle::new() };
+        this.printed.reserve(reserve);
         this
     }
 
     #[inline]
-    pub unsafe fn get_id_for(this: *mut Self, shared: Handle<SharedFunctionInfo>) -> i32 {
+    pub unsafe fn get_id_for(&self, shared: Handle_2<SharedFunctionInfo>) -> i32 {
         let mut i: u32 = 0;
-        while (i as usize) < VectorSharedFunctionInfoHandle::size(&raw const (*this).printed) {
-            if (*VectorSharedFunctionInfoHandle::at_mut(&raw mut (*this).printed, i as usize))
-                .base
-                .is_identical_to_handle_base(shared.base)
-            {
+        while (i as usize) < self.printed.size() {
+            if self.printed.at_mut(i as usize).base.is_identical_to_handle_base(shared.base) {
                 return i as i32;
             }
             i = i.wrapping_add(1);
         }
-        let source_id = VectorSharedFunctionInfoHandle::size(&raw const (*this).printed) as i32;
-        VectorSharedFunctionInfoHandle::push_back_copy(&raw mut (*this).printed, shared);
+        let source_id = self.printed.size() as i32;
+        self.printed.push_back_copy(shared);
         source_id
     }
 }
 
 impl rt::Destroy for SourceIdAssigner {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SourceIdAssigner) { SourceIdAssigner::destroy(this) }
+    unsafe fn destroy(this: *mut SourceIdAssigner) { SourceIdAssigner::destroy(&*this) }
 }
 
 pub unsafe fn json_print_all_source_with_positions(
-    os: *mut ostream,
-    info: *mut MaglevCompilationInfo,
-    graph: *mut Graph,
-    isolate: *mut Isolate,
+    os: Ptr<ostream>,
+    info: Ptr<MaglevCompilationInfo>,
+    graph: Ptr<Graph>,
+    isolate: Ptr<Isolate>,
 ) {
-    print_str(os, c"\"sources\" : {".as_ptr());
-    let shared_info = SharedFunctionInfoRef::object(&MaglevCompilationUnit::shared_function_info(
-        MaglevCompilationInfo::toplevel_compilation_unit(info),
-    ));
-    let script: DirectHandle<Script> = if shared_info.base.is_null()
-        || SharedFunctionInfo::script(shared_info.arrow().arrow()).base.eq(TaggedObject::new().base)
-    {
-        DirectHandle::<Script>::new()
-    } else {
-        direct_handle_tagged::<Script, Tagged<Script>>(
-            cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared_info.arrow().arrow())),
-            isolate,
-        )
-    };
+    print_str(os, c"\"sources\" : {".p());
+    let shared_info = info.toplevel_compilation_unit().shared_function_info().object();
+    let script: DirectHandle<Script> =
+        if shared_info.base.is_null() || shared_info.script().base.eq(TaggedObject::new().base) {
+            <DirectHandle<Script>>::new()
+        } else {
+            direct_handle_tagged::<Script, _, Handle_2<Script>>(
+                cast::<Script, HeapObject, _, Tagged<Script>>(shared_info.script()),
+                isolate,
+            )
+        };
     json_print_function_source(
         os,
         -1,
-        MaglevCompilationInfo::function_name(info),
+        info.function_name(),
         script,
         isolate,
         DirectHandle::from_handle(shared_info),
         true,
     );
-    let inlined = Graph::inlined_functions(graph) as *const ZoneVector<InlinedFunctionHolder>;
-    rt::scoped!(
-        SourceIdAssigner,
-        id_assigner = SourceIdAssigner::new(ZoneVector::size(Graph::inlined_functions(graph)))
-    );
+    let inlined = graph.inlined_functions();
+    rt::scoped!(SourceIdAssigner, id_assigner = SourceIdAssigner::new(graph.inlined_functions().size()));
     let mut id: u32 = 0;
-    while (id as usize) < ZoneVector::size(inlined) {
-        print_str(os, c", ".as_ptr());
-        let shared = (*ZoneVector::index(inlined, id as usize)).shared_info;
-        let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared);
+    while (id as usize) < inlined.size() {
+        print_str(os, c", ".p());
+        let shared = inlined.index(id as usize).shared_info;
+        let source_id = id_assigner.get_id_for(shared);
         json_print_function_source(
             os,
             source_id,
-            &rt::scoped(string::with_value(
-                rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow().arrow())).0.get(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            direct_handle_tagged::<Script, Tagged<Script>>(
-                cast::<Script, HeapObject, _, Tagged<Script>>(SharedFunctionInfo::script(shared.arrow().arrow())),
-                isolate,
+            Ptr::to(
+                &mut rt::scoped(string::with_value(
+                    rt::scoped(shared.debug_name_c_str()).0.get(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
             ),
+            direct_handle_tagged(cast::<Script, HeapObject, _, Tagged<Script>>(shared.script()), isolate),
             isolate,
             DirectHandle::from_handle(shared),
             true,
         );
         id = id.wrapping_add(1);
     }
-    print_str(os, c"}".as_ptr());
+    print_str(os, c"}".p());
 }
 
 pub unsafe fn json_print_bytecode_source(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     source_id: i32,
-    function_name: *const string,
+    function_name: Ptr<string>,
     bytecode_array: DirectHandle<BytecodeArray>,
     feedback_vector: Tagged<FeedbackVector>,
 ) {
-    print_str(ostream::shl_i32(print_str(os, c"\"".as_ptr()), source_id), c"\" : {".as_ptr());
-    ostream::shl_i32(print_str(os, c"\"sourceId\": ".as_ptr()), source_id);
-    print_str(print_string(print_str(os, c", \"functionName\": \"".as_ptr()), function_name), c"\"".as_ptr());
-    print_str(os, c", \"bytecodeSource\": ".as_ptr());
-    BytecodeArray::print_json(bytecode_array.arrow().arrow().arrow(), os);
-    print_str(os, c", \"feedbackVector\": \"".as_ptr());
+    print_str(print_str(os, c"\"".p()).shl_i32(source_id), c"\" : {".p());
+    print_str(os, c"\"sourceId\": ".p()).shl_i32(source_id);
+    print_str(print_string(print_str(os, c", \"functionName\": \"".p()), function_name), c"\"".p());
+    print_str(os, c", \"bytecodeSource\": ".p());
+    bytecode_array.print_json(os);
+    print_str(os, c", \"feedbackVector\": \"".p());
     if !feedback_vector.base.is_null() {
         rt::object!(stream = stringstream::construct());
-        print_with_os(
-            feedback_vector.base.base,
-            (stream as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-        );
-        let mut s = rt::room!(string);
-        stringstream::str(&raw mut s, stream);
-        let _s = rt::guard(&raw mut s);
-        for c in rt::values(string::begin_mut(&raw mut s).__i, string::end_mut(&raw mut s).__i) {
+        print_with_os(feedback_vector.base.base, stream.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast());
+        rt::object!(string, mut s = stream.str());
+        for c in rt::values(s.begin_mut().__i, s.end_mut().__i) {
             if c as u8 == b'\n' {
-                print_str(os, c"\\n".as_ptr());
+                print_str(os, c"\\n".p());
             } else if c as u8 == b'"' {
-                print_str(os, c"\\\"".as_ptr());
+                print_str(os, c"\\\"".p());
             } else if c == 92 {
-                print_str(os, c"\\\\".as_ptr());
+                print_str(os, c"\\\\".p());
             } else {
                 print_i8(os, c);
             }
         }
     }
-    print_str(os, c"\"}".as_ptr());
+    print_str(os, c"\"}".p());
 }
 
 pub unsafe fn json_print_all_bytecode_sources(
-    os: *mut ostream,
-    info: *mut MaglevCompilationInfo,
-    graph: *mut Graph,
-    isolate: *mut Isolate,
+    os: Ptr<ostream>,
+    info: Ptr<MaglevCompilationInfo>,
+    graph: Ptr<Graph>,
+    isolate: Ptr<Isolate>,
 ) {
-    print_str(os, c"\"bytecodeSources\" : {".as_ptr());
-    let bytecode_array = DirectHandle::from_handle(BytecodeArrayRef::object(&MaglevCompilationUnit::bytecode(
-        MaglevCompilationInfo::toplevel_compilation_unit(info),
-    )));
-    let feedback_vector = JSFunction::feedback_vector(MaglevCompilationInfo::toplevel_function(info).arrow().arrow());
-    json_print_bytecode_source(os, -1, MaglevCompilationInfo::function_name(info), bytecode_array, feedback_vector);
-    let inlined = Graph::inlined_functions(graph) as *const ZoneVector<InlinedFunctionHolder>;
-    rt::scoped!(
-        SourceIdAssigner,
-        id_assigner = SourceIdAssigner::new(ZoneVector::size(Graph::inlined_functions(graph)))
-    );
+    print_str(os, c"\"bytecodeSources\" : {".p());
+    let bytecode_array =
+        <DirectHandle<BytecodeArray>>::from_handle(info.toplevel_compilation_unit().bytecode().object());
+    let feedback_vector = info.toplevel_function().feedback_vector();
+    json_print_bytecode_source(os, -1, info.function_name(), bytecode_array, feedback_vector);
+    let inlined = graph.inlined_functions();
+    rt::scoped!(SourceIdAssigner, id_assigner = SourceIdAssigner::new(graph.inlined_functions().size()));
     let mut id: u32 = 0;
-    while (id as usize) < ZoneVector::size(inlined) {
-        let shared = (*ZoneVector::index(inlined, id as usize)).shared_info;
-        print_str(os, c", ".as_ptr());
-        let source_id = SourceIdAssigner::get_id_for(&raw mut id_assigner, shared);
+    while (id as usize) < inlined.size() {
+        let shared = inlined.index(id as usize).shared_info;
+        print_str(os, c", ".p());
+        let source_id = id_assigner.get_id_for(shared);
         json_print_bytecode_source(
             os,
             source_id,
-            &rt::scoped(string::with_value(
-                rt::scoped(SharedFunctionInfo::debug_name_c_str(shared.arrow().arrow())).0.get(),
-                rt::zeroed!(allocator<i8>),
-            ))
-            .0,
-            DirectHandle::from_handle((*ZoneVector::index(inlined, id as usize)).bytecode_array),
+            Ptr::to(
+                &mut rt::scoped(string::with_value(
+                    rt::scoped(shared.debug_name_c_str()).0.get(),
+                    rt::zeroed!(allocator<i8>),
+                ))
+                .0,
+            ),
+            DirectHandle::from_handle(inlined.index(id as usize).bytecode_array),
             Tagged::new(),
         );
         id = id.wrapping_add(1);
     }
-    print_str(os, c"}".as_ptr());
+    print_str(os, c"}".p());
 }
 
 pub unsafe fn json_print_function_source(
-    os: *mut ostream,
+    os: Ptr<ostream>,
     source_id: i32,
-    function_name: *const string,
+    function_name: Ptr<string>,
     script: DirectHandle<Script>,
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     shared: DirectHandle<SharedFunctionInfo>,
     with_key: bool,
 ) {
     if with_key {
-        print_str(ostream::shl_i32(print_str(os, c"\"".as_ptr()), source_id), c"\" : ".as_ptr());
+        print_str(print_str(os, c"\"".p()).shl_i32(source_id), c"\" : ".p());
     }
-    print_str(os, c"{ ".as_ptr());
-    ostream::shl_i32(print_str(os, c"\"sourceId\": ".as_ptr()), source_id);
-    print_str(print_string(print_str(os, c", \"functionName\": \"".as_ptr()), function_name), c"\" ".as_ptr());
+    print_str(os, c"{ ".p());
+    print_str(os, c"\"sourceId\": ".p()).shl_i32(source_id);
+    print_str(print_string(print_str(os, c", \"functionName\": \"".p()), function_name), c"\" ".p());
     let mut start: i32 = 0;
     let mut end: i32 = 0;
     if !script.is_null() && !is_undefined(script.deref().base) && !shared.is_null() {
-        let source_name = Script::name(script.arrow().arrow().arrow());
-        print_str(os, c", \"sourceName\": \"".as_ptr());
+        let source_name = script.name();
+        print_str(os, c", \"sourceName\": \"".p());
         if is_string(source_name) {
             rt::object!(escaped_name = ostringstream::construct());
             print_str(
-                escaped_name as *mut ostream,
-                rt::scoped(String::to_c_string(
-                    cast::<String, Object, _, Tagged<String>>(source_name).arrow(),
-                    ptr::null_mut(),
-                ))
-                .0
-                .get(),
+                escaped_name.cast(),
+                rt::scoped(cast::<String, Object, _, Tagged<String>>(source_name).to_c_string(Ptr::null())).0.get(),
             );
-            print_json_escaped(os, &rt::scoped(JSONEscaped::from_ostringstream(escaped_name)).0);
+            print_json_escaped(os, Ptr::to(&mut rt::scoped(JSONEscaped::from_ostringstream(escaped_name)).0));
         }
-        print_str(os, c"\"".as_ptr());
-        start = SharedFunctionInfo::start_position(shared.arrow().arrow().arrow());
-        end = SharedFunctionInfo::end_position(shared.arrow().arrow().arrow());
-        print_str(os, c", \"sourceText\": \"".as_ptr());
-        if !is_undefined(Script::source(script.arrow().arrow().arrow()).base) {
+        print_str(os, c"\"".p());
+        start = shared.start_position();
+        end = shared.end_position();
+        print_str(os, c", \"sourceText\": \"".p());
+        if !is_undefined(script.source().base) {
             let no_gc = DisallowGarbageCollection::new();
-            let len = SharedFunctionInfo::end_position(shared.arrow().arrow().arrow()).wrapping_sub(start);
-            let mut source = SubStringRange::new(
-                cast::<String, Union<String, Undefined>, _, _>(Script::source(script.arrow().arrow().arrow())),
-                &raw const no_gc,
+            let len = shared.end_position().wrapping_sub(start);
+            let source = SubStringRange::new(
+                cast::<String, Union<String, Undefined>, _, _>(script.source()),
+                no_gc.p(),
                 start,
                 len,
             );
-            {
-                let mut begin = rt::room!(SubStringRangeIterator);
-                SubStringRange::begin(&raw mut begin, &raw mut source);
-                let mut end_2 = rt::room!(SubStringRangeIterator);
-                SubStringRange::end(&raw mut end_2, &raw mut source);
-                while SubStringRangeIterator::ne(&raw const begin, &raw const end_2) {
-                    let c = SubStringRangeIterator::deref(&raw mut begin);
-                    print_as_escaped_uc16_for_json(os, &AsEscapedUC16ForJSON::new(c));
-                    SubStringRangeIterator::inc(&raw mut begin);
-                }
+            rt::local!(SubStringRangeIterator, mut begin = source.begin());
+            rt::local!(SubStringRangeIterator, mut end_2 = source.end());
+            while begin.ne(end_2.p()) {
+                let c = begin.deref();
+                print_as_escaped_uc16_for_json(os, Ptr::to(&mut AsEscapedUC16ForJSON::new(c)));
+                begin.inc();
             }
         }
-        print_str(os, c"\"".as_ptr());
+        print_str(os, c"\"".p());
     } else {
-        print_str(os, c", \"sourceName\": \"\"".as_ptr());
-        print_str(os, c", \"sourceText\": \"\"".as_ptr());
+        print_str(os, c", \"sourceName\": \"\"".p());
+        print_str(os, c", \"sourceText\": \"\"".p());
     }
-    ostream::shl_i32(print_str(os, c", \"startPosition\": ".as_ptr()), start);
-    ostream::shl_i32(print_str(os, c", \"endPosition\": ".as_ptr()), end);
-    print_str(os, c"}".as_ptr());
+    print_str(os, c", \"startPosition\": ".p()).shl_i32(start);
+    print_str(os, c", \"endPosition\": ".p()).shl_i32(end);
+    print_str(os, c"}".p());
 }
 
 impl MaglevJsonFile {
-    pub unsafe fn construct(this: *mut Self, info: *mut MaglevCompilationInfo, mode: u32) {
-        ios::construct((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
-        Self::construct_base(this, MAGLEV_JSON_FILE_VTT.p() as *const *const rt::Table, info, mode);
+    pub unsafe fn construct(&self, info: Ptr<MaglevCompilationInfo>, mode: u32) {
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().construct();
+        self.construct_base(MAGLEV_JSON_FILE_VTT.p().cast(), info, mode);
     }
 
-    pub unsafe fn construct_base(
-        this: *mut Self,
-        vtt: *const *const rt::Table,
-        info: *mut MaglevCompilationInfo,
-        mode: u32,
-    ) {
-        ofstream::construct_base_with_c_str(
-            this as *mut ofstream,
+    pub unsafe fn construct_base(&self, vtt: Ptr<Ptr<rt::Table>>, info: Ptr<MaglevCompilationInfo>, mode: u32) {
+        self.p().cast::<ofstream>().construct_base_with_c_str(
             vtt.add(1),
             rt::scoped(get_maglev_visualizer_log_file_name(
                 info,
                 V8_FLAGS.trace_turbo_path.to_value(),
-                ptr::null(),
-                c"json".as_ptr(),
+                Ptr::null(),
+                c"json".p(),
             ))
             .0
             .get(),
             mode,
         );
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(5);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
-        Self::destroy_base(this, MAGLEV_JSON_FILE_VTT.p() as *const *const rt::Table);
-        ios::destroy((this as *mut u8).add(offset_of!(Self, base)) as *mut ios);
+    pub unsafe fn destroy(&self) {
+        self.destroy_base(MAGLEV_JSON_FILE_VTT.p().cast());
+        self.p().cast::<u8>().add(offset_of!(Self, base)).cast::<ios>().destroy();
     }
 
-    pub unsafe fn destroy_base(this: *mut Self, vtt: *const *const rt::Table) {
-        (*this).vptr = *vtt;
-        *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
-        ostream::flush(this as *mut ostream);
-        ofstream::destroy_base(this as *mut ofstream, vtt.add(1));
+    pub unsafe fn destroy_base(&self, vtt: Ptr<Ptr<rt::Table>>) {
+        self.m().vptr = *vtt;
+        *rt::virtual_base::<Self, u8>(self.p(), -3).cast::<Ptr<rt::Table>>().m() = *vtt.add(5);
+        self.p().cast::<ostream>().flush();
+        self.p().cast::<ofstream>().destroy_base(vtt.add(1));
     }
 }
 
-pub unsafe fn print_maglev_graph_as_json_ostream(os: *mut ostream, ad: *const MaglevGraphAsJSON) -> *mut ostream {
-    rt::object!(writer = JSONMaglevGraphWriter::construct(os, (*ad).graph));
-    JSONMaglevGraphWriter::print(writer);
+pub unsafe fn print_maglev_graph_as_json_ostream(os: Ptr<ostream>, ad: Ptr<MaglevGraphAsJSON>) -> Ptr<ostream> {
+    rt::object!(writer = JSONMaglevGraphWriter::construct(os, ad.graph));
+    writer.print();
     os
 }
 
-pub unsafe fn print_maglev_graph_as_json(info: *mut MaglevCompilationInfo, graph: *mut Graph, phase: MaglevPhase) {
-    if MaglevCompilationInfo::trace_json_enabled(info) {
+pub unsafe fn print_maglev_graph_as_json(info: Ptr<MaglevCompilationInfo>, graph: Ptr<Graph>, phase: MaglevPhase) {
+    if info.trace_json_enabled() {
         rt::object!(json_of = MaglevJsonFile::construct(info, ios_base::APP));
         print_str(
             print_maglev_graph_as_json_ostream(
                 print_str(
-                    print_str(print_str(json_of as *mut ostream, c"{\"name\":\"".as_ptr()), phase_name(phase)),
-                    c"\",\"type\":\"maglev_graph\",\"data\":".as_ptr(),
+                    print_str(print_str(json_of.cast(), c"{\"name\":\"".p()), phase_name(phase)),
+                    c"\",\"type\":\"maglev_graph\",\"data\":".p(),
                 ),
-                &as_json(graph),
+                Ptr::to(&mut as_json(graph)),
             ),
-            c"},\n".as_ptr(),
+            c"},\n".p(),
         );
     }
 }
@@ -1522,24 +1295,24 @@ pub unsafe fn print_maglev_graph_as_json(info: *mut MaglevCompilationInfo, graph
 /// Visualizer hook to finalize the JSON file.
 /// We write disassembly and sources here.
 pub unsafe fn finalize_maglev_logging(
-    isolate: *mut Isolate,
-    info: *mut MaglevCompilationInfo,
-    graph: *mut Graph,
-    code: Handle<Code>,
+    isolate: Ptr<Isolate>,
+    info: Ptr<MaglevCompilationInfo>,
+    graph: Ptr<Graph>,
+    code: Handle_2<Code>,
 ) {
-    if !MaglevCompilationInfo::trace_json_enabled(info) {
+    if !info.trace_json_enabled() {
         return;
     }
     rt::object!(json_of = MaglevJsonFile::construct(info, ios_base::APP));
     // Write disassembly
     print_str(
-        print_str(json_of as *mut ostream, c"{\"name\":\"disassembly\",\"type\":\"disassembly\"".as_ptr()),
-        c",\"data\":\"".as_ptr(),
+        print_str(json_of.cast(), c"{\"name\":\"disassembly\",\"type\":\"disassembly\"".p()),
+        c",\"data\":\"".p(),
     );
-    print_str(json_of as *mut ostream, c"\"}\n],\n".as_ptr()); // Close phases array
+    print_str(json_of.cast(), c"\"}\n],\n".p()); // Close phases array
     // Write sources
-    json_print_all_source_with_positions(json_of as *mut ostream, info, graph, isolate);
-    print_str(json_of as *mut ostream, c",\n".as_ptr());
-    json_print_all_bytecode_sources(json_of as *mut ostream, info, graph, isolate);
-    print_str(json_of as *mut ostream, c"\n}".as_ptr());
+    json_print_all_source_with_positions(json_of.cast(), info, graph, isolate);
+    print_str(json_of.cast(), c",\n".p());
+    json_print_all_bytecode_sources(json_of.cast(), info, graph, isolate);
+    print_str(json_of.cast(), c"\n}".p());
 }

@@ -17,6 +17,9 @@
 
 use crate::lib::absl::numeric::int128::{Int128, bit_cast_to_signed};
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::New;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// int128_low64()
 ///

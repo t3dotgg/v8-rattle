@@ -13,6 +13,7 @@ use crate::imports::dispose_13;
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
+use rt::{Place as _, Ptr, Text as _};
 
 ///
 /// UnicodeSetIterator iterates over the contents of a UnicodeSet.  It
@@ -67,13 +68,13 @@ pub struct UnicodeSetIterator {
     /// If <tt>codepoint == IS_STRING</tt>, then <tt>string</tt> points
     /// to the current string.  If <tt>codepoint != IS_STRING</tt>, the
     /// value of <tt>string</tt> is undefined.
-    pub string: *const UnicodeString,
+    pub string: Ptr<UnicodeString>,
     // ======================= PRIVATES ===========================
     /// endElement and nextElements are really UChar32's, but we keep
     /// them as signed int32_t's so we can do comparisons with
     /// endElement set to -1.  Leave them as int32_t's.
     /// The set
-    pub set: *const UnicodeSet,
+    pub set: Ptr<UnicodeSet>,
     /// End range
     pub end_range: i32,
     /// Range
@@ -88,8 +89,10 @@ pub struct UnicodeSetIterator {
     pub string_count: i32,
     /// Points to the string to use when the caller asks for a
     /// string and the current iteration item is a code point, not a string.
-    pub cp_string: *mut UnicodeString,
+    pub cp_string: Ptr<UnicodeString>,
 }
+
+rt::derives!(UnicodeSetIterator, base: UObject);
 
 impl UnicodeSetIterator {
     /// Skips over the remaining code points/ranges, if any.
@@ -100,12 +103,12 @@ impl UnicodeSetIterator {
     /// @stable ICU 70
     /// @see UnicodeSet#strings()
     #[inline]
-    pub unsafe fn skip_to_strings(this: *mut Self) -> *mut Self {
+    pub unsafe fn skip_to_strings(&self) -> Ptr<Self> {
         // Finish code point/range iteration.
-        (*this).range = (*this).end_range;
-        (*this).end_element = -1;
-        (*this).next_element = 0;
-        this
+        self.m().range = self.end_range;
+        self.m().end_element = -1;
+        self.m().next_element = 0;
+        self.p()
     }
 }
 

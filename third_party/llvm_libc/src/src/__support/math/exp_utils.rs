@@ -20,6 +20,7 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::mu
 use crate::third_party::llvm_libc::src::src::__support::math::exp2_accurate_128::{ExpBase192, exp_accurate_128};
 use crate::third_party::llvm_libc::src::src::__support::number_pair::NumberPair;
 use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Rounding tests for 2^hi * (mid + lo) when the output might be denormal. We
 /// assume further that 1 <= mid < 2, mid + lo < 2, and |lo| << mid.
@@ -72,13 +73,13 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
     // |x| <= 0x1.0p-53 (caller has already checked the exact tiny bound):
     let tiny_bound: usize = 0x3ca0_0000_0000_0000;
-    if xbits.base.abs().base.uintval() <= tiny_bound {
+    if xbits.abs().uintval() <= tiny_bound {
         // b^x ~ 1 + x
         return 1.0 + x;
     }
     // Negative underflow or -inf/nan (caller has already excluded
     // non-underflowing negative inputs):
-    if xbits.base.is_neg() {
+    if xbits.is_neg() {
         // b^(-Inf) = 0
         if xbits.base.base.is_inf() {
             return 0.0;
@@ -94,12 +95,12 @@ pub unsafe fn set_exceptional(x: f64) -> f64 {
     // overflow bound)
 
     // x is finite and positive
-    if xbits.base.uintval() < FPRepSemIEEE754Binary64::inf(Sign::POS).base.uintval() {
+    if xbits.uintval() < FPRepSemIEEE754Binary64::inf(Sign::POS).uintval() {
         return set_overflow(Sign::POS);
     }
     // x is +inf or nan
     // Adding `inf` to silence signaling nan.
-    x + FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPRepSemIEEE754Binary64::inf(Sign::POS))
+    x + FPRepSemIEEE754Binary64::inf(Sign::POS).get_val()
 }
 
 /// Fast range-reduction rounding constants for exp, exp2, sinh, and cosh:
@@ -234,8 +235,8 @@ pub static EXP_P_COEFFS: rt::Const<[f64; 4]> =
 /// Evaluate P(u) ~ (e^u - 1 - u) / u^2 using Estrin's scheme:
 #[inline(always)]
 pub unsafe fn exp_poly(u: f64, u2: f64) -> f64 {
-    let c0 = multiply_add(u, (*EXP_P_COEFFS.p())[1], (*EXP_P_COEFFS.p())[0]);
-    let c1 = multiply_add(u, (*EXP_P_COEFFS.p())[3], (*EXP_P_COEFFS.p())[2]);
+    let c0 = multiply_add(u, EXP_P_COEFFS.p()[1], EXP_P_COEFFS.p()[0]);
+    let c1 = multiply_add(u, EXP_P_COEFFS.p()[3], EXP_P_COEFFS.p()[2]);
     multiply_add(u2, c1, c0)
 }
 
@@ -408,20 +409,17 @@ pub static EXP2_MID: rt::Const<[NumberPair; 128]> = rt::Const::new([
 ///   - err_d: Ziv error bound on r_hi + r_lo.
 ///   - log2_base: pointer to 192-bit log2(b) table (or nullptr when b = 2).
 #[inline(never)]
-pub unsafe fn exp_denorm(x: f64, hi: i32, r_hi: f64, lo_u: f64, err_d: f64, log2_base: *const ExpBase192) -> f64 {
+pub unsafe fn exp_denorm(x: f64, hi: i32, r_hi: f64, lo_u: f64, err_d: f64, log2_base: Ptr<ExpBase192>) -> f64 {
     // Exact subnormal power of 2 when x is an integer in [-1074, -1022].
     if log2_base.is_null() && hi as f64 == x {
-        return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::get_val(&FPBits::<
-            f64,
-            { FPType::IEEE754_Binary64 as i32 },
-            usize,
-        >::from_usize(
+        return FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::from_usize(
             1usize.wrapping_shl(hi.wrapping_add(1074) as u32),
-        ));
+        )
+        .get_val();
     }
-    let mut r_denorm = ziv_test_denorm(hi, r_hi, lo_u - err_d, err_d);
+    let r_denorm = ziv_test_denorm(hi, r_hi, lo_u - err_d, err_d);
     if r_denorm.has_value() {
-        let res = *optional::value(&raw mut r_denorm);
+        let res = *r_denorm.value();
         if FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(res).base.base.is_normal() {
             return res;
         }
@@ -454,8 +452,8 @@ pub unsafe fn exp_denorm(x: f64, hi: i32, r_hi: f64, lo_u: f64, err_d: f64, log2
 ///   - err_d: Ziv error bound on the double-double approximation r_hi + r_lo.
 ///   - log2_base: pointer to 192-bit log2(b) table (or nullptr when b = 2).
 #[inline(always)]
-pub unsafe fn exp2_eval(x: f64, u: NumberPair, hi: i32, idx: u32, err_d: f64, log2_base: *const ExpBase192) -> f64 {
-    let exp2_mid = *(EXP2_MID.p() as *const NumberPair).offset(idx as isize);
+pub unsafe fn exp2_eval(x: f64, u: NumberPair, hi: i32, idx: u32, err_d: f64, log2_base: Ptr<ExpBase192>) -> f64 {
+    let exp2_mid = *EXP2_MID.p().cast::<NumberPair>().offset(idx as isize);
     // Reconstruction of 2^(idx / 2^7) * exp(u) ~ exp2_mid * (1 + u + u^2 * P(u))
     // where:
     //   exp2_mid = 2^(idx / 2^7) = exp2_mid.hi + exp2_mid.lo

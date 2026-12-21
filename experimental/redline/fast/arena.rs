@@ -4,12 +4,18 @@
 //
 // From experimental/redline/fast/arena.cc, experimental/redline/fast/arena.h
 
-use std::ptr;
-use crate::lib::iterator::{ne_wrap_iter, reverse_iterator};
+use crate::experimental::redline::fast::ast::{
+    ArrayExpression, ArrayPattern, ArrowFunctionExpression, BlockStatement, CallExpression, ClassBody,
+    FunctionDeclaration, FunctionExpression, NativeCallExpression, NewExpression, ObjectExpression, ObjectPattern,
+    Program, SequenceExpression, StaticBlock, StringLiteral, SwitchCase, SwitchStatement, TemplateElement,
+    TemplateLiteral, VariableDeclaration,
+};
+use crate::lib::iterator::ne_ptr___wrap_iter;
 use crate::lib::memory::allocator;
 use crate::lib::string_view::string_view;
 use crate::lib::vector::vector;
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
+use rt::{Place as _, Ptr, Text as _};
 
 /// A bump allocator owning every node of one program. Objects allocated here
 /// live as long as the arena; objects with non-trivial destructors are
@@ -25,22 +31,22 @@ use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
 pub struct Arena {
     pub segments: vector<ArenaSegment, allocator<ArenaSegment>>,
     pub destructors: vector<ArenaDestructor, allocator<ArenaDestructor>>,
-    pub cursor: *mut i8,
-    pub limit: *mut i8,
+    pub cursor: Ptr<i8>,
+    pub limit: Ptr<i8>,
     pub bytes_allocated: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArenaDestructor {
-    pub object: *mut rt::c_void,
+    pub object: Ptr<rt::c_void>,
     pub destroy: Option<unsafe fn(*mut rt::c_void)>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArenaSegment {
-    pub memory: *mut i8,
+    pub memory: Ptr<i8>,
     pub size: usize,
 }
 
@@ -50,82 +56,623 @@ impl Arena {
         Self {
             segments: vector::new(),
             destructors: vector::new(),
-            cursor: ptr::null_mut(),
-            limit: ptr::null_mut(),
+            cursor: Ptr::null(),
+            limit: Ptr::null(),
             bytes_allocated: 0,
         }
     }
 
     #[inline]
-    pub unsafe fn make_4<T: Copy>(this: *mut Self, args: *const T) -> *mut T
-    where
-        T: NewCopy + Destroy,
-    {
-        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
-        let object = rt::new_at(memory as *mut T, <T as NewCopy>::new_copy(args));
-        vector::push_back(
-            &raw mut (*this).destructors,
-            ArenaDestructor {
-                object: object as *mut rt::c_void,
-                destroy: Some(|p: *mut rt::c_void| {
-                    <T as Destroy>::destroy(p as *mut T);
-                }),
-            },
-        );
+    pub unsafe fn make_array_expression_2(&self, args: Ptr<ArrayExpression>) -> Ptr<ArrayExpression> {
+        let memory = self.allocate(size_of::<ArrayExpression>(), align_of::<ArrayExpression>());
+        let object = rt::new_at(memory.cast::<ArrayExpression>(), ArrayExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ArrayExpression>().destroy();
+            }),
+        });
         object
     }
 
     #[inline]
-    pub unsafe fn make_3<T: Copy>(this: *mut Self) -> *mut T
-    where
-        T: New_2 + Destroy,
-    {
-        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
-        let object = rt::new_at(memory as *mut T, <T as New_2>::new());
-        vector::push_back(
-            &raw mut (*this).destructors,
-            ArenaDestructor {
-                object: object as *mut rt::c_void,
-                destroy: Some(|p: *mut rt::c_void| {
-                    <T as Destroy>::destroy(p as *mut T);
-                }),
-            },
-        );
+    pub unsafe fn make_array_expression(&self) -> Ptr<ArrayExpression> {
+        let memory = self.allocate(size_of::<ArrayExpression>(), align_of::<ArrayExpression>());
+        let object = rt::new_at(memory.cast::<ArrayExpression>(), ArrayExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ArrayExpression>().destroy();
+            }),
+        });
         object
     }
 
     #[inline]
-    pub unsafe fn make<T: Copy>(this: *mut Self, args: *const T) -> *mut T {
-        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
-        let object = rt::new_at(memory as *mut T, *args);
+    pub unsafe fn make_array_pattern_2(&self, args: Ptr<ArrayPattern>) -> Ptr<ArrayPattern> {
+        let memory = self.allocate(size_of::<ArrayPattern>(), align_of::<ArrayPattern>());
+        let object = rt::new_at(memory.cast::<ArrayPattern>(), ArrayPattern::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ArrayPattern>().destroy();
+            }),
+        });
         object
     }
 
     #[inline]
-    pub unsafe fn make_2<T: Copy>(this: *mut Self) -> *mut T
+    pub unsafe fn make_array_pattern(&self) -> Ptr<ArrayPattern> {
+        let memory = self.allocate(size_of::<ArrayPattern>(), align_of::<ArrayPattern>());
+        let object = rt::new_at(memory.cast::<ArrayPattern>(), ArrayPattern::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ArrayPattern>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_arrow_function_expression_2(
+        &self,
+        args: Ptr<ArrowFunctionExpression>,
+    ) -> Ptr<ArrowFunctionExpression> {
+        let memory = self.allocate(size_of::<ArrowFunctionExpression>(), align_of::<ArrowFunctionExpression>());
+        let object = rt::new_at(memory.cast::<ArrowFunctionExpression>(), ArrowFunctionExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ArrowFunctionExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_arrow_function_expression(&self) -> Ptr<ArrowFunctionExpression> {
+        let memory = self.allocate(size_of::<ArrowFunctionExpression>(), align_of::<ArrowFunctionExpression>());
+        let object = rt::new_at(memory.cast::<ArrowFunctionExpression>(), ArrowFunctionExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ArrowFunctionExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make<T: Copy>(&self, args: Ptr<T>) -> Ptr<T> {
+        let memory = self.allocate(size_of::<T>(), align_of::<T>());
+        let object = rt::new_at(memory.cast::<T>(), *args);
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_2<T: Copy>(&self) -> Ptr<T>
     where
         T: New,
     {
-        let memory = Self::allocate(this, size_of::<T>(), align_of::<T>());
-        let object = rt::new_at(memory as *mut T, <T as New>::new());
+        let memory = self.allocate(size_of::<T>(), align_of::<T>());
+        let object = rt::new_at(memory.cast::<T>(), <T as New>::new());
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_block_statement_2(&self, args: Ptr<BlockStatement>) -> Ptr<BlockStatement> {
+        let memory = self.allocate(size_of::<BlockStatement>(), align_of::<BlockStatement>());
+        let object = rt::new_at(memory.cast::<BlockStatement>(), BlockStatement::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<BlockStatement>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_block_statement(&self) -> Ptr<BlockStatement> {
+        let memory = self.allocate(size_of::<BlockStatement>(), align_of::<BlockStatement>());
+        let object = rt::new_at(memory.cast::<BlockStatement>(), BlockStatement::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<BlockStatement>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_call_expression_2(&self, args: Ptr<CallExpression>) -> Ptr<CallExpression> {
+        let memory = self.allocate(size_of::<CallExpression>(), align_of::<CallExpression>());
+        let object = rt::new_at(memory.cast::<CallExpression>(), CallExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<CallExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_call_expression(&self) -> Ptr<CallExpression> {
+        let memory = self.allocate(size_of::<CallExpression>(), align_of::<CallExpression>());
+        let object = rt::new_at(memory.cast::<CallExpression>(), CallExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<CallExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_class_body_2(&self, args: Ptr<ClassBody>) -> Ptr<ClassBody> {
+        let memory = self.allocate(size_of::<ClassBody>(), align_of::<ClassBody>());
+        let object = rt::new_at(memory.cast::<ClassBody>(), ClassBody::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ClassBody>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_class_body(&self) -> Ptr<ClassBody> {
+        let memory = self.allocate(size_of::<ClassBody>(), align_of::<ClassBody>());
+        let object = rt::new_at(memory.cast::<ClassBody>(), ClassBody::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ClassBody>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_function_declaration_2(&self, args: Ptr<FunctionDeclaration>) -> Ptr<FunctionDeclaration> {
+        let memory = self.allocate(size_of::<FunctionDeclaration>(), align_of::<FunctionDeclaration>());
+        let object = rt::new_at(memory.cast::<FunctionDeclaration>(), FunctionDeclaration::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<FunctionDeclaration>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_function_declaration(&self) -> Ptr<FunctionDeclaration> {
+        let memory = self.allocate(size_of::<FunctionDeclaration>(), align_of::<FunctionDeclaration>());
+        let object = rt::new_at(memory.cast::<FunctionDeclaration>(), FunctionDeclaration::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<FunctionDeclaration>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_function_expression_2(&self, args: Ptr<FunctionExpression>) -> Ptr<FunctionExpression> {
+        let memory = self.allocate(size_of::<FunctionExpression>(), align_of::<FunctionExpression>());
+        let object = rt::new_at(memory.cast::<FunctionExpression>(), FunctionExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<FunctionExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_function_expression(&self) -> Ptr<FunctionExpression> {
+        let memory = self.allocate(size_of::<FunctionExpression>(), align_of::<FunctionExpression>());
+        let object = rt::new_at(memory.cast::<FunctionExpression>(), FunctionExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<FunctionExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_native_call_expression_2(&self, args: Ptr<NativeCallExpression>) -> Ptr<NativeCallExpression> {
+        let memory = self.allocate(size_of::<NativeCallExpression>(), align_of::<NativeCallExpression>());
+        let object = rt::new_at(memory.cast::<NativeCallExpression>(), NativeCallExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<NativeCallExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_native_call_expression(&self) -> Ptr<NativeCallExpression> {
+        let memory = self.allocate(size_of::<NativeCallExpression>(), align_of::<NativeCallExpression>());
+        let object = rt::new_at(memory.cast::<NativeCallExpression>(), NativeCallExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<NativeCallExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_new_expression_2(&self, args: Ptr<NewExpression>) -> Ptr<NewExpression> {
+        let memory = self.allocate(size_of::<NewExpression>(), align_of::<NewExpression>());
+        let object = rt::new_at(memory.cast::<NewExpression>(), NewExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<NewExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_new_expression(&self) -> Ptr<NewExpression> {
+        let memory = self.allocate(size_of::<NewExpression>(), align_of::<NewExpression>());
+        let object = rt::new_at(memory.cast::<NewExpression>(), NewExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<NewExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_object_expression_2(&self, args: Ptr<ObjectExpression>) -> Ptr<ObjectExpression> {
+        let memory = self.allocate(size_of::<ObjectExpression>(), align_of::<ObjectExpression>());
+        let object = rt::new_at(memory.cast::<ObjectExpression>(), ObjectExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ObjectExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_object_expression(&self) -> Ptr<ObjectExpression> {
+        let memory = self.allocate(size_of::<ObjectExpression>(), align_of::<ObjectExpression>());
+        let object = rt::new_at(memory.cast::<ObjectExpression>(), ObjectExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ObjectExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_object_pattern_2(&self, args: Ptr<ObjectPattern>) -> Ptr<ObjectPattern> {
+        let memory = self.allocate(size_of::<ObjectPattern>(), align_of::<ObjectPattern>());
+        let object = rt::new_at(memory.cast::<ObjectPattern>(), ObjectPattern::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ObjectPattern>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_object_pattern(&self) -> Ptr<ObjectPattern> {
+        let memory = self.allocate(size_of::<ObjectPattern>(), align_of::<ObjectPattern>());
+        let object = rt::new_at(memory.cast::<ObjectPattern>(), ObjectPattern::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<ObjectPattern>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_program_2(&self, args: Ptr<Program>) -> Ptr<Program> {
+        let memory = self.allocate(size_of::<Program>(), align_of::<Program>());
+        let object = rt::new_at(memory.cast::<Program>(), Program::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<Program>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_program(&self) -> Ptr<Program> {
+        let memory = self.allocate(size_of::<Program>(), align_of::<Program>());
+        let object = rt::new_at(memory.cast::<Program>(), Program::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<Program>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_sequence_expression_2(&self, args: Ptr<SequenceExpression>) -> Ptr<SequenceExpression> {
+        let memory = self.allocate(size_of::<SequenceExpression>(), align_of::<SequenceExpression>());
+        let object = rt::new_at(memory.cast::<SequenceExpression>(), SequenceExpression::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<SequenceExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_sequence_expression(&self) -> Ptr<SequenceExpression> {
+        let memory = self.allocate(size_of::<SequenceExpression>(), align_of::<SequenceExpression>());
+        let object = rt::new_at(memory.cast::<SequenceExpression>(), SequenceExpression::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<SequenceExpression>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_static_block_2(&self, args: Ptr<StaticBlock>) -> Ptr<StaticBlock> {
+        let memory = self.allocate(size_of::<StaticBlock>(), align_of::<StaticBlock>());
+        let object = rt::new_at(memory.cast::<StaticBlock>(), StaticBlock::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<StaticBlock>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_static_block(&self) -> Ptr<StaticBlock> {
+        let memory = self.allocate(size_of::<StaticBlock>(), align_of::<StaticBlock>());
+        let object = rt::new_at(memory.cast::<StaticBlock>(), StaticBlock::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<StaticBlock>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_string_literal_2(&self, args: Ptr<StringLiteral>) -> Ptr<StringLiteral> {
+        let memory = self.allocate(size_of::<StringLiteral>(), align_of::<StringLiteral>());
+        let object = rt::new_at(memory.cast::<StringLiteral>(), StringLiteral::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<StringLiteral>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_string_literal(&self) -> Ptr<StringLiteral> {
+        let memory = self.allocate(size_of::<StringLiteral>(), align_of::<StringLiteral>());
+        let object = rt::new_at(memory.cast::<StringLiteral>(), StringLiteral::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<StringLiteral>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_switch_case_2(&self, args: Ptr<SwitchCase>) -> Ptr<SwitchCase> {
+        let memory = self.allocate(size_of::<SwitchCase>(), align_of::<SwitchCase>());
+        let object = rt::new_at(memory.cast::<SwitchCase>(), SwitchCase::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<SwitchCase>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_switch_case(&self) -> Ptr<SwitchCase> {
+        let memory = self.allocate(size_of::<SwitchCase>(), align_of::<SwitchCase>());
+        let object = rt::new_at(memory.cast::<SwitchCase>(), SwitchCase::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<SwitchCase>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_switch_statement_2(&self, args: Ptr<SwitchStatement>) -> Ptr<SwitchStatement> {
+        let memory = self.allocate(size_of::<SwitchStatement>(), align_of::<SwitchStatement>());
+        let object = rt::new_at(memory.cast::<SwitchStatement>(), SwitchStatement::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<SwitchStatement>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_switch_statement(&self) -> Ptr<SwitchStatement> {
+        let memory = self.allocate(size_of::<SwitchStatement>(), align_of::<SwitchStatement>());
+        let object = rt::new_at(memory.cast::<SwitchStatement>(), SwitchStatement::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<SwitchStatement>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_template_element_2(&self, args: Ptr<TemplateElement>) -> Ptr<TemplateElement> {
+        let memory = self.allocate(size_of::<TemplateElement>(), align_of::<TemplateElement>());
+        let object = rt::new_at(memory.cast::<TemplateElement>(), TemplateElement::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<TemplateElement>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_template_element(&self) -> Ptr<TemplateElement> {
+        let memory = self.allocate(size_of::<TemplateElement>(), align_of::<TemplateElement>());
+        let object = rt::new_at(memory.cast::<TemplateElement>(), TemplateElement::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<TemplateElement>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_template_literal_2(&self, args: Ptr<TemplateLiteral>) -> Ptr<TemplateLiteral> {
+        let memory = self.allocate(size_of::<TemplateLiteral>(), align_of::<TemplateLiteral>());
+        let object = rt::new_at(memory.cast::<TemplateLiteral>(), TemplateLiteral::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<TemplateLiteral>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_template_literal(&self) -> Ptr<TemplateLiteral> {
+        let memory = self.allocate(size_of::<TemplateLiteral>(), align_of::<TemplateLiteral>());
+        let object = rt::new_at(memory.cast::<TemplateLiteral>(), TemplateLiteral::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<TemplateLiteral>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_variable_declaration_2(&self, args: Ptr<VariableDeclaration>) -> Ptr<VariableDeclaration> {
+        let memory = self.allocate(size_of::<VariableDeclaration>(), align_of::<VariableDeclaration>());
+        let object = rt::new_at(memory.cast::<VariableDeclaration>(), VariableDeclaration::new_copy(args));
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<VariableDeclaration>().destroy();
+            }),
+        });
+        object
+    }
+
+    #[inline]
+    pub unsafe fn make_variable_declaration(&self) -> Ptr<VariableDeclaration> {
+        let memory = self.allocate(size_of::<VariableDeclaration>(), align_of::<VariableDeclaration>());
+        let object = rt::new_at(memory.cast::<VariableDeclaration>(), VariableDeclaration::new());
+        self.destructors.push_back_move(ArenaDestructor {
+            object: object.cast(),
+            destroy: Some(|p: *mut rt::c_void| {
+                let p = Ptr::new(p);
+                p.cast::<VariableDeclaration>().destroy();
+            }),
+        });
         object
     }
 
     /// Size of a pooled segment; requests larger than this get a segment of
     /// their own that is not pooled.
     pub const SEGMENT_SIZE: usize = 64 * 1024;
-}
-
-pub trait NewCopy: Sized {
-    unsafe fn new_copy(other: *const Self) -> Self;
-}
-
-pub trait Destroy: Sized {
-    unsafe fn destroy(this: *mut Self);
-}
-
-pub trait New_2: Sized {
-    unsafe fn new() -> Self;
 }
 
 pub trait New: Sized {
@@ -138,7 +685,7 @@ pub trait New: Sized {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SegmentPool {
-    pub free: vector<*mut i8, allocator<*mut i8>>,
+    pub free: vector<Ptr<i8>, allocator<Ptr<i8>>>,
 }
 
 impl SegmentPool {
@@ -149,35 +696,35 @@ impl SegmentPool {
     pub const MAX_SEGMENTS: usize = 64;
 
     #[inline]
-    pub unsafe fn take(this: *mut Self) -> *mut i8 {
-        if vector::empty(&raw const (*this).free) {
-            return rt::operator_new_array(Arena::SEGMENT_SIZE * size_of::<i8>()) as *mut i8;
+    pub unsafe fn take(&self) -> Ptr<i8> {
+        if self.free.empty() {
+            return rt::operator_new_array(Arena::SEGMENT_SIZE * size_of::<i8>()).cast();
         }
-        let segment = *vector::back_mut(&raw mut (*this).free);
-        vector::pop_back(&raw mut (*this).free);
+        let segment = *self.free.back_mut();
+        self.free.pop_back();
         segment
     }
 
     #[inline]
-    pub unsafe fn give(this: *mut Self, segment: *mut i8) {
-        if vector::size(&raw const (*this).free) >= Self::MAX_SEGMENTS {
+    pub unsafe fn give(&self, segment: Ptr<i8>) {
+        if self.free.size() >= Self::MAX_SEGMENTS {
             if !segment.is_null() {
-                rt::operator_delete_array(segment as *mut rt::c_void);
+                rt::operator_delete_array(segment.cast::<rt::c_void>());
             }
             return;
         }
-        vector::push_back_copy(&raw mut (*this).free, segment);
+        self.free.push_back_copy(segment);
     }
 }
 
-pub unsafe fn thread_pool() -> *mut SegmentPool {
+pub unsafe fn thread_pool() -> Ptr<SegmentPool> {
     // Deliberately leaked: an arena with static storage duration may be
     // destroyed after the thread's thread_local objects, and must still find
     // a live pool. Threads are long-lived in redline, so nothing accumulates.
     if !*THREAD_POOL_POOL_GUARD.p() {
-        *THREAD_POOL_POOL.p() =
-            rt::new_at(rt::operator_new(size_of::<SegmentPool>()) as *mut SegmentPool, SegmentPool::new());
-        *THREAD_POOL_POOL_GUARD.p() = true;
+        *THREAD_POOL_POOL.p().m() =
+            rt::new_at(rt::operator_new(size_of::<SegmentPool>()).cast::<SegmentPool>(), SegmentPool::new());
+        *THREAD_POOL_POOL_GUARD.p().m() = true;
     }
     *THREAD_POOL_POOL.p()
 }
@@ -185,66 +732,64 @@ pub unsafe fn thread_pool() -> *mut SegmentPool {
 /// Deliberately leaked: an arena with static storage duration may be
 /// destroyed after the thread's thread_local objects, and must still find
 /// a live pool. Threads are long-lived in redline, so nothing accumulates.
-rt::thread_local! { pub static THREAD_POOL_POOL: *mut SegmentPool; }
+rt::thread_local! { pub static THREAD_POOL_POOL: Ptr<SegmentPool>; }
 
 rt::thread_local! { pub static THREAD_POOL_POOL_GUARD: bool; }
 
 impl Arena {
-    pub unsafe fn destroy(this: *mut Self) {
-        let mut it = vector::rbegin_mut(&raw mut (*this).destructors);
-        while ne_wrap_iter(it, vector::rend_mut(&raw mut (*this).destructors)) {
-            rt::known((*it.arrow::<*mut ArenaDestructor>()).destroy)((*it.arrow::<*mut ArenaDestructor>()).object);
-            reverse_iterator::inc(&raw mut it);
+    pub unsafe fn destroy(&self) {
+        let it = self.destructors.rbegin_mut();
+        while ne_ptr___wrap_iter(it, self.destructors.rend_mut()) {
+            rt::known(it.arrow().destroy)(it.arrow().object.raw());
+            it.inc();
         }
-        for segment in
-            rt::each(vector::begin_mut(&raw mut (*this).segments).__i, vector::end_mut(&raw mut (*this).segments).__i)
-        {
-            if (*segment).size == Self::SEGMENT_SIZE {
-                SegmentPool::give(thread_pool(), (*segment).memory);
-            } else if !(*segment).memory.is_null() {
-                rt::operator_delete_array((*segment).memory as *mut rt::c_void);
+        for segment in rt::each(self.segments.begin_mut().__i, self.segments.end_mut().__i) {
+            if segment.size == Self::SEGMENT_SIZE {
+                thread_pool().give(segment.memory);
+            } else if !segment.memory.is_null() {
+                rt::operator_delete_array(segment.memory.cast::<rt::c_void>());
             }
         }
-        vector::destroy(&raw mut (*this).destructors);
-        vector::destroy(&raw mut (*this).segments);
+        self.destructors.destroy();
+        self.segments.destroy();
     }
 
-    pub unsafe fn allocate(this: *mut Self, mut size: usize, alignment: usize) -> *mut rt::c_void {
+    pub unsafe fn allocate(&self, mut size: usize, alignment: usize) -> Ptr<rt::c_void> {
         if size == 0 {
             size = 1;
         }
         let mut aligned =
-            ((*this).cursor as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
-        if (*this).cursor.is_null() || aligned.wrapping_add(size) > (*this).limit as usize {
+            (self.cursor.raw() as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
+        if self.cursor.is_null() || aligned.wrapping_add(size) > self.limit.raw() as usize {
             let segment: ArenaSegment = if size.wrapping_add(alignment) <= Self::SEGMENT_SIZE {
-                ArenaSegment { memory: SegmentPool::take(thread_pool()), size: Self::SEGMENT_SIZE }
+                ArenaSegment { memory: thread_pool().take(), size: Self::SEGMENT_SIZE }
             } else {
                 ArenaSegment {
-                    memory: rt::operator_new_array(rt::array_size::<i8>(size.wrapping_add(alignment), 0)) as *mut i8,
+                    memory: rt::operator_new_array(rt::array_size::<i8>(size.wrapping_add(alignment), 0)).cast(),
                     size: size.wrapping_add(alignment),
                 }
             };
-            vector::push_back_copy(&raw mut (*this).segments, segment);
-            (*this).cursor = segment.memory;
-            (*this).limit = (*this).cursor.add(segment.size);
-            aligned = ((*this).cursor as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
+            self.segments.push_back_copy(segment);
+            self.m().cursor = segment.memory;
+            self.m().limit = self.cursor.add(segment.size);
+            aligned = (self.cursor.raw() as usize).wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1);
         }
         // Pointer arithmetic on an aligned bump allocator: the alignment is
         // computed on the integer value of the cursor, so the round-trip through
         // uintptr_t is intentional.
-        (*this).cursor = aligned.wrapping_add(size) as *mut i8; // NOLINT(performance-no-int-to-ptr)
-        (*this).bytes_allocated = (*this).bytes_allocated.wrapping_add(size);
+        self.m().cursor = Ptr::new(aligned.wrapping_add(size) as *mut i8); // NOLINT(performance-no-int-to-ptr)
+        self.m().bytes_allocated = self.bytes_allocated.wrapping_add(size);
         // NOLINT(performance-no-int-to-ptr)
-        aligned as *mut rt::c_void
+        Ptr::new(aligned as *mut rt::c_void)
     }
 
     /// Copies `text` into the arena; the returned view lives as long as it.
-    pub unsafe fn copy_string(this: *mut Self, text: string_view) -> string_view {
+    pub unsafe fn copy_string(&self, text: string_view) -> string_view {
         if text.empty() {
             return string_view::new();
         }
-        let memory = Self::allocate(this, text.size(), 1) as *mut i8;
-        memcpy(memory as *mut rt::c_void, text.data() as *const rt::c_void, text.size());
+        let memory = self.allocate(text.size(), 1).cast::<i8>();
+        memcpy(memory.raw() as *mut rt::c_void, text.data().raw() as *const rt::c_void, text.size());
         string_view::with_value(memory, text.size())
     }
 }

@@ -19,9 +19,12 @@ use crate::lib::absl::strings::cord::Cord;
 use crate::lib::atomic::{AtomicBaseFn, CxxAtomicImplFn, __cxx_atomic_base_impl};
 use crate::lib::optional::OptionalStringBasicString;
 use crate::lib::string_view::string_view;
+use rt::{Place as _, Text as _};
 use std::marker::PhantomData;
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::atomic::AtomicPtr;
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 #[cfg(not(feature = "libv8.so"))]
 pub static STORAGE: rt::Global<
@@ -39,7 +42,7 @@ pub static STORAGE: rt::Global<
                                 Some(
                                     AtomicHook::<
                                         Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
-                                    >::dummy_function,
+                                    >::dummy_function_plain,
                                 ),
                         },
                     _of: PhantomData,
@@ -48,7 +51,7 @@ pub static STORAGE: rt::Global<
         },
     },
     default_fn: Some(
-        AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::dummy_function,
+        AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::dummy_function_plain,
     ),
 });
 
@@ -57,16 +60,13 @@ pub static STORAGE: rt::Global<
 pub unsafe fn set_status_payload_printer(
     printer: Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>,
 ) {
-    AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::store(
-        STORAGE.p(),
-        printer,
-    );
+    STORAGE.p().store(printer);
 }
 
 /// Returns the global payload printer if previously set, otherwise `nullptr`.
 pub unsafe fn get_status_payload_printer() -> Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>
 {
-    AtomicHook::<Option<unsafe fn(*mut OptionalStringBasicString, string_view, *const Cord)>>::load(STORAGE.p())
+    STORAGE.p().load()
 }
 
 #[cfg(feature = "libv8.so")]

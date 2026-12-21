@@ -24,47 +24,51 @@ pub struct UnifiedHeapMarkingVisitorBaseVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const UnifiedHeapMarkingVisitorBase) -> bool,
-    pub visit: unsafe extern "C" fn(*mut UnifiedHeapMarkingVisitorBase, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut UnifiedHeapMarkingVisitorBase, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut UnifiedHeapMarkingVisitorBase,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub visit_ephemeron:
-        unsafe extern "C" fn(*mut UnifiedHeapMarkingVisitorBase, *const rt::c_void, *const rt::c_void, TraceDescriptor),
+    pub visit_ephemeron: unsafe extern "C" fn(
+        *mut UnifiedHeapMarkingVisitorBase,
+        *const rt::c_void,
+        *const rt::c_void,
+        rt::Words<u64, u64>,
+    ),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut UnifiedHeapMarkingVisitorBase,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut UnifiedHeapMarkingVisitorBase, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut UnifiedHeapMarkingVisitorBase, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut UnifiedHeapMarkingVisitorBase,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut UnifiedHeapMarkingVisitorBase,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_2: unsafe extern "C" fn(*mut UnifiedHeapMarkingVisitorBase, *const TracedReferenceBase),
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_destroy(p0: *mut UnifiedHeapMarkingVisitorBase) {
-    UnifiedHeapMarkingVisitorBase::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_delete(p0: *mut UnifiedHeapMarkingVisitorBase) {
-    UnifiedHeapMarkingVisitorBase::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_register_weak_callback(
@@ -72,7 +76,7 @@ unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_register_weak_call
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::register_weak_callback(p0, p1, p2)
+    (*p0).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -81,83 +85,83 @@ unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_defer_trace_to_mut
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_is_concurrent(
     p0: *const UnifiedHeapMarkingVisitorBase,
 ) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_void(p0, p1, p2)
+    (*p0).visit_void(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_weak(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_weak(p0, p1, p2, p3, p4)
+    (*p0).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_ephemeron(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_ephemeron(p0, p1, p2, p3)
+    (*p0).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_weak_container(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_weak_container(p0, p1, p2, p3, p4, p5)
+    (*p0).visit_weak_container(Ptr::new(p1), rt::same_bytes(p2), rt::same_bytes(p3), p4, Ptr::new(p5))
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_handle_movable_reference(
     p0: *mut UnifiedHeapMarkingVisitorBase,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    UnifiedHeapMarkingVisitorBase::handle_movable_reference(p0, p1)
+    (*p0).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_multiple_uncompressed_member(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_multiple_uncompressed_member(p0, p1, p2, p3)
+    (*p0).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_multiple_compressed_member(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_multiple_compressed_member(p0, p1, p2, p3)
+    (*p0).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn unified_heap_marking_visitor_base_vtable_visit_2(
     p0: *mut UnifiedHeapMarkingVisitorBase,
     p1: *const TracedReferenceBase,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit(p0, p1)
+    (*p0).visit(Ptr::new(p1))
 }
 
 pub static UNIFIED_HEAP_MARKING_VISITOR_BASE_VTABLE: rt::Const<(rt::VTable<UnifiedHeapMarkingVisitorBaseVtable>,)> =
@@ -200,11 +204,11 @@ pub struct MutatorUnifiedHeapMarkingVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const MutatorUnifiedHeapMarkingVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut MutatorUnifiedHeapMarkingVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut MutatorUnifiedHeapMarkingVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut MutatorUnifiedHeapMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
@@ -212,39 +216,39 @@ pub struct MutatorUnifiedHeapMarkingVisitorVtable {
         *mut MutatorUnifiedHeapMarkingVisitor,
         *const rt::c_void,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
     ),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut MutatorUnifiedHeapMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference: unsafe extern "C" fn(*mut MutatorUnifiedHeapMarkingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut MutatorUnifiedHeapMarkingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut MutatorUnifiedHeapMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut MutatorUnifiedHeapMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_2: unsafe extern "C" fn(*mut MutatorUnifiedHeapMarkingVisitor, *const TracedReferenceBase),
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_destroy(p0: *mut MutatorUnifiedHeapMarkingVisitor) {
-    MutatorUnifiedHeapMarkingVisitor::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_delete(p0: *mut MutatorUnifiedHeapMarkingVisitor) {
-    MutatorUnifiedHeapMarkingVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_register_weak_callback(
@@ -252,7 +256,7 @@ unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_register_weak_c
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::register_weak_callback(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -261,93 +265,89 @@ unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_defer_trace_to_
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    Visitor::defer_trace_to_mutator_thread_if_concurrent(p0 as *mut Visitor, p1, p2, p3)
+    Ptr::new(p0 as *mut Visitor).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_is_concurrent(
     p0: *const MutatorUnifiedHeapMarkingVisitor,
 ) -> bool {
-    Visitor::is_concurrent(p0 as *const Visitor)
+    Ptr::new(p0 as *mut Visitor).is_concurrent()
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_void(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_void(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit_weak(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_weak(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2, p3, p4)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit_ephemeron(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_ephemeron(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit_weak_container(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_weak_container(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2, p3, p4, p5)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_weak_container(
+        Ptr::new(p1),
+        rt::same_bytes(p2),
+        rt::same_bytes(p3),
+        p4,
+        Ptr::new(p5),
+    )
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_handle_movable_reference(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    UnifiedHeapMarkingVisitorBase::handle_movable_reference(p0 as *mut UnifiedHeapMarkingVisitorBase, p1)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_multiple_uncompressed_member(
-        p0 as *mut UnifiedHeapMarkingVisitorBase,
-        p1,
-        p2,
-        p3,
-    )
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_multiple_compressed_member(
-        p0 as *mut UnifiedHeapMarkingVisitorBase,
-        p1,
-        p2,
-        p3,
-    )
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn mutator_unified_heap_marking_visitor_vtable_visit_2(
     p0: *mut MutatorUnifiedHeapMarkingVisitor,
     p1: *const TracedReferenceBase,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit(p0 as *mut UnifiedHeapMarkingVisitorBase, p1)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit(Ptr::new(p1))
 }
 
 pub static MUTATOR_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
@@ -391,11 +391,11 @@ pub struct ConcurrentUnifiedHeapMarkingVisitorVtable {
         usize,
     ) -> bool,
     pub is_concurrent: unsafe extern "C" fn(*const ConcurrentUnifiedHeapMarkingVisitor) -> bool,
-    pub visit: unsafe extern "C" fn(*mut ConcurrentUnifiedHeapMarkingVisitor, *const rt::c_void, TraceDescriptor),
+    pub visit: unsafe extern "C" fn(*mut ConcurrentUnifiedHeapMarkingVisitor, *const rt::c_void, rt::Words<u64, u64>),
     pub visit_weak: unsafe extern "C" fn(
         *mut ConcurrentUnifiedHeapMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
@@ -403,29 +403,28 @@ pub struct ConcurrentUnifiedHeapMarkingVisitorVtable {
         *mut ConcurrentUnifiedHeapMarkingVisitor,
         *const rt::c_void,
         *const rt::c_void,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
     ),
     pub visit_weak_container: unsafe extern "C" fn(
         *mut ConcurrentUnifiedHeapMarkingVisitor,
         *const rt::c_void,
-        TraceDescriptor,
-        TraceDescriptor,
+        rt::Words<u64, u64>,
+        rt::Words<u64, u64>,
         Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
         *const rt::c_void,
     ),
-    pub handle_movable_reference:
-        unsafe extern "C" fn(*mut ConcurrentUnifiedHeapMarkingVisitor, *mut *const rt::c_void),
+    pub handle_movable_reference: unsafe extern "C" fn(*mut ConcurrentUnifiedHeapMarkingVisitor, *mut Ptr<rt::c_void>),
     pub visit_multiple_uncompressed_member: unsafe extern "C" fn(
         *mut ConcurrentUnifiedHeapMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_multiple_compressed_member: unsafe extern "C" fn(
         *mut ConcurrentUnifiedHeapMarkingVisitor,
         *const rt::c_void,
         usize,
-        Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ),
     pub visit_2: unsafe extern "C" fn(*mut ConcurrentUnifiedHeapMarkingVisitor, *const TracedReferenceBase),
 }
@@ -433,14 +432,14 @@ pub struct ConcurrentUnifiedHeapMarkingVisitorVtable {
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_destroy(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
 ) {
-    ConcurrentUnifiedHeapMarkingVisitor::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_delete(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
 ) {
-    ConcurrentUnifiedHeapMarkingVisitor::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_register_weak_callback(
@@ -448,7 +447,7 @@ unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_register_wea
     p1: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p2: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::register_weak_callback(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).register_weak_callback(p1, Ptr::new(p2))
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_defer_trace_to_mutator_thread_if_concurrent(
@@ -457,93 +456,89 @@ unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_defer_trace_
     p2: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
     p3: usize,
 ) -> bool {
-    ConcurrentUnifiedHeapMarkingVisitor::defer_trace_to_mutator_thread_if_concurrent(p0, p1, p2, p3)
+    (*p0).defer_trace_to_mutator_thread_if_concurrent(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_is_concurrent(
     p0: *const ConcurrentUnifiedHeapMarkingVisitor,
 ) -> bool {
-    ConcurrentUnifiedHeapMarkingVisitor::is_concurrent(p0)
+    (*p0).is_concurrent()
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_void(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_void(Ptr::new(p1), rt::same_bytes(p2))
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit_weak(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
     p3: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p4: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_weak(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2, p3, p4)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_weak(Ptr::new(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit_ephemeron(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
     p2: *const rt::c_void,
-    p3: TraceDescriptor,
+    p3: rt::Words<u64, u64>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_ephemeron(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2, p3)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_ephemeron(Ptr::new(p1), Ptr::new(p2), rt::same_bytes(p3))
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit_weak_container(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
-    p2: TraceDescriptor,
-    p3: TraceDescriptor,
+    p2: rt::Words<u64, u64>,
+    p3: rt::Words<u64, u64>,
     p4: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
     p5: *const rt::c_void,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_weak_container(p0 as *mut UnifiedHeapMarkingVisitorBase, p1, p2, p3, p4, p5)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_weak_container(
+        Ptr::new(p1),
+        rt::same_bytes(p2),
+        rt::same_bytes(p3),
+        p4,
+        Ptr::new(p5),
+    )
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_handle_movable_reference(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
-    p1: *mut *const rt::c_void,
+    p1: *mut Ptr<rt::c_void>,
 ) {
-    UnifiedHeapMarkingVisitorBase::handle_movable_reference(p0 as *mut UnifiedHeapMarkingVisitorBase, p1)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).handle_movable_reference(Ptr::new(p1))
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit_multiple_uncompressed_member(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_multiple_uncompressed_member(
-        p0 as *mut UnifiedHeapMarkingVisitorBase,
-        p1,
-        p2,
-        p3,
-    )
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_multiple_uncompressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit_multiple_compressed_member(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const rt::c_void,
     p2: usize,
-    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+    p3: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit_multiple_compressed_member(
-        p0 as *mut UnifiedHeapMarkingVisitorBase,
-        p1,
-        p2,
-        p3,
-    )
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit_multiple_compressed_member(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn concurrent_unified_heap_marking_visitor_vtable_visit_2(
     p0: *mut ConcurrentUnifiedHeapMarkingVisitor,
     p1: *const TracedReferenceBase,
 ) {
-    UnifiedHeapMarkingVisitorBase::visit(p0 as *mut UnifiedHeapMarkingVisitorBase, p1)
+    Ptr::new(p0 as *mut UnifiedHeapMarkingVisitorBase).visit(Ptr::new(p1))
 }
 
 pub static CONCURRENT_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
@@ -573,107 +568,94 @@ pub static CONCURRENT_UNIFIED_HEAP_MARKING_VISITOR_VTABLE: rt::Const<(
 
 impl UnifiedHeapMarkingVisitorBase {
     pub unsafe fn visit_multiple_uncompressed_member(
-        this: *mut Self,
-        start: *const rt::c_void,
+        &self,
+        start: Ptr<rt::c_void>,
         len: usize,
-        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ) {
-        let mut it = start as *const i8;
+        let mut it = start.cast::<i8>();
         let end = it.add(len.wrapping_mul(SIZE_OF_UNCOMPRESSED_MEMBER));
         while it < end {
             'next: {
-                let current = it as *const RawPointer;
-                let object = RawPointer::load_atomic(current);
+                let current = it.cast::<RawPointer>();
+                let object = current.load_atomic();
                 if object.is_null() {
                     break 'next;
                 }
-                MarkingStateBase::mark_and_push_void(
-                    (*this).marking_state as *mut MarkingStateBase,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                self.marking_state
+                    .mark_and_push_void(object, rt::same_bytes(rt::known(get_trace_descriptor)(object.raw())));
             }
             it = it.add(SIZE_OF_UNCOMPRESSED_MEMBER);
         }
     }
 
     pub unsafe fn visit_multiple_compressed_member(
-        this: *mut Self,
-        start: *const rt::c_void,
+        &self,
+        start: Ptr<rt::c_void>,
         len: usize,
-        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> TraceDescriptor>,
+        get_trace_descriptor: Option<unsafe extern "C" fn(*const rt::c_void) -> rt::Words<u64, u64>>,
     ) {
-        let mut it = start as *const i8;
+        let mut it = start.cast::<i8>();
         let end = it.add(len.wrapping_mul(SIZEOF_COMPRESSED_MEMBER));
         while it < end {
             'next: {
-                let current = it as *const CompressedPointer;
-                let object = CompressedPointer::load_atomic(current);
+                let current = it.cast::<CompressedPointer>();
+                let object = current.load_atomic();
                 if object.is_null() {
                     break 'next;
                 }
-                MarkingStateBase::mark_and_push_void(
-                    (*this).marking_state as *mut MarkingStateBase,
-                    object,
-                    rt::known(get_trace_descriptor)(object),
-                );
+                self.marking_state
+                    .mark_and_push_void(object, rt::same_bytes(rt::known(get_trace_descriptor)(object.raw())));
             }
             it = it.add(SIZEOF_COMPRESSED_MEMBER);
         }
     }
 
     pub unsafe fn visit_weak(
-        this: *mut Self,
-        object: *const rt::c_void,
+        &self,
+        object: Ptr<rt::c_void>,
         desc: TraceDescriptor,
         weak_callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        weak_member: *const rt::c_void,
+        weak_member: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::register_weak_reference_if_needed(
-            (*this).marking_state,
-            object,
-            desc,
-            weak_callback,
-            weak_member,
-        );
+        self.marking_state.register_weak_reference_if_needed(object, desc, weak_callback, weak_member);
     }
 
     pub unsafe fn visit_weak_container(
-        this: *mut Self,
-        self_: *const rt::c_void,
+        &self,
+        self_: Ptr<rt::c_void>,
         strong_desc: TraceDescriptor,
         weak_desc: TraceDescriptor,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        data: *const rt::c_void,
+        data: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::process_weak_container((*this).marking_state, self_, weak_desc, callback, data);
+        self.marking_state.process_weak_container(self_, weak_desc, callback, data);
     }
 
     pub unsafe fn register_weak_callback(
-        this: *mut Self,
+        &self,
         callback: Option<unsafe extern "C" fn(*const LivenessBroker, *const rt::c_void)>,
-        object: *const rt::c_void,
+        object: Ptr<rt::c_void>,
     ) {
-        BasicMarkingState::register_weak_custom_callback((*this).marking_state, callback, object);
+        self.marking_state.register_weak_custom_callback(callback, object);
     }
 }
 
 impl ConcurrentUnifiedHeapMarkingVisitor {
     pub unsafe fn defer_trace_to_mutator_thread_if_concurrent(
-        this: *mut Self,
-        parameter: *const rt::c_void,
+        &self,
+        parameter: Ptr<rt::c_void>,
         callback: Option<unsafe extern "C" fn(*mut Visitor, *const rt::c_void)>,
         deferred_size: usize,
     ) -> bool {
-        WorklistLocal::push(
-            BasicMarkingState::concurrent_marking_bailout_worklist((*this).base.marking_state),
-            ConcurrentMarkingBailoutItem { parameter, callback, bailedout_size: deferred_size },
-        );
-        ConcurrentMarkingState::account_deferred_marked_bytes(
-            (*this).base.marking_state as *mut ConcurrentMarkingState,
-            BasePage::from_payload_mut(parameter as *mut rt::c_void),
-            deferred_size,
-        );
+        self.marking_state.concurrent_marking_bailout_worklist().push(ConcurrentMarkingBailoutItem {
+            parameter,
+            callback,
+            bailedout_size: deferred_size,
+        });
+        self.marking_state
+            .cast::<ConcurrentMarkingState>()
+            .account_deferred_marked_bytes(BasePage::from_payload_mut(parameter), deferred_size);
         true
     }
 }

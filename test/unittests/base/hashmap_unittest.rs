@@ -34,16 +34,16 @@ use crate::src::base::hashmap::{
     DEFAULT_HASH_MAP_CAPACITY, DefaultAllocationPolicy, HashMap,
     TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy,
 };
-use crate::src::base::logging::{check, check_eq_2, cmp_eq_impl_void, cmp_ne_impl_3, v8_fatal};
-use crate::src::copies::base::overflowing_math::{add_with_wraparound_i32, mul_with_wraparound_i32};
-use crate::test_::shared::copies::src::base::logging::cmp_eq_impl_u32;
+use crate::src::base::logging::{check, check_eq, v8_fatal};
+use crate::src::copies::base::overflowing_math::{add_with_wraparound, mul_with_wraparound_i32};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, TestSetupShouldBeSpelledSetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, get_type_id_test,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl, get_type_id_test,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -54,75 +54,68 @@ pub struct IntSet {
 
 impl IntSet {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { HashMap::destroy(&raw mut (*this).map); }
+    pub unsafe fn destroy(&self) { self.map.destroy(); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, hash: Option<unsafe fn(u32) -> u32>) {
-        (*this).hash = hash;
-        HashMap::construct(&raw mut (*this).map, DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy));
+    pub unsafe fn construct(&self, hash: Option<unsafe fn(u32) -> u32>) {
+        self.m().hash = hash;
+        self.map.construct(DEFAULT_HASH_MAP_CAPACITY, rt::zeroed!(DefaultAllocationPolicy));
     }
 
     #[inline]
-    pub unsafe fn insert(this: *mut Self, x: i32) {
+    pub unsafe fn insert(&self, x: i32) {
         // 0 corresponds to (void*)nullptr - illegal key value
-        let _cmp = cmp_ne_impl_3(0, x);
+        let _cmp = 0 != x;
         rt::check!(_cmp, v8_fatal, c"0 != x");
         let p = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup_or_insert_void(
-            &raw mut (*this).map.base,
-            &(x as usize as *mut rt::c_void),
-            rt::known((*this).hash)(x as u32),
+            &self.map,
+            Ptr::to(&mut Ptr::new(x as usize as *mut rt::c_void)),
+            rt::known(self.hash)(x as u32),
         );
         // insert is set!
         rt::check!(!p.is_null(), v8_fatal, c"(p) != nullptr");
-        let _cmp = cmp_eq_impl_void(x as usize as *mut rt::c_void, (*p).key);
-        rt::check!(_cmp, v8_fatal, c"reinterpret_cast<void*>(x) == p->key");
+        check_eq!(Ptr::new(x as usize as *mut rt::c_void), p.key, c"reinterpret_cast<void*>(x) == p->key");
         // we don't care about p->value
     }
 
     #[inline]
-    pub unsafe fn remove(this: *mut Self, x: i32) {
+    pub unsafe fn remove(&self, x: i32) {
         // 0 corresponds to (void*)nullptr - illegal key value
-        let _cmp = cmp_ne_impl_3(0, x);
+        let _cmp = 0 != x;
         rt::check!(_cmp, v8_fatal, c"0 != x");
         TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::remove_key(
-            &raw mut (*this).map.base,
-            &(x as usize as *mut rt::c_void),
-            rt::known((*this).hash)(x as u32),
+            &self.map,
+            Ptr::to(&mut Ptr::new(x as usize as *mut rt::c_void)),
+            rt::known(self.hash)(x as u32),
         );
     }
 
     #[inline]
-    pub unsafe fn present(this: *mut Self, x: i32) -> bool {
+    pub unsafe fn present(&self, x: i32) -> bool {
         let p = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::lookup(
-            &raw const (*this).map.base,
-            &(x as usize as *mut rt::c_void),
-            rt::known((*this).hash)(x as u32),
+            &self.map,
+            Ptr::to(&mut Ptr::new(x as usize as *mut rt::c_void)),
+            rt::known(self.hash)(x as u32),
         );
         if !p.is_null() {
-            let _cmp = cmp_eq_impl_void(x as usize as *mut rt::c_void, (*p).key);
-            rt::check!(_cmp, v8_fatal, c"reinterpret_cast<void*>(x) == p->key");
+            check_eq!(Ptr::new(x as usize as *mut rt::c_void), p.key, c"reinterpret_cast<void*>(x) == p->key");
         }
         !p.is_null()
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::clear(&raw mut (*this).map.base);
-    }
+    pub unsafe fn clear(&self) { TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::clear(&self.map); }
 
     #[inline]
-    pub unsafe fn occupancy(this: *const Self) -> u32 {
+    pub unsafe fn occupancy(&self) -> u32 {
         let mut count: u32 = 0;
-        let mut p =
-            TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::start(&raw const (*this).map.base);
+        let mut p = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::start(&self.map);
         while !p.is_null() {
             count = count.wrapping_add(1);
-            p = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::next(&raw const (*this).map.base, p);
+            p = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::next(&self.map, p);
         }
-        let _cmp = cmp_eq_impl_u32(
-            TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::occupancy(&raw const (*this).map.base),
-            count as f64,
-        );
+        let _cmp = TemplateHashMapImplVoidKeyEqualityMatcherDefaultAllocationPolicy::occupancy(&self.map) as f64
+            == count as f64;
         rt::check!(_cmp, v8_fatal, c"map_.occupancy() == static_cast<double>(count)");
         count
     }
@@ -130,7 +123,7 @@ impl IntSet {
 
 impl rt::Destroy for IntSet {
     #[inline(always)]
-    unsafe fn destroy(this: *mut IntSet) { IntSet::destroy(this) }
+    unsafe fn destroy(this: *mut IntSet) { IntSet::destroy(&*this) }
 }
 
 pub unsafe fn hash(key: u32) -> u32 { 23 }
@@ -139,31 +132,31 @@ pub unsafe fn collision_hash(key: u32) -> u32 { key & 3 }
 
 pub unsafe fn test_set(hash: Option<unsafe fn(u32) -> u32>, size: i32) {
     rt::object!(set = IntSet::construct(hash));
-    check_eq_2!(0, IntSet::occupancy(set), c"0u == set.occupancy()");
-    IntSet::insert(set, 1);
-    IntSet::insert(set, 2);
-    IntSet::insert(set, 3);
-    check_eq_2!(3, IntSet::occupancy(set), c"3u == set.occupancy()");
-    IntSet::insert(set, 2);
-    IntSet::insert(set, 3);
-    check_eq_2!(3, IntSet::occupancy(set), c"3u == set.occupancy()");
-    check!(IntSet::present(set, 1), c"set.Present(1)");
-    check!(IntSet::present(set, 2), c"set.Present(2)");
-    check!(IntSet::present(set, 3), c"set.Present(3)");
-    check!(!IntSet::present(set, 4), c"!set.Present(4)");
-    check_eq_2!(3, IntSet::occupancy(set), c"3u == set.occupancy()");
-    IntSet::remove(set, 1);
-    check!(!IntSet::present(set, 1), c"!set.Present(1)");
-    check!(IntSet::present(set, 2), c"set.Present(2)");
-    check!(IntSet::present(set, 3), c"set.Present(3)");
-    check_eq_2!(2, IntSet::occupancy(set), c"2u == set.occupancy()");
-    IntSet::remove(set, 3);
-    check!(!IntSet::present(set, 1), c"!set.Present(1)");
-    check!(IntSet::present(set, 2), c"set.Present(2)");
-    check!(!IntSet::present(set, 3), c"!set.Present(3)");
-    check_eq_2!(1, IntSet::occupancy(set), c"1u == set.occupancy()");
-    IntSet::clear(set);
-    check_eq_2!(0, IntSet::occupancy(set), c"0u == set.occupancy()");
+    check_eq!(0, set.occupancy(), c"0u == set.occupancy()");
+    set.insert(1);
+    set.insert(2);
+    set.insert(3);
+    check_eq!(3, set.occupancy(), c"3u == set.occupancy()");
+    set.insert(2);
+    set.insert(3);
+    check_eq!(3, set.occupancy(), c"3u == set.occupancy()");
+    check!(set.present(1), c"set.Present(1)");
+    check!(set.present(2), c"set.Present(2)");
+    check!(set.present(3), c"set.Present(3)");
+    check!(!set.present(4), c"!set.Present(4)");
+    check_eq!(3, set.occupancy(), c"3u == set.occupancy()");
+    set.remove(1);
+    check!(!set.present(1), c"!set.Present(1)");
+    check!(set.present(2), c"set.Present(2)");
+    check!(set.present(3), c"set.Present(3)");
+    check_eq!(2, set.occupancy(), c"2u == set.occupancy()");
+    set.remove(3);
+    check!(!set.present(1), c"!set.Present(1)");
+    check!(set.present(2), c"set.Present(2)");
+    check!(!set.present(3), c"!set.Present(3)");
+    check_eq!(1, set.occupancy(), c"1u == set.occupancy()");
+    set.clear();
+    check_eq!(0, set.occupancy(), c"0u == set.occupancy()");
     // Insert a long series of values.
     let start: i32 = 453;
     let factor: i32 = 13;
@@ -171,42 +164,42 @@ pub unsafe fn test_set(hash: Option<unsafe fn(u32) -> u32>, size: i32) {
     let n = size as u32;
     let mut x = start;
     for i in 0..n {
-        let _cmp = cmp_eq_impl_u32(i, IntSet::occupancy(set) as f64);
+        let _cmp = i as f64 == set.occupancy() as f64;
         rt::check!(_cmp, v8_fatal, c"i == static_cast<double>(set.occupancy())");
-        IntSet::insert(set, x);
-        x = add_with_wraparound_i32(mul_with_wraparound_i32(x, factor), offset);
+        set.insert(x);
+        x = add_with_wraparound(mul_with_wraparound_i32(x, factor), offset);
     }
-    let _cmp = cmp_eq_impl_u32(n, IntSet::occupancy(set) as f64);
+    let _cmp = n as f64 == set.occupancy() as f64;
     rt::check!(_cmp, v8_fatal, c"n == static_cast<double>(set.occupancy())");
     // Verify the same sequence of values.
     x = start;
     for _ in 0..n {
-        check!(IntSet::present(set, x), c"set.Present(x)");
-        x = add_with_wraparound_i32(mul_with_wraparound_i32(x, factor), offset);
+        check!(set.present(x), c"set.Present(x)");
+        x = add_with_wraparound(mul_with_wraparound_i32(x, factor), offset);
     }
-    let _cmp = cmp_eq_impl_u32(n, IntSet::occupancy(set) as f64);
+    let _cmp = n as f64 == set.occupancy() as f64;
     rt::check!(_cmp, v8_fatal, c"n == static_cast<double>(set.occupancy())");
     // Remove all these values.
     x = start;
     for i in 0..n {
-        let _cmp = cmp_eq_impl_u32(n.wrapping_sub(i), IntSet::occupancy(set) as f64);
+        let _cmp = n.wrapping_sub(i) as f64 == set.occupancy() as f64;
         rt::check!(_cmp, v8_fatal, c"n - i == static_cast<double>(set.occupancy())");
-        check!(IntSet::present(set, x), c"set.Present(x)");
-        IntSet::remove(set, x);
-        check!(!IntSet::present(set, x), c"!set.Present(x)");
-        x = add_with_wraparound_i32(mul_with_wraparound_i32(x, factor), offset);
+        check!(set.present(x), c"set.Present(x)");
+        set.remove(x);
+        check!(!set.present(x), c"!set.Present(x)");
+        x = add_with_wraparound(mul_with_wraparound_i32(x, factor), offset);
         // Verify the expected values are still there.
         let mut y = start;
         for j in 0..n {
             if j <= i {
-                check!(!IntSet::present(set, y), c"!set.Present(y)");
+                check!(!set.present(y), c"!set.Present(y)");
             } else {
-                check!(IntSet::present(set, y), c"set.Present(y)");
+                check!(set.present(y), c"set.Present(y)");
             }
-            y = add_with_wraparound_i32(mul_with_wraparound_i32(y, factor), offset);
+            y = add_with_wraparound(mul_with_wraparound_i32(y, factor), offset);
         }
     }
-    check_eq_2!(0, IntSet::occupancy(set), c"0u == set.occupancy()");
+    check_eq!(0, set.occupancy(), c"0u == set.occupancy()");
 }
 
 #[repr(C)]
@@ -215,60 +208,68 @@ pub struct HashmapTestHashSetTest {
     pub base: Test,
 }
 
+rt::derives!(HashmapTestHashSetTest, base: Test);
+
 impl HashmapTestHashSetTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         test_set(Some(hash), 100);
         test_set(Some(collision_hash), 50);
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"HashmapTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"HashSet".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"HashmapTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"HashSet".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/base/hashmap-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    168,
                 ))
                 .0,
-                168,
-            ))
-            .0,
+            ),
             get_type_id_test(),
             SuiteApiResolver::<Test>::get_set_up_case_or_suite(
-                c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/hashmap-unittest.cc".p(),
                 168,
             ),
             SuiteApiResolver::<Test>::get_tear_down_case_or_suite(
-                c"../../test/unittests/base/hashmap-unittest.cc".as_ptr(),
+                c"../../test/unittests/base/hashmap-unittest.cc".p(),
                 168,
             ),
-            UniquePtrHashmapTestHashSetTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrHashmapTestHashSetTest>(TestFactoryImpl::<
                     HashmapTestHashSetTest,
                 >::new_hashmap_test_hash_set_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl HashmapTestHashSetTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        Test::construct(this as *mut Test);
-        (*this).base.vptr = rt::table!(HASHMAP_TEST_HASH_SET_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        Test::construct(self);
+        self.m().vptr = Ptr::new(rt::table!(HASHMAP_TEST_HASH_SET_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { Test::destroy(this as *mut Test); }
+    pub unsafe fn destroy(&self) { Test::destroy(self); }
 }
 
 #[repr(C)]
@@ -287,14 +288,17 @@ pub static HASHMAP_TEST_HASH_SET_TEST_VTABLE: rt::Const<(rt::VTable<HashmapTestH
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: HashmapTestHashSetTestVtable {
-            destroy: HashmapTestHashSetTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                HashmapTestHashSetTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: HashmapTestHashSetTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));

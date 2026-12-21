@@ -21,6 +21,7 @@ use crate::lib::absl::strings::internal::cordz_update_tracker::{CordzUpdateTrack
 use crate::lib::absl::synchronization::mutex::Mutex;
 use crate::lib::absl::time::time::Time;
 use crate::lib::atomic::AtomicPtr;
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(not(feature = "libv8.so"))]
 /// CordzInfo tracks a profiled Cord. Each of these objects can be in two places.
@@ -36,16 +37,16 @@ use crate::lib::atomic::AtomicPtr;
 #[derive(Clone, Copy)]
 pub struct CordzInfo {
     pub base: CordzHandle,
-    pub list: *mut CordzInfoList,
+    pub list: Ptr<CordzInfoList>,
     /// ci_prev and ci_next require the global list mutex to be held.
     /// Unfortunately we can't use thread annotations such that the thread safety
     /// analysis understands that list and GlobalList() are one and the same.
-    pub ci_prev: AtomicPtr<*mut CordzInfo>,
-    pub ci_next: AtomicPtr<*mut CordzInfo>,
+    pub ci_prev: AtomicPtr<Ptr<CordzInfo>>,
+    pub ci_next: AtomicPtr<Ptr<CordzInfo>>,
     pub mutex: Mutex,
-    pub rep: *mut CordRep,
-    pub stack: [*mut rt::c_void; CordzInfo::MAX_STACK_DEPTH],
-    pub parent_stack: [*mut rt::c_void; CordzInfo::MAX_STACK_DEPTH],
+    pub rep: Ptr<CordRep>,
+    pub stack: [Ptr<rt::c_void>; CordzInfo::MAX_STACK_DEPTH],
+    pub parent_stack: [Ptr<rt::c_void>; CordzInfo::MAX_STACK_DEPTH],
     pub stack_depth: usize,
     pub parent_stack_depth: usize,
     pub method: MethodIdentifier,
@@ -55,13 +56,15 @@ pub struct CordzInfo {
     pub sampling_stride: isize,
 }
 
+rt::derives!(CordzInfo, base: CordzHandle);
+
 /// Global cordz info list. CordzInfo stores a pointer to the global list
 /// instance to harden against ODR violations.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CordzInfoList {
     pub mutex: Mutex,
-    pub head: *mut CordzInfo,
+    pub head: Ptr<CordzInfo>,
 }
 
 impl CordzInfo {
@@ -94,9 +97,9 @@ impl CordzInfo {
     ///     x = y;
     ///   }
     #[inline(always)]
-    pub unsafe fn maybe_track_cord(cord: *mut InlineData, src: *const InlineData, method: MethodIdentifier) {
+    pub unsafe fn maybe_track_cord(cord: Ptr<InlineData>, src: Ptr<InlineData>, method: MethodIdentifier) {
         if InlineData::is_either_profiled(*cord, *src) {
-            maybe_track_cord_impl(cord, src, method);
+            maybe_track_cord_impl(cord.raw(), src.raw(), method);
         }
     }
 }

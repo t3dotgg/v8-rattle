@@ -18,28 +18,28 @@ use crate::experimental::redline::core_::selection::{ParamSpec, ParamSpecType};
 use crate::experimental::redline::engine::crash::CrashSignature;
 use crate::experimental::redline::exec::process_run::{ProcessResult, run_process};
 use crate::experimental::redline::exec::target_options::TargetOptions;
-use crate::experimental::redline::fast::ast::{ExpressionStatement, Node, Statement};
+use crate::experimental::redline::fast::ast::{ExpressionStatement, Statement};
 use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parser};
 use crate::experimental::redline::fast::printer::{PrintOptions, print};
 use crate::experimental::redline::fast::tree::Tree;
-use crate::include::v8_maybe::{Dtor, NewWithZone};
+use crate::include::v8_maybe::NewWithZone;
 use crate::lib::algorithm::{clamp, none_of};
-use crate::lib::functional::function_2;
+use crate::lib::functional::function_3;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::eq_wrap_iter;
 use crate::lib::memory::{
-    Delete, NewWithData, allocator, default_delete, eq_unique_ptr, make_unique, make_unique_with_args_move, unique_ptr,
+    NewWithData, allocator, default_delete, eq_unique_ptr, make_unique, make_unique_with_args_3, unique_ptr,
 };
 use crate::lib::string::{
     add_str, add_str_copy, add_string, add_string_copy, add_string_string, add_string_string_copy, string,
 };
 use crate::lib::string_view::{eq, string_view};
-use crate::lib::utility::pair;
-use crate::lib::vector::{VectorStringPairJsonValue, VectorStringPairString, vector};
+use crate::lib::vector::{VectorStringPairString, vector};
 use crate::src::copies::lib::istream::shr;
 use crate::src::copies::lib::sstream::istringstream;
 use crate::third_party::libc__::src::src::string::{to_string, to_string_usize};
+use rt::{Place as _, Ptr, Text as _};
 
 // Crash amplification (DESIGN.md 5.8). Some crashes do not reproduce in a
 // fresh target because they depend on timing: a profiler signal, a concurrent
@@ -75,37 +75,37 @@ pub struct AmplifyRequest {
     /// the longest execution seen for this program
     pub exec_time_us: usize,
     /// optional: true when the fuzzer stops
-    pub stopping: function_2<bool>,
+    pub stopping: function_3<bool>,
 }
 
 impl AmplifyRequest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TargetOptions::construct(&raw mut (*this).target);
-        (*this).program = string::new();
-        (*this).prelude = string::new();
-        (*this).script_path = string::new();
-        (*this).signature = CrashSignature::new();
-        (*this).stderr_text = string::new();
-        (*this).exec_time_us = 0;
-        (*this).stopping = function_2::new();
+    pub unsafe fn construct(&self) {
+        self.target.construct();
+        self.m().program = string::new();
+        self.m().prelude = string::new();
+        self.m().script_path = string::new();
+        self.m().signature = CrashSignature::new();
+        self.m().stderr_text = string::new();
+        self.m().exec_time_us = 0;
+        self.m().stopping = function_3::<bool>::new();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        function_2::destroy(&raw mut (*this).stopping);
-        string::destroy(&raw mut (*this).stderr_text);
-        CrashSignature::destroy(&raw mut (*this).signature);
-        string::destroy(&raw mut (*this).script_path);
-        string::destroy(&raw mut (*this).prelude);
-        string::destroy(&raw mut (*this).program);
-        TargetOptions::destroy(&raw mut (*this).target);
+    pub unsafe fn destroy(&self) {
+        self.stopping.destroy();
+        self.stderr_text.destroy();
+        self.signature.destroy();
+        self.script_path.destroy();
+        self.prelude.destroy();
+        self.program.destroy();
+        self.target.destroy();
     }
 }
 
 impl rt::Destroy for AmplifyRequest {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AmplifyRequest) { AmplifyRequest::destroy(this) }
+    unsafe fn destroy(this: *mut AmplifyRequest) { AmplifyRequest::destroy(&*this) }
 }
 
 #[repr(C)]
@@ -145,60 +145,60 @@ impl AmplifyResult {
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        (*this).amplified = (*other).amplified;
-        string::assign_move(&raw mut (*this).args, &raw mut (*other).args);
-        (*this).hits = (*other).hits;
-        (*this).processes = (*other).processes;
-        (*this).total_processes = (*other).total_processes;
-        (*this).time_sec = (*other).time_sec;
-        string::assign_move(&raw mut (*this).note, &raw mut (*other).note);
-        string::assign_move(&raw mut (*this).program, &raw mut (*other).program);
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.m().amplified = other.amplified;
+        self.args.assign_move(other.args.p());
+        self.m().hits = other.hits;
+        self.m().processes = other.processes;
+        self.m().total_processes = other.total_processes;
+        self.m().time_sec = other.time_sec;
+        self.note.assign_move(other.note.p());
+        self.program.assign_move(other.program.p());
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).program);
-        string::destroy(&raw mut (*this).note);
-        string::destroy(&raw mut (*this).args);
+    pub unsafe fn destroy(&self) {
+        self.program.destroy();
+        self.note.destroy();
+        self.args.destroy();
     }
 }
 
 impl rt::Destroy for AmplifyResult {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AmplifyResult) { AmplifyResult::destroy(this) }
+    unsafe fn destroy(this: *mut AmplifyResult) { AmplifyResult::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AmplifyStrategy {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl AmplifyStrategy {
     #[inline]
-    pub unsafe fn new() -> Self { Self { vptr: rt::table!(AMPLIFY_STRATEGY_VTABLE) } }
+    pub unsafe fn new() -> Self { Self { vptr: Ptr::new(rt::table!(AMPLIFY_STRATEGY_VTABLE)) } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const AmplifyStrategyVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<AmplifyStrategyVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
-    pub unsafe fn amplify(ret: *mut AmplifyResult, this: *mut Self, request: *const AmplifyRequest, rng: *mut Random) {
-        ((**(this as *const *const AmplifyStrategyVtable)).amplify)(ret, this, request, rng)
+    pub unsafe fn amplify(&self, ret: Ptr<AmplifyResult>, request: Ptr<AmplifyRequest>, rng: Ptr<Random>) {
+        ((*self.p().cast::<Ptr<AmplifyStrategyVtable>>()).amplify)(ret.raw(), self.p().raw(), request.raw(), rng.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_per_signature(this: *const Self) -> i32 {
-        ((**(this as *const *const AmplifyStrategyVtable)).per_signature)(this)
+    pub unsafe fn dyn_per_signature(&self) -> i32 {
+        ((*self.p().cast::<Ptr<AmplifyStrategyVtable>>()).per_signature)(self.p().raw())
     }
 
     /// How many times the step may run for one signature in one session.
     #[inline]
-    pub unsafe fn per_signature(this: *const Self) -> i32 { 1 }
+    pub unsafe fn per_signature(&self) -> i32 { 1 }
 }
 
 #[repr(C)]
@@ -216,19 +216,17 @@ pub static AMPLIFY_STRATEGY_VTABLE: rt::Const<(rt::VTable<AmplifyStrategyVtable>
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AmplifyStrategyVtable {
-        destroy: AmplifyStrategy::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AmplifyStrategy::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
         name: |p0| rt::pure_virtual(),
         amplify: |p0, p1, p2, p3| rt::pure_virtual(),
         params: |p0, p1| rt::pure_virtual(),
-        per_signature: AmplifyStrategy::per_signature,
+        per_signature: |p0| unsafe { (*p0).per_signature() },
     },
 },));
-
-rt::forward!(AmplifyStrategy as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// Name, parameters and documentation of every strategy, for --help-config.
 #[repr(C)]
@@ -241,31 +239,30 @@ pub struct AmplifyStrategyInfo {
 
 impl AmplifyStrategyInfo {
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self { name: (*other).name, doc: (*other).doc, params: vector::new_copy(&raw const (*other).params) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { name: other.name, doc: other.doc, params: vector::new_copy(other.params.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy(&raw mut (*this).params); }
+    pub unsafe fn destroy(&self) { self.params.destroy(); }
 }
 
-rt::forward!(AmplifyStrategyInfo as NewWithZone<*const AmplifyStrategyInfo, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(AmplifyStrategyInfo as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(AmplifyStrategyInfo as NewWithZone<Ptr<AmplifyStrategyInfo>, false, (), (), (), false>: new(other: Ptr<AmplifyStrategyInfo>) -> Self = Self::new_copy);
 
 impl rt::Destroy for AmplifyStrategyInfo {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AmplifyStrategyInfo) { AmplifyStrategyInfo::destroy(this) }
+    unsafe fn destroy(this: *mut AmplifyStrategyInfo) { AmplifyStrategyInfo::destroy(&*this) }
 }
 
 pub static LOG: rt::Const<[i8; 8]> = rt::Const::new(rt::chars(b"amplify"));
 
-pub unsafe fn split_args(ret: *mut vector<string, allocator<string>>, text: *const string) {
-    *ret = vector::new();
+pub unsafe fn split_args(ret: Ptr<vector<string, allocator<string>>>, text: Ptr<string>) {
+    *ret.m() = vector::new();
     let _out = rt::guard(ret);
     rt::object!(stream = istringstream::construct_copy(text, ios_base::IN));
     rt::scoped!(string, piece = string::new());
-    while ios::to_bool(rt::virtual_base_const::<istream, ios>(shr(stream as *mut istream, &raw mut piece), -3)) {
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const piece);
+    while rt::virtual_base::<istream, ios>(shr(stream.cast(), piece.p()), -3).to_bool() {
+        ret.push_back_copy_3(piece.p());
     }
     core::mem::forget(_out);
 }
@@ -283,63 +280,58 @@ impl Rule {
     pub unsafe fn new() -> Self { Self { frames: vector::new(), args: string::new() } }
 
     #[inline]
-    pub unsafe fn new_copy(other: *const Self) -> Self {
-        Self {
-            frames: vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*other).frames),
-            args: string::new_copy(&raw const (*other).args),
-        }
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
+        Self { frames: vector::new_move(other.frames.p()), args: string::new_move(other.args.p()) }
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
-        Self { frames: vector::new_move(&raw mut (*other).frames), args: string::new_move(&raw mut (*other).args) }
+    pub unsafe fn new_copy(other: Ptr<Self>) -> Self {
+        Self { frames: vector::new_copy_vector(other.frames.p()), args: string::new_copy(other.args.p()) }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).args);
-        vector::destroy_2(&raw mut (*this).frames);
+    pub unsafe fn destroy(&self) {
+        self.args.destroy();
+        self.frames.destroy_2();
     }
 }
 
-rt::forward!(Rule as NewWithZone<*const Rule, (), false, (), (), false>: new(other: *const Self) -> Self = Self::new_copy);
-rt::forward!(Rule as NewWithZone<*mut Rule, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(Rule as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::forward!(Rule as NewWithZone<Ptr<Rule>, false, (), (), (), false>: new(other: Ptr<Rule>) -> Self = Self::new_copy);
 
 impl rt::Destroy for Rule {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Rule) { Rule::destroy(this) }
+    unsafe fn destroy(this: *mut Rule) { Rule::destroy(&*this) }
 }
 
-pub unsafe fn default_rules(ret: *mut vector<Rule, allocator<Rule>>) {
-    *ret = {
+pub unsafe fn default_rules(ret: Ptr<vector<Rule, allocator<Rule>>>) {
+    *ret.m() = {
         vector::from_initializer_list_initializer_list(initializer_list::<Rule>::of(
             &rt::scoped([
                 Rule {
                     frames: vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
                         &rt::scoped([
-                            string::with_value(c"HandleProfilerSignal".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_value(c"CpuSampler".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_value(c"TickSample".as_ptr(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"HandleProfilerSignal".p(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"CpuSampler".p(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"TickSample".p(), rt::zeroed!(allocator<i8>)),
                         ])
                         .0,
                     )),
                     args: string::with_value(
-                        c"--cpu-profiler --cpu-profiler-sampling-interval=10".as_ptr(),
+                        c"--cpu-profiler --cpu-profiler-sampling-interval=10".p(),
                         rt::zeroed!(allocator<i8>),
                     ),
                 },
                 Rule {
                     frames: vector::from_initializer_list_initializer_list(initializer_list::<string>::of(
                         &rt::scoped([
-                            string::with_value(c"MarkCompactCollector".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_value(c"Scavenger".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_value(c"ConcurrentMarking".as_ptr(), rt::zeroed!(allocator<i8>)),
-                            string::with_value(c"Sweeper".as_ptr(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"MarkCompactCollector".p(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"Scavenger".p(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"ConcurrentMarking".p(), rt::zeroed!(allocator<i8>)),
+                            string::with_value(c"Sweeper".p(), rt::zeroed!(allocator<i8>)),
                         ])
                         .0,
                     )),
-                    args: string::with_value(c"--stress-compaction".as_ptr(), rt::zeroed!(allocator<i8>)),
+                    args: string::with_value(c"--stress-compaction".p(), rt::zeroed!(allocator<i8>)),
                 },
             ])
             .0,
@@ -347,87 +339,70 @@ pub unsafe fn default_rules(ret: *mut vector<Rule, allocator<Rule>>) {
     };
 }
 
-pub unsafe fn rules_json(ret: *mut string, rules: *const vector<Rule, allocator<Rule>>) {
-    rt::scoped!(string, out = string::with_value(c"[".as_ptr(), rt::zeroed!(allocator<i8>)));
+pub unsafe fn rules_json(ret: Ptr<string>, rules: Ptr<vector<Rule, allocator<Rule>>>) {
+    rt::scoped!(string, out = string::with_value(c"[".p(), rt::zeroed!(allocator<i8>)));
     let mut i: usize = 0;
-    while i < vector::size(rules) {
+    while i < rules.size() {
         {
             rt::scoped!(JsonObject, o = JsonObject::new());
-            JsonObject::add_array_string(
-                &raw mut o,
-                string_view::of(c"frames"),
-                &raw const (*vector::index(rules, i)).frames,
-            );
-            JsonObject::add(
-                &raw mut o,
-                string_view::of(c"args"),
-                string::to_basic_string_view(&raw const (*vector::index(rules, i)).args),
-            );
-            {
-                rt::temp!(t, string);
-                rt::temp!(t_2, string);
-                add_str(t_2.p(), if i > 0 { c",".as_ptr() } else { rt::EMPTY.as_ptr() }, {
-                    JsonObject::to_string(t.p(), &raw const o);
+            o.add_array_string(string_view::of(c"frames"), rules.index(i).frames.p());
+            o.add(string_view::of(c"args"), rules.index(i).args.to_basic_string_view());
+            rt::temp!(t, string);
+            rt::object!(
+                string,
+                t_2 = add_str(if i > 0 { c",".p() } else { Ptr::new(rt::EMPTY.as_ptr()) }, {
+                    o.to_string(t.p());
                     t.live()
-                });
-                string::add_assign(&raw mut out, t_2.live());
-            }
+                })
+            );
+            out.add_assign(t_2);
         }
         i += 1;
     }
-    add_string_copy(ret, &raw const out, c"]".as_ptr());
+    add_string_copy(ret, out.p(), c"]".p());
 }
 
 /// The session's flags with a new --random-seed (appended if absent), then
 /// the candidate's flags, then --stress-runs.
 pub unsafe fn process_args(
-    ret: *mut vector<string, allocator<string>>,
-    base: *const vector<string, allocator<string>>,
-    extra: *const string,
+    ret: Ptr<vector<string, allocator<string>>>,
+    base: Ptr<vector<string, allocator<string>>>,
+    extra: Ptr<string>,
     stress_runs: i32,
-    rng: *mut Random,
+    rng: Ptr<Random>,
 ) {
     let mut seed = rt::room!(string);
     {
         rt::temp!(t, string);
-        add_str(&raw mut seed, c"--random-seed=".as_ptr(), {
-            to_string_usize(t.p(), 1usize.wrapping_add(Random::index(rng, 2000000000)));
-            t.live()
-        });
+        to_string_usize(t.p().raw(), 1usize.wrapping_add(rng.index(2000000000)));
+        add_str(seed.p(), c"--random-seed=".p(), t.live());
     }
-    let _seed = rt::guard(&raw mut seed);
-    *ret = vector::new();
+    let _seed = rt::guard(seed.p());
+    *ret.m() = vector::new();
     let _args = rt::guard(ret);
     let mut seeded = false;
-    for arg in rt::each(vector::begin(base).__i, vector::end(base).__i) {
-        if string::starts_with_str(arg, c"--random-seed=".as_ptr())
-            || string::starts_with_str(arg, c"--random_seed=".as_ptr())
-        {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const seed);
+    for arg in rt::each(base.begin().__i, base.end().__i) {
+        if arg.starts_with_str(c"--random-seed=".p()) || arg.starts_with_str(c"--random_seed=".p()) {
+            ret.push_back_copy_3(seed.p());
             seeded = true;
-        } else if !string::starts_with_str(arg, c"--stress-runs=".as_ptr())
-            && !string::starts_with_str(arg, c"--stress_runs=".as_ptr())
-        {
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, arg);
+        } else if !arg.starts_with_str(c"--stress-runs=".p()) && !arg.starts_with_str(c"--stress_runs=".p()) {
+            ret.push_back_copy_3(arg);
         }
     }
     if !seeded {
-        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(ret, &raw const seed);
+        ret.push_back_copy_3(seed.p());
     }
     {
         rt::object!(vector<string, allocator<string>>, range = split_args(extra));
-        for arg in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-            vector::<string, allocator<string>>::push_back_string_basic_string(ret, arg);
+        for arg in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+            ret.push_back(arg);
         }
     }
     {
         rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        add_str(t_2.p(), c"--stress-runs=".as_ptr(), {
-            to_string(t.p(), stress_runs);
-            t.live()
-        });
-        vector::<string, allocator<string>>::push_back_string_basic_string(ret, t_2.live());
+        to_string(t.p().raw(), stress_runs);
+        rt::object!(string, t_2 = add_str(c"--stress-runs=".p(), t.live()));
+        ret.push_back(t_2);
     }
     core::mem::forget(_args);
 }
@@ -438,40 +413,38 @@ pub struct NoneStrategy {
     pub base: AmplifyStrategy,
 }
 
+rt::derives!(NoneStrategy, base: AmplifyStrategy);
+
 impl NoneStrategy {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: AmplifyStrategy::new() };
-        this.base.vptr = rt::table!(NONE_STRATEGY_VTABLE);
+        this.vptr = Ptr::new(rt::table!(NONE_STRATEGY_VTABLE));
         this
     }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const NoneStrategyVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<NoneStrategyVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { AmplifyStrategy::destroy(this as *mut AmplifyStrategy); }
-}
-
-rt::forward!(NoneStrategy as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
-
-impl NoneStrategy {
-    #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"none") }
+    pub unsafe fn destroy(&self) { AmplifyStrategy::destroy(self); }
 
     #[inline]
-    pub unsafe fn amplify(ret: *mut AmplifyResult, this: *mut Self, p1: *const AmplifyRequest, p2: *mut Random) {
-        *ret = AmplifyResult::new();
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"none") }
+
+    #[inline]
+    pub unsafe fn amplify(&self, ret: Ptr<AmplifyResult>, p1: Ptr<AmplifyRequest>, p2: Ptr<Random>) {
+        *ret.m() = AmplifyResult::new();
         let _r = rt::guard(ret);
-        string::assign_str_2(&raw mut (*ret).note, c"amplify strategy none".as_ptr());
+        ret.note.assign_str_2(c"amplify strategy none".p());
         core::mem::forget(_r);
     }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) { *ret = JsonObject::new(); }
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) { *ret.m() = JsonObject::new(); }
 
     #[inline]
-    pub unsafe fn per_signature(this: *const Self) -> i32 { 0 }
+    pub unsafe fn per_signature(&self) -> i32 { 0 }
 }
 
 #[repr(C)]
@@ -489,15 +462,15 @@ pub static NONE_STRATEGY_VTABLE: rt::Const<(rt::VTable<NoneStrategyVtable>,)> = 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: NoneStrategyVtable {
-        destroy: NoneStrategy::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            NoneStrategy::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: NoneStrategy::name,
-        amplify: NoneStrategy::amplify,
-        params: NoneStrategy::params,
-        per_signature: NoneStrategy::per_signature,
+        name: |p0| unsafe { (*p0).name() },
+        amplify: |p0, p1, p2, p3| unsafe { (*p1).amplify(Ptr::new(p0), Ptr::new(p2), Ptr::new(p3)) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
+        per_signature: |p0| unsafe { (*p0).per_signature() },
     },
 },));
 
@@ -508,18 +481,18 @@ pub struct FlagsStrategy {
     pub s: FlagsStrategySettings,
 }
 
+rt::derives!(FlagsStrategy, base: AmplifyStrategy);
+
 impl FlagsStrategy {
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const FlagsStrategyVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<FlagsStrategyVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        FlagsStrategySettings::destroy(&raw mut (*this).s);
-        AmplifyStrategy::destroy(this as *mut AmplifyStrategy);
+    pub unsafe fn destroy(&self) {
+        self.s.destroy();
+        AmplifyStrategy::destroy(self);
     }
 }
-
-rt::forward!(FlagsStrategy as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -537,7 +510,7 @@ pub struct FlagsStrategySettings {
 
 impl rt::Destroy for FlagsStrategySettings {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FlagsStrategySettings) { FlagsStrategySettings::destroy(this) }
+    unsafe fn destroy(this: *mut FlagsStrategySettings) { FlagsStrategySettings::destroy(&*this) }
 }
 
 impl FlagsStrategySettings {
@@ -554,33 +527,33 @@ impl FlagsStrategySettings {
             wrap: true,
             rules: rt::zeroed!(vector<Rule, allocator<Rule>>),
         };
-        default_rules(&raw mut this.rules);
+        default_rules(this.rules.p());
         this
     }
 
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            budget_sec: (*other).budget_sec,
-            processes: (*other).processes,
-            min_hits: (*other).min_hits,
-            loop_time_sec: (*other).loop_time_sec,
-            max_loops: (*other).max_loops,
-            run_timeout_sec: (*other).run_timeout_sec,
-            per_signature: (*other).per_signature,
-            wrap: (*other).wrap,
-            rules: vector::new_move(&raw mut (*other).rules),
+            budget_sec: other.budget_sec,
+            processes: other.processes,
+            min_hits: other.min_hits,
+            loop_time_sec: other.loop_time_sec,
+            max_loops: other.max_loops,
+            run_timeout_sec: other.run_timeout_sec,
+            per_signature: other.per_signature,
+            wrap: other.wrap,
+            rules: vector::new_move(other.rules.p()),
         }
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { vector::destroy_2(&raw mut (*this).rules); }
+    pub unsafe fn destroy(&self) { self.rules.destroy_2(); }
 }
 
 impl FlagsStrategy {
     #[inline]
-    pub unsafe fn specs(ret: *mut vector<ParamSpec, allocator<ParamSpec>>) {
-        *ret = vector::from_initializer_list(initializer_list::of(&[
+    pub unsafe fn specs(ret: Ptr<vector<ParamSpec, allocator<ParamSpec>>>) {
+        *ret.m() = vector::from_initializer_list(initializer_list::of(&[
             ParamSpec {
                 name: string_view::of(c"budget_sec"),
                 type_: ParamSpecType::Number,
@@ -641,221 +614,156 @@ impl FlagsStrategy {
     }
 
     #[inline]
-    pub unsafe fn read(params: *const JsonValue, s: *mut FlagsStrategySettings, error: *mut string) -> bool {
-        if !JsonValue::is_null(params) && !JsonValue::is_object(params) {
-            string::assign_str_2(error, c"amplify.params must be an object".as_ptr());
+    pub unsafe fn read(params: Ptr<JsonValue>, s: Ptr<FlagsStrategySettings>, error: Ptr<string>) -> bool {
+        if !(*params).is_null() && !params.is_object() {
+            error.assign_str_2(c"amplify.params must be an object".p());
             return false;
         }
-        if JsonValue::is_object(params) {
-            let range = JsonValue::as_object(params);
-            let mut begin = VectorStringPairJsonValue::begin(range);
-            let end = VectorStringPairJsonValue::end(range);
-            while !eq_wrap_iter_wrap_iter(begin, end) {
+        if params.is_object() {
+            let range = params.as_object();
+            let begin = range.begin();
+            let end = range.end();
+            while !eq_wrap_iter(begin, end) {
                 {
                     let parts = begin.deref();
-                    let key = &raw const (*parts).first;
-                    let mut specs = rt::room!(vector<ParamSpec, allocator<ParamSpec>>);
-                    Self::specs(&raw mut specs);
-                    let _specs = rt::guard(&raw mut specs);
-                    if none_of(
-                        vector::begin(&raw const specs),
-                        vector::end(&raw const specs),
-                        move |p: *const ParamSpec| eq((*p).name, string::to_basic_string_view(key)),
-                    ) {
+                    let key = parts.first.p();
+                    rt::object!(vector<ParamSpec, allocator<ParamSpec>>, mut specs = Self::specs());
+                    if none_of(specs.begin(), specs.end(), move |p: Ptr<ParamSpec>| {
+                        eq(p.name, key.to_basic_string_view())
+                    }) {
                         {
-                            rt::temp!(t, string);
-                            rt::temp!(t_2, string);
-                            add_string(
-                                t_2.p(),
-                                {
-                                    add_str_copy(t.p(), c"unknown amplify param \"".as_ptr(), key);
-                                    t.live()
-                                },
-                                c"\" for strategy flags".as_ptr(),
-                            );
-                            string::assign_move(error, t_2.live());
+                            rt::object!(string, t = add_str_copy(c"unknown amplify param \"".p(), key));
+                            rt::object!(string, t_2 = add_string(t, c"\" for strategy flags".p()));
+                            error.assign_move(t_2);
                         }
                         return false;
                     }
                 }
-                __wrap_iter::<*const pair<string, JsonValue>>::inc(&raw mut begin);
+                begin.inc();
             }
         }
-        (*s).budget_sec = JsonValue::get_number(params, string_view::of(c"budget_sec"), (*s).budget_sec);
-        (*s).processes = JsonValue::get_int(params, string_view::of(c"processes"), (*s).processes as isize) as i32;
-        (*s).min_hits = JsonValue::get_int(params, string_view::of(c"min_hits"), (*s).min_hits as isize) as i32;
-        (*s).loop_time_sec = JsonValue::get_number(params, string_view::of(c"loop_time_sec"), (*s).loop_time_sec);
-        (*s).max_loops = JsonValue::get_int(params, string_view::of(c"max_loops"), (*s).max_loops as isize) as i32;
-        (*s).run_timeout_sec = JsonValue::get_number(params, string_view::of(c"run_timeout_sec"), (*s).run_timeout_sec);
-        (*s).per_signature =
-            JsonValue::get_int(params, string_view::of(c"per_signature"), (*s).per_signature as isize) as i32;
-        (*s).wrap = JsonValue::get_bool(params, string_view::of(c"wrap"), (*s).wrap);
-        let rules = JsonValue::get(params, string_view::of(c"rules"));
-        if !JsonValue::is_null(rules) {
-            if !JsonValue::is_array(rules) {
-                string::assign_str_2(error, c"amplify.params.rules must be a list".as_ptr());
+        s.m().budget_sec = params.get_number(string_view::of(c"budget_sec"), s.budget_sec);
+        s.m().processes = params.get_int(string_view::of(c"processes"), s.processes as isize) as i32;
+        s.m().min_hits = params.get_int(string_view::of(c"min_hits"), s.min_hits as isize) as i32;
+        s.m().loop_time_sec = params.get_number(string_view::of(c"loop_time_sec"), s.loop_time_sec);
+        s.m().max_loops = params.get_int(string_view::of(c"max_loops"), s.max_loops as isize) as i32;
+        s.m().run_timeout_sec = params.get_number(string_view::of(c"run_timeout_sec"), s.run_timeout_sec);
+        s.m().per_signature = params.get_int(string_view::of(c"per_signature"), s.per_signature as isize) as i32;
+        s.m().wrap = params.get_bool(string_view::of(c"wrap"), s.wrap);
+        let rules = params.get(string_view::of(c"rules"));
+        if !(*rules).is_null() {
+            if !rules.is_array() {
+                error.assign_str_2(c"amplify.params.rules must be a list".p());
                 return false;
             }
-            vector::clear_2(&raw mut (*s).rules);
-            let range = JsonValue::as_array(rules);
-            for rule in rt::each(vector::begin(range).__i, vector::end(range).__i) {
-                if !JsonValue::is_object(rule) || !JsonValue::is_array(JsonValue::get(rule, string_view::of(c"frames")))
-                {
-                    string::assign_str_2(
-                        error,
-                        c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
-                    );
+            s.rules.clear_2();
+            let range = rules.as_array();
+            for rule in rt::each(range.begin().__i, range.end().__i) {
+                if !rule.is_object() || !rule.get(string_view::of(c"frames")).is_array() {
+                    error.assign_str_2(c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".p());
                     return false;
                 }
                 rt::scoped!(Rule, r = Rule::new());
                 {
-                    rt::temp!(t, string);
-                    JsonValue::get_string(
-                        t.p(),
-                        rule,
-                        string_view::of(c"args"),
-                        string_view { __data: rt::EMPTY.as_ptr(), __size: 0, _of: PhantomData },
+                    rt::object!(
+                        string,
+                        t = rule.get_string(
+                            string_view::of(c"args"),
+                            string_view { __data: Ptr::new(rt::EMPTY.as_ptr()), __size: 0, _of: PhantomData }
+                        )
                     );
-                    string::assign_move(&raw mut r.args, t.live());
+                    r.args.assign_move(t);
                 }
-                let range_2 = JsonValue::as_array(JsonValue::get(rule, string_view::of(c"frames")));
-                for frame in rt::each(vector::begin(range_2).__i, vector::end(range_2).__i) {
-                    if JsonValue::is_string(frame) && !string::empty(JsonValue::as_string(frame)) {
-                        vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-                            &raw mut r.frames,
-                            JsonValue::as_string(frame),
-                        );
+                let range_2 = rule.get(string_view::of(c"frames")).as_array();
+                for frame in rt::each(range_2.begin().__i, range_2.end().__i) {
+                    if frame.is_string() && !frame.as_string().empty() {
+                        r.frames.push_back_copy_3(frame.as_string());
                     }
                 }
-                if vector::<string, allocator<string>>::empty_string(&raw const r.frames)
-                    || string::empty(&raw const r.args)
-                {
-                    string::assign_str_2(
-                        error,
-                        c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".as_ptr(),
-                    );
+                if r.frames.empty() || r.args.empty() {
+                    error.assign_str_2(c"every amplify rule needs \"frames\" (non-empty strings) and \"args\"".p());
                     return false;
                 }
-                vector::push_back_move_5(&raw mut (*s).rules, &raw mut r);
+                s.rules.push_back_move_2(r.p());
             }
         }
-        if (*s).budget_sec <= 0.0
-            || (*s).processes < 1
-            || (*s).min_hits < 1
-            || (*s).min_hits > (*s).processes
-            || (*s).loop_time_sec <= 0.0
-            || (*s).max_loops < 2
-            || (*s).run_timeout_sec <= 0.0
-            || (*s).per_signature < 0
+        if s.budget_sec <= 0.0
+            || s.processes < 1
+            || s.min_hits < 1
+            || s.min_hits > s.processes
+            || s.loop_time_sec <= 0.0
+            || s.max_loops < 2
+            || s.run_timeout_sec <= 0.0
+            || s.per_signature < 0
         {
-            string::assign_str_2(error, c"amplify flags: need budget_sec > 0, 1 <= min_hits <= processes, loop_time_sec > 0, max_loops >= 2, run_timeout_sec > 0, per_signature >= 0".as_ptr());
+            error.assign_str_2(c"amplify flags: need budget_sec > 0, 1 <= min_hits <= processes, loop_time_sec > 0, max_loops >= 2, run_timeout_sec > 0, per_signature >= 0".p());
             return false;
         }
         true
     }
 
     #[inline]
-    pub unsafe fn new(settings: *mut FlagsStrategySettings) -> Self {
+    pub unsafe fn new(settings: Ptr<FlagsStrategySettings>) -> Self {
         let mut this = Self { base: AmplifyStrategy::new(), s: FlagsStrategySettings::new_move(settings) };
-        this.base.vptr = rt::table!(FLAGS_STRATEGY_VTABLE);
+        this.vptr = Ptr::new(rt::table!(FLAGS_STRATEGY_VTABLE));
         this
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> string_view { string_view::of(c"flags") }
+    pub unsafe fn name(&self) -> string_view { string_view::of(c"flags") }
 
     #[inline]
-    pub unsafe fn per_signature(this: *const Self) -> i32 { (*this).s.per_signature }
+    pub unsafe fn per_signature(&self) -> i32 { self.s.per_signature }
 
     #[inline]
-    pub unsafe fn params(ret: *mut JsonObject, this: *const Self) {
-        *ret = JsonObject::new();
+    pub unsafe fn params(&self, ret: Ptr<JsonObject>) {
+        *ret.m() = JsonObject::new();
         let _o = rt::guard(ret);
-        JsonObject::add_i32(
-            JsonObject::add_i32(
-                JsonObject::add_f64(ret, string_view::of(c"budget_sec"), (*this).s.budget_sec),
-                string_view::of(c"processes"),
-                (*this).s.processes,
-            ),
-            string_view::of(c"min_hits"),
-            (*this).s.min_hits,
-        );
-        JsonObject::add_i32(
-            JsonObject::add_f64(ret, string_view::of(c"loop_time_sec"), (*this).s.loop_time_sec),
-            string_view::of(c"max_loops"),
-            (*this).s.max_loops,
-        );
-        JsonObject::add_i32(
-            JsonObject::add_f64(ret, string_view::of(c"run_timeout_sec"), (*this).s.run_timeout_sec),
-            string_view::of(c"per_signature"),
-            (*this).s.per_signature,
-        );
-        JsonObject::add_bool(ret, string_view::of(c"wrap"), (*this).s.wrap);
+        (*(*(*ret).add_f64(string_view::of(c"budget_sec"), self.s.budget_sec))
+            .add_i32(string_view::of(c"processes"), self.s.processes))
+        .add_i32(string_view::of(c"min_hits"), self.s.min_hits);
+        (*(*ret).add_f64(string_view::of(c"loop_time_sec"), self.s.loop_time_sec))
+            .add_i32(string_view::of(c"max_loops"), self.s.max_loops);
+        (*(*ret).add_f64(string_view::of(c"run_timeout_sec"), self.s.run_timeout_sec))
+            .add_i32(string_view::of(c"per_signature"), self.s.per_signature);
+        (*ret).add_bool(string_view::of(c"wrap"), self.s.wrap);
         {
-            rt::temp!(t, string);
-            JsonObject::add_raw(
-                ret,
-                string_view::of(c"rules"),
-                string::to_basic_string_view({
-                    rules_json(t.p(), &raw const (*this).s.rules);
-                    t.live()
-                }),
-            );
+            let a = string_view::of(c"rules");
+            rt::object!(string, t = rules_json(self.s.rules.p()));
+            ret.add_raw(a, t.to_basic_string_view());
         }
         core::mem::forget(_o);
     }
 
     #[inline]
-    pub unsafe fn amplify(ret: *mut AmplifyResult, this: *mut Self, request: *const AmplifyRequest, rng: *mut Random) {
-        *ret = AmplifyResult::new();
+    pub unsafe fn amplify(&self, ret: Ptr<AmplifyResult>, request: Ptr<AmplifyRequest>, rng: Ptr<Random>) {
+        *ret.m() = AmplifyResult::new();
         let _result = rt::guard(ret);
         let clock = Stopwatch::new();
-        let timeout_us: usize = rt::f64_to_usize((*this).s.run_timeout_sec * 1e6);
-        rt::object!(VectorStringPairString, env = TargetOptions::plain_environment(&raw const (*request).target));
-        let write = move |program: *const string| -> bool {
+        let timeout_us: usize = rt::f64_to_usize(self.s.run_timeout_sec * 1e6);
+        rt::object!(VectorStringPairString, env = request.target.plain_environment());
+        let write = move |program: Ptr<string>| -> bool {
             let mut script = rt::room!(string);
-            {
-                rt::temp!(t, string);
-                if string::empty(&raw const (*request).prelude) {
-                    script = string::new_copy(program);
-                } else {
-                    add_string_copy(t.p(), &raw const (*request).prelude, c"\n".as_ptr());
-                    add_string_string_copy(&raw mut script, t.live(), program);
-                }
+            if request.prelude.empty() {
+                script = string::new_copy(program);
+            } else {
+                rt::object!(string, t = add_string_copy(request.prelude.p(), c"\n".p()));
+                add_string_string_copy(script.p(), t, program);
             }
-            let _script = rt::guard(&raw mut script);
+            let _script = rt::guard(script.p());
             rt::scoped!(string, write_error = string::new());
-            if !write_string_to_file(
-                &raw const (*request).script_path,
-                string::to_basic_string_view(&raw const script),
-                &raw mut write_error,
-            ) {
+            if !write_string_to_file(request.script_path.p(), script.to_basic_string_view(), write_error.p()) {
                 {
-                    rt::temp!(t, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    add_string_string_copy(
-                        t_2.p(),
-                        {
-                            add_string(
-                                t_3.p(),
-                                {
-                                    add_str_copy(t.p(), c"cannot write ".as_ptr(), &raw const (*request).script_path);
-                                    t.live()
-                                },
-                                c": ".as_ptr(),
-                            );
-                            t_3.live()
-                        },
-                        &raw const write_error,
-                    );
-                    string::assign_move(&raw mut (*ret).note, t_2.live());
+                    rt::object!(string, t = add_str_copy(c"cannot write ".p(), request.script_path.p()));
+                    rt::object!(string, t_3 = add_string(t, c": ".p()));
+                    rt::object!(string, t_2 = add_string_string_copy(t_3, write_error.p()));
+                    ret.note.assign_move(t_2);
                 }
                 return false;
             }
             true
         };
-        if !write(&raw const (*request).program) {
+        if !write(request.program.p()) {
             core::mem::forget(_result);
             return;
         }
@@ -863,44 +771,24 @@ impl FlagsStrategy {
         // uncaught exception, d8 would end every --stress-runs loop after the
         // first run. Then the candidates run on the wrapped program.
         rt::scoped!(string, wrapped = string::new());
-        if (*this).s.wrap {
-            rt::scoped!(vector<string, allocator<string>>, args = vector::<string, allocator<string>>::new_copy_string_basic_string(&raw const (*request).target.args));
-            vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-                &raw mut args,
-                &raw const (*request).script_path,
-            );
+        if self.s.wrap {
+            rt::scoped!(vector<string, allocator<string>>, args = vector::new_copy_vector(request.target.args.p()));
+            args.push_back_copy_3(request.script_path.p());
             rt::object!(
                 ProcessResult,
-                probe =
-                    run_process(&raw const (*request).target.executable, &raw const args, env, timeout_us, 256 * 1024)
+                probe = run_process(request.target.executable.p(), args.p(), env, timeout_us, 256 * 1024)
             );
-            (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
-            let throws: bool = {
-                rt::temp!(t, CrashSignature);
-                (*probe).started
-                    && !(*probe).timed_out
-                    && (*probe).signal == 0
-                    && (*probe).exit_code != 0
-                    && !CrashSignature::eq(
-                        {
-                            CrashSignature::from_output(
-                                t.p(),
-                                (*probe).signal,
-                                (*probe).exit_code,
-                                &raw const (*probe).stderr_text,
-                            );
-                            t.live()
-                        },
-                        &raw const (*request).signature,
-                    )
+            ret.m().total_processes = ret.total_processes.wrapping_add(1);
+            let throws = probe.started && !probe.timed_out && probe.signal == 0 && probe.exit_code != 0 && {
+                rt::object!(t = CrashSignature::from_output(probe.signal, probe.exit_code, probe.stderr_text.p()));
+                !(*t).eq(request.signature.p())
             };
             if throws {
                 {
-                    rt::temp!(t, string);
-                    wrap_in_try(t.p(), &raw const (*request).program);
-                    string::assign_move(&raw mut wrapped, t.live());
+                    rt::object!(string, t = wrap_in_try(request.program.p()));
+                    wrapped.assign_move(t);
                 }
-                if !string::empty(&raw const wrapped) && !write(&raw const wrapped) {
+                if !wrapped.empty() && !write(wrapped.p()) {
                     core::mem::forget(_result);
                     return;
                 }
@@ -908,91 +796,55 @@ impl FlagsStrategy {
         }
         // Candidates: the matching rules in their order, then the plain loop.
         rt::scoped!(vector<string, allocator<string>>, candidates = vector::<string, allocator<string>>::new());
-        for rule in
-            rt::each(vector::begin_mut(&raw mut (*this).s.rules).__i, vector::end_mut(&raw mut (*this).s.rules).__i)
-        {
-            for frame in
-                rt::each(vector::begin(&raw const (*rule).frames).__i, vector::end(&raw const (*rule).frames).__i)
-            {
-                if string::find(&raw const (*request).stderr_text, frame, 0) != usize::MAX {
-                    vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-                        &raw mut candidates,
-                        &raw const (*rule).args,
-                    );
+        for rule in rt::each(self.s.rules.begin_mut().__i, self.s.rules.end_mut().__i) {
+            for frame in rt::each(rule.frames.begin().__i, rule.frames.end().__i) {
+                if request.stderr_text.find(frame, 0) != usize::MAX {
+                    candidates.push_back_copy_3(rule.args.p());
                     break;
                 }
             }
         }
-        vector::<string, allocator<string>>::emplace_back_string_basic_string_string_allocator_2(&raw mut candidates);
-        let loops = stress_runs_for((*request).exec_time_us, (*this).s.loop_time_sec, (*this).s.max_loops);
-        let budget_us: usize = rt::f64_to_usize((*this).s.budget_sec * 1e6);
+        candidates.emplace_back();
+        let loops = stress_runs_for(request.exec_time_us, self.s.loop_time_sec, self.s.max_loops);
+        let budget_us: usize = rt::f64_to_usize(self.s.budget_sec * 1e6);
         rt::scoped!(
             string,
             tried = string::with_value(
-                if string::empty(&raw const wrapped) {
-                    rt::EMPTY.as_ptr()
-                } else {
-                    c"program wrapped in try/catch; ".as_ptr()
-                },
+                if wrapped.empty() { Ptr::new(rt::EMPTY.as_ptr()) } else { c"program wrapped in try/catch; ".p() },
                 rt::zeroed!(allocator<i8>)
             )
         );
-        for extra in rt::each(vector::begin_mut(&raw mut candidates).__i, vector::end_mut(&raw mut candidates).__i) {
+        for extra in rt::each(candidates.begin_mut().__i, candidates.end_mut().__i) {
             let mut hits: i32 = 0;
             let mut runs: i32 = 0;
-            while runs < (*this).s.processes {
+            while runs < self.s.processes {
                 {
-                    if Stopwatch::elapsed_us(&raw const clock) > budget_us
-                        || (function_2::to_bool(&raw const (*request).stopping)
-                            && function_2::call(&raw const (*request).stopping))
-                    {
+                    if clock.elapsed_us() > budget_us || (request.stopping.to_bool() && request.stopping.call()) {
                         break;
                     }
                     // Stop when this candidate can no longer reach min_hits.
-                    if hits.wrapping_add((*this).s.processes.wrapping_sub(runs)) < (*this).s.min_hits {
+                    if hits.wrapping_add(self.s.processes.wrapping_sub(runs)) < self.s.min_hits {
                         break;
                     }
-                    rt::object!(vector<string, allocator<string>>, args = process_args(&raw const (*request).target.args, extra, loops, rng));
-                    rt::scoped!(vector<string, allocator<string>>, with_script = vector::<string, allocator<string>>::new_copy_string_basic_string(args));
-                    vector::<string, allocator<string>>::push_back_copy_string_basic_string_2(
-                        &raw mut with_script,
-                        &raw const (*request).script_path,
-                    );
+                    rt::object!(vector<string, allocator<string>>, args = process_args(request.target.args.p(), extra, loops, rng));
+                    rt::scoped!(vector<string, allocator<string>>, with_script = vector::new_copy_vector(args));
+                    with_script.push_back_copy_3(request.script_path.p());
                     rt::object!(
                         ProcessResult,
-                        run = run_process(
-                            &raw const (*request).target.executable,
-                            &raw const with_script,
-                            env,
-                            timeout_us,
-                            256 * 1024
-                        )
+                        run = run_process(request.target.executable.p(), with_script.p(), env, timeout_us, 256 * 1024)
                     );
-                    (*ret).total_processes = (*ret).total_processes.wrapping_add(1);
-                    if !(*run).started {
+                    ret.m().total_processes = ret.total_processes.wrapping_add(1);
+                    if !run.started {
                         {
-                            rt::temp!(t, string);
-                            add_str_copy(t.p(), c"cannot start d8: ".as_ptr(), &raw const (*run).error);
-                            string::assign_move(&raw mut (*ret).note, t.live());
+                            rt::object!(string, t = add_str_copy(c"cannot start d8: ".p(), run.error.p()));
+                            ret.note.assign_move(t);
                         }
                         core::mem::forget(_result);
                         return;
                     }
-                    if {
-                        rt::temp!(t, CrashSignature);
-                        !(*run).timed_out
-                            && CrashSignature::eq(
-                                {
-                                    CrashSignature::from_output(
-                                        t.p(),
-                                        (*run).signal,
-                                        (*run).exit_code,
-                                        &raw const (*run).stderr_text,
-                                    );
-                                    t.live()
-                                },
-                                &raw const (*request).signature,
-                            )
+                    if !run.timed_out && {
+                        rt::object!(t = CrashSignature::from_output(run.signal, run.exit_code, run.stderr_text.p()));
+                        (*t).eq(request.signature.p())
                     } {
                         hits = hits.wrapping_add(1);
                     }
@@ -1000,81 +852,66 @@ impl FlagsStrategy {
                 runs += 1;
             }
             {
-                rt::temp!(t, string);
-                string_printf(
-                    t.p(),
-                    c"%s[%s]: %d/%d".as_ptr(),
-                    rt::va!(
-                        if string::empty(&raw const tried) || *string::back_mut(&raw mut tried) as u8 == b' ' {
-                            rt::EMPTY.as_ptr()
-                        } else {
-                            c"; ".as_ptr()
-                        },
-                        if string::empty(extra) { c"loop".as_ptr() } else { string::c_str_i8(extra) },
-                        hits,
-                        runs
-                    ),
+                rt::object!(
+                    string,
+                    t = string_printf(
+                        c"%s[%s]: %d/%d".p(),
+                        rt::va!(
+                            if tried.empty() || *tried.back_mut() as u8 == b' ' {
+                                Ptr::new(rt::EMPTY.as_ptr())
+                            } else {
+                                c"; ".p()
+                            },
+                            if extra.empty() { c"loop".p() } else { extra.c_str() },
+                            hits,
+                            runs
+                        )
+                    )
                 );
-                string::add_assign(&raw mut tried, t.live());
+                tried.add_assign(t);
             }
-            if hits > (*ret).hits || (*ret).processes == 0 {
-                (*ret).hits = hits;
-                (*ret).processes = runs;
-                {
-                    rt::temp!(t, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, string);
-                    add_string_string(
-                        t_4.p(),
-                        {
-                            add_string(
-                                t_2.p(),
-                                {
-                                    if string::empty(extra) {
-                                        *t.p() = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-                                    } else {
-                                        add_string_copy(t.p(), extra, c" ".as_ptr());
-                                    }
-                                    t.live()
-                                },
-                                c"--stress-runs=".as_ptr(),
-                            );
-                            t_2.live()
-                        },
-                        {
-                            to_string(t_3.p(), loops);
-                            t_3.live()
-                        },
-                    );
-                    string::assign_move(&raw mut (*ret).args, t_4.live());
+            if hits > ret.hits || ret.processes == 0 {
+                ret.m().hits = hits;
+                ret.m().processes = runs;
+                rt::temp!(t, string);
+                if extra.empty() {
+                    *t.p().m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
+                } else {
+                    add_string_copy(t.p(), extra, c" ".p());
                 }
+                rt::object!(string, t_2 = add_string(t.live(), c"--stress-runs=".p()));
+                rt::temp!(t_3, string);
+                rt::object!(
+                    string,
+                    t_4 = add_string_string(t_2, {
+                        to_string(t_3.p().raw(), loops);
+                        t_3.live()
+                    })
+                );
+                ret.args.assign_move(t_4);
             }
-            if hits >= (*this).s.min_hits {
-                (*ret).amplified = true;
+            if hits >= self.s.min_hits {
+                ret.m().amplified = true;
                 break;
             }
-            if Stopwatch::elapsed_us(&raw const clock) > budget_us
-                || (function_2::to_bool(&raw const (*request).stopping)
-                    && function_2::call(&raw const (*request).stopping))
-            {
+            if clock.elapsed_us() > budget_us || (request.stopping.to_bool() && request.stopping.call()) {
                 break;
             }
         }
-        (*ret).time_sec = Stopwatch::elapsed_us(&raw const clock) as f64 / 1e6;
-        string::assign_str_str_2(&raw mut (*ret).note, &raw const tried);
-        if (*ret).amplified {
-            string::assign_str_str_2(&raw mut (*ret).program, &raw const wrapped); // empty if the program did not change
+        ret.m().time_sec = clock.elapsed_us() as f64 / 1e6;
+        ret.note.assign_str_str_2(tried.p());
+        if ret.amplified {
+            ret.program.assign_str_str_2(wrapped.p()); // empty if the program did not change
         }
         log(
             LogLevel::Info,
-            LOG.p() as *const i8,
-            c"%s after %d processes in %.0f s: %s".as_ptr(),
+            LOG.p().cast(),
+            c"%s after %d processes in %.0f s: %s".p(),
             rt::va!(
-                if (*ret).amplified { c"amplified".as_ptr() } else { c"not amplified".as_ptr() },
-                (*ret).total_processes,
-                (*ret).time_sec,
-                string::c_str_i8(&raw const tried)
+                if ret.amplified { c"amplified".p() } else { c"not amplified".p() },
+                ret.total_processes,
+                ret.time_sec,
+                tried.c_str()
             ),
         );
         core::mem::forget(_result);
@@ -1096,138 +933,123 @@ pub static FLAGS_STRATEGY_VTABLE: rt::Const<(rt::VTable<FlagsStrategyVtable>,)> 
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: FlagsStrategyVtable {
-        destroy: FlagsStrategy::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            FlagsStrategy::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        name: FlagsStrategy::name,
-        amplify: FlagsStrategy::amplify,
-        params: FlagsStrategy::params,
-        per_signature: FlagsStrategy::per_signature,
+        name: |p0| unsafe { (*p0).name() },
+        amplify: |p0, p1, p2, p3| unsafe { (*p1).amplify(Ptr::new(p0), Ptr::new(p2), Ptr::new(p3)) },
+        params: |p0, p1| unsafe { (*p1).params(Ptr::new(p0)) },
+        per_signature: |p0| unsafe { (*p0).per_signature() },
     },
 },));
 
-rt::forward!(FlagsStrategySettings as NewWithZone<*mut FlagsStrategySettings, (), false, (), (), false>: new(other: *mut Self) -> Self = Self::new_move);
-rt::forward!(FlagsStrategy as NewWithData<FlagsStrategySettings>: new(settings: *mut FlagsStrategySettings) -> Self = Self::new);
+rt::forward!(FlagsStrategySettings as NewWithZone<Ptr<FlagsStrategySettings>, false, (), (), (), false>: new(other: Ptr<FlagsStrategySettings>) -> Self = Self::new_move);
+rt::forward!(FlagsStrategy as NewWithData<FlagsStrategySettings>: new(settings: Ptr<FlagsStrategySettings>) -> Self = Self::new);
 
 /// The --stress-runs count for one process: about loop_time_sec of runs,
 /// between 2 and max_loops.
 pub unsafe fn stress_runs_for(exec_time_us: usize, loop_time_sec: f64, max_loops: i32) -> i32 {
     let one: f64 = rt::max(exec_time_us as f64, 1000.0f64);
     let n = loop_time_sec * 1e6 / one;
-    rt::f64_to_i32(*clamp(&raw const n, &2.0, &(max_loops as f64)))
+    rt::f64_to_i32(*clamp(n.p(), Ptr::to(&mut 2.0), Ptr::to(&mut (max_loops as f64))))
 }
 
 /// `program` with its statements inside try { ... } catch (e) {} (a directive
 /// prologue stays in front), so that an uncaught exception does not end a
 /// --stress-runs loop. Empty if the program does not parse or is empty.
-pub unsafe fn wrap_in_try(ret: *mut string, program: *const string) {
+pub unsafe fn wrap_in_try(ret: Ptr<string>, program: Ptr<string>) {
     rt::scoped!(ParseError, error = ParseError::new());
-    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(string::to_basic_string_view(program), &ParseOptions::new(), &raw mut error));
-    if eq_unique_ptr(tree, ptr::null_mut()) || Tree::root(tree.arrow()).is_null() {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::scoped!(unique_ptr<Tree, default_delete<Tree>>, tree = Parser::parse_script(program.to_basic_string_view(), Ptr::to(&mut ParseOptions::new()), error.p()));
+    if eq_unique_ptr(tree, Ptr::null()) || tree.root().is_null() {
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
         return;
     }
-    let root = Tree::root(tree.arrow());
+    let root = tree.root();
     rt::scoped!(
-        vector<*mut Statement, allocator<*mut Statement>>,
-        head = vector::<*mut Statement, allocator<*mut Statement>>::new()
+        vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+        head = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
     );
     rt::scoped!(
-        vector<*mut Statement, allocator<*mut Statement>>,
-        body = vector::<*mut Statement, allocator<*mut Statement>>::new()
+        vector<Ptr<Statement>, allocator<Ptr<Statement>>>,
+        body = vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()
     );
-    for statement in
-        rt::values(vector::begin_mut(&raw mut (*root).body).__i, vector::end_mut(&raw mut (*root).body).__i)
-    {
-        let expression =
-            Node::as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>(statement as *mut Node)
-                as *const ExpressionStatement;
-        if vector::empty(&raw const body) && !expression.is_null() && (*expression).is_directive {
-            vector::push_back_copy(&raw mut head, statement); // the directive prologue stays in front
+    for statement in rt::values(root.body.begin_mut().__i, root.body.end_mut().__i) {
+        let expression = statement.as_mut::<ExpressionStatement, { ExpressionStatement::KIND as u8 }>();
+        if body.empty() && !expression.is_null() && expression.is_directive {
+            head.push_back_copy(statement); // the directive prologue stays in front
         } else {
-            vector::push_back_copy(&raw mut body, statement);
+            body.push_back_copy(statement);
         }
     }
-    if vector::empty(&raw const body) {
-        *ret = string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    if body.empty() {
+        *ret.m() = string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>));
         return;
     }
-    vector::push_back(
-        &raw mut head,
+    head.push_back_move(
         try_(
             tree.get(),
-            &mut rt::scoped(vector::new_copy(&raw const body)).0,
+            Ptr::to(&mut rt::scoped(vector::new_copy(body.p())).0),
             string_view::of(c"redline_exception"),
-            &mut rt::scoped(vector::<*mut Statement, allocator<*mut Statement>>::new()).0,
-            ptr::null_mut(),
-        ) as *mut Statement,
+            Ptr::to(&mut rt::scoped(vector::<Ptr<Statement>, allocator<Ptr<Statement>>>::new()).0),
+            Ptr::null(),
+        )
+        .cast(),
     );
-    vector::assign_move(&raw mut (*root).body, &raw mut head);
-    print(ret, root as *const Node, &PrintOptions::new());
+    root.body.assign_move(head.p());
+    print(ret, root.cast(), Ptr::to(&mut PrintOptions::new()));
 }
 
 /// Builds a strategy from its name and params; nullptr with a message if the
 /// name or a parameter is unknown or out of range.
 pub unsafe fn create_amplify_strategy(
     name: string_view,
-    params: *const JsonValue,
-    error: *mut string,
+    params: Ptr<JsonValue>,
+    error: Ptr<string>,
 ) -> unique_ptr<AmplifyStrategy, default_delete<AmplifyStrategy>> {
     if name.empty() || eq(name, string_view::of(c"flags")) {
         rt::scoped!(FlagsStrategySettings, settings = FlagsStrategySettings::new());
-        if !FlagsStrategy::read(params, &raw mut settings, error) {
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if !FlagsStrategy::read(params, settings.p(), error) {
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        return unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::from_unique_ptr(
-            &mut rt::scoped(make_unique_with_args_move::<FlagsStrategy, _>(&raw mut settings)).0,
-        );
+        return unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::from_unique_ptr(Ptr::to(
+            &mut rt::scoped(make_unique_with_args_3::<FlagsStrategy, _>(settings.p())).0,
+        ));
     }
     if eq(name, string_view::of(c"none")) {
-        if JsonValue::is_object(params) && !VectorStringPairJsonValue::empty(JsonValue::as_object(params)) {
-            string::assign_str_2(error, c"amplify strategy none takes no params".as_ptr());
-            return unique_ptr::from_mutrtcvoid(ptr::null_mut());
+        if params.is_object() && !params.as_object().empty() {
+            error.assign_str_2(c"amplify strategy none takes no params".p());
+            return unique_ptr::from_ptrrtcvoid(Ptr::null());
         }
-        return unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::from_unique_ptr(
+        return unique_ptr::<AmplifyStrategy, default_delete<AmplifyStrategy>>::from_unique_ptr(Ptr::to(
             &mut rt::scoped(make_unique::<_, unique_ptr<NoneStrategy, default_delete<NoneStrategy>>>(
                 NoneStrategy::new(),
             ))
             .0,
-        );
+        ));
     }
     {
-        rt::temp!(t, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        add_string(
-            t_3.p(),
-            {
-                add_str(t_2.p(), c"unknown amplify strategy \"".as_ptr(), {
-                    *t.p() = string::with_string_view(name, rt::zeroed!(allocator<i8>));
-                    t.live()
-                });
-                t_2.live()
-            },
-            c"\" (known: flags, none)".as_ptr(),
-        );
-        string::assign_move(error, t_3.live());
+        rt::scoped!(string, t = string::with_string_view(name, rt::zeroed!(allocator<i8>)));
+        rt::object!(string, t_2 = add_str(c"unknown amplify strategy \"".p(), t.p()));
+        rt::object!(string, t_3 = add_string(t_2, c"\" (known: flags, none)".p()));
+        error.assign_move(t_3);
     }
-    unique_ptr::from_mutrtcvoid(ptr::null_mut())
+    unique_ptr::from_ptrrtcvoid(Ptr::null())
 }
 
-pub unsafe fn amplify_strategies(ret: *mut vector<AmplifyStrategyInfo, allocator<AmplifyStrategyInfo>>) {
-    *ret = {
+pub unsafe fn amplify_strategies(ret: Ptr<vector<AmplifyStrategyInfo, allocator<AmplifyStrategyInfo>>>) {
+    *ret.m() = {
         rt::temp!(t, [AmplifyStrategyInfo; 2]);
-        let a = t.p() as *mut AmplifyStrategyInfo;
-        (*a).name = string_view::of(c"flags");
-        (*a).doc = string_view::of(c"extra d8 flags from stack rules, then the plain loop; each candidate runs fresh processes with --stress-runs");
-        FlagsStrategy::specs(&raw mut (*a).params);
-        *a.add(1) = AmplifyStrategyInfo {
+        let a = t.p().cast::<AmplifyStrategyInfo>();
+        a.m().name = string_view::of(c"flags");
+        a.m().doc = string_view::of(c"extra d8 flags from stack rules, then the plain loop; each candidate runs fresh processes with --stress-runs");
+        FlagsStrategy::specs(a.params.p());
+        *a.add(1).m() = AmplifyStrategyInfo {
             name: string_view::of(c"none"),
             doc: string_view::of(c"the amplify step is off"),
             params: vector::new(),
         };
-        vector::from_initializer_list_initializer_list(initializer_list::<AmplifyStrategyInfo>::of(t.live()))
+        vector::from_initializer_list_initializer_list(initializer_list::<AmplifyStrategyInfo>::of(t.live().raw()))
     };
 }

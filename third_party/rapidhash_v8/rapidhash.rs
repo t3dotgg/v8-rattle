@@ -35,6 +35,7 @@
 // From third_party/rapidhash-v8/rapidhash.h
 
 use crate::lib::utility::pair;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Chromium has some local modifications to upstream rapidhash,
 /// mostly around the concept of HashReaders (including slightly
@@ -104,8 +105,8 @@ impl PlainHashReader {
     /// the expansion/compression if relevant. Unaligned reads must be
     /// supported.
     #[inline]
-    pub unsafe fn read64(p: *const u8) -> usize {
-        let v: usize = (p as *const usize).read_unaligned();
+    pub unsafe fn read64(p: Ptr<u8>) -> usize {
+        let v: usize = p.cast::<usize>().read_unaligned();
         v
     }
 
@@ -113,8 +114,8 @@ impl PlainHashReader {
     /// this must return uint64_t, _not_ uint32_t, as the hasher assumes
     /// it can freely shift such numbers up and down.
     #[inline]
-    pub unsafe fn read32(p: *const u8) -> usize {
-        let v: u32 = (p as *const u32).read_unaligned();
+    pub unsafe fn read32(p: Ptr<u8>) -> usize {
+        let v: u32 = p.cast::<u32>().read_unaligned();
         v as usize
     }
 
@@ -128,14 +129,14 @@ impl PlainHashReader {
     /// reads will be done instead. Note that if you have COMPRESSION_FACTOR == 2,
     /// this means that this will only ever be called with k = 2.
     #[inline]
-    pub unsafe fn read_small(p: *const u8, k: usize) -> usize {
+    pub unsafe fn read_small(p: Ptr<u8>, k: usize) -> usize {
         ((*p.add(0) as usize) << 56) | ((*p.add(k >> 1) as usize) << 32) | *p.add(k.wrapping_sub(1)) as usize
     }
 }
 
-rt::forward!(PlainHashReader as Read64: read64(p: *const u8) -> usize = Self::read64);
-rt::forward!(PlainHashReader as Read32: read32(p: *const u8) -> usize = Self::read32);
-rt::forward!(PlainHashReader as ReadSmall: read_small(p: *const u8, k: usize) -> usize = Self::read_small);
+rt::forward!(PlainHashReader as Read64: read64(p: Ptr<u8>) -> usize = Self::read64);
+rt::forward!(PlainHashReader as Read32: read32(p: Ptr<u8>) -> usize = Self::read32);
+rt::forward!(PlainHashReader as ReadSmall: read_small(p: Ptr<u8>, k: usize) -> usize = Self::read_small);
 
 // Likely and unlikely macros.
 
@@ -166,15 +167,15 @@ pub unsafe fn rapid_mix(mut a: usize, mut b: usize) -> usize {
 }
 
 pub trait Read64: Sized {
-    unsafe fn read64(p: *const u8) -> usize;
+    unsafe fn read64(p: Ptr<u8>) -> usize;
 }
 
 pub trait Read32: Sized {
-    unsafe fn read32(p: *const u8) -> usize;
+    unsafe fn read32(p: Ptr<u8>) -> usize;
 }
 
 pub trait ReadSmall: Sized {
-    unsafe fn read_small(p: *const u8, k: usize) -> usize;
+    unsafe fn read_small(p: Ptr<u8>, k: usize) -> usize;
 }
 
 /// rapidhash main function.
@@ -198,10 +199,10 @@ pub trait ReadSmall: Sized {
 /// No other reads from memory take place. No writes to memory take place.
 #[inline(always)]
 pub unsafe fn rapidhash<Reader: Copy, const N: u32, const M: u32>(
-    mut p: *const u8,
+    mut p: Ptr<u8>,
     len: usize,
     mut seed: usize,
-    secret: *const usize,
+    secret: Ptr<usize>,
 ) -> usize
 where
     Reader: Read32 + ReadSmall + Read64,

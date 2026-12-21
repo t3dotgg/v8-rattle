@@ -4,6 +4,8 @@
 //
 // From src/wasm/baseline/liftoff-bailout-reasons.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// Note: If this list changes, also the histogram "V8.LiftoffBailoutReasons"
 /// on the chromium side needs to be updated.
 /// Deprecating entries is always fine. Repurposing works if you don't care about
@@ -42,25 +44,25 @@ pub enum LiftoffBailoutReason {
 }
 
 #[inline]
-pub unsafe fn liftoff_bailout_reason_to_string(reason: LiftoffBailoutReason) -> *const i8 {
+pub unsafe fn liftoff_bailout_reason_to_string(reason: LiftoffBailoutReason) -> Ptr<i8> {
     match reason {
-        LiftoffBailoutReason::NoReason => c"no bailout".as_ptr(),
-        LiftoffBailoutReason::DecodeError => c"decode error".as_ptr(),
-        LiftoffBailoutReason::UnsupportedArchitecture => c"unsupported architecture".as_ptr(),
-        LiftoffBailoutReason::MissingCPUFeature => c"missing CPU feature".as_ptr(),
-        LiftoffBailoutReason::ComplexOperation => c"complex operation".as_ptr(),
-        LiftoffBailoutReason::Simd => c"simd unsupported".as_ptr(),
-        LiftoffBailoutReason::RefTypes => c"reftypes unsupported".as_ptr(),
-        LiftoffBailoutReason::ExceptionHandling => c"exception handling unsupported".as_ptr(),
-        LiftoffBailoutReason::MultiValue => c"multi-value unsupported".as_ptr(),
-        LiftoffBailoutReason::TailCall => c"tail call unsupported".as_ptr(),
-        LiftoffBailoutReason::Atomics => c"atomics unsupported".as_ptr(),
-        LiftoffBailoutReason::BulkMemory => c"bulk memory unsupported".as_ptr(),
-        LiftoffBailoutReason::NonTrappingFloatToInt => c"non-trapping float-to-int unsupported".as_ptr(),
-        LiftoffBailoutReason::GC => c"gc unsupported".as_ptr(),
-        LiftoffBailoutReason::RelaxedSimd => c"relaxed simd unsupported".as_ptr(),
-        LiftoffBailoutReason::Wasmfx => c"wasmfx unsupported".as_ptr(),
-        LiftoffBailoutReason::OtherReason => c"other reason".as_ptr(),
-        LiftoffBailoutReason::NumBailoutReasons => c"num bailout reasons".as_ptr(),
+        LiftoffBailoutReason::NoReason => c"no bailout".p(),
+        LiftoffBailoutReason::DecodeError => c"decode error".p(),
+        LiftoffBailoutReason::UnsupportedArchitecture => c"unsupported architecture".p(),
+        LiftoffBailoutReason::MissingCPUFeature => c"missing CPU feature".p(),
+        LiftoffBailoutReason::ComplexOperation => c"complex operation".p(),
+        LiftoffBailoutReason::Simd => c"simd unsupported".p(),
+        LiftoffBailoutReason::RefTypes => c"reftypes unsupported".p(),
+        LiftoffBailoutReason::ExceptionHandling => c"exception handling unsupported".p(),
+        LiftoffBailoutReason::MultiValue => c"multi-value unsupported".p(),
+        LiftoffBailoutReason::TailCall => c"tail call unsupported".p(),
+        LiftoffBailoutReason::Atomics => c"atomics unsupported".p(),
+        LiftoffBailoutReason::BulkMemory => c"bulk memory unsupported".p(),
+        LiftoffBailoutReason::NonTrappingFloatToInt => c"non-trapping float-to-int unsupported".p(),
+        LiftoffBailoutReason::GC => c"gc unsupported".p(),
+        LiftoffBailoutReason::RelaxedSimd => c"relaxed simd unsupported".p(),
+        LiftoffBailoutReason::Wasmfx => c"wasmfx unsupported".p(),
+        LiftoffBailoutReason::OtherReason => c"other reason".p(),
+        LiftoffBailoutReason::NumBailoutReasons => c"num bailout reasons".p(),
     }
 }

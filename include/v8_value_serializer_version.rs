@@ -4,6 +4,8 @@
 //
 // From include/v8-value-serializer-version.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // Compile-time constants.
 //
 // This header provides access to information about the value serializer at

@@ -6,13 +6,13 @@
 
 use crate::gen_::torque_generated::class_debug_readers::TqObjectVisitor;
 use crate::include::v8_internal::PTR_COMPR_CAGE_RESERVATION_SIZE;
-use crate::include::v8_maybe::Dtor;
-use crate::lib::memory::{Delete, allocator};
+use crate::lib::memory::allocator;
 use crate::lib::string::{add_str_copy, string};
 use crate::lib::vector::{VectorObjectProperty, VectorStructProperty, vector};
 use crate::src::common::ptr_compr::V8HeapCompressionScheme;
 use crate::tools::debug_helper::debug_helper;
 use crate::tools::debug_helper::debug_helper::{MemoryAccessResult, PropertyKind, TypeCheckResult};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A value that was read from the debuggee's memory.
 #[repr(C)]
@@ -32,20 +32,20 @@ pub struct PropertyBase {
 
 impl PropertyBase {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        string::destroy(&raw mut (*this).type_);
-        string::destroy(&raw mut (*this).name);
+    pub unsafe fn destroy(&self) {
+        self.type_.destroy();
+        self.name.destroy();
     }
 
     #[inline]
-    pub unsafe fn new(name: *mut string, type_: *mut string) -> Self {
+    pub unsafe fn new(name: Ptr<string>, type_: Ptr<string>) -> Self {
         Self { name: string::new_copy(name), type_: string::new_copy(type_) }
     }
 
     #[inline]
-    pub unsafe fn set_fields_on_public_view(this: *mut Self, public_view: *mut debug_helper::PropertyBase) {
-        (*public_view).name = string::c_str_i8(&raw const (*this).name);
-        (*public_view).type_ = string::c_str_i8(&raw const (*this).type_);
+    pub unsafe fn set_fields_on_public_view(&self, public_view: Ptr<debug_helper::PropertyBase>) {
+        public_view.m().name = self.name.c_str();
+        public_view.m().type_ = self.type_.c_str();
     }
 }
 
@@ -60,19 +60,20 @@ pub struct StructProperty {
     pub public_view: debug_helper::StructProperty,
 }
 
-impl StructProperty {
-    #[inline]
-    pub unsafe fn destroy(this: *mut Self) { PropertyBase::destroy(this as *mut PropertyBase); }
-}
-
-rt::forward!(StructProperty as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
+rt::derives!(StructProperty, base: PropertyBase);
 
 impl StructProperty {
     #[inline]
-    pub unsafe fn new(name: *mut string, type_: *mut string, offset: usize, num_bits: u8, shift_bits: u8) -> Self {
+    pub unsafe fn destroy(&self) { PropertyBase::destroy(self); }
+
+    #[inline]
+    pub unsafe fn new(name: Ptr<string>, type_: Ptr<string>, offset: usize, num_bits: u8, shift_bits: u8) -> Self {
         Self {
             base: {
-                PropertyBase::new(&mut rt::scoped(string::new_move(name)).0, &mut rt::scoped(string::new_move(type_)).0)
+                PropertyBase::new(
+                    Ptr::to(&mut rt::scoped(string::new_move(name)).0),
+                    Ptr::to(&mut rt::scoped(string::new_move(type_)).0),
+                )
             },
             offset,
             num_bits,
@@ -82,15 +83,12 @@ impl StructProperty {
     }
 
     #[inline]
-    pub unsafe fn get_public_view(this: *mut Self) -> *mut debug_helper::StructProperty {
-        PropertyBase::set_fields_on_public_view(
-            this as *mut PropertyBase,
-            &raw mut (*this).public_view as *mut debug_helper::PropertyBase,
-        );
-        (*this).public_view.offset = (*this).offset;
-        (*this).public_view.num_bits = (*this).num_bits;
-        (*this).public_view.shift_bits = (*this).shift_bits;
-        &raw mut (*this).public_view
+    pub unsafe fn get_public_view(&self) -> Ptr<debug_helper::StructProperty> {
+        self.set_fields_on_public_view(self.public_view.p().cast());
+        self.m().public_view.offset = self.offset;
+        self.m().public_view.num_bits = self.num_bits;
+        self.m().public_view.shift_bits = self.shift_bits;
+        self.public_view.p()
     }
 }
 
@@ -105,63 +103,59 @@ pub struct ObjectProperty {
     pub struct_fields: VectorStructProperty,
     pub kind: PropertyKind,
     pub public_view: debug_helper::ObjectProperty,
-    pub struct_fields_raw: vector<*mut debug_helper::StructProperty, allocator<*mut debug_helper::StructProperty>>,
+    pub struct_fields_raw: vector<Ptr<debug_helper::StructProperty>, allocator<Ptr<debug_helper::StructProperty>>>,
 }
+
+rt::derives!(ObjectProperty, base: PropertyBase);
 
 impl ObjectProperty {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).struct_fields_raw);
-        VectorStructProperty::destroy_5(&raw mut (*this).struct_fields);
-        PropertyBase::destroy(this as *mut PropertyBase);
+    pub unsafe fn destroy(&self) {
+        self.struct_fields_raw.destroy();
+        self.struct_fields.destroy_2();
+        PropertyBase::destroy(self);
     }
-}
 
-rt::forward!(ObjectProperty as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl ObjectProperty {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        name: *mut string,
-        type_: *mut string,
+        &self,
+        name: Ptr<string>,
+        type_: Ptr<string>,
         address: usize,
         num_values: usize,
         size: usize,
-        struct_fields: *mut VectorStructProperty,
+        struct_fields: Ptr<VectorStructProperty>,
         kind: PropertyKind,
     ) {
-        *(this as *mut PropertyBase) = {
-            PropertyBase::new(&mut rt::scoped(string::new_move(name)).0, &mut rt::scoped(string::new_move(type_)).0)
+        *self.p().cast::<PropertyBase>().m() = {
+            PropertyBase::new(
+                Ptr::to(&mut rt::scoped(string::new_move(name)).0),
+                Ptr::to(&mut rt::scoped(string::new_move(type_)).0),
+            )
         };
-        (*this).address = address;
-        (*this).num_values = num_values;
-        (*this).size = size;
-        (*this).struct_fields = VectorStructProperty::new_move(struct_fields);
-        (*this).kind = kind;
-        (*this).struct_fields_raw = vector::new();
+        self.m().address = address;
+        self.m().num_values = num_values;
+        self.m().size = size;
+        self.m().struct_fields = VectorStructProperty::new_move(struct_fields);
+        self.m().kind = kind;
+        self.m().struct_fields_raw =
+            vector::<Ptr<debug_helper::StructProperty>, allocator<Ptr<debug_helper::StructProperty>>>::new();
     }
 
     #[inline]
-    pub unsafe fn get_public_view(this: *mut Self) -> *mut debug_helper::ObjectProperty {
-        PropertyBase::set_fields_on_public_view(
-            this as *mut PropertyBase,
-            &raw mut (*this).public_view as *mut debug_helper::PropertyBase,
-        );
-        (*this).public_view.address = (*this).address;
-        (*this).public_view.num_values = (*this).num_values;
-        (*this).public_view.size = (*this).size;
-        (*this).public_view.num_struct_fields = VectorStructProperty::size(&raw const (*this).struct_fields);
-        vector::clear(&raw mut (*this).struct_fields_raw);
-        for property in rt::each(
-            VectorStructProperty::begin_mut(&raw mut (*this).struct_fields).__i,
-            VectorStructProperty::end_mut(&raw mut (*this).struct_fields).__i,
-        ) {
-            vector::push_back(&raw mut (*this).struct_fields_raw, StructProperty::get_public_view((*property).arrow()));
+    pub unsafe fn get_public_view(&self) -> Ptr<debug_helper::ObjectProperty> {
+        self.set_fields_on_public_view(self.public_view.p().cast());
+        self.m().public_view.address = self.address;
+        self.m().public_view.num_values = self.num_values;
+        self.m().public_view.size = self.size;
+        self.m().public_view.num_struct_fields = self.struct_fields.size();
+        self.struct_fields_raw.clear();
+        for property in rt::each(self.struct_fields.begin_mut().__i, self.struct_fields.end_mut().__i) {
+            self.struct_fields_raw.push_back_move(property.get_public_view());
         }
-        (*this).public_view.struct_fields = vector::data_mut(&raw mut (*this).struct_fields_raw);
-        (*this).public_view.kind = (*this).kind;
-        &raw mut (*this).public_view
+        self.m().public_view.struct_fields = self.struct_fields_raw.data_mut();
+        self.m().public_view.kind = self.kind;
+        self.public_view.p()
     }
 }
 
@@ -170,8 +164,10 @@ impl ObjectProperty {
 pub struct ObjectPropertiesResultExtended {
     pub base_: debug_helper::ObjectPropertiesResult,
     /// Back reference for cleanup.
-    pub base: *mut ObjectPropertiesResult,
+    pub base: Ptr<ObjectPropertiesResult>,
 }
+
+rt::derives!(ObjectPropertiesResultExtended, base_: debug_helper::ObjectPropertiesResult);
 
 /// Internal version of API class v8::debug_helper::ObjectPropertiesResult.
 #[repr(C)]
@@ -183,95 +179,76 @@ pub struct ObjectPropertiesResult {
     pub properties: VectorObjectProperty,
     pub guessed_types: vector<string, allocator<string>>,
     pub public_view: ObjectPropertiesResultExtended,
-    pub properties_raw: vector<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>,
-    pub guessed_types_raw: vector<*const i8, allocator<*const i8>>,
+    pub properties_raw: vector<Ptr<debug_helper::ObjectProperty>, allocator<Ptr<debug_helper::ObjectProperty>>>,
+    pub guessed_types_raw: vector<Ptr<i8>, allocator<Ptr<i8>>>,
 }
 
 impl ObjectPropertiesResult {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).guessed_types_raw);
-        vector::destroy(&raw mut (*this).properties_raw);
-        vector::destroy_2(&raw mut (*this).guessed_types);
-        VectorObjectProperty::destroy_5(&raw mut (*this).properties);
-        string::destroy(&raw mut (*this).type_);
-        string::destroy(&raw mut (*this).brief);
+    pub unsafe fn destroy(&self) {
+        self.guessed_types_raw.destroy();
+        self.properties_raw.destroy();
+        self.guessed_types.destroy_2();
+        self.properties.destroy_2();
+        self.type_.destroy();
+        self.brief.destroy();
     }
-}
 
-rt::forward!(ObjectPropertiesResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl ObjectPropertiesResult {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        type_check_result: TypeCheckResult,
-        brief: *mut string,
-        type_: *mut string,
-    ) {
-        (*this).type_check_result = type_check_result;
-        (*this).brief = string::new_copy(brief);
-        (*this).type_ = string::new_copy(type_);
-        (*this).properties = VectorObjectProperty::new();
-        (*this).guessed_types = vector::new();
-        (*this).properties_raw = vector::new();
-        (*this).guessed_types_raw = vector::new();
+    pub unsafe fn construct(&self, type_check_result: TypeCheckResult, brief: Ptr<string>, type_: Ptr<string>) {
+        self.m().type_check_result = type_check_result;
+        self.m().brief = string::new_copy(brief);
+        self.m().type_ = string::new_copy(type_);
+        self.m().properties = VectorObjectProperty::new();
+        self.m().guessed_types = vector::<string, allocator<string>>::new();
+        self.m().properties_raw =
+            vector::<Ptr<debug_helper::ObjectProperty>, allocator<Ptr<debug_helper::ObjectProperty>>>::new();
+        self.m().guessed_types_raw = vector::<Ptr<i8>, allocator<Ptr<i8>>>::new();
     }
 
     #[inline]
     pub unsafe fn construct_with_properties(
-        this: *mut Self,
+        &self,
         type_check_result: TypeCheckResult,
-        brief: *mut string,
-        type_: *mut string,
-        properties: *mut VectorObjectProperty,
-        guessed_types: *mut vector<string, allocator<string>>,
+        brief: Ptr<string>,
+        type_: Ptr<string>,
+        properties: Ptr<VectorObjectProperty>,
+        guessed_types: Ptr<vector<string, allocator<string>>>,
     ) {
-        Self::construct(
-            this,
+        self.construct(
             type_check_result,
-            &mut rt::scoped(string::new_copy(brief)).0,
-            &mut rt::scoped(string::new_copy(type_)).0,
+            Ptr::to(&mut rt::scoped(string::new_copy(brief)).0),
+            Ptr::to(&mut rt::scoped(string::new_copy(type_)).0),
         );
-        VectorObjectProperty::assign_move_object_property(&raw mut (*this).properties, properties);
-        vector::assign_move_move(&raw mut (*this).guessed_types, guessed_types);
+        self.properties.assign_move_move(properties);
+        self.guessed_types.assign_move_move(guessed_types);
     }
 
     #[inline]
-    pub unsafe fn prepend(this: *mut Self, prefix: *const i8) {
-        {
-            rt::temp!(t, string);
-            add_str_copy(t.p(), prefix, &raw const (*this).brief);
-            string::assign_move(&raw mut (*this).brief, t.live());
-        }
+    pub unsafe fn prepend(&self, prefix: Ptr<i8>) {
+        rt::object!(string, t = add_str_copy(prefix, self.brief.p()));
+        self.brief.assign_move(t);
     }
 
     #[inline]
-    pub unsafe fn get_public_view(this: *mut Self) -> *mut debug_helper::ObjectPropertiesResult {
-        (*this).public_view.base_.type_check_result = (*this).type_check_result;
-        (*this).public_view.base_.brief = string::c_str_i8(&raw const (*this).brief);
-        (*this).public_view.base_.type_ = string::c_str_i8(&raw const (*this).type_);
-        (*this).public_view.base_.num_properties = VectorObjectProperty::size(&raw const (*this).properties);
-        vector::clear(&raw mut (*this).properties_raw);
-        for property in rt::each(
-            VectorObjectProperty::begin_mut(&raw mut (*this).properties).__i,
-            VectorObjectProperty::end_mut(&raw mut (*this).properties).__i,
-        ) {
-            vector::push_back(&raw mut (*this).properties_raw, ObjectProperty::get_public_view((*property).arrow()));
+    pub unsafe fn get_public_view(&self) -> Ptr<debug_helper::ObjectPropertiesResult> {
+        self.m().public_view.type_check_result = self.type_check_result;
+        self.m().public_view.brief = self.brief.c_str();
+        self.m().public_view.type_ = self.type_.c_str();
+        self.m().public_view.num_properties = self.properties.size();
+        self.properties_raw.clear();
+        for property in rt::each(self.properties.begin_mut().__i, self.properties.end_mut().__i) {
+            self.properties_raw.push_back_move(property.get_public_view());
         }
-        (*this).public_view.base_.properties = vector::data_mut(&raw mut (*this).properties_raw);
-        (*this).public_view.base_.num_guessed_types =
-            vector::<string, allocator<string>>::size_string(&raw const (*this).guessed_types);
-        vector::clear(&raw mut (*this).guessed_types_raw);
-        for guess in rt::each(
-            vector::begin_mut(&raw mut (*this).guessed_types).__i,
-            vector::end_mut(&raw mut (*this).guessed_types).__i,
-        ) {
-            vector::push_back(&raw mut (*this).guessed_types_raw, string::c_str_i8(guess));
+        self.m().public_view.properties = self.properties_raw.data_mut();
+        self.m().public_view.num_guessed_types = self.guessed_types.size();
+        self.guessed_types_raw.clear();
+        for guess in rt::each(self.guessed_types.begin_mut().__i, self.guessed_types.end_mut().__i) {
+            self.guessed_types_raw.push_back_move(guess.c_str());
         }
-        (*this).public_view.base_.guessed_types = vector::data_mut(&raw mut (*this).guessed_types_raw);
-        (*this).public_view.base = this;
-        &raw mut (*this).public_view as *mut debug_helper::ObjectPropertiesResult
+        self.m().public_view.guessed_types = self.guessed_types_raw.data_mut();
+        self.m().public_view.base = self.p();
+        self.public_view.p().cast()
     }
 }
 
@@ -280,8 +257,10 @@ impl ObjectPropertiesResult {
 pub struct StackFrameResultExtended {
     pub base_: debug_helper::StackFrameResult,
     /// Back reference for cleanup.
-    pub base: *mut StackFrameResult,
+    pub base: Ptr<StackFrameResult>,
 }
+
+rt::derives!(StackFrameResultExtended, base_: debug_helper::StackFrameResult);
 
 /// Internal version of API class v8::debug_helper::StackFrameResult.
 #[repr(C)]
@@ -289,40 +268,34 @@ pub struct StackFrameResultExtended {
 pub struct StackFrameResult {
     pub properties: VectorObjectProperty,
     pub public_view: StackFrameResultExtended,
-    pub properties_raw: vector<*mut debug_helper::ObjectProperty, allocator<*mut debug_helper::ObjectProperty>>,
+    pub properties_raw: vector<Ptr<debug_helper::ObjectProperty>, allocator<Ptr<debug_helper::ObjectProperty>>>,
 }
 
 impl StackFrameResult {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        vector::destroy(&raw mut (*this).properties_raw);
-        VectorObjectProperty::destroy_5(&raw mut (*this).properties);
-    }
-}
-
-rt::forward!(StackFrameResult as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl StackFrameResult {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, properties: *mut VectorObjectProperty) {
-        (*this).properties = VectorObjectProperty::new();
-        (*this).properties_raw = vector::new();
-        VectorObjectProperty::assign_move_object_property(&raw mut (*this).properties, properties);
+    pub unsafe fn destroy(&self) {
+        self.properties_raw.destroy();
+        self.properties.destroy_2();
     }
 
     #[inline]
-    pub unsafe fn get_public_view(this: *mut Self) -> *mut debug_helper::StackFrameResult {
-        (*this).public_view.base_.num_properties = VectorObjectProperty::size(&raw const (*this).properties);
-        vector::clear(&raw mut (*this).properties_raw);
-        for property in rt::each(
-            VectorObjectProperty::begin_mut(&raw mut (*this).properties).__i,
-            VectorObjectProperty::end_mut(&raw mut (*this).properties).__i,
-        ) {
-            vector::push_back(&raw mut (*this).properties_raw, ObjectProperty::get_public_view((*property).arrow()));
+    pub unsafe fn construct(&self, properties: Ptr<VectorObjectProperty>) {
+        self.m().properties = VectorObjectProperty::new();
+        self.m().properties_raw =
+            vector::<Ptr<debug_helper::ObjectProperty>, allocator<Ptr<debug_helper::ObjectProperty>>>::new();
+        self.properties.assign_move_move(properties);
+    }
+
+    #[inline]
+    pub unsafe fn get_public_view(&self) -> Ptr<debug_helper::StackFrameResult> {
+        self.m().public_view.num_properties = self.properties.size();
+        self.properties_raw.clear();
+        for property in rt::each(self.properties.begin_mut().__i, self.properties.end_mut().__i) {
+            self.properties_raw.push_back_move(property.get_public_view());
         }
-        (*this).public_view.base_.properties = vector::data_mut(&raw mut (*this).properties_raw);
-        (*this).public_view.base = this;
-        &raw mut (*this).public_view as *mut debug_helper::StackFrameResult
+        self.m().public_view.properties = self.properties_raw.data_mut();
+        self.m().public_view.base = self.p();
+        self.public_view.p().cast()
     }
 }
 
@@ -331,42 +304,42 @@ impl StackFrameResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TqObject {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
     pub address: usize,
 }
 
 impl TqObject {
     #[inline]
-    pub unsafe fn new(address: usize) -> Self { Self { vptr: rt::table!(TQ_OBJECT_VTABLE), address } }
+    pub unsafe fn new(address: usize) -> Self { Self { vptr: Ptr::new(rt::table!(TQ_OBJECT_VTABLE)), address } }
 
     #[inline(always)]
-    pub unsafe fn delete(this: *mut Self) { ((**(this as *const *const TqObjectVtable)).delete)(this) }
+    pub unsafe fn delete(&self) { ((*self.p().cast::<Ptr<TqObjectVtable>>()).delete)(self.p().raw()) }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {}
+    pub unsafe fn destroy(&self) {}
 
     #[inline(always)]
     pub unsafe fn dyn_get_properties(
-        ret: *mut VectorObjectProperty,
-        this: *const Self,
+        &self,
+        ret: Ptr<VectorObjectProperty>,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     ) {
-        ((**(this as *const *const TqObjectVtable)).get_properties)(ret, this, accessor)
+        ((*self.p().cast::<Ptr<TqObjectVtable>>()).get_properties)(ret.raw(), self.p().raw(), accessor)
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_get_name(this: *const Self) -> *const i8 {
-        ((**(this as *const *const TqObjectVtable)).get_name)(this)
+    pub unsafe fn dyn_get_name(&self) -> Ptr<i8> {
+        Ptr::new(((*self.p().cast::<Ptr<TqObjectVtable>>()).get_name)(self.p().raw()))
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_visit(this: *const Self, visitor: *mut TqObjectVisitor) {
-        ((**(this as *const *const TqObjectVtable)).visit)(this, visitor)
+    pub unsafe fn dyn_visit(&self, visitor: Ptr<TqObjectVisitor>) {
+        ((*self.p().cast::<Ptr<TqObjectVtable>>()).visit)(self.p().raw(), visitor.raw())
     }
 
     #[inline(always)]
-    pub unsafe fn dyn_is_superclass_of(this: *const Self, other: *const Self) -> bool {
-        ((**(this as *const *const TqObjectVtable)).is_superclass_of)(this, other)
+    pub unsafe fn dyn_is_superclass_of(&self, other: Ptr<Self>) -> bool {
+        ((*self.p().cast::<Ptr<TqObjectVtable>>()).is_superclass_of)(self.p().raw(), other.raw())
     }
 }
 
@@ -387,21 +360,19 @@ pub struct TqObjectVtable {
 
 pub static TQ_OBJECT_VTABLE: rt::Const<(rt::VTable<TqObjectVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
-    type_info: TQ_OBJECT_TYPE_INFO.p(),
+    type_info: TQ_OBJECT_TYPE_INFO.p().raw() as *const rt::TypeInfo,
     slots: TqObjectVtable {
-        destroy: TqObject::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            TqObject::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        get_properties: TqObject::get_properties,
-        get_name: TqObject::get_name,
-        visit: TqObject::visit,
-        is_superclass_of: TqObject::is_superclass_of,
+        get_properties: |p0, p1, p2| unsafe { (*p1).get_properties(Ptr::new(p0), p2) },
+        get_name: |p0| unsafe { (*p0).get_name().raw() as *const i8 },
+        visit: |p0, p1| unsafe { (*p0).visit(Ptr::new(p1)) },
+        is_superclass_of: |p0, p1| unsafe { (*p0).is_superclass_of(Ptr::new(p1)) },
     },
 },));
-
-rt::forward!(TqObject as Delete<(), (), ()>: delete(this: *mut Self) = Self::delete);
 
 /// In ptr-compr builds, returns whether the address looks like a compressed
 /// pointer (zero-extended from 32 bits). Otherwise returns false because no
@@ -436,20 +407,16 @@ pub unsafe fn get_array_kind(mem_result: MemoryAccessResult) -> PropertyKind {
 
 impl TqObject {
     pub unsafe fn get_properties(
-        ret: *mut VectorObjectProperty,
-        this: *const Self,
+        &self,
+        ret: Ptr<VectorObjectProperty>,
         accessor: Option<unsafe fn(usize, *mut rt::c_void, usize) -> i32>,
     ) {
-        *ret = VectorObjectProperty::new();
+        *ret.m() = VectorObjectProperty::new();
     }
 
-    pub unsafe fn get_name(this: *const Self) -> *const i8 { c"v8::internal::Object".as_ptr() }
+    pub unsafe fn get_name(&self) -> Ptr<i8> { c"v8::internal::Object".p() }
 
-    pub unsafe fn visit(this: *const Self, visitor: *mut TqObjectVisitor) {
-        TqObjectVisitor::dyn_visit_object(visitor, this);
-    }
+    pub unsafe fn visit(&self, visitor: Ptr<TqObjectVisitor>) { visitor.dyn_visit_object(self.p()); }
 
-    pub unsafe fn is_superclass_of(this: *const Self, other: *const Self) -> bool {
-        Self::dyn_get_name(this) != Self::dyn_get_name(other)
-    }
+    pub unsafe fn is_superclass_of(&self, other: Ptr<Self>) -> bool { self.dyn_get_name() != other.dyn_get_name() }
 }

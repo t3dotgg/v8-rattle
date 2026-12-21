@@ -4,6 +4,8 @@
 //
 // From src/base/bits.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[inline]
 pub unsafe fn unsigned_i16(value: i16) -> u16 { value as u16 }
 

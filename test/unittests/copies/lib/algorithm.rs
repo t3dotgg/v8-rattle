@@ -15,84 +15,88 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__algorithm/adjacent_find.h, third_party/libc++/src/include/__algorithm/all_of.h, third_party/libc++/src/include/__algorithm/comp.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/copy_move_common.h, third_party/libc++/src/include/__algorithm/copy_n.h, third_party/libc++/src/include/__algorithm/count.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/generate.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/is_sorted.h, third_party/libc++/src/include/__algorithm/is_sorted_until.h, third_party/libc++/src/include/__algorithm/iter_swap.h, third_party/libc++/src/include/__algorithm/iterator_operations.h, third_party/libc++/src/include/__algorithm/lexicographical_compare.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/mismatch.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/move_backward.h, third_party/libc++/src/include/__algorithm/partial_sort.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/ranges_equal.h, third_party/libc++/src/include/__algorithm/search.h, third_party/libc++/src/include/__algorithm/set_intersection.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/simd_utils.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/sort_heap.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/unique.h, third_party/libc++/src/include/__algorithm/upper_bound.h
+// From third_party/libc++/src/include/__algorithm/adjacent_find.h, third_party/libc++/src/include/__algorithm/all_of.h, third_party/libc++/src/include/__algorithm/any_of.h, third_party/libc++/src/include/__algorithm/comp.h, third_party/libc++/src/include/__algorithm/copy.h, third_party/libc++/src/include/__algorithm/count.h, third_party/libc++/src/include/__algorithm/count_if.h, third_party/libc++/src/include/__algorithm/equal.h, third_party/libc++/src/include/__algorithm/fill.h, third_party/libc++/src/include/__algorithm/fill_n.h, third_party/libc++/src/include/__algorithm/find.h, third_party/libc++/src/include/__algorithm/find_if.h, third_party/libc++/src/include/__algorithm/generate.h, third_party/libc++/src/include/__algorithm/inplace_merge.h, third_party/libc++/src/include/__algorithm/is_sorted.h, third_party/libc++/src/include/__algorithm/is_sorted_until.h, third_party/libc++/src/include/__algorithm/iter_swap.h, third_party/libc++/src/include/__algorithm/iterator_operations.h, third_party/libc++/src/include/__algorithm/lexicographical_compare.h, third_party/libc++/src/include/__algorithm/lower_bound.h, third_party/libc++/src/include/__algorithm/move.h, third_party/libc++/src/include/__algorithm/move_backward.h, third_party/libc++/src/include/__algorithm/pop_heap.h, third_party/libc++/src/include/__algorithm/push_heap.h, third_party/libc++/src/include/__algorithm/ranges_equal.h, third_party/libc++/src/include/__algorithm/search.h, third_party/libc++/src/include/__algorithm/set_intersection.h, third_party/libc++/src/include/__algorithm/sift_down.h, third_party/libc++/src/include/__algorithm/sort.h, third_party/libc++/src/include/__algorithm/stable_sort.h, third_party/libc++/src/include/__algorithm/transform.h, third_party/libc++/src/include/__algorithm/unique.h
 
-use std::marker::PhantomData;
+use crate::experimental::fuzztests::modules_fuzztest::SourceModuleSpec;
 use crate::imports::{__libcpp_verbose_abort, __sort_i8, assign_move_value};
 use crate::include::cppgc::internal::pointer_policies::NoWriteBarrierPolicy;
-use crate::include::cppgc::member::BasicMember;
+use crate::include::cppgc::member::{BasicMember, eq_member};
 use crate::include::v8_unwinder::MemoryRange;
 use crate::lib::{algorithm, deque, tree};
 use crate::lib::absl::time::time::{Time, lt};
 use crate::lib::algorithm::{
-    FindGenericClosureGCed, InOutResultBoolPtr, IterOpsClassicAlgPolicy, LessVoid, LoadVectorClosure,
-    SetIntersectionResultUsize, UnwrapIterImplFalse, UnwrapIterImplGCed, __any_of_ptr_identity,
-    __buffered_inplace_merge, __copy_6, __copy_impl, __equal, __equal_impl, __equal_impl_ptr, __equal_to, __find_ptr_5,
-    __half_positive, __in_out_result, __invert, __less, __load_vector, __make_heap, __move_2, __move_backward_impl,
-    __move_impl, __partial_sort, __rewrap_iter, __rewrap_range, __rotate, __unwrap_iter, __unwrap_iter_2,
-    __unwrap_iter_impl, __unwrap_range, __unwrap_range_2, for_each, lower_bound_with_comp, mismatch,
+    FindGenericClosureGCed, InOutResultU8DictionaryEntry, IterOpsClassicAlgPolicy, LessVoid,
+    SetIntersectionResultUsize, __buffered_inplace_merge, __copy_impl, __equal, __equal_impl, __equal_to, __find_if_2,
+    __find_if_wrap_iter_ptr, __half_positive, __in_out_result, __invert, __less, __move_3, __move_backward_impl,
+    __move_impl, __rotate, __sort3_3, __sort4_2, __sort5_2, __unwrap_iter, __unwrap_iter_2, __unwrap_iter_impl,
+    __unwrap_range, __unwrap_range_2, __upper_bound_wrap_iter, equal_with_last2_and_pred, for_each,
+    lower_bound_with_comp, mismatch,
 };
-use crate::lib::bit_reference::{__bit_iterator, __bit_reference};
+use crate::lib::bit_reference::__bit_iterator;
 use crate::lib::deque::__deque_iterator;
 use crate::lib::functional::{RangesEqualTo, __identity, identity};
 use crate::lib::iterator::{
     __wrap_iter, back_insert_iterator, bidirectional_iterator_tag, eq_wrap_iter, forward_iterator_tag, sub_wrap_iter,
-    sub_wrap_iter_ptr_ptr,
 };
 use crate::lib::json::value::Value;
 use crate::lib::map::{
     MapConstIteratorI32MachineRepresentation, MapConstIteratorInterpreterStateKey, ne_tree_const_iterator,
 };
-use crate::lib::memory::{__assume_valid_range, __construct_at_with_arg, __destruct_n, allocator, unique_ptr_2};
+use crate::lib::memory::{__assume_valid_range_ptr_ref, __construct_at_with_arg, __destruct_n, allocator, unique_ptr_2};
 use crate::lib::ranges::{BEGIN, END, SIZE};
 use crate::lib::span::span;
 use crate::lib::string::string;
 use crate::lib::tree::{__tree_const_iterator, __tree_node, eq_tree_const_iterator};
-use crate::lib::type_traits::{__invoke, __invoke_fn_ref_2, __invoke_with_2_args_4, __invoke_with_3_args};
-use crate::lib::utility::{make_pair, pair, swap_mut, swap_mut_4};
+use crate::lib::type_traits::{__invoke, __invoke_equal_to, __invoke_identity, __invoke_void};
+use crate::lib::utility::{make_pair, pair, swap_mut};
 use crate::lib::vector::vector;
 use crate::opaque::UntracedMemberTag;
 use crate::src::codegen::machine_type::MachineRepresentation;
 use crate::src::compiler::backend::instruction::InstructionOperand;
-use crate::src::compiler::turboshaft::graph::{Graph, OperationIterator};
+use crate::src::compiler::turboshaft::graph::OperationIterator;
 use crate::src::compiler::turboshaft::operations::Operation;
-use crate::src::copies::lib::algorithm::{__all_of_i8, __find_first_not_set_i8};
-use crate::src::copies::lib::utility::integer_sequence_32;
 use crate::src::copies::lib::vector::VectorBool;
 use crate::src::objects::intl_objects::NumberFormatSpan;
 use crate::src::objects::tagged::TaggedObject;
+use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_debug::EntryValue;
+use crate::test_::unittests::base::logging_unittest::TestClass1;
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterStateKey;
-use crate::test_::unittests::copies::include::cppgc::member::eq_member_g_ced;
-use crate::test_::unittests::copies::lib::type_traits::{
-    __invoke_find_generic_closure, __invoke_machine_representation, __invoke_operation, __invoke_string_ref,
-};
+use crate::test_::unittests::copies::base::small_vector_unittest::NonTrivial;
+use crate::test_::unittests::copies::lib::type_traits::{__invoke_fn_ref, __invoke_machine_representation};
+use crate::test_::unittests::copies::lib::utility::{swap_fuzz_test_fuzzer_impl_input, swap_state_transition};
 use crate::test_::unittests::heap::cppgc::member_unittest::GCed;
 use crate::test_::unittests::objects::intl_unittest::eq;
-use crate::test_::unittests::wasm::type_canonicalization_fuzztest::FieldType;
+use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
+use crate::test_::unittests::wasm::liftoff_inspection_unittest::DebugSideTableEntry;
+use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{Module, RecursionGroup, SubType};
+use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::StateTransition;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{
     FuzzTestFuzzerImplInput, HandleCrashClosure, OldSignalHandler,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::seed_seq::MakeSeedMaterialClosure;
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 use crate::third_party::re2::src::re2::regexp::Regexp;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn __adjacent_find(
-    mut __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<Ptr<string>>,
+    __last: __wrap_iter<Ptr<string>>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<Ptr<string>> {
     if eq_wrap_iter(__first, __last) {
         return __first;
     }
-    let mut i = __first;
-    while !eq_wrap_iter(*__wrap_iter::<*mut string>::inc(&raw mut i), __last) {
-        if __invoke_string_ref(
+    let i = __first;
+    while !eq_wrap_iter(*i.inc(), __last) {
+        if __invoke_equal_to::<_, _, string, string>(
             __pred,
-            __invoke::<*mut string, _, _, _>(__proj, __first.deref()),
-            __invoke::<*mut string, _, _, _>(__proj, i.deref()),
+            __invoke_identity(__proj, __first.deref()),
+            __invoke_identity(__proj, i.deref()),
         ) {
             return __first;
         }
@@ -103,41 +107,82 @@ pub unsafe fn __adjacent_find(
 
 #[inline]
 pub unsafe fn adjacent_find_with_pred(
-    __first: __wrap_iter<*mut usize>,
-    __last: __wrap_iter<*mut usize>,
+    __first: __wrap_iter<Ptr<usize>>,
+    __last: __wrap_iter<Ptr<usize>>,
     __pred: __equal_to,
-) -> __wrap_iter<*mut usize> {
+) -> __wrap_iter<Ptr<usize>> {
     let proj = rt::room!(__identity);
     algorithm::__adjacent_find(__first, __last, __pred, proj)
 }
 
 #[inline]
 pub unsafe fn adjacent_find(
-    __first: __wrap_iter<*mut usize>,
-    __last: __wrap_iter<*mut usize>,
-) -> __wrap_iter<*mut usize> {
+    __first: __wrap_iter<Ptr<usize>>,
+    __last: __wrap_iter<Ptr<usize>>,
+) -> __wrap_iter<Ptr<usize>> {
     adjacent_find_with_pred(__first, __last, rt::zeroed!(__equal_to))
 }
 
 #[inline]
-pub unsafe fn __all_of(
-    __first: *mut *mut Regexp,
-    __last: *mut *mut Regexp,
-    __pred: *mut Option<unsafe fn(*mut Regexp) -> bool>,
-    __proj: *mut __identity,
+pub unsafe fn __all_of_regexp(
+    __first: Ptr<Ptr<Regexp>>,
+    __last: Ptr<Ptr<Regexp>>,
+    __pred: Ptr<Option<unsafe fn(*mut Regexp) -> bool>>,
+    __proj: Ptr<__identity>,
 ) -> bool {
-    let __negated_pred = move |__arg: *mut Regexp| !__invoke_fn_ref_2(*__pred, __arg);
-    !__any_of_ptr_identity(__first, __last, __negated_pred, __proj)
+    let __negated_pred = move |__arg: Ptr<Regexp>| !__invoke_fn_ref(*__pred, __arg);
+    !__any_of_regexp(__first, __last, __negated_pred, __proj)
 }
 
 #[inline]
-pub unsafe fn all_of(
-    __first: *mut *mut Regexp,
-    __last: *mut *mut Regexp,
+pub unsafe fn __all_of_wasm_code(
+    __first: __wrap_iter<Ptr<Ptr<WasmCode>>>,
+    __last: __wrap_iter<Ptr<Ptr<WasmCode>>>,
+    __pred: impl Fn(Ptr<WasmCode>) -> bool + Copy,
+    __proj: __identity,
+) -> bool {
+    let __negated_pred = move |__arg: Ptr<WasmCode>| !__invoke(__pred, __arg);
+    !__any_of_wasm_code(__first, __last, __negated_pred, __proj)
+}
+
+#[inline]
+pub unsafe fn all_of_regexp(
+    __first: Ptr<Ptr<Regexp>>,
+    __last: Ptr<Ptr<Regexp>>,
     mut __pred: Option<unsafe fn(*mut Regexp) -> bool>,
 ) -> bool {
     let mut proj = rt::room!(__identity);
-    __all_of(__first, __last, &raw mut __pred, &raw mut proj)
+    __all_of_regexp(__first, __last, __pred.p(), proj.p())
+}
+
+#[inline]
+pub unsafe fn all_of_wasm_code(
+    __first: __wrap_iter<Ptr<Ptr<WasmCode>>>,
+    __last: __wrap_iter<Ptr<Ptr<WasmCode>>>,
+    __pred: impl Fn(Ptr<WasmCode>) -> bool + Copy,
+) -> bool {
+    let proj = rt::room!(__identity);
+    __all_of_wasm_code(__first, __last, __pred, proj)
+}
+
+#[inline]
+pub unsafe fn __any_of_regexp(
+    __first: Ptr<Ptr<Regexp>>,
+    __last: Ptr<Ptr<Regexp>>,
+    __pred: impl Fn(Ptr<Regexp>) -> bool + Copy,
+    __proj: Ptr<__identity>,
+) -> bool {
+    __find_if_regexp(__first, __last, __pred, __proj) != __last
+}
+
+#[inline]
+pub unsafe fn __any_of_wasm_code(
+    __first: __wrap_iter<Ptr<Ptr<WasmCode>>>,
+    __last: __wrap_iter<Ptr<Ptr<WasmCode>>>,
+    __pred: impl Fn(Ptr<WasmCode>) -> bool + Copy,
+    __proj: __identity,
+) -> bool {
+    !eq_wrap_iter(__find_if_wrap_iter_ptr(__first, __last, __pred, __proj), __last)
 }
 
 impl __equal_to {
@@ -145,12 +190,27 @@ impl __equal_to {
     pub unsafe fn call_u8_u8(self, __x: u8, __y: u8) -> bool { __x == __y }
 
     #[inline]
-    pub unsafe fn call_number_format_span(self, __x: *const NumberFormatSpan, __y: *const NumberFormatSpan) -> bool {
+    pub unsafe fn call_test_class1(self, __x: TestClass1, __y: TestClass1) -> bool { __x.eq(__y) }
+
+    #[inline]
+    pub unsafe fn call_number_format_span(self, __x: Ptr<NumberFormatSpan>, __y: Ptr<NumberFormatSpan>) -> bool {
         eq(__x, __y)
     }
 
     #[inline]
-    pub unsafe fn call_object(self, __x: TaggedObject, __y: TaggedObject) -> bool { __x.base.eq(__y.base) }
+    pub unsafe fn call_object(self, __x: TaggedObject, __y: TaggedObject) -> bool { __x.eq(__y.base) }
+
+    #[inline]
+    pub unsafe fn call_debug_side_table_entry(
+        self,
+        __x: Ptr<DebugSideTableEntry>,
+        __y: Ptr<DebugSideTableEntry>,
+    ) -> bool {
+        (*__x).eq(__y)
+    }
+
+    #[inline]
+    pub unsafe fn call_entry_value(self, __x: Ptr<EntryValue>, __y: Ptr<EntryValue>) -> bool { (*__x).eq(__y) }
 }
 
 impl LessVoid {
@@ -158,120 +218,102 @@ impl LessVoid {
     pub unsafe fn call_time(self, __lhs: Time, __rhs: Time) -> bool { lt(__lhs, __rhs) }
 
     #[inline]
-    pub unsafe fn call_object(self, __lhs: TaggedObject, __rhs: TaggedObject) -> bool { __lhs.base.lt(__rhs.base) }
+    pub unsafe fn call_snapshot_scope_id(self, __lhs: SnapshotScopeId, __rhs: SnapshotScopeId) -> bool {
+        __lhs.lt(__rhs)
+    }
+
+    #[inline]
+    pub unsafe fn call_object(self, __lhs: TaggedObject, __rhs: TaggedObject) -> bool { __lhs.lt(__rhs.base) }
 }
 
 impl __copy_impl {
     #[inline]
     pub unsafe fn call_bool(
         self,
-        mut __first: *const bool,
-        __last: *const bool,
-        mut __result: __bit_iterator<VectorBool, false, *mut usize>,
-    ) -> InOutResultBoolPtr {
+        mut __first: Ptr<bool>,
+        __last: Ptr<bool>,
+        __result: __bit_iterator<VectorBool, false>,
+    ) -> __in_out_result<Ptr<bool>, __bit_iterator<VectorBool, false>> {
         while __first != __last {
-            __bit_reference::assign(&mut __result.deref(), *__first);
+            Ptr::to(&mut __result.deref()).assign(*__first);
             __first = __first.add(1);
-            __bit_iterator::<VectorBool, false, *mut usize>::inc(&raw mut __result);
+            __result.inc();
         }
-        InOutResultBoolPtr { __in: __first, __out: __result }
+        __in_out_result::<Ptr<bool>, __bit_iterator<VectorBool, false>> { __in: __first, __out: __result }
     }
 
     #[inline]
-    pub unsafe fn call_str(
+    pub unsafe fn call_copyable_any(
         self,
-        mut __first: *const i8,
-        __last: *const i8,
-        mut __result: *mut u16,
-    ) -> __in_out_result<*const i8, *mut u16> {
+        mut __first: Ptr<CopyableAny>,
+        __last: Ptr<CopyableAny>,
+        mut __result: Ptr<CopyableAny>,
+    ) -> __in_out_result<Ptr<CopyableAny>, Ptr<CopyableAny>> {
         while __first != __last {
-            *__result = *__first as u16;
+            __result.assign(__first);
             __first = __first.add(1);
             __result = __result.add(1);
         }
-        __in_out_result::<*const i8, *mut u16> { __in: __first, __out: __result }
+        __in_out_result::<Ptr<CopyableAny>, Ptr<CopyableAny>> { __in: __first, __out: __result }
     }
-}
 
-#[inline]
-pub unsafe fn __copy(
-    __first: *const i8,
-    __last: *const i8,
-    __result: *mut u16,
-) -> __in_out_result<*const i8, *mut u16> {
-    __copy_move_unwrap_iters_copy_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn copy(__first: *const i8, __last: *const i8, __result: *mut u16) -> *mut u16 {
-    __copy(__first, __last, __result).__out
-}
-
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_copy_impl(
-    __first: *const i8,
-    __last: *const i8,
-    __out_first: *mut u16,
-) -> __in_out_result<*const i8, *mut u16> {
-    let range = __unwrap_range(__first, __last);
-    let result = rt::zeroed!(__copy_impl).call_str(range.first, range.second, __unwrap_iter(__out_first));
-    __in_out_result::<*const i8, *mut u16> {
-        __in: __rewrap_range::<_, _, __unwrap_iter_impl<*const i8>>(__first, result.__in),
-        __out: __rewrap_iter::<*mut u16, _, __unwrap_iter_impl<*mut u16>>(__out_first, result.__out),
+    #[inline]
+    pub unsafe fn call_string_ptr(
+        self,
+        mut __first: Ptr<DictionaryEntry<string>>,
+        __last: Ptr<DictionaryEntry<string>>,
+        mut __result: Ptr<DictionaryEntry<string>>,
+    ) -> __in_out_result<Ptr<DictionaryEntry<string>>, Ptr<DictionaryEntry<string>>> {
+        while __first != __last {
+            __result.assign(__first);
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<DictionaryEntry<string>>, Ptr<DictionaryEntry<string>>> { __in: __first, __out: __result }
     }
-}
 
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_classic_alg_policy_move_backward_impl(
-    __first: *mut Value,
-    __last: *mut Value,
-    __out_first: *mut Value,
-) -> __in_out_result<*mut Value, *mut Value> {
-    let range = __unwrap_range(__first, __last);
-    let result = rt::zeroed!(__move_backward_impl).call_value(range.first, range.second, __unwrap_iter(__out_first));
-    __in_out_result::<*mut Value, *mut Value> {
-        __in: __rewrap_range::<*mut Value, _, __unwrap_iter_impl<*mut Value>>(__first, result.__in),
-        __out: __rewrap_iter::<*mut Value, _, __unwrap_iter_impl<*mut Value>>(__out_first, result.__out),
+    #[inline]
+    pub unsafe fn call_u8_dictionary_entry(
+        self,
+        mut __first: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
+        __last: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
+        mut __result: Ptr<DictionaryEntry<vector<u8, allocator<u8>>>>,
+    ) -> InOutResultU8DictionaryEntry {
+        while __first != __last {
+            __result.assign_u8(__first);
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        InOutResultU8DictionaryEntry { __in: __first, __out: __result }
     }
-}
 
-#[inline]
-pub unsafe fn __copy_move_unwrap_iters_classic_alg_policy_move_impl(
-    __first: *mut Value,
-    __last: *mut Value,
-    __out_first: *mut Value,
-) -> __in_out_result<*mut Value, *mut Value> {
-    let range = __unwrap_range(__first, __last);
-    let result = rt::zeroed!(__move_impl).call_value(range.first, range.second, __unwrap_iter(__out_first));
-    __in_out_result::<*mut Value, *mut Value> {
-        __in: __rewrap_range::<*mut Value, _, __unwrap_iter_impl<*mut Value>>(__first, result.__in),
-        __out: __rewrap_iter::<*mut Value, _, __unwrap_iter_impl<*mut Value>>(__out_first, result.__out),
+    #[inline]
+    pub unsafe fn call_ast_node(
+        self,
+        mut __first: Ptr<ASTNode>,
+        __last: Ptr<ASTNode>,
+        mut __result: Ptr<ASTNode>,
+    ) -> __in_out_result<Ptr<ASTNode>, Ptr<ASTNode>> {
+        while __first != __last {
+            __result.assign(__first);
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<ASTNode>, Ptr<ASTNode>> { __in: __first, __out: __result }
     }
-}
-
-#[inline]
-pub unsafe fn __copy_n(
-    __first: __wrap_iter<*const FieldType>,
-    __n: isize,
-    __result: *mut FieldType,
-) -> __in_out_result<__wrap_iter<*const FieldType>, *mut FieldType> {
-    if __n <= 0 {
-        return __in_out_result::<__wrap_iter<*const FieldType>, *mut FieldType> { __in: __first, __out: __result };
-    }
-    __copy_6::<_, _, 29>(__first, __first.add(__n), __result)
 }
 
 /// generic implementation
 #[inline]
 pub unsafe fn __count_instruction_operand(
-    mut __first: *const InstructionOperand,
-    __last: *const InstructionOperand,
-    __value: *const InstructionOperand,
+    mut __first: Ptr<InstructionOperand>,
+    __last: Ptr<InstructionOperand>,
+    __value: Ptr<InstructionOperand>,
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
     while __first != __last {
-        if InstructionOperand::eq(__invoke::<*const InstructionOperand, _, _, _>(__proj, __first), __value) {
+        if (*__invoke_identity(__proj, __first)).eq(__value) {
             r = r.wrapping_add(1);
         }
         __first = __first.add(1);
@@ -281,140 +323,90 @@ pub unsafe fn __count_instruction_operand(
 
 #[inline]
 pub unsafe fn __count_i32_deque_iterator(
-    mut __first: __deque_iterator<i32, *mut i32, *mut *mut i32>,
-    __last: __deque_iterator<i32, *mut i32, *mut *mut i32>,
-    __value: *const i32,
+    __first: __deque_iterator<i32>,
+    __last: __deque_iterator<i32>,
+    __value: Ptr<i32>,
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
     while !deque::eq(__first, __last) {
-        if *__invoke::<*mut i32, _, _, _>(__proj, __first.deref()) == *__value {
+        if *__invoke_identity(__proj, __first.deref()) == *__value {
             r = r.wrapping_add(1);
         }
-        __deque_iterator::<i32, *mut i32, *mut *mut i32>::inc::<128>(&raw mut __first);
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn __count_i8(
-    mut __first: __wrap_iter<*mut i8>,
-    __last: __wrap_iter<*mut i8>,
-    __value: *const i8,
-    __proj: __identity,
-) -> isize {
-    let mut r: isize = 0;
-    while !eq_wrap_iter(__first, __last) {
-        if *__invoke::<*mut i8, _, _, _>(__proj, __first.deref()) == *__value {
-            r = r.wrapping_add(1);
-        }
-        __wrap_iter::<*mut i8>::inc(&raw mut __first);
+        __first.inc::<128>();
     }
     r
 }
 
 #[inline]
 pub unsafe fn __count_i32_ptr(
-    mut __first: __wrap_iter<*mut i32>,
-    __last: __wrap_iter<*mut i32>,
-    __value: *const i32,
+    __first: __wrap_iter<Ptr<i32>>,
+    __last: __wrap_iter<Ptr<i32>>,
+    __value: Ptr<i32>,
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
     while !eq_wrap_iter(__first, __last) {
-        if *__invoke::<*mut i32, _, _, _>(__proj, __first.deref()) == *__value {
+        if *__invoke_identity(__proj, __first.deref()) == *__value {
             r = r.wrapping_add(1);
         }
-        __wrap_iter::<*mut i32>::inc(&raw mut __first);
-    }
-    r
-}
-
-#[inline]
-pub unsafe fn __count_void(
-    mut __first: __wrap_iter<*mut *mut rt::c_void>,
-    __last: __wrap_iter<*mut *mut rt::c_void>,
-    __value: *const *mut rt::c_void,
-    __proj: __identity,
-) -> isize {
-    let mut r: isize = 0;
-    while !eq_wrap_iter(__first, __last) {
-        if *__invoke::<*mut *mut rt::c_void, _, _, _>(__proj, __first.deref()) == *__value {
-            r = r.wrapping_add(1);
-        }
-        __wrap_iter::<*mut *mut rt::c_void>::inc(&raw mut __first);
+        __first.inc();
     }
     r
 }
 
 #[inline]
 pub unsafe fn __count_if(
-    mut __first: OperationIterator<*mut Graph>,
-    __last: OperationIterator<*mut Graph>,
-    __pred: impl Fn(*const Operation) -> bool + Copy,
+    __first: OperationIterator,
+    __last: OperationIterator,
+    __pred: impl Fn(Ptr<Operation>) -> bool + Copy,
     __proj: __identity,
 ) -> isize {
     let mut counter: isize = 0;
     while __first.ne(__last) {
-        if __invoke_operation(
-            __pred,
-            __invoke::<*mut Operation, _, _, _>(__proj, OperationIterator::<*mut Graph>::deref(&raw mut __first)),
-        ) {
+        if __invoke(__pred, __invoke_identity(__proj, __first.deref())) {
             counter = counter.wrapping_add(1);
         }
-        OperationIterator::<*mut Graph>::inc(&raw mut __first);
+        __first.inc();
     }
     counter
 }
 
 #[inline]
 pub unsafe fn __equal_iter_impl(
-    mut __first1: MapConstIteratorInterpreterStateKey,
+    __first1: MapConstIteratorInterpreterStateKey,
     __last1: MapConstIteratorInterpreterStateKey,
-    mut __first2: MapConstIteratorInterpreterStateKey,
+    __first2: MapConstIteratorInterpreterStateKey,
     __pred: __equal_to,
     __proj1: __identity,
     __proj2: __identity,
 ) -> bool {
     while ne_tree_const_iterator(__first1, __last1) {
-        if !__invoke_with_3_args::<
-            _,
-            *const pair<InterpreterStateKey, InterpreterStateKey>,
-            *const pair<InterpreterStateKey, InterpreterStateKey>,
-            _,
-            _,
-            _,
-        >(
+        if !__invoke_equal_to::<_, _, pair<InterpreterStateKey, InterpreterStateKey>, _>(
             __pred,
-            __invoke::<*const pair<InterpreterStateKey, InterpreterStateKey>, _, _, _>(
-                __proj1,
-                MapConstIteratorInterpreterStateKey::deref(&raw const __first1),
-            ),
-            __invoke::<*const pair<InterpreterStateKey, InterpreterStateKey>, _, _, _>(
-                __proj2,
-                MapConstIteratorInterpreterStateKey::deref(&raw const __first2),
-            ),
+            __invoke_identity(__proj1, __first1.deref()),
+            __invoke_identity(__proj2, __first2.deref()),
         ) {
             return false;
         }
-        MapConstIteratorInterpreterStateKey::inc(&raw mut __first1);
-        MapConstIteratorInterpreterStateKey::inc(&raw mut __first2);
+        __first1.inc();
+        __first2.inc();
     }
     true
 }
 
 #[inline]
-pub unsafe fn equal_with_pred_str(
-    __first1: *const u8,
-    __last1: *const u8,
-    __first2: __wrap_iter<*const u8>,
+pub unsafe fn equal_with_pred(
+    __first1: Ptr<u8>,
+    __last1: Ptr<u8>,
+    __first2: __wrap_iter<Ptr<u8>>,
     __pred: __equal_to,
 ) -> bool {
     let proj = rt::room!(__identity);
     algorithm::__equal_iter_impl(
         __unwrap_iter(__first1),
         __unwrap_iter(__last1),
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*const u8>>, _>(__first2),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<Ptr<u8>>>, _>(__first2),
         __pred,
         proj,
         proj,
@@ -422,202 +414,72 @@ pub unsafe fn equal_with_pred_str(
 }
 
 #[inline]
-pub unsafe fn equal_with_pred_interpreter_state_key(
-    __first1: MapConstIteratorInterpreterStateKey,
-    __last1: MapConstIteratorInterpreterStateKey,
-    __first2: MapConstIteratorInterpreterStateKey,
-    __pred: __equal_to,
-) -> bool {
-    let proj = rt::room!(__identity);
-    __equal_iter_impl(
-        __unwrap_iter_2::<_, UnwrapIterImplFalse<MapConstIteratorInterpreterStateKey>, _>(__first1),
-        __unwrap_iter_2::<_, UnwrapIterImplFalse<MapConstIteratorInterpreterStateKey>, _>(__last1),
-        __unwrap_iter_2::<_, UnwrapIterImplFalse<MapConstIteratorInterpreterStateKey>, _>(__first2),
-        __pred,
-        proj,
-        proj,
-    )
-}
-
-#[inline]
-pub unsafe fn equal_str(__first1: *const u8, __last1: *const u8, __first2: __wrap_iter<*const u8>) -> bool {
-    equal_with_pred_str(__first1, __last1, __first2, rt::zeroed!(__equal_to))
-}
-
-#[inline]
-pub unsafe fn equal_interpreter_state_key(
-    __first1: MapConstIteratorInterpreterStateKey,
-    __last1: MapConstIteratorInterpreterStateKey,
-    __first2: MapConstIteratorInterpreterStateKey,
-) -> bool {
-    equal_with_pred_interpreter_state_key(__first1, __last1, __first2, rt::zeroed!(__equal_to))
-}
-
-#[inline]
-pub unsafe fn equal_ptr_entry_value(
-    __first1: *const EntryValue,
-    __last1: *const EntryValue,
-    __first2: *const EntryValue,
-    __last2: *const EntryValue,
-    mut __pred: __equal_to,
-) -> bool {
-    if rt::ptr_diff(__last1, __first1) != rt::ptr_diff(__last2, __first2) {
-        return false;
-    }
-    let mut proj = rt::room!(__identity);
-    __equal_impl_ptr(
-        __unwrap_iter(__first1),
-        __unwrap_iter(__last1),
-        __unwrap_iter(__first2),
-        __unwrap_iter(__last2),
-        &raw mut __pred,
-        &raw mut proj,
-        &raw mut proj,
-    )
-}
-
-#[inline]
-pub unsafe fn equal_ptr_i32(
-    __first1: *mut i32,
-    __last1: *mut i32,
-    __first2: __wrap_iter<*const i32>,
-    __last2: __wrap_iter<*const i32>,
-    __pred: __equal_to,
-) -> bool {
-    if rt::ptr_diff(__last1, __first1) != sub_wrap_iter(__last2, __first2) {
-        return false;
-    }
-    let proj = rt::room!(__identity);
-    __equal_impl::<_, *const i32, _, _, _>(
-        __unwrap_iter(__first1),
-        __unwrap_iter(__last1),
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*const i32>>, _>(__first2),
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*const i32>>, _>(__last2),
-        __pred,
-        proj,
-        proj,
-    )
+pub unsafe fn equal(__first1: Ptr<u8>, __last1: Ptr<u8>, __first2: __wrap_iter<Ptr<u8>>) -> bool {
+    equal_with_pred(__first1, __last1, __first2, rt::zeroed!(__equal_to))
 }
 
 #[inline]
 pub unsafe fn equal_entry_value(
-    __first1: *const EntryValue,
-    __last1: *const EntryValue,
-    __first2: *const EntryValue,
-    __last2: *const EntryValue,
+    __first1: Ptr<EntryValue>,
+    __last1: Ptr<EntryValue>,
+    __first2: Ptr<EntryValue>,
+    __last2: Ptr<EntryValue>,
 ) -> bool {
-    equal_ptr_entry_value(__first1, __last1, __first2, __last2, rt::zeroed!(__equal_to))
+    equal_with_last2_and_pred::<__equal_to, _>(__first1, __last1, __first2, __last2, rt::zeroed!(__equal_to))
 }
 
 #[inline]
-pub unsafe fn __fill(__first: *mut u32, __last: *mut u32, __value: *const i32) -> *mut u32 {
-    __fill_n(__first, rt::ptr_diff(__last, __first), __value)
+pub unsafe fn __fill(__first: Ptr<u32>, __last: Ptr<u32>, __value: Ptr<i32>) -> Ptr<u32> {
+    __fill_n_u32(__first, rt::ptr_diff(__last, __first), __value)
 }
 
 #[inline]
-pub unsafe fn fill(__first: *mut u32, __last: *mut u32, __value: *const i32) { __fill(__first, __last, __value); }
+pub unsafe fn fill(__first: Ptr<u32>, __last: Ptr<u32>, __value: Ptr<i32>) { __fill(__first, __last, __value); }
 
 // fill_n isn't specialized for std::memset, because the compiler already optimizes the loop to a call to std::memset.
 
 #[inline]
-pub unsafe fn __fill_n(mut __first: *mut u32, mut __n: isize, __value: *const i32) -> *mut u32 {
+pub unsafe fn __fill_n_u32(mut __first: Ptr<u32>, mut __n: isize, __value: Ptr<i32>) -> Ptr<u32> {
     while __n > 0 {
-        *__first = *__value as u32;
+        *__first.m() = *__value as u32;
         __first = __first.add(1);
         __n -= 1;
     }
     __first
 }
 
-/// generic implementation
 #[inline]
-pub unsafe fn __find_generic(
-    __first: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    __last: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    __value: *const *const GCed,
-    __proj: __identity,
-) -> *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy> {
-    __find_if_g_ced(__first, __last, &mut FindGenericClosureGCed { __value, _of: PhantomData }, __proj)
-}
-
-impl FindGenericClosureGCed {
-    #[inline]
-    pub unsafe fn call_g_ced(
-        this: *const Self,
-        __val: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    ) -> bool {
-        eq_member_g_ced(__val, *(*this).__value)
-    }
-}
-
-#[inline]
-pub unsafe fn __find(
-    __first: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    __last: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    __value: *const *const GCed,
-    __proj: __identity,
-) -> *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy> {
-    __find_generic(__first, __last, __value, __proj)
-}
-
-/// public API
-#[inline]
-pub unsafe fn find_i32(__first: *mut i32, __last: *mut i32, __value: i32) -> *mut i32 {
-    let proj = rt::room!(__identity);
-    __rewrap_iter::<*mut i32, _, __unwrap_iter_impl<*mut i32>>(
-        __first,
-        __find_ptr_5(__unwrap_iter(__first), __unwrap_iter(__last), __value, proj),
-    )
-}
-
-#[inline]
-pub unsafe fn find_g_ced(
-    __first: __wrap_iter<*const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>,
-    __last: __wrap_iter<*const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>,
-    __value: *const *const GCed,
-) -> __wrap_iter<*const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>> {
-    let proj = rt::room!(__identity);
-    __rewrap_iter::<_, *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, UnwrapIterImplGCed>(
-        __first,
-        __find(
-            __unwrap_iter_2::<_, UnwrapIterImplGCed, _>(__first),
-            __unwrap_iter_2::<_, UnwrapIterImplGCed, _>(__last),
-            __value,
-            proj,
-        ),
-    )
-}
-
-#[inline]
-pub unsafe fn __find_if_g_ced(
-    mut __first: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    mut __last: *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>,
-    __pred: *mut FindGenericClosureGCed,
-    __proj: __identity,
-) -> *const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy> {
-    __assume_valid_range(&raw mut __first, &raw mut __last);
-    while __first != __last {
-        if __invoke_find_generic_closure(
-            __pred,
-            __invoke::<*const BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>, _, _, _>(__proj, __first),
-        ) {
-            break;
-        }
+pub unsafe fn __fill_n_i32(mut __first: Ptr<NonTrivial>, mut __n: usize, __value: Ptr<NonTrivial>) -> Ptr<NonTrivial> {
+    while __n > 0 {
+        __first.assign(__value);
         __first = __first.add(1);
+        __n -= 1;
     }
     __first
 }
 
 #[inline]
-pub unsafe fn __find_if_old_signal_handler(
-    mut __first: *mut OldSignalHandler,
-    mut __last: *mut OldSignalHandler,
-    __pred: *mut HandleCrashClosure,
-    __proj: __identity,
-) -> *mut OldSignalHandler {
-    __assume_valid_range(&raw mut __first, &raw mut __last);
+pub unsafe fn fill_n(__first: Ptr<NonTrivial>, __n: usize, __value: Ptr<NonTrivial>) -> Ptr<NonTrivial> {
+    __fill_n_i32(__first, __n, __value)
+}
+
+impl FindGenericClosureGCed {
+    #[inline]
+    pub unsafe fn call(&self, __val: Ptr<BasicMember<GCed, UntracedMemberTag, NoWriteBarrierPolicy>>) -> bool {
+        eq_member(__val, *self.__value)
+    }
+}
+
+#[inline]
+pub unsafe fn __find_if_regexp(
+    mut __first: Ptr<Ptr<Regexp>>,
+    mut __last: Ptr<Ptr<Regexp>>,
+    __pred: impl Fn(Ptr<Regexp>) -> bool + Copy,
+    __proj: Ptr<__identity>,
+) -> Ptr<Ptr<Regexp>> {
+    __assume_valid_range_ptr_ref::<_, *mut Regexp>(__first.p(), __last.p());
     while __first != __last {
-        if __invoke_with_2_args_4(__pred, __invoke::<*mut OldSignalHandler, _, _, _>(__proj, __first)) {
+        if __invoke(__pred, *__invoke_identity(*__proj, __first)) {
             break;
         }
         __first = __first.add(1);
@@ -627,104 +489,94 @@ pub unsafe fn __find_if_old_signal_handler(
 
 #[inline]
 pub unsafe fn __find_if_machine_representation(
-    mut __first: MapConstIteratorI32MachineRepresentation,
+    __first: MapConstIteratorI32MachineRepresentation,
     __last: MapConstIteratorI32MachineRepresentation,
     __pred: impl Fn(pair<MachineRepresentation, i32>) -> bool + Copy,
     __proj: __identity,
 ) -> MapConstIteratorI32MachineRepresentation {
     while ne_tree_const_iterator(__first, __last) {
-        if __invoke_machine_representation(
-            __pred,
-            *__invoke::<*const pair<MachineRepresentation, i32>, _, _, _>(
-                __proj,
-                MapConstIteratorI32MachineRepresentation::deref(&raw const __first),
-            ),
-        ) {
+        if __invoke_machine_representation(__pred, *__invoke_identity(__proj, __first.deref())) {
             break;
         }
-        MapConstIteratorI32MachineRepresentation::inc(&raw mut __first);
+        __first.inc();
     }
     __first
 }
 
 #[inline]
 pub unsafe fn find_if(
-    __first: *mut OldSignalHandler,
-    __last: *mut OldSignalHandler,
+    __first: Ptr<OldSignalHandler>,
+    __last: Ptr<OldSignalHandler>,
     mut __pred: HandleCrashClosure,
-) -> *mut OldSignalHandler {
-    __find_if_old_signal_handler(__first, __last, &raw mut __pred, rt::zeroed!(__identity))
+) -> Ptr<OldSignalHandler> {
+    __find_if_2(__first, __last, __pred.p(), rt::zeroed!(__identity))
 }
 
 #[inline]
 pub unsafe fn generate(
-    __first: __wrap_iter<*mut u32>,
-    __last: __wrap_iter<*mut u32>,
+    __first: __wrap_iter<Ptr<u32>>,
+    __last: __wrap_iter<Ptr<u32>>,
     mut __gen: MakeSeedMaterialClosure,
 ) {
-    for_each(__first, __last, GenerateClosure { __gen: &raw mut __gen });
+    for_each(__first, __last, GenerateClosure { __gen: __gen.p() });
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GenerateClosure {
-    pub __gen: *mut MakeSeedMaterialClosure,
+    pub __gen: Ptr<MakeSeedMaterialClosure>,
 }
 
 impl GenerateClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, __element: *mut u32) {
-        *__element = MakeSeedMaterialClosure::call((*this).__gen);
-    }
+    pub unsafe fn call(&self, __element: Ptr<u32>) { *__element.m() = self.__gen.call(); }
 }
 
-impl __invert<*mut LessVoid> {
+impl __invert<Ptr<LessVoid>> {
     #[inline]
-    pub unsafe fn call_usize(this: *mut Self, __x: pair<usize, i32>, __y: pair<usize, i32>) -> bool {
-        (*(*this).__p).call_pair(__y, __x)
-    }
+    pub unsafe fn call(&self, __x: pair<usize, i32>, __y: pair<usize, i32>) -> bool { self.__p.call(__y, __x) }
 }
 
 pub unsafe fn __half_inplace_merge(
-    mut __first1: *mut pair<usize, i32>,
-    __last1: *mut pair<usize, i32>,
-    mut __first2: __wrap_iter<*mut pair<usize, i32>>,
-    __last2: __wrap_iter<*mut pair<usize, i32>>,
-    mut __result: __wrap_iter<*mut pair<usize, i32>>,
-    __comp: *mut LessVoid,
+    mut __first1: Ptr<pair<usize, i32>>,
+    __last1: Ptr<pair<usize, i32>>,
+    __first2: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last2: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __result: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __comp: Ptr<LessVoid>,
 ) {
     while __first1 != __last1 {
         if eq_wrap_iter(__first2, __last2) {
-            __move_2::<
-                _,
-                _,
-                _,
-                _,
-                __unwrap_iter_impl<__wrap_iter<*mut pair<usize, i32>>>,
-                __unwrap_iter_impl<*mut pair<usize, i32>>,
+            __move_3::<
+                Ptr<pair<usize, i32>>,
+                __wrap_iter<Ptr<pair<usize, i32>>>,
+                Ptr<pair<usize, i32>>,
+                Ptr<pair<usize, i32>>,
+                __unwrap_iter_impl<__wrap_iter<Ptr<pair<usize, i32>>>>,
+                __unwrap_iter_impl<Ptr<pair<usize, i32>>>,
             >(__first1, __last1, __result);
             return;
         }
-        if (*__comp).call_pair(*__first2.deref(), *__first1) {
-            pair::assign_move(__result.deref(), IterOpsClassicAlgPolicy::__iter_move_2(__first2));
-            __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first2);
+        if __comp.call(*__first2.deref(), *__first1) {
+            __result.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move_2(__first2));
+            __first2.inc();
         } else {
-            pair::assign_move(__result.deref(), IterOpsClassicAlgPolicy::__iter_move(__first1));
+            __result.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move(__first1));
             __first1 = __first1.add(1);
         }
-        __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __result);
+        __result.inc();
     }
     // __first2 through __last2 are already in the right spot.
 }
 
 pub unsafe fn __inplace_merge(
-    mut __first: __wrap_iter<*mut pair<usize, i32>>,
-    mut __middle: __wrap_iter<*mut pair<usize, i32>>,
-    mut __last: __wrap_iter<*mut pair<usize, i32>>,
-    __comp: *mut LessVoid,
+    mut __first: __wrap_iter<Ptr<pair<usize, i32>>>,
+    mut __middle: __wrap_iter<Ptr<pair<usize, i32>>>,
+    mut __last: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __comp: Ptr<LessVoid>,
     mut __len1: isize,
     mut __len2: isize,
-    __buff: *mut pair<usize, i32>,
+    __buff: Ptr<pair<usize, i32>>,
     __buff_size: isize,
 ) {
     loop {
@@ -741,10 +593,10 @@ pub unsafe fn __inplace_merge(
             if __len1 == 0 {
                 return;
             }
-            if (*__comp).call_pair(*__middle.deref(), *__first.deref()) {
+            if __comp.call(*__middle.deref(), *__first.deref()) {
                 break;
             }
-            __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first);
+            __first.inc();
             __len1 = __len1.wrapping_sub(1);
         }
         // __first < __middle < __last
@@ -756,16 +608,16 @@ pub unsafe fn __inplace_merge(
         //         [__m1, __middle) <= [__m2, __last)
         //     and __m1 or __m2 is in the middle of its range
         // binary search smaller range
-        let mut m1: __wrap_iter<*mut pair<usize, i32>>; // "median" of [__first, __middle)
-        let mut m2: __wrap_iter<*mut pair<usize, i32>>; // "median" of [__middle, __last)
+        let mut m1: __wrap_iter<Ptr<pair<usize, i32>>>; // "median" of [__first, __middle)
+        let mut m2: __wrap_iter<Ptr<pair<usize, i32>>>; // "median" of [__middle, __last)
         let len11: isize; // distance(__first, __m1)
         let len21: isize; // distance(__middle, __m2)
         if __len1 < __len2 {
             // __len >= 1, __len2 >= 2
             len21 = __len2 / 2;
             m2 = __middle;
-            IterOpsClassicAlgPolicy::advance(&raw mut m2, len21);
-            m1 = __upper_bound(__first, __middle, m2.deref(), __comp, &mut rt::zeroed!(__identity));
+            IterOpsClassicAlgPolicy::advance(m2.p(), len21);
+            m1 = __upper_bound_wrap_iter(__first, __middle, m2.deref(), __comp, Ptr::to(&mut rt::zeroed!(__identity)));
             len11 = IterOpsClassicAlgPolicy::distance(__first, m1);
         } else {
             if __len1 == 1 {
@@ -777,7 +629,7 @@ pub unsafe fn __inplace_merge(
             // __len1 >= 2, __len2 >= 1
             len11 = __len1 / 2;
             m1 = __first;
-            IterOpsClassicAlgPolicy::advance(&raw mut m1, len11);
+            IterOpsClassicAlgPolicy::advance(m1.p(), len11);
             m2 = lower_bound_with_comp(__middle, __last, m1.deref(), *__comp);
             len21 = IterOpsClassicAlgPolicy::distance(__middle, m2);
         }
@@ -806,8 +658,8 @@ pub unsafe fn __inplace_merge(
 
 #[inline]
 pub unsafe fn is_sorted(
-    __first: __wrap_iter<*mut MemoryRange>,
-    __last: __wrap_iter<*mut MemoryRange>,
+    __first: __wrap_iter<Ptr<MemoryRange>>,
+    __last: __wrap_iter<Ptr<MemoryRange>>,
     __comp: impl Fn(MemoryRange, MemoryRange) -> bool + Copy,
 ) -> bool {
     eq_wrap_iter(__is_sorted_until(__first, __last, __comp), __last)
@@ -815,13 +667,13 @@ pub unsafe fn is_sorted(
 
 #[inline]
 pub unsafe fn __is_sorted_until(
-    mut __first: __wrap_iter<*mut MemoryRange>,
-    __last: __wrap_iter<*mut MemoryRange>,
+    mut __first: __wrap_iter<Ptr<MemoryRange>>,
+    __last: __wrap_iter<Ptr<MemoryRange>>,
     __comp: impl Fn(MemoryRange, MemoryRange) -> bool + Copy,
-) -> __wrap_iter<*mut MemoryRange> {
+) -> __wrap_iter<Ptr<MemoryRange>> {
     if !eq_wrap_iter(__first, __last) {
-        let mut i = __first;
-        while !eq_wrap_iter(*__wrap_iter::<*mut MemoryRange>::inc(&raw mut i), __last) {
+        let i = __first;
+        while !eq_wrap_iter(*i.inc(), __last) {
             if __comp(*i.deref(), *__first.deref()) {
                 return i;
             }
@@ -832,44 +684,37 @@ pub unsafe fn __is_sorted_until(
 }
 
 #[inline]
-pub unsafe fn iter_swap_state_transition(__a: *mut StateTransition, __b: *mut StateTransition) { swap_mut_4(__a, __b); }
+pub unsafe fn iter_swap_state_transition(__a: Ptr<StateTransition>, __b: Ptr<StateTransition>) {
+    swap_state_transition(__a, __b);
+}
 
 #[inline]
 pub unsafe fn iter_swap_fuzz_test_fuzzer_impl_input(
-    __a: __wrap_iter<*mut FuzzTestFuzzerImplInput>,
-    __b: __wrap_iter<*mut FuzzTestFuzzerImplInput>,
+    __a: __wrap_iter<Ptr<FuzzTestFuzzerImplInput>>,
+    __b: __wrap_iter<Ptr<FuzzTestFuzzerImplInput>>,
 ) {
-    swap_mut_4(__a.deref(), __b.deref());
+    swap_fuzz_test_fuzzer_impl_input(__a.deref(), __b.deref());
 }
 
 impl IterOpsClassicAlgPolicy {
-    /// iter_swap
-    #[inline]
-    pub unsafe fn iter_swap_fuzz_test_fuzzer_impl_input(
-        __a: __wrap_iter<*mut FuzzTestFuzzerImplInput>,
-        __b: __wrap_iter<*mut FuzzTestFuzzerImplInput>,
-    ) {
-        iter_swap_fuzz_test_fuzzer_impl_input(__a, __b);
-    }
-
     /// advance with sentinel, a la std::ranges::advance -- BidirectionalIterator specialization
     #[inline]
     pub unsafe fn __advance_to_usize(
-        __iter: *mut __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
+        __iter: Ptr<__tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>>,
         mut __count: isize,
-        __sentinel: *const __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
+        __sentinel: Ptr<__tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>>,
         p4: bidirectional_iterator_tag,
     ) -> isize {
         let mut dist: isize = 0;
         if __count >= 0 {
             while dist < __count && tree::ne_tree_const_iterator(*__iter, *__sentinel) {
-                __tree_const_iterator::inc(__iter);
+                __iter.inc();
                 dist += 1;
             }
         } else {
             __count = __count.wrapping_neg();
             while dist < __count && tree::ne_tree_const_iterator(*__iter, *__sentinel) {
-                __tree_const_iterator::dec(__iter);
+                __iter.dec();
                 dist += 1;
             }
         }
@@ -884,10 +729,10 @@ impl IterOpsClassicAlgPolicy {
 /// comparable, we can go one step further and use std::memcmp directly instead of calling std::mismatch.
 #[inline]
 pub unsafe fn __lexicographical_compare(
-    __first1: *mut i8,
-    __last1: *mut i8,
-    __first2: *mut i8,
-    __last2: *mut i8,
+    __first1: Ptr<i8>,
+    __last1: Ptr<i8>,
+    __first2: Ptr<i8>,
+    __last2: Ptr<i8>,
     p5: LessVoid,
     p6: __identity,
     p7: __identity,
@@ -905,18 +750,18 @@ pub unsafe fn __lexicographical_compare(
 
 #[inline]
 pub unsafe fn lexicographical_compare(
-    __first1: __wrap_iter<*mut i8>,
-    __last1: __wrap_iter<*mut i8>,
-    __first2: __wrap_iter<*mut i8>,
-    __last2: __wrap_iter<*mut i8>,
+    __first1: __wrap_iter<Ptr<i8>>,
+    __last1: __wrap_iter<Ptr<i8>>,
+    __first2: __wrap_iter<Ptr<i8>>,
+    __last2: __wrap_iter<Ptr<i8>>,
     __comp: LessVoid,
 ) -> bool {
     let proj = rt::room!(__identity);
     __lexicographical_compare(
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*mut i8>>, _>(__first1),
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*mut i8>>, _>(__last1),
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*mut i8>>, _>(__first2),
-        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<*mut i8>>, _>(__last2),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<Ptr<i8>>>, _>(__first1),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<Ptr<i8>>>, _>(__last1),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<Ptr<i8>>>, _>(__first2),
+        __unwrap_iter_2::<_, __unwrap_iter_impl<__wrap_iter<Ptr<i8>>>, _>(__last2),
         __comp,
         proj,
         proj,
@@ -925,22 +770,18 @@ pub unsafe fn lexicographical_compare(
 
 #[inline]
 pub unsafe fn __lower_bound_bisecting(
-    mut __first: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __value: *const usize,
+    mut __first: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
+    __value: Ptr<usize>,
     mut __len: isize,
-    __comp: *mut LessVoid,
-    __proj: *mut __identity,
-) -> __tree_const_iterator<usize, *mut __tree_node<usize, usize>> {
+    __comp: Ptr<LessVoid>,
+    __proj: Ptr<__identity>,
+) -> __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>> {
     while __len != 0 {
         let l2 = __half_positive(__len);
         let mut m = __first;
-        IterOpsClassicAlgPolicy::advance(&raw mut m, l2);
-        if __invoke_with_3_args::<_, usize, _, _, _, _>(
-            *__comp,
-            *__invoke::<*const usize, _, _, _>(*__proj, __tree_const_iterator::deref::<usize>(&raw const m)),
-            *__value,
-        ) {
-            __first = *__tree_const_iterator::inc(&raw mut m);
+        IterOpsClassicAlgPolicy::advance(m.p(), l2);
+        if __invoke_void(*__comp, *__invoke_identity(*__proj, m.deref()), *__value) {
+            __first = *m.inc();
             __len = __len.wrapping_sub(l2.wrapping_add(1));
         } else {
             __len = l2;
@@ -960,37 +801,33 @@ pub unsafe fn __lower_bound_bisecting(
 /// comparisons.
 #[inline]
 pub unsafe fn __lower_bound_onesided(
-    mut __first: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __last: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __value: *const usize,
-    __comp: *mut LessVoid,
-) -> __tree_const_iterator<usize, *mut __tree_node<usize, usize>> {
+    mut __first: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
+    __last: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
+    __value: Ptr<usize>,
+    __comp: Ptr<LessVoid>,
+) -> __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>> {
     // step = 0, ensuring we can always short-circuit when distance is 1 later on
-    if eq_tree_const_iterator(__first, __last)
-        || !__invoke_with_3_args(*__comp, *__tree_const_iterator::deref::<usize>(&raw const __first), *__value)
-    {
+    if eq_tree_const_iterator(__first, __last) || !__invoke_void(*__comp, *__first.deref(), *__value) {
         return __first;
     }
     let mut step: isize = 1;
     while tree::ne_tree_const_iterator(__first, __last) {
         let mut it = __first;
         let dist = step.wrapping_sub(IterOpsClassicAlgPolicy::__advance_to_isize::<_, _, bidirectional_iterator_tag>(
-            &raw mut it,
+            it.p(),
             step,
-            &raw const __last,
+            __last.p(),
         ));
         // once we reach the last range where needle can be we must start
         // looking inwards, bisecting that range
-        if eq_tree_const_iterator(it, __last)
-            || !__invoke_with_3_args(*__comp, *__tree_const_iterator::deref::<usize>(&raw const it), *__value)
-        {
+        if eq_tree_const_iterator(it, __last) || !__invoke_void(*__comp, *it.deref(), *__value) {
             // we've already checked the previous value and it was less, we can save
             // one comparison by skipping bisection
             if dist == 1 {
                 return it;
             }
             let mut proj = rt::room!(__identity);
-            return __lower_bound_bisecting(__first, __value, dist, __comp, &raw mut proj);
+            return __lower_bound_bisecting(__first, __value, dist, __comp, proj.p());
         }
         // range not found, move forward!
         __first = it;
@@ -999,244 +836,261 @@ pub unsafe fn __lower_bound_onesided(
     __first
 }
 
-#[inline]
-pub unsafe fn __mismatch_loop(
-    mut __first1: *mut i8,
-    __last1: *mut i8,
-    mut __first2: *mut i8,
-    __pred: __equal_to,
-    __proj1: __identity,
-    __proj2: __identity,
-) -> pair<*mut i8, *mut i8> {
-    while __first1 != __last1 {
-        if !__invoke_with_3_args::<_, i8, i8, _, _, _>(
-            __pred,
-            *__invoke::<*mut i8, _, _, _>(__proj1, __first1),
-            *__invoke::<*mut i8, _, _, _>(__proj2, __first2),
-        ) {
-            break;
-        }
-        __first1 = __first1.add(1);
-        __first2 = __first2.add(1);
-    }
-    make_pair(__first1, __first2)
-}
-
-#[inline]
-pub unsafe fn __mismatch_vectorized(
-    mut __first1: *mut i8,
-    __last1: *mut i8,
-    mut __first2: *mut i8,
-) -> pair<*mut i8, *mut i8> {
-    let unroll_count: usize = 4;
-    let vec_size: usize = 32;
-    let orig_first1 = __first1;
-    let last2 = __first2.offset(rt::ptr_diff(__last1, __first1));
-    while rt::ptr_diff(__last1, __first1) as usize >= 4 * 32 {
-        {
-            let mut lhs = rt::room!([rt::Vector<i8, 32>; 4]);
-            let mut rhs = rt::room!([rt::Vector<i8, 32>; 4]);
-            let mut i: usize = 0;
-            while i != unroll_count {
-                *(&raw mut lhs as *mut rt::Vector<i8, 32>).add(i) =
-                    __load_vector(__first1.add(i.wrapping_mul(vec_size)));
-                *(&raw mut rhs as *mut rt::Vector<i8, 32>).add(i) =
-                    __load_vector(__first2.add(i.wrapping_mul(vec_size)));
-                i = i.wrapping_add(1);
-            }
-            let mut i_2: usize = 0;
-            while i_2 != unroll_count {
-                {
-                    let cmp_res: rt::Vector<i8, 32> = rt::vector::eq(
-                        *(&raw mut lhs as *mut rt::Vector<i8, 32>).add(i_2),
-                        *(&raw mut rhs as *mut rt::Vector<i8, 32>).add(i_2),
-                    );
-                    if !__all_of_i8(cmp_res) {
-                        let offset = i_2.wrapping_mul(vec_size).wrapping_add(__find_first_not_set_i8(cmp_res));
-                        return pair::with_u1(__first1.add(offset), __first2.add(offset));
-                    }
-                }
-                i_2 = i_2.wrapping_add(1);
-            }
-            __first1 = __first1.add(4 * 32);
-            __first2 = __first2.add(4 * 32);
-        }
-    }
-    // check the remaining 0-3 vectors
-    while rt::ptr_diff(__last1, __first1) as usize >= vec_size {
-        {
-            let cmp_res: rt::Vector<i8, 32> = rt::vector::eq(__load_vector(__first1), __load_vector(__first2));
-            if !__all_of_i8(cmp_res) {
-                let offset = __find_first_not_set_i8(cmp_res);
-                return pair::with_u1(__first1.add(offset), __first2.add(offset));
-            }
-        }
-        __first1 = __first1.add(vec_size);
-        __first2 = __first2.add(vec_size);
-    }
-    if rt::ptr_diff(__last1, __first1) == 0 {
-        return pair::with_u1(__first1, __first2);
-    }
-    // Check if we can load elements in front of the current pointer. If that's the case load a vector at
-    // (last - vector_size) to check the remaining elements
-    if rt::ptr_diff(__first1, orig_first1) as usize >= vec_size {
-        __first1 = __last1.offset((vec_size as isize).wrapping_neg());
-        __first2 = last2.offset((vec_size as isize).wrapping_neg());
-        let offset = __find_first_not_set_i8(rt::vector::eq(__load_vector(__first1), __load_vector(__first2)));
-        return pair::with_u1(__first1.add(offset), __first2.add(offset));
-    } // else loop over the elements individually
-    let pred = rt::room!(__equal_to);
-    let proj = rt::room!(__identity);
-    __mismatch_loop(__first1, __last1, __first2, pred, proj, proj)
-}
-
-#[inline]
-pub unsafe fn __mismatch(
-    __first1: *mut i8,
-    __last1: *mut i8,
-    __first2: *mut i8,
-    __last2: *mut i8,
-    __pred: __equal_to,
-    __proj1: __identity,
-    __proj2: __identity,
-) -> pair<*mut i8, *mut i8> {
-    let len: isize = rt::ptr_diff(__last1, __first1).min(rt::ptr_diff(__last2, __first2));
-    algorithm::__mismatch(__first1, __first1.offset(len), __first2, __pred, __proj1, __proj2)
-}
-
 impl __move_impl {
     #[inline]
     pub unsafe fn call_value(
         self,
-        mut __first: *mut Value,
-        __last: *mut Value,
-        mut __result: *mut Value,
-    ) -> __in_out_result<*mut Value, *mut Value> {
+        mut __first: Ptr<Value>,
+        __last: Ptr<Value>,
+        mut __result: Ptr<Value>,
+    ) -> __in_out_result<Ptr<Value>, Ptr<Value>> {
         while __first != __last {
-            assign_move_value(__result, IterOpsClassicAlgPolicy::__iter_move(__first));
+            assign_move_value(__result.raw(), IterOpsClassicAlgPolicy::__iter_move(__first).raw());
             __first = __first.add(1);
             __result = __result.add(1);
         }
-        __in_out_result::<*mut Value, *mut Value> { __in: __first, __out: __result }
+        __in_out_result::<Ptr<Value>, Ptr<Value>> { __in: __first, __out: __result }
     }
-}
 
-#[inline]
-pub unsafe fn __move(
-    __first: *mut Value,
-    __last: *mut Value,
-    __result: *mut Value,
-) -> __in_out_result<*mut Value, *mut Value> {
-    __copy_move_unwrap_iters_classic_alg_policy_move_impl(__first, __last, __result)
-}
+    #[inline]
+    pub unsafe fn call_ast_node(
+        self,
+        mut __first: Ptr<ASTNode>,
+        __last: Ptr<ASTNode>,
+        mut __result: Ptr<ASTNode>,
+    ) -> __in_out_result<Ptr<ASTNode>, Ptr<ASTNode>> {
+        while __first != __last {
+            __result.assign_move(IterOpsClassicAlgPolicy::__iter_move(__first));
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<ASTNode>, Ptr<ASTNode>> { __in: __first, __out: __result }
+    }
 
-#[inline]
-pub unsafe fn move_(__first: *mut Value, __last: *mut Value, __result: *mut Value) -> *mut Value {
-    __move(__first, __last, __result).__out
+    #[inline]
+    pub unsafe fn call_source_module_spec(
+        self,
+        mut __first: Ptr<SourceModuleSpec>,
+        __last: Ptr<SourceModuleSpec>,
+        mut __result: Ptr<SourceModuleSpec>,
+    ) -> __in_out_result<Ptr<SourceModuleSpec>, Ptr<SourceModuleSpec>> {
+        while __first != __last {
+            __result.assign_move(IterOpsClassicAlgPolicy::__iter_move(__first));
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<SourceModuleSpec>, Ptr<SourceModuleSpec>> { __in: __first, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_i32(
+        self,
+        mut __first: Ptr<NonTrivial>,
+        __last: Ptr<NonTrivial>,
+        mut __result: Ptr<NonTrivial>,
+    ) -> __in_out_result<Ptr<NonTrivial>, Ptr<NonTrivial>> {
+        while __first != __last {
+            __result.assign_move(IterOpsClassicAlgPolicy::__iter_move(__first));
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<NonTrivial>, Ptr<NonTrivial>> { __in: __first, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_module(
+        self,
+        mut __first: Ptr<Module>,
+        __last: Ptr<Module>,
+        mut __result: Ptr<Module>,
+    ) -> __in_out_result<Ptr<Module>, Ptr<Module>> {
+        while __first != __last {
+            __result.assign_move(IterOpsClassicAlgPolicy::__iter_move(__first));
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<Module>, Ptr<Module>> { __in: __first, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_recursion_group(
+        self,
+        mut __first: Ptr<RecursionGroup>,
+        __last: Ptr<RecursionGroup>,
+        mut __result: Ptr<RecursionGroup>,
+    ) -> __in_out_result<Ptr<RecursionGroup>, Ptr<RecursionGroup>> {
+        while __first != __last {
+            __result.assign_move(IterOpsClassicAlgPolicy::__iter_move(__first));
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<RecursionGroup>, Ptr<RecursionGroup>> { __in: __first, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_sub_type(
+        self,
+        mut __first: Ptr<SubType>,
+        __last: Ptr<SubType>,
+        mut __result: Ptr<SubType>,
+    ) -> __in_out_result<Ptr<SubType>, Ptr<SubType>> {
+        while __first != __last {
+            __result.assign_move(IterOpsClassicAlgPolicy::__iter_move(__first));
+            __first = __first.add(1);
+            __result = __result.add(1);
+        }
+        __in_out_result::<Ptr<SubType>, Ptr<SubType>> { __in: __first, __out: __result }
+    }
 }
 
 impl __move_backward_impl {
     #[inline]
     pub unsafe fn call_value(
         self,
-        __first: *mut Value,
-        __last: *mut Value,
-        mut __result: *mut Value,
-    ) -> __in_out_result<*mut Value, *mut Value> {
+        __first: Ptr<Value>,
+        __last: Ptr<Value>,
+        mut __result: Ptr<Value>,
+    ) -> __in_out_result<Ptr<Value>, Ptr<Value>> {
         let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
         let original_last_iter = last_iter;
         while __first != last_iter {
             last_iter = last_iter.sub(1);
             let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
             __result = __result.sub(1);
-            assign_move_value(__result, a);
+            assign_move_value(__result.raw(), a.raw());
         }
-        __in_out_result::<*mut Value, *mut Value> { __in: original_last_iter, __out: __result }
+        __in_out_result::<Ptr<Value>, Ptr<Value>> { __in: original_last_iter, __out: __result }
     }
-}
 
-#[inline]
-pub unsafe fn __move_backward(
-    __first: *mut Value,
-    __last: *mut Value,
-    __result: *mut Value,
-) -> __in_out_result<*mut Value, *mut Value> {
-    __copy_move_unwrap_iters_classic_alg_policy_move_backward_impl(__first, __last, __result)
-}
-
-#[inline]
-pub unsafe fn move_backward(__first: *mut Value, __last: *mut Value, __result: *mut Value) -> *mut Value {
-    __move_backward(__first, __last, __result).__out
-}
-
-#[inline]
-pub unsafe fn __partial_sort_impl_state_transition(
-    __first: *mut StateTransition,
-    __middle: *mut StateTransition,
-    __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) -> *mut StateTransition {
-    if __first == __middle {
-        return IterOpsClassicAlgPolicy::next::<*mut StateTransition>(__middle, __last);
-    }
-    __make_heap(__first, __middle, __comp);
-    let len: isize = rt::ptr_diff(__middle, __first);
-    let mut i = __middle;
-    while i != __last {
-        if __comp(i, __first) {
-            IterOpsClassicAlgPolicy::iter_swap_state_transition(i, __first);
-            __sift_down_state_transition(__first, __comp, len, 0);
+    #[inline]
+    pub unsafe fn call_copyable_any(
+        self,
+        __first: Ptr<CopyableAny>,
+        __last: Ptr<CopyableAny>,
+        mut __result: Ptr<CopyableAny>,
+    ) -> __in_out_result<Ptr<CopyableAny>, Ptr<CopyableAny>> {
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
+        let original_last_iter = last_iter;
+        while __first != last_iter {
+            last_iter = last_iter.sub(1);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
+            __result = __result.sub(1);
+            __result.assign_move(a);
         }
-        i = i.add(1);
+        __in_out_result::<Ptr<CopyableAny>, Ptr<CopyableAny>> { __in: original_last_iter, __out: __result }
     }
-    __sort_heap_state_transition(__first, __middle, __comp);
-    i
-}
 
-#[inline]
-pub unsafe fn __partial_sort_impl_string(
-    __first: *mut pair<string, *mut Regexp>,
-    __middle: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) -> *mut pair<string, *mut Regexp> {
-    if __first == __middle {
-        return IterOpsClassicAlgPolicy::next::<*mut pair<string, *mut Regexp>>(__middle, __last);
-    }
-    __make_heap(__first, __middle, __comp);
-    let len: isize = rt::ptr_diff(__middle, __first);
-    let mut i = __middle;
-    while i != __last {
-        if __comp(i, __first) {
-            IterOpsClassicAlgPolicy::iter_swap_string_pair(i, __first);
-            __sift_down_string(__first, __comp, len, 0);
+    #[inline]
+    pub unsafe fn call_source_module_spec(
+        self,
+        __first: Ptr<SourceModuleSpec>,
+        __last: Ptr<SourceModuleSpec>,
+        mut __result: Ptr<SourceModuleSpec>,
+    ) -> __in_out_result<Ptr<SourceModuleSpec>, Ptr<SourceModuleSpec>> {
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
+        let original_last_iter = last_iter;
+        while __first != last_iter {
+            last_iter = last_iter.sub(1);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
+            __result = __result.sub(1);
+            __result.assign_move(a);
         }
-        i = i.add(1);
+        __in_out_result::<Ptr<SourceModuleSpec>, Ptr<SourceModuleSpec>> { __in: original_last_iter, __out: __result }
     }
-    __sort_heap_string(__first, __middle, __comp);
-    i
+
+    #[inline]
+    pub unsafe fn call_i32(
+        self,
+        __first: Ptr<NonTrivial>,
+        __last: Ptr<NonTrivial>,
+        mut __result: Ptr<NonTrivial>,
+    ) -> __in_out_result<Ptr<NonTrivial>, Ptr<NonTrivial>> {
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
+        let original_last_iter = last_iter;
+        while __first != last_iter {
+            last_iter = last_iter.sub(1);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
+            __result = __result.sub(1);
+            __result.assign_move(a);
+        }
+        __in_out_result::<Ptr<NonTrivial>, Ptr<NonTrivial>> { __in: original_last_iter, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_module(
+        self,
+        __first: Ptr<Module>,
+        __last: Ptr<Module>,
+        mut __result: Ptr<Module>,
+    ) -> __in_out_result<Ptr<Module>, Ptr<Module>> {
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
+        let original_last_iter = last_iter;
+        while __first != last_iter {
+            last_iter = last_iter.sub(1);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
+            __result = __result.sub(1);
+            __result.assign_move(a);
+        }
+        __in_out_result::<Ptr<Module>, Ptr<Module>> { __in: original_last_iter, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_recursion_group(
+        self,
+        __first: Ptr<RecursionGroup>,
+        __last: Ptr<RecursionGroup>,
+        mut __result: Ptr<RecursionGroup>,
+    ) -> __in_out_result<Ptr<RecursionGroup>, Ptr<RecursionGroup>> {
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
+        let original_last_iter = last_iter;
+        while __first != last_iter {
+            last_iter = last_iter.sub(1);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
+            __result = __result.sub(1);
+            __result.assign_move(a);
+        }
+        __in_out_result::<Ptr<RecursionGroup>, Ptr<RecursionGroup>> { __in: original_last_iter, __out: __result }
+    }
+
+    #[inline]
+    pub unsafe fn call_sub_type(
+        self,
+        __first: Ptr<SubType>,
+        __last: Ptr<SubType>,
+        mut __result: Ptr<SubType>,
+    ) -> __in_out_result<Ptr<SubType>, Ptr<SubType>> {
+        let mut last_iter = IterOpsClassicAlgPolicy::next(__first, __last);
+        let original_last_iter = last_iter;
+        while __first != last_iter {
+            last_iter = last_iter.sub(1);
+            let a = IterOpsClassicAlgPolicy::__iter_move(last_iter);
+            __result = __result.sub(1);
+            __result.assign_move(a);
+        }
+        __in_out_result::<Ptr<SubType>, Ptr<SubType>> { __in: original_last_iter, __out: __result }
+    }
 }
 
 #[inline]
 pub unsafe fn __pop_heap_state_transition(
-    __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    mut __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
     __len: isize,
 ) {
     // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
-    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
+    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr() as *mut i8));
     let __comp_ref = __comp;
     if __len > 1 {
         rt::scoped!(StateTransition, top = StateTransition::new_move(IterOpsClassicAlgPolicy::__iter_move(__first))); // create a hole at __first
         let mut hole = __floyd_sift_down_state_transition(__first, __comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            StateTransition::assign_move(hole, &raw mut top);
+            hole.assign_move(top.p());
         } else {
-            StateTransition::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move(__last));
+            hole.assign_move(IterOpsClassicAlgPolicy::__iter_move(__last));
             hole = hole.add(1);
-            StateTransition::assign_move(__last, &raw mut top);
+            __last.assign_move(top.p());
             __sift_up_state_transition(__first, hole, __comp_ref, rt::ptr_diff(hole, __first));
         }
     }
@@ -1244,24 +1098,24 @@ pub unsafe fn __pop_heap_state_transition(
 
 #[inline]
 pub unsafe fn __pop_heap_string(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    mut __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
     __len: isize,
 ) {
     // Calling `pop_heap` on an empty range is undefined behavior, but in practice it will be a no-op.
-    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
+    rt::check!(__len > 0, __libcpp_verbose_abort(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr() as *mut i8));
     let __comp_ref = __comp;
     if __len > 1 {
-        rt::scoped!(pair<string, *mut Regexp>, top = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first))); // create a hole at __first
+        rt::scoped!(pair<string, Ptr<Regexp>>, top = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first))); // create a hole at __first
         let mut hole = __floyd_sift_down_string(__first, __comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            pair::assign_move_pair_move(hole, &raw mut top);
+            hole.assign_move_string_pair(top.p());
         } else {
-            pair::assign_move_pair_move(hole, IterOpsClassicAlgPolicy::__iter_move(__last));
+            hole.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(__last));
             hole = hole.add(1);
-            pair::assign_move_pair_move(__last, &raw mut top);
+            __last.assign_move_string_pair(top.p());
             __sift_up_string(__first, hole, __comp_ref, rt::ptr_diff(hole, __first));
         }
     }
@@ -1269,9 +1123,9 @@ pub unsafe fn __pop_heap_string(
 
 #[inline]
 pub unsafe fn __sift_up_state_transition(
-    __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    mut __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
     mut __len: isize,
 ) {
     if __len > 1 {
@@ -1283,27 +1137,27 @@ pub unsafe fn __sift_up_state_transition(
         }) {
             rt::scoped!(StateTransition, t = StateTransition::new_move(IterOpsClassicAlgPolicy::__iter_move(__last)));
             loop {
-                StateTransition::assign_move(__last, IterOpsClassicAlgPolicy::__iter_move(ptr));
+                __last.assign_move(IterOpsClassicAlgPolicy::__iter_move(ptr));
                 __last = ptr;
                 if __len == 0 {
                     break;
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !__comp(ptr, &raw const t) {
+                if !__comp(ptr, t.p()) {
                     break;
                 }
             }
-            StateTransition::assign_move(__last, &raw mut t);
+            __last.assign_move(t.p());
         }
     }
 }
 
 #[inline]
 pub unsafe fn __sift_up_string(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    mut __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
     mut __len: isize,
 ) {
     if __len > 1 {
@@ -1313,20 +1167,20 @@ pub unsafe fn __sift_up_string(
             __last = __last.sub(1);
             __last
         }) {
-            rt::scoped!(pair<string, *mut Regexp>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__last)));
+            rt::scoped!(pair<string, Ptr<Regexp>>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__last)));
             loop {
-                pair::assign_move_pair_move(__last, IterOpsClassicAlgPolicy::__iter_move(ptr));
+                __last.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(ptr));
                 __last = ptr;
                 if __len == 0 {
                     break;
                 }
                 __len = __len.wrapping_sub(1) / 2;
                 ptr = __first.offset(__len);
-                if !__comp(ptr, &raw const t) {
+                if !__comp(ptr, t.p()) {
                     break;
                 }
             }
-            pair::assign_move_pair_move(__last, &raw mut t);
+            __last.assign_move_string_pair(t.p());
         }
     }
 }
@@ -1335,67 +1189,71 @@ impl __equal {
     #[inline]
     pub unsafe fn call(
         self,
-        __range1: *const [u8; 4],
-        __range2: span<u8, *const u8>,
+        __range1: Ptr<[u8; 4]>,
+        __range2: span<u8>,
         __pred: RangesEqualTo,
         __proj1: identity,
         __proj2: identity,
     ) -> bool {
-        if SIZE.call(__range1) != SIZE.call_value(__range2) {
+        if SIZE.call(__range1) != SIZE.call_value_u8_span(__range2) {
             return false;
         }
-        let pair { first: __ufirst1, second: __ulast1 } =
-            __unwrap_range(BEGIN.call_u8(__range1), END.call_u8(__range1));
-        let pair { first: __ufirst2, second: __ulast2 } = __unwrap_range_2::<
-            __wrap_iter<*const u8>,
-            *const u8,
-            __unwrap_iter_impl<__wrap_iter<*const u8>>,
-        >(BEGIN.call_2(__range2), END.call_2(__range2));
+        let pair { first: __ufirst1, second: __ulast1 } = __unwrap_range_2(BEGIN.call(__range1), END.call(__range1));
+        let pair { first: __ufirst2, second: __ulast2 } = __unwrap_range::<
+            _,
+            Ptr<u8>,
+            __unwrap_iter_impl<__wrap_iter<Ptr<u8>>>,
+        >(BEGIN.call_u8(__range2), END.call_u8(__range2));
         __equal_impl(__ufirst1, __ulast1, __ufirst2, __ulast2, __pred, __proj1, __proj2)
     }
 }
 
 #[inline]
 pub unsafe fn __search_random_access_impl(
-    mut __first1: __wrap_iter<*mut u8>,
-    __last1: __wrap_iter<*mut u8>,
-    __first2: __wrap_iter<*mut u8>,
-    __last2: __wrap_iter<*mut u8>,
-    __pred: *mut __equal_to,
-    __proj1: *mut __identity,
-    __proj2: *mut __identity,
+    mut __first1: __wrap_iter<Ptr<u8>>,
+    __last1: __wrap_iter<Ptr<u8>>,
+    __first2: __wrap_iter<Ptr<u8>>,
+    __last2: __wrap_iter<Ptr<u8>>,
+    __pred: Ptr<__equal_to>,
+    __proj1: Ptr<__identity>,
+    __proj2: Ptr<__identity>,
     __size1: isize,
     __size2: isize,
-) -> pair<__wrap_iter<*mut u8>, __wrap_iter<*mut u8>> {
+) -> pair<__wrap_iter<Ptr<u8>>, __wrap_iter<Ptr<u8>>> {
     let s = __first1.add(__size1).sub(__size2.wrapping_sub(1)); // Start of pattern match can't go beyond here
     loop {
         loop {
             if eq_wrap_iter(__first1, s) {
-                IterOpsClassicAlgPolicy::__advance_to(&raw mut __first1, __last1);
-                return make_pair(__first1, __first1);
+                IterOpsClassicAlgPolicy::__advance_to(__first1.p(), __last1);
+                return make_pair::<Ptr<__wrap_iter<Ptr<u8>>>, Ptr<__wrap_iter<Ptr<u8>>>, _, _, _, _>(
+                    __first1, __first1,
+                );
             }
-            if __invoke_with_3_args::<_, u8, u8, _, _, _>(
+            if __invoke_equal_to::<_, _, u8, _>(
                 *__pred,
-                *__invoke::<*mut u8, _, _, _>(*__proj1, __first1.deref()),
-                *__invoke::<*mut u8, _, _, _>(*__proj2, __first2.deref()),
+                *__invoke_identity(*__proj1, __first1.deref()),
+                *__invoke_identity(*__proj2, __first2.deref()),
             ) {
                 break;
             }
-            __wrap_iter::<*mut u8>::inc(&raw mut __first1);
+            __first1.inc();
         }
-        let mut m1 = __first1;
-        let mut m2 = __first2;
+        let m1 = __first1;
+        let m2 = __first2;
         loop {
-            if eq_wrap_iter(*__wrap_iter::<*mut u8>::inc(&raw mut m2), __last2) {
-                return make_pair(__first1, __first1.add(__size2));
+            if eq_wrap_iter(*m2.inc(), __last2) {
+                return make_pair::<Ptr<__wrap_iter<Ptr<u8>>>, __wrap_iter<Ptr<u8>>, _, _, _, _>(
+                    __first1,
+                    __first1.add(__size2),
+                );
             }
-            __wrap_iter::<*mut u8>::inc(&raw mut m1); // no need to check range on __m1 because __s guarantees we have enough source
-            if !__invoke_with_3_args::<_, u8, u8, _, _, _>(
+            m1.inc(); // no need to check range on __m1 because __s guarantees we have enough source
+            if !__invoke_equal_to::<_, _, u8, _>(
                 *__pred,
-                *__invoke::<*mut u8, _, _, _>(*__proj1, m1.deref()),
-                *__invoke::<*mut u8, _, _, _>(*__proj2, m2.deref()),
+                *__invoke_identity(*__proj1, m1.deref()),
+                *__invoke_identity(*__proj2, m2.deref()),
             ) {
-                __wrap_iter::<*mut u8>::inc(&raw mut __first1);
+                __first1.inc();
                 break;
             }
         }
@@ -1404,21 +1262,21 @@ pub unsafe fn __search_random_access_impl(
 
 #[inline]
 pub unsafe fn __search_impl(
-    __first1: __wrap_iter<*mut u8>,
-    __last1: __wrap_iter<*mut u8>,
-    __first2: __wrap_iter<*mut u8>,
-    __last2: __wrap_iter<*mut u8>,
-    __pred: *mut __equal_to,
-    __proj1: *mut __identity,
-    __proj2: *mut __identity,
-) -> pair<__wrap_iter<*mut u8>, __wrap_iter<*mut u8>> {
-    let size2 = sub_wrap_iter_ptr_ptr(__last2, __first2);
+    __first1: __wrap_iter<Ptr<u8>>,
+    __last1: __wrap_iter<Ptr<u8>>,
+    __first2: __wrap_iter<Ptr<u8>>,
+    __last2: __wrap_iter<Ptr<u8>>,
+    __pred: Ptr<__equal_to>,
+    __proj1: Ptr<__identity>,
+    __proj2: Ptr<__identity>,
+) -> pair<__wrap_iter<Ptr<u8>>, __wrap_iter<Ptr<u8>>> {
+    let size2 = sub_wrap_iter(__last2, __first2);
     if size2 == 0 {
-        return make_pair(__first1, __first1);
+        return make_pair::<Ptr<__wrap_iter<Ptr<u8>>>, Ptr<__wrap_iter<Ptr<u8>>>, _, _, _, _>(__first1, __first1);
     }
-    let size1 = sub_wrap_iter_ptr_ptr(__last1, __first1);
+    let size1 = sub_wrap_iter(__last1, __first1);
     if size1 < size2 {
-        return make_pair(__last1, __last1);
+        return make_pair::<Ptr<__wrap_iter<Ptr<u8>>>, Ptr<__wrap_iter<Ptr<u8>>>, _, _, _, _>(__last1, __last1);
     }
     __search_random_access_impl(__first1, __last1, __first2, __last2, __pred, __proj1, __proj2, size1, size2)
 }
@@ -1430,21 +1288,18 @@ pub unsafe fn __search_impl(
 #[inline]
 pub unsafe fn __set_intersection_add_output_if_equal(
     __may_be_equal: bool,
-    __first1: *mut __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __first2: *mut __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __result: *mut back_insert_iterator<vector<usize, allocator<usize>>>,
-    __prev_may_be_equal: *mut bool,
+    __first1: Ptr<__tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>>,
+    __first2: Ptr<__tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>>,
+    __result: Ptr<back_insert_iterator<vector<usize, allocator<usize>>>>,
+    __prev_may_be_equal: Ptr<bool>,
 ) {
     if __may_be_equal && *__prev_may_be_equal {
-        back_insert_iterator::<vector<usize, allocator<usize>>>::assign_copy_usize(
-            back_insert_iterator::deref(__result),
-            *__tree_const_iterator::deref::<usize>(__first1),
-        );
-        __tree_const_iterator::inc(__first1);
-        __tree_const_iterator::inc(__first2);
-        *__prev_may_be_equal = false;
+        (*__result).deref().assign_copy_usize(*(*__first1).deref());
+        __first1.inc();
+        __first2.inc();
+        *__prev_may_be_equal.m() = false;
     } else {
-        *__prev_may_be_equal = __may_be_equal;
+        *__prev_may_be_equal.m() = __may_be_equal;
     }
 }
 
@@ -1462,49 +1317,39 @@ pub unsafe fn __set_intersection_add_output_if_equal(
 /// standard.
 #[inline]
 pub unsafe fn __set_intersection(
-    mut __first1: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __last1: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    mut __first2: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
-    __last2: __tree_const_iterator<usize, *mut __tree_node<usize, usize>>,
+    mut __first1: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
+    __last1: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
+    mut __first2: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
+    __last2: __tree_const_iterator<usize, Ptr<__tree_node<usize, usize>>>,
     mut __result: back_insert_iterator<vector<usize, allocator<usize>>>,
-    __comp: *mut LessVoid,
+    __comp: Ptr<LessVoid>,
     p7: forward_iterator_tag,
     p8: forward_iterator_tag,
 ) -> SetIntersectionResultUsize {
     let mut prev_may_be_equal = false;
     while tree::ne_tree_const_iterator(__first2, __last2) {
-        let mut first1_next = __lower_bound_onesided(
-            __first1,
-            __last1,
-            __tree_const_iterator::deref::<usize>(&raw const __first2),
-            __comp,
-        );
-        swap_mut(&raw mut first1_next, &raw mut __first1);
+        let mut first1_next = __lower_bound_onesided(__first1, __last1, __first2.deref(), __comp);
+        swap_mut(first1_next.p(), __first1.p());
         // keeping in mind that a==b iff !(a<b) && !(b<a):
         // if we can't advance __first1, that means !(*__first1 < *_first2), therefore __may_be_equal==true
         __set_intersection_add_output_if_equal(
             eq_tree_const_iterator(__first1, first1_next),
-            &raw mut __first1,
-            &raw mut __first2,
-            &raw mut __result,
-            &raw mut prev_may_be_equal,
+            __first1.p(),
+            __first2.p(),
+            __result.p(),
+            prev_may_be_equal.p(),
         );
         if eq_tree_const_iterator(__first1, __last1) {
             break;
         }
-        let mut first2_next = __lower_bound_onesided(
-            __first2,
-            __last2,
-            __tree_const_iterator::deref::<usize>(&raw const __first1),
-            __comp,
-        );
-        swap_mut(&raw mut first2_next, &raw mut __first2);
+        let mut first2_next = __lower_bound_onesided(__first2, __last2, __first1.deref(), __comp);
+        swap_mut(first2_next.p(), __first2.p());
         __set_intersection_add_output_if_equal(
             eq_tree_const_iterator(__first2, first2_next),
-            &raw mut __first1,
-            &raw mut __first2,
-            &raw mut __result,
-            &raw mut prev_may_be_equal,
+            __first1.p(),
+            __first2.p(),
+            __result.p(),
+            prev_may_be_equal.p(),
         );
     }
     SetIntersectionResultUsize::new(
@@ -1516,8 +1361,8 @@ pub unsafe fn __set_intersection(
 
 #[inline]
 pub unsafe fn __sift_down_state_transition(
-    __first: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
     __len: isize,
     mut __start: isize,
 ) {
@@ -1543,10 +1388,7 @@ pub unsafe fn __sift_down_state_transition(
     );
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        StateTransition::assign_move(
-            __first.offset(__start),
-            IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)),
-        );
+        __first.offset(__start).assign_move(IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -1558,17 +1400,17 @@ pub unsafe fn __sift_down_state_transition(
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if __comp(__first.offset(child), &raw const top) {
+        if __comp(__first.offset(child), top.p()) {
             break;
         }
     }
-    StateTransition::assign_move(__first.offset(__start), &raw mut top);
+    __first.offset(__start).assign_move(top.p());
 }
 
 #[inline]
 pub unsafe fn __sift_down_string(
-    __first: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
     __len: isize,
     mut __start: isize,
 ) {
@@ -1588,13 +1430,10 @@ pub unsafe fn __sift_down_string(
         // we are, __start is larger than its largest child
         return;
     }
-    rt::scoped!(pair<string, *mut Regexp>, top = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start))));
+    rt::scoped!(pair<string, Ptr<Regexp>>, top = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first.offset(__start))));
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        pair::assign_move_pair_move(
-            __first.offset(__start),
-            IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)),
-        );
+        __first.offset(__start).assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(__first.offset(child)));
         __start = child;
         if (__len - 2) / 2 < child {
             break;
@@ -1606,19 +1445,19 @@ pub unsafe fn __sift_down_string(
             child = child.wrapping_add(1);
         }
         // check if we are in heap-order
-        if __comp(__first.offset(child), &raw const top) {
+        if __comp(__first.offset(child), top.p()) {
             break;
         }
     }
-    pair::assign_move_pair_move(__first.offset(__start), &raw mut top);
+    __first.offset(__start).assign_move_string_pair(top.p());
 }
 
 #[inline]
 pub unsafe fn __floyd_sift_down_state_transition(
-    __first: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
     __len: isize,
-) -> *mut StateTransition {
+) -> Ptr<StateTransition> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -1631,7 +1470,7 @@ pub unsafe fn __floyd_sift_down_state_transition(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        StateTransition::assign_move(hole, IterOpsClassicAlgPolicy::__iter_move(child_i));
+        hole.assign_move(IterOpsClassicAlgPolicy::__iter_move(child_i));
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1642,10 +1481,10 @@ pub unsafe fn __floyd_sift_down_state_transition(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_string(
-    __first: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
     __len: isize,
-) -> *mut pair<string, *mut Regexp> {
+) -> Ptr<pair<string, Ptr<Regexp>>> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -1658,7 +1497,7 @@ pub unsafe fn __floyd_sift_down_string(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        pair::assign_move_pair_move(hole, IterOpsClassicAlgPolicy::__iter_move(child_i));
+        hole.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(child_i));
         hole = child_i;
         // if __hole is now a leaf, we're done
         if child > __len.wrapping_sub(2) / 2 {
@@ -1667,215 +1506,12 @@ pub unsafe fn __floyd_sift_down_string(
     }
 }
 
-impl LoadVectorClosure<rt::Vector<i8, 32>, *mut i8> {
-    #[inline(always)]
-    pub unsafe fn call(this: *const Self, p1: integer_sequence_32) -> rt::Vector<i8, 32> {
-        rt::vector::of([
-            *(*this).__iter.add(0),
-            *(*this).__iter.add(1),
-            *(*this).__iter.add(2),
-            *(*this).__iter.add(3),
-            *(*this).__iter.add(4),
-            *(*this).__iter.add(5),
-            *(*this).__iter.add(6),
-            *(*this).__iter.add(7),
-            *(*this).__iter.add(8),
-            *(*this).__iter.add(9),
-            *(*this).__iter.add(10),
-            *(*this).__iter.add(11),
-            *(*this).__iter.add(12),
-            *(*this).__iter.add(13),
-            *(*this).__iter.add(14),
-            *(*this).__iter.add(15),
-            *(*this).__iter.add(16),
-            *(*this).__iter.add(17),
-            *(*this).__iter.add(18),
-            *(*this).__iter.add(19),
-            *(*this).__iter.add(20),
-            *(*this).__iter.add(21),
-            *(*this).__iter.add(22),
-            *(*this).__iter.add(23),
-            *(*this).__iter.add(24),
-            *(*this).__iter.add(25),
-            *(*this).__iter.add(26),
-            *(*this).__iter.add(27),
-            *(*this).__iter.add(28),
-            *(*this).__iter.add(29),
-            *(*this).__iter.add(30),
-            *(*this).__iter.add(31),
-        ])
-    }
-}
-
-/// x <= y && y <= z
-#[inline]
-pub unsafe fn __sort3_state_transition(
-    __x: *mut StateTransition,
-    __y: *mut StateTransition,
-    __z: *mut StateTransition,
-    __c: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) -> bool {
-    // if x <= y
-    if !__c(__y, __x) {
-        // if y <= z
-        if !__c(__z, __y) {
-            // x <= y && y <= z
-            // x <= y && y > z
-            return false;
-        }
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__y, __z); // x <= z && y < z
-        // if x > y
-        if __c(__y, __x) {
-            IterOpsClassicAlgPolicy::iter_swap_state_transition(__x, __y); // x < y && y <= z
-        }
-        // x <= y && y < z
-        return true;
-    }
-    // x > y, if y > z
-    if __c(__z, __y) {
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__x, __z); // x < y && y < z
-        return true;
-    }
-    IterOpsClassicAlgPolicy::iter_swap_state_transition(__x, __y); // x > y && y <= z
-    // x < y && x <= z
-    // if y > z
-    if __c(__z, __y) {
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__y, __z); // x <= y && y < z
-    }
-    true
-}
-
-#[inline]
-pub unsafe fn __sort3_string(
-    __x: *mut pair<string, *mut Regexp>,
-    __y: *mut pair<string, *mut Regexp>,
-    __z: *mut pair<string, *mut Regexp>,
-    __c: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) -> bool {
-    // if x <= y
-    if !__c(__y, __x) {
-        // if y <= z
-        if !__c(__z, __y) {
-            // x <= y && y <= z
-            // x <= y && y > z
-            return false;
-        }
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__y, __z); // x <= z && y < z
-        // if x > y
-        if __c(__y, __x) {
-            IterOpsClassicAlgPolicy::iter_swap_string_pair(__x, __y); // x < y && y <= z
-        }
-        // x <= y && y < z
-        return true;
-    }
-    // x > y, if y > z
-    if __c(__z, __y) {
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__x, __z); // x < y && y < z
-        return true;
-    }
-    IterOpsClassicAlgPolicy::iter_swap_string_pair(__x, __y); // x > y && y <= z
-    // x < y && x <= z
-    // if y > z
-    if __c(__z, __y) {
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__y, __z); // x <= y && y < z
-    }
-    true
-}
-
-#[inline]
-pub unsafe fn __sort4_state_transition(
-    __x1: *mut StateTransition,
-    __x2: *mut StateTransition,
-    __x3: *mut StateTransition,
-    __x4: *mut StateTransition,
-    __c: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) {
-    __sort3_state_transition(__x1, __x2, __x3, __c);
-    if __c(__x4, __x3) {
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__x3, __x4);
-        if __c(__x3, __x2) {
-            IterOpsClassicAlgPolicy::iter_swap_state_transition(__x2, __x3);
-            if __c(__x2, __x1) {
-                IterOpsClassicAlgPolicy::iter_swap_state_transition(__x1, __x2);
-            }
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __sort4_string(
-    __x1: *mut pair<string, *mut Regexp>,
-    __x2: *mut pair<string, *mut Regexp>,
-    __x3: *mut pair<string, *mut Regexp>,
-    __x4: *mut pair<string, *mut Regexp>,
-    __c: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) {
-    __sort3_string(__x1, __x2, __x3, __c);
-    if __c(__x4, __x3) {
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__x3, __x4);
-        if __c(__x3, __x2) {
-            IterOpsClassicAlgPolicy::iter_swap_string_pair(__x2, __x3);
-            if __c(__x2, __x1) {
-                IterOpsClassicAlgPolicy::iter_swap_string_pair(__x1, __x2);
-            }
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __sort5_state_transition(
-    __x1: *mut StateTransition,
-    __x2: *mut StateTransition,
-    __x3: *mut StateTransition,
-    __x4: *mut StateTransition,
-    __x5: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) {
-    __sort4_state_transition(__x1, __x2, __x3, __x4, __comp);
-    if __comp(__x5, __x4) {
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__x4, __x5);
-        if __comp(__x4, __x3) {
-            IterOpsClassicAlgPolicy::iter_swap_state_transition(__x3, __x4);
-            if __comp(__x3, __x2) {
-                IterOpsClassicAlgPolicy::iter_swap_state_transition(__x2, __x3);
-                if __comp(__x2, __x1) {
-                    IterOpsClassicAlgPolicy::iter_swap_state_transition(__x1, __x2);
-                }
-            }
-        }
-    }
-}
-
-#[inline]
-pub unsafe fn __sort5_string(
-    __x1: *mut pair<string, *mut Regexp>,
-    __x2: *mut pair<string, *mut Regexp>,
-    __x3: *mut pair<string, *mut Regexp>,
-    __x4: *mut pair<string, *mut Regexp>,
-    __x5: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) {
-    __sort4_string(__x1, __x2, __x3, __x4, __comp);
-    if __comp(__x5, __x4) {
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__x4, __x5);
-        if __comp(__x4, __x3) {
-            IterOpsClassicAlgPolicy::iter_swap_string_pair(__x3, __x4);
-            if __comp(__x3, __x2) {
-                IterOpsClassicAlgPolicy::iter_swap_string_pair(__x2, __x3);
-                if __comp(__x2, __x1) {
-                    IterOpsClassicAlgPolicy::iter_swap_string_pair(__x1, __x2);
-                }
-            }
-        }
-    }
-}
-
 /// Sort the iterator range [__first, __last) using the comparator __comp using
 /// the insertion sort algorithm.
 pub unsafe fn __insertion_sort_state_transition(
-    __first: *mut StateTransition,
-    __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
 ) {
     if __first == __last {
         return;
@@ -1890,10 +1526,10 @@ pub unsafe fn __insertion_sort_state_transition(
             let mut k = j;
             j = i;
             loop {
-                StateTransition::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
+                j.assign_move(IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
-                    && __comp(&raw const t, {
+                    && __comp(t.p(), {
                         k = k.sub(1);
                         k
                     }))
@@ -1901,16 +1537,16 @@ pub unsafe fn __insertion_sort_state_transition(
                     break;
                 }
             }
-            StateTransition::assign_move(j, &raw mut t);
+            j.assign_move(t.p());
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_string(
-    __first: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
 ) {
     if __first == __last {
         return;
@@ -1921,14 +1557,14 @@ pub unsafe fn __insertion_sort_string(
         let mut j = i;
         j = j.sub(1);
         if __comp(i, j) {
-            rt::scoped!(pair<string, *mut Regexp>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
+            rt::scoped!(pair<string, Ptr<Regexp>>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
             let mut k = j;
             j = i;
             loop {
-                pair::assign_move_pair_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
+                j.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
-                    && __comp(&raw const t, {
+                    && __comp(t.p(), {
                         k = k.sub(1);
                         k
                     }))
@@ -1936,42 +1572,42 @@ pub unsafe fn __insertion_sort_string(
                     break;
                 }
             }
-            pair::assign_move_pair_move(j, &raw mut t);
+            j.assign_move_string_pair(t.p());
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_void(
-    __first: __wrap_iter<*mut pair<usize, i32>>,
-    __last: __wrap_iter<*mut pair<usize, i32>>,
-    __comp: *mut LessVoid,
+    __first: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __comp: Ptr<LessVoid>,
 ) {
     if eq_wrap_iter(__first, __last) {
         return;
     }
-    let mut i = __first;
-    __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut i);
+    let i = __first;
+    i.inc();
     while !eq_wrap_iter(i, __last) {
         let mut j = i;
-        __wrap_iter::<*mut pair<usize, i32>>::dec(&raw mut j);
-        if (*__comp).call_pair(*i.deref(), *j.deref()) {
+        j.dec();
+        if __comp.call(*i.deref(), *j.deref()) {
             let mut t = *IterOpsClassicAlgPolicy::__iter_move_2(i);
-            let mut k = j;
+            let k = j;
             j = i;
             loop {
-                pair::assign_move(j.deref(), IterOpsClassicAlgPolicy::__iter_move_2(k));
+                j.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move_2(k));
                 j = k;
                 if !(!eq_wrap_iter(j, __first) && {
-                    let p = (*__wrap_iter::<*mut pair<usize, i32>>::dec(&raw mut k)).deref() as *const pair<usize, i32>;
-                    (*__comp).call_pair(t, *p)
+                    let p = (*k.dec()).deref();
+                    __comp.call(t, *p)
                 }) {
                     break;
                 }
             }
-            pair::assign_move(j.deref(), &raw mut t);
+            j.deref().assign_move(t.p());
         }
-        __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut i);
+        i.inc();
     }
 }
 
@@ -1981,9 +1617,9 @@ pub unsafe fn __insertion_sort_void(
 /// Assumes that there is an element in the position (__first - 1) and that each
 /// element in the input range is greater or equal to the element at __first - 1.
 pub unsafe fn __insertion_sort_unguarded_state_transition(
-    __first: *mut StateTransition,
-    __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
 ) {
     if __first == __last {
         return;
@@ -1997,24 +1633,24 @@ pub unsafe fn __insertion_sort_unguarded_state_transition(
             let mut k = j;
             j = i;
             loop {
-                StateTransition::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
+                j.assign_move(IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
-                rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+                rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
                 k = k.sub(1);
-                if !__comp(&raw const t, k) {
+                if !__comp(t.p(), k) {
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            StateTransition::assign_move(j, &raw mut t);
+            j.assign_move(t.p());
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_unguarded_string(
-    __first: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
 ) {
     if __first == __last {
         return;
@@ -2024,40 +1660,40 @@ pub unsafe fn __insertion_sort_unguarded_string(
     while i != __last {
         let mut j = i.sub(1);
         if __comp(i, j) {
-            rt::scoped!(pair<string, *mut Regexp>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
+            rt::scoped!(pair<string, Ptr<Regexp>>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
             let mut k = j;
             j = i;
             loop {
-                pair::assign_move_pair_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
+                j.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
-                rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+                rt::check!(k != leftmost, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
                 k = k.sub(1);
-                if !__comp(&raw const t, k) {
+                if !__comp(t.p(), k) {
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            pair::assign_move_pair_move(j, &raw mut t);
+            j.assign_move_string_pair(t.p());
         }
         i = i.add(1);
     }
 }
 
 pub unsafe fn __insertion_sort_incomplete_state_transition(
-    __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
+    __first: Ptr<StateTransition>,
+    mut __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
         2 => {
             __last = __last.sub(1);
             if __comp(__last, __first) {
-                IterOpsClassicAlgPolicy::iter_swap_state_transition(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap(__first, __last);
             }
             return true;
         }
         3 => {
-            __sort3_state_transition(
+            __sort3_3(
                 __first,
                 __first.add(1),
                 {
@@ -2069,7 +1705,7 @@ pub unsafe fn __insertion_sort_incomplete_state_transition(
             return true;
         }
         4 => {
-            __sort4_state_transition(
+            __sort4_2(
                 __first,
                 __first.add(1),
                 __first.add(2),
@@ -2082,7 +1718,7 @@ pub unsafe fn __insertion_sort_incomplete_state_transition(
             return true;
         }
         5 => {
-            __sort5_state_transition(
+            __sort5_2(
                 __first,
                 __first.add(1),
                 __first.add(2),
@@ -2098,7 +1734,7 @@ pub unsafe fn __insertion_sort_incomplete_state_transition(
         _ => {}
     }
     let mut j = __first.add(2);
-    __sort3_state_transition(__first, __first.add(1), j, __comp);
+    __sort3_3(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
     let mut i = j.add(1);
@@ -2108,10 +1744,10 @@ pub unsafe fn __insertion_sort_incomplete_state_transition(
             let mut k = j;
             j = i;
             loop {
-                StateTransition::assign_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
+                j.assign_move(IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
-                    && __comp(&raw const t, {
+                    && __comp(t.p(), {
                         k = k.sub(1);
                         k
                     }))
@@ -2119,7 +1755,7 @@ pub unsafe fn __insertion_sort_incomplete_state_transition(
                     break;
                 }
             }
-            StateTransition::assign_move(j, &raw mut t);
+            j.assign_move(t.p());
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -2133,21 +1769,21 @@ pub unsafe fn __insertion_sort_incomplete_state_transition(
 }
 
 pub unsafe fn __insertion_sort_incomplete_string(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
+    __first: Ptr<pair<string, Ptr<Regexp>>>,
+    mut __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
         2 => {
             __last = __last.sub(1);
             if __comp(__last, __first) {
-                IterOpsClassicAlgPolicy::iter_swap_string_pair(__first, __last);
+                IterOpsClassicAlgPolicy::iter_swap(__first, __last);
             }
             return true;
         }
         3 => {
-            __sort3_string(
+            __sort3_3(
                 __first,
                 __first.add(1),
                 {
@@ -2159,7 +1795,7 @@ pub unsafe fn __insertion_sort_incomplete_string(
             return true;
         }
         4 => {
-            __sort4_string(
+            __sort4_2(
                 __first,
                 __first.add(1),
                 __first.add(2),
@@ -2172,7 +1808,7 @@ pub unsafe fn __insertion_sort_incomplete_string(
             return true;
         }
         5 => {
-            __sort5_string(
+            __sort5_2(
                 __first,
                 __first.add(1),
                 __first.add(2),
@@ -2188,20 +1824,20 @@ pub unsafe fn __insertion_sort_incomplete_string(
         _ => {}
     }
     let mut j = __first.add(2);
-    __sort3_string(__first, __first.add(1), j, __comp);
+    __sort3_3(__first, __first.add(1), j, __comp);
     let limit: u32 = 8;
     let mut count: u32 = 0;
     let mut i = j.add(1);
     while i != __last {
         if __comp(i, j) {
-            rt::scoped!(pair<string, *mut Regexp>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
+            rt::scoped!(pair<string, Ptr<Regexp>>, t = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(i)));
             let mut k = j;
             j = i;
             loop {
-                pair::assign_move_pair_move(j, IterOpsClassicAlgPolicy::__iter_move(k));
+                j.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(k));
                 j = k;
                 if !(j != __first
-                    && __comp(&raw const t, {
+                    && __comp(t.p(), {
                         k = k.sub(1);
                         k
                     }))
@@ -2209,7 +1845,7 @@ pub unsafe fn __insertion_sort_incomplete_string(
                     break;
                 }
             }
-            pair::assign_move_pair_move(j, &raw mut t);
+            j.assign_move_string_pair(t.p());
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -2228,10 +1864,10 @@ pub unsafe fn __insertion_sort_incomplete_string(
 /// the provided range is already sorted, false otherwise.  We assume that the
 /// length of the range is at least three elements.
 pub unsafe fn __partition_with_equals_on_right_state_transition(
-    mut __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) -> pair<*mut StateTransition, bool> {
+    mut __first: Ptr<StateTransition>,
+    mut __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
+) -> pair<Ptr<StateTransition>, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::scoped!(StateTransition, pivot = StateTransition::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
@@ -2240,8 +1876,8 @@ pub unsafe fn __partition_with_equals_on_right_state_transition(
     // this.
     loop {
         __first = __first.add(1);
-        rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !__comp(__first, &raw const pivot) {
+        rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+        if !__comp(__first, pivot.p()) {
             break;
         }
     }
@@ -2253,15 +1889,15 @@ pub unsafe fn __partition_with_equals_on_right_state_transition(
                     __last = __last.sub(1);
                     __last
                 },
-                &raw const pivot,
+                pivot.p(),
             )
         {}
     } else {
         // Guarded.
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if __comp(__last, &raw const pivot) {
+            if __comp(__last, pivot.p()) {
                 break;
             }
         }
@@ -2274,18 +1910,18 @@ pub unsafe fn __partition_with_equals_on_right_state_transition(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
-            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !__comp(__first, &raw const pivot) {
+            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+            if !__comp(__first, pivot.p()) {
                 break;
             }
         }
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if __comp(__last, &raw const pivot) {
+            if __comp(__last, pivot.p()) {
                 break;
             }
         }
@@ -2293,27 +1929,27 @@ pub unsafe fn __partition_with_equals_on_right_state_transition(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        StateTransition::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
+        begin.assign_move(IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    StateTransition::assign_move(pivot_pos, &raw mut pivot);
-    make_pair(pivot_pos, already_partitioned)
+    pivot_pos.assign_move(pivot.p());
+    make_pair::<Ptr<Ptr<StateTransition>>, Ptr<bool>, _, _, _, _>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_string(
-    mut __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) -> pair<*mut pair<string, *mut Regexp>, bool> {
+    mut __first: Ptr<pair<string, Ptr<Regexp>>>,
+    mut __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
+) -> pair<Ptr<pair<string, Ptr<Regexp>>>, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::scoped!(pair<string, *mut Regexp>, pivot = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
+    rt::scoped!(pair<string, Ptr<Regexp>>, pivot = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
     // Find the first element greater or equal to the pivot.  It will be always
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
         __first = __first.add(1);
-        rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-        if !__comp(__first, &raw const pivot) {
+        rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+        if !__comp(__first, pivot.p()) {
             break;
         }
     }
@@ -2325,15 +1961,15 @@ pub unsafe fn __partition_with_equals_on_right_string(
                     __last = __last.sub(1);
                     __last
                 },
-                &raw const pivot,
+                pivot.p(),
             )
         {}
     } else {
         // Guarded.
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if __comp(__last, &raw const pivot) {
+            if __comp(__last, pivot.p()) {
                 break;
             }
         }
@@ -2346,18 +1982,18 @@ pub unsafe fn __partition_with_equals_on_right_string(
     // right of the pivot and the other to left of the pivot) that are not on the
     // correct side of the pivot.
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
-            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if !__comp(__first, &raw const pivot) {
+            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+            if !__comp(__first, pivot.p()) {
                 break;
             }
         }
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if __comp(__last, &raw const pivot) {
+            if __comp(__last, pivot.p()) {
                 break;
             }
         }
@@ -2365,28 +2001,28 @@ pub unsafe fn __partition_with_equals_on_right_string(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::assign_move_pair_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
+        begin.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    pair::assign_move_pair_move(pivot_pos, &raw mut pivot);
-    make_pair(pivot_pos, already_partitioned)
+    pivot_pos.assign_move_string_pair(pivot.p());
+    make_pair::<Ptr<Ptr<pair<string, Ptr<Regexp>>>>, Ptr<bool>, _, _, _, _>(pivot_pos, already_partitioned)
 }
 
 /// Similar to the above function.  Elements equivalent to the pivot are put to
 /// the left of the pivot.  Returns the iterator to the pivot element.
 pub unsafe fn __partition_with_equals_on_left_state_transition(
-    mut __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) -> *mut StateTransition {
+    mut __first: Ptr<StateTransition>,
+    mut __last: Ptr<StateTransition>,
+    __comp: impl Fn(Ptr<StateTransition>, Ptr<StateTransition>) -> bool + Copy,
+) -> Ptr<StateTransition> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
     rt::scoped!(StateTransition, pivot = StateTransition::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
-    if __comp(&raw const pivot, __last.sub(1)) {
+    if __comp(pivot.p(), __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
-            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if __comp(&raw const pivot, __first) {
+            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+            if __comp(pivot.p(), __first) {
                 break;
             }
         }
@@ -2395,59 +2031,59 @@ pub unsafe fn __partition_with_equals_on_left_state_transition(
             __first = __first.add(1);
             __first
         } < __last
-            && !__comp(&raw const pivot, __first)
+            && !__comp(pivot.p(), __first)
         {}
     }
     if __first < __last {
         // It will be always guarded because __introsort will do the
         // median-of-three before calling this.
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if !__comp(&raw const pivot, __last) {
+            if !__comp(pivot.p(), __last) {
                 break;
             }
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_state_transition(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
-            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if __comp(&raw const pivot, __first) {
+            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+            if __comp(pivot.p(), __first) {
                 break;
             }
         }
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if !__comp(&raw const pivot, __last) {
+            if !__comp(pivot.p(), __last) {
                 break;
             }
         }
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        StateTransition::assign_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
+        begin.assign_move(IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    StateTransition::assign_move(pivot_pos, &raw mut pivot);
+    pivot_pos.assign_move(pivot.p());
     __first
 }
 
 pub unsafe fn __partition_with_equals_on_left_string(
-    mut __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) -> *mut pair<string, *mut Regexp> {
+    mut __first: Ptr<pair<string, Ptr<Regexp>>>,
+    mut __last: Ptr<pair<string, Ptr<Regexp>>>,
+    __comp: impl Fn(Ptr<pair<string, Ptr<Regexp>>>, Ptr<pair<string, Ptr<Regexp>>>) -> bool + Copy,
+) -> Ptr<pair<string, Ptr<Regexp>>> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::scoped!(pair<string, *mut Regexp>, pivot = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
-    if __comp(&raw const pivot, __last.sub(1)) {
+    rt::scoped!(pair<string, Ptr<Regexp>>, pivot = pair::new_move(IterOpsClassicAlgPolicy::__iter_move(__first)));
+    if __comp(pivot.p(), __last.sub(1)) {
         // Guarded.
         loop {
             __first = __first.add(1);
-            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if __comp(&raw const pivot, __first) {
+            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+            if __comp(pivot.p(), __first) {
                 break;
             }
         }
@@ -2456,512 +2092,192 @@ pub unsafe fn __partition_with_equals_on_left_string(
             __first = __first.add(1);
             __first
         } < __last
-            && !__comp(&raw const pivot, __first)
+            && !__comp(pivot.p(), __first)
         {}
     }
     if __first < __last {
         // It will be always guarded because __introsort will do the
         // median-of-three before calling this.
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if !__comp(&raw const pivot, __last) {
+            if !__comp(pivot.p(), __last) {
                 break;
             }
         }
     }
     while __first < __last {
-        IterOpsClassicAlgPolicy::iter_swap_string_pair(__first, __last);
+        IterOpsClassicAlgPolicy::iter_swap(__first, __last);
         loop {
             __first = __first.add(1);
-            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            if __comp(&raw const pivot, __first) {
+            rt::check!(__first != end, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
+            if __comp(pivot.p(), __first) {
                 break;
             }
         }
         loop {
-            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
+            rt::check!(__last != begin, __libcpp_verbose_abort(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr() as *mut i8));
             __last = __last.sub(1);
-            if !__comp(&raw const pivot, __last) {
+            if !__comp(pivot.p(), __last) {
                 break;
             }
         }
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::assign_move_pair_move(begin, IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
+        begin.assign_move_string_pair(IterOpsClassicAlgPolicy::__iter_move(pivot_pos));
     }
-    pair::assign_move_pair_move(pivot_pos, &raw mut pivot);
+    pivot_pos.assign_move_string_pair(pivot.p());
     __first
 }
 
-/// The main sorting function.  Implements introsort combined with other ideas:
-///  - option of using block quick sort for partitioning,
-///  - guarded and unguarded insertion sort for small lengths,
-///  - Tuckey's ninther technique for computing the pivot,
-///  - check on whether partition was not required.
-/// The implementation is partly based on Orson Peters' pattern-defeating
-/// quicksort, published at: <https://github.com/orlp/pdqsort>.
-pub unsafe fn __introsort_state_transition(
-    mut __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-    mut __depth: isize,
-    mut __leftmost: bool,
-) {
-    // Upper bound for using insertion sort for sorting.
-    let limit: isize = 24;
-    // Lower bound for using Tuckey's ninther technique for median computation.
-    let ninther_threshold: isize = 128;
-    loop {
-        let len: isize = rt::ptr_diff(__last, __first);
-        match len {
-            0 | 1 => return,
-            2 => {
-                __last = __last.sub(1);
-                if __comp(__last, __first) {
-                    IterOpsClassicAlgPolicy::iter_swap_state_transition(__first, __last);
-                }
-                return;
-            }
-            3 => {
-                __sort3_state_transition(
-                    __first,
-                    __first.add(1),
-                    {
-                        __last = __last.sub(1);
-                        __last
-                    },
-                    __comp,
-                );
-                return;
-            }
-            4 => {
-                __sort4_state_transition(
-                    __first,
-                    __first.add(1),
-                    __first.add(2),
-                    {
-                        __last = __last.sub(1);
-                        __last
-                    },
-                    __comp,
-                );
-                return;
-            }
-            5 => {
-                __sort5_state_transition(
-                    __first,
-                    __first.add(1),
-                    __first.add(2),
-                    __first.add(3),
-                    {
-                        __last = __last.sub(1);
-                        __last
-                    },
-                    __comp,
-                );
-                return;
-            }
-            _ => {}
-        }
-        // Use insertion sort if the length of the range is below the specified limit.
-        if len < limit {
-            if __leftmost {
-                __insertion_sort_state_transition(__first, __last, __comp);
-            } else {
-                __insertion_sort_unguarded_state_transition(__first, __last, __comp);
-            }
-            return;
-        }
-        if __depth == 0 {
-            // Fallback to heap sort as Introsort suggests.
-            __partial_sort(__first, __last, __last, __comp);
-            return;
-        }
-        __depth = __depth.wrapping_sub(1);
-        let half_len = len / 2;
-        // Use Tuckey's ninther technique or median of 3 for pivot selection
-        // depending on the length of the range being sorted.
-        if len > ninther_threshold {
-            __sort3_state_transition(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_state_transition(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
-            __sort3_state_transition(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
-            __sort3_state_transition(
-                __first.offset(half_len - 1),
-                __first.offset(half_len),
-                __first.offset(half_len + 1),
-                __comp,
-            );
-            IterOpsClassicAlgPolicy::iter_swap_state_transition(__first, __first.offset(half_len));
-        } else {
-            __sort3_state_transition(__first.offset(half_len), __first, __last.sub(1), __comp);
-        }
-        // The elements to the left of the current iterator range are already
-        // sorted.  If the current iterator range to be sorted is not the
-        // leftmost part of the entire iterator range and the pivot is same as
-        // the highest element in the range to the left, then we know that all
-        // the elements in the range [first, pivot] would be equal to the pivot,
-        // assuming the equal elements are put on the left side when
-        // partitioned.  This also means that we do not need to sort the left
-        // side of the partition.
-        if !__leftmost && !__comp(__first.sub(1), __first) {
-            __first = __partition_with_equals_on_left_state_transition(__first, __last, __comp);
-            continue;
-        }
-        // Use bitset partition only if asked for.
-        let ret_ = __partition_with_equals_on_right_state_transition(__first, __last, __comp);
-        let mut i = ret_.first;
-        // [__first, __i) < *__i and *__i <= [__i+1, __last)
-        // If we were given a perfect partition, see if insertion sort is quick...
-        if ret_.second {
-            let fs = __insertion_sort_incomplete_state_transition(__first, i, __comp);
-            if __insertion_sort_incomplete_state_transition(i.add(1), __last, __comp) {
-                if fs {
-                    return;
-                }
-                __last = i;
-                continue;
-            } else if fs {
-                i = i.add(1);
-                __first = i;
-                continue;
-            }
-        }
-        // Sort the left partiton recursively and the right partition with tail recursion elimination.
-        __introsort_state_transition(__first, i, __comp, __depth, __leftmost);
-        __leftmost = false;
-        i = i.add(1);
-        __first = i;
-    }
-}
-
-pub unsafe fn __introsort_string(
-    mut __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-    mut __depth: isize,
-    mut __leftmost: bool,
-) {
-    // Upper bound for using insertion sort for sorting.
-    let limit: isize = 24;
-    // Lower bound for using Tuckey's ninther technique for median computation.
-    let ninther_threshold: isize = 128;
-    loop {
-        let len: isize = rt::ptr_diff(__last, __first);
-        match len {
-            0 | 1 => return,
-            2 => {
-                __last = __last.sub(1);
-                if __comp(__last, __first) {
-                    IterOpsClassicAlgPolicy::iter_swap_string_pair(__first, __last);
-                }
-                return;
-            }
-            3 => {
-                __sort3_string(
-                    __first,
-                    __first.add(1),
-                    {
-                        __last = __last.sub(1);
-                        __last
-                    },
-                    __comp,
-                );
-                return;
-            }
-            4 => {
-                __sort4_string(
-                    __first,
-                    __first.add(1),
-                    __first.add(2),
-                    {
-                        __last = __last.sub(1);
-                        __last
-                    },
-                    __comp,
-                );
-                return;
-            }
-            5 => {
-                __sort5_string(
-                    __first,
-                    __first.add(1),
-                    __first.add(2),
-                    __first.add(3),
-                    {
-                        __last = __last.sub(1);
-                        __last
-                    },
-                    __comp,
-                );
-                return;
-            }
-            _ => {}
-        }
-        // Use insertion sort if the length of the range is below the specified limit.
-        if len < limit {
-            if __leftmost {
-                __insertion_sort_string(__first, __last, __comp);
-            } else {
-                __insertion_sort_unguarded_string(__first, __last, __comp);
-            }
-            return;
-        }
-        if __depth == 0 {
-            // Fallback to heap sort as Introsort suggests.
-            __partial_sort(__first, __last, __last, __comp);
-            return;
-        }
-        __depth = __depth.wrapping_sub(1);
-        let half_len = len / 2;
-        // Use Tuckey's ninther technique or median of 3 for pivot selection
-        // depending on the length of the range being sorted.
-        if len > ninther_threshold {
-            __sort3_string(__first, __first.offset(half_len), __last.sub(1), __comp);
-            __sort3_string(__first.add(1), __first.offset(half_len - 1), __last.sub(2), __comp);
-            __sort3_string(__first.add(2), __first.offset(half_len + 1), __last.sub(3), __comp);
-            __sort3_string(
-                __first.offset(half_len - 1),
-                __first.offset(half_len),
-                __first.offset(half_len + 1),
-                __comp,
-            );
-            IterOpsClassicAlgPolicy::iter_swap_string_pair(__first, __first.offset(half_len));
-        } else {
-            __sort3_string(__first.offset(half_len), __first, __last.sub(1), __comp);
-        }
-        // The elements to the left of the current iterator range are already
-        // sorted.  If the current iterator range to be sorted is not the
-        // leftmost part of the entire iterator range and the pivot is same as
-        // the highest element in the range to the left, then we know that all
-        // the elements in the range [first, pivot] would be equal to the pivot,
-        // assuming the equal elements are put on the left side when
-        // partitioned.  This also means that we do not need to sort the left
-        // side of the partition.
-        if !__leftmost && !__comp(__first.sub(1), __first) {
-            __first = __partition_with_equals_on_left_string(__first, __last, __comp);
-            continue;
-        }
-        // Use bitset partition only if asked for.
-        let ret_ = __partition_with_equals_on_right_string(__first, __last, __comp);
-        let mut i = ret_.first;
-        // [__first, __i) < *__i and *__i <= [__i+1, __last)
-        // If we were given a perfect partition, see if insertion sort is quick...
-        if ret_.second {
-            let fs = __insertion_sort_incomplete_string(__first, i, __comp);
-            if __insertion_sort_incomplete_string(i.add(1), __last, __comp) {
-                if fs {
-                    return;
-                }
-                __last = i;
-                continue;
-            } else if fs {
-                i = i.add(1);
-                __first = i;
-                continue;
-            }
-        }
-        // Sort the left partiton recursively and the right partition with tail recursion elimination.
-        __introsort_string(__first, i, __comp, __depth, __leftmost);
-        __leftmost = false;
-        i = i.add(1);
-        __first = i;
-    }
-}
-
-pub unsafe fn __sort_dispatch(__first: *mut i8, __last: *mut i8, p3: LessVoid) {
+pub unsafe fn __sort_dispatch(__first: Ptr<i8>, __last: Ptr<i8>, p3: LessVoid) {
     let mut comp = rt::room!(__less<i8>);
-    __sort_i8(__first, __last, &raw mut comp);
-}
-
-#[inline]
-pub unsafe fn __sort_heap_state_transition(
-    __first: *mut StateTransition,
-    mut __last: *mut StateTransition,
-    __comp: impl Fn(*const StateTransition, *const StateTransition) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let mut n: isize = rt::ptr_diff(__last, __first);
-    while n > 1 {
-        __pop_heap_state_transition(__first, __last, __comp_ref, n);
-        __last = __last.sub(1);
-        n -= 1;
-    }
-}
-
-#[inline]
-pub unsafe fn __sort_heap_string(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
-    __comp: impl Fn(*const pair<string, *mut Regexp>, *const pair<string, *mut Regexp>) -> bool + Copy,
-) {
-    let __comp_ref = __comp;
-    let mut n: isize = rt::ptr_diff(__last, __first);
-    while n > 1 {
-        __pop_heap_string(__first, __last, __comp_ref, n);
-        __last = __last.sub(1);
-        n -= 1;
-    }
+    __sort_i8(__first.raw(), __last.raw(), comp.p().raw());
 }
 
 pub unsafe fn __insertion_sort_move(
-    mut __first1: __wrap_iter<*mut pair<usize, i32>>,
-    __last1: __wrap_iter<*mut pair<usize, i32>>,
-    __first2: *mut pair<usize, i32>,
-    __comp: *mut LessVoid,
+    __first1: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last1: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __first2: Ptr<pair<usize, i32>>,
+    __comp: Ptr<LessVoid>,
 ) {
     if !eq_wrap_iter(__first1, __last1) {
         let mut d = __destruct_n::new_2(0);
-        rt::scoped!(
-            unique_ptr_2<pair<usize, i32>, *mut __destruct_n>,
-            h = unique_ptr_2::with_ptr(__first2, &raw mut d)
-        );
+        rt::scoped!(unique_ptr_2<pair<usize, i32>, Ptr<__destruct_n>>, h = unique_ptr_2::with_ptr(__first2, d.p()));
         let mut last2 = __first2;
-        __construct_at_with_arg::<pair<usize, i32>>(last2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
+        __construct_at_with_arg(last2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
         last2 = last2.add(1);
-        while !eq_wrap_iter(*__wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first1), __last1) {
+        while !eq_wrap_iter(*__first1.inc(), __last1) {
             let mut j2 = last2;
             let mut i2 = j2;
             i2 = i2.sub(1);
-            if (*__comp).call_pair(*__first1.deref(), *i2) {
+            if __comp.call(*__first1.deref(), *i2) {
                 __construct_at_with_arg(j2, *i2);
                 j2 = j2.sub(1);
                 while i2 != __first2
-                    && (*__comp).call_pair(*__first1.deref(), *{
+                    && __comp.call(*__first1.deref(), *{
                         i2 = i2.sub(1);
                         i2
                     })
                 {
-                    pair::assign_move(j2, i2);
+                    j2.assign_move(i2);
                     j2 = j2.sub(1);
                 }
-                pair::assign_move(j2, IterOpsClassicAlgPolicy::__iter_move_2(__first1));
+                j2.assign_move(IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             } else {
-                __construct_at_with_arg::<pair<usize, i32>>(j2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
+                __construct_at_with_arg(j2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             }
             last2 = last2.add(1);
         }
-        unique_ptr_2::release(&raw mut h);
+        h.release();
     }
 }
 
 pub unsafe fn __merge_move_construct(
-    mut __first1: __wrap_iter<*mut pair<usize, i32>>,
-    __last1: __wrap_iter<*mut pair<usize, i32>>,
-    mut __first2: __wrap_iter<*mut pair<usize, i32>>,
-    __last2: __wrap_iter<*mut pair<usize, i32>>,
-    mut __result: *mut pair<usize, i32>,
-    __comp: *mut LessVoid,
+    __first1: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last1: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __first2: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last2: __wrap_iter<Ptr<pair<usize, i32>>>,
+    mut __result: Ptr<pair<usize, i32>>,
+    __comp: Ptr<LessVoid>,
 ) {
     let mut d = __destruct_n::new_2(0);
-    rt::scoped!(unique_ptr_2<pair<usize, i32>, *mut __destruct_n>, h = unique_ptr_2::with_ptr(__result, &raw mut d));
+    rt::scoped!(unique_ptr_2<pair<usize, i32>, Ptr<__destruct_n>>, h = unique_ptr_2::with_ptr(__result, d.p()));
     loop {
         if eq_wrap_iter(__first1, __last1) {
             while !eq_wrap_iter(__first2, __last2) {
-                __construct_at_with_arg::<pair<usize, i32>>(
-                    __result,
-                    *IterOpsClassicAlgPolicy::__iter_move_2(__first2),
-                );
-                __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first2);
+                __construct_at_with_arg(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first2));
+                __first2.inc();
                 __result = __result.add(1);
             }
-            unique_ptr_2::release(&raw mut h);
+            h.release();
             return;
         }
         if eq_wrap_iter(__first2, __last2) {
             while !eq_wrap_iter(__first1, __last1) {
-                __construct_at_with_arg::<pair<usize, i32>>(
-                    __result,
-                    *IterOpsClassicAlgPolicy::__iter_move_2(__first1),
-                );
-                __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first1);
+                __construct_at_with_arg(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
+                __first1.inc();
                 __result = __result.add(1);
             }
-            unique_ptr_2::release(&raw mut h);
+            h.release();
             return;
         }
-        if (*__comp).call_pair(*__first2.deref(), *__first1.deref()) {
-            __construct_at_with_arg::<pair<usize, i32>>(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first2));
-            __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first2);
+        if __comp.call(*__first2.deref(), *__first1.deref()) {
+            __construct_at_with_arg(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first2));
+            __first2.inc();
         } else {
-            __construct_at_with_arg::<pair<usize, i32>>(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
-            __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __first1);
+            __construct_at_with_arg(__result, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
+            __first1.inc();
         }
         __result = __result.add(1);
     }
 }
 
 pub unsafe fn __merge_move_assign(
-    mut __first1: *mut pair<usize, i32>,
-    __last1: *mut pair<usize, i32>,
-    mut __first2: *mut pair<usize, i32>,
-    __last2: *mut pair<usize, i32>,
-    mut __result: __wrap_iter<*mut pair<usize, i32>>,
-    __comp: *mut LessVoid,
+    mut __first1: Ptr<pair<usize, i32>>,
+    __last1: Ptr<pair<usize, i32>>,
+    mut __first2: Ptr<pair<usize, i32>>,
+    __last2: Ptr<pair<usize, i32>>,
+    __result: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __comp: Ptr<LessVoid>,
 ) {
     while __first1 != __last1 {
         if __first2 == __last2 {
             while __first1 != __last1 {
-                pair::assign_move(__result.deref(), IterOpsClassicAlgPolicy::__iter_move(__first1));
+                __result.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move(__first1));
                 __first1 = __first1.add(1);
-                __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __result);
+                __result.inc();
             }
             return;
         }
-        if (*__comp).call_pair(*__first2, *__first1) {
-            pair::assign_move(__result.deref(), IterOpsClassicAlgPolicy::__iter_move(__first2));
+        if __comp.call(*__first2, *__first1) {
+            __result.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move(__first2));
             __first2 = __first2.add(1);
         } else {
-            pair::assign_move(__result.deref(), IterOpsClassicAlgPolicy::__iter_move(__first1));
+            __result.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move(__first1));
             __first1 = __first1.add(1);
         }
-        __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __result);
+        __result.inc();
     }
     while __first2 != __last2 {
-        pair::assign_move(__result.deref(), IterOpsClassicAlgPolicy::__iter_move(__first2));
+        __result.deref().assign_move(IterOpsClassicAlgPolicy::__iter_move(__first2));
         __first2 = __first2.add(1);
-        __wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut __result);
+        __result.inc();
     }
 }
 
 pub unsafe fn __stable_sort_move(
-    __first1: __wrap_iter<*mut pair<usize, i32>>,
-    mut __last1: __wrap_iter<*mut pair<usize, i32>>,
-    __comp: *mut LessVoid,
+    __first1: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last1: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __comp: Ptr<LessVoid>,
     __len: isize,
-    mut __first2: *mut pair<usize, i32>,
+    mut __first2: Ptr<pair<usize, i32>>,
 ) {
     match __len {
         0 => return,
         1 => {
-            __construct_at_with_arg::<pair<usize, i32>>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
+            __construct_at_with_arg(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             return;
         }
         2 => {
             let mut d = __destruct_n::new_2(0);
             rt::scoped!(
-                unique_ptr_2<pair<usize, i32>, *mut __destruct_n>,
-                h2 = unique_ptr_2::with_ptr(__first2, &raw mut d)
+                unique_ptr_2<pair<usize, i32>, Ptr<__destruct_n>>,
+                h2 = unique_ptr_2::with_ptr(__first2, d.p())
             );
-            let p = (*__wrap_iter::<*mut pair<usize, i32>>::dec(&raw mut __last1)).deref() as *const pair<usize, i32>;
-            let p_2 = __first1.deref() as *const pair<usize, i32>;
-            if (*__comp).call_pair(*p, *p_2) {
-                __construct_at_with_arg::<pair<usize, i32>>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__last1));
+            let p = (*__last1.dec()).deref();
+            let p_2 = __first1.deref();
+            if __comp.call(*p, *p_2) {
+                __construct_at_with_arg(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__last1));
                 __first2 = __first2.add(1);
-                __construct_at_with_arg::<pair<usize, i32>>(
-                    __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_2(__first1),
-                );
+                __construct_at_with_arg(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
             } else {
-                __construct_at_with_arg::<pair<usize, i32>>(
-                    __first2,
-                    *IterOpsClassicAlgPolicy::__iter_move_2(__first1),
-                );
+                __construct_at_with_arg(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__first1));
                 __first2 = __first2.add(1);
-                __construct_at_with_arg::<pair<usize, i32>>(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__last1));
+                __construct_at_with_arg(__first2, *IterOpsClassicAlgPolicy::__iter_move_2(__last1));
             }
-            unique_ptr_2::release(&raw mut h2);
+            h2.release();
             return;
         }
         _ => {}
@@ -2978,19 +2294,19 @@ pub unsafe fn __stable_sort_move(
 }
 
 pub unsafe fn __stable_sort(
-    __first: __wrap_iter<*mut pair<usize, i32>>,
-    mut __last: __wrap_iter<*mut pair<usize, i32>>,
-    __comp: *mut LessVoid,
+    __first: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __last: __wrap_iter<Ptr<pair<usize, i32>>>,
+    __comp: Ptr<LessVoid>,
     __len: isize,
-    __buff: *mut pair<usize, i32>,
+    __buff: Ptr<pair<usize, i32>>,
     __buff_size: isize,
 ) {
     match __len {
         0 | 1 => return,
         2 => {
-            let p = (*__wrap_iter::<*mut pair<usize, i32>>::dec(&raw mut __last)).deref() as *const pair<usize, i32>;
-            let p_2 = __first.deref() as *const pair<usize, i32>;
-            if (*__comp).call_pair(*p, *p_2) {
+            let p = (*__last.dec()).deref();
+            let p_2 = __first.deref();
+            if __comp.call(*p, *p_2) {
                 IterOpsClassicAlgPolicy::iter_swap(__first, __last);
             }
             return;
@@ -3005,7 +2321,7 @@ pub unsafe fn __stable_sort(
     let m = __first.add(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::new_2(0);
-        let _h2 = rt::scoped(unique_ptr_2::with_ptr(__buff, &raw mut d));
+        let _h2 = rt::scoped(unique_ptr_2::with_ptr(__buff, d.p()));
         __stable_sort_move(__first, m, __comp, l2, __buff);
         __stable_sort_move(m, __last, __comp, __len - l2, __buff.offset(l2));
         __merge_move_assign(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
@@ -3021,19 +2337,19 @@ pub unsafe fn __stable_sort(
     __inplace_merge(__first, m, __last, __comp, l2, __len - l2, __buff, __buff_size);
 }
 
-pub unsafe fn stable_sort(__first: __wrap_iter<*mut pair<usize, i32>>, __last: __wrap_iter<*mut pair<usize, i32>>) {
+pub unsafe fn stable_sort(__first: __wrap_iter<Ptr<pair<usize, i32>>>, __last: __wrap_iter<Ptr<pair<usize, i32>>>) {
     algorithm::stable_sort::<_, LessVoid, 0>(__first, __last, rt::zeroed!(LessVoid));
 }
 
 #[inline]
 pub unsafe fn transform(
-    mut __first: *const usize,
-    __last: *const usize,
-    mut __result: *mut usize,
+    mut __first: Ptr<usize>,
+    __last: Ptr<usize>,
+    mut __result: Ptr<usize>,
     __op: impl Fn(usize) -> usize + Copy,
-) -> *mut usize {
+) -> Ptr<usize> {
     while __first != __last {
-        *__result = __op(*__first);
+        *__result.m() = __op(*__first);
         __first = __first.add(1);
         __result = __result.add(1);
     }
@@ -3044,24 +2360,24 @@ pub unsafe fn transform(
 
 #[inline]
 pub unsafe fn __unique(
-    mut __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __pred: *mut __equal_to,
-) -> pair<__wrap_iter<*mut string>, __wrap_iter<*mut string>> {
+    mut __first: __wrap_iter<Ptr<string>>,
+    __last: __wrap_iter<Ptr<string>>,
+    __pred: Ptr<__equal_to>,
+) -> pair<__wrap_iter<Ptr<string>>, __wrap_iter<Ptr<string>>> {
     let proj = rt::room!(__identity);
     __first = __adjacent_find(__first, __last, *__pred, proj);
     if !eq_wrap_iter(__first, __last) {
         // ...  a  a  ?  ...
         //      f     i
-        let mut i = __first;
-        __wrap_iter::<*mut string>::inc(&raw mut i);
-        while !eq_wrap_iter(*__wrap_iter::<*mut string>::inc(&raw mut i), __last) {
-            if !(*__pred).call_string(__first.deref(), i.deref()) {
+        let i = __first;
+        i.inc();
+        while !eq_wrap_iter(*i.inc(), __last) {
+            if !__pred.call_string(__first.deref(), i.deref()) {
                 let a = IterOpsClassicAlgPolicy::__iter_move_2(i);
-                string::assign_move((*__wrap_iter::<*mut string>::inc(&raw mut __first)).deref(), a);
+                (*__first.inc()).deref().assign_move(a);
             }
         }
-        __wrap_iter::<*mut string>::inc(&raw mut __first);
+        __first.inc();
         return pair::with_u1(__first, i);
     }
     pair::with_u1(__first, __first)
@@ -3069,40 +2385,14 @@ pub unsafe fn __unique(
 
 #[inline]
 pub unsafe fn unique_with_pred(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<Ptr<string>>,
+    __last: __wrap_iter<Ptr<string>>,
     mut __pred: __equal_to,
-) -> __wrap_iter<*mut string> {
-    __unique(__first, __last, &raw mut __pred).first
+) -> __wrap_iter<Ptr<string>> {
+    __unique(__first, __last, __pred.p()).first
 }
 
 #[inline]
-pub unsafe fn unique(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>) -> __wrap_iter<*mut string> {
+pub unsafe fn unique(__first: __wrap_iter<Ptr<string>>, __last: __wrap_iter<Ptr<string>>) -> __wrap_iter<Ptr<string>> {
     unique_with_pred(__first, __last, rt::zeroed!(__equal_to))
-}
-
-#[inline]
-pub unsafe fn __upper_bound(
-    mut __first: __wrap_iter<*mut pair<usize, i32>>,
-    __last: __wrap_iter<*mut pair<usize, i32>>,
-    __value: *const pair<usize, i32>,
-    __comp: *mut LessVoid,
-    __proj: *mut __identity,
-) -> __wrap_iter<*mut pair<usize, i32>> {
-    let mut len = IterOpsClassicAlgPolicy::distance(__first, __last);
-    while len != 0 {
-        let half_len = __half_positive(len);
-        let mut mid = IterOpsClassicAlgPolicy::next_mut(__first, half_len);
-        if __invoke_with_3_args::<_, _, pair<usize, i32>, _, _, _>(
-            *__comp,
-            *__value,
-            *__invoke::<*mut pair<usize, i32>, _, _, _>(*__proj, mid.deref()),
-        ) {
-            len = half_len;
-        } else {
-            __first = *__wrap_iter::<*mut pair<usize, i32>>::inc(&raw mut mid);
-            len = len.wrapping_sub(half_len.wrapping_add(1));
-        }
-    }
-    __first
 }

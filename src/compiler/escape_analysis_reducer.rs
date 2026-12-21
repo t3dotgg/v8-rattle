@@ -5,36 +5,27 @@
 // From src/compiler/escape-analysis-reducer.cc, src/compiler/escape-analysis-reducer.h
 
 use std::ptr;
-use crate::lib::functional::LessVoid;
 use crate::lib::hash_table::ne_hash_const_iterator;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::memory::allocator;
 use crate::lib::set::SetNodeZoneAllocator;
-use crate::lib::tree::{__tree_const_iterator, __tree_node, ne_tree_const_iterator};
-use crate::lib::unordered_set::UnorderedSetNodeEquals;
-use crate::lib::utility::__lazy_synth_three_way_comparator_2;
+use crate::lib::tree::ne_tree_const_iterator;
 use crate::lib::vector::vector;
-use crate::src::base::hashing;
 use crate::src::base::logging::{check_not_null, unreachable, v8_fatal};
-use crate::src::base::small_map::Call;
 use crate::src::common::globals::{CreateArgumentsType, TAGGED_SIZE};
 use crate::src::compiler::all_nodes::AllNodes;
-use crate::src::compiler::common_operator::{CommonOperatorBuilder, FrameState};
+use crate::src::compiler::common_operator::FrameState;
 use crate::src::compiler::escape_analysis::{EscapeAnalysisResult, VirtualObject};
 use crate::src::compiler::graph_reducer::{AdvancedReducer, AdvancedReducerEditor, Reducer, Reduction};
 use crate::src::compiler::js_graph::JSGraph;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
-use crate::src::compiler::machine_graph::MachineGraph;
-use crate::src::compiler::machine_operator::MachineOperatorBuilder;
-use crate::src::compiler::node::{Edge, Node, UseEdges, UseEdgesIterator};
+use crate::src::compiler::node::Node;
 use crate::src::compiler::node_matchers::skip_value_identities;
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcodeValue;
 use crate::src::compiler::operation_typer::OperationTyper;
 use crate::src::compiler::operator::Operator;
-use crate::src::compiler::simplified_operator::{
-    SimplifiedOperatorBuilder, element_access_of, field_access_of, new_arguments_elements_parameters_of,
-};
+use crate::src::compiler::simplified_operator::{element_access_of, field_access_of, new_arguments_elements_parameters_of};
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::execution::frame_constants::CommonFrameConstants;
@@ -43,21 +34,22 @@ use crate::src::utils::bit_vector::BitVector;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{NodeSet, NodeVector, ZoneUnorderedSet};
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Perform hash-consing when creating or mutating nodes. Used to avoid duplicate
 /// nodes when creating object_state, state_values and FrameState nodes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeHashCache {
-    pub graph: *mut TFGraph,
-    pub cache: ZoneUnorderedSet<*mut Node, NodeHashCode, NodeEquals>,
+    pub graph: Ptr<TFGraph>,
+    pub cache: ZoneUnorderedSet<Ptr<Node>, NodeHashCode, NodeEquals>,
     /// Unused nodes whose memory can be recycled.
     pub temp_nodes: NodeVector,
 }
 
 impl NodeHashCache {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { ZoneUnorderedSet::destroy(&raw mut (*this).cache); }
+    pub unsafe fn destroy(&self) { self.cache.destroy(); }
 }
 
 /// Handle to a conceptually new mutable node. Tries to reuse existing nodes
@@ -65,37 +57,37 @@ impl NodeHashCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NodeHashCacheConstructor {
-    pub node_cache: *mut NodeHashCache,
+    pub node_cache: Ptr<NodeHashCache>,
     /// Original node, copied on write.
-    pub from: *mut Node,
+    pub from: Ptr<Node>,
     /// Temporary node used for mutations, can be recycled if cache is hit.
-    pub tmp: *mut Node,
+    pub tmp: Ptr<Node>,
 }
 
 impl NodeHashCacheConstructor {
     /// Construct a new node as a clone of [from].
     #[inline]
-    pub unsafe fn new(cache: *mut NodeHashCache, from: *mut Node) -> Self {
-        Self { node_cache: cache, from, tmp: ptr::null_mut() }
+    pub unsafe fn new(cache: Ptr<NodeHashCache>, from: Ptr<Node>) -> Self {
+        Self { node_cache: cache, from, tmp: Ptr::null() }
     }
 
     /// Modify the new node.
     #[inline]
-    pub unsafe fn replace_value_input(this: *mut Self, input: *mut Node, i: i32) {
-        if (*this).tmp.is_null() && input == NodeProperties::get_value_input((*this).from, i) {
+    pub unsafe fn replace_value_input(&self, input: Ptr<Node>, i: i32) {
+        if self.tmp.is_null() && input == NodeProperties::get_value_input(self.from, i) {
             return;
         }
-        let node = Self::mutable_node(this);
+        let node = self.mutable_node();
         NodeProperties::replace_value_input(node, input, i);
     }
 
     #[inline]
-    pub unsafe fn replace_input(this: *mut Self, input: *mut Node, i: i32) {
-        if (*this).tmp.is_null() && input == Node::input_at((*this).from, i) {
+    pub unsafe fn replace_input(&self, input: Ptr<Node>, i: i32) {
+        if self.tmp.is_null() && input == self.from.input_at(i) {
             return;
         }
-        let node = Self::mutable_node(this);
-        Node::replace_input(node, i, input);
+        let node = self.mutable_node();
+        node.replace_input(i, input);
     }
 }
 
@@ -107,7 +99,7 @@ pub struct NodeEquals {
 
 impl NodeEquals {
     #[inline]
-    pub unsafe fn call(self, a: *mut Node, b: *mut Node) -> bool { NodeProperties::equals(a, b) }
+    pub unsafe fn call(self, a: Ptr<Node>, b: Ptr<Node>) -> bool { NodeProperties::equals(a, b) }
 }
 
 #[repr(C)]
@@ -118,59 +110,56 @@ pub struct NodeHashCode {
 
 impl NodeHashCode {
     #[inline]
-    pub unsafe fn call(self, n: *mut Node) -> usize { NodeProperties::hash_code(n) }
+    pub unsafe fn call(self, n: Ptr<Node>) -> usize { NodeProperties::hash_code(n) }
 }
 
 impl NodeHashCache {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, graph: *mut TFGraph, zone: *mut Zone) {
-        (*this).graph = graph;
-        ZoneUnorderedSet::construct(&raw mut (*this).cache, zone, 0);
-        (*this).temp_nodes = NodeVector::new(zone);
+    pub unsafe fn construct(&self, graph: Ptr<TFGraph>, zone: Ptr<Zone>) {
+        self.m().graph = graph;
+        self.cache.construct(zone, 0);
+        self.m().temp_nodes = NodeVector::new(zone);
     }
 
     #[inline]
-    pub unsafe fn insert(this: *mut Self, node: *mut Node) {
-        UnorderedSetNodeEquals::insert_copy_2(&raw mut (*this).cache.base, &raw const node);
-    }
+    pub unsafe fn insert(&self, node: Ptr<Node>) { self.cache.insert_copy(node.p()); }
 }
-
-rt::forward!(NodeEquals as Call<*mut Node, *mut Node>: call(this: Self, a: *mut Node, b: *mut Node) -> bool = Self::call);
-rt::forward!(NodeHashCode as hashing::Call<*mut Node, ()>: call(this: Self, n: *mut Node) -> usize = Self::call);
 
 /// Modify the graph according to the information computed in the previous phase.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EscapeAnalysisReducer {
     pub base: AdvancedReducer,
-    pub jsgraph: *mut JSGraph,
-    pub broker: *mut JSHeapBroker,
+    pub jsgraph: Ptr<JSGraph>,
+    pub broker: Ptr<JSHeapBroker>,
     pub analysis_result: EscapeAnalysisResult,
     pub object_id_cache: NodeVector,
     pub node_cache: NodeHashCache,
     pub arguments_elements: NodeSet,
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
 }
+
+rt::derives!(EscapeAnalysisReducer, base: AdvancedReducer);
 
 impl EscapeAnalysisReducer {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        NodeSet::destroy(&raw mut (*this).arguments_elements);
-        NodeHashCache::destroy(&raw mut (*this).node_cache);
-        AdvancedReducer::destroy(this as *mut AdvancedReducer);
+    pub unsafe fn destroy(&self) {
+        self.arguments_elements.destroy();
+        self.node_cache.destroy();
+        AdvancedReducer::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn reducer_name(this: *const Self) -> *const i8 { c"EscapeAnalysisReducer".as_ptr() }
+    pub unsafe fn reducer_name(&self) -> Ptr<i8> { c"EscapeAnalysisReducer".p() }
 
     #[inline]
-    pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph }
+    pub unsafe fn jsgraph(&self) -> Ptr<JSGraph> { self.jsgraph }
 
     #[inline]
-    pub unsafe fn analysis_result(this: *const Self) -> EscapeAnalysisResult { (*this).analysis_result }
+    pub unsafe fn analysis_result(&self) -> EscapeAnalysisResult { self.analysis_result }
 
     #[inline]
-    pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone }
+    pub unsafe fn zone(&self) -> Ptr<Zone> { self.zone }
 }
 
 #[repr(C)]
@@ -185,7 +174,7 @@ pub struct EscapeAnalysisReducerVtable {
 
 impl rt::Destroy for EscapeAnalysisReducer {
     #[inline(always)]
-    unsafe fn destroy(this: *mut EscapeAnalysisReducer) { EscapeAnalysisReducer::destroy(this) }
+    unsafe fn destroy(this: *mut EscapeAnalysisReducer) { EscapeAnalysisReducer::destroy(&*this) }
 }
 
 pub static ESCAPE_ANALYSIS_REDUCER_VTABLE: rt::Const<(rt::VTable<EscapeAnalysisReducerVtable>,)> =
@@ -193,141 +182,114 @@ pub static ESCAPE_ANALYSIS_REDUCER_VTABLE: rt::Const<(rt::VTable<EscapeAnalysisR
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: EscapeAnalysisReducerVtable {
-            destroy: EscapeAnalysisReducer::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                EscapeAnalysisReducer::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            reducer_name: EscapeAnalysisReducer::reducer_name,
-            finalize: EscapeAnalysisReducer::finalize,
-            reduce: EscapeAnalysisReducer::reduce,
+            reducer_name: |p0| unsafe { (*p0).reducer_name().raw() as *const i8 },
+            finalize: |p0| unsafe { (*p0).finalize() },
+            reduce: |p0, p1| unsafe { (*p0).reduce(Ptr::new(p1)) },
         },
     },));
 
 impl EscapeAnalysisReducer {
     pub unsafe fn construct(
-        this: *mut Self,
-        editor: *mut AdvancedReducerEditor,
-        jsgraph: *mut JSGraph,
-        broker: *mut JSHeapBroker,
+        &self,
+        editor: Ptr<AdvancedReducerEditor>,
+        jsgraph: Ptr<JSGraph>,
+        broker: Ptr<JSHeapBroker>,
         analysis_result: EscapeAnalysisResult,
-        zone: *mut Zone,
+        zone: Ptr<Zone>,
     ) {
-        *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
-        (*this).base.base.vptr = rt::table!(ESCAPE_ANALYSIS_REDUCER_VTABLE);
-        (*this).jsgraph = jsgraph;
-        (*this).broker = broker;
-        (*this).analysis_result = analysis_result;
-        (*this).object_id_cache = NodeVector::new(zone);
-        NodeHashCache::construct(
-            &raw mut (*this).node_cache,
-            MachineGraph::graph(jsgraph as *const MachineGraph),
-            zone,
-        );
-        NodeSet::construct(&raw mut (*this).arguments_elements, zone);
-        (*this).zone = zone;
+        *self.p().cast::<AdvancedReducer>().m() = AdvancedReducer::new(editor);
+        self.m().vptr = Ptr::new(rt::table!(ESCAPE_ANALYSIS_REDUCER_VTABLE));
+        self.m().jsgraph = jsgraph;
+        self.m().broker = broker;
+        self.m().analysis_result = analysis_result;
+        self.m().object_id_cache = NodeVector::new(zone);
+        self.node_cache.construct(jsgraph.graph(), zone);
+        self.arguments_elements.construct(zone);
+        self.m().zone = zone;
     }
 
-    pub unsafe fn replace_node(this: *mut Self, original: *mut Node, replacement: *mut Node) -> Reduction {
-        let vobject = EscapeAnalysisResult::get_virtual_object(&mut Self::analysis_result(this), replacement);
-        if matches!(Node::opcode(replacement), IrOpcodeValue::Dead)
-            || (!vobject.is_null() && !VirtualObject::has_escaped(vobject))
-        {
-            AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, original);
+    pub unsafe fn replace_node(&self, original: Ptr<Node>, replacement: Ptr<Node>) -> Reduction {
+        let vobject = Ptr::to(&mut self.analysis_result()).get_virtual_object(replacement);
+        if matches!(replacement.opcode(), IrOpcodeValue::Dead) || (!vobject.is_null() && !vobject.has_escaped()) {
+            self.relax_effects_and_controls(original);
             return AdvancedReducer::replace(replacement);
         }
         let replacement_type = NodeProperties::get_type(replacement);
         let original_type = NodeProperties::get_type(original);
-        if Type::is(&raw const replacement_type, original_type) {
-            AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, original);
+        if replacement_type.is(original_type) {
+            self.relax_effects_and_controls(original);
             return AdvancedReducer::replace(replacement);
         }
         // We need to guard the replacement if we would widen the type otherwise.
-        rt::dcheck!(1 == Operator::effect_output_count(Node::op(original)));
-        rt::dcheck!(1 == Operator::effect_input_count(Node::op(original)));
-        rt::dcheck!(1 == Operator::control_input_count(Node::op(original)));
+        rt::dcheck!(1 == original.op().effect_output_count());
+        rt::dcheck!(1 == original.op().effect_input_count());
+        rt::dcheck!(1 == original.op().control_input_count());
         let effect = NodeProperties::get_effect_input(original, 0);
         let control = NodeProperties::get_control_input(original, 0);
-        Node::trim_input_count(original, 0);
-        Node::append_input(original, MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph), replacement);
-        Node::append_input(original, MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph), effect);
-        Node::append_input(original, MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph), control);
-        NodeProperties::set_type(
-            original,
-            Type::intersect(
-                original_type,
-                replacement_type,
-                MachineGraph::zone(Self::jsgraph(this) as *const MachineGraph),
-            ),
-        );
-        NodeProperties::change_op(
-            original,
-            CommonOperatorBuilder::type_guard(
-                MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
-                original_type,
-            ),
-        );
-        AdvancedReducer::replace_with_value(this as *mut AdvancedReducer, original, original, original, control);
+        original.trim_input_count(0);
+        original.append_input(self.jsgraph().zone(), replacement);
+        original.append_input(self.jsgraph().zone(), effect);
+        original.append_input(self.jsgraph().zone(), control);
+        NodeProperties::set_type(original, Type::intersect(original_type, replacement_type, self.jsgraph().zone()));
+        NodeProperties::change_op(original, self.jsgraph().common().type_guard(original_type));
+        self.replace_with_value(original, original, original, control);
         Reducer::no_change()
     }
 
-    pub unsafe fn object_id_node(this: *mut Self, vobject: *const VirtualObject) -> *mut Node {
-        let id = VirtualObject::id(vobject);
-        if id as usize >= NodeVector::size(&raw const (*this).object_id_cache) {
-            NodeVector::resize_usize(&raw mut (*this).object_id_cache, id.wrapping_add(1) as usize);
+    pub unsafe fn object_id_node(&self, vobject: Ptr<VirtualObject>) -> Ptr<Node> {
+        let id = vobject.id();
+        if id as usize >= self.object_id_cache.size() {
+            self.object_id_cache.resize_usize(id.wrapping_add(1) as usize);
         }
-        if (*NodeVector::index_mut(&raw mut (*this).object_id_cache, id as usize)).is_null() {
-            let node = TFGraph::new_node_2(
-                MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                CommonOperatorBuilder::object_id(MachineGraph::common(Self::jsgraph(this) as *const MachineGraph), id),
-            );
+        if (*self.object_id_cache.index_mut(id as usize)).is_null() {
+            let node = self.jsgraph().graph().new_node_2(self.jsgraph().common().object_id(id));
             NodeProperties::set_type(node, Type::object());
-            *NodeVector::index_mut(&raw mut (*this).object_id_cache, id as usize) = node;
+            *self.object_id_cache.index_mut(id as usize).m() = node;
         }
-        *NodeVector::index_mut(&raw mut (*this).object_id_cache, id as usize)
+        *self.object_id_cache.index_mut(id as usize)
     }
 
-    pub unsafe fn reduce(this: *mut Self, node: *mut Node) -> Reduction {
-        let replacement = EscapeAnalysisResult::get_replacement_of(&mut Self::analysis_result(this), node);
+    pub unsafe fn reduce(&self, node: Ptr<Node>) -> Reduction {
+        let replacement = Ptr::to(&mut self.analysis_result()).get_replacement_of(node);
         if !replacement.is_null() {
             rt::dcheck!(
-                !matches!(Node::opcode(node), IrOpcodeValue::Allocate)
-                    && !matches!(Node::opcode(node), IrOpcodeValue::FinishRegion)
+                !matches!(node.opcode(), IrOpcodeValue::Allocate)
+                    && !matches!(node.opcode(), IrOpcodeValue::FinishRegion)
             );
             rt::dcheck!(replacement != node);
-            return Self::replace_node(this, node, replacement);
+            return self.replace_node(node, replacement);
         }
-        match Node::opcode(node) {
+        match node.opcode() {
             IrOpcodeValue::Allocate | IrOpcodeValue::TypeGuard => {
-                let vobject = EscapeAnalysisResult::get_virtual_object(&mut Self::analysis_result(this), node);
-                if !vobject.is_null() && !VirtualObject::has_escaped(vobject) {
-                    AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, node);
+                let vobject = Ptr::to(&mut self.analysis_result()).get_virtual_object(node);
+                if !vobject.is_null() && !vobject.has_escaped() {
+                    self.relax_effects_and_controls(node);
                 }
                 Reducer::no_change()
             }
             IrOpcodeValue::FinishRegion => {
                 let effect = NodeProperties::get_effect_input(node, 0);
-                if matches!(Node::opcode(effect), IrOpcodeValue::BeginRegion) {
-                    AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, effect);
-                    AdvancedReducer::relax_effects_and_controls(this as *mut AdvancedReducer, node);
+                if matches!(effect.opcode(), IrOpcodeValue::BeginRegion) {
+                    self.relax_effects_and_controls(effect);
+                    self.relax_effects_and_controls(node);
                 }
                 Reducer::no_change()
             }
             IrOpcodeValue::NewArgumentsElements => {
-                SetNodeZoneAllocator::insert_copy::<
-                    __tree_node<*mut Node, *mut Node>,
-                    LessVoid,
-                    __lazy_synth_three_way_comparator_2<LessVoid, *mut Node>,
-                    LessVoid,
-                >(&raw mut (*this).arguments_elements.base, &raw const node);
+                SetNodeZoneAllocator::insert_copy(&self.arguments_elements, node.p());
                 Reducer::no_change()
             }
             _ => {
                 // TODO(sigurds): Change this to get_frame_state_input_count once
                 // it is working. For now we use effect_input_count > 0 to determine
                 // whether a node might have a frame state input.
-                if Operator::effect_input_count(Node::op(node)) > 0 {
-                    Self::reduce_frame_state_inputs(this, node);
+                if node.op().effect_input_count() > 0 {
+                    self.reduce_frame_state_inputs(node);
                 }
                 Reducer::no_change()
             }
@@ -340,41 +302,41 @@ impl EscapeAnalysisReducer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Deduplicator {
-    pub zone: *mut Zone,
+    pub zone: Ptr<Zone>,
     pub is_duplicate: BitVector,
 }
 
 impl Deduplicator {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).zone = zone;
-        BitVector::construct(&raw mut (*this).is_duplicate);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.m().zone = zone;
+        self.is_duplicate.construct();
     }
 
     #[inline]
-    pub unsafe fn seen_before(this: *mut Self, vobject: *const VirtualObject) -> bool {
-        rt::dcheck!(VirtualObject::id(vobject) <= i32::MAX as u32);
-        let id = VirtualObject::id(vobject) as i32;
-        if id >= BitVector::length(&raw const (*this).is_duplicate) {
-            BitVector::resize(&raw mut (*this).is_duplicate, id.wrapping_add(1), (*this).zone);
+    pub unsafe fn seen_before(&self, vobject: Ptr<VirtualObject>) -> bool {
+        rt::dcheck!(vobject.id() <= i32::MAX as u32);
+        let id = vobject.id() as i32;
+        if id >= self.is_duplicate.length() {
+            self.is_duplicate.resize(id.wrapping_add(1), self.zone);
         }
-        let is_duplicate = BitVector::contains(&raw const (*this).is_duplicate, id);
-        BitVector::add(&raw mut (*this).is_duplicate, id);
+        let is_duplicate = self.is_duplicate.contains(id);
+        self.is_duplicate.add(id);
         is_duplicate
     }
 }
 
 impl EscapeAnalysisReducer {
-    pub unsafe fn reduce_frame_state_inputs(this: *mut Self, node: *mut Node) {
-        rt::dcheck!(Operator::effect_input_count(Node::op(node)) >= 1);
+    pub unsafe fn reduce_frame_state_inputs(&self, node: Ptr<Node>) {
+        rt::dcheck!(node.op().effect_input_count() >= 1);
         let mut i: i32 = 0;
-        while i < Node::input_count(node) {
-            let input = Node::input_at(node, i);
-            if matches!(Node::opcode(input), IrOpcodeValue::FrameState) {
-                rt::local!(deduplicator = Deduplicator::construct(Self::zone(this)));
-                let ret_ = Self::reduce_deopt_state(this, input, node, deduplicator);
+        while i < node.input_count() {
+            let input = node.input_at(i);
+            if matches!(input.opcode(), IrOpcodeValue::FrameState) {
+                rt::local!(deduplicator = Deduplicator::construct(self.zone()));
+                let ret_ = self.reduce_deopt_state(input, node, deduplicator);
                 if !ret_.is_null() {
-                    Node::replace_input(node, i, ret_);
+                    node.replace_input(i, ret_);
                 }
             }
             i += 1;
@@ -382,94 +344,74 @@ impl EscapeAnalysisReducer {
     }
 
     pub unsafe fn reduce_deopt_state(
-        this: *mut Self,
-        node: *mut Node,
-        effect: *mut Node,
-        deduplicator: *mut Deduplicator,
-    ) -> *mut Node {
-        if matches!(Node::opcode(node), IrOpcodeValue::FrameState) {
-            let mut new_node = NodeHashCacheConstructor::new(&raw mut (*this).node_cache, node);
+        &self,
+        node: Ptr<Node>,
+        effect: Ptr<Node>,
+        deduplicator: Ptr<Deduplicator>,
+    ) -> Ptr<Node> {
+        if matches!(node.opcode(), IrOpcodeValue::FrameState) {
+            let new_node = NodeHashCacheConstructor::new(self.node_cache.p(), node);
             // This input order is important to match the DFS traversal used in the
             // instruction selector. Otherwise, the instruction selector might find a
             // duplicate node before the original one.
             {
                 rt::local!(t, [i32; 6]);
-                *(t as *mut i32) = FrameState::FRAME_STATE_OUTER_STATE_INPUT;
-                *(t as *mut i32).add(1) = FrameState::FRAME_STATE_FUNCTION_INPUT;
-                *(t as *mut i32).add(2) = FrameState::FRAME_STATE_PARAMETERS_INPUT;
-                *(t as *mut i32).add(3) = FrameState::FRAME_STATE_CONTEXT_INPUT;
-                *(t as *mut i32).add(4) = FrameState::FRAME_STATE_LOCALS_INPUT;
-                *(t as *mut i32).add(5) = FrameState::FRAME_STATE_STACK_INPUT;
-                let range = initializer_list::<i32>::of(t);
+                *t.cast::<i32>().m() = FrameState::FRAME_STATE_OUTER_STATE_INPUT;
+                *t.cast::<i32>().add(1).m() = FrameState::FRAME_STATE_FUNCTION_INPUT;
+                *t.cast::<i32>().add(2).m() = FrameState::FRAME_STATE_PARAMETERS_INPUT;
+                *t.cast::<i32>().add(3).m() = FrameState::FRAME_STATE_CONTEXT_INPUT;
+                *t.cast::<i32>().add(4).m() = FrameState::FRAME_STATE_LOCALS_INPUT;
+                *t.cast::<i32>().add(5).m() = FrameState::FRAME_STATE_STACK_INPUT;
+                let range = initializer_list::<i32>::of(t.raw());
                 for input_id in rt::values(range.begin(), range.end()) {
-                    let input = Node::input_at(node, input_id);
-                    NodeHashCacheConstructor::replace_input(
-                        &raw mut new_node,
-                        Self::reduce_deopt_state(this, input, effect, deduplicator),
-                        input_id,
-                    );
+                    let input = node.input_at(input_id);
+                    new_node.replace_input(self.reduce_deopt_state(input, effect, deduplicator), input_id);
                 }
             }
-            NodeHashCacheConstructor::get(&raw mut new_node)
-        } else if matches!(Node::opcode(node), IrOpcodeValue::StateValues) {
-            let mut new_node = NodeHashCacheConstructor::new(&raw mut (*this).node_cache, node);
+            new_node.get()
+        } else if matches!(node.opcode(), IrOpcodeValue::StateValues) {
+            let new_node = NodeHashCacheConstructor::new(self.node_cache.p(), node);
             let mut i: i32 = 0;
-            while i < Operator::value_input_count(Node::op(node)) {
+            while i < node.op().value_input_count() {
                 let input = NodeProperties::get_value_input(node, i);
-                NodeHashCacheConstructor::replace_value_input(
-                    &raw mut new_node,
-                    Self::reduce_deopt_state(this, input, effect, deduplicator),
-                    i,
-                );
+                new_node.replace_value_input(self.reduce_deopt_state(input, effect, deduplicator), i);
                 i += 1;
             }
-            NodeHashCacheConstructor::get(&raw mut new_node)
+            new_node.get()
         } else {
-            let vobject =
-                EscapeAnalysisResult::get_virtual_object(&mut Self::analysis_result(this), skip_value_identities(node));
+            let vobject = Ptr::to(&mut self.analysis_result()).get_virtual_object(skip_value_identities(node));
             if !vobject.is_null() {
-                if VirtualObject::has_escaped(vobject) {
+                if vobject.has_escaped() {
                     return node;
                 }
-                if Deduplicator::seen_before(deduplicator, vobject) {
-                    Self::object_id_node(this, vobject)
+                if deduplicator.seen_before(vobject) {
+                    self.object_id_node(vobject)
                 } else {
                     rt::scoped!(
-                        vector<*mut Node, allocator<*mut Node>>,
-                        inputs = vector::<*mut Node, allocator<*mut Node>>::new()
+                        vector<Ptr<Node>, allocator<Ptr<Node>>>,
+                        inputs = vector::<Ptr<Node>, allocator<Ptr<Node>>>::new()
                     );
                     let mut offset: i32 = 0;
-                    while offset < VirtualObject::size(vobject) {
-                        let field = EscapeAnalysisResult::get_virtual_object_field(
-                            &mut Self::analysis_result(this),
-                            vobject,
-                            offset,
-                            effect,
-                        );
+                    while offset < vobject.size() {
+                        let field =
+                            Ptr::to(&mut self.analysis_result()).get_virtual_object_field(vobject, offset, effect);
                         check_not_null!(field, c"(field) != nullptr");
-                        if field != MachineGraph::dead(Self::jsgraph(this) as *mut MachineGraph) {
-                            vector::push_back(
-                                &raw mut inputs,
-                                Self::reduce_deopt_state(this, field, effect, deduplicator),
-                            );
+                        if field != self.jsgraph().dead() {
+                            inputs.push_back_move(self.reduce_deopt_state(field, effect, deduplicator));
                         }
                         offset = offset.wrapping_add(TAGGED_SIZE);
                     }
-                    let num_inputs = vector::size(&raw const inputs) as i32;
+                    let num_inputs = inputs.size() as i32;
                     rt::local!(
                         new_node = NodeHashCacheConstructor::construct(
-                            &raw mut (*this).node_cache,
-                            CommonOperatorBuilder::object_state(
-                                MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
-                                VirtualObject::id(vobject),
-                                num_inputs
-                            ),
+                            self.node_cache.p(),
+                            self.jsgraph().common().object_state(vobject.id(), num_inputs),
                             num_inputs,
-                            vector::front_mut(&raw mut inputs),
+                            inputs.front_mut(),
                             NodeProperties::get_type(node)
                         )
                     );
-                    NodeHashCacheConstructor::get(new_node)
+                    new_node.get()
                 }
             } else {
                 node
@@ -479,24 +421,16 @@ impl EscapeAnalysisReducer {
 
     /// Verifies that all virtual allocation nodes have been dealt with. Run it
     /// after this reducer has been applied.
-    pub unsafe fn verify_replacement(this: *const Self) {
-        rt::local!(
-            all = AllNodes::construct(
-                Self::zone(this),
-                MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                true
-            )
-        );
-        for node in
-            rt::values(NodeVector::begin_mut(&raw mut (*all).reachable), NodeVector::end_mut(&raw mut (*all).reachable))
-        {
-            if matches!(Node::opcode(node), IrOpcodeValue::Allocate) {
-                let vobject = EscapeAnalysisResult::get_virtual_object(&mut Self::analysis_result(this), node);
+    pub unsafe fn verify_replacement(&self) {
+        rt::local!(all = AllNodes::construct(self.zone(), self.jsgraph().graph(), true));
+        for node in rt::values(all.reachable.begin_mut(), all.reachable.end_mut()) {
+            if matches!(node.opcode(), IrOpcodeValue::Allocate) {
+                let vobject = Ptr::to(&mut self.analysis_result()).get_virtual_object(node);
                 if !vobject.is_null() {
-                    if !VirtualObject::has_escaped(vobject) {
+                    if !vobject.has_escaped() {
                         v8_fatal(
-                            c"Escape analysis failed to remove node %s#%d\n".as_ptr(),
-                            rt::va!(Operator::mnemonic(Node::op(node)), Node::id(node)),
+                            c"Escape analysis failed to remove node %s#%d\n".p(),
+                            rt::va!(node.op().mnemonic(), node.id()),
                         );
                     }
                 }
@@ -504,91 +438,84 @@ impl EscapeAnalysisReducer {
         }
     }
 
-    pub unsafe fn finalize(this: *mut Self) {
-        rt::local!(
-            op_typer = OperationTyper::construct(
-                (*this).broker,
-                TFGraph::zone(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph))
-            )
-        );
-        let mut begin = SetNodeZoneAllocator::begin_mut(&raw mut (*this).arguments_elements.base);
-        let end = SetNodeZoneAllocator::end_mut(&raw mut (*this).arguments_elements.base);
+    pub unsafe fn finalize(&self) {
+        rt::local!(op_typer = OperationTyper::construct(self.broker, self.jsgraph().graph().zone()));
+        let begin = SetNodeZoneAllocator::begin_mut(&self.arguments_elements);
+        let end = SetNodeZoneAllocator::end_mut(&self.arguments_elements);
         while ne_tree_const_iterator(begin, end) {
             'next: {
-                let node = *__tree_const_iterator::deref::<*mut Node>(&raw const begin);
-                let params = new_arguments_elements_parameters_of(Node::op(node));
-                let type_ = (*params).arguments_type();
+                let node = *begin.deref();
+                let params = new_arguments_elements_parameters_of(node.op());
+                let type_ = params.arguments_type();
                 let mapped_count: i32 = if matches!(type_, CreateArgumentsType::MappedArguments) {
-                    (*params).formal_parameter_count()
+                    params.formal_parameter_count()
                 } else {
                     0
                 };
                 let arguments_length = NodeProperties::get_value_input(node, 0);
-                if !matches!(Node::opcode(arguments_length), IrOpcodeValue::ArgumentsLength) {
+                if !matches!(arguments_length.opcode(), IrOpcodeValue::ArgumentsLength) {
                     break 'next;
                 }
-                let mut arguments_length_state: *mut Node = ptr::null_mut();
+                let mut arguments_length_state: Ptr<Node> = Ptr::null();
                 {
-                    let range = Node::use_edges(arguments_length);
-                    let mut begin_2 = range.begin();
+                    let range = arguments_length.use_edges();
+                    let begin_2 = range.begin();
                     let end_2 = range.end();
                     while begin_2.ne(end_2) {
-                        let mut edge = begin_2.deref();
+                        let edge = begin_2.deref();
                         let use_ = edge.from();
-                        match Node::opcode(use_) {
+                        match use_.opcode() {
                             IrOpcodeValue::ObjectState
                             | IrOpcodeValue::TypedObjectState
                             | IrOpcodeValue::StateValues
                             | IrOpcodeValue::TypedStateValues => {
                                 if arguments_length_state.is_null() {
-                                    arguments_length_state = TFGraph::new_node_2(
-                                        MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                                        CommonOperatorBuilder::arguments_length_state(MachineGraph::common(
-                                            Self::jsgraph(this) as *const MachineGraph,
-                                        )),
-                                    );
+                                    arguments_length_state = self
+                                        .jsgraph()
+                                        .graph()
+                                        .new_node_2(self.jsgraph().common().arguments_length_state());
                                     NodeProperties::set_type(arguments_length_state, Type::other_internal());
                                 }
-                                Edge::update_to(&raw mut edge, arguments_length_state);
+                                edge.update_to(arguments_length_state);
                             }
                             _ => {}
                         }
-                        UseEdgesIterator::inc(&raw mut begin_2);
+                        begin_2.inc();
                     }
                 }
                 let mut escaping_use = false;
-                let mut loads = NodeVector::new(Self::zone(this));
-                let range = Node::use_edges(node);
-                let mut begin_2 = range.begin();
+                let loads = NodeVector::new(self.zone());
+                let range = node.use_edges();
+                let begin_2 = range.begin();
                 let end_2 = range.end();
                 'outer: while begin_2.ne(end_2) {
                     'next2: {
-                        let mut edge = begin_2.deref();
+                        let edge = begin_2.deref();
                         let use_ = edge.from();
                         if !NodeProperties::is_value_edge(edge) {
                             break 'next2;
                         }
-                        if UseEdges::empty(&Node::use_edges(use_)) {
+                        if use_.use_edges().empty() {
                             // A node without uses is dead, so we don't have to care about it.
                             break 'next2;
                         }
-                        match Node::opcode(use_) {
+                        match use_.opcode() {
                             IrOpcodeValue::StateValues
                             | IrOpcodeValue::TypedStateValues
                             | IrOpcodeValue::ObjectState
                             | IrOpcodeValue::TypedObjectState => {}
                             IrOpcodeValue::LoadElement => {
                                 if mapped_count == 0 {
-                                    NodeVector::push_back_copy(&raw mut loads, &raw const use_);
+                                    loads.push_back_copy(use_.p());
                                 } else {
                                     escaping_use = true;
                                 }
                             }
                             IrOpcodeValue::LoadField => {
-                                if (*field_access_of(Node::op(use_))).offset as usize
+                                if field_access_of(use_.op()).offset as usize
                                     == offset_of!(FixedArray, base.base.length)
                                 {
-                                    NodeVector::push_back_copy(&raw mut loads, &raw const use_);
+                                    loads.push_back_copy(use_.p());
                                 } else {
                                     escaping_use = true;
                                 }
@@ -603,94 +530,60 @@ impl EscapeAnalysisReducer {
                             break 'outer;
                         }
                     }
-                    UseEdgesIterator::inc(&raw mut begin_2);
+                    begin_2.inc();
                 }
                 if !escaping_use {
-                    let arguments_elements_state = TFGraph::new_node_2(
-                        MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                        CommonOperatorBuilder::arguments_elements_state(
-                            MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
-                            type_,
-                        ),
-                    );
+                    let arguments_elements_state =
+                        self.jsgraph().graph().new_node_2(self.jsgraph().common().arguments_elements_state(type_));
                     NodeProperties::set_type(arguments_elements_state, Type::other_internal());
-                    AdvancedReducer::replace_with_value(
-                        this as *mut AdvancedReducer,
-                        node,
-                        arguments_elements_state,
-                        ptr::null_mut(),
-                        ptr::null_mut(),
-                    );
-                    for load in rt::values(NodeVector::begin_mut(&raw mut loads), NodeVector::end_mut(&raw mut loads)) {
-                        match Node::opcode(load) {
+                    self.replace_with_value(node, arguments_elements_state, Ptr::null(), Ptr::null());
+                    for load in rt::values(loads.begin_mut(), loads.end_mut()) {
+                        match load.opcode() {
                             IrOpcodeValue::LoadElement => {
-                                let access = element_access_of(Node::op(load));
-                                if !(*access).machine_type.IsTagged() {
+                                let access = element_access_of(load.op());
+                                if !access.machine_type.IsTagged() {
                                     // We could have generated (unreachable) branches where we load
                                     // non-tagged elements due to clobbered feedback.
                                     NodeProperties::remove_value_inputs(load);
-                                    NodeProperties::change_op(
-                                        load,
-                                        CommonOperatorBuilder::unreachable(MachineGraph::common(
-                                            Self::jsgraph(this) as *const MachineGraph
-                                        )),
-                                    );
-                                    let dead_value = TFGraph::new_node_with_node(
-                                        MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                                        CommonOperatorBuilder::dead_value(
-                                            MachineGraph::common(Self::jsgraph(this) as *const MachineGraph),
-                                            (*access).machine_type.representation(),
-                                            1,
-                                        ),
+                                    NodeProperties::change_op(load, self.jsgraph().common().unreachable());
+                                    let dead_value = self.jsgraph().graph().new_node_with_node(
+                                        self.jsgraph().common().dead_value(access.machine_type.representation(), 1),
                                         load,
                                     );
                                     NodeProperties::set_type(load, Type::none());
                                     NodeProperties::set_type(dead_value, Type::none());
-                                    NodeProperties::replace_uses(
-                                        load,
-                                        dead_value,
-                                        load,
-                                        ptr::null_mut(),
-                                        ptr::null_mut(),
-                                    );
+                                    NodeProperties::replace_uses(load, dead_value, load, Ptr::null(), Ptr::null());
                                     NodeProperties::replace_value_input(dead_value, load, 0);
                                     continue;
                                 }
                                 let index = NodeProperties::get_value_input(load, 1);
-                                let formal_parameter_count = JSGraph::constant_no_hole(
-                                    Self::jsgraph(this),
-                                    (*params).formal_parameter_count() as f64,
-                                );
+                                let formal_parameter_count =
+                                    self.jsgraph().constant_no_hole(params.formal_parameter_count() as f64);
                                 NodeProperties::set_type(
                                     formal_parameter_count,
                                     Type::constant(
-                                        (*params).formal_parameter_count() as f64,
-                                        TFGraph::zone(MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph)),
+                                        params.formal_parameter_count() as f64,
+                                        self.jsgraph().graph().zone(),
                                     ),
                                 );
-                                let offset_to_first_elem = JSGraph::constant_no_hole(
-                                    Self::jsgraph(this),
-                                    CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP as f64,
-                                );
+                                let offset_to_first_elem = self
+                                    .jsgraph()
+                                    .constant_no_hole(CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP as f64);
                                 if !NodeProperties::is_typed(offset_to_first_elem) {
                                     NodeProperties::set_type(
                                         offset_to_first_elem,
                                         Type::constant(
                                             CommonFrameConstants::FIXED_SLOT_COUNT_ABOVE_FP as f64,
-                                            TFGraph::zone(MachineGraph::graph(
-                                                Self::jsgraph(this) as *const MachineGraph
-                                            )),
+                                            self.jsgraph().graph().zone(),
                                         ),
                                     );
                                 }
-                                let mut offset = TFGraph::new_node_with_2_nodes(
-                                    MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                                    SimplifiedOperatorBuilder::number_add(JSGraph::simplified(Self::jsgraph(this))),
+                                let mut offset = self.jsgraph().graph().new_node_with_2_nodes(
+                                    self.jsgraph().simplified().number_add(),
                                     index,
                                     offset_to_first_elem,
                                 );
-                                let offset_type = OperationTyper::number_add(
-                                    op_typer,
+                                let offset_type = op_typer.number_add(
                                     NodeProperties::get_type(index),
                                     NodeProperties::get_type(offset_to_first_elem),
                                 );
@@ -698,47 +591,28 @@ impl EscapeAnalysisReducer {
                                 if matches!(type_, CreateArgumentsType::RestParameter) {
                                     // In the case of rest parameters we should skip the formal
                                     // parameters.
-                                    offset = TFGraph::new_node_with_2_nodes(
-                                        MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                                        SimplifiedOperatorBuilder::number_add(JSGraph::simplified(Self::jsgraph(this))),
+                                    offset = self.jsgraph().graph().new_node_with_2_nodes(
+                                        self.jsgraph().simplified().number_add(),
                                         offset,
                                         formal_parameter_count,
                                     );
                                     NodeProperties::set_type(
                                         offset,
-                                        OperationTyper::number_add(
-                                            op_typer,
-                                            offset_type,
-                                            NodeProperties::get_type(formal_parameter_count),
-                                        ),
+                                        op_typer
+                                            .number_add(offset_type, NodeProperties::get_type(formal_parameter_count)),
                                     );
                                 }
-                                let frame = TFGraph::new_node_2(
-                                    MachineGraph::graph(Self::jsgraph(this) as *const MachineGraph),
-                                    MachineOperatorBuilder::load_frame_pointer(MachineGraph::machine(
-                                        Self::jsgraph(this) as *const MachineGraph,
-                                    )),
-                                );
+                                let frame =
+                                    self.jsgraph().graph().new_node_2(self.jsgraph().machine().load_frame_pointer());
                                 NodeProperties::set_type(frame, Type::external_pointer());
                                 NodeProperties::replace_value_input(load, frame, 0);
                                 NodeProperties::replace_value_input(load, offset, 1);
-                                NodeProperties::change_op(
-                                    load,
-                                    SimplifiedOperatorBuilder::load_stack_argument(JSGraph::simplified(Self::jsgraph(
-                                        this,
-                                    ))),
-                                );
+                                NodeProperties::change_op(load, self.jsgraph().simplified().load_stack_argument());
                             }
                             IrOpcodeValue::LoadField => {
                                 // DCHECK_EQ(field_access_of(load->op()).offset, offsetof(FixedArray, length));
                                 let length = NodeProperties::get_value_input(node, 0);
-                                AdvancedReducer::replace_with_value(
-                                    this as *mut AdvancedReducer,
-                                    load,
-                                    length,
-                                    ptr::null_mut(),
-                                    ptr::null_mut(),
-                                );
+                                self.replace_with_value(load, length, Ptr::null(), Ptr::null());
                             }
                             _ => {
                                 unreachable!();
@@ -747,111 +621,98 @@ impl EscapeAnalysisReducer {
                     }
                 }
             }
-            __tree_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
     }
 }
 
 impl NodeHashCache {
-    pub unsafe fn query(this: *mut Self, node: *mut Node) -> *mut Node {
-        let it = UnorderedSetNodeEquals::find_mut(&raw mut (*this).cache.base, &raw const node);
-        if ne_hash_const_iterator(it, UnorderedSetNodeEquals::end_mut(&raw mut (*this).cache.base)) {
-            *it.deref()
-        } else {
-            ptr::null_mut()
-        }
+    pub unsafe fn query(&self, node: Ptr<Node>) -> Ptr<Node> {
+        let it = self.cache.find_mut(node.p());
+        if ne_hash_const_iterator(it, self.cache.end_mut()) { *it.deref() } else { Ptr::null() }
     }
 }
 
 impl NodeHashCacheConstructor {
     /// Construct a new node from scratch.
     pub unsafe fn construct(
-        this: *mut Self,
-        cache: *mut NodeHashCache,
-        op: *const Operator,
+        &self,
+        cache: Ptr<NodeHashCache>,
+        op: Ptr<Operator>,
         input_count: i32,
-        inputs: *mut *mut Node,
+        inputs: Ptr<Ptr<Node>>,
         type_: Type,
     ) {
-        (*this).node_cache = cache;
-        (*this).from = ptr::null_mut();
-        if !NodeVector::empty(&raw const (*(*this).node_cache).temp_nodes) {
-            (*this).tmp = *NodeVector::back_mut(&raw mut (*(*this).node_cache).temp_nodes);
-            NodeVector::pop_back(&raw mut (*(*this).node_cache).temp_nodes);
-            let tmp_input_count = Node::input_count((*this).tmp);
+        self.m().node_cache = cache;
+        self.m().from = Ptr::null();
+        if !self.node_cache.temp_nodes.empty() {
+            self.m().tmp = *self.node_cache.temp_nodes.back_mut();
+            self.node_cache.temp_nodes.pop_back();
+            let tmp_input_count = self.tmp.input_count();
             if input_count <= tmp_input_count {
-                Node::trim_input_count((*this).tmp, input_count);
+                self.tmp.trim_input_count(input_count);
             }
             for i in 0..input_count {
                 if i < tmp_input_count {
-                    Node::replace_input((*this).tmp, i, *inputs.offset(i as isize));
+                    self.tmp.replace_input(i, *inputs.offset(i as isize));
                 } else {
-                    Node::append_input(
-                        (*this).tmp,
-                        TFGraph::zone((*(*this).node_cache).graph),
-                        *inputs.offset(i as isize),
-                    );
+                    self.tmp.append_input(self.node_cache.graph.zone(), *inputs.offset(i as isize));
                 }
             }
-            NodeProperties::change_op((*this).tmp, op);
+            NodeProperties::change_op(self.tmp, op);
         } else {
-            (*this).tmp =
-                TFGraph::new_node_with_input_count((*(*this).node_cache).graph, op, input_count, inputs, false);
+            self.m().tmp = self.node_cache.graph.new_node_with_input_count(op, input_count, inputs, false);
         }
-        NodeProperties::set_type((*this).tmp, type_);
+        NodeProperties::set_type(self.tmp, type_);
     }
 
     /// Obtain the mutated node or a cached copy. Invalidates the [Constructor].
-    pub unsafe fn get(this: *mut Self) -> *mut Node {
-        rt::dcheck!(!(*this).tmp.is_null() || !(*this).from.is_null());
-        let mut node: *mut Node;
-        if (*this).tmp.is_null() {
-            node = NodeHashCache::query((*this).node_cache, (*this).from);
+    pub unsafe fn get(&self) -> Ptr<Node> {
+        rt::dcheck!(!self.tmp.is_null() || !self.from.is_null());
+        let mut node: Ptr<Node>;
+        if self.tmp.is_null() {
+            node = self.node_cache.query(self.from);
             if node.is_null() {
-                node = (*this).from;
+                node = self.from;
             }
         } else {
-            node = NodeHashCache::query((*this).node_cache, (*this).tmp);
+            node = self.node_cache.query(self.tmp);
             if !node.is_null() {
-                NodeVector::push_back_copy(&raw mut (*(*this).node_cache).temp_nodes, &raw const (*this).tmp);
+                self.node_cache.temp_nodes.push_back_copy(self.tmp.p());
             } else {
-                node = (*this).tmp;
-                NodeHashCache::insert((*this).node_cache, node);
+                node = self.tmp;
+                self.node_cache.insert(node);
             }
         }
-        (*this).from = ptr::null_mut();
-        (*this).tmp = ptr::null_mut();
+        self.m().from = Ptr::null();
+        self.m().tmp = Ptr::null();
         node
     }
 
-    pub unsafe fn mutable_node(this: *mut Self) -> *mut Node {
-        rt::dcheck!(!(*this).tmp.is_null() || !(*this).from.is_null());
-        if (*this).tmp.is_null() {
-            if NodeVector::empty(&raw const (*(*this).node_cache).temp_nodes) {
-                (*this).tmp = TFGraph::clone_node((*(*this).node_cache).graph, (*this).from);
+    pub unsafe fn mutable_node(&self) -> Ptr<Node> {
+        rt::dcheck!(!self.tmp.is_null() || !self.from.is_null());
+        if self.tmp.is_null() {
+            if self.node_cache.temp_nodes.empty() {
+                self.m().tmp = self.node_cache.graph.clone_node(self.from);
             } else {
-                (*this).tmp = *NodeVector::back_mut(&raw mut (*(*this).node_cache).temp_nodes);
-                NodeVector::pop_back(&raw mut (*(*this).node_cache).temp_nodes);
-                let from_input_count = Node::input_count((*this).from);
-                let tmp_input_count = Node::input_count((*this).tmp);
+                self.m().tmp = *self.node_cache.temp_nodes.back_mut();
+                self.node_cache.temp_nodes.pop_back();
+                let from_input_count = self.from.input_count();
+                let tmp_input_count = self.tmp.input_count();
                 if from_input_count <= tmp_input_count {
-                    Node::trim_input_count((*this).tmp, from_input_count);
+                    self.tmp.trim_input_count(from_input_count);
                 }
                 for i in 0..from_input_count {
                     if i < tmp_input_count {
-                        Node::replace_input((*this).tmp, i, Node::input_at((*this).from, i));
+                        self.tmp.replace_input(i, self.from.input_at(i));
                     } else {
-                        Node::append_input(
-                            (*this).tmp,
-                            TFGraph::zone((*(*this).node_cache).graph),
-                            Node::input_at((*this).from, i),
-                        );
+                        self.tmp.append_input(self.node_cache.graph.zone(), self.from.input_at(i));
                     }
                 }
-                NodeProperties::set_type((*this).tmp, NodeProperties::get_type((*this).from));
-                NodeProperties::change_op((*this).tmp, Node::op((*this).from));
+                NodeProperties::set_type(self.tmp, NodeProperties::get_type(self.from));
+                NodeProperties::change_op(self.tmp, self.from.op());
             }
         }
-        (*this).tmp
+        self.tmp
     }
 }

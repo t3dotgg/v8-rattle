@@ -5,12 +5,11 @@
 // From src/compiler/turboshaft/js-generic-lowering-reducer.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::tuple::{TupleBoolV, TupleV};
+use crate::lib::tuple::TupleV;
 use crate::src::base::strong_alias::LazyDeoptOnThrow;
-use crate::src::base::template_meta_programming::list::List1MachineLoweringReducer;
 use crate::src::common::globals::BranchHint;
 use crate::src::compiler::turboshaft::assembler::{
-    Asm, AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
+    AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer,
     AssemblerWasmLoweringReducerStringEscapeAnalysisReducer, ConditionWithHint, Label, LabelBase, LabelBaseLikelyness,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::{
@@ -20,21 +19,22 @@ use crate::src::compiler::turboshaft::builtin_call_descriptors::{
     BitwiseNotArguments_2, BitwiseNotArguments_3, BitwiseNotArguments_4, BitwiseOr, BitwiseXor, BuiltinAdd,
     BuiltinDecrement, BuiltinDivide, BuiltinEqual, BuiltinExponentiate, BuiltinIncrement, BuiltinModulus,
     BuiltinMultiply, BuiltinNegate, BuiltinSubtract, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual,
-    ShiftLeft, ShiftRight, ShiftRightLogical, StrictEqual, ToNumberArguments, ToNumericArguments,
+    ShiftLeft, ShiftRight, ShiftRightLogical, StrictEqual, ToNumber, ToNumberArguments, ToNumeric, ToNumericArguments,
 };
 use crate::src::compiler::turboshaft::dataview_lowering_reducer::DataViewLoweringReducer;
+use crate::src::compiler::turboshaft::define_assembler_macros::goto_if_3;
 use crate::src::compiler::turboshaft::fast_api_call_lowering_reducer::FastApiCallLoweringReducer;
 use crate::src::compiler::turboshaft::index::{LazyFrameState, OpIndex, OptionalV, V};
 use crate::src::compiler::turboshaft::machine_lowering_reducer::MachineLoweringReducer;
 use crate::src::compiler::turboshaft::operations::{
     GenericBinopOpKind, GenericUnopOpKind, ObjectIsOpInputAssumptions, ObjectIsOpKind,
 };
-use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducerMachineOptimizationReducerSelectLoweringReducer;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::{Object, ObjectConversion};
 use crate::src::objects::union::{Number, Numeric};
+use rt::{Place as _, Ptr, Text as _};
 
 // JSGenericLowering lowers JS operators to generic builtin calls (possibly with
 // some small inlined fast paths).
@@ -53,47 +53,39 @@ pub struct JSGenericLoweringReducer {
             FastApiCallLoweringReducer<VariableReducerMachineOptimizationReducerSelectLoweringReducer>,
         >,
     >,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
 }
+
+rt::derives!(JSGenericLoweringReducer, base: DataViewLoweringReducer<MachineLoweringReducer<FastApiCallLoweringReducer<VariableReducerMachineOptimizationReducerSelectLoweringReducer>>>);
 
 impl JSGenericLoweringReducer {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        DataViewLoweringReducer::construct::<
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-            AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-            List1MachineLoweringReducer,
-        >(
-            this as *mut DataViewLoweringReducer<
-                MachineLoweringReducer<
-                    FastApiCallLoweringReducer<VariableReducerMachineOptimizationReducerSelectLoweringReducer>,
-                >,
+    pub unsafe fn construct(&self) {
+        DataViewLoweringReducer::<
+            MachineLoweringReducer<
+                FastApiCallLoweringReducer<VariableReducerMachineOptimizationReducerSelectLoweringReducer>,
             >,
-        );
-        (*this).isolate =
-            PipelineData::isolate(AssemblerWasmLoweringReducerStringEscapeAnalysisReducer::data(Self::asm(this)));
+        >::construct(self);
+        self.m().isolate = self.asm().data().isolate();
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        DataViewLoweringReducer::destroy(
-            this as *mut DataViewLoweringReducer<
-                MachineLoweringReducer<
-                    FastApiCallLoweringReducer<VariableReducerMachineOptimizationReducerSelectLoweringReducer>,
-                >,
+    pub unsafe fn destroy(&self) {
+        DataViewLoweringReducer::<
+            MachineLoweringReducer<
+                FastApiCallLoweringReducer<VariableReducerMachineOptimizationReducerSelectLoweringReducer>,
             >,
-        );
+        >::destroy(self);
     }
 
     #[inline]
-    pub unsafe fn asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer {
-        (this as *mut u8).sub(size_of::<AssemblerData>())
-            as *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer
+    pub unsafe fn asm(&self) -> Ptr<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer> {
+        self.p().cast::<u8>().sub(size_of::<AssemblerData>()).cast()
     }
 
     #[inline]
     pub unsafe fn reduce_generic_binop(
-        this: *mut Self,
+        &self,
         left: V<Object>,
         right: V<Object>,
         frame_state: V<LazyFrameState>,
@@ -107,30 +99,30 @@ impl JSGenericLoweringReducer {
         // latest experiment was ended with this commit:
         // https://crrev.com/c/4110858.
         match kind {
-            GenericBinopOpKind::Add => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinAdd, _, Object, { BuiltinAdd::FUNCTION }, { BuiltinAdd::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::Multiply => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinMultiply, _, Object, { BuiltinMultiply::FUNCTION }, { BuiltinMultiply::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_13 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::Subtract => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinSubtract, _, Object, { BuiltinSubtract::FUNCTION }, { BuiltinSubtract::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_18 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::Divide => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinDivide, _, Object, { BuiltinDivide::FUNCTION }, { BuiltinDivide::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_5 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::Modulus => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinModulus, _, Object, { BuiltinModulus::FUNCTION }, { BuiltinModulus::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_12 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::Exponentiate => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinExponentiate, _, Object, { BuiltinExponentiate::FUNCTION }, { BuiltinExponentiate::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_7 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::BitwiseAnd => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BitwiseAnd, _, Object, { BitwiseAnd::FUNCTION }, { BitwiseAnd::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_2 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::BitwiseOr => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BitwiseOr, _, Object, { BitwiseOr::FUNCTION }, { BitwiseOr::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_3 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::BitwiseXor => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BitwiseXor, _, Object, { BitwiseXor::FUNCTION }, { BitwiseXor::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_4 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::ShiftLeft => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<ShiftLeft, _, Object, { ShiftLeft::FUNCTION }, { ShiftLeft::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_14 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::ShiftRight => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<ShiftRight, _, Object, { ShiftRight::FUNCTION }, { ShiftRight::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_15 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::ShiftRightLogical => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<ShiftRightLogical, _, Object, { ShiftRightLogical::FUNCTION }, { ShiftRightLogical::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_16 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::Equal => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinEqual, _, Object, { BuiltinEqual::FUNCTION }, { BuiltinEqual::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_6 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::StrictEqual => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<StrictEqual, _, Object, { StrictEqual::FUNCTION }, { StrictEqual::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_17 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::LessThan => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<LessThan, _, Object, { LessThan::FUNCTION }, { LessThan::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_10 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::LessThanOrEqual => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<LessThanOrEqual, _, Object, { LessThanOrEqual::FUNCTION }, { LessThanOrEqual::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_11 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::GreaterThan => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<GreaterThan, _, Object, { GreaterThan::FUNCTION }, { GreaterThan::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_8 { left, right }, lazy_deopt_on_throw),
-            GenericBinopOpKind::GreaterThanOrEqual => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<GreaterThanOrEqual, _, Object, { GreaterThanOrEqual::FUNCTION }, { GreaterThanOrEqual::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &AddArguments_9 { left, right }, lazy_deopt_on_throw),
+            GenericBinopOpKind::Add => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinAdd, _, Object, { BuiltinAdd::FUNCTION }, { BuiltinAdd::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::Multiply => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinMultiply, _, Object, { BuiltinMultiply::FUNCTION }, { BuiltinMultiply::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_13 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::Subtract => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinSubtract, _, Object, { BuiltinSubtract::FUNCTION }, { BuiltinSubtract::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_18 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::Divide => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinDivide, _, Object, { BuiltinDivide::FUNCTION }, { BuiltinDivide::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_5 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::Modulus => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinModulus, _, Object, { BuiltinModulus::FUNCTION }, { BuiltinModulus::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_12 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::Exponentiate => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinExponentiate, _, Object, { BuiltinExponentiate::FUNCTION }, { BuiltinExponentiate::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_7 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::BitwiseAnd => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BitwiseAnd, _, Object, { BitwiseAnd::FUNCTION }, { BitwiseAnd::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_2 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::BitwiseOr => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BitwiseOr, _, Object, { BitwiseOr::FUNCTION }, { BitwiseOr::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_3 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::BitwiseXor => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BitwiseXor, _, Object, { BitwiseXor::FUNCTION }, { BitwiseXor::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_4 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::ShiftLeft => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<ShiftLeft, _, Object, { ShiftLeft::FUNCTION }, { ShiftLeft::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_14 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::ShiftRight => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<ShiftRight, _, Object, { ShiftRight::FUNCTION }, { ShiftRight::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_15 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::ShiftRightLogical => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<ShiftRightLogical, _, Object, { ShiftRightLogical::FUNCTION }, { ShiftRightLogical::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_16 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::Equal => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinEqual, _, Object, { BuiltinEqual::FUNCTION }, { BuiltinEqual::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_6 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::StrictEqual => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<StrictEqual, _, Object, { StrictEqual::FUNCTION }, { StrictEqual::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_17 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::LessThan => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<LessThan, _, Object, { LessThan::FUNCTION }, { LessThan::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_10 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::LessThanOrEqual => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<LessThanOrEqual, _, Object, { LessThanOrEqual::FUNCTION }, { LessThanOrEqual::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_11 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::GreaterThan => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<GreaterThan, _, Object, { GreaterThan::FUNCTION }, { GreaterThan::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_8 { left, right }), lazy_deopt_on_throw),
+            GenericBinopOpKind::GreaterThanOrEqual => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<GreaterThanOrEqual, _, Object, { GreaterThanOrEqual::FUNCTION }, { GreaterThanOrEqual::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut AddArguments_9 { left, right }), lazy_deopt_on_throw),
         }
     }
 
     #[inline]
     pub unsafe fn reduce_generic_unop(
-        this: *mut Self,
+        &self,
         input: V<Object>,
         frame_state: V<LazyFrameState>,
         context: V<Context>,
@@ -138,16 +130,16 @@ impl JSGenericLoweringReducer {
         lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> V<Object> {
         match kind {
-            GenericUnopOpKind::BitwiseNot => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BitwiseNot, _, Object, { BitwiseNot::FUNCTION }, { BitwiseNot::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &BitwiseNotArguments { input }, lazy_deopt_on_throw),
-            GenericUnopOpKind::Negate => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinNegate, _, Object, { BuiltinNegate::FUNCTION }, { BuiltinNegate::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &BitwiseNotArguments_4 { input }, lazy_deopt_on_throw),
-            GenericUnopOpKind::Increment => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinIncrement, _, Object, { BuiltinIncrement::FUNCTION }, { BuiltinIncrement::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &BitwiseNotArguments_3 { input }, lazy_deopt_on_throw),
-            GenericUnopOpKind::Decrement => AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_lazy_frame_state_context::<BuiltinDecrement, _, Object, { BuiltinDecrement::FUNCTION }, { BuiltinDecrement::CAN_TRIGGER_LAZY_DEOPT }>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &BitwiseNotArguments_2 { input }, lazy_deopt_on_throw),
+            GenericUnopOpKind::BitwiseNot => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BitwiseNot, _, Object, { BitwiseNot::FUNCTION }, { BitwiseNot::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut BitwiseNotArguments { input }), lazy_deopt_on_throw),
+            GenericUnopOpKind::Negate => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinNegate, _, Object, { BuiltinNegate::FUNCTION }, { BuiltinNegate::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut BitwiseNotArguments_4 { input }), lazy_deopt_on_throw),
+            GenericUnopOpKind::Increment => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinIncrement, _, Object, { BuiltinIncrement::FUNCTION }, { BuiltinIncrement::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut BitwiseNotArguments_3 { input }), lazy_deopt_on_throw),
+            GenericUnopOpKind::Decrement => rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<BuiltinDecrement, _, Object, { BuiltinDecrement::FUNCTION }, { BuiltinDecrement::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut BitwiseNotArguments_2 { input }), lazy_deopt_on_throw),
         }
     }
 
     #[inline]
     pub unsafe fn reduce_to_number_or_numeric(
-        this: *mut Self,
+        &self,
         input: V<Object>,
         frame_state: V<LazyFrameState>,
         context: V<Context>,
@@ -155,54 +147,44 @@ impl JSGenericLoweringReducer {
         lazy_deopt_on_throw: LazyDeoptOnThrow,
     ) -> OpIndex {
         rt::object!(
-            Label<LabelBase<false, Object>>,
-            done = Label::<LabelBase<false, Object>>::construct::<
-                Self,
-                AssemblerWasmLoweringReducerStringEscapeAnalysisReducer,
-            >(this, LabelBaseLikelyness::Unknown, SourceLocation::current_if_debug())
+            done = Label::<LabelBase<false, Object>>::construct_object(
+                self.p(),
+                LabelBaseLikelyness::Unknown,
+                SourceLocation::current_if_debug()
+            )
         );
         // Avoid builtin call for Smis and HeapNumbers.
-        AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto_if::<
-            _,
-            *const TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            TupleV<V<Object>>,
-            (),
-            (),
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
+        goto_if_3!(
+            self,
             ConditionWithHint::new(
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::object_is(
-                    rt::base_after::<AssemblerData, _, _>(Self::asm(this)),
-                    input,
-                    ObjectIsOpKind::Number,
-                    ObjectIsOpInputAssumptions::None,
-                ),
-                BranchHint::None,
+                rt::base_after!(
+                    self.asm(),
+                    AssemblerData,
+                    AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer
+                )
+                .object_is(input, ObjectIsOpKind::Number, ObjectIsOpInputAssumptions::None),
+                BranchHint::None
             ),
             done,
-            &TupleV::from_value(input),
+            input,
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer
         );
         match kind {
             ObjectConversion::ToNumber => {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<_, *const TupleV<V<Object>>, TupleV<V<Object>>, TupleV<V<Object>>, (), (), List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::<V<Object>>::from_value_2::<_, Number>(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_by_pointer_lazy_frame_state_to_number_arguments(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &ToNumberArguments { input }, lazy_deopt_on_throw)));
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).control_flow_helper_goto(done, Ptr::to(&mut TupleV::<V<Object>>::from_value_2::<_, Number>(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<ToNumber, ToNumberArguments, Number, { ToNumber::FUNCTION }, { ToNumber::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut ToNumberArguments { input }), lazy_deopt_on_throw))));
             }
             ObjectConversion::ToNumeric => {
-                AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_goto::<_, *const TupleV<V<Object>>, TupleV<V<Object>>, TupleV<V<Object>>, (), (), List1MachineLoweringReducer>(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, &TupleV::<V<Object>>::from_value_2::<_, Numeric>(AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::call_builtin_by_pointer_lazy_frame_state_to_numeric_arguments(rt::base_after::<AssemblerData, _, _>(Self::asm(this)), OptionalV::from_v(frame_state), context, &ToNumericArguments { input }, lazy_deopt_on_throw)));
+                rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).control_flow_helper_goto(done, Ptr::to(&mut TupleV::<V<Object>>::from_value_2::<_, Numeric>(rt::base_after!(self.asm(), AssemblerData, AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer).call_builtin_lazy_frame_state_context::<ToNumeric, ToNumericArguments, Numeric, { ToNumeric::FUNCTION }, { ToNumeric::CAN_TRIGGER_LAZY_DEOPT }>(OptionalV::from_v(frame_state), context, Ptr::to(&mut ToNumericArguments { input }), lazy_deopt_on_throw))));
             }
         }
-        let result = AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer::control_flow_helper_bind::<
-            _,
-            TupleBoolV<V<Object>>,
-            List1MachineLoweringReducer,
-        >(
-            rt::base_after::<AssemblerData, _, _>(Self::asm(this)), done, SourceLocation::current_if_debug()
+        let result = rt::base_after!(
+            self.asm(),
+            AssemblerData,
+            AssemblerOpInterfaceWasmLoweringReducerStringEscapeAnalysisReducer
         )
+        .control_flow_helper_bind(done, SourceLocation::current_if_debug())
         .parts()
         .1;
         result.base
     }
 }
-
-rt::forward!(JSGenericLoweringReducer as Asm<AssemblerWasmLoweringReducerStringEscapeAnalysisReducer>: asm(this: *mut Self) -> *mut AssemblerWasmLoweringReducerStringEscapeAnalysisReducer = Self::asm);

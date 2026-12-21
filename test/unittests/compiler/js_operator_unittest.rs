@@ -17,7 +17,8 @@ use crate::src::compiler::operator::{OpShl, Operator, OperatorProperty};
 use crate::src::compiler::operator_properties::OperatorProperties;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface, WithParamInterfaceVtable,
+    AssertHelper, EqHelper, Test, TestSetupShouldBeSpelledSetUp, UnitTest, WithParamInterface,
+    WithParamInterfaceVtable, expect_eq, expect_eq_2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
@@ -27,10 +28,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CodeLocation, always_false,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
-    TestParamInfo, default_param_name,
+    ParamGenerator, TestMetaFactory, TestParamInfo, default_param_name,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 // -----------------------------------------------------------------------------
 // Shared operators.
@@ -53,7 +54,7 @@ pub struct SharedOperator {
 pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     SharedOperator {
         constructor: rt::MemberFn::new(
-            JSOperatorBuilder::to_number as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
+            JSOperatorBuilder::to_number_plain as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::JSToNumber,
         properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData },
@@ -67,7 +68,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     },
     SharedOperator {
         constructor: rt::MemberFn::new(
-            JSOperatorBuilder::to_string as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
+            JSOperatorBuilder::to_string_plain as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::JSToString,
         properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData },
@@ -81,7 +82,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     },
     SharedOperator {
         constructor: rt::MemberFn::new(
-            JSOperatorBuilder::to_name as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
+            JSOperatorBuilder::to_name_plain as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::JSToName,
         properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData },
@@ -95,7 +96,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     },
     SharedOperator {
         constructor: rt::MemberFn::new(
-            JSOperatorBuilder::to_object as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
+            JSOperatorBuilder::to_object_plain as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::JSToObject,
         properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::Foldable as u8, _of: PhantomData },
@@ -109,7 +110,7 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     },
     SharedOperator {
         constructor: rt::MemberFn::new(
-            JSOperatorBuilder::create as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
+            JSOperatorBuilder::create_plain as unsafe fn(*mut JSOperatorBuilder) -> *const Operator,
         ),
         opcode: IrOpcodeValue::JSCreate,
         properties: Flags::<OperatorProperty, u8, u8> { mask: OperatorProperty::NoProperties as u8, _of: PhantomData },
@@ -123,11 +124,11 @@ pub static SHARED_OPERATORS: rt::Const<[SharedOperator; 5]> = rt::Const::new([
     },
 ]);
 
-pub unsafe fn print_shared_operator(os: *mut ostream, sop: *const SharedOperator) -> *mut ostream {
-    print_str(os, IrOpcode::mnemonic((*sop).opcode))
+pub unsafe fn print_shared_operator(os: Ptr<ostream>, sop: Ptr<SharedOperator>) -> Ptr<ostream> {
+    print_str(os, IrOpcode::mnemonic(sop.opcode))
 }
 
-rt::forward!(*mut ostream as OpShl<*const SharedOperator>: op_shl(os: Self, sop: *const SharedOperator) -> Self = print_shared_operator);
+rt::forward!(Ptr<ostream> as OpShl<Ptr<SharedOperator>>: op_shl(os: Self, sop: Ptr<SharedOperator>) -> Self = print_shared_operator);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -136,20 +137,22 @@ pub struct JSSharedOperatorTest {
     pub base_with_param_interface: WithParamInterface<SharedOperator>,
 }
 
+rt::derives!(JSSharedOperatorTest, base_with_zone_mixin: TestWithZone);
+
 impl JSSharedOperatorTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *rt::base_after::<TestWithZone, _, WithParamInterface<SharedOperator>>(this) =
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *rt::base_after!(self.p(), TestWithZone, WithParamInterface<SharedOperator>).m() =
             WithParamInterface::<SharedOperator>::new();
-        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_VTABLE);
-        (*this).base_with_param_interface.vptr = rt::table!(JS_SHARED_OPERATOR_TEST_VTABLE, 1);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr = Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_VTABLE, 1));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        WithParamInterface::<SharedOperator>::destroy(rt::base_after::<TestWithZone, _, _>(this));
-        TestWithZone::destroy(this as *mut TestWithZone);
+    pub unsafe fn destroy(&self) {
+        rt::base_after!(self.p(), TestWithZone, WithParamInterface<SharedOperator>).destroy();
+        TestWithZone::destroy(self);
     }
 }
 
@@ -172,15 +175,18 @@ pub static JS_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: JSSharedOperatorTestVtable {
-            destroy: JSSharedOperatorTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                JSSharedOperatorTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -188,18 +194,20 @@ pub static JS_SHARED_OPERATOR_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                JSSharedOperatorTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_with_param_interface))
-                        as *mut JSSharedOperatorTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTest, base_with_param_interface))
+                    .cast::<JSSharedOperatorTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                JSSharedOperatorTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_with_param_interface))
-                        as *mut JSSharedOperatorTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTest, base_with_param_interface))
+                    .cast::<JSSharedOperatorTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTest, base_with_param_interface)) as *mut rt::c_void
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(JSSharedOperatorTest, base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -213,41 +221,25 @@ pub struct JSSharedOperatorTestInstancesAreGloballySharedTest {
     pub base: JSSharedOperatorTest,
 }
 
+rt::derives!(JSSharedOperatorTestInstancesAreGloballySharedTest, base: JSSharedOperatorTest);
+
 impl JSSharedOperatorTestInstancesAreGloballySharedTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         let sop = WithParamInterface::<SharedOperator>::get_param();
-        rt::local!(javascript1 = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        rt::local!(javascript2 = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare::<*const Operator, *const Operator>(
-                &raw mut gtest_ar,
-                c"(javascript1.*sop.constructor)()".as_ptr(),
-                c"(javascript2.*sop.constructor)()".as_ptr(),
-                &(*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript1)(
-                    (*sop).constructor.adjust(javascript1),
-                ),
-                &(*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript2)(
-                    (*sop).constructor.adjust(javascript2),
-                ),
+        rt::local!(javascript1 = JSOperatorBuilder::construct(self.zone()));
+        rt::local!(javascript2 = JSOperatorBuilder::construct(self.zone()));
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare::<Ptr<Operator>, Ptr<Operator>, ()>(c"(javascript1.*sop.constructor)()".p(), c"(javascript2.*sop.constructor)()".p(), Ptr::to(&mut Ptr::new(sop.constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript1)(sop.constructor.adjust(javascript1).raw()))), Ptr::to(&mut Ptr::new(sop.constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript2)(sop.constructor.adjust(javascript2).raw())))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                    66,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        66,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
@@ -255,56 +247,66 @@ impl JSSharedOperatorTestInstancesAreGloballySharedTest {
 pub static GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_registering_dummy() {
-    *GTEST_REGISTERING_DUMMY.p() = JSSharedOperatorTestInstancesAreGloballySharedTest::add_to_registry();
+    *GTEST_REGISTERING_DUMMY.p().m() = JSSharedOperatorTestInstancesAreGloballySharedTest::add_to_registry();
 }
 
 impl JSSharedOperatorTestInstancesAreGloballySharedTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSSharedOperatorTest::destroy(this as *mut JSSharedOperatorTest); }
+    pub unsafe fn destroy(&self) { JSSharedOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_js_shared_operator_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"JSSharedOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        62,
                     ))
                     .0,
-                    62,
-                ))
-                .0,
-            ),
-            c"JSSharedOperatorTest".as_ptr(),
-            c"InstancesAreGloballyShared".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
-                    as *mut TestMetaFactory<Self, SharedOperator>,
-                TestMetaFactory::<Self, SharedOperator>::new(),
-            ) as *mut TestMetaFactoryBase<SharedOperator>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                62,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"JSSharedOperatorTest".p(),
+                c"InstancesAreGloballyShared".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                        .cast::<TestMetaFactory<Self, SharedOperator>>(),
+                    TestMetaFactory::<Self, SharedOperator>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        62,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) =
-            rt::table!(JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        JSSharedOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE, 1));
     }
 }
 
@@ -322,52 +324,54 @@ pub struct JSSharedOperatorTestInstancesAreGloballySharedTestVtable {
 pub static JS_SHARED_OPERATOR_TEST_INSTANCES_ARE_GLOBALLY_SHARED_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestInstancesAreGloballySharedTestVtable>,
     rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: JSSharedOperatorTestInstancesAreGloballySharedTestVtable {
-                destroy: JSSharedOperatorTestInstancesAreGloballySharedTest::destroy,
-                delete: |p0| unsafe {
-                    JSSharedOperatorTestInstancesAreGloballySharedTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-                test_body: JSSharedOperatorTestInstancesAreGloballySharedTest::test_body,
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: JSSharedOperatorTestInstancesAreGloballySharedTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
         },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                JSSharedOperatorTestInstancesAreGloballySharedTest,
-                base.base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<SharedOperator> {
-                destroy: |p0| unsafe {
-                    JSSharedOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        JSSharedOperatorTestInstancesAreGloballySharedTest,
-                        base.base_with_param_interface
-                    ))
-                        as *mut JSSharedOperatorTestInstancesAreGloballySharedTest)
-                },
-                delete: |p0| unsafe {
-                    JSSharedOperatorTestInstancesAreGloballySharedTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        JSSharedOperatorTestInstancesAreGloballySharedTest,
-                        base.base_with_param_interface
-                    ))
-                        as *mut JSSharedOperatorTestInstancesAreGloballySharedTest);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        JSSharedOperatorTestInstancesAreGloballySharedTest,
-                        base.base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(JSSharedOperatorTestInstancesAreGloballySharedTest, base.base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<SharedOperator> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestInstancesAreGloballySharedTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestInstancesAreGloballySharedTest>()
+                    .destroy()
             },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestInstancesAreGloballySharedTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestInstancesAreGloballySharedTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            JSSharedOperatorTestInstancesAreGloballySharedTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
         },
-    ));
+    },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -375,252 +379,97 @@ pub struct JSSharedOperatorTestNumberOfInputsAndOutputsTest {
     pub base: JSSharedOperatorTest,
 }
 
+rt::derives!(JSSharedOperatorTestNumberOfInputsAndOutputsTest, base: JSSharedOperatorTest);
+
 impl JSSharedOperatorTestNumberOfInputsAndOutputsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(javascript = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+    pub unsafe fn test_body(&self) {
+        rt::local!(javascript = JSOperatorBuilder::construct(self.zone()));
         let sop = WithParamInterface::<SharedOperator>::get_param();
-        let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
-                (*sop).constructor.adjust(javascript),
-            );
+        let op = Ptr::new(sop.constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
+            sop.constructor.adjust(javascript).raw(),
+        ));
         let context_input_count: i32 = 1;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.value_input_count".as_ptr(),
-                c"op->ValueInputCount()".as_ptr(),
-                &raw const (*sop).value_input_count,
-                &Operator::value_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        76,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"context_input_count".as_ptr(),
-                c"OperatorProperties::GetContextInputCount(op)".as_ptr(),
-                &raw const context_input_count,
-                &OperatorProperties::get_context_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        77,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.frame_state_input_count".as_ptr(),
-                c"OperatorProperties::GetFrameStateInputCount(op)".as_ptr(),
-                &raw const (*sop).frame_state_input_count,
-                &OperatorProperties::get_frame_state_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        79,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.effect_input_count".as_ptr(),
-                c"op->EffectInputCount()".as_ptr(),
-                &raw const (*sop).effect_input_count,
-                &Operator::effect_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        80,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.control_input_count".as_ptr(),
-                c"op->ControlInputCount()".as_ptr(),
-                &raw const (*sop).control_input_count,
-                &Operator::control_input_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        81,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(&raw mut gtest_ar, c"sop.value_input_count + context_input_count + sop.frame_state_input_count + sop.effect_input_count + sop.control_input_count".as_ptr(), c"OperatorProperties::GetTotalInputCount(op)".as_ptr(), &(*sop).value_input_count.wrapping_add(context_input_count).wrapping_add((*sop).frame_state_input_count).wrapping_add((*sop).effect_input_count).wrapping_add((*sop).control_input_count), &OperatorProperties::get_total_input_count(op));
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        85,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.value_output_count".as_ptr(),
-                c"op->ValueOutputCount()".as_ptr(),
-                &raw const (*sop).value_output_count,
-                &Operator::value_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        87,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.effect_output_count".as_ptr(),
-                c"op->EffectOutputCount()".as_ptr(),
-                &raw const (*sop).effect_output_count,
-                &Operator::effect_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        88,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.control_output_count".as_ptr(),
-                c"op->ControlOutputCount()".as_ptr(),
-                &raw const (*sop).control_output_count,
-                &Operator::control_output_count(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        89,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq!(
+            sop.value_input_count.p(),
+            Ptr::to(&mut op.value_input_count()),
+            i32,
+            i32,
+            c"sop.value_input_count",
+            c"op->ValueInputCount()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            76
+        );
+        expect_eq!(
+            context_input_count.p(),
+            Ptr::to(&mut OperatorProperties::get_context_input_count(op)),
+            i32,
+            i32,
+            c"context_input_count",
+            c"OperatorProperties::GetContextInputCount(op)",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            77
+        );
+        expect_eq!(
+            sop.frame_state_input_count.p(),
+            Ptr::to(&mut OperatorProperties::get_frame_state_input_count(op)),
+            i32,
+            i32,
+            c"sop.frame_state_input_count",
+            c"OperatorProperties::GetFrameStateInputCount(op)",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            79
+        );
+        expect_eq!(
+            sop.effect_input_count.p(),
+            Ptr::to(&mut op.effect_input_count()),
+            i32,
+            i32,
+            c"sop.effect_input_count",
+            c"op->EffectInputCount()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            80
+        );
+        expect_eq!(
+            sop.control_input_count.p(),
+            Ptr::to(&mut op.control_input_count()),
+            i32,
+            i32,
+            c"sop.control_input_count",
+            c"op->ControlInputCount()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            81
+        );
+        expect_eq!(Ptr::to(&mut sop.value_input_count.wrapping_add(context_input_count).wrapping_add(sop.frame_state_input_count).wrapping_add(sop.effect_input_count).wrapping_add(sop.control_input_count)), Ptr::to(&mut OperatorProperties::get_total_input_count(op)), i32, i32, c"sop.value_input_count + context_input_count + sop.frame_state_input_count + sop.effect_input_count + sop.control_input_count", c"OperatorProperties::GetTotalInputCount(op)", c"../../test/unittests/compiler/js-operator-unittest.cc", 85);
+        expect_eq!(
+            sop.value_output_count.p(),
+            Ptr::to(&mut op.value_output_count()),
+            i32,
+            i32,
+            c"sop.value_output_count",
+            c"op->ValueOutputCount()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            87
+        );
+        expect_eq!(
+            sop.effect_output_count.p(),
+            Ptr::to(&mut op.effect_output_count()),
+            i32,
+            i32,
+            c"sop.effect_output_count",
+            c"op->EffectOutputCount()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            88
+        );
+        expect_eq_2!(
+            sop.control_output_count.p(),
+            Ptr::to(&mut op.control_output_count()),
+            i32,
+            i32,
+            c"sop.control_output_count",
+            c"op->ControlOutputCount()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            89
+        );
     }
 }
 
@@ -628,56 +477,67 @@ pub static JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGIS
     rt::Global::zeroed();
 
 pub unsafe fn start_js_shared_operator_test_number_of_inputs_and_outputs_test_gtest_registering_dummy() {
-    *JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         JSSharedOperatorTestNumberOfInputsAndOutputsTest::add_to_registry();
 }
 
 impl JSSharedOperatorTestNumberOfInputsAndOutputsTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSSharedOperatorTest::destroy(this as *mut JSSharedOperatorTest); }
+    pub unsafe fn destroy(&self) { JSSharedOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_js_shared_operator_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"JSSharedOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        70,
                     ))
                     .0,
-                    70,
-                ))
-                .0,
-            ),
-            c"JSSharedOperatorTest".as_ptr(),
-            c"NumberOfInputsAndOutputs".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
-                    as *mut TestMetaFactory<Self, SharedOperator>,
-                TestMetaFactory::<Self, SharedOperator>::new(),
-            ) as *mut TestMetaFactoryBase<SharedOperator>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                70,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"JSSharedOperatorTest".p(),
+                c"NumberOfInputsAndOutputs".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                        .cast::<TestMetaFactory<Self, SharedOperator>>(),
+                    TestMetaFactory::<Self, SharedOperator>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        70,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        JSSharedOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE, 1));
     }
 }
 
@@ -695,52 +555,54 @@ pub struct JSSharedOperatorTestNumberOfInputsAndOutputsTestVtable {
 pub static JS_SHARED_OPERATOR_TEST_NUMBER_OF_INPUTS_AND_OUTPUTS_TEST_VTABLE: rt::Const<(
     rt::VTable<JSSharedOperatorTestNumberOfInputsAndOutputsTestVtable>,
     rt::VTable<WithParamInterfaceVtable<SharedOperator>>,
-)> =
-    rt::Const::new((
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: ptr::null(),
-            slots: JSSharedOperatorTestNumberOfInputsAndOutputsTestVtable {
-                destroy: JSSharedOperatorTestNumberOfInputsAndOutputsTest::destroy,
-                delete: |p0| unsafe {
-                    JSSharedOperatorTestNumberOfInputsAndOutputsTest::destroy(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-                tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-                test_body: JSSharedOperatorTestNumberOfInputsAndOutputsTest::test_body,
-                setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+)> = rt::Const::new((
+    rt::VTable {
+        offset_to_top: 0,
+        type_info: ptr::null(),
+        slots: JSSharedOperatorTestNumberOfInputsAndOutputsTestVtable {
+            destroy: |p0| unsafe { (*p0).destroy() },
+            delete: |p0| unsafe {
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
+            },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
             },
         },
-        rt::VTable {
-            offset_to_top: -(offset_of!(
-                JSSharedOperatorTestNumberOfInputsAndOutputsTest,
-                base.base_with_param_interface
-            ) as isize),
-            type_info: ptr::null(),
-            slots: WithParamInterfaceVtable::<SharedOperator> {
-                destroy: |p0| unsafe {
-                    JSSharedOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        JSSharedOperatorTestNumberOfInputsAndOutputsTest,
-                        base.base_with_param_interface
-                    ))
-                        as *mut JSSharedOperatorTestNumberOfInputsAndOutputsTest)
-                },
-                delete: |p0| unsafe {
-                    JSSharedOperatorTestNumberOfInputsAndOutputsTest::destroy((p0 as *mut u8).sub(offset_of!(
-                        JSSharedOperatorTestNumberOfInputsAndOutputsTest,
-                        base.base_with_param_interface
-                    ))
-                        as *mut JSSharedOperatorTestNumberOfInputsAndOutputsTest);
-                    rt::operator_delete((p0 as *mut u8).sub(offset_of!(
-                        JSSharedOperatorTestNumberOfInputsAndOutputsTest,
-                        base.base_with_param_interface
-                    )) as *mut rt::c_void);
-                },
-                _of: PhantomData,
+    },
+    rt::VTable {
+        offset_to_top: -(offset_of!(JSSharedOperatorTestNumberOfInputsAndOutputsTest, base.base_with_param_interface)
+            as isize),
+        type_info: ptr::null(),
+        slots: WithParamInterfaceVtable::<SharedOperator> {
+            destroy: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestNumberOfInputsAndOutputsTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestNumberOfInputsAndOutputsTest>()
+                    .destroy()
             },
+            delete: |p0| unsafe {
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestNumberOfInputsAndOutputsTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestNumberOfInputsAndOutputsTest>()
+                    .destroy();
+                rt::operator_delete(
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(
+                            JSSharedOperatorTestNumberOfInputsAndOutputsTest,
+                            base.base_with_param_interface
+                        ))
+                        .cast::<rt::c_void>(),
+                );
+            },
+            _of: PhantomData,
         },
-    ));
+    },
+));
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -748,41 +610,25 @@ pub struct JSSharedOperatorTestOpcodeIsCorrectTest {
     pub base: JSSharedOperatorTest,
 }
 
+rt::derives!(JSSharedOperatorTestOpcodeIsCorrectTest, base: JSSharedOperatorTest);
+
 impl JSSharedOperatorTestOpcodeIsCorrectTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(javascript = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+    pub unsafe fn test_body(&self) {
+        rt::local!(javascript = JSOperatorBuilder::construct(self.zone()));
         let sop = WithParamInterface::<SharedOperator>::get_param();
-        let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
-                (*sop).constructor.adjust(javascript),
-            );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare(
-                &raw mut gtest_ar,
-                c"sop.opcode".as_ptr(),
-                c"op->opcode()".as_ptr(),
-                &raw const (*sop).opcode,
-                &Operator::opcode(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        97,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let op = Ptr::new(sop.constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
+            sop.constructor.adjust(javascript).raw(),
+        ));
+        expect_eq_2!(
+            sop.opcode.p(),
+            Ptr::to(&mut op.opcode()),
+            IrOpcodeValue,
+            u16,
+            c"sop.opcode",
+            c"op->opcode()",
+            c"../../test/unittests/compiler/js-operator-unittest.cc",
+            97
+        );
     }
 }
 
@@ -790,56 +636,67 @@ pub static JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMM
     rt::Global::zeroed();
 
 pub unsafe fn start_js_shared_operator_test_opcode_is_correct_test_gtest_registering_dummy() {
-    *JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         JSSharedOperatorTestOpcodeIsCorrectTest::add_to_registry();
 }
 
 impl JSSharedOperatorTestOpcodeIsCorrectTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSSharedOperatorTest::destroy(this as *mut JSSharedOperatorTest); }
+    pub unsafe fn destroy(&self) { JSSharedOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_js_shared_operator_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"JSSharedOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        93,
                     ))
                     .0,
-                    93,
-                ))
-                .0,
-            ),
-            c"JSSharedOperatorTest".as_ptr(),
-            c"OpcodeIsCorrect".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
-                    as *mut TestMetaFactory<Self, SharedOperator>,
-                TestMetaFactory::<Self, SharedOperator>::new(),
-            ) as *mut TestMetaFactoryBase<SharedOperator>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                93,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"JSSharedOperatorTest".p(),
+                c"OpcodeIsCorrect".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                        .cast::<TestMetaFactory<Self, SharedOperator>>(),
+                    TestMetaFactory::<Self, SharedOperator>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        93,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr =
-            rt::table!(JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        JSSharedOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE, 1));
     }
 }
 
@@ -862,15 +719,18 @@ pub static JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: JSSharedOperatorTestOpcodeIsCorrectTestVtable {
-            destroy: JSSharedOperatorTestOpcodeIsCorrectTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                JSSharedOperatorTestOpcodeIsCorrectTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: JSSharedOperatorTestOpcodeIsCorrectTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -878,22 +738,20 @@ pub static JS_SHARED_OPERATOR_TEST_OPCODE_IS_CORRECT_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                JSSharedOperatorTestOpcodeIsCorrectTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(JSSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
-                        as *mut JSSharedOperatorTestOpcodeIsCorrectTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestOpcodeIsCorrectTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                JSSharedOperatorTestOpcodeIsCorrectTest::destroy(
-                    (p0 as *mut u8)
-                        .sub(offset_of!(JSSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
-                        as *mut JSSharedOperatorTestOpcodeIsCorrectTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestOpcodeIsCorrectTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8)
+                    Ptr::new(p0 as *mut u8)
                         .sub(offset_of!(JSSharedOperatorTestOpcodeIsCorrectTest, base.base_with_param_interface))
-                        as *mut rt::c_void,
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -907,96 +765,82 @@ pub struct JSSharedOperatorTestPropertiesTest {
     pub base: JSSharedOperatorTest,
 }
 
+rt::derives!(JSSharedOperatorTestPropertiesTest, base: JSSharedOperatorTest);
+
 impl JSSharedOperatorTestPropertiesTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        rt::local!(javascript = JSOperatorBuilder::construct(TestWithZone::zone(this as *mut TestWithZone)));
+    pub unsafe fn test_body(&self) {
+        rt::local!(javascript = JSOperatorBuilder::construct(self.zone()));
         let sop = WithParamInterface::<SharedOperator>::get_param();
-        let op: *const Operator =
-            (*sop).constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
-                (*sop).constructor.adjust(javascript),
-            );
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_2(
-                &raw mut gtest_ar,
-                c"sop.properties".as_ptr(),
-                c"op->properties()".as_ptr(),
-                &raw const (*sop).properties,
-                &Operator::properties(op),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        105,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        let op = Ptr::new(sop.constructor.get::<unsafe fn(*mut JSOperatorBuilder) -> *const Operator, _>(javascript)(
+            sop.constructor.adjust(javascript).raw(),
+        ));
+        expect_eq_2!(sop.properties.p(), Ptr::to(&mut op.properties()), Flags<OperatorProperty, u8>, Flags<OperatorProperty, u8>, c"sop.properties", c"op->properties()", c"../../test/unittests/compiler/js-operator-unittest.cc", 105);
     }
 }
 
 pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_GTEST_REGISTERING_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_js_shared_operator_test_properties_test_gtest_registering_dummy() {
-    *JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_GTEST_REGISTERING_DUMMY.p() =
+    *JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_GTEST_REGISTERING_DUMMY.p().m() =
         JSSharedOperatorTestPropertiesTest::add_to_registry();
 }
 
 impl JSSharedOperatorTestPropertiesTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { JSSharedOperatorTest::destroy(this as *mut JSSharedOperatorTest); }
+    pub unsafe fn destroy(&self) { JSSharedOperatorTest::destroy(self); }
 
     #[inline]
     pub unsafe fn add_to_registry() -> i32 {
-        ParameterizedTestSuiteInfo::add_test_pattern(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_js_shared_operator_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"JSSharedOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        101,
                     ))
                     .0,
-                    101,
-                ))
-                .0,
-            ),
-            c"JSSharedOperatorTest".as_ptr(),
-            c"Properties".as_ptr(),
-            rt::new_at(
-                rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
-                    as *mut TestMetaFactory<Self, SharedOperator>,
-                TestMetaFactory::<Self, SharedOperator>::new(),
-            ) as *mut TestMetaFactoryBase<SharedOperator>,
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                ))
-                .0,
-                101,
-            ))
-            .0,
-        );
+                ),
+            )
+            .add_test_pattern(
+                c"JSSharedOperatorTest".p(),
+                c"Properties".p(),
+                rt::new_at(
+                    rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>())
+                        .cast::<TestMetaFactory<Self, SharedOperator>>(),
+                    TestMetaFactory::<Self, SharedOperator>::new(),
+                )
+                .cast(),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        101,
+                    ))
+                    .0,
+                ),
+            );
         0
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        JSSharedOperatorTest::construct(this as *mut JSSharedOperatorTest);
-        *(this as *mut *const rt::Table) = rt::table!(JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE);
-        (*this).base.base_with_param_interface.vptr = rt::table!(JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE, 1);
+    pub unsafe fn construct(&self) {
+        JSSharedOperatorTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE));
+        self.m().base_with_param_interface.vptr =
+            Ptr::new(rt::table!(JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE, 1));
     }
 }
 
@@ -1019,15 +863,18 @@ pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: JSSharedOperatorTestPropertiesTestVtable {
-            destroy: JSSharedOperatorTestPropertiesTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                JSSharedOperatorTestPropertiesTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: JSSharedOperatorTestPropertiesTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },
     rt::VTable {
@@ -1035,19 +882,20 @@ pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
         type_info: ptr::null(),
         slots: WithParamInterfaceVtable::<SharedOperator> {
             destroy: |p0| unsafe {
-                JSSharedOperatorTestPropertiesTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
-                        as *mut JSSharedOperatorTestPropertiesTest,
-                )
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestPropertiesTest>()
+                    .destroy()
             },
             delete: |p0| unsafe {
-                JSSharedOperatorTestPropertiesTest::destroy(
-                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
-                        as *mut JSSharedOperatorTestPropertiesTest,
-                );
+                Ptr::new(p0 as *mut u8)
+                    .sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
+                    .cast::<JSSharedOperatorTestPropertiesTest>()
+                    .destroy();
                 rt::operator_delete(
-                    (p0 as *mut u8).sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
-                        as *mut rt::c_void,
+                    Ptr::new(p0 as *mut u8)
+                        .sub(offset_of!(JSSharedOperatorTestPropertiesTest, base.base_with_param_interface))
+                        .cast::<rt::c_void>(),
                 );
             },
             _of: PhantomData,
@@ -1055,49 +903,67 @@ pub static JS_SHARED_OPERATOR_TEST_PROPERTIES_TEST_VTABLE: rt::Const<(
     },
 ));
 
+pub unsafe fn gtest_js_operator_test_js_shared_operator_test_eval_generate_name_plain(
+    p0: *mut string,
+    p1: *const TestParamInfo<SharedOperator>,
+) {
+    gtest_js_operator_test_js_shared_operator_test_eval_generate_name_(Ptr::new(p0), Ptr::new(p1))
+}
+
 pub unsafe fn gtest_js_operator_test_js_shared_operator_test_eval_generate_name_(
-    ret: *mut string,
-    info: *const TestParamInfo<SharedOperator>,
+    ret: Ptr<string>,
+    info: Ptr<TestParamInfo<SharedOperator>>,
 ) {
     if always_false() {
         let mut t = rt::room!(TupleParamGenerator<TupleImplUsize<ParamGenerator<SharedOperator>>>);
         {
             rt::temp!(t_2, ParamGenerator<SharedOperator>);
             values_in::<SharedOperator, 5>(t_2.p(), SHARED_OPERATORS.p());
-            make_tuple(&raw mut t, t_2.live());
+            make_tuple(t.p(), t_2.live());
         }
-        let _t = rt::guard(&raw mut t);
+        let _t = rt::guard(t.p());
     }
     default_param_name(ret, info);
 }
 
-pub unsafe fn gtest_js_operator_test_js_shared_operator_test_eval_generator_(ret: *mut ParamGenerator<SharedOperator>) {
+pub unsafe fn gtest_js_operator_test_js_shared_operator_test_eval_generator_plain(
+    p0: *mut ParamGenerator<SharedOperator>,
+) {
+    gtest_js_operator_test_js_shared_operator_test_eval_generator_(Ptr::new(p0))
+}
+
+pub unsafe fn gtest_js_operator_test_js_shared_operator_test_eval_generator_(ret: Ptr<ParamGenerator<SharedOperator>>) {
     values_in::<_, 5>(ret, SHARED_OPERATORS.p());
 }
 
 pub static GTEST_JS_OPERATOR_TEST_JS_SHARED_OPERATOR_TEST_DUMMY: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_js_operator_test_js_shared_operator_test_dummy() {
-    *GTEST_JS_OPERATOR_TEST_JS_SHARED_OPERATOR_TEST_DUMMY.p() = {
-        ParameterizedTestSuiteInfo::add_test_suite_instantiation(
-            ParameterizedTestSuiteRegistry::get_test_suite_pattern_holder_js_shared_operator_test(
-                UnitTest::parameterized_test_registry(UnitTest::get_instance()),
-                &mut rt::scoped(string::with_value(c"JSSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-                &mut rt::scoped(CodeLocation::new(
-                    &mut rt::scoped(string::with_value(
-                        c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-                        rt::zeroed!(allocator<i8>),
+    *GTEST_JS_OPERATOR_TEST_JS_SHARED_OPERATOR_TEST_DUMMY.p().m() = {
+        UnitTest::get_instance()
+            .parameterized_test_registry()
+            .get_test_suite_pattern_holder_js_shared_operator_test(
+                Ptr::to(&mut rt::scoped(string::with_value(c"JSSharedOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Ptr::to(
+                    &mut rt::scoped(CodeLocation::new(
+                        Ptr::to(
+                            &mut rt::scoped(string::with_value(
+                                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                                rt::zeroed!(allocator<i8>),
+                            ))
+                            .0,
+                        ),
+                        109,
                     ))
                     .0,
-                    109,
-                ))
-                .0,
-            ),
-            &mut rt::scoped(string::with_value(c"JSOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            Some(gtest_js_operator_test_js_shared_operator_test_eval_generator_),
-            Some(gtest_js_operator_test_js_shared_operator_test_eval_generate_name_),
-            c"../../test/unittests/compiler/js-operator-unittest.cc".as_ptr(),
-            109,
-        )
+                ),
+            )
+            .add_test_suite_instantiation(
+                Ptr::to(&mut rt::scoped(string::with_value(c"JSOperatorTest".p(), rt::zeroed!(allocator<i8>))).0),
+                Some(gtest_js_operator_test_js_shared_operator_test_eval_generator_plain),
+                Some(gtest_js_operator_test_js_shared_operator_test_eval_generate_name_plain),
+                c"../../test/unittests/compiler/js-operator-unittest.cc".p(),
+                109,
+            )
     };
 }

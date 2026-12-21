@@ -10,6 +10,7 @@
 
 use crate::imports;
 use crate::src::copies::lib::math;
+use rt::{Place as _, Ptr, Text as _};
 
 #[inline]
 pub unsafe fn pow(__x: f64, __y: i32) -> f64 { math::pow(__x, __y as f64) }

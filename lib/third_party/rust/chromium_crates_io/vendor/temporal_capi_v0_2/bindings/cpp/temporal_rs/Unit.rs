@@ -1,6 +1,9 @@
 // From third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Unit.d.hpp, third_party/rust/chromium_crates_io/vendor/temporal_capi-v0_2/bindings/cpp/temporal_rs/Unit.hpp
 
-use crate::src::objects::js_objects::New;
+use crate::lib::optional::NewWithNullMaybeType;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub type CapiUnit = u32;
 pub const UNIT_AUTO: CapiUnit = 0;
@@ -50,7 +53,7 @@ impl Unit {
     pub unsafe fn to_unit_value(self) -> UnitValue { self.value }
 }
 
-rt::forward!(Unit as New<UnitValue>: new(v: UnitValue) -> Self = Self::new);
+rt::forward!(Unit as NewWithNullMaybeType<UnitValue>: new(v: UnitValue) -> Self = Self::new);
 
 impl Unit {
     #[inline]

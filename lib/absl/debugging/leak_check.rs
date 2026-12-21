@@ -49,6 +49,7 @@
 
 use crate::imports::do_ignore_leak;
 use crate::lib::string::string;
+use rt::{Place as _, Ptr, Text as _};
 
 /// ignore_leak()
 ///
@@ -65,7 +66,7 @@ use crate::lib::string::string;
 /// time `ignore_leak()` is called, the call is a no-op; if it is actively
 /// allocated, leak sanitizer will assume this object is referenced even if
 /// there is no actual reference in user memory.
-pub unsafe fn ignore_leak(ptr: *mut string) -> *mut string {
-    do_ignore_leak(ptr as *const rt::c_void);
+pub unsafe fn ignore_leak(ptr: Ptr<string>) -> Ptr<string> {
+    do_ignore_leak(ptr.raw() as *const rt::c_void);
     ptr
 }

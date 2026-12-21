@@ -5,13 +5,15 @@
 // From test/unittests/compiler/atomic-load-store-codegen-unittest.cc
 
 use crate::src::base::logging::check_eq;
+use crate::src::codegen::machine_type::MachineType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestInfo};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
@@ -28,11 +30,7 @@ use crate::lib::memory::{
     UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreTaggedTest,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::common::call_tester::CallHelper;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::codegen_tester::{BufferedRawMachineAssemblerTester, RawMachineAssemblerTester};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::src::base::logging::{cmp_eq_impl_i16, cmp_eq_impl_i8_i8};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_atomic_load_store_codegen_test;
 #[cfg(feature = "unittests")]
@@ -44,11 +42,9 @@ use crate::lib::memory::{allocator, make_unique};
 #[cfg(not(feature = "libv8.so"))]
 use crate::lib::string::string;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::base::logging::{cmp_eq_impl_10, cmp_eq_impl_11, cmp_eq_impl_i32, cmp_eq_impl_usize, v8_fatal};
+use crate::src::base::logging::v8_fatal;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::codegen::atomic_memory_order::{AtomicMemoryOrder, atomic_memory_order};
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::codegen::machine_type::MachineType;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::common::globals::{TAGGED_SIZE, ZAP_VALUE};
 #[cfg(not(feature = "libv8.so"))]
@@ -62,8 +58,6 @@ use crate::src::compiler::raw_machine_assembler::RawMachineAssembler;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
 #[cfg(not(feature = "libv8.so"))]
-use crate::src::copies::base::logging::cmp_eq_impl_u8_u8;
-#[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::heap_object::HeapObject;
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::objects::objects::Object;
@@ -73,6 +67,8 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{TaggedHeapObject, TaggedObject, TaggedSmi};
 #[cfg(not(feature = "libv8.so"))]
 use crate::src::utils::memcopy::mem_copy;
+#[cfg(not(feature = "libv8.so"))]
+use crate::test_::common::call_tester::CallHelper;
 #[cfg(not(feature = "libv8.so"))]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSetupShouldBeSpelledSetUp;
 #[cfg(not(feature = "libv8.so"))]
@@ -86,97 +82,78 @@ pub struct AtomicLoadStoreCodegenTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTest, base: TestWithIsolateAndZone);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTest {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithIsolateAndZone::destroy(this as *mut TestWithIsolateAndZone); }
+    pub unsafe fn destroy(&self) { TestWithIsolateAndZone::destroy(self); }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithIsolateAndZone::construct(this as *mut TestWithIsolateAndZone);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithIsolateAndZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn init_buffer<T: Copy>(this: *mut Self, buffer: *mut T, length: usize, type_: MachineType) {
+    pub unsafe fn init_buffer<T: Copy>(&self, buffer: Ptr<T>, length: usize, type_: MachineType) {
         let buffer_size: usize = size_of::<T>().wrapping_mul(length);
         // Tagged field loads require values to be properly tagged because of
         // pointer decompression that may be happening during load.
-        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
-        let smi_view = buffer.add(0) as *mut TaggedSmi;
+        let isolate = self.i_isolate();
+        let smi_view = buffer.add(0).cast::<TaggedSmi>();
         if type_.IsTaggedSigned() {
             for i in 0..length {
-                *smi_view.add(i) = Smi::from_int(i.wrapping_add(buffer_size) as i32 ^ 0xABCDEF0);
+                *smi_view.add(i).m() = Smi::from_int(i.wrapping_add(buffer_size) as i32 ^ 0xABCDEF0);
             }
         } else {
-            rt::memcpy(
-                buffer.add(0) as *mut rt::c_void,
-                Isolate::roots_table(isolate) as *const rt::c_void,
-                buffer_size,
-            );
+            rt::memcpy(buffer.add(0).cast::<rt::c_void>(), isolate.roots_table().cast::<rt::c_void>(), buffer_size);
             if !type_.IsTaggedPointer() {
                 // Also add some Smis if we are checking any_tagged case.
                 for i in 0..length / 2 {
-                    *smi_view.add(i) = Smi::from_int(i.wrapping_add(buffer_size) as i32 ^ 0xABCDEF0);
+                    *smi_view.add(i).m() = Smi::from_int(i.wrapping_add(buffer_size) as i32 ^ 0xABCDEF0);
                 }
             }
         }
     }
 
     #[inline]
-    pub unsafe fn atomic_load_tagged<T_2: Copy, T: Copy>(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder)
+    pub unsafe fn atomic_load_tagged<T_2: Copy, T: Copy>(&self, type_: MachineType, order: AtomicMemoryOrder)
     where
-        BufferedRawMachineAssemblerTester<T>: rt::Destroy + Construct,
         T: New + CheckEq,
         Self: InitBuffer<T, T_2>,
+        BufferedRawMachineAssemblerTester<T>: Construct,
     {
         let num_elems: i32 = 16;
         rt::local!(buffer, [T; 16]);
-        rt::construct_array(buffer as *mut T, rt::len(buffer), |e_1| *e_1 = <T as New>::new());
-        <Self as InitBuffer<T, T_2>>::init_buffer(this, buffer as *mut T, num_elems as usize, type_);
+        rt::construct_array(buffer.cast::<T>(), rt::len(buffer), |e_1| *e_1.m() = <T as New>::new());
+        <Self as InitBuffer<T, T_2>>::init_buffer(self, buffer.cast(), num_elems as usize, type_);
         for i in 0..num_elems {
             rt::object!(
                 BufferedRawMachineAssemblerTester<T>,
-                m = <BufferedRawMachineAssemblerTester<T> as Construct>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
+                m = <BufferedRawMachineAssemblerTester<T> as Construct>::construct(self.i_isolate(), self.zone())
             );
-            let mut base_pointer = &raw mut (*buffer)[0];
+            let mut base_pointer = buffer[0].p();
             base_pointer = base_pointer;
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                base_pointer as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                (i as usize).wrapping_mul(size_of::<T>()) as isize,
-            );
+            let base = m.base_raw_machine_assembler.pointer_constant(base_pointer.cast());
+            let index =
+                m.base_raw_machine_assembler.int_ptr_constant((i as usize).wrapping_mul(size_of::<T>()) as isize);
             let params = AtomicLoadParameters::new(type_, order, MemoryAccessKind::Normal);
-            let load: *mut Node = if TAGGED_SIZE == 8 {
-                RawMachineAssembler::atomic_load64(&raw mut (*m).base.base_raw_machine_assembler, params, base, index)
+            let load: Ptr<Node> = if TAGGED_SIZE == 8 {
+                m.base_raw_machine_assembler.atomic_load64(params, base, index)
             } else {
-                RawMachineAssembler::change_int32_to_int_ptr(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    RawMachineAssembler::atomic_load(
-                        &raw mut (*m).base.base_raw_machine_assembler,
-                        params,
-                        base,
-                        index,
-                    ),
-                )
+                m.base_raw_machine_assembler
+                    .change_int32_to_int_ptr(m.base_raw_machine_assembler.atomic_load(params, base, index))
             };
-            BufferedRawMachineAssemblerTester::return_(m, load);
-            <T as CheckEq>::check_eq(
-                *(buffer as *mut T).offset(i as isize),
-                BufferedRawMachineAssemblerTester::<T>::call_2(m),
-            );
+            m.return_(load);
+            <T as CheckEq>::check_eq(*buffer.cast::<T>().offset(i as isize), m.call_2());
         }
     }
 
     #[inline]
-    pub unsafe fn atomic_store_tagged<T_2: Copy, T: Copy>(this: *mut Self, type_: MachineType, order: AtomicMemoryOrder)
+    pub unsafe fn atomic_store_tagged<T_2: Copy, T: Copy>(&self, type_: MachineType, order: AtomicMemoryOrder)
     where
-        T: New + CmpNeImpl<*const T> + CheckEq + CmpEqImpl<*const T>,
+        T: New + CmpNeImpl<Ptr<T>> + CheckEq + CmpEqImpl<Ptr<T>>,
         Self: InitBuffer<T, T_2>,
     {
         // This tests that tagged values are correctly transferred by atomic loads
@@ -187,39 +164,24 @@ impl AtomicLoadStoreCodegenTest {
 
         let num_elems: i32 = 16;
         rt::local!(in_buffer, [T; 16]);
-        rt::construct_array(in_buffer as *mut T, rt::len(in_buffer), |e_1| *e_1 = <T as New>::new());
+        rt::construct_array(in_buffer.cast::<T>(), rt::len(in_buffer), |e_1| *e_1.m() = <T as New>::new());
         rt::local!(out_buffer, [T; 16]);
-        rt::construct_array(out_buffer as *mut T, rt::len(out_buffer), |e_2| *e_2 = <T as New>::new());
+        rt::construct_array(out_buffer.cast::<T>(), rt::len(out_buffer), |e_2| *e_2.m() = <T as New>::new());
         let mut zap_data: [usize; 2] = [ZAP_VALUE, ZAP_VALUE];
         let mut zap_value = <T as New>::new();
-        mem_copy(&raw mut zap_value as *mut rt::c_void, &raw mut zap_data as *const rt::c_void, size_of::<T>());
-        <Self as InitBuffer<T, T_2>>::init_buffer(this, in_buffer as *mut T, num_elems as usize, type_);
+        mem_copy(zap_value.p().cast(), zap_data.p().cast(), size_of::<T>());
+        <Self as InitBuffer<T, T_2>>::init_buffer(self, in_buffer.cast(), num_elems as usize, type_);
         let offset: i32 = 0;
         for x in 0..num_elems {
             let y = num_elems - x - 1;
-            rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
+            rt::object!(m = RawMachineAssemblerTester::<i32>::construct(self.i_isolate(), self.zone()));
             let ok: i32 = 0x29000 + x;
-            let in_base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                in_buffer as *mut rt::c_void,
-            );
-            let in_index = RawMachineAssembler::int_ptr_constant(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                ((x as usize).wrapping_mul(size_of::<T>()) + offset as usize) as isize,
-            );
-            let out_base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                out_buffer as *mut rt::c_void,
-            );
-            let out_index = RawMachineAssembler::int_ptr_constant(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                ((y as usize).wrapping_mul(size_of::<T>()) + offset as usize) as isize,
-            );
+            let in_base = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).pointer_constant(in_buffer.cast());
+            let in_index = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler)
+                .int_ptr_constant(((x as usize).wrapping_mul(size_of::<T>()) + offset as usize) as isize);
+            let out_base = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).pointer_constant(out_buffer.cast());
+            let out_index = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler)
+                .int_ptr_constant(((y as usize).wrapping_mul(size_of::<T>()) + offset as usize) as isize);
             let load_params = AtomicLoadParameters::new(type_, order, MemoryAccessKind::Normal);
             let store_params = AtomicStoreParameters::new(
                 type_.representation(),
@@ -227,16 +189,14 @@ impl AtomicLoadStoreCodegenTest {
                 order,
                 MemoryAccessKind::Normal,
             );
-            let load: *mut Node;
+            let load: Ptr<Node>;
             if TAGGED_SIZE == 4 {
-                load = RawMachineAssembler::atomic_load(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                load = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_load(
                     load_params,
                     in_base,
                     in_index,
                 );
-                RawMachineAssembler::atomic_store(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_store(
                     store_params,
                     out_base,
                     out_index,
@@ -244,43 +204,39 @@ impl AtomicLoadStoreCodegenTest {
                 );
             } else {
                 // DCHECK(m.machine()->Is64());
-                load = RawMachineAssembler::atomic_load64(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                load = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_load64(
                     load_params,
                     in_base,
                     in_index,
                 );
-                RawMachineAssembler::atomic_store64(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
+                rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_store64(
                     store_params,
                     out_base,
                     out_index,
                     load,
-                    ptr::null_mut(),
+                    Ptr::null(),
                 );
             }
-            RawMachineAssembler::return_(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                RawMachineAssembler::int32_constant(rt::base_after::<CallHelper<i32>, _, _>(m), ok),
-            );
+            rt::base_after!(m, CallHelper<i32>, RawMachineAssembler)
+                .return_(rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).int32_constant(ok));
             for z in 0..num_elems {
-                *(out_buffer as *mut T).offset(z as isize) = zap_value;
+                *out_buffer.cast::<T>().offset(z as isize).m() = zap_value;
             }
-            let _cmp = <T as CmpNeImpl<*const T>>::cmp_ne_impl(
-                *(in_buffer as *mut T).offset(x as isize),
-                *(out_buffer as *mut T).offset(y as isize),
+            let _cmp = <T as CmpNeImpl<Ptr<T>>>::cmp_ne_impl(
+                *in_buffer.cast::<T>().offset(x as isize),
+                *out_buffer.cast::<T>().offset(y as isize),
             );
             rt::check!(_cmp, v8_fatal, c"in_buffer[x] != out_buffer[y]");
-            check_eq!(ok, CallHelper::call(m as *mut CallHelper<i32>), c"OK == m.Call()");
+            check_eq!(ok, m.call(), c"OK == m.Call()");
             // Mostly same as CHECK_EQ() but customized for compressed tagged values.
             <T as CheckEq>::check_eq(
-                *(in_buffer as *mut T).offset(x as isize),
-                *(out_buffer as *mut T).offset(y as isize),
+                *in_buffer.cast::<T>().offset(x as isize),
+                *out_buffer.cast::<T>().offset(y as isize),
             );
             for z in 0..num_elems {
                 if z != y {
                     let _cmp =
-                        <T as CmpEqImpl<*const T>>::cmp_eq_impl(zap_value, *(out_buffer as *mut T).offset(z as isize));
+                        <T as CmpEqImpl<Ptr<T>>>::cmp_eq_impl(zap_value, *out_buffer.cast::<T>().offset(z as isize));
                     rt::check!(_cmp, v8_fatal, c"zap_value == out_buffer[z]");
                 }
             }
@@ -306,32 +262,34 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_VTABLE: rt::Const<(rt::VTable<AtomicLo
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: AtomicLoadStoreCodegenTestVtable {
-            destroy: AtomicLoadStoreCodegenTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                AtomicLoadStoreCodegenTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
             test_body: |p0| rt::pure_virtual(),
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
 #[cfg(feature = "unittests")]
-rt::forward!(AtomicLoadStoreCodegenTest as InitBuffer<TaggedHeapObject, HeapObject>: init_buffer(this: *mut Self, buffer: *mut TaggedHeapObject, length: usize, type_: MachineType) = Self::init_buffer::<TaggedHeapObject>);
+rt::forward!(AtomicLoadStoreCodegenTest as InitBuffer<TaggedHeapObject, HeapObject>: init_buffer(&self, buffer: Ptr<TaggedHeapObject>, length: usize, type_: MachineType) = Self::init_buffer::<TaggedHeapObject>);
 #[cfg(feature = "unittests")]
-rt::forward!(AtomicLoadStoreCodegenTest as InitBuffer<TaggedObject, Object>: init_buffer(this: *mut Self, buffer: *mut TaggedObject, length: usize, type_: MachineType) = Self::init_buffer::<TaggedObject>);
+rt::forward!(AtomicLoadStoreCodegenTest as InitBuffer<TaggedObject, Object>: init_buffer(&self, buffer: Ptr<TaggedObject>, length: usize, type_: MachineType) = Self::init_buffer::<TaggedObject>);
 #[cfg(feature = "unittests")]
-rt::forward!(AtomicLoadStoreCodegenTest as InitBuffer<TaggedSmi, Smi>: init_buffer(this: *mut Self, buffer: *mut TaggedSmi, length: usize, type_: MachineType) = Self::init_buffer_smi);
+rt::forward!(AtomicLoadStoreCodegenTest as InitBuffer<TaggedSmi, Smi>: init_buffer(&self, buffer: Ptr<TaggedSmi>, length: usize, type_: MachineType) = Self::init_buffer_smi);
 
-#[cfg(feature = "unittests")]
 pub trait InitBuffer<T, T_2>: Sized {
-    unsafe fn init_buffer(this: *mut AtomicLoadStoreCodegenTest, buffer: *mut T, length: usize, type_: MachineType);
+    unsafe fn init_buffer(&self, buffer: Ptr<T>, length: usize, type_: MachineType);
 }
 
 pub trait Construct: Sized {
-    unsafe fn construct(this: *mut Self, isolate: *mut Isolate, zone: *mut Zone);
+    unsafe fn construct(&self, isolate: Ptr<Isolate>, zone: Ptr<Zone>);
 }
 
 pub trait CheckEq: Sized {
@@ -354,278 +312,192 @@ pub struct AtomicLoadStoreCodegenTestAcquireLoadIntegerTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestAcquireLoadIntegerTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestAcquireLoadIntegerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             let mut buffer = rt::room!([i8; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<i8>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i8>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<i8>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<i8>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Int8(), atomic_memory_order::ACQ_REL, MemoryAccessKind::Normal);
             if MachineType::Int8().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i8>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<i8>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i8>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<i8>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<i8>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::int8_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_i8_i8(i, CallHelper::call_2(m as *mut CallHelper<i8>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([u8; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<u8>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<u8>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<u8>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<u8>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Uint8(), atomic_memory_order::ACQ_REL, MemoryAccessKind::Normal);
             if MachineType::Uint8().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u8>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<u8>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u8>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<u8>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<u8>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::uint8_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_u8_u8(i, CallHelper::call_2(m as *mut CallHelper<u8>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([i16; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<i16>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i16>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<i16>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<i16>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Int16(), atomic_memory_order::ACQ_REL, MemoryAccessKind::Normal);
             if MachineType::Int16().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i16>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<i16>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i16>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<i16>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<i16>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::int16_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_i16(i, CallHelper::call_2(m as *mut CallHelper<i16>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([u16; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<u16>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<u16>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<u16>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<u16>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).int_ptr_constant(0);
             let params = AtomicLoadParameters::new(
                 MachineType::Uint16(),
                 atomic_memory_order::ACQ_REL,
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint16().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u16>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<u16>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u16>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<u16>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<u16>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::uint16_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_11(i, CallHelper::call_2(m as *mut CallHelper<u16>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([i32; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<i32>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Int32(), atomic_memory_order::ACQ_REL, MemoryAccessKind::Normal);
             if MachineType::Int32().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<i32>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<i32>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<i32>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::int32_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_i32(i, CallHelper::call(m as *mut CallHelper<i32>));
+                let _cmp = i == m.call();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([u32; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<u32>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<u32>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<u32>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<u32>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).int_ptr_constant(0);
             let params = AtomicLoadParameters::new(
                 MachineType::Uint32(),
                 atomic_memory_order::ACQ_REL,
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint32().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u32>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<u32>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u32>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<u32>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<u32>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::uint32_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_10(i, CallHelper::call(m as *mut CallHelper<u32>));
+                let _cmp = i == m.call();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
-        {
-            let mut buffer = rt::room!([usize; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<usize>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<usize>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<usize>, _, _>(m), 0);
-            let params = AtomicLoadParameters::new(
-                MachineType::Uint64(),
-                atomic_memory_order::ACQ_REL,
-                MemoryAccessKind::Normal,
-            );
-            if MachineType::Uint64().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<usize>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(
-                        rt::base_after::<CallHelper<usize>, _, _>(m),
-                        params,
-                        base,
-                        index,
-                    ),
-                );
-            } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<usize>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<usize>, _, _>(m), params, base, index),
-                );
-            }
-            let range = ValueHelper::uint64_vector();
-            for i in rt::values(range.begin(), range.end()) {
-                buffer[0] = i;
-                let _cmp = cmp_eq_impl_usize(i, CallHelper::call_2(m as *mut CallHelper<usize>));
-                rt::check!(_cmp, v8_fatal, c"i == m.Call()");
-            }
+        let mut buffer = rt::room!([usize; 1]);
+        rt::object!(m = RawMachineAssemblerTester::<usize>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let base = rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+        let index = rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).int_ptr_constant(0);
+        let params =
+            AtomicLoadParameters::new(MachineType::Uint64(), atomic_memory_order::ACQ_REL, MemoryAccessKind::Normal);
+        if MachineType::Uint64().MemSize() == 8 {
+            rt::base_after!(m, CallHelper<usize>, RawMachineAssembler)
+                .return_(rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).atomic_load64(params, base, index));
+        } else {
+            rt::base_after!(m, CallHelper<usize>, RawMachineAssembler)
+                .return_(rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).atomic_load(params, base, index));
+        }
+        let range = ValueHelper::uint64_vector();
+        for i in rt::values(range.begin(), range.end()) {
+            buffer[0] = i;
+            let _cmp = i == m.call_2();
+            rt::check!(_cmp, v8_fatal, c"i == m.Call()");
         }
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AcquireLoadInteger".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 215)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 215), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 215), UniquePtrAtomicLoadStoreCodegenTestAcquireLoadIntegerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestAcquireLoadIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestAcquireLoadIntegerTest>::new_atomic_load_store_codegen_test_acquire_load_integer_test())).0) as *mut TestFactoryBase)
+    *TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"AcquireLoadInteger".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 215)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 215), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 215), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestAcquireLoadIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestAcquireLoadIntegerTest>::new_atomic_load_store_codegen_test_acquire_load_integer_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestAcquireLoadIntegerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_INTEGER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_INTEGER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -647,15 +519,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_INTEGER_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestAcquireLoadIntegerTestVtable {
-        destroy: AtomicLoadStoreCodegenTestAcquireLoadIntegerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestAcquireLoadIntegerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestAcquireLoadIntegerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -667,279 +542,193 @@ pub struct AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             let mut buffer = rt::room!([i8; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<i8>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i8>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<i8>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<i8>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Int8(), atomic_memory_order::SEQ_CST, MemoryAccessKind::Normal);
             if MachineType::Int8().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i8>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<i8>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i8>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<i8>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<i8>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<i8>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::int8_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_i8_i8(i, CallHelper::call_2(m as *mut CallHelper<i8>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([u8; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<u8>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<u8>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<u8>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<u8>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Uint8(), atomic_memory_order::SEQ_CST, MemoryAccessKind::Normal);
             if MachineType::Uint8().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u8>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<u8>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u8>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<u8>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<u8>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<u8>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::uint8_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_u8_u8(i, CallHelper::call_2(m as *mut CallHelper<u8>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([i16; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<i16>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i16>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<i16>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<i16>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Int16(), atomic_memory_order::SEQ_CST, MemoryAccessKind::Normal);
             if MachineType::Int16().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i16>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<i16>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i16>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<i16>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<i16>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<i16>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::int16_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_i16(i, CallHelper::call_2(m as *mut CallHelper<i16>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([u16; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<u16>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<u16>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<u16>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<u16>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).int_ptr_constant(0);
             let params = AtomicLoadParameters::new(
                 MachineType::Uint16(),
                 atomic_memory_order::SEQ_CST,
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint16().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u16>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<u16>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u16>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<u16>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<u16>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<u16>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::uint16_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_11(i, CallHelper::call_2(m as *mut CallHelper<u16>));
+                let _cmp = i == m.call_2();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([i32; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<i32>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<i32>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<i32>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<i32>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).int_ptr_constant(0);
             let params =
                 AtomicLoadParameters::new(MachineType::Int32(), atomic_memory_order::SEQ_CST, MemoryAccessKind::Normal);
             if MachineType::Int32().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<i32>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<i32>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<i32>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<i32>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<i32>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::int32_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_i32(i, CallHelper::call(m as *mut CallHelper<i32>));
+                let _cmp = i == m.call();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
         {
             let mut buffer = rt::room!([u32; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<u32>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<u32>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<u32>, _, _>(m), 0);
+            rt::object!(m = RawMachineAssemblerTester::<u32>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+            let base = rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+            let index = rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).int_ptr_constant(0);
             let params = AtomicLoadParameters::new(
                 MachineType::Uint32(),
                 atomic_memory_order::SEQ_CST,
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint32().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u32>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(rt::base_after::<CallHelper<u32>, _, _>(m), params, base, index),
+                rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).return_(
+                    rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).atomic_load64(params, base, index),
                 );
             } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<u32>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<u32>, _, _>(m), params, base, index),
-                );
+                rt::base_after!(m, CallHelper<u32>, RawMachineAssembler)
+                    .return_(rt::base_after!(m, CallHelper<u32>, RawMachineAssembler).atomic_load(params, base, index));
             }
             let range = ValueHelper::uint32_vector();
             for i in rt::values(range.begin(), range.end()) {
                 buffer[0] = i;
-                let _cmp = cmp_eq_impl_10(i, CallHelper::call(m as *mut CallHelper<u32>));
+                let _cmp = i == m.call();
                 rt::check!(_cmp, v8_fatal, c"i == m.Call()");
             }
         }
-        {
-            let mut buffer = rt::room!([usize; 1]);
-            rt::object!(
-                m = RawMachineAssemblerTester::<usize>::construct(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)
-                )
-            );
-            let base = RawMachineAssembler::pointer_constant(
-                rt::base_after::<CallHelper<usize>, _, _>(m),
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(rt::base_after::<CallHelper<usize>, _, _>(m), 0);
-            let params = AtomicLoadParameters::new(
-                MachineType::Uint64(),
-                atomic_memory_order::SEQ_CST,
-                MemoryAccessKind::Normal,
-            );
-            if MachineType::Uint64().MemSize() == 8 {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<usize>, _, _>(m),
-                    RawMachineAssembler::atomic_load64(
-                        rt::base_after::<CallHelper<usize>, _, _>(m),
-                        params,
-                        base,
-                        index,
-                    ),
-                );
-            } else {
-                RawMachineAssembler::return_(
-                    rt::base_after::<CallHelper<usize>, _, _>(m),
-                    RawMachineAssembler::atomic_load(rt::base_after::<CallHelper<usize>, _, _>(m), params, base, index),
-                );
-            }
-            let range = ValueHelper::uint64_vector();
-            for i in rt::values(range.begin(), range.end()) {
-                buffer[0] = i;
-                let _cmp = cmp_eq_impl_usize(i, CallHelper::call_2(m as *mut CallHelper<usize>));
-                rt::check!(_cmp, v8_fatal, c"i == m.Call()");
-            }
+        let mut buffer = rt::room!([usize; 1]);
+        rt::object!(m = RawMachineAssemblerTester::<usize>::construct(TestWithIsolate::i_isolate(self), self.zone()));
+        let base = rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).pointer_constant(buffer[0].p().cast());
+        let index = rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).int_ptr_constant(0);
+        let params =
+            AtomicLoadParameters::new(MachineType::Uint64(), atomic_memory_order::SEQ_CST, MemoryAccessKind::Normal);
+        if MachineType::Uint64().MemSize() == 8 {
+            rt::base_after!(m, CallHelper<usize>, RawMachineAssembler)
+                .return_(rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).atomic_load64(params, base, index));
+        } else {
+            rt::base_after!(m, CallHelper<usize>, RawMachineAssembler)
+                .return_(rt::base_after!(m, CallHelper<usize>, RawMachineAssembler).atomic_load(params, base, index));
+        }
+        let range = ValueHelper::uint64_vector();
+        for i in rt::values(range.begin(), range.end()) {
+            buffer[0] = i;
+            let _cmp = i == m.call_2();
+            rt::check!(_cmp, v8_fatal, c"i == m.Call()");
         }
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_seq_cst_load_integer_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SeqCstLoadInteger".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 234)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 234), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 234), UniquePtrAtomicLoadStoreCodegenTestSeqCstLoadIntegerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstLoadIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest>::new_atomic_load_store_codegen_test_seq_cst_load_integer_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"SeqCstLoadInteger".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 234)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 234), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 234), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstLoadIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest>::new_atomic_load_store_codegen_test_seq_cst_load_integer_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -961,15 +750,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_INTEGER_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestSeqCstLoadIntegerTestVtable {
-        destroy: AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestSeqCstLoadIntegerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -981,49 +773,42 @@ pub struct AtomicLoadStoreCodegenTestAcquireLoadTaggedTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestAcquireLoadTaggedTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestAcquireLoadTaggedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::atomic_load_tagged::<Smi, TaggedSmi>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::TaggedSigned(),
-            atomic_memory_order::ACQ_REL,
-        );
-        AtomicLoadStoreCodegenTest::atomic_load_tagged::<HeapObject, TaggedHeapObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
+    pub unsafe fn test_body(&self) {
+        self.atomic_load_tagged::<Smi, TaggedSmi>(MachineType::TaggedSigned(), atomic_memory_order::ACQ_REL);
+        self.atomic_load_tagged::<HeapObject, TaggedHeapObject>(
             MachineType::TaggedPointer(),
             atomic_memory_order::ACQ_REL,
         );
-        AtomicLoadStoreCodegenTest::atomic_load_tagged::<Object, TaggedObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::AnyTagged(),
-            atomic_memory_order::ACQ_REL,
-        );
+        self.atomic_load_tagged::<Object, TaggedObject>(MachineType::AnyTagged(), atomic_memory_order::ACQ_REL);
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_acquire_load_tagged_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"AcquireLoadTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 253)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 253), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 253), UniquePtrAtomicLoadStoreCodegenTestAcquireLoadTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestAcquireLoadTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestAcquireLoadTaggedTest>::new_atomic_load_store_codegen_test_acquire_load_tagged_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"AcquireLoadTagged".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 253)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 253), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 253), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestAcquireLoadTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestAcquireLoadTaggedTest>::new_atomic_load_store_codegen_test_acquire_load_tagged_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestAcquireLoadTaggedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -1045,15 +830,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_ACQUIRE_LOAD_TAGGED_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestAcquireLoadTaggedTestVtable {
-        destroy: AtomicLoadStoreCodegenTestAcquireLoadTaggedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestAcquireLoadTaggedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestAcquireLoadTaggedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1065,49 +853,42 @@ pub struct AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::atomic_load_tagged::<Smi, TaggedSmi>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::TaggedSigned(),
-            atomic_memory_order::SEQ_CST,
-        );
-        AtomicLoadStoreCodegenTest::atomic_load_tagged::<HeapObject, TaggedHeapObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
+    pub unsafe fn test_body(&self) {
+        self.atomic_load_tagged::<Smi, TaggedSmi>(MachineType::TaggedSigned(), atomic_memory_order::SEQ_CST);
+        self.atomic_load_tagged::<HeapObject, TaggedHeapObject>(
             MachineType::TaggedPointer(),
             atomic_memory_order::SEQ_CST,
         );
-        AtomicLoadStoreCodegenTest::atomic_load_tagged::<Object, TaggedObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::AnyTagged(),
-            atomic_memory_order::SEQ_CST,
-        );
+        self.atomic_load_tagged::<Object, TaggedObject>(MachineType::AnyTagged(), atomic_memory_order::SEQ_CST);
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_seq_cst_load_tagged_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SeqCstLoadTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 262)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 262), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 262), UniquePtrAtomicLoadStoreCodegenTestSeqCstLoadTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstLoadTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest>::new_atomic_load_store_codegen_test_seq_cst_load_tagged_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"SeqCstLoadTagged".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 262)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 262), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 262), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstLoadTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest>::new_atomic_load_store_codegen_test_seq_cst_load_tagged_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -1129,15 +910,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_LOAD_TAGGED_TEST_VTABLE: rt::C
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestSeqCstLoadTaggedTestVtable {
-        destroy: AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestSeqCstLoadTaggedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1149,24 +933,24 @@ pub struct AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestReleaseStoreIntegerTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             let mut buffer = rt::room!([i8; 1]);
             buffer[0] = -1;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Int8()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Int8().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1174,33 +958,17 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Int8().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::int8_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_i8_i8(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1209,17 +977,14 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
             buffer[0] = 255;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Uint8()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Uint8().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1227,33 +992,17 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint8().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::uint8_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_u8_u8(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1262,17 +1011,14 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
             buffer[0] = -1;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Int16()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Int16().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1280,33 +1026,17 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Int16().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::int16_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_i16(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1315,17 +1045,14 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
             buffer[0] = 65535;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Uint16()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Uint16().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1333,33 +1060,17 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint16().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::uint16_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_11(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1368,17 +1079,14 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
             buffer[0] = -1;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Int32()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Int32().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1386,33 +1094,17 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Int32().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::int32_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_i32(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1421,17 +1113,14 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
             buffer[0] = u32::MAX;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Uint32()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Uint32().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1439,115 +1128,77 @@ impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint32().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::uint32_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_10(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
-        {
-            let mut buffer = rt::room!([usize; 1]);
-            buffer[0] = usize::MAX;
-            rt::object!(
-                m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    MachineType::Uint64()
-                )
-            );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
-            let params = AtomicStoreParameters::new(
-                MachineType::Uint64().representation(),
-                WriteBarrierKind::NoWriteBarrier,
-                atomic_memory_order::ACQ_REL,
-                MemoryAccessKind::Normal,
-            );
-            if MachineType::Uint64().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
-            } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
-            }
-            let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
-            let range = ValueHelper::uint64_vector();
-            for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
-                rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_usize(i, buffer[0]);
-                rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
-            }
+        let mut buffer = rt::room!([usize; 1]);
+        buffer[0] = usize::MAX;
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
+                TestWithIsolate::i_isolate(self),
+                self.zone(),
+                MachineType::Uint64()
+            )
+        );
+        let value = m.parameter(0);
+        let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+        let index = m.base_raw_machine_assembler.int_ptr_constant(0);
+        let params = AtomicStoreParameters::new(
+            MachineType::Uint64().representation(),
+            WriteBarrierKind::NoWriteBarrier,
+            atomic_memory_order::ACQ_REL,
+            MemoryAccessKind::Normal,
+        );
+        if MachineType::Uint64().MemSize() == 8 {
+            m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
+        } else {
+            m.base_raw_machine_assembler.atomic_store(params, base, index, value);
+        }
+        let ok: i32 = 0x29000;
+        m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
+        let range = ValueHelper::uint64_vector();
+        for i in rt::values(range.begin(), range.end()) {
+            let _cmp = ok == m.call(i);
+            rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
+            let _cmp = i == buffer[0];
+            rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
         }
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_release_store_integer_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReleaseStoreInteger".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 298)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 298), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 298), UniquePtrAtomicLoadStoreCodegenTestReleaseStoreIntegerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestReleaseStoreIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestReleaseStoreIntegerTest>::new_atomic_load_store_codegen_test_release_store_integer_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReleaseStoreInteger".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 298)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 298), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 298), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestReleaseStoreIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestReleaseStoreIntegerTest>::new_atomic_load_store_codegen_test_release_store_integer_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestReleaseStoreIntegerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -1569,15 +1220,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_INTEGER_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestReleaseStoreIntegerTestVtable {
-        destroy: AtomicLoadStoreCodegenTestReleaseStoreIntegerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestReleaseStoreIntegerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestReleaseStoreIntegerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1589,24 +1243,24 @@ pub struct AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
-    pub unsafe fn test_body(this: *mut Self) {
+    pub unsafe fn test_body(&self) {
         {
             let mut buffer = rt::room!([i8; 1]);
             buffer[0] = -1;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Int8()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Int8().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1614,33 +1268,17 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Int8().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::int8_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_i8_i8(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1649,17 +1287,14 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
             buffer[0] = 255;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Uint8()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Uint8().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1667,33 +1302,17 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint8().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::uint8_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_u8_u8(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1702,17 +1321,14 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
             buffer[0] = -1;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Int16()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Int16().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1720,33 +1336,17 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Int16().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::int16_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_i16(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1755,17 +1355,14 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
             buffer[0] = 65535;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Uint16()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Uint16().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1773,33 +1370,17 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint16().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::uint16_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_11(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1808,17 +1389,14 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
             buffer[0] = -1;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Int32()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Int32().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1826,33 +1404,17 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Int32().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::int32_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_i32(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
@@ -1861,17 +1423,14 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
             buffer[0] = u32::MAX;
             rt::object!(
                 m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    TestWithIsolate::i_isolate(self),
+                    self.zone(),
                     MachineType::Uint32()
                 )
             );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
+            let value = m.parameter(0);
+            let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+            let index = m.base_raw_machine_assembler.int_ptr_constant(0);
             let params = AtomicStoreParameters::new(
                 MachineType::Uint32().representation(),
                 WriteBarrierKind::NoWriteBarrier,
@@ -1879,115 +1438,77 @@ impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
                 MemoryAccessKind::Normal,
             );
             if MachineType::Uint32().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
+                m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
             } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
+                m.base_raw_machine_assembler.atomic_store(params, base, index, value);
             }
             let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
+            m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
             let range = ValueHelper::uint32_vector();
             for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
+                let _cmp = ok == m.call(i);
                 rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_10(i, buffer[0]);
+                let _cmp = i == buffer[0];
                 rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
             }
         }
-        {
-            let mut buffer = rt::room!([usize; 1]);
-            buffer[0] = usize::MAX;
-            rt::object!(
-                m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
-                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    MachineType::Uint64()
-                )
-            );
-            let value = BufferedRawMachineAssemblerTester::parameter(m, 0);
-            let base = RawMachineAssembler::pointer_constant(
-                &raw mut (*m).base.base_raw_machine_assembler,
-                &raw mut buffer[0] as *mut rt::c_void,
-            );
-            let index = RawMachineAssembler::int_ptr_constant(&raw mut (*m).base.base_raw_machine_assembler, 0);
-            let params = AtomicStoreParameters::new(
-                MachineType::Uint64().representation(),
-                WriteBarrierKind::NoWriteBarrier,
-                atomic_memory_order::SEQ_CST,
-                MemoryAccessKind::Normal,
-            );
-            if MachineType::Uint64().MemSize() == 8 {
-                RawMachineAssembler::atomic_store64(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                    ptr::null_mut(),
-                );
-            } else {
-                RawMachineAssembler::atomic_store(
-                    &raw mut (*m).base.base_raw_machine_assembler,
-                    params,
-                    base,
-                    index,
-                    value,
-                );
-            }
-            let ok: i32 = 0x29000;
-            BufferedRawMachineAssemblerTester::<i32>::return_i32(
-                m,
-                RawMachineAssembler::int32_constant(&raw mut (*m).base.base_raw_machine_assembler, ok),
-            );
-            let range = ValueHelper::uint64_vector();
-            for i in rt::values(range.begin(), range.end()) {
-                let _cmp = cmp_eq_impl_i32(ok, BufferedRawMachineAssemblerTester::<i32>::call(m, i));
-                rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
-                let _cmp = cmp_eq_impl_usize(i, buffer[0]);
-                rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
-            }
+        let mut buffer = rt::room!([usize; 1]);
+        buffer[0] = usize::MAX;
+        rt::object!(
+            m = BufferedRawMachineAssemblerTester::<i32>::construct_with_arg(
+                TestWithIsolate::i_isolate(self),
+                self.zone(),
+                MachineType::Uint64()
+            )
+        );
+        let value = m.parameter(0);
+        let base = m.base_raw_machine_assembler.pointer_constant(buffer[0].p().cast());
+        let index = m.base_raw_machine_assembler.int_ptr_constant(0);
+        let params = AtomicStoreParameters::new(
+            MachineType::Uint64().representation(),
+            WriteBarrierKind::NoWriteBarrier,
+            atomic_memory_order::SEQ_CST,
+            MemoryAccessKind::Normal,
+        );
+        if MachineType::Uint64().MemSize() == 8 {
+            m.base_raw_machine_assembler.atomic_store64(params, base, index, value, Ptr::null());
+        } else {
+            m.base_raw_machine_assembler.atomic_store(params, base, index, value);
+        }
+        let ok: i32 = 0x29000;
+        m.return_i32(m.base_raw_machine_assembler.int32_constant(ok));
+        let range = ValueHelper::uint64_vector();
+        for i in rt::values(range.begin(), range.end()) {
+            let _cmp = ok == m.call(i);
+            rt::check!(_cmp, v8_fatal, c"OK == m.Call(i)");
+            let _cmp = i == buffer[0];
+            rt::check!(_cmp, v8_fatal, c"i == buffer[0]");
         }
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_seq_cst_store_integer_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SeqCstStoreInteger".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 317)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 317), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 317), UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreIntegerTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest>::new_atomic_load_store_codegen_test_seq_cst_store_integer_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"SeqCstStoreInteger".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 317)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 317), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 317), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreIntegerTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest>::new_atomic_load_store_codegen_test_seq_cst_store_integer_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -2009,15 +1530,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_INTEGER_TEST_VTABLE: rt:
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestSeqCstStoreIntegerTestVtable {
-        destroy: AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestSeqCstStoreIntegerTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2029,49 +1553,42 @@ pub struct AtomicLoadStoreCodegenTestReleaseStoreTaggedTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestReleaseStoreTaggedTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestReleaseStoreTaggedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::atomic_store_tagged::<Smi, TaggedSmi>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::TaggedSigned(),
-            atomic_memory_order::ACQ_REL,
-        );
-        AtomicLoadStoreCodegenTest::atomic_store_tagged::<HeapObject, TaggedHeapObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
+    pub unsafe fn test_body(&self) {
+        self.atomic_store_tagged::<Smi, TaggedSmi>(MachineType::TaggedSigned(), atomic_memory_order::ACQ_REL);
+        self.atomic_store_tagged::<HeapObject, TaggedHeapObject>(
             MachineType::TaggedPointer(),
             atomic_memory_order::ACQ_REL,
         );
-        AtomicLoadStoreCodegenTest::atomic_store_tagged::<Object, TaggedObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::AnyTagged(),
-            atomic_memory_order::ACQ_REL,
-        );
+        self.atomic_store_tagged::<Object, TaggedObject>(MachineType::AnyTagged(), atomic_memory_order::ACQ_REL);
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_release_store_tagged_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"ReleaseStoreTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 336)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 336), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 336), UniquePtrAtomicLoadStoreCodegenTestReleaseStoreTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestReleaseStoreTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestReleaseStoreTaggedTest>::new_atomic_load_store_codegen_test_release_store_tagged_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"ReleaseStoreTagged".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 336)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 336), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 336), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestReleaseStoreTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestReleaseStoreTaggedTest>::new_atomic_load_store_codegen_test_release_store_tagged_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestReleaseStoreTaggedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -2093,15 +1610,18 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_RELEASE_STORE_TAGGED_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestReleaseStoreTaggedTestVtable {
-        destroy: AtomicLoadStoreCodegenTestReleaseStoreTaggedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestReleaseStoreTaggedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestReleaseStoreTaggedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -2113,49 +1633,42 @@ pub struct AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest {
 }
 
 #[cfg(feature = "unittests")]
+rt::derives!(AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest, base: AtomicLoadStoreCodegenTest);
+
+#[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::atomic_store_tagged::<Smi, TaggedSmi>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::TaggedSigned(),
-            atomic_memory_order::SEQ_CST,
-        );
-        AtomicLoadStoreCodegenTest::atomic_store_tagged::<HeapObject, TaggedHeapObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
+    pub unsafe fn test_body(&self) {
+        self.atomic_store_tagged::<Smi, TaggedSmi>(MachineType::TaggedSigned(), atomic_memory_order::SEQ_CST);
+        self.atomic_store_tagged::<HeapObject, TaggedHeapObject>(
             MachineType::TaggedPointer(),
             atomic_memory_order::SEQ_CST,
         );
-        AtomicLoadStoreCodegenTest::atomic_store_tagged::<Object, TaggedObject>(
-            this as *mut AtomicLoadStoreCodegenTest,
-            MachineType::AnyTagged(),
-            atomic_memory_order::SEQ_CST,
-        );
+        self.atomic_store_tagged::<Object, TaggedObject>(MachineType::AnyTagged(), atomic_memory_order::SEQ_CST);
     }
 }
 
 #[cfg(feature = "unittests")]
-pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_TEST_INFO: rt::Late<*mut TestInfo> =
+pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> =
     rt::Late::zeroed();
 
 #[cfg(feature = "unittests")]
 pub unsafe fn start_atomic_load_store_codegen_test_seq_cst_store_tagged_test_test_info() {
-    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_TEST_INFO.start() = {
-        make_and_register_test_info(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".as_ptr(), rt::zeroed!(allocator<i8>))).0, c"SeqCstStoreTagged".as_ptr(), ptr::null(), ptr::null(), &mut rt::scoped(CodeLocation::new(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>))).0, 345)).0, get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 345), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".as_ptr(), 345), UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreTaggedTest::release(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest>::new_atomic_load_store_codegen_test_seq_cst_store_tagged_test())).0) as *mut TestFactoryBase)
+    *ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_TEST_INFO.start().m() = {
+        make_and_register_test_info(Ptr::to(&mut rt::scoped(string::with_value(c"AtomicLoadStoreCodegenTest".p(), rt::zeroed!(allocator<i8>))).0), c"SeqCstStoreTagged".p(), Ptr::null(), Ptr::null(), Ptr::to(&mut rt::scoped(CodeLocation::new(Ptr::to(&mut rt::scoped(string::with_value(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), rt::zeroed!(allocator<i8>))).0), 345)).0), get_type_id_atomic_load_store_codegen_test(), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_set_up_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 345), SuiteApiResolver::<AtomicLoadStoreCodegenTest>::get_tear_down_case_or_suite(c"../../test/unittests/compiler/atomic-load-store-codegen-unittest.cc".p(), 345), Ptr::to(&mut rt::scoped(make_unique::<_, UniquePtrAtomicLoadStoreCodegenTestSeqCstStoreTaggedTest>(TestFactoryImpl::<AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest>::new_atomic_load_store_codegen_test_seq_cst_store_tagged_test())).0).release().cast())
     };
 }
 
 #[cfg(feature = "unittests")]
 impl AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::construct(this as *mut AtomicLoadStoreCodegenTest);
-        *(this as *mut *const rt::Table) = rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        AtomicLoadStoreCodegenTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() =
+            Ptr::new(rt::table!(ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        AtomicLoadStoreCodegenTest::destroy(this as *mut AtomicLoadStoreCodegenTest);
-    }
+    pub unsafe fn destroy(&self) { AtomicLoadStoreCodegenTest::destroy(self); }
 }
 
 #[cfg(feature = "unittests")]
@@ -2177,14 +1690,17 @@ pub static ATOMIC_LOAD_STORE_CODEGEN_TEST_SEQ_CST_STORE_TAGGED_TEST_VTABLE: rt::
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: AtomicLoadStoreCodegenTestSeqCstStoreTaggedTestVtable {
-        destroy: AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: AtomicLoadStoreCodegenTestSeqCstStoreTaggedTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

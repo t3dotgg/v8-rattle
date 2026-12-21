@@ -14,21 +14,22 @@ use crate::lib::string::string;
 use crate::src::base::strong_alias::SharedFlag;
 use crate::src::common::globals::{TAGGED_SIZE, UINT32_SIZE};
 use crate::src::flags::flags::V8_FLAGS;
-use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType, StructTypeBase};
+use crate::src::wasm::struct_types::{BuilderImpl, ComputeOffsets, StructType};
 use crate::src::wasm::value_type::{ValueType, WASM_F64, WASM_I16, WASM_I32, WASM_I64, WASM_I8};
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::get_type_id_struct_types_test;
 use crate::test_::unittests::test_utils::TestWithZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
-    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp,
+    AssertHelper, EqHelper, Test, TestInfo, TestSetupShouldBeSpelledSetUp, expect_eq_3,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResultType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::make_and_register_test_info;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -36,15 +37,17 @@ pub struct StructTypesTest {
     pub base: TestWithZone,
 }
 
+rt::derives!(StructTypesTest, base: TestWithZone);
+
 impl StructTypesTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        TestWithZone::construct(this as *mut TestWithZone);
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        TestWithZone::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_TYPES_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { TestWithZone::destroy(this as *mut TestWithZone); }
+    pub unsafe fn destroy(&self) { TestWithZone::destroy(self); }
 }
 
 #[repr(C)]
@@ -62,15 +65,18 @@ pub static STRUCT_TYPES_TEST_VTABLE: rt::Const<(rt::VTable<StructTypesTestVtable
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StructTypesTestVtable {
-        destroy: StructTypesTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StructTypesTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
         test_body: |p0| rt::pure_virtual(),
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -80,192 +86,118 @@ pub struct StructTypesTestEmptyTest {
     pub base: StructTypesTest,
 }
 
+rt::derives!(StructTypesTestEmptyTest, base: StructTypesTest);
+
 impl StructTypesTestEmptyTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            false,
-            SharedFlag::new(false),
+    pub unsafe fn test_body(&self) {
+        let builder = BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 0, false, SharedFlag::new(false));
+        let type_ = builder.build(ComputeOffsets::ComputeOffsets);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut type_.total_fields_size()),
+            c"0u",
+            c"type->total_fields_size()",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            18
         );
-        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"type->total_fields_size()".as_ptr(),
-                &0,
-                &StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        18,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            false,
-            SharedFlag::new(true),
+        BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 0, false, SharedFlag::new(true));
+        let shared_type = builder.build(ComputeOffsets::ComputeOffsets);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut shared_type.total_fields_size()),
+            c"0u",
+            c"shared_type->total_fields_size()",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            23
         );
-        let shared_type =
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"shared_type->total_fields_size()".as_ptr(),
-                &0,
-                &StructTypeBase::total_fields_size(shared_type as *const StructTypeBase),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        23,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut desc_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            0,
-            true,
-            SharedFlag::new(false),
-        );
-        let desc_type =
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut desc_builder, ComputeOffsets::ComputeOffsets);
+        let desc_builder =
+            BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 0, true, SharedFlag::new(false));
+        let desc_type = desc_builder.build(ComputeOffsets::ComputeOffsets);
         if V8_FLAGS.wasm_merged_descriptors.to_value() {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"desc_type->total_fields_size()".as_ptr(),
-                    &0,
-                    &StructTypeBase::total_fields_size(desc_type as *const StructTypeBase),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"0u".p(), c"desc_type->total_fields_size()".p(), Ptr::to(&mut 0), Ptr::to(&mut desc_type.total_fields_size())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                        29,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            29,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         } else {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"uint32_t{kTaggedSize}".as_ptr(),
-                    c"desc_type->total_fields_size()".as_ptr(),
-                    &(TAGGED_SIZE as u32),
-                    &StructTypeBase::total_fields_size(desc_type as *const StructTypeBase),
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"uint32_t{kTaggedSize}".p(), c"desc_type->total_fields_size()".p(), Ptr::to(&mut (TAGGED_SIZE as u32)), Ptr::to(&mut desc_type.total_fields_size())));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                        31,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            31,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
     }
 }
 
-pub static TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_test_info() {
-    *TEST_INFO.start() = {
+    *TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Empty".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StructTypesTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Empty".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    15,
                 ))
                 .0,
-                15,
-            ))
-            .0,
+            ),
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 15,
             ),
             SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 15,
             ),
-            UniquePtrStructTypesTestEmptyTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStructTypesTestEmptyTest>(TestFactoryImpl::<
                     StructTypesTestEmptyTest,
                 >::new_struct_types_test_empty_test(
                 )))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StructTypesTestEmptyTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_EMPTY_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        StructTypesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_TYPES_TEST_EMPTY_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { StructTypesTest::destroy(this as *mut StructTypesTest); }
+    pub unsafe fn destroy(&self) { StructTypesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -284,15 +216,18 @@ pub static STRUCT_TYPES_TEST_EMPTY_TEST_VTABLE: rt::Const<(rt::VTable<StructType
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StructTypesTestEmptyTestVtable {
-            destroy: StructTypesTestEmptyTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StructTypesTestEmptyTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: StructTypesTestEmptyTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -302,240 +237,134 @@ pub struct StructTypesTestOneFieldTest {
     pub base: StructTypesTest,
 }
 
+rt::derives!(StructTypesTestOneFieldTest, base: StructTypesTest);
+
 impl StructTypesTestOneFieldTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            1,
-            false,
-            SharedFlag::new(false),
-        );
-        BuilderImpl::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
-        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
+    pub unsafe fn test_body(&self) {
+        let builder = BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 1, false, SharedFlag::new(false));
+        builder.add_field(WASM_I32.to_value_type(), true, 0);
+        let type_ = builder.build(ComputeOffsets::ComputeOffsets);
         let expected = UINT32_SIZE.max(TAGGED_SIZE) as u32;
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"expected".as_ptr(),
-                c"type->total_fields_size()".as_ptr(),
-                &raw const expected,
-                &StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        40,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"type->field_offset(0)".as_ptr(),
-                &0,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        41,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        let mut desc_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            1,
-            true,
-            SharedFlag::new(false),
+        expect_eq_3!(
+            expected.p(),
+            Ptr::to(&mut type_.total_fields_size()),
+            c"expected",
+            c"type->total_fields_size()",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            40
         );
-        BuilderImpl::add_field(&raw mut desc_builder, WASM_I32.to_value_type(), true, 0);
-        let desc_type =
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut desc_builder, ComputeOffsets::ComputeOffsets);
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut type_.field_offset(0)),
+            c"0u",
+            c"type->field_offset(0)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            41
+        );
+        let desc_builder =
+            BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 1, true, SharedFlag::new(false));
+        desc_builder.add_field(WASM_I32.to_value_type(), true, 0);
+        let desc_type = desc_builder.build(ComputeOffsets::ComputeOffsets);
         if V8_FLAGS.wasm_merged_descriptors.to_value() {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"expected".as_ptr(),
-                    c"desc_type->total_fields_size()".as_ptr(),
-                    &raw const expected,
-                    &StructTypeBase::total_fields_size(desc_type as *const StructTypeBase),
+            expect_eq_3!(
+                expected.p(),
+                Ptr::to(&mut desc_type.total_fields_size()),
+                c"expected",
+                c"desc_type->total_fields_size()",
+                c"../../test/unittests/wasm/struct-types-unittest.cc",
+                48
+            );
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"0u".p(), c"desc_type->field_offset(0)".p(), Ptr::to(&mut 0), Ptr::to(&mut desc_type.field_offset(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                        49,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            48,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"0u".as_ptr(),
-                    c"desc_type->field_offset(0)".as_ptr(),
-                    &0,
-                    &StructTypeBase::field_offset(desc_type as *const StructTypeBase, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            49,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         } else {
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"uint32_t{kTaggedSize + std::max(kUInt32Size, kTaggedSize)}".as_ptr(),
-                    c"desc_type->total_fields_size()".as_ptr(),
-                    &(TAGGED_SIZE.wrapping_add(UINT32_SIZE.max(TAGGED_SIZE)) as u32),
-                    &StructTypeBase::total_fields_size(desc_type as *const StructTypeBase),
+            expect_eq_3!(
+                Ptr::to(&mut (TAGGED_SIZE.wrapping_add(UINT32_SIZE.max(TAGGED_SIZE)) as u32)),
+                Ptr::to(&mut desc_type.total_fields_size()),
+                c"uint32_t{kTaggedSize + std::max(kUInt32Size, kTaggedSize)}",
+                c"desc_type->total_fields_size()",
+                c"../../test/unittests/wasm/struct-types-unittest.cc",
+                52
+            );
+            rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"uint32_t{kTaggedSize}".p(), c"desc_type->field_offset(0)".p(), Ptr::to(&mut (TAGGED_SIZE as u32)), Ptr::to(&mut desc_type.field_offset(0))));
+            if !gtest_ar.to_bool() {
+                rt::object!(t = Message::construct());
+                rt::object!(
+                    t_2 = AssertHelper::construct(
+                        TestPartResultType::NonFatalFailure,
+                        c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                        53,
+                        gtest_ar.failure_message()
+                    )
                 );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            52,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
-            }
-            {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"uint32_t{kTaggedSize}".as_ptr(),
-                    c"desc_type->field_offset(0)".as_ptr(),
-                    &(TAGGED_SIZE as u32),
-                    &StructTypeBase::field_offset(desc_type as *const StructTypeBase, 0),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
-                            TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                            53,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
-                }
+                t_2.assign(t);
             }
         }
     }
 }
 
-pub static STRUCT_TYPES_TEST_ONE_FIELD_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRUCT_TYPES_TEST_ONE_FIELD_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_struct_types_test_one_field_test_test_info() {
-    *STRUCT_TYPES_TEST_ONE_FIELD_TEST_TEST_INFO.start() = {
+    *STRUCT_TYPES_TEST_ONE_FIELD_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"OneField".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StructTypesTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"OneField".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    35,
                 ))
                 .0,
-                35,
-            ))
-            .0,
+            ),
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 35,
             ),
             SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 35,
             ),
-            UniquePtrStructTypesTestOneFieldTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStructTypesTestOneFieldTest>(
                     TestFactoryImpl::<StructTypesTestOneFieldTest>::new_struct_types_test_one_field_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StructTypesTestOneFieldTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_ONE_FIELD_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        StructTypesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_TYPES_TEST_ONE_FIELD_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { StructTypesTest::destroy(this as *mut StructTypesTest); }
+    pub unsafe fn destroy(&self) { StructTypesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -554,15 +383,18 @@ pub static STRUCT_TYPES_TEST_ONE_FIELD_TEST_VTABLE: rt::Const<(rt::VTable<Struct
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StructTypesTestOneFieldTestVtable {
-            destroy: StructTypesTestOneFieldTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StructTypesTestOneFieldTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: StructTypesTestOneFieldTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -572,231 +404,125 @@ pub struct StructTypesTestPackingTest {
     pub base: StructTypesTest,
 }
 
+rt::derives!(StructTypesTestPackingTest, base: StructTypesTest);
+
 impl StructTypesTestPackingTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            5,
-            false,
-            SharedFlag::new(false),
+    pub unsafe fn test_body(&self) {
+        let builder = BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 5, false, SharedFlag::new(false));
+        builder.add_field(WASM_I64.to_value_type(), true, 0);
+        builder.add_field(WASM_I8.to_value_type(), true, 0);
+        builder.add_field(WASM_I32.to_value_type(), true, 0);
+        builder.add_field(WASM_I16.to_value_type(), true, 0);
+        builder.add_field(WASM_I8.to_value_type(), true, 0);
+        let type_ = builder.build(ComputeOffsets::ComputeOffsets);
+        expect_eq_3!(
+            Ptr::to(&mut 16),
+            Ptr::to(&mut type_.total_fields_size()),
+            c"16u",
+            c"type->total_fields_size()",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            65
         );
-        BuilderImpl::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"type->total_fields_size()".as_ptr(),
-                &16,
-                &StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut type_.field_offset(0)),
+            c"0u",
+            c"type->field_offset(0)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            66
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 8),
+            Ptr::to(&mut type_.field_offset(1)),
+            c"8u",
+            c"type->field_offset(1)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            67
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 12),
+            Ptr::to(&mut type_.field_offset(2)),
+            c"12u",
+            c"type->field_offset(2)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            68
+        );
+        expect_eq_3!(
+            Ptr::to(&mut 10),
+            Ptr::to(&mut type_.field_offset(3)),
+            c"10u",
+            c"type->field_offset(3)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            69
+        );
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"9u".p(), c"type->field_offset(4)".p(), Ptr::to(&mut 9), Ptr::to(&mut type_.field_offset(4))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                    70,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        65,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"type->field_offset(0)".as_ptr(),
-                &0,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        66,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"8u".as_ptr(),
-                c"type->field_offset(1)".as_ptr(),
-                &8,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        67,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"12u".as_ptr(),
-                c"type->field_offset(2)".as_ptr(),
-                &12,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        68,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"10u".as_ptr(),
-                c"type->field_offset(3)".as_ptr(),
-                &10,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 3),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        69,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"9u".as_ptr(),
-                c"type->field_offset(4)".as_ptr(),
-                &9,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 4),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        70,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static STRUCT_TYPES_TEST_PACKING_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRUCT_TYPES_TEST_PACKING_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_struct_types_test_packing_test_test_info() {
-    *STRUCT_TYPES_TEST_PACKING_TEST_TEST_INFO.start() = {
+    *STRUCT_TYPES_TEST_PACKING_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"Packing".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StructTypesTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"Packing".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    57,
                 ))
                 .0,
-                57,
-            ))
-            .0,
+            ),
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 57,
             ),
             SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 57,
             ),
-            UniquePtrStructTypesTestPackingTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStructTypesTestPackingTest>(
                     TestFactoryImpl::<StructTypesTestPackingTest>::new_struct_types_test_packing_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StructTypesTestPackingTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_PACKING_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        StructTypesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_TYPES_TEST_PACKING_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { StructTypesTest::destroy(this as *mut StructTypesTest); }
+    pub unsafe fn destroy(&self) { StructTypesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -815,15 +541,18 @@ pub static STRUCT_TYPES_TEST_PACKING_TEST_VTABLE: rt::Const<(rt::VTable<StructTy
         offset_to_top: 0,
         type_info: ptr::null(),
         slots: StructTypesTestPackingTestVtable {
-            destroy: StructTypesTestPackingTest::destroy,
+            destroy: |p0| unsafe { (*p0).destroy() },
             delete: |p0| unsafe {
-                StructTypesTestPackingTest::destroy(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
+                (*p0).destroy();
+                rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
             },
-            set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-            tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-            test_body: StructTypesTestPackingTest::test_body,
-            setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+            set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+            tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+            test_body: |p0| unsafe { (*p0).test_body() },
+            setup: |p0| unsafe {
+                let p_ = Ptr::new(p0 as *mut Test).setup();
+                p_.raw()
+            },
         },
     },));
 
@@ -833,149 +562,117 @@ pub struct StructTypesTestCopyingOffsetsTest {
     pub base: StructTypesTest,
 }
 
+rt::derives!(StructTypesTestCopyingOffsetsTest, base: StructTypesTest);
+
 impl StructTypesTestCopyingOffsetsTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            5,
-            false,
-            SharedFlag::new(false),
-        );
-        BuilderImpl::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I32.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
-        let mut copy_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            StructTypeBase::field_count(type_ as *const StructTypeBase),
+    pub unsafe fn test_body(&self) {
+        let builder = BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 5, false, SharedFlag::new(false));
+        builder.add_field(WASM_I64.to_value_type(), true, 0);
+        builder.add_field(WASM_I8.to_value_type(), true, 0);
+        builder.add_field(WASM_I32.to_value_type(), true, 0);
+        builder.add_field(WASM_I16.to_value_type(), true, 0);
+        builder.add_field(WASM_I8.to_value_type(), true, 0);
+        let type_ = builder.build(ComputeOffsets::ComputeOffsets);
+        let copy_builder = BuilderImpl::<StructType, ValueType, Zone>::new(
+            self.zone(),
+            type_.field_count(),
             false,
             SharedFlag::new(false),
         );
         let mut i: u32 = 0;
-        while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
-            BuilderImpl::add_field(
-                &raw mut copy_builder,
-                StructType::field(type_, i),
-                StructTypeBase::mutability(type_ as *const StructTypeBase, i),
-                StructTypeBase::field_offset(type_ as *const StructTypeBase, i),
-            );
+        while i < type_.field_count() {
+            copy_builder.add_field(type_.field(i), type_.mutability(i), type_.field_offset(i));
             i += 1;
         }
-        BuilderImpl::set_total_fields_size(
-            &raw mut copy_builder,
-            StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
-        );
-        let copy =
-            BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut copy_builder, ComputeOffsets::ComputeOffsets);
+        copy_builder.set_total_fields_size(type_.total_fields_size());
+        let copy = copy_builder.build(ComputeOffsets::ComputeOffsets);
         let mut i: u32 = 0;
-        while i < StructTypeBase::field_count(type_ as *const StructTypeBase) {
+        while i < type_.field_count() {
             {
-                let mut gtest_ar = rt::room!(AssertionResult);
-                EqHelper::compare_u32(
-                    &raw mut gtest_ar,
-                    c"type->field_offset(i)".as_ptr(),
-                    c"copy->field_offset(i)".as_ptr(),
-                    &StructTypeBase::field_offset(type_ as *const StructTypeBase, i),
-                    &StructTypeBase::field_offset(copy as *const StructTypeBase, i),
-                );
-                let _gtest_ar = rt::guard(&raw mut gtest_ar);
-                if !AssertionResult::to_bool(&raw const gtest_ar) {
-                    {
-                        rt::temp!(t, Message);
-                        rt::temp!(t_2, AssertHelper);
-                        Message::construct(t.p());
-                        let a = t.live() as *const Message;
-                        AssertHelper::construct(
-                            t_2.p(),
+                rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"type->field_offset(i)".p(), c"copy->field_offset(i)".p(), Ptr::to(&mut type_.field_offset(i)), Ptr::to(&mut copy.field_offset(i))));
+                if !gtest_ar.to_bool() {
+                    rt::object!(t = Message::construct());
+                    rt::object!(
+                        t_2 = AssertHelper::construct(
                             TestPartResultType::NonFatalFailure,
-                            c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                            c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                             92,
-                            AssertionResult::failure_message(&raw const gtest_ar),
-                        );
-                        AssertHelper::assign(t_2.live(), a);
-                    }
+                            gtest_ar.failure_message()
+                        )
+                    );
+                    t_2.assign(t);
                 }
             }
             i += 1;
         }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"type->total_fields_size()".as_ptr(),
-                c"copy->total_fields_size()".as_ptr(),
-                &StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
-                &StructTypeBase::total_fields_size(copy as *const StructTypeBase),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"type->total_fields_size()".p(), c"copy->total_fields_size()".p(), Ptr::to(&mut type_.total_fields_size()), Ptr::to(&mut copy.total_fields_size())));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                    94,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        94,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_struct_types_test_copying_offsets_test_test_info() {
-    *STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_TEST_INFO.start() = {
+    *STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"CopyingOffsets".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StructTypesTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"CopyingOffsets".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    73,
                 ))
                 .0,
-                73,
-            ))
-            .0,
+            ),
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 73,
             ),
             SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 73,
             ),
-            UniquePtrStructTypesTestCopyingOffsetsTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStructTypesTestCopyingOffsetsTest>(
                     TestFactoryImpl::<StructTypesTestCopyingOffsetsTest>::new_struct_types_test_copying_offsets_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StructTypesTestCopyingOffsetsTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        StructTypesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { StructTypesTest::destroy(this as *mut StructTypesTest); }
+    pub unsafe fn destroy(&self) { StructTypesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -995,15 +692,18 @@ pub static STRUCT_TYPES_TEST_COPYING_OFFSETS_TEST_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StructTypesTestCopyingOffsetsTestVtable {
-        destroy: StructTypesTestCopyingOffsetsTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StructTypesTestCopyingOffsetsTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StructTypesTestCopyingOffsetsTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));
 
@@ -1013,206 +713,119 @@ pub struct StructTypesTestSharedStructTest {
     pub base: StructTypesTest,
 }
 
+rt::derives!(StructTypesTestSharedStructTest, base: StructTypesTest);
+
 impl StructTypesTestSharedStructTest {
-    pub unsafe fn test_body(this: *mut Self) {
-        let mut builder = BuilderImpl::<StructType, ValueType, Zone>::new(
-            TestWithZone::zone(this as *mut TestWithZone),
-            4,
-            false,
-            SharedFlag::new(true),
+    pub unsafe fn test_body(&self) {
+        let builder = BuilderImpl::<StructType, ValueType, Zone>::new(self.zone(), 4, false, SharedFlag::new(true));
+        builder.add_field(WASM_I8.to_value_type(), true, 0);
+        builder.add_field(WASM_I64.to_value_type(), true, 0);
+        builder.add_field(WASM_I16.to_value_type(), true, 0);
+        builder.add_field(WASM_F64.to_value_type(), true, 0);
+        let type_ = builder.build(ComputeOffsets::ComputeOffsets);
+        expect_eq_3!(
+            Ptr::to(&mut 24),
+            Ptr::to(&mut type_.total_fields_size()),
+            c"24u",
+            c"type->total_fields_size()",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            104
         );
-        BuilderImpl::add_field(&raw mut builder, WASM_I8.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I64.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_I16.to_value_type(), true, 0);
-        BuilderImpl::add_field(&raw mut builder, WASM_F64.to_value_type(), true, 0);
-        let type_ = BuilderImpl::<StructType, ValueType, Zone>::build(&raw mut builder, ComputeOffsets::ComputeOffsets);
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"24u".as_ptr(),
-                c"type->total_fields_size()".as_ptr(),
-                &24,
-                &StructTypeBase::total_fields_size(type_ as *const StructTypeBase),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        104,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"0u".as_ptr(),
-                c"type->field_offset(0)".as_ptr(),
-                &0,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 0),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        105,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            Ptr::to(&mut 0),
+            Ptr::to(&mut type_.field_offset(0)),
+            c"0u",
+            c"type->field_offset(0)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            105
+        );
         // i64 is 8-Byte-aligned in shared structs.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"8u".as_ptr(),
-                c"type->field_offset(1)".as_ptr(),
-                &8,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 1),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        107,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            Ptr::to(&mut 8),
+            Ptr::to(&mut type_.field_offset(1)),
+            c"8u",
+            c"type->field_offset(1)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            107
+        );
         // The i16 uses the gap caused by the i64 alignment.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"2u".as_ptr(),
-                c"type->field_offset(2)".as_ptr(),
-                &2,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 2),
-            );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        109,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
-        }
+        expect_eq_3!(
+            Ptr::to(&mut 2),
+            Ptr::to(&mut type_.field_offset(2)),
+            c"2u",
+            c"type->field_offset(2)",
+            c"../../test/unittests/wasm/struct-types-unittest.cc",
+            109
+        );
         // f64 also uses 8-Byte-alignment.
-        {
-            let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::compare_u32(
-                &raw mut gtest_ar,
-                c"16u".as_ptr(),
-                c"type->field_offset(3)".as_ptr(),
-                &16,
-                &StructTypeBase::field_offset(type_ as *const StructTypeBase, 3),
+        rt::object!(AssertionResult, mut gtest_ar = EqHelper::compare_u32(c"16u".p(), c"type->field_offset(3)".p(), Ptr::to(&mut 16), Ptr::to(&mut type_.field_offset(3))));
+        if !gtest_ar.to_bool() {
+            rt::object!(t = Message::construct());
+            rt::object!(
+                t_2 = AssertHelper::construct(
+                    TestPartResultType::NonFatalFailure,
+                    c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                    111,
+                    gtest_ar.failure_message()
+                )
             );
-            let _gtest_ar = rt::guard(&raw mut gtest_ar);
-            if !AssertionResult::to_bool(&raw const gtest_ar) {
-                {
-                    rt::temp!(t, Message);
-                    rt::temp!(t_2, AssertHelper);
-                    Message::construct(t.p());
-                    let a = t.live() as *const Message;
-                    AssertHelper::construct(
-                        t_2.p(),
-                        TestPartResultType::NonFatalFailure,
-                        c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                        111,
-                        AssertionResult::failure_message(&raw const gtest_ar),
-                    );
-                    AssertHelper::assign(t_2.live(), a);
-                }
-            }
+            t_2.assign(t);
         }
     }
 }
 
-pub static STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_TEST_INFO: rt::Late<*mut TestInfo> = rt::Late::zeroed();
+pub static STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_TEST_INFO: rt::Late<Ptr<TestInfo>> = rt::Late::zeroed();
 
 pub unsafe fn start_struct_types_test_shared_struct_test_test_info() {
-    *STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_TEST_INFO.start() = {
+    *STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_TEST_INFO.start().m() = {
         make_and_register_test_info(
-            &mut rt::scoped(string::with_value(c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>))).0,
-            c"SharedStruct".as_ptr(),
-            ptr::null(),
-            ptr::null(),
-            &mut rt::scoped(CodeLocation::new(
-                &mut rt::scoped(string::with_value(
-                    c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
+            Ptr::to(&mut rt::scoped(string::with_value(c"StructTypesTest".p(), rt::zeroed!(allocator<i8>))).0),
+            c"SharedStruct".p(),
+            Ptr::null(),
+            Ptr::null(),
+            Ptr::to(
+                &mut rt::scoped(CodeLocation::new(
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(
+                            c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
+                            rt::zeroed!(allocator<i8>),
+                        ))
+                        .0,
+                    ),
+                    97,
                 ))
                 .0,
-                97,
-            ))
-            .0,
+            ),
             get_type_id_struct_types_test(),
             SuiteApiResolver::<StructTypesTest>::get_set_up_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 97,
             ),
             SuiteApiResolver::<StructTypesTest>::get_tear_down_case_or_suite(
-                c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
+                c"../../test/unittests/wasm/struct-types-unittest.cc".p(),
                 97,
             ),
-            UniquePtrStructTypesTestSharedStructTest::release(
+            Ptr::to(
                 &mut rt::scoped(make_unique::<_, UniquePtrStructTypesTestSharedStructTest>(
                     TestFactoryImpl::<StructTypesTestSharedStructTest>::new_struct_types_test_shared_struct_test(),
                 ))
                 .0,
-            ) as *mut TestFactoryBase,
+            )
+            .release()
+            .cast(),
         )
     };
 }
 
 impl StructTypesTestSharedStructTest {
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        StructTypesTest::construct(this as *mut StructTypesTest);
-        *(this as *mut *const rt::Table) = rt::table!(STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_VTABLE);
+    pub unsafe fn construct(&self) {
+        StructTypesTest::construct(self);
+        *self.p().cast::<Ptr<rt::Table>>().m() = Ptr::new(rt::table!(STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_VTABLE));
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) { StructTypesTest::destroy(this as *mut StructTypesTest); }
+    pub unsafe fn destroy(&self) { StructTypesTest::destroy(self); }
 }
 
 #[repr(C)]
@@ -1232,14 +845,17 @@ pub static STRUCT_TYPES_TEST_SHARED_STRUCT_TEST_VTABLE: rt::Const<
     offset_to_top: 0,
     type_info: ptr::null(),
     slots: StructTypesTestSharedStructTestVtable {
-        destroy: StructTypesTestSharedStructTest::destroy,
+        destroy: |p0| unsafe { (*p0).destroy() },
         delete: |p0| unsafe {
-            StructTypesTestSharedStructTest::destroy(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+            (*p0).destroy();
+            rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
         },
-        set_up: |p0| unsafe { Test::set_up(p0 as *mut Test) },
-        tear_down: |p0| unsafe { Test::tear_down(p0 as *mut Test) },
-        test_body: StructTypesTestSharedStructTest::test_body,
-        setup: |p0| unsafe { Test::setup(p0 as *mut Test) },
+        set_up: |p0| unsafe { Ptr::new(p0 as *mut Test).set_up() },
+        tear_down: |p0| unsafe { Ptr::new(p0 as *mut Test).tear_down() },
+        test_body: |p0| unsafe { (*p0).test_body() },
+        setup: |p0| unsafe {
+            let p_ = Ptr::new(p0 as *mut Test).setup();
+            p_.raw()
+        },
     },
 },));

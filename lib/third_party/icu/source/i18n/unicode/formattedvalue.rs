@@ -7,6 +7,7 @@ use crate::imports::{dispose_20, formatted_value_vtable};
 use crate::lib::third_party::icu::source::common::unicode::appendable::Appendable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
+use rt::{Place as _, Ptr, Text as _};
 
 // \file
 // \brief C++ API: Abstract operations for localized strings.
@@ -45,7 +46,7 @@ impl ConstrainedFieldPosition {
     /// @return The field category saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn get_category(this: *const Self) -> i32 { (*this).f_category }
+    pub unsafe fn get_category(&self) -> i32 { self.f_category }
 
     /// Gets the field for the current position.
     ///
@@ -55,7 +56,7 @@ impl ConstrainedFieldPosition {
     /// @return The field saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn get_field(this: *const Self) -> i32 { (*this).f_field }
+    pub unsafe fn get_field(&self) -> i32 { self.f_field }
 
     /// Gets the INCLUSIVE start index for the current position.
     ///
@@ -64,7 +65,7 @@ impl ConstrainedFieldPosition {
     /// @return The start index saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn get_start(this: *const Self) -> i32 { (*this).f_start }
+    pub unsafe fn get_start(&self) -> i32 { self.f_start }
 
     /// Gets the EXCLUSIVE end index stored for the current position.
     ///
@@ -73,7 +74,7 @@ impl ConstrainedFieldPosition {
     /// @return The end index saved in the instance.
     /// @stable ICU 64
     #[inline]
-    pub unsafe fn get_limit(this: *const Self) -> i32 { (*this).f_limit }
+    pub unsafe fn get_limit(&self) -> i32 { self.f_limit }
 }
 
 impl rt::Destroy for ConstrainedFieldPosition {
@@ -88,14 +89,12 @@ impl rt::Destroy for ConstrainedFieldPosition {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FormattedValue {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }
 
 impl FormattedValue {
     #[inline]
-    pub unsafe fn new() -> Self {
-        Self { vptr: (formatted_value_vtable.p() as *const usize).add(2) as *const rt::Table }
-    }
+    pub unsafe fn new() -> Self { Self { vptr: formatted_value_vtable.p().cast::<usize>().add(2).cast() } }
 }
 
 #[repr(C)]

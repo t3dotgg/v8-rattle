@@ -5,5 +5,8 @@
 // From src/objects/object-type.cc
 
 use crate::src::base::logging::unreachable;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 pub unsafe fn check_object_type(raw_value: usize, raw_type: usize, raw_location: usize) -> usize { unreachable!() }

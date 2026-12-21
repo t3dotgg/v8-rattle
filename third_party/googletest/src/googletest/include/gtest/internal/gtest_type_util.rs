@@ -34,13 +34,14 @@ use crate::lib::memory::allocator;
 use crate::lib::string::string;
 use crate::lib::vector::vector;
 use crate::test_::unittests::heap::cppgc::minor_gc_unittest::{Large, Small};
+use rt::{Place as _, Ptr, Text as _};
 
 /// get_type_name<T>() returns a human-readable name of type T if and only if
 /// RTTI is enabled, otherwise it returns a dummy type name.
 /// NB: This function is also used in Google Mock, so don't move it inside of
 /// the typed-test-only section below.
-pub unsafe fn get_type_name(ret: *mut string) {
-    *ret = string::with_value(c"<type>".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn get_type_name(ret: Ptr<string>) {
+    *ret.m() = string::with_value(c"<type>".p(), rt::zeroed!(allocator<i8>));
 }
 
 /// The template "selector" struct TemplateSel<Tmpl> is used to

@@ -23,7 +23,6 @@
 // From third_party/icu/source/i18n/unicode/numfmt.h
 
 use crate::lib::third_party::icu::source::common::unicode::parsepos::ParsePosition;
-use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::{UDisplayContext, UDisplayContextType};
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::UErrorCode;
@@ -33,6 +32,9 @@ use crate::lib::third_party::icu::source::i18n::unicode::fmtable::Formattable;
 use crate::lib::third_party::icu::source::i18n::unicode::format::Format;
 use crate::lib::third_party::icu::source::i18n::unicode::fpositer::FieldPositionIterator;
 use crate::opaque::DecimalQuantity;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// <p><strong>IMPORTANT:</strong> New users are strongly encouraged to see if
 /// numberformatter.h fits their use case.  Although not deprecated, this header
@@ -167,6 +169,8 @@ pub struct NumberFormat {
     pub f_capitalization_context: UDisplayContext,
 }
 
+rt::derives!(NumberFormat, base: Format);
+
 /// Rounding mode.
 ///
 /// <p>
@@ -281,7 +285,7 @@ pub struct NumberFormatVtable {
     ) -> *mut UnicodeString,
     pub format_12: unsafe extern "C" fn(
         *const NumberFormat,
-        StringPiece,
+        rt::Words<u64, u64>,
         *mut UnicodeString,
         *mut FieldPositionIterator,
         *mut UErrorCode,

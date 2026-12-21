@@ -5,6 +5,7 @@
 // From third_party/partition_alloc/src/partition_alloc/partition_alloc.h
 
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_root::PartitionRoot;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -14,5 +15,5 @@ pub struct PartitionAllocator {
 
 impl PartitionAllocator {
     #[inline(always)]
-    pub unsafe fn root(this: *mut Self) -> *mut PartitionRoot { &raw mut (*this).partition_root }
+    pub unsafe fn root(&self) -> Ptr<PartitionRoot> { self.partition_root.p() }
 }

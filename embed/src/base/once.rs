@@ -9,16 +9,16 @@ use super::*;
 
 #[inline]
 pub unsafe fn call_once_void(
-    once: *mut atomic<u8, AtomicBaseTrue<u8>>,
+    once: Ptr<atomic<u8, __atomic_base<u8>>>,
     init_func: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-    args: *mut rt::c_void,
+    args: Ptr<rt::c_void>,
 ) {
-    if __atomic_base::load(&raw const (*once).base.base, MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
-        {
-            rt::temp!(t, function_6);
-            function_6::construct(t.p(), CallOnceClosureVoid { init_func, args });
-            call_once_impl(once, t.live());
-        }
+    if once.load(MEMORY_ORDER_ACQUIRE) != ONCE_STATE_DONE {
+        rt::object!(
+            function_6,
+            t = function_6::construct::<CallOnceClosureVoid>(CallOnceClosureVoid { init_func, args })
+        );
+        call_once_impl(once, t);
     }
 }
 
@@ -26,12 +26,10 @@ pub unsafe fn call_once_void(
 #[derive(Clone, Copy)]
 pub struct CallOnceClosureVoid {
     pub init_func: Option<unsafe extern "C" fn(*mut rt::c_void)>,
-    pub args: *mut rt::c_void,
+    pub args: Ptr<rt::c_void>,
 }
 
 impl CallOnceClosureVoid {
     #[inline]
-    pub unsafe fn call(this: *const Self) { rt::known((*this).init_func)((*this).args); }
+    pub unsafe fn call(&self) { rt::known(self.init_func)(self.args.raw()); }
 }
-
-rt::forward!(CallOnceClosureVoid as Call_2: call(this: *const Self) = Self::call);

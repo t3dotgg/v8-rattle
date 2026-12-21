@@ -18,6 +18,9 @@ use crate::third_party::llvm_libc::src::src::__support::FPUtil::fp_bitwise::fp_a
 use crate::third_party::llvm_libc::src::src::__support::FPUtil::multiply_add::multiply_add;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_accurate_128::sinh_small_accurate_128;
 use crate::third_party::llvm_libc::src::src::__support::math::sinhcosh_utils::exp_pm_eval;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Leading 11-bit split of c_0 ~ 1/6 for exact cubic reconstruction:
 ///   SINH_C0_HI_11 = round(1/6, 11, RD) = 0x1.554p-3
@@ -52,9 +55,9 @@ pub static SINH_SMALL_P_COEFFS: rt::Const<[f64; 6]> = rt::Const::new([
 pub unsafe fn sinh_small_poly(x2: f64) -> f64 {
     let x4 = x2 * x2;
     let x8 = x4 * x4;
-    let c0 = multiply_add(x2, (*SINH_SMALL_P_COEFFS.p())[1], (*SINH_SMALL_P_COEFFS.p())[0]);
-    let c1 = multiply_add(x2, (*SINH_SMALL_P_COEFFS.p())[3], (*SINH_SMALL_P_COEFFS.p())[2]);
-    let c2 = multiply_add(x2, (*SINH_SMALL_P_COEFFS.p())[5], (*SINH_SMALL_P_COEFFS.p())[4]);
+    let c0 = multiply_add(x2, SINH_SMALL_P_COEFFS.p()[1], SINH_SMALL_P_COEFFS.p()[0]);
+    let c1 = multiply_add(x2, SINH_SMALL_P_COEFFS.p()[3], SINH_SMALL_P_COEFFS.p()[2]);
+    let c2 = multiply_add(x2, SINH_SMALL_P_COEFFS.p()[5], SINH_SMALL_P_COEFFS.p()[4]);
     let c01 = multiply_add(x4, c1, c0);
     multiply_add(x8, c2, c01)
 }
@@ -149,7 +152,7 @@ pub unsafe fn sinh_exceptional(x: f64) -> f64 {
 #[inline(always)]
 pub unsafe fn sinh(x: f64) -> f64 {
     let xbits = FPBits::<f64, { FPType::IEEE754_Binary64 as i32 }, usize>::new(x);
-    let x_abs = xbits.base.abs().base.uintval();
+    let x_abs = xbits.abs().uintval();
     // - Small bound: 2^-2 = 0x1.0p-2
     let small_bound: usize = 0x3fd0_0000_0000_0000;
     // - Overflow bound:

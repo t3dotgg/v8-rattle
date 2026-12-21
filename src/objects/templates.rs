@@ -6,54 +6,53 @@
 // From src/objects/templates-inl.h, src/objects/templates.cc, src/objects/templates.h
 
 use crate::instance_types;
-use crate::include::v8_data::Data;
 use crate::include::v8_fast_api_calls::{CFunction, CFunctionInfo};
 use crate::include::v8_internal::{C_FUNCTION_TAG, KB, MB};
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::Number;
 use crate::include::v8_value::Value;
 use crate::lib::algorithm::count_if_ptr___wrap_iter;
-use crate::lib::atomic::{AtomicFunctionTemplateInfoFlags, MEMORY_ORDER_RELAXED, __atomic_base};
-use crate::lib::optional::optional;
+use crate::lib::atomic::{AtomicBaseFalse, AtomicFunctionTemplateInfoFlags, MEMORY_ORDER_RELAXED, __cxx_atomic_base_impl};
+use crate::lib::optional::optional_3;
 use crate::lib::span::span;
 use crate::lib::string_view::string_view;
-use crate::lib::type_traits::CallWithArgsAndArgs;
 use crate::src::api::api::{Utils, to_api_handle};
-use crate::src::api::api_natives::GetParent;
 use crate::src::base::bit_field::{
     BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_20, BIT_FIELD_SHIFT_3, BIT_FIELD_SHIFT_4,
     BIT_FIELD_SHIFT_5, BIT_FIELD_SHIFT_6, BIT_FIELD_SHIFT_7, BIT_FIELD_SHIFT_8, BitField,
 };
 use crate::src::base::logging::{check, unreachable, v8_fatal};
-use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, AllocationHint, AllocationType, NewJSObjectType, RELAXED_LOAD, RELAXED_STORE,
     RELEASE_STORE, RelaxedLoadTag, RelaxedStoreTag, ReleaseStoreTag, StoreOrigin,
 };
-use crate::src::copies::base::logging::{cmp_eq_impl_js_object, cmp_eq_impl_u32};
+use crate::src::copies::base::logging::cmp_eq_impl_lhs_js_object;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
-use crate::src::handles::handles::{DirectHandle, Handle, direct_handle_tagged, handle};
+use crate::src::handles::handles::{
+    DirectHandle, DirectHandleUndefinedUnionAccessCheckInfo, DirectHandleUndefinedUnionFunctionTemplateInfo,
+    DirectHandleUndefinedUnionInterceptorInfo, DirectHandleUndefinedUnionObjectTemplateInfo, Handle, Handle_2,
+    direct_handle_tagged, handle,
+};
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, NULL_MAYBE_HANDLE};
 use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::{Construct, FactoryBase};
-use crate::src::heap::heap::Heap;
+use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::objects::union;
 use crate::src::objects::api_callbacks::{AccessCheckInfo, InterceptorInfo};
 use crate::src::objects::bit_field_group::{BitFieldGroup, New};
 use crate::src::objects::casting::cast;
-use crate::src::objects::contexts::{Context, NativeContext};
+use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::dictionary::{BaseDictionaryShape, BaseNameDictionary, NameDictionary, NameDictionaryShape};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_array::{ArrayList, DEFAULT_MODE, FixedArray};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::hash_table::{
-    BaseShape, ELEMENTS_START_INDEX, ENTRY_SIZE, EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase,
+    BaseShape, ELEMENTS_START_INDEX, ENTRY_SIZE, EphemeronHashTable, EphemeronHashTableShape, HashTable, MAX_CAPACITY,
     ObjectHashTableBase, ObjectHashTableShapeBase,
 };
 use crate::src::objects::heap_object::{
@@ -63,7 +62,7 @@ use crate::src::objects::heap_object::{
 use crate::src::objects::instance_type::{InstanceType, is_js_object_map};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_function::JSFunction;
-use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
@@ -73,7 +72,7 @@ use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{NONE, PropertyCellType, PropertyConstness, PropertyDetails, Representation};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::string::String;
+use crate::src::objects::string::{InternalizedString, String};
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion, TaggedUnionSwissNameDictionary};
@@ -83,22 +82,20 @@ use crate::src::roots::roots::{ReadOnlyRoots, get_read_only_roots};
 use crate::src::sandbox::external_pointer::ExternalPointerMember_2;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::smi_hash32;
-use std::ptr;
-#[cfg(not(feature = "libv8.so"))]
-use crate::src::interpreter::bytecode_generator::GetOrCreateSharedFunctionInfo;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
-use crate::{include::v8_internal::Internals};
+use crate::{include::v8_internal::Internals, src::objects::fixed_array::TaggedArrayBase};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CFunctionWithSignature {
     pub address: usize,
-    pub signature: *const CFunctionInfo,
+    pub signature: Ptr<CFunctionInfo>,
 }
 
 impl CFunctionWithSignature {
     #[inline]
-    pub unsafe fn new(address: usize, signature: *const CFunctionInfo) -> Self { Self { address, signature } }
+    pub unsafe fn new(address: usize, signature: Ptr<CFunctionInfo>) -> Self { Self { address, signature } }
 }
 
 #[repr(C)]
@@ -108,41 +105,43 @@ pub struct TemplateInfo {
     pub template_info_flags: SmiBitFieldMember<TemplateInfoFlags>,
 }
 
+rt::derives!(TemplateInfo, base: HeapObject);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateInfoFlags {
     pub base: BitFieldGroup<TemplateInfoFlags, u32>,
 }
 
+rt::derives!(TemplateInfoFlags, base: BitFieldGroup<TemplateInfoFlags, u32>);
+
 impl TemplateInfoFlags {
     #[inline]
-    pub unsafe fn is_cacheable(self) -> bool {
-        self.base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_cacheable(self) -> bool { self.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
     pub unsafe fn with_is_cacheable(self, value: bool) -> Self {
-        self.base.with::<_, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value)
+        self.with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_0 }, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn should_promote_to_read_only(self) -> bool {
-        self.base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
+        self.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_should_promote_to_read_only(self, value: bool) -> Self {
-        self.base.with::<_, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value)
+        self.with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_1 }, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn serial_number(self) -> u32 {
-        self.base.get::<u32, 2, 29, { BitField::<u32, 2, 29, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
+        self.get::<u32, 2, 29, { BitField::<u32, 2, 29, u32>::MASK_U32 }, { BIT_FIELD_SHIFT_2 }, 0>()
     }
 
     #[inline]
     pub unsafe fn with_serial_number(self, value: u32) -> Self {
-        self.base.with_u32::<2, 29, { BitField::<u32, 2, 29, u32>::MASK_U32 }, { BitField::<u32, 2, 29, u32>::MAX }, { BIT_FIELD_SHIFT_2 }>(value)
+        self.with::<u32, 2, 29, { BitField::<u32, 2, 29, u32>::MASK_U32 }, { BitField::<u32, 2, 29, u32>::MAX }, { BIT_FIELD_SHIFT_2 }, 0, 0>(value)
     }
 }
 
@@ -182,7 +181,7 @@ impl TemplateInfoFlags {
 impl TemplateInfo {
     #[inline]
     pub unsafe fn probe_instantiations_cache_as<ReturnType: Copy>(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         native_context: DirectHandle<NativeContext>,
         info: DirectHandle<Self>,
         caching_mode: CachingMode,
@@ -202,6 +201,8 @@ pub struct TemplateInfoWithProperties {
     pub property_accessors: TaggedMember<Union<ArrayList, Undefined>>,
 }
 
+rt::derives!(TemplateInfoWithProperties, base: TemplateInfo);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionTemplateRareData {
@@ -216,6 +217,8 @@ pub struct FunctionTemplateRareData {
     pub access_check_info: TaggedMember<Union<Undefined, AccessCheckInfo>>,
     pub c_function_overloads: TaggedMember<FixedArray>,
 }
+
+rt::derives!(FunctionTemplateRareData, base: Struct);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -235,47 +238,43 @@ pub struct FunctionTemplateInfo {
     pub callback: ExternalPointerMember_2,
 }
 
+rt::derives!(FunctionTemplateInfo, base: TemplateInfoWithProperties);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionTemplateInfoFlags {
     pub base: BitFieldGroup<FunctionTemplateInfoFlags, u32>,
 }
 
+rt::derives!(FunctionTemplateInfoFlags, base: BitFieldGroup<FunctionTemplateInfoFlags, u32>);
+
 impl FunctionTemplateInfoFlags {
     #[inline]
-    pub unsafe fn published(self) -> bool {
-        self.base.get::<bool, 7, 1, { <BitField<bool, 7, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn published(self) -> bool { self.get::<bool, 7, 1, { <BitField<bool, 7, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
     pub unsafe fn with_published(self, value: bool) -> Self {
-        self.base.with::<_, 7, 1, { <BitField<bool, 7, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_7 }, 0, 0, 0>(value)
+        self.with::<bool, 7, 1, { <BitField<bool, 7, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_7 }, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn allowed_receiver_instance_type_range_start(self) -> InstanceType {
-        self.base.get::<InstanceType, 8, 12, { <BitField<InstanceType, 8, 12>>::MASK_INSTANCE_TYPE }, { BIT_FIELD_SHIFT_8 }, 0, 0>()
+        self.get::<InstanceType, 8, 12, { <BitField<InstanceType, 8, 12>>::MASK_INSTANCE_TYPE }, { BIT_FIELD_SHIFT_8 }, 0>()
     }
 
     #[inline]
     pub unsafe fn with_allowed_receiver_instance_type_range_start(self, value: InstanceType) -> Self {
-        self.base
-            .with_instance_type::<8, { <BitField<InstanceType, 8, 12>>::MASK_INSTANCE_TYPE }, { BIT_FIELD_SHIFT_8 }>(
-                value,
-            )
+        self.with::<InstanceType, 8, 12, { <BitField<InstanceType, 8, 12>>::MASK_INSTANCE_TYPE }, 0, { BIT_FIELD_SHIFT_8 }, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn allowed_receiver_instance_type_range_end(self) -> InstanceType {
-        self.base.get::<InstanceType, 20, 12, { <BitField<InstanceType, 20, 12>>::MASK_INSTANCE_TYPE }, { BIT_FIELD_SHIFT_20 }, 0, 0>()
+        self.get::<InstanceType, 20, 12, { <BitField<InstanceType, 20, 12>>::MASK_INSTANCE_TYPE }, { BIT_FIELD_SHIFT_20 }, 0>()
     }
 
     #[inline]
     pub unsafe fn with_allowed_receiver_instance_type_range_end(self, value: InstanceType) -> Self {
-        self.base
-            .with_instance_type::<20, { <BitField<InstanceType, 20, 12>>::MASK_INSTANCE_TYPE }, { BIT_FIELD_SHIFT_20 }>(
-                value,
-            )
+        self.with::<InstanceType, 20, 12, { <BitField<InstanceType, 20, 12>>::MASK_INSTANCE_TYPE }, 0, { BIT_FIELD_SHIFT_20 }, 0, 0>(value)
     }
 
     #[inline]
@@ -285,10 +284,10 @@ impl FunctionTemplateInfoFlags {
 impl FunctionTemplateInfo {
     #[inline]
     pub unsafe fn get_or_create_shared_function_info(
-        isolate: *mut LocalIsolate,
+        isolate: Ptr<LocalIsolate>,
         info: DirectHandle<Self>,
         maybe_name: DirectHandle<Name>,
-    ) -> Handle<SharedFunctionInfo> {
+    ) -> Handle_2<SharedFunctionInfo> {
         // We don't support streaming compilation of scripts with natives, so we
         // don't need an off-thread implementation of this.
         unreachable!()
@@ -298,8 +297,6 @@ impl FunctionTemplateInfo {
 }
 
 rt::forward!(FunctionTemplateInfoFlags as New<u32>: new(p1: u32) -> Self = Self::new);
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(FunctionTemplateInfo as GetOrCreateSharedFunctionInfo<LocalIsolate, DirectHandle<Name>>: get_or_create_shared_function_info(isolate: *mut LocalIsolate, info: DirectHandle<FunctionTemplateInfo>, maybe_name: DirectHandle<Name>) -> Handle<SharedFunctionInfo> = Self::get_or_create_shared_function_info);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -309,41 +306,43 @@ pub struct ObjectTemplateInfo {
     pub data: SmiBitFieldMember<ObjectTemplateInfoFlags>,
 }
 
+rt::derives!(ObjectTemplateInfo, base: TemplateInfoWithProperties);
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectTemplateInfoFlags {
     pub base: BitFieldGroup<ObjectTemplateInfoFlags, u32>,
 }
 
+rt::derives!(ObjectTemplateInfoFlags, base: BitFieldGroup<ObjectTemplateInfoFlags, u32>);
+
 impl ObjectTemplateInfoFlags {
     #[inline]
     pub unsafe fn is_immutable_prototype(self) -> bool {
-        self.base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
+        self.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
     pub unsafe fn with_is_immutable_prototype(self, value: bool) -> Self {
-        self.base.with::<_, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value)
+        self.with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_0 }, 0, 0>(value)
     }
 
     #[inline]
-    pub unsafe fn is_code_kind(self) -> bool {
-        self.base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
-    }
+    pub unsafe fn is_code_kind(self) -> bool { self.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0>() }
 
     #[inline]
     pub unsafe fn with_is_code_kind(self, value: bool) -> Self {
-        self.base.with::<_, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value)
+        self.with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_1 }, 0, 0>(value)
     }
 
     #[inline]
     pub unsafe fn embedder_field_count(self) -> i32 {
-        self.base.get::<i32, 2, 28, { <BitField<i32, 2, 28>>::MASK_I32 }, { BIT_FIELD_SHIFT_2 }, 0, 0>()
+        self.get::<i32, 2, 28, { <BitField<i32, 2, 28>>::MASK_I32 }, { BIT_FIELD_SHIFT_2 }, 0>()
     }
 
     #[inline]
     pub unsafe fn with_embedder_field_count(self, value: i32) -> Self {
-        self.base.with_i32::<2, 28, { <BitField<i32, 2, 28>>::MASK_I32 }, { <BitField<i32, 2, 28>>::MAX }, { BIT_FIELD_SHIFT_2 }>(value)
+        self.with::<i32, 2, 28, { <BitField<i32, 2, 28>>::MASK_I32 }, { <BitField<i32, 2, 28>>::MAX }, { BIT_FIELD_SHIFT_2 }, 0, 0>(value)
     }
 
     #[inline]
@@ -359,211 +358,163 @@ pub struct DictionaryTemplateInfo {
     pub property_names: TaggedMember<FixedArray>,
 }
 
+rt::derives!(DictionaryTemplateInfo, base: TemplateInfo);
+
 impl FunctionTemplateRareData {
     // Include the non-inl header before the rest of the headers.
 
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, witness: *const AllocationWitness) {
-        Struct::construct(this as *mut Struct, AllocationWitness::roots(witness).function_template_rare_data_map());
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, ObjectTemplateInfo>>>(
-            &raw mut (*this).prototype_template,
-            AllocationWitness::roots(witness).undefined_value(),
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>) {
+        Struct::construct(self, witness.roots().function_template_rare_data_map());
+        self.prototype_template.construct_from_read_only::<_, TaggedUnion<Union<Undefined, ObjectTemplateInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, FunctionTemplateInfo>>>(
-            &raw mut (*this).prototype_provider_template,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.prototype_provider_template
+            .construct_from_read_only::<_, TaggedUnion<Union<Undefined, FunctionTemplateInfo>>>(
+                witness.roots().undefined_value(),
+            );
+        self.parent_template.construct_from_read_only::<_, TaggedUnion<Union<Undefined, FunctionTemplateInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, FunctionTemplateInfo>>>(
-            &raw mut (*this).parent_template,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.named_property_handler.construct_from_read_only::<_, TaggedUnion<Union<Undefined, InterceptorInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, InterceptorInfo>>>(
-            &raw mut (*this).named_property_handler,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.indexed_property_handler.construct_from_read_only::<_, TaggedUnion<Union<Undefined, InterceptorInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, InterceptorInfo>>>(
-            &raw mut (*this).indexed_property_handler,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.instance_template.construct_from_read_only::<_, TaggedUnion<Union<Undefined, ObjectTemplateInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, ObjectTemplateInfo>>>(
-            &raw mut (*this).instance_template,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.instance_call_handler.construct_from_read_only::<_, TaggedUnion<Union<Undefined, FunctionTemplateInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, FunctionTemplateInfo>>>(
-            &raw mut (*this).instance_call_handler,
-            AllocationWitness::roots(witness).undefined_value(),
+        self.access_check_info.construct_from_read_only::<_, TaggedUnion<Union<Undefined, AccessCheckInfo>>>(
+            witness.roots().undefined_value(),
         );
-        TaggedMember::construct_from_read_only::<_, TaggedUnion<Union<Undefined, AccessCheckInfo>>>(
-            &raw mut (*this).access_check_info,
-            AllocationWitness::roots(witness).undefined_value(),
-        );
-        TaggedMember::construct_from_read_only::<_, Tagged<FixedArray>>(
-            &raw mut (*this).c_function_overloads,
-            AllocationWitness::roots(witness).empty_fixed_array(),
-        );
+        self.c_function_overloads
+            .construct_from_read_only::<_, Tagged<FixedArray>>(witness.roots().empty_fixed_array());
     }
-}
 
-rt::forward!(FunctionTemplateRareData as Construct: construct(this: *mut Self, witness: *const AllocationWitness) = Self::construct);
-
-impl FunctionTemplateRareData {
     #[inline]
-    pub unsafe fn prototype_template(this: *const Self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
-        (*this).prototype_template.load_2()
+    pub unsafe fn prototype_template(&self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
+        self.prototype_template.load_2()
     }
 
     #[inline]
     pub unsafe fn set_prototype_template(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).prototype_template,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.prototype_template.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn prototype_provider_template(
-        this: *const Self,
-    ) -> TaggedUnion<Union<Undefined, FunctionTemplateInfo>> {
-        (*this).prototype_provider_template.load_2()
+    pub unsafe fn prototype_provider_template(&self) -> TaggedUnion<Union<Undefined, FunctionTemplateInfo>> {
+        self.prototype_provider_template.load_2()
     }
 
     #[inline]
     pub unsafe fn set_prototype_provider_template(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, FunctionTemplateInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).prototype_provider_template,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.prototype_provider_template.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn parent_template(this: *const Self) -> TaggedUnion<Union<Undefined, FunctionTemplateInfo>> {
-        (*this).parent_template.load_2()
+    pub unsafe fn parent_template(&self) -> TaggedUnion<Union<Undefined, FunctionTemplateInfo>> {
+        self.parent_template.load_2()
     }
 
     #[inline]
     pub unsafe fn set_parent_template(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, FunctionTemplateInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).parent_template, &raw mut (*this).base.base, value, mode);
+        self.parent_template.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn named_property_handler(this: *const Self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
-        (*this).named_property_handler.load_2()
+    pub unsafe fn named_property_handler(&self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
+        self.named_property_handler.load_2()
     }
 
     #[inline]
     pub unsafe fn set_named_property_handler(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, InterceptorInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).named_property_handler,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.named_property_handler.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn indexed_property_handler(this: *const Self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
-        (*this).indexed_property_handler.load_2()
+    pub unsafe fn indexed_property_handler(&self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
+        self.indexed_property_handler.load_2()
     }
 
     #[inline]
     pub unsafe fn set_indexed_property_handler(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, InterceptorInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).indexed_property_handler,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.indexed_property_handler.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn instance_template(this: *const Self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
-        (*this).instance_template.load_2()
+    pub unsafe fn instance_template(&self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
+        self.instance_template.load_2()
     }
 
     #[inline]
     pub unsafe fn set_instance_template(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, ObjectTemplateInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).instance_template,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.instance_template.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn instance_call_handler(this: *const Self) -> TaggedUnion<Union<Undefined, FunctionTemplateInfo>> {
-        (*this).instance_call_handler.load_2()
+    pub unsafe fn instance_call_handler(&self) -> TaggedUnion<Union<Undefined, FunctionTemplateInfo>> {
+        self.instance_call_handler.load_2()
     }
 
     #[inline]
     pub unsafe fn set_instance_call_handler(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, FunctionTemplateInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).instance_call_handler,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.instance_call_handler.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn access_check_info(this: *const Self) -> TaggedUnion<Union<Undefined, AccessCheckInfo>> {
-        (*this).access_check_info.load_2()
+    pub unsafe fn access_check_info(&self) -> TaggedUnion<Union<Undefined, AccessCheckInfo>> {
+        self.access_check_info.load_2()
     }
 
     #[inline]
     pub unsafe fn set_access_check_info(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<Undefined, AccessCheckInfo>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).access_check_info,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.access_check_info.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn c_function_overloads(this: *const Self) -> Tagged<FixedArray> { (*this).c_function_overloads.load() }
+    pub unsafe fn c_function_overloads(&self) -> Tagged<FixedArray> { self.c_function_overloads.load() }
 
     #[inline]
-    pub unsafe fn set_c_function_overloads(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        TaggedMember::store(&raw mut (*this).c_function_overloads, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_c_function_overloads(&self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
+        self.c_function_overloads.store(self.base.base.p(), value, mode);
     }
 }
 
@@ -572,79 +523,70 @@ impl FunctionTemplateInfo {
 
     /// This FunctionTemplateInfo is just a storage for callback function and
     /// callback data for a callable ObjectTemplate object.
+    #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn is_object_template_call_handler(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn is_object_template_call_handler(&self) -> bool {
+        self.relaxed_flag().get::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_is_object_template_call_handler(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_0 }, 0, 0, 0>(value),
+    pub unsafe fn set_is_object_template_call_handler(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 0, 1, { <BitField<bool, 0, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_0 }, 0, 0>(value),
         );
     }
 
     #[inline]
-    pub unsafe fn has_side_effects(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn has_side_effects(&self) -> bool {
+        self.relaxed_flag().get::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_has_side_effects(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_1 }, 0, 0, 0>(value),
+    pub unsafe fn set_has_side_effects(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 1, 1, { <BitField<bool, 1, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_1 }, 0, 0>(value),
         );
     }
 
     #[inline]
-    pub unsafe fn set_undetectable(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_2 }, 0, 0, 0>(value),
+    pub unsafe fn set_undetectable(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_2 }, 0, 0>(value),
         );
     }
 
     #[inline]
-    pub unsafe fn undetectable(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn undetectable(&self) -> bool {
+        self.relaxed_flag().get::<bool, 2, 1, { <BitField<bool, 2, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     /// If set, object instances created by this function requires access check.
     #[inline]
-    pub unsafe fn needs_access_check(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn needs_access_check(&self) -> bool {
+        self.relaxed_flag().get::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_needs_access_check(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_3 }, 0, 0, 0>(value),
+    pub unsafe fn set_needs_access_check(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 3, 1, { <BitField<bool, 3, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_3 }, 0, 0>(value),
         );
     }
 
     #[inline]
-    pub unsafe fn read_only_prototype(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn read_only_prototype(&self) -> bool {
+        self.relaxed_flag().get::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_read_only_prototype(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_4 }, 0, 0, 0>(value),
+    pub unsafe fn set_read_only_prototype(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 4, 1, { <BitField<bool, 4, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_4 }, 0, 0>(value),
         );
     }
 
@@ -652,33 +594,29 @@ impl FunctionTemplateInfo {
     /// JSFunction. This bit implies that neither the prototype_template nor the
     /// prototype_provider_template are instantiated.
     #[inline]
-    pub unsafe fn remove_prototype(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn remove_prototype(&self) -> bool {
+        self.relaxed_flag().get::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_remove_prototype(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_5 }, 0, 0, 0>(value),
+    pub unsafe fn set_remove_prototype(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 5, 1, { <BitField<bool, 5, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_5 }, 0, 0>(value),
         );
     }
 
     /// If not set an access may be performed on calling the associated JSFunction.
     #[inline]
-    pub unsafe fn accept_any_receiver(this: *const Self) -> bool {
-        Self::relaxed_flag(this).base.get::<bool, 6, 1, { <BitField<bool, 6, 1>>::MASK_BOOL }, 0, 0, 0>()
+    pub unsafe fn accept_any_receiver(&self) -> bool {
+        self.relaxed_flag().get::<bool, 6, 1, { <BitField<bool, 6, 1>>::MASK_BOOL }, 0, 0>()
     }
 
     #[inline]
-    pub unsafe fn set_accept_any_receiver(this: *mut Self, value: bool) {
-        Self::set_relaxed_flag(
-            this,
-            Self::relaxed_flag(this)
-                .base
-                .with::<_, 6, 1, { <BitField<bool, 6, 1>>::MASK_BOOL }, { BIT_FIELD_SHIFT_6 }, 0, 0, 0>(value),
+    pub unsafe fn set_accept_any_receiver(&self, value: bool) {
+        self.set_relaxed_flag(
+            self.relaxed_flag()
+                .with::<bool, 6, 1, { <BitField<bool, 6, 1>>::MASK_BOOL }, 0, { BIT_FIELD_SHIFT_6 }, 0, 0>(value),
         );
     }
 
@@ -687,108 +625,104 @@ impl FunctionTemplateInfo {
     /// SharedFunctionInfo or an accessor), because TF relies on immutability to
     /// safely read concurrently.
     #[inline]
-    pub unsafe fn published(this: *const Self) -> bool { Self::relaxed_flag(this).published() }
+    pub unsafe fn published(&self) -> bool { self.relaxed_flag().published() }
 
     /// This flag is used to check that the FunctionTemplateInfo instance is not
     /// changed after it became visible to TurboFan (either set in a
     /// SharedFunctionInfo or an accessor), because TF relies on immutability to
     /// safely read concurrently.
     #[inline]
-    pub unsafe fn set_published(this: *mut Self, value: bool) {
+    pub unsafe fn set_published(&self, value: bool) {
         rt::dcheck!(value);
-        if Self::published(this) {
+        if self.published() {
             return;
         }
         check!(
-            !HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(&raw const (*this).base.base.base)),
+            !HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(self.base.base.base.p())),
             c"!HeapLayout::InReadOnlySpace(this)"
         );
-        Self::set_relaxed_flag(this, Self::relaxed_flag(this).with_published(value));
+        self.set_relaxed_flag(self.relaxed_flag().with_published(value));
     }
 
     /// This specifies the permissible range of instance type of objects that can
     /// be allowed to be used as receivers with the given template.
     #[inline]
-    pub unsafe fn allowed_receiver_instance_type_range_start(this: *const Self) -> InstanceType {
-        Self::relaxed_flag(this).allowed_receiver_instance_type_range_start()
+    pub unsafe fn allowed_receiver_instance_type_range_start(&self) -> InstanceType {
+        self.relaxed_flag().allowed_receiver_instance_type_range_start()
     }
 
     #[inline]
-    pub unsafe fn set_allowed_receiver_instance_type_range_start(this: *mut Self, value: InstanceType) {
-        Self::set_relaxed_flag(this, Self::relaxed_flag(this).with_allowed_receiver_instance_type_range_start(value));
+    pub unsafe fn set_allowed_receiver_instance_type_range_start(&self, value: InstanceType) {
+        self.set_relaxed_flag(self.relaxed_flag().with_allowed_receiver_instance_type_range_start(value));
     }
 
     #[inline]
-    pub unsafe fn allowed_receiver_instance_type_range_end(this: *const Self) -> InstanceType {
-        Self::relaxed_flag(this).allowed_receiver_instance_type_range_end()
+    pub unsafe fn allowed_receiver_instance_type_range_end(&self) -> InstanceType {
+        self.relaxed_flag().allowed_receiver_instance_type_range_end()
     }
 
     #[inline]
-    pub unsafe fn set_allowed_receiver_instance_type_range_end(this: *mut Self, value: InstanceType) {
-        Self::set_relaxed_flag(this, Self::relaxed_flag(this).with_allowed_receiver_instance_type_range_end(value));
+    pub unsafe fn set_allowed_receiver_instance_type_range_end(&self, value: InstanceType) {
+        self.set_relaxed_flag(self.relaxed_flag().with_allowed_receiver_instance_type_range_end(value));
     }
 
     #[inline]
-    pub unsafe fn flag(this: *const Self, tag: RelaxedLoadTag) -> FunctionTemplateInfoFlags {
-        __atomic_base::load(&raw const (*this).flag.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn flag(&self, tag: RelaxedLoadTag) -> FunctionTemplateInfoFlags {
+        AtomicBaseFalse::<FunctionTemplateInfoFlags, __cxx_atomic_base_impl<FunctionTemplateInfoFlags>>::load(
+            &self.flag,
+            MEMORY_ORDER_RELAXED,
+        )
     }
 
     #[inline]
-    pub unsafe fn set_flag(this: *mut Self, value: FunctionTemplateInfoFlags, tag: RelaxedStoreTag) {
-        __atomic_base::store(&raw mut (*this).flag.base, value, MEMORY_ORDER_RELAXED);
+    pub unsafe fn set_flag(&self, value: FunctionTemplateInfoFlags, tag: RelaxedStoreTag) {
+        AtomicBaseFalse::<FunctionTemplateInfoFlags, __cxx_atomic_base_impl<FunctionTemplateInfoFlags>>::store(
+            &self.flag,
+            value,
+            MEMORY_ORDER_RELAXED,
+        );
     }
 
     /// For ease of use of the BITFIELD macro.
     #[inline]
-    pub unsafe fn relaxed_flag(this: *const Self) -> FunctionTemplateInfoFlags { Self::flag(this, RELAXED_LOAD) }
+    pub unsafe fn relaxed_flag(&self) -> FunctionTemplateInfoFlags { self.flag(RELAXED_LOAD) }
 
     #[inline]
-    pub unsafe fn set_relaxed_flag(this: *mut Self, flags: FunctionTemplateInfoFlags) {
-        Self::set_flag(this, flags, RELAXED_STORE);
-    }
+    pub unsafe fn set_relaxed_flag(&self, flags: FunctionTemplateInfoFlags) { self.set_flag(flags, RELAXED_STORE); }
 
     /// C function pointer that can be called from native code.
     #[inline]
-    pub unsafe fn callback(this: *const Self, isolate: IsolateForSandbox) -> usize {
-        ExternalPointerMember_2::load(&raw const (*this).callback, isolate)
+    pub unsafe fn callback(&self, isolate: IsolateForSandbox) -> usize { self.callback.load(isolate) }
+
+    #[inline]
+    pub unsafe fn set_callback(&self, isolate: IsolateForSandbox, value: usize) { self.callback.store(isolate, value); }
+
+    #[inline]
+    pub unsafe fn init_callback(&self, isolate: IsolateForSandbox, value: usize) {
+        self.callback.init(self.address(), isolate, value);
     }
 
     #[inline]
-    pub unsafe fn set_callback(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        ExternalPointerMember_2::store(&raw mut (*this).callback, isolate, value);
+    pub unsafe fn remove_callback_redirection_for_serialization(&self, isolate: IsolateForSandbox) {
+        self.callback.remove_callback_redirection_for_serialization(isolate);
     }
 
     #[inline]
-    pub unsafe fn init_callback(this: *mut Self, isolate: IsolateForSandbox, value: usize) {
-        ExternalPointerMember_2::init(
-            &raw mut (*this).callback,
-            HeapObject::address(&raw const (*this).base.base.base),
-            isolate,
-            value,
-        );
+    pub unsafe fn restore_callback_redirection_after_deserialization(&self, isolate: IsolateForSandbox) {
+        self.callback.restore_callback_redirection_after_deserialization(isolate);
     }
 
     #[inline]
-    pub unsafe fn remove_callback_redirection_for_serialization(this: *mut Self, isolate: IsolateForSandbox) {
-        ExternalPointerMember_2::remove_callback_redirection_for_serialization(&raw mut (*this).callback, isolate);
-    }
-
-    #[inline]
-    pub unsafe fn restore_callback_redirection_after_deserialization(this: *mut Self, isolate: IsolateForSandbox) {
-        ExternalPointerMember_2::restore_callback_redirection_after_deserialization(&raw mut (*this).callback, isolate);
-    }
-
-    #[inline]
-    pub unsafe fn has_callback<IsolateT: Copy>(this: *const Self, isolate: *mut IsolateT) -> bool {
-        !is_the_hole_object(Self::callback_data(this, ACQUIRE_LOAD))
+    pub unsafe fn has_callback<IsolateT: Copy>(&self, isolate: Ptr<IsolateT>) -> bool {
+        !is_the_hole_object(self.callback_data(ACQUIRE_LOAD))
     }
 
     #[inline]
     pub unsafe fn ensure_function_template_rare_data(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
     ) -> Tagged<FunctionTemplateRareData> {
-        let extra = Self::rare_data(function_template_info.arrow().arrow().arrow(), ACQUIRE_LOAD).base;
+        let extra = function_template_info.rare_data(ACQUIRE_LOAD).base;
         if is_undefined(extra) {
             Self::allocate_function_template_rare_data(isolate, function_template_info)
         } else {
@@ -799,58 +733,51 @@ impl FunctionTemplateInfo {
     /// ObjectTemplateInfo or Undefined, used for the prototype property of the
     /// resulting JSFunction instance of this FunctionTemplate.
     #[inline]
-    pub unsafe fn get_prototype_template(this: *const Self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_prototype_template(&self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, ObjectTemplateInfo>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::prototype_template(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra)
+                .prototype_template()
         }
     }
 
     #[inline]
     pub unsafe fn set_prototype_template(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        prototype_template: DirectHandle<Union<Undefined, ObjectTemplateInfo>>,
+        prototype_template: DirectHandleUndefinedUnionObjectTemplateInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_prototype_template(
-            rare_data.arrow(),
-            prototype_template.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_prototype_template(prototype_template.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// In the case the prototype_template is Undefined we use the
     /// prototype_provider_template to retrieve the instance prototype. Either
     /// contains an FunctionTemplateInfo or Undefined.
     #[inline]
-    pub unsafe fn get_prototype_provider_template(this: *const Self) -> TaggedUnion<Union<Undefined, Self>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_prototype_provider_template(&self) -> TaggedUnion<Union<Undefined, Self>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, Self>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::prototype_provider_template(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra)
+                .prototype_provider_template()
         }
     }
 
     #[inline]
     pub unsafe fn set_prototype_provider_template(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        prototype_provider_template: DirectHandle<Union<Undefined, Self>>,
+        prototype_provider_template: DirectHandleUndefinedUnionFunctionTemplateInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_prototype_provider_template(
-            rare_data.arrow(),
-            prototype_provider_template.deref_3(),
+        rare_data.set_prototype_provider_template(
+            prototype_provider_template.deref_2(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
@@ -859,86 +786,71 @@ impl FunctionTemplateInfo {
     /// __proto__ of this FunctionTemplate's instance prototype. Is either a
     /// FunctionTemplateInfo or Undefined.
     #[inline]
-    pub unsafe fn get_parent_template(this: *const Self) -> TaggedUnion<Union<Undefined, Self>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_parent_template(&self) -> TaggedUnion<Union<Undefined, Self>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, Self>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::parent_template(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).parent_template()
         }
     }
 
     #[inline]
     pub unsafe fn set_parent_template(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        parent_template: DirectHandle<Union<Undefined, Self>>,
+        parent_template: DirectHandleUndefinedUnionFunctionTemplateInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_parent_template(
-            rare_data.arrow(),
-            parent_template.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_parent_template(parent_template.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// Returns an InterceptorInfo or Undefined for named properties.
     #[inline]
-    pub unsafe fn get_named_property_handler(this: *const Self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_named_property_handler(&self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, InterceptorInfo>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::named_property_handler(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra)
+                .named_property_handler()
         }
     }
 
     #[inline]
     pub unsafe fn set_named_property_handler(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        named_property_handler: DirectHandle<Union<Undefined, InterceptorInfo>>,
+        named_property_handler: DirectHandleUndefinedUnionInterceptorInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_named_property_handler(
-            rare_data.arrow(),
-            named_property_handler.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_named_property_handler(named_property_handler.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// Returns an InterceptorInfo or Undefined for indexed properties/elements.
     #[inline]
-    pub unsafe fn get_indexed_property_handler(this: *const Self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_indexed_property_handler(&self) -> TaggedUnion<Union<Undefined, InterceptorInfo>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, InterceptorInfo>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::indexed_property_handler(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra)
+                .indexed_property_handler()
         }
     }
 
     #[inline]
     pub unsafe fn set_indexed_property_handler(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        indexed_property_handler: DirectHandle<Union<Undefined, InterceptorInfo>>,
+        indexed_property_handler: DirectHandleUndefinedUnionInterceptorInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_indexed_property_handler(
-            rare_data.arrow(),
-            indexed_property_handler.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data
+            .set_indexed_property_handler(indexed_property_handler.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// An ObjectTemplateInfo that is used when instantiating the JSFunction
@@ -946,118 +858,96 @@ impl FunctionTemplateInfo {
     /// ObjectTemplateInfo or Undefined. A default instance_template is assigned
     /// upon first instantiation if it's Undefined.
     #[inline]
-    pub unsafe fn get_instance_template(this: *const Self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_instance_template(&self) -> TaggedUnion<Union<Undefined, ObjectTemplateInfo>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, ObjectTemplateInfo>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::instance_template(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).instance_template()
         }
     }
 
     #[inline]
     pub unsafe fn set_instance_template(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        instance_template: DirectHandle<Union<Undefined, ObjectTemplateInfo>>,
+        instance_template: DirectHandleUndefinedUnionObjectTemplateInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_instance_template(
-            rare_data.arrow(),
-            instance_template.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_instance_template(instance_template.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// Either a FunctionTemplateInfo or Undefined. If an instance_call_handler is
     /// provided the instances created from the associated JSFunction are marked as
     /// callable.
     #[inline]
-    pub unsafe fn get_instance_call_handler(this: *const Self) -> TaggedUnion<Union<Undefined, Self>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_instance_call_handler(&self) -> TaggedUnion<Union<Undefined, Self>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, Self>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::instance_call_handler(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra)
+                .instance_call_handler()
         }
     }
 
     #[inline]
     pub unsafe fn set_instance_call_handler(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        instance_call_handler: DirectHandle<Union<Undefined, Self>>,
+        instance_call_handler: DirectHandleUndefinedUnionFunctionTemplateInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_instance_call_handler(
-            rare_data.arrow(),
-            instance_call_handler.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_instance_call_handler(instance_call_handler.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     #[inline]
-    pub unsafe fn get_access_check_info(this: *const Self) -> TaggedUnion<Union<Undefined, AccessCheckInfo>> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_access_check_info(&self) -> TaggedUnion<Union<Undefined, AccessCheckInfo>> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             <TaggedUnion<Union<Undefined, AccessCheckInfo>>>::from_tagged(undefined)
         } else {
-            FunctionTemplateRareData::access_check_info(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).access_check_info()
         }
     }
 
     #[inline]
     pub unsafe fn set_access_check_info(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
-        access_check_info: DirectHandle<Union<Undefined, AccessCheckInfo>>,
+        access_check_info: DirectHandleUndefinedUnionAccessCheckInfo,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_access_check_info(
-            rare_data.arrow(),
-            access_check_info.deref_3(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_access_check_info(access_check_info.deref_2(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     #[inline]
-    pub unsafe fn get_c_function_overloads(this: *const Self) -> Tagged<FixedArray> {
-        let extra = Self::rare_data(this, ACQUIRE_LOAD).base;
+    pub unsafe fn get_c_function_overloads(&self) -> Tagged<FixedArray> {
+        let extra = self.rare_data(ACQUIRE_LOAD).base;
         let undefined = Tagged::from_tagged_read_only(get_read_only_roots().undefined_value());
         if extra.base.eq(undefined.base.base) {
             Tagged::from_tagged_read_only(get_read_only_roots().empty_fixed_array())
         } else {
-            FunctionTemplateRareData::c_function_overloads(
-                cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra).arrow(),
-            )
+            cast::<FunctionTemplateRareData, HeapObject, _, Tagged<FunctionTemplateRareData>>(extra)
+                .c_function_overloads()
         }
     }
 
     #[inline]
     pub unsafe fn set_c_function_overloads(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
         c_function_overloads: DirectHandle<FixedArray>,
     ) {
         let rare_data = Self::ensure_function_template_rare_data(isolate, function_template_info);
-        FunctionTemplateRareData::set_c_function_overloads(
-            rare_data.arrow(),
-            c_function_overloads.deref(),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        rare_data.set_c_function_overloads(c_function_overloads.deref(), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     #[inline]
-    pub unsafe fn set_instance_type(this: *mut Self, api_instance_type: i32) {
+    pub unsafe fn set_instance_type(&self, api_instance_type: i32) {
         // Translate |api_instance_type| value from range
         // [Internals::FIRST_EMBEDDER_JS_API_OBJECT_TYPE,
         //  Internals::LAST_EMBEDDER_JS_API_OBJECT_TYPE] to range
@@ -1067,15 +957,14 @@ impl FunctionTemplateInfo {
         // NO_JS_API_OBJECT_TYPE must correspond to JS_API_OBJECT_TYPE.
         const { assert!(Self::NO_JS_API_OBJECT_TYPE == 0) };
         const { assert!(instance_types::JS_API_OBJECT_TYPE as i32 == crate::instance_types::api::kFirstJSApiObjectType) };
-        Self::set_instance_type_instance_type(
-            this,
+        self.set_instance_type_instance_type(
             api_instance_type.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
         );
     }
 
     #[inline]
     pub unsafe fn set_allowed_receiver_instance_type_range(
-        this: *mut Self,
+        &self,
         api_instance_type_start: i32,
         api_instance_type_end: i32,
     ) {
@@ -1089,418 +978,331 @@ impl FunctionTemplateInfo {
         // NO_JS_API_OBJECT_TYPE must correspond to JS_API_OBJECT_TYPE.
         const { assert!(Self::NO_JS_API_OBJECT_TYPE == 0) };
         const { assert!(instance_types::JS_API_OBJECT_TYPE as i32 == crate::instance_types::api::kFirstJSApiObjectType) };
-        Self::set_allowed_receiver_instance_type_range_start(
-            this,
+        self.set_allowed_receiver_instance_type_range_start(
             api_instance_type_start.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
         );
-        Self::set_allowed_receiver_instance_type_range_end(
-            this,
+        self.set_allowed_receiver_instance_type_range_end(
             api_instance_type_end.wrapping_add(crate::instance_types::api::kFirstJSApiObjectType) as InstanceType,
         );
     }
 
     /// Returns parent function template or a null FunctionTemplateInfo.
     #[inline]
-    pub unsafe fn get_parent(this: *mut Self, isolate: *mut Isolate) -> Tagged<Self> {
-        let parent = TaggedObject::from_tagged_impl(Self::get_parent_template(this).base.base);
+    pub unsafe fn get_parent(&self, isolate: Ptr<Isolate>) -> Tagged<Self> {
+        let parent = TaggedObject::from_tagged_impl(self.get_parent_template().base.base);
         if is_undefined_object(parent) { <Tagged<Self>>::new() } else { cast::<Self, Object, _, Tagged<Self>>(parent) }
     }
 }
-
-rt::forward!(FunctionTemplateInfo as GetParent: get_parent(this: *mut Self, isolate: *mut Isolate) -> Tagged<FunctionTemplateInfo> = Self::get_parent);
 
 impl ObjectTemplateInfo {
     /// Starting from given object template's constructor walk up the inheritance
     /// chain till a function template that has an instance template is found.
     #[inline]
-    pub unsafe fn get_parent(this: *mut Self, isolate: *mut Isolate) -> Tagged<Self> {
-        let maybe_ctor = TaggedObject::from_tagged_impl(Self::constructor(this).base.base);
+    pub unsafe fn get_parent(&self, isolate: Ptr<Isolate>) -> Tagged<Self> {
+        let maybe_ctor = TaggedObject::from_tagged_impl(self.constructor().base.base);
         if is_undefined_object(maybe_ctor) {
             return Tagged::new();
         }
         let mut constructor_val = cast::<FunctionTemplateInfo, Object, _, Tagged<FunctionTemplateInfo>>(maybe_ctor);
         loop {
-            constructor_val = FunctionTemplateInfo::get_parent(constructor_val.arrow(), isolate);
+            constructor_val = constructor_val.get_parent(isolate);
             if constructor_val.base.is_null() {
                 return Tagged::new();
             }
-            let maybe_obj = TaggedObject::from_tagged_impl(
-                FunctionTemplateInfo::get_instance_template(constructor_val.arrow()).base.base,
-            );
+            let maybe_obj = TaggedObject::from_tagged_impl(constructor_val.get_instance_template().base.base);
             if !is_undefined_object(maybe_obj) {
                 return cast::<Self, Object, _, _>(maybe_obj);
             }
         }
     }
-}
-
-rt::forward!(ObjectTemplateInfo as GetParent: get_parent(this: *mut Self, isolate: *mut Isolate) -> Tagged<ObjectTemplateInfo> = Self::get_parent);
-
-impl ObjectTemplateInfo {
-    #[inline]
-    pub unsafe fn embedder_field_count(this: *const Self) -> i32 { Self::data(this).embedder_field_count() }
 
     #[inline]
-    pub unsafe fn set_embedder_field_count(this: *mut Self, count: i32) {
+    pub unsafe fn embedder_field_count(&self) -> i32 { self.data().embedder_field_count() }
+
+    #[inline]
+    pub unsafe fn set_embedder_field_count(&self, count: i32) {
         // DCHECK_LE(count, JSObject::kMaxEmbedderFields);
-        Self::set_data(this, Self::data(this).with_embedder_field_count(count));
+        self.set_data(self.data().with_embedder_field_count(count));
     }
 
     #[inline]
-    pub unsafe fn immutable_proto(this: *const Self) -> bool { Self::data(this).is_immutable_prototype() }
+    pub unsafe fn immutable_proto(&self) -> bool { self.data().is_immutable_prototype() }
 
     #[inline]
-    pub unsafe fn set_immutable_proto(this: *mut Self, immutable: bool) {
-        Self::set_data(this, Self::data(this).with_is_immutable_prototype(immutable));
+    pub unsafe fn set_immutable_proto(&self, immutable: bool) {
+        self.set_data(self.data().with_is_immutable_prototype(immutable));
     }
 
     #[inline]
-    pub unsafe fn code_like(this: *const Self) -> bool { Self::data(this).is_code_kind() }
+    pub unsafe fn code_like(&self) -> bool { self.data().is_code_kind() }
 
     #[inline]
-    pub unsafe fn set_code_like(this: *mut Self, is_code_like: bool) {
-        Self::set_data(this, Self::data(this).with_is_code_kind(is_code_like));
+    pub unsafe fn set_code_like(&self, is_code_like: bool) {
+        self.set_data(self.data().with_is_code_kind(is_code_like));
     }
 }
 
 impl FunctionTemplateInfo {
     /// Returns true if |object| is an instance of this function template.
     #[inline]
-    pub unsafe fn is_template_for(this: *const Self, object: Tagged<JSObject>) -> bool {
-        Self::is_template_for_map(this, HeapObject::map(object.arrow() as *const HeapObject))
-    }
+    pub unsafe fn is_template_for(&self, object: Tagged<JSObject>) -> bool { self.is_template_for_map(object.map()) }
 }
 
 impl TemplateInfo {
     #[inline]
-    pub unsafe fn template_info_flags(this: *const Self) -> TemplateInfoFlags { (*this).template_info_flags.load() }
+    pub unsafe fn template_info_flags(&self) -> TemplateInfoFlags { self.template_info_flags.load() }
 
     #[inline]
-    pub unsafe fn set_template_info_flags(this: *mut Self, value: TemplateInfoFlags) {
-        SmiBitFieldMember::<TemplateInfoFlags>::store(&raw mut (*this).template_info_flags, value);
+    pub unsafe fn set_template_info_flags(&self, value: TemplateInfoFlags) { self.template_info_flags.store(value); }
+
+    #[inline]
+    pub unsafe fn is_cacheable(&self) -> bool { self.template_info_flags().is_cacheable() }
+
+    #[inline]
+    pub unsafe fn set_is_cacheable(&self, is_cacheable: bool) {
+        self.set_template_info_flags(self.template_info_flags().with_is_cacheable(is_cacheable));
     }
 
     #[inline]
-    pub unsafe fn is_cacheable(this: *const Self) -> bool { Self::template_info_flags(this).is_cacheable() }
-
-    #[inline]
-    pub unsafe fn set_is_cacheable(this: *mut Self, is_cacheable: bool) {
-        Self::set_template_info_flags(this, Self::template_info_flags(this).with_is_cacheable(is_cacheable));
+    pub unsafe fn should_promote_to_read_only(&self) -> bool {
+        self.template_info_flags().should_promote_to_read_only()
     }
 
     #[inline]
-    pub unsafe fn should_promote_to_read_only(this: *const Self) -> bool {
-        Self::template_info_flags(this).should_promote_to_read_only()
-    }
-
-    #[inline]
-    pub unsafe fn set_should_promote_to_read_only(this: *mut Self, should_promote_to_read_only: bool) {
+    pub unsafe fn set_should_promote_to_read_only(&self, should_promote_to_read_only: bool) {
         rt::dcheck!(should_promote_to_read_only);
-        Self::set_template_info_flags(
-            this,
-            Self::template_info_flags(this).with_should_promote_to_read_only(should_promote_to_read_only),
+        self.set_template_info_flags(
+            self.template_info_flags().with_should_promote_to_read_only(should_promote_to_read_only),
         );
     }
 
     #[inline]
-    pub unsafe fn serial_number(this: *const Self) -> u32 { Self::template_info_flags(this).serial_number() }
+    pub unsafe fn serial_number(&self) -> u32 { self.template_info_flags().serial_number() }
 
     #[inline]
-    pub unsafe fn set_serial_number(this: *mut Self, value: u32) {
-        Self::set_template_info_flags(this, Self::template_info_flags(this).with_serial_number(value));
+    pub unsafe fn set_serial_number(&self, value: u32) {
+        self.set_template_info_flags(self.template_info_flags().with_serial_number(value));
     }
 
     #[inline]
-    pub unsafe fn get_hash(this: *const Self) -> u32 { smi_hash32(Self::serial_number(this)) }
+    pub unsafe fn get_hash(&self) -> u32 { smi_hash32(self.serial_number()) }
 }
 
 impl FunctionTemplateInfo {
     #[inline]
-    pub unsafe fn class_name(this: *const Self) -> TaggedUnion<Union<String, Undefined>> { (*this).class_name.load_2() }
+    pub unsafe fn class_name(&self) -> TaggedUnion<Union<String, Undefined>> { self.class_name.load_2() }
 
     #[inline]
-    pub unsafe fn set_class_name(
-        this: *mut Self,
-        value: TaggedUnion<Union<String, Undefined>>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).class_name, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_class_name(&self, value: TaggedUnion<Union<String, Undefined>>, mode: WriteBarrierMode) {
+        self.class_name.store_heap_object_ptr(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn interface_name(this: *const Self) -> TaggedUnion<Union<String, Undefined>> {
-        (*this).interface_name.load_2()
+    pub unsafe fn interface_name(&self) -> TaggedUnion<Union<String, Undefined>> { self.interface_name.load_2() }
+
+    #[inline]
+    pub unsafe fn set_interface_name(&self, value: TaggedUnion<Union<String, Undefined>>, mode: WriteBarrierMode) {
+        self.interface_name.store_heap_object_ptr(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn set_interface_name(
-        this: *mut Self,
-        value: TaggedUnion<Union<String, Undefined>>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).interface_name,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+    pub unsafe fn signature(&self) -> TaggedUnion<Union<Self, Undefined>> { self.signature.load_2() }
+
+    #[inline]
+    pub unsafe fn set_signature(&self, value: TaggedUnion<Union<Self, Undefined>>, mode: WriteBarrierMode) {
+        self.signature.store_heap_object_ptr(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn signature(this: *const Self) -> TaggedUnion<Union<Self, Undefined>> { (*this).signature.load_2() }
-
-    #[inline]
-    pub unsafe fn set_signature(this: *mut Self, value: TaggedUnion<Union<Self, Undefined>>, mode: WriteBarrierMode) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).signature, &raw mut (*this).base.base.base, value, mode);
-    }
-
-    #[inline]
-    pub unsafe fn rare_data(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> TaggedUnion<Union<FunctionTemplateRareData, Undefined>> {
-        TaggedMember::acquire_load(&raw const (*this).rare_data)
+    pub unsafe fn rare_data(&self, tag: AcquireLoadTag) -> TaggedUnion<Union<FunctionTemplateRareData, Undefined>> {
+        self.rare_data.acquire_load::<TaggedUnion<Union<FunctionTemplateRareData, Undefined>>>()
     }
 
     #[inline]
     pub unsafe fn set_rare_data(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<FunctionTemplateRareData, Undefined>>,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::release_store(&raw mut (*this).rare_data, &raw mut (*this).base.base.base, value, mode);
+        self.rare_data.release_store(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn shared_function_info(this: *const Self) -> TaggedUnion<Union<SharedFunctionInfo, Undefined>> {
-        (*this).shared_function_info.load_2()
+    pub unsafe fn shared_function_info(&self) -> TaggedUnion<Union<SharedFunctionInfo, Undefined>> {
+        self.shared_function_info.load_2()
     }
 
     #[inline]
     pub unsafe fn set_shared_function_info(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<SharedFunctionInfo, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).shared_function_info,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+        self.shared_function_info.store_heap_object_ptr(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn cached_property_name(this: *const Self) -> TaggedObject { (*this).cached_property_name.load_object() }
+    pub unsafe fn cached_property_name(&self) -> TaggedObject { self.cached_property_name.load_object() }
 
     #[inline]
-    pub unsafe fn set_cached_property_name(this: *mut Self, value: TaggedObject, mode: WriteBarrierMode) {
-        <TaggedMember<Object>>::store_object(
-            &raw mut (*this).cached_property_name,
-            &raw mut (*this).base.base.base,
-            value,
-            mode,
-        );
+    pub unsafe fn set_cached_property_name(&self, value: TaggedObject, mode: WriteBarrierMode) {
+        self.cached_property_name.store_object(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn callback_data(this: *const Self, tag: AcquireLoadTag) -> TaggedObject {
-        TaggedMember::acquire_load(&raw const (*this).callback_data)
+    pub unsafe fn callback_data(&self, tag: AcquireLoadTag) -> TaggedObject {
+        self.callback_data.acquire_load::<TaggedObject>()
     }
 
     #[inline]
-    pub unsafe fn set_callback_data(
-        this: *mut Self,
-        value: TaggedObject,
-        tag: ReleaseStoreTag,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember::release_store(&raw mut (*this).callback_data, &raw mut (*this).base.base.base, value, mode);
+    pub unsafe fn set_callback_data(&self, value: TaggedObject, tag: ReleaseStoreTag, mode: WriteBarrierMode) {
+        self.callback_data.release_store(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i16 { (*this).length }
+    pub unsafe fn length(&self) -> i16 { self.length }
 
     #[inline]
-    pub unsafe fn set_length(this: *mut Self, value: i16) { (*this).length = value; }
+    pub unsafe fn set_length(&self, value: i16) { self.m().length = value; }
 
     #[inline]
-    pub unsafe fn instance_type(this: *const Self) -> InstanceType { (*this).instance_type }
+    pub unsafe fn instance_type(&self) -> InstanceType { self.instance_type }
 
     #[inline]
-    pub unsafe fn set_instance_type_instance_type(this: *mut Self, value: InstanceType) {
-        (*this).instance_type = value;
-    }
+    pub unsafe fn set_instance_type_instance_type(&self, value: InstanceType) { self.m().instance_type = value; }
 
     #[inline]
-    pub unsafe fn exception_context(this: *const Self) -> u32 { (*this).exception_context }
+    pub unsafe fn exception_context(&self) -> u32 { self.exception_context }
 
     #[inline]
-    pub unsafe fn set_exception_context(this: *mut Self, value: u32) { (*this).exception_context = value; }
+    pub unsafe fn set_exception_context(&self, value: u32) { self.m().exception_context = value; }
 }
 
 impl ObjectTemplateInfo {
     #[inline]
-    pub unsafe fn constructor(this: *const Self) -> TaggedUnion<Union<FunctionTemplateInfo, Undefined>> {
-        (*this).constructor.load_2()
+    pub unsafe fn constructor(&self) -> TaggedUnion<Union<FunctionTemplateInfo, Undefined>> {
+        self.constructor.load_2()
     }
 
     #[inline]
     pub unsafe fn set_constructor(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<FunctionTemplateInfo, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).constructor, &raw mut (*this).base.base.base, value, mode);
+        self.constructor.store_heap_object_ptr(self.base.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> ObjectTemplateInfoFlags { (*this).data.load() }
+    pub unsafe fn data(&self) -> ObjectTemplateInfoFlags { self.data.load() }
 
     #[inline]
-    pub unsafe fn set_data(this: *mut Self, value: ObjectTemplateInfoFlags) {
-        SmiBitFieldMember::<ObjectTemplateInfoFlags>::store(&raw mut (*this).data, value);
-    }
+    pub unsafe fn set_data(&self, value: ObjectTemplateInfoFlags) { self.data.store(value); }
 }
 
 impl DictionaryTemplateInfo {
     #[inline]
-    pub unsafe fn property_names(this: *const Self) -> Tagged<FixedArray> { (*this).property_names.load() }
+    pub unsafe fn property_names(&self) -> Tagged<FixedArray> { self.property_names.load() }
 
     #[inline]
-    pub unsafe fn set_property_names(this: *mut Self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
-        TaggedMember::store(&raw mut (*this).property_names, &raw mut (*this).base.base, value, mode);
+    pub unsafe fn set_property_names(&self, value: Tagged<FixedArray>, mode: WriteBarrierMode) {
+        self.property_names.store(self.base.base.p(), value, mode);
     }
 }
 
 impl TemplateInfoWithProperties {
     #[inline]
-    pub unsafe fn number_of_properties(this: *const Self) -> i32 { (*this).number_of_properties.load_smi().value() }
+    pub unsafe fn number_of_properties(&self) -> i32 { self.number_of_properties.load_smi().value() }
 
     #[inline]
-    pub unsafe fn set_number_of_properties(this: *mut Self, value: i32) {
-        <TaggedMember<Smi>>::store_smi(
-            &raw mut (*this).number_of_properties,
-            &raw mut (*this).base.base,
+    pub unsafe fn set_number_of_properties(&self, value: i32) {
+        self.number_of_properties.store_smi(
+            self.base.base.p(),
             Smi::from_int(value),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn property_list(this: *const Self) -> TaggedUnion<Union<ArrayList, Undefined>> {
-        (*this).property_list.load_2()
+    pub unsafe fn property_list(&self) -> TaggedUnion<Union<ArrayList, Undefined>> { self.property_list.load_2() }
+
+    #[inline]
+    pub unsafe fn set_property_list(&self, value: TaggedUnion<Union<ArrayList, Undefined>>, mode: WriteBarrierMode) {
+        self.property_list.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 
     #[inline]
-    pub unsafe fn set_property_list(
-        this: *mut Self,
-        value: TaggedUnion<Union<ArrayList, Undefined>>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember::store_heap_object_ptr(&raw mut (*this).property_list, &raw mut (*this).base.base, value, mode);
-    }
-
-    #[inline]
-    pub unsafe fn property_accessors(this: *const Self) -> TaggedUnion<Union<ArrayList, Undefined>> {
-        (*this).property_accessors.load_2()
+    pub unsafe fn property_accessors(&self) -> TaggedUnion<Union<ArrayList, Undefined>> {
+        self.property_accessors.load_2()
     }
 
     #[inline]
     pub unsafe fn set_property_accessors(
-        this: *mut Self,
+        &self,
         value: TaggedUnion<Union<ArrayList, Undefined>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember::store_heap_object_ptr(
-            &raw mut (*this).property_accessors,
-            &raw mut (*this).base.base,
-            value,
-            mode,
-        );
+        self.property_accessors.store_heap_object_ptr(self.base.base.p(), value, mode);
     }
 }
 
 impl FunctionTemplateInfo {
-    pub unsafe fn has_instance_type(this: *mut Self) -> bool {
-        Self::instance_type(this) as i32 != Self::NO_JS_API_OBJECT_TYPE
-    }
+    pub unsafe fn has_instance_type(&self) -> bool { self.instance_type() as i32 != Self::NO_JS_API_OBJECT_TYPE }
 
     pub unsafe fn get_or_create_shared_function_info_isolate(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         info: DirectHandle<Self>,
         maybe_name: MaybeDirectHandle<Name>,
-    ) -> Handle<SharedFunctionInfo> {
-        let current_info =
-            TaggedObject::from_tagged_impl(Self::shared_function_info(info.arrow().arrow().arrow()).base.base);
+    ) -> Handle_2<SharedFunctionInfo> {
+        let current_info = TaggedObject::from_tagged_impl(info.shared_function_info().base.base);
         if is_shared_function_info(current_info) {
-            return handle::<SharedFunctionInfo, Tagged<SharedFunctionInfo>>(
-                cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(current_info),
-                isolate,
-            );
+            return handle(cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(current_info), isolate);
         }
-        let mut name = DirectHandle::<Name>::new();
+        let mut name = <DirectHandle<Name>>::new();
         let name_string: DirectHandle<String> =
-            if maybe_name.to_handle(&raw mut name) && is_string_heap_object(name.deref().base) {
+            if maybe_name.to_handle(name.p()) && is_string_heap_object(name.deref().base) {
                 cast::<String, Name, _, DirectHandle<String>>(name)
-            } else if is_string_heap_object(Self::class_name(info.arrow().arrow().arrow()).base) {
-                direct_handle_tagged::<String, Tagged<String>>(
-                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(Self::class_name(
-                        info.arrow().arrow().arrow(),
-                    )),
+            } else if is_string_heap_object(info.class_name().base) {
+                direct_handle_tagged::<String, _, Handle_2<String>>(
+                    cast::<String, Union<String, Undefined>, _, Tagged<String>>(info.class_name()),
                     isolate,
                 )
             } else {
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::empty_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                ))
+                <DirectHandle<String>>::from_handle_internalized_string(isolate.factory().empty_string())
             };
         let mut function_kind = FunctionKind::NormalFunction;
-        if Self::remove_prototype(info.arrow().arrow().arrow()) {
+        if info.remove_prototype() {
             function_kind = FunctionKind::ConciseMethod;
         } else {
             function_kind = FunctionKind::NormalFunction;
         }
-        let sfi = Factory::new_shared_function_info_for_api_function(
-            Isolate::factory(isolate),
+        let sfi = isolate.factory().new_shared_function_info_for_api_function(
             MaybeDirectHandle::from_direct_handle(name_string),
             info,
             function_kind,
         );
         // DCHECK(sfi->is_api_function());
-        Self::set_shared_function_info(
-            info.arrow().arrow().arrow(),
-            TaggedUnion::from_tagged(sfi.deref()),
-            WriteBarrierMode::UPDATE_WRITE_BARRIER,
-        );
+        info.set_shared_function_info(TaggedUnion::from_tagged(sfi.deref()), WriteBarrierMode::UPDATE_WRITE_BARRIER);
         sfi
     }
-}
 
-#[cfg(not(feature = "libv8.so"))]
-rt::forward!(FunctionTemplateInfo as GetOrCreateSharedFunctionInfo<Isolate, MaybeDirectHandle<Name>>: get_or_create_shared_function_info(isolate: *mut Isolate, info: DirectHandle<FunctionTemplateInfo>, maybe_name: MaybeDirectHandle<Name>) -> Handle<SharedFunctionInfo> = Self::get_or_create_shared_function_info_isolate);
-
-impl FunctionTemplateInfo {
-    pub unsafe fn is_template_for_map(this: *const Self, map: Tagged<Map>) -> bool {
+    pub unsafe fn is_template_for_map(&self, map: Tagged<Map>) -> bool {
         // There is a constraint on the object; check.
         if !is_js_object_map(map) {
             return false;
         }
         // Fetch the constructor function of the object.
-        let cons_obj = Map::get_constructor(map.arrow());
-        let mut type_ = TaggedObject::new();
+        let cons_obj = map.get_constructor();
+        let type_ = TaggedObject::new();
         if is_js_function(cons_obj) {
             let fun = cast::<JSFunction, Object, _, Tagged<JSFunction>>(cons_obj);
-            if !SharedFunctionInfo::is_api_function(JSFunction::shared(fun.arrow()).arrow()) {
+            if !fun.shared().is_api_function() {
                 return false;
             }
-            TaggedObject::assign(
-                &raw mut type_,
-                SharedFunctionInfo::api_func_data(JSFunction::shared(fun.arrow()).arrow()).base.base,
-            );
+            type_.assign(fun.shared().api_func_data().base.base);
         } else if is_function_template_info(cons_obj) {
-            TaggedObject::assign(&raw mut type_, cast::<Self, Object, _, Tagged<Self>>(cons_obj).base.base);
+            type_.assign(cast::<Self, Object, _, Tagged<Self>>(cons_obj).base.base);
         } else {
             return false;
         }
@@ -1508,13 +1310,10 @@ impl FunctionTemplateInfo {
         // Iterate through the chain of inheriting function templates to
         // see if the required one occurs.
         while is_function_template_info(type_) {
-            if eq_tagged_impl(type_.base, &raw const (*this).base.base.base) {
+            if eq_tagged_impl(type_.base, self.base.base.base.p()) {
                 return true;
             }
-            TaggedObject::assign(
-                &raw mut type_,
-                Self::get_parent_template(cast::<Self, Object, _, Tagged<Self>>(type_).arrow()).base.base,
-            );
+            type_.assign(cast::<Self, Object, _, Tagged<Self>>(type_).get_parent_template().base.base);
         }
         // Didn't find the required type in the inheritance chain.
         false
@@ -1523,53 +1322,45 @@ impl FunctionTemplateInfo {
     /// Returns true if |object| is an API object and is constructed by this
     /// particular function template (skips walking up the chain of inheriting
     /// functions that is done by is_template_for).
-    pub unsafe fn is_leaf_template_for_api_object(this: *const Self, object: TaggedObject) -> bool {
+    pub unsafe fn is_leaf_template_for_api_object(&self, object: TaggedObject) -> bool {
         if !is_js_api_object(object) {
             return false;
         }
         let mut result = false;
-        let map = HeapObject::map(cast::<HeapObject, Object, _, TaggedHeapObject>(object).arrow());
-        let constructor_obj = Map::get_constructor(map.arrow());
+        let map = cast::<HeapObject, Object, _, TaggedHeapObject>(object).map();
+        let constructor_obj = map.get_constructor();
         if is_js_function(constructor_obj) {
             let fun = cast::<JSFunction, Object, _, Tagged<JSFunction>>(constructor_obj);
-            result = eq(
-                &raw const (*this).base.base.base,
-                SharedFunctionInfo::api_func_data(JSFunction::shared(fun.arrow()).arrow()).base.base,
-            );
+            result = eq(self.base.base.base.p(), fun.shared().api_func_data().base.base);
         } else if is_function_template_info(constructor_obj) {
-            result = eq(&raw const (*this).base.base.base, constructor_obj.base);
+            result = eq(self.base.base.base.p(), constructor_obj.base);
         }
-        rt::dcheck!(!result || Self::is_template_for_map(this, map));
+        rt::dcheck!(!result || self.is_template_for_map(map));
         result
     }
 
-    pub unsafe fn seal_and_prepare_for_promotion_to_read_only(isolate: *mut Isolate, info: DirectHandle<Self>) {
-        if TemplateInfo::should_promote_to_read_only(info.arrow().arrow().arrow() as *const TemplateInfo) {
+    pub unsafe fn seal_and_prepare_for_promotion_to_read_only(isolate: Ptr<Isolate>, info: DirectHandle<Self>) {
+        if info.should_promote_to_read_only() {
             return;
         }
         check!(!HeapLayout::in_read_only_space(info.deref().base), c"!HeapLayout::InReadOnlySpace(*info)");
-        TemplateInfo::ensure_has_serial_number(info.arrow().arrow().arrow() as *mut TemplateInfo, isolate);
+        info.ensure_has_serial_number(isolate);
         Self::get_or_create_shared_function_info_isolate(
             isolate,
             info,
-            MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            )),
+            MaybeDirectHandle::from_handle::<InternalizedString, _>(isolate.factory().empty_string()),
         );
-        TemplateInfo::set_should_promote_to_read_only(info.arrow().arrow().arrow() as *mut TemplateInfo, true);
-        Self::set_published(info.arrow().arrow().arrow(), true);
+        info.set_should_promote_to_read_only(true);
+        info.set_published(true);
     }
 
     pub unsafe fn allocate_function_template_rare_data(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         function_template_info: DirectHandle<Self>,
     ) -> Tagged<FunctionTemplateRareData> {
         // DCHECK(IsUndefined(function_template_info->rare_data(ACQUIRE_LOAD)));
-        let rare_data = FactoryBase::new_function_template_rare_data::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        );
-        Self::set_rare_data(
-            function_template_info.arrow().arrow().arrow(),
+        let rare_data = isolate.factory().new_function_template_rare_data::<Isolate>();
+        function_template_info.set_rare_data(
             TaggedUnion::from_tagged(rare_data.deref()),
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -1579,125 +1370,117 @@ impl FunctionTemplateInfo {
 
     /// Helper function for cached accessors.
     pub unsafe fn try_get_cached_property_name(
-        isolate: *mut Isolate,
-        mut getter: TaggedObject,
-    ) -> optional<Tagged<Name>> {
+        isolate: Ptr<Isolate>,
+        getter: TaggedObject,
+    ) -> optional_3<Tagged<Name>> {
         if !is_function_template_info(getter) {
             if !is_js_function(getter) {
-                return optional::new();
+                return optional_3::new();
             }
-            let info = JSFunction::shared(cast::<JSFunction, Object, _, Tagged<JSFunction>>(getter).arrow());
-            if !SharedFunctionInfo::is_api_function(info.arrow()) {
-                return optional::new();
+            let info = cast::<JSFunction, Object, _, Tagged<JSFunction>>(getter).shared();
+            if !info.is_api_function() {
+                return optional_3::new();
             }
-            TaggedObject::assign(&raw mut getter, SharedFunctionInfo::api_func_data(info.arrow()).base.base);
+            getter.assign(info.api_func_data().base.base);
         }
         // Check if the accessor uses a cached property.
-        let maybe_name = Self::cached_property_name(cast::<Self, Object, _, Tagged<Self>>(getter).arrow());
+        let maybe_name = cast::<Self, Object, _, Tagged<Self>>(getter).cached_property_name();
         if is_the_hole_object(maybe_name) {
-            return optional::new();
+            return optional_3::new();
         }
-        optional::from_value(cast::<Name, Object, _, Tagged<Name>>(maybe_name))
+        optional_3::from_value(cast::<Name, Object, _, Tagged<Name>>(maybe_name))
     }
 
     /// Fast API overloads.
-    pub unsafe fn get_c_functions_count(this: *const Self) -> u32 {
-        *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-            cast::<FixedArray, FixedArray, _, Tagged<FixedArray>>(Self::get_c_function_overloads(this)).arrow()
-                as *const FixedArrayBase,
-        ))
+    pub unsafe fn get_c_functions_count(&self) -> u32 {
+        *Ptr::to(&mut cast::<FixedArray, FixedArray, _, Tagged<FixedArray>>(self.get_c_function_overloads()).ulength())
+            .value_move()
     }
 
-    pub unsafe fn get_c_function(this: *const Self, index: u32) -> CFunctionWithSignature {
-        let c_function = Foreign::foreign_address::<{ C_FUNCTION_TAG }>(
-            cast::<Foreign, Object, _, Tagged<Foreign>>(<TaggedArrayBase<FixedArray, Object>>::get(
-                cast::<FixedArray, FixedArray, _, Tagged<FixedArray>>(Self::get_c_function_overloads(this)).arrow()
-                    as *const TaggedArrayBase<FixedArray, Object>,
-                index,
-            ))
-            .arrow(),
-        ) as *const CFunction;
-        CFunctionWithSignature::new((*c_function).get_address() as usize, (*c_function).get_type_info())
+    pub unsafe fn get_c_function(&self, index: u32) -> CFunctionWithSignature {
+        let c_function = Ptr::new(
+            cast::<Foreign, Object, _, Tagged<Foreign>>(
+                cast::<FixedArray, FixedArray, _, Tagged<FixedArray>>(self.get_c_function_overloads()).get(index),
+            )
+            .foreign_address::<{ C_FUNCTION_TAG }>() as *mut CFunction,
+        );
+        CFunctionWithSignature::new(c_function.get_address().raw() as usize, c_function.get_type_info())
     }
 }
 
 impl ObjectTemplateInfo {
-    pub unsafe fn seal_and_prepare_for_promotion_to_read_only(isolate: *mut Isolate, info: DirectHandle<Self>) {
-        if TemplateInfo::should_promote_to_read_only(info.arrow().arrow().arrow() as *const TemplateInfo) {
+    pub unsafe fn seal_and_prepare_for_promotion_to_read_only(isolate: Ptr<Isolate>, info: DirectHandle<Self>) {
+        if info.should_promote_to_read_only() {
             return;
         }
         check!(!HeapLayout::in_read_only_space(info.deref().base), c"!HeapLayout::InReadOnlySpace(*info)");
-        TemplateInfo::ensure_has_serial_number(info.arrow().arrow().arrow() as *mut TemplateInfo, isolate);
-        TemplateInfo::set_should_promote_to_read_only(info.arrow().arrow().arrow() as *mut TemplateInfo, true);
+        info.ensure_has_serial_number(isolate);
+        info.set_should_promote_to_read_only(true);
     }
 }
 
 impl DictionaryTemplateInfo {
-    pub unsafe fn create(
-        isolate: *mut Isolate,
-        names: *const span<string_view, *const string_view>,
-    ) -> DirectHandle<Self> {
-        let property_names = DirectHandle::from_handle(FactoryBase::<Factory>::new_fixed_array(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            (*names).size() as u32,
+    pub unsafe fn create(isolate: Ptr<Isolate>, names: Ptr<span<string_view>>) -> DirectHandle<Self> {
+        let property_names = <DirectHandle<FixedArray>>::from_handle(isolate.factory().new_fixed_array(
+            names.size() as u32,
             AllocationType::Old,
             AllocationHint::new(),
         ));
         let mut index: i32 = 0;
         let mut unused_array_index: u32 = 0;
-        for name in rt::each((*names).begin().__i, (*names).end().__i) {
-            let internalized_name =
-                DirectHandle::<String>::from_handle_internalized_string(FactoryBase::<Factory>::internalize_string(
-                    Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    *name,
-                ));
+        for name in rt::each(names.begin().__i, names.end().__i) {
+            let internalized_name = <DirectHandle<String>>::from_handle_internalized_string(
+                FactoryBase::<Factory>::internalize_string(&*isolate.factory(), *name),
+            );
             // Check that property name cannot be used as index.
             check!(
-                !String::as_array_index(internalized_name.arrow().arrow().arrow(), &raw mut unused_array_index),
+                !internalized_name.as_array_index(unused_array_index.p()),
                 c"!internalized_name->AsArrayIndex(&unused_array_index)"
             );
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                property_names.arrow().arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            property_names.set_value(
                 index as u32,
                 TaggedObject::from_tagged_impl(internalized_name.deref().base.base),
                 DEFAULT_MODE,
             );
             index = index.wrapping_add(1);
         }
-        Factory::new_dictionary_template_info(Isolate::factory(isolate), property_names)
+        isolate.factory().new_dictionary_template_info(property_names)
     }
 }
 
 pub unsafe fn create_slow_js_object_with_properties(
-    isolate: *mut Isolate,
+    isolate: Ptr<Isolate>,
     property_names: DirectHandle<FixedArray>,
-    property_values: *const span<MaybeLocal<Value>>,
+    property_values: Ptr<span<MaybeLocal<Value>>>,
     num_properties_set: i32,
 ) -> DirectHandle<JSObject> {
-    let object = DirectHandle::from_handle(Factory::new_slow_js_object_from_map_with_capacity(
-        Isolate::factory(isolate),
-        DirectHandle::from_handle(Isolate::slow_object_with_object_prototype_map(isolate)),
+    let object = <DirectHandle<JSObject>>::from_handle(isolate.factory().new_slow_js_object_from_map_with_capacity(
+        DirectHandle::from_handle(isolate.slow_object_with_object_prototype_map()),
         num_properties_set,
         AllocationType::Young,
         MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
     ));
-    let mut properties = handle::<NameDictionary, Tagged<NameDictionary>>(
+    let mut properties = handle::<_, Handle_2<NameDictionary>>(
         cast::<
             NameDictionary,
             Union4<Smi, SwissNameDictionary, FixedArrayBase, PropertyArray>,
             _,
             Tagged<NameDictionary>,
-        >(JSReceiver::raw_properties_or_hash(object.arrow().arrow().arrow() as *const JSReceiver)),
+        >(object.raw_properties_or_hash()),
         isolate,
     );
     let mut i: i32 = 0;
-    while i < (*property_values).size() as i32 {
+    while i < property_values.size() as i32 {
         'next: {
             let mut property_value = Local::<Value>::new();
-            if !MaybeLocal::to_local((*property_values).index(i as usize), &raw mut property_value) {
+            if !property_values.index(i as usize).to_local(property_value.p()) {
                 break 'next;
             }
+            let name = <DirectHandle<String>>::with_object(
+                cast::<String, Object, _, Tagged<String>>(property_names.get(i as u32)),
+                isolate,
+            );
             properties = BaseNameDictionary::<NameDictionary, NameDictionaryShape>::add_handle::<
                 { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                 { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
@@ -1707,26 +1490,23 @@ pub unsafe fn create_slow_js_object_with_properties(
                 { HashTable::<NameDictionary, NameDictionaryShape>::ENTRY_SIZE },
                 { HashTable::<NameDictionary, NameDictionaryShape>::ELEMENTS_START_INDEX },
                 { NameDictionary::ENTRY_DETAILS_INDEX },
+                { MAX_CAPACITY },
             >(
                 isolate,
                 properties,
-                DirectHandle::from_handle_string(cast::<String, Object, _, _>(handle::<Object, TaggedObject>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        property_names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i as u32,
-                    ),
-                    isolate,
-                ))),
-                Utils::open_direct_handle_data(Local::deref(&raw const property_value) as *const Data),
+                DirectHandle::from_direct_handle(name),
+                Utils::open_direct_handle_data(property_value.deref().cast()),
                 PropertyDetails::empty(PropertyCellType::NO_CELL),
-                ptr::null_mut(),
+                Ptr::null(),
             )
             .to_handle_checked();
+            if name.is_interesting::<Isolate>(isolate) {
+                properties.set_may_have_interesting_properties(true);
+            }
         }
         i += 1;
     }
-    JSReceiver::set_raw_properties_or_hash(
-        object.arrow().arrow().arrow() as *mut JSReceiver,
+    object.set_raw_properties_or_hash(
         TaggedUnionSwissNameDictionary::from_tagged(properties.deref()),
         WriteBarrierMode::UPDATE_WRITE_BARRIER,
     );
@@ -1737,20 +1517,16 @@ impl DictionaryTemplateInfo {
     pub unsafe fn new_instance(
         context: DirectHandle<NativeContext>,
         self_: DirectHandle<Self>,
-        property_values: *const span<MaybeLocal<Value>>,
+        property_values: Ptr<span<MaybeLocal<Value>>>,
     ) -> DirectHandle<JSObject> {
         let isolate = Isolate::Current();
-        let property_names = DirectHandle::with_object(Self::property_names(self_.arrow().arrow().arrow()), isolate);
-        let property_names_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-            property_names.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
-        let _cmp = cmp_eq_impl_u32(property_names_len, (*property_values).size());
+        let property_names = <DirectHandle<FixedArray>>::with_object(self_.property_names(), isolate);
+        let property_names_len = *Ptr::to(&mut property_names.ulength()).value_move();
+        let _cmp = property_names_len as usize == property_values.size();
         rt::check!(_cmp, v8_fatal, c"property_names_len == property_values.size()");
-        let num_properties_set = count_if_ptr___wrap_iter(
-            (*property_values).begin(),
-            (*property_values).end(),
-            NewInstanceClosure { _empty: 0 },
-        ) as u32;
+        let num_properties_set =
+            count_if_ptr___wrap_iter(property_values.begin(), property_values.end(), NewInstanceClosure { _empty: 0 })
+                as u32;
         if num_properties_set > JSObject::MAX_IN_OBJECT_PROPERTIES as u32 {
             return create_slow_js_object_with_properties(
                 isolate,
@@ -1766,32 +1542,26 @@ impl DictionaryTemplateInfo {
                 MaybeDirectHandle::from_maybe_handle(TemplateInfo::probe_instantiations_cache_as::<Map>(
                     isolate,
                     context,
-                    DirectHandle::<TemplateInfo>::from_direct_handle_dictionary_template_info(self_),
+                    <DirectHandle<TemplateInfo>>::from_direct_handle_dictionary_template_info(self_),
                     CachingMode::Unlimited,
                 ));
         }
-        let mut cached_map = DirectHandle::<Map>::new();
-        if can_use_map_cache && maybe_cached_map.to_handle(&raw mut cached_map) {
+        let mut cached_map = <DirectHandle<Map>>::new();
+        if can_use_map_cache && maybe_cached_map.to_handle(cached_map.p()) {
             // DCHECK(!cached_map->is_dictionary_map());
-            let mut can_use_cached_map = !Map::is_deprecated(cached_map.arrow().arrow().arrow());
+            let mut can_use_cached_map = !cached_map.is_deprecated();
             if can_use_cached_map {
                 // Verify that the cached map can be reused.
-                let descriptors = handle::<DescriptorArray, Tagged<DescriptorArray>>(
-                    Map::instance_descriptors(cached_map.arrow().arrow().arrow()),
-                    isolate,
-                );
+                let descriptors = handle::<_, Handle_2<DescriptorArray>>(cached_map.instance_descriptors(), isolate);
                 let mut i: i32 = 0;
-                while i < (*property_values).size() as i32 {
-                    let value = Utils::open_direct_handle_data(Local::deref(
-                        &MaybeLocal::<Value>::to_local_checked_value((*property_values).index(i as usize)),
-                    ) as *const Data);
+                while i < property_values.size() as i32 {
+                    let value = Utils::open_direct_handle_data(
+                        property_values.index(i as usize).to_local_checked().deref().cast(),
+                    );
                     let descriptor = InternalIndex::new(i as usize);
-                    let details = DescriptorArray::get_details(descriptors.arrow().arrow(), descriptor);
+                    let details = descriptors.get_details(descriptor);
                     if !Object::fits_representation(value.deref_object(), details.representation(), true)
-                        || !FieldType::now_contains(
-                            DescriptorArray::get_field_type(descriptors.arrow().arrow(), descriptor),
-                            value,
-                        )
+                        || !FieldType::now_contains(descriptors.get_field_type(descriptor), value)
                     {
                         can_use_cached_map = false;
                         break;
@@ -1801,9 +1571,8 @@ impl DictionaryTemplateInfo {
                     if details.representation().equals(Representation::double()) {
                         // We allowed coercion in `fits_representation` above which means that
                         // we may deal with a Smi here.
-                        *(*property_values).index(i as usize) = MaybeLocal::from_local_2(to_api_handle::<Number>(
-                            DirectHandle::from_handle_heap_number(FactoryBase::<Factory>::new_heap_number_young(
-                                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+                        *property_values.index(i as usize).m() = MaybeLocal::from_local_2(to_api_handle::<Number>(
+                            DirectHandle::from_handle_heap_number(isolate.factory().new_heap_number_young(
                                 Object::number_value(cast::<union::Number, Object, _, _>(value.deref_object())),
                             )),
                         ));
@@ -1812,32 +1581,21 @@ impl DictionaryTemplateInfo {
                 }
                 if can_use_cached_map {
                     // Create the object from the cached map.
-                    check!(!Map::is_deprecated(cached_map.arrow().arrow().arrow()), c"!cached_map->is_deprecated()");
-                    let _cmp = cmp_eq_impl_js_object(
-                        Context::object_function_prototype(context.arrow().arrow().arrow() as *const Context),
-                        Map::prototype(cached_map.arrow().arrow().arrow()),
-                    );
+                    check!(!cached_map.is_deprecated(), c"!cached_map->is_deprecated()");
+                    let _cmp = cmp_eq_impl_lhs_js_object(context.object_function_prototype(), cached_map.prototype());
                     rt::check!(_cmp, v8_fatal, c"context->object_function_prototype() == cached_map->prototype()");
-                    let object = Factory::new_js_object_from_map(
-                        Isolate::factory(isolate),
+                    let object = isolate.factory().new_js_object_from_map(
                         cached_map,
                         AllocationType::Young,
                         MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
                         NewJSObjectType::MaybeEmbedderFieldsAndNoApiWrapper,
                     );
                     let mut i: i32 = 0;
-                    while i < (*property_values).size() as i32 {
-                        let mut property_value =
-                            MaybeLocal::<Value>::to_local_checked_value((*property_values).index(i as usize));
-                        let value =
-                            Utils::open_direct_handle_data(Local::deref(&raw const property_value) as *const Data);
+                    while i < property_values.size() as i32 {
+                        let mut property_value = property_values.index(i as usize).to_local_checked();
+                        let value = Utils::open_direct_handle_data(property_value.deref().cast());
                         let index = FieldIndex::for_property_index(cached_map.deref(), i, Representation::tagged());
-                        JSObject::fast_property_at_put(
-                            object.arrow().arrow(),
-                            index,
-                            value.deref_object(),
-                            WriteBarrierMode::SKIP_WRITE_BARRIER,
-                        );
+                        object.fast_property_at_put(index, value.deref_object(), WriteBarrierMode::SKIP_WRITE_BARRIER);
                         i += 1;
                     }
                     return DirectHandle::from_handle(object);
@@ -1849,19 +1607,16 @@ impl DictionaryTemplateInfo {
             TemplateInfo::uncache_template_instantiation(
                 isolate,
                 context,
-                DirectHandle::<TemplateInfo>::from_direct_handle_dictionary_template_info(self_),
+                <DirectHandle<TemplateInfo>>::from_direct_handle_dictionary_template_info(self_),
                 CachingMode::Unlimited,
             );
         }
         // General case: We either don't have a cached map, or it is unusable for the
         // values provided.
-        let mut current_map = DirectHandle::from_handle(Factory::object_literal_map_from_cache(
-            Isolate::factory(isolate),
-            context,
-            num_properties_set as i32,
-        ));
-        let object = DirectHandle::from_handle(Factory::new_js_object_from_map(
-            Isolate::factory(isolate),
+        let mut current_map = <DirectHandle<Map>>::from_handle(
+            isolate.factory().object_literal_map_from_cache(context, num_properties_set as i32),
+        );
+        let object = <DirectHandle<JSObject>>::from_handle(isolate.factory().new_js_object_from_map(
             current_map,
             AllocationType::Young,
             MaybeDirectHandle::from_null_maybe_handle_type(NULL_MAYBE_HANDLE),
@@ -1869,20 +1624,17 @@ impl DictionaryTemplateInfo {
         ));
         let mut current_property_index: i32 = 0;
         let mut i: i32 = 0;
-        while i < (*property_values).size() as i32 {
+        while i < property_values.size() as i32 {
             'next: {
                 let mut property_value = Local::<Value>::new();
-                if !MaybeLocal::to_local((*property_values).index(i as usize), &raw mut property_value) {
+                if !property_values.index(i as usize).to_local(property_value.p()) {
                     break 'next;
                 }
-                let name = cast::<String, Object, _, Handle<String>>(handle::<Object, TaggedObject>(
-                    <TaggedArrayBase<FixedArray, Object>>::get(
-                        property_names.arrow().arrow().arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                        i as u32,
-                    ),
+                let name = cast::<String, Object, _, Handle_2<String>>(handle::<_, Handle<Object>>(
+                    property_names.get(i as u32),
                     isolate,
                 ));
-                let value = Utils::open_direct_handle_data(Local::deref(&raw const property_value) as *const Data);
+                let value = Utils::open_direct_handle_data(property_value.deref().cast());
                 let attributes = NONE;
                 let constness = PropertyConstness::Const;
                 current_map = Map::transition_to_data_property(
@@ -1894,7 +1646,7 @@ impl DictionaryTemplateInfo {
                     constness,
                     StoreOrigin::Named,
                 );
-                if Map::is_dictionary_map(current_map.arrow().arrow().arrow()) {
+                if current_map.is_dictionary_map() {
                     return create_slow_js_object_with_properties(
                         isolate,
                         property_names,
@@ -1903,9 +1655,8 @@ impl DictionaryTemplateInfo {
                     );
                 }
                 JSObject::migrate_to_map(isolate, object, current_map, 0);
-                let details = Map::get_last_descriptor_details(current_map.arrow().arrow().arrow());
-                JSObject::write_to_field(
-                    object.arrow().arrow().arrow(),
+                let details = current_map.get_last_descriptor_details();
+                object.write_to_field(
                     InternalIndex::new(current_property_index as usize),
                     details,
                     value.deref_object(),
@@ -1918,12 +1669,9 @@ impl DictionaryTemplateInfo {
             TemplateInfo::cache_template_instantiation(
                 isolate,
                 context,
-                DirectHandle::<TemplateInfo>::from_direct_handle_dictionary_template_info(self_),
+                <DirectHandle<TemplateInfo>>::from_direct_handle_dictionary_template_info(self_),
                 CachingMode::Unlimited,
-                DirectHandle::from_direct_handle_map(direct_handle_tagged::<Map, Tagged<Map>>(
-                    HeapObject::map(object.arrow().arrow().arrow() as *const HeapObject),
-                    isolate,
-                )),
+                DirectHandle::from_direct_handle_map(direct_handle_tagged(object.map(), isolate)),
             );
         }
         object
@@ -1938,164 +1686,123 @@ pub struct NewInstanceClosure {
 
 impl NewInstanceClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, maybe_value: MaybeLocal<Value>) -> bool { !maybe_value.is_empty() }
+    pub unsafe fn call(&self, maybe_value: MaybeLocal<Value>) -> bool { !maybe_value.is_empty() }
 }
-
-rt::forward!(NewInstanceClosure as CallWithArgsAndArgs<MaybeLocal<Value>, bool, MaybeLocal<Value>, (), 0, 0, 0>: call(this: *const Self, maybe_value: MaybeLocal<Value>) -> bool = Self::call);
 
 impl TemplateInfo {
     pub unsafe fn probe_instantiations_cache(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         native_context: DirectHandle<NativeContext>,
         info: DirectHandle<Self>,
         caching_mode: CachingMode,
     ) -> MaybeHandle<Object> {
         // DCHECK(info->is_cacheable());
-        let serial_number = Self::serial_number(info.arrow().arrow().arrow());
+        let serial_number = info.serial_number();
         if serial_number == Self::UNINITIALIZED_SERIAL_NUMBER as u32 {
             return MaybeHandle::new();
         }
         if serial_number < Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_SIZE as u32 {
-            let fast_cache =
-                Context::fast_template_instantiations_cache(native_context.arrow().arrow().arrow() as *const Context);
-            let object = <TaggedArrayBase<FixedArray, Object>>::get(
-                fast_cache.arrow() as *const TaggedArrayBase<FixedArray, Object>,
-                serial_number,
-            );
+            let fast_cache = native_context.fast_template_instantiations_cache();
+            let object = fast_cache.get(serial_number);
             if is_the_hole_object(object) {
                 return MaybeHandle::new();
             }
-            return MaybeHandle::from_handle(handle::<Object, TaggedObject>(object, isolate));
+            return MaybeHandle::from_handle_2(handle::<_, Handle<Object>>(object, isolate));
         }
-        let cache =
-            Context::slow_template_instantiations_cache(native_context.arrow().arrow().arrow() as *const Context);
+        let cache = native_context.slow_template_instantiations_cache();
         let roots = ReadOnlyRoots::from_isolate(isolate);
         // Instead of detouring via Object::get_hash() load the hash directly.
-        let hash = Self::get_hash(info.arrow().arrow().arrow());
-        let entry = HashTable::find_entry_read_only_roots::<
-            _,
-            { ENTRY_SIZE },
-            { ELEMENTS_START_INDEX },
-            { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK },
-            ObjectHashTableShapeBase,
-        >(
-            cache.arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>,
-            roots,
-            DirectHandle::<Object>::from_direct_handle_template_info(info),
-            hash as i32,
-        );
+        let hash = info.get_hash();
+        let entry = cache.find_entry_read_only_roots::<DirectHandle<Object, Handle<Object>>, { ENTRY_SIZE }, { ELEMENTS_START_INDEX }, { ObjectHashTableShapeBase::MATCH_NEEDS_HOLE_CHECK }, ObjectHashTableShapeBase>(roots, DirectHandle::<Object, Handle<Object>>::from_direct_handle_template_info(info), hash as i32);
         if entry.is_found() {
-            return MaybeHandle::from_handle(handle::<Object, TaggedObject>(
-                ObjectHashTableBase::value_at(
-                    cache.arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>,
-                    entry,
-                ),
-                isolate,
-            ));
+            return MaybeHandle::from_handle_2(handle::<_, Handle<Object>>(cache.value_at(entry), isolate));
         }
         MaybeHandle::new()
     }
 
     pub unsafe fn cache_template_instantiation(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         native_context: DirectHandle<NativeContext>,
         info: DirectHandle<Self>,
         caching_mode: CachingMode,
-        object: DirectHandle<Object>,
+        object: DirectHandle<Object, Handle<Object>>,
     ) {
         // DCHECK(info->is_cacheable());
-        let serial_number = Self::ensure_has_serial_number(info.arrow().arrow().arrow(), isolate);
+        let serial_number = info.ensure_has_serial_number(isolate);
         if serial_number < Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_SIZE as u32 {
-            let fast_cache = handle::<FixedArray, Tagged<FixedArray>>(
-                Context::fast_template_instantiations_cache(native_context.arrow().arrow().arrow() as *const Context),
-                isolate,
-            );
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                fast_cache.arrow().arrow() as *mut TaggedArrayBase<FixedArray, Object>,
-                serial_number,
-                object.deref_object(),
-                DEFAULT_MODE,
-            );
+            let fast_cache =
+                handle::<_, Handle_2<FixedArray>>(native_context.fast_template_instantiations_cache(), isolate);
+            fast_cache.set_value(serial_number, object.deref_object(), DEFAULT_MODE);
             return;
         }
-        let cache = handle::<EphemeronHashTable, Tagged<EphemeronHashTable>>(
-            Context::slow_template_instantiations_cache(native_context.arrow().arrow().arrow() as *const Context),
-            isolate,
-        );
+        let cache =
+            handle::<_, Handle_2<EphemeronHashTable>>(native_context.slow_template_instantiations_cache(), isolate);
         if matches!(caching_mode, CachingMode::Unlimited)
-            || HashTableBase::number_of_elements(cache.arrow().arrow() as *const HashTableBase)
-                < Self::MAX_TEMPLATE_INSTANTIATIONS_CACHE_SIZE as u32
+            || cache.number_of_elements() < Self::MAX_TEMPLATE_INSTANTIATIONS_CACHE_SIZE as u32
         {
             // Instead of detouring via Object::get_hash() load the hash directly.
-            let hash = Self::get_hash(info.arrow().arrow().arrow());
+            let hash = info.get_hash();
             let new_cache = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::put_with_hash(
                 isolate,
                 cache,
-                DirectHandle::<Object>::from_direct_handle_template_info(info),
+                DirectHandle::<Object, Handle<Object>>::from_direct_handle_template_info(info),
                 object,
                 hash as i32,
             );
             if new_cache.deref().base.base.ne(cache.deref().base.base) {
-                Context::set_slow_template_instantiations_cache(
-                    native_context.arrow().arrow().arrow() as *mut Context,
-                    new_cache.deref(),
-                );
+                native_context.set_slow_template_instantiations_cache(new_cache.deref());
             }
         }
     }
 
     pub unsafe fn uncache_template_instantiation(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         native_context: DirectHandle<NativeContext>,
         info: DirectHandle<Self>,
         caching_mode: CachingMode,
     ) {
-        let serial_number = Self::serial_number(info.arrow().arrow().arrow()) as i32;
+        let serial_number = info.serial_number() as i32;
         if serial_number == Self::UNINITIALIZED_SERIAL_NUMBER {
             return;
         }
         if serial_number < Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_SIZE {
-            let fast_cache =
-                Context::fast_template_instantiations_cache(native_context.arrow().arrow().arrow() as *const Context);
-            // DCHECK(!IsUndefined(fast_cache->get(serial_number)));
-            <TaggedArrayBase<FixedArray, Object>>::set_value(
-                fast_cache.arrow() as *mut TaggedArrayBase<FixedArray, Object>,
+            let fast_cache = native_context.fast_template_instantiations_cache();
+            rt::dcheck!(!is_undefined_object(<TaggedArrayBase<FixedArray, Object>>::get(
+                &fast_cache,
+                serial_number as u32
+            )));
+            fast_cache.set_value(
                 serial_number as u32,
                 TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).the_hole_value().base.base.base),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
             return;
         }
-        let cache = handle::<EphemeronHashTable, Tagged<EphemeronHashTable>>(
-            Context::slow_template_instantiations_cache(native_context.arrow().arrow().arrow() as *const Context),
-            isolate,
-        );
+        let cache =
+            handle::<_, Handle_2<EphemeronHashTable>>(native_context.slow_template_instantiations_cache(), isolate);
         // Instead of detouring via Object::get_hash() load the hash directly.
-        let hash = Self::get_hash(info.arrow().arrow().arrow());
+        let hash = info.get_hash();
         let mut was_present = false;
         let new_cache = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::remove_with_hash(
             isolate,
             cache,
-            DirectHandle::<Object>::from_direct_handle_template_info(info),
-            &raw mut was_present,
+            DirectHandle::<Object, Handle<Object>>::from_direct_handle_template_info(info),
+            was_present.p(),
             hash as i32,
         );
         rt::dcheck!(was_present);
         if !new_cache.base.is_identical_to_handle_base(cache.base) {
-            Context::set_slow_template_instantiations_cache(
-                native_context.arrow().arrow().arrow() as *mut Context,
-                new_cache.deref(),
-            );
+            native_context.set_slow_template_instantiations_cache(new_cache.deref());
         }
     }
 }
 
 impl FunctionTemplateInfo {
-    pub unsafe fn break_at_entry(this: *mut Self, isolate: *mut Isolate) -> bool {
-        let maybe_shared = TaggedObject::from_tagged_impl(Self::shared_function_info(this).base.base);
+    pub unsafe fn break_at_entry(&self, isolate: Ptr<Isolate>) -> bool {
+        let maybe_shared = TaggedObject::from_tagged_impl(self.shared_function_info().base.base);
         if is_shared_function_info(maybe_shared) {
             let shared = cast::<SharedFunctionInfo, Object, _, Tagged<SharedFunctionInfo>>(maybe_shared);
-            return SharedFunctionInfo::break_at_entry(shared.arrow(), isolate);
+            return shared.break_at_entry(isolate);
         }
         false
     }
@@ -2103,15 +1810,15 @@ impl FunctionTemplateInfo {
 
 impl TemplateInfo {
     /// Initializes serial number if necessary and returns it.
-    pub unsafe fn ensure_has_serial_number(this: *mut Self, isolate: *mut Isolate) -> u32 {
-        let mut serial_number = Self::serial_number(this);
+    pub unsafe fn ensure_has_serial_number(&self, isolate: Ptr<Isolate>) -> u32 {
+        let mut serial_number = self.serial_number();
         if serial_number == Self::UNINITIALIZED_SERIAL_NUMBER as u32 {
             check!(
-                !HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(this as *const HeapObject)),
+                !HeapLayout::in_read_only_space(TaggedHeapObject::from_heap_object(self.p().cast())),
                 c"!HeapLayout::InReadOnlySpace(this)"
             );
-            serial_number = Heap::get_next_template_serial_number(Isolate::heap_mut(isolate));
-            Self::set_serial_number(this, serial_number);
+            serial_number = isolate.heap_mut().get_next_template_serial_number();
+            self.set_serial_number(serial_number);
         }
         serial_number
     }

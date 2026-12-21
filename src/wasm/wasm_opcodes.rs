@@ -5,14 +5,12 @@
 //
 // From src/wasm/wasm-opcodes-inl.h, src/wasm/wasm-opcodes.cc, src/wasm/wasm-opcodes.h
 
-use std::ptr;
 use crate::lib::array::array;
 use crate::lib::ostream::{ostream, print_i8, print_str};
 use crate::src::base::logging::unreachable;
-use crate::src::codegen::signature::{FunctionSig, Signature};
-use crate::src::wasm::value_type::{
-    CanonicalSig, CanonicalValueType, RefTypeKind, ValueType, ValueTypeBase, WASM_S128, generic_kind,
-};
+use crate::src::codegen::signature::FunctionSig;
+use crate::src::wasm::value_type::{CanonicalSig, RefTypeKind, ValueType, ValueTypeBase, WASM_S128, generic_kind};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Prefixed opcodes are encoded as 1 prefix byte, followed by LEB encoded
 /// opcode bytes. We internally encode them as {WasmOpcode} as follows:
@@ -774,714 +772,714 @@ impl WasmOpcodes {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn opcode_name(opcode: WasmOpcode) -> *const i8 {
+    pub unsafe fn opcode_name(opcode: WasmOpcode) -> Ptr<i8> {
         match opcode {
-            EXPR_UNREACHABLE => return c"unreachable".as_ptr(),
-            EXPR_NOP => return c"nop".as_ptr(),
-            EXPR_BLOCK => return c"block".as_ptr(),
-            EXPR_LOOP => return c"loop".as_ptr(),
-            EXPR_IF => return c"if".as_ptr(),
-            EXPR_ELSE => return c"else".as_ptr(),
-            EXPR_TRY => return c"try".as_ptr(),
-            EXPR_CATCH => return c"catch".as_ptr(),
-            EXPR_THROW => return c"throw".as_ptr(),
-            EXPR_RETHROW => return c"rethrow".as_ptr(),
-            EXPR_TRY_TABLE => return c"try_table".as_ptr(),
-            EXPR_THROW_REF => return c"throw_ref".as_ptr(),
-            EXPR_END => return c"end".as_ptr(),
-            EXPR_BR => return c"br".as_ptr(),
-            EXPR_BR_IF => return c"br_if".as_ptr(),
-            EXPR_BR_TABLE => return c"br_table".as_ptr(),
-            EXPR_RETURN => return c"return".as_ptr(),
-            EXPR_DELEGATE => return c"delegate".as_ptr(),
-            EXPR_CATCH_ALL => return c"catch_all".as_ptr(),
-            EXPR_BR_ON_NULL => return c"br_on_null".as_ptr(),
-            EXPR_BR_ON_NON_NULL => return c"br_on_non_null".as_ptr(),
-            EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF => return c"nop_for_testing".as_ptr(),
-            EXPR_CALL_FUNCTION => return c"call".as_ptr(),
-            EXPR_CALL_INDIRECT => return c"call_indirect".as_ptr(),
-            EXPR_RETURN_CALL => return c"return_call".as_ptr(),
-            EXPR_RETURN_CALL_INDIRECT => return c"return_call_indirect".as_ptr(),
-            EXPR_CALL_REF => return c"call_ref".as_ptr(),
-            EXPR_RETURN_CALL_REF => return c"return_call_ref".as_ptr(),
-            EXPR_DROP => return c"drop".as_ptr(),
-            EXPR_SELECT => return c"select".as_ptr(),
-            EXPR_SELECT_WITH_TYPE => return c"select".as_ptr(),
-            EXPR_LOCAL_GET => return c"local.get".as_ptr(),
-            EXPR_LOCAL_SET => return c"local.set".as_ptr(),
-            EXPR_LOCAL_TEE => return c"local.tee".as_ptr(),
-            EXPR_GLOBAL_GET => return c"global.get".as_ptr(),
-            EXPR_GLOBAL_SET => return c"global.set".as_ptr(),
-            EXPR_TABLE_GET => return c"table.get".as_ptr(),
-            EXPR_TABLE_SET => return c"table.set".as_ptr(),
-            EXPR_I32_CONST => return c"i32.const".as_ptr(),
-            EXPR_I64_CONST => return c"i64.const".as_ptr(),
-            EXPR_F32_CONST => return c"f32.const".as_ptr(),
-            EXPR_F64_CONST => return c"f64.const".as_ptr(),
-            EXPR_REF_NULL => return c"ref.null".as_ptr(),
-            EXPR_REF_IS_NULL => return c"ref.is_null".as_ptr(),
-            EXPR_REF_FUNC => return c"ref.func".as_ptr(),
-            EXPR_REF_AS_NON_NULL => return c"ref.as_non_null".as_ptr(),
-            EXPR_REF_EQ => return c"ref.eq".as_ptr(),
-            EXPR_I32_ADD => return c"i32.add".as_ptr(),
-            EXPR_I32_SUB => return c"i32.sub".as_ptr(),
-            EXPR_I32_MUL => return c"i32.mul".as_ptr(),
-            EXPR_I64_ADD => return c"i64.add".as_ptr(),
-            EXPR_I64_SUB => return c"i64.sub".as_ptr(),
-            EXPR_I64_MUL => return c"i64.mul".as_ptr(),
-            EXPR_I32_EQZ => return c"i32.eqz".as_ptr(),
-            EXPR_I32_EQ => return c"i32.eq".as_ptr(),
-            EXPR_I32_NE => return c"i32.ne".as_ptr(),
-            EXPR_I32_LT_S => return c"i32.lt_s".as_ptr(),
-            EXPR_I32_LT_U => return c"i32.lt_u".as_ptr(),
-            EXPR_I32_GT_S => return c"i32.gt_s".as_ptr(),
-            EXPR_I32_GT_U => return c"i32.gt_u".as_ptr(),
-            EXPR_I32_LE_S => return c"i32.le_s".as_ptr(),
-            EXPR_I32_LE_U => return c"i32.le_u".as_ptr(),
-            EXPR_I32_GE_S => return c"i32.ge_s".as_ptr(),
-            EXPR_I32_GE_U => return c"i32.ge_u".as_ptr(),
-            EXPR_I64_EQZ => return c"i64.eqz".as_ptr(),
-            EXPR_I64_EQ => return c"i64.eq".as_ptr(),
-            EXPR_I64_NE => return c"i64.ne".as_ptr(),
-            EXPR_I64_LT_S => return c"i64.lt_s".as_ptr(),
-            EXPR_I64_LT_U => return c"i64.lt_u".as_ptr(),
-            EXPR_I64_GT_S => return c"i64.gt_s".as_ptr(),
-            EXPR_I64_GT_U => return c"i64.gt_u".as_ptr(),
-            EXPR_I64_LE_S => return c"i64.le_s".as_ptr(),
-            EXPR_I64_LE_U => return c"i64.le_u".as_ptr(),
-            EXPR_I64_GE_S => return c"i64.ge_s".as_ptr(),
-            EXPR_I64_GE_U => return c"i64.ge_u".as_ptr(),
-            EXPR_F32_EQ => return c"f32.eq".as_ptr(),
-            EXPR_F32_NE => return c"f32.ne".as_ptr(),
-            EXPR_F32_LT => return c"f32.lt".as_ptr(),
-            EXPR_F32_GT => return c"f32.gt".as_ptr(),
-            EXPR_F32_LE => return c"f32.le".as_ptr(),
-            EXPR_F32_GE => return c"f32.ge".as_ptr(),
-            EXPR_F64_EQ => return c"f64.eq".as_ptr(),
-            EXPR_F64_NE => return c"f64.ne".as_ptr(),
-            EXPR_F64_LT => return c"f64.lt".as_ptr(),
-            EXPR_F64_GT => return c"f64.gt".as_ptr(),
-            EXPR_F64_LE => return c"f64.le".as_ptr(),
-            EXPR_F64_GE => return c"f64.ge".as_ptr(),
-            EXPR_I32_CLZ => return c"i32.clz".as_ptr(),
-            EXPR_I32_CTZ => return c"i32.ctz".as_ptr(),
-            EXPR_I32_POPCNT => return c"i32.popcnt".as_ptr(),
-            EXPR_I32_DIV_S => return c"i32.div_s".as_ptr(),
-            EXPR_I32_DIV_U => return c"i32.div_u".as_ptr(),
-            EXPR_I32_REM_S => return c"i32.rem_s".as_ptr(),
-            EXPR_I32_REM_U => return c"i32.rem_u".as_ptr(),
-            EXPR_I32_AND => return c"i32.and".as_ptr(),
-            EXPR_I32_IOR => return c"i32.or".as_ptr(),
-            EXPR_I32_XOR => return c"i32.xor".as_ptr(),
-            EXPR_I32_SHL => return c"i32.shl".as_ptr(),
-            EXPR_I32_SHR_S => return c"i32.shr_s".as_ptr(),
-            EXPR_I32_SHR_U => return c"i32.shr_u".as_ptr(),
-            EXPR_I32_ROL => return c"i32.rotl".as_ptr(),
-            EXPR_I32_ROR => return c"i32.rotr".as_ptr(),
-            EXPR_I64_CLZ => return c"i64.clz".as_ptr(),
-            EXPR_I64_CTZ => return c"i64.ctz".as_ptr(),
-            EXPR_I64_POPCNT => return c"i64.popcnt".as_ptr(),
-            EXPR_I64_DIV_S => return c"i64.div_s".as_ptr(),
-            EXPR_I64_DIV_U => return c"i64.div_u".as_ptr(),
-            EXPR_I64_REM_S => return c"i64.rem_s".as_ptr(),
-            EXPR_I64_REM_U => return c"i64.rem_u".as_ptr(),
-            EXPR_I64_AND => return c"i64.and".as_ptr(),
-            EXPR_I64_IOR => return c"i64.or".as_ptr(),
-            EXPR_I64_XOR => return c"i64.xor".as_ptr(),
-            EXPR_I64_SHL => return c"i64.shl".as_ptr(),
-            EXPR_I64_SHR_S => return c"i64.shr_s".as_ptr(),
-            EXPR_I64_SHR_U => return c"i64.shr_u".as_ptr(),
-            EXPR_I64_ROL => return c"i64.rotl".as_ptr(),
-            EXPR_I64_ROR => return c"i64.rotr".as_ptr(),
-            EXPR_F32_ABS => return c"f32.abs".as_ptr(),
-            EXPR_F32_NEG => return c"f32.neg".as_ptr(),
-            EXPR_F32_CEIL => return c"f32.ceil".as_ptr(),
-            EXPR_F32_FLOOR => return c"f32.floor".as_ptr(),
-            EXPR_F32_TRUNC => return c"f32.trunc".as_ptr(),
-            EXPR_F32_NEAREST_INT => return c"f32.nearest".as_ptr(),
-            EXPR_F32_SQRT => return c"f32.sqrt".as_ptr(),
-            EXPR_F32_ADD => return c"f32.add".as_ptr(),
-            EXPR_F32_SUB => return c"f32.sub".as_ptr(),
-            EXPR_F32_MUL => return c"f32.mul".as_ptr(),
-            EXPR_F32_DIV => return c"f32.div".as_ptr(),
-            EXPR_F32_MIN => return c"f32.min".as_ptr(),
-            EXPR_F32_MAX => return c"f32.max".as_ptr(),
-            EXPR_F32_COPY_SIGN => return c"f32.copysign".as_ptr(),
-            EXPR_F64_ABS => return c"f64.abs".as_ptr(),
-            EXPR_F64_NEG => return c"f64.neg".as_ptr(),
-            EXPR_F64_CEIL => return c"f64.ceil".as_ptr(),
-            EXPR_F64_FLOOR => return c"f64.floor".as_ptr(),
-            EXPR_F64_TRUNC => return c"f64.trunc".as_ptr(),
-            EXPR_F64_NEAREST_INT => return c"f64.nearest".as_ptr(),
-            EXPR_F64_SQRT => return c"f64.sqrt".as_ptr(),
-            EXPR_F64_ADD => return c"f64.add".as_ptr(),
-            EXPR_F64_SUB => return c"f64.sub".as_ptr(),
-            EXPR_F64_MUL => return c"f64.mul".as_ptr(),
-            EXPR_F64_DIV => return c"f64.div".as_ptr(),
-            EXPR_F64_MIN => return c"f64.min".as_ptr(),
-            EXPR_F64_MAX => return c"f64.max".as_ptr(),
-            EXPR_F64_COPY_SIGN => return c"f64.copysign".as_ptr(),
-            EXPR_I32_CONVERT_I64 => return c"i32.wrap_i64".as_ptr(),
-            EXPR_I32_S_CONVERT_F32 => return c"i32.trunc_f32_s".as_ptr(),
-            EXPR_I32_U_CONVERT_F32 => return c"i32.trunc_f32_u".as_ptr(),
-            EXPR_I32_S_CONVERT_F64 => return c"i32.trunc_f64_s".as_ptr(),
-            EXPR_I32_U_CONVERT_F64 => return c"i32.trunc_f64_u".as_ptr(),
-            EXPR_I64_S_CONVERT_I32 => return c"i64.extend_i32_s".as_ptr(),
-            EXPR_I64_U_CONVERT_I32 => return c"i64.extend_i32_u".as_ptr(),
-            EXPR_I64_S_CONVERT_F32 => return c"i64.trunc_f32_s".as_ptr(),
-            EXPR_I64_U_CONVERT_F32 => return c"i64.trunc_f32_u".as_ptr(),
-            EXPR_I64_S_CONVERT_F64 => return c"i64.trunc_f64_s".as_ptr(),
-            EXPR_I64_U_CONVERT_F64 => return c"i64.trunc_f64_u".as_ptr(),
-            EXPR_F32_S_CONVERT_I32 => return c"f32.convert_i32_s".as_ptr(),
-            EXPR_F32_U_CONVERT_I32 => return c"f32.convert_i32_u".as_ptr(),
-            EXPR_F32_S_CONVERT_I64 => return c"f32.convert_i64_s".as_ptr(),
-            EXPR_F32_U_CONVERT_I64 => return c"f32.convert_i64_u".as_ptr(),
-            EXPR_F32_CONVERT_F64 => return c"f32.demote_f64".as_ptr(),
-            EXPR_F64_S_CONVERT_I32 => return c"f64.convert_i32_s".as_ptr(),
-            EXPR_F64_U_CONVERT_I32 => return c"f64.convert_i32_u".as_ptr(),
-            EXPR_F64_S_CONVERT_I64 => return c"f64.convert_i64_s".as_ptr(),
-            EXPR_F64_U_CONVERT_I64 => return c"f64.convert_i64_u".as_ptr(),
-            EXPR_F64_CONVERT_F32 => return c"f64.promote_f32".as_ptr(),
-            EXPR_I32_REINTERPRET_F32 => return c"i32.reinterpret_f32".as_ptr(),
-            EXPR_I64_REINTERPRET_F64 => return c"i64.reinterpret_f64".as_ptr(),
-            EXPR_F32_REINTERPRET_I32 => return c"f32.reinterpret_i32".as_ptr(),
-            EXPR_F64_REINTERPRET_I64 => return c"f64.reinterpret_i64".as_ptr(),
-            EXPR_I32_STORE_MEM => return c"i32.store".as_ptr(),
-            EXPR_I64_STORE_MEM => return c"i64.store".as_ptr(),
-            EXPR_F32_STORE_MEM => return c"f32.store".as_ptr(),
-            EXPR_F64_STORE_MEM => return c"f64.store".as_ptr(),
-            EXPR_I32_STORE_MEM8 => return c"i32.store8".as_ptr(),
-            EXPR_I32_STORE_MEM16 => return c"i32.store16".as_ptr(),
-            EXPR_I64_STORE_MEM8 => return c"i64.store8".as_ptr(),
-            EXPR_I64_STORE_MEM16 => return c"i64.store16".as_ptr(),
-            EXPR_I64_STORE_MEM32 => return c"i64.store32".as_ptr(),
-            EXPR_F32_STORE_MEM_F16 => return c"f32.store_f16".as_ptr(),
-            EXPR_I32_LOAD_MEM => return c"i32.load".as_ptr(),
-            EXPR_I64_LOAD_MEM => return c"i64.load".as_ptr(),
-            EXPR_F32_LOAD_MEM => return c"f32.load".as_ptr(),
-            EXPR_F64_LOAD_MEM => return c"f64.load".as_ptr(),
-            EXPR_I32_LOAD_MEM8_S => return c"i32.load8_s".as_ptr(),
-            EXPR_I32_LOAD_MEM8_U => return c"i32.load8_u".as_ptr(),
-            EXPR_I32_LOAD_MEM16_S => return c"i32.load16_s".as_ptr(),
-            EXPR_I32_LOAD_MEM16_U => return c"i32.load16_u".as_ptr(),
-            EXPR_I64_LOAD_MEM8_S => return c"i64.load8_s".as_ptr(),
-            EXPR_I64_LOAD_MEM8_U => return c"i64.load8_u".as_ptr(),
-            EXPR_I64_LOAD_MEM16_S => return c"i64.load16_s".as_ptr(),
-            EXPR_I64_LOAD_MEM16_U => return c"i64.load16_u".as_ptr(),
-            EXPR_I64_LOAD_MEM32_S => return c"i64.load32_s".as_ptr(),
-            EXPR_I64_LOAD_MEM32_U => return c"i64.load32_u".as_ptr(),
-            EXPR_F32_LOAD_MEM_F16 => return c"f32.load_f16".as_ptr(),
-            EXPR_MEMORY_SIZE => return c"memory.size".as_ptr(),
-            EXPR_MEMORY_GROW => return c"memory.grow".as_ptr(),
-            EXPR_I8X16_SWIZZLE => return c"i8x16.swizzle".as_ptr(),
-            EXPR_I8X16_SPLAT => return c"i8x16.splat".as_ptr(),
-            EXPR_I16X8_SPLAT => return c"i16x8.splat".as_ptr(),
-            EXPR_I32X4_SPLAT => return c"i32x4.splat".as_ptr(),
-            EXPR_I64X2_SPLAT => return c"i64x2.splat".as_ptr(),
-            EXPR_F32X4_SPLAT => return c"f32x4.splat".as_ptr(),
-            EXPR_F64X2_SPLAT => return c"f64x2.splat".as_ptr(),
-            EXPR_I8X16_EQ => return c"i8x16.eq".as_ptr(),
-            EXPR_I8X16_NE => return c"i8x16.ne".as_ptr(),
-            EXPR_I8X16_LT_S => return c"i8x16.lt_s".as_ptr(),
-            EXPR_I8X16_LT_U => return c"i8x16.lt_u".as_ptr(),
-            EXPR_I8X16_GT_S => return c"i8x16.gt_s".as_ptr(),
-            EXPR_I8X16_GT_U => return c"i8x16.gt_u".as_ptr(),
-            EXPR_I8X16_LE_S => return c"i8x16.le_s".as_ptr(),
-            EXPR_I8X16_LE_U => return c"i8x16.le_u".as_ptr(),
-            EXPR_I8X16_GE_S => return c"i8x16.ge_s".as_ptr(),
-            EXPR_I8X16_GE_U => return c"i8x16.ge_u".as_ptr(),
-            EXPR_I16X8_EQ => return c"i16x8.eq".as_ptr(),
-            EXPR_I16X8_NE => return c"i16x8.ne".as_ptr(),
-            EXPR_I16X8_LT_S => return c"i16x8.lt_s".as_ptr(),
-            EXPR_I16X8_LT_U => return c"i16x8.lt_u".as_ptr(),
-            EXPR_I16X8_GT_S => return c"i16x8.gt_s".as_ptr(),
-            EXPR_I16X8_GT_U => return c"i16x8.gt_u".as_ptr(),
-            EXPR_I16X8_LE_S => return c"i16x8.le_s".as_ptr(),
-            EXPR_I16X8_LE_U => return c"i16x8.le_u".as_ptr(),
-            EXPR_I16X8_GE_S => return c"i16x8.ge_s".as_ptr(),
-            EXPR_I16X8_GE_U => return c"i16x8.ge_u".as_ptr(),
-            EXPR_I32X4_EQ => return c"i32x4.eq".as_ptr(),
-            EXPR_I32X4_NE => return c"i32x4.ne".as_ptr(),
-            EXPR_I32X4_LT_S => return c"i32x4.lt_s".as_ptr(),
-            EXPR_I32X4_LT_U => return c"i32x4.lt_u".as_ptr(),
-            EXPR_I32X4_GT_S => return c"i32x4.gt_s".as_ptr(),
-            EXPR_I32X4_GT_U => return c"i32x4.gt_u".as_ptr(),
-            EXPR_I32X4_LE_S => return c"i32x4.le_s".as_ptr(),
-            EXPR_I32X4_LE_U => return c"i32x4.le_u".as_ptr(),
-            EXPR_I32X4_GE_S => return c"i32x4.ge_s".as_ptr(),
-            EXPR_I32X4_GE_U => return c"i32x4.ge_u".as_ptr(),
-            EXPR_F32X4_EQ => return c"f32x4.eq".as_ptr(),
-            EXPR_F32X4_NE => return c"f32x4.ne".as_ptr(),
-            EXPR_F32X4_LT => return c"f32x4.lt".as_ptr(),
-            EXPR_F32X4_GT => return c"f32x4.gt".as_ptr(),
-            EXPR_F32X4_LE => return c"f32x4.le".as_ptr(),
-            EXPR_F32X4_GE => return c"f32x4.ge".as_ptr(),
-            EXPR_F64X2_EQ => return c"f64x2.eq".as_ptr(),
-            EXPR_F64X2_NE => return c"f64x2.ne".as_ptr(),
-            EXPR_F64X2_LT => return c"f64x2.lt".as_ptr(),
-            EXPR_F64X2_GT => return c"f64x2.gt".as_ptr(),
-            EXPR_F64X2_LE => return c"f64x2.le".as_ptr(),
-            EXPR_F64X2_GE => return c"f64x2.ge".as_ptr(),
-            EXPR_S128_NOT => return c"v128.not".as_ptr(),
-            EXPR_S128_AND => return c"v128.and".as_ptr(),
-            EXPR_S128_AND_NOT => return c"v128.andnot".as_ptr(),
-            EXPR_S128_OR => return c"v128.or".as_ptr(),
-            EXPR_S128_XOR => return c"v128.xor".as_ptr(),
-            EXPR_S128_SELECT => return c"v128.bitselect".as_ptr(),
-            EXPR_V128_ANY_TRUE => return c"v128.any_true".as_ptr(),
-            EXPR_F32X4_DEMOTE_F64X2_ZERO => return c"f32x4.demote_f64x2_zero".as_ptr(),
-            EXPR_F64X2_PROMOTE_LOW_F32X4 => return c"f64x2.promote_low_f32x4".as_ptr(),
-            EXPR_I8X16_ABS => return c"i8x16.abs".as_ptr(),
-            EXPR_I8X16_NEG => return c"i8x16.neg".as_ptr(),
-            EXPR_I8X16_POPCNT => return c"i8x16.popcnt".as_ptr(),
-            EXPR_I8X16_ALL_TRUE => return c"i8x16.all_true".as_ptr(),
-            EXPR_I8X16_BIT_MASK => return c"i8x16.bitmask".as_ptr(),
-            EXPR_I8X16_S_CONVERT_I16X8 => return c"i8x16.narrow_i16x8_s".as_ptr(),
-            EXPR_I8X16_U_CONVERT_I16X8 => return c"i8x16.narrow_i16x8_u".as_ptr(),
-            EXPR_F32X4_CEIL => return c"f32x4.ceil".as_ptr(),
-            EXPR_F32X4_FLOOR => return c"f32x4.floor".as_ptr(),
-            EXPR_F32X4_TRUNC => return c"f32x4.trunc".as_ptr(),
-            EXPR_F32X4_NEAREST_INT => return c"f32x4.nearest".as_ptr(),
-            EXPR_I8X16_SHL => return c"i8x16.shl".as_ptr(),
-            EXPR_I8X16_SHR_S => return c"i8x16.shr_s".as_ptr(),
-            EXPR_I8X16_SHR_U => return c"i8x16.shr_u".as_ptr(),
-            EXPR_I8X16_ADD => return c"i8x16.add".as_ptr(),
-            EXPR_I8X16_ADD_SAT_S => return c"i8x16.add_sat_s".as_ptr(),
-            EXPR_I8X16_ADD_SAT_U => return c"i8x16.add_sat_u".as_ptr(),
-            EXPR_I8X16_SUB => return c"i8x16.sub".as_ptr(),
-            EXPR_I8X16_SUB_SAT_S => return c"i8x16.sub_sat_s".as_ptr(),
-            EXPR_I8X16_SUB_SAT_U => return c"i8x16.sub_sat_u".as_ptr(),
-            EXPR_F64X2_CEIL => return c"f64x2.ceil".as_ptr(),
-            EXPR_F64X2_FLOOR => return c"f64x2.floor".as_ptr(),
-            EXPR_I8X16_MIN_S => return c"i8x16.min_s".as_ptr(),
-            EXPR_I8X16_MIN_U => return c"i8x16.min_u".as_ptr(),
-            EXPR_I8X16_MAX_S => return c"i8x16.max_s".as_ptr(),
-            EXPR_I8X16_MAX_U => return c"i8x16.max_u".as_ptr(),
-            EXPR_F64X2_TRUNC => return c"f64x2.trunc".as_ptr(),
-            EXPR_I8X16_ROUNDING_AVERAGE_U => return c"i8x16.avgr_u".as_ptr(),
-            EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S => return c"i16x8.extadd_pairwise_i8x16_s".as_ptr(),
-            EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U => return c"i16x8.extadd_pairwise_i8x16_u".as_ptr(),
-            EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S => return c"i32x4.extadd_pairwise_i16x8_s".as_ptr(),
-            EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U => return c"i32x4.extadd_pairwise_i16x8_u".as_ptr(),
-            EXPR_I16X8_ABS => return c"i16x8.abs".as_ptr(),
-            EXPR_I16X8_NEG => return c"i16x8.neg".as_ptr(),
-            EXPR_I16X8_Q15_MUL_R_SAT_S => return c"i16x8.q15mulr_sat_s".as_ptr(),
-            EXPR_I16X8_ALL_TRUE => return c"i16x8.all_true".as_ptr(),
-            EXPR_I16X8_BIT_MASK => return c"i16x8.bitmask".as_ptr(),
-            EXPR_I16X8_S_CONVERT_I32X4 => return c"i16x8.narrow_i32x4_s".as_ptr(),
-            EXPR_I16X8_U_CONVERT_I32X4 => return c"i16x8.narrow_i32x4_u".as_ptr(),
-            EXPR_I16X8_S_CONVERT_I8X16_LOW => return c"i16x8.extend_low_i8x16_s".as_ptr(),
-            EXPR_I16X8_S_CONVERT_I8X16_HIGH => return c"i16x8.extend_high_i8x16_s".as_ptr(),
-            EXPR_I16X8_U_CONVERT_I8X16_LOW => return c"i16x8.extend_low_i8x16_u".as_ptr(),
-            EXPR_I16X8_U_CONVERT_I8X16_HIGH => return c"i16x8.extend_high_i8x16_u".as_ptr(),
-            EXPR_I16X8_SHL => return c"i16x8.shl".as_ptr(),
-            EXPR_I16X8_SHR_S => return c"i16x8.shr_s".as_ptr(),
-            EXPR_I16X8_SHR_U => return c"i16x8.shr_u".as_ptr(),
-            EXPR_I16X8_ADD => return c"i16x8.add".as_ptr(),
-            EXPR_I16X8_ADD_SAT_S => return c"i16x8.add_sat_s".as_ptr(),
-            EXPR_I16X8_ADD_SAT_U => return c"i16x8.add_sat_u".as_ptr(),
-            EXPR_I16X8_SUB => return c"i16x8.sub".as_ptr(),
-            EXPR_I16X8_SUB_SAT_S => return c"i16x8.sub_sat_s".as_ptr(),
-            EXPR_I16X8_SUB_SAT_U => return c"i16x8.sub_sat_u".as_ptr(),
-            EXPR_F64X2_NEAREST_INT => return c"f64x2.nearest".as_ptr(),
-            EXPR_I16X8_MUL => return c"i16x8.mul".as_ptr(),
-            EXPR_I16X8_MIN_S => return c"i16x8.min_s".as_ptr(),
-            EXPR_I16X8_MIN_U => return c"i16x8.min_u".as_ptr(),
-            EXPR_I16X8_MAX_S => return c"i16x8.max_s".as_ptr(),
-            EXPR_I16X8_MAX_U => return c"i16x8.max_u".as_ptr(),
-            EXPR_I16X8_ROUNDING_AVERAGE_U => return c"i16x8.avgr_u".as_ptr(),
-            EXPR_I16X8_EXT_MUL_LOW_I8X16_S => return c"i16x8.extmul_low_i8x16_s".as_ptr(),
-            EXPR_I16X8_EXT_MUL_HIGH_I8X16_S => return c"i16x8.extmul_high_i8x16_s".as_ptr(),
-            EXPR_I16X8_EXT_MUL_LOW_I8X16_U => return c"i16x8.extmul_low_i8x16_u".as_ptr(),
-            EXPR_I16X8_EXT_MUL_HIGH_I8X16_U => return c"i16x8.extmul_high_i8x16_u".as_ptr(),
-            EXPR_I32X4_ABS => return c"i32x4.abs".as_ptr(),
-            EXPR_I32X4_NEG => return c"i32x4.neg".as_ptr(),
-            EXPR_I32X4_ALL_TRUE => return c"i32x4.all_true".as_ptr(),
-            EXPR_I32X4_BIT_MASK => return c"i32x4.bitmask".as_ptr(),
-            EXPR_I32X4_S_CONVERT_I16X8_LOW => return c"i32x4.extend_low_i16x8_s".as_ptr(),
-            EXPR_I32X4_S_CONVERT_I16X8_HIGH => return c"i32x4.extend_high_i16x8_s".as_ptr(),
-            EXPR_I32X4_U_CONVERT_I16X8_LOW => return c"i32x4.extend_low_i16x8_u".as_ptr(),
-            EXPR_I32X4_U_CONVERT_I16X8_HIGH => return c"i32x4.extend_high_i16x8_u".as_ptr(),
-            EXPR_I32X4_SHL => return c"i32x4.shl".as_ptr(),
-            EXPR_I32X4_SHR_S => return c"i32x4.shr_s".as_ptr(),
-            EXPR_I32X4_SHR_U => return c"i32x4.shr_u".as_ptr(),
-            EXPR_I32X4_ADD => return c"i32x4.add".as_ptr(),
-            EXPR_I32X4_SUB => return c"i32x4.sub".as_ptr(),
-            EXPR_I32X4_MUL => return c"i32x4.mul".as_ptr(),
-            EXPR_I32X4_MIN_S => return c"i32x4.min_s".as_ptr(),
-            EXPR_I32X4_MIN_U => return c"i32x4.min_u".as_ptr(),
-            EXPR_I32X4_MAX_S => return c"i32x4.max_s".as_ptr(),
-            EXPR_I32X4_MAX_U => return c"i32x4.max_u".as_ptr(),
-            EXPR_I32X4_DOT_I16X8_S => return c"i32x4.dot_i16x8_s".as_ptr(),
-            EXPR_I32X4_EXT_MUL_LOW_I16X8_S => return c"i32x4.extmul_low_i16x8_s".as_ptr(),
-            EXPR_I32X4_EXT_MUL_HIGH_I16X8_S => return c"i32x4.extmul_high_i16x8_s".as_ptr(),
-            EXPR_I32X4_EXT_MUL_LOW_I16X8_U => return c"i32x4.extmul_low_i16x8_u".as_ptr(),
-            EXPR_I32X4_EXT_MUL_HIGH_I16X8_U => return c"i32x4.extmul_high_i16x8_u".as_ptr(),
-            EXPR_I64X2_ABS => return c"i64x2.abs".as_ptr(),
-            EXPR_I64X2_NEG => return c"i64x2.neg".as_ptr(),
-            EXPR_I64X2_ALL_TRUE => return c"i64x2.all_true".as_ptr(),
-            EXPR_I64X2_BIT_MASK => return c"i64x2.bitmask".as_ptr(),
-            EXPR_I64X2_S_CONVERT_I32X4_LOW => return c"i64x2.extend_low_i32x4_s".as_ptr(),
-            EXPR_I64X2_S_CONVERT_I32X4_HIGH => return c"i64x2.extend_high_i32x4_s".as_ptr(),
-            EXPR_I64X2_U_CONVERT_I32X4_LOW => return c"i64x2.extend_low_i32x4_u".as_ptr(),
-            EXPR_I64X2_U_CONVERT_I32X4_HIGH => return c"i64x2.extend_high_i32x4_u".as_ptr(),
-            EXPR_I64X2_SHL => return c"i64x2.shl".as_ptr(),
-            EXPR_I64X2_SHR_S => return c"i64x2.shr_s".as_ptr(),
-            EXPR_I64X2_SHR_U => return c"i64x2.shr_u".as_ptr(),
-            EXPR_I64X2_ADD => return c"i64x2.add".as_ptr(),
-            EXPR_I64X2_SUB => return c"i64x2.sub".as_ptr(),
-            EXPR_I64X2_MUL => return c"i64x2.mul".as_ptr(),
-            EXPR_I64X2_EQ => return c"i64x2.eq".as_ptr(),
-            EXPR_I64X2_NE => return c"i64x2.ne".as_ptr(),
-            EXPR_I64X2_LT_S => return c"i64x2.lt_s".as_ptr(),
-            EXPR_I64X2_GT_S => return c"i64x2.gt_s".as_ptr(),
-            EXPR_I64X2_LE_S => return c"i64x2.le_s".as_ptr(),
-            EXPR_I64X2_GE_S => return c"i64x2.ge_s".as_ptr(),
-            EXPR_I64X2_EXT_MUL_LOW_I32X4_S => return c"i64x2.extmul_low_i32x4_s".as_ptr(),
-            EXPR_I64X2_EXT_MUL_HIGH_I32X4_S => return c"i64x2.extmul_high_i32x4_s".as_ptr(),
-            EXPR_I64X2_EXT_MUL_LOW_I32X4_U => return c"i64x2.extmul_low_i32x4_u".as_ptr(),
-            EXPR_I64X2_EXT_MUL_HIGH_I32X4_U => return c"i64x2.extmul_high_i32x4_u".as_ptr(),
-            EXPR_F32X4_ABS => return c"f32x4.abs".as_ptr(),
-            EXPR_F32X4_NEG => return c"f32x4.neg".as_ptr(),
-            EXPR_F32X4_SQRT => return c"f32x4.sqrt".as_ptr(),
-            EXPR_F32X4_ADD => return c"f32x4.add".as_ptr(),
-            EXPR_F32X4_SUB => return c"f32x4.sub".as_ptr(),
-            EXPR_F32X4_MUL => return c"f32x4.mul".as_ptr(),
-            EXPR_F32X4_DIV => return c"f32x4.div".as_ptr(),
-            EXPR_F32X4_MIN => return c"f32x4.min".as_ptr(),
-            EXPR_F32X4_MAX => return c"f32x4.max".as_ptr(),
-            EXPR_F32X4_PMIN => return c"f32x4.pmin".as_ptr(),
-            EXPR_F32X4_PMAX => return c"f32x4.pmax".as_ptr(),
-            EXPR_F64X2_ABS => return c"f64x2.abs".as_ptr(),
-            EXPR_F64X2_NEG => return c"f64x2.neg".as_ptr(),
-            EXPR_F64X2_SQRT => return c"f64x2.sqrt".as_ptr(),
-            EXPR_F64X2_ADD => return c"f64x2.add".as_ptr(),
-            EXPR_F64X2_SUB => return c"f64x2.sub".as_ptr(),
-            EXPR_F64X2_MUL => return c"f64x2.mul".as_ptr(),
-            EXPR_F64X2_DIV => return c"f64x2.div".as_ptr(),
-            EXPR_F64X2_MIN => return c"f64x2.min".as_ptr(),
-            EXPR_F64X2_MAX => return c"f64x2.max".as_ptr(),
-            EXPR_F64X2_PMIN => return c"f64x2.pmin".as_ptr(),
-            EXPR_F64X2_PMAX => return c"f64x2.pmax".as_ptr(),
-            EXPR_I32X4_S_CONVERT_F32X4 => return c"i32x4.trunc_sat_f32x4_s".as_ptr(),
-            EXPR_I32X4_U_CONVERT_F32X4 => return c"i32x4.trunc_sat_f32x4_u".as_ptr(),
-            EXPR_F32X4_S_CONVERT_I32X4 => return c"f32x4.convert_i32x4_s".as_ptr(),
-            EXPR_F32X4_U_CONVERT_I32X4 => return c"f32x4.convert_i32x4_u".as_ptr(),
-            EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO => return c"i32x4.trunc_sat_f64x2_s_zero".as_ptr(),
-            EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO => return c"i32x4.trunc_sat_f64x2_u_zero".as_ptr(),
-            EXPR_F64X2_CONVERT_LOW_I32X4_S => return c"f64x2.convert_low_i32x4_s".as_ptr(),
-            EXPR_F64X2_CONVERT_LOW_I32X4_U => return c"f64x2.convert_low_i32x4_u".as_ptr(),
-            EXPR_I8X16_RELAXED_SWIZZLE => return c"i8x16.relaxed_swizzle".as_ptr(),
-            EXPR_I32X4_RELAXED_TRUNC_F32X4_S => return c"i32x4.relaxed_trunc_f32x4_s".as_ptr(),
-            EXPR_I32X4_RELAXED_TRUNC_F32X4_U => return c"i32x4.relaxed_trunc_f32x4_u".as_ptr(),
-            EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO => return c"i32x4.relaxed_trunc_f64x2_s_zero".as_ptr(),
-            EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO => return c"i32x4.relaxed_trunc_f64x2_u_zero".as_ptr(),
-            EXPR_F32X4_QFMA => return c"f32x4.qfma".as_ptr(),
-            EXPR_F32X4_QFMS => return c"f32x4.qfms".as_ptr(),
-            EXPR_F64X2_QFMA => return c"f64x2.qfma".as_ptr(),
-            EXPR_F64X2_QFMS => return c"f64x2.qfms".as_ptr(),
-            EXPR_I8X16_RELAXED_LANE_SELECT => return c"i8x16.relaxed_laneselect".as_ptr(),
-            EXPR_I16X8_RELAXED_LANE_SELECT => return c"i16x8.relaxed_laneselect".as_ptr(),
-            EXPR_I32X4_RELAXED_LANE_SELECT => return c"i32x4.relaxed_laneselect".as_ptr(),
-            EXPR_I64X2_RELAXED_LANE_SELECT => return c"i64x2.relaxed_laneselect".as_ptr(),
-            EXPR_F32X4_RELAXED_MIN => return c"f32x4.relaxed_min".as_ptr(),
-            EXPR_F32X4_RELAXED_MAX => return c"f32x4.relaxed_max".as_ptr(),
-            EXPR_F64X2_RELAXED_MIN => return c"f64x2.relaxed_min".as_ptr(),
-            EXPR_F64X2_RELAXED_MAX => return c"f64x2.relaxed_max".as_ptr(),
-            EXPR_I16X8_RELAXED_Q15_MUL_RS => return c"i16x8.relaxed_q15mulr_s".as_ptr(),
-            EXPR_I16X8_DOT_I8X16_I7X16_S => return c"i16x8.dot_i8x16_i7x16_s".as_ptr(),
-            EXPR_I32X4_DOT_I8X16_I7X16_ADD_S => return c"i32x4.dot_i8x16_i7x16_add_s".as_ptr(),
-            EXPR_F16X8_SPLAT => return c"f16x8.splat".as_ptr(),
-            EXPR_F16X8_ABS => return c"f16x8.abs".as_ptr(),
-            EXPR_F16X8_NEG => return c"f16x8.neg".as_ptr(),
-            EXPR_F16X8_SQRT => return c"f16x8.sqrt".as_ptr(),
-            EXPR_F16X8_CEIL => return c"f16x8.ceil".as_ptr(),
-            EXPR_F16X8_FLOOR => return c"f16x8.floor".as_ptr(),
-            EXPR_F16X8_TRUNC => return c"f16x8.trunc".as_ptr(),
-            EXPR_F16X8_NEAREST_INT => return c"f16x8.nearest".as_ptr(),
-            EXPR_F16X8_EQ => return c"f16x8.eq".as_ptr(),
-            EXPR_F16X8_NE => return c"f16x8.ne".as_ptr(),
-            EXPR_F16X8_LT => return c"f16x8.lt".as_ptr(),
-            EXPR_F16X8_GT => return c"f16x8.gt".as_ptr(),
-            EXPR_F16X8_LE => return c"f16x8.le".as_ptr(),
-            EXPR_F16X8_GE => return c"f16x8.ge".as_ptr(),
-            EXPR_F16X8_ADD => return c"f16x8.add".as_ptr(),
-            EXPR_F16X8_SUB => return c"f16x8.sub".as_ptr(),
-            EXPR_F16X8_MUL => return c"f16x8.mul".as_ptr(),
-            EXPR_F16X8_DIV => return c"f16x8.div".as_ptr(),
-            EXPR_F16X8_MIN => return c"f16x8.min".as_ptr(),
-            EXPR_F16X8_MAX => return c"f16x8.max".as_ptr(),
-            EXPR_F16X8_PMIN => return c"f16x8.pmin".as_ptr(),
-            EXPR_F16X8_PMAX => return c"f16x8.pmax".as_ptr(),
-            EXPR_I16X8_S_CONVERT_F16X8 => return c"i16x8.trunc_sat_f16x8_s".as_ptr(),
-            EXPR_I16X8_U_CONVERT_F16X8 => return c"i16x8.trunc_sat_f16x8_u".as_ptr(),
-            EXPR_F16X8_S_CONVERT_I16X8 => return c"f16x8.convert_i16x8_s".as_ptr(),
-            EXPR_F16X8_U_CONVERT_I16X8 => return c"f16x8.convert_i16x8_u".as_ptr(),
-            EXPR_F16X8_DEMOTE_F32X4_ZERO => return c"f16x8.demote_f32x4_zero".as_ptr(),
-            EXPR_F16X8_DEMOTE_F64X2_ZERO => return c"f16x8.demote_f64x2_zero".as_ptr(),
-            EXPR_F32X4_PROMOTE_LOW_F16X8 => return c"f32x4.promote_low_f16x8".as_ptr(),
-            EXPR_F16X8_QFMA => return c"f16x8.madd".as_ptr(),
-            EXPR_F16X8_QFMS => return c"f16x8.nmadd".as_ptr(),
-            EXPR_I8X16_EXTRACT_LANE_S => return c"i8x16.extract_lane_s".as_ptr(),
-            EXPR_I8X16_EXTRACT_LANE_U => return c"i8x16.extract_lane_u".as_ptr(),
-            EXPR_I16X8_EXTRACT_LANE_S => return c"i16x8.extract_lane_s".as_ptr(),
-            EXPR_I16X8_EXTRACT_LANE_U => return c"i16x8.extract_lane_u".as_ptr(),
-            EXPR_I32X4_EXTRACT_LANE => return c"i32x4.extract_lane".as_ptr(),
-            EXPR_I64X2_EXTRACT_LANE => return c"i64x2.extract_lane".as_ptr(),
-            EXPR_F32X4_EXTRACT_LANE => return c"f32x4.extract_lane".as_ptr(),
-            EXPR_F64X2_EXTRACT_LANE => return c"f64x2.extract_lane".as_ptr(),
-            EXPR_F16X8_EXTRACT_LANE => return c"f16x8.extract_lane".as_ptr(),
-            EXPR_I8X16_REPLACE_LANE => return c"i8x16.replace_lane".as_ptr(),
-            EXPR_I16X8_REPLACE_LANE => return c"i16x8.replace_lane".as_ptr(),
-            EXPR_I32X4_REPLACE_LANE => return c"i32x4.replace_lane".as_ptr(),
-            EXPR_I64X2_REPLACE_LANE => return c"i64x2.replace_lane".as_ptr(),
-            EXPR_F32X4_REPLACE_LANE => return c"f32x4.replace_lane".as_ptr(),
-            EXPR_F64X2_REPLACE_LANE => return c"f64x2.replace_lane".as_ptr(),
-            EXPR_F16X8_REPLACE_LANE => return c"f16x8.replace_lane".as_ptr(),
-            EXPR_I8X16_SHUFFLE => return c"i8x16.shuffle".as_ptr(),
-            EXPR_S128_LOAD_MEM => return c"v128.load".as_ptr(),
-            EXPR_S128_LOAD8X8_S => return c"v128.load8x8_s".as_ptr(),
-            EXPR_S128_LOAD8X8_U => return c"v128.load8x8_u".as_ptr(),
-            EXPR_S128_LOAD16X4_S => return c"v128.load16x4_s".as_ptr(),
-            EXPR_S128_LOAD16X4_U => return c"v128.load16x4_u".as_ptr(),
-            EXPR_S128_LOAD32X2_S => return c"v128.load32x2_s".as_ptr(),
-            EXPR_S128_LOAD32X2_U => return c"v128.load32x2_u".as_ptr(),
-            EXPR_S128_LOAD8_SPLAT => return c"v128.load8_splat".as_ptr(),
-            EXPR_S128_LOAD16_SPLAT => return c"v128.load16_splat".as_ptr(),
-            EXPR_S128_LOAD32_SPLAT => return c"v128.load32_splat".as_ptr(),
-            EXPR_S128_LOAD64_SPLAT => return c"v128.load64_splat".as_ptr(),
-            EXPR_S128_STORE_MEM => return c"v128.store".as_ptr(),
-            EXPR_S128_LOAD32_ZERO => return c"v128.load32_zero".as_ptr(),
-            EXPR_S128_LOAD64_ZERO => return c"v128.load64_zero".as_ptr(),
-            EXPR_S128_LOAD8_LANE => return c"v128.load8_lane".as_ptr(),
-            EXPR_S128_LOAD16_LANE => return c"v128.load16_lane".as_ptr(),
-            EXPR_S128_LOAD32_LANE => return c"v128.load32_lane".as_ptr(),
-            EXPR_S128_LOAD64_LANE => return c"v128.load64_lane".as_ptr(),
-            EXPR_S128_STORE8_LANE => return c"v128.store8_lane".as_ptr(),
-            EXPR_S128_STORE16_LANE => return c"v128.store16_lane".as_ptr(),
-            EXPR_S128_STORE32_LANE => return c"v128.store32_lane".as_ptr(),
-            EXPR_S128_STORE64_LANE => return c"v128.store64_lane".as_ptr(),
-            EXPR_S128_CONST => return c"v128.const".as_ptr(),
-            EXPR_ATOMIC_NOTIFY => return c"memory.atomic.notify".as_ptr(),
-            EXPR_I32_ATOMIC_WAIT => return c"memory.atomic.wait32".as_ptr(),
-            EXPR_I64_ATOMIC_WAIT => return c"memory.atomic.wait64".as_ptr(),
-            EXPR_I32_ATOMIC_LOAD => return c"i32.atomic.load".as_ptr(),
-            EXPR_I64_ATOMIC_LOAD => return c"i64.atomic.load".as_ptr(),
-            EXPR_I32_ATOMIC_LOAD8_U => return c"i32.atomic.load8_u".as_ptr(),
-            EXPR_I32_ATOMIC_LOAD16_U => return c"i32.atomic.load16_u".as_ptr(),
-            EXPR_I64_ATOMIC_LOAD8_U => return c"i64.atomic.load8_u".as_ptr(),
-            EXPR_I64_ATOMIC_LOAD16_U => return c"i64.atomic.load16_u".as_ptr(),
-            EXPR_I64_ATOMIC_LOAD32_U => return c"i64.atomic.load32_u".as_ptr(),
-            EXPR_I32_ATOMIC_STORE => return c"i32.atomic.store".as_ptr(),
-            EXPR_I64_ATOMIC_STORE => return c"i64.atomic.store".as_ptr(),
-            EXPR_I32_ATOMIC_STORE8_U => return c"i32.atomic.store8".as_ptr(),
-            EXPR_I32_ATOMIC_STORE16_U => return c"i32.atomic.store16".as_ptr(),
-            EXPR_I64_ATOMIC_STORE8_U => return c"i64.atomic.store8".as_ptr(),
-            EXPR_I64_ATOMIC_STORE16_U => return c"i64.atomic.store16".as_ptr(),
-            EXPR_I64_ATOMIC_STORE32_U => return c"i64.atomic.store32".as_ptr(),
-            EXPR_I32_ATOMIC_ADD => return c"i32.atomic.rmw.add".as_ptr(),
-            EXPR_I64_ATOMIC_ADD => return c"i64.atomic.rmw.add".as_ptr(),
-            EXPR_I32_ATOMIC_ADD8_U => return c"i32.atomic.rmw8.add_u".as_ptr(),
-            EXPR_I32_ATOMIC_ADD16_U => return c"i32.atomic.rmw16.add_u".as_ptr(),
-            EXPR_I64_ATOMIC_ADD8_U => return c"i64.atomic.rmw8.add_u".as_ptr(),
-            EXPR_I64_ATOMIC_ADD16_U => return c"i64.atomic.rmw16.add_u".as_ptr(),
-            EXPR_I64_ATOMIC_ADD32_U => return c"i64.atomic.rmw32.add_u".as_ptr(),
-            EXPR_I32_ATOMIC_SUB => return c"i32.atomic.rmw.sub".as_ptr(),
-            EXPR_I64_ATOMIC_SUB => return c"i64.atomic.rmw.sub".as_ptr(),
-            EXPR_I32_ATOMIC_SUB8_U => return c"i32.atomic.rmw8.sub_u".as_ptr(),
-            EXPR_I32_ATOMIC_SUB16_U => return c"i32.atomic.rmw16.sub_u".as_ptr(),
-            EXPR_I64_ATOMIC_SUB8_U => return c"i64.atomic.rmw8.sub_u".as_ptr(),
-            EXPR_I64_ATOMIC_SUB16_U => return c"i64.atomic.rmw16.sub_u".as_ptr(),
-            EXPR_I64_ATOMIC_SUB32_U => return c"i64.atomic.rmw32.sub_u".as_ptr(),
-            EXPR_I32_ATOMIC_AND => return c"i32.atomic.rmw.and".as_ptr(),
-            EXPR_I64_ATOMIC_AND => return c"i64.atomic.rmw.and".as_ptr(),
-            EXPR_I32_ATOMIC_AND8_U => return c"i32.atomic.rmw8.and_u".as_ptr(),
-            EXPR_I32_ATOMIC_AND16_U => return c"i32.atomic.rmw16.and_u".as_ptr(),
-            EXPR_I64_ATOMIC_AND8_U => return c"i64.atomic.rmw8.and_u".as_ptr(),
-            EXPR_I64_ATOMIC_AND16_U => return c"i64.atomic.rmw16.and_u".as_ptr(),
-            EXPR_I64_ATOMIC_AND32_U => return c"i64.atomic.rmw32.and_u".as_ptr(),
-            EXPR_I32_ATOMIC_OR => return c"i32.atomic.rmw.or".as_ptr(),
-            EXPR_I64_ATOMIC_OR => return c"i64.atomic.rmw.or".as_ptr(),
-            EXPR_I32_ATOMIC_OR8_U => return c"i32.atomic.rmw8.or_u".as_ptr(),
-            EXPR_I32_ATOMIC_OR16_U => return c"i32.atomic.rmw16.or_u".as_ptr(),
-            EXPR_I64_ATOMIC_OR8_U => return c"i64.atomic.rmw8.or_u".as_ptr(),
-            EXPR_I64_ATOMIC_OR16_U => return c"i64.atomic.rmw16.or_u".as_ptr(),
-            EXPR_I64_ATOMIC_OR32_U => return c"i64.atomic.rmw32.or_u".as_ptr(),
-            EXPR_I32_ATOMIC_XOR => return c"i32.atomic.rmw.xor".as_ptr(),
-            EXPR_I64_ATOMIC_XOR => return c"i64.atomic.rmw.xor".as_ptr(),
-            EXPR_I32_ATOMIC_XOR8_U => return c"i32.atomic.rmw8.xor_u".as_ptr(),
-            EXPR_I32_ATOMIC_XOR16_U => return c"i32.atomic.rmw16.xor_u".as_ptr(),
-            EXPR_I64_ATOMIC_XOR8_U => return c"i64.atomic.rmw8.xor_u".as_ptr(),
-            EXPR_I64_ATOMIC_XOR16_U => return c"i64.atomic.rmw16.xor_u".as_ptr(),
-            EXPR_I64_ATOMIC_XOR32_U => return c"i64.atomic.rmw32.xor_u".as_ptr(),
-            EXPR_I32_ATOMIC_EXCHANGE => return c"i32.atomic.rmw.xchg".as_ptr(),
-            EXPR_I64_ATOMIC_EXCHANGE => return c"i64.atomic.rmw.xchg".as_ptr(),
-            EXPR_I32_ATOMIC_EXCHANGE8_U => return c"i32.atomic.rmw8.xchg_u".as_ptr(),
-            EXPR_I32_ATOMIC_EXCHANGE16_U => return c"i32.atomic.rmw16.xchg_u".as_ptr(),
-            EXPR_I64_ATOMIC_EXCHANGE8_U => return c"i64.atomic.rmw8.xchg_u".as_ptr(),
-            EXPR_I64_ATOMIC_EXCHANGE16_U => return c"i64.atomic.rmw16.xchg_u".as_ptr(),
-            EXPR_I64_ATOMIC_EXCHANGE32_U => return c"i64.atomic.rmw32.xchg_u".as_ptr(),
-            EXPR_I32_ATOMIC_COMPARE_EXCHANGE => return c"i32.atomic.rmw.cmpxchg".as_ptr(),
-            EXPR_I64_ATOMIC_COMPARE_EXCHANGE => return c"i64.atomic.rmw.cmpxchg".as_ptr(),
-            EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U => return c"i32.atomic.rmw8.cmpxchg_u".as_ptr(),
-            EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U => return c"i32.atomic.rmw16.cmpxchg_u".as_ptr(),
-            EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U => return c"i64.atomic.rmw8.cmpxchg_u".as_ptr(),
-            EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U => return c"i64.atomic.rmw16.cmpxchg_u".as_ptr(),
-            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U => return c"i64.atomic.rmw32.cmpxchg_u".as_ptr(),
-            EXPR_ATOMIC_FENCE => return c"atomic.fence".as_ptr(),
-            EXPR_I32_S_CONVERT_SAT_F32 => return c"i32.trunc_sat_f32_s".as_ptr(),
-            EXPR_I32_U_CONVERT_SAT_F32 => return c"i32.trunc_sat_f32_u".as_ptr(),
-            EXPR_I32_S_CONVERT_SAT_F64 => return c"i32.trunc_sat_f64_s".as_ptr(),
-            EXPR_I32_U_CONVERT_SAT_F64 => return c"i32.trunc_sat_f64_u".as_ptr(),
-            EXPR_I64_S_CONVERT_SAT_F32 => return c"i64.trunc_sat_f32_s".as_ptr(),
-            EXPR_I64_U_CONVERT_SAT_F32 => return c"i64.trunc_sat_f32_u".as_ptr(),
-            EXPR_I64_S_CONVERT_SAT_F64 => return c"i64.trunc_sat_f64_s".as_ptr(),
-            EXPR_I64_U_CONVERT_SAT_F64 => return c"i64.trunc_sat_f64_u".as_ptr(),
-            EXPR_DATA_DROP => return c"data.drop".as_ptr(),
-            EXPR_TABLE_INIT => return c"table.init".as_ptr(),
-            EXPR_ELEM_DROP => return c"elem.drop".as_ptr(),
-            EXPR_TABLE_COPY => return c"table.copy".as_ptr(),
-            EXPR_TABLE_SIZE => return c"table.size".as_ptr(),
-            EXPR_I64_ADD128 => return c"i64.add128".as_ptr(),
-            EXPR_I64_SUB128 => return c"i64.sub128".as_ptr(),
-            EXPR_I64_MUL_WIDE_S => return c"i64.mul_wide_s".as_ptr(),
-            EXPR_I64_MUL_WIDE_U => return c"i64.mul_wide_u".as_ptr(),
-            EXPR_MEMORY_INIT => return c"memory.init".as_ptr(),
-            EXPR_MEMORY_COPY => return c"memory.copy".as_ptr(),
-            EXPR_MEMORY_FILL => return c"memory.fill".as_ptr(),
-            EXPR_TABLE_GROW => return c"table.grow".as_ptr(),
-            EXPR_TABLE_FILL => return c"table.fill".as_ptr(),
-            EXPR_STRUCT_NEW => return c"struct.new".as_ptr(),
-            EXPR_STRUCT_NEW_DEFAULT => return c"struct.new_default".as_ptr(),
-            EXPR_STRUCT_GET => return c"struct.get".as_ptr(),
-            EXPR_STRUCT_GET_S => return c"struct.get_s".as_ptr(),
-            EXPR_STRUCT_GET_U => return c"struct.get_u".as_ptr(),
-            EXPR_STRUCT_SET => return c"struct.set".as_ptr(),
-            EXPR_ARRAY_NEW => return c"array.new".as_ptr(),
-            EXPR_ARRAY_NEW_DEFAULT => return c"array.new_default".as_ptr(),
-            EXPR_ARRAY_NEW_FIXED => return c"array.new_fixed".as_ptr(),
-            EXPR_ARRAY_NEW_DATA => return c"array.new_data".as_ptr(),
-            EXPR_ARRAY_NEW_ELEM => return c"array.new_elem".as_ptr(),
-            EXPR_ARRAY_GET => return c"array.get".as_ptr(),
-            EXPR_ARRAY_GET_S => return c"array.get_s".as_ptr(),
-            EXPR_ARRAY_GET_U => return c"array.get_u".as_ptr(),
-            EXPR_ARRAY_SET => return c"array.set".as_ptr(),
-            EXPR_ARRAY_LEN => return c"array.len".as_ptr(),
-            EXPR_ARRAY_FILL => return c"array.fill".as_ptr(),
-            EXPR_ARRAY_COPY => return c"array.copy".as_ptr(),
-            EXPR_ARRAY_INIT_DATA => return c"array.init_data".as_ptr(),
-            EXPR_ARRAY_INIT_ELEM => return c"array.init_elem".as_ptr(),
-            EXPR_REF_TEST => return c"ref.test".as_ptr(),
-            EXPR_REF_TEST_NULL => return c"ref.test null".as_ptr(),
-            EXPR_REF_CAST => return c"ref.cast".as_ptr(),
-            EXPR_REF_CAST_NULL => return c"ref.cast null".as_ptr(),
-            EXPR_BR_ON_CAST => return c"br_on_cast".as_ptr(),
-            EXPR_BR_ON_CAST_FAIL => return c"br_on_cast_fail".as_ptr(),
-            EXPR_ANY_CONVERT_EXTERN => return c"any.convert_extern".as_ptr(),
-            EXPR_EXTERN_CONVERT_ANY => return c"extern.convert_any".as_ptr(),
-            EXPR_REF_I31 => return c"ref.i31".as_ptr(),
-            EXPR_I31_GET_S => return c"i31.get_s".as_ptr(),
-            EXPR_I31_GET_U => return c"i31.get_u".as_ptr(),
-            EXPR_REF_I31_SHARED => return c"ref.i31_shared".as_ptr(),
-            EXPR_STRUCT_NEW_DESC => return c"struct.new_desc".as_ptr(),
-            EXPR_STRUCT_NEW_DEFAULT_DESC => return c"struct.new_default_desc".as_ptr(),
-            EXPR_REF_GET_DESC => return c"ref.get_desc".as_ptr(),
-            EXPR_REF_CAST_DESC_EQ => return c"ref.cast_desc_eq".as_ptr(),
-            EXPR_REF_CAST_DESC_EQ_NULL => return c"ref.cast_desc_eq null".as_ptr(),
-            EXPR_BR_ON_CAST_DESC_EQ => return c"br_on_cast_desc_eq".as_ptr(),
-            EXPR_BR_ON_CAST_DESC_EQ_FAIL => return c"br_on_cast_desc_eq_fail".as_ptr(),
-            EXPR_REF_CAST_NOP => return c"ref.cast_nop".as_ptr(),
-            EXPR_STRING_NEW_UTF8 => return c"string.new_utf8".as_ptr(),
-            EXPR_STRING_NEW_WTF16 => return c"string.new_wtf16".as_ptr(),
-            EXPR_STRING_CONST => return c"string.const".as_ptr(),
-            EXPR_STRING_MEASURE_UTF8 => return c"string.measure_utf8".as_ptr(),
-            EXPR_STRING_MEASURE_WTF8 => return c"string.measure_wtf8".as_ptr(),
-            EXPR_STRING_MEASURE_WTF16 => return c"string.measure_wtf16".as_ptr(),
-            EXPR_STRING_ENCODE_UTF8 => return c"string.encode_utf8".as_ptr(),
-            EXPR_STRING_ENCODE_WTF16 => return c"string.encode_wtf16".as_ptr(),
-            EXPR_STRING_CONCAT => return c"string.concat".as_ptr(),
-            EXPR_STRING_EQ => return c"string.eq".as_ptr(),
-            EXPR_STRING_IS_USV_SEQUENCE => return c"string.is_usv_sequence".as_ptr(),
-            EXPR_STRING_NEW_LOSSY_UTF8 => return c"string.new_lossy_utf8".as_ptr(),
-            EXPR_STRING_NEW_WTF8 => return c"string.new_wtf8".as_ptr(),
-            EXPR_STRING_ENCODE_LOSSY_UTF8 => return c"string.encode_lossy_utf8".as_ptr(),
-            EXPR_STRING_ENCODE_WTF8 => return c"string.encode_wtf8".as_ptr(),
-            EXPR_STRING_NEW_UTF8_TRY => return c"string.new_utf8_try".as_ptr(),
-            EXPR_STRING_AS_WTF8 => return c"string.as_wtf8".as_ptr(),
-            EXPR_STRING_VIEW_WTF8_ADVANCE => return c"stringview_wtf8.advance".as_ptr(),
-            EXPR_STRING_VIEW_WTF8_ENCODE_UTF8 => return c"stringview_wtf8.encode_utf8".as_ptr(),
-            EXPR_STRING_VIEW_WTF8_SLICE => return c"stringview_wtf8.slice".as_ptr(),
-            EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8 => return c"stringview_wtf8.encode_lossy_utf8".as_ptr(),
-            EXPR_STRING_VIEW_WTF8_ENCODE_WTF8 => return c"stringview_wtf8.encode_wtf8".as_ptr(),
-            EXPR_STRING_AS_WTF16 => return c"string.as_wtf16".as_ptr(),
-            EXPR_STRING_VIEW_WTF16_LENGTH => return c"stringview_wtf16.length".as_ptr(),
-            EXPR_STRING_VIEW_WTF16_GET_CODEUNIT => return c"stringview_wtf16.get_codeunit".as_ptr(),
-            EXPR_STRING_VIEW_WTF16_ENCODE => return c"stringview_wtf16.encode".as_ptr(),
-            EXPR_STRING_VIEW_WTF16_SLICE => return c"stringview_wtf16.slice".as_ptr(),
-            EXPR_STRING_AS_ITER => return c"string.as_iter".as_ptr(),
-            EXPR_STRING_VIEW_ITER_NEXT => return c"stringview_iter.next".as_ptr(),
-            EXPR_STRING_VIEW_ITER_ADVANCE => return c"stringview_iter.advance".as_ptr(),
-            EXPR_STRING_VIEW_ITER_REWIND => return c"stringview_iter.rewind".as_ptr(),
-            EXPR_STRING_VIEW_ITER_SLICE => return c"stringview_iter.slice".as_ptr(),
-            EXPR_STRING_COMPARE => return c"string.compare".as_ptr(),
-            EXPR_STRING_FROM_CODE_POINT => return c"string.from_code_point".as_ptr(),
-            EXPR_STRING_HASH => return c"string.hash".as_ptr(),
-            EXPR_STRING_NEW_UTF8_ARRAY => return c"string.new_utf8_array".as_ptr(),
-            EXPR_STRING_NEW_WTF16_ARRAY => return c"string.new_wtf16_array".as_ptr(),
-            EXPR_STRING_ENCODE_UTF8_ARRAY => return c"string.encode_utf8_array".as_ptr(),
-            EXPR_STRING_ENCODE_WTF16_ARRAY => return c"string.encode_wtf16_array".as_ptr(),
-            EXPR_STRING_NEW_LOSSY_UTF8_ARRAY => return c"string.new_lossy_utf8_array".as_ptr(),
-            EXPR_STRING_NEW_WTF8_ARRAY => return c"string.new_wtf8_array".as_ptr(),
-            EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY => return c"string.encode_lossy_utf8_array".as_ptr(),
-            EXPR_STRING_ENCODE_WTF8_ARRAY => return c"string.encode_wtf8_array".as_ptr(),
-            EXPR_STRING_NEW_UTF8_ARRAY_TRY => return c"string.new_utf8_array_try".as_ptr(),
-            EXPR_PAUSE => return c"pause".as_ptr(),
-            EXPR_STRUCT_WAIT => return c"struct.wait".as_ptr(),
-            EXPR_WAITQUEUE_NOTIFY => return c"waitqueue.notify".as_ptr(),
-            EXPR_WAITQUEUE_NEW => return c"waitqueue.new".as_ptr(),
-            EXPR_ARRAY_WAIT => return c"array.wait".as_ptr(),
-            EXPR_PUBLISH => return c"publish".as_ptr(),
-            EXPR_STRUCT_ATOMIC_GET => return c"struct.atomic.get".as_ptr(),
-            EXPR_STRUCT_ATOMIC_GET_S => return c"struct.atomic.get_s".as_ptr(),
-            EXPR_STRUCT_ATOMIC_GET_U => return c"struct.atomic.get_u".as_ptr(),
-            EXPR_STRUCT_ATOMIC_SET => return c"struct.atomic.set".as_ptr(),
-            EXPR_STRUCT_ATOMIC_ADD => return c"struct.atomic.rmw.add".as_ptr(),
-            EXPR_STRUCT_ATOMIC_SUB => return c"struct.atomic.rmw.sub".as_ptr(),
-            EXPR_STRUCT_ATOMIC_AND => return c"struct.atomic.rmw.and".as_ptr(),
-            EXPR_STRUCT_ATOMIC_OR => return c"struct.atomic.rmw.or".as_ptr(),
-            EXPR_STRUCT_ATOMIC_XOR => return c"struct.atomic.rmw.xor".as_ptr(),
-            EXPR_STRUCT_ATOMIC_EXCHANGE => return c"struct.atomic.rmw.xchg".as_ptr(),
-            EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => return c"struct.atomic.rmw.cmpxchg".as_ptr(),
-            EXPR_ARRAY_ATOMIC_GET => return c"array.atomic.get".as_ptr(),
-            EXPR_ARRAY_ATOMIC_GET_S => return c"array.atomic.get_s".as_ptr(),
-            EXPR_ARRAY_ATOMIC_GET_U => return c"array.atomic.get_u".as_ptr(),
-            EXPR_ARRAY_ATOMIC_SET => return c"array.atomic.set".as_ptr(),
-            EXPR_ARRAY_ATOMIC_ADD => return c"array.atomic.rmw.add".as_ptr(),
-            EXPR_ARRAY_ATOMIC_SUB => return c"array.atomic.rmw.sub".as_ptr(),
-            EXPR_ARRAY_ATOMIC_AND => return c"array.atomic.rmw.and".as_ptr(),
-            EXPR_ARRAY_ATOMIC_OR => return c"array.atomic.rmw.or".as_ptr(),
-            EXPR_ARRAY_ATOMIC_XOR => return c"array.atomic.rmw.xor".as_ptr(),
-            EXPR_ARRAY_ATOMIC_EXCHANGE => return c"array.atomic.rmw.xchg".as_ptr(),
-            EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => return c"array.atomic.rmw.cmpxchg".as_ptr(),
-            EXPR_I32_S_EXTEND_I8 => return c"i32.extend8_s".as_ptr(),
-            EXPR_I32_S_EXTEND_I16 => return c"i32.extend16_s".as_ptr(),
-            EXPR_I64_S_EXTEND_I8 => return c"i64.extend8_s".as_ptr(),
-            EXPR_I64_S_EXTEND_I16 => return c"i64.extend16_s".as_ptr(),
-            EXPR_I64_S_EXTEND_I32 => return c"i64.extend32_s".as_ptr(),
-            EXPR_CONT_NEW => return c"cont.new".as_ptr(),
-            EXPR_CONT_BIND => return c"cont.bind".as_ptr(),
-            EXPR_SUSPEND => return c"suspend".as_ptr(),
-            EXPR_RESUME => return c"resume".as_ptr(),
-            EXPR_RESUME_THROW => return c"resume_throw".as_ptr(),
-            EXPR_RESUME_THROW_REF => return c"resume_throw_ref".as_ptr(),
-            EXPR_SWITCH => return c"switch".as_ptr(),
-            NUMERIC_PREFIX | SIMD_PREFIX | ATOMIC_PREFIX | GC_PREFIX => return c"unknown".as_ptr(),
+            EXPR_UNREACHABLE => return c"unreachable".p(),
+            EXPR_NOP => return c"nop".p(),
+            EXPR_BLOCK => return c"block".p(),
+            EXPR_LOOP => return c"loop".p(),
+            EXPR_IF => return c"if".p(),
+            EXPR_ELSE => return c"else".p(),
+            EXPR_TRY => return c"try".p(),
+            EXPR_CATCH => return c"catch".p(),
+            EXPR_THROW => return c"throw".p(),
+            EXPR_RETHROW => return c"rethrow".p(),
+            EXPR_TRY_TABLE => return c"try_table".p(),
+            EXPR_THROW_REF => return c"throw_ref".p(),
+            EXPR_END => return c"end".p(),
+            EXPR_BR => return c"br".p(),
+            EXPR_BR_IF => return c"br_if".p(),
+            EXPR_BR_TABLE => return c"br_table".p(),
+            EXPR_RETURN => return c"return".p(),
+            EXPR_DELEGATE => return c"delegate".p(),
+            EXPR_CATCH_ALL => return c"catch_all".p(),
+            EXPR_BR_ON_NULL => return c"br_on_null".p(),
+            EXPR_BR_ON_NON_NULL => return c"br_on_non_null".p(),
+            EXPR_NOP_FOR_TESTING_UNSUPPORTED_IN_LIFTOFF => return c"nop_for_testing".p(),
+            EXPR_CALL_FUNCTION => return c"call".p(),
+            EXPR_CALL_INDIRECT => return c"call_indirect".p(),
+            EXPR_RETURN_CALL => return c"return_call".p(),
+            EXPR_RETURN_CALL_INDIRECT => return c"return_call_indirect".p(),
+            EXPR_CALL_REF => return c"call_ref".p(),
+            EXPR_RETURN_CALL_REF => return c"return_call_ref".p(),
+            EXPR_DROP => return c"drop".p(),
+            EXPR_SELECT => return c"select".p(),
+            EXPR_SELECT_WITH_TYPE => return c"select".p(),
+            EXPR_LOCAL_GET => return c"local.get".p(),
+            EXPR_LOCAL_SET => return c"local.set".p(),
+            EXPR_LOCAL_TEE => return c"local.tee".p(),
+            EXPR_GLOBAL_GET => return c"global.get".p(),
+            EXPR_GLOBAL_SET => return c"global.set".p(),
+            EXPR_TABLE_GET => return c"table.get".p(),
+            EXPR_TABLE_SET => return c"table.set".p(),
+            EXPR_I32_CONST => return c"i32.const".p(),
+            EXPR_I64_CONST => return c"i64.const".p(),
+            EXPR_F32_CONST => return c"f32.const".p(),
+            EXPR_F64_CONST => return c"f64.const".p(),
+            EXPR_REF_NULL => return c"ref.null".p(),
+            EXPR_REF_IS_NULL => return c"ref.is_null".p(),
+            EXPR_REF_FUNC => return c"ref.func".p(),
+            EXPR_REF_AS_NON_NULL => return c"ref.as_non_null".p(),
+            EXPR_REF_EQ => return c"ref.eq".p(),
+            EXPR_I32_ADD => return c"i32.add".p(),
+            EXPR_I32_SUB => return c"i32.sub".p(),
+            EXPR_I32_MUL => return c"i32.mul".p(),
+            EXPR_I64_ADD => return c"i64.add".p(),
+            EXPR_I64_SUB => return c"i64.sub".p(),
+            EXPR_I64_MUL => return c"i64.mul".p(),
+            EXPR_I32_EQZ => return c"i32.eqz".p(),
+            EXPR_I32_EQ => return c"i32.eq".p(),
+            EXPR_I32_NE => return c"i32.ne".p(),
+            EXPR_I32_LT_S => return c"i32.lt_s".p(),
+            EXPR_I32_LT_U => return c"i32.lt_u".p(),
+            EXPR_I32_GT_S => return c"i32.gt_s".p(),
+            EXPR_I32_GT_U => return c"i32.gt_u".p(),
+            EXPR_I32_LE_S => return c"i32.le_s".p(),
+            EXPR_I32_LE_U => return c"i32.le_u".p(),
+            EXPR_I32_GE_S => return c"i32.ge_s".p(),
+            EXPR_I32_GE_U => return c"i32.ge_u".p(),
+            EXPR_I64_EQZ => return c"i64.eqz".p(),
+            EXPR_I64_EQ => return c"i64.eq".p(),
+            EXPR_I64_NE => return c"i64.ne".p(),
+            EXPR_I64_LT_S => return c"i64.lt_s".p(),
+            EXPR_I64_LT_U => return c"i64.lt_u".p(),
+            EXPR_I64_GT_S => return c"i64.gt_s".p(),
+            EXPR_I64_GT_U => return c"i64.gt_u".p(),
+            EXPR_I64_LE_S => return c"i64.le_s".p(),
+            EXPR_I64_LE_U => return c"i64.le_u".p(),
+            EXPR_I64_GE_S => return c"i64.ge_s".p(),
+            EXPR_I64_GE_U => return c"i64.ge_u".p(),
+            EXPR_F32_EQ => return c"f32.eq".p(),
+            EXPR_F32_NE => return c"f32.ne".p(),
+            EXPR_F32_LT => return c"f32.lt".p(),
+            EXPR_F32_GT => return c"f32.gt".p(),
+            EXPR_F32_LE => return c"f32.le".p(),
+            EXPR_F32_GE => return c"f32.ge".p(),
+            EXPR_F64_EQ => return c"f64.eq".p(),
+            EXPR_F64_NE => return c"f64.ne".p(),
+            EXPR_F64_LT => return c"f64.lt".p(),
+            EXPR_F64_GT => return c"f64.gt".p(),
+            EXPR_F64_LE => return c"f64.le".p(),
+            EXPR_F64_GE => return c"f64.ge".p(),
+            EXPR_I32_CLZ => return c"i32.clz".p(),
+            EXPR_I32_CTZ => return c"i32.ctz".p(),
+            EXPR_I32_POPCNT => return c"i32.popcnt".p(),
+            EXPR_I32_DIV_S => return c"i32.div_s".p(),
+            EXPR_I32_DIV_U => return c"i32.div_u".p(),
+            EXPR_I32_REM_S => return c"i32.rem_s".p(),
+            EXPR_I32_REM_U => return c"i32.rem_u".p(),
+            EXPR_I32_AND => return c"i32.and".p(),
+            EXPR_I32_IOR => return c"i32.or".p(),
+            EXPR_I32_XOR => return c"i32.xor".p(),
+            EXPR_I32_SHL => return c"i32.shl".p(),
+            EXPR_I32_SHR_S => return c"i32.shr_s".p(),
+            EXPR_I32_SHR_U => return c"i32.shr_u".p(),
+            EXPR_I32_ROL => return c"i32.rotl".p(),
+            EXPR_I32_ROR => return c"i32.rotr".p(),
+            EXPR_I64_CLZ => return c"i64.clz".p(),
+            EXPR_I64_CTZ => return c"i64.ctz".p(),
+            EXPR_I64_POPCNT => return c"i64.popcnt".p(),
+            EXPR_I64_DIV_S => return c"i64.div_s".p(),
+            EXPR_I64_DIV_U => return c"i64.div_u".p(),
+            EXPR_I64_REM_S => return c"i64.rem_s".p(),
+            EXPR_I64_REM_U => return c"i64.rem_u".p(),
+            EXPR_I64_AND => return c"i64.and".p(),
+            EXPR_I64_IOR => return c"i64.or".p(),
+            EXPR_I64_XOR => return c"i64.xor".p(),
+            EXPR_I64_SHL => return c"i64.shl".p(),
+            EXPR_I64_SHR_S => return c"i64.shr_s".p(),
+            EXPR_I64_SHR_U => return c"i64.shr_u".p(),
+            EXPR_I64_ROL => return c"i64.rotl".p(),
+            EXPR_I64_ROR => return c"i64.rotr".p(),
+            EXPR_F32_ABS => return c"f32.abs".p(),
+            EXPR_F32_NEG => return c"f32.neg".p(),
+            EXPR_F32_CEIL => return c"f32.ceil".p(),
+            EXPR_F32_FLOOR => return c"f32.floor".p(),
+            EXPR_F32_TRUNC => return c"f32.trunc".p(),
+            EXPR_F32_NEAREST_INT => return c"f32.nearest".p(),
+            EXPR_F32_SQRT => return c"f32.sqrt".p(),
+            EXPR_F32_ADD => return c"f32.add".p(),
+            EXPR_F32_SUB => return c"f32.sub".p(),
+            EXPR_F32_MUL => return c"f32.mul".p(),
+            EXPR_F32_DIV => return c"f32.div".p(),
+            EXPR_F32_MIN => return c"f32.min".p(),
+            EXPR_F32_MAX => return c"f32.max".p(),
+            EXPR_F32_COPY_SIGN => return c"f32.copysign".p(),
+            EXPR_F64_ABS => return c"f64.abs".p(),
+            EXPR_F64_NEG => return c"f64.neg".p(),
+            EXPR_F64_CEIL => return c"f64.ceil".p(),
+            EXPR_F64_FLOOR => return c"f64.floor".p(),
+            EXPR_F64_TRUNC => return c"f64.trunc".p(),
+            EXPR_F64_NEAREST_INT => return c"f64.nearest".p(),
+            EXPR_F64_SQRT => return c"f64.sqrt".p(),
+            EXPR_F64_ADD => return c"f64.add".p(),
+            EXPR_F64_SUB => return c"f64.sub".p(),
+            EXPR_F64_MUL => return c"f64.mul".p(),
+            EXPR_F64_DIV => return c"f64.div".p(),
+            EXPR_F64_MIN => return c"f64.min".p(),
+            EXPR_F64_MAX => return c"f64.max".p(),
+            EXPR_F64_COPY_SIGN => return c"f64.copysign".p(),
+            EXPR_I32_CONVERT_I64 => return c"i32.wrap_i64".p(),
+            EXPR_I32_S_CONVERT_F32 => return c"i32.trunc_f32_s".p(),
+            EXPR_I32_U_CONVERT_F32 => return c"i32.trunc_f32_u".p(),
+            EXPR_I32_S_CONVERT_F64 => return c"i32.trunc_f64_s".p(),
+            EXPR_I32_U_CONVERT_F64 => return c"i32.trunc_f64_u".p(),
+            EXPR_I64_S_CONVERT_I32 => return c"i64.extend_i32_s".p(),
+            EXPR_I64_U_CONVERT_I32 => return c"i64.extend_i32_u".p(),
+            EXPR_I64_S_CONVERT_F32 => return c"i64.trunc_f32_s".p(),
+            EXPR_I64_U_CONVERT_F32 => return c"i64.trunc_f32_u".p(),
+            EXPR_I64_S_CONVERT_F64 => return c"i64.trunc_f64_s".p(),
+            EXPR_I64_U_CONVERT_F64 => return c"i64.trunc_f64_u".p(),
+            EXPR_F32_S_CONVERT_I32 => return c"f32.convert_i32_s".p(),
+            EXPR_F32_U_CONVERT_I32 => return c"f32.convert_i32_u".p(),
+            EXPR_F32_S_CONVERT_I64 => return c"f32.convert_i64_s".p(),
+            EXPR_F32_U_CONVERT_I64 => return c"f32.convert_i64_u".p(),
+            EXPR_F32_CONVERT_F64 => return c"f32.demote_f64".p(),
+            EXPR_F64_S_CONVERT_I32 => return c"f64.convert_i32_s".p(),
+            EXPR_F64_U_CONVERT_I32 => return c"f64.convert_i32_u".p(),
+            EXPR_F64_S_CONVERT_I64 => return c"f64.convert_i64_s".p(),
+            EXPR_F64_U_CONVERT_I64 => return c"f64.convert_i64_u".p(),
+            EXPR_F64_CONVERT_F32 => return c"f64.promote_f32".p(),
+            EXPR_I32_REINTERPRET_F32 => return c"i32.reinterpret_f32".p(),
+            EXPR_I64_REINTERPRET_F64 => return c"i64.reinterpret_f64".p(),
+            EXPR_F32_REINTERPRET_I32 => return c"f32.reinterpret_i32".p(),
+            EXPR_F64_REINTERPRET_I64 => return c"f64.reinterpret_i64".p(),
+            EXPR_I32_STORE_MEM => return c"i32.store".p(),
+            EXPR_I64_STORE_MEM => return c"i64.store".p(),
+            EXPR_F32_STORE_MEM => return c"f32.store".p(),
+            EXPR_F64_STORE_MEM => return c"f64.store".p(),
+            EXPR_I32_STORE_MEM8 => return c"i32.store8".p(),
+            EXPR_I32_STORE_MEM16 => return c"i32.store16".p(),
+            EXPR_I64_STORE_MEM8 => return c"i64.store8".p(),
+            EXPR_I64_STORE_MEM16 => return c"i64.store16".p(),
+            EXPR_I64_STORE_MEM32 => return c"i64.store32".p(),
+            EXPR_F32_STORE_MEM_F16 => return c"f32.store_f16".p(),
+            EXPR_I32_LOAD_MEM => return c"i32.load".p(),
+            EXPR_I64_LOAD_MEM => return c"i64.load".p(),
+            EXPR_F32_LOAD_MEM => return c"f32.load".p(),
+            EXPR_F64_LOAD_MEM => return c"f64.load".p(),
+            EXPR_I32_LOAD_MEM8_S => return c"i32.load8_s".p(),
+            EXPR_I32_LOAD_MEM8_U => return c"i32.load8_u".p(),
+            EXPR_I32_LOAD_MEM16_S => return c"i32.load16_s".p(),
+            EXPR_I32_LOAD_MEM16_U => return c"i32.load16_u".p(),
+            EXPR_I64_LOAD_MEM8_S => return c"i64.load8_s".p(),
+            EXPR_I64_LOAD_MEM8_U => return c"i64.load8_u".p(),
+            EXPR_I64_LOAD_MEM16_S => return c"i64.load16_s".p(),
+            EXPR_I64_LOAD_MEM16_U => return c"i64.load16_u".p(),
+            EXPR_I64_LOAD_MEM32_S => return c"i64.load32_s".p(),
+            EXPR_I64_LOAD_MEM32_U => return c"i64.load32_u".p(),
+            EXPR_F32_LOAD_MEM_F16 => return c"f32.load_f16".p(),
+            EXPR_MEMORY_SIZE => return c"memory.size".p(),
+            EXPR_MEMORY_GROW => return c"memory.grow".p(),
+            EXPR_I8X16_SWIZZLE => return c"i8x16.swizzle".p(),
+            EXPR_I8X16_SPLAT => return c"i8x16.splat".p(),
+            EXPR_I16X8_SPLAT => return c"i16x8.splat".p(),
+            EXPR_I32X4_SPLAT => return c"i32x4.splat".p(),
+            EXPR_I64X2_SPLAT => return c"i64x2.splat".p(),
+            EXPR_F32X4_SPLAT => return c"f32x4.splat".p(),
+            EXPR_F64X2_SPLAT => return c"f64x2.splat".p(),
+            EXPR_I8X16_EQ => return c"i8x16.eq".p(),
+            EXPR_I8X16_NE => return c"i8x16.ne".p(),
+            EXPR_I8X16_LT_S => return c"i8x16.lt_s".p(),
+            EXPR_I8X16_LT_U => return c"i8x16.lt_u".p(),
+            EXPR_I8X16_GT_S => return c"i8x16.gt_s".p(),
+            EXPR_I8X16_GT_U => return c"i8x16.gt_u".p(),
+            EXPR_I8X16_LE_S => return c"i8x16.le_s".p(),
+            EXPR_I8X16_LE_U => return c"i8x16.le_u".p(),
+            EXPR_I8X16_GE_S => return c"i8x16.ge_s".p(),
+            EXPR_I8X16_GE_U => return c"i8x16.ge_u".p(),
+            EXPR_I16X8_EQ => return c"i16x8.eq".p(),
+            EXPR_I16X8_NE => return c"i16x8.ne".p(),
+            EXPR_I16X8_LT_S => return c"i16x8.lt_s".p(),
+            EXPR_I16X8_LT_U => return c"i16x8.lt_u".p(),
+            EXPR_I16X8_GT_S => return c"i16x8.gt_s".p(),
+            EXPR_I16X8_GT_U => return c"i16x8.gt_u".p(),
+            EXPR_I16X8_LE_S => return c"i16x8.le_s".p(),
+            EXPR_I16X8_LE_U => return c"i16x8.le_u".p(),
+            EXPR_I16X8_GE_S => return c"i16x8.ge_s".p(),
+            EXPR_I16X8_GE_U => return c"i16x8.ge_u".p(),
+            EXPR_I32X4_EQ => return c"i32x4.eq".p(),
+            EXPR_I32X4_NE => return c"i32x4.ne".p(),
+            EXPR_I32X4_LT_S => return c"i32x4.lt_s".p(),
+            EXPR_I32X4_LT_U => return c"i32x4.lt_u".p(),
+            EXPR_I32X4_GT_S => return c"i32x4.gt_s".p(),
+            EXPR_I32X4_GT_U => return c"i32x4.gt_u".p(),
+            EXPR_I32X4_LE_S => return c"i32x4.le_s".p(),
+            EXPR_I32X4_LE_U => return c"i32x4.le_u".p(),
+            EXPR_I32X4_GE_S => return c"i32x4.ge_s".p(),
+            EXPR_I32X4_GE_U => return c"i32x4.ge_u".p(),
+            EXPR_F32X4_EQ => return c"f32x4.eq".p(),
+            EXPR_F32X4_NE => return c"f32x4.ne".p(),
+            EXPR_F32X4_LT => return c"f32x4.lt".p(),
+            EXPR_F32X4_GT => return c"f32x4.gt".p(),
+            EXPR_F32X4_LE => return c"f32x4.le".p(),
+            EXPR_F32X4_GE => return c"f32x4.ge".p(),
+            EXPR_F64X2_EQ => return c"f64x2.eq".p(),
+            EXPR_F64X2_NE => return c"f64x2.ne".p(),
+            EXPR_F64X2_LT => return c"f64x2.lt".p(),
+            EXPR_F64X2_GT => return c"f64x2.gt".p(),
+            EXPR_F64X2_LE => return c"f64x2.le".p(),
+            EXPR_F64X2_GE => return c"f64x2.ge".p(),
+            EXPR_S128_NOT => return c"v128.not".p(),
+            EXPR_S128_AND => return c"v128.and".p(),
+            EXPR_S128_AND_NOT => return c"v128.andnot".p(),
+            EXPR_S128_OR => return c"v128.or".p(),
+            EXPR_S128_XOR => return c"v128.xor".p(),
+            EXPR_S128_SELECT => return c"v128.bitselect".p(),
+            EXPR_V128_ANY_TRUE => return c"v128.any_true".p(),
+            EXPR_F32X4_DEMOTE_F64X2_ZERO => return c"f32x4.demote_f64x2_zero".p(),
+            EXPR_F64X2_PROMOTE_LOW_F32X4 => return c"f64x2.promote_low_f32x4".p(),
+            EXPR_I8X16_ABS => return c"i8x16.abs".p(),
+            EXPR_I8X16_NEG => return c"i8x16.neg".p(),
+            EXPR_I8X16_POPCNT => return c"i8x16.popcnt".p(),
+            EXPR_I8X16_ALL_TRUE => return c"i8x16.all_true".p(),
+            EXPR_I8X16_BIT_MASK => return c"i8x16.bitmask".p(),
+            EXPR_I8X16_S_CONVERT_I16X8 => return c"i8x16.narrow_i16x8_s".p(),
+            EXPR_I8X16_U_CONVERT_I16X8 => return c"i8x16.narrow_i16x8_u".p(),
+            EXPR_F32X4_CEIL => return c"f32x4.ceil".p(),
+            EXPR_F32X4_FLOOR => return c"f32x4.floor".p(),
+            EXPR_F32X4_TRUNC => return c"f32x4.trunc".p(),
+            EXPR_F32X4_NEAREST_INT => return c"f32x4.nearest".p(),
+            EXPR_I8X16_SHL => return c"i8x16.shl".p(),
+            EXPR_I8X16_SHR_S => return c"i8x16.shr_s".p(),
+            EXPR_I8X16_SHR_U => return c"i8x16.shr_u".p(),
+            EXPR_I8X16_ADD => return c"i8x16.add".p(),
+            EXPR_I8X16_ADD_SAT_S => return c"i8x16.add_sat_s".p(),
+            EXPR_I8X16_ADD_SAT_U => return c"i8x16.add_sat_u".p(),
+            EXPR_I8X16_SUB => return c"i8x16.sub".p(),
+            EXPR_I8X16_SUB_SAT_S => return c"i8x16.sub_sat_s".p(),
+            EXPR_I8X16_SUB_SAT_U => return c"i8x16.sub_sat_u".p(),
+            EXPR_F64X2_CEIL => return c"f64x2.ceil".p(),
+            EXPR_F64X2_FLOOR => return c"f64x2.floor".p(),
+            EXPR_I8X16_MIN_S => return c"i8x16.min_s".p(),
+            EXPR_I8X16_MIN_U => return c"i8x16.min_u".p(),
+            EXPR_I8X16_MAX_S => return c"i8x16.max_s".p(),
+            EXPR_I8X16_MAX_U => return c"i8x16.max_u".p(),
+            EXPR_F64X2_TRUNC => return c"f64x2.trunc".p(),
+            EXPR_I8X16_ROUNDING_AVERAGE_U => return c"i8x16.avgr_u".p(),
+            EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_S => return c"i16x8.extadd_pairwise_i8x16_s".p(),
+            EXPR_I16X8_EXT_ADD_PAIRWISE_I8X16_U => return c"i16x8.extadd_pairwise_i8x16_u".p(),
+            EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_S => return c"i32x4.extadd_pairwise_i16x8_s".p(),
+            EXPR_I32X4_EXT_ADD_PAIRWISE_I16X8_U => return c"i32x4.extadd_pairwise_i16x8_u".p(),
+            EXPR_I16X8_ABS => return c"i16x8.abs".p(),
+            EXPR_I16X8_NEG => return c"i16x8.neg".p(),
+            EXPR_I16X8_Q15_MUL_R_SAT_S => return c"i16x8.q15mulr_sat_s".p(),
+            EXPR_I16X8_ALL_TRUE => return c"i16x8.all_true".p(),
+            EXPR_I16X8_BIT_MASK => return c"i16x8.bitmask".p(),
+            EXPR_I16X8_S_CONVERT_I32X4 => return c"i16x8.narrow_i32x4_s".p(),
+            EXPR_I16X8_U_CONVERT_I32X4 => return c"i16x8.narrow_i32x4_u".p(),
+            EXPR_I16X8_S_CONVERT_I8X16_LOW => return c"i16x8.extend_low_i8x16_s".p(),
+            EXPR_I16X8_S_CONVERT_I8X16_HIGH => return c"i16x8.extend_high_i8x16_s".p(),
+            EXPR_I16X8_U_CONVERT_I8X16_LOW => return c"i16x8.extend_low_i8x16_u".p(),
+            EXPR_I16X8_U_CONVERT_I8X16_HIGH => return c"i16x8.extend_high_i8x16_u".p(),
+            EXPR_I16X8_SHL => return c"i16x8.shl".p(),
+            EXPR_I16X8_SHR_S => return c"i16x8.shr_s".p(),
+            EXPR_I16X8_SHR_U => return c"i16x8.shr_u".p(),
+            EXPR_I16X8_ADD => return c"i16x8.add".p(),
+            EXPR_I16X8_ADD_SAT_S => return c"i16x8.add_sat_s".p(),
+            EXPR_I16X8_ADD_SAT_U => return c"i16x8.add_sat_u".p(),
+            EXPR_I16X8_SUB => return c"i16x8.sub".p(),
+            EXPR_I16X8_SUB_SAT_S => return c"i16x8.sub_sat_s".p(),
+            EXPR_I16X8_SUB_SAT_U => return c"i16x8.sub_sat_u".p(),
+            EXPR_F64X2_NEAREST_INT => return c"f64x2.nearest".p(),
+            EXPR_I16X8_MUL => return c"i16x8.mul".p(),
+            EXPR_I16X8_MIN_S => return c"i16x8.min_s".p(),
+            EXPR_I16X8_MIN_U => return c"i16x8.min_u".p(),
+            EXPR_I16X8_MAX_S => return c"i16x8.max_s".p(),
+            EXPR_I16X8_MAX_U => return c"i16x8.max_u".p(),
+            EXPR_I16X8_ROUNDING_AVERAGE_U => return c"i16x8.avgr_u".p(),
+            EXPR_I16X8_EXT_MUL_LOW_I8X16_S => return c"i16x8.extmul_low_i8x16_s".p(),
+            EXPR_I16X8_EXT_MUL_HIGH_I8X16_S => return c"i16x8.extmul_high_i8x16_s".p(),
+            EXPR_I16X8_EXT_MUL_LOW_I8X16_U => return c"i16x8.extmul_low_i8x16_u".p(),
+            EXPR_I16X8_EXT_MUL_HIGH_I8X16_U => return c"i16x8.extmul_high_i8x16_u".p(),
+            EXPR_I32X4_ABS => return c"i32x4.abs".p(),
+            EXPR_I32X4_NEG => return c"i32x4.neg".p(),
+            EXPR_I32X4_ALL_TRUE => return c"i32x4.all_true".p(),
+            EXPR_I32X4_BIT_MASK => return c"i32x4.bitmask".p(),
+            EXPR_I32X4_S_CONVERT_I16X8_LOW => return c"i32x4.extend_low_i16x8_s".p(),
+            EXPR_I32X4_S_CONVERT_I16X8_HIGH => return c"i32x4.extend_high_i16x8_s".p(),
+            EXPR_I32X4_U_CONVERT_I16X8_LOW => return c"i32x4.extend_low_i16x8_u".p(),
+            EXPR_I32X4_U_CONVERT_I16X8_HIGH => return c"i32x4.extend_high_i16x8_u".p(),
+            EXPR_I32X4_SHL => return c"i32x4.shl".p(),
+            EXPR_I32X4_SHR_S => return c"i32x4.shr_s".p(),
+            EXPR_I32X4_SHR_U => return c"i32x4.shr_u".p(),
+            EXPR_I32X4_ADD => return c"i32x4.add".p(),
+            EXPR_I32X4_SUB => return c"i32x4.sub".p(),
+            EXPR_I32X4_MUL => return c"i32x4.mul".p(),
+            EXPR_I32X4_MIN_S => return c"i32x4.min_s".p(),
+            EXPR_I32X4_MIN_U => return c"i32x4.min_u".p(),
+            EXPR_I32X4_MAX_S => return c"i32x4.max_s".p(),
+            EXPR_I32X4_MAX_U => return c"i32x4.max_u".p(),
+            EXPR_I32X4_DOT_I16X8_S => return c"i32x4.dot_i16x8_s".p(),
+            EXPR_I32X4_EXT_MUL_LOW_I16X8_S => return c"i32x4.extmul_low_i16x8_s".p(),
+            EXPR_I32X4_EXT_MUL_HIGH_I16X8_S => return c"i32x4.extmul_high_i16x8_s".p(),
+            EXPR_I32X4_EXT_MUL_LOW_I16X8_U => return c"i32x4.extmul_low_i16x8_u".p(),
+            EXPR_I32X4_EXT_MUL_HIGH_I16X8_U => return c"i32x4.extmul_high_i16x8_u".p(),
+            EXPR_I64X2_ABS => return c"i64x2.abs".p(),
+            EXPR_I64X2_NEG => return c"i64x2.neg".p(),
+            EXPR_I64X2_ALL_TRUE => return c"i64x2.all_true".p(),
+            EXPR_I64X2_BIT_MASK => return c"i64x2.bitmask".p(),
+            EXPR_I64X2_S_CONVERT_I32X4_LOW => return c"i64x2.extend_low_i32x4_s".p(),
+            EXPR_I64X2_S_CONVERT_I32X4_HIGH => return c"i64x2.extend_high_i32x4_s".p(),
+            EXPR_I64X2_U_CONVERT_I32X4_LOW => return c"i64x2.extend_low_i32x4_u".p(),
+            EXPR_I64X2_U_CONVERT_I32X4_HIGH => return c"i64x2.extend_high_i32x4_u".p(),
+            EXPR_I64X2_SHL => return c"i64x2.shl".p(),
+            EXPR_I64X2_SHR_S => return c"i64x2.shr_s".p(),
+            EXPR_I64X2_SHR_U => return c"i64x2.shr_u".p(),
+            EXPR_I64X2_ADD => return c"i64x2.add".p(),
+            EXPR_I64X2_SUB => return c"i64x2.sub".p(),
+            EXPR_I64X2_MUL => return c"i64x2.mul".p(),
+            EXPR_I64X2_EQ => return c"i64x2.eq".p(),
+            EXPR_I64X2_NE => return c"i64x2.ne".p(),
+            EXPR_I64X2_LT_S => return c"i64x2.lt_s".p(),
+            EXPR_I64X2_GT_S => return c"i64x2.gt_s".p(),
+            EXPR_I64X2_LE_S => return c"i64x2.le_s".p(),
+            EXPR_I64X2_GE_S => return c"i64x2.ge_s".p(),
+            EXPR_I64X2_EXT_MUL_LOW_I32X4_S => return c"i64x2.extmul_low_i32x4_s".p(),
+            EXPR_I64X2_EXT_MUL_HIGH_I32X4_S => return c"i64x2.extmul_high_i32x4_s".p(),
+            EXPR_I64X2_EXT_MUL_LOW_I32X4_U => return c"i64x2.extmul_low_i32x4_u".p(),
+            EXPR_I64X2_EXT_MUL_HIGH_I32X4_U => return c"i64x2.extmul_high_i32x4_u".p(),
+            EXPR_F32X4_ABS => return c"f32x4.abs".p(),
+            EXPR_F32X4_NEG => return c"f32x4.neg".p(),
+            EXPR_F32X4_SQRT => return c"f32x4.sqrt".p(),
+            EXPR_F32X4_ADD => return c"f32x4.add".p(),
+            EXPR_F32X4_SUB => return c"f32x4.sub".p(),
+            EXPR_F32X4_MUL => return c"f32x4.mul".p(),
+            EXPR_F32X4_DIV => return c"f32x4.div".p(),
+            EXPR_F32X4_MIN => return c"f32x4.min".p(),
+            EXPR_F32X4_MAX => return c"f32x4.max".p(),
+            EXPR_F32X4_PMIN => return c"f32x4.pmin".p(),
+            EXPR_F32X4_PMAX => return c"f32x4.pmax".p(),
+            EXPR_F64X2_ABS => return c"f64x2.abs".p(),
+            EXPR_F64X2_NEG => return c"f64x2.neg".p(),
+            EXPR_F64X2_SQRT => return c"f64x2.sqrt".p(),
+            EXPR_F64X2_ADD => return c"f64x2.add".p(),
+            EXPR_F64X2_SUB => return c"f64x2.sub".p(),
+            EXPR_F64X2_MUL => return c"f64x2.mul".p(),
+            EXPR_F64X2_DIV => return c"f64x2.div".p(),
+            EXPR_F64X2_MIN => return c"f64x2.min".p(),
+            EXPR_F64X2_MAX => return c"f64x2.max".p(),
+            EXPR_F64X2_PMIN => return c"f64x2.pmin".p(),
+            EXPR_F64X2_PMAX => return c"f64x2.pmax".p(),
+            EXPR_I32X4_S_CONVERT_F32X4 => return c"i32x4.trunc_sat_f32x4_s".p(),
+            EXPR_I32X4_U_CONVERT_F32X4 => return c"i32x4.trunc_sat_f32x4_u".p(),
+            EXPR_F32X4_S_CONVERT_I32X4 => return c"f32x4.convert_i32x4_s".p(),
+            EXPR_F32X4_U_CONVERT_I32X4 => return c"f32x4.convert_i32x4_u".p(),
+            EXPR_I32X4_TRUNC_SAT_F64X2_S_ZERO => return c"i32x4.trunc_sat_f64x2_s_zero".p(),
+            EXPR_I32X4_TRUNC_SAT_F64X2_U_ZERO => return c"i32x4.trunc_sat_f64x2_u_zero".p(),
+            EXPR_F64X2_CONVERT_LOW_I32X4_S => return c"f64x2.convert_low_i32x4_s".p(),
+            EXPR_F64X2_CONVERT_LOW_I32X4_U => return c"f64x2.convert_low_i32x4_u".p(),
+            EXPR_I8X16_RELAXED_SWIZZLE => return c"i8x16.relaxed_swizzle".p(),
+            EXPR_I32X4_RELAXED_TRUNC_F32X4_S => return c"i32x4.relaxed_trunc_f32x4_s".p(),
+            EXPR_I32X4_RELAXED_TRUNC_F32X4_U => return c"i32x4.relaxed_trunc_f32x4_u".p(),
+            EXPR_I32X4_RELAXED_TRUNC_F64X2_S_ZERO => return c"i32x4.relaxed_trunc_f64x2_s_zero".p(),
+            EXPR_I32X4_RELAXED_TRUNC_F64X2_U_ZERO => return c"i32x4.relaxed_trunc_f64x2_u_zero".p(),
+            EXPR_F32X4_QFMA => return c"f32x4.qfma".p(),
+            EXPR_F32X4_QFMS => return c"f32x4.qfms".p(),
+            EXPR_F64X2_QFMA => return c"f64x2.qfma".p(),
+            EXPR_F64X2_QFMS => return c"f64x2.qfms".p(),
+            EXPR_I8X16_RELAXED_LANE_SELECT => return c"i8x16.relaxed_laneselect".p(),
+            EXPR_I16X8_RELAXED_LANE_SELECT => return c"i16x8.relaxed_laneselect".p(),
+            EXPR_I32X4_RELAXED_LANE_SELECT => return c"i32x4.relaxed_laneselect".p(),
+            EXPR_I64X2_RELAXED_LANE_SELECT => return c"i64x2.relaxed_laneselect".p(),
+            EXPR_F32X4_RELAXED_MIN => return c"f32x4.relaxed_min".p(),
+            EXPR_F32X4_RELAXED_MAX => return c"f32x4.relaxed_max".p(),
+            EXPR_F64X2_RELAXED_MIN => return c"f64x2.relaxed_min".p(),
+            EXPR_F64X2_RELAXED_MAX => return c"f64x2.relaxed_max".p(),
+            EXPR_I16X8_RELAXED_Q15_MUL_RS => return c"i16x8.relaxed_q15mulr_s".p(),
+            EXPR_I16X8_DOT_I8X16_I7X16_S => return c"i16x8.dot_i8x16_i7x16_s".p(),
+            EXPR_I32X4_DOT_I8X16_I7X16_ADD_S => return c"i32x4.dot_i8x16_i7x16_add_s".p(),
+            EXPR_F16X8_SPLAT => return c"f16x8.splat".p(),
+            EXPR_F16X8_ABS => return c"f16x8.abs".p(),
+            EXPR_F16X8_NEG => return c"f16x8.neg".p(),
+            EXPR_F16X8_SQRT => return c"f16x8.sqrt".p(),
+            EXPR_F16X8_CEIL => return c"f16x8.ceil".p(),
+            EXPR_F16X8_FLOOR => return c"f16x8.floor".p(),
+            EXPR_F16X8_TRUNC => return c"f16x8.trunc".p(),
+            EXPR_F16X8_NEAREST_INT => return c"f16x8.nearest".p(),
+            EXPR_F16X8_EQ => return c"f16x8.eq".p(),
+            EXPR_F16X8_NE => return c"f16x8.ne".p(),
+            EXPR_F16X8_LT => return c"f16x8.lt".p(),
+            EXPR_F16X8_GT => return c"f16x8.gt".p(),
+            EXPR_F16X8_LE => return c"f16x8.le".p(),
+            EXPR_F16X8_GE => return c"f16x8.ge".p(),
+            EXPR_F16X8_ADD => return c"f16x8.add".p(),
+            EXPR_F16X8_SUB => return c"f16x8.sub".p(),
+            EXPR_F16X8_MUL => return c"f16x8.mul".p(),
+            EXPR_F16X8_DIV => return c"f16x8.div".p(),
+            EXPR_F16X8_MIN => return c"f16x8.min".p(),
+            EXPR_F16X8_MAX => return c"f16x8.max".p(),
+            EXPR_F16X8_PMIN => return c"f16x8.pmin".p(),
+            EXPR_F16X8_PMAX => return c"f16x8.pmax".p(),
+            EXPR_I16X8_S_CONVERT_F16X8 => return c"i16x8.trunc_sat_f16x8_s".p(),
+            EXPR_I16X8_U_CONVERT_F16X8 => return c"i16x8.trunc_sat_f16x8_u".p(),
+            EXPR_F16X8_S_CONVERT_I16X8 => return c"f16x8.convert_i16x8_s".p(),
+            EXPR_F16X8_U_CONVERT_I16X8 => return c"f16x8.convert_i16x8_u".p(),
+            EXPR_F16X8_DEMOTE_F32X4_ZERO => return c"f16x8.demote_f32x4_zero".p(),
+            EXPR_F16X8_DEMOTE_F64X2_ZERO => return c"f16x8.demote_f64x2_zero".p(),
+            EXPR_F32X4_PROMOTE_LOW_F16X8 => return c"f32x4.promote_low_f16x8".p(),
+            EXPR_F16X8_QFMA => return c"f16x8.madd".p(),
+            EXPR_F16X8_QFMS => return c"f16x8.nmadd".p(),
+            EXPR_I8X16_EXTRACT_LANE_S => return c"i8x16.extract_lane_s".p(),
+            EXPR_I8X16_EXTRACT_LANE_U => return c"i8x16.extract_lane_u".p(),
+            EXPR_I16X8_EXTRACT_LANE_S => return c"i16x8.extract_lane_s".p(),
+            EXPR_I16X8_EXTRACT_LANE_U => return c"i16x8.extract_lane_u".p(),
+            EXPR_I32X4_EXTRACT_LANE => return c"i32x4.extract_lane".p(),
+            EXPR_I64X2_EXTRACT_LANE => return c"i64x2.extract_lane".p(),
+            EXPR_F32X4_EXTRACT_LANE => return c"f32x4.extract_lane".p(),
+            EXPR_F64X2_EXTRACT_LANE => return c"f64x2.extract_lane".p(),
+            EXPR_F16X8_EXTRACT_LANE => return c"f16x8.extract_lane".p(),
+            EXPR_I8X16_REPLACE_LANE => return c"i8x16.replace_lane".p(),
+            EXPR_I16X8_REPLACE_LANE => return c"i16x8.replace_lane".p(),
+            EXPR_I32X4_REPLACE_LANE => return c"i32x4.replace_lane".p(),
+            EXPR_I64X2_REPLACE_LANE => return c"i64x2.replace_lane".p(),
+            EXPR_F32X4_REPLACE_LANE => return c"f32x4.replace_lane".p(),
+            EXPR_F64X2_REPLACE_LANE => return c"f64x2.replace_lane".p(),
+            EXPR_F16X8_REPLACE_LANE => return c"f16x8.replace_lane".p(),
+            EXPR_I8X16_SHUFFLE => return c"i8x16.shuffle".p(),
+            EXPR_S128_LOAD_MEM => return c"v128.load".p(),
+            EXPR_S128_LOAD8X8_S => return c"v128.load8x8_s".p(),
+            EXPR_S128_LOAD8X8_U => return c"v128.load8x8_u".p(),
+            EXPR_S128_LOAD16X4_S => return c"v128.load16x4_s".p(),
+            EXPR_S128_LOAD16X4_U => return c"v128.load16x4_u".p(),
+            EXPR_S128_LOAD32X2_S => return c"v128.load32x2_s".p(),
+            EXPR_S128_LOAD32X2_U => return c"v128.load32x2_u".p(),
+            EXPR_S128_LOAD8_SPLAT => return c"v128.load8_splat".p(),
+            EXPR_S128_LOAD16_SPLAT => return c"v128.load16_splat".p(),
+            EXPR_S128_LOAD32_SPLAT => return c"v128.load32_splat".p(),
+            EXPR_S128_LOAD64_SPLAT => return c"v128.load64_splat".p(),
+            EXPR_S128_STORE_MEM => return c"v128.store".p(),
+            EXPR_S128_LOAD32_ZERO => return c"v128.load32_zero".p(),
+            EXPR_S128_LOAD64_ZERO => return c"v128.load64_zero".p(),
+            EXPR_S128_LOAD8_LANE => return c"v128.load8_lane".p(),
+            EXPR_S128_LOAD16_LANE => return c"v128.load16_lane".p(),
+            EXPR_S128_LOAD32_LANE => return c"v128.load32_lane".p(),
+            EXPR_S128_LOAD64_LANE => return c"v128.load64_lane".p(),
+            EXPR_S128_STORE8_LANE => return c"v128.store8_lane".p(),
+            EXPR_S128_STORE16_LANE => return c"v128.store16_lane".p(),
+            EXPR_S128_STORE32_LANE => return c"v128.store32_lane".p(),
+            EXPR_S128_STORE64_LANE => return c"v128.store64_lane".p(),
+            EXPR_S128_CONST => return c"v128.const".p(),
+            EXPR_ATOMIC_NOTIFY => return c"memory.atomic.notify".p(),
+            EXPR_I32_ATOMIC_WAIT => return c"memory.atomic.wait32".p(),
+            EXPR_I64_ATOMIC_WAIT => return c"memory.atomic.wait64".p(),
+            EXPR_I32_ATOMIC_LOAD => return c"i32.atomic.load".p(),
+            EXPR_I64_ATOMIC_LOAD => return c"i64.atomic.load".p(),
+            EXPR_I32_ATOMIC_LOAD8_U => return c"i32.atomic.load8_u".p(),
+            EXPR_I32_ATOMIC_LOAD16_U => return c"i32.atomic.load16_u".p(),
+            EXPR_I64_ATOMIC_LOAD8_U => return c"i64.atomic.load8_u".p(),
+            EXPR_I64_ATOMIC_LOAD16_U => return c"i64.atomic.load16_u".p(),
+            EXPR_I64_ATOMIC_LOAD32_U => return c"i64.atomic.load32_u".p(),
+            EXPR_I32_ATOMIC_STORE => return c"i32.atomic.store".p(),
+            EXPR_I64_ATOMIC_STORE => return c"i64.atomic.store".p(),
+            EXPR_I32_ATOMIC_STORE8_U => return c"i32.atomic.store8".p(),
+            EXPR_I32_ATOMIC_STORE16_U => return c"i32.atomic.store16".p(),
+            EXPR_I64_ATOMIC_STORE8_U => return c"i64.atomic.store8".p(),
+            EXPR_I64_ATOMIC_STORE16_U => return c"i64.atomic.store16".p(),
+            EXPR_I64_ATOMIC_STORE32_U => return c"i64.atomic.store32".p(),
+            EXPR_I32_ATOMIC_ADD => return c"i32.atomic.rmw.add".p(),
+            EXPR_I64_ATOMIC_ADD => return c"i64.atomic.rmw.add".p(),
+            EXPR_I32_ATOMIC_ADD8_U => return c"i32.atomic.rmw8.add_u".p(),
+            EXPR_I32_ATOMIC_ADD16_U => return c"i32.atomic.rmw16.add_u".p(),
+            EXPR_I64_ATOMIC_ADD8_U => return c"i64.atomic.rmw8.add_u".p(),
+            EXPR_I64_ATOMIC_ADD16_U => return c"i64.atomic.rmw16.add_u".p(),
+            EXPR_I64_ATOMIC_ADD32_U => return c"i64.atomic.rmw32.add_u".p(),
+            EXPR_I32_ATOMIC_SUB => return c"i32.atomic.rmw.sub".p(),
+            EXPR_I64_ATOMIC_SUB => return c"i64.atomic.rmw.sub".p(),
+            EXPR_I32_ATOMIC_SUB8_U => return c"i32.atomic.rmw8.sub_u".p(),
+            EXPR_I32_ATOMIC_SUB16_U => return c"i32.atomic.rmw16.sub_u".p(),
+            EXPR_I64_ATOMIC_SUB8_U => return c"i64.atomic.rmw8.sub_u".p(),
+            EXPR_I64_ATOMIC_SUB16_U => return c"i64.atomic.rmw16.sub_u".p(),
+            EXPR_I64_ATOMIC_SUB32_U => return c"i64.atomic.rmw32.sub_u".p(),
+            EXPR_I32_ATOMIC_AND => return c"i32.atomic.rmw.and".p(),
+            EXPR_I64_ATOMIC_AND => return c"i64.atomic.rmw.and".p(),
+            EXPR_I32_ATOMIC_AND8_U => return c"i32.atomic.rmw8.and_u".p(),
+            EXPR_I32_ATOMIC_AND16_U => return c"i32.atomic.rmw16.and_u".p(),
+            EXPR_I64_ATOMIC_AND8_U => return c"i64.atomic.rmw8.and_u".p(),
+            EXPR_I64_ATOMIC_AND16_U => return c"i64.atomic.rmw16.and_u".p(),
+            EXPR_I64_ATOMIC_AND32_U => return c"i64.atomic.rmw32.and_u".p(),
+            EXPR_I32_ATOMIC_OR => return c"i32.atomic.rmw.or".p(),
+            EXPR_I64_ATOMIC_OR => return c"i64.atomic.rmw.or".p(),
+            EXPR_I32_ATOMIC_OR8_U => return c"i32.atomic.rmw8.or_u".p(),
+            EXPR_I32_ATOMIC_OR16_U => return c"i32.atomic.rmw16.or_u".p(),
+            EXPR_I64_ATOMIC_OR8_U => return c"i64.atomic.rmw8.or_u".p(),
+            EXPR_I64_ATOMIC_OR16_U => return c"i64.atomic.rmw16.or_u".p(),
+            EXPR_I64_ATOMIC_OR32_U => return c"i64.atomic.rmw32.or_u".p(),
+            EXPR_I32_ATOMIC_XOR => return c"i32.atomic.rmw.xor".p(),
+            EXPR_I64_ATOMIC_XOR => return c"i64.atomic.rmw.xor".p(),
+            EXPR_I32_ATOMIC_XOR8_U => return c"i32.atomic.rmw8.xor_u".p(),
+            EXPR_I32_ATOMIC_XOR16_U => return c"i32.atomic.rmw16.xor_u".p(),
+            EXPR_I64_ATOMIC_XOR8_U => return c"i64.atomic.rmw8.xor_u".p(),
+            EXPR_I64_ATOMIC_XOR16_U => return c"i64.atomic.rmw16.xor_u".p(),
+            EXPR_I64_ATOMIC_XOR32_U => return c"i64.atomic.rmw32.xor_u".p(),
+            EXPR_I32_ATOMIC_EXCHANGE => return c"i32.atomic.rmw.xchg".p(),
+            EXPR_I64_ATOMIC_EXCHANGE => return c"i64.atomic.rmw.xchg".p(),
+            EXPR_I32_ATOMIC_EXCHANGE8_U => return c"i32.atomic.rmw8.xchg_u".p(),
+            EXPR_I32_ATOMIC_EXCHANGE16_U => return c"i32.atomic.rmw16.xchg_u".p(),
+            EXPR_I64_ATOMIC_EXCHANGE8_U => return c"i64.atomic.rmw8.xchg_u".p(),
+            EXPR_I64_ATOMIC_EXCHANGE16_U => return c"i64.atomic.rmw16.xchg_u".p(),
+            EXPR_I64_ATOMIC_EXCHANGE32_U => return c"i64.atomic.rmw32.xchg_u".p(),
+            EXPR_I32_ATOMIC_COMPARE_EXCHANGE => return c"i32.atomic.rmw.cmpxchg".p(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE => return c"i64.atomic.rmw.cmpxchg".p(),
+            EXPR_I32_ATOMIC_COMPARE_EXCHANGE8_U => return c"i32.atomic.rmw8.cmpxchg_u".p(),
+            EXPR_I32_ATOMIC_COMPARE_EXCHANGE16_U => return c"i32.atomic.rmw16.cmpxchg_u".p(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE8_U => return c"i64.atomic.rmw8.cmpxchg_u".p(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE16_U => return c"i64.atomic.rmw16.cmpxchg_u".p(),
+            EXPR_I64_ATOMIC_COMPARE_EXCHANGE32_U => return c"i64.atomic.rmw32.cmpxchg_u".p(),
+            EXPR_ATOMIC_FENCE => return c"atomic.fence".p(),
+            EXPR_I32_S_CONVERT_SAT_F32 => return c"i32.trunc_sat_f32_s".p(),
+            EXPR_I32_U_CONVERT_SAT_F32 => return c"i32.trunc_sat_f32_u".p(),
+            EXPR_I32_S_CONVERT_SAT_F64 => return c"i32.trunc_sat_f64_s".p(),
+            EXPR_I32_U_CONVERT_SAT_F64 => return c"i32.trunc_sat_f64_u".p(),
+            EXPR_I64_S_CONVERT_SAT_F32 => return c"i64.trunc_sat_f32_s".p(),
+            EXPR_I64_U_CONVERT_SAT_F32 => return c"i64.trunc_sat_f32_u".p(),
+            EXPR_I64_S_CONVERT_SAT_F64 => return c"i64.trunc_sat_f64_s".p(),
+            EXPR_I64_U_CONVERT_SAT_F64 => return c"i64.trunc_sat_f64_u".p(),
+            EXPR_DATA_DROP => return c"data.drop".p(),
+            EXPR_TABLE_INIT => return c"table.init".p(),
+            EXPR_ELEM_DROP => return c"elem.drop".p(),
+            EXPR_TABLE_COPY => return c"table.copy".p(),
+            EXPR_TABLE_SIZE => return c"table.size".p(),
+            EXPR_I64_ADD128 => return c"i64.add128".p(),
+            EXPR_I64_SUB128 => return c"i64.sub128".p(),
+            EXPR_I64_MUL_WIDE_S => return c"i64.mul_wide_s".p(),
+            EXPR_I64_MUL_WIDE_U => return c"i64.mul_wide_u".p(),
+            EXPR_MEMORY_INIT => return c"memory.init".p(),
+            EXPR_MEMORY_COPY => return c"memory.copy".p(),
+            EXPR_MEMORY_FILL => return c"memory.fill".p(),
+            EXPR_TABLE_GROW => return c"table.grow".p(),
+            EXPR_TABLE_FILL => return c"table.fill".p(),
+            EXPR_STRUCT_NEW => return c"struct.new".p(),
+            EXPR_STRUCT_NEW_DEFAULT => return c"struct.new_default".p(),
+            EXPR_STRUCT_GET => return c"struct.get".p(),
+            EXPR_STRUCT_GET_S => return c"struct.get_s".p(),
+            EXPR_STRUCT_GET_U => return c"struct.get_u".p(),
+            EXPR_STRUCT_SET => return c"struct.set".p(),
+            EXPR_ARRAY_NEW => return c"array.new".p(),
+            EXPR_ARRAY_NEW_DEFAULT => return c"array.new_default".p(),
+            EXPR_ARRAY_NEW_FIXED => return c"array.new_fixed".p(),
+            EXPR_ARRAY_NEW_DATA => return c"array.new_data".p(),
+            EXPR_ARRAY_NEW_ELEM => return c"array.new_elem".p(),
+            EXPR_ARRAY_GET => return c"array.get".p(),
+            EXPR_ARRAY_GET_S => return c"array.get_s".p(),
+            EXPR_ARRAY_GET_U => return c"array.get_u".p(),
+            EXPR_ARRAY_SET => return c"array.set".p(),
+            EXPR_ARRAY_LEN => return c"array.len".p(),
+            EXPR_ARRAY_FILL => return c"array.fill".p(),
+            EXPR_ARRAY_COPY => return c"array.copy".p(),
+            EXPR_ARRAY_INIT_DATA => return c"array.init_data".p(),
+            EXPR_ARRAY_INIT_ELEM => return c"array.init_elem".p(),
+            EXPR_REF_TEST => return c"ref.test".p(),
+            EXPR_REF_TEST_NULL => return c"ref.test null".p(),
+            EXPR_REF_CAST => return c"ref.cast".p(),
+            EXPR_REF_CAST_NULL => return c"ref.cast null".p(),
+            EXPR_BR_ON_CAST => return c"br_on_cast".p(),
+            EXPR_BR_ON_CAST_FAIL => return c"br_on_cast_fail".p(),
+            EXPR_ANY_CONVERT_EXTERN => return c"any.convert_extern".p(),
+            EXPR_EXTERN_CONVERT_ANY => return c"extern.convert_any".p(),
+            EXPR_REF_I31 => return c"ref.i31".p(),
+            EXPR_I31_GET_S => return c"i31.get_s".p(),
+            EXPR_I31_GET_U => return c"i31.get_u".p(),
+            EXPR_REF_I31_SHARED => return c"ref.i31_shared".p(),
+            EXPR_STRUCT_NEW_DESC => return c"struct.new_desc".p(),
+            EXPR_STRUCT_NEW_DEFAULT_DESC => return c"struct.new_default_desc".p(),
+            EXPR_REF_GET_DESC => return c"ref.get_desc".p(),
+            EXPR_REF_CAST_DESC_EQ => return c"ref.cast_desc_eq".p(),
+            EXPR_REF_CAST_DESC_EQ_NULL => return c"ref.cast_desc_eq null".p(),
+            EXPR_BR_ON_CAST_DESC_EQ => return c"br_on_cast_desc_eq".p(),
+            EXPR_BR_ON_CAST_DESC_EQ_FAIL => return c"br_on_cast_desc_eq_fail".p(),
+            EXPR_REF_CAST_NOP => return c"ref.cast_nop".p(),
+            EXPR_STRING_NEW_UTF8 => return c"string.new_utf8".p(),
+            EXPR_STRING_NEW_WTF16 => return c"string.new_wtf16".p(),
+            EXPR_STRING_CONST => return c"string.const".p(),
+            EXPR_STRING_MEASURE_UTF8 => return c"string.measure_utf8".p(),
+            EXPR_STRING_MEASURE_WTF8 => return c"string.measure_wtf8".p(),
+            EXPR_STRING_MEASURE_WTF16 => return c"string.measure_wtf16".p(),
+            EXPR_STRING_ENCODE_UTF8 => return c"string.encode_utf8".p(),
+            EXPR_STRING_ENCODE_WTF16 => return c"string.encode_wtf16".p(),
+            EXPR_STRING_CONCAT => return c"string.concat".p(),
+            EXPR_STRING_EQ => return c"string.eq".p(),
+            EXPR_STRING_IS_USV_SEQUENCE => return c"string.is_usv_sequence".p(),
+            EXPR_STRING_NEW_LOSSY_UTF8 => return c"string.new_lossy_utf8".p(),
+            EXPR_STRING_NEW_WTF8 => return c"string.new_wtf8".p(),
+            EXPR_STRING_ENCODE_LOSSY_UTF8 => return c"string.encode_lossy_utf8".p(),
+            EXPR_STRING_ENCODE_WTF8 => return c"string.encode_wtf8".p(),
+            EXPR_STRING_NEW_UTF8_TRY => return c"string.new_utf8_try".p(),
+            EXPR_STRING_AS_WTF8 => return c"string.as_wtf8".p(),
+            EXPR_STRING_VIEW_WTF8_ADVANCE => return c"stringview_wtf8.advance".p(),
+            EXPR_STRING_VIEW_WTF8_ENCODE_UTF8 => return c"stringview_wtf8.encode_utf8".p(),
+            EXPR_STRING_VIEW_WTF8_SLICE => return c"stringview_wtf8.slice".p(),
+            EXPR_STRING_VIEW_WTF8_ENCODE_LOSSY_UTF8 => return c"stringview_wtf8.encode_lossy_utf8".p(),
+            EXPR_STRING_VIEW_WTF8_ENCODE_WTF8 => return c"stringview_wtf8.encode_wtf8".p(),
+            EXPR_STRING_AS_WTF16 => return c"string.as_wtf16".p(),
+            EXPR_STRING_VIEW_WTF16_LENGTH => return c"stringview_wtf16.length".p(),
+            EXPR_STRING_VIEW_WTF16_GET_CODEUNIT => return c"stringview_wtf16.get_codeunit".p(),
+            EXPR_STRING_VIEW_WTF16_ENCODE => return c"stringview_wtf16.encode".p(),
+            EXPR_STRING_VIEW_WTF16_SLICE => return c"stringview_wtf16.slice".p(),
+            EXPR_STRING_AS_ITER => return c"string.as_iter".p(),
+            EXPR_STRING_VIEW_ITER_NEXT => return c"stringview_iter.next".p(),
+            EXPR_STRING_VIEW_ITER_ADVANCE => return c"stringview_iter.advance".p(),
+            EXPR_STRING_VIEW_ITER_REWIND => return c"stringview_iter.rewind".p(),
+            EXPR_STRING_VIEW_ITER_SLICE => return c"stringview_iter.slice".p(),
+            EXPR_STRING_COMPARE => return c"string.compare".p(),
+            EXPR_STRING_FROM_CODE_POINT => return c"string.from_code_point".p(),
+            EXPR_STRING_HASH => return c"string.hash".p(),
+            EXPR_STRING_NEW_UTF8_ARRAY => return c"string.new_utf8_array".p(),
+            EXPR_STRING_NEW_WTF16_ARRAY => return c"string.new_wtf16_array".p(),
+            EXPR_STRING_ENCODE_UTF8_ARRAY => return c"string.encode_utf8_array".p(),
+            EXPR_STRING_ENCODE_WTF16_ARRAY => return c"string.encode_wtf16_array".p(),
+            EXPR_STRING_NEW_LOSSY_UTF8_ARRAY => return c"string.new_lossy_utf8_array".p(),
+            EXPR_STRING_NEW_WTF8_ARRAY => return c"string.new_wtf8_array".p(),
+            EXPR_STRING_ENCODE_LOSSY_UTF8_ARRAY => return c"string.encode_lossy_utf8_array".p(),
+            EXPR_STRING_ENCODE_WTF8_ARRAY => return c"string.encode_wtf8_array".p(),
+            EXPR_STRING_NEW_UTF8_ARRAY_TRY => return c"string.new_utf8_array_try".p(),
+            EXPR_PAUSE => return c"pause".p(),
+            EXPR_STRUCT_WAIT => return c"struct.wait".p(),
+            EXPR_WAITQUEUE_NOTIFY => return c"waitqueue.notify".p(),
+            EXPR_WAITQUEUE_NEW => return c"waitqueue.new".p(),
+            EXPR_ARRAY_WAIT => return c"array.wait".p(),
+            EXPR_PUBLISH => return c"publish".p(),
+            EXPR_STRUCT_ATOMIC_GET => return c"struct.atomic.get".p(),
+            EXPR_STRUCT_ATOMIC_GET_S => return c"struct.atomic.get_s".p(),
+            EXPR_STRUCT_ATOMIC_GET_U => return c"struct.atomic.get_u".p(),
+            EXPR_STRUCT_ATOMIC_SET => return c"struct.atomic.set".p(),
+            EXPR_STRUCT_ATOMIC_ADD => return c"struct.atomic.rmw.add".p(),
+            EXPR_STRUCT_ATOMIC_SUB => return c"struct.atomic.rmw.sub".p(),
+            EXPR_STRUCT_ATOMIC_AND => return c"struct.atomic.rmw.and".p(),
+            EXPR_STRUCT_ATOMIC_OR => return c"struct.atomic.rmw.or".p(),
+            EXPR_STRUCT_ATOMIC_XOR => return c"struct.atomic.rmw.xor".p(),
+            EXPR_STRUCT_ATOMIC_EXCHANGE => return c"struct.atomic.rmw.xchg".p(),
+            EXPR_STRUCT_ATOMIC_COMPARE_EXCHANGE => return c"struct.atomic.rmw.cmpxchg".p(),
+            EXPR_ARRAY_ATOMIC_GET => return c"array.atomic.get".p(),
+            EXPR_ARRAY_ATOMIC_GET_S => return c"array.atomic.get_s".p(),
+            EXPR_ARRAY_ATOMIC_GET_U => return c"array.atomic.get_u".p(),
+            EXPR_ARRAY_ATOMIC_SET => return c"array.atomic.set".p(),
+            EXPR_ARRAY_ATOMIC_ADD => return c"array.atomic.rmw.add".p(),
+            EXPR_ARRAY_ATOMIC_SUB => return c"array.atomic.rmw.sub".p(),
+            EXPR_ARRAY_ATOMIC_AND => return c"array.atomic.rmw.and".p(),
+            EXPR_ARRAY_ATOMIC_OR => return c"array.atomic.rmw.or".p(),
+            EXPR_ARRAY_ATOMIC_XOR => return c"array.atomic.rmw.xor".p(),
+            EXPR_ARRAY_ATOMIC_EXCHANGE => return c"array.atomic.rmw.xchg".p(),
+            EXPR_ARRAY_ATOMIC_COMPARE_EXCHANGE => return c"array.atomic.rmw.cmpxchg".p(),
+            EXPR_I32_S_EXTEND_I8 => return c"i32.extend8_s".p(),
+            EXPR_I32_S_EXTEND_I16 => return c"i32.extend16_s".p(),
+            EXPR_I64_S_EXTEND_I8 => return c"i64.extend8_s".p(),
+            EXPR_I64_S_EXTEND_I16 => return c"i64.extend16_s".p(),
+            EXPR_I64_S_EXTEND_I32 => return c"i64.extend32_s".p(),
+            EXPR_CONT_NEW => return c"cont.new".p(),
+            EXPR_CONT_BIND => return c"cont.bind".p(),
+            EXPR_SUSPEND => return c"suspend".p(),
+            EXPR_RESUME => return c"resume".p(),
+            EXPR_RESUME_THROW => return c"resume_throw".p(),
+            EXPR_RESUME_THROW_REF => return c"resume_throw_ref".p(),
+            EXPR_SWITCH => return c"switch".p(),
+            NUMERIC_PREFIX | SIMD_PREFIX | ATOMIC_PREFIX | GC_PREFIX => return c"unknown".p(),
             _ => {}
         }
         // Even though the switch above handles all well-defined enum values,
         // random modules (e.g. fuzzer generated) can call this function with
         // random (invalid) opcodes. Handle those here:
-        c"invalid opcode".as_ptr()
+        c"invalid opcode".p()
     }
 
     #[inline]
@@ -1595,190 +1593,190 @@ pub enum WasmOpcodeSig {
 }
 
 pub static SIG_D_D: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_D.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_D.p().cast() });
 
 pub static SIG_D_DD: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_D_DD.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_D_DD.p().cast() });
 
 pub static SIG_D_F: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_F.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_F.p().cast() });
 
 pub static SIG_D_I: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_I.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_I.p().cast() });
 
 pub static SIG_D_ID: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_D_ID.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_D_ID.p().cast() });
 
 pub static SIG_D_L: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_L.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_D_L.p().cast() });
 
 pub static SIG_F_D: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_D.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_D.p().cast() });
 
 pub static SIG_F_F: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_F.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_F.p().cast() });
 
 pub static SIG_F_FF: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_F_FF.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_F_FF.p().cast() });
 
 pub static SIG_F_I: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_I.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_I.p().cast() });
 
 pub static SIG_F_IF: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_F_IF.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_F_IF.p().cast() });
 
 pub static SIG_F_L: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_L.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_F_L.p().cast() });
 
 pub static SIG_I_A: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_A.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_A.p().cast() });
 
 pub static SIG_I_CI: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_CI.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_CI.p().cast() });
 
 pub static SIG_I_D: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_D.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_D.p().cast() });
 
 pub static SIG_I_DD: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_DD.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_DD.p().cast() });
 
 pub static SIG_I_F: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_F.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_F.p().cast() });
 
 pub static SIG_I_FF: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_FF.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_FF.p().cast() });
 
 pub static SIG_I_I: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_I.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_I.p().cast() });
 
 pub static SIG_I_II: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_II.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_II.p().cast() });
 
 pub static SIG_I_III: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_III.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_III.p().cast() });
 
 pub static SIG_I_IIL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_IIL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_IIL.p().cast() });
 
 pub static SIG_I_ILL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_ILL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_ILL.p().cast() });
 
 pub static SIG_I_L: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_L.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_L.p().cast() });
 
 pub static SIG_I_LI: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_LI.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_LI.p().cast() });
 
 pub static SIG_I_LII: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LII.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LII.p().cast() });
 
 pub static SIG_I_LIL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LIL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LIL.p().cast() });
 
 pub static SIG_I_LL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_LL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_LL.p().cast() });
 
 pub static SIG_I_LLL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LLL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_I_LLL.p().cast() });
 
 pub static SIG_I_QQ: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_QQ.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_I_QQ.p().cast() });
 
 pub static SIG_I_S: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_S.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_I_S.p().cast() });
 
 pub static SIG_I_V: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 0, reps: TYPES_I_V.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 0, reps: TYPES_I_V.p().cast() });
 
 pub static SIG_L_D: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_D.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_D.p().cast() });
 
 pub static SIG_L_F: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_F.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_F.p().cast() });
 
 pub static SIG_L_I: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_I.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_I.p().cast() });
 
 pub static SIG_L_IL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_L_IL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_L_IL.p().cast() });
 
 pub static SIG_L_ILL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_L_ILL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_L_ILL.p().cast() });
 
 pub static SIG_L_L: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_L.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_L_L.p().cast() });
 
 pub static SIG_L_LL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_L_LL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_L_LL.p().cast() });
 
 pub static SIG_L_LLL: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_L_LLL.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_L_LLL.p().cast() });
 
 pub static SIG_S_D: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_D.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_D.p().cast() });
 
 pub static SIG_S_F: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_F.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_F.p().cast() });
 
 pub static SIG_S_I: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_I.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_I.p().cast() });
 
 pub static SIG_S_IS: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_IS.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_IS.p().cast() });
 
 pub static SIG_S_L: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_L.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_L.p().cast() });
 
 pub static SIG_S_S: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_S.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 1, reps: TYPES_S_S.p().cast() });
 
 pub static SIG_S_SI: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_SI.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_SI.p().cast() });
 
 pub static SIG_S_SS: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_SS.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 2, reps: TYPES_S_SS.p().cast() });
 
 pub static SIG_S_SSS: rt::Const<FunctionSig> =
-    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_S_SSS.p() as *const ValueType });
+    rt::Const::new(FunctionSig { return_count: 1, parameter_count: 3, reps: TYPES_S_SSS.p().cast() });
 
 pub static SIG_V_I: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 1, reps: (TYPES_V_I.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 1, reps: TYPES_V_I.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_ID: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_ID.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_ID.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_IF: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_IF.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_IF.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_II: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_II.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_II.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_III: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 3, reps: (TYPES_V_III.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 3, reps: TYPES_V_III.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_IL: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_IL.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_IL.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_IS: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_IS.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_IS.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_LI: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_LI.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_LI.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_LL: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 2, reps: (TYPES_V_LL.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 2, reps: TYPES_V_LL.p().cast::<ValueType>().add(1) }
 });
 
 pub static SIG_V_V: rt::Const<FunctionSig> = rt::Const::new(unsafe {
-    FunctionSig { return_count: 0, parameter_count: 0, reps: (TYPES_V_V.p() as *const ValueType).add(1) }
+    FunctionSig { return_count: 0, parameter_count: 0, reps: TYPES_V_V.p().cast::<ValueType>().add(1) }
 });
 
 pub static TYPES_D_D: rt::Const<[ValueType; 2]> = rt::Const::new([
@@ -2114,8 +2112,8 @@ pub static TYPES_V_LL: rt::Const<[ValueType; 3]> = rt::Const::new([
 
 pub static TYPES_V_V: rt::Const<[ValueType; 1]> = rt::Const::new([ValueType { base: ValueTypeBase { bit_field: 2 } }]);
 
-pub static CACHED_SIGS: rt::Const<[*const FunctionSig; 60]> = rt::Const::new([
-    ptr::null(),
+pub static CACHED_SIGS: rt::Const<[Ptr<FunctionSig>; 60]> = rt::Const::new([
+    Ptr::null(),
     SIG_S_S.p(),
     SIG_S_F.p(),
     SIG_S_D.p(),
@@ -3748,35 +3746,34 @@ pub static NUMERIC_EXPR_SIG_TABLE: rt::Const<array<WasmOpcodeSig, 256>> = rt::Co
 
 impl WasmOpcodes {
     #[inline]
-    pub unsafe fn signature(opcode: WasmOpcode) -> *const FunctionSig {
+    pub unsafe fn signature(opcode: WasmOpcode) -> Ptr<FunctionSig> {
         match Self::extract_prefix(opcode) as WasmOpcode {
             // DCHECK_GT(impl::SHORT_SIG_TABLE.size(), opcode);
-            0 => *(CACHED_SIGS.p() as *const *const FunctionSig)
-                .offset(*array::<WasmOpcodeSig, 256>::index(SHORT_SIG_TABLE.p(), opcode as usize) as isize),
+            0 => {
+                *CACHED_SIGS.p().cast::<Ptr<FunctionSig>>().offset(*SHORT_SIG_TABLE.p().index(opcode as usize) as isize)
+            }
             SIMD_PREFIX => {
                 // Handle SIMD MVP opcodes (in [0xfd00, 0xfdff]).
                 if opcode as i32 <= 0xfdff {
                     rt::dcheck!(0xfd00 <= opcode as i32);
-                    return *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
-                        *array::<WasmOpcodeSig, 256>::index(SIMD_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
-                            as isize,
-                    );
+                    return *CACHED_SIGS
+                        .p()
+                        .cast::<Ptr<FunctionSig>>()
+                        .offset(*SIMD_EXPR_SIG_TABLE.p().index((opcode & 0xff) as i32 as usize) as isize);
                 }
                 // Handle relaxed SIMD opcodes (in [0xfd100, 0xfd1ff]).
                 if Self::is_relaxed_simd_opcode(opcode) {
-                    return *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
-                        *array::<WasmOpcodeSig, 256>::index(
-                            RELAXED_SIMD_EXPR_SIG_TABLE.p(),
-                            (opcode & 0xff) as i32 as usize,
-                        ) as isize,
-                    );
+                    return *CACHED_SIGS
+                        .p()
+                        .cast::<Ptr<FunctionSig>>()
+                        .offset(*RELAXED_SIMD_EXPR_SIG_TABLE.p().index((opcode & 0xff) as i32 as usize) as isize);
                 }
-                ptr::null()
+                Ptr::null()
             }
-            NUMERIC_PREFIX => *(CACHED_SIGS.p() as *const *const FunctionSig).offset(
-                *array::<WasmOpcodeSig, 256>::index(NUMERIC_EXPR_SIG_TABLE.p(), (opcode & 0xff) as i32 as usize)
-                    as isize,
-            ),
+            NUMERIC_PREFIX => *CACHED_SIGS
+                .p()
+                .cast::<Ptr<FunctionSig>>()
+                .offset(*NUMERIC_EXPR_SIG_TABLE.p().index((opcode & 0xff) as i32 as usize) as isize),
             _ => {
                 // invalid prefix.
                 unreachable!()
@@ -3785,48 +3782,48 @@ impl WasmOpcodes {
     }
 
     #[inline]
-    pub unsafe fn signature_for_atomic_op(opcode: WasmOpcode, is_memory64: bool) -> *const FunctionSig {
+    pub unsafe fn signature_for_atomic_op(opcode: WasmOpcode, is_memory64: bool) -> Ptr<FunctionSig> {
         if is_memory64 {
-            *(CACHED_SIGS.p() as *const *const FunctionSig).offset(*array::<WasmOpcodeSig, 256>::index(
-                ATOMIC_EXPR_SIG_TABLE_MEM64.p(),
-                (opcode & 0xff) as i32 as usize,
-            ) as isize)
+            *CACHED_SIGS
+                .p()
+                .cast::<Ptr<FunctionSig>>()
+                .offset(*ATOMIC_EXPR_SIG_TABLE_MEM64.p().index((opcode & 0xff) as i32 as usize) as isize)
         } else {
-            *(CACHED_SIGS.p() as *const *const FunctionSig).offset(*array::<WasmOpcodeSig, 256>::index(
-                ATOMIC_EXPR_SIG_TABLE_MEM32.p(),
-                (opcode & 0xff) as i32 as usize,
-            ) as isize)
+            *CACHED_SIGS
+                .p()
+                .cast::<Ptr<FunctionSig>>()
+                .offset(*ATOMIC_EXPR_SIG_TABLE_MEM32.p().index((opcode & 0xff) as i32 as usize) as isize)
         }
     }
 }
 
-pub unsafe fn print_function_sig(os: *mut ostream, sig: *const FunctionSig) -> *mut ostream {
-    if FunctionSig::return_count(sig) == 0 {
-        print_str(os, c"v".as_ptr());
+pub unsafe fn print_function_sig(os: Ptr<ostream>, sig: Ptr<FunctionSig>) -> Ptr<ostream> {
+    if sig.return_count() == 0 {
+        print_str(os, c"v".p());
     }
-    let range = FunctionSig::returns(sig);
+    let range = sig.returns();
     for ret_ in rt::values(range.begin(), range.end()) {
-        print_i8(os, ret_.base.short_name());
+        print_i8(os, ret_.short_name());
     }
-    print_str(os, c"_".as_ptr());
-    if FunctionSig::parameter_count_value_type(sig) == 0 {
-        print_str(os, c"v".as_ptr());
+    print_str(os, c"_".p());
+    if sig.parameter_count() == 0 {
+        print_str(os, c"v".p());
     }
-    let range_2 = FunctionSig::parameters(sig);
+    let range_2 = sig.parameters();
     for param in rt::values(range_2.begin(), range_2.end()) {
-        print_i8(os, param.base.short_name());
+        print_i8(os, param.short_name());
     }
     os
 }
 
-pub unsafe fn is_js_compatible_signature(sig: *const CanonicalSig) -> bool {
-    let range = Signature::all(sig as *const Signature<CanonicalValueType>);
+pub unsafe fn is_js_compatible_signature(sig: Ptr<CanonicalSig>) -> bool {
+    let range = sig.all();
     for type_ in rt::values(range.begin(), range.end()) {
         if WASM_S128.eq_canonical_value_type(type_) {
             return false;
         }
-        if type_.base.is_ref() && !type_.base.has_index() {
-            match type_.base.generic_kind() {
+        if type_.is_ref() && !type_.has_index() {
+            match type_.generic_kind() {
                 generic_kind::STRING_VIEW_WTF8
                 | generic_kind::STRING_VIEW_WTF16
                 | generic_kind::STRING_VIEW_ITER
@@ -3838,7 +3835,7 @@ pub unsafe fn is_js_compatible_signature(sig: *const CanonicalSig) -> bool {
                 | generic_kind::NO_WAITQUEUE => return false,
                 _ => {}
             }
-        } else if type_.base.has_index() && matches!(type_.base.ref_type_kind(), RefTypeKind::Cont) {
+        } else if type_.has_index() && matches!(type_.ref_type_kind(), RefTypeKind::Cont) {
             return false;
         }
     }

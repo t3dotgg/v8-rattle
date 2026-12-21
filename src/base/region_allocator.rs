@@ -4,23 +4,19 @@
 //
 // From src/base/region-allocator.cc, src/base/region-allocator.h
 
-use std::ptr;
-use crate::include::v8_maybe::Dtor;
 use crate::lib::functional::{__policy_storage, function_5};
 use crate::lib::ios::ios_base;
 use crate::lib::iterator::{next, prev};
-use crate::lib::memory::allocator;
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::set::{SetRegionAllocatorRegionAddressEndOrder, SetRegionAllocatorRegionSizeAddressOrder};
 use crate::lib::tree::{__tree_const_iterator, __tree_node, eq_tree_const_iterator, ne_tree_const_iterator};
-use crate::lib::utility::CallWithLhsAndLhs;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bits::is_power_of_two_usize;
-use crate::src::base::logging::{check, check_gt_3, check_lt_3, cmp_ne_impl_usize_i32, v8_fatal};
+use crate::src::base::logging::{check, check_gt, check_lt, cmp_ne_impl_usize, v8_fatal};
 use crate::src::base::macros::{is_aligned, round_up_usize};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
+use rt::{Place as _, Ptr, Text as _};
 
-#[cfg(not(feature = "libv8.so"))]
 /// Helper class for managing used/free regions within [address, address+size)
 /// region. Minimum allocation unit is |page_size|. Requested allocation size
 /// is rounded up to |page_size|.
@@ -79,6 +75,8 @@ pub struct RegionAllocatorRegion {
     pub state: RegionState,
 }
 
+rt::derives!(RegionAllocatorRegion, base: AddressRegion);
+
 impl RegionAllocatorRegion {
     #[inline]
     pub unsafe fn new(address: usize, size: usize, state: RegionState) -> Self {
@@ -86,19 +84,19 @@ impl RegionAllocatorRegion {
     }
 
     #[inline]
-    pub unsafe fn is_free(this: *const Self) -> bool { matches!((*this).state, RegionState::Free) }
+    pub unsafe fn is_free(&self) -> bool { matches!(self.state, RegionState::Free) }
 
     #[inline]
-    pub unsafe fn is_allocated(this: *const Self) -> bool { matches!((*this).state, RegionState::Allocated) }
+    pub unsafe fn is_allocated(&self) -> bool { matches!(self.state, RegionState::Allocated) }
 
     #[inline]
-    pub unsafe fn is_excluded(this: *const Self) -> bool { matches!((*this).state, RegionState::Excluded) }
+    pub unsafe fn is_excluded(&self) -> bool { matches!(self.state, RegionState::Excluded) }
 
     #[inline]
-    pub unsafe fn state(this: *mut Self) -> RegionState { (*this).state }
+    pub unsafe fn state(&self) -> RegionState { self.state }
 
     #[inline]
-    pub unsafe fn set_state(this: *mut Self, state: RegionState) { (*this).state = state; }
+    pub unsafe fn set_state(&self, state: RegionState) { self.m().state = state; }
 }
 
 #[repr(C)]
@@ -109,9 +107,7 @@ pub struct AddressEndOrder {
 
 impl AddressEndOrder {
     #[inline]
-    pub unsafe fn call(self, a: *const RegionAllocatorRegion, b: *const RegionAllocatorRegion) -> bool {
-        (*a).base.end() < (*b).base.end()
-    }
+    pub unsafe fn call(self, a: Ptr<RegionAllocatorRegion>, b: Ptr<RegionAllocatorRegion>) -> bool { a.end() < b.end() }
 }
 
 #[repr(C)]
@@ -122,11 +118,11 @@ pub struct SizeAddressOrder {
 
 impl SizeAddressOrder {
     #[inline]
-    pub unsafe fn call(self, a: *const RegionAllocatorRegion, b: *const RegionAllocatorRegion) -> bool {
-        if (*a).base.size() != (*b).base.size() {
-            return (*a).base.size() < (*b).base.size();
+    pub unsafe fn call(self, a: Ptr<RegionAllocatorRegion>, b: Ptr<RegionAllocatorRegion>) -> bool {
+        if a.size() != b.size() {
+            return a.size() < b.size();
         }
-        (*a).base.begin() < (*b).base.begin()
+        a.begin() < b.begin()
     }
 }
 
@@ -139,41 +135,38 @@ impl RegionAllocator {
     /// If |free_region| is given, it receives the free region that the freed
     /// region became part of, after merging with any free neighbours.
     #[inline]
-    pub unsafe fn free_region(this: *mut Self, address: usize, free_region: *mut AddressRegion) -> usize {
-        Self::trim_region(this, address, 0, free_region)
+    pub unsafe fn free_region(&self, address: usize, free_region: Ptr<AddressRegion>) -> usize {
+        self.trim_region(address, 0, free_region)
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> usize { (*this).whole_region.base.begin() }
+    pub unsafe fn begin(&self) -> usize { self.whole_region.begin() }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> usize { (*this).whole_region.base.end() }
+    pub unsafe fn end(&self) -> usize { self.whole_region.end() }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { (*this).whole_region.base.size() }
+    pub unsafe fn size(&self) -> usize { self.whole_region.size() }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, address: usize, size: usize) -> bool {
-        (*this).whole_region.base.contains_with_size(address, size)
+    pub unsafe fn contains(&self, address: usize, size: usize) -> bool {
+        self.whole_region.contains_with_size(address, size)
     }
 
     /// Total size of not yet acquired regions.
     #[inline]
-    pub unsafe fn free_size(this: *const Self) -> usize { (*this).free_size }
+    pub unsafe fn free_size(&self) -> usize { self.free_size }
 
     /// The alignment of the allocated region's addresses and granularity of
     /// the allocated region's sizes.
     #[inline]
-    pub unsafe fn page_size(this: *const Self) -> usize { (*this).page_size }
+    pub unsafe fn page_size(&self) -> usize { self.page_size }
 }
 
 impl rt::Destroy for RegionAllocator {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RegionAllocator) { RegionAllocator::destroy(this) }
+    unsafe fn destroy(this: *mut RegionAllocator) { RegionAllocator::destroy(&*this) }
 }
-
-rt::forward!(AddressEndOrder as CallWithLhsAndLhs<RegionAllocatorRegion>: call(this: Self, a: *const RegionAllocatorRegion, b: *const RegionAllocatorRegion) -> bool = Self::call);
-rt::forward!(SizeAddressOrder as CallWithLhsAndLhs<RegionAllocatorRegion>: call(this: Self, a: *const RegionAllocatorRegion, b: *const RegionAllocatorRegion) -> bool = Self::call);
 
 /// If |free_size| < |region_size| * |MAX_LOAD_FACTOR_FOR_RANDOMIZATION| stop trying
 /// to randomize region allocation.
@@ -183,65 +176,60 @@ pub const MAX_LOAD_FACTOR_FOR_RANDOMIZATION: f64 = 0.40;
 pub const MAX_RANDOMIZATION_ATTEMPTS: i32 = 3;
 
 impl RegionAllocator {
-    pub unsafe fn construct(this: *mut Self, memory_region_begin: usize, memory_region_size: usize, page_size: usize) {
-        (*this).whole_region = RegionAllocatorRegion::new(memory_region_begin, memory_region_size, RegionState::Free);
-        (*this).region_size_in_pages = rt::div(Self::size(this), page_size);
-        (*this).max_load_for_randomization =
-            rt::f64_to_usize(Self::size(this) as f64 * MAX_LOAD_FACTOR_FOR_RANDOMIZATION);
-        (*this).free_size = 0;
-        (*this).page_size = page_size;
-        SetRegionAllocatorRegionAddressEndOrder::construct(&raw mut (*this).all_regions);
-        SetRegionAllocatorRegionSizeAddressOrder::construct(&raw mut (*this).free_regions);
-        (*this).on_split = function_5::new();
-        (*this).on_merge = function_5::new();
-        check_lt_3!(Self::begin(this), Self::end(this), c"begin() < end()");
-        check!(is_power_of_two_usize((*this).page_size), c"base::bits::IsPowerOfTwo(page_size_)");
-        check!(is_aligned(Self::size(this), (*this).page_size), c"IsAligned(size(), page_size_)");
-        check!(is_aligned(Self::begin(this), (*this).page_size), c"IsAligned(begin(), page_size_)");
+    pub unsafe fn construct(&self, memory_region_begin: usize, memory_region_size: usize, page_size: usize) {
+        self.m().whole_region = RegionAllocatorRegion::new(memory_region_begin, memory_region_size, RegionState::Free);
+        self.m().region_size_in_pages = rt::div(self.size(), page_size);
+        self.m().max_load_for_randomization = rt::f64_to_usize(self.size() as f64 * MAX_LOAD_FACTOR_FOR_RANDOMIZATION);
+        self.m().free_size = 0;
+        self.m().page_size = page_size;
+        self.all_regions.construct();
+        self.free_regions.construct();
+        self.m().on_split = function_5::<*const __policy_storage, usize, usize>::new();
+        self.m().on_merge = function_5::<*const __policy_storage, usize, usize>::new();
+        check_lt!(self.begin(), self.end(), c"begin() < end()");
+        check!(is_power_of_two_usize(self.page_size), c"base::bits::IsPowerOfTwo(page_size_)");
+        check!(is_aligned(self.size(), self.page_size), c"IsAligned(size(), page_size_)");
+        check!(is_aligned(self.begin(), self.page_size), c"IsAligned(begin(), page_size_)");
         // Initial region.
         let region = rt::new_at(
-            rt::operator_new(size_of::<RegionAllocatorRegion>()) as *mut RegionAllocatorRegion,
-            (*this).whole_region,
+            rt::operator_new(size_of::<RegionAllocatorRegion>()).cast::<RegionAllocatorRegion>(),
+            self.whole_region,
         );
-        SetRegionAllocatorRegionAddressEndOrder::insert_copy_3(&raw mut (*this).all_regions, &raw const region);
-        Self::free_list_add_region(this, region);
+        self.all_regions.insert_copy_2(region.p());
+        self.free_list_add_region(region);
     }
 
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // TODO(chromium:1218005) either (D)CHECK that all allocated regions have
         // been freed again (and thus merged into a single region) or do that now.
-        let mut begin = SetRegionAllocatorRegionAddressEndOrder::begin_mut(&raw mut (*this).all_regions);
-        let end = SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions);
+        let begin = self.all_regions.begin_mut();
+        let end = self.all_regions.end_mut();
         while ne_tree_const_iterator(begin, end) {
-            let region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const begin);
+            let region = *begin.deref();
             if !region.is_null() {
-                rt::operator_delete(region as *mut rt::c_void);
+                rt::operator_delete(region.cast::<rt::c_void>());
             }
-            __tree_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
-        function_5::destroy(&raw mut (*this).on_merge);
-        function_5::destroy(&raw mut (*this).on_split);
-        SetRegionAllocatorRegionSizeAddressOrder::destroy(&raw mut (*this).free_regions);
-        SetRegionAllocatorRegionAddressEndOrder::destroy(&raw mut (*this).all_regions);
+        self.on_merge.destroy();
+        self.on_split.destroy();
+        self.free_regions.destroy();
+        self.all_regions.destroy();
     }
-}
 
-rt::forward!(RegionAllocator as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl RegionAllocator {
     /// Returns region containing given address or nullptr.
     pub unsafe fn find_region(
-        this: *mut Self,
+        &self,
         address: usize,
     ) -> __tree_const_iterator<
-        *mut RegionAllocatorRegion,
-        *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+        Ptr<RegionAllocatorRegion>,
+        Ptr<__tree_node<Ptr<RegionAllocatorRegion>, Ptr<RegionAllocatorRegion>>>,
     > {
-        if !(*this).whole_region.base.contains(address) {
-            return SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions);
+        if !self.whole_region.contains(address) {
+            return self.all_regions.end_mut();
         }
         let mut key = RegionAllocatorRegion::new(address, 0, RegionState::Free);
-        let iter = SetRegionAllocatorRegionAddressEndOrder::upper_bound(&raw mut (*this).all_regions, &&raw mut key);
+        let iter = self.all_regions.upper_bound(Ptr::to(&mut key.p()));
         // Regions in |all_regions| are compared by end() values and key's end()
         // points exactly to the address we are querying, so the upper_bound will
         // find the region whose |end()| is greater than the requested address.
@@ -251,188 +239,163 @@ impl RegionAllocator {
     }
 
     /// Adds given region to the set of free regions.
-    pub unsafe fn free_list_add_region(this: *mut Self, region: *mut RegionAllocatorRegion) {
-        (*this).free_size = (*this).free_size.wrapping_add((*region).base.size());
-        SetRegionAllocatorRegionSizeAddressOrder::insert_copy_3(&raw mut (*this).free_regions, &raw const region);
+    pub unsafe fn free_list_add_region(&self, region: Ptr<RegionAllocatorRegion>) {
+        self.m().free_size = self.free_size.wrapping_add(region.size());
+        self.free_regions.insert_copy_2(region.p());
     }
 
     /// Finds best-fit free region for given size.
-    pub unsafe fn free_list_find_region(this: *mut Self, size: usize) -> *mut RegionAllocatorRegion {
+    pub unsafe fn free_list_find_region(&self, size: usize) -> Ptr<RegionAllocatorRegion> {
         let mut key = RegionAllocatorRegion::new(0, size, RegionState::Free);
-        let iter = SetRegionAllocatorRegionSizeAddressOrder::lower_bound(&raw mut (*this).free_regions, &&raw mut key);
-        if eq_tree_const_iterator(
-            iter,
-            SetRegionAllocatorRegionSizeAddressOrder::end_mut(&raw mut (*this).free_regions),
-        ) {
-            ptr::null_mut()
-        } else {
-            *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const iter)
-        }
+        let iter = self.free_regions.lower_bound(Ptr::to(&mut key.p()));
+        if eq_tree_const_iterator(iter, self.free_regions.end_mut()) { Ptr::null() } else { *iter.deref() }
     }
 
     /// Finds largest free region for given size.
-    pub unsafe fn free_list_find_largest_region(this: *const Self, size: usize) -> *mut RegionAllocatorRegion {
-        let mut region: *mut RegionAllocatorRegion = ptr::null_mut();
-        let mut begin = SetRegionAllocatorRegionSizeAddressOrder::begin(&raw const (*this).free_regions);
-        let end = SetRegionAllocatorRegionSizeAddressOrder::end(&raw const (*this).free_regions);
+    pub unsafe fn free_list_find_largest_region(&self, size: usize) -> Ptr<RegionAllocatorRegion> {
+        let mut region: Ptr<RegionAllocatorRegion> = Ptr::null();
+        let begin = self.free_regions.begin();
+        let end = self.free_regions.end();
         while ne_tree_const_iterator(begin, end) {
             'next: {
-                let free_region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const begin);
-                if (*free_region).base.size() < size {
+                let free_region = *begin.deref();
+                if free_region.size() < size {
                     break 'next;
                 }
-                if region.is_null() || (*free_region).base.size() > (*region).base.size() {
+                if region.is_null() || free_region.size() > region.size() {
                     region = free_region;
                 }
             }
-            __tree_const_iterator::inc(&raw mut begin);
+            begin.inc();
         }
         region
     }
 
-    pub unsafe fn get_largest_free_region_size(this: *const Self) -> usize {
-        let region = Self::free_list_find_largest_region(this, 0);
-        if !region.is_null() { (*region).base.size() } else { 0 }
+    pub unsafe fn get_largest_free_region_size(&self) -> usize {
+        let region = self.free_list_find_largest_region(0);
+        if !region.is_null() { region.size() } else { 0 }
     }
 
     /// Removes given region from the set of free regions.
-    pub unsafe fn free_list_remove_region(this: *mut Self, region: *mut RegionAllocatorRegion) {
-        rt::dcheck!(RegionAllocatorRegion::is_free(region));
-        let iter = SetRegionAllocatorRegionSizeAddressOrder::find_mut::<
-            __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
-            (),
-            (),
-        >(&raw mut (*this).free_regions, &raw const region);
+    pub unsafe fn free_list_remove_region(&self, region: Ptr<RegionAllocatorRegion>) {
+        rt::dcheck!(region.is_free());
+        let iter = self.free_regions.find_mut(region.p());
         // DCHECK_NE(iter, free_regions.end());
         // DCHECK_EQ(region, *iter);
-        rt::dcheck!((*region).base.size() <= (*this).free_size);
-        (*this).free_size = (*this).free_size.wrapping_sub((*region).base.size());
-        SetRegionAllocatorRegionSizeAddressOrder::erase::<
-            _,
-            allocator<__tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>>,
-        >(&raw mut (*this).free_regions, iter);
+        rt::dcheck!(region.base.size() <= self.free_size);
+        self.m().free_size = self.free_size.wrapping_sub(region.size());
+        self.free_regions.erase(iter);
     }
 
     /// Splits given |region| into two: one of |new_size| size and a new one
     /// having the rest. The new region is returned.
-    pub unsafe fn split(
-        this: *mut Self,
-        region: *mut RegionAllocatorRegion,
-        new_size: usize,
-    ) -> *mut RegionAllocatorRegion {
-        rt::dcheck!(is_aligned(new_size, (*this).page_size));
-        let _cmp = cmp_ne_impl_usize_i32(new_size, 0);
+    pub unsafe fn split(&self, region: Ptr<RegionAllocatorRegion>, new_size: usize) -> Ptr<RegionAllocatorRegion> {
+        rt::dcheck!(is_aligned(new_size, self.page_size));
+        let _cmp = cmp_ne_impl_usize(new_size, 0);
         rt::check!(_cmp, v8_fatal, c"new_size != 0");
-        check_gt_3!((*region).base.size(), new_size, c"region->size() > new_size");
-        if function_5::to_bool(&raw const (*this).on_split) {
-            function_5::call_2(&raw const (*this).on_split, (*region).base.begin(), new_size);
+        check_gt!(region.size(), new_size, c"region->size() > new_size");
+        if self.on_split.to_bool() {
+            self.on_split.call(region.begin(), new_size);
         }
         // Create new region and put it to the lists after the |region|.
-        rt::dcheck!(!RegionAllocatorRegion::is_excluded(region));
-        let state = RegionAllocatorRegion::state(region);
+        rt::dcheck!(!region.is_excluded());
+        let state = region.state();
         let new_region = rt::new_at(
-            rt::operator_new(size_of::<RegionAllocatorRegion>()) as *mut RegionAllocatorRegion,
+            rt::operator_new(size_of::<RegionAllocatorRegion>()).cast::<RegionAllocatorRegion>(),
             RegionAllocatorRegion::new(
-                (*region).base.begin().wrapping_add(new_size),
-                (*region).base.size().wrapping_sub(new_size),
+                region.begin().wrapping_add(new_size),
+                region.size().wrapping_sub(new_size),
                 state,
             ),
         );
         if matches!(state, RegionState::Free) {
             // Remove region from the free list before updating it's size.
-            Self::free_list_remove_region(this, region);
+            self.free_list_remove_region(region);
         }
-        AddressRegion::set_size(region as *mut AddressRegion, new_size);
-        SetRegionAllocatorRegionAddressEndOrder::insert_copy_3(&raw mut (*this).all_regions, &raw const new_region);
+        region.set_size(new_size);
+        self.all_regions.insert_copy_2(new_region.p());
         if matches!(state, RegionState::Free) {
-            Self::free_list_add_region(this, region);
-            Self::free_list_add_region(this, new_region);
+            self.free_list_add_region(region);
+            self.free_list_add_region(new_region);
         }
         new_region
     }
 
     /// For two coalescing regions merges |next| to |prev| and deletes |next|.
     pub unsafe fn merge(
-        this: *mut Self,
+        &self,
         prev_iter: __tree_const_iterator<
-            *mut RegionAllocatorRegion,
-            *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+            Ptr<RegionAllocatorRegion>,
+            Ptr<__tree_node<Ptr<RegionAllocatorRegion>, Ptr<RegionAllocatorRegion>>>,
         >,
         next_iter: __tree_const_iterator<
-            *mut RegionAllocatorRegion,
-            *mut __tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>,
+            Ptr<RegionAllocatorRegion>,
+            Ptr<__tree_node<Ptr<RegionAllocatorRegion>, Ptr<RegionAllocatorRegion>>>,
         >,
     ) {
-        let prev = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const prev_iter);
-        let next = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const next_iter);
-        rt::dcheck!((*prev).base.end() == (*next).base.begin());
-        if function_5::to_bool(&raw const (*this).on_merge) {
-            function_5::call_2(
-                &raw const (*this).on_merge,
-                (*prev).base.begin(),
-                (*prev).base.size().wrapping_add((*next).base.size()),
-            );
+        let prev = *prev_iter.deref();
+        let next = *next_iter.deref();
+        rt::dcheck!(prev.base.end() == next.base.begin());
+        if self.on_merge.to_bool() {
+            self.on_merge.call(prev.begin(), prev.size().wrapping_add(next.size()));
         }
-        AddressRegion::set_size(prev as *mut AddressRegion, (*prev).base.size().wrapping_add((*next).base.size()));
-        SetRegionAllocatorRegionAddressEndOrder::erase::<
-            _,
-            allocator<__tree_node<*mut RegionAllocatorRegion, *mut RegionAllocatorRegion>>,
-        >(&raw mut (*this).all_regions, next_iter); // prev_iter stays valid.
+        prev.set_size(prev.size().wrapping_add(next.size()));
+        self.all_regions.erase(next_iter); // prev_iter stays valid.
         // The |next| region must already not be in the free list.
         // DCHECK_EQ(free_regions.find(next), free_regions.end());
         if !next.is_null() {
-            rt::operator_delete(next as *mut rt::c_void);
+            rt::operator_delete(next.cast::<rt::c_void>());
         }
     }
 
     /// Allocates region of |size| (must be |page_size|-aligned). Returns
     /// the address of the region on success or ALLOCATION_FAILURE.
-    pub unsafe fn allocate_region(this: *mut Self, size: usize, allocation_strategy: AllocationStrategy) -> usize {
-        if size == 0 || size > (*this).whole_region.base.size() {
+    pub unsafe fn allocate_region(&self, size: usize, allocation_strategy: AllocationStrategy) -> usize {
+        if size == 0 || size > self.whole_region.size() {
             return Self::ALLOCATION_FAILURE;
         }
-        let region: *mut RegionAllocatorRegion = if matches!(allocation_strategy, AllocationStrategy::FirstFit) {
-            Self::free_list_find_region(this, size)
+        let region: Ptr<RegionAllocatorRegion> = if matches!(allocation_strategy, AllocationStrategy::FirstFit) {
+            self.free_list_find_region(size)
         } else {
-            Self::free_list_find_largest_region(this, size)
+            self.free_list_find_largest_region(size)
         };
         if region.is_null() {
             return Self::ALLOCATION_FAILURE;
         }
-        if (*region).base.size() != size {
-            Self::split(this, region, size);
+        if region.size() != size {
+            self.split(region, size);
         }
-        rt::dcheck!(is_aligned((*region).base.begin(), (*this).page_size));
-        rt::dcheck!((*region).base.size() == size);
+        rt::dcheck!(is_aligned(region.base.begin(), self.page_size));
+        rt::dcheck!(region.base.size() == size);
         // Mark region as used.
-        Self::free_list_remove_region(this, region);
-        RegionAllocatorRegion::set_state(region, RegionState::Allocated);
-        (*region).base.begin()
+        self.free_list_remove_region(region);
+        region.set_state(RegionState::Allocated);
+        region.begin()
     }
 
     /// Same as above but tries to randomize the region displacement.
     pub unsafe fn allocate_region_random_number_generator(
-        this: *mut Self,
-        rng: *mut RandomNumberGenerator,
+        &self,
+        rng: Ptr<RandomNumberGenerator>,
         size: usize,
     ) -> usize {
-        if size == 0 || size > (*this).whole_region.base.size() {
+        if size == 0 || size > self.whole_region.size() {
             return Self::ALLOCATION_FAILURE;
         }
-        if Self::free_size(this) >= (*this).max_load_for_randomization {
+        if self.free_size() >= self.max_load_for_randomization {
             // There is enough free space for trying to randomize the address.
             let mut random: usize = 0;
             for _ in 0..MAX_RANDOMIZATION_ATTEMPTS {
-                RandomNumberGenerator::next_bytes(rng, &raw mut random as *mut rt::c_void, size_of::<usize>());
-                let random_offset = (*this).page_size.wrapping_mul(rt::rem(random, (*this).region_size_in_pages));
-                let address = Self::begin(this).wrapping_add(random_offset);
-                if Self::allocate_region_at(this, address, size, RegionState::Allocated) {
+                rng.next_bytes(random.p().cast(), size_of::<usize>());
+                let random_offset = self.page_size.wrapping_mul(rt::rem(random, self.region_size_in_pages));
+                let address = self.begin().wrapping_add(random_offset);
+                if self.allocate_region_at(address, size, RegionState::Allocated) {
                     return address;
                 }
             }
             // Fall back to free list allocation.
         }
-        Self::allocate_region(this, size, AllocationStrategy::FirstFit)
+        self.allocate_region(size, AllocationStrategy::FirstFit)
     }
 
     /// Allocates region of |size| at |requested_address| if it's free. Both the
@@ -444,114 +407,106 @@ impl RegionAllocator {
     /// RegionState::Excluded to prevent the RegionAllocator from using that
     /// memory range, which is useful when reserving any area to remap shared
     /// memory into.
-    pub unsafe fn allocate_region_at(
-        this: *mut Self,
-        requested_address: usize,
-        size: usize,
-        region_state: RegionState,
-    ) -> bool {
-        if size == 0 || size > (*this).whole_region.base.size() {
+    pub unsafe fn allocate_region_at(&self, requested_address: usize, size: usize, region_state: RegionState) -> bool {
+        if size == 0 || size > self.whole_region.size() {
             return false;
         }
-        rt::dcheck!(is_aligned(requested_address, (*this).page_size));
-        rt::dcheck!(is_aligned(size, (*this).page_size));
+        rt::dcheck!(is_aligned(requested_address, self.page_size));
+        rt::dcheck!(is_aligned(size, self.page_size));
         rt::dcheck!(!matches!(region_state, RegionState::Free));
         let requested_end = requested_address.wrapping_add(size);
         // Fail if the region would outgrow the total reservation or the addition
         // overflows.
-        if requested_end > Self::end(this) || requested_end < requested_address {
+        if requested_end > self.end() || requested_end < requested_address {
             return false;
         }
-        rt::dcheck!(requested_end <= Self::end(this));
-        let region_iter = Self::find_region(this, requested_address);
-        if eq_tree_const_iterator(
-            region_iter,
-            SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions),
-        ) {
+        rt::dcheck!(requested_end <= self.end());
+        let region_iter = self.find_region(requested_address);
+        if eq_tree_const_iterator(region_iter, self.all_regions.end_mut()) {
             return false;
         }
-        let mut region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
-        if !RegionAllocatorRegion::is_free(region) || (*region).base.end() < requested_end {
+        let mut region = *region_iter.deref();
+        if !region.is_free() || region.end() < requested_end {
             return false;
         }
         // Found free region that includes the requested one.
-        if (*region).base.begin() != requested_address {
+        if region.begin() != requested_address {
             // Split the region at the |requested_address| boundary.
-            let new_size = requested_address.wrapping_sub((*region).base.begin());
-            rt::dcheck!(is_aligned(new_size, (*this).page_size));
-            region = Self::split(this, region, new_size);
+            let new_size = requested_address.wrapping_sub(region.begin());
+            rt::dcheck!(is_aligned(new_size, self.page_size));
+            region = self.split(region, new_size);
         }
-        if (*region).base.end() != requested_end {
+        if region.end() != requested_end {
             // Split the region at the |requested_end| boundary.
-            Self::split(this, region, size);
+            self.split(region, size);
         }
-        rt::dcheck!((*region).base.begin() == requested_address);
-        rt::dcheck!((*region).base.size() == size);
+        rt::dcheck!(region.base.begin() == requested_address);
+        rt::dcheck!(region.base.size() == size);
         // Mark region as used.
-        Self::free_list_remove_region(this, region);
-        RegionAllocatorRegion::set_state(region, region_state);
+        self.free_list_remove_region(region);
+        region.set_state(region_state);
         true
     }
 
     /// Allocates a region of |size| aligned to |alignment|. The size and alignment
     /// must be a multiple of |page_size|. Returns the address of the region on
     /// success or ALLOCATION_FAILURE.
-    pub unsafe fn allocate_aligned_region(this: *mut Self, size: usize, alignment: usize) -> usize {
-        if size == 0 || size > (*this).whole_region.base.size() {
+    pub unsafe fn allocate_aligned_region(&self, size: usize, alignment: usize) -> usize {
+        if size == 0 || size > self.whole_region.size() {
             return Self::ALLOCATION_FAILURE;
         }
-        rt::dcheck!(is_aligned(size, (*this).page_size));
-        rt::dcheck!(is_aligned(alignment, (*this).page_size));
-        rt::dcheck!(alignment >= (*this).page_size);
-        let padded_size = size.wrapping_add(alignment).wrapping_sub((*this).page_size);
-        let mut region = Self::free_list_find_region(this, padded_size);
+        rt::dcheck!(is_aligned(size, self.page_size));
+        rt::dcheck!(is_aligned(alignment, self.page_size));
+        rt::dcheck!(alignment >= self.page_size);
+        let padded_size = size.wrapping_add(alignment).wrapping_sub(self.page_size);
+        let mut region = self.free_list_find_region(padded_size);
         if region.is_null() {
             // In case we are out of space we might still fit an allocation without
             // padding and the result might still satisfy our alignment requirements.
-            region = Self::free_list_find_region(this, size);
+            region = self.free_list_find_region(size);
         }
         if region.is_null() {
             return Self::ALLOCATION_FAILURE;
         }
-        if !is_aligned((*region).base.begin(), alignment) {
-            let start = round_up_usize((*region).base.begin(), alignment as isize);
-            if start.wrapping_add(size) > (*region).base.end() || start.wrapping_add(size) < start {
+        if !is_aligned(region.begin(), alignment) {
+            let start = round_up_usize(region.begin(), alignment as isize);
+            if start.wrapping_add(size) > region.end() || start.wrapping_add(size) < start {
                 return Self::ALLOCATION_FAILURE;
             }
-            region = Self::split(this, region, start.wrapping_sub((*region).base.begin()));
-            rt::dcheck!((*region).base.begin() == start);
-            rt::dcheck!(is_aligned((*region).base.begin(), alignment));
+            region = self.split(region, start.wrapping_sub(region.begin()));
+            rt::dcheck!(region.base.begin() == start);
+            rt::dcheck!(is_aligned(region.base.begin(), alignment));
         }
-        if (*region).base.size() != size {
-            Self::split(this, region, size);
+        if region.size() != size {
+            self.split(region, size);
         }
-        rt::dcheck!(is_aligned((*region).base.begin(), alignment));
-        rt::dcheck!((*region).base.size() == size);
+        rt::dcheck!(is_aligned(region.base.begin(), alignment));
+        rt::dcheck!(region.base.size() == size);
         // Mark region as used.
-        Self::free_list_remove_region(this, region);
-        RegionAllocatorRegion::set_state(region, RegionState::Allocated);
-        (*region).base.begin()
+        self.free_list_remove_region(region);
+        region.set_state(RegionState::Allocated);
+        region.begin()
     }
 
     /// Attempts to allocate a region of the given size and alignment at the
     /// specified address but fall back to allocating the region elsewhere if
     /// necessary.
-    pub unsafe fn allocate_region_usize(this: *mut Self, hint: usize, size: usize, alignment: usize) -> usize {
-        if size == 0 || size > (*this).whole_region.base.size() {
+    pub unsafe fn allocate_region_usize(&self, hint: usize, size: usize, alignment: usize) -> usize {
+        if size == 0 || size > self.whole_region.size() {
             return Self::ALLOCATION_FAILURE;
         }
-        rt::dcheck!(is_aligned(alignment, Self::page_size(this)));
+        rt::dcheck!(is_aligned(alignment, self.page_size()));
         rt::dcheck!(is_aligned(hint, alignment));
-        if hint != 0 && Self::contains(this, hint, size) {
-            if Self::allocate_region_at(this, hint, size, RegionState::Allocated) {
+        if hint != 0 && self.contains(hint, size) {
+            if self.allocate_region_at(hint, size, RegionState::Allocated) {
                 return hint;
             }
         }
-        let address: usize = if alignment <= Self::page_size(this) {
+        let address: usize = if alignment <= self.page_size() {
             // TODO(chromium:1218005): Consider using randomized version here.
-            Self::allocate_region(this, size, AllocationStrategy::FirstFit)
+            self.allocate_region(size, AllocationStrategy::FirstFit)
         } else {
-            Self::allocate_aligned_region(this, size, alignment)
+            self.allocate_aligned_region(size, alignment)
         };
         address
     }
@@ -560,226 +515,170 @@ impl RegionAllocator {
     /// freed size. |new_size| must be |page_size|-aligned and
     /// less than or equal to current region's size. Setting new size to zero
     /// frees the region. |free_region| is as for free_region().
-    pub unsafe fn trim_region(
-        this: *mut Self,
-        address: usize,
-        new_size: usize,
-        free_region: *mut AddressRegion,
-    ) -> usize {
-        if new_size > (*this).whole_region.base.size() {
+    pub unsafe fn trim_region(&self, address: usize, new_size: usize, free_region: Ptr<AddressRegion>) -> usize {
+        if new_size > self.whole_region.size() {
             return 0;
         }
-        rt::dcheck!(is_aligned(new_size, (*this).page_size));
-        let mut region_iter = Self::find_region(this, address);
-        if eq_tree_const_iterator(
-            region_iter,
-            SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions),
-        ) {
+        rt::dcheck!(is_aligned(new_size, self.page_size));
+        let mut region_iter = self.find_region(address);
+        if eq_tree_const_iterator(region_iter, self.all_regions.end_mut()) {
             return 0;
         }
-        let mut region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
-        if (*region).base.begin() != address || !RegionAllocatorRegion::is_allocated(region) {
+        let mut region = *region_iter.deref();
+        if region.begin() != address || !region.is_allocated() {
             return 0;
         }
         // The region must not be in the free list.
         // DCHECK_EQ(free_regions.find(*region_iter), free_regions.end());
-        if new_size >= (*region).base.size() {
+        if new_size >= region.size() {
             return 0;
         }
         if new_size > 0 {
-            region = Self::split(this, region, new_size);
-            __tree_const_iterator::inc(&raw mut region_iter);
+            region = self.split(region, new_size);
+            region_iter.inc();
         }
-        let size = (*region).base.size();
-        RegionAllocatorRegion::set_state(region, RegionState::Free);
+        let size = region.size();
+        region.set_state(RegionState::Free);
         // Merge current region with the surrounding ones if they are free.
-        if (*region).base.end() != (*this).whole_region.base.end() {
+        if region.end() != self.whole_region.end() {
             // There must be a range after the current one.
             let next_iter = next(region_iter, 1);
             // DCHECK_NE(next_iter, all_regions.end());
-            if RegionAllocatorRegion::is_free(*__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(
-                &raw const next_iter,
-            )) {
+            if (*next_iter.deref()).is_free() {
                 // |next| region object will be deleted during merge, remove it from
                 // the free list.
-                Self::free_list_remove_region(
-                    this,
-                    *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const next_iter),
-                );
-                Self::merge(this, region_iter, next_iter);
+                self.free_list_remove_region(*next_iter.deref());
+                self.merge(region_iter, next_iter);
             }
         }
-        if new_size == 0 && (*region).base.begin() != (*this).whole_region.base.begin() {
+        if new_size == 0 && region.begin() != self.whole_region.begin() {
             // There must be a range before the current one.
             let prev_iter = prev(region_iter);
             // DCHECK_NE(prev_iter, all_regions.end());
-            if RegionAllocatorRegion::is_free(*__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(
-                &raw const prev_iter,
-            )) {
+            if (*prev_iter.deref()).is_free() {
                 // |prev| region's size will change, we'll have to re-insert it into
                 // the proper place of the free list.
-                Self::free_list_remove_region(
-                    this,
-                    *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const prev_iter),
-                );
-                Self::merge(this, prev_iter, region_iter);
+                self.free_list_remove_region(*prev_iter.deref());
+                self.merge(prev_iter, region_iter);
                 // |prev| region becomes the current region.
                 region_iter = prev_iter;
-                region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
+                region = *region_iter.deref();
             }
         }
-        Self::free_list_add_region(this, region);
+        self.free_list_add_region(region);
         if !free_region.is_null() {
-            *free_region = (*region).base;
+            *free_region.m() = region.base;
         }
         size
     }
 
     /// Tries to grow the region at |address| to the size |new_size|. Returns true
     /// on success.
-    pub unsafe fn try_grow_region(this: *mut Self, address: usize, new_size: usize) -> bool {
-        if new_size == 0 || new_size > (*this).whole_region.base.size() {
+    pub unsafe fn try_grow_region(&self, address: usize, new_size: usize) -> bool {
+        if new_size == 0 || new_size > self.whole_region.size() {
             return false;
         }
-        rt::dcheck!(is_aligned(new_size, (*this).page_size));
-        let region_iter = Self::find_region(this, address);
-        if eq_tree_const_iterator(
-            region_iter,
-            SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions),
-        ) {
+        rt::dcheck!(is_aligned(new_size, self.page_size));
+        let region_iter = self.find_region(address);
+        if eq_tree_const_iterator(region_iter, self.all_regions.end_mut()) {
             return false;
         }
-        let region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
-        if (*region).base.begin() != address || !RegionAllocatorRegion::is_allocated(region) {
+        let region = *region_iter.deref();
+        if region.begin() != address || !region.is_allocated() {
             return false;
         }
         // The region must not be in the free list.
         // DCHECK_EQ(free_regions.find(*region_iter), free_regions.end());
-        if new_size <= (*region).base.size() {
+        if new_size <= region.size() {
             return false;
         }
-        rt::dcheck!((*region).base.size() < new_size);
-        if !Self::allocate_region_at(
-            this,
-            (*region).base.end(),
-            new_size.wrapping_sub((*region).base.size()),
-            RegionState::Allocated,
-        ) {
+        rt::dcheck!(region.base.size() < new_size);
+        if !self.allocate_region_at(region.end(), new_size.wrapping_sub(region.size()), RegionState::Allocated) {
             return false;
         }
         let new_region_iter = next(region_iter, 1);
         // DCHECK_NE(new_region_iter, all_regions.end());
-        Self::merge(this, region_iter, new_region_iter);
+        self.merge(region_iter, new_region_iter);
         true
     }
 
     /// If there is a used region starting at given address returns its size
     /// otherwise 0.
-    pub unsafe fn check_region(this: *mut Self, address: usize) -> usize {
-        let region_iter = Self::find_region(this, address);
-        if eq_tree_const_iterator(
-            region_iter,
-            SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions),
-        ) {
+    pub unsafe fn check_region(&self, address: usize) -> usize {
+        let region_iter = self.find_region(address);
+        if eq_tree_const_iterator(region_iter, self.all_regions.end_mut()) {
             return 0;
         }
-        let region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
-        if (*region).base.begin() != address || RegionAllocatorRegion::is_free(region) {
+        let region = *region_iter.deref();
+        if region.begin() != address || region.is_free() {
             return 0;
         }
-        (*region).base.size()
+        region.size()
     }
 
     /// Returns true if there are no pages allocated in given region.
-    pub unsafe fn is_free(this: *mut Self, address: usize, size: usize) -> bool {
-        check!(Self::contains(this, address, size), c"contains(address, size)");
-        let region_iter = Self::find_region(this, address);
-        if eq_tree_const_iterator(
-            region_iter,
-            SetRegionAllocatorRegionAddressEndOrder::end_mut(&raw mut (*this).all_regions),
-        ) {
+    pub unsafe fn is_free(&self, address: usize, size: usize) -> bool {
+        check!(self.contains(address, size), c"contains(address, size)");
+        let region_iter = self.find_region(address);
+        if eq_tree_const_iterator(region_iter, self.all_regions.end_mut()) {
             return true;
         }
-        let region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const region_iter);
-        RegionAllocatorRegion::is_free(region) && (*region).base.contains_with_size(address, size)
+        let region = *region_iter.deref();
+        region.is_free() && region.contains_with_size(address, size)
     }
 }
 
-pub unsafe fn region_state_to_string(state: RegionState) -> *const i8 {
+pub unsafe fn region_state_to_string(state: RegionState) -> Ptr<i8> {
     match state {
-        RegionState::Free => c"free".as_ptr(),
-        RegionState::Excluded => c"excluded".as_ptr(),
-        RegionState::Allocated => c"used".as_ptr(),
+        RegionState::Free => c"free".p(),
+        RegionState::Excluded => c"excluded".p(),
+        RegionState::Allocated => c"used".p(),
     }
 }
 
 impl RegionAllocatorRegion {
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        let flags = ios_base::flags_with_fmtfl(
-            rt::virtual_base::<ostream, ios_base>(os, -3),
-            ios_base::HEX | ios_base::SHOWBASE,
-        );
-        ostream::shl_usize(
-            print_str(
-                ostream::shl_usize(
-                    print_str(ostream::shl_usize(print_str(os, c"[".as_ptr()), (*this).base.begin()), c", ".as_ptr()),
-                    (*this).base.end(),
-                ),
-                c"), size: ".as_ptr(),
-            ),
-            (*this).base.size(),
-        );
-        print_str(print_str(os, c", ".as_ptr()), region_state_to_string((*this).state));
-        ios_base::flags_with_fmtfl(rt::virtual_base::<ostream, ios_base>(os, -3), flags);
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        let flags = rt::virtual_base::<ostream, ios_base>(os, -3).flags_with_fmtfl(ios_base::HEX | ios_base::SHOWBASE);
+        print_str(
+            print_str(print_str(os, c"[".p()).shl_usize(self.begin()), c", ".p()).shl_usize(self.end()),
+            c"), size: ".p(),
+        )
+        .shl_usize(self.size());
+        print_str(print_str(os, c", ".p()), region_state_to_string(self.state));
+        rt::virtual_base::<ostream, ios_base>(os, -3).flags_with_fmtfl(flags);
     }
 }
 
 impl RegionAllocator {
-    pub unsafe fn print(this: *const Self, os: *mut ostream) {
-        let flags = ios_base::flags_with_fmtfl(
-            rt::virtual_base::<ostream, ios_base>(os, -3),
-            ios_base::HEX | ios_base::SHOWBASE,
-        );
+    pub unsafe fn print(&self, os: Ptr<ostream>) {
+        let flags = rt::virtual_base::<ostream, ios_base>(os, -3).flags_with_fmtfl(ios_base::HEX | ios_base::SHOWBASE);
         print_str(
-            ostream::shl_usize(
-                print_str(
-                    ostream::shl_usize(print_str(os, c"RegionAllocator: [".as_ptr()), Self::begin(this)),
-                    c", ".as_ptr(),
-                ),
-                Self::end(this),
-            ),
-            c")".as_ptr(),
+            print_str(print_str(os, c"RegionAllocator: [".p()).shl_usize(self.begin()), c", ".p())
+                .shl_usize(self.end()),
+            c")".p(),
         );
-        ostream::shl_usize(print_str(os, c"\nsize: ".as_ptr()), Self::size(this));
-        ostream::shl_usize(print_str(os, c"\nfree_size: ".as_ptr()), Self::free_size(this));
-        ostream::shl_usize(print_str(os, c"\npage_size: ".as_ptr()), (*this).page_size);
-        print_str(os, c"\nall regions: ".as_ptr());
-        let mut begin = SetRegionAllocatorRegionAddressEndOrder::begin(&raw const (*this).all_regions);
-        let end = SetRegionAllocatorRegionAddressEndOrder::end(&raw const (*this).all_regions);
+        print_str(os, c"\nsize: ".p()).shl_usize(self.size());
+        print_str(os, c"\nfree_size: ".p()).shl_usize(self.free_size());
+        print_str(os, c"\npage_size: ".p()).shl_usize(self.page_size);
+        print_str(os, c"\nall regions: ".p());
+        let begin = self.all_regions.begin();
+        let end = self.all_regions.end();
         while ne_tree_const_iterator(begin, end) {
-            let region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const begin)
-                as *const RegionAllocatorRegion;
-            print_str(os, c"\n  ".as_ptr());
-            RegionAllocatorRegion::print(region, os);
-            __tree_const_iterator::inc(&raw mut begin);
+            let region = *begin.deref();
+            print_str(os, c"\n  ".p());
+            region.print(os);
+            begin.inc();
         }
-        print_str(os, c"\nfree regions: ".as_ptr());
-        let mut begin_2 = SetRegionAllocatorRegionSizeAddressOrder::begin(&raw const (*this).free_regions);
-        let end_2 = SetRegionAllocatorRegionSizeAddressOrder::end(&raw const (*this).free_regions);
+        print_str(os, c"\nfree regions: ".p());
+        let begin_2 = self.free_regions.begin();
+        let end_2 = self.free_regions.end();
         while ne_tree_const_iterator(begin_2, end_2) {
-            let region = *__tree_const_iterator::deref::<*mut RegionAllocatorRegion>(&raw const begin_2)
-                as *const RegionAllocatorRegion;
-            print_str(os, c"\n  ".as_ptr());
-            RegionAllocatorRegion::print(region, os);
-            __tree_const_iterator::inc(&raw mut begin_2);
+            let region = *begin_2.deref();
+            print_str(os, c"\n  ".p());
+            region.print(os);
+            begin_2.inc();
         }
-        print_str(os, c"\n".as_ptr());
-        ios_base::flags_with_fmtfl(rt::virtual_base::<ostream, ios_base>(os, -3), flags);
+        print_str(os, c"\n".p());
+        rt::virtual_base::<ostream, ios_base>(os, -3).flags_with_fmtfl(flags);
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../embed/src/base/region_allocator.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

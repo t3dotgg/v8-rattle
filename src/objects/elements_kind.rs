@@ -14,6 +14,7 @@ use crate::src::compiler::operator::OpShl;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(u8)]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -447,7 +448,7 @@ pub unsafe fn get_corresponding_non_rab_gsab_elements_kind(typed_array_kind: Ele
 }
 
 #[inline]
-pub unsafe fn union_elements_kind_upto_packedness(a_out: *mut ElementsKind, b: ElementsKind) -> bool {
+pub unsafe fn union_elements_kind_upto_packedness(a_out: Ptr<ElementsKind>, b: ElementsKind) -> bool {
     // Assert that the union of two ElementKinds can be computed via std::max.
     const {
         assert!(
@@ -471,19 +472,19 @@ pub unsafe fn union_elements_kind_upto_packedness(a_out: *mut ElementsKind, b: E
     match a {
         ElementsKind::HOLEY_SMI_ELEMENTS | ElementsKind::PACKED_SMI_ELEMENTS => {
             if matches!(b, ElementsKind::PACKED_SMI_ELEMENTS | ElementsKind::HOLEY_SMI_ELEMENTS) {
-                *a_out = *max(&raw const a, &raw const b);
+                *a_out.m() = *max(a.p(), b.p());
                 return true;
             }
         }
         ElementsKind::PACKED_ELEMENTS | ElementsKind::HOLEY_ELEMENTS => {
             if matches!(b, ElementsKind::PACKED_ELEMENTS | ElementsKind::HOLEY_ELEMENTS) {
-                *a_out = *max(&raw const a, &raw const b);
+                *a_out.m() = *max(a.p(), b.p());
                 return true;
             }
         }
         ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS => {
             if matches!(b, ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS) {
-                *a_out = *max(&raw const a, &raw const b);
+                *a_out.m() = *max(a.p(), b.p());
                 return true;
             }
         }
@@ -544,12 +545,12 @@ pub static TYPED_ARRAY_AND_RAB_GSAB_TYPED_ARRAY_ELEMENTS_KIND_SIZES: rt::Const<[
     0u8,
 ));
 
-pub unsafe fn typed_array_and_rab_gsab_typed_array_elements_kind_shifts() -> *const u8 {
-    &raw const (*TYPED_ARRAY_AND_RAB_GSAB_TYPED_ARRAY_ELEMENTS_KIND_SHIFTS.p())[0]
+pub unsafe fn typed_array_and_rab_gsab_typed_array_elements_kind_shifts() -> Ptr<u8> {
+    TYPED_ARRAY_AND_RAB_GSAB_TYPED_ARRAY_ELEMENTS_KIND_SHIFTS.p()[0].p()
 }
 
-pub unsafe fn typed_array_and_rab_gsab_typed_array_elements_kind_sizes() -> *const u8 {
-    &raw const (*TYPED_ARRAY_AND_RAB_GSAB_TYPED_ARRAY_ELEMENTS_KIND_SIZES.p())[0]
+pub unsafe fn typed_array_and_rab_gsab_typed_array_elements_kind_sizes() -> Ptr<u8> {
+    TYPED_ARRAY_AND_RAB_GSAB_TYPED_ARRAY_ELEMENTS_KIND_SIZES.p()[0].p()
 }
 
 pub unsafe fn get_default_header_size_for_elements_kind(elements_kind: ElementsKind) -> i32 {
@@ -566,51 +567,51 @@ pub unsafe fn get_default_header_size_for_elements_kind(elements_kind: ElementsK
     }
 }
 
-pub unsafe fn elements_kind_to_string(kind: ElementsKind) -> *const i8 {
+pub unsafe fn elements_kind_to_string(kind: ElementsKind) -> Ptr<i8> {
     match kind {
-        ElementsKind::PACKED_SMI_ELEMENTS => c"PACKED_SMI_ELEMENTS".as_ptr(),
-        ElementsKind::HOLEY_SMI_ELEMENTS => c"HOLEY_SMI_ELEMENTS".as_ptr(),
-        ElementsKind::PACKED_ELEMENTS => c"PACKED_ELEMENTS".as_ptr(),
-        ElementsKind::HOLEY_ELEMENTS => c"HOLEY_ELEMENTS".as_ptr(),
-        ElementsKind::PACKED_DOUBLE_ELEMENTS => c"PACKED_DOUBLE_ELEMENTS".as_ptr(),
-        ElementsKind::HOLEY_DOUBLE_ELEMENTS => c"HOLEY_DOUBLE_ELEMENTS".as_ptr(),
-        ElementsKind::PACKED_NONEXTENSIBLE_ELEMENTS => c"PACKED_NONEXTENSIBLE_ELEMENTS".as_ptr(),
-        ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS => c"HOLEY_NONEXTENSIBLE_ELEMENTS".as_ptr(),
-        ElementsKind::PACKED_SEALED_ELEMENTS => c"PACKED_SEALED_ELEMENTS".as_ptr(),
-        ElementsKind::HOLEY_SEALED_ELEMENTS => c"HOLEY_SEALED_ELEMENTS".as_ptr(),
-        ElementsKind::PACKED_FROZEN_ELEMENTS => c"PACKED_FROZEN_ELEMENTS".as_ptr(),
-        ElementsKind::HOLEY_FROZEN_ELEMENTS => c"HOLEY_FROZEN_ELEMENTS".as_ptr(),
-        ElementsKind::DICTIONARY_ELEMENTS => c"DICTIONARY_ELEMENTS".as_ptr(),
-        ElementsKind::FAST_SLOPPY_ARGUMENTS_ELEMENTS => c"FAST_SLOPPY_ARGUMENTS_ELEMENTS".as_ptr(),
-        ElementsKind::SLOW_SLOPPY_ARGUMENTS_ELEMENTS => c"SLOW_SLOPPY_ARGUMENTS_ELEMENTS".as_ptr(),
-        ElementsKind::FAST_STRING_WRAPPER_ELEMENTS => c"FAST_STRING_WRAPPER_ELEMENTS".as_ptr(),
-        ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS => c"SLOW_STRING_WRAPPER_ELEMENTS".as_ptr(),
-        ElementsKind::UINT8_ELEMENTS => c"UINT8ELEMENTS".as_ptr(),
-        ElementsKind::INT8_ELEMENTS => c"INT8ELEMENTS".as_ptr(),
-        ElementsKind::UINT16_ELEMENTS => c"UINT16ELEMENTS".as_ptr(),
-        ElementsKind::INT16_ELEMENTS => c"INT16ELEMENTS".as_ptr(),
-        ElementsKind::UINT32_ELEMENTS => c"UINT32ELEMENTS".as_ptr(),
-        ElementsKind::INT32_ELEMENTS => c"INT32ELEMENTS".as_ptr(),
-        ElementsKind::BIGUINT64_ELEMENTS => c"BIGUINT64ELEMENTS".as_ptr(),
-        ElementsKind::BIGINT64_ELEMENTS => c"BIGINT64ELEMENTS".as_ptr(),
-        ElementsKind::UINT8_CLAMPED_ELEMENTS => c"UINT8_CLAMPEDELEMENTS".as_ptr(),
-        ElementsKind::FLOAT32_ELEMENTS => c"FLOAT32ELEMENTS".as_ptr(),
-        ElementsKind::FLOAT64_ELEMENTS => c"FLOAT64ELEMENTS".as_ptr(),
-        ElementsKind::FLOAT16_ELEMENTS => c"FLOAT16ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_UINT8_ELEMENTS => c"RAB_GSAB_UINT8ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_INT8_ELEMENTS => c"RAB_GSAB_INT8ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_UINT16_ELEMENTS => c"RAB_GSAB_UINT16ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_INT16_ELEMENTS => c"RAB_GSAB_INT16ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_UINT32_ELEMENTS => c"RAB_GSAB_UINT32ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_INT32_ELEMENTS => c"RAB_GSAB_INT32ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_BIGUINT64_ELEMENTS => c"RAB_GSAB_BIGUINT64ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_BIGINT64_ELEMENTS => c"RAB_GSAB_BIGINT64ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_UINT8_CLAMPED_ELEMENTS => c"RAB_GSAB_UINT8_CLAMPEDELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_FLOAT32_ELEMENTS => c"RAB_GSAB_FLOAT32ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_FLOAT64_ELEMENTS => c"RAB_GSAB_FLOAT64ELEMENTS".as_ptr(),
-        ElementsKind::RAB_GSAB_FLOAT16_ELEMENTS => c"RAB_GSAB_FLOAT16ELEMENTS".as_ptr(),
-        ElementsKind::WASM_ARRAY_ELEMENTS => c"WASM_ARRAY_ELEMENTS".as_ptr(),
-        ElementsKind::NO_ELEMENTS => c"NO_ELEMENTS".as_ptr(),
+        ElementsKind::PACKED_SMI_ELEMENTS => c"PACKED_SMI_ELEMENTS".p(),
+        ElementsKind::HOLEY_SMI_ELEMENTS => c"HOLEY_SMI_ELEMENTS".p(),
+        ElementsKind::PACKED_ELEMENTS => c"PACKED_ELEMENTS".p(),
+        ElementsKind::HOLEY_ELEMENTS => c"HOLEY_ELEMENTS".p(),
+        ElementsKind::PACKED_DOUBLE_ELEMENTS => c"PACKED_DOUBLE_ELEMENTS".p(),
+        ElementsKind::HOLEY_DOUBLE_ELEMENTS => c"HOLEY_DOUBLE_ELEMENTS".p(),
+        ElementsKind::PACKED_NONEXTENSIBLE_ELEMENTS => c"PACKED_NONEXTENSIBLE_ELEMENTS".p(),
+        ElementsKind::HOLEY_NONEXTENSIBLE_ELEMENTS => c"HOLEY_NONEXTENSIBLE_ELEMENTS".p(),
+        ElementsKind::PACKED_SEALED_ELEMENTS => c"PACKED_SEALED_ELEMENTS".p(),
+        ElementsKind::HOLEY_SEALED_ELEMENTS => c"HOLEY_SEALED_ELEMENTS".p(),
+        ElementsKind::PACKED_FROZEN_ELEMENTS => c"PACKED_FROZEN_ELEMENTS".p(),
+        ElementsKind::HOLEY_FROZEN_ELEMENTS => c"HOLEY_FROZEN_ELEMENTS".p(),
+        ElementsKind::DICTIONARY_ELEMENTS => c"DICTIONARY_ELEMENTS".p(),
+        ElementsKind::FAST_SLOPPY_ARGUMENTS_ELEMENTS => c"FAST_SLOPPY_ARGUMENTS_ELEMENTS".p(),
+        ElementsKind::SLOW_SLOPPY_ARGUMENTS_ELEMENTS => c"SLOW_SLOPPY_ARGUMENTS_ELEMENTS".p(),
+        ElementsKind::FAST_STRING_WRAPPER_ELEMENTS => c"FAST_STRING_WRAPPER_ELEMENTS".p(),
+        ElementsKind::SLOW_STRING_WRAPPER_ELEMENTS => c"SLOW_STRING_WRAPPER_ELEMENTS".p(),
+        ElementsKind::UINT8_ELEMENTS => c"UINT8ELEMENTS".p(),
+        ElementsKind::INT8_ELEMENTS => c"INT8ELEMENTS".p(),
+        ElementsKind::UINT16_ELEMENTS => c"UINT16ELEMENTS".p(),
+        ElementsKind::INT16_ELEMENTS => c"INT16ELEMENTS".p(),
+        ElementsKind::UINT32_ELEMENTS => c"UINT32ELEMENTS".p(),
+        ElementsKind::INT32_ELEMENTS => c"INT32ELEMENTS".p(),
+        ElementsKind::BIGUINT64_ELEMENTS => c"BIGUINT64ELEMENTS".p(),
+        ElementsKind::BIGINT64_ELEMENTS => c"BIGINT64ELEMENTS".p(),
+        ElementsKind::UINT8_CLAMPED_ELEMENTS => c"UINT8_CLAMPEDELEMENTS".p(),
+        ElementsKind::FLOAT32_ELEMENTS => c"FLOAT32ELEMENTS".p(),
+        ElementsKind::FLOAT64_ELEMENTS => c"FLOAT64ELEMENTS".p(),
+        ElementsKind::FLOAT16_ELEMENTS => c"FLOAT16ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_UINT8_ELEMENTS => c"RAB_GSAB_UINT8ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_INT8_ELEMENTS => c"RAB_GSAB_INT8ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_UINT16_ELEMENTS => c"RAB_GSAB_UINT16ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_INT16_ELEMENTS => c"RAB_GSAB_INT16ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_UINT32_ELEMENTS => c"RAB_GSAB_UINT32ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_INT32_ELEMENTS => c"RAB_GSAB_INT32ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_BIGUINT64_ELEMENTS => c"RAB_GSAB_BIGUINT64ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_BIGINT64_ELEMENTS => c"RAB_GSAB_BIGINT64ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_UINT8_CLAMPED_ELEMENTS => c"RAB_GSAB_UINT8_CLAMPEDELEMENTS".p(),
+        ElementsKind::RAB_GSAB_FLOAT32_ELEMENTS => c"RAB_GSAB_FLOAT32ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_FLOAT64_ELEMENTS => c"RAB_GSAB_FLOAT64ELEMENTS".p(),
+        ElementsKind::RAB_GSAB_FLOAT16_ELEMENTS => c"RAB_GSAB_FLOAT16ELEMENTS".p(),
+        ElementsKind::WASM_ARRAY_ELEMENTS => c"WASM_ARRAY_ELEMENTS".p(),
+        ElementsKind::NO_ELEMENTS => c"NO_ELEMENTS".p(),
     }
 }
 
@@ -628,12 +629,12 @@ const _: () = assert!(ElementsKind::PACKED_SMI_ELEMENTS as i32 == ElementsKind::
 
 // DCHECK(sequence_number >= 0 && sequence_number < FAST_ELEMENTS_KIND_COUNT);
 pub unsafe fn get_fast_elements_kind_from_sequence_index(sequence_number: i32) -> ElementsKind {
-    *(FAST_ELEMENTS_KIND_SEQUENCE.p() as *const ElementsKind).offset(sequence_number as isize)
+    *FAST_ELEMENTS_KIND_SEQUENCE.p().cast::<ElementsKind>().offset(sequence_number as isize)
 }
 
 pub unsafe fn get_sequence_index_from_fast_elements_kind(elements_kind: ElementsKind) -> i32 {
     for i in 0..FAST_ELEMENTS_KIND_COUNT {
-        if *(FAST_ELEMENTS_KIND_SEQUENCE.p() as *const ElementsKind).offset(i as isize) == elements_kind {
+        if *FAST_ELEMENTS_KIND_SEQUENCE.p().cast::<ElementsKind>().offset(i as isize) == elements_kind {
             return i;
         }
     }
@@ -677,7 +678,7 @@ pub unsafe fn is_more_general_elements_kind_transition(from_kind: ElementsKind, 
     }
 }
 
-pub unsafe fn union_elements_kind_upto_size(a_out: *mut ElementsKind, b: ElementsKind) -> bool {
+pub unsafe fn union_elements_kind_upto_size(a_out: Ptr<ElementsKind>, b: ElementsKind) -> bool {
     // Assert that the union of two ElementKinds can be computed via std::max.
     const {
         assert!(
@@ -710,29 +711,29 @@ pub unsafe fn union_elements_kind_upto_size(a_out: *mut ElementsKind, b: Element
             | ElementsKind::HOLEY_SMI_ELEMENTS
             | ElementsKind::PACKED_ELEMENTS
             | ElementsKind::HOLEY_ELEMENTS => {
-                *a_out = b;
+                *a_out.m() = b;
                 return true;
             }
             _ => return false,
         },
         ElementsKind::HOLEY_SMI_ELEMENTS => match b {
             ElementsKind::PACKED_SMI_ELEMENTS | ElementsKind::HOLEY_SMI_ELEMENTS => {
-                *a_out = ElementsKind::HOLEY_SMI_ELEMENTS;
+                *a_out.m() = ElementsKind::HOLEY_SMI_ELEMENTS;
                 return true;
             }
             ElementsKind::PACKED_ELEMENTS | ElementsKind::HOLEY_ELEMENTS => {
-                *a_out = ElementsKind::HOLEY_ELEMENTS;
+                *a_out.m() = ElementsKind::HOLEY_ELEMENTS;
                 return true;
             }
             _ => return false,
         },
         ElementsKind::PACKED_ELEMENTS => match b {
             ElementsKind::PACKED_SMI_ELEMENTS | ElementsKind::PACKED_ELEMENTS => {
-                *a_out = ElementsKind::PACKED_ELEMENTS;
+                *a_out.m() = ElementsKind::PACKED_ELEMENTS;
                 return true;
             }
             ElementsKind::HOLEY_SMI_ELEMENTS | ElementsKind::HOLEY_ELEMENTS => {
-                *a_out = ElementsKind::HOLEY_ELEMENTS;
+                *a_out.m() = ElementsKind::HOLEY_ELEMENTS;
                 return true;
             }
             _ => return false,
@@ -742,21 +743,21 @@ pub unsafe fn union_elements_kind_upto_size(a_out: *mut ElementsKind, b: Element
             | ElementsKind::HOLEY_SMI_ELEMENTS
             | ElementsKind::PACKED_ELEMENTS
             | ElementsKind::HOLEY_ELEMENTS => {
-                *a_out = ElementsKind::HOLEY_ELEMENTS;
+                *a_out.m() = ElementsKind::HOLEY_ELEMENTS;
                 return true;
             }
             _ => return false,
         },
         ElementsKind::PACKED_DOUBLE_ELEMENTS => match b {
             ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS => {
-                *a_out = b;
+                *a_out.m() = b;
                 return true;
             }
             _ => return false,
         },
         ElementsKind::HOLEY_DOUBLE_ELEMENTS => match b {
             ElementsKind::PACKED_DOUBLE_ELEMENTS | ElementsKind::HOLEY_DOUBLE_ELEMENTS => {
-                *a_out = ElementsKind::HOLEY_DOUBLE_ELEMENTS;
+                *a_out.m() = ElementsKind::HOLEY_DOUBLE_ELEMENTS;
                 return true;
             }
             _ => return false,
@@ -766,8 +767,8 @@ pub unsafe fn union_elements_kind_upto_size(a_out: *mut ElementsKind, b: Element
     false
 }
 
-pub unsafe fn print_elements_kind(os: *mut ostream, kind: ElementsKind) -> *mut ostream {
+pub unsafe fn print_elements_kind(os: Ptr<ostream>, kind: ElementsKind) -> Ptr<ostream> {
     print_str(os, elements_kind_to_string(kind))
 }
 
-rt::forward!(*mut ostream as OpShl<ElementsKind>: op_shl(os: Self, kind: ElementsKind) -> Self = print_elements_kind);
+rt::forward!(Ptr<ostream> as OpShl<ElementsKind>: op_shl(os: Self, kind: ElementsKind) -> Self = print_elements_kind);

@@ -21,22 +21,33 @@ use crate::lib::new::launder;
 use crate::lib::string::string;
 use crate::lib::string_view::string_view;
 use crate::lib::type_traits::false_type;
-use crate::lib::utility::pair;
+use crate::lib::utility::{PairRawHashSetIteratorBool_3, pair};
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::container_memory::IS_LAYOUT_COMPATIBLE_VALUE;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetStringView;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetStringView};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement, HashElement, HashKeyBinding, HashKeyBinding_2, HashKeyNode, HashKeyScope, map_slot_policy,
-    map_slot_type,
+    EqualElement, HashKeyBinding, HashKeyNode, HashKeyScope, map_slot_policy, map_slot_type,
+    type_erased_apply_to_slot_fn,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEqHash, StringEq, StringHash};
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{EmplaceDecomposable, raw_hash_set_2};
+use rt::{Place as _, Ptr, Text as _};
 
-impl map_slot_policy<*const Node, *mut Node> {
+/// A helper function for implementing apply() in set policies.
+pub unsafe fn decompose_value(
+    f: Ptr<EmplaceDecomposable<raw_hash_set_2<FlatHashSetPolicy<Ptr<Binding>>>>>,
+    arg: Ptr<Ptr<Binding>>,
+) -> PairRawHashSetIteratorBool_3 {
+    let key = arg;
+    f.call_binding(key, arg)
+}
+
+impl map_slot_policy<Ptr<Node>, Ptr<Node>> {
     #[inline]
     pub unsafe fn transfer_node(
-        alloc_: *mut allocator<pair<*const Node, *mut Node>>,
-        new_slot: *mut map_slot_type<*const Node, *mut Node>,
-        old_slot: *mut map_slot_type<*const Node, *mut Node>,
+        alloc_: Ptr<allocator<pair<Ptr<Node>, Ptr<Node>>>>,
+        new_slot: Ptr<map_slot_type<Ptr<Node>, Ptr<Node>>>,
+        old_slot: Ptr<map_slot_type<Ptr<Node>, Ptr<Node>>>,
     ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
@@ -48,35 +59,43 @@ impl map_slot_policy<*const Node, *mut Node> {
         if is_relocatable.to_value_type::<true>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             memcpy(
-                launder(&raw mut (*new_slot).value) as *mut rt::c_void,
-                &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<pair<*const Node, *mut Node>>(),
+                launder(new_slot.value.p()).raw() as *mut rt::c_void,
+                old_slot.value.p().raw() as *const rt::c_void,
+                size_of::<pair<Ptr<Node>, Ptr<Node>>>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<*const Node, *mut Node>>>::construct_with_arg_ref(
-                *alloc_,
-                (*new_slot).mutable_value(),
-                *(*old_slot).mutable_value(),
-            );
+            allocator_traits::<allocator<pair<Ptr<Node>, Ptr<Node>>>>::construct_with_arg::<
+                pair<Ptr<Node>, Ptr<Node>>,
+                pair<Ptr<Node>, Ptr<Node>>,
+                _,
+                _,
+                0,
+                0,
+                false,
+            >(*alloc_, new_slot.mutable_value(), *old_slot.mutable_value());
         } else {
-            allocator_traits::<allocator<pair<*const Node, *mut Node>>>::construct_with_arg_ref(
-                *alloc_,
-                &raw mut (*new_slot).value,
-                (*old_slot).value,
-            );
+            allocator_traits::<allocator<pair<Ptr<Node>, Ptr<Node>>>>::construct_with_arg::<
+                _,
+                pair<Ptr<Node>, Ptr<Node>>,
+                _,
+                _,
+                0,
+                0,
+                false,
+            >(*alloc_, new_slot.value.p(), old_slot.value);
         }
         is_relocatable
     }
 }
 
-impl map_slot_policy<*mut Scope, FlatHashSetStringView> {
+impl map_slot_policy<Ptr<Scope>, FlatHashSetStringView> {
     #[inline]
     pub unsafe fn transfer_scope(
-        alloc_: *mut allocator<pair<*mut Scope, FlatHashSetStringView>>,
-        new_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
-        old_slot: *mut map_slot_type<*mut Scope, FlatHashSetStringView>,
+        alloc_: Ptr<allocator<pair<Ptr<Scope>, FlatHashSetStringView>>>,
+        new_slot: Ptr<map_slot_type<Ptr<Scope>, FlatHashSetStringView>>,
+        old_slot: Ptr<map_slot_type<Ptr<Scope>, FlatHashSetStringView>>,
     ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
@@ -88,40 +107,44 @@ impl map_slot_policy<*mut Scope, FlatHashSetStringView> {
         if is_relocatable.to_value_type::<false>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             memcpy(
-                launder(&raw mut (*new_slot).value) as *mut rt::c_void,
-                &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<pair<*mut Scope, FlatHashSetStringView>>(),
+                launder(new_slot.value.p()).raw() as *mut rt::c_void,
+                old_slot.value.p().raw() as *const rt::c_void,
+                size_of::<pair<Ptr<Scope>, FlatHashSetStringView>>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::construct_with_arg::<
-                pair<*mut Scope, FlatHashSetStringView>,
-                *mut pair<*mut Scope, FlatHashSetStringView>,
-                string_view,
-                true,
-                StringHash,
-                StringEq,
+            allocator_traits::<allocator<pair<Ptr<Scope>, FlatHashSetStringView>>>::construct_with_arg::<
+                pair<Ptr<Scope>, FlatHashSetStringView>,
+                pair<Ptr<Scope>, FlatHashSetStringView>,
+                _,
+                Ptr<pair<Ptr<Scope>, FlatHashSetStringView>>,
+                0,
+                0,
                 false,
-            >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
+            >(*alloc_, new_slot.mutable_value(), old_slot.mutable_value());
         } else {
-            allocator_traits::construct_with_arg::<_, _, string_view, true, StringHash, StringEq, false>(
-                *alloc_,
-                &raw mut (*new_slot).value,
-                &raw mut (*old_slot).value,
-            );
+            allocator_traits::<allocator<pair<Ptr<Scope>, FlatHashSetStringView>>>::construct_with_arg::<
+                _,
+                pair<Ptr<Scope>, FlatHashSetStringView>,
+                _,
+                _,
+                0,
+                0,
+                false,
+            >(*alloc_, new_slot.value.p(), old_slot.value.p());
         }
-        Self::destroy::<16>(alloc_, old_slot);
+        Self::destroy::<pair<Ptr<Scope>, FlatHashSetStringView>>(alloc_, old_slot);
         is_relocatable
     }
 }
 
-impl map_slot_policy<string_view, *mut Binding> {
+impl map_slot_policy<string_view, Ptr<Binding>> {
     #[inline]
     pub unsafe fn transfer_string_view(
-        alloc_: *mut allocator<pair<string_view, *mut Binding>>,
-        new_slot: *mut map_slot_type<string_view, *mut Binding>,
-        old_slot: *mut map_slot_type<string_view, *mut Binding>,
+        alloc_: Ptr<allocator<pair<string_view, Ptr<Binding>>>>,
+        new_slot: Ptr<map_slot_type<string_view, Ptr<Binding>>>,
+        old_slot: Ptr<map_slot_type<string_view, Ptr<Binding>>>,
     ) -> false_type {
         // This should really just be
         // typename absl::is_trivially_relocatable<value_type>::type()
@@ -133,118 +156,98 @@ impl map_slot_policy<string_view, *mut Binding> {
         if is_relocatable.to_value_type::<true>() {
             // TODO(b/247130232,b/251814870): remove casts after fixing warnings.
             memcpy(
-                launder(&raw mut (*new_slot).value) as *mut rt::c_void,
-                &raw mut (*old_slot).value as *const rt::c_void,
-                size_of::<pair<string_view, *mut Binding>>(),
+                launder(new_slot.value.p()).raw() as *mut rt::c_void,
+                old_slot.value.p().raw() as *const rt::c_void,
+                size_of::<pair<string_view, Ptr<Binding>>>(),
             );
             return is_relocatable;
         }
         if IS_LAYOUT_COMPATIBLE_VALUE {
-            allocator_traits::<allocator<pair<string_view, *mut Binding>>>::construct_with_arg_ref_2::<
-                pair<string_view, *mut Binding>,
+            allocator_traits::<allocator<pair<string_view, Ptr<Binding>>>>::construct_with_arg::<
+                pair<string_view, Ptr<Binding>>,
+                pair<string_view, Ptr<Binding>>,
                 _,
-            >(*alloc_, (*new_slot).mutable_value(), (*old_slot).mutable_value());
+                Ptr<pair<string_view, Ptr<Binding>>>,
+                0,
+                0,
+                false,
+            >(*alloc_, new_slot.mutable_value(), old_slot.mutable_value());
         } else {
-            allocator_traits::<allocator<pair<string_view, *mut Binding>>>::construct_with_arg_ref_2(
-                *alloc_,
-                &raw mut (*new_slot).value,
-                &raw mut (*old_slot).value,
-            );
+            allocator_traits::<allocator<pair<string_view, Ptr<Binding>>>>::construct_with_arg::<
+                _,
+                pair<string_view, Ptr<Binding>>,
+                _,
+                _,
+                0,
+                0,
+                false,
+            >(*alloc_, new_slot.value.p(), old_slot.value.p());
         }
         is_relocatable
     }
 }
 
 impl HashKeyBinding {
-    /// Static version of the above to pass to type erased functions.
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_binding(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
+
+    pub unsafe fn get_hash_plain_binding_2(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyNode {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
-}
-
-impl HashKeyBinding_2 {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_node(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
 impl HashKeyScope {
-    #[inline]
-    pub unsafe fn get_hash(data: *mut rt::c_void, seed: usize) -> usize { Self::call(data as *const Self, seed) }
+    pub unsafe fn get_hash_plain_scope(p0: *mut rt::c_void, p1: usize) -> usize { Self::get_hash(Ptr::new(p0), p1) }
 }
 
-impl EqualElement<string, StringEq, *const string> {
+impl EqualElement<string, StringEq, Ptr<string>> {
     #[inline]
-    pub unsafe fn call_string_view_ref(this: *const Self, lhs: string_view, p2: *mut string_view) -> bool {
-        return StringEq { _empty: 0 }.call(lhs, string::to_basic_string_view((*this).rhs));
+    pub unsafe fn call_string_view_ref(&self, lhs: string_view, p2: Ptr<string_view>) -> bool {
+        return StringEq { _empty: 0 }.call(lhs, self.rhs.to_basic_string_view());
     }
 }
 
 impl EqualElement<string_view, StringEq> {
     #[inline]
-    pub unsafe fn call_string_view(self, lhs: string_view, p2: *const string_view, p3: *mut *mut Binding) -> bool {
+    pub unsafe fn call_string_view(self, lhs: string_view, p2: Ptr<string_view>, p3: Ptr<Ptr<Binding>>) -> bool {
         return StringEq { _empty: 0 }.call(lhs, self.rhs);
     }
 
     #[inline]
-    pub unsafe fn call_string_view_ref(self, lhs: string_view, p2: *mut string_view) -> bool {
+    pub unsafe fn call_string_view_ref(self, lhs: string_view, p2: Ptr<string_view>) -> bool {
         return StringEq { _empty: 0 }.call(lhs, self.rhs);
     }
 }
 
-/// Type erased function to apply `Fn` to data inside of the `slot`.
-/// The data is expected to have type `T`.
-pub unsafe fn type_erased_apply_to_slot_fn_binding(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_binding(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*const Binding>;
-    HashElement::<HashEqHash<*const Binding>, true, 0>::call::<*const Binding, _>(
-        &HashElement::<HashEqHash<*const Binding>, true, 0>::new(*f, seed),
-        *(slot as *const *const Binding),
-    )
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Binding>>, Ptr<Binding>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_node(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const HashEqHash<*const Node>;
-    HashElement::<HashEqHash<*const Node>, true, 0>::call::<*const Node, _>(
-        &HashElement::<HashEqHash<*const Node>, true, 0>::new(*f, seed),
-        *(slot as *const *const Node),
-    )
+pub unsafe fn type_erased_apply_to_slot_fn_plain_node(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Node>>, Ptr<Node>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_binding_2(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_binding_2(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const HashEqHash<*mut Binding>;
-    HashElement::<HashEqHash<*mut Binding>, true, 0>::call::<*mut Binding, _>(
-        &HashElement::<HashEqHash<*mut Binding>, true, 0>::new(*f, seed),
-        *(slot as *const *mut Binding),
-    )
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Binding>>, Ptr<Binding>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_scope(fn_: *const rt::c_void, slot: *mut rt::c_void, seed: usize) -> usize {
-    let f = fn_ as *const HashEqHash<*mut Scope>;
-    HashElement::<HashEqHash<*mut Scope>, true, 0>::call::<*mut Scope, _>(
-        &HashElement::<HashEqHash<*mut Scope>, true, 0>::new(*f, seed),
-        *(slot as *const *mut Scope),
-    )
+pub unsafe fn type_erased_apply_to_slot_fn_plain_scope(p0: *const rt::c_void, p1: *mut rt::c_void, p2: usize) -> usize {
+    type_erased_apply_to_slot_fn::<HashEqHash<Ptr<Scope>>, Ptr<Scope>, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }
 
-pub unsafe fn type_erased_apply_to_slot_fn_string_view(
-    fn_: *const rt::c_void,
-    slot: *mut rt::c_void,
-    seed: usize,
+pub unsafe fn type_erased_apply_to_slot_fn_plain_string_view(
+    p0: *const rt::c_void,
+    p1: *mut rt::c_void,
+    p2: usize,
 ) -> usize {
-    let f = fn_ as *const StringHash;
-    HashElement::<StringHash, true, 0>::call(
-        &HashElement::<StringHash, true, 0>::new(*f, seed),
-        *(slot as *const string_view),
-    )
+    type_erased_apply_to_slot_fn::<StringHash, string_view, true, 0>(Ptr::new(p0), Ptr::new(p1), p2)
 }

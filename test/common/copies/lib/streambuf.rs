@@ -12,23 +12,26 @@
 use crate::lib::streambuf::{StreambufVtable, streambuf};
 use crate::lib::string::CharTraitsI8;
 use crate::lib::utility::{__make_scope_guard, __scope_guard};
+use rt::{Place as _, Ptr, Text as _};
 
 impl streambuf {
     /// 27.6.2.2.4 Putback:
     #[inline]
-    pub unsafe fn sputbackc(this: *mut Self, __c: i8) -> i32 {
-        let mut guard = rt::room!(__scope_guard<SputbackcClosure>);
-        __make_scope_guard(&raw mut guard, SputbackcClosure { this_: this });
-        if Self::eback(this) == Self::gptr(this) || !CharTraitsI8::eq_2(__c, *Self::gptr(this).sub(1)) {
-            return ((**(this as *const *const StreambufVtable)).pbackfail)(this, CharTraitsI8::to_int_type_2(__c));
+    pub unsafe fn sputbackc(&self, __c: i8) -> i32 {
+        rt::local!(__scope_guard<SputbackcClosure>, mut guard = __make_scope_guard::<SputbackcClosure>(SputbackcClosure { this_: self.p() }));
+        if self.eback() == self.gptr() || !CharTraitsI8::eq_2(__c, *self.gptr().sub(1)) {
+            return ((*self.p().cast::<Ptr<StreambufVtable>>()).pbackfail)(
+                self.p().raw(),
+                CharTraitsI8::to_int_type_2(__c),
+            );
         }
-        Self::gbump(this, -1);
-        CharTraitsI8::to_int_type_2(*Self::gptr(this))
+        self.gbump(-1);
+        CharTraitsI8::to_int_type_2(*self.gptr())
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SputbackcClosure {
-    pub this_: *mut streambuf,
+    pub this_: Ptr<streambuf>,
 }

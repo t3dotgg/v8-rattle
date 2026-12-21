@@ -22,13 +22,14 @@ use crate::lib::absl::strings::str_cat::AlphaNum;
 use crate::lib::absl::strings::string_view::null_safe_string_view;
 use crate::lib::absl::strings::strip::consume_prefix;
 use crate::lib::absl::types::source_location::{PrivateTag, SourceLocation};
-use crate::lib::atomic::{AtomicBaseFn_3, AtomicPtr, MEMORY_ORDER_RELAXED};
-use crate::lib::optional::{NULLOPT, __optional_storage_base, optional};
+use crate::lib::atomic::{AtomicPtr, MEMORY_ORDER_RELAXED};
+use crate::lib::optional::{NULLOPT, optional_3};
 use crate::lib::string::string;
 use crate::lib::string_view::{eq, string_view};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::invalid_argument_error;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
+use rt::{Place as _, Ptr, Text as _};
 
 pub static SANITIZER_ERROR_SUMMARY_CALLBACK: rt::Global<AtomicPtr<Option<unsafe fn(*const i8, usize)>>> =
     rt::Global::zeroed();
@@ -36,50 +37,50 @@ pub static SANITIZER_ERROR_SUMMARY_CALLBACK: rt::Global<AtomicPtr<Option<unsafe 
 pub unsafe fn maybe_extract_tsan_crash_type(
     sanitizer_name: string_view,
     error_summary: string_view,
-) -> optional<string_view> {
+) -> optional_3<string_view> {
     if !eq(sanitizer_name, string_view::of(c"ThreadSanitizer")) {
-        return optional::from_nullopt_t(NULLOPT);
+        return optional_3::from_nullopt_t(NULLOPT);
     }
     if starts_with(error_summary, string_view::of(c"data race"))
         || starts_with(error_summary, string_view::of(c"race on"))
         || starts_with(error_summary, string_view::of(c"Swift access race"))
     {
-        return optional::from_value_i8(rt::literal(b"data-race\0"));
+        return optional_3::from_value_i8::<10>(Ptr::new(rt::literal(b"data-race\0")));
     }
     if starts_with(error_summary, string_view::of(c"destroy of a locked mutex")) {
-        return optional::from_value_i8(rt::literal(b"destroy-locked-mutex\0"));
+        return optional_3::from_value_i8::<21>(Ptr::new(rt::literal(b"destroy-locked-mutex\0")));
     }
     if starts_with(error_summary, string_view::of(c"double lock of a mutex")) {
-        return optional::from_value_i8(rt::literal(b"double-lock-of-mutex\0"));
+        return optional_3::from_value_i8::<21>(Ptr::new(rt::literal(b"double-lock-of-mutex\0")));
     }
     if starts_with(error_summary, string_view::of(c"lock-order-inversion")) {
-        return optional::from_value_i8(rt::literal(b"lock-order-inversion\0"));
+        return optional_3::from_value_i8::<21>(Ptr::new(rt::literal(b"lock-order-inversion\0")));
     }
     if starts_with(error_summary, string_view::of(c"mutex held in the wrong context")) {
-        return optional::from_value_i8(rt::literal(b"mutex-held-in-wrong-context\0"));
+        return optional_3::from_value_i8::<28>(Ptr::new(rt::literal(b"mutex-held-in-wrong-context\0")));
     }
     if starts_with(error_summary, string_view::of(c"read lock of a write locked mutex")) {
-        return optional::from_value_i8(rt::literal(b"read-lock-of-write-locked-mutex\0"));
+        return optional_3::from_value_i8::<32>(Ptr::new(rt::literal(b"read-lock-of-write-locked-mutex\0")));
     }
     if starts_with(error_summary, string_view::of(c"read unlock of a write locked mutex")) {
-        return optional::from_value_i8(rt::literal(b"read-unlock-of-write-locked-mutex\0"));
+        return optional_3::from_value_i8::<34>(Ptr::new(rt::literal(b"read-unlock-of-write-locked-mutex\0")));
     }
     if starts_with(error_summary, string_view::of(c"signal handler spoils errno")) {
-        return optional::from_value_i8(rt::literal(b"signal-handler-spoils-errno\0"));
+        return optional_3::from_value_i8::<28>(Ptr::new(rt::literal(b"signal-handler-spoils-errno\0")));
     }
     if starts_with(error_summary, string_view::of(c"signal-unsafe call")) {
-        return optional::from_value_i8(rt::literal(b"signal-unsafe-call-inside-of-a-signal\0"));
+        return optional_3::from_value_i8::<38>(Ptr::new(rt::literal(b"signal-unsafe-call-inside-of-a-signal\0")));
     }
     if starts_with(error_summary, string_view::of(c"thread leak")) {
-        return optional::from_value_i8(rt::literal(b"thread-leak\0"));
+        return optional_3::from_value_i8::<12>(Ptr::new(rt::literal(b"thread-leak\0")));
     }
     if starts_with(error_summary, string_view::of(c"unlock of an unlocked mutex")) {
-        return optional::from_value_i8(rt::literal(b"unlock-unlocked-mutex\0"));
+        return optional_3::from_value_i8::<22>(Ptr::new(rt::literal(b"unlock-unlocked-mutex\0")));
     }
     if starts_with(error_summary, string_view::of(c"use of an invalid mutex")) {
-        return optional::from_value_i8(rt::literal(b"use-invalid-mutex\0"));
+        return optional_3::from_value_i8::<18>(Ptr::new(rt::literal(b"use-invalid-mutex\0")));
     }
-    optional::from_nullopt_t(NULLOPT)
+    optional_3::from_nullopt_t(NULLOPT)
 }
 
 /// Parses the crash type from the sanitizer error summary.
@@ -89,97 +90,74 @@ pub unsafe fn maybe_extract_tsan_crash_type(
 /// The returned `absl::string_view` points either to a static string literal or
 /// into `error_summary`, and remains valid for as long as `error_summary` is
 /// valid.
-pub unsafe fn parse_crash_type_from_sanitizer_summary(ret: *mut StatusOr<string_view>, mut error_summary: string_view) {
-    if !consume_prefix(&raw mut error_summary, string_view::of(c"SUMMARY: ")) {
+pub unsafe fn parse_crash_type_from_sanitizer_summary(ret: Ptr<StatusOr<string_view>>, mut error_summary: string_view) {
+    if !consume_prefix(error_summary.p(), string_view::of(c"SUMMARY: ")) {
         {
-            let mut t = rt::room!(AlphaNum);
-            let mut t_3 = rt::room!(AlphaNum);
+            let mut t = AlphaNum::new(c"No `SUMMARY: ` prefix in sanitizer error summary: ".p());
+            let mut t_3 = AlphaNum::from_string_view(error_summary);
             rt::temp!(t_2, string);
-            rt::temp!(t_4, Status);
-            invalid_argument_error(
-                t_4.p(),
-                {
-                    str_cat(
-                        t_2.p(),
-                        {
-                            t = AlphaNum::new(c"No `SUMMARY: ` prefix in sanitizer error summary: ".as_ptr());
-                            &raw const t
-                        },
-                        {
-                            t_3 = AlphaNum::from_string_view(error_summary);
-                            &raw const t_3
-                        },
-                    );
-                    t_2.live()
-                },
-                SourceLocation::current(
-                    rt::zeroed!(PrivateTag),
-                    86,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
-                ),
+            str_cat(t_2.p().raw(), t.p().raw(), t_3.p().raw());
+            rt::object!(
+                Status,
+                t_4 = invalid_argument_error(
+                    t_2.live(),
+                    SourceLocation::current(
+                        rt::zeroed!(PrivateTag),
+                        86,
+                        c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".p()
+                    )
+                )
             );
-            StatusOr::construct_from_status(ret, t_4.live());
+            ret.construct_from_status(t_4);
         }
         return;
     }
-    let colon_pos = error_summary.find_str_2(c": ".as_ptr(), 0);
+    let colon_pos = error_summary.find_str_2(c": ".p(), 0);
     if colon_pos == usize::MAX {
         {
-            let mut t = rt::room!(AlphaNum);
-            let mut t_2 = rt::room!(AlphaNum);
+            let mut t = AlphaNum::new(c"No `: ` following the sanitizer name in sanitizer error summary: ".p());
+            let mut t_2 = AlphaNum::from_string_view(error_summary);
             rt::temp!(t_3, string);
-            rt::temp!(t_4, Status);
-            invalid_argument_error(
-                t_4.p(),
-                {
-                    str_cat(
-                        t_3.p(),
-                        {
-                            t = AlphaNum::new(
-                                c"No `: ` following the sanitizer name in sanitizer error summary: ".as_ptr(),
-                            );
-                            &raw const t
-                        },
-                        {
-                            t_2 = AlphaNum::from_string_view(error_summary);
-                            &raw const t_2
-                        },
-                    );
-                    t_3.live()
-                },
-                SourceLocation::current(
-                    rt::zeroed!(PrivateTag),
-                    91,
-                    c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
-                ),
+            str_cat(t_3.p().raw(), t.p().raw(), t_2.p().raw());
+            rt::object!(
+                Status,
+                t_4 = invalid_argument_error(
+                    t_3.live(),
+                    SourceLocation::current(
+                        rt::zeroed!(PrivateTag),
+                        91,
+                        c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".p()
+                    )
+                )
             );
-            StatusOr::construct_from_status(ret, t_4.live());
+            ret.construct_from_status(t_4);
         }
         return;
     }
     let sanitizer_name = error_summary.substr_i8(0, colon_pos);
-    string_view::remove_prefix(&raw mut error_summary, colon_pos.wrapping_add(2));
+    error_summary.remove_prefix(colon_pos.wrapping_add(2));
     // Explicitly handle summaries like:
     // SUMMARY: AddressSanitizer: 1000 byte(s) leaked in 1000 allocation(s).
-    if error_summary.find_str_2(c"byte(s) leaked".as_ptr(), 0) != usize::MAX {
-        StatusOr::construct_from_value_2::<*const [i8; 12], _>(ret, rt::literal(b"memory-leak\0"));
+    if error_summary.find_str_2(c"byte(s) leaked".p(), 0) != usize::MAX {
+        ret.construct_from_value_i8(Ptr::new(rt::literal(b"memory-leak\0")));
         return;
     }
-    let mut tsan_crash_type = maybe_extract_tsan_crash_type(sanitizer_name, error_summary);
-    if __optional_storage_base::has_value_2(&raw const tsan_crash_type.base.base.base.base.base) {
-        StatusOr::construct_from_value_3(ret, *optional::deref_mut_2(&raw mut tsan_crash_type));
+    let tsan_crash_type = maybe_extract_tsan_crash_type(sanitizer_name, error_summary);
+    if tsan_crash_type.base.has_value_2() {
+        ret.construct_from_value_string_view(*tsan_crash_type.deref_mut());
         return;
     }
     let space_pos = error_summary.find_i8(b' ' as i8, 0);
-    StatusOr::construct_from_value_3(ret, error_summary.substr_i8(0, space_pos));
+    ret.construct_from_value_3(error_summary.substr_i8(0, space_pos));
 }
 
 #[unsafe(export_name = "__sanitizer_report_error_summary")]
-pub unsafe extern "C" fn __sanitizer_report_error_summary_c(p0: *const i8) { __sanitizer_report_error_summary(p0) }
+pub unsafe extern "C" fn __sanitizer_report_error_summary_c(p0: *const i8) {
+    __sanitizer_report_error_summary(Ptr::new(p0))
+}
 
-pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
-    let callback =
-        AtomicBaseFn_3::load(SANITIZER_ERROR_SUMMARY_CALLBACK.p() as *const AtomicBaseFn_3, MEMORY_ORDER_RELAXED);
+pub unsafe fn __sanitizer_report_error_summary(error_summary: Ptr<i8>) {
+    let callback = SANITIZER_ERROR_SUMMARY_CALLBACK.p().load(MEMORY_ORDER_RELAXED);
     if callback.is_none() {
         return;
     }
@@ -187,26 +165,25 @@ pub unsafe fn __sanitizer_report_error_summary(error_summary: *const i8) {
         StatusOr<string_view>,
         crash_type = parse_crash_type_from_sanitizer_summary(null_safe_string_view(error_summary))
     );
-    {
+    if !crash_type.ok() {
         rt::temp!(t, LogMessage);
-        if !<StatusOr<string_view>>::ok(crash_type) {
-            construct_with_file_and_error_tag(
-                t.p(),
-                c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
-                123,
-            );
-            rt::zeroed!(Voidify).and(LogMessage::shl_value_2(
-                LogMessage::shl_i8(
-                    LogMessage::internal_stream(t.live()),
-                    rt::literal(b"Failed to extract sanitizer crash type: \0"),
-                ),
-                StatusOr::status(crash_type),
-            ));
-        }
+        construct_with_file_and_error_tag(
+            t.p().raw(),
+            c"../../third_party/fuzztest/src/fuzztest/internal/sanitizer_interface.cc".as_ptr(),
+            123,
+        );
+        rt::zeroed!(Voidify).and(
+            t.live()
+                .internal_stream()
+                .shl_i8::<41>(Ptr::new(rt::literal(b"Failed to extract sanitizer crash type: \0")))
+                .shl_value_3(crash_type.status()),
+        );
     }
-    let resolved_crash_type = <StatusOr<string_view>>::value_or(crash_type, rt::literal(b"Sanitizer crash\0"));
-    rt::known(callback)(resolved_crash_type.data(), resolved_crash_type.size());
+    let resolved_crash_type = crash_type.value_or(Ptr::new(rt::literal(b"Sanitizer crash\0")));
+    rt::known(callback)(resolved_crash_type.data().raw(), resolved_crash_type.size());
 }
+
+pub unsafe fn __sanitizer_report_error_summary_plain(p0: *const i8) { __sanitizer_report_error_summary(Ptr::new(p0)) }
 
 /// Registers a callback to be invoked with the parsed crash type whenever the
 /// sanitizer runtime reports an error summary.
@@ -220,7 +197,7 @@ pub unsafe fn fuzz_test_set_sanitizer_error_summary_callback(callback: Option<un
     // Ensure the sanitizer error summary hook is retained by the linker (e.g.,
     // under -Wl,--gc-sections) whenever a callback is registered.
     let mut hook: Option<unsafe fn(*const i8)> = None;
-    rt::store_volatile(&raw mut hook, Some(__sanitizer_report_error_summary as unsafe fn(*const i8)));
-    rt::load_volatile(&raw mut hook);
-    AtomicBaseFn_3::store(SANITIZER_ERROR_SUMMARY_CALLBACK.p() as *mut AtomicBaseFn_3, callback, MEMORY_ORDER_RELAXED);
+    rt::store_volatile(hook.p(), Some(__sanitizer_report_error_summary_plain as unsafe fn(*const i8)));
+    rt::load_volatile(hook.p());
+    SANITIZER_ERROR_SUMMARY_CALLBACK.p().store(callback, MEMORY_ORDER_RELAXED);
 }

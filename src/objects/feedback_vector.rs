@@ -5,24 +5,20 @@
 //
 // From src/objects/feedback-vector-inl.h, src/objects/feedback-vector.cc, src/objects/feedback-vector.h
 
-use std::ptr;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::HEAP_OBJECT_TAG;
-use crate::lib::atomic::{AtomicBaseTrue, MEMORY_ORDER_RELAXED, __atomic_base, atomic};
-use crate::lib::functional::function_3;
-use crate::lib::optional::{OptionalMoveBaseMaybeObjectHandle, OptionalStorageBaseMaybeObjectHandle, optional, optional_2};
+use crate::lib::atomic::{MEMORY_ORDER_RELAXED, __atomic_base, atomic};
+use crate::lib::functional::function_2;
+use crate::lib::optional::{OptionalMoveBaseMaybeObjectHandle, OptionalStorageBaseMaybeObjectHandle, optional, optional_3};
 use crate::lib::ostream::{ostream, print_str};
 use crate::lib::utility::{PairMaybeObject, make_pair, pair};
-use crate::src::api::api;
-use crate::src::ast::ast_value_factory;
+use crate::src::base::small_vector;
 use crate::src::base::atomic_utils::AsAtomic32;
 use crate::src::base::bit_field::{
     BIT_FIELD_MASK_3, BIT_FIELD_SHIFT_0, BIT_FIELD_SHIFT_1, BIT_FIELD_SHIFT_12, BIT_FIELD_SHIFT_2, BIT_FIELD_SHIFT_3,
     BIT_FIELD_SHIFT_30, BIT_FIELD_SHIFT_4, BIT_FIELD_SHIFT_6, BitField, BitSetComputer,
 };
-use crate::src::base::logging::{
-    check, check_3, check_ge, check_gt_2, check_lt_2, cmp_eq_impl_i32_2, cmp_le_impl_i32, unreachable, v8_fatal,
-};
+use crate::src::base::logging::{check, check_3, check_eq_4, check_ge, check_gt_2, check_lt, unreachable, v8_fatal};
 use crate::src::base::memory::{read_unaligned_value, write_unaligned_value};
 use crate::src::base::platform::mutex::{MutexGuard, MutexGuardIf};
 use crate::src::base::small_vector::SmallVector;
@@ -30,7 +26,9 @@ use crate::src::base::strong_alias::SafeHeapObjectSize;
 use crate::src::base::vector::{Vector, vector_of};
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::code_stub_assembler::OffsetOfDataStart;
+use crate::src::codegen::compiler::Make;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
+use crate::src::common::code_memory_access::RwxMemoryWriteScope;
 use crate::src::common::globals::{
     ACQUIRE_LOAD, AcquireLoadTag, AllocationHint, AllocationType, BinaryOperationFeedbackType, CallFeedbackContent,
     CompareOperationFeedbackType, DONT_ADAPT, ForInFeedback, HeapObjectReferenceType, INT32_SIZE, IcCheckType,
@@ -39,23 +37,17 @@ use crate::src::common::globals::{
     TAGGED_SIZE, TypeOfFeedback, TypeOfFeedbackResult, TypeofMode, UINT16_SIZE, generalize_keyed_access_load_mode,
     is_strict, object_pointer_align, store_mode_is_in_bounds,
 };
-use crate::src::common::ptr_compr::MainCage;
 use crate::src::copies::base::bits::count_population_u32;
-use crate::src::copies::base::logging::{
-    cmp_eq_impl_code_kind, cmp_eq_impl_feedback_iterator_state, cmp_eq_impl_maybe_object,
-};
-use crate::src::copies::base::small_vector::INLINE_SIZE_4;
+use crate::src::copies::base::logging::cmp_eq_impl_lhs_maybe_object;
 use crate::src::execution::isolate::Isolate;
+use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::V8_FLAGS;
 use crate::src::handles::maybe_handles;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleSmallVector, DirectHandleVector, Handle, MapHandles, direct_handle_tagged, handle,
-    handle_local_heap,
+    DirectHandle, DirectHandleSmallVector, DirectHandleVector, Handle, Handle_2, MapHandles, direct_handle_tagged,
+    handle, handle_local_heap,
 };
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle, MaybeObjectDirectHandle, MaybeObjectHandle};
-use crate::src::heap::factory_base;
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::{AllocateRaw, FactoryBase, RootsTable};
 use crate::src::heap::local_heap::LocalHeap;
 use crate::src::ic::handler_configuration::{LoadHandler, LoadHandlerKind, StoreHandler};
 use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
@@ -70,9 +62,8 @@ use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::dictionary::SimpleNameDictionary;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::fixed_array::{
-    ArrayList, DEFAULT_MODE, FixedArray, Objects, TaggedArrayBase, WeakFixedArray, WeakHomomorphicFixedArray,
+    ArrayList, DEFAULT_MODE, FixedArray, TaggedArrayBase, WeakFixedArray, WeakHomomorphicFixedArray,
 };
-use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::FunctionKind;
 use crate::src::objects::heap_object::{
     AllocationWitness, HeapObject, is_allocation_site_heap_object, is_code_heap_object, is_data_handler_heap_object,
@@ -91,6 +82,7 @@ use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
 use crate::src::objects::slots::memset_tagged_slot_base;
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::InternalizedString;
 use crate::src::objects::tagged::{
     ClearedWeakValue, Tagged, TaggedHeapObject, TaggedObject, TaggedSmi, TaggedUnion, Weak, make_weak,
     make_weak_heap_object, make_weak_heap_object_reference,
@@ -105,6 +97,7 @@ use crate::src::utils::utils::FeedbackSlot;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::base::thread_id::ThreadId, src::objects::heap_object::is_internalized_string_heap_object};
 
@@ -194,121 +187,116 @@ impl FeedbackSlotKind {
 #[derive(Clone, Copy)]
 pub struct MapsAndHandlers {
     pub maps: MapHandles,
-    pub handlers: DirectHandleSmallVector<Object, 4>,
+    pub handlers: DirectHandleSmallVector<Object, 4, Handle<Object>>,
     pub handlers_reference_types: SmallVector<HeapObjectReferenceType, 4>,
 }
 
 impl MapsAndHandlers {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        SmallVector::destroy(&raw mut (*this).handlers_reference_types);
-        DirectHandleSmallVector::destroy(&raw mut (*this).handlers);
-        MapHandles::destroy(&raw mut (*this).maps);
+    pub unsafe fn destroy(&self) {
+        self.handlers_reference_types.destroy();
+        self.handlers.destroy();
+        self.maps.destroy();
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapsAndHandlersIterator {
-    pub container: *const MapsAndHandlers,
+    pub container: Ptr<MapsAndHandlers>,
     pub index: usize,
 }
 
 impl MapsAndHandlersIterator {
     #[inline]
-    pub unsafe fn ne(this: *mut Self, other: Self) -> bool { (*this).index != other.index }
+    pub unsafe fn ne(&self, other: Self) -> bool { self.index != other.index }
 
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
-        (*this).index = (*this).index.wrapping_add(1);
-        this
+    pub unsafe fn inc(&self) -> Ptr<Self> {
+        self.m().index = self.index.wrapping_add(1);
+        self.p()
     }
 
     #[inline]
     // DCHECK_NOT_NULL(container);
-    pub unsafe fn deref(self) -> pair<DirectHandle<Map>, MaybeObjectDirectHandle> {
-        MapsAndHandlers::index(self.container, self.index)
-    }
+    pub unsafe fn deref(self) -> pair<DirectHandle<Map>, MaybeObjectDirectHandle> { self.container.index(self.index) }
 
     #[inline]
-    pub unsafe fn new(container: *const MapsAndHandlers, i: usize) -> Self { Self { container, index: i } }
+    pub unsafe fn new(container: Ptr<MapsAndHandlers>, i: usize) -> Self { Self { container, index: i } }
 }
 
 impl MapsAndHandlers {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, isolate: *mut Isolate) {
-        MapHandles::construct::<_, { INLINE_SIZE_4 }>(&raw mut (*this).maps, isolate);
-        DirectHandleSmallVector::construct::<_, { INLINE_SIZE_4 }>(&raw mut (*this).handlers, isolate);
-        SmallVector::construct::<{ INLINE_SIZE_4 }>(&raw mut (*this).handlers_reference_types);
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>) {
+        self.maps.construct(isolate);
+        self.handlers.construct(isolate);
+        self.handlers_reference_types.construct();
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { MapHandles::empty(&raw const (*this).maps) }
+    pub unsafe fn empty(&self) -> bool { self.maps.empty() }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { MapHandles::size(&raw const (*this).maps) }
+    pub unsafe fn size(&self) -> usize { self.maps.size() }
 
     #[inline]
-    pub unsafe fn reserve(this: *mut Self, capacity: usize) {
-        MapHandles::reserve(&raw mut (*this).maps, capacity);
-        DirectHandleSmallVector::reserve(&raw mut (*this).handlers, capacity);
+    pub unsafe fn reserve(&self, capacity: usize) {
+        self.maps.reserve(capacity);
+        self.handlers.reserve(capacity);
     }
 
     #[inline]
-    pub unsafe fn index(this: *const Self, i: usize) -> pair<DirectHandle<Map>, MaybeObjectDirectHandle> {
-        rt::dcheck!(i < Self::size(this));
-        let handler: MaybeObjectDirectHandle = match *SmallVector::index(&raw const (*this).handlers_reference_types, i)
-        {
-            HeapObjectReferenceType::STRONG => {
-                MaybeObjectDirectHandle::with_object(*DirectHandleSmallVector::index(&raw const (*this).handlers, i))
-            }
-            HeapObjectReferenceType::WEAK => {
-                MaybeObjectDirectHandle::weak(*DirectHandleSmallVector::index(&raw const (*this).handlers, i))
-            }
+    pub unsafe fn index(&self, i: usize) -> pair<DirectHandle<Map>, MaybeObjectDirectHandle> {
+        rt::dcheck!(i < self.size());
+        let handler: MaybeObjectDirectHandle = match *self.handlers_reference_types.index(i) {
+            HeapObjectReferenceType::STRONG => MaybeObjectDirectHandle::with_object(*self.handlers.index(i)),
+            HeapObjectReferenceType::WEAK => MaybeObjectDirectHandle::weak(*self.handlers.index(i)),
         };
-        pair::with_u1(*MapHandles::index(&raw const (*this).maps, i), handler)
+        pair::with_u1(*self.maps.index(i), handler)
     }
 
     #[inline]
-    pub unsafe fn set_map(this: *mut Self, i: usize, map: DirectHandle<Map>) {
-        rt::dcheck!(i < Self::size(this));
-        *MapHandles::index_mut(&raw mut (*this).maps, i) = map;
+    pub unsafe fn set_map(&self, i: usize, map: DirectHandle<Map>) {
+        rt::dcheck!(i < self.size());
+        *self.maps.index_mut(i).m() = map;
     }
 
     #[inline]
-    pub unsafe fn set_handler(this: *mut Self, i: usize, handler: MaybeObjectDirectHandle) {
-        rt::dcheck!(i < Self::size(this));
-        *DirectHandleSmallVector::index_mut(&raw mut (*this).handlers, i) =
-            if handler.is_null() { DirectHandle::<Object>::new() } else { handler.object() };
-        *SmallVector::index_mut(&raw mut (*this).handlers_reference_types, i) = handler.reference_type();
+    pub unsafe fn set_handler(&self, i: usize, handler: MaybeObjectDirectHandle) {
+        rt::dcheck!(i < self.size());
+        *self.handlers.index_mut(i).m() =
+            if handler.is_null() { DirectHandle::<Object, Handle<Object>>::new() } else { handler.object() };
+        *self.handlers_reference_types.index_mut(i).m() = handler.reference_type();
     }
 
     #[inline]
-    pub unsafe fn emplace_back(this: *mut Self, map: DirectHandle<Map>, handler: MaybeObjectDirectHandle) {
-        MapHandles::push_back(&raw mut (*this).maps, map);
-        DirectHandleSmallVector::push_back(
-            &raw mut (*this).handlers,
-            if handler.is_null() { DirectHandle::<Object>::new() } else { handler.object() },
-        );
-        SmallVector::push_back(&raw mut (*this).handlers_reference_types, handler.reference_type());
+    pub unsafe fn emplace_back(&self, map: DirectHandle<Map>, handler: MaybeObjectDirectHandle) {
+        self.maps.push_back(map);
+        self.handlers.push_back(if handler.is_null() {
+            DirectHandle::<Object, Handle<Object>>::new()
+        } else {
+            handler.object()
+        });
+        self.handlers_reference_types.push_back(handler.reference_type());
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> MapsAndHandlersIterator { MapsAndHandlersIterator::new(this, 0) }
+    pub unsafe fn begin(&self) -> MapsAndHandlersIterator { MapsAndHandlersIterator::new(self.p(), 0) }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> MapsAndHandlersIterator {
-        MapsAndHandlersIterator::new(this, Self::size(this))
-    }
+    pub unsafe fn end(&self) -> MapsAndHandlersIterator { MapsAndHandlersIterator::new(self.p(), self.size()) }
 
     #[inline]
-    pub unsafe fn maps(this: *mut Self) -> Vector<DirectHandle<Map>> { vector_of(&raw mut (*this).maps) }
+    pub unsafe fn maps(&self) -> Vector<DirectHandle<Map>> { vector_of(self.maps.p()) }
 }
 
 impl rt::Destroy for MapsAndHandlers {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MapsAndHandlers) { MapsAndHandlers::destroy(this) }
+    unsafe fn destroy(this: *mut MapsAndHandlers) { MapsAndHandlers::destroy(&*this) }
 }
+
+#[inline]
+pub unsafe fn is_call_ic_kind(kind: FeedbackSlotKind) -> bool { matches!(kind, FeedbackSlotKind::Call) }
 
 #[inline]
 pub unsafe fn is_load_ic_kind(kind: FeedbackSlotKind) -> bool { matches!(kind, FeedbackSlotKind::LoadProperty) }
@@ -371,6 +359,8 @@ pub struct ClosureFeedbackCellArray {
     pub flexible_array_member_data: [TaggedMember<FeedbackCell>; 0],
 }
 
+rt::derives!(ClosureFeedbackCellArray, base: TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>);
+
 impl ClosureFeedbackCellArray {
     pub const MAP_ROOT_INDEX: RootIndex = RootIndex::ClosureFeedbackCellArrayMap;
 
@@ -378,33 +368,31 @@ impl ClosureFeedbackCellArray {
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn objects(this: *const Self) -> *const [TaggedMember<FeedbackCell>; 0] {
-        &raw const (*this).flexible_array_member_data
-    }
+    pub unsafe fn objects(&self) -> Ptr<[TaggedMember<FeedbackCell>; 0]> { self.flexible_array_member_data.p() }
 
     #[inline]
-    pub unsafe fn objects_mut(this: *mut Self) -> *mut [TaggedMember<FeedbackCell>; 0] {
-        &raw mut (*this).flexible_array_member_data
-    }
+    pub unsafe fn objects_mut(&self) -> Ptr<[TaggedMember<FeedbackCell>; 0]> { self.flexible_array_member_data.p() }
 }
 
 rt::forward!(ClosureFeedbackCellArray as OffsetOfDataStart: offset_of_data_start() -> i32 = Self::offset_of_data_start);
-rt::forward!(ClosureFeedbackCellArray as Objects<FeedbackCell, MainCage>: objects(this: *const Self) -> *const [TaggedMember<FeedbackCell>; 0] = Self::objects);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVector {
     pub base: HeapObject,
     pub length: i32,
-    pub invocation_count: atomic<i32, AtomicBaseTrue<i32>>,
-    pub invocation_count_before_stable: atomic<u8, AtomicBaseTrue<u8>>,
+    pub invocation_count: atomic<i32, __atomic_base<i32>>,
+    pub invocation_count_before_stable: atomic<u8, __atomic_base<u8>>,
     pub osr_state: OsrState,
     pub flags: FeedbackVectorFlags,
+    pub osr_entry_count: atomic<u8, __atomic_base<u8>>,
     pub shared_function_info: TaggedMember<SharedFunctionInfo>,
     pub closure_feedback_cell_array: TaggedMember<ClosureFeedbackCellArray>,
     pub parent_feedback_cell: TaggedMember<FeedbackCell>,
     pub flexible_array_member_data: [TaggedMember<MaybeObject>; 0],
 }
+
+rt::derives!(FeedbackVector, base: HeapObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -412,75 +400,77 @@ pub struct OsrState {
     pub base: BitFieldGroup<OsrState, u8>,
 }
 
+rt::derives!(OsrState, base: BitFieldGroup<OsrState, u8>);
+
 impl OsrState {
     #[inline]
-    pub unsafe fn osr_urgency(self) -> u32 {
-        self.base.get::<u32, 0, 3, 0, 0, { BitField::<u32, 0, 3, u8>::MASK_U32 }, 0>()
-    }
+    pub unsafe fn osr_urgency(self) -> u32 { self.get::<u32, 0, 3, 0, 0, { BitField::<u32, 0, 3, u8>::MASK_U32 }>() }
 
     #[inline]
     pub unsafe fn with_osr_urgency(self, value: u32) -> Self {
-        self.base.with::<_, 0, 3, 0, 0, { BitField::<u32, 0, 3, u8>::MASK_U32 }, { BitField::<u32, 0, 3, u8>::MAX }, 0>(
+        self.with::<u32, 0, 3, 0, 0, 0, { BitField::<u32, 0, 3, u8>::MASK_U32 }, { BitField::<u32, 0, 3, u8>::MAX }>(
             value,
         )
     }
 
     #[inline]
     pub unsafe fn maybe_has_turbofan_osr_code(self) -> bool {
-        self.base.get::<bool, 3, 1, 0, 0, { BitField::<bool, 3, 1, u8>::MASK_BOOL }, 0>()
+        self.get::<bool, 3, 1, 0, 0, { BitField::<bool, 3, 1, u8>::MASK_BOOL }>()
     }
 
     #[inline]
     pub unsafe fn with_maybe_has_turbofan_osr_code(self, value: bool) -> Self {
-        self.base.with::<_, 3, 1, 0, { BIT_FIELD_SHIFT_3 }, { BitField::<bool, 3, 1, u8>::MASK_BOOL }, 0, 0>(value)
+        self.with::<bool, 3, 1, 0, 0, { BIT_FIELD_SHIFT_3 }, { BitField::<bool, 3, 1, u8>::MASK_BOOL }, 0>(value)
     }
 
     #[inline]
     pub unsafe fn maybe_has_maglev_osr_code(self) -> bool {
-        self.base.get::<bool, 4, 1, 0, 0, { BitField::<bool, 4, 1, u8>::MASK_BOOL }, 0>()
+        self.get::<bool, 4, 1, 0, 0, { BitField::<bool, 4, 1, u8>::MASK_BOOL }>()
     }
 
     #[inline]
     pub unsafe fn with_maybe_has_maglev_osr_code(self, value: bool) -> Self {
-        self.base.with::<_, 4, 1, 0, { BIT_FIELD_SHIFT_4 }, { BitField::<bool, 4, 1, u8>::MASK_BOOL }, 0, 0>(value)
+        self.with::<bool, 4, 1, 0, 0, { BIT_FIELD_SHIFT_4 }, { BitField::<bool, 4, 1, u8>::MASK_BOOL }, 0>(value)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FeedbackVectorFlags {
-    pub base: BitFieldGroup<FeedbackVectorFlags, u16>,
+    pub base: BitFieldGroup<FeedbackVectorFlags, u8>,
 }
+
+rt::derives!(FeedbackVectorFlags, base: BitFieldGroup<FeedbackVectorFlags, u8>);
 
 impl FeedbackVectorFlags {
     #[inline]
     pub unsafe fn tiering_in_progress(self) -> bool {
-        self.base.get::<bool, 0, 1, 0, 0, 0, { BitField::<bool, 0, 1, u16>::MASK_BOOL }>()
+        self.get::<bool, 0, 1, 0, 0, { BitField::<bool, 0, 1, u8>::MASK_BOOL }>()
     }
 
     #[inline]
     pub unsafe fn with_tiering_in_progress(self, value: bool) -> Self {
-        self.base.with::<_, 0, 1, 0, { BIT_FIELD_SHIFT_0 }, 0, 0, { BitField::<bool, 0, 1, u16>::MASK_BOOL }>(value)
+        self.with::<bool, 0, 1, 0, 0, { BIT_FIELD_SHIFT_0 }, { BitField::<bool, 0, 1, u8>::MASK_BOOL }, 0>(value)
     }
 
     #[inline]
     pub unsafe fn osr_tiering_in_progress(self) -> bool {
-        self.base.get::<bool, 1, 1, 0, 0, 0, { BitField::<bool, 1, 1, u16>::MASK_BOOL }>()
+        self.get::<bool, 1, 1, 0, 0, { BitField::<bool, 1, 1, u8>::MASK_BOOL }>()
     }
 
     #[inline]
     pub unsafe fn with_osr_tiering_in_progress(self, value: bool) -> Self {
-        self.base.with::<_, 1, 1, 0, { BIT_FIELD_SHIFT_1 }, 0, 0, { BitField::<bool, 1, 1, u16>::MASK_BOOL }>(value)
+        self.with::<bool, 1, 1, 0, 0, { BIT_FIELD_SHIFT_1 }, { BitField::<bool, 1, 1, u8>::MASK_BOOL }, 0>(value)
     }
 
     #[inline]
     pub unsafe fn interrupt_budget_reset_by_ic_change(self) -> bool {
-        self.base.get::<bool, 2, 1, 0, 0, 0, { BitField::<bool, 2, 1, u16>::MASK_BOOL }>()
+        self.get::<bool, 2, 1, 0, 0, { BitField::<bool, 2, 1, u8>::MASK_BOOL }>()
     }
 
     #[inline]
     pub unsafe fn with_interrupt_budget_reset_by_ic_change(self, value: bool) -> Self {
-        self.base.with::<_, 2, 1, 0, { BIT_FIELD_SHIFT_2 }, 0, 0, { BitField::<bool, 2, 1, u16>::MASK_BOOL }>(value)
+        self.with::<bool, 2, 1, 0, 0, { BIT_FIELD_SHIFT_2 }, { BitField::<bool, 2, 1, u8>::MASK_BOOL }, 0>(value)
     }
 }
 
@@ -494,10 +484,10 @@ impl OsrState {
 
 impl FeedbackVectorFlags {
     #[inline]
-    pub unsafe fn from_u16(p1: u16) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
+    pub unsafe fn from_u8(p1: u8) -> Self { Self { base: BitFieldGroup::from_value(p1) } }
 
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u16>::new() } }
+    pub unsafe fn new() -> Self { Self { base: BitFieldGroup::<Self, u8>::new() } }
 }
 
 impl FeedbackVector {
@@ -512,33 +502,33 @@ impl FeedbackVector {
 
     /// Clears the vector slots. Return true if feedback has changed.
     #[inline]
-    pub unsafe fn clear_slots(this: *mut Self, isolate: *mut Isolate) -> bool {
-        Self::clear_slots_with_behavior(this, isolate, ClearBehavior::Default)
+    pub unsafe fn clear_slots(&self, isolate: Ptr<Isolate>) -> bool {
+        self.clear_slots_with_behavior(isolate, ClearBehavior::Default)
     }
 
     /// As above, but clears *all* slots - even those that we usually keep (e.g.:
     /// BinaryOp feedback).
     #[inline]
-    pub unsafe fn clear_all_slots_for_testing(this: *mut Self, isolate: *mut Isolate) -> bool {
-        Self::clear_slots_with_behavior(this, isolate, ClearBehavior::ClearAll)
+    pub unsafe fn clear_all_slots_for_testing(&self, isolate: Ptr<Isolate>) -> bool {
+        self.clear_slots_with_behavior(isolate, ClearBehavior::ClearAll)
     }
 
     #[inline]
     pub unsafe fn offset_of_data_start() -> i32 { offset_of!(Self, flexible_array_member_data) as i32 }
 
     #[inline]
-    pub unsafe fn raw_feedback_slots(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
-        &raw const (*this).flexible_array_member_data
+    pub unsafe fn raw_feedback_slots(&self) -> Ptr<[TaggedMember<MaybeObject>; 0]> {
+        self.flexible_array_member_data.p()
     }
 
     #[inline]
-    pub unsafe fn raw_feedback_slots_mut(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
-        &raw mut (*this).flexible_array_member_data
+    pub unsafe fn raw_feedback_slots_mut(&self) -> Ptr<[TaggedMember<MaybeObject>; 0]> {
+        self.flexible_array_member_data.p()
     }
 }
 
 rt::forward!(OsrState as New<u8>: new(p1: u8) -> Self = Self::from_u8);
-rt::forward!(FeedbackVectorFlags as New<u16>: new(p1: u16) -> Self = Self::from_u16);
+rt::forward!(FeedbackVectorFlags as New<u8>: new(p1: u8) -> Self = Self::from_u8);
 
 impl FeedbackVector {
     pub const HEADER_SIZE: i32 = offset_of!(Self, flexible_array_member_data) as i32;
@@ -554,7 +544,7 @@ impl FeedbackVector {
     #[inline]
     pub unsafe fn size_for(length: i32) -> i32 {
         check_ge!(length, 0, c"length >= 0");
-        let _cmp = cmp_le_impl_i32(length, Self::MAX_LENGTH);
+        let _cmp = length <= Self::MAX_LENGTH;
         rt::check!(_cmp, v8_fatal, c"length <= kMaxLength");
         Self::offset_of_data_start().wrapping_add(length.wrapping_mul(TAGGED_SIZE))
     }
@@ -579,166 +569,140 @@ const _: () = assert!(size_of::<FeedbackSlotKind>() == size_of::<u8>());
 
 impl FeedbackVectorSpec {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, zone: *mut Zone) {
-        (*this).slot_kinds = ZoneVector::new(zone);
-        (*this).create_closure_parameter_counts = ZoneVector::new(zone);
-        ZoneVector::reserve(&raw mut (*this).slot_kinds, 16);
+    pub unsafe fn construct(&self, zone: Ptr<Zone>) {
+        self.m().slot_kinds = ZoneVector::<FeedbackSlotKind>::new(zone);
+        self.m().create_closure_parameter_counts = ZoneVector::<u16>::new(zone);
+        self.slot_kinds.reserve(16);
     }
 
     #[inline]
-    pub unsafe fn slot_count(this: *const Self) -> i32 { ZoneVector::size(&raw const (*this).slot_kinds) as i32 }
+    pub unsafe fn slot_count(&self) -> i32 { self.slot_kinds.size() as i32 }
 
     #[inline]
-    pub unsafe fn create_closure_slot_count(this: *const Self) -> i32 {
-        ZoneVector::size(&raw const (*this).create_closure_parameter_counts) as i32
+    pub unsafe fn create_closure_slot_count(&self) -> i32 { self.create_closure_parameter_counts.size() as i32 }
+
+    #[inline]
+    pub unsafe fn add_create_closure_parameter_count(&self, parameter_count: u16) -> i32 {
+        self.create_closure_parameter_counts.push_back_copy(parameter_count.p());
+        self.create_closure_slot_count().wrapping_sub(1)
     }
 
     #[inline]
-    pub unsafe fn add_create_closure_parameter_count(this: *mut Self, parameter_count: u16) -> i32 {
-        ZoneVector::push_back_copy(&raw mut (*this).create_closure_parameter_counts, &raw const parameter_count);
-        Self::create_closure_slot_count(this).wrapping_sub(1)
+    pub unsafe fn get_create_closure_parameter_count(&self, index: i32) -> u16 {
+        *self.create_closure_parameter_counts.at(index as usize)
     }
 
     #[inline]
-    pub unsafe fn get_create_closure_parameter_count(this: *const Self, index: i32) -> u16 {
-        *ZoneVector::at(&raw const (*this).create_closure_parameter_counts, index as usize)
+    pub unsafe fn get_kind(&self, slot: FeedbackSlot) -> FeedbackSlotKind {
+        *self.slot_kinds.at(slot.to_int() as usize)
     }
 
     #[inline]
-    pub unsafe fn get_kind(this: *const Self, slot: FeedbackSlot) -> FeedbackSlotKind {
-        *ZoneVector::at(&raw const (*this).slot_kinds, slot.to_int() as usize)
+    pub unsafe fn add_call_ic_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::Call) }
+
+    #[inline]
+    pub unsafe fn add_load_ic_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::LoadProperty) }
+
+    #[inline]
+    pub unsafe fn add_load_global_ic_slot(&self, typeof_mode: TypeofMode) -> FeedbackSlot {
+        self.add_slot(if matches!(typeof_mode, TypeofMode::Inside) {
+            FeedbackSlotKind::LoadGlobalInsideTypeof
+        } else {
+            FeedbackSlotKind::LoadGlobalNotInsideTypeof
+        })
     }
 
     #[inline]
-    pub unsafe fn add_call_ic_slot(this: *mut Self) -> FeedbackSlot { Self::add_slot(this, FeedbackSlotKind::Call) }
+    pub unsafe fn add_keyed_load_ic_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::LoadKeyed) }
 
     #[inline]
-    pub unsafe fn add_load_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::LoadProperty)
-    }
+    pub unsafe fn add_keyed_has_ic_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::HasKeyed) }
 
     #[inline]
-    pub unsafe fn add_load_global_ic_slot(this: *mut Self, typeof_mode: TypeofMode) -> FeedbackSlot {
-        Self::add_slot(
-            this,
-            if matches!(typeof_mode, TypeofMode::Inside) {
-                FeedbackSlotKind::LoadGlobalInsideTypeof
-            } else {
-                FeedbackSlotKind::LoadGlobalNotInsideTypeof
-            },
-        )
-    }
-
-    #[inline]
-    pub unsafe fn add_keyed_load_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::LoadKeyed)
-    }
-
-    #[inline]
-    pub unsafe fn add_keyed_has_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::HasKeyed)
-    }
-
-    #[inline]
-    pub unsafe fn get_store_ic_slot(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlotKind {
+    pub unsafe fn get_store_ic_slot(&self, language_mode: LanguageMode) -> FeedbackSlotKind {
         const { assert!(LANGUAGE_MODE_SIZE == 2) };
         if is_strict(language_mode) { FeedbackSlotKind::SetNamedStrict } else { FeedbackSlotKind::SetNamedSloppy }
     }
 
     #[inline]
-    pub unsafe fn add_store_ic_slot(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlot {
-        Self::add_slot(this, Self::get_store_ic_slot(this, language_mode))
+    pub unsafe fn add_store_ic_slot(&self, language_mode: LanguageMode) -> FeedbackSlot {
+        self.add_slot(self.get_store_ic_slot(language_mode))
     }
 
     #[inline]
-    pub unsafe fn add_define_named_own_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::DefineNamedOwn)
+    pub unsafe fn add_define_named_own_ic_slot(&self) -> FeedbackSlot {
+        self.add_slot(FeedbackSlotKind::DefineNamedOwn)
     }
 
     /// Similar to DefinedNamedOwn, but will throw if a private field already
     /// exists.
     #[inline]
-    pub unsafe fn add_define_keyed_own_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::DefineKeyedOwn)
+    pub unsafe fn add_define_keyed_own_ic_slot(&self) -> FeedbackSlot {
+        self.add_slot(FeedbackSlotKind::DefineKeyedOwn)
     }
 
     #[inline]
-    pub unsafe fn add_store_global_ic_slot(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlot {
+    pub unsafe fn add_store_global_ic_slot(&self, language_mode: LanguageMode) -> FeedbackSlot {
         const { assert!(LANGUAGE_MODE_SIZE == 2) };
-        Self::add_slot(
-            this,
-            if is_strict(language_mode) {
-                FeedbackSlotKind::StoreGlobalStrict
-            } else {
-                FeedbackSlotKind::StoreGlobalSloppy
-            },
-        )
+        self.add_slot(if is_strict(language_mode) {
+            FeedbackSlotKind::StoreGlobalStrict
+        } else {
+            FeedbackSlotKind::StoreGlobalSloppy
+        })
     }
 
     #[inline]
-    pub unsafe fn get_keyed_store_ic_slot_kind(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlotKind {
+    pub unsafe fn get_keyed_store_ic_slot_kind(&self, language_mode: LanguageMode) -> FeedbackSlotKind {
         const { assert!(LANGUAGE_MODE_SIZE == 2) };
         if is_strict(language_mode) { FeedbackSlotKind::SetKeyedStrict } else { FeedbackSlotKind::SetKeyedSloppy }
     }
 
     #[inline]
-    pub unsafe fn add_keyed_store_ic_slot(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlot {
-        Self::add_slot(this, Self::get_keyed_store_ic_slot_kind(this, language_mode))
+    pub unsafe fn add_keyed_store_ic_slot(&self, language_mode: LanguageMode) -> FeedbackSlot {
+        self.add_slot(self.get_keyed_store_ic_slot_kind(language_mode))
     }
 
     #[inline]
-    pub unsafe fn add_store_in_array_literal_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::StoreInArrayLiteral)
+    pub unsafe fn add_store_in_array_literal_ic_slot(&self) -> FeedbackSlot {
+        self.add_slot(FeedbackSlotKind::StoreInArrayLiteral)
     }
 
     #[inline]
-    pub unsafe fn add_binary_op_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::BinaryOp)
+    pub unsafe fn add_binary_op_ic_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::BinaryOp) }
+
+    #[inline]
+    pub unsafe fn add_compare_ic_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::CompareOp) }
+
+    #[inline]
+    pub unsafe fn add_for_in_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::ForIn) }
+
+    #[inline]
+    pub unsafe fn add_instance_of_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::InstanceOf) }
+
+    #[inline]
+    pub unsafe fn add_type_of_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::TypeOf) }
+
+    #[inline]
+    pub unsafe fn add_literal_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::Literal) }
+
+    #[inline]
+    pub unsafe fn add_define_keyed_own_property_in_literal_ic_slot(&self) -> FeedbackSlot {
+        self.add_slot(FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral)
     }
 
     #[inline]
-    pub unsafe fn add_compare_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::CompareOp)
+    pub unsafe fn add_clone_object_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::CloneObject) }
+
+    #[inline]
+    pub unsafe fn add_jump_loop_slot(&self) -> FeedbackSlot { self.add_slot(FeedbackSlotKind::JumpLoop) }
+
+    #[inline]
+    pub unsafe fn add_string_add_and_internalize_ic_slot(&self) -> FeedbackSlot {
+        self.add_slot(FeedbackSlotKind::StringAddAndInternalize)
     }
 
     #[inline]
-    pub unsafe fn add_for_in_slot(this: *mut Self) -> FeedbackSlot { Self::add_slot(this, FeedbackSlotKind::ForIn) }
-
-    #[inline]
-    pub unsafe fn add_instance_of_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::InstanceOf)
-    }
-
-    #[inline]
-    pub unsafe fn add_type_of_slot(this: *mut Self) -> FeedbackSlot { Self::add_slot(this, FeedbackSlotKind::TypeOf) }
-
-    #[inline]
-    pub unsafe fn add_literal_slot(this: *mut Self) -> FeedbackSlot { Self::add_slot(this, FeedbackSlotKind::Literal) }
-
-    #[inline]
-    pub unsafe fn add_define_keyed_own_property_in_literal_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral)
-    }
-
-    #[inline]
-    pub unsafe fn add_clone_object_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::CloneObject)
-    }
-
-    #[inline]
-    pub unsafe fn add_jump_loop_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::JumpLoop)
-    }
-
-    #[inline]
-    pub unsafe fn add_string_add_and_internalize_ic_slot(this: *mut Self) -> FeedbackSlot {
-        Self::add_slot(this, FeedbackSlotKind::StringAddAndInternalize)
-    }
-
-    #[inline]
-    pub unsafe fn append(this: *mut Self, kind: FeedbackSlotKind) {
-        ZoneVector::push_back_copy(&raw mut (*this).slot_kinds, &raw const kind);
-    }
+    pub unsafe fn append(&self, kind: FeedbackSlotKind) { self.slot_kinds.push_back_copy(kind.p()); }
 }
 
 /// Helper class that creates a feedback slot on-demand.
@@ -747,22 +711,22 @@ impl FeedbackVectorSpec {
 pub struct SharedFeedbackSlot {
     pub kind: FeedbackSlotKind,
     pub slot: FeedbackSlot,
-    pub spec_: *mut FeedbackVectorSpec,
+    pub spec_: Ptr<FeedbackVectorSpec>,
 }
 
 impl SharedFeedbackSlot {
     /// FeedbackSlot default constructor constructs an invalid slot.
     #[inline]
-    pub unsafe fn new(spec_: *mut FeedbackVectorSpec, kind: FeedbackSlotKind) -> Self {
+    pub unsafe fn new(spec_: Ptr<FeedbackVectorSpec>, kind: FeedbackSlotKind) -> Self {
         Self { kind, slot: FeedbackSlot::new(), spec_ }
     }
 
     #[inline]
-    pub unsafe fn get(this: *mut Self) -> FeedbackSlot {
-        if (*this).slot.is_invalid() {
-            (*this).slot = FeedbackVectorSpec::add_slot((*this).spec_, (*this).kind);
+    pub unsafe fn get(&self) -> FeedbackSlot {
+        if self.slot.is_invalid() {
+            self.m().slot = self.spec_.add_slot(self.kind);
         }
-        (*this).slot
+        self.slot
     }
 }
 
@@ -774,17 +738,19 @@ pub struct FeedbackMetadata {
     pub create_closure_slot_count: i32,
 }
 
+rt::derives!(FeedbackMetadata, base: HeapObject);
+
 impl FeedbackMetadata {
     /// The number of slots that this metadata contains. Stored as an int32.
     #[inline]
-    pub unsafe fn slot_count(this: *const Self) -> i32 { (*this).slot_count }
+    pub unsafe fn slot_count(&self) -> i32 { self.slot_count }
 
     /// The number of feedback cells required for create closures. Stored as an
     /// int32.
     /// TODO(mythria): Consider using 16 bits for this and slot_count so that we
     /// can save 4 bytes.
     #[inline]
-    pub unsafe fn create_closure_slot_count(this: *const Self) -> i32 { (*this).create_closure_slot_count }
+    pub unsafe fn create_closure_slot_count(&self) -> i32 { self.create_closure_slot_count }
 
     #[inline]
     pub unsafe fn size_for(slot_count: i32, create_closure_slot_count: i32) -> i32 {
@@ -822,7 +788,7 @@ pub struct FeedbackMetadataIterator {
     /// The reason for having a handle and a raw pointer to the meta data is
     /// to have a single iterator implementation for both "handlified" and raw
     /// pointer use cases.
-    pub metadata_handle: Handle<FeedbackMetadata>,
+    pub metadata_handle: Handle_2<FeedbackMetadata>,
     pub metadata: Tagged<FeedbackMetadata>,
     pub cur_slot: FeedbackSlot,
     pub next_slot: FeedbackSlot,
@@ -830,9 +796,8 @@ pub struct FeedbackMetadataIterator {
 }
 
 impl FeedbackMetadataIterator {
-    #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn new(metadata: Handle<FeedbackMetadata>) -> Self {
+    pub unsafe fn new(metadata: Handle_2<FeedbackMetadata>) -> Self {
         Self {
             metadata_handle: metadata,
             metadata: Tagged::new(),
@@ -845,7 +810,7 @@ impl FeedbackMetadataIterator {
     #[inline]
     pub unsafe fn new_tagged(metadata: Tagged<FeedbackMetadata>, no_gc: DisallowGarbageCollection) -> Self {
         Self {
-            metadata_handle: Handle::new(),
+            metadata_handle: Handle_2::new(),
             metadata,
             cur_slot: FeedbackSlot::new(),
             next_slot: FeedbackSlot::with_id(0),
@@ -856,11 +821,11 @@ impl FeedbackMetadataIterator {
     /// Returns slot kind of the last slot returned by Next().
     #[inline]
     // DCHECK_NE(FeedbackSlotKind::kInvalid, slot_kind);
-    pub unsafe fn kind(this: *const Self) -> FeedbackSlotKind { (*this).slot_kind }
+    pub unsafe fn kind(&self) -> FeedbackSlotKind { self.slot_kind }
 
     #[inline]
-    pub unsafe fn metadata(this: *const Self) -> Tagged<FeedbackMetadata> {
-        if !(*this).metadata_handle.base.is_null() { (*this).metadata_handle.deref() } else { (*this).metadata }
+    pub unsafe fn metadata(&self) -> Tagged<FeedbackMetadata> {
+        if !self.metadata_handle.base.is_null() { self.metadata_handle.deref() } else { self.metadata }
     }
 }
 
@@ -879,8 +844,8 @@ impl FeedbackMetadataIterator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NexusConfig {
-    pub isolate: *mut Isolate,
-    pub local_heap: *mut LocalHeap,
+    pub isolate: Ptr<Isolate>,
+    pub local_heap: Ptr<LocalHeap>,
 }
 
 #[repr(u32)]
@@ -893,11 +858,11 @@ pub enum NexusConfigMode {
 impl NexusConfig {
     #[inline]
     // DCHECK_NOT_NULL(isolate);
-    pub unsafe fn from_main_thread(isolate: *mut Isolate) -> Self { Self::new(isolate) }
+    pub unsafe fn from_main_thread(isolate: Ptr<Isolate>) -> Self { Self::new(isolate) }
 
     #[inline]
     // DCHECK_NOT_NULL(isolate);
-    pub unsafe fn from_background_thread(isolate: *mut Isolate, local_heap: *mut LocalHeap) -> Self {
+    pub unsafe fn from_background_thread(isolate: Ptr<Isolate>, local_heap: Ptr<LocalHeap>) -> Self {
         Self::with_local_heap(isolate, local_heap)
     }
 
@@ -907,16 +872,16 @@ impl NexusConfig {
     }
 
     #[inline]
-    pub unsafe fn isolate(self) -> *mut Isolate { self.isolate }
+    pub unsafe fn isolate(self) -> Ptr<Isolate> { self.isolate }
 
     #[inline]
     pub unsafe fn can_write(self) -> bool { matches!(self.mode(), NexusConfigMode::MainThread) }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate) -> Self { Self { isolate, local_heap: ptr::null_mut() } }
+    pub unsafe fn new(isolate: Ptr<Isolate>) -> Self { Self { isolate, local_heap: Ptr::null() } }
 
     #[inline]
-    pub unsafe fn with_local_heap(isolate: *mut Isolate, local_heap: *mut LocalHeap) -> Self {
+    pub unsafe fn with_local_heap(isolate: Ptr<Isolate>, local_heap: Ptr<LocalHeap>) -> Self {
         Self { isolate, local_heap }
     }
 }
@@ -929,44 +894,40 @@ pub struct FeedbackNexus {
     /// should use handles during IC miss, but not during GC when we clear ICs. If
     /// you have a handle to the vector that is better because more operations can
     /// be done, like allocation.
-    pub vector_handle: Handle<FeedbackVector>,
+    pub vector_handle: Handle_2<FeedbackVector>,
     pub vector: Tagged<FeedbackVector>,
     pub slot: FeedbackSlot,
     pub kind: FeedbackSlotKind,
     /// When using the background-thread configuration, a cache is used to
     /// guarantee a consistent view of the feedback to FeedbackNexus methods.
-    pub feedback_cache: optional_2<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>,
+    pub feedback_cache: optional<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>,
     pub config: NexusConfig,
 }
 
 impl FeedbackNexus {
     #[inline]
-    pub unsafe fn config(this: *const Self) -> *const NexusConfig { &raw const (*this).config }
+    pub unsafe fn config(&self) -> Ptr<NexusConfig> { self.config.p() }
 
     #[inline]
-    pub unsafe fn vector(this: *const Self) -> Tagged<FeedbackVector> {
-        if (*this).vector_handle.base.is_null() { (*this).vector } else { (*this).vector_handle.deref() }
+    pub unsafe fn vector(&self) -> Tagged<FeedbackVector> {
+        if self.vector_handle.base.is_null() { self.vector } else { self.vector_handle.deref() }
     }
 
     #[inline]
-    pub unsafe fn slot(this: *const Self) -> FeedbackSlot { (*this).slot }
+    pub unsafe fn slot(&self) -> FeedbackSlot { self.slot }
 
     #[inline]
-    pub unsafe fn kind(this: *const Self) -> FeedbackSlotKind { (*this).kind }
+    pub unsafe fn kind(&self) -> FeedbackSlotKind { self.kind }
 
     #[inline]
-    pub unsafe fn is_uninitialized(this: *const Self) -> bool {
-        matches!(Self::ic_state(this), InlineCacheState::UNINITIALIZED)
-    }
+    pub unsafe fn is_uninitialized(&self) -> bool { matches!(self.ic_state(), InlineCacheState::UNINITIALIZED) }
 
     #[inline]
-    pub unsafe fn is_megamorphic(this: *const Self) -> bool {
-        matches!(Self::ic_state(this), InlineCacheState::MEGAMORPHIC)
-    }
+    pub unsafe fn is_megamorphic(&self) -> bool { matches!(self.ic_state(), InlineCacheState::MEGAMORPHIC) }
 
     #[inline]
-    pub unsafe fn is_cleared(this: *const Self) -> bool {
-        let state = Self::ic_state(this);
+    pub unsafe fn is_cleared(&self) -> bool {
+        let state = self.ic_state();
         !V8_FLAGS.use_ic.to_value() || matches!(state, InlineCacheState::UNINITIALIZED)
     }
 
@@ -995,16 +956,16 @@ pub enum FeedbackIteratorState {
 
 impl FeedbackIterator {
     #[inline]
-    pub unsafe fn done(this: *mut Self) -> bool { (*this).done }
+    pub unsafe fn done(&self) -> bool { self.done }
 
     #[inline]
-    pub unsafe fn map(this: *mut Self) -> Tagged<Map> { (*this).map }
+    pub unsafe fn map(&self) -> Tagged<Map> { self.map }
 
     #[inline]
     pub unsafe fn handler(
-        this: *mut Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        (*this).handler
+        self.handler
     }
 
     pub const ENTRY_SIZE: i32 = 2;
@@ -1014,68 +975,63 @@ impl FeedbackIterator {
 
 impl FeedbackMetadata {
     #[inline]
-    pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
-        slot_count: i32,
-        create_closure_slot_count: i32,
-    ) {
-        HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).feedback_metadata_map());
-        (*this).slot_count = slot_count;
-        (*this).create_closure_slot_count = create_closure_slot_count;
+    pub unsafe fn construct(&self, witness: Ptr<AllocationWitness>, slot_count: i32, create_closure_slot_count: i32) {
+        HeapObject::construct(self, witness.roots().feedback_metadata_map());
+        self.m().slot_count = slot_count;
+        self.m().create_closure_slot_count = create_closure_slot_count;
         rt::dcheck!(0 <= slot_count);
         rt::dcheck!(0 <= create_closure_slot_count);
         // Initialize the data section to 0.
         let size = Self::size_for(slot_count, create_closure_slot_count);
         let data_size = size.wrapping_sub(Self::HEADER_SIZE);
-        let data_start = HeapObject::address(this as *const HeapObject).wrapping_add(Self::HEADER_SIZE as usize);
-        rt::memset(data_start as *mut u8 as *mut rt::c_void, 0i32, data_size as usize);
+        let data_start = self.address().wrapping_add(Self::HEADER_SIZE as usize);
+        rt::memset(Ptr::new(data_start as *mut u8).cast::<rt::c_void>(), 0i32, data_size as usize);
     }
 
     /// Get slot_count using an acquire load.
     #[inline]
-    pub unsafe fn slot_count_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> i32 {
-        AsAtomic32::acquire_load_i32(&raw const (*this).slot_count)
+    pub unsafe fn slot_count_with_acquire_load_tag(&self, p1: AcquireLoadTag) -> i32 {
+        AsAtomic32::acquire_load_i32(self.slot_count.p())
     }
 
     /// Get create_closure_slot_count using an acquire load.
     #[inline]
-    pub unsafe fn create_closure_slot_count_with_acquire_load_tag(this: *const Self, p1: AcquireLoadTag) -> i32 {
-        AsAtomic32::acquire_load_i32(&raw const (*this).create_closure_slot_count)
+    pub unsafe fn create_closure_slot_count_with_acquire_load_tag(&self, p1: AcquireLoadTag) -> i32 {
+        AsAtomic32::acquire_load_i32(self.create_closure_slot_count.p())
     }
 
     /// Raw accessors to the encoded slot data.
     #[inline]
-    pub unsafe fn get(this: *const Self, index: i32) -> i32 {
-        check_lt_2!(
+    pub unsafe fn get(&self, index: i32) -> i32 {
+        check_lt!(
             index as u32,
-            Self::word_count(this) as u32,
+            self.word_count() as u32,
             c"static_cast<unsigned>(index) < static_cast<unsigned>(word_count())"
         );
         let offset = Self::HEADER_SIZE.wrapping_add(index.wrapping_mul(INT32_SIZE));
-        read_unaligned_value((this as usize).wrapping_add(offset as usize))
+        read_unaligned_value((self.p().raw() as usize).wrapping_add(offset as usize))
     }
 
     #[inline]
-    pub unsafe fn set(this: *mut Self, index: i32, value: i32) {
-        rt::dcheck!((index as u32) < Self::word_count(this) as u32);
+    pub unsafe fn set(&self, index: i32, value: i32) {
+        rt::dcheck!((index as u32) < self.word_count() as u32);
         let offset = Self::HEADER_SIZE.wrapping_add(index.wrapping_mul(INT32_SIZE));
-        write_unaligned_value((this as usize).wrapping_add(offset as usize), value);
+        write_unaligned_value((self.p().raw() as usize).wrapping_add(offset as usize), value);
     }
 
     /// Garbage collection support.
     /// This includes any necessary padding at the end of the object for pointer
     /// size alignment.
     #[inline]
-    pub unsafe fn allocated_size(this: *mut Self) -> i32 {
+    pub unsafe fn allocated_size(&self) -> i32 {
         Self::size_for(
-            Self::slot_count_with_acquire_load_tag(this, ACQUIRE_LOAD),
-            Self::create_closure_slot_count_with_acquire_load_tag(this, ACQUIRE_LOAD),
+            self.slot_count_with_acquire_load_tag(ACQUIRE_LOAD),
+            self.create_closure_slot_count_with_acquire_load_tag(ACQUIRE_LOAD),
         )
     }
 
     #[inline]
-    pub unsafe fn word_count(this: *const Self) -> i32 { Self::word_count_with_slot_count(Self::slot_count(this)) }
+    pub unsafe fn word_count(&self) -> i32 { Self::word_count_with_slot_count(self.slot_count()) }
 
     /// Returns number of feedback vector elements used by given slot kind.
     #[inline]
@@ -1114,162 +1070,149 @@ impl FeedbackMetadata {
 impl FeedbackVector {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        witness: *const AllocationWitness,
+        &self,
+        witness: Ptr<AllocationWitness>,
         length: i32,
         shared_function_info: Tagged<SharedFunctionInfo>,
         closure_feedback_cell_array: Tagged<ClosureFeedbackCellArray>,
         parent_feedback_cell: Tagged<FeedbackCell>,
     ) {
-        HeapObject::construct(this as *mut HeapObject, AllocationWitness::roots(witness).feedback_vector_map());
-        (*this).length = length;
-        (*this).invocation_count = atomic::from_value(0);
-        (*this).invocation_count_before_stable = atomic::from_value(0);
-        (*this).osr_state = OsrState::new();
-        (*this).flags = FeedbackVectorFlags::new();
-        TaggedMember::construct_with_witness(&raw mut (*this).shared_function_info, witness, shared_function_info);
-        TaggedMember::construct_with_witness(
-            &raw mut (*this).closure_feedback_cell_array,
-            witness,
-            closure_feedback_cell_array,
-        );
-        TaggedMember::construct_with_witness(&raw mut (*this).parent_feedback_cell, witness, parent_feedback_cell);
+        HeapObject::construct(self, witness.roots().feedback_vector_map());
+        self.m().length = length;
+        self.m().invocation_count = atomic::<i32, __atomic_base<i32>>::from_value(0);
+        self.m().invocation_count_before_stable = atomic::<u8, __atomic_base<u8>>::from_value(0);
+        self.m().osr_state = OsrState::new();
+        self.m().flags = FeedbackVectorFlags::new();
+        self.m().osr_entry_count = atomic::<u8, __atomic_base<u8>>::from_value(0);
+        self.shared_function_info.construct_with_witness(witness, shared_function_info);
+        self.closure_feedback_cell_array.construct_with_witness(witness, closure_feedback_cell_array);
+        self.parent_feedback_cell.construct_with_witness(witness, parent_feedback_cell);
         rt::dcheck!(0 <= length);
         // TODO(leszeks): Initialize based on the feedback metadata.
         memset_tagged_slot_base(
-            Self::slots_start(this).base,
-            TaggedUnion::from_tagged_read_only(AllocationWitness::roots(witness).undefined_value()),
+            self.slots_start().base,
+            TaggedUnion::from_tagged_read_only(witness.roots().undefined_value()),
             length as usize,
         );
     }
 
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> bool { *SafeHeapObjectSize::value_move(&mut Self::length(this)) == 0 }
+    pub unsafe fn is_empty(&self) -> bool { *Ptr::to(&mut self.length()).value_move() == 0 }
 
     #[inline]
-    pub unsafe fn metadata(this: *const Self) -> Tagged<FeedbackMetadata> {
-        SharedFunctionInfo::feedback_metadata(Self::shared_function_info(this).arrow())
+    pub unsafe fn metadata(&self) -> Tagged<FeedbackMetadata> { self.shared_function_info().feedback_metadata() }
+
+    #[inline]
+    pub unsafe fn metadata_with_tag(&self, tag: AcquireLoadTag) -> Tagged<FeedbackMetadata> {
+        self.shared_function_info().feedback_metadata_with_acquire_load_tag(ACQUIRE_LOAD)
     }
 
     #[inline]
-    pub unsafe fn metadata_with_tag(this: *const Self, tag: AcquireLoadTag) -> Tagged<FeedbackMetadata> {
-        SharedFunctionInfo::feedback_metadata_with_acquire_load_tag(
-            Self::shared_function_info(this).arrow(),
-            ACQUIRE_LOAD,
-        )
+    pub unsafe fn length(&self) -> SafeHeapObjectSize { SafeHeapObjectSize::new(self.length as u32) }
+
+    #[inline]
+    pub unsafe fn invocation_count(&self) -> i32 { self.invocation_count.load(MEMORY_ORDER_RELAXED) }
+
+    #[inline]
+    pub unsafe fn invocation_count_with_relaxed_load_tag(&self, p1: RelaxedLoadTag) -> i32 {
+        self.invocation_count.load(MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> SafeHeapObjectSize { SafeHeapObjectSize::new((*this).length as u32) }
-
-    #[inline]
-    pub unsafe fn invocation_count(this: *const Self) -> i32 {
-        __atomic_base::load(&raw const (*this).invocation_count.base.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn set_invocation_count(&self, value: i32, p2: RelaxedStoreTag) {
+        self.invocation_count.store(value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn invocation_count_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> i32 {
-        __atomic_base::load(&raw const (*this).invocation_count.base.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn clear_invocation_count(&self, tag: RelaxedStoreTag) { self.set_invocation_count(0, tag); }
+
+    #[inline]
+    pub unsafe fn invocation_count_before_stable(&self) -> u8 {
+        self.invocation_count_before_stable.load(MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn set_invocation_count(this: *mut Self, value: i32, p2: RelaxedStoreTag) {
-        __atomic_base::store(&raw mut (*this).invocation_count.base.base, value, MEMORY_ORDER_RELAXED);
+    pub unsafe fn invocation_count_before_stable_with_relaxed_load_tag(&self, p1: RelaxedLoadTag) -> u8 {
+        self.invocation_count_before_stable.load(MEMORY_ORDER_RELAXED)
     }
 
     #[inline]
-    pub unsafe fn clear_invocation_count(this: *mut Self, tag: RelaxedStoreTag) {
-        Self::set_invocation_count(this, 0, tag);
+    pub unsafe fn set_invocation_count_before_stable(&self, value: u8, p2: RelaxedStoreTag) {
+        self.invocation_count_before_stable.store(value, MEMORY_ORDER_RELAXED);
     }
 
     #[inline]
-    pub unsafe fn invocation_count_before_stable(this: *const Self) -> u8 {
-        __atomic_base::load(&raw const (*this).invocation_count_before_stable.base.base, MEMORY_ORDER_RELAXED)
+    pub unsafe fn osr_state(&self) -> OsrState { self.osr_state }
+
+    #[inline]
+    pub unsafe fn set_osr_state(&self, value: OsrState) { self.m().osr_state = value; }
+
+    #[inline]
+    pub unsafe fn flags(&self) -> FeedbackVectorFlags { self.flags }
+
+    #[inline]
+    pub unsafe fn set_flags(&self, value: FeedbackVectorFlags) { self.m().flags = value; }
+
+    #[inline]
+    pub unsafe fn osr_entry_count(&self, p1: RelaxedLoadTag) -> u8 { self.osr_entry_count.load(MEMORY_ORDER_RELAXED) }
+
+    #[inline]
+    pub unsafe fn shared_function_info(&self) -> Tagged<SharedFunctionInfo> { self.shared_function_info.load() }
+
+    #[inline]
+    pub unsafe fn closure_feedback_cell_array(&self) -> Tagged<ClosureFeedbackCellArray> {
+        self.closure_feedback_cell_array.load()
     }
 
     #[inline]
-    pub unsafe fn invocation_count_before_stable_with_relaxed_load_tag(this: *const Self, p1: RelaxedLoadTag) -> u8 {
-        __atomic_base::load(&raw const (*this).invocation_count_before_stable.base.base, MEMORY_ORDER_RELAXED)
-    }
-
-    #[inline]
-    pub unsafe fn set_invocation_count_before_stable(this: *mut Self, value: u8, p2: RelaxedStoreTag) {
-        __atomic_base::store(&raw mut (*this).invocation_count_before_stable.base.base, value, MEMORY_ORDER_RELAXED);
-    }
-
-    #[inline]
-    pub unsafe fn osr_state(this: *const Self) -> OsrState { (*this).osr_state }
-
-    #[inline]
-    pub unsafe fn set_osr_state(this: *mut Self, value: OsrState) { (*this).osr_state = value; }
-
-    #[inline]
-    pub unsafe fn flags(this: *const Self) -> FeedbackVectorFlags { (*this).flags }
-
-    #[inline]
-    pub unsafe fn set_flags(this: *mut Self, value: FeedbackVectorFlags) { (*this).flags = value; }
-
-    #[inline]
-    pub unsafe fn shared_function_info(this: *const Self) -> Tagged<SharedFunctionInfo> {
-        (*this).shared_function_info.load()
-    }
-
-    #[inline]
-    pub unsafe fn closure_feedback_cell_array(this: *const Self) -> Tagged<ClosureFeedbackCellArray> {
-        (*this).closure_feedback_cell_array.load()
-    }
-
-    #[inline]
-    pub unsafe fn parent_feedback_cell(this: *const Self) -> Tagged<FeedbackCell> {
-        (*this).parent_feedback_cell.load()
-    }
+    pub unsafe fn parent_feedback_cell(&self) -> Tagged<FeedbackCell> { self.parent_feedback_cell.load() }
 
     /// Relaxed tail access, used internally by Get/SynchronizedGet/Set.
     #[inline]
     // DCHECK_LT(static_cast<unsigned>(i), static_cast<unsigned>(length()));
     pub unsafe fn raw_feedback_slots_with_i32(
-        this: *const Self,
+        &self,
         i: i32,
         p2: RelaxedLoadTag,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedMember::relaxed_load(
-            (Self::raw_feedback_slots(this) as *const TaggedMember<MaybeObject>).offset(i as isize),
-        )
+        self.raw_feedback_slots()
+            .cast::<TaggedMember<MaybeObject>>()
+            .offset(i as isize)
+            .relaxed_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>()
     }
 
     #[inline]
     pub unsafe fn set_raw_feedback_slots(
-        this: *mut Self,
+        &self,
         i: i32,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         p3: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
         // DCHECK_LT(static_cast<unsigned>(i), static_cast<unsigned>(length()));
-        TaggedMember::relaxed_store(
-            (Self::raw_feedback_slots_mut(this) as *mut TaggedMember<MaybeObject>).offset(i as isize),
-            this as *mut HeapObject,
+        self.raw_feedback_slots_mut().cast::<TaggedMember<MaybeObject>>().offset(i as isize).relaxed_store(
+            self.p().cast(),
             value,
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn osr_urgency(this: *const Self) -> i32 { Self::osr_state(this).osr_urgency() as i32 }
+    pub unsafe fn osr_urgency(&self) -> i32 { self.osr_state().osr_urgency() as i32 }
 
     #[inline]
-    pub unsafe fn set_osr_urgency(this: *mut Self, urgency: i32) {
+    pub unsafe fn set_osr_urgency(&self, urgency: i32) {
         rt::dcheck!(0 <= urgency && urgency <= Self::MAX_OSR_URGENCY);
         const { assert!(Self::MAX_OSR_URGENCY <= BitField::<u32, 0, 3, u8>::MAX as i32) };
-        Self::set_osr_state(this, Self::osr_state(this).with_osr_urgency(urgency as u32));
+        self.set_osr_state(self.osr_state().with_osr_urgency(urgency as u32));
     }
 
     #[inline]
-    pub unsafe fn reset_osr_urgency(this: *mut Self) { Self::set_osr_urgency(this, 0); }
+    pub unsafe fn reset_osr_urgency(&self) { self.set_osr_urgency(0); }
 
     #[inline]
-    pub unsafe fn maybe_has_optimized_osr_code(this: *const Self) -> bool {
-        Self::maybe_has_maglev_osr_code(this) || Self::maybe_has_turbofan_osr_code(this)
+    pub unsafe fn maybe_has_optimized_osr_code(&self) -> bool {
+        self.maybe_has_maglev_osr_code() || self.maybe_has_turbofan_osr_code()
     }
 
     /// Whether this vector may contain cached optimized osr code for *any* slot.
@@ -1277,39 +1220,35 @@ impl FeedbackVector {
     /// `maybe_has(maglev|turbofan)_osr_code` is false, no optimized osr code
     /// exists.
     #[inline]
-    pub unsafe fn maybe_has_maglev_osr_code(this: *const Self) -> bool {
-        Self::osr_state(this).maybe_has_maglev_osr_code()
-    }
+    pub unsafe fn maybe_has_maglev_osr_code(&self) -> bool { self.osr_state().maybe_has_maglev_osr_code() }
 
     #[inline]
-    pub unsafe fn maybe_has_turbofan_osr_code(this: *const Self) -> bool {
-        Self::osr_state(this).maybe_has_turbofan_osr_code()
-    }
+    pub unsafe fn maybe_has_turbofan_osr_code(&self) -> bool { self.osr_state().maybe_has_turbofan_osr_code() }
 
     #[inline]
-    pub unsafe fn set_maybe_has_optimized_osr_code(this: *mut Self, value: bool, code_kind: CodeKind) {
+    pub unsafe fn set_maybe_has_optimized_osr_code(&self, value: bool, code_kind: CodeKind) {
         if matches!(code_kind, CodeKind::MAGLEV) {
             check_3!(V8_FLAGS.maglev_osr, c"v8_flags.maglev_osr");
-            Self::set_osr_state(this, Self::osr_state(this).with_maybe_has_maglev_osr_code(value));
+            self.set_osr_state(self.osr_state().with_maybe_has_maglev_osr_code(value));
         } else {
-            let _cmp = cmp_eq_impl_code_kind(code_kind, CodeKind::TURBOFAN_JS);
+            let _cmp = matches!(code_kind, CodeKind::TURBOFAN_JS);
             rt::check!(_cmp, v8_fatal, c"code_kind == CodeKind::TURBOFAN_JS");
-            Self::set_osr_state(this, Self::osr_state(this).with_maybe_has_turbofan_osr_code(value));
+            self.set_osr_state(self.osr_state().with_maybe_has_turbofan_osr_code(value));
         }
     }
 
     #[inline]
-    pub unsafe fn interrupt_budget_reset_by_ic_change(this: *const Self) -> bool {
-        Self::flags(this).interrupt_budget_reset_by_ic_change()
+    pub unsafe fn interrupt_budget_reset_by_ic_change(&self) -> bool {
+        self.flags().interrupt_budget_reset_by_ic_change()
     }
 
     #[inline]
-    pub unsafe fn set_interrupt_budget_reset_by_ic_change(this: *mut Self, value: bool) {
-        Self::set_flags(this, Self::flags(this).with_interrupt_budget_reset_by_ic_change(value));
+    pub unsafe fn set_interrupt_budget_reset_by_ic_change(&self, value: bool) {
+        self.set_flags(self.flags().with_interrupt_budget_reset_by_ic_change(value));
     }
 
     #[inline]
-    pub unsafe fn tiering_in_progress(this: *const Self) -> bool { Self::flags(this).tiering_in_progress() }
+    pub unsafe fn tiering_in_progress(&self) -> bool { self.flags().tiering_in_progress() }
 
     /// Optimized OSR'd code is cached in JumpLoop feedback vector slots. The
     /// slots either contain a Code object or the cleared_value.
@@ -1322,31 +1261,28 @@ impl FeedbackVector {
     /// slot if the cached code was deoptimized.
     #[inline]
     pub unsafe fn get_optimized_osr_code(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        bytecode: Handle<BytecodeArray>,
+        &self,
+        isolate: Ptr<Isolate>,
+        bytecode: Handle_2<BytecodeArray>,
         slot: FeedbackSlot,
-    ) -> optional<Tagged<Code>> {
-        rt::dcheck!(ThreadId::current().eq(Isolate::thread_id(isolate)));
+    ) -> optional_3<Tagged<Code>> {
+        rt::dcheck!(ThreadId::current().eq(isolate.thread_id()));
         // Since this is only called in the main thread, we don't need to take the
         // mutex for reading.
-        let maybe_code = Self::get(this, slot);
-        if maybe_code.base.is_cleared_weak() {
-            return optional::new();
+        let maybe_code = self.get(slot);
+        if maybe_code.is_cleared_weak() {
+            return optional_3::new();
         }
-        let code = CodeWrapper::code(
-            cast::<CodeWrapper, HeapObject, _, Tagged<CodeWrapper>>(maybe_code.base.get_heap_object_weak()).arrow(),
-            IsolateForSandbox::new(isolate),
-        );
-        if !Code::marked_for_deoptimization(code.arrow()) {
-            return optional::from_value(code);
+        let code = cast::<CodeWrapper, HeapObject, _, Tagged<CodeWrapper>>(maybe_code.get_heap_object_weak())
+            .code(IsolateForSandbox::from_isolate(isolate));
+        if !code.marked_for_deoptimization() {
+            return optional_3::from_value(code);
         }
         {
             // Clear the cached Code object if deoptimized.
             // TODO(jgruber): Add tracing.
-            let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::feedback_vector_access(isolate)));
-            Self::set(
-                this,
+            let _mutex_guard = rt::scoped(MutexGuard::new(isolate.feedback_vector_access()));
+            self.set(
                 slot,
                 TaggedUnion::from_tagged_cleared_weak_value(cleared_value()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -1355,46 +1291,41 @@ impl FeedbackVector {
         // recompute_optimized_osr_code_flags can take the mutex again, so it has to run
         // after releasing it above.
         if !bytecode.base.is_null() {
-            Self::recompute_optimized_osr_code_flags(this, isolate, bytecode);
+            self.recompute_optimized_osr_code_flags(isolate, bytecode);
         }
-        optional::new()
+        optional_3::new()
     }
 
     /// Acquires feedback_vector_access whenever it has to clear a slot, so it must
     /// not be called while holding it.
     #[inline]
     pub unsafe fn recompute_optimized_osr_code_flags(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        bytecode_array: Handle<BytecodeArray>,
+        &self,
+        isolate: Ptr<Isolate>,
+        bytecode_array: Handle_2<BytecodeArray>,
     ) {
         let mut turbofan = false;
         let mut maglev = false;
         rt::object!(it = BytecodeArrayIterator::construct(bytecode_array, 0));
-        while !BytecodeArrayIterator::done(it) {
+        while !it.done() {
             'next: {
-                if !matches!(BytecodeArrayIterator::current_bytecode(it), Bytecode::JumpLoop) {
+                if !matches!(it.current_bytecode(), Bytecode::JumpLoop) {
                     break 'next;
                 }
-                let mut code = Self::get_optimized_osr_code(
-                    this,
-                    isolate,
-                    Handle::new(),
-                    BytecodeArrayIterator::get_slot_operand(it, 2),
-                );
+                let code = self.get_optimized_osr_code(isolate, Handle_2::new(), it.get_slot_operand(2));
                 if code.to_bool() {
                     // DCHECK(!(*code)->marked_for_deoptimization());
-                    turbofan |= Code::is_turbofanned((*optional::deref_mut(&raw mut code)).arrow());
-                    maglev |= Code::is_maglevved((*optional::deref_mut(&raw mut code)).arrow());
+                    turbofan |= code.deref_mut_2().is_turbofanned();
+                    maglev |= code.deref_mut_2().is_maglevved();
                 }
             }
-            BytecodeArrayIterator::advance(it);
+            it.advance();
         }
-        if !maglev && Self::maybe_has_maglev_osr_code(this) {
-            Self::set_maybe_has_optimized_osr_code(this, false, CodeKind::MAGLEV);
+        if !maglev && self.maybe_has_maglev_osr_code() {
+            self.set_maybe_has_optimized_osr_code(false, CodeKind::MAGLEV);
         }
-        if !turbofan && Self::maybe_has_turbofan_osr_code(this) {
-            Self::set_maybe_has_optimized_osr_code(this, false, CodeKind::TURBOFAN_JS);
+        if !turbofan && self.maybe_has_turbofan_osr_code() {
+            self.set_maybe_has_optimized_osr_code(false, CodeKind::TURBOFAN_JS);
         }
     }
 
@@ -1411,45 +1342,43 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn get(
-        this: *const Self,
+        &self,
         slot: FeedbackSlot,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        let value = Self::raw_feedback_slots_with_i32(this, Self::get_index(slot), RELAXED_LOAD);
+        let value = self.raw_feedback_slots_with_i32(Self::get_index(slot), RELAXED_LOAD);
         // DCHECK(!IsOfLegacyType(value));
         value
     }
 
     #[inline]
     // DCHECK_GE(index, 0);
-    pub unsafe fn closure_feedback_cell(this: *const Self, index: i32) -> Tagged<FeedbackCell> {
-        TaggedArrayBase::get_2(
-            Self::closure_feedback_cell_array(this).arrow()
-                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
-            index as u32,
-        )
+    pub unsafe fn closure_feedback_cell(&self, index: i32) -> Tagged<FeedbackCell> {
+        self.closure_feedback_cell_array().get(index as u32)
     }
 
     /// Use only for 1-sized slots. For longer slots, use FeedbackNexus helpers.
     #[inline]
     pub unsafe fn synchronized_get(
-        this: *const Self,
+        &self,
         slot: FeedbackSlot,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         let i = slot.to_int();
         // DCHECK_LT(static_cast<unsigned>(i), static_cast<unsigned>(this->length()));
         // See comment in synchronized_set.
-        rt::dcheck!(!matches!(Self::get_kind_with_tag(this, slot, ACQUIRE_LOAD), FeedbackSlotKind::Invalid));
-        rt::dcheck!(1 == FeedbackMetadata::get_slot_size(Self::get_kind_with_tag(this, slot, ACQUIRE_LOAD)));
-        let value = TaggedMember::acquire_load::<
-            TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
-        >((Self::raw_feedback_slots(this) as *const TaggedMember<MaybeObject>).offset(i as isize));
+        rt::dcheck!(!matches!(self.get_kind_with_tag(slot, ACQUIRE_LOAD), FeedbackSlotKind::Invalid));
+        rt::dcheck!(1 == FeedbackMetadata::get_slot_size(self.get_kind_with_tag(slot, ACQUIRE_LOAD)));
+        let value = self
+            .raw_feedback_slots()
+            .cast::<TaggedMember<MaybeObject>>()
+            .offset(i as isize)
+            .acquire_load::<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>();
         // DCHECK(!IsOfLegacyType(value));
         value
     }
 
     #[inline]
     pub unsafe fn synchronized_set(
-        this: *mut Self,
+        &self,
         slot: FeedbackSlot,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
@@ -1467,11 +1396,10 @@ impl FeedbackVector {
         // Note that only the first slot of a group has a kind; accessing any of the
         // following ones returns FeedbackSlotKind::kInvalid and fails the DCHECK_NE
         // below.
-        rt::dcheck!(!matches!(Self::get_kind(this, slot), FeedbackSlotKind::Invalid));
-        rt::dcheck!(1 == FeedbackMetadata::get_slot_size(Self::get_kind(this, slot)));
-        TaggedMember::release_store(
-            (Self::raw_feedback_slots_mut(this) as *mut TaggedMember<MaybeObject>).offset(i as isize),
-            this as *mut HeapObject,
+        rt::dcheck!(!matches!(self.get_kind(slot), FeedbackSlotKind::Invalid));
+        rt::dcheck!(1 == FeedbackMetadata::get_slot_size(self.get_kind(slot)));
+        self.raw_feedback_slots_mut().cast::<TaggedMember<MaybeObject>>().offset(i as isize).release_store(
+            self.p().cast(),
             value,
             mode,
         );
@@ -1480,19 +1408,19 @@ impl FeedbackVector {
     /// Private for initializing stores in FeedbackVector::New().
     #[inline]
     pub unsafe fn set(
-        this: *mut Self,
+        &self,
         slot: FeedbackSlot,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
         // DCHECK(!IsOfLegacyType(value));
-        Self::set_raw_feedback_slots(this, Self::get_index(slot), value, RELAXED_STORE, mode);
+        self.set_raw_feedback_slots(Self::get_index(slot), value, RELAXED_STORE, mode);
     }
 
     /// Gives access to raw memory which stores the array's data.
     #[inline]
-    pub unsafe fn slots_start(this: *mut Self) -> CompressedMaybeObjectSlot {
-        CompressedMaybeObjectSlot::new(Self::raw_feedback_slots_mut(this) as *mut TaggedMember<MaybeObject> as usize)
+    pub unsafe fn slots_start(&self) -> CompressedMaybeObjectSlot {
+        CompressedMaybeObjectSlot::new(self.raw_feedback_slots_mut().cast::<TaggedMember<MaybeObject>>().raw() as usize)
     }
 }
 
@@ -1573,61 +1501,55 @@ pub unsafe fn for_in_hint_from_feedback(type_feedback: ForInFeedback) -> ForInHi
 impl FeedbackVector {
     /// The object that indicates an uninitialized cache.
     #[inline]
-    pub unsafe fn uninitialized_sentinel(isolate: *mut Isolate) -> DirectHandle<Symbol> {
-        DirectHandle::from_handle(FactoryBase::uninitialized_symbol::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ))
+    pub unsafe fn uninitialized_sentinel(isolate: Ptr<Isolate>) -> DirectHandle<Symbol> {
+        DirectHandle::from_handle(isolate.factory().uninitialized_symbol())
     }
 
     /// The object that indicates a megamorphic state.
     #[inline]
-    pub unsafe fn megamorphic_sentinel(isolate: *mut Isolate) -> Handle<Symbol> {
-        FactoryBase::megamorphic_symbol::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+    pub unsafe fn megamorphic_sentinel(isolate: Ptr<Isolate>) -> Handle_2<Symbol> {
+        isolate.factory().megamorphic_symbol()
     }
 
     /// The object that indicates a MegaDOM state.
     #[inline]
-    pub unsafe fn mega_dom_sentinel(isolate: *mut Isolate) -> DirectHandle<Symbol> {
-        DirectHandle::from_handle(FactoryBase::mega_dom_symbol::<Isolate>(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>
-        ))
+    pub unsafe fn mega_dom_sentinel(isolate: Ptr<Isolate>) -> DirectHandle<Symbol> {
+        DirectHandle::from_handle(isolate.factory().mega_dom_symbol())
     }
 
     /// A raw version of the uninitialized sentinel that's safe to read during
     /// garbage collection (e.g., for patching the cache).
     #[inline]
-    pub unsafe fn raw_uninitialized_sentinel(isolate: *mut Isolate) -> Tagged<Symbol> {
+    pub unsafe fn raw_uninitialized_sentinel(isolate: Ptr<Isolate>) -> Tagged<Symbol> {
         Tagged::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).uninitialized_symbol())
     }
 }
 
 impl FeedbackMetadataIterator {
     #[inline]
-    pub unsafe fn has_next(this: *const Self) -> bool {
-        (*this).next_slot.to_int() < FeedbackMetadata::slot_count(Self::metadata(this).arrow())
-    }
+    pub unsafe fn has_next(&self) -> bool { self.next_slot.to_int() < self.metadata().slot_count() }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) -> FeedbackSlot {
-        rt::dcheck!(Self::has_next(this));
-        (*this).cur_slot = (*this).next_slot;
-        (*this).slot_kind = FeedbackMetadata::get_kind(Self::metadata(this).arrow(), (*this).cur_slot);
-        (*this).next_slot = FeedbackSlot::with_id((*this).next_slot.to_int().wrapping_add(Self::entry_size(this)));
-        (*this).cur_slot
+    pub unsafe fn next(&self) -> FeedbackSlot {
+        rt::dcheck!(self.has_next());
+        self.m().cur_slot = self.next_slot;
+        self.m().slot_kind = self.metadata().get_kind(self.cur_slot);
+        self.m().next_slot = FeedbackSlot::with_id(self.next_slot.to_int().wrapping_add(self.entry_size()));
+        self.cur_slot
     }
 
     /// Returns entry size of the last slot returned by Next().
     #[inline]
-    pub unsafe fn entry_size(this: *const Self) -> i32 { FeedbackMetadata::get_slot_size(Self::kind(this)) }
+    pub unsafe fn entry_size(&self) -> i32 { FeedbackMetadata::get_slot_size(self.kind()) }
 }
 
 impl NexusConfig {
-    pub unsafe fn new_handle<T: Copy>(self, object: Tagged<T>) -> Handle<T> {
+    pub unsafe fn new_handle<T: Copy>(self, object: Tagged<T>) -> Handle_2<T> {
         if matches!(self.mode(), NexusConfigMode::MainThread) {
-            return handle::<T, Tagged<T>>(object, self.isolate);
+            return handle(object, self.isolate);
         }
         // DCHECK_EQ(mode(), Mode::BackgroundThread);
-        handle_local_heap::<T, Tagged<T>>(object, self.local_heap)
+        handle_local_heap(object, self.local_heap)
     }
 
     #[inline]
@@ -1636,7 +1558,7 @@ impl NexusConfig {
         vector: Tagged<FeedbackVector>,
         slot: FeedbackSlot,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        FeedbackVector::synchronized_get(vector.arrow(), slot)
+        vector.synchronized_get(slot)
     }
 
     #[inline]
@@ -1648,36 +1570,36 @@ impl NexusConfig {
         mode: WriteBarrierMode,
     ) {
         rt::dcheck!(self.can_write());
-        FeedbackVector::synchronized_set(vector.arrow(), slot, feedback, mode);
+        vector.synchronized_set(slot, feedback, mode);
     }
 }
 
 impl FeedbackNexus {
     #[inline]
     pub unsafe fn uninitialized_sentinel(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedUnion::from_tagged(FeedbackVector::uninitialized_sentinel((*Self::config(this)).isolate()).deref())
+        TaggedUnion::from_tagged(FeedbackVector::uninitialized_sentinel(self.config().isolate()).deref())
     }
 
     #[inline]
     pub unsafe fn megamorphic_sentinel(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedUnion::from_tagged(FeedbackVector::megamorphic_sentinel((*Self::config(this)).isolate()).deref())
+        TaggedUnion::from_tagged(FeedbackVector::megamorphic_sentinel(self.config().isolate()).deref())
     }
 
     #[inline]
     pub unsafe fn mega_dom_sentinel(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        TaggedUnion::from_tagged(FeedbackVector::mega_dom_sentinel((*Self::config(this)).isolate()).deref())
+        TaggedUnion::from_tagged(FeedbackVector::mega_dom_sentinel(self.config().isolate()).deref())
     }
 
     /// Helpers to maintain feedback_cache.
     #[inline]
     pub unsafe fn from_handle(
-        this: *const Self,
+        &self,
         slot: MaybeObjectDirectHandle,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
         if slot.is_null() {
@@ -1689,200 +1611,164 @@ impl FeedbackNexus {
 
     #[inline]
     pub unsafe fn to_handle(
-        this: *const Self,
+        &self,
         value: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) -> MaybeObjectHandle {
-        if value.base.is_cleared_weak() {
-            MaybeObjectHandle::new()
-        } else {
-            NexusConfig::new_handle_maybe_object(Self::config(this), value)
-        }
+        if value.is_cleared_weak() { MaybeObjectHandle::new() } else { self.config().new_handle_maybe_object(value) }
     }
 
     #[inline]
     pub unsafe fn get_feedback(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        let pair = Self::get_feedback_pair(this);
+        let pair = self.get_feedback_pair();
         pair.first
     }
 
     #[inline]
     pub unsafe fn get_feedback_extra(
-        this: *const Self,
+        &self,
     ) -> TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> {
-        let pair = Self::get_feedback_pair(this);
+        let pair = self.get_feedback_pair();
         pair.second
     }
 
     #[inline]
-    pub unsafe fn get_feedback_pair(this: *const Self) -> PairMaybeObject {
-        if matches!((*Self::config(this)).mode(), NexusConfigMode::BackgroundThread)
-            && OptionalStorageBaseMaybeObjectHandle::has_value_2(
-                &raw const (*(this as *mut Self)).feedback_cache.base.base.base.base.base,
-            )
+    pub unsafe fn get_feedback_pair(&self) -> PairMaybeObject {
+        if matches!(self.config().mode(), NexusConfigMode::BackgroundThread)
+            && OptionalStorageBaseMaybeObjectHandle::has_value_2(&self.feedback_cache.base)
         {
-            return make_pair(Self::from_handle(this, MaybeObjectDirectHandle::from_maybe_object_handle((*optional_2::<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>::arrow_mut(&raw mut (*(this as *mut Self)).feedback_cache)).first)), Self::from_handle(this, MaybeObjectDirectHandle::from_maybe_object_handle((*optional_2::<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>::arrow_mut(&raw mut (*(this as *mut Self)).feedback_cache)).second)));
+            return make_pair::<
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                _,
+                _,
+                _,
+                _,
+            >(
+                self.from_handle(MaybeObjectDirectHandle::from_maybe_object_handle(
+                    self.feedback_cache.arrow_mut().first,
+                )),
+                self.from_handle(MaybeObjectDirectHandle::from_maybe_object_handle(
+                    self.feedback_cache.arrow_mut().second,
+                )),
+            );
         }
-        let pair: PairMaybeObject = if FeedbackMetadata::get_slot_size(Self::kind(this)) == 2 {
-            NexusConfig::get_feedback_pair(Self::config(this), Self::vector(this), Self::slot(this))
+        let pair: PairMaybeObject = if FeedbackMetadata::get_slot_size(self.kind()) == 2 {
+            self.config().get_feedback_pair(self.vector(), self.slot())
         } else {
-            make_pair(
-                (*Self::config(this)).get_feedback(Self::vector(this), Self::slot(this)),
+            make_pair::<
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                _,
+                _,
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+                TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
+            >(
+                self.config().get_feedback(self.vector(), self.slot()),
                 TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::new(),
             )
         };
-        if matches!((*Self::config(this)).mode(), NexusConfigMode::BackgroundThread)
-            && !OptionalStorageBaseMaybeObjectHandle::has_value_2(
-                &raw const (*(this as *mut Self)).feedback_cache.base.base.base.base.base,
-            )
+        if matches!(self.config().mode(), NexusConfigMode::BackgroundThread)
+            && !OptionalStorageBaseMaybeObjectHandle::has_value_2(&self.feedback_cache.base)
         {
-            optional_2::<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>::assign_value_maybe_object_handle(&raw mut (*(this as *mut Self)).feedback_cache, &mut make_pair(Self::to_handle(this, pair.first), Self::to_handle(this, pair.second)));
+            self.feedback_cache.assign_value(Ptr::to(&mut make_pair::<
+                MaybeObjectHandle,
+                MaybeObjectHandle,
+                _,
+                _,
+                MaybeObjectHandle,
+                MaybeObjectHandle,
+            >(
+                self.to_handle(pair.first), self.to_handle(pair.second)
+            )));
         }
         pair
     }
 
     #[inline]
-    pub unsafe fn set_feedback_smi(this: *mut Self, feedback: TaggedSmi, mode: WriteBarrierMode) {
-        (*Self::config(this)).set_feedback(
-            Self::vector(this),
-            Self::slot(this),
-            TaggedUnion::from_tagged_smi(feedback),
-            mode,
-        );
+    pub unsafe fn set_feedback_smi(&self, feedback: TaggedSmi, mode: WriteBarrierMode) {
+        self.config().set_feedback(self.vector(), self.slot(), TaggedUnion::from_tagged_smi(feedback), mode);
     }
 
     #[inline]
     pub unsafe fn set_feedback_maybe_object(
-        this: *mut Self,
+        &self,
         feedback: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
     ) {
-        (*Self::config(this)).set_feedback(Self::vector(this), Self::slot(this), feedback, mode);
+        self.config().set_feedback(self.vector(), self.slot(), feedback, mode);
     }
 
     #[inline]
     pub unsafe fn set_feedback_with_feedback_extra<FeedbackType: Copy, FeedbackExtraType: Copy, T: Copy, U: Copy>(
-        this: *mut Self,
+        &self,
         feedback: T,
         mode: WriteBarrierMode,
         feedback_extra: U,
         mode_extra: WriteBarrierMode,
     ) where
         TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>:
-            api::New<T, FeedbackType> + api::New<U, FeedbackExtraType>,
+            small_vector::New<T, FeedbackType> + small_vector::New<U, FeedbackExtraType>,
     {
-        NexusConfig::set_feedback_pair(
-            Self::config(this),
-            Self::vector(this),
-            Self::slot(this),
-            <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<
-                T,
-                FeedbackType,
-            >>::new(feedback),
-            mode,
-            <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<
-                U,
-                FeedbackExtraType,
-            >>::new(feedback_extra),
-            mode_extra,
-        );
+        self.config().set_feedback_pair(self.vector(), self.slot(), <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as small_vector::New<T, FeedbackType>>::new(feedback), mode, <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as small_vector::New<U, FeedbackExtraType>>::new(feedback_extra), mode_extra);
     }
 
     #[inline]
     pub unsafe fn set_feedback_with_feedback_extra_maybe_object<FeedbackType: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         feedback: T,
         mode: WriteBarrierMode,
         feedback_extra: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode_extra: WriteBarrierMode,
     ) where
         TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>:
-            api::New<T, FeedbackType>,
+            small_vector::New<T, FeedbackType>,
     {
-        NexusConfig::set_feedback_pair(
-            Self::config(this),
-            Self::vector(this),
-            Self::slot(this),
-            <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<
-                T,
-                FeedbackType,
-            >>::new(feedback),
-            mode,
-            feedback_extra,
-            mode_extra,
-        );
+        self.config().set_feedback_pair(self.vector(), self.slot(), <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as small_vector::New<T, FeedbackType>>::new(feedback), mode, feedback_extra, mode_extra);
     }
 
     #[inline]
     pub unsafe fn set_feedback_with_feedback_extra_maybe_object_2<FeedbackExtraType: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         feedback: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
         feedback_extra: T,
         mode_extra: WriteBarrierMode,
     ) where
         TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>:
-            api::New<T, FeedbackExtraType>,
+            small_vector::New<T, FeedbackExtraType>,
     {
-        NexusConfig::set_feedback_pair(
-            Self::config(this),
-            Self::vector(this),
-            Self::slot(this),
-            feedback,
-            mode,
-            <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<
-                T,
-                FeedbackExtraType,
-            >>::new(feedback_extra),
-            mode_extra,
-        );
+        self.config().set_feedback_pair(self.vector(), self.slot(), feedback, mode, <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as small_vector::New<T, FeedbackExtraType>>::new(feedback_extra), mode_extra);
     }
 
     #[inline]
     pub unsafe fn set_feedback_extra<FeedbackExtraType: Copy, T: Copy>(
-        this: *mut Self,
+        &self,
         feedback_extra: T,
         mode_extra: WriteBarrierMode,
     ) where
         TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>:
-            api::New<T, FeedbackExtraType>,
+            small_vector::New<T, FeedbackExtraType>,
     {
-        NexusConfig::set_feedback_extra(
-            Self::config(this),
-            Self::vector(this),
-            Self::slot(this),
-            <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as api::New<
-                T,
-                FeedbackExtraType,
-            >>::new(feedback_extra),
-            mode_extra,
-        );
+        self.config().set_feedback_extra(self.vector(), self.slot(), <TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>> as small_vector::New<T, FeedbackExtraType>>::new(feedback_extra), mode_extra);
     }
 
     #[inline]
     pub unsafe fn set_feedback_with_feedback_extra_maybe_object_maybe_object(
-        this: *mut Self,
+        &self,
         feedback: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode: WriteBarrierMode,
         feedback_extra: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode_extra: WriteBarrierMode,
     ) {
-        NexusConfig::set_feedback_pair(
-            Self::config(this),
-            Self::vector(this),
-            Self::slot(this),
-            feedback,
-            mode,
-            feedback_extra,
-            mode_extra,
-        );
+        self.config().set_feedback_pair(self.vector(), self.slot(), feedback, mode, feedback_extra, mode_extra);
     }
 
     /// Used to obtain maps and handlers. This is used by compilers to get all the
     /// feedback stored in the vector.
     pub unsafe fn iterate_maps_with_uncleared_handler(
-        this: *const Self,
+        &self,
         function: impl Fn(DirectHandle<Map>, MaybeObjectDirectHandle) + Copy,
     ) {
         // We don't need DisallowGarbageCollection here: accessing it.map() and
@@ -1891,22 +1777,19 @@ impl FeedbackNexus {
         // polymorphic array by handle.
         // TODO(370727490): Make the FeedbackIterator GC safe (e.g. look up
         // map/handler in the feedback array on-demand).
-        {
-            rt::local!(it = FeedbackIterator::construct(this));
-            while !FeedbackIterator::done(it) {
-                let map = DirectHandle::from_handle((*Self::config(this)).new_handle(FeedbackIterator::map(it)));
-                let handler_obj = FeedbackIterator::handler(it);
-                if !handler_obj.base.is_cleared_weak() {
-                    function(
-                        map,
-                        MaybeObjectDirectHandle::from_maybe_object_handle(NexusConfig::new_handle_maybe_object(
-                            Self::config(this),
-                            handler_obj,
-                        )),
-                    );
-                }
-                FeedbackIterator::advance(it);
+        rt::local!(it = FeedbackIterator::construct(self.p()));
+        while !it.done() {
+            let map = <DirectHandle<Map>>::from_handle(self.config().new_handle(it.map()));
+            let handler_obj = it.handler();
+            if !handler_obj.is_cleared_weak() {
+                function(
+                    map,
+                    MaybeObjectDirectHandle::from_maybe_object_handle(
+                        self.config().new_handle_maybe_object(handler_obj),
+                    ),
+                );
             }
+            it.advance();
         }
     }
 
@@ -2020,12 +1903,12 @@ impl FeedbackNexus {
 }
 
 impl FeedbackVectorSpec {
-    pub unsafe fn add_slot(this: *mut Self, kind: FeedbackSlotKind) -> FeedbackSlot {
-        let slot = Self::slot_count(this);
+    pub unsafe fn add_slot(&self, kind: FeedbackSlotKind) -> FeedbackSlot {
+        let slot = self.slot_count();
         let entries_per_slot = FeedbackMetadata::get_slot_size(kind);
-        Self::append(this, kind);
+        self.append(kind);
         for _ in 1..entries_per_slot {
-            Self::append(this, FeedbackSlotKind::Invalid);
+            self.append(FeedbackSlotKind::Invalid);
         }
         FeedbackSlot::with_id(slot)
     }
@@ -2035,7 +1918,7 @@ pub unsafe fn is_property_name_feedback(
     feedback: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
 ) -> bool {
     let mut heap_object = TaggedHeapObject::new();
-    if !feedback.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) {
+    if !feedback.get_heap_object_if_strong_weak(heap_object.p()) {
         return false;
     }
     if is_string_heap_object(heap_object) {
@@ -2052,92 +1935,107 @@ pub unsafe fn is_property_name_feedback(
         && symbol.base.base.ne(roots.megamorphic_symbol().base.base.base)
 }
 
-pub unsafe fn print_feedback_slot_kind(os: *mut ostream, kind: FeedbackSlotKind) -> *mut ostream {
+pub unsafe fn print_feedback_slot_kind(os: Ptr<ostream>, kind: FeedbackSlotKind) -> Ptr<ostream> {
     print_str(os, FeedbackMetadata::kind2_string(kind))
 }
 
 impl FeedbackMetadata {
-    pub unsafe fn get_kind(this: *const Self, slot: FeedbackSlot) -> FeedbackSlotKind {
+    pub unsafe fn get_kind(&self, slot: FeedbackSlot) -> FeedbackSlotKind {
         let index = BitSetComputer::<FeedbackSlotKind, 5, 32, u32>::index::<
             { BitSetComputer::<FeedbackSlotKind, 5, 32, u32>::ITEMS_PER_WORD },
         >(0, slot.to_int());
-        let data = Self::get(this, index);
+        let data = self.get(index);
         BitSetComputer::<FeedbackSlotKind, 5, 32, u32>::decode(data as u32, slot.to_int())
     }
 
-    pub unsafe fn set_kind(this: *mut Self, slot: FeedbackSlot, kind: FeedbackSlotKind) {
+    pub unsafe fn set_kind(&self, slot: FeedbackSlot, kind: FeedbackSlotKind) {
         let index = BitSetComputer::<FeedbackSlotKind, 5, 32, u32>::index::<
             { BitSetComputer::<FeedbackSlotKind, 5, 32, u32>::ITEMS_PER_WORD },
         >(0, slot.to_int());
-        let data = Self::get(this, index);
+        let data = self.get(index);
         let new_data = BitSetComputer::<FeedbackSlotKind, 5, 32, u32>::encode(data as u32, slot.to_int(), kind) as i32;
-        Self::set(this, index, new_data);
+        self.set(index, new_data);
     }
 
-    pub unsafe fn get_create_closure_parameter_count(this: *const Self, index: i32) -> u16 {
-        rt::dcheck!(index < Self::create_closure_slot_count(this));
+    pub unsafe fn get_create_closure_parameter_count(&self, index: i32) -> u16 {
+        rt::dcheck!(index < self.create_closure_slot_count());
         let offset = Self::HEADER_SIZE
-            .wrapping_add(Self::word_count(this).wrapping_mul(INT32_SIZE))
+            .wrapping_add(self.word_count().wrapping_mul(INT32_SIZE))
             .wrapping_add(index.wrapping_mul(UINT16_SIZE));
-        HeapObject::read_field::<u16>(this as *const HeapObject, offset as usize)
+        self.read_field::<u16>(offset as usize)
     }
 
-    pub unsafe fn set_create_closure_parameter_count(this: *mut Self, index: i32, parameter_count: u16) {
-        rt::dcheck!(index < Self::create_closure_slot_count(this));
+    pub unsafe fn set_create_closure_parameter_count(&self, index: i32, parameter_count: u16) {
+        rt::dcheck!(index < self.create_closure_slot_count());
         let offset = Self::HEADER_SIZE
-            .wrapping_add(Self::word_count(this).wrapping_mul(INT32_SIZE))
+            .wrapping_add(self.word_count().wrapping_mul(INT32_SIZE))
             .wrapping_add(index.wrapping_mul(UINT16_SIZE));
-        HeapObject::write_field(this as *const HeapObject, offset as usize, parameter_count);
+        self.write_field::<u16>(offset as usize, parameter_count);
     }
 
     /// If {spec} is null, then it is considered empty.
-    pub unsafe fn make<IsolateT: Copy, T: Copy>(
-        isolate: *mut IsolateT,
-        spec_: *const FeedbackVectorSpec,
-    ) -> Handle<Self>
-    where
-        IsolateT: ast_value_factory::Factory<T> + RootsTable,
-        FactoryBase<T>: factory_base::Isolate<IsolateT> + factory_base::ReadOnlyRoots,
-        T: AllocateRaw,
-        *const Self: factory_base::Handle<IsolateT, Self>,
-    {
-        let factory = <IsolateT as ast_value_factory::Factory<T>>::factory(isolate);
-        let slot_count = FeedbackVectorSpec::slot_count(spec_);
-        let create_closure_slot_count = FeedbackVectorSpec::create_closure_slot_count(spec_);
+    pub unsafe fn make_isolate(isolate: Ptr<Isolate>, spec_: Ptr<FeedbackVectorSpec>) -> Handle_2<Self> {
+        let factory = isolate.factory();
+        let slot_count = spec_.slot_count();
+        let create_closure_slot_count = spec_.create_closure_slot_count();
         if slot_count == 0 && create_closure_slot_count == 0 {
-            return FactoryBase::<T>::empty_feedback_metadata::<IsolateT>(factory as *mut FactoryBase<T>);
+            return factory.empty_feedback_metadata();
         }
-        let metadata = FactoryBase::<T>::new_feedback_metadata::<IsolateT>(
-            factory as *mut FactoryBase<T>,
-            slot_count,
-            create_closure_slot_count,
-            AllocationType::Old,
-        );
+        let metadata =
+            factory.new_feedback_metadata::<Isolate>(slot_count, create_closure_slot_count, AllocationType::Old);
         // Initialize the slots. The raw data section has already been pre-zeroed in
         // new_feedback_metadata.
         for i in 0..slot_count {
             let slot = FeedbackSlot::with_id(i);
-            let kind = FeedbackVectorSpec::get_kind(spec_, slot);
-            Self::set_kind(metadata.arrow().arrow(), slot, kind);
+            let kind = spec_.get_kind(slot);
+            metadata.set_kind(slot, kind);
         }
         for i in 0..create_closure_slot_count {
-            let parameter_count = FeedbackVectorSpec::get_create_closure_parameter_count(spec_, i);
-            Self::set_create_closure_parameter_count(metadata.arrow().arrow(), i, parameter_count);
+            let parameter_count = spec_.get_create_closure_parameter_count(i);
+            metadata.set_create_closure_parameter_count(i, parameter_count);
         }
         metadata
     }
 
-    pub unsafe fn spec_differs_from(this: *const Self, other_spec: *const FeedbackVectorSpec) -> bool {
-        if FeedbackVectorSpec::slot_count(other_spec) != Self::slot_count(this) {
+    pub unsafe fn make_local_isolate(isolate: Ptr<LocalIsolate>, spec_: Ptr<FeedbackVectorSpec>) -> Handle_2<Self> {
+        let factory = isolate.factory();
+        let slot_count = spec_.slot_count();
+        let create_closure_slot_count = spec_.create_closure_slot_count();
+        if slot_count == 0 && create_closure_slot_count == 0 {
+            return factory.empty_feedback_metadata();
+        }
+        let metadata =
+            factory.new_feedback_metadata::<LocalIsolate>(slot_count, create_closure_slot_count, AllocationType::Old);
+        // Initialize the slots. The raw data section has already been pre-zeroed in
+        // new_feedback_metadata.
+        for i in 0..slot_count {
+            let slot = FeedbackSlot::with_id(i);
+            let kind = spec_.get_kind(slot);
+            metadata.set_kind(slot, kind);
+        }
+        for i in 0..create_closure_slot_count {
+            let parameter_count = spec_.get_create_closure_parameter_count(i);
+            metadata.set_create_closure_parameter_count(i, parameter_count);
+        }
+        metadata
+    }
+}
+
+rt::forward!(FeedbackMetadata as Make<Isolate>: make(isolate: Ptr<Isolate>, spec_: Ptr<FeedbackVectorSpec>) -> Handle_2<FeedbackMetadata> = Self::make_isolate);
+rt::forward!(FeedbackMetadata as Make<LocalIsolate>: make(isolate: Ptr<LocalIsolate>, spec_: Ptr<FeedbackVectorSpec>) -> Handle_2<FeedbackMetadata> = Self::make_local_isolate);
+
+impl FeedbackMetadata {
+    pub unsafe fn spec_differs_from(&self, other_spec: Ptr<FeedbackVectorSpec>) -> bool {
+        if other_spec.slot_count() != self.slot_count() {
             return true;
         }
-        let slots = Self::slot_count(this);
+        let slots = self.slot_count();
         let mut i: i32 = 0;
         while i < slots {
             let slot = FeedbackSlot::with_id(i);
-            let kind = Self::get_kind(this, slot);
+            let kind = self.get_kind(slot);
             let entry_size = Self::get_slot_size(kind);
-            if kind != FeedbackVectorSpec::get_kind(other_spec, slot) {
+            if kind != other_spec.get_kind(slot) {
                 return true;
             }
             i = i.wrapping_add(entry_size);
@@ -2145,102 +2043,94 @@ impl FeedbackMetadata {
         false
     }
 
-    pub unsafe fn kind2_string(kind: FeedbackSlotKind) -> *const i8 {
+    pub unsafe fn kind2_string(kind: FeedbackSlotKind) -> Ptr<i8> {
         match kind {
-            FeedbackSlotKind::Invalid => c"Invalid".as_ptr(),
-            FeedbackSlotKind::Call => c"Call".as_ptr(),
-            FeedbackSlotKind::LoadProperty => c"LoadProperty".as_ptr(),
-            FeedbackSlotKind::LoadGlobalInsideTypeof => c"LoadGlobalInsideTypeof".as_ptr(),
-            FeedbackSlotKind::LoadGlobalNotInsideTypeof => c"LoadGlobalNotInsideTypeof".as_ptr(),
-            FeedbackSlotKind::LoadKeyed => c"LoadKeyed".as_ptr(),
-            FeedbackSlotKind::HasKeyed => c"HasKeyed".as_ptr(),
-            FeedbackSlotKind::SetNamedSloppy => c"SetNamedSloppy".as_ptr(),
-            FeedbackSlotKind::SetNamedStrict => c"SetNamedStrict".as_ptr(),
-            FeedbackSlotKind::DefineNamedOwn => c"DefineNamedOwn".as_ptr(),
-            FeedbackSlotKind::DefineKeyedOwn => c"DefineKeyedOwn".as_ptr(),
-            FeedbackSlotKind::StoreGlobalSloppy => c"StoreGlobalSloppy".as_ptr(),
-            FeedbackSlotKind::StoreGlobalStrict => c"StoreGlobalStrict".as_ptr(),
-            FeedbackSlotKind::SetKeyedSloppy => c"StoreKeyedSloppy".as_ptr(),
-            FeedbackSlotKind::SetKeyedStrict => c"StoreKeyedStrict".as_ptr(),
-            FeedbackSlotKind::StoreInArrayLiteral => c"StoreInArrayLiteral".as_ptr(),
-            FeedbackSlotKind::BinaryOp => c"BinaryOp".as_ptr(),
-            FeedbackSlotKind::CompareOp => c"CompareOp".as_ptr(),
-            FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral => c"DefineKeyedOwnPropertyInLiteral".as_ptr(),
-            FeedbackSlotKind::Literal => c"Literal".as_ptr(),
-            FeedbackSlotKind::ForIn => c"ForIn".as_ptr(),
-            FeedbackSlotKind::InstanceOf => c"InstanceOf".as_ptr(),
-            FeedbackSlotKind::TypeOf => c"TypeOf".as_ptr(),
-            FeedbackSlotKind::CloneObject => c"CloneObject".as_ptr(),
-            FeedbackSlotKind::JumpLoop => c"JumpLoop".as_ptr(),
-            FeedbackSlotKind::StringAddAndInternalize => c"StringAddAndInternalize".as_ptr(),
+            FeedbackSlotKind::Invalid => c"Invalid".p(),
+            FeedbackSlotKind::Call => c"Call".p(),
+            FeedbackSlotKind::LoadProperty => c"LoadProperty".p(),
+            FeedbackSlotKind::LoadGlobalInsideTypeof => c"LoadGlobalInsideTypeof".p(),
+            FeedbackSlotKind::LoadGlobalNotInsideTypeof => c"LoadGlobalNotInsideTypeof".p(),
+            FeedbackSlotKind::LoadKeyed => c"LoadKeyed".p(),
+            FeedbackSlotKind::HasKeyed => c"HasKeyed".p(),
+            FeedbackSlotKind::SetNamedSloppy => c"SetNamedSloppy".p(),
+            FeedbackSlotKind::SetNamedStrict => c"SetNamedStrict".p(),
+            FeedbackSlotKind::DefineNamedOwn => c"DefineNamedOwn".p(),
+            FeedbackSlotKind::DefineKeyedOwn => c"DefineKeyedOwn".p(),
+            FeedbackSlotKind::StoreGlobalSloppy => c"StoreGlobalSloppy".p(),
+            FeedbackSlotKind::StoreGlobalStrict => c"StoreGlobalStrict".p(),
+            FeedbackSlotKind::SetKeyedSloppy => c"StoreKeyedSloppy".p(),
+            FeedbackSlotKind::SetKeyedStrict => c"StoreKeyedStrict".p(),
+            FeedbackSlotKind::StoreInArrayLiteral => c"StoreInArrayLiteral".p(),
+            FeedbackSlotKind::BinaryOp => c"BinaryOp".p(),
+            FeedbackSlotKind::CompareOp => c"CompareOp".p(),
+            FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral => c"DefineKeyedOwnPropertyInLiteral".p(),
+            FeedbackSlotKind::Literal => c"Literal".p(),
+            FeedbackSlotKind::ForIn => c"ForIn".p(),
+            FeedbackSlotKind::InstanceOf => c"InstanceOf".p(),
+            FeedbackSlotKind::TypeOf => c"TypeOf".p(),
+            FeedbackSlotKind::CloneObject => c"CloneObject".p(),
+            FeedbackSlotKind::JumpLoop => c"JumpLoop".p(),
+            FeedbackSlotKind::StringAddAndInternalize => c"StringAddAndInternalize".p(),
         }
     }
 }
 
 impl FeedbackVector {
     // DCHECK(!is_empty());
-    pub unsafe fn get_kind(this: *const Self, slot: FeedbackSlot) -> FeedbackSlotKind {
-        FeedbackMetadata::get_kind(Self::metadata(this).arrow(), slot)
-    }
+    pub unsafe fn get_kind(&self, slot: FeedbackSlot) -> FeedbackSlotKind { self.metadata().get_kind(slot) }
 
     // DCHECK(!is_empty());
-    pub unsafe fn get_kind_with_tag(this: *const Self, slot: FeedbackSlot, tag: AcquireLoadTag) -> FeedbackSlotKind {
-        FeedbackMetadata::get_kind(Self::metadata_with_tag(this, tag).arrow(), slot)
+    pub unsafe fn get_kind_with_tag(&self, slot: FeedbackSlot, tag: AcquireLoadTag) -> FeedbackSlotKind {
+        self.metadata_with_tag(tag).get_kind(slot)
     }
 }
 
 impl ClosureFeedbackCellArray {
     pub unsafe fn make(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         shared: DirectHandle<SharedFunctionInfo>,
         allocation: AllocationType,
     ) -> DirectHandle<Self> {
-        let int_length = FeedbackMetadata::create_closure_slot_count(
-            SharedFunctionInfo::feedback_metadata(shared.arrow().arrow().arrow()).arrow(),
-        );
+        let int_length = shared.feedback_metadata().create_closure_slot_count();
         if int_length == 0 {
-            return DirectHandle::from_handle(FactoryBase::empty_closure_feedback_cell_array::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            ));
+            return DirectHandle::from_handle(isolate.factory().empty_closure_feedback_cell_array());
         }
         rt::dcheck!(int_length >= 0);
         let length = int_length as u32;
         // Pre-allocate the cells s.t. we can initialize `result` without further
         // allocation.
-        rt::scoped!(DirectHandleVector<FeedbackCell>, cells = DirectHandleVector::<FeedbackCell>::new(isolate));
-        DirectHandleVector::reserve(&raw mut cells, length as usize);
-        for i in 0..length {
-            let cell = Factory::new_no_closures_cell(Isolate::factory(isolate));
-            let parameter_count = FeedbackMetadata::get_create_closure_parameter_count(
-                SharedFunctionInfo::feedback_metadata(shared.arrow().arrow().arrow()).arrow(),
-                i as i32,
-            );
-            let initial_code = Builtins::code_handle(Isolate::builtins(isolate), builtin::CompileLazy);
-            HeapObject::allocate_and_install_js_dispatch_handle(
-                cell,
-                offset_of!(FeedbackCell, dispatch_handle),
-                isolate,
-                parameter_count,
-                DirectHandle::from_handle(initial_code),
-                WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            );
-            DirectHandleVector::push_back(&raw mut cells, cell);
+        rt::scoped!(DirectHandleVector<FeedbackCell>, cells = <DirectHandleVector<FeedbackCell>>::new(isolate));
+        cells.reserve(length as usize);
+        for _ in 0..length {
+            cells.push_back(isolate.factory().new_no_closures_cell());
         }
-        let mut no_gc = optional::<DisallowGarbageCollection>::new();
+        {
+            // To make the JSDispatchTable writable and read-only again for each cell
+            // would take longer than all the rest of this function.
+            let _write_scope = rt::scoped(RwxMemoryWriteScope::new(c"Dispatch entries of closures".p()));
+            let initial_code = isolate.builtins().code_handle(builtin::CompileLazy);
+            for i in 0..length {
+                let parameter_count = shared.feedback_metadata().get_create_closure_parameter_count(i as i32);
+                HeapObject::allocate_and_install_js_dispatch_handle(
+                    *cells.index_mut(i as usize),
+                    offset_of!(FeedbackCell, dispatch_handle),
+                    isolate,
+                    parameter_count,
+                    DirectHandle::from_handle(initial_code),
+                    WriteBarrierMode::UPDATE_WRITE_BARRIER,
+                );
+            }
+        }
+        let mut no_gc = optional_3::<DisallowGarbageCollection>::new();
         let result = <TaggedArrayBase<Self, FeedbackCell>>::allocate::<{ Self::MAP_ROOT_INDEX as u16 }>(
             isolate,
             length,
-            &raw mut no_gc,
+            no_gc.p(),
             allocation,
             AllocationHint::new(),
         );
         for i in 0..length {
-            <TaggedArrayBase<Self, FeedbackCell>>::set_value(
-                result.arrow().arrow() as *mut TaggedArrayBase<Self, FeedbackCell>,
-                i,
-                (*DirectHandleVector::index_mut(&raw mut cells, i as usize)).deref(),
-                DEFAULT_MODE,
-            );
+            result.set_value(i, (*cells.index_mut(i as usize)).deref(), DEFAULT_MODE);
         }
         DirectHandle::from_handle(result)
     }
@@ -2248,18 +2138,17 @@ impl ClosureFeedbackCellArray {
 
 impl FeedbackVector {
     pub unsafe fn make(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         shared: DirectHandle<SharedFunctionInfo>,
         closure_feedback_cell_array: DirectHandle<ClosureFeedbackCellArray>,
         parent_feedback_cell: DirectHandle<FeedbackCell>,
-        is_compiled_scope: *mut IsCompiledScope,
-    ) -> Handle<Self> {
-        rt::dcheck!((*is_compiled_scope).is_compiled());
-        let factory = Isolate::factory(isolate);
-        let feedback_metadata =
-            DirectHandle::with_object(SharedFunctionInfo::feedback_metadata(shared.arrow().arrow().arrow()), isolate);
-        let slot_count = FeedbackMetadata::slot_count(feedback_metadata.arrow().arrow().arrow());
-        let vector = Factory::new_feedback_vector(factory, shared, closure_feedback_cell_array, parent_feedback_cell);
+        is_compiled_scope: Ptr<IsCompiledScope>,
+    ) -> Handle_2<Self> {
+        rt::dcheck!(is_compiled_scope.is_compiled());
+        let factory = isolate.factory();
+        let feedback_metadata = <DirectHandle<FeedbackMetadata>>::with_object(shared.feedback_metadata(), isolate);
+        let slot_count = feedback_metadata.slot_count();
+        let vector = factory.new_feedback_vector(shared, closure_feedback_cell_array, parent_feedback_cell);
         // DCHECK_EQ(vector->length().value(), slot_count);
         // DCHECK_EQ(vector->shared_function_info(), *shared);
         // DCHECK_EQ(vector->invocation_count(), 0);
@@ -2269,9 +2158,9 @@ impl FeedbackVector {
         let mut i: i32 = 0;
         while i < slot_count {
             let slot = FeedbackSlot::with_id(i);
-            let kind = FeedbackMetadata::get_kind(feedback_metadata.arrow().arrow().arrow(), slot);
+            let kind = feedback_metadata.get_kind(slot);
             let entry_size = FeedbackMetadata::get_slot_size(kind);
-            let mut extra_value =
+            let extra_value =
                 TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged(
                     uninitialized_sentinel.deref(),
                 );
@@ -2280,49 +2169,36 @@ impl FeedbackVector {
                 | FeedbackSlotKind::LoadGlobalNotInsideTypeof
                 | FeedbackSlotKind::StoreGlobalSloppy
                 | FeedbackSlotKind::StoreGlobalStrict => {
-                    Self::set(
-                        vector.arrow().arrow(),
+                    vector.set(
                         slot,
                         TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
                     );
                 }
                 FeedbackSlotKind::JumpLoop => {
-                    Self::set(
-                        vector.arrow().arrow(),
+                    vector.set(
                         slot,
                         TaggedUnion::from_tagged_cleared_weak_value(CLEARED_WEAK_VALUE),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
                     );
-                    TaggedUnion::assign::<Smi, _>(&raw mut extra_value, Smi::zero());
+                    extra_value.assign::<Smi, _>(Smi::zero());
                 }
                 FeedbackSlotKind::ForIn
                 | FeedbackSlotKind::CompareOp
                 | FeedbackSlotKind::BinaryOp
                 | FeedbackSlotKind::TypeOf => {
-                    Self::set(
-                        vector.arrow().arrow(),
-                        slot,
-                        TaggedUnion::from_tagged_smi(Smi::zero()),
-                        WriteBarrierMode::SKIP_WRITE_BARRIER,
-                    );
+                    vector.set(slot, TaggedUnion::from_tagged_smi(Smi::zero()), WriteBarrierMode::SKIP_WRITE_BARRIER);
                 }
                 FeedbackSlotKind::Literal => {
-                    Self::set(
-                        vector.arrow().arrow(),
-                        slot,
-                        TaggedUnion::from_tagged_smi(Smi::zero()),
-                        WriteBarrierMode::SKIP_WRITE_BARRIER,
-                    );
+                    vector.set(slot, TaggedUnion::from_tagged_smi(Smi::zero()), WriteBarrierMode::SKIP_WRITE_BARRIER);
                 }
                 FeedbackSlotKind::Call => {
-                    Self::set(
-                        vector.arrow().arrow(),
+                    vector.set(
                         slot,
                         TaggedUnion::from_tagged(uninitialized_sentinel.deref()),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
                     );
-                    TaggedUnion::assign::<Smi, _>(&raw mut extra_value, Smi::zero());
+                    extra_value.assign::<Smi, _>(Smi::zero());
                 }
                 FeedbackSlotKind::CloneObject
                 | FeedbackSlotKind::LoadProperty
@@ -2337,40 +2213,28 @@ impl FeedbackVector {
                 | FeedbackSlotKind::StoreInArrayLiteral
                 | FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral
                 | FeedbackSlotKind::InstanceOf => {
-                    Self::set(
-                        vector.arrow().arrow(),
+                    vector.set(
                         slot,
                         TaggedUnion::from_tagged(uninitialized_sentinel.deref()),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
                     );
                 }
                 FeedbackSlotKind::StringAddAndInternalize => {
-                    Self::set(
-                        vector.arrow().arrow(),
-                        slot,
-                        TaggedUnion::from_tagged_smi(Smi::zero()),
-                        WriteBarrierMode::SKIP_WRITE_BARRIER,
-                    );
+                    vector.set(slot, TaggedUnion::from_tagged_smi(Smi::zero()), WriteBarrierMode::SKIP_WRITE_BARRIER);
                 }
                 FeedbackSlotKind::Invalid => {
                     unreachable!();
                 }
             }
             for j in 1..entry_size {
-                Self::set(
-                    vector.arrow().arrow(),
-                    slot.with_offset(j),
-                    extra_value,
-                    WriteBarrierMode::SKIP_WRITE_BARRIER,
-                );
+                vector.set(slot.with_offset(j), extra_value, WriteBarrierMode::SKIP_WRITE_BARRIER);
             }
             i = i.wrapping_add(entry_size);
         }
-        if !Isolate::is_best_effort_code_coverage(isolate) {
+        if !isolate.is_best_effort_code_coverage() {
             Self::add_to_vectors_for_profiling_tools(isolate, DirectHandle::from_handle(vector));
         }
-        FeedbackCell::set_value_release_store_tag(
-            parent_feedback_cell.arrow().arrow().arrow(),
+        parent_feedback_cell.arrow().arrow().arrow().set_value_release_store_tag(
             TaggedUnion::from_tagged(vector.deref()),
             RELEASE_STORE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
@@ -2378,105 +2242,88 @@ impl FeedbackVector {
         vector
     }
 
-    pub unsafe fn new_for_testing(isolate: *mut Isolate, spec_: *const FeedbackVectorSpec) -> Handle<Self> {
-        let metadata = DirectHandle::from_handle(FeedbackMetadata::make(isolate, spec_));
-        let shared = DirectHandle::from_handle(Factory::new_shared_function_info_for_builtin(
-            Isolate::factory(isolate),
-            MaybeDirectHandle::from_handle(FactoryBase::<Factory>::empty_string(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            )),
-            builtin::Illegal,
-            0,
-            DONT_ADAPT,
-            FunctionKind::NormalFunction,
-        ));
+    pub unsafe fn new_for_testing(isolate: Ptr<Isolate>, spec_: Ptr<FeedbackVectorSpec>) -> Handle_2<Self> {
+        let metadata = <DirectHandle<FeedbackMetadata>>::from_handle(FeedbackMetadata::make_isolate(isolate, spec_));
+        let shared =
+            <DirectHandle<SharedFunctionInfo>>::from_handle(isolate.factory().new_shared_function_info_for_builtin(
+                MaybeDirectHandle::from_handle::<InternalizedString, _>(isolate.factory().empty_string()),
+                builtin::Illegal,
+                0,
+                DONT_ADAPT,
+                FunctionKind::NormalFunction,
+            ));
         // Set the raw feedback metadata to circumvent checks that we are not
         // overwriting existing metadata.
-        SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
-            shared.arrow().arrow().arrow(),
+        shared.set_raw_outer_scope_info_or_feedback_metadata(
             TaggedUnion::from_tagged(metadata.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
         let closure_feedback_cell_array = ClosureFeedbackCellArray::make(isolate, shared, AllocationType::Young);
-        let parent_cell = Factory::new_no_closures_cell(Isolate::factory(isolate));
-        let mut is_compiled_scope =
-            SharedFunctionInfo::is_compiled_scope_isolate(shared.arrow().arrow().arrow(), isolate);
-        Self::make(isolate, shared, closure_feedback_cell_array, parent_cell, &raw mut is_compiled_scope)
+        let parent_cell = isolate.factory().new_no_closures_cell();
+        let mut is_compiled_scope = shared.is_compiled_scope_isolate(isolate);
+        Self::make(isolate, shared, closure_feedback_cell_array, parent_cell, is_compiled_scope.p())
     }
 
-    pub unsafe fn new_with_one_binary_slot_for_testing(zone: *mut Zone, isolate: *mut Isolate) -> Handle<Self> {
+    pub unsafe fn new_with_one_binary_slot_for_testing(zone: Ptr<Zone>, isolate: Ptr<Isolate>) -> Handle_2<Self> {
         rt::local!(one_slot = FeedbackVectorSpec::construct(zone));
-        FeedbackVectorSpec::add_binary_op_ic_slot(one_slot);
+        one_slot.add_binary_op_ic_slot();
         Self::new_for_testing(isolate, one_slot)
     }
 
-    pub unsafe fn new_with_one_compare_slot_for_testing(zone: *mut Zone, isolate: *mut Isolate) -> Handle<Self> {
+    pub unsafe fn new_with_one_compare_slot_for_testing(zone: Ptr<Zone>, isolate: Ptr<Isolate>) -> Handle_2<Self> {
         rt::local!(one_slot = FeedbackVectorSpec::construct(zone));
-        FeedbackVectorSpec::add_compare_ic_slot(one_slot);
+        one_slot.add_compare_ic_slot();
         Self::new_for_testing(isolate, one_slot)
     }
 
-    pub unsafe fn add_to_vectors_for_profiling_tools(isolate: *mut Isolate, vector: DirectHandle<Self>) {
-        rt::dcheck!(!Isolate::is_best_effort_code_coverage(isolate));
-        if !SharedFunctionInfo::is_subject_to_debugging(
-            Self::shared_function_info(vector.arrow().arrow().arrow()).arrow(),
-        ) {
+    pub unsafe fn add_to_vectors_for_profiling_tools(isolate: Ptr<Isolate>, vector: DirectHandle<Self>) {
+        rt::dcheck!(!isolate.is_best_effort_code_coverage());
+        if !vector.shared_function_info().is_subject_to_debugging() {
             return;
         }
-        let mut list = DirectHandle::from_handle(cast::<ArrayList, Object, _, Handle<ArrayList>>(
-            Factory::feedback_vectors_for_profiling_tools(Isolate::factory(isolate)),
+        let mut list = <DirectHandle<ArrayList>>::from_handle(cast::<ArrayList, Object, _, Handle_2<ArrayList>>(
+            isolate.factory().feedback_vectors_for_profiling_tools(),
         ));
         list = ArrayList::add_object(
             isolate,
             list,
-            DirectHandle::<Object>::from_direct_handle_feedback_vector(vector),
+            DirectHandle::<Object, Handle<Object>>::from_direct_handle_feedback_vector(vector),
             AllocationType::Young,
         );
-        Isolate::set_feedback_vectors_for_profiling_tools(
-            isolate,
-            TaggedObject::from_tagged_impl(list.deref().base.base),
-        );
+        isolate.set_feedback_vectors_for_profiling_tools(TaggedObject::from_tagged_impl(list.deref().base.base));
     }
 
-    pub unsafe fn set_tiering_in_progress(this: *mut Self, in_progress: bool) {
-        Self::set_flags(this, Self::flags(this).with_tiering_in_progress(in_progress));
+    pub unsafe fn set_tiering_in_progress(&self, in_progress: bool) {
+        self.set_flags(self.flags().with_tiering_in_progress(in_progress));
     }
 
-    pub unsafe fn set_optimized_osr_code(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        slot: FeedbackSlot,
-        code: Tagged<Code>,
-    ) {
+    pub unsafe fn set_optimized_osr_code(&self, isolate: Ptr<Isolate>, slot: FeedbackSlot, code: Tagged<Code>) {
         // DCHECK(code_kind_is_optimized_js_function(code->kind()));
         rt::dcheck!(!slot.is_invalid());
         // The synchronization mechanism to use here depends on the slot size:
-        rt::dcheck!(matches!(Self::get_kind(this, slot), FeedbackSlotKind::JumpLoop));
+        rt::dcheck!(matches!(self.get_kind(slot), FeedbackSlotKind::JumpLoop));
         rt::dcheck!(FeedbackMetadata::get_slot_size(FeedbackSlotKind::JumpLoop) > 1);
-        let mut current = Self::get_optimized_osr_code(this, isolate, Handle::new(), slot);
-        if current.to_bool()
-            && Code::kind((*optional::value_mut(&raw mut current)).arrow()) as u8 > Code::kind(code.arrow()) as u8
-        {
+        let current = self.get_optimized_osr_code(isolate, Handle_2::new(), slot);
+        if current.to_bool() && current.value_mut().kind() as u8 > code.kind() as u8 {
             return;
         }
-        let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::feedback_vector_access(isolate)));
-        Self::set(
-            this,
+        let _mutex_guard = rt::scoped(MutexGuard::new(isolate.feedback_vector_access()));
+        self.set(
             slot,
-            TaggedUnion::from_tagged_weak(make_weak(Code::wrapper(code.arrow()))),
+            TaggedUnion::from_tagged_weak(make_weak(code.wrapper())),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );
-        Self::set_maybe_has_optimized_osr_code(this, true, Code::kind(code.arrow()));
+        self.set_maybe_has_optimized_osr_code(true, code.kind());
     }
 
-    pub unsafe fn osr_tiering_in_progress(this: *mut Self) -> bool { Self::flags(this).osr_tiering_in_progress() }
+    pub unsafe fn osr_tiering_in_progress(&self) -> bool { self.flags().osr_tiering_in_progress() }
 
-    pub unsafe fn set_osr_tiering_in_progress(this: *mut Self, osr_in_progress: bool) {
-        Self::set_flags(this, Self::flags(this).with_osr_tiering_in_progress(osr_in_progress));
+    pub unsafe fn set_osr_tiering_in_progress(&self, osr_in_progress: bool) {
+        self.set_flags(self.flags().with_osr_tiering_in_progress(osr_in_progress));
     }
 
-    pub unsafe fn clear_slots_with_behavior(this: *mut Self, isolate: *mut Isolate, behavior: ClearBehavior) -> bool {
-        if !SharedFunctionInfo::has_feedback_metadata(Self::shared_function_info(this).arrow()) {
+    pub unsafe fn clear_slots_with_behavior(&self, isolate: Ptr<Isolate>, behavior: ClearBehavior) -> bool {
+        if !self.shared_function_info().has_feedback_metadata() {
             return false;
         }
         let uninitialized_sentinel = TaggedUnion::<
@@ -2485,13 +2332,13 @@ impl FeedbackVector {
         >::from_tagged(Self::raw_uninitialized_sentinel(isolate));
         let mut feedback_updated = false;
         let no_gc = DisallowGarbageCollection::new();
-        let mut iter = FeedbackMetadataIterator::new_tagged(Self::metadata(this), no_gc);
-        while FeedbackMetadataIterator::has_next(&raw const iter) {
-            let slot = FeedbackMetadataIterator::next(&raw mut iter);
-            let obj = Self::get(this, slot);
-            if obj.base.ne(uninitialized_sentinel.base) {
-                rt::local!(nexus = FeedbackNexus::construct_tagged(isolate, Tagged::from_ptr(this), slot));
-                feedback_updated |= FeedbackNexus::clear(nexus, behavior);
+        let iter = FeedbackMetadataIterator::new_tagged(self.metadata(), no_gc);
+        while iter.has_next() {
+            let slot = iter.next();
+            let obj = self.get(slot);
+            if obj.ne(uninitialized_sentinel.base) {
+                rt::local!(nexus = FeedbackNexus::construct_tagged(isolate, Tagged::from_ptr(self.p()), slot));
+                feedback_updated |= nexus.clear(behavior);
             }
         }
         feedback_updated
@@ -2500,18 +2347,18 @@ impl FeedbackVector {
 
 impl NexusConfig {
     pub unsafe fn new_handle_maybe_object(
-        this: *const Self,
+        &self,
         object: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
     ) -> MaybeObjectHandle {
-        if matches!((*this).mode(), NexusConfigMode::MainThread) {
-            return maybe_handles::handle(object, (*this).isolate);
+        if matches!(self.mode(), NexusConfigMode::MainThread) {
+            return maybe_handles::handle(object, self.isolate);
         }
-        rt::dcheck!(matches!((*this).mode(), NexusConfigMode::BackgroundThread));
-        maybe_handles::handle_local_heap(object, (*this).local_heap)
+        rt::dcheck!(matches!(self.mode(), NexusConfigMode::BackgroundThread));
+        maybe_handles::handle_local_heap(object, self.local_heap)
     }
 
     pub unsafe fn set_feedback_pair(
-        this: *const Self,
+        &self,
         vector: Tagged<FeedbackVector>,
         start_slot: FeedbackSlot,
         feedback: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
@@ -2519,9 +2366,9 @@ impl NexusConfig {
         feedback_extra: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode_extra: WriteBarrierMode,
     ) {
-        check!((*this).can_write(), c"can_write()");
+        check!(self.can_write(), c"can_write()");
         check_gt_2!(
-            *SafeHeapObjectSize::value_move(&mut FeedbackVector::length(vector.arrow())),
+            *Ptr::to(&mut vector.length()).value_move(),
             start_slot.with_offset(1).to_int(),
             c"vector->length().value() > start_slot.WithOffset(1).ToInt()"
         );
@@ -2529,24 +2376,24 @@ impl NexusConfig {
         // sense for slots longer than 1.
         // DCHECK_NE(FeedbackSlotKind::kInvalid, vector->get_kind(start_slot));
         // DCHECK_GE(FeedbackMetadata::get_slot_size(vector->get_kind(start_slot)), 2);
-        let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::feedback_vector_access((*this).isolate())));
-        FeedbackVector::set(vector.arrow(), start_slot, feedback, mode);
-        FeedbackVector::set(vector.arrow(), start_slot.with_offset(1), feedback_extra, mode_extra);
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.isolate().feedback_vector_access()));
+        vector.set(start_slot, feedback, mode);
+        vector.set(start_slot.with_offset(1), feedback_extra, mode_extra);
     }
 
     /// Writes only the extra slot, leaving the main slot as it is. Like
     /// set_feedback_pair, this takes the feedback_vector_access mutex, which is what
     /// readers of the slot group rely on.
     pub unsafe fn set_feedback_extra(
-        this: *const Self,
+        &self,
         vector: Tagged<FeedbackVector>,
         start_slot: FeedbackSlot,
         feedback_extra: TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>,
         mode_extra: WriteBarrierMode,
     ) {
-        check!((*this).can_write(), c"can_write()");
+        check!(self.can_write(), c"can_write()");
         check_gt_2!(
-            *SafeHeapObjectSize::value_move(&mut FeedbackVector::length(vector.arrow())),
+            *Ptr::to(&mut vector.length()).value_move(),
             start_slot.with_offset(1).to_int(),
             c"vector->length().value() > start_slot.WithOffset(1).ToInt()"
         );
@@ -2554,125 +2401,105 @@ impl NexusConfig {
         // sense for slots longer than 1.
         // DCHECK_NE(FeedbackSlotKind::kInvalid, vector->get_kind(start_slot));
         // DCHECK_GE(FeedbackMetadata::get_slot_size(vector->get_kind(start_slot)), 2);
-        let _mutex_guard = rt::scoped(MutexGuard::new(Isolate::feedback_vector_access((*this).isolate())));
-        FeedbackVector::set(vector.arrow(), start_slot.with_offset(1), feedback_extra, mode_extra);
+        let _mutex_guard = rt::scoped(MutexGuard::new(self.isolate().feedback_vector_access()));
+        vector.set(start_slot.with_offset(1), feedback_extra, mode_extra);
     }
 
-    pub unsafe fn get_feedback_pair(
-        this: *const Self,
-        vector: Tagged<FeedbackVector>,
-        slot: FeedbackSlot,
-    ) -> PairMaybeObject {
+    pub unsafe fn get_feedback_pair(&self, vector: Tagged<FeedbackVector>, slot: FeedbackSlot) -> PairMaybeObject {
         // This function (and locking the feedback_vector_access mutex) only makes
         // sense for slots longer than 1.
         // DCHECK_NE(FeedbackSlotKind::kInvalid, vector->get_kind(slot, ACQUIRE_LOAD));
         // DCHECK_GE(FeedbackMetadata::get_slot_size(vector->get_kind(slot, ACQUIRE_LOAD)), 2);
         rt::object!(
             guard = MutexGuardIf::construct(
-                Isolate::feedback_vector_access((*this).isolate()),
-                matches!((*this).mode(), NexusConfigMode::BackgroundThread)
+                self.isolate().feedback_vector_access(),
+                matches!(self.mode(), NexusConfigMode::BackgroundThread)
             )
         );
-        let feedback = FeedbackVector::get(vector.arrow(), slot);
-        let feedback_extra = FeedbackVector::get(vector.arrow(), slot.with_offset(1));
-        make_pair(feedback, feedback_extra)
+        let feedback = vector.get(slot);
+        let feedback_extra = vector.get(slot.with_offset(1));
+        make_pair::<
+            Ptr<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>,
+            Ptr<TaggedUnion<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>>,
+            _,
+            _,
+            _,
+            _,
+        >(feedback, feedback_extra)
     }
 }
 
 impl FeedbackNexus {
     /// For use on the main thread. A null {vector} is accepted as well.
-    pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        vector: Handle<FeedbackVector>,
-        slot: FeedbackSlot,
-    ) {
-        (*this).vector_handle = vector;
-        (*this).vector = Tagged::new();
-        (*this).slot = slot;
-        (*this).feedback_cache = optional_2::new();
-        (*this).config = NexusConfig::from_main_thread(isolate);
-        (*this).kind = if vector.base.is_null() {
-            FeedbackSlotKind::Invalid
-        } else {
-            FeedbackVector::get_kind(vector.arrow().arrow(), slot)
-        };
+    pub unsafe fn construct(&self, isolate: Ptr<Isolate>, vector: Handle_2<FeedbackVector>, slot: FeedbackSlot) {
+        self.m().vector_handle = vector;
+        self.m().vector = <Tagged<FeedbackVector>>::new();
+        self.m().slot = slot;
+        self.m().feedback_cache =
+            optional::<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>::new();
+        self.m().config = NexusConfig::from_main_thread(isolate);
+        self.m().kind = if vector.base.is_null() { FeedbackSlotKind::Invalid } else { vector.get_kind(slot) };
     }
 
-    pub unsafe fn construct_tagged(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        vector: Tagged<FeedbackVector>,
-        slot: FeedbackSlot,
-    ) {
-        (*this).vector_handle = Handle::new();
-        (*this).vector = vector;
-        (*this).slot = slot;
-        (*this).feedback_cache = optional_2::new();
-        (*this).config = NexusConfig::from_main_thread(isolate);
-        (*this).kind = if vector.base.is_null() {
-            FeedbackSlotKind::Invalid
-        } else {
-            FeedbackVector::get_kind(vector.arrow(), slot)
-        };
+    pub unsafe fn construct_tagged(&self, isolate: Ptr<Isolate>, vector: Tagged<FeedbackVector>, slot: FeedbackSlot) {
+        self.m().vector_handle = Handle_2::<FeedbackVector>::new();
+        self.m().vector = vector;
+        self.m().slot = slot;
+        self.m().feedback_cache =
+            optional::<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>::new();
+        self.m().config = NexusConfig::from_main_thread(isolate);
+        self.m().kind = if vector.base.is_null() { FeedbackSlotKind::Invalid } else { vector.get_kind(slot) };
     }
 
     /// For use on the main or background thread as configured by {config}.
     /// {vector} must be valid.
     pub unsafe fn construct_with_vector(
-        this: *mut Self,
-        vector: Handle<FeedbackVector>,
+        &self,
+        vector: Handle_2<FeedbackVector>,
         slot: FeedbackSlot,
-        config: *const NexusConfig,
+        config: Ptr<NexusConfig>,
     ) {
-        (*this).vector_handle = vector;
-        (*this).vector = Tagged::new();
-        (*this).slot = slot;
-        (*this).kind = FeedbackVector::get_kind_with_tag(vector.arrow().arrow(), slot, ACQUIRE_LOAD);
-        (*this).feedback_cache = optional_2::new();
-        (*this).config = *config;
+        self.m().vector_handle = vector;
+        self.m().vector = <Tagged<FeedbackVector>>::new();
+        self.m().slot = slot;
+        self.m().kind = vector.get_kind_with_tag(slot, ACQUIRE_LOAD);
+        self.m().feedback_cache =
+            optional::<pair<MaybeObjectHandle, MaybeObjectHandle>, OptionalMoveBaseMaybeObjectHandle>::new();
+        self.m().config = *config;
     }
 
     /// Create an array. The caller must install it in a feedback vector slot.
-    pub unsafe fn create_array_of_size(this: *mut Self, length: u32) -> DirectHandle<WeakFixedArray> {
-        rt::dcheck!((*Self::config(this)).can_write());
-        let array = DirectHandle::from_handle(FactoryBase::<Factory>::new_weak_fixed_array(
-            Isolate::factory((*Self::config(this)).isolate()) as *mut FactoryBase<Factory>,
-            length,
-            AllocationType::Young,
-        ));
+    pub unsafe fn create_array_of_size(&self, length: u32) -> DirectHandle<WeakFixedArray> {
+        rt::dcheck!(self.config().can_write());
+        let array = <DirectHandle<WeakFixedArray>>::from_handle(
+            self.config().isolate().factory().new_weak_fixed_array(length, AllocationType::Young),
+        );
         array
     }
 
-    pub unsafe fn configure_uninitialized(this: *mut Self) {
-        match Self::kind(this) {
+    pub unsafe fn configure_uninitialized(&self) {
+        match self.kind() {
             FeedbackSlotKind::StoreGlobalSloppy
             | FeedbackSlotKind::StoreGlobalStrict
             | FeedbackSlotKind::LoadGlobalNotInsideTypeof
             | FeedbackSlotKind::LoadGlobalInsideTypeof => {
-                Self::set_feedback_with_feedback_extra_maybe_object::<ClearedWeakValue, _>(
-                    this,
+                self.set_feedback_with_feedback_extra_maybe_object::<ClearedWeakValue, _>(
                     CLEARED_WEAK_VALUE,
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
-                    Self::uninitialized_sentinel(this),
+                    self.uninitialized_sentinel(),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
             }
             FeedbackSlotKind::CloneObject | FeedbackSlotKind::Call => {
-                Self::set_feedback_with_feedback_extra_maybe_object_2(
-                    this,
-                    Self::uninitialized_sentinel(this),
+                self.set_feedback_with_feedback_extra_maybe_object_2::<Smi, _>(
+                    self.uninitialized_sentinel(),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                     Smi::zero(),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
             }
             FeedbackSlotKind::InstanceOf => {
-                Self::set_feedback_maybe_object(
-                    this,
-                    Self::uninitialized_sentinel(this),
-                    WriteBarrierMode::SKIP_WRITE_BARRIER,
-                );
+                self.set_feedback_maybe_object(self.uninitialized_sentinel(), WriteBarrierMode::SKIP_WRITE_BARRIER);
             }
             FeedbackSlotKind::SetNamedSloppy
             | FeedbackSlotKind::SetNamedStrict
@@ -2685,17 +2512,15 @@ impl FeedbackNexus {
             | FeedbackSlotKind::LoadKeyed
             | FeedbackSlotKind::HasKeyed
             | FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral => {
-                Self::set_feedback_with_feedback_extra_maybe_object_maybe_object(
-                    this,
-                    Self::uninitialized_sentinel(this),
+                self.set_feedback_with_feedback_extra_maybe_object_maybe_object(
+                    self.uninitialized_sentinel(),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
-                    Self::uninitialized_sentinel(this),
+                    self.uninitialized_sentinel(),
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                 );
             }
             FeedbackSlotKind::JumpLoop => {
-                Self::set_feedback_with_feedback_extra::<ClearedWeakValue, _, _, _>(
-                    this,
+                self.set_feedback_with_feedback_extra::<ClearedWeakValue, Smi, _, _>(
                     CLEARED_WEAK_VALUE,
                     WriteBarrierMode::SKIP_WRITE_BARRIER,
                     Smi::zero(),
@@ -2709,24 +2534,24 @@ impl FeedbackNexus {
     }
 
     /// Clear() returns true if the state of the underlying vector was changed.
-    pub unsafe fn clear(this: *mut Self, behavior: ClearBehavior) -> bool {
+    pub unsafe fn clear(&self, behavior: ClearBehavior) -> bool {
         let mut feedback_updated = false;
-        match Self::kind(this) {
+        match self.kind() {
             FeedbackSlotKind::CompareOp
             | FeedbackSlotKind::ForIn
             | FeedbackSlotKind::BinaryOp
             | FeedbackSlotKind::TypeOf => {
                 if matches!(behavior, ClearBehavior::Default) {
                     // We don't clear these, either.
-                } else if !Self::is_cleared(this) {
+                } else if !self.is_cleared() {
                     rt::dcheck!(matches!(behavior, ClearBehavior::ClearAll));
-                    Self::set_feedback_smi(this, Smi::zero(), WriteBarrierMode::SKIP_WRITE_BARRIER);
+                    self.set_feedback_smi(Smi::zero(), WriteBarrierMode::SKIP_WRITE_BARRIER);
                     feedback_updated = true;
                 }
             }
             FeedbackSlotKind::Literal => {
-                if !Self::is_cleared(this) {
-                    Self::set_feedback_smi(this, Smi::zero(), WriteBarrierMode::SKIP_WRITE_BARRIER);
+                if !self.is_cleared() {
+                    self.set_feedback_smi(Smi::zero(), WriteBarrierMode::SKIP_WRITE_BARRIER);
                     feedback_updated = true;
                 }
             }
@@ -2749,21 +2574,20 @@ impl FeedbackNexus {
             | FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral
             | FeedbackSlotKind::CloneObject
             | FeedbackSlotKind::JumpLoop => {
-                if !Self::is_cleared(this) {
-                    Self::configure_uninitialized(this);
+                if !self.is_cleared() {
+                    self.configure_uninitialized();
                     feedback_updated = true;
                 }
             }
             FeedbackSlotKind::StringAddAndInternalize => {
                 if matches!(behavior, ClearBehavior::Default) {
                     // We don't clear these, either.
-                } else if !Self::is_cleared(this) {
+                } else if !self.is_cleared() {
                     rt::dcheck!(matches!(behavior, ClearBehavior::ClearAll));
-                    Self::set_feedback_with_feedback_extra_maybe_object(
-                        this,
+                    self.set_feedback_with_feedback_extra_maybe_object::<Smi, _>(
                         Smi::zero(),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
-                        Self::uninitialized_sentinel(this),
+                        self.uninitialized_sentinel(),
                         WriteBarrierMode::SKIP_WRITE_BARRIER,
                     );
                     feedback_updated = true;
@@ -2778,11 +2602,10 @@ impl FeedbackNexus {
 
     /// configure_megamorphic() returns true if the state of the underlying vector
     /// was changed. Extra feedback is cleared if the 0 parameter version is used.
-    pub unsafe fn configure_megamorphic(this: *mut Self) -> bool {
-        let sentinel = Self::megamorphic_sentinel(this);
-        if Self::get_feedback(this).base.ne(sentinel.base) {
-            Self::set_feedback_with_feedback_extra_maybe_object_2::<ClearedWeakValue, _>(
-                this,
+    pub unsafe fn configure_megamorphic(&self) -> bool {
+        let sentinel = self.megamorphic_sentinel();
+        if self.get_feedback().ne(sentinel.base) {
+            self.set_feedback_with_feedback_extra_maybe_object_2::<ClearedWeakValue, _>(
                 sentinel,
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
                 CLEARED_WEAK_VALUE,
@@ -2794,12 +2617,11 @@ impl FeedbackNexus {
     }
 
     pub unsafe fn configure_homomorphic(
-        this: *mut Self,
+        &self,
         maps: DirectHandle<WeakHomomorphicFixedArray>,
-        handler: *const MaybeObjectDirectHandle,
+        handler: Ptr<MaybeObjectDirectHandle>,
     ) {
-        Self::set_feedback_with_feedback_extra_maybe_object::<WeakHomomorphicFixedArray, _>(
-            this,
+        self.set_feedback_with_feedback_extra_maybe_object::<WeakHomomorphicFixedArray, _>(
             maps.deref(),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             (*handler).deref(),
@@ -2807,10 +2629,9 @@ impl FeedbackNexus {
         );
     }
 
-    pub unsafe fn configure_mega_dom(this: *mut Self, handler: *const MaybeObjectDirectHandle) {
-        let sentinel = Self::mega_dom_sentinel(this);
-        Self::set_feedback_with_feedback_extra_maybe_object_maybe_object(
-            this,
+    pub unsafe fn configure_mega_dom(&self, handler: Ptr<MaybeObjectDirectHandle>) {
+        let sentinel = self.mega_dom_sentinel();
+        self.set_feedback_with_feedback_extra_maybe_object_maybe_object(
             sentinel,
             WriteBarrierMode::SKIP_WRITE_BARRIER,
             (*handler).deref(),
@@ -2818,17 +2639,16 @@ impl FeedbackNexus {
         );
     }
 
-    pub unsafe fn configure_megamorphic_with_property_type(this: *mut Self, property_type: IcCheckType) -> bool {
-        let sentinel = Self::megamorphic_sentinel(this);
+    pub unsafe fn configure_megamorphic_with_property_type(&self, property_type: IcCheckType) -> bool {
+        let sentinel = self.megamorphic_sentinel();
         let maybe_extra =
             TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_smi(
                 Smi::from_int(property_type as i32),
             );
-        let feedback = Self::get_feedback_pair(this);
-        let update_required = feedback.first.base.ne(sentinel.base) || feedback.second.base.ne(maybe_extra.base);
+        let feedback = self.get_feedback_pair();
+        let update_required = feedback.first.ne(sentinel.base) || feedback.second.ne(maybe_extra.base);
         if update_required {
-            Self::set_feedback_with_feedback_extra_maybe_object_maybe_object(
-                this,
+            self.set_feedback_with_feedback_extra_maybe_object_maybe_object(
                 sentinel,
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
                 maybe_extra,
@@ -2839,17 +2659,17 @@ impl FeedbackNexus {
     }
 
     /// For map-based ICs (load, keyed-load, store, keyed-store).
-    pub unsafe fn get_first_map(this: *const Self) -> Tagged<Map> {
-        rt::local!(it = FeedbackIterator::construct(this));
-        if !FeedbackIterator::done(it) {
-            return FeedbackIterator::map(it);
+    pub unsafe fn get_first_map(&self) -> Tagged<Map> {
+        rt::local!(it = FeedbackIterator::construct(self.p()));
+        if !it.done() {
+            return it.map();
         }
         Tagged::new()
     }
 
-    pub unsafe fn ic_state(this: *const Self) -> InlineCacheState {
-        let PairMaybeObject { first: feedback, second: extra } = Self::get_feedback_pair(this);
-        match Self::kind(this) {
+    pub unsafe fn ic_state(&self) -> InlineCacheState {
+        let PairMaybeObject { first: feedback, second: extra } = self.get_feedback_pair();
+        match self.kind() {
             FeedbackSlotKind::Literal => {
                 if is_smi(feedback.base) {
                     return InlineCacheState::UNINITIALIZED;
@@ -2865,7 +2685,7 @@ impl FeedbackNexus {
                     return InlineCacheState::MONOMORPHIC;
                 }
                 rt::dcheck!(feedback.base.is_weak_or_cleared_weak());
-                if !feedback.base.is_cleared_weak() || extra.base.ne(Self::uninitialized_sentinel(this).base) {
+                if !feedback.is_cleared_weak() || extra.ne(self.uninitialized_sentinel().base) {
                     return InlineCacheState::MONOMORPHIC;
                 }
                 InlineCacheState::UNINITIALIZED
@@ -2880,22 +2700,22 @@ impl FeedbackNexus {
             | FeedbackSlotKind::LoadProperty
             | FeedbackSlotKind::LoadKeyed
             | FeedbackSlotKind::HasKeyed => {
-                if feedback.base.eq(Self::uninitialized_sentinel(this).base) {
+                if feedback.eq(self.uninitialized_sentinel().base) {
                     return InlineCacheState::UNINITIALIZED;
                 }
-                if feedback.base.eq(Self::megamorphic_sentinel(this).base) {
+                if feedback.eq(self.megamorphic_sentinel().base) {
                     return InlineCacheState::MEGAMORPHIC;
                 }
-                if feedback.base.eq(Self::mega_dom_sentinel(this).base) {
-                    rt::dcheck!(is_load_ic_kind(Self::kind(this)));
+                if feedback.eq(self.mega_dom_sentinel().base) {
+                    rt::dcheck!(is_load_ic_kind(self.kind()));
                     return InlineCacheState::MEGADOM;
                 }
-                if feedback.base.is_weak_or_cleared_weak() {
+                if feedback.is_weak_or_cleared_weak() {
                     // Don't check if the map is cleared.
                     return InlineCacheState::MONOMORPHIC;
                 }
                 let mut heap_object = TaggedHeapObject::new();
-                if feedback.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) {
+                if feedback.get_heap_object_if_strong_weak(heap_object.p()) {
                     if is_weak_fixed_array_heap_object(heap_object) {
                         // Determine state purely by our structure, don't check if the maps
                         // are cleared.
@@ -2905,33 +2725,43 @@ impl FeedbackNexus {
                         return InlineCacheState::HOMOMORPHIC;
                     }
                     if is_name_heap_object(heap_object) {
-    rt::dcheck!(is_keyed_load_ic_kind(Self::kind(this)) || is_keyed_store_ic_kind(Self::kind(this)) || is_keyed_has_ic_kind(Self::kind(this)) || is_define_keyed_own_ic_kind(Self::kind(this)));
-                        let extra_object = TaggedObject::from_tagged_impl(extra.base.get_heap_object_assume_strong().base);
+                        rt::dcheck!(
+                            is_keyed_load_ic_kind(self.kind())
+                                || is_keyed_store_ic_kind(self.kind())
+                                || is_keyed_has_ic_kind(self.kind())
+                                || is_define_keyed_own_ic_kind(self.kind())
+                        );
+                        let extra_object = TaggedObject::from_tagged_impl(extra.get_heap_object_assume_strong().base);
                         let extra_array = cast::<WeakFixedArray, Object, _, Tagged<WeakFixedArray>>(extra_object);
-                        return if *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(extra_array.arrow() as *const FixedArrayBase)) > 2 { InlineCacheState::POLYMORPHIC } else { InlineCacheState::MONOMORPHIC };
+                        return if *Ptr::to(&mut extra_array.ulength()).value_move() > 2 {
+                            InlineCacheState::POLYMORPHIC
+                        } else {
+                            InlineCacheState::MONOMORPHIC
+                        };
                     }
                 }
                 // TODO(1393773): Remove once the issue is solved.
-                let vector_ptr = Self::vector(this).base.base.ptr();
+                let vector_ptr = self.vector().base.base.ptr();
                 // Include part of the feedback vector containing the slot.
-                Isolate::push_params_and_die(
-                    (*this).config.isolate(),
-                    c"unexpected feedback vector IC state".as_ptr(),
-                    feedback.base.ptr() as *mut rt::c_void,
-                    extra.base.ptr() as *mut rt::c_void,
-                    vector_ptr as *mut rt::c_void,
-                    (*this).slot.to_int() as usize as *mut rt::c_void,
-                    Self::kind(this) as usize as *mut rt::c_void,
-                    vector_ptr.wrapping_add(FeedbackVector::offset_of_element_at((*this).slot.to_int()) as usize)
-                        as *mut rt::c_void,
+                self.config.isolate().push_params_and_die(
+                    c"unexpected feedback vector IC state".p(),
+                    Ptr::new(feedback.ptr() as *mut rt::c_void),
+                    Ptr::new(extra.ptr() as *mut rt::c_void),
+                    Ptr::new(vector_ptr as *mut rt::c_void),
+                    Ptr::new(self.slot.to_int() as usize as *mut rt::c_void),
+                    Ptr::new(self.kind() as usize as *mut rt::c_void),
+                    Ptr::new(
+                        vector_ptr.wrapping_add(FeedbackVector::offset_of_element_at(self.slot.to_int()) as usize)
+                            as *mut rt::c_void,
+                    ),
                 )
             }
             FeedbackSlotKind::Call => {
                 let mut heap_object = TaggedHeapObject::new();
-                if feedback.base.eq(Self::megamorphic_sentinel(this).base) {
+                if feedback.eq(self.megamorphic_sentinel().base) {
                     return InlineCacheState::GENERIC;
-                } else if feedback.base.is_weak_or_cleared_weak() {
-                    if feedback.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
+                } else if feedback.is_weak_or_cleared_weak() {
+                    if feedback.get_heap_object_if_weak_weak(heap_object.p()) {
                         if is_feedback_cell_heap_object(heap_object) {
                             return InlineCacheState::POLYMORPHIC;
                         }
@@ -2941,19 +2771,17 @@ impl FeedbackNexus {
                         );
                     }
                     return InlineCacheState::MONOMORPHIC;
-                } else if feedback.base.get_heap_object_if_strong::<{
-                    TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK
-                }>(&raw mut heap_object)
+                } else if feedback.get_heap_object_if_strong_weak(heap_object.p())
                     && is_allocation_site_heap_object(heap_object)
                 {
                     return InlineCacheState::MONOMORPHIC;
                 }
-                let _cmp = cmp_eq_impl_maybe_object(feedback, Self::uninitialized_sentinel(this));
+                let _cmp = cmp_eq_impl_lhs_maybe_object(feedback, self.uninitialized_sentinel());
                 rt::check!(_cmp, v8_fatal, c"feedback == UninitializedSentinel()");
                 InlineCacheState::UNINITIALIZED
             }
             FeedbackSlotKind::BinaryOp | FeedbackSlotKind::StringAddAndInternalize => {
-                let hint = Self::get_binary_operation_feedback(this);
+                let hint = self.get_binary_operation_feedback();
                 if matches!(hint, BinaryOperationHint::None) {
                     return InlineCacheState::UNINITIALIZED;
                 } else if matches!(hint, BinaryOperationHint::Any) {
@@ -2962,7 +2790,7 @@ impl FeedbackNexus {
                 InlineCacheState::MONOMORPHIC
             }
             FeedbackSlotKind::CompareOp => {
-                let hint = Self::get_compare_operation_feedback(this);
+                let hint = self.get_compare_operation_feedback();
                 if matches!(hint, CompareOperationHint::None) {
                     return InlineCacheState::UNINITIALIZED;
                 } else if matches!(hint, CompareOperationHint::Any) {
@@ -2971,7 +2799,7 @@ impl FeedbackNexus {
                 InlineCacheState::MONOMORPHIC
             }
             FeedbackSlotKind::ForIn => {
-                let hint = Self::get_for_in_feedback(this);
+                let hint = self.get_for_in_feedback();
                 if matches!(hint, ForInHint::None) {
                     return InlineCacheState::UNINITIALIZED;
                 } else if matches!(hint, ForInHint::Any) {
@@ -2980,41 +2808,41 @@ impl FeedbackNexus {
                 InlineCacheState::MONOMORPHIC
             }
             FeedbackSlotKind::TypeOf => {
-                if feedback.base.eq_strong(Smi::zero().base) {
+                if feedback.eq_strong(Smi::zero().base) {
                     InlineCacheState::UNINITIALIZED
-                } else if feedback.base.eq_strong(Smi::from_int(TypeOfFeedback::ANY as i32).base) {
+                } else if feedback.eq_strong(Smi::from_int(TypeOfFeedback::ANY as i32).base) {
                     InlineCacheState::MEGAMORPHIC
-                } else if count_population_u32(feedback.base.to_smi().value() as u32) == 1 {
+                } else if count_population_u32(feedback.to_smi().value() as u32) == 1 {
                     InlineCacheState::MONOMORPHIC
                 } else {
                     InlineCacheState::POLYMORPHIC
                 }
             }
             FeedbackSlotKind::InstanceOf => {
-                if feedback.base.eq(Self::uninitialized_sentinel(this).base) {
+                if feedback.eq(self.uninitialized_sentinel().base) {
                     return InlineCacheState::UNINITIALIZED;
-                } else if feedback.base.eq(Self::megamorphic_sentinel(this).base) {
+                } else if feedback.eq(self.megamorphic_sentinel().base) {
                     return InlineCacheState::MEGAMORPHIC;
                 }
                 InlineCacheState::MONOMORPHIC
             }
             FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral => {
-                if feedback.base.eq(Self::uninitialized_sentinel(this).base) {
+                if feedback.eq(self.uninitialized_sentinel().base) {
                     return InlineCacheState::UNINITIALIZED;
-                } else if feedback.base.is_weak_or_cleared_weak() {
+                } else if feedback.is_weak_or_cleared_weak() {
                     // Don't check if the map is cleared.
                     return InlineCacheState::MONOMORPHIC;
                 }
                 InlineCacheState::MEGAMORPHIC
             }
             FeedbackSlotKind::CloneObject => {
-                if feedback.base.eq(Self::uninitialized_sentinel(this).base) {
+                if feedback.eq(self.uninitialized_sentinel().base) {
                     return InlineCacheState::UNINITIALIZED;
                 }
-                if feedback.base.eq(Self::megamorphic_sentinel(this).base) {
+                if feedback.eq(self.megamorphic_sentinel().base) {
                     return InlineCacheState::MEGAMORPHIC;
                 }
-                if feedback.base.is_weak_or_cleared_weak() {
+                if feedback.is_weak_or_cleared_weak() {
                     return InlineCacheState::MONOMORPHIC;
                 }
                 // DCHECK(is_weak_fixed_array(feedback.get_heap_object_assume_strong()));
@@ -3032,7 +2860,7 @@ impl FeedbackNexus {
             return builtin::Illegal;
         }
         if is_smi(feedback_extra.base) {
-            let handler = feedback_extra.base.to_smi().value();
+            let handler = feedback_extra.to_smi().value();
             let handler_kind = <BitField<LoadHandlerKind, 0, 4>>::decode(handler as u32);
             // load_field.
             if matches!(handler_kind, LoadHandlerKind::Field) {
@@ -3049,19 +2877,21 @@ impl FeedbackNexus {
         } else {
             let mut heap_object = TaggedHeapObject::new();
             // load_constant_from_prototype.
-            if feedback_extra.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) {
+            if feedback_extra.get_heap_object_if_strong_weak(heap_object.p()) {
                 if is_data_handler_heap_object(heap_object) {
                     let handler = cast::<DataHandler, HeapObject, _, Tagged<DataHandler>>(heap_object);
-                    let smi_handler = DataHandler::smi_handler(handler.arrow());
+                    let smi_handler = handler.smi_handler();
                     if is_smi_object(smi_handler.base) {
-                        let value = smi_handler.base.base.to_smi().value();
-                        if value as u32 == <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::ConstantFromPrototype) {
+                        let value = smi_handler.to_smi().value();
+                        if value as u32
+                            == <BitField<LoadHandlerKind, 0, 4>>::encode(LoadHandlerKind::ConstantFromPrototype)
+                        {
                             return builtin::LoadICConstantFromPrototypeBaseline;
                         }
                     }
                 } else if is_code_heap_object(heap_object) {
                     let handler = unchecked_cast_heap_object::<Tagged<Code>>(heap_object);
-                    if Code::builtin_id(handler.arrow()) == builtin::LoadIC_StringLength {
+                    if handler.builtin_id() == builtin::LoadIC_StringLength {
                         return builtin::LoadICStringLengthBaseline;
                     }
                 }
@@ -3072,25 +2902,24 @@ impl FeedbackNexus {
     }
 
     // DCHECK_EQ(kind(), FeedbackSlotKind::LoadProperty);
-    pub unsafe fn ic_handler(this: *const Self) -> Builtin {
-        Self::ic_handler_with_feedback_extra(Self::get_feedback_extra(this), Self::kind(this))
+    pub unsafe fn ic_handler(&self) -> Builtin {
+        Self::ic_handler_with_feedback_extra(self.get_feedback_extra(), self.kind())
     }
 
     /// For Global Load and Store ICs.
-    pub unsafe fn configure_property_cell_mode(this: *mut Self, cell: DirectHandle<PropertyCell>) {
+    pub unsafe fn configure_property_cell_mode(&self, cell: DirectHandle<PropertyCell>) {
         // DCHECK(IsGlobalICKind(kind()));
-        Self::set_feedback_with_feedback_extra_maybe_object::<Weak<PropertyCell>, _>(
-            this,
+        self.set_feedback_with_feedback_extra_maybe_object::<Weak<PropertyCell>, _>(
             make_weak(cell.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
-            Self::uninitialized_sentinel(this),
+            self.uninitialized_sentinel(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
     }
 
     /// Returns false if given combination of indices is not allowed.
     pub unsafe fn configure_lexical_var_mode(
-        this: *mut Self,
+        &self,
         script_context_index: u32,
         context_slot_index: i32,
         immutable: bool,
@@ -3111,21 +2940,19 @@ impl FeedbackNexus {
             ) | BitField::<u32, 12, 18, u32>::encode::<{ BitField::<u32, 12, 18, u32>::MAX }, { BIT_FIELD_SHIFT_12 }>(
                 context_slot_index as u32,
             ) | <BitField<bool, 30, 1>>::encode::<{ BIT_FIELD_SHIFT_30 }>(immutable)) as i32;
-        Self::set_feedback_with_feedback_extra_maybe_object(
-            this,
+        self.set_feedback_with_feedback_extra_maybe_object::<Smi, _>(
             Smi::from31_bit_pattern(config),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
-            Self::uninitialized_sentinel(this),
+            self.uninitialized_sentinel(),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         true
     }
 
-    pub unsafe fn configure_handler_mode(this: *mut Self, handler: *const MaybeObjectDirectHandle) {
+    pub unsafe fn configure_handler_mode(&self, handler: Ptr<MaybeObjectDirectHandle>) {
         // DCHECK(IsGlobalICKind(kind()));
         // DCHECK(IC::is_handler(*handler));
-        Self::set_feedback_with_feedback_extra_maybe_object::<ClearedWeakValue, _>(
-            this,
+        self.set_feedback_with_feedback_extra_maybe_object::<ClearedWeakValue, _>(
             CLEARED_WEAK_VALUE,
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
             (*handler).deref(),
@@ -3133,11 +2960,7 @@ impl FeedbackNexus {
         );
     }
 
-    pub unsafe fn configure_clone_object(
-        this: *mut Self,
-        source_map: DirectHandle<Map>,
-        handler_handle: *const MaybeObjectHandle,
-    ) {
+    pub unsafe fn configure_clone_object(&self, source_map: DirectHandle<Map>, handler_handle: Ptr<MaybeObjectHandle>) {
         // TODO(olivf): Introduce a CloneHandler to deal with all the logic of this
         // state machine which is now spread between runtime_clone_object_ic_miss and
         // this method.
@@ -3149,22 +2972,21 @@ impl FeedbackNexus {
                 }
                 TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object_reference(cast::<HeapObjectReference, MaybeObject, _, _>(handler_handle.deref())))
             };
-        rt::dcheck!((*Self::config(this)).can_write());
-        let isolate = (*Self::config(this)).isolate();
-        let mut feedback = DirectHandle::<HeapObject>::new();
-        let maybe_feedback = Self::get_feedback(this);
-        if maybe_feedback.base.is_strong_or_weak() {
-            feedback = direct_handle_tagged::<HeapObject, TaggedHeapObject>(
-                maybe_feedback.base.get_heap_object_weak(),
+        rt::dcheck!(self.config().can_write());
+        let isolate = self.config().isolate();
+        let mut feedback = <DirectHandle<HeapObject>>::new();
+        let maybe_feedback = self.get_feedback();
+        if maybe_feedback.is_strong_or_weak() {
+            feedback = direct_handle_tagged::<HeapObject, _, Handle_2<HeapObject>>(
+                maybe_feedback.get_heap_object_weak(),
                 isolate,
             );
             // DCHECK(maybe_feedback.IsCleared());
         }
-        match Self::ic_state(this) {
+        match self.ic_state() {
             InlineCacheState::UNINITIALIZED => {
                 // Cache the first map seen which meets the fast case requirements.
-                Self::set_feedback_with_feedback_extra_maybe_object::<Weak<Map>, _>(
-                    this,
+                self.set_feedback_with_feedback_extra_maybe_object::<Weak<Map>, _>(
                     make_weak(source_map.deref()),
                     WriteBarrierMode::UPDATE_WRITE_BARRIER,
                     get_handler(),
@@ -3174,10 +2996,9 @@ impl FeedbackNexus {
             InlineCacheState::MONOMORPHIC => {
                 if feedback.is_null()
                     || feedback.is_identical_to_direct_handle(source_map)
-                    || Map::is_deprecated(cast::<Map, HeapObject, _, Tagged<Map>>(feedback.deref_heap_object()).arrow())
+                    || cast::<Map, HeapObject, _, Tagged<Map>>(feedback.deref_heap_object()).is_deprecated()
                 {
-                    Self::set_feedback_with_feedback_extra_maybe_object::<Weak<Map>, _>(
-                        this,
+                    self.set_feedback_with_feedback_extra_maybe_object::<Weak<Map>, _>(
                         make_weak(source_map.deref()),
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         get_handler(),
@@ -3185,29 +3006,13 @@ impl FeedbackNexus {
                     );
                 } else {
                     // Transition to POLYMORPHIC.
-                    let mut array = Self::create_array_of_size(this, 2 * Self::CLONE_OBJECT_POLYMORPHIC_ENTRY_SIZE);
+                    let mut array = self.create_array_of_size(2 * Self::CLONE_OBJECT_POLYMORPHIC_ENTRY_SIZE);
                     let raw_array = array.deref();
-                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(raw_array.arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 0, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(feedback.deref_heap_object())), DEFAULT_MODE);
-                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                        raw_array.arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                        1,
-                        Self::get_feedback_extra(this),
-                        DEFAULT_MODE,
-                    );
-                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                        raw_array.arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                        2,
-                        TaggedUnion::from_tagged_weak(make_weak(source_map.deref())),
-                        DEFAULT_MODE,
-                    );
-                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                        raw_array.arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                        3,
-                        get_handler(),
-                        DEFAULT_MODE,
-                    );
-                    Self::set_feedback_with_feedback_extra::<WeakFixedArray, ClearedWeakValue, _, _>(
-                        this,
+                    raw_array.set_value(0, TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::from_tagged_heap_object_weak(make_weak_heap_object(feedback.deref_heap_object())), DEFAULT_MODE);
+                    raw_array.set_value(1, self.get_feedback_extra(), DEFAULT_MODE);
+                    raw_array.set_value(2, TaggedUnion::from_tagged_weak(make_weak(source_map.deref())), DEFAULT_MODE);
+                    raw_array.set_value(3, get_handler(), DEFAULT_MODE);
+                    self.set_feedback_with_feedback_extra::<WeakFixedArray, ClearedWeakValue, _, _>(
                         raw_array,
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         CLEARED_WEAK_VALUE,
@@ -3219,25 +3024,18 @@ impl FeedbackNexus {
                 let max_elements = (V8_FLAGS.max_valid_polymorphic_map_count.to_value() as u32)
                     .wrapping_mul(Self::CLONE_OBJECT_POLYMORPHIC_ENTRY_SIZE);
                 let mut array = cast::<WeakFixedArray, HeapObject, _, DirectHandle<WeakFixedArray>>(feedback);
-                let array_len = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-                    array.arrow().arrow().arrow() as *const FixedArrayBase,
-                ));
+                let array_len = *Ptr::to(&mut array.ulength()).value_move();
                 let mut i: u32 = 0;
                 while i < array_len {
-                    let feedback_map = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                        array.arrow().arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                        i,
-                    );
-                    if feedback_map.base.is_cleared_weak() {
+                    let feedback_map = array.get(i);
+                    if feedback_map.is_cleared_weak() {
                         break;
                     }
-                    let cached_map = DirectHandle::with_object(
-                        cast::<Map, HeapObject, _, Tagged<Map>>(feedback_map.base.get_heap_object_weak()),
+                    let cached_map = <DirectHandle<Map>>::with_object(
+                        cast::<Map, HeapObject, _, Tagged<Map>>(feedback_map.get_heap_object_weak()),
                         isolate,
                     );
-                    if cached_map.is_identical_to_direct_handle(source_map)
-                        || Map::is_deprecated(cached_map.arrow().arrow().arrow())
-                    {
+                    if cached_map.is_identical_to_direct_handle(source_map) || cached_map.is_deprecated() {
                         break;
                     }
                     i = i.wrapping_add(Self::CLONE_OBJECT_POLYMORPHIC_ENTRY_SIZE);
@@ -3245,9 +3043,8 @@ impl FeedbackNexus {
                 if i >= array_len {
                     if i == max_elements {
                         // Transition to MEGAMORPHIC.
-                        let sentinel = Self::megamorphic_sentinel(this);
-                        Self::set_feedback_with_feedback_extra_maybe_object_2::<ClearedWeakValue, _>(
-                            this,
+                        let sentinel = self.megamorphic_sentinel();
+                        self.set_feedback_with_feedback_extra_maybe_object_2::<ClearedWeakValue, _>(
                             sentinel,
                             WriteBarrierMode::SKIP_WRITE_BARRIER,
                             CLEARED_WEAK_VALUE,
@@ -3256,23 +3053,12 @@ impl FeedbackNexus {
                         break 'switch;
                     }
                     // Grow polymorphic feedback array.
-                    let new_array = Self::create_array_of_size(
-                        this,
-                        array_len.wrapping_add(Self::CLONE_OBJECT_POLYMORPHIC_ENTRY_SIZE),
-                    );
+                    let new_array =
+                        self.create_array_of_size(array_len.wrapping_add(Self::CLONE_OBJECT_POLYMORPHIC_ENTRY_SIZE));
                     for j in 0..array_len {
-                        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                            new_array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                            j,
-                            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                                array.arrow().arrow().arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                                j,
-                            ),
-                            DEFAULT_MODE,
-                        );
+                        new_array.set_value(j, array.get(j), DEFAULT_MODE);
                     }
-                    Self::set_feedback_with_feedback_extra::<WeakFixedArray, ClearedWeakValue, _, _>(
-                        this,
+                    self.set_feedback_with_feedback_extra::<WeakFixedArray, ClearedWeakValue, _, _>(
                         new_array.deref(),
                         WriteBarrierMode::UPDATE_WRITE_BARRIER,
                         CLEARED_WEAK_VALUE,
@@ -3280,18 +3066,8 @@ impl FeedbackNexus {
                     );
                     array = new_array;
                 }
-                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                    array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                    i,
-                    TaggedUnion::from_tagged_weak(make_weak(source_map.deref())),
-                    DEFAULT_MODE,
-                );
-                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                    array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                    i.wrapping_add(1),
-                    get_handler(),
-                    DEFAULT_MODE,
-                );
+                array.set_value(i, TaggedUnion::from_tagged_weak(make_weak(source_map.deref())), DEFAULT_MODE);
+                array.set_value(i.wrapping_add(1), get_handler(), DEFAULT_MODE);
             }
             _ => {
                 unreachable!();
@@ -3300,47 +3076,47 @@ impl FeedbackNexus {
     }
 
     /// For StringAddAndInternalize ICs.
-    pub unsafe fn configure_string_add_internalize_cache(this: *mut Self, cache: Tagged<SimpleNameDictionary>) {
-        rt::dcheck!(matches!(Self::kind(this), FeedbackSlotKind::StringAddAndInternalize));
+    pub unsafe fn configure_string_add_internalize_cache(&self, cache: Tagged<SimpleNameDictionary>) {
+        rt::dcheck!(matches!(self.kind(), FeedbackSlotKind::StringAddAndInternalize));
         // The cache is stored in the extra slot; the binary operation hint in the
         // main slot is left as it is.
-        Self::set_feedback_extra::<SimpleNameDictionary, _>(this, cache, WriteBarrierMode::UPDATE_WRITE_BARRIER);
+        self.set_feedback_extra::<SimpleNameDictionary, _>(cache, WriteBarrierMode::UPDATE_WRITE_BARRIER);
     }
 
     /// For Call ICs.
-    pub unsafe fn get_call_count(this: *mut Self) -> i32 {
-        // DCHECK(IsCallICKind(kind()));
-        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(Self::get_feedback_extra(this));
+    pub unsafe fn get_call_count(&self) -> i32 {
+        rt::dcheck!(is_call_ic_kind(self.kind()));
+        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(self.get_feedback_extra());
         check!(is_smi_object(call_count), c"IsSmi(call_count)");
         let value = Smi::to_int(call_count) as u32;
         BitField::<u32, 3, 29, u32>::decode::<{ BIT_FIELD_MASK_3 }, { BIT_FIELD_SHIFT_3 }>(value) as i32
     }
 
-    pub unsafe fn set_speculation_mode(this: *mut Self, mode: SpeculationMode) {
-        // DCHECK(IsCallICKind(kind()) || kind() == FeedbackSlotKind::JumpLoop);
-        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(Self::get_feedback_extra(this));
+    pub unsafe fn set_speculation_mode(&self, mode: SpeculationMode) {
+        rt::dcheck!(is_call_ic_kind(self.kind()) || matches!(self.kind(), FeedbackSlotKind::JumpLoop));
+        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(self.get_feedback_extra());
         check!(is_smi_object(call_count), c"IsSmi(call_count)");
         let mut count = Smi::to_int(call_count) as u32;
         count = <BitField<SpeculationMode, 0, 2>>::update::<
             { <BitField<SpeculationMode, 0, 2>>::MASK_SPECULATION_MODE },
-            { BIT_FIELD_SHIFT_0 },
             0,
+            { BIT_FIELD_SHIFT_0 },
         >(count, mode);
-        Self::set_feedback_extra(this, Smi::from_int(count as i32), WriteBarrierMode::SKIP_WRITE_BARRIER);
+        self.set_feedback_extra::<Smi, _>(Smi::from_int(count as i32), WriteBarrierMode::SKIP_WRITE_BARRIER);
     }
 
-    pub unsafe fn next_speculation_mode(this: *mut Self, mode: SpeculationMode) {
-        let cur = Self::get_speculation_mode(this);
+    pub unsafe fn next_speculation_mode(&self, mode: SpeculationMode) {
+        let cur = self.get_speculation_mode();
         if matches!(cur, SpeculationMode::AllowSpeculation) {
-            Self::set_speculation_mode(this, mode);
+            self.set_speculation_mode(mode);
         } else {
-            Self::set_speculation_mode(this, SpeculationMode::DisallowSpeculation);
+            self.set_speculation_mode(SpeculationMode::DisallowSpeculation);
         }
     }
 
-    pub unsafe fn get_speculation_mode(this: *mut Self) -> SpeculationMode {
-        // DCHECK(IsCallICKind(kind()) || kind() == FeedbackSlotKind::JumpLoop);
-        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(Self::get_feedback_extra(this));
+    pub unsafe fn get_speculation_mode(&self) -> SpeculationMode {
+        rt::dcheck!(is_call_ic_kind(self.kind()) || matches!(self.kind(), FeedbackSlotKind::JumpLoop));
+        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(self.get_feedback_extra());
         check!(is_smi_object(call_count), c"IsSmi(call_count)");
         let value = Smi::to_int(call_count) as u32;
         <BitField<SpeculationMode, 0, 2>>::decode::<
@@ -3350,23 +3126,23 @@ impl FeedbackNexus {
     }
 
     /// For JumpLoop.
-    pub unsafe fn get_optimized_osr_code(this: *const Self, isolate: IsolateForSandbox) -> optional<Tagged<Code>> {
-        rt::dcheck!(matches!(Self::kind(this), FeedbackSlotKind::JumpLoop));
-        let maybe_code = Self::get_feedback(this);
+    pub unsafe fn get_optimized_osr_code(&self, isolate: IsolateForSandbox) -> optional_3<Tagged<Code>> {
+        rt::dcheck!(matches!(self.kind(), FeedbackSlotKind::JumpLoop));
+        let maybe_code = self.get_feedback();
         let mut heap_object = TaggedHeapObject::new();
-        if maybe_code.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
+        if maybe_code.get_heap_object_if_weak_weak(heap_object.p()) {
             let code_wrapper = cast::<CodeWrapper, HeapObject, _, Tagged<CodeWrapper>>(heap_object);
-            let code = CodeWrapper::code_with_tag(code_wrapper.arrow(), isolate, ACQUIRE_LOAD);
-            if !Code::marked_for_deoptimization(code.arrow()) {
-                return optional::from_value(code);
+            let code = code_wrapper.code_with_tag(isolate, ACQUIRE_LOAD);
+            if !code.marked_for_deoptimization() {
+                return optional_3::from_value(code);
             }
         }
-        optional::new()
+        optional_3::new()
     }
 
-    pub unsafe fn get_call_feedback_content(this: *mut Self) -> CallFeedbackContent {
-        // DCHECK(IsCallICKind(kind()));
-        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(Self::get_feedback_extra(this));
+    pub unsafe fn get_call_feedback_content(&self) -> CallFeedbackContent {
+        rt::dcheck!(is_call_ic_kind(self.kind()));
+        let call_count = cast::<Object, MaybeObject, _, TaggedObject>(self.get_feedback_extra());
         check!(is_smi_object(call_count), c"IsSmi(call_count)");
         let value = Smi::to_int(call_count) as u32;
         <BitField<CallFeedbackContent, 2, 1>>::decode(value)
@@ -3374,11 +3150,10 @@ impl FeedbackNexus {
 
     /// Compute the call frequency based on the call count and the invocation
     /// count (taken from the type feedback vector).
-    pub unsafe fn compute_call_frequency(this: *mut Self) -> f32 {
-        // DCHECK(IsCallICKind(kind()));
-        let invocation_count =
-            FeedbackVector::invocation_count_with_relaxed_load_tag(Self::vector(this).arrow(), RELAXED_LOAD) as f64;
-        let call_count = Self::get_call_count(this) as f64;
+    pub unsafe fn compute_call_frequency(&self) -> f32 {
+        rt::dcheck!(is_call_ic_kind(self.kind()));
+        let invocation_count = self.vector().invocation_count_with_relaxed_load_tag(RELAXED_LOAD) as f64;
+        let call_count = self.get_call_count() as f64;
         if invocation_count == 0.0 {
             // Prevent division by 0.
             return 0.0;
@@ -3387,44 +3162,31 @@ impl FeedbackNexus {
     }
 
     pub unsafe fn configure_monomorphic(
-        this: *mut Self,
+        &self,
         name: DirectHandle<Name>,
         receiver_map: DirectHandle<Map>,
-        handler: *const MaybeObjectDirectHandle,
+        handler: Ptr<MaybeObjectDirectHandle>,
     ) {
         // DCHECK(handler.is_null() || IC::is_handler(*handler));
-        if matches!(Self::kind(this), FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral) {
-            Self::set_feedback_with_feedback_extra::<Weak<Map>, Name, _, _>(
-                this,
+        if matches!(self.kind(), FeedbackSlotKind::DefineKeyedOwnPropertyInLiteral) {
+            self.set_feedback_with_feedback_extra::<Weak<Map>, Name, _, _>(
                 make_weak(receiver_map.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 name.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else if name.is_null() {
-            Self::set_feedback_with_feedback_extra_maybe_object::<Weak<Map>, _>(
-                this,
+            self.set_feedback_with_feedback_extra_maybe_object::<Weak<Map>, _>(
                 make_weak(receiver_map.deref()),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 (*handler).deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
             );
         } else {
-            let array = Self::create_array_of_size(this, 2);
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                0,
-                TaggedUnion::from_tagged_weak(make_weak(receiver_map.deref())),
-                DEFAULT_MODE,
-            );
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                1,
-                (*handler).deref(),
-                DEFAULT_MODE,
-            );
-            Self::set_feedback_with_feedback_extra::<Name, WeakFixedArray, _, _>(
-                this,
+            let array = self.create_array_of_size(2);
+            array.set_value(0, TaggedUnion::from_tagged_weak(make_weak(receiver_map.deref())), DEFAULT_MODE);
+            array.set_value(1, (*handler).deref(), DEFAULT_MODE);
+            self.set_feedback_with_feedback_extra::<Name, WeakFixedArray, _, _>(
                 name.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 array.deref(),
@@ -3433,68 +3195,42 @@ impl FeedbackNexus {
         }
     }
 
-    pub unsafe fn configure_polymorphic(
-        this: *mut Self,
-        name: DirectHandle<Name>,
-        maps_and_handlers: *const MapsAndHandlers,
-    ) {
-        let receiver_count = MapsAndHandlers::size(maps_and_handlers) as u32;
+    pub unsafe fn configure_polymorphic(&self, name: DirectHandle<Name>, maps_and_handlers: Ptr<MapsAndHandlers>) {
+        let receiver_count = maps_and_handlers.size() as u32;
         rt::dcheck!(receiver_count > 1);
-        let array = Self::create_array_of_size(this, receiver_count.wrapping_mul(2));
+        let array = self.create_array_of_size(receiver_count.wrapping_mul(2));
         let mut insert_at_idx: u32 = 0;
         for current in 0..receiver_count {
-            let pair { first: map, second: handler } = MapsAndHandlers::index(maps_and_handlers, current as usize);
-            if Map::is_deprecated(map.arrow().arrow().arrow()) {
+            let pair { first: map, second: handler } = maps_and_handlers.index(current as usize);
+            if map.is_deprecated() {
                 continue;
             }
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                insert_at_idx,
-                TaggedUnion::from_tagged_weak(make_weak(map.deref())),
-                DEFAULT_MODE,
-            );
+            array.set_value(insert_at_idx, TaggedUnion::from_tagged_weak(make_weak(map.deref())), DEFAULT_MODE);
             insert_at_idx = insert_at_idx.wrapping_add(1);
             // DCHECK(IC::is_handler(*handler));
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                insert_at_idx,
-                handler.deref(),
-                DEFAULT_MODE,
-            );
+            array.set_value(insert_at_idx, handler.deref(), DEFAULT_MODE);
             insert_at_idx = insert_at_idx.wrapping_add(1);
         }
         for current in 0..receiver_count {
-            let pair { first: map, second: handler } = MapsAndHandlers::index(maps_and_handlers, current as usize);
-            if !Map::is_deprecated(map.arrow().arrow().arrow()) {
+            let pair { first: map, second: handler } = maps_and_handlers.index(current as usize);
+            if !map.is_deprecated() {
                 continue;
             }
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                insert_at_idx,
-                TaggedUnion::from_tagged_weak(make_weak(map.deref())),
-                DEFAULT_MODE,
-            );
+            array.set_value(insert_at_idx, TaggedUnion::from_tagged_weak(make_weak(map.deref())), DEFAULT_MODE);
             insert_at_idx = insert_at_idx.wrapping_add(1);
             // DCHECK(IC::is_handler(*handler));
-            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_value(
-                array.arrow().arrow().arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                insert_at_idx,
-                handler.deref(),
-                DEFAULT_MODE,
-            );
+            array.set_value(insert_at_idx, handler.deref(), DEFAULT_MODE);
             insert_at_idx = insert_at_idx.wrapping_add(1);
         }
         if name.is_null() {
-            Self::set_feedback_with_feedback_extra_maybe_object::<WeakFixedArray, _>(
-                this,
+            self.set_feedback_with_feedback_extra_maybe_object::<WeakFixedArray, _>(
                 array.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
-                Self::uninitialized_sentinel(this),
+                self.uninitialized_sentinel(),
                 WriteBarrierMode::SKIP_WRITE_BARRIER,
             );
         } else {
-            Self::set_feedback_with_feedback_extra::<Name, WeakFixedArray, _, _>(
-                this,
+            self.set_feedback_with_feedback_extra::<Name, WeakFixedArray, _, _>(
                 name.deref(),
                 WriteBarrierMode::UPDATE_WRITE_BARRIER,
                 array.deref(),
@@ -3503,142 +3239,130 @@ impl FeedbackNexus {
         }
     }
 
-    pub unsafe fn extract_maps(this: *const Self, maps: *mut MapHandles) -> i32 {
+    pub unsafe fn extract_maps(&self, maps: Ptr<MapHandles>) -> i32 {
         let mut found: i32 = 0;
         {
-            rt::local!(it = FeedbackIterator::construct(this));
-            while !FeedbackIterator::done(it) {
-                MapHandles::push_back(
-                    maps,
-                    DirectHandle::from_handle((*Self::config(this)).new_handle(FeedbackIterator::map(it))),
-                );
+            rt::local!(it = FeedbackIterator::construct(self.p()));
+            while !it.done() {
+                maps.push_back(<DirectHandle<Map>>::from_handle(self.config().new_handle(it.map())));
                 found = found.wrapping_add(1);
-                FeedbackIterator::advance(it);
+                it.advance();
             }
         }
         found
     }
 
-    pub unsafe fn extract_mega_dom_handler(this: *mut Self) -> MaybeObjectHandle {
-        rt::dcheck!(matches!(Self::ic_state(this), InlineCacheState::MEGADOM));
-        let pair = Self::get_feedback_pair(this);
+    pub unsafe fn extract_mega_dom_handler(&self) -> MaybeObjectHandle {
+        rt::dcheck!(matches!(self.ic_state(), InlineCacheState::MEGADOM));
+        let pair = self.get_feedback_pair();
         let maybe_handler = pair.second;
-        if !maybe_handler.base.is_cleared_weak() {
-            let handler = NexusConfig::new_handle_maybe_object(Self::config(this), maybe_handler);
+        if !maybe_handler.is_cleared_weak() {
+            let handler = self.config().new_handle_maybe_object(maybe_handler);
             return handler;
         }
         MaybeObjectHandle::new()
     }
 
-    pub unsafe fn extract_homomorphic_handler(this: *mut Self) -> MaybeObjectDirectHandle {
-        rt::dcheck!(matches!(Self::ic_state(this), InlineCacheState::HOMOMORPHIC));
-        let pair = Self::get_feedback_pair(this);
+    pub unsafe fn extract_homomorphic_handler(&self) -> MaybeObjectDirectHandle {
+        rt::dcheck!(matches!(self.ic_state(), InlineCacheState::HOMOMORPHIC));
+        let pair = self.get_feedback_pair();
         let maybe_handler = pair.second;
-        if !maybe_handler.base.is_cleared_weak() {
-            let handler = MaybeObjectDirectHandle::from_maybe_object_handle(NexusConfig::new_handle_maybe_object(
-                Self::config(this),
-                maybe_handler,
-            ));
+        if !maybe_handler.is_cleared_weak() {
+            let handler =
+                MaybeObjectDirectHandle::from_maybe_object_handle(self.config().new_handle_maybe_object(maybe_handler));
             return handler;
         }
         MaybeObjectDirectHandle::new()
     }
 
     pub unsafe fn extract_maps_and_handlers(
-        this: *const Self,
-        maps_and_handlers: *mut MapsAndHandlers,
-        map_handler: *mut function_3<*mut Handle<Map>, MaybeHandle<Map>>,
+        &self,
+        maps_and_handlers: Ptr<MapsAndHandlers>,
+        map_handler: Ptr<function_2<*mut Handle_2<Map>, MaybeHandle<Map>>>,
     ) -> i32 {
-        rt::dcheck!(!is_define_keyed_own_property_in_literal_kind(Self::kind(this)));
+        rt::dcheck!(!is_define_keyed_own_property_in_literal_kind(self.kind()));
         let mut found: i32 = 0;
         {
-            rt::local!(it = FeedbackIterator::construct(this));
-            while !FeedbackIterator::done(it) {
+            rt::local!(it = FeedbackIterator::construct(self.p()));
+            while !it.done() {
                 'next: {
-                    let mut map = (*Self::config(this)).new_handle(FeedbackIterator::map(it));
-                    let maybe_handler = FeedbackIterator::handler(it);
-                    if !maybe_handler.base.is_cleared_weak() {
+                    let mut map = self.config().new_handle(it.map());
+                    let maybe_handler = it.handler();
+                    if !maybe_handler.is_cleared_weak() {
                         // DCHECK(IC::is_handler(maybe_handler));
-                        let handler = NexusConfig::new_handle_maybe_object(Self::config(this), maybe_handler);
-                        if function_3::to_bool(map_handler)
-                            && !function_3::call_2(map_handler, map).to_handle(&raw mut map)
-                        {
+                        let handler = self.config().new_handle_maybe_object(maybe_handler);
+                        if map_handler.to_bool() && !map_handler.call(map).to_handle(map.p()) {
                             break 'next;
                         }
-                        MapsAndHandlers::emplace_back(
-                            maps_and_handlers,
+                        maps_and_handlers.emplace_back(
                             DirectHandle::from_handle(map),
                             MaybeObjectDirectHandle::from_maybe_object_handle(handler),
                         );
                         found = found.wrapping_add(1);
                     }
                 }
-                FeedbackIterator::advance(it);
+                it.advance();
             }
         }
         found
     }
 
-    pub unsafe fn find_handler_for_map(this: *const Self, map: DirectHandle<Map>) -> MaybeObjectDirectHandle {
-        rt::dcheck!(!is_store_in_array_literal_ic_kind(Self::kind(this)));
+    pub unsafe fn find_handler_for_map(&self, map: DirectHandle<Map>) -> MaybeObjectDirectHandle {
+        rt::dcheck!(!is_store_in_array_literal_ic_kind(self.kind()));
         {
-            rt::local!(it = FeedbackIterator::construct(this));
-            while !FeedbackIterator::done(it) {
-                if FeedbackIterator::map(it).base.base.eq(map.deref().base.base)
-                    && !FeedbackIterator::handler(it).base.is_cleared_weak()
-                {
-                    return MaybeObjectDirectHandle::from_maybe_object_handle(NexusConfig::new_handle_maybe_object(
-                        Self::config(this),
-                        FeedbackIterator::handler(it),
-                    ));
+            rt::local!(it = FeedbackIterator::construct(self.p()));
+            while !it.done() {
+                if it.map().base.base.eq(map.deref().base.base) && !it.handler().is_cleared_weak() {
+                    return MaybeObjectDirectHandle::from_maybe_object_handle(
+                        self.config().new_handle_maybe_object(it.handler()),
+                    );
                 }
-                FeedbackIterator::advance(it);
+                it.advance();
             }
         }
         MaybeObjectDirectHandle::new()
     }
 
-    pub unsafe fn get_name(this: *const Self) -> Tagged<Name> {
-        if is_keyed_store_ic_kind(Self::kind(this))
-            || is_keyed_load_ic_kind(Self::kind(this))
-            || is_keyed_has_ic_kind(Self::kind(this))
-            || is_define_keyed_own_ic_kind(Self::kind(this))
+    pub unsafe fn get_name(&self) -> Tagged<Name> {
+        if is_keyed_store_ic_kind(self.kind())
+            || is_keyed_load_ic_kind(self.kind())
+            || is_keyed_has_ic_kind(self.kind())
+            || is_define_keyed_own_ic_kind(self.kind())
         {
-            let feedback = Self::get_feedback(this);
+            let feedback = self.get_feedback();
             if is_property_name_feedback(feedback) {
-                return cast::<Name, HeapObject, _, _>(feedback.base.get_heap_object_assume_strong());
+                return cast::<Name, HeapObject, _, _>(feedback.get_heap_object_assume_strong());
             }
         }
-        if is_define_keyed_own_property_in_literal_kind(Self::kind(this)) {
-            let extra = Self::get_feedback_extra(this);
+        if is_define_keyed_own_property_in_literal_kind(self.kind()) {
+            let extra = self.get_feedback_extra();
             if is_property_name_feedback(extra) {
-                return cast::<Name, HeapObject, _, _>(extra.base.get_heap_object_assume_strong());
+                return cast::<Name, HeapObject, _, _>(extra.get_heap_object_assume_strong());
             }
         }
         Tagged::new()
     }
 
     /// For KeyedLoad ICs.
-    pub unsafe fn get_keyed_access_load_mode(this: *const Self) -> KeyedAccessLoadMode {
-        rt::dcheck!(is_keyed_load_ic_kind(Self::kind(this)) || is_keyed_has_ic_kind(Self::kind(this)));
+    pub unsafe fn get_keyed_access_load_mode(&self) -> KeyedAccessLoadMode {
+        rt::dcheck!(is_keyed_load_ic_kind(self.kind()) || is_keyed_has_ic_kind(self.kind()));
         // TODO(victorgomes): The KeyedAccessLoadMode::InBounds is doing double duty
         // here. It shouldn't be used for property loads.
-        if matches!(Self::get_key_type(this), IcCheckType::Property) {
+        if matches!(self.get_key_type(), IcCheckType::Property) {
             return KeyedAccessLoadMode::InBounds;
         }
-        rt::object!(maps_and_handlers = MapsAndHandlers::construct((*Self::config(this)).isolate()));
-        Self::extract_maps_and_handlers(
-            this,
+        rt::object!(maps_and_handlers = MapsAndHandlers::construct(self.config().isolate()));
+        self.extract_maps_and_handlers(
             maps_and_handlers,
-            &mut rt::scoped(function_3::<*mut Handle<Map>, MaybeHandle<Map>>::new()).0,
+            Ptr::to(&mut rt::scoped(function_2::<*mut Handle_2<Map>, MaybeHandle<Map>>::new()).0),
         );
         let mut mode = KeyedAccessLoadMode::InBounds;
-        let mut begin = MapsAndHandlers::begin(maps_and_handlers);
-        let end = MapsAndHandlers::end(maps_and_handlers);
-        while MapsAndHandlersIterator::ne(&raw mut begin, end) {
+        let begin = maps_and_handlers.begin();
+        let end = maps_and_handlers.end();
+        while begin.ne(end) {
             let handler = begin.deref().second;
             mode = generalize_keyed_access_load_mode(mode, LoadHandler::get_keyed_access_load_mode(handler.deref()));
-            MapsAndHandlersIterator::inc(&raw mut begin);
+            begin.inc();
         }
         mode
     }
@@ -3686,52 +3410,47 @@ pub unsafe fn keyed_access_store_mode_for_builtin(builtin: Builtin) -> KeyedAcce
 
 impl FeedbackNexus {
     /// For KeyedStore ICs.
-    pub unsafe fn get_keyed_access_store_mode(this: *const Self) -> KeyedAccessStoreMode {
+    pub unsafe fn get_keyed_access_store_mode(&self) -> KeyedAccessStoreMode {
         rt::dcheck!(
-            is_keyed_store_ic_kind(Self::kind(this))
-                || is_store_in_array_literal_ic_kind(Self::kind(this))
-                || is_define_keyed_own_property_in_literal_kind(Self::kind(this))
-                || is_define_keyed_own_ic_kind(Self::kind(this))
+            is_keyed_store_ic_kind(self.kind())
+                || is_store_in_array_literal_ic_kind(self.kind())
+                || is_define_keyed_own_property_in_literal_kind(self.kind())
+                || is_define_keyed_own_ic_kind(self.kind())
         );
         let mut mode = KeyedAccessStoreMode::InBounds;
-        if matches!(Self::get_key_type(this), IcCheckType::Property) {
+        if matches!(self.get_key_type(), IcCheckType::Property) {
             return mode;
         }
-        rt::object!(maps_and_handlers = MapsAndHandlers::construct((*Self::config(this)).isolate()));
-        Self::extract_maps_and_handlers(
-            this,
+        rt::object!(maps_and_handlers = MapsAndHandlers::construct(self.config().isolate()));
+        self.extract_maps_and_handlers(
             maps_and_handlers,
-            &mut rt::scoped(function_3::<*mut Handle<Map>, MaybeHandle<Map>>::new()).0,
+            Ptr::to(&mut rt::scoped(function_2::<*mut Handle_2<Map>, MaybeHandle<Map>>::new()).0),
         );
-        let mut begin = MapsAndHandlers::begin(maps_and_handlers);
-        let end = MapsAndHandlers::end(maps_and_handlers);
-        'outer: while MapsAndHandlersIterator::ne(&raw mut begin, end) {
+        let begin = maps_and_handlers.begin();
+        let end = maps_and_handlers.end();
+        'outer: while begin.ne(end) {
             'next: {
                 let maybe_code_handler = begin.deref().second;
                 // The first handler that isn't the slow handler will have the bits we need.
                 let builtin_handler: Builtin = if is_store_handler(maybe_code_handler.object().deref_object()) {
                     let data_handler =
                         cast::<StoreHandler, Object, _, DirectHandle<StoreHandler>>(maybe_code_handler.object());
-                    if is_smi_object(
-                        DataHandler::smi_handler(data_handler.arrow().arrow().arrow() as *const DataHandler).base,
-                    ) {
+                    if is_smi_object(data_handler.smi_handler().base) {
                         // Decode the KeyedAccessStoreMode information from the Handler.
-                        mode = StoreHandler::get_keyed_access_store_mode(TaggedUnion::from_tagged_union(
-                            DataHandler::smi_handler(data_handler.arrow().arrow().arrow() as *const DataHandler),
+                        mode = StoreHandler::get_keyed_access_store_mode(TaggedUnion::from_tagged_union_3(
+                            data_handler.smi_handler(),
                         ));
                         if !store_mode_is_in_bounds(mode) {
                             return mode;
                         }
                         break 'next;
                     } else {
-                        let code = trusted_cast::<Code, Union<Smi, Code>, _, Tagged<Code>>(DataHandler::smi_handler(
-                            data_handler.arrow().arrow().arrow() as *const DataHandler,
-                        ));
-                        Code::builtin_id(code.arrow())
+                        let code = trusted_cast::<Code, Union<Smi, Code>, _, Tagged<Code>>(data_handler.smi_handler());
+                        code.builtin_id()
                     }
                 } else if is_smi_object(maybe_code_handler.object().deref_object()) {
                     // Skip for Proxy Handlers.
-                    if maybe_code_handler.object().deref_object().base.eq(StoreHandler::store_proxy().base) {
+                    if maybe_code_handler.object().deref_object().eq(StoreHandler::store_proxy().base) {
                         break 'next;
                     }
                     // Decode the KeyedAccessStoreMode information from the Handler.
@@ -3740,7 +3459,7 @@ impl FeedbackNexus {
                         return mode;
                     }
                     break 'next;
-                } else if is_define_keyed_own_ic_kind(Self::kind(this)) {
+                } else if is_define_keyed_own_ic_kind(self.kind()) {
                     mode = StoreHandler::get_keyed_access_store_mode(maybe_code_handler.deref());
                     if !store_mode_is_in_bounds(mode) {
                         return mode;
@@ -3750,7 +3469,7 @@ impl FeedbackNexus {
                     // Element store without prototype chain check.
                     let code =
                         trusted_cast::<Code, Object, _, Tagged<Code>>(maybe_code_handler.object().deref_object());
-                    Code::builtin_id(code.arrow())
+                    code.builtin_id()
                 };
                 if Builtins::IsBuiltinId(builtin_handler) {
                     if !builtin_has_keyed_access_store_mode(builtin_handler) {
@@ -3760,21 +3479,21 @@ impl FeedbackNexus {
                     break 'outer;
                 }
             }
-            MapsAndHandlersIterator::inc(&raw mut begin);
+            begin.inc();
         }
         mode
     }
 
-    pub unsafe fn is_one_map_many_names(this: *const Self) -> bool {
+    pub unsafe fn is_one_map_many_names(&self) -> bool {
         // "1 map, many names" mode is currently only used for Wasm maps, and
         // {is_any_wasm_object_map} is currently only defined for Wasm-enabled builds.
 
-        if !is_keyed_load_ic_kind(Self::kind(this)) && !is_keyed_store_ic_kind(Self::kind(this)) {
+        if !is_keyed_load_ic_kind(self.kind()) && !is_keyed_store_ic_kind(self.kind()) {
             return false;
         }
-        let pair = Self::get_feedback_pair(this);
+        let pair = self.get_feedback_pair();
         let mut heap_object = TaggedHeapObject::new();
-        if !pair.first.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
+        if !pair.first.get_heap_object_if_weak_weak(heap_object.p()) {
             return false;
         }
         if !is_map_heap_object(heap_object) {
@@ -3786,73 +3505,72 @@ impl FeedbackNexus {
         if !is_smi(pair.second.base) {
             return false;
         }
-        let handler = pair.second.base.to_smi();
-        handler.base.eq(LoadHandler::load_generic().base) || handler.base.eq(StoreHandler::store_generic().base)
+        let handler = pair.second.to_smi();
+        handler.eq(LoadHandler::load_generic().base) || handler.eq(StoreHandler::store_generic().base)
     }
 
     /// For KeyedLoad and KeyedStore ICs.
-    pub unsafe fn get_key_type(this: *const Self) -> IcCheckType {
+    pub unsafe fn get_key_type(&self) -> IcCheckType {
         rt::dcheck!(
-            is_keyed_store_ic_kind(Self::kind(this))
-                || is_keyed_load_ic_kind(Self::kind(this))
-                || is_store_in_array_literal_ic_kind(Self::kind(this))
-                || is_keyed_has_ic_kind(Self::kind(this))
-                || is_define_keyed_own_property_in_literal_kind(Self::kind(this))
-                || is_define_keyed_own_ic_kind(Self::kind(this))
+            is_keyed_store_ic_kind(self.kind())
+                || is_keyed_load_ic_kind(self.kind())
+                || is_store_in_array_literal_ic_kind(self.kind())
+                || is_keyed_has_ic_kind(self.kind())
+                || is_define_keyed_own_property_in_literal_kind(self.kind())
+                || is_define_keyed_own_ic_kind(self.kind())
         );
-        let mut pair = Self::get_feedback_pair(this);
+        let mut pair = self.get_feedback_pair();
         let mut feedback = pair.first;
-        if feedback.base.eq(Self::megamorphic_sentinel(this).base) {
+        if feedback.eq(self.megamorphic_sentinel().base) {
             return IcCheckType::from_raw(Smi::to_int(TaggedObject::from_tagged_impl(
                 cast::<Smi, MaybeObject, _, TaggedSmi>(pair.second).base,
             )));
         }
-        if Self::is_one_map_many_names(this) {
+        if self.is_one_map_many_names() {
             return IcCheckType::Property;
         }
-        let maybe_name = *if is_define_keyed_own_property_in_literal_kind(Self::kind(this))
-            || is_define_keyed_own_ic_kind(Self::kind(this))
-        {
-            &raw mut pair.second
-        } else {
-            &raw mut feedback
-        };
+        let maybe_name =
+            *if is_define_keyed_own_property_in_literal_kind(self.kind()) || is_define_keyed_own_ic_kind(self.kind()) {
+                pair.second.p()
+            } else {
+                feedback.p()
+            };
         if is_property_name_feedback(maybe_name) { IcCheckType::Property } else { IcCheckType::Element }
     }
 
-    pub unsafe fn get_binary_operation_feedback(this: *const Self) -> BinaryOperationHint {
+    pub unsafe fn get_binary_operation_feedback(&self) -> BinaryOperationHint {
         rt::dcheck!(
-            matches!(Self::kind(this), FeedbackSlotKind::BinaryOp)
-                || matches!(Self::kind(this), FeedbackSlotKind::StringAddAndInternalize)
+            matches!(self.kind(), FeedbackSlotKind::BinaryOp)
+                || matches!(self.kind(), FeedbackSlotKind::StringAddAndInternalize)
         );
-        let feedback = Self::get_feedback(this).base.to_smi().value();
+        let feedback = self.get_feedback().to_smi().value();
         binary_operation_hint_from_feedback(feedback)
     }
 
-    pub unsafe fn get_compare_operation_feedback(this: *const Self) -> CompareOperationHint {
-        rt::dcheck!(matches!(Self::kind(this), FeedbackSlotKind::CompareOp));
-        let feedback = Self::get_feedback(this).base.to_smi().value();
+    pub unsafe fn get_compare_operation_feedback(&self) -> CompareOperationHint {
+        rt::dcheck!(matches!(self.kind(), FeedbackSlotKind::CompareOp));
+        let feedback = self.get_feedback().to_smi().value();
         compare_operation_hint_from_feedback(feedback)
     }
 
     // DCHECK_EQ(kind(), FeedbackSlotKind::TypeOf);
-    pub unsafe fn get_type_of_feedback(this: *const Self) -> TypeOfFeedbackResult {
-        Self::get_feedback(this).base.to_smi().value() as TypeOfFeedbackResult
+    pub unsafe fn get_type_of_feedback(&self) -> TypeOfFeedbackResult {
+        self.get_feedback().to_smi().value() as TypeOfFeedbackResult
     }
 
-    pub unsafe fn get_for_in_feedback(this: *const Self) -> ForInHint {
-        rt::dcheck!(matches!(Self::kind(this), FeedbackSlotKind::ForIn));
-        let feedback = Self::get_feedback(this).base.to_smi().value();
+    pub unsafe fn get_for_in_feedback(&self) -> ForInHint {
+        rt::dcheck!(matches!(self.kind(), FeedbackSlotKind::ForIn));
+        let feedback = self.get_feedback().to_smi().value();
         for_in_hint_from_feedback(ForInFeedback::from_raw(feedback as u8))
     }
 
     /// For instance_of ICs.
-    pub unsafe fn get_constructor_feedback(this: *const Self) -> MaybeDirectHandle<JSObject> {
-        rt::dcheck!(matches!(Self::kind(this), FeedbackSlotKind::InstanceOf));
-        let feedback = Self::get_feedback(this);
+    pub unsafe fn get_constructor_feedback(&self) -> MaybeDirectHandle<JSObject> {
+        rt::dcheck!(matches!(self.kind(), FeedbackSlotKind::InstanceOf));
+        let feedback = self.get_feedback();
         let mut heap_object = TaggedHeapObject::new();
-        if feedback.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
-            return MaybeDirectHandle::from_handle((*Self::config(this)).new_handle(cast::<
+        if feedback.get_heap_object_if_weak_weak(heap_object.p()) {
+            return MaybeDirectHandle::from_handle::<JSObject, _>(self.config().new_handle(cast::<
                 JSObject,
                 HeapObject,
                 _,
@@ -3864,84 +3582,89 @@ impl FeedbackNexus {
 }
 
 impl FeedbackIterator {
-    pub unsafe fn construct(this: *mut Self, nexus: *const FeedbackNexus) {
-        (*this).polymorphic_feedback = DirectHandle::new();
-        (*this).map = Tagged::new();
-        (*this).handler = TaggedUnion::new();
-        (*this).done = false;
-        (*this).index = -1;
-        (*this).state = FeedbackIteratorState::Other;
+    pub unsafe fn construct(&self, nexus: Ptr<FeedbackNexus>) {
+        self.m().polymorphic_feedback = <DirectHandle<WeakFixedArray>>::new();
+        self.m().map = <Tagged<Map>>::new();
+        self.m().handler =
+            TaggedUnion::<MaybeObject, TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, usize>>::new();
+        self.m().done = false;
+        self.m().index = -1;
+        self.m().state = FeedbackIteratorState::Other;
         // DCHECK(is_load_ic_kind(nexus->kind()) || IsSetNamedICKind(nexus->kind()) || is_keyed_load_ic_kind(nexus->kind()) ||
         //     is_keyed_store_ic_kind(nexus->kind()) || is_define_named_own_ic_kind(nexus->kind()) ||
         //     is_define_keyed_own_property_in_literal_kind(nexus->kind()) || is_store_in_array_literal_ic_kind(nexus->kind()) ||
         //     is_keyed_has_ic_kind(nexus->kind()) || is_define_keyed_own_ic_kind(nexus->kind()));
-        let pair = FeedbackNexus::get_feedback_pair(nexus);
+        let pair = nexus.get_feedback_pair();
         let feedback = pair.first;
         let is_named_feedback = is_property_name_feedback(feedback);
         let mut heap_object = TaggedHeapObject::new();
-        if (feedback.base.get_heap_object_if_strong::<{ TaggedImpl::<{ HeapObjectReferenceType::WEAK as i32 }, usize>::CAN_BE_WEAK_WEAK }>(&raw mut heap_object) && is_weak_fixed_array_heap_object(heap_object)) || is_named_feedback {
-            (*this).index = 0;
-            (*this).state = FeedbackIteratorState::Polymorphic;
-            heap_object = feedback.base.get_heap_object_assume_strong();
+        if (feedback.get_heap_object_if_strong_weak(heap_object.p()) && is_weak_fixed_array_heap_object(heap_object))
+            || is_named_feedback
+        {
+            self.m().index = 0;
+            self.m().state = FeedbackIteratorState::Polymorphic;
+            heap_object = feedback.get_heap_object_assume_strong();
             if is_named_feedback {
-                (*this).polymorphic_feedback = DirectHandle::from_handle((*FeedbackNexus::config(nexus)).new_handle(cast::<WeakFixedArray, HeapObject, _, Tagged<WeakFixedArray>>(pair.second.base.get_heap_object_assume_strong())));
+                self.m().polymorphic_feedback =
+                    <DirectHandle<WeakFixedArray>>::from_handle(nexus.config().new_handle(cast::<
+                        WeakFixedArray,
+                        HeapObject,
+                        _,
+                        Tagged<WeakFixedArray>,
+                    >(
+                        pair.second.get_heap_object_assume_strong(),
+                    )));
             } else {
-                (*this).polymorphic_feedback = DirectHandle::from_handle((*FeedbackNexus::config(nexus)).new_handle(cast::<WeakFixedArray, HeapObject, _, Tagged<WeakFixedArray>>(heap_object)));
+                self.m().polymorphic_feedback =
+                    <DirectHandle<WeakFixedArray>>::from_handle(nexus.config().new_handle(cast::<
+                        WeakFixedArray,
+                        HeapObject,
+                        _,
+                        Tagged<WeakFixedArray>,
+                    >(
+                        heap_object
+                    )));
             }
-            Self::advance_polymorphic(this);
-        } else if feedback.base.get_heap_object_if_weak_weak(&raw mut heap_object) {
-            (*this).state = FeedbackIteratorState::Monomorphic;
+            self.advance_polymorphic();
+        } else if feedback.get_heap_object_if_weak_weak(heap_object.p()) {
+            self.m().state = FeedbackIteratorState::Monomorphic;
             let handler = pair.second;
-            (*this).map = cast::<Map, HeapObject, _, _>(heap_object);
-            (*this).handler = handler;
+            self.m().map = cast::<Map, HeapObject, _, Tagged<Map>>(heap_object);
+            self.m().handler = handler;
         } else {
-            (*this).done = true;
+            self.m().done = true;
         }
     }
 
-    pub unsafe fn advance(this: *mut Self) {
-        check!(!(*this).done, c"!done_");
-        if matches!((*this).state, FeedbackIteratorState::Monomorphic) {
-            (*this).done = true;
+    pub unsafe fn advance(&self) {
+        check!(!self.done, c"!done_");
+        if matches!(self.state, FeedbackIteratorState::Monomorphic) {
+            self.m().done = true;
             return;
         }
-        let _cmp = cmp_eq_impl_feedback_iterator_state((*this).state, FeedbackIteratorState::Polymorphic);
+        let _cmp = matches!(self.state, FeedbackIteratorState::Polymorphic);
         rt::check!(_cmp, v8_fatal, c"state_ == kPolymorphic");
-        Self::advance_polymorphic(this);
+        self.advance_polymorphic();
     }
 
-    pub unsafe fn advance_polymorphic(this: *mut Self) {
-        check!(!(*this).done, c"!done_");
-        let _cmp = cmp_eq_impl_feedback_iterator_state((*this).state, FeedbackIteratorState::Polymorphic);
+    pub unsafe fn advance_polymorphic(&self) {
+        check!(!self.done, c"!done_");
+        let _cmp = matches!(self.state, FeedbackIteratorState::Polymorphic);
         rt::check!(_cmp, v8_fatal, c"state_ == kPolymorphic");
-        let length = *SafeHeapObjectSize::value_move(&mut FixedArrayBase::ulength(
-            (*this).polymorphic_feedback.arrow().arrow().arrow() as *const FixedArrayBase,
-        ));
+        let length = *Ptr::to(&mut self.polymorphic_feedback.ulength()).value_move();
         let mut heap_object = TaggedHeapObject::new();
-        rt::dcheck!((*this).index >= 0);
-        while ((*this).index as u32) < length {
-            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                (*this).polymorphic_feedback.arrow().arrow().arrow()
-                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                (*this).index as u32,
-            )
-            .base
-            .get_heap_object_if_weak_weak(&raw mut heap_object)
-            {
-                let handler = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::get(
-                    (*this).polymorphic_feedback.arrow().arrow().arrow()
-                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
-                    (*this).index.wrapping_add(Self::HANDLER_OFFSET) as u32,
-                );
-                (*this).map = cast::<Map, HeapObject, _, _>(heap_object);
-                (*this).handler = handler;
-                (*this).index = (*this).index.wrapping_add(Self::ENTRY_SIZE);
+        rt::dcheck!(self.index >= 0);
+        while (self.index as u32) < length {
+            if self.polymorphic_feedback.get(self.index as u32).get_heap_object_if_weak_weak(heap_object.p()) {
+                let handler = self.polymorphic_feedback.get(self.index.wrapping_add(Self::HANDLER_OFFSET) as u32);
+                self.m().map = cast::<Map, HeapObject, _, Tagged<Map>>(heap_object);
+                self.m().handler = handler;
+                self.m().index = self.index.wrapping_add(Self::ENTRY_SIZE);
                 return;
             }
-            (*this).index = (*this).index.wrapping_add(Self::ENTRY_SIZE);
+            self.m().index = self.index.wrapping_add(Self::ENTRY_SIZE);
         }
-        let _cmp = cmp_eq_impl_i32_2((*this).index, length);
-        rt::check!(_cmp, v8_fatal, c"index_ == length");
-        (*this).done = true;
+        check_eq_4!(self.index, length, c"index_ == length");
+        self.m().done = true;
     }
 }

@@ -8,9 +8,7 @@
 //
 // From third_party/libc++/src/include/__mutex/mutex.h, third_party/libc++/src/include/__mutex/once_flag.h
 
-use std::ptr;
-use crate::lib::tuple::{get_move_tuple, tuple_1_2};
-use crate::lib::type_traits::{Call_2, __invoke_with_arg_2};
+use crate::lib::tuple::{get_move_tuple, tuple_1};
 use crate::lib::utility::__integer_sequence_0;
 #[cfg(feature = "v8")]
 use crate::lib::pthread::PTHREAD_MUTEX_TIMED_NP;
@@ -20,6 +18,7 @@ use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::pthread_mutex_t;
 use crate::lib::x86_64_linux_gnu::bits::struct_mutex::__pthread_mutex_s;
 #[cfg(feature = "v8")]
 use crate::lib::x86_64_linux_gnu::bits::thread_shared_types::__pthread_internal_list;
+use rt::{Place as _, Ptr, Text as _};
 
 #[cfg(feature = "v8")]
 #[repr(C)]
@@ -42,7 +41,7 @@ impl mutex {
                     __kind: PTHREAD_MUTEX_TIMED_NP as i32,
                     __spins: 0,
                     __elision: 0,
-                    __list: __pthread_internal_list { __prev: ptr::null_mut(), __next: ptr::null_mut() },
+                    __list: __pthread_internal_list { __prev: Ptr::null(), __next: Ptr::null() },
                 },
             },
         }
@@ -67,37 +66,46 @@ impl once_flag {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __call_once_param<_Fp> {
-    pub __f: *mut _Fp,
+    pub __f: Ptr<_Fp>,
 }
 
-impl<T: Copy> __call_once_param<tuple_1_2<*mut T>> {
+impl<T: Copy> __call_once_param<tuple_1<Ptr<T>>> {
     #[inline]
-    pub unsafe fn new(__f: *mut tuple_1_2<*mut T>) -> Self { Self { __f } }
+    pub unsafe fn new(__f: Ptr<tuple_1<Ptr<T>>>) -> Self { Self { __f } }
 
     #[inline]
-    pub unsafe fn call(this: *mut Self)
+    pub unsafe fn call(&self)
     where
-        T: Call_2,
+        Ptr<T>: Invoke,
     {
-        CallOnceParamCallClosure::<tuple_1_2<*mut T>>::call(
-            &CallOnceParamCallClosure::<tuple_1_2<*mut T>> { this_: this },
-            rt::zeroed!(__integer_sequence_0),
-        );
+        CallOnceParamCallClosure::<tuple_1<Ptr<T>>> { this_: self.p() }.call(rt::zeroed!(__integer_sequence_0));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CallOnceParamCallClosure<_Fp> {
-    pub this_: *mut __call_once_param<_Fp>,
+    pub this_: Ptr<__call_once_param<_Fp>>,
 }
 
-impl<T: Copy> CallOnceParamCallClosure<tuple_1_2<*mut T>> {
+impl<T: Copy> CallOnceParamCallClosure<tuple_1<Ptr<T>>> {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: __integer_sequence_0)
+    pub unsafe fn call(&self, p1: __integer_sequence_0)
     where
-        T: Call_2,
+        Ptr<T>: Invoke,
     {
-        __invoke_with_arg_2(get_move_tuple((*(*this).this_).__f));
+        <Ptr<T> as Invoke>::__invoke(get_move_tuple(self.this_.__f));
     }
+}
+
+pub trait Invoke: Sized {
+    unsafe fn __invoke(__args: Self);
+}
+
+pub unsafe fn __call_once_proxy<T: Copy>(__vp: Ptr<rt::c_void>)
+where
+    Ptr<T>: Invoke,
+{
+    let p = __vp.cast::<__call_once_param<tuple_1<Ptr<T>>>>();
+    p.call();
 }

@@ -7,7 +7,6 @@
 
 use super::*;
 use crate::include::v8_platform::{JobDelegateVtable, JobHandleVtable, PlatformVtable, TaskRunnerVtable};
-use crate::lib::functional::__policy_func;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -19,26 +18,26 @@ pub struct LazyCompileDispatcherJobTaskVtable {
 }
 
 unsafe extern "C" fn lazy_compile_dispatcher_job_task_vtable_destroy(p0: *mut LazyCompileDispatcherJobTask) {
-    LazyCompileDispatcherJobTask::destroy(p0)
+    (*p0).destroy()
 }
 
 unsafe extern "C" fn lazy_compile_dispatcher_job_task_vtable_delete(p0: *mut LazyCompileDispatcherJobTask) {
-    LazyCompileDispatcherJobTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn lazy_compile_dispatcher_job_task_vtable_run(
     p0: *mut LazyCompileDispatcherJobTask,
     p1: *mut JobDelegate,
 ) {
-    LazyCompileDispatcherJobTask::run(p0, p1)
+    (*p0).run(Ptr::new(p1))
 }
 
 unsafe extern "C" fn lazy_compile_dispatcher_job_task_vtable_get_max_concurrency(
     p0: *const LazyCompileDispatcherJobTask,
     p1: usize,
 ) -> usize {
-    LazyCompileDispatcherJobTask::get_max_concurrency(p0, p1)
+    (*p0).get_max_concurrency(p1)
 }
 
 pub static LAZY_COMPILE_DISPATCHER_JOB_TASK_VTABLE: rt::Const<(rt::VTable<LazyCompileDispatcherJobTaskVtable>,)> =
@@ -54,46 +53,41 @@ pub static LAZY_COMPILE_DISPATCHER_JOB_TASK_VTABLE: rt::Const<(rt::VTable<LazyCo
     },));
 
 impl LazyCompileDispatcher {
-    pub unsafe fn destroy(this: *mut Self) {
+    pub unsafe fn destroy(&self) {
         // abort_all must be called before LazyCompileDispatcher is destroyed.
-        let object = (*this).job_handle.arrow();
+        let object = self.job_handle.arrow();
         rt::check!(
-            !((**(object as *const *const JobHandleVtable)).is_valid)(object),
+            !((*object.cast::<Ptr<JobHandleVtable>>()).is_valid)(object.raw()),
             v8_fatal,
             c"!job_handle_->IsValid()"
         );
-        Semaphore::destroy(&raw mut (*this).semaphore_for_testing);
-        ConditionVariable::destroy(&raw mut (*this).main_thread_blocking_signal);
-        vector::destroy(&raw mut (*this).jobs_to_dispose);
-        vector::destroy(&raw mut (*this).finalizable_jobs);
-        vector::destroy(&raw mut (*this).pending_background_jobs);
-        Mutex::destroy(&raw mut (*this).mutex);
-        unique_ptr::<CancelableTaskManager, default_delete<CancelableTaskManager>>::destroy_2::<()>(
-            &raw mut (*this).idle_task_manager,
-        );
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).job_handle);
-        shared_ptr::destroy(&raw mut (*this).taskrunner);
+        self.semaphore_for_testing.destroy();
+        self.main_thread_blocking_signal.destroy();
+        self.jobs_to_dispose.destroy();
+        self.finalizable_jobs.destroy();
+        self.pending_background_jobs.destroy();
+        self.mutex.destroy();
+        self.idle_task_manager.destroy::<(), (), (), ()>();
+        self.job_handle.destroy::<(), (), (), ()>();
+        self.taskrunner.destroy();
     }
-}
 
-impl LazyCompileDispatcher {
     pub unsafe fn enqueue(
-        this: *mut Self,
-        isolate: *mut LocalIsolate,
-        shared_info: Handle<SharedFunctionInfo>,
+        &self,
+        isolate: Ptr<LocalIsolate>,
+        shared_info: Handle_2<SharedFunctionInfo>,
         mut character_stream: unique_ptr<Utf16CharacterStream, default_delete<Utf16CharacterStream>>,
     ) {
-        let _character_stream = rt::guard(&raw mut character_stream);
-        let job = rt::operator_new(size_of::<LazyCompileDispatcherJob>()) as *mut LazyCompileDispatcherJob;
-        LazyCompileDispatcherJob::construct(
-            job,
-            make_unique_background_compile_task_2(
-                (*this).isolate,
+        let _character_stream = rt::guard(character_stream.p());
+        let job = rt::operator_new(size_of::<LazyCompileDispatcherJob>()).cast::<LazyCompileDispatcherJob>();
+        job.construct(
+            make_unique_with_args_background_compile_task(
+                self.isolate,
                 shared_info,
-                &raw mut character_stream,
-                &raw mut (*this).worker_thread_runtime_call_stats,
-                &raw mut (*this).background_compile_timer,
-                &mut ((*this).max_stack_size as i32),
+                character_stream.p(),
+                self.worker_thread_runtime_call_stats.p(),
+                self.background_compile_timer.p(),
+                Ptr::to(&mut (self.max_stack_size as i32)),
             ),
             isolate,
             DirectHandle::from_handle(shared_info),
@@ -101,54 +95,57 @@ impl LazyCompileDispatcher {
         // Post a background worker task to perform the compilation on the worker
         // thread.
         {
-            rt::scoped!(MutexGuard, lock = MutexGuard::new(&raw mut (*this).mutex));
-            if (*this).trace_compiler_dispatcher {
-                printf(c"LazyCompileDispatcher: enqueued job for ".as_ptr(), rt::va!());
+            rt::scoped!(MutexGuard, lock = MutexGuard::new(self.mutex.p()));
+            if self.trace_compiler_dispatcher {
+                printf(c"LazyCompileDispatcher: enqueued job for ".p(), rt::va!());
                 short_print(shared_info.deref().base.base, *stdout.p());
-                printf(c"\n".as_ptr(), rt::va!());
+                printf(c"\n".p(), rt::va!());
             }
-            vector::push_back_copy(&raw mut (*this).pending_background_jobs, job);
-            Self::notify_added_background_job(this, &raw const lock);
+            self.pending_background_jobs.push_back_copy(job);
+            self.notify_added_background_job(lock.p());
         }
         // This is not in notify_added_background_job to avoid being inside the mutex.
-        let object = (*this).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).notify_concurrency_increase)(object);
+        let object = self.job_handle.arrow();
+        ((*object.cast::<Ptr<JobHandleVtable>>()).notify_concurrency_increase)(object.raw());
     }
 
     /// Blocks until the given function is compiled (and does so as fast as
     /// possible). Returns true if the compile job was successful.
-    pub unsafe fn finish_now(this: *mut Self, function: DirectHandle<SharedFunctionInfo>) -> bool {
-        if (*this).trace_compiler_dispatcher {
-            printf(c"LazyCompileDispatcher: finishing ".as_ptr(), rt::va!());
+    pub unsafe fn finish_now(&self, function: DirectHandle<SharedFunctionInfo>) -> bool {
+        if self.trace_compiler_dispatcher {
+            printf(c"LazyCompileDispatcher: finishing ".p(), rt::va!());
             short_print(function.deref().base.base, *stdout.p());
-            printf(c" now\n".as_ptr(), rt::va!());
+            printf(c" now\n".p(), rt::va!());
         }
-        let job: *mut LazyCompileDispatcherJob;
+        let job: Ptr<LazyCompileDispatcherJob>;
         {
-            rt::scoped!(MutexGuard, lock = MutexGuard::new(&raw mut (*this).mutex));
-            job = Self::get_job_for(this, function, &raw const lock);
-            Self::wait_for_job_if_running_on_background(this, job, &raw const lock);
+            rt::scoped!(MutexGuard, lock = MutexGuard::new(self.mutex.p()));
+            job = self.get_job_for(function, lock.p());
+            self.wait_for_job_if_running_on_background(job, lock.p());
         }
-        if matches!(__atomic_base::to_value(&raw const (*job).state.base), JobState::PendingToRunOnForeground) {
-            BackgroundCompileTask::run_on_main_thread((*job).task.arrow(), (*this).isolate);
-            AtomicJobState::assign(&raw mut (*job).state, JobState::FinalizingNow);
+        if matches!(
+            AtomicBaseFalse::<JobState, __cxx_atomic_base_impl<JobState>>::to_value(&job.state),
+            JobState::PendingToRunOnForeground
+        ) {
+            job.task.run_on_main_thread(self.isolate);
+            job.state.assign(JobState::FinalizingNow);
         }
         let success = Compiler::finalize_background_compile_task(
-            (*job).task.get(),
-            (*this).isolate,
+            job.task.get(),
+            self.isolate,
             ClearExceptionFlag::KEEP_EXCEPTION,
         );
-        AtomicJobState::assign(&raw mut (*job).state, JobState::Finalized);
-        Self::delete_job(this, job);
+        job.state.assign(JobState::Finalized);
+        self.delete_job(job);
         // Opportunistically finalize all other jobs for a maximum time of
         // MAX_OPPORTUNISTIC_FINALIZE_TIME_MS.
-        let deadline_in_seconds: f64 = ((**((*this).platform as *const *const PlatformVtable))
-            .monotonically_increasing_time)((*this).platform)
-            + MAX_OPPORTUNISTIC_FINALIZE_TIME_MS as f64 / 1000.0;
+        let deadline_in_seconds: f64 =
+            ((*self.platform.cast::<Ptr<PlatformVtable>>()).monotonically_increasing_time)(self.platform.raw())
+                + MAX_OPPORTUNISTIC_FINALIZE_TIME_MS as f64 / 1000.0;
         while deadline_in_seconds
-            > ((**((*this).platform as *const *const PlatformVtable)).monotonically_increasing_time)((*this).platform)
+            > ((*self.platform.cast::<Ptr<PlatformVtable>>()).monotonically_increasing_time)(self.platform.raw())
         {
-            if !Self::finalize_single_job(this) {
+            if !self.finalize_single_job() {
                 break;
             }
         }
@@ -156,82 +153,75 @@ impl LazyCompileDispatcher {
     }
 
     /// Aborts all jobs, blocking until all jobs are aborted.
-    pub unsafe fn abort_all(this: *mut Self) {
-        CancelableTaskManager::try_abort_all((*this).idle_task_manager.arrow());
-        let object = (*this).job_handle.arrow();
-        ((**(object as *const *const JobHandleVtable)).cancel)(object);
+    pub unsafe fn abort_all(&self) {
+        self.idle_task_manager.try_abort_all();
+        let object = self.job_handle.arrow();
+        ((*object.cast::<Ptr<JobHandleVtable>>()).cancel)(object.raw());
         {
-            rt::scoped!(MutexGuard, lock = MutexGuard::new(&raw mut (*this).mutex));
-            for job in rt::values(
-                vector::begin_mut(&raw mut (*this).pending_background_jobs).__i,
-                vector::end_mut(&raw mut (*this).pending_background_jobs).__i,
-            ) {
-                AtomicJobState::assign(&raw mut (*job).state, JobState::Finalized);
-                Self::delete_job_with_mutex_guard(this, job, &raw const lock);
+            rt::scoped!(MutexGuard, lock = MutexGuard::new(self.mutex.p()));
+            for job in
+                rt::values(self.pending_background_jobs.begin_mut().__i, self.pending_background_jobs.end_mut().__i)
+            {
+                job.state.assign(JobState::Finalized);
+                self.delete_job_with_mutex_guard(job, lock.p());
             }
-            vector::clear(&raw mut (*this).pending_background_jobs);
-            for job in rt::values(
-                vector::begin_mut(&raw mut (*this).finalizable_jobs).__i,
-                vector::end_mut(&raw mut (*this).finalizable_jobs).__i,
-            ) {
-                AtomicJobState::assign(&raw mut (*job).state, JobState::Finalized);
-                Self::delete_job_with_mutex_guard(this, job, &raw const lock);
+            self.pending_background_jobs.clear();
+            for job in rt::values(self.finalizable_jobs.begin_mut().__i, self.finalizable_jobs.end_mut().__i) {
+                job.state.assign(JobState::Finalized);
+                self.delete_job_with_mutex_guard(job, lock.p());
             }
-            vector::clear(&raw mut (*this).finalizable_jobs);
-            for job in rt::values(
-                vector::begin_mut(&raw mut (*this).jobs_to_dispose).__i,
-                vector::end_mut(&raw mut (*this).jobs_to_dispose).__i,
-            ) {
+            self.finalizable_jobs.clear();
+            for job in rt::values(self.jobs_to_dispose.begin_mut().__i, self.jobs_to_dispose.end_mut().__i) {
                 if !job.is_null() {
-                    LazyCompileDispatcherJob::destroy(job);
-                    rt::operator_delete(job as *mut rt::c_void);
+                    job.destroy();
+                    rt::operator_delete(job.cast::<rt::c_void>());
                 }
             }
-            vector::clear(&raw mut (*this).jobs_to_dispose);
-            atomic::assign(&raw mut (*this).num_jobs_for_background, 0);
+            self.jobs_to_dispose.clear();
+            self.num_jobs_for_background.assign(0);
         }
-        CancelableTaskManager::cancel_and_wait((*this).idle_task_manager.arrow());
+        self.idle_task_manager.cancel_and_wait();
     }
 
-    pub unsafe fn schedule_idle_task_from_any_thread(this: *mut Self, p1: *const MutexGuard) {
-        let object = (*this).taskrunner.arrow();
-        if !((**(object as *const *const TaskRunnerVtable)).idle_tasks_enabled)(object) {
+    pub unsafe fn schedule_idle_task_from_any_thread(&self, p1: Ptr<MutexGuard>) {
+        let object = self.taskrunner.arrow();
+        if !((*object.cast::<Ptr<TaskRunnerVtable>>()).idle_tasks_enabled)(object.raw()) {
             return;
         }
-        if (*this).idle_task_scheduled {
+        if self.idle_task_scheduled {
             return;
         }
-        (*this).idle_task_scheduled = true;
+        self.m().idle_task_scheduled = true;
         // TODO(leszeks): Using a full task manager for a single cancellable task is
         // overkill, we could probably do the cancelling ourselves.
-        {
-            rt::temp!(t, function<__policy_func<unsafe fn(*const __policy_storage, f64)>>);
-            rt::temp!(t_2, unique_ptr<CancelableIdleTask, default_delete<CancelableIdleTask>>);
-            TaskRunner::post_idle_task(
-                (*this).taskrunner.arrow(),
-                unique_ptr::<IdleTask, default_delete<IdleTask>>::from_unique_ptr_cancelable_idle_task({
-                    *t_2.p() = make_cancelable_idle_task_cancelable_task_manager((*this).idle_task_manager.get(), {
-                        function::<__policy_func<unsafe fn(*const __policy_storage, f64)>>::construct(
-                            t.p(),
-                            ScheduleIdleTaskFromAnyThreadClosure { this_: this },
-                        );
-                        t.live()
-                    });
-                    t_2.live()
-                }),
-                SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_11_VALUE.p() }),
-            );
-        }
+        self.taskrunner.post_idle_task(
+            unique_ptr::<IdleTask, default_delete<IdleTask>>::from_unique_ptr_cancelable_idle_task(Ptr::to(
+                &mut rt::scoped(make_cancelable_idle_task_cancelable_task_manager(
+                    self.idle_task_manager.get(),
+                    Ptr::to(
+                        &mut rt::scoped::<function<*const __policy_storage, f64>>(rt::function!(
+                            move |deadline_in_seconds: f64| {
+                                self.do_idle_work(deadline_in_seconds);
+                            }
+                        ))
+                        .0,
+                    ),
+                ))
+                .0,
+            )),
+            SourceLocation::current(source_location { __ptr: SOURCE_LOCATION_IMPL_164_VALUE.p() }),
+        );
     }
-}
 
-impl LazyCompileDispatcher {
-    pub unsafe fn do_background_work(this: *mut Self, delegate: *mut JobDelegate) {
+    pub unsafe fn do_background_work(&self, delegate: Ptr<JobDelegate>) {
         rt::object!(
             isolate = LocalIsolate::construct(
-                (*this).isolate,
+                self.isolate,
                 ThreadKind::Background,
-                Stack::get_current_frame_address(rt::zeroed!(PreventNonDefaultParameters), rt::frame_address())
+                Stack::get_current_frame_address(
+                    rt::zeroed!(PreventNonDefaultParameters),
+                    default_current_frame_address!()
+                )
             )
         );
         let _unparked_scope = rt::scoped(UnparkedScope::new(isolate));
@@ -239,98 +229,97 @@ impl LazyCompileDispatcher {
         rt::object!(reusable_state = ReusableUnoptimizedCompileState::construct_from_local_isolate(isolate));
         loop {
             // Return immediately on yield, avoiding the second loop.
-            if ((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
+            if ((*delegate.cast::<Ptr<JobDelegateVtable>>()).should_yield)(delegate.raw()) {
                 return;
             }
-            let job: *mut LazyCompileDispatcherJob;
+            let job: Ptr<LazyCompileDispatcherJob>;
             {
-                let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-                if vector::empty(&raw const (*this).pending_background_jobs) {
+                let _lock = rt::scoped(MutexGuard::new(self.mutex.p()));
+                if self.pending_background_jobs.empty() {
                     break;
                 }
-                job = *vector::back_mut(&raw mut (*this).pending_background_jobs);
-                vector::pop_back(&raw mut (*this).pending_background_jobs);
-                AtomicJobState::assign(&raw mut (*job).state, JobState::Running);
+                job = *self.pending_background_jobs.back_mut();
+                self.pending_background_jobs.pop_back();
+                job.state.assign(JobState::Running);
             }
-            if AtomicValue::value_2(&raw const (*this).block_for_testing) {
-                AtomicValue::set_value::<AtomicValueCastHelper<bool>>(&raw mut (*this).block_for_testing, false);
-                Semaphore::wait(&raw mut (*this).semaphore_for_testing);
+            if self.block_for_testing.value_2() {
+                self.block_for_testing.set_value::<AtomicValueCastHelper<bool>>(false);
+                self.semaphore_for_testing.wait();
             }
-            if (*this).trace_compiler_dispatcher {
-                printf(c"LazyCompileDispatcher: doing background work\n".as_ptr(), rt::va!());
+            if self.trace_compiler_dispatcher {
+                printf(c"LazyCompileDispatcher: doing background work\n".p(), rt::va!());
             }
-            BackgroundCompileTask::run_with_isolate((*job).task.arrow(), isolate, reusable_state);
-            {
-                rt::scoped!(MutexGuard, lock = MutexGuard::new(&raw mut (*this).mutex));
-                if matches!(__atomic_base::to_value(&raw const (*job).state.base), JobState::Running) {
-                    AtomicJobState::assign(&raw mut (*job).state, JobState::ReadyToFinalize);
-                    // Schedule an idle task to finalize the compilation on the main thread
-                    // if the job has a shared function info registered.
-                } else {
-                    AtomicJobState::assign(&raw mut (*job).state, JobState::Aborted);
-                }
-                vector::push_back_copy(&raw mut (*this).finalizable_jobs, job);
-                Self::notify_removed_background_job(this, &raw const lock);
-                if (*this).main_thread_blocking_on_job == job {
-                    (*this).main_thread_blocking_on_job = ptr::null_mut();
-                    ConditionVariable::notify_one(&raw mut (*this).main_thread_blocking_signal);
-                } else {
-                    Self::schedule_idle_task_from_any_thread(this, &raw const lock);
-                }
+            job.task.run_with_isolate(isolate, reusable_state);
+            rt::scoped!(MutexGuard, lock = MutexGuard::new(self.mutex.p()));
+            if matches!(
+                AtomicBaseFalse::<JobState, __cxx_atomic_base_impl<JobState>>::to_value(&job.state),
+                JobState::Running
+            ) {
+                job.state.assign(JobState::ReadyToFinalize);
+                // Schedule an idle task to finalize the compilation on the main thread
+                // if the job has a shared function info registered.
+            } else {
+                job.state.assign(JobState::Aborted);
+            }
+            self.finalizable_jobs.push_back_copy(job);
+            self.notify_removed_background_job(lock.p());
+            if self.main_thread_blocking_on_job == job {
+                self.m().main_thread_blocking_on_job = Ptr::null();
+                self.main_thread_blocking_signal.notify_one();
+            } else {
+                self.schedule_idle_task_from_any_thread(lock.p());
             }
         }
-        while !((**(delegate as *const *const JobDelegateVtable)).should_yield)(delegate) {
-            let job: *mut LazyCompileDispatcherJob;
+        while !((*delegate.cast::<Ptr<JobDelegateVtable>>()).should_yield)(delegate.raw()) {
+            let job: Ptr<LazyCompileDispatcherJob>;
             {
-                let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-                if vector::empty(&raw const (*this).jobs_to_dispose) {
+                let _lock = rt::scoped(MutexGuard::new(self.mutex.p()));
+                if self.jobs_to_dispose.empty() {
                     break;
                 }
-                job = *vector::back_mut(&raw mut (*this).jobs_to_dispose);
-                vector::pop_back(&raw mut (*this).jobs_to_dispose);
-                if vector::empty(&raw const (*this).jobs_to_dispose) {
-                    AtomicBaseTrue::<usize>::post_dec(&raw mut (*this).num_jobs_for_background.base, 0);
+                job = *self.jobs_to_dispose.back_mut();
+                self.jobs_to_dispose.pop_back();
+                if self.jobs_to_dispose.empty() {
+                    self.num_jobs_for_background.post_dec(0);
                 }
             }
             if !job.is_null() {
-                LazyCompileDispatcherJob::destroy(job);
-                rt::operator_delete(job as *mut rt::c_void);
+                job.destroy();
+                rt::operator_delete(job.cast::<rt::c_void>());
             }
         }
         // Don't touch |this| anymore after this point, as it might have been
         // deleted.
     }
 
-    pub unsafe fn do_idle_work(this: *mut Self, deadline_in_seconds: f64) {
+    pub unsafe fn do_idle_work(&self, deadline_in_seconds: f64) {
         {
-            let _lock = rt::scoped(MutexGuard::new(&raw mut (*this).mutex));
-            (*this).idle_task_scheduled = false;
+            let _lock = rt::scoped(MutexGuard::new(self.mutex.p()));
+            self.m().idle_task_scheduled = false;
         }
-        if (*this).trace_compiler_dispatcher {
+        if self.trace_compiler_dispatcher {
             printf(
-                c"LazyCompileDispatcher: received %0.1lfms of idle time\n".as_ptr(),
+                c"LazyCompileDispatcher: received %0.1lfms of idle time\n".p(),
                 rt::va!(
                     (deadline_in_seconds
-                        - ((**((*this).platform as *const *const PlatformVtable)).monotonically_increasing_time)(
-                            (*this).platform
+                        - ((*self.platform.cast::<Ptr<PlatformVtable>>()).monotonically_increasing_time)(
+                            self.platform.raw()
                         ))
                         * TimeConstants::MILLISECONDS_PER_SECOND as f64
                 ),
             );
         }
         while deadline_in_seconds
-            > ((**((*this).platform as *const *const PlatformVtable)).monotonically_increasing_time)((*this).platform)
+            > ((*self.platform.cast::<Ptr<PlatformVtable>>()).monotonically_increasing_time)(self.platform.raw())
         {
             // Find a job which is pending finalization and has a shared function info
-            let there_was_a_job = Self::finalize_single_job(this);
+            let there_was_a_job = self.finalize_single_job();
             if !there_was_a_job {
                 return;
             }
         }
         // We didn't return above so there still might be jobs to finalize.
-        {
-            rt::scoped!(MutexGuard, lock = MutexGuard::new(&raw mut (*this).mutex));
-            Self::schedule_idle_task_from_any_thread(this, &raw const lock);
-        }
+        rt::scoped!(MutexGuard, lock = MutexGuard::new(self.mutex.p()));
+        self.schedule_idle_task_from_any_thread(lock.p());
     }
 }

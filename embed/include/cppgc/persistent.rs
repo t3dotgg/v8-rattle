@@ -10,234 +10,195 @@ use super::*;
 impl BasicPersistent<MicrotaskQueue, WeakPersistentPolicy> {
     /// Raw value constructors.
     #[inline]
-    pub unsafe fn construct_microtask_queue(this: *mut Self, raw: *mut MicrotaskQueue, loc: SourceLocation) {
-        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
-        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
-        if !Self::is_valid(this) {
+    pub unsafe fn construct_microtask_queue(&self, raw: Ptr<MicrotaskQueue>, loc: SourceLocation) {
+        *self.p().cast::<PersistentBase>().m() = PersistentBase::with_raw(raw.cast());
+        self.m().base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_microtask_queue),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            WeakPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_microtask_queue)),
         );
     }
 
     pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_microtask_queue(p0, p1)
+        Self::trace_as_root(Ptr::new(p0), Ptr::new(p1))
     }
 }
 
 impl BasicPersistent<CommandLineAPIScopeData, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_command_line_api_scope_data(
-        this: *mut Self,
-        raw: *mut CommandLineAPIScopeData,
-        loc: SourceLocation,
-    ) {
-        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
-        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
-        if !Self::is_valid(this) {
+    pub unsafe fn construct_command_line_api_scope_data(&self, raw: Ptr<CommandLineAPIScopeData>, loc: SourceLocation) {
+        *self.p().cast::<PersistentBase>().m() = PersistentBase::with_raw(raw.cast());
+        self.m().base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_command_line_api_scope_data),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_command_line_api_scope_data)),
         );
     }
 
-    #[inline]
-    pub unsafe fn trace_as_root_command_line_api_scope_data(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_command_line_api_scope_data(root_visitor, ptr as *const Self);
-    }
-
     pub unsafe extern "C" fn trace_as_root_c_command_line_api_scope_data(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_command_line_api_scope_data(p0, p1)
+        Self::trace_as_root(Ptr::new(p0), Ptr::new(p1))
     }
 }
 
 impl BasicPersistent<ManagedChannel, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn construct_managed_channel(this: *mut Self, raw: *mut ManagedChannel, loc: SourceLocation) {
-        *(this as *mut PersistentBase) = PersistentBase::with_raw(raw as *const rt::c_void);
-        (*this).base_location_policy = KeepLocationPolicy::with_location(loc);
-        if !Self::is_valid(this) {
+    pub unsafe fn construct_managed_channel(&self, raw: Ptr<ManagedChannel>, loc: SourceLocation) {
+        *self.p().cast::<PersistentBase>().m() = PersistentBase::with_raw(raw.cast());
+        self.m().base_location_policy = KeepLocationPolicy::with_location(loc);
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_managed_channel),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_managed_channel)),
         );
     }
 
+    pub unsafe extern "C" fn trace_as_root_c_managed_channel(p0: *mut RootVisitor, p1: *const rt::c_void) {
+        Self::trace_as_root(Ptr::new(p0), Ptr::new(p1))
+    }
+}
+
+impl<T: Copy> BasicPersistent<T, StrongPersistentPolicy> {
     #[inline]
-    pub unsafe fn trace_as_root_managed_channel(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_managed_channel(root_visitor, ptr as *const Self);
+    pub unsafe fn trace_as_root(root_visitor: Ptr<RootVisitor>, ptr: Ptr<rt::c_void>)
+    where
+        RootVisitor: Trace_2<T>,
+    {
+        <RootVisitor as Trace_2<T>>::trace(&root_visitor, ptr.cast());
     }
 
-    pub unsafe extern "C" fn trace_as_root_c_managed_channel(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_managed_channel(p0, p1)
+    #[inline]
+    pub unsafe fn trace_as_root_2(root_visitor: Ptr<RootVisitor>, ptr: Ptr<rt::c_void>)
+    where
+        RootVisitor: TraceMixin<T>,
+    {
+        <RootVisitor as TraceMixin<T>>::trace(&root_visitor, ptr.cast());
     }
 }
 
 impl BasicPersistent<v8_microtask_queue::MicrotaskQueue, WeakPersistentPolicy> {
     pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_microtask_queue(p0, p1)
+        Self::trace_as_root(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut v8_microtask_queue::MicrotaskQueue) {
-        if Self::is_valid(this) {
+    pub unsafe fn assign(&self, ptr: Ptr<v8_microtask_queue::MicrotaskQueue>) {
+        if self.is_valid() {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<v8_microtask_queue::MicrotaskQueue>() {
                 // Simply assign the pointer reusing the existing node.
-                PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
+                self.p().cast::<PersistentBase>().set_value(ptr.cast());
                 return;
             }
-            PersistentRegion::free_node(
-                WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                PersistentBase::get_node(this as *const PersistentBase),
-            );
-            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
+            WeakPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .free_node(self.p().cast::<PersistentBase>().get_node());
+            self.p().cast::<PersistentBase>().set_node(Ptr::null());
         }
-        PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
-        if !Self::is_valid(this) {
+        self.p().cast::<PersistentBase>().set_value(ptr.cast());
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                WeakPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_microtask_queue),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            WeakPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_microtask_queue)),
         );
     }
 }
 
 impl BasicPersistent<ConsoleDelegate, StrongPersistentPolicy> {
-    #[inline]
-    pub unsafe fn trace_as_root_console_delegate(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_console_delegate(root_visitor, ptr as *const Self);
-    }
-
     pub unsafe extern "C" fn trace_as_root_c_console_delegate(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_console_delegate(p0, p1)
+        Self::trace_as_root_2(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut ConsoleDelegate) {
-        if Self::is_valid(this) {
+    pub unsafe fn assign(&self, ptr: Ptr<ConsoleDelegate>) {
+        if self.is_valid() {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<ConsoleDelegate>() {
                 // Simply assign the pointer reusing the existing node.
-                PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
+                self.p().cast::<PersistentBase>().set_value(ptr.cast());
                 return;
             }
-            PersistentRegion::free_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                PersistentBase::get_node(this as *const PersistentBase),
-            );
-            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .free_node(self.p().cast::<PersistentBase>().get_node());
+            self.p().cast::<PersistentBase>().set_node(Ptr::null());
         }
-        PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
-        if !Self::is_valid(this) {
+        self.p().cast::<PersistentBase>().set_value(ptr.cast());
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_console_delegate),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_console_delegate)),
         );
     }
 }
 
 impl BasicPersistent<MicrotaskQueue, StrongPersistentPolicy> {
-    #[inline]
-    pub unsafe fn trace_as_root_microtask_queue(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_microtask_queue_3(root_visitor, ptr as *const Self);
-    }
-
     pub unsafe extern "C" fn trace_as_root_c_microtask_queue(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_microtask_queue(p0, p1)
+        Self::trace_as_root(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut MicrotaskQueue) {
-        if Self::is_valid(this) {
+    pub unsafe fn assign(&self, ptr: Ptr<MicrotaskQueue>) {
+        if self.is_valid() {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<MicrotaskQueue>() {
                 // Simply assign the pointer reusing the existing node.
-                PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
+                self.p().cast::<PersistentBase>().set_value(ptr.cast());
                 return;
             }
-            PersistentRegion::free_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                PersistentBase::get_node(this as *const PersistentBase),
-            );
-            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .free_node(self.p().cast::<PersistentBase>().get_node());
+            self.p().cast::<PersistentBase>().set_node(Ptr::null());
         }
-        PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
-        if !Self::is_valid(this) {
+        self.p().cast::<PersistentBase>().set_value(ptr.cast());
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_microtask_queue),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_microtask_queue)),
         );
     }
 }
 
 impl BasicPersistent<V8Console, StrongPersistentPolicy> {
-    #[inline]
-    pub unsafe fn trace_as_root_v8_console(root_visitor: *mut RootVisitor, ptr: *const rt::c_void) {
-        RootVisitor::trace_v8_console(root_visitor, ptr as *const Self);
-    }
-
     pub unsafe extern "C" fn trace_as_root_c_v8_console(p0: *mut RootVisitor, p1: *const rt::c_void) {
-        Self::trace_as_root_v8_console(p0, p1)
+        Self::trace_as_root(Ptr::new(p0), Ptr::new(p1))
     }
 
     #[inline]
-    pub unsafe fn assign(this: *mut Self, ptr: *mut V8Console) {
-        if Self::is_valid(this) {
+    pub unsafe fn assign(&self, ptr: Ptr<V8Console>) {
+        if self.is_valid() {
             if !ptr.is_null() && ptr != SENTINEL_POINTER.to_ptr::<V8Console>() {
                 // Simply assign the pointer reusing the existing node.
-                PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
+                self.p().cast::<PersistentBase>().set_value(ptr.cast());
                 return;
             }
-            PersistentRegion::free_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                PersistentBase::get_node(this as *const PersistentBase),
-            );
-            PersistentBase::set_node(this as *mut PersistentBase, ptr::null_mut());
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .free_node(self.p().cast::<PersistentBase>().get_node());
+            self.p().cast::<PersistentBase>().set_node(Ptr::null());
         }
-        PersistentBase::set_value(this as *mut PersistentBase, ptr as *const rt::c_void);
-        if !Self::is_valid(this) {
+        self.p().cast::<PersistentBase>().set_value(ptr.cast());
+        if !self.is_valid() {
             return;
         }
-        PersistentBase::set_node(
-            this as *mut PersistentBase,
-            PersistentRegion::allocate_node(
-                StrongPersistentPolicy::get_persistent_region(PersistentBase::get_value(this as *const PersistentBase)),
-                this as *mut rt::c_void,
-                Some(Self::trace_as_root_c_v8_console),
-            ),
+        self.p().cast::<PersistentBase>().set_node(
+            StrongPersistentPolicy::get_persistent_region(self.p().cast::<PersistentBase>().get_value())
+                .allocate_node(self.p().cast(), Some(Self::trace_as_root_c_v8_console)),
         );
     }
+}
+
+pub trait Trace_2<T>: Sized {
+    unsafe fn trace(&self, p: Ptr<BasicPersistent<T, StrongPersistentPolicy>>);
+}
+
+pub trait TraceMixin<T>: Sized {
+    unsafe fn trace(&self, p: Ptr<BasicPersistent<T, StrongPersistentPolicy>>);
 }

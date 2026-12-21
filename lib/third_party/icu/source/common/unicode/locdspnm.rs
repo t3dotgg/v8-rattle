@@ -15,6 +15,9 @@ use crate::lib::third_party::icu::source::common::unicode::uldnames::UDialectHan
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UObject;
 use crate::lib::third_party::icu::source::common::unicode::uscript::UScriptCode;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Returns display names of Locales and components of Locales. For
 /// more information on language, script, region, variant, key, and
@@ -25,6 +28,8 @@ use crate::lib::third_party::icu::source::common::unicode::uscript::UScriptCode;
 pub struct LocaleDisplayNames {
     pub base: UObject,
 }
+
+rt::derives!(LocaleDisplayNames, base: UObject);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

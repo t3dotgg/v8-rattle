@@ -6,37 +6,15 @@
 //
 //===----------------------------------------------------------------------===//
 //
-// From third_party/libc++/src/include/__utility/pair.h, third_party/libc++/src/include/__utility/try_key_extraction.h
+// From third_party/libc++/src/include/__utility/pair.h
 
 use crate::lib::string::string;
-use crate::lib::tuple::{get_mut_tuple_ref_2, tuple_0, tuple_1};
-use crate::lib::utility::{PairStringValueTypeStringBasicString, __priority_tag_1, pair, piecewise_construct_t};
+use crate::lib::utility::pair;
+use rt::{Place as _, Ptr, Text as _};
 
 impl pair<string, string> {
     #[inline]
-    pub unsafe fn from_pair_copy(__p: *const pair<string, string>) -> Self {
-        Self { first: string::new_copy(&raw const (*__p).first), second: string::new_copy(&raw const (*__p).second) }
+    pub unsafe fn from_pair_copy(__p: Ptr<pair<string, string>>) -> Self {
+        Self { first: string::new_copy(__p.first.p()), second: string::new_copy(__p.second.p()) }
     }
-}
-
-pub unsafe fn __try_key_extraction_impl(
-    p1: __priority_tag_1,
-    __with_key: impl Fn(
-        *const string,
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeStringBasicString
-    + Copy,
-    p3: impl Fn(
-        *const piecewise_construct_t,
-        *mut tuple_1<*const string>,
-        *mut tuple_0,
-    ) -> PairStringValueTypeStringBasicString
-    + Copy,
-    __pc: *const piecewise_construct_t,
-    __tuple1: *mut tuple_1<*const string>,
-    __tuple2: *mut tuple_0,
-) -> PairStringValueTypeStringBasicString {
-    __with_key(get_mut_tuple_ref_2(__tuple1), __pc, __tuple1, __tuple2)
 }

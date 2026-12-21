@@ -41,6 +41,8 @@
 //
 // From third_party/abseil-cpp/absl/types/source_location.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 /// C++17-compatible class representing a specific location in the source code of
 /// a program. Similar to std::source_location, but with a few key differences
 /// explained above.
@@ -51,7 +53,7 @@ pub struct SourceLocation {
     /// type.
     pub line: u32,
     pub unused_column: u32,
-    pub file_name: *const i8,
+    pub file_name: Ptr<i8>,
 }
 
 #[repr(C)]
@@ -63,7 +65,7 @@ pub struct PrivateTag {
 impl SourceLocation {
     /// Avoid this constructor; it populates the object with dummy values.
     #[inline]
-    pub unsafe fn new() -> Self { Self { line: 0, unused_column: 0, file_name: rt::EMPTY.as_ptr() } }
+    pub unsafe fn new() -> Self { Self { line: 0, unused_column: 0, file_name: Ptr::new(rt::EMPTY.as_ptr()) } }
 
     /// SourceLocation::current
     ///
@@ -84,7 +86,7 @@ impl SourceLocation {
     ///     TracedAdd(2);
     ///   }
     #[inline]
-    pub unsafe fn current(p1: PrivateTag, line: u32, file_name: *const i8) -> Self { Self::with_line(line, file_name) }
+    pub unsafe fn current(p1: PrivateTag, line: u32, file_name: Ptr<i8>) -> Self { Self::with_line(line, file_name) }
 
     /// The line number of the captured source location, or an unspecified value
     /// if this information is not available.
@@ -94,10 +96,10 @@ impl SourceLocation {
     /// The file name of the captured source location, or an unspecified string
     /// if this information is not available. Guaranteed to never be NULL.
     #[inline]
-    pub unsafe fn file_name(self) -> *const i8 { self.file_name }
+    pub unsafe fn file_name(self) -> Ptr<i8> { self.file_name }
 
     /// `file_name` must outlive all copies of the `absl::SourceLocation` object,
     /// so in practice it should be a string literal.
     #[inline]
-    pub unsafe fn with_line(line: u32, file_name: *const i8) -> Self { Self { line, unused_column: 0, file_name } }
+    pub unsafe fn with_line(line: u32, file_name: Ptr<i8>) -> Self { Self { line, unused_column: 0, file_name } }
 }

@@ -2,6 +2,7 @@ pub mod atomic_utils;
 pub mod atomicops;
 pub mod bit_field;
 pub mod bits;
+pub mod doubly_threaded_list;
 pub mod enum_set;
 pub mod flags;
 pub mod functional;

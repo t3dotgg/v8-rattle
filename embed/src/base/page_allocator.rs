@@ -18,7 +18,7 @@ pub struct PageAllocatorVtable {
     pub get_random_mmap_addr: unsafe extern "C" fn(*mut PageAllocator) -> *mut rt::c_void,
     pub allocate_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize, usize, u32) -> *mut rt::c_void,
     pub allocate_pages_2:
-        unsafe extern "C" fn(*mut PageAllocator, usize, usize, u32, PageAllocatorAllocationHint) -> *mut rt::c_void,
+        unsafe extern "C" fn(*mut PageAllocator, usize, usize, u32, rt::Words<u64, u64>) -> *mut rt::c_void,
     pub resize_allocation_at: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize, usize, u32) -> bool,
     pub free_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub release_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize, usize) -> bool,
@@ -28,31 +28,31 @@ pub struct PageAllocatorVtable {
     pub decommit_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub seal_pages: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
     pub reserve_for_shared_memory_mapping: unsafe extern "C" fn(*mut PageAllocator, *mut rt::c_void, usize) -> bool,
-    pub allocate_shared_pages: unsafe extern "C" fn(*mut PageAllocator, usize, *const rt::c_void) -> usize,
+    pub allocate_shared_pages: unsafe extern "C" fn(*mut PageAllocator, usize, *const rt::c_void) -> u64,
     pub can_allocate_shared_pages: unsafe extern "C" fn(*mut PageAllocator) -> bool,
 }
 
-unsafe extern "C" fn page_allocator_vtable_destroy(p0: *mut PageAllocator) { PageAllocator::destroy(p0) }
+unsafe extern "C" fn page_allocator_vtable_destroy(p0: *mut PageAllocator) { (*p0).destroy() }
 
 unsafe extern "C" fn page_allocator_vtable_delete(p0: *mut PageAllocator) {
-    PageAllocator::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn page_allocator_vtable_allocate_page_size(p0: *mut PageAllocator) -> usize {
-    PageAllocator::allocate_page_size(p0)
+    (*p0).allocate_page_size()
 }
 
 unsafe extern "C" fn page_allocator_vtable_commit_page_size(p0: *mut PageAllocator) -> usize {
-    PageAllocator::commit_page_size(p0)
+    (*p0).commit_page_size()
 }
 
 unsafe extern "C" fn page_allocator_vtable_set_random_mmap_seed(p0: *mut PageAllocator, p1: isize) {
-    PageAllocator::set_random_mmap_seed(p0, p1)
+    (*p0).set_random_mmap_seed(p1)
 }
 
 unsafe extern "C" fn page_allocator_vtable_get_random_mmap_addr(p0: *mut PageAllocator) -> *mut rt::c_void {
-    PageAllocator::get_random_mmap_addr(p0)
+    (*p0).get_random_mmap_addr().raw()
 }
 
 unsafe extern "C" fn page_allocator_vtable_allocate_pages(
@@ -62,7 +62,7 @@ unsafe extern "C" fn page_allocator_vtable_allocate_pages(
     p3: usize,
     p4: u32,
 ) -> *mut rt::c_void {
-    PageAllocator::allocate_pages(p0, p1, p2, p3, PageAllocatorPermission::from_raw(p4))
+    (*p0).allocate_pages(Ptr::new(p1), p2, p3, PageAllocatorPermission::from_raw(p4)).raw()
 }
 
 unsafe extern "C" fn page_allocator_vtable_allocate_pages_2(
@@ -70,15 +70,11 @@ unsafe extern "C" fn page_allocator_vtable_allocate_pages_2(
     p1: usize,
     p2: usize,
     p3: u32,
-    p4: PageAllocatorAllocationHint,
+    p4: rt::Words<u64, u64>,
 ) -> *mut rt::c_void {
-    v8_platform::PageAllocator::allocate_pages_usize(
-        p0 as *mut v8_platform::PageAllocator,
-        p1,
-        p2,
-        PageAllocatorPermission::from_raw(p3),
-        p4,
-    )
+    Ptr::new(p0 as *mut v8_platform::PageAllocator)
+        .allocate_pages_usize(p1, p2, PageAllocatorPermission::from_raw(p3), rt::same_bytes(p4))
+        .raw()
 }
 
 unsafe extern "C" fn page_allocator_vtable_resize_allocation_at(
@@ -88,9 +84,8 @@ unsafe extern "C" fn page_allocator_vtable_resize_allocation_at(
     p3: usize,
     p4: u32,
 ) -> bool {
-    v8_platform::PageAllocator::resize_allocation_at(
-        p0 as *mut v8_platform::PageAllocator,
-        p1,
+    Ptr::new(p0 as *mut v8_platform::PageAllocator).resize_allocation_at(
+        Ptr::new(p1),
         p2,
         p3,
         PageAllocatorPermission::from_raw(p4),
@@ -98,7 +93,7 @@ unsafe extern "C" fn page_allocator_vtable_resize_allocation_at(
 }
 
 unsafe extern "C" fn page_allocator_vtable_free_pages(p0: *mut PageAllocator, p1: *mut rt::c_void, p2: usize) -> bool {
-    PageAllocator::free_pages(p0, p1, p2)
+    (*p0).free_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_release_pages(
@@ -107,7 +102,7 @@ unsafe extern "C" fn page_allocator_vtable_release_pages(
     p2: usize,
     p3: usize,
 ) -> bool {
-    PageAllocator::release_pages(p0, p1, p2, p3)
+    (*p0).release_pages(Ptr::new(p1), p2, p3)
 }
 
 unsafe extern "C" fn page_allocator_vtable_set_permissions(
@@ -116,7 +111,7 @@ unsafe extern "C" fn page_allocator_vtable_set_permissions(
     p2: usize,
     p3: u32,
 ) -> bool {
-    PageAllocator::set_permissions(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+    (*p0).set_permissions(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
 }
 
 unsafe extern "C" fn page_allocator_vtable_recommit_pages(
@@ -125,7 +120,7 @@ unsafe extern "C" fn page_allocator_vtable_recommit_pages(
     p2: usize,
     p3: u32,
 ) -> bool {
-    PageAllocator::recommit_pages(p0, p1, p2, PageAllocatorPermission::from_raw(p3))
+    (*p0).recommit_pages(Ptr::new(p1), p2, PageAllocatorPermission::from_raw(p3))
 }
 
 unsafe extern "C" fn page_allocator_vtable_discard_system_pages(
@@ -133,7 +128,7 @@ unsafe extern "C" fn page_allocator_vtable_discard_system_pages(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    PageAllocator::discard_system_pages(p0, p1, p2)
+    (*p0).discard_system_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_decommit_pages(
@@ -141,11 +136,11 @@ unsafe extern "C" fn page_allocator_vtable_decommit_pages(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    PageAllocator::decommit_pages(p0, p1, p2)
+    (*p0).decommit_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_seal_pages(p0: *mut PageAllocator, p1: *mut rt::c_void, p2: usize) -> bool {
-    PageAllocator::seal_pages(p0, p1, p2)
+    (*p0).seal_pages(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_reserve_for_shared_memory_mapping(
@@ -153,19 +148,19 @@ unsafe extern "C" fn page_allocator_vtable_reserve_for_shared_memory_mapping(
     p1: *mut rt::c_void,
     p2: usize,
 ) -> bool {
-    v8_platform::PageAllocator::reserve_for_shared_memory_mapping(p0 as *mut v8_platform::PageAllocator, p1, p2)
+    Ptr::new(p0 as *mut v8_platform::PageAllocator).reserve_for_shared_memory_mapping(Ptr::new(p1), p2)
 }
 
 unsafe extern "C" fn page_allocator_vtable_allocate_shared_pages(
     p0: *mut PageAllocator,
     p1: usize,
     p2: *const rt::c_void,
-) -> usize {
-    rt::same_bytes(PageAllocator::allocate_shared_pages(p0, p1, p2))
+) -> u64 {
+    rt::same_bytes((*p0).allocate_shared_pages(p1, Ptr::new(p2)))
 }
 
 unsafe extern "C" fn page_allocator_vtable_can_allocate_shared_pages(p0: *mut PageAllocator) -> bool {
-    PageAllocator::can_allocate_shared_pages(p0)
+    (*p0).can_allocate_shared_pages()
 }
 
 pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> = rt::Const::new((rt::VTable {
@@ -196,14 +191,14 @@ pub static PAGE_ALLOCATOR_VTABLE: rt::Const<(rt::VTable<PageAllocatorVtable>,)> 
 
 impl SharedMemoryMapping {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(SHARED_MEMORY_MAPPING_VTABLE);
-        ((**((*this).page_allocator as *const *const PageAllocatorVtable)).free_pages)(
-            (*this).page_allocator,
-            (*this).ptr,
-            (*this).size,
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(SHARED_MEMORY_MAPPING_VTABLE));
+        ((*self.page_allocator.cast::<Ptr<PageAllocatorVtable>>()).free_pages)(
+            self.page_allocator.raw(),
+            self.ptr.raw(),
+            self.size,
         );
-        PageAllocatorSharedMemoryMapping::destroy(this as *mut PageAllocatorSharedMemoryMapping);
+        PageAllocatorSharedMemoryMapping::destroy(self);
     }
 }
 
@@ -215,17 +210,15 @@ pub struct SharedMemoryMappingVtable {
     pub get_memory: unsafe extern "C" fn(*const SharedMemoryMapping) -> *mut rt::c_void,
 }
 
-unsafe extern "C" fn shared_memory_mapping_vtable_destroy(p0: *mut SharedMemoryMapping) {
-    SharedMemoryMapping::destroy(p0)
-}
+unsafe extern "C" fn shared_memory_mapping_vtable_destroy(p0: *mut SharedMemoryMapping) { (*p0).destroy() }
 
 unsafe extern "C" fn shared_memory_mapping_vtable_delete(p0: *mut SharedMemoryMapping) {
-    SharedMemoryMapping::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn shared_memory_mapping_vtable_get_memory(p0: *const SharedMemoryMapping) -> *mut rt::c_void {
-    SharedMemoryMapping::get_memory(p0)
+    (*p0).get_memory().raw()
 }
 
 pub static SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(rt::VTable<SharedMemoryMappingVtable>,)> =
@@ -241,14 +234,14 @@ pub static SHARED_MEMORY_MAPPING_VTABLE: rt::Const<(rt::VTable<SharedMemoryMappi
 
 impl SharedMemory {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        (*this).base.vptr = rt::table!(SHARED_MEMORY_VTABLE);
-        ((**((*this).allocator as *const *const PageAllocatorVtable)).free_pages)(
-            (*this).allocator,
-            (*this).ptr,
-            (*this).size,
+    pub unsafe fn destroy(&self) {
+        self.m().vptr = Ptr::new(rt::table!(SHARED_MEMORY_VTABLE));
+        ((*self.allocator.cast::<Ptr<PageAllocatorVtable>>()).free_pages)(
+            self.allocator.raw(),
+            self.ptr.raw(),
+            self.size,
         );
-        PageAllocatorSharedMemory::destroy(this as *mut PageAllocatorSharedMemory);
+        PageAllocatorSharedMemory::destroy(self);
     }
 }
 
@@ -257,27 +250,27 @@ impl SharedMemory {
 pub struct SharedMemoryVtable {
     pub destroy: unsafe extern "C" fn(*mut SharedMemory),
     pub delete: unsafe extern "C" fn(*mut SharedMemory),
-    pub remap_to: unsafe extern "C" fn(*const SharedMemory, *mut rt::c_void) -> usize,
+    pub remap_to: unsafe extern "C" fn(*const SharedMemory, *mut rt::c_void) -> u64,
     pub get_memory: unsafe extern "C" fn(*const SharedMemory) -> *mut rt::c_void,
     pub get_size: unsafe extern "C" fn(*const SharedMemory) -> usize,
 }
 
-unsafe extern "C" fn shared_memory_vtable_destroy(p0: *mut SharedMemory) { SharedMemory::destroy(p0) }
+unsafe extern "C" fn shared_memory_vtable_destroy(p0: *mut SharedMemory) { (*p0).destroy() }
 
 unsafe extern "C" fn shared_memory_vtable_delete(p0: *mut SharedMemory) {
-    SharedMemory::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn shared_memory_vtable_remap_to(p0: *const SharedMemory, p1: *mut rt::c_void) -> usize {
-    rt::same_bytes(SharedMemory::remap_to(p0, p1))
+unsafe extern "C" fn shared_memory_vtable_remap_to(p0: *const SharedMemory, p1: *mut rt::c_void) -> u64 {
+    rt::same_bytes((*p0).remap_to(Ptr::new(p1)))
 }
 
 unsafe extern "C" fn shared_memory_vtable_get_memory(p0: *const SharedMemory) -> *mut rt::c_void {
-    SharedMemory::get_memory(p0)
+    (*p0).get_memory().raw()
 }
 
-unsafe extern "C" fn shared_memory_vtable_get_size(p0: *const SharedMemory) -> usize { SharedMemory::get_size(p0) }
+unsafe extern "C" fn shared_memory_vtable_get_size(p0: *const SharedMemory) -> usize { (*p0).get_size() }
 
 pub static SHARED_MEMORY_VTABLE: rt::Const<(rt::VTable<SharedMemoryVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,

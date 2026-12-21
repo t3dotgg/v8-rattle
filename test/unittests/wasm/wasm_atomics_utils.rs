@@ -4,6 +4,8 @@
 //
 // From test/unittests/wasm/wasm-atomics-utils.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 pub unsafe fn add_u8(a: u8, b: u8) -> u8 { a.wrapping_add(b) }
 
 pub unsafe fn add_u32(a: u32, b: u32) -> u32 { a.wrapping_add(b) }

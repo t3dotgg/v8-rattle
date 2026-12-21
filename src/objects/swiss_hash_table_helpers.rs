@@ -6,11 +6,11 @@
 
 use crate::src::base::memory::read_little_endian_value;
 use crate::src::copies::base::bits::count_trailing_zeros_non_zero_u32;
-use crate::test_::unittests::objects::swiss_hash_table_helpers_unittest::{Match, MatchEmpty, New};
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{End, Inc, NeWithValue};
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{End, Inc, Ne};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::ToBool;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::src::objects::swiss_hash_table_helpers;
+use rt::{Place as _, Ptr, Text as _};
 
 // Unlike Abseil, we cannot select SSE purely by host capabilities. When
 // creating a snapshot, the group width must be compatible. The SSE
@@ -60,10 +60,10 @@ impl ProbeSequence {
     pub unsafe fn offset_with_i32(self, i: i32) -> u32 { self.offset.wrapping_add(i as u32) & self.mask }
 
     #[inline]
-    pub unsafe fn next(this: *mut Self) {
-        (*this).index = (*this).index.wrapping_add(16);
-        (*this).offset = (*this).offset.wrapping_add((*this).index);
-        (*this).offset &= (*this).mask;
+    pub unsafe fn next(&self) {
+        self.m().index = self.index.wrapping_add(16);
+        self.m().offset = self.offset.wrapping_add(self.index);
+        self.m().offset &= self.mask;
     }
 }
 
@@ -100,7 +100,7 @@ impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFIC
     where
         Self: TrailingZeros,
     {
-        <Self as TrailingZeros>::trailing_zeros(self)
+        <Self as TrailingZeros>::trailing_zeros(&self)
     }
 
     #[inline]
@@ -109,10 +109,10 @@ impl<T: Copy, const SIGNIFICANT_BITS: i32, const SHIFT: i32> BitMask<T, SIGNIFIC
 
 impl BitMask<u32, 16> {
     #[inline]
-    pub unsafe fn inc(this: *mut Self) -> *mut Self {
+    pub unsafe fn inc(&self) -> Ptr<Self> {
         // Clear the least significant bit that is set.
-        (*this).mask &= (*this).mask.wrapping_sub(1);
-        this
+        self.m().mask &= self.mask.wrapping_sub(1);
+        self.p()
     }
 
     #[inline]
@@ -129,26 +129,26 @@ impl BitMask<u32, 16> {
 #[inline]
 pub unsafe fn ne(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.mask != b.mask }
 
-rt::forward!(BitMask<u32, 16> as Inc: inc(this: *mut Self) -> *mut Self = Self::inc);
+rt::forward!(BitMask<u32, 16> as Inc: inc(&self) -> Ptr<BitMask<u32, 16>> = Self::inc);
 #[cfg(feature = "unittests")]
-rt::forward!(BitMask<usize, 8, 3> as Inc: inc(this: *mut Self) -> *mut Self = Self::inc);
-rt::forward!(BitMask<u32, 16> as ToBool: to_bool(this: Self) -> bool = Self::to_bool);
+rt::forward!(BitMask<usize, 8, 3> as Inc: inc(&self) -> Ptr<BitMask<usize, 8, 3>> = Self::inc);
+rt::forward!(BitMask<u32, 16> as ToBool: to_bool(self) -> bool = Self::to_bool);
 #[cfg(feature = "unittests")]
-rt::forward!(BitMask<usize, 8, 3> as ToBool: to_bool(this: Self) -> bool = Self::to_bool);
+rt::forward!(BitMask<usize, 8, 3> as ToBool: to_bool(self) -> bool = Self::to_bool);
 
 pub trait TrailingZeros: Sized {
-    unsafe fn trailing_zeros(this: Self) -> i32;
+    unsafe fn trailing_zeros(&self) -> i32;
 }
 
-rt::forward!(BitMask<u32, 16> as End: end(this: Self) -> Self = Self::end);
+rt::forward!(BitMask<u32, 16> as End: end(self) -> Self = Self::end);
 #[cfg(feature = "unittests")]
-rt::forward!(BitMask<usize, 8, 3> as End: end(this: Self) -> Self = Self::end);
-rt::forward!(BitMask<u32, 16> as TrailingZeros: trailing_zeros(this: Self) -> i32 = Self::trailing_zeros);
+rt::forward!(BitMask<usize, 8, 3> as End: end(self) -> Self = Self::end);
+rt::forward!(BitMask<u32, 16> as TrailingZeros: trailing_zeros(self) -> i32 = Self::trailing_zeros);
 #[cfg(feature = "unittests")]
-rt::forward!(BitMask<usize, 8, 3> as TrailingZeros: trailing_zeros(this: Self) -> i32 = Self::trailing_zeros);
-rt::forward!(BitMask<u32, 16> as NeWithValue: ne(a: Self, b: Self) -> bool = ne);
+rt::forward!(BitMask<usize, 8, 3> as TrailingZeros: trailing_zeros(self) -> i32 = Self::trailing_zeros);
+rt::forward!(BitMask<u32, 16> as Ne: ne(a: Self, b: Self) -> bool = ne);
 #[cfg(feature = "unittests")]
-rt::forward!(BitMask<usize, 8, 3> as NeWithValue: ne(a: Self, b: Self) -> bool = swiss_hash_table_helpers::ne);
+rt::forward!(BitMask<usize, 8, 3> as Ne: ne(a: Self, b: Self) -> bool = swiss_hash_table_helpers::ne);
 
 /// The values here are selected for maximum performance. See the static asserts
 /// below for details.
@@ -223,8 +223,8 @@ impl GroupSse2Impl {
     pub const WIDTH: usize = 16;
 
     #[inline]
-    pub unsafe fn new(pos: *const i8) -> Self {
-        Self { ctrl: rt::x86::_mm_loadu_si128(pos as *const rt::x86::__m128i) }
+    pub unsafe fn new(pos: Ptr<i8>) -> Self {
+        Self { ctrl: rt::x86::_mm_loadu_si128(pos.raw() as *mut rt::x86::__m128i) }
     }
 
     /// Returns a bitmask representing the positions of slots that match |hash|.
@@ -242,10 +242,6 @@ impl GroupSse2Impl {
     }
 }
 
-rt::forward!(GroupSse2Impl as New: new(pos: *const i8) -> Self = Self::new);
-rt::forward!(GroupSse2Impl as Match<u32, 16, 0>: match_(this: Self, hash: u8) -> BitMask<u32, 16> = Self::match_);
-rt::forward!(GroupSse2Impl as MatchEmpty<u32, 16, 0>: match_empty(this: Self) -> BitMask<u32, 16> = Self::match_empty);
-
 /// A portable, inefficient version of GroupSse2Impl. This exists so SSE2-less
 /// hosts can generate snapshots for SSE2-capable targets.
 #[repr(C)]
@@ -259,9 +255,9 @@ impl GroupSse2Polyfill {
     pub const WIDTH: usize = 16;
 
     #[inline]
-    pub unsafe fn new(pos: *const i8) -> Self {
+    pub unsafe fn new(pos: Ptr<i8>) -> Self {
         let mut this = Self { ctrl: rt::room!([i8; 16]) };
-        rt::memcpy_inline(&raw mut this.ctrl as *mut rt::c_void, pos as *const rt::c_void, Self::WIDTH);
+        rt::memcpy_inline(this.ctrl.p().cast::<rt::c_void>(), pos.cast::<rt::c_void>(), Self::WIDTH);
         this
     }
 
@@ -270,7 +266,7 @@ impl GroupSse2Polyfill {
     pub unsafe fn match_(self, hash: u8) -> BitMask<u32, 16> {
         let mut mask: u32 = 0;
         for i in 0..Self::WIDTH {
-            if *(&raw const self.ctrl as *const i8).add(i) as u8 == hash {
+            if *self.ctrl.p().cast::<i8>().add(i) as u8 == hash {
                 mask |= 1 << i;
             }
         }
@@ -281,10 +277,6 @@ impl GroupSse2Polyfill {
     #[inline]
     pub unsafe fn match_empty(self) -> BitMask<u32, 16> { self.match_(EMPTY as u8) }
 }
-
-rt::forward!(GroupSse2Polyfill as New: new(pos: *const i8) -> Self = Self::new);
-rt::forward!(GroupSse2Polyfill as Match<u32, 16, 0>: match_(this: Self, hash: u8) -> BitMask<u32, 16> = Self::match_);
-rt::forward!(GroupSse2Polyfill as MatchEmpty<u32, 16, 0>: match_empty(this: Self) -> BitMask<u32, 16> = Self::match_empty);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -297,7 +289,7 @@ impl GroupPortableImpl {
     pub const WIDTH: usize = 8;
 
     #[inline]
-    pub unsafe fn new(pos: *const i8) -> Self { Self { ctrl: read_little_endian_value(pos as *mut i8 as usize) } }
+    pub unsafe fn new(pos: Ptr<i8>) -> Self { Self { ctrl: read_little_endian_value(pos.raw() as usize) } }
 
     pub const MSBS: usize = 0x8080808080808080;
 
@@ -329,9 +321,3 @@ impl GroupPortableImpl {
     #[inline]
     pub unsafe fn match_empty(self) -> BitMask<usize, 8, 3> { BitMask::new(self.ctrl & (!self.ctrl << 6) & Self::MSBS) }
 }
-
-rt::forward!(GroupPortableImpl as New: new(pos: *const i8) -> Self = Self::new);
-#[cfg(feature = "unittests")]
-rt::forward!(GroupPortableImpl as Match<usize, 8, 3>: match_(this: Self, hash: u8) -> BitMask<usize, 8, 3> = Self::match_);
-#[cfg(feature = "unittests")]
-rt::forward!(GroupPortableImpl as MatchEmpty<usize, 8, 3>: match_empty(this: Self) -> BitMask<usize, 8, 3> = Self::match_empty);

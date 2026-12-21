@@ -4,32 +4,27 @@
 //
 // From src/builtins/builtins-regexp.cc
 
-use std::ptr;
 use crate::include::v8_isolate::UseCounterFeature;
 use crate::src::base::unique_array::{UniqueArray, unique_copy_of};
-use crate::src::base::vector::array_vector;
+use crate::src::base::vector::{Vector, array_vector};
 use crate::src::builtins::builtins::CppBuiltin;
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::common::assert_scope::DisallowGarbageCollection;
 use crate::src::common::globals::{AllocationType, ShouldThrow};
 use crate::src::common::message_template::MessageTemplate;
 use crate::src::execution::isolate::{
-    Isolate, assign_return_failure_on_exception, assign_return_failure_on_exception_2, return_result_or_failure,
-    throw_new_error_return_failure,
+    Isolate, assign_return_failure_on_exception_2, return_result_or_failure_2, throw_new_error_return_failure,
 };
-use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
-use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeHandle};
-use crate::src::heap::factory::Factory;
-use crate::src::heap::factory_base::FactoryBase;
+use crate::src::handles::handles::{DirectHandle, Handle, HandleScope, Handle_2};
+use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::numbers::conversions::{DOUBLE_TO_RADIX_MAX_CHARS, double_to_radix_string_view};
 use crate::src::objects::casting::cast;
 use crate::src::objects::heap_object::{is_js_receiver, is_string};
-use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSReceiver;
 use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::is_undefined_object;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
-use crate::src::objects::string::{ConsString, FlatContent, String};
+use crate::src::objects::string::{FlatContent, String};
 use crate::src::objects::tagged::{Tagged, TaggedObject};
 use crate::src::objects::union::JSAny;
 use crate::src::regexp::regexp_utils::Utils;
@@ -37,6 +32,7 @@ use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::char_predicates::{is_alpha_numeric, is_ascii, is_white_space_or_line_terminator};
 use crate::src::strings::string_builder::IncrementalStringBuilder;
 use crate::src::strings::unicode::Utf16;
+use rt::{Place as _, Ptr, Text as _};
 #[cfg(feature = "dchecks")]
 use crate::{src::objects::heap_object::is_context_heap_object};
 
@@ -46,99 +42,88 @@ use crate::{src::objects::heap_object::is_context_heap_object};
 // -----------------------------------------------------------------------------
 // ES6 section 21.2 RegExp Objects
 
-pub unsafe fn builtin_impl_regexp_prototype_to_string(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_prototype_to_string(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    if !is_js_receiver(args.receiver().deref_2().base) {
-        return Isolate::throw(
-            isolate,
+    if !is_js_receiver(args.receiver().deref().base) {
+        return isolate.throw(
             TaggedObject::from_tagged_impl(
-                Factory::new_type_error_with_2_args_js_any_handle(
-                    Isolate::factory(isolate),
-                    MessageTemplate::IncompatibleMethodReceiver,
-                    FactoryBase::new_string_from_ascii_checked(
-                        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        c"RegExp.prototype.toString".as_ptr(),
-                        AllocationType::Young,
-                    ),
-                    args.receiver(),
-                )
-                .deref()
-                .base
-                .base,
+                isolate
+                    .factory()
+                    .new_type_error_with_2_args_js_any_handle(
+                        MessageTemplate::IncompatibleMethodReceiver,
+                        isolate
+                            .factory()
+                            .new_string_from_ascii_checked(c"RegExp.prototype.toString".p(), AllocationType::Young),
+                        args.receiver(),
+                    )
+                    .deref()
+                    .base
+                    .base,
             ),
-            ptr::null_mut(),
+            Ptr::null(),
             false,
         );
     }
-    let recv = cast::<JSReceiver, JSAny, _, Handle<JSReceiver>>(args.receiver());
-    if recv.deref().base.base.eq(JSFunction::prototype(Isolate::regexp_function(isolate).arrow().arrow()).base.base) {
-        Isolate::count_usage(isolate, UseCounterFeature::RegExpPrototypeToString);
+    let recv = cast::<JSReceiver, JSAny, _, Handle_2<JSReceiver>>(args.receiver());
+    if recv.deref().base.base.eq(isolate.regexp_function().prototype().base.base) {
+        isolate.count_usage(UseCounterFeature::RegExpPrototypeToString);
     }
     rt::local!(builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::append_character(builder, b'/');
+    builder.append_character(b'/');
     let mut source = Handle::<Object>::new();
-    assign_return_failure_on_exception!(
+    if !JSReceiver::get_property(
         isolate,
-        &raw mut source,
-        JSReceiver::get_property(
-            isolate,
-            DirectHandle::from_handle(recv),
-            DirectHandle::from_handle_internalized_string(FactoryBase::source_string::<Isolate>(Isolate::factory(
-                isolate
-            )
-                as *mut FactoryBase<Factory>))
-        )
-    );
-    let mut source_str = DirectHandle::<String>::new();
-    assign_return_failure_on_exception_2!(
-        isolate,
-        &raw mut source_str,
-        Object::to_string::<_, MaybeHandle<String>, _>(isolate, source)
-    );
-    IncrementalStringBuilder::append_string_string(builder, source_str);
-    IncrementalStringBuilder::append_character(builder, b'/');
+        DirectHandle::from_handle(recv),
+        DirectHandle::from_handle_internalized_string(isolate.factory().source_string()),
+    )
+    .to_2(source.p())
+    {
+        rt::dcheck!(isolate.has_exception());
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
+    }
+    let mut source_str = <DirectHandle<String>>::new();
+    assign_return_failure_on_exception_2!(isolate, source_str.p(), Object::to_string_object_handle(isolate, source));
+    builder.append_string_string(source_str);
+    builder.append_character(b'/');
     let mut flags = Handle::<Object>::new();
-    assign_return_failure_on_exception!(
+    if !JSReceiver::get_property(
         isolate,
-        &raw mut flags,
-        JSReceiver::get_property(
-            isolate,
-            DirectHandle::from_handle(recv),
-            DirectHandle::from_handle_internalized_string(FactoryBase::flags_string::<Isolate>(
-                Isolate::factory(isolate) as *mut FactoryBase<Factory>
-            ))
-        )
-    );
-    let mut flags_str = DirectHandle::<String>::new();
-    assign_return_failure_on_exception_2!(
-        isolate,
-        &raw mut flags_str,
-        Object::to_string::<_, MaybeHandle<String>, _>(isolate, flags)
-    );
-    IncrementalStringBuilder::append_string_string(builder, flags_str);
-    return_result_or_failure!(isolate, IncrementalStringBuilder::finish(builder, ShouldThrow::ThrowOnError), String);
+        DirectHandle::from_handle(recv),
+        DirectHandle::from_handle_internalized_string(isolate.factory().flags_string()),
+    )
+    .to_2(flags.p())
+    {
+        rt::dcheck!(isolate.has_exception());
+        return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
+    }
+    let mut flags_str = <DirectHandle<String>>::new();
+    assign_return_failure_on_exception_2!(isolate, flags_str.p(), Object::to_string_object_handle(isolate, flags));
+    builder.append_string_string(flags_str);
+    return_result_or_failure_2!(isolate, builder.finish(ShouldThrow::ThrowOnError));
 }
 
 impl CppBuiltin {
     pub unsafe fn RegExpPrototypeToString(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
         // -----------------------------------------------------------------------------
         // ES6 section 21.2 RegExp Objects
 
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_prototype_to_string(args, isolate).base.ptr()
+        builtin_impl_regexp_prototype_to_string(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture1_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture1_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             1,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -148,21 +133,23 @@ pub unsafe fn builtin_impl_regexp_capture1_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture1Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture1_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture1_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture2_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture2_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             2,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -172,21 +159,23 @@ pub unsafe fn builtin_impl_regexp_capture2_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture2Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture2_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture2_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture3_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture3_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             3,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -196,21 +185,23 @@ pub unsafe fn builtin_impl_regexp_capture3_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture3Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture3_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture3_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture4_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture4_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             4,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -220,21 +211,23 @@ pub unsafe fn builtin_impl_regexp_capture4_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture4Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture4_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture4_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture5_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture5_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             5,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -244,21 +237,23 @@ pub unsafe fn builtin_impl_regexp_capture5_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture5Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture5_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture5_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture6_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture6_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             6,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -268,21 +263,23 @@ pub unsafe fn builtin_impl_regexp_capture6_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture6Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture6_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture6_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture7_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture7_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             7,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -292,21 +289,23 @@ pub unsafe fn builtin_impl_regexp_capture7_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture7Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture7_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture7_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture8_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture8_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             8,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -316,21 +315,23 @@ pub unsafe fn builtin_impl_regexp_capture8_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture8Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture8_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture8_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_capture9_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_capture9_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             9,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -340,9 +341,11 @@ pub unsafe fn builtin_impl_regexp_capture9_getter(args: BuiltinArguments, isolat
 
 impl CppBuiltin {
     pub unsafe fn RegExpCapture9Getter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_capture9_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_capture9_getter(args, isolate).ptr()
     }
 }
 
@@ -354,18 +357,16 @@ impl CppBuiltin {
 // value is set, the value it is set to is coerced to a string.
 // Getter and setter for the input.
 
-pub unsafe fn builtin_impl_regexp_input_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_input_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
-    let obj = DirectHandle::<Object>::with_object_object(
-        RegExpMatchInfo::last_input(Isolate::regexp_last_match_info(isolate).arrow().arrow()),
-        isolate,
-    );
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
+    let match_info = <DirectHandle<RegExpMatchInfo>>::from_handle(isolate.regexp_last_match_info());
+    let last_input = match_info.last_input();
     TaggedObject::from_tagged_impl(
-        (if is_undefined_object(obj.deref_object()) {
-            <Tagged<String>>::from_tagged_internalized_string(ReadOnlyRoots::from_isolate(isolate).empty_string())
+        (if is_undefined_object(last_input) {
+            match_info.last_subject()
         } else {
-            cast::<String, Object, _, Tagged<String>>(obj.deref_object())
+            cast::<String, Object, _, Tagged<String>>(last_input)
         })
         .base
         .base,
@@ -374,38 +375,36 @@ pub unsafe fn builtin_impl_regexp_input_getter(args: BuiltinArguments, isolate: 
 
 impl CppBuiltin {
     pub unsafe fn RegExpInputGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
         // The properties `input` and `$_` are aliases for each other.  When this
         // value is set, the value it is set to is coerced to a string.
         // Getter and setter for the input.
 
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_input_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_input_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_input_setter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_input_setter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = args.at_or_undefined(isolate, 1);
-    let mut str_ = DirectHandle::<String>::new();
-    assign_return_failure_on_exception_2!(
-        isolate,
-        &raw mut str_,
-        Object::to_string::<_, MaybeHandle<String>, _>(isolate, value)
-    );
-    RegExpMatchInfo::set_last_input(
-        Isolate::regexp_last_match_info(isolate).arrow().arrow(),
-        TaggedObject::from_tagged_impl(str_.deref().base.base),
-        WriteBarrierMode::UPDATE_WRITE_BARRIER,
-    );
+    let mut str_ = <DirectHandle<String>>::new();
+    assign_return_failure_on_exception_2!(isolate, str_.p(), Object::to_string_object_handle(isolate, value));
+    isolate
+        .regexp_last_match_info()
+        .set_last_input(TaggedObject::from_tagged_impl(str_.deref().base.base), WriteBarrierMode::UPDATE_WRITE_BARRIER);
     TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).undefined_value().base.base.base)
 }
 
 impl CppBuiltin {
     pub unsafe fn RegExpInputSetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_input_setter(args, isolate).base.ptr()
+        builtin_impl_regexp_input_setter(args, isolate).ptr()
     }
 }
 
@@ -413,15 +412,15 @@ impl CppBuiltin {
 /// rightContext of the RegExp constructor.  The properties are computed based
 /// on the captures array of the last successful match and the subject string
 /// of the last successful match.
-pub unsafe fn builtin_impl_regexp_last_match_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_last_match_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticPropertiesWithLastMatch);
+    isolate.count_usage(UseCounterFeature::RegExpStaticPropertiesWithLastMatch);
     TaggedObject::from_tagged_impl(
         Utils::generic_capture_getter(
             isolate,
-            DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate)),
+            DirectHandle::from_handle(isolate.regexp_last_match_info()),
             0,
-            ptr::null_mut(),
+            Ptr::null(),
         )
         .deref()
         .base
@@ -431,21 +430,23 @@ pub unsafe fn builtin_impl_regexp_last_match_getter(args: BuiltinArguments, isol
 
 impl CppBuiltin {
     pub unsafe fn RegExpLastMatchGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
         // Getters for the static properties lastMatch, lastParen, leftContext, and
         // rightContext of the RegExp constructor.  The properties are computed based
         // on the captures array of the last successful match and the subject string
         // of the last successful match.
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_last_match_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_last_match_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_last_paren_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_last_paren_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticProperties);
-    let match_info = DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate));
-    let length = RegExpMatchInfo::number_of_capture_registers(match_info.arrow().arrow().arrow());
+    isolate.count_usage(UseCounterFeature::RegExpStaticProperties);
+    let match_info = <DirectHandle<RegExpMatchInfo>>::from_handle(isolate.regexp_last_match_info());
+    let length = match_info.number_of_capture_registers();
     if length <= 2 {
         // No captures.
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).empty_string().base.base.base);
@@ -456,60 +457,60 @@ pub unsafe fn builtin_impl_regexp_last_paren_getter(args: BuiltinArguments, isol
     // last pair (after the first pair) of elements of the capture array even if
     // it is empty.
     TaggedObject::from_tagged_impl(
-        Utils::generic_capture_getter(isolate, match_info, last_capture, ptr::null_mut()).deref().base.base,
+        Utils::generic_capture_getter(isolate, match_info, last_capture, Ptr::null()).deref().base.base,
     )
 }
 
 impl CppBuiltin {
     pub unsafe fn RegExpLastParenGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_last_paren_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_last_paren_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_left_context_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_left_context_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticPropertiesWithLastMatch);
-    let match_info = DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate));
-    let start_index = RegExpMatchInfo::capture(match_info.arrow().arrow().arrow(), 0);
-    let last_subject = Handle::with_object(RegExpMatchInfo::last_subject(match_info.arrow().arrow().arrow()), isolate);
+    isolate.count_usage(UseCounterFeature::RegExpStaticPropertiesWithLastMatch);
+    let match_info = <DirectHandle<RegExpMatchInfo>>::from_handle(isolate.regexp_last_match_info());
+    let start_index = match_info.capture(0);
+    let last_subject = Handle_2::with_object(match_info.last_subject(), isolate);
     TaggedObject::from_tagged_impl(
-        Factory::new_sub_string_handle(Isolate::factory(isolate), last_subject, 0, start_index as u32)
-            .deref()
-            .base
-            .base,
+        isolate.factory().new_sub_string_handle(last_subject, 0, start_index as u32).deref().base.base,
     )
 }
 
 impl CppBuiltin {
     pub unsafe fn RegExpLeftContextGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_left_context_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_left_context_getter(args, isolate).ptr()
     }
 }
 
-pub unsafe fn builtin_impl_regexp_right_context_getter(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_right_context_getter(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpStaticPropertiesWithLastMatch);
-    let match_info = DirectHandle::from_handle(Isolate::regexp_last_match_info(isolate));
-    let start_index = RegExpMatchInfo::capture(match_info.arrow().arrow().arrow(), 1);
-    let last_subject = Handle::with_object(RegExpMatchInfo::last_subject(match_info.arrow().arrow().arrow()), isolate);
-    let len = String::length(last_subject.arrow().arrow()) as i32;
+    isolate.count_usage(UseCounterFeature::RegExpStaticPropertiesWithLastMatch);
+    let match_info = <DirectHandle<RegExpMatchInfo>>::from_handle(isolate.regexp_last_match_info());
+    let start_index = match_info.capture(1);
+    let last_subject = Handle_2::with_object(match_info.last_subject(), isolate);
+    let len = last_subject.length() as i32;
     TaggedObject::from_tagged_impl(
-        Factory::new_sub_string_handle(Isolate::factory(isolate), last_subject, start_index as u32, len as u32)
-            .deref()
-            .base
-            .base,
+        isolate.factory().new_sub_string_handle(last_subject, start_index as u32, len as u32).deref().base.base,
     )
 }
 
 impl CppBuiltin {
     pub unsafe fn RegExpRightContextGetter(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_right_context_getter(args, isolate).base.ptr()
+        builtin_impl_regexp_right_context_getter(args, isolate).ptr()
     }
 }
 
@@ -524,10 +525,7 @@ pub static ASCII_ESCAPES: rt::Const<[u8; 128]> = rt::Const::new([
     0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 123, 124, 125, 255, 0,
 ]);
 
-pub unsafe fn regexp_escape_impl_u8(
-    isolate: *mut Isolate,
-    source: *mut UniqueArray<u8, *const u8>,
-) -> MaybeDirectHandle<String> {
+pub unsafe fn regexp_escape_impl_u8(isolate: Ptr<Isolate>, source: Ptr<UniqueArray<u8>>) -> MaybeDirectHandle<String> {
     rt::local!(double_to_radix_chars, [i8; DOUBLE_TO_RADIX_MAX_CHARS as usize]);
     let double_to_radix_buffer = array_vector(double_to_radix_chars);
     // 2. Let escaped be the empty String.
@@ -536,7 +534,7 @@ pub unsafe fn regexp_escape_impl_u8(
     // 4. For each code point c of cpList, do
     // (Done below.)
 
-    let first_c = *UniqueArray::index(source, 0);
+    let first_c = *source.index(0);
     let start: usize;
     if is_alpha_numeric(first_c as u32) {
         // a. If escaped is the empty String and c is matched by either
@@ -553,9 +551,9 @@ pub unsafe fn regexp_escape_impl_u8(
         //   v. Set escaped to the string-concatenation of the code unit 0x005C
         //      (REVERSE SOLIDUS), "x", and hex.
         start = 1;
-        IncrementalStringBuilder::append_c_string_literal::<3, _>(escaped_builder, rt::literal(b"\\x\0"));
+        escaped_builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b"\\x\0")));
         let hex = double_to_radix_string_view(first_c as f64, 16, double_to_radix_buffer);
-        IncrementalStringBuilder::append_string(escaped_builder, hex);
+        escaped_builder.append_string(hex);
     } else {
         start = 0;
     }
@@ -588,12 +586,12 @@ pub unsafe fn regexp_escape_impl_u8(
     // step 5 are matched manually below.
 
     let mut i = start;
-    while i < UniqueArray::size(source) {
-        let cu = *UniqueArray::index(source, i);
+    while i < source.size() {
+        let cu = *source.index(i);
         let cp = cu as u32;
         let mut cmd = NO_ESCAPE;
         if is_ascii(cu as u32) {
-            cmd = *(ASCII_ESCAPES.p() as *const u8).offset(cu as isize);
+            cmd = *ASCII_ESCAPES.p().cast::<u8>().offset(cu as isize);
         } else {
             // ASCII whitespace and line terminators are hardcoded in the
             // ASCII_ESCAPES table.
@@ -604,46 +602,47 @@ pub unsafe fn regexp_escape_impl_u8(
         if cmd == NO_ESCAPE {
             // Code point does not need to be escaped.
             if cp == cu as u32 {
-                IncrementalStringBuilder::append::<u8>(escaped_builder, cp as u8);
+                escaped_builder.append::<u8>(cp as u8);
             } else {
                 // DCHECK_LT(i, source.size());
                 // DCHECK(unibrow::Utf16::is_surrogate_pair(cu, source[i]));
                 // DCHECK_EQ(cp, unibrow::Utf16::combine_surrogate_pair(cu, source[i]));
-                IncrementalStringBuilder::append::<u8>(escaped_builder, cu);
-                IncrementalStringBuilder::append::<u8>(escaped_builder, *UniqueArray::index(source, i));
+                escaped_builder.append::<u8>(cu);
+                escaped_builder.append::<u8>(*source.index(i));
             }
         } else if cmd == ESCAPE_TO_HEX {
             // An escape to hex. Output \x or \u depending on how many code units.
-            IncrementalStringBuilder::append_c_string_literal::<3, 3>(
-                escaped_builder,
-                if cp <= 0xFF { rt::literal(b"\\x\0") } else { rt::literal(b"\\u\0") },
-            );
+            escaped_builder.append_c_string_literal::<3, 3>(if cp <= 0xFF {
+                Ptr::new(rt::literal(b"\\x\0"))
+            } else {
+                Ptr::new(rt::literal(b"\\u\0"))
+            });
             let hex = double_to_radix_string_view(cp as f64, 16, double_to_radix_buffer);
-            IncrementalStringBuilder::append_string(escaped_builder, hex);
+            escaped_builder.append_string(hex);
         } else {
             // A manual, non-hex escape. See table in ASCII_ESCAPES.
-            IncrementalStringBuilder::append_character(escaped_builder, 92);
-            IncrementalStringBuilder::append_character(escaped_builder, cmd);
+            escaped_builder.append_character(92);
+            escaped_builder.append_character(cmd);
         }
         i += 1;
     }
-    IncrementalStringBuilder::finish(escaped_builder, ShouldThrow::ThrowOnError)
+    escaped_builder.finish(ShouldThrow::ThrowOnError)
 }
 
 pub unsafe fn regexp_escape_impl_u16(
-    isolate: *mut Isolate,
-    source: *mut UniqueArray<u16, *const u16>,
+    isolate: Ptr<Isolate>,
+    source: Ptr<UniqueArray<u16>>,
 ) -> MaybeDirectHandle<String> {
     rt::local!(double_to_radix_chars, [i8; DOUBLE_TO_RADIX_MAX_CHARS as usize]);
     let double_to_radix_buffer = array_vector(double_to_radix_chars);
     // 2. Let escaped be the empty String.
     rt::local!(escaped_builder = IncrementalStringBuilder::construct(isolate));
-    IncrementalStringBuilder::change_encoding(escaped_builder);
+    escaped_builder.change_encoding();
     // 3. Let cpList be StringToCodePoints(S).
     // 4. For each code point c of cpList, do
     // (Done below.)
 
-    let first_c = *UniqueArray::index(source, 0);
+    let first_c = *source.index(0);
     let start: usize;
     if is_alpha_numeric(first_c as u32) {
         // a. If escaped is the empty String and c is matched by either
@@ -660,9 +659,9 @@ pub unsafe fn regexp_escape_impl_u16(
         //   v. Set escaped to the string-concatenation of the code unit 0x005C
         //      (REVERSE SOLIDUS), "x", and hex.
         start = 1;
-        IncrementalStringBuilder::append_c_string_literal::<3, _>(escaped_builder, rt::literal(b"\\x\0"));
+        escaped_builder.append_c_string_literal::<3, 3>(Ptr::new(rt::literal(b"\\x\0")));
         let hex = double_to_radix_string_view(first_c as f64, 16, double_to_radix_buffer);
-        IncrementalStringBuilder::append_string(escaped_builder, hex);
+        escaped_builder.append_string(hex);
     } else {
         start = 0;
     }
@@ -695,20 +694,19 @@ pub unsafe fn regexp_escape_impl_u16(
     // step 5 are matched manually below.
 
     let mut i = start;
-    while i < UniqueArray::size(source) {
-        let cu = *UniqueArray::index(source, i);
+    while i < source.size() {
+        let cu = *source.index(i);
         let mut cp = cu as u32;
         let mut cmd = NO_ESCAPE;
         if is_ascii(cu as u32) {
-            cmd = *(ASCII_ESCAPES.p() as *const u8).offset(cu as isize);
+            cmd = *ASCII_ESCAPES.p().cast::<u8>().offset(cu as isize);
         } else {
             if Utf16::is_lead_surrogate(cu as i32) {
-                if i.wrapping_add(1) < UniqueArray::size(source)
-                    && Utf16::is_trail_surrogate(*UniqueArray::index(source, i.wrapping_add(1)) as i32)
+                if i.wrapping_add(1) < source.size()
+                    && Utf16::is_trail_surrogate(*source.index(i.wrapping_add(1)) as i32)
                 {
                     // Surrogate pair. Combine them.
-                    cp = Utf16::combine_surrogate_pair(cu as u32, *UniqueArray::index(source, i.wrapping_add(1)) as u32)
-                        as u32;
+                    cp = Utf16::combine_surrogate_pair(cu as u32, *source.index(i.wrapping_add(1)) as u32) as u32;
                     i += 1;
                 } else {
                     // Lone lead surrogate.
@@ -727,99 +725,86 @@ pub unsafe fn regexp_escape_impl_u16(
         if cmd == NO_ESCAPE {
             // Code point does not need to be escaped.
             if cp == cu as u32 {
-                IncrementalStringBuilder::append_u16(escaped_builder, cp as u16);
+                escaped_builder.append_u16(cp as u16);
             } else {
                 // DCHECK_LT(i, source.size());
                 // DCHECK(unibrow::Utf16::is_surrogate_pair(cu, source[i]));
                 // DCHECK_EQ(cp, unibrow::Utf16::combine_surrogate_pair(cu, source[i]));
-                IncrementalStringBuilder::append_u16(escaped_builder, cu);
-                IncrementalStringBuilder::append_u16(escaped_builder, *UniqueArray::index(source, i));
+                escaped_builder.append_u16(cu);
+                escaped_builder.append_u16(*source.index(i));
             }
         } else if cmd == ESCAPE_TO_HEX {
             // An escape to hex. Output \x or \u depending on how many code units.
-            IncrementalStringBuilder::append_c_string_literal::<3, 3>(
-                escaped_builder,
-                if cp <= 0xFF { rt::literal(b"\\x\0") } else { rt::literal(b"\\u\0") },
-            );
+            escaped_builder.append_c_string_literal::<3, 3>(if cp <= 0xFF {
+                Ptr::new(rt::literal(b"\\x\0"))
+            } else {
+                Ptr::new(rt::literal(b"\\u\0"))
+            });
             let hex = double_to_radix_string_view(cp as f64, 16, double_to_radix_buffer);
-            IncrementalStringBuilder::append_string(escaped_builder, hex);
+            escaped_builder.append_string(hex);
         } else {
             // A manual, non-hex escape. See table in ASCII_ESCAPES.
-            IncrementalStringBuilder::append_character(escaped_builder, 92);
-            IncrementalStringBuilder::append_character(escaped_builder, cmd);
+            escaped_builder.append_character(92);
+            escaped_builder.append_character(cmd);
         }
         i = i.wrapping_add(1);
     }
-    IncrementalStringBuilder::finish(escaped_builder, ShouldThrow::ThrowOnError)
+    escaped_builder.finish(ShouldThrow::ThrowOnError)
 }
 
 /// https://tc39.es/ecma262/#sec-regexp.escape
-pub unsafe fn builtin_impl_regexp_escape(args: BuiltinArguments, isolate: *mut Isolate) -> TaggedObject {
+pub unsafe fn builtin_impl_regexp_escape(args: BuiltinArguments, isolate: Ptr<Isolate>) -> TaggedObject {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let value = args.at_or_undefined(isolate, 1);
-    Isolate::count_usage(isolate, UseCounterFeature::RegExpEscape);
+    isolate.count_usage(UseCounterFeature::RegExpEscape);
     // 1. If S is not a String, throw a TypeError exception.
     if !is_string(value.deref_object()) {
         throw_new_error_return_failure!(
             isolate,
             new_type_error_with_args_internalized_string(
                 MessageTemplate::ArgumentIsNonString,
-                FactoryBase::input_string::<Isolate>(Isolate::factory(isolate) as *mut FactoryBase<Factory>)
+                isolate.factory().input_string()
             )
         );
     }
-    let mut str_ = cast::<String, Object, _, Handle<String>>(value);
-    if String::length(str_.arrow().arrow()) == 0 {
+    let mut str_ = cast::<String, Object, _, Handle_2<String>>(value);
+    if str_.length() == 0 {
         return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).empty_string().base.base.base);
     }
-    let mut escaped = DirectHandle::<String>::new();
+    let mut escaped = <DirectHandle<String>>::new();
     // A copy of the input characters is needed because regexp_escape_impl builds up
     // the escaped string using IncrementalStringBuilder, which may allocate.
-    str_ = String::flatten_isolate::<_, Handle<ConsString>>(isolate, str_, AllocationType::Young);
+    str_ = String::flatten_isolate_string_handle(isolate, str_, AllocationType::Young);
     if String::is_one_byte_representation_underneath(str_.deref()) {
-        rt::scoped!(UniqueArray<u8, *const u8>, copy = UniqueArray::<u8, *const u8>::new());
-        let no_gc = DisallowGarbageCollection::new();
+        rt::scoped!(UniqueArray<u8>, copy = UniqueArray::<u8>::new());
         {
-            let mut t = rt::room!(FlatContent);
-            rt::temp!(t_2, UniqueArray<u8>);
-            unique_copy_of(
-                t_2.p(),
-                FlatContent::to_one_byte_vector({
-                    String::get_flat_content(&raw mut t, str_.arrow().arrow(), &raw const no_gc);
-                    &raw mut t
-                }),
-            );
-            UniqueArray::<u8, *const u8>::assign_2(&raw mut copy, t_2.live());
+            let no_gc = DisallowGarbageCollection::new();
+            rt::local!(FlatContent, mut t = str_.get_flat_content(no_gc.p()));
+            rt::object!(UniqueArray<u8>, t_2 = unique_copy_of::<Vector<u8>, u8, Vector<u8>>(t.to_one_byte_vector()));
+            copy.assign_2(t_2);
         }
         if {
-            rt::temp!(t, UniqueArray<u8, *const u8>);
-            UniqueArray::construct(t.p(), &raw mut copy);
-            !regexp_escape_impl_u8(isolate, t.live()).to(&raw mut escaped)
+            rt::temp!(t, UniqueArray<u8>);
+            t.p().construct(copy.p());
+            !regexp_escape_impl_u8(isolate, t.live()).to(escaped.p())
         } {
-            rt::dcheck!(Isolate::has_exception(isolate));
+            rt::dcheck!(isolate.has_exception());
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
     } else {
-        rt::scoped!(UniqueArray<u16, *const u16>, copy = UniqueArray::<u16, *const u16>::new());
-        let no_gc = DisallowGarbageCollection::new();
+        rt::scoped!(UniqueArray<u16>, copy = UniqueArray::<u16>::new());
         {
-            let mut t = rt::room!(FlatContent);
-            rt::temp!(t_2, UniqueArray<u16>);
-            unique_copy_of(
-                t_2.p(),
-                FlatContent::to_uc16_vector({
-                    String::get_flat_content(&raw mut t, str_.arrow().arrow(), &raw const no_gc);
-                    &raw mut t
-                }),
-            );
-            UniqueArray::<u16, *const u16>::assign_2(&raw mut copy, t_2.live());
+            let no_gc = DisallowGarbageCollection::new();
+            rt::local!(FlatContent, mut t = str_.get_flat_content(no_gc.p()));
+            rt::object!(UniqueArray<u16>, t_2 = unique_copy_of::<Vector<u16>, u16, Vector<u16>>(t.to_uc16_vector()));
+            copy.assign_2(t_2);
         }
         if {
-            rt::temp!(t, UniqueArray<u16, *const u16>);
-            UniqueArray::construct(t.p(), &raw mut copy);
-            !regexp_escape_impl_u16(isolate, t.live()).to(&raw mut escaped)
+            rt::temp!(t, UniqueArray<u16>);
+            t.p().construct(copy.p());
+            !regexp_escape_impl_u16(isolate, t.live()).to(escaped.p())
         } {
-            rt::dcheck!(Isolate::has_exception(isolate));
+            rt::dcheck!(isolate.has_exception());
             return TaggedObject::from_tagged_impl(ReadOnlyRoots::from_isolate(isolate).exception().base.base.base);
         }
     }
@@ -828,9 +813,11 @@ pub unsafe fn builtin_impl_regexp_escape(args: BuiltinArguments, isolate: *mut I
 
 impl CppBuiltin {
     pub unsafe fn RegExpEscape(args_length: i32, args_object: *mut usize, isolate: *mut Isolate) -> usize {
+        let args_object = Ptr::new(args_object);
+        let isolate = Ptr::new(isolate);
         // https://tc39.es/ecma262/#sec-regexp.escape
-        rt::dcheck!(Isolate::context(isolate).base.is_null() || is_context_heap_object(Isolate::context(isolate).base));
+        rt::dcheck!(isolate.context().base.is_null() || is_context_heap_object(isolate.context().base));
         let args = BuiltinArguments::new(args_length, args_object);
-        builtin_impl_regexp_escape(args, isolate).base.ptr()
+        builtin_impl_regexp_escape(args, isolate).ptr()
     }
 }

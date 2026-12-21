@@ -15,6 +15,7 @@
 use crate::imports::{contains_none_i32, dispose_11};
 use crate::lib::third_party::icu::source::common::unicode::unifilt::UnicodeFilter;
 use crate::opaque::{BMPSet, UVector, UnicodeSetStringSpan};
+use rt::{Place as _, Ptr, Text as _};
 
 /// A mutable set of Unicode characters and multicharacter strings.  Objects of this class
 /// represent <em>character classes</em> used in regular expressions.
@@ -263,7 +264,7 @@ use crate::opaque::{BMPSet, UVector, UnicodeSetStringSpan};
 pub struct UnicodeSet {
     pub base: UnicodeFilter,
     /// MUST be terminated with HIGH
-    pub list: *mut i32,
+    pub list: Ptr<i32>,
     /// capacity of list
     pub capacity: i32,
     /// length of list used; 1 <= len <= capacity
@@ -271,9 +272,9 @@ pub struct UnicodeSet {
     /// Bit flag (see constants above)
     pub f_flags: u8,
     /// The set is frozen iff either bmpSet or stringSpan is not nullptr.
-    pub bmp_set: *mut BMPSet,
+    pub bmp_set: Ptr<BMPSet>,
     /// internal buffer, may be nullptr
-    pub buffer: *mut i32,
+    pub buffer: Ptr<i32>,
     /// capacity of buffer
     pub buffer_capacity: i32,
     /// The pattern representation of this set.  This may not be the
@@ -283,16 +284,18 @@ pub struct UnicodeSet {
     /// modified using the non-pattern API, this string will be empty,
     /// indicating that toPattern() must generate a pattern
     /// representation from the inversion list.
-    pub pat: *mut u16,
+    pub pat: Ptr<u16>,
     pub pat_len: i32,
     /// maintained in sorted order
-    pub strings: *mut UVector,
-    pub string_span: *mut UnicodeSetStringSpan,
+    pub strings: Ptr<UVector>,
+    pub string_span: Ptr<UnicodeSetStringSpan>,
     /// Initial list array.
     /// Avoids some heap allocations, and list is never nullptr.
     /// Increases the object size a bit.
     pub stack_list: [i32; UnicodeSet::INITIAL_CAPACITY as usize],
 }
+
+rt::derives!(UnicodeSet, base: UnicodeFilter);
 
 impl UnicodeSet {
     /// Enough for sets with few ranges.
@@ -313,7 +316,7 @@ impl UnicodeSet {
     /// @return true if the condition is met
     /// @stable ICU 2.4
     #[inline]
-    pub unsafe fn contains_some(this: *const Self, start: i32, end: i32) -> i8 {
-        (contains_none_i32(this, start, end) == 0) as i8
+    pub unsafe fn contains_some(&self, start: i32, end: i32) -> i8 {
+        (contains_none_i32(self.p().raw(), start, end) == 0) as i8
     }
 }

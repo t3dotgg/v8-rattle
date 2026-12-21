@@ -9,5 +9,7 @@
 //
 // From third_party/libc++/src/include/__chrono/statically_widen.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 #[inline]
-pub unsafe fn __statically_widen(__str: *const i8, __wstr: *const i32) -> *const i8 { __str }
+pub unsafe fn __statically_widen(__str: Ptr<i8>, __wstr: Ptr<i32>) -> Ptr<i8> { __str }

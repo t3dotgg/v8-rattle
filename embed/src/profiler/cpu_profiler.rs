@@ -16,17 +16,17 @@ use crate::include::v8_platform::TracingControllerVtable;
 pub struct ProfilerEventsProcessor {
     pub base_thread: Thread,
     pub base_code_event_observer: CodeEventObserver,
-    pub symbolizer: *mut Symbolizer,
-    pub code_observer: *mut ProfilerCodeObserver,
-    pub profiles: *mut CpuProfilesCollection,
+    pub symbolizer: Ptr<Symbolizer>,
+    pub code_observer: Ptr<ProfilerCodeObserver>,
+    pub profiles: Ptr<CpuProfilesCollection>,
     pub running: AtomicBool,
     pub running_cond: ConditionVariable,
     pub running_mutex: Mutex,
     pub events_buffer: LockedQueue<CodeEventsContainer>,
     pub ticks_from_vm_buffer: LockedQueue<TickSampleEventRecord>,
-    pub last_code_event_id: atomic<u32, AtomicBaseTrue<u32>>,
+    pub last_code_event_id: atomic<u32, __atomic_base<u32>>,
     pub last_processed_code_event_id: u32,
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub sample_context_extractor: Option<unsafe extern "C" fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
 }
 
@@ -53,7 +53,7 @@ pub struct ProfilerEventsProcessor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CpuProfiler {
-    pub isolate: *mut Isolate,
+    pub isolate: Ptr<Isolate>,
     pub naming_mode: CpuProfilingNamingMode,
     pub logging_mode: CpuProfilingLoggingMode,
     pub use_precise_sampling: bool,
@@ -75,63 +75,60 @@ pub struct CpuProfiler {
 
 impl ProfilerEventsProcessor {
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        symbolizer: *mut Symbolizer,
-        code_observer: *mut ProfilerCodeObserver,
-        profiles: *mut CpuProfilesCollection,
+        &self,
+        isolate: Ptr<Isolate>,
+        symbolizer: Ptr<Symbolizer>,
+        code_observer: Ptr<ProfilerCodeObserver>,
+        profiles: Ptr<CpuProfilesCollection>,
         sample_context_extractor: Option<unsafe extern "C" fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
     ) {
-        Thread::construct(
-            this as *mut Thread,
-            &ThreadOptions::with_name(c"v8:ProfEvntProc".as_ptr(), PROFILER_STACK_SIZE),
-        );
-        *rt::base_after::<Thread, _, CodeEventObserver>(this) = CodeEventObserver::new();
-        (*this).base_thread.vptr = rt::table!(PROFILER_EVENTS_PROCESSOR_VTABLE);
-        (*this).base_code_event_observer.vptr = rt::table!(PROFILER_EVENTS_PROCESSOR_VTABLE, 1);
-        (*this).symbolizer = symbolizer;
-        (*this).code_observer = code_observer;
-        (*this).profiles = profiles;
-        (*this).running = AtomicBool::from_value(true);
-        ConditionVariable::construct(&raw mut (*this).running_cond);
-        Mutex::construct(&raw mut (*this).running_mutex);
-        LockedQueue::construct(&raw mut (*this).events_buffer);
-        LockedQueue::<TickSampleEventRecord>::construct_tick_sample_event_record(&raw mut (*this).ticks_from_vm_buffer);
-        (*this).last_code_event_id = atomic::from_value(0);
-        (*this).last_processed_code_event_id = 0;
-        (*this).isolate = isolate;
-        (*this).sample_context_extractor = sample_context_extractor;
-        ProfilerCodeObserver::set_processor((*this).code_observer, this);
+        Thread::construct(self, Ptr::to(&mut ThreadOptions::with_name(c"v8:ProfEvntProc".p(), PROFILER_STACK_SIZE)));
+        *rt::base_after!(self.p(), Thread, CodeEventObserver).m() = CodeEventObserver::new();
+        self.m().vptr = Ptr::new(rt::table!(PROFILER_EVENTS_PROCESSOR_VTABLE));
+        self.m().base_code_event_observer.vptr = Ptr::new(rt::table!(PROFILER_EVENTS_PROCESSOR_VTABLE, 1));
+        self.m().symbolizer = symbolizer;
+        self.m().code_observer = code_observer;
+        self.m().profiles = profiles;
+        self.m().running = AtomicBool::from_value(true);
+        self.running_cond.construct();
+        self.running_mutex.construct();
+        self.events_buffer.construct();
+        self.ticks_from_vm_buffer.construct_tick_sample_event_record();
+        self.m().last_code_event_id = atomic::<u32, __atomic_base<u32>>::from_value(0);
+        self.m().last_processed_code_event_id = 0;
+        self.m().isolate = isolate;
+        self.m().sample_context_extractor = sample_context_extractor;
+        self.code_observer.set_processor(self.p());
     }
 }
 
 impl SamplingEventsProcessor {
     pub unsafe fn construct(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        symbolizer: *mut Symbolizer,
-        code_observer: *mut ProfilerCodeObserver,
-        profiles: *mut CpuProfilesCollection,
+        &self,
+        isolate: Ptr<Isolate>,
+        symbolizer: Ptr<Symbolizer>,
+        code_observer: Ptr<ProfilerCodeObserver>,
+        profiles: Ptr<CpuProfilesCollection>,
         period: TimeDelta,
         use_precise_sampling: bool,
         sample_context_extractor: Option<unsafe extern "C" fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
     ) {
         ProfilerEventsProcessor::construct(
-            this as *mut ProfilerEventsProcessor,
+            self,
             isolate,
             symbolizer,
             code_observer,
             profiles,
             sample_context_extractor,
         );
-        (*this).base.base_thread.vptr = rt::table!(SAMPLING_EVENTS_PROCESSOR_VTABLE);
-        (*this).base.base_code_event_observer.vptr = rt::table!(SAMPLING_EVENTS_PROCESSOR_VTABLE, 1);
-        SamplingCircularQueue246::construct(&raw mut (*this).ticks_buffer);
-        let p = rt::operator_new(size_of::<CpuSampler>()) as *mut CpuSampler;
-        CpuSampler::construct(p, isolate, this);
-        (*this).sampler = unique_ptr::with_ptr(p as *mut Sampler);
-        (*this).period = period;
-        (*this).use_precise_sampling = use_precise_sampling;
+        self.m().vptr = Ptr::new(rt::table!(SAMPLING_EVENTS_PROCESSOR_VTABLE));
+        self.m().base_code_event_observer.vptr = Ptr::new(rt::table!(SAMPLING_EVENTS_PROCESSOR_VTABLE, 1));
+        self.ticks_buffer.construct();
+        let p = rt::operator_new(size_of::<CpuSampler>()).cast::<CpuSampler>();
+        p.construct(isolate, self.p());
+        self.m().sampler = unique_ptr::<Sampler, default_delete<Sampler>>::with_ptr(p.cast());
+        self.m().period = period;
+        self.m().use_precise_sampling = use_precise_sampling;
         // Check whether the sampler can be used. If this fails on test bots, the
         // corresponding test probably needs to be disabled in the sandbox +
         // hardware support configuration until crbug.com/429173713 is resolved.
@@ -139,55 +136,55 @@ impl SamplingEventsProcessor {
             hardware_sandboxing_disabled_or_supports_signal_delivery_in_sandbox(),
             c"HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox()"
         );
-        Sampler::start((*this).sampler.arrow());
+        self.sampler.start();
     }
 }
 
 impl CpuProfiler {
     pub unsafe fn set_sample_context_extractor(
-        this: *mut Self,
+        &self,
         extractor: Option<unsafe extern "C" fn(*mut v8_isolate::Isolate) -> *mut rt::c_void>,
     ) {
-        (*this).sample_context_extractor = extractor;
+        self.m().sample_context_extractor = extractor;
     }
 
     pub unsafe fn start_profiling_str(
-        this: *mut Self,
-        title: *const i8,
-        options: *mut CpuProfilingOptions,
+        &self,
+        title: Ptr<i8>,
+        options: Ptr<CpuProfilingOptions>,
         mut delegate: unique_ptr<DiscardedSamplesDelegate, default_delete<DiscardedSamplesDelegate>>,
     ) -> CpuProfilingResult {
-        let _delegate = rt::guard(&raw mut delegate);
+        let _delegate = rt::guard(delegate.p());
         let result: CpuProfilingResult = {
             rt::temp!(t, CpuProfilingOptions);
-            CpuProfilesCollection::start_profiling(
-                (*this).profiles.arrow(),
+            self.profiles.start_profiling(
                 title,
                 {
-                    CpuProfilingOptions::construct_move(t.p(), options);
+                    t.p().construct_move(options);
                     t.live()
                 },
-                unique_ptr::new_move(&raw mut delegate),
+                unique_ptr::new_move(delegate.p()),
             )
         };
         // TODO(nicodubus): Revisit logic for if we want to do anything different for
         // AlreadyStarted
         if matches!(result.status, CpuProfilingStatus::Started | CpuProfilingStatus::AlreadyStarted) {
             let mut trace_event_unique_category_group_enabled =
-                acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC678.p()) as usize as *const u8;
+                Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC678.p().raw()) as usize as *mut u8);
             if trace_event_unique_category_group_enabled.is_null() {
                 let object = TraceEventHelper::get_tracing_controller();
-                trace_event_unique_category_group_enabled = ((**(object as *const *const TracingControllerVtable))
-                    .get_category_group_enabled)(
-                    object, c"v8".as_ptr()
-                );
+                trace_event_unique_category_group_enabled = Ptr::new(((*object
+                    .cast::<Ptr<TracingControllerVtable>>())
+                .get_category_group_enabled)(
+                    object.raw(), c"v8".as_ptr()
+                ));
                 release_store_isize(
-                    TRACE_EVENT_UNIQUE_ATOMIC678.p(),
-                    trace_event_unique_category_group_enabled as usize as isize,
+                    TRACE_EVENT_UNIQUE_ATOMIC678.p().raw(),
+                    trace_event_unique_category_group_enabled.raw() as usize as isize,
                 );
             }
             rt::scoped!(ScopedTracer, trace_event_unique_tracer = ScopedTracer::new());
-            if (relaxed_load_i8(trace_event_unique_category_group_enabled as *const i8) as i32
+            if (relaxed_load_i8(trace_event_unique_category_group_enabled.raw() as *const i8) as i32
                 & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                     | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
                 != 0
@@ -195,41 +192,40 @@ impl CpuProfiler {
                 let h = add_trace_event(
                     b'X' as i8,
                     trace_event_unique_category_group_enabled,
-                    c"CpuProfiler::StartProfiling".as_ptr(),
-                    ptr::null(),
+                    c"CpuProfiler::StartProfiling".p(),
+                    Ptr::null(),
                     NO_ID,
                     NO_ID,
                     0,
                 );
-                ScopedTracer::initialize(
-                    &raw mut trace_event_unique_tracer,
+                trace_event_unique_tracer.initialize(
                     trace_event_unique_category_group_enabled,
-                    c"CpuProfiler::StartProfiling".as_ptr(),
+                    c"CpuProfiler::StartProfiling".p(),
                     h,
                 );
             }
-            Self::adjust_sampling_interval(this);
-            Self::start_processor_if_not_started(this);
+            self.adjust_sampling_interval();
+            self.start_processor_if_not_started();
             // after start_processor_if_not_started processor must exist.
             // Collect script rundown at the start of profiling if trace category is
             // turned on
             let mut source_rundown_trace_enabled = false;
             let mut source_rundown_sources_trace_enabled = false;
             let mut trace_event_unique_category_group_enabled_2 =
-                acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC690.p()) as usize as *const u8;
+                Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC690.p().raw()) as usize as *mut u8);
             if trace_event_unique_category_group_enabled_2.is_null() {
                 let object = TraceEventHelper::get_tracing_controller();
-                trace_event_unique_category_group_enabled_2 = ((**(object as *const *const TracingControllerVtable))
-                    .get_category_group_enabled)(
-                    object,
-                    c"disabled-by-default-devtools.v8-source-rundown".as_ptr(),
-                );
+                trace_event_unique_category_group_enabled_2 =
+                    Ptr::new(((*object.cast::<Ptr<TracingControllerVtable>>()).get_category_group_enabled)(
+                        object.raw(),
+                        c"disabled-by-default-devtools.v8-source-rundown".as_ptr(),
+                    ));
                 release_store_isize(
-                    TRACE_EVENT_UNIQUE_ATOMIC690.p(),
-                    trace_event_unique_category_group_enabled_2 as usize as isize,
+                    TRACE_EVENT_UNIQUE_ATOMIC690.p().raw(),
+                    trace_event_unique_category_group_enabled_2.raw() as usize as isize,
                 );
             }
-            if (relaxed_load_i8(trace_event_unique_category_group_enabled_2 as *const i8) as i32
+            if (relaxed_load_i8(trace_event_unique_category_group_enabled_2.raw() as *const i8) as i32
                 & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                     | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
                 != 0
@@ -239,20 +235,20 @@ impl CpuProfiler {
                 source_rundown_trace_enabled = false;
             }
             let mut trace_event_unique_category_group_enabled_3 =
-                acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC693.p()) as usize as *const u8;
+                Ptr::new(acquire_load_isize(TRACE_EVENT_UNIQUE_ATOMIC693.p().raw()) as usize as *mut u8);
             if trace_event_unique_category_group_enabled_3.is_null() {
                 let object = TraceEventHelper::get_tracing_controller();
-                trace_event_unique_category_group_enabled_3 = ((**(object as *const *const TracingControllerVtable))
-                    .get_category_group_enabled)(
-                    object,
-                    c"disabled-by-default-devtools.v8-source-rundown-sources".as_ptr(),
-                );
+                trace_event_unique_category_group_enabled_3 =
+                    Ptr::new(((*object.cast::<Ptr<TracingControllerVtable>>()).get_category_group_enabled)(
+                        object.raw(),
+                        c"disabled-by-default-devtools.v8-source-rundown-sources".as_ptr(),
+                    ));
                 release_store_isize(
-                    TRACE_EVENT_UNIQUE_ATOMIC693.p(),
-                    trace_event_unique_category_group_enabled_3 as usize as isize,
+                    TRACE_EVENT_UNIQUE_ATOMIC693.p().raw(),
+                    trace_event_unique_category_group_enabled_3.raw() as usize as isize,
                 );
             }
-            if (relaxed_load_i8(trace_event_unique_category_group_enabled_3 as *const i8) as i32
+            if (relaxed_load_i8(trace_event_unique_category_group_enabled_3.raw() as *const i8) as i32
                 & (ENABLED_FOR_RECORDING_CATEGORY_GROUP_ENABLED_FLAGS as i32
                     | ENABLED_FOR_EVENT_CALLBACK_CATEGORY_GROUP_ENABLED_FLAGS as i32))
                 != 0
@@ -262,25 +258,19 @@ impl CpuProfiler {
                 source_rundown_sources_trace_enabled = false;
             }
             if source_rundown_trace_enabled || source_rundown_sources_trace_enabled {
-                let script_objects = Factory::script_list(Isolate::factory((*this).isolate));
-                let script_objects_len =
-                    *SafeHeapObjectSize::value_move(&mut WeakArrayList::length(script_objects.arrow().arrow()));
+                let script_objects = self.isolate.factory().script_list();
+                let script_objects_len = *Ptr::to(&mut script_objects.length()).value_move();
                 for i in 0..script_objects_len {
                     let mut script_object = TaggedHeapObject::new();
-                    if TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(
-                        script_objects.arrow().arrow()
-                            as *const TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>,
-                        i,
-                    )
-                    .base
-                    .get_heap_object_if_weak_weak(&raw mut script_object)
+                    if TaggedArrayBase::<WeakArrayList, MaybeObject, HeapObject>::get(&script_objects, i)
+                        .get_heap_object_if_weak_weak(script_object.p())
                     {
                         let script = cast::<Script, HeapObject, _, Tagged<Script>>(script_object);
                         if source_rundown_trace_enabled {
-                            Script::trace_script_rundown(script.arrow());
+                            script.trace_script_rundown();
                         }
                         if source_rundown_sources_trace_enabled {
-                            Script::trace_script_rundown_sources(script.arrow());
+                            script.trace_script_rundown_sources();
                         }
                     }
                 }

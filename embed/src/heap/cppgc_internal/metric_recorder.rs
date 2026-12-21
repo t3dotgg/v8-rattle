@@ -14,5 +14,5 @@ use super::*;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MetricRecorder {
-    pub vptr: *const rt::Table,
+    pub vptr: Ptr<rt::Table>,
 }

@@ -32,6 +32,7 @@ use crate::imports::{
 };
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::common::unicode::char16ptr::{ConstChar16Ptr, to_u_char_ptr};
+use rt::{Place as _, Ptr, Text as _};
 
 // The <iostream> include has been moved to unicode/ustream.h
 
@@ -262,6 +263,8 @@ pub struct UnicodeString {
     pub f_union: StackBufferOrFields,
 }
 
+rt::derives!(UnicodeString, base: Replaceable);
+
 /// Constant to be used in the UnicodeString(char *, int32_t, EInvariant) constructor
 /// which constructs a Unicode string from an invariant-character char * string.
 /// Use the macro US_INV instead of the full qualification for this value.
@@ -281,7 +284,7 @@ impl UnicodeString {
     /// Size of stack buffer for short strings.
     /// Must be at least U16_MAX_LENGTH for the single-code point constructor to work.
     /// @see UNISTR_OBJECT_SIZE
-    pub const US_STACKBUF_SIZE: UnicodeStringEnum = ((64 - size_of::<*mut rt::c_void>() - 2) as i32 / 2) as u32;
+    pub const US_STACKBUF_SIZE: UnicodeStringEnum = ((64 - size_of::<Ptr<rt::c_void>>() - 2) as i32 / 2) as u32;
     /// U+FFFF returned by charAt(invalid index)
     pub const INVALID_U_CHAR: UnicodeStringEnum = 0xffff;
     /// invalid hash code
@@ -365,8 +368,8 @@ pub struct StackBufferOrFields {
 
 impl StackBufferOrFields {
     #[inline(always)]
-    pub unsafe fn f_fields(&self) -> *mut UnicodeStringStackBufferOrFieldsStruct {
-        &raw const self.f_stack_fields as *mut UnicodeStringStackBufferOrFieldsStruct
+    pub unsafe fn f_fields(&self) -> Ptr<UnicodeStringStackBufferOrFieldsStruct> {
+        Ptr::new(&raw const self.f_stack_fields as *mut UnicodeStringStackBufferOrFieldsStruct)
     }
 }
 
@@ -393,7 +396,7 @@ pub struct UnicodeStringStackBufferOrFieldsStruct {
     /// array pointer last to minimize padding for machines with P128 data model
     /// or pointer sizes that are not a power of 2
     /// the Unicode data
-    pub f_array: *mut u16,
+    pub f_array: Ptr<u16>,
 }
 
 impl UnicodeString {
@@ -401,8 +404,8 @@ impl UnicodeString {
     /// Requires: this & text not bogus and have same lengths.
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn do_equals(this: *const Self, text: *const Self, len: i32) -> i8 {
-        do_equals(this, Self::get_array_start(text), len)
+    pub unsafe fn do_equals(&self, text: Ptr<Self>, len: i32) -> i8 {
+        do_equals(self.p().raw(), text.get_array_start().raw(), len)
     }
 }
 
@@ -438,37 +441,37 @@ impl UnicodeString {
 
     /// Pin start and limit to acceptable values.
     #[inline]
-    pub unsafe fn pin_index(this: *const Self, start: *mut i32) {
+    pub unsafe fn pin_index(&self, start: Ptr<i32>) {
         // pin index
         if *start < 0 {
-            *start = 0;
-        } else if *start > Self::length(this) {
-            *start = Self::length(this);
+            *start.m() = 0;
+        } else if *start > self.length() {
+            *start.m() = self.length();
         }
     }
 
     #[inline]
-    pub unsafe fn pin_indices(this: *const Self, start: *mut i32, _length: *mut i32) {
+    pub unsafe fn pin_indices(&self, start: Ptr<i32>, _length: Ptr<i32>) {
         // pin indices
-        let len = Self::length(this);
+        let len = self.length();
         if *start < 0 {
-            *start = 0;
+            *start.m() = 0;
         } else if *start > len {
-            *start = len;
+            *start.m() = len;
         }
         if *_length < 0 {
-            *_length = 0;
+            *_length.m() = 0;
         } else if *_length > len.wrapping_sub(*start) {
-            *_length = len.wrapping_sub(*start);
+            *_length.m() = len.wrapping_sub(*start);
         }
     }
 
     #[inline]
-    pub unsafe fn get_array_start(this: *const Self) -> *const u16 {
-        if ((*(*this).f_union.f_fields()).f_length_and_flags as i32 & Self::USING_STACK_BUFFER as i32) != 0 {
-            &raw const (*this).f_union.f_stack_fields.f_buffer as *const u16
+    pub unsafe fn get_array_start(&self) -> Ptr<u16> {
+        if (self.f_union.f_fields().f_length_and_flags as i32 & Self::USING_STACK_BUFFER as i32) != 0 {
+            self.f_union.f_stack_fields.f_buffer.p().cast()
         } else {
-            (*(*this).f_union.f_fields()).f_array
+            self.f_union.f_fields().f_array
         }
     }
 
@@ -484,25 +487,23 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn construct(this: *mut Self) {
-        *(this as *mut Replaceable) = Replaceable::new();
-        (*this).base.base.vptr = (unicode_string_vtable.p() as *const usize).add(2) as *const rt::Table;
-        (*this).f_union.f_stack_fields.f_length_and_flags = Self::SHORT_STRING as i16;
+    pub unsafe fn construct(&self) {
+        *self.p().cast::<Replaceable>().m() = Replaceable::new();
+        self.m().vptr = unicode_string_vtable.p().cast::<usize>().add(2).cast();
+        self.m().f_union.f_stack_fields.f_length_and_flags = Self::SHORT_STRING as i16;
     }
 
     /// ========================================
     /// Read-only implementation methods
     /// ========================================
     #[inline]
-    pub unsafe fn has_short_length(this: *const Self) -> i8 {
-        ((*(*this).f_union.f_fields()).f_length_and_flags >= 0) as i8
-    }
+    pub unsafe fn has_short_length(&self) -> i8 { (self.f_union.f_fields().f_length_and_flags >= 0) as i8 }
 
     #[inline]
-    pub unsafe fn get_short_length(this: *const Self) -> i32 {
+    pub unsafe fn get_short_length(&self) -> i32 {
         // fLengthAndFlags must be non-negative -> short length >= 0
         // and arithmetic or logical shift does not matter.
-        (*(*this).f_union.f_fields()).f_length_and_flags as i32 >> Self::LENGTH_SHIFT
+        self.f_union.f_fields().f_length_and_flags as i32 >> Self::LENGTH_SHIFT
     }
 
     // Length operations
@@ -514,12 +515,8 @@ impl UnicodeString {
     /// @see countChar32
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn length(this: *const Self) -> i32 {
-        if Self::has_short_length(this) != 0 {
-            Self::get_short_length(this)
-        } else {
-            (*(*this).f_union.f_fields()).f_length
-        }
+    pub unsafe fn length(&self) -> i32 {
+        if self.has_short_length() != 0 { self.get_short_length() } else { self.f_union.f_fields().f_length }
     }
 
     /// Determine if this object contains a valid string.
@@ -533,9 +530,7 @@ impl UnicodeString {
     /// @see setToBogus()
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn is_bogus(this: *const Self) -> i8 {
-        (*(*this).f_union.f_fields()).f_length_and_flags as i8 & Self::IS_BOGUS as i8
-    }
+    pub unsafe fn is_bogus(&self) -> i8 { self.f_union.f_fields().f_length_and_flags as i8 & Self::IS_BOGUS as i8 }
 
     /// Get a read-only pointer to the internal buffer.
     /// This can be called at any time on a valid UnicodeString.
@@ -566,39 +561,38 @@ impl UnicodeString {
     /// @see getTerminatedBuffer()
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn get_buffer(this: *const Self) -> *const u16 {
-        if ((*(*this).f_union.f_fields()).f_length_and_flags as i32
-            & (Self::IS_BOGUS as i32 | Self::OPEN_GET_BUFFER as i32))
+    pub unsafe fn get_buffer(&self) -> Ptr<u16> {
+        if (self.f_union.f_fields().f_length_and_flags as i32 & (Self::IS_BOGUS as i32 | Self::OPEN_GET_BUFFER as i32))
             != 0
         {
-            ptr::null()
-        } else if ((*(*this).f_union.f_fields()).f_length_and_flags as i32 & Self::USING_STACK_BUFFER as i32) != 0 {
-            &raw const (*this).f_union.f_stack_fields.f_buffer as *const u16
+            Ptr::null()
+        } else if (self.f_union.f_fields().f_length_and_flags as i32 & Self::USING_STACK_BUFFER as i32) != 0 {
+            self.f_union.f_stack_fields.f_buffer.p().cast()
         } else {
-            (*(*this).f_union.f_fields()).f_array
+            self.f_union.f_fields().f_array
         }
     }
 
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn do_equals_substring(
-        this: *const Self,
+        &self,
         start: i32,
         this_length: i32,
-        src_text: *const Self,
+        src_text: Ptr<Self>,
         mut src_start: i32,
         mut src_length: i32,
     ) -> i8 {
-        if Self::is_bogus(src_text) != 0 {
-            Self::is_bogus(this)
+        if src_text.is_bogus() != 0 {
+            self.is_bogus()
         } else {
-            Self::pin_indices(src_text, &raw mut src_start, &raw mut src_length);
-            (Self::is_bogus(this) == 0
+            src_text.pin_indices(src_start.p(), src_length.p());
+            (self.is_bogus() == 0
                 && do_equals_substring(
-                    this,
+                    self.p().raw(),
                     start,
                     this_length,
-                    Self::get_array_start(src_text),
+                    src_text.get_array_start().raw(),
                     src_start,
                     src_length,
                 ) != 0) as i8
@@ -618,13 +612,13 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn eq_unicode_string(this: *const Self, text: *const Self) -> bool {
-        if Self::is_bogus(this) != 0 {
-            Self::is_bogus(text) != 0
+    pub unsafe fn eq_unicode_string(&self, text: Ptr<Self>) -> bool {
+        if self.is_bogus() != 0 {
+            text.is_bogus() != 0
         } else {
-            let len = Self::length(this);
-            let text_length = Self::length(text);
-            Self::is_bogus(text) == 0 && len == text_length && Self::do_equals(this, text, len) != 0
+            let len = self.length();
+            let text_length = text.length();
+            text.is_bogus() == 0 && len == text_length && self.do_equals(text, len) != 0
         }
     }
 
@@ -635,7 +629,7 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn ne(this: *const Self, text: *const Self) -> bool { !Self::eq_unicode_string(this, text) }
+    pub unsafe fn ne(&self, text: Ptr<Self>) -> bool { !self.eq_unicode_string(text) }
 
     /// Locate in this the first occurrence in the range
     /// [`start`, `start + length`) of the characters
@@ -654,17 +648,24 @@ impl UnicodeString {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn index_of_with_src_start(
-        this: *const Self,
-        src_text: *const Self,
+        &self,
+        src_text: Ptr<Self>,
         mut src_start: i32,
         mut src_length: i32,
         start: i32,
         _length: i32,
     ) -> i32 {
-        if Self::is_bogus(src_text) == 0 {
-            Self::pin_indices(src_text, &raw mut src_start, &raw mut src_length);
+        if src_text.is_bogus() == 0 {
+            src_text.pin_indices(src_start.p(), src_length.p());
             if src_length > 0 {
-                return index_of(this, Self::get_array_start(src_text), src_start, src_length, start, _length);
+                return index_of(
+                    self.p().raw(),
+                    src_text.get_array_start().raw(),
+                    src_start,
+                    src_length,
+                    start,
+                    _length,
+                );
             }
         }
         -1
@@ -680,8 +681,8 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn index_of(this: *const Self, text: *const Self) -> i32 {
-        Self::index_of_with_src_start(this, text, 0, Self::length(text), 0, Self::length(this))
+    pub unsafe fn index_of(&self, text: Ptr<Self>) -> i32 {
+        self.index_of_with_src_start(text, 0, text.length(), 0, self.length())
     }
 
     /// Locate in this the first occurrence of the characters in `text`
@@ -693,9 +694,9 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn index_of_with_start(this: *const Self, text: *const Self, mut start: i32) -> i32 {
-        Self::pin_index(this, &raw mut start);
-        Self::index_of_with_src_start(this, text, 0, Self::length(text), start, Self::length(this).wrapping_sub(start))
+    pub unsafe fn index_of_with_start(&self, text: Ptr<Self>, mut start: i32) -> i32 {
+        self.pin_index(start.p());
+        self.index_of_with_src_start(text, 0, text.length(), start, self.length().wrapping_sub(start))
     }
 
     /// Locate in this the first occurrence of the code point `c`
@@ -709,8 +710,8 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn index_of_i32_with_start(this: *const Self, c: i32, start: i32, _length: i32) -> i32 {
-        do_index_of_i32(this, c, start, _length)
+    pub unsafe fn index_of_i32_with_start(&self, c: i32, start: i32, _length: i32) -> i32 {
+        do_index_of_i32(self.p().raw(), c, start, _length)
     }
 
     /// Locate in this the first occurrence of the BMP code point `c`,
@@ -720,7 +721,7 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn index_of_u16(this: *const Self, c: u16) -> i32 { do_index_of(this, c, 0, Self::length(this)) }
+    pub unsafe fn index_of_u16(&self, c: u16) -> i32 { do_index_of(self.p().raw(), c, 0, self.length()) }
 
     /// Locate in this the first occurrence of the code point `c`,
     /// using bitwise comparison.
@@ -730,9 +731,7 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn index_of_i32(this: *const Self, c: i32) -> i32 {
-        Self::index_of_i32_with_start(this, c, 0, Self::length(this))
-    }
+    pub unsafe fn index_of_i32(&self, c: i32) -> i32 { self.index_of_i32_with_start(c, 0, self.length()) }
 
     /// Determine if this starts with the characters in `text`
     /// @param text The text to match.
@@ -741,8 +740,8 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn starts_with(this: *const Self, text: *const Self) -> i8 {
-        Self::do_equals_substring(this, 0, Self::length(text), text, 0, Self::length(text))
+    pub unsafe fn starts_with(&self, text: Ptr<Self>) -> i8 {
+        self.do_equals_substring(0, text.length(), text, 0, text.length())
     }
 
     /// Determine if this starts with the characters in `srcChars`
@@ -753,15 +752,11 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn starts_with_const_char16_ptr(
-        this: *const Self,
-        src_chars: *mut ConstChar16Ptr,
-        mut src_length: i32,
-    ) -> i8 {
+    pub unsafe fn starts_with_const_char16_ptr(&self, src_chars: Ptr<ConstChar16Ptr>, mut src_length: i32) -> i8 {
         if src_length < 0 {
-            src_length = u_strlen_78(to_u_char_ptr(ConstChar16Ptr::to_u16_ptr(src_chars)));
+            src_length = u_strlen_78(to_u_char_ptr(src_chars.to_u16_ptr()).raw());
         }
-        do_equals_substring(this, 0, src_length, ConstChar16Ptr::to_u16_ptr(src_chars), 0, src_length)
+        do_equals_substring(self.p().raw(), 0, src_length, src_chars.to_u16_ptr().raw(), 0, src_length)
     }
 
     // Search and replace operations
@@ -774,18 +769,18 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn find_and_replace(this: *mut Self, old_text: *const Self, new_text: *const Self) -> *mut Self {
-        find_and_replace(
-            this,
+    pub unsafe fn find_and_replace(&self, old_text: Ptr<Self>, new_text: Ptr<Self>) -> Ptr<Self> {
+        Ptr::new(find_and_replace(
+            self.p().raw(),
             0,
-            Self::length(this),
-            old_text,
+            self.length(),
+            old_text.raw(),
             0,
-            Self::length(old_text),
-            new_text,
+            old_text.length(),
+            new_text.raw(),
             0,
-            Self::length(new_text),
-        )
+            new_text.length(),
+        ))
     }
 
     /// Create a temporary substring for the specified range.
@@ -798,14 +793,14 @@ impl UnicodeString {
     /// @stable ICU 4.4
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn temp_sub_string_between(ret: *mut Self, this: *const Self, start: i32, limit: i32) {
-        temp_sub_string(ret, this, start, limit.wrapping_sub(start));
+    pub unsafe fn temp_sub_string_between(&self, ret: Ptr<Self>, start: i32, limit: i32) {
+        temp_sub_string(ret.raw(), self.p().raw(), start, limit.wrapping_sub(start));
     }
 
     #[inline]
-    pub unsafe fn do_char_at(this: *const Self, offset: i32) -> u16 {
-        if (offset as u32) < Self::length(this) as u32 {
-            *Self::get_array_start(this).offset(offset as isize)
+    pub unsafe fn do_char_at(&self, offset: i32) -> u16 {
+        if (offset as u32) < self.length() as u32 {
+            *self.get_array_start().offset(offset as isize)
         } else {
             Self::INVALID_U_CHAR as u16
         }
@@ -820,7 +815,7 @@ impl UnicodeString {
     ///        or 0xffff if the offset is not valid for this string
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn char_at(this: *const Self, offset: i32) -> u16 { Self::do_char_at(this, offset) }
+    pub unsafe fn char_at(&self, offset: i32) -> u16 { self.do_char_at(offset) }
 
     /// Return the code unit at offset `offset`.
     /// If the offset is not valid (0..length()-1) then U+ffff is returned.
@@ -828,15 +823,15 @@ impl UnicodeString {
     /// @return the code unit at offset `offset`
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn index(this: *const Self, offset: i32) -> u16 { Self::do_char_at(this, offset) }
+    pub unsafe fn index(&self, offset: i32) -> u16 { self.do_char_at(offset) }
 
     /// Determine if this string is empty.
     /// @return true if this string contains 0 characters, false otherwise.
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn is_empty(this: *const Self) -> i8 {
+    pub unsafe fn is_empty(&self) -> i8 {
         // Arithmetic or logical right shift does not matter: only testing for 0.
-        ((*(*this).f_union.f_fields()).f_length_and_flags as i32 >> Self::LENGTH_SHIFT == 0) as i8
+        (self.f_union.f_fields().f_length_and_flags as i32 >> Self::LENGTH_SHIFT == 0) as i8
     }
 
     /// None of the following does releaseArray().
@@ -844,14 +839,12 @@ impl UnicodeString {
     /// Write implementation methods
     /// ========================================
     #[inline]
-    pub unsafe fn set_zero_length(this: *mut Self) {
-        (*(*this).f_union.f_fields()).f_length_and_flags &= Self::ALL_STORAGE_FLAGS as i16;
+    pub unsafe fn set_zero_length(&self) {
+        self.f_union.f_fields().m().f_length_and_flags &= Self::ALL_STORAGE_FLAGS as i16;
     }
 
     #[inline]
-    pub unsafe fn set_to_empty(this: *mut Self) {
-        (*(*this).f_union.f_fields()).f_length_and_flags = Self::SHORT_STRING as i16;
-    }
+    pub unsafe fn set_to_empty(&self) { self.f_union.f_fields().m().f_length_and_flags = Self::SHORT_STRING as i16; }
 
     /// Append the code unit `srcChar` to the UnicodeString object.
     /// @param srcChar the code unit to append
@@ -859,7 +852,9 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn append(this: *mut Self, src_char: u16) -> *mut Self { do_append_u16(this, &raw const src_char, 0, 1) }
+    pub unsafe fn append(&self, mut src_char: u16) -> Ptr<Self> {
+        Ptr::new(do_append_u16(self.p().raw(), src_char.p().raw(), 0, 1))
+    }
 
     // Append operations
 
@@ -870,7 +865,9 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn add_assign(this: *mut Self, ch: u16) -> *mut Self { do_append_u16(this, &raw const ch, 0, 1) }
+    pub unsafe fn add_assign(&self, mut ch: u16) -> Ptr<Self> {
+        Ptr::new(do_append_u16(self.p().raw(), ch.p().raw(), 0, 1))
+    }
 
     /// Append operator. Append the code point `ch` to the UnicodeString
     /// object.
@@ -879,7 +876,7 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn add_assign_i32(this: *mut Self, ch: i32) -> *mut Self { append_i32(this, ch) }
+    pub unsafe fn add_assign_i32(&self, ch: i32) -> Ptr<Self> { Ptr::new(append_i32(self.p().raw(), ch)) }
 
     /// Append operator. Append the characters in `srcText` to the
     /// UnicodeString object. `srcText` is not modified.
@@ -888,8 +885,8 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn add_assign_unicode_string(this: *mut Self, src_text: *const Self) -> *mut Self {
-        do_append_unicode_string(this, src_text, 0, Self::length(src_text))
+    pub unsafe fn add_assign_unicode_string(&self, src_text: Ptr<Self>) -> Ptr<Self> {
+        Ptr::new(do_append_unicode_string(self.p().raw(), src_text.raw(), 0, src_text.length()))
     }
 
     // Remove operations
@@ -901,14 +898,14 @@ impl UnicodeString {
     /// @see setToBogus
     /// @stable ICU 2.0
     #[inline]
-    pub unsafe fn remove(this: *mut Self) -> *mut Self {
+    pub unsafe fn remove(&self) -> Ptr<Self> {
         // remove() of a bogus string makes the string empty and non-bogus
-        if Self::is_bogus(this) != 0 {
-            Self::set_to_empty(this);
+        if self.is_bogus() != 0 {
+            self.set_to_empty();
         } else {
-            Self::set_zero_length(this);
+            self.set_zero_length();
         }
-        this
+        self.p()
     }
 
     /// Remove the characters in the range
@@ -919,11 +916,11 @@ impl UnicodeString {
     /// @stable ICU 2.0
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn remove_with_start(this: *mut Self, start: i32, _length: i32) -> *mut Self {
+    pub unsafe fn remove_with_start(&self, start: i32, _length: i32) -> Ptr<Self> {
         if start <= 0 && _length == i32::MAX {
             // remove(guaranteed everything) of a bogus string makes the string empty and non-bogus
-            return Self::remove(this);
+            return self.remove();
         }
-        do_replace_u16(this, start, _length, ptr::null(), 0, 0)
+        Ptr::new(do_replace_u16(self.p().raw(), start, _length, ptr::null(), 0, 0))
     }
 }

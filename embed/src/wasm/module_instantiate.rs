@@ -15,14 +15,14 @@ pub struct WriteOutPGOTaskVtable {
     pub run: unsafe extern "C" fn(*mut WriteOutPGOTask),
 }
 
-unsafe extern "C" fn write_out_pgo_task_vtable_destroy(p0: *mut WriteOutPGOTask) { WriteOutPGOTask::destroy(p0) }
+unsafe extern "C" fn write_out_pgo_task_vtable_destroy(p0: *mut WriteOutPGOTask) { (*p0).destroy() }
 
 unsafe extern "C" fn write_out_pgo_task_vtable_delete(p0: *mut WriteOutPGOTask) {
-    WriteOutPGOTask::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
-unsafe extern "C" fn write_out_pgo_task_vtable_run(p0: *mut WriteOutPGOTask) { WriteOutPGOTask::run(p0) }
+unsafe extern "C" fn write_out_pgo_task_vtable_run(p0: *mut WriteOutPGOTask) { (*p0).run() }
 
 pub static WRITE_OUT_PGO_TASK_VTABLE: rt::Const<(rt::VTable<WriteOutPGOTaskVtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,

@@ -4,27 +4,24 @@
 //
 // From src/torque/cfg.cc, src/torque/cfg.h
 
-use crate::include::v8_maybe::{Dtor, OpAssign};
-use crate::lib::algorithm::__unwrap_iter_impl;
-use crate::lib::iterator::{__wrap_iter, eq_wrap_iter_wrap_iter};
+use crate::lib::iterator::{__wrap_iter, eq_wrap_iter};
 use crate::lib::list::list;
 use crate::lib::memory::allocator;
 use crate::lib::optional::{
-    NULLOPT, OptionalMoveBaseDefinitionLocation, OptionalMoveBaseTypePtr, OptionalTypeVector, eq_optional, optional,
+    NULLOPT, OptionalMoveBaseDefinitionLocation, OptionalMoveBaseTypePtr, OptionalTypeVector, eq_value_2, optional,
     optional_2,
 };
-use crate::lib::ostream::{ostream, print_str};
+use crate::lib::ostream::print_str;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::string;
-use crate::lib::type_traits::CallWithSeed;
-use crate::lib::utility::{swap_mut, swap_mut_4};
+use crate::lib::utility::swap_mut;
 use crate::lib::vector::{TypeVector, vector};
-use crate::src::heap::memory_pool::Ctor;
 use crate::src::torque::copies::lib::algorithm::remove_if;
+use crate::src::torque::copies::lib::utility::swap;
 use crate::src::torque::copies::lib::vector::eq;
 use crate::src::torque::instructions::{
     AbortInstruction, AbortInstructionKind, BranchInstruction, DefinitionLocation, DeleteRangeInstruction,
-    GotoInstruction, Instruction, InstructionBase, PeekInstruction, PokeInstruction, PrintErrorInstruction,
+    GotoInstruction, Instruction, PeekInstruction, PokeInstruction, PrintErrorInstruction,
 };
 use crate::src::torque::type_oracle::TypeOracle;
 use crate::src::torque::types::{Type, lower_type, print_type};
@@ -32,304 +29,248 @@ use crate::src::torque::utils::{
     BottomOffset, Stack, StackRange, Worklist, print_comma_separated_list_type_vector, report_error_with_arg,
 };
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Block {
-    pub cfg: *mut ControlFlowGraph,
+    pub cfg: Ptr<ControlFlowGraph>,
     pub instructions: vector<Instruction, allocator<Instruction>>,
-    pub input_types: optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
-    pub input_definitions: optional_2<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>,
+    pub input_types: optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>,
+    pub input_definitions: optional<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>,
     pub id: usize,
     pub is_deferred: bool,
 }
 
 impl Block {
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        optional_2::destroy(&raw mut (*this).input_definitions);
-        optional_2::destroy(&raw mut (*this).input_types);
-        vector::destroy_4(&raw mut (*this).instructions);
+    pub unsafe fn destroy(&self) {
+        self.input_definitions.destroy();
+        self.input_types.destroy();
+        self.instructions.destroy_4();
     }
-}
 
-rt::forward!(Block as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl Block {
     #[inline]
     pub unsafe fn construct(
-        this: *mut Self,
-        cfg: *mut ControlFlowGraph,
+        &self,
+        cfg: Ptr<ControlFlowGraph>,
         id: usize,
-        input_types: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
+        input_types: Ptr<optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>>,
         is_deferred: bool,
     ) {
-        (*this).cfg = cfg;
-        (*this).instructions = vector::new();
+        self.m().cfg = cfg;
+        self.m().instructions = vector::<Instruction, allocator<Instruction>>::new();
 
-        optional_2::construct_move_optional_move(&raw mut (*this).input_types, input_types);
+        self.input_types.construct_move_optional_move(input_types);
 
-        (*this).input_definitions = optional_2::new();
-        (*this).id = id;
-        (*this).is_deferred = is_deferred;
+        self.m().input_definitions = optional::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::new();
+        self.m().id = id;
+        self.m().is_deferred = is_deferred;
     }
 
     #[inline]
-    pub unsafe fn add(this: *mut Self, instruction: *mut Instruction) {
-        rt::dcheck!(!Self::is_complete(this));
-        vector::<Instruction, allocator<Instruction>>::push_back_instruction(
-            &raw mut (*this).instructions,
-            instruction,
-        );
+    pub unsafe fn add(&self, instruction: Ptr<Instruction>) {
+        rt::dcheck!(!self.is_complete());
+        self.instructions.push_back_move_5(instruction);
     }
 
     #[inline]
-    pub unsafe fn has_input_types(this: *const Self) -> bool { !eq_optional(&raw const (*this).input_types, NULLOPT) }
+    pub unsafe fn has_input_types(&self) -> bool { !eq_value_2(self.input_types.p(), NULLOPT) }
 
     #[inline]
-    pub unsafe fn input_types(this: *const Self) -> *const Stack<*const Type> {
-        optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::deref(&raw const (*this).input_types)
-    }
+    pub unsafe fn input_types(&self) -> Ptr<Stack<Ptr<Type>>> { self.input_types.deref() }
 
     #[inline]
-    pub unsafe fn retype(this: *mut Self) {
-        rt::scoped!(Stack<*const Type>, current_stack = Stack::<*const Type>::new_copy(Self::input_types(this)));
-        let range: *mut vector<Instruction, allocator<Instruction>> = Self::instructions_mut(this);
-        for instruction in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-            rt::ok!(Instruction::type_instruction(instruction, &raw mut current_stack, (*this).cfg));
+    pub unsafe fn retype(&self) {
+        rt::scoped!(Stack<Ptr<Type>>, current_stack = Stack::<Ptr<Type>>::new_copy(self.input_types()));
+        let range: Ptr<vector<Instruction, allocator<Instruction>>> = self.instructions_mut();
+        for instruction in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+            rt::ok!(instruction.type_instruction(current_stack.p(), self.cfg));
         }
     }
 
     #[inline]
-    pub unsafe fn instructions_mut(this: *mut Self) -> *mut vector<Instruction, allocator<Instruction>> {
-        &raw mut (*this).instructions
+    pub unsafe fn instructions_mut(&self) -> Ptr<vector<Instruction, allocator<Instruction>>> { self.instructions.p() }
+
+    #[inline]
+    pub unsafe fn instructions(&self) -> Ptr<vector<Instruction, allocator<Instruction>>> { self.instructions.p() }
+
+    #[inline]
+    pub unsafe fn is_complete(&self) -> bool {
+        !self.instructions.empty() && rt::ok!(self.instructions.back().arrow().dyn_is_block_terminator())
     }
 
     #[inline]
-    pub unsafe fn instructions(this: *const Self) -> *const vector<Instruction, allocator<Instruction>> {
-        &raw const (*this).instructions
-    }
+    pub unsafe fn id(&self) -> usize { self.id }
 
     #[inline]
-    pub unsafe fn is_complete(this: *const Self) -> bool {
-        !vector::empty(&raw const (*this).instructions)
-            && rt::ok!(InstructionBase::dyn_is_block_terminator(Instruction::arrow(vector::<
-                Instruction,
-                allocator<Instruction>,
-            >::back_instruction(
-                &raw const (*this).instructions
-            ))))
-    }
-
-    #[inline]
-    pub unsafe fn id(this: *const Self) -> usize { (*this).id }
-
-    #[inline]
-    pub unsafe fn is_deferred(this: *const Self) -> bool { (*this).is_deferred }
+    pub unsafe fn is_deferred(&self) -> bool { self.is_deferred }
 
     #[inline]
     pub unsafe fn merge_input_definitions(
-        this: *mut Self,
-        input_definitions: *const Stack<DefinitionLocation>,
-        worklist: *mut Worklist,
+        &self,
+        input_definitions: Ptr<Stack<DefinitionLocation>>,
+        worklist: Ptr<Worklist>,
     ) {
-        if !optional_2::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::to_bool(
-            &raw const (*this).input_definitions,
-        ) {
-            optional_2::assign_value_2(&raw mut (*this).input_definitions, input_definitions);
+        if !self.input_definitions.to_bool() {
+            self.input_definitions.assign_value(input_definitions);
             if !worklist.is_null() {
-                Worklist::enqueue(worklist, this);
+                worklist.enqueue(self.p());
             }
             return;
         }
         // DCHECK_EQ(input_definitions->Size(), input_definitions.Size());
         let mut changed = false;
-        let mut i = BottomOffset { offset: 0 };
-        while i.lt(Stack::above_top(input_definitions)) {
+        let i = BottomOffset { offset: 0 };
+        while i.lt(input_definitions.above_top()) {
             'next: {
-                let current: *const DefinitionLocation = Stack::<DefinitionLocation>::peek(
-                    optional_2::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::arrow_mut_2(
-                        &raw mut (*this).input_definitions,
-                    ),
-                    i,
-                );
-                let input: *const DefinitionLocation = Stack::peek(input_definitions, i);
-                if DefinitionLocation::eq(current, input) {
+                let current: Ptr<DefinitionLocation> = self.input_definitions.arrow_mut_2().peek(i);
+                let input: Ptr<DefinitionLocation> = input_definitions.peek(i);
+                if (*current).eq(input) {
                     break 'next;
                 }
-                if DefinitionLocation::eq(current, &DefinitionLocation::phi(this, i.offset)) {
+                if (*current).eq(Ptr::to(&mut DefinitionLocation::phi(self.p(), i.offset))) {
                     break 'next;
                 }
-                Stack::<DefinitionLocation>::poke(
-                    optional_2::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::arrow_mut_2(
-                        &raw mut (*this).input_definitions,
-                    ),
-                    i,
-                    DefinitionLocation::phi(this, i.offset),
-                );
+                self.input_definitions.arrow_mut_2().poke(i, DefinitionLocation::phi(self.p(), i.offset));
                 changed = true;
             }
-            BottomOffset::inc(&raw mut i);
+            i.inc();
         }
         if changed && !worklist.is_null() {
-            Worklist::enqueue(worklist, this);
+            worklist.enqueue(self.p());
         }
     }
 
     #[inline]
-    pub unsafe fn has_input_definitions(this: *const Self) -> bool {
-        !eq_optional(&raw const (*this).input_definitions, NULLOPT)
-    }
+    pub unsafe fn has_input_definitions(&self) -> bool { !eq_value_2(self.input_definitions.p(), NULLOPT) }
 
     #[inline]
     // DCHECK(has_input_definitions());
-    pub unsafe fn input_definitions(this: *const Self) -> *const Stack<DefinitionLocation> {
-        optional_2::<Stack<DefinitionLocation>, OptionalMoveBaseDefinitionLocation>::deref(
-            &raw const (*this).input_definitions,
-        )
-    }
+    pub unsafe fn input_definitions(&self) -> Ptr<Stack<DefinitionLocation>> { self.input_definitions.deref() }
 
     #[inline]
-    pub unsafe fn is_dead(this: *const Self) -> bool { !Self::has_input_definitions(this) }
+    pub unsafe fn is_dead(&self) -> bool { !self.has_input_definitions() }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ControlFlowGraph {
     pub blocks: list<Block, allocator<Block>>,
-    pub start: *mut Block,
-    pub placed_blocks: vector<*mut Block, allocator<*mut Block>>,
-    pub end: optional<*mut Block>,
+    pub start: Ptr<Block>,
+    pub placed_blocks: vector<Ptr<Block>, allocator<Ptr<Block>>>,
+    pub end: optional_2<Ptr<Block>>,
     pub return_type: OptionalTypeVector,
     pub next_block_id: usize,
 }
 
 impl ControlFlowGraph {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        list::construct_move(&raw mut (*this).blocks, &raw mut (*other).blocks);
-        (*this).start = (*other).start;
-        (*this).placed_blocks = vector::new_move(&raw mut (*other).placed_blocks);
-        (*this).end = (*other).end;
-        OptionalTypeVector::construct_move_optional_move(&raw mut (*this).return_type, &raw mut (*other).return_type);
-        (*this).next_block_id = (*other).next_block_id;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.blocks.construct_move(other.blocks.p());
+        self.m().start = other.start;
+        self.m().placed_blocks = vector::new_move(other.placed_blocks.p());
+        self.m().end = other.end;
+        self.return_type.construct_move_optional_move(other.return_type.p());
+        self.m().next_block_id = other.next_block_id;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        list::assign_move(&raw mut (*this).blocks, &raw mut (*other).blocks);
-        (*this).start = (*other).start;
-        vector::assign_move_move_2(&raw mut (*this).placed_blocks, &raw mut (*other).placed_blocks);
-        (*this).end = (*other).end;
-        OptionalTypeVector::assign_move_type_vector(&raw mut (*this).return_type, &raw mut (*other).return_type);
-        (*this).next_block_id = (*other).next_block_id;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.blocks.assign_move(other.blocks.p());
+        self.m().start = other.start;
+        self.placed_blocks.assign_move_move_2(other.placed_blocks.p());
+        self.m().end = other.end;
+        self.return_type.assign_move(other.return_type.p());
+        self.m().next_block_id = other.next_block_id;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        OptionalTypeVector::destroy_3(&raw mut (*this).return_type);
-        vector::destroy_3(&raw mut (*this).placed_blocks);
-        list::<Block, allocator<Block>>::destroy_block(&raw mut (*this).blocks);
+    pub unsafe fn destroy(&self) {
+        self.return_type.destroy_3();
+        self.placed_blocks.destroy_3();
+        self.blocks.destroy_block();
     }
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, input_types: *mut Stack<*const Type>) {
-        list::construct(&raw mut (*this).blocks);
+    pub unsafe fn construct(&self, input_types: Ptr<Stack<Ptr<Type>>>) {
+        self.blocks.construct();
 
-        (*this).placed_blocks = vector::new();
+        self.m().placed_blocks = vector::<Ptr<Block>, allocator<Ptr<Block>>>::new();
 
-        (*this).end = optional::<*mut Block>::new_2();
-        (*this).return_type = OptionalTypeVector::new();
+        self.m().end = optional_2::<Ptr<Block>>::new();
+        self.m().return_type = OptionalTypeVector::new();
 
-        (*this).next_block_id = 0;
-        (*this).start = Self::new_block(
-            this,
-            &mut rt::scoped(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::from_value(input_types)).0,
-            false,
-        );
-        Self::place_block(this, (*this).start);
+        self.m().next_block_id = 0;
+        self.m().start = self.new_block(Ptr::to(&mut rt::scoped(optional::from_value_stack(input_types)).0), false);
+        self.place_block(self.start);
     }
 
     #[inline]
     pub unsafe fn new_block(
-        this: *mut Self,
-        input_types: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
+        &self,
+        input_types: Ptr<optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>>,
         mut is_deferred: bool,
-    ) -> *mut Block {
-        list::<Block, allocator<Block>>::emplace_back_control_flow_graph(
-            &raw mut (*this).blocks,
-            &mut { this },
-            &mut {
-                let v = (*this).next_block_id;
-                (*this).next_block_id = v.wrapping_add(1);
+    ) -> Ptr<Block> {
+        self.blocks.emplace_back_usize(
+            Ptr::to(&mut { self.p() }),
+            Ptr::to(&mut {
+                let v = self.next_block_id;
+                self.m().next_block_id = v.wrapping_add(1);
                 v
-            },
+            }),
             input_types,
-            &raw mut is_deferred,
+            is_deferred.p(),
         );
-        list::back_mut(&raw mut (*this).blocks)
+        self.blocks.back_mut()
     }
 
     #[inline]
-    pub unsafe fn place_block(this: *mut Self, block: *mut Block) {
-        vector::push_back_copy_4(&raw mut (*this).placed_blocks, block);
+    pub unsafe fn place_block(&self, block: Ptr<Block>) { self.placed_blocks.push_back_copy_4(block); }
+
+    #[inline]
+    pub unsafe fn unplace_block_if(&self, predicate: Ptr<OptimizeCfgClosure>) {
+        let new_end: __wrap_iter<Ptr<Ptr<Block>>> =
+            remove_if(self.placed_blocks.begin_mut(), self.placed_blocks.end_mut(), *predicate);
+        self.placed_blocks
+            .erase_wrap_iter_block(__wrap_iter::from_ptr(new_end), __wrap_iter::from_ptr(self.placed_blocks.end_mut()));
     }
 
     #[inline]
-    pub unsafe fn unplace_block_if(this: *mut Self, predicate: *mut OptimizeCfgClosure) {
-        let new_end: __wrap_iter<*mut *mut Block> = remove_if(
-            vector::begin_mut(&raw mut (*this).placed_blocks),
-            vector::end_mut(&raw mut (*this).placed_blocks),
-            *predicate,
-        );
-        vector::<*mut Block, allocator<*mut Block>>::erase_wrap_iter_block(
-            &raw mut (*this).placed_blocks,
-            __wrap_iter::from_ptr(new_end),
-            __wrap_iter::from_ptr(vector::end_mut(&raw mut (*this).placed_blocks)),
-        );
-    }
+    pub unsafe fn start(&self) -> Ptr<Block> { self.start }
 
     #[inline]
-    pub unsafe fn start(this: *const Self) -> *mut Block { (*this).start }
+    pub unsafe fn end(&self) -> optional_2<Ptr<Block>> { self.end }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> optional<*mut Block> { (*this).end }
+    pub unsafe fn set_end(&self, end: Ptr<Block>) { self.m().end = optional_2::from_value_2(end); }
 
     #[inline]
-    pub unsafe fn set_end(this: *mut Self, end: *mut Block) { (*this).end = optional::from_value_ref(end); }
-
-    #[inline]
-    pub unsafe fn set_return_type(this: *mut Self, t: *mut TypeVector) {
-        if !OptionalTypeVector::to_bool(&raw const (*this).return_type) {
-            OptionalTypeVector::assign_value_type_vector(&raw mut (*this).return_type, t);
+    pub unsafe fn set_return_type(&self, t: Ptr<TypeVector>) {
+        if !self.return_type.to_bool() {
+            self.return_type.assign_value(t);
             return;
         }
-        if !eq(t, OptionalTypeVector::deref_mut(&raw mut (*this).return_type)) {
+        if !eq(t, self.return_type.deref_mut()) {
             rt::local!(message, stringstream);
-            stringstream::construct(message);
+            message.construct();
             let _message = rt::guard(message);
-            print_str(
-                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c"expected return type ".as_ptr(),
-            );
+            print_str(message.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"expected return type ".p());
             rt::ok!(print_comma_separated_list_type_vector(
-                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                OptionalTypeVector::deref_mut(&raw mut (*this).return_type)
+                message.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                self.return_type.deref_mut()
             ));
-            print_str(
-                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                c" instead of ".as_ptr(),
-            );
+            print_str(message.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c" instead of ".p());
             rt::ok!(print_comma_separated_list_type_vector(
-                (message as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
+                message.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
                 t
             ));
             {
                 rt::temp!(t_2, string);
                 {
-                    report_error_with_arg::<string, *mut string>({
-                        stringstream::str(t_2.p(), message);
+                    report_error_with_arg::<string, string>({
+                        message.str(t_2.p());
                         t_2.live()
                     });
                     return rt::nothing();
@@ -339,94 +280,82 @@ impl ControlFlowGraph {
     }
 
     #[inline]
-    pub unsafe fn blocks(this: *const Self) -> *const vector<*mut Block, allocator<*mut Block>> {
-        &raw const (*this).placed_blocks
-    }
+    pub unsafe fn blocks(&self) -> Ptr<vector<Ptr<Block>, allocator<Ptr<Block>>>> { self.placed_blocks.p() }
 
     #[inline]
-    pub unsafe fn number_of_block_ids(this: *const Self) -> usize { (*this).next_block_id }
+    pub unsafe fn number_of_block_ids(&self) -> usize { self.next_block_id }
 
     #[inline]
-    pub unsafe fn parameter_count(this: *const Self) -> usize {
-        if !(*this).start.is_null() { Stack::<*const Type>::size(Block::input_types((*this).start)) } else { 0 }
+    pub unsafe fn parameter_count(&self) -> usize {
+        if !self.start.is_null() { self.start.input_types().size() } else { 0 }
     }
 }
 
 impl rt::Destroy for ControlFlowGraph {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ControlFlowGraph) { ControlFlowGraph::destroy(this) }
+    unsafe fn destroy(this: *mut ControlFlowGraph) { ControlFlowGraph::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CfgAssembler {
-    pub current_stack: Stack<*const Type>,
+    pub current_stack: Stack<Ptr<Type>>,
     pub cfg: ControlFlowGraph,
-    pub current_block: *mut Block,
+    pub current_block: Ptr<Block>,
 }
 
 impl CfgAssembler {
     #[inline]
-    pub unsafe fn construct_move(this: *mut Self, other: *mut Self) {
-        (*this).current_stack = Stack::new_move(&raw mut (*other).current_stack);
-        ControlFlowGraph::construct_move(&raw mut (*this).cfg, &raw mut (*other).cfg);
-        (*this).current_block = (*other).current_block;
+    pub unsafe fn construct_move(&self, other: Ptr<Self>) {
+        self.m().current_stack = Stack::new_move(other.current_stack.p());
+        self.cfg.construct_move(other.cfg.p());
+        self.m().current_block = other.current_block;
     }
 
     #[inline]
-    pub unsafe fn assign_move(this: *mut Self, other: *mut Self) -> *mut Self {
-        Stack::<*const Type>::assign_move(&raw mut (*this).current_stack, &raw mut (*other).current_stack);
-        ControlFlowGraph::assign_move(&raw mut (*this).cfg, &raw mut (*other).cfg);
-        (*this).current_block = (*other).current_block;
-        this
+    pub unsafe fn assign_move(&self, other: Ptr<Self>) -> Ptr<Self> {
+        self.current_stack.assign_move(other.current_stack.p());
+        self.cfg.assign_move(other.cfg.p());
+        self.m().current_block = other.current_block;
+        self.p()
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        ControlFlowGraph::destroy(&raw mut (*this).cfg);
-        Stack::destroy(&raw mut (*this).current_stack);
-    }
-}
-
-rt::forward!(CfgAssembler as Ctor<*mut CfgAssembler, 0, (), (), (), (), (), (), (), (), (), ()>: ctor(this: *mut Self, other: *mut Self) = Self::construct_move);
-rt::forward!(CfgAssembler as OpAssign<*mut CfgAssembler, (), (), ()>: op_assign(this: *mut Self, other: *mut Self) -> *mut Self = Self::assign_move);
-rt::forward!(CfgAssembler as Dtor<(), (), (), 0, 0, 0>: dtor(this: *mut Self) = Self::destroy);
-
-impl CfgAssembler {
-    #[inline]
-    pub unsafe fn construct(this: *mut Self, input_types: *mut Stack<*const Type>) {
-        (*this).current_stack = Stack::new_move(input_types);
-
-        ControlFlowGraph::construct(
-            &raw mut (*this).cfg,
-            &mut rt::scoped(Stack::new_copy(&raw const (*this).current_stack)).0,
-        );
-
-        (*this).current_block = ControlFlowGraph::start(&raw const (*this).cfg);
+    pub unsafe fn destroy(&self) {
+        self.cfg.destroy();
+        self.current_stack.destroy();
     }
 
     #[inline]
-    pub unsafe fn result(this: *mut Self) -> *const ControlFlowGraph {
-        if !rt::ok!(Self::current_block_is_complete(this)) {
-            ControlFlowGraph::set_end(&raw mut (*this).cfg, (*this).current_block);
+    pub unsafe fn construct(&self, input_types: Ptr<Stack<Ptr<Type>>>) {
+        self.m().current_stack = Stack::new_move(input_types);
+
+        self.cfg.construct(Ptr::to(&mut rt::scoped(Stack::new_copy(self.current_stack.p())).0));
+
+        self.m().current_block = self.cfg.start();
+    }
+
+    #[inline]
+    pub unsafe fn result(&self) -> Ptr<ControlFlowGraph> {
+        if !rt::ok!(self.current_block_is_complete()) {
+            self.cfg.set_end(self.current_block);
         }
-        Self::optimize_cfg(this);
+        self.optimize_cfg();
         // DCHECK(CfgIsComplete());
-        rt::ok!(Self::compute_input_definitions(this));
-        &raw const (*this).cfg
+        rt::ok!(self.compute_input_definitions());
+        self.cfg.p()
     }
 
     #[inline]
     pub unsafe fn new_block(
-        this: *mut Self,
-        input_types: *mut optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>,
+        &self,
+        input_types: Ptr<optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>>,
         is_deferred: bool,
-    ) -> *mut Block {
-        rt::temp!(t, optional_2<Stack<*const Type>, OptionalMoveBaseTypePtr>);
-        ControlFlowGraph::new_block(
-            &raw mut (*this).cfg,
+    ) -> Ptr<Block> {
+        rt::temp!(t, optional<Stack<Ptr<Type>>, OptionalMoveBaseTypePtr>);
+        self.cfg.new_block(
             {
-                optional_2::construct_move_optional_move(t.p(), input_types);
+                t.p().construct_move_optional_move(input_types);
                 t.live()
             },
             is_deferred,
@@ -434,179 +363,143 @@ impl CfgAssembler {
     }
 
     #[inline]
-    pub unsafe fn current_block_is_complete(this: *const Self) -> bool {
-        rt::ok!(Block::is_complete((*this).current_block))
+    pub unsafe fn current_block_is_complete(&self) -> bool { rt::ok!(self.current_block.is_complete()) }
+
+    #[inline]
+    pub unsafe fn emit(&self, instruction: Ptr<Instruction>) {
+        rt::ok!(instruction.type_instruction(self.current_stack.p(), self.cfg.p()));
+        (*self.current_block).add(Ptr::to(&mut rt::scoped(Instruction::new_copy(instruction)).0));
     }
 
     #[inline]
-    pub unsafe fn emit(this: *mut Self, instruction: *mut Instruction) {
-        rt::ok!(Instruction::type_instruction(instruction, &raw mut (*this).current_stack, &raw mut (*this).cfg));
-        Block::add((*this).current_block, &mut rt::scoped(Instruction::new_copy(instruction)).0);
-    }
+    pub unsafe fn current_stack(&self) -> Ptr<Stack<Ptr<Type>>> { self.current_stack.p() }
 
     #[inline]
-    pub unsafe fn current_stack(this: *const Self) -> *const Stack<*const Type> { &raw const (*this).current_stack }
-
-    #[inline]
-    pub unsafe fn top_range(this: *const Self, slot_count: usize) -> StackRange {
-        Stack::<*const Type>::top_range(Self::current_stack(this), slot_count)
-    }
+    pub unsafe fn top_range(&self, slot_count: usize) -> StackRange { self.current_stack().top_range(slot_count) }
 }
 
 impl rt::Destroy for CfgAssembler {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CfgAssembler) { CfgAssembler::destroy(this) }
+    unsafe fn destroy(this: *mut CfgAssembler) { CfgAssembler::destroy(&*this) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CfgAssemblerScopedTemporaryBlock {
-    pub assembler: *mut CfgAssembler,
-    pub saved_stack: Stack<*const Type>,
-    pub saved_block: *mut Block,
+    pub assembler: Ptr<CfgAssembler>,
+    pub saved_stack: Stack<Ptr<Type>>,
+    pub saved_block: Ptr<Block>,
 }
 
 impl CfgAssemblerScopedTemporaryBlock {
     #[inline]
-    pub unsafe fn construct(this: *mut Self, assembler: *mut CfgAssembler, block: *mut Block) {
-        (*this).assembler = assembler;
-        (*this).saved_stack = Stack::new();
+    pub unsafe fn construct(&self, assembler: Ptr<CfgAssembler>, block: Ptr<Block>) {
+        self.m().assembler = assembler;
+        self.m().saved_stack = Stack::<Ptr<Type>>::new();
 
-        (*this).saved_block = block;
-        Stack::assign(&raw mut (*this).saved_stack, Block::input_types(block));
-        rt::dcheck!(!CfgAssembler::current_block_is_complete(assembler));
-        swap_mut(&raw mut (*this).saved_block, &raw mut (*assembler).current_block);
-        swap_mut_4(&raw mut (*this).saved_stack, &raw mut (*assembler).current_stack);
-        ControlFlowGraph::place_block(&raw mut (*assembler).cfg, block);
+        self.m().saved_block = block;
+        self.saved_stack.assign(block.input_types());
+        rt::dcheck!(!assembler.current_block_is_complete());
+        swap_mut(self.saved_block.p(), assembler.current_block.p());
+        swap(self.saved_stack.p(), assembler.current_stack.p());
+        assembler.cfg.place_block(block);
     }
 
     #[inline]
-    pub unsafe fn destroy(this: *mut Self) {
-        rt::dcheck!(CfgAssembler::current_block_is_complete((*this).assembler));
-        swap_mut(&raw mut (*this).saved_block, &raw mut (*(*this).assembler).current_block);
-        swap_mut_4(&raw mut (*this).saved_stack, &raw mut (*(*this).assembler).current_stack);
-        Stack::destroy(&raw mut (*this).saved_stack);
+    pub unsafe fn destroy(&self) {
+        rt::dcheck!(self.assembler.current_block_is_complete());
+        swap_mut(self.saved_block.p(), self.assembler.current_block.p());
+        swap(self.saved_stack.p(), self.assembler.current_stack.p());
+        self.saved_stack.destroy();
     }
 }
 
 impl rt::Destroy for CfgAssemblerScopedTemporaryBlock {
     #[inline(always)]
-    unsafe fn destroy(this: *mut CfgAssemblerScopedTemporaryBlock) { CfgAssemblerScopedTemporaryBlock::destroy(this) }
+    unsafe fn destroy(this: *mut CfgAssemblerScopedTemporaryBlock) { CfgAssemblerScopedTemporaryBlock::destroy(&*this) }
 }
 
 impl Block {
-    pub unsafe fn set_input_types(this: *mut Self, input_types: *const Stack<*const Type>) {
-        if !optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::to_bool(&raw const (*this).input_types) {
-            optional_2::assign_value_2(&raw mut (*this).input_types, input_types);
+    pub unsafe fn set_input_types(&self, input_types: Ptr<Stack<Ptr<Type>>>) {
+        if !self.input_types.to_bool() {
+            self.input_types.assign_value(input_types);
             return;
-        } else if Stack::<*const Type>::eq(
-            optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::deref_mut(&raw mut (*this).input_types),
-            input_types,
-        ) {
+        } else if (*self.input_types.deref_mut()).eq(input_types) {
             return;
         }
         // DCHECK_EQ(input_types.Size(), input_types->Size());
-        rt::scoped!(Stack<*const Type>, merged_types = Stack::<*const Type>::new());
+        rt::scoped!(Stack<Ptr<Type>>, merged_types = Stack::<Ptr<Type>>::new());
         let mut widened = false;
-        let mut c2_iterator: *const *const Type = Stack::begin(input_types);
-        let range: *mut Stack<*const Type> =
-            optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::deref_mut(&raw mut (*this).input_types);
-        for c1 in rt::values(Stack::<*const Type>::begin_mut(range), Stack::<*const Type>::end_mut(range)) {
-            let merged_type: *const Type = rt::ok!(TypeOracle::get_union_type_type(c1, *c2_iterator));
+        let mut c2_iterator: Ptr<Ptr<Type>> = input_types.begin();
+        let range: Ptr<Stack<Ptr<Type>>> = self.input_types.deref_mut();
+        for c1 in rt::values(range.begin_mut(), range.end_mut()) {
+            let merged_type: Ptr<Type> = rt::ok!(TypeOracle::get_union_type_type(c1, *c2_iterator));
             c2_iterator = c2_iterator.add(1);
-            if !Type::dyn_is_subtype_of(merged_type, c1) {
+            if !merged_type.dyn_is_subtype_of(c1) {
                 widened = true;
             }
-            Stack::<*const Type>::push(&raw mut merged_types, merged_type);
+            merged_types.push(merged_type);
         }
-        if Stack::size(&raw const merged_types)
-            == Stack::<*const Type>::size(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::arrow_mut_2(
-                &raw mut (*this).input_types,
-            ))
-        {
+        if merged_types.size() == self.input_types.arrow_mut_2().size() {
             if widened {
-                optional_2::assign_value_ref_2(&raw mut (*this).input_types, &raw mut merged_types);
-                rt::ok!(Self::retype(this));
+                self.input_types.assign_value(merged_types.p());
+                rt::ok!(self.retype());
             }
             return;
         }
         rt::local!(error, stringstream);
-        stringstream::construct(error);
+        error.construct();
         let _error = rt::guard(error);
         print_str(
-            (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-            c"incompatible types at branch:\n".as_ptr(),
+            error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+            c"incompatible types at branch:\n".p(),
         );
-        let mut i = Stack::<*const Type>::size(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::arrow_mut_2(
-            &raw mut (*this).input_types,
-        ))
-        .max(Stack::size(input_types))
-        .wrapping_sub(1) as isize;
+        let mut i = self.input_types.arrow_mut_2().size().max(input_types.size()).wrapping_sub(1) as isize;
         while i >= 0 {
-            let mut left: optional<*const Type> = optional::<*const Type>::new_2();
-            let mut right: optional<*const Type> = optional::<*const Type>::new_2();
-            if (i as usize) < Stack::size(input_types) {
-                left = optional::from_value_2(*Stack::peek(input_types, BottomOffset { offset: i as usize }));
+            let mut left: optional_2<Ptr<Type>> = optional_2::<Ptr<Type>>::new();
+            let mut right: optional_2<Ptr<Type>> = optional_2::<Ptr<Type>>::new();
+            if (i as usize) < input_types.size() {
+                left = optional_2::from_value_2(*input_types.peek(BottomOffset { offset: i as usize }));
             }
-            if (i as usize)
-                < Stack::<*const Type>::size(optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::arrow_mut_2(
-                    &raw mut (*this).input_types,
-                ))
-            {
-                right = optional::from_value_2(*Stack::<*const Type>::peek(
-                    optional_2::<Stack<*const Type>, OptionalMoveBaseTypePtr>::arrow_mut_2(
-                        &raw mut (*this).input_types,
-                    ),
-                    BottomOffset { offset: i as usize },
-                ));
+            if (i as usize) < self.input_types.arrow_mut_2().size() {
+                right =
+                    optional_2::from_value_2(*self.input_types.arrow_mut_2().peek(BottomOffset { offset: i as usize }));
             }
-            if left.to_bool()
-                && right.to_bool()
-                && *optional::deref_mut(&raw mut left) == *optional::deref_mut(&raw mut right)
-            {
+            if left.to_bool() && right.to_bool() && *left.deref_mut() == *right.deref_mut() {
                 print_str(
                     rt::ok!(print_type(
-                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        *optional::deref_mut(&raw mut left)
+                        error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        *left.deref_mut()
                     )),
-                    c"\n".as_ptr(),
+                    c"\n".p(),
                 );
             } else {
                 if left.to_bool() {
                     rt::ok!(print_type(
-                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        *optional::deref_mut(&raw mut left)
+                        error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        *left.deref_mut()
                     ));
                 } else {
-                    print_str(
-                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"/*missing*/".as_ptr(),
-                    );
+                    print_str(error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"/*missing*/".p());
                 }
-                print_str(
-                    (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                    c"   =>   ".as_ptr(),
-                );
+                print_str(error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"   =>   ".p());
                 if right.to_bool() {
                     rt::ok!(print_type(
-                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        *optional::deref_mut(&raw mut right)
+                        error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(),
+                        *right.deref_mut()
                     ));
                 } else {
-                    print_str(
-                        (error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream,
-                        c"/*missing*/".as_ptr(),
-                    );
+                    print_str(error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"/*missing*/".p());
                 }
-                print_str((error as *mut u8).add(offset_of!(stringstream, vptr_16)) as *mut ostream, c"\n".as_ptr());
+                print_str(error.cast::<u8>().add(offset_of!(stringstream, vptr_16)).cast(), c"\n".p());
             }
             i -= 1;
         }
         {
             rt::temp!(t, string);
             {
-                report_error_with_arg::<string, *mut string>({
-                    stringstream::str(t.p(), error);
+                report_error_with_arg::<string, string>({
+                    error.str(t.p());
                     t.live()
                 });
                 return rt::nothing();
@@ -616,106 +509,107 @@ impl Block {
 }
 
 impl CfgAssembler {
-    pub unsafe fn bind(this: *mut Self, block: *mut Block) {
+    pub unsafe fn bind(&self, block: Ptr<Block>) {
         // DCHECK(current_block->is_complete());
         // DCHECK(block->instructions().empty());
-        rt::dcheck!(Block::has_input_types(block));
-        (*this).current_block = block;
-        Stack::assign(&raw mut (*this).current_stack, Block::input_types(block));
-        ControlFlowGraph::place_block(&raw mut (*this).cfg, block);
+        rt::dcheck!(block.has_input_types());
+        self.m().current_block = block;
+        self.current_stack.assign(block.input_types());
+        self.cfg.place_block(block);
     }
 
-    pub unsafe fn goto(this: *mut Self, block: *mut Block) {
-        if Block::has_input_types(block) {
-            rt::ok!(Self::drop_to(this, Stack::<*const Type>::above_top(Block::input_types(block))));
+    pub unsafe fn goto(&self, block: Ptr<Block>) {
+        if block.has_input_types() {
+            rt::ok!(self.drop_to(block.input_types().above_top()));
         }
-        rt::ok!(Self::emit(this, &mut rt::scoped(Instruction::new(&mut rt::scoped(GotoInstruction::new(block)).0)).0));
+        rt::ok!(self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(&mut rt::scoped(GotoInstruction::new(block)).0))).0
+        )));
     }
 
     /// Goto block while keeping {preserved_slots} many slots on the top and
     /// deleting additional the slots below these to match the input type of the
     /// target block.
     /// Returns the StackRange of the preserved slots in the target block.
-    pub unsafe fn goto_with_preserved_slots(this: *mut Self, block: *mut Block, preserved_slots: usize) -> StackRange {
-        rt::dcheck!(Block::has_input_types(block));
+    pub unsafe fn goto_with_preserved_slots(&self, block: Ptr<Block>, preserved_slots: usize) -> StackRange {
+        rt::dcheck!(block.has_input_types());
         // DCHECK_GE(current_stack().Size(), block->input_types().Size());
-        rt::ok!(Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(
-                &mut rt::scoped(DeleteRangeInstruction::new(StackRange::new(
-                    Stack::<*const Type>::above_top(Block::input_types(block)).sub(preserved_slots),
-                    Stack::<*const Type>::above_top(Self::current_stack(this)).sub(preserved_slots)
+        rt::ok!(
+            self.emit(Ptr::to(
+                &mut rt::scoped(Instruction::new(Ptr::to(
+                    &mut rt::scoped(DeleteRangeInstruction::new(StackRange::new(
+                        block.input_types().above_top().sub(preserved_slots),
+                        self.current_stack().above_top().sub(preserved_slots)
+                    )))
+                    .0
                 )))
                 .0
             ))
-            .0
-        ));
-        let preserved_slot_range: StackRange = Self::top_range(this, preserved_slots);
-        rt::ok!(Self::emit(this, &mut rt::scoped(Instruction::new(&mut rt::scoped(GotoInstruction::new(block)).0)).0));
+        );
+        let preserved_slot_range: StackRange = self.top_range(preserved_slots);
+        rt::ok!(self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(&mut rt::scoped(GotoInstruction::new(block)).0))).0
+        )));
         preserved_slot_range
     }
 
     /// The condition must be of type bool and on the top of stack. It is removed
     /// from the stack before branching.
-    pub unsafe fn branch(this: *mut Self, if_true: *mut Block, if_false: *mut Block) {
-        rt::ok!(Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(&mut rt::scoped(BranchInstruction::new(if_true, if_false)).0)).0
-        ));
+    pub unsafe fn branch(&self, if_true: Ptr<Block>, if_false: Ptr<Block>) {
+        rt::ok!(self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(&mut rt::scoped(BranchInstruction::new(if_true, if_false)).0))).0
+        )));
     }
 
     /// Delete the specified range of slots, moving upper slots to fill the gap.
-    pub unsafe fn delete_range(this: *mut Self, range: StackRange) {
+    pub unsafe fn delete_range(&self, range: StackRange) {
         // DCHECK_LE(range.end(), current_stack.above_top());
         if range.size() == 0 {
             return;
         }
-        rt::ok!(Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(&mut rt::scoped(DeleteRangeInstruction::new(range)).0)).0
-        ));
+        rt::ok!(self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(&mut rt::scoped(DeleteRangeInstruction::new(range)).0))).0
+        )));
     }
 
-    pub unsafe fn drop_to(this: *mut Self, new_level: BottomOffset) {
-        rt::ok!(Self::delete_range(
-            this,
-            StackRange::new(new_level, Stack::<*const Type>::above_top(Self::current_stack(this)))
-        ));
+    pub unsafe fn drop_to(&self, new_level: BottomOffset) {
+        rt::ok!(self.delete_range(StackRange::new(new_level, self.current_stack().above_top())));
     }
 
-    pub unsafe fn peek(this: *mut Self, range: StackRange, mut type_: optional<*const Type>) -> StackRange {
+    pub unsafe fn peek(&self, range: StackRange, type_: optional_2<Ptr<Type>>) -> StackRange {
         rt::scoped!(TypeVector, lowered_types = TypeVector::new());
         if type_.to_bool() {
             {
                 rt::temp!(t, TypeVector);
-                TypeVector::assign_move_move_2(&raw mut lowered_types, {
-                    rt::ok!(lower_type(t.p(), *optional::deref_mut(&raw mut type_)));
+                lowered_types.assign_move_move_2({
+                    rt::ok!(lower_type(t.p(), *type_.deref_mut()));
                     t.live()
                 });
             }
             // DCHECK_EQ(lowered_types.size(), range.Size());
         }
         for i in 0..range.size() {
-            rt::ok!(Self::emit(
-                this,
-                &mut rt::scoped(Instruction::new(
-                    &mut rt::scoped(PeekInstruction::new(
-                        range.begin().add(i),
-                        if type_.to_bool() {
-                            optional::from_value_ref(*TypeVector::index_mut(&raw mut lowered_types, i))
-                        } else {
-                            optional::<*const Type>::new_2()
-                        }
-                    ))
+            rt::ok!(
+                self.emit(Ptr::to(
+                    &mut rt::scoped(Instruction::new(Ptr::to(
+                        &mut rt::scoped(PeekInstruction::new(
+                            range.begin().add(i),
+                            if type_.to_bool() {
+                                optional_2::from_value_2(*lowered_types.index_mut(i))
+                            } else {
+                                optional_2::<Ptr<Type>>::new()
+                            }
+                        ))
+                        .0
+                    )))
                     .0
                 ))
-                .0
-            ));
+            );
         }
-        Self::top_range(this, range.size())
+        self.top_range(range.size())
     }
 
-    pub unsafe fn poke(this: *mut Self, destination: StackRange, origin: StackRange, mut type_: optional<*const Type>) {
+    pub unsafe fn poke(&self, destination: StackRange, origin: StackRange, type_: optional_2<Ptr<Type>>) {
         rt::dcheck!(destination.size() == origin.size());
         // DCHECK_LE(destination.end(), origin.begin());
         // DCHECK_EQ(origin.end(), current_stack().above_top());
@@ -723,8 +617,8 @@ impl CfgAssembler {
         if type_.to_bool() {
             {
                 rt::temp!(t, TypeVector);
-                TypeVector::assign_move_move_2(&raw mut lowered_types, {
-                    rt::ok!(lower_type(t.p(), *optional::deref_mut(&raw mut type_)));
+                lowered_types.assign_move_move_2({
+                    rt::ok!(lower_type(t.p(), *type_.deref_mut()));
                     t.live()
                 });
             }
@@ -732,218 +626,190 @@ impl CfgAssembler {
         }
         let mut i = origin.size().wrapping_sub(1) as isize;
         while i >= 0 {
-            rt::ok!(Self::emit(
-                this,
-                &mut rt::scoped(Instruction::new(
-                    &mut rt::scoped(PokeInstruction::new(
-                        destination.begin().add(i as usize),
-                        if type_.to_bool() {
-                            optional::from_value_ref(*TypeVector::index_mut(&raw mut lowered_types, i as usize))
-                        } else {
-                            optional::<*const Type>::new_2()
-                        }
-                    ))
+            rt::ok!(
+                self.emit(Ptr::to(
+                    &mut rt::scoped(Instruction::new(Ptr::to(
+                        &mut rt::scoped(PokeInstruction::new(
+                            destination.begin().add(i as usize),
+                            if type_.to_bool() {
+                                optional_2::from_value_2(*lowered_types.index_mut(i as usize))
+                            } else {
+                                optional_2::<Ptr<Type>>::new()
+                            }
+                        ))
+                        .0
+                    )))
                     .0
                 ))
-                .0
-            ));
+            );
             i -= 1;
         }
     }
 
-    pub unsafe fn print(this: *mut Self, s: *mut string) {
-        Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(
-                &mut rt::scoped(PrintErrorInstruction::new(&mut rt::scoped(string::new_move(s)).0)).0,
-            ))
+    pub unsafe fn print(&self, s: Ptr<string>) {
+        self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(
+                &mut rt::scoped(PrintErrorInstruction::new(Ptr::to(&mut rt::scoped(string::new_move(s)).0))).0,
+            )))
             .0,
-        );
+        ));
     }
 
-    pub unsafe fn assertion_failure(this: *mut Self, message: *mut string) {
-        Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(
+    pub unsafe fn assertion_failure(&self, message: Ptr<string>) {
+        self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(
                 &mut rt::scoped(AbortInstruction::new(
                     AbortInstructionKind::AssertionFailure,
-                    &mut rt::scoped(string::new_move(message)).0,
+                    Ptr::to(&mut rt::scoped(string::new_move(message)).0),
                 ))
                 .0,
-            ))
+            )))
             .0,
-        );
+        ));
     }
 
-    pub unsafe fn unreachable(this: *mut Self) {
-        Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(
+    pub unsafe fn unreachable(&self) {
+        self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(
                 &mut rt::scoped(AbortInstruction::new(
                     AbortInstructionKind::Unreachable,
-                    &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0,
+                    ),
                 ))
                 .0,
-            ))
+            )))
             .0,
-        );
+        ));
     }
 
-    pub unsafe fn debug_break(this: *mut Self) {
-        Self::emit(
-            this,
-            &mut rt::scoped(Instruction::new(
+    pub unsafe fn debug_break(&self) {
+        self.emit(Ptr::to(
+            &mut rt::scoped(Instruction::new(Ptr::to(
                 &mut rt::scoped(AbortInstruction::new(
                     AbortInstructionKind::DebugBreak,
-                    &mut rt::scoped(string::with_value(rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>))).0,
+                    Ptr::to(
+                        &mut rt::scoped(string::with_value(Ptr::new(rt::EMPTY.as_ptr()), rt::zeroed!(allocator<i8>))).0,
+                    ),
                 ))
                 .0,
-            ))
+            )))
             .0,
-        );
+        ));
     }
 }
 
-pub unsafe fn count_block_predecessors(ret: *mut vector<usize, allocator<usize>>, cfg: *const ControlFlowGraph) {
-    *ret = vector::<usize, allocator<usize>>::with_n_and_value_usize(ControlFlowGraph::number_of_block_ids(cfg), &0);
+pub unsafe fn count_block_predecessors(ret: Ptr<vector<usize, allocator<usize>>>, cfg: Ptr<ControlFlowGraph>) {
+    *ret.m() = vector::<usize, allocator<usize>>::with_n_and_value_usize(cfg.number_of_block_ids(), Ptr::to(&mut 0));
     let _count = rt::guard(ret);
-    *vector::index_mut(ret, Block::id(ControlFlowGraph::start(cfg))) = 1;
-    let range: *const vector<*mut Block, allocator<*mut Block>> = ControlFlowGraph::blocks(cfg);
-    let mut begin: __wrap_iter<*const *mut Block> = vector::begin(range);
-    let end: __wrap_iter<*const *mut Block> = vector::end(range);
-    while !eq_wrap_iter_wrap_iter(begin, end) {
+    *ret.index_mut(cfg.start().id()).m() = 1;
+    let range: Ptr<vector<Ptr<Block>, allocator<Ptr<Block>>>> = cfg.blocks();
+    let begin: __wrap_iter<Ptr<Ptr<Block>>> = range.begin();
+    let end: __wrap_iter<Ptr<Ptr<Block>>> = range.end();
+    while !eq_wrap_iter(begin, end) {
         {
-            let block = *begin.deref() as *const Block;
+            let block = *begin.deref();
             rt::scoped!(
-                vector<*mut Block, allocator<*mut Block>>,
-                successors = vector::<*mut Block, allocator<*mut Block>>::new()
+                vector<Ptr<Block>, allocator<Ptr<Block>>>,
+                successors = vector::<Ptr<Block>, allocator<Ptr<Block>>>::new()
             );
-            let range_2: *const vector<Instruction, allocator<Instruction>> = Block::instructions(block);
-            for instruction in rt::each(vector::begin(range_2).__i, vector::end(range_2).__i) {
-                InstructionBase::dyn_append_successor_blocks(Instruction::arrow(instruction), &raw mut successors);
+            let range_2: Ptr<vector<Instruction, allocator<Instruction>>> = block.instructions();
+            for instruction in rt::each(range_2.begin().__i, range_2.end().__i) {
+                instruction.arrow().dyn_append_successor_blocks(successors.p());
             }
-            for successor in
-                rt::values(vector::begin_mut(&raw mut successors).__i, vector::end_mut(&raw mut successors).__i)
-            {
+            for successor in rt::values(successors.begin_mut().__i, successors.end_mut().__i) {
                 // DCHECK_LT(successor->id(), count.size());
-                let p = vector::index_mut(ret, Block::id(successor));
-                *p = (*p).wrapping_add(1);
+                let p = ret.index_mut(successor.id());
+                *p.m() = (*p).wrapping_add(1);
             }
         }
-        __wrap_iter::<*const *mut Block>::inc(&raw mut begin);
+        begin.inc();
     }
     core::mem::forget(_count);
 }
 
 impl CfgAssembler {
-    pub unsafe fn optimize_cfg(this: *mut Self) {
+    pub unsafe fn optimize_cfg(&self) {
         rt::local!(predecessor_count, vector<usize, allocator<usize>>);
-        count_block_predecessors(predecessor_count, &raw const (*this).cfg);
+        count_block_predecessors(predecessor_count, self.cfg.p());
         let _predecessor_count = rt::guard(predecessor_count);
-        let range: *const vector<*mut Block, allocator<*mut Block>> = ControlFlowGraph::blocks(&raw const (*this).cfg);
-        for block in rt::values(vector::begin(range).__i, vector::end(range).__i) {
-            if ControlFlowGraph::end(&raw const (*this).cfg).to_bool()
-                && *optional::<*mut Block>::deref_move(&mut ControlFlowGraph::end(&raw const (*this).cfg)) == block
-            {
+        let range: Ptr<vector<Ptr<Block>, allocator<Ptr<Block>>>> = self.cfg.blocks();
+        for block in rt::values(range.begin().__i, range.end().__i) {
+            if self.cfg.end().to_bool() && *(*Ptr::to(&mut self.cfg.end())).deref_move() == block {
                 continue;
             }
-            if *vector::index_mut(predecessor_count, Block::id(block)) == 0 {
+            if *predecessor_count.index_mut(block.id()) == 0 {
                 continue;
             }
-            while !vector::<Instruction, allocator<Instruction>>::empty(Block::instructions_mut(block)) {
-                let instruction =
-                    vector::<Instruction, allocator<Instruction>>::back_mut_instruction(Block::instructions_mut(block))
-                        as *const Instruction;
-                if !Instruction::is(instruction) {
+            while !block.instructions_mut().empty() {
+                let instruction: Ptr<Instruction> = block.instructions_mut().back_mut();
+                if !instruction.is() {
                     break;
                 }
-                let destination = (*Instruction::cast::<GotoInstruction>(instruction)).destination;
+                let destination = (*instruction).cast::<GotoInstruction>().destination;
                 if destination == block {
                     break;
                 }
-                if ControlFlowGraph::end(&raw const (*this).cfg).to_bool()
-                    && *optional::<*mut Block>::deref_move(&mut ControlFlowGraph::end(&raw const (*this).cfg))
-                        == destination
-                {
+                if self.cfg.end().to_bool() && *(*Ptr::to(&mut self.cfg.end())).deref_move() == destination {
                     break;
                 }
                 // DCHECK_GT(predecessor_count[destination->id()], 0);
-                if *vector::index_mut(predecessor_count, Block::id(destination)) != 1 {
+                if *predecessor_count.index_mut(destination.id()) != 1 {
                     break;
                 }
                 // DCHECK_GT(destination->instructions().size(), 0);
-                vector::<Instruction, allocator<Instruction>>::pop_back_2(Block::instructions_mut(block));
-                vector::<Instruction, allocator<Instruction>>::insert_copy_with_last_ptr::<
-                    __wrap_iter<*mut Instruction>,
-                    _,
-                    __unwrap_iter_impl<__wrap_iter<*mut Instruction>>,
-                    _,
-                >(
-                    Block::instructions_mut(block),
-                    __wrap_iter::<*const Instruction>::from_ptr(
-                        vector::<Instruction, allocator<Instruction>>::end_mut(Block::instructions_mut(block)),
-                    ),
-                    vector::<Instruction, allocator<Instruction>>::begin_mut(Block::instructions_mut(destination)),
-                    vector::<Instruction, allocator<Instruction>>::end_mut(Block::instructions_mut(destination)),
+                block.instructions_mut().pop_back_2();
+                block.instructions_mut().insert_copy_with_last_wrap_iter_ptr_3(
+                    __wrap_iter::<Ptr<Instruction>>::from_ptr(block.instructions_mut().end_mut()),
+                    destination.instructions_mut().begin_mut(),
+                    destination.instructions_mut().end_mut(),
                 );
-                let p = vector::index_mut(predecessor_count, Block::id(destination));
-                *p = (*p).wrapping_sub(1);
+                let p = predecessor_count.index_mut(destination.id());
+                *p.m() = (*p).wrapping_sub(1);
                 // DCHECK_EQ(predecessor_count[destination->id()], 0);
             }
         }
-        ControlFlowGraph::unplace_block_if(&raw mut (*this).cfg, &mut OptimizeCfgClosure { predecessor_count });
+        self.cfg.unplace_block_if(Ptr::to(&mut OptimizeCfgClosure { predecessor_count }));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OptimizeCfgClosure {
-    pub predecessor_count: *mut vector<usize, allocator<usize>>,
+    pub predecessor_count: Ptr<vector<usize, allocator<usize>>>,
 }
 
 impl OptimizeCfgClosure {
     #[inline]
-    pub unsafe fn call(this: *const Self, b: *mut Block) -> bool {
-        *vector::index_mut((*this).predecessor_count, Block::id(b)) == 0
-    }
+    pub unsafe fn call(&self, b: Ptr<Block>) -> bool { *self.predecessor_count.index_mut(b.id()) == 0 }
 }
 
-rt::forward!(OptimizeCfgClosure as CallWithSeed<*mut Block, bool, 0, 0>: call(this: *const Self, b: *mut Block) -> bool = Self::call);
-
 impl CfgAssembler {
-    pub unsafe fn compute_input_definitions(this: *mut Self) {
+    pub unsafe fn compute_input_definitions(&self) {
         rt::scoped!(Worklist, worklist = Worklist::new());
         // Setup start block.
         rt::scoped!(Stack<DefinitionLocation>, parameter_defs = Stack::<DefinitionLocation>::new());
         let mut i: usize = 0;
-        while i < ControlFlowGraph::parameter_count(&raw const (*this).cfg) {
-            Stack::<DefinitionLocation>::push(&raw mut parameter_defs, DefinitionLocation::parameter(i));
+        while i < self.cfg.parameter_count() {
+            parameter_defs.push(DefinitionLocation::parameter(i));
             i += 1;
         }
-        Block::merge_input_definitions(
-            ControlFlowGraph::start(&raw const (*this).cfg),
-            &raw const parameter_defs,
-            &raw mut worklist,
-        );
+        self.cfg.start().merge_input_definitions(parameter_defs.p(), worklist.p());
         // Run fixpoint algorithm.
-        while !Worklist::is_empty(&raw const worklist) {
-            let block: *mut Block = Worklist::dequeue(&raw mut worklist);
+        while !worklist.is_empty() {
+            let block: Ptr<Block> = worklist.dequeue();
             rt::scoped!(
                 Stack<DefinitionLocation>,
-                definitions = Stack::<DefinitionLocation>::new_copy(Block::input_definitions(block))
+                definitions = Stack::<DefinitionLocation>::new_copy(block.input_definitions())
             );
             // Propagate through block's instructions.
-            let range: *mut vector<Instruction, allocator<Instruction>> = Block::instructions_mut(block);
-            for instruction in rt::each(vector::begin_mut(range).__i, vector::end_mut(range).__i) {
-                rt::ok!(Instruction::recompute_definition_locations(
-                    instruction,
-                    &raw mut definitions,
-                    &raw mut worklist
-                ));
+            let range: Ptr<vector<Instruction, allocator<Instruction>>> = block.instructions_mut();
+            for instruction in rt::each(range.begin_mut().__i, range.end_mut().__i) {
+                rt::ok!(instruction.recompute_definition_locations(definitions.p(), worklist.p()));
             }
         }
-        let range: *const vector<*mut Block, allocator<*mut Block>> = ControlFlowGraph::blocks(&raw const (*this).cfg);
+        let range: Ptr<vector<Ptr<Block>, allocator<Ptr<Block>>>> = self.cfg.blocks();
         // DCHECK_IMPLIES(!block->is_dead(), block->input_definitions().Size() == block->input_types().Size());
-        for block in rt::values(vector::begin(range).__i, vector::end(range).__i) {}
+        for block in rt::values(range.begin().__i, range.end().__i) {}
     }
 }

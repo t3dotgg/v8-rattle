@@ -7,6 +7,8 @@
 // What libv8.so has in another form than src/objects/synthetic_module.rs, or alone.
 
 use super::*;
+use crate::include::v8_local_handle::MaybeLocal;
+use crate::include::v8_promise::Promise;
 
 impl SyntheticModule {
     /// Implements Synthetic Module Record's Evaluate concrete method:
@@ -20,42 +22,35 @@ impl SyntheticModule {
     /// TODO(https://crbug.com/545375591): Remove DISABLE_CFI_ICALL once the
     /// deprecated overload is gone.
     pub unsafe fn evaluate(
-        isolate: *mut Isolate,
+        isolate: Ptr<Isolate>,
         module: DirectHandle<InState<Self, { ModuleStatus::Linked as i32 }>>,
     ) -> MaybeDirectHandle<JSPromise> {
         // Module::evaluate returns the top-level capability of an already evaluated
         // or errored synthetic module.
         let evaluating = Module::transition_status_synthetic_module::<{ ModuleStatus::Evaluating as i32 }, _>(module);
-        let evaluation_steps = function_cast(Foreign::foreign_address::<{ SYNTHETIC_MODULE_TAG }>(
-            Self::evaluation_steps(evaluating.arrow().arrow().arrow() as *const Self).arrow(),
-        ));
+        let evaluation_steps =
+            function_cast(evaluating.evaluation_steps().foreign_address::<{ SYNTHETIC_MODULE_TAG }>());
         // Deliberately received as a v8::Local<v8::Value>: the deprecated callback
         // signature only promises a Promise, it doesn't guarantee one.
         let mut result = Local::<Value>::new();
-        if !MaybeLocal::<Promise>::to_local_2(
-            &rt::same_bytes::<_, MaybeLocal<Promise>>(rt::known(evaluation_steps)(
-                rt::same_bytes(Utils::to_local::<_, Context>(Isolate::native_context(isolate))),
-                rt::same_bytes(Utils::to_local_module(DirectHandle::<Module>::from_direct_handle_synthetic_module(
-                    evaluating,
-                ))),
-            )),
-            &raw mut result,
-        ) {
-            Module::record_error(
-                isolate,
+        if !rt::same_bytes::<_, MaybeLocal<Promise>>(rt::known(evaluation_steps)(
+            rt::same_bytes(Utils::to_local::<NativeContext, _, Context>(isolate.native_context())),
+            rt::same_bytes(Utils::to_local_module(<DirectHandle<Module>>::from_direct_handle_synthetic_module(
                 evaluating,
-                direct_handle_tagged::<Object, TaggedObject>(Isolate::exception(isolate), isolate),
-            );
+            ))),
+        ))
+        .to_local_2(result.p())
+        {
+            Module::record_error(isolate, evaluating, direct_handle_tagged(isolate.exception(), isolate));
             return MaybeDirectHandle::new();
         }
-        let result_from_callback = Utils::open_direct_handle_data(Local::deref(&raw const result) as *const Data);
+        let result_from_callback = Utils::open_direct_handle_data(result.deref().cast());
         check!(is_js_promise(result_from_callback.deref_object()), c"IsJSPromise(*result_from_callback)");
         let capability = cast::<JSPromise, Object, _, DirectHandle<JSPromise>>(result_from_callback);
         // The API contract is that the evaluation steps return a resolved promise on
         // success; the module's capability must settle with its status.
         let evaluated = Module::transition_status_synthetic_module::<{ ModuleStatus::Evaluated as i32 }, _>(evaluating);
-        Module::set_top_level_capability(
-            evaluated.arrow().arrow().arrow() as *mut Module,
+        evaluated.set_top_level_capability(
             TaggedUnion::from_tagged(capability.deref()),
             WriteBarrierMode::UPDATE_WRITE_BARRIER,
         );

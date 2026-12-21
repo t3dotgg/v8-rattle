@@ -4,471 +4,467 @@
 //
 // From src/maglev/maglev-deopt-frame-visitor.h
 
-use std::ptr;
 use crate::src::interpreter::bytecode_register::Register;
-use crate::src::maglev::maglev_interpreter_frame_state::CompactInterpreterFrameState;
 use crate::src::maglev::maglev_ir::{
-    BuiltinContinuationDeoptFrame, ConstructInvokeStubDeoptFrame, DeoptFrame, DeoptInfo, EagerDeoptInfo,
-    ForEachSlotIterationMode, FrameType, InlinedAllocation, InlinedArgumentsDeoptFrame, InterpretedDeoptFrame,
-    LazyDeoptInfo, NodeBase, ValueNode, VirtualObject, VirtualObjectList,
+    DeoptFrame, DeoptInfo, EagerDeoptInfo, ForEachSlotIterationMode, FrameType, InlinedAllocation, LazyDeoptInfo,
+    NodeBase, ValueNode, VirtualObject, VirtualObjectAncestors, VirtualObjectList,
 };
-use crate::src::maglev::maglev_loop_peeler::ForEachInput;
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptInfoVisitor<DeoptInfoT> {
-    pub deopt_info: *const DeoptInfoT,
+    pub deopt_info: Ptr<DeoptInfoT>,
     pub virtual_objects: VirtualObjectList,
 }
 
 impl DeoptInfoVisitor<EagerDeoptInfo> {
     #[inline]
-    pub unsafe fn for_eager_const(deopt_info: *const EagerDeoptInfo, f: impl Fn(*mut ValueNode) + Copy) {
-        let mut visitor = Self::new_2(deopt_info);
-        Self::visit_2(&raw mut visitor, DeoptInfo::top_frame(deopt_info as *const DeoptInfo), f);
+    pub unsafe fn for_eager_const(deopt_info: Ptr<EagerDeoptInfo>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let visitor = Self::new_2(deopt_info);
+        visitor.visit_2(deopt_info.top_frame(), f);
+        visitor.visit_own_objects(f);
     }
 
     #[inline]
-    pub unsafe fn for_eager_2(deopt_info: *mut EagerDeoptInfo, f: impl Fn(*mut ValueNode) + Copy) {
-        let mut visitor = Self::new(deopt_info);
-        Self::visit_ref(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
+    pub unsafe fn for_eager_2(deopt_info: Ptr<EagerDeoptInfo>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let visitor = Self::new(deopt_info);
+        visitor.visit_ref(deopt_info.top_frame_mut(), f);
+        visitor.visit_own_objects_2(f);
     }
 
     #[inline]
-    pub unsafe fn for_eager<T: Copy>(deopt_info: *mut EagerDeoptInfo, f: impl Fn(*mut T) + Copy)
+    pub unsafe fn for_eager<T: Copy>(deopt_info: Ptr<EagerDeoptInfo>, f: impl Fn(Ptr<T>) + Copy)
     where
         Self: VisitSingleFrame<T>,
+        VirtualObject: ForEachNestedRuntimeInput<T>,
     {
-        let mut visitor = Self::new(deopt_info);
-        Self::visit::<T>(&raw mut visitor, DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo), f);
+        let visitor = Self::new(deopt_info);
+        visitor.visit::<T>(deopt_info.top_frame_mut(), f);
+        visitor.visit_own_objects(f);
     }
 }
 
 impl DeoptInfoVisitor<LazyDeoptInfo> {
     #[inline]
-    pub unsafe fn for_lazy_const(deopt_info: *const LazyDeoptInfo, f: impl Fn(*mut ValueNode) + Copy) {
-        let mut visitor = Self::new_2(deopt_info);
-        if !DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *const DeoptInfo)).is_null() {
-            Self::visit_2(
-                &raw mut visitor,
-                DeoptFrame::parent(DeoptInfo::top_frame(deopt_info as *const DeoptInfo)),
-                f,
-            );
+    pub unsafe fn for_lazy_const(deopt_info: Ptr<LazyDeoptInfo>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let visitor = Self::new_2(deopt_info);
+        if !deopt_info.top_frame().parent().is_null() {
+            visitor.visit_2(deopt_info.top_frame().parent(), f);
         }
-        Self::visit_single_frame(&raw mut visitor, DeoptInfo::top_frame(deopt_info as *const DeoptInfo), f);
+        visitor.visit_single_frame(deopt_info.top_frame(), f);
+        visitor.visit_own_objects(f);
     }
 
     #[inline]
-    pub unsafe fn for_lazy_2(deopt_info: *mut LazyDeoptInfo, f: impl Fn(*mut ValueNode) + Copy) {
-        let mut visitor = Self::new(deopt_info);
-        if !DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::visit_ref(
-                &raw mut visitor,
-                DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)),
-                f,
-            );
+    pub unsafe fn for_lazy_2(deopt_info: Ptr<LazyDeoptInfo>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let visitor = Self::new(deopt_info);
+        if !deopt_info.top_frame_mut().parent_mut().is_null() {
+            visitor.visit_ref(deopt_info.top_frame_mut().parent_mut(), f);
         }
-        Self::visit_single_frame_deopt_frame(
-            &raw mut visitor,
-            DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo),
-            f,
-        );
+        visitor.visit_single_frame_deopt_frame(deopt_info.top_frame_mut(), f);
+        visitor.visit_own_objects_2(f);
     }
 
     #[inline]
-    pub unsafe fn for_lazy<T: Copy>(deopt_info: *mut LazyDeoptInfo, f: impl Fn(*mut T) + Copy)
+    pub unsafe fn for_lazy<T: Copy>(deopt_info: Ptr<LazyDeoptInfo>, f: impl Fn(Ptr<T>) + Copy)
     where
         Self: VisitSingleFrame<T>,
+        VirtualObject: ForEachNestedRuntimeInput<T>,
     {
-        let mut visitor = Self::new(deopt_info);
-        if !DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)).is_null() {
-            Self::visit::<T>(
-                &raw mut visitor,
-                DeoptFrame::parent_mut(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)),
-                f,
-            );
+        let visitor = Self::new(deopt_info);
+        if !deopt_info.top_frame_mut().parent_mut().is_null() {
+            visitor.visit::<T>(deopt_info.top_frame_mut().parent_mut(), f);
         }
-        <Self as VisitSingleFrame<T>>::visit_single_frame(
-            &raw mut visitor,
-            DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo),
-            f,
-        );
+        <Self as VisitSingleFrame<T>>::visit_single_frame(&visitor, deopt_info.top_frame_mut(), f);
+        visitor.visit_own_objects(f);
     }
 }
 
 impl<DeoptInfoT: Copy> DeoptInfoVisitor<DeoptInfoT> {
     #[inline]
-    pub unsafe fn new_2(deopt_info: *const DeoptInfoT) -> Self {
-        Self {
-            deopt_info,
-            virtual_objects: DeoptFrame::get_virtual_objects(DeoptInfo::top_frame(deopt_info as *const DeoptInfo)),
-        }
+    pub unsafe fn new_2(deopt_info: Ptr<DeoptInfoT>) -> Self {
+        Self { deopt_info, virtual_objects: deopt_info.cast::<DeoptInfo>().top_frame().get_virtual_objects() }
     }
 
     #[inline]
-    pub unsafe fn new(deopt_info: *mut DeoptInfoT) -> Self {
-        Self {
-            deopt_info: deopt_info,
-            virtual_objects: DeoptFrame::get_virtual_objects(DeoptInfo::top_frame_mut(deopt_info as *mut DeoptInfo)),
-        }
+    pub unsafe fn new(deopt_info: Ptr<DeoptInfoT>) -> Self {
+        Self { deopt_info, virtual_objects: deopt_info.cast::<DeoptInfo>().top_frame_mut().get_virtual_objects() }
     }
 
     #[inline]
-    pub unsafe fn visit_2(this: *mut Self, frame: *const DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
-        if !DeoptFrame::parent(frame).is_null() {
-            Self::visit_2(this, DeoptFrame::parent(frame), f);
+    pub unsafe fn visit_2(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        if !frame.parent().is_null() {
+            self.visit_2(frame.parent(), f);
         }
-        Self::visit_single_frame(this, frame, f);
+        self.visit_single_frame(frame, f);
     }
 
     #[inline]
-    pub unsafe fn visit_ref(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
-        if !DeoptFrame::parent_mut(frame).is_null() {
-            Self::visit_ref(this, DeoptFrame::parent_mut(frame), f);
+    pub unsafe fn visit_ref(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        if !frame.parent_mut().is_null() {
+            self.visit_ref(frame.parent_mut(), f);
         }
-        Self::visit_single_frame_deopt_frame(this, frame, f);
+        self.visit_single_frame_deopt_frame(frame, f);
     }
 
     #[inline]
-    pub unsafe fn visit<T: Copy>(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut T) + Copy)
+    pub unsafe fn visit<T: Copy>(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<T>) + Copy)
     where
         Self: VisitSingleFrame<T>,
     {
-        if !DeoptFrame::parent_mut(frame).is_null() {
-            Self::visit::<T>(this, DeoptFrame::parent_mut(frame), f);
+        if !frame.parent_mut().is_null() {
+            self.visit::<T>(frame.parent_mut(), f);
         }
-        <Self as VisitSingleFrame<T>>::visit_single_frame(this, frame, f);
+        <Self as VisitSingleFrame<T>>::visit_single_frame(self, frame, f);
+    }
+
+    /// Visits the objects that belong to these frames alone, each of them once.
+    #[inline]
+    pub unsafe fn visit_own_objects<T: Copy>(&self, f: impl Fn(Ptr<T>) + Copy)
+    where
+        VirtualObject: ForEachNestedRuntimeInput<T>,
+    {
+        let begin = self.virtual_objects.begin();
+        let end = self.virtual_objects.end();
+        while begin.ne(end) {
+            let object = *begin.deref();
+            if !object.belongs_to_one_frame() {
+                return;
+            }
+            <VirtualObject as ForEachNestedRuntimeInput<T>>::for_each_nested_runtime_input(
+                &object,
+                self.virtual_objects,
+                f,
+                ForEachSlotIterationMode::ForDeopt,
+                Ptr::null(),
+            );
+            begin.inc();
+        }
     }
 
     #[inline]
-    pub unsafe fn visit_single_frame(this: *mut Self, frame: *const DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
-        let updated_f = move |mut node: *mut ValueNode| {
-            // DCHECK(!node->template Is<VirtualObject>());
-            node = ValueNode::unwrap(node);
-            let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-                &raw mut (*node).base.base,
+    pub unsafe fn visit_own_objects_2(&self, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let begin = self.virtual_objects.begin();
+        let end = self.virtual_objects.end();
+        while begin.ne(end) {
+            let object = *begin.deref();
+            if !object.belongs_to_one_frame() {
+                return;
+            }
+            object.for_each_nested_runtime_input_mut_2(
+                self.virtual_objects,
+                f,
+                ForEachSlotIterationMode::ForDeopt,
+                Ptr::null(),
             );
+            begin.inc();
+        }
+    }
+
+    #[inline]
+    pub unsafe fn visit_single_frame(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let updated_f = move |mut node: Ptr<ValueNode>| {
+            // DCHECK(!node->template Is<VirtualObject>());
+            node = node.unwrap();
+            let alloc_ = node.try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>();
             if !alloc_.is_null() {
-                let vobject = VirtualObjectList::find_allocated_with(&raw const (*this).virtual_objects, alloc_);
-                if !vobject.is_null()
-                    && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
-                {
-                    VirtualObject::for_each_nested_runtime_input_mut(
-                        vobject,
-                        (*this).virtual_objects,
+                let vobject = self.virtual_objects.find_allocated_with(alloc_);
+                if !vobject.is_null() && (!alloc_.has_been_analysed() || alloc_.has_been_elided()) {
+                    // visit_own_objects comes to it.
+                    if vobject.belongs_to_one_frame() {
+                        return;
+                    }
+                    vobject.for_each_nested_runtime_input_mut(
+                        self.virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        ptr::null(),
+                        Ptr::null(),
                     );
                     return;
                 }
             }
             f(node);
         };
-        match DeoptFrame::type_(frame) {
+        match frame.type_() {
             FrameType::InterpretedFrame => {
-                updated_f(InterpretedDeoptFrame::closure(DeoptFrame::as_interpreted(frame)));
-                CompactInterpreterFrameState::for_each_value_3(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted(frame)),
-                    move |node: *mut ValueNode, reg: Register| {
+                updated_f(frame.as_interpreted().closure());
+                frame.as_interpreted().frame_state().for_each_value_3(
+                    frame.as_interpreted().unit(),
+                    move |node: Ptr<ValueNode>, reg: Register| {
                         updated_f(node);
                     },
                 );
             }
             FrameType::InlinedArgumentsFrame => {
                 // The inlined arguments frame can never be the top frame.
-                updated_f(InlinedArgumentsDeoptFrame::closure(DeoptFrame::as_inlined_arguments(frame)));
-                let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments(frame));
+                updated_f(frame.as_inlined_arguments().closure());
+                let range = frame.as_inlined_arguments().arguments();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(*node);
                 }
             }
             FrameType::ConstructInvokeStubFrame => {
-                updated_f(ConstructInvokeStubDeoptFrame::receiver(DeoptFrame::as_construct_stub(frame)));
-                updated_f(ConstructInvokeStubDeoptFrame::context(DeoptFrame::as_construct_stub(frame)));
+                updated_f(frame.as_construct_stub().receiver());
+                updated_f(frame.as_construct_stub().context());
             }
             FrameType::BuiltinContinuationFrame => {
-                let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation(frame));
+                let range = frame.as_builtin_continuation().parameters();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(*node);
                 }
-                updated_f(BuiltinContinuationDeoptFrame::context(DeoptFrame::as_builtin_continuation(frame)));
+                updated_f(frame.as_builtin_continuation().context());
             }
         }
     }
 
     #[inline]
-    pub unsafe fn visit_single_frame_deopt_frame(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: impl Fn(*mut ValueNode) + Copy,
-    ) {
-        let updated_f = move |node: *mut *mut ValueNode| {
+    pub unsafe fn visit_single_frame_deopt_frame(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let updated_f = move |node: Ptr<Ptr<ValueNode>>| {
             // DCHECK(!node->template Is<VirtualObject>());
-            *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*this).virtual_objects);
-            let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-                &raw mut (**node).base.base,
-            );
+            *node.m() = (*node).unwrap_and_update_use_count_for_deopt(self.virtual_objects.p());
+            let alloc_ = (*node).try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>();
             if !alloc_.is_null() {
-                let vobject = VirtualObjectList::find_allocated_with(&raw const (*this).virtual_objects, alloc_);
-                if !vobject.is_null()
-                    && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
-                {
-                    VirtualObject::for_each_nested_runtime_input_mut_2(
-                        vobject,
-                        (*this).virtual_objects,
+                let vobject = self.virtual_objects.find_allocated_with(alloc_);
+                if !vobject.is_null() && (!alloc_.has_been_analysed() || alloc_.has_been_elided()) {
+                    // visit_own_objects comes to it.
+                    if vobject.belongs_to_one_frame() {
+                        return;
+                    }
+                    vobject.for_each_nested_runtime_input_mut_2(
+                        self.virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        ptr::null(),
+                        Ptr::null(),
                     );
                 }
             }
         };
-        match DeoptFrame::type_(frame) {
+        match frame.type_() {
             FrameType::InterpretedFrame => {
-                updated_f(InterpretedDeoptFrame::closure_mut(DeoptFrame::as_interpreted_mut(frame)));
-                CompactInterpreterFrameState::for_each_value_2(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted_mut(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_mut(frame)),
-                    move |node: *mut *mut ValueNode, reg: Register| {
+                updated_f(frame.as_interpreted_mut().closure_mut());
+                frame.as_interpreted_mut().frame_state().for_each_value_2(
+                    frame.as_interpreted_mut().unit(),
+                    move |node: Ptr<Ptr<ValueNode>>, reg: Register| {
                         updated_f(node);
                     },
                 );
             }
             FrameType::InlinedArgumentsFrame => {
                 // The inlined arguments frame can never be the top frame.
-                updated_f(InlinedArgumentsDeoptFrame::closure_mut(DeoptFrame::as_inlined_arguments_mut(frame)));
-                let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments_mut(frame));
+                updated_f(frame.as_inlined_arguments_mut().closure_mut());
+                let range = frame.as_inlined_arguments_mut().arguments();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(node);
                 }
             }
             FrameType::ConstructInvokeStubFrame => {
-                updated_f(ConstructInvokeStubDeoptFrame::receiver_mut(DeoptFrame::as_construct_stub_mut(frame)));
-                updated_f(ConstructInvokeStubDeoptFrame::context_mut(DeoptFrame::as_construct_stub_mut(frame)));
+                updated_f(frame.as_construct_stub_mut().receiver_mut());
+                updated_f(frame.as_construct_stub_mut().context_mut());
             }
             FrameType::BuiltinContinuationFrame => {
-                let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation_mut(frame));
+                let range = frame.as_builtin_continuation_mut().parameters();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(node);
                 }
-                updated_f(BuiltinContinuationDeoptFrame::context_mut(DeoptFrame::as_builtin_continuation_mut(frame)));
+                updated_f(frame.as_builtin_continuation_mut().context_mut());
             }
         }
     }
 
     #[inline]
     pub unsafe fn visit_single_frame_deopt_frame_3(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: impl Fn(*mut *mut ValueNode) + Copy,
+        &self,
+        frame: Ptr<DeoptFrame>,
+        f: impl Fn(Ptr<Ptr<ValueNode>>) + Copy,
     ) {
-        let updated_f = move |node: *mut *mut ValueNode| {
+        let updated_f = move |node: Ptr<Ptr<ValueNode>>| {
             // DCHECK(!node->template Is<VirtualObject>());
-            *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*this).virtual_objects);
-            let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-                &raw mut (**node).base.base,
-            );
+            *node.m() = (*node).unwrap_and_update_use_count_for_deopt(self.virtual_objects.p());
+            let alloc_ = (*node).try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>();
             if !alloc_.is_null() {
-                let vobject = VirtualObjectList::find_allocated_with(&raw const (*this).virtual_objects, alloc_);
-                if !vobject.is_null()
-                    && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
-                {
-                    VirtualObject::for_each_nested_runtime_input_mut_3(
-                        vobject,
-                        (*this).virtual_objects,
+                let vobject = self.virtual_objects.find_allocated_with(alloc_);
+                if !vobject.is_null() && (!alloc_.has_been_analysed() || alloc_.has_been_elided()) {
+                    // visit_own_objects comes to it.
+                    if vobject.belongs_to_one_frame() {
+                        return;
+                    }
+                    vobject.for_each_nested_runtime_input_mut_3(
+                        self.virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        ptr::null(),
+                        Ptr::null(),
                     );
                     return;
                 }
             }
             f(node);
         };
-        match DeoptFrame::type_(frame) {
+        match frame.type_() {
             FrameType::InterpretedFrame => {
-                updated_f(InterpretedDeoptFrame::closure_mut(DeoptFrame::as_interpreted_mut(frame)));
-                CompactInterpreterFrameState::for_each_value_2(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted_mut(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_mut(frame)),
-                    move |node: *mut *mut ValueNode, reg: Register| {
+                updated_f(frame.as_interpreted_mut().closure_mut());
+                frame.as_interpreted_mut().frame_state().for_each_value_2(
+                    frame.as_interpreted_mut().unit(),
+                    move |node: Ptr<Ptr<ValueNode>>, reg: Register| {
                         updated_f(node);
                     },
                 );
             }
             FrameType::InlinedArgumentsFrame => {
                 // The inlined arguments frame can never be the top frame.
-                updated_f(InlinedArgumentsDeoptFrame::closure_mut(DeoptFrame::as_inlined_arguments_mut(frame)));
-                let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments_mut(frame));
+                updated_f(frame.as_inlined_arguments_mut().closure_mut());
+                let range = frame.as_inlined_arguments_mut().arguments();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(node);
                 }
             }
             FrameType::ConstructInvokeStubFrame => {
-                updated_f(ConstructInvokeStubDeoptFrame::receiver_mut(DeoptFrame::as_construct_stub_mut(frame)));
-                updated_f(ConstructInvokeStubDeoptFrame::context_mut(DeoptFrame::as_construct_stub_mut(frame)));
+                updated_f(frame.as_construct_stub_mut().receiver_mut());
+                updated_f(frame.as_construct_stub_mut().context_mut());
             }
             FrameType::BuiltinContinuationFrame => {
-                let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation_mut(frame));
+                let range = frame.as_builtin_continuation_mut().parameters();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(node);
                 }
-                updated_f(BuiltinContinuationDeoptFrame::context_mut(DeoptFrame::as_builtin_continuation_mut(frame)));
+                updated_f(frame.as_builtin_continuation_mut().context_mut());
             }
         }
     }
 
     #[inline]
-    pub unsafe fn visit_single_frame_deopt_frame_2(
-        this: *mut Self,
-        frame: *mut DeoptFrame,
-        f: impl Fn(*mut ValueNode) + Copy,
-    ) {
-        let updated_f = move |node: *mut *mut ValueNode| {
+    pub unsafe fn visit_single_frame_deopt_frame_2(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        let updated_f = move |node: Ptr<Ptr<ValueNode>>| {
             // DCHECK(!node->template Is<VirtualObject>());
-            *node = ValueNode::unwrap_and_update_use_count_for_deopt(*node, &raw const (*this).virtual_objects);
-            let alloc_ = NodeBase::try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>(
-                &raw mut (**node).base.base,
-            );
+            *node.m() = (*node).unwrap_and_update_use_count_for_deopt(self.virtual_objects.p());
+            let alloc_ = (*node).try_cast_mut::<InlinedAllocation, { NodeBase::OPCODE_OF_INLINED_ALLOCATION as u16 }>();
             if !alloc_.is_null() {
-                let vobject = VirtualObjectList::find_allocated_with(&raw const (*this).virtual_objects, alloc_);
-                if !vobject.is_null()
-                    && (!InlinedAllocation::has_been_analysed(alloc_) || InlinedAllocation::has_been_elided(alloc_))
-                {
-                    VirtualObject::for_each_nested_runtime_input_mut(
-                        vobject,
-                        (*this).virtual_objects,
+                let vobject = self.virtual_objects.find_allocated_with(alloc_);
+                if !vobject.is_null() && (!alloc_.has_been_analysed() || alloc_.has_been_elided()) {
+                    // visit_own_objects comes to it.
+                    if vobject.belongs_to_one_frame() {
+                        return;
+                    }
+                    vobject.for_each_nested_runtime_input_mut(
+                        self.virtual_objects,
                         f,
                         ForEachSlotIterationMode::ForDeopt,
-                        ptr::null(),
+                        Ptr::null(),
                     );
                     return;
                 }
             }
             f(*node);
         };
-        match DeoptFrame::type_(frame) {
+        match frame.type_() {
             FrameType::InterpretedFrame => {
-                updated_f(InterpretedDeoptFrame::closure_mut(DeoptFrame::as_interpreted_mut(frame)));
-                CompactInterpreterFrameState::for_each_value_2(
-                    InterpretedDeoptFrame::frame_state(DeoptFrame::as_interpreted_mut(frame)),
-                    InterpretedDeoptFrame::unit(DeoptFrame::as_interpreted_mut(frame)),
-                    move |node: *mut *mut ValueNode, reg: Register| {
+                updated_f(frame.as_interpreted_mut().closure_mut());
+                frame.as_interpreted_mut().frame_state().for_each_value_2(
+                    frame.as_interpreted_mut().unit(),
+                    move |node: Ptr<Ptr<ValueNode>>, reg: Register| {
                         updated_f(node);
                     },
                 );
             }
             FrameType::InlinedArgumentsFrame => {
                 // The inlined arguments frame can never be the top frame.
-                updated_f(InlinedArgumentsDeoptFrame::closure_mut(DeoptFrame::as_inlined_arguments_mut(frame)));
-                let range = InlinedArgumentsDeoptFrame::arguments(DeoptFrame::as_inlined_arguments_mut(frame));
+                updated_f(frame.as_inlined_arguments_mut().closure_mut());
+                let range = frame.as_inlined_arguments_mut().arguments();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(node);
                 }
             }
             FrameType::ConstructInvokeStubFrame => {
-                updated_f(ConstructInvokeStubDeoptFrame::receiver_mut(DeoptFrame::as_construct_stub_mut(frame)));
-                updated_f(ConstructInvokeStubDeoptFrame::context_mut(DeoptFrame::as_construct_stub_mut(frame)));
+                updated_f(frame.as_construct_stub_mut().receiver_mut());
+                updated_f(frame.as_construct_stub_mut().context_mut());
             }
             FrameType::BuiltinContinuationFrame => {
-                let range = BuiltinContinuationDeoptFrame::parameters(DeoptFrame::as_builtin_continuation_mut(frame));
+                let range = frame.as_builtin_continuation_mut().parameters();
                 for node in rt::each(range.begin(), range.end()) {
                     updated_f(node);
                 }
-                updated_f(BuiltinContinuationDeoptFrame::context_mut(DeoptFrame::as_builtin_continuation_mut(frame)));
+                updated_f(frame.as_builtin_continuation_mut().context_mut());
             }
         }
     }
 }
 
 pub trait VisitSingleFrame<T>: Sized {
-    unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut T) + Copy);
+    unsafe fn visit_single_frame(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<T>) + Copy);
 }
 
-impl<DeoptInfoT: Copy> VisitSingleFrame<*mut ValueNode> for DeoptInfoVisitor<DeoptInfoT> {
+pub trait ForEachNestedRuntimeInput<T>: Sized {
+    unsafe fn for_each_nested_runtime_input(
+        &self,
+        virtual_objects: VirtualObjectList,
+        f: impl Fn(Ptr<T>) + Copy,
+        mode: ForEachSlotIterationMode,
+        ancestors: Ptr<VirtualObjectAncestors>,
+    );
+}
+
+impl<DeoptInfoT: Copy> VisitSingleFrame<Ptr<ValueNode>> for DeoptInfoVisitor<DeoptInfoT> {
     #[inline(always)]
-    unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut *mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<DeoptInfoT>::visit_single_frame_deopt_frame_3(this, frame, f)
+    unsafe fn visit_single_frame(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<Ptr<ValueNode>>) + Copy) {
+        DeoptInfoVisitor::<DeoptInfoT>::visit_single_frame_deopt_frame_3(self, frame, f)
     }
 }
 
 impl<DeoptInfoT: Copy> VisitSingleFrame<ValueNode> for DeoptInfoVisitor<DeoptInfoT> {
     #[inline(always)]
-    unsafe fn visit_single_frame(this: *mut Self, frame: *mut DeoptFrame, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<DeoptInfoT>::visit_single_frame_deopt_frame_2(this, frame, f)
+    unsafe fn visit_single_frame(&self, frame: Ptr<DeoptFrame>, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        DeoptInfoVisitor::<DeoptInfoT>::visit_single_frame_deopt_frame_2(self, frame, f)
     }
 }
 
 impl EagerDeoptInfo {
-    pub unsafe fn for_each_input_closure(this: *mut Self, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_eager_2(this, f);
+    pub unsafe fn for_each_input_closure(&self, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        DeoptInfoVisitor::<Self>::for_eager_2(self.p(), f);
     }
 
-    pub unsafe fn for_each_input<T: Copy>(this: *mut Self, f: impl Fn(*mut T) + Copy)
+    pub unsafe fn for_each_input<T: Copy>(&self, f: impl Fn(Ptr<T>) + Copy)
     where
         DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
+        VirtualObject: ForEachNestedRuntimeInput<T>,
     {
-        DeoptInfoVisitor::<Self>::for_eager::<T>(this, f);
+        DeoptInfoVisitor::<Self>::for_eager::<T>(self.p(), f);
     }
-}
 
-impl<T: Copy> ForEachInput<T> for EagerDeoptInfo
-where
-    DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
-{
-    #[inline(always)]
-    unsafe fn for_each_input(this: *mut Self, f: impl Fn(*mut T) + Copy) {
-        EagerDeoptInfo::for_each_input::<T>(this, f)
-    }
-}
-
-impl EagerDeoptInfo {
-    pub unsafe fn for_each_input_closure_2(this: *const Self, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_eager_const(this, f);
+    pub unsafe fn for_each_input_closure_2(&self, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        DeoptInfoVisitor::<Self>::for_eager_const(self.p(), f);
     }
 }
 
 impl LazyDeoptInfo {
-    pub unsafe fn for_each_input_closure(this: *mut Self, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_lazy_2(this, f);
+    pub unsafe fn for_each_input_closure(&self, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        DeoptInfoVisitor::<Self>::for_lazy_2(self.p(), f);
     }
 
-    pub unsafe fn for_each_input<T: Copy>(this: *mut Self, f: impl Fn(*mut T) + Copy)
+    pub unsafe fn for_each_input<T: Copy>(&self, f: impl Fn(Ptr<T>) + Copy)
     where
         DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
+        VirtualObject: ForEachNestedRuntimeInput<T>,
     {
-        DeoptInfoVisitor::<Self>::for_lazy::<T>(this, f);
+        DeoptInfoVisitor::<Self>::for_lazy::<T>(self.p(), f);
     }
-}
 
-impl<T: Copy> ForEachInput<T> for LazyDeoptInfo
-where
-    DeoptInfoVisitor<Self>: VisitSingleFrame<T>,
-{
-    #[inline(always)]
-    unsafe fn for_each_input(this: *mut Self, f: impl Fn(*mut T) + Copy) { LazyDeoptInfo::for_each_input::<T>(this, f) }
-}
-
-impl LazyDeoptInfo {
-    pub unsafe fn for_each_input_closure_2(this: *const Self, f: impl Fn(*mut ValueNode) + Copy) {
-        DeoptInfoVisitor::<Self>::for_lazy_const(this, f);
+    pub unsafe fn for_each_input_closure_2(&self, f: impl Fn(Ptr<ValueNode>) + Copy) {
+        DeoptInfoVisitor::<Self>::for_lazy_const(self.p(), f);
     }
 }
 
 impl EagerDeoptInfo {
     #[inline]
-    pub unsafe fn unwrap(this: *mut Self) {
+    pub unsafe fn unwrap(&self) {
         // The visitor automatically unwrap conversion, identities and ReturnedValues.
-        Self::for_each_input_closure(this, |_: *mut ValueNode| {});
+        self.for_each_input_closure(|_: Ptr<ValueNode>| {});
     }
 }
 
 impl LazyDeoptInfo {
     #[inline]
-    pub unsafe fn unwrap(this: *mut Self) {
+    pub unsafe fn unwrap(&self) {
         // The visitor automatically unwrap conversion, identities and ReturnedValues.
-        Self::for_each_input_closure(this, |_: *mut ValueNode| {});
+        self.for_each_input_closure(|_: Ptr<ValueNode>| {});
     }
 }

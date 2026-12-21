@@ -4,12 +4,11 @@
 //
 // From third_party/inspector_protocol/crdtp/status.cc, third_party/inspector_protocol/crdtp/status.h
 
-use crate::lib::memory::{allocator, default_delete, unique_ptr};
+use crate::lib::memory::{Call, allocator, default_delete, unique_ptr};
 use crate::lib::string::{add_string, add_string_string, string};
 use crate::third_party::inspector_protocol::crdtp::cbor::EnvelopeHeader;
 use crate::third_party::libc__::src::src::string::to_string_usize;
-#[cfg(not(feature = "libv8.so"))]
-use crate::lib::memory::Delete;
+use rt::{Place as _, Ptr, Text as _};
 
 // =============================================================================
 // Status and Error codes
@@ -114,17 +113,16 @@ pub struct StatusOr<T> {
 }
 
 impl<T: Copy> StatusOr<unique_ptr<T, default_delete<T>>> {
-    #[cfg(not(feature = "libv8.so"))]
     #[inline]
-    pub unsafe fn destroy(this: *mut Self)
+    pub unsafe fn destroy(&self)
     where
-        T: Delete<(), (), ()>,
+        default_delete<T>: Call<T, (), (), ()>,
     {
-        unique_ptr::destroy::<(), (), ()>(&raw mut (*this).value);
+        self.value.destroy::<(), (), (), ()>();
     }
 
     #[inline]
-    pub unsafe fn new(value: *mut unique_ptr<T, default_delete<T>>) -> Self {
+    pub unsafe fn new(value: Ptr<unique_ptr<T, default_delete<T>>>) -> Self {
         Self { status: Status::new(), value: unique_ptr::new_move(value) }
     }
 
@@ -132,7 +130,7 @@ impl<T: Copy> StatusOr<unique_ptr<T, default_delete<T>>> {
     pub unsafe fn from_status(status: Status) -> Self { Self { status, value: unique_ptr::new() } }
 
     #[inline]
-    pub unsafe fn value_move(this: *mut Self) -> *mut unique_ptr<T, default_delete<T>> { &raw mut (*this).value }
+    pub unsafe fn value_move(&self) -> Ptr<unique_ptr<T, default_delete<T>>> { self.value.p() }
 }
 
 impl StatusOr<EnvelopeHeader> {
@@ -143,26 +141,25 @@ impl StatusOr<EnvelopeHeader> {
     pub unsafe fn from_status(status: Status) -> Self { Self { status, value: EnvelopeHeader::new() } }
 
     #[inline]
-    pub unsafe fn ok(this: *const Self) -> bool { (*this).status.ok() }
+    pub unsafe fn ok(&self) -> bool { self.status.ok() }
 
     #[inline]
-    pub unsafe fn status(this: *const Self) -> *const Status { &raw const (*this).status }
+    pub unsafe fn status(&self) -> Ptr<Status> { self.status.p() }
 
     #[inline]
-    pub unsafe fn deref(this: *mut Self) -> *mut EnvelopeHeader { Self::value(this) }
+    pub unsafe fn deref(&self) -> Ptr<EnvelopeHeader> { self.value() }
 
     #[inline]
-    pub unsafe fn value(this: *mut Self) -> *mut EnvelopeHeader { &raw mut (*this).value }
+    pub unsafe fn value(&self) -> Ptr<EnvelopeHeader> { self.value.p() }
 }
 
-#[cfg(not(feature = "libv8.so"))]
 impl<T: Copy> rt::Destroy for StatusOr<unique_ptr<T, default_delete<T>>>
 where
-    T: Delete<(), (), ()>,
+    default_delete<T>: Call<T, (), (), ()>,
 {
     #[inline(always)]
     unsafe fn destroy(this: *mut StatusOr<unique_ptr<T, default_delete<T>>>) {
-        StatusOr::<unique_ptr<T, default_delete<T>>>::destroy(this)
+        StatusOr::<unique_ptr<T, default_delete<T>>>::destroy(&*this)
     }
 }
 
@@ -173,209 +170,186 @@ impl Status {
 
     /// Returns 7 bit US-ASCII string, either "OK" or an error message without
     /// position.
-    pub unsafe fn message(ret: *mut string, this: *const Self) {
-        match (*this).error {
+    pub unsafe fn message(&self, ret: Ptr<string>) {
+        match self.error {
             Error::OK => {
-                *ret = string::with_value(c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"OK".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_UNPROCESSED_INPUT_REMAINS => {
-                *ret = string::with_value(c"JSON: unprocessed input remains".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: unprocessed input remains".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_STACK_LIMIT_EXCEEDED => {
-                *ret = string::with_value(c"JSON: stack limit exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: stack limit exceeded".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_NO_INPUT => {
-                *ret = string::with_value(c"JSON: no input".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: no input".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_INVALID_TOKEN => {
-                *ret = string::with_value(c"JSON: invalid token".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: invalid token".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_INVALID_NUMBER => {
-                *ret = string::with_value(c"JSON: invalid number".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: invalid number".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_INVALID_STRING => {
-                *ret = string::with_value(c"JSON: invalid string".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: invalid string".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_UNEXPECTED_ARRAY_END => {
-                *ret = string::with_value(c"JSON: unexpected array end".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: unexpected array end".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_COMMA_OR_ARRAY_END_EXPECTED => {
-                *ret = string::with_value(c"JSON: comma or array end expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: comma or array end expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_STRING_LITERAL_EXPECTED => {
-                *ret = string::with_value(c"JSON: string literal expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: string literal expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_COLON_EXPECTED => {
-                *ret = string::with_value(c"JSON: colon expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: colon expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_UNEXPECTED_MAP_END => {
-                *ret = string::with_value(c"JSON: unexpected map end".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: unexpected map end".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_COMMA_OR_MAP_END_EXPECTED => {
-                *ret = string::with_value(c"JSON: comma or map end expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: comma or map end expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::JSON_PARSER_VALUE_EXPECTED => {
-                *ret = string::with_value(c"JSON: value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"JSON: value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_INT32 => {
-                *ret = string::with_value(c"CBOR: invalid int32".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid int32".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_DOUBLE => {
-                *ret = string::with_value(c"CBOR: invalid double".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid double".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_ENVELOPE => {
-                *ret = string::with_value(c"CBOR: invalid envelope".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid envelope".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH => {
-                *ret =
-                    string::with_value(c"CBOR: envelope contents length mismatch".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() =
+                    string::with_value(c"CBOR: envelope contents length mismatch".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE => {
-                *ret =
-                    string::with_value(c"CBOR: map or array expected in envelope".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() =
+                    string::with_value(c"CBOR: map or array expected in envelope".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_STRING8 => {
-                *ret = string::with_value(c"CBOR: invalid string8".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid string8".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_STRING16 => {
-                *ret = string::with_value(c"CBOR: invalid string16".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid string16".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_BINARY => {
-                *ret = string::with_value(c"CBOR: invalid binary".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid binary".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_UNSUPPORTED_VALUE => {
-                *ret = string::with_value(c"CBOR: unsupported value".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: unsupported value".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE => {
-                *ret =
-                    string::with_value(c"CBOR: unexpected EOF reading envelope".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: unexpected EOF reading envelope".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_START_BYTE => {
-                *ret = string::with_value(c"CBOR: invalid start byte".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid start byte".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE => {
-                *ret = string::with_value(c"CBOR: unexpected EOF expected value".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: unexpected EOF expected value".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_UNEXPECTED_EOF_IN_ARRAY => {
-                *ret = string::with_value(c"CBOR: unexpected EOF in array".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: unexpected EOF in array".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_UNEXPECTED_EOF_IN_MAP => {
-                *ret = string::with_value(c"CBOR: unexpected EOF in map".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: unexpected EOF in map".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_INVALID_MAP_KEY => {
-                *ret = string::with_value(c"CBOR: invalid map key".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: invalid map key".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_DUPLICATE_MAP_KEY => {
-                *ret = string::with_value(c"CBOR: duplicate map key".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: duplicate map key".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_STACK_LIMIT_EXCEEDED => {
-                *ret = string::with_value(c"CBOR: stack limit exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: stack limit exceeded".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_TRAILING_JUNK => {
-                *ret = string::with_value(c"CBOR: trailing junk".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: trailing junk".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_MAP_START_EXPECTED => {
-                *ret = string::with_value(c"CBOR: map start expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: map start expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_MAP_STOP_EXPECTED => {
-                *ret = string::with_value(c"CBOR: map stop expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: map stop expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_ARRAY_START_EXPECTED => {
-                *ret = string::with_value(c"CBOR: array start expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: array start expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::CBOR_ENVELOPE_SIZE_LIMIT_EXCEEDED => {
-                *ret = string::with_value(c"CBOR: envelope size limit exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"CBOR: envelope size limit exceeded".p(), rt::zeroed!(allocator<i8>));
             }
             Error::MESSAGE_MUST_BE_AN_OBJECT => {
-                *ret = string::with_value(c"Message must be an object".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"Message must be an object".p(), rt::zeroed!(allocator<i8>));
             }
             Error::MESSAGE_MUST_HAVE_INTEGER_ID_PROPERTY => {
-                *ret =
-                    string::with_value(c"Message must have integer 'id' property".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() =
+                    string::with_value(c"Message must have integer 'id' property".p(), rt::zeroed!(allocator<i8>));
             }
             Error::MESSAGE_MUST_HAVE_STRING_METHOD_PROPERTY => {
-                *ret = string::with_value(
-                    c"Message must have string 'method' property".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
+                *ret.m() =
+                    string::with_value(c"Message must have string 'method' property".p(), rt::zeroed!(allocator<i8>));
             }
             Error::MESSAGE_MAY_HAVE_STRING_SESSION_ID_PROPERTY => {
-                *ret = string::with_value(
-                    c"Message may have string 'sessionId' property".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
+                *ret.m() =
+                    string::with_value(c"Message may have string 'sessionId' property".p(), rt::zeroed!(allocator<i8>));
             }
             Error::MESSAGE_MAY_HAVE_OBJECT_PARAMS_PROPERTY => {
-                *ret = string::with_value(
-                    c"Message may have object 'params' property".as_ptr(),
-                    rt::zeroed!(allocator<i8>),
-                );
+                *ret.m() =
+                    string::with_value(c"Message may have object 'params' property".p(), rt::zeroed!(allocator<i8>));
             }
             Error::MESSAGE_HAS_UNKNOWN_PROPERTY => {
-                *ret = string::with_value(
-                    c"Message has property other than 'id', 'method', 'sessionId', 'params'".as_ptr(),
+                *ret.m() = string::with_value(
+                    c"Message has property other than 'id', 'method', 'sessionId', 'params'".p(),
                     rt::zeroed!(allocator<i8>),
                 );
             }
             Error::BINDINGS_MANDATORY_FIELD_MISSING => {
-                *ret = string::with_value(c"BINDINGS: mandatory field missing".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: mandatory field missing".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_BOOL_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: bool value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: bool value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_INT32_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: int32 value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: int32 value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_DOUBLE_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: double value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: double value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_STRING_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: string value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: string value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_STRING8_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: string8 value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: string8 value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_BINARY_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: binary value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: binary value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_DICTIONARY_VALUE_EXPECTED => {
-                *ret = string::with_value(c"BINDINGS: dictionary value expected".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: dictionary value expected".p(), rt::zeroed!(allocator<i8>));
             }
             Error::BINDINGS_INVALID_BASE64_STRING => {
-                *ret = string::with_value(c"BINDINGS: invalid base64 string".as_ptr(), rt::zeroed!(allocator<i8>));
+                *ret.m() = string::with_value(c"BINDINGS: invalid base64 string".p(), rt::zeroed!(allocator<i8>));
             }
         }
     }
 
     /// Returns a 7 bit US-ASCII string, either "OK" or an error message that
     /// includes the position.
-    pub unsafe fn to_ascii_string(ret: *mut string, this: *const Self) {
-        if (*this).ok() {
-            *ret = string::with_value(c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn to_ascii_string(&self, ret: Ptr<string>) {
+        if self.ok() {
+            *ret.m() = string::with_value(c"OK".p(), rt::zeroed!(allocator<i8>));
             return;
         }
-        {
-            rt::temp!(t, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            add_string(
-                t_2.p(),
-                {
-                    Self::message(t.p(), this);
-                    t.live()
-                },
-                c" at position ".as_ptr(),
-            );
-            add_string_string(ret, t_2.live(), {
-                to_string_usize(t_3.p(), (*this).pos);
-                t_3.live()
-            });
-        }
+        rt::object!(string, t = self.message());
+        rt::object!(string, t_2 = add_string(t, c" at position ".p()));
+        rt::temp!(t_3, string);
+        add_string_string(ret, t_2, {
+            to_string_usize(t_3.p().raw(), self.pos);
+            t_3.live()
+        });
     }
 }
-
-#[cfg(feature = "libv8.so")]
-#[path = "../../../embed/third_party/inspector_protocol/crdtp/status.rs"]
-mod of_library;
-#[cfg(feature = "libv8.so")]
-pub use of_library::*;

@@ -7,6 +7,8 @@ use crate::include::cppgc::internal::atomic_entry_flag::AtomicEntryFlag;
 use crate::include::cppgc::internal::member_storage::CageBaseGlobalBase;
 
 unsafe extern "C" {
+    pub fn backtrace_symbols(p0: *const Ptr<rt::c_void>, p1: i32) -> *mut Ptr<i8>;
+    pub fn backtrace_symbols_fd(p0: *const Ptr<rt::c_void>, p1: i32, p2: i32);
     fn address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum12CSPViolationE() -> *mut rt::c_void;
     fn address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum12DebugCommandE() -> *mut rt::c_void;
     fn address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum13EventListenerE() -> *mut rt::c_void;
@@ -38,43 +40,43 @@ pub static HIDDEN_NAME: rt::ExternConst<[i8; 13]> =
 pub static NO_NAME_DEDUCIBLE: rt::ExternConst<[i8; 10]> =
     rt::ExternConst::new(address_of__ZN5cppgc12NameProvider16kNoNameDeducibleE);
 
-pub static AMBIGUOUS_2: rt::Extern<*const i8> =
+pub static AMBIGUOUS_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum9AmbiguousE);
 
-pub static ASSERT_2: rt::Extern<*const i8> =
+pub static ASSERT_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum6AssertE);
 
-pub static CSP_VIOLATION_2: rt::Extern<*const i8> =
+pub static CSP_VIOLATION_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum12CSPViolationE);
 
-pub static DEBUG_COMMAND_2: rt::Extern<*const i8> =
+pub static DEBUG_COMMAND_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum12DebugCommandE);
 
-pub static DOM_2: rt::Extern<*const i8> =
+pub static DOM_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum3DOME);
 
-pub static EVENT_LISTENER_2: rt::Extern<*const i8> =
+pub static EVENT_LISTENER_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum13EventListenerE);
 
-pub static EXCEPTION_2: rt::Extern<*const i8> =
+pub static EXCEPTION_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum9ExceptionE);
 
-pub static INSTRUMENTATION_2: rt::Extern<*const i8> =
+pub static INSTRUMENTATION_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum15InstrumentationE);
 
-pub static OOM_2: rt::Extern<*const i8> =
+pub static OOM_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum3OOME);
 
-pub static OTHER_2: rt::Extern<*const i8> =
+pub static OTHER_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum5OtherE);
 
-pub static PROMISE_REJECTION_2: rt::Extern<*const i8> =
+pub static PROMISE_REJECTION_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum16PromiseRejectionE);
 
-pub static XHR_2: rt::Extern<*const i8> =
+pub static XHR_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum3XHRE);
 
-pub static STEP_2: rt::Extern<*const i8> =
+pub static STEP_2: rt::Extern<Ptr<i8>> =
     rt::Extern::new(address_of__ZN12v8_inspector8protocol8Debugger3API6Paused10ReasonEnum4StepE);
 
 pub static LINE_OFFSET_NOT_FOUND: rt::ExternConst<i32> =
@@ -89,10 +91,10 @@ pub static G_AGE_TABLE_SIZE: rt::Extern<usize> =
 pub static G_BASE: rt::Extern<CageBaseGlobalBase> =
     rt::Extern::new(address_of__ZN5cppgc8internal14CageBaseGlobal7g_base_E);
 
-pub static TOTAL_ALLOCATED_SPACE: rt::Extern<atomic<usize, AtomicBaseTrue<usize>>> =
+pub static TOTAL_ALLOCATED_SPACE: rt::Extern<atomic<usize, __atomic_base<usize>>> =
     rt::Extern::new(address_of__ZN5cppgc21ProcessHeapStatistics22total_allocated_space_E);
 
-pub static TOTAL_ALLOCATED_OBJECT_SIZE: rt::Extern<atomic<usize, AtomicBaseTrue<usize>>> =
+pub static TOTAL_ALLOCATED_OBJECT_SIZE: rt::Extern<atomic<usize, __atomic_base<usize>>> =
     rt::Extern::new(address_of__ZN5cppgc21ProcessHeapStatistics28total_allocated_object_size_E);
 
 pub static WRITE_BARRIER_ENABLED: rt::Extern<AtomicEntryFlag> =

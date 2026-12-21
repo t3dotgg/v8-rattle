@@ -4,19 +4,18 @@
 //
 // From src/objects/js-weak-refs-inl.h
 
-use crate::src::common::globals::HeapObjectReferenceType;
 use crate::src::execution::isolate::Isolate;
 use crate::src::objects::casting::cast;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::heap_object::{HeapObject, is_weak_cell};
+use crate::src::objects::heap_object::is_weak_cell;
 use crate::src::objects::js_weak_refs::{JSFinalizationRegistry, WeakCell};
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::tagged::{Tagged, TaggedHeapObject, TaggedObject, TaggedUnion};
-use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::Union;
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
+use rt::{Place as _, Ptr, Text as _};
 
 impl WeakCell {
     /// Nullify is called during GC and it modifies the pointers in WeakCell and
@@ -25,8 +24,8 @@ impl WeakCell {
     /// not enough, since it's disabled before GC.
     #[inline]
     pub unsafe fn nullify_isolate(
-        this: *mut Self,
-        isolate: *mut Isolate,
+        &self,
+        isolate: Ptr<Isolate>,
         gc_notify_updated_slot: impl Fn(TaggedHeapObject, CompressedObjectSlot, TaggedObject) + Copy,
     ) {
         // This method is only ever called during GC atomic pause. It is safe to use
@@ -40,85 +39,60 @@ impl WeakCell {
         // be in the active_cells list. (The caller must guard against calling this
         // for unregistered WeakCells by checking that the target is not undefined.)
         // DCHECK(Object::can_be_held_weakly(target()));
-        Self::set_target(
-            this,
+        self.set_target(
             TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
         let fr = cast::<JSFinalizationRegistry, JSFinalizationRegistry, _, Tagged<JSFinalizationRegistry>>(
-            Self::finalization_registry(this),
+            self.finalization_registry(),
         );
-        if is_weak_cell(Self::prev(this).base) {
+        if is_weak_cell(self.prev().base) {
             // DCHECK_NE(fr->active_cells(), this);
-            let prev_cell = cast::<Self, Union<Self, Undefined>, _, Tagged<Self>>(Self::prev(this));
-            Self::set_next(prev_cell.arrow(), Self::next(this), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
+            let prev_cell = cast::<Self, Union<Self, Undefined>, _, Tagged<Self>>(self.prev());
+            prev_cell.set_next(self.next(), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
             gc_notify_updated_slot(
                 prev_cell.base,
-                CompressedObjectSlot::from_tagged_impl(
-                    &raw mut (*prev_cell.arrow()).next
-                        as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-                ),
-                TaggedObject::from_tagged_impl(Self::next(this).base.base),
+                CompressedObjectSlot::from_tagged_impl(prev_cell.next.p().cast()),
+                TaggedObject::from_tagged_impl(self.next().base.base),
             );
         } else {
             // DCHECK_EQ(fr->active_cells(), this);
-            JSFinalizationRegistry::set_active_cells(
-                fr.arrow(),
-                Self::next(this),
-                WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
-            );
+            fr.set_active_cells(self.next(), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
             gc_notify_updated_slot(
                 fr.base,
-                HeapObject::raw_field(
-                    fr.arrow() as *const HeapObject,
-                    offset_of!(JSFinalizationRegistry, active_cells) as i32,
-                ),
-                TaggedObject::from_tagged_impl(Self::next(this).base.base),
+                fr.raw_field(offset_of!(JSFinalizationRegistry, active_cells) as i32),
+                TaggedObject::from_tagged_impl(self.next().base.base),
             );
         }
-        if is_weak_cell(Self::next(this).base) {
-            let next_cell = cast::<Self, Union<Self, Undefined>, _, Tagged<Self>>(Self::next(this));
-            Self::set_prev(next_cell.arrow(), Self::prev(this), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
+        if is_weak_cell(self.next().base) {
+            let next_cell = cast::<Self, Union<Self, Undefined>, _, Tagged<Self>>(self.next());
+            next_cell.set_prev(self.prev(), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
             gc_notify_updated_slot(
                 next_cell.base,
-                CompressedObjectSlot::from_tagged_impl(
-                    &raw mut (*next_cell.arrow()).prev
-                        as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-                ),
-                TaggedObject::from_tagged_impl(Self::prev(this).base.base),
+                CompressedObjectSlot::from_tagged_impl(next_cell.prev.p().cast()),
+                TaggedObject::from_tagged_impl(self.prev().base.base),
             );
         }
-        Self::set_prev(
-            this,
+        self.set_prev(
             TaggedUnion::from_tagged_read_only(ReadOnlyRoots::from_isolate(isolate).undefined_value()),
             WriteBarrierMode::SKIP_WRITE_BARRIER,
         );
-        let cleared_head = <TaggedUnion<Union<Undefined, Self>>>::from_tagged_union_2(
-            JSFinalizationRegistry::cleared_cells(fr.arrow()),
-        );
+        let cleared_head = <TaggedUnion<Union<Undefined, Self>>>::from_tagged_union(fr.cleared_cells());
         if is_weak_cell(cleared_head.base) {
             let cleared_head_cell = cast::<Self, Union<Undefined, Self>, _, Tagged<Self>>(cleared_head);
-            Self::set_prev(
-                cleared_head_cell.arrow(),
-                TaggedUnion::from_tagged(Tagged::from_ptr(this)),
+            cleared_head_cell.set_prev(
+                TaggedUnion::from_tagged(Tagged::from_ptr(self.p())),
                 WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
             );
         }
-        Self::set_next(
-            this,
-            TaggedUnion::from_tagged_union_2(cleared_head),
-            WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
-        );
+        self.set_next(TaggedUnion::from_tagged_union(cleared_head), WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC);
         gc_notify_updated_slot(
-            TaggedHeapObject::from_heap_object(this as *const HeapObject),
-            CompressedObjectSlot::from_tagged_impl(
-                &raw mut (*this).next as *const TaggedImpl<{ HeapObjectReferenceType::WEAK as i32 }, u32>,
-            ),
-            TaggedObject::from_tagged_impl(Self::next(this).base.base),
+            TaggedHeapObject::from_heap_object(self.p().cast()),
+            CompressedObjectSlot::from_tagged_impl(self.next.p().cast()),
+            TaggedObject::from_tagged_impl(self.next().base.base),
         );
-        JSFinalizationRegistry::set_cleared_cells(
-            fr.arrow(),
-            TaggedUnion::from_tagged(Tagged::from_ptr(this)),
+        fr.set_cleared_cells(
+            TaggedUnion::from_tagged(Tagged::from_ptr(self.p())),
             WriteBarrierMode::SKIP_WRITE_BARRIER_FOR_GC,
         );
     }

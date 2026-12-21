@@ -1,5 +1,6 @@
 pub mod assembler;
 pub mod builtin_call_descriptors;
+pub mod call_descriptors_util;
 pub mod index;
 pub mod machine_lowering_reducer;
 pub mod operation_matcher;

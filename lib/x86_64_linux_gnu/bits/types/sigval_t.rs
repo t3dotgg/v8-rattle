@@ -18,15 +18,17 @@
 //
 // From build/linux/debian_bullseye_amd64-sysroot/usr/include/x86_64-linux-gnu/bits/types/__sigval_t.h
 
+use rt::{Place as _, Ptr, Text as _};
+
 // Type for data associated with a signal.
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct sigval {
-    pub sival_ptr: *mut rt::c_void,
+    pub sival_ptr: Ptr<rt::c_void>,
 }
 
 impl sigval {
     #[inline(always)]
-    pub unsafe fn sival_int(&self) -> *mut i32 { &raw const self.sival_ptr as *mut i32 }
+    pub unsafe fn sival_int(&self) -> Ptr<i32> { Ptr::new(&raw const self.sival_ptr as *mut i32) }
 }

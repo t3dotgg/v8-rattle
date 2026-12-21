@@ -18,6 +18,9 @@
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_set_resize_impl.h
 
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::New;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
 
 /// Encoding for probed elements used for smaller tables.
 /// Data is encoded into single integer.
@@ -44,19 +47,21 @@ impl ProbedItem4Bytes {
     pub unsafe fn h2(&self) -> u32 { rt::bits_get(&raw const self.bits, 0, 7) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_h2(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 0, 7, value as u32) }
+    pub unsafe fn set_h2(&self, value: u32) { rt::bits_set((&raw const self.bits).cast_mut(), 0, 7, value as u32) }
 
     #[inline(always)]
     pub unsafe fn source_offset(&self) -> u32 { rt::bits_get(&raw const self.bits, 7, 12) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_source_offset(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 7, 12, value as u32) }
+    pub unsafe fn set_source_offset(&self, value: u32) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 7, 12, value as u32)
+    }
 
     #[inline(always)]
     pub unsafe fn h1(&self) -> u32 { rt::bits_get(&raw const self.bits, 19, 13) as u32 }
 
     #[inline(always)]
-    pub unsafe fn set_h1(&mut self, value: u32) { rt::bits_set(&raw mut self.bits, 19, 13, value as u32) }
+    pub unsafe fn set_h1(&self, value: u32) { rt::bits_set((&raw const self.bits).cast_mut(), 19, 13, value as u32) }
 }
 
 #[repr(C)]
@@ -71,19 +76,21 @@ impl ProbedItem16Bytes {
     pub unsafe fn h2(&self) -> usize { rt::bits_get(&raw const self.bits_0, 0, 7) as usize }
 
     #[inline(always)]
-    pub unsafe fn set_h2(&mut self, value: usize) { rt::bits_set(&raw mut self.bits_0, 0, 7, value as u64) }
+    pub unsafe fn set_h2(&self, value: usize) { rt::bits_set((&raw const self.bits_0).cast_mut(), 0, 7, value as u64) }
 
     #[inline(always)]
     pub unsafe fn source_offset(&self) -> usize { rt::bits_get(&raw const self.bits_0, 7, 57) as usize }
 
     #[inline(always)]
-    pub unsafe fn set_source_offset(&mut self, value: usize) { rt::bits_set(&raw mut self.bits_0, 7, 57, value as u64) }
+    pub unsafe fn set_source_offset(&self, value: usize) {
+        rt::bits_set((&raw const self.bits_0).cast_mut(), 7, 57, value as u64)
+    }
 
     #[inline(always)]
     pub unsafe fn h1(&self) -> usize { rt::bits_get(&raw const self.bits_8, 0, 58) as usize }
 
     #[inline(always)]
-    pub unsafe fn set_h1(&mut self, value: usize) { rt::bits_set(&raw mut self.bits_8, 0, 58, value as u64) }
+    pub unsafe fn set_h1(&self, value: usize) { rt::bits_set((&raw const self.bits_8).cast_mut(), 0, 58, value as u64) }
 }
 
 #[repr(C)]
@@ -97,19 +104,21 @@ impl ProbedItem8Bytes {
     pub unsafe fn h2(&self) -> usize { rt::bits_get(&raw const self.bits, 0, 7) as usize }
 
     #[inline(always)]
-    pub unsafe fn set_h2(&mut self, value: usize) { rt::bits_set(&raw mut self.bits, 0, 7, value as u64) }
+    pub unsafe fn set_h2(&self, value: usize) { rt::bits_set((&raw const self.bits).cast_mut(), 0, 7, value as u64) }
 
     #[inline(always)]
     pub unsafe fn source_offset(&self) -> usize { rt::bits_get(&raw const self.bits, 7, 28) as usize }
 
     #[inline(always)]
-    pub unsafe fn set_source_offset(&mut self, value: usize) { rt::bits_set(&raw mut self.bits, 7, 28, value as u64) }
+    pub unsafe fn set_source_offset(&self, value: usize) {
+        rt::bits_set((&raw const self.bits).cast_mut(), 7, 28, value as u64)
+    }
 
     #[inline(always)]
     pub unsafe fn h1(&self) -> usize { rt::bits_get(&raw const self.bits, 35, 29) as usize }
 
     #[inline(always)]
-    pub unsafe fn set_h1(&mut self, value: usize) { rt::bits_set(&raw mut self.bits, 35, 29, value as u64) }
+    pub unsafe fn set_h1(&self, value: usize) { rt::bits_set((&raw const self.bits).cast_mut(), 35, 29, value as u64) }
 }
 
 impl ProbedItem4Bytes {
@@ -124,7 +133,7 @@ impl ProbedItem4Bytes {
 
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        let mut this = Self { bits: 0 };
+        let this = Self { bits: 0 };
         this.set_h2(h2_arg as u32);
         this.set_source_offset(source_offset_arg as u32);
         this.set_h1(h1_arg as u32);
@@ -143,7 +152,7 @@ impl ProbedItem8Bytes {
 
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        let mut this = Self { bits: 0 };
+        let this = Self { bits: 0 };
         this.set_h2(h2_arg as usize);
         this.set_source_offset(source_offset_arg);
         this.set_h1(h1_arg);
@@ -154,7 +163,7 @@ impl ProbedItem8Bytes {
 impl ProbedItem16Bytes {
     #[inline]
     pub unsafe fn new(h2_arg: u8, source_offset_arg: usize, h1_arg: usize) -> Self {
-        let mut this = Self { bits_0: 0, bits_8: 0 };
+        let this = Self { bits_0: 0, bits_8: 0 };
         this.set_h2(h2_arg as usize);
         this.set_source_offset(source_offset_arg);
         this.set_h1(h1_arg);

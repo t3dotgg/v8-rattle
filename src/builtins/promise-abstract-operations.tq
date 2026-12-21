@@ -36,7 +36,16 @@ extern macro PromiseFulfillReactionJobTaskMapConstant(): Map;
 extern macro PromiseRejectReactionJobTaskMapConstant(): Map;
 extern transitioning builtin ResolvePromise(Context, JSPromise, JSAny): JSAny;
 
-extern transitioning builtin EnqueueMicrotask(Context, Microtask): Undefined;
+extern macro PromiseBuiltinsAssembler::EnqueueMicrotaskInline(
+    NativeContext, Microtask): void;
+
+extern macro PromiseBuiltinsAssembler::StoreReactionJobTaskFields(
+    PromiseReactionJobTask, Object, NativeContext): void;
+
+extern macro PromiseBuiltinsAssembler::StoreReactionJobTaskFields(
+    PromiseReactionJobTask, Object, NativeContext,
+    Callable|JSGeneratorObject|Undefined,
+    JSPromise|PromiseCapability|Undefined): void;
 
 macro ExtractHandlerContextInternal(
     implicit context: Context)(
@@ -77,6 +86,21 @@ macro ExtractHandlerContext(
 macro ExtractHandlerContext(
     implicit context: Context)(primary: Callable|JSGeneratorObject|Undefined,
     secondary: Callable|JSGeneratorObject|Undefined): Context {
+  // The frequent cases: no handlers at all, when a promise was resolved with
+  // another one, a function, and a generator that awaits the promise.
+  typeswitch (primary) {
+    case (Undefined): {
+      if (secondary == Undefined) return context;
+    }
+    case (f: JSFunction): {
+      return f.context;
+    }
+    case (g: JSGeneratorObject): {
+      return g.context;
+    }
+    case (Object): {
+    }
+  }
   try {
     return ExtractHandlerContextInternal(primary) otherwise NotFound;
   } label NotFound deferred {
@@ -103,8 +127,8 @@ transitioning macro MorphAndEnqueuePromiseReaction(
   // According to HTML, we use the context of the appropriate handler as the
   // context of the microtask. See step 3 of HTML's EnqueueJob:
   // https://html.spec.whatwg.org/C/#enqueuejob(queuename,-job,-arguments)
-  const handlerContext: Context =
-      ExtractHandlerContext(primaryHandler, secondaryHandler);
+  const handlerContext: NativeContext = LoadNativeContext(
+      ExtractHandlerContext(primaryHandler, secondaryHandler));
 
   // Morph {current} from a PromiseReaction into a PromiseReactionJobTask
   // and schedule that on the microtask queue. We try to minimize the number
@@ -117,9 +141,9 @@ transitioning macro MorphAndEnqueuePromiseReaction(
         PromiseFulfillReactionJobTaskMapConstant();
     const promiseReactionJobTask =
         UnsafeCast<PromiseFulfillReactionJobTask>(promiseReaction);
-    promiseReactionJobTask.argument = argument;
-    promiseReactionJobTask.context = handlerContext;
-    EnqueueMicrotask(handlerContext, promiseReactionJobTask);
+    StoreReactionJobTaskFields(
+        promiseReactionJobTask, argument, handlerContext);
+    EnqueueMicrotaskInline(handlerContext, promiseReactionJobTask);
     static_assert(
         kPromiseReactionFulfillHandlerOffset ==
         kPromiseReactionJobTaskHandlerOffset);
@@ -136,10 +160,10 @@ transitioning macro MorphAndEnqueuePromiseReaction(
         PromiseRejectReactionJobTaskMapConstant();
     const promiseReactionJobTask =
         UnsafeCast<PromiseRejectReactionJobTask>(promiseReaction);
-    promiseReactionJobTask.argument = argument;
-    promiseReactionJobTask.context = handlerContext;
-    promiseReactionJobTask.handler = primaryHandler;
-    EnqueueMicrotask(handlerContext, promiseReactionJobTask);
+    StoreReactionJobTaskFields(
+        promiseReactionJobTask, argument, handlerContext, primaryHandler,
+        promiseReaction.promise_or_capability);
+    EnqueueMicrotaskInline(handlerContext, promiseReactionJobTask);
     static_assert(
         kPromiseReactionPromiseOrCapabilityOffset ==
         kPromiseReactionJobTaskPromiseOrCapabilityOffset);
@@ -201,6 +225,32 @@ transitioning macro TriggerPromiseReactions(
         current = currentReaction.next;
         MorphAndEnqueuePromiseReaction(currentReaction, argument, reactionType);
       }
+    }
+  }
+}
+
+// The part of FulfillPromise that remains if there are no promise hooks.
+@export
+transitioning macro FulfillPromiseInline(
+    implicit context: Context)(promise: JSPromise, value: JSAny): void {
+  dcheck(!NeedsAnyPromiseHooks());
+  dcheck(promise.Status() == PromisePromiseState::kPending);
+
+  const reactions =
+      UnsafeCast<(Zero | PromiseReaction)>(promise.reactions_or_result);
+  typeswitch (reactions) {
+    case (Zero): {
+      promise.reactions_or_result = value;
+      promise.SetStatus(PromisePromiseState::kFulfilled);
+    }
+    case (reaction: PromiseReaction): {
+      if (!TaggedEqual(reaction.next, kZero)) deferred {
+        FulfillPromise(promise, value);
+        return;
+      }
+      promise.reactions_or_result = value;
+      promise.SetStatus(PromisePromiseState::kFulfilled);
+      MorphAndEnqueuePromiseReaction(reaction, value, kPromiseReactionFulfill);
     }
   }
 }
@@ -468,7 +518,8 @@ transitioning javascript builtin PromiseCapabilityDefaultResolve(
 @export
 transitioning macro PerformPromiseThenImpl(
     implicit context: Context)(promise: JSPromise,
-    onFulfilled: Callable|Undefined, onRejected: Callable|Undefined,
+    onFulfilled: Callable|JSGeneratorObject|Undefined,
+    onRejected: Callable|JSGeneratorObject|Undefined,
     resultPromiseOrCapability: JSPromise|PromiseCapability|Undefined): void {
   if (promise.Status() == PromisePromiseState::kPending) {
     // The {promise} is still in "Pending" state, so we just record a new
@@ -484,15 +535,17 @@ transitioning macro PerformPromiseThenImpl(
   } else {
     const reactionsOrResult = promise.reactions_or_result;
     let microtask: PromiseReactionJobTask;
-    let handlerContext: Context;
+    let handlerContext: NativeContext;
     if (promise.Status() == PromisePromiseState::kFulfilled) {
-      handlerContext = ExtractHandlerContext(onFulfilled, onRejected);
+      handlerContext =
+          LoadNativeContext(ExtractHandlerContext(onFulfilled, onRejected));
       microtask = NewPromiseFulfillReactionJobTask(
           handlerContext, reactionsOrResult, onFulfilled,
           resultPromiseOrCapability);
     } else deferred {
       dcheck(promise.Status() == PromisePromiseState::kRejected);
-      handlerContext = ExtractHandlerContext(onRejected, onFulfilled);
+      handlerContext =
+          LoadNativeContext(ExtractHandlerContext(onRejected, onFulfilled));
       microtask = NewPromiseRejectReactionJobTask(
           handlerContext, reactionsOrResult, onRejected,
           resultPromiseOrCapability);
@@ -500,7 +553,7 @@ transitioning macro PerformPromiseThenImpl(
         runtime::PromiseRevokeReject(promise);
       }
     }
-    EnqueueMicrotask(handlerContext, microtask);
+    EnqueueMicrotaskInline(handlerContext, microtask);
   }
   promise.SetHasHandler();
 }
@@ -612,6 +665,58 @@ transitioning macro GetPromiseResolve(
   }
   // 4. return promiseResolve.
   return promiseResolveFunction;
+}
+
+// Promise.all() and its relatives call resolve() with each value, and then()
+// with the promise which that returns. This macro does the same if both are the
+// original functions and if {value} is a native promise or has no "then".
+// Nobody can see the promise that then() returns or the one that resolve()
+// makes for a {value} that isn't a promise in this case, so they aren't
+// created. The macro jumps to Slow before anything has happened if user code or
+// the embedder's callbacks could run.
+transitioning macro ResolveThenDirectly(
+    implicit context: Context)(nativeContext: NativeContext,
+    promiseResolveFunction: JSAny, value: JSAny, onFulfilled: Callable,
+    onRejected: Callable): void labels Slow {
+  // The functions are the original ones if:
+  //
+  //   (a) The constructor is the intrinsic %Promise% function, and
+  //       looking up "resolve" on it yields the initial
+  //       Promise.resolve() builtin, and
+  //   (b) the promise @@species protector cell is valid, meaning that
+  //       no one messed with the Symbol.species property on any
+  //       intrinsic promise or on the Promise.prototype, and
+  //   (c) the Promise#then protector cell is valid.
+  if (promiseResolveFunction != Undefined) goto Slow;
+  if (IsPromiseSpeciesProtectorCellInvalid()) goto Slow;
+  if (IsPromiseThenProtectorCellInvalid()) goto Slow;
+  // DevTools and PromiseHooks need all promises.
+  if (NeedsAnyPromiseHooks()) goto Slow;
+
+  try {
+    const value = Cast<HeapObject>(value) otherwise NotThenable;
+    const map = value.map;
+    if (IsJSPromiseMap(map)) {
+      if (!IsPromiseThenLookupChainIntact(nativeContext, map)) goto Slow;
+      const promise = UnsafeCast<JSPromise>(value);
+      if (promise.Status() == PromisePromiseState::kRejected &&
+          !promise.HasHandler()) {
+        // The embedder wants to know that there is a handler now.
+        goto Slow;
+      }
+      PerformPromiseThenImpl(promise, onFulfilled, onRejected, Undefined);
+      return;
+    }
+    if (!JSAnyIsNotPrimitiveMap(map)) goto NotThenable;
+    BranchIfMayHaveInterestingProperties(UnsafeCast<JSReceiver>(value), map)
+        otherwise Slow, NotThenable;
+  } label NotThenable {
+    const handlerContext =
+        LoadNativeContext(ExtractHandlerContext(onFulfilled));
+    const microtask = NewPromiseFulfillReactionJobTask(
+        handlerContext, value, onFulfilled, Undefined);
+    EnqueueMicrotaskInline(handlerContext, microtask);
+  }
 }
 
 transitioning macro CallResolve(

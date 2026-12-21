@@ -4,8 +4,9 @@
 //
 // From src/deoptimizer/frame-translation-builder.cc, src/deoptimizer/frame-translation-builder.h
 
-use crate::lib::optional::optional;
-use crate::src::base::vector::{ConstVector, vector_of};
+use crate::include::v8_maybe::NewWithZone;
+use crate::lib::optional::optional_2;
+use crate::src::base::vector::{Vector, vector_of};
 use crate::src::base::vlq::{DATA_MASK, vlq_encode, vlq_encode_unsigned};
 use crate::src::codegen::register_base::NUM_REGISTERS;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
@@ -16,16 +17,14 @@ use crate::src::deoptimizer::translation_opcode::{
 };
 use crate::src::execution::frame_constants::{CommonFrameConstants, StandardFrameConstants};
 use crate::src::handles::handles::DirectHandle;
-use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::deoptimization_data::{DeoptTranslationIterator, DeoptimizationFrameTranslation};
-use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase, TrustedByteArray};
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::wasm::value_type::ValueKind;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{New, NewWith2Operands, NewWith3Operands, NewWithOperands, ZoneVector};
+use rt::{Place as _, Ptr, Text as _};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -82,12 +81,12 @@ impl FrameTranslationBuilderInstruction {
         Self {
             opcode,
             operands: [
-                operands.base.value(),
-                operands_2.base.value(),
-                operands_3.base.value(),
-                operands_4.base.value(),
-                operands_5.base.value(),
-                operands_6.base.value(),
+                operands.value(),
+                operands_2.value(),
+                operands_3.value(),
+                operands_4.value(),
+                operands_5.value(),
+                operands_6.value(),
             ],
         }
     }
@@ -100,17 +99,7 @@ impl FrameTranslationBuilderInstruction {
         operands_3: SignedOperand,
         operands_4: UnsignedOperand,
     ) -> Self {
-        Self {
-            opcode,
-            operands: [
-                operands.base.value(),
-                operands_2.base.value(),
-                operands_3.base.value(),
-                operands_4.base.value(),
-                0,
-                0,
-            ],
-        }
+        Self { opcode, operands: [operands.value(), operands_2.value(), operands_3.value(), operands_4.value(), 0, 0] }
     }
 
     #[inline]
@@ -121,17 +110,7 @@ impl FrameTranslationBuilderInstruction {
         operands_3: UnsignedOperand,
         operands_4: SignedOperand,
     ) -> Self {
-        Self {
-            opcode,
-            operands: [
-                operands.base.value(),
-                operands_2.base.value(),
-                operands_3.base.value(),
-                operands_4.base.value(),
-                0,
-                0,
-            ],
-        }
+        Self { opcode, operands: [operands.value(), operands_2.value(), operands_3.value(), operands_4.value(), 0, 0] }
     }
 
     #[inline]
@@ -141,7 +120,7 @@ impl FrameTranslationBuilderInstruction {
         operands_2: SignedOperand,
         operands_3: UnsignedOperand,
     ) -> Self {
-        Self { opcode, operands: [operands.base.value(), operands_2.base.value(), operands_3.base.value(), 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), operands_2.value(), operands_3.value(), 0, 0, 0] }
     }
 
     #[inline]
@@ -150,7 +129,7 @@ impl FrameTranslationBuilderInstruction {
         operands: SignedOperand,
         operands_2: SignedOperand,
     ) -> Self {
-        Self { opcode, operands: [operands.base.value(), operands_2.base.value(), 0, 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), operands_2.value(), 0, 0, 0, 0] }
     }
 
     #[inline]
@@ -160,7 +139,7 @@ impl FrameTranslationBuilderInstruction {
         operands_2: UnsignedOperand,
         operands_3: UnsignedOperand,
     ) -> Self {
-        Self { opcode, operands: [operands.base.value(), operands_2.base.value(), operands_3.base.value(), 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), operands_2.value(), operands_3.value(), 0, 0, 0] }
     }
 
     #[inline]
@@ -169,17 +148,26 @@ impl FrameTranslationBuilderInstruction {
         operands: SignedOperand,
         operands_2: UnsignedOperand,
     ) -> Self {
-        Self { opcode, operands: [operands.base.value(), operands_2.base.value(), 0, 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), operands_2.value(), 0, 0, 0, 0] }
     }
 
     #[inline]
     pub unsafe fn new_signed_operand(opcode: TranslationOpcode, operands: SignedOperand) -> Self {
-        Self { opcode, operands: [operands.base.value(), 0, 0, 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), 0, 0, 0, 0, 0] }
+    }
+
+    #[inline]
+    pub unsafe fn new_translation_opcode_small_unsigned_operand(
+        opcode: TranslationOpcode,
+        operands: SmallUnsignedOperand,
+        operands_2: SignedOperand,
+    ) -> Self {
+        Self { opcode, operands: [operands.value(), operands_2.value(), 0, 0, 0, 0] }
     }
 
     #[inline]
     pub unsafe fn new_small_unsigned_operand(opcode: TranslationOpcode, operands: SmallUnsignedOperand) -> Self {
-        Self { opcode, operands: [operands.base.value(), 0, 0, 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), 0, 0, 0, 0, 0] }
     }
 
     #[inline]
@@ -188,13 +176,13 @@ impl FrameTranslationBuilderInstruction {
         operands: UnsignedOperand,
         operands_2: UnsignedOperand,
     ) -> Self {
-        Self { opcode, operands: [operands.base.value(), operands_2.base.value(), 0, 0, 0, 0] }
+        Self { opcode, operands: [operands.value(), operands_2.value(), 0, 0, 0, 0] }
     }
 }
 
 impl FrameTranslationBuilder {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone) -> Self {
+    pub unsafe fn new(zone: Ptr<Zone>) -> Self {
         Self {
             contents: ZoneVector::new(zone),
             basis_instructions: ZoneVector::new(zone),
@@ -207,12 +195,13 @@ impl FrameTranslationBuilder {
     }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> u32 { ZoneVector::size(&raw const (*this).contents) as u32 }
+    pub unsafe fn size(&self) -> u32 { self.contents.size() as u32 }
 
     #[inline]
-    pub unsafe fn size_in_bytes(this: *const Self) -> u32 { Self::size(this) }
+    pub unsafe fn size_in_bytes(&self) -> u32 { self.size() }
 }
 
+rt::forward!(FrameTranslationBuilderInstruction as NewWithZone<TranslationOpcode, false, (), (), (), false>: new(opcode: TranslationOpcode) -> Self = Self::new);
 rt::forward!(FrameTranslationBuilderInstruction as NewWith3Operands<SignedOperand, UnsignedOperand>: new(opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand, operands_3: SignedOperand, operands_4: UnsignedOperand) -> Self = Self::new_signed_operand_translation_opcode);
 rt::forward!(FrameTranslationBuilderInstruction as NewWith3Operands<UnsignedOperand, SignedOperand>: new(opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand, operands_4: SignedOperand) -> Self = Self::new_unsigned_operand_signed_operand_signed_operand);
 rt::forward!(FrameTranslationBuilderInstruction as NewWith2Operands<SignedOperand>: new(opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand) -> Self = Self::new_unsigned_operand_signed_operand_translation_opcode);
@@ -220,6 +209,7 @@ rt::forward!(FrameTranslationBuilderInstruction as NewWithOperands<SignedOperand
 rt::forward!(FrameTranslationBuilderInstruction as NewWith2Operands<UnsignedOperand>: new(opcode: TranslationOpcode, operands: SignedOperand, operands_2: UnsignedOperand, operands_3: UnsignedOperand) -> Self = Self::new_unsigned_operand_unsigned_operand);
 rt::forward!(FrameTranslationBuilderInstruction as NewWithOperands<SignedOperand, UnsignedOperand>: new(opcode: TranslationOpcode, operands: SignedOperand, operands_2: UnsignedOperand) -> Self = Self::new_translation_opcode_signed_operand_unsigned_operand);
 rt::forward!(FrameTranslationBuilderInstruction as New<SignedOperand>: new(opcode: TranslationOpcode, operands: SignedOperand) -> Self = Self::new_signed_operand);
+rt::forward!(FrameTranslationBuilderInstruction as NewWithOperands<SmallUnsignedOperand, SignedOperand>: new(opcode: TranslationOpcode, operands: SmallUnsignedOperand, operands_2: SignedOperand) -> Self = Self::new_translation_opcode_small_unsigned_operand);
 rt::forward!(FrameTranslationBuilderInstruction as New<SmallUnsignedOperand>: new(opcode: TranslationOpcode, operands: SmallUnsignedOperand) -> Self = Self::new_small_unsigned_operand);
 rt::forward!(FrameTranslationBuilderInstruction as NewWithOperands<UnsignedOperand, UnsignedOperand>: new(opcode: TranslationOpcode, operands: UnsignedOperand, operands_2: UnsignedOperand) -> Self = Self::new_translation_opcode_unsigned_operand);
 
@@ -243,24 +233,26 @@ pub struct SmallUnsignedOperand {
     pub base: OperandBase,
 }
 
+rt::derives!(SmallUnsignedOperand, base: OperandBase);
+
 impl SmallUnsignedOperand {
     #[inline]
     // DCHECK_LE(value, base::DATA_MASK);
     pub unsafe fn new(value: u32) -> Self { Self { base: OperandBase::new(value) } }
 
     #[inline]
-    pub unsafe fn write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>) {
-        ZoneVector::push_back(buffer, &mut ((*this).base.value() as u8));
+    pub unsafe fn write_vlq(&self, buffer: Ptr<ZoneVector<u8>>) {
+        buffer.push_back(Ptr::to(&mut (self.value() as u8)));
     }
 }
-
-rt::forward!(SmallUnsignedOperand as WriteVlq: write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>) = Self::write_vlq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnsignedOperand {
     pub base: OperandBase,
 }
+
+rt::derives!(UnsignedOperand, base: OperandBase);
 
 impl UnsignedOperand {
     #[inline]
@@ -271,17 +263,15 @@ impl UnsignedOperand {
     pub unsafe fn from_u32(value: u32) -> Self { Self { base: OperandBase::new(value) } }
 
     #[inline]
-    pub unsafe fn write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>) {
+    pub unsafe fn write_vlq(&self, buffer: Ptr<ZoneVector<u8>>) {
         vlq_encode_unsigned(
             move |value: u8| {
-                ZoneVector::push_back_copy(buffer, &raw const value);
+                buffer.push_back_copy(value.p());
             },
-            (*this).base.value(),
+            self.value(),
         );
     }
 }
-
-rt::forward!(UnsignedOperand as WriteVlq: write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>) = Self::write_vlq);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -289,30 +279,30 @@ pub struct SignedOperand {
     pub base: OperandBase,
 }
 
+rt::derives!(SignedOperand, base: OperandBase);
+
 impl SignedOperand {
     #[inline]
     pub unsafe fn new(value: i32) -> Self { Self { base: OperandBase::new(value as u32) } }
 
     #[inline]
-    pub unsafe fn write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>) {
+    pub unsafe fn write_vlq(&self, buffer: Ptr<ZoneVector<u8>>) {
         vlq_encode(
-            move |value: u8| -> *mut u8 {
-                ZoneVector::push_back_copy(buffer, &raw const value);
-                ZoneVector::back_mut(buffer)
+            move |value: u8| -> Ptr<u8> {
+                buffer.push_back_copy(value.p());
+                buffer.back_mut()
             },
-            (*this).base.value() as i32,
+            self.value() as i32,
         );
     }
 }
 
-rt::forward!(SignedOperand as WriteVlq: write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>) = Self::write_vlq);
-
 #[inline]
-pub unsafe fn operands_equal(expected_operands: *mut u32) -> bool { true }
+pub unsafe fn operands_equal(expected_operands: Ptr<u32>) -> bool { true }
 
 #[inline]
 pub unsafe fn operands_equal_signed_operand_signed_operand(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: SignedOperand,
     operands_3: SignedOperand,
@@ -322,37 +312,37 @@ pub unsafe fn operands_equal_signed_operand_signed_operand(
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_3.base.value()
+        } == operands_3.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_4.base.value()
+        } == operands_4.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_5.base.value()
+        } == operands_5.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_6.base.value()
+        } == operands_6.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_signed_operand_u32(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: SignedOperand,
     operands_3: SignedOperand,
@@ -360,27 +350,27 @@ pub unsafe fn operands_equal_signed_operand_u32(
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_3.base.value()
+        } == operands_3.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_4.base.value()
+        } == operands_4.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_unsigned_operand_signed_operand_signed_operand(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: SignedOperand,
     operands_3: UnsignedOperand,
@@ -388,441 +378,349 @@ pub unsafe fn operands_equal_unsigned_operand_signed_operand_signed_operand(
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_3.base.value()
+        } == operands_3.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_4.base.value()
+        } == operands_4.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_unsigned_operand_signed_operand_u32(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: SignedOperand,
     operands_3: UnsignedOperand,
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_3.base.value()
+        } == operands_3.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_u32_signed_operand_signed_operand(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: SignedOperand,
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_unsigned_operand_unsigned_operand(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: UnsignedOperand,
     operands_3: UnsignedOperand,
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_3.base.value()
+        } == operands_3.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_u32_signed_operand_unsigned_operand(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: SignedOperand,
     operands_2: UnsignedOperand,
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
 }
 
 #[inline]
-pub unsafe fn operands_equal_signed_operand(expected_operands: *mut u32, operands: SignedOperand) -> bool {
-    *expected_operands == operands.base.value()
+pub unsafe fn operands_equal_signed_operand(expected_operands: Ptr<u32>, operands: SignedOperand) -> bool {
+    *expected_operands == operands.value()
+}
+
+#[inline]
+pub unsafe fn operands_equal_u32_small_unsigned_operand(
+    mut expected_operands: Ptr<u32>,
+    operands: SmallUnsignedOperand,
+    operands_2: SignedOperand,
+) -> bool {
+    let v = expected_operands;
+    expected_operands = v.add(1);
+    *v == operands.value()
+        && *{
+            let v_2 = expected_operands;
+            expected_operands = v_2.add(1);
+            v_2
+        } == operands_2.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_small_unsigned_operand(
-    expected_operands: *mut u32,
+    expected_operands: Ptr<u32>,
     operands: SmallUnsignedOperand,
 ) -> bool {
-    *expected_operands == operands.base.value()
+    *expected_operands == operands.value()
 }
 
 #[inline]
 pub unsafe fn operands_equal_u32_unsigned_operand(
-    mut expected_operands: *mut u32,
+    mut expected_operands: Ptr<u32>,
     operands: UnsignedOperand,
     operands_2: UnsignedOperand,
 ) -> bool {
     let v = expected_operands;
     expected_operands = v.add(1);
-    *v == operands.base.value()
+    *v == operands.value()
         && *{
             let v_2 = expected_operands;
             expected_operands = v_2.add(1);
             v_2
-        } == operands_2.base.value()
+        } == operands_2.value()
 }
 
-rt::forward!(*mut u32 as OperandsEqualWith3Operands<SignedOperand, UnsignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand, operands_3: SignedOperand, operands_4: UnsignedOperand) -> bool = operands_equal_signed_operand_u32);
-rt::forward!(*mut u32 as OperandsEqualWith3Operands<UnsignedOperand, SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand, operands_4: SignedOperand) -> bool = operands_equal_unsigned_operand_signed_operand_signed_operand);
-rt::forward!(*mut u32 as OperandsEqualWith2Operands<SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand) -> bool = operands_equal_unsigned_operand_signed_operand_u32);
-rt::forward!(*mut u32 as OperandsEqualWithOperands<SignedOperand, SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand) -> bool = operands_equal_u32_signed_operand_signed_operand);
-rt::forward!(*mut u32 as OperandsEqualWith2Operands<UnsignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: UnsignedOperand, operands_3: UnsignedOperand) -> bool = operands_equal_unsigned_operand_unsigned_operand);
-rt::forward!(*mut u32 as OperandsEqualWithOperands<SignedOperand, UnsignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: UnsignedOperand) -> bool = operands_equal_u32_signed_operand_unsigned_operand);
-rt::forward!(*mut u32 as OperandsEqual<SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand) -> bool = operands_equal_signed_operand);
-rt::forward!(*mut u32 as OperandsEqual<SmallUnsignedOperand>: operands_equal(expected_operands: Self, operands: SmallUnsignedOperand) -> bool = operands_equal_small_unsigned_operand);
-rt::forward!(*mut u32 as OperandsEqualWithOperands<UnsignedOperand, UnsignedOperand>: operands_equal(expected_operands: Self, operands: UnsignedOperand, operands_2: UnsignedOperand) -> bool = operands_equal_u32_unsigned_operand);
-
-pub trait WriteVlq: Sized {
-    unsafe fn write_vlq(this: *mut Self, buffer: *mut ZoneVector<u8>);
-}
+rt::forward!(Ptr<u32> as OperandsEqualWith3Operands<SignedOperand, UnsignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand, operands_3: SignedOperand, operands_4: UnsignedOperand) -> bool = operands_equal_signed_operand_u32);
+rt::forward!(Ptr<u32> as OperandsEqualWith3Operands<UnsignedOperand, SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand, operands_4: SignedOperand) -> bool = operands_equal_unsigned_operand_signed_operand_signed_operand);
+rt::forward!(Ptr<u32> as OperandsEqualWith2Operands<SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand) -> bool = operands_equal_unsigned_operand_signed_operand_u32);
+rt::forward!(Ptr<u32> as OperandsEqualWithOperands<SignedOperand, SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: SignedOperand) -> bool = operands_equal_u32_signed_operand_signed_operand);
+rt::forward!(Ptr<u32> as OperandsEqualWith2Operands<UnsignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: UnsignedOperand, operands_3: UnsignedOperand) -> bool = operands_equal_unsigned_operand_unsigned_operand);
+rt::forward!(Ptr<u32> as OperandsEqualWithOperands<SignedOperand, UnsignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand, operands_2: UnsignedOperand) -> bool = operands_equal_u32_signed_operand_unsigned_operand);
+rt::forward!(Ptr<u32> as OperandsEqual<SignedOperand>: operands_equal(expected_operands: Self, operands: SignedOperand) -> bool = operands_equal_signed_operand);
+rt::forward!(Ptr<u32> as OperandsEqualWithOperands<SmallUnsignedOperand, SignedOperand>: operands_equal(expected_operands: Self, operands: SmallUnsignedOperand, operands_2: SignedOperand) -> bool = operands_equal_u32_small_unsigned_operand);
+rt::forward!(Ptr<u32> as OperandsEqual<SmallUnsignedOperand>: operands_equal(expected_operands: Self, operands: SmallUnsignedOperand) -> bool = operands_equal_small_unsigned_operand);
+rt::forward!(Ptr<u32> as OperandsEqualWithOperands<UnsignedOperand, UnsignedOperand>: operands_equal(expected_operands: Self, operands: UnsignedOperand, operands_2: UnsignedOperand) -> bool = operands_equal_u32_unsigned_operand);
 
 impl FrameTranslationBuilder {
     /// Adds the instruction to contents, without performing the other steps of
     /// Add().
-    pub unsafe fn add_raw_to_contents_2(this: *mut Self, opcode: TranslationOpcode) {
+    pub unsafe fn add_raw_to_contents(&self, opcode: TranslationOpcode) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        ZoneVector::push_back(&raw mut (*this).contents, &mut (opcode as u8));
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
     }
 
-    pub unsafe fn add_raw_to_contents_signed_operand(
-        this: *mut Self,
+    pub unsafe fn add_raw_to_contents_signed_operand_signed_operand(
+        &self,
         opcode: TranslationOpcode,
-        mut operands: SignedOperand,
-        mut operands_2: SignedOperand,
-        mut operands_3: SignedOperand,
-        mut operands_4: UnsignedOperand,
-        mut operands_5: SignedOperand,
-        mut operands_6: SignedOperand,
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+        operands_3: SignedOperand,
+        operands_4: UnsignedOperand,
+        operands_5: SignedOperand,
+        operands_6: SignedOperand,
     ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        ZoneVector::push_back(&raw mut (*this).contents, &mut (opcode as u8));
-        SignedOperand::write_vlq(&raw mut operands, &raw mut (*this).contents);
-        SignedOperand::write_vlq(&raw mut operands_2, &raw mut (*this).contents);
-        SignedOperand::write_vlq(&raw mut operands_3, &raw mut (*this).contents);
-        UnsignedOperand::write_vlq(&raw mut operands_4, &raw mut (*this).contents);
-        SignedOperand::write_vlq(&raw mut operands_5, &raw mut (*this).contents);
-        SignedOperand::write_vlq(&raw mut operands_6, &raw mut (*this).contents);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+        operands_3.write_vlq(self.contents.p());
+        operands_4.write_vlq(self.contents.p());
+        operands_5.write_vlq(self.contents.p());
+        operands_6.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add_raw_to_contents<T2: Copy, T3: Copy>(
-        this: *mut Self,
+    pub unsafe fn add_raw_to_contents_signed_operand_translation_opcode(
+        &self,
         opcode: TranslationOpcode,
-        mut operands: SignedOperand,
-        mut operands_2: SignedOperand,
-        mut operands_3: T2,
-        mut operands_4: T3,
-    ) where
-        T2: WriteVlq,
-        T3: WriteVlq,
-    {
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+        operands_3: SignedOperand,
+        operands_4: UnsignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        ZoneVector::push_back(&raw mut (*this).contents, &mut (opcode as u8));
-        SignedOperand::write_vlq(&raw mut operands, &raw mut (*this).contents);
-        SignedOperand::write_vlq(&raw mut operands_2, &raw mut (*this).contents);
-        <T2 as WriteVlq>::write_vlq(&raw mut operands_3, &raw mut (*this).contents);
-        <T3 as WriteVlq>::write_vlq(&raw mut operands_4, &raw mut (*this).contents);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+        operands_3.write_vlq(self.contents.p());
+        operands_4.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add_raw_to_contents_with_3_operands<T0: Copy, T1: Copy, T2: Copy>(
-        this: *mut Self,
+    pub unsafe fn add_raw_to_contents_unsigned_operand_signed_operand_signed_operand(
+        &self,
         opcode: TranslationOpcode,
-        mut operands: T0,
-        mut operands_2: T1,
-        mut operands_3: T2,
-    ) where
-        T0: WriteVlq,
-        T1: WriteVlq,
-        T2: WriteVlq,
-    {
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+        operands_3: UnsignedOperand,
+        operands_4: SignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        ZoneVector::push_back(&raw mut (*this).contents, &mut (opcode as u8));
-        <T0 as WriteVlq>::write_vlq(&raw mut operands, &raw mut (*this).contents);
-        <T1 as WriteVlq>::write_vlq(&raw mut operands_2, &raw mut (*this).contents);
-        <T2 as WriteVlq>::write_vlq(&raw mut operands_3, &raw mut (*this).contents);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+        operands_3.write_vlq(self.contents.p());
+        operands_4.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add_raw_to_contents_with_2_operands<T0: Copy, T1: Copy>(
-        this: *mut Self,
+    pub unsafe fn add_raw_to_contents_unsigned_operand_signed_operand_translation_opcode(
+        &self,
         opcode: TranslationOpcode,
-        mut operands: T0,
-        mut operands_2: T1,
-    ) where
-        T0: WriteVlq,
-        T1: WriteVlq,
-    {
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+        operands_3: UnsignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        ZoneVector::push_back(&raw mut (*this).contents, &mut (opcode as u8));
-        <T0 as WriteVlq>::write_vlq(&raw mut operands, &raw mut (*this).contents);
-        <T1 as WriteVlq>::write_vlq(&raw mut operands_2, &raw mut (*this).contents);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+        operands_3.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add_raw_to_contents_with_operand<T0: Copy>(
-        this: *mut Self,
+    pub unsafe fn add_raw_to_contents_translation_opcode_signed_operand_signed_operand(
+        &self,
         opcode: TranslationOpcode,
-        mut operands: T0,
-    ) where
-        T0: WriteVlq,
-    {
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        ZoneVector::push_back(&raw mut (*this).contents, &mut (opcode as u8));
-        <T0 as WriteVlq>::write_vlq(&raw mut operands, &raw mut (*this).contents);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
     }
 
-    /// Either adds the instruction or increments matching_instructions_count,
-    /// depending on whether the instruction matches the corresponding instruction
-    /// from the previous translation.
-    pub unsafe fn add_3<T2: Copy, T3: Copy>(
-        this: *mut Self,
-        mut opcode: TranslationOpcode,
-        mut operands: SignedOperand,
-        mut operands_2: SignedOperand,
-        mut operands_3: T2,
-        mut operands_4: T3,
-    ) where
-        *mut u32: OperandsEqualWith3Operands<T2, T3>,
-        T2: WriteVlq,
-        T3: WriteVlq,
-        FrameTranslationBuilderInstruction: NewWith3Operands<T2, T3>,
-    {
+    pub unsafe fn add_raw_to_contents_unsigned_operand_unsigned_operand(
+        &self,
+        opcode: TranslationOpcode,
+        operands: SignedOperand,
+        operands_2: UnsignedOperand,
+        operands_3: UnsignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        if (*this).match_previous_allowed
-            && (*this).instruction_index_within_translation < ZoneVector::size(&raw const (*this).basis_instructions)
-            && opcode
-                == (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .opcode
-            && <*mut u32 as OperandsEqualWith3Operands<T2, T3>>::operands_equal(
-                &raw mut (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .operands as *mut u32,
-                operands,
-                operands_2,
-                operands_3,
-                operands_4,
-            )
-        {
-            (*this).matching_instructions_count = (*this).matching_instructions_count.wrapping_add(1);
-        } else {
-            Self::finish_pending_instruction_if_needed(this);
-            Self::add_raw_to_contents(this, opcode, operands, operands_2, operands_3, operands_4);
-            if !(*this).match_previous_allowed {
-                // Include this instruction in basis_instructions so that future
-                // translations can check whether they match with it.
-                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
-                ZoneVector::emplace_back_ref_signed_operand(
-                    &raw mut (*this).basis_instructions,
-                    &raw mut opcode,
-                    &raw mut operands,
-                    &raw mut operands_2,
-                    &raw mut operands_3,
-                    &raw mut operands_4,
-                );
-            }
-        }
-        (*this).instruction_index_within_translation = (*this).instruction_index_within_translation.wrapping_add(1);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+        operands_3.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add_unsigned_operand<T1: Copy>(
-        this: *mut Self,
-        mut opcode: TranslationOpcode,
-        mut operands: SignedOperand,
-        mut operands_2: T1,
-        mut operands_3: UnsignedOperand,
-    ) where
-        *mut u32: OperandsEqualWith2Operands<T1>,
-        T1: WriteVlq,
-        FrameTranslationBuilderInstruction: NewWith2Operands<T1>,
-    {
+    pub unsafe fn add_raw_to_contents_translation_opcode_signed_operand_unsigned_operand(
+        &self,
+        opcode: TranslationOpcode,
+        operands: SignedOperand,
+        operands_2: UnsignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        if (*this).match_previous_allowed
-            && (*this).instruction_index_within_translation < ZoneVector::size(&raw const (*this).basis_instructions)
-            && opcode
-                == (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .opcode
-            && <*mut u32 as OperandsEqualWith2Operands<T1>>::operands_equal(
-                &raw mut (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .operands as *mut u32,
-                operands,
-                operands_2,
-                operands_3,
-            )
-        {
-            (*this).matching_instructions_count = (*this).matching_instructions_count.wrapping_add(1);
-        } else {
-            Self::finish_pending_instruction_if_needed(this);
-            Self::add_raw_to_contents_with_3_operands::<SignedOperand, T1, UnsignedOperand>(
-                this, opcode, operands, operands_2, operands_3,
-            );
-            if !(*this).match_previous_allowed {
-                // Include this instruction in basis_instructions so that future
-                // translations can check whether they match with it.
-                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
-                ZoneVector::emplace_back_unsigned_operand(
-                    &raw mut (*this).basis_instructions,
-                    &raw mut opcode,
-                    &raw mut operands,
-                    &raw mut operands_2,
-                    &raw mut operands_3,
-                );
-            }
-        }
-        (*this).instruction_index_within_translation = (*this).instruction_index_within_translation.wrapping_add(1);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add_translation_opcode<T0: Copy, T1: Copy>(
-        this: *mut Self,
-        mut opcode: TranslationOpcode,
-        mut operands: T0,
-        mut operands_2: T1,
-    ) where
-        *mut u32: OperandsEqualWithOperands<T0, T1>,
-        T0: WriteVlq,
-        T1: WriteVlq,
-        FrameTranslationBuilderInstruction: NewWithOperands<T0, T1>,
-    {
+    pub unsafe fn add_raw_to_contents_signed_operand(&self, opcode: TranslationOpcode, operands: SignedOperand) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        if (*this).match_previous_allowed
-            && (*this).instruction_index_within_translation < ZoneVector::size(&raw const (*this).basis_instructions)
-            && opcode
-                == (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .opcode
-            && <*mut u32 as OperandsEqualWithOperands<T0, T1>>::operands_equal(
-                &raw mut (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .operands as *mut u32,
-                operands,
-                operands_2,
-            )
-        {
-            (*this).matching_instructions_count = (*this).matching_instructions_count.wrapping_add(1);
-        } else {
-            Self::finish_pending_instruction_if_needed(this);
-            Self::add_raw_to_contents_with_2_operands(this, opcode, operands, operands_2);
-            if !(*this).match_previous_allowed {
-                // Include this instruction in basis_instructions so that future
-                // translations can check whether they match with it.
-                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
-                ZoneVector::emplace_back_translation_opcode(
-                    &raw mut (*this).basis_instructions,
-                    &raw mut opcode,
-                    &raw mut operands,
-                    &raw mut operands_2,
-                );
-            }
-        }
-        (*this).instruction_index_within_translation = (*this).instruction_index_within_translation.wrapping_add(1);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
     }
 
-    pub unsafe fn add<T0: Copy>(this: *mut Self, mut opcode: TranslationOpcode, mut operands: T0)
-    where
-        *mut u32: OperandsEqual<T0>,
-        T0: WriteVlq,
-        FrameTranslationBuilderInstruction: New<T0>,
-    {
+    pub unsafe fn add_raw_to_contents_translation_opcode_small_unsigned_operand(
+        &self,
+        opcode: TranslationOpcode,
+        operands: SmallUnsignedOperand,
+        operands_2: SignedOperand,
+    ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        if (*this).match_previous_allowed
-            && (*this).instruction_index_within_translation < ZoneVector::size(&raw const (*this).basis_instructions)
-            && opcode
-                == (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .opcode
-            && <*mut u32 as OperandsEqual<T0>>::operands_equal(
-                &raw mut (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .operands as *mut u32,
-                operands,
-            )
-        {
-            (*this).matching_instructions_count = (*this).matching_instructions_count.wrapping_add(1);
-        } else {
-            Self::finish_pending_instruction_if_needed(this);
-            Self::add_raw_to_contents_with_operand(this, opcode, operands);
-            if !(*this).match_previous_allowed {
-                // Include this instruction in basis_instructions so that future
-                // translations can check whether they match with it.
-                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
-                ZoneVector::emplace_back_ref_ref(
-                    &raw mut (*this).basis_instructions,
-                    &raw mut opcode,
-                    &raw mut operands,
-                );
-            }
-        }
-        (*this).instruction_index_within_translation = (*this).instruction_index_within_translation.wrapping_add(1);
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
     }
 
+    pub unsafe fn add_raw_to_contents_small_unsigned_operand(
+        &self,
+        opcode: TranslationOpcode,
+        operands: SmallUnsignedOperand,
+    ) {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+    }
+
+    pub unsafe fn add_raw_to_contents_signed_operand_unsigned_operand(
+        &self,
+        opcode: TranslationOpcode,
+        operands: UnsignedOperand,
+        operands_2: SignedOperand,
+        operands_3: SignedOperand,
+    ) {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+        operands_3.write_vlq(self.contents.p());
+    }
+
+    pub unsafe fn add_raw_to_contents_translation_opcode_unsigned_operand(
+        &self,
+        opcode: TranslationOpcode,
+        operands: UnsignedOperand,
+        operands_2: UnsignedOperand,
+    ) {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+        operands_2.write_vlq(self.contents.p());
+    }
+
+    pub unsafe fn add_raw_to_contents_unsigned_operand_translation_opcode(
+        &self,
+        opcode: TranslationOpcode,
+        operands: UnsignedOperand,
+    ) {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        self.contents.push_back(Ptr::to(&mut (opcode as u8)));
+        operands.write_vlq(self.contents.p());
+    }
+}
+
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWith3Operands<SignedOperand, UnsignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand, operands_3: SignedOperand, operands_4: UnsignedOperand) = Self::add_raw_to_contents_signed_operand_translation_opcode);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWith3Operands<UnsignedOperand, SignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand, operands_4: SignedOperand) = Self::add_raw_to_contents_unsigned_operand_signed_operand_signed_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWith2Operands<SignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand, operands_3: UnsignedOperand) = Self::add_raw_to_contents_unsigned_operand_signed_operand_translation_opcode);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWithOperands<SignedOperand, SignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand, operands_2: SignedOperand) = Self::add_raw_to_contents_translation_opcode_signed_operand_signed_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWith2Operands<UnsignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand, operands_2: UnsignedOperand, operands_3: UnsignedOperand) = Self::add_raw_to_contents_unsigned_operand_unsigned_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWithOperands<SignedOperand, UnsignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand, operands_2: UnsignedOperand) = Self::add_raw_to_contents_translation_opcode_signed_operand_unsigned_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContents<SignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SignedOperand) = Self::add_raw_to_contents_signed_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWithOperands<SmallUnsignedOperand, SignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SmallUnsignedOperand, operands_2: SignedOperand) = Self::add_raw_to_contents_translation_opcode_small_unsigned_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContents<SmallUnsignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: SmallUnsignedOperand) = Self::add_raw_to_contents_small_unsigned_operand);
+rt::forward!(FrameTranslationBuilder as AddRawToContentsWithOperands<UnsignedOperand, UnsignedOperand>: add_raw_to_contents(&self, opcode: TranslationOpcode, operands: UnsignedOperand, operands_2: UnsignedOperand) = Self::add_raw_to_contents_translation_opcode_unsigned_operand);
+
+impl FrameTranslationBuilder {
     /// Adds a BEGIN instruction to contents, but does not update other state.
     /// Used by begin_translation.
     pub unsafe fn add_raw_begin(
-        this: *mut Self,
+        &self,
         update_feedback: bool,
         operands: UnsignedOperand,
         operands_2: SignedOperand,
@@ -833,18 +731,13 @@ impl FrameTranslationBuilder {
         } else {
             TranslationOpcode::BEGIN_WITHOUT_FEEDBACK
         };
-        Self::add_raw_to_contents_with_3_operands(this, opcode, operands, operands_2, operands_3);
+        self.add_raw_to_contents_signed_operand_unsigned_operand(opcode, operands, operands_2, operands_3);
     }
 
-    pub unsafe fn begin_translation(
-        this: *mut Self,
-        frame_count: i32,
-        jsframe_count: i32,
-        update_feedback: bool,
-    ) -> i32 {
-        Self::finish_pending_instruction_if_needed(this);
+    pub unsafe fn begin_translation(&self, frame_count: i32, jsframe_count: i32, update_feedback: bool) -> i32 {
+        self.finish_pending_instruction_if_needed();
         // TODO(375937549): Convert to uint32_t.
-        let start_index = Self::size(this) as i32;
+        let start_index = self.size() as i32;
         let mut distance_from_last_start: i32 = 0;
         // We should reuse an existing basis translation if:
         // - we just finished writing the basis translation
@@ -855,25 +748,24 @@ impl FrameTranslationBuilder {
         // Otherwise we should reset and write a new basis translation. At the
         // beginning, match_previous_allowed is initialized to true so that this
         // logic decides to start a new basis translation.
-        if !(*this).match_previous_allowed
-            || (*this).total_matching_instructions_in_current_translation
-                > (*this).instruction_index_within_translation / 4 * 3
+        if !self.match_previous_allowed
+            || self.total_matching_instructions_in_current_translation
+                > self.instruction_index_within_translation / 4 * 3
         {
             // Use the existing basis translation.
-            distance_from_last_start = start_index.wrapping_sub((*this).index_of_basis_translation_start);
-            (*this).match_previous_allowed = true;
+            distance_from_last_start = start_index.wrapping_sub(self.index_of_basis_translation_start);
+            self.m().match_previous_allowed = true;
         } else {
             // Abandon the existing basis translation and write a new one.
-            ZoneVector::clear(&raw mut (*this).basis_instructions);
-            (*this).index_of_basis_translation_start = start_index;
-            (*this).match_previous_allowed = false;
+            self.basis_instructions.clear();
+            self.m().index_of_basis_translation_start = start_index;
+            self.m().match_previous_allowed = false;
         }
-        (*this).total_matching_instructions_in_current_translation = 0;
-        (*this).instruction_index_within_translation = 0;
+        self.m().total_matching_instructions_in_current_translation = 0;
+        self.m().instruction_index_within_translation = 0;
         // BEGIN instructions can't be replaced by MATCH_PREVIOUS_TRANSLATION, so
         // use a special helper function rather than calling Add().
-        Self::add_raw_begin(
-            this,
+        self.add_raw_begin(
             update_feedback,
             UnsignedOperand::new(distance_from_last_start),
             SignedOperand::new(frame_count),
@@ -882,37 +774,34 @@ impl FrameTranslationBuilder {
         start_index
     }
 
-    pub unsafe fn finish_pending_instruction_if_needed(this: *mut Self) {
-        if (*this).matching_instructions_count != 0 {
-            (*this).total_matching_instructions_in_current_translation = (*this)
-                .total_matching_instructions_in_current_translation
-                .wrapping_add((*this).matching_instructions_count);
+    pub unsafe fn finish_pending_instruction_if_needed(&self) {
+        if self.matching_instructions_count != 0 {
+            self.m().total_matching_instructions_in_current_translation =
+                self.total_matching_instructions_in_current_translation.wrapping_add(self.matching_instructions_count);
             // There is a short form for the MATCH_PREVIOUS_TRANSLATION instruction
             // because it's the most common opcode: rather than spending a byte on the
             // opcode and a second byte on the operand, we can use only a single byte
             // which doesn't match any valid opcode.
             let max_shortenable_operand = u8::MAX as i32 - NUM_TRANSLATION_OPCODES;
-            if (*this).matching_instructions_count <= max_shortenable_operand as usize {
-                ZoneVector::push_back(
-                    &raw mut (*this).contents,
-                    &mut ((NUM_TRANSLATION_OPCODES as usize).wrapping_add((*this).matching_instructions_count) as u8),
-                );
+            if self.matching_instructions_count <= max_shortenable_operand as usize {
+                self.contents.push_back(Ptr::to(
+                    &mut ((NUM_TRANSLATION_OPCODES as usize).wrapping_add(self.matching_instructions_count) as u8),
+                ));
             } else {
                 // The operand didn't fit in the opcode byte, so encode it normally.
-                Self::add_raw_to_contents_with_operand(
-                    this,
+                self.add_raw_to_contents_unsigned_operand_translation_opcode(
                     TranslationOpcode::MATCH_PREVIOUS_TRANSLATION,
-                    UnsignedOperand::from_u32((*this).matching_instructions_count as u32),
+                    UnsignedOperand::from_u32(self.matching_instructions_count as u32),
                 );
             }
-            (*this).matching_instructions_count = 0;
+            self.m().matching_instructions_count = 0;
         }
     }
 }
 
 pub trait OperandsEqualWith3Operands<T2, T3>: Sized {
     unsafe fn operands_equal(
-        expected_operands: *mut u32,
+        expected_operands: Ptr<u32>,
         operands: SignedOperand,
         operands_2: SignedOperand,
         operands_3: T2,
@@ -922,7 +811,7 @@ pub trait OperandsEqualWith3Operands<T2, T3>: Sized {
 
 pub trait OperandsEqualWith2Operands<T1>: Sized {
     unsafe fn operands_equal(
-        expected_operands: *mut u32,
+        expected_operands: Ptr<u32>,
         operands: SignedOperand,
         operands_2: T1,
         operands_3: UnsignedOperand,
@@ -930,51 +819,71 @@ pub trait OperandsEqualWith2Operands<T1>: Sized {
 }
 
 pub trait OperandsEqualWithOperands<T0, T1>: Sized {
-    unsafe fn operands_equal(expected_operands: *mut u32, operands: T0, operands_2: T1) -> bool;
+    unsafe fn operands_equal(expected_operands: Ptr<u32>, operands: T0, operands_2: T1) -> bool;
 }
 
 pub trait OperandsEqual<T0>: Sized {
-    unsafe fn operands_equal(expected_operands: *mut u32, operands: T0) -> bool;
+    unsafe fn operands_equal(expected_operands: Ptr<u32>, operands: T0) -> bool;
+}
+
+pub trait AddRawToContentsWith3Operands<T2, T3>: Sized {
+    unsafe fn add_raw_to_contents(
+        &self,
+        opcode: TranslationOpcode,
+        operands: SignedOperand,
+        operands_2: SignedOperand,
+        operands_3: T2,
+        operands_4: T3,
+    );
+}
+
+pub trait AddRawToContentsWith2Operands<T1>: Sized {
+    unsafe fn add_raw_to_contents(
+        &self,
+        opcode: TranslationOpcode,
+        operands: SignedOperand,
+        operands_2: T1,
+        operands_3: UnsignedOperand,
+    );
+}
+
+pub trait AddRawToContentsWithOperands<T0, T1>: Sized {
+    unsafe fn add_raw_to_contents(&self, opcode: TranslationOpcode, operands: T0, operands_2: T1);
+}
+
+pub trait AddRawToContents<T0>: Sized {
+    unsafe fn add_raw_to_contents(&self, opcode: TranslationOpcode, operands: T0);
 }
 
 impl FrameTranslationBuilder {
-    pub unsafe fn add_2(this: *mut Self, mut opcode: TranslationOpcode) {
+    /// Either adds the instruction or increments matching_instructions_count,
+    /// depending on whether the instruction matches the corresponding instruction
+    /// from the previous translation.
+    pub unsafe fn add_2(&self, mut opcode: TranslationOpcode) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        if (*this).match_previous_allowed
-            && (*this).instruction_index_within_translation < ZoneVector::size(&raw const (*this).basis_instructions)
-            && opcode
-                == (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .opcode
+        if self.match_previous_allowed
+            && self.instruction_index_within_translation < self.basis_instructions.size()
+            && opcode == self.basis_instructions.index_mut(self.instruction_index_within_translation).opcode
             && operands_equal(
-                &raw mut (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .operands as *mut u32,
+                self.basis_instructions.index_mut(self.instruction_index_within_translation).operands.p().cast(),
             )
         {
-            (*this).matching_instructions_count = (*this).matching_instructions_count.wrapping_add(1);
+            self.m().matching_instructions_count = self.matching_instructions_count.wrapping_add(1);
         } else {
-            Self::finish_pending_instruction_if_needed(this);
-            Self::add_raw_to_contents_2(this, opcode);
-            if !(*this).match_previous_allowed {
+            self.finish_pending_instruction_if_needed();
+            self.add_raw_to_contents(opcode);
+            if !self.match_previous_allowed {
                 // Include this instruction in basis_instructions so that future
                 // translations can check whether they match with it.
                 // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
-                ZoneVector::<FrameTranslationBuilderInstruction>::emplace_back_frame_translation_builder_instruction(
-                    &raw mut (*this).basis_instructions,
-                    &raw mut opcode,
-                );
+                self.basis_instructions.emplace_back_ref(opcode.p());
             }
         }
-        (*this).instruction_index_within_translation = (*this).instruction_index_within_translation.wrapping_add(1);
+        self.m().instruction_index_within_translation = self.instruction_index_within_translation.wrapping_add(1);
     }
 
     pub unsafe fn add_signed_operand(
-        this: *mut Self,
+        &self,
         mut opcode: TranslationOpcode,
         mut operands: SignedOperand,
         mut operands_2: SignedOperand,
@@ -984,20 +893,11 @@ impl FrameTranslationBuilder {
         mut operands_6: SignedOperand,
     ) {
         // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
-        if (*this).match_previous_allowed
-            && (*this).instruction_index_within_translation < ZoneVector::size(&raw const (*this).basis_instructions)
-            && opcode
-                == (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .opcode
+        if self.match_previous_allowed
+            && self.instruction_index_within_translation < self.basis_instructions.size()
+            && opcode == self.basis_instructions.index_mut(self.instruction_index_within_translation).opcode
             && operands_equal_signed_operand_signed_operand(
-                &raw mut (*ZoneVector::index_mut(
-                    &raw mut (*this).basis_instructions,
-                    (*this).instruction_index_within_translation,
-                ))
-                .operands as *mut u32,
+                self.basis_instructions.index_mut(self.instruction_index_within_translation).operands.p().cast(),
                 operands,
                 operands_2,
                 operands_3,
@@ -1006,69 +906,216 @@ impl FrameTranslationBuilder {
                 operands_6,
             )
         {
-            (*this).matching_instructions_count = (*this).matching_instructions_count.wrapping_add(1);
+            self.m().matching_instructions_count = self.matching_instructions_count.wrapping_add(1);
         } else {
-            Self::finish_pending_instruction_if_needed(this);
-            Self::add_raw_to_contents_signed_operand(
-                this, opcode, operands, operands_2, operands_3, operands_4, operands_5, operands_6,
+            self.finish_pending_instruction_if_needed();
+            self.add_raw_to_contents_signed_operand_signed_operand(
+                opcode, operands, operands_2, operands_3, operands_4, operands_5, operands_6,
             );
-            if !(*this).match_previous_allowed {
+            if !self.match_previous_allowed {
                 // Include this instruction in basis_instructions so that future
                 // translations can check whether they match with it.
                 // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
-                ZoneVector::<FrameTranslationBuilderInstruction>::emplace_back_signed_operand(
-                    &raw mut (*this).basis_instructions,
-                    &raw mut opcode,
-                    &raw mut operands,
-                    &raw mut operands_2,
-                    &raw mut operands_3,
-                    &raw mut operands_4,
-                    &raw mut operands_5,
-                    &raw mut operands_6,
+                self.basis_instructions.emplace_back_signed_operand_signed_operand(
+                    opcode.p(),
+                    operands.p(),
+                    operands_2.p(),
+                    operands_3.p(),
+                    operands_4.p(),
+                    operands_5.p(),
+                    operands_6.p(),
                 );
             }
         }
-        (*this).instruction_index_within_translation = (*this).instruction_index_within_translation.wrapping_add(1);
+        self.m().instruction_index_within_translation = self.instruction_index_within_translation.wrapping_add(1);
+    }
+
+    pub unsafe fn add_3<T2: Copy, T3: Copy>(
+        &self,
+        mut opcode: TranslationOpcode,
+        mut operands: SignedOperand,
+        mut operands_2: SignedOperand,
+        mut operands_3: T2,
+        mut operands_4: T3,
+    ) where
+        Ptr<u32>: OperandsEqualWith3Operands<T2, T3>,
+        Self: AddRawToContentsWith3Operands<T2, T3>,
+        FrameTranslationBuilderInstruction: NewWith3Operands<T2, T3>,
+    {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        if self.match_previous_allowed
+            && self.instruction_index_within_translation < self.basis_instructions.size()
+            && opcode == self.basis_instructions.index_mut(self.instruction_index_within_translation).opcode
+            && <Ptr<u32> as OperandsEqualWith3Operands<T2, T3>>::operands_equal(
+                self.basis_instructions.index_mut(self.instruction_index_within_translation).operands.p().cast(),
+                operands,
+                operands_2,
+                operands_3,
+                operands_4,
+            )
+        {
+            self.m().matching_instructions_count = self.matching_instructions_count.wrapping_add(1);
+        } else {
+            self.finish_pending_instruction_if_needed();
+            <Self as AddRawToContentsWith3Operands<T2, T3>>::add_raw_to_contents(
+                self, opcode, operands, operands_2, operands_3, operands_4,
+            );
+            if !self.match_previous_allowed {
+                // Include this instruction in basis_instructions so that future
+                // translations can check whether they match with it.
+                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
+                self.basis_instructions.emplace_back_signed_operand_ref(
+                    opcode.p(),
+                    operands.p(),
+                    operands_2.p(),
+                    operands_3.p(),
+                    operands_4.p(),
+                );
+            }
+        }
+        self.m().instruction_index_within_translation = self.instruction_index_within_translation.wrapping_add(1);
+    }
+
+    pub unsafe fn add_unsigned_operand<T1: Copy>(
+        &self,
+        mut opcode: TranslationOpcode,
+        mut operands: SignedOperand,
+        mut operands_2: T1,
+        mut operands_3: UnsignedOperand,
+    ) where
+        Ptr<u32>: OperandsEqualWith2Operands<T1>,
+        Self: AddRawToContentsWith2Operands<T1>,
+        FrameTranslationBuilderInstruction: NewWith2Operands<T1>,
+    {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        if self.match_previous_allowed
+            && self.instruction_index_within_translation < self.basis_instructions.size()
+            && opcode == self.basis_instructions.index_mut(self.instruction_index_within_translation).opcode
+            && <Ptr<u32> as OperandsEqualWith2Operands<T1>>::operands_equal(
+                self.basis_instructions.index_mut(self.instruction_index_within_translation).operands.p().cast(),
+                operands,
+                operands_2,
+                operands_3,
+            )
+        {
+            self.m().matching_instructions_count = self.matching_instructions_count.wrapping_add(1);
+        } else {
+            self.finish_pending_instruction_if_needed();
+            <Self as AddRawToContentsWith2Operands<T1>>::add_raw_to_contents(
+                self, opcode, operands, operands_2, operands_3,
+            );
+            if !self.match_previous_allowed {
+                // Include this instruction in basis_instructions so that future
+                // translations can check whether they match with it.
+                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
+                self.basis_instructions.emplace_back_ref_signed_operand(
+                    opcode.p(),
+                    operands.p(),
+                    operands_2.p(),
+                    operands_3.p(),
+                );
+            }
+        }
+        self.m().instruction_index_within_translation = self.instruction_index_within_translation.wrapping_add(1);
+    }
+
+    pub unsafe fn add_translation_opcode<T0: Copy, T1: Copy>(
+        &self,
+        mut opcode: TranslationOpcode,
+        mut operands: T0,
+        mut operands_2: T1,
+    ) where
+        Ptr<u32>: OperandsEqualWithOperands<T0, T1>,
+        Self: AddRawToContentsWithOperands<T0, T1>,
+        FrameTranslationBuilderInstruction: NewWithOperands<T0, T1>,
+    {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        if self.match_previous_allowed
+            && self.instruction_index_within_translation < self.basis_instructions.size()
+            && opcode == self.basis_instructions.index_mut(self.instruction_index_within_translation).opcode
+            && <Ptr<u32> as OperandsEqualWithOperands<T0, T1>>::operands_equal(
+                self.basis_instructions.index_mut(self.instruction_index_within_translation).operands.p().cast(),
+                operands,
+                operands_2,
+            )
+        {
+            self.m().matching_instructions_count = self.matching_instructions_count.wrapping_add(1);
+        } else {
+            self.finish_pending_instruction_if_needed();
+            <Self as AddRawToContentsWithOperands<T0, T1>>::add_raw_to_contents(self, opcode, operands, operands_2);
+            if !self.match_previous_allowed {
+                // Include this instruction in basis_instructions so that future
+                // translations can check whether they match with it.
+                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
+                self.basis_instructions.emplace_back_ref_ref(opcode.p(), operands.p(), operands_2.p());
+            }
+        }
+        self.m().instruction_index_within_translation = self.instruction_index_within_translation.wrapping_add(1);
+    }
+
+    pub unsafe fn add<T0: Copy>(&self, mut opcode: TranslationOpcode, mut operands: T0)
+    where
+        Ptr<u32>: OperandsEqual<T0>,
+        Self: AddRawToContents<T0>,
+        FrameTranslationBuilderInstruction: New<T0>,
+    {
+        // DCHECK_EQ(sizeof...(T), translation_opcode_operand_count(opcode));
+        if self.match_previous_allowed
+            && self.instruction_index_within_translation < self.basis_instructions.size()
+            && opcode == self.basis_instructions.index_mut(self.instruction_index_within_translation).opcode
+            && <Ptr<u32> as OperandsEqual<T0>>::operands_equal(
+                self.basis_instructions.index_mut(self.instruction_index_within_translation).operands.p().cast(),
+                operands,
+            )
+        {
+            self.m().matching_instructions_count = self.matching_instructions_count.wrapping_add(1);
+        } else {
+            self.finish_pending_instruction_if_needed();
+            <Self as AddRawToContents<T0>>::add_raw_to_contents(self, opcode, operands);
+            if !self.match_previous_allowed {
+                // Include this instruction in basis_instructions so that future
+                // translations can check whether they match with it.
+                // DCHECK_EQ(basis_instructions.size(), instruction_index_within_translation);
+                self.basis_instructions.emplace_back_translation_opcode(opcode.p(), operands.p());
+            }
+        }
+        self.m().instruction_index_within_translation = self.instruction_index_within_translation.wrapping_add(1);
     }
 
     pub unsafe fn to_frame_translation(
-        this: *mut Self,
-        factory: *mut LocalFactory,
+        &self,
+        factory: Ptr<LocalFactory>,
     ) -> DirectHandle<DeoptimizationFrameTranslation> {
-        Self::finish_pending_instruction_if_needed(this);
-        let input_size = Self::size_in_bytes(this);
-        let result =
-            FactoryBase::new_deoptimization_frame_translation(factory as *mut FactoryBase<LocalFactory>, input_size);
+        self.finish_pending_instruction_if_needed();
+        let input_size = self.size_in_bytes();
+        let result = factory.new_deoptimization_frame_translation(input_size);
         if input_size == 0 {
             return result;
         }
         rt::memcpy(
-            PrimitiveArrayBase::<TrustedByteArray, u8, TrustedFixedArrayBase>::begin(
-                result.arrow().arrow().arrow() as *mut PrimitiveArrayBase<TrustedByteArray, u8, TrustedFixedArrayBase>
-            ) as *mut rt::c_void,
-            ZoneVector::data_mut(&raw mut (*this).contents) as *const rt::c_void,
-            ZoneVector::size(&raw const (*this).contents) * size_of::<u8>(),
+            result.begin().cast::<rt::c_void>(),
+            self.contents.data_mut().cast::<rt::c_void>(),
+            self.contents.size() * size_of::<u8>(),
         );
         result
     }
 
-    pub unsafe fn to_frame_translation_wasm(this: *mut Self) -> ConstVector<u8> {
-        Self::finish_pending_instruction_if_needed(this);
-        let result = vector_of(&raw mut (*this).contents).to_vector();
+    pub unsafe fn to_frame_translation_wasm(&self) -> Vector<u8> {
+        self.finish_pending_instruction_if_needed();
+        let result = vector_of(self.contents.p()).to_vector();
         result
     }
 
-    pub unsafe fn validate_bytes(this: *const Self, iter: *mut DeoptTranslationIterator) {}
+    pub unsafe fn validate_bytes(&self, iter: Ptr<DeoptTranslationIterator>) {}
 
     pub unsafe fn begin_builtin_continuation_frame(
-        this: *mut Self,
+        &self,
         bytecode_offset: BytecodeOffset,
         literal_id: i32,
         height: u32,
     ) {
         let opcode = TranslationOpcode::BUILTIN_CONTINUATION_FRAME;
-        Self::add_unsigned_operand(
-            this,
+        self.add_unsigned_operand(
             opcode,
             SignedOperand::new(bytecode_offset.to_int()),
             SignedOperand::new(literal_id),
@@ -1077,36 +1124,29 @@ impl FrameTranslationBuilder {
     }
 
     pub unsafe fn begin_js_to_wasm_builtin_continuation_frame(
-        this: *mut Self,
+        &self,
         bytecode_offset: BytecodeOffset,
         literal_id: i32,
         height: u32,
-        mut return_kind: optional<ValueKind>,
+        return_kind: optional_2<ValueKind>,
     ) {
         let opcode = TranslationOpcode::JS_TO_WASM_BUILTIN_CONTINUATION_FRAME;
-        Self::add_3(
-            this,
+        self.add_3(
             opcode,
             SignedOperand::new(bytecode_offset.to_int()),
             SignedOperand::new(literal_id),
             UnsignedOperand::from_u32(height),
             SignedOperand::new(if return_kind.to_bool() {
-                *optional::value_mut(&raw mut return_kind) as i32
+                *return_kind.value_mut() as i32
             } else {
                 NO_WASM_RETURN_KIND
             }),
         );
     }
 
-    pub unsafe fn begin_wasm_inlined_into_js_frame(
-        this: *mut Self,
-        bailout_id: BytecodeOffset,
-        literal_id: i32,
-        height: u32,
-    ) {
+    pub unsafe fn begin_wasm_inlined_into_js_frame(&self, bailout_id: BytecodeOffset, literal_id: i32, height: u32) {
         let opcode = TranslationOpcode::WASM_INLINED_INTO_JS_FRAME;
-        Self::add_unsigned_operand(
-            this,
+        self.add_unsigned_operand(
             opcode,
             SignedOperand::new(bailout_id.to_int()),
             SignedOperand::new(literal_id),
@@ -1114,15 +1154,9 @@ impl FrameTranslationBuilder {
         );
     }
 
-    pub unsafe fn begin_liftoff_frame(
-        this: *mut Self,
-        bailout_id: BytecodeOffset,
-        height: u32,
-        wasm_function_index: u32,
-    ) {
+    pub unsafe fn begin_liftoff_frame(&self, bailout_id: BytecodeOffset, height: u32, wasm_function_index: u32) {
         let opcode = TranslationOpcode::LIFTOFF_FRAME;
-        Self::add_unsigned_operand(
-            this,
+        self.add_unsigned_operand(
             opcode,
             SignedOperand::new(bailout_id.to_int()),
             UnsignedOperand::from_u32(height),
@@ -1131,14 +1165,13 @@ impl FrameTranslationBuilder {
     }
 
     pub unsafe fn begin_java_script_builtin_continuation_frame(
-        this: *mut Self,
+        &self,
         bytecode_offset: BytecodeOffset,
         literal_id: i32,
         height: u32,
     ) {
         let opcode = TranslationOpcode::JAVASCRIPT_BUILTIN_CONTINUATION_FRAME;
-        Self::add_unsigned_operand(
-            this,
+        self.add_unsigned_operand(
             opcode,
             SignedOperand::new(bytecode_offset.to_int()),
             SignedOperand::new(literal_id),
@@ -1147,14 +1180,13 @@ impl FrameTranslationBuilder {
     }
 
     pub unsafe fn begin_java_script_builtin_continuation_with_catch_frame(
-        this: *mut Self,
+        &self,
         bytecode_offset: BytecodeOffset,
         literal_id: i32,
         height: u32,
     ) {
         let opcode = TranslationOpcode::JAVASCRIPT_BUILTIN_CONTINUATION_WITH_CATCH_FRAME;
-        Self::add_unsigned_operand(
-            this,
+        self.add_unsigned_operand(
             opcode,
             SignedOperand::new(bytecode_offset.to_int()),
             SignedOperand::new(literal_id),
@@ -1162,20 +1194,19 @@ impl FrameTranslationBuilder {
         );
     }
 
-    pub unsafe fn begin_construct_create_stub_frame(this: *mut Self, literal_id: i32, height: u32) {
+    pub unsafe fn begin_construct_create_stub_frame(&self, literal_id: i32, height: u32) {
         let opcode = TranslationOpcode::CONSTRUCT_CREATE_STUB_FRAME;
-        Self::add_translation_opcode(this, opcode, SignedOperand::new(literal_id), UnsignedOperand::from_u32(height));
+        self.add_translation_opcode(opcode, SignedOperand::new(literal_id), UnsignedOperand::from_u32(height));
     }
 
-    pub unsafe fn begin_construct_invoke_stub_frame(this: *mut Self, literal_id: i32) {
+    pub unsafe fn begin_construct_invoke_stub_frame(&self, literal_id: i32) {
         let opcode = TranslationOpcode::CONSTRUCT_INVOKE_STUB_FRAME;
-        Self::add(this, opcode, SignedOperand::new(literal_id));
+        self.add(opcode, SignedOperand::new(literal_id));
     }
 
-    pub unsafe fn begin_inlined_extra_arguments(this: *mut Self, literal_id: i32, height: u32, parameter_count: u32) {
+    pub unsafe fn begin_inlined_extra_arguments(&self, literal_id: i32, height: u32, parameter_count: u32) {
         let opcode = TranslationOpcode::INLINED_EXTRA_ARGUMENTS;
-        Self::add_unsigned_operand(
-            this,
+        self.add_unsigned_operand(
             opcode,
             SignedOperand::new(literal_id),
             UnsignedOperand::from_u32(height),
@@ -1184,7 +1215,7 @@ impl FrameTranslationBuilder {
     }
 
     pub unsafe fn begin_interpreted_frame(
-        this: *mut Self,
+        &self,
         bytecode_offset: BytecodeOffset,
         literal_id: i32,
         bytecode_array_id: i32,
@@ -1194,8 +1225,7 @@ impl FrameTranslationBuilder {
     ) {
         if return_value_count == 0 {
             let opcode = TranslationOpcode::INTERPRETED_FRAME_WITHOUT_RETURN;
-            Self::add_3(
-                this,
+            self.add_3(
                 opcode,
                 SignedOperand::new(bytecode_offset.to_int()),
                 SignedOperand::new(literal_id),
@@ -1204,8 +1234,7 @@ impl FrameTranslationBuilder {
             );
         } else {
             let opcode = TranslationOpcode::INTERPRETED_FRAME_WITH_RETURN;
-            Self::add_signed_operand(
-                this,
+            self.add_signed_operand(
                 opcode,
                 SignedOperand::new(bytecode_offset.to_int()),
                 SignedOperand::new(literal_id),
@@ -1217,214 +1246,229 @@ impl FrameTranslationBuilder {
         }
     }
 
-    pub unsafe fn arguments_elements(this: *mut Self, type_: CreateArgumentsType) {
+    pub unsafe fn arguments_elements(&self, type_: CreateArgumentsType) {
         let opcode = TranslationOpcode::ARGUMENTS_ELEMENTS;
-        Self::add(this, opcode, SignedOperand::new(type_ as i32));
+        self.add(opcode, SignedOperand::new(type_ as i32));
     }
 
-    pub unsafe fn arguments_length(this: *mut Self) {
+    pub unsafe fn arguments_length(&self) {
         let opcode = TranslationOpcode::ARGUMENTS_LENGTH;
-        Self::add_2(this, opcode);
+        self.add_2(opcode);
     }
 
-    pub unsafe fn rest_length(this: *mut Self) {
+    pub unsafe fn rest_length(&self) {
         let opcode = TranslationOpcode::REST_LENGTH;
-        Self::add_2(this, opcode);
+        self.add_2(opcode);
     }
 
-    pub unsafe fn begin_captured_object(this: *mut Self, length: i32) {
+    pub unsafe fn begin_captured_object(&self, length: i32) {
         let opcode = TranslationOpcode::CAPTURED_OBJECT;
-        Self::add(this, opcode, SignedOperand::new(length));
+        self.add(opcode, SignedOperand::new(length));
     }
 
-    pub unsafe fn duplicate_object(this: *mut Self, object_index: i32) {
+    pub unsafe fn duplicate_object(&self, object_index: i32) {
         let opcode = TranslationOpcode::DUPLICATED_OBJECT;
-        Self::add(this, opcode, SignedOperand::new(object_index));
+        self.add(opcode, SignedOperand::new(object_index));
     }
 
-    pub unsafe fn string_concat(this: *mut Self) {
+    pub unsafe fn string_concat(&self) {
         let opcode = TranslationOpcode::STRING_CONCAT;
-        Self::add_2(this, opcode);
+        self.add_2(opcode);
     }
 
-    pub unsafe fn store_register_translation_opcode(this: *mut Self, opcode: TranslationOpcode, reg: Register) {
+    pub unsafe fn store_register_translation_opcode(&self, opcode: TranslationOpcode, reg: Register) {
         const { assert!((NUM_REGISTERS as u32).wrapping_sub(1) <= DATA_MASK) };
-        Self::add(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
+        self.add(opcode, SmallUnsignedOperand::new(reg.code() as u8 as u32));
     }
 
-    pub unsafe fn store_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_register(&self, reg: Register) {
         let opcode = TranslationOpcode::REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_int32_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_int32_register(&self, reg: Register) {
         let opcode = TranslationOpcode::INT32_REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_int_ptr_register(this: *mut Self, reg: Register) {
+    /// The value is that of the register plus {offset}, modulo 2^32.
+    pub unsafe fn store_int32_register_with_offset(&self, reg: Register, offset: i32) {
+        const { assert!((NUM_REGISTERS as u32).wrapping_sub(1) <= DATA_MASK) };
+        self.add_translation_opcode(
+            TranslationOpcode::INT32_REGISTER_WITH_OFFSET,
+            SmallUnsignedOperand::new(reg.code() as u8 as u32),
+            SignedOperand::new(offset),
+        );
+    }
+
+    pub unsafe fn store_int_ptr_register(&self, reg: Register) {
         let opcode: TranslationOpcode = if SYSTEM_POINTER_SIZE == 4 {
             TranslationOpcode::INT32_REGISTER
         } else {
             TranslationOpcode::INT64_REGISTER
         };
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_int64_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_int64_register(&self, reg: Register) {
         let opcode = TranslationOpcode::INT64_REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_signed_bigint64_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_signed_bigint64_register(&self, reg: Register) {
         let opcode = TranslationOpcode::SIGNED_BIGINT64_REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_unsigned_bigint64_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_unsigned_bigint64_register(&self, reg: Register) {
         let opcode = TranslationOpcode::UNSIGNED_BIGINT64_REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_uint32_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_uint32_register(&self, reg: Register) {
         let opcode = TranslationOpcode::UINT32_REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_bool_register(this: *mut Self, reg: Register) {
+    pub unsafe fn store_bool_register(&self, reg: Register) {
         let opcode = TranslationOpcode::BOOL_REGISTER;
-        Self::store_register_translation_opcode(this, opcode, reg);
+        self.store_register_translation_opcode(opcode, reg);
     }
 
-    pub unsafe fn store_float_register(this: *mut Self, reg: XMMRegister) {
+    pub unsafe fn store_float_register(&self, reg: XMMRegister) {
         const { assert!((NUM_REGISTERS as u32).wrapping_sub(1) <= DATA_MASK) };
         let opcode = TranslationOpcode::FLOAT_REGISTER;
-        Self::add(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
+        self.add(opcode, SmallUnsignedOperand::new(reg.code() as u8 as u32));
     }
 
-    pub unsafe fn store_double_register(this: *mut Self, reg: XMMRegister) {
+    pub unsafe fn store_double_register(&self, reg: XMMRegister) {
         const { assert!((NUM_REGISTERS as u32).wrapping_sub(1) <= DATA_MASK) };
         let opcode = TranslationOpcode::DOUBLE_REGISTER;
-        Self::add(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
+        self.add(opcode, SmallUnsignedOperand::new(reg.code() as u8 as u32));
     }
 
-    pub unsafe fn store_holey_double_register(this: *mut Self, reg: XMMRegister) {
+    pub unsafe fn store_holey_double_register(&self, reg: XMMRegister) {
         const { assert!((NUM_REGISTERS as u32).wrapping_sub(1) <= DATA_MASK) };
         let opcode = TranslationOpcode::HOLEY_DOUBLE_REGISTER;
-        Self::add(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
+        self.add(opcode, SmallUnsignedOperand::new(reg.code() as u8 as u32));
     }
 
-    pub unsafe fn store_simd128_register(this: *mut Self, reg: XMMRegister) {
+    pub unsafe fn store_simd128_register(&self, reg: XMMRegister) {
         const { assert!((NUM_REGISTERS as u32).wrapping_sub(1) <= DATA_MASK) };
         let opcode = TranslationOpcode::SIMD128_REGISTER;
-        Self::add(this, opcode, SmallUnsignedOperand::new(reg.base.code() as u8 as u32));
+        self.add(opcode, SmallUnsignedOperand::new(reg.code() as u8 as u32));
     }
 
-    pub unsafe fn store_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::TAGGED_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_int32_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_int32_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::INT32_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_int_ptr_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_int32_stack_slot_with_offset(&self, index: i32, offset: i32) {
+        self.add_translation_opcode(
+            TranslationOpcode::INT32_STACK_SLOT_WITH_OFFSET,
+            SignedOperand::new(index),
+            SignedOperand::new(offset),
+        );
+    }
+
+    pub unsafe fn store_int_ptr_stack_slot(&self, index: i32) {
         let opcode: TranslationOpcode = if SYSTEM_POINTER_SIZE == 4 {
             TranslationOpcode::INT32_STACK_SLOT
         } else {
             TranslationOpcode::INT64_STACK_SLOT
         };
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_int64_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_int64_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::INT64_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_signed_bigint64_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_signed_bigint64_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::SIGNED_BIGINT64_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_unsigned_bigint64_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_unsigned_bigint64_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::UNSIGNED_BIGINT64_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_uint32_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_uint32_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::UINT32_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_bool_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_bool_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::BOOL_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_float_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_float_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::FLOAT_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_double_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_double_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::DOUBLE_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_simd128_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_simd128_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::SIMD128_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_holey_double_stack_slot(this: *mut Self, index: i32) {
+    pub unsafe fn store_holey_double_stack_slot(&self, index: i32) {
         let opcode = TranslationOpcode::HOLEY_DOUBLE_STACK_SLOT;
-        Self::add(this, opcode, SignedOperand::new(index));
+        self.add(opcode, SignedOperand::new(index));
     }
 
-    pub unsafe fn store_literal(this: *mut Self, literal_id: i32) {
+    pub unsafe fn store_literal(&self, literal_id: i32) {
         let opcode = TranslationOpcode::LITERAL;
         rt::dcheck!(literal_id >= 0);
-        Self::add(this, opcode, SignedOperand::new(literal_id));
+        self.add(opcode, SignedOperand::new(literal_id));
     }
 
-    pub unsafe fn store_double_literal(this: *mut Self, value: Float64) {
+    pub unsafe fn store_double_literal(&self, value: Float64) {
         let opcode = TranslationOpcode::DOUBLE_LITERAL;
         let bits = value.get_bits();
-        Self::add_translation_opcode(
-            this,
+        self.add_translation_opcode(
             opcode,
             UnsignedOperand::from_u32(bits as u32),
             UnsignedOperand::from_u32((bits >> 32) as u32),
         );
     }
 
-    pub unsafe fn store_holey_double_literal(this: *mut Self, value: Float64) {
+    pub unsafe fn store_holey_double_literal(&self, value: Float64) {
         let opcode = TranslationOpcode::HOLEY_DOUBLE_LITERAL;
         let bits = value.get_bits();
-        Self::add_translation_opcode(
-            this,
+        self.add_translation_opcode(
             opcode,
             UnsignedOperand::from_u32(bits as u32),
             UnsignedOperand::from_u32((bits >> 32) as u32),
         );
     }
 
-    pub unsafe fn store_optimized_out(this: *mut Self) {
+    pub unsafe fn store_optimized_out(&self) {
         let opcode = TranslationOpcode::OPTIMIZED_OUT;
-        Self::add_2(this, opcode);
+        self.add_2(opcode);
     }
 
-    pub unsafe fn add_update_feedback(this: *mut Self, vector_literal: i32, slot: i32) {
+    pub unsafe fn add_update_feedback(&self, vector_literal: i32, slot: i32) {
         let opcode = TranslationOpcode::UPDATE_FEEDBACK;
-        Self::add_translation_opcode(this, opcode, SignedOperand::new(vector_literal), SignedOperand::new(slot));
+        self.add_translation_opcode(opcode, SignedOperand::new(vector_literal), SignedOperand::new(slot));
     }
 
-    pub unsafe fn store_js_frame_function(this: *mut Self) {
-        Self::store_stack_slot(
-            this,
+    pub unsafe fn store_js_frame_function(&self) {
+        self.store_stack_slot(
             (CommonFrameConstants::CALLER_PC_OFFSET - StandardFrameConstants::FUNCTION_OFFSET) / SYSTEM_POINTER_SIZE,
         );
     }

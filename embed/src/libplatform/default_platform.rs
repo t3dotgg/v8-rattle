@@ -18,11 +18,10 @@ pub struct DefaultPlatformVtable {
     pub get_zero_segment_size: unsafe extern "C" fn(*mut DefaultPlatform) -> usize,
     pub on_critical_memory_pressure: unsafe extern "C" fn(*mut DefaultPlatform),
     pub number_of_worker_threads: unsafe extern "C" fn(*mut DefaultPlatform) -> i32,
-    pub get_foreground_task_runner:
-        unsafe extern "C" fn(*mut DefaultPlatform, *mut Isolate, u8) -> shared_ptr<TaskRunner>,
+    pub get_foreground_task_runner: unsafe extern "C" fn(*mut DefaultPlatform, *mut Isolate, u8) -> rt::Words<u64, u64>,
     pub idle_tasks_enabled: unsafe extern "C" fn(*mut DefaultPlatform, *mut Isolate) -> bool,
-    pub create_boostable_priority_scope: unsafe extern "C" fn(*mut DefaultPlatform) -> usize,
-    pub create_blocking_scope: unsafe extern "C" fn(*mut DefaultPlatform, i32) -> usize,
+    pub create_boostable_priority_scope: unsafe extern "C" fn(*mut DefaultPlatform) -> u64,
+    pub create_blocking_scope: unsafe extern "C" fn(*mut DefaultPlatform, i32) -> u64,
     pub monotonically_increasing_time: unsafe extern "C" fn(*mut DefaultPlatform) -> f64,
     pub current_clock_time_milliseconds: unsafe extern "C" fn(*mut DefaultPlatform) -> isize,
     pub current_clock_time_millis: unsafe extern "C" fn(*mut DefaultPlatform) -> f64,
@@ -32,127 +31,131 @@ pub struct DefaultPlatformVtable {
     pub dump_without_crashing: unsafe extern "C" fn(*mut DefaultPlatform),
     pub get_high_allocation_throughput_observer:
         unsafe extern "C" fn(*mut DefaultPlatform) -> *mut HighAllocationThroughputObserver,
-    pub create_job_impl: unsafe extern "C" fn(*mut DefaultPlatform, u8, usize, *const SourceLocation) -> usize,
-    pub post_task_on_worker_thread_impl: unsafe extern "C" fn(*mut DefaultPlatform, u8, usize, *const SourceLocation),
+    pub create_job_impl: unsafe extern "C" fn(*mut DefaultPlatform, u8, u64, *const SourceLocation) -> u64,
+    pub post_task_on_worker_thread_impl: unsafe extern "C" fn(*mut DefaultPlatform, u8, u64, *const SourceLocation),
     pub post_delayed_task_on_worker_thread_impl:
-        unsafe extern "C" fn(*mut DefaultPlatform, u8, usize, f64, *const SourceLocation),
+        unsafe extern "C" fn(*mut DefaultPlatform, u8, u64, f64, *const SourceLocation),
 }
 
-unsafe extern "C" fn default_platform_vtable_destroy(p0: *mut DefaultPlatform) { DefaultPlatform::destroy(p0) }
+unsafe extern "C" fn default_platform_vtable_destroy(p0: *mut DefaultPlatform) { (*p0).destroy() }
 
 unsafe extern "C" fn default_platform_vtable_delete(p0: *mut DefaultPlatform) {
-    DefaultPlatform::destroy(p0);
-    rt::operator_delete(p0 as *mut rt::c_void);
+    (*p0).destroy();
+    rt::operator_delete(Ptr::new(p0 as *mut rt::c_void));
 }
 
 unsafe extern "C" fn default_platform_vtable_get_page_allocator(p0: *mut DefaultPlatform) -> *mut PageAllocator {
-    DefaultPlatform::get_page_allocator(p0)
+    let p_ = (*p0).get_page_allocator();
+    p_.raw()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_thread_isolated_allocator(
     p0: *mut DefaultPlatform,
 ) -> *mut ThreadIsolatedAllocator {
-    DefaultPlatform::get_thread_isolated_allocator(p0)
+    let p_ = (*p0).get_thread_isolated_allocator();
+    p_.raw()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_zero_segment_size(p0: *mut DefaultPlatform) -> usize {
-    DefaultPlatform::get_zero_segment_size(p0)
+    (*p0).get_zero_segment_size()
 }
 
 unsafe extern "C" fn default_platform_vtable_on_critical_memory_pressure(p0: *mut DefaultPlatform) {
-    Platform::on_critical_memory_pressure(p0 as *mut Platform)
+    Ptr::new(p0 as *mut Platform).on_critical_memory_pressure()
 }
 
 unsafe extern "C" fn default_platform_vtable_number_of_worker_threads(p0: *mut DefaultPlatform) -> i32 {
-    DefaultPlatform::number_of_worker_threads(p0)
+    (*p0).number_of_worker_threads()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_foreground_task_runner(
     p0: *mut DefaultPlatform,
     p1: *mut Isolate,
     p2: u8,
-) -> shared_ptr<TaskRunner> {
-    DefaultPlatform::get_foreground_task_runner(p0, p1, TaskPriority::from_raw(p2))
+) -> rt::Words<u64, u64> {
+    rt::same_bytes((*p0).get_foreground_task_runner(Ptr::new(p1), TaskPriority::from_raw(p2)))
 }
 
 unsafe extern "C" fn default_platform_vtable_idle_tasks_enabled(p0: *mut DefaultPlatform, p1: *mut Isolate) -> bool {
-    DefaultPlatform::idle_tasks_enabled(p0, p1)
+    (*p0).idle_tasks_enabled(Ptr::new(p1))
 }
 
-unsafe extern "C" fn default_platform_vtable_create_boostable_priority_scope(p0: *mut DefaultPlatform) -> usize {
-    rt::same_bytes(Platform::create_boostable_priority_scope(p0 as *mut Platform))
+unsafe extern "C" fn default_platform_vtable_create_boostable_priority_scope(p0: *mut DefaultPlatform) -> u64 {
+    rt::same_bytes(Ptr::new(p0 as *mut Platform).create_boostable_priority_scope())
 }
 
-unsafe extern "C" fn default_platform_vtable_create_blocking_scope(p0: *mut DefaultPlatform, p1: i32) -> usize {
-    rt::same_bytes(Platform::create_blocking_scope(p0 as *mut Platform, BlockingType::from_raw(p1)))
+unsafe extern "C" fn default_platform_vtable_create_blocking_scope(p0: *mut DefaultPlatform, p1: i32) -> u64 {
+    rt::same_bytes(Ptr::new(p0 as *mut Platform).create_blocking_scope(BlockingType::from_raw(p1)))
 }
 
 unsafe extern "C" fn default_platform_vtable_monotonically_increasing_time(p0: *mut DefaultPlatform) -> f64 {
-    DefaultPlatform::monotonically_increasing_time(p0)
+    (*p0).monotonically_increasing_time()
 }
 
 unsafe extern "C" fn default_platform_vtable_current_clock_time_milliseconds(p0: *mut DefaultPlatform) -> isize {
-    Platform::current_clock_time_milliseconds(p0 as *mut Platform)
+    Ptr::new(p0 as *mut Platform).current_clock_time_milliseconds()
 }
 
 unsafe extern "C" fn default_platform_vtable_current_clock_time_millis(p0: *mut DefaultPlatform) -> f64 {
-    DefaultPlatform::current_clock_time_millis(p0)
+    (*p0).current_clock_time_millis()
 }
 
 unsafe extern "C" fn default_platform_vtable_current_clock_time_milliseconds_high_resolution(
     p0: *mut DefaultPlatform,
 ) -> f64 {
-    Platform::current_clock_time_milliseconds_high_resolution(p0 as *mut Platform)
+    Ptr::new(p0 as *mut Platform).current_clock_time_milliseconds_high_resolution()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_stack_trace_printer(
     p0: *mut DefaultPlatform,
 ) -> Option<unsafe extern "C" fn()> {
-    DefaultPlatform::get_stack_trace_printer(p0)
+    (*p0).get_stack_trace_printer()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_tracing_controller(
     p0: *mut DefaultPlatform,
 ) -> *mut TracingController {
-    DefaultPlatform::get_tracing_controller(p0)
+    let p_ = (*p0).get_tracing_controller();
+    p_.raw()
 }
 
 unsafe extern "C" fn default_platform_vtable_dump_without_crashing(p0: *mut DefaultPlatform) {
-    Platform::dump_without_crashing(p0 as *mut Platform)
+    Ptr::new(p0 as *mut Platform).dump_without_crashing()
 }
 
 unsafe extern "C" fn default_platform_vtable_get_high_allocation_throughput_observer(
     p0: *mut DefaultPlatform,
 ) -> *mut HighAllocationThroughputObserver {
-    Platform::get_high_allocation_throughput_observer(p0 as *mut Platform)
+    let p_ = Ptr::new(p0 as *mut Platform).get_high_allocation_throughput_observer();
+    p_.raw()
 }
 
 unsafe extern "C" fn default_platform_vtable_create_job_impl(
     p0: *mut DefaultPlatform,
     p1: u8,
-    p2: usize,
+    p2: u64,
     p3: *const SourceLocation,
-) -> usize {
-    rt::same_bytes(DefaultPlatform::create_job_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3))
+) -> u64 {
+    rt::same_bytes((*p0).create_job_impl(TaskPriority::from_raw(p1), rt::same_bytes(p2), Ptr::new(p3)))
 }
 
 unsafe extern "C" fn default_platform_vtable_post_task_on_worker_thread_impl(
     p0: *mut DefaultPlatform,
     p1: u8,
-    p2: usize,
+    p2: u64,
     p3: *const SourceLocation,
 ) {
-    DefaultPlatform::post_task_on_worker_thread_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3)
+    (*p0).post_task_on_worker_thread_impl(TaskPriority::from_raw(p1), rt::same_bytes(p2), Ptr::new(p3))
 }
 
 unsafe extern "C" fn default_platform_vtable_post_delayed_task_on_worker_thread_impl(
     p0: *mut DefaultPlatform,
     p1: u8,
-    p2: usize,
+    p2: u64,
     p3: f64,
     p4: *const SourceLocation,
 ) {
-    DefaultPlatform::post_delayed_task_on_worker_thread_impl(p0, TaskPriority::from_raw(p1), rt::same_bytes(p2), p3, p4)
+    (*p0).post_delayed_task_on_worker_thread_impl(TaskPriority::from_raw(p1), rt::same_bytes(p2), p3, Ptr::new(p4))
 }
 
 pub static DEFAULT_PLATFORM_VTABLE: rt::Const<(rt::VTable<DefaultPlatformVtable>,)> = rt::Const::new((rt::VTable {
@@ -220,13 +223,13 @@ pub unsafe fn new_default_platform(
     mut tracing_controller: unique_ptr<TracingController, default_delete<TracingController>>,
     mut priority_mode: PriorityMode,
 ) -> unique_ptr<Platform, default_delete<Platform>> {
-    let _tracing_controller = rt::guard(&raw mut tracing_controller);
+    let _tracing_controller = rt::guard(tracing_controller.p());
     if matches!(in_process_stack_dumping, InProcessStackDumping::Enabled) {
         enable_in_process_stack_dumping();
     }
     thread_pool_size = get_actual_thread_pool_size(thread_pool_size);
-    rt::scoped!(unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>, platform = make_unique_default_platform_ref(thread_pool_size, idle_task_support, &raw mut tracing_controller, &raw mut priority_mode));
-    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr(&raw mut platform)
+    rt::scoped!(unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>, platform = make_unique_with_args_default_platform_ref(thread_pool_size, idle_task_support, tracing_controller.p(), priority_mode.p()));
+    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr(platform.p())
 }
 
 pub unsafe fn new_single_threaded_default_platform_for_cxx(i0: usize, i1: usize, i2: usize) -> usize {
@@ -246,17 +249,17 @@ pub unsafe fn new_single_threaded_default_platform(
     in_process_stack_dumping: InProcessStackDumping,
     mut tracing_controller: unique_ptr<TracingController, default_delete<TracingController>>,
 ) -> unique_ptr<Platform, default_delete<Platform>> {
-    let _tracing_controller = rt::guard(&raw mut tracing_controller);
+    let _tracing_controller = rt::guard(tracing_controller.p());
     if matches!(in_process_stack_dumping, InProcessStackDumping::Enabled) {
         enable_in_process_stack_dumping();
     }
-    rt::scoped!(unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>, platform = make_unique_default_platform(0, idle_task_support, &raw mut tracing_controller));
-    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr(&raw mut platform)
+    rt::scoped!(unique_ptr<DefaultPlatform, default_delete<DefaultPlatform>>, platform = make_unique_with_args_default_platform(0, idle_task_support, tracing_controller.p()));
+    unique_ptr::<Platform, default_delete<Platform>>::from_unique_ptr(platform.p())
 }
 
 pub unsafe fn new_default_job_handle_for_cxx(i0: usize, i1: usize, i2: usize, i3: usize) -> usize {
     let r = new_default_job_handle(
-        i0 as *mut Platform,
+        Ptr::new(i0 as *mut Platform),
         TaskPriority::from_raw(i1 as u8),
         rt::from_c_words::<unique_ptr<JobTask, default_delete<JobTask>>, 1>([i2]),
         i3 as usize,
@@ -270,33 +273,37 @@ pub unsafe fn new_default_job_handle_for_cxx(i0: usize, i1: usize, i2: usize, i3
 /// The job will be executed by spawning up to |num_worker_threads| many worker
 /// threads on the provided |platform| with the given |priority|.
 pub unsafe fn new_default_job_handle(
-    platform: *mut Platform,
+    platform: Ptr<Platform>,
     mut priority: TaskPriority,
     mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
     mut num_worker_threads: usize,
 ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-    let _job_task = rt::guard(&raw mut job_task);
-    unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr(
-        &mut rt::scoped(make_unique_with_args_move_2::<DefaultJobHandle, _>(
-            &mut rt::scoped(make_shared_with_4_args::<
+    let _job_task = rt::guard(job_task.p());
+    unique_ptr::<JobHandle, default_delete<JobHandle>>::from_unique_ptr(Ptr::to(
+        &mut rt::scoped(make_unique_with_args_default_job_handle(Ptr::to(
+            &mut rt::scoped(make_shared_2::<
                 DefaultJobState,
                 unique_ptr<JobTask, default_delete<JobTask>>,
-                *mut TaskPriority,
-                *mut usize,
-                _,
-                _,
-                _,
-                _,
-                *mut Platform,
-            >(platform, &raw mut job_task, &raw mut priority, &raw mut num_worker_threads))
+                Ptr<TaskPriority>,
+                Ptr<usize>,
+                Platform,
+                Ptr<unique_ptr<JobTask, default_delete<JobTask>>>,
+                TaskPriority,
+                Ptr<usize>,
+                Ptr<Platform>,
+            >(platform, job_task.p(), priority.p(), num_worker_threads.p()))
             .0,
-        ))
+        )))
         .0,
-    )
+    ))
 }
 
 pub unsafe fn pump_message_loop_for_cxx(i0: usize, i1: usize, i2: usize) -> usize {
-    let r = pump_message_loop(i0 as *mut Platform, i1 as *mut Isolate, MessageLoopBehavior::from_raw(i2 as u8));
+    let r = pump_message_loop(
+        Ptr::new(i0 as *mut Platform),
+        Ptr::new(i1 as *mut Isolate),
+        MessageLoopBehavior::from_raw(i2 as u8),
+    );
     r as usize
 }
 
@@ -308,12 +315,12 @@ pub unsafe fn pump_message_loop_for_cxx(i0: usize, i1: usize, i2: usize) -> usiz
 /// nestable tasks may run. Otherwise, any task may run. Unless requested through
 /// the |behavior| parameter, this call does not block if no task is pending. The
 /// |platform| has to be created using |new_default_platform|.
-pub unsafe fn pump_message_loop(platform: *mut Platform, isolate: *mut Isolate, behavior: MessageLoopBehavior) -> bool {
-    DefaultPlatform::pump_message_loop(platform as *mut DefaultPlatform, isolate, behavior)
+pub unsafe fn pump_message_loop(platform: Ptr<Platform>, isolate: Ptr<Isolate>, behavior: MessageLoopBehavior) -> bool {
+    platform.cast::<DefaultPlatform>().pump_message_loop(isolate, behavior)
 }
 
 pub unsafe fn run_idle_tasks_for_cxx(i0: usize, i1: usize, f0: usize) -> usize {
-    run_idle_tasks(i0 as *mut Platform, i1 as *mut Isolate, f64::from_bits(f0 as u64));
+    run_idle_tasks(Ptr::new(i0 as *mut Platform), Ptr::new(i1 as *mut Isolate), f64::from_bits(f0 as u64));
     0
 }
 
@@ -322,12 +329,12 @@ pub unsafe fn run_idle_tasks_for_cxx(i0: usize, i1: usize, f0: usize) -> usize {
 /// The caller has to make sure that this is called from the right thread.
 /// This call does not block if no task is pending. The |platform| has to be
 /// created using |new_default_platform|.
-pub unsafe fn run_idle_tasks(platform: *mut Platform, isolate: *mut Isolate, idle_time_in_seconds: f64) {
-    DefaultPlatform::run_idle_tasks(platform as *mut DefaultPlatform, isolate, idle_time_in_seconds);
+pub unsafe fn run_idle_tasks(platform: Ptr<Platform>, isolate: Ptr<Isolate>, idle_time_in_seconds: f64) {
+    platform.cast::<DefaultPlatform>().run_idle_tasks(isolate, idle_time_in_seconds);
 }
 
 pub unsafe fn notify_isolate_shutdown_for_cxx(i0: usize, i1: usize) -> usize {
-    notify_isolate_shutdown(i0 as *mut Platform, i1 as *mut Isolate);
+    notify_isolate_shutdown(Ptr::new(i0 as *mut Platform), Ptr::new(i1 as *mut Isolate));
     0
 }
 
@@ -336,103 +343,77 @@ pub unsafe fn notify_isolate_shutdown_for_cxx(i0: usize, i1: usize) -> usize {
 /// platform.
 ///
 /// The |platform| has to be created using |new_default_platform|.
-pub unsafe fn notify_isolate_shutdown(platform: *mut Platform, isolate: *mut Isolate) {
-    DefaultPlatform::notify_isolate_shutdown(platform as *mut DefaultPlatform, isolate);
+pub unsafe fn notify_isolate_shutdown(platform: Ptr<Platform>, isolate: Ptr<Isolate>) {
+    platform.cast::<DefaultPlatform>().notify_isolate_shutdown(isolate);
 }
 
 impl DefaultPlatform {
-    pub unsafe fn pump_message_loop(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        wait_for_work: MessageLoopBehavior,
-    ) -> bool {
+    pub unsafe fn pump_message_loop(&self, isolate: Ptr<Isolate>, wait_for_work: MessageLoopBehavior) -> bool {
         let failed_result = matches!(wait_for_work, MessageLoopBehavior::WaitForWork);
         rt::scoped!(
             shared_ptr<DefaultForegroundTaskRunner>,
             task_runner = <shared_ptr<DefaultForegroundTaskRunner>>::new()
         );
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-            let it = MapDefaultForegroundTaskRunner::find_mut(
-                &raw mut (*this).foreground_task_runner_map,
-                &raw const isolate,
-            );
-            if eq(it, MapDefaultForegroundTaskRunner::end_mut(&raw mut (*this).foreground_task_runner_map)) {
+            let _guard = rt::scoped(MutexGuard::new(self.lock.p()));
+            let it = self.foreground_task_runner_map.find_mut(isolate.p());
+            if eq(it, self.foreground_task_runner_map.end_mut()) {
                 return failed_result;
             }
-            shared_ptr::assign(&raw mut task_runner, (*__map_iterator::arrow(&raw const it)).second);
+            task_runner.assign(it.second);
         }
-        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = DefaultForegroundTaskRunner::pop_task_from_queue(task_runner.arrow(), wait_for_work));
+        rt::scoped!(unique_ptr<Task, default_delete<Task>>, task = task_runner.pop_task_from_queue(wait_for_work));
         if !task.to_bool() {
             return failed_result;
         }
         rt::object!(scope = RunTaskScope::construct(shared_ptr::new_copy(task_runner)));
         let object = task.arrow();
-        ((**(object as *const *const TaskVtable)).run)(object);
+        ((*object.cast::<Ptr<TaskVtable>>()).run)(object.raw());
         true
     }
 
-    pub unsafe fn run_idle_tasks(this: *mut Self, isolate: *mut Isolate, idle_time_in_seconds: f64) {
+    pub unsafe fn run_idle_tasks(&self, isolate: Ptr<Isolate>, idle_time_in_seconds: f64) {
         rt::scoped!(
             shared_ptr<DefaultForegroundTaskRunner>,
             task_runner = <shared_ptr<DefaultForegroundTaskRunner>>::new()
         );
         {
-            let _guard = rt::scoped(MutexGuard::new(&raw mut (*this).lock));
-            if eq(
-                MapDefaultForegroundTaskRunner::find_mut(
-                    &raw mut (*this).foreground_task_runner_map,
-                    &raw const isolate,
-                ),
-                MapDefaultForegroundTaskRunner::end_mut(&raw mut (*this).foreground_task_runner_map),
-            ) {
+            let _guard = rt::scoped(MutexGuard::new(self.lock.p()));
+            if eq(self.foreground_task_runner_map.find_mut(isolate.p()), self.foreground_task_runner_map.end_mut()) {
                 return;
             }
-            shared_ptr::assign(
-                &raw mut task_runner,
-                *MapDefaultForegroundTaskRunner::index_copy(
-                    &raw mut (*this).foreground_task_runner_map,
-                    &raw const isolate,
-                ),
-            );
+            task_runner.assign(*self.foreground_task_runner_map.index_copy(isolate.p()));
         }
-        let deadline_in_seconds: f64 = ((**(this as *const *const DefaultPlatformVtable))
-            .monotonically_increasing_time)(this)
-            + idle_time_in_seconds;
+        let deadline_in_seconds: f64 =
+            ((*self.p().cast::<Ptr<DefaultPlatformVtable>>()).monotonically_increasing_time)(self.p().raw())
+                + idle_time_in_seconds;
         while deadline_in_seconds
-            > ((**(this as *const *const DefaultPlatformVtable)).monotonically_increasing_time)(this)
+            > ((*self.p().cast::<Ptr<DefaultPlatformVtable>>()).monotonically_increasing_time)(self.p().raw())
         {
-            rt::scoped!(unique_ptr<IdleTask, default_delete<IdleTask>>, task = DefaultForegroundTaskRunner::pop_task_from_idle_queue(task_runner.arrow()));
+            rt::scoped!(unique_ptr<IdleTask, default_delete<IdleTask>>, task = task_runner.pop_task_from_idle_queue());
             if !task.to_bool() {
                 return;
             }
             rt::object!(scope = RunTaskScope::construct(shared_ptr::new_copy(task_runner)));
             let object = task.arrow();
-            ((**(object as *const *const IdleTaskVtable)).run)(object, deadline_in_seconds);
+            ((*object.cast::<Ptr<IdleTaskVtable>>()).run)(object.raw(), deadline_in_seconds);
         }
     }
 
     pub unsafe fn create_job_impl(
-        this: *mut Self,
+        &self,
         priority: TaskPriority,
         mut job_task: unique_ptr<JobTask, default_delete<JobTask>>,
-        location: *const SourceLocation,
+        location: Ptr<SourceLocation>,
     ) -> unique_ptr<JobHandle, default_delete<JobHandle>> {
-        let _job_task = rt::guard(&raw mut job_task);
+        let _job_task = rt::guard(job_task.p());
         let mut num_worker_threads =
-            ((**(this as *const *const DefaultPlatformVtable)).number_of_worker_threads)(this) as usize;
+            ((*self.p().cast::<Ptr<DefaultPlatformVtable>>()).number_of_worker_threads)(self.p().raw()) as usize;
         if matches!(priority, TaskPriority::BestEffort) && num_worker_threads > 2 {
             num_worker_threads = 2;
         }
-        new_default_job_handle(
-            this as *mut Platform,
-            priority,
-            unique_ptr::new_move(&raw mut job_task),
-            num_worker_threads,
-        )
+        new_default_job_handle(self.p().cast(), priority, unique_ptr::new_move(job_task.p()), num_worker_threads)
     }
 
-    pub unsafe fn get_stack_trace_printer(this: *mut Self) -> Option<unsafe extern "C" fn()> {
-        Some(print_stack_trace_c)
-    }
+    pub unsafe fn get_stack_trace_printer(&self) -> Option<unsafe extern "C" fn()> { Some(print_stack_trace_c) }
 }

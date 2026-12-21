@@ -6,12 +6,12 @@
 
 use crate::src::ast::ast::{ConditionalChain, NaryOperation};
 use crate::src::ast::ast_source_ranges::{
-    AstNodeSourceRanges, ConditionalChainSourceRanges, NaryOperationSourceRanges, SourceRange, SourceRangeKind,
-    SourceRangeMap,
+    ConditionalChainSourceRanges, NaryOperationSourceRanges, SourceRange, SourceRangeKind, SourceRangeMap,
 };
 use crate::src::interpreter::bytecode_array_builder::BytecodeArrayBuilder;
 use crate::src::zone::zone::{Zone, ZoneObject};
 use crate::src::zone::zone_containers::ZoneVector;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Used to generate inc_block_counter bytecodes and the {source range, slot}
 /// mapping for block coverage.
@@ -21,8 +21,8 @@ pub struct BlockCoverageBuilder {
     /// Contains source range information for allocated block coverage counter
     /// slots. Slot i covers range slots[i].
     pub slots: ZoneVector<SourceRange>,
-    pub builder: *mut BytecodeArrayBuilder,
-    pub source_range_map: *mut SourceRangeMap,
+    pub builder: Ptr<BytecodeArrayBuilder>,
+    pub source_range_map: Ptr<SourceRangeMap>,
 }
 
 impl BlockCoverageBuilder {
@@ -30,9 +30,9 @@ impl BlockCoverageBuilder {
     // DCHECK_NOT_NULL(builder);
     // DCHECK_NOT_NULL(source_range_map);
     pub unsafe fn new(
-        zone: *mut Zone,
-        builder: *mut BytecodeArrayBuilder,
-        source_range_map: *mut SourceRangeMap,
+        zone: Ptr<Zone>,
+        builder: Ptr<BytecodeArrayBuilder>,
+        source_range_map: Ptr<SourceRangeMap>,
     ) -> Self {
         Self { slots: ZoneVector::with_size(0, zone), builder, source_range_map }
     }
@@ -40,71 +40,69 @@ impl BlockCoverageBuilder {
     pub const NO_COVERAGE_ARRAY_SLOT: i32 = -1;
 
     #[inline]
-    pub unsafe fn allocate_block_coverage_slot(this: *mut Self, node: *mut ZoneObject, kind: SourceRangeKind) -> i32 {
-        let ranges = SourceRangeMap::find((*this).source_range_map, node);
+    pub unsafe fn allocate_block_coverage_slot(&self, node: Ptr<ZoneObject>, kind: SourceRangeKind) -> i32 {
+        let ranges = self.source_range_map.find(node);
         if ranges.is_null() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let mut range = AstNodeSourceRanges::get_range(ranges, kind);
+        let mut range = ranges.get_range(kind);
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let slot = ZoneVector::size(&raw const (*this).slots) as i32;
-        ZoneVector::emplace_back(&raw mut (*this).slots, &raw mut range);
+        let slot = self.slots.size() as i32;
+        self.slots.emplace_back(range.p());
         slot
     }
 
     #[inline]
-    pub unsafe fn allocate_nary_block_coverage_slot(this: *mut Self, node: *mut NaryOperation, index: usize) -> i32 {
-        let ranges =
-            SourceRangeMap::find((*this).source_range_map, node as *mut ZoneObject) as *mut NaryOperationSourceRanges;
+    pub unsafe fn allocate_nary_block_coverage_slot(&self, node: Ptr<NaryOperation>, index: usize) -> i32 {
+        let ranges = self.source_range_map.find(node.cast()).cast::<NaryOperationSourceRanges>();
         if ranges.is_null() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let mut range = NaryOperationSourceRanges::get_range_at_index(ranges, index);
+        let mut range = ranges.get_range_at_index(index);
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let slot = ZoneVector::size(&raw const (*this).slots) as i32;
-        ZoneVector::emplace_back(&raw mut (*this).slots, &raw mut range);
+        let slot = self.slots.size() as i32;
+        self.slots.emplace_back(range.p());
         slot
     }
 
     #[inline]
     pub unsafe fn allocate_conditional_chain_block_coverage_slot(
-        this: *mut Self,
-        node: *mut ConditionalChain,
+        &self,
+        node: Ptr<ConditionalChain>,
         kind: SourceRangeKind,
         index: usize,
     ) -> i32 {
-        let ranges = SourceRangeMap::find((*this).source_range_map, node as *mut ZoneObject)
-            as *mut ConditionalChainSourceRanges;
+        let ranges = self.source_range_map.find(node.cast()).cast::<ConditionalChainSourceRanges>();
         if ranges.is_null() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let mut range = ConditionalChainSourceRanges::get_range_at_index(ranges, kind, index);
+        let mut range = ranges.get_range_at_index(kind, index);
         if range.is_empty() {
             return Self::NO_COVERAGE_ARRAY_SLOT;
         }
-        let slot = ZoneVector::size(&raw const (*this).slots) as i32;
-        ZoneVector::emplace_back(&raw mut (*this).slots, &raw mut range);
+        let slot = self.slots.size() as i32;
+        self.slots.emplace_back(range.p());
         slot
     }
 
     #[inline]
-    pub unsafe fn increment_block_counter(this: *mut Self, coverage_array_slot: i32) {
+    pub unsafe fn increment_block_counter(&self, coverage_array_slot: i32) {
         if coverage_array_slot == Self::NO_COVERAGE_ARRAY_SLOT {
             return;
         }
-        BytecodeArrayBuilder::inc_block_counter((*this).builder, coverage_array_slot);
+        self.builder.inc_block_counter(coverage_array_slot);
     }
 
     #[inline]
-    pub unsafe fn increment_block_counter_zone_object(this: *mut Self, node: *mut ZoneObject, kind: SourceRangeKind) {
-        let slot = Self::allocate_block_coverage_slot(this, node, kind);
-        Self::increment_block_counter(this, slot);
+    pub unsafe fn increment_block_counter_zone_object(&self, node: Ptr<ZoneObject>, kind: SourceRangeKind) {
+        let slot = self.allocate_block_coverage_slot(node, kind);
+        self.increment_block_counter(slot);
     }
 
     #[inline]
-    pub unsafe fn slots(this: *const Self) -> *const ZoneVector<SourceRange> { &raw const (*this).slots }
+    pub unsafe fn slots(&self) -> Ptr<ZoneVector<SourceRange>> { self.slots.p() }
 }

@@ -4,218 +4,224 @@
 //
 // From src/base/growing-circular-queue.h
 
-use std::ptr;
-use crate::lib::memory::{allocator, construct_at, default_delete, uninitialized_move, uninitialized_move_2, unique_ptr};
+use crate::lib::memory::{
+    allocator, construct_at_with_value, default_delete, uninitialized_move, uninitialized_move_2, unique_ptr,
+};
 use crate::lib::utility::exchange;
-use crate::src::base::growing_circular_queue::{GrowingCircularQueue, GrowingCircularQueueAllocator};
+use crate::src::base::growing_circular_queue::{GrowingCircularQueue, GrowingCircularQueueAllocator, INITIAL_CAPACITY};
 use crate::src::base::logging::check_le;
-use crate::src::copies::base::growing_circular_queue::INITIAL_CAPACITY;
 use crate::test_::unittests::base::growing_circular_queue_unittest::CountingAllocator;
 use crate::test_::unittests::copies::lib::memory::{destroy, destroy_at_i32};
+use rt::{Place as _, Ptr, Text as _};
 
 pub static INITIAL_CAPACITY_STATIC: rt::Const<usize> = rt::Const::new(INITIAL_CAPACITY);
 
 impl GrowingCircularQueueAllocator<unique_ptr<i32, default_delete<i32>>> {
     #[inline]
-    pub unsafe fn new_move(other: *mut Self) -> Self {
+    pub unsafe fn new_move(other: Ptr<Self>) -> Self {
         Self {
-            buffer: exchange::<*mut unique_ptr<i32, default_delete<i32>>, _, *mut *mut rt::c_void>(
-                &raw mut (*other).buffer,
-                &mut ptr::null_mut::<rt::c_void>(),
-            ),
-            buffer_end: exchange::<*mut unique_ptr<i32, default_delete<i32>>, _, *mut *mut rt::c_void>(
-                &raw mut (*other).buffer_end,
-                &mut ptr::null_mut::<rt::c_void>(),
-            ),
-            head: exchange::<*mut unique_ptr<i32, default_delete<i32>>, _, *mut *mut rt::c_void>(
-                &raw mut (*other).head,
-                &mut ptr::null_mut::<rt::c_void>(),
-            ),
-            tail: exchange::<*mut unique_ptr<i32, default_delete<i32>>, _, *mut *mut rt::c_void>(
-                &raw mut (*other).tail,
-                &mut ptr::null_mut::<rt::c_void>(),
-            ),
+            buffer: exchange::<_, _, Ptr<Ptr<rt::c_void>>>(other.buffer.p(), Ptr::to(&mut Ptr::null())),
+            buffer_end: exchange::<_, _, Ptr<Ptr<rt::c_void>>>(other.buffer_end.p(), Ptr::to(&mut Ptr::null())),
+            head: exchange::<_, _, Ptr<Ptr<rt::c_void>>>(other.head.p(), Ptr::to(&mut Ptr::null())),
+            tail: exchange::<_, _, Ptr<Ptr<rt::c_void>>>(other.tail.p(), Ptr::to(&mut Ptr::null())),
         }
     }
 
     #[inline]
-    pub unsafe fn enqueue(this: *mut Self, mut value: unique_ptr<i32, default_delete<i32>>) {
-        let _value = rt::guard(&raw mut value);
-        if (*this).head == (*this).tail {
-            Self::grow_and_enqueue(this, unique_ptr::new_move(&raw mut value));
+    pub unsafe fn enqueue(&self, mut value: unique_ptr<i32, default_delete<i32>>) {
+        let _value = rt::guard(value.p());
+        if self.head == self.tail {
+            self.grow_and_enqueue(unique_ptr::new_move(value.p()));
             return;
         }
-        Self::enqueue_unchecked(this, unique_ptr::new_move(&raw mut value));
+        self.enqueue_unchecked(unique_ptr::new_move(value.p()));
     }
 
     #[inline]
-    pub unsafe fn dequeue(this: *mut Self) -> unique_ptr<i32, default_delete<i32>> {
+    pub unsafe fn dequeue(&self) -> unique_ptr<i32, default_delete<i32>> {
         // DCHECK(!empty());
-        let mut result = unique_ptr::new_move((*this).head);
-        let _result = rt::guard(&raw mut result);
-        destroy_at_i32((*this).head);
-        (*this).head = (*this).head.add(1);
-        if (*this).head == (*this).buffer_end {
-            (*this).head = (*this).buffer;
+        let mut result = unique_ptr::new_move(self.head);
+        let _result = rt::guard(result.p());
+        destroy_at_i32(self.head);
+        self.m().head = self.head.add(1);
+        if self.head == self.buffer_end {
+            self.m().head = self.buffer;
         }
-        if (*this).head == (*this).tail {
-            (*this).head = ptr::null_mut();
+        if self.head == self.tail {
+            self.m().head = Ptr::null();
         }
         core::mem::forget(_result);
         result
     }
 
     #[inline]
-    pub unsafe fn clear(this: *mut Self) {
-        Self::destroy_elements(this);
-        (*this).head = ptr::null_mut();
-        (*this).tail = (*this).buffer;
+    pub unsafe fn clear(&self) {
+        self.destroy_elements();
+        self.m().head = Ptr::null();
+        self.m().tail = self.buffer;
     }
 
     #[inline(always)]
-    pub unsafe fn enqueue_unchecked(this: *mut Self, mut value: unique_ptr<i32, default_delete<i32>>) {
-        let _value = rt::guard(&raw mut value);
+    pub unsafe fn enqueue_unchecked(&self, mut value: unique_ptr<i32, default_delete<i32>>) {
+        let _value = rt::guard(value.p());
         // DCHECK_NE(head, tail);
-        if (*this).head.is_null() {
-            (*this).head = (*this).tail;
+        if self.head.is_null() {
+            self.m().head = self.tail;
         }
-        construct_at((*this).tail, unique_ptr::new_move(&raw mut value));
-        (*this).tail = (*this).tail.add(1);
-        if (*this).tail == (*this).buffer_end {
-            (*this).tail = (*this).buffer;
+        construct_at_with_value(self.tail, unique_ptr::new_move(value.p()));
+        self.m().tail = self.tail.add(1);
+        if self.tail == self.buffer_end {
+            self.m().tail = self.buffer;
         }
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_enqueue(this: *mut Self, mut value: unique_ptr<i32, default_delete<i32>>) {
-        let _value = rt::guard(&raw mut value);
-        Self::grow(this);
-        Self::enqueue_unchecked(this, unique_ptr::new_move(&raw mut value));
+    pub unsafe fn grow_and_enqueue(&self, mut value: unique_ptr<i32, default_delete<i32>>) {
+        let _value = rt::guard(value.p());
+        self.grow();
+        self.enqueue_unchecked(unique_ptr::new_move(value.p()));
     }
 
     #[inline]
-    pub unsafe fn grow(this: *mut Self) {
+    pub unsafe fn grow(&self) {
         // DCHECK_EQ(head, tail);
-        if (*this).buffer.is_null() {
-            (*this).buffer = allocator::allocate(
-                &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
-                INITIAL_CAPACITY,
-            );
-            (*this).buffer_end = (*this).buffer.add(INITIAL_CAPACITY);
-            (*this).tail = (*this).buffer;
+        if self.buffer.is_null() {
+            self.m().buffer =
+                self.buffer.p().cast::<allocator<unique_ptr<i32, default_delete<i32>>>>().allocate(INITIAL_CAPACITY);
+            self.m().buffer_end = self.buffer.add(INITIAL_CAPACITY);
+            self.m().tail = self.buffer;
             return;
         }
-        let old_capacity = Self::capacity(this);
+        let old_capacity = self.capacity();
         check_le!(old_capacity, usize::MAX / 2, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
-        let new_buffer = allocator::allocate(
-            &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
-            new_capacity,
-        );
-        let mid = uninitialized_move_2((*this).head, (*this).buffer_end, new_buffer);
-        (*this).tail = uninitialized_move_2((*this).buffer, (*this).head, mid);
-        destroy((*this).buffer, (*this).buffer_end);
-        allocator::deallocate(
-            &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
-            (*this).buffer,
-            old_capacity,
-        );
-        (*this).buffer = new_buffer;
-        (*this).buffer_end = new_buffer.add(new_capacity);
-        (*this).head = new_buffer;
+        let new_buffer =
+            self.buffer.p().cast::<allocator<unique_ptr<i32, default_delete<i32>>>>().allocate(new_capacity);
+        let mid = uninitialized_move_2(self.head, self.buffer_end, new_buffer);
+        self.m().tail = uninitialized_move_2(self.buffer, self.head, mid);
+        destroy(self.buffer, self.buffer_end);
+        self.buffer.p().cast::<allocator<unique_ptr<i32, default_delete<i32>>>>().deallocate(self.buffer, old_capacity);
+        self.m().buffer = new_buffer;
+        self.m().buffer_end = new_buffer.add(new_capacity);
+        self.m().head = new_buffer;
     }
 
     #[inline]
-    pub unsafe fn destroy_elements(this: *mut Self) {
-        if !Self::empty(this) {
-            if (*this).tail > (*this).head {
-                destroy((*this).head, (*this).tail);
+    pub unsafe fn destroy_elements(&self) {
+        if !self.empty() {
+            if self.tail > self.head {
+                destroy(self.head, self.tail);
             } else {
-                destroy((*this).head, (*this).buffer_end);
-                destroy((*this).buffer, (*this).tail);
+                destroy(self.head, self.buffer_end);
+                destroy(self.buffer, self.tail);
             }
         }
     }
 
     #[inline(never)]
-    pub unsafe fn free_storage(this: *mut Self) {
-        Self::destroy_elements(this);
-        allocator::deallocate(
-            &raw mut (*this).buffer as *mut allocator<unique_ptr<i32, default_delete<i32>>>,
-            (*this).buffer,
-            Self::capacity(this),
-        );
+    pub unsafe fn free_storage(&self) {
+        self.destroy_elements();
+        self.buffer
+            .p()
+            .cast::<allocator<unique_ptr<i32, default_delete<i32>>>>()
+            .deallocate(self.buffer, self.capacity());
     }
 }
 
 impl GrowingCircularQueueAllocator<i32> {
     #[inline]
-    pub unsafe fn enqueue(this: *mut Self, value: i32) {
-        if (*this).head == (*this).tail {
-            Self::grow_and_enqueue(this, value);
+    pub unsafe fn enqueue(&self, value: i32) {
+        if self.head == self.tail {
+            self.grow_and_enqueue(value);
             return;
         }
-        Self::enqueue_unchecked(this, value);
+        self.enqueue_unchecked(value);
     }
 
     #[inline]
-    pub unsafe fn dequeue(this: *mut Self) -> i32 {
+    pub unsafe fn dequeue(&self) -> i32 {
         // DCHECK(!empty());
-        let result = *(*this).head;
-        (*this).head = (*this).head.add(1);
-        if (*this).head == (*this).buffer_end {
-            (*this).head = (*this).buffer;
+        let result = *self.head;
+        self.m().head = self.head.add(1);
+        if self.head == self.buffer_end {
+            self.m().head = self.buffer;
         }
-        if (*this).head == (*this).tail {
-            (*this).head = ptr::null_mut();
+        if self.head == self.tail {
+            self.m().head = Ptr::null();
         }
         result
     }
 
     #[inline(always)]
-    pub unsafe fn enqueue_unchecked(this: *mut Self, value: i32) {
+    pub unsafe fn enqueue_unchecked(&self, value: i32) {
         // DCHECK_NE(head, tail);
-        if (*this).head.is_null() {
-            (*this).head = (*this).tail;
+        if self.head.is_null() {
+            self.m().head = self.tail;
         }
-        construct_at((*this).tail, value);
-        (*this).tail = (*this).tail.add(1);
-        if (*this).tail == (*this).buffer_end {
-            (*this).tail = (*this).buffer;
+        construct_at_with_value(self.tail, value);
+        self.m().tail = self.tail.add(1);
+        if self.tail == self.buffer_end {
+            self.m().tail = self.buffer;
         }
     }
 
     #[inline(never)]
-    pub unsafe fn grow_and_enqueue(this: *mut Self, value: i32) {
-        Self::grow(this);
-        Self::enqueue_unchecked(this, value);
+    pub unsafe fn grow_and_enqueue(&self, value: i32) {
+        self.grow();
+        self.enqueue_unchecked(value);
     }
 
     #[inline]
-    pub unsafe fn grow(this: *mut Self) {
+    pub unsafe fn grow(&self) {
         // DCHECK_EQ(head, tail);
-        if (*this).buffer.is_null() {
-            (*this).buffer = allocator::allocate(&raw mut (*this).buffer as *mut allocator<i32>, INITIAL_CAPACITY);
-            (*this).buffer_end = (*this).buffer.add(INITIAL_CAPACITY);
-            (*this).tail = (*this).buffer;
+        if self.buffer.is_null() {
+            self.m().buffer = self.buffer.p().cast::<allocator<i32>>().allocate(INITIAL_CAPACITY);
+            self.m().buffer_end = self.buffer.add(INITIAL_CAPACITY);
+            self.m().tail = self.buffer;
             return;
         }
-        let old_capacity = Self::capacity(this);
+        let old_capacity = self.capacity();
         check_le!(old_capacity, usize::MAX / 2, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
         let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
-        let new_buffer = allocator::allocate(&raw mut (*this).buffer as *mut allocator<i32>, new_capacity);
-        let mid = uninitialized_move((*this).head, (*this).buffer_end, new_buffer);
-        (*this).tail = uninitialized_move((*this).buffer, (*this).head, mid);
-        allocator::deallocate(&raw mut (*this).buffer as *mut allocator<i32>, (*this).buffer, old_capacity);
-        (*this).buffer = new_buffer;
-        (*this).buffer_end = new_buffer.add(new_capacity);
-        (*this).head = new_buffer;
+        let new_buffer = self.buffer.p().cast::<allocator<i32>>().allocate(new_capacity);
+        let mid = uninitialized_move(self.head, self.buffer_end, new_buffer);
+        self.m().tail = uninitialized_move(self.buffer, self.head, mid);
+        self.buffer.p().cast::<allocator<i32>>().deallocate(self.buffer, old_capacity);
+        self.m().buffer = new_buffer;
+        self.m().buffer_end = new_buffer.add(new_capacity);
+        self.m().head = new_buffer;
     }
 
     #[inline(never)]
-    pub unsafe fn free_storage(this: *mut Self) {
-        allocator::deallocate(&raw mut (*this).buffer as *mut allocator<i32>, (*this).buffer, Self::capacity(this));
+    pub unsafe fn free_storage(&self) {
+        self.buffer.p().cast::<allocator<i32>>().deallocate(self.buffer, self.capacity());
     }
+}
+
+impl GrowingCircularQueue<i32, CountingAllocator> {
+    #[inline]
+    pub unsafe fn grow(&self) {
+        // DCHECK_EQ(head, tail);
+        if self.buffer.is_null() {
+            self.m().buffer = self.allocator.allocate(INITIAL_CAPACITY);
+            self.m().buffer_end = self.buffer.add(INITIAL_CAPACITY);
+            self.m().tail = self.buffer;
+            return;
+        }
+        let old_capacity = self.capacity();
+        check_le!(old_capacity, usize::MAX / 2, c"old_capacity <= std::numeric_limits<size_t>::max() / 2");
+        let new_capacity: usize = 2usize.wrapping_mul(old_capacity);
+        let new_buffer = self.allocator.allocate(new_capacity);
+        let mid = uninitialized_move(self.head, self.buffer_end, new_buffer);
+        self.m().tail = uninitialized_move(self.buffer, self.head, mid);
+        self.allocator.deallocate(self.buffer, old_capacity);
+        self.m().buffer = new_buffer;
+        self.m().buffer_end = new_buffer.add(new_capacity);
+        self.m().head = new_buffer;
+    }
+
+    #[inline(never)]
+    pub unsafe fn free_storage(&self) { self.allocator.deallocate(self.buffer, self.capacity()); }
 }
 
 /// A dynamically growing FIFO circular queue backed by an `Allocator`-allocated
@@ -229,5 +235,7 @@ impl GrowingCircularQueueAllocator<i32> {
 /// - When full (or unallocated): `head == tail`.
 impl rt::Destroy for GrowingCircularQueue<i32, CountingAllocator> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut GrowingCircularQueue<i32, CountingAllocator>) { GrowingCircularQueue::destroy(this) }
+    unsafe fn destroy(this: *mut GrowingCircularQueue<i32, CountingAllocator>) {
+        GrowingCircularQueue::<i32, CountingAllocator>::destroy(&*this)
+    }
 }

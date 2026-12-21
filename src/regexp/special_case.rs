@@ -11,6 +11,7 @@ use crate::imports::{
 use crate::lib::third_party::icu::source::common::unicode::uniset::UnicodeSet;
 use crate::lib::third_party::icu::source::common::unicode::uset::USET_SIMPLE_CASE_INSENSITIVE;
 use std::sync::OnceLock;
+use rt::{Place as _, Ptr, Text as _};
 
 // Case equivalence for ignoreCase matching.
 
@@ -86,26 +87,28 @@ impl CaseFolding {
     /// Close a set of characters under case equivalence, preserving its
     /// original members. Non-unicode inputs must be UTF-16 code units.
     #[inline]
-    pub unsafe fn close_over(set: *mut UnicodeSet, mode: CaseFoldingMode) {
+    pub unsafe fn close_over(set: Ptr<UnicodeSet>, mode: CaseFoldingMode) {
         if matches!(mode, CaseFoldingMode::Unicode) {
-            close_over(set, USET_SIMPLE_CASE_INSENSITIVE as i32);
+            close_over(set.raw(), USET_SIMPLE_CASE_INSENSITIVE as i32);
             return;
         }
-        rt::dcheck!(UnicodeSet::contains_some(set, 0x10000, 0x10ffff) == 0);
-        if contains_none(Self::ignore_set(), set) != 0 {
+        rt::dcheck!(set.contains_some(0x10000, 0x10ffff) == 0);
+        if contains_none(Self::ignore_set(), set.raw()) != 0 {
             Self::close_over_non_unicode(set);
             return;
         }
-        if contains_all(Self::ignore_set(), set) != 0 {
+        if contains_all(Self::ignore_set(), set.raw()) != 0 {
             return;
         }
         // Ignored characters neither contribute nor acquire equivalents, but
         // must remain in the result if they were explicitly present.
-        rt::object!(UnicodeSet, ignored = construct_copy_unicode_set(set));
-        retain_all(ignored, Self::ignore_set());
-        remove_all(set, Self::ignore_set());
+        rt::local!(ignored, UnicodeSet);
+        construct_copy_unicode_set(ignored.raw(), set.raw());
+        let _ignored = rt::guard(ignored);
+        retain_all(ignored.raw(), Self::ignore_set());
+        remove_all(set.raw(), Self::ignore_set());
         Self::close_over_non_unicode(set);
-        add_all(set, ignored);
+        add_all(set.raw(), ignored.raw());
     }
 
     /// Whether c has supplementary Unicode case equivalents.
@@ -116,10 +119,10 @@ impl CaseFolding {
 
     /// Requires a set containing no ignore_set characters.
     #[inline]
-    pub unsafe fn close_over_non_unicode(set: *mut UnicodeSet) {
-        close_over(set, USET_SIMPLE_CASE_INSENSITIVE as i32);
-        remove_all(set, Self::ignore_set());
-        remove_i32(set, 0x10000, 0x10ffff);
+    pub unsafe fn close_over_non_unicode(set: Ptr<UnicodeSet>) {
+        close_over(set.raw(), USET_SIMPLE_CASE_INSENSITIVE as i32);
+        remove_all(set.raw(), Self::ignore_set());
+        remove_i32(set.raw(), 0x10000, 0x10ffff);
     }
 }
 

@@ -8,50 +8,38 @@ use crate::lib::algorithm::fill_n;
 use crate::lib::span::span;
 use crate::src::base::algorithm::copy;
 use crate::src::base::unique_array::UniqueArray;
+use rt::{Place as _, Ptr, Text as _};
 
-impl UniqueArray<i32, *const i32> {
+impl UniqueArray<i32> {
     /// Allocates a new array of the specified size via the default allocator and
     /// initializes all elements by assigning from `init`.
     #[inline]
-    pub unsafe fn make_with_init(ret: *mut Self, size: usize, init: i32) {
+    pub unsafe fn make_with_init_i32(ret: Ptr<Self>, size: usize, init: i32) {
         if size == 0 {
-            *ret = Self::new();
+            *ret.m() = Self::new();
             return;
         }
-        let mut arr = rt::room!(UniqueArray<i32>);
-        UniqueArray::new_for_overwrite(&raw mut arr, size);
-        let _arr = rt::guard(&raw mut arr);
-        fill_n(UniqueArray::begin(&raw const arr), size, &raw const init);
-        Self::construct_2(ret, &raw mut arr);
+        rt::object!(mut arr = UniqueArray::<i32>::new_for_overwrite(size));
+        fill_n(arr.begin(), size, init.p());
+        ret.construct_2(arr.p());
     }
 
     /// Allocates a new array containing the specified collection of values.
     #[inline]
-    pub unsafe fn copied_from_data(ret: *mut Self, data: *const i32, size: usize) {
-        let mut result = rt::room!(UniqueArray<i32>);
-        UniqueArray::new_for_overwrite(&raw mut result, size);
-        let _result = rt::guard(&raw mut result);
-        copy(data, data.add(size), UniqueArray::begin(&raw const result));
-        Self::construct_2(ret, &raw mut result);
+    pub unsafe fn copied_from_data_i32(ret: Ptr<Self>, data: Ptr<i32>, size: usize) {
+        rt::object!(mut result = UniqueArray::<i32>::new_for_overwrite(size));
+        copy(data, data.add(size), result.begin());
+        ret.construct_2(result.p());
     }
-}
-
-impl UniqueArray<i32> {
-    #[inline]
-    pub unsafe fn first(this: *const Self, count: usize) -> span<i32> { Self::as_span(this).first(count) }
 
     #[inline]
-    pub unsafe fn last(this: *const Self, count: usize) -> span<i32> { Self::as_span(this).last(count) }
-}
+    pub unsafe fn copied_from_i32(ret: Ptr<Self>, that: span<i32>) {
+        Self::copied_from_data_i32(ret, that.data(), that.size());
+    }
 
-/// A dynamically allocated `unique_ptr<T[]>` keeping track of the size. This is
-/// analogous to std::dynarray or base::HeapArray in Chromium.
-impl rt::Destroy for UniqueArray<i8, *const i8> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<i8, *const i8>) { UniqueArray::destroy(this) }
-}
+    #[inline]
+    pub unsafe fn first(&self, count: usize) -> span<i32> { self.as_span().first(count) }
 
-impl rt::Destroy for UniqueArray<i32, *const i32> {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut UniqueArray<i32, *const i32>) { UniqueArray::destroy(this) }
+    #[inline]
+    pub unsafe fn last(&self, count: usize) -> span<i32> { self.as_span().last(count) }
 }

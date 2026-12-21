@@ -4,6 +4,11 @@
 //
 // From include/v8-regexp.h
 
+use crate::include::v8_object::Object;
+use rt::{Place as _, Text as _};
+#[cfg(not(feature = "libv8.so"))]
+use rt::Ptr;
+
 /// An instance of the built-in RegExp constructor (ECMA-262, 15.10).
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,3 +35,5 @@ impl RegExp {
     pub const HAS_INDICES: RegExpFlags = 1 << 7;
     pub const UNICODE_SETS: RegExpFlags = 1 << 8;
 }
+
+rt::derives!(RegExp as Object);

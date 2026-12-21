@@ -13,10 +13,11 @@
 // From third_party/llvm-libc/src/src/__support/integer_literals.h
 
 use crate::third_party::llvm_libc::src::src::__support::ctype_utils::b36_char_to_int;
+use rt::{Place as _, Ptr, Text as _};
 
 /// Creates a T by reading digits from an array.
 #[inline]
-pub unsafe fn accumulate(base: i32, mut digits: *const u8, mut size: usize) -> u128 {
+pub unsafe fn accumulate(base: i32, mut digits: Ptr<u8>, mut size: usize) -> u128 {
     let mut value: u128 = 0;
     while size != 0 {
         value = value.wrapping_mul(base as u32 as u128);
@@ -57,11 +58,11 @@ impl DigitBuffer<2, 128> {
     pub const MAX_DIGITS: usize = size_of::<u128>() * 8 / Self::BITS_PER_DIGIT;
 
     #[inline]
-    pub unsafe fn construct(this: *mut Self, mut str_: *const i8) {
-        (*this).digits = [0; 128];
-        (*this).size = 0;
+    pub unsafe fn construct(&self, mut str_: Ptr<i8>) {
+        self.m().digits = [0; 128];
+        self.m().size = 0;
         while *str_ != 0 {
-            Self::push::<{ Self::MAX_DIGITS }>(this, *str_);
+            self.push::<{ Self::MAX_DIGITS }>(*str_);
             str_ = str_.add(1);
         }
     }
@@ -71,10 +72,10 @@ pub const INVALID_DIGIT: u8 = 255;
 
 impl<const BASE: i32, const N: usize> DigitBuffer<BASE, N> {
     #[inline]
-    pub unsafe fn new<const M: usize>(mut str_: *const i8) -> Self {
-        let mut this = Self { digits: [0; N], size: 0 };
+    pub unsafe fn new<const M: usize>(mut str_: Ptr<i8>) -> Self {
+        let this = Self { digits: [0; N], size: 0 };
         while *str_ != 0 {
-            Self::push::<M>(&raw mut this, *str_);
+            this.push::<M>(*str_);
             str_ = str_.add(1);
         }
         this
@@ -82,7 +83,7 @@ impl<const BASE: i32, const N: usize> DigitBuffer<BASE, N> {
 
     /// Adds a single character to this buffer.
     #[inline]
-    pub unsafe fn push<const M: usize>(this: *mut Self, c: i8) {
+    pub unsafe fn push<const M: usize>(&self, c: i8) {
         if c == 39 {
             // ' is valid but not taken into account.
             return;
@@ -90,7 +91,7 @@ impl<const BASE: i32, const N: usize> DigitBuffer<BASE, N> {
         let b36_val = b36_char_to_int(c);
         let value =
             if b36_val < BASE && (b36_val != 0 || c as u8 == b'0') { b36_val } else { INVALID_DIGIT as i32 } as u8;
-        if value == INVALID_DIGIT || (*this).size >= M {
+        if value == INVALID_DIGIT || self.size >= M {
             // During constant evaluation `__builtin_unreachable` will halt the
             // compiler as it is not executable. This is preferable over `assert` that
             // will only trigger in debug mode. Also we can't use `static_assert`
@@ -98,8 +99,8 @@ impl<const BASE: i32, const N: usize> DigitBuffer<BASE, N> {
             // invalid or too many characters.
             rt::unreachable();
         }
-        *(&raw mut (*this).digits as *mut u8).add((*this).size) = value;
-        (*this).size = (*this).size.wrapping_add(1);
+        *self.digits.p().cast::<u8>().add(self.size).m() = value;
+        self.m().size = self.size.wrapping_add(1);
     }
 }
 
@@ -113,21 +114,21 @@ pub struct Parser {
 
 impl Parser {
     #[inline]
-    pub unsafe fn parse<const BASE: i32, const N: usize, const M: usize>(str_: *const i8) -> u128 {
+    pub unsafe fn parse<const BASE: i32, const N: usize, const M: usize>(str_: Ptr<i8>) -> u128 {
         let buffer = DigitBuffer::<BASE, N>::new::<M>(str_);
-        accumulate(BASE, &raw const buffer.digits as *const u8, buffer.size)
+        accumulate(BASE, buffer.digits.p().cast(), buffer.size)
     }
 
     #[inline]
-    pub unsafe fn parse_2(str_: *const i8) -> u128 {
+    pub unsafe fn parse_2(str_: Ptr<i8>) -> u128 {
         rt::local!(buffer = DigitBuffer::<2, 128>::construct(str_));
-        accumulate(2, &raw const (*buffer).digits as *const u8, (*buffer).size)
+        accumulate(2, buffer.digits.p().cast(), buffer.size)
     }
 }
 
 /// Detects the base of the number and dispatches to the right implementation.
 #[inline]
-pub unsafe fn parse_with_prefix(ptr: *const i8) -> u128 {
+pub unsafe fn parse_with_prefix(ptr: Ptr<i8>) -> u128 {
     if ptr.is_null() {
         return 0;
     }
@@ -143,4 +144,4 @@ pub unsafe fn parse_with_prefix(ptr: *const i8) -> u128 {
 }
 
 #[inline]
-pub unsafe fn lit_u128(x: *const i8) -> u128 { parse_with_prefix(x) }
+pub unsafe fn lit_u128(x: Ptr<i8>) -> u128 { parse_with_prefix(x) }

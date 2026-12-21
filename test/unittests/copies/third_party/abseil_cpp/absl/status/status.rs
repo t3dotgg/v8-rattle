@@ -55,37 +55,35 @@ use crate::lib::absl::log::internal::log_message::StringifySink;
 use crate::lib::absl::types::source_location::SourceLocation;
 use crate::lib::string::string;
 use crate::third_party::abseil_cpp::absl::status::status::{Status, make_error_from_string_rvalue, status_to_string_mode};
+use rt::{Place as _, Ptr, Text as _};
 
 /// Support `absl::str_cat`, `absl::str_format`, etc.
 #[inline]
-pub unsafe fn absl_stringify(sink: *mut StringifySink, status: *const Status) {
-    {
-        rt::temp!(t, string);
-        Status::to_string(t.p(), status, status_to_string_mode::WITH_EVERYTHING);
-        StringifySink::append(sink, string::to_basic_string_view(t.live()));
-    }
+pub unsafe fn absl_stringify(sink: Ptr<StringifySink>, status: Ptr<Status>) {
+    rt::object!(string, t = status.to_string(status_to_string_mode::WITH_EVERYTHING));
+    sink.append(t.to_basic_string_view());
 }
 
-pub unsafe fn failed_precondition_error(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn failed_precondition_error(ret: Ptr<Status>, message: Ptr<string>, loc: SourceLocation) {
     make_error_from_string_rvalue::<9>(ret, message, loc);
 }
 
-pub unsafe fn internal_error(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn internal_error(ret: Ptr<Status>, message: Ptr<string>, loc: SourceLocation) {
     make_error_from_string_rvalue::<13>(ret, message, loc);
 }
 
-pub unsafe fn invalid_argument_error(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn invalid_argument_error(ret: Ptr<Status>, message: Ptr<string>, loc: SourceLocation) {
     make_error_from_string_rvalue::<3>(ret, message, loc);
 }
 
-pub unsafe fn not_found_error(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn not_found_error(ret: Ptr<Status>, message: Ptr<string>, loc: SourceLocation) {
     make_error_from_string_rvalue::<5>(ret, message, loc);
 }
 
-pub unsafe fn resource_exhausted_error(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn resource_exhausted_error(ret: Ptr<Status>, message: Ptr<string>, loc: SourceLocation) {
     make_error_from_string_rvalue::<8>(ret, message, loc);
 }
 
-pub unsafe fn unknown_error(ret: *mut Status, message: *mut string, loc: SourceLocation) {
+pub unsafe fn unknown_error(ret: Ptr<Status>, message: Ptr<string>, loc: SourceLocation) {
     make_error_from_string_rvalue::<2>(ret, message, loc);
 }
